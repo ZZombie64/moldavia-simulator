@@ -31,7 +31,10 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 - **Arresto al posto della morte** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base.
 - **Game over e reset** [deciso]: il game over scatta quando tutta la banda viene arrestata; si paga la
   **cauzione di gruppo** con i soldi della banda. Se i soldi non bastano, **reset automatico** di tutta la
-  progressione: si riparte a piedi, dallo scantinato.
+  progressione: si riparte a piedi, dal garage senza attrezzi.
+- **Giorno e notte** [deciso]: il giorno si vive nel mondo 3D (dalle 09:00, 8 minuti reali per 12 ore
+  [proposta]); la notte comincia quando il capo fa uscire la banda dalla lavagna; all'alba si torna al
+  garage, col resoconto, e riparte il giorno. Il cielo, la nebbia e le luci seguono l'ora.
 
 ## Progressione della banda [deciso: è del gruppo, non del singolo]
 
@@ -50,7 +53,12 @@ Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, 
 
 ### Base [deciso]
 
-Scantinato → garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
+**Si parte e si nasce nel garage** [deciso], con la saracinesca sul cortile. Dentro: la **lavagna con la
+mappa del quartiere** e i punti d'interesse (garage, portoni aperti, chiosco, soffiate cerchiate in rosso,
+compagni) [deciso], dove si scelgono i ruoli e si esce; il **bancone dello Zio Tolea, il ricettatore**, dove si
+compra per la banda [deciso]; banco da lavoro, macchina da rottamare, divano, frigo [proposta].
+
+Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
 
 ### Contatti e quartieri [deciso]
@@ -58,10 +66,44 @@ lavagna con più soffiate.
 Con la reputazione si sbloccano ricettatori migliori, soffiate migliori, un miliziano corrotto e quartieri
 più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si allarga con la progressione.
 
+### Mappa di carta (M) [deciso]
+
+Con M il personaggio tira fuori una mappa di carta: si vede dove sei (freccia rossa), il garage, i compagni
+col colore del ruolo, le soffiate e, con la radio al livello 2, la milizia [proposta]. Con la mappa in mano
+si cammina piano e non si usa E [proposta].
+
+### Upgrade a livelli [deciso: negozio nella base; livelli e prezzi: proposta]
+
+Ogni attrezzo ha 3 livelli, comprati dallo Zio Tolea con la cassa della banda:
+
+| Attrezzo                            | Prezzi (lei)     | Effetto per livello                                        |
+| ----------------------------------- | ---------------- | ---------------------------------------------------------- |
+| Borsone a quadri                    | 300 / 550 / 900  | borsone 6×4, poi un secondo sacco, poi un carrello         |
+| Grimaldelli                         | 350 / 650 / 1100 | serrature ×0,8 / ×0,65 / ×0,5                              |
+| Scarpe da ginnastica                | 250 / 450 / 800  | rumore dei passi ×0,6 / ×0,4 / ×0,25                       |
+| Pile e torce                        | 120 / 260 / 500  | torcia più forte e lunga, poi più larga                    |
+| Radio sulla frequenza della milizia | 400 / 700 / 1000 | milizia +10 / +20 / +30 s; dal 2 si vede sulla mappa       |
+| Soffiate dal portinaio              | 200 / 500 / 900  | 3 / 5 / 8 case ricche segnate; dal 2 anche cosa c'è dentro |
+
+Senza soffiate la lavagna ne segna comunque una. Le soffiate valgono per la notte che viene (il bottino è
+già deciso dal seme).
+
 ### Sopralluogo di giorno [deciso]
 
 Fuori dalle notti si gira liberamente e senza rischio: si guardano le finestre, si contano i balconi, si
-scopre chi vive dove. Le informazioni trovate diventano soffiate per la notte.
+scopre chi vive dove. Le informazioni trovate diventano soffiate per la notte. Di giorno le porte non si
+scassinano: c'è gente in casa [proposta].
+
+### Quartiere vivo [deciso: non deve sembrare vuoto; cosa c'è: proposta]
+
+Di giorno: passanti sui marciapiedi e nei vialetti, nonne sulle panchine, pensionati al domino, bambini
+alle giostre, venditori ai mercatini degli incroci, macchine in movimento (frenano e suonano il clacson se
+sei in mezzo) e due filobus sui fili del viale. Sempre: cani randagi, gatti sui cassonetti, piccioni che
+volano via se ti avvicini. Di notte: poca gente, qualche macchina coi fari, un paio di ubriachi che cantano.
+Tutto segue l'orologio di sistema, quindi i giocatori vedono la stessa scena senza traffico di rete; è solo
+da vedere, non dà allarmi. Suoni: uccelli e traffico di giorno, grilli di notte. Oggetti: mercatini con
+angurie, cisterna del kvas, fermate del filobus, orti di girasoli, copertoni dipinti a fiori, ringhiere,
+campana col gesso, siepi.
 
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
@@ -76,7 +118,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 | 4    | Valea Morilor e Telecentru (ville dei nuovi ricchi), Hotel Național          | dollari, pellicce, elettronica occidentale, gioielli                  | guardie private, cani, allarmi, porte blindate               |
 | 5    | Colpi unici: cantine di Cricova, Casa Guvernului, attico dell'Hotel Național | pezzi leggendari, casse di vino, la cassaforte del ministro           | reparti speciali, risposta in ~1 min, servono camion e piano |
 
-- **Base di partenza:** scantinato di un blocco a Ciocana (vedi schizzo del primo quartiere).
+- **Base di partenza:** garage al piano terra di un blocco a Ciocana (vedi schizzo del primo quartiere).
 - **Monumenti come luoghi di scena:** Arco di Trionfo e Cattedrale (piazza centrale, ronde), statua e
   giardino di Ștefan cel Mare, mercato dei fiori aperto di notte (testimoni), scalinata di Valea Morilor
   (fughe in slittino), Eternitate, torre della TV di Telecentru.
@@ -196,9 +238,10 @@ Tappe, ognuna verificata prima della successiva:
    chiusi, camminata con collisioni (Rapier), un palazzo accessibile con le scale, compagni come pupazzi.
 2. **M2 – Bottino:** appartamenti, oggetti da raccogliere, inventario a forme, trasporto in braccio, slittino.
 3. **M3 – Rischio:** rumore, vicini, milizia con timer, arresto, ragdoll.
-4. **M4 – Notte completa:** base nello scantinato, vendita, orologio della videocamera fino all'alba.
+4. **M4 – Notte completa:** base nel garage, vendita, orologio della videocamera fino all'alba.
 
-Stato: M1, M2, M3 e M4 fatte in prima versione (senza slittino e senza guida).
+Stato: M1, M2, M3 e M4 fatte in prima versione (senza slittino e senza guida). Poi: giorno e notte,
+garage con lavagna e ricettatore, mappa di carta, upgrade a livelli, quartiere vivo.
 
 ### Scelte prese mentre Phil era via [proposta]
 
@@ -207,12 +250,12 @@ Stato: M1, M2, M3 e M4 fatte in prima versione (senza slittino e senza guida).
   Il capo chiude la notte dalla lavagna quando tutti i liberi sono alla base; chi resta fuori perde ciò che porta.
 - **Vendita:** il ricettatore paga il 60% del valore della roba depositata.
 - **Serrature:** socchiusa 0,5 s, chiusa 4 s, blindata 9 s. Scassinatore ×0,45; Forte ×0,55 sulle blindate
-  (×0,85 sulle altre); Fred ×1,4 ma il 12% delle porte chiuse «era aperta»; grimaldelli buoni ×0,7.
+  (×0,85 sulle altre); Fred ×1,4 ma il 12% delle porte chiuse «era aperta»; grimaldelli a livelli (vedi «Upgrade a livelli»).
 - **Ingombri:** la roba «in braccio» (TV, tappeto, ecc.) rallenta a ×0,65 e non si corre; il Forte va a ×0,95
   e corre lo stesso. L'Autista corre ×1,15 a piedi.
 - **Inventario:** tasche 2×2, tasca interna 1×3, sacchetto di plastica; il Forte ha uno zaino, lo
   Scassinatore la cassetta degli attrezzi.
-- **Negozio della banda:** borsone a quadri 300, grimaldelli buoni 450, scarpe da ginnastica 250, pile nuove 150.
+- **Negozio della banda:** ora a livelli, vedi «Upgrade a livelli».
 - **Appartamenti:** 40 aperti (un portone per palazzo, 5 piani × 2), arredamento e bottino da seed;
   il bottino cambia ogni notte, le serrature no. Metà circa con un inquilino che dorme.
 

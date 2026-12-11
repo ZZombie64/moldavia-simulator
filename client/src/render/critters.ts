@@ -42,6 +42,11 @@ export function createCritters(
   }));
 
   return {
+    /** solo di notte */
+    set visible(on: boolean) {
+      moths.visible = on;
+      flies.visible = on;
+    },
     update(t: number, cam: THREE.Vector3) {
       // le falene: solo attorno ai lampioni più vicini
       near.length = 0;

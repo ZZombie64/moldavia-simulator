@@ -5,6 +5,14 @@ let ctx: AudioContext | null = null;
 let master: GainNode;
 let noiseBuf: AudioBuffer;
 const listener = { x: 0, y: 0, z: 0, yaw: 0 };
+/** 1 = pieno giorno, 0 = notte: decide grilli o uccelli e quanto traffico si sente */
+let daylight = 0;
+let humGain: GainNode | null = null;
+
+export function setDaylight(d: number) {
+  daylight = d;
+  if (humGain) humGain.gain.value = 0.04 + d * 0.07;
+}
 
 /** Va chiamato dopo un gesto dell'utente (clic): i browser non suonano prima. */
 export function initAudio() {
@@ -198,6 +206,58 @@ export const sfx = {
     o.start(t);
     o.stop(t + 3);
   },
+  honk(pos: [number, number, number]) {
+    const d = out(pos, 60);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (const k of [0, 0.22]) {
+      tone(d, t + k, 0.18, 420, 400, 0.12, 'square');
+      tone(d, t + k, 0.18, 530, 505, 0.08, 'square');
+    }
+  },
+  /** piccioni che tubano */
+  coo(pos: [number, number, number]) {
+    const d = out(pos, 14);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.35, 330, 250, 0.08);
+    tone(d, t + 0.4, 0.5, 300, 220, 0.07);
+  },
+  /** ali che sbattono: i piccioni scappano */
+  flap(pos: [number, number, number]) {
+    const d = out(pos, 20);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let k = 0; k < 7; k++) noise(d, t + k * 0.07, 0.06, 1400, 0.8, 0.18);
+  },
+  meow(pos: [number, number, number]) {
+    const d = out(pos, 18);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.5, 600, 900, 0.06, 'triangle');
+    tone(d, t + 0.25, 0.4, 900, 500, 0.06, 'triangle');
+  },
+  /** un ubriaco che canta, stonato */
+  sing(pos: [number, number, number]) {
+    const d = out(pos, 40);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    const notes = [196, 220, 247, 220, 196, 165, 196];
+    notes.forEach((f, k) => {
+      const w = f * (0.94 + Math.random() * 0.12);
+      tone(d, t + k * 0.32, 0.36, w, w * 0.97, 0.06, 'sawtooth');
+    });
+  },
+  /** bambini che strillano giocando */
+  kids(pos: [number, number, number]) {
+    const d = out(pos, 45);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let k = 0; k < 3; k++) {
+      const f = 900 + Math.random() * 500;
+      tone(d, t + k * 0.18 + Math.random() * 0.1, 0.22, f, f * 1.4, 0.03, 'triangle');
+    }
+  },
   /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
   shout(pos: [number, number, number]) {
     const d = out(pos, 60);
@@ -218,7 +278,8 @@ function startAmbience() {
   lp.type = 'lowpass';
   lp.frequency.value = 180;
   const hg = c.createGain();
-  hg.gain.value = 0.05;
+  hg.gain.value = 0.04 + daylight * 0.07;
+  humGain = hg;
   hum.connect(lp).connect(hg).connect(master);
   hum.start();
   const chirp = () => {
@@ -226,10 +287,35 @@ function startAmbience() {
     const t = c.currentTime;
     const f = 4200 + Math.random() * 600;
     const n = 2 + Math.floor(Math.random() * 3);
-    for (let k = 0; k < n; k++)
-      tone(master, t + k * 0.06, 0.035, f, f * 0.98, 0.012 + Math.random() * 0.01, 'sine');
+    const g = (0.012 + Math.random() * 0.01) * Math.max(0, 1 - daylight * 1.5);
+    if (g > 0.001)
+      for (let k = 0; k < n; k++) tone(master, t + k * 0.06, 0.035, f, f * 0.98, g, 'sine');
     setTimeout(chirp, 120 + Math.random() * 500);
   };
   chirp();
   chirp();
+  // di giorno: passeri e merli, gorgheggi brevi
+  const bird = () => {
+    if (!ctx) return;
+    if (daylight > 0.3) {
+      const t = c.currentTime;
+      const base = 2200 + Math.random() * 1800;
+      const n = 2 + Math.floor(Math.random() * 5);
+      for (let k = 0; k < n; k++) {
+        const f = base * (0.85 + Math.random() * 0.3);
+        tone(
+          master,
+          t + k * 0.09,
+          0.07,
+          f,
+          f * (Math.random() < 0.5 ? 1.25 : 0.8),
+          0.012 * daylight,
+          'sine',
+        );
+      }
+    }
+    setTimeout(bird, 400 + Math.random() * 2200);
+  };
+  bird();
+  bird();
 }

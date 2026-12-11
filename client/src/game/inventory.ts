@@ -4,7 +4,8 @@ import {
   shapeSize,
   type ItemKind,
   type Role,
-  type UpgradeId,
+  upgradeLevel,
+  type GangState,
 } from '@game/shared';
 
 // Inventario a forme: ogni indumento ha tasche di forma diversa, ogni oggetto ha la sua forma.
@@ -24,15 +25,19 @@ interface Placed {
   rot: boolean;
 }
 
-export function containersFor(role: Role | null, upgrades: UpgradeId[]): Container[] {
+export function containersFor(role: Role | null, gang: GangState): Container[] {
+  const bag = upgradeLevel(gang, 'borsone');
   const list: Container[] = [
     { id: 'tasca-sx', name: 'Tasca sinistra', mask: ['XX', 'XX'] },
     { id: 'tasca-dx', name: 'Tasca destra', mask: ['XX', 'XX'] },
     { id: 'giubbotto', name: 'Tasca interna', mask: ['X', 'X', 'X'] },
-    upgrades.includes('borsone')
+    bag >= 1
       ? { id: 'sacco', name: 'Borsone a quadri', mask: ['XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX'] }
       : { id: 'sacco', name: 'Sacco di plastica', mask: ['XXXX', 'XXXX', '.XX.'] },
   ];
+  if (bag >= 2) list.push({ id: 'sacco2', name: 'Secondo sacchetto', mask: ['XXX', 'XXX'] });
+  if (bag >= 3)
+    list.push({ id: 'carrello', name: 'Carrello della spesa', mask: ['XXXXX', 'XXXXX', 'XXXXX'] });
   if (role === 'forte')
     list.push({ id: 'zaino', name: 'Zaino militare', mask: ['.XX.', 'XXXX', 'XXXX'] });
   if (role === 'scassinatore')

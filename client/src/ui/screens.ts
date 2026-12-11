@@ -1,5 +1,6 @@
 import {
   ITEMS,
+  upgradeLevel,
   ROLES,
   ROLE_INFO,
   UPGRADES,
@@ -10,7 +11,8 @@ import {
 } from '@game/shared';
 import { saveSettings, settings } from './settings';
 
-export type ScreenId = 'menu' | 'lobby' | 'settings' | 'controls' | 'pause' | 'summary' | 'none';
+export type ScreenId =
+  'menu' | 'lobby' | 'shop-screen' | 'settings' | 'controls' | 'pause' | 'summary' | 'none';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 let current: ScreenId = 'menu';
@@ -67,6 +69,7 @@ export interface LobbyActions {
   ready(ready: boolean): void;
   start(): void;
   buy(id: UpgradeId): void;
+  close(): void;
 }
 
 /** Disegna la lobby: chi c'è, chi ha preso quale ruolo, chi è pronto. */
@@ -127,27 +130,33 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
   startBtn.disabled = !canStart;
   startBtn.onclick = () => act.start();
 
-  // cassa della banda e acquisti
+  // il negozio sta al bancone del ricettatore
   const g = lobby.gang;
   $('gang-line').textContent = `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights}`;
   $('shop').replaceChildren(
     ...(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
       const u = UPGRADES[id];
-      const owned = g.upgrades.includes(id);
+      const lv = upgradeLevel(g, id);
+      const price = u.prices[lv];
+      const max = price === undefined;
       const b = document.createElement('button');
-      b.className = owned ? 'owned' : '';
-      b.disabled = owned || g.money < u.price;
-      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small>${u.desc}</small><small>${owned ? '✔ DELLA BANDA' : `${u.price} lei`}</small>`;
+      b.className = lv ? 'owned' : '';
+      b.disabled = max || g.money < price;
+      const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? '✔ AL MASSIMO' : `${price} lei`}</small>`;
       b.onclick = () => act.buy(id);
       return b;
     }),
   );
+  document
+    .querySelectorAll<HTMLElement>('.panel-close')
+    .forEach((b) => (b.onclick = () => act.close()));
 
   $('lobby-hint').textContent = isHost
     ? canStart
-      ? 'Tutti pronti: puoi far partire la notte.'
+      ? 'Tutti pronti: quando volete, si esce. Si parte tutti dal garage.'
       : 'Sei il capo: scegli un ruolo e aspetta che tutti siano pronti.'
-    : 'Scegli un ruolo libero e premi PRONTO. Il capo (★) fa partire la notte.';
+    : 'Scegli un ruolo libero e premi PRONTO. Il capo (★) decide quando si esce.';
 }
 
 export function setLobbyError(text: string) {

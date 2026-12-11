@@ -421,7 +421,7 @@ body {
 /* ---- lobby: cassa, acquisti, resoconto ---- */
 #shop {
   display: grid;
-  grid-template-columns: repeat(4, 200px);
+  grid-template-columns: repeat(3, 250px);
   gap: 10px;
 }
 #shop button {
@@ -504,4 +504,13 @@ body {
 }
 #loot-osd .cops {
   color: #ff6b5e;
+}
+
+/* pannelli aperti dentro al garage: si vede il mondo dietro */
+.screen.panel {
+  background: rgba(8, 14, 60, 0.45);
+}
+#shop .lv {
+  color: #ffd43b;
+  letter-spacing: 3px;
 }

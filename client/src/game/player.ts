@@ -26,7 +26,8 @@ export function createPlayer(
 ) {
   const opts = { signal };
   /** modificatori di velocità: ruolo, oggetti in mano */
-  const mods = { walk: 1, run: 1, canRun: true };
+  /** modificatori dal ruolo, dagli acquisti e da cosa si porta; torch = forza della torcia */
+  const mods = { walk: 1, run: 1, canRun: true, torch: 1 };
   const { RAPIER, world } = phys;
   const foot = HALF_HEIGHT + RADIUS;
   const body = world.createRigidBody(
@@ -181,7 +182,7 @@ export function createPlayer(
       // torcia legata alla videocamera
       clayShared.uSpotPos.value.copy(camera.position);
       camera.getWorldDirection(clayShared.uSpotDir.value);
-      clayShared.uSpotCol.value.set(1, 0.95, 0.8).multiplyScalar(torch ? 1.2 : 0);
+      clayShared.uSpotCol.value.set(1, 0.95, 0.8).multiplyScalar(torch ? 1.2 * mods.torch : 0);
     },
   };
 }

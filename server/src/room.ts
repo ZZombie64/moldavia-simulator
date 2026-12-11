@@ -12,6 +12,7 @@ import {
   ROLES,
   TICK_RATE,
   UPGRADES,
+  upgradeLevel,
   inBase,
   itemKindOf,
   type GangState,
@@ -48,6 +49,7 @@ export class Room {
   private hostId: string | null = null;
   private gang: GangState;
   private nightStart = 0;
+  private dayStart = Date.now();
   private lastNight: NightSummary | null = null;
   private world: WorldState;
   private stashedBy: { kind: ItemKind; by: string }[] = [];
@@ -142,13 +144,15 @@ export class Room {
   buy(userId: string, upgrade: UpgradeId) {
     const c = this.clients.get(userId);
     const def = UPGRADES[upgrade];
-    if (!c || !def || this.phase !== 'lobby' || this.gang.upgrades.includes(upgrade)) return;
-    if (this.gang.money < def.price)
-      return send(c.ws, { t: 'error', message: 'Non bastano i soldi' });
-    this.gang.money -= def.price;
+    if (!c || !def || this.phase !== 'lobby') return;
+    const level = upgradeLevel(this.gang, upgrade);
+    const price = def.prices[level];
+    if (price === undefined) return send(c.ws, { t: 'error', message: 'Già al massimo' });
+    if (this.gang.money < price) return send(c.ws, { t: 'error', message: 'Non bastano i soldi' });
+    this.gang.money -= price;
     this.gang.upgrades.push(upgrade);
     saveGangs();
-    this.toast(`${c.state.name} ha comprato: ${def.name}`);
+    this.toast(`${c.state.name} ha comprato: ${def.name} (livello ${level + 1})`);
     this.broadcastLobby();
   }
 
@@ -309,7 +313,12 @@ export class Room {
     };
     this.npcs = [];
     this.phase = 'lobby';
-    for (const c of this.clients.values()) c.state.carry = null;
+    this.dayStart = Date.now();
+    // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
+    for (const c of this.clients.values()) {
+      c.state.carry = null;
+      c.state.arrested = false;
+    }
     this.broadcastLobby();
   }
 
@@ -336,6 +345,7 @@ export class Room {
       })),
       gang: this.gang,
       nightElapsed: this.phase === 'night' ? Date.now() - this.nightStart : 0,
+      dayElapsed: this.phase === 'lobby' ? Date.now() - this.dayStart : 0,
       lastNight: this.lastNight,
     };
   }
@@ -357,7 +367,16 @@ export class Room {
     const now = Date.now();
     const dt = (now - this.lastTick) / 1000;
     this.lastTick = now;
-    if (this.phase !== 'night') return;
+    if (this.phase !== 'night') {
+      // di giorno si gira insieme: servono solo le posizioni
+      this.broadcast({
+        t: 'snapshot',
+        players: [...this.clients.values()].map((c) => c.state),
+        npcs: [],
+        alarm: 0,
+      });
+      return;
+    }
     if (now - this.nightStart >= NIGHT_REAL_MS) return this.finishNight();
     this.alarm = Math.max(0, this.alarm - ALARM_DECAY * dt);
     if (this.alarm >= ALARM_SHOUT && now - this.lastShout > 12000) {

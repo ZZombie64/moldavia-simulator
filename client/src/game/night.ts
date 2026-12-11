@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import {
   ALARM_CALL,
+  CITY_SEED,
   BAIL,
+  DAY_HOURS,
+  DAY_REAL_MS,
+  DAY_START_HOUR,
   ITEMS,
+  upgradeLevel,
   NIGHT_HOURS,
   NIGHT_REAL_MS,
   NIGHT_START_HOUR,
@@ -30,11 +35,13 @@ import { clayShared } from '../render/clay';
 import { createPlayer } from './player';
 import { createRemotePlayers } from './remotePlayers';
 import { createViewmodel } from './viewmodel';
+import { createMapModel, tipsFor } from './mapModel';
+import { ROLE_COLOR } from './puppet';
 
 const $ = (id: string) => document.getElementById(id)!;
 
 /** Secondi per scassinare una serratura (livello 0, 1, 2) secondo il ruolo. */
-function lockTime(lock: number, role: Role | null, goodPicks: boolean) {
+function lockTime(lock: number, role: Role | null, picks: number) {
   const base = [0.5, 4, 9][lock] ?? 4;
   const roleMul =
     role === 'scassinatore'
@@ -46,7 +53,7 @@ function lockTime(lock: number, role: Role | null, goodPicks: boolean) {
         : role === 'fred'
           ? 1.4
           : 1;
-  return base * roleMul * (goodPicks ? 0.7 : 1);
+  return base * roleMul * ([1, 0.8, 0.65, 0.5][picks] ?? 1);
 }
 
 export interface NightDeps {
@@ -61,6 +68,10 @@ export interface NightDeps {
   /** disturbo della videocamera */
   glitch(amount: number): void;
   nav: Nav;
+  /** di giorno si gira senza rischi e ci si organizza nel garage; di notte si ruba */
+  phase: 'day' | 'night';
+  /** apre un pannello del garage (lavagna o ricettatore) */
+  openPanel(id: 'lobby' | 'shop-screen'): void;
 }
 
 export function createNight(d: NightDeps) {
@@ -74,7 +85,9 @@ export function createNight(d: NightDeps) {
   );
   const me = players[index];
   const role = me?.role ?? null;
-  const upgrades = d.lobby.gang.upgrades;
+  const gang = d.lobby.gang;
+  const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
+  const isDay = d.phase === 'day';
   const isHost = () => net.lobby.hostId === net.selfId;
   /** chiude la notte il capo, o chiunque sia libero se il capo è in cella */
   const canClose = () => isHost() || !!others.find((p) => p.id === net.lobby.hostId)?.arrested;
@@ -88,9 +101,30 @@ export function createNight(d: NightDeps) {
     abort.signal,
   );
   if (role === 'autista') player.mods.run = 1.15;
+  // pile e torce: più forte e più larga a ogni livello; di giorno la torcia resta spenta
+  player.mods.torch = [1, 1.4, 1.8, 2.3][lv('pile')] ?? 1;
+  clayShared.uSpotRange.value = 22 + lv('pile') * 7;
+  clayShared.uSpotCos.value.set(0.97, lv('pile') >= 2 ? 0.8 : 0.86);
+  if (isDay) player.torch = false;
   const view = createViewmodel(d.scene, camera, role);
   const remotes = createRemotePlayers(d.scene, net.selfId);
-  loot.applyWorld(net.world);
+  // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
+  loot.applyWorld(
+    isDay ? { lootSeed: net.world.lootSeed, openDoors: [], items: {}, stashValue: 0 } : net.world,
+  );
+  // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
+  let tips = tipsFor(
+    gang,
+    isDay ? lootSeedFor(gang.nights) : net.world.lootSeed,
+    loot.apartments(),
+  );
+  const handMap = createMapModel(city, 0.3, { overlay: true });
+  handMap.group.position.set(0, -0.6, -0.4);
+  handMap.group.rotation.x = -0.22;
+  handMap.group.visible = false;
+  camera.add(handMap.group);
+  let mapUp = 0;
+  let mapOn = false;
 
   // ---- rischio: rumore, allarme del vicinato, milizia, arresti ----
   let others: PlayerState[] = [];
@@ -126,6 +160,7 @@ export function createNight(d: NightDeps) {
       },
     ],
     exclude: () => (arrested ? undefined : player.collider),
+    extraDelay: lv('radio') * 10,
   });
   const ragdollFor = (id: string, pos: Vec3, by: string, yaw: number, r: Role | null) => {
     const cop = militia.positions()[0];
@@ -149,15 +184,16 @@ export function createNight(d: NightDeps) {
   };
 
   const inv = createInventory(
-    containersFor(role, upgrades),
+    containersFor(role, gang),
     (id) => net.send({ t: 'drop', item: id, pos: dropPos() }),
     abort.signal,
   );
+  let carryWalk = 1;
   const refreshCarry = () => {
     const h = inv.hands;
     view.setCarry(h?.kind ?? null);
     const big = h && ITEMS[h.kind].hands;
-    player.mods.walk = big ? (role === 'forte' ? 0.95 : 0.65) : 1;
+    carryWalk = big ? (role === 'forte' ? 0.95 : 0.65) : 1;
     player.mods.canRun = !big || role === 'forte';
   };
   /** c'è posto? (prova e annulla) */
@@ -271,9 +307,12 @@ export function createNight(d: NightDeps) {
 
   // ---- tasti ----
   let holdE = false;
+  /** falso mentre c'è un pannello o la pausa: i tasti non fanno niente */
+  let enabled = true;
   addEventListener(
     'keydown',
     (e) => {
+      if (!enabled) return;
       if (arrested && (e.code === 'Space' || e.code === 'KeyD')) watching++;
       if (arrested && e.code === 'KeyA') watching--;
       if ((e.code === 'Tab' || e.code === 'KeyI') && !arrested) {
@@ -282,6 +321,14 @@ export function createNight(d: NightDeps) {
         return;
       }
       if (invOpen || arrested) return;
+      if (e.code === 'KeyM') {
+        mapOn = !mapOn;
+        // le soffiate comprate di giorno compaiono subito
+        if (mapOn && isDay)
+          tips = tipsFor(net.lobby.gang, lootSeedFor(net.lobby.gang.nights), loot.apartments());
+        sfx.pickup();
+        return;
+      }
       if (e.code === 'KeyE') {
         if (!holdE) pressE();
         holdE = true;
@@ -303,7 +350,10 @@ export function createNight(d: NightDeps) {
 
   // ---- interazione ----
   type Focus =
-    Target | { type: 'stash'; point: THREE.Vector3 } | { type: 'board'; point: THREE.Vector3 };
+    | Target
+    | { type: 'stash'; point: THREE.Vector3 }
+    | { type: 'board'; point: THREE.Vector3 }
+    | { type: 'shop'; point: THREE.Vector3 };
   let focus: Focus | null = null;
   let picking: { apt: string; time: number; done: number } | null = null;
   const v = new THREE.Vector3();
@@ -317,7 +367,13 @@ export function createNight(d: NightDeps) {
   };
 
   function pressE() {
-    if (!focus) return;
+    if (!focus || mapOn) return;
+    if (focus.type === 'door' && isDay) return toast(pickLine(DAY_DOORS));
+    if (focus.type === 'shop') {
+      if (!isDay) return toast('Lo Zio Tolea russa. Si compra di giorno.');
+      return d.openPanel('shop-screen');
+    }
+    if (focus.type === 'board' && isDay) return d.openPanel('lobby');
     if (focus.type === 'item') {
       if (!canAdd(focus.kind)) return toast('Non ci sta: libera le tasche o le mani');
       net.send({ t: 'pick', item: focus.id });
@@ -338,14 +394,16 @@ export function createNight(d: NightDeps) {
     focus = loot.target(camera, player.collider);
     if (!focus && lookingAt(city.stashPoint, 2.4))
       focus = { type: 'stash', point: city.stashPoint };
-    if (!focus && lookingAt(city.boardPoint, 2.6))
-      focus = { type: 'board', point: city.boardPoint };
+    if (!focus && lookingAt(city.boardCenter, 3))
+      focus = { type: 'board', point: city.boardCenter };
+    if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
   }
 
   function promptText(): string {
     if (!focus) return '';
     switch (focus.type) {
       case 'door': {
+        if (isDay) return 'Di giorno c’è gente in casa: si torna stanotte';
         const lock = focus.apt.lock;
         const what = lock === 0 ? 'socchiusa' : lock === 2 ? 'blindata' : 'chiusa';
         return `TIENI E · scassina (porta ${what})`;
@@ -356,7 +414,12 @@ export function createNight(d: NightDeps) {
         return inv.count()
           ? `E · deposita tutto (${inv.value()} lei)`
           : 'Banco della banda: qui si deposita la roba';
+      case 'shop':
+        return isDay
+          ? 'E · lo Zio Tolea, il ricettatore: compra per la banda'
+          : 'Lo Zio Tolea dorme';
       case 'board':
+        if (isDay) return 'E · lavagna: chi fa cosa stanotte, mappa e soffiate';
         return canClose()
           ? 'E · chiudi la notte (tutti alla base)'
           : 'Lavagna: il capo chiude la notte da qui';
@@ -364,7 +427,8 @@ export function createNight(d: NightDeps) {
   }
 
   // ---- orologio della notte ----
-  const nightT0 = performance.now() - d.lobby.nightElapsed;
+  const nightT0 = performance.now() - (isDay ? d.lobby.dayElapsed : d.lobby.nightElapsed);
+  let hour = isDay ? DAY_START_HOUR : NIGHT_START_HOUR;
   let warned = 0;
   const two = (n: number) => String(n).padStart(2, '0');
 
@@ -372,7 +436,8 @@ export function createNight(d: NightDeps) {
   let barkIn = 8;
   const lastFeet = new THREE.Vector3().copy(city.spawns[0]!);
   sfx.beep();
-  d.glitch(0.9);
+  d.glitch(isDay ? 0.5 : 0.9);
+  if (!isDay) toast('Si esce. Occhio ai vicini.');
 
   // ---- HUD ----
   const prompt = $('prompt');
@@ -384,6 +449,15 @@ export function createNight(d: NightDeps) {
 
   return {
     player,
+    /** ora del giorno sull'orologio della videocamera (decimale) */
+    get hour() {
+      return hour;
+    },
+    phase: d.phase,
+    /** tutti i giocatori dall'ultimo snapshot (io compreso) */
+    get players() {
+      return others;
+    },
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
       return invOpen || arrested;
@@ -392,6 +466,7 @@ export function createNight(d: NightDeps) {
       if (invOpen) setInv(false);
     },
     setEnabled(on: boolean) {
+      enabled = on;
       player.setEnabled(on && !invOpen);
       if (!on) holdE = false;
     },
@@ -427,24 +502,25 @@ export function createNight(d: NightDeps) {
         walked = 0;
         sfx.step(f.y > 0.4 || inBase(feetPos()));
       }
+      updateMap(dt, t);
       // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
       if (player.moving) {
         const indoor = f.y > 0.4 || city.inBuilding(f.x, f.z);
         const running = player.running;
-        const shoes = upgrades.includes('scarpe') ? 0.5 : 1;
+        const shoes = [1, 0.6, 0.4, 0.25][lv('scarpe')] ?? 1;
         makeNoise(dt * shoes * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0));
       }
       noiseSendIn -= dt;
       if (noiseSendIn <= 0) {
         noiseSendIn = 0.5;
-        if (noise > 0.05 && !inBase(feetPos()))
+        if (noise > 0.05 && !isDay && !inBase(feetPos()))
           net.send({ t: 'noise', pos: feetPos(), amount: noise });
         noise = 0;
       }
       setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
       // ogni tanto un cane abbaia lontano
       barkIn -= dt;
-      if (barkIn < 0) {
+      if (barkIn < 0 && !isDay) {
         barkIn = 15 + Math.random() * 30;
         const a = Math.random() * Math.PI * 2;
         sfx.bark([f.x + Math.cos(a) * 70, 0, f.z + Math.sin(a) * 70]);
@@ -456,10 +532,10 @@ export function createNight(d: NightDeps) {
 
       updateFocus();
       // scasso: si tiene premuto E guardando la porta
-      if (holdE && focus?.type === 'door') {
+      if (holdE && focus?.type === 'door' && !isDay && !mapOn) {
         const apt = focus.apt;
         if (picking?.apt !== apt.id) {
-          let time = lockTime(apt.lock, role, upgrades.includes('grimaldelli'));
+          let time = lockTime(apt.lock, role, lv('grimaldelli'));
           if (role === 'fred' && apt.lock === 1 && Math.random() < 0.12) {
             time = 0.3;
             toast('Fred spinge la porta. Era aperta.');
@@ -482,10 +558,13 @@ export function createNight(d: NightDeps) {
       if (picking) barFill.style.width = `${Math.min(100, (picking.done / picking.time) * 100)}%`;
 
       cross.classList.toggle('hot', !!focus);
-      prompt.textContent = invOpen ? '' : promptText();
+      cross.classList.toggle('on', enabled && !mapOn);
+      prompt.textContent = invOpen || mapOn || !enabled ? '' : promptText();
 
       const here = inBase(feetPos());
-      osd.innerHTML = `${inv.count() ? `ADDOSSO ${inv.value()} L<br>` : ''}BASE ${net.world.stashValue} L${here ? '<br>[ ALLA BASE ]' : ''}<br>${alarmBar()}`;
+      osd.innerHTML = isDay
+        ? `CASSA ${net.lobby.gang.money} L${here ? '<br>[ GARAGE ]' : ''}<br>M · MAPPA`
+        : `${inv.count() ? `ADDOSSO ${inv.value()} L<br>` : ''}BASE ${net.world.stashValue} L${here ? '<br>[ GARAGE ]' : ''}<br>${alarmBar()}`;
       updateClock();
     },
     dispose() {
@@ -543,11 +622,47 @@ export function createNight(d: NightDeps) {
     cross.classList.remove('on');
   }
 
+  function updateMap(dt: number, t: number) {
+    mapUp += ((mapOn ? 1 : 0) - mapUp) * Math.min(1, dt * 10);
+    handMap.group.visible = mapUp > 0.02;
+    handMap.group.position.y = -0.6 + mapUp * 0.56;
+    // con la mappa aperta si cammina piano
+    player.mods.walk = carryWalk * (mapOn ? 0.6 : 1);
+    if (!handMap.group.visible) return;
+    const f = player.feet;
+    handMap.update(
+      {
+        self: { x: f.x, z: f.z, yaw: player.yaw },
+        mates: others
+          .filter((p) => p.id !== net.selfId && !p.arrested && p.pos[1] > -50)
+          .map((p) => ({
+            x: p.pos[0],
+            z: p.pos[2],
+            color: p.role ? ROLE_COLOR[p.role] : [0.5, 0.5, 0.5],
+          })),
+        cops: lv('radio') >= 2 ? militia.positions().map((p) => ({ x: p.x, z: p.z })) : [],
+        tips: tips.map((x) => x.apt.doorCenter),
+      },
+      t,
+    );
+  }
+
   function updateClock() {
-    // orologio della videocamera: dalle 01:00 all'alba
     const elapsed = performance.now() - nightT0;
+    if (isDay) {
+      // giorno: dalle 9 al tramonto, poi resta sera finché il capo non fa uscire la banda
+      const fr = Math.min(1, elapsed / DAY_REAL_MS);
+      const m = DAY_START_HOUR * 60 + fr * DAY_HOURS * 60;
+      hour = m / 60;
+      $('clock').innerHTML =
+        `SEP 14 1996<br>${two(Math.floor(m / 60))}:${two(Math.floor(m % 60))}:${two(Math.floor((m * 60) % 60))}`;
+      $('status').textContent = `compagni: ${remotes.count}`;
+      return;
+    }
+    // orologio della videocamera: dalle 01:00 all'alba
     const frac = Math.min(1, elapsed / NIGHT_REAL_MS);
     const mins = NIGHT_START_HOUR * 60 + frac * NIGHT_HOURS * 60;
+    hour = mins / 60;
     const secs = Math.floor((mins * 60) % 60);
     $('clock').innerHTML =
       `SEP 14 1996<br>${two(Math.floor(mins / 60))}:${two(Math.floor(mins % 60))}:${two(secs)}`;
@@ -571,7 +686,8 @@ export function createNight(d: NightDeps) {
     off();
     invOpen = false;
     $('inv').classList.add('hidden');
-    document.exitPointerLock?.();
+    camera.remove(handMap.group);
+    handMap.dispose();
     if (!arrested) {
       player.dispose();
       view.dispose();
@@ -592,6 +708,13 @@ const SHOUTS = [
   'Un cane abbaia, poi un uomo: «Zitto, Bobik!»',
   'Una nonna: «Ladri! Ladri! ...o è il gatto?»',
 ];
+const DAY_DOORS = [
+  'Di giorno no: la signora del terzo piano vede tutto.',
+  'C’è qualcuno in casa: si sente la radio.',
+  'Un bambino ti fissa dalle scale. Meglio stanotte.',
+];
+/** il seme del bottino della notte numero n (come lo calcola il server) */
+const lootSeedFor = (nights: number) => CITY_SEED * 31 + nights;
 const pickLine = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;
 
 export type Night = ReturnType<typeof createNight>;

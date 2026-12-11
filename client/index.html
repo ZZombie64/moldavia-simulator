@@ -27,25 +27,36 @@
       <h2 id="sum-title">ALBA</h2>
       <p class="sub" id="sum-sub"></p>
       <div id="sum-body"></div>
-      <div class="buttons"><button id="btn-sum-ok">▶ ALLA LOBBY</button></div>
+      <div class="buttons">
+        <button id="btn-sum-ok">▶ SI VA A DORMIRE (E RIPARTE IL GIORNO)</button>
+      </div>
     </div>
 
-    <div class="screen hidden" id="lobby">
-      <h2>LA BANDA</h2>
+    <div class="screen hidden panel" id="lobby">
+      <h2>LA LAVAGNA</h2>
       <p class="sub" id="lobby-sub"></p>
       <ul id="lobby-players"></ul>
-      <p class="label">SCEGLI IL TUO RUOLO</p>
+      <p class="label">CHI FA COSA STANOTTE</p>
       <div id="roles"></div>
-      <div id="shop-wrap">
-        <p class="label" id="gang-line"></p>
-        <div id="shop"></div>
-      </div>
+      <p class="label" id="tips-line"></p>
       <div class="buttons row">
         <button id="btn-ready">PRONTO</button>
-        <button id="btn-start">INIZIA LA NOTTE</button>
+        <button id="btn-start">USCIAMO STANOTTE</button>
+        <button class="panel-close">CHIUDI (E)</button>
       </div>
       <p class="error" id="lobby-error"></p>
       <p class="foot" id="lobby-hint"></p>
+    </div>
+
+    <div class="screen hidden panel" id="shop-screen">
+      <h2>IL RICETTATORE</h2>
+      <p class="sub">«Roba buona, prezzi d'amico. Quasi.»</p>
+      <p class="label" id="gang-line"></p>
+      <div id="shop"></div>
+      <div class="buttons row">
+        <button class="panel-close">CHIUDI (E)</button>
+      </div>
+      <p class="error" id="shop-error"></p>
     </div>
 
     <div class="screen hidden" id="settings">
@@ -89,11 +100,15 @@
         </tr>
         <tr>
           <td>E</td>
-          <td>interagire (tieni premuto per scassinare)</td>
+          <td>interagire: lavagna, ricettatore, porte (tieni premuto per scassinare)</td>
         </tr>
         <tr>
           <td>TAB</td>
           <td>inventario (trascina, R ruota)</td>
+        </tr>
+        <tr>
+          <td>M</td>
+          <td>mappa di carta</td>
         </tr>
         <tr>
           <td>G</td>

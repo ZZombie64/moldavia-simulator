@@ -163,6 +163,8 @@ export interface MilitiaDeps {
   /** posizione e stato di tutti i giocatori (gli altri dallo snapshot, io dal mio corpo) */
   players: () => (PlayerState & { self?: boolean })[];
   exclude: () => RAPIER.Collider | undefined;
+  /** secondi in più prima che arrivi (radio sulla frequenza della milizia) */
+  extraDelay: number;
 }
 
 export function createMilitia(d: MilitiaDeps) {
@@ -422,10 +424,13 @@ export function createMilitia(d: MilitiaDeps) {
       const car = carSpot(pos);
       pendingCars.set(id, car);
       timers.push(
-        window.setTimeout(() => {
-          if (!d.isHost() || sims.has(id)) return;
-          spawnSim(id, car.clone().add(new THREE.Vector3(0, 0, 0)), new THREE.Vector3(...pos));
-        }, MILITIA_DELAY * 1000),
+        window.setTimeout(
+          () => {
+            if (!d.isHost() || sims.has(id)) return;
+            spawnSim(id, car.clone().add(new THREE.Vector3(0, 0, 0)), new THREE.Vector3(...pos));
+          },
+          (MILITIA_DELAY + d.extraDelay) * 1000,
+        ),
       );
     },
     /** dallo snapshot: per chi non è il capo, e per il capo nuovo che eredita gli agenti */

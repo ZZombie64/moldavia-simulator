@@ -62,6 +62,12 @@ e negozio, salvati in `server/data/gangs.json`. Rumore e allarme dei vicini, mil
 macchina, perlustra, insegue e arresta; ragdoll e visuale da spettatore; cauzioni e reset della banda.
 Suoni sintetizzati, falene e lucciole, disturbi VHS. Screenshot in `docs/m2/`.
 
+**Giorno e notte (prima versione):** si nasce nel garage della banda, di giorno, e si gira il quartiere
+senza rischi. Nel garage la lavagna con la mappa (ruoli, soffiate, «usciamo stanotte») e il bancone dello
+Zio Tolea, il ricettatore, con gli upgrade a 3 livelli. M tira fuori la mappa di carta. All'alba si torna
+al garage e riparte il giorno. Il quartiere è vivo (`client/src/world/life.ts`): passanti, nonne, domino,
+bambini, mercatini, macchine e filobus, cani, gatti e piccioni.
+
 Prova veloce in locale: `http://localhost:5173/?name=Vasile&auto=scassinatore` in una scheda e
 `?name=Ion&auto=forte` in un'altra (entrano, scelgono il ruolo e partono da sole).
 

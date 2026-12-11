@@ -33,7 +33,7 @@ export interface Bldg {
   color: RGB;
 }
 
-/** Scantinato della banda al piano terra, fra x0 e x1 (locali), con la porta sul cortile in `door`. */
+/** Garage della banda al piano terra, fra x0 e x1 (locali), con la porta sul cortile in `door`. */
 export interface BaseSpan {
   x0: number;
   x1: number;
@@ -87,9 +87,10 @@ export function buildStairwellBuilding(
     box(x0, x0 + T, 0, CEIL, -fz, fz, b.color);
     box(x1 - T, x1, 0, CEIL, -fz, fz, b.color);
     box(x0, x1, 0, CEIL, -fz, -fz + T, b.color);
-    box(x0, door - 0.6, 0, CEIL, fz - T, fz, b.color);
-    box(door + 0.6, x1, 0, CEIL, fz - T, fz, b.color);
-    box(door - 0.6, door + 0.6, 2.1, CEIL, fz - T, fz, b.color);
+    // garage: saracinesca larga, alzata
+    box(x0, door - 1.6, 0, CEIL, fz - T, fz, b.color);
+    box(door + 1.6, x1, 0, CEIL, fz - T, fz, b.color);
+    box(door - 1.6, door + 1.6, 2.3, CEIL, fz - T, fz, b.color);
     const ix0 = x0 + T,
       ix1 = x1 - T,
       iz0 = -fz + T,
@@ -106,34 +107,13 @@ export function buildStairwellBuilding(
     box(ix0, ix1, 0, 1.2, iz0, iz0 + 0.03, [0.36, 0.33, 0.3], false);
     box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.62, 0.6, 0.55], false);
     for (const pz of [-3.5, -3.1]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
-    // arredamento della banda: banco da lavoro, scaffali, divano sfondato, materasso, lavagna delle soffiate
-    const fx = (t: number) => ix0 + t;
-    box(fx(0.2), fx(2.6), 0.85, 0.95, iz0 + 0.1, iz0 + 0.9, PALETTE.darkWood);
-    box(fx(0.3), fx(0.4), 0, 0.85, iz0 + 0.2, iz0 + 0.8, PALETTE.darkWood);
-    box(fx(2.4), fx(2.5), 0, 0.85, iz0 + 0.2, iz0 + 0.8, PALETTE.darkWood);
-    box(fx(1.0), fx(1.5), 0.95, 1.25, iz0 + 0.3, iz0 + 0.6, [0.2, 0.25, 0.2], false); // radio
-    for (let s = 0; s < 4; s++)
-      box(
-        ix1 - 0.5,
-        ix1 - 0.05,
-        0.3 + s * 0.5,
-        0.34 + s * 0.5,
-        iz0 + 0.5,
-        iz0 + 2.5,
-        PALETTE.metal,
-      );
-    box(ix1 - 0.5, ix1 - 0.05, 0, 2.0, iz0 + 0.45, iz0 + 0.5, PALETTE.metal);
-    box(ix1 - 0.5, ix1 - 0.05, 0, 2.0, iz0 + 2.5, iz0 + 2.55, PALETTE.metal);
-    box(fx(0.1), fx(2.0), 0, 0.45, iz1 - 2.2, iz1 - 1.3, [0.45, 0.28, 0.22]);
-    box(fx(0.1), fx(0.4), 0.45, 0.9, iz1 - 2.2, iz1 - 1.3, [0.45, 0.28, 0.22], false);
-    box(ix1 - 2.2, ix1 - 0.2, 0, 0.2, 0.0, 1.0, [0.6, 0.55, 0.4], false); // materasso
-    box(ix0 + 0.03, ix0 + 0.06, 1.1, 2.0, -0.8, 0.8, [0.15, 0.2, 0.15], false); // lavagna
+    // l'arredamento del garage lo mette city.ts (buildGarage)
     ctx.glow.box(X((ix0 + ix1) / 2), 2.45, Z(0.5), 0.09, 0.12, 0.09, [1, 0.95, 0.75]);
     addLight(ctx, X((ix0 + ix1) / 2), 2.35, Z(0.5), PALETTE.bulb, 1.8, 9);
-    // porta di lamiera aperta e lampadina fuori
-    ctx.clay.box(X(door + 0.62), 1.05, Z(fz + 0.45), 0.06, 2.1, 0.9, PALETTE.metal);
-    ctx.glow.box(X(door), 2.3, Z(fz + 0.12), 0.09, 0.12, 0.09, [1, 0.95, 0.75]);
-    addLight(ctx, X(door), 2.25, Z(fz + 0.4), PALETTE.bulb, 1.4, 7);
+    // saracinesca arrotolata sopra l'apertura, lampadina fuori
+    ctx.clay.box(X(door), 2.42, Z(fz + 0.2), 3.4, 0.28, 0.32, PALETTE.metal);
+    ctx.glow.box(X(door + 1.9), 2.3, Z(fz + 0.12), 0.09, 0.12, 0.09, [1, 0.95, 0.75]);
+    addLight(ctx, X(door + 1.9), 2.25, Z(fz + 0.4), PALETTE.bulb, 1.4, 7);
   }
   box(R + APT_W, b.w / 2, 0, H, -fz, fz, b.color);
   box(L, R, 0, H, -fz, 0, b.color);

@@ -27,6 +27,8 @@ export interface BuildContext {
   clay: StaticBatch;
   /** geometria che emette luce (finestre accese, lampadine) */
   glow: StaticBatch;
+  /** strati sottili appoggiati sopra altro (strisce, macchie): disegnati sempre sopra, niente sfarfallio */
+  decal: StaticBatch;
   phys: Physics;
   lights: PointLight[];
 }

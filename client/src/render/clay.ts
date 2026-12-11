@@ -28,6 +28,8 @@ export const clayShared = {
   uFogColor: { value: new THREE.Vector3(0.03, 0.035, 0.06) },
   uFogNear: { value: 1000 },
   uFogFar: { value: 2000 },
+  /** 0 giorno pieno, 1 notte: di giorno finestre accese e lampadine brillano poco */
+  uNight: { value: 1 },
 };
 
 const vert = /* glsl */ `
@@ -70,12 +72,12 @@ uniform vec3 uColor; uniform float uUnlit;
 uniform vec3 uPointPos[MAX_LIGHTS]; uniform vec3 uPointCol[MAX_LIGHTS]; uniform float uPointRange[MAX_LIGHTS];
 uniform int uPointCount;
 uniform vec3 uSpotPos, uSpotDir, uSpotCol; uniform vec2 uSpotCos; uniform float uSpotRange;
-uniform vec3 uAmbient, uMoonDir, uMoonCol, uFogColor; uniform float uFogNear, uFogFar;
+uniform vec3 uAmbient, uMoonDir, uMoonCol, uFogColor; uniform float uFogNear, uFogFar, uNight;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
 void main(){
   vec3 col;
   if (uUnlit > 0.5) {
-    col = uColor*vTint*(1.0 + 0.06*snoise(vW*9.0));
+    col = uColor*vTint*(1.0 + 0.06*snoise(vW*9.0))*mix(0.45, 1.0, uNight);
   } else {
     vec3 q = vW*30.0;
     vec3 bump = vec3(snoise(q), snoise(q + 17.0), snoise(q + 41.0));

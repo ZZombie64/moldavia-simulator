@@ -1,7 +1,8 @@
 # Progetto: Discord Activity co-op 3D
 
 - Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK), `server/` (Express + ws), `shared/` (contratto di rete).
-- Client: `render/` (plastilina, luci, VHS, insetti), `world/` (città da seed, appartamenti, scale, fisica, navigazione), `game/` (giocatore, notte, bottino, inventario, milizia, ragdoll), `ui/` (menu, lobby, impostazioni), `audio/` (suoni sintetizzati).
+- Client: `render/` (plastilina, luci, VHS, insetti, cielo), `world/` (città da seed, appartamenti, scale, fisica, navigazione, vita del quartiere), `game/` (giocatore, sessione di giorno e di notte, mappa, bottino, inventario, milizia, ragdoll), `ui/` (menu, lobby, impostazioni), `audio/` (suoni sintetizzati).
+- La fase `lobby` del server è il giorno, vissuto nel mondo 3D; `night` la notte.
 - Il server decide fasi, ruoli, porte, oggetti, allarme, chiamate e arresti; la milizia la simula il client del capo. Bottino e serrature sono deterministici (`rollApartment` in `shared`).
 - Prova rapida: `?name=X&auto=<ruolo>` entra, sceglie il ruolo e parte da sola; i dati delle bande in `server/data/` (ignorato da git).
 - Ogni messaggio fra client e server passa da `shared/src/index.ts`: modificare lì i tipi, mai duplicarli.

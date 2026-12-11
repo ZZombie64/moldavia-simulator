@@ -13,7 +13,7 @@ export const CITY_SEED = 1996;
 export const NIGHT_REAL_MS = 7 * 60 * 1000;
 export const NIGHT_START_HOUR = 1;
 export const NIGHT_HOURS = 4;
-/** Lo scantinato della banda, in coordinate del mondo (deve combaciare con client/src/world/city.ts). */
+/** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city.ts). */
 export const BASE_ZONE = { x0: -80, x1: -71, z0: 8, z1: 20 };
 export const inBase = (p: Vec3) =>
   p[0] > BASE_ZONE.x0 - 0.5 &&
@@ -45,20 +45,62 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
   fred: { name: 'Fred', bonus: 'Scarso in tutto. Ma nessuno sospetta di Fred' },
 };
 
-/** Acquisti della banda: restano fra una notte e l'altra. */
+/**
+ * Acquisti della banda, a livelli: restano fra una notte e l'altra. Il livello è quante volte
+ * l'upgrade compare in `GangState.upgrades` (così i salvataggi vecchi restano validi).
+ */
 export const UPGRADES = {
   borsone: {
     name: 'Borsone a quadri',
-    desc: 'Una borsa enorme: molto più spazio per tutti',
-    price: 300,
+    levels: [
+      'Borsa enorme al posto del sacchetto',
+      'Più un secondo sacchetto',
+      'Più un carrello della spesa',
+    ],
+    prices: [300, 550, 900],
   },
-  grimaldelli: { name: 'Grimaldelli buoni', desc: 'Tutti scassinano più in fretta', price: 450 },
-  scarpe: { name: 'Scarpe da ginnastica', desc: 'Passi più silenziosi', price: 250 },
-  pile: { name: 'Pile nuove', desc: 'Torcia più forte e più larga', price: 150 },
+  grimaldelli: {
+    name: 'Grimaldelli',
+    levels: ['Scassinate il 20% più in fretta', 'Il 35% più in fretta', 'La metà del tempo'],
+    prices: [350, 650, 1100],
+  },
+  scarpe: {
+    name: 'Scarpe da ginnastica',
+    levels: ['Passi più silenziosi', 'Ancora più silenziosi', 'Come gatti'],
+    prices: [250, 450, 800],
+  },
+  pile: {
+    name: 'Pile e torce',
+    levels: ['Torcia più forte', 'Più forte e più larga', 'Torcia da miliziano'],
+    prices: [120, 260, 500],
+  },
+  radio: {
+    name: 'Radio sulla frequenza della milizia',
+    levels: ['La milizia ci mette 10 s in più', '20 s in più e la vedi sulla mappa', '30 s in più'],
+    prices: [400, 700, 1000],
+  },
+  soffiate: {
+    name: 'Soffiate dal portinaio',
+    levels: [
+      'Tre case ricche segnate sulla mappa',
+      'Cinque case, con cosa c’è dentro',
+      'Otto case',
+    ],
+    prices: [200, 500, 900],
+  },
 } as const;
 export type UpgradeId = keyof typeof UPGRADES;
+/** Livello comprato (0 = niente). */
+export const upgradeLevel = (gang: { upgrades: readonly string[] }, id: UpgradeId) =>
+  gang.upgrades.filter((u) => u === id).length;
+
+/** Il giorno in tempo reale: dalle 9:00 al tramonto delle 21:00, poi resta sera finché si esce. */
+export const DAY_REAL_MS = 8 * 60 * 1000;
+export const DAY_START_HOUR = 9;
+export const DAY_HOURS = 12;
 
 export type Vec3 = [number, number, number];
+/** 'lobby' è il giorno: si gira, ci si organizza nel garage, si compra. */
 export type Phase = 'lobby' | 'night';
 
 export interface LobbyPlayer {
@@ -97,6 +139,8 @@ export interface LobbyState {
   gang: GangState;
   /** ms di notte già trascorsi (solo in fase night), per l'orologio */
   nightElapsed: number;
+  /** ms passati dall'inizio del giorno (fase lobby) */
+  dayElapsed: number;
   lastNight: NightSummary | null;
 }
 

@@ -239,9 +239,9 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   spot(4.3, 1.6, PART_V + 0.08, 'carpet');
   // tappeto a terra (decorativo)
   const rug = pick(CARPET);
-  box(2.8, 5.8, 0.02, 0.03, 2.0, 4.6, rug[0]!);
-  box(3.0, 5.6, 0.03, 0.035, 2.2, 4.4, rug[1]!);
-  box(4.0, 4.6, 0.035, 0.04, 3.0, 3.6, rug[2]!);
+  box(2.8, 5.8, 0.02, 0.035, 2.0, 4.6, rug[0]!);
+  box(3.0, 5.6, 0.035, 0.05, 2.2, 4.4, rug[1]!);
+  box(4.0, 4.6, 0.05, 0.065, 3.0, 3.6, rug[2]!);
 
   // angolo cucina vicino all'ingresso: frigo bombato, fornello, tavolo con sgabelli
   box(I0 + 0.05, I0 + 0.7, 0, 1.6, PART_V + 0.1, PART_V + 0.75, [0.88, 0.88, 0.84], true);
