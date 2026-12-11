@@ -1,0 +1,61 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { RGB } from '../render/clay';
+
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+const m = new THREE.Matrix4();
+const q = new THREE.Quaternion();
+const e = new THREE.Euler();
+const v = new THREE.Vector3();
+const s = new THREE.Vector3();
+
+/**
+ * Raccoglie geometria statica e la fonde in poche mesh, una per riquadro della città:
+ * pochi draw call e i riquadri fuori vista vengono scartati.
+ */
+export class StaticBatch {
+  private chunks = new Map<string, THREE.BufferGeometry[]>();
+
+  constructor(private chunkSize = 64) {}
+
+  add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB) {
+    const g = geo.clone().applyMatrix4(matrix);
+    const count = g.attributes.position!.count;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) colors.set(color, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const key = `${Math.floor(matrix.elements[12]! / this.chunkSize)},${Math.floor(matrix.elements[14]! / this.chunkSize)}`;
+    let list = this.chunks.get(key);
+    if (!list) this.chunks.set(key, (list = []));
+    list.push(g);
+  }
+
+  /** Box con centro, dimensioni e rotazione opzionale (radianti, ordine XYZ). */
+  box(
+    cx: number,
+    cy: number,
+    cz: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    color: RGB,
+    rot?: [number, number, number],
+  ) {
+    q.setFromEuler(e.set(rot?.[0] ?? 0, rot?.[1] ?? 0, rot?.[2] ?? 0));
+    m.compose(v.set(cx, cy, cz), q, s.set(sx, sy, sz));
+    this.add(UNIT_BOX, m, color);
+  }
+
+  build(material: THREE.Material): THREE.Group {
+    const group = new THREE.Group();
+    for (const list of this.chunks.values()) {
+      const merged = mergeGeometries(list);
+      if (!merged) continue;
+      merged.computeBoundingSphere();
+      group.add(new THREE.Mesh(merged, material));
+      list.forEach((g) => g.dispose());
+    }
+    this.chunks.clear();
+    return group;
+  }
+}

@@ -1,0 +1,203 @@
+import {
+  ITEMS,
+  ROLES,
+  ROLE_INFO,
+  UPGRADES,
+  type LobbyState,
+  type NightSummary,
+  type Role,
+  type UpgradeId,
+} from '@game/shared';
+import { saveSettings, settings } from './settings';
+
+export type ScreenId = 'menu' | 'lobby' | 'settings' | 'controls' | 'pause' | 'summary' | 'none';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+let current: ScreenId = 'menu';
+let previous: ScreenId = 'menu';
+
+export function showScreen(id: ScreenId) {
+  if (id !== current) previous = current;
+  current = id;
+  document
+    .querySelectorAll<HTMLElement>('.screen')
+    .forEach((el) => el.classList.toggle('hidden', el.id !== id));
+}
+export const currentScreen = () => current;
+
+// navigazione semplice: data-goto apre una schermata, data-back torna alla precedente
+document
+  .querySelectorAll<HTMLElement>('[data-goto]')
+  .forEach((b) => b.addEventListener('click', () => showScreen(b.dataset.goto as ScreenId)));
+document
+  .querySelectorAll<HTMLElement>('[data-back]')
+  .forEach((b) => b.addEventListener('click', () => showScreen(previous)));
+
+/** Cursori delle impostazioni: salvano subito e avvisano chi deve applicarle. */
+export function bindSettings(onChange: () => void) {
+  const bind = (id: string, key: keyof typeof settings, fmt: (v: number) => string) => {
+    const input = $<HTMLInputElement>(id);
+    const out = input.nextElementSibling as HTMLElement;
+    input.value = String(settings[key]);
+    out.textContent = fmt(settings[key]);
+    input.addEventListener('input', () => {
+      settings[key] = Number(input.value);
+      out.textContent = fmt(settings[key]);
+      saveSettings();
+      onChange();
+    });
+  };
+  bind('set-sens', 'sensitivity', (v) => v.toFixed(1));
+  bind('set-fov', 'fov', (v) => `${v}°`);
+  bind('set-bright', 'brightness', (v) => `${Math.round(v * 100)}%`);
+}
+
+export function setMenuFoot(text: string) {
+  $('menu-foot').textContent = text;
+}
+export function setMenuError(text: string) {
+  $('menu-error').textContent = text;
+}
+export function onJoinClick(cb: () => void) {
+  $('btn-join').addEventListener('click', cb);
+}
+
+export interface LobbyActions {
+  role(role: Role | null): void;
+  ready(ready: boolean): void;
+  start(): void;
+  buy(id: UpgradeId): void;
+}
+
+/** Disegna la lobby: chi c'è, chi ha preso quale ruolo, chi è pronto. */
+export function renderLobby(lobby: LobbyState, selfId: string, room: string, act: LobbyActions) {
+  const me = lobby.players.find((p) => p.id === selfId);
+  const isHost = lobby.hostId === selfId;
+  $('lobby-sub').textContent = `stanza ${room} · ${lobby.players.length}/5 in banda`;
+
+  const list = $('lobby-players');
+  list.replaceChildren(
+    ...lobby.players.map((p) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = `${p.id === lobby.hostId ? '★ ' : ''}${p.name}${p.id === selfId ? ' (tu)' : ''}`;
+      const role = document.createElement('span');
+      role.textContent = p.role ? ROLE_INFO[p.role].name.toUpperCase() : '—';
+      const state = document.createElement('span');
+      const ready = p.ready || (p.id === lobby.hostId && !!p.role);
+      state.className = ready ? 'ready' : 'wait';
+      state.textContent = ready ? 'PRONTO' : 'IN ATTESA';
+      li.append(name, role, state);
+      return li;
+    }),
+  );
+
+  const roles = $('roles');
+  roles.replaceChildren(
+    ...ROLES.map((r) => {
+      const owner = lobby.players.find((p) => p.role === r);
+      const b = document.createElement('button');
+      b.dataset.role = r;
+      const mine = owner?.id === selfId;
+      b.className = mine ? 'mine' : '';
+      b.disabled = !!owner && !mine;
+      b.innerHTML = `<span>${ROLE_INFO[r].name.toUpperCase()}</span><small>${ROLE_INFO[r].bonus}</small>`;
+      if (owner && !mine) {
+        const who = document.createElement('small');
+        who.className = 'who';
+        who.textContent = owner.name;
+        b.append(who);
+      }
+      b.onclick = () => act.role(mine ? null : r);
+      return b;
+    }),
+  );
+
+  const readyBtn = $<HTMLButtonElement>('btn-ready');
+  readyBtn.style.display = isHost ? 'none' : '';
+  readyBtn.disabled = !me?.role;
+  readyBtn.classList.toggle('on', !!me?.ready);
+  readyBtn.textContent = me?.ready ? '✔ PRONTO' : 'PRONTO';
+  readyBtn.onclick = () => act.ready(!me?.ready);
+
+  const others = lobby.players.filter((p) => p.id !== lobby.hostId);
+  const canStart = !!me?.role && others.every((p) => p.role && p.ready);
+  const startBtn = $<HTMLButtonElement>('btn-start');
+  startBtn.style.display = isHost ? '' : 'none';
+  startBtn.disabled = !canStart;
+  startBtn.onclick = () => act.start();
+
+  // cassa della banda e acquisti
+  const g = lobby.gang;
+  $('gang-line').textContent = `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights}`;
+  $('shop').replaceChildren(
+    ...(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
+      const u = UPGRADES[id];
+      const owned = g.upgrades.includes(id);
+      const b = document.createElement('button');
+      b.className = owned ? 'owned' : '';
+      b.disabled = owned || g.money < u.price;
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small>${u.desc}</small><small>${owned ? '✔ DELLA BANDA' : `${u.price} lei`}</small>`;
+      b.onclick = () => act.buy(id);
+      return b;
+    }),
+  );
+
+  $('lobby-hint').textContent = isHost
+    ? canStart
+      ? 'Tutti pronti: puoi far partire la notte.'
+      : 'Sei il capo: scegli un ruolo e aspetta che tutti siano pronti.'
+    : 'Scegli un ruolo libero e premi PRONTO. Il capo (★) fa partire la notte.';
+}
+
+export function setLobbyError(text: string) {
+  $('lobby-error').textContent = text;
+}
+
+export function setupPause(title: string, sub: string, resumeLabel: string, onResume: () => void) {
+  $('pause-title').textContent = title;
+  $('pause-sub').textContent = sub;
+  const b = $('btn-resume');
+  b.textContent = resumeLabel;
+  b.onclick = onResume;
+  $('btn-quit').onclick = () => location.reload();
+}
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Resoconto dell'alba: cosa è arrivato alla base, cosa si è perso, quanto ha pagato il ricettatore. */
+export function renderSummary(sum: NightSummary, onOk: () => void) {
+  $('sum-title').textContent = sum.gameOver ? 'TUTTI DENTRO' : `ALBA · NOTTE ${sum.night}`;
+  $('sum-sub').textContent = sum.gameOver
+    ? 'La milizia ha preso tutta la banda. La roba della base è sequestrata.'
+    : sum.stashed.length
+      ? 'Il ricettatore è passato a ritirare la roba.'
+      : 'Nemmeno un calzino. Il ricettatore ride di voi.';
+  const rows = sum.stashed
+    .map(
+      (s) =>
+        `<tr><td>${esc(ITEMS[s.kind].name)}</td><td>${esc(s.by)}</td><td>${ITEMS[s.kind].value} lei</td></tr>`,
+    )
+    .join('');
+  const lost = sum.lost
+    .map(
+      (s) =>
+        `<tr class="lost"><td>${esc(ITEMS[s.kind].name)} (perso)</td><td>${esc(s.by)}</td><td>—</td></tr>`,
+    )
+    .join('');
+  const jail = sum.arrested.length
+    ? `<p class="lost">Arrestati: ${sum.arrested.map(esc).join(', ')}${sum.reset ? '' : ` · cauzione pagata: ${sum.bail} lei`}</p>`
+    : '';
+  const total = sum.reset
+    ? '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p>'
+    : `<p class="total">+${sum.earned - sum.bail} LEI ALLA BANDA</p>`;
+  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${total}`;
+  $('btn-sum-ok').onclick = onOk;
+}
+
+export function toast(text: string) {
+  const p = document.createElement('p');
+  p.textContent = text;
+  $('toasts').append(p);
+  setTimeout(() => p.remove(), 4000);
+}

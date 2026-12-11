@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Test di stile</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      #c {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        image-rendering: auto;
+      }
+      .osd {
+        position: fixed;
+        color: #f4f4f4;
+        font:
+          bold 26px/1.15 'Courier New',
+          monospace;
+        letter-spacing: 2px;
+        text-shadow:
+          2px 2px 0 #000,
+          0 0 4px rgba(255, 255, 255, 0.35);
+        pointer-events: none;
+      }
+      #rec {
+        top: 26px;
+        left: 34px;
+      }
+      #rec b {
+        color: #ff3b30;
+        animation: blink 1s steps(2) infinite;
+      }
+      #sp {
+        top: 26px;
+        right: 34px;
+      }
+      #clock {
+        bottom: 34px;
+        left: 34px;
+      }
+      #label {
+        position: fixed;
+        top: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        font:
+          600 14px system-ui,
+          sans-serif;
+        color: #000;
+        background: #ffd84a;
+        padding: 4px 10px;
+        border-radius: 4px;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div class="osd" id="rec"><b>●</b> REC</div>
+    <div class="osd" id="sp">SP ▮▮▮▯</div>
+    <div class="osd" id="clock"></div>
+    <div id="label"></div>
+    <script type="module" src="/src/styletest/main.ts"></script>
+  </body>
+</html>

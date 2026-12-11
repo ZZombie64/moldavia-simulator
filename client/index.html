@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Banda</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div class="osd" id="rec"><b>●</b> REC</div>
+    <div class="osd" id="sp">SP ▮▮▮▯</div>
+    <div class="osd" id="clock"></div>
+
+    <div class="screen" id="menu">
+      <h1>BANDA</h1>
+      <p class="sub">Chișinău · fine estate 1996</p>
+      <div class="buttons">
+        <button id="btn-join">▶ ENTRA NELLA BANDA</button>
+        <button data-goto="settings">IMPOSTAZIONI</button>
+        <button data-goto="controls">COMANDI</button>
+      </div>
+      <p class="error" id="menu-error"></p>
+      <p class="foot" id="menu-foot">Caricamento…</p>
+    </div>
+
+    <div class="screen hidden" id="summary">
+      <h2 id="sum-title">ALBA</h2>
+      <p class="sub" id="sum-sub"></p>
+      <div id="sum-body"></div>
+      <div class="buttons"><button id="btn-sum-ok">▶ ALLA LOBBY</button></div>
+    </div>
+
+    <div class="screen hidden" id="lobby">
+      <h2>LA BANDA</h2>
+      <p class="sub" id="lobby-sub"></p>
+      <ul id="lobby-players"></ul>
+      <p class="label">SCEGLI IL TUO RUOLO</p>
+      <div id="roles"></div>
+      <div id="shop-wrap">
+        <p class="label" id="gang-line"></p>
+        <div id="shop"></div>
+      </div>
+      <div class="buttons row">
+        <button id="btn-ready">PRONTO</button>
+        <button id="btn-start">INIZIA LA NOTTE</button>
+      </div>
+      <p class="error" id="lobby-error"></p>
+      <p class="foot" id="lobby-hint"></p>
+    </div>
+
+    <div class="screen hidden" id="settings">
+      <h2>IMPOSTAZIONI</h2>
+      <label
+        >Sensibilità mouse
+        <input type="range" id="set-sens" min="0.3" max="3" step="0.1" /><span></span
+      ></label>
+      <label
+        >Campo visivo <input type="range" id="set-fov" min="60" max="100" step="1" /><span></span
+      ></label>
+      <label
+        >Luminosità
+        <input type="range" id="set-bright" min="0.6" max="1.8" step="0.05" /><span></span
+      ></label>
+      <div class="buttons"><button data-back>INDIETRO</button></div>
+    </div>
+
+    <div class="screen hidden" id="controls">
+      <h2>COMANDI</h2>
+      <table>
+        <tr>
+          <td>WASD</td>
+          <td>muoversi</td>
+        </tr>
+        <tr>
+          <td>MOUSE</td>
+          <td>guardarsi intorno (clic per bloccarlo)</td>
+        </tr>
+        <tr>
+          <td>SHIFT</td>
+          <td>correre</td>
+        </tr>
+        <tr>
+          <td>SPAZIO</td>
+          <td>saltare</td>
+        </tr>
+        <tr>
+          <td>F</td>
+          <td>torcia</td>
+        </tr>
+        <tr>
+          <td>E</td>
+          <td>interagire (tieni premuto per scassinare)</td>
+        </tr>
+        <tr>
+          <td>TAB</td>
+          <td>inventario (trascina, R ruota)</td>
+        </tr>
+        <tr>
+          <td>G</td>
+          <td>posare ciò che hai in mano</td>
+        </tr>
+        <tr>
+          <td>ESC</td>
+          <td>pausa</td>
+        </tr>
+      </table>
+      <div class="buttons"><button data-back>INDIETRO</button></div>
+    </div>
+
+    <div class="screen hidden" id="pause">
+      <h2 id="pause-title">PAUSA</h2>
+      <p class="sub" id="pause-sub"></p>
+      <div class="buttons">
+        <button id="btn-resume">▶ RIPRENDI</button>
+        <button data-goto="settings">IMPOSTAZIONI</button>
+        <button data-goto="controls">COMANDI</button>
+        <button id="btn-quit">ESCI</button>
+      </div>
+    </div>
+
+    <div id="hud"><div id="status"></div></div>
+    <div id="crosshair"></div>
+    <div id="prompt"></div>
+    <div id="progress"><div></div></div>
+    <div id="toasts"></div>
+    <div id="arrest" class="hidden">
+      <h2>ARRESTATO</h2>
+      <p id="arrest-sub">La milizia ti ha preso. Aspetta l'alba.</p>
+    </div>
+    <div class="osd" id="loot-osd"></div>
+
+    <div id="inv" class="hidden">
+      <div id="inv-panel">
+        <h2>ADDOSSO</h2>
+        <p class="sub" id="inv-value"></p>
+        <div id="inv-grids"></div>
+        <div id="inv-row">
+          <div id="inv-hands-box">
+            <p>IN MANO</p>
+            <div id="inv-hands"></div>
+          </div>
+          <div id="inv-drop">BUTTA A TERRA</div>
+        </div>
+        <p class="foot">Trascina gli oggetti · R ruota mentre trascini · TAB chiude</p>
+      </div>
+      <div id="inv-ghost"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

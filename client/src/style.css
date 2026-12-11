@@ -1,0 +1,507 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #ddd;
+  font-family: system-ui, sans-serif;
+}
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+/* sovrimpressione della videocamera */
+.osd {
+  position: fixed;
+  color: #f4f4f4;
+  font:
+    bold 26px/1.15 'Courier New',
+    monospace;
+  letter-spacing: 2px;
+  text-shadow:
+    2px 2px 0 #000,
+    0 0 4px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+#rec {
+  top: 26px;
+  left: 34px;
+}
+#rec b {
+  color: #ff3b30;
+  animation: blink 1s steps(2) infinite;
+}
+#sp {
+  top: 26px;
+  right: 34px;
+}
+#clock {
+  bottom: 34px;
+  left: 34px;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+#hud {
+  position: fixed;
+  bottom: 12px;
+  right: 14px;
+  text-align: right;
+  font-size: 12px;
+  opacity: 0.6;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* schermate: menu della videocamera, bianco su blu VHS */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(8, 14, 60, 0.62);
+  color: #f4f4f4;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-shadow: 2px 2px 0 #000;
+}
+.screen.hidden {
+  display: none;
+}
+.screen h1 {
+  font-size: 96px;
+  margin: 0;
+  letter-spacing: 18px;
+}
+.screen h2 {
+  font-size: 40px;
+  margin: 0 0 4px;
+}
+.screen .sub {
+  margin: 0 0 16px;
+  opacity: 0.85;
+}
+.screen .label {
+  margin: 14px 0 4px;
+  opacity: 0.8;
+  font-size: 14px;
+}
+.screen .error {
+  color: #ff6b5e;
+  min-height: 1.2em;
+  margin: 6px 0 0;
+}
+.screen .foot {
+  opacity: 0.6;
+  font-size: 13px;
+  margin: 0;
+}
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 340px;
+}
+.buttons.row {
+  flex-direction: row;
+  justify-content: center;
+  margin-top: 12px;
+}
+.screen button {
+  font: inherit;
+  font-size: 20px;
+  letter-spacing: 3px;
+  color: #f4f4f4;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  padding: 10px 22px;
+  cursor: pointer;
+  text-shadow: 2px 2px 0 #000;
+}
+.screen button:hover:not(:disabled) {
+  background: #f4f4f4;
+  color: #0a1440;
+  text-shadow: none;
+}
+.screen button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.screen button.on {
+  background: #2f9e44;
+  border-color: #8ce99a;
+}
+#lobby-players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 520px;
+}
+#lobby-players li {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 6px 12px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.25);
+}
+#lobby-players .ready {
+  color: #8ce99a;
+}
+#lobby-players .wait {
+  color: #ffd43b;
+}
+#roles {
+  display: grid;
+  grid-template-columns: repeat(5, 170px);
+  gap: 10px;
+}
+#roles button {
+  font-size: 15px;
+  padding: 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+  letter-spacing: 1px;
+}
+#roles button small {
+  font-size: 12px;
+  font-weight: normal;
+  opacity: 0.85;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+#roles button.mine {
+  background: #f4f4f4;
+  color: #0a1440;
+  text-shadow: none;
+}
+#roles button .who {
+  color: #ffd43b;
+}
+.screen label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 520px;
+  justify-content: space-between;
+}
+.screen label input {
+  flex: 1;
+}
+.screen label span {
+  width: 50px;
+  text-align: right;
+}
+.screen table td {
+  padding: 4px 18px;
+}
+.screen table td:first-child {
+  color: #ffd43b;
+  text-align: right;
+}
+
+/* ---- HUD di gioco ---- */
+#crosshair {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  display: none;
+}
+#crosshair.on {
+  display: block;
+}
+#crosshair.hot {
+  background: #ffd43b;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+#prompt {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 28px);
+  transform: translateX(-50%);
+  color: #fff;
+  font:
+    bold 16px 'Courier New',
+    monospace;
+  text-shadow: 2px 2px 0 #000;
+  letter-spacing: 1px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#progress {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 56px);
+  width: 180px;
+  height: 8px;
+  margin-left: -90px;
+  border: 2px solid #fff;
+  display: none;
+  box-shadow: 2px 2px 0 #000;
+}
+#progress.on {
+  display: block;
+}
+#progress div {
+  height: 100%;
+  width: 0;
+  background: #ffd43b;
+}
+#toasts {
+  position: fixed;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  pointer-events: none;
+}
+#toasts p {
+  margin: 0;
+  color: #fff;
+  font:
+    bold 17px 'Courier New',
+    monospace;
+  text-shadow: 2px 2px 0 #000;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 4px 12px;
+  animation: toast 4s forwards;
+}
+@keyframes toast {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#loot-osd {
+  top: 64px;
+  right: 28px;
+  font-size: 18px;
+  text-align: right;
+}
+
+/* ---- inventario ---- */
+#inv {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 14, 60, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Courier New', monospace;
+  color: #f4f4f4;
+  text-shadow: 2px 2px 0 #000;
+  font-weight: bold;
+}
+#inv.hidden {
+  display: none;
+}
+#inv h2 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: 4px;
+}
+#inv .sub {
+  margin: 2px 0 14px;
+  opacity: 0.85;
+}
+#inv .foot {
+  opacity: 0.6;
+  font-size: 13px;
+  margin: 14px 0 0;
+}
+#inv-grids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: flex-start;
+  max-width: 900px;
+}
+.inv-cont p,
+#inv-hands-box p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  opacity: 0.85;
+}
+.inv-grid {
+  position: relative;
+}
+.inv-cell {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.3);
+}
+.inv-item {
+  position: absolute;
+  cursor: grab;
+}
+.inv-item .inv-cell-fill {
+  position: absolute;
+  border-radius: 9px;
+  box-shadow:
+    inset -3px -4px 0 rgba(0, 0, 0, 0.25),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.2);
+}
+.inv-item span {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  font-size: 10px;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+#inv-row {
+  display: flex;
+  gap: 22px;
+  margin-top: 18px;
+  align-items: stretch;
+}
+#inv-hands {
+  position: relative;
+  width: 140px;
+  height: 92px;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.3);
+}
+#inv-hands .inv-item {
+  position: absolute;
+  left: 47px;
+  top: 23px;
+}
+#inv-drop {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(255, 107, 94, 0.7);
+  color: #ff6b5e;
+  min-width: 220px;
+  letter-spacing: 3px;
+}
+#inv-ghost {
+  position: fixed;
+  pointer-events: none;
+  opacity: 0.85;
+}
+#inv-ghost .inv-item {
+  position: relative;
+}
+
+/* ---- lobby: cassa, acquisti, resoconto ---- */
+#shop {
+  display: grid;
+  grid-template-columns: repeat(4, 200px);
+  gap: 10px;
+}
+#shop button {
+  font-size: 13px;
+  padding: 8px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 86px;
+  letter-spacing: 1px;
+}
+#shop button small {
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: 0;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+#shop button.owned {
+  border-color: #8ce99a;
+  color: #8ce99a;
+}
+#sum-body {
+  min-width: 560px;
+  max-height: 50vh;
+  overflow: auto;
+  font-size: 15px;
+}
+#sum-body table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#sum-body td {
+  padding: 3px 8px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+}
+#sum-body td:last-child {
+  text-align: right;
+  color: #ffd43b;
+}
+#sum-body .total {
+  font-size: 24px;
+  text-align: center;
+  margin: 14px 0 4px;
+  color: #8ce99a;
+}
+#sum-body .lost {
+  color: #ff6b5e;
+}
+#sum-body td:first-child {
+  text-align: left;
+  color: #f4f4f4;
+}
+#sum-body td:nth-child(2) {
+  opacity: 0.75;
+}
+#arrest {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 34%;
+  text-align: center;
+  color: #ff6b5e;
+  font-family: 'Courier New', monospace;
+  text-shadow: 3px 3px 0 #000;
+  pointer-events: none;
+}
+#arrest.hidden {
+  display: none;
+}
+#arrest h2 {
+  font-size: 64px;
+  margin: 0;
+  letter-spacing: 10px;
+}
+#arrest p {
+  color: #fff;
+  font-weight: bold;
+}
+#loot-osd .cops {
+  color: #ff6b5e;
+}

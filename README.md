@@ -1,0 +1,68 @@
+# Discord Activity – gioco co-op (nome provvisorio)
+
+Gioco co-op 3D in prima persona, ambientato a Chișinău negli anni '90, che gira come **Discord Activity** (app web dentro un iframe di Discord).
+Genere: furti in banda co-op, caotico e comico. Progetto originale: nomi, mondo e asset sono nostri.
+
+## Struttura
+
+| Cartella  | Cosa contiene                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `client/` | Vite + TypeScript + Three.js + `@discord/embedded-app-sdk`. Login Discord, scena, input, rete.             |
+| `server/` | Node + Express + `ws`. Scambio del codice OAuth (il secret sta solo qui) e stanze di gioco in tempo reale. |
+| `shared/` | Contratto di rete (tipi dei messaggi, costanti) usato da client e server.                                  |
+
+Una stanza corrisponde a un'istanza dell'Activity (`discordSdk.instanceId`): chi è nella stessa chiamata gioca insieme.
+
+## Sviluppo locale (senza Discord)
+
+```powershell
+npm install
+copy .env.example .env
+npm run dev
+```
+
+Apri http://localhost:5173. Fuori da Discord il client va in **modalità mock** (utente finto, stanza `local-dev`).
+Apri più schede per simulare più giocatori; `?name=Pippo&room=test` per scegliere nome e stanza.
+La modalità mock è accettata dal server solo con `ALLOW_MOCK_AUTH=true`.
+
+## Provarlo dentro Discord
+
+1. [Developer Portal](https://discord.com/developers/applications) → New Application.
+2. **OAuth2**: copia Client ID e Client Secret in `.env` (`VITE_DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`);
+   aggiungi un redirect qualsiasi (es. `https://127.0.0.1`), serve solo perché l'OAuth sia valido.
+3. **Activities → Settings**: abilita le Activities.
+4. Avvia `npm run dev` e un tunnel: `cloudflared tunnel --url http://localhost:5173`.
+5. **Activities → URL Mappings**: `/` → l'host del tunnel (senza `https://`).
+6. In Discord entra in un canale vocale → Activities → la tua app.
+
+Il tunnel di prova cambia URL a ogni avvio: va riaggiornato nell'URL mapping.
+
+## Comandi
+
+| Comando             | Cosa fa                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `npm run dev`       | client (5173) + server (3001) con hot reload             |
+| `npm run typecheck` | controllo tipi di tutti i pacchetti                      |
+| `npm run build`     | build del client e bundle del server                     |
+| `npm start`         | server di produzione, che serve anche il client buildato |
+| `npm run format`    | Prettier                                                 |
+
+## Stato
+
+Design: `docs/design.md`. Stile: plastilina sotto filtro VHS (`docs/stile/`, pagina `/style-test.html`).
+
+**M1 – Mondo (fatto):** blocco di Ciocana generato da seed con palazzi chiusi, lampioni al sodio, cortili;
+camminata con collisioni (Rapier); un palazzo con la scala percorribile su 5 piani; compagni come pupazzi
+di plastilina; torcia (F) e sovrimpressione della videocamera.
+
+**M2–M4 (prima versione):** menu, lobby con ruoli unici, pronto e avvio del capo; si nasce nella base.
+40 appartamenti con arredamento e bottino da seed, porte da scassinare, inventario a forme (TAB), roba in
+braccio, deposito al banco e chiusura della notte alla lavagna; resoconto all'alba, cassa della banda
+e negozio, salvati in `server/data/gangs.json`. Rumore e allarme dei vicini, milizia che arriva in
+macchina, perlustra, insegue e arresta; ragdoll e visuale da spettatore; cauzioni e reset della banda.
+Suoni sintetizzati, falene e lucciole, disturbi VHS. Screenshot in `docs/m2/`.
+
+Prova veloce in locale: `http://localhost:5173/?name=Vasile&auto=scassinatore` in una scheda e
+`?name=Ion&auto=forte` in un'altra (entrano, scelgono il ruolo e partono da sole).
+
+Il movimento è ancora deciso dal client (vedi TODO in `server/src/index.ts`).
