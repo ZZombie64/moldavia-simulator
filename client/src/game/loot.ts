@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import {
   ITEMS,
@@ -9,11 +8,12 @@ import {
   type ItemState,
   type WorldState,
 } from '@game/shared';
-import { clayMaterial, type RGB } from '../render/clay';
+import { clayMaterial } from '../render/clay';
 import type { ApartmentInfo, LootSpot, SpotKind } from '../world/apartment';
 import { DOOR_H, DOOR_V0, DOOR_V1 } from '../world/apartment';
 import type { Physics } from '../world/physics';
 import { makeItemModel, itemCenterY } from './itemModels';
+import { assetMesh } from '../assets';
 
 // Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
 // Gli oggetti di un appartamento compaiono solo quando la sua porta è aperta.
@@ -42,47 +42,11 @@ export type Target =
   | { type: 'door'; apt: ApartmentInfo; point: THREE.Vector3 }
   | { type: 'item'; id: string; kind: ItemKind; point: THREE.Vector3 };
 
-const doorMat = clayMaterial({ vertexColors: true, amp: 0.006, freq: 8 });
 // luccichio: ogni tanto gli oggetti di valore mandano un lampo, per farsi notare sotto il VHS
 const glintMat = clayMaterial({ color: [1, 0.97, 0.85], unlit: true, amp: 0.01, freq: 6 });
 const glintGeo = new THREE.OctahedronGeometry(0.05, 0);
 
-function coloredBox(sx: number, sy: number, sz: number, x: number, y: number, z: number, c: RGB) {
-  const g = new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z);
-  const n = g.attributes.position!.count;
-  const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) col.set(c, i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
-
-/** Porta in un pezzo solo: anta, maniglia, spioncino, imbottitura o lamiera secondo la serratura. */
-function doorGeometry(lock: number, side: number) {
-  const z = DOOR_W / 2;
-  const parts: THREE.BufferGeometry[] = [];
-  const leaf: RGB =
-    lock === 2 ? [0.42, 0.43, 0.42] : lock === 1 ? [0.38, 0.19, 0.12] : [0.5, 0.35, 0.2];
-  parts.push(coloredBox(0.07, DOOR_H - 0.02, DOOR_W - 0.02, 0, DOOR_H / 2, z, leaf));
-  const face = -side * 0.045; // lato verso la scala
-  if (lock === 1) {
-    // finta pelle imbottita con i bottoni
-    for (let r = 0; r < 5; r++)
-      for (let c = 0; c < 3; c++)
-        parts.push(
-          coloredBox(0.02, 0.05, 0.05, face, 0.3 + r * 0.38, 0.17 + c * 0.28, [0.55, 0.45, 0.25]),
-        );
-  }
-  if (lock === 2) {
-    for (const y of [0.25, 1.0, 1.75])
-      parts.push(coloredBox(0.02, 0.06, DOOR_W - 0.1, face, y, z, [0.3, 0.3, 0.3]));
-    parts.push(coloredBox(0.03, 0.12, 0.08, face * 1.2, 1.15, DOOR_W - 0.15, [0.75, 0.65, 0.3]));
-  }
-  parts.push(coloredBox(0.1, 0.04, 0.14, face * 1.5, 1.0, DOOR_W - 0.12, [0.7, 0.7, 0.65])); // maniglia
-  parts.push(coloredBox(0.02, 0.03, 0.03, face * 1.1, 1.55, z, [0.1, 0.1, 0.1])); // spioncino
-  const merged = mergeGeometries(parts)!;
-  parts.forEach((p) => p.dispose());
-  return merged;
-}
+const DOOR_LOOK = ['legno', 'imbottita', 'blindata'];
 
 const PREFER: Record<string, SpotKind[]> = {
   televisore: ['tv', 'floor'],
@@ -130,7 +94,7 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
   for (const apt of apartments) {
     const pivot = new THREE.Group();
     pivot.position.copy(apt.hinge);
-    const mesh = new THREE.Mesh(doorGeometry(apt.lock, apt.side), doorMat);
+    const mesh = assetMesh('porta-appartamento', { variant: DOOR_LOOK[apt.lock], n: apt.side }).group;
     pivot.add(mesh);
     scene.add(pivot);
     const closed = apt.lock === 0 ? apt.side * 0.12 : 0; // le porte senza chiave sono socchiuse
@@ -182,6 +146,9 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
   let clock = 0;
 
   return {
+    /** per i test da console: gli oggetti con la loro posizione */
+    debugItems: () =>
+      [...items.values()].map((it) => ({ id: it.id, kind: it.kind, pos: it.obj?.position ?? it.home.pos })),
     /** Nuova notte (o primo ingresso): porte e bottino come dice il server. */
     applyWorld(w: WorldState) {
       world = w;
@@ -239,7 +206,11 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
     },
 
     /** Cosa si sta guardando, a portata di mano. */
-    target(camera: THREE.Camera, exclude?: RAPIER.Collider): Target | null {
+    target(
+      camera: THREE.Camera,
+      exclude?: RAPIER.Collider,
+      skip?: (c: RAPIER.Collider) => boolean,
+    ): Target | null {
       const origin = camera.getWorldPosition(new THREE.Vector3());
       const dir = camera.getWorldDirection(new THREE.Vector3());
       let best: Target | null = null;
@@ -252,7 +223,7 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
         if (off > radius) return;
         const score = off + along * 0.15;
         if (score >= bestScore) return;
-        if (phys.blocked(origin, p, margin, exclude)) return;
+        if (phys.blocked(origin, p, margin, exclude, skip)) return;
         bestScore = score;
         best = make();
       };

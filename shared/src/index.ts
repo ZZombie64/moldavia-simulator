@@ -14,13 +14,34 @@ export const NIGHT_REAL_MS = 7 * 60 * 1000;
 export const NIGHT_START_HOUR = 1;
 export const NIGHT_HOURS = 4;
 /** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city.ts). */
-export const BASE_ZONE = { x0: -80, x1: -71, z0: 8, z1: 20 };
+export const BASE_ZONE = { x0: -100, x1: -91, z0: 18, z1: 30 };
 export const inBase = (p: Vec3) =>
   p[0] > BASE_ZONE.x0 - 0.5 &&
   p[0] < BASE_ZONE.x1 + 0.5 &&
   p[2] > BASE_ZONE.z0 - 0.5 &&
   p[2] < BASE_ZONE.z1 + 1.5 &&
   p[1] < 2.5;
+
+/** La macchina della banda: posti (0 = chi guida) e dove la si trova la prima volta, davanti al garage. */
+export const CAR_SEATS = 4;
+export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
+  pos: [-93, 0.6, 36],
+  rot: [0, 0, 0, 1],
+};
+
+/** Stato della macchina: lo decide il client di chi guida, il server tiene i posti. */
+export interface CarState {
+  pos: Vec3;
+  /** quaternione x, y, z, w */
+  rot: [number, number, number, number];
+  vel: Vec3;
+  /** chi è seduto dove (id giocatore o null); 0 = guida */
+  seats: (string | null)[];
+  /** per il rumore del motore e lo sterzo degli altri */
+  throttle: number;
+  steer: number;
+  horn: boolean;
+}
 
 /** Allarme del vicinato (0-100): sopra SHOUT qualcuno si sveglia, sopra CALL chiama la milizia. */
 export const ALARM_SHOUT = 30;
@@ -171,7 +192,10 @@ export interface NpcState {
   id: string;
   pos: Vec3;
   yaw: number;
-  mode: 'arrive' | 'search' | 'chase' | 'leave';
+  /** down: a terra (investito o colpito), si rialza da solo */
+  mode: 'arrive' | 'search' | 'chase' | 'leave' | 'down';
+  /** è al volante della sua macchina (inseguimento): dove sta la macchina */
+  car?: { pos: Vec3; yaw: number };
 }
 
 export type ClientMessage =
@@ -197,7 +221,23 @@ export type ClientMessage =
   | { t: 'noise'; pos: Vec3; amount: number }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
-  | { t: 'arrest'; id: string; by: string };
+  | { t: 'arrest'; id: string; by: string }
+  /** sono caduto (investito, colpito): gli altri vedono il ragdoll */
+  | { t: 'fall'; pos: Vec3; yaw: number; push: Vec3 }
+  /** ho colpito qualcuno (giocatore o agente) con la roba lanciata o trascinata */
+  | { t: 'whack'; target: string; push: Vec3 }
+  /** salire in macchina (posto) o scendere (null) */
+  | { t: 'seat'; seat: number | null }
+  /** solo da chi guida: dove sta la macchina */
+  | {
+      t: 'car';
+      pos: Vec3;
+      rot: [number, number, number, number];
+      vel: Vec3;
+      throttle: number;
+      steer: number;
+      horn: boolean;
+    };
 
 export type ServerMessage =
   | { t: 'welcome'; selfId: string; lobby: LobbyState; world: WorldState }
@@ -205,8 +245,12 @@ export type ServerMessage =
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string }
   | { t: 'item'; item: string; state: ItemState | null; by: string }
+  /** un altro giocatore è caduto: ragdoll al suo posto per qualche secondo */
+  | { t: 'fall'; id: string; pos: Vec3; yaw: number; push: Vec3 }
+  /** qualcuno ti ha colpito (a te giocatore, o all'agente target se sei il capo) */
+  | { t: 'whack'; target: string; push: Vec3 }
   | { t: 'stashValue'; value: number }
-  | { t: 'snapshot'; players: PlayerState[]; npcs: NpcState[]; alarm: number }
+  | { t: 'snapshot'; players: PlayerState[]; npcs: NpcState[]; alarm: number; car: CarState }
   /** un vicino si è svegliato e urla */
   | { t: 'shout'; pos: Vec3 }
   /** qualcuno ha chiamato la milizia: arriva fra MILITIA_DELAY secondi */

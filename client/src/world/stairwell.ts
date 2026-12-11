@@ -1,3 +1,4 @@
+import { stampAsset } from '../assets';
 import type { RGB } from '../render/clay';
 import { apartmentId } from '@game/shared';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from './context';
@@ -108,11 +109,11 @@ export function buildStairwellBuilding(
     box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.62, 0.6, 0.55], false);
     for (const pz of [-3.5, -3.1]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
     // l'arredamento del garage lo mette city.ts (buildGarage)
-    ctx.glow.box(X((ix0 + ix1) / 2), 2.45, Z(0.5), 0.09, 0.12, 0.09, [1, 0.95, 0.75]);
+    stampAsset(ctx, 'lampadina', X((ix0 + ix1) / 2), 2.45, Z(0.5), 0, { n: 0 });
     addLight(ctx, X((ix0 + ix1) / 2), 2.35, Z(0.5), PALETTE.bulb, 1.8, 9);
     // saracinesca arrotolata sopra l'apertura, lampadina fuori
     ctx.clay.box(X(door), 2.42, Z(fz + 0.2), 3.4, 0.28, 0.32, PALETTE.metal);
-    ctx.glow.box(X(door + 1.9), 2.3, Z(fz + 0.12), 0.09, 0.12, 0.09, [1, 0.95, 0.75]);
+    stampAsset(ctx, 'lampadina', X(door + 1.9), 2.3, Z(fz + 0.12), 0, { n: 0 });
     addLight(ctx, X(door + 1.9), 2.25, Z(fz + 0.4), PALETTE.bulb, 1.4, 7);
   }
   box(R + APT_W, b.w / 2, 0, H, -fz, fz, b.color);
@@ -177,7 +178,7 @@ export function buildStairwellBuilding(
     }
 
     // lampadina nuda sul pianerottolo
-    ctx.glow.box(X(ex), y + 2.55, Z(5.0), 0.09, 0.12, 0.09, [1, 0.95, 0.75]);
+    stampAsset(ctx, 'lampadina', X(ex), y + 2.55, Z(5.0), 0, { n: 0 });
     addLight(ctx, X(ex), y + 2.5, Z(5.0), PALETTE.bulb, 1.8, 7);
 
     if (k === b.floors - 1) continue;

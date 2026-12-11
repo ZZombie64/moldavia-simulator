@@ -74,9 +74,11 @@ export function createNav(city: City, phys: Physics) {
 
   // ---- fuori: griglia A* attorno ai palazzi ----
   const CELL = 1.5;
-  const HALF = 118;
+  const HALF = 163;
   const GN = Math.ceil((HALF * 2) / CELL);
   const blocked = new Uint8Array(GN * GN);
+  /** per le macchine: le celle bloccate allargate di due (una macchina non passa fra due alberi) */
+  const carBlocked = new Uint8Array(GN * GN);
   const cx = (x: number) => Math.max(0, Math.min(GN - 1, Math.floor((x + HALF) / CELL)));
   const wx = (i: number) => -HALF + (i + 0.5) * CELL;
   let built = false;
@@ -129,19 +131,68 @@ export function createNav(city: City, phys: Physics) {
         j1 = cx(t.z + ext[2]! + PAD);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) blocked[j * GN + i] = 1;
     });
+    const R2 = 2;
+    for (let j = 0; j < GN; j++)
+      for (let i = 0; i < GN; i++) {
+        if (!blocked[j * GN + i]) continue;
+        for (let dz = -R2; dz <= R2; dz++)
+          for (let dx = -R2; dx <= R2; dx++) {
+            const x = i + dx,
+              z = j + dz;
+            if (x >= 0 && z >= 0 && x < GN && z < GN) carBlocked[z * GN + x] = 1;
+          }
+      }
   }
-  const clearLine = (a: THREE.Vector3, b: THREE.Vector3) => {
+  const clearLine = (a: THREE.Vector3, b: THREE.Vector3, grid = blocked) => {
     const n = Math.ceil(a.distanceTo(b) / 0.5);
     for (let k = 1; k < n; k++) {
       const t = k / n;
-      if (blocked[cx(a.z + (b.z - a.z) * t) * GN + cx(a.x + (b.x - a.x) * t)]) return false;
+      if (grid[cx(a.z + (b.z - a.z) * t) * GN + cx(a.x + (b.x - a.x) * t)]) return false;
     }
     return true;
   };
-  /** percorso all'aperto da a a b che gira attorno ai palazzi */
-  function gridPath(a: THREE.Vector3, b: THREE.Vector3): THREE.Vector3[] {
+  // A* con una coda a priorità (heap binario): anche i percorsi lunghi da una parte all'altra
+  const heap: number[] = [];
+  const fScore = new Float32Array(GN * GN);
+  const g = new Float32Array(GN * GN);
+  const from = new Int32Array(GN * GN);
+  const closed = new Uint8Array(GN * GN);
+  const push = (k: number) => {
+    heap.push(k);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (fScore[heap[p]!]! <= fScore[k]!) break;
+      heap[i] = heap[p]!;
+      i = p;
+    }
+    heap[i] = k;
+  };
+  const pop = () => {
+    const top = heap[0]!;
+    const last = heap.pop()!;
+    if (heap.length) {
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1,
+          r = l + 1;
+        let m = i;
+        const fm = () => (m === i ? fScore[last]! : fScore[heap[m]!]!);
+        if (l < heap.length && fScore[heap[l]!]! < fm()) m = l;
+        if (r < heap.length && fScore[heap[r]!]! < fm()) m = r;
+        if (m === i) break;
+        heap[i] = heap[m]!;
+        i = m;
+      }
+      heap[i] = last;
+    }
+    return top;
+  };
+  /** percorso all'aperto da a a b che gira attorno ai palazzi (grid: a piedi o in macchina) */
+  function gridPath(a: THREE.Vector3, b: THREE.Vector3, grid = blocked): THREE.Vector3[] {
     if (!built) buildGrid();
-    if (clearLine(a, b)) return [b.clone()];
+    const blocked = grid;
+    if (clearLine(a, b, grid)) return [b.clone()];
     let start = cx(a.z) * GN + cx(a.x);
     if (blocked[start]) {
       for (let r = 1; r < 4 && blocked[start]; r++)
@@ -152,23 +203,23 @@ export function createNav(city: City, phys: Physics) {
           }
     }
     const goal = cx(b.z) * GN + cx(b.x);
-    const g = new Float32Array(GN * GN).fill(Infinity);
-    const from = new Int32Array(GN * GN).fill(-1);
-    const open: number[] = [start];
-    const fScore = new Float32Array(GN * GN).fill(Infinity);
+    g.fill(Infinity);
+    from.fill(-1);
+    closed.fill(0);
+    heap.length = 0;
     const h = (k: number) =>
       Math.hypot((k % GN) - (goal % GN), Math.floor(k / GN) - Math.floor(goal / GN));
     g[start] = 0;
     fScore[start] = h(start);
+    push(start);
     let found = false;
-    let iter = 0;
-    while (open.length && iter++ < 20000) {
-      // il più promettente (lista piccola: scansione lineare)
-      let bi = 0;
-      for (let k = 1; k < open.length; k++) if (fScore[open[k]!]! < fScore[open[bi]!]!) bi = k;
-      const u = open[bi]!;
-      open[bi] = open[open.length - 1]!;
-      open.pop();
+    // il più vicino all'arrivo, se l'arrivo non si raggiunge (dentro un cespuglio, oltre un muro)
+    let best = start;
+    while (heap.length) {
+      const u = pop();
+      if (closed[u]) continue;
+      closed[u] = 1;
+      if (h(u) < h(best)) best = u;
       if (u === goal) {
         found = true;
         break;
@@ -186,18 +237,19 @@ export function createNav(city: City, phys: Physics) {
           if (dx && dz && (blocked[uz * GN + vx] || blocked[vz * GN + ux])) continue;
           const ng = g[u]! + (dx && dz ? 1.414 : 1);
           if (ng < g[v]!) {
-            if (g[v] === Infinity) open.push(v);
             g[v] = ng;
-            fScore[v] = ng + h(v);
+            fScore[v] = ng + h(v) * 1.05;
             from[v] = u;
+            push(v);
           }
         }
     }
-    if (!found) return [b.clone()];
+    const end = found ? goal : best;
+    if (end === start) return [b.clone()];
     const cells: THREE.Vector3[] = [];
-    for (let k = goal; k !== start && k >= 0; k = from[k]!)
+    for (let k = end; k !== start && k >= 0; k = from[k]!)
       cells.unshift(new THREE.Vector3(wx(k % GN), 0, wx(Math.floor(k / GN))));
-    cells[cells.length - 1] = b.clone();
+    if (found) cells[cells.length - 1] = b.clone();
     // tira la corda: salta i punti intermedi quando si vede il successivo
     const out: THREE.Vector3[] = [];
     let cur = a;
@@ -205,7 +257,7 @@ export function createNav(city: City, phys: Physics) {
     while (k < cells.length) {
       let far = k;
       for (let j = cells.length - 1; j > k; j--)
-        if (clearLine(cur, cells[j]!)) {
+        if (clearLine(cur, cells[j]!, grid)) {
           far = j;
           break;
         }
@@ -300,6 +352,20 @@ export function createNav(city: City, phys: Physics) {
         prevOut = q.out;
       }
       return out;
+    },
+    /** percorso per una macchina (all'aperto, lontano dagli ostacoli) */
+    drivePath(from: THREE.Vector3, to: THREE.Vector3) {
+      return gridPath(from, to, carBlocked);
+    },
+    /** ostacoli veri (palazzi, alberi, lampioni) fra due punti all'aperto */
+    walkClear(a: THREE.Vector3, b: THREE.Vector3) {
+      if (!built) buildGrid();
+      return clearLine(a, b);
+    },
+    /** ostacoli fra due punti all'aperto, con il margine di una macchina */
+    driveClear(a: THREE.Vector3, b: THREE.Vector3) {
+      if (!built) buildGrid();
+      return clearLine(a, b, carBlocked);
     },
     /** un punto a caso vicino a p, raggiungibile (per perlustrare) */
     wander(p: THREE.Vector3, radius: number) {

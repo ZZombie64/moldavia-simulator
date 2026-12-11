@@ -258,6 +258,24 @@ export const sfx = {
       tone(d, t + k * 0.18 + Math.random() * 0.1, 0.22, f, f * 1.4, 0.03, 'triangle');
     }
   },
+  /** lamiera contro qualcosa */
+  crash(pos: [number, number, number], strength: number) {
+    const d = out(pos, 50);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    const k = Math.min(1, strength);
+    noise(d, t, 0.35, 700, 0.7, 0.5 * k);
+    noise(d, t + 0.05, 0.6, 2500, 2, 0.25 * k);
+    tone(d, t, 0.25, 90, 40, 0.3 * k, 'triangle');
+  },
+  /** portiera */
+  carDoor(pos?: [number, number, number]) {
+    const d = out(pos, 25);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.12, 140, 60, 0.4, 'triangle');
+    noise(d, t, 0.1, 900, 1, 0.25);
+  },
   /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
   shout(pos: [number, number, number]) {
     const d = out(pos, 60);
@@ -267,6 +285,69 @@ export const sfx = {
     noise(d, t, 0.35, 1200, 2, 0.2);
   },
 };
+
+/**
+ * Motore a scoppio sempre acceso: giri (0–1), volume e posizione cambiano ogni fotogramma.
+ * Due oscillatori stonati e un filtro: un motore vecchio che tossisce.
+ */
+export function createEngine() {
+  let nodes: {
+    a: OscillatorNode;
+    b: OscillatorNode;
+    f: BiquadFilterNode;
+    g: GainNode;
+    p: StereoPannerNode;
+  } | null = null;
+  const build = () => {
+    const c = ctx!;
+    const a = c.createOscillator();
+    a.type = 'sawtooth';
+    const b = c.createOscillator();
+    b.type = 'square';
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 3;
+    const g = c.createGain();
+    g.gain.value = 0;
+    const p = c.createStereoPanner();
+    a.connect(f);
+    b.connect(f);
+    f.connect(g).connect(p).connect(master);
+    a.start();
+    b.start();
+    nodes = { a, b, f, g, p };
+  };
+  return {
+    /** rpm 0–1; pos null = sei dentro tu */
+    set(on: boolean, rpm: number, pos: [number, number, number] | null) {
+      if (!ctx) return;
+      if (!nodes) build();
+      const n = nodes!;
+      const t = ctx.currentTime;
+      let vol = on ? 0.09 + rpm * 0.08 : 0;
+      if (pos) {
+        const dx = pos[0] - listener.x,
+          dz = pos[2] - listener.z;
+        const dist = Math.hypot(dx, dz);
+        vol *= Math.max(0, 1 - dist / 60) ** 2;
+        const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
+        n.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.05);
+      } else n.p.pan.setTargetAtTime(0, t, 0.05);
+      const hz = 38 + rpm * 110 + Math.sin(t * 13) * 2;
+      n.a.frequency.setTargetAtTime(hz, t, 0.05);
+      n.b.frequency.setTargetAtTime(hz * 0.503, t, 0.05);
+      n.f.frequency.setTargetAtTime(260 + rpm * 900, t, 0.05);
+      n.g.gain.setTargetAtTime(vol, t, 0.08);
+    },
+    dispose() {
+      if (!nodes) return;
+      nodes.a.stop();
+      nodes.b.stop();
+      nodes.g.disconnect();
+      nodes = null;
+    },
+  };
+}
 
 /** Grilli d'estate e un ronzio lontano di città, sempre sotto. */
 function startAmbience() {

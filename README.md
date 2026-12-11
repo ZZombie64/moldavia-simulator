@@ -68,6 +68,12 @@ Zio Tolea, il ricettatore, con gli upgrade a 3 livelli. M tira fuori la mappa di
 al garage e riparte il giorno. Il quartiere è vivo (`client/src/world/life.ts`): passanti, nonne, domino,
 bambini, mercatini, macchine e filobus, cani, gatti e piccioni.
 
+**Macchina (prima versione):** la berlina della banda davanti al garage, con fisica a raggi di Rapier
+(`client/src/game/car.ts`): E per salire (il primo guida), W/S, A/D, spazio freno a mano, H clacson, V visuale.
+
+**Asset:** tutti i modelli stanno in `client/src/assets/` (lista in `docs/assets.md`); per vederli
+`http://localhost:5173/assets.html`.
+
 Prova veloce in locale: `http://localhost:5173/?name=Vasile&auto=scassinatore` in una scheda e
 `?name=Ion&auto=forte` in un'altra (entrano, scelgono il ruolo e partono da sole).
 

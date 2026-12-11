@@ -3,6 +3,8 @@ import { clayShared } from '../render/clay';
 import type { Physics } from '../world/physics';
 import { settings } from '../ui/settings';
 
+/** il personaggio sta nel gruppo 0x0008: la roba che trascina non lo urta (game/grab.ts) */
+export const PLAYER_GROUPS = (0x0008 << 16) | 0xffff;
 const WALK = 3.2;
 const RUN = 5.6;
 const JUMP = 4.2;
@@ -37,7 +39,10 @@ export function createPlayer(
       spawn.z,
     ),
   );
-  const collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_HEIGHT, RADIUS), body);
+  const collider = world.createCollider(
+    RAPIER.ColliderDesc.capsule(HALF_HEIGHT, RADIUS).setCollisionGroups(PLAYER_GROUPS),
+    body,
+  );
   const cc = world.createCharacterController(0.02);
   cc.enableAutostep(0.25, 0.2, true);
   cc.enableSnapToGround(0.3);
@@ -47,6 +52,7 @@ export function createPlayer(
   const keys = new Set<string>();
   let yaw = startYaw;
   let enabled = true;
+  let landing = 0;
   let moving = false;
   let running = false;
   /** corpo già tolto dalla fisica (arresto o fine notte) */
@@ -56,6 +62,8 @@ export function createPlayer(
   let grounded = false;
   let dragging = false;
   let torch = true;
+  /** seduto in macchina: dove sono il sedile e gli occhi, e di quanto ha girato la macchina */
+  let ride: (() => { seat: THREE.Vector3; eye: THREE.Vector3; dYaw: number }) | null = null;
 
   addEventListener(
     'keydown',
@@ -93,9 +101,12 @@ export function createPlayer(
   const fwd = new THREE.Vector3();
   const right = new THREE.Vector3();
 
+  /** collider che il personaggio attraversa (la roba che trascina) */
+  const ignore = new Set<number>();
   return {
     mods,
     collider,
+    ignore,
     /** toglie il corpo dalla fisica (fine della notte) */
     dispose() {
       if (gone) return;
@@ -133,6 +144,28 @@ export function createPlayer(
     get moving() {
       return moving;
     },
+    /** sale (o scende, con null) dalla macchina: niente passi, si guarda intorno dal sedile */
+    setRide(r: typeof ride) {
+      ride = r;
+      collider.setEnabled(!r);
+      keys.clear();
+      vy = 0;
+    },
+    get riding() {
+      return !!ride;
+    },
+    /** velocità dell'ultimo atterraggio duro (m/s), una volta sola */
+    takeLanding() {
+      const l = landing;
+      landing = 0;
+      return l;
+    },
+    /** a terra (ragdoll): niente collisione, niente comandi */
+    setDown(on: boolean) {
+      collider.setEnabled(!on);
+      keys.clear();
+      vy = 0;
+    },
     /** in pausa i comandi non arrivano al personaggio */
     setEnabled(on: boolean) {
       enabled = on;
@@ -143,6 +176,20 @@ export function createPlayer(
     },
     update(dt: number, t: number) {
       if (gone) return;
+      if (ride) {
+        const r = ride();
+        yaw += r.dYaw;
+        body.setNextKinematicTranslation({ x: r.seat.x, y: r.seat.y + foot, z: r.seat.z });
+        world.step();
+        feet.copy(r.seat);
+        moving = false;
+        camera.position.copy(r.eye);
+        camera.rotation.set(pitch, yaw, 0, 'YXZ');
+        clayShared.uSpotPos.value.copy(camera.position);
+        camera.getWorldDirection(clayShared.uSpotDir.value);
+        clayShared.uSpotCol.value.set(1, 0.95, 0.8).multiplyScalar(torch ? 1.2 * mods.torch : 0);
+        return;
+      }
       fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       right.set(-fwd.z, 0, fwd.x);
       dir.set(0, 0, 0);
@@ -158,9 +205,11 @@ export function createPlayer(
       vy = grounded && vy <= 0 ? -1 : vy - GRAVITY * dt;
       dir.y = vy * dt;
 
-      cc.computeColliderMovement(collider, dir);
+      cc.computeColliderMovement(collider, dir, undefined, undefined, (c) => !ignore.has(c.handle));
       const mv = cc.computedMovement();
+      const wasAir = !grounded;
       grounded = cc.computedGrounded();
+      if (wasAir && grounded && vy < -10) landing = -vy;
       if (grounded && vy < 0) vy = 0;
       const p = body.translation();
       body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });

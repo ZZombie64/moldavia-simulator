@@ -98,6 +98,14 @@ function handleConnection(ws: WebSocket) {
         return room.setNpcs(self.id, msg.npcs);
       case 'arrest':
         return room.arrest(self.id, msg.id, msg.by);
+      case 'fall':
+        return room.fall(self.id, msg.pos, msg.yaw, msg.push);
+      case 'whack':
+        return room.whack(self.id, msg.target, msg.push);
+      case 'seat':
+        return room.seat(self.id, msg.seat);
+      case 'car':
+        return room.driveCar(self.id, msg);
       case 'move':
         // TODO: per ora il movimento è deciso dal client; validarlo lato server
         if (self.arrested) return;

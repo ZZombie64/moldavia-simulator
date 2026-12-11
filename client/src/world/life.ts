@@ -1,264 +1,34 @@
 import * as THREE from 'three';
 import { mulberry32 } from '@game/shared';
 import { sfx } from '../audio/sfx';
-import { clayMaterial, type RGB } from '../render/clay';
-import { StaticBatch } from './batch';
+import type { RGB } from '../render/clay';
+import { assetMesh } from '../assets';
 import type { City } from './city';
+import { createWobble, type Wobble } from '../game/wobble';
 
 // La vita del quartiere, solo da vedere (non tocca il gioco): di giorno passanti, nonne sulle panchine,
 // pensionati al domino, bambini alle giostre, macchine e filobus; sempre cani randagi, gatti e piccioni;
 // di notte un paio di ubriachi. Tutto segue l'orologio di sistema, così ogni giocatore vede più o meno
 // la stessa scena senza mandare niente in rete.
 
-const SPH = new THREE.SphereGeometry(1, 10, 8);
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 10);
-const BOX = new THREE.BoxGeometry(1, 1, 1);
-const m4 = new THREE.Matrix4();
-const q = new THREE.Quaternion();
-const eu = new THREE.Euler();
-const v3 = new THREE.Vector3();
-const sc = new THREE.Vector3();
-
-type Geo = THREE.BufferGeometry;
-function put(
-  b: StaticBatch,
-  geo: Geo,
-  x: number,
-  y: number,
-  z: number,
-  sx: number,
-  sy: number,
-  sz: number,
-  c: RGB,
-  rx = 0,
-  ry = 0,
-  rz = 0,
-) {
-  q.setFromEuler(eu.set(rx, ry, rz));
-  m4.compose(v3.set(x, y, z), q, sc.set(sx, sy, sz));
-  b.add(geo, m4, c);
-}
-
-const mat = clayMaterial({ vertexColors: true, amp: 0.012, freq: 7 });
-const glowMat = clayMaterial({ vertexColors: true, unlit: true, amp: 0, freq: 1 });
-const batch = () => new StaticBatch(1e6);
-
-const SKINS: RGB[] = [
-  [0.88, 0.66, 0.52],
-  [0.8, 0.58, 0.45],
-  [0.92, 0.72, 0.6],
-];
-const DARK: RGB = [0.06, 0.05, 0.05];
-
 type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo';
 
-/** Una persona di plastilina, piedi a y = 0 e faccia verso -z. Con seatY è seduta a quell'altezza. */
+/** Una persona di plastilina (libreria: persona), piedi a y = 0 e faccia verso -z. Con seatY è seduta. */
 function person(kind: Kind, rnd: () => number, seatY?: number) {
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
-  const b = batch();
-  const skin = pick(SKINS);
-  let top: RGB, legs: RGB;
-  const skirt = kind === 'nonna' || (kind === 'donna' && rnd() < 0.7);
-  switch (kind) {
-    case 'nonna':
-      top = pick([
-        [0.25, 0.2, 0.3],
-        [0.35, 0.18, 0.2],
-        [0.2, 0.25, 0.35],
-        [0.4, 0.33, 0.28],
-      ]);
-      legs = [0.35, 0.3, 0.28];
-      break;
-    case 'nonno':
-      top = pick([
-        [0.3, 0.3, 0.3],
-        [0.35, 0.28, 0.2],
-        [0.25, 0.3, 0.28],
-        [0.82, 0.8, 0.74],
-      ]);
-      legs = [0.2, 0.2, 0.22];
-      break;
-    case 'uomo':
-      top = pick([
-        [0.15, 0.2, 0.45],
-        [0.12, 0.12, 0.14],
-        [0.45, 0.1, 0.1],
-        [0.86, 0.85, 0.8],
-        [0.3, 0.45, 0.3],
-      ]);
-      legs = pick([
-        [0.15, 0.2, 0.45],
-        [0.12, 0.12, 0.14],
-        [0.3, 0.3, 0.34],
-      ]);
-      break;
-    case 'donna':
-      top = pick([
-        [0.75, 0.4, 0.5],
-        [0.3, 0.55, 0.6],
-        [0.85, 0.75, 0.4],
-        [0.9, 0.9, 0.85],
-        [0.6, 0.2, 0.25],
-      ]);
-      legs = skirt ? skin : [0.2, 0.25, 0.4];
-      break;
-    case 'bimbo':
-      top = pick([
-        [0.85, 0.3, 0.2],
-        [0.2, 0.5, 0.8],
-        [0.9, 0.8, 0.3],
-        [0.3, 0.65, 0.35],
-      ]);
-      legs = skin;
-      break;
-  }
-  const seated = seatY !== undefined;
-  const hip = seated ? seatY + 0.08 : 0.62;
-  const belly = kind === 'nonno' ? 1.18 : kind === 'nonna' ? 1.12 : 1;
-  // gambe e scarpe
-  for (const s of [-1, 1]) {
-    if (!seated) {
-      put(b, CYL, s * 0.11, 0.31, 0, 0.075, 0.62, 0.075, legs);
-      put(b, SPH, s * 0.11, 0.05, -0.06, 0.09, 0.06, 0.14, DARK);
-    } else {
-      put(b, CYL, s * 0.11, hip, -0.2, 0.08, 0.42, 0.08, legs, Math.PI / 2);
-      put(b, CYL, s * 0.11, hip / 2, -0.4, 0.07, hip, 0.07, legs);
-      put(b, SPH, s * 0.11, 0.05, -0.47, 0.09, 0.06, 0.14, DARK);
-    }
-  }
-  // busto, gonna, braccia
-  put(b, SPH, 0, hip + 0.33, 0, 0.27 * belly, 0.4, 0.22 * belly, top);
-  if (skirt) {
-    if (seated) put(b, SPH, 0, hip + 0.03, -0.14, 0.28, 0.12, 0.3, top);
-    else put(b, SPH, 0, hip - 0.02, 0, 0.3, 0.32, 0.26, top);
-  }
-  for (const s of [-1, 1]) {
-    put(b, SPH, s * 0.3 * belly, hip + 0.3, 0, 0.09, 0.3, 0.09, top, 0, 0, s * 0.15);
-    put(b, SPH, s * 0.34 * belly, hip + 0.02, -0.02, 0.07, 0.07, 0.07, skin);
-  }
-  // testa
-  const hy = hip + 0.93;
-  put(b, SPH, 0, hy, 0, 0.2, 0.21, 0.2, skin);
-  put(b, SPH, 0, hy - 0.02, -0.2, 0.05, 0.05, 0.06, skin);
-  for (const s of [-1, 1]) put(b, SPH, s * 0.075, hy + 0.05, -0.17, 0.03, 0.035, 0.02, DARK);
-  const hair = pick<RGB>([
-    [0.15, 0.1, 0.07],
-    [0.4, 0.27, 0.15],
-    [0.6, 0.42, 0.2],
-    [0.1, 0.09, 0.08],
-  ]);
-  switch (kind) {
-    case 'nonna': {
-      const k = pick<RGB>([
-        [0.8, 0.2, 0.2],
-        [0.9, 0.85, 0.7],
-        [0.3, 0.35, 0.6],
-        [0.7, 0.6, 0.2],
-        [0.25, 0.25, 0.27],
-      ]);
-      put(b, SPH, 0, hy + 0.06, 0.07, 0.22, 0.2, 0.2, k);
-      put(b, SPH, 0, hy - 0.17, -0.1, 0.05, 0.04, 0.04, k);
-      // la sporta con l'anguria o il pane
-      if (!seated && rnd() < 0.6)
-        put(
-          b,
-          SPH,
-          0.4,
-          hip - 0.12,
-          -0.02,
-          0.13,
-          0.13,
-          0.13,
-          rnd() < 0.5 ? [0.2, 0.42, 0.2] : [0.75, 0.55, 0.3],
-        );
-      break;
-    }
-    case 'nonno': {
-      const cap = pick<RGB>([
-        [0.3, 0.3, 0.32],
-        [0.35, 0.3, 0.25],
-        [0.2, 0.22, 0.3],
-      ]);
-      put(b, CYL, 0, hy + 0.15, 0.01, 0.21, 0.07, 0.22, cap);
-      put(b, CYL, 0, hy + 0.13, -0.17, 0.12, 0.02, 0.1, cap);
-      put(b, SPH, 0, hy - 0.08, -0.18, 0.09, 0.03, 0.03, [0.75, 0.74, 0.7]);
-      break;
-    }
-    case 'uomo':
-      put(b, SPH, 0, hy + 0.06, 0.03, 0.205, 0.18, 0.2, hair);
-      if (rnd() < 0.5) put(b, SPH, 0, hy - 0.08, -0.18, 0.09, 0.03, 0.03, hair);
-      break;
-    case 'donna':
-      put(b, SPH, 0, hy + 0.05, 0.05, 0.22, 0.22, 0.21, hair);
-      put(b, SPH, 0, hy + 0.12, 0.2, 0.09, 0.09, 0.09, hair);
-      break;
-    case 'bimbo':
-      put(b, SPH, 0, hy + 0.07, 0.03, 0.21, 0.17, 0.2, hair);
-      break;
-  }
-  const g = b.build(mat);
-  if (kind === 'bimbo') g.scale.setScalar(0.62);
-  return g;
+  return personRig(kind, rnd, seatY).group;
+}
+/** con le gambe e le braccia che si muovono (tags), per chi cammina */
+function personRig(kind: Kind, rnd: () => number, seatY?: number) {
+  return assetMesh('persona', { variant: kind, rnd, n: seatY ?? -1 });
 }
 
 function dog(rnd: () => number) {
-  const b = batch();
-  const coat = (
-    [
-      [0.55, 0.4, 0.25],
-      [0.2, 0.17, 0.15],
-      [0.75, 0.68, 0.55],
-      [0.45, 0.3, 0.2],
-    ] as RGB[]
-  )[Math.floor(rnd() * 4)]!;
-  const dark: RGB = [coat[0] * 0.5, coat[1] * 0.5, coat[2] * 0.5];
-  put(b, SPH, 0, 0.42, 0, 0.16, 0.16, 0.34, coat);
-  put(b, SPH, 0, 0.6, -0.36, 0.13, 0.13, 0.13, coat);
-  put(b, SPH, 0, 0.56, -0.48, 0.07, 0.06, 0.09, coat);
-  put(b, SPH, 0, 0.58, -0.57, 0.03, 0.03, 0.03, DARK);
-  for (const s of [-1, 1]) {
-    put(b, SPH, s * 0.09, 0.72, -0.33, 0.04, 0.08, 0.03, dark, 0, 0, s * 0.4);
-    put(b, SPH, s * 0.05, 0.64, -0.46, 0.02, 0.02, 0.02, DARK);
-    for (const z of [-0.2, 0.2]) put(b, CYL, s * 0.09, 0.17, z, 0.04, 0.34, 0.04, coat);
-  }
-  const g = b.build(mat);
-  const tb = batch();
-  put(tb, CYL, 0, 0.13, 0, 0.03, 0.26, 0.03, coat);
-  const tail = tb.build(mat);
-  tail.position.set(0, 0.5, 0.3);
-  tail.rotation.x = 0.7;
-  g.add(tail);
-  return { g, tail };
+  const m = assetMesh('cane', { rnd });
+  return { g: m.group, tail: m.tags.coda! };
 }
 
-function cat(rnd: () => number) {
-  const b = batch();
-  const fur = (
-    [
-      [0.2, 0.19, 0.18],
-      [0.8, 0.5, 0.25],
-      [0.6, 0.58, 0.55],
-      [0.9, 0.88, 0.82],
-    ] as RGB[]
-  )[Math.floor(rnd() * 4)]!;
-  put(b, SPH, 0, 0.15, 0, 0.12, 0.16, 0.13, fur);
-  put(b, SPH, 0, 0.36, -0.04, 0.09, 0.085, 0.085, fur);
-  for (const s of [-1, 1]) {
-    put(b, BOX, s * 0.05, 0.45, -0.04, 0.04, 0.06, 0.02, fur, 0, 0, s * 0.3);
-    put(b, SPH, s * 0.035, 0.38, -0.12, 0.018, 0.022, 0.01, [0.6, 0.7, 0.2]);
-  }
-  put(b, CYL, 0.1, 0.03, 0.1, 0.025, 0.3, 0.025, fur, Math.PI / 2, 0.8, 0);
-  return b.build(mat);
-}
-
-function pigeon() {
-  const b = batch();
-  put(b, SPH, 0, 0.1, 0, 0.07, 0.07, 0.11, [0.5, 0.52, 0.56]);
-  put(b, SPH, 0, 0.18, -0.08, 0.045, 0.045, 0.045, [0.35, 0.42, 0.42]);
-  put(b, SPH, 0, 0.18, -0.125, 0.012, 0.012, 0.02, [0.3, 0.25, 0.2]);
-  for (const s of [-1, 1]) put(b, SPH, s * 0.06, 0.11, 0.02, 0.02, 0.045, 0.09, [0.42, 0.44, 0.48]);
-  return b.build(mat);
-}
+const cat = (rnd: () => number) => assetMesh('gatto', { rnd }).group;
+const pigeon = () => assetMesh('piccione').group;
 
 const CAR_COLORS: RGB[] = [
   [0.82, 0.78, 0.66],
@@ -272,55 +42,13 @@ const CAR_COLORS: RGB[] = [
 
 /** Macchina in movimento: muso verso +x. I fari sono un pezzo a parte, accesi solo la sera. */
 function movingCar(c: RGB) {
-  const b = batch();
-  put(b, BOX, 0, 0.62, 0, 4.1, 0.6, 1.62, c);
-  put(b, BOX, -0.25, 1.18, 0, 2.0, 0.55, 1.45, c);
-  put(b, BOX, -0.25, 1.18, 0, 2.02, 0.42, 1.38, [0.05, 0.06, 0.08]);
-  for (const s of [-1, 1]) {
-    put(b, BOX, s * 2.06, 0.45, 0, 0.1, 0.12, 1.66, [0.7, 0.7, 0.68]);
-    for (const a of [-1, 1])
-      put(b, CYL, s * 1.3, 0.32, a * 0.78, 0.32, 0.22, 0.32, [0.08, 0.08, 0.08], Math.PI / 2);
-  }
-  const g = b.build(mat);
-  const lb = batch();
-  for (const a of [-0.55, 0.55]) {
-    put(lb, BOX, 2.08, 0.68, a, 0.06, 0.16, 0.24, [1, 0.95, 0.75]);
-    put(lb, BOX, -2.08, 0.68, a, 0.06, 0.12, 0.22, [0.9, 0.1, 0.05]);
-  }
-  const lamps = lb.build(glowMat);
-  g.add(lamps);
-  return { g, lamps };
+  const m = assetMesh('berlina', { variant: 'in-strada', colors: { carrozzeria: c } });
+  return { g: m.group, lamps: m.tags.luci! };
 }
 
 /** Filobus crema e blu: muso verso +x, le aste salgono ai fili sopra il centro del viale. */
 function trolleybus(laneZ: number) {
-  const b = batch();
-  const cream: RGB = [0.86, 0.82, 0.68],
-    blue: RGB = [0.2, 0.32, 0.55];
-  put(b, BOX, 0, 1.65, 0, 11, 2.5, 2.5, cream);
-  put(b, BOX, 0, 0.75, 0, 11.04, 0.5, 2.54, blue);
-  put(b, BOX, 0, 2.0, 0, 11.06, 0.8, 2.4, [0.08, 0.1, 0.12]);
-  put(b, BOX, 5.53, 2.0, 0, 0.04, 0.9, 2.2, [0.08, 0.1, 0.12]);
-  put(b, BOX, 0, 2.95, 0, 9, 0.12, 2.2, [0.6, 0.6, 0.58]);
-  for (const x of [-3.5, 3.5])
-    for (const s of [-1, 1])
-      put(b, CYL, x, 0.5, s * 1.2, 0.5, 0.3, 0.5, [0.08, 0.08, 0.08], Math.PI / 2);
-  // aste: dal tetto, inclinate all'indietro fino ai fili a 6.6 m, sopra z = ±0.6
-  for (const wz of [-0.6, 0.6]) {
-    const dz = wz - laneZ,
-      dy = 6.6 - 3.0,
-      dx = -4.5;
-    const len = Math.hypot(dx, dy, dz);
-    const dir = new THREE.Vector3(dx, dy, dz).normalize();
-    q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    m4.compose(
-      new THREE.Vector3(1 + dx / 2, 3 + dy / 2, dz / 2),
-      q,
-      new THREE.Vector3(0.04, len, 0.04),
-    );
-    b.add(CYL, m4, [0.15, 0.15, 0.15]);
-  }
-  return b.build(mat);
+  return assetMesh('filobus', { n: laneZ }).group;
 }
 
 const wrap = (v: number, a: number, b: number) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
@@ -328,7 +56,7 @@ const wrap = (v: number, a: number, b: number) => a + ((((v - a) % (b - a)) + (b
 export function createLife(scene: THREE.Scene, city: City) {
   const rnd = mulberry32(0x11fe);
   const { roads, half } = city.plan;
-  const courts = [-50, 50].flatMap((x) => [-50, 50].map((z) => ({ x, z })));
+  const courts = [-70, 70].flatMap((x) => [-70, 70].map((z) => ({ x, z })));
   const root = new THREE.Group();
   scene.add(root);
   const add = <T extends THREE.Object3D>(o: T) => (root.add(o), o);
@@ -348,6 +76,10 @@ export function createLife(scene: THREE.Scene, city: City) {
     drunk: boolean;
     singIn: number;
     y: number;
+    wobble: Wobble;
+    /** investito: a terra (ragdoll, lo fa main) fino a quest'ora */
+    downUntil: number;
+    top: RGB;
   }
   const walkers: Walker[] = [];
   const segs: [number, number, number, number, number][] = [];
@@ -362,14 +94,18 @@ export function createLife(scene: THREE.Scene, city: City) {
         segs.push([r + s * 5.6, a, r + s * 5.6, b, 0.12]);
       }
   for (const c of courts) {
-    segs.push([c.x + 0.6, c.z - 28, c.x + 0.6, c.z + 28, 0.03]);
-    segs.push([c.x - 26, c.z + 0.6, c.x + 26, c.z + 0.6, 0.03]);
+    segs.push([c.x + 0.6, c.z - 38, c.x + 0.6, c.z + 38, 0.03]);
+    segs.push([c.x - 36, c.z + 0.6, c.x + 36, c.z + 0.6, 0.03]);
   }
   const kinds: Kind[] = ['nonna', 'nonno', 'uomo', 'uomo', 'donna', 'donna', 'bimbo'];
   const addWalker = (seg: [number, number, number, number, number], kind: Kind, drunk = false) => {
     const [ax, az, bx, bz, y] = seg;
+    const rig = personRig(kind, rnd);
     walkers.push({
-      o: add(person(kind, rnd)),
+      wobble: createWobble(rig.tags),
+      downUntil: 0,
+      top: [0.2 + rnd() * 0.5, 0.2 + rnd() * 0.4, 0.2 + rnd() * 0.4],
+      o: add(rig.group),
       ax,
       az,
       bx,
@@ -565,12 +301,26 @@ export function createLife(scene: THREE.Scene, city: City) {
     clackIn = 3;
 
   return {
+    /** i passanti che `test` dice colpiti vanno a terra per un po': `fall` fa il ragdoll */
+    knock(
+      test: (feet: THREE.Vector3) => THREE.Vector3 | null,
+      fall: (feet: THREE.Vector3, yaw: number, top: RGB, push: THREE.Vector3) => void,
+    ) {
+      for (const w of walkers) {
+        if (!w.o.visible) continue;
+        const push = test(w.o.position);
+        if (!push) continue;
+        w.downUntil = performance.now() + 9000;
+        w.o.visible = false;
+        fall(w.o.position.clone(), w.o.rotation.y, w.top, push);
+      }
+    },
     /** dt in secondi, daylight 1 = pieno giorno, me = posizione di chi guarda (piedi) */
     update(dt: number, daylight: number, me: THREE.Vector3) {
       const t = (Date.now() / 1000) % 100000;
       // passanti
       for (const w of walkers) {
-        const on = daylight > w.minDay && daylight < w.maxDay;
+        const on = daylight > w.minDay && daylight < w.maxDay && performance.now() > w.downUntil;
         w.o.visible = on;
         if (!on) continue;
         const u = wrap((t * w.speed) / w.len + w.phase, 0, 2);
@@ -580,7 +330,6 @@ export function createLife(scene: THREE.Scene, city: City) {
           z = w.az + (w.bz - w.az) * f;
         const dx = ((w.bx - w.ax) / w.len) * (fw ? 1 : -1),
           dz = ((w.bz - w.az) / w.len) * (fw ? 1 : -1);
-        const step = t * w.speed * 5 + w.phase * 10;
         if (w.drunk) {
           // barcolla
           const sway = Math.sin(t * 0.9 + w.phase) * 0.9;
@@ -592,7 +341,7 @@ export function createLife(scene: THREE.Scene, city: City) {
             w.singIn = 12 + Math.random() * 15;
             sfx.sing([x, 1.5, z]);
           }
-        } else w.o.rotation.z = Math.sin(step) * 0.05;
+        } else w.o.rotation.z = 0;
         // si scansa se gli vai addosso
         const ox = x - me.x,
           oz = z - me.z;
@@ -601,8 +350,9 @@ export function createLife(scene: THREE.Scene, city: City) {
           x += (ox / dd) * (1.2 - dd);
           z += (oz / dd) * (1.2 - dd);
         }
-        w.o.position.set(x, w.y + Math.abs(Math.sin(step)) * 0.05, z);
+        w.o.position.set(x, w.y, z);
         w.o.rotation.y = Math.atan2(-dx, -dz);
+        w.wobble.update(dt, w.o.position, w.o.rotation.y);
       }
       // seduti
       for (const s of sitters) {

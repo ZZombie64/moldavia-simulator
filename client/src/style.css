@@ -514,3 +514,15 @@ body {
   color: #ffd43b;
   letter-spacing: 3px;
 }
+
+#inv-canvas {
+  display: block;
+  margin: 10px auto 4px;
+  max-width: 92vw;
+  cursor: grab;
+  background: rgba(20, 16, 12, 0.9);
+  border: 1px solid rgba(216, 201, 168, 0.25);
+}
+#inv-canvas:active {
+  cursor: grabbing;
+}

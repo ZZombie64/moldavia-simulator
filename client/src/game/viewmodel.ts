@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ItemKind, Role } from '@game/shared';
 import { ITEMS } from '@game/shared';
 import { makeItemModel } from './itemModels';
-import { clayMaterial } from '../render/clay';
+import { assetMesh } from '../assets';
 import { SKIN, makePuppet, suitColor } from './puppet';
 
 const STEP = 1 / 12;
@@ -12,19 +12,13 @@ const STEP = 1 / 12;
  * e il corpo quando guardi in basso. Anche loro si muovono a passo uno.
  */
 export function createViewmodel(scene: THREE.Scene, camera: THREE.Camera, role: Role | null) {
-  const suit = clayMaterial({ color: suitColor(role), amp: 0.006, freq: 14 });
-  const skin = clayMaterial({ color: SKIN, amp: 0.006, freq: 14 });
   const hands = new THREE.Group();
   const arm = (side: number) => {
-    const g = new THREE.Group();
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.32, 4, 10), suit);
-    sleeve.rotation.x = Math.PI / 2;
-    sleeve.position.z = 0.16;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 10), skin);
-    hand.scale.set(1, 0.8, 1.25);
-    const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), skin);
-    thumb.position.set(-side * 0.055, 0.02, -0.02);
-    g.add(sleeve, hand, thumb);
+    const g = assetMesh('braccio', {
+      colors: { tuta: suitColor(role), pelle: SKIN },
+      n: side,
+      fine: true,
+    }).group;
     g.position.set(side * 0.27, -0.27, -0.5);
     g.rotation.set(0.15, side * 0.12, 0);
     return g;
@@ -66,6 +60,12 @@ export function createViewmodel(scene: THREE.Scene, camera: THREE.Camera, role: 
         right.position.x = 0.27;
         left.position.x = -0.27;
       }
+    },
+    /** in macchina non si vedono né le mani né il proprio corpo */
+    set visible(on: boolean) {
+      hands.visible = on;
+      body.visible = on;
+      if (carried) carried.visible = on;
     },
     setPicking(on: boolean) {
       picking = on;

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Asset</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        font:
+          13px/1.2 'Courier New',
+          monospace;
+      }
+      #c {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      #bar {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      #bar button {
+        font: inherit;
+        background: #1d1b18;
+        color: #f2eadb;
+        border: 1px solid #6b6252;
+        padding: 4px 8px;
+        cursor: pointer;
+      }
+      #bar button.on {
+        background: #7a2b20;
+      }
+      #cats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #count {
+        color: #fff;
+        text-shadow: 1px 1px 0 #000;
+        margin-left: 8px;
+      }
+      .label {
+        position: fixed;
+        left: 0;
+        top: 0;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.55);
+        padding: 2px 5px;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #help {
+        position: fixed;
+        bottom: 8px;
+        left: 8px;
+        color: #fff;
+        text-shadow: 1px 1px 0 #000;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="bar"><span id="cats"></span><span id="count"></span></div>
+    <div id="help">
+      trascina per girare · rotella per lo zoom · tasto destro per spostarti · clic su un nome per
+      avvicinarti
+    </div>
+    <script type="module" src="/src/assets/gallery.ts"></script>
+  </body>
+</html>

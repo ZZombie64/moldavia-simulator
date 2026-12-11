@@ -31,13 +31,29 @@ export async function createPhysics() {
       return world.createCollider(desc);
     },
     /** true se fra due punti c'è un ostacolo (escluso un margine finale e un collider da ignorare). */
-    blocked(from: THREE.Vector3, to: THREE.Vector3, margin = 0.2, exclude?: RAPIER.Collider) {
+    blocked(
+      from: THREE.Vector3,
+      to: THREE.Vector3,
+      margin = 0.2,
+      exclude?: RAPIER.Collider,
+      /** collider da ignorare (la propria macchina, la roba trascinata) */
+      skip?: (c: RAPIER.Collider) => boolean,
+    ) {
       const d = to.clone().sub(from);
       const len = d.length();
       if (len < 1e-3) return false;
       d.divideScalar(len);
       const ray = new RAPIER.Ray(from, d);
-      const hit = world.castRay(ray, len, true, undefined, undefined, exclude);
+      const hit = world.castRay(
+        ray,
+        len,
+        true,
+        undefined,
+        undefined,
+        exclude,
+        undefined,
+        skip ? (c: RAPIER.Collider) => !skip(c) : undefined,
+      );
       return !!hit && hit.toi < len - margin;
     },
   };

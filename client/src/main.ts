@@ -14,7 +14,10 @@ import { clayShared, tickClay } from './render/clay';
 import { updateLights, type PointLight } from './render/lights';
 import { createSky } from './render/sky';
 import { createLife } from './world/life';
-import { setDaylight } from './audio/sfx';
+import { createCarWatch } from './game/knock';
+import { createRagdoll, type Ragdoll } from './game/ragdoll';
+import { createGangCar } from './game/car';
+import { setDaylight, sfx } from './audio/sfx';
 import { aptName, createMapModel, tipsFor } from './game/mapModel';
 import { ROLE_COLOR } from './game/puppet';
 import { createVhs } from './render/vhs';
@@ -72,6 +75,9 @@ async function main() {
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
   const life = createLife(scene, city);
+  const lifeCar = createCarWatch();
+  const lifeRags: { r: Ragdoll; t: number }[] = [];
+  const car = createGangCar(scene, phys);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -140,6 +146,7 @@ async function main() {
       nav,
       phase,
       openPanel,
+      car,
     });
     critters.visible = phase === 'night';
     if (document.pointerLockElement) return;
@@ -228,6 +235,7 @@ async function main() {
       return;
     }
     const n = net;
+    car.attach(n.selfId, n.send);
     const onLobby = (lobby: LobbyState) => {
       if (AUTO && lobby.phase === 'lobby') {
         const me = lobby.players.find((p) => p.id === n.selfId);
@@ -261,6 +269,7 @@ async function main() {
     };
     seenSummary = n.lobby.lastNight?.night ?? 0;
     n.on((msg) => {
+      if (msg.t === 'snapshot') car.apply(msg.car, msg.players);
       if (msg.t === 'lobby') {
         setLobbyError('');
         onLobby(msg.lobby);
@@ -327,7 +336,25 @@ async function main() {
     const daylight = 1 - sky.night;
     setDaylight(daylight);
     life.update(dt, daylight, game ? game.player.feet : camera.position);
-    const lights = game ? [...city.lights, ...game.lights] : city.lights;
+    // i passanti sotto la macchina: a terra come sacchi, poi via
+    lifeCar.track(dt, car.position, car.quaternion);
+    life.knock(
+      (p) => lifeCar.hit(p),
+      (feet, yaw, top, push) => {
+        lifeRags.push({ r: createRagdoll(phys, scene, feet, yaw, top, push), t: 0 });
+        sfx.drop([feet.x, feet.y + 1, feet.z]);
+      },
+    );
+    for (const g of [...lifeRags]) {
+      g.t += dt;
+      g.r.update();
+      if (g.t > 8) {
+        g.r.dispose();
+        lifeRags.splice(lifeRags.indexOf(g), 1);
+      }
+    }
+    car.update(dt, daylight);
+    const lights = game ? [...city.lights, ...game.lights, car.light] : city.lights;
     updateLights(
       lights.filter((l) => lightScale(l) > 0.02),
       camera.position,
@@ -346,6 +373,8 @@ async function main() {
     city,
     nav,
     sky,
+    car,
+    phys,
     get night() {
       return game;
     },

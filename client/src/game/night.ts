@@ -12,7 +12,6 @@ import {
   NIGHT_REAL_MS,
   NIGHT_START_HOUR,
   inBase,
-  type ItemKind,
   type LobbyState,
   type PlayerState,
   type Role,
@@ -25,9 +24,11 @@ import type { City } from '../world/city';
 import type { Physics } from '../world/physics';
 import { toast } from '../ui/screens';
 import { createInventory, containersFor } from './inventory';
+import { createGrab, isHeavy } from './grab';
 import type { Loot, Target } from './loot';
 import { createMilitia } from './militia';
 import { createRagdoll, type Ragdoll } from './ragdoll';
+import { createCarWatch, createCooldown } from './knock';
 import { suitColor } from './puppet';
 import type { Nav } from '../world/nav';
 import type { PointLight } from '../render/lights';
@@ -37,6 +38,7 @@ import { createRemotePlayers } from './remotePlayers';
 import { createViewmodel } from './viewmodel';
 import { createMapModel, tipsFor } from './mapModel';
 import { ROLE_COLOR } from './puppet';
+import type { GangCar } from './car';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -72,6 +74,8 @@ export interface NightDeps {
   phase: 'day' | 'night';
   /** apre un pannello del garage (lavagna o ricettatore) */
   openPanel(id: 'lobby' | 'shop-screen'): void;
+  /** la macchina della banda (vive fuori dalla sessione, come la città) */
+  car: GangCar;
 }
 
 export function createNight(d: NightDeps) {
@@ -134,7 +138,13 @@ export function createNight(d: NightDeps) {
   let arrested = false;
   let arrestT = 0;
   let watching = 0;
-  const ragdolls: { r: Ragdoll; t: number; id: string }[] = [];
+  const ragdolls: { r: Ragdoll; t: number; id: string; life?: number }[] = [];
+  // a terra (investito, colpito, caduto dall'alto): il mio ragdoll, poi mi rialzo lì
+  const DOWN_TIME = 3;
+  let down: { rag: Ragdoll; t: number; from: THREE.Vector3 } | null = null;
+  const carWatch = createCarWatch();
+  const canHit = createCooldown(1.5);
+  const downCam = new THREE.Vector3();
   const makeNoise = (amount: number) => {
     noise += amount;
   };
@@ -154,13 +164,19 @@ export function createNight(d: NightDeps) {
         role,
         pos: feetPos(),
         yaw: player.yaw,
-        carry: inv.hands?.kind ?? null,
+        carry: grab.held?.kind ?? null,
         arrested,
         self: true,
       },
     ],
     exclude: () => (arrested ? undefined : player.collider),
     extraDelay: lv('radio') * 10,
+    gangCar: () => ({
+      pos: car.position,
+      speed: car.speed,
+      occupants: car.seats.filter((x): x is string => !!x),
+    }),
+    seeThrough: () => grab.colliderHandle,
   });
   const ragdollFor = (id: string, pos: Vec3, by: string, yaw: number, r: Role | null) => {
     const cop = militia.positions()[0];
@@ -172,6 +188,61 @@ export function createNight(d: NightDeps) {
     const rag = createRagdoll(d.phys, d.scene, new THREE.Vector3(...pos), yaw, suitColor(r), push);
     ragdolls.push({ r: rag, t: 0, id });
     return rag;
+  };
+
+  const fallMe = (push: THREE.Vector3) => {
+    if (arrested || down || player.riding || car.seatOf(net.selfId) >= 0) return;
+    if (grab.held) grab.release(push.clone().multiplyScalar(0.3));
+    setInv(false);
+    player.setDown(true);
+    view.visible = false;
+    const f = player.feet.clone();
+    down = { rag: createRagdoll(d.phys, d.scene, f, player.yaw, suitColor(role), push), t: 0, from: f };
+    net.send({ t: 'fall', pos: [f.x, f.y, f.z], yaw: player.yaw, push: [push.x, push.y, push.z] });
+    sfx.drop();
+    d.glitch(0.6);
+    if (!isDay) makeNoise(2);
+  };
+  const getUp = () => {
+    if (!down) return;
+    let t = down.rag.torso;
+    // se il colpo l'ha spinto oltre un muro, ci si rialza dove si è caduti
+    const from = down.from.clone().setY(down.from.y + 0.6);
+    if (d.phys.blocked(from, t.clone().setY(t.y + 0.3), 0.1)) t = down.from.clone().setY(down.from.y + 0.3);
+    down.rag.dispose();
+    down = null;
+    player.setDown(false);
+    player.teleport(t.x, t.y - 0.3, t.z, player.yaw, 0);
+    view.visible = !player.riding;
+  };
+  /** chi viene investito dalla macchina o colpito dalla roba che vola */
+  const checkHits = () => {
+    const hit = carWatch.hit(player.feet);
+    if (hit) fallMe(hit);
+    const land = player.takeLanding();
+    if (land > 12) fallMe(new THREE.Vector3(-Math.sin(player.yaw), 1, -Math.cos(player.yaw)));
+    const cops = militia.targets();
+    if (isHost()) for (const c of cops) {
+      const p = carWatch.hit(c.pos);
+      if (p) militia.knock(c.id, p);
+    }
+    const movers = grab.movers().filter((m) => m.vel.length() > 4.5);
+    if (!movers.length) return;
+    const people = [
+      ...cops.map((c) => ({ ...c, cop: true })),
+      ...others
+        .filter((p) => p.id !== net.selfId && !p.arrested && p.pos[1] > -50)
+        .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos), cop: false })),
+    ];
+    for (const m of movers)
+      for (const p of people) {
+        const dy = m.pos.y - p.pos.y;
+        if (dy < -0.2 || dy > 2.1 || Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) > 1.05) continue;
+        if (!canHit(p.id)) continue;
+        const push = m.vel.clone().multiplyScalar(Math.min(1.2, m.mass / 10)).setY(2.5);
+        if (p.cop && isHost()) militia.knock(p.id, push);
+        else net.send({ t: 'whack', target: p.id, push: [push.x, push.y, push.z] });
+      }
   };
 
   const feetPos = (): Vec3 => {
@@ -188,19 +259,30 @@ export function createNight(d: NightDeps) {
     (id) => net.send({ t: 'drop', item: id, pos: dropPos() }),
     abort.signal,
   );
+  // la roba pesante si trascina con la fisica (game/grab.ts)
+  const grab = createGrab(d.phys, d.scene, {
+    impact(pos, speed) {
+      // sbatterla in giro fa rumore: i vicini sentono
+      makeNoise(Math.min(8, speed * 0.9));
+      if (speed > 3.5) sfx.drop([pos.x, pos.y, pos.z]);
+    },
+    settled(id, pos) {
+      net.send({ t: 'drop', item: id, pos: [pos.x, pos.y, pos.z] });
+    },
+    lost() {
+      toast('Ti è scivolato di mano');
+      refreshCarry();
+    },
+  });
+  /** dove si vede l'oggetto che si vuole prendere, finché il server non risponde */
+  const reaching = new Map<string, THREE.Vector3>();
   let carryWalk = 1;
   const refreshCarry = () => {
-    const h = inv.hands;
-    view.setCarry(h?.kind ?? null);
-    const big = h && ITEMS[h.kind].hands;
-    carryWalk = big ? (role === 'forte' ? 0.95 : 0.65) : 1;
+    const h = grab.held;
+    view.setCarry(null);
+    const big = !!h;
+    carryWalk = big ? (role === 'forte' ? 0.92 : 0.6) : 1;
     player.mods.canRun = !big || role === 'forte';
-  };
-  /** c'è posto? (prova e annulla) */
-  const canAdd = (kind: ItemKind) => {
-    if (!inv.add('__prova', kind)) return false;
-    inv.remove('__prova');
-    return true;
   };
 
   // ---- interfaccia: inventario ----
@@ -208,6 +290,7 @@ export function createNight(d: NightDeps) {
   const setInv = (on: boolean) => {
     invOpen = on;
     $('inv').classList.toggle('hidden', !on);
+    inv.setOpen(on);
     player.setEnabled(!on);
     if (on) document.exitPointerLock?.();
     else d.canvas.requestPointerLock?.()?.catch?.(() => {});
@@ -218,7 +301,7 @@ export function createNight(d: NightDeps) {
     switch (msg.t) {
       case 'snapshot':
         others = msg.players;
-        remotes.apply(msg.players.filter((p) => !p.arrested));
+        remotes.apply(msg.players.filter((p) => !p.arrested && !msg.car.seats.includes(p.id)));
         militia.applySnapshot(msg.npcs);
         alarm = msg.alarm;
         break;
@@ -233,16 +316,44 @@ export function createNight(d: NightDeps) {
         toast('Qualcuno ha chiamato la milizia! Arriva tra poco.');
         d.glitch(0.3);
         break;
+      case 'fall': {
+        if (msg.id === net.selfId) break;
+        const who = others.find((p) => p.id === msg.id);
+        const rag = createRagdoll(
+          d.phys,
+          d.scene,
+          new THREE.Vector3(...msg.pos),
+          msg.yaw,
+          suitColor(who?.role ?? null),
+          new THREE.Vector3(...msg.push),
+        );
+        ragdolls.push({ r: rag, t: 0, id: msg.id, life: DOWN_TIME });
+        remotes.knockDown(msg.id, DOWN_TIME);
+        sfx.drop(msg.pos);
+        break;
+      }
+      case 'whack': {
+        const push = new THREE.Vector3(...msg.push);
+        if (msg.target === net.selfId) fallMe(push);
+        else if (isHost()) militia.knock(msg.target, push);
+        break;
+      }
       case 'arrested': {
         const who = others.find((p) => p.id === msg.id);
         if (msg.id === net.selfId) {
           arrested = true;
+          if (down) {
+            down.rag.dispose();
+            down = null;
+          }
           arrestT = 0;
           holdE = false;
           setInv(false);
           document.exitPointerLock?.();
+          if (player.riding) player.setRide(null);
           player.dispose();
           inv.clear();
+          grab.clear();
           view.dispose();
           clayShared.uSpotCol.value.set(0, 0, 0);
           ragdollFor(msg.id, feetPos(), msg.by, player.yaw, role);
@@ -275,20 +386,26 @@ export function createNight(d: NightDeps) {
         if (msg.by !== net.selfId) break;
         const kind = loot.kindOf(msg.item);
         if (msg.state?.at === 'held' && kind) {
-          if (!inv.add(msg.item, kind)) {
-            toast('Non ci sta più niente addosso');
-            net.send({ t: 'drop', item: msg.item, pos: dropPos() });
+          const at = reaching.get(msg.item) ?? player.feet.clone();
+          reaching.delete(msg.item);
+          sfx.pickup();
+          if (isHeavy(kind)) {
+            // si trascina: niente tasche
+            grab.grab(msg.item, kind, at, player.yaw);
+            toast(`${ITEMS[kind].name}: trascinalo · E molla · click lo lancia`);
           } else {
-            toast(`Preso: ${ITEMS[kind].name}`);
-            sfx.pickup();
+            // si mette a mano in una borsa
+            inv.offer(msg.item, kind);
+            if (!invOpen) setInv(true);
           }
           refreshCarry();
         } else if (msg.state?.at !== 'held') {
           if (msg.state?.at === 'world') {
             sfx.drop(msg.state.pos);
-            if (kind) makeNoise(ITEMS[kind].hands ? 7 : 1);
+            if (kind && !isHeavy(kind)) makeNoise(1);
           }
           inv.remove(msg.item);
+          grab.forget(msg.item);
           refreshCarry();
         }
         break;
@@ -304,6 +421,22 @@ export function createNight(d: NightDeps) {
         toast(msg.message);
     }
   });
+
+  const holdAt = new THREE.Vector3();
+  const holdDir = new THREE.Vector3();
+  // click con qualcosa di pesante in mano: lo lancia (e chi lancia un televisore si fa sentire)
+  addEventListener(
+    'mousedown',
+    (e) => {
+      if (!enabled || invOpen || arrested || e.button !== 0 || !grab.held) return;
+      if (document.pointerLockElement !== d.canvas) return;
+      camera.getWorldDirection(holdDir);
+      const force = role === 'forte' ? 9 : 6;
+      grab.release(holdDir.clone().multiplyScalar(force * 15).setY(holdDir.y * force * 15 + 20));
+      refreshCarry();
+    },
+    opts,
+  );
 
   // ---- tasti ----
   let holdE = false;
@@ -333,9 +466,10 @@ export function createNight(d: NightDeps) {
         if (!holdE) pressE();
         holdE = true;
       }
-      if (e.code === 'KeyG' && inv.hands) {
-        const id = inv.hands.id;
-        net.send({ t: 'drop', item: id, pos: dropPos() });
+      if (e.code === 'KeyV' && player.riding) chase = !chase;
+      if (e.code === 'KeyG' && grab.held) {
+        grab.release();
+        refreshCarry();
       }
     },
     opts,
@@ -353,7 +487,8 @@ export function createNight(d: NightDeps) {
     | Target
     | { type: 'stash'; point: THREE.Vector3 }
     | { type: 'board'; point: THREE.Vector3 }
-    | { type: 'shop'; point: THREE.Vector3 };
+    | { type: 'shop'; point: THREE.Vector3 }
+    | { type: 'car'; point: THREE.Vector3 };
   let focus: Focus | null = null;
   let picking: { apt: string; time: number; done: number } | null = null;
   const v = new THREE.Vector3();
@@ -366,8 +501,60 @@ export function createNight(d: NightDeps) {
     return v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.82;
   };
 
+  // ---- macchina ----
+  const car = d.car;
+  let chase = false;
+  let lastCarYaw = 0;
+  /** appena sceso: finché il server non se ne accorge non si risale da soli */
+  let exitUntil = 0;
+  let seenHonks = car.honks;
+  let seenCrashes = car.crashes;
+  const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  function startRide() {
+    lastCarYaw = car.yaw;
+    const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
+    player.setRide(() => {
+      const w = car.seatWorld(Math.max(0, car.seatOf(net.selfId)));
+      const y = car.yaw;
+      const dYaw = wrapAngle(y - lastCarYaw);
+      lastCarYaw = y;
+      return { seat: w.seat, eye: w.eye, dYaw };
+    });
+    const w = car.seatWorld(Math.max(0, car.seatOf(net.selfId)));
+    player.teleport(w.seat.x, w.seat.y, w.seat.z, Math.atan2(-fw.x, -fw.z), -0.05);
+    view.visible = false;
+    holdE = false;
+    sfx.carDoor();
+    toast(car.seatOf(net.selfId) === 0 ? 'Al volante!' : 'Passeggero.');
+  }
+  function exitCar() {
+    const seat = car.seatOf(net.selfId);
+    car.flush();
+    const spot = car.exitSpot(Math.max(0, seat), (a, b) => d.phys.blocked(a, b, 0.1, car.collider));
+    player.setRide(null);
+    player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
+    view.visible = true;
+    chase = false;
+    exitUntil = performance.now() + 1500;
+    net.send({ t: 'seat', seat: null });
+    sfx.carDoor(feetPos());
+  }
+
   function pressE() {
+    if (player.riding) return exitCar();
+    // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita)
+    if (grab.held && focus?.type !== 'stash') {
+      grab.release();
+      refreshCarry();
+      return;
+    }
     if (!focus || mapOn) return;
+    if (focus.type === 'car') {
+      const seat = car.freeSeat();
+      if (seat < 0) return toast('La macchina è piena. Il bagagliaio non si apre.');
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      return net.send({ t: 'seat', seat });
+    }
     if (focus.type === 'door' && isDay) return toast(pickLine(DAY_DOORS));
     if (focus.type === 'shop') {
       if (!isDay) return toast('Lo Zio Tolea russa. Si compra di giorno.');
@@ -375,33 +562,52 @@ export function createNight(d: NightDeps) {
     }
     if (focus.type === 'board' && isDay) return d.openPanel('lobby');
     if (focus.type === 'item') {
-      if (!canAdd(focus.kind)) return toast('Non ci sta: libera le tasche o le mani');
+      if (grab.held && isHeavy(focus.kind)) return toast('Hai già le mani occupate');
+      reaching.set(focus.id, focus.point.clone());
       net.send({ t: 'pick', item: focus.id });
     } else if (focus.type === 'stash') {
-      const ids = inv.all();
+      const ids = [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
       if (!ids.length) return toast('Non hai niente da depositare');
       // la posizione prima del deposito: il server controlla che si sia davvero alla base
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: inv.hands?.kind ?? null });
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       net.send({ t: 'stash', items: ids });
     } else if (focus.type === 'board') {
       if (!canClose()) return toast('Solo il capo può chiudere la notte');
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: inv.hands?.kind ?? null });
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       net.send({ t: 'endNight' });
     }
   }
 
   function updateFocus() {
-    focus = loot.target(camera, player.collider);
+    // la roba trascinata non copre quello che c'è dietro
+    const held = grab.colliderHandle;
+    focus = loot.target(camera, player.collider, held === null ? undefined : (c) => c.handle === held);
     if (!focus && lookingAt(city.stashPoint, 2.4))
       focus = { type: 'stash', point: city.stashPoint };
     if (!focus && lookingAt(city.boardCenter, 3))
       focus = { type: 'board', point: city.boardCenter };
     if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
+    if (!focus && !player.riding) {
+      // la macchina è grossa: basta guardarla da vicino
+      const c = car.position;
+      const origin = camera.getWorldPosition(new THREE.Vector3());
+      v.set(c.x, c.y + 0.3, c.z).sub(origin);
+      const dist = Math.hypot(v.x, v.z);
+      if (dist < 3.6 && v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.45)
+        focus = { type: 'car', point: c.clone() };
+    }
   }
 
   function promptText(): string {
+    if (player.riding)
+      return car.seatOf(net.selfId) === 0
+        ? 'W/S gas · A/D sterzo · SPAZIO freno a mano · H clacson · R raddrizza · V visuale · E scendi'
+        : 'E · scendi · V visuale';
     if (!focus) return '';
     switch (focus.type) {
+      case 'car':
+        if (car.freeSeat() < 0) return 'La macchina è piena';
+        return car.seats[0] ? 'E · sali (passeggero)' : 'E · guida la macchina';
       case 'door': {
         if (isDay) return 'Di giorno c’è gente in casa: si torna stanotte';
         const lock = focus.apt.lock;
@@ -479,12 +685,28 @@ export function createNight(d: NightDeps) {
       }
       // i ragdoll degli altri restano un po' a terra, poi se li portano via
       for (const g of [...ragdolls]) {
-        if (g.id !== net.selfId && g.t > 8) {
+        if (g.id !== net.selfId && g.t > (g.life ?? 8)) {
           g.r.dispose();
           ragdolls.splice(ragdolls.indexOf(g), 1);
         }
       }
       militia.update(dt);
+      // la macchina è un corpo dinamico: passi di fisica da al massimo 1/60 s, anche se il gioco va lento
+      const subs = Math.min(4, Math.max(1, Math.ceil(dt * 60 - 0.01)));
+      d.phys.world.timestep = dt / subs;
+      // in macchina o no: lo decide il server (i posti)
+      const mySeat = car.seatOf(net.selfId);
+      if (mySeat >= 0 && !arrested && !player.riding && performance.now() > exitUntil) startRide();
+      if (mySeat < 0 && player.riding) {
+        player.setRide(null);
+        view.visible = true;
+      }
+      car.controls = enabled && !invOpen && !mapOn && !arrested && mySeat === 0;
+      for (let i = 1; i < subs; i++) {
+        car.preStep(dt / subs);
+        d.phys.world.step();
+      }
+      car.preStep(dt / subs);
       if (arrested) {
         d.phys.world.step();
         updateSpectator(dt);
@@ -493,14 +715,59 @@ export function createNight(d: NightDeps) {
         updateClock();
         return;
       }
+      carWatch.track(dt, car.position, car.quaternion);
+      if (down) {
+        // guardi il tuo pupazzo a terra, poi ti rialzi dove sei finito
+        d.phys.world.step();
+        grab.afterStep(dt);
+        down.t += dt;
+        down.rag.update();
+        const h = down.rag.head.position;
+        camera.position.lerp(downCam.set(h.x + 1.5, h.y + 1.7, h.z + 1.5), Math.min(1, dt * 6));
+        camera.lookAt(h);
+        if (down.t > DOWN_TIME) getUp();
+        remotes.update(dt);
+        loot.update(dt);
+        updateClock();
+        return;
+      }
+      checkHits();
+      // la roba trascinata: la molla tira verso un punto davanti alla videocamera
+      player.ignore.clear();
+      if (grab.colliderHandle !== null) player.ignore.add(grab.colliderHandle);
+      camera.getWorldDirection(holdDir);
+      holdAt.copy(camera.position).addScaledVector(holdDir, 1.5);
+      holdAt.y = Math.max(holdAt.y, player.feet.y + 0.25);
+      grab.update(dt, holdAt, role === 'forte' ? 1.5 : 1);
       player.update(dt, t);
+      grab.afterStep(dt);
+      if (player.riding && chase) {
+        // visuale da fuori: dietro e sopra la macchina
+        const c = car.position;
+        const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion).setY(0).normalize();
+        camera.position.set(c.x - fw.x * 7.5, c.y + 3.2, c.z - fw.z * 7.5);
+        camera.lookAt(c.x + fw.x * 2, c.y + 0.8, c.z + fw.z * 2);
+      }
+      if (player.riding && !isDay) {
+        // il motore si sente; il clacson e le botte svegliano il palazzo
+        if (mySeat === 0) makeNoise(dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5));
+      }
+      if (car.honks !== seenHonks) {
+        seenHonks = car.honks;
+        if (!isDay) makeNoise(3);
+      }
+      if (car.crashes !== seenCrashes) {
+        seenCrashes = car.crashes;
+        d.glitch(0.25);
+        if (!isDay) makeNoise(2);
+      }
       // passi: uno ogni tanto di strada percorsa, più secchi al chiuso
       const f = player.feet;
       walked += Math.hypot(f.x - lastFeet.x, f.z - lastFeet.z);
       lastFeet.copy(f);
       if (walked > 0.75) {
         walked = 0;
-        sfx.step(f.y > 0.4 || inBase(feetPos()));
+        if (!player.riding) sfx.step(f.y > 0.4 || inBase(feetPos()));
       }
       updateMap(dt, t);
       // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
@@ -528,7 +795,7 @@ export function createNight(d: NightDeps) {
       view.update(dt, player.feet, player.yaw, player.moving);
       remotes.update(dt);
       loot.update(dt);
-      net.sendMove(feetPos(), player.yaw, inv.hands?.kind ?? null);
+      net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null);
 
       updateFocus();
       // scasso: si tiene premuto E guardando la porta
@@ -577,7 +844,7 @@ export function createNight(d: NightDeps) {
         return focus;
       },
       pressE,
-      canAdd,
+      grab,
       militia,
       get alarm() {
         return alarm;
@@ -679,8 +946,14 @@ export function createNight(d: NightDeps) {
 
   function disposeAll() {
     abort.abort();
+    car.controls = false;
+    if (player.riding) {
+      car.flush();
+      net.send({ t: 'seat', seat: null });
+    }
     militia.dispose();
     for (const g of ragdolls) g.r.dispose();
+    down?.rag.dispose();
     ragdolls.length = 0;
     $('arrest').classList.add('hidden');
     off();

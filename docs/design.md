@@ -66,6 +66,24 @@ lavagna con più soffiate.
 Con la reputazione si sbloccano ricettatori migliori, soffiate migliori, un miliziano corrotto e quartieri
 più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si allarga con la progressione.
 
+### La macchina della banda [deciso: guidabile con fisica; tutto il resto: proposta]
+
+Una berlina scassata (portiera di un altro colore, materasso legato sul tetto) parcheggiata davanti al garage,
+per ora disponibile da subito: è il livello 1 dei mezzi, anticipato. Quattro posti: chi sale per primo guida.
+Fisica a raggi di Rapier: sospensioni, trazione dietro, freno a mano che fa derapare, si sbatte e ci si ribalta
+(R raddrizza). La simula il client di chi guida, il server tiene i posti; per gli altri è un corpo che segue gli
+snapshot, ci si sbatte contro lo stesso. Di notte motore, clacson e botte fanno rumore; i fari si accendono.
+Visuale dal sedile o da dietro (V). Mancano: bagagliaio per il bottino, chi non entra va nel bagagliaio, mezzi
+successivi.
+
+Rifatta da zero ispirandosi a una berlina sovietica di fine anni 70 [deciso da Phil: "basata su una Lada";
+forma e numeri: proposta]: tre volumi squadrati, cofano lungo e baule piatto, montanti sottili, quattro fari
+tondi nella calandra larga, paraurti cromati con i rostri, fanali orizzontali. Nessun marchio né nome reale.
+La stessa berlina è anche quella parcheggiata e quella che passa in strada. Fisica: 1050 kg, baricentro basso,
+motore con la sua curva di coppia, cambio a 4 marce automatico (S da fermi mette la retromarcia), sospensioni
+morbide che si siedono in frenata, barre antirollio, resistenza dell'aria e delle gomme, luci dei freni.
+La milizia insegue anche in macchina (vedi Rumore e allerta).
+
 ### Mappa di carta (M) [deciso]
 
 Con M il personaggio tira fuori una mappa di carta: si vede dove sei (freccia rossa), il garage, i compagni
@@ -104,6 +122,10 @@ Tutto segue l'orologio di sistema, quindi i giocatori vedono la stessa scena sen
 da vedere, non dà allarmi. Suoni: uccelli e traffico di giorno, grilli di notte. Oggetti: mercatini con
 angurie, cisterna del kvas, fermate del filobus, orti di girasoli, copertoni dipinti a fiori, ringhiere,
 campana col gesso, siepi.
+
+**Case più sparse** [deciso da Phil]: gli isolati del prototipo sono passati da 100 a 140 m (viali a ±140,
+città di ~320 m) e i palazzi stanno più lontani fra loro, con cortili più grandi e più alberi. La base e il
+posto della macchina si sono spostati con il loro isolato.
 
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
@@ -146,7 +168,22 @@ Nessuna azione è esclusiva di un ruolo. Ogni giocatore sceglie un ruolo a inizi
 
 [deciso] Ogni ruolo può essere scelto da un solo giocatore per banda: 5 ruoli, massimo 5 giocatori.
 
-### Inventario a forme [deciso]
+### Inventario fisico [deciso da Phil: niente caselle precise, la roba ha la fisica]
+
+Sostituisce l'inventario a forme qui sotto, che resta per memoria. Prendere un oggetto non lo mette via da
+solo: si apre la borsa e lo si **trascina dentro col mouse**; dentro la roba cade, rotola e si appoggia
+(fisica 2D, ogni oggetto ha la sua forma a blocchi, R o il tasto destro lo girano). Quello che non ci sta
+e resta fuori dalle borse per più di un secondo e mezzo **rimbalza fuori**: cade a terra davanti a te
+[deciso]. Le borse sono quelle del ruolo e degli upgrade, una accanto all'altra.
+
+**La roba pesante si trascina con la fisica** [deciso]: televisori, frigoriferi, tappeti non vanno in borsa
+ma restano un corpo nel mondo tirato da una molla davanti alla videocamera. Pesano (si va piano, il Forte
+tiene meglio), oscillano, sbattono contro muri e porte facendo rumore, si lanciano col click e si possono
+usare per **buttare a terra agenti e compagni**. Se resta incastrata e ti allontani, ti scappa di mano.
+Mollata (E o G), si ferma dov'è caduta e lì la ritrovano tutti; se è dentro la base all'alba si
+vende [proposta].
+
+### Inventario a forme [superato: vedi Inventario fisico]
 
 - Ogni capo indossato (giacca, pantaloni, zaino, borsone, cappotto…) ha **una o più griglie** di forme diverse:
   le tasche di una giacca sono piccole e separate, un borsone è una griglia grande.
@@ -180,6 +217,20 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
   appartamenti); il server decide chiamate e arresti. Se il capo esce, il nuovo capo eredita gli agenti.
 - Se il capo è arrestato, la notte la può chiudere dalla lavagna un compagno libero.
 
+Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inseguire in macchina; come: proposta]:
+
+- Percorsi: A* con coda a priorità su tutta la città (prima i percorsi lunghi si arrendevano e l'agente andava
+  dritto contro i muri), più una griglia a parte, con più margine, per chi guida.
+- Radio: chi ti vede fischia e chiama i colleghi entro 45 m, che arrivano di corsa.
+- Anticipa: corre dove stai andando, non dove sei; quando ti perde cerca più avanti nella tua direzione, in un
+  giro che si allarga col tempo.
+- Orecchio: senza vederti, sente chi corre o trascina roba entro 12 m e va a controllare.
+- La roba che trascini non ti fa da scudo: si vede attraverso.
+- **Inseguimento in macchina**: se scappate in macchina l'agente torna di corsa al suo fuoristrada e vi
+  insegue per le strade (sirena, fino a 15 m/s), vi tampona e si ferma accanto; se la macchina della banda resta
+  ferma lì per 2 secondi, arresta tutti quelli dentro. Se scendete, scende e vi insegue a piedi. Il fuoristrada è
+  un corpo solido: ci si sbatte contro.
+
 ### Guida [deciso che si guida; stile arcade: proposta]
 
 I mezzi si guadagnano con la progressione (vedi sotto). Il mezzo della banda è la "nave": tutto ciò che non
@@ -190,6 +241,16 @@ torna col mezzo (o in braccio) alla base è perso.
 Cadute dalle scale, investimenti, arresti, ruzzoloni con un frigo in braccio. Tecnico: la ragdoll è **solo
 visiva e simulata da ogni client**; in rete si sincronizzano solo inizio, fine e posizione finale.
 
+Com'è adesso [proposta]: si va a terra per 3 secondi (la videocamera guarda il proprio pupazzo, poi ci si
+rialza dov'è finito il busto) quando si viene **investiti dalla macchina della banda**, **colpiti dalla roba
+lanciata o trascinata**, o si cade da più di ~4 m. Lo stesso per gli agenti (4 secondi, poi riprendono a cercare)
+e per i passanti (sotto la macchina). La spinta del colpo decide dove si vola.
+
+**Personaggi meno ceppi di legno** [deciso da Phil]: pupazzi, agenti e passanti hanno i pezzi su molle
+(piedi che fanno i passi, mani o braccia che dondolano, busto che si piega in avanti accelerando e di lato in
+curva, testa che arriva in ritardo, schiacciata quando ci si ferma). Non è fisica vera, ma si legge come
+plastilina che si muove.
+
 ### Filtro VHS diegetico [deciso]
 
 L'immagine è la registrazione della videocamera: bassa risoluzione, sbavature di colore, rumore, disturbi di
@@ -197,6 +258,12 @@ traccia, data e ora **199x** in sovrimpressione, REC lampeggiante. I disturbi po
 cadute, milizia vicina) [proposta].
 
 Idea [aperto]: a fine notte un breve **"nastro dei momenti migliori"** (cadute, fughe) da rivedere tutti insieme.
+
+## Libreria degli asset [deciso: gli asset si salvano per riusarli; forma della libreria: proposta]
+
+Tutti i modelli stanno in `client/src/assets/` come definizioni riusabili, con colori e varianti; la lista
+completa (fatti, spostati, da spostare) è in `docs/assets.md` e la galleria in `/assets.html`. Gli interni del
+garage, le giostre, il mercato e le persone sono ancora da spostare.
 
 ## Stile: plastilina sotto VHS [deciso]
 

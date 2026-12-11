@@ -1,0 +1,241 @@
+import * as THREE from 'three';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import { ITEMS, type ItemKind } from '@game/shared';
+import type { Physics } from '../world/physics';
+import { makeItemModel } from './itemModels';
+
+// La roba pesante (televisori, tappeti…) non va in tasca: si trascina con la fisica.
+// L'oggetto è un corpo rigido che una molla tira verso un punto davanti alla videocamera:
+// pesa, ondeggia, sbatte contro muri e porte (e fa rumore). Se resta incastrato, si molla la presa.
+// Solo il client di chi trascina lo simula; quando si ferma, il server riceve la posizione (drop).
+
+/** massa in kg dei pezzi grossi; gli altri pesano quanto il loro ingombro */
+const MASS: Partial<Record<ItemKind, number>> = { televisore: 22, tappeto: 14 };
+
+interface Body {
+  id: string;
+  kind: ItemKind;
+  body: RAPIER.RigidBody;
+  collider: RAPIER.Collider;
+  mesh: THREE.Object3D;
+  prevVel: THREE.Vector3;
+  hitVel: THREE.Vector3;
+  /** centro dell'ingombro rispetto all'origine (alla base) del modello */
+  center: THREE.Vector3;
+  /** secondi da quando è stato mollato */
+  loose: number;
+}
+
+export interface GrabEvents {
+  /** urto abbastanza forte da sentirsi: speed in m/s */
+  impact(pos: THREE.Vector3, speed: number): void;
+  /** l'oggetto mollato si è fermato: è di nuovo a terra nel mondo */
+  settled(id: string, pos: THREE.Vector3): void;
+  /** la presa è saltata (incastrato o troppo lontano) */
+  lost(id: string): void;
+}
+
+export const isHeavy = (kind: ItemKind) => !!ITEMS[kind].hands;
+
+export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
+  const { RAPIER: R, world } = phys;
+  let held: Body | null = null;
+  const loose: Body[] = [];
+  const box = new THREE.Box3();
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  const want = new THREE.Vector3();
+  const tmp2 = new THREE.Vector3();
+  const tmp3 = new THREE.Vector3();
+  const rq = new THREE.Quaternion();
+
+  const make = (id: string, kind: ItemKind, at: THREE.Vector3, yaw: number): Body => {
+    const mesh = makeItemModel(kind);
+    mesh.updateMatrixWorld(true);
+    box.setFromObject(mesh);
+    box.getSize(size);
+    box.getCenter(center);
+    const body = world.createRigidBody(
+      R.RigidBodyDesc.dynamic()
+        .setTranslation(at.x, at.y + 0.05, at.z)
+        .setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw))
+        .setLinearDamping(0.6)
+        .setAngularDamping(2.5)
+        .setCcdEnabled(true),
+    );
+    const cells = ITEMS[kind].shape.join('').replace(/\./g, '').length;
+    const collider = world.createCollider(
+      R.ColliderDesc.cuboid(
+        Math.max(size.x / 2, 0.04),
+        Math.max(size.y / 2, 0.03),
+        Math.max(size.z / 2, 0.04),
+      )
+        .setTranslation(center.x, center.y, center.z)
+        .setMass(MASS[kind] ?? 1 + cells * 1.5)
+        .setFriction(0.8)
+        .setRestitution(0.15)
+        // urta tutto tranne il personaggio che la trascina
+        .setCollisionGroups((0x0004 << 16) | 0xfff7),
+      body,
+    );
+    scene.add(mesh);
+    return {
+      id,
+      kind,
+      body,
+      collider,
+      mesh,
+      prevVel: new THREE.Vector3(),
+      hitVel: new THREE.Vector3(),
+      center: center.clone(),
+      loose: 0,
+    };
+  };
+
+  const sync = (b: Body) => {
+    const t = b.body.translation();
+    const r = b.body.rotation();
+    b.mesh.position.set(t.x, t.y, t.z);
+    b.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+  };
+
+  /** controlla gli urti: un cambio brusco di velocità è una botta */
+  const knock = (b: Body) => {
+    const v = b.body.linvel();
+    tmp.set(v.x, v.y, v.z);
+    const dv = tmp.distanceTo(b.prevVel);
+    if (dv > 2.5) ev.impact(b.mesh.position, dv);
+    // la velocità più alta degli ultimi istanti: chi è stato colpito l'ha presa prima dell'urto
+    b.hitVel.multiplyScalar(0.85);
+    if (tmp.lengthSq() > b.hitVel.lengthSq()) b.hitVel.copy(tmp);
+    b.prevVel.copy(tmp);
+  };
+
+  const remove = (b: Body) => {
+    world.removeRigidBody(b.body);
+    scene.remove(b.mesh);
+  };
+
+  return {
+    get held() {
+      return held ? { id: held.id, kind: held.kind } : null;
+    },
+    /** handle del collider tenuto, che il personaggio deve attraversare */
+    get colliderHandle() {
+      return held?.collider.handle ?? null;
+    },
+    /** tutto ciò che si muove (tenuto o appena lanciato), per vedere chi colpisce */
+    movers() {
+      const out: { id: string; pos: THREE.Vector3; vel: THREE.Vector3; mass: number }[] = [];
+      for (const b of held ? [held, ...loose] : loose) {
+        out.push({ id: b.id, pos: b.mesh.position, vel: b.hitVel.clone(), mass: b.body.mass() });
+      }
+      return out;
+    },
+    /** posizione attuale di ciò che si trascina */
+    get heldPos() {
+      return held?.mesh.position ?? null;
+    },
+    grab(id: string, kind: ItemKind, at: THREE.Vector3, yaw: number) {
+      if (held) return;
+      held = make(id, kind, at, yaw);
+      sync(held);
+    },
+    /** molla la presa: l\'oggetto cade dove si trova; con una spinta lo si lancia */
+    release(push?: THREE.Vector3) {
+      if (!held) return;
+      const b = held;
+      held = null;
+      if (push) b.body.applyImpulse({ x: push.x, y: push.y, z: push.z }, true);
+      b.loose = 0;
+      loose.push(b);
+    },
+    /** l'oggetto non è più di chi trascina (depositato, preso da altri): sparisce senza avvisare */
+    forget(id: string) {
+      if (held?.id === id) {
+        remove(held);
+        held = null;
+      }
+      const i = loose.findIndex((b) => b.id === id);
+      if (i >= 0) remove(loose.splice(i, 1)[0]!);
+    },
+    /** toglie tutto senza avvisare (arresto, fine della notte) */
+    clear() {
+      if (held) remove(held);
+      held = null;
+      for (const b of loose) remove(b);
+      loose.length = 0;
+    },
+    /**
+     * Prima del passo della fisica: la molla tira l\'oggetto verso \`hold\` (davanti alla videocamera).
+     * \`grip\`: 1 normale, meno per chi è debole e l\'oggetto è pesante.
+     */
+    update(dt: number, hold: THREE.Vector3, grip = 1) {
+      if (held) {
+        const b = held;
+        // si tira il centro dell'oggetto, non la sua base
+        const r = b.body.rotation();
+        const t = b.body.translation();
+        const p = tmp2
+          .copy(b.center)
+          .applyQuaternion(rq.set(r.x, r.y, r.z, r.w))
+          .add(tmp3.set(t.x, t.y, t.z));
+        const mass = b.body.mass();
+        // i pesi stanno più in basso e arrivano in ritardo
+        want.copy(hold);
+        want.y -= Math.min(0.5, mass * 0.015) / grip;
+        tmp.set(want.x - p.x, want.y - p.y, want.z - p.z);
+        const dist = tmp.length();
+        if (dist > 3.2) {
+          const id = b.id;
+          this.release();
+          ev.lost(id);
+        } else {
+          const gain = (9 * grip) / Math.max(1, mass * 0.08);
+          const max = 7 * grip;
+          tmp.multiplyScalar(gain);
+          if (tmp.length() > max) tmp.setLength(max);
+          const v = b.body.linvel();
+          const k = Math.min(1, dt * 12);
+          b.body.setLinvel(
+            { x: v.x + (tmp.x - v.x) * k, y: v.y + (tmp.y - v.y) * k, z: v.z + (tmp.z - v.z) * k },
+            true,
+          );
+          // si raddrizza piano (chi lo tiene lo tiene dritto), senza smettere di oscillare
+          const up = tmp2.set(0, 1, 0).applyQuaternion(rq);
+          const fix = tmp3.set(-up.z, 0, up.x).multiplyScalar(4 * grip);
+          const w = b.body.angvel();
+          b.body.setAngvel(
+            { x: w.x * 0.9 + fix.x * k, y: w.y * 0.9, z: w.z * 0.9 + fix.z * k },
+            true,
+          );
+        }
+      }
+    },
+    /** Dopo il passo della fisica: modelli al loro posto, urti, oggetti mollati che si fermano. */
+    afterStep(dt: number) {
+      if (held) {
+        sync(held);
+        knock(held);
+      }
+      for (let i = loose.length - 1; i >= 0; i--) {
+        const b = loose[i]!;
+        sync(b);
+        knock(b);
+        b.loose += dt;
+        const v = b.body.linvel();
+        const still = Math.hypot(v.x, v.y, v.z) < 0.05;
+        if ((still && b.loose > 0.4) || b.loose > 5 || b.mesh.position.y < -5) {
+          loose.splice(i, 1);
+          const pos = b.mesh.position.clone();
+          if (pos.y < -5) pos.y = 0;
+          remove(b);
+          ev.settled(b.id, pos);
+        }
+      }
+    },
+  };
+}
+
+export type Grab = ReturnType<typeof createGrab>;

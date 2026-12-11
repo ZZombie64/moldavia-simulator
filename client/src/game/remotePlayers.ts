@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { ItemKind, PlayerState } from '@game/shared';
 import { makeItemModel } from './itemModels';
-import { makePuppet } from './puppet';
+import { makePuppetRig } from './puppet';
+import { createWobble, type Wobble } from './wobble';
 
 const STEP = 1 / 12; // i pupazzi si muovono a passo uno, come lo stop-motion
 
@@ -13,7 +14,9 @@ interface Puppet {
   role: string | null;
   carry: ItemKind | null;
   carryObj: THREE.Object3D | null;
-  phase: number;
+  wobble: Wobble;
+  /** finché è a terra (caduta) il pupazzo non si vede: c'è il suo ragdoll */
+  downUntil: number;
 }
 
 /** Gli altri giocatori come pupazzi di plastilina, con il colore della tuta del loro ruolo. */
@@ -46,7 +49,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         }
         if (!e) {
           const obj = new THREE.Group();
-          const body = makePuppet(p.role);
+          const rig = makePuppetRig(p.role);
+          const body = rig.group;
           obj.add(body);
           obj.position.set(...p.pos);
           scene.add(obj);
@@ -58,7 +62,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             role: p.role,
             carry: null,
             carryObj: null,
-            phase: 0,
+            wobble: createWobble(rig.tags),
+            downUntil: 0,
           };
           puppets.set(p.id, e);
         }
@@ -76,15 +81,19 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
       acc += dt;
       if (acc < STEP) return;
       acc %= STEP;
+      const now = performance.now();
       for (const e of puppets.values()) {
-        const moving = e.obj.position.distanceToSquared(e.target) > 0.0004;
+        e.obj.visible = now > e.downUntil;
         e.obj.position.lerp(e.target, 0.6);
         e.obj.rotation.y = e.yaw;
-        // camminata a scatti: ondeggia e saltella
-        e.phase += moving ? 1 : 0;
-        e.body.rotation.z = moving ? Math.sin(e.phase * 1.6) * 0.09 : 0;
-        e.body.position.y = moving ? Math.abs(Math.sin(e.phase * 1.6)) * 0.06 : 0;
+        // camminata a scatti (passo uno), ma con i pezzi che dondolano sulle molle
+        e.wobble.update(STEP, e.obj.position, e.yaw);
       }
+    },
+    /** è caduto: per un po' al suo posto c'è il ragdoll */
+    knockDown(id: string, seconds: number) {
+      const e = puppets.get(id);
+      if (e) e.downUntil = performance.now() + seconds * 1000;
     },
     get count() {
       return puppets.size;

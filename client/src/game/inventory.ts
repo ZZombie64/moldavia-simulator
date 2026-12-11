@@ -1,28 +1,23 @@
+import RAPIER from '@dimforge/rapier3d-compat';
 import {
   ITEMS,
   shapeCells,
-  shapeSize,
   type ItemKind,
   type Role,
   upgradeLevel,
   type GangState,
 } from '@game/shared';
 
-// Inventario a forme: ogni indumento ha tasche di forma diversa, ogni oggetto ha la sua forma.
-// Si trascinano gli oggetti con il mouse, R li ruota; quelli grossi si portano in mano.
+// Inventario con la fisica: tasche e borse sono contenitori aperti in alto, visti di lato.
+// L'oggetto appena preso compare sopra, attaccato al mouse: lo trascini dentro una borsa e lo molli.
+// Gli oggetti hanno peso e attrito, si appoggiano, scivolano, si incastrano male; R li gira.
+// Quello che resta fuori da ogni borsa rimbalza fuori: torna a terra, davanti a te.
+// Un mondo di Rapier a parte, bloccato sul piano (x, y): 1 unità = 1 casella della forma dell'oggetto.
 
 export interface Container {
   id: string;
   name: string;
   mask: string[];
-}
-
-interface Placed {
-  kind: ItemKind;
-  cont: string;
-  x: number;
-  y: number;
-  rot: boolean;
 }
 
 export function containersFor(role: Role | null, gang: GangState): Container[] {
@@ -45,244 +40,321 @@ export function containersFor(role: Role | null, gang: GangState): Container[] {
   return list;
 }
 
+const CELL = 40; // pixel per unità
+const WALL = 0.18;
+const TRAY = 3.2; // altezza della zona sopra le borse
+const GAP = 0.9;
+/** secondi che un oggetto può restare fuori dalle borse prima di rimbalzare via */
+const OUT_TIME = 1.6;
+
+interface Slot {
+  c: Container;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+interface Item {
+  id: string;
+  kind: ItemKind;
+  body: RAPIER.RigidBody;
+  /** celle della forma, relative al centro del corpo */
+  cells: [number, number][];
+  out: number;
+  color: string;
+}
+
 export function createInventory(
   containers: Container[],
   onDrop: (id: string) => void,
   signal?: AbortSignal,
 ) {
   const opts = { signal };
-  const placed = new Map<string, Placed>();
-  let hands: { id: string; kind: ItemKind } | null = null;
-  const contById = new Map(containers.map((c) => [c.id, c]));
+  const canvas = document.getElementById('inv-canvas') as HTMLCanvasElement;
+  const g = canvas.getContext('2d')!;
+  const valueEl = document.getElementById('inv-value')!;
 
-  const occupied = (cont: string, except?: string) => {
-    const set = new Set<string>();
-    for (const [id, p] of placed) {
-      if (p.cont !== cont || id === except) continue;
-      for (const [cx, cy] of shapeCells(ITEMS[p.kind].shape, p.rot))
-        set.add(`${p.x + cx},${p.y + cy}`);
+  // ---- disposizione: borse in fila sul pavimento, il vassoio sopra ----
+  const slots: Slot[] = [];
+  let x = 0.6;
+  for (const c of containers) {
+    const w = Math.max(...c.mask.map((r) => r.length));
+    slots.push({ c, x0: x, x1: x + w, y0: 0, y1: c.mask.length });
+    x += w + GAP;
+  }
+  const W = x - GAP + 0.6;
+  const H = Math.max(...slots.map((s) => s.y1)) + TRAY;
+
+  const world = new RAPIER.World({ x: 0, y: -14, z: 0 });
+  const wall = (cx: number, cy: number, hx: number, hy: number) =>
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(hx, hy, 1).setTranslation(cx, cy, 0).setFriction(0.7),
+    );
+  // pavimento, pareti e soffitto del pannello
+  wall(W / 2, -0.5, W, 0.5);
+  wall(-0.5, H / 2, 0.5, H);
+  wall(W + 0.5, H / 2, 0.5, H);
+  wall(W / 2, H + 0.5, W, 0.5);
+  for (const s of slots) {
+    // borse: fondo e lati, aperte in alto; le caselle "." sono pieghe della stoffa
+    wall((s.x0 + s.x1) / 2, -WALL / 2 + 0.001, (s.x1 - s.x0) / 2 + WALL, WALL / 2);
+    wall(s.x0 - WALL / 2, s.y1 / 2, WALL / 2, s.y1 / 2);
+    wall(s.x1 + WALL / 2, s.y1 / 2, WALL / 2, s.y1 / 2);
+    s.c.mask.forEach((row, r) =>
+      [...row].forEach((m, k) => {
+        if (m !== 'X') wall(s.x0 + k + 0.5, s.y1 - r - 0.5, 0.5, 0.5);
+      }),
+    );
+  }
+
+  const items = new Map<string, Item>();
+  let open = false;
+  let drag: { item: Item; dx: number; dy: number } | null = null;
+  const mouse = { x: W / 2, y: H - 1.2 };
+
+  const slotOf = (it: Item) => {
+    const p = it.body.translation();
+    return slots.find((s) => p.x > s.x0 && p.x < s.x1 && p.y > s.y0 && p.y < s.y1 + 0.05) ?? null;
+  };
+  const inside = () => [...items.values()].filter((it) => slotOf(it) && drag?.item !== it);
+
+  const spawn = (id: string, kind: ItemKind, px: number, py: number) => {
+    const raw = shapeCells(ITEMS[kind].shape, false);
+    const cx = raw.reduce((a, [c]) => a + c, 0) / raw.length + 0.5;
+    const cy = raw.reduce((a, [, r]) => a + r, 0) / raw.length + 0.5;
+    // le righe della forma scendono verso il basso: qui y va in su
+    const cells = raw.map(([c, r]) => [c + 0.5 - cx, -(r + 0.5 - cy)] as [number, number]);
+    const body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(px, py, 0)
+        .enabledTranslations(true, true, false)
+        .enabledRotations(false, false, true)
+        .setLinearDamping(0.4)
+        .setAngularDamping(1.2)
+        .setCcdEnabled(true),
+    );
+    for (const [ox, oy] of cells)
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(0.47, 0.47, 0.4)
+          .setTranslation(ox, oy, 0)
+          .setFriction(0.55)
+          .setRestitution(0.12)
+          .setDensity(1),
+        body,
+      );
+    const [r, gg, b] = ITEMS[kind].color.map((v) => Math.round(Math.min(1, v * 1.2 + 0.08) * 255));
+    const it: Item = { id, kind, body, cells, out: 0, color: `rgb(${r},${gg},${b})` };
+    items.set(id, it);
+    return it;
+  };
+
+  const drop = (it: Item) => {
+    world.removeRigidBody(it.body);
+    items.delete(it.id);
+    if (drag?.item === it) drag = null;
+  };
+
+  // ---- mouse ----
+  const toWorld = (e: MouseEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * W,
+      y: H - ((e.clientY - r.top) / r.height) * H,
+    };
+  };
+  const hit = (p: { x: number; y: number }) => {
+    for (const it of items.values()) {
+      const t = it.body.translation();
+      const a = it.body.rotation();
+      const ang = 2 * Math.atan2(a.z, a.w);
+      const c = Math.cos(-ang),
+        s = Math.sin(-ang);
+      const lx = (p.x - t.x) * c - (p.y - t.y) * s,
+        ly = (p.x - t.x) * s + (p.y - t.y) * c;
+      if (it.cells.some(([ox, oy]) => Math.abs(lx - ox) < 0.5 && Math.abs(ly - oy) < 0.5))
+        return { it, lx, ly };
     }
-    return set;
+    return null;
   };
-  const fits = (
-    kind: ItemKind,
-    cont: string,
-    x: number,
-    y: number,
-    rot: boolean,
-    except?: string,
-  ) => {
-    const c = contById.get(cont);
-    if (!c) return false;
-    const occ = occupied(cont, except);
-    return shapeCells(ITEMS[kind].shape, rot).every(([cx, cy]) => {
-      const gx = x + cx,
-        gy = y + cy;
-      return c.mask[gy]?.[gx] === 'X' && !occ.has(`${gx},${gy}`);
-    });
+  canvas.addEventListener(
+    'mousedown',
+    (e) => {
+      e.preventDefault();
+      const p = toWorld(e);
+      Object.assign(mouse, p);
+      const h = hit(p);
+      if (h) drag = { item: h.it, dx: h.lx, dy: h.ly };
+    },
+    opts,
+  );
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
+  addEventListener(
+    'mousemove',
+    (e) => {
+      if (open) Object.assign(mouse, toWorld(e));
+    },
+    opts,
+  );
+  addEventListener('mouseup', () => (drag = null), opts);
+  const turn = () => {
+    if (!drag) return;
+    const b = drag.item.body;
+    const a = b.rotation();
+    const ang = 2 * Math.atan2(a.z, a.w) + Math.PI / 2;
+    b.setRotation({ x: 0, y: 0, z: Math.sin(ang / 2), w: Math.cos(ang / 2) }, true);
+    [drag.dx, drag.dy] = [-drag.dy, drag.dx];
   };
+  addEventListener('keydown', (e) => e.code === 'KeyR' && open && turn(), opts);
+  canvas.addEventListener('mousedown', (e) => e.button === 2 && turn(), opts);
+
+  // ---- simulazione e disegno ----
+  const step = (dt: number) => {
+    if (drag) {
+      const b = drag.item.body;
+      const t = b.translation();
+      const a = b.rotation();
+      const ang = 2 * Math.atan2(a.z, a.w);
+      // il punto afferrato va verso il mouse
+      const gx = t.x + drag.dx * Math.cos(ang) - drag.dy * Math.sin(ang);
+      const gy = t.y + drag.dx * Math.sin(ang) + drag.dy * Math.cos(ang);
+      let vx = (mouse.x - gx) * 16,
+        vy = (mouse.y - gy) * 16;
+      const l = Math.hypot(vx, vy);
+      if (l > 30) ((vx *= 30 / l), (vy *= 30 / l));
+      b.setLinvel({ x: vx, y: vy, z: 0 }, true);
+      const w = b.angvel();
+      b.setAngvel({ x: 0, y: 0, z: w.z * 0.8 }, true);
+    }
+    world.timestep = Math.min(dt, 1 / 30);
+    world.step();
+    for (const it of [...items.values()]) {
+      if (drag?.item === it || slotOf(it)) it.out = 0;
+      else if ((it.out += dt) > OUT_TIME) {
+        drop(it);
+        onDrop(it.id);
+      }
+    }
+  };
+
+  const draw = () => {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(W * CELL * dpr);
+    canvas.height = Math.round(H * CELL * dpr);
+    canvas.style.width = `${W * CELL}px`;
+    canvas.style.height = `${H * CELL}px`;
+    g.setTransform(dpr * CELL, 0, 0, -dpr * CELL, 0, H * CELL * dpr);
+    g.clearRect(0, 0, W, H);
+    // vassoio
+    g.fillStyle = 'rgba(255,240,200,0.05)';
+    g.fillRect(0, slots.length ? Math.max(...slots.map((s) => s.y1)) + 0.2 : 0, W, H);
+    for (const s of slots) {
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      g.fillRect(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0);
+      g.fillStyle = '#6b4a2e';
+      g.fillRect(s.x0 - WALL, -WALL, s.x1 - s.x0 + WALL * 2, WALL);
+      g.fillRect(s.x0 - WALL, 0, WALL, s.y1);
+      g.fillRect(s.x1, 0, WALL, s.y1);
+      s.c.mask.forEach((row, r) =>
+        [...row].forEach((m, k) => {
+          if (m !== 'X') g.fillRect(s.x0 + k, s.y1 - r - 1, 1, 1);
+        }),
+      );
+    }
+    for (const it of items.values()) {
+      const t = it.body.translation();
+      const a = it.body.rotation();
+      g.save();
+      g.translate(t.x, t.y);
+      g.rotate(2 * Math.atan2(a.z, a.w));
+      g.fillStyle = it.color;
+      g.strokeStyle = drag?.item === it ? '#fff6d0' : 'rgba(0,0,0,0.6)';
+      g.lineWidth = 0.06;
+      for (const [ox, oy] of it.cells) {
+        g.beginPath();
+        g.roundRect(ox - 0.46, oy - 0.46, 0.92, 0.92, 0.18);
+        g.fill();
+        g.stroke();
+      }
+      g.restore();
+    }
+    // scritte (in pixel, non capovolte)
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = '12px monospace';
+    g.textAlign = 'center';
+    for (const s of slots) {
+      g.fillStyle = '#d8c9a8';
+      g.fillText(
+        s.c.name.toUpperCase(),
+        ((s.x0 + s.x1) / 2) * CELL,
+        (H - s.y1) * CELL - 6,
+      );
+    }
+    for (const it of items.values()) {
+      const t = it.body.translation();
+      const outside = !slotOf(it) && drag?.item !== it;
+      g.fillStyle = outside ? '#ffb070' : '#fff';
+      g.fillText(ITEMS[it.kind].name, t.x * CELL, (H - t.y) * CELL + 4);
+    }
+    valueEl.textContent = `${inv.value()} lei addosso`;
+  };
+
+  let last = 0;
+  let raf = 0;
+  const loop = (now: number) => {
+    if (!open) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    last = now;
+    step(dt);
+    draw();
+    raf = requestAnimationFrame(loop);
+  };
+  signal?.addEventListener('abort', () => {
+    cancelAnimationFrame(raf);
+    world.free();
+  });
 
   const inv = {
     containers,
-    get hands() {
-      return hands;
-    },
-    /** Mette l'oggetto nel primo posto libero (o in mano). false se non c'è spazio. */
-    add(id: string, kind: ItemKind): boolean {
-      if (!ITEMS[kind].hands) {
-        for (const c of containers)
-          for (const rot of [false, true]) {
-            const { w, h } = shapeSize(ITEMS[kind].shape, rot);
-            const mw = Math.max(...c.mask.map((r) => r.length));
-            for (let y = 0; y <= c.mask.length - h; y++)
-              for (let x = 0; x <= mw - w; x++)
-                if (fits(kind, c.id, x, y, rot)) {
-                  placed.set(id, { kind, cont: c.id, x, y, rot });
-                  render();
-                  return true;
-                }
-          }
-      }
-      if (hands) return false;
-      hands = { id, kind };
-      render();
-      return true;
+    /** Un oggetto appena preso: compare sopra le borse, attaccato al mouse. */
+    offer(id: string, kind: ItemKind) {
+      if (items.has(id)) return;
+      const it = spawn(id, kind, Math.min(W - 1, Math.max(1, mouse.x)), H - 1.2);
+      drag = { item: it, dx: 0, dy: 0 };
     },
     remove(id: string) {
-      placed.delete(id);
-      if (hands?.id === id) hands = null;
-      render();
+      const it = items.get(id);
+      if (it) drop(it);
     },
-    /** tutti gli id che si porta addosso */
-    all(): string[] {
-      return [...placed.keys(), ...(hands ? [hands.id] : [])];
-    },
+    /** gli id di ciò che sta davvero dentro una borsa */
+    all: () => inside().map((it) => it.id),
     clear() {
-      placed.clear();
-      hands = null;
-      render();
+      for (const it of [...items.values()]) drop(it);
     },
-    count: () => placed.size + (hands ? 1 : 0),
-    value: () =>
-      [...placed.values()].reduce((s, p) => s + ITEMS[p.kind].value, 0) +
-      (hands ? ITEMS[hands.kind].value : 0),
+    count: () => inside().length,
+    value: () => inside().reduce((s, it) => s + ITEMS[it.kind].value, 0),
+    get isOpen() {
+      return open;
+    },
+    setOpen(on: boolean) {
+      if (on === open) return;
+      open = on;
+      if (on) {
+        last = 0;
+        draw();
+        raf = requestAnimationFrame(loop);
+      } else {
+        cancelAnimationFrame(raf);
+        drag = null;
+        // chiudendo, ciò che è rimasto fuori dalle borse cade a terra
+        for (const it of [...items.values()])
+          if (!slotOf(it)) {
+            drop(it);
+            onDrop(it.id);
+          }
+      }
+    },
   };
-
-  // ---- interfaccia ----
-  const CELL = 46;
-  const root = document.getElementById('inv-grids')!;
-  const handsEl = document.getElementById('inv-hands')!;
-  const dropEl = document.getElementById('inv-drop')!;
-  const valueEl = document.getElementById('inv-value')!;
-  const ghost = document.getElementById('inv-ghost')!;
-  let drag: {
-    id: string;
-    kind: ItemKind;
-    rot: boolean;
-    gx: number;
-    gy: number;
-    from: Placed | 'hands';
-  } | null = null;
-
-  function itemEl(kind: ItemKind, rot: boolean) {
-    const el = document.createElement('div');
-    el.className = 'inv-item';
-    const { w, h } = shapeSize(ITEMS[kind].shape, rot);
-    el.style.width = `${w * CELL}px`;
-    el.style.height = `${h * CELL}px`;
-    const [r, g, b] = ITEMS[kind].color.map((v) => Math.round(Math.min(1, v * 1.25 + 0.08) * 255));
-    for (const [cx, cy] of shapeCells(ITEMS[kind].shape, rot)) {
-      const c = document.createElement('div');
-      c.className = 'inv-cell-fill';
-      c.style.left = `${cx * CELL + 2}px`;
-      c.style.top = `${cy * CELL + 2}px`;
-      c.style.width = c.style.height = `${CELL - 4}px`;
-      c.style.background = `rgb(${r},${g},${b})`;
-      el.append(c);
-    }
-    const label = document.createElement('span');
-    label.textContent = ITEMS[kind].name;
-    el.append(label);
-    el.title = `${ITEMS[kind].name} · ${ITEMS[kind].value} lei`;
-    return el;
-  }
-
-  function render() {
-    root.replaceChildren();
-    for (const c of containers) {
-      const box = document.createElement('div');
-      box.className = 'inv-cont';
-      const title = document.createElement('p');
-      title.textContent = c.name.toUpperCase();
-      const grid = document.createElement('div');
-      grid.className = 'inv-grid';
-      const mw = Math.max(...c.mask.map((r) => r.length));
-      grid.style.width = `${mw * CELL}px`;
-      grid.style.height = `${c.mask.length * CELL}px`;
-      grid.dataset.cont = c.id;
-      c.mask.forEach((row, y) =>
-        [...row].forEach((m, x) => {
-          if (m !== 'X') return;
-          const cell = document.createElement('div');
-          cell.className = 'inv-cell';
-          cell.style.left = `${x * CELL}px`;
-          cell.style.top = `${y * CELL}px`;
-          cell.style.width = cell.style.height = `${CELL}px`;
-          grid.append(cell);
-        }),
-      );
-      for (const [id, p] of placed) {
-        if (p.cont !== c.id || drag?.id === id) continue;
-        const el = itemEl(p.kind, p.rot);
-        el.style.left = `${p.x * CELL}px`;
-        el.style.top = `${p.y * CELL}px`;
-        el.onmousedown = (e) => startDrag(e, id, p.kind, p.rot, p, el);
-        grid.append(el);
-      }
-      box.append(title, grid);
-      root.append(box);
-    }
-    handsEl.replaceChildren();
-    if (hands && drag?.id !== hands.id) {
-      const h = hands;
-      const el = itemEl(h.kind, false);
-      el.classList.add('big');
-      el.onmousedown = (e) => startDrag(e, h.id, h.kind, false, 'hands', el);
-      handsEl.append(el);
-    }
-    valueEl.textContent = `${inv.value()} lei addosso`;
-  }
-
-  function startDrag(
-    e: MouseEvent,
-    id: string,
-    kind: ItemKind,
-    rot: boolean,
-    from: Placed | 'hands',
-    el: HTMLElement,
-  ) {
-    e.preventDefault();
-    const r = el.getBoundingClientRect();
-    drag = {
-      id,
-      kind,
-      rot,
-      gx: Math.floor((e.clientX - r.left) / CELL),
-      gy: Math.floor((e.clientY - r.top) / CELL),
-      from,
-    };
-    ghost.replaceChildren(itemEl(kind, rot));
-    moveGhost(e);
-    render();
-  }
-  function moveGhost(e: MouseEvent) {
-    if (!drag) return;
-    ghost.style.left = `${e.clientX - drag.gx * CELL - CELL / 2}px`;
-    ghost.style.top = `${e.clientY - drag.gy * CELL - CELL / 2}px`;
-  }
-  addEventListener('mousemove', moveGhost, opts);
-  addEventListener(
-    'keydown',
-    (e) => {
-      if (!drag || e.code !== 'KeyR') return;
-      drag.rot = !drag.rot;
-      [drag.gx, drag.gy] = [drag.gy, drag.gx];
-      ghost.replaceChildren(itemEl(drag.kind, drag.rot));
-    },
-    opts,
-  );
-  addEventListener(
-    'mouseup',
-    (e) => {
-      if (!drag) return;
-      const d = drag;
-      drag = null;
-      ghost.replaceChildren();
-      const under = document.elementsFromPoint(e.clientX, e.clientY);
-      const grid = under.find((el) => (el as HTMLElement).dataset?.cont) as HTMLElement | undefined;
-      const wasHands = d.from === 'hands';
-      if (grid) {
-        const r = grid.getBoundingClientRect();
-        const x = Math.floor((e.clientX - r.left) / CELL) - d.gx;
-        const y = Math.floor((e.clientY - r.top) / CELL) - d.gy;
-        const cont = grid.dataset.cont!;
-        if (!ITEMS[d.kind].hands && fits(d.kind, cont, x, y, d.rot, d.id)) {
-          if (wasHands) hands = null;
-          placed.set(d.id, { kind: d.kind, cont, x, y, rot: d.rot });
-        }
-      } else if (under.includes(handsEl) && !wasHands && !hands) {
-        placed.delete(d.id);
-        hands = { id: d.id, kind: d.kind };
-      } else if (under.includes(dropEl)) {
-        inv.remove(d.id);
-        onDrop(d.id);
-      }
-      render();
-    },
-    opts,
-  );
-
-  render();
   return inv;
 }
 

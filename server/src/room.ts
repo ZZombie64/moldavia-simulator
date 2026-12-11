@@ -4,6 +4,8 @@ import {
   ALARM_DECAY,
   ALARM_SHOUT,
   BAIL,
+  CAR_HOME,
+  CAR_SEATS,
   CITY_SEED,
   FENCE_CUT,
   ITEMS,
@@ -15,6 +17,7 @@ import {
   upgradeLevel,
   inBase,
   itemKindOf,
+  type CarState,
   type GangState,
   type ItemKind,
   type ItemState,
@@ -53,11 +56,23 @@ export class Room {
   private lastNight: NightSummary | null = null;
   private world: WorldState;
   private stashedBy: { kind: ItemKind; by: string }[] = [];
+  /** chi ha toccato per ultimo ogni oggetto (per il resoconto dell'alba) */
+  private lastHolder = new Map<string, string>();
   /** id giocatore -> nome, per il resoconto anche di chi è uscito */
   private names = new Map<string, string>();
   // rischio: allarme del vicinato, chiamate alla milizia, agenti (simulati dal capo)
   private alarm = 0;
   private lastNoise: Vec3 = [0, 0, 0];
+  /** la macchina della banda: la muove chi guida, qui solo i posti e l'ultima posizione */
+  private car: CarState = {
+    pos: [...CAR_HOME.pos],
+    rot: [...CAR_HOME.rot],
+    vel: [0, 0, 0],
+    seats: Array<string | null>(CAR_SEATS).fill(null),
+    throttle: 0,
+    steer: 0,
+    horn: false,
+  };
   private lastShout = 0;
   private lastCall = 0;
   private calls = 0;
@@ -107,6 +122,7 @@ export class Room {
     const c = this.clients.get(userId);
     if (c?.ws !== ws) return;
     this.clients.delete(userId);
+    this.unseat(userId);
     // chi esce lascia cadere ciò che porta dov'era
     for (const [id, s] of Object.entries(this.world.items)) {
       if (s.at === 'held' && s.by === userId)
@@ -167,8 +183,10 @@ export class Room {
       });
     this.phase = 'night';
     this.nightStart = Date.now();
+    this.emptyCar();
     this.world = this.freshWorld();
     this.stashedBy = [];
+    this.lastHolder.clear();
     for (const c of all) {
       c.ready = false;
       c.state.carry = null;
@@ -231,12 +249,76 @@ export class Room {
     this.npcs = npcs.slice(0, 6);
   }
 
+  // ---- macchina ----
+
+  /** salire (posto libero, vicino alla macchina) o scendere (null) */
+  seat(userId: string, seat: number | null) {
+    const c = this.clients.get(userId);
+    if (!c) return;
+    if (seat === null) return this.unseat(userId);
+    if (!Number.isInteger(seat) || seat < 0 || seat >= CAR_SEATS || c.state.arrested) return;
+    if (this.car.seats[seat]) return send(c.ws, { t: 'error', message: 'Quel posto è preso' });
+    const [x, , z] = this.car.pos;
+    if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
+    this.unseat(userId);
+    this.car.seats[seat] = userId;
+  }
+
+  /** chi guida manda dove sta la macchina */
+  driveCar(
+    userId: string,
+    m: Pick<CarState, 'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn'>,
+  ) {
+    if (this.car.seats[0] !== userId) return;
+    const nums = [...m.pos, ...m.rot, ...m.vel, m.throttle, m.steer];
+    if (nums.length !== 12 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
+      return;
+    Object.assign(this.car, {
+      pos: m.pos,
+      rot: m.rot,
+      vel: m.vel,
+      throttle: m.throttle,
+      steer: m.steer,
+      horn: !!m.horn,
+    });
+  }
+
+  private unseat(userId: string) {
+    const i = this.car.seats.indexOf(userId);
+    if (i < 0) return;
+    this.car.seats[i] = null;
+    if (i === 0) Object.assign(this.car, { vel: [0, 0, 0], throttle: 0, horn: false });
+  }
+
+  /** a ogni cambio di fase si riparte tutti dal garage: la macchina resta dov'è, vuota */
+  private emptyCar() {
+    this.car.seats.fill(null);
+    Object.assign(this.car, { vel: [0, 0, 0], throttle: 0, horn: false });
+  }
+
+  /** un giocatore è caduto: lo vedono gli altri (solo estetica, il server non controlla) */
+  fall(userId: string, pos: Vec3, yaw: number, push: Vec3) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || !isVec(pos) || !isVec(push)) return;
+    const msg: ServerMessage = { t: 'fall', id: userId, pos, yaw: Number(yaw) || 0, push };
+    for (const [id, o] of this.clients) if (id !== userId) send(o.ws, msg);
+  }
+
+  /** colpo con la roba lanciata: al giocatore colpito, o al capo se è un agente */
+  whack(userId: string, target: string, push: Vec3) {
+    if (!isVec(push) || typeof target !== 'string') return;
+    if (!this.clients.has(userId)) return;
+    const to = this.clients.get(target) ?? this.clients.get(this.hostId ?? '');
+    if (to) send(to.ws, { t: 'whack', target, push });
+  }
+
   arrest(userId: string, id: string, by: string) {
     if (userId !== this.hostId || this.phase !== 'night') return;
     const c = this.clients.get(id);
     if (!c || c.state.arrested) return;
     c.state.arrested = true;
     c.state.carry = null;
+    this.unseat(id);
     // la refurtiva cade a terra dove l'hanno preso
     for (const [item, s] of Object.entries(this.world.items))
       if (s.at === 'held' && s.by === id) this.setItem(item, { at: 'world', pos: c.state.pos }, id);
@@ -273,6 +355,11 @@ export class Room {
   private finishNight(gameOver = false) {
     const lost: NightSummary['lost'] = [];
     for (const [item, s] of Object.entries(this.world.items)) {
+      // la roba trascinata dentro la base e lasciata a terra conta come depositata
+      if (s.at === 'world' && !gameOver && inBase(s.pos)) {
+        this.stashItem(item, this.lastHolder.get(item) ?? '');
+        continue;
+      }
       if (s.at !== 'held') continue;
       const c = this.clients.get(s.by);
       if (c && inBase(c.state.pos)) this.stashItem(item, s.by);
@@ -314,6 +401,7 @@ export class Room {
     this.npcs = [];
     this.phase = 'lobby';
     this.dayStart = Date.now();
+    this.emptyCar();
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
     for (const c of this.clients.values()) {
       c.state.carry = null;
@@ -324,6 +412,7 @@ export class Room {
 
   private setItem(item: string, state: ItemState, by: string) {
     this.world.items[item] = state;
+    if (state.at === 'held') this.lastHolder.set(item, state.by);
     this.broadcast({ t: 'item', item, state, by });
   }
 
@@ -374,6 +463,7 @@ export class Room {
         players: [...this.clients.values()].map((c) => c.state),
         npcs: [],
         alarm: 0,
+        car: this.car,
       });
       return;
     }
@@ -393,9 +483,12 @@ export class Room {
       players: [...this.clients.values()].map((c) => c.state),
       npcs: this.npcs,
       alarm: Math.round(this.alarm),
+      car: this.car,
     });
   }
 }
+
+const isVec = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 
 export function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));

@@ -104,7 +104,14 @@
         </tr>
         <tr>
           <td>TAB</td>
-          <td>inventario (trascina, R ruota)</td>
+          <td>borse: trascina dentro la roba presa, R la gira</td>
+        </tr>
+        <tr>
+          <td>IN MACCHINA</td>
+          <td>
+            W/S gas e freno · A/D sterzo · SPAZIO freno a mano · H clacson · R raddrizza · V visuale
+            · E scendi
+          </td>
         </tr>
         <tr>
           <td>M</td>
@@ -148,17 +155,12 @@
       <div id="inv-panel">
         <h2>ADDOSSO</h2>
         <p class="sub" id="inv-value"></p>
-        <div id="inv-grids"></div>
-        <div id="inv-row">
-          <div id="inv-hands-box">
-            <p>IN MANO</p>
-            <div id="inv-hands"></div>
-          </div>
-          <div id="inv-drop">BUTTA A TERRA</div>
-        </div>
-        <p class="foot">Trascina gli oggetti · R ruota mentre trascini · TAB chiude</p>
+        <canvas id="inv-canvas"></canvas>
+        <p class="foot">
+          Trascina la roba dentro una borsa e mollala · R o tasto destro la gira · quello che resta fuori
+          cade a terra · TAB chiude
+        </p>
       </div>
-      <div id="inv-ghost"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
