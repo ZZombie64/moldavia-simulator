@@ -325,7 +325,13 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
   // Chi è in casa: nei ricchi un po' più spesso nessuno (dacia), ma più trappole. [proposta]
   const home = rnd() < (rich ? 0.6 : 0.7);
   const k = rnd();
-  const resident: ResidentKind | null = home ? (k < 0.45 ? 'nonna' : k < 0.75 ? 'nonno' : 'ubriaco') : null;
+  const resident: ResidentKind | null = home
+    ? k < 0.45
+      ? 'nonna'
+      : k < 0.75
+        ? 'nonno'
+        : 'ubriaco'
+    : null;
   const traps = TRAP_KINDS.flatMap((k) => {
     const [poor, good, more] = TRAP_CHANCE[k];
     if (rnd() >= (rich ? good : poor) + more * tier) return [];
@@ -344,9 +350,23 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
     const pool = SECRET_LOOT[secret];
     const n = secret === 'tubi' || rich ? 2 : 1;
     for (let i = 0; i < n; i++)
-      items.push({ id: `${aptId}:${items.length}`, kind: pool[Math.floor(rnd() * pool.length)]!, spot: i, secret });
+      items.push({
+        id: `${aptId}:${items.length}`,
+        kind: pool[Math.floor(rnd() * pool.length)]!,
+        spot: i,
+        secret,
+      });
   }
-  return { lock, items, secrets, rich, resident, bed: resident === 'ubriaco' ? 'divano' : 'letto', awake, traps };
+  return {
+    lock,
+    items,
+    secrets,
+    rich,
+    resident,
+    bed: resident === 'ubriaco' ? 'divano' : 'letto',
+    awake,
+    traps,
+  };
 }
 
 /** Ritrova un oggetto dal suo id ("aptId:n"), o null se l'id non esiste. */

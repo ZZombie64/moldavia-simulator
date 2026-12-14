@@ -55,7 +55,15 @@ import { createGunFx } from '../combat/gunfx';
 import { createHud, type Skill } from './hud';
 import { createLift } from '../items/lift';
 import type { StreetBodies } from '../npc/streetBodies';
-import { CROUCHED, DOG_UP, pickHits, placed, shotPush, STANDING, type ShotTarget } from '../combat/shooting';
+import {
+  CROUCHED,
+  DOG_UP,
+  pickHits,
+  placed,
+  shotPush,
+  STANDING,
+  type ShotTarget,
+} from '../combat/shooting';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import type { City } from '../world/city/city';
 import type { Physics } from '../world/physics';
@@ -150,7 +158,9 @@ export function createNight(d: NightDeps) {
   );
   player.onSwallowed = () => {
     player.onSwallowed = null; // basta dirlo una volta
-    toast('Discord si tiene W e A finché CTRL è giù: lascia CTRL e ripremi il tasto, resti accovacciato. Un altro CTRL e ti alzi.');
+    toast(
+      'Discord si tiene W e A finché CTRL è giù: lascia CTRL e ripremi il tasto, resti accovacciato. Un altro CTRL e ti alzi.',
+    );
   };
   if (role === 'autista') player.mods.run = 1.15;
   // pile e torce: più forte e più larga a ogni livello; di giorno la torcia resta spenta
@@ -215,9 +225,14 @@ export function createNight(d: NightDeps) {
   const homes = isDay ? [] : loot.apartments().filter((a) => !sealed[a.id]);
   // chi abita negli appartamenti e le trappole: solo di notte (di giorno le porte sono chiuse)
   // gli abitanti vedono attraverso le porte aperte ma non i muri (né il mio corpo)
-  const sightBlocked = (a: THREE.Vector3, b: THREE.Vector3) => d.phys.blocked(a, b, 0.3, player.collider);
-  const residents = createResidents(d.scene, homes, net.world.lootSeed, sightBlocked, (a, dir, max) =>
-    d.phys.ray(a, dir, max, player.collider),
+  const sightBlocked = (a: THREE.Vector3, b: THREE.Vector3) =>
+    d.phys.blocked(a, b, 0.3, player.collider);
+  const residents = createResidents(
+    d.scene,
+    homes,
+    net.world.lootSeed,
+    sightBlocked,
+    (a, dir, max) => d.phys.ray(a, dir, max, player.collider),
     (feet, yaw, look, push) => createRagdoll(d.phys, d.scene, feet, yaw, look, push),
   );
   if (!isDay) residents.apply(net.world.residents, net.world.rmode ?? {});
@@ -239,7 +254,12 @@ export function createNight(d: NightDeps) {
   const secrets = createSecrets(d.scene, d.phys, homes, net.world.lootSeed);
   if (!isDay) secrets.apply(net.world.opened);
   // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
-  const phones = createPhones(d.scene, homes, net.world.lootSeed, isDay ? [] : (net.world.phones ?? []));
+  const phones = createPhones(
+    d.scene,
+    homes,
+    net.world.lootSeed,
+    isDay ? [] : (net.world.phones ?? []),
+  );
   /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
   const sniffed = new Set<string>();
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
@@ -260,11 +280,7 @@ export function createNight(d: NightDeps) {
     ubriaco: ['L’ubriaco si sveglia: «Chi è? Ti spacco la faccia!»'],
   };
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
-  let tips = tipsFor(
-    gang,
-    isDay ? lootSeedFor(gang) : net.world.lootSeed,
-    loot.apartments(),
-  );
+  let tips = tipsFor(gang, isDay ? lootSeedFor(gang) : net.world.lootSeed, loot.apartments());
   const handMap = createMapModel(city, 0.46, { overlay: true });
   // un po' a destra: a sinistra sta l'elenco delle soffiate
   handMap.group.position.set(0.12, -0.7, -0.4);
@@ -326,7 +342,8 @@ export function createNight(d: NightDeps) {
     // le battute degli agenti: si sentono (e si leggono) se sei vicino
     say: (text: string, at: THREE.Vector3) => {
       const me = feetPos();
-      if (Math.hypot(at.x - me[0], at.z - me[2]) < 28 && Math.abs(at.y - me[1]) < 6) toast(`Milizia: «${text}»`);
+      if (Math.hypot(at.x - me[0], at.z - me[2]) < 28 && Math.abs(at.y - me[1]) < 6)
+        toast(`Milizia: «${text}»`);
     },
     exclude: () => (arrested ? undefined : player.collider),
     extraDelay: lv('radio') * 10,
@@ -347,11 +364,25 @@ export function createNight(d: NightDeps) {
     traps,
     militia,
     street: d.street,
-    mate: (id) => (id === net.selfId ? (down?.rag ?? null) : (ragdolls.find((g) => g.id === id)?.r ?? null)),
-    matesDown: () => ragdolls.filter((g) => others.some((p) => p.id === g.id && p.down && !p.arrested)).map((g) => ({ id: g.id, rag: g.r })),
+    mate: (id) =>
+      id === net.selfId ? (down?.rag ?? null) : (ragdolls.find((g) => g.id === id)?.r ?? null),
+    matesDown: () =>
+      ragdolls
+        .filter((g) => others.some((p) => p.id === g.id && p.down && !p.arrested))
+        .map((g) => ({ id: g.id, rag: g.r })),
     noise: (n) => makeNoise(n),
     overBalcony: (p) =>
-      loot.apartments().some(({ balcony: b }) => b && Math.abs(p.x - b.x) < 1.6 && p.z > b.z - 0.7 && p.z < b.z + 2 && p.y > b.y - 0.3 && p.y < b.y + 3.5),
+      loot
+        .apartments()
+        .some(
+          ({ balcony: b }) =>
+            b &&
+            Math.abs(p.x - b.x) < 1.6 &&
+            p.z > b.z - 0.7 &&
+            p.z < b.z + 2 &&
+            p.y > b.y - 0.3 &&
+            p.y < b.y + 3.5,
+        ),
     inBuilding: d.city.inBuilding,
   });
   const arrestTitle = $('arrest').querySelector('h2')!;
@@ -364,7 +395,11 @@ export function createNight(d: NightDeps) {
   const blast = (at: THREE.Vector3 | null, by: string) => {
     if (!at) return;
     lastBlast = at;
-    for (const [variant, size, t] of [['lampo', 6, 0.14], ['fumo', 7, 1.6], ['fumo', 4.5, 2.4]] as const) {
+    for (const [variant, size, t] of [
+      ['lampo', 6, 0.14],
+      ['fumo', 7, 1.6],
+      ['fumo', 4.5, 2.4],
+    ] as const) {
       const g = assetMesh('lampo-sparo', { variant }).group;
       g.position.copy(at).setY(at.y + (t > 2 ? 1.3 : 0.5));
       g.rotation.x = variant === 'lampo' ? -Math.PI / 2 : 0;
@@ -377,7 +412,15 @@ export function createNight(d: NightDeps) {
     if (by === net.selfId || arrested) return;
     toast('BOOM. Qualcuno ha pestato una mina.');
     if (dist > 3.8 || Math.abs(player.feet.y - at.y) > 1.5) return;
-    fallMe(player.feet.clone().sub(at).setY(0).normalize().multiplyScalar(9 - dist * 1.4).setY(5));
+    fallMe(
+      player.feet
+        .clone()
+        .sub(at)
+        .setY(0)
+        .normalize()
+        .multiplyScalar(9 - dist * 1.4)
+        .setY(5),
+    );
   };
   /** aspetto del pupazzo di un giocatore (ruolo e vestiti dall'ultimo snapshot) */
   const lookOf = (id: string, r: Role | null) =>
@@ -515,7 +558,8 @@ export function createNight(d: NightDeps) {
       const role = net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null;
       const g = gearOf(net.lobby.gang, net.selfId);
       const armed = role === 'armato' ? weaponOf(g) : null;
-      const li = (name: string, desc: string, cls = 'tool') => `<li class="${cls}">${name}<small>${desc}</small></li>`;
+      const li = (name: string, desc: string, cls = 'tool') =>
+        `<li class="${cls}">${name}<small>${desc}</small></li>`;
       const home = TOOL_IDS.filter((t) => g.tools.includes(t) && !g.equip.includes(t));
       return {
         tools: g.equip,
@@ -525,8 +569,12 @@ export function createNight(d: NightDeps) {
         notes:
           `<h3>ALLA CINTURA</h3><ul>${g.equip.map((t) => li(TOOLS[t].name, TOOLS[t].desc)).join('') || '<li class="none">Nessun attrezzo: si comprano all’armadio</li>'}` +
           `${armed ? li(`${WEAPONS[armed].name} · Q`, ammoText(armed)) : ''}</ul>` +
-          (home.length ? `<h3>A CASA</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>` : ''),
-        skill: role ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>` : '',
+          (home.length
+            ? `<h3>A CASA</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
+            : ''),
+        skill: role
+          ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>`
+          : '',
       };
     },
     abort.signal,
@@ -570,7 +618,12 @@ export function createNight(d: NightDeps) {
   /** l'abilità che si ricarica: il fiato del Forte, le cartucce dell'Armato */
   const skillNow = (): Skill | null => {
     if (role === 'forte')
-      return { key: 'R', name: lift.held ? 'IN BRACCIO' : 'SOLLEVA', left: (lift.wait * 1000) / LIFT_COOLDOWN_MS, secs: lift.wait };
+      return {
+        key: 'R',
+        name: lift.held ? 'IN BRACCIO' : 'SOLLEVA',
+        left: (lift.wait * 1000) / LIFT_COOLDOWN_MS,
+        secs: lift.wait,
+      };
     const secs = Math.max(0, readyAt - performance.now()) / 1000;
     if (view.weapon === 'fucile' && reloading && secs > 0)
       return { key: '', name: 'RICARICA', left: secs / WEAPONS.fucile.reload, secs };
@@ -635,19 +688,28 @@ export function createNight(d: NightDeps) {
       pickFile.value = ''; // così si può riscegliere lo stesso
       if (!f) return;
       const say = (t: string) => ($('tape-error').textContent = t);
-      if (f.size > TAPE_MAX_MB * 1024 * 1024) return say(`Troppo grande: al massimo ${TAPE_MAX_MB} MB.`);
+      if (f.size > TAPE_MAX_MB * 1024 * 1024)
+        return say(`Troppo grande: al massimo ${TAPE_MAX_MB} MB.`);
       say('');
       pickBtn.disabled = true;
       pickBtn.textContent = 'RIAVVOLGO IL NASTRO…';
       try {
         const r = await fetch('/api/tape', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/octet-stream', 'X-Key': net.key, 'X-Name': encodeURIComponent(f.name) },
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-Key': net.key,
+            'X-Name': encodeURIComponent(f.name),
+          },
           body: f,
           signal: abort.signal,
         });
         if (r.ok) setAsk(false);
-        else say(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Il file non è arrivato: riprova.');
+        else
+          say(
+            ((await r.json().catch(() => null)) as { error?: string } | null)?.error ??
+              'Il file non è arrivato: riprova.',
+          );
       } catch {
         say('Il file non è arrivato: riprova.');
       }
@@ -679,26 +741,43 @@ export function createNight(d: NightDeps) {
         const p = player.feet;
         const near = s.bounds.distanceToPoint(p) < 4 && Math.abs(p.y - s.bounds.min.y) < 2;
         // chi è in braccio, steso o morto non dice niente
-        if (!near || ['in-braccio', 'a-terra', 'morto'].includes(residents.modeOf(msg.apt) ?? '')) break;
+        if (!near || ['in-braccio', 'a-terra', 'morto'].includes(residents.modeOf(msg.apt) ?? ''))
+          break;
         const awake = residents.awakeIn(msg.apt);
-        if (msg.level === 1) toast(awake ? 'I passi si fermano. Ha sentito qualcosa…' : 'Qualcuno si gira nel letto. Si accende una luce…');
+        if (msg.level === 1)
+          toast(
+            awake
+              ? 'I passi si fermano. Ha sentito qualcosa…'
+              : 'Qualcuno si gira nel letto. Si accende una luce…',
+          );
         else if (msg.level === 2) toast(pickLine(RESIDENT_LINES[kind]!));
         else toast(awake ? 'Ricomincia a girare per casa.' : 'Si è riaddormentato.');
         break;
       }
       case 'shot':
-        onShot(msg.weapon, new THREE.Vector3(...msg.from), new THREE.Vector3(...msg.to), msg.hits, msg.by);
+        onShot(
+          msg.weapon,
+          new THREE.Vector3(...msg.from),
+          new THREE.Vector3(...msg.to),
+          msg.hits,
+          msg.by,
+        );
         break;
       case 'disarmed':
         traps.disarm(msg.apt, msg.n);
         if (msg.by === net.selfId) {
           sfx.pickup();
-          toast(msg.trap === 'cane' ? 'Scodinzola. Siete amici per la vita.' : `Disarmata: ${TRAP_NAME[msg.trap]}.`);
+          toast(
+            msg.trap === 'cane'
+              ? 'Scodinzola. Siete amici per la vita.'
+              : `Disarmata: ${TRAP_NAME[msg.trap]}.`,
+          );
         }
         break;
       case 'phone':
         phones.smash(msg.apt);
-        if (msg.by === net.selfId) toast('Il telefono è in mille pezzi. Da qui non chiama più nessuno.');
+        if (msg.by === net.selfId)
+          toast('Il telefono è in mille pezzi. Da qui non chiama più nessuno.');
         break;
       case 'opened': {
         const at = secrets.open(msg.apt, msg.secret);
@@ -711,7 +790,8 @@ export function createNight(d: NightDeps) {
         break;
       case 'rmode':
         residents.setMode(msg.apt, msg.state);
-        if (msg.by === net.selfId && msg.state?.mode === 'legato') toast('Legato come un salame. Questo non chiama nessuno.');
+        if (msg.by === net.selfId && msg.state?.mode === 'legato')
+          toast('Legato come un salame. Questo non chiama nessuno.');
         break;
       case 'body':
         lift.onBody(msg.body, msg.state, msg.by);
@@ -737,7 +817,12 @@ export function createNight(d: NightDeps) {
           break;
         }
         if (REUSABLE_TRAPS.includes(msg.trap)) {
-          if (msg.by === net.selfId) toast(msg.trap === 'vetri' ? 'CRIC CROC. Vetri per terra: i vicini hanno sentito.' : 'L’asse scricchiola.');
+          if (msg.by === net.selfId)
+            toast(
+              msg.trap === 'vetri'
+                ? 'CRIC CROC. Vetri per terra: i vicini hanno sentito.'
+                : 'L’asse scricchiola.',
+            );
           break;
         }
         if (msg.by === net.selfId && !['topi', 'corrente', 'tagliola'].includes(msg.trap))
@@ -746,7 +831,9 @@ export function createNight(d: NightDeps) {
       }
       case 'snapshot':
         others = msg.players;
-        remotes.apply(msg.players.filter((p) => !p.arrested && !p.hidden && !msg.car.seats.includes(p.id)));
+        remotes.apply(
+          msg.players.filter((p) => !p.arrested && !p.hidden && !msg.car.seats.includes(p.id)),
+        );
         militia.applySnapshot(msg.npcs);
         lift.applySnapshot(msg.players);
         alarm = msg.alarm;
@@ -907,7 +994,10 @@ export function createNight(d: NightDeps) {
   );
 
   // ---- armi dell'Armato: Q le cambia, clic spara; i colpi della notte li conta anche il server ----
-  const ammo: Record<Weapon, number> = { pistola: WEAPONS.pistola.ammo, fucile: WEAPONS.fucile.ammo };
+  const ammo: Record<Weapon, number> = {
+    pistola: WEAPONS.pistola.ammo,
+    fucile: WEAPONS.fucile.ammo,
+  };
   /** cartucce in canna alla doppietta, e quando l'arma è di nuovo pronta */
   let barrels = WEAPONS.fucile.clip;
   let readyAt = 0;
@@ -920,19 +1010,44 @@ export function createNight(d: NightDeps) {
   /** quando cadono i bossoli della doppietta che si apre */
   let shellsIn = 0;
   const ammoText = (w: Weapon) =>
-    w === 'fucile' ? `${barrels} in canna, ${ammo.fucile - barrels} in tasca` : `${ammo.pistola} colpi`;
+    w === 'fucile'
+      ? `${barrels} in canna, ${ammo.fucile - barrels} in tasca`
+      : `${ammo.pistola} colpi`;
   /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
   const shotTargets = (): ShotTarget[] => [
     ...militia.shotTargets(),
-    ...residents.shotTargets().map((r) => ({ hit: { who: 'resident' as const, apt: r.apt }, parts: r.parts, slack: residents.rag(r.apt) ? 0.25 : undefined })),
-    ...traps.dogsUp().map((g) => ({ hit: { who: 'dog' as const, apt: g.apt }, parts: placed(DOG_UP, g.pos, g.yaw) })),
+    ...residents
+      .shotTargets()
+      .map((r) => ({
+        hit: { who: 'resident' as const, apt: r.apt },
+        parts: r.parts,
+        slack: residents.rag(r.apt) ? 0.25 : undefined,
+      })),
+    ...traps
+      .dogsUp()
+      .map((g) => ({
+        hit: { who: 'dog' as const, apt: g.apt },
+        parts: placed(DOG_UP, g.pos, g.yaw),
+      })),
     ...traps
       .dogsDown()
       .filter((g) => !net.world.bodies[bodyKey('cane', g.apt)]?.dead)
-      .map((g) => ({ hit: { who: 'dog' as const, apt: g.apt }, parts: g.rag.capsules(), slack: 0.25 })),
+      .map((g) => ({
+        hit: { who: 'dog' as const, apt: g.apt },
+        parts: g.rag.capsules(),
+        slack: 0.25,
+      })),
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
     ...others
-      .filter((p) => p.id !== net.selfId && !p.arrested && !p.down && !p.hidden && p.pos[1] > -50 && car.seatOf(p.id) < 0)
+      .filter(
+        (p) =>
+          p.id !== net.selfId &&
+          !p.arrested &&
+          !p.down &&
+          !p.hidden &&
+          p.pos[1] > -50 &&
+          car.seatOf(p.id) < 0,
+      )
       .map((p) => ({
         hit: { who: 'player' as const, id: p.id },
         parts: placed(p.crouch ? CROUCHED : STANDING, new THREE.Vector3(...p.pos), p.yaw),
@@ -978,10 +1093,22 @@ export function createNight(d: NightDeps) {
     const hits = pickHits(w, from, to, shotTargets(), (a, b, margin) =>
       d.phys.blocked(a, b, margin, player.collider),
     );
-    net.send({ t: 'shot', weapon: w, from: from.toArray() as Vec3, to: to.toArray() as Vec3, hits });
+    net.send({
+      t: 'shot',
+      weapon: w,
+      from: from.toArray() as Vec3,
+      to: to.toArray() as Vec3,
+      hits,
+    });
   }
   /** lampo e botto per tutti; chi è preso vola (stessa spinta su ogni schermo), gli agenti li stende il capo */
-  function onShot(weapon: Weapon, from: THREE.Vector3, to: THREE.Vector3, hits: ShotHit[], by: string) {
+  function onShot(
+    weapon: Weapon,
+    from: THREE.Vector3,
+    to: THREE.Vector3,
+    hits: ShotHit[],
+    by: string,
+  ) {
     const mine = by === net.selfId;
     const at = mine ? undefined : (from.toArray() as Vec3);
     const shotgun = weapon === 'fucile';
@@ -996,14 +1123,23 @@ export function createNight(d: NightDeps) {
       player.recoil(0, (shotgun ? 0.03 : 0.012) * (1 - near / 16));
     }
     const muzzle = () => (mine ? view.muzzle() : remotes.muzzle(by));
-    gunfx.shot(weapon, from, to, muzzle, mine ? view.window() : muzzle(), mine ? player.collider : undefined);
+    gunfx.shot(
+      weapon,
+      from,
+      to,
+      muzzle,
+      mine ? view.window() : muzzle(),
+      mine ? player.collider : undefined,
+    );
     const push = (p: THREE.Vector3) => shotPush(weapon, from, to, p);
     // il sangue esce dove il colpo è entrato: va guardato prima che il colpo li faccia volare
     const dir = to.clone().sub(from).normalize();
     const all = shotTargets();
     for (const h of hits) {
       const same = JSON.stringify(h);
-      const body = all.find((x) => JSON.stringify(x.hit) === same)?.parts.reduce((a, b) => (b.r > a.r ? b : a));
+      const body = all
+        .find((x) => JSON.stringify(x.hit) === same)
+        ?.parts.reduce((a, b) => (b.r > a.r ? b : a));
       const mid = body
         ? body.a.clone().lerp(body.b, 0.5)
         : h.who === 'player' && h.id === net.selfId
@@ -1021,9 +1157,11 @@ export function createNight(d: NightDeps) {
         if (isHost()) militia.shoot(h.id, weapon, push);
       } else {
         const key =
-          h.who === 'resident' ? bodyKey('casa', h.apt)
-          : h.who === 'dog' ? bodyKey('cane', h.apt)
-          : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+          h.who === 'resident'
+            ? bodyKey('casa', h.apt)
+            : h.who === 'dog'
+              ? bodyKey('cane', h.apt)
+              : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
         lift.shot(key, push, mine);
       }
     }
@@ -1065,13 +1203,26 @@ export function createNight(d: NightDeps) {
     if (on) sfx.lighter();
   };
   const exhale = (at: THREE.Vector3, yaw: number, pitch = 0) => {
-    const dir = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    const dir = new THREE.Vector3(
+      -Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch),
+    );
     for (let i = 0; i < 4; i++)
       gunfx.puff(
         at.clone().addScaledVector(dir, 0.1 + i * 0.07),
         0.12 + i * 0.05,
         1.6 + i * 0.35,
-        dir.clone().multiplyScalar(0.75 - i * 0.1).add(new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.22 + i * 0.05, (Math.random() - 0.5) * 0.15)),
+        dir
+          .clone()
+          .multiplyScalar(0.75 - i * 0.1)
+          .add(
+            new THREE.Vector3(
+              (Math.random() - 0.5) * 0.15,
+              0.22 + i * 0.05,
+              (Math.random() - 0.5) * 0.15,
+            ),
+          ),
       );
   };
   /** ogni fotogramma, in tutti gli stati: la mia si consuma, e chiunque fumi ogni tanto butta fuori il fumo */
@@ -1086,11 +1237,21 @@ export function createNight(d: NightDeps) {
       if (smokeLeft <= 0 || arrested || hideout) light(false);
     }
     const who: { id: string; at: () => THREE.Vector3 | null; yaw: number; pitch?: number }[] = [];
-    if (smokeLeft > 0 && !down) who.push({ id: net.selfId, at: () => camera.position.clone().setY(camera.position.y - 0.12), yaw: player.yaw, pitch: player.pitch });
+    if (smokeLeft > 0 && !down)
+      who.push({
+        id: net.selfId,
+        at: () => camera.position.clone().setY(camera.position.y - 0.12),
+        yaw: player.yaw,
+        pitch: player.pitch,
+      });
     for (const p of others) {
       if (!p.smoke || p.id === net.selfId || p.arrested || p.down || p.hidden) continue;
       const seat = car.seatOf(p.id);
-      who.push({ id: p.id, at: () => (seat >= 0 ? car.mouth(seat) : remotes.mouth(p.id)), yaw: seat >= 0 ? car.yaw - Math.PI / 2 : p.yaw });
+      who.push({
+        id: p.id,
+        at: () => (seat >= 0 ? car.mouth(seat) : remotes.mouth(p.id)),
+        yaw: seat >= 0 ? car.yaw - Math.PI / 2 : p.yaw,
+      });
     }
     for (const w of who) {
       const left = (puffIn.get(w.id) ?? 1.4) - dt;
@@ -1371,12 +1532,14 @@ export function createNight(d: NightDeps) {
         // alle spalle: guarda da un'altra parte, verso chi gli punta l'arma
         const to = Math.atan2(-(player.feet.x - c.pos.x), -(player.feet.z - c.pos.z));
         const behind = Math.abs(wrapAngle(to - c.yaw)) > 1.7;
-        if (!c.down && behind && dist < 1.5 && c.aimer !== net.selfId) focus = { type: 'ko', apt: c.apt, point: c.pos };
+        if (!c.down && behind && dist < 1.5 && c.aimer !== net.selfId)
+          focus = { type: 'ko', apt: c.apt, point: c.pos };
         else if (gear.equip.includes('scotch')) focus = { type: 'tie', apt: c.apt, point: c.pos };
       }
     if (!focus && !isDay && !player.riding)
       for (const p of phones.working())
-        if (p.point.distanceToSquared(player.feet) < 9 && lookingAt(p.point, 2.1)) focus = { type: 'phone', apt: p.apt, point: p.point };
+        if (p.point.distanceToSquared(player.feet) < 9 && lookingAt(p.point, 2.1))
+          focus = { type: 'phone', apt: p.apt, point: p.point };
     // trappole da disarmare e posti chiusi
     if (!focus && !isDay && !player.riding) {
       for (const t of traps.near(player.feet, 1.9)) {
@@ -1420,7 +1583,13 @@ export function createNight(d: NightDeps) {
   }
 
   /** cosa si sta facendo tenendo E premuto, quanto ci vuole e quanto rumore fa */
-  function holdJob(): { key: string; time(): number; noise: number; sound?(): void; done(): void } | null {
+  function holdJob(): {
+    key: string;
+    time(): number;
+    noise: number;
+    sound?(): void;
+    done(): void;
+  } | null {
     if (snared)
       return {
         key: 'tagliola',
@@ -1469,9 +1638,20 @@ export function createNight(d: NightDeps) {
       };
     }
     if (f?.type === 'tie')
-      return { key: `scotch:${f.apt}`, time: () => 2.6, noise: 0.4, sound: () => sfx.tape(), done: () => net.send({ t: 'tie', apt: f.apt }) };
+      return {
+        key: `scotch:${f.apt}`,
+        time: () => 2.6,
+        noise: 0.4,
+        sound: () => sfx.tape(),
+        done: () => net.send({ t: 'tie', apt: f.apt }),
+      };
     if (f?.type === 'phone')
-      return { key: `telefono:${f.apt}`, time: () => 1, noise: 3, done: () => net.send({ t: 'smash', apt: f.apt }) };
+      return {
+        key: `telefono:${f.apt}`,
+        time: () => 1,
+        noise: 3,
+        done: () => net.send({ t: 'smash', apt: f.apt }),
+      };
     return null;
   }
 
@@ -1487,7 +1667,8 @@ export function createNight(d: NightDeps) {
     }
     if (chased && performance.now() - chaseOff > 600) {
       chased = false;
-      if (player.riding && !arrested) toast('Seminati! Ma girano ancora qui intorno: occhio ai fari.');
+      if (player.riding && !arrested)
+        toast('Seminati! Ma girano ancora qui intorno: occhio ai fari.');
     }
     return '';
   }
@@ -1515,7 +1696,8 @@ export function createNight(d: NightDeps) {
       case 'door': {
         if (isDay) return 'Di giorno c’è gente in casa: si torna stanotte';
         const left = sealed[focus.apt.id];
-        if (left) return `Sigilli della milizia: qui è morto qualcuno. ${left === 1 ? 'Ancora stanotte' : `Ancora ${left} notti`}`;
+        if (left)
+          return `Sigilli della milizia: qui è morto qualcuno. ${left === 1 ? 'Ancora stanotte' : `Ancora ${left} notti`}`;
         const lock = focus.apt.lock;
         const what = lock === 0 ? 'socchiusa' : lock === 2 ? 'blindata' : 'chiusa';
         return `TIENI E · scassina (porta ${what})`;
@@ -1636,14 +1818,27 @@ export function createNight(d: NightDeps) {
       }
       // chi è in braccio al Forte: più in basso degli occhi, dalla parte della spalla destra
       camera.getWorldDirection(holdDir);
-      holdAt.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).multiplyScalar(0.42).add(camera.position).addScaledVector(holdDir, 1.1);
+      holdAt
+        .set(Math.cos(player.yaw), 0, -Math.sin(player.yaw))
+        .multiplyScalar(0.42)
+        .add(camera.position)
+        .addScaledVector(holdDir, 1.1);
       holdAt.y = Math.max(holdAt.y - 0.15, player.feet.y + 1.2);
       if (lift.held) {
         // mai oltre il muro che si ha davanti: lasciato lì in mezzo, finirebbe fuori dal palazzo
         const reach = holdAt.clone().sub(camera.position);
         const len = reach.length();
-        const wall = d.phys.rayHit(camera.position, reach.divideScalar(len), len + 0.4, player.collider, true);
-        if (wall) holdAt.copy(camera.position).addScaledVector(reach, Math.max(0.15, wall.point.distanceTo(camera.position) - 0.4));
+        const wall = d.phys.rayHit(
+          camera.position,
+          reach.divideScalar(len),
+          len + 0.4,
+          player.collider,
+          true,
+        );
+        if (wall)
+          holdAt
+            .copy(camera.position)
+            .addScaledVector(reach, Math.max(0.15, wall.point.distanceTo(camera.position) - 0.4));
       }
       lift.pre(dt, holdAt);
       // i ragdoll degli altri restano un po' a terra, poi se li portano via
@@ -1665,7 +1860,8 @@ export function createNight(d: NightDeps) {
         view.visible = true;
       }
       car.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && mySeat === 0;
-      car.cabin = enabled && !askOpen && !invOpen && !mapOn && !arrested && mySeat >= 0 && player.riding;
+      car.cabin =
+        enabled && !askOpen && !invOpen && !mapOn && !arrested && mySeat >= 0 && player.riding;
       for (let i = 1; i < subs; i++) {
         car.preStep(dt / subs);
         d.phys.world.step();
@@ -1742,25 +1938,36 @@ export function createNight(d: NightDeps) {
         for (const l of ev.lines) toast(l);
         if (ev.hit) {
           if (ev.hit.kind === 'nonno') toast('Il nonno ti ha preso a scopate!');
-          else toast(ev.hit.fall ? 'L’ubriaco ti ha steso.' : 'L’ubriaco ti ha centrato. Barcolli.');
+          else
+            toast(ev.hit.fall ? 'L’ubriaco ti ha steso.' : 'L’ubriaco ti ha centrato. Barcolli.');
           if (ev.hit.fall) fallMe(ev.hit.push);
           makeNoise(8);
         }
         // trappole sotto i miei piedi, e i cani
         const tr = traps.update(
           dt,
-          down || hideout ? null : { pos: player.feet, crouching: player.crouching, running: player.running },
+          down || hideout
+            ? null
+            : { pos: player.feet, crouching: player.crouching, running: player.running },
           people.map((p) => (p.id === net.selfId ? player.feet : p.pos)),
         );
         if (tr.tripped) {
           tripCool = 0;
-          fallMe(new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).multiplyScalar(4).setY(1.5));
+          fallMe(
+            new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw))
+              .multiplyScalar(4)
+              .setY(1.5),
+          );
         }
         if (tr.shocked) {
           sfx.zap(feetPos());
           d.glitch(0.9);
           toast('LA SCOSSA! Un filo scoperto nella pozzanghera.');
-          fallMe(new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(3).setY(2));
+          fallMe(
+            new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw))
+              .multiplyScalar(3)
+              .setY(2),
+          );
         }
         if (tr.snared) {
           snared = true;
@@ -1790,11 +1997,15 @@ export function createNight(d: NightDeps) {
         // lo Scassinatore fiuta le trappole appena entra
         if (role === 'scassinatore')
           for (const a of loot.apartments()) {
-            if (sniffed.has(a.id) || !a.bounds.containsPoint(player.feet.clone().setY(player.feet.y + 0.5)))
+            if (
+              sniffed.has(a.id) ||
+              !a.bounds.containsPoint(player.feet.clone().setY(player.feet.y + 0.5))
+            )
               continue;
             sniffed.add(a.id);
             const found = traps.inApt(a.id);
-            if (found.length) toast(`Occhio, trappole: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`);
+            if (found.length)
+              toast(`Occhio, trappole: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`);
           }
       } else if (!isDay) {
         idleHomes(dt, t);
@@ -1875,7 +2086,9 @@ export function createNight(d: NightDeps) {
       }
       let room = 9;
       if (view.weapon) {
-        camera.getWorldPosition(gunAt).add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
+        camera
+          .getWorldPosition(gunAt)
+          .add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
         room = d.phys.ray(gunAt, camera.getWorldDirection(gunSide), 1.3, player.collider);
       }
       view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room);
@@ -1914,8 +2127,17 @@ export function createNight(d: NightDeps) {
 
       cross.classList.toggle('hot', !!focus);
       cross.classList.toggle('on', enabled && !mapOn && !wardrobe?.isOpen);
-      const hint = lift.held ? 'CLIC · lancia · R posa' : liftable ? (lift.wait > 0 ? `Fiatone: ${Math.ceil(lift.wait)} s` : `R · ${liftLine(liftable.key)}`) : '';
-      prompt.innerHTML = invOpen || mapOn || !enabled || wardrobe?.isOpen ? '' : [promptText(), hint].filter(Boolean).join('<br>');
+      const hint = lift.held
+        ? 'CLIC · lancia · R posa'
+        : liftable
+          ? lift.wait > 0
+            ? `Fiatone: ${Math.ceil(lift.wait)} s`
+            : `R · ${liftLine(liftable.key)}`
+          : '';
+      prompt.innerHTML =
+        invOpen || mapOn || !enabled || wardrobe?.isOpen
+          ? ''
+          : [promptText(), hint].filter(Boolean).join('<br>');
 
       osd.innerHTML = isDay
         ? `<span>CASSA</span> ${net.lobby.gang.money} L`
@@ -1923,7 +2145,13 @@ export function createNight(d: NightDeps) {
       prompt.classList.toggle('low', player.riding && !hideout);
       hud.car(
         enabled && mySeat === 0 && player.riding && !mapOn
-          ? { gear: car.gearName, kmh: Math.abs(car.speed) * 3.6, revs: car.revs, auto: car.auto, radio: car.radio ? RADIO_NAMES[car.radio]! : '' }
+          ? {
+              gear: car.gearName,
+              kmh: Math.abs(car.speed) * 3.6,
+              revs: car.revs,
+              auto: car.auto,
+              radio: car.radio ? RADIO_NAMES[car.radio]! : '',
+            }
           : null,
       );
       hud.update(
@@ -1932,12 +2160,24 @@ export function createNight(d: NightDeps) {
           : {
               noise: Math.min(1, loud / 5),
               alarm: alarm / ALARM_CALL,
-              calling: residents.calling() ? 'now' : performance.now() < calledUntil ? 'done' : null,
+              calling: residents.calling()
+                ? 'now'
+                : performance.now() < calledUntil
+                  ? 'done'
+                  : null,
               cops: militia.positions().length,
               stance: player.riding || down ? null : player.crouching ? 'crouch' : 'stand',
               torch: player.torch,
               limp: limp > 0 || snared,
-              gun: view.weapon && !player.riding ? { kind: view.weapon, loaded: view.weapon === 'fucile' ? barrels : ammo.pistola, spare: view.weapon === 'fucile' ? ammo.fucile - barrels : 0, clip: WEAPONS[view.weapon].clip } : null,
+              gun:
+                view.weapon && !player.riding
+                  ? {
+                      kind: view.weapon,
+                      loaded: view.weapon === 'fucile' ? barrels : ammo.pistola,
+                      spare: view.weapon === 'fucile' ? ammo.fucile - barrels : 0,
+                      clip: WEAPONS[view.weapon].clip,
+                    }
+                  : null,
               skill: player.riding || down || arrested ? null : skillNow(),
             },
       );
@@ -1987,7 +2227,11 @@ export function createNight(d: NightDeps) {
       .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
       .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
     residents.update(dt, t, (performance.now() - nightT0) / 1000, people, null);
-    traps.update(dt, null, people.map((p) => p.pos));
+    traps.update(
+      dt,
+      null,
+      people.map((p) => p.pos),
+    );
   }
 
   /** il punto di domanda che si riempie mentre qualcuno si accorge di te, con la freccia verso di lui */
@@ -2041,7 +2285,8 @@ export function createNight(d: NightDeps) {
     const notes = mapOn && enabled;
     if (notes !== notesOn) {
       notesOn = notes;
-      if (notes) mapNotes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
+      if (notes)
+        mapNotes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
       mapNotes.classList.toggle('hidden', !notes);
     }
     // con la mappa aperta si cammina piano

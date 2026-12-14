@@ -106,8 +106,15 @@ export function buildCity(seed: number, phys: Physics): City {
   const stairwells: Stairwell[] = [];
   // i palazzi che si possono aprire stanno ognuno per conto suo, in due versioni: aperto (scala e
   // appartamenti) e chiuso (un blocco pieno col portone). setNight sceglie quale si vede
-  const batches = () => ({ clay: new StaticBatch(), glow: new StaticBatch(), decal: new StaticBatch() });
-  const wings = new Map<number, { inside: BuildContext; shut: BuildContext; door: ReturnType<Physics['box']> }>();
+  const batches = () => ({
+    clay: new StaticBatch(),
+    glow: new StaticBatch(),
+    decal: new StaticBatch(),
+  });
+  const wings = new Map<
+    number,
+    { inside: BuildContext; shut: BuildContext; door: ReturnType<Physics['box']> }
+  >();
   buildings.forEach((b, i) => {
     if (b.open === undefined) return buildBuilding(ctx, b, i, rnd, apartments, stairwells, inner);
     const inside: BuildContext = { ...batches(), phys, lights: [], heightAt };
@@ -119,7 +126,10 @@ export function buildCity(seed: number, phys: Physics): City {
     shut.clay.box(b.x, H / 2, b.z, b.w, H, b.d, b.color);
     stampAsset(shut, 'portone', ex, 0, front, -Math.PI / 2, { variant: 'luce-spenta' });
     for (const q of openBalconies(b, i))
-      stampAsset(shut, 'balcone-agibile', b.x + q.t, q.fl * FLOOR_H, front, -Math.PI / 2, { ...balconyLook(q.id), variant: 'chiuso' });
+      stampAsset(shut, 'balcone-agibile', b.x + q.t, q.fl * FLOOR_H, front, -Math.PI / 2, {
+        ...balconyLook(q.id),
+        variant: 'chiuso',
+      });
     wings.set(i, { inside, shut, door: phys.box(ex, 1.15, front - 0.1, 0.65, 1.15, 0.14) });
     ctx.lights.push(...inside.lights);
   });
@@ -127,7 +137,11 @@ export function buildCity(seed: number, phys: Physics): City {
     BLOCKS.forEach((cz, j) => buildCourtyard(ctx, cx, cz, i * BLOCKS.length + j, rnd)),
   );
 
-  buildGarage(inner, buildings.find((b) => b.base)!, rnd);
+  buildGarage(
+    inner,
+    buildings.find((b) => b.base)!,
+    rnd,
+  );
   const inBuilding = (x: number, z: number) =>
     buildings.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.3 && Math.abs(z - b.z) < b.d / 2 + 0.3);
   const stalls = buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
@@ -159,7 +173,9 @@ export function buildCity(seed: number, phys: Physics): City {
     return g;
   };
   indoor(inner);
-  const built = new Map([...wings].map(([i, w]) => [i, { ...w, open: indoor(w.inside), closed: indoor(w.shut) }]));
+  const built = new Map(
+    [...wings].map(([i, w]) => [i, { ...w, open: indoor(w.inside), closed: indoor(w.shut) }]),
+  );
 
   const planBuildings = buildings.map((b, i) => ({
     x: b.x,

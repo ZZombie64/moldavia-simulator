@@ -22,13 +22,7 @@ export interface Net {
   lobby: LobbyState;
   world: WorldState;
   send(msg: ClientMessage): void;
-  sendMove(
-    pos: Vec3,
-    yaw: number,
-    carry: ItemKind | null,
-    held?: Held,
-    look?: MoveLook,
-  ): void;
+  sendMove(pos: Vec3, yaw: number, carry: ItemKind | null, held?: Held, look?: MoveLook): void;
   /** riceve ogni messaggio del server (dopo il benvenuto) */
   on(handler: Handler): () => void;
   onClose(cb: () => void): void;

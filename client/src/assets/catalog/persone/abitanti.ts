@@ -20,15 +20,29 @@ type Pt = [number, number, number];
  * con la pancia in su: a letto la testa va a -x, sul divano a +z.
  */
 function lying(k: Kit, hip: Pt, sofa: boolean) {
-  const at = (x: number, y: number, z: number): Pt => (sofa ? [hip[0] + x, hip[1] - z, hip[2] + y] : [hip[0] - y, hip[1] - z, hip[2] + x]);
+  const at = (x: number, y: number, z: number): Pt =>
+    sofa ? [hip[0] + x, hip[1] - z, hip[2] + y] : [hip[0] - y, hip[1] - z, hip[2] + x];
   const size = (x: number, y: number, z: number): Pt => (sofa ? [x, z, y] : [y, z, x]);
   return {
     at,
     /** ellissoide; turn: inclinazione sul piano del letto */
-    blob(x: number, y: number, z: number, rx: number, ry: number, rz: number, c: RGB, o: PartOpts = {}, turn = 0) {
+    blob(
+      x: number,
+      y: number,
+      z: number,
+      rx: number,
+      ry: number,
+      rz: number,
+      c: RGB,
+      o: PartOpts = {},
+      turn = 0,
+    ) {
       const p = at(x, y, z),
         s = size(rx, ry, rz);
-      k.blob(p[0], p[1], p[2], s[0], s[1], s[2], c, { ...o, rot: turn ? [0, sofa ? -turn : turn, 0] : undefined });
+      k.blob(p[0], p[1], p[2], s[0], s[1], s[2], c, {
+        ...o,
+        rot: turn ? [0, sofa ? -turn : turn, 0] : undefined,
+      });
     },
   };
 }
@@ -37,8 +51,16 @@ function lying(k: Kit, hip: Pt, sofa: boolean) {
 function sleepyHead(k: Kit, b: ReturnType<typeof lying>, hz: number, o: PartOpts) {
   const v = k.variant;
   const H = 0.93;
-  const put = (x: number, y: number, z: number, rx: number, ry: number, rz: number, c: RGB, turn = 0) =>
-    b.blob(x, H + y, hz + z, rx, ry, rz, c, o, turn);
+  const put = (
+    x: number,
+    y: number,
+    z: number,
+    rx: number,
+    ry: number,
+    rz: number,
+    c: RGB,
+    turn = 0,
+  ) => b.blob(x, H + y, hz + z, rx, ry, rz, c, o, turn);
   const LID: RGB = [SKIN[0] * 0.88, SKIN[1] * 0.84, SKIN[2] * 0.82];
   put(0, 0, 0, 0.2, 0.21, 0.2, SKIN);
   for (const s of [-1, 1]) {
@@ -51,7 +73,13 @@ function sleepyHead(k: Kit, b: ReturnType<typeof lying>, hz: number, o: PartOpts
     const grey: RGB = [0.72, 0.71, 0.7];
     put(0, 0.06, 0.05, 0.215, 0.19, 0.2, grey);
     // bigodini rosa, tre davanti e uno per lato
-    for (const [x, y, z] of [[0, 0.21, -0.09], [-0.12, 0.18, -0.07], [0.12, 0.18, -0.07], [-0.19, 0.1, 0.02], [0.19, 0.1, 0.02]] as Pt[])
+    for (const [x, y, z] of [
+      [0, 0.21, -0.09],
+      [-0.12, 0.18, -0.07],
+      [0.12, 0.18, -0.07],
+      [-0.19, 0.1, 0.02],
+      [0.19, 0.1, 0.02],
+    ] as Pt[])
       put(x, y, z, 0.062, 0.042, 0.045, [0.9, 0.45, 0.6]);
     put(0, -0.02, -0.2, 0.045, 0.05, 0.05, SKIN);
     put(0, -0.105, -0.172, 0.05, 0.012, 0.02, [0.6, 0.28, 0.28]);
@@ -109,10 +137,35 @@ export const ABITANTI = defineAssets([
         folded(-1, 0.22);
         folded(1, 0.28);
         if (k.variant === 'nonno')
-          for (const x of [-0.15, 0, 0.15]) b.blob(x, 0.34, 0, 0.022, 0.39 * (1 - Math.abs(x) * 0.7), (0.216 - Math.abs(x) * 0.28) * belly, [0.5, 0.57, 0.7], su); // righe del pigiama
+          for (const x of [-0.15, 0, 0.15])
+            b.blob(
+              x,
+              0.34,
+              0,
+              0.022,
+              0.39 * (1 - Math.abs(x) * 0.7),
+              (0.216 - Math.abs(x) * 0.28) * belly,
+              [0.5, 0.57, 0.7],
+              su,
+            ); // righe del pigiama
         else if (k.variant === 'nonna')
-          for (const [x, y] of [[-0.12, 0.5], [0.1, 0.56], [0.02, 0.42], [-0.18, 0.38], [0.18, 0.42]] as const)
-            b.blob(x, y, -0.2 * belly + Math.abs(x) * 0.25, 0.028, 0.028, 0.02, [0.85, 0.35, 0.45], su); // fiorellini
+          for (const [x, y] of [
+            [-0.12, 0.5],
+            [0.1, 0.56],
+            [0.02, 0.42],
+            [-0.18, 0.38],
+            [0.18, 0.42],
+          ] as const)
+            b.blob(
+              x,
+              y,
+              -0.2 * belly + Math.abs(x) * 0.25,
+              0.028,
+              0.028,
+              0.02,
+              [0.85, 0.35, 0.45],
+              su,
+            ); // fiorellini
         // la coperta: una sola, che segue pancia, gambe e punte dei piedi; il risvolto del lenzuolo in cima
         const c = k.c.coperta!;
         const c2: RGB = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
@@ -140,7 +193,10 @@ export const ABITANTI = defineAssets([
         // un cilindro sta lungo y: prima attorno a x, poi attorno a z
         const rz = -Math.asin(d[0] / len),
           rx = Math.atan2(d[2], d[1]);
-        k.part('cyl', (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, r, len, r, col, { ...o, rot: [rx, 0, rz] });
+        k.part('cyl', (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, r, len, r, col, {
+          ...o,
+          rot: [rx, 0, rz],
+        });
         k.blob(q[0], q[1], q[2], r * 1.05, r * 1.05, r * 1.05, col, o);
       };
       limb([0.2, 0.7, -0.14], [0.5, 0.56, -0.36], 0.09, pants);
@@ -217,7 +273,15 @@ export const ABITANTI = defineAssets([
       for (let i = 0; i < 4; i++) {
         const z = k.variant === 'teso' ? 0.5 + (i % 2) * 0.06 : 0.3 + i * 0.25;
         const x = k.variant === 'teso' ? (i - 1.5) * 0.07 : (i - 1.5) * 0.3;
-        k.cyl(x, 0.07, z, 0.045, 0.12, tin, k.variant === 'teso' ? {} : { rot: [Math.PI / 2, i, 0] });
+        k.cyl(
+          x,
+          0.07,
+          z,
+          0.045,
+          0.12,
+          tin,
+          k.variant === 'teso' ? {} : { rot: [Math.PI / 2, i, 0] },
+        );
       }
       for (const z of [-0.5, 0.5]) k.box(0, 0.08, z, 0.03, 0.16, 0.03, C.wood); // chiodi nei listelli
     },
@@ -228,7 +292,8 @@ export const ABITANTI = defineAssets([
     cat: 'ingresso',
     build(k) {
       k.box(0, 0.026, 0, 0.95, 0.014, 0.2, [0.78, 0.6, 0.36], { layer: 'decal' });
-      for (const x of [-0.44, 0.44]) k.box(x, 0.034, 0, 0.02, 0.012, 0.2, [0.16, 0.1, 0.07], { layer: 'decal' });
+      for (const x of [-0.44, 0.44])
+        k.box(x, 0.034, 0, 0.02, 0.012, 0.2, [0.16, 0.1, 0.07], { layer: 'decal' });
       for (const x of [-0.36, 0.36]) k.blob(x, 0.05, 0.04, 0.018, 0.03, 0.018, C.metal); // chiodi alzati
     },
   },
@@ -240,7 +305,8 @@ export const ABITANTI = defineAssets([
     build(k) {
       k.box(0, 0.01, 0, 0.18, 0.02, 0.08, [0.75, 0.6, 0.38]);
       k.box(0.03, 0.022, 0, 0.04, 0.006, 0.03, [0.9, 0.82, 0.3]); // formaggio
-      if (k.variant === 'armata') k.box(-0.06, 0.06, 0, 0.012, 0.09, 0.07, C.chrome, { rot: [0, 0, 0.3] });
+      if (k.variant === 'armata')
+        k.box(-0.06, 0.06, 0, 0.012, 0.09, 0.07, C.chrome, { rot: [0, 0, 0.3] });
       else k.box(0.0, 0.025, 0, 0.12, 0.01, 0.07, C.chrome);
     },
   },
@@ -257,9 +323,18 @@ export const ABITANTI = defineAssets([
       for (let i = 0; i < 16; i++) {
         const a = i * 2.4,
           r = 0.1 + (i / 16) * 0.42;
-        k.box(Math.cos(a) * r, 0.035, Math.sin(a) * r, 0.07 + (i % 3) * 0.03, 0.02, 0.05, glass[i % 3]!, {
-          rot: [0.25 * ((i % 3) - 1), a * 1.7, 0.3 * ((i % 2) - 0.5)],
-        });
+        k.box(
+          Math.cos(a) * r,
+          0.035,
+          Math.sin(a) * r,
+          0.07 + (i % 3) * 0.03,
+          0.02,
+          0.05,
+          glass[i % 3]!,
+          {
+            rot: [0.25 * ((i % 3) - 1), a * 1.7, 0.3 * ((i % 2) - 0.5)],
+          },
+        );
       }
       k.cyl(0.05, 0.05, 0.05, 0.04, 0.12, glass[0]!, { rot: [Math.PI / 2, 0.6, 0] }); // il collo
     },
@@ -278,7 +353,8 @@ export const ABITANTI = defineAssets([
           rot: [0, Math.cos(i * 1.3) * 0.7, 0],
         });
       k.box(0.06, 0.05, 0.02, 0.09, 0.02, 0.02, C.chrome);
-      if (k.variant === 'attivo') k.blob(0.12, 0.07, 0.02, 0.035, 0.035, 0.035, [0.7, 0.9, 1], { layer: 'glow' });
+      if (k.variant === 'attivo')
+        k.blob(0.12, 0.07, 0.02, 0.035, 0.035, 0.035, [0.7, 0.9, 1], { layer: 'glow' });
       k.box(-0.82, 0.06, 0, 0.1, 0.07, 0.14, [0.85, 0.83, 0.75]); // ciabatta
     },
   },

@@ -33,10 +33,20 @@ export const COLPI = defineAssets([
       k.block(-0.23, 0.2, 0.08, 0.58, 0.21, 0.26, IRON);
       k.block(-0.23, -0.19, 0.08, 0.58, -0.21, 0.21, [0.14, 0.17, 0.16]);
       k.block(-0.19, 0.12, 0.31, 0.33, -0.21, 0.21, [0.4, 0.32, 0.24]);
-      for (const x of [-0.18, 0.14]) for (const z of [-0.2, 0.2]) k.post(x, 0, z, 0.035, 0.05, C.black);
+      for (const x of [-0.18, 0.14])
+        for (const z of [-0.2, 0.2]) k.post(x, 0, z, 0.035, 0.05, C.black);
       // sportello: chiuso davanti, aperto di lato sul cardine
-      const D = (x: number, y: number, z: number) => (open ? ([0.21 + (z + 0.24), y, 0.27 + (x - 0.215)] as const) : ([x, y, z] as const));
-      const door = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: RGB) => {
+      const D = (x: number, y: number, z: number) =>
+        open ? ([0.21 + (z + 0.24), y, 0.27 + (x - 0.215)] as const) : ([x, y, z] as const);
+      const door = (
+        x: number,
+        y: number,
+        z: number,
+        sx: number,
+        sy: number,
+        sz: number,
+        c: RGB,
+      ) => {
         const p = D(x, y, z);
         k.box(p[0], p[1], p[2], open ? sz : sx, sy, open ? sx : sz, c);
       };
@@ -45,7 +55,15 @@ export const COLPI = defineAssets([
       const dial = D(0.265, 0.4, 0);
       const r: [number, number, number] = open ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2];
       k.cyl(dial[0], dial[1], dial[2], 0.062, 0.03, C.chrome, { rot: r });
-      k.cyl(dial[0] + (open ? 0 : 0.02), dial[1], dial[2] + (open ? 0.02 : 0), 0.035, 0.03, C.black, { rot: r });
+      k.cyl(
+        dial[0] + (open ? 0 : 0.02),
+        dial[1],
+        dial[2] + (open ? 0.02 : 0),
+        0.035,
+        0.03,
+        C.black,
+        { rot: r },
+      );
       door(0.272, 0.25, 0, 0.03, 0.03, 0.14, C.chrome);
       door(0.272, 0.25, 0, 0.03, 0.14, 0.03, C.chrome);
     },
@@ -73,7 +91,8 @@ export const COLPI = defineAssets([
         k.box(0.3, 0.02, 0.1, 0.06, 0.04, 0.05, C.chrome, { rot: [0, 0.6, 0] }); // lucchetto per terra
       } else {
         k.cyl(0, 0.35, 0, 0.23, 0.82, W, { rot: [Math.PI / 2, 0, 0] });
-        for (const z of [-0.3, 0.3]) k.cyl(0, 0.35, z, 0.238, 0.05, RUST, { rot: [Math.PI / 2, 0, 0] });
+        for (const z of [-0.3, 0.3])
+          k.cyl(0, 0.35, z, 0.238, 0.05, RUST, { rot: [Math.PI / 2, 0, 0] });
         k.box(0.245, 0.33, 0, 0.03, 0.1, 0.08, RUST);
         k.box(0.268, 0.26, 0, 0.035, 0.07, 0.07, C.chrome);
         k.torus(0.268, 0.3, 0, 0.026, C.chrome, { rot: [0, Math.PI / 2, 0] });
@@ -106,8 +125,11 @@ export const COLPI = defineAssets([
           k.box(0.36, 0.98, s * 0.43, 0.36, 0.9, 0.02, [0.55, 0.65, 0.68], { layer: 'glass' });
           k.box(0.36, 0.98, s * 0.43, 0.37, 0.03, 0.03, w);
         } else {
-          k.block(0.165, 0.18, 0.53, 1.44, s * 0.01, s * 0.385, [0.55, 0.65, 0.68], { layer: 'glass' });
-          for (const y of [0.52, 1.44]) k.block(0.16, 0.19, y - 0.02, y + 0.02, s * 0.0, s * 0.39, w);
+          k.block(0.165, 0.18, 0.53, 1.44, s * 0.01, s * 0.385, [0.55, 0.65, 0.68], {
+            layer: 'glass',
+          });
+          for (const y of [0.52, 1.44])
+            k.block(0.16, 0.19, y - 0.02, y + 0.02, s * 0.0, s * 0.39, w);
           k.block(0.16, 0.19, 0.5, 1.46, s * 0.0, s * 0.03, w);
         }
       }
@@ -121,7 +143,8 @@ export const COLPI = defineAssets([
     variants: ['interi', 'smontati'],
     build(k) {
       const cut = k.variant === 'smontati';
-      const pipe = (y0: number, y1: number, z: number, c: RGB) => k.post(0.0, y0, z, 0.028, y1 - y0, c);
+      const pipe = (y0: number, y1: number, z: number, c: RGB) =>
+        k.post(0.0, y0, z, 0.028, y1 - y0, c);
       for (const z of [-0.24, 0.02]) {
         if (cut) {
           pipe(0, 0.1, z, COPPER);
@@ -163,7 +186,9 @@ export const COLPI = defineAssets([
       k.cyl(0, 0.112, 0, 0.055, 0.03, C.black);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        k.box(Math.cos(a) * 0.17, 0.085, Math.sin(a) * 0.17, 0.04, 0.02, 0.03, OLIVE, { rot: [0, -a, 0] });
+        k.box(Math.cos(a) * 0.17, 0.085, Math.sin(a) * 0.17, 0.04, 0.02, 0.03, OLIVE, {
+          rot: [0, -a, 0],
+        });
       }
       // lo straccio che dovrebbe nasconderla
       k.box(-0.12, 0.04, 0.16, 0.34, 0.03, 0.24, [0.45, 0.3, 0.26], { rot: [0.08, 0.5, 0.12] });
@@ -207,7 +232,10 @@ export const COLPI = defineAssets([
           }
         }
       if (!shut) k.cyl(0, 0.055, 0, 0.085, 0.015, [0.5, 0.36, 0.22]); // piattello
-      for (let i = 0; i < 4; i++) k.torus(-0.42 - i * 0.055, 0.035, 0.02 * (i % 2), 0.03, RUST, { rot: [i % 2 ? 0 : Math.PI / 2, 0, 0] });
+      for (let i = 0; i < 4; i++)
+        k.torus(-0.42 - i * 0.055, 0.035, 0.02 * (i % 2), 0.03, RUST, {
+          rot: [i % 2 ? 0 : Math.PI / 2, 0, 0],
+        });
     },
   },
 ]);

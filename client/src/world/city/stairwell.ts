@@ -3,7 +3,14 @@ import type { RGB } from '../../render/clay';
 import { apartmentId } from '@game/shared';
 import { doorNumber } from './plan';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
-import { APT_W, DOOR_H, DOOR_V0, DOOR_V1, buildApartment, type ApartmentInfo } from '../apartments/apartment';
+import {
+  APT_W,
+  DOOR_H,
+  DOOR_V0,
+  DOOR_V1,
+  buildApartment,
+  type ApartmentInfo,
+} from '../apartments/apartment';
 
 // Scala ("podezd") percorribile dentro un blocco a pannelli.
 // Coordinate locali del palazzo: x lungo il lato lungo, z verso il cortile (+z = facciata con l'ingresso).
@@ -123,9 +130,17 @@ export function buildStairwellBuilding(
       });
       apartments.push(apt);
       // il numero dell'interno sopra la porta: è quello delle soffiate
-      stampAsset(ctx, 'numero-interno', X(side < 0 ? L + 0.03 : R - 0.03), y + 2.3, Z(5.0), side < 0 ? 0 : Math.PI, {
-        n: doorNumber(k, side),
-      });
+      stampAsset(
+        ctx,
+        'numero-interno',
+        X(side < 0 ? L + 0.03 : R - 0.03),
+        y + 2.3,
+        Z(5.0),
+        side < 0 ? 0 : Math.PI,
+        {
+          n: doorNumber(k, side),
+        },
+      );
     }
 
     // lampadina nuda sul pianerottolo

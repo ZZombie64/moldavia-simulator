@@ -83,7 +83,11 @@ export function createWobble(tags: Record<string, THREE.Group>, hunch = HUNCH) {
       const dir = fwd >= -0.2 ? 1 : -1;
 
       // busto: in avanti con la velocità e l'accelerazione, di lato in curva
-      const l = spring(lean, -0.08 * walk * dir - THREE.MathUtils.clamp(accel * 0.02, -0.25, 0.25), dt);
+      const l = spring(
+        lean,
+        -0.08 * walk * dir - THREE.MathUtils.clamp(accel * 0.02, -0.25, 0.25),
+        dt,
+      );
       const sd = spring(side, THREE.MathUtils.clamp(-turn * speed * 0.03, -0.3, 0.3), dt, 60, 7);
       // quando si ferma di colpo si schiaccia un po'
       const sq = spring(squash, Math.abs(sw) * 0.04 + (accel < -6 ? 0.08 : 0), dt, 120, 8);

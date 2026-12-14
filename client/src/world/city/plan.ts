@@ -135,7 +135,8 @@ export function openTonight(buildings: { canOpen: boolean }[], seed: number): nu
   const rnd = mulberry32(hashSeed(seed, 'portoni'));
   const pool = buildings.flatMap((b, i) => (b.canOpen ? [i] : []));
   const out: number[] = [];
-  while (out.length < OPEN_COUNT && pool.length) out.push(...pool.splice(Math.floor(rnd() * pool.length), 1));
+  while (out.length < OPEN_COUNT && pool.length)
+    out.push(...pool.splice(Math.floor(rnd() * pool.length), 1));
   return out.sort((a, b) => a - b);
 }
 

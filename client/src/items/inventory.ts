@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { ITEMS, TOOLS, WEAPONS, type Gear, type ItemKind, type Role, type ToolId, type Weapon } from '@game/shared';
+import {
+  ITEMS,
+  TOOLS,
+  WEAPONS,
+  type Gear,
+  type ItemKind,
+  type Role,
+  type ToolId,
+  type Weapon,
+} from '@game/shared';
 import { assetMesh } from '../assets';
 import { BAGS, type BagLook } from '../assets/catalog/oggetti/borse';
 import { clayMaterial, clayShared } from '../render/clay';
@@ -48,7 +57,8 @@ export function containersFor(role: Role | null, gear: Gear): Container[] {
   if (bag >= 2) list.push({ id: 'sacco', name: 'Borsone a quadri', look: 'borsone' });
   if (bag >= 3) list.push({ id: 'sacco2', name: 'Secondo sacchetto', look: 'sacchetto' });
   if (bag >= 4) list.push({ id: 'carrello', name: 'Carrello della spesa', look: 'carrello' });
-  if (bag >= 1 && role === 'forte') list.push({ id: 'zaino', name: 'Zaino militare', look: 'zaino' });
+  if (bag >= 1 && role === 'forte')
+    list.push({ id: 'zaino', name: 'Zaino militare', look: 'zaino' });
   if (bag >= 1 && role === 'scassinatore')
     list.push({ id: 'astuccio', name: 'Astuccio degli attrezzi', look: 'astuccio' });
   return list;
@@ -196,7 +206,12 @@ export function createInventory(
     };
     for (let i = 0; i < k.slots; i++) {
       const t = k.tools[i];
-      put(i, t ? assetMesh('attrezzo', { variant: t }).group : null, t ? TOOLS[t].name : 'vuoto', !t);
+      put(
+        i,
+        t ? assetMesh('attrezzo', { variant: t }).group : null,
+        t ? TOOLS[t].name : 'vuoto',
+        !t,
+      );
     }
     if (k.weapon) {
       const w = assetMesh(k.weapon === 'fucile' ? 'doppietta' : 'pistola', { fine: true }).group;
@@ -462,7 +477,8 @@ export function createInventory(
     tmp.copy(p).project(camera);
     return [((tmp.x + 1) / 2) * innerWidth, ((1 - tmp.y) / 2) * innerHeight] as const;
   };
-  const inSlot = (s: Slot) => [...items.values()].filter((it) => slotOf(it) === s && drag?.item !== it);
+  const inSlot = (s: Slot) =>
+    [...items.values()].filter((it) => slotOf(it) === s && drag?.item !== it);
   /** quanto è piena una borsa (0..1): la roba a mucchio non riempie mai tutto il volume */
   const fillOf = (s: Slot) =>
     Math.min(1, (inSlot(s).reduce((a, it) => a + it.volume, 0) / (s.w * s.d * s.h)) * 1.8);
@@ -484,8 +500,14 @@ export function createInventory(
     for (const it of inside()) count.set(it.kind, (count.get(it.kind) ?? 0) + 1);
     const list = [...count]
       .sort((a, b) => ITEMS[b[0]].value - ITEMS[a[0]].value)
-      .map(([kind, n]) => `<li><span>${ITEMS[kind].name}${n > 1 ? ` ×${n}` : ''}</span><b>${ITEMS[kind].value * n}</b></li>`);
-    if (k.heavy) list.unshift(`<li class="heavy"><span>In braccio: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`);
+      .map(
+        ([kind, n]) =>
+          `<li><span>${ITEMS[kind].name}${n > 1 ? ` ×${n}` : ''}</span><b>${ITEMS[kind].value * n}</b></li>`,
+      );
+    if (k.heavy)
+      list.unshift(
+        `<li class="heavy"><span>In braccio: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`,
+      );
     const loot = list.length ? list.join('') : '<li class="none">Niente. Per ora.</li>';
     if (loot !== shown.loot) lootEl.innerHTML = shown.loot = loot;
     if (k.notes !== shown.notes) notesEl.innerHTML = shown.notes = k.notes;

@@ -21,13 +21,24 @@ export function rankOf(gang: { earned?: number }) {
 
 // ---- attrezzi ----
 
-export type ToolId = 'pinze' | 'piede' | 'chiave' | 'salame' | 'scotch' | 'tagliavetro' | 'stetoscopio';
+export type ToolId =
+  'pinze' | 'piede' | 'chiave' | 'salame' | 'scotch' | 'tagliavetro' | 'stetoscopio';
 export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; rank: number }> = {
   pinze: { name: 'Pinze', desc: 'Disarmi fili, corrente, tagliole e mine', price: 75, rank: 0 },
-  piede: { name: 'Piede di porco', desc: 'Forzi i bauli; porte blindate più in fretta', price: 110, rank: 0 },
+  piede: {
+    name: 'Piede di porco',
+    desc: 'Forzi i bauli; porte blindate più in fretta',
+    price: 110,
+    rank: 0,
+  },
   chiave: { name: 'Chiave a tubo', desc: 'Smonti i tubi di rame', price: 90, rank: 0 },
   salame: { name: 'Salame', desc: 'I cani smettono di odiarti', price: 60, rank: 0 },
-  scotch: { name: 'Scotch da pacchi', desc: 'Leghi chi è a terra o con le mani in alto', price: 80, rank: 0 },
+  scotch: {
+    name: 'Scotch da pacchi',
+    desc: 'Leghi chi è a terra o con le mani in alto',
+    price: 80,
+    rank: 0,
+  },
   tagliavetro: { name: 'Tagliavetro', desc: 'Apri le vetrine in silenzio', price: 225, rank: 1 },
   stetoscopio: { name: 'Stetoscopio', desc: 'Apri le casseforti', price: 525, rank: 2 },
 };
@@ -173,14 +184,17 @@ export function offerOf(g: Gear, id: string): Offer | null {
   if (kind === 'vest' && a && Object.hasOwn(OUTFIT, a)) {
     const part = a as keyof Outfit;
     const c = OUTFIT[part][Number(b)];
-    return c ? { name: c.name, desc: '', price: c.price, rank: 0, owned: ownsCloth(g, part, Number(b)) } : null;
+    return c
+      ? { name: c.name, desc: '', price: c.price, rank: 0, owned: ownsCloth(g, part, Number(b)) }
+      : null;
   }
   return null;
 }
 /** la roba dopo l'acquisto (l'offerta va già controllata) */
 export function withOffer(g: Gear, id: string): Gear {
   const [kind, a, b] = id.split(':');
-  if (kind === 'borse' || kind === 'cintura' || kind === 'suole') return { ...g, [kind]: g[kind] + 1 };
+  if (kind === 'borse' || kind === 'cintura' || kind === 'suole')
+    return { ...g, [kind]: g[kind] + 1 };
   if (kind === 'fucile') return { ...g, fucile: true, arma: 'fucile' };
   if (kind === 'tool') {
     const t = a as ToolId;
@@ -197,10 +211,38 @@ export const SECRETS: Record<
   SecretKind,
   { name: string; tool: ToolId; role: Role; verb: string; time: number; noise: number }
 > = {
-  cassaforte: { name: 'Cassaforte', tool: 'stetoscopio', role: 'scassinatore', verb: 'apri la cassaforte', time: 8, noise: 0.5 },
-  baule: { name: 'Baule col lucchetto', tool: 'piede', role: 'forte', verb: 'forza il baule', time: 3, noise: 3.5 },
-  vetrina: { name: 'Vetrina chiusa', tool: 'tagliavetro', role: 'fred', verb: 'apri la vetrina', time: 4, noise: 0.6 },
-  tubi: { name: 'Tubi di rame', tool: 'chiave', role: 'autista', verb: 'smonta i tubi', time: 5, noise: 1.8 },
+  cassaforte: {
+    name: 'Cassaforte',
+    tool: 'stetoscopio',
+    role: 'scassinatore',
+    verb: 'apri la cassaforte',
+    time: 8,
+    noise: 0.5,
+  },
+  baule: {
+    name: 'Baule col lucchetto',
+    tool: 'piede',
+    role: 'forte',
+    verb: 'forza il baule',
+    time: 3,
+    noise: 3.5,
+  },
+  vetrina: {
+    name: 'Vetrina chiusa',
+    tool: 'tagliavetro',
+    role: 'fred',
+    verb: 'apri la vetrina',
+    time: 4,
+    noise: 0.6,
+  },
+  tubi: {
+    name: 'Tubi di rame',
+    tool: 'chiave',
+    role: 'autista',
+    verb: 'smonta i tubi',
+    time: 5,
+    noise: 1.8,
+  },
 };
 export const canOpen = (role: Role | null, g: Gear, s: SecretKind) =>
   role === SECRETS[s].role || g.equip.includes(SECRETS[s].tool);
@@ -229,9 +271,36 @@ export type Weapon = 'pistola' | 'fucile';
 /** alarm: quanto sale la barra dei vicini a ogni colpo (a ALARM_CALL, 60, chiamano) */
 export const WEAPONS: Record<
   Weapon,
-  { name: string; ammo: number; clip: number; reload: number; range: number; alarm: number; push: number; spread: number }
+  {
+    name: string;
+    ammo: number;
+    clip: number;
+    reload: number;
+    range: number;
+    alarm: number;
+    push: number;
+    spread: number;
+  }
 > = {
-  pistola: { name: 'Pistola', ammo: 4, clip: 4, reload: 0, range: 40, alarm: 26, push: 6, spread: 0 },
+  pistola: {
+    name: 'Pistola',
+    ammo: 4,
+    clip: 4,
+    reload: 0,
+    range: 40,
+    alarm: 26,
+    push: 6,
+    spread: 0,
+  },
   // due canne, poi si ricarica; i pallini si aprono: da vicino prende tutto, da lontano niente
-  fucile: { name: 'Canne mozze', ammo: 6, clip: 2, reload: 1.7, range: 16, alarm: 42, push: 13, spread: 0.13 },
+  fucile: {
+    name: 'Canne mozze',
+    ammo: 6,
+    clip: 2,
+    reload: 1.7,
+    range: 16,
+    alarm: 42,
+    push: 13,
+    spread: 0.13,
+  },
 };

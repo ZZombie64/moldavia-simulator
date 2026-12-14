@@ -44,14 +44,26 @@ export const VEICOLI = defineAssets([
       for (const z of [-0.045, 0.045]) k.torus(0, 0, z, WHEEL_R - 0.045, [0.1, 0.1, 0.1]);
       for (let i = 0; i < 14; i++) {
         const a = (i * Math.PI * 2) / 14;
-        k.box(Math.cos(a) * (WHEEL_R - 0.01), Math.sin(a) * (WHEEL_R - 0.01), 0, 0.035, 0.03, 0.15, TYRE, {
-          rot: [0, 0, a],
-        });
+        k.box(
+          Math.cos(a) * (WHEEL_R - 0.01),
+          Math.sin(a) * (WHEEL_R - 0.01),
+          0,
+          0.035,
+          0.03,
+          0.15,
+          TYRE,
+          {
+            rot: [0, 0, a],
+          },
+        );
       }
       k.cyl(0, 0, 0.004, WHEEL_R * 0.62, 0.176, [0.5, 0.5, 0.47], { rot: ax });
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
-        k.cyl(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.09, 0.018, 0.006, C.black, { rot: ax, layer: 'decal' });
+        k.cyl(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.09, 0.018, 0.006, C.black, {
+          rot: ax,
+          layer: 'decal',
+        });
       }
       k.cyl(0, 0, 0.01, WHEEL_R * 0.4, 0.19, C.chrome, { rot: ax });
       k.blob(0, 0, 0.1, WHEEL_R * 0.34, WHEEL_R * 0.34, 0.025, C.chrome);
@@ -71,7 +83,9 @@ export const VEICOLI = defineAssets([
         const da = (a1 - a0) / n;
         for (let i = 0; i < n; i++) {
           const a = a0 + (i + 0.5) * da;
-          k.capsule(x, Math.cos(a) * r, Math.sin(a) * r, t, r * da, c, { rot: [a + Math.PI / 2, 0, 0] });
+          k.capsule(x, Math.cos(a) * r, Math.sin(a) * r, t, r * da, c, {
+            rot: [a + Math.PI / 2, 0, 0],
+          });
         }
       };
       ring(R, 0.0125, 24, 0, Math.PI * 2, 0, BAKE);
@@ -81,16 +95,25 @@ export const VEICOLI = defineAssets([
         k.blob(0.011, Math.cos(a) * R, Math.sin(a) * R, 0.008, 0.01, 0.01, [0.11, 0.1, 0.1]);
       }
       for (const a of [0.95, -0.95, 2.3, -2.3])
-        k.cyl(0, Math.cos(a) * R, Math.sin(a) * R, 0.0142, 0.008, C.chrome, { rot: [a + Math.PI / 2, 0, 0] });
+        k.cyl(0, Math.cos(a) * R, Math.sin(a) * R, 0.0142, 0.008, C.chrome, {
+          rot: [a + Math.PI / 2, 0, 0],
+        });
       k.cyl(0, R, 0, 0.0142, 0.014, [0.75, 0.15, 0.08], { rot: [Math.PI / 2, 0, 0] });
       for (const s of [-1, 1]) {
         const a = s * 1.85;
-        const on = (r: number): [number, number, number] => [0.004, Math.cos(a) * r, Math.sin(a) * r];
+        const on = (r: number): [number, number, number] => [
+          0.004,
+          Math.cos(a) * r,
+          Math.sin(a) * r,
+        ];
         const [bx, by, bz] = on(0.11);
         k.box(bx, by, bz, 0.006, 0.15, 0.036, C.chrome, { rot: [a, 0, 0] });
         for (const r of [0.08, 0.11, 0.14]) {
           const [hx, hy, hz] = on(r);
-          k.cyl(hx - 0.004, hy, hz, 0.009, 0.003, BAKE, { rot: [0, 0, Math.PI / 2], layer: 'decal' });
+          k.cyl(hx - 0.004, hy, hz, 0.009, 0.003, BAKE, {
+            rot: [0, 0, Math.PI / 2],
+            layer: 'decal',
+          });
         }
       }
       ring(0.105, 0.004, 12, 1.95, Math.PI * 2 - 1.95, -0.012, C.chrome);
@@ -229,7 +252,8 @@ function militiaJeep(k: import('../../kit').Kit) {
   k.block(0.75, HL - 0.05, 0.62, 1.12, -0.62, 0.62, PAINT);
   k.block(0.75, HL - 0.06, 1.1, 1.16, -0.64, 0.64, PAINT, { rot: [0, 0, -0.03] });
   k.block(HL - 0.06, HL, 0.6, 1.08, -0.6, 0.6, [0.2, 0.2, 0.18]);
-  for (let i = 0; i < 7; i++) k.box(HL + 0.005, 0.84, -0.42 + i * 0.14, 0.01, 0.34, 0.05, DARK, { layer: 'decal' });
+  for (let i = 0; i < 7; i++)
+    k.box(HL + 0.005, 0.84, -0.42 + i * 0.14, 0.01, 0.34, 0.05, DARK, { layer: 'decal' });
   for (const s of [-1, 1]) {
     // parafango: un guscio sopra la ruota col bordo tondo
     k.block(0.6, HL - 0.02, 0.92, 1.02, s * 0.62, s * HW, PAINT);
@@ -244,7 +268,8 @@ function militiaJeep(k: import('../../kit').Kit) {
     k.box(0.38, 1.06, s * (HW + 0.012), 0.12, 0.025, 0.02, STEEL);
     k.box(-0.62, 1.06, s * (HW + 0.012), 0.12, 0.025, 0.02, STEEL);
     k.block(-0.95, 0.65, 0.42, 0.47, s * HW, s * (HW + 0.08), DARK);
-    for (const x of [0.62, -0.32, -1.25]) k.box(x, 0.85, s * (HW + 0.003), 0.008, 0.62, 0.005, [0.45, 0.43, 0.3], { layer: 'decal' });
+    for (const x of [0.62, -0.32, -1.25])
+      k.box(x, 0.85, s * (HW + 0.003), 0.008, 0.62, 0.005, [0.45, 0.43, 0.3], { layer: 'decal' });
   }
   // cabina alta, vetri scuri, tetto con la gocciolatoia
   k.block(-HL, 0.7, 1.2, 1.98, -HW + 0.04, HW - 0.04, PAINT);
@@ -287,7 +312,9 @@ function militiaJeep(k: import('../../kit').Kit) {
       k.cyl(x, R, z, R, 0.26, TYRE, { rot: [rx, 0, 0] });
       for (let i = 0; i < 12; i++) {
         const a = (i * Math.PI * 2) / 12;
-        k.box(x + Math.cos(a) * R, R + Math.sin(a) * R, z, 0.05, 0.035, 0.24, TYRE, { rot: [0, 0, a] });
+        k.box(x + Math.cos(a) * R, R + Math.sin(a) * R, z, 0.05, 0.035, 0.24, TYRE, {
+          rot: [0, 0, a],
+        });
       }
       k.cyl(x, R, z + s * 0.02, 0.22, 0.24, STEEL, { rot: [rx, 0, 0] });
       k.cyl(x, R, z + s * 0.03, 0.08, 0.25, [0.4, 0.4, 0.38], { rot: [rx, 0, 0] });

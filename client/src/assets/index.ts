@@ -147,7 +147,14 @@ function halfExtents(p: Part): [number, number, number] {
 
 /** ingombro di un asset nel suo sistema: [x0, x1, y0, y1, z0, z1] (serve a trovargli posto) */
 export function assetBounds(id: string, o: AssetOpts = {}) {
-  const b: [number, number, number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+  const b: [number, number, number, number, number, number] = [
+    Infinity,
+    -Infinity,
+    Infinity,
+    -Infinity,
+    Infinity,
+    -Infinity,
+  ];
   const r = new THREE.Matrix4();
   for (const p of buildKit(id, o).parts) {
     const h = halfExtents(p);

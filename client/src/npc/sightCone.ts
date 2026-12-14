@@ -12,11 +12,16 @@ const SEEN = new THREE.Vector3(1.0, 0.1, 0.07);
 
 export function createSightCone(scene: THREE.Scene) {
   const geo = new THREE.BufferGeometry();
-  const pos = new THREE.BufferAttribute(new Float32Array((RAYS + 2) * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const pos = new THREE.BufferAttribute(new Float32Array((RAYS + 2) * 3), 3).setUsage(
+    THREE.DynamicDrawUsage,
+  );
   geo.setAttribute('position', pos);
   geo.setAttribute(
     'normal',
-    new THREE.BufferAttribute(new Float32Array(Array.from({ length: RAYS + 2 }, () => [0, 1, 0]).flat()), 3),
+    new THREE.BufferAttribute(
+      new Float32Array(Array.from({ length: RAYS + 2 }, () => [0, 1, 0]).flat()),
+      3,
+    ),
   );
   const index: number[] = [];
   for (let i = 1; i <= RAYS; i++) index.push(0, i, i + 1);

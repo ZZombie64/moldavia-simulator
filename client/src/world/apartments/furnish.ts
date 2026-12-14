@@ -24,14 +24,79 @@ export interface Taken {
 
 type Kind = Room['kind'];
 const FLOOR: Record<Kind, string[]> = {
-  soggiorno: ['credenza', 'stufa-ceramica', 'radiogrammofono', 'secretaire', 'dondolo', 'acquario', 'tavolo-tondo', 'ventilatore', 'vaso-grande', 'lampada-stelo', 'pianta', 'poltrona', 'libreria'],
-  cucina: ['dispensa', 'damigiane', 'cassetta-patate', 'cucina-economica', 'bombola', 'pianta', 'sedia'],
-  camera: ['toeletta', 'cassapanca', 'paravento', 'stendino', 'asse-stiro', 'culla', 'sedia-vestiti', 'secretaire', 'valigia', 'scatoloni', 'lampada-stelo'],
-  cameretta: ['cassapanca', 'mappamondo', 'scatoloni', 'sedia-vestiti', 'valigia', 'pianta', 'stendino'],
+  soggiorno: [
+    'credenza',
+    'stufa-ceramica',
+    'radiogrammofono',
+    'secretaire',
+    'dondolo',
+    'acquario',
+    'tavolo-tondo',
+    'ventilatore',
+    'vaso-grande',
+    'lampada-stelo',
+    'pianta',
+    'poltrona',
+    'libreria',
+  ],
+  cucina: [
+    'dispensa',
+    'damigiane',
+    'cassetta-patate',
+    'cucina-economica',
+    'bombola',
+    'pianta',
+    'sedia',
+  ],
+  camera: [
+    'toeletta',
+    'cassapanca',
+    'paravento',
+    'stendino',
+    'asse-stiro',
+    'culla',
+    'sedia-vestiti',
+    'secretaire',
+    'valigia',
+    'scatoloni',
+    'lampada-stelo',
+  ],
+  cameretta: [
+    'cassapanca',
+    'mappamondo',
+    'scatoloni',
+    'sedia-vestiti',
+    'valigia',
+    'pianta',
+    'stendino',
+  ],
   bagno: ['stendino', 'pianta'],
-  officina: ['scatoloni', 'cassetta-patate', 'ventilatore', 'damigiane', 'lampada-stelo', 'valigia'],
-  corridoio: ['portaombrelli', 'scatoloni', 'cassapanca', 'scarpiera', 'vaso-grande', 'damigiane', 'passeggino'],
-  studio: ['mappamondo', 'secretaire', 'libreria', 'ventilatore', 'sedia-vestiti', 'scatoloni', 'pianta'],
+  officina: [
+    'scatoloni',
+    'cassetta-patate',
+    'ventilatore',
+    'damigiane',
+    'lampada-stelo',
+    'valigia',
+  ],
+  corridoio: [
+    'portaombrelli',
+    'scatoloni',
+    'cassapanca',
+    'scarpiera',
+    'vaso-grande',
+    'damigiane',
+    'passeggino',
+  ],
+  studio: [
+    'mappamondo',
+    'secretaire',
+    'libreria',
+    'ventilatore',
+    'sedia-vestiti',
+    'scatoloni',
+    'pianta',
+  ],
 };
 const WALL: Record<Kind, string[]> = {
   soggiorno: ['quadro', 'quadro', 'foto-famiglia', 'mensola-ricordi', 'cucu', 'specchio-parete'],
@@ -57,13 +122,26 @@ const TOPS: Record<string, readonly [number, number, number]> = {
 const PATH = 0.45;
 
 const hits = (a: Taken, b: Taken, m = 0.03) =>
-  a.u0 < b.u1 + m && a.u1 > b.u0 - m && a.v0 < b.v1 + m && a.v1 > b.v0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
+  a.u0 < b.u1 + m &&
+  a.u1 > b.u0 - m &&
+  a.v0 < b.v1 + m &&
+  a.v1 > b.v0 - m &&
+  a.y0 < b.y1 + m &&
+  a.y1 > b.y0 - m;
 /** distanza di un punto da un ingombro, in pianta */
-const away = (t: Taken, [u, v]: P2) => Math.hypot(Math.max(t.u0 - u, 0, u - t.u1), Math.max(t.v0 - v, 0, v - t.v1));
+const away = (t: Taken, [u, v]: P2) =>
+  Math.hypot(Math.max(t.u0 - u, 0, u - t.u1), Math.max(t.v0 - v, 0, v - t.v1));
 
 const cache = new Map<string, ReturnType<typeof assetBounds>>();
 /** ingombro di un asset piazzato col davanti verso `face` */
-export function footprint(id: string, u: number, v: number, face: Face, o: AssetOpts = {}, y = 0): Taken {
+export function footprint(
+  id: string,
+  u: number,
+  v: number,
+  face: Face,
+  o: AssetOpts = {},
+  y = 0,
+): Taken {
   const key = `${id}|${o.variant ?? ''}`;
   let b = cache.get(key);
   if (!b) cache.set(key, (b = assetBounds(id, { variant: o.variant })));
@@ -85,7 +163,8 @@ export function routeSamples(plan: Plan, step = 0.25): P2[] {
   for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1]!, pts[i]!];
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
-    for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+    for (let k = 0; k < n; k++)
+      out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   out.push(pts[pts.length - 1]!);
   return out;
@@ -93,7 +172,12 @@ export function routeSamples(plan: Plan, step = 0.25): P2[] {
 
 /** centro di ogni porta interna, col verso in cui la si attraversa */
 export const doorsOf = (plan: Plan): { at: P2; face: Face }[] =>
-  plan.walls.flatMap((w) => (w.gaps ?? []).map((g) => ({ at: (w.axis === 'u' ? [g, w.at] : [w.at, g]) as P2, face: (w.axis === 'u' ? 'v+' : 'u+') as Face })));
+  plan.walls.flatMap((w) =>
+    (w.gaps ?? []).map((g) => ({
+      at: (w.axis === 'u' ? [g, w.at] : [w.at, g]) as P2,
+      face: (w.axis === 'u' ? 'v+' : 'u+') as Face,
+    })),
+  );
 
 export interface FurnishDeps {
   plan: Plan;
@@ -128,13 +212,49 @@ export function furnishMore(d: FurnishDeps) {
     return { u0: u + du - r, u1: u + du + r, v0: v + dv - r, v1: v + dv + r, y0: 0, y1: 2 };
   });
   const windows: Taken[] = [
-    ...plan.windows.front.map((u) => ({ u0: u - 0.9, u1: u + 0.9, v0: d.front - 0.4, v1: d.front, y0: 0.8, y1: 2.6 })),
-    ...plan.windows.back.map((u) => ({ u0: u - 0.7, u1: u + 0.7, v0: d.back, v1: d.back + 0.4, y0: 0.8, y1: 2.3 })),
+    ...plan.windows.front.map((u) => ({
+      u0: u - 0.9,
+      u1: u + 0.9,
+      v0: d.front - 0.4,
+      v1: d.front,
+      y0: 0.8,
+      y1: 2.6,
+    })),
+    ...plan.windows.back.map((u) => ({
+      u0: u - 0.7,
+      u1: u + 0.7,
+      v0: d.back,
+      v1: d.back + 0.4,
+      y0: 0.8,
+      y1: 2.3,
+    })),
   ];
   const free = (t: Taken, r: Room) => {
-    if (t.u0 < r.u0 - 0.01 || t.u1 > r.u1 + 0.01 || t.v0 < r.v0 - 0.01 || t.v1 > r.v1 + 0.01) return false;
-    if (hits(t, ENTRY, 0) || windows.some((w) => hits(t, w, 0)) || taken.some((x) => hits(t, x, x.wall ? 0 : 0.03))) return false;
-    if (d.spots.some((s) => hits(t, { u0: s.u - 0.25, u1: s.u + 0.25, v0: s.v - 0.25, v1: s.v + 0.25, y0: s.y, y1: s.y + 0.45 }, 0))) return false;
+    if (t.u0 < r.u0 - 0.01 || t.u1 > r.u1 + 0.01 || t.v0 < r.v0 - 0.01 || t.v1 > r.v1 + 0.01)
+      return false;
+    if (
+      hits(t, ENTRY, 0) ||
+      windows.some((w) => hits(t, w, 0)) ||
+      taken.some((x) => hits(t, x, x.wall ? 0 : 0.03))
+    )
+      return false;
+    if (
+      d.spots.some((s) =>
+        hits(
+          t,
+          {
+            u0: s.u - 0.25,
+            u1: s.u + 0.25,
+            v0: s.v - 0.25,
+            v1: s.v + 0.25,
+            y0: s.y,
+            y1: s.y + 0.45,
+          },
+          0,
+        ),
+      )
+    )
+      return false;
     // appeso e sottile: sotto e davanti ci si passa (la bici invece sporge, e conta come un mobile)
     if (t.y0 > 1 && Math.min(t.u1 - t.u0, t.v1 - t.v0) < 0.25) return true;
     if (fronts.some((f) => hits(t, f, 0)) || path.some((p) => away(t, p) < PATH)) return false;
@@ -144,18 +264,43 @@ export function furnishMore(d: FurnishDeps) {
   const backed = (t: Taken, face: Face) => {
     const y = Math.min(1.5, (t.y0 + t.y1) / 2);
     const ends: P2[] =
-      face === 'u+' ? [[t.u0 - 0.1, t.v0], [t.u0 - 0.1, t.v1]]
-      : face === 'u-' ? [[t.u1 + 0.1, t.v0], [t.u1 + 0.1, t.v1]]
-      : face === 'v+' ? [[t.u0, t.v0 - 0.1], [t.u1, t.v0 - 0.1]]
-      : [[t.u0, t.v1 + 0.1], [t.u1, t.v1 + 0.1]];
+      face === 'u+'
+        ? [
+            [t.u0 - 0.1, t.v0],
+            [t.u0 - 0.1, t.v1],
+          ]
+        : face === 'u-'
+          ? [
+              [t.u1 + 0.1, t.v0],
+              [t.u1 + 0.1, t.v1],
+            ]
+          : face === 'v+'
+            ? [
+                [t.u0, t.v0 - 0.1],
+                [t.u1, t.v0 - 0.1],
+              ]
+            : [
+                [t.u0, t.v1 + 0.1],
+                [t.u1, t.v1 + 0.1],
+              ];
     ends.push([(ends[0]![0] + ends[1]![0]) / 2, (ends[0]![1] + ends[1]![1]) / 2]);
-    return ends.every(([u, v]) => taken.some((w) => w.wall && u >= w.u0 && u <= w.u1 && v >= w.v0 && v <= w.v1 && y >= w.y0 && y <= w.y1));
+    return ends.every(([u, v]) =>
+      taken.some(
+        (w) => w.wall && u >= w.u0 && u <= w.u1 && v >= w.v0 && v <= w.v1 && y >= w.y0 && y <= w.y1,
+      ),
+    );
   };
   const used = new Set<string>();
   const place = (id: string, r: Room, tries: number) => {
     const o: AssetOpts = {
       rnd,
-      colors: { legno: d.wood, stoffa: d.fabric(), coperta: d.fabric(), tovaglia: d.fabric(), cuscino: d.fabric() },
+      colors: {
+        legno: d.wood,
+        stoffa: d.fabric(),
+        coperta: d.fabric(),
+        tovaglia: d.fabric(),
+        cuscino: d.fabric(),
+      },
       variant: id === 'quadro' ? QUADRI[Math.floor(rnd() * QUADRI.length)] : undefined,
     };
     if (id === 'cassapanca') delete o.colors!.legno;
@@ -186,7 +331,8 @@ export function furnishMore(d: FurnishDeps) {
   };
   const some = (list: string[], r: Room, n: number, tries: number) => {
     const bag = list.filter((id) => id === 'quadro' || !used.has(id));
-    while (n > 0 && bag.length) if (place(bag.splice(Math.floor(rnd() * bag.length), 1)[0]!, r, tries)) n--;
+    while (n > 0 && bag.length)
+      if (place(bag.splice(Math.floor(rnd() * bag.length), 1)[0]!, r, tries)) n--;
   };
   for (const r of plan.rooms) {
     const area = (r.u1 - r.u0) * (r.v1 - r.v0);

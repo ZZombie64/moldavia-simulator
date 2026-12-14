@@ -67,7 +67,9 @@ export function createHeight(buildings: Building[]): HeightAt {
     flat *= smooth(away(x, z, CAR_HOME.pos[0] + 4, CAR_HOME.pos[2] - 1, 21, 3.6) / BLEND);
     if (flat === 0) return 0;
     // gobbe larghe del prato, più spesso in su che in giù
-    const n = Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13 - 0.7) + 0.6 * Math.sin(x * 0.07 - z * 0.09 + 2.1);
+    const n =
+      Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13 - 0.7) +
+      0.6 * Math.sin(x * 0.07 - z * 0.09 + 2.1);
     let h = 0.55 + n * 1.15;
     // le piazzole: piane alla loro quota
     const [nw, se] = PADS[(i * BLOCKS.length + j) % PADS.length]!;
@@ -117,14 +119,20 @@ export function buildTerrain(
           const y = heightAt(x, z);
           // sotto i palazzi un filo più giù: i pavimenti stanno a quota zero
           pos.push(x - ox, inside(x, z) ? -0.06 : y, z - oz);
-          up.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize();
+          up.set(
+            heightAt(x - e, z) - heightAt(x + e, z),
+            2 * e,
+            heightAt(x, z - e) - heightAt(x, z + e),
+          ).normalize();
           nor.push(up.x, up.y, up.z);
           uv.push(i / T, j / T);
           // dove è ripido spunta la terra; in cima l'erba è più bruciata dal sole
           const bare = smooth((1 - up.y - 0.012) / 0.05) * 0.55;
           const dry = Math.max(0, Math.min(1, y / 2.5)) * 0.14;
           for (let c = 0; c < 3; c++)
-            col.push(GRASS[c]! * (1 - bare) + DIRT[c]! * bare + (c === 0 ? dry : c === 1 ? dry * 0.6 : 0));
+            col.push(
+              GRASS[c]! * (1 - bare) + DIRT[c]! * bare + (c === 0 ? dry : c === 1 ? dry * 0.6 : 0),
+            );
           if (i < T && j < T) {
             const a = j * (T + 1) + i;
             idx.push(a, a + T + 1, a + 1, a + 1, a + T + 1, a + T + 2);
@@ -161,7 +169,14 @@ export function buildTerrain(
       const flat = i < N && !bumpy(i, j);
       if (flat && from < 0) from = i;
       if (!flat && from >= 0) {
-        ctx.phys.box((at(from) + at(i)) / 2, -0.5, at(j) + CELL / 2, ((i - from) * CELL) / 2, 0.5, CELL / 2);
+        ctx.phys.box(
+          (at(from) + at(i)) / 2,
+          -0.5,
+          at(j) + CELL / 2,
+          ((i - from) * CELL) / 2,
+          0.5,
+          CELL / 2,
+        );
         from = -1;
       }
       if (flat || i === N) continue;

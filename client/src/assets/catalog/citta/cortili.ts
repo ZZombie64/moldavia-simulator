@@ -67,7 +67,15 @@ export const CORTILI = defineAssets([
       k.cyl(0, 0.94, 0, 0.55, 0.02, C.black, { layer: 'decal' });
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2;
-        k.blob(Math.cos(a) * 0.7, 0.3 + (i % 3) * 0.2, Math.sin(a) * 0.7, 0.12, 0.09, 0.12, [0.68, 0.66, 0.58]);
+        k.blob(
+          Math.cos(a) * 0.7,
+          0.3 + (i % 3) * 0.2,
+          Math.sin(a) * 0.7,
+          0.12,
+          0.09,
+          0.12,
+          [0.68, 0.66, 0.58],
+        );
       }
       for (const z of [-0.85, 0.85]) k.post(0, 0, z, 0.07, 2.2, BLUE, { solid: true });
       // rullo con la corda, manovella e secchio
@@ -115,7 +123,8 @@ export const CORTILI = defineAssets([
       for (const x of [-0.75, 0.75]) k.block(x - 0.05, x + 0.05, 0, 0.7, -0.3, 0.3, C.darkWood);
       for (const z of [-0.8, 0.8]) {
         k.block(-0.9, 0.9, 0.4, 0.46, z - 0.15, z + 0.15, C.lightWood, { solid: true });
-        for (const x of [-0.7, 0.7]) k.block(x - 0.04, x + 0.04, 0, 0.4, z - 0.12, z + 0.12, C.darkWood);
+        for (const x of [-0.7, 0.7])
+          k.block(x - 0.04, x + 0.04, 0, 0.4, z - 0.12, z + 0.12, C.darkWood);
       }
       k.post(0.2, 0.76, 0.05, 0.09, 0.22, [0.35, 0.08, 0.12]);
       k.post(0.2, 0.98, 0.05, 0.03, 0.1, [0.35, 0.08, 0.12]);
@@ -136,7 +145,9 @@ export const CORTILI = defineAssets([
         for (let i = 0; i < 4; i++)
           k.box(1.575, 1.85 + i * 0.1, z, 0.02, 0.04, 0.9, C.black, { layer: 'decal' });
         for (let i = 0; i < 4; i++)
-          k.box(1.578, 1.2 + i * 0.07, z, 0.015, 0.07, 0.36 - i * 0.09, [0.9, 0.75, 0.15], { layer: 'decal' });
+          k.box(1.578, 1.2 + i * 0.07, z, 0.015, 0.07, 0.36 - i * 0.09, [0.9, 0.75, 0.15], {
+            layer: 'decal',
+          });
       }
       // isolatori sul tetto
       for (const z of [-0.8, 0, 0.8]) {
@@ -156,14 +167,17 @@ export const CORTILI = defineAssets([
       k.block(-2.6, 2.6, 0, 2.05, -1.45, 1.45, c, { solid: true });
       // tetto bombato e nervature
       k.box(0, 2.16, 0, 5.3, 0.1, 2.5, dark);
-      for (const s of [-1, 1]) k.box(0, 2.1, s * 1.35, 5.3, 0.08, 0.5, dark, { rot: [s * 0.35, 0, 0] });
+      for (const s of [-1, 1])
+        k.box(0, 2.1, s * 1.35, 5.3, 0.08, 0.5, dark, { rot: [s * 0.35, 0, 0] });
       for (let i = 0; i < 6; i++)
         for (const s of [-1, 1]) k.box(-2.2 + i * 0.88, 1, s * 1.47, 0.07, 1.95, 0.05, dark);
       // ante, lucchetto, ruggine in basso
       for (const s of [-1, 1]) k.block(2.6, 2.66, 0.08, 1.95, s * 0.03, s * 1.35, dark);
       k.box(2.7, 1.05, 0, 0.06, 0.14, 0.12, C.chrome);
       for (let i = 0; i < 3; i++)
-        k.box(2.665, 0.2 + k.rnd() * 0.2, -1 + i * 0.9, 0.01, 0.25, 0.4, C.rust, { layer: 'decal' });
+        k.box(2.665, 0.2 + k.rnd() * 0.2, -1 + i * 0.9, 0.01, 0.25, 0.4, C.rust, {
+          layer: 'decal',
+        });
     },
   },
   {
@@ -178,8 +192,10 @@ export const CORTILI = defineAssets([
       }
       k.cyl(0, 2, 0, 0.05, 3.1, WHITE, { rot: [RX, 0, 0] });
       // quel che resta della rete
-      for (let i = 0; i < 5; i++) k.box(-0.45, 1, -1.2 + i * 0.35, 0.012, 2.15, 0.012, WHITE, { rot: [0, 0, -0.42] });
-      for (let i = 0; i < 4; i++) k.box(-0.2 - i * 0.18, 1.6 - i * 0.4, -0.5, 0.012, 0.012, 1.9, WHITE);
+      for (let i = 0; i < 5; i++)
+        k.box(-0.45, 1, -1.2 + i * 0.35, 0.012, 2.15, 0.012, WHITE, { rot: [0, 0, -0.42] });
+      for (let i = 0; i < 4; i++)
+        k.box(-0.2 - i * 0.18, 1.6 - i * 0.4, -0.5, 0.012, 0.012, 1.9, WHITE);
     },
   },
   {
@@ -212,30 +228,73 @@ export const CORTILI = defineAssets([
         // file di rombi a onda, con gli uccelli sopra
         for (let r = 0; r < 5; r++)
           for (let i = 0; i < 9; i++)
-            tile(-3.2 + i * 0.8, 1 + r * 0.95 + Math.sin(i * 0.8 + r) * 0.35, 0.5, r % 2 ? T.bianco : T.verde, RX / 2);
-        for (const [z, y] of [[-1.8, 7], [0.4, 8], [2.2, 7.3]] as const)
-          for (const s of [-1, 1]) k.box(0.06, y, z + s * 0.4, 0.02, 0.22, 0.95, T.bianco, { ...D, rot: [s * -0.45, 0, 0] });
+            tile(
+              -3.2 + i * 0.8,
+              1 + r * 0.95 + Math.sin(i * 0.8 + r) * 0.35,
+              0.5,
+              r % 2 ? T.bianco : T.verde,
+              RX / 2,
+            );
+        for (const [z, y] of [
+          [-1.8, 7],
+          [0.4, 8],
+          [2.2, 7.3],
+        ] as const)
+          for (const s of [-1, 1])
+            k.box(0.06, y, z + s * 0.4, 0.02, 0.22, 0.95, T.bianco, {
+              ...D,
+              rot: [s * -0.45, 0, 0],
+            });
       } else if (k.variant === 'vite') {
         // un tralcio con le foglie e due grappoli di tessere
         k.box(0.06, 5, -0.2, 0.02, 8.2, 0.28, T.verde, { ...D, rot: [0.12, 0, 0] });
-        for (const [z, y] of [[-1.5, 7.8], [1.3, 8.3], [-1.9, 3.1], [1.9, 5.2]] as const) {
+        for (const [z, y] of [
+          [-1.5, 7.8],
+          [1.3, 8.3],
+          [-1.9, 3.1],
+          [1.9, 5.2],
+        ] as const) {
           tile(z, y, 1.3, T.verde, RX / 2);
           tile(z, y, 0.6, T.giallo, RX / 2, 0.075);
         }
-        for (const [z, y] of [[1.6, 3.9], [-1.7, 6.4]] as const)
+        for (const [z, y] of [
+          [1.6, 3.9],
+          [-1.7, 6.4],
+        ] as const)
           for (let r = 0; r < 4; r++)
             for (let i = 0; i < 4 - r; i++)
-              k.cyl(0.07, y - r * 0.5, z + (i - (3 - r) / 2) * 0.56, 0.25, 0.02, T.viola, { ...D, rot: [0, 0, RX] });
+              k.cyl(0.07, y - r * 0.5, z + (i - (3 - r) / 2) * 0.56, 0.25, 0.02, T.viola, {
+                ...D,
+                rot: [0, 0, RX],
+              });
       } else {
         // il sole coi raggi sopra i campi a strisce
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2;
-          k.box(0.06, 6.3 + Math.sin(a) * 2.2, Math.cos(a) * 2.2, 0.02, 0.28, 1.1, i % 2 ? T.giallo : T.rosso, { ...D, rot: [-a, 0, 0] });
+          k.box(
+            0.06,
+            6.3 + Math.sin(a) * 2.2,
+            Math.cos(a) * 2.2,
+            0.02,
+            0.28,
+            1.1,
+            i % 2 ? T.giallo : T.rosso,
+            { ...D, rot: [-a, 0, 0] },
+          );
         }
         k.cyl(0.07, 6.3, 0, 1.35, 0.02, T.giallo, { ...D, rot: [0, 0, RX] });
         k.cyl(0.085, 6.3, 0, 0.8, 0.02, T.rosso, { ...D, rot: [0, 0, RX] });
         for (let i = 0; i < 4; i++)
-          k.box(0.06, 0.7 + i * 0.62, 0, 0.02, 0.5, 7.2, [T.verde, T.giallo, T.rosso, T.verde][i]!, D);
+          k.box(
+            0.06,
+            0.7 + i * 0.62,
+            0,
+            0.02,
+            0.5,
+            7.2,
+            [T.verde, T.giallo, T.rosso, T.verde][i]!,
+            D,
+          );
       }
     },
   },

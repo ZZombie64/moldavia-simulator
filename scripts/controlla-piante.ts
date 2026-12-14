@@ -5,7 +5,14 @@
 import { CITY_SEED, apartmentId, mulberry32 } from '../shared/src';
 import { buildKit } from '../client/src/assets';
 import { buildApartment, type ApartmentInfo } from '../client/src/world/apartments/apartment';
-import { PLANS, balconyOf, planOf, type Face, type P2, type Plan } from '../client/src/world/apartments/apartmentPlans';
+import {
+  PLANS,
+  balconyOf,
+  planOf,
+  type Face,
+  type P2,
+  type Plan,
+} from '../client/src/world/apartments/apartmentPlans';
 import type { BuildContext } from '../client/src/world/context';
 import { StaticBatch } from '../client/src/world/batch';
 import { footprint, type Taken } from '../client/src/world/apartments/furnish';
@@ -23,7 +30,8 @@ const ctx = {
 } as unknown as BuildContext;
 
 /** mobili che stanno in mezzo alla stanza: non devono avere il muro dietro */
-const LOOSE = /^(tappeto$|tavolino|tavolo|sedia$|sgabello|lampada|lampadario|pila-roba|bombola|valigia|materasso|poltrona|paravento)/;
+const LOOSE =
+  /^(tappeto$|tavolino|tavolo|sedia$|sgabello|lampada|lampadario|pila-roba|bombola|valigia|materasso|poltrona|paravento)/;
 const problems = new Map<string, Set<string>>();
 let current = '';
 const bad = (what: string, apt: string) => {
@@ -39,7 +47,8 @@ const overlap = (a: Taken, b: Taken) =>
     Math.min(a.v1, b.v1) - Math.max(a.v0, b.v0),
     Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0),
   );
-const inside = (t: Taken, u: number, v: number, m = 0) => u > t.u0 - m && u < t.u1 + m && v > t.v0 - m && v < t.v1 + m;
+const inside = (t: Taken, u: number, v: number, m = 0) =>
+  u > t.u0 - m && u < t.u1 + m && v > t.v0 - m && v < t.v1 + m;
 const away = (t: Taken, u: number, v: number) =>
   Math.hypot(Math.max(t.u0 - u, 0, u - t.u1), Math.max(t.v0 - v, 0, v - t.v1));
 const BACK: Record<Face, P2> = { 'u+': [-1, 0], 'u-': [1, 0], 'v+': [0, -1], 'v-': [0, 1] };
@@ -52,7 +61,8 @@ function gapBehind(t: Taken, walls: Taken[]) {
     const u = du ? (du > 0 ? t.u1 : t.u0) : t.u0 + (t.u1 - t.u0) * k;
     const v = dv ? (dv > 0 ? t.v1 : t.v0) : t.v0 + (t.v1 - t.v0) * k;
     let d = 0;
-    while (d < 2 && !walls.some((w) => y > w.y0 && y < w.y1 && inside(w, u + du * d, v + dv * d))) d += 0.02;
+    while (d < 2 && !walls.some((w) => y > w.y0 && y < w.y1 && inside(w, u + du * d, v + dv * d)))
+      d += 0.02;
     worst = Math.max(worst, d);
   }
   return worst;
@@ -67,10 +77,18 @@ function support(items: Taken[], u: number, y: number, v: number) {
     const x = t.face === 'u+' ? du : t.face === 'u-' ? -du : t.face === 'v+' ? dv : -dv;
     const z = t.face === 'u+' || t.face === 'u-' ? dv : du;
     for (const p of buildKit(t.id, { ...t.opts, rnd: undefined }).parts) {
-      const half = p.shape === 'box' ? p.size.map((s) => s / 2) : [p.size[0], p.shape === 'sphere' ? p.size[1] : p.size[1] / 2, p.size[2]];
+      const half =
+        p.shape === 'box'
+          ? p.size.map((s) => s / 2)
+          : [p.size[0], p.shape === 'sphere' ? p.size[1] : p.size[1] / 2, p.size[2]];
       const up = ty + p.pos[1] + half[1]!;
       // destra e sinistra dipendono dal lato della scala: basta che torni da una parte
-      if (up < y + 0.07 && Math.abs(x - p.pos[0]) < half[0]! + 0.04 && [z, -z].some((q) => Math.abs(q - p.pos[2]) < half[2]! + 0.04)) top = Math.max(top, up);
+      if (
+        up < y + 0.07 &&
+        Math.abs(x - p.pos[0]) < half[0]! + 0.04 &&
+        [z, -z].some((q) => Math.abs(q - p.pos[2]) < half[2]! + 0.04)
+      )
+        top = Math.max(top, up);
     }
   }
   return top;
@@ -101,7 +119,10 @@ function reach(solid: Taken[], r = 0.32) {
     if (j < M) queue.push(k + N + 1);
   }
   const pts = [...seen].map((k) => at(k % (N + 1), Math.floor(k / (N + 1))));
-  return { pts, near: (u: number, v: number, d: number) => pts.some((p) => Math.hypot(p[0] - u, p[1] - v) < d) };
+  return {
+    pts,
+    near: (u: number, v: number, d: number) => pts.some((p) => Math.hypot(p[0] - u, p[1] - v) < d),
+  };
 }
 
 const FURN = { bed: 'letto', sofa: 'divano', hide: 'armadio' } as const;
@@ -116,27 +137,37 @@ function check(apt: ApartmentInfo, plan: Plan) {
       const g = gapBehind(t, walls);
       if (g > 0.14) bad(`${name}: ${g.toFixed(2)} m dal muro`, id);
     }
-    for (const w of walls) if (overlap(t, w) > 0.03) bad(`${name}: entra nel muro di ${overlap(t, w).toFixed(2)}`, id);
+    for (const w of walls)
+      if (overlap(t, w) > 0.03) bad(`${name}: entra nel muro di ${overlap(t, w).toFixed(2)}`, id);
     const windows = [
       ...plan.windows.front.map((u) => ({ u0: u - 0.6, u1: u + 0.6, v0: 5.4, v1: 5.75 })),
       ...plan.windows.back.map((u) => ({ u0: u - 0.6, u1: u + 0.6, v0: -5.75, v1: -5.4 })),
     ];
     // anche un tappeto sottile: conta quanto vetro copre, non quanto è spesso
     const flat = (x: Taken): Taken => ({ ...x, v0: x.v0 - 0.5, v1: x.v1 + 0.5 });
-    for (const w of windows) if (t.v0 < w.v1 && t.v1 > w.v0 && overlap(flat(t), flat({ ...w, y0: 0.85, y1: 2.15 })) > 0.28) bad(`${name}: davanti a una finestra`, id);
+    for (const w of windows)
+      if (t.v0 < w.v1 && t.v1 > w.v0 && overlap(flat(t), flat({ ...w, y0: 0.85, y1: 2.15 })) > 0.28)
+        bad(`${name}: davanti a una finestra`, id);
     // i vani delle porte
     for (const w of plan.walls)
       for (const g of w.gaps ?? []) {
-        const d: Taken = w.axis === 'u' ? { u0: g - 0.45, u1: g + 0.45, v0: w.at - 0.45, v1: w.at + 0.45, y0: 0, y1: 2 } : { u0: w.at - 0.45, u1: w.at + 0.45, v0: g - 0.45, v1: g + 0.45, y0: 0, y1: 2 };
+        const d: Taken =
+          w.axis === 'u'
+            ? { u0: g - 0.45, u1: g + 0.45, v0: w.at - 0.45, v1: w.at + 0.45, y0: 0, y1: 2 }
+            : { u0: w.at - 0.45, u1: w.at + 0.45, v0: g - 0.45, v1: g + 0.45, y0: 0, y1: 2 };
         if (overlap(t, d) > 0.02) bad(`${name}: davanti a una porta`, id);
       }
-    if (overlap(t, { u0: 0.25, u1: 1.35, v0: 4.5, v1: 5.5, y0: 0, y1: 2 }) > 0.02) bad(`${name}: davanti all'ingresso`, id);
+    if (overlap(t, { u0: 0.25, u1: 1.35, v0: 4.5, v1: 5.5, y0: 0, y1: 2 }) > 0.02)
+      bad(`${name}: davanti all'ingresso`, id);
   }
   for (let i = 0; i < items.length; i++)
     for (let j = i + 1; j < items.length; j++) {
       const o = overlap(items[i]!, items[j]!);
       if (o > 0.03 && !(/sgabello|^sedia$/.test(items[i]!.id! + items[j]!.id!) && o < 0.35))
-        bad(`${items[i]!.id} e ${items[j]!.id} si toccano per ${o.toFixed(2)} (${items[j]!.at![0].toFixed(2)}, ${items[j]!.at![2].toFixed(2)})`, id);
+        bad(
+          `${items[i]!.id} e ${items[j]!.id} si toccano per ${o.toFixed(2)} (${items[j]!.at![0].toFixed(2)}, ${items[j]!.at![2].toFixed(2)})`,
+          id,
+        );
     }
   // la roba da rubare appoggia su qualcosa
   const local = (p: { x: number; y: number; z: number }) => {
@@ -149,8 +180,13 @@ function check(apt: ApartmentInfo, plan: Plan) {
     const [u, y, v] = local(s.pos);
     if (s.kind !== 'carpet') {
       const d = y - support(items, u, y, v);
-      if (d > 0.06) bad(`roba sospesa di ${d.toFixed(2)} m (${u.toFixed(2)}, ${y.toFixed(2)}, ${v.toFixed(2)})`, id);
-    } else if (!walls.some((w) => inside(w, u, v, 0.16) && w.y1 > 2)) bad(`tappeto da rubare senza muro (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
+      if (d > 0.06)
+        bad(
+          `roba sospesa di ${d.toFixed(2)} m (${u.toFixed(2)}, ${y.toFixed(2)}, ${v.toFixed(2)})`,
+          id,
+        );
+    } else if (!walls.some((w) => inside(w, u, v, 0.16) && w.y1 > 2))
+      bad(`tappeto da rubare senza muro (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
     if (!r.near(u, v, 1.5)) bad(`roba irraggiungibile (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
   }
   const balcony = balconyOf(id);
@@ -185,40 +221,81 @@ function check(apt: ApartmentInfo, plan: Plan) {
   spot('cuccia', ...plan.dog, 0.4);
   // posti chiusi, nascondiglio, telefono
   for (const [k, m] of Object.entries(plan.secrets)) {
-    const t: Taken = { ...footprint(k, ...(m.at as [number, number]), m.face!), id: k, face: m.face };
+    const t: Taken = {
+      ...footprint(k, ...(m.at as [number, number]), m.face!),
+      id: k,
+      face: m.face,
+    };
     if (gapBehind(t, walls) > 0.14) bad(`${k}: ${gapBehind(t, walls).toFixed(2)} m dal muro`, id);
-    for (const x of [...walls, ...items]) if (overlap(t, x) > 0.03) bad(`${k} tocca ${x.id ?? 'un muro'} per ${overlap(t, x).toFixed(2)}`, id);
+    for (const x of [...walls, ...items])
+      if (overlap(t, x) > 0.03)
+        bad(`${k} tocca ${x.id ?? 'un muro'} per ${overlap(t, x).toFixed(2)}`, id);
     const front = [m.at[0] - BACK[m.face!][0] * 0.65, m.at[1] - BACK[m.face!][1] * 0.65] as const;
     if (!r.near(front[0], front[1], 0.4)) bad(`${k} irraggiungibile`, id);
     for (let i = 1; i < pts.length; i++)
-      for (let q = 0; q <= 20; q++) if (away(t, pts[i - 1]![0] + ((pts[i]![0] - pts[i - 1]![0]) * q) / 20, pts[i - 1]![1] + ((pts[i]![1] - pts[i - 1]![1]) * q) / 20) < 0.24) { bad(`${k} sul giro`, id); q = 99; }
+      for (let q = 0; q <= 20; q++)
+        if (
+          away(
+            t,
+            pts[i - 1]![0] + ((pts[i]![0] - pts[i - 1]![0]) * q) / 20,
+            pts[i - 1]![1] + ((pts[i]![1] - pts[i - 1]![1]) * q) / 20,
+          ) < 0.24
+        ) {
+          bad(`${k} sul giro`, id);
+          q = 99;
+        }
   }
   for (const [k, what] of Object.entries(FURN)) {
     const m = plan[k as keyof typeof FURN];
-    if (!items.some((t) => t.id === what && t.face === m.face && Math.hypot(t.at![0] - m.at[0], t.at![2] - m.at[1]) < 0.06)) bad(`${k}: lì non c'è il suo ${what}`, id);
+    if (
+      !items.some(
+        (t) =>
+          t.id === what &&
+          t.face === m.face &&
+          Math.hypot(t.at![0] - m.at[0], t.at![2] - m.at[1]) < 0.06,
+      )
+    )
+      bad(`${k}: lì non c'è il suo ${what}`, id);
   }
   const ph = plan.phone;
-  const t: Taken = { ...footprint('telefono-muro', ph.at[0], ph.at[1], ph.face!), id: 'telefono-muro', face: ph.face };
+  const t: Taken = {
+    ...footprint('telefono-muro', ph.at[0], ph.at[1], ph.face!),
+    id: 'telefono-muro',
+    face: ph.face,
+  };
   if (gapBehind(t, walls) > 0.06) bad(`telefono: ${gapBehind(t, walls).toFixed(2)} m dal muro`, id);
-  for (const x of [...walls, ...items]) if (overlap(t, x) > 0.02) bad(`telefono tocca ${x.id ?? 'un muro'}`, id);
+  for (const x of [...walls, ...items])
+    if (overlap(t, x) > 0.02) bad(`telefono tocca ${x.id ?? 'un muro'}`, id);
   const [pu, pv] = [ph.at[0] - BACK[ph.face!][0] * 0.5, ph.at[1] - BACK[ph.face!][1] * 0.5];
   if (!r.near(pu, pv, 0.25)) bad('telefono irraggiungibile', id);
-  if (!pts.some((p) => clear([pu, pv], p, 0.21) === null)) bad('al telefono non si arriva dal giro', id);
-  if (Math.hypot(ph.at[0] - 0.25, ph.at[1] - 5) < 3) bad('telefono troppo vicino all\'ingresso', id);
+  if (!pts.some((p) => clear([pu, pv], p, 0.21) === null))
+    bad('al telefono non si arriva dal giro', id);
+  if (Math.hypot(ph.at[0] - 0.25, ph.at[1] - 5) < 3) bad("telefono troppo vicino all'ingresso", id);
   return { r, items, walls };
 }
 
 function draw(apt: ApartmentInfo, plan: Plan, c: ReturnType<typeof check>) {
-  console.log(`\n== ${plan.name} (${apt.id}) ==   u →, v ↓ verso il fondo; ingresso in alto a sinistra`);
+  console.log(
+    `\n== ${plan.name} (${apt.id}) ==   u →, v ↓ verso il fondo; ingresso in alto a sinistra`,
+  );
   const names = new Map<string, string>();
   for (let v = 5.9; v > -5.95; v -= 0.2) {
     let line = '';
     for (let u = 0.15; u < 6.95; u += 0.1) {
       const w = c.walls.some((t) => t.y0 < 1 && inside(t, u, v));
       const t = c.items.filter((x) => x.y0 < 1.5 && inside(x, u, v)).pop();
-      if (t && !names.has(t.id!)) names.set(t.id!, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[names.size]!);
+      if (t && !names.has(t.id!))
+        names.set(t.id!, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[names.size]!);
       const route = plan.route.findIndex((p) => Math.hypot(p[0] - u, p[1] - v) < 0.11);
-      line += w ? '█' : route >= 0 ? String(route % 10) : t ? names.get(t.id!) : c.r.near(u, v, 0.08) ? '·' : ' ';
+      line += w
+        ? '█'
+        : route >= 0
+          ? String(route % 10)
+          : t
+            ? names.get(t.id!)
+            : c.r.near(u, v, 0.08)
+              ? '·'
+              : ' ';
     }
     console.log(line);
   }
@@ -236,7 +313,16 @@ layout(mulberry32(CITY_SEED)).forEach((b, bi) => {
       const plan = planOf(id);
       if (only && plan.name !== only) continue;
       current = plan.name;
-      const apt = buildApartment(ctx, { id, side, wallX: b.x + door + side * 1.4, bz: b.z, y: fl * 2.8, fz: b.d / 2, top: b.floors * 2.8 + 0.4, outer: b.color });
+      const apt = buildApartment(ctx, {
+        id,
+        side,
+        wallX: b.x + door + side * 1.4,
+        bz: b.z,
+        y: fl * 2.8,
+        fz: b.d / 2,
+        top: b.floors * 2.8 + 0.4,
+        outer: b.color,
+      });
       const c = check(apt, plan);
       count++;
       if (verbose && !drawn.has(plan.name)) {

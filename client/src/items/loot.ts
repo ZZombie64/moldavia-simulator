@@ -66,7 +66,11 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   return rollApartment(lootSeed, apt.id).items.map((it) => {
     if (it.secret) {
       const at = apt.secrets[it.secret];
-      const home = { pos: secretSpot(at, it.secret, it.spot), yaw: at.yaw + Math.PI / 2, inPlace: false };
+      const home = {
+        pos: secretSpot(at, it.secret, it.spot),
+        yaw: at.yaw + Math.PI / 2,
+        inPlace: false,
+      };
       return { id: it.id, kind: it.kind, apt: apt.id, secret: it.secret, home, obj: null };
     }
     const cells = shapeCells(ITEMS[it.kind].shape).length;
@@ -95,7 +99,12 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   });
 }
 
-export function createLoot(scene: THREE.Scene, phys: Physics, apartments: ApartmentInfo[], isOpen: (building: number) => boolean) {
+export function createLoot(
+  scene: THREE.Scene,
+  phys: Physics,
+  apartments: ApartmentInfo[],
+  isOpen: (building: number) => boolean,
+) {
   const doors = new Map<string, Door>();
   const items = new Map<string, LootItem>();
   const byApt = new Map<string, LootItem[]>();
@@ -122,7 +131,8 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
   const show = (it: LootItem, state: ItemState | undefined) => {
     const visible = state
       ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
-      : world?.openDoors.includes(it.apt) && (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`));
+      : world?.openDoors.includes(it.apt) &&
+        (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`));
     if (it.obj) {
       it.obj.removeFromParent();
       it.obj = null;
@@ -228,7 +238,8 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
     },
     /** un posto chiuso appena aperto: compare quello che c'è dentro */
     onOpened(apt: string) {
-      for (const it of byApt.get(apt) ?? []) if (it.secret && !it.obj) show(it, world?.items[it.id]);
+      for (const it of byApt.get(apt) ?? [])
+        if (it.secret && !it.obj) show(it, world?.items[it.id]);
     },
     onItem(id: string, state: ItemState | null) {
       const it = items.get(id);

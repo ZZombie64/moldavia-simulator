@@ -47,12 +47,18 @@ export function mountTapes(app: Express, rooms: Map<string, Room>) {
     }
     // solo dopo il controllo si accettano i megabyte
     body(req, res, (err?: unknown) => {
-      if (err) return void res.status(413).json({ error: `Troppo grande: al massimo ${TAPE_MAX_MB} MB.` });
+      if (err)
+        return void res.status(413).json({ error: `Troppo grande: al massimo ${TAPE_MAX_MB} MB.` });
       const type = Buffer.isBuffer(req.body) ? audioType(req.body) : null;
-      if (!type) return void res.status(415).json({ error: 'Non sembra una canzone: prova con un MP3.' });
+      if (!type)
+        return void res.status(415).json({ error: 'Non sembra una canzone: prova con un MP3.' });
       let name = 'senza titolo';
       try {
-        name = decodeURIComponent(req.get('x-name') ?? '').replace(/\.\w{1,5}$/, '').trim().slice(0, 60) || name;
+        name =
+          decodeURIComponent(req.get('x-name') ?? '')
+            .replace(/\.\w{1,5}$/, '')
+            .trim()
+            .slice(0, 60) || name;
       } catch {
         // nome storto: resta senza titolo
       }
@@ -68,7 +74,11 @@ export function mountTapes(app: Express, rooms: Map<string, Room>) {
   app.get('/api/tape/:id', (req, res) => {
     const t = tapes.get(req.params.id);
     if (!t) return void res.status(404).end();
-    res.set({ 'Content-Type': t.type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600' });
+    res.set({
+      'Content-Type': t.type,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, max-age=3600',
+    });
     res.end(t.body);
   });
 }

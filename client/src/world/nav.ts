@@ -37,7 +37,8 @@ export function createNav(city: City, phys: Physics) {
       if (prevTop >= 0) link(prevTop, land);
       for (const apt of city.apartments) {
         const d = apt.doorCenter;
-        if (Math.abs(d.y - 1 - y) > 0.5 || Math.abs(d.x - s.x) > 3 || Math.abs(d.z - Z(5.0)) > 1) continue;
+        if (Math.abs(d.y - 1 - y) > 0.5 || Math.abs(d.x - s.x) > 3 || Math.abs(d.z - Z(5.0)) > 1)
+          continue;
         // dentro si segue il giro della pianta: passa per tutte le stanze, lontano dai mobili
         const adOut = add(s.x + apt.side * 0.85, y, Z(5.0));
         let prev = add(d.x + apt.side * 0.8, y, Z(5.0));
@@ -70,7 +71,8 @@ export function createNav(city: City, phys: Physics) {
   link(bi, bc);
 
   const onGround = (x: number, z: number) => new THREE.Vector3(x, city.heightAt(x, z), z);
-  const outdoor = (p: THREE.Vector3) => p.y < city.heightAt(p.x, p.z) + 1.5 && !city.inBuilding(p.x, p.z);
+  const outdoor = (p: THREE.Vector3) =>
+    p.y < city.heightAt(p.x, p.z) + 1.5 && !city.inBuilding(p.x, p.z);
 
   // ---- fuori: griglia A* attorno ai palazzi ----
   const CELL = 1.5;
@@ -380,7 +382,10 @@ export function createNav(city: City, phys: Physics) {
     wander(p: THREE.Vector3, radius: number) {
       if (outdoor(p)) {
         for (let k = 0; k < 8; k++) {
-          const q = onGround(p.x + (Math.random() - 0.5) * radius * 2, p.z + (Math.random() - 0.5) * radius * 2);
+          const q = onGround(
+            p.x + (Math.random() - 0.5) * radius * 2,
+            p.z + (Math.random() - 0.5) * radius * 2,
+          );
           if (!city.inBuilding(q.x, q.z)) return q;
         }
         return p.clone();

@@ -134,7 +134,8 @@ function makeRooms(c: AudioContext) {
       // i rimbalzi secchi sulle facciate
       for (const [at, g] of slaps) {
         const i0 = Math.floor((at + ch * 0.011) * c.sampleRate);
-        for (let i = 0; i < 900 && i0 + i < n; i++) d[i0 + i]! += (Math.random() * 2 - 1) * g * Math.exp(-i / 260);
+        for (let i = 0; i < 900 && i0 + i < n; i++)
+          d[i0 + i]! += (Math.random() * 2 - 1) * g * Math.exp(-i / 260);
       }
     }
     const conv = c.createConvolver();
@@ -143,8 +144,17 @@ function makeRooms(c: AudioContext) {
     return conv;
   };
   rooms = {
-    inside: make(0.7, 9, 0.35, [[0.012, 0.5], [0.021, 0.4], [0.034, 0.3]]),
-    outside: make(2.8, 2.1, 0.72, [[0.17, 0.35], [0.33, 0.26], [0.52, 0.18], [0.86, 0.1]]),
+    inside: make(0.7, 9, 0.35, [
+      [0.012, 0.5],
+      [0.021, 0.4],
+      [0.034, 0.3],
+    ]),
+    outside: make(2.8, 2.1, 0.72, [
+      [0.17, 0.35],
+      [0.33, 0.26],
+      [0.52, 0.18],
+      [0.86, 0.1],
+    ]),
   };
 }
 const curves = new Map<number, Float32Array<ArrayBuffer>>();
@@ -163,7 +173,12 @@ const curve = (drive: number) => {
  * Uscita di uno sparo: distorsione, poi la distanza (acuti che si perdono, ritardo del suono) e l'eco
  * del posto in cui si spara. Restituisce dove collegare gli strati e quando farli partire.
  */
-function blastBus(pos: [number, number, number] | null | undefined, range: number, indoor: boolean, drive: number) {
+function blastBus(
+  pos: [number, number, number] | null | undefined,
+  range: number,
+  indoor: boolean,
+  drive: number,
+) {
   const d = out(pos, range);
   if (!d) return null;
   const c = ctx!;
@@ -183,7 +198,10 @@ function blastBus(pos: [number, number, number] | null | undefined, range: numbe
   // l'eco passa dalla stessa distanza del colpo: si spegne con lei
   const wet = c.createGain();
   wet.gain.value = pos ? Math.pow(1 - dist / range, 1.5) : 1;
-  far.connect(send).connect(wet).connect(indoor ? rooms.inside : rooms.outside);
+  far
+    .connect(send)
+    .connect(wet)
+    .connect(indoor ? rooms.inside : rooms.outside);
   if (indoor) {
     // un po' esce dalle finestre
     const leak = c.createGain();
@@ -193,7 +211,15 @@ function blastBus(pos: [number, number, number] | null | undefined, range: numbe
   return { bus, mech: d, t: c.currentTime + Math.min(0.5, dist / 340) };
 }
 /** rumore il cui filtro scende di colpo: lo schiocco che diventa tuono */
-function sweep(dest: AudioNode, t0: number, dur: number, f0: number, f1: number, q: number, gain: number) {
+function sweep(
+  dest: AudioNode,
+  t0: number,
+  dur: number,
+  f0: number,
+  f1: number,
+  q: number,
+  gain: number,
+) {
   const c = ctx!;
   const src = c.createBufferSource();
   src.buffer = noiseBuf;
@@ -231,7 +257,8 @@ export const sfx = {
     const d = out(pos, 16);
     if (!d) return;
     const t = ctx!.currentTime;
-    for (let i = 0; i < 4; i++) noise(d, t + i * 0.05 + Math.random() * 0.03, 0.07, 4500 + Math.random() * 2500, 9, 0.4);
+    for (let i = 0; i < 4; i++)
+      noise(d, t + i * 0.05 + Math.random() * 0.03, 0.07, 4500 + Math.random() * 2500, 9, 0.4);
   },
   /** la scossa */
   zap(pos?: [number, number, number]) {
@@ -488,7 +515,10 @@ export const sfx = {
     tone(bus, t, 0.035, 1150, 260, 0.5, 'triangle');
     if (!pos) {
       // carrello: indietro, avanti
-      for (const [dt, f, g] of [[0.055, 3400, 0.3], [0.1, 2500, 0.38]] as const) {
+      for (const [dt, f, g] of [
+        [0.055, 3400, 0.3],
+        [0.1, 2500, 0.38],
+      ] as const) {
         noise(mech, t + dt, 0.028, f, 4, g);
         tone(mech, t + dt, 0.05, f * 0.62, f * 0.55, 0.035, 'triangle');
       }
@@ -505,7 +535,8 @@ export const sfx = {
     tone(bus, t, 0.42, 128, 25, 2.1);
     tone(bus, t + 0.018, 0.3, 74, 30, 1.3, 'triangle');
     tone(bus, t, 0.05, 820, 150, 0.8, 'triangle');
-    for (let i = 0; i < 7; i++) noise(mech, t + 0.06 + Math.random() * 0.13, 0.03, 2200 + Math.random() * 3000, 3, 0.14);
+    for (let i = 0; i < 7; i++)
+      noise(mech, t + 0.06 + Math.random() * 0.13, 0.03, 2200 + Math.random() * 3000, 3, 0.14);
   },
   /** il colpo che arriva: intonaco che salta, o metallo che fischia */
   impact(pos: [number, number, number], metal: boolean) {
@@ -514,7 +545,16 @@ export const sfx = {
     const t = ctx!.currentTime + 0.02;
     noise(d, t, 0.06, metal ? 4200 : 1700, 1.5, 0.8);
     if (metal) tone(d, t, 0.5, 3100 + Math.random() * 900, 900, 0.12, 'triangle');
-    else for (let i = 0; i < 5; i++) noise(d, t + 0.08 + i * 0.06 + Math.random() * 0.04, 0.04, 1200 + Math.random() * 1800, 3, 0.16);
+    else
+      for (let i = 0; i < 5; i++)
+        noise(
+          d,
+          t + 0.08 + i * 0.06 + Math.random() * 0.04,
+          0.04,
+          1200 + Math.random() * 1800,
+          3,
+          0.16,
+        );
   },
   /** un bossolo che tintinna per terra (quelli della doppietta sono di cartone: fanno toc) */
   casing(pos: [number, number, number], card: boolean) {
@@ -535,7 +575,15 @@ export const sfx = {
     const d = out();
     if (!d) return;
     const t = ctx!.currentTime;
-    for (const [dt, f, g] of shotgun ? ([[0, 1500, 0.35], [0.16, 1300, 0.4]] as const) : ([[0.02, 2600, 0.35], [0.15, 1900, 0.5]] as const)) {
+    for (const [dt, f, g] of shotgun
+      ? ([
+          [0, 1500, 0.35],
+          [0.16, 1300, 0.4],
+        ] as const)
+      : ([
+          [0.02, 2600, 0.35],
+          [0.15, 1900, 0.5],
+        ] as const)) {
       noise(d, t + dt, 0.05, f, 3, g);
       tone(d, t + dt, 0.05, f * 0.7, f * 0.5, 0.06, 'square');
     }
@@ -752,7 +800,11 @@ export function speaker(el: HTMLAudioElement) {
       const dx = pos[0] - listener.x,
         dz = pos[2] - listener.z;
       const dist = Math.hypot(dx, pos[1] - listener.y, dz);
-      g.gain.setTargetAtTime(Math.pow(Math.max(0, 1 - dist / range), 2) * (0.35 + 0.5 * open), t, 0.1);
+      g.gain.setTargetAtTime(
+        Math.pow(Math.max(0, 1 - dist / range), 2) * (0.35 + 0.5 * open),
+        t,
+        0.1,
+      );
       lp.frequency.setTargetAtTime(500 + 7000 * open, t, 0.1);
       const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
       pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.1);
@@ -783,31 +835,38 @@ export function createRadio() {
   const HORA: Record<string, { mel: string; chords: number[]; minor: boolean[] }> = {
     intro: {
       mel: '0 . 7 . 12 . 7 . 0 . 7 . 12 . 7 . 0 . 7 . 12 . 14 15 14 12 10 9 7 - . .',
-      chords: [0, 0, 0, -5], minor: [true, true, true, false],
+      chords: [0, 0, 0, -5],
+      minor: [true, true, true, false],
     },
     a: {
       mel: '7 - 12 - 10 9 7 6 7 - 9 7 6 3 2 0 2 - 3 6 7 9 10 9 7 - - 6 7 - . .',
-      chords: [0, 0, 2, 0], minor: [true, true, false, true],
+      chords: [0, 0, 2, 0],
+      minor: [true, true, false, true],
     },
     a2: {
       mel: '7 - 12 - 10 9 7 6 7 - 9 7 6 3 2 0 2 3 6 7 6 3 2 -1 0 - - - 0 - . .',
-      chords: [0, 0, 2, 0], minor: [true, true, false, true],
+      chords: [0, 0, 2, 0],
+      minor: [true, true, false, true],
     },
     b: {
       mel: '15 - - 14 12 - 10 12 14 - 12 10 7 - - - 10 - - 9 7 - 6 7 9 - 7 6 2 - - -',
-      chords: [3, -2, 3, 2], minor: [false, false, false, false],
+      chords: [3, -2, 3, 2],
+      minor: [false, false, false, false],
     },
     b2: {
       mel: '15 - - 14 12 - 10 12 14 - 12 10 7 - - - 9 - 7 6 3 - 2 -1 0 - - - - - . .',
-      chords: [3, -2, -5, 0], minor: [false, false, false, true],
+      chords: [3, -2, -5, 0],
+      minor: [false, false, false, true],
     },
     c: {
       mel: '0 3 7 12 7 3 0 3 2 6 9 14 9 6 2 6 3 7 10 15 14 12 10 9 7 9 6 7 3 6 2 3',
-      chords: [0, 2, 3, -5], minor: [true, false, false, false],
+      chords: [0, 2, 3, -5],
+      minor: [true, false, false, false],
     },
     c2: {
       mel: '0 3 7 12 7 3 0 3 2 6 9 14 9 6 2 6 12 10 9 7 6 3 2 -1 0 . 12 . 0 . . .',
-      chords: [0, 2, -5, 0], minor: [true, false, false, true],
+      chords: [0, 2, -5, 0],
+      minor: [true, false, false, true],
     },
   };
   const HORA_FORM = 'intro a a2 a a2 b b2 b b2 c c2 c c2 a a2'.split(' ');
@@ -918,7 +977,11 @@ export function createRadio() {
     g.gain.linearRampToValueAtTime(gain, t + 0.04);
     g.gain.setValueAtTime(gain, t + dur * 0.75);
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    for (const [ff, q, k] of [[780, 7, 1], [1250, 9, 0.6], [2700, 10, 0.25]] as const) {
+    for (const [ff, q, k] of [
+      [780, 7, 1],
+      [1250, 9, 0.6],
+      [2700, 10, 0.25],
+    ] as const) {
       const bp = c.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.value = ff;
@@ -1009,10 +1072,12 @@ export function createRadio() {
         kick(t);
       }
       if (i % 4 === 2) {
-        for (const semi of [0, p.minor[bar] ? 3 : 4, 7]) note(t, hz(293.66, root + semi), beat * 0.9, 0.035, 'sawtooth', 0.006);
+        for (const semi of [0, p.minor[bar] ? 3 : 4, 7])
+          note(t, hz(293.66, root + semi), beat * 0.9, 0.035, 'sawtooth', 0.006);
         snare(t);
       }
-      if (name !== 'intro') note(t, hz(587.3, root + [0, 7, 12, 7][i % 4]!), beat * 0.6, 0.022, 'triangle');
+      if (name !== 'intro')
+        note(t, hz(587.3, root + [0, 7, 12, 7][i % 4]!), beat * 0.6, 0.022, 'triangle');
       return beat;
     }
     return 0.1;
@@ -1045,7 +1110,12 @@ export function createRadio() {
      * station: 0 spenta · pos: null = sei in macchina, altrimenti dove sta la macchina ·
      * open: quanto sono aperti i finestrini (da fuori si sente di più)
      */
-    set(st: number, pos: [number, number, number] | null, open: number, now: () => number = Date.now) {
+    set(
+      st: number,
+      pos: [number, number, number] | null,
+      open: number,
+      now: () => number = Date.now,
+    ) {
       if (!ctx) return;
       clock = now;
       if (!nodes) build();

@@ -60,25 +60,25 @@ dal terzo lo stetoscopio.
 Si comincia **senza borse**: due tasche e la tasca interna. All'armadio del garage, di giorno, si compra coi soldi
 della cassa; la roba è del giocatore e resta fra le notti (il reset porta via tutto, vestiti compresi).
 
-| Cosa | Prezzi (lei) | Effetto |
-| ---- | ------------ | ------- |
-| Borse | 100 / 400 / 750 / 1400 | sacchetto, poi sempre più grandi |
-| Cintura | 160 / 560 | 3 e poi 4 attrezzi invece di 2 |
-| Suole | 190 / 475 / 1000 | passi più silenziosi |
-| Canne mozze (Armato) | 900, dal grado 2 | vedi «Armi» |
-| Vestiti | per capo | solo bellezza |
+| Cosa                 | Prezzi (lei)           | Effetto                          |
+| -------------------- | ---------------------- | -------------------------------- |
+| Borse                | 100 / 400 / 750 / 1400 | sacchetto, poi sempre più grandi |
+| Cintura              | 160 / 560              | 3 e poi 4 attrezzi invece di 2   |
+| Suole                | 190 / 475 / 1000       | passi più silenziosi             |
+| Canne mozze (Armato) | 900, dal grado 2       | vedi «Armi»                      |
+| Vestiti              | per capo               | solo bellezza                    |
 
 Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa cosa a mani nude; con tutt'e due fa prima.
 
-| Attrezzo | Lei | Serve per | Oppure |
-| -------- | --- | --------- | ------ |
-| Pinze | 75 | disarmare fili, corrente, tagliole, mine | Scassinatore |
-| Piede di porco | 110 | bauli; porte blindate ×0,65 | Forte |
-| Chiave a tubo | 90 | tubi di rame | Autista |
-| Salame | 60 | farsi amico il cane | Fred |
-| Scotch da pacchi | 80 | legare chi è a terra o con le mani in alto | — |
-| Tagliavetro | 225 | vetrine | Fred |
-| Stetoscopio | 525 | casseforti | Scassinatore |
+| Attrezzo         | Lei | Serve per                                  | Oppure       |
+| ---------------- | --- | ------------------------------------------ | ------------ |
+| Pinze            | 75  | disarmare fili, corrente, tagliole, mine   | Scassinatore |
+| Piede di porco   | 110 | bauli; porte blindate ×0,65                | Forte        |
+| Chiave a tubo    | 90  | tubi di rame                               | Autista      |
+| Salame           | 60  | farsi amico il cane                        | Fred         |
+| Scotch da pacchi | 80  | legare chi è a terra o con le mani in alto | —            |
+| Tagliavetro      | 225 | vetrine                                    | Fred         |
+| Stetoscopio      | 525 | casseforti                                 | Scassinatore |
 
 **Posti chiusi** negli appartamenti: baule (25%), tubi (35%), vetrina (20%), cassaforte (12%). Senza attrezzo né
 ruolo si vedono ma non si aprono: lo dice la scritta.
@@ -128,6 +128,7 @@ La milizia insegue anche in macchina (vedi Rumore e allerta).
 Rifatta una seconda volta su un'immagine di riferimento generata apposta (dicembre 2026), con quello che Phil ha
 chiesto [deciso: sospensioni indipendenti, posti dentro, interni decenti, radio, specchietti, finestrini a
 manovella, baule che si apre a mano; come sono fatti: proposta]:
+
 - **Carrozzeria a pannelli** coi passaruota veri, la modanatura cromata, le cuciture delle portiere,
   i vetri (trasparenti da vicino, scuri da lontano), i deflettori.
 - **Interni** [deciso da Phil: strumenti leggibili e volante dettagliato; aspetto: proposta]: quadro sopra la
@@ -218,12 +219,12 @@ della base e le torri ai lati (3, 6, 9, 12) [proposta].
 **Dieci piante diverse** [deciso da Phil che siano tante e diverse; quali: proposta, 12-13 dicembre], in
 `client/src/world/apartments/apartmentPlans.ts` e `apartmentPlans2.ts`. In un palazzo di cinque piani non se ne ripete
 nessuna, in quelli di nove si ricomincia dopo cinque piani:
-*classica* (soggiorno con cucina, camera dietro), *corridoio* (lungo e stretto, stanze in fila),
-*anello* (quattro stanze attorno al bagno: si gira in tondo e si scappa dall'altra parte), *monolocale* (alcova
-dietro mezzo muro), *accumulatore* (pile di roba a serpentina: le alte coprono chi sta in piedi, le basse solo
-chi è accucciato), *trilocale* (ingresso, disimpegno, bagno vero, cucina a L), *famiglia* (corridoio in mezzo,
-cameretta con due letti singoli), *officina* (mezza casa è il laboratorio di uno smanettone, stanze in tondo),
-*kommunalka* (cucina in comune e tre stanze sullo stesso corridoio), *trenino* (stanze una dietro l'altra).
+_classica_ (soggiorno con cucina, camera dietro), _corridoio_ (lungo e stretto, stanze in fila),
+_anello_ (quattro stanze attorno al bagno: si gira in tondo e si scappa dall'altra parte), _monolocale_ (alcova
+dietro mezzo muro), _accumulatore_ (pile di roba a serpentina: le alte coprono chi sta in piedi, le basse solo
+chi è accucciato), _trilocale_ (ingresso, disimpegno, bagno vero, cucina a L), _famiglia_ (corridoio in mezzo,
+cameretta con due letti singoli), _officina_ (mezza casa è il laboratorio di uno smanettone, stanze in tondo),
+_kommunalka_ (cucina in comune e tre stanze sullo stesso corridoio), _trenino_ (stanze una dietro l'altra).
 Ogni pianta dice anche il giro di chi non dorme.
 
 **Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
@@ -412,13 +413,13 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 
 Nessuna azione è esclusiva di un ruolo. Ogni giocatore sceglie un ruolo a inizio notte (o settimana [aperto]).
 
-| Ruolo            | Bonus                                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Autista**      | cambio automatico, guida più veloce e precisa, meno rumore                                                                                                 |
-| **Scassinatore** | serrature più rapide e silenziose                                                                                                                     |
+| Ruolo            | Bonus                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Autista**      | cambio automatico, guida più veloce e precisa, meno rumore                                                                                                                                                                                              |
+| **Scassinatore** | serrature più rapide e silenziose                                                                                                                                                                                                                       |
 | **Armato**       | la pistola (4 colpi a notte): stende gli agenti in ragdoll, ma ogni colpo fa un casino tremendo [deciso da Phil il 12 dicembre, prende il posto della fionda]; si compra le canne mozze, da portare al posto della pistola [deciso]; lampioni: [aperto] |
-| **Forte**        | porta più peso, sposta da solo gli oggetti da due, solleva e lancia la gente                                                                                             |
-| **Fred**         | scarso in tutto, con un vantaggio nascosto: la milizia lo scambia per un passante, e a volte trova per caso il pezzo migliore [deciso]                |
+| **Forte**        | porta più peso, sposta da solo gli oggetti da due, solleva e lancia la gente                                                                                                                                                                            |
+| **Fred**         | scarso in tutto, con un vantaggio nascosto: la milizia lo scambia per un passante, e a volte trova per caso il pezzo migliore [deciso]                                                                                                                  |
 
 [deciso] Ogni ruolo può essere scelto da un solo giocatore per banda: 5 ruoli, massimo 5 giocatori.
 

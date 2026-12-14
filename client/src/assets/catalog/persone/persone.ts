@@ -319,7 +319,10 @@ function puppet(k: Kit) {
     const lap = { ...b, rot: [0.3, s * 0.35, s * -0.1] as [number, number, number] };
     k.box(s * 0.17, 0.97, -0.205, 0.1, 0.36, 0.04, suit, lap);
     k.box(s * 0.125, 0.97, -0.232, 0.012, 0.35, 0.012, [0.72, 0.72, 0.7], lap);
-    k.box(s * 0.22, 0.83, -0.2, 0.08, 0.02, 0.012, shade(suit, 0.6), { ...b, rot: [0, s * 0.6, 0] }); // tasche
+    k.box(s * 0.22, 0.83, -0.2, 0.08, 0.02, 0.012, shade(suit, 0.6), {
+      ...b,
+      rot: [0, s * 0.6, 0],
+    }); // tasche
     k.box(s * 0.312, 0.9, 0, 0.01, 0.32, 0.02, STRIPE, b); // riga sul fianco
   }
   k.box(0.13, 0.8, -0.25, 0.02, 0.04, 0.01, [0.72, 0.72, 0.7], b); // tiretto penzolante
@@ -335,8 +338,16 @@ function puppet(k: Kit) {
       k.blob(hx, hy, hz, 0.075, 0.08, 0.065, skin, tag);
       for (let f = 0; f < 4; f++) {
         const fz = hz - 0.045 + f * 0.03;
-        if (down) k.capsule(hx - s * 0.01, hy - 0.08, fz, 0.019, 0.05, skin, { ...tag, rot: [0, 0, s * 0.15] });
-        else k.capsule(hx, hy - 0.01, hz - 0.08, 0.019, 0.05, skin, { ...tag, rot: [Math.PI / 2, 0, 0] });
+        if (down)
+          k.capsule(hx - s * 0.01, hy - 0.08, fz, 0.019, 0.05, skin, {
+            ...tag,
+            rot: [0, 0, s * 0.15],
+          });
+        else
+          k.capsule(hx, hy - 0.01, hz - 0.08, 0.019, 0.05, skin, {
+            ...tag,
+            rot: [Math.PI / 2, 0, 0],
+          });
       }
       k.blob(hx - s * 0.06, hy + 0.01, hz - 0.04, 0.03, 0.04, 0.03, skin, tag); // pollice
     };
@@ -351,7 +362,10 @@ function puppet(k: Kit) {
     k.blob(s * 0.365, 0.86, 0.05, 0.08, 0.06, 0.08, suit, tag); // gomito
     k.capsule(s * 0.37, 0.76, 0.02, 0.072, 0.12, suit, { ...tag, rot: [0.15, 0, s * 0.03] });
     for (const dz of [-0.022, 0.022])
-      k.box(s * 0.424, 0.91, 0.03 + dz, 0.01, 0.38, 0.014, STRIPE, { ...tag, rot: [0, 0, s * 0.08] });
+      k.box(s * 0.424, 0.91, 0.03 + dz, 0.01, 0.38, 0.014, STRIPE, {
+        ...tag,
+        rot: [0, 0, s * 0.08],
+      });
     k.blob(s * 0.37, 0.69, 0.01, 0.08, 0.035, 0.08, shade(suit, 0.72), tag); // polsino
     hand(s * 0.37, 0.61, 0.0, true);
   }
@@ -392,10 +406,19 @@ function puppet(k: Kit) {
     k.cyl(0, 1.63, 0.01, 0.262, 0.09, shade(BEANIE, 1.2), t);
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
-      k.box(Math.sin(a) * 0.264, 1.63, 0.01 + Math.cos(a) * 0.264, 0.012, 0.085, 0.012, shade(BEANIE, 0.8), {
-        ...t,
-        rot: [0, a, 0],
-      });
+      k.box(
+        Math.sin(a) * 0.264,
+        1.63,
+        0.01 + Math.cos(a) * 0.264,
+        0.012,
+        0.085,
+        0.012,
+        shade(BEANIE, 0.8),
+        {
+          ...t,
+          rot: [0, a, 0],
+        },
+      );
     }
   } else if (hat === 1) {
     // coppola di tweed con la visiera
@@ -417,14 +440,20 @@ function puppet(k: Kit) {
   if (extra === 1) {
     // baffoni
     for (const s of [-1, 1])
-      k.blob(s * 0.05, 1.375, -0.27, 0.06, 0.025, 0.03, [0.25, 0.15, 0.1], { ...t, rot: [0, 0, s * 0.25] });
+      k.blob(s * 0.05, 1.375, -0.27, 0.06, 0.025, 0.03, [0.25, 0.15, 0.1], {
+        ...t,
+        rot: [0, 0, s * 0.25],
+      });
   } else if (extra === 2) {
     // occhiali da sole
     for (const s of [-1, 1]) k.box(s * 0.09, 1.52, -0.25, 0.1, 0.07, 0.02, [0.05, 0.05, 0.07], t);
     k.box(0, 1.53, -0.25, 0.08, 0.015, 0.015, [0.75, 0.65, 0.3], t);
   } else if (extra === 4) {
     // sigaretta all'angolo della bocca, con la brace
-    k.cyl(0.07, 1.34, -0.27, 0.01, 0.1, [0.95, 0.93, 0.88], { ...t, rot: [Math.PI / 2 - 0.25, 0, 0] });
+    k.cyl(0.07, 1.34, -0.27, 0.01, 0.1, [0.95, 0.93, 0.88], {
+      ...t,
+      rot: [Math.PI / 2 - 0.25, 0, 0],
+    });
     k.blob(0.07, 1.33, -0.32, 0.012, 0.012, 0.012, [1, 0.45, 0.1], { ...t, layer: 'glow' });
   }
 }
@@ -445,7 +474,12 @@ export const PERSONE = defineAssets([
     name: 'Pupazzo della banda',
     cat: 'persone',
     front: '-z',
-    slots: { tuta: [0.4, 0.4, 0.4], pelle: PUPPET_SKIN, pantaloni: [0.22, 0.3, 0.48], scarpe: [0.86, 0.84, 0.78] },
+    slots: {
+      tuta: [0.4, 0.4, 0.4],
+      pelle: PUPPET_SKIN,
+      pantaloni: [0.22, 0.3, 0.48],
+      scarpe: [0.86, 0.84, 0.78],
+    },
     variants: ['intero', 'senza-testa', 'svenuto', 'seduto'],
     // n: cappello (unità) + accessorio (decine), vedi OUTFIT in shared
     n: 0,
@@ -479,7 +513,9 @@ export const PERSONE = defineAssets([
       const sk = k.c.pelle!;
       k.blob(0, 0, 0, 0.065, 0.052, 0.075, sk);
       for (let f = 0; f < 4; f++)
-        k.capsule(k.n * (0.04 - f * 0.026), -0.012, -0.075, 0.016, 0.04, sk, { rot: [Math.PI / 2 + 0.5, 0, 0] });
+        k.capsule(k.n * (0.04 - f * 0.026), -0.012, -0.075, 0.016, 0.04, sk, {
+          rot: [Math.PI / 2 + 0.5, 0, 0],
+        });
       k.blob(-k.n * 0.058, 0.02, -0.025, 0.024, 0.024, 0.03, sk);
     },
   },
@@ -566,7 +602,20 @@ export const PERSONE = defineAssets([
         P('sphere', s * 0.09, 0.72, -0.33, 0.04, 0.08, 0.03, dark, 0, 0, s * 0.4);
         P('sphere', s * 0.05, 0.64, -0.46, 0.02, limp ? 0.007 : 0.02, 0.02, DARK);
         for (const z of [-0.2, 0.2])
-          P('cyl', s * 0.09, 0.17, z, 0.04, 0.34, 0.04, coat, 0, 0, 0, limp ? { tag: `zampa-${z < 0 ? 'a' : 'p'}${s < 0 ? 's' : 'd'}` } : {});
+          P(
+            'cyl',
+            s * 0.09,
+            0.17,
+            z,
+            0.04,
+            0.34,
+            0.04,
+            coat,
+            0,
+            0,
+            0,
+            limp ? { tag: `zampa-${z < 0 ? 'a' : 'p'}${s < 0 ? 's' : 'd'}` } : {},
+          );
       }
       // la coda scodinzola attorno al suo perno (tags.coda in assetMesh)
       k.anchor('coda', 0, 0.5, 0.3);

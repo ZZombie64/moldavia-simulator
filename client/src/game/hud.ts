@@ -59,7 +59,15 @@ export function createHud() {
     const now = performance.now();
     if (s && (s.noise > 0.08 || s.alarm > 0.04 || s.calling || s.cops)) awakeUntil = now + 2500;
     const calm = now > awakeUntil;
-    const key = JSON.stringify(s && { ...s, skill: s.skill && [s.skill.name, Math.round(s.skill.left * 60), Math.ceil(s.skill.secs)], calm, noise: Math.round(s.noise * 25), alarm: Math.round(s.alarm * 60) });
+    const key = JSON.stringify(
+      s && {
+        ...s,
+        skill: s.skill && [s.skill.name, Math.round(s.skill.left * 60), Math.ceil(s.skill.secs)],
+        calm,
+        noise: Math.round(s.noise * 25),
+        alarm: Math.round(s.alarm * 60),
+      },
+    );
     if (key === last) return;
     last = key;
     meters.classList.toggle('hidden', !s);
@@ -93,10 +101,14 @@ export function createHud() {
     const shots = $('g-shots');
     shots.className = kind;
     shots.innerHTML =
-      Array.from({ length: clip }, (_, i) => `<b${i < loaded ? '' : ' class="out"'}></b>`).join('') + (kind === 'fucile' ? `<em>+${spare}</em>` : '');
+      Array.from({ length: clip }, (_, i) => `<b${i < loaded ? '' : ' class="out"'}></b>`).join(
+        '',
+      ) + (kind === 'fucile' ? `<em>+${spare}</em>` : '');
   };
   const updateCar = (c: CarHud | null) => {
-    const key = JSON.stringify(c && { ...c, kmh: Math.round(c.kmh), revs: Math.round(c.revs * 40) });
+    const key = JSON.stringify(
+      c && { ...c, kmh: Math.round(c.kmh), revs: Math.round(c.revs * 40) },
+    );
     if (key === lastCar) return;
     lastCar = key;
     const box = $('car-osd');

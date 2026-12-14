@@ -15,12 +15,23 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
   const X = (lx: number) => b.x + lx;
   const Z = (lz: number) => b.z + lz;
   const box = (
-    lx0: number, lx1: number, y0: number, y1: number, lz0: number, lz1: number,
-    color: RGB, isSolid = true,
+    lx0: number,
+    lx1: number,
+    y0: number,
+    y1: number,
+    lz0: number,
+    lz1: number,
+    color: RGB,
+    isSolid = true,
   ) => {
     const args = [
-      X((lx0 + lx1) / 2), (y0 + y1) / 2, Z((lz0 + lz1) / 2),
-      lx1 - lx0, y1 - y0, lz1 - lz0, color,
+      X((lx0 + lx1) / 2),
+      (y0 + y1) / 2,
+      Z((lz0 + lz1) / 2),
+      lx1 - lx0,
+      y1 - y0,
+      lz1 - lz0,
+      color,
     ] as const;
     if (isSolid) solid(ctx, ...args);
     else ctx.clay.box(...args);
@@ -85,7 +96,11 @@ export function paintFlag(ctx: BuildContext, b: Building) {
   const gap = [base.door - 1.6, base.door + 1.6] as const;
   const paint = (x0: number, x1: number, y0: number, y1: number, c: RGB) => {
     const k = 0.93 + rnd() * 0.12;
-    ctx.decal.box(b.x + (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, 0.02, [c[0] * k, c[1] * k, c[2] * k]);
+    ctx.decal.box(b.x + (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, 0.02, [
+      c[0] * k,
+      c[1] * k,
+      c[2] * k,
+    ]);
   };
   FLAG.forEach((c, i) => {
     const a = -b.w / 2 + i * third;

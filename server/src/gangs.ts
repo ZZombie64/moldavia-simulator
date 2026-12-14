@@ -6,13 +6,18 @@ import { NO_GEAR, type GangState } from '@game/shared';
 // Per ora un file JSON accanto al server; basta finché gira un solo processo (la versione per Discord
 // usa una cartella sua, DATA_DIR: vedi scripts/live.mjs).
 
-const dir = process.env.DATA_DIR ? `${process.env.DATA_DIR}/` : fileURLToPath(new URL('../data/', import.meta.url));
+const dir = process.env.DATA_DIR
+  ? `${process.env.DATA_DIR}/`
+  : fileURLToPath(new URL('../data/', import.meta.url));
 const file = `${dir}gangs.json`;
 let gangs: Record<string, GangState> = {};
 try {
   if (existsSync(file)) gangs = JSON.parse(readFileSync(file, 'utf8')) as Record<string, GangState>;
 } catch (err) {
-  console.error('gangs.json illeggibile, si riparte da zero (quello vecchio resta in gangs.json.rotto)', err);
+  console.error(
+    'gangs.json illeggibile, si riparte da zero (quello vecchio resta in gangs.json.rotto)',
+    err,
+  );
   renameSync(file, `${file}.rotto`);
 }
 
@@ -30,7 +35,12 @@ export function loadGang(key: string): GangState {
     // i vestiti che uno aveva già addosso restano suoi
     g.gear = {};
     for (const [id, o] of Object.entries(g.outfits ?? {}))
-      g.gear[id] = { ...NO_GEAR, clothes: Object.entries(o).filter(([, i]) => i > 0).map(([k, i]) => `${k}:${i}`) };
+      g.gear[id] = {
+        ...NO_GEAR,
+        clothes: Object.entries(o)
+          .filter(([, i]) => i > 0)
+          .map(([k, i]) => `${k}:${i}`),
+      };
   }
   return g;
 }

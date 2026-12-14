@@ -101,7 +101,11 @@ export function createWardrobe(
         card(
           l.name,
           l.desc,
-          i < lv ? '<i class="have">CE L’HAI</i>' : i === lv ? buyBtn(kind) : '<i class="lock">dopo</i>',
+          i < lv
+            ? '<i class="have">CE L’HAI</i>'
+            : i === lv
+              ? buyBtn(kind)
+              : '<i class="lock">dopo</i>',
           i < lv ? 'on' : i > lv ? 'off' : '',
         ),
       )
@@ -118,7 +122,8 @@ export function createWardrobe(
           `<span class="pay">${mine ? '' : buyBtn(`vest:${k}:${outfit[k]}`)}</span></div>`
         );
       }).join(''),
-    borse: () => `<p class="lbl">Borse</p>${line('borse')}<p class="lbl">Scarpe</p>${line('suole')}`,
+    borse: () =>
+      `<p class="lbl">Borse</p>${line('borse')}<p class="lbl">Scarpe</p>${line('suole')}`,
     attrezzi: () => {
       const g = gear();
       return (
@@ -143,11 +148,23 @@ export function createWardrobe(
       const o = offerOf(gear(), 'fucile')!;
       const now = weaponOf(gear());
       const pick = (w: Weapon) =>
-        now === w ? '<i class="have">STANOTTE</i>' : `<button class="buy" data-arm="${w}">PORTA</button>`;
+        now === w
+          ? '<i class="have">STANOTTE</i>'
+          : `<button class="buy" data-arm="${w}">PORTA</button>`;
       return (
         '<p class="sub">Se ne porta una sola a notte: si sceglie qui, di giorno.</p>' +
-        card('Pistola', `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`, pick('pistola'), now === 'pistola' ? 'on' : '') +
-        card(o.name, o.desc, o.owned ? pick('fucile') : buyBtn('fucile'), now === 'fucile' ? 'on' : '') +
+        card(
+          'Pistola',
+          `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`,
+          pick('pistola'),
+          now === 'pistola' ? 'on' : '',
+        ) +
+        card(
+          o.name,
+          o.desc,
+          o.owned ? pick('fucile') : buyBtn('fucile'),
+          now === 'fucile' ? 'on' : '',
+        ) +
         '<p class="sub">Di notte, con le mani libere: Q la tira fuori, clic spara.</p>'
       );
     },
@@ -185,7 +202,9 @@ export function createWardrobe(
       } else if (tool) {
         const eq = gear().equip;
         sfx.pickup();
-        return d.equip(eq.includes(tool as ToolId) ? eq.filter((t) => t !== tool) : [...eq, tool as ToolId]);
+        return d.equip(
+          eq.includes(tool as ToolId) ? eq.filter((t) => t !== tool) : [...eq, tool as ToolId],
+        );
       } else if (k) {
         const part = k as keyof Outfit;
         const n = OUTFIT[part].length;
@@ -206,7 +225,9 @@ export function createWardrobe(
     },
     { signal },
   );
-  addEventListener('keyup', (e) => (e.code === 'KeyA' || e.code === 'KeyD') && (spin = 0), { signal });
+  addEventListener('keyup', (e) => (e.code === 'KeyA' || e.code === 'KeyD') && (spin = 0), {
+    signal,
+  });
 
   return {
     get isOpen() {

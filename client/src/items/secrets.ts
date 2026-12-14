@@ -17,13 +17,30 @@ const CLOSED: Record<SecretKind, [string, string]> = {
 };
 /** dove sta la roba dentro, nel sistema del mobile (davanti = +x): primo e secondo oggetto */
 const INSIDE: Record<SecretKind, [number, number, number][]> = {
-  cassaforte: [[0.06, 0.34, 0], [0.06, 0.1, 0.02]],
-  baule: [[0, 0.2, -0.2], [0, 0.2, 0.2]],
-  vetrina: [[0.02, 0.99, 0.02], [0.02, 0.52, 0]],
-  tubi: [[0.24, 0.02, -0.16], [0.3, 0.02, 0.2]],
+  cassaforte: [
+    [0.06, 0.34, 0],
+    [0.06, 0.1, 0.02],
+  ],
+  baule: [
+    [0, 0.2, -0.2],
+    [0, 0.2, 0.2],
+  ],
+  vetrina: [
+    [0.02, 0.99, 0.02],
+    [0.02, 0.52, 0],
+  ],
+  tubi: [
+    [0.24, 0.02, -0.16],
+    [0.3, 0.02, 0.2],
+  ],
 };
 /** altezza a cui si guarda per aprirli */
-const HANDLE: Record<SecretKind, number> = { cassaforte: 0.38, baule: 0.32, vetrina: 0.98, tubi: 0.5 };
+const HANDLE: Record<SecretKind, number> = {
+  cassaforte: 0.38,
+  baule: 0.32,
+  vetrina: 0.98,
+  tubi: 0.5,
+};
 
 /** posizione nel mondo dell'oggetto n dentro un posto chiuso */
 export function secretSpot(at: AptPoint, kind: SecretKind, n: number) {
@@ -31,7 +48,12 @@ export function secretSpot(at: AptPoint, kind: SecretKind, n: number) {
   return new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), at.yaw).add(at.pos);
 }
 
-export function createSecrets(scene: THREE.Scene, phys: Physics, apartments: ApartmentInfo[], lootSeed: number) {
+export function createSecrets(
+  scene: THREE.Scene,
+  phys: Physics,
+  apartments: ApartmentInfo[],
+  lootSeed: number,
+) {
   const list = apartments.flatMap((apt) =>
     rollApartment(lootSeed, apt.id).secrets.map((kind) => {
       const at = apt.secrets[kind];
@@ -43,7 +65,11 @@ export function createSecrets(scene: THREE.Scene, phys: Physics, apartments: Apa
         return g;
       };
       const [d, h, w] = SECRET_SIZE[kind];
-      const collider = phys.box(at.pos.x, at.pos.y + h / 2, at.pos.z, d / 2, h / 2, w / 2, [0, at.yaw, 0]);
+      const collider = phys.box(at.pos.x, at.pos.y + h / 2, at.pos.z, d / 2, h / 2, w / 2, [
+        0,
+        at.yaw,
+        0,
+      ]);
       const point = new THREE.Vector3(d / 2, HANDLE[kind], 0)
         .applyAxisAngle(new THREE.Vector3(0, 1, 0), at.yaw)
         .add(at.pos);

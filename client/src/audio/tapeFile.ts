@@ -69,6 +69,13 @@ export function createTapeFile() {
       if (el.paused) void el.play().catch(() => {});
     },
     /** per le prove */
-    debug: () => ({ loaded, ready, playing: !!el && !el.paused, t: el?.currentTime, len: el?.duration, err: el?.error?.message }),
+    debug: () => ({
+      loaded,
+      ready,
+      playing: !!el && !el.paused,
+      t: el?.currentTime,
+      len: el?.duration,
+      err: el?.error?.message,
+    }),
   };
 }

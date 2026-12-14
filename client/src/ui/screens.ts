@@ -135,7 +135,8 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
 
   // il negozio sta al bancone del ricettatore
   const g = lobby.gang;
-  $('gang-line').textContent = `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`;
+  $('gang-line').textContent =
+    `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`;
   $('shop').replaceChildren(
     ...(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
       const u = UPGRADES[id];
@@ -203,7 +204,9 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
   const dead = sum.dead.length
     ? `<p class="lost">Saltati in aria: ${sum.dead.map(esc).join(', ')}${sum.reset ? '' : ` · funerale: ${sum.funerals} lei`}</p>`
     : '';
-  const up = sum.promoted ? `<p class="total">ORA SIETE: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>` : '';
+  const up = sum.promoted
+    ? `<p class="total">ORA SIETE: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>`
+    : '';
   const net = sum.earned - sum.bail - sum.funerals;
   const total = sum.reset
     ? '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>'

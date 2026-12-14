@@ -64,7 +64,13 @@ export class Kit {
   ) {}
 
   /** come includere un altro asset: lo collega index.ts (qui non si conosce il catalogo) */
-  static resolve: (id: string, c: Record<string, RGB>, variant: string, rnd: () => number, n: number) => Kit;
+  static resolve: (
+    id: string,
+    c: Record<string, RGB>,
+    variant: string,
+    rnd: () => number,
+    n: number,
+  ) => Kit;
 
   private push(shape: Shape, pos: V3, size: V3, color: RGB, o: PartOpts = {}) {
     this.parts.push({
@@ -162,7 +168,13 @@ export class Kit {
     y: number,
     z: number,
     yaw = 0,
-    o: { colors?: Record<string, RGB>; variant?: string; rnd?: () => number; n?: number; tag?: string } = {},
+    o: {
+      colors?: Record<string, RGB>;
+      variant?: string;
+      rnd?: () => number;
+      n?: number;
+      tag?: string;
+    } = {},
   ) {
     const k = Kit.resolve(id, o.colors ?? {}, o.variant ?? '', o.rnd ?? this.rnd, o.n ?? 0);
     const c = Math.cos(yaw),

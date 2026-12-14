@@ -16,20 +16,34 @@ const COLORS = [
 /** altezza a cui lo si guarda */
 const HANDLE = 1.42;
 
-export function createPhones(scene: THREE.Scene, apartments: ApartmentInfo[], lootSeed: number, broken: string[]) {
+export function createPhones(
+  scene: THREE.Scene,
+  apartments: ApartmentInfo[],
+  lootSeed: number,
+  broken: string[],
+) {
   const list = apartments
     .filter((apt) => rollApartment(lootSeed, apt.id).resident)
     .map((apt, i) => {
       const at = apt.marks.phone;
       const make = (variant: string) => {
-        const g = assetMesh('telefono-muro', { variant, colors: { colore: [...COLORS[i % COLORS.length]!] } }).group;
+        const g = assetMesh('telefono-muro', {
+          variant,
+          colors: { colore: [...COLORS[i % COLORS.length]!] },
+        }).group;
         g.position.copy(at.pos);
         g.rotation.y = at.yaw;
         scene.add(g);
         return g;
       };
       const out = broken.includes(apt.id);
-      return { apt: apt.id, broken: out, obj: make(out ? 'rotto' : 'intero'), point: at.pos.clone().setY(at.pos.y + HANDLE), make };
+      return {
+        apt: apt.id,
+        broken: out,
+        obj: make(out ? 'rotto' : 'intero'),
+        point: at.pos.clone().setY(at.pos.y + HANDLE),
+        make,
+      };
     });
   return {
     /** quelli che funzionano ancora */

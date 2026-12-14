@@ -84,10 +84,21 @@ export function createViewmodel(
 
   return {
     /** room: quanto spazio c'è davanti (m); con un'arma in mano vicino a un muro la si ritrae e si alza */
-    update(dt: number, feet: THREE.Vector3, yaw: number, moving: boolean, crouching = false, room = 9) {
+    update(
+      dt: number,
+      feet: THREE.Vector3,
+      yaw: number,
+      moving: boolean,
+      crouching = false,
+      room = 9,
+    ) {
       // accovacciati gli occhi scendono più del bacino: il busto va più giù e più indietro, se no ci si guarda da dentro
       const back = 0.18 + low * 0.2;
-      body.position.set(feet.x + Math.sin(yaw) * back, feet.y - low * 0.26, feet.z + Math.cos(yaw) * back);
+      body.position.set(
+        feet.x + Math.sin(yaw) * back,
+        feet.y - low * 0.26,
+        feet.z + Math.cos(yaw) * back,
+      );
       body.rotation.y = yaw;
       acc += dt;
       reload = Math.max(0, reload - dt);
@@ -121,7 +132,11 @@ export function createViewmodel(
         const feed = p >= 0.48 && p < 0.86 ? 1 : 0;
         tubes.rotation.x = -0.62 * open;
         right.position.set(0.15, -0.25 + kick * 0.13 + open * 0.02, -0.4 + kick * 0.2);
-        right.rotation.set(0.1 + kick * 1.05 + open * 0.28, 0.12 + open * 0.25, kick * -0.12 + open * 0.18);
+        right.rotation.set(
+          0.1 + kick * 1.05 + open * 0.28,
+          0.12 + open * 0.25,
+          kick * -0.12 + open * 0.18,
+        );
         left.position.set(
           0.02 - pocket * 0.22 + feed * 0.07,
           -0.31 + kick * 0.2 - pocket * 0.3 + feed * 0.09 + (feed ? Math.sin(p * 60) * 0.015 : 0),
@@ -139,7 +154,11 @@ export function createViewmodel(
         left.position.x = -0.27;
       }
       if (!weapon) left.position.z = -0.5;
-      tuck = THREE.MathUtils.lerp(tuck, weapon && !picking ? THREE.MathUtils.clamp((1.2 - room) / 0.6, 0, 1) : 0, 0.6);
+      tuck = THREE.MathUtils.lerp(
+        tuck,
+        weapon && !picking ? THREE.MathUtils.clamp((1.2 - room) / 0.6, 0, 1) : 0,
+        0.6,
+      );
       if (tuck > 0.02) {
         right.position.z += tuck * 0.16;
         right.position.y -= tuck * 0.1;

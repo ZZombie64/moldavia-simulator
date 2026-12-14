@@ -22,7 +22,9 @@ export interface Stairwell {
 }
 
 /** padiglione: piramide tronca a quattro falde, lato di base 2, alta 1 */
-const HIP = new THREE.CylinderGeometry(0.6 * Math.SQRT2, Math.SQRT2, 1, 4, 1).rotateY(Math.PI / 4).toNonIndexed();
+const HIP = new THREE.CylinderGeometry(0.6 * Math.SQRT2, Math.SQRT2, 1, 4, 1)
+  .rotateY(Math.PI / 4)
+  .toNonIndexed();
 HIP.computeVertexNormals();
 // spigoli netti, ma con l'indice: StaticBatch fonde solo geometrie indicizzate
 HIP.setIndex(Array.from({ length: HIP.attributes.position!.count }, (_, i) => i));
@@ -64,8 +66,13 @@ function trim(
     const [px, pz] = along((t0 + t1) / 2);
     const len = t1 - t0;
     ctx.decal.box(
-      px + f.nx * out, (y0 + y1) / 2, pz + f.nz * out,
-      f.nx === 0 ? len : 0.02, y1 - y0, f.nx === 0 ? 0.02 : len, c,
+      px + f.nx * out,
+      (y0 + y1) / 2,
+      pz + f.nz * out,
+      f.nx === 0 ? len : 0.02,
+      y1 - y0,
+      f.nx === 0 ? 0.02 : len,
+      c,
     );
   };
   const half = f.len / 2;
@@ -89,7 +96,15 @@ function trim(
   const top = b.floors * FLOOR_H;
   if (b.style === 'mattoni') {
     // cantonali chiari sugli spigoli
-    for (const s of [-1, 1]) strip(s < 0 ? -half : half - 0.5, s < 0 ? -half + 0.5 : half, 0, top, [0.78, 0.74, 0.66], 0.03);
+    for (const s of [-1, 1])
+      strip(
+        s < 0 ? -half : half - 0.5,
+        s < 0 ? -half + 0.5 : half,
+        0,
+        top,
+        [0.78, 0.74, 0.66],
+        0.03,
+      );
   } else if (b.style !== 'fasce') {
     const cols = Math.floor(f.len / 3.2);
     for (let c = 1; c < cols; c++) {
@@ -99,7 +114,8 @@ function trim(
       if (!near.length) strip(t - 0.035, t + 0.035, FLOOR_H, top, shade(0.72));
       else
         for (let fl = 1; fl < b.floors; fl++)
-          if (!near.some((h) => h.fl === fl)) strip(t - 0.035, t + 0.035, fl * FLOOR_H, (fl + 1) * FLOOR_H, shade(0.72));
+          if (!near.some((h) => h.fl === fl))
+            strip(t - 0.035, t + 0.035, fl * FLOOR_H, (fl + 1) * FLOOR_H, shade(0.72));
     }
   }
 }
@@ -146,7 +162,8 @@ export function buildBuilding(
     // tetto a padiglione di lamiera, con la cima piatta e i comignoli
     mtx.makeScale(b.w / 2 + 0.5, 2.4, b.d / 2 + 0.5).setPosition(b.x, H + 1.5, b.z);
     ctx.clay.add(HIP, mtx, [0.42, 0.27, 0.22]);
-    for (const t of [-0.3, 0, 0.3]) ctx.clay.box(b.x + b.w * t, H + 3.1, b.z + 1, 1, 1.4, 0.8, b.color);
+    for (const t of [-0.3, 0, 0.3])
+      ctx.clay.box(b.x + b.w * t, H + 3.1, b.z + 1, 1, 1.4, 0.8, b.color);
   }
   for (let i = 0; i < Math.floor(b.w / 8); i++) {
     const ax = b.x - b.w / 2 + 3 + rnd() * (b.w - 6);
@@ -168,18 +185,31 @@ export function buildBuilding(
     // il numero del palazzo: sopra ogni portone, ai due capi dei lati lunghi, in mezzo ai fianchi
     const plate = (t: number, y: number, scale = 1) => {
       const [px, pz] = along(t);
-      stampAsset(ctx, 'numero-palazzo', px, y, pz, Math.atan2(-f.nz, f.nx), { n: buildingNumber(bi), scale });
+      stampAsset(ctx, 'numero-palazzo', px, y, pz, Math.atan2(-f.nz, f.nx), {
+        n: buildingNumber(bi),
+        scale,
+      });
     };
     const ends = longSide ? [-f.len / 2 + 1.5, f.len / 2 - 1.5] : [0];
-    const signs = isEntrance ? [...doors, ...ends.filter((t) => doors.every((q) => Math.abs(q - t) > 4))] : ends;
+    const signs = isEntrance
+      ? [...doors, ...ends.filter((t) => doors.every((q) => Math.abs(q - t) > 4))]
+      : ends;
     const low = b.style === 'mosaico' && !longSide && b.floors < 9;
     for (const t of signs) plate(t, low ? 1.7 : 3.9, low ? 1.5 : longSide ? 1.9 : 2.4);
     // e sul tetto, grande e acceso: si vede da tutto il quartiere
     if (longSide) {
       const [px, pz] = along(0);
-      stampAsset(ctx, 'insegna-tetto', px - f.nx * 0.5, H + 0.3, pz - f.nz * 0.5, Math.atan2(-f.nz, f.nx), {
-        n: buildingNumber(bi),
-      });
+      stampAsset(
+        ctx,
+        'insegna-tetto',
+        px - f.nx * 0.5,
+        H + 0.3,
+        pz - f.nz * 0.5,
+        Math.atan2(-f.nz, f.nx),
+        {
+          n: buildingNumber(bi),
+        },
+      );
     }
     // il fianco cieco col mosaico: niente finestre, dieci metri di tessere
     if (b.style === 'mosaico' && !longSide) {
@@ -192,7 +222,15 @@ export function buildBuilding(
     // la facciata del palazzo della banda: dipinta, senza balconi né fasce
     const flag = !!b.base && isEntrance;
     if (flag) paintFlag(ctx, b);
-    else trim(ctx, b, f, along, isEntrance && b.open !== undefined ? doors[b.open]! : null, isEntrance ? real : []);
+    else
+      trim(
+        ctx,
+        b,
+        f,
+        along,
+        isEntrance && b.open !== undefined ? doors[b.open]! : null,
+        isEntrance ? real : [],
+      );
     for (let fl = 0; fl < b.floors; fl++)
       for (let c = 0; c < cols; c++) {
         const t = -f.len / 2 + (c + 0.5) * (f.len / cols);
@@ -203,7 +241,9 @@ export function buildBuilding(
           oz = f.nz * 0.05;
         const lit = rnd() < 0.1;
         // dove c'è un balcone vero niente finestra dipinta sopra la porta, né un balcone finto accanto
-        const near = isEntrance ? Math.min(...real.filter((r) => r.fl === fl).map((r) => Math.abs(r.t - t)), 99) : 99;
+        const near = isEntrance
+          ? Math.min(...real.filter((r) => r.fl === fl).map((r) => Math.abs(r.t - t)), 99)
+          : 99;
         const emblem = near < 2 || (flag && fl > 0 && Math.abs(t) < EMBLEM_HALF);
         const winColor = lit ? PALETTE.litWindow : PALETTE.darkWindow;
         const sx = f.nx === 0 ? 1.3 : 0.1,
@@ -222,8 +262,14 @@ export function buildBuilding(
           );
         // balconi sui lati lunghi, alcuni chiusi a veranda, altri coi panni stesi
         // al primo piano niente balconi dove c'è la targa col numero
-        if (longSide && fl > 0 && hasBalcony(b, c, rnd()) && !(fl === 1 && signs.some((q) => Math.abs(q - t) < 2.6)))
-          if (flag || near < 2.8) buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
+        if (
+          longSide &&
+          fl > 0 &&
+          hasBalcony(b, c, rnd()) &&
+          !(fl === 1 && signs.some((q) => Math.abs(q - t) < 2.6))
+        )
+          if (flag || near < 2.8)
+            buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
           else stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
       }
 

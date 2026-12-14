@@ -21,7 +21,11 @@ export interface ShotTarget {
 }
 
 /** capsule scritte nel sistema di chi le porta: piedi in `at`, davanti = -z girato di yaw */
-type Local = readonly [a: readonly [number, number, number], b: readonly [number, number, number], r: number];
+type Local = readonly [
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  r: number,
+];
 const up = new THREE.Vector3(0, 1, 0);
 export const placed = (local: readonly Local[], at: THREE.Vector3, yaw: number): Capsule[] =>
   local.map(([a, b, r]) => ({
@@ -64,7 +68,13 @@ const onRay = new THREE.Vector3();
 const onSeg = new THREE.Vector3();
 
 /** distanza a cui il colpo entra nel bersaglio, altrimenti null */
-function entry(weapon: Weapon, from: THREE.Vector3, dir: THREE.Vector3, len: number, t: ShotTarget) {
+function entry(
+  weapon: Weapon,
+  from: THREE.Vector3,
+  dir: THREE.Vector3,
+  len: number,
+  t: ShotTarget,
+) {
   const w = WEAPONS[weapon];
   let best: number | null = null;
   ray.set(from, dir);
@@ -100,16 +110,31 @@ export function pickHits(
   const len = weapon === 'fucile' ? WEAPONS.fucile.range : line;
   const got = targets
     .map((t) => ({ t, a: entry(weapon, from, dir, len, t) }))
-    .filter((x) => x.a !== null && (weapon === 'pistola' || !blocked(from, centre(x.t), (x.t.slack ?? 0.2) + 0.25)))
+    .filter(
+      (x) =>
+        x.a !== null &&
+        (weapon === 'pistola' || !blocked(from, centre(x.t), (x.t.slack ?? 0.2) + 0.25)),
+    )
     .sort((x, y) => x.a! - y.a!)
     .map((x) => x.t.hit);
   return got.slice(0, weapon === 'fucile' ? 6 : 1);
 }
 
 /** la spinta di chi è stato preso: la doppietta da vicino fa volare */
-export function shotPush(weapon: Weapon, from: THREE.Vector3, to: THREE.Vector3, at: THREE.Vector3) {
+export function shotPush(
+  weapon: Weapon,
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  at: THREE.Vector3,
+) {
   const w = WEAPONS[weapon];
   const d = at.distanceTo(from);
   const k = w.push * (weapon === 'fucile' ? 1.25 - 0.75 * Math.min(1, d / w.range) : 1);
-  return to.clone().sub(from).setY(0).normalize().multiplyScalar(k).setY(weapon === 'fucile' ? 2 + k * 0.28 : 2.5);
+  return to
+    .clone()
+    .sub(from)
+    .setY(0)
+    .normalize()
+    .multiplyScalar(k)
+    .setY(weapon === 'fucile' ? 2 + k * 0.28 : 2.5);
 }

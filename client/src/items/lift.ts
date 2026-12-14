@@ -1,5 +1,13 @@
 import * as THREE from 'three';
-import { bodyKey, bodyOfKey, LIFT_COOLDOWN_MS, type BodyState, type ClientMessage, type PlayerState, type Vec3 } from '@game/shared';
+import {
+  bodyKey,
+  bodyOfKey,
+  LIFT_COOLDOWN_MS,
+  type BodyState,
+  type ClientMessage,
+  type PlayerState,
+  type Vec3,
+} from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { Militia } from '../npc/militia';
 import type { Ragdoll } from '../characters/ragdoll';
@@ -44,7 +52,14 @@ export function createLift(d: LiftDeps) {
   /** in volo (o che cadono): mine = l'ho steso io, e dico io dove si ferma */
   const air = new Map<
     string,
-    { mine: boolean; from: THREE.Vector3; t: number; still: number; thrown: boolean; balcony: boolean }
+    {
+      mine: boolean;
+      from: THREE.Vector3;
+      t: number;
+      still: number;
+      thrown: boolean;
+      balcony: boolean;
+    }
   >();
   /** quando ho di nuovo fiato per sollevarne un altro */
   let readyAt = 0;
@@ -65,7 +80,10 @@ export function createLift(d: LiftDeps) {
     }
   };
   /** come get, ma chi è ancora in piedi va giù */
-  const limp = (key: string, push: (at: THREE.Vector3) => THREE.Vector3 = () => new THREE.Vector3()) => {
+  const limp = (
+    key: string,
+    push: (at: THREE.Vector3) => THREE.Vector3 = () => new THREE.Vector3(),
+  ) => {
     const { kind, id } = bodyOfKey(key);
     if (kind === 'casa') return d.residents.drop(id, push);
     if (kind === 'cane') return d.traps.downDog(id, push);
@@ -96,7 +114,9 @@ export function createLift(d: LiftDeps) {
       if (!d.strong || mine) return [];
       return [
         ...d.residents.liftable().map((r) => ({ key: bodyKey('casa', r.apt), pos: r.pos })),
-        ...d.traps.dogsUp().map((g) => ({ key: bodyKey('cane', g.apt), pos: g.pos.clone().setY(g.pos.y + 0.4) })),
+        ...d.traps
+          .dogsUp()
+          .map((g) => ({ key: bodyKey('cane', g.apt), pos: g.pos.clone().setY(g.pos.y + 0.4) })),
         ...d.traps.dogsDown().map((g) => ({ key: bodyKey('cane', g.apt), pos: g.rag.torso })),
         ...d.militia.downed().map((c) => ({ key: bodyKey('milite', c.id), pos: c.pos })),
         ...d.matesDown().map((m) => ({ key: bodyKey('compagno', m.id), pos: m.rag.torso })),
@@ -114,7 +134,12 @@ export function createLift(d: LiftDeps) {
       mine = null;
       letGoAt = performance.now();
       readyAt = letGoAt + LIFT_COOLDOWN_MS;
-      const vel = dir ? dir.clone().multiplyScalar(THROW).add(new THREE.Vector3(0, 2.5, 0)) : new THREE.Vector3();
+      const vel = dir
+        ? dir
+            .clone()
+            .multiplyScalar(THROW)
+            .add(new THREE.Vector3(0, 2.5, 0))
+        : new THREE.Vector3();
       const at = r?.torso ?? new THREE.Vector3();
       d.send({ t: 'hurl', pos: arr(at), vel: arr(vel) });
       if (!r) return true;
@@ -173,7 +198,8 @@ export function createLift(d: LiftDeps) {
     /** prima del passo di fisica: chi è in braccio segue le mani (hold: le mie) */
     pre(dt: number, hold: THREE.Vector3) {
       if (mine) limp(mine)?.pull(hold, dt);
-      for (const p of players) if (p.lift) limp(p.lift.body)?.pull(new THREE.Vector3(...p.lift.pos), dt);
+      for (const p of players)
+        if (p.lift) limp(p.lift.body)?.pull(new THREE.Vector3(...p.lift.pos), dt);
     },
     /** dopo la fisica: botte contro i muri, e dove si ferma chi ho steso io */
     post(dt: number) {
@@ -198,7 +224,13 @@ export function createLift(d: LiftDeps) {
         const fall = a.from.y - at.y;
         let end = at;
         // uscito dal palazzo senza passare da un balcone: è un muro bucato dalla fisica, si rimette dentro
-        if (a.thrown && !a.balcony && fall > 2.5 && d.inBuilding(a.from.x, a.from.z) && !d.inBuilding(at.x, at.z)) {
+        if (
+          a.thrown &&
+          !a.balcony &&
+          fall > 2.5 &&
+          d.inBuilding(a.from.x, a.from.z) &&
+          !d.inBuilding(at.x, at.z)
+        ) {
           r.settle(a.from);
           end = a.from;
         }

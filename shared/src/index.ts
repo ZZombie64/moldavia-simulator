@@ -64,7 +64,14 @@ export const CAR_GEARS = 4;
 
 export const RADIO_STATIONS = 4;
 /** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
-export const RADIO_NAMES = ['spenta', 'Estrada', 'Folclor', 'Vorbe', '«Hora de la Botanica»', 'cassetta'];
+export const RADIO_NAMES = [
+  'spenta',
+  'Estrada',
+  'Folclor',
+  'Vorbe',
+  '«Hora de la Botanica»',
+  'cassetta',
+];
 /** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
 export const RADIO_TAPE = RADIO_STATIONS + 1;
 /** quanto può pesare un file audio */
@@ -73,7 +80,10 @@ export const TAPE_MAX_MB = 20;
 export function youtubeId(text: string): string | null {
   const s = text.trim();
   if (/^[\w-]{11}$/.test(s)) return s;
-  const m = /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(s);
+  const m =
+    /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(
+      s,
+    );
   return m ? m[1]! : null;
 }
 
@@ -111,11 +121,29 @@ export const ROLES = ['autista', 'scassinatore', 'armato', 'forte', 'fred'] as c
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
-  autista: { name: 'Autista', bonus: 'Al volante il cambio è automatico e la macchina va più forte; corre più veloce; smonta i tubi di rame a mani nude' },
-  scassinatore: { name: 'Scassinatore', bonus: 'Serrature più rapide; fiuta e disarma le trappole; apre le casseforti' },
-  armato: { name: 'Armato', bonus: 'Pistola (Q, poi clic), 4 colpi a notte; all’armadio si compra la doppietta, da portare al posto della pistola. Fanno un gran casino' },
-  forte: { name: 'Forte', bonus: 'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 20 secondi' },
-  fred: { name: 'Fred', bonus: 'Scarso in tutto. Ma i cani lo adorano e sa dove sta la chiave della vetrina' },
+  autista: {
+    name: 'Autista',
+    bonus:
+      'Al volante il cambio è automatico e la macchina va più forte; corre più veloce; smonta i tubi di rame a mani nude',
+  },
+  scassinatore: {
+    name: 'Scassinatore',
+    bonus: 'Serrature più rapide; fiuta e disarma le trappole; apre le casseforti',
+  },
+  armato: {
+    name: 'Armato',
+    bonus:
+      'Pistola (Q, poi clic), 4 colpi a notte; all’armadio si compra la doppietta, da portare al posto della pistola. Fanno un gran casino',
+  },
+  forte: {
+    name: 'Forte',
+    bonus:
+      'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 20 secondi',
+  },
+  fred: {
+    name: 'Fred',
+    bonus: 'Scarso in tutto. Ma i cani lo adorano e sa dove sta la chiave della vetrina',
+  },
 };
 
 /**
@@ -302,7 +330,16 @@ export const trapKey = (apt: string, n: number) => `${apt}:${n}`;
  * - legato: con lo scotch, per tutta la notte
  * - scappa: senza telefono si rintana in un angolo e non fa più niente
  */
-export type ResidentMode = 'controlla' | 'insegue' | 'telefona' | 'mani-su' | 'a-terra' | 'legato' | 'scappa' | 'in-braccio' | 'morto';
+export type ResidentMode =
+  | 'controlla'
+  | 'insegue'
+  | 'telefona'
+  | 'mani-su'
+  | 'a-terra'
+  | 'legato'
+  | 'scappa'
+  | 'in-braccio'
+  | 'morto';
 export interface ResidentState {
   mode: ResidentMode;
   at?: Vec3;

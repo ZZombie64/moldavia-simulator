@@ -1,8 +1,24 @@
 import * as THREE from 'three';
-import { CITY_SEED, hashSeed, mulberry32, rollApartment, SECRET_KINDS, type LockLevel, type SecretKind } from '@game/shared';
+import {
+  CITY_SEED,
+  hashSeed,
+  mulberry32,
+  rollApartment,
+  SECRET_KINDS,
+  type LockLevel,
+  type SecretKind,
+} from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
-import { BALCONY, balconyOf, planOf, type Face, type Mark, type P2, type SpotKind } from './apartmentPlans';
+import {
+  BALCONY,
+  balconyOf,
+  planOf,
+  type Face,
+  type Mark,
+  type P2,
+  type SpotKind,
+} from './apartmentPlans';
 import { doorsOf, footprint, furnishMore, routeSamples, type Taken } from './furnish';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
 
@@ -127,7 +143,9 @@ const CARPET: RGB[][] = [
 ];
 
 /** lo stesso balcone, visto col palazzo aperto e col palazzo chiuso */
-export const balconyLook = (id: string): AssetOpts => ({ rnd: mulberry32(hashSeed(CITY_SEED, id + '/ringhiera')) });
+export const balconyLook = (id: string): AssetOpts => ({
+  rnd: mulberry32(hashSeed(CITY_SEED, id + '/ringhiera')),
+});
 
 export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const rnd = mulberry32(hashSeed(CITY_SEED, f.id));
@@ -160,8 +178,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     if (isSolid) {
       solid(ctx, ...args);
       taken.push({ u0, u1, v0, v1, y0, y1, wall: true });
-    }
-    else ctx.clay.box(...args);
+    } else ctx.clay.box(...args);
   };
 
   const CEIL = FLOOR_H - SLAB;
@@ -183,7 +200,11 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const facade: (readonly [number, number, number])[] =
     bu === null
       ? [[0, APT_W - WALL, 0]]
-      : [[0, bu - BALCONY.door, 0], [bu - BALCONY.door, bu + BALCONY.door, GAP_H], [bu + BALCONY.door, APT_W - WALL, 0]];
+      : [
+          [0, bu - BALCONY.door, 0],
+          [bu - BALCONY.door, bu + BALCONY.door, GAP_H],
+          [bu + BALCONY.door, APT_W - WALL, 0],
+        ];
   for (const [u0, u1, y0] of facade) box(u0, u1, y0, CEIL, V1, fz, f.outer, true);
   box(0, WALL, 0, CEIL, V0, DOOR_V0, f.outer, true);
   box(0, WALL, 0, CEIL, DOOR_V1, V1, f.outer, true);
@@ -197,7 +218,8 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   paper(I0, I0 + 0.02, V0, DOOR_V0, wallpaper);
   paper(I0, I0 + 0.02, DOOR_V1, V1, wallpaper);
   box(I0, I0 + 0.02, DOOR_H, CEIL, DOOR_V0, DOOR_V1, wallpaper);
-  for (const [u0, u1, y0] of facade) box(Math.max(I0, u0), Math.min(I1, u1), Math.max(0.02, y0), CEIL, V1 - 0.02, V1, wallpaper);
+  for (const [u0, u1, y0] of facade)
+    box(Math.max(I0, u0), Math.min(I1, u1), Math.max(0.02, y0), CEIL, V1 - 0.02, V1, wallpaper);
   paper(I0, I1, V0, V0 + 0.02, wallpaper2); // retro (camera)
   box(I0, I1, CEIL - 0.02, CEIL, V0, V1, [0.82, 0.8, 0.74]); // soffitto imbiancato
 
@@ -209,14 +231,32 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     if (wu === bu) {
       // portafinestra spalancata: soglia e stipiti, poi il balcone
       box(bu - BALCONY.door, bu + BALCONY.door, 0, 0.02, V1, fz, TRIM);
-      for (const s of [-1, 1]) box(bu + s * BALCONY.door - 0.04, bu + s * BALCONY.door + 0.04, 0, GAP_H, V1 - 0.04, fz + 0.03, TRIM);
-      box(bu - BALCONY.door, bu + BALCONY.door, GAP_H - 0.06, GAP_H + 0.02, V1 - 0.04, fz + 0.03, TRIM);
+      for (const s of [-1, 1])
+        box(
+          bu + s * BALCONY.door - 0.04,
+          bu + s * BALCONY.door + 0.04,
+          0,
+          GAP_H,
+          V1 - 0.04,
+          fz + 0.03,
+          TRIM,
+        );
+      box(
+        bu - BALCONY.door,
+        bu + BALCONY.door,
+        GAP_H - 0.06,
+        GAP_H + 0.02,
+        V1 - 0.04,
+        fz + 0.03,
+        TRIM,
+      );
       stampAsset(ctx, 'balcone-agibile', X(bu), y, Z(fz), -Math.PI / 2, balconyLook(f.id));
       const rail = (u: number, v: number, du: number, dv: number) =>
         ctx.phys.box(X(u), y + BALCONY.rail / 2, Z(v), du, BALCONY.rail / 2, dv);
       ctx.phys.box(X(bu), y - 0.1, Z(fz + BALCONY.depth / 2), BALCONY.half, 0.1, BALCONY.depth / 2);
       rail(bu, fz + BALCONY.depth - 0.04, BALCONY.half, 0.04);
-      for (const s of [-1, 1]) rail(bu + s * (BALCONY.half - 0.04), fz + BALCONY.depth / 2, 0.04, BALCONY.depth / 2);
+      for (const s of [-1, 1])
+        rail(bu + s * (BALCONY.half - 0.04), fz + BALCONY.depth / 2, 0.04, BALCONY.depth / 2);
       continue;
     }
     ctx.glow.box(X(wu), y + 1.5, Z(V1 - 0.05), 1.2, 1.3, 0.02, [0.07, 0.09, 0.16]);
@@ -259,7 +299,8 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const yawOf = (face: Face = 'v+') => Math.atan2(-FACE[face][1], FACE[face][0]);
   // ---- mobili: tutti dalla libreria (assets/), qui solo dove vanno ----
   const put = (id: string, u: number, v: number, face: Face, o?: AssetOpts, yy = 0) => {
-    if (id !== 'tappeto') taken.push({ ...footprint(id, u, v, face, o, yy), id, face, opts: o, at: [u, yy, v] });
+    if (id !== 'tappeto')
+      taken.push({ ...footprint(id, u, v, face, o, yy), id, face, opts: o, at: [u, yy, v] });
     return stampAsset(ctx, id, X(u), y + yy, Z(v), yawOf(face), o);
   };
   for (const s of plan.solids ?? []) {
@@ -272,7 +313,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   // il carattere della casa: un flusso suo (i primi numeri di quello dei colori erano poco vari)
   const rc = mulberry32(hashSeed(CITY_SEED, f.id + '/arredo'));
   rc();
-  const pickC = <T,>(a: readonly T[]) => a[Math.floor(rc() * a.length)]!;
+  const pickC = <T>(a: readonly T[]) => a[Math.floor(rc() * a.length)]!;
   plan.furnish({
     put,
     // i modellini della roba guardano verso +z: sul muro a lato girano di un quarto
@@ -300,18 +341,34 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   });
 
   // i mobili in più, diversi da casa a casa
-  const loc = spots.map((s) => ({ u: (s.pos.x - f.wallX) * side, y: s.pos.y - y, v: s.pos.z - f.bz }));
+  const loc = spots.map((s) => ({
+    u: (s.pos.x - f.wallX) * side,
+    y: s.pos.y - y,
+    v: s.pos.z - f.bz,
+  }));
   for (const m of Object.values(plan.secrets))
-    taken.push({ u0: m.at[0] - 0.5, u1: m.at[0] + 0.5, v0: m.at[1] - 0.5, v1: m.at[1] + 0.5, y0: 0, y1: 2.2 });
+    taken.push({
+      u0: m.at[0] - 0.5,
+      u1: m.at[0] + 0.5,
+      v0: m.at[1] - 0.5,
+      v1: m.at[1] + 0.5,
+      y0: 0,
+      y1: 2.2,
+    });
   taken.push(footprint('telefono-muro', plan.phone.at[0], plan.phone.at[1], plan.phone.face!));
-  if (bu !== null) taken.push({ u0: bu - 0.75, u1: bu + 0.75, v0: V1 - 1.1, v1: V1, y0: 0, y1: 2.2 });
+  if (bu !== null)
+    taken.push({ u0: bu - 0.75, u1: bu + 0.75, v0: V1 - 1.1, v1: V1, y0: 0, y1: 2.2 });
   furnishMore({
     plan,
     taken,
     spots: loc,
     put,
     spot: (u, yy, v, face) =>
-      spots.push({ pos: new THREE.Vector3(X(u), y + yy, Z(v)), kind: 'surface', yaw: yawOf(face) + Math.PI / 2 }),
+      spots.push({
+        pos: new THREE.Vector3(X(u), y + yy, Z(v)),
+        kind: 'surface',
+        yaw: yawOf(face) + Math.PI / 2,
+      }),
     rnd: rc,
     wood,
     fabric: () => pickC(FABRIC),
@@ -350,9 +407,10 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
       snare: mark({ at: plan.snare }),
       phone: mark(plan.phone),
     },
-    secrets: Object.fromEntries(
-      SECRET_KINDS.map((k) => [k, mark(plan.secrets[k])]),
-    ) as Record<SecretKind, AptPoint>,
+    secrets: Object.fromEntries(SECRET_KINDS.map((k) => [k, mark(plan.secrets[k])])) as Record<
+      SecretKind,
+      AptPoint
+    >,
     doors: doorsOf(plan).map((d) => mark(d)),
     path: routeSamples(plan).map((p) => at(p)),
     route: plan.route.map((p) => at(p)),
@@ -364,7 +422,9 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     roomAt: (x, z) => {
       const u = (x - f.wallX) * side,
         v = z - f.bz;
-      return plan.rooms.findIndex((r) => u >= r.u0 - T && u <= r.u1 + T && v >= r.v0 - T && v <= r.v1 + T);
+      return plan.rooms.findIndex(
+        (r) => u >= r.u0 - T && u <= r.u1 + T && v >= r.v0 - T && v <= r.v1 + T,
+      );
     },
     bounds: new THREE.Box3(
       new THREE.Vector3(Math.min(xa, xb), y - 0.1, Z(V0)),

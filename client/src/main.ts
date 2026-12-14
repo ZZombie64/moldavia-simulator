@@ -120,7 +120,8 @@ async function main() {
     boardMap.dispose();
     boardMap = hangMap();
   }
-  const comingSeed = (lobby: LobbyState) => nightSeed(CITY_SEED, lobby.gang.nights, rankOf(lobby.gang));
+  const comingSeed = (lobby: LobbyState) =>
+    nightSeed(CITY_SEED, lobby.gang.nights, rankOf(lobby.gang));
 
   setMenuFoot(
     `${session.user.name} · ${session.mode === 'mock' ? 'prova nel browser' : 'Discord'} · stanza ${session.room}`,
@@ -243,7 +244,8 @@ async function main() {
 
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
-    document.getElementById('tips-line')!.innerHTML = `SOFFIATE PER STANOTTE (le lettere sulla mappa)${tipsHtml(boardTips, lobby.gang)}`;
+    document.getElementById('tips-line')!.innerHTML =
+      `SOFFIATE PER STANOTTE (le lettere sulla mappa)${tipsHtml(boardTips, lobby.gang)}`;
   }
 
   let joining = false;
@@ -322,7 +324,8 @@ async function main() {
 
   // le luci dentro i palazzi restano accese anche di giorno; i lampioni no
   const indoor = new Set(city.lights.filter((l) => city.inBuilding(l.pos.x, l.pos.z)));
-  const lightScale = (l: PointLight) => (city.darkLights.has(l) ? 0 : indoor.has(l) ? 1 : sky.night);
+  const lightScale = (l: PointLight) =>
+    city.darkLights.has(l) ? 0 : indoor.has(l) ? 1 : sky.night;
 
   const camPos = new THREE.Vector3();
   let exposure = 1;
@@ -397,7 +400,12 @@ async function main() {
     street.update(dt, (key) => !!game?.isLifted(key));
     car.update(dt, daylight);
     // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente
-    if (car.smoke > 0.02 && net && car.seatOf(net.selfId) >= 0 && camera.position.distanceTo(car.position) < 1.6)
+    if (
+      car.smoke > 0.02 &&
+      net &&
+      car.seatOf(net.selfId) >= 0 &&
+      camera.position.distanceTo(car.position) < 1.6
+    )
       sky.smoke(car.smoke);
     const lights = game ? [...city.lights, ...game.lights, car.light] : city.lights;
     updateLights(

@@ -13,7 +13,15 @@ import {
 } from '@game/shared';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { assetMesh } from '../assets';
-import { AXLE, DIAL, GANG_SEATS, SEDAN, SEDAN_PARTS, STEERING, WHEEL_R } from '../assets/catalog/veicoli/veicoli';
+import {
+  AXLE,
+  DIAL,
+  GANG_SEATS,
+  SEDAN,
+  SEDAN_PARTS,
+  STEERING,
+  WHEEL_R,
+} from '../assets/catalog/veicoli/veicoli';
 import { createEngine, createRadio, sfx } from '../audio/sfx';
 import { createTape } from '../audio/tape';
 import { createTapeFile } from '../audio/tapeFile';
@@ -128,8 +136,22 @@ export type GangCar = ReturnType<typeof createGangCar>;
 export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const { RAPIER, world } = phys;
   const root = new THREE.Group();
-  const { g: bodyObj, ground, anchors, lamps, stops, glass, cranks, lid, radioLight, lever, pedals, tach, speedo, gearSigns } =
-    buildBody();
+  const {
+    g: bodyObj,
+    ground,
+    anchors,
+    lamps,
+    stops,
+    glass,
+    cranks,
+    lid,
+    radioLight,
+    lever,
+    pedals,
+    tach,
+    speedo,
+    gearSigns,
+  } = buildBody();
   root.add(bodyObj);
   const wheelObjs = WHEELS.map((w) => {
     const holder = new THREE.Group();
@@ -367,7 +389,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     }
     if (e.code === 'KeyR' && !e.repeat) unflip();
     // cambio: Shift o X su, Z giù (Ctrl no: Ctrl+W chiude la scheda)
-    if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX')) shift(1);
+    if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX'))
+      shift(1);
     if (!e.repeat && e.code === 'KeyZ') shift(-1);
   });
   // in macchina (da qualunque posto): F tenuto gira la manovella del proprio finestrino (giù se è
@@ -721,7 +744,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         let torque = !clutchIn && rpm < REDLINE ? torqueAt(rpm) * gas * (ace ? ACE.torque : 1) : 0;
         // S frena e basta (la retro è una marcia); senza gas, in marcia, il motore trattiene
         let brake = down ? BRAKE : 0;
-        if (gas < 0.05 && !clutchIn && Math.abs(speed) > 1) brake = Math.max(brake, 0.5 + rpm / 3200);
+        if (gas < 0.05 && !clutchIn && Math.abs(speed) > 1)
+          brake = Math.max(brake, 0.5 + rpm / 3200);
         if (brake >= BRAKE) torque = 0;
         const force = ((torque * ratio * EFF) / RADIUS / 2) * (gear < 0 ? -1 : 1);
         braking = down || hand;
@@ -736,7 +760,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           vc.setWheelEngineForce(i, w.front ? 0 : force);
           vc.setWheelBrake(i, hand && !w.front ? BRAKE * 1.5 : brake * (w.front ? 1.15 : 0.85));
           // freno a mano: il dietro scivola, si fa la derapata
-          vc.setWheelFrictionSlip(i, (w.front ? 1.75 : hand ? 0.6 : 1.6) * (ace && !hand ? ACE.grip : 1));
+          vc.setWheelFrictionSlip(
+            i,
+            (w.front ? 1.75 : hand ? 0.6 : 1.6) * (ace && !hand ? ACE.grip : 1),
+          );
         });
         vc.updateVehicle(dt);
         // barre antirollio: la sospensione più schiacciata spinge su, l'altra giù
@@ -855,7 +882,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const shownRpm = driving ? rpm : seats[0] ? remoteRpm : 0;
       const wob = Math.sin(performance.now() / 23) * 0.012 * Math.min(1, Math.abs(speed) / 10);
       tach.rotation.x = DIAL.from + Math.min(1, shownRpm / DIAL.rpm) * DIAL.span + wob;
-      speedo.rotation.x = DIAL.from + Math.min(1, (Math.abs(speed) * 3.6) / DIAL.kmh) * DIAL.span + wob;
+      speedo.rotation.x =
+        DIAL.from + Math.min(1, (Math.abs(speed) * 3.6) / DIAL.kmh) * DIAL.span + wob;
       for (const s of gearSigns) s.obj.visible = !!seats[0] && s.name === (GEAR_NAMES[g] ?? 'N');
       // finestrini: la manovella del proprio va finché si tiene F
       const me = mySeat();
@@ -884,12 +912,17 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       smoke =
         smoke < full
           ? Math.min(full, smoke + (dt * lit) / SMOKE.fill)
-          : Math.max(full, smoke - dt / (SMOKE.clearShut + (SMOKE.clearOpen - SMOKE.clearShut) * air));
+          : Math.max(
+              full,
+              smoke - dt / (SMOKE.clearShut + (SMOKE.clearOpen - SMOKE.clearShut) * air),
+            );
       haze.visible = smoke > 0.12 && !seats.includes(selfId);
       if (haze.visible) haze.scale.set(1, Math.min(1, 0.35 + smoke * 0.65), 1);
       const insideMe = seats.includes(selfId);
       const tapeOn = radioStation === RADIO_TAPE && !!song;
-      const playing = tapeOn ? { id: song!.id, t: song!.t + (performance.now() - song!.at) / 1000 } : null;
+      const playing = tapeOn
+        ? { id: song!.id, t: song!.t + (performance.now() - song!.at) / 1000 }
+        : null;
       const vent = Math.max(open, lidAngle > 0.3 ? 0.3 : 0);
       tape.update(song?.file ? null : playing, insideMe, p, vent);
       tapeFile.update(song?.file ? playing : null, insideMe, p, vent);
@@ -956,7 +989,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     },
     /** dove sta la bocca di chi fuma nel posto i (nel mondo) */
     mouth(i: number) {
-      return this.seatWorld(i).eye.clone().add(new THREE.Vector3(0.3, -0.12, 0).applyQuaternion(quat()));
+      return this.seatWorld(i)
+        .eye.clone()
+        .add(new THREE.Vector3(0.3, -0.12, 0).applyQuaternion(quat()));
     },
     // ---- baule
     get trunkOpen() {

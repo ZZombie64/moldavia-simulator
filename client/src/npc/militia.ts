@@ -198,9 +198,18 @@ export interface MilitiaDeps {
 
 /** cosa gridano: quando vedono qualcuno, quando lo perdono, appena arrivati, a terra, al collega */
 const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string[]>> = {
-  chase: ['Stoj! Milizia!', 'Fermo! Mani in alto!', 'Eccolo! Prendetelo!', 'Fermati o è peggio per te!'],
+  chase: [
+    'Stoj! Milizia!',
+    'Fermo! Mani in alto!',
+    'Eccolo! Prendetelo!',
+    'Fermati o è peggio per te!',
+  ],
   lost: ['Dov’è finito?', 'Era qui un attimo fa…', 'Sarà salito per le scale. Controlla.'],
-  arrive: ['Chi ha chiamato? Milizia!', 'Allora, chi fa casino a quest’ora?', 'Tu di là, io di qua.'],
+  arrive: [
+    'Chi ha chiamato? Milizia!',
+    'Allora, chi fa casino a quest’ora?',
+    'Tu di là, io di qua.',
+  ],
   down: ['Ahi! La mia schiena…', 'Maledetti!'],
   leave: ['Niente. Torniamo in macchina.', 'Qui non c’è nessuno. Andiamo.'],
 };
@@ -273,7 +282,17 @@ export function createMilitia(d: MilitiaDeps) {
       range: 14,
     };
     lights.push(light);
-    cars.set(id, { obj: c.g, lampA: c.lampA, lampB: c.lampB, light, body, yaw, to: at.clone(), toYaw: yaw, sirenIn: 0 });
+    cars.set(id, {
+      obj: c.g,
+      lampA: c.lampA,
+      lampB: c.lampB,
+      light,
+      body,
+      yaw,
+      to: at.clone(),
+      toYaw: yaw,
+      sirenIn: 0,
+    });
   }
 
   function removeCar(id: string) {
@@ -354,7 +373,13 @@ export function createMilitia(d: MilitiaDeps) {
         range: 9,
       };
       lights.push(light);
-      v = { obj, body, light, target: new THREE.Vector3(), yaw: 0, wobble: createWobble(rig.tags),
+      v = {
+        obj,
+        body,
+        light,
+        target: new THREE.Vector3(),
+        yaw: 0,
+        wobble: createWobble(rig.tags),
         mode: 'arrive',
         said: null,
         sayT: 0,
@@ -392,9 +417,11 @@ export function createMilitia(d: MilitiaDeps) {
     const own = cars.get(crewOf(s.id))?.body.handle;
     const shield = d.seeThrough();
     // né la propria macchina né la roba che uno si trascina davanti fanno da riparo
-    const skip = (c: RAPIER.Collider) => c.handle === shield || (own !== undefined && c.parent()?.handle === own);
+    const skip = (c: RAPIER.Collider) =>
+      c.handle === shield || (own !== undefined && c.parent()?.handle === own);
     // e la macchina della banda non nasconde chi ci sta dentro
-    const skipBoth = (c: RAPIER.Collider) => skip(c) || (gc?.body !== undefined && c.parent()?.handle === gc.body);
+    const skipBoth = (c: RAPIER.Collider) =>
+      skip(c) || (gc?.body !== undefined && c.parent()?.handle === gc.body);
     for (const p of d.players()) {
       if (p.arrested || caught.has(p.id) || p.hidden || p.pos[1] < -50) continue;
       const inCar = !!gc && gc.occupants.includes(p.id);
@@ -516,7 +543,9 @@ export function createMilitia(d: MilitiaDeps) {
   function alight(s: Sim) {
     if (s.seat === null) return;
     const c = s.crew;
-    const side = new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)).multiplyScalar(s.seat ? 2.2 : -2.2);
+    const side = new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)).multiplyScalar(
+      s.seat ? 2.2 : -2.2,
+    );
     s.seat = null;
     let at = c.pos.clone().add(side);
     if (!nav.outdoor(at) || !nav.walkClear(c.pos, at)) at = c.pos.clone().sub(side);
@@ -532,7 +561,12 @@ export function createMilitia(d: MilitiaDeps) {
   }
 
   /** tutti giù, la macchina resta lì: ognuno va verso il suo punto */
-  function unload(c: Crew, mode: 'arrive' | 'search' | 'chase', goal: THREE.Vector3, search = SEARCH_TIME * 0.6) {
+  function unload(
+    c: Crew,
+    mode: 'arrive' | 'search' | 'chase',
+    goal: THREE.Vector3,
+    search = SEARCH_TIME * 0.6,
+  ) {
     const dir = new THREE.Vector3(goal.x - c.pos.x, 0, goal.z - c.pos.z).normalize();
     for (const s of crewSims(c)) {
       if (s.seat === null) continue;
@@ -678,9 +712,11 @@ export function createMilitia(d: MilitiaDeps) {
     if (dv.why === 'chase') {
       // l'ha già preso un collega
       const prey = d.players().find((p) => p.id === aboard[0]!.chasing);
-      if (!seen && (!prey || prey.arrested || caught.has(prey.id))) return unload(c, 'search', c.pos, SEARCH_TIME * 0.5);
+      if (!seen && (!prey || prey.arrested || caught.has(prey.id)))
+        return unload(c, 'search', c.pos, SEARCH_TIME * 0.5);
       // scappa a piedi: si scende e si corre
-      if (!dv.byCar && dist < 14 && Math.abs(dv.speed) < 7) return unload(c, dv.lost < 2 ? 'chase' : 'search', dv.goal);
+      if (!dv.byCar && dist < 14 && Math.abs(dv.speed) < 7)
+        return unload(c, dv.lost < 2 ? 'chase' : 'search', dv.goal);
       // la macchina della banda è ferma qui davanti, e la vedono: tutti fuori, siete in arresto
       if (seen && dv.byCar && gc && Math.abs(gc.speed) < 2.5 && c.pos.distanceTo(gc.pos) < 8) {
         dv.stopT += dt;
@@ -712,7 +748,11 @@ export function createMilitia(d: MilitiaDeps) {
       }
       if (dv.t > HUNT_TIME) {
         const ends = roadEnds(carSpot([c.pos.x, 0, c.pos.z]));
-        setDrive(dv, 'leave', ends[0].distanceTo(c.pos) < ends[1].distanceTo(c.pos) ? ends[0] : ends[1]);
+        setDrive(
+          dv,
+          'leave',
+          ends[0].distanceTo(c.pos) < ends[1].distanceTo(c.pos) ? ends[0] : ends[1],
+        );
       }
       return steer(c, dt, HUNT_SPEED);
     }
@@ -730,7 +770,8 @@ export function createMilitia(d: MilitiaDeps) {
   function radio(id: string, at: THREE.Vector3, from: Crew, byCar: boolean) {
     for (const c of crews.values()) {
       const dv = c.drive;
-      if (c === from || !dv || dv.why === 'leave' || c.pos.distanceTo(from.pos) > RADIO * 3) continue;
+      if (c === from || !dv || dv.why === 'leave' || c.pos.distanceTo(from.pos) > RADIO * 3)
+        continue;
       tipOff(dv, at, byCar ? gangVel : (tracks.get(id)?.vel ?? new THREE.Vector3()), byCar);
       dv.lost = Math.max(1, Math.min(dv.lost, 2));
       for (const s of crewSims(c)) if (s.seat !== null) s.chasing = id;
@@ -807,7 +848,13 @@ export function createMilitia(d: MilitiaDeps) {
     const c = s.crew;
     const toCar = Math.hypot(c.pos.x - s.pos.x, c.pos.z - s.pos.z);
     const waiting = !c.gone && (!c.drive || c.drive.hold > 0);
-    if (s.mode === 'chase' && s.chasing && gc?.occupants.includes(s.chasing) && waiting && toCar < 60) {
+    if (
+      s.mode === 'chase' &&
+      s.chasing &&
+      gc?.occupants.includes(s.chasing) &&
+      waiting &&
+      toCar < 60
+    ) {
       // la preda la perde di vista correndo: quello che sa è dove l'ha vista l'ultima volta
       const last = s.lostFor < 0.1 ? gc.pos.clone() : s.goal.clone();
       if (toCar < 3.4) {
@@ -872,7 +919,11 @@ export function createMilitia(d: MilitiaDeps) {
         return;
       }
       // la macchina è partita senza di lui: se ne va a piedi, e sparisce quando non lo guarda nessuno
-      if (!waiting && s.strandT > 20 && players.every((p) => Math.hypot(p.pos[0] - s.pos.x, p.pos[2] - s.pos.z) > 35))
+      if (
+        !waiting &&
+        s.strandT > 20 &&
+        players.every((p) => Math.hypot(p.pos[0] - s.pos.x, p.pos[2] - s.pos.z) > 35)
+      )
         return removeSim(s);
     } else s.strandT = 0;
 
@@ -939,10 +990,25 @@ export function createMilitia(d: MilitiaDeps) {
       if (!c) {
         const pos = n.car ? new THREE.Vector3(...n.car.pos) : at.clone();
         const s = spots.get(cid) ?? { spot: pos.clone(), call: pos.clone() };
-        c = { id: cid, pos, yaw: n.car?.yaw ?? CAR_YAW, spot: s.spot, call: s.call, drive: null, gone: !n.car };
+        c = {
+          id: cid,
+          pos,
+          yaw: n.car?.yaw ?? CAR_YAW,
+          spot: s.spot,
+          call: s.call,
+          drive: null,
+          gone: !n.car,
+        };
         crews.set(cid, c);
       }
-      const s = spawnSim(n.id, at, at, c, n.mode === 'chase' && n.seat === undefined ? 'search' : n.mode, n.yaw);
+      const s = spawnSim(
+        n.id,
+        at,
+        at,
+        c,
+        n.mode === 'chase' && n.seat === undefined ? 'search' : n.mode,
+        n.yaw,
+      );
       s.out = !!n.out;
       if (n.seat === undefined) continue;
       board(s);
@@ -967,7 +1033,9 @@ export function createMilitia(d: MilitiaDeps) {
             // spunta in fondo alla strada, dal capo più comodo dove non c'è nessuno a guardare
             const at = roadEnds(spot)
               .map((p) => {
-                const watched = d.players().some((q) => Math.hypot(q.pos[0] - p.x, q.pos[2] - p.z) < 50);
+                const watched = d
+                  .players()
+                  .some((q) => Math.hypot(q.pos[0] - p.x, q.pos[2] - p.z) < 50);
                 const len = p.distanceTo(spot);
                 return { p, k: len + (watched ? 500 : 0) + (len < 70 ? 250 : 0) };
               })
@@ -1082,7 +1150,11 @@ export function createMilitia(d: MilitiaDeps) {
         c.obj.position.lerp(c.to, k);
         c.yaw += wrapAngle(c.toYaw - c.yaw) * k;
         // il muso segue la pendenza (la macchina guarda verso -z)
-        const hAt = (f: number) => nav.heightAt(c.obj.position.x - Math.sin(c.yaw) * f, c.obj.position.z - Math.cos(c.yaw) * f);
+        const hAt = (f: number) =>
+          nav.heightAt(
+            c.obj.position.x - Math.sin(c.yaw) * f,
+            c.obj.position.z - Math.cos(c.yaw) * f,
+          );
         c.obj.rotation.set(Math.atan2(hAt(1.4) - hAt(-1.4), 2.8), c.yaw, 0, 'YXZ');
       }
       for (const [id, v] of visuals) {
@@ -1145,7 +1217,12 @@ export function createMilitia(d: MilitiaDeps) {
           y: c.obj.position.y + 0.8,
           z: c.obj.position.z,
         });
-        c.body.setNextKinematicRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) });
+        c.body.setNextKinematicRotation({
+          x: 0,
+          y: Math.sin(c.yaw / 2),
+          z: 0,
+          w: Math.cos(c.yaw / 2),
+        });
         c.light.pos.set(c.obj.position.x, 2.3, c.obj.position.z);
         c.lampA.visible = on;
         c.lampB.visible = !on;
@@ -1184,7 +1261,8 @@ export function createMilitia(d: MilitiaDeps) {
     },
     /** chi è a terra: il suo ragdoll (il Forte può tirarlo su) */
     rag: (id: string) => visuals.get(id)?.rag ?? null,
-    downed: () => [...visuals.entries()].filter(([, v]) => v.rag).map(([id, v]) => ({ id, pos: v.rag!.torso })),
+    downed: () =>
+      [...visuals.entries()].filter(([, v]) => v.rag).map(([id, v]) => ({ id, pos: v.rag!.torso })),
     /** il capo: lanciato dal Forte, resta steso per tanto; dead: da troppo in alto, per stanotte è fuori */
     stun(id: string, seconds: number, dead = false) {
       const s = sims.get(id);
@@ -1205,7 +1283,17 @@ export function createMilitia(d: MilitiaDeps) {
             // in macchina: busto e testa dietro al vetro (la carrozzeria ferma il raggio, non la pallottola)
             const x = at.x + Math.cos(c.yaw) * side,
               z = at.z - Math.sin(c.yaw) * side;
-            return { hit, parts: [{ a: new THREE.Vector3(x, at.y + 0.8, z), b: new THREE.Vector3(x, at.y + 1.35, z), r: 0.42 }], slack: 2.4 };
+            return {
+              hit,
+              parts: [
+                {
+                  a: new THREE.Vector3(x, at.y + 0.8, z),
+                  b: new THREE.Vector3(x, at.y + 1.35, z),
+                  r: 0.42,
+                },
+              ],
+              slack: 2.4,
+            };
           }
           if (v.rag) return { hit, parts: v.rag.capsules(), slack: 0.25 };
           return { hit, parts: placed(STANDING, v.obj.position, v.obj.rotation.y), slack: 0.25 };
@@ -1214,7 +1302,7 @@ export function createMilitia(d: MilitiaDeps) {
     /** gli agenti in piedi, per vedere chi viene investito o centrato dalla roba */
     targets() {
       return [...visuals.entries()]
-                .filter(([, v]) => !v.rag && v.seat === null)
+        .filter(([, v]) => !v.rag && v.seat === null)
         .map(([id, v]) => ({ id, pos: v.obj.position }));
     },
     /** per i test da console: cosa si vede di ogni agente */
@@ -1240,7 +1328,13 @@ export function createMilitia(d: MilitiaDeps) {
         seen: lookFor(s)?.id ?? null,
         seat: s.seat,
         car: s.crew.pos.toArray(),
-        drive: s.crew.drive && { why: s.crew.drive.why, t: s.crew.drive.t, lost: s.crew.drive.lost, speed: s.crew.drive.speed, hold: s.crew.drive.hold },
+        drive: s.crew.drive && {
+          why: s.crew.drive.why,
+          t: s.crew.drive.t,
+          lost: s.crew.drive.lost,
+          speed: s.crew.drive.speed,
+          hold: s.crew.drive.hold,
+        },
       })),
     /** una macchina della milizia sta inseguendo? «lost»: vi ha persi di vista, per ora */
     pursuit(): 'chase' | 'lost' | null {

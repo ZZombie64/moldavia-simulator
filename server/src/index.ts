@@ -4,7 +4,13 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
-import { SECRET_KINDS, WS_PATH, type ClientMessage, type Held, type PlayerState } from '@game/shared';
+import {
+  SECRET_KINDS,
+  WS_PATH,
+  type ClientMessage,
+  type Held,
+  type PlayerState,
+} from '@game/shared';
 import { env } from './env.js';
 import { exchangeCode, fetchUser, type DiscordUser } from './discord.js';
 import { Room, isVec, send } from './room.js';
@@ -41,7 +47,11 @@ app.get(/^\/assets\/[\w-]+\.(js|css)$/, (req, res, next) => {
   let body = zipped.get(file);
   if (!body) zipped.set(file, (body = gzipSync(readFileSync(file))));
   // il nome contiene l'impronta del contenuto: il browser può tenerselo per sempre
-  res.set({ 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' });
+  res.set({
+    'Content-Encoding': 'gzip',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    Vary: 'Accept-Encoding',
+  });
   res.type(req.path.endsWith('.js') ? 'js' : 'css').send(body);
 });
 if (existsSync(clientDist)) app.use(express.static(clientDist));
@@ -130,9 +140,13 @@ function handleConnection(ws: WebSocket) {
           ? room.disturb(self.id, msg.apt, msg.amount)
           : undefined;
       case 'trap':
-        return typeof msg.apt === 'string' && Number.isInteger(msg.n) ? room.trap(self.id, msg.apt, msg.n) : undefined;
+        return typeof msg.apt === 'string' && Number.isInteger(msg.n)
+          ? room.trap(self.id, msg.apt, msg.n)
+          : undefined;
       case 'disarm':
-        return typeof msg.apt === 'string' && Number.isInteger(msg.n) ? room.disarm(self.id, msg.apt, msg.n) : undefined;
+        return typeof msg.apt === 'string' && Number.isInteger(msg.n)
+          ? room.disarm(self.id, msg.apt, msg.n)
+          : undefined;
       case 'smash':
         return typeof msg.apt === 'string' ? room.smash(self.id, msg.apt) : undefined;
       case 'tie':

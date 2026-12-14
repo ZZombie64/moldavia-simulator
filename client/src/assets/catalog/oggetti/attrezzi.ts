@@ -30,7 +30,10 @@ export const ATTREZZI = defineAssets([
         case 'piede':
           k.cyl(0, y, 0.01, 0.013, 0.27, BLUE, { rot: [HALF, 0, 0] });
           k.cyl(0.018, y, -0.137, 0.013, 0.055, BLUE, { rot: [HALF, 0, 0.67] }); // il collo
-          for (const s of [-1, 1]) k.box(0.052 + s * 0.004, y, -0.156 + s * 0.011, 0.042, 0.014, 0.012, STEEL, { rot: [0, 0.35 + s * 0.15, 0] });
+          for (const s of [-1, 1])
+            k.box(0.052 + s * 0.004, y, -0.156 + s * 0.011, 0.042, 0.014, 0.012, STEEL, {
+              rot: [0, 0.35 + s * 0.15, 0],
+            });
           k.box(0, y, 0.155, 0.032, 0.01, 0.045, STEEL);
           break;
         case 'chiave':
@@ -45,11 +48,24 @@ export const ATTREZZI = defineAssets([
         case 'salame':
           k.capsule(0, 0.042, 0, 0.042, 0.16, [0.5, 0.12, 0.1], { rot: [HALF, 0, 0] });
           for (let i = -2; i <= 2; i++) k.torus(0, 0.042, i * 0.04, 0.043, [0.88, 0.82, 0.68]); // lo spago
-          for (const s of [-1, 1]) k.blob(0, 0.042, s * 0.128, 0.016, 0.016, 0.014, [0.88, 0.82, 0.68]);
-          for (let i = 0; i < 7; i++) k.blob((k.rnd() - 0.5) * 0.05, 0.08, (k.rnd() - 0.5) * 0.17, 0.007, 0.004, 0.009, [0.82, 0.6, 0.52]);
+          for (const s of [-1, 1])
+            k.blob(0, 0.042, s * 0.128, 0.016, 0.016, 0.014, [0.88, 0.82, 0.68]);
+          for (let i = 0; i < 7; i++)
+            k.blob(
+              (k.rnd() - 0.5) * 0.05,
+              0.08,
+              (k.rnd() - 0.5) * 0.17,
+              0.007,
+              0.004,
+              0.009,
+              [0.82, 0.6, 0.52],
+            );
           break;
         case 'scotch':
-          for (const [r, c] of [[0.082, [0.74, 0.55, 0.3]], [0.062, [0.8, 0.62, 0.36]]] as [number, RGB][])
+          for (const [r, c] of [
+            [0.082, [0.74, 0.55, 0.3]],
+            [0.062, [0.8, 0.62, 0.36]],
+          ] as [number, RGB][])
             k.part('ring', 0, 0.026, 0, r, r, 0.1, c, { rot: [HALF, 0, 0] });
           k.box(0.1, 0.026, -0.05, 0.004, 0.045, 0.09, [0.78, 0.6, 0.34], { rot: [0, 0.25, 0] }); // il pezzo che pende
           break;
@@ -64,11 +80,22 @@ export const ATTREZZI = defineAssets([
         case 'stetoscopio': {
           // tubo ad ansa, archetto con le olive, campana
           const n = 14;
-          const at = (t: number): [number, number] => [Math.sin(t * Math.PI * 1.5) * 0.085, -0.02 + t * 0.15 - Math.cos(t * Math.PI * 1.5) * 0.03];
+          const at = (t: number): [number, number] => [
+            Math.sin(t * Math.PI * 1.5) * 0.085,
+            -0.02 + t * 0.15 - Math.cos(t * Math.PI * 1.5) * 0.03,
+          ];
           for (let i = 0; i < n; i++) {
             const [x0, z0] = at(i / n),
               [x1, z1] = at((i + 1) / n);
-            k.cyl((x0 + x1) / 2, 0.016, (z0 + z1) / 2, 0.009, Math.hypot(x1 - x0, z1 - z0) + 0.006, DARK, { rot: [HALF, 0, -Math.atan2(x1 - x0, z1 - z0)] });
+            k.cyl(
+              (x0 + x1) / 2,
+              0.016,
+              (z0 + z1) / 2,
+              0.009,
+              Math.hypot(x1 - x0, z1 - z0) + 0.006,
+              DARK,
+              { rot: [HALF, 0, -Math.atan2(x1 - x0, z1 - z0)] },
+            );
           }
           const [bx, bz] = at(1);
           k.cyl(bx, 0.018, bz + 0.02, 0.032, 0.02, STEEL);
@@ -91,12 +118,14 @@ export const ATTREZZI = defineAssets([
       const P = 0.4;
       const w = k.n * P;
       k.box(0, 0.012, 0, w + 0.1, 0.024, 0.13, LEATHER);
-      for (const s of [-1, 1]) k.box(0, 0.026, s * 0.054, w + 0.08, 0.004, 0.006, [0.72, 0.58, 0.36]); // cuciture
+      for (const s of [-1, 1])
+        k.box(0, 0.026, s * 0.054, w + 0.08, 0.004, 0.006, [0.72, 0.58, 0.36]); // cuciture
       for (let i = 0; i < k.n; i++) {
         const x = (i - (k.n - 1) / 2) * P;
         // la tasca: cuoio più chiaro, due borchie
         k.box(x, 0.02, 0.03, 0.27, 0.03, 0.2, [0.46, 0.27, 0.14]);
-        for (const s of [-1, 1]) k.blob(x + s * 0.115, 0.038, 0.11, 0.012, 0.008, 0.012, [0.78, 0.65, 0.3]);
+        for (const s of [-1, 1])
+          k.blob(x + s * 0.115, 0.038, 0.11, 0.012, 0.008, 0.012, [0.78, 0.65, 0.3]);
       }
       // la fibbia
       const bx = -w / 2 - 0.07;

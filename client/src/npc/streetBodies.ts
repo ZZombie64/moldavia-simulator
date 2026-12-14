@@ -61,19 +61,40 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     },
     /** chi si può colpire: in piedi, o a terra ma ancora vivo */
     targets: (dead: (key: string) => boolean): ShotTarget[] => [
-      ...life.standing().map((w) => ({ hit: { who: 'walker' as const, i: w.i }, parts: placed(STANDING, w.feet, w.yaw) })),
-      ...life.strays().map((g) => ({ hit: { who: 'stray' as const, i: g.i }, parts: placed(DOG_UP, g.feet, g.yaw) })),
+      ...life
+        .standing()
+        .map((w) => ({
+          hit: { who: 'walker' as const, i: w.i },
+          parts: placed(STANDING, w.feet, w.yaw),
+        })),
+      ...life
+        .strays()
+        .map((g) => ({
+          hit: { who: 'stray' as const, i: g.i },
+          parts: placed(DOG_UP, g.feet, g.yaw),
+        })),
       ...[...bodies]
         .filter(([key]) => !dead(key))
         .map(([key, b]) => {
           const { kind, id } = bodyOfKey(key);
-          return { hit: { who: kind === 'passante' ? ('walker' as const) : ('stray' as const), i: Number(id) }, parts: b.rag.capsules(), slack: 0.25 };
+          return {
+            hit: {
+              who: kind === 'passante' ? ('walker' as const) : ('stray' as const),
+              i: Number(id),
+            },
+            parts: b.rag.capsules(),
+            slack: 0.25,
+          };
         }),
     ],
     /** chi il Forte può tirare su, in piedi o a terra */
     liftable: () => [
-      ...life.standing().map((w) => ({ key: bodyKey('passante', w.i), pos: w.feet.clone().setY(w.feet.y + 1.1) })),
-      ...life.strays().map((g) => ({ key: bodyKey('randagio', g.i), pos: g.feet.clone().setY(g.feet.y + 0.4) })),
+      ...life
+        .standing()
+        .map((w) => ({ key: bodyKey('passante', w.i), pos: w.feet.clone().setY(w.feet.y + 1.1) })),
+      ...life
+        .strays()
+        .map((g) => ({ key: bodyKey('randagio', g.i), pos: g.feet.clone().setY(g.feet.y + 0.4) })),
       ...[...bodies].map(([key, b]) => ({ key, pos: b.rag.torso })),
     ],
     /** i passanti in piedi: non ci si passa attraverso */

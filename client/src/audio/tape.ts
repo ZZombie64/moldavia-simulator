@@ -81,7 +81,13 @@ export function createTape() {
           host: 'https://www.youtube-nocookie.com',
           width: 256,
           height: 200,
-          playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, origin: location.origin },
+          playerVars: {
+            controls: 0,
+            disablekb: 1,
+            playsinline: 1,
+            rel: 0,
+            origin: location.origin,
+          },
           events: {
             onReady: () => (ready = true),
             onError(e) {
@@ -112,7 +118,12 @@ export function createTape() {
       openLink(`https://www.youtube.com/watch?v=${id}&t=${Math.floor(t)}s`);
     },
     /** ogni fotogramma. song null = radio spenta o su un'altra stazione; open = finestrini giù (0..1) */
-    update(song: { id: string; t: number } | null, inside: boolean, at: { x: number; y: number; z: number }, open: number) {
+    update(
+      song: { id: string; t: number } | null,
+      inside: boolean,
+      at: { x: number; y: number; z: number },
+      open: number,
+    ) {
       const l = listenerPos();
       const dist = inside ? 0 : Math.hypot(at.x - l.x, at.y - l.y, at.z - l.z);
       const on = !!song && dist < RANGE;

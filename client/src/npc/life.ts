@@ -347,16 +347,23 @@ export function createLife(scene: THREE.Scene, city: City) {
     },
     /** i passanti in piedi: chi può essere colpito (i bambini no, mai) */
     standing: () =>
-      walkers.flatMap((w, i) => (w.o.visible && w.kind !== 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [])),
+      walkers.flatMap((w, i) =>
+        w.o.visible && w.kind !== 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [],
+      ),
     /** i cani randagi in piedi: si possono colpire, e il Forte li solleva */
-    strays: () => dogs.flatMap((g, i) => (g.down ? [] : [{ i, feet: g.g.position, yaw: g.g.rotation.y }])),
+    strays: () =>
+      dogs.flatMap((g, i) => (g.down ? [] : [{ i, feet: g.g.position, yaw: g.g.rotation.y }])),
     /** un randagio va a terra: null se c'è già */
     fellStray(i: number): { feet: THREE.Vector3; yaw: number; look: DogLook } | null {
       const g = dogs[i];
       if (!g || g.down) return null;
       g.down = true;
       g.g.visible = false;
-      return { feet: g.g.position.clone(), yaw: g.g.rotation.y, look: { dog: true, rnd: () => g.coat } };
+      return {
+        feet: g.g.position.clone(),
+        yaw: g.g.rotation.y,
+        look: { dog: true, rnd: () => g.coat },
+      };
     },
     raiseStray(i: number) {
       const g = dogs[i];
@@ -370,7 +377,11 @@ export function createLife(scene: THREE.Scene, city: City) {
       if (!w || w.downUntil || w.kind === 'bimbo') return null;
       w.downUntil = Infinity;
       w.o.visible = false;
-      return { feet: w.o.position.clone(), yaw: w.o.rotation.y, look: { person: w.kind, rnd: seededRnd(w.seed) } };
+      return {
+        feet: w.o.position.clone(),
+        yaw: w.o.rotation.y,
+        look: { person: w.kind, rnd: seededRnd(w.seed) },
+      };
     },
     raise(i: number) {
       const w = walkers[i];
@@ -490,7 +501,8 @@ export function createLife(scene: THREE.Scene, city: City) {
         let ahead = Infinity;
         for (const p of people) {
           const a = ((c.axis === 'x' ? p.x : p.z) - s) * c.dir;
-          if (Math.abs((c.axis === 'x' ? p.z : p.x) - c.lane) < 1.6 && a > 0 && a < ahead) ahead = a;
+          if (Math.abs((c.axis === 'x' ? p.z : p.x) - c.lane) < 1.6 && a > 0 && a < ahead)
+            ahead = a;
         }
         const blocked = ahead < (c.speed > 7.5 ? 7.5 : 8.5);
         if (blocked) {

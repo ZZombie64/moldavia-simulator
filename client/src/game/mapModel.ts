@@ -43,7 +43,13 @@ export function tipsFor(gang: GangState, lootSeed: number, apartments: Apartment
     .map((a) => {
       const roll = rollApartment(lootSeed, a.id);
       const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
-      return { apt: a, value, kinds: roll.items.map((i) => i.kind), resident: roll.resident, awake: roll.awake };
+      return {
+        apt: a,
+        value,
+        kinds: roll.items.map((i) => i.kind),
+        resident: roll.resident,
+        awake: roll.awake,
+      };
     })
     .sort((a, b) => b.value - a.value)
     .slice(0, n);
@@ -66,7 +72,9 @@ const RESIDENT_NAME = { nonna: 'la nonna', nonno: 'il nonno', ubriaco: 'un ubria
 export function tipsHtml(tips: Tip[], gang: GangState) {
   const full = upgradeLevel(gang, 'soffiate') >= 2;
   const li = tips.map((t, i) => {
-    const stuff = full ? `${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')} · ` : '';
+    const stuff = full
+      ? `${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')} · `
+      : '';
     const who = t.resident
       ? `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`
       : 'vuoto, sono in dacia';
@@ -76,7 +84,10 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
     .filter(([, n]) => n > 0)
     .map(([b]) => buildingNumber(Number(b)))
     .sort((a, b) => a - b);
-  const sealed = Object.entries(gang.sealed ?? {}).map(([a, n]) => `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? 'ancora 1 notte' : `ancora ${n} notti`})`);
+  const sealed = Object.entries(gang.sealed ?? {}).map(
+    ([a, n]) =>
+      `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? 'ancora 1 notte' : `ancora ${n} notti`})`,
+  );
   return (
     `<ul class="tips">${li.join('')}</ul>` +
     (hot.length ? `<p class="hot">Vicini ancora svegli: palazzo ${hot.join(', ')}</p>` : '') +
@@ -239,7 +250,8 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
           const z = s.z + s.fz + 15 + Math.floor(j / 4) * 18;
           tag(x, z, 13.5, 16.5, PAPER, 0);
           tag(x, z, 12, 15, RED, 1);
-          for (const r of digitRects(tipLetter(i))) tag(x + r.u * 11, z - r.v * 11, r.w * 11, r.h * 11, PAPER, 2);
+          for (const r of digitRects(tipLetter(i)))
+            tag(x + r.u * 11, z - r.v * 11, r.w * 11, r.h * 11, PAPER, 2);
         });
       }
       if (m.car) {

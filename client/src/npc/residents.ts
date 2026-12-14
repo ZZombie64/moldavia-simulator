@@ -149,10 +149,23 @@ function noticeRate(me: Me, lit: boolean, d: number, range: number) {
 }
 
 const LINES = {
-  giro: ['«Dove ho messo gli occhiali…»', '«Questo caldo non fa dormire.»', '«Spengo tutto e vado a letto.»'],
-  controlla: ['«Chi è là?»', '«Mitică, sei tu?»', '«C’è qualcuno?»', '«Guarda che accendo la luce!»'],
+  giro: [
+    '«Dove ho messo gli occhiali…»',
+    '«Questo caldo non fa dormire.»',
+    '«Spengo tutto e vado a letto.»',
+  ],
+  controlla: [
+    '«Chi è là?»',
+    '«Mitică, sei tu?»',
+    '«C’è qualcuno?»',
+    '«Guarda che accendo la luce!»',
+  ],
   nonna: ['La nonna sta chiamando la milizia!', '«Pronto? Milizia? Ladri!»'],
-  telefona: ['Sta chiamando la milizia!', '«Pronto, milizia? Mi hanno menato in casa mia!»', '«Via Dacia, sì, presto!»'],
+  telefona: [
+    'Sta chiamando la milizia!',
+    '«Pronto, milizia? Mi hanno menato in casa mia!»',
+    '«Via Dacia, sì, presto!»',
+  ],
   legato: ['«Mmmh! MMMH!»', '«Mmmf… mmh.»'],
   nonno: ['«Ti spacco la scopa in testa!»', '«Fermo lì, delinquente!»'],
   ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
@@ -324,7 +337,9 @@ export function createResidents(
     if (clear(r.pos, goal)) return [goal.clone()];
     const route = r.apt.route;
     const near = (p: THREE.Vector3) => {
-      const order = route.map((_, i) => i).sort((a, b) => route[a]!.distanceTo(p) - route[b]!.distanceTo(p));
+      const order = route
+        .map((_, i) => i)
+        .sort((a, b) => route[a]!.distanceTo(p) - route[b]!.distanceTo(p));
       return order.find((i) => clear(p, route[i]!)) ?? order[0]!;
     };
     const n = route.length;
@@ -333,7 +348,7 @@ export function createResidents(
     let dir = Math.sign(to - from);
     if (r.apt.loop && Math.abs(to - from) > n / 2) dir = -dir;
     const out = [route[from]!];
-    for (let i = from; i !== to; ) {
+    for (let i = from; i !== to;) {
       i = (i + dir + n) % n;
       out.push(route[i]!);
     }
@@ -356,7 +371,8 @@ export function createResidents(
       r.pathGoal.copy(goal);
       r.pathIn = 0.6;
     }
-    while (r.path.length > 1 && Math.hypot(r.path[0]!.x - r.pos.x, r.path[0]!.z - r.pos.z) < 0.12) r.path.shift();
+    while (r.path.length > 1 && Math.hypot(r.path[0]!.x - r.pos.x, r.path[0]!.z - r.pos.z) < 0.12)
+      r.path.shift();
     const last = r.path.length === 1;
     via.copy(r.path[0]!);
     // i punti di passaggio si attraversano: lì non ci si ferma prima
@@ -386,7 +402,8 @@ export function createResidents(
   const hipOf = (r: Resident) => (r.su ?? r.sleeper).getWorldPosition(new THREE.Vector3());
   /** chi dorme: gambe sotto la coperta, busto e testa seguono il pezzo che si tira su */
   const bedParts = (r: Resident): Capsule[] => {
-    const at = (o: THREE.Object3D, x: number, y: number, z: number) => o.localToWorld(new THREE.Vector3(x, y, z));
+    const at = (o: THREE.Object3D, x: number, y: number, z: number) =>
+      o.localToWorld(new THREE.Vector3(x, y, z));
     r.sleeper.updateWorldMatrix(true, true);
     const s = r.sleeper,
       su = r.su ?? r.sleeper;
@@ -415,18 +432,37 @@ export function createResidents(
   return {
     /** luci accese dagli abitanti svegli (la lampada che si portano dietro) */
     get lights() {
-      return list.filter((r) => !LYING.includes(r.state?.mode ?? '')).filter((r) => r.level > 0 || r.state || r.up).map((r) => r.light);
+      return list
+        .filter((r) => !LYING.includes(r.state?.mode ?? ''))
+        .filter((r) => r.level > 0 || r.state || r.up)
+        .map((r) => r.light);
     },
     /** non dorme: gira per casa */
     awakeIn: (apt: string) => !!byApt.get(apt)?.patrol,
     /** chi si è accorto di più di me, e da che parte sta (per il segnale a schermo) */
     watcher() {
-      const r = list.reduce<Resident | null>((a, b) => (b.aware > (a?.aware ?? 0.02) ? b : a), null);
-      return r && { aware: r.aware, pos: r.pos, chasing: r.state?.mode === 'insegue' || r.state?.mode === 'telefona' };
+      const r = list.reduce<Resident | null>(
+        (a, b) => (b.aware > (a?.aware ?? 0.02) ? b : a),
+        null,
+      );
+      return (
+        r && {
+          aware: r.aware,
+          pos: r.pos,
+          chasing: r.state?.mode === 'insegue' || r.state?.mode === 'telefona',
+        }
+      );
     },
     /** uno in piedi vede questo punto? (per entrare nell'armadio senza farsi vedere) */
     sees: (p: THREE.Vector3) =>
-      list.some((r) => r.up && !LYING.includes(r.state?.mode ?? '') && r.state?.mode !== 'legato' && inside(r, p) && inCone(r, p, r.range, EYE_UP)),
+      list.some(
+        (r) =>
+          r.up &&
+          !LYING.includes(r.state?.mode ?? '') &&
+          r.state?.mode !== 'legato' &&
+          inside(r, p) &&
+          inCone(r, p, r.range, EYE_UP),
+      ),
     kindOf: (apt: string) => byApt.get(apt)?.kind ?? null,
     levelOf: (apt: string) => byApt.get(apt)?.level ?? 0,
     modeOf: (apt: string) => byApt.get(apt)?.state?.mode ?? null,
@@ -471,15 +507,30 @@ export function createResidents(
         // si rialza dove è finito
         const t = r.rag.torso;
         const b = r.apt.bounds;
-        r.pos.set(THREE.MathUtils.clamp(t.x, b.min.x + 0.3, b.max.x - 0.3), r.home.y, THREE.MathUtils.clamp(t.z, b.min.z + 0.3, b.max.z - 0.3));
+        r.pos.set(
+          THREE.MathUtils.clamp(t.x, b.min.x + 0.3, b.max.x - 0.3),
+          r.home.y,
+          THREE.MathUtils.clamp(t.z, b.min.z + 0.3, b.max.z - 0.3),
+        );
         r.rag.dispose();
         r.rag = null;
         r.standing.visible = true;
       }
       if (lying && !r.rag) {
         // una botta in testa da dietro: cade in avanti; chi è preso da un colpo ha già il suo ragdoll
-        const push = state!.mode === 'a-terra' && state!.at ? r.pos.clone().sub(tmp.set(...state!.at)).setY(0) : new THREE.Vector3(0, 0, 1);
-        this.drop(apt, () => push.normalize().multiplyScalar(state!.mode === 'a-terra' ? 2.6 : 0.3).setY(0.6));
+        const push =
+          state!.mode === 'a-terra' && state!.at
+            ? r.pos
+                .clone()
+                .sub(tmp.set(...state!.at))
+                .setY(0)
+            : new THREE.Vector3(0, 0, 1);
+        this.drop(apt, () =>
+          push
+            .normalize()
+            .multiplyScalar(state!.mode === 'a-terra' ? 2.6 : 0.3)
+            .setY(0.6),
+        );
       }
       if (state) {
         getUp(r);
@@ -509,7 +560,10 @@ export function createResidents(
     liftable: () =>
       list
         .filter((r) => r.state?.mode !== 'legato' && r.state?.mode !== 'in-braccio')
-        .map((r) => ({ apt: r.apt.id, pos: r.rag ? r.rag.torso : r.up ? r.pos.clone().setY(r.pos.y + 1.1) : hipOf(r) })),
+        .map((r) => ({
+          apt: r.apt.id,
+          pos: r.rag ? r.rag.torso : r.up ? r.pos.clone().setY(r.pos.y + 1.1) : hipOf(r),
+        })),
     /** chi si sta in piedi in mezzo: non ci si passa attraverso */
     standing: () => list.filter((r) => r.up && !r.rag).map((r) => r.pos),
     /** chi può ancora essere svegliato dal rumore (a letto, o in giro a controllare) */
@@ -529,7 +583,16 @@ export function createResidents(
     shotTargets: () =>
       list
         .filter((r) => r.state?.mode !== 'morto')
-        .map((r) => ({ apt: r.apt.id, parts: r.rag ? r.rag.capsules() : r.tied ? placed(SEATED, r.pos, r.yaw) : r.up ? standingParts(r) : bedParts(r) })),
+        .map((r) => ({
+          apt: r.apt.id,
+          parts: r.rag
+            ? r.rag.capsules()
+            : r.tied
+              ? placed(SEATED, r.pos, r.yaw)
+              : r.up
+                ? standingParts(r)
+                : bedParts(r),
+        })),
     /** va a terra (la spinta la calcolano tutti uguale da chi ha sparato); se c'è già resta com'è */
     drop(apt: string, push: (at: THREE.Vector3) => THREE.Vector3) {
       const r = byApt.get(apt);
@@ -575,7 +638,8 @@ export function createResidents(
         }
         if (r.tied) {
           // si dimena un po' e mugugna
-          r.tied.rotation.z = Math.sin(t * 7 + r.pos.x) * 0.05 * Math.max(0, Math.sin(t * 0.7 + r.pos.z));
+          r.tied.rotation.z =
+            Math.sin(t * 7 + r.pos.x) * 0.05 * Math.max(0, Math.sin(t * 0.7 + r.pos.z));
           r.aware = 0;
           r.lineIn -= dt;
           if (me && r.lineIn <= 0 && inside(r, me.feet, 0.5) && me.feet.distanceTo(r.pos) < 3.5) {
@@ -626,13 +690,16 @@ export function createResidents(
           case 'controlla': {
             // va dove ha sentito il rumore e si guarda attorno
             const at = r.state!.at ? new THREE.Vector3(...r.state!.at) : r.apt.marks.entry.pos;
-            if (walk(r, at, SPEED[r.kind] * 0.75, dt, 0.5)) r.yaw += Math.sin(t * 0.9 + r.pos.x) * dt * 1.6;
+            if (walk(r, at, SPEED[r.kind] * 0.75, dt, 0.5))
+              r.yaw += Math.sin(t * 0.9 + r.pos.x) * dt * 1.6;
             say(LINES.controlla);
             break;
           }
           case 'telefona':
             // va al telefono e chiama, la cornetta all'orecchio
-            if (walk(r, phoneStand(r.apt), SPEED[r.kind] * (r.kind === 'nonna' ? 1.1 : 0.8), dt, 0.3)) {
+            if (
+              walk(r, phoneStand(r.apt), SPEED[r.kind] * (r.kind === 'nonna' ? 1.1 : 0.8), dt, 0.3)
+            ) {
               armsUp = 0.5;
               face(r, r.apt.marks.phone.pos);
             }
@@ -663,7 +730,13 @@ export function createResidents(
                   swing = true;
                   r.cool = 1.6;
                   if (me && target.id === me.id && d < 1.25) {
-                    const push = target.pos.clone().sub(r.pos).setY(0).normalize().multiplyScalar(4).setY(2);
+                    const push = target.pos
+                      .clone()
+                      .sub(r.pos)
+                      .setY(0)
+                      .normalize()
+                      .multiplyScalar(4)
+                      .setY(2);
                     ev.hit = { push, kind: 'nonno', fall: true };
                   }
                 }
@@ -695,7 +768,13 @@ export function createResidents(
               } else if (d < 0.9 && r.cool <= 0 && me && target.id === me.id) {
                 r.cool = 4;
                 swing = true;
-                const push = target.pos.clone().sub(r.pos).setY(0).normalize().multiplyScalar(3).setY(1.5);
+                const push = target.pos
+                  .clone()
+                  .sub(r.pos)
+                  .setY(0)
+                  .normalize()
+                  .multiplyScalar(3)
+                  .setY(1.5);
                 ev.hit = { push, kind: 'ubriaco', fall: Math.random() < 0.4 };
               }
               say(LINES.ubriaco);
@@ -717,7 +796,9 @@ export function createResidents(
             // si rintana nell'angolo più lontano da voi, accucciato con le mani in testa
             const marks = [r.apt.marks.bed.pos, r.apt.marks.sofa.pos, r.home];
             const far = target
-              ? marks.reduce((a, b) => (b.distanceTo(target.pos) > a.distanceTo(target.pos) ? b : a))
+              ? marks.reduce((a, b) =>
+                  b.distanceTo(target.pos) > a.distanceTo(target.pos) ? b : a,
+                )
               : r.home;
             walk(r, far, SPEED[r.kind] * 1.3, dt, 0.5);
             r.standing.scale.set(1, 0.78, 1);
@@ -761,7 +842,10 @@ export function createResidents(
         } else {
           const lit =
             me.torch ||
-            r.apt.lamps.some((l) => Math.hypot(l.x - me.feet.x, l.z - me.feet.z) < 2 && Math.abs(l.y - me.feet.y) < 1);
+            r.apt.lamps.some(
+              (l) =>
+                Math.hypot(l.x - me.feet.x, l.z - me.feet.z) < 2 && Math.abs(l.y - me.feet.y) < 1,
+            );
           // quanto lontano arriva dipende da me: accucciato e al buio il cono si accorcia
           const want = SIGHT[r.kind] * (me.crouching ? 0.6 : 1) * (lit ? 1.15 : 0.8);
           r.range = THREE.MathUtils.lerp(r.range, want, Math.min(1, dt * 6));
@@ -772,7 +856,9 @@ export function createResidents(
           const touch = d < 0.8 && !me.crouching && Math.abs(me.feet.y - r.pos.y) < 1;
           const seen = here && (touch || inCone(r, me.feet, r.range, h));
           const was = r.aware;
-          if (seen) r.aware = mode === 'insegue' ? 1 : Math.min(1, r.aware + noticeRate(me, lit, d, r.range) * dt);
+          if (seen)
+            r.aware =
+              mode === 'insegue' ? 1 : Math.min(1, r.aware + noticeRate(me, lit, d, r.range) * dt);
           else if (mode !== 'insegue') r.aware = Math.max(0, r.aware - FORGET * dt);
           if (seen && was < 1 && r.aware >= 1) sfx.notice(true);
           else if (seen && was < 0.5 && r.aware >= 0.5) sfx.notice(false);

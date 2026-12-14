@@ -34,34 +34,71 @@ interface PartSpec {
 }
 
 const PERSON: PartSpec[] = [
-  { tag: 'busto', shape: RAPIER.ColliderDesc.capsule(0.2, 0.27), density: 1, hit: [[0, -0.2, 0], [0, 0.22, 0], 0.26] },
-  { tag: 'testa', shape: RAPIER.ColliderDesc.ball(0.26), density: 0.8, hit: [[0, 0, 0], [0, 0.06, 0], 0.22], joint: [[0, 0.32, 0], [0, -0.23, 0]] },
+  {
+    tag: 'busto',
+    shape: RAPIER.ColliderDesc.capsule(0.2, 0.27),
+    density: 1,
+    hit: [[0, -0.2, 0], [0, 0.22, 0], 0.26],
+  },
+  {
+    tag: 'testa',
+    shape: RAPIER.ColliderDesc.ball(0.26),
+    density: 0.8,
+    hit: [[0, 0, 0], [0, 0.06, 0], 0.22],
+    joint: [
+      [0, 0.32, 0],
+      [0, -0.23, 0],
+    ],
+  },
   ...[-1, 1].map((s): PartSpec => ({
     tag: s < 0 ? 'braccio-s' : 'braccio-d',
     shape: RAPIER.ColliderDesc.capsule(0.17, 0.08),
     density: 0.6,
     hit: [[0, -0.2, 0], [0, 0.2, 0], 0.09],
-    joint: [[s * 0.31, 0.21, 0.02], [-s * 0.05, 0.25, 0]],
+    joint: [
+      [s * 0.31, 0.21, 0.02],
+      [-s * 0.05, 0.25, 0],
+    ],
   })),
   ...[-1, 1].map((s): PartSpec => ({
     tag: s < 0 ? 'gamba-s' : 'gamba-d',
     shape: RAPIER.ColliderDesc.capsule(0.22, 0.1),
     density: 0.8,
     hit: [[0, -0.25, 0], [0, 0.25, 0], 0.11],
-    joint: [[s * 0.13, -0.28, 0], [0, 0.28, 0]],
+    joint: [
+      [s * 0.13, -0.28, 0],
+      [0, 0.28, 0],
+    ],
   })),
 ];
 const FLAT = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 const DOG: PartSpec[] = [
   // il busto del cane è lungo: la capsula sta coricata
-  { tag: 'busto', shape: RAPIER.ColliderDesc.capsule(0.17, 0.15).setRotation(FLAT), density: 1, hit: [[0, 0, -0.18], [0, 0, 0.2], 0.17] },
-  { tag: 'testa', shape: RAPIER.ColliderDesc.ball(0.14), density: 0.7, hit: [[0, 0, 0], [0, -0.03, -0.14], 0.13], joint: [[0, 0.1, -0.26], [0, -0.08, 0.1]] },
+  {
+    tag: 'busto',
+    shape: RAPIER.ColliderDesc.capsule(0.17, 0.15).setRotation(FLAT),
+    density: 1,
+    hit: [[0, 0, -0.18], [0, 0, 0.2], 0.17],
+  },
+  {
+    tag: 'testa',
+    shape: RAPIER.ColliderDesc.ball(0.14),
+    density: 0.7,
+    hit: [[0, 0, 0], [0, -0.03, -0.14], 0.13],
+    joint: [
+      [0, 0.1, -0.26],
+      [0, -0.08, 0.1],
+    ],
+  },
   ...(['zampa-as', 'zampa-ad', 'zampa-ps', 'zampa-pd'] as const).map((tag, i): PartSpec => ({
     tag,
     shape: RAPIER.ColliderDesc.capsule(0.1, 0.05),
     density: 0.7,
     hit: [[0, -0.12, 0], [0, 0.12, 0], 0.06],
-    joint: [[(i % 2 ? 1 : -1) * 0.09, -0.1, i < 2 ? -0.2 : 0.2], [0, 0.15, 0]],
+    joint: [
+      [(i % 2 ? 1 : -1) * 0.09, -0.1, i < 2 ? -0.2 : 0.2],
+      [0, 0.15, 0],
+    ],
   })),
 ];
 
@@ -81,7 +118,12 @@ export function createRagdoll(
   impulse: THREE.Vector3,
 ) {
   const { world } = phys;
-  const parts: { body: RAPIER.RigidBody; collider: RAPIER.Collider; mesh: THREE.Object3D; hit: PartSpec['hit'] }[] = [];
+  const parts: {
+    body: RAPIER.RigidBody;
+    collider: RAPIER.Collider;
+    mesh: THREE.Object3D;
+    hit: PartSpec['hit'];
+  }[] = [];
   const joints: RAPIER.ImpulseJoint[] = [];
   const isDog = 'dog' in suit;
   const loose = isDog ? 0.25 : 0.4;
@@ -93,7 +135,9 @@ export function createRagdoll(
         ? assetMesh('persona', { variant: suit.person, rnd: suit.rnd, n: PERSON_LIMP })
         : assetMesh('pupazzo', {
             variant: 'svenuto',
-            ...(Array.isArray(suit) ? { colors: { tuta: suit, pelle: SKIN } } : (suit as PuppetLook)),
+            ...(Array.isArray(suit)
+              ? { colors: { tuta: suit, pelle: SKIN } }
+              : (suit as PuppetLook)),
           })
   ).tags;
   const specs = isDog ? DOG : PERSON;
@@ -114,13 +158,21 @@ export function createRagdoll(
         // a canne mozze si parte forte: senza, attraverserebbe i muri
         .setCcdEnabled(true),
     );
-    const collider = world.createCollider(s.shape.setCollisionGroups(GROUPS).setDensity(s.density).setFriction(0.9), body);
+    const collider = world.createCollider(
+      s.shape.setCollisionGroups(GROUPS).setDensity(s.density).setFriction(0.9),
+      body,
+    );
     scene.add(mesh);
     parts.push({ body, collider, mesh, hit: s.hit });
     if (s.joint) {
       const [[ax, ay, az], [bx, by, bz]] = s.joint;
       joints.push(
-        world.createImpulseJoint(RAPIER.JointData.spherical({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }), parts[0]!.body, body, true),
+        world.createImpulseJoint(
+          RAPIER.JointData.spherical({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }),
+          parts[0]!.body,
+          body,
+          true,
+        ),
       );
     }
   }
@@ -129,8 +181,12 @@ export function createRagdoll(
 
   // la spinta (arresto, macchina, colpo), più un giro su sé stesso
   // (è una velocità, non un impulso: i pezzi pesano pochi etti)
-  let h = hashSeed(Math.round(impulse.x * 10), `${Math.round(impulse.z * 10)}|${Math.round(yaw * 10)}`);
-  const spin = () => ((h = Math.imul(h ^ (h >>> 13), 1597334677) >>> 0) / 4294967296 - 0.5) * (isDog ? 14 : 6);
+  let h = hashSeed(
+    Math.round(impulse.x * 10),
+    `${Math.round(impulse.z * 10)}|${Math.round(yaw * 10)}`,
+  );
+  const spin = () =>
+    ((h = Math.imul(h ^ (h >>> 13), 1597334677) >>> 0) / 4294967296 - 0.5) * (isDog ? 14 : 6);
   const push = (v: THREE.Vector3) => {
     for (const p of parts) p.body.setLinvel({ x: v.x, y: v.y, z: v.z }, true);
     head.body.setLinvel({ x: v.x * 1.15, y: v.y * 0.9, z: v.z * 1.15 }, true);
@@ -255,7 +311,9 @@ export function createRagdoll(
         if (quiet > 0.15 && !isDog && tips > 0 && 1 - 2 * (q.x * q.x + q.z * q.z) > 0.5) {
           tips--;
           quiet = 0;
-          const w = new THREE.Vector3(tips % 2 ? 3.5 : -3.5, 0, 0).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
+          const w = new THREE.Vector3(tips % 2 ? 3.5 : -3.5, 0, 0).applyQuaternion(
+            new THREE.Quaternion(q.x, q.y, q.z, q.w),
+          );
           torso.setAngvel({ x: w.x, y: 0, z: w.z }, true);
         }
         if (quiet >= 0.3) calm(true);

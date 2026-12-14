@@ -67,7 +67,10 @@ function buildCorner(
       flat(0, 0.02, -5, 14, 5, DIRT);
       COLORS.forEach((c, i) => {
         // davanti (+x dell'asset) verso il centro del cortile
-        put('box-lamiera', x - 4.8 + i * 3.2, z + (rnd() - 0.5) * 0.5, Math.PI / 2, { colors: { lamiera: c }, rnd });
+        put('box-lamiera', x - 4.8 + i * 3.2, z + (rnd() - 0.5) * 0.5, Math.PI / 2, {
+          colors: { lamiera: c },
+          rnd,
+        });
       });
       put('gomme', x + 7.4, z - 1, 0, { rnd });
       put('tanica', x - 6.9, z - 2.4);
@@ -103,7 +106,8 @@ export function buildCourtyard(
   // vialetti di terra battuta
   ctx.decal.box(cx, 0.015, cz, 3, 0.03, 84, DIRT);
   ctx.decal.box(cx, 0.025, cz, 88, 0.03, 3, DIRT);
-  const put: Put = (id, x, z, yaw = 0, o = {}) => stampAsset(ctx, id, cx + x, ctx.heightAt(cx + x, cz + z), cz + z, yaw, o);
+  const put: Put = (id, x, z, yaw = 0, o = {}) =>
+    stampAsset(ctx, id, cx + x, ctx.heightAt(cx + x, cz + z), cz + z, yaw, o);
   // giostre, panchine, domino dei pensionati, tappeti e panni
   put('altalena', 0, -6, Math.PI / 2);
   put('castello-scivolo', 6, 2);

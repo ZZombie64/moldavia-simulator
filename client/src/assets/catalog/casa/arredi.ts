@@ -27,7 +27,8 @@ export const ARREDI = defineAssets([
       const w = k.c.legno!;
       k.block(-0.24, 0.24, 0.1, 0.88, -0.7, 0.7, w, { solid: true });
       k.block(-0.26, 0.27, 0.88, 0.93, -0.74, 0.74, dim(w, 1.25));
-      for (const z of [-0.62, 0.62]) for (const x of [-0.18, 0.18]) k.blob(x, 0.06, z, 0.045, 0.07, 0.045, dim(w, 0.8));
+      for (const z of [-0.62, 0.62])
+        for (const x of [-0.18, 0.18]) k.blob(x, 0.06, z, 0.045, 0.07, 0.045, dim(w, 0.8));
       for (const z of [-0.46, 0, 0.46]) {
         k.block(0.24, 0.255, 0.16, 0.6, z - 0.2, z + 0.2, dim(w, 1.3));
         k.block(0.255, 0.262, 0.22, 0.54, z - 0.13, z + 0.13, dim(w, 0.85), { layer: 'decal' });
@@ -40,7 +41,11 @@ export const ARREDI = defineAssets([
       k.block(-0.24, -0.22, 0.93, 1.75, -0.66, 0.66, dim(w, 0.7));
       for (const y of [1.28, 1.72]) k.block(-0.24, 0, y, y + 0.035, -0.7, 0.7, w);
       k.block(-0.25, 0.04, 1.75, 1.83, -0.74, 0.74, dim(w, 1.25));
-      const col = k.pick<RGB>([[0.2, 0.32, 0.6], [0.65, 0.2, 0.16], [0.2, 0.45, 0.3]]);
+      const col = k.pick<RGB>([
+        [0.2, 0.32, 0.6],
+        [0.65, 0.2, 0.16],
+        [0.2, 0.45, 0.3],
+      ]);
       for (let i = 0; i < 4; i++) {
         const z = -0.48 + i * 0.32;
         k.cyl(-0.15, 1.46, z, 0.13, 0.015, C.enamel, { rot: [0, 0, Math.PI / 2 - 0.16] });
@@ -62,10 +67,13 @@ export const ARREDI = defineAssets([
       for (const y of [0.16, 0.98, 1.98]) k.block(-0.3, 0.31, y, y + 0.07, -0.42, 0.42, b);
       k.block(-0.2, 0.2, 2.05, 2.5, -0.26, 0.26, dim(a, 0.9));
       // piastrelle: fughe e fiorellini
-      for (const y of [0.62, 1.36, 1.68]) k.block(0.27, 0.276, y, y + 0.012, -0.37, 0.37, dim(a, 0.65), { layer: 'decal' });
-      for (const z of [-0.13, 0.13]) k.block(0.27, 0.276, 1.06, 1.96, z - 0.006, z + 0.006, dim(a, 0.65), { layer: 'decal' });
+      for (const y of [0.62, 1.36, 1.68])
+        k.block(0.27, 0.276, y, y + 0.012, -0.37, 0.37, dim(a, 0.65), { layer: 'decal' });
+      for (const z of [-0.13, 0.13])
+        k.block(0.27, 0.276, 1.06, 1.96, z - 0.006, z + 0.006, dim(a, 0.65), { layer: 'decal' });
       for (const y of [1.21, 1.52, 1.83])
-        for (const z of [-0.25, 0, 0.25]) k.box(0.278, y, z, 0.008, 0.09, 0.09, b, { layer: 'decal', rot: [Math.PI / 4, 0, 0] });
+        for (const z of [-0.25, 0, 0.25])
+          k.box(0.278, y, z, 0.008, 0.09, 0.09, b, { layer: 'decal', rot: [Math.PI / 4, 0, 0] });
       // sportello di ghisa con la brace
       k.block(0.27, 0.3, 0.32, 0.62, -0.17, 0.17, C.black);
       k.block(0.3, 0.306, 0.38, 0.42, -0.1, 0.1, [0.9, 0.35, 0.1], { layer: 'glow' });
@@ -80,13 +88,18 @@ export const ARREDI = defineAssets([
     build(k) {
       const w = k.c.legno!;
       for (const x of [-0.15, 0.15])
-        for (const z of [-0.42, 0.42]) k.cyl(x, 0.17, z, 0.018, 0.36, C.black, { rot: [z * 0.3, 0, -x * 0.7] });
+        for (const z of [-0.42, 0.42])
+          k.cyl(x, 0.17, z, 0.018, 0.36, C.black, { rot: [z * 0.3, 0, -x * 0.7] });
       k.block(-0.2, 0.2, 0.34, 0.8, -0.5, 0.5, w, { solid: true });
       k.block(0.2, 0.212, 0.4, 0.75, -0.46, 0.08, [0.72, 0.62, 0.42]); // tela dell'altoparlante
-      for (let i = 0; i < 4; i++) k.block(0.212, 0.216, 0.45 + i * 0.08, 0.457 + i * 0.08, -0.45, 0.07, dim(w, 0.6), { layer: 'decal' });
+      for (let i = 0; i < 4; i++)
+        k.block(0.212, 0.216, 0.45 + i * 0.08, 0.457 + i * 0.08, -0.45, 0.07, dim(w, 0.6), {
+          layer: 'decal',
+        });
       k.block(0.2, 0.212, 0.58, 0.74, 0.12, 0.46, [0.95, 0.8, 0.45], { layer: 'glow' }); // scala delle stazioni
       k.block(0.212, 0.216, 0.6, 0.72, 0.27, 0.277, [0.75, 0.15, 0.1], { layer: 'glow' });
-      for (const z of [0.16, 0.29, 0.42]) k.cyl(0.22, 0.48, z, 0.032, 0.03, C.enamel, { rot: [0, 0, Math.PI / 2] });
+      for (const z of [0.16, 0.29, 0.42])
+        k.cyl(0.22, 0.48, z, 0.032, 0.03, C.enamel, { rot: [0, 0, Math.PI / 2] });
       k.cyl(0, 0.815, -0.2, 0.15, 0.02, C.black);
       k.cyl(0, 0.828, -0.2, 0.05, 0.01, [0.75, 0.2, 0.15]);
       k.box(0.05, 0.84, -0.01, 0.16, 0.012, 0.014, C.chrome, { rot: [0, 0.5, 0] });
@@ -112,9 +125,15 @@ export const ARREDI = defineAssets([
       // casellario con le lettere
       k.block(-0.18, 0.05, 1.05, 1.07, -0.38, 0.38, w);
       for (const z of [-0.13, 0.13]) k.block(-0.18, 0.05, 1.07, 1.35, z - 0.01, z + 0.01, w);
-      const paper: RGB[] = [[0.9, 0.87, 0.75], [0.75, 0.82, 0.88], [0.88, 0.7, 0.6]];
+      const paper: RGB[] = [
+        [0.9, 0.87, 0.75],
+        [0.75, 0.82, 0.88],
+        [0.88, 0.7, 0.6],
+      ];
       for (let i = 0; i < 6; i++)
-        k.box(-0.06, 1.14 + (i % 2) * 0.02, -0.32 + i * 0.125, 0.16, 0.13, 0.014, paper[i % 3]!, { rot: [0.12, 0, 0] });
+        k.box(-0.06, 1.14 + (i % 2) * 0.02, -0.32 + i * 0.125, 0.16, 0.13, 0.014, paper[i % 3]!, {
+          rot: [0.12, 0, 0],
+        });
       k.block(0.24, 0.44, 0.746, 0.755, -0.14, 0.14, paper[0]!, { layer: 'decal' });
       k.post(0.3, 0.745, 0.28, 0.03, 0.05, [0.1, 0.12, 0.3]); // calamaio
       k.anchor('piano', 0, 0.76, -0.2);
@@ -129,15 +148,18 @@ export const ARREDI = defineAssets([
       const w = k.c.legno!,
         c = k.c.coperta!;
       for (const z of [-0.26, 0.26]) {
-        for (let i = -2; i <= 2; i++) k.box(i * 0.16, 0.03 + i * i * 0.014, z, 0.18, 0.03, 0.04, w, { rot: [0, 0, i * 0.17] });
-        for (const x of [-0.2, 0.2]) k.block(x - 0.018, x + 0.018, 0.05, 0.62, z - 0.018, z + 0.018, w);
+        for (let i = -2; i <= 2; i++)
+          k.box(i * 0.16, 0.03 + i * i * 0.014, z, 0.18, 0.03, 0.04, w, { rot: [0, 0, i * 0.17] });
+        for (const x of [-0.2, 0.2])
+          k.block(x - 0.018, x + 0.018, 0.05, 0.62, z - 0.018, z + 0.018, w);
         k.block(-0.26, 0.26, 0.6, 0.64, z - 0.03, z + 0.03, dim(w, 1.3));
       }
       k.block(-0.24, 0.24, 0.36, 0.41, -0.26, 0.26, w, { solid: true });
       k.box(-0.3, 0.76, 0, 0.04, 0.74, 0.5, w, { rot: [0, 0, 0.18] });
       k.blob(0, 0.43, 0, 0.22, 0.05, 0.24, c);
       k.box(-0.27, 0.8, 0.02, 0.05, 0.6, 0.38, c, { rot: [0, 0, 0.18] });
-      for (const y of [0.65, 0.85]) k.box(-0.24, y, 0.02, 0.05, 0.05, 0.39, C.linen, { rot: [0, 0, 0.18] });
+      for (const y of [0.65, 0.85])
+        k.box(-0.24, y, 0.02, 0.05, 0.05, 0.39, C.linen, { rot: [0, 0, 0.18] });
     },
   },
   {
@@ -152,10 +174,24 @@ export const ARREDI = defineAssets([
       k.block(-0.16, 0.16, 0.67, 1.03, -0.39, 0.39, [0.12, 0.42, 0.5], { layer: 'glow' });
       k.block(-0.165, 0.165, 0.65, 0.71, -0.395, 0.395, [0.7, 0.6, 0.4]); // ghiaia
       k.block(-0.17, 0.17, 1.03, 1.09, -0.41, 0.41, C.black);
-      for (const z of [-0.39, 0.39]) k.block(0.15, 0.17, 0.66, 1.04, z - 0.012, z + 0.012, C.chrome);
+      for (const z of [-0.39, 0.39])
+        k.block(0.15, 0.17, 0.66, 1.04, z - 0.012, z + 0.012, C.chrome);
       for (let i = 0; i < 4; i++)
-        k.blob(0.163, 0.78 + (i % 3) * 0.08, -0.28 + i * 0.18, 0.012, 0.022, 0.045, i % 2 ? [1, 0.5, 0.1] : [0.95, 0.85, 0.3], { layer: 'glow' });
-      for (const z of [-0.33, -0.27, 0.31]) k.box(0.163, 0.82, z, 0.01, 0.24, 0.02, [0.1, 0.5, 0.2], { layer: 'glow', rot: [0.15, 0, 0] });
+        k.blob(
+          0.163,
+          0.78 + (i % 3) * 0.08,
+          -0.28 + i * 0.18,
+          0.012,
+          0.022,
+          0.045,
+          i % 2 ? [1, 0.5, 0.1] : [0.95, 0.85, 0.3],
+          { layer: 'glow' },
+        );
+      for (const z of [-0.33, -0.27, 0.31])
+        k.box(0.163, 0.82, z, 0.01, 0.24, 0.02, [0.1, 0.5, 0.2], {
+          layer: 'glow',
+          rot: [0.15, 0, 0],
+        });
       k.light(0.3, 0.9, 0, [0.3, 0.75, 0.85], 0.45, 2.6);
     },
   },
@@ -175,7 +211,15 @@ export const ARREDI = defineAssets([
       k.post(-0.12, 0.7, 0.12, 0.05, 0.16, [0.3, 0.45, 0.65]);
       k.post(-0.12, 0.84, 0.12, 0.025, 0.1, C.green);
       for (let i = 0; i < 4; i++)
-        k.blob(-0.12 + Math.cos(i * 1.7) * 0.06, 0.95 + (i % 2) * 0.05, 0.12 + Math.sin(i * 1.7) * 0.06, 0.045, 0.04, 0.045, i % 2 ? [0.9, 0.35, 0.4] : [0.95, 0.85, 0.35]);
+        k.blob(
+          -0.12 + Math.cos(i * 1.7) * 0.06,
+          0.95 + (i % 2) * 0.05,
+          0.12 + Math.sin(i * 1.7) * 0.06,
+          0.045,
+          0.04,
+          0.045,
+          i % 2 ? [0.9, 0.35, 0.4] : [0.95, 0.85, 0.35],
+        );
       k.anchor('piano', 0.1, 0.71, -0.1);
     },
   },
@@ -188,10 +232,13 @@ export const ARREDI = defineAssets([
       k.post(0, 0, 0, 0.18, 0.035, b);
       k.post(0, 0.03, 0, 0.018, 1.0, C.chrome);
       k.cyl(-0.05, 1.12, 0, 0.07, 0.14, b, { rot: [0, 0, Math.PI / 2] });
-      for (const x of [0.03, 0.1]) k.torus(x, 1.12, 0, 0.21, C.chrome, { rot: [0, Math.PI / 2, 0] });
+      for (const x of [0.03, 0.1])
+        k.torus(x, 1.12, 0, 0.21, C.chrome, { rot: [0, Math.PI / 2, 0] });
       for (let i = 0; i < 3; i++) {
         const a = i * 2.1 + 0.4;
-        k.box(0.06, 1.12 + Math.sin(a) * 0.1, Math.cos(a) * 0.1, 0.012, 0.09, 0.17, dim(b, 1.25), { rot: [-a, 0.3, 0] });
+        k.box(0.06, 1.12 + Math.sin(a) * 0.1, Math.cos(a) * 0.1, 0.012, 0.09, 0.17, dim(b, 1.25), {
+          rot: [-a, 0.3, 0],
+        });
         k.box(0.115, 1.12, 0, 0.006, 0.41, 0.008, C.chrome, { rot: [i * 1.05, 0, 0] });
       }
       k.blob(0.12, 1.12, 0, 0.02, 0.035, 0.035, C.black);
@@ -208,7 +255,9 @@ export const ARREDI = defineAssets([
       for (const y of [0.2, 0.3]) k.cyl(0, y, 0, 0.173, 0.018, [0.9, 0.82, 0.6]);
       for (let i = 0; i < 5; i++) {
         const a = i * 1.26;
-        k.cyl(Math.cos(a) * 0.1, 0.9, Math.sin(a) * 0.1, 0.008, 0.75, [0.7, 0.6, 0.35], { rot: [Math.sin(a) * 0.14, 0, -Math.cos(a) * 0.14] });
+        k.cyl(Math.cos(a) * 0.1, 0.9, Math.sin(a) * 0.1, 0.008, 0.75, [0.7, 0.6, 0.35], {
+          rot: [Math.sin(a) * 0.14, 0, -Math.cos(a) * 0.14],
+        });
         k.capsule(Math.cos(a) * 0.16, 1.3, Math.sin(a) * 0.16, 0.025, 0.1, [0.42, 0.26, 0.14]);
       }
     },
@@ -221,7 +270,10 @@ export const ARREDI = defineAssets([
     cat: 'cucina',
     build(k) {
       const g: RGB = [0.16, 0.26, 0.16];
-      for (const [x, z, s] of [[-0.02, -0.2, 1], [0.03, 0.19, 0.85]] as const) {
+      for (const [x, z, s] of [
+        [-0.02, -0.2, 1],
+        [0.03, 0.19, 0.85],
+      ] as const) {
         k.blob(x, 0.27 * s, z, 0.19 * s, 0.27 * s, 0.19 * s, g);
         k.cyl(x, 0.17 * s, z, 0.185 * s, 0.32 * s, [0.68, 0.54, 0.3]);
         for (const y of [0.1, 0.24]) k.cyl(x, y * s, z, 0.192 * s, 0.02, [0.5, 0.38, 0.2]);
@@ -240,7 +292,12 @@ export const ARREDI = defineAssets([
       const w = k.c.legno!;
       for (const z of [-0.48, 0.48]) k.block(-0.16, 0.16, 0, 1.75, z - 0.02, z + 0.02, w);
       k.collider(0, 0.88, 0, 0.32, 1.75, 1);
-      const jar: RGB[] = [[0.75, 0.2, 0.12], [0.35, 0.5, 0.18], [0.85, 0.6, 0.2], [0.5, 0.16, 0.3]];
+      const jar: RGB[] = [
+        [0.75, 0.2, 0.12],
+        [0.35, 0.5, 0.18],
+        [0.85, 0.6, 0.2],
+        [0.5, 0.16, 0.3],
+      ];
       for (const y of [0.12, 0.54, 0.96, 1.38]) {
         k.block(-0.16, 0.16, y, y + 0.03, -0.48, 0.48, w);
         for (let i = 0; i < 5; i++) {
@@ -260,10 +317,21 @@ export const ARREDI = defineAssets([
     build(k) {
       for (let j = 0; j < 2; j++) {
         const y = j * 0.27;
-        for (const x of [-0.17, 0.17]) for (const h of [0.05, 0.16]) k.block(x - 0.01, x + 0.01, y + h, y + h + 0.08, -0.26, 0.26, CARDBOARD);
-        for (const z of [-0.26, 0.26]) k.block(-0.18, 0.18, y, y + 0.25, z - 0.012, z + 0.012, dim(CARDBOARD, 0.85));
+        for (const x of [-0.17, 0.17])
+          for (const h of [0.05, 0.16])
+            k.block(x - 0.01, x + 0.01, y + h, y + h + 0.08, -0.26, 0.26, CARDBOARD);
+        for (const z of [-0.26, 0.26])
+          k.block(-0.18, 0.18, y, y + 0.25, z - 0.012, z + 0.012, dim(CARDBOARD, 0.85));
         for (let i = 0; i < 6; i++)
-          k.blob(-0.08 + (i % 2) * 0.15, y + 0.2, -0.18 + (i >> 1) * 0.17, 0.065, 0.05, 0.07, j ? [0.72, 0.4, 0.16] : [0.6, 0.48, 0.28]);
+          k.blob(
+            -0.08 + (i % 2) * 0.15,
+            y + 0.2,
+            -0.18 + (i >> 1) * 0.17,
+            0.065,
+            0.05,
+            0.07,
+            j ? [0.72, 0.4, 0.16] : [0.6, 0.48, 0.28],
+          );
       }
       k.collider(0, 0.26, 0, 0.36, 0.52, 0.54);
     },
@@ -310,7 +378,10 @@ export const ARREDI = defineAssets([
       k.box(-0.17, 1.12, 0, 0.012, 0.68, 0.38, C.mirror, { layer: 'glow' });
       for (const s of [-1, 1]) {
         k.box(-0.13, 1.08, s * 0.35, 0.025, 0.64, 0.26, w, { rot: [0, s * 0.5, 0] });
-        k.box(-0.113, 1.08, s * 0.343, 0.012, 0.57, 0.2, C.mirror, { layer: 'glow', rot: [0, s * 0.5, 0] });
+        k.box(-0.113, 1.08, s * 0.343, 0.012, 0.57, 0.2, C.mirror, {
+          layer: 'glow',
+          rot: [0, s * 0.5, 0],
+        });
       }
       // profumi, cipria, spazzola
       k.post(0.02, 0.72, -0.36, 0.028, 0.1, [0.75, 0.4, 0.55]);
@@ -319,7 +390,8 @@ export const ARREDI = defineAssets([
       k.block(0.06, 0.1, 0.72, 0.74, 0.28, 0.44, C.darkWood);
       // sgabello imbottito
       k.cyl(0.42, 0.4, 0, 0.17, 0.09, [0.6, 0.28, 0.35]);
-      for (let i = 0; i < 3; i++) k.cyl(0.42 + Math.cos(i * 2.1) * 0.11, 0.18, Math.sin(i * 2.1) * 0.11, 0.016, 0.37, w);
+      for (let i = 0; i < 3; i++)
+        k.cyl(0.42 + Math.cos(i * 2.1) * 0.11, 0.18, Math.sin(i * 2.1) * 0.11, 0.016, 0.37, w);
       k.anchor('piano', 0.06, 0.73, 0.02);
     },
   },
@@ -353,9 +425,13 @@ export const ARREDI = defineAssets([
         const z = (i - 1) * 0.42;
         const r = i % 2 ? 0.35 : -0.35;
         k.box(0, 0.85, z, 0.03, 1.6, 0.42, k.c.tela!, { rot: [0, r, 0] });
-        for (const y of [0.06, 1.64]) k.box(0, y, z, 0.045, 0.05, 0.44, C.darkWood, { rot: [0, r, 0] });
-        k.box(0.025, 0.9 + (i % 2) * 0.2, z, 0.02, 0.5, 0.05, [0.2, 0.4, 0.25], { rot: [0.3, r, 0] });
-        for (const d of [-0.1, 0.1]) k.blob(0.03, 1.15 + d, z + d * 0.8, 0.02, 0.06, 0.06, [0.75, 0.25, 0.25]);
+        for (const y of [0.06, 1.64])
+          k.box(0, y, z, 0.045, 0.05, 0.44, C.darkWood, { rot: [0, r, 0] });
+        k.box(0.025, 0.9 + (i % 2) * 0.2, z, 0.02, 0.5, 0.05, [0.2, 0.4, 0.25], {
+          rot: [0.3, r, 0],
+        });
+        for (const d of [-0.1, 0.1])
+          k.blob(0.03, 1.15 + d, z + d * 0.8, 0.02, 0.06, 0.06, [0.75, 0.25, 0.25]);
       }
       k.collider(0, 0.85, 0, 0.18, 1.7, 1.26);
     },
@@ -365,12 +441,15 @@ export const ARREDI = defineAssets([
     name: 'Stendino coi panni',
     cat: 'camera',
     build(k) {
-      for (const z of [-0.5, 0.5]) for (const s of [-1, 1]) k.cyl(0, 0.45, z, 0.012, 1.0, C.chrome, { rot: [0, 0, s * 0.42] });
-      for (const x of [-0.2, -0.07, 0.07, 0.2]) k.cyl(x, 0.9, 0, 0.007, 1.02, C.chrome, { rot: [Math.PI / 2, 0, 0] });
+      for (const z of [-0.5, 0.5])
+        for (const s of [-1, 1]) k.cyl(0, 0.45, z, 0.012, 1.0, C.chrome, { rot: [0, 0, s * 0.42] });
+      for (const x of [-0.2, -0.07, 0.07, 0.2])
+        k.cyl(x, 0.9, 0, 0.007, 1.02, C.chrome, { rot: [Math.PI / 2, 0, 0] });
       k.box(-0.2, 0.67, -0.22, 0.03, 0.46, 0.4, C.linen); // canottiera
       k.box(-0.07, 0.62, 0.24, 0.03, 0.56, 0.36, [0.3, 0.4, 0.6]); // pantaloni
       k.box(0.07, 0.72, -0.2, 0.03, 0.36, 0.34, [0.75, 0.35, 0.3]);
-      for (const z of [0.14, 0.26, 0.38]) k.box(0.2, 0.8, z, 0.025, 0.2, 0.08, z === 0.26 ? [0.2, 0.2, 0.22] : [0.7, 0.68, 0.6]); // calzini
+      for (const z of [0.14, 0.26, 0.38])
+        k.box(0.2, 0.8, z, 0.025, 0.2, 0.08, z === 0.26 ? [0.2, 0.2, 0.22] : [0.7, 0.68, 0.6]); // calzini
       k.box(0.2, 0.78, -0.3, 0.03, 0.24, 0.3, [0.85, 0.8, 0.45]);
       k.collider(0, 0.45, 0, 0.4, 0.9, 1);
     },
@@ -382,7 +461,8 @@ export const ARREDI = defineAssets([
     build(k) {
       const top: RGB = [0.55, 0.6, 0.68];
       for (const s of [-1, 1]) k.cyl(0, 0.4, 0, 0.014, 1.05, C.metal, { rot: [s * 0.62, 0, 0] });
-      for (const z of [-0.3, 0.3]) k.cyl(0, 0.02, z, 0.012, 0.36, C.metal, { rot: [0, 0, Math.PI / 2] });
+      for (const z of [-0.3, 0.3])
+        k.cyl(0, 0.02, z, 0.012, 0.36, C.metal, { rot: [0, 0, Math.PI / 2] });
       k.block(-0.16, 0.16, 0.82, 0.86, -0.5, 0.4, top);
       k.cyl(0, 0.84, 0.4, 0.16, 0.04, top);
       k.box(0, 0.88, -0.3, 0.11, 0.05, 0.2, C.chrome);
@@ -401,14 +481,20 @@ export const ARREDI = defineAssets([
       for (const z of [-0.45, 0.45]) {
         k.block(-0.26, 0.26, 0.3, 0.9, z - 0.02, z + 0.02, w);
         k.box(0, 0.05, z, 0.6, 0.05, 0.05, dim(w, 0.8));
-        for (const x of [-0.22, 0.22]) k.block(x - 0.02, x + 0.02, 0.05, 0.3, z - 0.02, z + 0.02, w);
+        for (const x of [-0.22, 0.22])
+          k.block(x - 0.02, x + 0.02, 0.05, 0.3, z - 0.02, z + 0.02, w);
       }
       for (const x of [-0.25, 0.25]) {
         for (const y of [0.36, 0.78]) k.block(x - 0.015, x + 0.015, y, y + 0.04, -0.45, 0.45, w);
-        for (let i = 0; i < 6; i++) k.block(x - 0.01, x + 0.01, 0.4, 0.78, -0.36 + i * 0.145, -0.34 + i * 0.145, w);
+        for (let i = 0; i < 6; i++)
+          k.block(x - 0.01, x + 0.01, 0.4, 0.78, -0.36 + i * 0.145, -0.34 + i * 0.145, w);
       }
       k.block(-0.23, 0.23, 0.36, 0.48, -0.43, 0.43, [0.85, 0.75, 0.8]);
-      const dress: RGB[] = [[0.75, 0.25, 0.3], [0.3, 0.45, 0.7], [0.9, 0.85, 0.6]];
+      const dress: RGB[] = [
+        [0.75, 0.25, 0.3],
+        [0.3, 0.45, 0.7],
+        [0.9, 0.85, 0.6],
+      ];
       dress.forEach((c, i) => {
         const z = -0.25 + i * 0.26;
         k.blob(0, 0.56, z, 0.07, 0.1, 0.07, c);
@@ -463,7 +549,10 @@ export const ARREDI = defineAssets([
       k.box(0, 0.402, 0.06, 0.07, 0.008, 0.5, TAPE, { rot: [0, a * 0.3, 0] });
       k.box(0.02, 0.55, 0.02, 0.34, 0.3, 0.4, dim(CARDBOARD, 1.15), { rot: [0, a, 0] });
       k.box(0.02, 0.702, 0.02, 0.06, 0.008, 0.4, TAPE, { rot: [0, a, 0] });
-      k.box(0.212, 0.22, 0.06, 0.008, 0.1, 0.18, [0.75, 0.2, 0.15], { rot: [0, a * 0.3, 0], layer: 'decal' }); // fragile
+      k.box(0.212, 0.22, 0.06, 0.008, 0.1, 0.18, [0.75, 0.2, 0.15], {
+        rot: [0, a * 0.3, 0],
+        layer: 'decal',
+      }); // fragile
       k.collider(0, 0.35, 0.05, 0.42, 0.7, 0.5);
     },
   },

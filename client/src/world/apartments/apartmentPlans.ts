@@ -23,7 +23,8 @@ export interface Wall {
   gaps?: number[];
 }
 export interface Room {
-  kind: 'soggiorno' | 'cucina' | 'camera' | 'cameretta' | 'corridoio' | 'studio' | 'bagno' | 'officina';
+  kind:
+    'soggiorno' | 'cucina' | 'camera' | 'cameretta' | 'corridoio' | 'studio' | 'bagno' | 'officina';
   u0: number;
   u1: number;
   v0: number;
@@ -89,7 +90,16 @@ const classica: Plan = {
     { kind: 'camera', u0: 0.25, u1: OUTER, v0: BACK, v1: 0.54 },
   ],
   windows: { front: [2.0, 5.0], back: [2.0] },
-  route: [[2.6, 4.9], [1.95, 3.3], [1.65, 1.6], [1.65, -0.4], [2.6, -2.0], [5.4, -2.2], [2.6, -2.0], [2.2, -3.8]],
+  route: [
+    [2.6, 4.9],
+    [1.95, 3.3],
+    [1.65, 1.6],
+    [1.65, -0.4],
+    [2.6, -2.0],
+    [5.4, -2.2],
+    [2.6, -2.0],
+    [2.2, -3.8],
+  ],
   loop: false,
   bed: { at: [4.5, -4.7], face: 'v+' },
   sofa: { at: [4.4, 5.3], face: 'v-' },
@@ -169,7 +179,18 @@ const corridoio: Plan = {
     { kind: 'camera', u0: 1.81, u1: OUTER, v0: BACK, v1: -1.96 },
   ],
   windows: { front: [4.6], back: [5.7] },
-  route: [[1.2, 4.0], [1.2, 2.6], [3.0, 2.5], [3.0, 1.1], [3.0, -0.1], [2.5, -0.6], [1.2, -0.6], [1.2, -3.0], [2.8, -3.0], [4.0, -2.9]],
+  route: [
+    [1.2, 4.0],
+    [1.2, 2.6],
+    [3.0, 2.5],
+    [3.0, 1.1],
+    [3.0, -0.1],
+    [2.5, -0.6],
+    [1.2, -0.6],
+    [1.2, -3.0],
+    [2.8, -3.0],
+    [4.0, -2.9],
+  ],
   loop: false,
   bed: { at: [5.7, -4.4], face: 'u-' },
   sofa: { at: [4.4, 5.3], face: 'v-' },
@@ -241,7 +262,18 @@ const anello: Plan = {
   ],
   solids: [{ box: [2.6, 4.4, -1.26, 1.66], door: [4.4, 0.1, 'u+'] }],
   windows: { front: [2.0, 5.0], back: [1.2, 5.5] },
-  route: [[1.6, 3.0], [2.0, 1.6], [1.9, 0.2], [1.9, -1.2], [1.9, -2.4], [3.5, -2.8], [5.0, -2.4], [5.0, -1.2], [5.0, 1.6], [5.0, 2.9]],
+  route: [
+    [1.6, 3.0],
+    [2.0, 1.6],
+    [1.9, 0.2],
+    [1.9, -1.2],
+    [1.9, -2.4],
+    [3.5, -2.8],
+    [5.0, -2.4],
+    [5.0, -1.2],
+    [5.0, 1.6],
+    [5.0, 2.9],
+  ],
   loop: true,
   bed: { at: [3.2, -4.7], face: 'v+' },
   sofa: { at: [3.7, 5.3], face: 'v-' },
@@ -309,7 +341,16 @@ const monolocale: Plan = {
   ],
   solids: [{ box: [3.6, OUTER, BACK, -2.2], door: [4.9, -2.2, 'v+'] }],
   windows: { front: [1.9, 5.0], back: [2.0] },
-  route: [[2.6, 4.4], [2.3, 2.6], [2.3, 0.4], [3.6, -0.6], [2.0, -1.2], [1.5, -2.2], [1.7, -3.6], [2.2, -4.6]],
+  route: [
+    [2.6, 4.4],
+    [2.3, 2.6],
+    [2.3, 0.4],
+    [3.6, -0.6],
+    [2.0, -1.2],
+    [1.5, -2.2],
+    [1.7, -3.6],
+    [2.2, -4.6],
+  ],
   loop: false,
   bed: { at: [5.7, -0.78], face: 'u-' },
   sofa: { at: [4.9, 1.68], face: 'v+' },
@@ -370,7 +411,17 @@ const accumulatore: Plan = {
     { kind: 'camera', u0: 0.25, u1: OUTER, v0: BACK, v1: -0.96 },
   ],
   windows: { front: [2.0, 5.0], back: [4.6] },
-  route: [[2.2, 4.1], [5.8, 4.1], [5.8, 1.95], [1.1, 1.95], [1.1, 0.3], [5.6, 0.2], [5.6, -2.3], [3.4, -2.7], [2.2, -2.7]],
+  route: [
+    [2.2, 4.1],
+    [5.8, 4.1],
+    [5.8, 1.95],
+    [1.1, 1.95],
+    [1.1, 0.3],
+    [5.6, 0.2],
+    [5.6, -2.3],
+    [3.4, -2.7],
+    [2.2, -2.7],
+  ],
   loop: false,
   bed: { at: [2.2, -4.72], face: 'v+' },
   sofa: { at: [3.6, 5.3], face: 'v-' },
@@ -388,9 +439,15 @@ const accumulatore: Plan = {
   furnish(d) {
     // le pile: alte dove coprono chi sta in piedi, basse dove copre solo chi sta accucciato
     for (let i = 0; i < 4; i++)
-      d.put('pila-roba', 0.8 + i * 1.1, 2.9, 'v+', { variant: i === 2 ? 'bassa' : 'alta', rnd: d.rnd });
+      d.put('pila-roba', 0.8 + i * 1.1, 2.9, 'v+', {
+        variant: i === 2 ? 'bassa' : 'alta',
+        rnd: d.rnd,
+      });
     for (let i = 0; i < 4; i++)
-      d.put('pila-roba', 6.2 - i * 1.1, 1.0, 'v-', { variant: i % 2 ? 'bassa' : 'alta', rnd: d.rnd });
+      d.put('pila-roba', 6.2 - i * 1.1, 1.0, 'v-', {
+        variant: i % 2 ? 'bassa' : 'alta',
+        rnd: d.rnd,
+      });
     d.spot(3.0, 1.05, 2.9, 'surface');
     d.spot(5.1, 1.05, 1.0, 'surface');
     d.spot(2.9, 1.05, 1.0, 'surface');
@@ -419,7 +476,18 @@ const accumulatore: Plan = {
   },
 };
 
-export const PLANS: Plan[] = [classica, trilocale, corridoio, famiglia, anello, officina, monolocale, kommunalka, accumulatore, trenino];
+export const PLANS: Plan[] = [
+  classica,
+  trilocale,
+  corridoio,
+  famiglia,
+  anello,
+  officina,
+  monolocale,
+  kommunalka,
+  accumulatore,
+  trenino,
+];
 
 /**
  * Il balcone in cui si esce davvero: solo certe case (circa tre su quattro fra quelle che possono averlo),

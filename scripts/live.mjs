@@ -9,7 +9,9 @@ try {
 } catch {
   // niente .env: valgono le variabili del sistema
 }
-const missing = ['VITE_DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET'].filter((k) => !process.env[k]?.trim());
+const missing = ['VITE_DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET'].filter(
+  (k) => !process.env[k]?.trim(),
+);
 if (missing.length) {
   console.error(`Nel file .env manca: ${missing.join(', ')} (vedi README, «Metterlo su Discord»).`);
   process.exit(1);
@@ -22,6 +24,7 @@ const env = {
   ALLOW_MOCK_AUTH: 'false',
   DATA_DIR: process.env.DATA_DIR ?? `${root}server/data/live`,
 };
-spawn(process.execPath, ['dist/index.js'], { cwd: `${root}server`, stdio: 'inherit', env }).on('exit', (c) =>
-  process.exit(c ?? 0),
+spawn(process.execPath, ['dist/index.js'], { cwd: `${root}server`, stdio: 'inherit', env }).on(
+  'exit',
+  (c) => process.exit(c ?? 0),
 );
