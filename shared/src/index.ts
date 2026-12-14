@@ -2,7 +2,9 @@
 import type { GarageAction, GarageState } from './garage';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
+import { tl, type Txt } from './lang';
 
+export * from './lang';
 export * from './rng';
 export * from './items';
 export * from './gear';
@@ -67,14 +69,10 @@ export const CAR_GEARS = 4;
 
 export const RADIO_STATIONS = 4;
 /** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
-export const RADIO_NAMES = [
-  'spenta',
-  'Estrada',
-  'Folclor',
-  'Vorbe',
-  '«Hora de la Botanica»',
-  'cassetta',
-];
+export const RADIO_NAMES = tl(
+  ['spenta', 'Estrada', 'Folclor', 'Vorbe', '«Hora de la Botanica»', 'cassetta'],
+  { 0: 'off', 5: 'tape' },
+);
 /** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
 export const RADIO_TAPE = RADIO_STATIONS + 1;
 /** quanto può pesare un file audio */
@@ -124,29 +122,61 @@ export const ROLES = ['autista', 'scassinatore', 'armato', 'forte', 'fred'] as c
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
-  autista: {
-    name: 'Autista',
-    bonus:
-      'Al volante il cambio è automatico e la macchina va più forte; corre più veloce; smonta i tubi di rame a mani nude',
-  },
-  scassinatore: {
-    name: 'Scassinatore',
-    bonus: 'Serrature più rapide; fiuta e disarma le trappole; apre le casseforti',
-  },
-  armato: {
-    name: 'Armato',
-    bonus:
-      'Pistola (Q, poi clic), 4 colpi a notte; all’armadio si compra la doppietta, da portare al posto della pistola. Fanno un gran casino',
-  },
-  forte: {
-    name: 'Forte',
-    bonus:
-      'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 20 secondi',
-  },
-  fred: {
-    name: 'Fred',
-    bonus: 'Scarso in tutto. Ma i cani lo adorano e sa dove sta la chiave della vetrina',
-  },
+  autista: tl(
+    {
+      name: 'Autista',
+      bonus:
+        'Al volante il cambio è automatico e la macchina va più forte; corre più veloce; smonta i tubi di rame a mani nude',
+    },
+    {
+      name: 'Driver',
+      bonus:
+        'Automatic gearbox at the wheel and the car goes faster; runs faster; strips copper pipes bare-handed',
+    },
+  ),
+  scassinatore: tl(
+    {
+      name: 'Scassinatore',
+      bonus: 'Serrature più rapide; fiuta e disarma le trappole; apre le casseforti',
+    },
+    {
+      name: 'Lockpicker',
+      bonus: 'Faster locks; sniffs out and disarms traps; opens safes',
+    },
+  ),
+  armato: tl(
+    {
+      name: 'Armato',
+      bonus:
+        'Pistola (Q, poi clic), 4 colpi a notte; all’armadio si compra la doppietta, da portare al posto della pistola. Fanno un gran casino',
+    },
+    {
+      name: 'Gunman',
+      bonus:
+        'Pistol (Q, then click), 4 shots a night; the sawn-off shotgun is sold at the wardrobe, to carry instead of the pistol. Both make a racket',
+    },
+  ),
+  forte: tl(
+    {
+      name: 'Forte',
+      bonus:
+        'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 20 secondi',
+    },
+    {
+      name: 'Muscle',
+      bonus:
+        'Carries big stuff without slowing down, breaks doors and chests; R lifts people (and dogs) and throws them, then needs 20 seconds to catch his breath',
+    },
+  ),
+  fred: tl(
+    {
+      name: 'Fred',
+      bonus: 'Scarso in tutto. Ma i cani lo adorano e sa dove sta la chiave della vetrina',
+    },
+    {
+      bonus: 'Bad at everything. But dogs love him and he knows where the display cabinet key is',
+    },
+  ),
 };
 
 /**
@@ -154,30 +184,63 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
  * l'upgrade compare in `GangState.upgrades` (così i salvataggi vecchi restano validi).
  */
 export const UPGRADES = {
-  grimaldelli: {
-    name: 'Grimaldelli',
-    levels: ['Scassinate il 20% più in fretta', 'Il 35% più in fretta', 'La metà del tempo'],
-    prices: [440, 810, 1400],
-  },
-  pile: {
-    name: 'Pile e torce',
-    levels: ['Torcia più forte', 'Più forte e più larga', 'Torcia da miliziano'],
-    prices: [150, 325, 625],
-  },
-  radio: {
-    name: 'Radio sulla frequenza della milizia',
-    levels: ['La milizia ci mette 10 s in più', '20 s in più e la vedi sulla mappa', '30 s in più'],
-    prices: [500, 875, 1250],
-  },
-  soffiate: {
-    name: 'Soffiate dal portinaio',
-    levels: [
-      'Tre case ricche segnate sulla mappa',
-      'Cinque case, con cosa c’è dentro',
-      'Otto case',
-    ],
-    prices: [250, 625, 1100],
-  },
+  grimaldelli: tl(
+    {
+      name: 'Grimaldelli',
+      levels: ['Scassinate il 20% più in fretta', 'Il 35% più in fretta', 'La metà del tempo'],
+      prices: [440, 810, 1400],
+    },
+    { name: 'Lockpicks', levels: ['Pick locks 20% faster', '35% faster', 'Half the time'] },
+  ),
+  pile: tl(
+    {
+      name: 'Pile e torce',
+      levels: ['Torcia più forte', 'Più forte e più larga', 'Torcia da miliziano'],
+      prices: [150, 325, 625],
+    },
+    {
+      name: 'Batteries and torches',
+      levels: ['Brighter torch', 'Brighter and wider', 'Police-issue torch'],
+    },
+  ),
+  radio: tl(
+    {
+      name: 'Radio sulla frequenza della milizia',
+      levels: [
+        'La milizia ci mette 10 s in più',
+        '20 s in più e la vedi sulla mappa',
+        '30 s in più',
+      ],
+      prices: [500, 875, 1250],
+    },
+    {
+      name: 'Radio on the police frequency',
+      levels: [
+        'The police take 10 s longer',
+        '20 s longer, and you see them on the map',
+        '30 s longer',
+      ],
+    },
+  ),
+  soffiate: tl(
+    {
+      name: 'Soffiate dal portinaio',
+      levels: [
+        'Tre case ricche segnate sulla mappa',
+        'Cinque case, con cosa c’è dentro',
+        'Otto case',
+      ],
+      prices: [250, 625, 1100],
+    },
+    {
+      name: 'Tips from the caretaker',
+      levels: [
+        'Three rich flats marked on the map',
+        'Five flats, with what’s inside',
+        'Eight flats',
+      ],
+    },
+  ),
 } as const;
 export type UpgradeId = keyof typeof UPGRADES;
 /** Livello comprato (0 = niente). */
@@ -559,5 +622,5 @@ export type ServerMessage =
   | { t: 'call'; pos: Vec3; id: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
-  | { t: 'toast'; text: string }
-  | { t: 'error'; message: string };
+  | { t: 'toast'; text: Txt | string }
+  | { t: 'error'; message: Txt | string };

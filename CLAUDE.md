@@ -50,12 +50,17 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 ## Altre regole
 
 - Ogni messaggio fra client e server passa da `shared/src/index.ts`: modificare lì i tipi, mai duplicarli.
+- Il gioco è in italiano e in inglese (si sceglie nelle impostazioni): ogni testo che vede chi gioca si scrive nelle
+  due lingue, con `L('…', '…')` nel codice, `tl(…)` nelle tabelle, `T(() => …)` per i messaggi del server e `data-en`
+  in `client/index.html`. Come funziona: `shared/src/lang.ts`.
 - Il server decide fasi, ruoli, porte, oggetti, allarme, chiamate e arresti; la milizia la simula il client del capo.
   Tutto quello che si vede deve essere uguale per tutti i giocatori. Bottino, serrature e trappole sono deterministici
   (`rollApartment` in `shared`): niente `Math.random` per cose che gli altri devono vedere uguali.
 - Ogni modello visibile (mobili, macchine, oggetti di strada…) sta in `client/src/assets/catalog/` e si piazza con
   `stampAsset` (statico) o `assetMesh` (mobile): mai modellarlo a mano in `world/` o `game/`. Elenco e stato in
   `docs/assets.md`; galleria su `/assets.html`. Davanti = +x, origine a terra.
+- Solo i personaggi si possono fare in Blender (deciso da Phil): i file di lavoro stanno in `blender/`; in gioco passano
+  comunque dal catalogo e usano `clayMaterial`.
 - Stile deciso: plastilina sotto filtro VHS. Tutto ciò che si vede usa `clayMaterial` (`client/src/render/clay.ts`), mai
   i materiali di default di Three.js; niente bloom.
 - `THREE.ColorManagement.enabled = false` e output lineare, come nel test di stile approvato (`client/style-test.html`).

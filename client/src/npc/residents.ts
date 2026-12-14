@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  tl,
   rollApartment,
   type ResidentKind,
   type ResidentLevel,
@@ -148,30 +149,58 @@ function noticeRate(me: Me, lit: boolean, d: number, range: number) {
   );
 }
 
-const LINES = {
-  giro: [
-    '«Dove ho messo gli occhiali…»',
-    '«Questo caldo non fa dormire.»',
-    '«Spengo tutto e vado a letto.»',
-  ],
-  controlla: [
-    '«Chi è là?»',
-    '«Mitică, sei tu?»',
-    '«C’è qualcuno?»',
-    '«Guarda che accendo la luce!»',
-  ],
-  nonna: ['La nonna sta chiamando la milizia!', '«Pronto? Milizia? Ladri!»'],
-  telefona: [
-    'Sta chiamando la milizia!',
-    '«Pronto, milizia? Mi hanno menato in casa mia!»',
-    '«Via Dacia, sì, presto!»',
-  ],
-  legato: ['«Mmmh! MMMH!»', '«Mmmf… mmh.»'],
-  nonno: ['«Ti spacco la scopa in testa!»', '«Fermo lì, delinquente!»'],
-  ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
-  maniSu: ['«Non sparare! Prendi tutto!»', '«Va bene, va bene…»'],
-  scappa: ['«Prendete quello che volete, ma andate via!»'],
-};
+const LINES = tl(
+  {
+    giro: [
+      '«Dove ho messo gli occhiali…»',
+      '«Questo caldo non fa dormire.»',
+      '«Spengo tutto e vado a letto.»',
+    ],
+    controlla: [
+      '«Chi è là?»',
+      '«Mitică, sei tu?»',
+      '«C’è qualcuno?»',
+      '«Guarda che accendo la luce!»',
+    ],
+    nonna: ['La nonna sta chiamando la milizia!', '«Pronto? Milizia? Ladri!»'],
+    telefona: [
+      'Sta chiamando la milizia!',
+      '«Pronto, milizia? Mi hanno menato in casa mia!»',
+      '«Via Dacia, sì, presto!»',
+    ],
+    legato: ['«Mmmh! MMMH!»', '«Mmmf… mmh.»'],
+    nonno: ['«Ti spacco la scopa in testa!»', '«Fermo lì, delinquente!»'],
+    ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
+    maniSu: ['«Non sparare! Prendi tutto!»', '«Va bene, va bene…»'],
+    scappa: ['«Prendete quello che volete, ma andate via!»'],
+  },
+  {
+    giro: [
+      '«Where did I put my glasses…»',
+      '«Can’t sleep in this heat.»',
+      '«Lights off, off to bed.»',
+    ],
+    controlla: [
+      '«Who’s there?»',
+      '«Mitică, is that you?»',
+      '«Anybody there?»',
+      '«I’m turning the light on, you know!»',
+    ],
+    nonna: ['Granny is calling the police!', '«Hello? Police? Thieves!»'],
+    telefona: [
+      'They’re calling the police!',
+      '«Hello, police? I got beaten up in my own home!»',
+      '«Dacia Street, yes, hurry!»',
+    ],
+    nonno: ['«I’ll break this broom over your head!»', '«Stay right there, you crook!»'],
+    ubriaco: [
+      '«Come here, let me buy you a drink… then I’ll beat you up!»',
+      '«This one was full, you know?»',
+    ],
+    maniSu: ['«Don’t shoot! Take everything!»', '«All right, all right…»'],
+    scappa: ['«Take whatever you want, just go!»'],
+  },
+);
 /** a terra o in braccio: c'è il ragdoll, non vede e non sente */
 const LYING = ['a-terra', 'in-braccio', 'morto'];
 const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;

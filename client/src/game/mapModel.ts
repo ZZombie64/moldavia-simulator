@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ITEMS, rollApartment, type GangState, upgradeLevel } from '@game/shared';
+import { tl, L, ITEMS, rollApartment, type GangState, upgradeLevel } from '@game/shared';
 import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
@@ -64,10 +64,18 @@ export const tipLetter = (i: number) => 'ABCDEFGH'[i] ?? '';
 export function aptName(id: string) {
   const [, b, f, s] = /^a(\d+)-(\d+)-([LR])$/.exec(id) ?? [];
   const floor = Number(f);
-  return `palazzo ${buildingNumber(Number(b))}, int. ${doorNumber(floor, s === 'L' ? -1 : 1)} (${floor ? `${floor}° piano` : 'piano terra'}, a ${s === 'L' ? 'sinistra' : 'destra'})`;
+  const bn = buildingNumber(Number(b));
+  const dn = doorNumber(floor, s === 'L' ? -1 : 1);
+  return L(
+    `palazzo ${bn}, int. ${dn} (${floor ? `${floor}° piano` : 'piano terra'}, a ${s === 'L' ? 'sinistra' : 'destra'})`,
+    `building ${bn}, flat ${dn} (${floor ? `floor ${floor}` : 'ground floor'}, on the ${s === 'L' ? 'left' : 'right'})`,
+  );
 }
 
-const RESIDENT_NAME = { nonna: 'la nonna', nonno: 'il nonno', ubriaco: 'un ubriaco' } as const;
+const RESIDENT_NAME = tl(
+  { nonna: 'la nonna', nonno: 'il nonno', ubriaco: 'un ubriaco' },
+  { nonna: 'granny', nonno: 'grandpa', ubriaco: 'a drunk' },
+);
 /** L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla mappa di carta. */
 export function tipsHtml(tips: Tip[], gang: GangState) {
   const full = upgradeLevel(gang, 'soffiate') >= 2;
@@ -76,9 +84,12 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
       ? `${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')} · `
       : '';
     const who = t.resident
-      ? `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`
-      : 'vuoto, sono in dacia';
-    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${t.apt.balcony ? ' · col balcone' : ''}</small></span></li>`;
+      ? L(
+          `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`,
+          `${RESIDENT_NAME[t.resident]} at home${full ? (t.awake ? ', awake' : ', asleep') : ''}`,
+        )
+      : L('vuoto, sono in dacia', 'empty, they’re at the dacha');
+    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${t.apt.balcony ? L(' · col balcone', ' · with a balcony') : ''}</small></span></li>`;
   });
   const hot = Object.entries(gang.hot ?? {})
     .filter(([, n]) => n > 0)
@@ -86,12 +97,16 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
     .sort((a, b) => a - b);
   const sealed = Object.entries(gang.sealed ?? {}).map(
     ([a, n]) =>
-      `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? 'ancora 1 notte' : `ancora ${n} notti`})`,
+      `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? L('ancora 1 notte', '1 more night') : L(`ancora ${n} notti`, `${n} more nights`)})`,
   );
   return (
     `<ul class="tips">${li.join('')}</ul>` +
-    (hot.length ? `<p class="hot">Vicini ancora svegli: palazzo ${hot.join(', ')}</p>` : '') +
-    (sealed.length ? `<p class="hot">Sigilli della milizia: ${sealed.join('; ')}</p>` : '')
+    (hot.length
+      ? `<p class="hot">${L('Vicini ancora svegli: palazzo', 'Neighbours still awake: building')} ${hot.join(', ')}</p>`
+      : '') +
+    (sealed.length
+      ? `<p class="hot">${L('Sigilli della milizia', 'Police seals')}: ${sealed.join('; ')}</p>`
+      : '')
   );
 }
 

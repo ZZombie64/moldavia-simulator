@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  L,
   WEAPONS,
   GEAR_LEVELS,
   NO_OUTFIT,
@@ -28,18 +29,18 @@ import { makePuppet } from '../characters/puppet';
 // quelli da portare alla cintura. Mentre è aperto la videocamera gira attorno al proprio pupazzo, e i
 // vestiti si provano prima di comprarli: al server va solo quello che è già proprio.
 
-const PARTS: [keyof Outfit, string][] = [
-  ['hat', 'In testa'],
-  ['jacket', 'Giacca'],
-  ['pants', 'Pantaloni'],
-  ['shoes', 'Scarpe'],
-  ['extra', 'Tocco finale'],
+const PARTS: [keyof Outfit, () => string][] = [
+  ['hat', () => L('In testa', 'On your head')],
+  ['jacket', () => L('Giacca', 'Jacket')],
+  ['pants', () => L('Pantaloni', 'Trousers')],
+  ['shoes', () => L('Scarpe', 'Shoes')],
+  ['extra', () => L('Tocco finale', 'Finishing touch')],
 ];
 const TABS = [
-  ['vestiti', 'VESTITI'],
-  ['borse', 'BORSE'],
-  ['attrezzi', 'ATTREZZI'],
-  ['armi', 'ARMI'],
+  ['vestiti', () => L('VESTITI', 'CLOTHES')],
+  ['borse', () => L('BORSE', 'BAGS')],
+  ['attrezzi', () => L('ATTREZZI', 'TOOLS')],
+  ['armi', () => L('ARMI', 'WEAPONS')],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -85,13 +86,14 @@ export function createWardrobe(
     scene.add(model);
   };
 
+  const HAVE = () => `<i class="have">${L('CE L’HAI', 'OWNED')}</i>`;
   /** bottone per comprare: prezzo, o perché non si può ancora */
   const buyBtn = (id: string) => {
     const o = offerOf(gear(), id);
     if (!o) return '';
-    if (o.owned) return '<i class="have">CE L’HAI</i>';
+    if (o.owned) return HAVE();
     const locked = rankOf(d.gang()) < o.rank;
-    if (locked) return `<i class="lock">grado: ${RANKS[o.rank]!.name}</i>`;
+    if (locked) return `<i class="lock">${L('grado', 'rank')}: ${RANKS[o.rank]!.name}</i>`;
     return `<button class="buy" data-buy="${id}" ${d.gang().money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
   };
   const card = (name: string, desc: string, right: string, cls = '') =>
@@ -103,11 +105,7 @@ export function createWardrobe(
         card(
           l.name,
           l.desc,
-          i < lv
-            ? '<i class="have">CE L’HAI</i>'
-            : i === lv
-              ? buyBtn(kind)
-              : '<i class="lock">dopo</i>',
+          i < lv ? HAVE() : i === lv ? buyBtn(kind) : `<i class="lock">${L('dopo', 'later')}</i>`,
           i < lv ? 'on' : i > lv ? 'off' : '',
         ),
       )
@@ -119,17 +117,17 @@ export function createWardrobe(
       PARTS.map(([k, label]) => {
         const mine = ownsCloth(gear(), k, outfit[k]);
         return (
-          `<div class="row"><span class="lbl">${label}</span><button data-k="${k}" data-d="-1">‹</button>` +
+          `<div class="row"><span class="lbl">${label()}</span><button data-k="${k}" data-d="-1">‹</button>` +
           `<span class="val">${OUTFIT[k][outfit[k]]!.name}</span><button data-k="${k}" data-d="1">›</button>` +
           `<span class="pay">${mine ? '' : buyBtn(`vest:${k}:${outfit[k]}`)}</span></div>`
         );
       }).join(''),
     borse: () =>
-      `<p class="lbl">Borse</p>${line('borse')}<p class="lbl">Scarpe</p>${line('suole')}`,
+      `<p class="lbl">${L('Borse', 'Bags')}</p>${line('borse')}<p class="lbl">${L('Scarpe', 'Shoes')}</p>${line('suole')}`,
     attrezzi: () => {
       const g = gear();
       return (
-        `<p class="sub">Alla cintura stanotte: ${g.equip.length}/${toolSlots(g)}</p>` +
+        `<p class="sub">${L('Alla cintura stanotte', 'On your belt tonight')}: ${g.equip.length}/${toolSlots(g)}</p>` +
         TOOL_IDS.map((t) => {
           const has = g.tools.includes(t);
           const on = g.equip.includes(t);
@@ -138,12 +136,12 @@ export function createWardrobe(
             TOOLS[t].name,
             TOOLS[t].desc,
             has
-              ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? 'POSA' : 'PORTA'}</button>`
+              ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE') : L('PORTA', 'TAKE')}</button>`
               : buyBtn(`tool:${t}`),
             on ? 'on' : '',
           );
         }).join('') +
-        `<p class="lbl">Cintura</p>${line('cintura')}`
+        `<p class="lbl">${L('Cintura', 'Belt')}</p>${line('cintura')}`
       );
     },
     armi: () => {
@@ -151,13 +149,16 @@ export function createWardrobe(
       const now = weaponOf(gear());
       const pick = (w: Weapon) =>
         now === w
-          ? '<i class="have">STANOTTE</i>'
-          : `<button class="buy" data-arm="${w}">PORTA</button>`;
+          ? `<i class="have">${L('STANOTTE', 'TONIGHT')}</i>`
+          : `<button class="buy" data-arm="${w}">${L('PORTA', 'TAKE')}</button>`;
       return (
-        '<p class="sub">Se ne porta una sola a notte: si sceglie qui, di giorno.</p>' +
+        `<p class="sub">${L('Se ne porta una sola a notte: si sceglie qui, di giorno.', 'You carry only one a night: pick it here, during the day.')}</p>` +
         card(
-          'Pistola',
-          `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`,
+          WEAPONS.pistola.name,
+          L(
+            `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`,
+            `The Gunman’s: ${WEAPONS.pistola.ammo} rounds a night`,
+          ),
           pick('pistola'),
           now === 'pistola' ? 'on' : '',
         ) +
@@ -167,7 +168,7 @@ export function createWardrobe(
           o.owned ? pick('fucile') : buyBtn('fucile'),
           now === 'fucile' ? 'on' : '',
         ) +
-        '<p class="sub">Di notte, con le mani libere: Q la tira fuori, clic spara.</p>'
+        `<p class="sub">${L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.')}</p>`
       );
     },
   };
@@ -176,10 +177,10 @@ export function createWardrobe(
     const r = rankOf(g);
     const next = RANKS[r + 1];
     panel.innerHTML =
-      `<h2>ARMADIO</h2><p class="sub">CASSA ${g.money} LEI · ${RANKS[r]!.name}` +
-      `${next ? ` (altri ${next.at - (g.earned ?? 0)} lei rubati e siete «${next.name}»)` : ''}</p>` +
-      `<div class="tabs">${TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${name}</button>`).join('')}</div>` +
-      `<div class="body">${body[tab]()}</div><p class="foot">A/D gira · E o ESC chiude</p>`;
+      `<h2>${L('ARMADIO', 'WARDROBE')}</h2><p class="sub">${L('CASSA', 'CASH')} ${g.money} LEI · ${RANKS[r]!.name}` +
+      `${next ? L(` (altri ${next.at - (g.earned ?? 0)} lei rubati e siete «${next.name}»)`, ` (steal ${next.at - (g.earned ?? 0)} more lei and you’re «${next.name}»)`) : ''}</p>` +
+      `<div class="tabs">${TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${name()}</button>`).join('')}</div>` +
+      `<div class="body">${body[tab]()}</div><p class="foot">${L('A/D gira · E o ESC chiude', 'A/D rotates · E or ESC closes')}</p>`;
   };
   /** si manda solo un vestito tutto proprio */
   const send = () => {

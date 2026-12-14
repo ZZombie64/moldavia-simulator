@@ -8,10 +8,13 @@ import {
   inDoorway,
   liftRotation,
   nearLift,
+  L,
+  T,
   type CarState,
   type GangState,
   type GarageAction,
   type GarageState,
+  type Txt,
   type Vec3,
 } from '@game/shared';
 
@@ -22,7 +25,7 @@ export interface GarageHost {
   isDay(): boolean;
   /** dove sono i giocatori */
   people(): Vec3[];
-  toast(text: string): void;
+  toast(text: Txt): void;
   /** salva la banda e la rimanda a tutti */
   gangChanged(): void;
 }
@@ -39,7 +42,7 @@ export class Garage {
   }
 
   /** Esegue un'azione di un giocatore; restituisce il motivo se non si può. */
-  act(who: { name: string; pos: Vec3 }, a: GarageAction): string | null {
+  act(who: { name: string; pos: Vec3 }, a: GarageAction): Txt | null {
     switch (a.do) {
       case 'lift':
         return this.lift(who.pos, a.up === true);
@@ -73,11 +76,25 @@ export class Garage {
   private lift(from: Vec3, up: boolean) {
     const { car } = this.host;
     if (!inBase(from) || up === this.state.up) return null;
-    if (!this.host.isDay()) return 'Di notte niente officina: il ponte sveglia il palazzo';
-    if (this.host.people().some(nearLift)) return 'Via dal ponte, prima che si muova!';
+    if (!this.host.isDay())
+      return T(() =>
+        L(
+          'Di notte niente officina: il ponte sveglia il palazzo',
+          'No workshop at night: the lift wakes up the whole block',
+        ),
+      );
+    if (this.host.people().some(nearLift))
+      return T(() => L('Via dal ponte, prima che si muova!', 'Off the lift before it moves!'));
     if (up) {
-      if (car.seats.some(Boolean)) return 'C’è ancora qualcuno in macchina';
-      if (!carOnLift(car)) return 'Prima porta la macchina sul ponte, ben dritta';
+      if (car.seats.some(Boolean))
+        return T(() => L('C’è ancora qualcuno in macchina', 'Someone is still in the car'));
+      if (!carOnLift(car))
+        return T(() =>
+          L(
+            'Prima porta la macchina sul ponte, ben dritta',
+            'First park the car on the lift, nice and straight',
+          ),
+        );
       // si sistema in mezzo alla pedana
       car.pos = [LIFT.x, car.pos[1], LIFT.z];
       car.rot = liftRotation(car.rot);
@@ -90,12 +107,18 @@ export class Garage {
   private paint(who: { name: string; pos: Vec3 }, paint: number) {
     const { car, gang } = this.host;
     if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length)) return null;
-    if (!this.host.isDay()) return 'Di notte niente officina';
-    if (!carOnLift(car)) return 'Prima porta la macchina sul ponte';
+    if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
+    if (!carOnLift(car))
+      return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
     if ((gang.carPaint ?? 0) === paint) return null;
     gang.carPaint = paint;
     this.host.toast(
-      `${who.name} ha ridipinto la macchina: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
+      T(() =>
+        L(
+          `${who.name} ha ridipinto la macchina: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
+          `${who.name} repainted the car: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
+        ),
+      ),
     );
     this.host.gangChanged();
     return null;
@@ -106,9 +129,14 @@ export class Garage {
     if (open === this.state.open) return null;
     if (!open) {
       if (!this.host.isDay())
-        return 'Di notte resta su: se arriva la milizia si deve poter entrare';
+        return T(() =>
+          L(
+            'Di notte resta su: se arriva la milizia si deve poter entrare',
+            'It stays up at night: if the police come, you need to get in',
+          ),
+        );
       if (this.host.people().some((p) => inDoorway(p, 0.5)) || inDoorway(this.host.car.pos, 2.1))
-        return 'C’è qualcosa sotto la saracinesca';
+        return T(() => L('C’è qualcosa sotto la saracinesca', 'Something is under the shutter'));
     }
     this.state.open = open;
     return null;

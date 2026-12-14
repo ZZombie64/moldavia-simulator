@@ -1,3 +1,4 @@
+import { L } from '@game/shared';
 import { toast } from '../ui/screens';
 import { listenerPos, speaker } from './sfx';
 
@@ -30,7 +31,10 @@ export function createTapeFile() {
       ready = true;
       checkAt = 0;
     } catch {
-      if (loaded === id) toast('La cassetta si è inceppata: rimettetela.');
+      if (loaded === id)
+        toast(
+          L('La cassetta si è inceppata: rimettetela.', 'The tape got jammed: put it back in.'),
+        );
     }
   };
 
@@ -53,7 +57,13 @@ export function createTapeFile() {
         if (!out) return; // l'audio parte col primo clic
         el = a;
         el.loop = true;
-        el.onerror = () => toast('Questo file non si riesce a suonare: prova con un MP3.');
+        el.onerror = () =>
+          toast(
+            L(
+              'Questo file non si riesce a suonare: prova con un MP3.',
+              'This file can’t be played: try an MP3.',
+            ),
+          );
       }
       if (song.id !== loaded) void load(song.id);
       out!.set(inside ? null : [at.x, at.y, at.z], RANGE, open);

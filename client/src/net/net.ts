@@ -2,6 +2,8 @@ import {
   TICK_RATE,
   WS_PATH,
   trapKey,
+  L,
+  pick,
   type ClientMessage,
   type Held,
   type ItemKind,
@@ -65,7 +67,9 @@ export function connect(session: Session): Promise<Net> {
       else
         reject(
           new Error(
-            e.reason ? `connessione rifiutata (${e.reason})` : `connessione chiusa (${e.code})`,
+            e.reason
+              ? L(`connessione rifiutata (${e.reason})`, `connection refused (${e.reason})`)
+              : L(`connessione chiusa (${e.code})`, `connection closed (${e.code})`),
           ),
         );
     };
@@ -94,7 +98,7 @@ export function connect(session: Session): Promise<Net> {
         return;
       }
       if (!net) {
-        if (msg.t === 'error') reject(new Error(msg.message));
+        if (msg.t === 'error') reject(new Error(pick(msg.message)));
         return;
       }
       // stato locale sempre allineato, prima di avvisare gli altri moduli
