@@ -316,7 +316,8 @@ function draw(apt: ApartmentInfo, plan: Plan, c: ReturnType<typeof check>) {
 
 const drawn = new Set<string>();
 let count = 0;
-layout(mulberry32(CITY_SEED)).forEach((b, bi) => {
+layout(mulberry32(CITY_SEED)).forEach((b) => {
+  const bi = b.bi;
   if (b.open === undefined) return;
   const door = entrances(b.w)[b.open]!;
   for (let fl = 0; fl < b.floors; fl++)

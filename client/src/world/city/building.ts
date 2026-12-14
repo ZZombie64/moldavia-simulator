@@ -13,7 +13,7 @@ import { buildStairwellBuilding } from './stairwell';
 
 /** Un vano scala percorribile: x del centro, z del palazzo, mezza profondità, piani. */
 export interface Stairwell {
-  /** indice del palazzo in layout() */
+  /** numero interno del palazzo (Building.bi) */
   bi: number;
   x: number;
   z: number;
