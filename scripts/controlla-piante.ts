@@ -3,7 +3,10 @@
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
 import { CITY_SEED, apartmentId, mulberry32 } from '../shared/src';
+import { readdirSync, readFileSync } from 'node:fs';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildKit } from '../client/src/assets';
+import { addModel } from '../client/src/assets/models';
 import { buildApartment, type ApartmentInfo } from '../client/src/world/apartments/apartment';
 import {
   PLANS,
@@ -17,6 +20,15 @@ import type { BuildContext } from '../client/src/world/context';
 import { StaticBatch } from '../client/src/world/batch';
 import { footprint, type Taken } from '../client/src/world/apartments/furnish';
 import { entrances, layout } from '../client/src/world/city/plan';
+
+// i modelli di Blender, letti dal disco (nel gioco lo fa assets/blender.ts)
+const BLENDER = new URL('../blender/', import.meta.url);
+for (const f of readdirSync(BLENDER, { recursive: true }).map(String)) {
+  if (!f.endsWith('.glb') || f.startsWith('pupazzo')) continue;
+  const data = new Uint8Array(readFileSync(new URL(f.replaceAll('\\', '/'), BLENDER))).buffer;
+  const name = f.split(/[\\/]/).pop()!.replace('.glb', '');
+  addModel(name, (await new GLTFLoader().parseAsync(data, '')).scene);
+}
 
 const verbose = process.argv.includes('-v');
 const only = process.argv.find((a) => a.startsWith('--solo='))?.slice(7);

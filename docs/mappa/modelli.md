@@ -30,7 +30,8 @@ Per ogni modello:
 - niente marchi veri, scritte leggibili o cose prese da altri giochi. I disegni vanno bene;
 - se una misura non torna o ti viene un'idea migliore, cambiala e scrivilo nel diario.
 
-Il caricatore che mette i tuoi `.glb` nel gioco non c'è ancora: è un lavoro di codice a parte. Non devi aspettarlo per modellare.
+Per vederlo nella galleria basta mettere il `.glb` al suo posto e scrivere **una riga nel catalogo**: i tre passi sono in
+[`docs/assets.md`](../assets.md#modelli-fatti-in-blender).
 
 ## Arredo di strada
 

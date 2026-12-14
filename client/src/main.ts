@@ -28,6 +28,7 @@ import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
+import { loadModels } from './assets/blender';
 import { loadPupazzo } from './assets/pupazzo';
 import { createCritters } from './render/critters';
 import { initAudio } from './audio/sfx';
@@ -61,7 +62,12 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const AUTO = new URLSearchParams(location.search).get('auto') as Role | null;
 
 async function main() {
-  const [session, phys] = await Promise.all([startSession(), createPhysics(), loadPupazzo()]);
+  const [session, phys] = await Promise.all([
+    startSession(),
+    createPhysics(),
+    loadPupazzo(),
+    loadModels(),
+  ]);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;

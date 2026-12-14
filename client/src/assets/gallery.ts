@@ -6,6 +6,7 @@ import { createVhs } from '../render/vhs';
 import { StaticBatch } from '../world/batch';
 import type { BuildContext } from '../world/context';
 import type { Physics } from '../world/physics';
+import { loadModels } from './blender';
 import { loadPupazzo, pupazzoArm, pupazzoMesh, type PupazzoOpts } from './pupazzo';
 import { assetMesh, ASSETS, buildKit, stampAsset, type Category } from './index';
 
@@ -71,6 +72,7 @@ const labels: {
 }[] = [];
 const rowZ = new Map<Category, number>();
 let z = 0;
+await loadModels();
 
 for (const cat of ORDER) {
   const list = ASSETS.filter((a) => a.cat === cat).flatMap((a) =>

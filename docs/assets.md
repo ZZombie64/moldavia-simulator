@@ -24,23 +24,52 @@ da spostare · 🆕 nuovo
 
 ## Modelli fatti in Blender
 
-Ogni modello si può fare in Blender o in codice [deciso da Phil]. Per chi usa Blender [proposta, da provare col primo pezzo]:
+Ogni modello si può fare in Blender o in codice [deciso da Phil]. Quelli di Blender entrano nella libreria come gli altri:
+`stampAsset`, `assetMesh` e la galleria non vedono la differenza.
 
-- **Dove:** una cartella per modello, `blender/<id>/`, col `.blend` e il `.glb` esportato, come `blender/pupazzo/`.
-- **Misure:** metri, scala e rotazione applicate, origine a terra al centro. Davanti verso **+X**, alto verso +Z
-  (l'esportazione glTF normale, «+Y Up», lo gira già come serve al gioco). Le persone fanno eccezione: vedi il pupazzo.
-- **Colori sui vertici**, niente texture: la plastilina la mette il gioco. Niente luci né telecamere nel file.
+**Dal file al gioco, in tre passi:**
+
+1. In Blender: File → Export → glTF 2.0, formato **glTF Binary (.glb)**, impostazioni normali. Il file va in
+   `blender/<id>/<id>.glb`, accanto al suo `.blend`.
+2. Una riga nel catalogo, per esempio in `client/src/assets/catalog/citta/esterni.ts`:
+
+   ```ts
+   { id: 'cestino', name: 'Cestino dei rifiuti', cat: 'strada', build: (k) => k.model('cestino') },
+   ```
+
+3. `npm run dev` e `/assets.html`: il modello è nella fila della sua categoria. Se si riesporta, basta ricaricare.
+
+Per **rifare un modello che c'è già** si cambia solo il suo `build`. Si possono aggiungere pezzi in codice: per un lampione,
+`k.model('lampione')` e poi la sua `k.light(…)`, perché le luci vere non si prendono dal file.
+
+**Varianti:** un file per variante, `steccato-storto.glb`, e nel catalogo `variants: ['intero', 'storto']`. Se il file di una
+variante manca si usa `steccato.glb`.
+
+**Come si modella:**
+
+- **Misure:** metri, origine a terra al centro. Davanti verso **+X**, alto verso +Z. Le persone fanno eccezione: vedi il
+  pupazzo.
+- **Colori sui vertici** o, per un pezzo tutto di un colore, il colore base del materiale. Le texture non si vedono: la
+  plastilina la mette il gioco.
 - **Forme tozze e un po' storte.** Le superfici grandi vanno suddivise un poco, perché il rumore della plastilina muove i
-  vertici. Indicativamente: 300 triangoli la roba piccola, 1500 i pezzi medi, 5000 gli edifici.
-- **Nomi degli oggetti**, così il gioco li riconosce:
-  - `col_…` scatole semplici per gli urti, che non si vedono;
-  - `luce_…` ciò che fa luce da sé, `vetro_…` i vetri, `piatto_…` le cose sottili appoggiate (sporco, toppe);
-  - `colore_…` le parti di cui il gioco cambia il colore;
-  - i pezzi che si muovono o si smontano sono oggetti separati, col nome del pezzo e l'origine sul perno.
-- **Varianti:** una collezione per variante, esportata in un file suo: `steccato-intero.glb`, `steccato-storto.glb`.
+  vertici. Indicativamente [proposta]: 300 triangoli la roba piccola, 1500 i pezzi medi, 5000 gli edifici.
 
-**Manca ancora nel gioco:** oggi si carica da Blender solo il pupazzo. Perché `stampAsset`, `assetMesh` e la galleria accettino
-anche questi `.glb` serve un caricatore comune, da fare una volta sola. Intanto i modelli si possono preparare.
+**Nomi degli oggetti.** Uno senza prefisso è plastilina normale. Il prefisso vale anche per gli oggetti imparentati sotto:
+
+| Nome             | Cosa diventa                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `col_corpo`      | scatola per gli urti, invisibile: un cubo, anche girato. **Senza, ci si passa attraverso**           |
+| `luce_lampada`   | si vede acceso, ma non illumina intorno                                                              |
+| `vetro_finestra` | vetro: trasparente sugli oggetti mobili, scuro su quelli fissi                                       |
+| `piatto_macchia` | strato sottile appoggiato sopra altro: sporco, toppe, manifesti                                      |
+| `colore_vernice` | prende il colore `vernice` scritto in `slots` nel catalogo; dal file tiene solo il chiaro e lo scuro |
+| `pezzo_anta`     | si muove o si toglie da solo (`tags.anta`); l'origine dell'oggetto è il perno                        |
+| `punto_banco`    | un oggetto vuoto: un punto con nome, per chi deve mettersi o appoggiare lì                           |
+
+A un `col_…` girato non si applica la rotazione, altrimenti la scatola torna dritta.
+
+Come funziona: `client/src/assets/blender.ts` carica tutti i `.glb` all'avvio, `models.ts` li legge. Il pupazzo ha le ossa e il
+suo caricatore, `pupazzo.ts`.
 
 ## Soggiorno
 

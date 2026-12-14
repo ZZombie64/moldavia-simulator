@@ -72,6 +72,7 @@ const SMALL_SPHERE = new THREE.SphereGeometry(1, 6, 4);
 /** le capsule non si possono stirare: una geometria per misura */
 const capsules = new Map<string, THREE.BufferGeometry>();
 const geoOf = (p: Part) => {
+  if (p.geo) return p.geo;
   if (p.shape === 'capsule') {
     const key = `${p.size[0]}|${p.size[1]}`;
     let g = capsules.get(key);
@@ -159,6 +160,7 @@ export function assetBounds(id: string, o: AssetOpts = {}) {
   return b;
 }
 
+const DARK_GLASS: RGB = [0.3, 0.33, 0.36];
 const root = new THREE.Matrix4();
 const full = new THREE.Matrix4();
 const rq = new THREE.Quaternion();
@@ -190,8 +192,13 @@ export function stampAsset(
       full.multiplyMatrices(root, partMatrix(p, pm));
       // il vetro cotto nella città è un vetro scuro pieno (niente trasparenze nella geometria statica)
       if (p.layer === 'glass')
-        ctx.glow.add(geoOf(p), full, [p.color[0] * 0.3, p.color[1] * 0.33, p.color[2] * 0.36]);
-      else ctx[p.layer].add(geoOf(p), full, p.color);
+        ctx.glow.add(
+          geoOf(p),
+          full,
+          p.colors?.map((v, i) => v * DARK_GLASS[i % 3]!) ??
+            (p.color.map((v, i) => v * DARK_GLASS[i]!) as RGB),
+        );
+      else ctx[p.layer].add(geoOf(p), full, p.colors ?? p.color);
     }
     if (p.solid) {
       const [hx, hy, hz] = halfExtents(p);
@@ -263,7 +270,7 @@ export function assetMesh(id: string, o: AssetOpts = {}) {
     const pv0 = p.tag ? pivots.get(p.tag) : undefined;
     const mat = partMatrix(p, pm);
     if (pv0) mat.premultiply(shift.makeTranslation(-pv0.x, -pv0.y, -pv0.z));
-    b.add(geoOf(p), mat, p.color);
+    b.add(geoOf(p), mat, p.colors ?? p.color);
   }
   const tags: Record<string, THREE.Group> = {};
   const m = meshMats(o.fine ? 'fine' : getAsset(id).cat === 'veicoli' ? 'lamiera' : 'normale');

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RGB } from '../render/clay';
+import { getModel } from './models';
 
 // Il "kit" con cui si descrive un asset: ogni chiamata aggiunge un pezzo nel sistema locale
 // dell'asset (origine a terra al centro, davanti = +x, larghezza lungo z, metri).
@@ -20,6 +21,10 @@ export interface Part {
   size: V3;
   rot?: V3;
   color: RGB;
+  /** modelli di Blender (models.ts): la forma vera, in un cubo di lato 1 che `size` riporta in misura */
+  geo?: THREE.BufferGeometry;
+  /** con `geo`: un colore per vertice, al posto di `color` */
+  colors?: Float32Array;
   layer: Layer;
   /** ha un collisore (box che contiene il pezzo) */
   solid: boolean;
@@ -186,6 +191,16 @@ export class Kit {
     }
     for (const l of k.lights) this.lights.push({ ...l, pos: tr(l.pos) });
     for (const a of k.anchors) this.anchors.push({ ...a, pos: tr(a.pos) });
+  }
+
+  /**
+   * Un modello fatto in Blender (blender/<id>/): pezzi, collisori e punti. Se l'asset ha varianti prende il
+   * file della sua, o quello senza variante se non c'è. Le luci vere si aggiungono con `light`.
+   */
+  model(id: string) {
+    const m = getModel(id, this.variant, this.c);
+    this.parts.push(...m.parts);
+    this.anchors.push(...m.anchors);
   }
 
   light(x: number, y: number, z: number, color: RGB, intensity: number, range: number) {
