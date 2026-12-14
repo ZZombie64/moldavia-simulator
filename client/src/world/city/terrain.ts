@@ -203,30 +203,54 @@ export function buildTerrain(
   };
   const bumpy = (i: number, j: number) =>
     [0, 1].some((a) => [0, 1].some((b) => Math.abs(heightAt(at(i + a), at(j + b))) > 0.002));
-  for (let j = 0; j < N; j++) {
-    // le celle piane della riga si fondono in lastre lunghe
-    let from = -1;
-    for (let i = 0; i <= N; i++) {
-      const flat = i < N && !bumpy(i, j);
-      if (flat && from < 0) from = i;
-      if (!flat && from >= 0) {
-        ctx.phys.box(
-          (at(from) + at(i)) / 2,
-          -0.5,
-          at(j) + CELL / 2,
-          ((i - from) * CELL) / 2,
-          0.5,
-          CELL / 2,
-        );
-        from = -1;
+  // le celle piane si fondono in lastre più grandi che si può: ogni lastra in più pesa a ogni passo
+  // di fisica. Possono passare anche sotto le celle rialzate, dove si cammina sulla rete.
+  // 0 = sotto la strada (il fosso), 1 = rialzata, 2 = piana
+  const flat = new Uint8Array(N * N);
+  let left = 0;
+  const low = (i: number, j: number) =>
+    [0, 1].some((a) => [0, 1].some((b) => heightAt(at(i + a), at(j + b)) < -0.002));
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      if (!bumpy(i, j)) {
+        flat[j * N + i] = 2;
+        left++;
+        continue;
       }
-      if (flat || i === N) continue;
+      if (!low(i, j)) flat[j * N + i] = 1;
       const a = vertex(i, j),
         b = vertex(i + 1, j),
         c = vertex(i, j + 1),
         d = vertex(i + 1, j + 1);
       tris.push(a, c, b, b, c, d);
     }
+  while (left > 0) {
+    // la più grande fra quelle rimaste (rettangolo massimo sotto l'istogramma delle colonne)
+    let best = { area: 0, i: 0, j: 0, w: 0, h: 0 };
+    const up = new Uint16Array(N);
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) up[i] = flat[j * N + i] ? up[i]! + 1 : 0;
+      for (let i = 0; i < N; i++)
+        for (let k = i, h = up[i]!; k < N && (h = Math.min(h, up[k]!)) > 0; k++)
+          if (h * (k - i + 1) > best.area)
+            best = { area: h * (k - i + 1), i, j: j - h + 1, w: k - i + 1, h };
+    }
+    const { i, j, w, h } = best;
+    let piane = 0;
+    for (let a = j; a < j + h; a++) {
+      for (let b = i; b < i + w; b++) if (flat[a * N + b] === 2) piane++;
+      flat.fill(0, a * N + i, a * N + i + w);
+    }
+    if (!piane) continue;
+    left -= piane;
+    ctx.phys.box(
+      at(i) + (w * CELL) / 2,
+      -0.5,
+      at(j) + (h * CELL) / 2,
+      (w * CELL) / 2,
+      0.5,
+      (h * CELL) / 2,
+    );
   }
   world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(tris)));
   // rete di sicurezza sotto, e un muro invisibile in cima alla scarpata: oltre non c'è niente
