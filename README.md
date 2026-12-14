@@ -1,4 +1,4 @@
-# Discord Activity – gioco co-op (nome provvisorio)
+# Moldavia Simulator
 
 Gioco co-op 3D in prima persona, ambientato a Chișinău negli anni '90, che gira come **Discord Activity** (app web dentro un iframe di Discord).
 Genere: furti in banda co-op, caotico e comico. Progetto originale: nomi, mondo e asset sono nostri.
@@ -25,17 +25,21 @@ Apri http://localhost:5173. Fuori da Discord il client va in **modalità mock** 
 Apri più schede per simulare più giocatori; `?name=Pippo&room=test` per scegliere nome e stanza.
 La modalità mock è accettata dal server solo con `ALLOW_MOCK_AUTH=true`.
 
-## Provarlo dentro Discord
+## Metterlo su Discord
 
-1. [Developer Portal](https://discord.com/developers/applications) → New Application.
-2. **OAuth2**: copia Client ID e Client Secret in `.env` (`VITE_DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`);
-   aggiungi un redirect qualsiasi (es. `https://127.0.0.1`), serve solo perché l'OAuth sia valido.
+1. [Developer Portal](https://discord.com/developers/applications) → New Application, nome «Moldavia Simulator».
+2. **OAuth2**: copia Client ID e Client Secret in `.env` (`VITE_DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`) e
+   aggiungi un redirect qualsiasi (es. `https://127.0.0.1`): serve solo perché l'OAuth sia valido.
 3. **Activities → Settings**: abilita le Activities.
-4. Avvia `npm run dev` e un tunnel: `cloudflared tunnel --url http://localhost:5173`.
-5. **Activities → URL Mappings**: `/` → l'host del tunnel (senza `https://`).
-6. In Discord entra in un canale vocale → Activities → la tua app.
+4. `npm run live`: build e server di produzione sulla porta 8787, senza utenti finti, con un salvataggio suo in
+   `server/data/live`. Può girare insieme a `npm run dev`.
+5. Un tunnel HTTPS: `cloudflared tunnel --url http://localhost:8787`.
+6. **Activities → URL Mappings**: `/` → l'host del tunnel (senza `https://`).
+7. In Discord entra in un canale vocale → Activities → Moldavia Simulator.
 
-Il tunnel di prova cambia URL a ogni avvio: va riaggiornato nell'URL mapping.
+Il tunnel di prova cambia indirizzo a ogni avvio: va riaggiornato negli URL Mappings. Si gioca finché PC, server e
+tunnel restano accesi. YouTube dentro Discord è bloccato: U apre la canzone nel browser; nel gioco suonano le stazioni e
+i file audio caricati con Y.
 
 ## Comandi
 
@@ -44,6 +48,7 @@ Il tunnel di prova cambia URL a ogni avvio: va riaggiornato nell'URL mapping.
 | `npm run dev`       | client (5173) + server (3001) con hot reload             |
 | `npm run typecheck` | controllo tipi di tutti i pacchetti                      |
 | `npm run build`     | build del client e bundle del server                     |
+| `npm run live`      | versione per Discord: build e server sulla porta 8787    |
 | `npm start`         | server di produzione, che serve anche il client buildato |
 | `npm run format`    | Prettier                                                 |
 
@@ -64,7 +69,8 @@ Suoni sintetizzati, falene e lucciole, disturbi VHS. Screenshot in `docs/m2/`.
 
 **Giorno e notte (prima versione):** si nasce nel garage della banda, di giorno, e si gira il quartiere
 senza rischi. Nel garage la lavagna con la mappa (ruoli, soffiate, «usciamo stanotte») e il bancone dello
-Zio Tolea, il ricettatore, con gli upgrade a 3 livelli. M tira fuori la mappa di carta. All'alba si torna
+Zio Tolea, il ricettatore, con gli upgrade a 3 livelli. M tira fuori la mappa di carta: palazzi
+numerati come quelli veri, arancioni quelli aperti stanotte (3 su 6, a caso), soffiate con lettera e indirizzo. All'alba si torna
 al garage e riparte il giorno. Il quartiere è vivo (`client/src/world/life.ts`): passanti, nonne, domino,
 bambini, mercatini, macchine e filobus, cani, gatti e piccioni.
 

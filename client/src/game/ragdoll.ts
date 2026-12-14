@@ -1,19 +1,74 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { hashSeed } from '@game/shared';
 import { assetMesh } from '../assets';
 import type { RGB } from '../render/clay';
 import type { Physics } from '../world/physics';
-import { SKIN } from './puppet';
+import { SKIN, type PuppetLook } from './puppet';
+import { DOG_PIVOTS, LIMP_PIVOTS, PERSON_LIMP } from '../assets/catalog/persone';
+
+/** una persona del quartiere (o un abitante): variante e caso con cui era stato fatto il suo modello */
+export interface PersonLook {
+  person: string;
+  rnd?: () => number;
+}
 
 // Ragdoll di plastilina: busto, testa, mani e piedi sono corpi rigidi di Rapier uniti da giunti
-// sferici. Solo estetica, ognuno simula i suoi: cade, rotola giù per le scale, si affloscia.
+// sferici. Solo estetica: ognuno simula i suoi, ma tutti partono dalla stessa posa con la stessa
+// spinta e lo stesso giro (ricavato dalla spinta), così la caduta si somiglia su ogni schermo.
 
 /** urtano il mondo ma non fra loro */
 const GROUPS = (0x0002 << 16) | 0x000d; // e il personaggio (0x0008) e la roba trascinata (0x0004)
+/** in braccio al Forte: non urta chi lo porta */
+const HELD = (0x0002 << 16) | 0x0005;
 
-interface Part {
-  body: RAPIER.RigidBody;
-  mesh: THREE.Object3D;
+type P3 = [number, number, number];
+interface PartSpec {
+  tag: string;
+  shape: RAPIER.ColliderDesc;
+  density: number;
+  /** capsula per i colpi, nel sistema del pezzo: da, a, raggio */
+  hit: [P3, P3, number];
+  /** giunto col busto: punto sul busto, punto sul pezzo */
+  joint?: [P3, P3];
+}
+
+const PERSON: PartSpec[] = [
+  { tag: 'busto', shape: RAPIER.ColliderDesc.capsule(0.2, 0.27), density: 1, hit: [[0, -0.2, 0], [0, 0.22, 0], 0.26] },
+  { tag: 'testa', shape: RAPIER.ColliderDesc.ball(0.26), density: 0.8, hit: [[0, 0, 0], [0, 0.06, 0], 0.22], joint: [[0, 0.32, 0], [0, -0.23, 0]] },
+  ...[-1, 1].map((s): PartSpec => ({
+    tag: s < 0 ? 'braccio-s' : 'braccio-d',
+    shape: RAPIER.ColliderDesc.capsule(0.17, 0.08),
+    density: 0.6,
+    hit: [[0, -0.2, 0], [0, 0.2, 0], 0.09],
+    joint: [[s * 0.31, 0.21, 0.02], [-s * 0.05, 0.25, 0]],
+  })),
+  ...[-1, 1].map((s): PartSpec => ({
+    tag: s < 0 ? 'gamba-s' : 'gamba-d',
+    shape: RAPIER.ColliderDesc.capsule(0.22, 0.1),
+    density: 0.8,
+    hit: [[0, -0.25, 0], [0, 0.25, 0], 0.11],
+    joint: [[s * 0.13, -0.28, 0], [0, 0.28, 0]],
+  })),
+];
+const FLAT = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+const DOG: PartSpec[] = [
+  // il busto del cane è lungo: la capsula sta coricata
+  { tag: 'busto', shape: RAPIER.ColliderDesc.capsule(0.17, 0.15).setRotation(FLAT), density: 1, hit: [[0, 0, -0.18], [0, 0, 0.2], 0.17] },
+  { tag: 'testa', shape: RAPIER.ColliderDesc.ball(0.14), density: 0.7, hit: [[0, 0, 0], [0, -0.03, -0.14], 0.13], joint: [[0, 0.1, -0.26], [0, -0.08, 0.1]] },
+  ...(['zampa-as', 'zampa-ad', 'zampa-ps', 'zampa-pd'] as const).map((tag, i): PartSpec => ({
+    tag,
+    shape: RAPIER.ColliderDesc.capsule(0.1, 0.05),
+    density: 0.7,
+    hit: [[0, -0.12, 0], [0, 0.12, 0], 0.06],
+    joint: [[(i % 2 ? 1 : -1) * 0.09, -0.1, i < 2 ? -0.2 : 0.2], [0, 0.15, 0]],
+  })),
+];
+
+/** un cane: il caso con cui era stato fatto (per il colore del pelo) */
+export interface DogLook {
+  dog: true;
+  rnd?: () => number;
 }
 
 export function createRagdoll(
@@ -21,80 +76,190 @@ export function createRagdoll(
   scene: THREE.Scene,
   feet: THREE.Vector3,
   yaw: number,
-  suit: RGB,
+  /** colore della tuta (agenti), aspetto completo del pupazzo (giocatori, coi vestiti), persona, o cane */
+  suit: RGB | PuppetLook | PersonLook | DogLook,
   impulse: THREE.Vector3,
 ) {
   const { world } = phys;
-  const parts: Part[] = [];
+  const parts: { body: RAPIER.RigidBody; collider: RAPIER.Collider; mesh: THREE.Object3D; hit: PartSpec['hit'] }[] = [];
   const joints: RAPIER.ImpulseJoint[] = [];
-  // il pupazzo della libreria a pezzi staccati: ogni pezzo ha il perno al centro del suo corpo rigido
-  const doll = assetMesh('pupazzo', { variant: 'svenuto', colors: { tuta: suit, pelle: SKIN } }).tags;
-  const piece = (tag: string) => {
-    const g = doll[tag]!;
-    g.removeFromParent();
-    g.position.set(0, 0, 0);
-    return g;
-  };
+  const isDog = 'dog' in suit;
+  const loose = isDog ? 0.25 : 0.4;
+  // il modello della libreria a pezzi staccati: ogni pezzo ha il perno al centro del suo corpo rigido
+  const doll = (
+    isDog
+      ? assetMesh('cane', { rnd: suit.rnd, n: PERSON_LIMP })
+      : 'person' in suit
+        ? assetMesh('persona', { variant: suit.person, rnd: suit.rnd, n: PERSON_LIMP })
+        : assetMesh('pupazzo', {
+            variant: 'svenuto',
+            ...(Array.isArray(suit) ? { colors: { tuta: suit, pelle: SKIN } } : (suit as PuppetLook)),
+          })
+  ).tags;
+  const specs = isDog ? DOG : PERSON;
+  const pivots = isDog ? DOG_PIVOTS : LIMP_PIVOTS;
   const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-  const local = (x: number, y: number, z: number) =>
-    new THREE.Vector3(x, y, z).applyQuaternion(rot).add(feet);
 
-  const make = (
-    pos: THREE.Vector3,
-    shape: RAPIER.ColliderDesc,
-    mesh: THREE.Object3D,
-    mass: number,
-  ) => {
+  for (const s of specs) {
+    const mesh = doll[s.tag]!;
+    mesh.removeFromParent();
+    mesh.position.set(0, 0, 0);
+    const at = new THREE.Vector3(...pivots[s.tag]!).applyQuaternion(rot).add(feet);
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(pos.x, pos.y, pos.z)
+        .setTranslation(at.x, at.y, at.z)
         .setRotation({ x: rot.x, y: rot.y, z: rot.z, w: rot.w })
-        .setLinearDamping(0.4)
-        .setAngularDamping(1.5),
+        .setLinearDamping(loose)
+        .setAngularDamping(1.5)
+        // a canne mozze si parte forte: senza, attraverserebbe i muri
+        .setCcdEnabled(true),
     );
-    world.createCollider(shape.setCollisionGroups(GROUPS).setDensity(mass).setFriction(0.9), body);
+    const collider = world.createCollider(s.shape.setCollisionGroups(GROUPS).setDensity(s.density).setFriction(0.9), body);
     scene.add(mesh);
-    parts.push({ body, mesh });
-    return body;
-  };
-
-  const torso = make(local(0, 0.75, 0), RAPIER.ColliderDesc.capsule(0.3, 0.28), piece('busto'), 1);
-  // testa con naso e occhi a X: svenuto, da cartone animato
-  const head = piece('testa');
-  const headBody = make(local(0, 1.5, 0), RAPIER.ColliderDesc.ball(0.24), head, 0.8);
-  const hands = (['s', 'd'] as const).map((side, i) =>
-    make(local((i ? 1 : -1) * 0.42, 0.85, 0), RAPIER.ColliderDesc.ball(0.1), piece(`mano-${side}`), 0.5),
-  );
-  const shoes = (['s', 'd'] as const).map((side, i) =>
-    make(local((i ? 1 : -1) * 0.15, 0.1, 0), RAPIER.ColliderDesc.ball(0.12), piece(`piede-${side}`), 0.6),
-  );
-
-  const joint = (a: RAPIER.RigidBody, anchorA: [number, number, number], b: RAPIER.RigidBody) => {
-    const data = RAPIER.JointData.spherical(
-      { x: anchorA[0], y: anchorA[1], z: anchorA[2] },
-      { x: 0, y: 0, z: 0 },
-    );
-    joints.push(world.createImpulseJoint(data, a, b, true));
-  };
-  joint(torso, [0, 0.75, 0], headBody);
-  hands.forEach((h, i) => joint(torso, [(i ? 1 : -1) * 0.42, 0.1, 0], h));
-  shoes.forEach((f, i) => joint(torso, [(i ? 1 : -1) * 0.15, -0.65, 0], f));
+    parts.push({ body, collider, mesh, hit: s.hit });
+    if (s.joint) {
+      const [[ax, ay, az], [bx, by, bz]] = s.joint;
+      joints.push(
+        world.createImpulseJoint(RAPIER.JointData.spherical({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }), parts[0]!.body, body, true),
+      );
+    }
+  }
+  const torso = parts[0]!.body;
+  const head = parts[1]!;
 
   // la spinta (arresto, macchina, colpo), più un giro su sé stesso
   // (è una velocità, non un impulso: i pezzi pesano pochi etti)
-  for (const p of parts) p.body.setLinvel({ x: impulse.x, y: impulse.y, z: impulse.z }, true);
-  headBody.setLinvel({ x: impulse.x * 1.15, y: impulse.y * 0.9, z: impulse.z * 1.15 }, true);
-  const spin = () => (Math.random() - 0.5) * 6;
-  torso.setAngvel({ x: spin(), y: spin() * 0.5, z: spin() }, true);
+  let h = hashSeed(Math.round(impulse.x * 10), `${Math.round(impulse.z * 10)}|${Math.round(yaw * 10)}`);
+  const spin = () => ((h = Math.imul(h ^ (h >>> 13), 1597334677) >>> 0) / 4294967296 - 0.5) * (isDog ? 14 : 6);
+  const push = (v: THREE.Vector3) => {
+    for (const p of parts) p.body.setLinvel({ x: v.x, y: v.y, z: v.z }, true);
+    head.body.setLinvel({ x: v.x * 1.15, y: v.y * 0.9, z: v.z * 1.15 }, true);
+    torso.setAngvel({ x: spin(), y: spin() * 0.5, z: spin() }, true);
+  };
+  push(impulse);
+
+  let held = false;
+  /** appena lanciato: per un attimo attraversa ancora chi l'ha lanciato */
+  let letGo = 0;
+  let speed = 0;
+  let thud = 0;
+  const groups = (g: number) => {
+    for (const p of parts) p.collider.setCollisionGroups(g);
+  };
+  const at = (b: RAPIER.RigidBody) => {
+    const t = b.translation();
+    return new THREE.Vector3(t.x, t.y, t.z);
+  };
+  const moveTo = (to: THREE.Vector3) => {
+    const t = torso.translation();
+    const dx = to.x - t.x,
+      dy = to.y - t.y,
+      dz = to.z - t.z;
+    for (const p of parts) {
+      const q = p.body.translation();
+      p.body.setTranslation({ x: q.x + dx, y: q.y + dy, z: q.z + dz }, true);
+    }
+  };
+  const still = { x: 0, y: 0, z: 0 };
+  /** quasi fermo: lo si frena del tutto, se no scivola per minuti e ognuno lo vede in un posto diverso */
+  let quiet = 0;
+  let tips = 5;
+  const calm = (on: boolean) => {
+    if (!on) quiet = 0;
+    for (const p of parts) {
+      p.body.setLinearDamping(on ? 9 : loose);
+      p.body.setAngularDamping(on ? 9 : 1.5);
+    }
+  };
 
   return {
-    head,
+    head: head.mesh,
+    isDog,
     /** dove sta il busto (per rialzarsi lì) */
     get torso() {
-      const t = torso.translation();
-      return new THREE.Vector3(t.x, t.y, t.z);
+      return at(torso);
     },
-    update() {
+    get velocity() {
+      const v = torso.linvel();
+      return new THREE.Vector3(v.x, v.y, v.z);
+    },
+    /** botta presa dall'ultima volta che si è letto (m/s persi di colpo) */
+    takeThud() {
+      const t = thud;
+      thud = 0;
+      return t;
+    },
+    /** capsule per i colpi, dove sono adesso i pezzi */
+    capsules: () =>
+      parts.map((p) => {
+        const r = p.body.rotation();
+        const q = new THREE.Quaternion(r.x, r.y, r.z, r.w);
+        const o = at(p.body);
+        return {
+          a: new THREE.Vector3(...p.hit[0]).applyQuaternion(q).add(o),
+          b: new THREE.Vector3(...p.hit[1]).applyQuaternion(q).add(o),
+          r: p.hit[2],
+        };
+      }),
+    /** rimesso dove si è fermato davvero (lo dice chi l'ha steso), senza più velocità */
+    settle(to: THREE.Vector3) {
+      moveTo(to);
+      for (const p of parts) {
+        p.body.setLinvel(still, true);
+        p.body.setAngvel(still, true);
+      }
+      quiet = 1;
+      calm(true);
+    },
+    /** sollevato: il busto va verso `to`, il resto penzola. Da chiamare prima del passo di fisica */
+    pull(to: THREE.Vector3, dt: number) {
+      if (!held) {
+        held = true;
+        groups(HELD);
+        calm(false);
+      }
+      letGo = 0;
+      const d = to.clone().sub(at(torso));
+      // incastrato dietro una porta, o arrivato adesso: si fa prima a rimetterlo a posto
+      if (d.length() > 2.5) {
+        moveTo(to);
+        for (const p of parts) p.body.setLinvel(still, true);
+        return;
+      }
+      d.multiplyScalar(Math.min(14, 0.5 / Math.max(dt, 1 / 120))).clampLength(0, 16);
+      torso.setLinvel({ x: d.x, y: d.y, z: d.z }, true);
+      const w = torso.angvel();
+      torso.setAngvel({ x: w.x * 0.8, y: w.y * 0.8, z: w.z * 0.8 }, true);
+    },
+    /** lanciato (o mollato, con poca velocità) da qui */
+    fling(from: THREE.Vector3, vel: THREE.Vector3) {
+      held = false;
+      letGo = 0.35;
+      calm(false);
+      tips = 5;
+      if (from.distanceTo(at(torso)) > 0.4) moveTo(from);
+      push(vel);
+      speed = vel.length();
+    },
+    update(dt = 1 / 60) {
+      if (letGo > 0 && (letGo -= dt) <= 0) groups(GROUPS);
+      if (torso.isSleeping()) return;
+      const v = torso.linvel();
+      const s = Math.hypot(v.x, v.y, v.z);
+      if (!held) thud = Math.max(thud, speed - s);
+      speed = s;
+      if (!held && quiet < 0.3) {
+        quiet = s < 0.5 ? quiet + dt : 0;
+        // rimasto seduto in bilico: una spintarella, se no si ferma così e crolla un minuto dopo
+        const q = torso.rotation();
+        if (quiet > 0.15 && !isDog && tips > 0 && 1 - 2 * (q.x * q.x + q.z * q.z) > 0.5) {
+          tips--;
+          quiet = 0;
+          const w = new THREE.Vector3(tips % 2 ? 3.5 : -3.5, 0, 0).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
+          torso.setAngvel({ x: w.x, y: 0, z: w.z }, true);
+        }
+        if (quiet >= 0.3) calm(true);
+      } else if (!held && s > 0.8) calm(false); // urtato, o gli è mancato il pavimento
       for (const p of parts) {
         const t = p.body.translation();
         const r = p.body.rotation();
@@ -108,7 +273,7 @@ export function createRagdoll(
         world.removeRigidBody(p.body);
         scene.remove(p.mesh);
       }
-      parts.length = 0;
+      joints.length = parts.length = 0;
     },
   };
 }

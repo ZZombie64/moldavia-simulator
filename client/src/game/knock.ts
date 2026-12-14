@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 /** metà della macchina (davanti = +x), con un po' di margine per chi sta accanto */
 const HALF = new THREE.Vector3(2.4, 1.1, 1.1);
-const MIN_SPEED = 4;
+const MIN_SPEED = 2.8;
 
 export function createCarWatch() {
   const last = new THREE.Vector3();

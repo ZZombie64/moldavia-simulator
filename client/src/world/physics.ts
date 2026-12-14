@@ -56,5 +56,22 @@ export async function createPhysics() {
       );
       return !!hit && hit.toi < len - margin;
     },
+    /** distanza del primo ostacolo lungo dir (normalizzata), o max se non c'è niente */
+    ray(from: THREE.Vector3, dir: THREE.Vector3, max: number, exclude?: RAPIER.Collider) {
+      const hit = world.castRay(new RAPIER.Ray(from, dir), max, true, undefined, undefined, exclude);
+      return hit ? hit.toi : max;
+    },
+    /** dove arriva un colpo: punto, verso della superficie, e se è una cosa ferma (muri e mobili; still: solo quelle) */
+    rayHit(from: THREE.Vector3, dir: THREE.Vector3, max: number, exclude?: RAPIER.Collider, still = false) {
+      // muri e mobili non hanno un corpo: per ONLY_FIXED di Rapier non sarebbero fermi
+      const fixed = (c: RAPIER.Collider) => !c.parent() || c.parent()!.isFixed();
+      const hit = world.castRayAndGetNormal(new RAPIER.Ray(from, dir), max, true, undefined, undefined, exclude, undefined, still ? fixed : undefined);
+      if (!hit) return null;
+      return {
+        point: from.clone().addScaledVector(dir, hit.toi),
+        normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z),
+        fixed: fixed(hit.collider),
+      };
+    },
   };
 }

@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Banda</title>
+    <title>Moldavia Simulator</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icona.png" />
   </head>
   <body>
     <canvas id="game"></canvas>
@@ -12,7 +14,7 @@
     <div class="osd" id="clock"></div>
 
     <div class="screen" id="menu">
-      <h1>BANDA</h1>
+      <h1>MOLDAVIA SIMULATOR</h1>
       <p class="sub">Chișinău · fine estate 1996</p>
       <div class="buttons">
         <button id="btn-join">▶ ENTRA NELLA BANDA</button>
@@ -38,7 +40,7 @@
       <ul id="lobby-players"></ul>
       <p class="label">CHI FA COSA STANOTTE</p>
       <div id="roles"></div>
-      <p class="label" id="tips-line"></p>
+      <div class="label" id="tips-line"></div>
       <div class="buttons row">
         <button id="btn-ready">PRONTO</button>
         <button id="btn-start">USCIAMO STANOTTE</button>
@@ -92,26 +94,42 @@
         </tr>
         <tr>
           <td>SPAZIO</td>
-          <td>saltare</td>
+          <td>saltare (anche sopra fili, cocci e pozzanghere)</td>
+        </tr>
+        <tr>
+          <td>CTRL</td>
+          <td>accucciati: un colpetto e ci resti (un altro, SHIFT o SPAZIO e ti alzi), oppure tienilo. Piano, zitti, e ti vedono da meno lontano</td>
         </tr>
         <tr>
           <td>F</td>
-          <td>torcia</td>
+          <td>torcia (accesa ti fa vedere da più lontano)</td>
         </tr>
         <tr>
           <td>E</td>
-          <td>interagire: lavagna, ricettatore, porte (tieni premuto per scassinare)</td>
+          <td>interagire; tieni premuto per scassinare porte, aprire casseforti e bauli, disarmare trappole, liberarti da una tagliola, spaccare il telefono, legare con lo scotch; alle spalle di chi ha le mani in alto, lo stende</td>
         </tr>
         <tr>
-          <td>TAB</td>
-          <td>borse: trascina dentro la roba presa, R la gira</td>
+          <td>I o TAB</td>
+          <td>inventario: borse (trascina dentro la roba presa, R la gira), attrezzi, arma e abilità</td>
         </tr>
         <tr>
           <td>IN MACCHINA</td>
           <td>
-            W/S gas e freno · A/D sterzo · SPAZIO freno a mano · H clacson · R raddrizza · V visuale
-            · E scendi
+            W/S gas e freno · SHIFT/X marcia su · Z marcia giù (l'Autista ha il cambio automatico: S da fermi è la retro) · A/D sterzo · SPAZIO freno a mano · H clacson · R raddrizza · V visuale
+            · E scendi · T radio · Y mette una canzone da file o da YouTube (posti davanti) · U apre quella di YouTube nel browser
           </td>
+        </tr>
+        <tr>
+          <td>Q</td>
+          <td>Armato: tira fuori o mette via l'arma di stanotte, scelta all'armadio (clic per sparare; tieni qualcuno sotto tiro e alza le mani)</td>
+        </tr>
+        <tr>
+          <td>R</td>
+          <td>Forte: solleva chi hai davanti (gente, cani, agenti e compagni a terra); clic per lanciarlo, R per posarlo. Poi riprendi fiato per 20 secondi</td>
+        </tr>
+        <tr>
+          <td>B</td>
+          <td>accendi (o butta) una sigaretta; in macchina, coi finestrini chiusi, l'abitacolo si riempie di fumo</td>
         </tr>
         <tr>
           <td>M</td>
@@ -144,22 +162,87 @@
     <div id="crosshair"></div>
     <div id="prompt"></div>
     <div id="progress"><div></div></div>
+    <div id="stealth"><span>▲</span><div><i></i><b>?</b></div></div>
+    <div id="map-notes" class="hidden">
+      <h3>SOFFIATE</h3>
+      <div></div>
+      <h3>LEGENDA</h3>
+      <p>
+        <i style="background: #d9802a"></i>ci si entra <i style="background: #c71f1a"></i>base
+        <i style="background: #8c33a6"></i>macchina <i style="background: #1f8047"></i>chiosco
+        <i style="background: #1a40d9"></i>milizia (con la radio)
+      </p>
+      <p>Freccia rossa: tu. I numeri sono quelli scritti sui palazzi.</p>
+    </div>
+    <div id="closet"></div>
     <div id="toasts"></div>
     <div id="arrest" class="hidden">
       <h2>ARRESTATO</h2>
       <p id="arrest-sub">La milizia ti ha preso. Aspetta l'alba.</p>
     </div>
-    <div class="osd" id="loot-osd"></div>
+    <!-- in alto a destra: rumore e vicini (game/hud.ts), poi la roba -->
+    <div class="osd" id="corner">
+      <div id="loot-osd"></div>
+      <div id="meters" class="hidden">
+        <div class="meter" id="m-noise">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" /><path class="line" d="M16 8q3 4 0 8M19 5q5 7 0 14" /></svg>
+          <div><i></i></div>
+        </div>
+        <div class="meter" id="m-alarm">
+          <svg viewBox="0 0 24 24"><path d="M2 12 12 3l10 9h-3v9H5v-9z" /><path class="cut" d="M9 13h6v5H9z" /></svg>
+          <div><i></i><u></u></div>
+        </div>
+        <p id="m-call">
+          <svg viewBox="0 0 24 24"><path d="M2 9q10-8 20 0l-1 5-5-1-1-3H9l-1 3-5 1zM7 14h10l3 7H4z" /></svg><span></span>
+        </p>
+        <p id="m-cops"></p>
+      </div>
+    </div>
+    <!-- in basso a sinistra: come stai -->
+    <div class="osd hidden" id="body-osd">
+      <svg id="b-crouch" viewBox="0 0 34 40"><circle cx="10" cy="15" r="4.500" /><path d="M8 20l7-1 10 8 3 6-5 6h-9v-3h7l2-3-6-2-7 5-3-2 4-5-4-2-5 4-2-3z" /></svg>
+      <svg id="b-torch" viewBox="0 0 40 24"><path d="M2 9h15l5-4v14l-5-4H2z" /><path class="line" d="M26 12h11M25 5l8-4M25 19l8 4" /></svg>
+      <svg id="b-limp" viewBox="0 0 24 40"><path d="M8 2h8v15l-2 12 7 4v5H7V29L8 17z" /><path class="cut" d="M7 19l10-3v4L7 23zM8 26l8-3v3l-9 4z" /></svg>
+    </div>
+    <!-- in basso a destra: l'arma e i colpi -->
+    <div class="osd hidden" id="gun-osd">
+      <svg id="g-pistola" viewBox="0 0 64 40"><path d="M3 6h54v4h4v6H34l-2 5q-2 5-9 4l-1-3-4 16H5l5-19-7-4z" /><path class="cut" d="M25 17h5l-1 3q-2 2-5 1zM8 8h2v5H8zM12 8h2v5h-2zM32 7h10v3H32z" /></svg>
+      <svg id="g-fucile" viewBox="0 0 110 40"><path d="M30 8h77v5H30zM30 14h77v4H30zM44 19h36v6H44zM20 8h10v13q2 8-6 7l-4-5-8 13-11-5L12 14z" /><path class="cut" d="M21 22h6l-2 4q-3 0-4-4z" /></svg>
+      <div id="g-shots"></div>
+    </div>
+    <!-- in basso a destra: l'abilità del ruolo e quanto manca -->
+    <div class="osd hidden" id="skill-osd"><p><kbd></kbd><span></span><b></b></p><div><i></i></div></div>
+
+    <!-- in basso a destra, al volante: marcia, velocità, giri -->
+    <div class="osd hidden" id="car-osd">
+      <p id="c-radio"></p>
+      <div class="dash"><b id="c-gear">N</b><p><span id="c-kmh">0</span> km/h</p></div>
+      <div class="revs"><i id="c-revs"></i></div>
+      <p id="c-auto"></p>
+    </div>
+
+    <form id="tape-ask" class="hidden">
+      <h2>METTI UNA CASSETTA</h2>
+      <p>La sentite tutti, dallo stesso punto. Un file audio dal tuo computer (MP3, OGG, M4A, WAV, FLAC, fino a 20 MB):</p>
+      <input id="tape-file" type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav,.flac" hidden />
+      <button type="button" id="tape-pick">♫ SCEGLI UN FILE</button>
+      <p class="or">Oppure un link di YouTube (dentro Discord si apre solo nel browser):</p>
+      <input id="tape-link" type="text" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…" />
+      <p class="error" id="tape-error"></p>
+      <div><button type="submit">▶ SUONA IL LINK</button><button type="button" id="tape-no">LASCIA STARE</button></div>
+    </form>
 
     <div id="inv" class="hidden">
       <div id="inv-panel">
         <h2>ADDOSSO</h2>
         <p class="sub" id="inv-value"></p>
-        <canvas id="inv-canvas"></canvas>
         <p class="foot">
-          Trascina la roba dentro una borsa e mollala · R o tasto destro la gira · quello che resta fuori
-          cade a terra · TAB chiude
+          Trascina la roba dentro una borsa e mollala · R o tasto destro la gira · quello che resta
+          fuori cade a terra · I o TAB chiude
         </p>
+      </div>
+      <div class="inv-col left"><h3>ROBA</h3><ul id="inv-loot"></ul><div id="inv-skill"></div></div>
+      <div class="inv-col right" id="inv-notes"></div>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

@@ -1,5 +1,11 @@
 import { DiscordSDK } from '@discord/embedded-app-sdk';
 
+/** dentro Discord la pagina può parlare solo col nostro server: niente YouTube, niente altri siti */
+export const inDiscord = new URLSearchParams(location.search).has('frame_id');
+
+/** apre una pagina nel browser vero (dentro Discord lo fa Discord, dopo aver chiesto) */
+export let openLink = (url: string) => void window.open(url, '_blank', 'noopener');
+
 export interface Session {
   mode: 'discord' | 'mock';
   user: { id: string; name: string };
@@ -16,13 +22,14 @@ export interface Session {
  */
 export async function startSession(): Promise<Session> {
   const params = new URLSearchParams(location.search);
-  return params.has('frame_id') ? startDiscord() : startMock(params);
+  return inDiscord ? startDiscord() : startMock(params);
 }
 
 async function startDiscord(): Promise<Session> {
   const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
   const sdk = new DiscordSDK(clientId);
   await sdk.ready();
+  openLink = (url) => void sdk.commands.openExternalLink({ url }).catch(() => {});
 
   const { code } = await sdk.commands.authorize({
     client_id: clientId,
@@ -50,16 +57,30 @@ async function startDiscord(): Promise<Session> {
   };
 }
 
-function startMock(params: URLSearchParams): Session {
-  // id stabile per scheda: apri più schede per simulare più giocatori
-  let id = sessionStorage.getItem('mockId');
-  if (!id) {
-    id = `mock-${Math.random().toString(36).slice(2, 8)}`;
-    sessionStorage.setItem('mockId', id);
+/**
+ * Un id stabile per scheda: con ?name=X è sempre lo stesso (borse e attrezzi sono salvati per
+ * giocatore), altrimenti la prima scheda è mock-1, la seconda mock-2… Il posto resta preso finché la
+ * scheda è aperta.
+ */
+async function mockSlot(): Promise<string> {
+  for (let n = 1; navigator.locks && n <= 9; n++) {
+    const got = await new Promise<boolean>((res) => {
+      void navigator.locks.request(`banda-scheda-${n}`, { ifAvailable: true }, (lock) => {
+        res(!!lock);
+        return lock ? new Promise<void>(() => {}) : undefined;
+      });
+    });
+    if (got) return `mock-${n}`;
   }
+  return `mock-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function startMock(params: URLSearchParams): Promise<Session> {
+  const name = params.get('name');
+  const id = name ? `mock-${name}` : await mockSlot();
   return {
     mode: 'mock',
-    user: { id, name: params.get('name') ?? id },
+    user: { id, name: name ?? id },
     room: params.get('room') ?? 'local-dev',
     gang: `mock-${params.get('room') ?? 'local-dev'}`,
   };

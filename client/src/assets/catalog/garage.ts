@@ -148,4 +148,56 @@ export const GARAGE = defineAssets([
       k.box(0.005, 1.85, 0, 0.02, 0.25, 0.4, [0.7, 0.3, 0.25], { layer: 'decal' });
     },
   },
+  {
+    id: 'armadio-garage',
+    name: 'Armadio dei vestiti della banda (anta destra aperta, specchio su quella chiusa)',
+    cat: 'garage',
+    build(k) {
+      const W: RGB = [0.5, 0.34, 0.2];
+      const D: RGB = [0.3, 0.2, 0.12];
+      // cassa: fianchi, fondo, cielo, schiena (davanti = +x aperto)
+      k.block(-0.3, 0.3, 0, 0.08, -0.75, 0.75, D, { solid: true });
+      k.block(-0.3, 0.3, 2.0, 2.08, -0.77, 0.77, W);
+      k.block(-0.3, -0.27, 0.08, 2.0, -0.75, 0.75, D);
+      for (const z of [-0.75, 0.75]) k.block(-0.3, 0.3, 0.08, 2.0, z - 0.03 * Math.sign(z), z, W);
+      k.block(-0.3, 0.28, 0.08, 2.0, -0.02, 0.02, W); // divisorio
+      k.collider(0, 1.04, 0, 0.6, 2.08, 1.54);
+      // anta sinistra chiusa, con lo specchio un po' ossidato e un adesivo
+      k.block(0.28, 0.31, 0.1, 1.98, -0.73, -0.02, W);
+      k.box(0.315, 1.25, -0.38, 0.01, 1.2, 0.5, [0.55, 0.62, 0.66], { layer: 'glow' });
+      k.box(0.32, 1.72, -0.2, 0.01, 0.12, 0.12, [0.85, 0.2, 0.15], { layer: 'decal' });
+      k.blob(0.33, 1.05, -0.06, 0.02, 0.05, 0.02, C.chrome);
+      // anta destra aperta di 100°, cardine sul lato esterno
+      k.block(0.3, 1.0, 0.1, 1.98, 0.73, 0.76, W, { rot: [0, 0, 0] });
+      // dentro: bastone, le giacche della tuta appese, cappelli sul ripiano, scarpe sotto
+      k.cyl(0, 1.8, 0.37, 0.015, 0.68, C.chrome, { rot: [Math.PI / 2, 0, 0] });
+      const coats: RGB[] = [
+        [0.85, 0.85, 0.82],
+        [0.1, 0.1, 0.12],
+        [0.35, 0.15, 0.45],
+        [0.3, 0.55, 0.75],
+        [0.45, 0.65, 0.15],
+      ];
+      coats.forEach((c, i) => {
+        const z = 0.1 + i * 0.12;
+        k.box(0, 1.78, z, 0.04, 0.05, 0.03, C.chrome);
+        k.blob(0, 1.45, z, 0.2, 0.32, 0.05, c);
+        k.box(0.17, 1.4, z, 0.012, 0.4, 0.012, [0.92, 0.92, 0.88]);
+      });
+      k.block(-0.27, 0.28, 1.88, 1.9, 0.02, 0.73, D); // ripiano
+      k.blob(0, 1.96, 0.2, 0.13, 0.07, 0.13, [0.35, 0.25, 0.17]); // colbacco
+      k.blob(0.02, 1.93, 0.5, 0.12, 0.04, 0.12, [0.42, 0.36, 0.28]); // coppola
+      for (let i = 0; i < 3; i++) {
+        const c: RGB = ([[0.86, 0.84, 0.78], [0.12, 0.11, 0.1], [0.7, 0.15, 0.12]] as RGB[])[i]!;
+        k.blob(0.05, 0.14, 0.15 + i * 0.2, 0.12, 0.06, 0.06, c);
+      }
+      // dall'altra parte: ripiani con le maglie piegate
+      for (const y of [0.5, 1.0, 1.5]) {
+        k.block(-0.27, 0.28, y, y + 0.02, -0.73, -0.02, D);
+        k.box(0, y + 0.08, -0.38, 0.4, 0.12, 0.5, [0.6, 0.55, 0.45]);
+      }
+      // sopra: la valigia di cartone
+      k.box(-0.02, 2.2, 0.1, 0.45, 0.22, 0.75, [0.5, 0.38, 0.22]);
+    },
+  },
 ]);

@@ -12,6 +12,13 @@ Convenzioni: origine a terra al centro, **davanti = +x**, larghezza lungo z, mis
 Colori variabili (stoffa, legno, carrozzeria) passano come «slot»; le varianti (`variant`) cambiano la forma.
 Galleria per vederli tutti: `http://localhost:5173/assets.html` (solo sviluppo).
 
+Strati sottili: i `decal` usano `clayDecal` (piatti, spinti di pochi millimetri verso la camera), così
+poster, tappeti e segnaletica non fanno più z-fighting con il muro o la strada sotto.
+
+Dalle piante nuove (13 dicembre) stanno negli appartamenti anche il bagno completo, `letto-singolo`,
+`tavolo-pranzo` e, nelle case più malmesse, la roba da garage: `banco-lavoro`, `scaffale`, `gomme`, `tanica`,
+`materasso`, `divano-sfondato`.
+
 Legenda: ✅ nella libreria · 🔁 esisteva nel codice, spostato nella libreria · ⏳ esiste ancora inline,
 da spostare · 🆕 nuovo
 
@@ -58,10 +65,35 @@ da spostare · 🆕 nuovo
 | Letto singolo                                 | `letto-singolo`   | 🆕    |
 | Comodino con abat-jour                        | `comodino`        | 🔁    |
 | Armadio a due ante                            | `armadio`         | 🔁    |
+| Porta interna chiusa (il bagno)               | `porta-interna`   | 🆕    |
+| Pila di roba dell'accumulatore (alta / bassa) | `pila-roba`       | 🆕    |
 | Cassettiera con specchio                      | `cassettiera`     | 🔁    |
 | Macchina da cucire a pedale                   | `macchina-cucire` | 🔁    |
 | Scrivania                                     | `scrivania`       | 🆕    |
 | Valigia                                       | `valigia`         | 🆕    |
+
+## Arredi sorteggiati (`catalog/arredi.ts`, li piazza `world/furnish.ts`)
+
+Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario`, `tavolo-tondo`, `ventilatore`,
+`vaso-grande`, `damigiane`, `dispensa`, `cassetta-patate`, `cucina-economica`, `toeletta`, `cassapanca`, `paravento`,
+`stendino`, `asse-stiro`, `culla`, `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
+
+## Appesi ai muri (`catalog/appesi.ts`)
+
+Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specchio-parete`, `cucu`, `piatti-dipinti`,
+`mensola-spezie`, `icona-parete`, `calendario-casa`, `bici-appesa`, `telefono-muro` (intero, rotto) e `legatura`
+(lo scotch attorno a chi è legato).
+
+## Posti chiusi e trappole cattive (`catalog/colpi.ts`)
+
+| Asset | id | Stato |
+| ----- | -- | ----- |
+| Cassaforte col quadrante (chiusa, aperta) | `cassaforte` | 🆕 |
+| Baule della nonna col lucchetto (chiuso, aperto) | `baule` | 🆕 |
+| Vetrina (chiusa, aperta) | `vetrina` | 🆕 |
+| Tubi di rame (attaccati, smontati) | `tubi` | 🆕 |
+| Mina (armata col LED, esplosa, disarmata) | `mina` | 🆕 |
+| Tagliola per orsi (aperta, scattata) | `tagliola` | 🆕 |
 
 ## Bagno (non esisteva)
 
@@ -102,6 +134,13 @@ da spostare · 🆕 nuovo
 | Tavolino con le carte | `tavolo-carte` | 🔁 |
 | Calendario e gagliardetto | `calendario` | 🔁 |
 | Macchie d'olio | `macchie-olio` | 🔁 |
+| Armadio dei vestiti (anta aperta con giacche, colbacco, coppola e scarpe; specchio sull'anta chiusa) | `armadio-garage` | 🆕 |
+| Pistola dell'Armato (in mano, canna verso -z; tag carrello, cane, grilletto; `catalog/armi.ts`) | `pistola` | 🔁 |
+| Lampo dello sparo / vampa della doppietta / fumo | `lampo-sparo` | 🔁 |
+| Bossolo e cartuccia, segno sul muro, schegge, scia | `bossolo`, `foro-colpo`, `scheggia`, `scia-colpo` | 🆕 |
+| Attrezzi da cintura, per l'inventario (varianti pinze, piede, chiave, salame, scotch, tagliavetro, stetoscopio; `catalog/attrezzi.ts`) | `attrezzo` | 🆕 |
+| Cintura stesa, vista dall'alto (n = posti) | `cintura-attrezzi` | 🆕 |
+| Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/armi.ts`) | `doppietta` | 🔁 |
 
 ## Strada e cortile
 
@@ -126,17 +165,29 @@ da spostare · 🆕 nuovo
 | Tavolo del domino, battitappeti, fili dei panni | `tavolo-domino`, `battitappeti`, `stendipanni` | 🔁 |
 | Orto (girasoli, pomodori, steccato) | `orto`, `girasole`, `pianta-pomodori` | 🔁 |
 | Ringhiera, campana col gesso, sacco, tv rotta | `ringhiera`, `campana`, `sacco-spazzatura`, `tv-rotta` | 🔁 |
+| Piccionaia sui pali, pozzo col tetto, pergola con l'uva (`catalog/cortili.ts`) | `piccionaia`, `pozzo`, `pergola` | 🆕 |
+| Cabina elettrica, box auto di lamiera (slot `lamiera`) | `cabina-elettrica`, `box-lamiera` | 🆕 |
+| Porta da calcio, canestro | `porta-calcio`, `canestro` | 🆕 |
 
 ## Palazzo
 
 | Asset | id | Stato |
 | --- | --- | --- |
+| Mosaico sul fianco cieco, 8×10 m (varianti `sole`, `onde`, `vite`) | `mosaico` | 🆕 |
 | Balcone (vuoto, veranda, panni) | `balcone` | 🔁 |
+| Balcone in cui si esce davvero: ringhiera coi pannelli, anta, barattoli o bacinella, panni (aperto, chiuso) | `balcone-agibile` | 🆕 |
+| Sigilli della milizia: nastri in croce e foglio col timbro | `sigilli` | 🆕 |
+| Stemma moldavo dipinto sulla facciata della banda | `stemma-moldavo` | 🆕 |
 | Portone con pensilina | `portone` | 🔁 |
 | Saracinesca del box | `saracinesca` | 🔁 |
 | Antenna | `antenna` | 🔁 |
 | Lampadina nuda | `lampadina` | 🔁 |
 | Porta d'appartamento (legno, imbottita, blindata) | `porta-appartamento` | 🔁 |
+| Targa col numero del palazzo (n = numero) | `numero-palazzo` | 🆕 |
+| Insegna accesa sul tetto col numero (n = numero) | `insegna-tetto` | 🆕 |
+| Numero dell'interno sopra la porta (n = numero) | `numero-interno` | 🆕 |
+
+Le cifre a blocchetti (anche quelle del quadro della macchina) stanno in `client/src/assets/digits.ts`.
 
 Muri, finestre, viali, marciapiedi e strisce restano generazione della città (`world/city.ts`, `world/stairwell.ts`).
 
@@ -144,10 +195,12 @@ Muri, finestre, viali, marciapiedi e strisce restano generazione della città (`
 
 | Asset                                          | id                    | Stato             |
 | ---------------------------------------------- | --------------------- | ----------------- |
-| Berlina squadrata anni 70 (parcheggiata, in strada, della banda; tag fari, stop, luci) | `berlina` | 🔁 rifatta da zero |
-| Ruota con coppa cromata | `ruota` | 🔁 rifatta |
-| Volante                                        | `volante`             | 🔁                |
-| Fuoristrada della milizia                      | `fuoristrada-milizia` | 🔁                |
+| Berlina squadrata anni 70 (parcheggiata, in strada, della banda): in `catalog/berlina.ts`. Passaruota tondi, paraurti cromati, quattro fari tondi, interni completi; tag `leva` (cambio), `pedale-frizione/freno/gas`, `ago-giri`, `ago-vel`, `marcia-R/N/1..4` (fondo scala in `DIAL`, posto del volante in `STEERING`; nomi in `SEDAN_PARTS`), `vetro-0..3`, `manovella-N`, `radio-luce`, `baule`, `fari`, `stop`, `luci` | `berlina` | 🔁 rifatta da zero (12 dicembre) |
+| Molla della sospensione (alta 1, si scala) | `molla` | 🆕 |
+| Braccetto della sospensione (lungo 1 su +z) | `braccetto` | 🆕 |
+| Ruota: gomma con tasselli, cerchio di lamiera coi fori, coppa cromata; il lato +z guarda fuori | `ruota` | 🔁 rifatta da zero |
+| Volante: corona, due razze cromate forate, clacson, tampone, segno rosso in alto; gira attorno a x | `volante` | 🔁 rifatto (12 dicembre) |
+| Fuoristrada della milizia: muso piatto, parafanghi staccati, cabina alta, ruota di scorta dietro, barra coi lampeggianti (tag `lampA` / `lampB`) | `fuoristrada-milizia` | 🔁 rifatto da zero |
 | Filobus (n = corsia, per le aste ai fili) | `filobus` | 🔁 |
 | Bicicletta                                     | `bicicletta`          | 🆕                |
 
@@ -158,14 +211,25 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 | Asset | id | Stato |
 | --- | --- | --- |
 | Persona (nonna, nonno, uomo, donna, bimbo; n = altezza del sedile; tag gamba-s/d, braccio-s/d per chi cammina) | `persona` | 🔁 |
-| Pupazzo della banda (intero, senza testa, svenuto a pezzi per il ragdoll; tag busto, testa, mani, piedi per le molle) | `pupazzo` | 🔁 |
-| Braccio in prima persona | `braccio` | 🔁 |
+| Pupazzo della banda (testa a uovo con mascella larga, sopracciglio unico, palpebre pesanti, nasone a patata, barba di tre giorni, dente d'oro; corpo a pera, giacca della tuta aperta sulla canottiera a righe, cappuccio, pantaloni larghi, scarpe enormi, mani a quattro dita; intero, senza testa, seduto, svenuto a pezzi per il ragdoll; tag busto, testa, braccio-s/d, gamba-s/d). Vestiti dell'armadio: slot `pantaloni`, `scarpe`; n = cappello (unità: berretto, coppola, colbacco, capelli) + accessorio × 10 (baffoni, occhiali, catena, sigaretta) | `pupazzo` | 🔁 rifatto |
+| Abitante che dorme (nonna con la cuffia, nonno col berretto da notte, ubriaco; n 0 a letto, 2 sul divano) | `dormiente` | 🔁 rifatto (13 dicembre) |
+| Scopa del nonno, bottiglia vuota dell'ubriaco | `scopa`, `bottiglia-vuota` | 🆕 |
+| Trappole: bottiglie dietro la porta (in piedi / cadute), barattoli sul filo (teso / scattato), asse che scricchiola, trappola per topi (armata / scattata), cocci di vetro, filo scoperto nella pozzanghera (attivo / bruciato) | `trappola-bottiglie`, `trappola-barattoli`, `asse-che-scricchiola`, `trappola-topi`, `trappola-vetri`, `trappola-corrente` | 🆕 |
+| Braccio in prima persona (manica con le strisce, mano a quattro dita) | `braccio` | 🔁 |
 | Milite (tag busto, testa, mani, piedi per le molle) | `milite` | 🔁 |
 | Zio Tolea sullo sgabello | `zio-tolea` | 🔁 |
-| Cane (coda che scodinzola), gatto, piccione | `cane`, `gatto`, `piccione` | 🔁 |
+| Sangue: goccia, schizzo, pozza | `sangue` | 🆕 |
+| Sigaretta, fumo che riempie l'abitacolo | `sigaretta`, `fumo-abitacolo` | 🆕 |
+| Cane (coda che scodinzola; a pezzi staccati per il ragdoll, come le persone), gatto, piccione | `cane`, `gatto`, `piccione` | 🔁 |
 
 ## Bottino
 
+Collana di perle e tubo di rame si trovano solo nei posti chiusi.
+
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
+
+Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
+
+I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.
 
 Resta fuori dalla libreria solo la mappa sulla lavagna (`game/mapModel.ts`): è un disegno dei dati, non un modello.

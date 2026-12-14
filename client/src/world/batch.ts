@@ -18,11 +18,12 @@ export class StaticBatch {
 
   constructor(private chunkSize = 64) {}
 
-  add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB) {
+  /** color: uno per tutta la geometria, o tre numeri per vertice (Float32Array) */
+  add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB | Float32Array) {
     const g = geo.clone().applyMatrix4(matrix);
     const count = g.attributes.position!.count;
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) colors.set(color, i * 3);
+    const colors = color instanceof Float32Array ? color : new Float32Array(count * 3);
+    if (colors !== color) for (let i = 0; i < count; i++) colors.set(color, i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const key = `${Math.floor(matrix.elements[12]! / this.chunkSize)},${Math.floor(matrix.elements[14]! / this.chunkSize)}`;
     let list = this.chunks.get(key);

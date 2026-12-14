@@ -35,22 +35,21 @@ export function createNav(city: City, phys: Physics) {
       const land = add(s.x, y, Z(5.0));
       if (k === 0) link(door, land);
       if (prevTop >= 0) link(prevTop, land);
-      for (const side of [-1, 1]) {
-        const U = (u: number) => s.x + side * (1.4 + u);
-        const adOut = add(s.x + side * 0.85, y, Z(5.0));
-        const adIn = add(U(0.8), y, Z(5.0));
-        const mid = add(U(1.75), y, Z(3.25));
-        const front = add(U(3.0), y, Z(2.4));
-        const pd1 = add(U(1.75), y, Z(1.2));
-        const pd2 = add(U(1.75), y, Z(0.0));
-        const bed = add(U(2.6), y, Z(-2.0));
+      for (const apt of city.apartments) {
+        const d = apt.doorCenter;
+        if (Math.abs(d.y - 1 - y) > 0.5 || Math.abs(d.x - s.x) > 3 || Math.abs(d.z - Z(5.0)) > 1) continue;
+        // dentro si segue il giro della pianta: passa per tutte le stanze, lontano dai mobili
+        const adOut = add(s.x + apt.side * 0.85, y, Z(5.0));
+        let prev = add(d.x + apt.side * 0.8, y, Z(5.0));
         link(land, adOut);
-        link(adOut, adIn);
-        link(adIn, mid);
-        link(mid, front);
-        link(mid, pd1);
-        link(pd1, pd2);
-        link(pd2, bed);
+        link(adOut, prev);
+        const first = nodes.length;
+        for (const p of apt.route) {
+          const q = add(p.x, y, p.z);
+          link(prev, q);
+          prev = q;
+        }
+        if (apt.loop) link(prev, first);
       }
       if (k === s.floors - 1) break;
       const a = add(s.x - 0.7, y, Z(4.0));
@@ -70,15 +69,20 @@ export function createNav(city: City, phys: Physics) {
   link(bo, bi);
   link(bi, bc);
 
-  const outdoor = (p: THREE.Vector3) => p.y < 1.5 && !city.inBuilding(p.x, p.z);
+  const onGround = (x: number, z: number) => new THREE.Vector3(x, city.heightAt(x, z), z);
+  const outdoor = (p: THREE.Vector3) => p.y < city.heightAt(p.x, p.z) + 1.5 && !city.inBuilding(p.x, p.z);
 
   // ---- fuori: griglia A* attorno ai palazzi ----
   const CELL = 1.5;
   const HALF = 163;
   const GN = Math.ceil((HALF * 2) / CELL);
   const blocked = new Uint8Array(GN * GN);
-  /** per le macchine: le celle bloccate allargate di due (una macchina non passa fra due alberi) */
+  /**
+   * per le macchine: le celle bloccate allargate di una (una macchina non passa fra due alberi). Quelle
+   * a due celle (carTight) si possono fare ma costano: fra due auto parcheggiate sfalsate si passa
+   */
   const carBlocked = new Uint8Array(GN * GN);
+  const carTight = new Uint8Array(GN * GN);
   const cx = (x: number) => Math.max(0, Math.min(GN - 1, Math.floor((x + HALF) / CELL)));
   const wx = (i: number) => -HALF + (i + 0.5) * CELL;
   let built = false;
@@ -123,7 +127,8 @@ export function createNav(city: City, phys: Physics) {
         (row) =>
           Math.abs(el[row]!) * h[0] + Math.abs(el[row + 4]!) * h[1] + Math.abs(el[row + 8]!) * h[2],
       );
-      if (t.y - ext[1]! > 1.8 || t.y + ext[1]! < 0.25) return;
+      const ground = city.heightAt(t.x, t.z);
+      if (t.y - ext[1]! > ground + 1.8 || t.y + ext[1]! < ground + 0.25) return;
       if (ext[0]! > 60 || ext[2]! > 60) return;
       const i0 = cx(t.x - ext[0]! - PAD),
         i1 = cx(t.x + ext[0]! + PAD),
@@ -139,7 +144,9 @@ export function createNav(city: City, phys: Physics) {
           for (let dx = -R2; dx <= R2; dx++) {
             const x = i + dx,
               z = j + dz;
-            if (x >= 0 && z >= 0 && x < GN && z < GN) carBlocked[z * GN + x] = 1;
+            if (x < 0 || z < 0 || x >= GN || z >= GN) continue;
+            carTight[z * GN + x] = 1;
+            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) carBlocked[z * GN + x] = 1;
           }
       }
   }
@@ -235,7 +242,7 @@ export function createNav(city: City, phys: Physics) {
           const v = vz * GN + vx;
           if (blocked[v] && v !== goal) continue;
           if (dx && dz && (blocked[uz * GN + vx] || blocked[vz * GN + ux])) continue;
-          const ng = g[u]! + (dx && dz ? 1.414 : 1);
+          const ng = g[u]! + (dx && dz ? 1.414 : 1) * (grid === carBlocked && carTight[v] ? 2 : 1);
           if (ng < g[v]!) {
             g[v] = ng;
             fScore[v] = ng + h(v) * 1.05;
@@ -248,7 +255,7 @@ export function createNav(city: City, phys: Physics) {
     if (end === start) return [b.clone()];
     const cells: THREE.Vector3[] = [];
     for (let k = end; k !== start && k >= 0; k = from[k]!)
-      cells.unshift(new THREE.Vector3(wx(k % GN), 0, wx(Math.floor(k / GN))));
+      cells.unshift(onGround(wx(k % GN), wx(Math.floor(k / GN))));
     if (found) cells[cells.length - 1] = b.clone();
     // tira la corda: salta i punti intermedi quando si vede il successivo
     const out: THREE.Vector3[] = [];
@@ -285,6 +292,8 @@ export function createNav(city: City, phys: Physics) {
 
   return {
     outdoor,
+    /** quota del terreno all'aperto */
+    heightAt: city.heightAt,
     /** Punti da seguire per andare da `from` a `to` (l'ultimo è `to`). */
     path(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] {
       const fo = outdoor(from),
@@ -371,11 +380,7 @@ export function createNav(city: City, phys: Physics) {
     wander(p: THREE.Vector3, radius: number) {
       if (outdoor(p)) {
         for (let k = 0; k < 8; k++) {
-          const q = new THREE.Vector3(
-            p.x + (Math.random() - 0.5) * radius * 2,
-            0,
-            p.z + (Math.random() - 0.5) * radius * 2,
-          );
+          const q = onGround(p.x + (Math.random() - 0.5) * radius * 2, p.z + (Math.random() - 0.5) * radius * 2);
           if (!city.inBuilding(q.x, q.z)) return q;
         }
         return p.clone();

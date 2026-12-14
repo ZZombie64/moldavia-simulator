@@ -23,16 +23,27 @@ export function initAudio() {
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.6;
-  master.connect(ctx.destination);
+  // i botti superano il volume pieno: un compressore li schiaccia invece di farli gracchiare
+  const limit = ctx.createDynamicsCompressor();
+  limit.threshold.value = -10;
+  limit.knee.value = 8;
+  limit.ratio.value = 9;
+  limit.attack.value = 0.002;
+  limit.release.value = 0.22;
+  master.connect(limit).connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  makeRooms(ctx);
   startAmbience();
 }
 
 export function setVolume(v: number) {
   if (ctx) master.gain.value = v;
 }
+
+/** dove sono le orecchie */
+export const listenerPos = () => listener;
 
 export function setListener(x: number, y: number, z: number, yaw: number) {
   Object.assign(listener, { x, y, z, yaw });
@@ -104,6 +115,100 @@ function tone(
   o.stop(t0 + dur + 0.02);
 }
 
+/** l'eco: una stanza piccola piena di mobili, e la strada fra i palazzi che rimanda il botto */
+let rooms: { inside: ConvolverNode; outside: ConvolverNode };
+function makeRooms(c: AudioContext) {
+  const make = (secs: number, decay: number, dull: number, slaps: [number, number][]) => {
+    const n = Math.floor(c.sampleRate * secs);
+    const buf = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / c.sampleRate;
+        // la coda perde gli acuti mano a mano
+        const k = Math.min(0.95, dull + t * 0.35);
+        lp = lp * k + (Math.random() * 2 - 1) * (1 - k);
+        d[i] = lp * Math.exp(-t * decay);
+      }
+      // i rimbalzi secchi sulle facciate
+      for (const [at, g] of slaps) {
+        const i0 = Math.floor((at + ch * 0.011) * c.sampleRate);
+        for (let i = 0; i < 900 && i0 + i < n; i++) d[i0 + i]! += (Math.random() * 2 - 1) * g * Math.exp(-i / 260);
+      }
+    }
+    const conv = c.createConvolver();
+    conv.buffer = buf;
+    conv.connect(master);
+    return conv;
+  };
+  rooms = {
+    inside: make(0.7, 9, 0.35, [[0.012, 0.5], [0.021, 0.4], [0.034, 0.3]]),
+    outside: make(2.8, 2.1, 0.72, [[0.17, 0.35], [0.33, 0.26], [0.52, 0.18], [0.86, 0.1]]),
+  };
+}
+const curves = new Map<number, Float32Array<ArrayBuffer>>();
+/** distorsione morbida: è quello che fa sembrare forte un botto anche a volume basso */
+const curve = (drive: number) => {
+  let c = curves.get(drive);
+  if (!c) {
+    c = new Float32Array(1025);
+    for (let i = 0; i <= 1024; i++) c[i] = Math.tanh((i / 512 - 1) * drive);
+    curves.set(drive, c);
+  }
+  return c;
+};
+
+/**
+ * Uscita di uno sparo: distorsione, poi la distanza (acuti che si perdono, ritardo del suono) e l'eco
+ * del posto in cui si spara. Restituisce dove collegare gli strati e quando farli partire.
+ */
+function blastBus(pos: [number, number, number] | null | undefined, range: number, indoor: boolean, drive: number) {
+  const d = out(pos, range);
+  if (!d) return null;
+  const c = ctx!;
+  const dist = pos ? Math.hypot(pos[0] - listener.x, pos[1] - listener.y, pos[2] - listener.z) : 0;
+  const bus = c.createGain();
+  const shape = c.createWaveShaper();
+  shape.curve = curve(drive);
+  const far = c.createBiquadFilter();
+  far.type = 'lowpass';
+  far.frequency.value = Math.max(500, 17000 * Math.exp(-dist / 34));
+  bus.connect(shape).connect(far);
+  const dry = c.createGain();
+  dry.gain.value = 1 / (1 + dist / 45);
+  far.connect(dry).connect(d);
+  const send = c.createGain();
+  send.gain.value = indoor ? 0.75 : 0.5 + Math.min(0.5, dist / 80);
+  // l'eco passa dalla stessa distanza del colpo: si spegne con lei
+  const wet = c.createGain();
+  wet.gain.value = pos ? Math.pow(1 - dist / range, 1.5) : 1;
+  far.connect(send).connect(wet).connect(indoor ? rooms.inside : rooms.outside);
+  if (indoor) {
+    // un po' esce dalle finestre
+    const leak = c.createGain();
+    leak.gain.value = 0.16;
+    wet.connect(leak).connect(rooms.outside);
+  }
+  return { bus, mech: d, t: c.currentTime + Math.min(0.5, dist / 340) };
+}
+/** rumore il cui filtro scende di colpo: lo schiocco che diventa tuono */
+function sweep(dest: AudioNode, t0: number, dur: number, f0: number, f1: number, q: number, gain: number) {
+  const c = ctx!;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = c.createBiquadFilter();
+  f.type = 'lowpass';
+  f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(dest);
+  src.start(t0, Math.random() * 1.2, dur + 0.05);
+}
+
 export const sfx = {
   step(indoor: boolean, pos?: [number, number, number]) {
     const d = out(pos, 18);
@@ -111,6 +216,40 @@ export const sfx = {
     const t = ctx!.currentTime;
     noise(d, t, indoor ? 0.07 : 0.11, indoor ? 900 : 500, 1.2, indoor ? 0.35 : 0.25);
     tone(d, t, 0.06, 120, 60, indoor ? 0.15 : 0.08);
+  },
+  /** l'asse del parquet sotto il piede: un gemito di legno */
+  creak(pos?: [number, number, number]) {
+    const d = out(pos, 14);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.32, 210 + Math.random() * 60, 130, 0.16, 'sawtooth');
+    noise(d, t, 0.3, 900, 6, 0.3);
+    noise(d, t + 0.12, 0.12, 1600, 8, 0.2);
+  },
+  /** cocci di vetro che scricchiolano */
+  glass(pos?: [number, number, number]) {
+    const d = out(pos, 16);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let i = 0; i < 4; i++) noise(d, t + i * 0.05 + Math.random() * 0.03, 0.07, 4500 + Math.random() * 2500, 9, 0.4);
+  },
+  /** la scossa */
+  zap(pos?: [number, number, number]) {
+    const d = out(pos, 20);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.45, 110, 95, 0.35, 'sawtooth');
+    for (let i = 0; i < 6; i++) noise(d, t + i * 0.07, 0.05, 5000, 2, 0.4);
+  },
+  /** «eh?»: qualcuno ti ha intravisto (nota che sale); `sure`: ti ha visto */
+  notice(sure: boolean) {
+    const d = out();
+    if (!d) return;
+    const t = ctx!.currentTime;
+    if (sure) {
+      tone(d, t, 0.1, 740, 740, 0.16, 'square');
+      tone(d, t + 0.11, 0.35, 988, 960, 0.18, 'square');
+    } else tone(d, t, 0.22, 330, 520, 0.12, 'triangle');
   },
   pickClick() {
     const t = ctx?.currentTime ?? 0;
@@ -163,6 +302,39 @@ export const sfx = {
       noise(d, tt, 0.14, 700, 3, 0.5);
       tone(d, tt, 0.13, 420, 250, 0.25, 'sawtooth');
     }
+  },
+  /** il cane preso: un guaito che scende */
+  yelp(pos: [number, number, number]) {
+    const d = out(pos, 90);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.16, 900, 1500, 0.3, 'triangle');
+    tone(d, t + 0.15, 0.4, 1300, 480, 0.28, 'triangle');
+    noise(d, t, 0.2, 1400, 4, 0.12);
+  },
+  /** un corpo contro il muro (o per terra): k 0–1 quanto forte */
+  thud(pos: [number, number, number], k: number) {
+    const d = out(pos, 40);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.22, 110, 38, 0.3 + 0.5 * k);
+    noise(d, t, 0.12, 300 + 500 * k, 1, 0.2 + 0.4 * k);
+  },
+  /** lo sforzo di chi solleva o lancia */
+  heave(pos?: [number, number, number]) {
+    const d = out(pos, 25);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.28, 150, 95, 0.22, 'sawtooth');
+    noise(d, t, 0.25, 600, 2, 0.14);
+  },
+  /** carne: il colpo che entra */
+  flesh(pos: [number, number, number]) {
+    const d = out(pos, 30);
+    if (!d) return;
+    const t = ctx!.currentTime + 0.03;
+    noise(d, t, 0.09, 420, 2, 0.6);
+    noise(d, t + 0.05, 0.16, 1500, 3, 0.18);
   },
   whistle(pos: [number, number, number]) {
     const d = out(pos, 90);
@@ -268,6 +440,31 @@ export const sfx = {
     noise(d, t + 0.05, 0.6, 2500, 2, 0.25 * k);
     tone(d, t, 0.25, 90, 40, 0.3 * k, 'triangle');
   },
+  /** cambiata: la leva che entra in marcia (clac di metallo) */
+  gearShift(pos?: [number, number, number]) {
+    const d = out(pos, 12);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.05, 2200, 5, 0.25);
+    tone(d, t + 0.03, 0.06, 420, 260, 0.08, 'square');
+  },
+  /** marcia rifiutata: gli ingranaggi grattano */
+  gearGrind(pos?: [number, number, number]) {
+    const d = out(pos, 20);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.35, 3200, 3, 0.35);
+    tone(d, t, 0.3, 95, 80, 0.12, 'sawtooth');
+  },
+  /** accendino a benzina: due colpi di rotella, la fiammella, la boccata */
+  lighter(pos?: [number, number, number]) {
+    const d = out(pos, 9);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (const k of [0, 0.22]) noise(d, t + k, 0.06, 4200, 2.5, 0.35);
+    noise(d, t + 0.3, 0.35, 900, 0.8, 0.12);
+    noise(d, t + 0.75, 0.6, 2600, 1.2, 0.07);
+  },
   /** portiera */
   carDoor(pos?: [number, number, number]) {
     const d = out(pos, 25);
@@ -275,6 +472,137 @@ export const sfx = {
     const t = ctx!.currentTime;
     tone(d, t, 0.12, 140, 60, 0.4, 'triangle');
     noise(d, t, 0.1, 900, 1, 0.25);
+  },
+  /**
+   * Pistola: uno schiocco di un millesimo, il corpo che scende di tono, il pugno basso nello stomaco,
+   * il carrello che torna, e l'eco della stanza o della strada.
+   */
+  gunshot(pos?: [number, number, number], indoor = false) {
+    const b = blastBus(pos, 220, indoor, 3.2);
+    if (!b) return;
+    const { bus, mech, t } = b;
+    noise(bus, t, 0.012, 5200, 0.5, 2.4, 'highpass');
+    sweep(bus, t, 0.13, 9000, 420, 0.8, 1.5);
+    sweep(bus, t + 0.004, 0.3, 1500, 160, 0.6, 0.65);
+    tone(bus, t, 0.16, 190 + Math.random() * 20, 42, 1.1);
+    tone(bus, t, 0.035, 1150, 260, 0.5, 'triangle');
+    if (!pos) {
+      // carrello: indietro, avanti
+      for (const [dt, f, g] of [[0.055, 3400, 0.3], [0.1, 2500, 0.38]] as const) {
+        noise(mech, t + dt, 0.028, f, 4, g);
+        tone(mech, t + dt, 0.05, f * 0.62, f * 0.55, 0.035, 'triangle');
+      }
+    }
+  },
+  /** doppietta: due volte più grossa, più bassa e più lunga, coi pallini che grandinano in fondo */
+  shotgun(pos?: [number, number, number], indoor = false) {
+    const b = blastBus(pos, 340, indoor, 5.5);
+    if (!b) return;
+    const { bus, mech, t } = b;
+    noise(bus, t, 0.018, 3600, 0.4, 3, 'highpass');
+    sweep(bus, t, 0.24, 11000, 240, 0.7, 2.6);
+    sweep(bus, t + 0.006, 0.75, 1300, 70, 0.9, 1.7);
+    tone(bus, t, 0.42, 128, 25, 2.1);
+    tone(bus, t + 0.018, 0.3, 74, 30, 1.3, 'triangle');
+    tone(bus, t, 0.05, 820, 150, 0.8, 'triangle');
+    for (let i = 0; i < 7; i++) noise(mech, t + 0.06 + Math.random() * 0.13, 0.03, 2200 + Math.random() * 3000, 3, 0.14);
+  },
+  /** il colpo che arriva: intonaco che salta, o metallo che fischia */
+  impact(pos: [number, number, number], metal: boolean) {
+    const d = out(pos, 45);
+    if (!d) return;
+    const t = ctx!.currentTime + 0.02;
+    noise(d, t, 0.06, metal ? 4200 : 1700, 1.5, 0.8);
+    if (metal) tone(d, t, 0.5, 3100 + Math.random() * 900, 900, 0.12, 'triangle');
+    else for (let i = 0; i < 5; i++) noise(d, t + 0.08 + i * 0.06 + Math.random() * 0.04, 0.04, 1200 + Math.random() * 1800, 3, 0.16);
+  },
+  /** un bossolo che tintinna per terra (quelli della doppietta sono di cartone: fanno toc) */
+  casing(pos: [number, number, number], card: boolean) {
+    const d = out(pos, 12);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    if (card) {
+      tone(d, t, 0.05, 420, 260, 0.16, 'triangle');
+      noise(d, t, 0.03, 1500, 2, 0.15);
+      return;
+    }
+    const f = 4100 + Math.random() * 900;
+    tone(d, t, 0.16, f, f * 0.98, 0.09);
+    tone(d, t, 0.1, f * 1.52, f * 1.5, 0.05);
+  },
+  /** l'arma in pugno: il carrello tirato, o i cani armati */
+  cock(shotgun: boolean) {
+    const d = out();
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (const [dt, f, g] of shotgun ? ([[0, 1500, 0.35], [0.16, 1300, 0.4]] as const) : ([[0.02, 2600, 0.35], [0.15, 1900, 0.5]] as const)) {
+      noise(d, t + dt, 0.05, f, 3, g);
+      tone(d, t + dt, 0.05, f * 0.7, f * 0.5, 0.06, 'square');
+    }
+  },
+  /** scatto a vuoto */
+  dry() {
+    const d = out();
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.02, 3800, 4, 0.5);
+    tone(d, t, 0.03, 1500, 900, 0.1, 'square');
+  },
+  /** si apre la bascula, cadono i bossoli, due cartucce dentro, clac */
+  reload() {
+    const d = out();
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t + 0.08, 0.05, 1900, 3, 0.5);
+    tone(d, t + 0.08, 0.06, 900, 420, 0.1, 'square');
+    for (const k of [0.85, 1.12]) {
+      noise(d, t + k, 0.09, 700, 2, 0.35);
+      noise(d, t + k + 0.06, 0.03, 2400, 4, 0.3);
+    }
+    noise(d, t + 1.52, 0.05, 1500, 1.5, 0.9);
+    tone(d, t + 1.52, 0.09, 520, 180, 0.25, 'square');
+    noise(d, t + 1.56, 0.04, 3200, 5, 0.3);
+  },
+  /** la mina */
+  explosion(pos?: [number, number, number]) {
+    const d = out(pos, 400);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.15, 3000, 0.3, 2.2, 'highpass');
+    noise(d, t, 1.6, 260, 0.4, 3, 'lowpass');
+    tone(d, t, 0.9, 90, 18, 2.4, 'sine');
+    // i calcinacci che ricadono e i vetri
+    for (let i = 0; i < 9; i++) noise(d, t + 0.35 + i * 0.14, 0.1, 700 + (i % 4) * 900, 2, 0.35);
+  },
+  mineBeep(pos: [number, number, number]) {
+    const d = out(pos, 7);
+    if (d) tone(d, ctx!.currentTime, 0.07, 2100, 2100, 0.35, 'square');
+  },
+  /** la tagliola che si chiude */
+  snap(pos?: [number, number, number]) {
+    const d = out(pos, 60);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.08, 2600, 1, 1.2);
+    tone(d, t, 0.5, 900, 620, 0.35, 'triangle');
+    noise(d, t + 0.03, 0.2, 400, 1, 0.8);
+  },
+  /** trappola per topi: la molla e il legno */
+  mouseTrap(pos?: [number, number, number]) {
+    const d = out(pos, 25);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.03, 3600, 1.5, 1.1);
+    tone(d, t, 0.07, 700, 240, 0.4, 'square');
+    noise(d, t + 0.02, 0.09, 900, 3, 0.5);
+    tone(d, t + 0.02, 0.28, 1900, 1750, 0.05, 'triangle');
+  },
+  /** nastro adesivo tirato dal rotolo */
+  tape(pos?: [number, number, number]) {
+    const d = out(pos, 12);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let i = 0; i < 8; i++) noise(d, t + i * 0.035, 0.05, 2600 + i * 160, 3, 0.3);
   },
   /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
   shout(pos: [number, number, number]) {
@@ -399,4 +727,358 @@ function startAmbience() {
   };
   bird();
   bird();
+}
+
+/** un file audio che esce dall'altoparlante della macchina; null finché l'audio non è partito (primo clic) */
+export function speaker(el: HTMLAudioElement) {
+  if (!ctx) return null;
+  const c = ctx;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  const g = c.createGain();
+  g.gain.value = 0;
+  const pan = c.createStereoPanner();
+  c.createMediaElementSource(el).connect(lp).connect(g).connect(pan).connect(master);
+  return {
+    /** pos null = seduti dentro; open = finestrini giù (0..1): chiusi, da fuori arrivano solo i bassi */
+    set(pos: [number, number, number] | null, range: number, open: number) {
+      const t = c.currentTime;
+      if (!pos) {
+        g.gain.setTargetAtTime(0.8, t, 0.1);
+        lp.frequency.setTargetAtTime(16000, t, 0.1);
+        pan.pan.setTargetAtTime(0, t, 0.1);
+        return;
+      }
+      const dx = pos[0] - listener.x,
+        dz = pos[2] - listener.z;
+      const dist = Math.hypot(dx, pos[1] - listener.y, dz);
+      g.gain.setTargetAtTime(Math.pow(Math.max(0, 1 - dist / range), 2) * (0.35 + 0.5 * open), t, 0.1);
+      lp.frequency.setTargetAtTime(500 + 7000 * open, t, 0.1);
+      const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
+      pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.1);
+    },
+  };
+}
+
+/**
+ * Autoradio della macchina: quattro stazioni sintetizzate, col fruscio fra l'una e l'altra.
+ * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
+ * veloce col tremolo), 3 uno che parla (sillabe di rumore filtrate come una voce, ogni tanto un jingle).
+ * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
+ * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
+ */
+export function createRadio() {
+  let station = 0;
+  let nodes: { bus: GainNode; out: GainNode; pan: StereoPannerNode; hiss: GainNode } | null = null;
+  let timer = 0;
+  let nextT = 0;
+  let step = 0;
+  let switchedAt = 0;
+  // scale e frasi: la melodia cambia un po' a ogni giro
+  const MINOR = [0, 2, 3, 5, 7, 8, 10, 12];
+  const HARM = [0, 1, 4, 5, 7, 8, 10, 12]; // modo "orientale" della musica popolare
+  const hz = (root: number, semi: number) => root * Math.pow(2, semi / 12);
+  // ---- la «Hora de la Botanica»: semitoni sopra il re, un valore per sedicesimo (- tiene, . tace), quattro
+  // battute di 2/4 per frase. Modo minore con la quarta alta, come si suona qui alle nozze.
+  const HORA: Record<string, { mel: string; chords: number[]; minor: boolean[] }> = {
+    intro: {
+      mel: '0 . 7 . 12 . 7 . 0 . 7 . 12 . 7 . 0 . 7 . 12 . 14 15 14 12 10 9 7 - . .',
+      chords: [0, 0, 0, -5], minor: [true, true, true, false],
+    },
+    a: {
+      mel: '7 - 12 - 10 9 7 6 7 - 9 7 6 3 2 0 2 - 3 6 7 9 10 9 7 - - 6 7 - . .',
+      chords: [0, 0, 2, 0], minor: [true, true, false, true],
+    },
+    a2: {
+      mel: '7 - 12 - 10 9 7 6 7 - 9 7 6 3 2 0 2 3 6 7 6 3 2 -1 0 - - - 0 - . .',
+      chords: [0, 0, 2, 0], minor: [true, true, false, true],
+    },
+    b: {
+      mel: '15 - - 14 12 - 10 12 14 - 12 10 7 - - - 10 - - 9 7 - 6 7 9 - 7 6 2 - - -',
+      chords: [3, -2, 3, 2], minor: [false, false, false, false],
+    },
+    b2: {
+      mel: '15 - - 14 12 - 10 12 14 - 12 10 7 - - - 9 - 7 6 3 - 2 -1 0 - - - - - . .',
+      chords: [3, -2, -5, 0], minor: [false, false, false, true],
+    },
+    c: {
+      mel: '0 3 7 12 7 3 0 3 2 6 9 14 9 6 2 6 3 7 10 15 14 12 10 9 7 9 6 7 3 6 2 3',
+      chords: [0, 2, 3, -5], minor: [true, false, false, false],
+    },
+    c2: {
+      mel: '0 3 7 12 7 3 0 3 2 6 9 14 9 6 2 6 12 10 9 7 6 3 2 -1 0 . 12 . 0 . . .',
+      chords: [0, 2, -5, 0], minor: [true, false, false, true],
+    },
+  };
+  const HORA_FORM = 'intro a a2 a a2 b b2 b b2 c c2 c c2 a a2'.split(' ');
+  const HORA_BEAT = 0.104;
+  const HORA_STEPS = HORA_FORM.length * 32;
+  /** per passo: nota che parte (o null) e quanti passi dura */
+  const horaNotes = new Map(
+    Object.entries(HORA).map(([name, p]) => {
+      const t = p.mel.split(' ');
+      return [
+        name,
+        t.map((v, i) => {
+          if (v === '-' || v === '.') return null;
+          let n = 1;
+          while (t[i + n] === '-') n++;
+          return { semi: Number(v), len: n };
+        }),
+      ];
+    }),
+  );
+  let phrase: number[] = [];
+  const newPhrase = (scale: number[], n: number) =>
+    (phrase = Array.from({ length: n }, (_, i) =>
+      i % 4 === 3 && Math.random() < 0.4 ? -1 : scale[Math.floor(Math.random() * scale.length)]!,
+    ));
+
+  const build = () => {
+    const c = ctx!;
+    const bus = c.createGain();
+    // altoparlante della portiera: niente bassi profondi né acuti, un filo di saturazione
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 180;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3200;
+    const sat = c.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i / 255) * 2 - 1;
+      curve[i] = Math.tanh(x * 2.2);
+    }
+    sat.curve = curve;
+    const out = c.createGain();
+    out.gain.value = 0;
+    const pan = c.createStereoPanner();
+    bus.connect(hp).connect(lp).connect(sat).connect(out).connect(pan).connect(master);
+    // fruscio sempre sotto, forte quando si cambia stazione
+    const n = c.createBufferSource();
+    n.buffer = noiseBuf;
+    n.loop = true;
+    const nf = c.createBiquadFilter();
+    nf.type = 'bandpass';
+    nf.frequency.value = 2500;
+    nf.Q.value = 0.6;
+    const hiss = c.createGain();
+    hiss.gain.value = 0;
+    n.connect(nf).connect(hiss).connect(lp);
+    n.start();
+    nodes = { bus, out, pan, hiss };
+  };
+
+  const note = (
+    t: number,
+    f: number,
+    dur: number,
+    gain: number,
+    type: OscillatorType,
+    trem = 0,
+  ) => {
+    const c = ctx!;
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.value = f;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.01);
+    g.gain.setValueAtTime(gain * 0.8, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (trem) {
+      // tremolo della fisarmonica: un secondo oscillatore appena stonato
+      const o2 = c.createOscillator();
+      o2.type = type;
+      o2.frequency.value = f * (1 + trem);
+      o2.connect(g);
+      o2.start(t);
+      o2.stop(t + dur + 0.02);
+    }
+    o.connect(g).connect(nodes!.bus);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  };
+  /** voce che canta «la la»: un'onda ricca passata per le formanti della a, col vibrato */
+  const sing = (t: number, f: number, dur: number, gain: number) => {
+    const c = ctx!;
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * 0.96, t);
+    o.frequency.linearRampToValueAtTime(f, t + 0.05);
+    const vib = c.createOscillator();
+    vib.frequency.value = 5.6;
+    const depth = c.createGain();
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(f * 0.014, t + Math.min(0.3, dur));
+    vib.connect(depth).connect(o.frequency);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.04);
+    g.gain.setValueAtTime(gain, t + dur * 0.75);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    for (const [ff, q, k] of [[780, 7, 1], [1250, 9, 0.6], [2700, 10, 0.25]] as const) {
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = ff;
+      bp.Q.value = q;
+      const a = c.createGain();
+      a.gain.value = k * 3;
+      o.connect(bp).connect(a).connect(g);
+    }
+    g.connect(nodes!.bus);
+    for (const x of [o, vib]) {
+      x.start(t);
+      x.stop(t + dur + 0.02);
+    }
+  };
+  const kick = (t: number) => tone(nodes!.bus, t, 0.18, 120, 45, 0.5, 'sine');
+  const snare = (t: number) => noise(nodes!.bus, t, 0.12, 1800, 0.8, 0.25);
+  const hat = (t: number) => noise(nodes!.bus, t, 0.04, 7000, 1.5, 0.08);
+
+  /** un passo del sequencer (sedicesimi) della stazione accesa */
+  const play = (t: number) => {
+    const s = step++;
+    if (station === 1) {
+      // estrada: 120 bpm, la minore
+      const beat = 0.125;
+      if (s % 4 === 0) kick(t);
+      if (s % 8 === 4) snare(t);
+      if (s % 2 === 1) hat(t);
+      const bar = Math.floor(s / 16) % 4;
+      const roots = [0, -4, 3, -2];
+      if (s % 4 === 0) note(t, hz(110, roots[bar]!), beat * 3, 0.22, 'triangle');
+      if (s % 64 === 0) newPhrase(MINOR, 16);
+      const m = phrase[(s >> 1) % 16]!;
+      if (s % 2 === 0 && m >= 0) note(t, hz(440, m + roots[bar]! * 0), beat * 1.8, 0.09, 'square');
+      return beat;
+    }
+    if (station === 2) {
+      // musica popolare: veloce, basso e accordo alternati, fisarmonica che corre
+      const beat = 0.09;
+      if (s % 4 === 0) note(t, hz(98, s % 8 === 0 ? 0 : 7), beat * 2, 0.22, 'triangle');
+      if (s % 4 === 2) {
+        note(t, hz(196, 4), beat * 1.5, 0.06, 'sawtooth', 0.006);
+        note(t, hz(196, 7), beat * 1.5, 0.05, 'sawtooth', 0.006);
+      }
+      if (s % 32 === 0) newPhrase(HARM, 32);
+      const m = phrase[s % 32]!;
+      if (m >= 0) note(t, hz(392, m), beat * 1.1, 0.075, 'sawtooth', 0.008);
+      return beat;
+    }
+    if (station === 3) {
+      // uno che parla: sillabe di rumore con le formanti, pause fra le frasi, jingle ogni tanto
+      const beat = 0.11;
+      const word = s % 40;
+      if (word < 30 && Math.random() < 0.85) {
+        const f1 = 400 + Math.random() * 500,
+          f2 = 1100 + Math.random() * 1300;
+        noise(nodes!.bus, t, beat * 0.9, f1, 6, 0.5);
+        noise(nodes!.bus, t, beat * 0.8, f2, 8, 0.3);
+        tone(nodes!.bus, t, beat * 0.9, 120 + Math.random() * 30, 105, 0.05, 'sawtooth');
+      }
+      if (s % 400 === 380)
+        for (let i = 0; i < 4; i++)
+          note(t + i * 0.15, hz(523, [0, 4, 7, 12][i]!), 0.2, 0.1, 'square');
+      return beat;
+    }
+    if (station === 4) {
+      const at = s % HORA_STEPS;
+      const name = HORA_FORM[Math.floor(at / 32)]!;
+      const p = HORA[name]!;
+      const i = at % 32;
+      const bar = i >> 3;
+      const root = p.chords[bar]!;
+      const beat = HORA_BEAT;
+      const n = horaNotes.get(name)![i];
+      if (n) {
+        const f = hz(293.66, n.semi);
+        const d = n.len * beat * 0.95;
+        // fisarmonica sempre; nella seconda parte canta la voce e il violino le va sopra
+        note(t, f * (name[0] === 'c' ? 2 : 1), d, 0.075, 'sawtooth', 0.007);
+        if (name[0] === 'b') {
+          sing(t, f, d, 0.11);
+          note(t, f * 2, d, 0.022, 'sawtooth', 0.003);
+        }
+        if (name[0] === 'a') note(t, f * 2, d, 0.02, 'square');
+      }
+      // contrabbasso in battere, țambal e accordo in levare, un colpo di cassa piccolo
+      if (i % 4 === 0) {
+        note(t, hz(73.42, root + (i % 8 === 4 ? 7 : 0)), beat * 2.4, 0.28, 'triangle');
+        kick(t);
+      }
+      if (i % 4 === 2) {
+        for (const semi of [0, p.minor[bar] ? 3 : 4, 7]) note(t, hz(293.66, root + semi), beat * 0.9, 0.035, 'sawtooth', 0.006);
+        snare(t);
+      }
+      if (name !== 'intro') note(t, hz(587.3, root + [0, 7, 12, 7][i % 4]!), beat * 0.6, 0.022, 'triangle');
+      return beat;
+    }
+    return 0.1;
+  };
+  /** orologio comune (ms) e, per la canzone, il passo giusto a cui entrare */
+  let clock: () => number = Date.now;
+  const align = (from: number) => {
+    nextT = from;
+    if (station !== 4) return;
+    // quando suonerà il prossimo passo, sull'orologio di tutti
+    const pos = (clock() / 1000 + (from - ctx!.currentTime)) / HORA_BEAT;
+    const first = Math.ceil(pos);
+    step = first % HORA_STEPS;
+    nextT = from + (first - pos) * HORA_BEAT;
+  };
+
+  const tick = () => {
+    if (!ctx || !nodes || !station) return;
+    // programma un po' avanti nel tempo dell'audio, così non si inceppa se il gioco rallenta
+    if (nextT < ctx.currentTime - 0.1) align(ctx.currentTime); // la scheda era ferma: si riparte da ora
+    while (nextT < ctx.currentTime + 0.25) nextT += play(nextT);
+    timer = window.setTimeout(tick, 60);
+  };
+
+  return {
+    get station() {
+      return station;
+    },
+    /**
+     * station: 0 spenta · pos: null = sei in macchina, altrimenti dove sta la macchina ·
+     * open: quanto sono aperti i finestrini (da fuori si sente di più)
+     */
+    set(st: number, pos: [number, number, number] | null, open: number, now: () => number = Date.now) {
+      if (!ctx) return;
+      clock = now;
+      if (!nodes) build();
+      const n = nodes!;
+      const t = ctx.currentTime;
+      if (st !== station) {
+        station = st;
+        switchedAt = t;
+        step = 0;
+        align(t + 0.35);
+        clearTimeout(timer);
+        if (st) tick();
+      }
+      let vol = station ? 0.55 : 0;
+      if (pos) {
+        const dx = pos[0] - listener.x,
+          dz = pos[2] - listener.z;
+        const dist = Math.hypot(dx, dz);
+        const range = 8 + open * 22;
+        vol *= Math.max(0, 1 - dist / range) ** 2 * (0.35 + open * 0.65);
+        const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
+        n.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.05);
+      } else n.pan.pan.setTargetAtTime(0, t, 0.05);
+      n.out.gain.setTargetAtTime(vol, t, 0.05);
+      // fruscio: forte per mezzo secondo dopo il cambio, poi un filo
+      const fresh = Math.max(0, 1 - (t - switchedAt) / 0.5);
+      n.hiss.gain.setTargetAtTime(station ? 0.04 + fresh * 0.5 : 0, t, 0.03);
+    },
+    dispose() {
+      clearTimeout(timer);
+      station = 0;
+      nodes?.out.disconnect();
+      nodes = null;
+    },
+  };
 }

@@ -1,4 +1,5 @@
 import {
+  BAIL,
   ITEMS,
   upgradeLevel,
   ROLES,
@@ -8,6 +9,8 @@ import {
   type NightSummary,
   type Role,
   type UpgradeId,
+  RANKS,
+  rankOf,
 } from '@game/shared';
 import { saveSettings, settings } from './settings';
 
@@ -132,7 +135,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
 
   // il negozio sta al bancone del ricettatore
   const g = lobby.gang;
-  $('gang-line').textContent = `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights}`;
+  $('gang-line').textContent = `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`;
   $('shop').replaceChildren(
     ...(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
       const u = UPGRADES[id];
@@ -178,7 +181,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export function renderSummary(sum: NightSummary, onOk: () => void) {
   $('sum-title').textContent = sum.gameOver ? 'TUTTI DENTRO' : `ALBA · NOTTE ${sum.night}`;
   $('sum-sub').textContent = sum.gameOver
-    ? 'La milizia ha preso tutta la banda. La roba della base è sequestrata.'
+    ? `${sum.dead.length ? 'Della banda non è rimasto in piedi nessuno' : 'La milizia ha preso tutta la banda'}. La roba della base è sequestrata.`
     : sum.stashed.length
       ? 'Il ricettatore è passato a ritirare la roba.'
       : 'Nemmeno un calzino. Il ricettatore ride di voi.';
@@ -195,12 +198,17 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
     )
     .join('');
   const jail = sum.arrested.length
-    ? `<p class="lost">Arrestati: ${sum.arrested.map(esc).join(', ')}${sum.reset ? '' : ` · cauzione pagata: ${sum.bail} lei`}</p>`
+    ? `<p class="lost">Arrestati: ${sum.arrested.map(esc).join(', ')}${sum.reset ? '' : ` · cauzione pagata: ${sum.bail} lei${sum.bail < sum.arrested.length * BAIL ? ' (tutta la cassa, non c’era altro)' : ''}`}</p>`
     : '';
+  const dead = sum.dead.length
+    ? `<p class="lost">Saltati in aria: ${sum.dead.map(esc).join(', ')}${sum.reset ? '' : ` · funerale: ${sum.funerals} lei`}</p>`
+    : '';
+  const up = sum.promoted ? `<p class="total">ORA SIETE: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>` : '';
+  const net = sum.earned - sum.bail - sum.funerals;
   const total = sum.reset
-    ? '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p>'
-    : `<p class="total">+${sum.earned - sum.bail} LEI ALLA BANDA</p>`;
-  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${total}`;
+    ? '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>'
+    : `<p class="total${net < 0 ? ' minus' : ''}">${net >= 0 ? '+' : ''}${net} LEI ALLA BANDA</p>`;
+  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${dead}${total}${up}`;
   $('btn-sum-ok').onclick = onOk;
 }
 

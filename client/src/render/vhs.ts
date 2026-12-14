@@ -73,12 +73,19 @@ export function createVhs(renderer: THREE.WebGLRenderer) {
       target.setSize(Math.round((lines * w) / h), lines);
       mat.uniforms.uRes!.value.set(Math.round((lines * w) / h), lines);
     },
-    render(scene: THREE.Scene, camera: THREE.Camera, time: number) {
+    /** overlay: si disegna sopra la scena prima del filtro (l'inventario, anche lui in VHS) */
+    render(
+      scene: THREE.Scene,
+      camera: THREE.Camera,
+      time: number,
+      overlay?: (r: THREE.WebGLRenderer) => void,
+    ) {
       mat.uniforms.uTime!.value = time;
       glitch = Math.max(0, glitch - 0.025);
       mat.uniforms.uGlitch!.value = glitch;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
+      overlay?.(renderer);
       renderer.setRenderTarget(null);
       renderer.render(postScene, postCam);
     },

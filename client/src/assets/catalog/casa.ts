@@ -139,7 +139,7 @@ export const CASA = defineAssets([
     slots: { a: [0.55, 0.12, 0.1], b: [0.12, 0.1, 0.25], c: [0.8, 0.65, 0.3] },
     build(k) {
       // origine a terra sotto il centro, appeso a 1.6 m
-      k.box(0.01, 1.6, 0, 0.02, 1.4, 2.0, k.c.a!);
+      k.box(0.01, 1.6, 0, 0.02, 1.4, 2.0, k.c.a!, { layer: 'decal' });
       k.box(0.025, 1.6, 0, 0.01, 1.2, 1.8, k.c.b!, { layer: 'decal' });
       k.blob(0.03, 1.6, 0, 0.01, 0.3, 0.4, k.c.c!, { layer: 'decal' });
     },
@@ -738,6 +738,48 @@ export const CASA = defineAssets([
       k.cyl(0.45, 0.8, 0, 0.015, 0.5, C.chrome, { rot: [Math.PI / 2, 0, 0] });
       for (const z of [-0.24, 0.24])
         k.cyl(0.38, 0.6, z, 0.015, 0.45, C.chrome, { rot: [0, 0, -0.5] });
+    },
+  },
+  {
+    id: 'porta-interna',
+    name: 'Porta interna chiusa (il bagno), appoggiata al muro: origine a terra al centro, verso +x',
+    cat: 'ingresso',
+    build(k) {
+      k.block(0, 0.05, 0, 2.0, -0.4, 0.4, [0.82, 0.8, 0.72]);
+      for (const z of [-0.43, 0.43]) k.block(0, 0.07, 0, 2.05, z - 0.04, z + 0.04, [0.7, 0.67, 0.58]);
+      k.block(0, 0.07, 2.0, 2.08, -0.47, 0.47, [0.7, 0.67, 0.58]);
+      k.block(0.05, 0.062, 1.15, 1.8, -0.25, 0.25, [0.35, 0.42, 0.42], { layer: 'decal' }); // vetro smerigliato
+      k.box(0.08, 1.0, 0.31, 0.05, 0.03, 0.12, C.chrome);
+      k.block(0.05, 0.07, 1.86, 1.95, -0.08, 0.08, [0.3, 0.4, 0.6]); // targhetta
+    },
+  },
+  {
+    id: 'pila-roba',
+    name: 'Pila di roba dell’accumulatore: giornali, scatole, valigie (alta copre in piedi, bassa accucciati)',
+    cat: 'soggiorno',
+    variants: ['alta', 'bassa'],
+    build(k) {
+      const H = k.variant === 'alta' ? 1.95 : 1.05;
+      const cols: RGB[] = [
+        [0.62, 0.48, 0.3],
+        [0.78, 0.74, 0.64],
+        [0.42, 0.28, 0.2],
+        [0.5, 0.55, 0.5],
+        [0.66, 0.3, 0.22],
+      ];
+      // il collisore è un blocco solo: si vede e si passa come se fosse un muretto
+      k.block(-0.24, 0.24, 0, H, -0.54, 0.54, [0.4, 0.32, 0.24], { solid: true });
+      for (const z of [-0.27, 0.27]) {
+        let y = 0;
+        while (y < H) {
+          const h = Math.min(H - y, 0.16 + k.rnd() * 0.24);
+          const c = cols[Math.floor(k.rnd() * cols.length)]!;
+          const j = (k.rnd() - 0.5) * 0.06;
+          k.box(j, y + h / 2, z, 0.52, h - 0.02, 0.53, c);
+          if (h > 0.25) k.box(j, y + h / 2, z, 0.54, 0.05, 0.1, [0.85, 0.78, 0.6]); // nastro
+          y += h;
+        }
+      }
     },
   },
 ]);

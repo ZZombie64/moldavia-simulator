@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { mulberry32 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
-import { assetMesh } from '../assets';
+import { assetMesh, seededRnd } from '../assets';
+import type { DogLook, PersonLook } from '../game/ragdoll';
 import type { City } from './city';
 import { createWobble, type Wobble } from '../game/wobble';
 
 // La vita del quartiere, solo da vedere (non tocca il gioco): di giorno passanti, nonne sulle panchine,
 // pensionati al domino, bambini alle giostre, macchine e filobus; sempre cani randagi, gatti e piccioni;
-// di notte un paio di ubriachi. Tutto segue l'orologio di sistema, così ogni giocatore vede più o meno
-// la stessa scena senza mandare niente in rete.
+// di notte un paio di ubriachi. Tutto segue l'orologio del server (setClock), così ogni giocatore vede la
+// stessa scena; chi viene steso (macchina, armi) passa da un messaggio. Gatti e piccioni fanno da sé.
 
 type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo';
 
@@ -79,7 +80,15 @@ export function createLife(scene: THREE.Scene, city: City) {
     wobble: Wobble;
     /** investito: a terra (ragdoll, lo fa main) fino a quest'ora */
     downUntil: number;
-    top: RGB;
+    kind: Kind;
+    /** col suo seme si rifà identico per il ragdoll */
+    seed: number;
+    /** scarto per la macchina che arriva: dove si butta, quanto è spostato, per quanto ancora */
+    dodgeTo: THREE.Vector3;
+    dodge: THREE.Vector3;
+    dodgeT: number;
+    /** paralizzato dalla paura (non si scansa): fermo per qualche istante */
+    frozen: number;
   }
   const walkers: Walker[] = [];
   const segs: [number, number, number, number, number][] = [];
@@ -98,13 +107,24 @@ export function createLife(scene: THREE.Scene, city: City) {
     segs.push([c.x - 36, c.z + 0.6, c.x + 36, c.z + 0.6, 0.03]);
   }
   const kinds: Kind[] = ['nonna', 'nonno', 'uomo', 'uomo', 'donna', 'donna', 'bimbo'];
-  const addWalker = (seg: [number, number, number, number, number], kind: Kind, drunk = false) => {
+  const addWalker = (
+    seg: [number, number, number, number, number],
+    kind: Kind,
+    drunk = false,
+    night = false,
+  ) => {
     const [ax, az, bx, bz, y] = seg;
-    const rig = personRig(kind, rnd);
+    const seed = Math.floor(rnd() * 1e9);
+    const rig = personRig(kind, seededRnd(seed));
     walkers.push({
       wobble: createWobble(rig.tags),
       downUntil: 0,
-      top: [0.2 + rnd() * 0.5, 0.2 + rnd() * 0.4, 0.2 + rnd() * 0.4],
+      kind,
+      dodgeTo: new THREE.Vector3(),
+      dodge: new THREE.Vector3(),
+      dodgeT: 0,
+      frozen: 0,
+      seed,
       o: add(rig.group),
       ax,
       az,
@@ -113,8 +133,8 @@ export function createLife(scene: THREE.Scene, city: City) {
       len: Math.hypot(bx - ax, bz - az),
       speed: drunk ? 0.6 : kind === 'nonna' ? 0.7 : kind === 'bimbo' ? 1.6 : 1 + rnd() * 0.4,
       phase: rnd() * 2,
-      minDay: drunk ? -1 : 0.2 + rnd() * 0.7,
-      maxDay: drunk ? 0.25 : 2,
+      minDay: drunk || night ? -1 : 0.2 + rnd() * 0.7,
+      maxDay: drunk ? 0.25 : night ? 0.35 : 2,
       drunk,
       singIn: 5 + rnd() * 20,
       y,
@@ -122,7 +142,10 @@ export function createLife(scene: THREE.Scene, city: City) {
   };
   for (let i = 0; i < 30; i++)
     addWalker(segs[Math.floor(rnd() * segs.length)]!, kinds[Math.floor(rnd() * kinds.length)]!);
-  for (let i = 0; i < 2; i++) addWalker(segs[Math.floor(rnd() * segs.length)]!, 'uomo', true);
+  for (let i = 0; i < 3; i++) addWalker(segs[Math.floor(rnd() * segs.length)]!, 'uomo', true);
+  // di notte: chi torna dal turno in fabbrica, chi va al forno a prendere il pane all'alba
+  for (const k of ['uomo', 'uomo', 'donna', 'nonno', 'uomo'] as Kind[])
+    addWalker(segs[Math.floor(rnd() * segs.length)]!, k, false, true);
 
   // ---- gente seduta: nonne sulle panchine, domino, bambini alle giostre
   interface Sitter {
@@ -253,7 +276,9 @@ export function createLife(scene: THREE.Scene, city: City) {
 
   // ---- animali
   const dogs = Array.from({ length: 5 }, (_, i) => {
-    const d = dog(rnd);
+    // il pelo: un numero solo, così il suo ragdoll è dello stesso colore
+    const coat = rnd();
+    const d = dog(() => coat);
     add(d.g);
     const c = courts[i % courts.length]!;
     return {
@@ -263,6 +288,9 @@ export function createLife(scene: THREE.Scene, city: City) {
       k2: 0.04 + rnd() * 0.04,
       p: rnd() * 10,
       barkCd: 0,
+      coat,
+      /** a terra: al suo posto c'è il ragdoll (game/streetBodies.ts) */
+      down: false,
       last: new THREE.Vector3(),
     };
   });
@@ -296,28 +324,73 @@ export function createLife(scene: THREE.Scene, city: City) {
       o.position.copy(home);
       pigeons.push({ o, home, vel: new THREE.Vector3(), flying: 0, away: 0, phase: rnd() * 10 });
     }
+  let clockOff: number | null = null;
   let cooIn = 3,
     kidsIn = 4,
     clackIn = 3;
 
   return {
-    /** i passanti che `test` dice colpiti vanno a terra per un po': `fall` fa il ragdoll */
-    knock(
-      test: (feet: THREE.Vector3) => THREE.Vector3 | null,
-      fall: (feet: THREE.Vector3, yaw: number, top: RGB, push: THREE.Vector3) => void,
-    ) {
-      for (const w of walkers) {
-        if (!w.o.visible) continue;
-        const push = test(w.o.position);
-        if (!push) continue;
-        w.downUntil = performance.now() + 9000;
-        w.o.visible = false;
-        fall(w.o.position.clone(), w.o.rotation.y, w.top, push);
-      }
+    /** per i test: i passanti visibili (posizione, tipo, se scansa o è a terra) */
+    debug: () =>
+      walkers.map((w) => ({
+        kind: w.kind,
+        pos: w.o.position.clone(),
+        on: w.o.visible,
+        dodge: w.dodge.length(),
+        down: w.downUntil > performance.now(),
+      })),
+    /** ora del server (ms): da qui in poi la scena va a tempo con quella degli altri */
+    setClock(now: number) {
+      const off = now - Date.now();
+      // i piccoli ritardi di rete non si inseguono: si vedrebbero tremare tutti
+      if (clockOff === null || Math.abs(off - clockOff) > 400) clockOff = off;
     },
-    /** dt in secondi, daylight 1 = pieno giorno, me = posizione di chi guarda (piedi) */
-    update(dt: number, daylight: number, me: THREE.Vector3) {
-      const t = (Date.now() / 1000) % 100000;
+    /** i passanti in piedi: chi può essere colpito (i bambini no, mai) */
+    standing: () =>
+      walkers.flatMap((w, i) => (w.o.visible && w.kind !== 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [])),
+    /** i cani randagi in piedi: si possono colpire, e il Forte li solleva */
+    strays: () => dogs.flatMap((g, i) => (g.down ? [] : [{ i, feet: g.g.position, yaw: g.g.rotation.y }])),
+    /** un randagio va a terra: null se c'è già */
+    fellStray(i: number): { feet: THREE.Vector3; yaw: number; look: DogLook } | null {
+      const g = dogs[i];
+      if (!g || g.down) return null;
+      g.down = true;
+      g.g.visible = false;
+      return { feet: g.g.position.clone(), yaw: g.g.rotation.y, look: { dog: true, rnd: () => g.coat } };
+    },
+    raiseStray(i: number) {
+      const g = dogs[i];
+      if (!g) return;
+      g.down = false;
+      g.g.visible = true;
+    },
+    /** un passante va a terra, finché non lo si rialza (raise): null se non c'è o c'è già */
+    fell(i: number): { feet: THREE.Vector3; yaw: number; look: PersonLook } | null {
+      const w = walkers[i];
+      if (!w || w.downUntil || w.kind === 'bimbo') return null;
+      w.downUntil = Infinity;
+      w.o.visible = false;
+      return { feet: w.o.position.clone(), yaw: w.o.rotation.y, look: { person: w.kind, rnd: seededRnd(w.seed) } };
+    },
+    raise(i: number) {
+      const w = walkers[i];
+      if (w) w.downUntil = 0;
+    },
+    /**
+     * dt in secondi, daylight 1 = pieno giorno, me = posizione di chi guarda (piedi);
+     * car: la macchina della banda (dove sta e quanto va), per buttarsi di lato quando arriva
+     */
+    update(
+      dt: number,
+      daylight: number,
+      me: THREE.Vector3,
+      car?: { pos: THREE.Vector3; vel: THREE.Vector3; honk: boolean },
+      /** dove sono gli altri giocatori: passanti e macchine badano anche a loro */
+      others: THREE.Vector3[] = [],
+    ) {
+      const people = [me, ...others];
+      const carSpeed = car ? Math.hypot(car.vel.x, car.vel.z) : 0;
+      const t = ((Date.now() + (clockOff ?? 0)) / 1000) % 100000;
       // passanti
       for (const w of walkers) {
         const on = daylight > w.minDay && daylight < w.maxDay && performance.now() > w.downUntil;
@@ -342,15 +415,45 @@ export function createLife(scene: THREE.Scene, city: City) {
             sfx.sing([x, 1.5, z]);
           }
         } else w.o.rotation.z = 0;
-        // si scansa se gli vai addosso
-        const ox = x - me.x,
-          oz = z - me.z;
-        const dd = Math.hypot(ox, oz);
-        if (dd < 1.2 && dd > 0.01) {
-          x += (ox / dd) * (1.2 - dd);
-          z += (oz / dd) * (1.2 - dd);
+        // la macchina gli viene addosso: chi si butta di lato (gridando), chi resta pietrificato.
+        // Col clacson si scansano quasi tutti
+        if (car && carSpeed > 3 && w.dodgeT <= 0 && w.frozen <= 0) {
+          const vx = car.vel.x / carSpeed,
+            vz = car.vel.z / carSpeed;
+          const rx = x - car.pos.x,
+            rz = z - car.pos.z;
+          const along = rx * vx + rz * vz;
+          const lateral = rx * -vz + rz * vx;
+          if (along > 1 && along < 5 + carSpeed * 0.7 && Math.abs(lateral) < 2.2) {
+            const chance = w.kind === 'bimbo' ? 1 : w.drunk ? 0.15 : car.honk ? 0.9 : 0.55;
+            // tirato dal suo seme e dall'ora, non a caso: chi si butta, si butta su tutti gli schermi
+            if (seededRnd(w.seed + Math.floor(t / 3))() < chance) {
+              const side = Math.sign(lateral) || 1;
+              const d = 2.4 - Math.abs(lateral) + 0.6;
+              w.dodgeTo.set(-vz * side * d, 0, vx * side * d);
+              w.dodgeT = 2.5;
+              if (Math.random() < 0.6) sfx.shout([x, 1.5, z]);
+            } else w.frozen = 1.5;
+          }
         }
-        w.o.position.set(x, w.y, z);
+        if (w.dodgeT > 0) w.dodgeT -= dt;
+        else w.dodgeTo.multiplyScalar(Math.max(0, 1 - dt * 0.8));
+        if (w.frozen > 0) w.frozen -= dt;
+        // il salto di lato è rapido, il ritorno sul marciapiede lento
+        w.dodge.lerp(w.dodgeTo, Math.min(1, dt * (w.dodgeT > 0 ? 7 : 1.5)));
+        x += w.dodge.x;
+        z += w.dodge.z;
+        // si scansa se gli vai addosso
+        for (const p of people) {
+          const ox = x - p.x,
+            oz = z - p.z;
+          const dd = Math.hypot(ox, oz);
+          if (dd < 1.2 && dd > 0.01) {
+            x += (ox / dd) * (1.2 - dd);
+            z += (oz / dd) * (1.2 - dd);
+          }
+        }
+        w.o.position.set(x, w.y + city.heightAt(x, z), z);
         w.o.rotation.y = Math.atan2(-dx, -dz);
         w.wobble.update(dt, w.o.position, w.o.rotation.y);
       }
@@ -383,11 +486,13 @@ export function createLife(scene: THREE.Scene, city: City) {
         if (!on) continue;
         const sched = t * c.speed + c.phase - c.lag;
         const s = wrap(sched * c.dir, -lim, lim);
-        const along = c.axis === 'x' ? me.x : me.z,
-          across = c.axis === 'x' ? me.z : me.x;
-        const ahead = (along - s) * c.dir;
-        const blocked =
-          Math.abs(across - c.lane) < 1.6 && ahead > 0 && ahead < (c.speed > 7.5 ? 7.5 : 8.5);
+        // il più vicino davanti al muso, chiunque sia
+        let ahead = Infinity;
+        for (const p of people) {
+          const a = ((c.axis === 'x' ? p.x : p.z) - s) * c.dir;
+          if (Math.abs((c.axis === 'x' ? p.z : p.x) - c.lane) < 1.6 && a > 0 && a < ahead) ahead = a;
+        }
+        const blocked = ahead < (c.speed > 7.5 ? 7.5 : 8.5);
         if (blocked) {
           c.lag += c.speed * dt;
           if (!c.honked) {
@@ -395,19 +500,24 @@ export function createLife(scene: THREE.Scene, city: City) {
             const p: [number, number, number] = c.axis === 'x' ? [s, 1, c.lane] : [c.lane, 1, s];
             sfx.honk(p);
           }
-        } else if (ahead > 12 || ahead < 0) c.honked = false;
+        } else {
+          // strada libera: recupera il ritardo e torna in orario (così restano uguali per tutti)
+          c.lag = Math.max(0, c.lag - c.speed * 0.2 * dt);
+          if (ahead > 12) c.honked = false;
+        }
         if (c.axis === 'x') c.o.position.set(s, 0.02, c.lane);
         else c.o.position.set(c.lane, 0.02, s);
       }
       // cani randagi: girano per i cortili, di notte abbaiano se ti avvicini
       for (const d of dogs) {
+        if (d.down) continue;
         const x = d.c.x + Math.sin(t * d.k1 + d.p) * 22,
           z = d.c.z + Math.sin(t * d.k2 + d.p * 2) * 9;
         const vx = x - d.last.x,
           vz = z - d.last.z;
         if (vx * vx + vz * vz > 1e-6) d.g.rotation.y = Math.atan2(-vx, -vz);
         d.last.set(x, 0, z);
-        d.g.position.set(x, Math.abs(Math.sin(t * 8 + d.p)) * 0.04, z);
+        d.g.position.set(x, city.heightAt(x, z) + Math.abs(Math.sin(t * 8 + d.p)) * 0.04, z);
         d.tail.rotation.z = Math.sin(t * 12 + d.p) * 0.6;
         d.barkCd -= dt;
         if (d.barkCd < 0 && Math.hypot(x - me.x, z - me.z) < 6) {
@@ -496,3 +606,5 @@ export function createLife(scene: THREE.Scene, city: City) {
     },
   };
 }
+
+export type Life = ReturnType<typeof createLife>;

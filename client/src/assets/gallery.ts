@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { clayMaterial, clayShared, tickClay } from '../render/clay';
+import { clayDecal, clayMaterial, clayShared, tickClay } from '../render/clay';
 import { updateLights, type PointLight } from '../render/lights';
 import { createVhs } from '../render/vhs';
 import { StaticBatch } from '../world/batch';
 import type { BuildContext } from '../world/context';
 import type { Physics } from '../world/physics';
-import { ASSETS, buildKit, stampAsset, type Category } from './index';
+import { assetMesh, ASSETS, buildKit, stampAsset, type Category } from './index';
 
 // Galleria di sviluppo: tutti gli asset della libreria, ogni variante, in file per categoria.
 // http://localhost:5173/assets.html
@@ -42,6 +42,7 @@ const ctx: BuildContext = {
   decal: new StaticBatch(),
   phys: { box: () => undefined } as unknown as Physics,
   lights,
+  heightAt: () => 0,
 };
 
 const ORDER: Category[] = [
@@ -90,13 +91,16 @@ for (const cat of ORDER) {
     const min = new THREE.Vector3(Infinity, Infinity, Infinity);
     const max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
     for (const p of k.parts) {
+      if (p.layer === 'hidden') continue;
       const r =
         p.shape === 'box'
           ? p.size.map((s) => s / 2)
           : [p.size[0], p.size[1] / (p.shape === 'sphere' ? 1 : 2), p.size[2]];
-      const e = Math.max(...r);
-      min.min(new THREE.Vector3(p.pos[0] - e, p.pos[1] - e, p.pos[2] - e));
-      max.max(new THREE.Vector3(p.pos[0] + e, p.pos[1] + e, p.pos[2] + e));
+      // girato: la sfera che lo contiene; dritto: le sue misure (un pezzo lungo non alza tutto)
+      const e = p.rot?.some((v) => v) ? Math.hypot(...r) : 0;
+      const [ex, ey, ez] = e ? [e, e, e] : r;
+      min.min(new THREE.Vector3(p.pos[0] - ex!, p.pos[1] - ey!, p.pos[2] - ez!));
+      max.max(new THREE.Vector3(p.pos[0] + ex!, p.pos[1] + ey!, p.pos[2] + ez!));
     }
     row.push({
       id: a.id,
@@ -113,7 +117,7 @@ for (const cat of ORDER) {
     const w = it.face ? it.max.x - it.min.x : it.max.z - it.min.z;
     const px = it.face ? x + it.max.x : x - it.min.z;
     const mid = it.face ? -(it.min.x + it.max.x) / 2 : (it.min.z + it.max.z) / 2;
-    const lift = Math.max(0, -it.min.y); // le lampade da soffitto partono dal soffitto
+    const lift = it.min.y < -0.25 ? -it.min.y : 0; // le lampade da soffitto partono dal soffitto
     stampAsset(ctx, it.id, px, lift, z, it.face ? Math.PI : -Math.PI / 2, {
       variant: it.variant || undefined,
     });
@@ -143,11 +147,7 @@ for (const cat of ORDER) {
 const sceneGroup = new THREE.Group();
 sceneGroup.add(ctx.clay.build(clayMaterial({ vertexColors: true, amp: 0.01, freq: 4 })));
 sceneGroup.add(ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0, freq: 1 })));
-const decal = clayMaterial({ vertexColors: true, amp: 0.01, freq: 4 });
-decal.polygonOffset = true;
-decal.polygonOffsetFactor = -2;
-decal.polygonOffsetUnits = -2;
-sceneGroup.add(ctx.decal.build(decal));
+sceneGroup.add(ctx.decal.build(clayDecal({ vertexColors: true, amp: 0.01, freq: 4 })));
 scene.add(sceneGroup);
 
 function focus(c: THREE.Vector3, r: number) {
@@ -211,4 +211,20 @@ renderer.setAnimationLoop(() => {
   }
 });
 
-Object.assign(window, { __gallery: { scene, camera, controls, labels, focus } });
+Object.assign(window, {
+  __gallery: {
+    scene,
+    camera,
+    controls,
+    labels,
+    focus,
+    /** per i test: un asset mobile da guardare da solo, da dentro e da fuori */
+    assetMesh,
+    /** per i test: un fotogramma subito (la scheda in background non anima) */
+    render: () => {
+      controls.update();
+      if (vhsOn) vhs.render(scene, camera, 0);
+      else renderer.render(scene, camera);
+    },
+  },
+});

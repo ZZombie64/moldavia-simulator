@@ -7,8 +7,11 @@ import type { RGB } from '../render/clay';
 
 export type V3 = [number, number, number];
 export type Shape = 'box' | 'sphere' | 'cyl' | 'cone' | 'torus' | 'ring' | 'capsule';
-/** clay: plastilina illuminata · glow: fa luce da sé · decal: strato sottile appoggiato sopra altro */
-export type Layer = 'clay' | 'glow' | 'decal' | 'hidden';
+/**
+ * clay: plastilina illuminata · glow: fa luce da sé · decal: strato sottile appoggiato sopra altro ·
+ * glass: vetro trasparente (negli asset mobili; cotto nella città diventa vetro scuro pieno)
+ */
+export type Layer = 'clay' | 'glow' | 'decal' | 'glass' | 'hidden';
 
 export interface Part {
   shape: Shape;

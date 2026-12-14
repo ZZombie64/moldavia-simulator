@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { bodyKey, bodyOfKey } from '@game/shared';
+import { sfx } from '../audio/sfx';
+import type { Life } from '../world/life';
+import type { Physics } from '../world/physics';
+import { createRagdoll, type Ragdoll } from './ragdoll';
+import { DOG_UP, placed, STANDING, type ShotTarget } from './shooting';
+
+// Passanti e randagi a terra: investiti (si rialzano dopo un po'), impallinati o volati giù da un balcone
+// (restano lì tutta la notte), sollevati dal Forte. Chi è steso e per quanto lo dice il server
+// (WorldState.bodies); qui c'è il loro ragdoll, al posto del modello che cammina (world/life.ts).
+
+/** investito dalla macchina: quanto resta a terra (s) */
+const RUN_OVER = 9;
+
+export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene) {
+  const bodies = new Map<string, { rag: Ragdoll; left: number }>();
+  const drop = (key: string) => {
+    bodies.get(key)?.rag.dispose();
+    bodies.delete(key);
+    const { kind, id } = bodyOfKey(key);
+    if (kind === 'passante') life.raise(Number(id));
+    else life.raiseStray(Number(id));
+  };
+
+  return {
+    get: (key: string) => bodies.get(key)?.rag ?? null,
+    /** va a terra (se non c'è già): left = secondi, o Infinity finché il server non dice altro */
+    fell(key: string, push: (at: THREE.Vector3) => THREE.Vector3, left = Infinity) {
+      const was = bodies.get(key);
+      if (was) {
+        was.left = Math.max(was.left, left);
+        return was.rag;
+      }
+      const { kind, id } = bodyOfKey(key);
+      const w = kind === 'passante' ? life.fell(Number(id)) : life.fellStray(Number(id));
+      if (!w) return null;
+      const v = push(w.feet);
+      if (kind === 'randagio') {
+        // i cani volano più della gente
+        v.multiplyScalar(DOG_FLY);
+        sfx.yelp([w.feet.x, w.feet.y + 0.5, w.feet.z]);
+      } else sfx.drop([w.feet.x, w.feet.y + 1, w.feet.z]);
+      const rag = createRagdoll(phys, scene, w.feet, w.yaw, w.look, v);
+      bodies.set(key, { rag, left });
+      return rag;
+    },
+    runOver(i: number, push: THREE.Vector3) {
+      this.fell(bodyKey('passante', i), () => push, RUN_OVER);
+    },
+    /** si rialza (lo dice il server) */
+    rise(key: string) {
+      if (bodies.has(key)) drop(key);
+    },
+    update(dt: number, lifted: (key: string) => boolean) {
+      for (const [key, b] of [...bodies]) {
+        b.rag.update(dt);
+        if (!lifted(key)) b.left -= dt;
+        if (b.left <= 0) drop(key);
+      }
+    },
+    /** chi si può colpire: in piedi, o a terra ma ancora vivo */
+    targets: (dead: (key: string) => boolean): ShotTarget[] => [
+      ...life.standing().map((w) => ({ hit: { who: 'walker' as const, i: w.i }, parts: placed(STANDING, w.feet, w.yaw) })),
+      ...life.strays().map((g) => ({ hit: { who: 'stray' as const, i: g.i }, parts: placed(DOG_UP, g.feet, g.yaw) })),
+      ...[...bodies]
+        .filter(([key]) => !dead(key))
+        .map(([key, b]) => {
+          const { kind, id } = bodyOfKey(key);
+          return { hit: { who: kind === 'passante' ? ('walker' as const) : ('stray' as const), i: Number(id) }, parts: b.rag.capsules(), slack: 0.25 };
+        }),
+    ],
+    /** chi il Forte può tirare su, in piedi o a terra */
+    liftable: () => [
+      ...life.standing().map((w) => ({ key: bodyKey('passante', w.i), pos: w.feet.clone().setY(w.feet.y + 1.1) })),
+      ...life.strays().map((g) => ({ key: bodyKey('randagio', g.i), pos: g.feet.clone().setY(g.feet.y + 0.4) })),
+      ...[...bodies].map(([key, b]) => ({ key, pos: b.rag.torso })),
+    ],
+    /** i passanti in piedi: non ci si passa attraverso */
+    standing: () => life.standing().map((w) => w.feet),
+    /** si ricomincia (giorno o notte nuova): tutti in piedi */
+    clear() {
+      for (const key of [...bodies.keys()]) drop(key);
+    },
+  };
+}
+
+/** quanto più forte della gente volano i cani (Phil: «tirati in giro con più forza») */
+export const DOG_FLY = 1.8;
+
+export type StreetBodies = ReturnType<typeof createStreetBodies>;

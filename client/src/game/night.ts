@@ -1,8 +1,28 @@
 import * as THREE from 'three';
 import {
   ALARM_CALL,
+  bodyKey,
+  bodyOfKey,
+  STUN_MS,
+  LIFT_COOLDOWN_MS,
+  TOOL_IDS,
+  toolSlots,
+  weaponOf,
   CITY_SEED,
   BAIL,
+  DISARM,
+  FUNERAL,
+  ROLE_INFO,
+  SECRETS,
+  TOOLS,
+  WEAPONS,
+  canDisarm,
+  canOpen,
+  gearOf,
+  nightSeed,
+  TAPE_MAX_MB,
+  youtubeId,
+  rankOf,
   DAY_HOURS,
   DAY_REAL_MS,
   DAY_START_HOUR,
@@ -11,15 +31,32 @@ import {
   NIGHT_HOURS,
   NIGHT_REAL_MS,
   NIGHT_START_HOUR,
+  RADIO_NAMES,
+  REUSABLE_TRAPS,
   inBase,
+  type GangState,
   type LobbyState,
   type PlayerState,
   type Role,
   type ServerMessage,
+  type ShotHit,
+  type SecretKind,
+  type TrapKind,
   type Vec3,
+  type Weapon,
 } from '@game/shared';
 import type { Net } from '../net';
 import { sfx, setListener } from '../audio/sfx';
+import { createResidents } from './residents';
+import { createTraps, TRAP_NAME } from './traps';
+import { createSecrets } from './secrets';
+import { createPhones } from './phones';
+import { createGunFx } from './gunfx';
+import { createHud, type Skill } from './hud';
+import { createLift } from './lift';
+import type { StreetBodies } from './streetBodies';
+import { CROUCHED, DOG_UP, pickHits, placed, shotPush, STANDING, type ShotTarget } from './shooting';
+import type { ApartmentInfo } from '../world/apartment';
 import type { City } from '../world/city';
 import type { Physics } from '../world/physics';
 import { toast } from '../ui/screens';
@@ -29,21 +66,23 @@ import type { Loot, Target } from './loot';
 import { createMilitia } from './militia';
 import { createRagdoll, type Ragdoll } from './ragdoll';
 import { createCarWatch, createCooldown } from './knock';
-import { suitColor } from './puppet';
+import { puppetLook } from './puppet';
 import type { Nav } from '../world/nav';
 import type { PointLight } from '../render/lights';
 import { clayShared } from '../render/clay';
 import { createPlayer } from './player';
 import { createRemotePlayers } from './remotePlayers';
 import { createViewmodel } from './viewmodel';
-import { createMapModel, tipsFor } from './mapModel';
+import { createWardrobe } from './wardrobe';
+import { assetMesh } from '../assets';
+import { createMapModel, tipsFor, tipsHtml } from './mapModel';
 import { ROLE_COLOR } from './puppet';
 import type { GangCar } from './car';
 
 const $ = (id: string) => document.getElementById(id)!;
 
 /** Secondi per scassinare una serratura (livello 0, 1, 2) secondo il ruolo. */
-function lockTime(lock: number, role: Role | null, picks: number) {
+function lockTime(lock: number, role: Role | null, picks: number, crowbar: boolean) {
   const base = [0.5, 4, 9][lock] ?? 4;
   const roleMul =
     role === 'scassinatore'
@@ -55,7 +94,8 @@ function lockTime(lock: number, role: Role | null, picks: number) {
         : role === 'fred'
           ? 1.4
           : 1;
-  return base * roleMul * ([1, 0.8, 0.65, 0.5][picks] ?? 1);
+  // il piede di porco aiuta con le porte blindate
+  return base * roleMul * ([1, 0.8, 0.65, 0.5][picks] ?? 1) * (crowbar && lock === 2 ? 0.65 : 1);
 }
 
 export interface NightDeps {
@@ -76,6 +116,8 @@ export interface NightDeps {
   openPanel(id: 'lobby' | 'shop-screen'): void;
   /** la macchina della banda (vive fuori dalla sessione, come la città) */
   car: GangCar;
+  /** passanti e randagi a terra (la vita del quartiere vive fuori dalla sessione) */
+  street: StreetBodies;
 }
 
 export function createNight(d: NightDeps) {
@@ -90,6 +132,8 @@ export function createNight(d: NightDeps) {
   const me = players[index];
   const role = me?.role ?? null;
   const gang = d.lobby.gang;
+  /** borse, attrezzi e armi comprati all'armadio */
+  const gear = gearOf(gang, net.selfId);
   const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
   const isDay = d.phase === 'day';
   const isHost = () => net.lobby.hostId === net.selfId;
@@ -104,27 +148,129 @@ export function createNight(d: NightDeps) {
     city.spawnYaw,
     abort.signal,
   );
+  player.onSwallowed = () => {
+    player.onSwallowed = null; // basta dirlo una volta
+    toast('Discord si tiene W e A finché CTRL è giù: lascia CTRL e ripremi il tasto, resti accovacciato. Un altro CTRL e ti alzi.');
+  };
   if (role === 'autista') player.mods.run = 1.15;
   // pile e torce: più forte e più larga a ogni livello; di giorno la torcia resta spenta
   player.mods.torch = [1, 1.4, 1.8, 2.3][lv('pile')] ?? 1;
   clayShared.uSpotRange.value = 22 + lv('pile') * 7;
   clayShared.uSpotCos.value.set(0.97, lv('pile') >= 2 ? 0.8 : 0.86);
   if (isDay) player.torch = false;
-  const view = createViewmodel(d.scene, camera, role);
+  const view = createViewmodel(d.scene, camera, role, net.lobby.gang.outfits?.[net.selfId]);
+  // l'armadio del garage, solo di giorno: i vestiti cambiati vanno al server e si vedono subito in mano
+  const wardrobe = isDay
+    ? createWardrobe(
+        d.scene,
+        camera,
+        {
+          selfId: net.selfId,
+          role,
+          gang: () => net.lobby.gang,
+          wear(o) {
+            net.send({ t: 'outfit', outfit: o });
+            view.restyle(o);
+          },
+          buy: (id) => net.send({ t: 'gear', buy: id }),
+          equip: (tools) => net.send({ t: 'equip', tools }),
+          arm: (weapon) => net.send({ t: 'arm', weapon }),
+        },
+        abort.signal,
+      )
+    : null;
+  const setWardrobe = (on: boolean) => {
+    if (!wardrobe || on === wardrobe.isOpen) return;
+    if (on) wardrobe.open(player.feet, player.yaw);
+    else {
+      wardrobe.close();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+    }
+    player.setEnabled(!on);
+    view.visible = !on;
+  };
   const remotes = createRemotePlayers(d.scene, net.selfId);
   // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
   loot.applyWorld(
-    isDay ? { lootSeed: net.world.lootSeed, openDoors: [], items: {}, stashValue: 0 } : net.world,
+    isDay
+      ? {
+          lootSeed: net.world.lootSeed,
+          openDoors: [],
+          items: {},
+          stashValue: 0,
+          residents: {},
+          rmode: {},
+          bodies: {},
+          disarmed: [],
+          opened: [],
+          sprung: [],
+          phones: [],
+          hot: [],
+        }
+      : net.world,
   );
+  // dove è morto qualcuno la milizia ha messo i sigilli: non si entra, e dentro non c'è nessuno
+  const sealed = gang.sealed ?? {};
+  loot.setSealed(Object.keys(sealed));
+  const homes = isDay ? [] : loot.apartments().filter((a) => !sealed[a.id]);
+  // chi abita negli appartamenti e le trappole: solo di notte (di giorno le porte sono chiuse)
+  // gli abitanti vedono attraverso le porte aperte ma non i muri (né il mio corpo)
+  const sightBlocked = (a: THREE.Vector3, b: THREE.Vector3) => d.phys.blocked(a, b, 0.3, player.collider);
+  const residents = createResidents(d.scene, homes, net.world.lootSeed, sightBlocked, (a, dir, max) =>
+    d.phys.ray(a, dir, max, player.collider),
+    (feet, yaw, look, push) => createRagdoll(d.phys, d.scene, feet, yaw, look, push),
+  );
+  if (!isDay) residents.apply(net.world.residents, net.world.rmode ?? {});
+  const traps = createTraps(
+    d.scene,
+    homes,
+    net.world.lootSeed,
+    (apt, n) => net.send({ t: 'trap', apt, n }),
+    (feet, yaw, push) => createRagdoll(d.phys, d.scene, feet, yaw, { dog: true }, push),
+  );
+  traps.apply(isDay ? [] : net.world.sprung);
+  if (!isDay) {
+    for (const k of net.world.disarmed) {
+      const cut = k.lastIndexOf(':');
+      traps.disarm(k.slice(0, cut), Number(k.slice(cut + 1)));
+    }
+  }
+  // casseforti, bauli, vetrine e tubi: serve l'attrezzo o l'abilità giusta
+  const secrets = createSecrets(d.scene, d.phys, homes, net.world.lootSeed);
+  if (!isDay) secrets.apply(net.world.opened);
+  // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
+  const phones = createPhones(d.scene, homes, net.world.lootSeed, isDay ? [] : (net.world.phones ?? []));
+  /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
+  const sniffed = new Set<string>();
+  /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
+  const hearing = (s: ReturnType<typeof residents.sleepers>[number], p: THREE.Vector3) => {
+    if (s.inside(p)) {
+      return s.apt.roomAt(p.x, p.z) === s.apt.roomAt(s.head.x, s.head.z) ? 1 : 0.5;
+    }
+    const b = s.apt.bounds;
+    if (p.y < b.min.y - 0.5 || p.y > b.max.y) return 0;
+    const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x);
+    const dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
+    return Math.hypot(dx, dz) < 3 ? 0.25 : 0;
+  };
+  let torchGlare = new Map<string, number>();
+  const RESIDENT_LINES: Record<string, string[]> = {
+    nonna: ['La nonna si è svegliata: «Ladri! Chiamate la milizia!»'],
+    nonno: ['Il nonno si alza con la scopa in mano. Scappa!'],
+    ubriaco: ['L’ubriaco si sveglia: «Chi è? Ti spacco la faccia!»'],
+  };
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
   let tips = tipsFor(
     gang,
-    isDay ? lootSeedFor(gang.nights) : net.world.lootSeed,
+    isDay ? lootSeedFor(gang) : net.world.lootSeed,
     loot.apartments(),
   );
-  const handMap = createMapModel(city, 0.3, { overlay: true });
-  handMap.group.position.set(0, -0.6, -0.4);
-  handMap.group.rotation.x = -0.22;
+  const handMap = createMapModel(city, 0.46, { overlay: true });
+  // un po' a destra: a sinistra sta l'elenco delle soffiate
+  handMap.group.position.set(0.12, -0.7, -0.4);
+  handMap.group.rotation.x = -0.1;
+  const mapNotes = $('map-notes');
+  let notesOn = false;
   handMap.group.visible = false;
   camera.add(handMap.group);
   let mapUp = 0;
@@ -135,13 +281,18 @@ export function createNight(d: NightDeps) {
   let alarm = 0;
   let noise = 0;
   let noiseSendIn = 0.5;
+  /** rumore fatto nell'ultimo mezzo secondo (per la barra a schermo) */
+  let loud = 0;
   let arrested = false;
   let arrestT = 0;
   let watching = 0;
   const ragdolls: { r: Ragdoll; t: number; id: string; life?: number }[] = [];
   // a terra (investito, colpito, caduto dall'alto): il mio ragdoll, poi mi rialzo lì
   const DOWN_TIME = 3;
-  let down: { rag: Ragdoll; t: number; from: THREE.Vector3 } | null = null;
+  let down: { rag: Ragdoll; t: number; from: THREE.Vector3 | null } | null = null;
+  /** gamba nella tagliola finché non la si apre; poi si zoppica per un po' (s) */
+  let snared = false;
+  let limp = 0;
   const carWatch = createCarWatch();
   const canHit = createCooldown(1.5);
   const downCam = new THREE.Vector3();
@@ -166,49 +317,143 @@ export function createNight(d: NightDeps) {
         yaw: player.yaw,
         carry: grab.held?.kind ?? null,
         arrested,
+        crouch: player.crouching,
+        torch: player.torch,
+        hidden: !!hideout,
         self: true,
       },
     ],
+    // le battute degli agenti: si sentono (e si leggono) se sei vicino
+    say: (text: string, at: THREE.Vector3) => {
+      const me = feetPos();
+      if (Math.hypot(at.x - me[0], at.z - me[2]) < 28 && Math.abs(at.y - me[1]) < 6) toast(`Milizia: «${text}»`);
+    },
     exclude: () => (arrested ? undefined : player.collider),
     extraDelay: lv('radio') * 10,
     gangCar: () => ({
       pos: car.position,
       speed: car.speed,
+      body: car.collider.parent()?.handle,
       occupants: car.seats.filter((x): x is string => !!x),
     }),
+    lifted: (id) => lift.isLifted(bodyKey('milite', id)),
     seeThrough: () => grab.colliderHandle,
   });
-  const ragdollFor = (id: string, pos: Vec3, by: string, yaw: number, r: Role | null) => {
-    const cop = militia.positions()[0];
+  const lift = createLift({
+    selfId: net.selfId,
+    strong: role === 'forte' && !isDay,
+    send: net.send,
+    residents,
+    traps,
+    militia,
+    street: d.street,
+    mate: (id) => (id === net.selfId ? (down?.rag ?? null) : (ragdolls.find((g) => g.id === id)?.r ?? null)),
+    matesDown: () => ragdolls.filter((g) => others.some((p) => p.id === g.id && p.down && !p.arrested)).map((g) => ({ id: g.id, rag: g.r })),
+    noise: (n) => makeNoise(n),
+    overBalcony: (p) =>
+      loot.apartments().some(({ balcony: b }) => b && Math.abs(p.x - b.x) < 1.6 && p.z > b.z - 0.7 && p.z < b.z + 2 && p.y > b.y - 0.3 && p.y < b.y + 3.5),
+    inBuilding: d.city.inBuilding,
+  });
+  const arrestTitle = $('arrest').querySelector('h2')!;
+  let deadMe = false;
+  /** lampi e fumo che svaniscono da soli */
+  const flashes: { obj: THREE.Object3D; t: number }[] = [];
+  /** dov'è saltata l'ultima mina: chi ci è sopra vola via da lì */
+  let lastBlast: THREE.Vector3 | null = null;
+  /** la mina: botto, fiammata, e chi è lì vicino va a gambe all'aria (chi l'ha pestata lo toglie il server) */
+  const blast = (at: THREE.Vector3 | null, by: string) => {
+    if (!at) return;
+    lastBlast = at;
+    for (const [variant, size, t] of [['lampo', 6, 0.14], ['fumo', 7, 1.6], ['fumo', 4.5, 2.4]] as const) {
+      const g = assetMesh('lampo-sparo', { variant }).group;
+      g.position.copy(at).setY(at.y + (t > 2 ? 1.3 : 0.5));
+      g.rotation.x = variant === 'lampo' ? -Math.PI / 2 : 0;
+      g.scale.setScalar(size);
+      d.scene.add(g);
+      flashes.push({ obj: g, t });
+    }
+    const dist = player.feet.distanceTo(at);
+    d.glitch(dist < 12 ? 1 : 0.3);
+    if (by === net.selfId || arrested) return;
+    toast('BOOM. Qualcuno ha pestato una mina.');
+    if (dist > 3.8 || Math.abs(player.feet.y - at.y) > 1.5) return;
+    fallMe(player.feet.clone().sub(at).setY(0).normalize().multiplyScalar(9 - dist * 1.4).setY(5));
+  };
+  /** aspetto del pupazzo di un giocatore (ruolo e vestiti dall'ultimo snapshot) */
+  const lookOf = (id: string, r: Role | null) =>
+    puppetLook(r, others.find((p) => p.id === id)?.outfit ?? net.lobby.gang.outfits?.[id]);
+  const ragdollFor = (id: string, pos: Vec3, yaw: number, r: Role | null, dead = false) => {
+    const cop = dead ? lastBlast : militia.positions()[0];
     const push = cop
       ? new THREE.Vector3(pos[0] - cop.x, 0, pos[2] - cop.z).normalize()
       : new THREE.Vector3(0, 0, 1);
-    push.multiplyScalar(6).setY(3);
-    void by;
-    const rag = createRagdoll(d.phys, d.scene, new THREE.Vector3(...pos), yaw, suitColor(r), push);
+    push.multiplyScalar(6).setY(dead ? 9 : 3);
+    const rag = createRagdoll(d.phys, d.scene, new THREE.Vector3(...pos), yaw, lookOf(id, r), push);
     ragdolls.push({ r: rag, t: 0, id });
     return rag;
   };
 
-  const fallMe = (push: THREE.Vector3) => {
-    if (arrested || down || player.riding || car.seatOf(net.selfId) >= 0) return;
+  /** vado a terra; restituisce quanta roba mi è uscita dalle borse (più sono piene, più è facile) */
+  const fallMe = (push: THREE.Vector3): number => {
+    if (arrested || down || player.riding || car.seatOf(net.selfId) >= 0) return 0;
+    snared = false;
     if (grab.held) grab.release(push.clone().multiplyScalar(0.3));
+    lift.hurl();
     setInv(false);
     player.setDown(true);
     view.visible = false;
     const f = player.feet.clone();
-    down = { rag: createRagdoll(d.phys, d.scene, f, player.yaw, suitColor(role), push), t: 0, from: f };
+    down = {
+      rag: createRagdoll(d.phys, d.scene, f, player.yaw, lookOf(net.selfId, role), push),
+      t: 0,
+      from: f,
+    };
     net.send({ t: 'fall', pos: [f.x, f.y, f.z], yaw: player.yaw, push: [push.x, push.y, push.z] });
     sfx.drop();
     d.glitch(0.6);
     if (!isDay) makeNoise(2);
+    return inv.spill(Math.min(1.5, 0.7 + push.length() / 12));
+  };
+  /**
+   * Inciampi: di corsa contro un mobile, sopra la roba per terra, giù per le scale carichi.
+   * Più veloci, più carichi, più buio: più facile. Il Forte inciampa meno. Dopo, 4 s di respiro.
+   */
+  let tripCool = 0;
+  const TRIP_LINES = [
+    'Sei inciampato.',
+    'Lo spigolo del mobile ha vinto.',
+    'Per terra. Con stile.',
+    'Hai pestato qualcosa.',
+  ];
+  const trip = (why: string, chance: number) => {
+    if (tripCool > 0 || down || player.riding) return;
+    const load = 1 + (grab.held ? 0.8 : 0) + Math.min(1, inv.count() / 8) * 0.5;
+    const dark = !isDay && !player.torch ? 1.4 : 1;
+    const sturdy = role === 'forte' ? 0.55 : role === 'fred' ? 1.3 : 1;
+    if (Math.random() > Math.min(0.9, chance * load * dark * sturdy)) return;
+    tripCool = 4;
+    const fw = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const spilled = fallMe(fw.multiplyScalar(2 + player.speed * 0.6).setY(1.5));
+    toast(spilled ? `${why} Ti è caduta della roba.` : why);
+  };
+  const checkTrips = (dt: number) => {
+    tripCool = Math.max(0, tripCool - dt);
+    if (down || player.riding || arrested) return;
+    const b = player.takeBump();
+    if (b > 3.5) trip(pickLine(TRIP_LINES), 0.25 + (b - 3.5) * 0.12);
+    if (player.running && player.speed > 3) {
+      const under = loot.underfoot(player.feet);
+      if (under) trip('Hai pestato la roba per terra.', dt * 6);
+      // di corsa giù per le scale: con qualcosa in mano è facile volare
+      if (player.descending > 1.2) trip('Le scale, di corsa.', dt * (grab.held ? 0.9 : 0.12));
+    }
   };
   const getUp = () => {
     if (!down) return;
     let t = down.rag.torso;
-    // se il colpo l'ha spinto oltre un muro, ci si rialza dove si è caduti
-    const from = down.from.clone().setY(down.from.y + 0.6);
-    if (d.phys.blocked(from, t.clone().setY(t.y + 0.3), 0.1)) t = down.from.clone().setY(down.from.y + 0.3);
+    // se il colpo l'ha spinto oltre un muro, ci si rialza dove si è caduti (se l'ha lanciato il Forte, dove capita)
+    const from = down.from?.clone().setY(down.from.y + 0.6);
+    if (from && d.phys.blocked(from, t.clone().setY(t.y + 0.3), 0.1)) t = from.setY(from.y - 0.3);
     down.rag.dispose();
     down = null;
     player.setDown(false);
@@ -222,11 +467,15 @@ export function createNight(d: NightDeps) {
     const land = player.takeLanding();
     if (land > 12) fallMe(new THREE.Vector3(-Math.sin(player.yaw), 1, -Math.cos(player.yaw)));
     const cops = militia.targets();
-    if (isHost()) for (const c of cops) {
-      const p = carWatch.hit(c.pos);
-      if (p) militia.knock(c.id, p);
-    }
-    const movers = grab.movers().filter((m) => m.vel.length() > 4.5);
+    if (isHost())
+      for (const c of cops) {
+        const p = carWatch.hit(c.pos);
+        if (p) {
+          militia.knock(c.id, p);
+          car.bump(p, 85);
+        }
+      }
+    const movers = [...grab.movers(), ...lift.movers()].filter((m) => m.vel.length() > 4.5);
     if (!movers.length) return;
     const people = [
       ...cops.map((c) => ({ ...c, cop: true })),
@@ -237,9 +486,13 @@ export function createNight(d: NightDeps) {
     for (const m of movers)
       for (const p of people) {
         const dy = m.pos.y - p.pos.y;
-        if (dy < -0.2 || dy > 2.1 || Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) > 1.05) continue;
-        if (!canHit(p.id)) continue;
-        const push = m.vel.clone().multiplyScalar(Math.min(1.2, m.mass / 10)).setY(2.5);
+        if (dy < -0.2 || dy > 2.1 || Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) > 1.05)
+          continue;
+        if (m.id === bodyKey(p.cop ? 'milite' : 'compagno', p.id) || !canHit(p.id)) continue;
+        const push = m.vel
+          .clone()
+          .multiplyScalar(Math.min(1.2, m.mass / 10))
+          .setY(2.5);
         if (p.cop && isHost()) militia.knock(p.id, push);
         else net.send({ t: 'whack', target: p.id, push: [push.x, push.y, push.z] });
       }
@@ -255,8 +508,27 @@ export function createNight(d: NightDeps) {
   };
 
   const inv = createInventory(
-    containersFor(role, gang),
+    containersFor(role, gear),
     (id) => net.send({ t: 'drop', item: id, pos: dropPos() }),
+    // di giorno il ruolo e l'equipaggiamento cambiano: si rileggono sempre
+    () => {
+      const role = net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null;
+      const g = gearOf(net.lobby.gang, net.selfId);
+      const armed = role === 'armato' ? weaponOf(g) : null;
+      const li = (name: string, desc: string, cls = 'tool') => `<li class="${cls}">${name}<small>${desc}</small></li>`;
+      const home = TOOL_IDS.filter((t) => g.tools.includes(t) && !g.equip.includes(t));
+      return {
+        tools: g.equip,
+        slots: toolSlots(g),
+        weapon: armed,
+        heavy: grab.held?.kind ?? null,
+        notes:
+          `<h3>ALLA CINTURA</h3><ul>${g.equip.map((t) => li(TOOLS[t].name, TOOLS[t].desc)).join('') || '<li class="none">Nessun attrezzo: si comprano all’armadio</li>'}` +
+          `${armed ? li(`${WEAPONS[armed].name} · Q`, ammoText(armed)) : ''}</ul>` +
+          (home.length ? `<h3>A CASA</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>` : ''),
+        skill: role ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>` : '',
+      };
+    },
     abort.signal,
   );
   // la roba pesante si trascina con la fisica (game/grab.ts)
@@ -266,7 +538,18 @@ export function createNight(d: NightDeps) {
       makeNoise(Math.min(8, speed * 0.9));
       if (speed > 3.5) sfx.drop([pos.x, pos.y, pos.z]);
     },
-    settled(id, pos) {
+    settled(id, pos, rot) {
+      // fermo dentro il baule aperto: viaggia con la macchina
+      if (car.trunkOpen && car.inTrunk(pos)) {
+        const l = car.toLocal(pos, rot);
+        net.send({
+          t: 'stow',
+          item: id,
+          pos: [l.pos.x, l.pos.y, l.pos.z],
+          rot: [l.rot!.x, l.rot!.y, l.rot!.z, l.rot!.w],
+        });
+        return;
+      }
       net.send({ t: 'drop', item: id, pos: [pos.x, pos.y, pos.z] });
     },
     lost() {
@@ -281,8 +564,17 @@ export function createNight(d: NightDeps) {
     const h = grab.held;
     view.setCarry(null);
     const big = !!h;
-    carryWalk = big ? (role === 'forte' ? 0.92 : 0.6) : 1;
-    player.mods.canRun = !big || role === 'forte';
+    carryWalk = lift.held ? 0.85 : big ? (role === 'forte' ? 0.92 : 0.6) : 1;
+  };
+
+  /** l'abilità che si ricarica: il fiato del Forte, le cartucce dell'Armato */
+  const skillNow = (): Skill | null => {
+    if (role === 'forte')
+      return { key: 'R', name: lift.held ? 'IN BRACCIO' : 'SOLLEVA', left: (lift.wait * 1000) / LIFT_COOLDOWN_MS, secs: lift.wait };
+    const secs = Math.max(0, readyAt - performance.now()) / 1000;
+    if (view.weapon === 'fucile' && reloading && secs > 0)
+      return { key: '', name: 'RICARICA', left: secs / WEAPONS.fucile.reload, secs };
+    return null;
   };
 
   // ---- interfaccia: inventario ----
@@ -290,19 +582,173 @@ export function createNight(d: NightDeps) {
   const setInv = (on: boolean) => {
     invOpen = on;
     $('inv').classList.toggle('hidden', !on);
+    document.body.classList.toggle('bags', on);
     inv.setOpen(on);
     player.setEnabled(!on);
     if (on) document.exitPointerLock?.();
     else d.canvas.requestPointerLock?.()?.catch?.(() => {});
   };
 
+  // ---- autoradio: il foglietto per la canzone, da file o da YouTube (dai posti davanti) ----
+  let askOpen = false;
+  const ask = $('tape-ask') as HTMLFormElement;
+  const link = $('tape-link') as HTMLInputElement;
+  const setAsk = (on: boolean) => {
+    if (on === askOpen) return;
+    askOpen = on;
+    ask.classList.toggle('hidden', !on);
+    player.setEnabled(!on);
+    $('tape-error').textContent = '';
+    if (on) {
+      link.value = '';
+      document.exitPointerLock?.();
+      // il tasto che l'ha aperto non deve finire scritto nel campo
+      setTimeout(() => link.focus());
+    } else {
+      link.blur();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+    }
+  };
+  ask.addEventListener(
+    'submit',
+    (e) => {
+      e.preventDefault();
+      const id = youtubeId(link.value);
+      if (!id) {
+        $('tape-error').textContent = 'Non sembra un link di YouTube.';
+        return;
+      }
+      car.playTape(id);
+      setAsk(false);
+    },
+    opts,
+  );
+  // la canzone da file: si carica sul server, che la fa partire per tutti
+  const pickFile = $('tape-file') as HTMLInputElement;
+  const pickBtn = $('tape-pick') as HTMLButtonElement;
+  const FILE_LABEL = pickBtn.textContent;
+  pickBtn.addEventListener('click', () => pickFile.click(), opts);
+  pickFile.addEventListener(
+    'change',
+    async () => {
+      const f = pickFile.files?.[0];
+      pickFile.value = ''; // così si può riscegliere lo stesso
+      if (!f) return;
+      const say = (t: string) => ($('tape-error').textContent = t);
+      if (f.size > TAPE_MAX_MB * 1024 * 1024) return say(`Troppo grande: al massimo ${TAPE_MAX_MB} MB.`);
+      say('');
+      pickBtn.disabled = true;
+      pickBtn.textContent = 'RIAVVOLGO IL NASTRO…';
+      try {
+        const r = await fetch('/api/tape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream', 'X-Key': net.key, 'X-Name': encodeURIComponent(f.name) },
+          body: f,
+          signal: abort.signal,
+        });
+        if (r.ok) setAsk(false);
+        else say(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Il file non è arrivato: riprova.');
+      } catch {
+        say('Il file non è arrivato: riprova.');
+      }
+      pickBtn.disabled = false;
+      pickBtn.textContent = FILE_LABEL;
+    },
+    opts,
+  );
+  $('tape-no').addEventListener('click', () => setAsk(false), opts);
+  // mentre si scrive, i tasti restano nel foglietto: niente clacson né marce
+  for (const t of ['keydown', 'keyup'] as const)
+    ask.addEventListener(
+      t,
+      (e) => {
+        e.stopPropagation();
+        if ((e as KeyboardEvent).code === 'Escape') setAsk(false);
+      },
+      opts,
+    );
+
   // ---- messaggi dal server ----
   const off = net.on((msg: ServerMessage) => {
     switch (msg.t) {
+      case 'resident': {
+        residents.set(msg.apt, msg.level);
+        const s = loot.apartments().find((a) => a.id === msg.apt);
+        const kind = residents.kindOf(msg.apt);
+        if (!s || !kind) break;
+        const p = player.feet;
+        const near = s.bounds.distanceToPoint(p) < 4 && Math.abs(p.y - s.bounds.min.y) < 2;
+        // chi è in braccio, steso o morto non dice niente
+        if (!near || ['in-braccio', 'a-terra', 'morto'].includes(residents.modeOf(msg.apt) ?? '')) break;
+        const awake = residents.awakeIn(msg.apt);
+        if (msg.level === 1) toast(awake ? 'I passi si fermano. Ha sentito qualcosa…' : 'Qualcuno si gira nel letto. Si accende una luce…');
+        else if (msg.level === 2) toast(pickLine(RESIDENT_LINES[kind]!));
+        else toast(awake ? 'Ricomincia a girare per casa.' : 'Si è riaddormentato.');
+        break;
+      }
+      case 'shot':
+        onShot(msg.weapon, new THREE.Vector3(...msg.from), new THREE.Vector3(...msg.to), msg.hits, msg.by);
+        break;
+      case 'disarmed':
+        traps.disarm(msg.apt, msg.n);
+        if (msg.by === net.selfId) {
+          sfx.pickup();
+          toast(msg.trap === 'cane' ? 'Scodinzola. Siete amici per la vita.' : `Disarmata: ${TRAP_NAME[msg.trap]}.`);
+        }
+        break;
+      case 'phone':
+        phones.smash(msg.apt);
+        if (msg.by === net.selfId) toast('Il telefono è in mille pezzi. Da qui non chiama più nessuno.');
+        break;
+      case 'opened': {
+        const at = secrets.open(msg.apt, msg.secret);
+        loot.onOpened(msg.apt);
+        if (at) sfx.doorOpen(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
+        break;
+      }
+      case 'lobby':
+        wardrobe?.refresh();
+        break;
+      case 'rmode':
+        residents.setMode(msg.apt, msg.state);
+        if (msg.by === net.selfId && msg.state?.mode === 'legato') toast('Legato come un salame. Questo non chiama nessuno.');
+        break;
+      case 'body':
+        lift.onBody(msg.body, msg.state, msg.by);
+        if (msg.state?.dead) {
+          const { kind, id } = bodyOfKey(msg.body);
+          if (kind === 'milite') militia.stun(id, 1, true);
+          bleedOut(msg.body, msg.state.pos);
+        }
+        break;
+      case 'hurl':
+        lift.onHurl(msg);
+        if (msg.body === bodyKey('compagno', net.selfId) && down) {
+          down.t = 0;
+          down.from = null;
+        }
+        if (msg.body.startsWith('milite:')) militia.stun(bodyOfKey(msg.body).id, STUN_MS / 1000);
+        break;
+      case 'trap': {
+        const who = others.find((p) => p.id === msg.by);
+        traps.spring(msg.apt, msg.n, msg.by === net.selfId ? feetPos() : who?.pos);
+        if (msg.trap === 'mina') {
+          blast(traps.posOf(msg.apt, msg.n), msg.by);
+          break;
+        }
+        if (REUSABLE_TRAPS.includes(msg.trap)) {
+          if (msg.by === net.selfId) toast(msg.trap === 'vetri' ? 'CRIC CROC. Vetri per terra: i vicini hanno sentito.' : 'L’asse scricchiola.');
+          break;
+        }
+        if (msg.by === net.selfId && !['topi', 'corrente', 'tagliola'].includes(msg.trap))
+          toast(`Hai fatto scattare ${TRAP_NAME[msg.trap]}! L’ha sentito tutto il palazzo.`);
+        break;
+      }
       case 'snapshot':
         others = msg.players;
-        remotes.apply(msg.players.filter((p) => !p.arrested && !msg.car.seats.includes(p.id)));
+        remotes.apply(msg.players.filter((p) => !p.arrested && !p.hidden && !msg.car.seats.includes(p.id)));
         militia.applySnapshot(msg.npcs);
+        lift.applySnapshot(msg.players);
         alarm = msg.alarm;
         break;
       case 'shout': {
@@ -313,6 +759,7 @@ export function createNight(d: NightDeps) {
       }
       case 'call':
         militia.onCall(msg.id, msg.pos);
+        calledUntil = performance.now() + 12000;
         toast('Qualcuno ha chiamato la milizia! Arriva tra poco.');
         d.glitch(0.3);
         break;
@@ -324,10 +771,10 @@ export function createNight(d: NightDeps) {
           d.scene,
           new THREE.Vector3(...msg.pos),
           msg.yaw,
-          suitColor(who?.role ?? null),
+          lookOf(msg.id, who?.role ?? null),
           new THREE.Vector3(...msg.push),
         );
-        ragdolls.push({ r: rag, t: 0, id: msg.id, life: DOWN_TIME });
+        ragdolls.push({ r: rag, t: 0, id: msg.id, life: DOWN_TIME + 0.2 });
         remotes.knockDown(msg.id, DOWN_TIME);
         sfx.drop(msg.pos);
         break;
@@ -349,19 +796,28 @@ export function createNight(d: NightDeps) {
           arrestT = 0;
           holdE = false;
           setInv(false);
+          setAsk(false);
           document.exitPointerLock?.();
+          hideout = null;
+          $('closet').classList.remove('on');
+          stealth.classList.remove('on');
           if (player.riding) player.setRide(null);
           player.dispose();
           inv.clear();
           grab.clear();
           view.dispose();
           clayShared.uSpotCol.value.set(0, 0, 0);
-          ragdollFor(msg.id, feetPos(), msg.by, player.yaw, role);
+          ragdollFor(msg.id, feetPos(), player.yaw, role, msg.dead);
+          deadMe = !!msg.dead;
+          arrestTitle.textContent = deadMe ? 'SALTATO IN ARIA' : 'ARRESTATO';
+          $('arrest-sub').textContent = deadMe
+            ? 'Di te resta una scarpa. Aspetta l’alba.'
+            : 'La milizia ti ha preso. Aspetta l’alba.';
           d.glitch(1);
           sfx.drop();
           $('arrest').classList.remove('hidden');
         } else {
-          ragdollFor(msg.id, msg.pos, msg.by, who?.yaw ?? 0, who?.role ?? null);
+          ragdollFor(msg.id, msg.pos, who?.yaw ?? 0, who?.role ?? null, msg.dead);
           sfx.drop(msg.pos);
         }
         break;
@@ -428,15 +884,226 @@ export function createNight(d: NightDeps) {
   addEventListener(
     'mousedown',
     (e) => {
-      if (!enabled || invOpen || arrested || e.button !== 0 || !grab.held) return;
+      if (!enabled || invOpen || arrested || e.button !== 0) return;
       if (document.pointerLockElement !== d.canvas) return;
+      if (lift.held) {
+        lift.hurl(camera.getWorldDirection(holdDir));
+        refreshCarry();
+        return;
+      }
+      if (!grab.held && view.weapon) return fire();
+      if (!grab.held) return;
       camera.getWorldDirection(holdDir);
-      const force = role === 'forte' ? 9 : 6;
-      grab.release(holdDir.clone().multiplyScalar(force * 15).setY(holdDir.y * force * 15 + 20));
+      const force = role === 'forte' ? 17 : 6;
+      grab.release(
+        holdDir
+          .clone()
+          .multiplyScalar(force * 15)
+          .setY(holdDir.y * force * 15 + 20),
+      );
       refreshCarry();
     },
     opts,
   );
+
+  // ---- armi dell'Armato: Q le cambia, clic spara; i colpi della notte li conta anche il server ----
+  const ammo: Record<Weapon, number> = { pistola: WEAPONS.pistola.ammo, fucile: WEAPONS.fucile.ammo };
+  /** cartucce in canna alla doppietta, e quando l'arma è di nuovo pronta */
+  let barrels = WEAPONS.fucile.clip;
+  let readyAt = 0;
+  /** la doppietta è aperta: readyAt è la fine della ricarica */
+  let reloading = false;
+  const gunDir = new THREE.Vector3();
+  const gunAt = new THREE.Vector3();
+  const gunSide = new THREE.Vector3();
+  const gunfx = createGunFx(d.scene, d.phys);
+  /** quando cadono i bossoli della doppietta che si apre */
+  let shellsIn = 0;
+  const ammoText = (w: Weapon) =>
+    w === 'fucile' ? `${barrels} in canna, ${ammo.fucile - barrels} in tasca` : `${ammo.pistola} colpi`;
+  /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
+  const shotTargets = (): ShotTarget[] => [
+    ...militia.shotTargets(),
+    ...residents.shotTargets().map((r) => ({ hit: { who: 'resident' as const, apt: r.apt }, parts: r.parts, slack: residents.rag(r.apt) ? 0.25 : undefined })),
+    ...traps.dogsUp().map((g) => ({ hit: { who: 'dog' as const, apt: g.apt }, parts: placed(DOG_UP, g.pos, g.yaw) })),
+    ...traps
+      .dogsDown()
+      .filter((g) => !net.world.bodies[bodyKey('cane', g.apt)]?.dead)
+      .map((g) => ({ hit: { who: 'dog' as const, apt: g.apt }, parts: g.rag.capsules(), slack: 0.25 })),
+    ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
+    ...others
+      .filter((p) => p.id !== net.selfId && !p.arrested && !p.down && !p.hidden && p.pos[1] > -50 && car.seatOf(p.id) < 0)
+      .map((p) => ({
+        hit: { who: 'player' as const, id: p.id },
+        parts: placed(p.crouch ? CROUCHED : STANDING, new THREE.Vector3(...p.pos), p.yaw),
+      })),
+  ];
+  /** chi è morto ha già la sua pozza */
+  const pools = new Set<string>();
+  const bleedOut = (key: string, pos?: Vec3, quick = false) => {
+    if (!pos || pools.has(key)) return;
+    pools.add(key);
+    gunfx.pool(new THREE.Vector3(...pos), quick);
+  };
+  function fire() {
+    const w = view.weapon;
+    const now = performance.now();
+    if (!w || now < readyAt) return;
+    if (ammo[w] <= 0) {
+      sfx.dry();
+      toast(w === 'fucile' ? 'Cartucce finite.' : 'Caricatore vuoto.');
+      return;
+    }
+    ammo[w]--;
+    reloading = false;
+    readyAt = now + (w === 'fucile' ? 350 : 220);
+    if (w === 'fucile' && --barrels <= 0) {
+      // due canne, poi si apre la bascula e si ricarica
+      barrels = Math.min(WEAPONS.fucile.clip, ammo.fucile);
+      if (barrels) {
+        readyAt = now + WEAPONS.fucile.reload * 1000;
+        reloading = true;
+        sfx.reload();
+        view.reload(WEAPONS.fucile.reload);
+        shellsIn = 0.22;
+      }
+    }
+    const from = camera.getWorldPosition(new THREE.Vector3());
+    camera.getWorldDirection(gunDir);
+    const dist = d.phys.ray(from, gunDir, WEAPONS[w].range, player.collider);
+    const to = from.clone().addScaledVector(gunDir, dist);
+    const shotgun = w === 'fucile';
+    view.recoil(ammo[w] <= 0);
+    player.recoil(shotgun ? 0.19 : 0.065, shotgun ? 0.05 : 0.014);
+    const hits = pickHits(w, from, to, shotTargets(), (a, b, margin) =>
+      d.phys.blocked(a, b, margin, player.collider),
+    );
+    net.send({ t: 'shot', weapon: w, from: from.toArray() as Vec3, to: to.toArray() as Vec3, hits });
+  }
+  /** lampo e botto per tutti; chi è preso vola (stessa spinta su ogni schermo), gli agenti li stende il capo */
+  function onShot(weapon: Weapon, from: THREE.Vector3, to: THREE.Vector3, hits: ShotHit[], by: string) {
+    const mine = by === net.selfId;
+    const at = mine ? undefined : (from.toArray() as Vec3);
+    const shotgun = weapon === 'fucile';
+    const indoor = city.inBuilding(from.x, from.z);
+    if (shotgun) sfx.shotgun(at, indoor);
+    else sfx.gunshot(at, indoor);
+    if (mine) makeNoise(shotgun ? 45 : 30);
+    const near = from.distanceTo(camera.position);
+    if (mine) d.glitch(shotgun ? 0.9 : 0.4);
+    else if (near < (shotgun ? 15 : 6)) {
+      d.glitch(shotgun ? 0.4 : 0.2);
+      player.recoil(0, (shotgun ? 0.03 : 0.012) * (1 - near / 16));
+    }
+    const muzzle = () => (mine ? view.muzzle() : remotes.muzzle(by));
+    gunfx.shot(weapon, from, to, muzzle, mine ? view.window() : muzzle(), mine ? player.collider : undefined);
+    const push = (p: THREE.Vector3) => shotPush(weapon, from, to, p);
+    // il sangue esce dove il colpo è entrato: va guardato prima che il colpo li faccia volare
+    const dir = to.clone().sub(from).normalize();
+    const all = shotTargets();
+    for (const h of hits) {
+      const same = JSON.stringify(h);
+      const body = all.find((x) => JSON.stringify(x.hit) === same)?.parts.reduce((a, b) => (b.r > a.r ? b : a));
+      const mid = body
+        ? body.a.clone().lerp(body.b, 0.5)
+        : h.who === 'player' && h.id === net.selfId
+          ? player.feet.clone().setY(player.feet.y + 1)
+          : null;
+      if (mid) {
+        const at = from.clone().addScaledVector(dir, mid.clone().sub(from).dot(dir));
+        gunfx.blood(mid.add(at.sub(mid).clampLength(0, 0.3)), dir, shotgun ? 1.5 : 1);
+      }
+      if (h.who === 'player') {
+        if (h.id !== net.selfId) continue;
+        toast('Ti hanno impallinato. Fuoco amico.');
+        fallMe(push(player.feet));
+      } else if (h.who === 'cop') {
+        if (isHost()) militia.shoot(h.id, weapon, push);
+      } else {
+        const key =
+          h.who === 'resident' ? bodyKey('casa', h.apt)
+          : h.who === 'dog' ? bodyKey('cane', h.apt)
+          : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+        lift.shot(key, push, mine);
+      }
+    }
+    if (mine && hits.length) toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);
+  }
+  function updateShots(dt: number) {
+    updateSmokes(dt);
+    gunfx.update(dt);
+    if (shellsIn > 0 && (shellsIn -= dt) <= 0) {
+      const at = view.window();
+      if (at) gunfx.shells(at, gunDir);
+    }
+    for (const f of [...flashes]) {
+      f.t -= dt;
+      f.obj.scale.multiplyScalar(1 + dt * 2);
+      if (f.t > 0) continue;
+      d.scene.remove(f.obj);
+      flashes.splice(flashes.indexOf(f), 1);
+    }
+  }
+
+  // ---- sigarette: B ne accende una (dura un minuto), B di nuovo la butta ----
+  const SMOKE_TIME = 60;
+  const cig = assetMesh('sigaretta', { fine: true });
+  // all'angolo della bocca: spunta in basso, anche in macchina e con l'arma in mano
+  cig.group.position.set(0.022, -0.132, -0.15);
+  cig.group.rotation.set(0.14, -0.1, 0);
+  cig.group.visible = false;
+  camera.add(cig.group);
+  let smokeLeft = 0;
+  let drag = 0;
+  /** prossima boccata di ognuno (id → secondi) */
+  const puffIn = new Map<string, number>();
+  const light = (on: boolean) => {
+    if (on === smokeLeft > 0) return;
+    smokeLeft = on ? SMOKE_TIME : 0;
+    cig.group.visible = on;
+    drag = 1.2;
+    if (on) sfx.lighter();
+  };
+  const exhale = (at: THREE.Vector3, yaw: number, pitch = 0) => {
+    const dir = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    for (let i = 0; i < 4; i++)
+      gunfx.puff(
+        at.clone().addScaledVector(dir, 0.1 + i * 0.07),
+        0.12 + i * 0.05,
+        1.6 + i * 0.35,
+        dir.clone().multiplyScalar(0.75 - i * 0.1).add(new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.22 + i * 0.05, (Math.random() - 0.5) * 0.15)),
+      );
+  };
+  /** ogni fotogramma, in tutti gli stati: la mia si consuma, e chiunque fumi ogni tanto butta fuori il fumo */
+  const updateSmokes = (dt: number) => {
+    drag = Math.max(0, drag - dt);
+    if (smokeLeft > 0) {
+      smokeLeft -= dt;
+      // si accorcia fumandola
+      cig.group.scale.set(0.8, 0.8, 0.8 * (0.55 + 0.45 * (smokeLeft / SMOKE_TIME)));
+      cig.tags['brace']!.scale.setScalar(drag > 0 ? 1.5 : 1);
+      cig.group.visible = !down && !hideout && !chase && !wardrobe?.isOpen && !mapOn;
+      if (smokeLeft <= 0 || arrested || hideout) light(false);
+    }
+    const who: { id: string; at: () => THREE.Vector3 | null; yaw: number; pitch?: number }[] = [];
+    if (smokeLeft > 0 && !down) who.push({ id: net.selfId, at: () => camera.position.clone().setY(camera.position.y - 0.12), yaw: player.yaw, pitch: player.pitch });
+    for (const p of others) {
+      if (!p.smoke || p.id === net.selfId || p.arrested || p.down || p.hidden) continue;
+      const seat = car.seatOf(p.id);
+      who.push({ id: p.id, at: () => (seat >= 0 ? car.mouth(seat) : remotes.mouth(p.id)), yaw: seat >= 0 ? car.yaw - Math.PI / 2 : p.yaw });
+    }
+    for (const w of who) {
+      const left = (puffIn.get(w.id) ?? 1.4) - dt;
+      puffIn.set(w.id, left > 0 ? left : 4 + Math.random() * 2.5);
+      if (left > 0) continue;
+      if (w.id === net.selfId) drag = 0.5;
+      // dentro la macchina il fumo resta nell'abitacolo: lì è la nebbia (car.smoke), non gli sbuffi
+      const inCar = car.seatOf(w.id) >= 0;
+      const at = inCar && player.riding ? null : w.at();
+      if (at) exhale(at, w.yaw, w.pitch);
+    }
+    for (const id of puffIn.keys()) if (!who.some((w) => w.id === id)) puffIn.delete(id);
+  };
 
   // ---- tasti ----
   let holdE = false;
@@ -453,12 +1120,30 @@ export function createNight(d: NightDeps) {
         setInv(!invOpen);
         return;
       }
-      if (invOpen || arrested) return;
+      if (wardrobe?.isOpen) {
+        if (e.code === 'KeyE') setWardrobe(false);
+        return;
+      }
+      if (invOpen || arrested || askOpen) return;
+      if (e.code === 'KeyY' && player.riding && !hideout) {
+        const seat = car.seatOf(net.selfId);
+        if (seat === 0 || seat === 1) setAsk(true);
+        return;
+      }
+      if (e.code === 'KeyQ' && role === 'armato' && !isDay && !player.riding) {
+        // l'arma di stanotte (una sola, scelta all'armadio) o mani libere
+        const w = view.weapon ? null : weaponOf(gear);
+        view.weapon = w;
+        if (w) sfx.cock(w === 'fucile');
+        else sfx.pickup();
+        toast(w ? `${WEAPONS[w].name}: ${ammoText(w)}. Fa un casino tremendo.` : 'Mani libere.');
+        return;
+      }
       if (e.code === 'KeyM') {
         mapOn = !mapOn;
         // le soffiate comprate di giorno compaiono subito
         if (mapOn && isDay)
-          tips = tipsFor(net.lobby.gang, lootSeedFor(net.lobby.gang.nights), loot.apartments());
+          tips = tipsFor(net.lobby.gang, lootSeedFor(net.lobby.gang), loot.apartments());
         sfx.pickup();
         return;
       }
@@ -466,10 +1151,22 @@ export function createNight(d: NightDeps) {
         if (!holdE) pressE();
         holdE = true;
       }
-      if (e.code === 'KeyV' && player.riding) chase = !chase;
-      if (e.code === 'KeyG' && grab.held) {
-        grab.release();
+      if (e.code === 'KeyB' && !e.repeat && !hideout && !down) light(smokeLeft <= 0);
+      if (e.code === 'KeyV' && player.riding && !hideout) chase = !chase;
+      if (e.code === 'KeyG' && (grab.held || lift.held)) {
+        if (!lift.hurl()) grab.release();
         refreshCarry();
+      }
+      if (e.code === 'KeyR' && !e.repeat && !mapOn && !player.riding && !hideout && !down) {
+        if (lift.hurl()) refreshCarry();
+        else if (liftable) {
+          if (grab.held) toast('Hai già le mani occupate');
+          else if (lift.wait > 0) toast(`Hai il fiatone: ancora ${Math.ceil(lift.wait)} secondi.`);
+          else {
+            view.weapon = null;
+            lift.take(liftable.key);
+          }
+        }
       }
     },
     opts,
@@ -488,9 +1185,18 @@ export function createNight(d: NightDeps) {
     | { type: 'stash'; point: THREE.Vector3 }
     | { type: 'board'; point: THREE.Vector3 }
     | { type: 'shop'; point: THREE.Vector3 }
-    | { type: 'car'; point: THREE.Vector3 };
+    | { type: 'wardrobe'; point: THREE.Vector3 }
+    | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
+    | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
+    | { type: 'disarm'; apt: string; n: number; kind: TrapKind; point: THREE.Vector3 }
+    | { type: 'phone' | 'tie' | 'ko'; apt: string; point: THREE.Vector3 }
+    | { type: 'car'; point: THREE.Vector3 }
+    | { type: 'trunk'; point: THREE.Vector3 };
   let focus: Focus | null = null;
-  let picking: { apt: string; time: number; done: number } | null = null;
+  /** chi potrei sollevare (Forte) */
+  let liftable: { key: string; pos: THREE.Vector3 } | null = null;
+  /** quello che si fa tenendo premuto E (scasso, disarmo, cassaforte…) */
+  let picking: { key: string; time: number; done: number } | null = null;
   const v = new THREE.Vector3();
 
   const lookingAt = (p: THREE.Vector3, reach: number) => {
@@ -540,9 +1246,48 @@ export function createNight(d: NightDeps) {
     sfx.carDoor(feetPos());
   }
 
+  // ---- nascosti nell'armadio ----
+  let hideout: ApartmentInfo | null = null;
+  function enterHide(apt: ApartmentInfo) {
+    if (grab.held) return toast('Con questa roba in braccio non ci entri.');
+    if (residents.sees(player.feet)) return toast('Ti sta guardando: lì dentro ti trova subito!');
+    hideout = apt;
+    const { eye, yaw } = apt.hide;
+    const seat = eye.clone().setY(apt.bounds.min.y + 0.1);
+    player.teleport(seat.x, seat.y, seat.z, yaw, 0);
+    player.setRide(() => ({ seat, eye, dYaw: 0 }));
+    player.torch = false;
+    view.visible = false;
+    holdE = false;
+    $('closet').classList.add('on');
+    sfx.creak(feetPos());
+    toast('Chiuso nell’armadio. Non respirare.');
+  }
+  function leaveHide() {
+    if (!hideout) return;
+    const { out, yaw } = hideout.hide;
+    hideout = null;
+    player.setRide(null);
+    player.teleport(out.x, out.y, out.z, yaw, 0);
+    view.visible = true;
+    $('closet').classList.remove('on');
+    sfx.creak([out.x, out.y, out.z]);
+  }
+
   function pressE() {
+    if (hideout) return leaveHide();
+    if (snared) return;
     if (player.riding) return exitCar();
-    // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita)
+    if (lift.hurl()) return refreshCarry();
+    // il baule si apre e si chiude a mano, anche con la roba in braccio
+    if (focus?.type === 'trunk' && !(grab.held && car.trunkOpen)) {
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      net.send({ t: 'carCtl', trunk: !car.trunkOpen });
+      sfx.carDoor(feetPos());
+      return;
+    }
+    // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
+    // aperto ci cade dentro
     if (grab.held && focus?.type !== 'stash') {
       grab.release();
       refreshCarry();
@@ -556,6 +1301,15 @@ export function createNight(d: NightDeps) {
       return net.send({ t: 'seat', seat });
     }
     if (focus.type === 'door' && isDay) return toast(pickLine(DAY_DOORS));
+    if (focus.type === 'ko') {
+      // una botta in testa: senza rumore, perché il compagno davanti lo tiene fermo
+      net.send({ t: 'ko', apt: focus.apt });
+      view.recoil();
+      sfx.drop();
+      return toast('Una botta in testa. Dorme.');
+    }
+    if (focus.type === 'wardrobe') return setWardrobe(true);
+    if (focus.type === 'hide') return enterHide(focus.apt);
     if (focus.type === 'shop') {
       if (!isDay) return toast('Lo Zio Tolea russa. Si compra di giorno.');
       return d.openPanel('shop-screen');
@@ -563,6 +1317,13 @@ export function createNight(d: NightDeps) {
     if (focus.type === 'board' && isDay) return d.openPanel('lobby');
     if (focus.type === 'item') {
       if (grab.held && isHeavy(focus.kind)) return toast('Hai già le mani occupate');
+      // rovistando, una trappola per topi può prenderti le dita
+      const apt = focus.id.split(':')[0]!;
+      if (!net.world.items[focus.id] && !isDay && traps.snapOnPick(apt, focus.point)) {
+        toast('Una trappola per topi! Ahia, le dita.');
+        d.glitch(0.4);
+        return;
+      }
       reaching.set(focus.id, focus.point.clone());
       net.send({ t: 'pick', item: focus.id });
     } else if (focus.type === 'stash') {
@@ -579,14 +1340,74 @@ export function createNight(d: NightDeps) {
   }
 
   function updateFocus() {
+    liftable = null;
+    if (role === 'forte' && !isDay && !player.riding && !grab.held) {
+      let best = 2.1;
+      for (const x of lift.targets()) {
+        const far = Math.hypot(x.pos.x - player.feet.x, x.pos.z - player.feet.z);
+        if (far > best || Math.abs(x.pos.y - player.feet.y) > 2 || !lookingAt(x.pos, 2.8)) continue;
+        if (d.phys.blocked(camera.position, x.pos, 0.6, player.collider)) continue;
+        best = far;
+        liftable = x;
+      }
+    }
+    // con qualcuno in braccio si può solo lanciarlo o posarlo
+    if (lift.held) {
+      focus = null;
+      return;
+    }
     // la roba trascinata non copre quello che c'è dietro
     const held = grab.colliderHandle;
-    focus = loot.target(camera, player.collider, held === null ? undefined : (c) => c.handle === held);
+    focus = loot.target(
+      camera,
+      player.collider,
+      held === null ? undefined : (c) => c.handle === held,
+    );
+    // chi è a terra o ha le mani in alto viene prima della roba: lo si lega, o lo si stende da dietro
+    if (!isDay && !player.riding)
+      for (const c of residents.captives()) {
+        const dist = Math.hypot(c.pos.x - player.feet.x, c.pos.z - player.feet.z);
+        if (dist > 1.9 || !lookingAt(c.pos, 2.6)) continue;
+        // alle spalle: guarda da un'altra parte, verso chi gli punta l'arma
+        const to = Math.atan2(-(player.feet.x - c.pos.x), -(player.feet.z - c.pos.z));
+        const behind = Math.abs(wrapAngle(to - c.yaw)) > 1.7;
+        if (!c.down && behind && dist < 1.5 && c.aimer !== net.selfId) focus = { type: 'ko', apt: c.apt, point: c.pos };
+        else if (gear.equip.includes('scotch')) focus = { type: 'tie', apt: c.apt, point: c.pos };
+      }
+    if (!focus && !isDay && !player.riding)
+      for (const p of phones.working())
+        if (p.point.distanceToSquared(player.feet) < 9 && lookingAt(p.point, 2.1)) focus = { type: 'phone', apt: p.apt, point: p.point };
+    // trappole da disarmare e posti chiusi
+    if (!focus && !isDay && !player.riding) {
+      for (const t of traps.near(player.feet, 1.9)) {
+        if (!DISARM[t.kind]) continue;
+        const point = t.pos.clone().setY(t.pos.y + (t.kind === 'cane' ? 0.35 : 0.1));
+        if (!lookingAt(point, 2.5)) continue;
+        focus = { type: 'disarm', apt: t.apt, n: t.n, kind: t.kind, point };
+        break;
+      }
+      if (!focus)
+        for (const x of secrets.closed())
+          if (x.point.distanceToSquared(player.feet) < 9 && lookingAt(x.point, 2.2)) {
+            focus = { type: 'secret', apt: x.apt.id, kind: x.kind, point: x.point };
+            break;
+          }
+    }
     if (!focus && lookingAt(city.stashPoint, 2.4))
       focus = { type: 'stash', point: city.stashPoint };
     if (!focus && lookingAt(city.boardCenter, 3))
       focus = { type: 'board', point: city.boardCenter };
     if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
+    if (!focus && wardrobe && lookingAt(city.wardrobePoint, 2.4))
+      focus = { type: 'wardrobe', point: city.wardrobePoint };
+    if (!focus && !isDay && !player.riding)
+      for (const apt of loot.apartments()) {
+        if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;
+        const point = apt.hide.eye.clone().setY(apt.hide.eye.y - 0.25);
+        if (lookingAt(point, 2)) focus = { type: 'hide', apt, point };
+      }
+    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2.8))
+      focus = { type: 'trunk', point: car.trunkPoint() };
     if (!focus && !player.riding) {
       // la macchina è grossa: basta guardarla da vicino
       const c = car.position;
@@ -598,18 +1419,103 @@ export function createNight(d: NightDeps) {
     }
   }
 
+  /** cosa si sta facendo tenendo E premuto, quanto ci vuole e quanto rumore fa */
+  function holdJob(): { key: string; time(): number; noise: number; sound?(): void; done(): void } | null {
+    if (snared)
+      return {
+        key: 'tagliola',
+        time: () => (role === 'forte' || gear.equip.includes('pinze') ? 1.8 : 4.5),
+        noise: 2.5,
+        done() {
+          snared = false;
+          limp = 18;
+          sfx.snap();
+          toast('Libero. Ma la gamba fa un male cane.');
+        },
+      };
+    const f = focus;
+    if (f?.type === 'door' && sealed[f.apt.id]) return null;
+    if (f?.type === 'door')
+      return {
+        key: f.apt.id,
+        time() {
+          if (role === 'fred' && f.apt.lock === 1 && Math.random() < 0.12) {
+            toast('Fred spinge la porta. Era aperta.');
+            return 0.3;
+          }
+          return lockTime(f.apt.lock, role, lv('grimaldelli'), gear.equip.includes('piede'));
+        },
+        noise: role === 'scassinatore' ? 1.2 : role === 'forte' && f.apt.lock === 2 ? 9 : 3.5,
+        done: () => net.send({ t: 'open', door: f.apt.id }),
+      };
+    if (f?.type === 'secret' && canOpen(role, gear, f.kind)) {
+      const x = SECRETS[f.kind];
+      // chi ha sia l'abilità sia l'attrezzo fa prima
+      const both = role === x.role && gear.equip.includes(x.tool);
+      return {
+        key: `${f.apt}:${f.kind}`,
+        time: () => x.time * (both ? 0.6 : 1),
+        noise: x.noise,
+        done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
+      };
+    }
+    if (f?.type === 'disarm' && canDisarm(role, gear, f.kind)) {
+      const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 1.5 : 2.5;
+      return {
+        key: `${f.apt}:${f.n}`,
+        time: () => slow * (role === 'scassinatore' ? 0.7 : 1),
+        noise: 0.3,
+        done: () => net.send({ t: 'disarm', apt: f.apt, n: f.n }),
+      };
+    }
+    if (f?.type === 'tie')
+      return { key: `scotch:${f.apt}`, time: () => 2.6, noise: 0.4, sound: () => sfx.tape(), done: () => net.send({ t: 'tie', apt: f.apt }) };
+    if (f?.type === 'phone')
+      return { key: `telefono:${f.apt}`, time: () => 1, noise: 3, done: () => net.send({ t: 'smash', apt: f.apt }) };
+    return null;
+  }
+
+  // chi è in macchina sa se li ha addosso, se li ha persi di vista, se li ha seminati
+  let chased = false;
+  let chaseOff = 0;
+  function chaseHud() {
+    const p = player.riding && !arrested ? militia.pursuit() : null;
+    if (p) {
+      chased = true;
+      chaseOff = performance.now();
+      return `<br><b class="hot">${p === 'chase' ? 'LA MILIZIA VI INSEGUE' : 'NON VI VEDONO PIÙ: SPARITE!'}</b>`;
+    }
+    if (chased && performance.now() - chaseOff > 600) {
+      chased = false;
+      if (player.riding && !arrested) toast('Seminati! Ma girano ancora qui intorno: occhio ai fari.');
+    }
+    return '';
+  }
+
+  let ridingSince = 0;
   function promptText(): string {
+    if (hideout) return 'E · esci dall’armadio';
+    if (snared) return 'TIENI E · apri la tagliola';
+    if (!player.riding) ridingSince = 0;
+    else if (!ridingSince) ridingSince = performance.now();
+    // i comandi si leggono appena saliti, poi spariscono: coprivano il quadro (restano in COMANDI)
+    if (player.riding && performance.now() - ridingSince > 8000) return '';
     if (player.riding)
       return car.seatOf(net.selfId) === 0
-        ? 'W/S gas · A/D sterzo · SPAZIO freno a mano · H clacson · R raddrizza · V visuale · E scendi'
-        : 'E · scendi · V visuale';
+        ? `${car.auto ? 'W/S e vai: cambia da solo' : 'SHIFT su · Z giù di marcia'} · SPAZIO freno a mano · E scendi<br>T radio · F finestrino · V visuale · B sigaretta`
+        : `E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`;
     if (!focus) return '';
     switch (focus.type) {
+      case 'trunk':
+        if (!car.trunkOpen) return 'E · apri il baule';
+        return grab.held ? 'CLIC · butta nel baule · E molla' : 'E · chiudi il baule';
       case 'car':
         if (car.freeSeat() < 0) return 'La macchina è piena';
         return car.seats[0] ? 'E · sali (passeggero)' : 'E · guida la macchina';
       case 'door': {
         if (isDay) return 'Di giorno c’è gente in casa: si torna stanotte';
+        const left = sealed[focus.apt.id];
+        if (left) return `Sigilli della milizia: qui è morto qualcuno. ${left === 1 ? 'Ancora stanotte' : `Ancora ${left} notti`}`;
         const lock = focus.apt.lock;
         const what = lock === 0 ? 'socchiusa' : lock === 2 ? 'blindata' : 'chiusa';
         return `TIENI E · scassina (porta ${what})`;
@@ -624,6 +1530,29 @@ export function createNight(d: NightDeps) {
         return isDay
           ? 'E · lo Zio Tolea, il ricettatore: compra per la banda'
           : 'Lo Zio Tolea dorme';
+      case 'hide':
+        return 'E · nasconditi nell’armadio';
+      case 'wardrobe':
+        return 'E · armadio: vestiti, borse, attrezzi, armi';
+      case 'secret': {
+        const x = SECRETS[focus.kind];
+        return canOpen(role, gear, focus.kind)
+          ? `TIENI E · ${x.verb}`
+          : `${x.name}: serve ${TOOLS[x.tool].name.toLowerCase()} (o ${ROLE_INFO[x.role].name})`;
+      }
+      case 'ko':
+        return 'E · stendilo da dietro';
+      case 'tie':
+        return 'TIENI E · legalo con lo scotch';
+      case 'phone':
+        return 'TIENI E · spacca il telefono';
+      case 'disarm': {
+        const need = DISARM[focus.kind]!;
+        const name = TRAP_NAME[focus.kind];
+        if (canDisarm(role, gear, focus.kind))
+          return focus.kind === 'cane' ? 'TIENI E · fattelo amico' : `TIENI E · disarma: ${name}`;
+        return `Attento: ${name}. ${need === 'mani' ? '' : `Serve: ${TOOLS[need].name.toLowerCase()}`}`;
+      }
       case 'board':
         if (isDay) return 'E · lavagna: chi fa cosa stanotte, mappa e soffiate';
         return canClose()
@@ -638,9 +1567,16 @@ export function createNight(d: NightDeps) {
   let warned = 0;
   const two = (n: number) => String(n).padStart(2, '0');
 
+  let wasLifting = false;
   let walked = 0;
   let barkIn = 8;
   const lastFeet = new THREE.Vector3().copy(city.spawns[0]!);
+  // chi è già a terra (per chi arriva a notte iniziata)
+  if (!isDay)
+    for (const [key, s] of Object.entries(net.world.bodies)) {
+      lift.onBody(key, s, '');
+      if (s.dead) bleedOut(key, s.pos, true);
+    }
   sfx.beep();
   d.glitch(isDay ? 0.5 : 0.9);
   if (!isDay) toast('Si esce. Occhio ai vicini.');
@@ -651,10 +1587,19 @@ export function createNight(d: NightDeps) {
   const bar = $('progress');
   const barFill = bar.firstElementChild as HTMLElement;
   const osd = $('loot-osd');
+  const hud = createHud();
+  /** fino a quando lampeggia la cornetta dopo che qualcuno ha chiamato */
+  let calledUntil = 0;
+  const stealth = $('stealth');
+  const stealthMark = stealth.querySelector('b')!;
+  const stealthFill = stealth.querySelector('i')!;
+  const stealthArrow = stealth.querySelector('span')!;
   cross.classList.add('on');
 
   return {
     player,
+    /** l'inventario aperto si disegna sopra il gioco, sotto il filtro VHS */
+    overlay: (r: THREE.WebGLRenderer) => inv.render(r),
     /** ora del giorno sull'orologio della videocamera (decimale) */
     get hour() {
       return hour;
@@ -666,10 +1611,12 @@ export function createNight(d: NightDeps) {
     },
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
-      return invOpen || arrested;
+      return invOpen || arrested || askOpen || !!wardrobe?.isOpen;
     },
     closeUi() {
       if (invOpen) setInv(false);
+      setAsk(false);
+      setWardrobe(false);
     },
     setEnabled(on: boolean) {
       enabled = on;
@@ -677,12 +1624,28 @@ export function createNight(d: NightDeps) {
       if (!on) holdE = false;
     },
 
-    lights: militia.lights as PointLight[],
+    get lights() {
+      return [...(militia.lights as PointLight[]), ...residents.lights, ...gunfx.lights];
+    },
     update(dt: number, t: number) {
       for (const g of ragdolls) {
-        g.t += dt;
-        g.r.update();
+        // finché è ancora a terra (in braccio, o lanciato) il suo ragdoll resta
+        const lying = others.some((p) => p.id === g.id && p.down && !p.arrested);
+        if (!lying || g.t < (g.life ?? 8) - 0.3) g.t += dt;
+        g.r.update(dt);
       }
+      // chi è in braccio al Forte: più in basso degli occhi, dalla parte della spalla destra
+      camera.getWorldDirection(holdDir);
+      holdAt.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).multiplyScalar(0.42).add(camera.position).addScaledVector(holdDir, 1.1);
+      holdAt.y = Math.max(holdAt.y - 0.15, player.feet.y + 1.2);
+      if (lift.held) {
+        // mai oltre il muro che si ha davanti: lasciato lì in mezzo, finirebbe fuori dal palazzo
+        const reach = holdAt.clone().sub(camera.position);
+        const len = reach.length();
+        const wall = d.phys.rayHit(camera.position, reach.divideScalar(len), len + 0.4, player.collider, true);
+        if (wall) holdAt.copy(camera.position).addScaledVector(reach, Math.max(0.15, wall.point.distanceTo(camera.position) - 0.4));
+      }
+      lift.pre(dt, holdAt);
       // i ragdoll degli altri restano un po' a terra, poi se li portano via
       for (const g of [...ragdolls]) {
         if (g.id !== net.selfId && g.t > (g.life ?? 8)) {
@@ -697,11 +1660,12 @@ export function createNight(d: NightDeps) {
       // in macchina o no: lo decide il server (i posti)
       const mySeat = car.seatOf(net.selfId);
       if (mySeat >= 0 && !arrested && !player.riding && performance.now() > exitUntil) startRide();
-      if (mySeat < 0 && player.riding) {
+      if (mySeat < 0 && player.riding && !hideout) {
         player.setRide(null);
         view.visible = true;
       }
-      car.controls = enabled && !invOpen && !mapOn && !arrested && mySeat === 0;
+      car.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && mySeat === 0;
+      car.cabin = enabled && !askOpen && !invOpen && !mapOn && !arrested && mySeat >= 0 && player.riding;
       for (let i = 1; i < subs; i++) {
         car.preStep(dt / subs);
         d.phys.world.step();
@@ -709,7 +1673,10 @@ export function createNight(d: NightDeps) {
       car.preStep(dt / subs);
       if (arrested) {
         d.phys.world.step();
+        lift.post(dt);
+        idleHomes(dt, t);
         updateSpectator(dt);
+        updateShots(dt);
         remotes.update(dt);
         loot.update(dt);
         updateClock();
@@ -720,11 +1687,17 @@ export function createNight(d: NightDeps) {
         // guardi il tuo pupazzo a terra, poi ti rialzi dove sei finito
         d.phys.world.step();
         grab.afterStep(dt);
-        down.t += dt;
-        down.rag.update();
+        if (!lift.isLifted(bodyKey('compagno', net.selfId))) down.t += dt;
+        down.rag.update(dt);
+        lift.post(dt);
+        idleHomes(dt, t);
         const h = down.rag.head.position;
         camera.position.lerp(downCam.set(h.x + 1.5, h.y + 1.7, h.z + 1.5), Math.min(1, dt * 6));
         camera.lookAt(h);
+        const b = down.rag.torso;
+        net.sendMove([b.x, b.y - 0.3, b.z], player.yaw, null, undefined, { down: true });
+        setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
+        updateShots(dt);
         if (down.t > DOWN_TIME) getUp();
         remotes.update(dt);
         loot.update(dt);
@@ -732,6 +1705,100 @@ export function createNight(d: NightDeps) {
         return;
       }
       checkHits();
+      checkTrips(dt);
+      const clock = (performance.now() - nightT0) / 1000;
+      if (!isDay && !arrested && (!player.riding || hideout)) {
+        // abitanti in piedi: chi colpisce me
+        const people = [
+          ...others
+            .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
+            .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) })),
+          ...(down || hideout ? [] : [{ id: net.selfId, pos: player.feet.clone() }]),
+        ];
+        const eyePos = camera.getWorldPosition(new THREE.Vector3());
+        const ev = residents.update(
+          dt,
+          t,
+          clock,
+          people,
+          down
+            ? null
+            : {
+                id: net.selfId,
+                feet: player.feet,
+                eye: eyePos,
+                look: camera.getWorldDirection(new THREE.Vector3()),
+                crouching: player.crouching,
+                torch: player.torch,
+                moving: player.moving,
+                running: player.running,
+                hidden: !!hideout,
+                gun: !!view.weapon && !hideout,
+              },
+        );
+        for (const apt of ev.spotted) net.send({ t: 'spot', apt, at: feetPos() });
+        for (const apt of ev.suspected) net.send({ t: 'suspect', apt, at: feetPos() });
+        for (const apt of ev.aimed) net.send({ t: 'aim', apt });
+        for (const l of ev.lines) toast(l);
+        if (ev.hit) {
+          if (ev.hit.kind === 'nonno') toast('Il nonno ti ha preso a scopate!');
+          else toast(ev.hit.fall ? 'L’ubriaco ti ha steso.' : 'L’ubriaco ti ha centrato. Barcolli.');
+          if (ev.hit.fall) fallMe(ev.hit.push);
+          makeNoise(8);
+        }
+        // trappole sotto i miei piedi, e i cani
+        const tr = traps.update(
+          dt,
+          down || hideout ? null : { pos: player.feet, crouching: player.crouching, running: player.running },
+          people.map((p) => (p.id === net.selfId ? player.feet : p.pos)),
+        );
+        if (tr.tripped) {
+          tripCool = 0;
+          fallMe(new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).multiplyScalar(4).setY(1.5));
+        }
+        if (tr.shocked) {
+          sfx.zap(feetPos());
+          d.glitch(0.9);
+          toast('LA SCOSSA! Un filo scoperto nella pozzanghera.');
+          fallMe(new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(3).setY(2));
+        }
+        if (tr.snared) {
+          snared = true;
+          d.glitch(0.9);
+          toast('SNAP! Una tagliola per orsi. Tieni E per aprirla.');
+          makeNoise(7);
+        }
+        if (tr.pinched) {
+          limp = Math.max(limp, 6);
+          d.glitch(0.5);
+          toast('SNAP! Una trappola per topi. Zoppichi, e ti hanno sentito.');
+        }
+        if (tr.bitten) {
+          toast('Il cane ti azzanna i pantaloni!');
+          if (inv.spill(1.4)) toast('E ti è caduta della roba.');
+          makeNoise(6);
+        }
+        // la torcia puntata in faccia a chi dorme lo sveglia piano piano
+        const look = camera.getWorldDirection(new THREE.Vector3());
+        for (const s of residents.sleepers()) {
+          if (s.up || !player.torch || !s.inside(player.feet)) continue;
+          const to = s.head.clone().sub(camera.position);
+          const dist = to.length();
+          if (dist < 6 && to.normalize().dot(look) > 0.93)
+            torchGlare.set(s.apt.id, (torchGlare.get(s.apt.id) ?? 0) + dt * 1.5);
+        }
+        // lo Scassinatore fiuta le trappole appena entra
+        if (role === 'scassinatore')
+          for (const a of loot.apartments()) {
+            if (sniffed.has(a.id) || !a.bounds.containsPoint(player.feet.clone().setY(player.feet.y + 0.5)))
+              continue;
+            sniffed.add(a.id);
+            const found = traps.inApt(a.id);
+            if (found.length) toast(`Occhio, trappole: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`);
+          }
+      } else if (!isDay) {
+        idleHomes(dt, t);
+      }
       // la roba trascinata: la molla tira verso un punto davanti alla videocamera
       player.ignore.clear();
       if (grab.colliderHandle !== null) player.ignore.add(grab.colliderHandle);
@@ -739,8 +1806,13 @@ export function createNight(d: NightDeps) {
       holdAt.copy(camera.position).addScaledVector(holdDir, 1.5);
       holdAt.y = Math.max(holdAt.y, player.feet.y + 0.25);
       grab.update(dt, holdAt, role === 'forte' ? 1.5 : 1);
+      player.crowd.length = 0;
+      player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
       player.update(dt, t);
       grab.afterStep(dt);
+      lift.post(dt);
+      wardrobe?.update(dt);
+      updateShots(dt);
       if (player.riding && chase) {
         // visuale da fuori: dietro e sopra la macchina
         const c = car.position;
@@ -767,21 +1839,30 @@ export function createNight(d: NightDeps) {
       lastFeet.copy(f);
       if (walked > 0.75) {
         walked = 0;
-        if (!player.riding) sfx.step(f.y > 0.4 || inBase(feetPos()));
+        if (!player.riding && !player.crouching) sfx.step(city.inBuilding(f.x, f.z));
       }
       updateMap(dt, t);
       // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
       if (player.moving) {
-        const indoor = f.y > 0.4 || city.inBuilding(f.x, f.z);
+        const indoor = city.inBuilding(f.x, f.z);
         const running = player.running;
-        const shoes = [1, 0.6, 0.4, 0.25][lv('scarpe')] ?? 1;
-        makeNoise(dt * shoes * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0));
+        const shoes = [1, 0.6, 0.4, 0.25][gear.suole] ?? 1;
+        const sneak = player.crouching ? 0.15 : 1;
+        makeNoise(dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0));
       }
       noiseSendIn -= dt;
       if (noiseSendIn <= 0) {
         noiseSendIn = 0.5;
         if (noise > 0.05 && !isDay && !inBase(feetPos()))
           net.send({ t: 'noise', pos: feetPos(), amount: noise });
+        // quanto di questo rumore (più la torcia in faccia) arriva a chi dorme qui vicino
+        if (!isDay && !arrested)
+          for (const s of residents.sleepers()) {
+            const amount = noise * hearing(s, player.feet) + (torchGlare.get(s.apt.id) ?? 0);
+            if (amount > 0.02) net.send({ t: 'disturb', apt: s.apt.id, amount });
+          }
+        torchGlare = new Map();
+        loud = noise;
         noise = 0;
       }
       setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
@@ -792,30 +1873,37 @@ export function createNight(d: NightDeps) {
         const a = Math.random() * Math.PI * 2;
         sfx.bark([f.x + Math.cos(a) * 70, 0, f.z + Math.sin(a) * 70]);
       }
-      view.update(dt, player.feet, player.yaw, player.moving);
+      let room = 9;
+      if (view.weapon) {
+        camera.getWorldPosition(gunAt).add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
+        room = d.phys.ray(gunAt, camera.getWorldDirection(gunSide), 1.3, player.collider);
+      }
+      view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room);
       remotes.update(dt);
       loot.update(dt);
-      net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null);
+      net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null, grab.heldPose, {
+        crouch: player.crouching,
+        torch: player.torch,
+        hidden: !!hideout,
+        weapon: view.weapon ?? undefined,
+        smoke: smokeLeft > 0,
+        lift: lift.heldPos,
+      });
+      if (!!lift.held !== wasLifting) {
+        wasLifting = !!lift.held;
+        refreshCarry();
+      }
 
       updateFocus();
-      // scasso: si tiene premuto E guardando la porta
-      if (holdE && focus?.type === 'door' && !isDay && !mapOn) {
-        const apt = focus.apt;
-        if (picking?.apt !== apt.id) {
-          let time = lockTime(apt.lock, role, lv('grimaldelli'));
-          if (role === 'fred' && apt.lock === 1 && Math.random() < 0.12) {
-            time = 0.3;
-            toast('Fred spinge la porta. Era aperta.');
-          }
-          picking = { apt: apt.id, time, done: 0 };
-        }
+      // si tiene premuto E: tagliola da aprire, porta, posto chiuso, trappola da disarmare
+      const job = holdE && !mapOn && !isDay ? holdJob() : null;
+      if (job) {
+        if (picking?.key !== job.key) picking = { key: job.key, time: job.time(), done: 0 };
         picking.done += dt;
-        if (Math.random() < dt * 7) sfx.pickClick();
-        makeNoise(
-          dt * (role === 'scassinatore' ? 1.2 : role === 'forte' && apt.lock === 2 ? 9 : 3.5),
-        );
+        if (Math.random() < dt * (job.sound ? 3 : 7)) (job.sound ?? sfx.pickClick)();
+        makeNoise(dt * job.noise);
         if (picking.done >= picking.time) {
-          net.send({ t: 'open', door: apt.id });
+          job.done();
           picking = null;
           holdE = false;
         }
@@ -825,21 +1913,61 @@ export function createNight(d: NightDeps) {
       if (picking) barFill.style.width = `${Math.min(100, (picking.done / picking.time) * 100)}%`;
 
       cross.classList.toggle('hot', !!focus);
-      cross.classList.toggle('on', enabled && !mapOn);
-      prompt.textContent = invOpen || mapOn || !enabled ? '' : promptText();
+      cross.classList.toggle('on', enabled && !mapOn && !wardrobe?.isOpen);
+      const hint = lift.held ? 'CLIC · lancia · R posa' : liftable ? (lift.wait > 0 ? `Fiatone: ${Math.ceil(lift.wait)} s` : `R · ${liftLine(liftable.key)}`) : '';
+      prompt.innerHTML = invOpen || mapOn || !enabled || wardrobe?.isOpen ? '' : [promptText(), hint].filter(Boolean).join('<br>');
 
-      const here = inBase(feetPos());
       osd.innerHTML = isDay
-        ? `CASSA ${net.lobby.gang.money} L${here ? '<br>[ GARAGE ]' : ''}<br>M · MAPPA`
-        : `${inv.count() ? `ADDOSSO ${inv.value()} L<br>` : ''}BASE ${net.world.stashValue} L${here ? '<br>[ GARAGE ]' : ''}<br>${alarmBar()}`;
+        ? `<span>CASSA</span> ${net.lobby.gang.money} L`
+        : `${inv.count() ? `<span>ADDOSSO</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
+      prompt.classList.toggle('low', player.riding && !hideout);
+      hud.car(
+        enabled && mySeat === 0 && player.riding && !mapOn
+          ? { gear: car.gearName, kmh: Math.abs(car.speed) * 3.6, revs: car.revs, auto: car.auto, radio: car.radio ? RADIO_NAMES[car.radio]! : '' }
+          : null,
+      );
+      hud.update(
+        isDay || !enabled
+          ? null
+          : {
+              noise: Math.min(1, loud / 5),
+              alarm: alarm / ALARM_CALL,
+              calling: residents.calling() ? 'now' : performance.now() < calledUntil ? 'done' : null,
+              cops: militia.positions().length,
+              stance: player.riding || down ? null : player.crouching ? 'crouch' : 'stand',
+              torch: player.torch,
+              limp: limp > 0 || snared,
+              gun: view.weapon && !player.riding ? { kind: view.weapon, loaded: view.weapon === 'fucile' ? barrels : ammo.pistola, spare: view.weapon === 'fucile' ? ammo.fucile - barrels : 0, clip: WEAPONS[view.weapon].clip } : null,
+              skill: player.riding || down || arrested ? null : skillNow(),
+            },
+      );
+      updateStealth();
       updateClock();
     },
     dispose() {
       disposeAll();
     },
+    isLifted: lift.isLifted,
     /** per i test da console */
     debug: {
+      lift,
+      shotTargets,
+      gunfx,
       inv,
+      residents,
+      traps,
+      secrets,
+      phones,
+      gear,
+      fallMe,
+      fire,
+      view,
+      get snared() {
+        return snared;
+      },
+      hold(on: boolean) {
+        holdE = on;
+      },
       get focus() {
         return focus;
       },
@@ -852,14 +1980,32 @@ export function createNight(d: NightDeps) {
     },
   };
 
-  function alarmBar() {
-    const n = Math.round((Math.min(alarm, ALARM_CALL) / ALARM_CALL) * 8);
-    const cops = militia.positions().length;
-    return `VICINI ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}${cops ? `<br><span class="cops">MILIZIA ×${cops}</span>` : ''}`;
+  /** abitanti, cani e trappole quando non mi vedono e non ne faccio scattare: a terra, preso, in macchina */
+  function idleHomes(dt: number, t: number) {
+    if (isDay) return;
+    const people = others
+      .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
+      .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
+    residents.update(dt, t, (performance.now() - nightT0) / 1000, people, null);
+    traps.update(dt, null, people.map((p) => p.pos));
+  }
+
+  /** il punto di domanda che si riempie mentre qualcuno si accorge di te, con la freccia verso di lui */
+  function updateStealth() {
+    const w = isDay ? null : residents.watcher();
+    stealth.classList.toggle('on', !!w);
+    if (!w) return;
+    const sure = w.aware >= 1 || w.chasing;
+    stealth.classList.toggle('sure', sure);
+    stealthMark.textContent = sure ? '!' : '?';
+    stealthFill.style.height = `${Math.round(w.aware * 100)}%`;
+    const a = Math.atan2(w.pos.x - player.feet.x, -(w.pos.z - player.feet.z)) + player.yaw;
+    stealthArrow.style.transform = `rotate(${a}rad)`;
   }
 
   function updateSpectator(dt: number) {
     arrestT += dt;
+    hud.update(null);
     const mine = ragdolls.find((g) => g.id === net.selfId);
     const alive = others.filter((p) => !p.arrested && p.id !== net.selfId && p.pos[1] > -50);
     if (arrestT < 4 || !alive.length) {
@@ -881,10 +2027,9 @@ export function createNight(d: NightDeps) {
       camera.position.lerp(want, Math.min(1, dt * 4));
       camera.lookAt(p.pos[0], p.pos[1] + 1.2, p.pos[2]);
       $('arrest-sub').textContent =
-        `Guardi ${p.name} · SPAZIO cambia · cauzione all'alba: ${BAIL} lei`;
+        `Guardi ${p.name} · SPAZIO cambia · all'alba: ${deadMe ? `funerale, ${FUNERAL}` : `cauzione, ${BAIL}`} lei`;
     }
     setListener(camera.position.x, camera.position.y, camera.position.z, 0);
-    $('status').textContent = '';
     prompt.textContent = '';
     cross.classList.remove('on');
   }
@@ -892,9 +2037,18 @@ export function createNight(d: NightDeps) {
   function updateMap(dt: number, t: number) {
     mapUp += ((mapOn ? 1 : 0) - mapUp) * Math.min(1, dt * 10);
     handMap.group.visible = mapUp > 0.02;
-    handMap.group.position.y = -0.6 + mapUp * 0.56;
+    handMap.group.position.y = -0.7 + mapUp * 0.69;
+    const notes = mapOn && enabled;
+    if (notes !== notesOn) {
+      notesOn = notes;
+      if (notes) mapNotes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
+      mapNotes.classList.toggle('hidden', !notes);
+    }
     // con la mappa aperta si cammina piano
-    player.mods.walk = carryWalk * (mapOn ? 0.6 : 1);
+    limp = Math.max(0, limp - dt);
+    player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1);
+    player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || role === 'forte');
+    player.mods.jump = !snared;
     if (!handMap.group.visible) return;
     const f = player.feet;
     handMap.update(
@@ -908,6 +2062,7 @@ export function createNight(d: NightDeps) {
             color: p.role ? ROLE_COLOR[p.role] : [0.5, 0.5, 0.5],
           })),
         cops: lv('radio') >= 2 ? militia.positions().map((p) => ({ x: p.x, z: p.z })) : [],
+        car: { x: car.position.x, z: car.position.z, yaw: car.yaw },
         tips: tips.map((x) => x.apt.doorCenter),
       },
       t,
@@ -923,7 +2078,6 @@ export function createNight(d: NightDeps) {
       hour = m / 60;
       $('clock').innerHTML =
         `SEP 14 1996<br>${two(Math.floor(m / 60))}:${two(Math.floor(m % 60))}:${two(Math.floor((m * 60) % 60))}`;
-      $('status').textContent = `compagni: ${remotes.count}`;
       return;
     }
     // orologio della videocamera: dalle 01:00 all'alba
@@ -941,25 +2095,37 @@ export function createNight(d: NightDeps) {
       warned = 2;
       toast('ALBA IMMINENTE: chi non è alla base perde quello che porta!');
     }
-    if (!arrested) $('status').textContent = `compagni: ${remotes.count}`;
   }
 
   function disposeAll() {
     abort.abort();
     car.controls = false;
-    if (player.riding) {
+    if (player.riding && !hideout) {
       car.flush();
       net.send({ t: 'seat', seat: null });
     }
     militia.dispose();
+    residents.dispose();
+    stealth.classList.remove('on');
+    $('closet').classList.remove('on');
+    traps.dispose();
+    secrets.dispose();
+    phones.dispose();
+    gunfx.dispose();
+    hud.dispose();
+    for (const f of flashes) d.scene.remove(f.obj);
     for (const g of ragdolls) g.r.dispose();
     down?.rag.dispose();
     ragdolls.length = 0;
     $('arrest').classList.add('hidden');
     off();
-    invOpen = false;
+    invOpen = askOpen = false;
     $('inv').classList.add('hidden');
-    camera.remove(handMap.group);
+    document.body.classList.remove('bags');
+    ask.classList.add('hidden');
+    mapNotes.classList.add('hidden');
+    camera.remove(handMap.group, cig.group);
+    prompt.classList.remove('low');
     handMap.dispose();
     if (!arrested) {
       player.dispose();
@@ -981,13 +2147,31 @@ const SHOUTS = [
   'Un cane abbaia, poi un uomo: «Zitto, Bobik!»',
   'Una nonna: «Ladri! Ladri! ...o è il gatto?»',
 ];
+const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = {
+  dog: 'Un guaito, e poi silenzio.',
+  resident: 'Morto. Domani la milizia mette i sigilli.',
+  walker: 'Era solo un passante. Era.',
+  player: 'Era uno dei nostri!',
+  cop: 'Milizia a terra!',
+  stray: 'Un guaito nel buio. Povero randagio.',
+  tanti: 'Giù tutti. Come birilli.',
+};
+const LIFT_LINES: Record<string, string> = {
+  casa: 'sollevalo',
+  cane: 'solleva il cane',
+  randagio: 'solleva il randagio',
+  passante: 'solleva il passante',
+  milite: 'solleva il miliziano',
+  compagno: 'solleva il compagno',
+};
+const liftLine = (key: string) => LIFT_LINES[bodyOfKey(key).kind] ?? 'sollevalo';
 const DAY_DOORS = [
   'Di giorno no: la signora del terzo piano vede tutto.',
   'C’è qualcuno in casa: si sente la radio.',
   'Un bambino ti fissa dalle scale. Meglio stanotte.',
 ];
 /** il seme del bottino della notte numero n (come lo calcola il server) */
-const lootSeedFor = (nights: number) => CITY_SEED * 31 + nights;
+const lootSeedFor = (gang: GangState) => nightSeed(CITY_SEED, gang.nights, rankOf(gang));
 const pickLine = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;
 
 export type Night = ReturnType<typeof createNight>;

@@ -1,0 +1,414 @@
+import * as THREE from 'three';
+import { REUSABLE_TRAPS, hashSeed, mulberry32, rollApartment, trapKey, type TrapKind } from '@game/shared';
+import { assetMesh } from '../assets';
+import { sfx } from '../audio/sfx';
+import type { Ragdoll } from './ragdoll';
+import { DOG_FLY } from './streetBodies';
+import type { ApartmentInfo, AptPoint } from '../world/apartment';
+
+// Trappole fatte in casa contro i ladri. Quali ci sono lo decide il bottino della notte, dove stanno
+// cambia ogni notte (placeTraps, stesso seme per tutti); scattano col proprio giocatore (ognuno controlla
+// sé) e il server le segna come scattate per tutti. Ognuna si chiama col suo numero nella lista di
+// rollApartment (trapKey): di trappole per topi e cocci in una casa ce ne può essere più d'una.
+// - bottiglie all'ingresso o in una porta: si rovesciano; accovacciati si scansano, se non ci si va contro;
+// - filo coi barattoli in una porta: scatta comunque, di corsa ti fa anche cadere;
+// - assi che scricchiolano: più chiare, coi chiodi alzati, più d'una per casa; accovacciati tacciono;
+// - cocci di vetro: scricchiolano ogni volta, accovacciati la metà;
+// - filo scoperto nella pozzanghera: la scossa ti stende;
+// - trappola per topi: per terra davanti alla roba (SNAP, e zoppichi) o nascosta sui mobili: rovistando
+//   lì vicino ci si prende le dita;
+// - cane: se ti sente arrivare abbaia e sveglia tutti.
+// - tagliola per orsi: ti tiene per la gamba finché non la apri, poi zoppichi;
+// - mina: lampeggia e fa bip sempre più in fretta se ti avvicini; chi la pesta non torna a casa.
+// Fili, cocci, assi, pozzanghere, tagliole e mine si possono anche saltare. Con l'attrezzo giusto (o se
+// sei lo Scassinatore) si disarmano: chi può lo dice canDisarm in shared/src/gear.ts.
+
+const flatDist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** dove stanno stanotte le trappole di una casa: per ogni numero della lista, uno o più posti */
+export function placeTraps(apt: ApartmentInfo, kinds: TrapKind[], lootSeed: number): (AptPoint & { top?: boolean })[][] {
+  const rnd = mulberry32(hashSeed(lootSeed, apt.id + '/trappole'));
+  rnd();
+  const pick = <T,>(a: T[]) => a.splice(Math.floor(rnd() * a.length), 1)[0]!;
+  const entry = apt.marks.entry.pos;
+  const used: THREE.Vector3[] = [];
+  const out: (AptPoint & { top?: boolean })[][] = kinds.map(() => []);
+  const doors = [...apt.doors];
+  const take = (n: number, at: AptPoint & { top?: boolean }) => {
+    out[n]!.push(at);
+    if (!at.top) used.push(at.pos);
+  };
+  /** un punto a caso del giro, lontano dalle altre trappole e dall'ingresso */
+  const onPath = (gap: number, wish?: THREE.Vector3) => {
+    const ok = apt.path.filter((p) => flatDist(p, entry) > 1.1 && used.every((q) => flatDist(p, q) > gap));
+    const from = ok.length ? ok : [...apt.path];
+    const p = wish ? from.reduce((a, b) => (flatDist(b, wish) < flatDist(a, wish) ? b : a)) : pick([...from]);
+    const pos = p.clone();
+    if (wish) pos.add(new THREE.Vector3(wish.x - p.x, 0, wish.z - p.z).clampLength(0, 0.12));
+    else pos.add(new THREE.Vector3((rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 0.3));
+    return { pos, yaw: rnd() * Math.PI * 2 };
+  };
+  const each = (kind: TrapKind, f: (n: number) => void) => kinds.forEach((k, n) => k === kind && f(n));
+  // prima quelle che hanno bisogno di un posto preciso
+  each('barattoli', (n) => take(n, pick(doors)));
+  each('bottiglie', (n) => take(n, doors.length && rnd() < 0.4 ? pick(doors) : apt.marks.entry));
+  each('cane', (n) => take(n, apt.marks.dog));
+  // mina e tagliola hanno due posti con lo spazio per girarci attorno: se li scambiano
+  const big = rnd() < 0.5 ? [apt.marks.mine, apt.marks.snare] : [apt.marks.snare, apt.marks.mine];
+  each('mina', (n) => take(n, big.pop()!));
+  each('tagliola', (n) => take(n, big.pop()!));
+  each('corrente', (n) => take(n, onPath(1)));
+  each('vetri', (n) => take(n, onPath(0.9)));
+  // davanti alla roba, dove si mette il piede; una su quattro invece sta fra i soprammobili
+  const spots = apt.spots.filter((s) => s.kind !== 'carpet');
+  const tops = spots.filter((s) => s.kind === 'surface');
+  each('topi', (n) => {
+    if (rnd() < 0.25 && tops.length) {
+      const s = pick(tops);
+      const side = rnd() < 0.5 ? -0.2 : 0.2;
+      // di fianco alla roba: i modellini guardano verso +z del loro posto
+      const pos = s.pos.clone().add(new THREE.Vector3(Math.cos(s.yaw) * side, 0, -Math.sin(s.yaw) * side));
+      take(n, { pos, yaw: rnd() * 6, top: true });
+    } else take(n, onPath(0.6, spots.length ? pick(spots).pos : undefined));
+  });
+  each('parquet', (n) => {
+    for (let i = 0; i < 4; i++) take(n, onPath(0.75));
+  });
+  return out;
+}
+const MODEL: Record<TrapKind, [string, string | undefined, string | undefined]> = {
+  bottiglie: ['trappola-bottiglie', 'in-piedi', 'cadute'],
+  barattoli: ['trappola-barattoli', 'teso', 'scattato'],
+  parquet: ['asse-che-scricchiola', undefined, undefined],
+  topi: ['trappola-topi', 'armata', 'scattata'],
+  cane: ['cane', undefined, undefined],
+  vetri: ['trappola-vetri', undefined, undefined],
+  corrente: ['trappola-corrente', 'attivo', 'bruciato'],
+  tagliola: ['tagliola', 'aperta', 'scattata'],
+  mina: ['mina', 'armata', 'esplosa'],
+};
+export const TRAP_NAME: Record<TrapKind, string> = {
+  bottiglie: 'bottiglie dietro la porta',
+  barattoli: 'un filo coi barattoli',
+  parquet: 'assi che scricchiolano',
+  topi: 'una trappola per topi',
+  cane: 'un cane',
+  vetri: 'cocci di vetro per terra',
+  corrente: 'un filo della luce scoperto',
+  tagliola: 'una tagliola per orsi',
+  mina: 'UNA MINA',
+};
+
+interface Trap {
+  apt: ApartmentInfo;
+  /** numero nella lista della casa */
+  n: number;
+  kind: TrapKind;
+  /** sta su un mobile: la si prende con le mani, non coi piedi */
+  top: boolean;
+  at: AptPoint;
+  /** assi e cocci: ci sto sopra (suonano quando ci si mette il piede, non mentre ci si sta) */
+  under: boolean;
+  obj: THREE.Object3D;
+  sprung: boolean;
+  /** già mandato al server, in attesa */
+  sent: boolean;
+  barkFor: number;
+  barkIn: number;
+  /** cane steso (o morto, o in braccio al Forte): al suo posto c'è il ragdoll */
+  down: Ragdoll | null;
+  biteIn: number;
+  /** disarmata, o cane amico (salame) */
+  off: boolean;
+  led: THREE.Object3D | undefined;
+  beepIn: number;
+}
+
+export interface TrapEvents {
+  /** il filo dei barattoli preso di corsa: si cade */
+  tripped: boolean;
+  /** il cane mi ha addentato i pantaloni */
+  bitten: boolean;
+  /** ho preso la scossa */
+  shocked: boolean;
+  /** la tagliola mi ha preso la gamba */
+  snared: boolean;
+  /** la trappola per topi mi ha preso il piede */
+  pinched: boolean;
+}
+
+export function createTraps(
+  scene: THREE.Scene,
+  apartments: ApartmentInfo[],
+  lootSeed: number,
+  trigger: (apt: string, n: number) => void,
+  /** un cane che cade */
+  limp: (feet: THREE.Vector3, yaw: number, push: THREE.Vector3) => Ragdoll,
+) {
+  const list: Trap[] = [];
+  const make = (kind: TrapKind, sprung: boolean) => {
+    const [id, armed, done] = MODEL[kind];
+    return assetMesh(id, { variant: sprung ? done : armed, scale: kind === 'topi' ? 1.35 : 1 });
+  };
+  const put = (t: Trap) => {
+    t.obj.position.copy(t.at.pos);
+    t.obj.rotation.y = t.at.yaw;
+    scene.add(t.obj);
+  };
+  for (const apt of apartments) {
+    const kinds = rollApartment(lootSeed, apt.id).traps;
+    const places = placeTraps(apt, kinds, lootSeed);
+    for (const { kind, n, at } of kinds.flatMap((kind, n) => places[n]!.map((at) => ({ kind, n, at })))) {
+      const m = make(kind, false);
+      const t: Trap = {
+        apt,
+        n,
+        kind,
+        top: !!at.top,
+        at,
+        under: false,
+        obj: m.group,
+        led: m.tags['led'],
+        beepIn: 0,
+        off: false,
+        sprung: false,
+        sent: false,
+        barkFor: 0,
+        barkIn: 0,
+        down: null,
+        biteIn: 2,
+      };
+      put(t);
+      list.push(t);
+    }
+  }
+  const find = (apt: string, n: number) => list.find((t) => t.apt.id === apt && t.n === n);
+  const dogOf = (apt: string) => list.find((t) => t.apt.id === apt && t.kind === 'cane');
+  const fire = (t: Trap) => {
+    if (t.sprung || t.sent) return;
+    t.sent = true;
+    trigger(t.apt.id, t.n);
+  };
+  const flat = new THREE.Vector3();
+  const inApt = (t: Trap, p: THREE.Vector3) => {
+    const b = t.apt.bounds;
+    return p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z && p.y > b.min.y - 0.5 && p.y < b.max.y;
+  };
+
+  return {
+    /** trappole in un appartamento (per lo Scassinatore che se ne accorge) */
+    inApt: (apt: string) => [...new Set(list.filter((t) => t.apt.id === apt && !t.sprung && !t.off).map((t) => t.kind))],
+    /** scattata (dal server, anche per chi l'ha fatta scattare) */
+    spring(apt: string, n: number, at?: [number, number, number], quiet = false) {
+      const t = find(apt, n);
+      if (!t) return;
+      const kind = t.kind;
+      if (REUSABLE_TRAPS.includes(kind)) {
+        if (at) (kind === 'vetri' ? sfx.glass : sfx.creak)(at);
+        return;
+      }
+      if (t.sprung) return;
+      t.sprung = true;
+      const p: [number, number, number] = [t.obj.position.x, t.obj.position.y + 0.3, t.obj.position.z];
+      if (kind === 'cane') {
+        if (t.down) return;
+        t.barkFor = 40;
+        t.barkIn = 0;
+      } else {
+        scene.remove(t.obj);
+        t.obj = make(kind, true).group;
+        t.led = undefined;
+        put(t);
+      }
+      if (kind === 'bottiglie' || kind === 'barattoli') sfx.crash(p, kind === 'bottiglie' ? 0.8 : 0.6);
+      else if (kind === 'corrente') sfx.zap(p);
+      else if (kind === 'topi') sfx.mouseTrap(p);
+      else if (kind === 'tagliola') sfx.snap(p);
+      else if (kind === 'mina' && !quiet) sfx.explosion(p);
+    },
+    apply(sprung: string[]) {
+      for (const s of sprung) {
+        const i = s.lastIndexOf(':');
+        this.spring(s.slice(0, i), Number(s.slice(i + 1)), undefined, true);
+      }
+    },
+    /** disarmata (dal server): il modello resta lì, innocuo; il cane diventa un amico */
+    disarm(apt: string, n: number) {
+      for (const t of list) {
+        if (t.apt.id !== apt || t.n !== n || t.off) continue;
+        const kind = t.kind;
+        t.off = t.sprung = true;
+        t.barkFor = 0;
+        if (kind === 'cane') continue;
+        scene.remove(t.obj);
+        t.led = undefined;
+        if (kind === 'bottiglie' || kind === 'barattoli') continue; // tolte di mezzo
+        t.obj = kind === 'mina' ? assetMesh('mina', { variant: 'disarmata' }).group : make(kind, true).group;
+        put(t);
+      }
+    },
+    /** dov'è una trappola (per le spinte dell'esplosione) */
+    posOf: (apt: string, n: number) => find(apt, n)?.obj.position.clone() ?? null,
+    /** trappole ancora armate vicino a un punto, dalla più vicina: quelle che si possono disarmare */
+    near: (p: THREE.Vector3, r: number) =>
+      list
+        .filter((t) => !t.off && !t.down && (!t.sprung || t.kind === 'cane') && Math.abs(t.obj.position.y - p.y) < (t.top ? 2.2 : 1.2))
+        .map((t) => ({ apt: t.apt.id, n: t.n, kind: t.kind, pos: t.obj.position, d: Math.hypot(t.obj.position.x - p.x, t.obj.position.z - p.z) }))
+        .filter((t) => t.d < r)
+        .sort((a, b) => a.d - b.d),
+    /** per le prove: dove sono i cani */
+    dogs: () =>
+      list.filter((t) => t.kind === 'cane').map((t) => ({ apt: t.apt.id, down: !!t.down, pos: t.down?.torso ?? t.obj.position.clone() })),
+    /** il cane va giù: guaisce e vola (la spinta la calcolano tutti uguale); se è già a terra non cambia */
+    downDog(apt: string, push: (at: THREE.Vector3) => THREE.Vector3 = () => new THREE.Vector3()) {
+      const t = dogOf(apt);
+      if (!t) return null;
+      if (t.down) return t.down;
+      const p = t.obj.position;
+      t.sprung = true;
+      t.barkFor = 0;
+      t.down = limp(p.clone(), t.obj.rotation.y, push(p.clone()).multiplyScalar(DOG_FLY));
+      t.obj.visible = false;
+      sfx.yelp([p.x, p.y + 0.4, p.z]);
+      return t.down;
+    },
+    /** si rialza dov'è finito, e ricomincia ad abbaiare */
+    riseDog(apt: string) {
+      const t = dogOf(apt);
+      if (!t?.down) return;
+      const at = t.down.torso;
+      t.down.dispose();
+      t.down = null;
+      const b = t.apt.bounds;
+      t.obj.position.set(THREE.MathUtils.clamp(at.x, b.min.x + 0.3, b.max.x - 0.3), t.at.pos.y, THREE.MathUtils.clamp(at.z, b.min.z + 0.3, b.max.z - 0.3));
+      t.obj.visible = true;
+      if (!t.off) t.barkFor = 40;
+    },
+    dogRag: (apt: string) => dogOf(apt)?.down ?? null,
+    /** i cani in piedi: dove sono (per i colpi e per il Forte) */
+    dogsUp: () =>
+      list.filter((t) => t.kind === 'cane' && !t.down).map((t) => ({ apt: t.apt.id, pos: t.obj.position, yaw: t.obj.rotation.y })),
+    dogsDown: () => list.filter((t) => t.down).map((t) => ({ apt: t.apt.id, rag: t.down! })),
+    /** rovistando vicino a una trappola per topi nascosta fra i soprammobili: spesso scatta */
+    snapOnPick(apt: string, at: THREE.Vector3) {
+      const t = list.find((x) => x.apt.id === apt && x.top && !x.sprung && !x.sent && !x.off && x.obj.position.distanceTo(at) < 0.8);
+      if (!t || Math.random() > 0.7) return false;
+      fire(t);
+      return true;
+    },
+    /** per le prove */
+    debug: (apt: string) => list.filter((t) => t.apt.id === apt).map((t) => ({ n: t.n, kind: t.kind, top: t.top, key: trapKey(apt, t.n), sprung: t.sprung, off: t.off, pos: t.obj.position })),
+    /**
+     * Controlla se il mio giocatore ne fa scattare una e muove i cani svegli (corrono dal più
+     * vicino in casa, abbaiano, addentano).
+     */
+    update(
+      dt: number,
+      me: { pos: THREE.Vector3; crouching: boolean; running: boolean } | null,
+      people: THREE.Vector3[],
+    ): TrapEvents {
+      const ev: TrapEvents = { tripped: false, bitten: false, shocked: false, snared: false, pinched: false };
+      for (const t of list) {
+        if (t.down) {
+          t.down.update(dt);
+          continue;
+        }
+        if (t.kind === 'cane' && t.barkFor > 0) {
+          t.barkFor -= dt;
+          t.barkIn -= dt;
+          t.biteIn -= dt;
+          if (t.barkIn < 0) {
+            t.barkIn = 0.7 + Math.random() * 0.6;
+            sfx.bark([t.obj.position.x, t.obj.position.y + 0.4, t.obj.position.z]);
+          }
+          // corre dal più vicino in casa e gli gira attorno ringhiando
+          const p = t.obj.position;
+          const tgt = people.filter((q) => inApt(t, q)).sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0];
+          if (tgt) {
+            flat.set(tgt.x - p.x, 0, tgt.z - p.z);
+            const d = flat.length();
+            if (d > 0.65) p.addScaledVector(flat.normalize(), Math.min(d - 0.6, 3.6 * dt));
+            t.obj.rotation.y = Math.atan2(-(tgt.x - p.x), -(tgt.z - p.z)); // il muso è -z
+            const b = t.apt.bounds;
+            p.x = THREE.MathUtils.clamp(p.x, b.min.x + 0.3, b.max.x - 0.3);
+            p.z = THREE.MathUtils.clamp(p.z, b.min.z + 0.3, b.max.z - 0.3);
+            if (me && tgt === me.pos && d < 0.85 && t.biteIn <= 0) {
+              t.biteIn = 3.5;
+              ev.bitten = true;
+            }
+          }
+        }
+        if (t.kind === 'mina' && !t.off && !t.sprung) {
+          // lampeggia e fa bip: tanto più in fretta quanto più uno è vicino
+          const o = t.obj.position;
+          const d = Math.min(9, ...people.filter((q) => Math.abs(q.y - o.y) < 1.2).map((q) => Math.hypot(q.x - o.x, q.z - o.z)));
+          t.beepIn -= dt;
+          if (t.led) t.led.visible = t.beepIn < 0.12;
+          if (t.beepIn <= 0) {
+            t.beepIn = d < 4.5 ? 0.18 + d * 0.22 : 1.6;
+            if (d < 4.5) sfx.mineBeep([o.x, o.y, o.z]);
+          }
+        }
+        if (!me) continue;
+        if (t.sprung || t.sent || t.off || t.top) continue;
+        const m = t.obj.position;
+        if (Math.abs(me.pos.y - m.y) > 1.2) continue;
+        flat.set(me.pos.x - m.x, 0, me.pos.z - m.z);
+        const d = flat.length();
+        switch (t.kind) {
+          case 'bottiglie':
+            // in punta di piedi si passa di fianco, non in mezzo
+            if (d < (me.crouching ? 0.28 : 0.55)) fire(t);
+            break;
+          case 'barattoli':
+            if (d < 0.45 && Math.abs(me.pos.y - m.y) < 0.2) {
+              fire(t);
+              ev.tripped = me.running;
+            }
+            break;
+          case 'parquet':
+          case 'vetri': {
+            const under = d < (t.kind === 'vetri' ? 0.5 : 0.42) && Math.abs(me.pos.y - m.y) < 0.25;
+            if (under && !t.under && (t.kind === 'vetri' || !me.crouching)) trigger(t.apt.id, t.n);
+            t.under = under;
+            break;
+          }
+          case 'topi':
+            if (d < 0.24 && Math.abs(me.pos.y - m.y) < 0.2) {
+              fire(t);
+              ev.pinched = true;
+            }
+            break;
+          case 'corrente':
+            if (d < 0.5 && Math.abs(me.pos.y - m.y) < 0.2) {
+              fire(t);
+              ev.shocked = true;
+            }
+            break;
+          case 'tagliola':
+            if (d < 0.32 && Math.abs(me.pos.y - m.y) < 0.2) {
+              fire(t);
+              ev.snared = true;
+            }
+            break;
+          case 'mina':
+            if (d < 0.34 && Math.abs(me.pos.y - m.y) < 0.2) fire(t);
+            break;
+          case 'cane':
+            if (d < (me.crouching ? 1.5 : me.running ? 4.5 : 3)) fire(t);
+            break;
+        }
+      }
+      return ev;
+    },
+    dispose() {
+      for (const t of list) {
+        scene.remove(t.obj);
+        t.down?.dispose();
+      }
+      list.length = 0;
+    },
+  };
+}
+
+export type Traps = ReturnType<typeof createTraps>;

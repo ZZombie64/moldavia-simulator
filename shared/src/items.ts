@@ -23,7 +23,9 @@ export type ItemKind =
   | 'trapano'
   | 'calzino'
   | 'cetriolini'
-  | 'samovar';
+  | 'samovar'
+  | 'collana'
+  | 'rame';
 
 export interface ItemDef {
   name: string;
@@ -171,40 +173,147 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     color: [0.55, 0.15, 0.12],
     weight: 3,
   },
+  // solo nei posti chiusi (vedi SECRETS): peso 0, in giro per casa non si trovano
+  collana: {
+    name: 'Collana di perle',
+    shape: ['X'],
+    value: 340,
+    color: [0.92, 0.88, 0.8],
+    weight: 0,
+  },
+  rame: {
+    name: 'Tubi di rame',
+    shape: ['XX'],
+    value: 75,
+    color: [0.78, 0.42, 0.22],
+    weight: 0,
+  },
 };
 
-export const ITEM_KINDS = Object.keys(ITEMS) as ItemKind[];
+/** quelli che si trovano in giro per casa */
+export const ITEM_KINDS = (Object.keys(ITEMS) as ItemKind[]).filter((k) => ITEMS[k].weight > 0);
 
 /** Livello della serratura: 0 porta socchiusa, 1 normale, 2 blindata. */
 export type LockLevel = 0 | 1 | 2;
 
+/** chi abita l'appartamento: la nonna urla e fa chiamare la milizia, il nonno ti viene addosso con la
+ * scopa, l'ubriaco dorme pesante sul divano */
+export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco';
+export const RESIDENT_KINDS: readonly ResidentKind[] = ['nonna', 'nonno', 'ubriaco'];
+/** trappole fatte in casa contro i ladri */
+export type TrapKind =
+  | 'bottiglie'
+  | 'barattoli'
+  | 'parquet'
+  | 'topi'
+  | 'cane'
+  | 'vetri'
+  | 'corrente'
+  | 'tagliola'
+  | 'mina';
+/** quanto spesso si trovano: [casa povera, casa ricca], e quanto salgono per ogni grado della banda [proposta] */
+const TRAP_CHANCE: Record<TrapKind, readonly [number, number, number]> = {
+  bottiglie: [0.42, 0.55, 0.01],
+  barattoli: [0.42, 0.55, 0.02],
+  parquet: [0.5, 0.6, 0],
+  topi: [0.8, 0.9, 0],
+  cane: [0.24, 0.36, 0.02],
+  vetri: [0.45, 0.6, 0.02],
+  corrente: [0.3, 0.45, 0.02],
+  tagliola: [0.14, 0.3, 0.03],
+  mina: [0.05, 0.13, 0.02],
+};
+/** di queste ce ne può essere più d'una: probabilità della seconda (e della terza) [casa povera, casa ricca] */
+const TRAP_MORE: Partial<Record<TrapKind, readonly [number, number]>> = {
+  topi: [0.4, 0.65],
+  vetri: [0.15, 0.4],
+};
+export const TRAP_KINDS = Object.keys(TRAP_CHANCE) as TrapKind[];
+/** quanta roba c'è come minimo: [casa povera, casa ricca] */
+const TRAP_MIN = [3, 5] as const;
+/** la trappola garantita in ogni casa non è mai una di quelle che ammazzano o bloccano */
+const MILD_TRAPS: TrapKind[] = TRAP_KINDS.filter((k) => k !== 'mina' && k !== 'tagliola');
+/** queste non si consumano: fanno rumore ogni volta che ci si mette il piede */
+export const REUSABLE_TRAPS: readonly TrapKind[] = ['parquet', 'vetri'];
+
+/** quanto è facile svegliarlo (rumore per unità di sonno) */
+export const RESIDENT_SENSE: Record<ResidentKind, number> = { nonna: 1, nonno: 0.8, ubriaco: 0.3 };
+
+/**
+ * Posti chiusi dentro gli appartamenti: la roba lì dentro si prende solo con l'attrezzo giusto o
+ * con l'abilità giusta (vedi TOOLS e canOpen in gear.ts).
+ */
+export type SecretKind = 'cassaforte' | 'baule' | 'vetrina' | 'tubi';
+export const SECRET_KINDS: readonly SecretKind[] = ['cassaforte', 'baule', 'vetrina', 'tubi'];
+const SECRET_CHANCE: Record<SecretKind, readonly [number, number]> = {
+  cassaforte: [0.05, 0.4],
+  baule: [0.22, 0.4],
+  vetrina: [0.14, 0.45],
+  tubi: [0.35, 0.3],
+};
+const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
+  cassaforte: ['collana', 'collana', 'anello', 'banconote'],
+  baule: ['pelliccia', 'cognac', 'macchinaFoto', 'calzino', 'icona'],
+  vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli'],
+  tubi: ['rame'],
+};
+
 export interface ApartmentRoll {
   lock: LockLevel;
   /** oggetti dell'appartamento: id stabile, tipo e indice del punto in cui sta */
-  items: { id: string; kind: ItemKind; spot: number }[];
+  items: { id: string; kind: ItemKind; spot: number; secret?: SecretKind }[];
+  /** posti chiusi che ci sono in casa */
+  secrets: SecretKind[];
+  /** pochi appartamenti per palazzo hanno roba buona; gli altri poca e da poco */
+  rich: boolean;
+  /** chi c'è in casa stanotte (null: al lavoro, in dacia, all'ospedale) */
+  resident: ResidentKind | null;
+  /** dove dorme */
+  bed: 'letto' | 'divano';
+  /** non dorme: gira per casa con la lampada in mano */
+  awake: boolean;
+  /** un tipo può comparire più volte: ognuna si chiama col suo numero in questa lista (trapKey) */
+  traps: TrapKind[];
 }
 
 /** Id stabile di un appartamento: palazzo-piano-lato. */
 export const apartmentId = (building: number, floor: number, side: number) =>
   `a${building}-${floor}-${side < 0 ? 'L' : 'R'}`;
 
+/** L'indice del palazzo scritto nell'id di un appartamento. */
+export const buildingOf = (apt: string) => Number(/^a(\d+)-/.exec(apt)?.[1] ?? -1);
+
 const MAX_ITEMS = 7;
+
+/**
+ * Il seme della notte: cambia ogni notte e porta con sé il grado della banda (0..7), così client e
+ * server tirano le stesse case senza passarsi altro.
+ */
+export const nightSeed = (citySeed: number, nights: number, rank: number) =>
+  (citySeed * 31 + nights) * 8 + Math.min(7, rank);
+const tierOf = (seed: number) => seed % 8;
 
 /**
  * Cosa c'è in un appartamento. Funzione pura: client e server ottengono lo stesso risultato
  * (il server per i valori, il client per mostrare gli oggetti).
  */
-export function rollApartment(citySeed: number, aptId: string, tier = 1): ApartmentRoll {
+export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
+  const tier = tierOf(citySeed);
   const rnd = mulberry32(hashSeed(citySeed, aptId));
   const r = rnd();
-  const lock: LockLevel = r < 0.12 ? 0 : r < 0.8 - tier * 0.05 ? 1 : 2;
-  const count = 3 + Math.floor(rnd() * (MAX_ITEMS - 2)) + (lock === 2 ? 1 : 0);
-  const total = ITEM_KINDS.reduce((s, k) => s + ITEMS[k].weight, 0);
+  const lock: LockLevel = r < 0.12 ? 0 : r < 0.75 ? 1 : 2;
+  // uno su cinque è "buono": in un palazzo da 10-18 appartamenti ce ne sono 2 o 3, gli altri sono poveri
+  const rich = rnd() < 0.2 + tier * 0.02;
+  const count = rich
+    ? 3 + Math.floor(rnd() * (MAX_ITEMS - 2)) + (lock === 2 ? 1 : 0)
+    : Math.floor(rnd() * 3);
+  const kinds = rich ? ITEM_KINDS : ITEM_KINDS.filter((k) => ITEMS[k].value <= 70);
+  const total = kinds.reduce((s, k) => s + ITEMS[k].weight, 0);
   const items: ApartmentRoll['items'] = [];
   for (let i = 0; i < Math.min(count, MAX_ITEMS); i++) {
     let x = rnd() * total;
-    let kind = ITEM_KINDS[0]!;
-    for (const k of ITEM_KINDS) {
+    let kind = kinds[0]!;
+    for (const k of kinds) {
       x -= ITEMS[k].weight;
       if (x <= 0) {
         kind = k;
@@ -213,15 +322,41 @@ export function rollApartment(citySeed: number, aptId: string, tier = 1): Apartm
     }
     items.push({ id: `${aptId}:${i}`, kind, spot: Math.floor(rnd() * 1000) });
   }
-  return { lock, items };
+  // Chi è in casa: nei ricchi un po' più spesso nessuno (dacia), ma più trappole. [proposta]
+  const home = rnd() < (rich ? 0.6 : 0.7);
+  const k = rnd();
+  const resident: ResidentKind | null = home ? (k < 0.45 ? 'nonna' : k < 0.75 ? 'nonno' : 'ubriaco') : null;
+  const traps = TRAP_KINDS.flatMap((k) => {
+    const [poor, good, more] = TRAP_CHANCE[k];
+    if (rnd() >= (rich ? good : poor) + more * tier) return [];
+    const again = TRAP_MORE[k]?.[rich ? 1 : 0] ?? 0;
+    return rnd() < again ? (rnd() < again ? [k, k, k] : [k, k]) : [k];
+  });
+  const awake = !!resident && rnd() < (resident === 'ubriaco' ? 0.3 : 0.55);
+  // nessuna casa è mai tranquilla
+  while (traps.filter((k) => MILD_TRAPS.includes(k)).length < TRAP_MIN[rich ? 1 : 0]) {
+    const t = MILD_TRAPS[Math.floor(rnd() * MILD_TRAPS.length)]!;
+    if (!traps.includes(t) || t === 'topi') traps.push(t);
+  }
+  // i posti chiusi, e cosa c'è dentro
+  const secrets = SECRET_KINDS.filter((k) => rnd() < SECRET_CHANCE[k][rich ? 1 : 0]);
+  for (const secret of secrets) {
+    const pool = SECRET_LOOT[secret];
+    const n = secret === 'tubi' || rich ? 2 : 1;
+    for (let i = 0; i < n; i++)
+      items.push({ id: `${aptId}:${items.length}`, kind: pool[Math.floor(rnd() * pool.length)]!, spot: i, secret });
+  }
+  return { lock, items, secrets, rich, resident, bed: resident === 'ubriaco' ? 'divano' : 'letto', awake, traps };
 }
 
-/** Ritrova tipo di un oggetto dal suo id ("aptId:n"), o null se l'id non esiste. */
-export function itemKindOf(citySeed: number, itemId: string): ItemKind | null {
+/** Ritrova un oggetto dal suo id ("aptId:n"), o null se l'id non esiste. */
+export function itemOf(citySeed: number, itemId: string) {
   const [apt, n] = itemId.split(':');
   if (!apt || n === undefined || !/^a\d+-\d+-[LR]$/.test(apt)) return null;
-  return rollApartment(citySeed, apt).items[Number(n)]?.kind ?? null;
+  return rollApartment(citySeed, apt).items[Number(n)] ?? null;
 }
+export const itemKindOf = (citySeed: number, itemId: string): ItemKind | null =>
+  itemOf(citySeed, itemId)?.kind ?? null;
 
 /** Celle occupate da una forma, eventualmente ruotata di 90°. */
 export function shapeCells(shape: string[], rotated = false): [number, number][] {

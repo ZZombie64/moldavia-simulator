@@ -1,4 +1,5 @@
 import type { RGB } from '../../render/clay';
+import { digitRects, digitsWidth } from '../digits';
 import { C, defineAssets } from '../kit';
 import { LEAVES } from './esterni';
 
@@ -27,6 +28,144 @@ const laundry = (r: () => number): RGB => [0.5 + r() * 0.45, 0.4 + r() * 0.5, 0.
 export const CITTA = defineAssets([
   // ---------------- palazzo ----------------
   {
+    id: 'numero-palazzo',
+    name: 'Targa luminosa col numero del palazzo',
+    cat: 'palazzo',
+    // n = il numero; origine sul muro al centro della targa. Si accende di notte: si legge da lontano
+    n: 12,
+    build(k) {
+      const h = 0.72;
+      const w = digitsWidth(k.n) * h + 0.5;
+      k.box(0.05, 0, 0, 0.1, 1.16, w + 0.14, C.metal);
+      k.box(0.11, 0, 0, 0.04, 1.06, w + 0.04, C.enamel, { layer: 'glow' });
+      k.box(0.13, 0, 0, 0.04, 0.96, w - 0.06, [0.08, 0.16, 0.42], { layer: 'glow' });
+      for (const r of digitRects(k.n)) k.box(0.16, r.v * h, -r.u * h, 0.04, r.h * h, r.w * h, [1, 0.97, 0.85], { layer: 'glow' });
+    },
+  },
+  {
+    id: 'insegna-tetto',
+    name: 'Numero del palazzo sul tetto',
+    cat: 'palazzo',
+    // cifre luminose alte quattro metri su un pannello scuro coi tralicci; origine sul bordo del tetto
+    n: 12,
+    build(k) {
+      const h = 4;
+      const w = digitsWidth(k.n) * h + 1.6;
+      for (const s of [-1, 1]) {
+        k.box(-0.15, 0.6, s * (w / 2 - 0.5), 0.14, 1.2, 0.14, C.metal);
+        k.box(-0.75, 1.5, s * (w / 2 - 0.5), 0.1, 3.4, 0.1, C.metal, { rot: [0, 0, -0.4] });
+      }
+      k.box(0, 3.5, 0, 0.2, h + 1.2, w, [0.1, 0.13, 0.2]);
+      for (const r of digitRects(k.n)) k.box(0.18, 3.5 + r.v * h, -r.u * h, 0.2, r.h * h, r.w * h, [1, 0.94, 0.72], { layer: 'glow' });
+    },
+  },
+  {
+    id: 'numero-interno',
+    name: 'Numero sopra la porta di casa',
+    cat: 'palazzo',
+    n: 5,
+    build(k) {
+      const h = 0.17;
+      k.box(0.01, 0, 0, 0.02, 0.27, digitsWidth(k.n) * h + 0.14, C.enamel);
+      for (const r of digitRects(k.n)) k.box(0.025, r.v * h, -r.u * h, 0.012, r.h * h, r.w * h, [0.1, 0.14, 0.32]);
+    },
+  },
+  {
+    id: 'stemma-moldavo',
+    name: 'Stemma dipinto sulla facciata: l’aquila con lo scudo del bue (otto metri)',
+    cat: 'palazzo',
+    // origine sul muro, al centro; u = destra di chi guarda, v = su
+    build(k) {
+      const GOLD: RGB = [0.95, 0.72, 0.18];
+      const INK: RGB = [0.2, 0.11, 0.05];
+      const B1: RGB = [0.5, 0.28, 0.08];
+      const B2: RGB = [0.62, 0.37, 0.12];
+      const RED2: RGB = [0.72, 0.1, 0.12];
+      const BLUE2: RGB = [0.08, 0.2, 0.55];
+      const blob = (u: number, v: number, ru: number, rv: number, c: RGB, x = 0.1, t = 0.07, a = 0) =>
+        k.blob(x, v, -u, t, rv, ru, c, { rot: [a, 0, 0] });
+      const bar = (u: number, v: number, w: number, h: number, c: RGB, x = 0.1, t = 0.06, a = 0) =>
+        k.box(x, v, -u, t, h, w, c, { rot: [a, 0, 0] });
+      /** penna: parte da (u, v) e scende inclinata di a verso fuori, col bordo scuro sotto */
+      const quill = (u: number, v: number, len: number, w: number, a: number, c: RGB, x: number) => {
+        const cu = u + Math.sin(a) * (len / 2),
+          cv = v - Math.cos(a) * (len / 2);
+        blob(cu, cv, w + 0.07, len / 2 + 0.07, INK, x - 0.035, 0.05, a);
+        blob(cu, cv, w, len / 2, c, x, 0.06, a);
+      };
+      for (const s of [-1, 1]) {
+        for (let i = 6; i >= 0; i--)
+          quill(s * (0.95 + i * 0.42), 2.1 - i * i * 0.012, 4.3 - i * 0.28, 0.33, s * (0.06 + i * 0.115), i % 2 ? B1 : B2, 0.07 + (6 - i) * 0.012);
+        for (let i = 4; i >= 0; i--) quill(s * (0.9 + i * 0.5), 2.2, 1.9 - i * 0.1, 0.3, s * (0.08 + i * 0.14), i % 2 ? GOLD : B2, 0.17 + (4 - i) * 0.008);
+        blob(s * 2.05, 2.25, 1.55, 0.42, INK, 0.2, 0.06, -s * 0.06);
+        blob(s * 2.05, 2.28, 1.45, 0.34, B1, 0.23, 0.07, -s * 0.06);
+      }
+      for (const i of [-2, 2, -1, 1, 0]) quill(i * 0.2, -2.0, 2.3 - Math.abs(i) * 0.15, 0.3, i * 0.17, i % 2 ? B1 : B2, 0.1 + (2 - Math.abs(i)) * 0.012);
+      blob(0, 0.1, 1.28, 2.5, INK, 0.16, 0.08);
+      blob(0, 0.1, 1.18, 2.4, B1, 0.2, 0.09);
+      // collo e testa girata a sinistra di chi guarda
+      blob(-0.05, 2.75, 0.62, 0.85, INK, 0.2, 0.08);
+      blob(-0.05, 2.75, 0.53, 0.78, B2, 0.23, 0.09);
+      blob(-0.2, 3.35, 0.62, 0.52, INK, 0.22, 0.08);
+      blob(-0.2, 3.35, 0.54, 0.45, B2, 0.26, 0.09);
+      blob(-0.82, 3.28, 0.34, 0.17, GOLD, 0.28, 0.08, -0.15);
+      blob(-0.34, 3.45, 0.11, 0.11, [0.95, 0.93, 0.85], 0.34, 0.04);
+      blob(-0.37, 3.45, 0.055, 0.055, INK, 0.38, 0.03);
+      // la croce nel becco
+      bar(-1.32, 3.35, 0.46, 1.6, INK, 0.24);
+      bar(-1.32, 3.6, 1.08, 0.46, INK, 0.24);
+      bar(-1.32, 3.35, 0.28, 1.42, GOLD, 0.28);
+      bar(-1.32, 3.6, 0.9, 0.28, GOLD, 0.28);
+      // zampe: il ramo d'ulivo e lo scettro
+      for (const s of [-1, 1]) {
+        blob(s * 1.15, -2.35, 0.3, 0.75, B1, 0.2, 0.08, s * 0.5);
+        for (const i of [-1, 0, 1]) blob(s * 1.55 + i * 0.17, -2.95, 0.09, 0.25, GOLD, 0.3, 0.06, i * 0.3);
+      }
+      bar(-2.3, -2.75, 2.5, 0.1, [0.3, 0.2, 0.1], 0.24, 0.05, -0.28);
+      for (let i = 0; i < 11; i++) {
+        const u = -1.25 - i * 0.22;
+        const v = -2.98 + i * 0.062 + (i % 2 ? 0.22 : -0.2);
+        blob(u, v, 0.3, 0.12, i % 3 ? [0.16, 0.42, 0.16] : [0.25, 0.55, 0.22], 0.28, 0.05, i % 2 ? -0.9 : 0.6);
+      }
+      bar(2.2, -2.75, 2.9, 0.34, INK, 0.24, 0.05, 0.28);
+      bar(2.2, -2.75, 2.8, 0.2, GOLD, 0.28, 0.05, 0.28);
+      blob(3.55, -2.35, 0.26, 0.3, INK, 0.27, 0.06);
+      blob(3.55, -2.35, 0.19, 0.23, GOLD, 0.31, 0.06);
+      // lo scudo: rosso sopra, blu sotto
+      const F = 0.38;
+      blob(0, 0, 1.36, 1.86, GOLD, F - 0.06, 0.06);
+      bar(0, 0.68, 2.72, 1.5, GOLD, F - 0.03, 0.08);
+      blob(0, 0.02, 1.2, 1.68, BLUE2, F, 0.06);
+      bar(0, 0.68, 2.4, 1.28, RED2, F + 0.02, 0.1);
+      // la testa del bue con la stella fra le corna, la rosa e la mezzaluna
+      const X = F + 0.1;
+      blob(0, -0.45, 0.3, 0.62, GOLD, X, 0.06);
+      blob(0, 0.02, 0.42, 0.36, GOLD, X, 0.07);
+      for (const s of [-1, 1]) {
+        blob(s * 0.56, 0.06, 0.2, 0.09, GOLD, X, 0.05, s * 0.3);
+        for (const [u, v, r] of [[0.46, 0.34, 0.14], [0.64, 0.5, 0.13], [0.72, 0.7, 0.115], [0.68, 0.9, 0.1], [0.56, 1.05, 0.08]] as const)
+          blob(s * u, v, r, r * 1.2, GOLD, X, 0.06);
+        blob(s * 0.17, 0.02, 0.06, 0.07, INK, X + 0.07, 0.03);
+        blob(s * 0.1, -0.85, 0.045, 0.06, INK, X + 0.05, 0.03);
+      }
+      for (let i = 0; i < 4; i++) bar(0, 0.86, 0.11, 0.66, GOLD, X, 0.05, (i * Math.PI) / 4);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        blob(-0.72 + Math.sin(a) * 0.14, -0.5 + Math.cos(a) * 0.14, 0.11, 0.11, GOLD, X - 0.02, 0.05);
+      }
+      blob(-0.72, -0.5, 0.07, 0.07, RED2, X + 0.04, 0.03);
+      blob(0.7, -0.5, 0.25, 0.25, GOLD, X - 0.02, 0.05);
+      blob(0.6, -0.46, 0.2, 0.2, BLUE2, X + 0.02, 0.05);
+      // i faretti che lo illuminano la notte
+      for (const s of [-1, 1]) {
+        k.box(0.55, -4.1, -s * 2.4, 1.1, 0.06, 0.06, C.metal);
+        k.box(1.12, -4.02, -s * 2.4, 0.22, 0.2, 0.34, C.black, { rot: [0, 0, 0.6] });
+        k.box(1.06, -3.92, -s * 2.4, 0.14, 0.03, 0.28, [1, 0.95, 0.8], { layer: 'glow', rot: [0, 0, 0.6] });
+      }
+      k.light(3.2, -1.6, 0, [1, 0.92, 0.78], 1.5, 15);
+    },
+  },
+  {
     id: 'balcone',
     name: 'Balcone',
     cat: 'palazzo',
@@ -43,6 +182,47 @@ export const CITTA = defineAssets([
       } else if (v === 'a-caso' ? k.rnd() < 0.4 : v === 'panni') {
         for (let i = 0; i < 3; i++) k.box(1.0, 1.5, (i - 1) * 0.7, 0.03, 0.6, 0.5, laundry(k.rnd));
       }
+    },
+  },
+  {
+    id: 'balcone-agibile',
+    name: 'Balcone in cui si esce dalla casa (portafinestra aperta, o chiusa coi palazzi chiusi)',
+    cat: 'palazzo',
+    // origine sul muro, al centro della porta, all'altezza del pavimento
+    variants: ['aperto', 'chiuso'],
+    build(k) {
+      const D = 1.4,
+        W = 2.6;
+      const panel = k.pick(BALCONY);
+      const iron: RGB = [0.3, 0.32, 0.33];
+      k.box(D / 2, -0.1, 0, D, 0.2, W, C.concrete);
+      // ringhiera di ferro coi pannelli ondulati: tre lati
+      const side = (n: number, at: (t: number) => [number, number], yaw: number, len: number) => {
+        for (let i = 0; i <= n; i++) {
+          const [x, z] = at(i / n);
+          k.box(x, 0.5, z, 0.035, 1, 0.035, iron);
+        }
+        const [mx, mz] = at(0.5);
+        const r = { rot: [0, yaw, 0] as [number, number, number] };
+        k.box(mx, 1.0, mz, 0.07, 0.05, len, iron, r);
+        k.box(mx, 0.42, mz, 0.03, 0.62, len - 0.06, panel, r);
+      };
+      side(9, (t) => [D - 0.04, (t - 0.5) * (W - 0.08)], 0, W);
+      for (const s of [-1, 1]) side(4, (t) => [t * (D - 0.04), s * (W / 2 - 0.04)], Math.PI / 2, D);
+      // l'anta: aperta contro il muro, o chiusa nel vano
+      const open = k.variant !== 'chiuso';
+      const [lx, lz] = open ? [0.14, -0.98] : [0.06, 0];
+      k.box(lx, 1.02, lz, 0.05, 2.04, 0.9, [0.8, 0.78, 0.7]);
+      k.box(lx + 0.03, 1.38, lz, 0.02, 1.0, 0.64, DARK_WINDOW, { layer: 'glow' });
+      // quel che si tiene sul balcone: i barattoli per l'inverno, o la bacinella
+      if (k.rnd() < 0.6)
+        for (let i = 0; i < 3; i++) {
+          k.cyl(0.3 + i * 0.19, 0, 1.08, 0.075, 0.2, k.pick([[0.62, 0.15, 0.1], [0.35, 0.45, 0.18], [0.75, 0.5, 0.15]]));
+          k.cyl(0.3 + i * 0.19, 0.2, 1.08, 0.08, 0.025, [0.75, 0.72, 0.62]);
+        }
+      else k.cyl(0.55, 0, 0.98, 0.21, 0.16, [0.3, 0.5, 0.62]);
+      // il filo dei panni fuori dalla ringhiera
+      if (k.rnd() < 0.6) for (let i = 0; i < 3; i++) k.box(D + 0.12, 0.66, (i - 1) * 0.72, 0.03, 0.55, 0.46, laundry(k.rnd));
     },
   },
   {
@@ -113,6 +293,26 @@ export const CITTA = defineAssets([
       }
       k.box(face * 1.5, 1.0, W - 0.12, 0.1, 0.04, 0.14, [0.7, 0.7, 0.65]); // maniglia
       k.box(face * 1.1, 1.55, z, 0.02, 0.03, 0.03, [0.1, 0.1, 0.1]); // spioncino
+    },
+  },
+  {
+    id: 'sigilli',
+    name: 'Sigilli della milizia sulla porta di una casa dove è morto qualcuno',
+    cat: 'palazzo',
+    build(k) {
+      // due nastri bianchi e rossi in croce, e il foglio col timbro attaccato con la colla
+      for (const s of [-1, 1]) {
+        const a = s * 0.98;
+        for (let i = -5; i <= 5; i++) {
+          const t = i * 0.125;
+          k.box(s * 0.004, 1.12 + Math.cos(a) * t, Math.sin(a) * t, 0.012, 0.126, 0.085, i % 2 ? [0.82, 0.12, 0.1] : [0.93, 0.92, 0.87], { rot: [a, 0, 0] });
+        }
+        for (const e of [-1, 1]) k.blob(0.005, 1.12 + e * Math.cos(a) * 0.68, e * Math.sin(a) * 0.68, 0.012, 0.05, 0.05, [0.6, 0.05, 0.06]); // ceralacca
+      }
+      k.box(0.02, 1.14, 0, 0.01, 0.34, 0.26, [0.94, 0.92, 0.82], { rot: [0.04, 0, 0] });
+      for (let i = 0; i < 5; i++) k.box(0.028, 1.25 - i * 0.04, i === 4 ? 0.03 : 0, 0.006, 0.012, i === 4 ? 0.12 : 0.19, [0.25, 0.25, 0.32]);
+      k.torus(0.03, 1.03, -0.05, 0.045, [0.25, 0.2, 0.65], { rot: [0, Math.PI / 2, 0] });
+      k.blob(0.03, 1.03, -0.05, 0.004, 0.015, 0.015, [0.25, 0.2, 0.65]);
     },
   },
 

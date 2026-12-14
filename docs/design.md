@@ -1,4 +1,6 @@
-# Documento di design (bozza)
+# Moldavia Simulator: documento di design (bozza)
+
+Il nome è **Moldavia Simulator** [deciso da Phil].
 
 Legenda: **[deciso]** confermato da Phil · **[proposta]** da confermare · **[aperto]** ancora da discutere.
 
@@ -28,10 +30,15 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 - **Base / garage** [deciso: cashout e acquisti]: ricettatore (prezzi variabili) [proposta], rata al boss,
   attrezzi, vestiti, veicoli, cauzioni.
 - **Settimana (5 notti)** [deciso]: debito col boss che cresce. Se non si paga, il boss vi fa arrestare tutti → game over [proposta].
-- **Arresto al posto della morte** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base.
+- **Arresto** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base (120 lei).
+- **Morte sulla mina** [deciso da Phil]: chi pesta una mina salta in aria ed è fuori fino all'alba; la banda paga
+  il funerale, 100 lei, e il giorno dopo si ricomincia tutti [proposta].
 - **Game over e reset** [deciso]: il game over scatta quando tutta la banda viene arrestata; si paga la
   **cauzione di gruppo** con i soldi della banda. Se i soldi non bastano, **reset automatico** di tutta la
-  progressione: si riparte a piedi, dal garage senza attrezzi.
+  progressione, **per tutti i giocatori** (anche chi quella notte non c'era) [deciso da Phil, 13 dicembre]: soldi,
+  notti, grado, acquisti della banda, attrezzi, armi, borse, vestiti, prezzi del ricettatore, allarmi e sigilli.
+  Se anche uno solo non è stato preso non è mai game over [deciso da Phil, 13 dicembre]: senza soldi per la
+  cauzione la cassa va a zero, il resto è condonato e la banda tiene tutto [proposta].
 - **Giorno e notte** [deciso]: il giorno si vive nel mondo 3D (dalle 09:00, 8 minuti reali per 12 ore
   [proposta]); la notte comincia quando il capo fa uscire la banda dalla lavagna; all'alba si torna al
   garage, col resoconto, e riparte il giorno. Il cielo, la nebbia e le luci seguono l'ora.
@@ -41,6 +48,40 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 I progressi appartengono alla **banda** e restano fra una sessione e l'altra: chiunque entri nella
 chiamata gioca con la banda e ne beneficia. Salvataggio sul server, una banda per server Discord [deciso].
 Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, più c'è da perdere.
+
+### Gradi della banda [proposta]
+
+Contano i lei **rubati in tutto**, non quelli in cassa: 0 · 500 · 1800 · 4500 · 10000. A ogni grado le case hanno
+un po' più roba, ma anche più mine, tagliole, cani e fili scoperti; dal secondo si sbloccano canne mozze e tagliavetro,
+dal terzo lo stetoscopio.
+
+### Roba personale: l'armadio-negozio [deciso da Phil: si parte con le sole tasche, si compra all'armadio; prezzi: proposta]
+
+Si comincia **senza borse**: due tasche e la tasca interna. All'armadio del garage, di giorno, si compra coi soldi
+della cassa; la roba è del giocatore e resta fra le notti (il reset porta via tutto, vestiti compresi).
+
+| Cosa | Prezzi (lei) | Effetto |
+| ---- | ------------ | ------- |
+| Borse | 100 / 400 / 750 / 1400 | sacchetto, poi sempre più grandi |
+| Cintura | 160 / 560 | 3 e poi 4 attrezzi invece di 2 |
+| Suole | 190 / 475 / 1000 | passi più silenziosi |
+| Canne mozze (Armato) | 900, dal grado 2 | vedi «Armi» |
+| Vestiti | per capo | solo bellezza |
+
+Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa cosa a mani nude; con tutt'e due fa prima.
+
+| Attrezzo | Lei | Serve per | Oppure |
+| -------- | --- | --------- | ------ |
+| Pinze | 75 | disarmare fili, corrente, tagliole, mine | Scassinatore |
+| Piede di porco | 110 | bauli; porte blindate ×0,65 | Forte |
+| Chiave a tubo | 90 | tubi di rame | Autista |
+| Salame | 60 | farsi amico il cane | Fred |
+| Scotch da pacchi | 80 | legare chi è a terra o con le mani in alto | — |
+| Tagliavetro | 225 | vetrine | Fred |
+| Stetoscopio | 525 | casseforti | Scassinatore |
+
+**Posti chiusi** negli appartamenti: baule (25%), tubi (35%), vetrina (20%), cassaforte (12%). Senza attrezzo né
+ruolo si vedono ma non si aprono: lo dice la scritta.
 
 ### Mezzi [deciso]
 
@@ -84,21 +125,60 @@ motore con la sua curva di coppia, cambio a 4 marce automatico (S da fermi mette
 morbide che si siedono in frenata, barre antirollio, resistenza dell'aria e delle gomme, luci dei freni.
 La milizia insegue anche in macchina (vedi Rumore e allerta).
 
+Rifatta una seconda volta su un'immagine di riferimento generata apposta (dicembre 2026), con quello che Phil ha
+chiesto [deciso: sospensioni indipendenti, posti dentro, interni decenti, radio, specchietti, finestrini a
+manovella, baule che si apre a mano; come sono fatti: proposta]:
+- **Carrozzeria a pannelli** coi passaruota veri, la modanatura cromata, le cuciture delle portiere,
+  i vetri (trasparenti da vicino, scuri da lontano), i deflettori.
+- **Interni** [deciso da Phil: strumenti leggibili e volante dettagliato; aspetto: proposta]: quadro sopra la
+  plancia con due quadranti chiari che si leggono dentro il volante, anche di notte: contagiri 0-7 (×1000, arco
+  rosso da 5800) e tachimetro 0-160, più la marcia accesa in mezzo. Volante a due razze cromate con corona
+  sottile, mezzo cerchio del clacson e un segno rosso in alto che fa vedere quanto si è sterzato. Plancia di
+  finto legno, bocchette, orologio, cassetto, levette, chiavi. Sedili, divano e portiere come prima.
+  L'aiuto coi tasti sparisce dopo 12 s dalla salita, perché copriva il quadro (i tasti restano in COMANDI).
+  I compagni seduti hanno il pupazzo seduto (gambe piegate, mani in grembo).
+- **Niente pezzi che si attraversano** [deciso da Phil, 12 dicembre]: ogni ruota sta in un vano chiuso e il
+  pianale, il divano e il baule si fermano lì; il vetro abbassato sparisce nella portiera; quadro, schienali e
+  teste dei compagni stanno dentro i vetri e sotto il cielo. I veicoli usano una plastilina più calma
+  (`lamiera` in `assets/index.ts`): quella normale si gonfia di un centimetro e apriva le giunture.
+- **Sospensioni indipendenti:** la fisica era già una ruota per volta; adesso si vedono molla rossa e braccetto
+  di ogni ruota che lavorano, e gli altri giocatori le vedono muoversi (viaggiano con la posizione).
+- **Finestrini a manovella:** ognuno abbassa il suo tenendo F (si gira la manovella, piano) o con la rotella.
+  Gli altri vedono il vetro scendere. Con i finestrini aperti la radio si sente di più da fuori.
+- **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica, chiacchiere,
+  «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]),
+  suoni sintetizzati e gracchianti, la lucina sul cruscotto; si sente anche da fuori, nello spazio.
+- **Specchietti veri:** retrovisore interno e i due laterali mostrano davvero cosa c'è dietro
+  (uno aggiornato per fotogramma, solo per chi è seduto).
+- **Baule a mano:** da dietro la macchina E apre e chiude il coperchio. Con il baule aperto la roba pesante che
+  si trascina si **butta dentro** (clic o la si molla lì): resta nel baule e viaggia con la macchina, la vede
+  tutti, si riprende con E. Il server controlla che il baule sia aperto e che tu sia vicino.
+  Se all'alba la macchina è parcheggiata nella base, la roba nel baule si vende [proposta].
+
 ### Mappa di carta (M) [deciso]
 
-Con M il personaggio tira fuori una mappa di carta: si vede dove sei (freccia rossa), il garage, i compagni
-col colore del ruolo, le soffiate e, con la radio al livello 2, la milizia [proposta]. Con la mappa in mano
-si cammina piano e non si usa E [proposta].
+Con M il personaggio tira fuori una mappa di carta: si vede dove sei (freccia rossa), la base (casa rossa), la
+macchina, il chiosco, i compagni col colore del ruolo, le soffiate e, con la radio al livello 2, la milizia
+[proposta]. Con la mappa in mano si cammina piano e non si usa E [proposta].
+
+**Più leggibile, coi palazzi numerati** [deciso da Phil; come: proposta, 12 dicembre]:
+
+- Ogni palazzo ha un numero da 1 a 12, lo stesso sulla mappa, sulle targhe blu sopra i portoni e sulle insegne
+  accese sui tetti. Ogni porta d'appartamento ha il suo interno scritto sopra.
+- Sulla mappa i palazzi arancioni sono quelli in cui si entra stanotte, gli altri sono grigi.
+- Ogni soffiata ha una lettera: l'etichetta sta davanti al portone giusto, e di fianco alla mappa (o alla
+  lavagna) c'è scritto dove andare: «A · palazzo 7, int. 5 (3° piano, a sinistra)». I piani si contano
+  all'italiana (terra, 1°, 2°…).
 
 ### Upgrade a livelli [deciso: negozio nella base; livelli e prezzi: proposta]
+
+Borse e scarpe non stanno più qui: si comprano all'armadio, ognuno le sue.
 
 Ogni attrezzo ha 3 livelli, comprati dallo Zio Tolea con la cassa della banda:
 
 | Attrezzo                            | Prezzi (lei)     | Effetto per livello                                        |
 | ----------------------------------- | ---------------- | ---------------------------------------------------------- |
-| Borsone a quadri                    | 300 / 550 / 900  | borsone 6×4, poi un secondo sacco, poi un carrello         |
 | Grimaldelli                         | 350 / 650 / 1100 | serrature ×0,8 / ×0,65 / ×0,5                              |
-| Scarpe da ginnastica                | 250 / 450 / 800  | rumore dei passi ×0,6 / ×0,4 / ×0,25                       |
 | Pile e torce                        | 120 / 260 / 500  | torcia più forte e lunga, poi più larga                    |
 | Radio sulla frequenza della milizia | 400 / 700 / 1000 | milizia +10 / +20 / +30 s; dal 2 si vede sulla mappa       |
 | Soffiate dal portinaio              | 200 / 500 / 900  | 3 / 5 / 8 case ricche segnate; dal 2 anche cosa c'è dentro |
@@ -127,6 +207,40 @@ campana col gesso, siepi.
 città di ~320 m) e i palazzi stanno più lontani fra loro, con cortili più grandi e più alberi. La base e il
 posto della macchina si sono spostati con il loro isolato.
 
+**Case da svaligiare lontane dalla base** [deciso da Phil, 12 dicembre]: nel palazzo del garage non c'è più la
+scala aperta: ci si va in macchina o a piedi attraversando la strada.
+
+**Palazzi aperti a caso ogni notte** [deciso da Phil, 12 dicembre]: ogni notte si entra in 3 palazzi su 6
+possibili (1, 2, 4, 5, 10, 11), sorteggiati dal seed della notte; gli altri hanno il portone chiuso. Di giorno
+la mappa sulla lavagna mostra già quelli della notte che viene [proposta]. Restano sempre chiusi il palazzo
+della base e le torri ai lati (3, 6, 9, 12) [proposta].
+
+**Dieci piante diverse** [deciso da Phil che siano tante e diverse; quali: proposta, 12-13 dicembre], in
+`client/src/world/apartmentPlans.ts` e `apartmentPlans2.ts`. In un palazzo di cinque piani non se ne ripete
+nessuna, in quelli di nove si ricomincia dopo cinque piani:
+*classica* (soggiorno con cucina, camera dietro), *corridoio* (lungo e stretto, stanze in fila),
+*anello* (quattro stanze attorno al bagno: si gira in tondo e si scappa dall'altra parte), *monolocale* (alcova
+dietro mezzo muro), *accumulatore* (pile di roba a serpentina: le alte coprono chi sta in piedi, le basse solo
+chi è accucciato), *trilocale* (ingresso, disimpegno, bagno vero, cucina a L), *famiglia* (corridoio in mezzo,
+cameretta con due letti singoli), *officina* (mezza casa è il laboratorio di uno smanettone, stanze in tondo),
+*kommunalka* (cucina in comune e tre stanze sullo stesso corridoio), *trenino* (stanze una dietro l'altra).
+Ogni pianta dice anche il giro di chi non dorme.
+
+**Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
+disegnate per palazzi profondi 12 m: tutti quelli che si aprono lo sono, anche quelli di nove piani [proposta]. `npm run piante` costruisce tutte le
+case e segnala mobili staccati dal muro o sovrapposti, finestre e porte coperte, roba sospesa o irraggiungibile,
+passaggi chiusi: va lanciato dopo ogni modifica alle piante o all'arredo.
+
+**Telefono** [deciso da Phil, 13 dicembre]: mai vicino all'ingresso. Almeno 3 m dalla porta, e ogni pianta
+dice dove [proposta].
+
+**Città meno copia-incolla** [proposta, 12 dicembre]: ogni palazzo ha uno stile di facciata, a rotazione così
+due vicini non sono mai uguali: pannelli coi giunti a vista, fasce di colore sotto le finestre, mattoni col tetto
+a padiglione, fianchi ciechi col mosaico (sole, onde, vite: motivi inventati). I palazzi sui fianchi dei cortili
+non sono più tutti allineati. Giostre, panchine e domino stanno in ogni cortile; in più ognuno ha due angoli
+suoi: piccionaia e campetto da calcio; pergola con l'uva e cabina elettrica (cortile della base); pozzo e box di
+lamiera; cabina elettrica e piastra da basket. Viali e numero di isolati restano gli stessi.
+
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
 La città vera, compressa: i settori sono zone collegate da viali, sbloccate con la progressione. La
@@ -146,7 +260,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   (fughe in slittino), Eternitate, torre della TV di Telecentru.
 - **Più tier = più rischio e più valore**, e gli oggetti dei tier alti si vendono solo con i contatti giusti.
 - **Città grande, piena di edifici chiusi** [deciso]: la maggior parte dei palazzi è solo facciata, non
-  accessibile. Si entra solo in alcuni (scala aperta, luci, soffiate), e quali sono può cambiare ogni notte [proposta].
+  accessibile. Si entra solo in alcuni (scala aperta, luci, soffiate), e quali sono cambia ogni notte [deciso].
 - **Come si fa grande senza pesare** [deciso]: i palazzi chiusi sono generati a runtime da moduli (i
   blocchi sovietici erano davvero prefabbricati e in serie), disegnati in istanze, con livelli di dettaglio
   e caricamento a riquadri. Si scarica una pianta leggera della città, non la città.
@@ -154,21 +268,172 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 
 ## Meccaniche
 
+### Piano del 12 dicembre 2026 [deciso da Phil: questi punti, in quest'ordine; i dettagli: proposta]
+
+1. **Ragdoll del giocatore e inciampi.** Si cade (ragdoll vero) correndo contro mobili e spigoli, pestando
+   roba per terra, scendendo le scale di corsa carichi. Più si va veloci, più si porta, più è buio, più si
+   cade; il Forte meno. Cadere fa rumore e la roba in mano scappa. Ci si rialza dopo un paio di secondi.
+2. **Accovacciato, rumore, abitanti.** C (o CTRL) per andare piano e zitti. Non tutti gli appartamenti sono
+   vuoti: chi ci vive dorme, si gira, si alza a controllare, urla e fa chiamare la milizia (il nonno con la
+   scopa ti butta giù). Lo svegliano passi di corsa, botte, cadute, la torcia in faccia.
+3. **Trappole:** bottiglie dietro la porta, barattoli sul filo, parquet che scricchiola, trappola per topi nel
+   cassetto, cane. Lo Scassinatore le vede meglio.
+4. **Palazzine ed economia:** troppi appartamenti ricchi tutti attaccati, si svuota un palazzo e si fanno troppi
+   soldi. Pochi bersagli buoni per palazzina, il resto abitato o povero; un palazzo rapinato resta in
+   allarme; il ricettatore si stufa della stessa roba.
+5. **Personaggio e armadio:** pupazzo rifatto (testa a uovo con mascella larga, barba e dente d'oro, corpo a pera con la canottiera a righe sotto la giacca aperta, scarpe enormi, mani a quattro dita) [proposta: da approvare da Phil]; nel garage un armadio (modello nuovo) per vestirsi: berretto,
+   giacca, pantaloni, scarpe, un accessorio. Lo vedono tutti, resta fra le notti.
+6. **Pistola per l'Armato** [deciso da Phil]: vedi Armato.
+
+#### Come è venuto (12 dicembre) [proposta: numeri da tarare]
+
+- **Inciampi:** sbattere correndo (oltre 3,5 m/s), roba per terra sotto i piedi di corsa, scale giù di corsa.
+  Probabilità × carico × buio (×1,4 senza torcia) × ruolo (Forte 0,55, Fred 1,3). Si cade 3 s e scappa 1–2 roba
+  dall'inventario.
+- **Abitanti:** nonna, nonno, ubriaco (dorme sul divano). Sveglia = rumore × sensibilità (nonna 1, nonno 0,8,
+  ubriaco 0,3), ×1,6 in un palazzo in allarme; cala da sola. Livello 1 si gira, 2 si alza: la nonna va alla porta
+  a urlare (+45 allarme), il nonno ti insegue con la scopa e ti butta giù, l'ubriaco barcolla con la bottiglia.
+  Accovacciato i passi fanno il 15% del rumore. La torcia in faccia sveglia.
+- **Trappole:** vedi sotto, «Stealth in casa».
+- **Economia:** 1 appartamento su 5 è ricco (3–7 pezzi), gli altri 0–2 pezzi da poco. Un palazzo con una porta
+  aperta resta in allarme per 2 notti (si vede sulla mappa). Il ricettatore paga `valore / (1 + 0,2 × visti)`:
+  la stessa roba vale meno se ne porti tanta; la memoria cala a metà ogni notte.
+- **Armadio:** nel garage, contro la parete ovest fra il banco e la lavagna. Di giorno, E: la videocamera gira attorno al proprio pupazzo,
+  frecce per berretto/coppola/colbacco/niente, 6 giacche (la prima è del colore del ruolo), 4 pantaloni, 3 scarpe,
+  accessorio (baffoni, occhiali da sole, catena d'oro, sigaretta). Salvato nei dati della banda per giocatore.
+- **Pistola:** Q la tira fuori, clic spara. 4 colpi a notte (li conta il server). Quanto pesa uno
+  sparo, chi si rialza e cosa si vede: «Più difficile, più bello». Se l'agente è sulla traiettoria va a terra
+  (ragdoll, come investito: nessuno muore).
+
+#### Mine, tagliole, armi, cassetta, dislivelli (12 dicembre, sera) [deciso da Phil che ci siano; numeri: proposta]
+
+- **Mina:** nel 7% delle case all'inizio (circa 2 a notte sui 30 appartamenti), fino al 16%. Non è mai la trappola garantita.
+  Si annuncia: LED rosso e bip. Chi la pesta muore; chi è entro 3,8 m vola a gambe all'aria. +60 di rumore.
+- **Tagliola:** 16–30% delle case. Blocca la gamba: si tiene E 4,5 s (1,8 col Forte o con le pinze), poi 18 s zoppicando.
+- **Disarmare:** tenendo E; mina 5 s, le altre 2,5 s, il cane col salame 1,5 s. Scassinatore ×0,7.
+- **Canne mozze:** 6 cartucce contro 4, due in canna e 1,7 s per ricaricare, rosa larga che prende più bersagli insieme, portata 16 m.
+  Chi è colpito vola per una decina di metri. +42 allarme (la pistola +26).
+- **Milizia** [deciso da Phil che si possa abbattere; numeri: proposta]: un colpo di pistola stende l'agente per 9 s, il secondo
+  (o uno solo di doppietta) lo mette fuori fino all'alba. Vale anche per chi è al volante: cade fuori dalla macchina.
+- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. I bambini no.
+- **Chi viene colpito** va in ragdoll. Chi muore e chi no: vedi «Morti, sollevati e lanciati».
+- **Inciampi:** ogni borsa tira per sé: `5% + 70% × riempimento²`, per la forza della botta. Tasche quasi vuote non perdono
+  quasi mai niente; una borsa piena spesso, e a volte due pezzi.
+- **Cassetta:** in macchina, dai posti davanti, Y apre un foglietto: un file audio dal computer (fino a 20 MB, [deciso];
+  suona anche dentro Discord, esce dalla macchina e si sente ovattato coi finestrini chiusi) o un link di YouTube. La sentono tutti dallo stesso
+  punto, anche chi arriva dopo; T passa alle stazioni. Il video resta visibile in un angolo (lo chiede YouTube). Dentro Discord
+  YouTube è bloccato (verificato): U apre la canzone nel browser, allo stesso punto degli altri; nel gioco restano le stazioni.
+- **La macchina** torna nel garage alla fine di ogni notte [deciso]. R la raddrizza solo se è ribaltata o ferma, ogni 2,5 s.
+- **Dislivelli:** nei cortili gobbe e conche (da −1,3 a +2,4 m), angoli arredati su terrapieni o incassati, scarpata ai
+  bordi della mappa. Piatti strade, marciapiedi, vialetti, facciate e piazzale della base.
+- **Tutto uguale per tutti:** passanti e traffico vanno con l'orologio del server; colpi, cadute, trappole disarmate e posti aperti
+  passano dal server e chi entra a notte iniziata li trova. Fanno da sé solo gatti, piccioni e qualche grido.
+
+#### Morti, sollevati e lanciati [deciso da Phil il 13 dicembre; numeri: proposta]
+
+- **La pistola uccide** [deciso] abitanti, passanti, cani di casa e randagi: restano a terra fino all'alba. Compagni e agenti no: il
+  compagno cade e si rialza, l'agente va giù al primo colpo ed è fuori al secondo [proposta].
+- **Casa sigillata** [deciso: 3 sere]: se un abitante muore, in qualunque modo, dalla notte dopo e per 3 notti la sua porta ha i sigilli
+  della milizia. Non si entra, dentro non c'è nessuno, e quella casa non esce nelle soffiate; l'elenco sta sotto le soffiate.
+  Un'uccisione non chiama la milizia da sola: la chiama il rumore.
+- **Sangue di plastilina** [deciso] quando un proiettile prende qualcuno: gocce, schizzi su muri e pavimento, e una pozza sotto i morti.
+- **Cani ragdoll** [deciso]: col colpo volano molto più lontano delle persone (×1,8).
+- **Il Forte solleva e lancia** [deciso]: R tira su un abitante, un cane, un passante, o chi è già a terra (agenti e compagni compresi);
+  clic lo lancia a 16 m/s dove guarda, R, E o G lo posa. Serve avere le mani libere; intanto si va a ×0,85 e non si corre. Anche la roba
+  pesante la lancia quasi il doppio più forte di prima.
+- **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
+  rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.
+- **Niente lanci a raffica** [deciso; 20 s: proposta]: dopo aver lanciato o posato qualcuno il Forte riprende fiato per 20 secondi. Lo
+  controlla anche il server, e quanto manca si vede a schermo.
+- **Uguale per tutti:** chi spara o lancia dice al server dove il corpo si è fermato, e gli altri lo rimettono lì.
+- **Hitbox precise** [deciso]: capsule su testa, busto e gambe che seguono la posa (in piedi, accucciato, seduto, steso, in volo). Gli
+  abitanti, i passanti e i compagni in piedi non si attraversano più.
+- **Balconi** [deciso: solo alcune case]: 13 dei 30 appartamenti di una notte tipica, dal primo piano in su, sempre gli stessi. La
+  portafinestra è aperta; dalla ringhiera si lancia roba pesante (si recupera in cortile), gente e cani. La soffiata dice «col balcone».
+
+#### Altre cose decise da Phil il 13 dicembre
+
+- **Autista:** solo lui ha il cambio automatico, e con lui la macchina va più veloce; il quadro e lo schermo dicono AUTOMATICO. Gli altri
+  cambiano a mano.
+- **Accucciarsi:** CTRL; C non fa più niente. Tenuto, finché non lo si lascia; con un colpetto ci si resta senza tenerlo (un altro colpetto,
+  SHIFT o SPAZIO e ci si alza) [proposta]. L'app di Discord si tiene CTRL+W e CTRL+A (misurato il 13 dicembre): se
+  succede il gioco se ne accorge, lo dice, e si resta accovacciati anche lasciando CTRL [proposta]. Nel browser normale
+  CTRL+W chiude la scheda e non si può impedire (si chiede conferma).
+- **Sigarette:** B ne accende o butta una. In macchina, coi finestrini chiusi, l'abitacolo si riempie di fumo fino a non vedere niente;
+  basta abbassarne uno e in 3 secondi ci si vede, anche con la sigaretta accesa [deciso]. A metà, resta un po' di foschia.
+- **Una sola arma a notte** [deciso]: l'Armato sceglie di giorno all'armadio, scheda ARMI, se portare la pistola o la doppietta. Q la tira
+  fuori o la mette via. Chi compra la doppietta la porta da subito, finché non cambia.
+- **Ricariche a schermo** [deciso]: in basso a destra una barra col tempo che manca: il fiato del Forte (sempre visibile) e la ricarica
+  della doppietta. Gli altri ruoli non hanno abilità a tempo.
+- **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma.
+- **Schermo più pulito:** in macchina solo marcia, velocità e avvisi; gli aiuti spariscono.
+
+#### Stealth in casa [deciso da Phil il 12 dicembre: cono visivo, più stealth, più pericoli; numeri: proposta]
+
+- **Chi non dorme:** c'è qualcuno in circa 7 case su 10, e in metà di queste è in piedi: gira per le stanze con la
+  lampada, si ferma, si guarda attorno. I passi si sentono attraverso i muri. Il giro dipende solo dall'ora,
+  quindi tutta la banda lo vede uguale.
+- **Cono di vista** disegnato per terra (42° per parte), tagliato da muri e mobili: dove arriva il colore, lì ti
+  vede. Portata con la torcia: nonna 7 m, nonno 8, ubriaco 5; al buio ×0,8; accucciato ×0,6. La torcia accesa, o
+  stare sotto una lampada accesa, la allunga.
+- **Sospetto:** nel cono non si è presi subito. Un riquadro si riempie (con la freccia verso chi guarda): a metà
+  viene a controllare, pieno ti ha visto. Misurato a 2,5 m da fermi: in piedi con la torcia circa 1 s, in piedi al
+  buio 1,7 s, accucciato al buio circa 5 s. Accucciato alle spalle non ti nota; in piedi a meno di 80 cm sì.
+- **Armadio:** E per nascondercisi dentro (non se ti sta guardando, né con roba grossa in braccio). Dentro non ti
+  vede nessuno, milizia compresa.
+- **Trappole:** tante e in posti diversi ogni notte, vedi «Più difficile, più bello». Assi (più d'una per casa) e cocci
+  suonano ogni volta che li pesti. Filo, cocci, assi e pozzanghere si possono saltare.
+- **Barra RUMORE** a schermo: quanto ne hai fatto nell'ultimo mezzo secondo.
+- Dalla seconda «soffiata» comprata si sa anche se chi è in casa dorme o no.
+
+### Più difficile, più bello (12 dicembre, notte) [deciso da Phil; numeri: proposta]
+
+- **Spari e vicini:** ogni colpo alza di molto la barra VICINI (pistola +26, doppietta +42) ma non chiama da solo
+  la milizia: con la barra bassa un colpo solo passa. La barra cala piano (0,5 al secondo). Sopra 60 chiamano.
+- **Chi è stato colpito** dopo 25 s si rialza e va al telefono di casa: 16 s e la milizia parte. Finché lo tieni
+  sotto tiro resta con le mani in alto e non chiama. Si può spaccare il telefono (tieni E 1 s), legarlo con lo
+  scotch (tieni E 2,6 s, a terra o con le mani in alto), oppure uno lo punta e un altro lo stende da dietro (E).
+- **Trappole:** 3–7 per casa, in posti sorteggiati ogni notte. Quelle per topi stanno anche sul pavimento (botto e
+  6 s zoppicando) o nascoste fra i soprammobili: rovistando lì vicino spesso scattano. Accovacciarsi ne evita
+  meno di prima (i cocci suonano sempre), e quelle rumorose pesano di più sui vicini.
+- **Case:** una trentina fra mobili e soprammobili nuovi, sorteggiati lungo i muri lasciando libero il passaggio:
+  due case con la stessa pianta non si somigliano.
+- **Prezzi** circa +25%, canne mozze 900, vestiti come prima.
+- **Spie a schermo:** in alto a destra le barre RUMORE e VICINI (la tacca gialla è dove cominciano a gridare) e la
+  cornetta quando qualcuno chiama; in basso a sinistra in piedi/accovacciato, torcia, zoppia; in basso a destra
+  l'arma coi colpi rimasti.
+- **Accovacciati** il pupazzo piega ginocchia e schiena e cammina basso; in prima persona le mani scendono.
+- **Spari** (`game/gunfx.ts`): lampo che illumina la stanza, rinculo e tremolio, bossoli che rimbalzano, fumo dalla
+  canna, buchi e schegge; la doppietta si apre per ricaricare. Vicino ai muri l'arma si ritrae. Suono a strati
+  con l'eco della stanza o della strada, più sordo da lontano. Modelli nuovi in `catalog/armi.ts`.
+- **Icona:** il ladro col televisore sotto braccio (`docs/icona-discord.png`, `client/public/`). [proposta]
+
 ### Ruoli: tutti fanno tutto, il ruolo dà solo bonus [deciso]
 
 Nessuna azione è esclusiva di un ruolo. Ogni giocatore sceglie un ruolo a inizio notte (o settimana [aperto]).
 
 | Ruolo            | Bonus                                                                                                                                                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Autista**      | guida più veloce e precisa, i mezzi fanno meno rumore                                                                                                 |
+| **Autista**      | cambio automatico, guida più veloce e precisa, meno rumore                                                                                                 |
 | **Scassinatore** | serrature più rapide e silenziose                                                                                                                     |
-| **Armato**       | armi non letali e comiche (fionda, spray, taser che manda in ragdoll): rompe lampioni per fare buio, tiene a bada cani, spaventa i testimoni [deciso] |
-| **Forte**        | porta più peso, sposta da solo gli oggetti da due persone                                                                                             |
+| **Armato**       | la pistola (4 colpi a notte): stende gli agenti in ragdoll, ma ogni colpo fa un casino tremendo [deciso da Phil il 12 dicembre, prende il posto della fionda]; si compra le canne mozze, da portare al posto della pistola [deciso]; lampioni: [aperto] |
+| **Forte**        | porta più peso, sposta da solo gli oggetti da due, solleva e lancia la gente                                                                                             |
 | **Fred**         | scarso in tutto, con un vantaggio nascosto: la milizia lo scambia per un passante, e a volte trova per caso il pezzo migliore [deciso]                |
 
 [deciso] Ogni ruolo può essere scelto da un solo giocatore per banda: 5 ruoli, massimo 5 giocatori.
 
 ### Inventario fisico [deciso da Phil: niente caselle precise, la roba ha la fisica]
+
+**In 3D** [deciso da Phil: quello 2D non gli piaceva; come è fatto: proposta, da un'immagine di riferimento
+generata]: I o TAB (o prendere qualcosa) apre le borse **aperte, viste dall'alto**, in fila nella metà bassa dello
+schermo; il gioco dietro si scurisce ma resta. Le borse sono modelli veri (tasche di stoffa, sacco di plastica a
+righe, borsone a quadri del mercato, zaino militare, astuccio di cuoio, carrello di filo) e la roba dentro sono
+i modellini del bottino, con la fisica 3D: cadono, si ribaltano, si ammucchiano storti. Una mano di plastilina fa
+da cursore; R o il tasto destro girano l'oggetto in mano. Sotto ogni borsa un pezzo di nastro adesivo col nome e
+una barra di quanto è piena. Tutto passa sotto il filtro VHS.
+
+Sopra le borse c'è la **cintura** [deciso: si devono vedere bene attrezzi e roba]: gli attrezzi portati stanotte, coi posti vuoti, e
+l'arma coi colpi. A sinistra l'elenco della roba col valore e cosa sa fare il ruolo; a destra cosa fa ogni attrezzo e cosa è rimasto a casa.
 
 Sostituisce l'inventario a forme qui sotto, che resta per memoria. Prendere un oggetto non lo mette via da
 solo: si apre la borsa e lo si **trascina dentro col mouse**; dentro la roba cade, rotola e si appoggia
@@ -181,7 +446,8 @@ ma restano un corpo nel mondo tirato da una molla davanti alla videocamera. Pesa
 tiene meglio), oscillano, sbattono contro muri e porte facendo rumore, si lanciano col click e si possono
 usare per **buttare a terra agenti e compagni**. Se resta incastrata e ti allontani, ti scappa di mano.
 Mollata (E o G), si ferma dov'è caduta e lì la ritrovano tutti; se è dentro la base all'alba si
-vende [proposta].
+vende [proposta]. Gli altri la vedono dove la tiene davvero chi la trascina, mentre oscilla (posizione e
+rotazione viaggiano col movimento del giocatore).
 
 ### Inventario a forme [superato: vedi Inventario fisico]
 
@@ -203,7 +469,7 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
 - Ogni gesto aggiunge rumore all'allarme del vicinato (barra VICINI sul HUD): correre al chiuso, scassinare
   (lo Scassinatore fa molto meno rumore, il Forte che sfonda una blindata molto di più), aprire una porta,
   far cadere roba grossa. Le scarpe da ginnastica dimezzano il rumore dei passi. Dalla base non si fa rumore.
-- L'allarme cala da solo (1,2 al secondo). Sopra 30 un vicino grida (battuta comica a caso); sopra 60
+- L'allarme cala da solo (0,5 al secondo). Sopra 30 un vicino grida (battuta comica a caso); sopra 60
   qualcuno chiama la milizia: al massimo 3 chiamate per notte, almeno 60 s fra l'una e l'altra.
 - Dopo 20 s arriva un fuoristrada squadrato giallo e blu con il lampeggiante, parcheggia sulla strada più
   vicina, e scende un miliziano (berretto enorme, baffi, torcia). Perlustra 35 s attorno al punto del rumore,
@@ -212,7 +478,7 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
 - Preso = arrestato: la roba cade a terra, il pupazzo diventa un ragdoll con gli occhi a X, e si guarda
   la notte da spettatore dietro ai compagni (SPAZIO cambia compagno).
 - All'alba la banda paga 120 lei di cauzione per ogni arrestato. Se sono presi tutti, la roba della base
-  è sequestrata; se i soldi non bastano per le cauzioni, la banda si scioglie e si riparte da zero.
+  è sequestrata e, se i soldi non bastano per le cauzioni, la banda si scioglie e si riparte da zero.
 - La milizia la simula il client del capo (fisica e linea di vista vere, percorsi lungo strade, scale e
   appartamenti); il server decide chiamate e arresti. Se il capo esce, il nuovo capo eredita gli agenti.
 - Se il capo è arrestato, la notte la può chiudere dalla lavagna un compagno libero.
@@ -226,12 +492,46 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
   giro che si allarga col tempo.
 - Orecchio: senza vederti, sente chi corre o trascina roba entro 12 m e va a controllare.
 - La roba che trascini non ti fa da scudo: si vede attraverso.
-- **Inseguimento in macchina**: se scappate in macchina l'agente torna di corsa al suo fuoristrada e vi
-  insegue per le strade (sirena, fino a 15 m/s), vi tampona e si ferma accanto; se la macchina della banda resta
-  ferma lì per 2 secondi, arresta tutti quelli dentro. Se scendete, scende e vi insegue a piedi. Il fuoristrada è
-  un corpo solido: ci si sbatte contro.
+- **Arriva in macchina** [deciso da Phil; come: proposta]: il fuoristrada entra dal bordo della città, guida per
+  le strade fino al punto della chiamata, e i due agenti scendono. Finito di cercare risalgono e se ne vanno
+  guidando. È un corpo solido: ci si sbatte contro.
+- **Inseguimento in macchina, ma la si può seminare** [deciso da Phil; numeri: proposta]: se vedono la banda in
+  macchina risalgono e inseguono per le strade (fino a 17 m/s, 19 se vi vedono e siete oltre i 30 m; voi sui
+  rettilinei ne fate 20-25). Inseguono **l'ultimo punto in cui vi hanno visto**, non dove siete: vi vedono fino a
+  65 m e solo se niente copre la vista. In alto a destra si legge «LA MILIZIA VI INSEGUE» o «NON VI VEDONO PIÙ:
+  SPARITE!»; dopo 6 s senza vedervi siete seminati. Poi girano 28 s per gli incroci vicini e se ne vanno; se
+  vi rivedono si ricomincia.
+- Se la macchina della banda resta ferma accanto a loro per 2 secondi, arrestano tutti quelli dentro. Chi scende
+  è inseguito a piedi. Se l'agente al volante viene colpito cade fuori e guida il collega.
+- Se il capo si scollega, la milizia in giro passa al nuovo capo da dove era.
 
-### Guida [deciso che si guida; stile arcade: proposta]
+Milizia, seconda passata (12 dicembre) [proposta]:
+
+- **In due**: da ogni fuoristrada scendono due agenti; il collega scende dall'altra parte e gira largo
+  attorno al punto della chiamata, così non arrivano tutti dalla stessa strada.
+- **Vista realistica di notte**: chi tiene la torcia accesa si vede da più lontano (×1.4), chi va accovacciato
+  da meno (×0.6); dentro il fascio della torcia dell'agente si vede meglio (×1.25).
+- **Parlano**: a ogni cambio di stato dicono una battuta («Stoj! Milizia!», «Dov'è finito?», «Niente.
+  Torniamo in macchina.»); chi è entro 28 m la legge in sovrimpressione.
+- Il fuoristrada è rifatto (vedi `docs/assets.md`).
+
+### Guida [deciso che si guida; stile: pesante, cambio manuale (proposta: numeri da tarare)]
+
+La berlina della banda si guida come una macchina vera e pesante [proposta, 12 dicembre]:
+
+- **Cambio manuale a 4 marce più retro** (automatico per l'Autista [deciso]): SHIFT o X sale, Z scende. La leva si muove davvero nello schema
+  a H (passa dal folle quando cambia piano), i pedali si abbassano, contagiri e tachimetro hanno l'ago.
+  La retro entra solo sotto 1.2 m/s; scalare troppo fa grattare (niente marcia). La marcia e i giri arrivano
+  anche ai passeggeri (`gear`, `rpm` nello stato della macchina).
+- **Motore**: coppia massima 112 Nm, limitatore, freno motore se si molla il gas in marcia; la frizione
+  slitta solo sotto il minimo (partenze). S è solo freno.
+- **Pesante e morbida**: 1350 kg, sospensioni indipendenti (bracci e molla visibili per ruota), molle morbide
+  (si abbassa in frenata e rolla in curva), barre antirollio, baricentro basso; sterzo lento che si chiude
+  con la velocità. Numeri misurati: 0–50 km/h in 5.6 s, da 79 km/h si ferma in 34 m, rollio ~6° in un cambio
+  corsia a 45 km/h.
+- **Investire**: i passanti si possono investire (sopra 2.8 m/s); vedendo arrivare la macchina provano a
+  scansarsi (i bambini sempre, gli ubriachi quasi mai), col clacson quasi tutti; chi non si scansa resta
+  impietrito. Colpire qualcuno dà un colpo alla macchina.
 
 I mezzi si guadagnano con la progressione (vedi sotto). Il mezzo della banda è la "nave": tutto ciò che non
 torna col mezzo (o in braccio) alla base è perso.
@@ -313,15 +613,14 @@ garage con lavagna e ricettatore, mappa di carta, upgrade a livelli, quartiere v
 ### Scelte prese mentre Phil era via [proposta]
 
 - **Stagione:** fine estate, 14 settembre 1996 (Phil: «non settare il gioco d'inverno»). [deciso]
-- **Notte:** 7 minuti reali, dalle 01:00 alle 05:00 sull'orologio della videocamera; avvisi al 75% e al 92%.
+- **Notte:** 8 minuti e 45 reali, dalle 01:00 alle 06:00 [deciso da Phil] sull'orologio della videocamera; avvisi al 75% e al 92%.
   Il capo chiude la notte dalla lavagna quando tutti i liberi sono alla base; chi resta fuori perde ciò che porta.
 - **Vendita:** il ricettatore paga il 60% del valore della roba depositata.
 - **Serrature:** socchiusa 0,5 s, chiusa 4 s, blindata 9 s. Scassinatore ×0,45; Forte ×0,55 sulle blindate
   (×0,85 sulle altre); Fred ×1,4 ma il 12% delle porte chiuse «era aperta»; grimaldelli a livelli (vedi «Upgrade a livelli»).
 - **Ingombri:** la roba «in braccio» (TV, tappeto, ecc.) rallenta a ×0,65 e non si corre; il Forte va a ×0,95
   e corre lo stesso. L'Autista corre ×1,15 a piedi.
-- **Inventario:** tasche 2×2, tasca interna 1×3, sacchetto di plastica; il Forte ha uno zaino, lo
-  Scassinatore la cassetta degli attrezzi.
+- **Inventario:** si parte con le sole tasche; le borse si comprano (vedi «Roba personale»).
 - **Negozio della banda:** ora a livelli, vedi «Upgrade a livelli».
 - **Appartamenti:** 40 aperti (un portone per palazzo, 5 piani × 2), arredamento e bottino da seed;
   il bottino cambia ogni notte, le serrature no. Metà circa con un inquilino che dorme.

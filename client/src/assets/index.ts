@@ -1,10 +1,18 @@
 import * as THREE from 'three';
-import { clayMaterial, type RGB } from '../render/clay';
+import { clayDecal, clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
 import { addLight, type BuildContext } from '../world/context';
+import { ABITANTI } from './catalog/abitanti';
+import { APPESI } from './catalog/appesi';
+import { ARMI } from './catalog/armi';
+import { ARREDI } from './catalog/arredi';
+import { ATTREZZI } from './catalog/attrezzi';
+import { BORSE } from './catalog/borse';
 import { BOTTINO } from './catalog/bottino';
 import { CASA } from './catalog/casa';
 import { CITTA } from './catalog/citta';
+import { COLPI } from './catalog/colpi';
+import { CORTILI } from './catalog/cortili';
 import { ESTERNI } from './catalog/esterni';
 import { GARAGE } from './catalog/garage';
 import { PERSONE } from './catalog/persone';
@@ -17,12 +25,20 @@ export type { AssetDef, Category } from './kit';
 
 export const ASSETS: AssetDef[] = [
   ...CASA,
+  ...ARREDI,
+  ...APPESI,
   ...GARAGE,
+  ...ARMI,
+  ...ATTREZZI,
+  ...CORTILI,
   ...ESTERNI,
   ...CITTA,
   ...VEICOLI,
   ...PERSONE,
   ...BOTTINO,
+  ...BORSE,
+  ...ABITANTI,
+  ...COLPI,
 ];
 const byId = new Map(ASSETS.map((a) => [a.id, a]));
 
@@ -94,7 +110,8 @@ export function buildKit(id: string, o: AssetOpts = {}) {
   def.build(k);
   return k;
 }
-Kit.resolve = (id, colors, variant, rnd, n) => buildKit(id, { colors, variant: variant || undefined, rnd, n });
+Kit.resolve = (id, colors, variant, rnd, n) =>
+  buildKit(id, { colors, variant: variant || undefined, rnd, n });
 
 const pm = new THREE.Matrix4();
 const pq = new THREE.Quaternion();
@@ -128,6 +145,24 @@ function halfExtents(p: Part): [number, number, number] {
   }
 }
 
+/** ingombro di un asset nel suo sistema: [x0, x1, y0, y1, z0, z1] (serve a trovargli posto) */
+export function assetBounds(id: string, o: AssetOpts = {}) {
+  const b: [number, number, number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+  const r = new THREE.Matrix4();
+  for (const p of buildKit(id, o).parts) {
+    const h = halfExtents(p);
+    partMatrix(p, pm);
+    const e = r.makeRotationFromQuaternion(pq).elements;
+    for (let a = 0; a < 3; a++) {
+      // il pezzo ruotato: le mezze misure proiettate sull'asse
+      const half = Math.abs(e[a]!) * h[0] + Math.abs(e[a + 4]!) * h[1] + Math.abs(e[a + 8]!) * h[2];
+      b[a * 2] = Math.min(b[a * 2]!, p.pos[a]! - half);
+      b[a * 2 + 1] = Math.max(b[a * 2 + 1]!, p.pos[a]! + half);
+    }
+  }
+  return b;
+}
+
 const root = new THREE.Matrix4();
 const full = new THREE.Matrix4();
 const rq = new THREE.Quaternion();
@@ -157,7 +192,10 @@ export function stampAsset(
   for (const p of k.parts) {
     if (p.layer !== 'hidden') {
       full.multiplyMatrices(root, partMatrix(p, pm));
-      ctx[p.layer].add(geoOf(p), full, p.color);
+      // il vetro cotto nella città è un vetro scuro pieno (niente trasparenze nella geometria statica)
+      if (p.layer === 'glass')
+        ctx.glow.add(geoOf(p), full, [p.color[0] * 0.3, p.color[1] * 0.33, p.color[2] * 0.36]);
+      else ctx[p.layer].add(geoOf(p), full, p.color);
     }
     if (p.solid) {
       const [hx, hy, hz] = halfExtents(p);
@@ -184,23 +222,27 @@ export function stampAsset(
   ) as Record<string, THREE.Vector3>;
 }
 
-type Mats = Record<'clay' | 'glow' | 'decal', THREE.Material>;
-const mats = new Map<boolean, Mats>();
-function meshMats(fine = false) {
-  let m = mats.get(fine);
+type Mats = Record<'clay' | 'glow' | 'decal' | 'glass', THREE.Material>;
+/** quanto si gonfia la plastilina: [ampiezza, frequenza, di quanto vengono avanti gli strati sottili] */
+const GRAIN = {
+  normale: [0.01, 4, undefined],
+  fine: [0.004, 14, undefined],
+  // lamiera: pannelli sottili che si toccano. Gonfiandosi di un centimetro aprivano le giunture e si
+  // attraversavano (e, dato che il rumore sta nel mondo, cambiavano mentre la macchina andava)
+  lamiera: [0.0015, 5, 0.006],
+} as const;
+const mats = new Map<keyof typeof GRAIN, Mats>();
+function meshMats(grain: keyof typeof GRAIN) {
+  let m = mats.get(grain);
   if (!m) {
-    const amp = fine ? 0.004 : 0.01,
-      freq = fine ? 14 : 4;
-    const decal = clayMaterial({ vertexColors: true, amp, freq });
-    decal.polygonOffset = true;
-    decal.polygonOffsetFactor = -2;
-    decal.polygonOffsetUnits = -4;
+    const [amp, freq, pull] = GRAIN[grain];
     m = {
       clay: clayMaterial({ vertexColors: true, amp, freq }),
       glow: clayMaterial({ vertexColors: true, unlit: true, amp: 0, freq: 1 }),
-      decal,
+      decal: clayDecal({ vertexColors: true, amp, freq, pull }),
+      glass: clayMaterial({ vertexColors: true, amp: 0, freq: 1, opacity: 0.45 }),
     };
-    mats.set(fine, m);
+    mats.set(grain, m);
   }
   return m;
 }
@@ -228,7 +270,7 @@ export function assetMesh(id: string, o: AssetOpts = {}) {
     b.add(geoOf(p), mat, p.color);
   }
   const tags: Record<string, THREE.Group> = {};
-  const m = meshMats(o.fine);
+  const m = meshMats(o.fine ? 'fine' : getAsset(id).cat === 'veicoli' ? 'lamiera' : 'normale');
   for (const [key, b] of batches) {
     const [tag, layer] = key.split('|') as [string, Exclude<Layer, 'hidden'>];
     const g = b.build(m[layer]);

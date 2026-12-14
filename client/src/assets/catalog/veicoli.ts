@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../../render/clay';
 import { C, defineAssets } from '../kit';
+import { sedan, WHEEL_R } from './berlina';
 
 // Veicoli. Davanti = +x, origine a terra (tranne ruota e volante: origine al mozzo).
 
@@ -13,15 +14,8 @@ export const CAR_COLORS: RGB[] = [
   [0.65, 0.45, 0.15], // senape
 ];
 
-/** cuscini dei posti della berlina della banda, a terra (0 = guida, a sinistra) */
-export const GANG_SEATS: [number, number, number][] = [
-  [0.05, 0.52, -0.36],
-  [0.05, 0.52, 0.36],
-  [-0.85, 0.52, -0.36],
-  [-0.85, 0.52, 0.36],
-];
-/** raggio delle ruote della berlina (anche per la fisica) */
-export const WHEEL_R = 0.3;
+// la berlina sta in un file suo (è il modello più grosso): misure e posti si prendono anche da qui
+export { AXLE, DIAL, GANG_SEATS, SEDAN, SEDAN_PARTS, STEERING, WHEEL_R } from './berlina';
 
 const TYRE: RGB = [0.08, 0.08, 0.08];
 
@@ -43,15 +37,25 @@ export const VEICOLI = defineAssets([
     name: 'Ruota con coppa cromata',
     cat: 'veicoli',
     build(k) {
-      // gomma, cerchio chiaro, coppa cromata con un bottone scuro: si vede che gira
-      k.cyl(0, 0, 0, WHEEL_R, 0.17, TYRE, { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0, 0, 0, WHEEL_R * 0.62, 0.178, [0.55, 0.55, 0.52], { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0, 0, 0, WHEEL_R * 0.42, 0.19, C.chrome, { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0, 0, 0, 0.04, 0.2, C.black, { rot: [Math.PI / 2, 0, 0] });
-      for (let i = 0; i < 4; i++) {
-        const a = (i * Math.PI) / 2;
-        k.box(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0, 0.035, 0.035, 0.185, C.black);
+      // gomma col fianco gonfio e il battistrada a tasselli, cerchio di lamiera coi fori,
+      // coppa cromata con un bottone scuro: si vede che gira. Il lato +z è quello fuori
+      const ax: [number, number, number] = [Math.PI / 2, 0, 0];
+      k.cyl(0, 0, 0, WHEEL_R - 0.012, 0.17, TYRE, { rot: ax });
+      for (const z of [-0.045, 0.045]) k.torus(0, 0, z, WHEEL_R - 0.045, [0.1, 0.1, 0.1]);
+      for (let i = 0; i < 14; i++) {
+        const a = (i * Math.PI * 2) / 14;
+        k.box(Math.cos(a) * (WHEEL_R - 0.01), Math.sin(a) * (WHEEL_R - 0.01), 0, 0.035, 0.03, 0.15, TYRE, {
+          rot: [0, 0, a],
+        });
       }
+      k.cyl(0, 0, 0.004, WHEEL_R * 0.62, 0.176, [0.5, 0.5, 0.47], { rot: ax });
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        k.cyl(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.09, 0.018, 0.006, C.black, { rot: ax, layer: 'decal' });
+      }
+      k.cyl(0, 0, 0.01, WHEEL_R * 0.4, 0.19, C.chrome, { rot: ax });
+      k.blob(0, 0, 0.1, WHEEL_R * 0.34, WHEEL_R * 0.34, 0.025, C.chrome);
+      k.cyl(0, 0, 0.12, 0.035, 0.01, C.black, { rot: ax });
     },
   },
   {
@@ -59,9 +63,64 @@ export const VEICOLI = defineAssets([
     name: 'Volante',
     cat: 'veicoli',
     build(k) {
-      // anello nel piano YZ: gira attorno a x
-      k.torus(0, 0, 0, 0.15, C.black, { rot: [0, Math.PI / 2, 0] });
-      k.box(0, 0, 0, 0.03, 0.28, 0.04, C.black);
+      // nel piano YZ, chi guida sta verso -x: gira attorno a x. Corona sottile di bachelite, due razze
+      // cromate coi fori, tampone imbottito, mezzo cerchio cromato del clacson
+      const R = 0.185;
+      const BAKE: RGB = [0.07, 0.06, 0.06];
+      const ring = (r: number, t: number, n: number, a0: number, a1: number, x: number, c: RGB) => {
+        const da = (a1 - a0) / n;
+        for (let i = 0; i < n; i++) {
+          const a = a0 + (i + 0.5) * da;
+          k.capsule(x, Math.cos(a) * r, Math.sin(a) * r, t, r * da, c, { rot: [a + Math.PI / 2, 0, 0] });
+        }
+      };
+      ring(R, 0.0125, 24, 0, Math.PI * 2, 0, BAKE);
+      // tacche per le dita dietro la corona, quattro anelli chiari e il segno del centro in alto
+      for (let i = 0; i < 24; i++) {
+        const a = ((i + 0.5) * Math.PI) / 12;
+        k.blob(0.011, Math.cos(a) * R, Math.sin(a) * R, 0.008, 0.01, 0.01, [0.11, 0.1, 0.1]);
+      }
+      for (const a of [0.95, -0.95, 2.3, -2.3])
+        k.cyl(0, Math.cos(a) * R, Math.sin(a) * R, 0.0142, 0.008, C.chrome, { rot: [a + Math.PI / 2, 0, 0] });
+      k.cyl(0, R, 0, 0.0142, 0.014, [0.75, 0.15, 0.08], { rot: [Math.PI / 2, 0, 0] });
+      for (const s of [-1, 1]) {
+        const a = s * 1.85;
+        const on = (r: number): [number, number, number] => [0.004, Math.cos(a) * r, Math.sin(a) * r];
+        const [bx, by, bz] = on(0.11);
+        k.box(bx, by, bz, 0.006, 0.15, 0.036, C.chrome, { rot: [a, 0, 0] });
+        for (const r of [0.08, 0.11, 0.14]) {
+          const [hx, hy, hz] = on(r);
+          k.cyl(hx - 0.004, hy, hz, 0.009, 0.003, BAKE, { rot: [0, 0, Math.PI / 2], layer: 'decal' });
+        }
+      }
+      ring(0.105, 0.004, 12, 1.95, Math.PI * 2 - 1.95, -0.012, C.chrome);
+      // tampone: cuscino con la cucitura e lo stemma (una stella di nessuna marca)
+      k.blob(-0.004, -0.006, 0, 0.026, 0.042, 0.066, [0.1, 0.09, 0.09]);
+      k.cyl(0.02, 0, 0, 0.04, 0.03, BAKE, { rot: [0, 0, Math.PI / 2] });
+      k.cyl(-0.028, -0.004, 0, 0.019, 0.006, C.chrome, { rot: [0, 0, Math.PI / 2] });
+      k.cyl(-0.032, -0.004, 0, 0.014, 0.004, [0.6, 0.1, 0.08], { rot: [0, 0, Math.PI / 2] });
+    },
+  },
+  {
+    id: 'molla',
+    name: 'Molla della sospensione',
+    cat: 'veicoli',
+    build(k) {
+      // alta 1 da y 0 a 1: game/car.ts la allunga fra il mozzo e la scocca
+      for (let i = 0; i < 7; i++)
+        k.torus(0, 0.08 + i * 0.14, 0, 0.065, [0.55, 0.12, 0.1], { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0, 0.5, 0, 0.025, 1, [0.12, 0.12, 0.12]); // ammortizzatore dentro
+    },
+  },
+  {
+    id: 'braccetto',
+    name: 'Braccetto della sospensione',
+    cat: 'veicoli',
+    build(k) {
+      // lungo 1 da z 0 (attacco alla scocca) a z 1 (mozzo): game/car.ts lo gira e lo allunga
+      k.box(0, 0, 0.5, 0.05, 0.035, 1, [0.15, 0.15, 0.14]);
+      k.blob(0, 0, 0, 0.035, 0.035, 0.035, [0.1, 0.1, 0.1]);
+      k.blob(0, 0, 1, 0.04, 0.04, 0.04, [0.1, 0.1, 0.1]);
     },
   },
   {
@@ -69,19 +128,7 @@ export const VEICOLI = defineAssets([
     name: 'Fuoristrada della milizia',
     cat: 'veicoli',
     build(k) {
-      const paint: RGB = [0.85, 0.82, 0.55];
-      // squadrato, giallo con la fascia blu, lampeggianti a parte (tag lampA / lampB)
-      k.box(0, 0.85, 0, 3.9, 0.9, 1.75, paint);
-      k.box(-0.3, 1.6, 0, 2.5, 0.7, 1.7, paint);
-      k.box(0, 0.9, 0, 3.92, 0.18, 1.77, [0.15, 0.25, 0.6]);
-      k.box(-0.3, 1.62, 0, 2.3, 0.5, 1.72, [0.05, 0.06, 0.08], { layer: 'glow' });
-      for (const x of [-1.25, 1.25])
-        for (const z of [-0.85, 0.85])
-          k.cyl(x, 0.38, z, 0.38, 0.25, TYRE, { rot: [Math.PI / 2, 0, 0] });
-      k.box(1.96, 0.6, 0, 0.06, 0.2, 1.6, C.chrome);
-      for (const z of [-0.6, 0.6]) k.box(1.96, 1.0, z, 0.05, 0.16, 0.2, [0.85, 0.85, 0.75]);
-      k.box(-0.3, 2.03, -0.25, 0.3, 0.15, 0.2, [0.3, 0.5, 1], { layer: 'glow', tag: 'lampA' });
-      k.box(-0.3, 2.03, 0.25, 0.3, 0.15, 0.2, [0.3, 0.5, 1], { layer: 'glow', tag: 'lampB' });
+      militiaJeep(k);
     },
   },
   {
@@ -141,113 +188,110 @@ export const VEICOLI = defineAssets([
 /**
  * La berlina: tre volumi squadrati di fine anni 70 (cofano lungo, baule piatto, montanti sottili),
  * quattro fari tondi nella calandra larga, paraurti cromati con i rostri di gomma, fanali orizzontali.
- * Ruote: passo 2.42, carreggiata 1.36, raggio WHEEL_R. Davanti +x, origine a terra.
+ * La carrozzeria è fatta di pannelli, non di un blocco pieno: da dentro si vedono portiere, cruscotto,
+ * sedili e cielo, non il marciapiede. Davanti +x, sinistra -z, origine a terra.
+ *
+ * Pezzi con un perno (tag), mossi da game/car.ts nella macchina della banda:
+ * vetro-0..3 (finestrini, scendono), manovella-0..3 (girano attorno a z), baule (cerniera dietro al
+ * lunotto), radio-luce (la finestrella accesa), fari, stop. Punti: specchio-s, specchio-d, specchio-c
+ * (dove vanno gli specchi), radio, baule-dentro (il fondo del bagagliaio).
  */
-function sedan(k: import('../kit').Kit, body: RGB, variant: string) {
-  const banda = variant === 'banda';
-  const solid = variant === 'parcheggiata';
-  const L = 4.06,
-    W = 1.61;
-  const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
+
+/**
+ * Il fuoristrada della milizia: muso corto e piatto, parafanghi staccati, cabina alta squadrata,
+ * ruota di scorta sul portellone, barra coi lampeggianti (tag lampA / lampB). Giallo sabbia con la
+ * fascia blu, nessuna scritta. Lungo 3.9, largo 1.75, alto 2.05; davanti = +x.
+ */
+function militiaJeep(k: import('../kit').Kit) {
+  const PAINT: RGB = [0.85, 0.82, 0.55];
+  const BLUE: RGB = [0.15, 0.25, 0.6];
+  const DARK: RGB = [0.07, 0.07, 0.07];
+  const STEEL: RGB = [0.22, 0.23, 0.22];
   const GLASS: RGB = [0.05, 0.06, 0.08];
-  const RUBBER: RGB = [0.06, 0.06, 0.06];
-  const o = (extra: object = {}) => ({ solid, ...extra });
-
-  // ---- carrozzeria: fiancata fino alla cintura, cofano e baule appena più bassi
-  k.block(-L / 2, L / 2, 0.3, 0.84, -W / 2, W / 2, body, o());
-  k.block(0.98, L / 2 - 0.02, 0.84, 0.88, -W / 2 + 0.03, W / 2 - 0.03, shade(body, 0.96)); // cofano
-  k.block(-L / 2 + 0.02, -1.3, 0.84, 0.89, -W / 2 + 0.03, W / 2 - 0.03, shade(body, 0.96)); // baule
-  // piega laterale cromata e il sotto scuro
+  const HL = 1.95,
+    HW = 0.875;
+  const R = 0.38;
+  const AX = [1.25, -1.25];
+  const rx = Math.PI / 2;
+  // telaio scuro e cassone basso fra i parafanghi
+  k.block(-HL + 0.1, HL - 0.15, 0.36, 0.5, -0.62, 0.62, DARK);
+  // cassone: pieno al centro, fianchi interrotti dal passaruota dietro (arco squadrato)
+  k.block(-HL, 0.75, 0.5, 1.2, -0.6, 0.6, PAINT);
   for (const s of [-1, 1]) {
-    k.block(-L / 2 + 0.1, L / 2 - 0.1, 0.7, 0.72, s * (W / 2 + 0.005) - 0.005, s * (W / 2 + 0.005) + 0.005, C.chrome);
-    k.block(-1.6, 1.6, 0.24, 0.31, s * (W / 2 - 0.05) - 0.03, s * (W / 2 - 0.05) + 0.03, RUBBER);
-    // passaruota: archi scuri attorno alle ruote
-    for (const x of [-1.21, 1.21]) k.blob(x, 0.36, s * (W / 2 - 0.02), 0.42, 0.34, 0.08, RUBBER);
-    // giunture delle portiere e maniglie
-    for (const x of [0.92, 0.0, -0.95])
-      k.box(x, 0.58, s * (W / 2 + 0.006), 0.012, 0.52, 0.006, shade(body, 0.55), { layer: 'decal' });
-    for (const x of [0.1, -0.85]) k.box(x, 0.78, s * (W / 2 + 0.012), 0.12, 0.025, 0.02, C.chrome);
-    // specchietto sulla portiera
-    k.box(0.85, 0.95, s * (W / 2 + 0.06), 0.06, 0.08, 0.1, C.chrome);
+    const z0 = s * 0.6,
+      z1 = s * HW;
+    k.block(-0.8, 0.75, 0.5, 1.2, z0, z1, PAINT);
+    k.block(-HL, -1.7, 0.5, 1.2, z0, z1, PAINT);
+    k.block(-1.7, -0.8, 0.95, 1.2, z0, z1, PAINT);
+    k.capsule(-1.25, 0.97, s * (HW - 0.02), 0.05, 0.9, PAINT, { rot: [0, 0, rx] });
   }
-
-  // ---- abitacolo: montanti sottili, tetto piatto con le gocciolatoie, vetri (non nella banda)
-  const ROOF = 1.4;
-  k.block(-1.05, 0.45, ROOF - 0.05, ROOF, -0.73, 0.73, body, o());
+  // muso: cofano piatto un po' in discesa, calandra verticale a feritoie, parafanghi tondi davanti
+  k.block(0.75, HL - 0.05, 0.62, 1.12, -0.62, 0.62, PAINT);
+  k.block(0.75, HL - 0.06, 1.1, 1.16, -0.64, 0.64, PAINT, { rot: [0, 0, -0.03] });
+  k.block(HL - 0.06, HL, 0.6, 1.08, -0.6, 0.6, [0.2, 0.2, 0.18]);
+  for (let i = 0; i < 7; i++) k.box(HL + 0.005, 0.84, -0.42 + i * 0.14, 0.01, 0.34, 0.05, DARK, { layer: 'decal' });
   for (const s of [-1, 1]) {
-    k.block(-1.05, 0.45, ROOF - 0.03, ROOF - 0.01, s * 0.735 - 0.01, s * 0.735 + 0.01, C.chrome);
-    // montante A inclinato, B dritto, C inclinato all'indietro
-    k.box(0.71, 1.14, s * 0.72, 0.05, 0.6, 0.05, body, { rot: [0, 0, 0.55] });
-    k.box(-0.38, 1.12, s * 0.74, 0.08, 0.56, 0.05, body);
-    k.box(-1.18, 1.14, s * 0.72, 0.05, 0.58, 0.05, body, { rot: [0, 0, -0.45] });
+    // parafango: un guscio sopra la ruota col bordo tondo
+    k.block(0.6, HL - 0.02, 0.92, 1.02, s * 0.62, s * HW, PAINT);
+    k.capsule((0.6 + HL) / 2, 0.97, s * (HW - 0.02), 0.05, HL - 0.6, PAINT, { rot: [0, 0, rx] });
+    k.block(HL - 0.15, HL - 0.02, 0.6, 0.95, s * 0.62, s * HW, PAINT);
+    // fari tondi sul muso, freccia sopra
+    k.torus(HL + 0.02, 0.86, s * 0.74, 0.1, [0.75, 0.75, 0.72], { rot: [0, rx, 0] });
+    k.cyl(HL + 0.01, 0.86, s * 0.74, 0.09, 0.03, [0.95, 0.92, 0.75], { rot: [0, 0, rx] });
+    k.box(HL - 0.03, 1.0, s * 0.74, 0.04, 0.05, 0.1, [0.95, 0.55, 0.12]);
+    // fascia blu lungo il fianco, maniglie, gradino
+    k.box(-0.6, 0.86, s * (HW + 0.004), 2.6, 0.16, 0.006, BLUE, { layer: 'decal' });
+    k.box(0.38, 1.06, s * (HW + 0.012), 0.12, 0.025, 0.02, STEEL);
+    k.box(-0.62, 1.06, s * (HW + 0.012), 0.12, 0.025, 0.02, STEEL);
+    k.block(-0.95, 0.65, 0.42, 0.47, s * HW, s * (HW + 0.08), DARK);
+    for (const x of [0.62, -0.32, -1.25]) k.box(x, 0.85, s * (HW + 0.003), 0.008, 0.62, 0.005, [0.45, 0.43, 0.3], { layer: 'decal' });
   }
-  if (!banda) {
-    k.box(0.72, 1.14, 0, 0.02, 0.6, 1.42, GLASS, { rot: [0, 0, 0.55], layer: 'glow' }); // parabrezza
-    k.box(-1.18, 1.14, 0, 0.02, 0.58, 1.42, GLASS, { rot: [0, 0, -0.45], layer: 'glow' }); // lunotto
-    for (const s of [-1, 1])
-      k.block(-1.1, 0.6, 0.9, ROOF - 0.06, s * 0.725 - 0.005, s * 0.725 + 0.005, GLASS, { layer: 'glow' });
-    // sedili visti da fuori
-    for (const x of [0.05, -0.85]) k.block(x - 0.25, x + 0.25, 0.86, 1.02, -0.6, 0.6, [0.25, 0.17, 0.12]);
-  }
-
-  // ---- davanti: calandra larga a listelli, quattro fari tondi con la ghiera cromata
-  const FX = L / 2 + 0.01;
-  k.block(FX - 0.02, FX + 0.01, 0.56, 0.8, -0.66, 0.66, C.black);
-  for (let i = 0; i < 4; i++) k.box(FX + 0.015, 0.6 + i * 0.055, 0, 0.012, 0.012, 0.6, C.chrome);
-  const lampFront = banda ? { layer: 'glow' as const, tag: 'fari' } : variant === 'in-strada' ? { layer: 'glow' as const, tag: 'luci' } : {};
-  const LIGHT: RGB = banda || variant === 'in-strada' ? [1, 0.95, 0.75] : [0.85, 0.85, 0.78];
-  for (const z of [-0.6, -0.42, 0.42, 0.6]) {
-    k.torus(FX + 0.02, 0.68, z, 0.08, C.chrome, { rot: [0, Math.PI / 2, 0] });
-    // nella banda un faro guarda storto
-    const tilt = banda && z === -0.6 ? 0.3 : 0;
-    k.cyl(FX + 0.01, 0.68, z, 0.07, 0.04, LIGHT, { ...lampFront, rot: [0, tilt, Math.PI / 2] });
-  }
-  // frecce arancio sotto, targa bianca senza scritte
-  for (const s of [-1, 1]) k.box(FX, 0.5, s * 0.66, 0.03, 0.05, 0.14, [0.9, 0.5, 0.1]);
-  k.box(FX + 0.06, 0.36, 0, 0.01, 0.11, 0.48, [0.88, 0.88, 0.84]);
-
-  // ---- dietro: fanali orizzontali rosso e arancio, targa, tubo di scappamento
-  const BX = -L / 2 - 0.01;
-  const stop = banda ? { layer: 'glow' as const, tag: 'stop' } : variant === 'in-strada' ? { layer: 'glow' as const, tag: 'luci' } : {};
+  // cabina alta, vetri scuri, tetto con la gocciolatoia
+  k.block(-HL, 0.7, 1.2, 1.98, -HW + 0.04, HW - 0.04, PAINT);
+  k.block(-HL - 0.01, 0.72, 1.96, 2.02, -HW + 0.02, HW - 0.02, [0.8, 0.77, 0.52]);
   for (const s of [-1, 1]) {
-    k.box(BX, 0.68, s * 0.58, 0.03, 0.13, 0.3, [0.8, 0.08, 0.05], stop);
-    k.box(BX, 0.68, s * 0.37, 0.03, 0.13, 0.1, [0.9, 0.5, 0.1]);
+    k.capsule(-0.62, 1.99, s * (HW - 0.04), 0.035, 2.6, PAINT, { rot: [0, 0, rx] });
+    k.block(-1.75, -0.4, 1.32, 1.85, s * (HW - 0.045), s * (HW - 0.03), GLASS, { layer: 'glow' });
+    k.block(-0.32, 0.6, 1.32, 1.85, s * (HW - 0.045), s * (HW - 0.03), GLASS, { layer: 'glow' });
+    k.box(-0.36, 1.6, s * (HW - 0.02), 0.08, 0.76, 0.04, PAINT); // montante
+    // specchietto su un braccio
+    k.box(0.68, 1.45, s * (HW + 0.06), 0.03, 0.03, 0.14, STEEL);
+    k.box(0.68, 1.55, s * (HW + 0.13), 0.04, 0.16, 0.1, DARK);
   }
-  k.box(BX - 0.005, 0.56, 0, 0.01, 0.11, 0.48, [0.88, 0.88, 0.84]);
-  k.cyl(BX - 0.08, 0.24, 0.45, 0.03, 0.25, C.black, { rot: [0, 0, Math.PI / 2] });
-
-  // ---- paraurti cromati con i rostri di gomma, che girano sui fianchi
+  // parabrezza in due pezzi, quasi verticale, col montante centrale
+  k.box(0.71, 1.6, 0, 0.02, 0.62, 1.62, GLASS, { layer: 'glow', rot: [0, 0, -0.12] });
+  k.box(0.73, 1.6, 0, 0.04, 0.66, 0.05, PAINT, { rot: [0, 0, -0.12] });
+  // dietro: portellone con il vetro, ruota di scorta, fanali
+  k.block(-HL - 0.012, -HL, 1.32, 1.82, -0.6, 0.6, GLASS, { layer: 'glow' });
+  k.cyl(-HL - 0.12, 1.0, 0, R, 0.22, TYRE, { rot: [0, 0, rx] });
+  k.cyl(-HL - 0.235, 1.0, 0, 0.2, 0.02, STEEL, { rot: [0, 0, rx] });
   for (const s of [-1, 1]) {
-    const bx = s * (L / 2 + 0.06);
-    k.block(bx - 0.04, bx + 0.04, 0.38, 0.47, -0.8, 0.8, C.chrome, o());
-    for (const z of [-0.8, 0.8]) k.block(bx - s * 0.25, bx, 0.38, 0.47, z - 0.03, z + 0.03, C.chrome);
-    for (const z of [-0.35, 0.35]) k.box(bx + s * 0.03, 0.42, z, 0.06, 0.16, 0.08, RUBBER);
+    k.box(-HL - 0.02, 0.95, s * 0.75, 0.04, 0.16, 0.1, [0.8, 0.08, 0.05]);
+    k.box(-HL - 0.02, 0.8, s * 0.75, 0.04, 0.08, 0.1, [0.95, 0.55, 0.12]);
   }
-
-  if (!banda) {
-    // ruote ferme (la banda le ha a parte, girano)
-    for (const x of [-1.21, 1.21])
-      for (const z of [-0.68, 0.68]) {
-        k.cyl(x, WHEEL_R, z, WHEEL_R, 0.17, TYRE, { rot: [Math.PI / 2, 0, 0] });
-        k.cyl(x, WHEEL_R, z, WHEEL_R * 0.42, 0.19, C.chrome, { rot: [Math.PI / 2, 0, 0] });
+  // paraurti di ferro nero davanti e dietro, col gancio
+  k.block(HL, HL + 0.12, 0.45, 0.6, -HW - 0.02, HW + 0.02, DARK);
+  k.block(-HL - 0.1, -HL, 0.45, 0.58, -HW + 0.05, HW - 0.05, DARK);
+  k.cyl(-HL - 0.16, 0.5, 0, 0.04, 0.1, STEEL);
+  // barra dei lampeggianti: base, due cupole blu (lampeggiano a turno), altoparlante
+  k.block(-0.6, 0.2, 2.02, 2.07, -0.55, 0.55, DARK);
+  k.blob(-0.2, 2.12, -0.3, 0.16, 0.09, 0.14, [0.3, 0.5, 1], { layer: 'glow', tag: 'lampA' });
+  k.blob(-0.2, 2.12, 0.3, 0.16, 0.09, 0.14, [0.3, 0.5, 1], { layer: 'glow', tag: 'lampB' });
+  k.cyl(-0.2, 2.1, 0, 0.07, 0.14, [0.75, 0.75, 0.72], { rot: [0, 0, rx] });
+  // antenna della radio
+  k.post(-1.6, 2.02, -0.7, 0.008, 0.9, DARK);
+  // ruote grandi tassellate, cerchi di lamiera
+  for (const x of AX)
+    for (const s of [-1, 1]) {
+      const z = s * 0.82;
+      k.cyl(x, R, z, R, 0.26, TYRE, { rot: [rx, 0, 0] });
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI * 2) / 12;
+        k.box(x + Math.cos(a) * R, R + Math.sin(a) * R, z, 0.05, 0.035, 0.24, TYRE, { rot: [0, 0, a] });
       }
-    return;
-  }
-
-  // ---- la macchina della banda: portiera rossa di un'altra macchina, ruggine, materasso sul tetto
-  k.block(-0.92, -0.02, 0.34, 0.83, -W / 2 - 0.012, -W / 2 - 0.002, [0.5, 0.12, 0.12]);
-  k.blob(-1.65, 0.45, W / 2 + 0.005, 0.25, 0.12, 0.01, [0.45, 0.28, 0.18], { layer: 'decal' });
-  k.blob(1.6, 0.86, 0.3, 0.2, 0.01, 0.15, [0.45, 0.28, 0.18], { layer: 'decal' });
-  k.block(-1.0, 0.4, ROOF, ROOF + 0.17, -0.65, 0.65, [0.85, 0.82, 0.72]);
-  for (let i = 0; i < 6; i++)
-    k.block(-0.95 + i * 0.24, -0.88 + i * 0.24, ROOF + 0.002, ROOF + 0.172, -0.652, 0.652, [0.45, 0.55, 0.75]);
-  for (const x of [-0.7, 0.15]) k.block(x - 0.015, x + 0.015, ROOF - 0.08, ROOF + 0.19, -0.8, 0.8, [0.75, 0.68, 0.45]);
-  // dentro: pavimento, cruscotto con il santino, volante a parte, sedili
-  k.block(-1.5, 0.9, 0.3, 0.34, -0.74, 0.74, [0.15, 0.13, 0.12]);
-  k.block(0.62, 0.86, 0.72, 0.9, -0.74, 0.74, [0.2, 0.18, 0.16]);
-  k.box(0.7, 0.94, 0.25, 0.05, 0.08, 0.05, [0.85, 0.7, 0.25]);
-  for (const [sx, sy, sz] of GANG_SEATS) {
-    k.box(sx, sy - 0.06, sz, 0.5, 0.12, 0.6, [0.35, 0.2, 0.15]);
-    k.box(sx - 0.28, sy + 0.26, sz, 0.1, 0.56, 0.6, [0.35, 0.2, 0.15], { rot: [0, 0, -0.15] });
-  }
+      k.cyl(x, R, z + s * 0.02, 0.22, 0.24, STEEL, { rot: [rx, 0, 0] });
+      k.cyl(x, R, z + s * 0.03, 0.08, 0.25, [0.4, 0.4, 0.38], { rot: [rx, 0, 0] });
+      // passaruota scuro dentro
+      k.block(x - 0.45, x + 0.45, 0.5, 0.95, s * 0.6, s * 0.62, DARK);
+    }
 }

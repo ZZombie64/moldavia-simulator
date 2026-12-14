@@ -1,4 +1,4 @@
-import { ITEMS, ITEM_KINDS, type ItemKind } from '@game/shared';
+import { ITEMS, type ItemKind } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import { defineAssets, type Shape } from '../kit';
 
@@ -141,6 +141,20 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
         C(BLACK, [0.17, 0.18, 0], [0.012, 0.08, 0.012], [0, 0, Math.PI / 2]),
         [TOR, BLACK, [-0.17, 0.26, 0], [0.05, 0.05, 0.04]],
       ];
+    case 'collana':
+      return [
+        ...Array.from({ length: 14 }, (_, i) => {
+          const a = (i / 14) * Math.PI * 2;
+          return S(i === 0 ? GOLD : c, [Math.cos(a) * 0.05, 0.012, Math.sin(a) * 0.04], [0.011, 0.011, 0.011]);
+        }),
+        S([0.5, 0.1, 0.15], [0.065, 0.014, 0], [0.016, 0.012, 0.014]),
+      ];
+    case 'rame':
+      return [
+        ...[-0.035, 0, 0.035].map((z) => C(c, [0, 0.03, z], [0.016, 0.34, 0.016], [0, 0, Math.PI / 2])),
+        C([0.85, 0.5, 0.28], [0.02, 0.058, 0.016], [0.016, 0.3, 0.016], [0, 0, Math.PI / 2]),
+        B([0.3, 0.3, 0.3], [-0.06, 0.04, 0.006], [0.02, 0.075, 0.12]),
+      ];
     case 'televisore':
       return [
         B(c, [0, 0.26, 0], [0.62, 0.5, 0.5]),
@@ -168,7 +182,7 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
 }
 
 export const BOTTINO = defineAssets(
-  ITEM_KINDS.map((kind: ItemKind) => ({
+  (Object.keys(ITEMS) as ItemKind[]).map((kind) => ({
     id: `bottino-${kind}`,
     name: ITEMS[kind].name,
     cat: 'bottino' as const,

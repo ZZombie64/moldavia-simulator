@@ -1,6 +1,7 @@
 import { stampAsset } from '../assets';
 import type { RGB } from '../render/clay';
 import { apartmentId } from '@game/shared';
+import { doorNumber } from './plan';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from './context';
 import { APT_W, DOOR_H, DOOR_V0, DOOR_V1, buildApartment, type ApartmentInfo } from './apartment';
 
@@ -34,19 +35,11 @@ export interface Bldg {
   color: RGB;
 }
 
-/** Garage della banda al piano terra, fra x0 e x1 (locali), con la porta sul cortile in `door`. */
-export interface BaseSpan {
-  x0: number;
-  x1: number;
-  door: number;
-}
-
 export function buildStairwellBuilding(
   ctx: BuildContext,
   b: Bldg,
   bi: number,
   ex: number,
-  base?: BaseSpan,
 ): ApartmentInfo[] {
   const apartments: ApartmentInfo[] = [];
   const H = b.floors * FLOOR_H + 0.4;
@@ -78,44 +71,8 @@ export function buildStairwellBuilding(
   const L = ex - HALF_W;
   const R = ex + HALF_W;
 
-  // corpo pieno attorno al vano scala (e alla base, se c'è)
-  box(base ? base.x1 : -b.w / 2, L - APT_W, 0, H, -fz, fz, b.color);
-  if (base) {
-    const { x0, x1, door } = base;
-    const CEIL = 2.6;
-    const T = 0.3;
-    box(x0, x1, CEIL, H, -fz, fz, b.color); // palazzo sopra la base
-    box(x0, x0 + T, 0, CEIL, -fz, fz, b.color);
-    box(x1 - T, x1, 0, CEIL, -fz, fz, b.color);
-    box(x0, x1, 0, CEIL, -fz, -fz + T, b.color);
-    // garage: saracinesca larga, alzata
-    box(x0, door - 1.6, 0, CEIL, fz - T, fz, b.color);
-    box(door + 1.6, x1, 0, CEIL, fz - T, fz, b.color);
-    box(door - 1.6, door + 1.6, 2.3, CEIL, fz - T, fz, b.color);
-    const ix0 = x0 + T,
-      ix1 = x1 - T,
-      iz0 = -fz + T,
-      iz1 = fz - T;
-    // pavimento, pareti scrostate, tubi del riscaldamento sul soffitto
-    box(ix0, ix1, 0, 0.03, iz0, iz1, [0.42, 0.4, 0.37], false);
-    for (const [a, c] of [
-      [ix0, ix0 + 0.03],
-      [ix1 - 0.03, ix1],
-    ] as const) {
-      box(a, c, 0, 1.2, iz0, iz1, [0.36, 0.33, 0.3], false);
-      box(a, c, 1.2, CEIL, iz0, iz1, [0.62, 0.6, 0.55], false);
-    }
-    box(ix0, ix1, 0, 1.2, iz0, iz0 + 0.03, [0.36, 0.33, 0.3], false);
-    box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.62, 0.6, 0.55], false);
-    for (const pz of [-3.5, -3.1]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
-    // l'arredamento del garage lo mette city.ts (buildGarage)
-    stampAsset(ctx, 'lampadina', X((ix0 + ix1) / 2), 2.45, Z(0.5), 0, { n: 0 });
-    addLight(ctx, X((ix0 + ix1) / 2), 2.35, Z(0.5), PALETTE.bulb, 1.8, 9);
-    // saracinesca arrotolata sopra l'apertura, lampadina fuori
-    ctx.clay.box(X(door), 2.42, Z(fz + 0.2), 3.4, 0.28, 0.32, PALETTE.metal);
-    stampAsset(ctx, 'lampadina', X(door + 1.9), 2.3, Z(fz + 0.12), 0, { n: 0 });
-    addLight(ctx, X(door + 1.9), 2.25, Z(fz + 0.4), PALETTE.bulb, 1.4, 7);
-  }
+  // corpo pieno attorno al vano scala
+  box(-b.w / 2, L - APT_W, 0, H, -fz, fz, b.color);
   box(R + APT_W, b.w / 2, 0, H, -fz, fz, b.color);
   box(L, R, 0, H, -fz, 0, b.color);
   // facciata del vano con il portone aperto
@@ -165,16 +122,10 @@ export function buildStairwellBuilding(
         outer: b.color,
       });
       apartments.push(apt);
-      // targhetta col numero sopra la porta
-      ctx.clay.box(
-        X(side < 0 ? L + 0.04 : R - 0.04),
-        y + 2.25,
-        Z(5.0),
-        0.02,
-        0.1,
-        0.16,
-        PALETTE.metal,
-      );
+      // il numero dell'interno sopra la porta: è quello delle soffiate
+      stampAsset(ctx, 'numero-interno', X(side < 0 ? L + 0.03 : R - 0.03), y + 2.3, Z(5.0), side < 0 ? 0 : Math.PI, {
+        n: doorNumber(k, side),
+      });
     }
 
     // lampadina nuda sul pianerottolo

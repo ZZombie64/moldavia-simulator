@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import {
   ITEMS,
+  buildingOf,
   rollApartment,
   shapeCells,
   type ItemKind,
   type ItemState,
+  type SecretKind,
   type WorldState,
 } from '@game/shared';
 import { clayMaterial } from '../render/clay';
@@ -14,6 +16,7 @@ import { DOOR_H, DOOR_V0, DOOR_V1 } from '../world/apartment';
 import type { Physics } from '../world/physics';
 import { makeItemModel, itemCenterY } from './itemModels';
 import { assetMesh } from '../assets';
+import { secretSpot } from './secrets';
 
 // Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
 // Gli oggetti di un appartamento compaiono solo quando la sua porta è aperta.
@@ -34,6 +37,8 @@ interface LootItem {
   id: string;
   kind: ItemKind;
   apt: string;
+  /** sta in un posto chiuso (game/secrets.ts): si vede solo quando è aperto */
+  secret?: SecretKind;
   home: { pos: THREE.Vector3; yaw: number; inPlace: boolean };
   obj: THREE.Object3D | null;
 }
@@ -59,6 +64,11 @@ const PREFER: Record<string, SpotKind[]> = {
 function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   const free: LootSpot[] = [...apt.spots];
   return rollApartment(lootSeed, apt.id).items.map((it) => {
+    if (it.secret) {
+      const at = apt.secrets[it.secret];
+      const home = { pos: secretSpot(at, it.secret, it.spot), yaw: at.yaw + Math.PI / 2, inPlace: false };
+      return { id: it.id, kind: it.kind, apt: apt.id, secret: it.secret, home, obj: null };
+    }
     const cells = shapeCells(ITEMS[it.kind].shape).length;
     const prefer = PREFER[it.kind] ?? (cells >= 4 ? ['floor', 'surface'] : ['surface', 'floor']);
     let spot: LootSpot | undefined;
@@ -85,16 +95,21 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   });
 }
 
-export function createLoot(scene: THREE.Scene, phys: Physics, apartments: ApartmentInfo[]) {
+export function createLoot(scene: THREE.Scene, phys: Physics, apartments: ApartmentInfo[], isOpen: (building: number) => boolean) {
   const doors = new Map<string, Door>();
   const items = new Map<string, LootItem>();
   const byApt = new Map<string, LootItem[]>();
   let world: WorldState | null = null;
+  /** il modello della macchina della banda (origine a terra): la roba nel baule ci sta attaccata */
+  let trunk: THREE.Object3D | null = null;
 
   for (const apt of apartments) {
     const pivot = new THREE.Group();
     pivot.position.copy(apt.hinge);
-    const mesh = assetMesh('porta-appartamento', { variant: DOOR_LOOK[apt.lock], n: apt.side }).group;
+    const mesh = assetMesh('porta-appartamento', {
+      variant: DOOR_LOOK[apt.lock],
+      n: apt.side,
+    }).group;
     pivot.add(mesh);
     scene.add(pivot);
     const closed = apt.lock === 0 ? apt.side * 0.12 : 0; // le porte senza chiave sono socchiuse
@@ -105,9 +120,11 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
   }
 
   const show = (it: LootItem, state: ItemState | undefined) => {
-    const visible = state ? state.at === 'world' : world?.openDoors.includes(it.apt);
+    const visible = state
+      ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
+      : world?.openDoors.includes(it.apt) && (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`));
     if (it.obj) {
-      scene.remove(it.obj);
+      it.obj.removeFromParent();
       it.obj = null;
     }
     if (!visible) return;
@@ -116,6 +133,9 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
     if (state?.at === 'world') {
       obj.position.set(...state.pos);
       obj.rotation.y = (it.id.length * 1.7) % 6.28;
+    } else if (state?.at === 'trunk') {
+      obj.position.set(...state.pos);
+      obj.quaternion.set(...state.rot);
     } else {
       obj.position.copy(it.home.pos);
       obj.rotation.y = it.home.yaw;
@@ -125,7 +145,8 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
     glint.position.y = ITEMS[it.kind].hands ? 0.7 : 0.25;
     glint.visible = false;
     obj.add(glint);
-    scene.add(obj);
+    if (state?.at === 'trunk') trunk!.add(obj);
+    else scene.add(obj);
     it.obj = obj;
   };
 
@@ -145,10 +166,39 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
   const tmp = new THREE.Vector3();
   let clock = 0;
 
+  const seals = new Map<string, THREE.Object3D>();
+
   return {
+    /** i sigilli della milizia sulle porte delle case dove è morto qualcuno */
+    setSealed(ids: string[]) {
+      for (const o of seals.values()) o.removeFromParent();
+      seals.clear();
+      for (const id of ids) {
+        const d = doors.get(id);
+        if (!d) continue;
+        // la porta è chiusa davvero, anche se prima era socchiusa; il nastro sta sul pianerottolo
+        d.angle = d.target = d.pivot.rotation.y = 0;
+        const c = d.apt.doorCenter;
+        const out = Math.sign(c.x - d.apt.bounds.getCenter(tmp).x) || 1;
+        const o = assetMesh('sigilli').group;
+        o.position.set(c.x + out * 0.09, d.apt.bounds.min.y, c.z);
+        o.rotation.y = out > 0 ? 0 : Math.PI;
+        o.visible = isOpen(buildingOf(id));
+        scene.add(o);
+        seals.set(id, o);
+      }
+    },
+    /** la roba nel baule va attaccata a questo (il modello della macchina, origine a terra) */
+    setTrunk(obj: THREE.Object3D) {
+      trunk = obj;
+    },
     /** per i test da console: gli oggetti con la loro posizione */
     debugItems: () =>
-      [...items.values()].map((it) => ({ id: it.id, kind: it.kind, pos: it.obj?.position ?? it.home.pos })),
+      [...items.values()].map((it) => ({
+        id: it.id,
+        kind: it.kind,
+        pos: it.obj?.position ?? it.home.pos,
+      })),
     /** Nuova notte (o primo ingresso): porte e bottino come dice il server. */
     applyWorld(w: WorldState) {
       world = w;
@@ -176,13 +226,34 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
     onDoor(id: string) {
       openDoor(id, false);
     },
+    /** un posto chiuso appena aperto: compare quello che c'è dentro */
+    onOpened(apt: string) {
+      for (const it of byApt.get(apt) ?? []) if (it.secret && !it.obj) show(it, world?.items[it.id]);
+    },
     onItem(id: string, state: ItemState | null) {
       const it = items.get(id);
       if (it) show(it, state ?? undefined);
     },
     isOpen: (id: string) => !!world?.openDoors.includes(id),
     kindOf: (id: string) => items.get(id)?.kind ?? null,
-    apartments: () => [...doors.values()].map((d) => d.apt),
+    /** gli appartamenti dei palazzi aperti stanotte */
+    apartments: () => [...doors.values()].map((d) => d.apt).filter((a) => isOpen(buildingOf(a.id))),
+    /** sono cambiati i palazzi aperti: negli altri le porte non si vedono (né si disegnano) */
+    syncOpen() {
+      for (const d of doors.values()) d.pivot.visible = isOpen(buildingOf(d.apt.id));
+      for (const [id, o] of seals) o.visible = isOpen(buildingOf(id));
+    },
+    /** roba per terra sotto i piedi (ci si inciampa correndo): la più vicina entro r metri */
+    underfoot(p: THREE.Vector3, r = 0.4) {
+      for (const it of items.values()) {
+        const o = it.obj;
+        if (!o || !o.visible || it.home.inPlace || it.secret) continue;
+        const w = o.getWorldPosition(tmp);
+        if (Math.abs(w.y - p.y) > 0.3) continue;
+        if (Math.hypot(w.x - p.x, w.z - p.z) < r) return it.kind;
+      }
+      return null;
+    },
 
     update(dt: number) {
       clock += dt;
@@ -233,8 +304,9 @@ export function createLoot(scene: THREE.Scene, phys: Physics, apartments: Apartm
         consider(p, 0.6, () => ({ type: 'door', apt: d.apt, point: p }), 0.35);
       }
       for (const it of items.values()) {
-        if (!it.obj || origin.distanceToSquared(it.obj.position) > 9) continue;
-        const p = it.obj.position.clone();
+        if (!it.obj) continue;
+        const p = it.obj.getWorldPosition(new THREE.Vector3());
+        if (origin.distanceToSquared(p) > 9) continue;
         p.y += it.home.inPlace && it.kind === 'tappeto' ? 0 : itemCenterY(it.kind);
         consider(
           p,

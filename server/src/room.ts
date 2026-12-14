@@ -1,13 +1,25 @@
+import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import {
   ALARM_CALL,
+  ALARM_DEAF,
   ALARM_DECAY,
+  SHOT_ECHO_MS,
   ALARM_SHOUT,
   BAIL,
+  CAR_GEARS,
   CAR_HOME,
   CAR_SEATS,
+  RADIO_STATIONS,
   CITY_SEED,
   FENCE_CUT,
+  LETHAL_FALL,
+  LIFT_COOLDOWN_MS,
+  weaponOf,
+  SEAL_NIGHTS,
+  STUN_MS,
+  bodyKey,
+  bodyOfKey,
   ITEMS,
   MAX_PLAYERS,
   NIGHT_REAL_MS,
@@ -17,7 +29,40 @@ import {
   upgradeLevel,
   inBase,
   itemKindOf,
+  isOutfit,
+  NO_OUTFIT,
+  itemOf,
+  nightSeed,
+  rankOf,
+  RANKS,
+  FUNERAL,
+  RADIO_TAPE,
+  gearOf,
+  offerOf,
+  withOffer,
+  toolSlots,
+  ownsCloth,
+  canOpen,
+  canDisarm,
+  WEAPONS,
+  type Weapon,
+  type ToolId,
+  type SecretKind,
+  type ResidentState,
+  type ShotHit,
+  type Outfit,
+  buildingOf,
+  trapKey,
+  rollApartment,
+  RESIDENT_SENSE,
+  WAKE_RATE,
+  WAKE_DECAY,
+  REUSABLE_TRAPS,
+  WAKE_STIR,
+  type ResidentLevel,
+  type TrapKind,
   type CarState,
+  type BodyState,
   type GangState,
   type ItemKind,
   type ItemState,
@@ -32,12 +77,14 @@ import {
   type Vec3,
   type WorldState,
 } from '@game/shared';
-import { loadGang, saveGangs } from './gangs.js';
+import { loadGang, resetGang, saveGangs } from './gangs.js';
 
 interface Client {
   ws: WebSocket;
   state: PlayerState;
   ready: boolean;
+  /** segreto fra lui e il server, per le richieste HTTP */
+  key: string;
 }
 
 /**
@@ -62,6 +109,8 @@ export class Room {
   private names = new Map<string, string>();
   // rischio: allarme del vicinato, chiamate alla milizia, agenti (simulati dal capo)
   private alarm = 0;
+  /** fino a quando il rumore che arriva è l'eco di uno sparo (vedi raise) */
+  private shotUntil = 0;
   private lastNoise: Vec3 = [0, 0, 0];
   /** la macchina della banda: la muove chi guida, qui solo i posti e l'ultima posizione */
   private car: CarState = {
@@ -72,12 +121,33 @@ export class Room {
     throttle: 0,
     steer: 0,
     horn: false,
+    windows: [0, 0, 0, 0],
+    radio: 0,
+    trunk: false,
   };
   private lastShout = 0;
   private lastCall = 0;
   private calls = 0;
   private npcs: NpcState[] = [];
   private lastTick = Date.now();
+  /** sonno perso da ogni abitante (1 = sveglio), solo per gli appartamenti disturbati */
+  private wake = new Map<string, number>();
+  /** stanotte quanti pezzi per tipo sono già andati al ricettatore */
+  private soldTonight: Partial<Record<ItemKind, number>> = {};
+  /** quando scade lo stato di ogni abitante sveglio (ms), e cosa faceva prima di alzare le mani */
+  private rUntil = new Map<string, { until: number; prev?: ResidentState }>();
+  /** colpi sparati stanotte, "giocatore:arma" */
+  private shots = new Map<string, number>();
+  /** quando si rialza chi è steso (ms): cani, passanti, randagi (gli abitanti stanno in rUntil) */
+  private bUntil = new Map<string, number>();
+  /** chi ha steso o lanciato ognuno: dice lui dove si è fermato */
+  private authors = new Map<string, string>();
+  /** da quando ognuno tiene sollevato qualcuno (ms) */
+  private liftAt = new Map<string, number>();
+  /** da quando suona la cassetta (ms) */
+  private tapeAt = 0;
+  /** ultima asse o coccio calpestato da ognuno (ms) */
+  private stepped = new Map<string, number>();
 
   constructor(
     readonly id: string,
@@ -90,7 +160,30 @@ export class Room {
   }
 
   private freshWorld(): WorldState {
-    return { lootSeed: CITY_SEED * 31 + this.gang.nights, openDoors: [], items: {}, stashValue: 0 };
+    this.wake.clear();
+    this.shots.clear();
+    this.rUntil.clear();
+    this.bUntil.clear();
+    this.authors.clear();
+    this.liftAt.clear();
+    this.soldTonight = {};
+    const hot = Object.entries(this.gang.hot ?? {})
+      .filter(([, n]) => n > 0)
+      .map(([b]) => Number(b));
+    return {
+      lootSeed: nightSeed(CITY_SEED, this.gang.nights, rankOf(this.gang)),
+      openDoors: [],
+      items: {},
+      stashValue: 0,
+      residents: {},
+      rmode: {},
+      bodies: {},
+      phones: [],
+      disarmed: [],
+      opened: [],
+      sprung: [],
+      hot,
+    };
   }
 
   join(ws: WebSocket, user: { id: string; name: string }): PlayerState {
@@ -110,10 +203,12 @@ export class Room {
       arrested: false,
     };
     state.role = role;
-    this.clients.set(user.id, { ws, state, ready: previous?.ready ?? false });
+    state.outfit = this.gang.outfits?.[user.id];
+    const key = randomUUID();
+    this.clients.set(user.id, { ws, state, ready: previous?.ready ?? false, key });
     this.names.set(user.id, user.name);
     this.hostId ??= user.id;
-    send(ws, { t: 'welcome', selfId: user.id, lobby: this.lobby(), world: this.world });
+    send(ws, { t: 'welcome', selfId: user.id, key, lobby: this.lobby(), world: this.world });
     this.broadcastLobby();
     return state;
   }
@@ -121,6 +216,7 @@ export class Room {
   leave(userId: string, ws: WebSocket) {
     const c = this.clients.get(userId);
     if (c?.ws !== ws) return;
+    this.dropLift(userId);
     this.clients.delete(userId);
     this.unseat(userId);
     // chi esce lascia cadere ciò che porta dov'era
@@ -134,6 +230,7 @@ export class Room {
       return;
     }
     if (this.hostId === userId) this.hostId = this.clients.keys().next().value ?? null;
+    this.endIfAllOut();
     this.broadcastLobby();
   }
 
@@ -142,6 +239,8 @@ export class Room {
   setRole(userId: string, role: Role | null) {
     const c = this.clients.get(userId);
     if (!c || this.phase !== 'lobby') return;
+    // un ruolo che non esiste (client vecchio o messaggio inventato) rompe la lobby di tutti
+    if (role !== null && !(ROLES as readonly string[]).includes(role)) return;
     if (role && [...this.clients.values()].some((o) => o !== c && o.state.role === role)) {
       return send(c.ws, { t: 'error', message: 'Ruolo già preso' });
     }
@@ -172,6 +271,43 @@ export class Room {
     this.broadcastLobby();
   }
 
+  /** all'armadio: compra per sé, coi soldi di tutti */
+  buyGear(userId: string, id: string) {
+    const c = this.clients.get(userId);
+    if (!c || this.phase !== 'lobby' || typeof id !== 'string') return;
+    const gear = gearOf(this.gang, userId);
+    const o = offerOf(gear, id);
+    const no = (message: string) => send(c.ws, { t: 'error', message });
+    if (!o || o.owned) return no('Ce l’hai già');
+    if (rankOf(this.gang) < o.rank) return no(`Serve il grado «${RANKS[o.rank]!.name}»`);
+    if (this.gang.money < o.price) return no('Non bastano i soldi');
+    this.gang.money -= o.price;
+    (this.gang.gear ??= {})[userId] = withOffer(gear, id);
+    saveGangs();
+    this.toast(`${c.state.name} ha comprato: ${o.name}`);
+    this.broadcastLobby();
+  }
+
+  /** l'Armato si porta un'arma sola: si sceglie di giorno */
+  arm(userId: string, weapon: Weapon) {
+    if (!this.clients.has(userId) || this.phase !== 'lobby' || !Object.hasOwn(WEAPONS, weapon)) return;
+    const gear = gearOf(this.gang, userId);
+    if (weapon === 'fucile' && !gear.fucile) return;
+    (this.gang.gear ??= {})[userId] = { ...gear, arma: weapon };
+    saveGangs();
+    this.broadcastLobby();
+  }
+
+  /** quali attrezzi si porta alla cintura stanotte */
+  equip(userId: string, tools: ToolId[]) {
+    if (!this.clients.has(userId) || this.phase !== 'lobby' || !Array.isArray(tools)) return;
+    const gear = gearOf(this.gang, userId);
+    const list = [...new Set(tools)].filter((t) => gear.tools.includes(t)).slice(0, toolSlots(gear));
+    (this.gang.gear ??= {})[userId] = { ...gear, equip: list };
+    saveGangs();
+    this.broadcastLobby();
+  }
+
   start(userId: string) {
     if (userId !== this.hostId || this.phase !== 'lobby') return;
     const all = [...this.clients.values()];
@@ -190,9 +326,12 @@ export class Room {
     for (const c of all) {
       c.ready = false;
       c.state.carry = null;
-      c.state.arrested = false;
+      c.state.lift = undefined;
+      c.state.held = undefined;
+      c.state.arrested = c.state.dead = c.state.down = false;
     }
     this.alarm = 0;
+    this.shotUntil = 0;
     this.calls = 0;
     this.npcs = [];
     this.lastCall = this.lastShout = 0;
@@ -205,22 +344,29 @@ export class Room {
   openDoor(userId: string, door: string) {
     if (this.phase !== 'night' || !/^a\d+-\d+-[LR]$/.test(door)) return;
     if (this.world.openDoors.includes(door)) return;
+    if (this.gang.sealed?.[door]) return;
     this.world.openDoors.push(door);
     this.broadcast({ t: 'door', door, by: userId });
   }
 
   pick(userId: string, item: string) {
-    if (this.phase !== 'night' || !itemKindOf(this.world.lootSeed, item)) return;
+    const it = itemOf(this.world.lootSeed, item);
+    if (this.phase !== 'night' || !it) return;
     const s = this.world.items[item];
     const apt = item.split(':')[0]!;
-    // si prende solo ciò che è a terra, o ancora al suo posto in un appartamento aperto
-    if (s ? s.at !== 'world' : !this.world.openDoors.includes(apt)) return;
+    // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
+    if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
+    // si prende solo ciò che è a terra, nel baule aperto (da vicino), o ancora al suo posto in un
+    // appartamento aperto
+    const c = this.clients.get(userId);
+    const fromTrunk = s?.at === 'trunk' && this.car.trunk && !!c && this.nearCar(c.state.pos);
+    if (s ? s.at !== 'world' && !fromTrunk : !this.world.openDoors.includes(apt)) return;
     this.setItem(item, { at: 'held', by: userId }, userId);
   }
 
   drop(userId: string, item: string, pos: Vec3) {
     const s = this.world.items[item];
-    if (this.phase !== 'night' || s?.at !== 'held' || s.by !== userId) return;
+    if (this.phase !== 'night' || s?.at !== 'held' || s.by !== userId || !isVec(pos)) return;
     this.setItem(item, { at: 'world', pos }, userId);
   }
 
@@ -237,11 +383,448 @@ export class Room {
     if (n) this.broadcast({ t: 'stashValue', value: this.world.stashValue });
   }
 
+  /**
+   * Alza l'allarme dei vicini. Nei secondi dopo uno sparo il resto del baccano non conta (SHOT_ECHO_MS):
+   * il colpo l'ha già alzato di tanto per conto suo.
+   */
+  private raise(amount: number) {
+    if (Date.now() < this.shotUntil) return;
+    this.alarm = Math.min(100, this.alarm + amount);
+  }
+
   noise(userId: string, pos: Vec3, amount: number) {
     const c = this.clients.get(userId);
-    if (!c || c.state.arrested || this.phase !== 'night' || !(amount > 0)) return;
-    this.alarm = Math.min(100, this.alarm + Math.min(amount, 30));
+    if (!c || c.state.arrested || this.phase !== 'night' || !(amount > 0) || !isVec(pos)) return;
+    if (amount <= ALARM_DEAF) return;
+    this.raise(Math.min(amount - ALARM_DEAF, 30));
     this.lastNoise = pos;
+  }
+
+  // ---- armadio e pistola ----
+
+  /** vestiti nuovi: si cambiano nel garage, di giorno; restano nei dati della banda */
+  outfit(userId: string, o: Outfit) {
+    const c = this.clients.get(userId);
+    if (!c || this.phase !== 'lobby' || !isOutfit(o)) return;
+    // solo roba comprata (quella che ha già addosso resta sua)
+    const gear = gearOf(this.gang, userId);
+    if ((Object.keys(NO_OUTFIT) as (keyof Outfit)[]).some((k) => !ownsCloth(gear, k, o[k]))) return;
+    const clean: Outfit = { hat: o.hat, jacket: o.jacket, pants: o.pants, shoes: o.shoes, extra: o.extra };
+    c.state.outfit = clean;
+    (this.gang.outfits ??= {})[userId] = clean;
+    saveGangs();
+    this.broadcastLobby();
+  }
+
+  /** l'Armato spara: botto che sveglia mezzo quartiere; i colpi sono contati, arma per arma */
+  shot(userId: string, weapon: Weapon, from: Vec3, to: Vec3, hits: ShotHit[]) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || c.state.role !== 'armato') return;
+    if (!isVec(from) || !isVec(to) || !Object.hasOwn(WEAPONS, weapon) || !Array.isArray(hits)) return;
+    if (weapon !== weaponOf(gearOf(this.gang, userId))) return;
+    const w = WEAPONS[weapon];
+    const key = `${userId}:${weapon}`;
+    const n = this.shots.get(key) ?? 0;
+    if (n >= w.ammo) return;
+    this.shots.set(key, n + 1);
+    this.alarm = Math.min(100, this.alarm + w.alarm);
+    this.shotUntil = Date.now() + SHOT_ECHO_MS;
+    this.lastNoise = from;
+    // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
+    const good = hits.slice(0, weapon === 'fucile' ? 6 : 1).filter((h) => this.validHit(h, userId));
+    this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
+    for (const h of good) {
+      if (h.who === 'player' || h.who === 'cop') continue;
+      // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
+      const key =
+        h.who === 'resident' ? bodyKey('casa', h.apt)
+        : h.who === 'dog' ? bodyKey('cane', h.apt)
+        : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+      this.authors.set(key, userId);
+      this.kill(key, userId);
+    }
+  }
+
+  private validHit(h: ShotHit, by: string) {
+    if (!h || typeof h !== 'object') return false;
+    switch (h.who) {
+      case 'resident':
+        return (
+          APT_ID.test(h.apt) &&
+          !!rollApartment(this.world.lootSeed, h.apt).resident &&
+          this.world.rmode[h.apt]?.mode !== 'morto'
+        );
+      case 'dog':
+        return (
+          APT_ID.test(h.apt) &&
+          rollApartment(this.world.lootSeed, h.apt).traps.includes('cane') &&
+          !this.world.bodies[bodyKey('cane', h.apt)]?.dead
+        );
+      case 'walker':
+      case 'stray':
+        return (
+          Number.isInteger(h.i) &&
+          h.i >= 0 &&
+          h.i < 200 &&
+          !this.world.bodies[bodyKey(h.who === 'walker' ? 'passante' : 'randagio', h.i)]?.dead
+        );
+      case 'player':
+        return h.id !== by && !!this.clients.get(h.id) && !this.clients.get(h.id)!.state.arrested;
+      case 'cop':
+        return this.npcs.some((n) => n.id === h.id && !n.out);
+      default:
+        return false;
+    }
+  }
+
+  // ---- corpi: chi muore, chi viene sollevato e lanciato dal Forte ----
+
+  private setBody(key: string, state: BodyState | null, by: string) {
+    if (state) this.world.bodies[key] = state;
+    else delete this.world.bodies[key];
+    this.broadcast({ t: 'body', body: key, state, by });
+  }
+
+  private kill(key: string, by: string) {
+    const { kind, id } = bodyOfKey(key);
+    this.bUntil.delete(key);
+    if (kind === 'casa') {
+      if (this.world.rmode[id]?.mode === 'morto') return;
+      this.setMode(id, { mode: 'morto' }, by, 1e9);
+      this.wake.delete(id);
+      this.toast(`In quella casa c’è scappato il morto: da domani la milizia ci mette i sigilli, per ${SEAL_NIGHTS} notti.`);
+    }
+    if (kind === 'cane') {
+      // non abbaia più
+      const dog = trapKey(id, rollApartment(this.world.lootSeed, id).traps.indexOf('cane'));
+      if (!this.world.sprung.includes(dog)) this.world.sprung.push(dog);
+    }
+    this.setBody(key, { ...this.world.bodies[key], dead: true }, by);
+  }
+
+  /** il Forte riprende fiato fino a */
+  private tiredUntil = new Map<string, number>();
+
+  /** il Forte tira su qualcuno: un abitante, un cane, un passante, o chi è già a terra */
+  lift(userId: string, key: string) {
+    const c = this.clients.get(userId);
+    if (!c || this.phase !== 'night' || c.state.role !== 'forte' || typeof key !== 'string') return;
+    if (c.state.arrested || c.state.down || c.state.lift || this.car.seats.includes(userId)) return;
+    // mezzo secondo di tolleranza: il conto lo tiene anche il client
+    if (Date.now() < (this.tiredUntil.get(userId) ?? 0) - 500) return;
+    if ([...this.clients.values()].some((o) => o.state.lift?.body === key)) return;
+    const busy = Object.entries(this.world.items).some(
+      ([i, s]) => s.at === 'held' && s.by === userId && ITEMS[itemKindOf(this.world.lootSeed, i)!].hands,
+    );
+    if (busy) return;
+    const { kind, id } = bodyOfKey(key);
+    switch (kind) {
+      case 'casa': {
+        const now = this.world.rmode[id]?.mode;
+        if (!APT_ID.test(id) || now === 'legato' || !rollApartment(this.world.lootSeed, id).resident) return;
+        if (now === 'morto') break;
+        this.setMode(id, { mode: 'in-braccio', target: userId }, userId, 1e9);
+        // adesso è sveglio di sicuro (ma con una mano sulla bocca)
+        this.world.residents[id] = 2;
+        this.broadcast({ t: 'resident', apt: id, level: 2, by: userId });
+        break;
+      }
+      case 'cane':
+        if (!APT_ID.test(id) || !rollApartment(this.world.lootSeed, id).traps.includes('cane')) return;
+        break;
+      case 'passante':
+      case 'randagio':
+        if (!/^\d{1,3}$/.test(id)) return;
+        break;
+      case 'milite':
+        if (!this.npcs.some((n) => n.id === id && n.mode === 'down')) return;
+        break;
+      case 'compagno': {
+        const o = this.clients.get(id);
+        if (!o || id === userId || o.state.arrested || !o.state.down) return;
+        break;
+      }
+      default:
+        return;
+    }
+    if (kind !== 'casa' && kind !== 'milite' && kind !== 'compagno' && !this.world.bodies[key]?.dead) {
+      this.bUntil.set(key, Infinity);
+      this.setBody(key, {}, userId);
+    }
+    this.liftAt.set(userId, Date.now());
+    c.state.lift = { body: key, pos: c.state.pos };
+  }
+
+  /** lo lancia (o lo posa: vel piccola) */
+  hurl(userId: string, pos: Vec3, vel: Vec3) {
+    const c = this.clients.get(userId);
+    const key = c?.state.lift?.body;
+    if (!c || !key || !isVec(pos) || !isVec(vel)) return;
+    const k = Math.min(1, 24 / Math.max(0.01, Math.hypot(...vel)));
+    c.state.lift = undefined;
+    this.tiredUntil.set(userId, Date.now() + LIFT_COOLDOWN_MS);
+    this.authors.set(key, userId);
+    this.broadcast({ t: 'hurl', body: key, pos, vel: [vel[0] * k, vel[1] * k, vel[2] * k], by: userId });
+    const { kind, id } = bodyOfKey(key);
+    if (kind === 'casa' && this.world.rmode[id]?.mode === 'in-braccio')
+      this.setMode(id, { mode: 'a-terra', at: pos }, userId, STUN_MS + 5000);
+    if (this.bUntil.has(key)) this.bUntil.set(key, Date.now() + STUN_MS + 5000);
+  }
+
+  /** chi porta qualcuno esce, viene preso o cade: lo lascia lì */
+  private dropLift(userId: string) {
+    const lift = this.clients.get(userId)?.state.lift;
+    if (lift) this.hurl(userId, lift.pos, [0, 0, 0]);
+    for (const c of this.clients.values()) if (c.state.lift?.body === bodyKey('compagno', userId)) c.state.lift = undefined;
+  }
+
+  /** si è fermato. fall: quanto è caduto giù da un balcone (0 se no): da troppo in alto muore, sennò resta stordito STUN_MS da adesso */
+  landed(userId: string, key: string, pos: Vec3, fall: number) {
+    if (this.phase !== 'night' || typeof key !== 'string' || this.authors.get(key) !== userId || !isVec(pos)) return;
+    this.authors.delete(key);
+    const { kind, id } = bodyOfKey(key);
+    // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
+    if (kind === 'compagno') return this.broadcast({ t: 'body', body: key, state: { pos }, by: userId });
+    const lethal = fall > LETHAL_FALL;
+    if (kind === 'milite') {
+      if (lethal) this.broadcast({ t: 'body', body: key, state: { dead: true, pos }, by: userId });
+      return;
+    }
+    const was = this.world.bodies[key];
+    if (lethal && !was?.dead) this.kill(key, userId);
+    // gli abitanti si possono essere rialzati nel frattempo
+    const lying = kind !== 'casa' || ['a-terra', 'morto'].includes(this.world.rmode[id]?.mode ?? '');
+    if (!lying || (kind !== 'casa' && !this.world.bodies[key])) return;
+    this.setBody(key, { ...this.world.bodies[key], pos }, userId);
+    if (this.world.bodies[key]!.dead) return;
+    if (kind === 'casa') this.rUntil.get(id)!.until = Date.now() + STUN_MS;
+    else if (this.bUntil.has(key)) this.bUntil.set(key, Date.now() + STUN_MS);
+  }
+
+  /** un passante sotto la macchina: lo dice chi guida, lo vedono tutti uguale */
+  walker(userId: string, i: number, push: Vec3) {
+    if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200 || !isVec(push)) return;
+    this.broadcast({ t: 'walker', i, push, by: userId });
+  }
+
+  /** un abitante in piedi ha intravisto qualcosa: lascia quel che fa e va a guardare lì */
+  suspect(userId: string, apt: string, at: Vec3) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt) || !isVec(at)) return;
+    const { resident, awake } = rollApartment(this.world.lootSeed, apt);
+    const now = this.world.rmode[apt];
+    if (!resident || (now ? now.mode !== 'controlla' : !awake)) return;
+    this.setMode(apt, { mode: 'controlla', at }, userId, RES_SEARCH_MS);
+  }
+
+  /** un abitante sveglio vede un giocatore: si arrabbia, a seconda di chi è */
+  spot(userId: string, apt: string, at: Vec3) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt) || !isVec(at)) return;
+    const { resident: who, awake } = rollApartment(this.world.lootSeed, apt);
+    const lv = this.world.residents[apt] ?? 0;
+    const now = this.world.rmode[apt];
+    if (!who || (lv === 0 && !awake)) return;
+    if (now && ['a-terra', 'scappa', 'mani-su', 'legato', 'telefona', 'in-braccio', 'morto'].includes(now.mode)) return;
+    if (lv < 2) this.setResident(apt, 2, userId, at);
+    if (who === 'nonna') {
+      // la nonna non insegue: va al telefono; se non la fermi, arriva la milizia
+      return this.phone(apt, userId, at);
+    }
+    if (who === 'ubriaco' && now?.mode !== 'insegue' && Math.random() < 0.35) {
+      // «Vasea, sei tu?» e torna a dormire
+      this.setMode(apt, null, userId);
+      this.wake.set(apt, 0);
+      this.setResident(apt, 0, userId, at);
+      return;
+    }
+    this.setMode(apt, { mode: 'insegue', target: userId, at }, userId, RES_CHASE_MS);
+  }
+
+  /** gli puntano la pistola: mani in alto finché la vede (poi torna a fare quel che faceva) */
+  aim(userId: string, apt: string) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || c.state.role !== 'armato' || !APT_ID.test(apt)) return;
+    const { resident, awake } = rollApartment(this.world.lootSeed, apt);
+    const now = this.world.rmode[apt];
+    // chi dorme non vede la pistola; chi gira per casa sì
+    if (!resident || (!now && !awake) || (now && ['a-terra', 'scappa', 'legato', 'in-braccio', 'morto'].includes(now.mode))) return;
+    if (now?.mode === 'mani-su') {
+      if (now.target === userId) this.rUntil.get(apt)!.until = Date.now() + RES_HANDS_MS;
+      return;
+    }
+    this.setMode(apt, { mode: 'mani-su', target: userId, at: c.state.pos }, userId, RES_HANDS_MS);
+    this.rUntil.get(apt)!.prev = now;
+  }
+
+  /** va al telefono di casa; se è spaccato urla una volta e si rintana */
+  private phone(apt: string, by: string, at?: Vec3) {
+    if (this.world.phones.includes(apt)) {
+      this.raise(18);
+      if (at) this.broadcast({ t: 'shout', pos: at });
+      return this.setMode(apt, { mode: 'scappa' }, by, 1e9);
+    }
+    this.setMode(apt, { mode: 'telefona', target: by || undefined, at }, by, RES_PHONE_MS);
+  }
+
+  /** chi può fare qualcosa in questo appartamento: libero, di notte, e lì dentro davvero */
+  private insider(userId: string, apt: string) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || c.state.down || this.phase !== 'night' || !APT_ID.test(apt)) return null;
+    return this.world.openDoors.includes(apt) ? c : null;
+  }
+
+  /** spacca il telefono: chi stava chiamando resta con la cornetta in mano */
+  smash(userId: string, apt: string) {
+    if (!this.insider(userId, apt) || this.world.phones.includes(apt)) return;
+    this.world.phones.push(apt);
+    this.broadcast({ t: 'phone', apt, by: userId });
+    const now = this.world.rmode[apt];
+    if (now?.mode === 'telefona') this.phone(apt, userId, now.at);
+  }
+
+  /** lo scotch: chi è a terra o ha le mani in alto resta legato per tutta la notte */
+  tie(userId: string, apt: string) {
+    const mode = this.world.rmode[apt]?.mode;
+    if (!this.insider(userId, apt) || (mode !== 'a-terra' && mode !== 'mani-su')) return;
+    if (!gearOf(this.gang, userId).equip.includes('scotch')) return;
+    this.setMode(apt, { mode: 'legato' }, userId, 1e9);
+  }
+
+  /** una botta da dietro, in silenzio, mentre un compagno gli tiene puntata l'arma */
+  ko(userId: string, apt: string) {
+    const now = this.world.rmode[apt];
+    if (!this.insider(userId, apt) || now?.mode !== 'mani-su' || now.target === userId) return;
+    this.setMode(apt, { mode: 'a-terra', at: this.clients.get(userId)!.state.pos }, userId, RES_KO_MS);
+  }
+
+  private setMode(apt: string, state: ResidentState | null, by: string, ms = 0) {
+    if (!state || !['a-terra', 'morto', 'in-braccio'].includes(state.mode)) delete this.world.bodies[bodyKey('casa', apt)];
+    if (state) {
+      this.world.rmode[apt] = state;
+      this.rUntil.set(apt, { until: Date.now() + ms });
+    } else {
+      delete this.world.rmode[apt];
+      this.rUntil.delete(apt);
+    }
+    this.broadcast({ t: 'rmode', apt, state, by });
+  }
+
+  /** quando scade lo stato di un abitante, cosa fa dopo */
+  private modeTimeout(apt: string, now: number) {
+    const st = this.world.rmode[apt]!;
+    const t = this.rUntil.get(apt)!;
+    switch (st.mode) {
+      case 'controlla':
+        // non ha trovato niente: torna a letto e si riaddormenta piano piano
+        this.setMode(apt, null, '');
+        this.wake.set(apt, WAKE_STIR * 0.4);
+        if (this.world.residents[apt] === 2) this.setResident(apt, 1, '', this.lastNoise);
+        return;
+      case 'insegue':
+        // ti ha perso di vista: va a vedere dove ti ha visto l'ultima volta
+        return this.setMode(apt, { mode: 'controlla', at: st.at }, '', RES_SEARCH_MS);
+      case 'telefona':
+        // ha fatto in tempo: arriva la milizia
+        this.alarm = 100;
+        this.lastNoise = st.at ?? this.lastNoise;
+        this.lastCall = 0;
+        return this.setMode(apt, { mode: 'controlla', at: st.at }, '', RES_SEARCH_MS);
+      case 'mani-su':
+        // abbassata l'arma: il nonno e l'ubriaco che vi rincorrevano ricominciano, gli altri telefonano
+        return t.prev?.mode === 'insegue'
+          ? this.setMode(apt, t.prev, '', RES_CHASE_MS)
+          : this.phone(apt, st.target ?? '', st.at);
+      case 'a-terra':
+        // si rialza e va a telefonare: o lo legate, o spaccate il telefono, o gli puntate l'arma
+        return this.phone(apt, '', st.at ?? this.lastNoise);
+      default:
+        t.until = now + 1e9;
+    }
+  }
+
+
+  // ---- abitanti e trappole ----
+
+  /** rumore arrivato all'abitante di un appartamento: perde il sonno, si gira, si sveglia */
+  disturb(userId: string, apt: string, amount: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt) || !(amount > 0)) return;
+    const who = rollApartment(this.world.lootSeed, apt).resident;
+    if (!who || this.world.residents[apt] === 2 || ['a-terra', 'morto', 'in-braccio'].includes(this.world.rmode[apt]?.mode ?? '')) return;
+    const hot = this.world.hot.includes(buildingOf(apt)) ? 1.6 : 1;
+    const w = (this.wake.get(apt) ?? 0) + Math.min(amount, 10) * WAKE_RATE * RESIDENT_SENSE[who] * hot;
+    this.wake.set(apt, w);
+    this.setResident(apt, w >= 1 ? 2 : w >= WAKE_STIR ? 1 : (this.world.residents[apt] ?? 0), userId, c.state.pos);
+  }
+
+  private setResident(apt: string, level: ResidentLevel, by: string, pos: Vec3) {
+    const was = this.world.residents[apt] ?? 0;
+    if (level === was) return;
+    if (level) this.world.residents[apt] = level;
+    else delete this.world.residents[apt];
+    this.broadcast({ t: 'resident', apt, level, by });
+    // si gira o si sveglia per un rumore: si alza con la luce e va a vedere
+    if (level > was && !this.world.rmode[apt]) this.setMode(apt, { mode: 'controlla', at: pos }, by, RES_SEARCH_MS);
+    if (level !== 2) return;
+    // sveglio: la nonna urla dalla finestra e qualcuno chiama la milizia, il nonno e l'ubriaco gridano
+    const who = rollApartment(this.world.lootSeed, apt).resident;
+    this.raise(who === 'nonna' ? 32 : who === 'ubriaco' ? 20 : 15);
+    this.lastNoise = pos;
+    this.lastShout = Date.now();
+    this.broadcast({ t: 'shout', pos });
+  }
+
+  trap(userId: string, apt: string, n: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt)) return;
+    const trap = rollApartment(this.world.lootSeed, apt).traps[n];
+    const key = trapKey(apt, n);
+    if (!trap || this.world.disarmed.includes(key)) return;
+    if (REUSABLE_TRAPS.includes(trap)) {
+      const now = Date.now();
+      if (now - (this.stepped.get(userId) ?? 0) < 500) return;
+      this.stepped.set(userId, now);
+    } else {
+      if (this.world.sprung.includes(key)) return;
+      this.world.sprung.push(key);
+    }
+    this.broadcast({ t: 'trap', apt, n, trap, by: userId });
+    // in punta di piedi i cocci scricchiolano la metà
+    const loud = TRAP_LOUD[trap] * (trap === 'vetri' && c.state.crouch ? 0.5 : 1);
+    this.alarm = Math.min(100, this.alarm + loud);
+    this.lastNoise = c.state.pos;
+    // chi dorme lì sente tutto
+    this.disturb(userId, apt, loud);
+    // la mina: chi ci ha messo il piede non torna a casa
+    if (trap === 'mina') this.takeOut(userId, '', true);
+  }
+
+  /** qualcuno ha finito di disarmare una trappola */
+  disarm(userId: string, apt: string, n: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt)) return;
+    const trap = rollApartment(this.world.lootSeed, apt).traps[n];
+    if (!trap || !canDisarm(c.state.role, gearOf(this.gang, userId), trap)) return;
+    const key = trapKey(apt, n);
+    // una già scattata non si disarma, tranne il cane che abbaia: col salame smette
+    if (this.world.disarmed.includes(key) || (trap !== 'cane' && this.world.sprung.includes(key))) return;
+    if (trap === 'cane' && this.world.bodies[bodyKey('cane', apt)]) return;
+    this.world.disarmed.push(key);
+    this.broadcast({ t: 'disarmed', apt, n, trap, by: userId });
+  }
+
+  /** un posto chiuso aperto con l'attrezzo (o l'abilità) giusto */
+  unlock(userId: string, apt: string, secret: SecretKind) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt)) return;
+    if (!this.world.openDoors.includes(apt)) return;
+    if (!rollApartment(this.world.lootSeed, apt).secrets.includes(secret)) return;
+    if (!canOpen(c.state.role, gearOf(this.gang, userId), secret)) return;
+    const key = `${apt}:${secret}`;
+    if (this.world.opened.includes(key)) return;
+    this.world.opened.push(key);
+    this.broadcast({ t: 'opened', apt, secret, by: userId });
   }
 
   setNpcs(userId: string, npcs: NpcState[]) {
@@ -267,12 +850,18 @@ export class Room {
   /** chi guida manda dove sta la macchina */
   driveCar(
     userId: string,
-    m: Pick<CarState, 'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn'>,
+    m: Pick<CarState, 'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn' | 'susp' | 'gear' | 'rpm'>,
   ) {
     if (this.car.seats[0] !== userId) return;
     const nums = [...m.pos, ...m.rot, ...m.vel, m.throttle, m.steer];
     if (nums.length !== 12 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
       return;
+    this.car.susp =
+      Array.isArray(m.susp) &&
+      m.susp.length === 4 &&
+      m.susp.every((n) => typeof n === 'number' && Number.isFinite(n))
+        ? m.susp.map((n) => Math.max(0, Math.min(1, n)))
+        : undefined;
     Object.assign(this.car, {
       pos: m.pos,
       rot: m.rot,
@@ -280,7 +869,77 @@ export class Room {
       throttle: m.throttle,
       steer: m.steer,
       horn: !!m.horn,
+      gear:
+        Number.isInteger(m.gear) && m.gear! >= -1 && m.gear! <= CAR_GEARS ? m.gear : undefined,
+      rpm: typeof m.rpm === 'number' && Number.isFinite(m.rpm) ? Math.max(0, Math.min(9000, m.rpm)) : undefined,
     });
+  }
+
+  /** finestrino del proprio posto, radio dai posti davanti, baule da fuori vicino alla macchina */
+  carCtl(userId: string, m: { window?: number; radio?: number; trunk?: boolean; tape?: string }) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested) return;
+    const seat = this.car.seats.indexOf(userId);
+    if (seat >= 0 && typeof m.window === 'number' && Number.isFinite(m.window))
+      this.car.windows[seat] = Math.max(0, Math.min(1, m.window));
+    if (
+      (seat === 0 || seat === 1) &&
+      Number.isInteger(m.radio) &&
+      m.radio! >= 0 &&
+      m.radio! <= (this.car.tape ? RADIO_TAPE : RADIO_STATIONS)
+    ) {
+      this.car.radio = m.radio!;
+    }
+    // una canzone da YouTube: qui passa solo l'id del video, mai il link
+    if ((seat === 0 || seat === 1) && typeof m.tape === 'string' && /^[\w-]{11}$/.test(m.tape)) {
+      this.car.tape = { id: m.tape, t: 0 };
+      this.tapeAt = Date.now();
+      this.car.radio = RADIO_TAPE;
+      this.toast(`${c.state.name} ha messo su una canzone`);
+    }
+    if (typeof m.trunk === 'boolean' && seat < 0 && this.nearCar(c.state.pos))
+      this.car.trunk = m.trunk;
+  }
+
+  userOfKey(key: string) {
+    for (const [id, c] of this.clients) if (c.key === key) return id;
+    return null;
+  }
+
+  canPlayTape(userId: string) {
+    const c = this.clients.get(userId);
+    const seat = this.car.seats.indexOf(userId);
+    return !!c && !c.state.arrested && (seat === 0 || seat === 1);
+  }
+
+  /** una canzone da file, già caricata: parte fra un attimo, il tempo che tutti la scarichino */
+  playFile(userId: string, id: string, name: string) {
+    if (!this.canPlayTape(userId)) return false;
+    this.car.tape = { id, t: -2.5, file: name };
+    this.tapeAt = Date.now() + 2500;
+    this.car.radio = RADIO_TAPE;
+    this.toast(`${this.clients.get(userId)!.state.name} ha messo su «${name}»`);
+    return true;
+  }
+
+  /** roba mollata dentro il baule aperto: viaggia con la macchina */
+  stow(userId: string, item: string, pos: Vec3, rot: [number, number, number, number]) {
+    const s = this.world.items[item];
+    const c = this.clients.get(userId);
+    if (this.phase !== 'night' || !c || s?.at !== 'held' || s.by !== userId) return;
+    if (!this.car.trunk || !this.nearCar(c.state.pos)) return;
+    const nums = [...pos, ...rot];
+    if (nums.length !== 7 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
+      return;
+    // dentro il vano del baule (sistema della macchina: x avanti, origine a terra)
+    const [x, y, z] = pos;
+    if (x < -2.4 || x > -1.0 || y < 0 || y > 1.4 || Math.abs(z) > 1) return;
+    this.setItem(item, { at: 'trunk', pos, rot }, userId);
+  }
+
+  private nearCar(p: Vec3) {
+    const [x, , z] = this.car.pos;
+    return Math.hypot(p[0] - x, p[2] - z) < 5;
   }
 
   private unseat(userId: string) {
@@ -290,9 +949,12 @@ export class Room {
     if (i === 0) Object.assign(this.car, { vel: [0, 0, 0], throttle: 0, horn: false });
   }
 
-  /** a ogni cambio di fase si riparte tutti dal garage: la macchina resta dov'è, vuota */
+  /** a ogni cambio di fase si riparte tutti dal garage: la macchina si svuota (all'alba torna anche a casa) */
   private emptyCar() {
     this.car.seats.fill(null);
+    this.car.windows = [0, 0, 0, 0];
+    this.car.radio = 0;
+    this.car.trunk = false;
     Object.assign(this.car, { vel: [0, 0, 0], throttle: 0, horn: false });
   }
 
@@ -314,17 +976,33 @@ export class Room {
 
   arrest(userId: string, id: string, by: string) {
     if (userId !== this.hostId || this.phase !== 'night') return;
+    this.takeOut(id, by, false);
+  }
+
+  /** fuori gioco fino all'alba: preso dalla milizia, o morto su una mina */
+  private takeOut(id: string, by: string, dead: boolean) {
     const c = this.clients.get(id);
     if (!c || c.state.arrested) return;
+    this.dropLift(id);
     c.state.arrested = true;
+    c.state.dead = dead;
     c.state.carry = null;
+    c.state.held = undefined;
     this.unseat(id);
     // la refurtiva cade a terra dove l'hanno preso
     for (const [item, s] of Object.entries(this.world.items))
       if (s.at === 'held' && s.by === id) this.setItem(item, { at: 'world', pos: c.state.pos }, id);
-    this.broadcast({ t: 'arrested', id, pos: c.state.pos, by });
-    this.toast(`${c.state.name} è stato arrestato!`);
-    if ([...this.clients.values()].every((o) => o.state.arrested)) this.finishNight(true);
+    this.broadcast({ t: 'arrested', id, pos: c.state.pos, by, dead });
+    this.toast(dead ? `${c.state.name} è saltato in aria.` : `${c.state.name}: preso dalla milizia!`);
+    // qualche secondo per vedere com'è finito l'ultimo, poi tutti dentro
+    this.endIfAllOut();
+  }
+
+  private endIfAllOut() {
+    setTimeout(() => {
+      const all = [...this.clients.values()];
+      if (this.phase === 'night' && all.length && all.every((o) => o.state.arrested)) this.finishNight(true);
+    }, 5000);
   }
 
   endNight(userId: string) {
@@ -346,7 +1024,10 @@ export class Room {
 
   private stashItem(item: string, by: string) {
     const kind = itemKindOf(this.world.lootSeed, item)!;
-    this.world.stashValue += ITEMS[kind].value;
+    // il ricettatore si stufa: ogni pezzo dello stesso tipo (stanotte e nelle notti appena passate) vale meno
+    const seen = (this.gang.market?.[kind] ?? 0) + (this.soldTonight[kind] ?? 0);
+    this.world.stashValue += Math.round(ITEMS[kind].value / (1 + 0.2 * seen));
+    this.soldTonight[kind] = (this.soldTonight[kind] ?? 0) + 1;
     this.stashedBy.push({ kind, by: this.names.get(by) ?? by });
     this.setItem(item, { at: 'stash' }, by);
   }
@@ -357,6 +1038,11 @@ export class Room {
     for (const [item, s] of Object.entries(this.world.items)) {
       // la roba trascinata dentro la base e lasciata a terra conta come depositata
       if (s.at === 'world' && !gameOver && inBase(s.pos)) {
+        this.stashItem(item, this.lastHolder.get(item) ?? '');
+        continue;
+      }
+      // nel baule della macchina parcheggiata alla base: si vende anche quello
+      if (s.at === 'trunk' && !gameOver && inBase(this.car.pos)) {
         this.stashItem(item, this.lastHolder.get(item) ?? '');
         continue;
       }
@@ -371,29 +1057,55 @@ export class Room {
     }
     // banda arrestata al completo: la milizia sequestra anche la base
     const earned = gameOver ? 0 : Math.round(this.world.stashValue * FENCE_CUT);
-    const arrested = [...this.clients.values()]
-      .filter((c) => c.state.arrested)
-      .map((c) => c.state.name);
-    const bail = arrested.length * BAIL;
+    const out = [...this.clients.values()].filter((c) => c.state.arrested);
+    const dead = out.filter((c) => c.state.dead).map((c) => c.state.name);
+    const arrested = out.filter((c) => !c.state.dead).map((c) => c.state.name);
+    // la cauzione si paga finché la cassa ce la fa: la banda si scioglie solo se sono stati presi TUTTI e i
+    // soldi non bastano
+    const purse = this.gang.money + earned;
+    const reset = gameOver && arrested.length * BAIL > purse;
+    const bail = Math.min(purse, arrested.length * BAIL);
     const night = this.gang.nights + 1;
-    const total = this.gang.money + earned - bail;
-    const reset = total < 0;
+    // i funerali li paga la cassa finché ce n'è: non sciolgono la banda
+    const funerals = Math.min(purse - bail, dead.length * FUNERAL);
+    const total = purse - bail - funerals;
+    const rankWas = rankOf(this.gang);
     if (reset) {
       // nessuno paga la cauzione: la banda si scioglie e si ricomincia da zero
-      this.gang.money = 0;
-      this.gang.nights = 0;
-      this.gang.upgrades = [];
+      resetGang(this.gang);
+      for (const c of this.clients.values()) c.state.outfit = undefined;
     } else {
+      this.gang.earned = (this.gang.earned ?? 0) + earned;
       this.gang.money = total;
       this.gang.nights = night;
+      // i palazzi rapinati restano in allarme per due notti; il ricettatore dimentica a metà ogni notte
+      const hot: Record<string, number> = {};
+      for (const [b, n] of Object.entries(this.gang.hot ?? {})) if (n > 1) hot[b] = n - 1;
+      for (const d of this.world.openDoors) hot[buildingOf(d)] = 2;
+      this.gang.hot = hot;
+      // i sigilli: prima cala chi c'era, poi si aggiungono le case coi morti di stanotte (tre notti piene)
+      const sealed: Record<string, number> = {};
+      for (const [a, n] of Object.entries(this.gang.sealed ?? {})) if (n > 1) sealed[a] = n - 1;
+      for (const [a, m] of Object.entries(this.world.rmode)) if (m.mode === 'morto') sealed[a] = SEAL_NIGHTS;
+      this.gang.sealed = sealed;
+      const market: Partial<Record<ItemKind, number>> = {};
+      for (const [k, n] of Object.entries(this.gang.market ?? {}) as [ItemKind, number][])
+        if (n / 2 >= 0.5) market[k] = n / 2;
+      for (const [k, n] of Object.entries(this.soldTonight) as [ItemKind, number][])
+        market[k] = (market[k] ?? 0) + n;
+      this.gang.market = market;
     }
     saveGangs();
     this.lastNight = {
+      at: Date.now(),
       night,
       stashed: this.stashedBy,
       lost,
       earned,
       arrested,
+      dead,
+      funerals: reset ? 0 : funerals,
+      promoted: !reset && rankOf(this.gang) > rankWas ? rankOf(this.gang) : undefined,
       bail: reset ? 0 : bail,
       gameOver,
       reset,
@@ -402,10 +1114,14 @@ export class Room {
     this.phase = 'lobby';
     this.dayStart = Date.now();
     this.emptyCar();
+    this.car.pos = [...CAR_HOME.pos];
+    this.car.rot = [...CAR_HOME.rot];
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
     for (const c of this.clients.values()) {
       c.state.carry = null;
-      c.state.arrested = false;
+      c.state.lift = undefined;
+      c.state.held = undefined;
+      c.state.arrested = c.state.dead = c.state.down = false;
     }
     this.broadcastLobby();
   }
@@ -456,6 +1172,7 @@ export class Room {
     const now = Date.now();
     const dt = (now - this.lastTick) / 1000;
     this.lastTick = now;
+    if (this.car.tape) this.car.tape.t = (now - this.tapeAt) / 1000;
     if (this.phase !== 'night') {
       // di giorno si gira insieme: servono solo le posizioni
       this.broadcast({
@@ -464,11 +1181,35 @@ export class Room {
         npcs: [],
         alarm: 0,
         car: this.car,
+        now,
       });
       return;
     }
     if (now - this.nightStart >= NIGHT_REAL_MS) return this.finishNight();
     this.alarm = Math.max(0, this.alarm - ALARM_DECAY * dt);
+    // chi si era girato nel letto, se torna il silenzio, si riaddormenta
+    for (const [apt, t] of this.rUntil) if (now >= t.until) this.modeTimeout(apt, now);
+    for (const [key, until] of this.bUntil)
+      if (now >= until) {
+        // si rialza; il cane, offeso, ricomincia ad abbaiare
+        this.bUntil.delete(key);
+        const at = this.world.bodies[key]?.pos;
+        this.setBody(key, null, '');
+        if (key.startsWith('cane:')) {
+          this.raise(TRAP_LOUD.cane * 0.5);
+          if (at) this.lastNoise = at;
+        }
+      }
+    // un compagno non si tiene in braccio per sempre
+    for (const c of this.clients.values())
+      if (c.state.lift?.body.startsWith('compagno:') && now - (this.liftAt.get(c.state.id) ?? now) > 12000) this.dropLift(c.state.id);
+    for (const [apt, w] of this.wake) {
+      if (this.world.residents[apt] === 2) continue;
+      if (this.world.rmode[apt]) continue; // in giro per casa: non si riaddormenta finché non torna a letto
+      const n = Math.max(0, w - WAKE_DECAY * dt);
+      this.wake.set(apt, n);
+      if (this.world.residents[apt] === 1 && n < WAKE_STIR * 0.5) this.setResident(apt, 0, '', this.lastNoise);
+    }
     if (this.alarm >= ALARM_SHOUT && now - this.lastShout > 12000) {
       this.lastShout = now;
       this.broadcast({ t: 'shout', pos: this.lastNoise });
@@ -484,11 +1225,34 @@ export class Room {
       npcs: this.npcs,
       alarm: Math.round(this.alarm),
       car: this.car,
+        now,
     });
   }
 }
 
-const isVec = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+const APT_ID = /^a\d+-\d+-[LR]$/;
+// quanto durano gli stati degli abitanti (ms) [proposta]
+const RES_SEARCH_MS = 20000;
+const RES_CHASE_MS = 7000;
+const RES_PHONE_MS = 16000;
+const RES_HANDS_MS = 2500;
+/** steso con una botta in testa: dorme un po' di più */
+const RES_KO_MS = 45000;
+/** quanto alza la barra dei vicini ogni trappola (chiamano a ALARM_CALL, 60) [proposta] */
+const TRAP_LOUD: Record<TrapKind, number> = {
+  bottiglie: 24,
+  barattoli: 28,
+  parquet: 6,
+  topi: 14,
+  cane: 26,
+  vetri: 10,
+  corrente: 14,
+  tagliola: 20,
+  mina: 60,
+};
+
+export const isVec = (v: unknown): v is Vec3 =>
+  Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 
 export function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));

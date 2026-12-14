@@ -1,301 +1,503 @@
+import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import {
-  ITEMS,
-  shapeCells,
-  type ItemKind,
-  type Role,
-  upgradeLevel,
-  type GangState,
-} from '@game/shared';
+import { ITEMS, TOOLS, WEAPONS, type Gear, type ItemKind, type Role, type ToolId, type Weapon } from '@game/shared';
+import { assetMesh } from '../assets';
+import { BAGS, type BagLook } from '../assets/catalog/borse';
+import { clayMaterial, clayShared } from '../render/clay';
+import { makeItemModel } from './itemModels';
 
-// Inventario con la fisica: tasche e borse sono contenitori aperti in alto, visti di lato.
-// L'oggetto appena preso compare sopra, attaccato al mouse: lo trascini dentro una borsa e lo molli.
-// Gli oggetti hanno peso e attrito, si appoggiano, scivolano, si incastrano male; R li gira.
-// Quello che resta fuori da ogni borsa rimbalza fuori: torna a terra, davanti a te.
-// Un mondo di Rapier a parte, bloccato sul piano (x, y): 1 unità = 1 casella della forma dell'oggetto.
+// Inventario con la fisica, in 3D: le borse sono aperte sul fondo dello schermo, viste dall'alto,
+// e dentro la roba (i modellini veri) cade, rotola e si ammucchia storta. Una mano di plastilina fa
+// da cursore: l'oggetto appena preso ci resta attaccato, lo porti sopra una borsa e lo molli.
+// R o il tasto destro lo girano. Quello che resta fuori dalle borse rimbalza fuori: torna a terra.
+// Sopra le borse c'è la cintura: gli attrezzi portati stanotte e l'arma. Ai lati, l'elenco della roba e
+// cosa fa ogni attrezzo.
+// Un mondo di Rapier a parte; si disegna sopra il gioco, sotto il filtro VHS (vedi render/vhs.ts).
 
 export interface Container {
   id: string;
   name: string;
-  mask: string[];
+  look: BagLook;
 }
 
-export function containersFor(role: Role | null, gang: GangState): Container[] {
-  const bag = upgradeLevel(gang, 'borsone');
+/** quello che si porta, oltre alla roba: lo sa night.ts */
+export interface Kitted {
+  tools: ToolId[];
+  slots: number;
+  weapon: Weapon | null;
+  /** colonna di destra: attrezzi e arma, già in HTML */
+  notes: string;
+  /** sotto la roba: cosa sa fare il ruolo */
+  skill: string;
+  /** roba pesante in braccio */
+  heavy: ItemKind | null;
+}
+
+/**
+ * Dove si mette la roba: si comincia con le sole tasche, le borse si comprano all'armadio (gear.ts).
+ * Zaino del Forte e astuccio dello Scassinatore arrivano con la prima borsa.
+ */
+export function containersFor(role: Role | null, gear: Gear): Container[] {
+  const bag = gear.borse;
   const list: Container[] = [
-    { id: 'tasca-sx', name: 'Tasca sinistra', mask: ['XX', 'XX'] },
-    { id: 'tasca-dx', name: 'Tasca destra', mask: ['XX', 'XX'] },
-    { id: 'giubbotto', name: 'Tasca interna', mask: ['X', 'X', 'X'] },
-    bag >= 1
-      ? { id: 'sacco', name: 'Borsone a quadri', mask: ['XXXXXX', 'XXXXXX', 'XXXXXX', 'XXXXXX'] }
-      : { id: 'sacco', name: 'Sacco di plastica', mask: ['XXXX', 'XXXX', '.XX.'] },
+    { id: 'tasca-sx', name: 'Tasca sinistra', look: 'tasca' },
+    { id: 'tasca-dx', name: 'Tasca destra', look: 'tasca' },
+    { id: 'giubbotto', name: 'Tasca interna', look: 'tasca-interna' },
   ];
-  if (bag >= 2) list.push({ id: 'sacco2', name: 'Secondo sacchetto', mask: ['XXX', 'XXX'] });
-  if (bag >= 3)
-    list.push({ id: 'carrello', name: 'Carrello della spesa', mask: ['XXXXX', 'XXXXX', 'XXXXX'] });
-  if (role === 'forte')
-    list.push({ id: 'zaino', name: 'Zaino militare', mask: ['.XX.', 'XXXX', 'XXXX'] });
-  if (role === 'scassinatore')
-    list.push({ id: 'astuccio', name: 'Astuccio degli attrezzi', mask: ['XXX'] });
+  if (bag === 1) list.push({ id: 'sacco', name: 'Sacco di plastica', look: 'sacco' });
+  if (bag >= 2) list.push({ id: 'sacco', name: 'Borsone a quadri', look: 'borsone' });
+  if (bag >= 3) list.push({ id: 'sacco2', name: 'Secondo sacchetto', look: 'sacchetto' });
+  if (bag >= 4) list.push({ id: 'carrello', name: 'Carrello della spesa', look: 'carrello' });
+  if (bag >= 1 && role === 'forte') list.push({ id: 'zaino', name: 'Zaino militare', look: 'zaino' });
+  if (bag >= 1 && role === 'scassinatore')
+    list.push({ id: 'astuccio', name: 'Astuccio degli attrezzi', look: 'astuccio' });
   return list;
 }
 
-const CELL = 40; // pixel per unità
-const WALL = 0.18;
-const TRAY = 3.2; // altezza della zona sopra le borse
-const GAP = 0.9;
+/**
+ * Cadendo, quanto è facile che da una borsa piena a `fill` (0..1) scappi qualcosa: quasi mai se è
+ * mezza vuota, quasi sempre se trabocca [proposta]
+ */
+export const spillChance = (fill: number) => 0.05 + 0.7 * fill * fill;
+
+/** metri per casella della forma dell'oggetto: un orologio è 1x1, un'icona 2x3 */
+const CELL = 0.11;
+const GAP = 0.16;
 /** secondi che un oggetto può restare fuori dalle borse prima di rimbalzare via */
 const OUT_TIME = 1.6;
 
 interface Slot {
   c: Container;
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
+  x: number;
+  w: number;
+  d: number;
+  h: number;
+  label: HTMLDivElement;
 }
 
 interface Item {
   id: string;
   kind: ItemKind;
   body: RAPIER.RigidBody;
-  /** celle della forma, relative al centro del corpo */
-  cells: [number, number][];
+  mesh: THREE.Object3D;
+  /** centro dell'ingombro rispetto all'origine del modellino (già in scala) */
+  center: THREE.Vector3;
+  volume: number;
   out: number;
-  color: string;
 }
 
 export function createInventory(
   containers: Container[],
   onDrop: (id: string) => void,
+  kitted: () => Kitted,
   signal?: AbortSignal,
 ) {
   const opts = { signal };
-  const canvas = document.getElementById('inv-canvas') as HTMLCanvasElement;
-  const g = canvas.getContext('2d')!;
+  const root = document.getElementById('inv')!;
   const valueEl = document.getElementById('inv-value')!;
+  const lootEl = document.getElementById('inv-loot')!;
+  const notesEl = document.getElementById('inv-notes')!;
+  const skillEl = document.getElementById('inv-skill')!;
+  const shown = { loot: '', notes: '', skill: '' };
+  const tip = document.createElement('div');
+  tip.className = 'inv-tip';
+  root.appendChild(tip);
 
-  // ---- disposizione: borse in fila sul pavimento, il vassoio sopra ----
-  const slots: Slot[] = [];
-  let x = 0.6;
-  for (const c of containers) {
-    const w = Math.max(...c.mask.map((r) => r.length));
-    slots.push({ c, x0: x, x1: x + w, y0: 0, y1: c.mask.length });
-    x += w + GAP;
-  }
-  const W = x - GAP + 0.6;
-  const H = Math.max(...slots.map((s) => s.y1)) + TRAY;
+  // ---- scena: le borse in fila, uno strato scuro davanti al gioco ----
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
+  const dimMat = clayMaterial({ unlit: true, color: [0.02, 0.03, 0.08], opacity: 0.8 });
+  dimMat.depthTest = false;
+  const dim = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), dimMat);
+  // una scena sua, disegnata prima: un velo trasparente nella stessa scena coprirebbe anche le borse
+  const veil = new THREE.Scene();
+  const veilCam = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
+  dim.position.z = -3;
+  veil.add(dim);
 
-  const world = new RAPIER.World({ x: 0, y: -14, z: 0 });
-  const wall = (cx: number, cy: number, hx: number, hy: number) =>
+  const world = new RAPIER.World({ x: 0, y: -9.8, z: 0 });
+  const wall = (x: number, y: number, z: number, hx: number, hy: number, hz: number) =>
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(hx, hy, 1).setTranslation(cx, cy, 0).setFriction(0.7),
+      RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(0.8),
     );
-  // pavimento, pareti e soffitto del pannello
-  wall(W / 2, -0.5, W, 0.5);
-  wall(-0.5, H / 2, 0.5, H);
-  wall(W + 0.5, H / 2, 0.5, H);
-  wall(W / 2, H + 0.5, W, 0.5);
-  for (const s of slots) {
-    // borse: fondo e lati, aperte in alto; le caselle "." sono pieghe della stoffa
-    wall((s.x0 + s.x1) / 2, -WALL / 2 + 0.001, (s.x1 - s.x0) / 2 + WALL, WALL / 2);
-    wall(s.x0 - WALL / 2, s.y1 / 2, WALL / 2, s.y1 / 2);
-    wall(s.x1 + WALL / 2, s.y1 / 2, WALL / 2, s.y1 / 2);
-    s.c.mask.forEach((row, r) =>
-      [...row].forEach((m, k) => {
-        if (m !== 'X') wall(s.x0 + k + 0.5, s.y1 - r - 0.5, 0.5, 0.5);
-      }),
-    );
-  }
+  wall(0, -0.25, 0, 30, 0.25, 30); // il pavimento sotto le borse
 
+  const box = new THREE.Box3();
+  const size = new THREE.Vector3();
+  const tmpC = new THREE.Vector3();
+  const slots: Slot[] = [];
+  let x = 0;
+  for (const c of containers) {
+    const { w, d, h } = BAGS[c.look];
+    const cx = x + w / 2 + 0.035;
+    const m = assetMesh('borsa-aperta', { variant: c.look }).group;
+    m.position.x = cx;
+    scene.add(m);
+    // pareti dei collisori un po' più alte del bordo: la roba non scivola fuori dai lati
+    const t = 0.03,
+      hh = (h + 0.03) / 2;
+    for (const s of [-1, 1]) {
+      wall(cx, hh, s * (d / 2 + t), w / 2 + 2 * t, hh, t);
+      wall(cx + s * (w / 2 + t), hh, 0, t, hh, d / 2 + 2 * t);
+    }
+    const label = document.createElement('div');
+    label.className = 'inv-label';
+    root.appendChild(label);
+    slots.push({ c, x: cx, w, d, h, label });
+    x += w + 0.07 + GAP;
+  }
+  const W = x - GAP;
+  const CX = W / 2;
+  const TOP = Math.max(...slots.map((s) => s.h));
+  const DRAG_Y = TOP + 0.22;
+
+  // ---- la cintura: un posto per attrezzo, e in fondo la fondina ----
+  // con tante borse l'inquadratura si allarga: la cintura cresce, se no non si vede
+  const BIG = THREE.MathUtils.clamp(W / 2.5, 1, 1.5);
+  const BELT_Z = -Math.max(...slots.map((s) => s.d / 2)) - 0.42 * BIG - (BIG - 1) * 0.35;
+  const PITCH = 0.34;
+  const belt = new THREE.Group();
+  belt.position.set(CX, 0, BELT_Z);
+  belt.scale.setScalar(BIG);
+  scene.add(belt);
+  let pegs: { x: number; label: HTMLDivElement }[] = [];
+  let beltW = 0;
+  let beltKey = '';
+  const layBelt = () => {
+    const k = kitted();
+    const key = `${k.slots}|${k.tools.join()}|${k.weapon}`;
+    if (key === beltKey) return;
+    beltKey = key;
+    belt.clear();
+    for (const p of pegs) p.label.remove();
+    pegs = [];
+    const n = k.slots + (k.weapon ? 2 : 0);
+    beltW = n * PITCH * BIG;
+    const strap = assetMesh('cintura-attrezzi', { n }).group;
+    strap.scale.setScalar(PITCH / 0.4);
+    belt.add(strap);
+    const put = (i: number, o: THREE.Object3D | null, name: string, empty = false, long = 0.38) => {
+      const px = (i - (n - 1) / 2) * PITCH;
+      if (o) {
+        // coricato e a misura del suo posto
+        const holder = new THREE.Group();
+        holder.add(o);
+        box.setFromObject(holder).getSize(size);
+        holder.scale.setScalar(long / Math.max(size.x, size.z, 0.01));
+        box.setFromObject(holder).getCenter(tmpC);
+        holder.position.set(px - tmpC.x, 0.05 - box.min.y, -tmpC.z - 0.05);
+        belt.add(holder);
+      }
+      const label = document.createElement('div');
+      label.className = `inv-label${empty ? ' empty' : ''}`;
+      label.textContent = name;
+      root.appendChild(label);
+      pegs.push({ x: CX + px * BIG, label });
+    };
+    for (let i = 0; i < k.slots; i++) {
+      const t = k.tools[i];
+      put(i, t ? assetMesh('attrezzo', { variant: t }).group : null, t ? TOOLS[t].name : 'vuoto', !t);
+    }
+    if (k.weapon) {
+      const w = assetMesh(k.weapon === 'fucile' ? 'doppietta' : 'pistola', { fine: true }).group;
+      // coricata di fianco, la canna verso sinistra: occupa due posti
+      w.rotation.set(0, Math.PI / 2, Math.PI / 2, 'YXZ');
+      put(k.slots + 0.5, w, WEAPONS[k.weapon].name, false, k.weapon === 'fucile' ? 0.66 : 0.4);
+    }
+  };
+
+  // la mano di plastilina che fa da cursore
+  const hand = assetMesh('braccio', { n: 1, colors: { tuta: [0.3, 0.3, 0.33] } }).group;
+  hand.rotation.set(-1.1, 0.3, 0);
+  hand.scale.setScalar(0.8);
+  scene.add(hand);
+
+  // ---- roba ----
   const items = new Map<string, Item>();
   let open = false;
-  let drag: { item: Item; dx: number; dy: number } | null = null;
-  const mouse = { x: W / 2, y: H - 1.2 };
+  let drag: { item: Item; yaw: number } | null = null;
+  let hover: Item | null = null;
 
   const slotOf = (it: Item) => {
     const p = it.body.translation();
-    return slots.find((s) => p.x > s.x0 && p.x < s.x1 && p.y > s.y0 && p.y < s.y1 + 0.05) ?? null;
+    const c = it.center;
+    return (
+      slots.find(
+        (s) =>
+          Math.abs(p.x + c.x - s.x) < s.w / 2 &&
+          Math.abs(p.z + c.z) < s.d / 2 &&
+          p.y + c.y < s.h + 0.12,
+      ) ?? null
+    );
   };
   const inside = () => [...items.values()].filter((it) => slotOf(it) && drag?.item !== it);
 
-  const spawn = (id: string, kind: ItemKind, px: number, py: number) => {
-    const raw = shapeCells(ITEMS[kind].shape, false);
-    const cx = raw.reduce((a, [c]) => a + c, 0) / raw.length + 0.5;
-    const cy = raw.reduce((a, [, r]) => a + r, 0) / raw.length + 0.5;
-    // le righe della forma scendono verso il basso: qui y va in su
-    const cells = raw.map(([c, r]) => [c + 0.5 - cx, -(r + 0.5 - cy)] as [number, number]);
+  const spawn = (id: string, kind: ItemKind, at: THREE.Vector3) => {
+    const mesh = makeItemModel(kind);
+    // in scala con la sua forma: tante caselle, tanto grande
+    const shape = ITEMS[kind].shape;
+    const cells = Math.max(shape.length, ...shape.map((r) => r.length));
+    mesh.updateMatrixWorld(true);
+    box.setFromObject(mesh).getSize(size);
+    mesh.scale.multiplyScalar((cells * CELL) / Math.max(size.x, size.y, size.z, 0.01));
+    mesh.updateMatrixWorld(true);
+    box.setFromObject(mesh).getSize(size);
+    // il corpo ha l'origine nel centro dell'ingombro; il modellino gli sta dentro, spostato
+    const center = box.getCenter(new THREE.Vector3());
+    const holder = new THREE.Group();
+    mesh.position.sub(center);
+    holder.add(mesh);
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(px, py, 0)
-        .enabledTranslations(true, true, false)
-        .enabledRotations(false, false, true)
-        .setLinearDamping(0.4)
-        .setAngularDamping(1.2)
+        .setTranslation(at.x, at.y, at.z)
+        .setLinearDamping(0.5)
+        .setAngularDamping(1.0)
         .setCcdEnabled(true),
     );
-    for (const [ox, oy] of cells)
-      world.createCollider(
-        RAPIER.ColliderDesc.cuboid(0.47, 0.47, 0.4)
-          .setTranslation(ox, oy, 0)
-          .setFriction(0.55)
-          .setRestitution(0.12)
-          .setDensity(1),
-        body,
-      );
-    const [r, gg, b] = ITEMS[kind].color.map((v) => Math.round(Math.min(1, v * 1.2 + 0.08) * 255));
-    const it: Item = { id, kind, body, cells, out: 0, color: `rgb(${r},${gg},${b})` };
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(
+        Math.max(size.x / 2, 0.02),
+        Math.max(size.y / 2, 0.015),
+        Math.max(size.z / 2, 0.02),
+      )
+        .setFriction(0.7)
+        .setRestitution(0.1)
+        .setDensity(300),
+      body,
+    );
+    scene.add(holder);
+    const it: Item = {
+      id,
+      kind,
+      body,
+      mesh: holder,
+      center: new THREE.Vector3(),
+      volume: size.x * size.y * size.z,
+      out: 0,
+    };
     items.set(id, it);
     return it;
   };
 
   const drop = (it: Item) => {
     world.removeRigidBody(it.body);
+    scene.remove(it.mesh);
     items.delete(it.id);
     if (drag?.item === it) drag = null;
+    if (hover === it) hover = null;
   };
 
-  // ---- mouse ----
-  const toWorld = (e: MouseEvent) => {
-    const r = canvas.getBoundingClientRect();
-    return {
-      x: ((e.clientX - r.left) / r.width) * W,
-      y: H - ((e.clientY - r.top) / r.height) * H,
-    };
-  };
-  const hit = (p: { x: number; y: number }) => {
-    for (const it of items.values()) {
-      const t = it.body.translation();
-      const a = it.body.rotation();
-      const ang = 2 * Math.atan2(a.z, a.w);
-      const c = Math.cos(-ang),
-        s = Math.sin(-ang);
-      const lx = (p.x - t.x) * c - (p.y - t.y) * s,
-        ly = (p.x - t.x) * s + (p.y - t.y) * c;
-      if (it.cells.some(([ox, oy]) => Math.abs(lx - ox) < 0.5 && Math.abs(ly - oy) < 0.5))
-        return { it, lx, ly };
-    }
+  // ---- mouse: raggio dalla videocamera, piano di trascinamento sopra le borse ----
+  const ndc = new THREE.Vector2(0, -0.3);
+  const ray = new THREE.Raycaster();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -DRAG_Y);
+  const aim = new THREE.Vector3(CX, DRAG_Y, 0);
+  const toNdc = (e: MouseEvent) =>
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  const itemAt = () => {
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(
+      [...items.values()].map((i) => i.mesh),
+      true,
+    );
+    for (const h of hits)
+      for (const it of items.values()) {
+        let o: THREE.Object3D | null = h.object;
+        while (o && o !== it.mesh) o = o.parent;
+        if (o) return it;
+      }
     return null;
   };
-  canvas.addEventListener(
+  const yawOf = (q: RAPIER.Rotation) =>
+    new THREE.Euler().setFromQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w), 'YXZ').y;
+  const turn = () => {
+    if (drag) drag.yaw += Math.PI / 2;
+  };
+  root.addEventListener(
     'mousedown',
     (e) => {
+      if (!open) return;
       e.preventDefault();
-      const p = toWorld(e);
-      Object.assign(mouse, p);
-      const h = hit(p);
-      if (h) drag = { item: h.it, dx: h.lx, dy: h.ly };
+      toNdc(e);
+      if (e.button === 2) return turn();
+      if (e.button !== 0) return;
+      const it = itemAt();
+      if (it) drag = { item: it, yaw: yawOf(it.body.rotation()) };
     },
     opts,
   );
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
+  root.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
   addEventListener(
     'mousemove',
     (e) => {
-      if (open) Object.assign(mouse, toWorld(e));
+      if (open) toNdc(e);
     },
     opts,
   );
-  addEventListener('mouseup', () => (drag = null), opts);
-  const turn = () => {
-    if (!drag) return;
-    const b = drag.item.body;
-    const a = b.rotation();
-    const ang = 2 * Math.atan2(a.z, a.w) + Math.PI / 2;
-    b.setRotation({ x: 0, y: 0, z: Math.sin(ang / 2), w: Math.cos(ang / 2) }, true);
-    [drag.dx, drag.dy] = [-drag.dy, drag.dx];
-  };
+  addEventListener('mouseup', (e) => e.button === 0 && (drag = null), opts);
   addEventListener('keydown', (e) => e.code === 'KeyR' && open && turn(), opts);
-  canvas.addEventListener('mousedown', (e) => e.button === 2 && turn(), opts);
 
-  // ---- simulazione e disegno ----
+  // ---- simulazione ----
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
   const step = (dt: number) => {
+    ray.setFromCamera(ndc, camera);
+    if (!ray.ray.intersectPlane(plane, aim)) aim.set(CX, DRAG_Y, 0);
+    aim.x = THREE.MathUtils.clamp(aim.x, -0.4, W + 0.4);
+    aim.z = THREE.MathUtils.clamp(aim.z, -0.8, 0.8);
     if (drag) {
+      // l'oggetto va verso la mano, dritto, girato come si è scelto
       const b = drag.item.body;
       const t = b.translation();
-      const a = b.rotation();
-      const ang = 2 * Math.atan2(a.z, a.w);
-      // il punto afferrato va verso il mouse
-      const gx = t.x + drag.dx * Math.cos(ang) - drag.dy * Math.sin(ang);
-      const gy = t.y + drag.dx * Math.sin(ang) + drag.dy * Math.cos(ang);
-      let vx = (mouse.x - gx) * 16,
-        vy = (mouse.y - gy) * 16;
-      const l = Math.hypot(vx, vy);
-      if (l > 30) ((vx *= 30 / l), (vy *= 30 / l));
-      b.setLinvel({ x: vx, y: vy, z: 0 }, true);
-      const w = b.angvel();
-      b.setAngvel({ x: 0, y: 0, z: w.z * 0.8 }, true);
+      let vx = (aim.x - t.x) * 14,
+        vy = (aim.y - t.y) * 14,
+        vz = (aim.z - t.z) * 14;
+      const l = Math.hypot(vx, vy, vz);
+      if (l > 7) ((vx *= 7 / l), (vy *= 7 / l), (vz *= 7 / l));
+      b.setLinvel({ x: vx, y: vy, z: vz }, true);
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      q.setFromAxisAngle(up, drag.yaw);
+      b.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
     }
-    world.timestep = Math.min(dt, 1 / 30);
+    // mai un passo quasi nullo (due fotogrammi attaccati): la roba schizzerebbe via
+    world.timestep = THREE.MathUtils.clamp(dt, 1 / 240, 1 / 30);
     world.step();
     for (const it of [...items.values()]) {
+      const t = it.body.translation();
       if (drag?.item === it || slotOf(it)) it.out = 0;
-      else if ((it.out += dt) > OUT_TIME) {
+      else if ((it.out += dt) > OUT_TIME || t.y < -2) {
         drop(it);
         onDrop(it.id);
       }
     }
+    hover = drag ? drag.item : itemAt();
+  };
+  const sync = () => {
+    for (const it of items.values()) {
+      const t = it.body.translation();
+      const r = it.body.rotation();
+      it.mesh.position.set(t.x, t.y, t.z);
+      it.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    }
   };
 
-  const draw = () => {
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(W * CELL * dpr);
-    canvas.height = Math.round(H * CELL * dpr);
-    canvas.style.width = `${W * CELL}px`;
-    canvas.style.height = `${H * CELL}px`;
-    g.setTransform(dpr * CELL, 0, 0, -dpr * CELL, 0, H * CELL * dpr);
-    g.clearRect(0, 0, W, H);
-    // vassoio
-    g.fillStyle = 'rgba(255,240,200,0.05)';
-    g.fillRect(0, slots.length ? Math.max(...slots.map((s) => s.y1)) + 0.2 : 0, W, H);
+  // ---- disegno: luce propria (fuori può essere notte), poi le scritte sopra ----
+  const rsize = new THREE.Vector2();
+  const tmp = new THREE.Vector3();
+  const u = clayShared;
+  const saved = {
+    count: 0,
+    pos: [new THREE.Vector3(), new THREE.Vector3()],
+    col: [new THREE.Vector3(), new THREE.Vector3()],
+    range: [0, 0],
+    amb: new THREE.Vector3(),
+    moon: new THREE.Vector3(),
+    moonDir: new THREE.Vector3(),
+    spot: new THREE.Vector3(),
+    fogNear: 0,
+    fogFar: 0,
+    night: 0,
+  };
+  const lightOn = () => {
+    saved.count = u.uPointCount.value;
+    for (let i = 0; i < 2; i++) {
+      saved.pos[i]!.copy(u.uPointPos.value[i]!);
+      saved.col[i]!.copy(u.uPointCol.value[i]!);
+      saved.range[i] = u.uPointRange.value[i]!;
+    }
+    saved.amb.copy(u.uAmbient.value);
+    saved.moon.copy(u.uMoonCol.value);
+    saved.moonDir.copy(u.uMoonDir.value);
+    saved.spot.copy(u.uSpotCol.value);
+    saved.fogNear = u.uFogNear.value;
+    saved.fogFar = u.uFogFar.value;
+    saved.night = u.uNight.value;
+    // una lampadina calda sopra, un riflesso freddo dal fondo
+    u.uPointCount.value = 2;
+    u.uPointPos.value[0]!.set(CX - 0.2, 1.6, 0.9);
+    u.uPointCol.value[0]!.set(2.2, 1.95, 1.55);
+    u.uPointRange.value[0] = 4 + W;
+    u.uPointPos.value[1]!.set(CX + 1.5, 0.8, -1.2);
+    u.uPointCol.value[1]!.set(0.25, 0.3, 0.45);
+    u.uPointRange.value[1] = 5;
+    u.uAmbient.value.set(0.3, 0.28, 0.3);
+    u.uMoonCol.value.set(0.35, 0.34, 0.36);
+    u.uMoonDir.value.set(0.3, 1, 0.5).normalize();
+    u.uSpotCol.value.set(0, 0, 0);
+    u.uFogNear.value = 1000;
+    u.uFogFar.value = 2000;
+    u.uNight.value = 1;
+  };
+  const lightOff = () => {
+    u.uPointCount.value = saved.count;
+    for (let i = 0; i < 2; i++) {
+      u.uPointPos.value[i]!.copy(saved.pos[i]!);
+      u.uPointCol.value[i]!.copy(saved.col[i]!);
+      u.uPointRange.value[i] = saved.range[i]!;
+    }
+    u.uAmbient.value.copy(saved.amb);
+    u.uMoonCol.value.copy(saved.moon);
+    u.uMoonDir.value.copy(saved.moonDir);
+    u.uSpotCol.value.copy(saved.spot);
+    u.uFogNear.value = saved.fogNear;
+    u.uFogFar.value = saved.fogFar;
+    u.uNight.value = saved.night;
+  };
+
+  const place = (r: THREE.WebGLRenderer) => {
+    r.getSize(rsize);
+    const aspect = rsize.x / Math.max(1, rsize.y);
+    camera.aspect = aspect;
+    // tutte le borse nell'inquadratura, dall'alto e un po' davanti, nella metà bassa dello schermo
+    const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+    const dist = Math.max(2.2, (Math.max(W, beltW) / 2 + 0.2) / Math.tan(hf));
+    const tilt = THREE.MathUtils.degToRad(62);
+    camera.position.set(CX, Math.sin(tilt) * dist, Math.cos(tilt) * dist);
+    camera.lookAt(CX, 0, -dist * 0.14);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+
+  const screen = (p: THREE.Vector3) => {
+    tmp.copy(p).project(camera);
+    return [((tmp.x + 1) / 2) * innerWidth, ((1 - tmp.y) / 2) * innerHeight] as const;
+  };
+  const inSlot = (s: Slot) => [...items.values()].filter((it) => slotOf(it) === s && drag?.item !== it);
+  /** quanto è piena una borsa (0..1): la roba a mucchio non riempie mai tutto il volume */
+  const fillOf = (s: Slot) =>
+    Math.min(1, (inSlot(s).reduce((a, it) => a + it.volume, 0) / (s.w * s.d * s.h)) * 1.8);
+  const labels = () => {
     for (const s of slots) {
-      g.fillStyle = 'rgba(0,0,0,0.35)';
-      g.fillRect(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0);
-      g.fillStyle = '#6b4a2e';
-      g.fillRect(s.x0 - WALL, -WALL, s.x1 - s.x0 + WALL * 2, WALL);
-      g.fillRect(s.x0 - WALL, 0, WALL, s.y1);
-      g.fillRect(s.x1, 0, WALL, s.y1);
-      s.c.mask.forEach((row, r) =>
-        [...row].forEach((m, k) => {
-          if (m !== 'X') g.fillRect(s.x0 + k, s.y1 - r - 1, 1, 1);
-        }),
-      );
+      // il nastro adesivo sotto la borsa: nome e quanto è piena
+      const pct = Math.round(fillOf(s) * 100);
+      const [sx, sy] = screen(new THREE.Vector3(s.x, 0, s.d / 2 + 0.08));
+      s.label.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, 0) rotate(-2deg)`;
+      s.label.innerHTML = `${s.c.name}<i style="--p:${pct}%"></i>`;
     }
-    for (const it of items.values()) {
-      const t = it.body.translation();
-      const a = it.body.rotation();
-      g.save();
-      g.translate(t.x, t.y);
-      g.rotate(2 * Math.atan2(a.z, a.w));
-      g.fillStyle = it.color;
-      g.strokeStyle = drag?.item === it ? '#fff6d0' : 'rgba(0,0,0,0.6)';
-      g.lineWidth = 0.06;
-      for (const [ox, oy] of it.cells) {
-        g.beginPath();
-        g.roundRect(ox - 0.46, oy - 0.46, 0.92, 0.92, 0.18);
-        g.fill();
-        g.stroke();
-      }
-      g.restore();
+    for (const p of pegs) {
+      const [sx, sy] = screen(new THREE.Vector3(p.x, 0, BELT_Z + 0.2 * BIG));
+      p.label.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, 0) rotate(-1deg)`;
     }
-    // scritte (in pixel, non capovolte)
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.font = '12px monospace';
-    g.textAlign = 'center';
-    for (const s of slots) {
-      g.fillStyle = '#d8c9a8';
-      g.fillText(
-        s.c.name.toUpperCase(),
-        ((s.x0 + s.x1) / 2) * CELL,
-        (H - s.y1) * CELL - 6,
-      );
-    }
-    for (const it of items.values()) {
-      const t = it.body.translation();
-      const outside = !slotOf(it) && drag?.item !== it;
-      g.fillStyle = outside ? '#ffb070' : '#fff';
-      g.fillText(ITEMS[it.kind].name, t.x * CELL, (H - t.y) * CELL + 4);
-    }
+    // a sinistra la roba, il pezzo più caro in cima; a destra gli attrezzi e cosa fanno
+    const k = kitted();
+    const count = new Map<ItemKind, number>();
+    for (const it of inside()) count.set(it.kind, (count.get(it.kind) ?? 0) + 1);
+    const list = [...count]
+      .sort((a, b) => ITEMS[b[0]].value - ITEMS[a[0]].value)
+      .map(([kind, n]) => `<li><span>${ITEMS[kind].name}${n > 1 ? ` ×${n}` : ''}</span><b>${ITEMS[kind].value * n}</b></li>`);
+    if (k.heavy) list.unshift(`<li class="heavy"><span>In braccio: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`);
+    const loot = list.length ? list.join('') : '<li class="none">Niente. Per ora.</li>';
+    if (loot !== shown.loot) lootEl.innerHTML = shown.loot = loot;
+    if (k.notes !== shown.notes) notesEl.innerHTML = shown.notes = k.notes;
+    if (k.skill !== shown.skill) skillEl.innerHTML = shown.skill = k.skill;
+    if (hover) {
+      const [sx, sy] = screen(hover.mesh.position);
+      const outside = !slotOf(hover) && drag?.item !== hover;
+      tip.style.display = 'block';
+      tip.classList.toggle('out', outside);
+      tip.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -170%)`;
+      tip.textContent = `${ITEMS[hover.kind].name} · ${ITEMS[hover.kind].value} lei${outside ? ' · CADE!' : ''}`;
+    } else tip.style.display = 'none';
     valueEl.textContent = `${inv.value()} lei addosso`;
   };
 
@@ -306,21 +508,22 @@ export function createInventory(
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now;
     step(dt);
-    draw();
     raf = requestAnimationFrame(loop);
   };
   signal?.addEventListener('abort', () => {
     cancelAnimationFrame(raf);
     world.free();
+    tip.remove();
+    for (const s of [...slots, ...pegs]) s.label.remove();
   });
 
   const inv = {
     containers,
-    /** Un oggetto appena preso: compare sopra le borse, attaccato al mouse. */
+    /** Un oggetto appena preso: compare in mano, sopra le borse. */
     offer(id: string, kind: ItemKind) {
       if (items.has(id)) return;
-      const it = spawn(id, kind, Math.min(W - 1, Math.max(1, mouse.x)), H - 1.2);
-      drag = { item: it, dx: 0, dy: 0 };
+      const it = spawn(id, kind, aim.clone());
+      drag = { item: it, yaw: 0 };
     },
     remove(id: string) {
       const it = items.get(id);
@@ -332,6 +535,26 @@ export function createInventory(
       for (const it of [...items.values()]) drop(it);
     },
     count: () => inside().length,
+    /**
+     * Cadendo: per ogni borsa si tira a sorte, e più è piena più è facile che ne esca qualcosa (due
+     * cose, se trabocca). `hard`: quanto è brutta la caduta. Restituisce quanta roba è finita a terra.
+     */
+    spill(hard = 1) {
+      let n = 0;
+      for (const s of slots) {
+        const list = inSlot(s).sort(() => Math.random() - 0.5);
+        const fill = fillOf(s);
+        if (!list.length || Math.random() > spillChance(fill) * hard) continue;
+        for (const it of list.slice(0, fill > 0.85 ? 2 : 1)) {
+          drop(it);
+          onDrop(it.id);
+          n++;
+        }
+      }
+      return n;
+    },
+    /** quanto è piena ogni borsa (0..1) */
+    fills: () => slots.map((s) => ({ id: s.c.id, fill: fillOf(s) })),
     value: () => inside().reduce((s, it) => s + ITEMS[it.kind].value, 0),
     get isOpen() {
       return open;
@@ -340,12 +563,13 @@ export function createInventory(
       if (on === open) return;
       open = on;
       if (on) {
+        layBelt();
         last = 0;
-        draw();
         raf = requestAnimationFrame(loop);
       } else {
         cancelAnimationFrame(raf);
         drag = null;
+        tip.style.display = 'none';
         // chiudendo, ciò che è rimasto fuori dalle borse cade a terra
         for (const it of [...items.values()])
           if (!slotOf(it)) {
@@ -353,6 +577,38 @@ export function createInventory(
             onDrop(it.id);
           }
       }
+    },
+    /** per le prove */
+    debug: () => ({
+      aim: aim.toArray(),
+      cam: camera.position.toArray(),
+      W,
+      slots: slots.map((s) => screen(new THREE.Vector3(s.x, DRAG_Y, 0))),
+      items: [...items.values()].map((it) => ({
+        id: it.id,
+        p: it.body.translation(),
+        slot: slotOf(it)?.c.id ?? null,
+        out: it.out,
+      })),
+    }),
+    /** si disegna sopra il gioco (dal filtro VHS, prima dell'effetto) */
+    render(r: THREE.WebGLRenderer) {
+      if (!open) return;
+      layBelt();
+      place(r);
+      sync();
+      // la mano: sull'oggetto che si trascina, sennò dove punta il mouse
+      if (drag) hand.position.copy(drag.item.mesh.position).y += 0.08;
+      else hand.position.copy(aim).y -= 0.06;
+      lightOn();
+      const ac = r.autoClear;
+      r.autoClear = false;
+      r.clearDepth();
+      r.render(veil, veilCam);
+      r.render(scene, camera);
+      r.autoClear = ac;
+      lightOff();
+      labels();
     },
   };
   return inv;

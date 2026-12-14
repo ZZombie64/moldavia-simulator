@@ -15,7 +15,15 @@ const spring = (s: Spring, target: number, dt: number, k = 90, damp = 9) => {
   return s.x;
 };
 
-export function createWobble(tags: Record<string, THREE.Group>) {
+/** accovacciati: quanto scende il bacino (m), quanto si piega il busto, e gli angoli di coscia e stinco */
+const DROP = 0.32;
+const HUNCH = 0.55;
+const THIGH = 1.5;
+const SHIN = -2.25;
+
+/** hunch: quanto si piega il busto da accovacciati (0 per il proprio corpo, se no copre la videocamera) */
+export function createWobble(tags: Record<string, THREE.Group>, hunch = HUNCH) {
+  let low = 0;
   const rest = new Map<THREE.Object3D, THREE.Vector3>();
   for (const g of Object.values(tags)) rest.set(g, g.position.clone());
   const get = (n: string) => tags[n];
@@ -40,9 +48,16 @@ export function createWobble(tags: Record<string, THREE.Group>) {
     /**
      * pos: posizione dei piedi nel mondo, yaw: dove guarda (davanti = -z del pupazzo).
      * Con \`speedHint\` si passa la velocità quando la posizione salta (snapshot di rete).
+     * crouch: accovacciato (ginocchia piegate, busto in avanti, passi bassi e corti).
      */
-    update(dt: number, pos: THREE.Vector3, yaw: number, speedHint?: number) {
+    update(dt: number, pos: THREE.Vector3, yaw: number, speedHint?: number, crouch = false) {
       if (dt <= 0) return;
+      low = THREE.MathUtils.lerp(low, crouch ? 1 : 0, Math.min(1, dt * 9));
+      const down = -DROP * low;
+      const bend = hunch * low;
+      /** un punto a h metri sopra il bacino, col busto piegato: quanto scende e quanto va avanti */
+      const dipY = (h: number) => down - h * (1 - Math.cos(bend));
+      const dipZ = (h: number) => -h * Math.sin(bend);
       if (first) {
         last.copy(pos);
         prevYaw = yaw;
@@ -74,16 +89,16 @@ export function createWobble(tags: Record<string, THREE.Group>) {
       const sq = spring(squash, Math.abs(sw) * 0.04 + (accel < -6 ? 0.08 : 0), dt, 120, 8);
       const body = get('busto');
       if (body) {
-        body.rotation.set(l, 0, sd);
+        body.rotation.set(l - bend, 0, sd);
         body.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
-        place(body, 0, Math.abs(sw) * 0.04, 0);
+        place(body, 0, down + Math.abs(sw) * 0.04, 0);
       }
       // testa: segue il busto in ritardo e annuisce ai passi
       const n = spring(nod, l * 1.4 + Math.abs(sw) * 0.06, dt, 50, 6);
       const head = get('testa');
       if (head) {
         head.rotation.set(n * 0.6, 0, sd * 1.3);
-        place(head, -sd * 0.7, Math.abs(sw) * 0.05 - sq * 0.3, l * 0.7);
+        place(head, -sd * 0.7, dipY(0.75) + Math.abs(sw) * 0.05 - sq * 0.3, dipZ(0.75) + l * 0.7);
       }
       // piedi del pupazzo: un passo avanti e su, l'altro indietro
       place(get('piede-s'), 0, lift * 0.09, -sw * 0.2 * dir);
@@ -95,12 +110,30 @@ export function createWobble(tags: Record<string, THREE.Group>) {
       // gambe e braccia delle persone: ruotano attorno all'anca e alla spalla
       const gs = get('gamba-s'),
         gd = get('gamba-d');
-      if (gs) gs.rotation.x = sw * 0.55 * dir;
-      if (gd) gd.rotation.x = -sw * 0.55 * dir;
+      const stride = sw * 0.55 * dir * (1 - low * 0.35);
+      if (gs) gs.rotation.x = stride + THIGH * low;
+      if (gd) gd.rotation.x = -stride + THIGH * low;
+      // camminando bassi, lo stinco che sta dietro si stende
+      const ks = get('stinco-s'),
+        kd = get('stinco-d');
+      if (ks) ks.rotation.x = SHIN * low - Math.max(0, -stride) * 0.6;
+      if (kd) kd.rotation.x = SHIN * low - Math.max(0, stride) * 0.6;
+      // le scarpe restano piatte per terra
+      for (const [foot, thigh, shin] of [
+        [get('scarpa-s'), gs, ks],
+        [get('scarpa-d'), gd, kd],
+      ] as const)
+        if (foot && thigh && shin) foot.rotation.x = -(thigh.rotation.x + shin.rotation.x) * low;
       const bs = get('braccio-s'),
         bd = get('braccio-d');
-      if (bs) bs.rotation.x = -sw * 0.5 * dir;
-      if (bd) bd.rotation.x = sw * 0.5 * dir;
+      if (bs) bs.rotation.x = -sw * 0.5 * dir + low * 0.35;
+      if (bd) bd.rotation.x = sw * 0.5 * dir + low * 0.35;
+      if (ks) {
+        place(gs, 0, down, 0);
+        place(gd, 0, down, 0);
+        place(bs, 0, dipY(0.45), dipZ(0.45));
+        place(bd, 0, dipY(0.45), dipZ(0.45));
+      }
     },
   };
 }

@@ -34,8 +34,11 @@ export const clayShared = {
 
 const vert = /* glsl */ `
 ${SNOISE}
-uniform float uSeed, uAmp, uFreq;
+uniform float uSeed, uAmp, uFreq, uPull;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
+#ifdef USE_MIRROR
+varying vec2 vUv;
+#endif
 float disp(vec3 p){ return snoise(p*uFreq + uSeed*7.13)*uAmp + snoise(p*uFreq*3.1 - uSeed*3.7)*uAmp*0.35; }
 void main(){
   vec4 local = vec4(position, 1.0);
@@ -55,7 +58,13 @@ void main(){
   vN = normalize(cross(pt - p0, pb - p0));
   if (dot(vN, n) < 0.0) vN = -vN;
   vW = p0;
+  // strati sottili (tappeti, poster): avanti verso la camera lungo la linea di vista, così a schermo
+  // restano identici ma vincono sempre sulla superficie sotto, anche dove la plastilina la gonfia
+  p0 += normalize(cameraPosition - p0) * uPull;
   vTint = vec3(1.0);
+  #ifdef USE_MIRROR
+    vUv = uv;
+  #endif
   #ifdef USE_COLOR
     vTint *= color;
   #endif
@@ -73,9 +82,20 @@ uniform vec3 uPointPos[MAX_LIGHTS]; uniform vec3 uPointCol[MAX_LIGHTS]; uniform 
 uniform int uPointCount;
 uniform vec3 uSpotPos, uSpotDir, uSpotCol; uniform vec2 uSpotCos; uniform float uSpotRange;
 uniform vec3 uAmbient, uMoonDir, uMoonCol, uFogColor; uniform float uFogNear, uFogFar, uNight;
+uniform float uAlpha;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
+#ifdef USE_MIRROR
+uniform sampler2D uMap;
+varying vec2 vUv;
+#endif
 void main(){
   vec3 col;
+  #ifdef USE_MIRROR
+    // specchietto: l'immagine ripresa da dietro, capovolta, un po' opaca e bitorzoluta
+    vec2 wob = vec2(snoise(vW*12.0), snoise(vW*12.0 + 5.0))*0.006;
+    gl_FragColor = vec4(texture2D(uMap, vec2(1.0 - vUv.x, vUv.y) + wob).rgb*0.85*uColor, 1.0);
+    return;
+  #endif
   if (uUnlit > 0.5) {
     col = uColor*vTint*(1.0 + 0.06*snoise(vW*9.0))*mix(0.45, 1.0, uNight);
   } else {
@@ -102,7 +122,7 @@ void main(){
     col = base*diffuse + spec + base*rim*0.25*min(length(diffuse), 1.0);
   }
   col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW)));
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, uAlpha);
 }`;
 
 export interface ClayOptions {
@@ -114,21 +134,49 @@ export interface ClayOptions {
   vertexColors?: boolean;
   /** colore pieno senza luce (finestre accese, lampadine) */
   unlit?: boolean;
+  /** < 1: trasparente (vetri delle macchine) */
+  opacity?: number;
+  /** specchietto: mostra questa immagine (capovolta) invece della plastilina */
+  mirror?: THREE.Texture;
+  /**
+   * metri di cui il pezzo si avvicina alla camera (solo in profondità): per gli strati appoggiati
+   * su altro, vedi clayDecal
+   */
+  pull?: number;
 }
 
 export function clayMaterial(o: ClayOptions = {}) {
+  const alpha = o.opacity ?? 1;
   return new THREE.ShaderMaterial({
     vertexShader: vert,
     fragmentShader: frag,
     vertexColors: o.vertexColors ?? false,
+    transparent: alpha < 1,
+    depthWrite: alpha >= 1,
+    defines: o.mirror ? { USE_MIRROR: 1 } : {},
     uniforms: {
+      uAlpha: { value: alpha },
+      uMap: { value: o.mirror ?? null },
       ...clayShared,
       uAmp: { value: o.amp ?? 0.008 },
       uFreq: { value: o.freq ?? 5 },
       uColor: { value: new THREE.Vector3(...(o.color ?? [1, 1, 1])) },
       uUnlit: { value: o.unlit ? 1 : 0 },
+      uPull: { value: o.pull ?? 0 },
     },
   });
+}
+
+/**
+ * Materiale per gli strati sottili appoggiati sopra altro (layer 'decal': tappeti, poster, scritte,
+ * strisce). `amp` è quanto si gonfia la superficie sotto: lo strato resta piano (così più strati
+ * impilati non si incrociano) e viene avanti verso la camera di quel tanto, solo in profondità.
+ * Niente polygonOffset: con la deformazione dei vertici non bastava (lo Z-fighting dei tappeti).
+ */
+export function clayDecal(o: ClayOptions = {}) {
+  const under = o.amp ?? 0.008;
+  // il rumore arriva a ~1.35·amp: tanto basta per stare sopra la superficie gonfia, più un filo
+  return clayMaterial({ ...o, amp: 0, pull: o.pull ?? under * 1.4 + 0.008 });
 }
 
 /** Avanza il "ribollire" della plastilina a passo uno. */

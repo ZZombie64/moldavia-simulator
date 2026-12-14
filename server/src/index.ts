@@ -1,12 +1,14 @@
 import { createServer } from 'node:http';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { WebSocketServer, type WebSocket } from 'ws';
-import { WS_PATH, type ClientMessage, type PlayerState } from '@game/shared';
+import { WebSocketServer, type RawData, type WebSocket } from 'ws';
+import { SECRET_KINDS, WS_PATH, type ClientMessage, type Held, type PlayerState } from '@game/shared';
 import { env } from './env.js';
 import { exchangeCode, fetchUser, type DiscordUser } from './discord.js';
-import { Room, send } from './room.js';
+import { Room, isVec, send } from './room.js';
+import { dropTapes, mountTapes } from './tapes.js';
 
 const app = express();
 app.use(express.json());
@@ -26,13 +28,26 @@ app.post('/api/token', async (req, res) => {
   }
 });
 
+const rooms = new Map<string, Room>();
+mountTapes(app, rooms);
+
 // In produzione il server serve anche il client buildato: un solo URL da mappare.
 const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
+// Il gioco pesa 3 MB: compresso una volta sola e tenuto in memoria, dal tunnel arriva in un terzo del tempo.
+const zipped = new Map<string, Buffer>();
+app.get(/^\/assets\/[\w-]+\.(js|css)$/, (req, res, next) => {
+  const file = clientDist + req.path;
+  if (!req.acceptsEncodings('gzip') || !existsSync(file)) return next();
+  let body = zipped.get(file);
+  if (!body) zipped.set(file, (body = gzipSync(readFileSync(file))));
+  // il nome contiene l'impronta del contenuto: il browser può tenerselo per sempre
+  res.set({ 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' });
+  res.type(req.path.endsWith('.js') ? 'js' : 'css').send(body);
+});
 if (existsSync(clientDist)) app.use(express.static(clientDist));
 
 const server = createServer(app);
-const wss = new WebSocketServer({ noServer: true });
-const rooms = new Map<string, Room>();
+const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
 server.on('upgrade', (req, socket, head) => {
   if (new URL(req.url ?? '', 'http://x').pathname !== WS_PATH) return void socket.destroy();
@@ -50,7 +65,7 @@ function handleConnection(ws: WebSocket) {
   let self: PlayerState | undefined;
   let joining = false;
 
-  ws.on('message', async (raw) => {
+  const onMessage = async (raw: RawData) => {
     let msg: ClientMessage;
     try {
       msg = JSON.parse(raw.toString()) as ClientMessage;
@@ -82,6 +97,12 @@ function handleConnection(ws: WebSocket) {
         return room.start(self.id);
       case 'buy':
         return room.buy(self.id, msg.upgrade);
+      case 'gear':
+        return room.buyGear(self.id, msg.buy);
+      case 'arm':
+        return room.arm(self.id, msg.weapon);
+      case 'equip':
+        return room.equip(self.id, msg.tools);
       case 'open':
         return room.openDoor(self.id, msg.door);
       case 'pick':
@@ -94,6 +115,36 @@ function handleConnection(ws: WebSocket) {
         return room.endNight(self.id);
       case 'noise':
         return room.noise(self.id, msg.pos, msg.amount);
+      case 'outfit':
+        return room.outfit(self.id, msg.outfit);
+      case 'shot':
+        return room.shot(self.id, msg.weapon, msg.from, msg.to, msg.hits);
+      case 'spot':
+        return room.spot(self.id, msg.apt, msg.at);
+      case 'suspect':
+        return room.suspect(self.id, msg.apt, msg.at);
+      case 'aim':
+        return room.aim(self.id, msg.apt);
+      case 'disturb':
+        return typeof msg.apt === 'string' && typeof msg.amount === 'number'
+          ? room.disturb(self.id, msg.apt, msg.amount)
+          : undefined;
+      case 'trap':
+        return typeof msg.apt === 'string' && Number.isInteger(msg.n) ? room.trap(self.id, msg.apt, msg.n) : undefined;
+      case 'disarm':
+        return typeof msg.apt === 'string' && Number.isInteger(msg.n) ? room.disarm(self.id, msg.apt, msg.n) : undefined;
+      case 'smash':
+        return typeof msg.apt === 'string' ? room.smash(self.id, msg.apt) : undefined;
+      case 'tie':
+        return typeof msg.apt === 'string' ? room.tie(self.id, msg.apt) : undefined;
+      case 'ko':
+        return typeof msg.apt === 'string' ? room.ko(self.id, msg.apt) : undefined;
+      case 'unlock':
+        return typeof msg.apt === 'string' && SECRET_KINDS.includes(msg.secret)
+          ? room.unlock(self.id, msg.apt, msg.secret)
+          : undefined;
+      case 'walker':
+        return room.walker(self.id, msg.i, msg.push);
       case 'npcs':
         return room.setNpcs(self.id, msg.npcs);
       case 'arrest':
@@ -106,13 +157,35 @@ function handleConnection(ws: WebSocket) {
         return room.seat(self.id, msg.seat);
       case 'car':
         return room.driveCar(self.id, msg);
+      case 'carCtl':
+        return room.carCtl(self.id, msg);
+      case 'lift':
+        return room.lift(self.id, msg.body);
+      case 'hurl':
+        return room.hurl(self.id, msg.pos, msg.vel);
+      case 'landed':
+        return room.landed(self.id, msg.body, msg.pos, msg.fall);
+      case 'stow':
+        return room.stow(self.id, msg.item, msg.pos, msg.rot);
       case 'move':
         // TODO: per ora il movimento è deciso dal client; validarlo lato server
-        if (self.arrested) return;
+        if (self.arrested || !isVec(msg.pos) || !Number.isFinite(msg.yaw)) return;
         self.pos = msg.pos;
         self.yaw = msg.yaw;
         self.carry = msg.carry;
+        self.held = isHeld(msg.held) ? msg.held : undefined;
+        self.crouch = msg.crouch === true;
+        self.torch = msg.torch === true;
+        self.hidden = msg.hidden === true;
+        self.down = msg.down === true;
+        self.smoke = msg.smoke === true;
+        if (self.lift && isVec(msg.lift)) self.lift.pos = msg.lift;
+        self.weapon = msg.weapon === 'pistola' || msg.weapon === 'fucile' ? msg.weapon : undefined;
     }
+  };
+  // un messaggio storto (client vecchio, o inventato) si butta: non deve far cadere la partita di tutti
+  ws.on('message', (raw) => {
+    onMessage(raw).catch((err: unknown) => console.error('messaggio scartato:', err));
   });
 
   ws.on('close', () => {
@@ -121,7 +194,10 @@ function handleConnection(ws: WebSocket) {
 }
 
 function createRoom(id: string, gang: string) {
-  const room = new Room(id, gang, () => rooms.delete(id));
+  const room = new Room(id, gang, () => {
+    rooms.delete(id);
+    dropTapes(room);
+  });
   rooms.set(id, room);
   return room;
 }
@@ -134,3 +210,14 @@ server.listen(env.port, () => {
     );
   }
 });
+
+/** la roba trascinata arriva dal client: solo numeri veri */
+function isHeld(h: unknown): h is Held {
+  if (!h || typeof h !== 'object') return false;
+  const { pos, rot } = h as Held;
+  const nums = (a: unknown, n: number) =>
+    Array.isArray(a) &&
+    a.length === n &&
+    a.every((x) => typeof x === 'number' && Number.isFinite(x));
+  return nums(pos, 3) && nums(rot, 4);
+}

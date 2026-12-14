@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import {
   CITY_SEED,
-  ITEMS,
-  upgradeLevel,
+  nightSeed,
+  rankOf,
+  type Vec3,
   type LobbyState,
   type Role,
   type UpgradeId,
@@ -15,10 +16,10 @@ import { updateLights, type PointLight } from './render/lights';
 import { createSky } from './render/sky';
 import { createLife } from './world/life';
 import { createCarWatch } from './game/knock';
-import { createRagdoll, type Ragdoll } from './game/ragdoll';
+import { createStreetBodies } from './game/streetBodies';
 import { createGangCar } from './game/car';
 import { setDaylight, sfx } from './audio/sfx';
-import { aptName, createMapModel, tipsFor } from './game/mapModel';
+import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './game/puppet';
 import { createVhs } from './render/vhs';
 import { createCritters } from './render/critters';
@@ -71,13 +72,17 @@ async function main() {
   bindSettings(applySettings);
   const city = buildCity(CITY_SEED, phys);
   scene.add(city.group);
-  const loot = createLoot(scene, phys, city.apartments);
+  const loot = createLoot(scene, phys, city.apartments, city.isOpen);
+  loot.syncOpen();
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
   const life = createLife(scene, city);
   const lifeCar = createCarWatch();
-  const lifeRags: { r: Ragdoll; t: number }[] = [];
+  const street = createStreetBodies(life, phys, scene);
+  /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
+  const toldWalker = new Map<number, number>();
   const car = createGangCar(scene, phys);
+  loot.setTrunk(car.ground);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -99,10 +104,23 @@ async function main() {
   let boardTips: ReturnType<typeof tipsFor> = [];
 
   // la lavagna del garage con la mappa del quartiere
-  const boardMap = createMapModel(city, 1.36, { overlay: false });
-  boardMap.group.position.copy(city.boardCenter);
-  boardMap.group.rotation.y = Math.PI / 2;
-  scene.add(boardMap.group);
+  const hangMap = () => {
+    const m = createMapModel(city, 1.36, { overlay: false });
+    m.group.position.copy(city.boardCenter);
+    m.group.rotation.y = Math.PI / 2;
+    scene.add(m.group);
+    return m;
+  };
+  let boardMap = hangMap();
+  /** i palazzi aperti seguono la notte in arrivo (di giorno) o quella in corso: città, porte, mappa */
+  function openBuildings(seed: number) {
+    if (!city.setNight(seed)) return;
+    loot.syncOpen();
+    scene.remove(boardMap.group);
+    boardMap.dispose();
+    boardMap = hangMap();
+  }
+  const comingSeed = (lobby: LobbyState) => nightSeed(CITY_SEED, lobby.gang.nights, rankOf(lobby.gang));
 
   setMenuFoot(
     `${session.user.name} · ${session.mode === 'mock' ? 'prova nel browser' : 'Discord'} · stanza ${session.room}`,
@@ -132,6 +150,7 @@ async function main() {
   function enterPhase(phase: 'day' | 'night', lobby: LobbyState) {
     if (!net) return;
     if (game) game.dispose();
+    street.clear();
     if (isPanel()) showScreen('none');
     game = createNight({
       scene,
@@ -147,6 +166,7 @@ async function main() {
       phase,
       openPanel,
       car,
+      street,
     });
     critters.visible = phase === 'night';
     if (document.pointerLockElement) return;
@@ -179,6 +199,15 @@ async function main() {
     if (game && !game.uiOpen && !document.pointerLockElement && currentScreen() === 'none')
       pause(true);
   });
+  // nel browser Ctrl+W chiude la scheda e non si può impedire: se capita mentre si gioca accovacciati, almeno
+  // chiede conferma (dentro Discord non serve)
+  let ctrl = false;
+  for (const t of ['keydown', 'keyup'] as const) addEventListener(t, (e) => (ctrl = e.ctrlKey));
+  addEventListener('blur', () => (ctrl = false));
+  if (session.mode === 'mock')
+    addEventListener('beforeunload', (e) => {
+      if (game && ctrl) e.preventDefault();
+    });
   addEventListener('keydown', (e) => {
     if (e.code === 'Tab') e.preventDefault();
     // E o Esc chiudono la lavagna e il bancone (e non riaprono subito)
@@ -213,26 +242,25 @@ async function main() {
   };
 
   function renderTips(lobby: LobbyState) {
-    boardTips = tipsFor(lobby.gang, CITY_SEED * 31 + lobby.gang.nights, loot.apartments());
-    const lv = upgradeLevel(lobby.gang, 'soffiate');
-    const lines = boardTips.map(
-      (t) =>
-        `${aptName(t.apt.id)}${lv >= 2 ? ` — ${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')}` : ''} (≈ ${t.value} lei)`,
-    );
-    document.getElementById('tips-line')!.innerHTML =
-      `SOFFIATE PER STANOTTE (cerchiate in rosso sulla mappa):<br>${lines.join('<br>')}`;
+    boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
+    document.getElementById('tips-line')!.innerHTML = `SOFFIATE PER STANOTTE (le lettere sulla mappa)${tipsHtml(boardTips, lobby.gang)}`;
   }
 
+  let joining = false;
   onJoinClick(async () => {
+    if (joining) return; // due clic di fila: una connessione sola
     if (net) return showScreen(game ? 'pause' : 'menu');
     setMenuError('');
     setMenuFoot('Connessione alla banda…');
+    joining = true;
     try {
       net = await connect(session);
     } catch (err) {
       setMenuError((err as Error).message);
       setMenuFoot(`${session.user.name} · stanza ${session.room}`);
       return;
+    } finally {
+      joining = false;
     }
     const n = net;
     car.attach(n.selfId, n.send);
@@ -251,8 +279,8 @@ async function main() {
       }
       const want = lobby.phase === 'night' ? 'night' : 'day';
       // appena finita una notte: il resoconto sopra al garage
-      if (lobby.lastNight && lobby.lastNight.night > seenSummary) {
-        seenSummary = lobby.lastNight.night;
+      if (lobby.lastNight && lobby.lastNight.at > seenSummary) {
+        seenSummary = lobby.lastNight.at;
         renderSummary(lobby.lastNight, () => {
           showScreen('none');
           game?.setEnabled(true);
@@ -261,15 +289,21 @@ async function main() {
         showScreen('summary');
         document.exitPointerLock?.();
       }
+      if (want === 'day') openBuildings(comingSeed(lobby));
+      else if (game?.phase !== want) openBuildings(n.world.lootSeed);
       if (!game || game.phase !== want) enterPhase(want, lobby);
       if (want === 'night' && currentScreen() === 'summary') showScreen('none');
       if (currentScreen() === 'summary') game?.setEnabled(false);
       renderLobby(lobby, n.selfId, session.room, actions());
       renderTips(lobby);
     };
-    seenSummary = n.lobby.lastNight?.night ?? 0;
+    seenSummary = n.lobby.lastNight?.at ?? 0;
     n.on((msg) => {
-      if (msg.t === 'snapshot') car.apply(msg.car, msg.players);
+      if (msg.t === 'snapshot') {
+        car.apply(msg.car, msg.players, msg.now);
+        life.setClock(msg.now);
+      }
+      if (msg.t === 'walker') street.runOver(msg.i, new THREE.Vector3(...msg.push));
       if (msg.t === 'lobby') {
         setLobbyError('');
         onLobby(msg.lobby);
@@ -277,7 +311,9 @@ async function main() {
     });
     n.onClose(() => {
       leaveGame();
-      setMenuError('Connessione persa. Ricarica per rientrare.');
+      net = undefined; // così il pulsante del menu si ricollega, senza ricaricare (in Discord è scomodo)
+      setMenuError('Connessione persa. Premi il pulsante per rientrare.');
+      setMenuFoot(`${session.user.name} · stanza ${session.room}`);
       showScreen('menu');
     });
     onLobby(n.lobby);
@@ -286,13 +322,14 @@ async function main() {
 
   // le luci dentro i palazzi restano accese anche di giorno; i lampioni no
   const indoor = new Set(city.lights.filter((l) => city.inBuilding(l.pos.x, l.pos.z)));
-  const lightScale = (l: PointLight) => (indoor.has(l) ? 1 : sky.night);
+  const lightScale = (l: PointLight) => (city.darkLights.has(l) ? 0 : indoor.has(l) ? 1 : sky.night);
 
   const camPos = new THREE.Vector3();
   let exposure = 1;
   let last = performance.now();
-  renderer.setAnimationLoop((now) => {
-    const dt = Math.min((now - last) / 1000, 0.1);
+  const frame = (now: number) => {
+    document.body.classList.toggle('playing', !!game && currentScreen() === 'none');
+    const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.1));
     last = now;
     const t = now / 1000;
     tickClay(t);
@@ -322,6 +359,7 @@ async function main() {
     if (net)
       boardMap.update(
         {
+          car: { x: car.position.x, z: car.position.z, yaw: car.yaw },
           mates: (game?.players ?? []).map((p) => ({
             x: p.pos[0],
             z: p.pos[2],
@@ -335,33 +373,42 @@ async function main() {
     critters.update(t, camera.position);
     const daylight = 1 - sky.night;
     setDaylight(daylight);
-    life.update(dt, daylight, game ? game.player.feet : camera.position);
-    // i passanti sotto la macchina: a terra come sacchi, poi via
+    // i passanti sotto la macchina: a terra come sacchi, poi via (prima, chi può, si butta di lato)
     lifeCar.track(dt, car.position, car.quaternion);
-    life.knock(
-      (p) => lifeCar.hit(p),
-      (feet, yaw, top, push) => {
-        lifeRags.push({ r: createRagdoll(phys, scene, feet, yaw, top, push), t: 0 });
-        sfx.drop([feet.x, feet.y + 1, feet.z]);
-      },
+    life.update(
+      dt,
+      daylight,
+      game ? game.player.feet : camera.position,
+      { pos: car.position, vel: lifeCar.vel, honk: car.honking },
+      (game?.players ?? [])
+        .filter((p) => p.id !== net?.selfId && p.pos[1] > -50)
+        .map((p) => new THREE.Vector3(...p.pos)),
     );
-    for (const g of [...lifeRags]) {
-      g.t += dt;
-      g.r.update();
-      if (g.t > 8) {
-        g.r.dispose();
-        lifeRags.splice(lifeRags.indexOf(g), 1);
+    if (net && car.seatOf(net.selfId) === 0)
+      for (const w of life.standing()) {
+        const push = lifeCar.hit(w.feet);
+        if (!push || now < (toldWalker.get(w.i) ?? 0)) continue;
+        toldWalker.set(w.i, now + 1500);
+        net.send({ t: 'walker', i: w.i, push: push.toArray() as Vec3 });
+        // il botto si sente, anche sul volante: la macchina perde un po' di velocità
+        sfx.crash([w.feet.x, w.feet.y + 0.8, w.feet.z], 0.35);
+        car.bump(push, 70);
       }
-    }
+    street.update(dt, (key) => !!game?.isLifted(key));
     car.update(dt, daylight);
+    // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente
+    if (car.smoke > 0.02 && net && car.seatOf(net.selfId) >= 0 && camera.position.distanceTo(car.position) < 1.6)
+      sky.smoke(car.smoke);
     const lights = game ? [...city.lights, ...game.lights, car.light] : city.lights;
     updateLights(
       lights.filter((l) => lightScale(l) > 0.02),
       camera.position,
       lightScale,
     );
-    vhs.render(scene, camera, t);
-  });
+    car.renderMirrors(renderer, scene);
+    vhs.render(scene, camera, t, game?.overlay);
+  };
+  renderer.setAnimationLoop(frame);
 
   // accesso per debug e test dalla console
   (window as unknown as { __game: unknown }).__game = {
@@ -372,9 +419,18 @@ async function main() {
     loot,
     city,
     nav,
+    life,
+    street,
     sky,
     car,
     phys,
+    /**
+     * per i test con la scheda nascosta (niente requestAnimationFrame): n fotogrammi da 1/60 s.
+     * Il tempo finto va avanti per conto suo: dopo, il primo fotogramma vero ha dt limitato a 0.1
+     */
+    step(n = 1) {
+      for (let i = 0; i < n; i++) frame(last + 1000 / 60);
+    },
     get night() {
       return game;
     },

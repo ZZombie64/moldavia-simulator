@@ -12,12 +12,20 @@ const GRAVITY = 18;
 const RADIUS = 0.3;
 const HALF_HEIGHT = 0.55;
 const EYE = 1.6;
+const CROUCH_EYE = 1.05;
+const CROUCH = 0.45;
 const LOOK = 0.0025;
+/** CTRL premuto per meno di così (ms) è un colpetto: si resta accovacciati senza tenerlo */
+const TAP = 250;
 
 /**
  * Giocatore in prima persona: controller cinematico di Rapier (scivola sui muri, sale le rampe),
- * WASD, Shift per correre, Spazio per saltare, F per la torcia.
+ * WASD, Shift per correre, CTRL accovacciati (tenuto, o un colpetto per restarci), Spazio per saltare, F per la torcia.
+ * Segnala le botte contro i muri e le discese di corsa: night.ts decide se si inciampa.
  */
+/** quanto vicino si può stare al centro di un'altra persona (m) */
+const ELBOW = 0.46;
+
 export function createPlayer(
   phys: Physics,
   camera: THREE.PerspectiveCamera,
@@ -29,7 +37,7 @@ export function createPlayer(
   const opts = { signal };
   /** modificatori di velocità: ruolo, oggetti in mano */
   /** modificatori dal ruolo, dagli acquisti e da cosa si porta; torch = forza della torcia */
-  const mods = { walk: 1, run: 1, canRun: true, torch: 1 };
+  const mods = { walk: 1, run: 1, canRun: true, torch: 1, jump: true };
   const { RAPIER, world } = phys;
   const foot = HALF_HEIGHT + RADIUS;
   const body = world.createRigidBody(
@@ -55,9 +63,20 @@ export function createPlayer(
   let landing = 0;
   let moving = false;
   let running = false;
+  let crouching = false;
+  let eye = EYE;
+  /** contro un ostacolo di corsa: la velocità che si aveva, letta una volta sola */
+  let bump = 0;
+  let blocked = false;
+  /** velocità orizzontale vera (m/s) e quanto si scende (m/s, positivo in discesa) */
+  let hspeed = 0;
+  let descend = 0;
   /** corpo già tolto dalla fisica (arresto o fine notte) */
   let gone = false;
   let pitch = 0;
+  /** rinculo che torna giù da solo, e tremolio della videocamera */
+  let kick = 0;
+  let shake = 0;
   let vy = 0;
   let grounded = false;
   let dragging = false;
@@ -65,17 +84,85 @@ export function createPlayer(
   /** seduto in macchina: dove sono il sedile e gli occhi, e di quanto ha girato la macchina */
   let ride: (() => { seat: THREE.Vector3; eye: THREE.Vector3; dYaw: number }) | null = null;
 
+  // L'app di Discord si tiene Ctrl+W e Ctrl+A: con CTRL già giù quei due tasti non arrivano, né premuti né
+  // rilasciati (misurato il 13 dicembre: 0 volte su 45; S e D sempre, e anche W se era giù da prima). Da una
+  // pagina non si può impedire. Rimedi: un colpetto a CTRL tiene accovacciati, e se ci si accorge che un tasto è
+  // stato mangiato (swallowed) si resta giù anche lasciando CTRL: da lì W torna ad arrivare.
+  let latch = false;
+  let ctrlAt = 0;
+  /**
+   * Tenendo un tasto Windows lo ripete finché non se ne preme un altro: se CTRL è giù da solo e le ripetizioni
+   * tacciono, l'altro tasto se l'è mangiato chi ospita il gioco. Solo su Windows: il Mac non ripete CTRL.
+   */
+  const windows = /^Win/.test(navigator.platform);
+  /** CTRL è giù e da allora non è arrivato nessun altro tasto */
+  let alone = false;
+  let repeats = false;
+  /** questa tastiera ripete i tasti (si può spegnere dalle impostazioni di Windows) */
+  let canRepeat = false;
+  let lastKey = 0;
+  let onSwallowed: (() => void) | null = null;
+  const swallowed = () => {
+    if (!windows || !alone || !canRepeat || latch) return;
+    // la prima ripetizione arriva al più tardi dopo un secondo, le altre almeno ogni mezzo
+    if (performance.now() - lastKey < (repeats ? 550 : 1100)) return;
+    alone = false;
+    latch = held = true;
+    onSwallowed?.();
+  };
+  /** accovacciati da `swallowed`: il rilascio di questo CTRL non rimette in piedi */
+  let held = false;
+  const isCtrl = (code: string) => code === 'ControlLeft' || code === 'ControlRight';
+  /** il rilascio di CTRL può perdersi: gli altri eventi dicono se è ancora giù */
+  const checkCtrl = (e: KeyboardEvent | MouseEvent) => {
+    if (e.ctrlKey) return;
+    keys.delete('ControlLeft');
+    keys.delete('ControlRight');
+  };
   addEventListener(
     'keydown',
     (e) => {
+      // si segnano anche a comandi fermi: un tasto tenuto mentre si chiude un pannello vale subito
+      if (e.target instanceof HTMLInputElement) return;
+      const code = e.code;
+      if (!isCtrl(code)) checkCtrl(e);
+      keys.add(code);
       if (!enabled) return;
-      keys.add(e.code);
-      if (e.code === 'KeyF') torch = !torch;
+      // con Ctrl tenuto, WASD e gli altri tasti restano del gioco (niente «salva pagina» o «preferiti»)
+      if (e.ctrlKey) e.preventDefault();
+      if (isCtrl(code) && !e.repeat) {
+        ctrlAt = performance.now();
+        alone = true;
+      } else if (!isCtrl(code)) alone = false;
+      canRepeat ||= e.repeat;
+      repeats = e.repeat;
+      lastKey = performance.now();
+      // correre o saltare rimette in piedi
+      if ((code === 'ShiftLeft' || code === 'Space') && !e.repeat) latch = false;
+      if (code === 'KeyF' && !e.repeat) torch = !torch;
     },
     opts,
   );
-  addEventListener('keyup', (e) => keys.delete(e.code), opts);
-  addEventListener('blur', () => keys.clear(), opts);
+  addEventListener(
+    'keyup',
+    (e) => {
+      const code = e.code;
+      keys.delete(code);
+      alone = false;
+      if (!isCtrl(code)) return;
+      if (enabled && !ride && !held) latch = performance.now() - ctrlAt < TAP ? !latch : false;
+      held = false;
+    },
+    opts,
+  );
+  addEventListener(
+    'blur',
+    () => {
+      alone = held = false;
+      keys.clear();
+    },
+    opts,
+  );
   canvas.addEventListener(
     'mousedown',
     () => {
@@ -89,6 +176,7 @@ export function createPlayer(
   addEventListener(
     'mousemove',
     (e) => {
+      checkCtrl(e);
       if (!enabled || (document.pointerLockElement !== canvas && !dragging)) return;
       yaw -= e.movementX * LOOK * settings.sensitivity;
       pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * LOOK * settings.sensitivity));
@@ -103,10 +191,17 @@ export function createPlayer(
 
   /** collider che il personaggio attraversa (la roba che trascina) */
   const ignore = new Set<number>();
+  /** la gente in piedi qui attorno (piedi): ci si urta, non ci si passa attraverso */
+  const crowd: THREE.Vector3[] = [];
   return {
     mods,
+    /** chi ospita il gioco ha mangiato un tasto premuto con CTRL giù */
+    set onSwallowed(f: (() => void) | null) {
+      onSwallowed = f;
+    },
     collider,
     ignore,
+    crowd,
     /** toglie il corpo dalla fisica (fine della notte) */
     dispose() {
       if (gone) return;
@@ -122,6 +217,13 @@ export function createPlayer(
       yaw = newYaw;
       pitch = newPitch;
       vy = 0;
+    },
+    /** rinculo: la videocamera salta in su (rad) e trema; un po' resta da riprendere a mano */
+    recoil(up: number, tremble: number) {
+      kick += up;
+      pitch = Math.min(1.5, pitch + up * 0.2);
+      yaw += (Math.random() - 0.5) * up * 0.35;
+      shake = Math.max(shake, tremble);
     },
     get pitch() {
       return pitch;
@@ -141,6 +243,22 @@ export function createPlayer(
     get running() {
       return running && moving;
     },
+    get crouching() {
+      return crouching;
+    },
+    get speed() {
+      return hspeed;
+    },
+    /** scende di corsa (scale, discese), m/s */
+    get descending() {
+      return descend;
+    },
+    /** velocità con cui ha sbattuto correndo contro qualcosa (una volta sola) */
+    takeBump() {
+      const b = bump;
+      bump = 0;
+      return b;
+    },
     get moving() {
       return moving;
     },
@@ -148,7 +266,7 @@ export function createPlayer(
     setRide(r: typeof ride) {
       ride = r;
       collider.setEnabled(!r);
-      keys.clear();
+      latch = false;
       vy = 0;
     },
     get riding() {
@@ -163,13 +281,14 @@ export function createPlayer(
     /** a terra (ragdoll): niente collisione, niente comandi */
     setDown(on: boolean) {
       collider.setEnabled(!on);
-      keys.clear();
+      latch = false;
       vy = 0;
     },
     /** in pausa i comandi non arrivano al personaggio */
     setEnabled(on: boolean) {
       enabled = on;
       if (!on) {
+        alone = held = false;
         keys.clear();
         dragging = false;
       }
@@ -193,15 +312,31 @@ export function createPlayer(
       fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       right.set(-fwd.z, 0, fwd.x);
       dir.set(0, 0, 0);
-      if (keys.has('KeyW')) dir.add(fwd);
-      if (keys.has('KeyS')) dir.sub(fwd);
-      if (keys.has('KeyD')) dir.add(right);
-      if (keys.has('KeyA')) dir.sub(right);
-      running = keys.has('ShiftLeft') && mods.canRun;
-      const speed = (running ? RUN * mods.run : WALK) * mods.walk;
+      // a comandi fermi i tasti si segnano ma non muovono
+      const on = (code: string) => enabled && keys.has(code);
+      if (on('KeyW')) dir.add(fwd);
+      if (on('KeyS')) dir.sub(fwd);
+      if (on('KeyD')) dir.add(right);
+      if (on('KeyA')) dir.sub(right);
+      if (enabled) swallowed();
+      crouching = latch || on('ControlLeft') || on('ControlRight');
+      running = on('ShiftLeft') && mods.canRun && !crouching;
+      const speed = (running ? RUN * mods.run : WALK) * mods.walk * (crouching ? CROUCH : 1);
       if (dir.lengthSq() > 0) dir.normalize().multiplyScalar(speed * dt);
 
-      if (grounded && keys.has('Space')) vy = JUMP;
+      for (const o of crowd) {
+        const nx = feet.x - o.x,
+          nz = feet.z - o.z;
+        const gap = Math.hypot(nx, nz);
+        if (gap > ELBOW || gap < 0.01 || Math.abs(feet.y - o.y) > 1.2) continue;
+        // via la parte di passo che ci va addosso, e un po' di spinta per staccarsi
+        const into = -(dir.x * nx + dir.z * nz) / gap;
+        const k = (Math.max(0, into) + Math.min(ELBOW - gap, 1.2 * dt)) / gap;
+        dir.x += nx * k;
+        dir.z += nz * k;
+      }
+
+      if (grounded && on('Space') && mods.jump) vy = JUMP;
       vy = grounded && vy <= 0 ? -1 : vy - GRAVITY * dt;
       dir.y = vy * dt;
 
@@ -214,17 +349,28 @@ export function createPlayer(
       const p = body.translation();
       body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });
       world.step();
+      // di corsa contro un muro o un mobile: si è fatta meno di un terzo della strada voluta
+      const want = Math.hypot(dir.x, dir.z);
+      const got = Math.hypot(mv.x, mv.z);
+      const hit = running && grounded && want > 0 && got < want * 0.35;
+      if (hit && !blocked) bump = hspeed;
+      blocked = hit;
+      hspeed = dt > 0 ? THREE.MathUtils.lerp(hspeed, got / dt, 0.5) : 0;
+      descend = grounded && dt > 0 ? THREE.MathUtils.lerp(descend, -mv.y / dt, 0.3) : 0;
 
+      kick *= Math.exp(-9 * dt);
+      shake *= Math.exp(-8 * dt);
       const n = body.translation();
       feet.set(n.x, n.y - foot, n.z);
       // camera a mano: leggero ondeggiare, più forte mentre si cammina
       moving = dir.x !== 0 || dir.z !== 0;
       const bob = moving ? 1 : 0.3;
-      camera.position.set(n.x, feet.y + EYE + Math.sin(t * 9) * 0.025 * bob, n.z);
+      eye = THREE.MathUtils.lerp(eye, crouching ? CROUCH_EYE : EYE, Math.min(1, dt * 10));
+      camera.position.set(n.x, feet.y + eye + Math.sin(t * 9) * 0.025 * bob, n.z);
       camera.rotation.set(
-        pitch + Math.sin(t * 1.3) * 0.004,
-        yaw + Math.sin(t * 0.7) * 0.004,
-        0,
+        Math.min(1.55, pitch + kick + Math.sin(t * 1.3) * 0.004 + Math.sin(t * 83) * shake * 0.5),
+        yaw + Math.sin(t * 0.7) * 0.004 + Math.sin(t * 71) * shake * 0.5,
+        Math.sin(t * 59) * shake,
         'YXZ',
       );
 

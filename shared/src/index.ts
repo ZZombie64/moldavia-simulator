@@ -1,18 +1,20 @@
 // Contratto di rete condiviso fra client e server.
-import type { ItemKind } from './items';
+import type { Gear, ToolId, Weapon } from './gear';
+import type { ItemKind, SecretKind, TrapKind } from './items';
 
 export * from './rng';
 export * from './items';
+export * from './gear';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
 export const MAX_PLAYERS = 5;
 export const CITY_SEED = 1996;
 
-/** Una notte: dalle 01:00 alle 05:00 sull'orologio della videocamera, in circa 7 minuti veri. */
-export const NIGHT_REAL_MS = 7 * 60 * 1000;
+/** Una notte: dalle 01:00 alle 06:00 sull'orologio della videocamera, in poco meno di 9 minuti veri. */
+export const NIGHT_REAL_MS = 8.75 * 60 * 1000;
 export const NIGHT_START_HOUR = 1;
-export const NIGHT_HOURS = 4;
+export const NIGHT_HOURS = 5;
 /** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city.ts). */
 export const BASE_ZONE = { x0: -100, x1: -91, z0: 18, z1: 30 };
 export const inBase = (p: Vec3) =>
@@ -41,16 +43,66 @@ export interface CarState {
   throttle: number;
   steer: number;
   horn: boolean;
+  /** finestrini dei 4 posti: 0 chiuso, 1 tutto giù (si abbassano con la manovella) */
+  windows: number[];
+  /** radio: 0 spenta, 1..RADIO_STATIONS la stazione, RADIO_TAPE la cassetta */
+  radio: number;
+  /** la canzone messa da uno della banda: id del video di YouTube, o del file caricato (allora file è il
+   * titolo), e da quanti secondi suona, per stare tutti a tempo (negativo: sta per partire) */
+  tape?: { id: string; t: number; file?: string };
+  /** coperchio del baule aperto */
+  trunk: boolean;
+  /** lunghezza delle 4 sospensioni (da chi guida), per vederle lavorare anche da fuori */
+  susp?: number[];
+  /** cambio manuale: -1 retromarcia, 0 folle, 1–4; e giri del motore (leva, contagiri, suono) */
+  gear?: number;
+  rpm?: number;
+}
+
+/** marce avanti del cambio della macchina della banda */
+export const CAR_GEARS = 4;
+
+export const RADIO_STATIONS = 4;
+/** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
+export const RADIO_NAMES = ['spenta', 'Estrada', 'Folclor', 'Vorbe', '«Hora de la Botanica»', 'cassetta'];
+/** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
+export const RADIO_TAPE = RADIO_STATIONS + 1;
+/** quanto può pesare un file audio */
+export const TAPE_MAX_MB = 20;
+/** id del video da un link di YouTube (watch, youtu.be, shorts, embed) o dall'id nudo; null se non è valido */
+export function youtubeId(text: string): string | null {
+  const s = text.trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  const m = /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(s);
+  return m ? m[1]! : null;
 }
 
 /** Allarme del vicinato (0-100): sopra SHOUT qualcuno si sveglia, sopra CALL chiama la milizia. */
 export const ALARM_SHOUT = 30;
 export const ALARM_CALL = 60;
-export const ALARM_DECAY = 1.2; // al secondo
+/**
+ * Dopo uno sparo, per questi ms il resto del baccano (l'eco, chi si sveglia, chi è colpito) non conta: ogni
+ * colpo alza la barra solo del suo (WEAPONS.alarm). Con la barra bassa un colpo da solo non chiama nessuno.
+ */
+export const SHOT_ECHO_MS = 3000;
+export const ALARM_DECAY = 0.5; // al secondo
+/** rumore (per ogni mezzo secondo) che i vicini non sentono: i passi normali, il motore al minimo */
+export const ALARM_DEAF = 0.3;
 /** Secondi fra la chiamata e l'arrivo della milizia */
 export const MILITIA_DELAY = 20;
 /** Cauzione per ogni arrestato, pagata all'alba con la cassa della banda */
 export const BAIL = 120;
+
+/** Chi salta su una mina: il funerale (la cassa paga quel che può, la banda non si scioglie per questo) */
+export const FUNERAL = 100;
+
+/** Chi muore in casa sua: per quante notti la milizia lascia i sigilli alla porta */
+export const SEAL_NIGHTS = 3;
+/** dopo aver lanciato (o posato) qualcuno, il Forte riprende fiato: non ne solleva un altro per tanto (ms) */
+export const LIFT_COOLDOWN_MS = 20000;
+/** Chi viene lanciato dal Forte resta stordito per tanto (ms); solo giù da un balcone, da più di LETHAL_FALL (m), muore */
+export const STUN_MS = 20000;
+export const LETHAL_FALL = 3.2;
 
 /** Quota del ricettatore: quanto paga rispetto al valore del bottino. */
 export const FENCE_CUT = 0.6;
@@ -59,46 +111,32 @@ export const ROLES = ['autista', 'scassinatore', 'armato', 'forte', 'fred'] as c
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
-  autista: { name: 'Autista', bonus: 'Corre più veloce, guida meglio (quando avremo i mezzi)' },
-  scassinatore: { name: 'Scassinatore', bonus: 'Serrature più rapide e silenziose' },
-  armato: { name: 'Armato', bonus: 'Fionda: spegne lampioni, spaventa testimoni' },
-  forte: { name: 'Forte', bonus: 'Porta roba grossa senza rallentare, sfonda le porte' },
-  fred: { name: 'Fred', bonus: 'Scarso in tutto. Ma nessuno sospetta di Fred' },
+  autista: { name: 'Autista', bonus: 'Al volante il cambio è automatico e la macchina va più forte; corre più veloce; smonta i tubi di rame a mani nude' },
+  scassinatore: { name: 'Scassinatore', bonus: 'Serrature più rapide; fiuta e disarma le trappole; apre le casseforti' },
+  armato: { name: 'Armato', bonus: 'Pistola (Q, poi clic), 4 colpi a notte; all’armadio si compra la doppietta, da portare al posto della pistola. Fanno un gran casino' },
+  forte: { name: 'Forte', bonus: 'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 20 secondi' },
+  fred: { name: 'Fred', bonus: 'Scarso in tutto. Ma i cani lo adorano e sa dove sta la chiave della vetrina' },
 };
 
 /**
- * Acquisti della banda, a livelli: restano fra una notte e l'altra. Il livello è quante volte
+ * Acquisti per tutta la banda (dallo Zio Tolea), a livelli; la roba di ognuno sta in gear.ts. Restano fra una notte e l'altra. Il livello è quante volte
  * l'upgrade compare in `GangState.upgrades` (così i salvataggi vecchi restano validi).
  */
 export const UPGRADES = {
-  borsone: {
-    name: 'Borsone a quadri',
-    levels: [
-      'Borsa enorme al posto del sacchetto',
-      'Più un secondo sacchetto',
-      'Più un carrello della spesa',
-    ],
-    prices: [300, 550, 900],
-  },
   grimaldelli: {
     name: 'Grimaldelli',
     levels: ['Scassinate il 20% più in fretta', 'Il 35% più in fretta', 'La metà del tempo'],
-    prices: [350, 650, 1100],
-  },
-  scarpe: {
-    name: 'Scarpe da ginnastica',
-    levels: ['Passi più silenziosi', 'Ancora più silenziosi', 'Come gatti'],
-    prices: [250, 450, 800],
+    prices: [440, 810, 1400],
   },
   pile: {
     name: 'Pile e torce',
     levels: ['Torcia più forte', 'Più forte e più larga', 'Torcia da miliziano'],
-    prices: [120, 260, 500],
+    prices: [150, 325, 625],
   },
   radio: {
     name: 'Radio sulla frequenza della milizia',
     levels: ['La milizia ci mette 10 s in più', '20 s in più e la vedi sulla mappa', '30 s in più'],
-    prices: [400, 700, 1000],
+    prices: [500, 875, 1250],
   },
   soffiate: {
     name: 'Soffiate dal portinaio',
@@ -107,7 +145,7 @@ export const UPGRADES = {
       'Cinque case, con cosa c’è dentro',
       'Otto case',
     ],
-    prices: [200, 500, 900],
+    prices: [250, 625, 1100],
   },
 } as const;
 export type UpgradeId = keyof typeof UPGRADES;
@@ -136,14 +174,49 @@ export interface GangState {
   money: number;
   nights: number;
   upgrades: UpgradeId[];
+  /** palazzi rapinati: notti di allarme che restano (numero del palazzo -> notti) */
+  hot?: Record<string, number>;
+  /** quanta roba per tipo ha visto il ricettatore di recente (cala a metà ogni notte) */
+  market?: Partial<Record<ItemKind, number>>;
+  /** come si veste ognuno (id del giocatore), scelto nell'armadio del garage */
+  outfits?: Record<string, Outfit>;
+  /** appartamenti coi sigilli della milizia (ci è morto qualcuno): notti che restano */
+  sealed?: Record<string, number>;
+  /** totale rubato da sempre: decide il grado (rankOf) */
+  earned?: number;
+  /** borse, attrezzi, armi e vestiti comprati da ognuno */
+  gear?: Record<string, Gear>;
 }
 
+/** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
+export type ShotHit =
+  | { who: 'resident' | 'dog'; apt: string }
+  /** un passante, o un cane randagio, per numero */
+  | { who: 'walker' | 'stray'; i: number }
+  | { who: 'player' | 'cop'; id: string };
+
+/** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
+export interface Outfit {
+  hat: number;
+  jacket: number;
+  pants: number;
+  shoes: number;
+  extra: number;
+}
+export const NO_OUTFIT: Outfit = { hat: 0, jacket: 0, pants: 0, shoes: 0, extra: 0 };
 export interface NightSummary {
+  /** quando è finita (ms): la distingue dalle altre anche se la banda riparte dalla notte 1 */
+  at: number;
   night: number;
   stashed: { kind: ItemKind; by: string }[];
   lost: { kind: ItemKind; by: string }[];
   earned: number;
   arrested: string[];
+  /** saltati su una mina, e quanto sono costati i funerali */
+  dead: string[];
+  funerals: number;
+  /** grado nuovo raggiunto stanotte (indice in RANKS) */
+  promoted?: number;
   /** cauzioni pagate */
   bail: number;
   /** tutta la banda arrestata */
@@ -166,7 +239,12 @@ export interface LobbyState {
 }
 
 /** Dove si trova un oggetto. Assente dalla mappa = ancora al suo posto nell'appartamento. */
-export type ItemState = { at: 'world'; pos: Vec3 } | { at: 'held'; by: string } | { at: 'stash' };
+export type ItemState =
+  | { at: 'world'; pos: Vec3 }
+  | { at: 'held'; by: string }
+  | { at: 'stash' }
+  /** nel baule della macchina: posizione e rotazione rispetto alla macchina */
+  | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] };
 
 export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
@@ -174,7 +252,70 @@ export interface WorldState {
   openDoors: string[];
   items: Record<string, ItemState>;
   stashValue: number;
+  /** abitanti non più nel sonno profondo: 1 si gira nel letto, 2 sveglio (in piedi) */
+  residents: Record<string, ResidentLevel>;
+  /** trappole già scattate, "aptId:numero" (vedi trapKey) */
+  sprung: string[];
+  /** palazzi ancora in allarme per i furti delle notti prima (numero del palazzo) */
+  hot: number[];
+  /** cosa sta facendo chi è sveglio (assente = a letto) */
+  rmode: Record<string, ResidentState>;
+  /** trappole disarmate, "aptId:numero" */
+  disarmed: string[];
+  /** posti chiusi già aperti, "aptId:tipo" */
+  opened: string[];
+  /** chi è steso (o morto) e dove è finito: vedi bodyKey. Gli abitanti storditi stanno in rmode */
+  bodies: Record<string, BodyState>;
+  /** appartamenti col telefono spaccato: da lì non chiama più nessuno */
+  phones: string[];
 }
+
+/**
+ * Chi può finire a terra ed essere sollevato dal Forte, per nome: «casa:a1-2-L» l'abitante, «cane:a1-2-L» il
+ * suo cane, «passante:3», «randagio:1», «milite:m0-1», «compagno:<id>».
+ */
+export type BodyKind = 'casa' | 'cane' | 'passante' | 'randagio' | 'milite' | 'compagno';
+export const bodyKey = (kind: BodyKind, id: string | number) => `${kind}:${id}`;
+export const bodyOfKey = (key: string) => {
+  const cut = key.indexOf(':');
+  return { kind: key.slice(0, cut) as BodyKind, id: key.slice(cut + 1) };
+};
+export interface BodyState {
+  dead?: boolean;
+  /** dove si è fermato (lo dice il client di chi l'ha steso) */
+  pos?: Vec3;
+}
+
+/** la trappola numero n dell'appartamento (l'ordine è quello di rollApartment().traps) */
+export const trapKey = (apt: string, n: number) => `${apt}:${n}`;
+
+/**
+ * Cosa fa un abitante sveglio, deciso dal server (uguale per tutti); i client lo animano.
+ * - controlla: si alza con la luce e va a vedere da dove veniva il rumore (at)
+ * - insegue: ti ha visto (target); il nonno con la scopa, l'ubriaco tira la bottiglia
+ * - telefona: chiama la milizia dal telefono di casa (la nonna se ti vede; chiunque, quando si
+ *   rialza dopo che l'avete steso). Lo fermano una pistola puntata, lo scotch, o il telefono spaccato
+ * - mani-su: gli punti la pistola: fermo, zitto; un compagno può stenderlo da dietro
+ * - a-terra: steso per un po'
+ * - in-braccio: il Forte (target) l'ha sollevato
+ * - morto: per un colpo d'arma, o caduto dal balcone; stanotte non c'è più niente da fare
+ * - legato: con lo scotch, per tutta la notte
+ * - scappa: senza telefono si rintana in un angolo e non fa più niente
+ */
+export type ResidentMode = 'controlla' | 'insegue' | 'telefona' | 'mani-su' | 'a-terra' | 'legato' | 'scappa' | 'in-braccio' | 'morto';
+export interface ResidentState {
+  mode: ResidentMode;
+  at?: Vec3;
+  target?: string;
+}
+
+/** 0 dorme, 1 si gira nel letto (si accende la luce), 2 sveglio: si alza */
+export type ResidentLevel = 0 | 1 | 2;
+/** sonno che si perde al secondo per unità di rumore (vedi design: camminare piano accanto al letto
+ * sveglia in ~25 s, correre in ~3 s, accovacciati mai) */
+export const WAKE_RATE = 0.08;
+export const WAKE_DECAY = 0.02;
+export const WAKE_STIR = 0.35;
 
 export interface PlayerState {
   id: string;
@@ -184,7 +325,32 @@ export interface PlayerState {
   yaw: number;
   /** oggetto grosso portato in mano, visibile agli altri */
   carry: ItemKind | null;
+  /** dove sta la roba trascinata (corpo fisico di chi la tiene), per vederla oscillare */
+  held?: Held;
+  /** vestiti scelti nell'armadio */
+  outfit?: Outfit;
+  /** fuori gioco per stanotte: arrestato, o morto (dead) */
   arrested: boolean;
+  dead?: boolean;
+  /** a terra (ragdoll): pos è dove sta il suo busto */
+  down?: boolean;
+  /** arma in mano */
+  weapon?: Weapon;
+  /** accovacciato e torcia accesa: la milizia ci vede meno o di più */
+  crouch?: boolean;
+  torch?: boolean;
+  /** chiuso in un armadio: non lo vede nessuno */
+  hidden?: boolean;
+  /** ha una sigaretta accesa in bocca */
+  smoke?: boolean;
+  /** il Forte: chi tiene sollevato, e dov'è il suo busto */
+  lift?: { body: string; pos: Vec3 };
+}
+
+/** posizione e rotazione (quaternione) della roba trascinata */
+export interface Held {
+  pos: Vec3;
+  rot: [number, number, number, number];
 }
 
 /** Un agente della milizia, simulato dal client del capo. */
@@ -192,10 +358,18 @@ export interface NpcState {
   id: string;
   pos: Vec3;
   yaw: number;
-  /** down: a terra (investito o colpito), si rialza da solo */
+  /** down: a terra (investito o colpito), si rialza da solo (se non è out) */
   mode: 'arrive' | 'search' | 'chase' | 'leave' | 'down';
-  /** è al volante della sua macchina (inseguimento): dove sta la macchina */
+  /** la spinta che l'ha steso (solo se down): il ragdoll parte uguale per tutti */
+  push?: Vec3;
+  /** impallinato per bene: stanotte non si rialza */
+  out?: boolean;
+  /** la macchina dell'equipaggio (ferma o in corsa), finché è nel quartiere */
   car?: { pos: Vec3; yaw: number };
+  /** è in macchina: 0 al volante, 1 di fianco */
+  seat?: 0 | 1;
+  /** insegue in macchina, ma vi ha persi di vista */
+  lost?: true;
 }
 
 export type ClientMessage =
@@ -211,7 +385,32 @@ export type ClientMessage =
   | { t: 'ready'; ready: boolean }
   | { t: 'start' }
   | { t: 'buy'; upgrade: UpgradeId }
-  | { t: 'move'; pos: Vec3; yaw: number; carry: ItemKind | null }
+  /** all'armadio: compra per sé (vedi offerOf) */
+  | { t: 'gear'; buy: string }
+  /** attrezzi da portare alla cintura */
+  | { t: 'equip'; tools: ToolId[] }
+  /** di giorno, l'Armato: quale arma si porta stanotte (una sola) */
+  | { t: 'arm'; weapon: Weapon }
+  | {
+      t: 'move';
+      pos: Vec3;
+      yaw: number;
+      carry: ItemKind | null;
+      held?: Held;
+      crouch?: boolean;
+      torch?: boolean;
+      hidden?: boolean;
+      down?: boolean;
+      weapon?: Weapon;
+      smoke?: boolean;
+      /** dov'è il busto di chi tengo sollevato */
+      lift?: Vec3;
+    }
+  /** il Forte solleva qualcuno, e poi lo lancia (vel piccola: lo posa) */
+  | { t: 'lift'; body: string }
+  | { t: 'hurl'; pos: Vec3; vel: Vec3 }
+  /** chi ho steso si è fermato: dove, e da quanti metri è caduto */
+  | { t: 'landed'; body: string; pos: Vec3; fall: number }
   | { t: 'open'; door: string }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
@@ -219,6 +418,23 @@ export type ClientMessage =
   | { t: 'endNight' }
   /** rumore fatto dal giocatore (somma dell'ultimo mezzo secondo) */
   | { t: 'noise'; pos: Vec3; amount: number }
+  /** quanto rumore è arrivato all'abitante di un appartamento (già pesato da muri e distanza),
+   * più la torcia puntata in faccia */
+  | { t: 'disturb'; apt: string; amount: number }
+  /** ho fatto scattare una trappola */
+  | { t: 'trap'; apt: string; n: number }
+  /** ho finito di disarmarne una */
+  | { t: 'disarm'; apt: string; n: number }
+  /** telefono dell'ingresso spaccato */
+  | { t: 'smash'; apt: string }
+  /** legato con lo scotch chi è a terra o con le mani in alto */
+  | { t: 'tie'; apt: string }
+  /** steso da dietro chi ha le mani in alto (mentre glielo tiene puntato un altro) */
+  | { t: 'ko'; apt: string }
+  /** ho aperto un posto chiuso (cassaforte, baule…) */
+  | { t: 'unlock'; apt: string; secret: SecretKind }
+  /** un passante investito dalla macchina (lo decide chi guida) */
+  | { t: 'walker'; i: number; push: Vec3 }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
   | { t: 'arrest'; id: string; by: string }
@@ -237,10 +453,29 @@ export type ClientMessage =
       throttle: number;
       steer: number;
       horn: boolean;
-    };
+      susp?: number[];
+      gear?: number;
+      rpm?: number;
+    }
+  /** comandi dentro e attorno alla macchina: il proprio finestrino (0–1), la radio (dai posti
+   * davanti; tape: id del video di YouTube da far partire), il baule (da fuori, vicino) */
+  | { t: 'carCtl'; window?: number; radio?: number; trunk?: boolean; tape?: string }
+  /** vestiti nuovi dall'armadio del garage (solo di giorno) */
+  | { t: 'outfit'; outfit: Outfit }
+  /** colpo dell'Armato: da dove a dove (per il lampo, il botto) e chi ha preso */
+  | { t: 'shot'; weapon: Weapon; from: Vec3; to: Vec3; hits: ShotHit[] }
+  /** un abitante in piedi mi ha intravisto: viene a controllare lì */
+  | { t: 'suspect'; apt: string; at: Vec3 }
+  /** un abitante sveglio mi vede (lo manda chi è visto, ogni tanto finché lo vede) */
+  | { t: 'spot'; apt: string; at: Vec3 }
+  /** gli sto puntando la pistola addosso */
+  | { t: 'aim'; apt: string }
+  /** roba mollata nel baule aperto: dove si è fermata, rispetto alla macchina */
+  | { t: 'stow'; item: string; pos: Vec3; rot: [number, number, number, number] };
 
 export type ServerMessage =
-  | { t: 'welcome'; selfId: string; lobby: LobbyState; world: WorldState }
+  /** key: serve a caricare le cassette via HTTP (server/src/tapes.ts) */
+  | { t: 'welcome'; selfId: string; key: string; lobby: LobbyState; world: WorldState }
   | { t: 'lobby'; lobby: LobbyState }
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string }
@@ -250,11 +485,34 @@ export type ServerMessage =
   /** qualcuno ti ha colpito (a te giocatore, o all'agente target se sei il capo) */
   | { t: 'whack'; target: string; push: Vec3 }
   | { t: 'stashValue'; value: number }
-  | { t: 'snapshot'; players: PlayerState[]; npcs: NpcState[]; alarm: number; car: CarState }
+  | {
+      t: 'snapshot';
+      players: PlayerState[];
+      npcs: NpcState[];
+      alarm: number;
+      car: CarState;
+      /** orologio del server (ms): la vita del quartiere va a tempo per tutti */
+      now: number;
+    }
   /** un vicino si è svegliato e urla */
   | { t: 'shout'; pos: Vec3 }
+  /** l'abitante di un appartamento cambia stato (si gira, si sveglia, si riaddormenta) */
+  | { t: 'resident'; apt: string; level: ResidentLevel; by: string }
+  | { t: 'trap'; apt: string; n: number; trap: TrapKind; by: string }
+  | { t: 'shot'; weapon: Weapon; from: Vec3; to: Vec3; by: string; hits: ShotHit[] }
+  | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
+  | { t: 'phone'; apt: string; by: string }
+  | { t: 'opened'; apt: string; secret: SecretKind; by: string }
+  /** un passante va a terra */
+  | { t: 'walker'; i: number; push: Vec3; by: string }
+  | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
+  /** qualcuno è steso, morto, o si rialza (null) */
+  | { t: 'body'; body: string; state: BodyState | null; by: string }
+  /** il Forte (by) l'ha lanciato: da dove, e quanto forte */
+  | { t: 'hurl'; body: string; pos: Vec3; vel: Vec3; by: string }
   /** qualcuno ha chiamato la milizia: arriva fra MILITIA_DELAY secondi */
   | { t: 'call'; pos: Vec3; id: string }
-  | { t: 'arrested'; id: string; pos: Vec3; by: string }
+  /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
+  | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
   | { t: 'toast'; text: string }
   | { t: 'error'; message: string };

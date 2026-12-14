@@ -1,0 +1,237 @@
+import type { SecretKind, TrapKind } from './items';
+import type { GangState, Outfit, Role } from './index';
+
+// La progressione: il grado della banda (quanto ha rubato in tutto) e la roba di ognuno, comprata
+// all'armadio del garage coi soldi della cassa comune. Prezzi e gradi: [proposta].
+
+/** gradi della banda: si sale col totale rubato, non coi soldi in cassa */
+export const RANKS = [
+  { name: 'Ladruncoli', at: 0 },
+  { name: 'Topi d’appartamento', at: 500 },
+  { name: 'Banda di quartiere', at: 1800 },
+  { name: 'Pezzi da novanta', at: 4500 },
+  { name: 'Leggende di Ciocana', at: 10000 },
+] as const;
+export function rankOf(gang: { earned?: number }) {
+  const e = gang.earned ?? 0;
+  let r = 0;
+  while (r + 1 < RANKS.length && e >= RANKS[r + 1]!.at) r++;
+  return r;
+}
+
+// ---- attrezzi ----
+
+export type ToolId = 'pinze' | 'piede' | 'chiave' | 'salame' | 'scotch' | 'tagliavetro' | 'stetoscopio';
+export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; rank: number }> = {
+  pinze: { name: 'Pinze', desc: 'Disarmi fili, corrente, tagliole e mine', price: 75, rank: 0 },
+  piede: { name: 'Piede di porco', desc: 'Forzi i bauli; porte blindate più in fretta', price: 110, rank: 0 },
+  chiave: { name: 'Chiave a tubo', desc: 'Smonti i tubi di rame', price: 90, rank: 0 },
+  salame: { name: 'Salame', desc: 'I cani smettono di odiarti', price: 60, rank: 0 },
+  scotch: { name: 'Scotch da pacchi', desc: 'Leghi chi è a terra o con le mani in alto', price: 80, rank: 0 },
+  tagliavetro: { name: 'Tagliavetro', desc: 'Apri le vetrine in silenzio', price: 225, rank: 1 },
+  stetoscopio: { name: 'Stetoscopio', desc: 'Apri le casseforti', price: 525, rank: 2 },
+};
+export const TOOL_IDS = Object.keys(TOOLS) as ToolId[];
+
+// ---- roba di ognuno ----
+
+export interface Gear {
+  /** livelli comprati, vedi GEAR_LEVELS */
+  borse: number;
+  cintura: number;
+  suole: number;
+  /** doppietta a canne mozze (la usa solo l'Armato) */
+  fucile: boolean;
+  /** l'arma scelta per la notte; chi ha comprato la doppietta, se non dice altro, porta quella */
+  arma?: Weapon;
+  tools: ToolId[];
+  /** attrezzi portati alla cintura stanotte (pochi posti) */
+  equip: ToolId[];
+  /** vestiti comprati, "pezzo:indice" */
+  clothes: string[];
+}
+export const NO_GEAR: Gear = {
+  borse: 0,
+  cintura: 0,
+  suole: 0,
+  fucile: false,
+  tools: [],
+  equip: [],
+  clothes: [],
+};
+export const gearOf = (gang: { gear?: GangState['gear'] }, id: string): Gear => ({
+  ...NO_GEAR,
+  ...gang.gear?.[id],
+});
+
+/** l'arma che l'Armato si porta stanotte: una sola, o la pistola o la doppietta */
+export const weaponOf = (g: Gear): Weapon => (g.fucile ? (g.arma ?? 'fucile') : 'pistola');
+
+/** posti alla cintura */
+export const toolSlots = (g: Gear) => 2 + g.cintura;
+
+interface Level {
+  name: string;
+  desc: string;
+  price: number;
+  rank: number;
+}
+export type GearLine = 'borse' | 'cintura' | 'suole';
+export const GEAR_LEVELS: Record<GearLine, Level[]> = {
+  borse: [
+    { name: 'Sacco di plastica', desc: 'La prima borsa, oltre alle tasche', price: 100, rank: 0 },
+    { name: 'Borsone a quadri', desc: 'Enorme, al posto del sacco', price: 400, rank: 1 },
+    { name: 'Secondo sacchetto', desc: 'In più, nell’altra mano', price: 750, rank: 2 },
+    { name: 'Carrello della spesa', desc: 'In più. Cigola, ma tiene tutto', price: 1400, rank: 3 },
+  ],
+  cintura: [
+    { name: 'Marsupio', desc: 'Un attrezzo in più (3)', price: 160, rank: 0 },
+    { name: 'Cintura da idraulico', desc: 'Un altro ancora (4)', price: 560, rank: 2 },
+  ],
+  suole: [
+    { name: 'Suole di gomma', desc: 'Passi più silenziosi', price: 190, rank: 0 },
+    { name: 'Suole di feltro', desc: 'Ancora più silenziosi', price: 475, rank: 1 },
+    { name: 'Pantofole della nonna', desc: 'Come un gatto', price: 1000, rank: 3 },
+  ],
+};
+export const SHOTGUN = {
+  name: 'Doppietta a canne mozze',
+  desc: 'Solo per l’Armato, al posto della pistola: 6 cartucce, chi la prende vola',
+  price: 900,
+  rank: 1,
+};
+
+// ---- vestiti ----
+
+type Choice = { name: string; color?: [number, number, number]; price: number };
+/** cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo */
+export const OUTFIT: Record<keyof Outfit, Choice[]> = {
+  hat: [
+    { name: 'Berretto di lana', price: 0 },
+    { name: 'Coppola', price: 60 },
+    { name: 'Colbacco', price: 140 },
+    { name: 'Niente', price: 0 },
+  ],
+  jacket: [
+    { name: 'Colore del ruolo', price: 0 },
+    { name: 'Bianca', color: [0.85, 0.85, 0.82], price: 50 },
+    { name: 'Nera', color: [0.1, 0.1, 0.12], price: 50 },
+    { name: 'Viola', color: [0.35, 0.15, 0.45], price: 90 },
+    { name: 'Azzurra', color: [0.3, 0.55, 0.75], price: 50 },
+    { name: 'Verde acido', color: [0.45, 0.65, 0.15], price: 90 },
+  ],
+  pants: [
+    { name: 'Jeans', color: [0.22, 0.3, 0.48], price: 0 },
+    { name: 'Pantaloni della tuta', color: [0.13, 0.13, 0.16], price: 30 },
+    { name: 'Velluto marrone', color: [0.42, 0.3, 0.18], price: 45 },
+    { name: 'Jeans chiari', color: [0.5, 0.6, 0.75], price: 40 },
+  ],
+  shoes: [
+    { name: 'Da ginnastica bianche', color: [0.86, 0.84, 0.78], price: 0 },
+    { name: 'Nere', color: [0.12, 0.11, 0.1], price: 40 },
+    { name: 'Rosse', color: [0.7, 0.15, 0.12], price: 70 },
+  ],
+  extra: [
+    { name: 'Niente', price: 0 },
+    { name: 'Baffoni', price: 40 },
+    { name: 'Occhiali da sole', price: 80 },
+    { name: 'Catena d’oro', price: 250 },
+    { name: 'Sigaretta', price: 20 },
+  ],
+};
+export const isOutfit = (o: unknown): o is Outfit =>
+  !!o &&
+  typeof o === 'object' &&
+  (Object.keys(OUTFIT) as (keyof Outfit)[]).every((k) => {
+    const v = (o as Record<string, unknown>)[k];
+    return Number.isInteger(v) && (v as number) >= 0 && (v as number) < OUTFIT[k].length;
+  });
+export const ownsCloth = (g: Gear, part: keyof Outfit, i: number) =>
+  OUTFIT[part][i]?.price === 0 || g.clothes.includes(`${part}:${i}`);
+
+// ---- comprare ----
+
+export interface Offer extends Level {
+  owned: boolean;
+}
+/**
+ * Cosa si può comprare all'armadio, per nome: 'borse' | 'cintura' | 'suole' (il livello dopo),
+ * 'fucile', 'tool:<attrezzo>', 'vest:<pezzo>:<indice>'. null se non esiste.
+ */
+export function offerOf(g: Gear, id: string): Offer | null {
+  const [kind, a, b] = id.split(':');
+  if (kind === 'borse' || kind === 'cintura' || kind === 'suole') {
+    const list = GEAR_LEVELS[kind];
+    const next = list[g[kind]];
+    return next ? { ...next, owned: false } : { ...list[list.length - 1]!, owned: true };
+  }
+  if (kind === 'fucile') return { ...SHOTGUN, owned: g.fucile };
+  if (kind === 'tool') {
+    const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
+    return t && { ...t, owned: g.tools.includes(a as ToolId) };
+  }
+  if (kind === 'vest' && a && Object.hasOwn(OUTFIT, a)) {
+    const part = a as keyof Outfit;
+    const c = OUTFIT[part][Number(b)];
+    return c ? { name: c.name, desc: '', price: c.price, rank: 0, owned: ownsCloth(g, part, Number(b)) } : null;
+  }
+  return null;
+}
+/** la roba dopo l'acquisto (l'offerta va già controllata) */
+export function withOffer(g: Gear, id: string): Gear {
+  const [kind, a, b] = id.split(':');
+  if (kind === 'borse' || kind === 'cintura' || kind === 'suole') return { ...g, [kind]: g[kind] + 1 };
+  if (kind === 'fucile') return { ...g, fucile: true, arma: 'fucile' };
+  if (kind === 'tool') {
+    const t = a as ToolId;
+    // se c'è posto va subito alla cintura
+    const equip = g.equip.length < toolSlots(g) ? [...g.equip, t] : g.equip;
+    return { ...g, tools: [...g.tools, t], equip };
+  }
+  return { ...g, clothes: [...g.clothes, `${a}:${b}`] };
+}
+
+// ---- chi può fare cosa ----
+
+export const SECRETS: Record<
+  SecretKind,
+  { name: string; tool: ToolId; role: Role; verb: string; time: number; noise: number }
+> = {
+  cassaforte: { name: 'Cassaforte', tool: 'stetoscopio', role: 'scassinatore', verb: 'apri la cassaforte', time: 8, noise: 0.5 },
+  baule: { name: 'Baule col lucchetto', tool: 'piede', role: 'forte', verb: 'forza il baule', time: 3, noise: 3.5 },
+  vetrina: { name: 'Vetrina chiusa', tool: 'tagliavetro', role: 'fred', verb: 'apri la vetrina', time: 4, noise: 0.6 },
+  tubi: { name: 'Tubi di rame', tool: 'chiave', role: 'autista', verb: 'smonta i tubi', time: 5, noise: 1.8 },
+};
+export const canOpen = (role: Role | null, g: Gear, s: SecretKind) =>
+  role === SECRETS[s].role || g.equip.includes(SECRETS[s].tool);
+
+/** come si leva di mezzo una trappola: a mani nude, con un attrezzo, o per niente */
+export const DISARM: Partial<Record<TrapKind, ToolId | 'mani'>> = {
+  bottiglie: 'mani',
+  barattoli: 'pinze',
+  topi: 'pinze',
+  corrente: 'pinze',
+  tagliola: 'pinze',
+  mina: 'pinze',
+  cane: 'salame',
+};
+export function canDisarm(role: Role | null, g: Gear, t: TrapKind) {
+  const need = DISARM[t];
+  if (!need) return false;
+  if (need === 'mani' || g.equip.includes(need)) return true;
+  // lo Scassinatore le disarma tutte a mani nude; i cani vogliono bene a Fred
+  return t === 'cane' ? role === 'fred' : role === 'scassinatore';
+}
+
+// ---- armi ----
+
+export type Weapon = 'pistola' | 'fucile';
+/** alarm: quanto sale la barra dei vicini a ogni colpo (a ALARM_CALL, 60, chiamano) */
+export const WEAPONS: Record<
+  Weapon,
+  { name: string; ammo: number; clip: number; reload: number; range: number; alarm: number; push: number; spread: number }
+> = {
+  pistola: { name: 'Pistola', ammo: 4, clip: 4, reload: 0, range: 40, alarm: 26, push: 6, spread: 0 },
+  // due canne, poi si ricarica; i pallini si aprono: da vicino prende tutto, da lontano niente
+  fucile: { name: 'Canne mozze', ammo: 6, clip: 2, reload: 1.7, range: 16, alarm: 42, push: 13, spread: 0.13 },
+};

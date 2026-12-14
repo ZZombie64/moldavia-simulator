@@ -41,6 +41,15 @@ body {
   bottom: 34px;
   left: 34px;
 }
+/* mentre si gioca resta solo quello che serve */
+.playing #sp {
+  display: none;
+}
+.playing #rec,
+.playing #clock {
+  font-size: 20px;
+  opacity: 0.8;
+}
 @keyframes blink {
   50% {
     opacity: 0;
@@ -77,9 +86,10 @@ body {
   display: none;
 }
 .screen h1 {
-  font-size: 96px;
+  font-size: clamp(44px, 7.2vw, 96px);
   margin: 0;
-  letter-spacing: 18px;
+  letter-spacing: 0.09em;
+  text-align: center;
 }
 .screen h2 {
   font-size: 40px;
@@ -246,7 +256,10 @@ body {
   text-shadow: 2px 2px 0 #000;
   letter-spacing: 1px;
   pointer-events: none;
-  white-space: nowrap;
+  white-space: pre-line;
+  width: max-content;
+  max-width: min(94vw, 900px);
+  text-align: center;
 }
 #progress {
   position: fixed;
@@ -267,10 +280,72 @@ body {
   width: 0;
   background: #ffd43b;
 }
+/* quanto si è accorto di te chi è in casa: si riempie dal basso; la freccia dice dov'è */
+#stealth {
+  position: fixed;
+  left: 50%;
+  top: 44px;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  display: none;
+  pointer-events: none;
+}
+#stealth.on {
+  display: block;
+}
+#stealth div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 3px solid #fff;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 3px 3px 0 #000;
+}
+#stealth i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #f59f00;
+}
+#stealth b {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font: bold 34px/48px 'Courier New', monospace;
+  text-align: center;
+  text-shadow: 2px 2px 0 #000;
+}
+#stealth span {
+  position: absolute;
+  inset: -30px;
+  color: #ffd43b;
+  font: bold 18px/18px monospace;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000;
+}
+#stealth.sure div {
+  border-color: #ff6b6b;
+}
+#stealth.sure i {
+  background: #e03131;
+}
+/* dentro l'armadio: si guarda dalle ante socchiuse */
+#closet {
+  position: fixed;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  background: linear-gradient(90deg, #060403 0 30%, rgba(6, 4, 3, 0) 37% 63%, #060403 70% 100%);
+}
+#closet.on {
+  display: block;
+}
 #toasts {
   position: fixed;
   left: 50%;
-  top: 16%;
+  top: max(16%, 116px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -279,6 +354,8 @@ body {
   pointer-events: none;
 }
 #toasts p {
+  max-width: min(38vw, 520px);
+  text-align: center;
   margin: 0;
   color: #fff;
   font:
@@ -298,21 +375,273 @@ body {
     opacity: 0;
   }
 }
-#loot-osd {
+#corner {
   top: 64px;
-  right: 28px;
+  right: 34px;
   font-size: 18px;
   text-align: right;
+}
+.playing #corner {
+  top: 26px;
+}
+#loot-osd span {
+  font-size: 13px;
+  opacity: 0.7;
+}
+/* le icone sono bianche con l'ombra nera, come le scritte della videocamera */
+#corner svg,
+#body-osd svg,
+#gun-osd svg {
+  fill: #f4f4f4;
+  filter: drop-shadow(2px 2px 0 #000);
+}
+svg .line {
+  fill: none;
+  stroke: #f4f4f4;
+  stroke-width: 2.5;
+}
+svg .cut {
+  fill: #14161c;
+}
+#meters {
+  margin-top: 10px;
+  transition: opacity 0.5s;
+}
+#meters.calm {
+  opacity: 0;
+}
+.meter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.meter svg,
+#m-call svg {
+  width: 20px;
+  height: 20px;
+}
+.meter div {
+  position: relative;
+  width: 110px;
+  height: 10px;
+  border: 2px solid #f4f4f4;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 2px 2px 0 #000;
+}
+.meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: #f4f4f4;
+  transition: width 0.15s steps(3);
+  /* a tacche, come il livello del nastro */
+  mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px);
+}
+/* a metà cominciano a urlare dalla finestra */
+.meter u {
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background: #ffd43b;
+}
+.meter.warm i {
+  background: #ffd43b;
+}
+.meter.hot i {
+  background: #ff3b30;
+}
+.meter.hot svg {
+  animation: blink 0.7s steps(2) infinite;
+}
+#meters p {
+  display: none;
+  margin: 2px 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  color: #ff6b5e;
+  font-size: 15px;
+}
+#meters p.on {
+  display: flex;
+}
+#m-call.on svg {
+  fill: #ff3b30;
+  animation: ring 0.5s steps(2) infinite;
+}
+@keyframes ring {
+  0% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+#body-osd {
+  left: 34px;
+  bottom: 96px;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+#body-osd svg {
+  height: 36px;
+}
+#body-osd #b-torch {
+  height: 20px;
+}
+#body-osd #b-torch.on {
+  fill: #ffe066;
+}
+#b-torch:not(.on) {
+  display: none;
+}
+#b-limp {
+  display: none;
+  fill: #ff6b5e !important;
+}
+#b-limp.on {
+  display: block;
+  animation: blink 1.2s steps(2) infinite;
+}
+#b-crouch:not(.on) {
+  display: none;
+}
+#b-crouch.on {
+  fill: #a9e34b;
+}
+#gun-osd {
+  right: 34px;
+  bottom: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+#gun-osd > svg {
+  height: 42px;
+  display: none;
+}
+#gun-osd > svg.on {
+  display: block;
+}
+#g-shots {
+  display: flex;
+  gap: 5px;
+  align-items: flex-end;
+}
+#g-shots b {
+  width: 7px;
+  height: 20px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(#b5713a 0 34%, #f2c14e 34%);
+  box-shadow: 2px 2px 0 #000;
+}
+#g-shots.fucile b {
+  width: 11px;
+  height: 24px;
+  border-radius: 2px;
+  background: linear-gradient(#d9382b 0 68%, #f2c14e 68%);
+}
+#g-shots b.out {
+  background: rgba(0, 0, 0, 0.45);
+  outline: 2px solid rgba(244, 244, 244, 0.5);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+#g-shots em {
+  font: inherit;
+  font-size: 17px;
+  margin-left: 6px;
+}
+/* il quadro di chi guida */
+#car-osd {
+  right: 34px;
+  bottom: 34px;
+  text-align: right;
+  font-size: 18px;
+}
+#car-osd p {
+  margin: 0;
+}
+#car-osd .dash {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 16px;
+}
+#c-gear {
+  min-width: 46px;
+  padding: 2px 8px 0;
+  border: 3px solid #f4f4f4;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 3px 3px 0 #000;
+  font-size: 44px;
+  line-height: 48px;
+  text-align: center;
+}
+#c-kmh {
+  font-size: 44px;
+}
+#car-osd .revs {
+  position: relative;
+  width: 210px;
+  height: 8px;
+  margin: 9px 0 6px auto;
+  border: 2px solid #f4f4f4;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 2px 2px 0 #000;
+}
+#c-revs {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #f4f4f4;
+}
+#c-revs.hot {
+  background: #ff3b30;
+}
+#c-auto {
+  font-size: 14px;
+  opacity: 0.7;
+}
+#c-auto.on {
+  color: #a9e34b;
+  opacity: 1;
+}
+#c-radio {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-bottom: 8px !important;
+}
+#prompt.low {
+  top: auto;
+  bottom: 34px;
+  font-size: 14px;
+  opacity: 0.85;
+  max-width: min(44vw, 620px);
+}
+#car-osd.hidden,
+#body-osd.hidden,
+#gun-osd.hidden,
+#skill-osd.hidden,
+#meters.hidden {
+  display: none;
 }
 
 /* ---- inventario ---- */
 #inv {
   position: fixed;
   inset: 0;
-  background: rgba(8, 14, 60, 0.55);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  padding-top: 6vh;
+  cursor: none;
   font-family: 'Courier New', monospace;
   color: #f4f4f4;
   text-shadow: 2px 2px 0 #000;
@@ -331,91 +660,134 @@ body {
   opacity: 0.85;
 }
 #inv .foot {
-  opacity: 0.6;
-  font-size: 13px;
-  margin: 14px 0 0;
-}
-#inv-grids {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  align-items: flex-start;
-  max-width: 900px;
-}
-.inv-cont p,
-#inv-hands-box p {
-  margin: 0 0 6px;
-  font-size: 13px;
-  letter-spacing: 2px;
-  opacity: 0.85;
-}
-.inv-grid {
-  position: relative;
-}
-.inv-cell {
   position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  opacity: 0.7;
+  font-size: 12px;
+  margin: 0;
+}
+/* sotto le borse non si leggono */
+body.bags #clock,
+body.bags #body-osd,
+body.bags #gun-osd,
+body.bags #skill-osd,
+body.bags #crosshair {
+  display: none;
+}
+#inv-panel {
+  max-width: 46vw;
+  text-align: center;
+}
+.inv-col {
+  position: absolute;
+  top: 9vh;
+  width: 25vw;
+  max-height: 56vh;
+  overflow: hidden;
   box-sizing: border-box;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  background: rgba(0, 0, 0, 0.3);
-}
-.inv-item {
-  position: absolute;
-  cursor: grab;
-}
-.inv-item .inv-cell-fill {
-  position: absolute;
-  border-radius: 9px;
-  box-shadow:
-    inset -3px -4px 0 rgba(0, 0, 0, 0.25),
-    inset 3px 3px 0 rgba(255, 255, 255, 0.2);
-}
-.inv-item span {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: 3px;
-  font-size: 10px;
-  line-height: 1.05;
-  color: #fff;
-  text-shadow: 1px 1px 0 #000;
-  letter-spacing: 0;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: clamp(12px, 1.15vw, 19px);
+  line-height: 1.25;
   pointer-events: none;
 }
-#inv-row {
-  display: flex;
-  gap: 22px;
-  margin-top: 18px;
-  align-items: stretch;
+.inv-col.left {
+  left: 2.5vw;
 }
-#inv-hands {
-  position: relative;
-  width: 140px;
-  height: 92px;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  background: rgba(0, 0, 0, 0.3);
+.inv-col.right {
+  right: 2.5vw;
 }
-#inv-hands .inv-item {
-  position: absolute;
-  left: 47px;
-  top: 23px;
-}
-#inv-drop {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px dashed rgba(255, 107, 94, 0.7);
-  color: #ff6b5e;
-  min-width: 220px;
+.inv-col h3 {
+  margin: 0 0 8px;
   letter-spacing: 3px;
+  color: #f2c14e;
 }
-#inv-ghost {
-  position: fixed;
-  pointer-events: none;
-  opacity: 0.85;
+.inv-col ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
 }
-#inv-ghost .inv-item {
-  position: relative;
+.inv-col li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+.inv-col li.tool {
+  display: block;
+}
+.inv-col li small {
+  display: block;
+  font-size: 0.86em;
+  opacity: 0.75;
+}
+.inv-col .none,
+.inv-col .home {
+  opacity: 0.55;
+}
+.inv-col p {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.inv-col .heavy {
+  color: #f2c14e;
+}
+.inv-label.empty {
+  opacity: 0.5;
+}
+
+/* l'abilità che si ricarica */
+#skill-osd {
+  right: 34px;
+  bottom: 36px;
+  font-size: 18px;
+  text-align: right;
+}
+#skill-osd.above {
+  bottom: 136px;
+}
+#skill-osd p {
+  margin: 0 0 6px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+}
+#skill-osd kbd {
+  font: inherit;
+  padding: 1px 8px 0;
+  border: 2px solid #f4f4f4;
+  background: rgba(0, 0, 0, 0.5);
+}
+#skill-osd kbd:empty {
+  display: none;
+}
+#skill-osd b {
+  color: #8fe36b;
+}
+#skill-osd.wait b {
+  color: #f2c14e;
+}
+#skill-osd.wait kbd {
+  opacity: 0.5;
+}
+#skill-osd > div {
+  width: 190px;
+  height: 8px;
+  margin-left: auto;
+  border: 2px solid #f4f4f4;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 2px 2px 0 #000;
+}
+#skill-osd i {
+  display: block;
+  height: 100%;
+  background: #8fe36b;
+}
+#skill-osd.wait i {
+  background: #f2c14e;
 }
 
 /* ---- lobby: cassa, acquisti, resoconto ---- */
@@ -469,6 +841,9 @@ body {
   margin: 14px 0 4px;
   color: #8ce99a;
 }
+#sum-body .total.minus {
+  color: #ff6b5e;
+}
 #sum-body .lost {
   color: #ff6b5e;
 }
@@ -515,14 +890,329 @@ body {
   letter-spacing: 3px;
 }
 
-#inv-canvas {
-  display: block;
-  margin: 10px auto 4px;
-  max-width: 92vw;
-  cursor: grab;
-  background: rgba(20, 16, 12, 0.9);
-  border: 1px solid rgba(216, 201, 168, 0.25);
+/* il nastro adesivo sotto ogni borsa: nome e quanto è piena */
+.inv-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 10px 5px;
+  background: #d9cfa8;
+  color: #2a2418;
+  text-shadow: none;
+  font-size: clamp(9px, 0.9vw, 14px);
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
-#inv-canvas:active {
-  cursor: grabbing;
+.inv-label i {
+  display: block;
+  height: 5px;
+  margin-top: 3px;
+  background: linear-gradient(90deg, #b8402e var(--p), rgba(0, 0, 0, 0.18) var(--p));
+}
+.inv-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.inv-tip.out {
+  color: #ffb070;
+}
+
+/* armadio del garage: lista dei vestiti a destra, il pupazzo si vede a sinistra */
+#wardrobe {
+  position: fixed;
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-1deg);
+  width: min(430px, 46vw);
+  padding: 18px 20px;
+  background: #e9e2cf;
+  color: #2a2420;
+  font-family: 'Courier New', monospace;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45);
+  z-index: 20;
+}
+#wardrobe.hidden {
+  display: none;
+}
+#wardrobe h2 {
+  margin: 0;
+  letter-spacing: 0.2em;
+}
+#wardrobe .sub,
+#wardrobe .foot {
+  font-size: 12px;
+  opacity: 0.7;
+  margin: 4px 0 12px;
+}
+#wardrobe .row {
+  display: grid;
+  grid-template-columns: 90px 28px 1fr 28px;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+#wardrobe .lbl {
+  font-size: 12px;
+  text-transform: uppercase;
+}
+#wardrobe .val {
+  text-align: center;
+  font-weight: bold;
+}
+#wardrobe button {
+  font: inherit;
+  font-size: 18px;
+  background: #2a2420;
+  color: #e9e2cf;
+  border: 0;
+  cursor: pointer;
+  height: 28px;
+}
+
+/* l'armadio come negozio: schede, cartellini, prezzi */
+#wardrobe .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+#wardrobe .tabs button {
+  font-size: 12px;
+  background: transparent;
+  color: inherit;
+  border-bottom: 3px solid rgba(42, 36, 32, 0.25);
+}
+#wardrobe .tabs button.on {
+  border-color: #9c2f22;
+  font-weight: bold;
+}
+#wardrobe .body {
+  height: min(380px, 52vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#wardrobe .row {
+  grid-template-columns: 76px 24px 1fr 24px 74px;
+}
+#wardrobe .row .val {
+  font-size: 14px;
+}
+#wardrobe p.lbl {
+  margin: 10px 0 4px;
+  font-weight: bold;
+}
+#wardrobe .card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  margin: 4px 0;
+  border: 1px dashed rgba(42, 36, 32, 0.4);
+}
+#wardrobe .card.on {
+  border-style: solid;
+  background: rgba(60, 110, 60, 0.16);
+}
+#wardrobe .card.off {
+  opacity: 0.45;
+}
+#wardrobe .card b {
+  font-size: 14px;
+}
+#wardrobe .card small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.75;
+}
+#wardrobe button.buy {
+  font-size: 13px;
+  font-weight: bold;
+  padding: 0 8px;
+  white-space: nowrap;
+  background: #9c2f22;
+}
+#wardrobe button.buy:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#wardrobe i {
+  font-size: 11px;
+  font-style: normal;
+  white-space: nowrap;
+}
+#wardrobe i.have {
+  color: #2f6b35;
+  font-weight: bold;
+}
+#wardrobe i.lock {
+  opacity: 0.65;
+  white-space: normal;
+  text-align: right;
+  max-width: 120px;
+}
+
+/* la cassetta: il riproduttore di YouTube in un angolo, e il foglietto dove si incolla il link */
+#tape {
+  position: fixed;
+  right: 24px;
+  bottom: 44px;
+  z-index: 15;
+  padding: 8px;
+  background: #1c1a1a;
+  border: 3px solid #3a3633;
+  transform: rotate(-1deg);
+}
+#map-notes.hidden,
+#tape.hidden,
+#tape-ask.hidden {
+  display: none;
+}
+#tape p {
+  margin: 0 0 6px;
+  width: 256px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: bold 12px 'Courier New', monospace;
+  color: #e9e2cf;
+}
+#tape iframe {
+  display: block;
+  border: 0;
+}
+#tape-ask {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  z-index: 30;
+  width: min(460px, 86vw);
+  padding: 20px 24px;
+  background: #e9e2cf;
+  color: #2a2420;
+  font-family: 'Courier New', monospace;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45);
+}
+#tape-ask h2 {
+  margin: 0 0 6px;
+  letter-spacing: 0.12em;
+}
+#tape-ask p {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+#tape-ask .or {
+  margin-top: 18px;
+}
+#tape-ask button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#tape-ask .error {
+  color: #9c2f22;
+  min-height: 1.2em;
+}
+#tape-ask input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  font: inherit;
+  border: 2px solid #2a2420;
+  background: #fffaf0;
+  margin-bottom: 8px;
+}
+#tape-ask button {
+  font: inherit;
+  font-weight: bold;
+  padding: 8px 14px;
+  margin-right: 8px;
+  border: 0;
+  background: #2a2420;
+  color: #e9e2cf;
+  cursor: pointer;
+}
+
+/* il foglietto accanto alla mappa di carta: soffiate e legenda */
+#map-notes {
+  position: fixed;
+  left: 3vw;
+  top: 50%;
+  transform: translateY(-50%) rotate(-1deg);
+  width: min(330px, 27vw);
+  max-height: 84vh;
+  overflow: hidden;
+  padding: 14px 18px;
+  background: #ede3c4;
+  color: #221c18;
+  font: bold 15px/1.3 'Courier New', monospace;
+  box-shadow: 5px 7px 0 rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+#map-notes h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+#map-notes p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+#map-notes i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px 0 2px;
+  border: 1px solid #221c18;
+  vertical-align: -1px;
+}
+.tips {
+  list-style: none;
+  margin: 6px 0 10px;
+  padding: 0;
+  text-align: left;
+}
+.tips li {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.tips b {
+  flex: none;
+  width: 24px;
+  height: 26px;
+  background: #c71f1a;
+  color: #fff;
+  text-align: center;
+  line-height: 26px;
+}
+.tips small {
+  display: block;
+  font-size: 12px;
+  font-weight: normal;
+}
+.hot {
+  color: #c71f1a;
+}
+#lobby .tips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 24px;
+}
+#lobby .hot {
+  color: #ff8a7a;
+}
+
+/* al massimo tre scritte insieme: le più vecchie lasciano il posto */
+#toasts p:nth-last-child(n + 4) {
+  display: none;
 }

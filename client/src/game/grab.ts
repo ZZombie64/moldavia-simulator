@@ -30,7 +30,7 @@ export interface GrabEvents {
   /** urto abbastanza forte da sentirsi: speed in m/s */
   impact(pos: THREE.Vector3, speed: number): void;
   /** l'oggetto mollato si è fermato: è di nuovo a terra nel mondo */
-  settled(id: string, pos: THREE.Vector3): void;
+  settled(id: string, pos: THREE.Vector3, rot: THREE.Quaternion): void;
   /** la presa è saltata (incastrato o troppo lontano) */
   lost(id: string): void;
 }
@@ -133,6 +133,16 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
       }
       return out;
     },
+    /** posizione e rotazione di ciò che si trascina, per gli altri giocatori */
+    get heldPose() {
+      if (!held) return undefined;
+      const p = held.mesh.position,
+        q = held.mesh.quaternion;
+      return {
+        pos: [p.x, p.y, p.z] as [number, number, number],
+        rot: [q.x, q.y, q.z, q.w] as [number, number, number, number],
+      };
+    },
     /** posizione attuale di ciò che si trascina */
     get heldPos() {
       return held?.mesh.position ?? null;
@@ -230,8 +240,9 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
           loose.splice(i, 1);
           const pos = b.mesh.position.clone();
           if (pos.y < -5) pos.y = 0;
+          const rot = b.mesh.quaternion.clone();
           remove(b);
-          ev.settled(b.id, pos);
+          ev.settled(b.id, pos, rot);
         }
       }
     },

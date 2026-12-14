@@ -1,27 +1,37 @@
 import * as THREE from 'three';
 import { ITEMS, rollApartment, type GangState, upgradeLevel } from '@game/shared';
+import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
 import type { City } from '../world/city';
 import type { ApartmentInfo } from '../world/apartment';
+import { buildingNumber, doorNumber } from '../world/plan';
 
 // La mappa del quartiere disegnata a mano: la stessa pianta sta sulla lavagna del garage e sulla
 // mappa di carta che si tira fuori con M. Pianta fissa (viali, palazzi, garage) e segni che
 // cambiano: dove sei, i compagni, le case delle soffiate, la milizia.
-// Piano locale XY: x = est, y = nord (−z del mondo); la mappa è larga `size`.
+// I palazzi hanno lo stesso numero che portano scritto sui muri; le soffiate una lettera, spiegata
+// nell'elenco accanto. Piano locale XY: x = est, y = nord (−z del mondo); la mappa è larga `size`.
 
-const PAPER: RGB = [0.86, 0.8, 0.62];
-const PENCIL: RGB = [0.66, 0.63, 0.56];
-const BLOCK: RGB = [0.42, 0.37, 0.3];
-const OPEN: RGB = [0.24, 0.2, 0.17];
-const RED: RGB = [0.75, 0.15, 0.12];
-const BLUE: RGB = [0.15, 0.25, 0.7];
+const PAPER: RGB = [0.93, 0.89, 0.76];
+const YARD: RGB = [0.72, 0.79, 0.58];
+const ROAD: RGB = [0.97, 0.95, 0.88];
+const EDGE: RGB = [0.58, 0.54, 0.46];
+const BLOCK: RGB = [0.5, 0.47, 0.44];
+const OPEN: RGB = [0.85, 0.5, 0.16];
+const SHED: RGB = [0.66, 0.66, 0.6];
+const INK: RGB = [0.1, 0.1, 0.13];
+const RED: RGB = [0.78, 0.12, 0.1];
+const BLUE: RGB = [0.1, 0.25, 0.85];
+const CAR: RGB = [0.55, 0.2, 0.65];
 
 export interface MapMarks {
   self?: { x: number; z: number; yaw: number };
   mates: { x: number; z: number; color: RGB }[];
   cops: { x: number; z: number }[];
-  /** appartamenti segnati dalle soffiate */
+  /** la macchina della banda */
+  car?: { x: number; z: number; yaw: number };
+  /** porte degli appartamenti delle soffiate, nell'ordine delle lettere */
   tips: THREE.Vector3[];
 }
 
@@ -29,19 +39,49 @@ export interface MapMarks {
 export function tipsFor(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
   const n = [1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1;
   return apartments
+    .filter((a) => !gang.sealed?.[a.id])
     .map((a) => {
       const roll = rollApartment(lootSeed, a.id);
       const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
-      return { apt: a, value, kinds: roll.items.map((i) => i.kind) };
+      return { apt: a, value, kinds: roll.items.map((i) => i.kind), resident: roll.resident, awake: roll.awake };
     })
     .sort((a, b) => b.value - a.value)
     .slice(0, n);
 }
 
-/** «a4-2-L» → «palazzo 4, 3° piano, a sinistra» */
+export type Tip = ReturnType<typeof tipsFor>[number];
+
+/** la lettera della soffiata, uguale sulla mappa e nell'elenco */
+export const tipLetter = (i: number) => 'ABCDEFGH'[i] ?? '';
+
+/** «a4-2-L» → «palazzo 7, int. 5 (3° piano, a sinistra)»: i numeri sono quelli scritti su muri e porte */
 export function aptName(id: string) {
   const [, b, f, s] = /^a(\d+)-(\d+)-([LR])$/.exec(id) ?? [];
-  return `palazzo ${b}, ${f === '0' ? 'piano terra' : `${Number(f) + 1}° piano`}, ${s === 'L' ? 'a sinistra' : 'a destra'}`;
+  const floor = Number(f);
+  return `palazzo ${buildingNumber(Number(b))}, int. ${doorNumber(floor, s === 'L' ? -1 : 1)} (${floor ? `${floor}° piano` : 'piano terra'}, a ${s === 'L' ? 'sinistra' : 'destra'})`;
+}
+
+const RESIDENT_NAME = { nonna: 'la nonna', nonno: 'il nonno', ubriaco: 'un ubriaco' } as const;
+/** L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla mappa di carta. */
+export function tipsHtml(tips: Tip[], gang: GangState) {
+  const full = upgradeLevel(gang, 'soffiate') >= 2;
+  const li = tips.map((t, i) => {
+    const stuff = full ? `${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')} · ` : '';
+    const who = t.resident
+      ? `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`
+      : 'vuoto, sono in dacia';
+    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${t.apt.balcony ? ' · col balcone' : ''}</small></span></li>`;
+  });
+  const hot = Object.entries(gang.hot ?? {})
+    .filter(([, n]) => n > 0)
+    .map(([b]) => buildingNumber(Number(b)))
+    .sort((a, b) => a - b);
+  const sealed = Object.entries(gang.sealed ?? {}).map(([a, n]) => `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? 'ancora 1 notte' : `ancora ${n} notti`})`);
+  return (
+    `<ul class="tips">${li.join('')}</ul>` +
+    (hot.length ? `<p class="hot">Vicini ancora svegli: palazzo ${hot.join(', ')}</p>` : '') +
+    (sealed.length ? `<p class="hot">Sigilli della milizia: ${sealed.join('; ')}</p>` : '')
+  );
 }
 
 export function createMapModel(city: City, size: number, opts: { overlay: boolean }) {
@@ -65,26 +105,49 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
     batch.box(u, v, lay * depth, w * k, d * k, depth || 0.001, c, [0, 0, rot]);
   };
 
-  // la carta, con un bordo un po' più scuro
-  const [pw] = [size * 1.06];
-  batch.box(0, 0, 0, pw + 0.02 * size, pw + 0.02 * size, depth || 0.001, [0.62, 0.55, 0.4]);
+  const text = (x: number, z: number, n: number | string, h: number, c: RGB, lay: number) => {
+    for (const r of digitRects(n)) rect(x + r.u * h, z - r.v * h, r.w * h, r.h * h, c, lay);
+  };
+
+  // la carta, col bordo; i cortili verdi e i viali chiari fra due righe scure
+  const pw = size * 1.06;
+  batch.box(0, 0, 0, pw + 0.02 * size, pw + 0.02 * size, depth || 0.001, [0.45, 0.38, 0.26]);
   batch.box(0, 0, depth, pw, pw, depth || 0.001, PAPER);
+  const full = plan.half * 2;
+  rect(0, 0, full, full, YARD, 2);
   for (const r of plan.roads) {
-    rect(0, r, plan.half * 2, 10, PENCIL, 2);
-    rect(r, 0, 10, plan.half * 2, PENCIL, 2);
+    rect(0, r, full, 16, EDGE, 3);
+    rect(r, 0, 16, full, EDGE, 3);
   }
-  for (const b of plan.buildings)
-    rect(b.x, b.z, b.w, b.d, b.garage ? [0.6, 0.58, 0.55] : b.open ? OPEN : BLOCK, 3);
-  // il garage della banda: un quadrato rosso con la croce
-  const base = plan.buildings.find((b) => b.base)!;
-  rect(city.baseDoor.out.x, base.z, 12, 12, RED, 4);
-  rect(city.baseDoor.out.x, base.z, 8, 8, PAPER, 5);
-  rect(city.baseDoor.out.x, base.z, 9, 2, RED, 6, Math.PI / 4);
-  rect(city.baseDoor.out.x, base.z, 9, 2, RED, 6, -Math.PI / 4);
-  // portoni da cui si entra: un trattino scuro
-  for (const s of city.stairwells) rect(s.x, s.z + s.fz + 1.5, 3, 3, [0.2, 0.17, 0.15], 4);
+  for (const r of plan.roads) {
+    rect(0, r, full, 13, ROAD, 4);
+    rect(r, 0, 13, full, ROAD, 4);
+  }
+  // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
+  for (const b of plan.buildings) {
+    if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5);
+    rect(b.x, b.z, b.w, b.d, b.garage ? SHED : b.open ? OPEN : BLOCK, 6);
+  }
+  const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
+  for (const s of wells) rect(s.x, s.z + s.fz + 1, 5, 5, INK, 7);
+  // il numero su un cartellino chiaro, più grande del palazzo: si deve leggere a colpo d'occhio
+  for (const b of plan.buildings) {
+    if (!b.num) continue;
+    // sulla lavagna si guarda da più lontano
+    const h = opts.overlay ? 15 : 20;
+    const w = digitsWidth(b.num) * h + 7;
+    rect(b.x, b.z, w + 2.5, h + 8.5, INK, 8);
+    rect(b.x, b.z, w, h + 6, PAPER, 9);
+    text(b.x, b.z, b.num, h, INK, 10);
+  }
+  // la base: una casetta rossa davanti alla porta del garage
+  const hx = city.baseDoor.out.x,
+    hz = city.baseDoor.out.z + (city.baseDoor.out.z > city.baseDoor.in.z ? 8 : -8);
+  rect(hx, hz - 4, 12.5, 12.5, RED, 8, Math.PI / 4);
+  rect(hx, hz + 2, 13, 11, RED, 8);
+  rect(hx, hz + 4, 4.5, 7, PAPER, 9);
   // il chiosco
-  rect(plan.kiosk.x, plan.kiosk.z, 5, 5, [0.25, 0.5, 0.3], 4);
+  rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
   if (opts.overlay) {
     // pollici che tengono la carta
     const skin: RGB = [0.85, 0.62, 0.5];
@@ -114,8 +177,15 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
     (arrow.material as THREE.ShaderMaterial).depthTest = false;
     (arrow.material as THREE.ShaderMaterial).uniforms.uNight = { value: 1 };
   }
-  const mz = 8 * depth + 0.002;
-  group.add(marks, arrow);
+  const mz = 11 * depth + 0.002;
+  // i cartellini con la lettera delle soffiate e la macchina: rettangoli
+  const MAX_TAGS = 130;
+  const tagGeo = new THREE.BoxGeometry(1, 1, 1);
+  const tags = new THREE.InstancedMesh(tagGeo, markMat, MAX_TAGS);
+  tags.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_TAGS * 3), 3);
+  // i segni si spostano: niente scarto col volume calcolato la prima volta
+  marks.frustumCulled = tags.frustumCulled = false;
+  group.add(tags, marks, arrow);
   const tmp = new THREE.Object3D();
   const col = new THREE.Color();
 
@@ -124,6 +194,7 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
     paper.children.forEach((o, i) => (o.renderOrder = 1000 + i));
     arrow.renderOrder = 1100;
     marks.renderOrder = 1099;
+    tags.renderOrder = 1098;
   }
 
   return {
@@ -141,14 +212,48 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
         marks.setColorAt(n, col.setRGB(...c));
         n++;
       };
-      // le soffiate: cerchiate a penna rossa (un anello: rosso e carta)
-      for (const p of m.tips) {
-        put(p.x, p.z, 5, RED);
-        put(p.x, p.z, 3.4, PAPER);
-        put(p.x, p.z, 1.6, RED);
+      let q = 0;
+      const tag = (x: number, z: number, w: number, h: number, c: RGB, lay: number, rot = 0) => {
+        if (q >= MAX_TAGS) return;
+        const [u, v] = P(x, z);
+        tmp.position.set(u, v, mz + lay * 0.0015);
+        tmp.rotation.set(0, 0, rot);
+        tmp.scale.set(w * k, h * k, 0.001);
+        tmp.updateMatrix();
+        tags.setMatrixAt(q, tmp.matrix);
+        tags.setColorAt(q, col.setRGB(...c));
+        q++;
+      };
+      // le soffiate: cartellini rossi con la lettera, in fila davanti al portone giusto
+      const rows = new Map<number, number[]>();
+      m.tips.forEach((p, i) => {
+        const near = wells.map((s) => Math.hypot(s.x - p.x, s.z - p.z));
+        const s = near.indexOf(Math.min(...near));
+        rows.set(s, [...(rows.get(s) ?? []), i]);
+      });
+      for (const [si, list] of rows) {
+        const s = wells[si]!;
+        list.forEach((i, j) => {
+          const inRow = Math.min(4, list.length - Math.floor(j / 4) * 4);
+          const x = s.x + ((j % 4) - (inRow - 1) / 2) * 15;
+          const z = s.z + s.fz + 15 + Math.floor(j / 4) * 18;
+          tag(x, z, 13.5, 16.5, PAPER, 0);
+          tag(x, z, 12, 15, RED, 1);
+          for (const r of digitRects(tipLetter(i))) tag(x + r.u * 11, z - r.v * 11, r.w * 11, r.h * 11, PAPER, 2);
+        });
       }
-      for (const c of m.cops) put(c.x, c.z, 3 + Math.sin(t * 8) * 0.6, BLUE);
-      for (const p of m.mates) put(p.x, p.z, 3.2, p.color);
+      if (m.car) {
+        tag(m.car.x, m.car.z, 8, 13, PAPER, 0, m.car.yaw);
+        tag(m.car.x, m.car.z, 6, 11, CAR, 1, m.car.yaw);
+      }
+      tags.count = q;
+      tags.instanceMatrix.needsUpdate = true;
+      tags.instanceColor!.needsUpdate = true;
+      for (const c of m.cops) put(c.x, c.z, 5 + Math.sin(t * 8), BLUE);
+      for (const p of m.mates) {
+        put(p.x, p.z, 5.2, INK);
+        put(p.x, p.z, 4.2, p.color);
+      }
       marks.count = n;
       marks.instanceMatrix.needsUpdate = true;
       if (marks.instanceColor) marks.instanceColor.needsUpdate = true;
@@ -158,7 +263,7 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
         arrow.position.set(u, v, mz + 0.001);
         // la punta del cono indica dove guardi (yaw 0 = nord = +y sulla carta)
         arrow.rotation.set(0, 0, m.self.yaw);
-        const s = 4 * k * (1 + Math.sin(t * 6) * 0.15);
+        const s = 6.5 * k * (1 + Math.sin(t * 6) * 0.15);
         arrow.scale.set(s, s, 0.002);
       }
     },

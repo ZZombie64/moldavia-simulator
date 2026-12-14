@@ -1,26 +1,48 @@
 import {
   TICK_RATE,
   WS_PATH,
+  trapKey,
   type ClientMessage,
+  type Held,
   type ItemKind,
   type LobbyState,
   type ServerMessage,
   type Vec3,
   type WorldState,
 } from '@game/shared';
+import type { Weapon } from '@game/shared';
 import type { Session } from './session';
 
 type Handler = (msg: ServerMessage) => void;
 
 export interface Net {
   selfId: string;
+  /** per le richieste HTTP (caricare una cassetta) */
+  key: string;
   lobby: LobbyState;
   world: WorldState;
   send(msg: ClientMessage): void;
-  sendMove(pos: Vec3, yaw: number, carry: ItemKind | null): void;
+  sendMove(
+    pos: Vec3,
+    yaw: number,
+    carry: ItemKind | null,
+    held?: Held,
+    look?: MoveLook,
+  ): void;
   /** riceve ogni messaggio del server (dopo il benvenuto) */
   on(handler: Handler): () => void;
   onClose(cb: () => void): void;
+}
+
+/** il resto che gli altri devono sapere di me */
+export interface MoveLook {
+  crouch?: boolean;
+  torch?: boolean;
+  hidden?: boolean;
+  down?: boolean;
+  weapon?: Weapon;
+  smoke?: boolean;
+  lift?: Vec3;
 }
 
 /** Si collega alla stanza e risolve al benvenuto del server (o fallisce con il suo messaggio). */
@@ -58,14 +80,15 @@ export function connect(session: Session): Promise<Net> {
       if (msg.t === 'welcome') {
         net = {
           selfId: msg.selfId,
+          key: msg.key,
           lobby: msg.lobby,
           world: msg.world,
           send,
-          sendMove(pos, yaw, carry) {
+          sendMove(pos, yaw, carry, held, look) {
             const now = performance.now();
             if (now - lastMove < 1000 / TICK_RATE) return;
             lastMove = now;
-            send({ t: 'move', pos, yaw, carry });
+            send({ t: 'move', pos, yaw, carry, held, ...look });
           },
           on(h) {
             handlers.add(h);
@@ -97,6 +120,37 @@ export function connect(session: Session): Promise<Net> {
           break;
         case 'stashValue':
           net.world.stashValue = msg.value;
+          break;
+        case 'resident':
+          if (msg.level) net.world.residents[msg.apt] = msg.level;
+          else delete net.world.residents[msg.apt];
+          break;
+        case 'trap': {
+          const key = trapKey(msg.apt, msg.n);
+          if (!net.world.sprung.includes(key)) net.world.sprung.push(key);
+          break;
+        }
+        case 'rmode':
+          if (msg.state) net.world.rmode[msg.apt] = msg.state;
+          else delete net.world.rmode[msg.apt];
+          break;
+        case 'disarmed': {
+          const key = trapKey(msg.apt, msg.n);
+          if (!net.world.disarmed.includes(key)) net.world.disarmed.push(key);
+          break;
+        }
+        case 'opened': {
+          const key = `${msg.apt}:${msg.secret}`;
+          if (!net.world.opened.includes(key)) net.world.opened.push(key);
+          break;
+        }
+        case 'phone':
+          if (!net.world.phones.includes(msg.apt)) net.world.phones.push(msg.apt);
+          break;
+        case 'body':
+          if (msg.state) net.world.bodies[msg.body] = msg.state;
+          else delete net.world.bodies[msg.body];
+          break;
       }
       for (const h of handlers) h(msg);
     };
