@@ -31,6 +31,20 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 - Prima di dire che una modifica è fatta: `npm run typecheck` e `npm run build`; per il gameplay, prova in modalità mock
   con due schede. Se tocca le piante o l'arredo delle case, anche `npm run piante`. Prima del commit `npm run format`.
 - Si lavora su un ramo proprio e si apre una pull request verso `main`.
+
+## Prima di ogni commit (obbligatorio per ogni Claude)
+
+1. **Non rovinare il lavoro degli altri.** Rileggi tutto `git diff`: ogni riga tolta o cambiata deve servire a quello che
+   ti è stato chiesto. Se tocchi codice scritto da un altro, guarda con `git log` e `git blame` perché è così e tieni
+   quello che fa. Nei conflitti si tengono tutte e due le modifiche; se non stanno insieme, chiedi alla persona con cui
+   lavori. Mai `git push --force` su rami altrui, né `reset --hard` o `checkout` che buttano modifiche non tue.
+2. **Scrivi il diario.** Una voce in `docs/diario/AAAA-MM-GG-nome-del-ramo.md` (modello in `docs/diario/README.md`): cosa
+   hai fatto, quali parti di altri hai toccato, cosa hai provato e cosa no. All'inizio di un lavoro leggi le ultime voci.
+3. **Passa il controllo:** `npm run controllo`. Claude Code lo lancia da solo a ogni `git commit` e lo ferma se qualcosa
+   non va: si sistema la causa, non si aggira il controllo. Gli avvisi vanno letti anche quando il commit passa.
+
+## Altre regole
+
 - Ogni messaggio fra client e server passa da `shared/src/index.ts`: modificare lì i tipi, mai duplicarli.
 - Il server decide fasi, ruoli, porte, oggetti, allarme, chiamate e arresti; la milizia la simula il client del capo.
   Tutto quello che si vede deve essere uguale per tutti i giocatori. Bottino, serrature e trappole sono deterministici
