@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
-import { BLOCKS, DIRT, GRASS, HALF, ROADS, type Building } from './plan';
+import { BLOCKS, DIRT, GRASS, HALF, roadNet, type Building } from './plan';
 
 // Il terreno: piatto dove serve (viali, marciapiedi, palazzi, vialetti, giostre, parcheggi), mosso
 // dappertutto altrove. Ogni cortile ha due angoli arredati su un terrapieno o in una conca, il prato fa
@@ -10,8 +10,8 @@ import { BLOCKS, DIRT, GRASS, HALF, ROADS, type Building } from './plan';
 
 /** larghezza dei raccordi fra piatto e mosso (m) */
 const BLEND = 6;
-/** mezza larghezza piatta dei viali: asfalto, marciapiede, siepe, banchi del mercato */
-const ROAD_FLAT = 10.8;
+/** quanto resta piatto oltre il marciapiede: siepe, banchi del mercato */
+const ROADSIDE = 3.3;
 /** quota dei due angoli arredati [nord-ovest, sud-est] di ogni isolato, nell'ordine di THEMES */
 const PADS: [number, number][] = [
   [1.5, -1],
@@ -40,14 +40,11 @@ export function createHeight(buildings: Building[]): HeightAt {
   return (x, z) => {
     const ax = Math.abs(x),
       az = Math.abs(z);
-    let flat = 1;
-    for (const r of ROADS) {
-      flat = Math.min(flat, smooth((Math.abs(x - r) - ROAD_FLAT) / BLEND));
-      flat = Math.min(flat, smooth((Math.abs(z - r) - ROAD_FLAT) / BLEND));
-      if (flat === 0) return 0;
-    }
-    // oltre i viali di fuori: la scarpata
-    if (ax > 140 || az > 140) return flat * 2.4 * smooth((Math.max(ax, az) - 149) / 11);
+    let flat = smooth((roadNet.fromEdge(x, z, ROADSIDE + BLEND) - ROADSIDE) / BLEND);
+    if (flat === 0) return 0;
+    // l'ultima fascia, venti metri: la scarpata
+    const rim = HALF - Math.max(ax, az);
+    if (rim < 20) return flat * 2.4 * smooth((11 - rim) / 11);
     // l'incrocio grande col mercato, il chiosco e le angurie
     flat *= smooth((Math.hypot(x, z) - 23) / BLEND);
     for (const b of buildings) {

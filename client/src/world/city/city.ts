@@ -11,7 +11,8 @@ import { buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, type BuildContext } from '../context';
 import { buildCourtyard } from './courtyards';
 import type { Physics } from '../physics';
-import { BLOCKS, HALF, ROADS, buildingNumber, entrances, layout, openTonight } from './plan';
+import { BLOCKS, HALF, roadNet, buildingNumber, entrances, layout, openTonight } from './plan';
+import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { buildTerrain, createHeight } from './terrain';
 
@@ -44,7 +45,9 @@ export interface City {
   /** per la mappa: pianta di palazzi e garage, viali, chiosco */
   plan: {
     half: number;
-    roads: number[];
+    roads: RoadNet;
+    /** il centro di ogni cortile */
+    courts: { x: number; z: number }[];
     buildings: {
       x: number;
       z: number;
@@ -220,7 +223,8 @@ export function buildCity(seed: number, phys: Physics): City {
     wardrobePoint: toWorld(...POINTS.wardrobe),
     plan: {
       half: HALF,
-      roads: ROADS,
+      roads: roadNet,
+      courts: BLOCKS.flatMap((x) => BLOCKS.map((z) => ({ x, z }))),
       buildings: planBuildings,
       kiosk: new THREE.Vector3(-11, 0, 11),
       stalls,

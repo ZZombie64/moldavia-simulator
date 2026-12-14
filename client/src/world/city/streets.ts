@@ -3,7 +3,7 @@ import { stampAsset, type AssetOpts } from '../../assets';
 import { CAR_COLORS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
 import { solid, type BuildContext } from '../context';
-import { ASPHALT, BLOCKS, HALF, ROADS, SIDEWALK } from './plan';
+import { ASPHALT, AXES, BLOCKS, HALF, SIDEWALK } from './plan';
 
 // Viali, marciapiedi, lampioni, macchine parcheggiate, mercatini e fermate.
 
@@ -35,13 +35,13 @@ export function tree(ctx: BuildContext, x: number, z: number, rnd: () => number)
 
 export function buildStreets(ctx: BuildContext, rnd: () => number) {
   // viali d'asfalto con marciapiedi rialzati (il prato sta in terrain.ts)
-  for (const r of ROADS) {
+  for (const r of AXES) {
     // l'asfalto è uno strato piatto sopra il prato (che si gonfia): layer decal, uno sopra l'altro
     // agli incroci con un centimetro di stacco; strisce e buche un altro centimetro sopra
     ctx.decal.box(0, 0.02, r, HALF * 2, 0.04, 10, ASPHALT);
     ctx.decal.box(r, 0.03, 0, 10, 0.04, HALF * 2, ASPHALT);
     // marciapiedi rialzati (l'autostep li sale), interrotti agli incroci
-    const cuts = [-HALF, ...ROADS.flatMap((o) => [o - 7.5, o + 7.5]), HALF].sort((a, b) => a - b);
+    const cuts = [-HALF, ...AXES.flatMap((o) => [o - 7.5, o + 7.5]), HALF].sort((a, b) => a - b);
     for (let i = 0; i < cuts.length - 1; i += 2) {
       const a = cuts[i]!,
         b = cuts[i + 1]!;
@@ -53,7 +53,7 @@ export function buildStreets(ctx: BuildContext, rnd: () => number) {
     }
     // mezzeria tratteggiata e buche
     for (let t = -HALF; t < HALF; t += 6) {
-      if (ROADS.some((o) => Math.abs(o - t) < 6)) continue;
+      if (AXES.some((o) => Math.abs(o - t) < 6)) continue;
       ctx.decal.box(t, 0.045, r, 2.5, 0.01, 0.15, [0.75, 0.72, 0.6]);
       ctx.decal.box(r, 0.058, t, 0.15, 0.01, 2.5, [0.75, 0.72, 0.6]);
       if (rnd() < 0.25)
@@ -70,8 +70,8 @@ export function buildStreets(ctx: BuildContext, rnd: () => number) {
     }
   }
   // strisce pedonali agli incroci
-  for (const rx of ROADS)
-    for (const rz of ROADS)
+  for (const rx of AXES)
+    for (const rz of AXES)
       for (let k = -2; k <= 2; k++) {
         ctx.decal.box(rx + k * 1.2, 0.062, rz + 8, 0.6, 0.01, 3, [0.8, 0.78, 0.7]);
         ctx.decal.box(rx + 8, 0.062, rz + k * 1.2, 3, 0.01, 0.6, [0.8, 0.78, 0.7]);
@@ -81,10 +81,10 @@ export function buildStreets(ctx: BuildContext, rnd: () => number) {
     stampAsset(ctx, 'lampione', x, 0, z, Math.atan2(-dirZ, dirX), {
       variant: rnd() < 0.25 ? 'rotto' : 'acceso',
     });
-  for (const r of ROADS)
+  for (const r of AXES)
     for (let t = -HALF + 10; t < HALF; t += 24) {
       const side = Math.round((t + HALF) / 24) % 2 ? 1 : -1;
-      if (ROADS.some((o) => Math.abs(o - t) < 8)) continue;
+      if (AXES.some((o) => Math.abs(o - t) < 8)) continue;
       lamp(t, r + side * 6.5, 0, -side);
       lamp(r + side * 6.5, t + 12, -side, 0);
       // macchine parcheggiate lungo il marciapiede
@@ -185,10 +185,10 @@ export function buildDressing(
       put('bicicletta', cx + 2.6, cz + 18, Math.PI / 2);
     }
   // --- siepi lungo i marciapiedi, dove non c'è un palazzo
-  for (const r of ROADS)
+  for (const r of AXES)
     for (const s of [-1, 1])
       for (let t = -HALF + 3; t < HALF - 3; t += 1.3) {
-        if (ROADS.some((o) => Math.abs(o - t) < 12)) continue;
+        if (AXES.some((o) => Math.abs(o - t) < 12)) continue;
         if (rnd() < 0.25) continue;
         for (const [x, z] of [
           [t, r + s * 8.6],

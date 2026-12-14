@@ -94,20 +94,21 @@ tante copie**.
 
 ## Cosa c'è legato alla griglia nel codice
 
-È la parte difficile: molti file danno per scontati viali dritti e quattro cortili.
+Le strade sono già sistemate: si scrivono in `ROADS`, dentro `plan.ts`, come linee anche storte, e milizia, traffico,
+passanti, terreno e mappa di carta le leggono da `roadNet` (`world/city/roads.ts`). Incroci, uscite e curve li trova lui; i
+giri delle auto di passaggio sono in `TRAFFIC`. Resta questo:
 
-| File                                                | Cosa dà per scontato                                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `client/src/world/city/plan.ts`                     | `ROADS`, `BLOCKS`, `HALF`; i numeri dei palazzi escono da una formula su gruppi di quattro |
-| `world/city/streets.ts`                             | strade come scatole dritte; fermate, siepi e lampioni lungo gli assi                       |
-| `world/city/terrain.ts`                             | il piatto sotto le strade, le piazzole e la scarpata calcolati dagli assi                  |
-| `world/city/courtyards.ts`                          | un solo cortile, ripetuto                                                                  |
-| `world/city/building.ts`, `inBuilding` in `city.ts` | palazzi mai girati                                                                         |
-| `world/nav.ts`                                      | griglia fissa a 163 m; un palazzo girato bloccherebbe tutto il rettangolo che lo contiene  |
-| `npc/militia.ts`                                    | **una copia sua di `ROADS`**; dove parcheggia, da dove arriva e gli incroci in cui cerca   |
-| `npc/life.ts`                                       | cortili scritti a mano (±70); auto, filobus e passanti vanno solo dritti                   |
-| `game/mapModel.ts`                                  | la mappa di carta disegna i viali come strisce dritte                                      |
-| `scripts/controlla-piante.ts`                       | usa `layout()` per provare le case                                                         |
+| File                                                | Cosa dà per scontato                                                                                                                         |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client/src/world/city/plan.ts`                     | i cortili (`BLOCKS`); i numeri dei palazzi escono da una formula su gruppi di quattro                                                        |
+| `world/city/streets.ts`                             | **disegna ancora le strade dritte** (`AXES`): asfalto, marciapiedi, siepi, lampioni, fermate                                                 |
+| `world/city/terrain.ts`                             | le piazzole e i vialetti dei quattro cortili, l'incrocio grande; la scarpata uguale sui quattro lati                                         |
+| `world/city/courtyards.ts`                          | un solo cortile, ripetuto                                                                                                                    |
+| `world/city/building.ts`, `inBuilding` in `city.ts` | palazzi mai girati                                                                                                                           |
+| `world/nav.ts`                                      | un palazzo girato bloccherebbe tutto il rettangolo che lo contiene; le macchine della milizia tagliano sull'erba invece di seguire l'asfalto |
+| `npc/life.ts`                                       | in ogni cortile panchine, domino e altalena nello stesso punto                                                                               |
+| `game/mapModel.ts`                                  | i palazzi mai girati                                                                                                                         |
+| `scripts/controlla-piante.ts`                       | usa `layout()` per provare le case                                                                                                           |
 
 Da tenere fermo:
 
@@ -123,8 +124,7 @@ Da tenere fermo:
 
 Un ramo e una pull request per riga. Il gioco deve funzionare dopo ognuna.
 
-1. **Strade come elenco di linee, con la mappa di oggi.** `plan.ts` dà strade, incroci e uscite; milizia, traffico, terreno e
-   mappa di carta li chiedono a lui. Alla fine si deve vedere **tutto come prima**: così si sa che niente si è rotto.
+1. **Strade come elenco di linee, con la mappa di oggi.** Fatto: la città è rimasta identica.
 2. **Palazzi con nome, numero e angolo** scritti nei dati, navigazione compresa. Ancora la mappa di oggi.
 3. **La pianta nuova**: strade curve, stradine, terreno, cortili diversi, bordo.
 4. **Edifici da usare**, chiusi, coi loro punti.
@@ -135,6 +135,7 @@ I [modelli](modelli.md) si possono fare **intanto**, senza aspettare il codice d
 
 ## Prima di dire che è fatto
 
+- Se la mappa **non** deve cambiare: `npx tsx scripts/impronta-citta.ts uscita.json` prima e dopo, e i numeri sono uguali.
 - `node scripts/pianta-citta.mjs`, `npm run piante`, `npm run typecheck`, `npm run build`, `npm run controllo`.
 - Due schede: stessa città, stesse auto, stessi palazzi aperti.
 - Dal garage a ognuno dei sei palazzi **in macchina fino al portone**, e ritorno col baule pieno.

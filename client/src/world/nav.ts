@@ -76,7 +76,7 @@ export function createNav(city: City, phys: Physics) {
 
   // ---- fuori: griglia A* attorno ai palazzi ----
   const CELL = 1.5;
-  const HALF = 163;
+  const HALF = city.plan.half + 3;
   const GN = Math.ceil((HALF * 2) / CELL);
   const blocked = new Uint8Array(GN * GN);
   /**
