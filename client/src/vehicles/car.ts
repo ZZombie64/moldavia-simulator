@@ -47,8 +47,8 @@ const DECK = -1.3;
 const REST = 0.42;
 const RADIUS = WHEEL_R;
 /** attacco delle sospensioni: a riposo, un po' carica, la ruota tocca terra */
-/** molle: rigidezza per kg (Rapier la moltiplica per la massa), ~1.2 Hz come una vecchia berlina */
-const STIFF = 11;
+/** molle: rigidezza per kg (Rapier la moltiplica per la massa), ~1 Hz: morbide, da berlinone carico */
+const STIFF = 9;
 /** quanto il peso schiaccia le molle a riposo */
 const SAG = 9.81 / (4 * STIFF);
 const WHEEL_Y = -BODY_Y + RADIUS + REST - SAG;
@@ -67,7 +67,11 @@ const LID_OPEN = 1.15;
 /** cuscino di ogni posto (0 = guida, a sinistra) */
 const SEATS = GANG_SEATS.map(([x, y, z]) => new THREE.Vector3(x, y - BODY_Y, z));
 const EYE = 0.71;
-const MASS = 1350;
+/**
+ * Pesante (docs/auto/README.md, punto 7): misurata a tempo simulato, 0–50 in 6,2 s, da 79 km/h si ferma
+ * in 40 m, a 70 con lo sterzo tutto si piega di 7°, nelle curve estreme resta sotto i 10° (ROLL_STOP)
+ */
+const MASS = 1600;
 // motore da 1.2 litri e cambio a 4 marce
 const IDLE = 850;
 const REDLINE = 5800;
@@ -75,8 +79,8 @@ const GEARS = [3.67, 2.1, 1.36, 1.0];
 const REVERSE = 3.5;
 const FINAL = 4.1;
 const EFF = 0.85;
-/** coppia (Nm) ai giri: il massimo a metà, poco sotto e in alto */
-const torqueAt = (rpm: number) => Math.max(55, 112 * (1 - ((rpm - 3400) / 4300) ** 2));
+/** coppia (Nm) ai giri: il massimo a metà, poco sotto e in alto (più alta col peso nuovo) */
+const torqueAt = (rpm: number) => Math.max(55, 122 * (1 - ((rpm - 3400) / 4300) ** 2));
 const BRAKE = 38;
 /**
  * L'Autista al volante: il cambio fa da solo (shiftAuto) e il motore tira di più. Giri a cui sale e
@@ -99,8 +103,14 @@ const GEAR_NAMES: Record<number, string> = { [-1]: 'R', 0: 'N', 1: '1', 2: '2', 
 /** resistenza dell'aria (N per (m/s)²) e delle gomme (N) */
 const DRAG = 1.05;
 const ROLL = 170;
-/** barre antirollio (N per metro di differenza fra le sospensioni) */
-const ANTIROLL = [7000, 4500];
+/** barre antirollio (N per metro di differenza fra le sospensioni): morbide, si piega in curva */
+const ANTIROLL = [4200, 2700];
+/**
+ * Tampone del rollio: oltre SOFT radianti la scocca trova il fine corsa (molle a pacco, fianco della gomma) e
+ * non si piega più di tanto, anche quando la ruota di dentro si alza e le barre non lavorano. Così si inclina
+ * nelle curve vere e resta sotto i 10° in quelle estreme; un ribaltamento vero (oltre i 35°) resta possibile.
+ */
+const ROLL_STOP = { soft: 0.14, k: 500000, damp: 16000 };
 const SEND_MS = 50;
 
 /** la carrozzeria dalla libreria, di una delle vernici */
@@ -245,8 +255,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         .setMassProperties(
           MASS,
           { x: -fx + (AXLE.front + AXLE.rear) / 2, y: -0.07, z: 0 }, // a metà fra gli assi, alto
-          // inerzia di una scatola di 1350 kg, un po' di più attorno a y: entra in curva pigra
-          { x: 420, y: 2600, z: 2100 },
+          // inerzia della scatola di prima (1350 kg) scalata sulla massa, un po' di più attorno a y:
+          // entra in curva pigra
+          { x: 420 * (MASS / 1350), y: 2600 * (MASS / 1350), z: 2100 * (MASS / 1350) },
           { x: 0, y: 0, z: 0, w: 1 },
         )
         .setFriction(0.5),
@@ -279,10 +290,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         REST,
         RADIUS,
       );
-      // morbida e poco smorzata, da berlinone: si siede in frenata, si piega in curva, ondeggia
+      // morbida e poco smorzata, da berlinone: si siede in frenata, si piega in curva, ondeggia una
+      // volta e si ferma
       vc.setWheelSuspensionStiffness(i, STIFF);
-      vc.setWheelSuspensionCompression(i, 1.9);
-      vc.setWheelSuspensionRelaxation(i, 2.5);
+      vc.setWheelSuspensionCompression(i, 1.3);
+      vc.setWheelSuspensionRelaxation(i, 1.5);
       vc.setWheelMaxSuspensionTravel(i, 0.32);
       vc.setWheelMaxSuspensionForce(i, 1e5);
       vc.setWheelFrictionSlip(i, w.front ? 1.75 : 1.6);
@@ -823,6 +835,20 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
               true,
             );
           }
+        }
+        // fine corsa del rollio: una coppia attorno all'asse lungo della macchina
+        const side3 = new THREE.Vector3(0, 0, 1).applyQuaternion(quat());
+        const rollAng = Math.asin(Math.max(-1, Math.min(1, side3.y)));
+        const touching = WHEELS.filter((_, i) => vc.wheelIsInContact(i)).length;
+        const over = Math.abs(rollAng) - ROLL_STOP.soft;
+        if (over > 0 && touching >= 2 && Math.abs(rollAng) < 0.6) {
+          const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(quat());
+          const av = body.angvel();
+          const rate = av.x * ax.x + av.y * ax.y + av.z * ax.z;
+          // side3.y > 0: il fianco destro (+z) è salito, cioè la macchina ha girato attorno a +x: si
+          // spinge indietro, e si frena la velocità con cui ci va
+          const tq = (Math.sign(rollAng) * ROLL_STOP.k * over - ROLL_STOP.damp * rate) * dt;
+          body.applyTorqueImpulse({ x: ax.x * tq, y: ax.y * tq, z: ax.z * tq }, true);
         }
         // aria e gomme
         const lv = body.linvel();
