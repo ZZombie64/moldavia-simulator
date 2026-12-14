@@ -32,6 +32,7 @@ import { loadModels } from './assets/blender';
 import { loadPupazzo } from './assets/pupazzo';
 import { createCritters } from './render/critters';
 import { initAudio } from './audio/sfx';
+import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
 import { createPhysics } from './world/physics';
 import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
@@ -62,6 +63,9 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const AUTO = new URLSearchParams(location.search).get('auto') as Role | null;
 
 async function main() {
+  // la musica del titolo parte subito, mentre si carica (sfuma entrando nella banda)
+  setVolume(settings.volume);
+  startTitleMusic();
   const [session, phys] = await Promise.all([
     startSession(),
     createPhysics(),
@@ -288,6 +292,7 @@ async function main() {
 
   let joining = false;
   onJoinClick(async () => {
+    fadeOutTitleMusic();
     if (joining) return; // due clic di fila: una connessione sola
     if (net) return showScreen(game ? 'pause' : 'menu');
     setMenuError('');
