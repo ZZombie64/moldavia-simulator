@@ -111,6 +111,8 @@ function handleConnection(ws: WebSocket) {
         return room.buy(self.id, msg.upgrade);
       case 'gear':
         return room.buyGear(self.id, msg.buy);
+      case 'grocery':
+        return room.marketBuy(self.id, msg.buy);
       case 'arm':
         return room.arm(self.id, msg.weapon);
       case 'equip':

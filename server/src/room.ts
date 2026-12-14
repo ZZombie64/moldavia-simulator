@@ -82,6 +82,7 @@ import {
   T,
 } from '@game/shared';
 import { Garage } from './garage.js';
+import { Market } from './market.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
 
 interface Client {
@@ -132,6 +133,8 @@ export class Room {
   };
   /** ponte, saracinesca, luce e radio: le regole stanno in garage.ts */
   private readonly garage: Garage;
+  /** il minimarket Sputnik: le regole stanno in market.ts */
+  private readonly market: Market;
   private lastShout = 0;
   private lastCall = 0;
   private calls = 0;
@@ -167,6 +170,15 @@ export class Room {
       gang: this.gang,
       isDay: () => this.phase === 'lobby',
       people: () => [...this.clients.values()].map((c) => c.state.pos),
+      toast: (text) => this.toast(text),
+      gangChanged: () => {
+        saveGangs();
+        this.broadcastLobby();
+      },
+    });
+    this.market = new Market({
+      gang: this.gang,
+      isDay: () => this.phase === 'lobby',
       toast: (text) => this.toast(text),
       gangChanged: () => {
         saveGangs();
@@ -1103,6 +1115,14 @@ export class Room {
     const [x, y, z] = pos;
     if (x < -2.4 || x > -1.0 || y < 0 || y > 1.4 || Math.abs(z) > 1) return;
     this.setItem(item, { at: 'trunk', pos, rot }, userId);
+  }
+
+  /** qualcuno compra allo Sputnik */
+  marketBuy(userId: string, id: unknown) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested) return;
+    const no = this.market.buy(c.state, id);
+    if (no) send(c.ws, { t: 'error', message: no });
   }
 
   /** qualcuno tocca qualcosa nel garage */

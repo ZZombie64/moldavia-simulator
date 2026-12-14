@@ -231,6 +231,17 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Cabina elettrica, box auto di lamiera (slot `lamiera`)                               | `cabina-elettrica`, `box-lamiera`                      | 🆕                              |
 | Porta da calcio, canestro                                                            | `porta-calcio`, `canestro`                             | 🆕                              |
 
+## Negozi (`catalog/negozi/negozi.ts`)
+
+Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): il guscio si costruisce come i palazzi, dentro e fuori
+usa `bancone-negozio`, `scaffalatura`, `frigo`, `cassetta-frutta`, `lampada-soffitto`, `gabbia-angurie`,
+`panchina`, `bicicletta`, `cassonetto` e `persona` (il cassiere). Un modello del padiglione e uno del cassiere,
+quando ci saranno, prendono il loro posto.
+
+| Asset                                                                 | id                | Stato |
+| --------------------------------------------------------------------- | ----------------- | ----- |
+| Insegna dello Sputnik: lettere rosse accese e il satellite, sul tetto | `insegna-sputnik` | 🆕    |
+
 ## Palazzo
 
 | Asset                                                                                                       | id                   | Stato |

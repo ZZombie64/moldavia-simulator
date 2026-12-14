@@ -1,5 +1,6 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
+import type { GroceryId, Pantry } from './market';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
 import { tl, type Txt } from './lang';
@@ -9,6 +10,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './market';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -282,6 +284,8 @@ export interface GangState {
   gear?: Record<string, Gear>;
   /** vernice della macchina: indice in CAR_PAINTS */
   carPaint?: number;
+  /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */
+  pantry?: Record<string, Pantry>;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -492,6 +496,8 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** all'armadio: compra per sé (vedi offerOf) */
   | { t: 'gear'; buy: string }
+  /** allo Sputnik, di giorno: compra per sé, coi soldi della banda */
+  | { t: 'grocery'; buy: GroceryId }
   /** attrezzi da portare alla cintura */
   | { t: 'equip'; tools: ToolId[] }
   /** di giorno, l'Armato: quale arma si porta stanotte (una sola) */

@@ -3,6 +3,9 @@ import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import { BLOCKS, DIRT, GRASS, HALF, buildingLocal, roadNet, type Building } from './plan';
 
+/** quello che del palazzo conta per il terreno: dove sta e quanto è grande (anche lo Sputnik) */
+export type Footprint = Pick<Building, 'x' | 'z' | 'w' | 'd' | 'yaw'>;
+
 // Il terreno: piatto dove serve (viali, marciapiedi, palazzi, vialetti, giostre, parcheggi), mosso
 // dappertutto altrove. Ogni cortile ha due angoli arredati su un terrapieno o in una conca, il prato fa
 // le sue gobbe e oltre i viali di fuori c'è una scarpata che chiude il quartiere. Solo una formula:
@@ -36,7 +39,7 @@ const away = (x: number, z: number, cx: number, cz: number, hx: number, hz: numb
 
 export type HeightAt = (x: number, z: number) => number;
 
-export function createHeight(buildings: Building[]): HeightAt {
+export function createHeight(buildings: readonly Footprint[]): HeightAt {
   return (x, z) => {
     const ax = Math.abs(x),
       az = Math.abs(z);
@@ -91,7 +94,7 @@ export function buildTerrain(
   ctx: BuildContext,
   batch: StaticBatch,
   heightAt: HeightAt,
-  buildings: Building[],
+  buildings: readonly Footprint[],
 ) {
   const N = (HALF * 2) / CELL;
   const { RAPIER, world } = ctx.phys;

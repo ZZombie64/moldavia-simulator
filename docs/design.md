@@ -117,6 +117,13 @@ Deciso da Phil il 14 dicembre:
 Dettagli [proposta]: verniciare è gratis, dieci colori; ponte e officina solo di giorno, con la macchina vuota e nessuno
 accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare.
 
+### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
+
+Sul viale, accanto al palazzo 7, con la porta sul marciapiede. Alla cassa **Filipp Rotonov**. Si compra di giorno,
+coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5 lei, acquamelone 10 lei**. Di notte è chiuso.
+Cosa fa la roba comprata: [proposta] per ora niente, resta nella spesa di ognuno (`pantry` nella banda). Da decidere
+se si mangia, se cura, se si può tirare.
+
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
 

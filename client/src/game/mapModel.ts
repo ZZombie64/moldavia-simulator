@@ -22,6 +22,8 @@ const OPEN: RGB = [0.85, 0.5, 0.16];
 const SHED: RGB = [0.66, 0.66, 0.6];
 const INK: RGB = [0.1, 0.1, 0.13];
 const RED: RGB = [0.78, 0.12, 0.1];
+/** lo Sputnik, sulla mappa e nella legenda (#268c99) */
+const MARKET_TEAL: RGB = [0.15, 0.55, 0.6];
 const BLUE: RGB = [0.1, 0.25, 0.85];
 const CAR: RGB = [0.55, 0.2, 0.65];
 
@@ -183,6 +185,10 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   rect(hx, hz + 4, 4.5, 7, PAPER, 9);
   // il chiosco
   rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
+  // lo Sputnik: il minimarket, turchese (il rosso è della base), col bordo scuro dei palazzi
+  const m = plan.market;
+  rect(m.x, m.z, m.w + 3, m.d + 3, INK, 5);
+  rect(m.x, m.z, m.w, m.d, MARKET_TEAL, 6);
   if (opts.overlay) {
     // pollici che tengono la carta
     const skin: RGB = [0.85, 0.62, 0.5];
