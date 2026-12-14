@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
 import { C, defineAssets } from '../../kit';
-import { sedan, WHEEL_R } from './berlina';
+import { engine, mattress, rusty, sedan, WHEEL_R } from './berlina';
 
 // Veicoli. Davanti = +x, origine a terra (tranne ruota e volante: origine al mozzo).
 
@@ -26,10 +26,34 @@ export const VEICOLI = defineAssets([
     cat: 'veicoli',
     slots: { carrozzeria: CAR_COLORS[0]! },
     // parcheggiata: con ruote e collisori · in-strada: luci accese a parte (tag "luci")
-    // banda: senza vetri né ruote (girano a parte), materasso sul tetto, tag "fari" e "stop"
+    // banda: senza vetri né ruote (girano a parte), tag "fari", "stop", "baule" e "cofano" (col vano motore);
+    // la ruggine e il materasso sono modelli a parte (berlina-scassata, materasso)
     variants: ['parcheggiata', 'in-strada', 'banda'],
     build(k) {
       sedan(k, k.c.carrozzeria!, k.variant);
+    },
+  },
+  {
+    id: 'berlina-scassata',
+    name: 'Ruggine e ammaccature della berlina della banda',
+    cat: 'veicoli',
+    // sopra la berlina "banda", stesso sistema: si toglie quando la si rivernicia
+    build: rusty,
+  },
+  {
+    id: 'materasso',
+    name: 'Materasso legato sul tetto',
+    cat: 'veicoli',
+    build: mattress,
+  },
+  {
+    id: 'motore',
+    name: 'Motore della berlina',
+    cat: 'veicoli',
+    // di serie (sporco), rifatto, grosso coi due carburatori; origine sul fondo del vano (anchor "motore")
+    variants: ['serie', 'rifatto', 'grosso'],
+    build(k) {
+      engine(k, k.variant);
     },
   },
   {

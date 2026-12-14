@@ -1,5 +1,11 @@
 import * as THREE from 'three';
-import { paintOf, type ClientMessage, type GangState, type GarageState } from '@game/shared';
+import {
+  hasMattress,
+  paintOf,
+  type ClientMessage,
+  type GangState,
+  type GarageState,
+} from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { GangCar } from '../vehicles/car';
 import type { Physics } from '../world/physics';
@@ -28,6 +34,7 @@ export class Garage {
   private state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
   private day = true;
   private paint: number | null = null;
+  private mattress = true;
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
   private readonly lift: CarLift;
@@ -52,6 +59,7 @@ export class Garage {
       act,
       state: () => this.state,
       paint: () => this.paint ?? 0,
+      mattress: () => this.mattress,
     });
   }
 
@@ -74,6 +82,12 @@ export class Garage {
   /** la banda o la fase sono cambiate */
   setGang(gang: GangState, day: boolean) {
     this.day = day;
+    const bed = hasMattress(gang);
+    if (bed !== this.mattress) {
+      this.mattress = bed;
+      this.car.setMattress(bed);
+      this.workshop.refresh();
+    }
     const paint = paintOf(gang);
     if (paint === this.paint) return;
     // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo

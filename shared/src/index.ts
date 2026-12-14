@@ -280,8 +280,10 @@ export interface GangState {
   earned?: number;
   /** borse, attrezzi, armi e vestiti comprati da ognuno */
   gear?: Record<string, Gear>;
-  /** vernice della macchina: indice in CAR_PAINTS */
+  /** vernice della macchina: indice in CAR_PAINTS (0 o niente: scassata) */
   carPaint?: number;
+  /** false: il materasso è stato tolto dal tetto (niente: c'è) */
+  carMattress?: boolean;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */

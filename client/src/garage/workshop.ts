@@ -15,8 +15,10 @@ const RETRY_MS = 400;
 interface WorkshopDeps {
   act: Act;
   state(): GarageState;
-  /** vernice di adesso (indice in CAR_PAINTS) */
+  /** vernice di adesso (indice in CAR_PAINTS; 0 = scassata) */
   paint(): number;
+  /** il materasso è sul tetto */
+  mattress(): boolean;
 }
 
 /** Il pannello dell'officina: la videocamera gira attorno alla macchina sul ponte, a destra il foglio. */
@@ -90,7 +92,7 @@ export class Workshop {
   private onClick(e: MouseEvent) {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { tab, paint, lift } = b.dataset;
+    const { tab, paint, lift, bed } = b.dataset;
     if (tab) {
       this.tab = tab as Tab;
       return this.render();
@@ -99,6 +101,7 @@ export class Workshop {
     this.askedAt = performance.now();
     if (paint !== undefined) this.d.act({ do: 'paint', paint: Number(paint) });
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
+    if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
   }
 
   private render() {
@@ -125,7 +128,16 @@ export class Workshop {
 
   private colors() {
     const now = this.d.paint();
-    return CAR_PAINTS.map(({ name, color }, i) => {
+    // la 0 è la macchina scassata: non si sceglie, si vede solo finché è così
+    const wreck =
+      now === 0
+        ? `<p class="sub">${L(
+            'Adesso è scassata: ruggine, botte e una portiera rossa. Verniciandola torna bella, tutta di un colore.',
+            'Right now it’s a wreck: rust, dents and a red door. Paint it and it comes out nice, all one colour.',
+          )}</p>`
+        : '';
+    const paints = CAR_PAINTS.map(({ name, color }, i) => {
+      if (i === 0) return '';
       const css = `rgb(${color.map((c) => Math.round(c * 255)).join(',')})`;
       const right =
         i === now
@@ -136,6 +148,11 @@ export class Workshop {
         `<span class="swatch" style="background:${css}"></span><b>${name}</b>${right}</div>`
       );
     }).join('');
+    const on = this.d.mattress();
+    const bed =
+      `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof')}</b>` +
+      `<button class="buy" data-bed="1">${on ? L('TOGLI', 'TAKE OFF') : L('RIMETTI', 'PUT BACK')}</button></div>`;
+    return wreck + paints + bed;
   }
 
   /** vuota apposta: gli upgrade dell'auto arrivano dopo (docs/tabella-di-marcia.md) */

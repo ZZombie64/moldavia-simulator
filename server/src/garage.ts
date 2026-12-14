@@ -4,6 +4,7 @@ import {
   LIFT,
   RADIO_STATIONS,
   carOnLift,
+  hasMattress,
   inBase,
   inDoorway,
   liftRotation,
@@ -48,6 +49,8 @@ export class Garage {
         return this.lift(who.pos, a.up === true);
       case 'paint':
         return this.paint(who, a.paint);
+      case 'mattress':
+        return this.mattress(who, a.on === true);
       case 'shutter':
         return this.shutter(who.pos, a.open === true);
       case 'light':
@@ -106,7 +109,8 @@ export class Garage {
 
   private paint(who: { name: string; pos: Vec3 }, paint: number) {
     const { car, gang } = this.host;
-    if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length)) return null;
+    // la 0 è la macchina scassata: non si torna indietro
+    if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length) || paint === 0) return null;
     if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
     if (!carOnLift(car))
       return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
@@ -118,6 +122,33 @@ export class Garage {
           `${who.name} ha ridipinto la macchina: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
           `${who.name} repainted the car: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
         ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** il materasso: si toglie o si rimette, di giorno, con la macchina nel garage */
+  private mattress(who: { name: string; pos: Vec3 }, on: boolean) {
+    const { car, gang } = this.host;
+    if (!inBase(who.pos) || hasMattress(gang) === on) return null;
+    if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
+    if (!inBase(car.pos))
+      return T(() =>
+        L('Prima porta la macchina nel garage', 'First bring the car into the garage'),
+      );
+    gang.carMattress = on;
+    this.host.toast(
+      T(() =>
+        on
+          ? L(
+              `${who.name} ha rimesso il materasso sul tetto`,
+              `${who.name} put the mattress back on the roof`,
+            )
+          : L(
+              `${who.name} ha tolto il materasso dal tetto`,
+              `${who.name} took the mattress off the roof`,
+            ),
       ),
     );
     this.host.gangChanged();

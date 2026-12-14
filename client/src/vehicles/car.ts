@@ -62,8 +62,9 @@ const WHEELS = [
 ];
 /** giri di manovella da tutto chiuso a tutto aperto */
 const CRANK_TURNS = 5;
-/** angolo del coperchio del baule aperto */
+/** angolo del coperchio del baule aperto, e del cofano */
 const LID_OPEN = 1.15;
+const HOOD_OPEN = 1.05;
 /** cuscino di ogni posto (0 = guida, a sinistra) */
 const SEATS = GANG_SEATS.map(([x, y, z]) => new THREE.Vector3(x, y - BODY_Y, z));
 const EYE = 0.71;
@@ -120,7 +121,10 @@ const bodyModel = (paint: number) =>
     colors: { carrozzeria: (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!).color },
   });
 
-/** la carrozzeria viene dalla libreria (berlina, variante "banda"), centrata come il corpo fisico */
+/**
+ * la carrozzeria viene dalla libreria (berlina, variante "banda"), centrata come il corpo fisico. Sopra, a parte:
+ * la ruggine (berlina-scassata, finché non la si rivernicia), il materasso e il motore nel vano
+ */
 function buildBody() {
   const m = bodyModel(0);
   m.group.position.y = -BODY_Y;
@@ -129,15 +133,38 @@ function buildBody() {
   const t = m.tags;
   // i pezzi da riverniciare: presi adesso, prima che ci si attacchino specchietti e roba del baule
   const painted = meshesOf(m.group);
+  const rust = assetMesh('berlina-scassata');
+  const bed = assetMesh('materasso');
+  m.group.add(rust.group, bed.group);
+  let engineObj = assetMesh('motore', { variant: 'serie' }).group;
+  engineObj.position.copy(m.anchors['motore']!);
+  m.group.add(engineObj);
   return {
     g,
-    /** stessa carrozzeria, altri colori: si copiano solo quelli, i pezzi restano dove sono */
+    /**
+     * stessa carrozzeria, altri colori: si copiano solo quelli, i pezzi restano dove sono. La 0 è la macchina
+     * scassata: ruggine sopra; tutte le altre sono pulite, di un colore solo
+     */
     setPaint(paint: number) {
       const fresh = meshesOf(bodyModel(paint).group);
       painted.forEach((mesh, i) => {
         mesh.geometry.setAttribute('color', fresh[i]!.geometry.getAttribute('color'));
       });
+      rust.group.visible = paint === 0;
     },
+    setMattress(on: boolean) {
+      bed.group.visible = on;
+    },
+    /** il motore nel vano: di serie, rifatto o grosso */
+    setEngine(variant: string) {
+      const next = assetMesh('motore', { variant }).group;
+      next.position.copy(engineObj.position);
+      engineObj.parent!.add(next);
+      engineObj.removeFromParent();
+      engineObj = next;
+    },
+    hood: [t.cofano!, rust.tags.cofano!],
+    lids: [t.baule!, rust.tags.baule!],
     /** il modello, con l'origine a terra: ci si attacca la roba nel baule */
     ground: m.group,
     anchors: m.anchors,
@@ -145,7 +172,6 @@ function buildBody() {
     stops: t.stop!,
     glass: [0, 1, 2, 3].map((i) => t[`vetro-${i}`]!),
     cranks: [0, 1, 2, 3].map((i) => t[`manovella-${i}`]!),
-    lid: t.baule!,
     radioLight: t['radio-luce']!,
     lever: t[SEDAN_PARTS.lever]!,
     pedals: SEDAN_PARTS.pedals.map((p) => t[p]!),
@@ -168,14 +194,17 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const root = new THREE.Group();
   const {
     g: bodyObj,
-    setPaint,
+    setPaint: paintBody,
+    setMattress: showMattress,
+    setEngine,
+    hood,
+    lids,
     ground,
     anchors,
     lamps,
     stops,
     glass,
     cranks,
-    lid,
     radioLight,
     lever,
     pedals,
@@ -222,7 +251,14 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let collider!: RAPIER.Collider;
   let vc!: RAPIER.DynamicRayCastVehicleController;
   let lidCollider!: RAPIER.Collider;
+  let roofCollider!: RAPIER.Collider;
   let lidAngle = 0;
+  /** il materasso sul tetto (ci si sale sopra: il collisore del tetto sta più su) */
+  let mattress = true;
+  /** il cofano: aperto in officina, per guardare il motore */
+  let hoodOpen = false;
+  let hoodAngle = 0;
+  const roofY = () => (mattress ? 0.92 : 0.76);
   function makeBody(
     dynamic: boolean,
     p: { x: number; y: number; z: number },
@@ -268,8 +304,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setMass(0).setFriction(0.8),
         body,
       );
-    // il tetto col materasso: ci si può salire sopra
-    part(0.6, 0.09, 0.66, -0.38, 0.92, 0);
+    // il tetto (col materasso, se c'è): ci si può salire sopra
+    roofCollider = part(0.6, 0.09, 0.66, -0.38, roofY(), 0);
     const tx = (DECK - HALF.x) / 2,
       th = (DECK + HALF.x) / 2;
     part(th, 0.06, HALF.z - 0.02, tx, 0.3 - BODY_Y, 0);
@@ -625,7 +661,22 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       body.applyImpulse({ x: push.x * k, y: 0, z: push.z * k }, true);
       body.applyTorqueImpulse({ x: 0, y: (Math.random() - 0.5) * mass * 4, z: 0 }, true);
     },
-    setPaint,
+    setPaint: paintBody,
+    /** il materasso sul tetto: si vede, e ci si sale sopra */
+    setMattress(on: boolean) {
+      if (on === mattress) return;
+      mattress = on;
+      showMattress(on);
+      roofCollider.setTranslationWrtParent({ x: -0.38, y: roofY(), z: 0 });
+    },
+    setEngine,
+    /** il cofano aperto (in officina) */
+    set hoodOpen(on: boolean) {
+      hoodOpen = on;
+    },
+    get hoodAngle() {
+      return hoodAngle;
+    },
     set raised(m: number) {
       raised = m;
     },
@@ -960,7 +1011,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       // baule: il coperchio si alza sulla cerniera; aperto, il vano non ha più il tetto
       const lt = trunkOpen ? LID_OPEN : 0;
       lidAngle += Math.sign(lt - lidAngle) * Math.min(Math.abs(lt - lidAngle), dt * 2.5);
-      lid.rotation.z = -lidAngle;
+      for (const l of lids) l.rotation.z = -lidAngle;
+      // cofano: si alza sulla cerniera davanti al parabrezza
+      const ht = hoodOpen ? HOOD_OPEN : 0;
+      hoodAngle += Math.sign(ht - hoodAngle) * Math.min(Math.abs(ht - hoodAngle), dt * 1.8);
+      for (const h of hood) h.rotation.z = hoodAngle;
       lidCollider.setEnabled(lidAngle < 0.3);
       radioLight.visible = radioStation > 0;
       const open = (windows[0]! + windows[1]! + windows[2]! + windows[3]!) / 4;
