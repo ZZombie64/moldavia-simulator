@@ -24,6 +24,7 @@ export function buildGarage(ctx: BuildContext) {
   shop(put);
   den(put);
   walls(put);
+  dirt(put);
 }
 
 /** in fondo e al centro: il ponte, il banco, gli attrezzi */
@@ -38,7 +39,7 @@ function workshop(put: Put) {
   put('lavagna', -29.64, 0); // la mappa la disegna game/mapModel.ts
 }
 
-/** parete est: lo Zio Tolea e la sua roba. Phil lo vuole così com'è */
+/** parete est: lo Zio Tolea e la sua roba. Il suo modello non si tocca (lo vuole così Phil) */
 function shop(put: Put) {
   put('bancone-negozio', -22.6, 0, WEST);
   put('zio-tolea', -21.8, 0, NORTH); // guarda verso il bancone
@@ -70,4 +71,53 @@ function walls(put: Put) {
   put('manifesto-garage', -24.95, -5.67, SOUTH, { variant: 'sole' });
   put('manifesto-garage', -22.35, 5.67, NORTH, { variant: 'mare' });
   put('manifesto-garage', -28.35, 5.67, NORTH, { variant: 'lotta' });
+}
+
+/** anni di olio, terra e umido. Semi suoi: così aggiungere una macchia non sposta il resto dell'arredo */
+function dirt(put: Put) {
+  let seed = 400;
+  const o = (variant: string, n: number): AssetOpts => ({ variant, n, rnd: mulberry32(seed++) });
+  // dove entra la macchina, dal portone al ponte
+  put('sporco-pavimento', -25.5, 3.1, SOUTH, o('strisciate', 4.6));
+  for (const [x, z, r] of [
+    [-27.9, -2.2, 1.4],
+    [-28.3, 1.2, 1.2],
+    [-25.6, 3.6, 1.7],
+    [-23.3, 2.4, 1.3],
+    [-23.4, -3.3, 1.2],
+    [-22.4, 4.4, 0.9],
+  ] as const)
+    put('sporco-pavimento', x, z, 0, o('chiazze', r));
+  put('sporco-pavimento', -27.6, 2.5, 0, o('cartacce', 0.9));
+  put('sporco-pavimento', -23.0, 3.0, 0, o('cartacce', 0.8));
+  put('sporco-pavimento', -23.4, -4.0, 0, o('cartacce', 0.6));
+  // muri: ovest, est, fondo, portone
+  for (const [x, z, yaw, w] of [
+    [-29.67, -4.6, EAST, 1.6],
+    [-29.67, 4.7, EAST, 1.5],
+    [-21.33, -1.9, WEST, 1.8],
+    [-21.33, 4.6, WEST, 1.6],
+    [-25.6, -5.67, SOUTH, 2.2],
+    [-22.6, -5.67, SOUTH, 1.6],
+  ] as const)
+    put('sporco-muro', x, z, yaw, o('colature', w));
+  for (const [x, z, yaw, w] of [
+    [-29.67, 1.9, EAST, 1.4],
+    [-29.67, -1.9, EAST, 1.2],
+    [-21.33, -3.4, WEST, 2.2],
+    [-21.33, 3.4, WEST, 2.2],
+    [-26, -5.67, SOUTH, 2.6],
+    [-28.3, 5.67, NORTH, 1.8],
+    [-22.5, 5.67, NORTH, 1.8],
+  ] as const)
+    put('sporco-muro', x, z, yaw, o('muffa', w));
+  put('mucchio-rottami', -29.34, 1.95, EAST);
+  put('mucchio-rottami', -21.66, -2.7, WEST);
+  for (const [x, z, yaw] of [
+    [-29.66, -5.66, 0],
+    [-21.34, -5.66, SOUTH],
+    [-29.66, 5.68, NORTH],
+    [-21.34, 5.68, Math.PI],
+  ] as const)
+    put('ragnatela', x, z, yaw, {}, 2.58);
 }

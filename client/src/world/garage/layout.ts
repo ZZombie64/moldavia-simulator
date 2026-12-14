@@ -45,8 +45,8 @@ export const GARAGE_LAMPS: {
   power: number;
   range: number;
 }[] = [
-  { id: 'neon', at: [-26.5, 3.36, -1.6], power: 1.5, range: 9 },
-  { id: 'neon', at: [-24.5, 3.36, -1.6], power: 1.5, range: 9 },
+  { id: 'neon', at: [-26.5, 3.36, -1.6], power: 1.2, range: 9 },
+  { id: 'neon', at: [-24.5, 3.36, -1.6], power: 1.2, range: 9 },
   { id: 'lampadina-filo', at: [-22.9, 2.45, 0.4], power: 1.2, range: 7 },
   { id: 'lampadina-filo', at: [-28.2, 2.45, 3.6], power: 1.3, range: 7 },
 ];

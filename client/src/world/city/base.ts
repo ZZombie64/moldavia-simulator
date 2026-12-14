@@ -61,16 +61,24 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
     iz0 = -fz + T,
     iz1 = fz - T;
   // pavimento, pareti scrostate, tubi del riscaldamento sul soffitto
-  box(ix0, ix1, 0, 0.03, iz0, iz1, [0.42, 0.4, 0.37], false);
+  box(ix0, ix1, 0, 0.03, iz0, iz1, [0.36, 0.33, 0.29], false);
   for (const [a, c] of [
     [ix0, ix0 + 0.03],
     [ix1 - 0.03, ix1],
   ] as const) {
-    box(a, c, 0, 1.2, iz0, iz1, [0.36, 0.33, 0.3], false);
-    box(a, c, 1.2, CEIL, iz0, iz1, [0.62, 0.6, 0.55], false);
+    box(a, c, 0, 1.2, iz0, iz1, [0.3, 0.27, 0.23], false);
+    box(a, c, 1.2, CEIL, iz0, iz1, [0.54, 0.5, 0.42], false);
   }
-  box(ix0, ix1, 0, 1.2, iz0, iz0 + 0.03, [0.36, 0.33, 0.3], false);
-  box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.62, 0.6, 0.55], false);
+  box(ix0, ix1, 0, 1.2, iz0, iz0 + 0.03, [0.3, 0.27, 0.23], false);
+  box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.54, 0.5, 0.42], false);
+  // la parete del portone, ai due lati dell'apertura
+  for (const [a, c] of [
+    [ix0, door - 1.6],
+    [door + 1.6, ix1],
+  ] as const) {
+    box(a, c, 0, 1.2, iz1 - 0.03, iz1, [0.3, 0.27, 0.23], false);
+    box(a, c, 1.2, CEIL, iz1 - 0.03, iz1, [0.54, 0.5, 0.42], false);
+  }
   for (const pz of [-5.0, -4.65]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
   // saracinesca arrotolata sopra l'apertura, lampadina fuori
   ctx.clay.box(X(door), 2.42, Z(fz + 0.2), 3.4, 0.28, 0.32, PALETTE.metal);

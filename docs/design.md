@@ -102,8 +102,10 @@ compra per la banda [deciso]; banco da lavoro, divano, frigo [proposta].
 
 Deciso da Phil il 14 dicembre:
 
-- **Tre zone:** officina in fondo, negozio dello Zio Tolea a est (lui e il bancone restano uguali), covo col divano
+- **Tre zone:** officina in fondo, negozio dello Zio Tolea a est, covo col divano
   vicino al portone. La macchina da rottamare non c'è più: al suo posto la macchina della banda.
+- **Aspetto:** garage sporco, ponte povero e arrugginito. Il bancone è rifatto: una vecchia porta su assi inchiodate, con
+  la roba in vista sui ripiani [forma: proposta]. Lo Zio Tolea resta quello di prima.
 - **Ponte dell'officina:** la macchina sta sul ponte; usandolo si solleva e si apre l'officina, dove si cambia
   **colore**. La scheda **upgrade** c'è ma è vuota, per ora.
 - **Cose da usare**, uguali per tutti: saracinesca, interruttore della luce, radio.
