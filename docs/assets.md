@@ -68,6 +68,8 @@ variante manca si usa `steccato.glb`.
 
 A un `col_…` girato non si applica la rotazione, altrimenti la scatola torna dritta.
 
+Già fatti in Blender, dentro casa: `frigo`, `fornello`, `lavello`, `vasca`, `water`, `armadio` (14 dicembre).
+
 Come funziona: `client/src/assets/blender.ts` carica tutti i `.glb` all'avvio, `models.ts` li legge. Il pupazzo ha le ossa e il
 suo caricatore, `pupazzo.ts`.
 
