@@ -59,8 +59,8 @@ export const DIRT: RGB = [0.42, 0.34, 0.24];
 export const ASPHALT: RGB = [0.2, 0.2, 0.21];
 export const SIDEWALK: RGB = [0.48, 0.47, 0.44];
 // isolati larghi 140 m: palazzi più sparsi, cortili più grandi, più strada da fare a piedi
-/** i viali di adesso sono tutti dritti, tre per verso: lo sa solo chi li disegna (streets.ts) */
-export const AXES = [-140, 0, 140];
+/** i viali di adesso sono tutti dritti, tre per verso */
+const AXES = [-140, 0, 140];
 export const HALF = 160;
 export const BLOCKS = [-70, 70];
 /** Le strade: chi ci guida, ci cammina o le segna sulla mappa le chiede a `roadNet`, mai ad AXES. */

@@ -11,6 +11,8 @@ export interface Road {
   w: number;
   walk: number;
   trolley?: boolean;
+  /** di terra battuta invece che d'asfalto */
+  dirt?: boolean;
 }
 
 /** Un punto su una strada e la direzione in cui va lì. */
@@ -189,6 +191,12 @@ export class RoadNet {
       if (!c.arms.some((o) => o.road === road)) c.arms.push({ road, s });
   }
 
+  /** La strada `i` può essere entro `r` metri da qui? Svelto: guarda solo il rettangolo che la contiene. */
+  near(i: number, x: number, z: number, r: number) {
+    const [x0, x1, z0, z1] = this.boxes[i]!;
+    return x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r;
+  }
+
   /** La strada più vicina. */
   nearest(x: number, z: number) {
     let best = { road: 0, s: 0, d: Infinity, side: 1 as 1 | -1 };
@@ -205,9 +213,7 @@ export class RoadNet {
     this.lines.forEach((l, i) => {
       const { w, walk } = this.roads[i]!;
       const r = w / 2 + walk;
-      const [x0, x1, z0, z1] = this.boxes[i]!;
-      const m = best + r;
-      if (x < x0 - m || x > x1 + m || z < z0 - m || z > z1 + m) return;
+      if (!this.near(i, x, z, best + r)) return;
       best = Math.min(best, l.nearest(x, z).d - r);
     });
     return best;
