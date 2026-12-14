@@ -295,6 +295,7 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
+Pelliccia della nonna e samovar sono fatti in Blender (`blender/bottino-pelliccia/`, `blender/bottino-samovar/`).
 
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 
