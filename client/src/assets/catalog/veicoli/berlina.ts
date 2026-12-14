@@ -40,25 +40,6 @@ export const DIAL = { rpm: 7000, kmh: 160, red: 5800, from: -2.36, span: 4.72 };
 
 const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 
-/**
- * Misure della scocca che servono anche ai pezzi a parte (ruggine, materasso, motore): sottoporta, raggio e cima
- * dei passaruota, pareti dei vani ruota, base del parabrezza e del lunotto, tetto, montante B, serra.
- */
-const BODY = {
-  SILL: 0.24,
-  AR: 0.42,
-  ARCH_TOP: 0.74,
-  WELL: { front: 0.28, rear: 0.56 },
-  COWL: 0.82,
-  DECK: -1.3,
-  ROOF_F: 0.22,
-  ROOF_R: -0.95,
-  BX: -0.27,
-  GH: 0.69,
-};
-/** il vano motore, fra i vani delle ruote davanti (docs/auto/README.md): dove sta il motore, a terra */
-export const ENGINE_BAY = { x: 1.36, y: 0.31, halfZ: 0.27, x0: 0.98, x1: 1.82, top: 0.8 };
-
 export function sedan(k: Kit, body: RGB, variant: string) {
   const banda = variant === 'banda';
   const parked = variant === 'parcheggiata';
@@ -77,22 +58,22 @@ export function sedan(k: Kit, body: RGB, variant: string) {
   const DASH: RGB = [0.13, 0.12, 0.12];
   const LINER: RGB = [0.78, 0.74, 0.64];
   const lip = shade(body, 0.9);
-  const SILL = BODY.SILL;
+  const SILL = 0.24;
   /** passaruota: raggio dell'arco attorno al mozzo, e dove la fiancata torna piena */
-  const AR = BODY.AR;
-  const ARCH_TOP = BODY.ARCH_TOP;
+  const AR = 0.42;
+  const ARCH_TOP = 0.74;
   /** parete interna del vano ruota (z): davanti profonda (la ruota sterza), dietro a filo della gomma */
-  const WELL = BODY.WELL;
+  const WELL = { front: 0.28, rear: 0.56 };
   /** faccia interna di portiere e fianchi dell'abitacolo: il vetro scende dietro */
   const IN = 0.665;
   /** fine del cofano (base del parabrezza), inizio del baule (base del lunotto) */
-  const COWL = BODY.COWL,
-    DECK = BODY.DECK;
+  const COWL = 0.82,
+    DECK = -1.3;
   /** tetto sopra i vetri, montante B, mezza larghezza della serra */
-  const ROOF_F = BODY.ROOF_F,
-    ROOF_R = BODY.ROOF_R;
-  const BX = BODY.BX;
-  const GH = BODY.GH;
+  const ROOF_F = 0.22,
+    ROOF_R = -0.95;
+  const BX = -0.27;
+  const GH = 0.69;
   const rx = Math.PI / 2;
 
   // ---- collisori (solo parcheggiata): scatole semplici invece della lamiera
@@ -235,43 +216,13 @@ export function sedan(k: Kit, body: RGB, variant: string) {
     shade(body, 0.75),
   );
 
-  // cofano: piano con il bordo davanti arrotondato e due nervature. Nella banda si apre (tag "cofano", perno
-  // sulla cerniera davanti al parabrezza): sotto c'è il vano motore
-  const hood = banda ? { tag: 'cofano' } : {};
-  if (banda) k.anchor('cofano', COWL + 0.02, BELT - 0.01, 0);
-  k.block(
-    COWL,
-    HL - 0.03,
-    BELT - 0.045,
-    BELT - 0.005,
-    -HW + 0.02,
-    HW - 0.02,
-    shade(body, 0.98),
-    hood,
-  );
-  k.capsule(HL - 0.035, BELT - 0.03, 0, 0.028, W - 0.12, shade(body, 0.98), {
-    ...hood,
-    rot: [rx, 0, 0],
-  });
+  // cofano: piano con il bordo davanti arrotondato e due nervature
+  k.block(COWL, HL - 0.03, BELT - 0.045, BELT - 0.005, -HW + 0.02, HW - 0.02, shade(body, 0.98));
+  k.capsule(HL - 0.035, BELT - 0.03, 0, 0.028, W - 0.12, shade(body, 0.98), { rot: [rx, 0, 0] });
   for (const z of [-0.36, 0.36])
     k.box((COWL + HL) / 2, BELT - 0.002, z, HL - COWL - 0.1, 0.006, 0.012, shade(body, 0.82), {
-      ...hood,
       layer: 'decal',
     });
-  if (banda) {
-    // sotto il cofano: la lamiera di rinforzo, più scura
-    k.block(
-      COWL + 0.06,
-      HL - 0.1,
-      BELT - 0.06,
-      BELT - 0.045,
-      -HW + 0.12,
-      HW - 0.12,
-      shade(body, 0.55),
-      hood,
-    );
-    engineBay(k, { COWL, HL, HW, SILL, FA, AR, WELL: WELL.front, DARK });
-  }
   k.block(
     COWL - 0.02,
     COWL + 0.1,
@@ -281,8 +232,7 @@ export function sedan(k: Kit, body: RGB, variant: string) {
     HW - 0.05,
     [0.1, 0.1, 0.1],
   ); // griglia del parabrezza
-  for (const z of [-0.25, 0.25])
-    k.box(COWL + 0.13, BELT + 0.005, z, 0.02, 0.012, 0.02, C.black, hood); // spruzzini
+  for (const z of [-0.25, 0.25]) k.box(COWL + 0.13, BELT + 0.005, z, 0.02, 0.012, 0.02, C.black); // spruzzini
   k.block(COWL - 0.03, COWL, SILL, BELT, -HW + 0.04, HW - 0.04, DASH); // paratia motore/abitacolo
 
   // ================= muso =================
@@ -306,7 +256,8 @@ export function sedan(k: Kit, body: RGB, variant: string) {
       const zz = s * z;
       k.torus(FX + 0.03, 0.69, zz, 0.074, C.chrome, { rot: [0, rx, 0] });
       k.cyl(FX + 0.024, 0.69, zz, 0.07, 0.012, [0.55, 0.57, 0.55], { rot: [0, 0, rx] });
-      const tilt = 0;
+      // nella banda un faro guarda storto
+      const tilt = banda && zz < -0.6 ? 0.3 : 0;
       const lamp = banda
         ? { layer: 'glow' as const, tag: 'fari' }
         : variant === 'in-strada'
@@ -965,209 +916,20 @@ export function sedan(k: Kit, body: RGB, variant: string) {
   for (const s of [-1, 1])
     k.box(0.18, ROOF - 0.094, s * 0.37, 0.18, 0.01, 0.36, LINER, { rot: [0, 0, 0.2] });
 
-  // la ruggine, la portiera di un'altra macchina e il materasso sul tetto sono modelli a parte
-  // (berlina-scassata, materasso): si tolgono senza toccare la carrozzeria, che così si rivernicia
-  // santino sul cruscotto, deodorante appeso allo specchietto, cassette sul pianale
-  k.box(DX + 0.05, BELT + 0.08, 0.3, 0.05, 0.08, 0.05, [0.85, 0.7, 0.25]);
-  k.box(0.3, ROOF - 0.25, 0.02, 0.005, 0.1, 0.06, [0.2, 0.6, 0.25], { rot: [0, 0.4, 0] });
-  k.box(0.35, 0.3, 0.3, 0.07, 0.02, 0.11, [0.9, 0.85, 0.7], { rot: [0, 0.5, 0] });
-}
-
-/** Il vano sotto il cofano della banda: fondo, radiatore, batteria, tubi. Il motore è un modello a parte. */
-function engineBay(
-  k: Kit,
-  m: {
-    COWL: number;
-    HL: number;
-    HW: number;
-    SILL: number;
-    FA: number;
-    AR: number;
-    WELL: number;
-    DARK: RGB;
-  },
-) {
-  const { COWL, HL, HW, FA, AR, WELL } = m;
-  const GRIME: RGB = [0.14, 0.13, 0.12];
-  // fondo del vano: stretto fra i vani delle ruote, largo davanti e dietro
-  k.block(COWL + 0.01, HL - 0.06, 0.27, 0.3, -WELL + 0.01, WELL - 0.01, GRIME);
-  for (const [x0, x1] of [
-    [COWL + 0.01, FA - AR],
-    [FA + AR, HL - 0.06],
-  ] as const)
-    k.block(x0, x1, 0.27, 0.3, -HW + 0.05, HW - 0.05, GRIME);
-  // radiatore dietro la calandra, col tappo e i due tubi
-  k.block(HL - 0.2, HL - 0.13, 0.34, 0.76, -0.5, 0.5, [0.12, 0.12, 0.12]);
-  for (let i = 0; i < 9; i++)
-    k.box(HL - 0.2, 0.37 + i * 0.045, 0, 0.004, 0.006, 0.96, [0.22, 0.22, 0.2], { layer: 'decal' });
-  k.cyl(HL - 0.165, 0.79, 0.3, 0.03, 0.03, C.chrome);
-  for (const y of [0.42, 0.68])
-    k.capsule(HL - 0.27, y, -0.12, 0.022, 0.13, [0.08, 0.08, 0.08], { rot: [0, 0, Math.PI / 2] });
-  // batteria nell'angolo dietro, coi morsetti; vaschetta del liquido dall'altra parte
-  k.box(COWL + 0.09, 0.4, 0.5, 0.12, 0.2, 0.2, [0.1, 0.1, 0.11]);
-  k.cyl(COWL + 0.09, 0.51, 0.45, 0.012, 0.02, [0.75, 0.15, 0.1]);
-  k.cyl(COWL + 0.09, 0.51, 0.55, 0.012, 0.02, C.black);
-  k.box(COWL + 0.08, 0.45, -0.52, 0.09, 0.16, 0.1, [0.85, 0.83, 0.75]);
-  k.anchor('motore', ENGINE_BAY.x, ENGINE_BAY.y, 0);
-}
-
-/**
- * Il motore della banda, sotto il cofano (origine a terra sul fondo del vano, davanti = +x): ci sta fra i vani
- * delle ruote, largo al massimo 0,54 e alto fino a sotto il cofano (ENGINE_BAY). Tre motori da comprare.
- */
-export function engine(k: Kit, variant: string) {
-  const big = variant === 'grosso';
-  const clean = variant !== 'serie';
-  const BLOCK: RGB = big ? [0.22, 0.24, 0.27] : clean ? [0.3, 0.32, 0.33] : [0.2, 0.19, 0.17];
-  const COVER: RGB = big ? C.chrome : clean ? [0.62, 0.12, 0.1] : [0.32, 0.3, 0.27];
-  const OIL: RGB = [0.07, 0.06, 0.05];
-  const hz = big ? 0.24 : 0.2;
-  // basamento e coppa, testata col coperchio delle valvole
-  k.block(-0.32, 0.26, 0, 0.26, -hz, hz, BLOCK);
-  k.block(-0.28, 0.22, -0.02, 0.05, -hz + 0.04, hz - 0.04, OIL);
-  k.block(-0.3, 0.24, 0.26, 0.34, -hz + 0.03, hz - 0.03, BLOCK);
-  k.block(-0.28, 0.22, 0.34, 0.39, -hz + 0.05, hz - 0.05, COVER);
-  for (let i = 0; i < 4; i++) k.cyl(-0.2 + i * 0.13, 0.4, hz - 0.08, 0.012, 0.02, C.black);
-  // cinghia e pulegge davanti, alternatore di lato
-  k.cyl(0.28, 0.12, 0, 0.07, 0.03, [0.15, 0.15, 0.15], { rot: [0, 0, Math.PI / 2] });
-  k.cyl(0.28, 0.3, 0.12, 0.045, 0.03, [0.15, 0.15, 0.15], { rot: [0, 0, Math.PI / 2] });
-  k.block(0.27, 0.29, 0.1, 0.3, -0.01, 0.13, [0.05, 0.05, 0.05]);
-  k.cyl(0.18, 0.28, 0.2, 0.06, 0.12, clean ? [0.55, 0.55, 0.52] : [0.3, 0.29, 0.26], {
-    rot: [0, 0, Math.PI / 2],
-  });
-  // collettore di scarico dall'altra parte
-  for (let i = 0; i < 4; i++)
-    k.capsule(-0.2 + i * 0.13, 0.2, -hz - 0.02, 0.02, 0.06, big ? C.chrome : [0.35, 0.22, 0.15], {
-      rot: [Math.PI / 2, 0, 0],
-    });
-  if (big) {
-    // due carburatori col filtro cromato tondo, e il cofano del rinforzo che ci sta sopra
-    for (const x of [-0.13, 0.1]) {
-      k.cyl(x, 0.43, 0, 0.05, 0.06, [0.5, 0.5, 0.48]);
-      k.cyl(x, 0.47, 0, 0.11, 0.035, C.chrome);
-    }
-  } else {
-    // un carburatore e il filtro tondo
-    k.cyl(-0.03, 0.43, 0, 0.045, 0.06, [0.45, 0.45, 0.42]);
-    k.cyl(
-      -0.03,
-      0.46,
-      0,
-      clean ? 0.13 : 0.12,
-      0.04,
-      clean ? [0.15, 0.15, 0.17] : [0.25, 0.24, 0.22],
-    );
-  }
-  if (!clean) {
-    // morchia e uno straccio dimenticato
-    k.blob(-0.1, 0.27, hz - 0.01, 0.12, 0.05, 0.01, [0.06, 0.05, 0.04], { layer: 'decal' });
-    k.box(0.05, 0.395, -0.06, 0.14, 0.01, 0.1, [0.55, 0.15, 0.12], { rot: [0, 0.4, 0] });
-  }
-}
-
-/**
- * La berlina della banda com'è all'inizio, sopra la carrozzeria pulita: ruggine su passaruota, sottoporta e bordi,
- * ammaccature, la portiera dietro di un'altra macchina, il nastro sul fanale. Coi tag "cofano" e "baule" (stessi
- * perni della carrozzeria) quella sui bordi si apre insieme.
- */
-export function rusty(k: Kit) {
-  const { L, W, belt: BELT } = SEDAN;
-  const HL = L / 2,
-    HW = W / 2;
-  const { SILL, AR, ARCH_TOP, COWL, DECK, BX } = BODY;
-  const RUST: RGB = [0.45, 0.28, 0.18];
-  const DEEP: RGB = [0.32, 0.18, 0.11];
-  const DENT: RGB = [0.62, 0.58, 0.49];
-  const decal = { layer: 'decal' as const };
-  // portiera dietro sinistra di un'altra macchina (sopra l'arco dietro e poi fino in basso)
+  // ================= la macchina della banda: portiera di un'altra macchina, ruggine, materasso =================
+  // (sopra l'arco dietro e poi fino in basso: non copre il passaruota)
   const ODD: RGB = [0.5, 0.12, 0.12];
   k.block(-0.9, BX - 0.03, ARCH_TOP - 0.02, BELT - 0.035, -HW - 0.007, -HW + 0.002, ODD);
-  k.block(
-    AXLE.rear + AR + 0.02,
-    BX - 0.03,
-    SILL + 0.03,
-    ARCH_TOP - 0.02,
-    -HW - 0.007,
-    -HW + 0.002,
-    ODD,
-  );
-  for (const s of [-1, 1]) {
-    const z = s * (HW + 0.005);
-    // attorno ai passaruota, a macchie lungo l'arco
-    for (const a of [AXLE.front, AXLE.rear])
-      for (const t of [0.25, 0.75, 1.2, 1.9, 2.6, 2.95]) {
-        if (s < 0 && a === AXLE.rear && t > 1.5) continue; // lì c'è la portiera rossa
-        const r = AR + 0.03;
-        k.blob(
-          a + Math.cos(t) * r,
-          WHEEL_R + Math.sin(t) * r,
-          z,
-          0.05,
-          0.045,
-          0.008,
-          t % 1 > 0.5 ? DEEP : RUST,
-          decal,
-        );
-      }
-    // sottoporta mangiato fra le ruote
-    for (let i = 0; i < 5; i++)
-      k.blob(
-        0.6 - i * 0.28,
-        SILL + 0.07,
-        z,
-        0.08 + (i % 2) * 0.04,
-        0.035,
-        0.008,
-        i % 2 ? DEEP : RUST,
-        decal,
-      );
-    // ammaccature sulle portiere davanti
-    if (s > 0) {
-      k.blob(0.1, 0.56, z, 0.16, 0.08, 0.008, DENT, decal);
-      k.blob(-0.65, 0.66, z, 0.1, 0.06, 0.008, DENT, decal);
-    } else k.blob(0.3, 0.5, z, 0.12, 0.07, 0.008, DENT, decal);
-  }
-  // le macchie che c'erano già: coda, cofano, fianchi
-  k.blob(-1.82, 0.5, HW + 0.004, 0.14, 0.1, 0.01, RUST, decal);
-  k.blob(AXLE.front + 0.51, 0.56, -HW - 0.004, 0.07, 0.08, 0.01, RUST, decal);
-  k.blob(AXLE.rear - 0.55, 0.8, -HW - 0.004, 0.1, 0.05, 0.01, RUST, decal);
-  // bordi del cofano (si apre col cofano)
-  const hood = { ...decal, tag: 'cofano' };
-  k.anchor('cofano', COWL + 0.02, BELT - 0.01, 0);
-  k.blob(1.6, BELT + 0.001, 0.3, 0.2, 0.006, 0.15, RUST, hood);
-  for (const z of [-0.7, 0.7]) k.blob(1.7, BELT + 0.001, z, 0.18, 0.006, 0.06, DEEP, hood);
-  k.blob(HL - 0.06, BELT + 0.001, -0.35, 0.05, 0.006, 0.12, RUST, hood);
-  // bordi del baule (si apre col coperchio)
-  const TY = BELT - 0.02;
-  const lid = { ...decal, tag: 'baule' };
-  k.anchor('baule', DECK, TY, 0);
-  for (const z of [-0.65, 0.55]) k.blob(-HL + 0.15, TY + 0.036, z, 0.12, 0.006, 0.08, RUST, lid);
-  k.blob(DECK - 0.1, TY + 0.036, 0.2, 0.08, 0.006, 0.2, DEEP, lid);
-  // il faro davanti sinistro esterno: vetro crepato
-  k.box(HL + 0.046, 0.7, -0.64, 0.004, 0.09, 0.006, [0.15, 0.15, 0.15], {
-    rot: [0.6, 0, 0],
-    layer: 'decal',
-  });
-  k.box(HL + 0.046, 0.68, -0.62, 0.004, 0.05, 0.005, [0.15, 0.15, 0.15], {
-    rot: [-0.4, 0, 0],
-    layer: 'decal',
-  });
-  // nastro americano sul fanale dietro sinistro
-  k.box(-HL - 0.012, 0.69, -0.62, 0.006, 0.05, 0.22, [0.6, 0.6, 0.58], {
-    rot: [0.3, 0, 0],
-    layer: 'decal',
-  });
-  void W;
-}
-
-/** Il materasso legato sul tetto con due cinghie che si agganciano alla gocciolatoia. Si toglie in officina. */
-export function mattress(k: Kit) {
-  const ROOF = SEDAN.roof;
-  const rx = Math.PI / 2;
-  const TICK: RGB = [0.85, 0.82, 0.72];
-  k.block(-0.92, 0.15, ROOF, ROOF + 0.17, -0.64, 0.64, TICK);
+  k.block(RA + AR + 0.02, BX - 0.03, SILL + 0.03, ARCH_TOP - 0.02, -HW - 0.007, -HW + 0.002, ODD);
+  const RUST: RGB = [0.45, 0.28, 0.18];
+  k.blob(-1.82, 0.5, HW + 0.004, 0.14, 0.1, 0.01, RUST, { layer: 'decal' });
+  k.blob(1.6, BELT, 0.3, 0.2, 0.01, 0.15, RUST, { layer: 'decal' });
+  k.blob(FA + 0.51, 0.56, -HW - 0.004, 0.07, 0.08, 0.01, RUST, { layer: 'decal' });
+  k.blob(RA - 0.55, 0.8, -HW - 0.004, 0.1, 0.05, 0.01, RUST, { layer: 'decal' });
+  // materasso legato sul tetto con due cinghie
+  k.block(-0.92, 0.15, ROOF, ROOF + 0.17, -0.64, 0.64, [0.85, 0.82, 0.72]);
   for (const s of [-1, 1])
-    k.capsule(-0.385, ROOF + 0.085, s * 0.64, 0.085, 0.9, TICK, { rot: [0, 0, rx] });
+    k.capsule(-0.385, ROOF + 0.085, s * 0.64, 0.085, 0.9, [0.85, 0.82, 0.72], { rot: [0, 0, rx] });
   for (let i = 0; i < 5; i++)
     k.block(
       -0.88 + i * 0.22,
@@ -1177,9 +939,7 @@ export function mattress(k: Kit) {
       -0.65,
       0.65,
       [0.45, 0.55, 0.75],
-      {
-        layer: 'decal',
-      },
+      { layer: 'decal' },
     );
   for (const x of [-0.65, -0.05]) {
     // la cinghia gira attorno al materasso e si aggancia alla gocciolatoia: non passa dentro il tetto
@@ -1190,4 +950,8 @@ export function mattress(k: Kit) {
       k.block(x - 0.015, x + 0.015, ROOF - 0.062, ROOF - 0.048, s * 0.69, s * 0.742, C.chrome);
     }
   }
+  // santino sul cruscotto, deodorante appeso allo specchietto, cassette sul pianale
+  k.box(DX + 0.05, BELT + 0.08, 0.3, 0.05, 0.08, 0.05, [0.85, 0.7, 0.25]);
+  k.box(0.3, ROOF - 0.25, 0.02, 0.005, 0.1, 0.06, [0.2, 0.6, 0.25], { rot: [0, 0.4, 0] });
+  k.box(0.35, 0.3, 0.3, 0.07, 0.02, 0.11, [0.9, 0.85, 0.7], { rot: [0, 0.5, 0] });
 }

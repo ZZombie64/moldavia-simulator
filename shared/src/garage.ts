@@ -51,7 +51,11 @@ export type GarageAction =
   /** vernice nuova: indice in CAR_PAINTS (mai la 0: è la macchina scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */
-  | { do: 'mattress'; on: boolean };
+  | { do: 'mattress'; on: boolean }
+  /** un pezzo (CAR_PARTS): se non è della banda si compra, poi si monta */
+  | { do: 'part'; id: string }
+  /** toglie un pezzo della scocca (spoiler, minigonne…); i posti a livelli tornano di serie con 'part' */
+  | { do: 'unpart'; slot: string };
 
 /**
  * Vernici della macchina della banda. La 0 è com'è all'inizio: scassata, arrugginita, la portiera di un altro

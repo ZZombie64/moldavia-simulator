@@ -1,5 +1,20 @@
 import * as THREE from 'three';
-import { L, CAR_PAINTS, LIFT, type GarageState } from '@game/shared';
+import {
+  L,
+  CAR_PAINTS,
+  LIFT,
+  LEVEL_SLOTS,
+  carBars,
+  carStats,
+  mountedPart,
+  ownsPart,
+  partById,
+  partsOf,
+  type CarParts,
+  type GarageState,
+  type PartSlot,
+} from '@game/shared';
+import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
 
 type Tab = 'colore' | 'upgrade';
@@ -12,6 +27,36 @@ const ORBIT = 3.7;
 /** ogni quanto al massimo si chiede qualcosa al server (ms) */
 const RETRY_MS = 400;
 
+/** le categorie della scheda UPGRADE; la scocca raccoglie spoiler, minigonne, paraurti e presa d'aria */
+type Cat = 'motore' | 'marmitta' | 'ruote' | 'ammortizzatori' | 'scocca';
+const CATS: [Cat, () => string][] = [
+  ['motore', () => L('MOTORE', 'ENGINE')],
+  ['marmitta', () => L('MARMITTA', 'EXHAUST')],
+  ['ruote', () => L('RUOTE', 'WHEELS')],
+  ['ammortizzatori', () => L('MOLLE', 'SPRINGS')],
+  ['scocca', () => L('SCOCCA', 'BODY')],
+];
+const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'presa'];
+/**
+ * dove guarda la videocamera per ogni categoria: da che parte (0 = davanti, la macchina sul ponte guarda verso +z),
+ * quanto lontano, quanto in alto e a che altezza punta. A e D continuano a girare attorno.
+ */
+const VIEWS: Record<Cat | 'colore', { yaw: number; dist: number; up: number; look: number }> = {
+  colore: { yaw: NaN, dist: ORBIT, up: 1.55, look: 0.75 },
+  motore: { yaw: 0.35, dist: 3.1, up: 2.3, look: 0.7 },
+  marmitta: { yaw: Math.PI / 2 + 0.75, dist: 3.8, up: 0.75, look: 0.3 },
+  ruote: { yaw: Math.PI / 2 + 0.25, dist: 2.9, up: 0.75, look: 0.45 },
+  ammortizzatori: { yaw: Math.PI / 2 + 0.25, dist: 2.7, up: 0.5, look: 0.4 },
+  scocca: { yaw: 0.55, dist: 5, up: 2, look: 0.6 },
+};
+const BARS: [keyof ReturnType<typeof carBars>, () => string][] = [
+  ['speed', () => L('Velocità', 'Top speed')],
+  ['accel', () => L('Ripresa', 'Pickup')],
+  ['grip', () => L('Tenuta', 'Grip')],
+  ['brakes', () => L('Freni', 'Brakes')],
+  ['noise', () => L('Rumore', 'Noise')],
+];
+
 interface WorkshopDeps {
   act: Act;
   state(): GarageState;
@@ -19,12 +64,24 @@ interface WorkshopDeps {
   paint(): number;
   /** il materasso è sul tetto */
   mattress(): boolean;
+  /** i pezzi della banda */
+  parts(): CarParts;
+  /** la cassa della banda */
+  money(): number;
+  /** la macchina: anteprima dei pezzi, cofano, sgasata */
+  car: GangCar;
 }
 
 /** Il pannello dell'officina: la videocamera gira attorno alla macchina sul ponte, a destra il foglio. */
 export class Workshop {
   private opened = false;
   private tab: Tab = 'colore';
+  private cat: Cat = 'motore';
+  /** il pezzo che si sta provando (solo qui, gli altri non lo vedono) */
+  private trying: string | null = null;
+  private dist = ORBIT;
+  private up = 1.55;
+  private look = 0.75;
   private yaw = 0;
   private spin = 0;
   private askedAt = -Infinity;
@@ -58,12 +115,28 @@ export class Workshop {
     this.yaw = Math.atan2(from.x - LIFT.x, from.z - LIFT.z);
     this.panel.classList.remove('hidden');
     document.exitPointerLock?.();
+    this.aim();
     this.render();
   }
 
   close() {
     this.opened = false;
     this.panel.classList.add('hidden');
+    this.untry();
+  }
+
+  /** via l'anteprima e cofano chiuso: torna com'è per tutti */
+  private untry() {
+    this.trying = null;
+    this.d.car.preview(null);
+    this.d.car.hoodOpen = false;
+  }
+
+  /** la videocamera va sulla categoria (o torna attorno a tutta la macchina) */
+  private aim() {
+    const v = VIEWS[this.tab === 'colore' ? 'colore' : this.cat];
+    if (!Number.isNaN(v.yaw)) this.yaw = v.yaw;
+    this.d.car.hoodOpen = this.tab === 'upgrade' && this.cat === 'motore';
   }
 
   /** qualcosa è cambiato (ponte, vernice): il foglio si riscrive */
@@ -78,13 +151,19 @@ export class Workshop {
   update(dt: number, lift: number) {
     if (!this.opened) return;
     this.yaw += this.spin * dt * 1.6;
+    // si avvicina piano alla vista della categoria
+    const v = VIEWS[this.tab === 'colore' ? 'colore' : this.cat];
+    const k = 1 - Math.exp(-dt * 4);
+    this.dist += (v.dist - this.dist) * k;
+    this.up += (v.up - this.up) * k;
+    this.look += (v.look - this.look) * k;
     const { x, z } = LIFT;
     this.camera.position.set(
-      x + Math.sin(this.yaw) * ORBIT,
-      1.55 + lift * 0.6,
-      z + Math.cos(this.yaw) * ORBIT,
+      x + Math.sin(this.yaw) * this.dist,
+      this.up + lift,
+      z + Math.cos(this.yaw) * this.dist,
     );
-    this.camera.lookAt(x, 0.75 + lift, z);
+    this.camera.lookAt(x, this.look + lift, z);
     // la macchina un po' a sinistra: a destra c'è il foglio
     this.camera.translateX(1.2);
   }
@@ -92,16 +171,48 @@ export class Workshop {
   private onClick(e: MouseEvent) {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { tab, paint, lift, bed } = b.dataset;
+    const { tab, paint, lift, bed, cat, test, part, unpart } = b.dataset;
     if (tab) {
       this.tab = tab as Tab;
+      this.untry();
+      this.aim();
       return this.render();
     }
+    if (cat) {
+      this.cat = cat as Cat;
+      this.untry();
+      this.aim();
+      return this.render();
+    }
+    if (test) return this.tryPart(test);
     if (performance.now() - this.askedAt < RETRY_MS) return;
     this.askedAt = performance.now();
     if (paint !== undefined) this.d.act({ do: 'paint', paint: Number(paint) });
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
     if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
+    if (part) {
+      this.d.act({ do: 'part', id: part });
+      this.trying = null;
+      this.d.car.preview(null);
+    }
+    if (unpart) this.d.act({ do: 'unpart', slot: unpart as PartSlot });
+  }
+
+  /** prova un pezzo: si vede montato (solo qui), la marmitta dà una sgasata */
+  private tryPart(id: string) {
+    const p = partById(id);
+    if (!p) return;
+    this.trying = id;
+    this.d.car.preview(this.withPart(id));
+    if (p.slot === 'marmitta' || p.slot === 'motore') this.d.car.rev();
+    this.refresh();
+  }
+
+  /** i pezzi della banda, con questo montato al posto suo */
+  private withPart(id: string): CarParts {
+    const now = this.d.parts();
+    const p = partById(id)!;
+    return { owned: now.owned, on: { ...now.on, [p.slot]: id } };
   }
 
   private render() {
@@ -155,11 +266,59 @@ export class Workshop {
     return wreck + paints + bed;
   }
 
-  /** vuota apposta: gli upgrade dell'auto arrivano dopo (docs/tabella-di-marcia.md) */
+  /** i pezzi: categorie, schede dei pezzi e barre di com'è adesso e come diventa con quello che si prova */
   private upgrades() {
-    return L(
-      '<p class="empty">Ancora niente da montare.<br />I pezzi arriveranno.</p>',
-      '<p class="empty">Nothing to fit yet.<br />The parts will come.</p>',
+    const parts = this.d.parts();
+    const cats = CATS.map(
+      ([id, name]) =>
+        `<button data-cat="${id}" class="${id === this.cat ? 'on' : ''}">${name()}</button>`,
+    ).join('');
+    const slots: PartSlot[] = this.cat === 'scocca' ? BODY_SLOTS : [this.cat];
+    const cards = slots
+      .flatMap((slot) => partsOf(slot).map((p) => ({ p, slot })))
+      .map(({ p, slot }) => {
+        const on = mountedPart(parts, slot)?.id === p.id;
+        const owned = ownsPart(parts, p.id);
+        const levelled = LEVEL_SLOTS.includes(slot);
+        let right: string;
+        if (on && !levelled)
+          right = `<button class="buy" data-unpart="${slot}">${L('SMONTA', 'REMOVE')}</button>`;
+        else if (on) right = L('<i class="have">MONTATO</i>', '<i class="have">FITTED</i>');
+        else if (owned)
+          right = `<button class="buy" data-part="${p.id}">${L('MONTA', 'FIT')}</button>`;
+        else
+          right =
+            `<button class="buy" data-part="${p.id}" ${p.price > this.d.money() ? 'disabled' : ''}>` +
+            `${L('COMPRA', 'BUY')} ${p.price} LEI</button>`;
+        const tried = this.trying === p.id ? 'try' : '';
+        return (
+          `<div class="card part ${on ? 'on' : ''} ${tried}">` +
+          `<button class="look" data-test="${p.id}"><b>${p.name}</b><small>${p.desc}</small></button>` +
+          `${right}</div>`
+        );
+      })
+      .join('');
+    const now = carBars(carStats(parts));
+    const next = this.trying ? carBars(carStats(this.withPart(this.trying))) : now;
+    const bars = BARS.map(([k, name]) => {
+      const a = Math.round(now[k] * 100),
+        b = Math.round(next[k] * 100);
+      // il pezzo in più (o in meno) si vede come un pezzo di barra di un altro colore
+      const more = b > a ? `<i class="more" style="left:${a}%;width:${b - a}%"></i>` : '';
+      const less = b < a ? `<i class="less" style="left:${b}%;width:${a - b}%"></i>` : '';
+      return (
+        `<div class="bar"><span>${name()}</span><span class="track">` +
+        `<i style="width:${Math.min(a, b)}%"></i>${more}${less}</span></div>`
+      );
+    }).join('');
+    return (
+      `<div class="tabs cats">${cats}</div>` +
+      `<p class="sub">${L(
+        `Cassa della banda: ${this.d.money()} lei. Clicca un pezzo per provarlo; si monta di giorno, con la macchina sul ponte.`,
+        `Gang cash: ${this.d.money()} lei. Click a part to try it on; fitting is by day, with the car on the lift.`,
+      )}</p>` +
+      `<div class="bars">${bars}</div>` +
+      cards
     );
   }
 }

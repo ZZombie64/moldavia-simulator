@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import {
+  carPartsOf,
   hasMattress,
+  NO_PARTS,
+  type CarParts,
   paintOf,
   type ClientMessage,
   type GangState,
@@ -35,6 +38,9 @@ export class Garage {
   private day = true;
   private paint: number | null = null;
   private mattress = true;
+  private parts: CarParts = NO_PARTS;
+  private partsKey = '';
+  private money = 0;
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
   private readonly lift: CarLift;
@@ -60,6 +66,9 @@ export class Garage {
       state: () => this.state,
       paint: () => this.paint ?? 0,
       mattress: () => this.mattress,
+      parts: () => this.parts,
+      money: () => this.money,
+      car: this.car,
     });
   }
 
@@ -82,10 +91,20 @@ export class Garage {
   /** la banda o la fase sono cambiate */
   setGang(gang: GangState, day: boolean) {
     this.day = day;
+    this.money = gang.money;
     const bed = hasMattress(gang);
     if (bed !== this.mattress) {
       this.mattress = bed;
       this.car.setMattress(bed);
+      this.workshop.refresh();
+    }
+    // i pezzi: si confrontano per contenuto, lo stato arriva nuovo a ogni cambio
+    const parts = carPartsOf(gang);
+    const key = JSON.stringify(parts);
+    if (key !== this.partsKey) {
+      this.partsKey = key;
+      this.parts = parts;
+      this.car.setParts(parts);
       this.workshop.refresh();
     }
     const paint = paintOf(gang);

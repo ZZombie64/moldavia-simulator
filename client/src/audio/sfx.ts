@@ -724,14 +724,30 @@ export function createEngine() {
     b.start();
     nodes = { a, b, f, g, p };
   };
+  /**
+   * la voce della marmitta: di serie cupa; bucata ruvida e forte; sportiva più aperta e acuta; doppia più bassa e
+   * piena. Il motore grosso aggiunge un po' di basso. Le sportive fanno i botti quando si molla il gas su di giri.
+   */
+  let voice = { vol: 1, open: 1, low: 1, pops: 0 };
+  let lastGas = 0;
+  let lastPop = 0;
   return {
-    /** rpm 0–1; pos null = sei dentro tu */
-    set(on: boolean, rpm: number, pos: [number, number, number] | null) {
+    voice(exhaust: string, engine: string) {
+      voice = {
+        serie: { vol: 1, open: 1, low: 1, pops: 0 },
+        bucata: { vol: 1.5, open: 1.6, low: 1, pops: 0.4 },
+        sportiva: { vol: 1.3, open: 1.9, low: 1.08, pops: 1 },
+        doppia: { vol: 1.55, open: 1.5, low: 0.9, pops: 1 },
+      }[exhaust] ?? { vol: 1, open: 1, low: 1, pops: 0 };
+      if (engine === 'grosso') voice = { ...voice, low: voice.low * 0.88, vol: voice.vol * 1.1 };
+    },
+    /** rpm 0–1; pos null = sei dentro tu; gas 0–1 (per i botti quando lo si molla) */
+    set(on: boolean, rpm: number, pos: [number, number, number] | null, gas = 0) {
       if (!ctx) return;
       if (!nodes) build();
       const n = nodes!;
       const t = ctx.currentTime;
-      let vol = on ? 0.09 + rpm * 0.08 : 0;
+      let vol = on ? (0.09 + rpm * 0.08) * voice.vol : 0;
       if (pos) {
         const dx = pos[0] - listener.x,
           dz = pos[2] - listener.z;
@@ -740,11 +756,27 @@ export function createEngine() {
         const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
         n.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.05);
       } else n.p.pan.setTargetAtTime(0, t, 0.05);
-      const hz = 38 + rpm * 110 + Math.sin(t * 13) * 2;
+      const hz = (38 + rpm * 110) * voice.low + Math.sin(t * 13) * 2 * voice.open;
       n.a.frequency.setTargetAtTime(hz, t, 0.05);
       n.b.frequency.setTargetAtTime(hz * 0.503, t, 0.05);
-      n.f.frequency.setTargetAtTime(260 + rpm * 900, t, 0.05);
+      n.f.frequency.setTargetAtTime((260 + rpm * 900) * voice.open, t, 0.05);
       n.g.gain.setTargetAtTime(vol, t, 0.08);
+      // botti in rilascio: gas mollato di colpo con il motore su di giri
+      if (on && voice.pops > 0 && lastGas > 0.6 && gas < 0.2 && rpm > 0.45 && t - lastPop > 0.25) {
+        lastPop = t;
+        const k = vol / (0.17 * voice.vol);
+        for (let i = 0; i < 1 + Math.floor(Math.random() * 3 * voice.pops); i++)
+          tone(
+            n.p,
+            t + i * (0.07 + Math.random() * 0.06),
+            0.05,
+            120 + Math.random() * 60,
+            50,
+            0.2 * k,
+            'square',
+          );
+      }
+      lastGas = gas;
     },
     dispose() {
       if (!nodes) return;

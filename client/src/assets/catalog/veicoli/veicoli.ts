@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
 import { C, defineAssets } from '../../kit';
-import { engine, mattress, rusty, sedan, WHEEL_R } from './berlina';
+import { sedan, WHEEL_R } from './berlina';
 
 // Veicoli. Davanti = +x, origine a terra (tranne ruota e volante: origine al mozzo).
 
@@ -27,10 +27,12 @@ export const VEICOLI = defineAssets([
     slots: { carrozzeria: CAR_COLORS[0]! },
     // parcheggiata: con ruote e collisori · in-strada: luci accese a parte (tag "luci")
     // banda: senza vetri né ruote (girano a parte), tag "fari", "stop", "baule" e "cofano" (col vano motore);
-    // la ruggine e il materasso sono modelli a parte (berlina-scassata, materasso)
+    // la ruggine e il materasso sono modelli a parte (berlina-scassata, materasso-tetto)
     variants: ['parcheggiata', 'in-strada', 'banda'],
+    // la banda viene da Blender (blender/berlina/berlina-banda.glb); le altre due restano in codice
     build(k) {
-      sedan(k, k.c.carrozzeria!, k.variant);
+      if (k.variant === 'banda') k.model('berlina');
+      else sedan(k, k.c.carrozzeria!, k.variant);
     },
   },
   {
@@ -38,28 +40,44 @@ export const VEICOLI = defineAssets([
     name: 'Ruggine e ammaccature della berlina della banda',
     cat: 'veicoli',
     // sopra la berlina "banda", stesso sistema: si toglie quando la si rivernicia
-    build: rusty,
+    build: (k) => k.model('berlina-scassata'),
   },
   {
-    id: 'materasso',
+    id: 'marmitta',
+    name: 'Marmitta della berlina',
+    cat: 'veicoli',
+    // origine all'uscita del tubo (anchor "scarico" della berlina della banda)
+    variants: ['serie', 'bucata', 'sportiva', 'doppia'],
+    build: (k) => k.model('marmitta'),
+  },
+  {
+    id: 'pezzo-scocca',
+    name: 'Pezzi della scocca della berlina',
+    cat: 'veicoli',
+    slots: { carrozzeria: CAR_COLORS[0]! },
+    variants: ['spoiler', 'minigonne', 'paraurti', 'presa'],
+    build: (k) => k.model('pezzo-scocca'),
+  },
+  {
+    id: 'materasso-tetto',
     name: 'Materasso legato sul tetto',
     cat: 'veicoli',
-    build: mattress,
+    build: (k) => k.model('materasso-tetto'),
   },
   {
     id: 'motore',
     name: 'Motore della berlina',
     cat: 'veicoli',
-    // di serie (sporco), rifatto, grosso coi due carburatori; origine sul fondo del vano (anchor "motore")
-    variants: ['serie', 'rifatto', 'grosso'],
-    build(k) {
-      engine(k, k.variant);
-    },
+    // di serie (sporco), rifatto, elaborato, grosso coi due carburatori; origine sul fondo del vano ("motore")
+    variants: ['serie', 'rifatto', 'elaborato', 'grosso'],
+    build: (k) => k.model('motore'),
   },
   {
     id: 'ruota',
     name: 'Ruota con coppa cromata',
     cat: 'veicoli',
+    // serie: quella di sempre (anche le auto del quartiere); le altre sono i pezzi della banda
+    variants: ['serie', 'sportive', 'lega', 'corsa'],
     build(k) {
       // gomma col fianco gonfio e il battistrada a tasselli, cerchio di lamiera coi fori,
       // coppa cromata con un bottone scuro: si vede che gira. Il lato +z è quello fuori
@@ -80,6 +98,48 @@ export const VEICOLI = defineAssets([
             rot: [0, 0, a],
           },
         );
+      }
+      const v = k.variant;
+      if (v === 'sportive') {
+        // cerchio di lamiera nero coi bulloni cromati, niente coppa
+        k.cyl(0, 0, 0.004, WHEEL_R * 0.64, 0.178, [0.06, 0.06, 0.06], { rot: ax });
+        k.cyl(0, 0, 0.01, WHEEL_R * 0.22, 0.186, [0.1, 0.1, 0.1], { rot: ax });
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2 + 0.4;
+          k.cyl(Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0.095, 0.01, 0.012, C.chrome, {
+            rot: ax,
+          });
+          k.cyl(Math.cos(a) * 0.125, Math.sin(a) * 0.125, 0.09, 0.024, 0.006, [0.02, 0.02, 0.02], {
+            rot: ax,
+            layer: 'decal',
+          });
+        }
+        return;
+      }
+      if (v === 'lega' || v === 'corsa') {
+        // cerchio a razze: lega argento a cinque, corsa dorato a otto col canale cromato
+        const RIM: RGB = v === 'lega' ? [0.72, 0.72, 0.7] : [0.78, 0.6, 0.2];
+        const n = v === 'lega' ? 5 : 8;
+        k.cyl(0, 0, 0.004, WHEEL_R * 0.64, 0.17, [0.08, 0.08, 0.08], { rot: ax });
+        k.torus(0, 0, 0.085, WHEEL_R * 0.62, v === 'corsa' ? C.chrome : RIM);
+        for (let i = 0; i < n; i++) {
+          const a = (i * Math.PI * 2) / n;
+          k.box(
+            Math.cos(a) * 0.09,
+            Math.sin(a) * 0.09,
+            0.08,
+            0.15,
+            v === 'lega' ? 0.04 : 0.024,
+            0.02,
+            RIM,
+            {
+              rot: [0, 0, a],
+            },
+          );
+        }
+        k.cyl(0, 0, 0.085, 0.045, 0.03, RIM, { rot: ax });
+        k.cyl(0, 0, 0.1, 0.022, 0.006, C.black, { rot: ax, layer: 'decal' });
+        return;
       }
       k.cyl(0, 0, 0.004, WHEEL_R * 0.62, 0.176, [0.5, 0.5, 0.47], { rot: ax });
       for (let i = 0; i < 6; i++) {
@@ -152,11 +212,26 @@ export const VEICOLI = defineAssets([
     id: 'molla',
     name: 'Molla della sospensione',
     cat: 'veicoli',
+    // serie: rossa (quella di sempre); le altre sono gli assetti da comprare, stessa altezza e stessi attacchi
+    variants: ['serie', 'gialle', 'bianche', 'blu'],
     build(k) {
       // alta 1 da y 0 a 1: vehicles/car.ts la allunga fra il mozzo e la scocca
+      const COIL: Record<string, RGB> = {
+        serie: [0.55, 0.12, 0.1],
+        gialle: [0.85, 0.7, 0.1],
+        bianche: [0.88, 0.88, 0.85],
+        blu: [0.15, 0.3, 0.75],
+      };
+      const SHOCK: Record<string, RGB> = {
+        serie: [0.12, 0.12, 0.12],
+        gialle: [0.75, 0.6, 0.08],
+        bianche: [0.65, 0.12, 0.1],
+        blu: [0.75, 0.6, 0.15],
+      };
+      const v = k.variant || 'serie';
       for (let i = 0; i < 7; i++)
-        k.torus(0, 0.08 + i * 0.14, 0, 0.065, [0.55, 0.12, 0.1], { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0, 0.5, 0, 0.025, 1, [0.12, 0.12, 0.12]); // ammortizzatore dentro
+        k.torus(0, 0.08 + i * 0.14, 0, 0.065, COIL[v] ?? COIL.serie!, { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0, 0.5, 0, 0.025, 1, SHOCK[v] ?? SHOCK.serie!); // ammortizzatore dentro
     },
   },
   {

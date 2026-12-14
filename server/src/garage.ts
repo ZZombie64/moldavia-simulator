@@ -4,7 +4,12 @@ import {
   LIFT,
   RADIO_STATIONS,
   carOnLift,
+  carPartsOf,
   hasMattress,
+  ownsPart,
+  partById,
+  PART_SLOTS,
+  type PartSlot,
   inBase,
   inDoorway,
   liftRotation,
@@ -51,6 +56,10 @@ export class Garage {
         return this.paint(who, a.paint);
       case 'mattress':
         return this.mattress(who, a.on === true);
+      case 'part':
+        return this.part(who, a.id);
+      case 'unpart':
+        return this.unpart(who, a.slot);
       case 'shutter':
         return this.shutter(who.pos, a.open === true);
       case 'light':
@@ -123,6 +132,66 @@ export class Garage {
           `${who.name} repainted the car: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
         ),
       ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** controlli comuni dei pezzi: di giorno, alla base, macchina sul ponte */
+  private workshopNo(who: { pos: Vec3 }): Txt | null | false {
+    if (!inBase(who.pos)) return null;
+    if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
+    if (!carOnLift(this.host.car))
+      return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
+    return false;
+  }
+
+  /** un pezzo: se non è della banda si paga dalla cassa, poi si monta (rimontare quelli già comprati è gratis) */
+  private part(who: { name: string; pos: Vec3 }, id: string) {
+    const p = typeof id === 'string' ? partById(id) : undefined;
+    if (!p) return null;
+    const no = this.workshopNo(who);
+    if (no !== false) return no;
+    const { gang } = this.host;
+    const parts = carPartsOf(gang);
+    if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
+    const buying = !ownsPart(parts, p.id);
+    if (buying && gang.money < p.price)
+      return T(() => L('Non bastano i soldi', 'Not enough money'));
+    if (buying) {
+      gang.money -= p.price;
+      parts.owned.push(p.id);
+    }
+    if (p.level === 0) delete parts.on[p.slot];
+    else parts.on[p.slot] = p.id;
+    gang.carParts = parts;
+    this.host.toast(
+      T(() =>
+        buying
+          ? L(
+              `${who.name} ha comprato e montato: ${p.name}`,
+              `${who.name} bought and fitted: ${p.name}`,
+            )
+          : L(`${who.name} ha montato: ${p.name}`, `${who.name} fitted: ${p.name}`),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** toglie un pezzo della scocca (resta della banda: si rimonta gratis) */
+  private unpart(who: { name: string; pos: Vec3 }, slot: string) {
+    if (!PART_SLOTS.includes(slot as PartSlot)) return null;
+    const no = this.workshopNo(who);
+    if (no !== false) return no;
+    const { gang } = this.host;
+    const parts = carPartsOf(gang);
+    const was = partById(parts.on[slot as PartSlot] ?? '');
+    if (!was) return null;
+    delete parts.on[slot as PartSlot];
+    gang.carParts = parts;
+    this.host.toast(
+      T(() => L(`${who.name} ha smontato: ${was.name}`, `${who.name} took off: ${was.name}`)),
     );
     this.host.gangChanged();
     return null;

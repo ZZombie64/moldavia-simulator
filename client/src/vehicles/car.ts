@@ -7,6 +7,11 @@ import {
   RADIO_STATIONS,
   RADIO_TAPE,
   type CarState,
+  type CarParts,
+  type CarStats,
+  type PartSlot,
+  carStats,
+  NO_PARTS,
   type ClientMessage,
   type PlayerState,
   type Vec3,
@@ -25,7 +30,7 @@ import {
 import { createEngine, createRadio, sfx } from '../audio/sfx';
 import { createTape } from '../audio/tape';
 import { createTapeFile } from '../audio/tapeFile';
-import { clayMaterial } from '../render/clay';
+import { clayMaterial, type RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
 import { makeSeatedPuppet } from '../characters/puppet';
@@ -114,57 +119,94 @@ const ANTIROLL = [4200, 2700];
 const ROLL_STOP = { soft: 0.14, k: 500000, damp: 16000 };
 const SEND_MS = 50;
 
-/** la carrozzeria dalla libreria, di una delle vernici */
-const bodyModel = (paint: number) =>
-  assetMesh('berlina', {
-    variant: 'banda',
-    colors: { carrozzeria: (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!).color },
-  });
+/** un pezzo della libreria (berlina, motore, ruota…), con le parti in tinta del colore della vernice */
+const piece = (id: string, variant?: string, paint?: RGB) => ({
+  ...assetMesh(id, { variant, colors: paint && { carrozzeria: paint } }),
+  id,
+  variant,
+});
+type Piece = ReturnType<typeof piece>;
+
+/** stesso pezzo, altra vernice: si copiano solo i colori, le mesh sono uguali e restano dove sono */
+function repaint(p: Piece, meshes: THREE.Mesh[], paint: RGB) {
+  const fresh = meshesOf(piece(p.id, p.variant, paint).group);
+  meshes.forEach((mesh, i) =>
+    mesh.geometry.setAttribute('color', fresh[i]!.geometry.getAttribute('color')),
+  );
+}
+
+/** il colore della carrozzeria per una vernice (la 0 è la scassata, opaca) */
+const paintColor = (paint: number) => (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!).color;
 
 /**
- * la carrozzeria viene dalla libreria (berlina, variante "banda"), centrata come il corpo fisico. Sopra, a parte:
- * la ruggine (berlina-scassata, finché non la si rivernicia), il materasso e il motore nel vano
+ * La berlina della banda viene da Blender (blender/berlina/, come gli altri modelli: catalogo e assetMesh), centrata
+ * come il corpo fisico. Sopra, pezzi a parte: la ruggine (finché non la si rivernicia), il materasso, il motore nel vano, la marmitta e i pezzi
+ * della scocca comprati. Le parti in tinta (anche quelle dei pezzi) prendono la vernice.
  */
 function buildBody() {
-  const m = bodyModel(0);
+  const m = piece('berlina', 'banda', paintColor(0));
   m.group.position.y = -BODY_Y;
+  // le mesh da riverniciare: prese adesso, prima che ci si attacchino gli altri pezzi e la roba del baule
+  const bodyMeshes = meshesOf(m.group);
   const g = new THREE.Group();
   g.add(m.group);
   const t = m.tags;
-  // i pezzi da riverniciare: presi adesso, prima che ci si attacchino specchietti e roba del baule
-  const painted = meshesOf(m.group);
-  const rust = assetMesh('berlina-scassata');
-  const bed = assetMesh('materasso');
+  const rust = piece('berlina-scassata');
+  const bed = piece('materasso-tetto');
   m.group.add(rust.group, bed.group);
-  let engineObj = assetMesh('motore', { variant: 'serie' }).group;
-  engineObj.position.copy(m.anchors['motore']!);
-  m.group.add(engineObj);
+  let paint = 0;
+  /** cofano e coperchio del baule: girano insieme alle parti degli altri pezzi che ci stanno sopra */
+  const hood = [t.cofano!, rust.tags.cofano!];
+  const lids = [t.baule!, rust.tags.baule!];
+  /** i pezzi montati adesso, per posto: il modello e il nome di com'è */
+  const fitted = new Map<string, { look: string; piece: Piece; meshes: THREE.Mesh[] }>();
+  /** monta (o toglie, con look '') un pezzo del file su un punto della berlina */
+  const fit = (slot: string, look: string, id: string, at?: string) => {
+    const was = fitted.get(slot);
+    if (was?.look === look) return;
+    if (was) {
+      was.piece.group.removeFromParent();
+      for (const list of [hood, lids])
+        for (const o of Object.values(was.piece.tags)) {
+          const i = list.indexOf(o);
+          if (i >= 0) list.splice(i, 1);
+        }
+      fitted.delete(slot);
+    }
+    if (!look) return;
+    const p = piece(id, look, paintColor(paint));
+    if (at) p.group.position.copy(m.anchors[at]!);
+    m.group.add(p.group);
+    if (p.tags.cofano) hood.push(p.tags.cofano);
+    if (p.tags.baule) lids.push(p.tags.baule);
+    fitted.set(slot, { look, piece: p, meshes: meshesOf(p.group) });
+  };
+  fit('motore', 'serie', 'motore', 'motore');
+  fit('marmitta', 'serie', 'marmitta', 'scarico');
   return {
     g,
     /**
-     * stessa carrozzeria, altri colori: si copiano solo quelli, i pezzi restano dove sono. La 0 è la macchina
-     * scassata: ruggine sopra; tutte le altre sono pulite, di un colore solo
+     * le parti in tinta di un altro colore (anche quelle dei pezzi della scocca). La 0 è la macchina scassata: ruggine
+     * sopra; tutte le altre sono pulite, di un colore solo
      */
-    setPaint(paint: number) {
-      const fresh = meshesOf(bodyModel(paint).group);
-      painted.forEach((mesh, i) => {
-        mesh.geometry.setAttribute('color', fresh[i]!.geometry.getAttribute('color'));
-      });
+    setPaint(next: number) {
+      paint = next;
+      repaint(m, bodyMeshes, paintColor(paint));
+      for (const f of fitted.values()) repaint(f.piece, f.meshes, paintColor(paint));
       rust.group.visible = paint === 0;
     },
     setMattress(on: boolean) {
       bed.group.visible = on;
     },
-    /** il motore nel vano: di serie, rifatto o grosso */
-    setEngine(variant: string) {
-      const next = assetMesh('motore', { variant }).group;
-      next.position.copy(engineObj.position);
-      engineObj.parent!.add(next);
-      engineObj.removeFromParent();
-      engineObj = next;
+    /** come si vedono i pezzi nella carrozzeria: motore, marmitta, scocca (ruote e molle stanno fuori) */
+    setLooks(looks: Record<PartSlot, string>) {
+      fit('motore', looks.motore || 'serie', 'motore', 'motore');
+      fit('marmitta', looks.marmitta || 'serie', 'marmitta', 'scarico');
+      for (const slot of ['spoiler', 'minigonne', 'paraurti', 'presa'] as const)
+        fit(slot, looks[slot], 'pezzo-scocca');
     },
-    hood: [t.cofano!, rust.tags.cofano!],
-    lids: [t.baule!, rust.tags.baule!],
+    hood,
+    lids,
     /** il modello, con l'origine a terra: ci si attacca la roba nel baule */
     ground: m.group,
     anchors: m.anchors,
@@ -196,7 +238,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     g: bodyObj,
     setPaint: paintBody,
     setMattress: showMattress,
-    setEngine,
+    setLooks: bodyLooks,
     hood,
     lids,
     ground,
@@ -215,34 +257,82 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   root.add(bodyObj);
   const wheelObjs = WHEELS.map((w) => {
     const holder = new THREE.Group();
-    const spin = assetMesh('ruota').group;
+    const spin = piece('ruota', 'serie').group;
     holder.add(spin);
     holder.position.set(w.x, HUB_Y, w.z);
     root.add(holder);
     // sospensione indipendente che si vede: molla-ammortizzatore fra il mozzo e la scocca, due
     // bracci triangolati (sotto e sopra) dal telaio al montante della ruota
-    const spring = assetMesh('molla').group;
+    const spring = piece('molla', 'serie').group;
     root.add(spring);
     const side = Math.sign(w.z);
-    const arm = assetMesh('braccetto').group;
+    const arm = piece('braccetto').group;
     // davanti partono dalla parete del vano ruota; dietro il braccio passa sotto il pianale e la molla
     // sta dietro la ruota, perché di fianco c'è il divano
     arm.position.set(w.x, w.front ? HUB_Y - 0.06 : HUB_Y - 0.13, side * 0.29);
     root.add(arm);
-    const upper = assetMesh('braccetto').group;
+    const upper = piece('braccetto').group;
     upper.position.set(w.x, HUB_Y + 0.17, side * 0.29);
     upper.visible = w.front;
     root.add(upper);
     return { holder, spin, spring, arm, upper, side };
   });
   // volante: gira con lo sterzo
-  const wheelRing = assetMesh('volante').group;
+  const wheelRing = piece('volante').group;
   const steerHolder = new THREE.Group();
   steerHolder.position.set(STEERING.x, STEERING.y - BODY_Y, SEATS[0]!.z);
   steerHolder.rotation.z = STEERING.tilt;
   steerHolder.add(wheelRing);
   root.add(steerHolder);
   scene.add(root);
+
+  // ---- pezzi montati: numeri per la fisica e come si vedono (ruote e molle stanno fuori dalla carrozzeria)
+  let stats: CarStats = carStats(NO_PARTS);
+  let previewing = false;
+  const redline = () => REDLINE + stats.revs;
+  /** baricentro, nel sistema del collider (spostato avanti rispetto al corpo) */
+  const com = () => {
+    const fx = (HALF.x + DECK) / 2;
+    return { x: -fx + (AXLE.front + AXLE.rear) / 2, y: -0.07, z: 0 };
+  };
+  const mass = () => MASS + stats.mass;
+  const inertia = () => {
+    const k = mass() / 1350;
+    return { x: 420 * k, y: 2600 * k, z: 2100 * k };
+  };
+  /** molle e ammortizzatori: più duri coi pezzi (lo smorzamento cresce con la radice, così non saltella) */
+  const springs = (i: number) => {
+    vc.setWheelSuspensionStiffness(i, STIFF * stats.stiff);
+    vc.setWheelSuspensionCompression(i, 1.3 * Math.sqrt(stats.stiff));
+    vc.setWheelSuspensionRelaxation(i, 1.5 * Math.sqrt(stats.stiff));
+  };
+  const shown: Partial<Record<PartSlot, string>> = { ruote: 'serie', ammortizzatori: 'serie' };
+  function showLooks(looks: Record<PartSlot, string>) {
+    bodyLooks(looks);
+    const wheel = looks.ruote || 'serie';
+    if (shown.ruote !== wheel) {
+      shown.ruote = wheel;
+      for (const o of wheelObjs) {
+        const next = piece('ruota', wheel).group;
+        next.rotation.copy(o.spin.rotation);
+        o.holder.add(next);
+        o.spin.removeFromParent();
+        o.spin = next;
+      }
+    }
+    const coil = looks.ammortizzatori || 'serie';
+    if (shown.ammortizzatori !== coil) {
+      shown.ammortizzatori = coil;
+      for (const o of wheelObjs) {
+        const next = piece('molla', coil).group;
+        next.position.copy(o.spring.position);
+        next.scale.copy(o.spring.scale);
+        root.add(next);
+        o.spring.removeFromParent();
+        o.spring = next;
+      }
+    }
+  }
 
   // ---- fisica
   // il corpo si ricrea quando cambia chi guida (dinamico per chi guida, cinematico per gli altri):
@@ -289,11 +379,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         .setTranslation(fx, -0.01, 0)
         // baricentro basso e al centro della macchina, inerzia di una scatola lunga 4 m e larga 1.6
         .setMassProperties(
-          MASS,
-          { x: -fx + (AXLE.front + AXLE.rear) / 2, y: -0.07, z: 0 }, // a metà fra gli assi, alto
+          mass(),
+          com(), // a metà fra gli assi, alto
           // inerzia della scatola di prima (1350 kg) scalata sulla massa, un po' di più attorno a y:
           // entra in curva pigra
-          { x: 420 * (MASS / 1350), y: 2600 * (MASS / 1350), z: 2100 * (MASS / 1350) },
+          inertia(),
           { x: 0, y: 0, z: 0, w: 1 },
         )
         .setFriction(0.5),
@@ -320,7 +410,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     vc.setIndexForwardAxis = 0;
     WHEELS.forEach((w, i) => {
       vc.addWheel(
-        { x: w.x, y: WHEEL_Y, z: w.z },
+        { x: w.x, y: WHEEL_Y + stats.lower, z: w.z },
         { x: 0, y: -1, z: 0 },
         { x: 0, y: 0, z: 1 },
         REST,
@@ -328,12 +418,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       );
       // morbida e poco smorzata, da berlinone: si siede in frenata, si piega in curva, ondeggia una
       // volta e si ferma
-      vc.setWheelSuspensionStiffness(i, STIFF);
-      vc.setWheelSuspensionCompression(i, 1.3);
-      vc.setWheelSuspensionRelaxation(i, 1.5);
+      springs(i);
       vc.setWheelMaxSuspensionTravel(i, 0.32);
       vc.setWheelMaxSuspensionForce(i, 1e5);
-      vc.setWheelFrictionSlip(i, w.front ? 1.75 : 1.6);
+      vc.setWheelFrictionSlip(i, (w.front ? 1.75 : 1.6) * stats.grip);
       vc.setWheelSideFrictionStiffness(i, 0.75);
     });
   }
@@ -393,6 +481,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let lastCrash = 0;
   const lastVel = new THREE.Vector3();
   const engine = createEngine();
+  /** fine della sgasata dell'officina (ms) */
+  let revUntil = 0;
   const light: PointLight = { pos: new THREE.Vector3(), col: new THREE.Vector3(), range: 16 };
   const seatPuppets: (THREE.Object3D | null)[] = Array(CAR_SEATS).fill(null);
   /** ruolo e vestiti di chi è seduto, per rifare il pupazzo solo quando cambia */
@@ -539,7 +629,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     }
     if (next > 0) {
       const r = (Math.abs(speed) / RADIUS) * (60 / (2 * Math.PI)) * gearRatio(next);
-      if (r > REDLINE + 500) {
+      if (r > redline() + 500) {
         sfx.gearGrind(p);
         return;
       }
@@ -669,7 +759,33 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       showMattress(on);
       roofCollider.setTranslationWrtParent({ x: -0.38, y: roofY(), z: 0 });
     },
-    setEngine,
+    /** i pezzi della banda: si vedono (se non c'è un'anteprima), si sentono, e cambiano come va */
+    setParts(parts: CarParts) {
+      stats = carStats(parts);
+      if (!previewing) showLooks(stats.looks);
+      engine.voice(stats.looks.marmitta, stats.looks.motore);
+      if (driving) {
+        WHEELS.forEach((w, i) => {
+          springs(i);
+          vc.setWheelChassisConnectionPointCs(i, { x: w.x, y: WHEEL_Y + stats.lower, z: w.z });
+        });
+        collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
+      }
+    },
+    /** anteprima in officina, solo per chi guarda: questi pezzi montati (null: torna com'è) */
+    preview(parts: CarParts | null) {
+      previewing = !!parts;
+      const looks = parts ? carStats(parts).looks : stats.looks;
+      showLooks(looks);
+      engine.voice(looks.marmitta, looks.motore);
+    },
+    /** una sgasata da fermi (in officina, per sentire la marmitta) */
+    rev() {
+      revUntil = performance.now() + 1100;
+    },
+    get stats() {
+      return stats;
+    },
     /** il cofano aperto (in officina) */
     set hoodOpen(on: boolean) {
       hoodOpen = on;
@@ -826,7 +942,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const clutchIn = gear === 0 || shiftT > 0;
         let want: number;
         let slipping = false;
-        if (clutchIn) want = IDLE + gas * (REDLINE - IDLE) * 0.95;
+        if (clutchIn) want = IDLE + gas * (redline() - IDLE) * 0.95;
         else {
           // sotto il minimo la frizione slitta (non si spegne mai); sopra, motore e ruote insieme
           const engaged = wheelRpm * ratio;
@@ -835,12 +951,16 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         }
         rpm += (want - rpm) * Math.min(1, dt * (clutchIn ? 5 : 14));
         // limitatore: sopra la zona rossa il motore taglia
-        let torque = !clutchIn && rpm < REDLINE ? torqueAt(rpm) * gas * (ace ? ACE.torque : 1) : 0;
+        let torque =
+          !clutchIn && rpm < redline()
+            ? torqueAt(rpm) * gas * (ace ? ACE.torque : 1) * stats.torque
+            : 0;
         // S frena e basta (la retro è una marcia); senza gas, in marcia, il motore trattiene
-        let brake = down ? BRAKE : 0;
+        const BRAKES = BRAKE * stats.brake;
+        let brake = down ? BRAKES : 0;
         if (gas < 0.05 && !clutchIn && Math.abs(speed) > 1)
           brake = Math.max(brake, 0.5 + rpm / 3200);
-        if (brake >= BRAKE) torque = 0;
+        if (brake >= BRAKES) torque = 0;
         const force = ((torque * ratio * EFF) / RADIUS / 2) * (gear < 0 ? -1 : 1);
         braking = down || hand;
         throttle = down ? -1 : gas;
@@ -852,11 +972,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         WHEELS.forEach((w, i) => {
           vc.setWheelSteering(i, w.front ? steer : 0);
           vc.setWheelEngineForce(i, w.front ? 0 : force);
-          vc.setWheelBrake(i, hand && !w.front ? BRAKE * 1.5 : brake * (w.front ? 1.15 : 0.85));
+          vc.setWheelBrake(i, hand && !w.front ? BRAKES * 1.5 : brake * (w.front ? 1.15 : 0.85));
           // freno a mano: il dietro scivola, si fa la derapata
           vc.setWheelFrictionSlip(
             i,
-            (w.front ? 1.75 : hand ? 0.6 : 1.6) * (ace && !hand ? ACE.grip : 1),
+            (w.front ? 1.75 : hand ? 0.6 : 1.6) * (ace && !hand ? ACE.grip : 1) * stats.grip,
           );
         });
         vc.updateVehicle(dt);
@@ -864,8 +984,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const up3 = new THREE.Vector3(0, 1, 0).applyQuaternion(quat());
         const bp = body.translation();
         for (const [a, b, k] of [
-          [0, 1, ANTIROLL[0]!],
-          [2, 3, ANTIROLL[1]!],
+          [0, 1, ANTIROLL[0]! * stats.antiroll],
+          [2, 3, ANTIROLL[1]! * stats.antiroll],
         ] as const) {
           if (!vc.wheelIsInContact(a) || !vc.wheelIsInContact(b)) continue;
           const f =
@@ -877,7 +997,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
             [b, -1],
           ] as const) {
             const w = WHEELS[i]!;
-            const at = new THREE.Vector3(w.x, WHEEL_Y, w.z)
+            const at = new THREE.Vector3(w.x, WHEEL_Y + stats.lower, w.z)
               .applyQuaternion(quat())
               .add(bp as THREE.Vector3);
             body.applyImpulseAtPoint(
@@ -905,8 +1025,21 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const lv = body.linvel();
         const v = Math.hypot(lv.x, lv.y, lv.z);
         if (v > 0.3) {
-          const res = (DRAG * v * v + ROLL) * dt;
+          const res = (DRAG * stats.drag * v * v + ROLL) * dt;
           body.applyImpulse({ x: (-lv.x / v) * res, y: 0, z: (-lv.z / v) * res }, true);
+        }
+        // lo spoiler tiene giù il dietro: una spinta verso il basso sull'asse posteriore, col quadrato della velocità
+        if (stats.downforce > 0 && v > 5) {
+          const down3 = new THREE.Vector3(0, -1, 0).applyQuaternion(quat());
+          const f = stats.downforce * v * v * dt;
+          const at = new THREE.Vector3(AXLE.rear, 0, 0)
+            .applyQuaternion(quat())
+            .add(bp as THREE.Vector3);
+          body.applyImpulseAtPoint(
+            { x: down3.x * f, y: down3.y * f, z: down3.z * f },
+            { x: at.x, y: at.y, z: at.z },
+            true,
+          );
         }
       } else {
         // segue lo snapshot, un po' avanti con la velocità (gli snapshot arrivano 20 volte al secondo)
@@ -941,7 +1074,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const o = wheelObjs[i]!;
         const len = driving ? (vc.wheelSuspensionLength(i) ?? REST) : remoteSusp[i]!;
         // la ruota non sale mai oltre il cielo del suo vano
-        const hubY = Math.min(HUB_Y + 0.12, WHEEL_Y - len);
+        const hubY = Math.min(HUB_Y + 0.12, WHEEL_Y + stats.lower - len);
         o.holder.position.set(w.x, hubY, w.z);
         // molla-ammortizzatore dal braccio di sotto all'attacco sulla scocca, inclinata verso dentro;
         // i due bracci dal telaio al montante della ruota (sotto e sopra il mozzo)
@@ -1057,8 +1190,17 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       // motore acceso se c'è qualcuno al volante
       const inside = seats.includes(selfId);
       // giri veri: di chi guida (anche per gli altri, dallo snapshot)
-      const load = (shownRpm - IDLE) / (REDLINE - IDLE);
-      engine.set(!!seats[0], Math.max(0, load), inside ? null : [p.x, p.y, p.z]);
+      // la sgasata dell'officina: il motore va su di giri da fermo, poi torna al minimo
+      const rev = Math.max(0, revUntil - performance.now()) / 1100;
+      const revRpm =
+        rev > 0 ? IDLE + (redline() - IDLE) * Math.sin(Math.PI * Math.min(1, 1 - rev)) * 0.85 : 0;
+      const load = (Math.max(shownRpm, revRpm) - IDLE) / (redline() - IDLE);
+      engine.set(
+        !!seats[0] || rev > 0,
+        Math.max(0, load),
+        inside ? null : [p.x, p.y, p.z],
+        driving ? gas : rev > 0.5 ? 1 : 0,
+      );
       if (driving) {
         // botte: un salto di velocità improvviso
         const v = body.linvel();
@@ -1100,7 +1242,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     },
     /** giri del motore, 0..1 fino alla zona rossa */
     get revs() {
-      return Math.max(0, Math.min(1, ((driving ? rpm : remoteRpm) - IDLE) / (REDLINE - IDLE)));
+      return Math.max(0, Math.min(1, ((driving ? rpm : remoteRpm) - IDLE) / (redline() - IDLE)));
     },
     /** dove sta la bocca di chi fuma nel posto i (nel mondo) */
     mouth(i: number) {

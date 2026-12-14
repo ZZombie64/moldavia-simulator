@@ -12,7 +12,8 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 | Nuovo modello del personaggio (ramo `pupazzo-in-gioco`), **fatto**                                               | XVII e Phil | `blender/pupazzo/`, `assets/pupazzo.ts`, `characters/`                                    |
 | Garage nuovo (ramo `garage`), **fatto**                                                                          | Phil        | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
 | Auto della banda: modello, pezzi, officina ([istruzioni](auto/README.md))                                        | XVII        | `catalog/veicoli/`, `garage/workshop.ts`, `garage.ts` in `shared` e `server`              |
-| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7)                                          | [aperto]    | `vehicles/car.ts`: uno per volta                                                          |
+| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7), ramo `auto-guida`, **fatto**            | XVII        | `vehicles/car.ts`: uno per volta                                                          |
+| Auto: scassata e materasso (`auto-scocca`); pezzi, officina, Blender (`auto-pezzi`), **fatto**                   | XVII        | `vehicles/car.ts`, `blender/berlina/` e vicini                                            |
 | Mappa nuova: strade, palazzi, pianta, edifici da usare ([istruzioni](mappa/davide.md)); strade a linee **fatte** | Davide      | `world/city/`, `world/nav.ts`; tocca anche `npc/` e `game/mapModel.ts`                    |
 | Mappa nuova: tutti i modelli esterni ([lista](mappa/modelli.md))                                                 | XVII        | `blender/`, `catalog/citta/`                                                              |
 

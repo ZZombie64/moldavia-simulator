@@ -1,5 +1,6 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
+import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
 import { tl, type Txt } from './lang';
@@ -9,6 +10,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './carParts';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -284,6 +286,8 @@ export interface GangState {
   carPaint?: number;
   /** false: il materasso è stato tolto dal tetto (niente: c'è) */
   carMattress?: boolean;
+  /** pezzi della macchina comprati e montati (niente: tutto di serie) */
+  carParts?: CarParts;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */

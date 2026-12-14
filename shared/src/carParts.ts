@@ -1,0 +1,430 @@
+import { tl } from './lang';
+
+// I pezzi della macchina della banda (docs/auto/README.md): si comprano in officina con la cassa della banda,
+// si vedono montati e cambiano come va. Descritti qui una volta sola, per client e server; carStats() dà i
+// numeri finali. Si salvano per nome (GangState.carParts), mai per posizione. Nomi, effetti e prezzi: [proposta].
+
+/** dove va un pezzo: uno solo montato per posto */
+export type PartSlot =
+  | 'motore'
+  | 'marmitta'
+  | 'ruote'
+  | 'ammortizzatori'
+  | 'spoiler'
+  | 'minigonne'
+  | 'paraurti'
+  | 'presa';
+
+export const PART_SLOTS: readonly PartSlot[] = [
+  'motore',
+  'marmitta',
+  'ruote',
+  'ammortizzatori',
+  'spoiler',
+  'minigonne',
+  'paraurti',
+  'presa',
+];
+/** quelli che hanno un pezzo di serie e tre livelli; gli altri sono pezzi della scocca, da soli */
+export const LEVEL_SLOTS: readonly PartSlot[] = ['motore', 'marmitta', 'ruote', 'ammortizzatori'];
+
+/** cosa cambia un pezzo; quelli montati si combinano (moltiplicano, o si sommano dove è scritto) */
+export interface PartEffect {
+  /** coppia del motore */
+  torque?: number;
+  /** giri in più prima del limitatore (si sommano) */
+  revs?: number;
+  /** aderenza delle gomme */
+  grip?: number;
+  /** freni */
+  brake?: number;
+  /** molle e ammortizzatori più duri: meno tuffo, meno rollio */
+  stiff?: number;
+  /** barre antirollio */
+  antiroll?: number;
+  /** assetto più basso, in metri (si sommano; al massimo 3 cm) */
+  lower?: number;
+  /** resistenza dell'aria */
+  drag?: number;
+  /** spinta verso il basso del dietro, N per (m/s)² (si sommano) */
+  downforce?: number;
+  /** quanto si sente di notte il motore */
+  noise?: number;
+  /** chili in più (si sommano) */
+  mass?: number;
+}
+
+export interface CarPart {
+  id: string;
+  slot: PartSlot;
+  /** 0 = di serie (gratis, sempre suo); poi 1–3 per i posti a livelli, 1 per la scocca */
+  level: number;
+  name: string;
+  desc: string;
+  price: number;
+  /** come si vede: la variante del modello (motore, marmitta, ruota, molla) */
+  look: string;
+  effect: PartEffect;
+}
+
+const part = (p: CarPart, en: { name: string; desc: string }) => tl(p, en);
+
+export const CAR_PARTS: CarPart[] = [
+  // ---- motore: si vede a cofano aperto
+  part(
+    {
+      id: 'motore-0',
+      slot: 'motore',
+      level: 0,
+      name: 'Motore di serie',
+      desc: 'Un 1.2 stanco, sporco d’olio',
+      price: 0,
+      look: 'serie',
+      effect: {},
+    },
+    { name: 'Stock engine', desc: 'A tired 1.2, covered in oil' },
+  ),
+  part(
+    {
+      id: 'motore-1',
+      slot: 'motore',
+      level: 1,
+      name: 'Motore rifatto',
+      desc: 'Fasce e guarnizioni nuove: tira di nuovo',
+      price: 300,
+      look: 'rifatto',
+      effect: { torque: 1.1 },
+    },
+    { name: 'Rebuilt engine', desc: 'New rings and gaskets: it pulls again' },
+  ),
+  part(
+    {
+      id: 'motore-2',
+      slot: 'motore',
+      level: 2,
+      name: 'Motore elaborato',
+      desc: 'Carburatore grosso e filtro sportivo',
+      price: 700,
+      look: 'elaborato',
+      effect: { torque: 1.2, revs: 300, noise: 1.1 },
+    },
+    { name: 'Tuned engine', desc: 'Big carburettor and a sports filter' },
+  ),
+  part(
+    {
+      id: 'motore-3',
+      slot: 'motore',
+      level: 3,
+      name: 'Motore grosso',
+      desc: 'Un 1.6 lucido, due carburatori. Pesa',
+      price: 1400,
+      look: 'grosso',
+      effect: { torque: 1.32, revs: 400, noise: 1.2, mass: 60 },
+    },
+    { name: 'Big engine', desc: 'A shiny 1.6, twin carburettors. It’s heavy' },
+  ),
+  // ---- marmitta: terminale e tubo sotto la coda; cambia il suono e il rumore di notte
+  part(
+    {
+      id: 'marmitta-0',
+      slot: 'marmitta',
+      level: 0,
+      name: 'Marmitta di serie',
+      desc: 'Un tubo nero, discreto',
+      price: 0,
+      look: 'serie',
+      effect: {},
+    },
+    { name: 'Stock exhaust', desc: 'A black pipe, quiet enough' },
+  ),
+  part(
+    {
+      id: 'marmitta-1',
+      slot: 'marmitta',
+      level: 1,
+      name: 'Marmitta bucata',
+      desc: 'Rauca e tossisce. Un filo di spinta, tanto rumore',
+      price: 300,
+      look: 'bucata',
+      effect: { torque: 1.03, noise: 1.5 },
+    },
+    { name: 'Holed exhaust', desc: 'Raspy and coughing. A bit of push, lots of noise' },
+  ),
+  part(
+    {
+      id: 'marmitta-2',
+      slot: 'marmitta',
+      level: 2,
+      name: 'Marmitta sportiva',
+      desc: 'Bassa e piena, borbotta quando molli',
+      price: 700,
+      look: 'sportiva',
+      effect: { torque: 1.06, noise: 1.3 },
+    },
+    { name: 'Sports exhaust', desc: 'Deep and full, burbles when you lift off' },
+  ),
+  part(
+    {
+      id: 'marmitta-3',
+      slot: 'marmitta',
+      level: 3,
+      name: 'Doppio terminale cromato',
+      desc: 'Profonda, scoppietta in rilascio. Sveglia il quartiere',
+      price: 1400,
+      look: 'doppia',
+      effect: { torque: 1.1, noise: 1.6 },
+    },
+    { name: 'Twin chrome tailpipes', desc: 'Deep, pops on lift-off. Wakes the whole block' },
+  ),
+  // ---- ruote: stesso raggio, cerchi e gomme diverse
+  part(
+    {
+      id: 'ruote-0',
+      slot: 'ruote',
+      level: 0,
+      name: 'Ruote di serie',
+      desc: 'Coppe cromate e gomme lisce',
+      price: 0,
+      look: 'serie',
+      effect: {},
+    },
+    { name: 'Stock wheels', desc: 'Chrome hubcaps and bald tyres' },
+  ),
+  part(
+    {
+      id: 'ruote-1',
+      slot: 'ruote',
+      level: 1,
+      name: 'Gomme nuove',
+      desc: 'Cerchi neri di lamiera, gomme che tengono',
+      price: 300,
+      look: 'sportive',
+      effect: { grip: 1.08, brake: 1.05 },
+    },
+    { name: 'New tyres', desc: 'Black steel rims, tyres that grip' },
+  ),
+  part(
+    {
+      id: 'ruote-2',
+      slot: 'ruote',
+      level: 2,
+      name: 'Cerchi in lega',
+      desc: 'A razze, gomme morbide',
+      price: 700,
+      look: 'lega',
+      effect: { grip: 1.15, brake: 1.1 },
+    },
+    { name: 'Alloy wheels', desc: 'Spoked, with soft tyres' },
+  ),
+  part(
+    {
+      id: 'ruote-3',
+      slot: 'ruote',
+      level: 3,
+      name: 'Ruote da corsa',
+      desc: 'Cerchi dorati a canale, gomme da pista',
+      price: 1400,
+      look: 'corsa',
+      effect: { grip: 1.25, brake: 1.15 },
+    },
+    { name: 'Racing wheels', desc: 'Deep gold rims, track tyres' },
+  ),
+  // ---- ammortizzatori: più duri e più bassi (al massimo 3 cm): meno rollio, meno tuffo
+  part(
+    {
+      id: 'ammortizzatori-0',
+      slot: 'ammortizzatori',
+      level: 0,
+      name: 'Ammortizzatori di serie',
+      desc: 'Morbidi: si piega, si tuffa, ondeggia',
+      price: 0,
+      look: 'serie',
+      effect: {},
+    },
+    { name: 'Stock suspension', desc: 'Soft: it leans, dives and sways' },
+  ),
+  part(
+    {
+      id: 'ammortizzatori-1',
+      slot: 'ammortizzatori',
+      level: 1,
+      name: 'Ammortizzatori rinforzati',
+      desc: 'Molle gialle, un centimetro più bassa',
+      price: 300,
+      look: 'gialle',
+      effect: { stiff: 1.08, antiroll: 1.25, lower: 0.01 },
+    },
+    { name: 'Uprated suspension', desc: 'Yellow springs, a centimetre lower' },
+  ),
+  part(
+    {
+      id: 'ammortizzatori-2',
+      slot: 'ammortizzatori',
+      level: 2,
+      name: 'Assetto sportivo',
+      desc: 'Molle bianche, due centimetri più bassa',
+      price: 700,
+      look: 'bianche',
+      effect: { stiff: 1.16, antiroll: 1.55, lower: 0.02 },
+    },
+    { name: 'Sports suspension', desc: 'White springs, two centimetres lower' },
+  ),
+  part(
+    {
+      id: 'ammortizzatori-3',
+      slot: 'ammortizzatori',
+      level: 3,
+      name: 'Assetto da corsa',
+      desc: 'Molle blu, tre centimetri: quasi piatta in curva',
+      price: 1400,
+      look: 'blu',
+      effect: { stiff: 1.25, antiroll: 1.9, lower: 0.03 },
+    },
+    { name: 'Racing suspension', desc: 'Blue springs, three centimetres: almost flat in corners' },
+  ),
+  // ---- scocca: pezzi singoli, del colore della carrozzeria
+  part(
+    {
+      id: 'spoiler',
+      slot: 'spoiler',
+      level: 1,
+      name: 'Spoiler',
+      desc: 'Sul baule: tiene giù il dietro quando si corre',
+      price: 450,
+      look: 'spoiler',
+      effect: { downforce: 1.6, drag: 1.05 },
+    },
+    { name: 'Spoiler', desc: 'On the boot: keeps the rear down at speed' },
+  ),
+  part(
+    {
+      id: 'minigonne',
+      slot: 'minigonne',
+      level: 1,
+      name: 'Minigonne',
+      desc: 'Lungo i fianchi. Servono a farla bella',
+      price: 250,
+      look: 'minigonne',
+      effect: { drag: 0.98 },
+    },
+    { name: 'Side skirts', desc: 'Along the sides. They’re there to look good' },
+  ),
+  part(
+    {
+      id: 'paraurti',
+      slot: 'paraurti',
+      level: 1,
+      name: 'Paraurti sportivo',
+      desc: 'Davanti, con lo spoiler sotto',
+      price: 350,
+      look: 'paraurti',
+      effect: { drag: 0.98 },
+    },
+    { name: 'Sports bumper', desc: 'At the front, with a lip underneath' },
+  ),
+  part(
+    {
+      id: 'presa',
+      slot: 'presa',
+      level: 1,
+      name: 'Presa d’aria',
+      desc: 'Sul cofano. Un filo di fiato al motore',
+      price: 600,
+      look: 'presa',
+      effect: { torque: 1.02 },
+    },
+    { name: 'Bonnet scoop', desc: 'On the bonnet. A breath of air for the engine' },
+  ),
+];
+
+export const partById = (id: string) => CAR_PARTS.find((p) => p.id === id);
+export const partsOf = (slot: PartSlot) => CAR_PARTS.filter((p) => p.slot === slot);
+
+/** i pezzi della banda: comprati, e montato per posto (niente = di serie, o niente scocca) */
+export interface CarParts {
+  owned: string[];
+  on: Partial<Record<PartSlot, string>>;
+}
+export const NO_PARTS: CarParts = { owned: [], on: {} };
+export const carPartsOf = (gang: { carParts?: CarParts }): CarParts => ({
+  owned: gang.carParts?.owned ?? [],
+  on: gang.carParts?.on ?? {},
+});
+/** suo: comprato, o di serie */
+export const ownsPart = (parts: CarParts, id: string) =>
+  partById(id)?.level === 0 || parts.owned.includes(id);
+/** il pezzo montato in un posto (di serie se non c'è niente); null per la scocca senza pezzo */
+export function mountedPart(parts: CarParts, slot: PartSlot): CarPart | null {
+  const p = partById(parts.on[slot] ?? '');
+  if (p && p.slot === slot) return p;
+  return LEVEL_SLOTS.includes(slot) ? partById(`${slot}-0`)! : null;
+}
+
+/** I numeri finali della macchina coi pezzi montati (1 = di serie). */
+export interface CarStats {
+  torque: number;
+  revs: number;
+  grip: number;
+  brake: number;
+  stiff: number;
+  antiroll: number;
+  lower: number;
+  drag: number;
+  downforce: number;
+  noise: number;
+  mass: number;
+  /** come si vedono e si sentono: variante per posto ('' = niente) */
+  looks: Record<PartSlot, string>;
+}
+
+export function carStats(parts: CarParts): CarStats {
+  const s: CarStats = {
+    torque: 1,
+    revs: 0,
+    grip: 1,
+    brake: 1,
+    stiff: 1,
+    antiroll: 1,
+    lower: 0,
+    drag: 1,
+    downforce: 0,
+    noise: 1,
+    mass: 0,
+    looks: {} as Record<PartSlot, string>,
+  };
+  for (const slot of PART_SLOTS) {
+    const p = mountedPart(parts, slot);
+    s.looks[slot] = p?.look ?? '';
+    const e = p?.effect ?? {};
+    s.torque *= e.torque ?? 1;
+    s.grip *= e.grip ?? 1;
+    s.brake *= e.brake ?? 1;
+    s.stiff *= e.stiff ?? 1;
+    s.antiroll *= e.antiroll ?? 1;
+    s.drag *= e.drag ?? 1;
+    s.noise *= e.noise ?? 1;
+    s.revs += e.revs ?? 0;
+    s.lower += e.lower ?? 0;
+    s.downforce += e.downforce ?? 0;
+    s.mass += e.mass ?? 0;
+  }
+  // al massimo 3 cm più bassa; con minigonne o paraurti sportivo (stanno a 18 cm da terra) solo 1, così non scendono
+  // mai sotto i 17 cm e non grattano sui marciapiedi
+  s.lower = Math.min(s.looks.minigonne || s.looks.paraurti ? 0.01 : 0.03, s.lower);
+  return s;
+}
+
+/**
+ * Le barre del pannello (0–1), da confrontare fra com'è e come diventa: velocità, ripresa, tenuta, freni, rumore.
+ * Sono una lettura dei numeri, non una misura: il di serie sta attorno a un terzo.
+ */
+export function carBars(s: CarStats) {
+  const c = (v: number) => Math.max(0.04, Math.min(1, v));
+  return {
+    speed: c(0.35 + (s.torque - 1) * 0.9 + s.revs / 2500 - (s.drag - 1) * 3),
+    accel: c(0.35 + (s.torque - 1) * 1.3 - s.mass / 600),
+    grip: c(0.3 + (s.grip - 1) * 1.6 + (s.antiroll - 1) * 0.25 + s.downforce * 0.08),
+    brakes: c(0.35 + (s.brake - 1) * 2.2 + (s.grip - 1) * 0.6),
+    noise: c(0.25 + (s.noise - 1) * 0.6),
+  };
+}
