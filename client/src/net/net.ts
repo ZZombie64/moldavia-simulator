@@ -142,6 +142,11 @@ export function connect(session: Session): Promise<Net> {
           if (!net.world.opened.includes(key)) net.world.opened.push(key);
           break;
         }
+        case 'rummaged': {
+          const key = `${msg.apt}:m${msg.n}`;
+          if (!net.world.opened.includes(key)) net.world.opened.push(key);
+          break;
+        }
         case 'phone':
           if (!net.world.phones.includes(msg.apt)) net.world.phones.push(msg.apt);
           break;

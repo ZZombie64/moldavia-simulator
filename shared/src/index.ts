@@ -372,7 +372,7 @@ export interface WorldState {
   rmode: Record<string, ResidentState>;
   /** trappole disarmate, "aptId:numero" */
   disarmed: string[];
-  /** posti chiusi già aperti, "aptId:tipo" */
+  /** posti chiusi già aperti, "aptId:tipo"; mobili frugati, "aptId:mN" (N: il mobile nella casa) */
   opened: string[];
   /** chi è steso (o morto) e dove è finito: vedi bodyKey. Gli abitanti storditi stanno in rmode */
   bodies: Record<string, BodyState>;
@@ -552,6 +552,8 @@ export type ClientMessage =
   | { t: 'ko'; apt: string }
   /** ho aperto un posto chiuso (cassaforte, baule…) */
   | { t: 'unlock'; apt: string; secret: SecretKind }
+  /** ho frugato nel mobile numero n dell'appartamento (cassetti, ante: chiunque, a mano) */
+  | { t: 'rummage'; apt: string; n: number }
   /** un passante investito dalla macchina (lo decide chi guida) */
   | { t: 'walker'; i: number; push: Vec3 }
   /** solo dal capo: stato degli agenti e arresti */
@@ -625,6 +627,7 @@ export type ServerMessage =
   | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
   | { t: 'phone'; apt: string; by: string }
   | { t: 'opened'; apt: string; secret: SecretKind; by: string }
+  | { t: 'rummaged'; apt: string; n: number; by: string }
   /** un passante va a terra */
   | { t: 'walker'; i: number; push: Vec3; by: string }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }

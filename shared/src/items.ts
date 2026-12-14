@@ -318,10 +318,51 @@ const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
   tubi: ['rame'],
 };
 
+/**
+ * Mobili da frugare: cassetti e ante che apre chiunque, a mano, facendo un po' di rumore. Quali ci sono in
+ * casa lo sa la pianta (client); qui si tira solo la roba che c'è dentro, e il client la mette nel mobile
+ * numero `drawer % quanti ce ne sono`.
+ */
+export const DRAWER_FURNITURE = [
+  'comodino',
+  'scrivania',
+  'valigia',
+  'toeletta',
+  'cassapanca',
+  'cassettiera',
+  'secretaire',
+  'credenza',
+  'mobile-tv',
+  'scarpiera',
+] as const;
+export type DrawerFurniture = (typeof DRAWER_FURNITURE)[number];
+/** roba piccola da cassetto [proposta] */
+const DRAWER_LOOT: readonly ItemKind[] = [
+  'banconote',
+  'banconote',
+  'orologio',
+  'anello',
+  'calzino',
+  'calzino',
+  'videocassetta',
+  'walkman',
+  'collana',
+  'icona',
+  'cognac',
+];
+/** quanta roba nei cassetti: [minimo, in più a caso] per casa povera e ricca [proposta] */
+const DRAWER_COUNT = [
+  [1, 2],
+  [2, 3],
+] as const;
+
 export interface ApartmentRoll {
   lock: LockLevel;
-  /** oggetti dell'appartamento: id stabile, tipo e indice del punto in cui sta */
-  items: { id: string; kind: ItemKind; spot: number; secret?: SecretKind }[];
+  /**
+   * oggetti dell'appartamento: id stabile, tipo e indice del punto in cui sta; `secret`: in un posto chiuso;
+   * `drawer`: dentro un mobile da frugare
+   */
+  items: { id: string; kind: ItemKind; spot: number; secret?: SecretKind; drawer?: number }[];
   /** posti chiusi che ci sono in casa */
   secrets: SecretKind[];
   /** pochi appartamenti per palazzo hanno roba buona; gli altri poca e da poco */
@@ -417,6 +458,17 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
         secret,
       });
   }
+  // la roba nei cassetti: un generatore suo, così il resto della casa resta com'era
+  const rd = mulberry32(hashSeed(citySeed, `${aptId}/cassetti`));
+  const [min, more] = DRAWER_COUNT[rich ? 1 : 0];
+  const nd = min + Math.floor(rd() * (more + 1));
+  for (let i = 0; i < nd; i++)
+    items.push({
+      id: `${aptId}:${items.length}`,
+      kind: DRAWER_LOOT[Math.floor(rd() * DRAWER_LOOT.length)]!,
+      spot: i,
+      drawer: Math.floor(rd() * 1000),
+    });
   return {
     lock,
     items,
