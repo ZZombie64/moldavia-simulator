@@ -1,0 +1,837 @@
+{
+  "nota": "Pianta proposta del quartiere. Metri, x = est, z = sud. yaw in gradi. Si controlla e si ridisegna con: node scripts/pianta-citta.mjs",
+  "half": 190,
+  "strade": [
+    {
+      "id": "viale",
+      "nome": "Viale del filobus",
+      "w": 12,
+      "marciapiede": 2.5,
+      "p": [
+        [-190, -26],
+        [-130, -12],
+        [-60, -4],
+        [10, -4],
+        [60, -18],
+        [120, -48],
+        [190, -58]
+      ]
+    },
+    {
+      "id": "mercato",
+      "nome": "Via del mercato",
+      "w": 9,
+      "marciapiede": 2.5,
+      "p": [
+        [10, -4],
+        [22, 45],
+        [16, 95],
+        [-6, 140],
+        [-14, 190]
+      ]
+    },
+    {
+      "id": "nord",
+      "nome": "Via dei frutteti",
+      "w": 9,
+      "marciapiede": 2,
+      "p": [
+        [-60, -4],
+        [-58, -60],
+        [-36, -110],
+        [-40, -190]
+      ]
+    },
+    {
+      "id": "garage",
+      "nome": "Via dei garage",
+      "w": 7,
+      "marciapiede": 1.5,
+      "p": [
+        [-130, -12],
+        [-136, 50],
+        [-120, 108],
+        [-70, 132],
+        [-6, 140]
+      ]
+    },
+    {
+      "id": "torri",
+      "nome": "Via delle torri",
+      "w": 7,
+      "marciapiede": 2,
+      "p": [
+        [-36, -110],
+        [30, -128],
+        [92, -112],
+        [120, -48]
+      ]
+    },
+    {
+      "id": "est",
+      "nome": "Via della scuola",
+      "w": 8,
+      "marciapiede": 2,
+      "p": [
+        [120, -48],
+        [112, 10],
+        [126, 70],
+        [104, 118],
+        [16, 95]
+      ]
+    },
+    {
+      "id": "sterrato",
+      "nome": "Strada sterrata",
+      "w": 5,
+      "marciapiede": 0,
+      "terra": true,
+      "p": [
+        [126, 70],
+        [160, 52],
+        [172, 0],
+        [160, -53.7]
+      ]
+    },
+    {
+      "id": "piazzale",
+      "nome": "Uscita del garage",
+      "w": 6,
+      "marciapiede": 0,
+      "terra": true,
+      "p": [
+        [-95.5, 36],
+        [-135, 40]
+      ]
+    }
+  ],
+  "stradine": [
+    {
+      "id": "s1",
+      "nome": "Davanti al 4",
+      "w": 3,
+      "p": [
+        [-146, -15.7],
+        [-148, -34],
+        [-90, -34],
+        [-80, -6.3]
+      ]
+    },
+    {
+      "id": "s2",
+      "nome": "Davanti al 3 e al banco dei pegni",
+      "w": 3,
+      "p": [
+        [-48.8, -81],
+        [-128, -81],
+        [-154, -80],
+        [-156, -36],
+        [-148, -34]
+      ]
+    },
+    {
+      "id": "s3",
+      "nome": "Davanti all'1",
+      "w": 3,
+      "p": [
+        [-36.5, -122],
+        [-95, -120],
+        [-111, -121],
+        [-152, -129.8]
+      ]
+    },
+    {
+      "id": "s4",
+      "nome": "Davanti al 2 e ai box",
+      "w": 3,
+      "p": [
+        [-51, -121.5],
+        [-51, -163],
+        [-86, -164]
+      ]
+    },
+    {
+      "id": "s5",
+      "nome": "Davanti al 10",
+      "w": 3,
+      "p": [
+        [-38, -4],
+        [-36, -35],
+        [20, -35],
+        [20, -6.8]
+      ]
+    },
+    {
+      "id": "s6",
+      "nome": "Fra le torri",
+      "w": 3,
+      "p": [
+        [28, -127.5],
+        [22, -98],
+        [24, -62],
+        [64, -60.5],
+        [100, -58],
+        [115.6, -58]
+      ]
+    },
+    {
+      "id": "s7",
+      "nome": "Davanti al 5",
+      "w": 3,
+      "p": [
+        [12, -123],
+        [8, -140],
+        [64, -141],
+        [66, -118.7]
+      ]
+    },
+    {
+      "id": "s8",
+      "nome": "Davanti al 6",
+      "w": 3,
+      "p": [
+        [64.4, -136],
+        [80, -135.5],
+        [122, -146.3]
+      ]
+    },
+    {
+      "id": "s9",
+      "nome": "Alla centrale termica",
+      "w": 3,
+      "p": [
+        [8, -140],
+        [-18, -145]
+      ]
+    },
+    {
+      "id": "s10",
+      "nome": "Giro del cortile della banda",
+      "w": 3,
+      "p": [
+        [-95.5, 36],
+        [-97, 92],
+        [-66, 98.5],
+        [-14, 91],
+        [-27, 82],
+        [-27, 38],
+        [-95.5, 36]
+      ]
+    },
+    {
+      "id": "s11",
+      "nome": "Dal cortile a via del mercato",
+      "w": 3,
+      "p": [
+        [-14, 91],
+        [17, 87]
+      ]
+    },
+    {
+      "id": "s12",
+      "nome": "Retro dei negozi",
+      "w": 3,
+      "p": [
+        [84, -30.4],
+        [84, 33.5],
+        [19.2, 33.5]
+      ]
+    },
+    {
+      "id": "s13",
+      "nome": "Davanti al 16",
+      "w": 3,
+      "p": [
+        [20.7, 56],
+        [98, 56],
+        [122.7, 55]
+      ]
+    },
+    {
+      "id": "s14",
+      "nome": "Davanti al 18",
+      "w": 3,
+      "p": [
+        [62, 56],
+        [60, 71],
+        [92, 71]
+      ]
+    },
+    {
+      "id": "s17",
+      "nome": "Davanti al 17",
+      "w": 3,
+      "p": [
+        [60, 71],
+        [36, 71]
+      ]
+    },
+    {
+      "id": "s15",
+      "nome": "Davanti al 19 e alla scuola",
+      "w": 3,
+      "p": [
+        [-9.2, 160.5],
+        [54, 161],
+        [54, 133],
+        [104, 133],
+        [104, 118]
+      ]
+    },
+    {
+      "id": "s16",
+      "nome": "Fra i box e il magazzino",
+      "w": 3,
+      "p": [
+        [-124.4, 92],
+        [-140, 92],
+        [-143, 77],
+        [-160, 75],
+        [-160, 20]
+      ]
+    }
+  ],
+  "edifici": [
+    {
+      "id": "base",
+      "num": 11,
+      "tipo": "base",
+      "nome": "Palazzo della banda",
+      "x": -70,
+      "z": 24,
+      "w": 60,
+      "d": 12,
+      "piani": 5,
+      "lato": "s",
+      "porta": -25.5
+    },
+
+    {
+      "id": "a0",
+      "num": 4,
+      "tipo": "apribile",
+      "x": -118,
+      "z": -46,
+      "w": 66,
+      "d": 12,
+      "piani": 5,
+      "lato": "s",
+      "porta": -8.25
+    },
+    {
+      "id": "a1",
+      "num": 3,
+      "tipo": "apribile",
+      "x": -100,
+      "z": -92,
+      "w": 54,
+      "d": 12,
+      "piani": 5,
+      "lato": "s"
+    },
+    {
+      "id": "a8",
+      "num": 10,
+      "tipo": "apribile",
+      "x": -8,
+      "z": -48,
+      "w": 42,
+      "d": 12,
+      "piani": 9,
+      "lato": "s",
+      "porta": 10.5
+    },
+    {
+      "id": "a9",
+      "num": 5,
+      "tipo": "apribile",
+      "x": 28,
+      "z": -152,
+      "w": 60,
+      "d": 12,
+      "piani": 5,
+      "lato": "s",
+      "porta": -7.5
+    },
+    {
+      "id": "a12",
+      "num": 16,
+      "tipo": "apribile",
+      "x": 72,
+      "z": 44,
+      "w": 54,
+      "d": 12,
+      "piani": 5,
+      "lato": "s"
+    },
+    {
+      "id": "a13",
+      "num": 19,
+      "tipo": "apribile",
+      "x": 28,
+      "z": 150,
+      "w": 42,
+      "d": 12,
+      "piani": 9,
+      "lato": "s",
+      "porta": 10.5
+    },
+
+    {
+      "id": "c1",
+      "num": 1,
+      "tipo": "chiuso",
+      "x": -138,
+      "z": -138,
+      "w": 56,
+      "d": 12,
+      "piani": 5,
+      "lato": "s",
+      "yaw": 12
+    },
+    {
+      "id": "c2",
+      "num": 2,
+      "tipo": "chiuso",
+      "x": -76,
+      "z": -142,
+      "w": 38,
+      "d": 12,
+      "piani": 5,
+      "lato": "e"
+    },
+    {
+      "id": "c3",
+      "num": 8,
+      "tipo": "torre",
+      "x": 46,
+      "z": -78,
+      "w": 16,
+      "d": 16,
+      "piani": 9,
+      "lato": "s",
+      "yaw": 15
+    },
+    {
+      "id": "c4",
+      "num": 9,
+      "tipo": "torre",
+      "x": 86,
+      "z": -76,
+      "w": 16,
+      "d": 16,
+      "piani": 12,
+      "lato": "s",
+      "yaw": -20
+    },
+    {
+      "id": "c5",
+      "num": 7,
+      "tipo": "torre",
+      "x": 8,
+      "z": -92,
+      "w": 16,
+      "d": 16,
+      "piani": 9,
+      "lato": "e",
+      "yaw": 30
+    },
+    {
+      "id": "c6",
+      "num": 6,
+      "tipo": "chiuso",
+      "x": 102,
+      "z": -152,
+      "w": 50,
+      "d": 12,
+      "piani": 5,
+      "lato": "s",
+      "yaw": -14
+    },
+    {
+      "id": "c7",
+      "num": 12,
+      "tipo": "chiuso",
+      "x": -108,
+      "z": 72,
+      "w": 12,
+      "d": 44,
+      "piani": 9,
+      "lato": "e"
+    },
+    {
+      "id": "c8",
+      "num": 14,
+      "tipo": "chiuso",
+      "x": -38,
+      "z": 106,
+      "w": 54,
+      "d": 12,
+      "piani": 5,
+      "lato": "n",
+      "yaw": -8
+    },
+    {
+      "id": "c9",
+      "num": 13,
+      "tipo": "torre",
+      "x": -14,
+      "z": 56,
+      "w": 14,
+      "d": 26,
+      "piani": 9,
+      "lato": "w"
+    },
+    {
+      "id": "c10",
+      "num": 15,
+      "tipo": "chiuso",
+      "x": 95,
+      "z": 4,
+      "w": 12,
+      "d": 40,
+      "piani": 5,
+      "lato": "w"
+    },
+    {
+      "id": "c11",
+      "num": 17,
+      "tipo": "chiuso",
+      "x": 50,
+      "z": 82,
+      "w": 40,
+      "d": 12,
+      "piani": 5,
+      "lato": "n"
+    },
+    {
+      "id": "c12",
+      "num": 18,
+      "tipo": "torre",
+      "x": 92,
+      "z": 86,
+      "w": 16,
+      "d": 16,
+      "piani": 9,
+      "lato": "n",
+      "yaw": 10
+    },
+
+    {
+      "id": "n1",
+      "tipo": "negozio",
+      "nome": "Alimentari",
+      "x": -18,
+      "z": 20,
+      "w": 20,
+      "d": 10,
+      "piani": 1,
+      "lato": "n"
+    },
+    {
+      "id": "n2",
+      "tipo": "negozio",
+      "nome": "Grande magazzino",
+      "x": 70,
+      "z": 13,
+      "w": 16,
+      "d": 26,
+      "piani": 2,
+      "lato": "w"
+    },
+    {
+      "id": "n3",
+      "tipo": "negozio",
+      "nome": "Ferramenta, sartoria, farmacia",
+      "x": 40,
+      "z": 25,
+      "w": 26,
+      "d": 8,
+      "piani": 1,
+      "lato": "n",
+      "porte": 3
+    },
+    {
+      "id": "n4",
+      "tipo": "negozio",
+      "nome": "Ricambi auto e benzina",
+      "x": -165,
+      "z": 6,
+      "w": 22,
+      "d": 12,
+      "piani": 1,
+      "lato": "n"
+    },
+    {
+      "id": "n5",
+      "tipo": "negozio",
+      "nome": "Bar",
+      "x": -73,
+      "z": -62,
+      "w": 10,
+      "d": 14,
+      "piani": 1,
+      "lato": "e"
+    },
+    {
+      "id": "n6",
+      "tipo": "negozio",
+      "nome": "Posta e cassa di risparmio",
+      "x": 70,
+      "z": -101,
+      "w": 20,
+      "d": 12,
+      "piani": 2,
+      "lato": "n"
+    },
+    {
+      "id": "n7",
+      "tipo": "negozio",
+      "nome": "Caccia e pesca",
+      "x": 108,
+      "z": 66,
+      "w": 12,
+      "d": 10,
+      "piani": 1,
+      "lato": "e"
+    },
+    {
+      "id": "n8",
+      "tipo": "negozio",
+      "nome": "Banco dei pegni",
+      "x": -146,
+      "z": -92,
+      "w": 12,
+      "d": 10,
+      "piani": 1,
+      "lato": "s"
+    },
+
+    {
+      "id": "u1",
+      "tipo": "speciale",
+      "nome": "Casa della cultura",
+      "x": 42,
+      "z": -42,
+      "w": 28,
+      "d": 18,
+      "piani": 2,
+      "lato": "s",
+      "yaw": 16
+    },
+    {
+      "id": "u2",
+      "tipo": "speciale",
+      "nome": "Scuola",
+      "x": 86,
+      "z": 146,
+      "w": 52,
+      "d": 14,
+      "piani": 3,
+      "lato": "n"
+    },
+    {
+      "id": "u3",
+      "tipo": "speciale",
+      "nome": "Magazzino della frutta",
+      "x": -160,
+      "z": 92,
+      "w": 28,
+      "d": 18,
+      "piani": 1,
+      "lato": "e"
+    },
+    {
+      "id": "u4",
+      "tipo": "speciale",
+      "nome": "Centrale termica",
+      "x": -18,
+      "z": -158,
+      "w": 14,
+      "d": 12,
+      "piani": 2,
+      "lato": "s"
+    },
+    {
+      "id": "u5",
+      "tipo": "speciale",
+      "nome": "Asilo abbandonato",
+      "x": -167,
+      "z": -64,
+      "w": 12,
+      "d": 20,
+      "piani": 2,
+      "lato": "e"
+    },
+
+    { "id": "g1", "tipo": "box", "x": -152, "z": 45, "w": 5, "d": 48, "piani": 1, "lato": "w" },
+    { "id": "g2", "tipo": "box", "x": -168, "z": 45, "w": 5, "d": 48, "piani": 1, "lato": "e" },
+    { "id": "g3", "tipo": "box", "x": -70, "z": -172, "w": 34, "d": 5, "piani": 1, "lato": "s" },
+
+    {
+      "id": "k1",
+      "tipo": "casetta",
+      "x": 145,
+      "z": -28,
+      "w": 10,
+      "d": 8,
+      "piani": 1,
+      "lato": "e",
+      "yaw": 10
+    },
+    {
+      "id": "k2",
+      "tipo": "casetta",
+      "x": 154,
+      "z": -6,
+      "w": 9,
+      "d": 8,
+      "piani": 1,
+      "lato": "e",
+      "yaw": -6
+    },
+    {
+      "id": "k3",
+      "tipo": "casetta",
+      "x": 150,
+      "z": 17,
+      "w": 11,
+      "d": 8,
+      "piani": 1,
+      "lato": "e",
+      "yaw": 8
+    },
+    {
+      "id": "k4",
+      "tipo": "casetta",
+      "x": 142,
+      "z": 42,
+      "w": 9,
+      "d": 9,
+      "piani": 1,
+      "lato": "s",
+      "yaw": 24
+    },
+    {
+      "id": "k5",
+      "tipo": "casetta",
+      "x": 131,
+      "z": -10,
+      "w": 9,
+      "d": 8,
+      "piani": 1,
+      "lato": "w",
+      "yaw": 4
+    },
+    {
+      "id": "k6",
+      "tipo": "casetta",
+      "x": 129,
+      "z": 15,
+      "w": 9,
+      "d": 8,
+      "piani": 1,
+      "lato": "w",
+      "yaw": -9
+    }
+  ],
+  "luoghi": [
+    { "nome": "Piazza del mercato", "x": 43, "z": 8, "w": 38, "d": 22, "tipo": "piazza" },
+    { "nome": "Cortile della banda", "x": -62, "z": 70, "w": 62, "d": 44, "tipo": "cortile" },
+    { "nome": "Cortile lungo", "x": -112, "z": -69, "w": 54, "d": 26, "tipo": "cortile" },
+    { "nome": "Frutteto", "x": -104, "z": -108, "w": 48, "d": 14, "tipo": "alberi" },
+    { "nome": "Piazzale delle torri", "x": 64, "z": -62, "w": 18, "d": 18, "tipo": "cortile" },
+    { "nome": "Campo della scuola", "x": 146, "z": 140, "w": 44, "d": 28, "tipo": "campo" },
+    { "nome": "Orti", "x": -120, "z": 168, "w": 70, "d": 14, "tipo": "alberi" },
+    { "nome": "Cantiere fermo", "x": 148, "z": -100, "w": 42, "d": 36, "tipo": "cantiere" }
+  ],
+  "linee": [
+    {
+      "nome": "Fosso",
+      "tipo": "acqua",
+      "w": 9,
+      "p": [
+        [-190, 122],
+        [-130, 146],
+        [-70, 156],
+        [-11, 172],
+        [60, 178],
+        [190, 182]
+      ]
+    },
+    {
+      "nome": "Tubi del riscaldamento",
+      "tipo": "tubi",
+      "w": 2,
+      "p": [
+        [-18, -152],
+        [-20, -104],
+        [-29, -82],
+        [-36, -44]
+      ]
+    },
+    {
+      "nome": "Sentiero",
+      "tipo": "sentiero",
+      "w": 2,
+      "p": [
+        [-175, 116],
+        [-130, 134],
+        [-70, 145],
+        [-18, 156]
+      ]
+    },
+    {
+      "nome": "Scorciatoia",
+      "tipo": "sentiero",
+      "w": 1.2,
+      "p": [
+        [-104, -80],
+        [-96, -62],
+        [-81.5, -52.5],
+        [-72, -8]
+      ]
+    },
+    {
+      "nome": "Scorciatoia",
+      "tipo": "sentiero",
+      "w": 1.2,
+      "p": [
+        [-94, 60],
+        [-66, 70],
+        [-28, 62]
+      ]
+    },
+    {
+      "nome": "Scorciatoia",
+      "tipo": "sentiero",
+      "w": 1.2,
+      "p": [
+        [-70, 97],
+        [-80, 124]
+      ]
+    },
+    {
+      "nome": "Scorciatoia",
+      "tipo": "sentiero",
+      "w": 1.2,
+      "p": [
+        [56, 161],
+        [90, 160],
+        [118, 158],
+        [120, 136],
+        [112, 118]
+      ]
+    },
+    {
+      "nome": "Scorciatoia",
+      "tipo": "sentiero",
+      "w": 1.2,
+      "p": [
+        [24, -62],
+        [20, -50],
+        [20, -35]
+      ]
+    }
+  ]
+}
