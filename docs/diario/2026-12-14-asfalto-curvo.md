@@ -12,5 +12,5 @@
 - **Provato:** coi soli asfalti nuovi percorsi, altezze, luci e mappa di carta sono identici a prima; poi percorsi e luci cambiano
   perché si spostano macchine e lampioni. Terreno a quota zero sotto ogni pezzo di strada. Con un viale storto, una strada a T e uno
   sterrato messi per finta: guardati nel gioco, 598 camminate di corsa lungo e attraverso i cordoli (ci si ferma solo contro pali,
-  macchine e palazzi), 308 corpi caduti sul marciapiede (nessuno sotto), la macchina della banda sopra i cordoli. `npm run piante`.
-- **Non provato:** un inseguimento vero di notte e due schede. La milizia in macchina taglia ancora sull'erba: è il lavoro D.
+  macchine e palazzi), 308 corpi caduti sul marciapiede (nessuno sotto), la macchina della banda sopra i cordoli. Due schede: stessi urti e stesse luci. `npm run piante`.
+- **Non provato:** guidare a lungo a mano. La milizia in macchina taglia ancora sull'erba: è il lavoro D.
