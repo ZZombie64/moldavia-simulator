@@ -41,42 +41,20 @@ La modalità mock è accettata dal server solo con `ALLOW_MOCK_AUTH=true`.
 7. In Discord entra in un canale vocale → Activities → Moldavia Simulator.
 
 Il tunnel di prova cambia indirizzo a ogni avvio: va riaggiornato negli URL Mappings. Si gioca finché PC, server e
-tunnel restano accesi.
-
-### Indirizzo fisso e avvio da solo
-
-Si fa una volta, sul PC che ospita il gioco, con [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)
-(gratis per uso personale, serve un account). L'indirizzo resta quello finché non si cambia nome al PC o alla rete.
-
-1. Una copia del progetto in una cartella che non si tocca, diversa da quella dove si sviluppa (il server serve
-   `client/dist` dal disco): `git clone`, `npm ci`, poi dentro il `.env` e, se ci sono già salvataggi, la cartella
-   `server/data/live`.
-2. `npm run live` una volta, per vedere che parta. Poi si chiude.
-3. `npm run live:avvio`: da lì in poi il server parte quando si accede a Windows, in una finestra ridotta a icona, e
-   riparte se cade. Per toglierlo: `npm run live:avvio -- -Togli`.
-4. Installa [Tailscale](https://tailscale.com/download), accedi, poi `tailscale funnel --bg 8787`. Se lo chiede, si
-   abilita Funnel dalla pagina che apre. Stampa l'indirizzo, tipo `https://nome-pc.nome-rete.ts.net`, e torna attivo da
-   solo dopo un riavvio.
-5. **Activities → URL Mappings**: `/` → quell'indirizzo, senza `https://`. È l'ultima volta.
-
-Per aggiornare il gioco: chiudi la finestra del server, `git pull`, `npm ci`, `npm run live` (o riavvia il PC). I
-salvataggi restano. Il PC deve essere acceso e non in sospensione.
-
-YouTube dentro Discord è bloccato: U apre la canzone nel browser; nel gioco suonano le stazioni e
+tunnel restano accesi. YouTube dentro Discord è bloccato: U apre la canzone nel browser; nel gioco suonano le stazioni e
 i file audio caricati con Y.
 
 ## Comandi
 
-| Comando              | Cosa fa                                                  |
-| -------------------- | -------------------------------------------------------- |
-| `npm run dev`        | client (5173) + server (3001) con hot reload             |
-| `npm run typecheck`  | controllo tipi di tutti i pacchetti                      |
-| `npm run build`      | build del client e bundle del server                     |
-| `npm run live`       | versione per Discord: build e server sulla porta 8787    |
-| `npm run live:avvio` | la fa partire da sola quando si accede a Windows         |
-| `npm start`          | server di produzione, che serve anche il client buildato |
-| `npm run piante`     | controlla le piante e i mobili degli appartamenti        |
-| `npm run format`     | Prettier                                                 |
+| Comando             | Cosa fa                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `npm run dev`       | client (5173) + server (3001) con hot reload             |
+| `npm run typecheck` | controllo tipi di tutti i pacchetti                      |
+| `npm run build`     | build del client e bundle del server                     |
+| `npm run live`      | versione per Discord: build e server sulla porta 8787    |
+| `npm start`         | server di produzione, che serve anche il client buildato |
+| `npm run piante`    | controlla le piante e i mobili degli appartamenti        |
+| `npm run format`    | Prettier                                                 |
 
 ## Stato
 

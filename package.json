@@ -11,7 +11,6 @@
     "dev": "concurrently -k -n server,client -c blue,green \"npm:dev -w server\" \"npm:dev -w client\"",
     "build": "npm run build -w client && npm run build -w server",
     "live": "node scripts/live.mjs",
-    "live:avvio": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/avvio-automatico.ps1",
     "start": "npm run start -w server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "piante": "npx tsx scripts/controlla-piante.ts",
