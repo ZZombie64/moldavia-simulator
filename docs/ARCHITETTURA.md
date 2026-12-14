@@ -109,6 +109,23 @@ In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.p
 `__game.step(60)` fa avanzare di 60 fotogrammi anche con la scheda nascosta. Non ci sono test automatici del gioco:
 solo `npm run piante`, i tipi e la prova con due schede.
 
+## Cosa si tira dietro una modifica
+
+Quanti file usano direttamente ogni pezzo (misurato con Graphify e dagli import, 14 dicembre). Più sono, più va provato.
+
+| File                  | Lo usano | Quindi                                                                      |
+| --------------------- | -------- | --------------------------------------------------------------------------- |
+| `render/clay.ts`      | 47       | tocca tutto ciò che si vede: guardare gioco, galleria e test di stile       |
+| `shared/src/index.ts` | circa 40 | cambia client e server insieme: typecheck e due schede                      |
+| `assets/index.ts`     | 26       | tutti i modelli: guardare la galleria                                       |
+| `world/physics.ts`    | 15       | giocatore, macchina, ragdoll, roba trascinata                               |
+| `npc/militia.ts`      | 2        | solo `night.ts` e `lift.ts`: si può spezzare dentro senza toccare gli altri |
+| `vehicles/car.ts`     | 2        | solo `main.ts` e `night.ts`: come sopra                                     |
+| `game/night.ts`       | 1        | solo `main.ts`, ma lui usa quasi tutto: è qui che si scontrano i lavori     |
+
+Fra i file non ci sono dipendenze in cerchio: teniamola così. Se due file si servono a vicenda, la parte in comune va in
+un terzo.
+
 ## File grossi e debiti noti
 
 | File                 | Righe | Nota                                                                                                                        |

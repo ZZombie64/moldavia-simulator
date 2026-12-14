@@ -306,7 +306,7 @@ const drawn = new Set<string>();
 let count = 0;
 layout(mulberry32(CITY_SEED)).forEach((b, bi) => {
   if (b.open === undefined) return;
-  const door = entrances(b, b.w)[b.open]!;
+  const door = entrances(b.w)[b.open]!;
   for (let fl = 0; fl < b.floors; fl++)
     for (const side of [-1, 1] as const) {
       const id = apartmentId(bi, fl, side);

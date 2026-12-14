@@ -1,4 +1,5 @@
-import { seededRnd, stampAsset, type AssetOpts } from '../../assets';
+import { mulberry32 } from '@game/shared';
+import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
 import type { Building } from './plan';
@@ -89,7 +90,7 @@ const FLAG: RGB[] = [
  */
 export function paintFlag(ctx: BuildContext, b: Building) {
   const base = b.base!;
-  const rnd = seededRnd(2708);
+  const rnd = mulberry32(2708);
   const H = b.floors * FLOOR_H + 0.4;
   const z = b.z + b.d / 2 + 0.02;
   const third = b.w / 3;
@@ -146,7 +147,7 @@ export function buildGarage(ctx: BuildContext, b: Building, rnd: () => number) {
   put('tavolo-carte', -28.5, 2.8);
   put('frigo', -29.3, 5.2);
   put('materasso', -22.5, 4.0);
-  put('gomme', -21.75, 2.2, 0, { rnd: seededRnd(11) });
+  put('gomme', -21.75, 2.2, 0, { rnd: mulberry32(11) });
   for (let k = 0; k < 2; k++)
     put('tanica', -24.2 + k * 0.4, -4.8, Math.PI / 2, { colors: { colore: [0.25, 0.4, 0.2] } });
   put('calendario', -21.31, 2.4, Math.PI);

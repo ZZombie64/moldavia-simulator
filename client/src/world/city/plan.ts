@@ -161,7 +161,7 @@ export function faces(b: Building) {
   ];
 }
 
-export function entrances(b: Building, len: number) {
+export function entrances(len: number) {
   const n = Math.max(1, Math.floor(len / 15));
   return Array.from({ length: n }, (_, i) => -len / 2 + len / n / 2 + (i * len) / n);
 }
