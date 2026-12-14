@@ -1121,16 +1121,16 @@ export class Room {
   }
 
   /** All'alba: si vende ciò che è nella base, si perde ciò che è rimasto fuori. */
-  private finishNight(gameOver = false) {
+  private finishNight(allOut = false) {
     const lost: NightSummary['lost'] = [];
     for (const [item, s] of Object.entries(this.world.items)) {
       // la roba trascinata dentro la base e lasciata a terra conta come depositata
-      if (s.at === 'world' && !gameOver && inBase(s.pos)) {
+      if (s.at === 'world' && !allOut && inBase(s.pos)) {
         this.stashItem(item, this.lastHolder.get(item) ?? '');
         continue;
       }
       // nel baule della macchina parcheggiata alla base: si vende anche quello
-      if (s.at === 'trunk' && !gameOver && inBase(this.car.pos)) {
+      if (s.at === 'trunk' && !allOut && inBase(this.car.pos)) {
         this.stashItem(item, this.lastHolder.get(item) ?? '');
         continue;
       }
@@ -1144,21 +1144,21 @@ export class Room {
         });
     }
     // banda arrestata al completo: la milizia sequestra anche la base
-    const earned = gameOver ? 0 : Math.round(this.world.stashValue * FENCE_CUT);
+    const earned = allOut ? 0 : Math.round(this.world.stashValue * FENCE_CUT);
     const out = [...this.clients.values()].filter((c) => c.state.arrested);
     const dead = out.filter((c) => c.state.dead).map((c) => c.state.name);
     const arrested = out.filter((c) => !c.state.dead).map((c) => c.state.name);
-    // la cauzione si paga finché la cassa ce la fa: la banda si scioglie solo se sono stati presi TUTTI e i
-    // soldi non bastano
+    // game over (si perde tutto) solo se sono stati presi TUTTI e la cassa non copre la cauzione; se no si paga
+    // quello che c'è e si va avanti
     const purse = this.gang.money + earned;
-    const reset = gameOver && arrested.length * BAIL > purse;
+    const gameOver = allOut && arrested.length * BAIL > purse;
     const bail = Math.min(purse, arrested.length * BAIL);
     const night = this.gang.nights + 1;
     // i funerali li paga la cassa finché ce n'è: non sciolgono la banda
     const funerals = Math.min(purse - bail, dead.length * FUNERAL);
     const total = purse - bail - funerals;
     const rankWas = rankOf(this.gang);
-    if (reset) {
+    if (gameOver) {
       // nessuno paga la cauzione: la banda si scioglie e si ricomincia da zero
       resetGang(this.gang);
       for (const c of this.clients.values()) c.state.outfit = undefined;
@@ -1193,11 +1193,11 @@ export class Room {
       earned,
       arrested,
       dead,
-      funerals: reset ? 0 : funerals,
-      promoted: !reset && rankOf(this.gang) > rankWas ? rankOf(this.gang) : undefined,
-      bail: reset ? 0 : bail,
+      funerals: gameOver ? 0 : funerals,
+      promoted: !gameOver && rankOf(this.gang) > rankWas ? rankOf(this.gang) : undefined,
+      bail: gameOver ? 0 : bail,
+      allOut,
       gameOver,
-      reset,
     };
     this.npcs = [];
     this.phase = 'lobby';
