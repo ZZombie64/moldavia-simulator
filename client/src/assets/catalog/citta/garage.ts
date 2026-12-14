@@ -1,6 +1,6 @@
 import { GARAGE_DOOR, LIFT } from '@game/shared';
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets } from '../../kit';
+import { C, defineAssets, type Kit } from '../../kit';
 
 // Il garage della banda (world/garage/interior.ts lo arreda con questi, garage/ muove quelli mobili) e la lampadina nuda di garage e scale.
 
@@ -8,7 +8,18 @@ const YELLOW: RGB = [0.82, 0.62, 0.12];
 const BULB_GLASS: RGB = [1, 0.95, 0.75];
 /** lunghezza dei bracci del ponte: a tutta altezza stanno a circa 27 gradi */
 export const LIFT_BAR = 2.4;
-const COUNTER: RGB = [0.45, 0.3, 0.2];
+
+/** chiazza per terra coi bordi frastagliati: tante gocce ammucchiate, più fitte in mezzo (r = raggio) */
+function splat(k: Kit, x: number, z: number, r: number, c: RGB, y: number) {
+  for (let i = 0; i < 14; i++) {
+    const a = k.rnd() * Math.PI * 2,
+      d = r * k.rnd();
+    const s = r * (0.12 + 0.34 * (1 - d / r) + k.rnd() * 0.14);
+    k.blob(x + Math.cos(a) * d, y + i * 0.0002, z + Math.sin(a) * d * 0.8, s, 0.004, s * 0.8, c, {
+      layer: 'decal',
+    });
+  }
+}
 
 export const GARAGE = defineAssets([
   {
@@ -75,16 +86,116 @@ export const GARAGE = defineAssets([
   },
   {
     id: 'bancone-negozio',
-    name: 'Bancone del ricettatore',
+    name: 'Bancone del ricettatore: una vecchia porta su assi e lamiere, coi ripiani della merce',
     cat: 'garage',
     build(k) {
-      k.box(0, 0.5, 0, 0.8, 1.0, 2.4, COUNTER, { solid: true });
-      k.box(0, 1.02, 0, 0.9, 0.05, 2.5, [0.3, 0.2, 0.13]);
-      k.box(-0.05, 1.1, 0.7, 0.3, 0.12, 0.4, [0.25, 0.3, 0.25]); // cassa
-      k.box(-0.1, 1.09, -0.6, 0.25, 0.08, 0.35, [0.85, 0.82, 0.7]); // pallottoliere
-      for (let i = 0; i < 8; i++)
-        k.blob(-0.12, 1.17, -(0.45 + i * 0.04), 0.02, 0.02, 0.02, [0.7, 0.2, 0.15]);
-      k.box(0.1, 1.12, -0.05, 0.18, 0.15, 0.24, [0.15, 0.15, 0.15]); // telefono
+      // davanti (+x) il cliente; a -z i ripiani aperti, a +z il fronte di assi inchiodate
+      const brick: RGB = [0.45, 0.24, 0.18];
+      for (const z of [-1.05, 0, 1.05])
+        for (const x of [-0.28, 0.26]) k.block(x - 0.1, x + 0.1, 0, 0.1, z - 0.06, z + 0.06, brick);
+      k.block(-0.36, 0.0, 0.1, 1.0, -1.16, 1.16, [0.27, 0.18, 0.12]);
+      k.block(0.0, 0.3, 0.1, 1.0, 0.02, 1.16, [0.27, 0.18, 0.12]);
+      // ripiani
+      for (const y of [0.1, 0.52]) k.block(0, 0.33, y, y + 0.035, -1.16, 0.02, C.wood);
+      k.block(0, 0.34, 0.1, 1.0, -1.18, -1.13, C.darkWood);
+      // sotto: autoradio strappate coi fili e una batteria; sopra: orologi, un binocolo, musicassette
+      for (let i = 0; i < 3; i++) {
+        const z = -0.98 + i * 0.28;
+        k.block(0.06, 0.27, 0.135, 0.215, z - 0.11, z + 0.11, i === 1 ? C.metal : C.black);
+        k.box(0.272, 0.18, z, 0.006, 0.03, 0.1, [0.5, 0.62, 0.4], { layer: 'decal' });
+        for (const d of [-0.085, 0.085]) k.blob(0.275, 0.175, z + d, 0.014, 0.016, 0.016, C.chrome);
+      }
+      k.block(0.06, 0.27, 0.215, 0.29, -0.82, -0.6, [0.2, 0.16, 0.13]);
+      k.block(0.08, 0.26, 0.135, 0.32, -0.2, -0.04, [0.14, 0.2, 0.34]);
+      k.block(0.05, 0.28, 0.555, 0.575, -1.08, -0.62, [0.4, 0.1, 0.14]);
+      for (let i = 0; i < 4; i++) {
+        const z = -1.02 + i * 0.12;
+        k.box(0.17, 0.58, z, 0.19, 0.008, 0.022, i % 2 ? C.wood : C.black);
+        k.cyl(0.17, 0.588, z, 0.026, 0.014, i % 2 ? [0.78, 0.6, 0.22] : C.chrome);
+      }
+      for (let i = 0; i < 6; i++)
+        k.block(0.1, 0.21, 0.555 + i * 0.02, 0.573 + i * 0.02, -0.5, -0.33, [
+          0.25 + k.rnd() * 0.5,
+          0.2 + k.rnd() * 0.4,
+          0.2 + k.rnd() * 0.3,
+        ]);
+      for (const d of [-0.04, 0.04]) k.cyl(0.18, 0.63, -0.13 + d, 0.034, 0.15, C.black);
+      // fronte di assi una diversa dall'altra, rappezzato con un pezzo di lamiera
+      const planks: RGB[] = [C.wood, [0.5, 0.36, 0.23], C.darkWood, [0.36, 0.42, 0.38], C.wood];
+      planks.forEach((c, i) => {
+        const z = 0.03 + i * 0.23;
+        k.block(0.3, 0.335, 0.1 + k.rnd() * 0.05, 0.98, z, z + 0.215, c);
+        for (const y of [0.2, 0.88]) k.blob(0.337, y, z + 0.11, 0.005, 0.01, 0.01, C.black);
+      });
+      for (let i = 0; i < 9; i++)
+        k.block(0.335, i % 2 ? 0.35 : 0.36, 0.2, 0.66, 0.34 + i * 0.055, 0.395 + i * 0.055, [
+          0.42 + k.rnd() * 0.1,
+          0.25 + k.rnd() * 0.05,
+          0.15,
+        ]);
+      // il piano: una porta di casa coricata, con la vernice che se ne va, la serratura e i cardini
+      const door: RGB = [0.37, 0.4, 0.34];
+      k.block(-0.43, 0.45, 1.0, 1.045, -1.25, 1.25, door);
+      const top = (x: number, z: number, sx: number, sz: number, c: RGB, n = 0) =>
+        k.box(x, 1.046 + n * 0.002, z, sx, 0.004, sz, c, { layer: 'decal' });
+      for (const [z, sz] of [
+        [-0.62, 0.9],
+        [0.6, 0.94],
+      ] as const) {
+        top(0.01, z, 0.6, sz, [0.27, 0.29, 0.25]);
+        top(0.01, z, 0.55, sz - 0.05, door, 1);
+      }
+      for (let i = 0; i < 13; i++)
+        top(
+          k.rnd() < 0.5 ? 0.38 - k.rnd() * 0.1 : -0.3 + k.rnd() * 0.6,
+          -1.15 + k.rnd() * 2.3,
+          0.05 + k.rnd() * 0.12,
+          0.06 + k.rnd() * 0.2,
+          [0.4, 0.28, 0.18],
+          2,
+        );
+      for (const z of [-0.9, 0.9]) k.block(-0.45, -0.42, 1.0, 1.05, z - 0.06, z + 0.06, C.rust);
+      k.block(0.28, 0.36, 1.045, 1.052, 1.0, 1.2, C.rust);
+      k.blob(0.32, 1.075, 1.1, 0.035, 0.03, 0.035, [0.6, 0.48, 0.22]);
+      // cassetta dei soldi, pallottoliere, telefono, bilancia, quaderno dei debiti, posacenere, vino
+      k.block(-0.22, 0.06, 1.045, 1.15, 0.5, 0.86, [0.24, 0.3, 0.24]);
+      k.block(-0.23, 0.07, 1.15, 1.175, 0.49, 0.87, [0.2, 0.25, 0.2]);
+      k.box(0.066, 1.11, 0.68, 0.008, 0.04, 0.03, [0.65, 0.52, 0.24]);
+      for (const z of [-0.78, -0.42])
+        k.block(-0.2, 0.0, 1.045, 1.075, z - 0.012, z + 0.012, C.wood);
+      for (let r = 0; r < 3; r++) {
+        const x = -0.18 + r * 0.08;
+        k.cyl(x, 1.075, -0.6, 0.004, 0.36, C.metal, { rot: [Math.PI / 2, 0, 0] });
+        for (let i = 0; i < 7; i++)
+          k.blob(
+            x,
+            1.075,
+            -0.75 + i * 0.033 + (i > 3 ? 0.08 : 0),
+            0.018,
+            0.018,
+            0.014,
+            [0.6, 0.22, 0.14],
+          );
+      }
+      k.block(0.0, 0.2, 1.045, 1.1, -0.16, 0.06, C.black);
+      k.cyl(0.11, 1.108, -0.05, 0.07, 0.015, [0.75, 0.72, 0.62]);
+      k.cyl(0.11, 1.114, -0.05, 0.03, 0.015, C.black);
+      k.box(0.0, 1.135, -0.05, 0.05, 0.035, 0.26, C.black);
+      for (const z of [-0.15, 0.05]) k.box(0.0, 1.115, z, 0.06, 0.05, 0.05, C.black);
+      k.block(-0.1, 0.12, 1.045, 1.15, -1.14, -0.92, [0.72, 0.68, 0.55]);
+      k.cyl(0.122, 1.105, -1.03, 0.04, 0.008, C.white, { rot: [0, 0, Math.PI / 2] });
+      k.cyl(0.01, 1.175, -1.03, 0.13, 0.015, C.metal);
+      k.box(-0.14, 1.053, 0.22, 0.2, 0.014, 0.28, [0.84, 0.8, 0.66], { rot: [0, 0.25, 0] });
+      k.box(-0.14, 1.064, 0.2, 0.01, 0.01, 0.14, [0.15, 0.25, 0.5], { rot: [0, 0.8, 0] });
+      k.cyl(0.3, 1.055, 0.3, 0.06, 0.02, [0.5, 0.42, 0.28]);
+      for (let i = 0; i < 3; i++)
+        k.box(0.3 + (i - 1) * 0.02, 1.072, 0.3, 0.012, 0.012, 0.045, C.linen, {
+          rot: [0, i * 1.1, 0],
+        });
+      k.post(-0.3, 1.045, 1.04, 0.042, 0.19, [0.16, 0.26, 0.14]);
+      k.post(-0.3, 1.235, 1.04, 0.016, 0.08, [0.16, 0.26, 0.14]);
+      k.post(-0.15, 1.045, 1.06, 0.028, 0.07, [0.4, 0.08, 0.12]);
+      k.collider(0, 0.52, 0, 0.86, 1.04, 2.45);
       k.anchor('piano', 0, 1.05, 0);
     },
   },
@@ -213,81 +324,141 @@ export const GARAGE = defineAssets([
   // ---- officina: il ponte e i suoi attorno ----
   {
     id: 'ponte-auto',
-    name: 'Ponte sollevatore a forbice (lungo x, la rampa davanti)',
+    name: 'Ponte sollevatore fatto in casa, arrugginito (lungo x, la rampa davanti)',
     cat: 'garage',
     // lo muove garage/carLift.ts: 'piano' sale, le due 'forbice' si aprono girando attorno al loro perno
     build(k) {
-      const RED: RGB = [0.6, 0.13, 0.1];
       const { hx: HW, hz: HL, deck } = LIFT;
       const o = { tag: 'piano' };
-      k.block(-HL, HL, 0.005, deck - 0.015, -HW, HW, RED, o);
-      // due corsie di lamiera mandorlata, in mezzo la vernice rossa consumata
+      // ogni pezzo di ferro ha la sua ruggine
+      const rust = (): RGB => {
+        const t = 0.8 + k.rnd() * 0.35;
+        return [0.29 * t, 0.185 * t, 0.13 * t];
+      };
+      const flake = (x: number, y: number, z: number, sx: number, sz: number, c: RGB) =>
+        k.box(x, y, z, sx, 0.004, sz, c, { tag: 'piano', layer: 'decal' });
       for (const s of [-1, 1]) {
-        k.block(-HL, HL, deck - 0.015, deck, s * 0.46, s * 0.96, C.metal, o);
-        for (let i = 0; i < 14; i++)
-          k.box(-HL + 0.2 + i * 0.305, deck + 0.002, s * 0.71, 0.03, 0.006, 0.4, C.chrome, {
-            tag: 'piano',
-            layer: 'decal',
-            rot: [0, i % 2 ? 0.5 : -0.5, 0],
-          });
-        // ferma ruote in fondo, rampa davanti
-        k.block(-HL, -HL + 0.1, deck, deck + 0.1, s * 0.46, s * 0.96, YELLOW, o);
-        k.box(HL + 0.24, deck / 2 - 0.006, s * 0.71, 0.5, 0.02, 0.5, C.metal, {
-          tag: 'piano',
-          rot: [0, 0, -0.19],
-        });
+        // la corsia: spezzoni di lamiera saldati, coi bordi di ferro a L
+        for (let i = 0; i < 4; i++) {
+          const a = -HL + (i * HL) / 2;
+          k.block(a, a + HL / 2, deck - 0.03, deck, s * 0.46, s * 0.96, rust(), o);
+          k.box(a, deck + 0.004, s * 0.71, 0.03, 0.01, 0.5, [0.2, 0.13, 0.1], o);
+        }
+        for (const z of [0.46, 0.96])
+          k.block(-HL, HL, 0.01, deck + 0.025, s * z - 0.018, s * z + 0.018, rust(), o);
+        // due strisce lucide dove passano le ruote, il resto a chiazze
+        for (let i = 0; i < 5; i++)
+          flake(
+            -HL + 0.5 + i * 0.8,
+            deck + 0.003,
+            s * (0.68 + k.rnd() * 0.06),
+            0.35 + k.rnd() * 0.3,
+            0.16,
+            [0.33, 0.3, 0.27],
+          );
+        for (let i = 0; i < 12; i++)
+          flake(
+            -HL + 0.1 + k.rnd() * (2 * HL - 0.2),
+            deck + 0.006,
+            s * (0.52 + k.rnd() * 0.38),
+            0.06 + k.rnd() * 0.2,
+            0.04 + k.rnd() * 0.1,
+            k.pick<RGB>([
+              [0.4, 0.23, 0.13],
+              [0.24, 0.15, 0.11],
+              [0.44, 0.27, 0.15],
+            ]),
+          );
+        // resti della vernice di una volta, sul fianco che si vede
+        for (let i = 0; i < 4; i++)
+          k.box(
+            -1.7 + i * 1.05 + k.rnd() * 0.3,
+            0.07,
+            s * 0.98,
+            0.16 + k.rnd() * 0.22,
+            0.05,
+            0.004,
+            [0.45, 0.17, 0.13],
+            { tag: 'piano', layer: 'decal' },
+          );
+        // ferma ruote: un pezzo di trave; davanti due assi per salire
+        k.block(-HL, -HL + 0.12, deck, deck + 0.1, s * 0.48, s * 0.94, C.wood, o);
+        for (const z of [0.59, 0.83])
+          k.box(
+            HL + 0.24,
+            deck / 2 - 0.006,
+            s * z,
+            0.52,
+            0.03,
+            0.22,
+            z < 0.7 ? C.wood : C.darkWood,
+            {
+              tag: 'piano',
+              rot: [0, 0, -0.19],
+            },
+          );
       }
+      // in mezzo è vuoto: solo quattro traverse
+      for (const x of [-HL + 0.06, -0.75, 0.75, HL - 0.06])
+        k.block(x - 0.05, x + 0.05, 0.015, 0.07, -0.46, 0.46, rust(), o);
+      k.block(-HW * 0.1, HW * 0.1, 0.005, 0.02, -0.4, 0.4, rust(), o);
       for (const [tag, z] of [
         ['forbice-a', 0.78],
         ['forbice-b', 0.7],
       ] as const) {
-        for (const s of [-1, 1]) k.box(0, 0.045, s * z, LIFT_BAR, 0.06, 0.05, YELLOW, { tag });
-        k.cyl(0, 0.045, 0, 0.025, z * 2, C.metal, { tag, rot: [Math.PI / 2, 0, 0] });
+        for (const s of [-1, 1]) {
+          k.box(0, 0.045, s * z, LIFT_BAR, 0.065, 0.05, rust(), { tag });
+          for (const x of [-0.9, 0.9]) k.box(x, 0.045, s * z, 0.2, 0.07, 0.056, rust(), { tag });
+        }
+        k.cyl(0, 0.045, 0, 0.028, z * 2, rust(), { tag, rot: [Math.PI / 2, 0, 0] });
         k.anchor(tag, 0, 0.045, 0);
       }
     },
   },
   {
     id: 'comando-ponte',
-    name: 'Colonnina coi comandi del ponte',
+    name: 'Comandi del ponte: una scatola su un tubo arrugginito',
     cat: 'garage',
     build(k) {
-      k.block(-0.12, 0.12, 0, 0.04, -0.12, 0.12, C.metal);
-      k.block(-0.05, 0.05, 0.04, 0.9, -0.06, 0.06, YELLOW);
-      k.block(-0.08, 0.08, 0.9, 1.2, -0.12, 0.12, [0.3, 0.32, 0.34]);
-      k.blob(0.09, 1.12, 0, 0.02, 0.035, 0.035, [0.2, 0.6, 0.25]);
-      k.blob(0.09, 1.02, 0, 0.02, 0.035, 0.035, [0.75, 0.12, 0.1]);
-      k.box(0.082, 0.95, 0, 0.004, 0.03, 0.14, C.linen, { layer: 'decal' });
+      k.block(-0.13, 0.13, 0, 0.05, -0.13, 0.13, C.concrete);
+      k.post(0, 0.05, 0, 0.035, 0.9, [0.38, 0.23, 0.15]);
+      k.post(0.005, 0.4, 0, 0.038, 0.1, [0.5, 0.28, 0.14]);
+      k.block(-0.06, 0.07, 0.94, 1.18, -0.09, 0.09, [0.36, 0.35, 0.3]);
+      k.box(0.074, 0.97, 0.03, 0.004, 0.06, 0.1, C.rust, { layer: 'decal' });
+      k.blob(0.08, 1.12, 0, 0.02, 0.03, 0.03, [0.2, 0.45, 0.22]);
+      k.blob(0.08, 1.04, 0, 0.02, 0.03, 0.03, [0.6, 0.12, 0.1]);
+      // il nastro che tiene la scatola e il cavo che va per terra
+      k.block(-0.065, 0.074, 0.985, 1.005, -0.095, 0.095, [0.14, 0.14, 0.15]);
+      k.box(-0.05, 0.5, 0.05, 0.016, 0.95, 0.016, C.black, { rot: [0.05, 0, 0] });
       k.collider(0, 0.6, 0, 0.16, 1.2, 0.24);
     },
   },
   {
     id: 'strisce-officina',
-    name: 'Strisce gialle e nere per terra attorno al ponte',
+    name: 'Quel che resta delle strisce per terra attorno al ponte, e l’olio',
     cat: 'garage',
     build(k) {
       const X = LIFT.hz + 0.16,
         Z = LIFT.hx + 0.16;
-      const dash = (x: number, z: number, i: number, sx: number, sz: number) =>
-        k.box(x, 0.034, z, sx, 0.006, sz, i % 2 ? [0.12, 0.12, 0.12] : YELLOW, {
+      // metà delle strisce non c'è più
+      const dash = (x: number, z: number, sx: number, sz: number) => {
+        if (k.rnd() < 0.5) return;
+        const t = 0.75 + k.rnd() * 0.25;
+        k.box(x, 0.034, z, sx * (0.5 + k.rnd() * 0.5), 0.006, sz, [0.56 * t, 0.46 * t, 0.2 * t], {
           layer: 'decal',
         });
+      };
       for (const s of [-1, 1])
-        for (let i = 0; i < 16; i++)
-          dash(-X + ((i + 0.5) * 2 * X) / 16, s * Z, i, (2 * X) / 16, 0.1);
-      for (let i = 0; i < 8; i++) dash(-X, -Z + ((i + 0.5) * 2 * Z) / 8, i, 0.1, (2 * Z) / 8);
-      // olio colato dove si parcheggia da anni
-      for (let i = 0; i < 4; i++)
-        k.blob(
-          X + 0.5 + k.rnd() * 2.6,
-          0.034,
-          (k.rnd() - 0.5) * 1.6,
-          0.16 + k.rnd() * 0.2,
-          0.004,
-          0.14,
-          [0.2, 0.19, 0.18],
-          { layer: 'decal' },
-        );
+        for (let i = 0; i < 8; i++) dash(-X + ((i + 0.5) * X) / 4, s * Z, X / 8, 0.09);
+      for (let i = 0; i < 4; i++) dash(-X, -Z + ((i + 0.5) * Z) / 2, 0.09, Z / 4);
+      // olio: sotto il ponte e dove si parcheggia da anni, più scuro in mezzo
+      for (let i = 0; i < 9; i++) {
+        const x = i < 4 ? -1.4 + i * 0.9 : X + 0.6 + k.rnd() * 3;
+        const z = (k.rnd() - 0.5) * 1.5;
+        const r = 0.2 + k.rnd() * 0.25;
+        splat(k, x, z, r, [0.2, 0.18, 0.155], 0.034 + i * 0.0005);
+        splat(k, x, z, r * 0.5, [0.12, 0.11, 0.1], 0.038 + i * 0.0005);
+      }
     },
   },
   {
@@ -492,6 +663,168 @@ export const GARAGE = defineAssets([
       for (const y of [-0.38, 0.38])
         for (const z of [-0.27, 0.27])
           at(y, z, 0.05, 0.09, [0.78, 0.72, 0.5], 5, 0.7 * Math.sign(y * z));
+    },
+  },
+  // ---- lo sporco ----
+  {
+    id: 'sporco-pavimento',
+    name: 'Sporco per terra (chiazze, strisciate di gomme, cartacce)',
+    cat: 'garage',
+    variants: ['chiazze', 'strisciate', 'cartacce'],
+    // appoggiato sul cemento del garage (3 cm); n = lunghezza o raggio in metri
+    n: 1.5,
+    build(k) {
+      if (k.variant === 'strisciate') {
+        // due strisce di gomme lungo x, interrotte e un po' storte
+        for (const s of [-1, 1])
+          for (let x = -k.n / 2; x < k.n / 2; x += 0.42) {
+            if (k.rnd() < 0.22) continue;
+            const t = 0.8 + k.rnd() * 0.35;
+            k.box(
+              x + 0.2,
+              0.033,
+              s * 0.71 + Math.sin(x * 0.9) * 0.05,
+              0.4,
+              0.005,
+              0.13 + k.rnd() * 0.05,
+              [0.27 * t, 0.245 * t, 0.215 * t],
+              { layer: 'decal', rot: [0, (k.rnd() - 0.5) * 0.06, 0] },
+            );
+          }
+      } else if (k.variant === 'cartacce') {
+        const at = () => [(k.rnd() - 0.5) * 2 * k.n, (k.rnd() - 0.5) * 2 * k.n] as const;
+        for (let i = 0; i < 9; i++) {
+          const [x, z] = at(); // mozziconi
+          k.box(x, 0.04, z, 0.045, 0.012, 0.012, i % 3 ? C.linen : [0.7, 0.45, 0.25], {
+            rot: [0, k.rnd() * 3, 0],
+          });
+        }
+        for (let i = 0; i < 2; i++) {
+          const [x, z] = at(); // fogli di giornale
+          const yaw = k.rnd() * 3;
+          k.box(x, 0.036 + i * 0.002, z, 0.3, 0.005, 0.42, [0.58, 0.55, 0.46], {
+            layer: 'decal',
+            rot: [0, yaw, 0],
+          });
+          k.box(x, 0.04 + i * 0.002, z, 0.2, 0.004, 0.14, [0.34, 0.33, 0.3], {
+            layer: 'decal',
+            rot: [0, yaw, 0],
+          });
+        }
+        for (let i = 0; i < 3; i++) {
+          const [x, z] = at(); // carta appallottolata
+          k.blob(x, 0.06, z, 0.04, 0.032, 0.036, [0.7, 0.66, 0.55]);
+        }
+        const [bx, bz] = at(); // una bottiglia rotolata lì
+        const rot: [number, number, number] = [Math.PI / 2, 0, 0.7];
+        k.cyl(bx, 0.07, bz, 0.036, 0.2, [0.16, 0.26, 0.14], { rot });
+      } else {
+        // terra e unto, poco più scuri del cemento
+        for (let i = 0; i < 7; i++) {
+          const a = k.rnd() * Math.PI * 2,
+            d = k.n * Math.sqrt(k.rnd()) * 0.8;
+          const t = 1.02 - i * 0.03;
+          const c: RGB = [0.305 * t, 0.275 * t, 0.235 * t];
+          splat(k, Math.cos(a) * d, Math.sin(a) * d, 0.25 + k.rnd() * 0.35, c, 0.0325 + i * 0.0006);
+        }
+      }
+    },
+  },
+  {
+    id: 'sporco-muro',
+    name: 'Sporco sul muro (colature dall’alto, muffa e terra in basso)',
+    cat: 'garage',
+    variants: ['colature', 'muffa'],
+    // davanti = +x, origine a terra sul muro; n = larghezza in metri
+    n: 1.6,
+    build(k) {
+      const spot = (y: number, z: number, h: number, w: number, c: RGB, i: number) =>
+        k.blob(0.004 + i * 0.0006, y, z, 0.004, h, w, c, { layer: 'decal' });
+      if (k.variant === 'muffa') {
+        for (let i = 0; i < 16; i++) {
+          const t = 0.75 + k.rnd() * 0.35;
+          spot(
+            0.06 + k.rnd() * k.rnd() * 0.75,
+            (k.rnd() - 0.5) * k.n,
+            0.06 + k.rnd() * 0.14,
+            0.1 + k.rnd() * 0.22,
+            i % 3 ? [0.24 * t, 0.22 * t, 0.18 * t] : [0.2 * t, 0.24 * t, 0.17 * t],
+            i,
+          );
+        }
+        return;
+      }
+      // un alone di umido sotto il soffitto, da cui cola ruggine
+      for (let i = 0; i < 7; i++)
+        spot(2.4 - k.rnd() * 0.2, (k.rnd() - 0.5) * k.n * 0.8, 0.14, 0.26, [0.49, 0.445, 0.36], i);
+      for (let i = 0; i < 9; i++) {
+        const z = (k.rnd() - 0.5) * k.n;
+        const h = 0.3 + k.rnd() * 0.9;
+        const t = 0.8 + k.rnd() * 0.3;
+        k.box(
+          0.01,
+          2.5 - h / 2,
+          z,
+          0.005,
+          h,
+          0.025 + k.rnd() * 0.05,
+          [0.38 * t, 0.3 * t, 0.2 * t],
+          {
+            layer: 'decal',
+          },
+        );
+      }
+    },
+  },
+  {
+    id: 'ragnatela',
+    name: 'Ragnatela nell’angolo del soffitto',
+    cat: 'garage',
+    build(k) {
+      // origine nell'angolo in alto; si allarga verso +x e +z, e scende
+      const c: RGB = [0.6, 0.59, 0.54];
+      const R = 0.42;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 4) * (Math.PI / 2);
+        k.box((Math.cos(a) * R) / 2, -0.12, (Math.sin(a) * R) / 2, R, 0.004, 0.004, c, {
+          rot: [0, -a, -0.5],
+        });
+      }
+      for (const r of [0.16, 0.27, 0.38])
+        for (let i = 0; i < 4; i++) {
+          const a = ((i + 0.5) / 4) * (Math.PI / 2);
+          k.box(Math.cos(a) * r, -0.02 - r * 0.5, Math.sin(a) * r, 0.004, 0.004, r * 0.39, c, {
+            rot: [0, -a, 0],
+          });
+        }
+    },
+  },
+  {
+    id: 'mucchio-rottami',
+    name: 'Mucchio di rottami: cerchione, marmitta, latte d’olio, cartone',
+    cat: 'garage',
+    build(k) {
+      // contro il muro, che sta a -x; un metro di larghezza
+      const R: RGB = [0.4, 0.24, 0.15];
+      k.box(-0.14, 0.02, 0, 0.5, 0.02, 0.95, [0.45, 0.34, 0.22], { rot: [0, 0.08, 0] });
+      k.cyl(-0.16, 0.24, -0.26, 0.2, 0.12, R, { rot: [0, 0, 1.25] });
+      k.cyl(-0.1, 0.26, -0.26, 0.12, 0.07, [0.22, 0.15, 0.12], { rot: [0, 0, 1.25] });
+      k.cyl(-0.02, 0.1, 0.12, 0.07, 0.5, [0.35, 0.27, 0.22], { rot: [Math.PI / 2, 0, 0.25] });
+      k.cyl(0.0, 0.09, 0.5, 0.022, 0.4, R, { rot: [Math.PI / 2, 0, -0.2] });
+      const cans: RGB[] = [
+        [0.5, 0.36, 0.12],
+        [0.2, 0.3, 0.36],
+        [0.42, 0.16, 0.12],
+      ];
+      cans.forEach((c, i) => {
+        const x = -0.24 + (i % 2) * 0.05,
+          z = 0.12 + i * 0.15;
+        k.post(x, 0.03, z, 0.062, 0.19, c);
+        k.post(x, 0.22, z, 0.055, 0.008, [0.14, 0.12, 0.11]);
+        k.box(x + 0.062, 0.15, z, 0.006, 0.12, 0.02, [0.12, 0.1, 0.09], { layer: 'decal' });
+      });
+      k.blob(0.1, 0.05, -0.1, 0.12, 0.035, 0.1, [0.34, 0.36, 0.4]); // straccio unto
+      k.collider(-0.12, 0.22, 0, 0.4, 0.44, 0.95);
     },
   },
 ]);
