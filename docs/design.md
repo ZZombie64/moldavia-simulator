@@ -124,6 +124,16 @@ più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si
 
 ### La macchina della banda [deciso: guidabile con fisica; tutto il resto: proposta]
 
+**Da fare, deciso da Phil il 14 dicembre** (istruzioni e foto: `docs/auto/README.md`; non ancora nel gioco):
+
+- Lo stile e gli interni restano quelli di adesso.
+- Di partenza è scassata e arrugginita; cambiando colore si rivernicia tutta e diventa bella, di un colore solo.
+- Pezzi da comprare che cambiano come va e si vedono: motore, marmitta, ruote, ammortizzatori, scocca (spoiler,
+  minigonne…). Sul ponte c'è l'anteprima, col cofano che si apre; la marmitta cambia anche il suono.
+- Guida più pesante e molleggiata, con la scocca che si inclina un po'.
+
+Com'è oggi:
+
 Una berlina scassata (portiera di un altro colore, materasso legato sul tetto) sul ponte dentro al garage,
 per ora disponibile da subito: è il livello 1 dei mezzi, anticipato. Quattro posti: chi sale per primo guida.
 Fisica a raggi di Rapier: sospensioni, trazione dietro, freno a mano che fa derapare, si sbatte e ci si ribalta
