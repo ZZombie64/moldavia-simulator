@@ -11,7 +11,7 @@ import { buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, type BuildContext } from '../context';
 import { buildCourtyard } from './courtyards';
 import type { Physics } from '../physics';
-import { BLOCKS, HALF, roadNet, buildingNumber, entrances, layout, openTonight } from './plan';
+import { BLOCKS, HALF, roadNet, entrances, layout, openTonight } from './plan';
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { buildTerrain, createHeight } from './terrain';
@@ -49,6 +49,8 @@ export interface City {
     /** il centro di ogni cortile */
     courts: { x: number; z: number }[];
     buildings: {
+      /** numero interno, quello degli id degli appartamenti */
+      bi: number;
       x: number;
       z: number;
       w: number;
@@ -69,7 +71,7 @@ export interface City {
   stairwells: Stairwell[];
   /** apre i palazzi della notte con questo seme e chiude gli altri; true se è cambiato qualcosa */
   setNight(seed: number): boolean;
-  /** stanotte si entra nel palazzo con questo indice? */
+  /** stanotte si entra nel palazzo con questo numero interno (bi)? */
   isOpen(bi: number): boolean;
   /** luci dentro i palazzi chiusi: spente */
   darkLights: Set<PointLight>;
@@ -119,22 +121,24 @@ export function buildCity(seed: number, phys: Physics): City {
     number,
     { inside: BuildContext; shut: BuildContext; door: ReturnType<Physics['box']> }
   >();
-  buildings.forEach((b, i) => {
-    if (b.open === undefined) return buildBuilding(ctx, b, i, rnd, apartments, stairwells, inner);
+  // le versioni aperte e chiuse si tengono per numero interno (bi), non per posto nell'elenco
+  buildings.forEach((b) => {
+    if (b.open === undefined)
+      return buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inner);
     const inside: BuildContext = { ...batches(), phys, lights: [], heightAt };
     const shut: BuildContext = { ...batches(), phys, lights: [], heightAt };
-    buildBuilding(ctx, b, i, rnd, apartments, stairwells, inside);
+    buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inside);
     const H = b.floors * FLOOR_H + 0.4;
     const ex = b.x + entrances(b.w)[b.open]!;
     const front = b.z + b.d / 2;
     shut.clay.box(b.x, H / 2, b.z, b.w, H, b.d, b.color);
     stampAsset(shut, 'portone', ex, 0, front, -Math.PI / 2, { variant: 'luce-spenta' });
-    for (const q of openBalconies(b, i))
+    for (const q of openBalconies(b, b.bi))
       stampAsset(shut, 'balcone-agibile', b.x + q.t, q.fl * FLOOR_H, front, -Math.PI / 2, {
         ...balconyLook(q.id),
         variant: 'chiuso',
       });
-    wings.set(i, { inside, shut, door: phys.box(ex, 1.15, front - 0.1, 0.65, 1.15, 0.14) });
+    wings.set(b.bi, { inside, shut, door: phys.box(ex, 1.15, front - 0.1, 0.65, 1.15, 0.14) });
     ctx.lights.push(...inside.lights);
   });
   BLOCKS.forEach((cx, i) =>
@@ -177,13 +181,14 @@ export function buildCity(seed: number, phys: Physics): City {
     [...wings].map(([i, w]) => [i, { ...w, open: indoor(w.inside), closed: indoor(w.shut) }]),
   );
 
-  const planBuildings = buildings.map((b, i) => ({
+  const planBuildings = buildings.map((b) => ({
+    bi: b.bi,
     x: b.x,
     z: b.z,
     w: b.w,
     d: b.d,
     garage: !!b.garage,
-    num: b.garage ? 0 : buildingNumber(i),
+    num: b.num,
     canOpen: b.open !== undefined,
     open: false,
     base: !!b.base,
@@ -195,9 +200,9 @@ export function buildCity(seed: number, phys: Physics): City {
     if (open.join() === tonight) return false;
     tonight = open.join();
     darkLights.clear();
-    for (const [i, w] of built) {
-      const on = open.includes(i);
-      planBuildings[i]!.open = on;
+    for (const [bi, w] of built) {
+      const on = open.includes(bi);
+      planBuildings.find((p) => p.bi === bi)!.open = on;
       w.open.visible = on;
       w.closed.visible = !on;
       w.door.setEnabled(!on);
@@ -231,7 +236,7 @@ export function buildCity(seed: number, phys: Physics): City {
     },
     stairwells,
     setNight,
-    isOpen: (bi) => !!planBuildings[bi]?.open,
+    isOpen: (bi) => !!planBuildings.find((p) => p.bi === bi)?.open,
     darkLights,
     baseDoor: {
       out: new THREE.Vector3(start.x + start.base!.door, 0, start.z + start.d / 2 + 1.6),

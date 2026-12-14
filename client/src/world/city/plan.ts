@@ -1,4 +1,4 @@
-import { CITY_SEED, hashSeed, mulberry32 } from '@game/shared';
+import { hashSeed, mulberry32 } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import { RoadNet, type P2, type Road } from './roads';
 import type { Bldg } from './stairwell';
@@ -12,17 +12,6 @@ export type Side = 'n' | 's' | 'e' | 'w';
  * mattoni: mattoni coi marcapiani chiari e il tetto a padiglione · mosaico: fianchi ciechi col mosaico
  */
 export type FacadeStyle = 'pannelli' | 'fasce' | 'mattoni' | 'mosaico';
-const STYLES: FacadeStyle[] = ['mosaico', 'fasce', 'pannelli', 'mattoni'];
-const ACCENTS: RGB[] = [
-  [0.34, 0.5, 0.6],
-  [0.66, 0.42, 0.28],
-  [0.42, 0.54, 0.4],
-  [0.72, 0.58, 0.3],
-];
-const BRICK: RGB[] = [
-  [0.6, 0.38, 0.29],
-  [0.66, 0.5, 0.38],
-];
 
 /** Garage della banda al piano terra, fra x0 e x1 (locali), con la porta sul cortile in `door`. */
 export interface BaseSpan {
@@ -32,6 +21,15 @@ export interface BaseSpan {
 }
 
 export interface Building extends Bldg {
+  /** nome nei dati: `a<bi>` i palazzi, `base` quello della banda, `g<bi>` i garage in fila */
+  id: string;
+  /** il numero scritto sui muri e sulla mappa, da 1 a 12; 0 per i garage, che non ne hanno */
+  num: number;
+  /**
+   * numero interno, fisso: da qui gli id degli appartamenti (`a0-2-L`), quindi bottino, piante,
+   * serrature e sigilli salvati. Non è la posizione nell'elenco: non cambiarlo mai a un palazzo
+   */
+  bi: number;
   side: Side;
   garage?: boolean;
   /** com'è la facciata: vedi world/city/building.ts */
@@ -89,95 +87,285 @@ export const TRAFFIC: [P2, P2][] = ROADS.filter((r) => !r.trolley).map((r) => [
   r.p[r.p.length - 1]!,
 ]);
 
+/**
+ * I palazzi del quartiere, quattro per isolato: due lunghi a nord e a sud del cortile, una torre su un
+ * fianco e i garage in fila sull'altro. Erano tirati a caso dal seme della città: questi sono gli
+ * stessi, scritti con tutte le cifre (già un millimetro cambia la città).
+ * `open`: indice dell'ingresso con la scala vera, nei palazzi che certe notti si aprono (openTonight).
+ * Nell'isolato della banda nessuno si apre: non si ruba ai vicini di casa, si attraversa la strada.
+ * Le piante delle case (apartmentPlans.ts) sono disegnate per palazzi profondi 12 m.
+ */
+export const BUILDINGS: readonly Building[] = [
+  // isolato di nord-ovest
+  {
+    id: 'a0',
+    num: 1,
+    bi: 0,
+    x: -74.40908629633486,
+    z: -116,
+    w: 54,
+    d: 12,
+    floors: 5,
+    side: 's',
+    color: [0.76, 0.7, 0.62],
+    open: 1,
+    accent: [0.34, 0.5, 0.6],
+    style: 'mosaico',
+  },
+  {
+    id: 'a1',
+    num: 2,
+    bi: 1,
+    x: -68.73633079975843,
+    z: -21,
+    w: 42,
+    d: 12,
+    floors: 9,
+    side: 's',
+    color: [0.68, 0.69, 0.7],
+    open: 1,
+    accent: [0.66, 0.42, 0.28],
+    style: 'fasce',
+  },
+  {
+    id: 'a2',
+    num: 3,
+    bi: 2,
+    x: -24,
+    z: -67.426440495532,
+    w: 14,
+    d: 30,
+    floors: 9,
+    side: 'w',
+    color: [0.76, 0.7, 0.62],
+    accent: [0.42, 0.54, 0.4],
+    style: 'pannelli',
+  },
+  {
+    id: 'g3',
+    num: 0,
+    bi: 3,
+    x: -122,
+    z: -70,
+    w: 4,
+    d: 36,
+    floors: 0,
+    side: 'e',
+    color: [0.45, 0.42, 0.38],
+    garage: true,
+    accent: [0.72, 0.58, 0.3],
+  },
+  // isolato di sud-ovest, quello della banda
+  {
+    id: 'base',
+    num: 7,
+    bi: 4,
+    x: -70,
+    z: 24,
+    w: 60,
+    d: 12,
+    floors: 5,
+    side: 's',
+    color: [0.74, 0.72, 0.66],
+    base: { x0: -30, x1: -21, door: -25.5 },
+    accent: [0.66, 0.42, 0.28],
+    style: 'fasce',
+  },
+  {
+    id: 'a5',
+    num: 8,
+    bi: 5,
+    x: -69.44074363447726,
+    z: 119,
+    w: 60,
+    d: 12,
+    floors: 5,
+    side: 'n',
+    color: [0.68, 0.69, 0.7],
+    accent: [0.42, 0.54, 0.4],
+    style: 'pannelli',
+  },
+  {
+    id: 'a6',
+    num: 9,
+    bi: 6,
+    x: -116,
+    z: 64.296551104635,
+    w: 14,
+    d: 30,
+    floors: 9,
+    side: 'e',
+    color: [0.66, 0.5, 0.38],
+    accent: [0.72, 0.58, 0.3],
+    style: 'mattoni',
+  },
+  {
+    id: 'g7',
+    num: 0,
+    bi: 7,
+    x: -18,
+    z: 70,
+    w: 4,
+    d: 36,
+    floors: 0,
+    side: 'w',
+    color: [0.45, 0.42, 0.38],
+    garage: true,
+    accent: [0.34, 0.5, 0.6],
+  },
+  // isolato di nord-est
+  {
+    id: 'a8',
+    num: 4,
+    bi: 8,
+    x: 65.14032849762589,
+    z: -116,
+    w: 66,
+    d: 12,
+    floors: 5,
+    side: 's',
+    color: [0.76, 0.7, 0.62],
+    open: 1,
+    accent: [0.42, 0.54, 0.4],
+    style: 'pannelli',
+  },
+  {
+    id: 'a9',
+    num: 5,
+    bi: 9,
+    x: 68.99640824925154,
+    z: -21,
+    w: 60,
+    d: 12,
+    floors: 5,
+    side: 's',
+    color: [0.6, 0.38, 0.29],
+    open: 1,
+    accent: [0.72, 0.58, 0.3],
+    style: 'mattoni',
+  },
+  {
+    id: 'a10',
+    num: 6,
+    bi: 10,
+    x: 24,
+    z: -74.7775164260529,
+    w: 14,
+    d: 30,
+    floors: 9,
+    side: 'e',
+    color: [0.68, 0.69, 0.7],
+    accent: [0.34, 0.5, 0.6],
+    style: 'mosaico',
+  },
+  {
+    id: 'g11',
+    num: 0,
+    bi: 11,
+    x: 122,
+    z: -70,
+    w: 4,
+    d: 36,
+    floors: 0,
+    side: 'w',
+    color: [0.45, 0.42, 0.38],
+    garage: true,
+    accent: [0.66, 0.42, 0.28],
+  },
+  // isolato di sud-est
+  {
+    id: 'a12',
+    num: 10,
+    bi: 12,
+    x: 65.60200642049313,
+    z: 24,
+    w: 54,
+    d: 12,
+    floors: 5,
+    side: 's',
+    color: [0.66, 0.5, 0.38],
+    open: 1,
+    accent: [0.72, 0.58, 0.3],
+    style: 'mattoni',
+  },
+  {
+    id: 'a13',
+    num: 11,
+    bi: 13,
+    x: 70.14528513140976,
+    z: 119,
+    w: 60,
+    d: 12,
+    floors: 5,
+    side: 's',
+    color: [0.62, 0.66, 0.7],
+    open: 1,
+    accent: [0.34, 0.5, 0.6],
+    style: 'mosaico',
+  },
+  {
+    id: 'a14',
+    num: 12,
+    bi: 14,
+    x: 24,
+    z: 66.08149886503816,
+    w: 14,
+    d: 30,
+    floors: 9,
+    side: 'e',
+    color: [0.76, 0.7, 0.62],
+    accent: [0.66, 0.42, 0.28],
+    style: 'fasce',
+  },
+  {
+    id: 'g15',
+    num: 0,
+    bi: 15,
+    x: 122,
+    z: 70,
+    w: 4,
+    d: 36,
+    floors: 0,
+    side: 'w',
+    color: [0.45, 0.42, 0.38],
+    garage: true,
+    accent: [0.42, 0.54, 0.4],
+  },
+];
+
+/**
+ * quanti numeri del seme della città tirava la vecchia pianta a caso: vanno buttati lo stesso, perché
+ * buildCity usa lo stesso flusso dopo, per strade, palazzi e cortili
+ */
+const LAYOUT_DRAWS = 30;
+
+/** I palazzi, copie da usare per costruire: chi le cambia non tocca i dati. */
 export function layout(rnd: () => number): Building[] {
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
-  const out: Building[] = [];
-  for (const cx of BLOCKS)
-    for (const cz of BLOCKS) {
-      const start = cx < 0 && cz > 0; // isolato di partenza
-      out.push({
-        x: cx + (start ? 0 : (rnd() - 0.5) * 12),
-        z: cz - 46,
-        w: start ? 60 : pick([54, 60, 66]),
-        d: 12,
-        floors: 5,
-        side: 's',
-        color: pick(PANEL),
-        // i palazzi che possono aprirsi hanno la scala sul secondo ingresso; nell'isolato della banda
-        // nessuno: non si ruba ai vicini di casa, si attraversa la strada
-        open: start ? undefined : 1,
-        base: start ? { x0: -30, x1: -21, door: -25.5 } : undefined,
-      });
-      const tall = rnd() < 0.5;
-      out.push({
-        x: cx + (rnd() - 0.5) * 12,
-        z: cz + 55 - 6,
-        w: tall ? 42 : 60,
-        d: 12, // le piante delle case (apartmentPlans.ts) sono disegnate per questa profondità
-        floors: tall ? 9 : 5,
-        // questi danno sul viale: la scala vera sta sempre sul lato sud
-        side: start ? 'n' : 's',
-        color: pick(PANEL),
-        open: start ? undefined : 1,
-      });
-      const east = rnd() < 0.5;
-      out.push({
-        x: cx + (east ? 46 : -46),
-        z: cz,
-        w: 14,
-        d: 30,
-        floors: 9,
-        side: east ? 'w' : 'e',
-        color: pick(PANEL),
-      });
-      out.push({
-        x: cx + (east ? -52 : 52),
-        z: cz,
-        w: 4,
-        d: 36,
-        floors: 0,
-        side: east ? 'e' : 'w',
-        color: [0.45, 0.42, 0.38],
-        garage: true,
-      });
-    }
-  // stile e colori: un flusso a parte, e a rotazione, così due palazzi vicini non sono mai uguali
-  const rs = mulberry32(hashSeed(CITY_SEED, 'facciate'));
-  out.forEach((b, i) => {
-    const block = Math.floor(i / 4);
-    b.accent = ACCENTS[(i + block) % ACCENTS.length]!;
-    if (b.garage) return;
-    b.style = STYLES[((i % 4) + block) % STYLES.length]!;
-    if (b.style === 'mattoni') b.color = BRICK[Math.floor(rs() * BRICK.length)]!;
-    // i palazzi sui fianchi del cortile non stanno tutti allineati al centro
-    if (b.side === 'e' || b.side === 'w') b.z += (rs() - 0.5) * 14;
-  });
-  return out;
+  for (let i = 0; i < LAYOUT_DRAWS; i++) rnd();
+  return BUILDINGS.map((b) => structuredClone(b) as Building);
 }
 
 /** quanti palazzi sono aperti ogni notte */
 const OPEN_COUNT = 3;
 /**
- * In quali palazzi si entra stanotte (indici di layout()): a caso dal seme della notte, uguali per
+ * In quali palazzi si entra stanotte (numeri interni `bi`): a caso dal seme della notte, uguali per
  * tutti. Gli altri hanno il portone chiuso.
  */
-export function openTonight(buildings: { canOpen: boolean }[], seed: number): number[] {
+export function openTonight(buildings: { bi: number; canOpen: boolean }[], seed: number): number[] {
   const rnd = mulberry32(hashSeed(seed, 'portoni'));
-  const pool = buildings.flatMap((b, i) => (b.canOpen ? [i] : []));
+  const pool = buildings.flatMap((b) => (b.canOpen ? [b.bi] : []));
   const out: number[] = [];
   while (out.length < OPEN_COUNT && pool.length)
     out.push(...pool.splice(Math.floor(rnd() * pool.length), 1));
   return out.sort((a, b) => a - b);
 }
 
-/** gli isolati nell'ordine di layout(), messi nell'ordine in cui si legge la mappa (da nord-ovest) */
-const READING = [0, 2, 1, 3];
+const NUMBERS = new Map(BUILDINGS.map((b) => [b.bi, b.num]));
 /**
- * Il numero scritto sul palazzo e sulla mappa, da 1 a 12 (i garage in fila non ne hanno): di isolato in
- * isolato come si legge una pagina, e nell'isolato prima quello a nord. `bi` è l'indice in layout(), lo
- * stesso degli id degli appartamenti.
+ * Il numero scritto sul palazzo col numero interno `bi` (lo stesso degli id degli appartamenti), dai
+ * dati in BUILDINGS: lo usano anche cartelli, mappa e soffiate. 0 per i garage e per chi non c'è.
  */
-export const buildingNumber = (bi: number) => READING[Math.floor(bi / 4)]! * 3 + (bi % 4) + 1;
+export const buildingNumber = (bi: number) => NUMBERS.get(bi) ?? 0;
 /** il numero dipinto sulla porta: due per piano, a partire dal piano terra */
 export const doorNumber = (floor: number, side: number) => floor * 2 + (side < 0 ? 1 : 2);
 
