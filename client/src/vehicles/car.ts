@@ -8,7 +8,6 @@ import {
   type CarState,
   type ClientMessage,
   type PlayerState,
-  type Role,
   type Vec3,
 } from '@game/shared';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -289,7 +288,6 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let controls = false;
   let steer = 0;
   let throttle = 0;
-  let horn = false;
   let sendAt = 0;
   let honks = 0;
   // cambio manuale: -1 retromarcia, 0 folle, 1–4; durante la cambiata la frizione è giù

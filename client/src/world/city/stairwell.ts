@@ -26,13 +26,6 @@ const WALL = 0.25;
 const RAMP_ANGLE = Math.atan2(FLOOR_H / 2, 3.0);
 const RAMP_LEN = Math.hypot(FLOOR_H / 2, 3.0);
 
-export const DOOR_COLORS: RGB[] = [
-  [0.38, 0.19, 0.12], // finta pelle imbottita
-  [0.42, 0.12, 0.1],
-  [0.25, 0.35, 0.28],
-  [0.45, 0.45, 0.42], // lamiera
-];
-
 export interface Bldg {
   x: number;
   z: number;

@@ -41,7 +41,7 @@ function hasBalcony(b: Building, col: number, r: number) {
 /** I balconi agibili di un palazzo che si apre: piano e posto lungo la facciata della scala. */
 export function openBalconies(b: Building, bi: number): { id: string; fl: number; t: number }[] {
   if (b.open === undefined) return [];
-  const door = entrances(b, b.w)[b.open]!;
+  const door = entrances(b.w)[b.open]!;
   return Array.from({ length: b.floors }, (_, fl) =>
     ([-1, 1] as const).flatMap((side) => {
       const id = apartmentId(bi, fl, side);
@@ -141,7 +141,7 @@ export function buildBuilding(
 
   const H = b.floors * FLOOR_H + 0.4;
   const entranceFace = faces(b).find((f) => f.side === b.side)!;
-  const doors = entrances(b, entranceFace.len);
+  const doors = entrances(entranceFace.len);
 
   if (b.open !== undefined) {
     apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!));

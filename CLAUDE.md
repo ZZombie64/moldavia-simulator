@@ -38,6 +38,9 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
    ti è stato chiesto. Se tocchi codice scritto da un altro, guarda con `git log` e `git blame` perché è così e tieni
    quello che fa. Nei conflitti si tengono tutte e due le modifiche; se non stanno insieme, chiedi alla persona con cui
    lavori. Mai `git push --force` su rami altrui, né `reset --hard` o `checkout` che buttano modifiche non tue.
+   Prima di cambiare una funzione usata altrove, guarda chi la usa: con Graphify, se è collegato (`graphify_callers`,
+   `graphify_impact`, repo `ZZombie64/moldavia-simulator`), altrimenti cercando il nome in tutto il progetto. Graphify
+   vede l'ultimo `main`, non le modifiche in corso, e i collegamenti che segna `inferred` vanno controllati nel codice.
 2. **Scrivi il diario.** Una voce in `docs/diario/AAAA-MM-GG-nome-del-ramo.md` (modello in `docs/diario/README.md`): cosa
    hai fatto, quali parti di altri hai toccato, cosa hai provato e cosa no. All'inizio di un lavoro leggi le ultime voci.
 3. **Passa il controllo:** `npm run controllo`. Claude Code lo lancia da solo a ogni `git commit` e lo ferma se qualcosa

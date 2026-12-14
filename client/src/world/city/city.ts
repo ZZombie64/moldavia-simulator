@@ -121,7 +121,7 @@ export function buildCity(seed: number, phys: Physics): City {
     const shut: BuildContext = { ...batches(), phys, lights: [], heightAt };
     buildBuilding(ctx, b, i, rnd, apartments, stairwells, inside);
     const H = b.floors * FLOOR_H + 0.4;
-    const ex = b.x + entrances(b, b.w)[b.open]!;
+    const ex = b.x + entrances(b.w)[b.open]!;
     const front = b.z + b.d / 2;
     shut.clay.box(b.x, H / 2, b.z, b.w, H, b.d, b.color);
     stampAsset(shut, 'portone', ex, 0, front, -Math.PI / 2, { variant: 'luce-spenta' });

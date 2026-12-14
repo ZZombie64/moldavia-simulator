@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
-import { assetMesh, seededRnd } from '../assets';
+import { assetMesh } from '../assets';
 import type { DogLook, PersonLook } from '../characters/ragdoll';
 import type { City } from '../world/city/city';
 import { createWobble, type Wobble } from '../characters/wobble';
@@ -115,7 +115,7 @@ export function createLife(scene: THREE.Scene, city: City) {
   ) => {
     const [ax, az, bx, bz, y] = seg;
     const seed = Math.floor(rnd() * 1e9);
-    const rig = personRig(kind, seededRnd(seed));
+    const rig = personRig(kind, mulberry32(seed));
     walkers.push({
       wobble: createWobble(rig.tags),
       downUntil: 0,
@@ -380,7 +380,7 @@ export function createLife(scene: THREE.Scene, city: City) {
       return {
         feet: w.o.position.clone(),
         yaw: w.o.rotation.y,
-        look: { person: w.kind, rnd: seededRnd(w.seed) },
+        look: { person: w.kind, rnd: mulberry32(w.seed) },
       };
     },
     raise(i: number) {
@@ -438,7 +438,7 @@ export function createLife(scene: THREE.Scene, city: City) {
           if (along > 1 && along < 5 + carSpeed * 0.7 && Math.abs(lateral) < 2.2) {
             const chance = w.kind === 'bimbo' ? 1 : w.drunk ? 0.15 : car.honk ? 0.9 : 0.55;
             // tirato dal suo seme e dall'ora, non a caso: chi si butta, si butta su tutti gli schermi
-            if (seededRnd(w.seed + Math.floor(t / 3))() < chance) {
+            if (mulberry32(w.seed + Math.floor(t / 3))() < chance) {
               const side = Math.sign(lateral) || 1;
               const d = 2.4 - Math.abs(lateral) + 0.6;
               w.dodgeTo.set(-vz * side * d, 0, vx * side * d);

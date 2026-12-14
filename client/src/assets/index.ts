@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mulberry32 } from '@game/shared';
 import { clayDecal, clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
 import { addLight, type BuildContext } from '../world/context';
@@ -80,18 +81,6 @@ const geoOf = (p: Part) => {
   return p.shape === 'sphere' && Math.max(...p.size) < 0.06 ? SMALL_SPHERE : GEO[p.shape];
 };
 
-/** generatore a caso col suo seme (per dare a ogni cespuglio la sua forma senza toccare quello della città) */
-export function seededRnd(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export function getAsset(id: string): AssetDef {
   const a = byId.get(id);
   if (!a) throw new Error(`asset sconosciuto: ${id}`);
@@ -104,7 +93,7 @@ export function buildKit(id: string, o: AssetOpts = {}) {
   const k = new Kit(
     { ...def.slots, ...o.colors },
     o.variant ?? def.variants?.[0] ?? '',
-    o.rnd ?? seededRnd(7),
+    o.rnd ?? mulberry32(7),
     o.n ?? def.n ?? 0,
   );
   def.build(k);

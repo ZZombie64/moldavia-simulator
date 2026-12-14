@@ -199,7 +199,6 @@ export type LockLevel = 0 | 1 | 2;
 /** chi abita l'appartamento: la nonna urla e fa chiamare la milizia, il nonno ti viene addosso con la
  * scopa, l'ubriaco dorme pesante sul divano */
 export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco';
-export const RESIDENT_KINDS: readonly ResidentKind[] = ['nonna', 'nonno', 'ubriaco'];
 /** trappole fatte in casa contro i ladri */
 export type TrapKind =
   | 'bottiglie'
@@ -387,9 +386,4 @@ export function shapeCells(shape: string[], rotated = false): [number, number][]
     }),
   );
   return cells;
-}
-
-export function shapeSize(shape: string[], rotated = false) {
-  const w = Math.max(...shape.map((r) => r.length));
-  return rotated ? { w: shape.length, h: w } : { w, h: shape.length };
 }
