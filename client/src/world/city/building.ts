@@ -1,0 +1,251 @@
+import * as THREE from 'three';
+import { buildKit, stampAsset } from '../../assets';
+import type { RGB } from '../../render/clay';
+import { apartmentId } from '@game/shared';
+import type { ApartmentInfo } from '../apartments/apartment';
+import { balconyOf } from '../apartments/apartmentPlans';
+import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
+import { buildingNumber, entrances, faces, type Building } from './plan';
+import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
+import { buildStairwellBuilding } from './stairwell';
+
+// Un palazzo visto da fuori (facciata, balconi, portoni, tetto); quelli aperti hanno la scala vera.
+
+/** Un vano scala percorribile: x del centro, z del palazzo, mezza profondità, piani. */
+export interface Stairwell {
+  /** indice del palazzo in layout() */
+  bi: number;
+  x: number;
+  z: number;
+  fz: number;
+  floors: number;
+}
+
+/** padiglione: piramide tronca a quattro falde, lato di base 2, alta 1 */
+const HIP = new THREE.CylinderGeometry(0.6 * Math.SQRT2, Math.SQRT2, 1, 4, 1).rotateY(Math.PI / 4).toNonIndexed();
+HIP.computeVertexNormals();
+// spigoli netti, ma con l'indice: StaticBatch fonde solo geometrie indicizzate
+HIP.setIndex(Array.from({ length: HIP.attributes.position!.count }, (_, i) => i));
+const mtx = new THREE.Matrix4();
+const MOSAICS = ['sole', 'onde', 'vite'];
+
+/** i balconi seguono la facciata: in colonna, a coppie o sparsi */
+function hasBalcony(b: Building, col: number, r: number) {
+  if (b.style === 'fasce') return col % 3 === 1;
+  if (b.style === 'mosaico') return col % 5 === 1 || col % 5 === 2;
+  return r < (b.style === 'mattoni' ? 0.15 : 0.35);
+}
+
+/** I balconi agibili di un palazzo che si apre: piano e posto lungo la facciata della scala. */
+export function openBalconies(b: Building, bi: number): { id: string; fl: number; t: number }[] {
+  if (b.open === undefined) return [];
+  const door = entrances(b, b.w)[b.open]!;
+  return Array.from({ length: b.floors }, (_, fl) =>
+    ([-1, 1] as const).flatMap((side) => {
+      const id = apartmentId(bi, fl, side);
+      const u = balconyOf(id);
+      // 1.4: mezzo vano della scala, dove comincia l'appartamento
+      return u === null ? [] : [{ id, fl, t: door + side * (1.4 + u) }];
+    }),
+  ).flat();
+}
+
+/** Disegno della facciata, piatto sul muro: giunti, fasce di colore o marcapiani. `gap`: la colonna della scala. */
+function trim(
+  ctx: BuildContext,
+  b: Building,
+  f: ReturnType<typeof faces>[number],
+  along: (t: number) => [number, number],
+  gap: number | null,
+  /** portefinestre aperte, per piano: lì niente fasce */
+  holes: { fl: number; t: number }[] = [],
+) {
+  const strip = (t0: number, t1: number, y0: number, y1: number, c: RGB, out = 0.02) => {
+    const [px, pz] = along((t0 + t1) / 2);
+    const len = t1 - t0;
+    ctx.decal.box(
+      px + f.nx * out, (y0 + y1) / 2, pz + f.nz * out,
+      f.nx === 0 ? len : 0.02, y1 - y0, f.nx === 0 ? 0.02 : len, c,
+    );
+  };
+  const half = f.len / 2;
+  const row = (fl: number, y0: number, y1: number, c: RGB, out?: number) => {
+    const cuts = holes.filter((h) => h.fl === fl).map((h) => [h.t - 0.56, h.t + 0.56]);
+    if (gap !== null) cuts.push([gap - 1.7, gap + 1.7]);
+    let from = -half;
+    for (const [a, z] of cuts.sort((p, q) => p[0]! - q[0]!)) {
+      strip(from, a!, y0, y1, c, out);
+      from = z!;
+    }
+    strip(from, half, y0, y1, c, out);
+  };
+  const shade = (k: number): RGB => [b.color[0] * k, b.color[1] * k, b.color[2] * k];
+  for (let fl = 1; fl < b.floors; fl++) {
+    const y = fl * FLOOR_H;
+    if (b.style === 'fasce') row(fl, y + 0.1, y + 0.72, b.accent ?? shade(0.8));
+    else if (b.style === 'mattoni') row(fl, y - 0.1, y + 0.12, [0.78, 0.74, 0.66]);
+    else row(fl, y - 0.04, y + 0.04, shade(0.72));
+  }
+  const top = b.floors * FLOOR_H;
+  if (b.style === 'mattoni') {
+    // cantonali chiari sugli spigoli
+    for (const s of [-1, 1]) strip(s < 0 ? -half : half - 0.5, s < 0 ? -half + 0.5 : half, 0, top, [0.78, 0.74, 0.66], 0.03);
+  } else if (b.style !== 'fasce') {
+    const cols = Math.floor(f.len / 3.2);
+    for (let c = 1; c < cols; c++) {
+      const t = -half + (c * f.len) / cols;
+      if (gap !== null && Math.abs(t - gap) < 1.7) continue;
+      const near = holes.filter((h) => Math.abs(h.t - t) < 0.6);
+      if (!near.length) strip(t - 0.035, t + 0.035, FLOOR_H, top, shade(0.72));
+      else
+        for (let fl = 1; fl < b.floors; fl++)
+          if (!near.some((h) => h.fl === fl)) strip(t - 0.035, t + 0.035, fl * FLOOR_H, (fl + 1) * FLOOR_H, shade(0.72));
+    }
+  }
+}
+
+export function buildBuilding(
+  ctx: BuildContext,
+  b: Building,
+  bi: number,
+  rnd: () => number,
+  apts: ApartmentInfo[],
+  wells: Stairwell[],
+  inner: BuildContext,
+) {
+  if (b.garage) {
+    solid(ctx, b.x, 1.25, b.z, b.w, 2.5, b.d, b.color);
+    const nx = b.side === 'e' ? 1 : -1;
+    for (let i = 0; i < 10; i++) {
+      const z = b.z - b.d / 2 + 1.8 + i * 3.6;
+      stampAsset(ctx, 'saracinesca', b.x + nx * (b.w / 2), 0, z, nx > 0 ? 0 : Math.PI, { rnd });
+    }
+    return;
+  }
+
+  const H = b.floors * FLOOR_H + 0.4;
+  const entranceFace = faces(b).find((f) => f.side === b.side)!;
+  const doors = entrances(b, entranceFace.len);
+
+  if (b.open !== undefined) {
+    apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!));
+    wells.push({ bi, x: b.x + doors[b.open]!, z: b.z, fz: b.d / 2, floors: b.floors });
+  } else if (b.base) buildBaseBuilding(inner, b);
+  else solid(ctx, b.x, H / 2, b.z, b.w, H, b.d, b.color);
+
+  const real = openBalconies(b, bi);
+  // tetto: bordo, casotti degli ascensori, antenne
+  ctx.clay.box(b.x, H + 0.15, b.z, b.w + 0.2, 0.3, b.d + 0.2, [
+    b.color[0] * 0.8,
+    b.color[1] * 0.8,
+    b.color[2] * 0.8,
+  ]);
+  if (b.floors >= 9) ctx.clay.box(b.x, H + 1.5, b.z, 4, 2.4, 4, b.color);
+  const hip = b.style === 'mattoni' && b.floors < 9;
+  if (hip) {
+    // tetto a padiglione di lamiera, con la cima piatta e i comignoli
+    mtx.makeScale(b.w / 2 + 0.5, 2.4, b.d / 2 + 0.5).setPosition(b.x, H + 1.5, b.z);
+    ctx.clay.add(HIP, mtx, [0.42, 0.27, 0.22]);
+    for (const t of [-0.3, 0, 0.3]) ctx.clay.box(b.x + b.w * t, H + 3.1, b.z + 1, 1, 1.4, 0.8, b.color);
+  }
+  for (let i = 0; i < Math.floor(b.w / 8); i++) {
+    const ax = b.x - b.w / 2 + 3 + rnd() * (b.w - 6);
+    const az = b.z + (rnd() - 0.5) * (b.d - 3);
+    const yaw = rnd() * 3;
+    if (hip) stampAsset(ctx, 'antenna', b.x + (ax - b.x) * 0.55, H + 2.7, b.z - 1.5, yaw);
+    else stampAsset(ctx, 'antenna', ax, H, az, yaw);
+  }
+
+  for (const f of faces(b)) {
+    const along = (t: number) =>
+      (f.nx === 0 ? [b.x + t, b.z + f.nz * (b.d / 2)] : [b.x + f.nx * (b.w / 2), b.z + t]) as [
+        number,
+        number,
+      ];
+    const cols = Math.floor(f.len / 3.2);
+    const isEntrance = f.side === b.side;
+    const longSide = f.len > 20;
+    // il numero del palazzo: sopra ogni portone, ai due capi dei lati lunghi, in mezzo ai fianchi
+    const plate = (t: number, y: number, scale = 1) => {
+      const [px, pz] = along(t);
+      stampAsset(ctx, 'numero-palazzo', px, y, pz, Math.atan2(-f.nz, f.nx), { n: buildingNumber(bi), scale });
+    };
+    const ends = longSide ? [-f.len / 2 + 1.5, f.len / 2 - 1.5] : [0];
+    const signs = isEntrance ? [...doors, ...ends.filter((t) => doors.every((q) => Math.abs(q - t) > 4))] : ends;
+    const low = b.style === 'mosaico' && !longSide && b.floors < 9;
+    for (const t of signs) plate(t, low ? 1.7 : 3.9, low ? 1.5 : longSide ? 1.9 : 2.4);
+    // e sul tetto, grande e acceso: si vede da tutto il quartiere
+    if (longSide) {
+      const [px, pz] = along(0);
+      stampAsset(ctx, 'insegna-tetto', px - f.nx * 0.5, H + 0.3, pz - f.nz * 0.5, Math.atan2(-f.nz, f.nx), {
+        n: buildingNumber(bi),
+      });
+    }
+    // il fianco cieco col mosaico: niente finestre, dieci metri di tessere
+    if (b.style === 'mosaico' && !longSide) {
+      const [px, pz] = along(0);
+      stampAsset(ctx, 'mosaico', px, b.floors >= 9 ? 9 : 2.6, pz, Math.atan2(-f.nz, f.nx), {
+        variant: MOSAICS[bi % MOSAICS.length]!,
+      });
+      continue;
+    }
+    // la facciata del palazzo della banda: dipinta, senza balconi né fasce
+    const flag = !!b.base && isEntrance;
+    if (flag) paintFlag(ctx, b);
+    else trim(ctx, b, f, along, isEntrance && b.open !== undefined ? doors[b.open]! : null, isEntrance ? real : []);
+    for (let fl = 0; fl < b.floors; fl++)
+      for (let c = 0; c < cols; c++) {
+        const t = -f.len / 2 + (c + 0.5) * (f.len / cols);
+        if (isEntrance && fl === 0 && doors.some((d) => Math.abs(d - t) < 2)) continue;
+        if (isEntrance && fl === 0 && b.base && t > b.base.x0 && t < b.base.x1) continue;
+        const [px, pz] = along(t);
+        const ox = f.nx * 0.05,
+          oz = f.nz * 0.05;
+        const lit = rnd() < 0.1;
+        // dove c'è un balcone vero niente finestra dipinta sopra la porta, né un balcone finto accanto
+        const near = isEntrance ? Math.min(...real.filter((r) => r.fl === fl).map((r) => Math.abs(r.t - t)), 99) : 99;
+        const emblem = near < 2 || (flag && fl > 0 && Math.abs(t) < EMBLEM_HALF);
+        const winColor = lit ? PALETTE.litWindow : PALETTE.darkWindow;
+        const sx = f.nx === 0 ? 1.3 : 0.1,
+          sz = f.nx === 0 ? 0.1 : 1.3;
+        if (!emblem) ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
+        // d'estate le finestre accese hanno la luce blu del televisore, a volte
+        if (lit && rnd() < 0.3 && !emblem)
+          ctx.glow.box(
+            px + ox * 1.2,
+            fl * FLOOR_H + 1.5,
+            pz + oz * 1.2,
+            sx * 0.5,
+            0.6,
+            sz * 0.5,
+            [0.45, 0.6, 1],
+          );
+        // balconi sui lati lunghi, alcuni chiusi a veranda, altri coi panni stesi
+        // al primo piano niente balconi dove c'è la targa col numero
+        if (longSide && fl > 0 && hasBalcony(b, c, rnd()) && !(fl === 1 && signs.some((q) => Math.abs(q - t) < 2.6)))
+          if (flag || near < 2.8) buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
+          else stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
+      }
+
+    if (!isEntrance) continue;
+    doors.forEach((t, i) => {
+      if (i === b.open) return; // il portone aperto lo costruisce la scala
+      if (b.base && t > b.base.x0 && t < b.base.x1) return; // al suo posto c'è la base
+      const [px, pz] = along(t);
+      const thin = f.nx === 0;
+      const yaw = Math.atan2(-f.nz, f.nx);
+      const lit = rnd() < 0.5;
+      stampAsset(ctx, 'portone', px, 0, pz, yaw, { variant: lit ? 'luce-accesa' : 'luce-spenta' });
+      // panchina accanto al portone
+      if (rnd() < 0.6)
+        stampAsset(
+          ctx,
+          'panchina',
+          px + f.nx * 1.5 + (thin ? 2 : 0),
+          0,
+          pz + f.nz * 1.5 + (thin ? 0 : 2),
+          yaw,
+        );
+    });
+  }
+}

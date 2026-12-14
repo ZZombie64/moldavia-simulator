@@ -1,0 +1,1263 @@
+import * as THREE from 'three';
+import { assetMesh } from '../assets';
+import { createWobble, type Wobble } from '../characters/wobble';
+import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
+import RAPIER from '@dimforge/rapier3d-compat';
+import type { NpcState, PlayerState, Vec3, Weapon } from '@game/shared';
+import { MILITIA_DELAY } from '@game/shared';
+import { sfx } from '../audio/sfx';
+import type { PointLight } from '../render/lights';
+import type { Nav } from '../world/nav';
+import type { Physics } from '../world/physics';
+import { placed, STANDING, type ShotTarget } from '../combat/shooting';
+
+// La milizia. Il client del capo la simula con la fisica vera della città (muri, scale,
+// linea di vista) e manda lo stato al server; gli altri la vedono dagli snapshot.
+// Arriva guidando dal bordo del quartiere dove qualcuno ha fatto rumore, perlustra a piedi, insegue
+// chi vede (in macchina, se la banda scappa in macchina), arresta. Insegue l'ultimo punto in cui ha
+// visto qualcuno, non dove sta davvero: chi gira l'angolo e sparisce la semina.
+
+const SPEED = { arrive: 3.0, search: 2.0, chase: 4.4, leave: 3.0, down: 0 };
+/** quanto resta a terra un agente investito o colpito */
+const DOWN_TIME = 4;
+/** colpito dalla pistola resta giù di più; al secondo colpo, o con la doppietta, non si rialza fino all'alba */
+const SHOT_TIME = 9;
+const SHOT_HURT: Record<Weapon, number> = { pistola: 1, fucile: 2 };
+const UNIFORM: [number, number, number] = [0.3, 0.34, 0.42];
+/** chi è a meno di così sente il fischio e la radio del collega */
+const RADIO = 45;
+/** di notte una macchina con i fari si vede da lontano */
+const CAR_SIGHT = 34;
+/** chi insegue in macchina tiene d'occhio la preda da più lontano */
+const CHASE_SIGHT = 65;
+/** una macchina ferma e nascosta si nota la metà */
+const STILL_SIGHT = 0.5;
+/** la macchina della banda tirata fa 20-25 m/s sui rettilinei: lì si prende vantaggio, in curva no */
+const DRIVE_MAX = 17;
+/** con la sirena, ma senza correre come un inseguimento */
+const ARRIVE_SPEED = 13;
+const HUNT_SPEED = 9;
+/** quanti secondi senza vedervi prima di ammettere di avervi persi (da lì cercano senza sirena) */
+const LOSE_AFTER = 6;
+/** quanto girano per le strade a cercare la macchina, prima di andarsene */
+const HUNT_TIME = 28;
+/** quanto prima della scadenza spunta al bordo del quartiere */
+const DRIVE_IN = 9;
+
+/** al volante: sta arrivando, insegue, cerca chi ha perso, o se ne va */
+interface Drive {
+  why: 'arrive' | 'chase' | 'hunt' | 'leave';
+  goal: THREE.Vector3;
+  /** dove e come andava la preda l'ultima volta che l'hanno vista */
+  vel: THREE.Vector3;
+  /** la preda era in macchina */
+  byCar: boolean;
+  lost: number;
+  /** da quanto dura questa fase */
+  t: number;
+  speed: number;
+  path: THREE.Vector3[];
+  repath: number;
+  /** da quanto la macchina della banda è ferma lì davanti */
+  stopT: number;
+  reverseT: number;
+  /** aspetta il collega che sta salendo */
+  hold: number;
+  stillT: number;
+  stillAt: THREE.Vector3;
+}
+/** un equipaggio: due agenti e la loro macchina */
+interface Crew {
+  id: string;
+  pos: THREE.Vector3;
+  yaw: number;
+  /** dove parcheggia, dove qualcuno ha chiamato */
+  spot: THREE.Vector3;
+  call: THREE.Vector3;
+  drive: Drive | null;
+  /** la macchina se n'è andata dal quartiere */
+  gone: boolean;
+}
+/** come si parcheggia: lungo la strada (davanti = -z), un po' storta */
+const CAR_YAW = 0.15;
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const SIGHT = 14;
+/** il fascio della torcia degli agenti (mezzo angolo) */
+const BEAM_COS = Math.cos((18 * Math.PI) / 180);
+const FOV_COS = Math.cos((65 * Math.PI) / 180);
+const HEAR = 3.5;
+const CATCH = 0.95;
+const SEARCH_TIME = 35;
+const ROADS = [-140, 0, 140];
+
+interface Sim {
+  id: string;
+  body: RAPIER.RigidBody;
+  collider: RAPIER.Collider;
+  cc: RAPIER.KinematicCharacterController;
+  pos: THREE.Vector3;
+  yaw: number;
+  mode: NpcState['mode'];
+  path: THREE.Vector3[];
+  goal: THREE.Vector3;
+  repath: number;
+  crew: Crew;
+  /** in macchina: 0 al volante, 1 di fianco */
+  seat: 0 | 1 | null;
+  /** rimasto a piedi senza macchina */
+  strandT: number;
+  callPos: THREE.Vector3;
+  searchLeft: number;
+  chasing: string | null;
+  lostFor: number;
+  vy: number;
+  stuckT: number;
+  stuckAt: THREE.Vector3;
+  downT: number;
+  /** colpi che regge ancora; out = fuori per stanotte */
+  hp: number;
+  out: boolean;
+  /** la spinta dell'ultima caduta (la ricevono tutti) */
+  push?: THREE.Vector3;
+  /** fra quanto può sentire di nuovo qualcuno che corre */
+  earT: number;
+}
+
+interface Visual {
+  obj: THREE.Group;
+  body: THREE.Group;
+  light: PointLight;
+  target: THREE.Vector3;
+  yaw: number;
+  wobble: Wobble;
+  mode: NpcState['mode'];
+  rag: Ragdoll | null;
+  out: boolean;
+  /** la spinta del colpo, se l'ha visto questo client */
+  push: THREE.Vector3 | null;
+  /** in macchina: il pupazzo non si vede, si vede la macchina */
+  seat: 0 | 1 | null;
+  lost: boolean;
+  /** l'ultimo stato per cui ha detto qualcosa, e fra quanto può riparlare */
+  said: NpcState['mode'] | null;
+  sayT: number;
+}
+
+/** Dove parcheggia la macchina: sulla strada più vicina al punto della chiamata. */
+export function carSpot(p: Vec3): THREE.Vector3 {
+  const nx = ROADS.reduce((a, b) => (Math.abs(b - p[0]) < Math.abs(a - p[0]) ? b : a));
+  const nz = ROADS.reduce((a, b) => (Math.abs(b - p[2]) < Math.abs(a - p[2]) ? b : a));
+  return Math.abs(nx - p[0]) < Math.abs(nz - p[2])
+    ? new THREE.Vector3(nx + Math.sign(p[0] - nx || 1) * 2.5, 0, p[2])
+    : new THREE.Vector3(p[0], 0, nz + Math.sign(p[2] - nz || 1) * 2.5);
+}
+
+/** Da che parte arriva (e da dove se ne va): i due capi della strada su cui sta `p`. */
+function roadEnds(p: THREE.Vector3): [THREE.Vector3, THREE.Vector3] {
+  const near = (v: number) => Math.min(...ROADS.map((r) => Math.abs(r - v)));
+  const END = 152;
+  return near(p.x) < near(p.z)
+    ? [new THREE.Vector3(p.x, 0, -END), new THREE.Vector3(p.x, 0, END)]
+    : [new THREE.Vector3(-END, 0, p.z), new THREE.Vector3(END, 0, p.z)];
+}
+
+/** Il milite della libreria: guarda verso -z come i pupazzi. */
+const makeOfficer = () => assetMesh('milite');
+
+function makeCar() {
+  // l'asset ha il muso su +x; qui la macchina era lunga lungo z: lo giro dentro un gruppo
+  const m = assetMesh('fuoristrada-milizia');
+  m.group.rotation.y = Math.PI / 2;
+  const g = new THREE.Group();
+  g.add(m.group);
+  return { g, lampA: m.tags.lampA!, lampB: m.tags.lampB! };
+}
+
+export interface MilitiaDeps {
+  scene: THREE.Scene;
+  phys: Physics;
+  nav: Nav;
+  selfId: string;
+  isHost: () => boolean;
+  send: (npcs: NpcState[]) => void;
+  arrest: (id: string, by: string) => void;
+  /** posizione e stato di tutti i giocatori (gli altri dallo snapshot, io dal mio corpo) */
+  players: () => (PlayerState & { self?: boolean })[];
+  exclude: () => RAPIER.Collider | undefined;
+  /** secondi in più prima che arrivi (radio sulla frequenza della milizia) */
+  extraDelay: number;
+  /** la macchina della banda e chi c'è dentro */
+  gangCar: () => { pos: THREE.Vector3; speed: number; body?: number; occupants: string[] } | null;
+  /** collider che non fanno da riparo (la roba trascinata davanti alla faccia) */
+  seeThrough: () => number | null;
+  /** il Forte lo tiene sollevato: intanto il tempo a terra si ferma */
+  lifted: (id: string) => boolean;
+  /** un agente dice qualcosa ad alta voce (chi è vicino lo sente) */
+  say: (text: string, at: THREE.Vector3) => void;
+}
+
+/** cosa gridano: quando vedono qualcuno, quando lo perdono, appena arrivati, a terra, al collega */
+const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string[]>> = {
+  chase: ['Stoj! Milizia!', 'Fermo! Mani in alto!', 'Eccolo! Prendetelo!', 'Fermati o è peggio per te!'],
+  lost: ['Dov’è finito?', 'Era qui un attimo fa…', 'Sarà salito per le scale. Controlla.'],
+  arrive: ['Chi ha chiamato? Milizia!', 'Allora, chi fa casino a quest’ora?', 'Tu di là, io di qua.'],
+  down: ['Ahi! La mia schiena…', 'Maledetti!'],
+  leave: ['Niente. Torniamo in macchina.', 'Qui non c’è nessuno. Andiamo.'],
+};
+const pickLine = (k: keyof typeof LINES) => {
+  const l = LINES[k]!;
+  return l[Math.floor(Math.random() * l.length)]!;
+};
+/** il collega: stesso equipaggio, id con il suffisso (scende dall'altra parte) */
+const PARTNER = '~b';
+const crewOf = (id: string) => id.split('~')[0]!;
+
+export function createMilitia(d: MilitiaDeps) {
+  const { scene, phys, nav } = d;
+  const sims = new Map<string, Sim>();
+  const visuals = new Map<string, Visual>();
+  const cars = new Map<
+    string,
+    {
+      obj: THREE.Group;
+      lampA: THREE.Object3D;
+      lampB: THREE.Object3D;
+      light: PointLight;
+      /** corpo cinematico: la macchina della banda ci sbatte contro */
+      body: RAPIER.RigidBody;
+      yaw: number;
+      /** dove deve stare (dalla simulazione o dagli snapshot) */
+      to: THREE.Vector3;
+      toYaw: number;
+      sirenIn: number;
+    }
+  >();
+  const crews = new Map<string, Crew>();
+  /** agenti già andati via: un vecchio snapshot non li fa tornare */
+  const done = new Set<string>();
+  /** già arrestati da qui: il server lo conferma un attimo dopo, intanto non li si insegue più */
+  const caught = new Set<string>();
+  /** posizione e velocità dei giocatori, per anticipare dove vanno */
+  const tracks = new Map<string, { pos: THREE.Vector3; vel: THREE.Vector3 }>();
+  const gangVel = new THREE.Vector3();
+  const gangLast = new THREE.Vector3();
+  let gangSeen = false;
+  /** dove parcheggerà chi è stato chiamato (serve al capo nuovo, se il vecchio cade a metà strada) */
+  const spots = new Map<string, { spot: THREE.Vector3; call: THREE.Vector3 }>();
+  const lights: PointLight[] = [];
+  let sendIn = 0;
+  let clock = 0;
+  const timers: number[] = [];
+
+  /** la macchina di un equipaggio sta qui: la crea se non c'è */
+  function placeCar(id: string, at: THREE.Vector3, yaw: number) {
+    const old = cars.get(id);
+    if (old) {
+      old.to.copy(at);
+      old.toYaw = yaw;
+      return;
+    }
+    const c = makeCar();
+    c.g.position.copy(at);
+    c.g.rotation.y = yaw;
+    scene.add(c.g);
+    const body = phys.world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased()
+        .setTranslation(at.x, at.y + 0.8, at.z)
+        .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }),
+    );
+    phys.world.createCollider(RAPIER.ColliderDesc.cuboid(1.0, 0.75, 2.2), body);
+    const light: PointLight = {
+      pos: at.clone().setY(2.3),
+      col: new THREE.Vector3(0.3, 0.5, 1.6),
+      range: 14,
+    };
+    lights.push(light);
+    cars.set(id, { obj: c.g, lampA: c.lampA, lampB: c.lampB, light, body, yaw, to: at.clone(), toYaw: yaw, sirenIn: 0 });
+  }
+
+  function removeCar(id: string) {
+    const c = cars.get(id);
+    if (!c) return;
+    scene.remove(c.obj);
+    phys.world.removeRigidBody(c.body);
+    lights.splice(lights.indexOf(c.light), 1);
+    cars.delete(id);
+  }
+
+  function spawnSim(
+    id: string,
+    at: THREE.Vector3,
+    callPos: THREE.Vector3,
+    crew: Crew,
+    mode: NpcState['mode'] = 'arrive',
+    yaw = 0,
+  ) {
+    const { RAPIER: R, world } = phys;
+    const body = world.createRigidBody(
+      R.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y + 0.9, at.z),
+    );
+    const collider = world.createCollider(R.ColliderDesc.capsule(0.55, 0.3), body);
+    const cc = world.createCharacterController(0.02);
+    cc.enableAutostep(0.25, 0.2, true);
+    cc.enableSnapToGround(0.3);
+    cc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    const s: Sim = {
+      id,
+      body,
+      collider,
+      cc,
+      pos: at.clone(),
+      yaw,
+      mode,
+      path: [],
+      goal: callPos.clone(),
+      repath: 0,
+      crew,
+      seat: null,
+      strandT: 0,
+      callPos: callPos.clone(),
+      searchLeft: SEARCH_TIME,
+      chasing: null,
+      lostFor: 0,
+      vy: 0,
+      stuckT: 0,
+      stuckAt: at.clone(),
+      downT: mode === 'down' ? DOWN_TIME : 0,
+      hp: 2,
+      out: false,
+      earT: 0,
+    };
+    if (mode === 'down') collider.setEnabled(false);
+    sims.set(id, s);
+    return s;
+  }
+
+  function removeSim(s: Sim) {
+    phys.world.removeCharacterController(s.cc);
+    phys.world.removeRigidBody(s.body);
+    sims.delete(s.id);
+    done.add(s.id);
+  }
+
+  function visual(id: string): Visual {
+    let v = visuals.get(id);
+    if (!v) {
+      const obj = new THREE.Group();
+      const rig = makeOfficer();
+      const body = rig.group;
+      obj.add(body);
+      scene.add(obj);
+      const light: PointLight = {
+        pos: new THREE.Vector3(),
+        col: new THREE.Vector3(1.4, 1.35, 1.2),
+        range: 9,
+      };
+      lights.push(light);
+      v = { obj, body, light, target: new THREE.Vector3(), yaw: 0, wobble: createWobble(rig.tags),
+        mode: 'arrive',
+        said: null,
+        sayT: 0,
+        rag: null,
+        out: false,
+        push: null,
+        seat: null,
+        lost: false,
+      };
+      visuals.set(id, v);
+    }
+    return v;
+  }
+
+  function dropVisual(id: string) {
+    const v = visuals.get(id);
+    if (!v) return;
+    scene.remove(v.obj);
+    v.rag?.dispose();
+    lights.splice(lights.indexOf(v.light), 1);
+    visuals.delete(id);
+  }
+
+  /**
+   * Il capo: vede qualcuno? (Fred passa per un passante, se non porta niente di grosso)
+   * Di notte si vede poco: chi tiene la torcia accesa si fa vedere da più lontano, chi va
+   * accovacciato da meno; dentro il fascio della torcia dell'agente si vede meglio.
+   */
+  function lookFor(s: Sim): (PlayerState & { self?: boolean }) | null {
+    const eye = s.pos.clone().setY(s.pos.y + (s.seat !== null ? 1.4 : 1.6));
+    const fwd = new THREE.Vector3(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
+    let best: (PlayerState & { self?: boolean }) | null = null;
+    let bd = Infinity;
+    const gc = d.gangCar();
+    const own = cars.get(crewOf(s.id))?.body.handle;
+    const shield = d.seeThrough();
+    // né la propria macchina né la roba che uno si trascina davanti fanno da riparo
+    const skip = (c: RAPIER.Collider) => c.handle === shield || (own !== undefined && c.parent()?.handle === own);
+    // e la macchina della banda non nasconde chi ci sta dentro
+    const skipBoth = (c: RAPIER.Collider) => skip(c) || (gc?.body !== undefined && c.parent()?.handle === gc.body);
+    for (const p of d.players()) {
+      if (p.arrested || caught.has(p.id) || p.hidden || p.pos[1] < -50) continue;
+      const inCar = !!gc && gc.occupants.includes(p.id);
+      if (p.role === 'fred' && !p.carry && !inCar && s.chasing !== p.id) continue;
+      // in macchina si guarda il tetto (la macchina stessa non nasconde chi c'è dentro)
+      const head = inCar
+        ? gc.pos.clone().setY(gc.pos.y + 2.2)
+        : new THREE.Vector3(p.pos[0], p.pos[1] + 1.5, p.pos[2]);
+      const to = head.clone().sub(eye);
+      const dist = to.length();
+      const facing = to.clone().setY(0).normalize().dot(fwd);
+      let sight = inCar ? CAR_SIGHT : SIGHT;
+      if (inCar && s.seat !== null && s.crew.drive?.why === 'chase') sight = CHASE_SIGHT;
+      // fermi in un angolo, dopo averli persi: passano vicino e non vi notano
+      if (inCar && Math.abs(gc.speed) < 1 && (s.crew.drive?.lost ?? 9) > 1.5) sight *= STILL_SIGHT;
+      if (!inCar) {
+        if (p.torch) sight *= 1.4;
+        if (p.crouch) sight *= 0.6;
+        if (facing > BEAM_COS) sight *= 1.25;
+      }
+      if (dist > sight || Math.abs(head.y - eye.y) > 4) continue;
+      const chasingThis = s.chasing === p.id;
+      if (dist > HEAR && facing < FOV_COS && !chasingThis && !inCar) continue;
+      if (phys.blocked(eye, head, 0.5, s.collider, inCar ? skipBoth : skip)) continue;
+      if (dist < bd) {
+        bd = dist;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  /** a terra come un sacco, poi si rialza dov'è finito il busto e riprende a cercare */
+  function stepDown(s: Sim, dt: number) {
+    if (s.out || d.lifted(s.id)) return;
+    s.downT -= dt;
+    if (s.downT > 0) return;
+    const t = visuals.get(s.id)?.rag?.torso;
+    if (t) {
+      s.pos.set(t.x, s.pos.y, t.z);
+      s.body.setTranslation({ x: t.x, y: s.pos.y + 0.9, z: t.z }, true);
+      s.body.setNextKinematicTranslation({ x: t.x, y: s.pos.y + 0.9, z: t.z });
+    }
+    s.collider.setEnabled(true);
+    s.mode = 'search';
+    s.searchLeft = SEARCH_TIME * 0.6;
+    s.callPos.copy(s.pos);
+    s.path = [];
+    s.repath = 0;
+  }
+
+  /** il pupazzo dell'agente lascia il posto al ragdoll finché è a terra (tutti i client) */
+  function syncDown(v: Visual) {
+    if (v.mode === 'down' && !v.rag) {
+      const back = new THREE.Vector3(Math.sin(v.yaw), 0, Math.cos(v.yaw)).multiplyScalar(4).setY(3);
+      v.rag = createRagdoll(phys, scene, v.obj.position.clone(), v.yaw, UNIFORM, v.push ?? back);
+      v.push = null;
+      v.obj.visible = false;
+      sfx.drop([v.obj.position.x, v.obj.position.y + 1, v.obj.position.z]);
+    } else if (v.mode !== 'down' && v.rag) {
+      v.rag.dispose();
+      v.rag = null;
+      v.obj.visible = true;
+    }
+    v.rag?.update();
+  }
+
+  /** dove sarà fra poco: posizione più velocità (per tagliare la strada, non correre dietro) */
+  function lead(id: string, from: THREE.Vector3, out: THREE.Vector3) {
+    const t = tracks.get(id);
+    if (!t) return out;
+    const dist = from.distanceTo(t.pos);
+    if (dist < 3) return out.copy(t.pos);
+    const ahead = out.copy(t.pos).addScaledVector(t.vel, Math.min(1.2, dist / 6));
+    // solo se il punto anticipato è raggiungibile in linea retta
+    return nav.outdoor(ahead) && nav.walkClear(t.pos, ahead) ? ahead : out.copy(t.pos);
+  }
+
+  const crewSims = (c: Crew) => [...sims.values()].filter((s) => s.crew === c);
+
+  function newDrive(c: Crew, why: Drive['why'], goal: THREE.Vector3): Drive {
+    c.drive = {
+      why,
+      goal: goal.clone(),
+      vel: new THREE.Vector3(),
+      byCar: true,
+      lost: 0,
+      t: 0,
+      speed: 0,
+      path: [],
+      repath: 0,
+      stopT: 0,
+      reverseT: 0,
+      hold: 0,
+      stillT: 0,
+      stillAt: c.pos.clone(),
+    };
+    return c.drive;
+  }
+
+  function setDrive(dv: Drive, why: Drive['why'], goal: THREE.Vector3) {
+    dv.why = why;
+    dv.goal.copy(goal);
+    dv.t = 0;
+    dv.path = [];
+    dv.repath = 0;
+  }
+
+  /** sale: al volante se il posto è libero, sennò di fianco */
+  function board(s: Sim) {
+    s.seat = crewSims(s.crew).some((o) => o.seat === 0) ? 1 : 0;
+    s.collider.setEnabled(false);
+    s.pos.copy(s.crew.pos);
+    s.path = [];
+    s.strandT = 0;
+  }
+
+  /** scende dal suo lato e riprende a piedi */
+  function alight(s: Sim) {
+    if (s.seat === null) return;
+    const c = s.crew;
+    const side = new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)).multiplyScalar(s.seat ? 2.2 : -2.2);
+    s.seat = null;
+    let at = c.pos.clone().add(side);
+    if (!nav.outdoor(at) || !nav.walkClear(c.pos, at)) at = c.pos.clone().sub(side);
+    at.y = nav.heightAt(at.x, at.z);
+    s.pos.copy(at);
+    s.yaw = c.yaw;
+    s.body.setTranslation({ x: at.x, y: at.y + 0.9, z: at.z }, true);
+    s.body.setNextKinematicTranslation({ x: at.x, y: at.y + 0.9, z: at.z });
+    s.collider.setEnabled(true);
+    s.path = [];
+    s.repath = 0;
+    s.vy = 0;
+  }
+
+  /** tutti giù, la macchina resta lì: ognuno va verso il suo punto */
+  function unload(c: Crew, mode: 'arrive' | 'search' | 'chase', goal: THREE.Vector3, search = SEARCH_TIME * 0.6) {
+    const dir = new THREE.Vector3(goal.x - c.pos.x, 0, goal.z - c.pos.z).normalize();
+    for (const s of crewSims(c)) {
+      if (s.seat === null) continue;
+      const wide = s.seat === 1 && mode !== 'chase' ? 6 : 0; // il collega gira largo
+      alight(s);
+      s.mode = mode;
+      s.searchLeft = search;
+      s.lostFor = 0;
+      s.goal.copy(goal).addScaledVector(new THREE.Vector3(-dir.z, 0, dir.x), wide);
+      s.callPos.copy(goal);
+      if (mode !== 'chase') s.chasing = null;
+    }
+    c.drive = null;
+  }
+
+  /** la radio: un equipaggio in macchina sa dove sono stati visti */
+  function tipOff(dv: Drive, pos: THREE.Vector3, vel: THREE.Vector3, byCar: boolean) {
+    if (dv.why !== 'chase') setDrive(dv, 'chase', pos);
+    dv.goal.copy(pos);
+    dv.vel.copy(vel);
+    dv.byCar = byCar;
+  }
+
+  /** persi: gira per gli incroci dalla parte in cui scappavano */
+  function nextCorner(c: Crew, vel: THREE.Vector3) {
+    const v = vel.clone().setY(0).normalize();
+    let best = c.spot;
+    let score = -Infinity;
+    for (const x of ROADS)
+      for (const z of ROADS) {
+        const to = new THREE.Vector3(x - c.pos.x, 0, z - c.pos.z);
+        const dist = to.length();
+        if (dist < 25 || dist > 180) continue;
+        const k = to.normalize().dot(v) * 1.2 - dist / 150 + Math.random() * 0.9;
+        if (k > score) {
+          score = k;
+          best = new THREE.Vector3(x, 0, z);
+        }
+      }
+    return best;
+  }
+
+  /** Un passo di guida verso `goal`; `gap`: distanza dalla preda, da non schiacciare. */
+  function steer(c: Crew, dt: number, max: number, gap = Infinity, preySpeed = 0) {
+    const dv = c.drive!;
+    const goal = dv.goal.clone().setY(c.pos.y);
+    dv.repath -= dt;
+    if (dv.repath <= 0) {
+      dv.path = nav.driveClear(c.pos, goal) ? [goal] : nav.drivePath(c.pos, goal);
+      dv.repath = dv.why === 'chase' ? 0.5 : 1.5;
+    }
+    let next = dv.path[0];
+    while (next && dv.path.length > 1 && Math.hypot(next.x - c.pos.x, next.z - c.pos.z) < 4) {
+      dv.path.shift();
+      next = dv.path[0];
+    }
+    const aim = next ?? goal;
+    const want = Math.atan2(-(aim.x - c.pos.x), -(aim.z - c.pos.z));
+    const dy = wrapAngle(want - c.yaw);
+    // sterza come una macchina: più va piano, meno gira
+    const turn = 1.9 * Math.min(1, Math.abs(dv.speed) / 4 + 0.1);
+    c.yaw += THREE.MathUtils.clamp(dy, -turn * dt, turn * dt) * (dv.speed < 0 ? -1 : 1);
+    let sp = Math.abs(dy) > 0.9 ? 5 : max;
+    // vicino: tiene il passo e la tampona, ma non la spinge come una ruspa
+    if (gap < 14) sp = Math.min(sp, preySpeed * 0.95 + 3);
+    if (gap < 6.5) sp = Math.min(sp, gap < 5 ? -1 : 0);
+    // chi deve fermarsi frena in tempo
+    if (dv.why === 'arrive') sp = Math.min(sp, 2 + c.pos.distanceTo(goal) * 0.7);
+    if (dv.reverseT > 0) {
+      dv.reverseT -= dt;
+      sp = -4;
+    }
+    dv.speed += THREE.MathUtils.clamp(sp - dv.speed, -12 * dt, 7 * dt);
+    const fwd = new THREE.Vector3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw));
+    const step = c.pos.clone().addScaledVector(fwd, dv.speed * dt);
+    // davanti c'è un muro o un albero: retromarcia e si riprova
+    const nose = step.clone().addScaledVector(fwd, dv.speed >= 0 ? 2.4 : -2.4);
+    if (!nav.walkClear(c.pos, nose) && Math.abs(dv.speed) > 0.5) {
+      dv.reverseT = dv.speed > 0 ? 1.1 : 0;
+      dv.speed = 0;
+      dv.repath = 0;
+    } else c.pos.copy(step);
+    c.pos.y = nav.heightAt(c.pos.x, c.pos.z);
+  }
+
+  /** la macchina in strada: chi è a bordo guarda, il volante segue quello che sanno */
+  function stepCrew(c: Crew, dt: number) {
+    const dv = c.drive;
+    if (!dv) return;
+    const aboard = crewSims(c).filter((s) => s.seat !== null);
+    if (!aboard.some((s) => s.seat === 0)) {
+      // al volante non c'è più nessuno (l'hanno colpito): il collega scende e cerca
+      if (aboard.length) unload(c, 'search', c.pos);
+      c.drive = null;
+      return;
+    }
+    dv.t += dt;
+    const gc = d.gangCar();
+    let seen: ReturnType<typeof lookFor> = null;
+    for (const s of aboard) {
+      s.pos.copy(c.pos);
+      s.yaw = c.yaw;
+      seen ??= lookFor(s);
+    }
+    if (seen) {
+      const byCar = !!gc?.occupants.includes(seen.id);
+      if (dv.why !== 'chase') sfx.whistle([c.pos.x, c.pos.y + 1.6, c.pos.z]);
+      const at = byCar ? gc!.pos : new THREE.Vector3(...seen.pos);
+      tipOff(dv, at, byCar ? gangVel : (tracks.get(seen.id)?.vel ?? new THREE.Vector3()), byCar);
+      dv.lost = 0;
+      for (const s of aboard) s.chasing = seen.id;
+      radio(seen.id, at, c, byCar);
+    } else if (dv.why === 'chase') {
+      dv.lost += dt;
+      // per un attimo indovina dove vanno, poi tira dritto verso dove li ha visti andare
+      if (dv.lost < 1 && dv.byCar && gc) dv.goal.copy(gc.pos);
+      else if (dv.lost < 3.5) {
+        const ahead = dv.goal.clone().addScaledVector(dv.vel, dt);
+        if (nav.outdoor(ahead)) dv.goal.copy(ahead);
+      }
+    }
+    for (const s of aboard) s.mode = dv.why === 'hunt' ? 'search' : dv.why;
+    if (dv.hold > 0) {
+      dv.hold -= dt;
+      const mate = crewSims(c).find((s) => s.seat === null && s.mode !== 'down' && !s.out);
+      if (mate && mate.pos.distanceTo(c.pos) < 25) return;
+      dv.hold = 0;
+    }
+    const dist = Math.hypot(dv.goal.x - c.pos.x, dv.goal.z - c.pos.z);
+    // fermo da troppo: incastrato
+    dv.stillT += dt;
+    let stuck = false;
+    if (dv.stillT > 5) {
+      stuck = c.pos.distanceTo(dv.stillAt) < 1.5;
+      dv.stillT = 0;
+      dv.stillAt.copy(c.pos);
+    }
+
+    if (dv.why === 'arrive') {
+      if (dist < 4 || stuck || dv.t > 35) return unload(c, 'arrive', c.call, SEARCH_TIME);
+      return steer(c, dt, ARRIVE_SPEED);
+    }
+    if (dv.why === 'chase') {
+      // l'ha già preso un collega
+      const prey = d.players().find((p) => p.id === aboard[0]!.chasing);
+      if (!seen && (!prey || prey.arrested || caught.has(prey.id))) return unload(c, 'search', c.pos, SEARCH_TIME * 0.5);
+      // scappa a piedi: si scende e si corre
+      if (!dv.byCar && dist < 14 && Math.abs(dv.speed) < 7) return unload(c, dv.lost < 2 ? 'chase' : 'search', dv.goal);
+      // la macchina della banda è ferma qui davanti, e la vedono: tutti fuori, siete in arresto
+      if (seen && dv.byCar && gc && Math.abs(gc.speed) < 2.5 && c.pos.distanceTo(gc.pos) < 8) {
+        dv.stopT += dt;
+        if (dv.stopT > 2) {
+          for (const id of gc.occupants) {
+            d.arrest(id, aboard[0]!.id);
+            caught.add(id);
+          }
+          return unload(c, 'search', c.pos, SEARCH_TIME * 0.5);
+        }
+      } else dv.stopT = Math.max(0, dv.stopT - dt * 0.5); // un sobbalzo non basta a scappare
+      // seminati
+      if (dv.lost > LOSE_AFTER) {
+        if (!dv.byCar) return unload(c, 'search', dv.goal);
+        for (const s of aboard) s.chasing = null;
+        setDrive(dv, 'hunt', nextCorner(c, dv.vel));
+        return;
+      }
+      const gap = gc ? c.pos.distanceTo(gc.pos) : Infinity; // non si passa attraverso, vista o no
+      // arrivato dove li aveva visti e non c'è nessuno: rallenta e si guarda intorno
+      const max = dv.lost > 1 && dist < 8 ? 3 : DRIVE_MAX + (seen && gap > 30 ? 2 : 0);
+      return steer(c, dt, max, gap, Math.abs(gc?.speed ?? 0));
+    }
+    if (dv.why === 'hunt') {
+      if (dist < 8 || stuck) {
+        const t = dv.t;
+        setDrive(dv, 'hunt', nextCorner(c, dv.vel.multiplyScalar(0.5)));
+        dv.t = t;
+      }
+      if (dv.t > HUNT_TIME) {
+        const ends = roadEnds(carSpot([c.pos.x, 0, c.pos.z]));
+        setDrive(dv, 'leave', ends[0].distanceTo(c.pos) < ends[1].distanceTo(c.pos) ? ends[0] : ends[1]);
+      }
+      return steer(c, dt, HUNT_SPEED);
+    }
+    // se ne va: arrivato al bordo del quartiere sparisce
+    if (dist < 6 || dv.t > 60) {
+      c.gone = true;
+      c.drive = null;
+      for (const s of aboard) removeSim(s);
+      return;
+    }
+    steer(c, dt, HUNT_SPEED);
+  }
+
+  /** fischio e radio: i colleghi vicini arrivano di corsa, le altre macchine anche da lontano */
+  function radio(id: string, at: THREE.Vector3, from: Crew, byCar: boolean) {
+    for (const c of crews.values()) {
+      const dv = c.drive;
+      if (c === from || !dv || dv.why === 'leave' || c.pos.distanceTo(from.pos) > RADIO * 3) continue;
+      tipOff(dv, at, byCar ? gangVel : (tracks.get(id)?.vel ?? new THREE.Vector3()), byCar);
+      dv.lost = Math.max(1, Math.min(dv.lost, 2));
+      for (const s of crewSims(c)) if (s.seat !== null) s.chasing = id;
+    }
+    for (const o of sims.values()) {
+      if (o.seat !== null || o.mode === 'down' || o.chasing === id) continue;
+      if (o.pos.distanceTo(from.pos) > RADIO && o.pos.distanceTo(at) > RADIO) continue;
+      o.mode = 'chase';
+      o.chasing = id;
+      o.lostFor = 0.5;
+      o.goal.copy(at);
+      o.repath = 0;
+    }
+  }
+
+  function stepSim(s: Sim, dt: number) {
+    if (s.seat !== null) return; // ci pensa stepCrew
+    if (s.mode === 'down') return stepDown(s, dt);
+    const players = d.players();
+    // chi vede?
+    const seen = lookFor(s);
+    if (seen) {
+      if (s.mode !== 'chase') sfx.whistle([s.pos.x, s.pos.y + 1.6, s.pos.z]);
+      s.mode = 'chase';
+      s.chasing = seen.id;
+      s.lostFor = 0;
+      lead(seen.id, s.pos, s.goal.set(...seen.pos));
+      for (const o of sims.values()) {
+        if (o === s || o.seat !== null || o.mode === 'down' || o.chasing === seen.id) continue;
+        if (o.pos.distanceTo(s.pos) > RADIO) continue;
+        o.mode = 'chase';
+        o.chasing = seen.id;
+        o.lostFor = 0.5;
+        o.goal.set(...seen.pos);
+        o.repath = 0;
+      }
+    } else if (s.mode === 'chase') {
+      s.lostFor += dt;
+      const p = players.find((q) => q.id === s.chasing);
+      if (p && s.lostFor < 2) lead(p.id, s.pos, s.goal.set(...p.pos)); // per un attimo indovina dove va
+      if (s.lostFor > 6) {
+        s.mode = 'search';
+        s.searchLeft = SEARCH_TIME * 0.6;
+        // cerca più avanti, dove stava andando
+        const t = p && tracks.get(p.id);
+        s.callPos.copy(s.goal);
+        if (t) {
+          const ahead = s.goal.clone().addScaledVector(t.vel, 3);
+          if (nav.outdoor(ahead)) s.callPos.copy(ahead);
+        }
+        s.chasing = null;
+      }
+    } else {
+      // l'orecchio: chi corre o trascina roba lì vicino si fa sentire anche alle spalle
+      s.earT -= dt;
+      if (s.earT <= 0)
+        for (const p of players) {
+          const t = tracks.get(p.id);
+          if (!t || p.arrested || Math.abs(t.pos.y - s.pos.y) > 2.5) continue;
+          const loud = t.vel.length() > 3.4 || (!!p.carry && t.vel.length() > 0.5);
+          if (!loud || t.pos.distanceTo(s.pos) > 12) continue;
+          s.earT = 2;
+          s.mode = 'search';
+          s.searchLeft = Math.max(s.searchLeft, SEARCH_TIME * 0.6);
+          s.callPos.copy(t.pos);
+          s.goal.copy(t.pos);
+          s.repath = 0;
+          s.yaw = Math.atan2(-(t.pos.x - s.pos.x), -(t.pos.z - s.pos.z));
+          break;
+        }
+    }
+    // scappano in macchina: corrono tutti e due alla loro e li inseguono
+    const gc = d.gangCar();
+    const c = s.crew;
+    const toCar = Math.hypot(c.pos.x - s.pos.x, c.pos.z - s.pos.z);
+    const waiting = !c.gone && (!c.drive || c.drive.hold > 0);
+    if (s.mode === 'chase' && s.chasing && gc?.occupants.includes(s.chasing) && waiting && toCar < 60) {
+      // la preda la perde di vista correndo: quello che sa è dove l'ha vista l'ultima volta
+      const last = s.lostFor < 0.1 ? gc.pos.clone() : s.goal.clone();
+      if (toCar < 3.4) {
+        board(s);
+        if (!c.drive) {
+          const dv = newDrive(c, 'chase', gangLast);
+          dv.vel.copy(gangVel);
+          dv.lost = Math.min(s.lostFor, 3);
+          dv.hold = 3.5;
+          if (s.lostFor > 2) dv.goal.copy(last);
+        }
+        return;
+      }
+      s.goal.copy(c.pos);
+      s.lostFor = Math.min(s.lostFor, 4); // finché non è in macchina non molla
+    }
+    // arresto
+    if (s.mode === 'chase' && s.chasing) {
+      const p = players.find((q) => q.id === s.chasing);
+      if (p && !p.arrested) {
+        const dx = p.pos[0] - s.pos.x,
+          dz = p.pos[2] - s.pos.z;
+        if (Math.hypot(dx, dz) < CATCH && Math.abs(p.pos[1] - s.pos.y) < 1.3) {
+          d.arrest(p.id, s.id);
+          caught.add(p.id);
+          p.arrested = true;
+          s.mode = 'search';
+          s.chasing = null;
+          s.searchLeft = SEARCH_TIME * 0.5;
+          s.callPos.copy(s.pos);
+        }
+      }
+    }
+
+    // obiettivo secondo lo stato
+    if (s.mode === 'arrive' && s.pos.distanceTo(s.goal) < 2) {
+      s.mode = 'search';
+      s.searchLeft = SEARCH_TIME;
+    }
+    if (s.mode === 'search') {
+      s.searchLeft -= dt;
+      if (s.searchLeft <= 0) {
+        s.mode = 'leave';
+        s.goal.copy(c.pos);
+        s.repath = 0;
+      } else if (s.pos.distanceTo(s.goal) < 1.2 || s.path.length === 0) {
+        // il giro si allarga col passare del tempo
+        s.goal.copy(nav.wander(s.callPos, 8 + (SEARCH_TIME - s.searchLeft) * 0.5));
+        s.repath = 0;
+      }
+    }
+    if (s.mode === 'leave') {
+      s.strandT += dt;
+      if (waiting) s.goal.copy(c.pos);
+      if (waiting && (toCar < 3.4 || s.strandT > 60)) {
+        board(s);
+        if (!c.drive) {
+          const ends = roadEnds(carSpot([c.pos.x, 0, c.pos.z]));
+          const end = ends[0].distanceTo(c.pos) < ends[1].distanceTo(c.pos) ? ends[0] : ends[1];
+          newDrive(c, 'leave', end).hold = 14;
+        }
+        return;
+      }
+      // la macchina è partita senza di lui: se ne va a piedi, e sparisce quando non lo guarda nessuno
+      if (!waiting && s.strandT > 20 && players.every((p) => Math.hypot(p.pos[0] - s.pos.x, p.pos[2] - s.pos.z) > 35))
+        return removeSim(s);
+    } else s.strandT = 0;
+
+    // percorso
+    s.repath -= dt;
+    if (s.repath <= 0) {
+      s.path = nav.path(s.pos, s.goal);
+      s.repath = s.mode === 'chase' ? 0.4 : 2;
+    }
+    let next = s.path[0];
+    while (
+      next &&
+      Math.hypot(next.x - s.pos.x, next.z - s.pos.z) < 0.35 &&
+      Math.abs(next.y - s.pos.y) < 1.2
+    ) {
+      s.path.shift();
+      next = s.path[0];
+    }
+    const move = new THREE.Vector3();
+    if (next) {
+      move.set(next.x - s.pos.x, 0, next.z - s.pos.z);
+      const len = move.length();
+      if (len > 0.01) {
+        move.multiplyScalar(Math.min(len, SPEED[s.mode] * dt) / len);
+        const want = Math.atan2(-move.x, -move.z);
+        let dy = want - s.yaw;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        s.yaw += dy * Math.min(1, dt * 8);
+      }
+    } else if (s.mode === 'search') {
+      s.yaw += dt * 0.8; // si guarda attorno
+    }
+    s.vy = s.cc.computedGrounded() && s.vy <= 0 ? -1 : s.vy - 18 * dt;
+    move.y = s.vy * dt;
+    s.cc.computeColliderMovement(s.collider, move);
+    const mv = s.cc.computedMovement();
+    const t = s.body.translation();
+    s.body.setNextKinematicTranslation({ x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z });
+    s.pos.set(t.x + mv.x, t.y + mv.y - 0.85, t.z + mv.z);
+    // incastrato? ricalcola e fai un passo di lato
+    s.stuckT += dt;
+    if (s.stuckT > 1.2) {
+      if (next && s.pos.distanceTo(s.stuckAt) < 0.3) {
+        s.repath = 0;
+        const side = new THREE.Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw)).multiplyScalar(
+          Math.random() < 0.5 ? -1.2 : 1.2,
+        );
+        s.path.unshift(s.pos.clone().add(side));
+        if (s.mode === 'search') s.goal.copy(nav.wander(s.callPos, 10));
+      }
+      s.stuckT = 0;
+      s.stuckAt.copy(s.pos);
+    }
+  }
+
+  /** gli agenti visti dagli altri finché non ero il capo: se il capo cade, riparto da qui */
+  let inherited: NpcState[] = [];
+  function adopt(npcs: NpcState[]) {
+    for (const n of npcs) {
+      if (sims.has(n.id) || done.has(n.id)) continue;
+      const at = new THREE.Vector3(...n.pos);
+      const cid = crewOf(n.id);
+      let c = crews.get(cid);
+      if (!c) {
+        const pos = n.car ? new THREE.Vector3(...n.car.pos) : at.clone();
+        const s = spots.get(cid) ?? { spot: pos.clone(), call: pos.clone() };
+        c = { id: cid, pos, yaw: n.car?.yaw ?? CAR_YAW, spot: s.spot, call: s.call, drive: null, gone: !n.car };
+        crews.set(cid, c);
+      }
+      const s = spawnSim(n.id, at, at, c, n.mode === 'chase' && n.seat === undefined ? 'search' : n.mode, n.yaw);
+      s.out = !!n.out;
+      if (n.seat === undefined) continue;
+      board(s);
+      if (c.drive) continue;
+      if (n.mode === 'arrive') newDrive(c, 'arrive', c.spot);
+      else if (n.mode === 'leave') newDrive(c, 'leave', roadEnds(carSpot(n.pos))[0]);
+      else newDrive(c, 'hunt', nextCorner(c, gangVel));
+    }
+  }
+
+  return {
+    lights,
+    /** qualcuno ha chiamato: la macchina arriva dopo MILITIA_DELAY secondi */
+    onCall(id: string, pos: Vec3) {
+      const spot = carSpot(pos);
+      const call = new THREE.Vector3(...pos);
+      spots.set(id, { spot, call });
+      timers.push(
+        window.setTimeout(
+          () => {
+            if (!d.isHost() || sims.has(id) || done.has(id)) return;
+            // spunta in fondo alla strada, dal capo più comodo dove non c'è nessuno a guardare
+            const at = roadEnds(spot)
+              .map((p) => {
+                const watched = d.players().some((q) => Math.hypot(q.pos[0] - p.x, q.pos[2] - p.z) < 50);
+                const len = p.distanceTo(spot);
+                return { p, k: len + (watched ? 500 : 0) + (len < 70 ? 250 : 0) };
+              })
+              .sort((a, b) => a.k - b.k)[0]!.p;
+            const yaw = Math.atan2(-(spot.x - at.x), -(spot.z - at.z));
+            const c: Crew = { id, pos: at, yaw, spot, call, drive: null, gone: false };
+            crews.set(id, c);
+            newDrive(c, 'arrive', spot).speed = ARRIVE_SPEED;
+            board(spawnSim(id, at, call, c, 'arrive', yaw));
+            board(spawnSim(id + PARTNER, at, call, c, 'arrive', yaw));
+          },
+          (MILITIA_DELAY + d.extraDelay - DRIVE_IN) * 1000,
+        ),
+      );
+    },
+    /** dallo snapshot: per chi non è il capo, e per il capo nuovo che eredita gli agenti */
+    applySnapshot(npcs: NpcState[]) {
+      if (d.isHost()) {
+        adopt(npcs);
+        return;
+      }
+      inherited = npcs;
+      const seen = new Set<string>();
+      const parked = new Set<string>();
+      for (const n of npcs) {
+        seen.add(n.id);
+        const v = visual(n.id);
+        if (v.obj.position.lengthSq() === 0) v.obj.position.set(...n.pos);
+        v.target.set(...n.pos);
+        v.yaw = n.yaw;
+        if (n.push && v.mode !== 'down') v.push = new THREE.Vector3(...n.push);
+        v.mode = n.mode;
+        v.out = !!n.out;
+        // sceso (o tirato giù) dalla macchina: si vede subito accanto, non dentro
+        if (v.seat !== null && n.seat === undefined) v.obj.position.copy(v.target);
+        v.seat = n.seat ?? null;
+        v.lost = !!n.lost;
+        if (n.car) {
+          placeCar(crewOf(n.id), new THREE.Vector3(...n.car.pos), n.car.yaw);
+          parked.add(crewOf(n.id));
+        }
+      }
+      for (const id of [...visuals.keys()]) if (!seen.has(id)) dropVisual(id);
+      for (const id of [...cars.keys()]) if (!parked.has(id)) removeCar(id);
+    },
+    update(dt: number) {
+      clock += dt;
+      if (d.isHost()) {
+        if (inherited.length) {
+          adopt(inherited);
+          inherited = [];
+        }
+        // velocità di tutti (dagli spostamenti), per anticipare dove vanno
+        for (const p of d.players()) {
+          const at = new THREE.Vector3(...p.pos);
+          const t = tracks.get(p.id);
+          if (!t) {
+            tracks.set(p.id, { pos: at, vel: new THREE.Vector3() });
+            continue;
+          }
+          const v = at.clone().sub(t.pos).divideScalar(Math.max(dt, 1e-3));
+          if (v.length() < 25) t.vel.lerp(v.setY(0), Math.min(1, dt * 4));
+          t.pos.copy(at);
+        }
+        const gc = d.gangCar();
+        if (gc) {
+          if (gangSeen) {
+            const v = gc.pos.clone().sub(gangLast).divideScalar(Math.max(dt, 1e-3));
+            if (v.length() < 60) gangVel.lerp(v.setY(0), Math.min(1, dt * 6));
+          }
+          gangLast.copy(gc.pos);
+          gangSeen = true;
+        }
+        for (const c of [...crews.values()]) stepCrew(c, dt);
+        for (const s of [...sims.values()]) stepSim(s, dt);
+        for (const c of crews.values())
+          if (c.gone) removeCar(c.id);
+          else placeCar(c.id, c.pos, c.yaw);
+        for (const s of sims.values()) {
+          const v = visual(s.id);
+          v.target.copy(s.pos);
+          v.yaw = s.yaw;
+          v.mode = s.mode;
+          v.out = s.out;
+          if (v.seat !== null && s.seat === null) v.obj.position.copy(s.pos);
+          v.seat = s.seat;
+          v.lost = s.seat === 0 && (s.crew.drive?.lost ?? 0) > 1.5;
+        }
+        for (const id of [...visuals.keys()]) if (!sims.has(id)) dropVisual(id);
+        sendIn -= dt;
+        if (sendIn <= 0) {
+          sendIn = 0.1;
+          d.send(
+            [...sims.values()].map((s) => ({
+              id: s.id,
+              pos: [s.pos.x, s.pos.y, s.pos.z],
+              yaw: s.yaw,
+              mode: s.mode,
+              push: s.mode === 'down' && s.push ? (s.push.toArray() as Vec3) : undefined,
+              out: s.out || undefined,
+              car: s.crew.gone ? undefined : { pos: s.crew.pos.toArray() as Vec3, yaw: s.crew.yaw },
+              seat: s.seat ?? undefined,
+              lost: (s.seat === 0 && (s.crew.drive?.lost ?? 0) > 1.5) || undefined,
+            })),
+          );
+        }
+      }
+      // pupazzi: passo uno a 12 fps come tutti, torcia davanti
+      const stepNow = Math.floor(clock * 12) !== Math.floor((clock - dt) * 12);
+      for (const c of cars.values()) {
+        const k = d.isHost() ? 1 : Math.min(1, dt * 8);
+        c.obj.position.lerp(c.to, k);
+        c.yaw += wrapAngle(c.toYaw - c.yaw) * k;
+        // il muso segue la pendenza (la macchina guarda verso -z)
+        const hAt = (f: number) => nav.heightAt(c.obj.position.x - Math.sin(c.yaw) * f, c.obj.position.z - Math.cos(c.yaw) * f);
+        c.obj.rotation.set(Math.atan2(hAt(1.4) - hAt(-1.4), 2.8), c.yaw, 0, 'YXZ');
+      }
+      for (const [id, v] of visuals) {
+        // le battute: a ogni cambio di stato (su tutti i client, dallo stato che vedono)
+        v.sayT -= dt;
+        if (v.mode !== v.said && !(v.seat !== null && v.mode !== 'chase')) {
+          const key = v.mode === 'search' && v.said === 'chase' ? 'lost' : v.mode;
+          const crew = id.endsWith(PARTNER) ? 'partner' : 'lead';
+          if (LINES[key] && v.sayT <= 0 && !(key === 'arrive' && crew === 'partner')) {
+            d.say(pickLine(key), v.obj.position);
+            v.sayT = 4;
+          }
+          v.said = v.mode;
+        }
+        const c = cars.get(crewOf(id));
+        if (v.seat !== null && c) {
+          // in macchina: il pupazzo non si vede
+          v.obj.visible = false;
+          v.obj.position.copy(c.obj.position);
+          // i fari al posto della torcia di chi guida
+          v.light.pos.set(
+            c.obj.position.x - Math.sin(c.yaw) * 4,
+            v.seat === 0 ? c.obj.position.y + 1 : -50,
+            c.obj.position.z - Math.cos(c.yaw) * 4,
+          );
+          // la sirena suona mentre arrivano e mentre vi stanno dietro
+          if (v.seat === 0 && (v.mode === 'arrive' || (v.mode === 'chase' && !v.lost))) {
+            c.sirenIn -= dt;
+            if (c.sirenIn <= 0) {
+              c.sirenIn = 3;
+              sfx.siren([c.obj.position.x, 1, c.obj.position.z]);
+            }
+          }
+          continue;
+        }
+        syncDown(v);
+        if (!v.rag) v.obj.visible = true;
+        if (v.rag) {
+          // la torcia è finita per terra
+          v.light.pos.copy(v.rag.head.position).y += 0.3;
+          continue;
+        }
+        if (stepNow) {
+          v.obj.position.lerp(v.target, d.isHost() ? 1 : 0.6);
+          v.obj.rotation.y = v.yaw;
+          v.wobble.update(1 / 12, v.obj.position, v.yaw);
+        }
+        v.light.pos.set(
+          v.obj.position.x - Math.sin(v.yaw) * 2.5,
+          v.obj.position.y + 1.2,
+          v.obj.position.z - Math.cos(v.yaw) * 2.5,
+        );
+      }
+      // lampeggianti
+      const on = Math.floor(clock * 3) % 2 === 0;
+      for (const c of cars.values()) {
+        // il corpo che ferma la macchina della banda segue quello che si vede
+        c.body.setNextKinematicTranslation({
+          x: c.obj.position.x,
+          y: c.obj.position.y + 0.8,
+          z: c.obj.position.z,
+        });
+        c.body.setNextKinematicRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) });
+        c.light.pos.set(c.obj.position.x, 2.3, c.obj.position.z);
+        c.lampA.visible = on;
+        c.lampB.visible = !on;
+        c.light.col.set(on ? 0.3 : 0.1, on ? 0.5 : 0.2, on ? 1.8 : 0.6);
+      }
+    },
+    /** solo il capo: l'agente va a terra (investito, colpito) */
+    knock(id: string, push: THREE.Vector3) {
+      const s = sims.get(id);
+      if (!d.isHost() || !s || s.mode === 'down' || s.seat !== null) return false;
+      s.mode = 'down';
+      s.downT = DOWN_TIME;
+      s.chasing = null;
+      s.collider.setEnabled(false);
+      s.push = push.clone();
+      visual(id).push = push.clone();
+      return true;
+    },
+    /**
+     * Solo il capo: un colpo d'arma. Vale anche per chi è al volante (cade fuori dalla macchina) e per
+     * chi è già a terra. Due di pistola o uno di doppietta e per stanotte è fuori.
+     */
+    shoot(id: string, weapon: Weapon, push: (at: THREE.Vector3) => THREE.Vector3) {
+      const s = sims.get(id);
+      if (!d.isHost() || !s || s.out) return;
+      s.hp -= SHOT_HURT[weapon];
+      s.out = s.hp <= 0;
+      if (s.seat !== null) {
+        alight(s);
+        const v = visual(id);
+        v.seat = null;
+        v.obj.position.copy(s.pos);
+      }
+      this.knock(id, push(s.pos));
+      s.downT = SHOT_TIME;
+    },
+    /** chi è a terra: il suo ragdoll (il Forte può tirarlo su) */
+    rag: (id: string) => visuals.get(id)?.rag ?? null,
+    downed: () => [...visuals.entries()].filter(([, v]) => v.rag).map(([id, v]) => ({ id, pos: v.rag!.torso })),
+    /** il capo: lanciato dal Forte, resta steso per tanto; dead: da troppo in alto, per stanotte è fuori */
+    stun(id: string, seconds: number, dead = false) {
+      const s = sims.get(id);
+      if (!d.isHost() || !s || s.mode !== 'down') return;
+      s.downT = Math.max(s.downT, seconds);
+      if (dead) s.out = true;
+    },
+    /** dove mirare agli agenti: in piedi, al volante, o a terra se possono ancora rialzarsi */
+    shotTargets(): ShotTarget[] {
+      return [...visuals.entries()]
+        .filter(([, v]) => !v.out)
+        .map(([id, v]) => {
+          const hit = { who: 'cop' as const, id };
+          const c = cars.get(crewOf(id));
+          if (v.seat !== null && c) {
+            const side = v.seat ? 0.5 : -0.5;
+            const at = c.obj.position;
+            // in macchina: busto e testa dietro al vetro (la carrozzeria ferma il raggio, non la pallottola)
+            const x = at.x + Math.cos(c.yaw) * side,
+              z = at.z - Math.sin(c.yaw) * side;
+            return { hit, parts: [{ a: new THREE.Vector3(x, at.y + 0.8, z), b: new THREE.Vector3(x, at.y + 1.35, z), r: 0.42 }], slack: 2.4 };
+          }
+          if (v.rag) return { hit, parts: v.rag.capsules(), slack: 0.25 };
+          return { hit, parts: placed(STANDING, v.obj.position, v.obj.rotation.y), slack: 0.25 };
+        });
+    },
+    /** gli agenti in piedi, per vedere chi viene investito o centrato dalla roba */
+    targets() {
+      return [...visuals.entries()]
+                .filter(([, v]) => !v.rag && v.seat === null)
+        .map(([id, v]) => ({ id, pos: v.obj.position }));
+    },
+    /** per i test da console: cosa si vede di ogni agente */
+    visuals: () =>
+      [...visuals.entries()].map(([id, v]) => ({
+        id,
+        visible: v.obj.visible,
+        mode: v.mode,
+        rag: !!v.rag,
+        seat: v.seat,
+        lost: v.lost,
+        car: cars.get(crewOf(id))?.obj.position.toArray(),
+      })),
+    /** per i test da console */
+    sims: () =>
+      [...sims.values()].map((s) => ({
+        id: s.id,
+        mode: s.mode,
+        chasing: s.chasing,
+        pos: s.pos.toArray(),
+        yaw: s.yaw,
+        path: s.path.length,
+        seen: lookFor(s)?.id ?? null,
+        seat: s.seat,
+        car: s.crew.pos.toArray(),
+        drive: s.crew.drive && { why: s.crew.drive.why, t: s.crew.drive.t, lost: s.crew.drive.lost, speed: s.crew.drive.speed, hold: s.crew.drive.hold },
+      })),
+    /** una macchina della milizia sta inseguendo? «lost»: vi ha persi di vista, per ora */
+    pursuit(): 'chase' | 'lost' | null {
+      const at = [...visuals.values()].filter((v) => v.seat === 0 && v.mode === 'chase');
+      return at.length ? (at.every((v) => v.lost) ? 'lost' : 'chase') : null;
+    },
+    /** posizioni degli agenti (per la vicinanza sul HUD) */
+    positions(): THREE.Vector3[] {
+      return [...visuals.values()].filter((v) => !v.out).map((v) => v.obj.position);
+    },
+    dispose() {
+      timers.forEach((t) => clearTimeout(t));
+      for (const s of [...sims.values()]) removeSim(s);
+      for (const id of [...visuals.keys()]) dropVisual(id);
+      for (const id of [...cars.keys()]) removeCar(id);
+    },
+  };
+}
+
+export type Militia = ReturnType<typeof createMilitia>;

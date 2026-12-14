@@ -1,0 +1,242 @@
+import * as THREE from 'three';
+import type { Held, ItemKind, PlayerState, Weapon } from '@game/shared';
+import { makeItemModel } from '../items/itemModels';
+import { assetMesh } from '../assets';
+import { makePuppetRig } from './puppet';
+import { createWobble, type Wobble } from './wobble';
+
+const STEP = 1 / 12; // i pupazzi si muovono a passo uno, come lo stop-motion
+
+/** angolo della bocca del pupazzo, dal perno della testa */
+const MOUTH = new THREE.Vector3(0.07, 0.1, -0.27);
+
+interface Puppet {
+  obj: THREE.Group;
+  body: THREE.Group;
+  target: THREE.Vector3;
+  yaw: number;
+  role: string | null;
+  /** ruolo e vestiti con cui è stato fatto il pupazzo: se cambiano, si rifà */
+  look: string;
+  carry: ItemKind | null;
+  carryObj: THREE.Object3D | null;
+  /** la roba trascinata: nel mondo, dove la tiene davvero (null = in mano al pupazzo) */
+  held: { pos: THREE.Vector3; rot: THREE.Quaternion } | null;
+  wobble: Wobble;
+  arms: { s?: THREE.Object3D; d?: THREE.Object3D };
+  /** sigaretta in bocca */
+  cig: THREE.Object3D | null;
+  head?: THREE.Object3D;
+  weapon: Weapon | null;
+  weaponObj: THREE.Object3D | null;
+  /** bocca dell'arma, nel suo sistema */
+  muzzle: THREE.Vector3;
+  crouch: boolean;
+  /** il Forte che tiene qualcuno: braccia in avanti */
+  lifting: boolean;
+  /** finché è a terra (caduta) il pupazzo non si vede: c'è il suo ragdoll */
+  downUntil: number;
+}
+
+/** Gli altri giocatori come pupazzi di plastilina, con il colore della tuta del loro ruolo. */
+export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
+  const puppets = new Map<string, Puppet>();
+  let acc = 0;
+
+  const setCarry = (e: Puppet, kind: ItemKind | null) => {
+    if (e.carry === kind) return;
+    e.carryObj?.removeFromParent();
+    e.carry = kind;
+    e.carryObj = null;
+    if (!kind) return;
+    const m = makeItemModel(kind);
+    m.position.set(0, 0.75, -0.45);
+    e.body.add(m);
+    e.carryObj = m;
+  };
+
+  /** l'arma che l'Armato ha in mano, puntata davanti */
+  const setWeapon = (e: Puppet, w: Weapon | null) => {
+    if (e.weapon === w) return;
+    e.weaponObj?.removeFromParent();
+    e.weapon = w;
+    const gun = w ? assetMesh(w === 'fucile' ? 'doppietta' : 'pistola', { fine: true }) : null;
+    e.weaponObj = gun?.group ?? null;
+    if (gun) e.muzzle.copy(gun.anchors['bocca']!);
+    if (!e.weaponObj) {
+      // le braccia tornano a dondolare (il fianco lo rimette characters/wobble.ts)
+      for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
+      return;
+    }
+    // l'impugnatura nel palmo della destra
+    e.weaponObj.position.set(0.06, -0.56, -0.03);
+    e.weaponObj.scale.setScalar(1.5);
+    e.arms.d?.add(e.weaponObj);
+    aim(e);
+  };
+  /** braccia tese in avanti: una per la pistola, tutt'e due (che si incontrano) per la doppietta */
+  const aim = (e: Puppet) => {
+    if (!e.weapon || !e.weaponObj) return;
+    const both = e.weapon === 'fucile';
+    e.arms.d?.rotation.set(1.42, both ? 0.45 : 0.05, 0, 'YXZ');
+    if (both) e.arms.s?.rotation.set(1.36, -0.6, 0, 'YXZ');
+    if (e.arms.d) e.weaponObj.quaternion.copy(e.arms.d.quaternion).invert();
+  };
+
+  /** con la posa la roba va nel mondo e la si insegue piano; senza, torna in mano al pupazzo */
+  const setHeld = (e: Puppet, h: Held | undefined) => {
+    const m = e.carryObj;
+    if (!m) return;
+    if (!h) {
+      if (e.held) {
+        e.held = null;
+        e.body.add(m);
+        m.position.set(0, 0.75, -0.45);
+        m.quaternion.identity();
+      }
+      return;
+    }
+    if (!e.held) {
+      e.held = { pos: new THREE.Vector3(...h.pos), rot: new THREE.Quaternion(...h.rot) };
+      scene.add(m);
+      m.position.copy(e.held.pos);
+      m.quaternion.copy(e.held.rot);
+    } else {
+      e.held.pos.set(...h.pos);
+      e.held.rot.set(...h.rot);
+    }
+  };
+
+  return {
+    apply(players: PlayerState[]) {
+      const seen = new Set<string>();
+      for (const p of players) {
+        if (p.id === selfId || p.pos[1] < -50) continue;
+        seen.add(p.id);
+        let e = puppets.get(p.id);
+        const look = `${p.role}:${JSON.stringify(p.outfit ?? null)}`;
+        if (e && e.look !== look) {
+          scene.remove(e.obj);
+          e.carryObj?.removeFromParent();
+          e = undefined;
+        }
+        if (!e) {
+          const obj = new THREE.Group();
+          const rig = makePuppetRig(p.role, true, p.outfit);
+          const body = rig.group;
+          obj.add(body);
+          obj.position.set(...p.pos);
+          scene.add(obj);
+          e = {
+            obj,
+            body,
+            target: new THREE.Vector3(),
+            yaw: 0,
+            role: p.role,
+            look,
+            carry: null,
+            carryObj: null,
+            held: null,
+            wobble: createWobble(rig.tags),
+            arms: { s: rig.tags['braccio-s'], d: rig.tags['braccio-d'] },
+            cig: null,
+            head: rig.tags['testa'],
+            weapon: null,
+            weaponObj: null,
+            muzzle: new THREE.Vector3(),
+            crouch: false,
+            lifting: false,
+            downUntil: 0,
+          };
+          puppets.set(p.id, e);
+        }
+        e.target.set(...p.pos);
+        e.yaw = p.yaw;
+        e.crouch = !!p.crouch;
+        if (e.lifting && !p.lift) for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
+        e.lifting = !!p.lift;
+        setCarry(e, p.carry);
+        setHeld(e, p.held);
+        setWeapon(e, p.weapon ?? null);
+        if (!!p.smoke !== !!e.cig) {
+          e.cig?.removeFromParent();
+          e.cig = p.smoke ? assetMesh('sigaretta', { fine: true }).group : null;
+          e.cig?.position.copy(MOUTH);
+          e.cig?.rotation.set(0.1, -0.5, 0);
+          e.cig?.scale.setScalar(1.7);
+          if (e.cig) e.head?.add(e.cig);
+        }
+        // a terra: resta nascosto finché lo dice lui, poi ricompare subito in piedi
+        if (p.down) e.downUntil = Math.max(e.downUntil, performance.now() + 250);
+      }
+      for (const [id, e] of puppets) {
+        if (seen.has(id)) continue;
+        scene.remove(e.obj);
+        e.carryObj?.removeFromParent();
+        puppets.delete(id);
+      }
+    },
+    update(dt: number) {
+      // la roba trascinata si muove liscia, non a scatti come i pupazzi
+      for (const e of puppets.values())
+        if (e.held && e.carryObj) {
+          const k = Math.min(1, dt * 12);
+          e.carryObj.position.lerp(e.held.pos, k);
+          e.carryObj.quaternion.slerp(e.held.rot, k);
+        }
+      acc += dt;
+      if (acc < STEP) return;
+      acc %= STEP;
+      const now = performance.now();
+      for (const e of puppets.values()) {
+        const up = now > e.downUntil;
+        // si rialza dove è finito, non dove era caduto
+        if (up && !e.obj.visible) e.obj.position.copy(e.target);
+        e.obj.visible = up;
+        e.obj.position.lerp(e.target, 0.6);
+        e.obj.rotation.y = e.yaw;
+        // camminata a scatti (passo uno), ma con i pezzi che dondolano sulle molle
+        e.wobble.update(STEP, e.obj.position, e.yaw, undefined, e.crouch);
+        if (e.carryObj && !e.held) e.carryObj.position.y = e.crouch ? 0.48 : 0.75;
+        aim(e);
+        if (e.lifting) {
+          e.arms.s?.rotation.set(1.7, -0.3, 0, 'YXZ');
+          e.arms.d?.rotation.set(1.7, 0.1, 0, 'YXZ');
+        }
+      }
+    },
+    /** i compagni in piedi (piedi) */
+    standing: () => [...puppets.values()].filter((e) => e.obj.visible).map((e) => e.obj.position),
+    /** la bocca dell'arma di un compagno, nel mondo (null se non si vede) */
+    muzzle(id: string) {
+      const e = puppets.get(id);
+      if (!e?.weaponObj || !e.obj.visible) return null;
+      e.weaponObj.updateWorldMatrix(true, false);
+      return e.weaponObj.localToWorld(e.muzzle.clone());
+    },
+    /** la bocca di un compagno che fuma, nel mondo (null se non si vede) */
+    mouth(id: string) {
+      const e = puppets.get(id);
+      if (!e?.cig || !e.obj.visible) return null;
+      return e.cig.getWorldPosition(new THREE.Vector3());
+    },
+    /** è caduto: per un po' al suo posto c'è il ragdoll */
+    knockDown(id: string, seconds: number) {
+      const e = puppets.get(id);
+      if (e) e.downUntil = performance.now() + seconds * 1000;
+    },
+    get count() {
+      return puppets.size;
+    },
+    positions() {
+      return [...puppets.values()].map((e) => e.obj.position);
+    },
+    dispose() {
+      for (const e of puppets.values()) {
+        scene.remove(e.obj);
+        e.carryObj?.removeFromParent();
+      }
+      puppets.clear();
+    },
+  };
+}

@@ -71,11 +71,11 @@ Suoni sintetizzati, falene e lucciole, disturbi VHS. Screenshot in `docs/m2/`.
 senza rischi. Nel garage la lavagna con la mappa (ruoli, soffiate, «usciamo stanotte») e il bancone dello
 Zio Tolea, il ricettatore, con gli upgrade a 3 livelli. M tira fuori la mappa di carta: palazzi
 numerati come quelli veri, arancioni quelli aperti stanotte (3 su 6, a caso), soffiate con lettera e indirizzo. All'alba si torna
-al garage e riparte il giorno. Il quartiere è vivo (`client/src/world/life.ts`): passanti, nonne, domino,
+al garage e riparte il giorno. Il quartiere è vivo (`client/src/npc/life.ts`): passanti, nonne, domino,
 bambini, mercatini, macchine e filobus, cani, gatti e piccioni.
 
 **Macchina (prima versione):** la berlina della banda davanti al garage, con fisica a raggi di Rapier
-(`client/src/game/car.ts`): E per salire (il primo guida), W/S, A/D, spazio freno a mano, H clacson, V visuale.
+(`client/src/vehicles/car.ts`): E per salire (il primo guida), W/S, A/D, spazio freno a mano, H clacson, V visuale.
 
 **Asset:** tutti i modelli stanno in `client/src/assets/` (lista in `docs/assets.md`); per vederli
 `http://localhost:5173/assets.html`.

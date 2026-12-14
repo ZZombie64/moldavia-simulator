@@ -72,19 +72,19 @@ da spostare · 🆕 nuovo
 | Scrivania                                     | `scrivania`       | 🆕    |
 | Valigia                                       | `valigia`         | 🆕    |
 
-## Arredi sorteggiati (`catalog/arredi.ts`, li piazza `world/furnish.ts`)
+## Arredi sorteggiati (`catalog/casa/arredi.ts`, li piazza `world/apartments/furnish.ts`)
 
 Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario`, `tavolo-tondo`, `ventilatore`,
 `vaso-grande`, `damigiane`, `dispensa`, `cassetta-patate`, `cucina-economica`, `toeletta`, `cassapanca`, `paravento`,
 `stendino`, `asse-stiro`, `culla`, `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
 
-## Appesi ai muri (`catalog/appesi.ts`)
+## Appesi ai muri (`catalog/casa/appesi.ts`)
 
 Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specchio-parete`, `cucu`, `piatti-dipinti`,
 `mensola-spezie`, `icona-parete`, `calendario-casa`, `bici-appesa`, `telefono-muro` (intero, rotto) e `legatura`
 (lo scotch attorno a chi è legato).
 
-## Posti chiusi e trappole cattive (`catalog/colpi.ts`)
+## Posti chiusi e trappole cattive (`catalog/casa/colpi.ts`)
 
 | Asset | id | Stato |
 | ----- | -- | ----- |
@@ -135,12 +135,12 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Calendario e gagliardetto | `calendario` | 🔁 |
 | Macchie d'olio | `macchie-olio` | 🔁 |
 | Armadio dei vestiti (anta aperta con giacche, colbacco, coppola e scarpe; specchio sull'anta chiusa) | `armadio-garage` | 🆕 |
-| Pistola dell'Armato (in mano, canna verso -z; tag carrello, cane, grilletto; `catalog/armi.ts`) | `pistola` | 🔁 |
+| Pistola dell'Armato (in mano, canna verso -z; tag carrello, cane, grilletto; `catalog/oggetti/armi.ts`) | `pistola` | 🔁 |
 | Lampo dello sparo / vampa della doppietta / fumo | `lampo-sparo` | 🔁 |
 | Bossolo e cartuccia, segno sul muro, schegge, scia | `bossolo`, `foro-colpo`, `scheggia`, `scia-colpo` | 🆕 |
-| Attrezzi da cintura, per l'inventario (varianti pinze, piede, chiave, salame, scotch, tagliavetro, stetoscopio; `catalog/attrezzi.ts`) | `attrezzo` | 🆕 |
+| Attrezzi da cintura, per l'inventario (varianti pinze, piede, chiave, salame, scotch, tagliavetro, stetoscopio; `catalog/oggetti/attrezzi.ts`) | `attrezzo` | 🆕 |
 | Cintura stesa, vista dall'alto (n = posti) | `cintura-attrezzi` | 🆕 |
-| Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/armi.ts`) | `doppietta` | 🔁 |
+| Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/oggetti/armi.ts`) | `doppietta` | 🔁 |
 
 ## Strada e cortile
 
@@ -165,7 +165,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Tavolo del domino, battitappeti, fili dei panni | `tavolo-domino`, `battitappeti`, `stendipanni` | 🔁 |
 | Orto (girasoli, pomodori, steccato) | `orto`, `girasole`, `pianta-pomodori` | 🔁 |
 | Ringhiera, campana col gesso, sacco, tv rotta | `ringhiera`, `campana`, `sacco-spazzatura`, `tv-rotta` | 🔁 |
-| Piccionaia sui pali, pozzo col tetto, pergola con l'uva (`catalog/cortili.ts`) | `piccionaia`, `pozzo`, `pergola` | 🆕 |
+| Piccionaia sui pali, pozzo col tetto, pergola con l'uva (`catalog/citta/cortili.ts`) | `piccionaia`, `pozzo`, `pergola` | 🆕 |
 | Cabina elettrica, box auto di lamiera (slot `lamiera`) | `cabina-elettrica`, `box-lamiera` | 🆕 |
 | Porta da calcio, canestro | `porta-calcio`, `canestro` | 🆕 |
 
@@ -189,13 +189,13 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 Le cifre a blocchetti (anche quelle del quadro della macchina) stanno in `client/src/assets/digits.ts`.
 
-Muri, finestre, viali, marciapiedi e strisce restano generazione della città (`world/city.ts`, `world/stairwell.ts`).
+Muri, finestre, viali, marciapiedi e strisce restano generazione della città (`world/city/city.ts`, `world/city/stairwell.ts`).
 
 ## Veicoli
 
 | Asset                                          | id                    | Stato             |
 | ---------------------------------------------- | --------------------- | ----------------- |
-| Berlina squadrata anni 70 (parcheggiata, in strada, della banda): in `catalog/berlina.ts`. Passaruota tondi, paraurti cromati, quattro fari tondi, interni completi; tag `leva` (cambio), `pedale-frizione/freno/gas`, `ago-giri`, `ago-vel`, `marcia-R/N/1..4` (fondo scala in `DIAL`, posto del volante in `STEERING`; nomi in `SEDAN_PARTS`), `vetro-0..3`, `manovella-N`, `radio-luce`, `baule`, `fari`, `stop`, `luci` | `berlina` | 🔁 rifatta da zero (12 dicembre) |
+| Berlina squadrata anni 70 (parcheggiata, in strada, della banda): in `catalog/veicoli/berlina.ts`. Passaruota tondi, paraurti cromati, quattro fari tondi, interni completi; tag `leva` (cambio), `pedale-frizione/freno/gas`, `ago-giri`, `ago-vel`, `marcia-R/N/1..4` (fondo scala in `DIAL`, posto del volante in `STEERING`; nomi in `SEDAN_PARTS`), `vetro-0..3`, `manovella-N`, `radio-luce`, `baule`, `fari`, `stop`, `luci` | `berlina` | 🔁 rifatta da zero (12 dicembre) |
 | Molla della sospensione (alta 1, si scala) | `molla` | 🆕 |
 | Braccetto della sospensione (lungo 1 su +z) | `braccetto` | 🆕 |
 | Ruota: gomma con tasselli, cerchio di lamiera coi fori, coppa cromata; il lato +z guarda fuori | `ruota` | 🔁 rifatta da zero |
@@ -226,9 +226,9 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 
 Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
-Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
+Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
 
-Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
+Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 
 I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.
 

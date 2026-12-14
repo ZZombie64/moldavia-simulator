@@ -31,7 +31,7 @@ export interface BuildContext {
   decal: StaticBatch;
   phys: Physics;
   lights: PointLight[];
-  /** quota del terreno (world/terrain.ts): zero su strade e palazzi */
+  /** quota del terreno (world/city/terrain.ts): zero su strade e palazzi */
   heightAt(x: number, z: number): number;
 }
 

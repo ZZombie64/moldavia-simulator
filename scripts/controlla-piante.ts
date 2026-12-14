@@ -2,14 +2,14 @@
 // segnala mobili staccati dal muro, sovrapposti o davanti alle finestre, roba sospesa e passaggi chiusi.
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
-import { CITY_SEED, apartmentId, mulberry32 } from '../shared/src/index';
-import { buildKit } from '../client/src/assets/index';
-import { buildApartment, type ApartmentInfo } from '../client/src/world/apartment';
-import { PLANS, balconyOf, planOf, type Face, type P2, type Plan } from '../client/src/world/apartmentPlans';
+import { CITY_SEED, apartmentId, mulberry32 } from '../shared/src';
+import { buildKit } from '../client/src/assets';
+import { buildApartment, type ApartmentInfo } from '../client/src/world/apartments/apartment';
+import { PLANS, balconyOf, planOf, type Face, type P2, type Plan } from '../client/src/world/apartments/apartmentPlans';
 import type { BuildContext } from '../client/src/world/context';
 import { StaticBatch } from '../client/src/world/batch';
-import { footprint, type Taken } from '../client/src/world/furnish';
-import { entrances, layout } from '../client/src/world/plan';
+import { footprint, type Taken } from '../client/src/world/apartments/furnish';
+import { entrances, layout } from '../client/src/world/city/plan';
 
 const verbose = process.argv.includes('-v');
 const only = process.argv.find((a) => a.startsWith('--solo='))?.slice(7);

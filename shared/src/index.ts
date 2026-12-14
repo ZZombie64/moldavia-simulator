@@ -15,7 +15,7 @@ export const CITY_SEED = 1996;
 export const NIGHT_REAL_MS = 8.75 * 60 * 1000;
 export const NIGHT_START_HOUR = 1;
 export const NIGHT_HOURS = 5;
-/** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city.ts). */
+/** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city/city.ts). */
 export const BASE_ZONE = { x0: -100, x1: -91, z0: 18, z1: 30 };
 export const inBase = (p: Vec3) =>
   p[0] > BASE_ZONE.x0 - 0.5 &&

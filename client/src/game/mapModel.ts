@@ -3,9 +3,9 @@ import { ITEMS, rollApartment, type GangState, upgradeLevel } from '@game/shared
 import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
-import type { City } from '../world/city';
-import type { ApartmentInfo } from '../world/apartment';
-import { buildingNumber, doorNumber } from '../world/plan';
+import type { City } from '../world/city/city';
+import type { ApartmentInfo } from '../world/apartments/apartment';
+import { buildingNumber, doorNumber } from '../world/city/plan';
 
 // La mappa del quartiere disegnata a mano: la stessa pianta sta sulla lavagna del garage e sulla
 // mappa di carta che si tira fuori con M. Pianta fissa (viali, palazzi, garage) e segni che

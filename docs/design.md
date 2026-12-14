@@ -216,7 +216,7 @@ la mappa sulla lavagna mostra già quelli della notte che viene [proposta]. Rest
 della base e le torri ai lati (3, 6, 9, 12) [proposta].
 
 **Dieci piante diverse** [deciso da Phil che siano tante e diverse; quali: proposta, 12-13 dicembre], in
-`client/src/world/apartmentPlans.ts` e `apartmentPlans2.ts`. In un palazzo di cinque piani non se ne ripete
+`client/src/world/apartments/apartmentPlans.ts` e `apartmentPlans2.ts`. In un palazzo di cinque piani non se ne ripete
 nessuna, in quelli di nove si ricomincia dopo cinque piani:
 *classica* (soggiorno con cucina, camera dietro), *corridoio* (lungo e stretto, stanze in fila),
 *anello* (quattro stanze attorno al bagno: si gira in tondo e si scappa dall'altra parte), *monolocale* (alcova
@@ -403,9 +403,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   cornetta quando qualcuno chiama; in basso a sinistra in piedi/accovacciato, torcia, zoppia; in basso a destra
   l'arma coi colpi rimasti.
 - **Accovacciati** il pupazzo piega ginocchia e schiena e cammina basso; in prima persona le mani scendono.
-- **Spari** (`game/gunfx.ts`): lampo che illumina la stanza, rinculo e tremolio, bossoli che rimbalzano, fumo dalla
+- **Spari** (`combat/gunfx.ts`): lampo che illumina la stanza, rinculo e tremolio, bossoli che rimbalzano, fumo dalla
   canna, buchi e schegge; la doppietta si apre per ricaricare. Vicino ai muri l'arma si ritrae. Suono a strati
-  con l'eco della stanza o della strada, più sordo da lontano. Modelli nuovi in `catalog/armi.ts`.
+  con l'eco della stanza o della strada, più sordo da lontano. Modelli nuovi in `catalog/oggetti/armi.ts`.
 - **Icona:** il ladro col televisore sotto braccio (`docs/icona-discord.png`, `client/public/`). [proposta]
 
 ### Ruoli: tutti fanno tutto, il ruolo dà solo bonus [deciso]

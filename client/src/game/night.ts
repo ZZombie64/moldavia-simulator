@@ -45,39 +45,39 @@ import {
   type Vec3,
   type Weapon,
 } from '@game/shared';
-import type { Net } from '../net';
+import type { Net } from '../net/net';
 import { sfx, setListener } from '../audio/sfx';
-import { createResidents } from './residents';
-import { createTraps, TRAP_NAME } from './traps';
-import { createSecrets } from './secrets';
-import { createPhones } from './phones';
-import { createGunFx } from './gunfx';
+import { createResidents } from '../npc/residents';
+import { createTraps, TRAP_NAME } from '../items/traps';
+import { createSecrets } from '../items/secrets';
+import { createPhones } from '../items/phones';
+import { createGunFx } from '../combat/gunfx';
 import { createHud, type Skill } from './hud';
-import { createLift } from './lift';
-import type { StreetBodies } from './streetBodies';
-import { CROUCHED, DOG_UP, pickHits, placed, shotPush, STANDING, type ShotTarget } from './shooting';
-import type { ApartmentInfo } from '../world/apartment';
-import type { City } from '../world/city';
+import { createLift } from '../items/lift';
+import type { StreetBodies } from '../npc/streetBodies';
+import { CROUCHED, DOG_UP, pickHits, placed, shotPush, STANDING, type ShotTarget } from '../combat/shooting';
+import type { ApartmentInfo } from '../world/apartments/apartment';
+import type { City } from '../world/city/city';
 import type { Physics } from '../world/physics';
 import { toast } from '../ui/screens';
-import { createInventory, containersFor } from './inventory';
-import { createGrab, isHeavy } from './grab';
-import type { Loot, Target } from './loot';
-import { createMilitia } from './militia';
-import { createRagdoll, type Ragdoll } from './ragdoll';
-import { createCarWatch, createCooldown } from './knock';
-import { puppetLook } from './puppet';
+import { createInventory, containersFor } from '../items/inventory';
+import { createGrab, isHeavy } from '../items/grab';
+import type { Loot, Target } from '../items/loot';
+import { createMilitia } from '../npc/militia';
+import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
+import { createCarWatch, createCooldown } from '../combat/knock';
+import { puppetLook } from '../characters/puppet';
 import type { Nav } from '../world/nav';
 import type { PointLight } from '../render/lights';
 import { clayShared } from '../render/clay';
-import { createPlayer } from './player';
-import { createRemotePlayers } from './remotePlayers';
-import { createViewmodel } from './viewmodel';
-import { createWardrobe } from './wardrobe';
+import { createPlayer } from '../characters/player';
+import { createRemotePlayers } from '../characters/remotePlayers';
+import { createViewmodel } from '../characters/viewmodel';
+import { createWardrobe } from '../items/wardrobe';
 import { assetMesh } from '../assets';
 import { createMapModel, tipsFor, tipsHtml } from './mapModel';
-import { ROLE_COLOR } from './puppet';
-import type { GangCar } from './car';
+import { ROLE_COLOR } from '../characters/puppet';
+import type { GangCar } from '../vehicles/car';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -531,7 +531,7 @@ export function createNight(d: NightDeps) {
     },
     abort.signal,
   );
-  // la roba pesante si trascina con la fisica (game/grab.ts)
+  // la roba pesante si trascina con la fisica (items/grab.ts)
   const grab = createGrab(d.phys, d.scene, {
     impact(pos, speed) {
       // sbatterla in giro fa rumore: i vicini sentono

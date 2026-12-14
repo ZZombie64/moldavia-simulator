@@ -1,0 +1,323 @@
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import {
+  ITEMS,
+  buildingOf,
+  rollApartment,
+  shapeCells,
+  type ItemKind,
+  type ItemState,
+  type SecretKind,
+  type WorldState,
+} from '@game/shared';
+import { clayMaterial } from '../render/clay';
+import type { ApartmentInfo, LootSpot, SpotKind } from '../world/apartments/apartment';
+import { DOOR_H, DOOR_V0, DOOR_V1 } from '../world/apartments/apartment';
+import type { Physics } from '../world/physics';
+import { makeItemModel, itemCenterY } from './itemModels';
+import { assetMesh } from '../assets';
+import { secretSpot } from './secrets';
+
+// Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
+// Gli oggetti di un appartamento compaiono solo quando la sua porta è aperta.
+
+const DOOR_W = DOOR_V1 - DOOR_V0;
+const OPEN_ANGLE = (100 * Math.PI) / 180;
+const REACH = 2.3;
+
+interface Door {
+  apt: ApartmentInfo;
+  pivot: THREE.Group;
+  collider: RAPIER.Collider | null;
+  angle: number;
+  target: number;
+}
+
+interface LootItem {
+  id: string;
+  kind: ItemKind;
+  apt: string;
+  /** sta in un posto chiuso (items/secrets.ts): si vede solo quando è aperto */
+  secret?: SecretKind;
+  home: { pos: THREE.Vector3; yaw: number; inPlace: boolean };
+  obj: THREE.Object3D | null;
+}
+
+export type Target =
+  | { type: 'door'; apt: ApartmentInfo; point: THREE.Vector3 }
+  | { type: 'item'; id: string; kind: ItemKind; point: THREE.Vector3 };
+
+// luccichio: ogni tanto gli oggetti di valore mandano un lampo, per farsi notare sotto il VHS
+const glintMat = clayMaterial({ color: [1, 0.97, 0.85], unlit: true, amp: 0.01, freq: 6 });
+const glintGeo = new THREE.OctahedronGeometry(0.05, 0);
+
+const DOOR_LOOK = ['legno', 'imbottita', 'blindata'];
+
+const PREFER: Record<string, SpotKind[]> = {
+  televisore: ['tv', 'floor'],
+  tappeto: ['carpet', 'floor'],
+  samovar: ['surface', 'floor'],
+  pelliccia: ['floor'],
+};
+
+/** Assegna a ogni oggetto dell'appartamento un posto, in modo deterministico. */
+function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
+  const free: LootSpot[] = [...apt.spots];
+  return rollApartment(lootSeed, apt.id).items.map((it) => {
+    if (it.secret) {
+      const at = apt.secrets[it.secret];
+      const home = { pos: secretSpot(at, it.secret, it.spot), yaw: at.yaw + Math.PI / 2, inPlace: false };
+      return { id: it.id, kind: it.kind, apt: apt.id, secret: it.secret, home, obj: null };
+    }
+    const cells = shapeCells(ITEMS[it.kind].shape).length;
+    const prefer = PREFER[it.kind] ?? (cells >= 4 ? ['floor', 'surface'] : ['surface', 'floor']);
+    let spot: LootSpot | undefined;
+    for (const kind of prefer) {
+      const c = free.filter((s) => s.kind === kind);
+      if (c.length) {
+        spot = c[it.spot % c.length]!;
+        break;
+      }
+    }
+    spot ??= free.find((s) => s.kind !== 'carpet' && s.kind !== 'tv');
+    if (spot) free.splice(free.indexOf(spot), 1);
+    const pos = spot
+      ? spot.pos.clone()
+      : apt.bounds.getCenter(new THREE.Vector3()).setY(apt.bounds.min.y + 0.12);
+    const inPlace = spot?.kind === 'carpet' || (it.kind === 'pelliccia' && spot?.kind === 'floor');
+    return {
+      id: it.id,
+      kind: it.kind,
+      apt: apt.id,
+      home: { pos, yaw: spot?.yaw ?? 0, inPlace },
+      obj: null,
+    };
+  });
+}
+
+export function createLoot(scene: THREE.Scene, phys: Physics, apartments: ApartmentInfo[], isOpen: (building: number) => boolean) {
+  const doors = new Map<string, Door>();
+  const items = new Map<string, LootItem>();
+  const byApt = new Map<string, LootItem[]>();
+  let world: WorldState | null = null;
+  /** il modello della macchina della banda (origine a terra): la roba nel baule ci sta attaccata */
+  let trunk: THREE.Object3D | null = null;
+
+  for (const apt of apartments) {
+    const pivot = new THREE.Group();
+    pivot.position.copy(apt.hinge);
+    const mesh = assetMesh('porta-appartamento', {
+      variant: DOOR_LOOK[apt.lock],
+      n: apt.side,
+    }).group;
+    pivot.add(mesh);
+    scene.add(pivot);
+    const closed = apt.lock === 0 ? apt.side * 0.12 : 0; // le porte senza chiave sono socchiuse
+    pivot.rotation.y = closed;
+    const c = apt.doorCenter;
+    const collider = phys.box(c.x, c.y + 0.03, c.z, 0.06, DOOR_H / 2, DOOR_W / 2);
+    doors.set(apt.id, { apt, pivot, collider, angle: closed, target: closed });
+  }
+
+  const show = (it: LootItem, state: ItemState | undefined) => {
+    const visible = state
+      ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
+      : world?.openDoors.includes(it.apt) && (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`));
+    if (it.obj) {
+      it.obj.removeFromParent();
+      it.obj = null;
+    }
+    if (!visible) return;
+    const inPlace = !state && it.home.inPlace;
+    const obj = makeItemModel(it.kind, inPlace);
+    if (state?.at === 'world') {
+      obj.position.set(...state.pos);
+      obj.rotation.y = (it.id.length * 1.7) % 6.28;
+    } else if (state?.at === 'trunk') {
+      obj.position.set(...state.pos);
+      obj.quaternion.set(...state.rot);
+    } else {
+      obj.position.copy(it.home.pos);
+      obj.rotation.y = it.home.yaw;
+    }
+    const glint = new THREE.Mesh(glintGeo, glintMat);
+    glint.name = 'glint';
+    glint.position.y = ITEMS[it.kind].hands ? 0.7 : 0.25;
+    glint.visible = false;
+    obj.add(glint);
+    if (state?.at === 'trunk') trunk!.add(obj);
+    else scene.add(obj);
+    it.obj = obj;
+  };
+
+  const openDoor = (id: string, instant: boolean) => {
+    const d = doors.get(id);
+    if (!d) return;
+    // l'anta ruota verso l'interno dell'appartamento
+    d.target = d.apt.side < 0 ? -OPEN_ANGLE : OPEN_ANGLE;
+    if (instant) d.angle = d.target;
+    if (d.collider) {
+      phys.world.removeCollider(d.collider, false);
+      d.collider = null;
+    }
+    for (const it of byApt.get(id) ?? []) show(it, world?.items[it.id]);
+  };
+
+  const tmp = new THREE.Vector3();
+  let clock = 0;
+
+  const seals = new Map<string, THREE.Object3D>();
+
+  return {
+    /** i sigilli della milizia sulle porte delle case dove è morto qualcuno */
+    setSealed(ids: string[]) {
+      for (const o of seals.values()) o.removeFromParent();
+      seals.clear();
+      for (const id of ids) {
+        const d = doors.get(id);
+        if (!d) continue;
+        // la porta è chiusa davvero, anche se prima era socchiusa; il nastro sta sul pianerottolo
+        d.angle = d.target = d.pivot.rotation.y = 0;
+        const c = d.apt.doorCenter;
+        const out = Math.sign(c.x - d.apt.bounds.getCenter(tmp).x) || 1;
+        const o = assetMesh('sigilli').group;
+        o.position.set(c.x + out * 0.09, d.apt.bounds.min.y, c.z);
+        o.rotation.y = out > 0 ? 0 : Math.PI;
+        o.visible = isOpen(buildingOf(id));
+        scene.add(o);
+        seals.set(id, o);
+      }
+    },
+    /** la roba nel baule va attaccata a questo (il modello della macchina, origine a terra) */
+    setTrunk(obj: THREE.Object3D) {
+      trunk = obj;
+    },
+    /** per i test da console: gli oggetti con la loro posizione */
+    debugItems: () =>
+      [...items.values()].map((it) => ({
+        id: it.id,
+        kind: it.kind,
+        pos: it.obj?.position ?? it.home.pos,
+      })),
+    /** Nuova notte (o primo ingresso): porte e bottino come dice il server. */
+    applyWorld(w: WorldState) {
+      world = w;
+      for (const it of items.values()) if (it.obj) scene.remove(it.obj);
+      items.clear();
+      byApt.clear();
+      for (const d of doors.values()) {
+        const closed = d.apt.lock === 0 ? d.apt.side * 0.12 : 0;
+        d.angle = d.target = closed;
+        d.pivot.rotation.y = closed;
+        if (!d.collider) {
+          const c = d.apt.doorCenter;
+          d.collider = phys.box(c.x, c.y + 0.03, c.z, 0.06, DOOR_H / 2, DOOR_W / 2);
+        }
+        const list = placeItems(d.apt, w.lootSeed);
+        byApt.set(d.apt.id, list);
+        for (const it of list) items.set(it.id, it);
+      }
+      for (const id of w.openDoors) openDoor(id, true);
+      for (const [id, s] of Object.entries(w.items)) {
+        const it = items.get(id);
+        if (it) show(it, s);
+      }
+    },
+    onDoor(id: string) {
+      openDoor(id, false);
+    },
+    /** un posto chiuso appena aperto: compare quello che c'è dentro */
+    onOpened(apt: string) {
+      for (const it of byApt.get(apt) ?? []) if (it.secret && !it.obj) show(it, world?.items[it.id]);
+    },
+    onItem(id: string, state: ItemState | null) {
+      const it = items.get(id);
+      if (it) show(it, state ?? undefined);
+    },
+    isOpen: (id: string) => !!world?.openDoors.includes(id),
+    kindOf: (id: string) => items.get(id)?.kind ?? null,
+    /** gli appartamenti dei palazzi aperti stanotte */
+    apartments: () => [...doors.values()].map((d) => d.apt).filter((a) => isOpen(buildingOf(a.id))),
+    /** sono cambiati i palazzi aperti: negli altri le porte non si vedono (né si disegnano) */
+    syncOpen() {
+      for (const d of doors.values()) d.pivot.visible = isOpen(buildingOf(d.apt.id));
+      for (const [id, o] of seals) o.visible = isOpen(buildingOf(id));
+    },
+    /** roba per terra sotto i piedi (ci si inciampa correndo): la più vicina entro r metri */
+    underfoot(p: THREE.Vector3, r = 0.4) {
+      for (const it of items.values()) {
+        const o = it.obj;
+        if (!o || !o.visible || it.home.inPlace || it.secret) continue;
+        const w = o.getWorldPosition(tmp);
+        if (Math.abs(w.y - p.y) > 0.3) continue;
+        if (Math.hypot(w.x - p.x, w.z - p.z) < r) return it.kind;
+      }
+      return null;
+    },
+
+    update(dt: number) {
+      clock += dt;
+      for (const it of items.values()) {
+        const gl = it.obj?.getObjectByName('glint');
+        if (!gl) continue;
+        const ph = (clock + (it.id.charCodeAt(it.id.length - 1) % 7) * 0.37) % 2.2;
+        gl.visible = ph < 0.16;
+        gl.rotation.y = clock * 6;
+        gl.scale.setScalar(1 + ph * 6);
+      }
+      for (const d of doors.values()) {
+        if (d.angle === d.target) continue;
+        const step = dt * 3;
+        d.angle =
+          Math.abs(d.target - d.angle) < step
+            ? d.target
+            : d.angle + Math.sign(d.target - d.angle) * step;
+        d.pivot.rotation.y = d.angle;
+      }
+    },
+
+    /** Cosa si sta guardando, a portata di mano. */
+    target(
+      camera: THREE.Camera,
+      exclude?: RAPIER.Collider,
+      skip?: (c: RAPIER.Collider) => boolean,
+    ): Target | null {
+      const origin = camera.getWorldPosition(new THREE.Vector3());
+      const dir = camera.getWorldDirection(new THREE.Vector3());
+      let best: Target | null = null;
+      let bestScore = Infinity;
+      const consider = (p: THREE.Vector3, radius: number, make: () => Target, margin: number) => {
+        tmp.copy(p).sub(origin);
+        const along = tmp.dot(dir);
+        if (along < 0.2 || along > REACH) return;
+        const off = tmp.addScaledVector(dir, -along).length();
+        if (off > radius) return;
+        const score = off + along * 0.15;
+        if (score >= bestScore) return;
+        if (phys.blocked(origin, p, margin, exclude, skip)) return;
+        bestScore = score;
+        best = make();
+      };
+      for (const d of doors.values()) {
+        if (d.collider === null || origin.distanceToSquared(d.apt.doorCenter) > 9) continue;
+        const p = d.apt.doorCenter.clone().setY(d.apt.doorCenter.y + 0.1);
+        consider(p, 0.6, () => ({ type: 'door', apt: d.apt, point: p }), 0.35);
+      }
+      for (const it of items.values()) {
+        if (!it.obj) continue;
+        const p = it.obj.getWorldPosition(new THREE.Vector3());
+        if (origin.distanceToSquared(p) > 9) continue;
+        p.y += it.home.inPlace && it.kind === 'tappeto' ? 0 : itemCenterY(it.kind);
+        consider(
+          p,
+          ITEMS[it.kind].hands ? 0.45 : 0.25,
+          () => ({ type: 'item', id: it.id, kind: it.kind, point: p }),
+          0.3,
+        );
+      }
+      return best;
+    },
+  };
+}
+
+export type Loot = ReturnType<typeof createLoot>;

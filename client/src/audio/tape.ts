@@ -1,5 +1,5 @@
 import { toast } from '../ui/screens';
-import { inDiscord, openLink } from '../session';
+import { inDiscord, openLink } from '../net/session';
 import { listenerPos } from './sfx';
 
 // La «cassetta» dell'autoradio: una canzone da YouTube, col riproduttore ufficiale (IFrame API). Si vede

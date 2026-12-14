@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FLOOR_H } from './context';
-import type { City } from './city';
+import type { City } from './city/city';
 import type { Physics } from './physics';
 
 // Grafo di navigazione per gli agenti della milizia: fuori si va dritti, dentro i palazzi
