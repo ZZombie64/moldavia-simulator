@@ -247,10 +247,10 @@ export interface NightSummary {
   promoted?: number;
   /** cauzioni pagate */
   bail: number;
-  /** tutta la banda arrestata */
+  /** nessuno è rimasto in piedi: tutti arrestati o saltati in aria */
+  allOut: boolean;
+  /** presi tutti e cauzione non pagabile: progressione azzerata */
   gameOver: boolean;
-  /** cauzione non pagabile: progressione azzerata */
-  reset: boolean;
 }
 
 export interface LobbyState {

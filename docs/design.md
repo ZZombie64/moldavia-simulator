@@ -33,8 +33,9 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 - **Arresto** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base (120 lei).
 - **Morte sulla mina** [deciso da Phil]: chi pesta una mina salta in aria ed è fuori fino all'alba; la banda paga
   il funerale, 100 lei, e il giorno dopo si ricomincia tutti [proposta].
-- **Game over e reset** [deciso]: il game over scatta quando tutta la banda viene arrestata; si paga la
-  **cauzione di gruppo** con i soldi della banda. Se i soldi non bastano, **reset automatico** di tutta la
+- **Game over e reset** [deciso]: il game over scatta solo se **tutta la banda viene presa E i soldi da parte non bastano**
+  per la **cauzione di gruppo** [deciso da Phil, 14 dicembre]. Se bastano si paga e si va avanti: si perde solo la roba
+  di quella notte, sequestrata [proposta]. Al game over, **reset automatico** di tutta la
   progressione, **per tutti i giocatori** (anche chi quella notte non c'era) [deciso da Phil, 13 dicembre]: soldi,
   notti, grado, acquisti della banda, attrezzi, armi, borse, vestiti, prezzi del ricettatore, allarmi e sigilli.
   Se anche uno solo non è stato preso non è mai game over [deciso da Phil, 13 dicembre]: senza soldi per la
