@@ -68,6 +68,10 @@ variante manca si usa `steccato.glb`.
 
 A un `col_…` girato non si applica la rotazione, altrimenti la scatola torna dritta.
 
+Già fatti in Blender, dentro casa: `frigo`, `fornello`, `lavello`, `vasca`, `water`, `armadio` (14 dicembre).
+
+Mobili da frugare, in Blender con le varianti `chiuso` e `aperto` (il comodino: `spento`, `acceso`, `spento-aperto`, `acceso-aperto`): `comodino`, `scrivania`, `valigia`, `toeletta`, `cassapanca`, `cassettiera`, `secretaire`, `credenza`, `mobile-tv`, `scarpiera`. Negli appartamenti non si cuociono: li disegna `items/drawers.ts`.
+
 Come funziona: `client/src/assets/blender.ts` carica tutti i `.glb` all'avvio, `models.ts` li legge. Il pupazzo ha le ossa e il
 suo caricatore, `pupazzo.ts`.
 
@@ -307,6 +311,7 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
+Pelliccia della nonna e samovar sono fatti in Blender (`blender/bottino-pelliccia/`, `blender/bottino-samovar/`).
 
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 
