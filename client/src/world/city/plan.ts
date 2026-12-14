@@ -1,5 +1,6 @@
 import { CITY_SEED, hashSeed, mulberry32 } from '@game/shared';
 import type { RGB } from '../../render/clay';
+import { RoadNet, type P2, type Road } from './roads';
 import type { Bldg } from './stairwell';
 
 // La pianta del quartiere: misure, viali, isolati, palazzi. Solo numeri, niente geometria.
@@ -55,9 +56,38 @@ export const DIRT: RGB = [0.42, 0.34, 0.24];
 export const ASPHALT: RGB = [0.2, 0.2, 0.21];
 export const SIDEWALK: RGB = [0.48, 0.47, 0.44];
 // isolati larghi 140 m: palazzi più sparsi, cortili più grandi, più strada da fare a piedi
-export const ROADS = [-140, 0, 140];
+/** i viali di adesso sono tutti dritti, tre per verso: lo sa solo chi li disegna (streets.ts) */
+export const AXES = [-140, 0, 140];
 export const HALF = 160;
 export const BLOCKS = [-70, 70];
+/** Le strade: chi ci guida, ci cammina o le segna sulla mappa le chiede a `roadNet`, mai ad AXES. */
+const ROADS: Road[] = AXES.flatMap((r, i) => [
+  {
+    id: `est-ovest-${i}`,
+    p: [
+      [-HALF, r],
+      [HALF, r],
+    ],
+    w: 10,
+    walk: 2.5,
+    trolley: r === 0,
+  },
+  {
+    id: `nord-sud-${i}`,
+    p: [
+      [r, -HALF],
+      [r, HALF],
+    ],
+    w: 10,
+    walk: 2.5,
+  },
+]);
+export const roadNet = new RoadNet(ROADS, HALF);
+/** I giri delle macchine di passaggio: da un'uscita a un'altra. Il viale del filobus è dei filobus. */
+export const TRAFFIC: [P2, P2][] = ROADS.filter((r) => !r.trolley).map((r) => [
+  r.p[0]!,
+  r.p[r.p.length - 1]!,
+]);
 
 export function layout(rnd: () => number): Building[] {
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;

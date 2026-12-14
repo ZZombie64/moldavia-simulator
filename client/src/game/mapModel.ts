@@ -141,14 +141,21 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   batch.box(0, 0, depth, pw, pw, depth || 0.001, PAPER);
   const full = plan.half * 2;
   rect(0, 0, full, full, YARD, 2);
-  for (const r of plan.roads) {
-    rect(0, r, full, 16, EDGE, 3);
-    rect(r, 0, 16, full, EDGE, 3);
-  }
-  for (const r of plan.roads) {
-    rect(0, r, full, 13, ROAD, 4);
-    rect(r, 0, 13, full, ROAD, 4);
-  }
+  // strade un po' più larghe del vero: si devono leggere a colpo d'occhio
+  const roads = (extra: number, c: RGB, lay: number) =>
+    plan.roads.lines.forEach(({ p }, i) => {
+      const w = plan.roads.roads[i]!.w + extra;
+      for (let k = 1; k < p.length; k++) {
+        const [ax, az] = p[k - 1]!;
+        const [bx, bz] = p[k]!;
+        // nelle curve i pezzi si accavallano un po', così non restano spicchi vuoti
+        const lap = p.length > 2 ? 1 : 0;
+        const len = Math.hypot(bx - ax, bz - az) + lap;
+        rect((ax + bx) / 2, (az + bz) / 2, len, w, c, lay, Math.atan2(az - bz, bx - ax));
+      }
+    });
+  roads(6, EDGE, 3);
+  roads(3, ROAD, 4);
   // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
   for (const b of plan.buildings) {
     if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5);

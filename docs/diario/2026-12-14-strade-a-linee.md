@@ -1,12 +1,18 @@
-# Strade come linee (in corso)
+# Strade come linee
 
 - **Chi:** Phil, con Claude
-- **Ramo:** `strade-a-linee`. **Non finito: da non unire.**
-- **Cosa cambia per chi gioca:** niente, il codice nuovo non è ancora usato.
-- **Fatto:** `world/city/roads.ts`, le strade come linee di punti con gli angoli arrotondati; `scripts/impronta-citta.ts`, per
-  controllare che la mappa di adesso resti identica.
-- **Da fare:** incroci, uscite e percorsi fra le uscite; poi farli usare a milizia (`carSpot`, `roadEnds`, `nextCorner`),
-  traffico e passanti (`npc/life.ts`), terreno, `nav.ts` e mappa di carta. `streets.ts` resta com'è fino alla pianta nuova.
-- **Lavoro di altri:** niente toccato.
-- **Provato:** le linee sulle strade di `docs/mappa/pianta.json`: chi tiene la corsia in curva non fa scatti.
-- **Non provato:** nel gioco.
+- **Ramo:** `strade-a-linee`
+- **Cosa cambia per chi gioca:** quasi niente. La città è identica; auto di passaggio e passanti fanno le stesse cose, ma
+  ognuno è toccato a un'altra strada o a un altro marciapiede.
+- **Cosa c'è di nuovo:** `world/city/roads.ts`. Le strade sono linee di punti, anche storte; `roadNet` dice la più vicina,
+  gli incroci, le uscite, i marciapiedi e la via più breve. È il primo passo di `docs/mappa/README.md`.
+- **File toccati:** `world/city/plan.ts` (`ROADS`, `TRAFFIC`; i vecchi numeri ora sono `AXES`), `terrain.ts`, `city.ts`,
+  `streets.ts` (solo il nome), `world/nav.ts`, `npc/militia.ts`, `npc/life.ts`, `game/mapModel.ts`; nuovo
+  `scripts/impronta-citta.ts`.
+- **Lavoro di altri:** niente di XVII.
+- **Provato:** vertici, urti, 120 percorsi e quote del terreno uguali a prima; accosti e uscite della milizia uguali su 20.000
+  punti a caso; due schede, stesse auto. Con due strade curve messe per prova: il traffico resta in corsia, la milizia arriva
+  e scende, la mappa di carta le disegna.
+- **Non provato:** un inseguimento in macchina giocato davvero; dentro Discord.
+- **Da sapere:** con le strade curve la milizia taglia le curve sull'erba: `nav.ts` deve preferire l'asfalto. Si fa con la
+  pianta nuova. L'asfalto curvo non si disegna ancora.

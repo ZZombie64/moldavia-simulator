@@ -5,6 +5,8 @@ import type { RGB } from '../render/clay';
 import { assetMesh } from '../assets';
 import type { DogLook, PersonLook } from '../characters/ragdoll';
 import type { City } from '../world/city/city';
+import { TRAFFIC } from '../world/city/plan';
+import { Line, type P2 } from '../world/city/roads';
 import { createWobble, type Wobble } from '../characters/wobble';
 
 // La vita del quartiere, solo da vedere (non tocca il gioco): di giorno passanti, nonne sulle panchine,
@@ -54,10 +56,22 @@ function trolleybus(laneZ: number) {
 
 const wrap = (v: number, a: number, b: number) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
 
+/** a quanti metri dal centro della strada si tiene la destra */
+const LANE = 1.8;
+
+/** un pezzo di marciapiede o di vialetto che qualcuno percorre */
+interface Beat {
+  line: Line;
+  s0: number;
+  len: number;
+  off: number;
+  /** quanto è rialzato */
+  y: number;
+}
+
 export function createLife(scene: THREE.Scene, city: City) {
   const rnd = mulberry32(0x11fe);
-  const { roads, half } = city.plan;
-  const courts = [-70, 70].flatMap((x) => [-70, 70].map((z) => ({ x, z })));
+  const { roads, courts } = city.plan;
   const root = new THREE.Group();
   scene.add(root);
   const add = <T extends THREE.Object3D>(o: T) => (root.add(o), o);
@@ -65,18 +79,14 @@ export function createLife(scene: THREE.Scene, city: City) {
   // ---- passanti sui marciapiedi e sui vialetti dei cortili (avanti e indietro)
   interface Walker {
     o: THREE.Object3D;
-    ax: number;
-    az: number;
-    bx: number;
-    bz: number;
-    len: number;
+    /** avanti e indietro lungo la linea, da s0 per len metri, off metri di lato */
+    path: Beat;
     speed: number;
     phase: number;
     minDay: number;
     maxDay: number;
     drunk: boolean;
     singIn: number;
-    y: number;
     wobble: Wobble;
     /** investito: a terra (ragdoll, lo fa main) fino a quest'ora */
     downUntil: number;
@@ -91,29 +101,25 @@ export function createLife(scene: THREE.Scene, city: City) {
     frozen: number;
   }
   const walkers: Walker[] = [];
-  const segs: [number, number, number, number, number][] = [];
-  const cuts = [-half, ...roads.flatMap((o) => [o - 7.5, o + 7.5]), half].sort((a, b) => a - b);
-  for (const r of roads)
-    for (const s of [-1, 1])
-      for (let i = 0; i < cuts.length - 1; i += 2) {
-        const a = cuts[i]! + 1,
-          b = cuts[i + 1]! - 1;
-        if (b - a < 20) continue;
-        segs.push([a, r + s * 5.6, b, r + s * 5.6, 0.12]);
-        segs.push([r + s * 5.6, a, r + s * 5.6, b, 0.12]);
-      }
+  const beats: Beat[] = [];
+  roads.lines.forEach((line, i) => {
+    const { w, walk } = roads.roads[i]!;
+    if (!walk) return;
+    for (const [a, b] of roads.stretches(i))
+      if (b - a >= 22)
+        for (const side of [-1, 1])
+          beats.push({ line, s0: a + 1, len: b - a - 2, off: side * (w / 2 + 0.6), y: 0.12 });
+  });
+  const lane = (a: P2, b: P2) => {
+    const line = new Line([a, b]);
+    beats.push({ line, s0: 0, len: line.len, off: 0, y: 0.03 });
+  };
   for (const c of courts) {
-    segs.push([c.x + 0.6, c.z - 38, c.x + 0.6, c.z + 38, 0.03]);
-    segs.push([c.x - 36, c.z + 0.6, c.x + 36, c.z + 0.6, 0.03]);
+    lane([c.x + 0.6, c.z - 38], [c.x + 0.6, c.z + 38]);
+    lane([c.x - 36, c.z + 0.6], [c.x + 36, c.z + 0.6]);
   }
   const kinds: Kind[] = ['nonna', 'nonno', 'uomo', 'uomo', 'donna', 'donna', 'bimbo'];
-  const addWalker = (
-    seg: [number, number, number, number, number],
-    kind: Kind,
-    drunk = false,
-    night = false,
-  ) => {
-    const [ax, az, bx, bz, y] = seg;
+  const addWalker = (path: Beat, kind: Kind, drunk = false, night = false) => {
     const seed = Math.floor(rnd() * 1e9);
     const rig = personRig(kind, mulberry32(seed));
     walkers.push({
@@ -126,26 +132,21 @@ export function createLife(scene: THREE.Scene, city: City) {
       frozen: 0,
       seed,
       o: add(rig.group),
-      ax,
-      az,
-      bx,
-      bz,
-      len: Math.hypot(bx - ax, bz - az),
+      path,
       speed: drunk ? 0.6 : kind === 'nonna' ? 0.7 : kind === 'bimbo' ? 1.6 : 1 + rnd() * 0.4,
       phase: rnd() * 2,
       minDay: drunk || night ? -1 : 0.2 + rnd() * 0.7,
       maxDay: drunk ? 0.25 : night ? 0.35 : 2,
       drunk,
       singIn: 5 + rnd() * 20,
-      y,
     });
   };
   for (let i = 0; i < 30; i++)
-    addWalker(segs[Math.floor(rnd() * segs.length)]!, kinds[Math.floor(rnd() * kinds.length)]!);
-  for (let i = 0; i < 3; i++) addWalker(segs[Math.floor(rnd() * segs.length)]!, 'uomo', true);
+    addWalker(beats[Math.floor(rnd() * beats.length)]!, kinds[Math.floor(rnd() * kinds.length)]!);
+  for (let i = 0; i < 3; i++) addWalker(beats[Math.floor(rnd() * beats.length)]!, 'uomo', true);
   // di notte: chi torna dal turno in fabbrica, chi va al forno a prendere il pane all'alba
   for (const k of ['uomo', 'uomo', 'donna', 'nonno', 'uomo'] as Kind[])
-    addWalker(segs[Math.floor(rnd() * segs.length)]!, k, false, true);
+    addWalker(beats[Math.floor(rnd() * beats.length)]!, k, false, true);
 
   // ---- gente seduta: nonne sulle panchine, domino, bambini alle giostre
   interface Sitter {
@@ -224,9 +225,8 @@ export function createLife(scene: THREE.Scene, city: City) {
   interface Car {
     o: THREE.Object3D;
     lamps?: THREE.Object3D;
-    axis: 'x' | 'z';
-    dir: 1 | -1;
-    lane: number;
+    /** il giro che fa, da un'uscita all'altra; tiene la destra */
+    line: Line;
     speed: number;
     phase: number;
     lag: number;
@@ -234,21 +234,15 @@ export function createLife(scene: THREE.Scene, city: City) {
     honked: boolean;
   }
   const cars: Car[] = [];
+  const there = TRAFFIC.map(([a, b]) => roads.route(a, b));
+  const back = there.map((l) => new Line([...l.p].reverse()));
   for (let i = 0; i < 12; i++) {
-    const r = roads[Math.floor(rnd() * roads.length)]!;
-    // il viale centrale lungo x è dei filobus
-    const axis = r === 0 || rnd() < 0.5 ? 'z' : 'x';
-    const dir = rnd() < 0.5 ? 1 : -1;
-    // si guida a destra: verso +x la corsia è a +z, verso +z è a -x
-    const lane = r + (axis === 'x' ? dir : -dir) * 1.8;
+    const trips = rnd() < 0.5 ? there : back;
     const { g, lamps } = movingCar(CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)]!);
-    g.rotation.y = axis === 'x' ? (dir > 0 ? 0 : Math.PI) : dir > 0 ? -Math.PI / 2 : Math.PI / 2;
     cars.push({
       o: add(g),
       lamps,
-      axis,
-      dir,
-      lane,
+      line: trips[Math.floor(rnd() * trips.length)]!,
       speed: 8 + rnd() * 5,
       phase: rnd() * 1000,
       lag: 0,
@@ -256,18 +250,17 @@ export function createLife(scene: THREE.Scene, city: City) {
       honked: false,
     });
   }
-  for (const dir of [1, -1] as const) {
-    const lane = dir * 1.8;
-    // girato di 180°: nel suo sistema la corsia sta dall'altra parte
-    const g = trolleybus(dir > 0 ? lane : -lane);
-    g.rotation.y = dir > 0 ? 0 : Math.PI;
+  // i filobus: uno per verso sul loro viale
+  const avenue = roads.lines[roads.roads.findIndex((r) => r.trolley)]!;
+  for (const [line, phase] of [
+    [avenue, 0],
+    [new Line([...avenue.p].reverse()), 150],
+  ] as const) {
     cars.push({
-      o: add(g),
-      axis: 'x',
-      dir,
-      lane,
+      o: add(trolleybus(LANE)),
+      line,
       speed: 7,
-      phase: dir > 0 ? 0 : 150,
+      phase,
       lag: 0,
       minDay: 0.35,
       honked: false,
@@ -407,13 +400,13 @@ export function createLife(scene: THREE.Scene, city: City) {
         const on = daylight > w.minDay && daylight < w.maxDay && performance.now() > w.downUntil;
         w.o.visible = on;
         if (!on) continue;
-        const u = wrap((t * w.speed) / w.len + w.phase, 0, 2);
+        const { path } = w;
+        const u = wrap((t * w.speed) / path.len + w.phase, 0, 2);
         const fw = u < 1;
-        const f = fw ? u : 2 - u;
-        let x = w.ax + (w.bx - w.ax) * f,
-          z = w.az + (w.bz - w.az) * f;
-        const dx = ((w.bx - w.ax) / w.len) * (fw ? 1 : -1),
-          dz = ((w.bz - w.az) / w.len) * (fw ? 1 : -1);
+        const at = path.line.at(path.s0 + path.len * (fw ? u : 2 - u), path.off);
+        let { x, z } = at;
+        const dx = fw ? at.dx : -at.dx,
+          dz = fw ? at.dz : -at.dz;
         if (w.drunk) {
           // barcolla
           const sway = Math.sin(t * 0.9 + w.phase) * 0.9;
@@ -464,7 +457,7 @@ export function createLife(scene: THREE.Scene, city: City) {
             z += (oz / dd) * (1.2 - dd);
           }
         }
-        w.o.position.set(x, w.y + city.heightAt(x, z), z);
+        w.o.position.set(x, w.path.y + city.heightAt(x, z), z);
         w.o.rotation.y = Math.atan2(-dx, -dz);
         w.wobble.update(dt, w.o.position, w.o.rotation.y);
       }
@@ -489,36 +482,35 @@ export function createLife(scene: THREE.Scene, city: City) {
         }
       }
       // macchine: se sei in mezzo alla corsia frenano e suonano il clacson
-      const lim = half + 20;
       for (const c of cars) {
         const on = daylight > c.minDay;
         c.o.visible = on;
         if (c.lamps) c.lamps.visible = daylight < 0.55;
         if (!on) continue;
-        const sched = t * c.speed + c.phase - c.lag;
-        const s = wrap(sched * c.dir, -lim, lim);
+        // entra ed esce venti metri oltre il bordo
+        const lim = c.line.len / 2 + 20;
+        const s = wrap(t * c.speed + c.phase - c.lag, -lim, lim) + c.line.len / 2;
+        const { x, z, dx, dz } = c.line.at(s, LANE);
         // il più vicino davanti al muso, chiunque sia
         let ahead = Infinity;
         for (const p of people) {
-          const a = ((c.axis === 'x' ? p.x : p.z) - s) * c.dir;
-          if (Math.abs((c.axis === 'x' ? p.z : p.x) - c.lane) < 1.6 && a > 0 && a < ahead)
-            ahead = a;
+          const a = (p.x - x) * dx + (p.z - z) * dz;
+          if (Math.abs((p.z - z) * dx - (p.x - x) * dz) < 1.6 && a > 0 && a < ahead) ahead = a;
         }
         const blocked = ahead < (c.speed > 7.5 ? 7.5 : 8.5);
         if (blocked) {
           c.lag += c.speed * dt;
           if (!c.honked) {
             c.honked = true;
-            const p: [number, number, number] = c.axis === 'x' ? [s, 1, c.lane] : [c.lane, 1, s];
-            sfx.honk(p);
+            sfx.honk([x, 1, z]);
           }
         } else {
           // strada libera: recupera il ritardo e torna in orario (così restano uguali per tutti)
           c.lag = Math.max(0, c.lag - c.speed * 0.2 * dt);
           if (ahead > 12) c.honked = false;
         }
-        if (c.axis === 'x') c.o.position.set(s, 0.02, c.lane);
-        else c.o.position.set(c.lane, 0.02, s);
+        c.o.position.set(x, 0.02, z);
+        c.o.rotation.y = Math.atan2(-dz, dx);
       }
       // cani randagi: girano per i cortili, di notte abbaiano se ti avvicini
       for (const d of dogs) {
