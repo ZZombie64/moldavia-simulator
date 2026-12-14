@@ -14,6 +14,7 @@ import { connect, type Net } from './net/net';
 import { clayShared, tickClay } from './render/clay';
 import { updateLights, type PointLight } from './render/lights';
 import { createSky } from './render/sky';
+import { createHorizon } from './render/horizon';
 import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
@@ -64,6 +65,7 @@ async function main() {
   const scene = new THREE.Scene();
   // cielo, nebbia, sole e luna seguono l'ora (render/sky.ts)
   const sky = createSky(scene);
+  createHorizon(scene);
   const camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.1, 260);
   const applySettings = () => {
     camera.fov = settings.fov;
