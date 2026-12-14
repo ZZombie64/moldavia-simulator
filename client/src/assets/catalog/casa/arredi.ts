@@ -14,7 +14,6 @@ const CARDBOARD: RGB = [0.6, 0.45, 0.28];
 function legs(k: Kit, x: number, z: number, h: number, c: RGB, t = 0.025) {
   for (const a of [-x, x]) for (const b of [-z, z]) k.block(a - t, a + t, 0, h, b - t, b + t, c);
 }
-const knob = (k: Kit, x: number, y: number, z: number) => k.blob(x, y, z, 0.02, 0.02, 0.02, GOLD);
 
 export const ARREDI = defineAssets([
   // ---------------- soggiorno ----------------
@@ -23,36 +22,9 @@ export const ARREDI = defineAssets([
     name: 'Credenza intagliata coi piatti in mostra',
     cat: 'soggiorno',
     slots: { legno: C.darkWood },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.24, 0.24, 0.1, 0.88, -0.7, 0.7, w, { solid: true });
-      k.block(-0.26, 0.27, 0.88, 0.93, -0.74, 0.74, dim(w, 1.25));
-      for (const z of [-0.62, 0.62])
-        for (const x of [-0.18, 0.18]) k.blob(x, 0.06, z, 0.045, 0.07, 0.045, dim(w, 0.8));
-      for (const z of [-0.46, 0, 0.46]) {
-        k.block(0.24, 0.255, 0.16, 0.6, z - 0.2, z + 0.2, dim(w, 1.3));
-        k.block(0.255, 0.262, 0.22, 0.54, z - 0.13, z + 0.13, dim(w, 0.85), { layer: 'decal' });
-        k.block(0.24, 0.255, 0.65, 0.83, z - 0.2, z + 0.2, dim(w, 1.2));
-        knob(k, 0.27, 0.74, z);
-        knob(k, 0.27, 0.4, z + 0.16);
-      }
-      // alzata stretta coi piatti in piedi, e la cornice
-      for (const z of [-0.68, 0.68]) k.block(-0.24, -0.02, 0.93, 1.75, z - 0.025, z + 0.025, w);
-      k.block(-0.24, -0.22, 0.93, 1.75, -0.66, 0.66, dim(w, 0.7));
-      for (const y of [1.28, 1.72]) k.block(-0.24, 0, y, y + 0.035, -0.7, 0.7, w);
-      k.block(-0.25, 0.04, 1.75, 1.83, -0.74, 0.74, dim(w, 1.25));
-      const col = k.pick<RGB>([
-        [0.2, 0.32, 0.6],
-        [0.65, 0.2, 0.16],
-        [0.2, 0.45, 0.3],
-      ]);
-      for (let i = 0; i < 4; i++) {
-        const z = -0.48 + i * 0.32;
-        k.cyl(-0.15, 1.46, z, 0.13, 0.015, C.enamel, { rot: [0, 0, Math.PI / 2 - 0.16] });
-        k.cyl(-0.14, 1.46, z, 0.075, 0.018, col, { rot: [0, 0, Math.PI / 2 - 0.16] });
-      }
-      k.anchor('piano', 0.1, 0.94, 0.2);
-    },
+    // in Blender (blender/credenza/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('credenza'),
   },
   {
     id: 'stufa-ceramica',
@@ -111,33 +83,9 @@ export const ARREDI = defineAssets([
     name: 'Secrétaire con la ribalta aperta e le bollette',
     cat: 'soggiorno',
     slots: { legno: C.wood },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.2, 0.2, 0, 0.74, -0.42, 0.42, w, { solid: true });
-      for (const y of [0.2, 0.44]) {
-        k.block(0.2, 0.212, y - 0.14, y + 0.06, -0.39, 0.39, dim(w, 1.2));
-        for (const z of [-0.2, 0.2]) knob(k, 0.222, y - 0.04, z);
-      }
-      k.block(0.2, 0.5, 0.72, 0.745, -0.39, 0.39, dim(w, 1.2)); // ribalta
-      for (const z of [-0.4, 0.4]) k.block(-0.2, 0.18, 0.74, 1.35, z - 0.02, z + 0.02, w);
-      k.block(-0.2, -0.18, 0.74, 1.35, -0.4, 0.4, dim(w, 0.6));
-      k.block(-0.22, 0.2, 1.35, 1.4, -0.45, 0.45, dim(w, 1.25));
-      // casellario con le lettere
-      k.block(-0.18, 0.05, 1.05, 1.07, -0.38, 0.38, w);
-      for (const z of [-0.13, 0.13]) k.block(-0.18, 0.05, 1.07, 1.35, z - 0.01, z + 0.01, w);
-      const paper: RGB[] = [
-        [0.9, 0.87, 0.75],
-        [0.75, 0.82, 0.88],
-        [0.88, 0.7, 0.6],
-      ];
-      for (let i = 0; i < 6; i++)
-        k.box(-0.06, 1.14 + (i % 2) * 0.02, -0.32 + i * 0.125, 0.16, 0.13, 0.014, paper[i % 3]!, {
-          rot: [0.12, 0, 0],
-        });
-      k.block(0.24, 0.44, 0.746, 0.755, -0.14, 0.14, paper[0]!, { layer: 'decal' });
-      k.post(0.3, 0.745, 0.28, 0.03, 0.05, [0.1, 0.12, 0.3]); // calamaio
-      k.anchor('piano', 0, 0.76, -0.2);
-    },
+    // in Blender (blender/secretaire/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('secretaire'),
   },
   {
     id: 'dondolo',
@@ -363,57 +311,18 @@ export const ARREDI = defineAssets([
     name: 'Toeletta con lo specchio a tre ante',
     cat: 'camera',
     slots: { legno: C.wood },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.22, 0.22, 0.66, 0.72, -0.5, 0.5, dim(w, 1.2), { solid: true });
-      for (const z of [-0.34, 0.34]) {
-        k.block(-0.2, 0.2, 0.12, 0.66, z - 0.15, z + 0.15, w);
-        for (const y of [0.28, 0.5]) {
-          k.block(0.2, 0.21, y - 0.08, y + 0.08, z - 0.13, z + 0.13, dim(w, 1.25));
-          knob(k, 0.22, y, z);
-        }
-        for (const x of [-0.15, 0.15]) k.post(x, 0, z, 0.02, 0.12, dim(w, 0.7));
-      }
-      k.box(-0.19, 1.12, 0, 0.03, 0.76, 0.46, w);
-      k.box(-0.17, 1.12, 0, 0.012, 0.68, 0.38, C.mirror, { layer: 'glow' });
-      for (const s of [-1, 1]) {
-        k.box(-0.13, 1.08, s * 0.35, 0.025, 0.64, 0.26, w, { rot: [0, s * 0.5, 0] });
-        k.box(-0.113, 1.08, s * 0.343, 0.012, 0.57, 0.2, C.mirror, {
-          layer: 'glow',
-          rot: [0, s * 0.5, 0],
-        });
-      }
-      // profumi, cipria, spazzola
-      k.post(0.02, 0.72, -0.36, 0.028, 0.1, [0.75, 0.4, 0.55]);
-      k.blob(0.02, 0.84, -0.36, 0.025, 0.025, 0.025, GOLD);
-      k.post(0.08, 0.72, -0.27, 0.05, 0.03, [0.9, 0.75, 0.75]);
-      k.block(0.06, 0.1, 0.72, 0.74, 0.28, 0.44, C.darkWood);
-      // sgabello imbottito
-      k.cyl(0.42, 0.4, 0, 0.17, 0.09, [0.6, 0.28, 0.35]);
-      for (let i = 0; i < 3; i++)
-        k.cyl(0.42 + Math.cos(i * 2.1) * 0.11, 0.18, Math.sin(i * 2.1) * 0.11, 0.016, 0.37, w);
-      k.anchor('piano', 0.06, 0.73, 0.02);
-    },
+    // in Blender (blender/toeletta/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('toeletta'),
   },
   {
     id: 'cassapanca',
     name: 'Cassapanca dipinta coi tulipani e i cuscini',
     cat: 'camera',
     slots: { legno: [0.3, 0.42, 0.36], cuscino: [0.6, 0.25, 0.2] },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.23, 0.23, 0.05, 0.46, -0.6, 0.6, w, { solid: true });
-      k.block(-0.25, 0.26, 0.46, 0.5, -0.62, 0.62, dim(w, 1.2));
-      for (const z of [-0.52, 0.52]) k.block(-0.2, 0.2, 0, 0.05, z - 0.05, z + 0.05, dim(w, 0.7));
-      for (const z of [-0.36, 0, 0.36]) {
-        k.block(0.23, 0.24, 0.11, 0.41, z - 0.15, z + 0.15, [0.82, 0.74, 0.52]);
-        k.block(0.24, 0.245, 0.14, 0.3, z - 0.01, z + 0.01, C.green, { layer: 'decal' });
-        k.blob(0.243, 0.33, z, 0.012, 0.05, 0.045, [0.78, 0.2, 0.16]);
-      }
-      k.box(-0.08, 0.6, -0.36, 0.14, 0.26, 0.34, k.c.cuscino!, { rot: [0, 0, 0.35] });
-      k.box(-0.08, 0.6, 0.38, 0.14, 0.26, 0.34, C.linen, { rot: [0.1, 0, 0.35] });
-      k.anchor('piano', 0.05, 0.51, 0.02);
-    },
+    // in Blender (blender/cassapanca/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('cassapanca'),
   },
   {
     id: 'paravento',

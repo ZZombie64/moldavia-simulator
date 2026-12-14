@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   CITY_SEED,
+  DRAWER_FURNITURE,
   hashSeed,
   mulberry32,
   rollApartment,
@@ -21,8 +22,11 @@ import {
 } from './apartmentPlans';
 import { doorsOf, footprint, furnishMore, routeSamples, type Taken } from './furnish';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
+import type { StaticBatch } from '../batch';
 
 export type { SpotKind } from './apartmentPlans';
+
+const DRAWERS = new Set<string>(DRAWER_FURNITURE);
 
 // Appartamento di un blocco a pannelli, dietro una porta del pianerottolo.
 // Coordinate locali: u = distanza dal muro della scala (0..APT_W), v = z locale del palazzo
@@ -64,6 +68,11 @@ export interface ApartmentInfo {
   marks: Record<AptMark, AptPoint>;
   /** dove stanno cassaforte, baule, vetrina e tubi (se stanotte ci sono) */
   secrets: Record<SecretKind, AptPoint>;
+  /**
+   * i mobili da frugare (comodino, scrivania, valigia…): non sono cotti nella casa ma disegnati a parte
+   * (items/drawers.ts), chiusi o aperti; qui dove stanno e con che colori. Il collisore invece è cotto
+   */
+  drawers: { id: string; pos: THREE.Vector3; yaw: number; opts: AssetOpts }[];
   /** aperture delle porte interne (barattoli e bottiglie stanno lì): yaw è il verso in cui si passa */
   doors: AptPoint[];
   /** punti fitti lungo il giro, dall'ingresso in poi: lì in mezzo si mettono le trappole */
@@ -301,8 +310,36 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const put = (id: string, u: number, v: number, face: Face, o?: AssetOpts, yy = 0) => {
     if (id !== 'tappeto')
       taken.push({ ...footprint(id, u, v, face, o, yy), id, face, opts: o, at: [u, yy, v] });
+    if (DRAWERS.has(id)) {
+      // si disegna a parte (si apre): qui solo il collisore, le luci e i punti
+      drawers.push({
+        id,
+        pos: new THREE.Vector3(X(u), y + yy, Z(v)),
+        yaw: yawOf(face),
+        opts: o ?? {},
+      });
+      return stampAsset(
+        {
+          clay: sink,
+          glow: sink,
+          decal: sink,
+          phys: ctx.phys,
+          lights: ctx.lights,
+          heightAt: ctx.heightAt,
+        },
+        id,
+        X(u),
+        y + yy,
+        Z(v),
+        yawOf(face),
+        o,
+      );
+    }
     return stampAsset(ctx, id, X(u), y + yy, Z(v), yawOf(face), o);
   };
+  const drawers: ApartmentInfo['drawers'] = [];
+  /** dove finisce la geometria dei mobili da frugare: da nessuna parte */
+  const sink = { add() {}, box() {} } as unknown as StaticBatch;
   for (const s of plan.solids ?? []) {
     box(s.box[0], s.box[1], 0, CEIL, s.box[2], s.box[3], wallpaper2, true);
     if (s.door) put('porta-interna', ...s.door);
@@ -407,6 +444,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
       snare: mark({ at: plan.snare }),
       phone: mark(plan.phone),
     },
+    drawers,
     secrets: Object.fromEntries(SECRET_KINDS.map((k) => [k, mark(plan.secrets[k])])) as Record<
       SecretKind,
       AptPoint

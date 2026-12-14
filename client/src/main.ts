@@ -30,6 +30,7 @@ import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { loadModels } from './assets/blender';
 import { loadPupazzo } from './assets/pupazzo';
+import { createDrawers } from './items/drawers';
 import { createCritters } from './render/critters';
 import { initAudio } from './audio/sfx';
 import { createPhysics } from './world/physics';
@@ -88,6 +89,8 @@ async function main() {
   scene.add(city.group);
   const loot = createLoot(scene, phys, city.apartments, city.isOpen);
   loot.syncOpen();
+  // comodini, scrivanie, valigie…: si frugano, e si disegnano a parte (items/drawers.ts)
+  const drawers = createDrawers(scene, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
   const life = createLife(scene, city);
@@ -131,6 +134,7 @@ async function main() {
   function openBuildings(seed: number) {
     if (!city.setNight(seed)) return;
     loot.syncOpen();
+    drawers.syncOpen();
     scene.remove(boardMap.group);
     boardMap.dispose();
     boardMap = hangMap();
@@ -185,6 +189,7 @@ async function main() {
       phys,
       city,
       loot,
+      drawers,
       net,
       lobby,
       glitch: vhs.glitch,
@@ -483,6 +488,7 @@ async function main() {
     scene,
     vhs,
     loot,
+    drawers,
     city,
     nav,
     life,

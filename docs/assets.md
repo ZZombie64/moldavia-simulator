@@ -70,6 +70,8 @@ A un `col_…` girato non si applica la rotazione, altrimenti la scatola torna d
 
 Già fatti in Blender, dentro casa: `frigo`, `fornello`, `lavello`, `vasca`, `water`, `armadio` (14 dicembre).
 
+Mobili da frugare, in Blender con le varianti `chiuso` e `aperto` (il comodino: `spento`, `acceso`, `spento-aperto`, `acceso-aperto`): `comodino`, `scrivania`, `valigia`, `toeletta`, `cassapanca`, `cassettiera`, `secretaire`, `credenza`, `mobile-tv`, `scarpiera`. Negli appartamenti non si cuociono: li disegna `items/drawers.ts`.
+
 Come funziona: `client/src/assets/blender.ts` carica tutti i `.glb` all'avvio, `models.ts` li legge. Il pupazzo ha le ossa e il
 suo caricatore, `pupazzo.ts`.
 

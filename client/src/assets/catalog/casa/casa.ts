@@ -108,16 +108,9 @@ export const CASA = defineAssets([
     name: 'Mobiletto della TV',
     cat: 'soggiorno',
     slots: { legno: C.wood },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.275, 0.275, 0.08, 0.6, -0.7, 0.7, w, { solid: true });
-      for (const z of [-0.62, 0.62]) k.block(-0.2, 0.2, 0, 0.08, z - 0.04, z + 0.04, w);
-      k.box(0.28, 0.34, 0, 0.01, 0.4, 0.02, [w[0] * 0.6, w[1] * 0.6, w[2] * 0.6], {
-        layer: 'decal',
-      });
-      for (const z of [-0.1, 0.1]) k.blob(0.29, 0.34, z, 0.02, 0.02, 0.02, C.chrome);
-      k.anchor('piano', 0, 0.6, 0);
-    },
+    // in Blender (blender/mobile-tv/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('mobile-tv'),
   },
   {
     id: 'tappeto',
@@ -465,20 +458,11 @@ export const CASA = defineAssets([
     name: 'Comodino con abat-jour',
     cat: 'camera',
     slots: { legno: C.wood, paralume: [0.85, 0.75, 0.5] },
-    variants: ['spento', 'acceso'],
+    // in Blender (blender/comodino/); si fruga: "-aperto" ha il cassetto fuori e l'anta aperta
+    variants: ['spento', 'acceso', 'spento-aperto', 'acceso-aperto'],
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.25, 0.25, 0, 0.55, -0.275, 0.275, w, { solid: true });
-      k.block(0.25, 0.26, 0.32, 0.5, -0.22, 0.22, [w[0] * 0.6, w[1] * 0.6, w[2] * 0.6], {
-        layer: 'decal',
-      });
-      k.blob(0.27, 0.41, 0, 0.02, 0.02, 0.02, C.chrome);
-      const lit = k.variant === 'acceso';
-      k.post(-0.13, 0.55, -0.17, 0.06, 0.03, [0.75, 0.62, 0.3]);
-      k.post(-0.13, 0.58, -0.17, 0.012, 0.2, [0.75, 0.62, 0.3]);
-      k.cone(-0.13, 0.72, -0.17, 0.11, 0.15, k.c.paralume!, { layer: lit ? 'glow' : 'clay' });
-      if (lit) k.light(-0.13, 0.8, -0.17, C.bulb, 0.6, 3);
-      k.anchor('piano', 0.05, 0.55, 0.1);
+      k.model('comodino');
+      if (k.variant.startsWith('acceso')) k.light(-0.13, 0.8, -0.17, C.bulb, 0.6, 3);
     },
   },
   {
@@ -494,20 +478,9 @@ export const CASA = defineAssets([
     name: 'Cassettiera con specchio',
     cat: 'camera',
     slots: { legno: C.wood },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.25, 0.25, 0, 0.9, -0.7, 0.7, w, { solid: true });
-      for (const y of [0.3, 0.6])
-        k.block(0.25, 0.26, y - 0.01, y + 0.01, -0.66, 0.66, [w[0] * 0.6, w[1] * 0.6, w[2] * 0.6], {
-          layer: 'decal',
-        });
-      for (const y of [0.15, 0.45, 0.75])
-        for (const z of [-0.35, 0.35]) k.blob(0.27, y, z, 0.022, 0.022, 0.022, C.chrome);
-      // specchio appeso al muro, con la cornice
-      k.box(-0.26, 1.45, 0, 0.02, 0.8, 0.6, C.mirror, { layer: 'glow' });
-      k.box(-0.27, 1.45, 0, 0.02, 0.88, 0.68, w);
-      k.anchor('piano', 0, 0.9, 0.3);
-    },
+    // in Blender (blender/cassettiera/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('cassettiera'),
   },
   {
     id: 'macchina-cucire',
@@ -536,27 +509,18 @@ export const CASA = defineAssets([
     name: 'Scrivania',
     cat: 'camera',
     slots: { legno: C.lightWood },
-    build(k) {
-      const w = k.c.legno!;
-      k.block(-0.32, 0.32, 0.72, 0.76, -0.6, 0.6, w, { solid: true });
-      k.block(-0.3, 0.3, 0, 0.72, 0.2, 0.58, w);
-      for (const z of [-0.56, -0.5]) k.block(-0.3, 0.3, 0, 0.72, z, z + 0.04, w);
-      for (const y of [0.25, 0.5]) k.blob(0.31, y, 0.39, 0.02, 0.02, 0.02, C.chrome);
-      k.block(-0.1, 0.1, 0.76, 0.77, -0.4, -0.1, [0.85, 0.85, 0.75], { layer: 'decal' });
-      k.anchor('piano', 0, 0.76, 0.2);
-    },
+    // in Blender (blender/scrivania/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('scrivania'),
   },
   {
     id: 'valigia',
     name: 'Valigia',
     cat: 'camera',
     slots: { pelle: [0.4, 0.3, 0.2] },
-    build(k) {
-      k.block(-0.1, 0.1, 0, 0.45, -0.32, 0.32, k.c.pelle!);
-      k.torus(0, 0.47, 0, 0.06, C.black, { rot: [Math.PI / 2, 0, 0] });
-      for (const z of [-0.2, 0.2])
-        k.block(-0.105, 0.105, 0.05, 0.4, z - 0.015, z + 0.015, [0.6, 0.5, 0.35]);
-    },
+    // in Blender (blender/valigia/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('valigia'),
   },
 
   // ---------------- bagno ----------------
@@ -638,13 +602,9 @@ export const CASA = defineAssets([
     name: 'Scarpiera con le ciabatte',
     cat: 'ingresso',
     slots: { legno: C.lightWood },
-    build(k) {
-      k.block(-0.15, 0.15, 0, 0.5, -0.4, 0.4, k.c.legno!, { solid: true });
-      for (const z of [-0.2, 0.15]) {
-        k.blob(0.28, 0.03, z, 0.13, 0.03, 0.05, [0.55, 0.2, 0.2]);
-        k.blob(0.28, 0.03, z + 0.12, 0.13, 0.03, 0.05, [0.55, 0.2, 0.2]);
-      }
-    },
+    // in Blender (blender/scarpiera/); si fruga: "aperto" è com'è dopo (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('scarpiera'),
   },
   {
     id: 'cassette-posta',

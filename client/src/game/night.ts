@@ -45,6 +45,7 @@ import {
   type ServerMessage,
   type ShotHit,
   type SecretKind,
+  type DrawerFurniture,
   type TrapKind,
   type Vec3,
   type Weapon,
@@ -54,6 +55,7 @@ import { sfx, setListener } from '../audio/sfx';
 import { createResidents } from '../npc/residents';
 import { createTraps, TRAP_NAME } from '../items/traps';
 import { createSecrets } from '../items/secrets';
+import { DRAWER_NAME, type Drawers } from '../items/drawers';
 import { createPhones } from '../items/phones';
 import { createGunFx } from '../combat/gunfx';
 import { createHud, type Skill } from './hud';
@@ -118,6 +120,8 @@ export interface NightDeps {
   phys: Physics;
   city: City;
   loot: Loot;
+  /** i mobili da frugare (vivono fuori dalla sessione, come la città) */
+  drawers: Drawers;
   net: Net;
   lobby: LobbyState;
   /** disturbo della videocamera */
@@ -277,6 +281,9 @@ export function createNight(d: NightDeps) {
   // casseforti, bauli, vetrine e tubi: serve l'attrezzo o l'abilità giusta
   const secrets = createSecrets(d.scene, d.phys, homes, net.world.lootSeed);
   if (!isDay) secrets.apply(net.world.opened);
+  // comodini, scrivanie, valigie…: si frugano a mano
+  const { drawers } = d;
+  drawers.reset(isDay ? [] : net.world.opened);
   // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
   const phones = createPhones(
     d.scene,
@@ -844,6 +851,12 @@ export function createNight(d: NightDeps) {
         break;
       case 'opened': {
         const at = secrets.open(msg.apt, msg.secret);
+        loot.onOpened(msg.apt);
+        if (at) sfx.doorOpen(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
+        break;
+      }
+      case 'rummaged': {
+        const at = drawers.open(msg.apt, msg.n);
         loot.onOpened(msg.apt);
         if (at) sfx.doorOpen(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
         break;
@@ -1462,6 +1475,7 @@ export function createNight(d: NightDeps) {
     | ({ type: 'garage' } & DeviceTarget)
     | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
     | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
+    | { type: 'drawer'; apt: string; n: number; kind: DrawerFurniture; point: THREE.Vector3 }
     | { type: 'disarm'; apt: string; n: number; kind: TrapKind; point: THREE.Vector3 }
     | { type: 'phone' | 'tie' | 'ko'; apt: string; point: THREE.Vector3 }
     | { type: 'car'; point: THREE.Vector3 }
@@ -1702,6 +1716,16 @@ export function createNight(d: NightDeps) {
             focus = { type: 'secret', apt: x.apt.id, kind: x.kind, point: x.point };
             break;
           }
+      if (!focus)
+        for (const x of drawers.closed())
+          if (
+            loot.isOpen(x.apt) &&
+            x.point.distanceToSquared(player.feet) < 4 &&
+            lookingAt(x.point, 1.6)
+          ) {
+            focus = { type: 'drawer', apt: x.apt, n: x.n, kind: x.id, point: x.point };
+            break;
+          }
     }
     if (!focus && !player.riding) {
       const g = garage.target(camera);
@@ -1781,6 +1805,14 @@ export function createNight(d: NightDeps) {
         done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
       };
     }
+    if (f?.type === 'drawer')
+      // a mano, chiunque: poco tempo e poco rumore (ma il cassetto che stride si sente)
+      return {
+        key: `${f.apt}:m${f.n}`,
+        time: () => (role === 'scassinatore' ? 0.9 : 1.4),
+        noise: 0.7,
+        done: () => net.send({ t: 'rummage', apt: f.apt, n: f.n }),
+      };
     if (f?.type === 'disarm' && canDisarm(role, gear, f.kind)) {
       const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 1.5 : 2.5;
       return {
@@ -1922,6 +1954,11 @@ export function createNight(d: NightDeps) {
               `${x.name}: needs ${TOOLS[x.tool].name.toLowerCase()} (or the ${ROLE_INFO[x.role].name})`,
             );
       }
+      case 'drawer':
+        return L(
+          `TIENI E · fruga ${DRAWER_NAME[focus.kind]()}`,
+          `HOLD E · search ${DRAWER_NAME[focus.kind]()}`,
+        );
       case 'ko':
         return L('E · stendilo da dietro', 'E · knock them out from behind');
       case 'tie':
@@ -2437,6 +2474,7 @@ export function createNight(d: NightDeps) {
       residents,
       traps,
       secrets,
+      drawers,
       phones,
       gear,
       fallMe,
