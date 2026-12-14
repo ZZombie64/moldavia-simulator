@@ -1,0 +1,168 @@
+# Davide: da dove partire
+
+Ciao Davide. Tu fai il **codice della mappa nuova**: palazzi che si possono girare, strade curve, stradine, cortili diversi.
+I modelli (lampioni, alberi, negozi…) li fa fred. Le scelte di gioco le fa Phil. Cosa vuole Phil dalla mappa è in
+[README.md](README.md): leggilo per primo, bastano dieci minuti.
+
+## 1. Preparare il PC (una volta sola)
+
+1. Dai a Phil il tuo nome utente di GitHub e accetta l'invito che ti arriva per email: il progetto è privato.
+2. Installa Git, Node e GitHub CLI, poi chiudi e riapri il terminale:
+
+   ```powershell
+   winget install Git.Git
+   winget install OpenJS.NodeJS.LTS
+   winget install GitHub.cli
+   ```
+
+3. Entra con il tuo account e scarica il progetto:
+
+   ```powershell
+   gh auth login
+   gh repo clone ZZombie64/moldavia-simulator
+   cd moldavia-simulator
+   npm install
+   copy .env.example .env
+   npm run dev
+   ```
+
+   Se PowerShell non lascia partire `npm`, scrivi `npm.cmd` al suo posto.
+
+4. Apri in due schede `http://localhost:5173/?name=Davide&auto=autista&room=prova` e
+   `http://localhost:5173/?name=Bo&auto=forte&room=prova`: se vedi il quartiere, sei a posto.
+
+Discord e le sue chiavi non ti servono: la versione vera la accende solo Phil.
+
+## 2. Cosa dire a Claude
+
+Apri la cartella del progetto con Claude Code e, la prima volta, accetta di fidarti della cartella: così parte il controllo
+prima di ogni commit. Poi incolla questo:
+
+> Sono Davide. Leggi CLAUDE.md, docs/ARCHITETTURA.md, docs/mappa/README.md, docs/mappa/davide.md e le ultime voci di
+> docs/diario. Poi fai il lavoro A di docs/mappa/davide.md, su un ramo nuovo partito da main aggiornato. Alla fine scrivi
+> il diario e apri la pull request, senza unirla.
+
+Quando la pull request è unita, apri una chat nuova e incolla lo stesso testo con il lavoro dopo (B, C…).
+
+## 3. I lavori, in ordine
+
+Uno alla volta, **un ramo e una pull request per lavoro**. Il gioco deve funzionare dopo ognuno. La pull request la unisce
+Phil. Da A a D la mappa resta quella di oggi; cambia solo con E.
+
+| Lavoro | Cosa                                                | Ramo                | La città deve restare uguale?       |
+| ------ | --------------------------------------------------- | ------------------- | ----------------------------------- |
+| A      | Palazzi scritti nei dati, con nome e numero         | `palazzi-nei-dati`  | sì, impronta identica               |
+| B      | Palazzi che si possono girare                       | `palazzi-girati`    | sì, impronta identica               |
+| C      | Asfalto, marciapiedi e lampioni lungo strade storte | `asfalto-curvo`     | a occhio sì, l'impronta può variare |
+| D      | La milizia in macchina segue l'asfalto              | `milizia-su-strada` | sì, tranne i percorsi (`paths`)     |
+| E      | La pianta nuova: strade, stradine, terreno, cortili | `pianta-nuova`      | no: **prima chiedi l'ok a Phil**    |
+| F      | Edifici da usare, chiusi, coi loro punti            | `edifici-da-usare`  | no                                  |
+| G      | Roba malmessa, una zona alla volta                  | `sporco-<zona>`     | no                                  |
+
+I negozi veri vengono dopo, quando Phil ha deciso cosa vendono.
+
+### Come si controlla che la città sia uguale
+
+```powershell
+npx tsx scripts/impronta-citta.ts prima.json
+```
+
+Lancialo su `main` appena aggiornato, **prima** di toccare il codice, e di nuovo alla fine con `dopo.json`: stampa una riga di
+numeri, e devono essere gli stessi. Dice se sono cambiati forme (`city`), urti (`cols`), percorsi (`paths`), altezze del
+terreno (`heights`), luci o mappa di carta (`map`). I due file non vanno nel commit: cancellali.
+
+### A. Palazzi scritti nei dati
+
+Oggi `layout()` in `client/src/world/city/plan.ts` tira a caso 16 palazzi, quattro per cortile, e il numero esce da una formula.
+Devono diventare un elenco, come le strade in `ROADS`.
+
+1. Fai stampare a `layout(mulberry32(CITY_SEED))` i 16 palazzi e scrivili in una tabella con **tutte le cifre**: già un
+   millimetro cambia l'impronta.
+2. A ognuno dai `id` (`a0`, `a1`, `base`…), `num` (quello che oggi dà `buildingNumber`) e `bi`, il numero interno.
+3. `bi` smette di essere la posizione nell'elenco. Oggi lo è in `city.ts` (`wings`, `planBuildings`, `isOpen`), `openTonight`,
+   `building.ts`, `mapModel.ts` e `scripts/controlla-piante.ts`.
+
+Trappole:
+
+- **I numeri a caso sono una fila sola.** `buildCity` usa lo stesso `rnd` prima per `layout` e poi per strade, palazzi e cortili.
+  `layout` ne consuma **30**: se i palazzi non li tirano più, quei 30 vanno buttati lo stesso, se no cambia tutto il resto.
+  Provato: con l'elenco al posto del caso e 30 numeri buttati l'impronta è identica.
+- **Gli appartamenti si chiamano col numero interno**: `a0-2-L` è «palazzo 0, piano 2, sinistra». Da lì escono bottino,
+  pianta di casa, serrature e sigilli salvati. I sei palazzi da svaligiare restano **0, 1, 8, 9, 12, 13**.
+- `buildingNumber(bi)` lo usano anche cartelli, mappa e soffiate: deve leggere il `num` dei dati.
+
+### B. Palazzi che si possono girare
+
+Aggiungi `yaw` ai palazzi **chiusi**, in gradi come in [`pianta.json`](pianta.json): positivo = orario visto dall'alto. In
+Three.js è al contrario: `rotation.y = -yaw * Math.PI / 180`. I palazzi che si aprono, la base e i negozi **non si girano mai**.
+
+Strada consigliata: non toccare tutti i conti di `buildBuilding`. Costruisci il palazzo dritto e centrato in zero, dentro un
+`BuildContext` che sposta e gira tutto quello che riceve: forme (`StaticBatch.add` prende già una matrice), urti (`phys.box`
+prende già una rotazione) e luci. Con `yaw` 0 usa la strada di sempre, così l'impronta non si muove.
+
+Dove si dà per scontato che i palazzi siano dritti:
+
+| File                        | Cosa cambiare                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `world/city/city.ts`        | `inBuilding`: portare il punto nel sistema del palazzo prima di confrontarlo                     |
+| `world/city/terrain.ts`     | la fascia piana attorno ai palazzi in `createHeight`, e `inside` in `buildTerrain`               |
+| `world/nav.ts`, `buildGrid` | un urto girato blocca tutto il rettangolo che lo contiene: bloccare solo le celle dentro davvero |
+| `game/mapModel.ts`          | i rettangoli dei palazzi: `rect` ha già l'ultimo parametro per girarli                           |
+
+La funzione che porta un punto nel sistema del palazzo c'è già in `scripts/pianta-citta.mjs` (`local`). Ne serve **una sola**
+nel client, usata da tutti.
+
+Prova: gira per finta un palazzo di 30°, guarda che non si passi attraverso gli spigoli, che un milite ci giri attorno senza
+fare giri larghi e che la mappa di carta lo disegni giusto. Poi rimettilo dritto e rifai l'impronta.
+
+### C. Asfalto lungo strade storte
+
+`world/city/streets.ts` disegna ancora tre viali dritti (`AXES`). Deve disegnare quello che c'è in `roadNet`
+(`world/city/roads.ts`), che sa già tutto:
+
+- `roadNet.lines[i].at(s, lato)`: il punto a `s` metri dall'inizio, spostato di lato (positivo = destra), con la direzione;
+- `roadNet.junctions`: gli incroci; `roadNet.stretches(i)`: i tratti fra un incrocio e l'altro;
+- `roadNet.fromEdge(x, z)`: quanto manca al marciapiede, negativo se sei sulla strada.
+
+L'asfalto conviene farlo come una striscia unica per strada, non a scatole: in curva resterebbero spicchi vuoti. Agli incroci
+storti serve un pezzo suo. Prova con una strada curva messa per finta in `ROADS`, poi toglila. Alla fine `AXES` sparisce.
+
+### D. Milizia sulla strada
+
+In `world/nav.ts`, `drivePath` cerca la via più corta e basta: con le curve taglia sull'erba e in mezzo ai cortili. Fai costare
+di più le celle fuori strada (`roadNet.fromEdge > 0`), **solo per le macchine**. Non vietarle: se scappi nel cortile, la milizia
+deve poterti seguire. Occhio a «tira la corda» in fondo a `gridPath`, che raddrizza il percorso e rimetterebbe il taglio.
+
+Prova: inseguimento vero in macchina, di notte, anche contromano e in un cortile. Nessuna auto deve incastrarsi.
+
+### E. La pianta nuova
+
+**Prima chiedi a Phil se la pianta gli va bene**: è ancora una proposta. Poi `pianta.json` diventa la mappa del gioco. È il
+lavoro grosso: si può dividere in più pull request, ma **si uniscono solo quando il quartiere si gira tutto**.
+
+- `HALF` passa da 160 a 190. Strade in `ROADS`, giri delle auto in `TRAFFIC`, palazzi nell'elenco del lavoro A.
+- Stradine: si guidano piano e non hanno marciapiede.
+- Terreno, cortili (`courtyards.ts`) e panchine, domino e altalena di `npc/life.ts`: ognuno nel suo posto, presi dai `luoghi` della
+  pianta. Oggi sono gli stessi quattro volte.
+- **Il garage non si muove di un centimetro**: `GARAGE_AT`, `BASE_ZONE` e `CAR_HOME` in `shared` li usa anche il server.
+
+### F e G
+
+Cosa serve a un edificio «usabile» e come si sporca la mappa è in [README.md](README.md). I modelli arrivano da fred: finché
+manca quello giusto, usane uno che c'è già o una scatola di plastilina, e segnalo nel diario.
+
+## 4. Quando consegni
+
+1. `npm run format`, `npm run typecheck`, `npm run piante`, `npm run build`.
+2. Due schede: stessa città, stesse auto, stessi palazzi aperti.
+3. Una voce nel [diario](../diario/README.md): cosa hai fatto, cosa hai provato e **cosa no**.
+4. `npm run controllo`, commit, push, pull request verso `main`. Poi avvisa Phil.
+
+## 5. Per non pestarsi i piedi
+
+- **Tuoi:** `client/src/world/city/`, `client/src/world/nav.ts`, `docs/mappa/pianta.json`.
+- **Da avvisare prima:** `npc/militia.ts`, `npc/life.ts`, `game/mapModel.ts` e tutto quello che sta in `shared/`.
+- **Di fred, non toccarli:** `blender/`, `client/src/assets/catalog/citta/` e `catalog/veicoli/`.
+- Mai lavorare direttamente su `main`, mai `git push --force`.
+- Mai `Math.random` per cose che devono vedere tutti uguali: si usa il seme.
+- Se una cosa è segnata [aperto] o non è scritta, chiedi a Phil invece di inventarla.

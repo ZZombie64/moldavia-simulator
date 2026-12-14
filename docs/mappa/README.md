@@ -3,6 +3,8 @@
 Per chi rifà il quartiere, e il suo Claude. Cosa vuole Phil, la pianta proposta, i modelli che servono e cosa non si deve
 rompere. **[deciso]** l'ha detto Phil il 14 dicembre · **[proposta]** si può cambiare · **[aperto]** chiedere a Phil.
 
+Il codice lo fa Davide: i passi spiegati uno per uno sono in [davide.md](davide.md). I modelli li fa fred: [modelli.md](modelli.md).
+
 ## In breve [deciso]
 
 1. La mappa di oggi è **troppo quadrata e simmetrica** e ha **pochi dettagli**. Quella nuova non deve ripetersi.

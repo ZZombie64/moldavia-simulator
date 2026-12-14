@@ -1,4 +1,4 @@
-// Impronta della città (vertici, urti, percorsi, quote): due uguali = la mappa non è cambiata.
+// Impronta della città (vertici, urti, percorsi, quote, mappa di carta): due uguali = la mappa non è cambiata.
 // Uso: npx tsx scripts/impronta-citta.ts uscita.json
 import { writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -66,6 +66,7 @@ const out = {
   paths: h(paths),
   heights: h(heights),
   lights: city.lights.length,
+  map: h(meshes(createMapModel(city, 2, { overlay: false }).group)),
 };
 console.log(JSON.stringify(out));
 writeFileSync(process.argv[2]!, JSON.stringify({ out, cm: cm.map(h), paths, heights }));
