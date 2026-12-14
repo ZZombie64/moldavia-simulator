@@ -85,6 +85,12 @@ export function createNav(city: City, phys: Physics) {
    */
   const carBlocked = new Uint8Array(GN * GN);
   const carTight = new Uint8Array(GN * GN);
+  /** quanto costa in più un metro in macchina: niente sull'asfalto, poco sul marciapiede, molto sull'erba */
+  const rough = new Float32Array(GN * GN);
+  const ON_WALK = 0.4;
+  const ON_GRASS = 2;
+  /** quanto fuori strada (in costo) si taglia lo stesso per andare dritti: una ventina di metri d'erba */
+  const SHORTCUT = 40;
   const cx = (x: number) => Math.max(0, Math.min(GN - 1, Math.floor((x + HALF) / CELL)));
   const wx = (i: number) => -HALF + (i + 0.5) * CELL;
   let built = false;
@@ -155,6 +161,11 @@ export function createNav(city: City, phys: Physics) {
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++) if (touches(i, j)) blocked[j * GN + i] = 1;
     });
+    for (let j = 0; j < GN; j++)
+      for (let i = 0; i < GN; i++) {
+        const d = city.plan.roads.fromEdge(wx(i), wx(j), 3);
+        rough[j * GN + i] = d > 0.5 ? ON_GRASS : d > -2 ? ON_WALK : 0;
+      }
     const R2 = 2;
     for (let j = 0; j < GN; j++)
       for (let i = 0; i < GN; i++) {
@@ -177,6 +188,20 @@ export function createNav(city: City, phys: Physics) {
     }
     return true;
   };
+  /** il costo in più di andare dritti da a a b in macchina */
+  const roughLine = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const len = a.distanceTo(b);
+    const n = Math.ceil(len / 0.5);
+    let sum = 0;
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      sum += rough[cx(a.z + (b.z - a.z) * t) * GN + cx(a.x + (b.x - a.x) * t)]!;
+    }
+    return n ? (sum * len) / n : 0;
+  };
+  /** in macchina si va dritti: niente in mezzo, e poca erba */
+  const straight = (a: THREE.Vector3, b: THREE.Vector3) =>
+    clearLine(a, b, carBlocked) && roughLine(a, b) < SHORTCUT;
   // A* con una coda a priorità (heap binario): anche i percorsi lunghi da una parte all'altra
   const heap: number[] = [];
   const fScore = new Float32Array(GN * GN);
@@ -203,9 +228,9 @@ export function createNav(city: City, phys: Physics) {
         const l = i * 2 + 1,
           r = l + 1;
         let m = i;
-        const fm = () => (m === i ? fScore[last]! : fScore[heap[m]!]!);
-        if (l < heap.length && fScore[heap[l]!]! < fm()) m = l;
-        if (r < heap.length && fScore[heap[r]!]! < fm()) m = r;
+        let low = fScore[last]!;
+        if (l < heap.length && fScore[heap[l]!]! < low) low = fScore[heap[(m = l)]!]!;
+        if (r < heap.length && fScore[heap[r]!]! < low) m = r;
         if (m === i) break;
         heap[i] = heap[m]!;
         i = m;
@@ -218,7 +243,8 @@ export function createNav(city: City, phys: Physics) {
   function gridPath(a: THREE.Vector3, b: THREE.Vector3, grid = blocked): THREE.Vector3[] {
     if (!built) buildGrid();
     const blocked = grid;
-    if (clearLine(a, b, grid)) return [b.clone()];
+    const car = grid === carBlocked;
+    if (car ? straight(a, b) : clearLine(a, b, grid)) return [b.clone()];
     let start = cx(a.z) * GN + cx(a.x);
     if (blocked[start]) {
       for (let r = 1; r < 4 && blocked[start]; r++)
@@ -233,8 +259,13 @@ export function createNav(city: City, phys: Physics) {
     from.fill(-1);
     closed.fill(0);
     heap.length = 0;
-    const h = (k: number) =>
-      Math.hypot((k % GN) - (goal % GN), Math.floor(k / GN) - Math.floor(goal / GN));
+    const [gx, gz] = [goal % GN, Math.floor(goal / GN)];
+    // Math.sqrt e non hypot: qui si passa decine di migliaia di volte, ed è molto più lento
+    const h = (k: number) => {
+      const x = (k % GN) - gx,
+        z = Math.floor(k / GN) - gz;
+      return Math.sqrt(x * x + z * z);
+    };
     g[start] = 0;
     fScore[start] = h(start);
     push(start);
@@ -261,7 +292,8 @@ export function createNav(city: City, phys: Physics) {
           const v = vz * GN + vx;
           if (blocked[v] && v !== goal) continue;
           if (dx && dz && (blocked[uz * GN + vx] || blocked[vz * GN + ux])) continue;
-          const ng = g[u]! + (dx && dz ? 1.414 : 1) * (grid === carBlocked && carTight[v] ? 2 : 1);
+          const cost = car ? (carTight[v] ? 2 : 1) + rough[v]! : 1;
+          const ng = g[u]! + (dx && dz ? 1.414 : 1) * cost;
           if (ng < g[v]!) {
             g[v] = ng;
             fScore[v] = ng + h(v) * 1.05;
@@ -276,19 +308,28 @@ export function createNav(city: City, phys: Physics) {
     for (let k = end; k !== start && k >= 0; k = from[k]!)
       cells.unshift(onGround(wx(k % GN), wx(Math.floor(k / GN))));
     if (found) cells[cells.length - 1] = b.clone();
-    // tira la corda: salta i punti intermedi quando si vede il successivo
+    // tira la corda: salta i punti intermedi quando si vede il successivo. In macchina solo se il
+    // tratto dritto non passa su più erba del percorso che salta
+    const off = [roughLine(a, cells[0]!)];
+    for (let i = 1; i < cells.length; i++)
+      off.push(off[i - 1]! + roughLine(cells[i - 1]!, cells[i]!));
     const out: THREE.Vector3[] = [];
     let cur = a;
+    let curOff = 0;
     let k = 0;
     while (k < cells.length) {
       let far = k;
       for (let j = cells.length - 1; j > k; j--)
-        if (clearLine(cur, cells[j]!, grid)) {
+        if (
+          clearLine(cur, cells[j]!, grid) &&
+          (!car || roughLine(cur, cells[j]!) <= off[j]! - curOff + 1)
+        ) {
           far = j;
           break;
         }
       out.push(cells[far]!);
       cur = cells[far]!;
+      curOff = off[far]!;
       k = far + 1;
     }
     return out;
@@ -381,7 +422,7 @@ export function createNav(city: City, phys: Physics) {
       }
       return out;
     },
-    /** percorso per una macchina (all'aperto, lontano dagli ostacoli) */
+    /** percorso per una macchina: per strada finché conviene, lontano dagli ostacoli */
     drivePath(from: THREE.Vector3, to: THREE.Vector3) {
       return gridPath(from, to, carBlocked);
     },
@@ -390,10 +431,10 @@ export function createNav(city: City, phys: Physics) {
       if (!built) buildGrid();
       return clearLine(a, b);
     },
-    /** ostacoli fra due punti all'aperto, con il margine di una macchina */
+    /** in macchina si può andare dritti? Niente in mezzo e poca erba */
     driveClear(a: THREE.Vector3, b: THREE.Vector3) {
       if (!built) buildGrid();
-      return clearLine(a, b, carBlocked);
+      return straight(a, b);
     },
     /** un punto a caso vicino a p, raggiungibile (per perlustrare) */
     wander(p: THREE.Vector3, radius: number) {
