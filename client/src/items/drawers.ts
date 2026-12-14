@@ -13,23 +13,26 @@ import type { Physics } from '../world/physics';
 // vede e si prende. Chiusi e aperti sono due varianti del modello (blender/<mobile>/).
 // Si disegnano tutti i mobili di una casa insieme: una geometria per casa, rifatta quando se ne apre uno.
 
-/** dove sta la roba dentro, a mobile aperto (davanti = +x): primo, secondo… oggetto */
+/**
+ * dove sta la roba, a mobile aperto (davanti = +x): primo, secondo… oggetto. Dev'essere in vista da chi sta
+ * in piedi lì davanti: dove il ripiano è basso e buio (mobile della TV, scarpiera) è finita per terra
+ */
 const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
   comodino: [
-    [0.3, 0.4, 0],
-    [0.12, 0.1, 0],
+    [0.3, 0.41, -0.11],
+    [0.3, 0.41, 0.11],
   ],
   scrivania: [
-    [0.32, 0.44, 0.39],
-    [0.2, 0.1, 0.39],
+    [0.32, 0.47, 0.39],
+    [0.54, 0.01, 0.42],
   ],
   valigia: [
     [0.14, 0.08, -0.12],
     [0.14, 0.08, 0.14],
   ],
   toeletta: [
-    [0.22, 0.24, -0.34],
-    [0.22, 0.46, 0.34],
+    [0.36, 0.46, 0],
+    [0.22, 0.5, -0.38],
   ],
   cassapanca: [
     [0, 0.45, -0.3],
@@ -40,20 +43,20 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.31, 0.66, 0.3],
   ],
   secretaire: [
-    [0.3, 0.34, 0],
-    [0.14, 0.1, 0],
+    [0.28, 0.38, 0.05],
+    [0.32, 0.35, -0.22],
   ],
   credenza: [
-    [0.24, 0.67, 0],
-    [0.05, 0.18, -0.46],
+    [0.28, 0.72, 0],
+    [0.34, 0.01, 0.42],
   ],
   'mobile-tv': [
-    [0.05, 0.12, -0.35],
-    [0.05, 0.12, 0.35],
+    [0.4, 0.01, -0.25],
+    [0.4, 0.01, 0.25],
   ],
   scarpiera: [
-    [0.02, 0.1, 0],
-    [0.02, 0.1, 0.2],
+    [0.56, 0.01, -0.13],
+    [0.56, 0.01, 0.13],
   ],
 };
 /** dove si guarda per frugarci (davanti al mobile, all'altezza dei cassetti) */

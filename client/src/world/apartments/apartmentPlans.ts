@@ -284,7 +284,7 @@ const anello: Plan = {
   snare: [2.0, 2.6],
   secrets: {
     cassaforte: { at: [0.5, -5.42], face: 'u+' },
-    baule: { at: [5.7, -5.5], face: 'v+' },
+    baule: { at: [5.63, -5.5], face: 'v+' },
     vetrina: { at: [6.55, -2.15], face: 'u-' },
     tubi: { at: [0.31, -3.3], face: 'u+' },
   },
