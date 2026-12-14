@@ -6,7 +6,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir: '..', // .env nella root del monorepo
-    build: { chunkSizeWarningLimit: 1000 }, // three.js da solo pesa ~600 kB
+    build: {
+      chunkSizeWarningLimit: 1000, // three.js da solo pesa ~600 kB
+      // i modelli piccoli restano file: dentro Discord un indirizzo data: può essere bloccato
+      assetsInlineLimit: (file) => (file.endsWith('.glb') ? false : undefined),
+    },
     server: {
       port: 5173,
       // il tunnel (cloudflared) espone Vite: Discord lo carica in iframe da lì
