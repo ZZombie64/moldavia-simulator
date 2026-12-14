@@ -2271,7 +2271,9 @@ export function createNight(d: NightDeps) {
       }
       if (player.riding && !isDay) {
         // il motore si sente; il clacson e le botte svegliano il palazzo
-        if (mySeat === 0) makeNoise(dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5));
+        // il motore si sente: le marmitte rifatte di più (carParts)
+        if (mySeat === 0)
+          makeNoise(dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5) * car.stats.noise);
       }
       if (car.honks !== seenHonks) {
         seenHonks = car.honks;

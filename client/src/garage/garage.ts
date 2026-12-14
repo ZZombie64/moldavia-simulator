@@ -1,5 +1,14 @@
 import * as THREE from 'three';
-import { paintOf, type ClientMessage, type GangState, type GarageState } from '@game/shared';
+import {
+  carPartsOf,
+  hasMattress,
+  NO_PARTS,
+  type CarParts,
+  paintOf,
+  type ClientMessage,
+  type GangState,
+  type GarageState,
+} from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { GangCar } from '../vehicles/car';
 import type { Physics } from '../world/physics';
@@ -28,6 +37,10 @@ export class Garage {
   private state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
   private day = true;
   private paint: number | null = null;
+  private mattress = true;
+  private parts: CarParts = NO_PARTS;
+  private partsKey = '';
+  private money = 0;
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
   private readonly lift: CarLift;
@@ -52,6 +65,10 @@ export class Garage {
       act,
       state: () => this.state,
       paint: () => this.paint ?? 0,
+      mattress: () => this.mattress,
+      parts: () => this.parts,
+      money: () => this.money,
+      car: this.car,
     });
   }
 
@@ -74,6 +91,22 @@ export class Garage {
   /** la banda o la fase sono cambiate */
   setGang(gang: GangState, day: boolean) {
     this.day = day;
+    this.money = gang.money;
+    const bed = hasMattress(gang);
+    if (bed !== this.mattress) {
+      this.mattress = bed;
+      this.car.setMattress(bed);
+      this.workshop.refresh();
+    }
+    // i pezzi: si confrontano per contenuto, lo stato arriva nuovo a ogni cambio
+    const parts = carPartsOf(gang);
+    const key = JSON.stringify(parts);
+    if (key !== this.partsKey) {
+      this.partsKey = key;
+      this.parts = parts;
+      this.car.setParts(parts);
+      this.workshop.refresh();
+    }
     const paint = paintOf(gang);
     if (paint === this.paint) return;
     // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo

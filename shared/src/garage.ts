@@ -48,12 +48,22 @@ export type GarageAction =
   | { do: 'shutter'; open: boolean }
   | { do: 'light'; on: boolean }
   | { do: 'radio'; station: number }
-  /** vernice nuova: indice in CAR_PAINTS */
-  | { do: 'paint'; paint: number };
+  /** vernice nuova: indice in CAR_PAINTS (mai la 0: è la macchina scassata, non si sceglie) */
+  | { do: 'paint'; paint: number }
+  /** il materasso sul tetto: c'è o no */
+  | { do: 'mattress'; on: boolean }
+  /** un pezzo (CAR_PARTS): se non è della banda si compra, poi si monta */
+  | { do: 'part'; id: string }
+  /** toglie un pezzo della scocca (spoiler, minigonne…); i posti a livelli tornano di serie con 'part' */
+  | { do: 'unpart'; slot: string };
 
-/** Vernici della macchina della banda; la 0 è quella con cui la si trova. */
+/**
+ * Vernici della macchina della banda. La 0 è com'è all'inizio: scassata, arrugginita, la portiera di un altro
+ * colore; non si sceglie, e verniciandola di un altro colore diventa bella (docs/auto/README.md). Il colore salvato
+ * è la posizione nella lista: quelli nuovi vanno in fondo, o le bande che esistono già cambiano colore.
+ */
 export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
-  tl({ name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] }, { name: 'Factory beige' }),
+  tl({ name: 'Scassata', color: [0.74, 0.7, 0.6] }, { name: 'Wrecked' }),
   tl({ name: 'Bianco latte', color: [0.88, 0.88, 0.85] }, { name: 'Milk white' }),
   tl({ name: 'Rosso ciliegia', color: [0.55, 0.1, 0.1] }, { name: 'Cherry red' }),
   tl({ name: 'Arancio cantiere', color: [0.85, 0.42, 0.1] }, { name: 'Roadworks orange' }),
@@ -63,9 +73,14 @@ export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
   tl({ name: 'Blu notte', color: [0.1, 0.15, 0.36] }, { name: 'Midnight blue' }),
   tl({ name: 'Viola vinaccia', color: [0.32, 0.12, 0.3] }, { name: 'Wine purple' }),
   tl({ name: 'Nero funerale', color: [0.1, 0.1, 0.11] }, { name: 'Funeral black' }),
+  tl({ name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] }, { name: 'Factory beige' }),
 ];
 export const paintOf = (gang: { carPaint?: number }) =>
   CAR_PAINTS[gang.carPaint ?? 0] ? (gang.carPaint ?? 0) : 0;
+/** ancora com'era all'inizio: ruggine, ammaccature, portiera spaiata */
+export const isWrecked = (gang: { carPaint?: number }) => paintOf(gang) === 0;
+/** il materasso è sul tetto (le bande salvate prima non hanno il campo: ce l'hanno) */
+export const hasMattress = (gang: { carMattress?: boolean }) => gang.carMattress !== false;
 
 /** quaternione della macchina sul ponte: muso verso il portone (sud) o verso il fondo (nord) */
 export function liftRotation(rot: CarState['rot']): CarState['rot'] {
