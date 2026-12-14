@@ -229,6 +229,10 @@ da vedere, non dà allarmi. Suoni: uccelli e traffico di giorno, grilli di notte
 angurie, cisterna del kvas, fermate del filobus, orti di girasoli, copertoni dipinti a fiori, ringhiere,
 campana col gesso, siepi.
 
+**Mappa nuova** [deciso da Phil, 14 dicembre; pianta e dettagli: proposta; non ancora nel gioco]: quella di oggi è troppo quadrata,
+simmetrica e povera di dettagli. Se ne fa una irregolare e un po' più grande, con edifici da usare per i negozi, stradine
+malmesse fino ai portoni e niente di lindo. Pianta, modelli e ordine dei lavori: `docs/mappa/README.md`.
+
 **Case più sparse** [deciso da Phil]: gli isolati del prototipo sono passati da 100 a 140 m (viali a ±140,
 città di ~320 m) e i palazzi stanno più lontani fra loro, con cortili più grandi e più alberi. La base e il
 posto della macchina si sono spostati con il loro isolato.
