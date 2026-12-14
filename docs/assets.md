@@ -210,8 +210,8 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
 | Albero (tondo o pioppo)                                                              | `albero`                                               | 🔁                              |
 | Cespuglio                                                                            | `cespuglio`                                            | 🆕                              |
-| Panchina                                                                             | `panchina`                                             | 🆕                              |
-| Cassonetto                                                                           | `cassonetto`                                           | 🆕                              |
+| Panchina (sana, asse mancante, cemento, ribaltata), Blender                          | `panchina`                                             | 🔁 Blender                      |
+| Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                           | 🔁 Blender                      |
 | Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                      |
 | Lampione                                                                             | `lampione`                                             | 🆕                              |
 | Cabina del telefono                                                                  | `cabina-telefono`                                      | 🆕                              |
@@ -219,7 +219,8 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Cassetta di frutta (angurie, pomodori…)                                              | `cassetta-frutta`                                      | 🆕                              |
 | Banco del mercato con tendone                                                        | `banco-mercato`                                        | 🆕                              |
 | Siepe                                                                                | `siepe`                                                | 🔁                              |
-| Lampione del viale (acceso, rotto)                                                   | `lampione`                                             | 🔁                              |
+| Lampione del viale (acceso, rotto, storto), Blender                                  | `lampione`                                             | 🔁 Blender                      |
+| Lampione da cortile (palla, cappello, spento, senza testa), Blender                  | `lampione-cortile`                                     | 🆕 Blender                      |
 | Pali dei fili del filobus                                                            | `portale-filobus`                                      | 🔁                              |
 | Chiosco                                                                              | `chiosco`                                              | 🔁                              |
 | Fermata del filobus                                                                  | `fermata-filobus`                                      | 🔁                              |

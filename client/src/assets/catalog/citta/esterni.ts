@@ -194,45 +194,18 @@ export const ESTERNI = defineAssets([
     name: 'Panchina',
     cat: 'strada',
     slots: { assi: [0.35, 0.5, 0.3] },
-    build(k) {
-      for (const z of [-0.8, 0.8]) {
-        k.block(-0.2, 0.2, 0, 0.42, z - 0.05, z + 0.05, C.concrete);
-        k.block(-0.25, -0.2, 0.42, 0.85, z - 0.03, z + 0.03, C.metal);
-      }
-      for (let i = 0; i < 3; i++)
-        k.block(-0.2 + i * 0.14, -0.09 + i * 0.14, 0.42, 0.46, -1.0, 1.0, k.c.assi!, {
-          solid: i === 1,
-        });
-      for (let i = 0; i < 2; i++)
-        k.block(-0.25, -0.21, 0.55 + i * 0.18, 0.68 + i * 0.18, -1.0, 1.0, k.c.assi!);
-    },
+    // in Blender (blender/panchina/); le assi prendono il colore «assi»
+    variants: ['sana', 'asse-mancante', 'cemento', 'ribaltata'],
+    build: (k) => k.model('panchina'),
   },
   {
     id: 'cassonetto',
     name: 'Cassonetto',
     cat: 'strada',
     slots: { colore: [0.3, 0.38, 0.3] },
-    build(k) {
-      k.block(-0.55, 0.55, 0.15, 1.15, -0.8, 0.8, k.c.colore!, { solid: true });
-      k.block(
-        -0.6,
-        0.6,
-        1.15,
-        1.22,
-        -0.85,
-        0.85,
-        [k.c.colore![0] * 0.8, k.c.colore![1] * 0.8, k.c.colore![2] * 0.8],
-        {
-          rot: [0, 0, 0.08],
-        },
-      );
-      for (const x of [-0.4, 0.4])
-        for (const z of [-0.65, 0.65])
-          k.cyl(x, 0.08, z, 0.08, 0.06, C.black, { rot: [Math.PI / 2, 0, 0] });
-      k.block(0.55, 0.56, 0.6, 0.9, -0.4, 0.2, C.rust, { layer: 'decal' });
-      // il sacco che non ci stava
-      k.blob(0.1, 1.3, 0.3, 0.3, 0.2, 0.3, [0.12, 0.12, 0.12]);
-    },
+    // in Blender (blender/cassonetto/); il coperchio è un pezzo a parte (tag "coperchio") col perno sulla cerniera
+    variants: ['chiuso', 'aperto', 'bruciato', 'senza-ruota'],
+    build: (k) => k.model('cassonetto'),
   },
   {
     id: 'cabina-telefono',

@@ -10,6 +10,8 @@ import { LEAVES } from './esterni';
 const DARK_WINDOW: RGB = [0.05, 0.06, 0.09];
 const LIT_WINDOW: RGB = [1.0, 0.72, 0.38];
 const SODIUM: RGB = [1.0, 0.55, 0.15];
+/** le lampade dei cortili: più bianche e più deboli di quelle del viale */
+const COURT_LAMP: RGB = [1.0, 0.78, 0.5];
 const RED: RGB = [0.6, 0.2, 0.15];
 const BLUE: RGB = [0.2, 0.3, 0.55];
 const YELLOW: RGB = [0.75, 0.6, 0.2];
@@ -439,15 +441,24 @@ export const CITTA = defineAssets([
     id: 'lampione',
     name: 'Lampione del viale',
     cat: 'strada',
-    variants: ['acceso', 'rotto'],
+    // in Blender (blender/lampione/); la luce vera si accende qui, sul punto «luce» della testa
+    variants: ['acceso', 'rotto', 'storto'],
     build(k) {
-      k.box(0, 3.5, 0, 0.2, 7, 0.2, C.metal, { solid: true });
-      k.box(0.8, 7, 0, 1.6, 0.12, 0.12, C.metal);
-      if (k.variant === 'rotto') k.box(1.5, 6.9, 0, 0.5, 0.2, 0.5, C.metal);
-      else {
-        k.box(1.5, 6.9, 0, 0.5, 0.2, 0.5, [1, 0.7, 0.35], { layer: 'glow' });
-        k.light(1.5, 6.7, 0, SODIUM, 2.8, 22);
-      }
+      k.model('lampione');
+      const at = k.anchors.find((a) => a.name === 'luce');
+      if (at && k.variant !== 'rotto') k.light(...at.pos, SODIUM, 2.8, 22);
+    },
+  },
+  {
+    id: 'lampione-cortile',
+    name: 'Lampione da cortile',
+    cat: 'strada',
+    // in Blender (blender/lampione-cortile/): palla di vetro e cappello di lamiera si accendono, gli altri no
+    variants: ['palla', 'cappello', 'spento', 'senza-testa'],
+    build(k) {
+      k.model('lampione-cortile');
+      const at = k.anchors.find((a) => a.name === 'luce');
+      if (at) k.light(...at.pos, COURT_LAMP, 1.6, 12);
     },
   },
   {
