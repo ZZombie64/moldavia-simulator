@@ -93,6 +93,9 @@ ruolo si vedono ma non si aprono: lo dice la scritta.
 | 2       | furgone                                   | molto spazio, 5 posti, si sente arrivare                                   |
 | 3       | camion                                    | traslochi interi, difficile da parcheggiare e da nascondere                |
 
+**Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
+Non c'è ancora nel gioco. [aperto]: come lo ottiene, quanto corre e quanto rumore fa, se può portare un compagno o della roba.
+
 ### Base [deciso]
 
 **Si parte e si nasce nel garage** [deciso], con la saracinesca sul cortile. Dentro: la **lavagna con la
@@ -440,7 +443,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 
 ### Ruoli: tutti fanno tutto, il ruolo dà solo bonus [deciso]
 
-Nessuna azione è esclusiva di un ruolo. Ogni giocatore sceglie un ruolo a inizio notte (o settimana [aperto]).
+Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (vedi «Mezzi»). Ogni giocatore sceglie un ruolo a inizio notte (o settimana [aperto]).
 
 | Ruolo            | Bonus                                                                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
