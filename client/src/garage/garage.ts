@@ -1,0 +1,125 @@
+import * as THREE from 'three';
+import { paintOf, type ClientMessage, type GangState, type GarageState } from '@game/shared';
+import { sfx } from '../audio/sfx';
+import type { GangCar } from '../vehicles/car';
+import type { Physics } from '../world/physics';
+import { CarLift } from './carLift';
+import { CeilingLights } from './ceilingLights';
+import type { Act, Device } from './device';
+import { GarageRadio } from './garageRadio';
+import { Shutter } from './shutter';
+import { Workshop } from './workshop';
+
+/** da quanto lontano si arriva ai comandi (m) */
+const REACH = 1.9;
+
+/** un comando e il punto che si sta guardando */
+export interface DeviceTarget {
+  device: Device;
+  point: THREE.Vector3;
+}
+
+/**
+ * Il garage vivo: tiene insieme ponte, saracinesca, lampade, radio e officina. È l'unica porta: main.ts lo crea
+ * e gli passa lo stato del server, night.ts gli chiede cosa si sta guardando. I pezzi non si conoscono fra loro.
+ */
+export class Garage {
+  readonly workshop: Workshop;
+  private state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
+  private day = true;
+  private paint: number | null = null;
+  private clockSkew = 0;
+  private send: (m: ClientMessage) => void = () => {};
+  private readonly lift: CarLift;
+  private readonly shutter: Shutter;
+  private readonly lamps: CeilingLights;
+  private readonly radio: GarageRadio;
+  private readonly devices: Device[];
+
+  constructor(
+    scene: THREE.Scene,
+    phys: Physics,
+    camera: THREE.PerspectiveCamera,
+    private readonly car: GangCar,
+  ) {
+    const act: Act = (action) => this.send({ t: 'garage', action });
+    this.lift = new CarLift(scene, phys, act);
+    this.shutter = new Shutter(scene, phys, act);
+    this.lamps = new CeilingLights(scene, act);
+    this.radio = new GarageRadio(act);
+    this.devices = [this.lift, this.shutter, this.lamps, this.radio];
+    this.workshop = new Workshop(camera, {
+      act,
+      state: () => this.state,
+      paint: () => this.paint ?? 0,
+    });
+  }
+
+  attach(send: (m: ClientMessage) => void) {
+    this.send = send;
+  }
+
+  get lights() {
+    return this.lamps.lights;
+  }
+
+  /** lo snapshot del server */
+  apply(state: GarageState, now: number) {
+    const liftChanged = state.up !== this.state.up;
+    this.state = state;
+    this.clockSkew = now - Date.now();
+    if (liftChanged) this.workshop.refresh();
+  }
+
+  /** la banda o la fase sono cambiate */
+  setGang(gang: GangState, day: boolean) {
+    this.day = day;
+    const paint = paintOf(gang);
+    if (paint === this.paint) return;
+    // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo
+    if (this.paint !== null) sfx.spray(this.car.position.toArray());
+    this.paint = paint;
+    this.car.setPaint(paint);
+    this.workshop.refresh();
+  }
+
+  /** il comando che si sta guardando da vicino, quello più al centro */
+  target(camera: THREE.Camera): DeviceTarget | null {
+    const eye = camera.getWorldPosition(new THREE.Vector3());
+    const dir = camera.getWorldDirection(new THREE.Vector3());
+    const to = new THREE.Vector3();
+    let best = 0.9;
+    let found: DeviceTarget | null = null;
+    for (const device of this.devices)
+      for (const point of device.points) {
+        const dist = to.copy(point).sub(eye).length();
+        const dot = to.divideScalar(dist).dot(dir);
+        if (dist > REACH || dot < best) continue;
+        best = dot;
+        found = { device, point };
+      }
+    return found;
+  }
+
+  prompt(device: Device) {
+    return device.prompt(this.state, this.day);
+  }
+
+  use(device: Device) {
+    return device.use(this.state, this.day);
+  }
+
+  /** prima della fisica del fotogramma: il ponte e la macchina si muovono insieme */
+  update(dt: number) {
+    this.lift.update(dt, this.state);
+    this.car.raised = this.lift.height;
+    this.shutter.update(dt, this.state);
+    this.lamps.update(dt, this.state);
+    this.radio.update(this.state, () => Date.now() + this.clockSkew);
+  }
+
+  /** dopo il giocatore: se l'officina è aperta la videocamera è sua */
+  updateCamera(dt: number) {
+    this.workshop.update(dt, this.lift.height);
+  }
+}

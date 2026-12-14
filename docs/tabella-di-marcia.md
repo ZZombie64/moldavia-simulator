@@ -1,0 +1,39 @@
+# Tabella di marcia
+
+Cosa si fa, in che ordine e chi ci lavora. Le regole del gioco restano in `docs/design.md`; qui c'è solo l'ordine dei
+lavori. **[deciso]** confermato da Phil · **[proposta]** da confermare. L'ordine delle tappe è [proposta].
+
+Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatta nella stessa pull request.
+
+## Adesso, in parallelo
+
+| Lavoro                                  | Chi             | File suoi                                                                                 |
+| --------------------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| Nuovo modello del personaggio           | l'altra persona | `assets/catalog/persone/`, `characters/`                                                  |
+| Garage nuovo (ramo `garage`), **fatto** | Phil            | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
+
+**Dove i due lavori si toccano.** Meglio avvisarsi prima di cambiare uno di questi:
+
+- `items/wardrobe.ts`: l'armadio sta nel garage ma mostra il pupazzo e gli mette i vestiti.
+- `vehicles/car.ts`: i compagni seduti in macchina usano il pupazzo seduto.
+- `characters/ragdoll.ts`: cadute e corpi lanciati contano sui pezzi del pupazzo. Se cambiano pezzi o proporzioni, va
+  riprovato.
+- Lo Zio Tolea sta nel garage ma è una persona: il modello lo cambia chi rifà il personaggio, il posto chi fa il garage.
+
+## Poi
+
+| #   | Tappa                                                                       | Perché qui                                                           | Stato                                                        |
+| --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1   | **Upgrade della macchina** nella scheda vuota dell'officina                 | il ponte e il pannello ci sono già                                   | [deciso] che ci saranno; quali pezzi e prezzi: [aperto]      |
+| 2   | **Negozi in città, di giorno**: le cose non si comprano più tutte alla base | dà un motivo per girare di giorno, e i pezzi dell'auto vengono da lì | [deciso] l'idea; quali negozi, dove e cosa vendono: [aperto] |
+| 3   | **Debito col boss**: settimana di 5 notti, rata che cresce                  | dà uno scopo a ogni notte; oggi i soldi servono solo a comprare      | [deciso] nel design, non c'è nel codice                      |
+| 4   | **Prova in 5 dentro Discord** e numeri da tarare                            | quasi tutti i numeri sono un primo tentativo                         | da fare                                                      |
+| 5   | **Garage che cresce**: più spazio, lavagna con più soffiate                 | dà qualcosa da comprare dopo i primi gradi                           | [deciso] nel design, da fare                                 |
+| 6   | **Mezzi**: slittino o carrello, poi furgone                                 | l'officina adesso c'è                                                | [deciso] nel design, c'è solo la berlina                     |
+| 7   | **Secondo quartiere** (tier 2) e contatti migliori                          | serve un mezzo per arrivarci                                         | [deciso] nel design, da fare                                 |
+
+## Lavori sul codice
+
+L'elenco e l'ordine stanno in `docs/ARCHITETTURA.md`, «Struttura e dipendenze». In breve: `room.ts`, poi `night.ts`, poi
+`militia.ts`, uno per volta e mai mentre qualcuno ci sta lavorando. A parte: far controllare al server velocità e muri,
+perché oggi il movimento lo decide il client. Va bene fra amici, non se il gioco si apre ad altri.

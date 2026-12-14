@@ -4,7 +4,8 @@ import { stampAsset } from '../../assets';
 import { clayDecal, clayMaterial } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
 import { balconyLook, type ApartmentInfo } from '../apartments/apartment';
-import { buildGarage } from './base';
+import { buildGarage } from '../garage/interior';
+import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, type BuildContext } from '../context';
@@ -137,11 +138,7 @@ export function buildCity(seed: number, phys: Physics): City {
     BLOCKS.forEach((cz, j) => buildCourtyard(ctx, cx, cz, i * BLOCKS.length + j, rnd)),
   );
 
-  buildGarage(
-    inner,
-    buildings.find((b) => b.base)!,
-    rnd,
-  );
+  buildGarage(inner);
   const inBuilding = (x: number, z: number) =>
     buildings.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.3 && Math.abs(z - b.z) < b.d / 2 + 0.3);
   const stalls = buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
@@ -209,25 +206,18 @@ export function buildCity(seed: number, phys: Physics): City {
 
   // si parte nella base della banda, nel palazzo del cortile di partenza
   const start = buildings.find((b) => b.base)!;
-  const spawnsLocal: [number, number][] = [
-    [-27, 1.6],
-    [-25.5, 2.4],
-    [-24, 1.6],
-    [-26.6, 3.6],
-    [-24.4, 3.6],
-  ];
   return {
     group,
     lights: ctx.lights,
     apartments,
-    spawns: spawnsLocal.map(([x, z]) => new THREE.Vector3(start.x + x, 0, start.z + z)),
+    spawns: SPAWNS.map(([x, z]) => toWorld(x, 0, z)),
     spawnYaw: Math.PI,
     focus: new THREE.Vector3(start.x - 15, 6, start.z + start.d / 2),
-    stashPoint: new THREE.Vector3(start.x - 28.3, 1.0, start.z - 5.2),
-    boardPoint: new THREE.Vector3(start.x - 29.6, 1.5, start.z),
-    shopPoint: new THREE.Vector3(start.x - 22.6, 1.05, start.z),
-    boardCenter: new THREE.Vector3(start.x - 29.57, 1.6, start.z),
-    wardrobePoint: new THREE.Vector3(start.x - 28.8, 1.2, start.z - 3.3),
+    stashPoint: toWorld(...POINTS.stash),
+    boardPoint: toWorld(...POINTS.board),
+    shopPoint: toWorld(...POINTS.shop),
+    boardCenter: toWorld(...POINTS.boardCenter),
+    wardrobePoint: toWorld(...POINTS.wardrobe),
     plan: {
       half: HALF,
       roads: ROADS,

@@ -930,7 +930,7 @@ body.bags #crosshair {
 }
 
 /* armadio del garage: lista dei vestiti a destra, il pupazzo si vede a sinistra */
-#wardrobe {
+:is(#wardrobe, #workshop) {
   position: fixed;
   right: 6%;
   top: 50%;
@@ -943,35 +943,35 @@ body.bags #crosshair {
   box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45);
   z-index: 20;
 }
-#wardrobe.hidden {
+:is(#wardrobe, #workshop).hidden {
   display: none;
 }
-#wardrobe h2 {
+:is(#wardrobe, #workshop) h2 {
   margin: 0;
   letter-spacing: 0.2em;
 }
-#wardrobe .sub,
-#wardrobe .foot {
+:is(#wardrobe, #workshop) .sub,
+:is(#wardrobe, #workshop) .foot {
   font-size: 12px;
   opacity: 0.7;
   margin: 4px 0 12px;
 }
-#wardrobe .row {
+:is(#wardrobe, #workshop) .row {
   display: grid;
   grid-template-columns: 90px 28px 1fr 28px;
   align-items: center;
   gap: 6px;
   margin: 8px 0;
 }
-#wardrobe .lbl {
+:is(#wardrobe, #workshop) .lbl {
   font-size: 12px;
   text-transform: uppercase;
 }
-#wardrobe .val {
+:is(#wardrobe, #workshop) .val {
   text-align: center;
   font-weight: bold;
 }
-#wardrobe button {
+:is(#wardrobe, #workshop) button {
   font: inherit;
   font-size: 18px;
   background: #2a2420;
@@ -982,38 +982,38 @@ body.bags #crosshair {
 }
 
 /* l'armadio come negozio: schede, cartellini, prezzi */
-#wardrobe .tabs {
+:is(#wardrobe, #workshop) .tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin-bottom: 10px;
 }
-#wardrobe .tabs button {
+:is(#wardrobe, #workshop) .tabs button {
   font-size: 12px;
   background: transparent;
   color: inherit;
   border-bottom: 3px solid rgba(42, 36, 32, 0.25);
 }
-#wardrobe .tabs button.on {
+:is(#wardrobe, #workshop) .tabs button.on {
   border-color: #9c2f22;
   font-weight: bold;
 }
-#wardrobe .body {
+:is(#wardrobe, #workshop) .body {
   height: min(380px, 52vh);
   overflow-y: auto;
   scrollbar-width: thin;
 }
-#wardrobe .row {
+:is(#wardrobe, #workshop) .row {
   grid-template-columns: 76px 24px 1fr 24px 74px;
 }
-#wardrobe .row .val {
+:is(#wardrobe, #workshop) .row .val {
   font-size: 14px;
 }
-#wardrobe p.lbl {
+:is(#wardrobe, #workshop) p.lbl {
   margin: 10px 0 4px;
   font-weight: bold;
 }
-#wardrobe .card {
+:is(#wardrobe, #workshop) .card {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1022,46 +1022,69 @@ body.bags #crosshair {
   margin: 4px 0;
   border: 1px dashed rgba(42, 36, 32, 0.4);
 }
-#wardrobe .card.on {
+:is(#wardrobe, #workshop) .card.on {
   border-style: solid;
   background: rgba(60, 110, 60, 0.16);
 }
-#wardrobe .card.off {
+:is(#wardrobe, #workshop) .card.off {
   opacity: 0.45;
 }
-#wardrobe .card b {
+:is(#wardrobe, #workshop) .card b {
   font-size: 14px;
 }
-#wardrobe .card small {
+:is(#wardrobe, #workshop) .card small {
   display: block;
   font-size: 11px;
   opacity: 0.75;
 }
-#wardrobe button.buy {
+:is(#wardrobe, #workshop) button.buy {
   font-size: 13px;
   font-weight: bold;
   padding: 0 8px;
   white-space: nowrap;
   background: #9c2f22;
 }
-#wardrobe button.buy:disabled {
+:is(#wardrobe, #workshop) button.buy:disabled {
   opacity: 0.35;
   cursor: default;
 }
-#wardrobe i {
+:is(#wardrobe, #workshop) i {
   font-size: 11px;
   font-style: normal;
   white-space: nowrap;
 }
-#wardrobe i.have {
+:is(#wardrobe, #workshop) i.have {
   color: #2f6b35;
   font-weight: bold;
 }
-#wardrobe i.lock {
+:is(#wardrobe, #workshop) i.lock {
   opacity: 0.65;
   white-space: normal;
   text-align: right;
   max-width: 120px;
+}
+
+/* officina: due schede, campioni di vernice, il bottone del ponte */
+#workshop .tabs {
+  grid-template-columns: 1fr 1fr;
+}
+#workshop .card b {
+  flex: 1;
+}
+#workshop .swatch {
+  width: 34px;
+  height: 22px;
+  border: 2px solid #2a2420;
+}
+#workshop .empty {
+  margin: 120px 0;
+  text-align: center;
+  opacity: 0.6;
+}
+#workshop .wide {
+  width: 100%;
+  height: 34px;
+  margin-top: 10px;
 }
 
 /* la cassetta: il riproduttore di YouTube in un angolo, e il foglietto dove si incolla il link */

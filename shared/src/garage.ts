@@ -1,0 +1,98 @@
+import type { CarState, Vec3 } from './index';
+
+// Il garage della banda: dove sta, il ponte che solleva la macchina, la saracinesca, la luce, la radio e le
+// vernici. Qui ci sono misure, stato e controlli uguali per client e server; le regole le applica
+// server/src/garage.ts, quello che si vede e si tocca sta in client/src/garage/.
+
+/** centro del palazzo del garage nel mondo: le misure «locali» partono da qui (x est, z sud) */
+export const GARAGE_AT = { x: -70, z: 24 };
+
+/** Il ponte: una pedana in fila col portone. Misure: mezza larghezza (x) e mezza lunghezza (z). */
+export const LIFT = {
+  x: GARAGE_AT.x - 25.5,
+  z: GARAGE_AT.z - 1.6,
+  hx: 1.05,
+  hz: 2.2,
+  /** spessore della pedana: a ponte giù la macchina sta già più in alto di così */
+  deck: 0.1,
+  /** di quanto sale (m), e in quanti secondi */
+  travel: 1.1,
+  seconds: 3.5,
+};
+
+/** Il portone: centro, mezza luce, altezza della saracinesca. */
+export const GARAGE_DOOR = {
+  x: GARAGE_AT.x - 25.5,
+  z: GARAGE_AT.z + 5.85,
+  half: 1.6,
+  height: 2.3,
+};
+
+/** Stato del garage, deciso dal server e uguale per tutti (viaggia con lo snapshot). */
+export interface GarageState {
+  /** il ponte sta salendo o è su */
+  up: boolean;
+  /** quanto è salito: 0 a terra, 1 tutto su */
+  height: number;
+  /** saracinesca alzata */
+  open: boolean;
+  light: boolean;
+  /** radio sul frigo: 0 spenta, poi le stazioni dell'autoradio */
+  radio: number;
+}
+
+/** Quello che si può fare nel garage. */
+export type GarageAction =
+  | { do: 'lift'; up: boolean }
+  | { do: 'shutter'; open: boolean }
+  | { do: 'light'; on: boolean }
+  | { do: 'radio'; station: number }
+  /** vernice nuova: indice in CAR_PAINTS */
+  | { do: 'paint'; paint: number };
+
+/** Vernici della macchina della banda; la 0 è quella con cui la si trova. */
+export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
+  { name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] },
+  { name: 'Bianco latte', color: [0.88, 0.88, 0.85] },
+  { name: 'Rosso ciliegia', color: [0.55, 0.1, 0.1] },
+  { name: 'Arancio cantiere', color: [0.85, 0.42, 0.1] },
+  { name: 'Giallo taxi', color: [0.88, 0.7, 0.14] },
+  { name: 'Verde bottiglia', color: [0.12, 0.34, 0.2] },
+  { name: 'Azzurro cucina', color: [0.42, 0.63, 0.72] },
+  { name: 'Blu notte', color: [0.1, 0.15, 0.36] },
+  { name: 'Viola vinaccia', color: [0.32, 0.12, 0.3] },
+  { name: 'Nero funerale', color: [0.1, 0.1, 0.11] },
+];
+export const paintOf = (gang: { carPaint?: number }) =>
+  CAR_PAINTS[gang.carPaint ?? 0] ? (gang.carPaint ?? 0) : 0;
+
+/** quaternione della macchina sul ponte: muso verso il portone (sud) o verso il fondo (nord) */
+export function liftRotation(rot: CarState['rot']): CarState['rot'] {
+  const h = (carForward(rot)[1] > 0 ? -1 : 1) * (Math.PI / 4);
+  return [0, Math.sin(h), 0, Math.cos(h)];
+}
+
+/** verso del muso (x, z) e quanto la macchina è dritta (1 = sulle ruote) */
+function carForward([x, y, z, w]: CarState['rot']): [number, number, number] {
+  return [1 - 2 * (y * y + z * z), 2 * (x * z - w * y), 1 - 2 * (x * x + z * z)];
+}
+
+/** La macchina è sul ponte, abbastanza dritta da sollevarla? Di manica larga: poi si centra da sola. */
+export function carOnLift(car: Pick<CarState, 'pos' | 'rot'>) {
+  const [, fz, up] = carForward(car.rot);
+  return (
+    Math.abs(car.pos[0] - LIFT.x) < 1 &&
+    Math.abs(car.pos[2] - LIFT.z) < 1.3 &&
+    Math.abs(fz) > 0.88 &&
+    up > 0.95
+  );
+}
+
+/** qualcuno sul ponte, o così vicino che ci resterebbe sotto? */
+export const nearLift = (p: Vec3) =>
+  Math.abs(p[0] - LIFT.x) < LIFT.hx + 0.3 && Math.abs(p[2] - LIFT.z) < LIFT.hz + 0.3;
+
+/** nel passaggio della saracinesca? (margin: mezzo ingombro di chi ci sta) */
+export const inDoorway = (p: Vec3, margin: number) =>
+  Math.abs(p[0] - GARAGE_DOOR.x) < GARAGE_DOOR.half + margin &&
+  Math.abs(p[2] - GARAGE_DOOR.z) < margin;

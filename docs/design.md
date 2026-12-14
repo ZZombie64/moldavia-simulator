@@ -98,7 +98,19 @@ ruolo si vedono ma non si aprono: lo dice la scritta.
 **Si parte e si nasce nel garage** [deciso], con la saracinesca sul cortile. Dentro: la **lavagna con la
 mappa del quartiere** e i punti d'interesse (garage, portoni aperti, chiosco, soffiate cerchiate in rosso,
 compagni) [deciso], dove si scelgono i ruoli e si esce; il **bancone dello Zio Tolea, il ricettatore**, dove si
-compra per la banda [deciso]; banco da lavoro, macchina da rottamare, divano, frigo [proposta].
+compra per la banda [deciso]; banco da lavoro, divano, frigo [proposta].
+
+Deciso da Phil il 14 dicembre:
+
+- **Tre zone:** officina in fondo, negozio dello Zio Tolea a est (lui e il bancone restano uguali), covo col divano
+  vicino al portone. La macchina da rottamare non c'è più: al suo posto la macchina della banda.
+- **Ponte dell'officina:** la macchina sta sul ponte; usandolo si solleva e si apre l'officina, dove si cambia
+  **colore**. La scheda **upgrade** c'è ma è vuota, per ora.
+- **Cose da usare**, uguali per tutti: saracinesca, interruttore della luce, radio.
+- **Più avanti:** non si compra tutto alla base; di giorno ci sono posti e negozi in città dove prendere le cose.
+
+Dettagli [proposta]: verniciare è gratis, dieci colori; ponte e officina solo di giorno, con la macchina vuota e nessuno
+accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare.
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
@@ -110,7 +122,7 @@ più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si
 
 ### La macchina della banda [deciso: guidabile con fisica; tutto il resto: proposta]
 
-Una berlina scassata (portiera di un altro colore, materasso legato sul tetto) parcheggiata davanti al garage,
+Una berlina scassata (portiera di un altro colore, materasso legato sul tetto) sul ponte dentro al garage,
 per ora disponibile da subito: è il livello 1 dei mezzi, anticipato. Quattro posti: chi sale per primo guida.
 Fisica a raggi di Rapier: sospensioni, trazione dietro, freno a mano che fa derapare, si sbatte e ci si ribalta
 (R raddrizza). La simula il client di chi guida, il server tiene i posti; per gli altri è un corpo che segue gli

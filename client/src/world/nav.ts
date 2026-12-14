@@ -66,7 +66,7 @@ export function createNav(city: City, phys: Physics) {
   }
   const bo = add(city.baseDoor.out.x, 0, city.baseDoor.out.z, true);
   const bi = add(city.baseDoor.in.x, 0, city.baseDoor.in.z);
-  const bc = add(city.baseDoor.in.x - 1, 0, city.baseDoor.in.z - 4);
+  const bc = add(city.baseDoor.in.x - 1, 0, city.baseDoor.in.z - 2);
   link(bo, bi);
   link(bi, bc);
 

@@ -18,6 +18,7 @@ import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
 import { createGangCar } from './vehicles/car';
+import { Garage } from './garage/garage';
 import { setDaylight, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
@@ -83,6 +84,7 @@ async function main() {
   const toldWalker = new Map<number, number>();
   const car = createGangCar(scene, phys);
   loot.setTrunk(car.ground);
+  const garage = new Garage(scene, phys, camera, car);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -167,6 +169,7 @@ async function main() {
       phase,
       openPanel,
       car,
+      garage,
       street,
     });
     critters.visible = phase === 'night';
@@ -266,6 +269,7 @@ async function main() {
     }
     const n = net;
     car.attach(n.selfId, n.send);
+    garage.attach(n.send);
     const onLobby = (lobby: LobbyState) => {
       if (AUTO && lobby.phase === 'lobby') {
         const me = lobby.players.find((p) => p.id === n.selfId);
@@ -280,6 +284,7 @@ async function main() {
           setTimeout(() => n.send({ t: 'start' }), 300);
       }
       const want = lobby.phase === 'night' ? 'night' : 'day';
+      garage.setGang(lobby.gang, want === 'day');
       // appena finita una notte: il resoconto sopra al garage
       if (lobby.lastNight && lobby.lastNight.at > seenSummary) {
         seenSummary = lobby.lastNight.at;
@@ -303,6 +308,7 @@ async function main() {
     n.on((msg) => {
       if (msg.t === 'snapshot') {
         car.apply(msg.car, msg.players, msg.now);
+        garage.apply(msg.garage, msg.now);
         life.setClock(msg.now);
       }
       if (msg.t === 'walker') street.runOver(msg.i, new THREE.Vector3(...msg.push));
@@ -325,7 +331,7 @@ async function main() {
   // le luci dentro i palazzi restano accese anche di giorno; i lampioni no
   const indoor = new Set(city.lights.filter((l) => city.inBuilding(l.pos.x, l.pos.z)));
   const lightScale = (l: PointLight) =>
-    city.darkLights.has(l) ? 0 : indoor.has(l) ? 1 : sky.night;
+    city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lights.includes(l) ? 1 : sky.night;
 
   const camPos = new THREE.Vector3();
   let exposure = 1;
@@ -336,6 +342,7 @@ async function main() {
     last = now;
     const t = now / 1000;
     tickClay(t);
+    garage.update(dt);
     if (game) {
       game.update(dt, t);
       // esposizione: dentro i palazzi di giorno la luce è più bassa (non ci sono ombre)
@@ -407,7 +414,8 @@ async function main() {
       camera.position.distanceTo(car.position) < 1.6
     )
       sky.smoke(car.smoke);
-    const lights = game ? [...city.lights, ...game.lights, car.light] : city.lights;
+    const fixed = [...city.lights, ...garage.lights.filter((l) => l.col.x > 0)];
+    const lights = game ? [...fixed, ...game.lights, car.light] : fixed;
     updateLights(
       lights.filter((l) => lightScale(l) > 0.02),
       camera.position,
@@ -431,6 +439,7 @@ async function main() {
     street,
     sky,
     car,
+    garage,
     phys,
     /**
      * per i test con la scheda nascosta (niente requestAnimationFrame): n fotogrammi da 1/60 s.

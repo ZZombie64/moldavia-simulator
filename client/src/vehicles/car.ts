@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   CAR_GEARS,
   CAR_HOME,
+  CAR_PAINTS,
   CAR_SEATS,
   RADIO_STATIONS,
   RADIO_TAPE,
@@ -104,15 +105,31 @@ const ROLL = 170;
 const ANTIROLL = [7000, 4500];
 const SEND_MS = 50;
 
+/** la carrozzeria dalla libreria, di una delle vernici */
+const bodyModel = (paint: number) =>
+  assetMesh('berlina', {
+    variant: 'banda',
+    colors: { carrozzeria: (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!).color },
+  });
+
 /** la carrozzeria viene dalla libreria (berlina, variante "banda"), centrata come il corpo fisico */
 function buildBody() {
-  const m = assetMesh('berlina', { variant: 'banda' });
+  const m = bodyModel(0);
   m.group.position.y = -BODY_Y;
   const g = new THREE.Group();
   g.add(m.group);
   const t = m.tags;
+  // i pezzi da riverniciare: presi adesso, prima che ci si attacchino specchietti e roba del baule
+  const painted = meshesOf(m.group);
   return {
     g,
+    /** stessa carrozzeria, altri colori: si copiano solo quelli, i pezzi restano dove sono */
+    setPaint(paint: number) {
+      const fresh = meshesOf(bodyModel(paint).group);
+      painted.forEach((mesh, i) => {
+        mesh.geometry.setAttribute('color', fresh[i]!.geometry.getAttribute('color'));
+      });
+    },
     /** il modello, con l'origine a terra: ci si attacca la roba nel baule */
     ground: m.group,
     anchors: m.anchors,
@@ -130,6 +147,12 @@ function buildBody() {
   };
 }
 
+function meshesOf(root: THREE.Object3D) {
+  const list: THREE.Mesh[] = [];
+  root.traverse((o) => o instanceof THREE.Mesh && list.push(o));
+  return list;
+}
+
 export type GangCar = ReturnType<typeof createGangCar>;
 
 export function createGangCar(scene: THREE.Scene, phys: Physics) {
@@ -137,6 +160,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const root = new THREE.Group();
   const {
     g: bodyObj,
+    setPaint,
     ground,
     anchors,
     lamps,
@@ -268,7 +292,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     });
   }
   const [hx, hy, hz] = CAR_HOME.pos;
-  makeBody(false, { x: hx, y: hy, z: hz }, { x: 0, y: 0, z: 0, w: 1 });
+  const [rx, ry, rz, rw] = CAR_HOME.rot;
+  makeBody(false, { x: hx, y: hy, z: hz }, { x: rx, y: ry, z: rz, w: rw });
 
   // ---- stato
   let selfId = '';
@@ -277,10 +302,13 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let driving = false;
   const target = {
     pos: new THREE.Vector3(hx, hy, hz),
-    rot: new THREE.Quaternion(),
+    rot: new THREE.Quaternion(rx, ry, rz, rw),
     vel: new THREE.Vector3(),
     t: 0,
   };
+  /** di quanto la alza il ponte del garage (solo da ferma e vuota), e quanto se n'è già applicato */
+  let raised = 0;
+  let lifted = 0;
   let remoteThrottle = 0;
   let remoteSteer = 0;
   let lastHorn = false;
@@ -518,7 +546,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       body,
     );
     const floor = below ? p.y + 1 - below.toi : 0;
-    body.setTranslation({ x: p.x, y: floor + CAR_HOME.pos[1] + 0.25, z: p.z }, true);
+    body.setTranslation({ x: p.x, y: floor + BODY_Y + 0.28, z: p.z }, true);
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -586,6 +614,13 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const k = -mass * 0.8;
       body.applyImpulse({ x: push.x * k, y: 0, z: push.z * k }, true);
       body.applyTorqueImpulse({ x: 0, y: (Math.random() - 0.5) * mass * 4, z: 0 }, true);
+    },
+    setPaint,
+    set raised(m: number) {
+      raised = m;
+    },
+    get raised() {
+      return raised;
     },
     /** quante volte si è suonato il clacson / sbattuto (per il rumore della notte) */
     get honks() {
@@ -802,6 +837,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         // segue lo snapshot, un po' avanti con la velocità (gli snapshot arrivano 20 volte al secondo)
         const age = Math.min(0.15, (performance.now() - target.t) / 1000);
         const p = pos();
+        p.y -= lifted;
         const goal = target.pos.clone().addScaledVector(target.vel, age);
         // riportata a casa all'alba: ci compare, non attraversa il quartiere travolgendo tutti
         if (p.distanceTo(goal) > 10) {
@@ -810,6 +846,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           body.setRotation(target.rot, true);
         }
         p.lerp(goal, Math.min(1, dt * 12));
+        lifted = raised;
+        p.y += lifted;
         const r = quat().slerp(target.rot, Math.min(1, dt * 12));
         body.setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z });
         body.setNextKinematicRotation({ x: r.x, y: r.y, z: r.z, w: r.w });

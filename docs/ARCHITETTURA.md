@@ -51,12 +51,14 @@ shared/  i tipi dei messaggi e tutto ciò che deve valere uguale dai due lati
 | `index.ts`    | messaggi di rete, stato del mondo, ruoli, tempi, cauzioni            |
 | `gear.ts`     | attrezzi, borse, armi, vestiti, gradi, prezzi, chi può aprire cosa   |
 | `items.ts`    | oggetti da rubare, trappole, `rollApartment` (cosa c'è in ogni casa) |
+| `garage.ts`   | ponte, saracinesca, vernici: misure, stato e azioni                  |
 | `rng.ts`      | numeri a caso ripetibili                                             |
 
 | `server/src/` | Cosa c'è                                                                  |
 | ------------- | ------------------------------------------------------------------------- |
 | `index.ts`    | HTTP e WebSocket: riceve i messaggi, ne controlla la forma, chiama `Room` |
 | `room.ts`     | la partita: giorno, notte, porte, roba, allarme, abitanti, corpi, arresti |
+| `garage.ts`   | le regole del garage (classe `Garage`, non conosce `Room`)                |
 | `gangs.ts`    | i salvataggi delle bande (`server/data/gangs.json`)                       |
 | `tapes.ts`    | le cassette caricate per l'autoradio                                      |
 | `discord.ts`  | accesso con Discord                                                       |
@@ -72,6 +74,7 @@ shared/  i tipi dei messaggi e tutto ciò che deve valere uguale dai due lati
 | chi prende un mio colpo                              | il mio client, che manda `shot`; le conseguenze le dà il server   |
 | un corpo lanciato                                    | chi lancia guarda dove finisce (`landed`), gli altri si allineano |
 | giro degli abitanti, vita del quartiere              | funzioni dell'orologio del server: ogni client calcola lo stesso  |
+| ponte, vernice, saracinesca, luce e radio del garage | il server; i client mandano `garage`                              |
 | città, bottino, serrature, trappole                  | generati da un seme, uguali per tutti                             |
 
 Da qui la regola: se una cosa si deve vedere uguale su tutti gli schermi, o viene dal seme e dall'orologio, o passa dal
@@ -87,6 +90,58 @@ Quasi ogni file esporta una funzione `createQualcosa(dipendenze)` che restituisc
 azione. Le dipendenze si passano da fuori; niente stato globale. In testa a quasi ogni file c'è un commento che spiega
 cosa fa: leggilo prima del codice.
 
+## Struttura e dipendenze
+
+Le cartelle stanno a strati: un file può usare quelli sotto di sé, mai quelli sopra.
+
+```text
+main.ts, ui/                      avvio, menu
+   ↓
+game/                             la sessione: mette insieme tutti gli altri
+   ↓
+garage/  items/  npc/  combat/    le parti del gioco
+   ↓
+characters/  vehicles/            chi si muove
+   ↓
+world/  audio/                    luoghi, fisica, suoni
+   ↓
+assets/ → render/                 modelli, poi come si disegnano
+   ↓
+shared/                           tipi, misure e regole comuni
+```
+
+**Codice nuovo: una cartella per argomento, una classe per cosa che ha uno stato.** L'esempio da copiare è `garage/`:
+
+| File                                                             | Compito                                                                       |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `shared/src/garage.ts`                                           | stato, azioni, misure e condizioni, uguali dai due lati                       |
+| `server/src/garage.ts`                                           | classe `Garage`: le regole. Chiede alla stanza solo ciò che è in `GarageHost` |
+| `client/src/garage/garage.ts`                                    | classe `Garage`: l'unica porta, la usano `main.ts` e `night.ts`               |
+| `garage/device.ts`                                               | `Device`: un comando che si guarda e si usa con E                             |
+| `garage/{carLift,shutter,ceilingLights,garageRadio,workshop}.ts` | una classe a testa; non si conoscono fra loro                                 |
+| `world/garage/layout.ts`                                         | dove sta ogni cosa: le misure si scrivono solo qui                            |
+| `world/garage/interior.ts`                                       | l'arredo fermo, una funzione per zona                                         |
+
+Le regole che rende visibili:
+
+- le dipendenze entrano dal costruttore (o dalla funzione `create…`), e se sono tante hanno un tipo loro;
+- chi sta sopra chiama, chi sta sotto risponde con un valore o una funzione ricevuta: niente import all'indietro;
+- `night.ts` conosce una porta sola per argomento, non i pezzi dentro;
+- un comando nuovo del garage = una classe che implementa `Device`, aggiunta all'elenco in `garage.ts`.
+
+Le funzioni `create…` che ci sono già vanno bene così: si convertono solo quando si spezza quel file per altri motivi.
+Oggi questi import vanno ancora contro il verso, e non ne vanno aggiunti altri: `assets/` usa `world/batch`,
+`world/context` e `world/physics`; `audio/tape.ts` e `tapeFile.ts` usano `ui/` e `net/`; `characters/` prende `ui/settings`
+e `items/itemModels`. Nello strato delle parti del gioco il verso è `items/` → `npc/` → `combat/`.
+
+**Come ci si arriva**, un ramo per riga e mai mentre un altro lavora su quel file:
+
+1. garage (fatto: è il modello);
+2. `server/src/room.ts`: macchina, corpi e abitanti in classi come `Garage`;
+3. `game/night.ts`: radio e cassette, sigarette, armi, ognuna nella sua cartella;
+4. `npc/militia.ts`: intelligenza, macchina e animazioni in tre file;
+5. `world/batch` e `world/context` sotto `render/`, così `assets/` non guarda più in su.
+
 ## Dove metto…
 
 | Voglio aggiungere…              | Dove                                                                                                                         |
@@ -94,6 +149,8 @@ cosa fa: leggilo prima del codice.
 | un modello                      | `assets/catalog/<argomento>/`, poi la riga in `docs/assets.md`; si controlla in galleria                                     |
 | un oggetto da rubare            | `ITEMS` in `shared/src/items.ts` e il modello `bottino-<tipo>` in `catalog/oggetti/`                                         |
 | un attrezzo, una borsa, prezzi  | `shared/src/gear.ts`; il negozio è `items/wardrobe.ts`                                                                       |
+| un comando nel garage           | una classe `Device` in `garage/`, il posto in `world/garage/layout.ts`, la regola in `server/src/garage.ts`                  |
+| una vernice                     | `CAR_PAINTS` in `shared/src/garage.ts`, in fondo all'elenco                                                                  |
 | una trappola                    | `TrapKind` e probabilità in `items.ts`, effetto in `items/traps.ts`, regole in `room.ts`                                     |
 | una pianta di appartamento      | `world/apartments/apartmentPlans2.ts`, poi `npm run piante`                                                                  |
 | un mobile sparso nelle case     | modello in `catalog/casa/arredi.ts`, piazzamento in `world/apartments/furnish.ts`                                            |
