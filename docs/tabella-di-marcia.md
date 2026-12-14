@@ -34,7 +34,8 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 | 4   | **Prova in 5 dentro Discord** e numeri da tarare                                                               | quasi tutti i numeri sono un primo tentativo                         | da fare                                                                                  |
 | 5   | **Garage che cresce**: più spazio, lavagna con più soffiate                                                    | dà qualcosa da comprare dopo i primi gradi                           | [deciso] nel design, da fare                                                             |
 | 6   | **Mezzi**: slittino o carrello, poi furgone                                                                    | l'officina adesso c'è                                                | [deciso] nel design, c'è solo la berlina                                                 |
-| 7   | **Secondo quartiere** (tier 2) e contatti migliori                                                             | serve un mezzo per arrivarci                                         | [deciso] nel design, da fare                                                             |
+| 7   | **Motorino di Fred**: un mezzo suo, lo guida solo chi ha il ruolo Fred                                         | dà a Fred qualcosa che gli altri non hanno                           | [deciso] l'idea; come si ottiene, quanto corre, se porta un passeggero: [aperto]         |
+| 8   | **Secondo quartiere** (tier 2) e contatti migliori                                                             | serve un mezzo per arrivarci                                         | [deciso] nel design, da fare                                                             |
 
 ## Lavori sul codice
 
