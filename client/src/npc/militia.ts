@@ -676,7 +676,23 @@ export function createMilitia(d: MilitiaDeps) {
       next = dv.path[0];
     }
     const aim = next ?? goal;
-    const want = Math.atan2(-(aim.x - c.pos.x), -(aim.z - c.pos.z));
+    let want = Math.atan2(-(aim.x - c.pos.x), -(aim.z - c.pos.z));
+    // macchine e filobus davanti al muso: se si muovono li lascia passare, se sono fermi li scansa
+    let slow = Infinity;
+    for (const v of RIDES) {
+      if (!v.shown) continue;
+      const [rx, rz] = [v.pose.x - c.pos.x, v.pose.z - c.pos.z];
+      const ahead = -rx * Math.sin(c.yaw) - rz * Math.cos(c.yaw) - (v.bus ? 3.4 : 0);
+      // positivo: sta alla sua destra
+      const right = rx * Math.cos(c.yaw) - rz * Math.sin(c.yaw);
+      if (ahead < 0 || ahead > 6 + Math.abs(dv.speed) || Math.abs(right) > (v.bus ? 4 : 2.6))
+        continue;
+      if (v.rate > 0.15) slow = Math.min(slow, ahead < 7 ? 0 : 5);
+      else {
+        want += (right > 0 ? 1 : -1) * (ahead < 9 ? 0.6 : 0.25);
+        slow = Math.min(slow, 4);
+      }
+    }
     const dy = wrapAngle(want - c.yaw);
     // sterza come una macchina: più va piano, meno gira
     const turn = 1.9 * Math.min(1, Math.abs(dv.speed) / 4 + 0.1);
@@ -687,15 +703,7 @@ export function createMilitia(d: MilitiaDeps) {
     if (gap < 6.5) sp = Math.min(sp, gap < 5 ? -1 : 0);
     // chi deve fermarsi frena in tempo
     if (dv.why === 'arrive') sp = Math.min(sp, 2 + c.pos.distanceTo(goal) * 0.7);
-    // una macchina o un filobus davanti al muso: rallenta e gli gira dietro, non ci passa dentro
-    for (const v of RIDES) {
-      if (!v.shown) continue;
-      const [rx, rz] = [v.pose.x - c.pos.x, v.pose.z - c.pos.z];
-      const ahead = -rx * Math.sin(c.yaw) - rz * Math.cos(c.yaw) - (v.bus ? 3.4 : 0);
-      const aside = Math.abs(rx * Math.cos(c.yaw) - rz * Math.sin(c.yaw));
-      if (ahead < 0 || ahead > 5 + Math.abs(dv.speed) || aside > (v.bus ? 4 : 2.4)) continue;
-      sp = Math.min(sp, ahead < 6 ? 1 : 5);
-    }
+    sp = Math.min(sp, slow);
     if (dv.reverseT > 0) {
       dv.reverseT -= dt;
       sp = -4;

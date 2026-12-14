@@ -21,6 +21,8 @@
 - **Provato:** controllo della pianta, tipi, 76 case; 1120 camminate su strade e marciapiedi, fosso e passerelle; percorsi a
   piedi e in macchina verso ogni portone; traffico simulato (strade libere e ostacoli fermi); pattuglia fino ai palazzi
   aperti e ritorno; nel gioco: mercato, cortili, lavagna e un giro in macchina sul viale, di giorno.
+- **Pattuglia e traffico:** si ferma dietro a chi si muove e scansa chi è fermo. In 12 chiamate simulate ai palazzi 5, 10 e 19
+  arriva in 17–20 s e se ne va; in una ha sfiorato una macchina per un decimo di secondo.
 - **Non provato:** due schede insieme, una notte intera nel gioco, un inseguimento vero, dentro Discord e su un PC lento.
 - **Da sapere:** la fisica costa circa 1 ms in più a fotogramma (4,5 invece di 3,4: ci sono 900 urti in più). Una macchina
   abbandonata in mezzo alla corsia la blocca: nessuno sorpassa. Dopo più blocchi insieme due mezzi possono toccarsi un
