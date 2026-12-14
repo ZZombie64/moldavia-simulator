@@ -212,6 +212,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Cespuglio                                                                            | `cespuglio`                                            | 🆕                              |
 | Panchina                                                                             | `panchina`                                             | 🆕                              |
 | Cassonetto                                                                           | `cassonetto`                                           | 🆕                              |
+| Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                      |
 | Lampione                                                                             | `lampione`                                             | 🆕                              |
 | Cabina del telefono                                                                  | `cabina-telefono`                                      | 🆕                              |
 | Copertone dipinto con fiori                                                          | `copertone-fiori`                                      | 🆕                              |

@@ -182,6 +182,14 @@ export const ESTERNI = defineAssets([
     },
   },
   {
+    id: 'cestino',
+    name: 'Cestino dei rifiuti',
+    cat: 'strada',
+    // fatto in Blender (blender/cestino/); il secchio di ferro è un pezzo a parte (tag "secchio"), col perno sul palo
+    variants: ['cemento', 'ferro', 'bruciato', 'traboccante'],
+    build: (k) => k.model('cestino'),
+  },
+  {
     id: 'panchina',
     name: 'Panchina',
     cat: 'strada',
