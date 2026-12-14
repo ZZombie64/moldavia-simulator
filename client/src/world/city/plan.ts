@@ -1,9 +1,12 @@
 import { hashSeed, mulberry32 } from '@game/shared';
 import type { RGB } from '../../render/clay';
-import { RoadNet, type P2, type Road } from './roads';
+import raw from './pianta.json';
+import { Line, RoadNet, type P2, type Road } from './roads';
 import type { Bldg } from './stairwell';
 
-// La pianta del quartiere: misure, viali, isolati, palazzi. Solo numeri, niente geometria.
+// La pianta del quartiere: misure, strade, palazzi, luoghi. Solo numeri, niente geometria. Le posizioni
+// stanno in pianta.json: per spostare qualcosa si cambia lì e si lancia `node scripts/pianta-citta.mjs`,
+// che controlla la pianta e la ridisegna.
 
 export type Side = 'n' | 's' | 'e' | 'w';
 
@@ -21,9 +24,9 @@ export interface BaseSpan {
 }
 
 export interface Building extends Bldg {
-  /** nome nei dati: `a<bi>` i palazzi, `base` quello della banda, `g<bi>` i garage in fila */
+  /** nome nei dati, quello di pianta.json: `a<bi>` i palazzi che si aprono, `base` quello della banda */
   id: string;
-  /** il numero scritto sui muri e sulla mappa, da 1 a 12; 0 per i garage, che non ne hanno */
+  /** il numero scritto sui muri e sulla mappa; 0 per chi non ne ha (garage, negozi, casette) */
   num: number;
   /**
    * numero interno, fisso: da qui gli id degli appartamenti (`a0-2-L`), quindi bottino, piante,
@@ -31,12 +34,17 @@ export interface Building extends Bldg {
    */
   bi: number;
   /**
-   * di quanto è girato, in gradi come in docs/mappa/pianta.json: positivo = orario visto dall'alto.
-   * Solo i palazzi chiusi e i garage: quelli che si aprono e la base non si girano mai
+   * di quanto è girato, in gradi come in pianta.json: positivo = orario visto dall'alto.
+   * Chi ha un interno (i palazzi che si aprono, la base, i negozi) non si gira mai
    */
   yaw?: number;
   side: Side;
   garage?: boolean;
+  /** non è un palazzo: lo costruisce world/city/small.ts */
+  small?: 'negozio' | 'speciale' | 'casetta';
+  /** quante porte ha un negozio, e come si chiama il posto */
+  doors?: number;
+  name?: string;
   /** com'è la facciata: vedi world/city/building.ts */
   style?: FacadeStyle;
   /** colore delle fasce, del tetto, dei dettagli */
@@ -58,289 +66,146 @@ export const GRASS: RGB = [0.36, 0.42, 0.2];
 export const DIRT: RGB = [0.42, 0.34, 0.24];
 export const ASPHALT: RGB = [0.2, 0.2, 0.21];
 export const SIDEWALK: RGB = [0.48, 0.47, 0.44];
-// isolati larghi 140 m: palazzi più sparsi, cortili più grandi, più strada da fare a piedi
-/** i viali di adesso sono tutti dritti, tre per verso */
-const AXES = [-140, 0, 140];
-export const HALF = 160;
-export const BLOCKS = [-70, 70];
-/** Le strade: chi ci guida, ci cammina o le segna sulla mappa le chiede a `roadNet`, mai ad AXES. */
-const ROADS: Road[] = AXES.flatMap((r, i) => [
-  {
-    id: `est-ovest-${i}`,
-    p: [
-      [-HALF, r],
-      [HALF, r],
-    ],
-    w: 10,
-    walk: 2.5,
-    trolley: r === 0,
-  },
-  {
-    id: `nord-sud-${i}`,
-    p: [
-      [r, -HALF],
-      [r, HALF],
-    ],
-    w: 10,
-    walk: 2.5,
-  },
-]);
-export const roadNet = new RoadNet(ROADS, HALF);
-/** I giri delle macchine di passaggio: da un'uscita a un'altra. Il viale del filobus è dei filobus. */
-export const TRAFFIC: [P2, P2][] = ROADS.filter((r) => !r.trolley).map((r) => [
-  r.p[0]!,
-  r.p[r.p.length - 1]!,
-]);
 
+/** come è scritta pianta.json */
+interface Pianta {
+  half: number;
+  strade: { id: string; w: number; marciapiede: number; terra?: boolean; p: P2[] }[];
+  stradine: { id: string; w: number; terra?: boolean; p: P2[] }[];
+  edifici: {
+    id: string;
+    num?: number;
+    tipo: 'base' | 'apribile' | 'chiuso' | 'torre' | 'negozio' | 'speciale' | 'box' | 'casetta';
+    nome?: string;
+    x: number;
+    z: number;
+    w: number;
+    d: number;
+    piani: number;
+    lato: Side;
+    yaw?: number;
+    /** dove sta il portone lungo la facciata, dal centro */
+    porta?: number;
+    porte?: number;
+  }[];
+  luoghi: { nome: string; x: number; z: number; w: number; d: number; tipo: PlaceKind }[];
+  linee: { nome: string; tipo: 'acqua' | 'tubi' | 'sentiero'; w: number; p: P2[] }[];
+}
+export type PlaceKind = 'piazza' | 'cortile' | 'alberi' | 'campo' | 'cantiere';
+const PIANTA = raw as unknown as Pianta;
+
+/** mezzo lato del quartiere */
+export const HALF = PIANTA.half;
+/** Le strade e le stradine: chi ci guida, ci cammina o le segna sulla mappa le chiede a `roadNet`. */
+const ROADS: Road[] = [
+  ...PIANTA.strade.map((r) => ({
+    id: r.id,
+    p: r.p,
+    w: r.w,
+    walk: r.marciapiede,
+    dirt: r.terra,
+    trolley: r.id === 'viale',
+  })),
+  ...PIANTA.stradine.map((r) => ({ id: r.id, p: r.p, w: r.w, walk: 0, dirt: r.terra, lane: true })),
+];
+export const roadNet = new RoadNet(ROADS, HALF);
 /**
- * I palazzi del quartiere, quattro per isolato: due lunghi a nord e a sud del cortile, una torre su un
- * fianco e i garage in fila sull'altro. Erano tirati a caso dal seme della città: questi sono gli
- * stessi, scritti con tutte le cifre (già un millimetro cambia la città).
- * `open`: indice dell'ingresso con la scala vera, nei palazzi che certe notti si aprono (openTonight).
- * Nell'isolato della banda nessuno si apre: non si ruba ai vicini di casa, si attraversa la strada.
- * Le piante delle case (apartmentPlans.ts) sono disegnate per palazzi profondi 12 m.
+ * I giri del traffico di passaggio: da un'uscita a un'altra, toccando questi punti della rete. Così
+ * ogni strada grande ha qualcuno che ci passa; le stradine no.
  */
-export const BUILDINGS: readonly Building[] = [
-  // isolato di nord-ovest
-  {
-    id: 'a0',
-    num: 1,
-    bi: 0,
-    x: -74.40908629633486,
-    z: -116,
-    w: 54,
-    d: 12,
-    floors: 5,
-    side: 's',
-    color: [0.76, 0.7, 0.62],
-    open: 1,
-    accent: [0.34, 0.5, 0.6],
-    style: 'mosaico',
-  },
-  {
-    id: 'a1',
-    num: 2,
-    bi: 1,
-    x: -68.73633079975843,
-    z: -21,
-    w: 42,
-    d: 12,
-    floors: 9,
-    side: 's',
-    color: [0.68, 0.69, 0.7],
-    open: 1,
-    accent: [0.66, 0.42, 0.28],
-    style: 'fasce',
-  },
-  {
-    id: 'a2',
-    num: 3,
-    bi: 2,
-    x: -24,
-    z: -67.426440495532,
-    w: 14,
-    d: 30,
-    floors: 9,
-    side: 'w',
-    color: [0.76, 0.7, 0.62],
-    accent: [0.42, 0.54, 0.4],
-    style: 'pannelli',
-  },
-  {
-    id: 'g3',
-    num: 0,
-    bi: 3,
-    x: -122,
-    z: -70,
-    w: 4,
-    d: 36,
-    floors: 0,
-    side: 'e',
-    color: [0.45, 0.42, 0.38],
-    garage: true,
-    accent: [0.72, 0.58, 0.3],
-  },
-  // isolato di sud-ovest, quello della banda
-  {
-    id: 'base',
-    num: 7,
-    bi: 4,
-    x: -70,
-    z: 24,
-    w: 60,
-    d: 12,
-    floors: 5,
-    side: 's',
-    color: [0.74, 0.72, 0.66],
-    base: { x0: -30, x1: -21, door: -25.5 },
-    accent: [0.66, 0.42, 0.28],
-    style: 'fasce',
-  },
-  {
-    id: 'a5',
-    num: 8,
-    bi: 5,
-    x: -69.44074363447726,
-    z: 119,
-    w: 60,
-    d: 12,
-    floors: 5,
-    side: 'n',
-    color: [0.68, 0.69, 0.7],
-    accent: [0.42, 0.54, 0.4],
-    style: 'pannelli',
-  },
-  {
-    id: 'a6',
-    num: 9,
-    bi: 6,
-    x: -116,
-    z: 64.296551104635,
-    w: 14,
-    d: 30,
-    floors: 9,
-    side: 'e',
-    color: [0.66, 0.5, 0.38],
-    accent: [0.72, 0.58, 0.3],
-    style: 'mattoni',
-  },
-  {
-    id: 'g7',
-    num: 0,
-    bi: 7,
-    x: -18,
-    z: 70,
-    w: 4,
-    d: 36,
-    floors: 0,
-    side: 'w',
-    color: [0.45, 0.42, 0.38],
-    garage: true,
-    accent: [0.34, 0.5, 0.6],
-  },
-  // isolato di nord-est
-  {
-    id: 'a8',
-    num: 4,
-    bi: 8,
-    x: 65.14032849762589,
-    z: -116,
-    w: 66,
-    d: 12,
-    floors: 5,
-    side: 's',
-    color: [0.76, 0.7, 0.62],
-    open: 1,
-    accent: [0.42, 0.54, 0.4],
-    style: 'pannelli',
-  },
-  {
-    id: 'a9',
-    num: 5,
-    bi: 9,
-    x: 68.99640824925154,
-    z: -21,
-    w: 60,
-    d: 12,
-    floors: 5,
-    side: 's',
-    color: [0.6, 0.38, 0.29],
-    open: 1,
-    accent: [0.72, 0.58, 0.3],
-    style: 'mattoni',
-  },
-  {
-    id: 'a10',
-    num: 6,
-    bi: 10,
-    x: 24,
-    z: -74.7775164260529,
-    w: 14,
-    d: 30,
-    floors: 9,
-    side: 'e',
-    color: [0.68, 0.69, 0.7],
-    accent: [0.34, 0.5, 0.6],
-    style: 'mosaico',
-  },
-  {
-    id: 'g11',
-    num: 0,
-    bi: 11,
-    x: 122,
-    z: -70,
-    w: 4,
-    d: 36,
-    floors: 0,
-    side: 'w',
-    color: [0.45, 0.42, 0.38],
-    garage: true,
-    accent: [0.66, 0.42, 0.28],
-  },
-  // isolato di sud-est
-  {
-    id: 'a12',
-    num: 10,
-    bi: 12,
-    x: 65.60200642049313,
-    z: 24,
-    w: 54,
-    d: 12,
-    floors: 5,
-    side: 's',
-    color: [0.66, 0.5, 0.38],
-    open: 1,
-    accent: [0.72, 0.58, 0.3],
-    style: 'mattoni',
-  },
-  {
-    id: 'a13',
-    num: 11,
-    bi: 13,
-    x: 70.14528513140976,
-    z: 119,
-    w: 60,
-    d: 12,
-    floors: 5,
-    side: 's',
-    color: [0.62, 0.66, 0.7],
-    open: 1,
-    accent: [0.34, 0.5, 0.6],
-    style: 'mosaico',
-  },
-  {
-    id: 'a14',
-    num: 12,
-    bi: 14,
-    x: 24,
-    z: 66.08149886503816,
-    w: 14,
-    d: 30,
-    floors: 9,
-    side: 'e',
-    color: [0.76, 0.7, 0.62],
-    accent: [0.66, 0.42, 0.28],
-    style: 'fasce',
-  },
-  {
-    id: 'g15',
-    num: 0,
-    bi: 15,
-    x: 122,
-    z: 70,
-    w: 4,
-    d: 36,
-    floors: 0,
-    side: 'w',
-    color: [0.45, 0.42, 0.38],
-    garage: true,
-    accent: [0.42, 0.54, 0.4],
-  },
+const [WEST, EAST, NORTH, SOUTH]: P2[] = [
+  [-190, -26],
+  [190, -58],
+  [-40, -190],
+  [-14, 190],
+];
+export const TRAFFIC: P2[][] = [
+  [NORTH!, SOUTH!],
+  [WEST!, [-120, 108], SOUTH!],
+  [NORTH!, [30, -128], EAST!],
+  [EAST!, [112, 10], SOUTH!],
 ];
 
+/** Piazze, cortili, campi: rettangoli piani e senza alberi a caso. */
+export const PLACES = PIANTA.luoghi.map((l) => ({ ...l, name: l.nome, kind: l.tipo }));
+const line = (kind: string) =>
+  PIANTA.linee.filter((l) => l.tipo === kind).map((l) => new Line(l.p));
+/** il fosso a sud, le scorciatoie consumate da chi passa a piedi, i tubi del riscaldamento */
+export const DITCH = line('acqua')[0]!;
+export const PATHS = line('sentiero');
+export const PIPES = line('tubi')[0]!;
+
+/** Come sono fatti i palazzi: il resto (dove, quanto grandi) è in pianta.json. */
+type Look = Pick<Building, 'bi' | 'color' | 'accent' | 'style'>;
+const BLUE: RGB = [0.34, 0.5, 0.6],
+  RUST: RGB = [0.66, 0.42, 0.28],
+  GREEN: RGB = [0.42, 0.54, 0.4],
+  OCHRE: RGB = [0.72, 0.58, 0.3];
+const BRICK: RGB = [0.6, 0.38, 0.29],
+  CLAY: RGB = [0.66, 0.5, 0.38];
+const LOOKS: Record<string, Look> = {
+  base: { bi: 4, color: PANEL[0]!, accent: RUST, style: 'fasce' },
+  // i sei che certe notti si aprono: `bi` non cambia mai, da lì escono gli id degli appartamenti
+  a0: { bi: 0, color: PANEL[4]!, accent: BLUE, style: 'mosaico' },
+  a1: { bi: 1, color: PANEL[1]!, accent: RUST, style: 'fasce' },
+  a8: { bi: 8, color: PANEL[4]!, accent: GREEN, style: 'pannelli' },
+  a9: { bi: 9, color: BRICK, accent: OCHRE, style: 'mattoni' },
+  a12: { bi: 12, color: CLAY, accent: OCHRE, style: 'mattoni' },
+  a13: { bi: 13, color: PANEL[3]!, accent: BLUE, style: 'mosaico' },
+  c1: { bi: 20, color: CLAY, accent: OCHRE, style: 'mattoni' },
+  c2: { bi: 21, color: PANEL[2]!, accent: GREEN, style: 'fasce' },
+  c3: { bi: 22, color: PANEL[3]!, accent: BLUE, style: 'pannelli' },
+  c4: { bi: 23, color: PANEL[0]!, accent: RUST, style: 'fasce' },
+  c5: { bi: 24, color: PANEL[1]!, accent: OCHRE, style: 'pannelli' },
+  c6: { bi: 25, color: PANEL[2]!, accent: RUST, style: 'mosaico' },
+  c7: { bi: 26, color: PANEL[4]!, accent: GREEN, style: 'pannelli' },
+  c8: { bi: 27, color: BRICK, accent: OCHRE, style: 'mattoni' },
+  c9: { bi: 28, color: PANEL[1]!, accent: BLUE, style: 'mosaico' },
+  c10: { bi: 29, color: PANEL[2]!, accent: GREEN, style: 'pannelli' },
+  c11: { bi: 30, color: CLAY, accent: OCHRE, style: 'mattoni' },
+  c12: { bi: 31, color: PANEL[3]!, accent: RUST, style: 'fasce' },
+};
+/** da qui in su i numeri interni di chi non ha appartamenti: box, negozi, casette */
+const OTHER_BI = 100;
+const SHED: RGB = [0.45, 0.42, 0.38];
+
+/**
+ * Gli edifici del quartiere. I sei `a…` hanno la scala vera e certe notti si aprono (openTonight): le
+ * piante delle case (apartmentPlans.ts) sono disegnate per palazzi profondi 12 m, con le scale a sud.
+ * Nel palazzo della banda nessuno si apre: non si ruba ai vicini di casa, si attraversa la strada.
+ */
+export const BUILDINGS: readonly Building[] = PIANTA.edifici.map((e, i) => {
+  const look = LOOKS[e.id] ?? { bi: OTHER_BI + i, color: SHED };
+  const b: Building = {
+    id: e.id,
+    num: e.num ?? 0,
+    x: e.x,
+    z: e.z,
+    w: e.w,
+    d: e.d,
+    floors: e.piani,
+    side: e.lato,
+    ...look,
+  };
+  if (e.yaw) b.yaw = e.yaw;
+  if (e.nome) b.name = e.nome;
+  if (e.porte) b.doors = e.porte;
+  if (e.tipo === 'box') b.garage = true;
+  else if (e.tipo === 'negozio' || e.tipo === 'speciale' || e.tipo === 'casetta') b.small = e.tipo;
+  else if (!LOOKS[e.id]) throw new Error(`manca l'aspetto del palazzo ${e.id} (LOOKS)`);
+  if (e.tipo === 'base') b.base = { x0: -30, x1: -21, door: e.porta! };
+  if (e.tipo === 'apribile') {
+    const doors = entrances(e.w);
+    // senza `porta` la scala vera è quella di mezzo
+    b.open = doors.findIndex((d) => Math.abs(d - (e.porta ?? 0)) < 0.1);
+    if (b.open < 0) throw new Error(`il palazzo ${e.id} non ha un portone a ${e.porta}`);
+  }
+  return b;
+});
+
 for (const b of BUILDINGS)
-  if (b.yaw && (b.open !== undefined || b.base))
-    throw new Error(`il palazzo ${b.id} si apre o è la base: non si può girare`);
+  if (b.yaw && (b.open !== undefined || b.base || b.small === 'negozio'))
+    throw new Error(`${b.id} ha un interno: non si può girare`);
 
 /** il verso del palazzo, in radianti e col segno della pianta (orario visto dall'alto) */
 const yawRad = (b: { yaw?: number }) => ((b.yaw ?? 0) * Math.PI) / 180;
@@ -367,17 +232,8 @@ export function buildingWorld(b: { x: number; z: number; yaw?: number }, lx: num
   return [b.x + lx * c - lz * s, b.z + lx * s + lz * c] as const;
 }
 
-/**
- * quanti numeri del seme della città tirava la vecchia pianta a caso: vanno buttati lo stesso, perché
- * buildCity usa lo stesso flusso dopo, per strade, palazzi e cortili
- */
-const LAYOUT_DRAWS = 30;
-
-/** I palazzi, copie da usare per costruire: chi le cambia non tocca i dati. */
-export function layout(rnd: () => number): Building[] {
-  for (let i = 0; i < LAYOUT_DRAWS; i++) rnd();
-  return BUILDINGS.map((b) => structuredClone(b) as Building);
-}
+/** Gli edifici, copie da usare per costruire: chi le cambia non tocca i dati. */
+export const layout = (): Building[] => BUILDINGS.map((b) => structuredClone(b) as Building);
 
 /** quanti palazzi sono aperti ogni notte */
 const OPEN_COUNT = 3;

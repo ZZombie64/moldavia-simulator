@@ -208,17 +208,29 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 | Asset                                                                                | id                                                     | Stato                           |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
-| Albero (tondo o pioppo)                                                              | `albero`                                               | 🔁                              |
-| Cespuglio                                                                            | `cespuglio`                                            | 🆕                              |
-| Panchina                                                                             | `panchina`                                             | 🆕                              |
-| Cassonetto                                                                           | `cassonetto`                                           | 🆕                              |
+| Albero (tondo, pioppo, tiglio, betulla, salice, spoglio; a caso), Blender            | `albero`                                               | 🔁 Blender                      |
+| Cespuglio (tondo, spelacchiato, lillà, rosa canina; a caso), Blender                 | `cespuglio`                                            | 🔁 Blender                      |
+| Erba alta (tre ciuffi), canne del fosso (due ciuffi), Blender                        | `erba-alta`, `canne`                                   | 🆕 Blender                      |
+| Steccato da 2 m (intero, storto, assi mancanti), Blender                             | `steccato`                                             | 🆕 Blender                      |
+| Cancello (pedonale, carraio, scardinato; tag `anta`), Blender                        | `cancello`                                             | 🆕 Blender                      |
+| Muro di cemento a pannelli (intero, scritto, rotto), Blender                         | `muro-cemento`                                         | 🆕 Blender                      |
+| Ponticello sul fosso (strada, passerella), Blender                                   | `ponticello`                                           | 🆕 Blender                      |
+| Tubi del riscaldamento (dritto, angolo, arco, rotto), Blender                        | `tubi-calore`                                          | 🆕 Blender                      |
+| Cordolo da 2 m (sano, rotto, interrato), Blender                                     | `cordolo`                                              | 🆕 Blender                      |
+| Insegna del negozio col disegno (nove), Blender                                      | `insegna-negozio`                                      | 🆕 Blender                      |
+| Serranda giù (sana, ammaccata, scritta), Blender                                     | `serranda-negozio`                                     | 🆕 Blender                      |
+| Vetrina del negozio (piena, vuota, rotta), Blender                                   | `vetrina-negozio`                                      | 🆕 Blender                      |
+| Panchina (sana, asse mancante, cemento, ribaltata), Blender                          | `panchina`                                             | 🔁 Blender                      |
+| Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                           | 🔁 Blender                      |
+| Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                      |
 | Lampione                                                                             | `lampione`                                             | 🆕                              |
 | Cabina del telefono                                                                  | `cabina-telefono`                                      | 🆕                              |
 | Copertone dipinto con fiori                                                          | `copertone-fiori`                                      | 🆕                              |
 | Cassetta di frutta (angurie, pomodori…)                                              | `cassetta-frutta`                                      | 🆕                              |
 | Banco del mercato con tendone                                                        | `banco-mercato`                                        | 🆕                              |
 | Siepe                                                                                | `siepe`                                                | 🔁                              |
-| Lampione del viale (acceso, rotto)                                                   | `lampione`                                             | 🔁                              |
+| Lampione del viale (acceso, rotto, storto), Blender                                  | `lampione`                                             | 🔁 Blender                      |
+| Lampione da cortile (palla, cappello, spento, senza testa), Blender                  | `lampione-cortile`                                     | 🆕 Blender                      |
 | Pali dei fili del filobus                                                            | `portale-filobus`                                      | 🔁                              |
 | Chiosco                                                                              | `chiosco`                                              | 🔁                              |
 | Fermata del filobus                                                                  | `fermata-filobus`                                      | 🔁                              |

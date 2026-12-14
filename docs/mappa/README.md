@@ -13,7 +13,7 @@ Il codice: A e B li ha fatti Davide, **da C in poi lo fa Phil**. I passi spiegat
 4. **Stradine piccole e malmesse** portano ai portoni.
 5. **Niente deve sembrare lindo.**
 
-## Cosa non va adesso
+## Cosa non andava prima
 
 ![Dall'alto: quattro riquadri uguali](adesso-dall-alto.jpg)
 
@@ -28,8 +28,8 @@ Il codice: A e B li ha fatti Davide, **da C in poi lo fa Phil**. I passi spiegat
 
 ![Pianta nuova](pianta-nuova.svg)
 
-Tutte le posizioni stanno in [`pianta.json`](pianta.json). Per spostare qualcosa si cambia lì e si lancia
-`node scripts/pianta-citta.mjs`: ridisegna la pianta e dice se un palazzo finisce su una strada, se un portone resta
+Tutte le posizioni stanno in [`pianta.json`](../../client/src/world/city/pianta.json), che il gioco legge direttamente:
+per spostare qualcosa si cambia lì e si lancia `node scripts/pianta-citta.mjs`: ridisegna la pianta e dice se un palazzo finisce su una strada, se un portone resta
 bloccato o senza stradina, se una strada è staccata dalle altre.
 
 - **Misura:** da 320 a **380 m** di lato. Il bordo non è più una scarpata uguale sui quattro lati: a sud c'è il fosso con
@@ -127,9 +127,10 @@ Da tenere fermo:
 Un ramo e una pull request per riga. Il gioco deve funzionare dopo ognuna.
 
 1. **Strade come elenco di linee, con la mappa di oggi.** Fatto: la città è rimasta identica.
-2. **Palazzi con nome, numero e angolo** scritti nei dati, navigazione compresa. Ancora la mappa di oggi.
-3. **La pianta nuova**: strade curve, stradine, terreno, cortili diversi, bordo.
-4. **Edifici da usare**, chiusi, coi loro punti.
+2. **Palazzi con nome, numero e angolo** scritti nei dati, navigazione compresa. Fatto.
+3. **La pianta nuova**: strade curve, stradine, terreno, cortili diversi, bordo. Fatto. Dove sta la gente (panchine,
+   banchi, giostre, cani) è in `client/src/world/city/places.ts`; cosa c'è nei cortili in `courtyards.ts`.
+4. **Edifici da usare**: ci sono già, chiusi (`world/city/small.ts`); mancano i loro punti.
 5. **Roba malmessa**, una zona alla volta.
 6. **Negozi veri**, quando Phil ha deciso cosa vendono.
 

@@ -54,7 +54,7 @@ phys.world.forEachCollider((c: any) => {
 const nav = createNav(city, phys);
 const paths: any[] = [];
 let s = 7;
-const R = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 300 - 150;
+const R = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 360 - 180;
 for (let i = 0; i < 60; i++) {
   const a = new THREE.Vector3(R(), 0, R()),
     b = new THREE.Vector3(R(), 0, R());
@@ -64,8 +64,8 @@ for (let i = 0; i < 60; i++) {
   );
 }
 const heights = [];
-for (let x = -160; x <= 160; x += 1.7)
-  for (let z = -160; z <= 160; z += 1.7) heights.push(Math.round(city.heightAt(x, z) * 1e6) || 0);
+for (let x = -190; x <= 190; x += 1.7)
+  for (let z = -190; z <= 190; z += 1.7) heights.push(Math.round(city.heightAt(x, z) * 1e6) || 0);
 const out = {
   meshes: cm.length,
   verts: cm.reduce((a, m) => a + m[0]!, 0),

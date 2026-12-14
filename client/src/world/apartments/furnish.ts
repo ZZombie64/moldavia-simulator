@@ -201,6 +201,7 @@ export function furnishMore(d: FurnishDeps) {
     ...doors.map((p): [P2, number] => [p, 0.75]),
     ...[plan.mine, plan.snare].map((p): [P2, number] => [p, 0.62]),
     [plan.dog, 0.4],
+    ...(plan.keep ?? []).map((p): [P2, number] => [p, 0.4]),
   ];
   const ENTRY: Taken = { u0: 0.2, u1: 1.6, v0: 4.3, v1: 5.8, y0: 0, y1: 3 };
   // davanti all'armadio e ai posti chiusi ci si deve poter stare
