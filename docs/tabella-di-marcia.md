@@ -7,10 +7,12 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 
 ## Adesso, in parallelo
 
-| Lavoro                                  | Chi             | File suoi                                                                                 |
-| --------------------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
-| Nuovo modello del personaggio           | l'altra persona | `assets/catalog/persone/`, `characters/`                                                  |
-| Garage nuovo (ramo `garage`), **fatto** | Phil            | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
+| Lavoro                                                                    | Chi         | File suoi                                                                                 |
+| ------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| Nuovo modello del personaggio (ramo `pupazzo-in-gioco`), **fatto**        | XVII e Phil | `blender/pupazzo/`, `assets/pupazzo.ts`, `characters/`                                    |
+| Garage nuovo (ramo `garage`), **fatto**                                   | Phil        | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
+| Auto della banda: modello, pezzi, officina ([istruzioni](auto/README.md)) | XVII        | `catalog/veicoli/`, `garage/workshop.ts`, `garage.ts` in `shared` e `server`              |
+| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7)   | [aperto]    | `vehicles/car.ts`: uno per volta                                                          |
 
 **Dove i due lavori si toccano.** Meglio avvisarsi prima di cambiare uno di questi:
 
@@ -22,15 +24,15 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 
 ## Poi
 
-| #   | Tappa                                                                       | Perché qui                                                           | Stato                                                        |
-| --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 1   | **Upgrade della macchina** nella scheda vuota dell'officina                 | il ponte e il pannello ci sono già                                   | [deciso] che ci saranno; quali pezzi e prezzi: [aperto]      |
-| 2   | **Negozi in città, di giorno**: le cose non si comprano più tutte alla base | dà un motivo per girare di giorno, e i pezzi dell'auto vengono da lì | [deciso] l'idea; quali negozi, dove e cosa vendono: [aperto] |
-| 3   | **Debito col boss**: settimana di 5 notti, rata che cresce                  | dà uno scopo a ogni notte; oggi i soldi servono solo a comprare      | [deciso] nel design, non c'è nel codice                      |
-| 4   | **Prova in 5 dentro Discord** e numeri da tarare                            | quasi tutti i numeri sono un primo tentativo                         | da fare                                                      |
-| 5   | **Garage che cresce**: più spazio, lavagna con più soffiate                 | dà qualcosa da comprare dopo i primi gradi                           | [deciso] nel design, da fare                                 |
-| 6   | **Mezzi**: slittino o carrello, poi furgone                                 | l'officina adesso c'è                                                | [deciso] nel design, c'è solo la berlina                     |
-| 7   | **Secondo quartiere** (tier 2) e contatti migliori                          | serve un mezzo per arrivarci                                         | [deciso] nel design, da fare                                 |
+| #   | Tappa                                                                                                          | Perché qui                                                           | Stato                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1   | **Auto della banda**: scassata o riverniciata, pezzi che si vedono, guida nuova ([istruzioni](auto/README.md)) | il ponte e il pannello ci sono già                                   | [deciso] le categorie; livelli e prezzi: [proposta]          |
+| 2   | **Negozi in città, di giorno**: le cose non si comprano più tutte alla base                                    | dà un motivo per girare di giorno, e i pezzi dell'auto vengono da lì | [deciso] l'idea; quali negozi, dove e cosa vendono: [aperto] |
+| 3   | **Debito col boss**: settimana di 5 notti, rata che cresce                                                     | dà uno scopo a ogni notte; oggi i soldi servono solo a comprare      | [deciso] nel design, non c'è nel codice                      |
+| 4   | **Prova in 5 dentro Discord** e numeri da tarare                                                               | quasi tutti i numeri sono un primo tentativo                         | da fare                                                      |
+| 5   | **Garage che cresce**: più spazio, lavagna con più soffiate                                                    | dà qualcosa da comprare dopo i primi gradi                           | [deciso] nel design, da fare                                 |
+| 6   | **Mezzi**: slittino o carrello, poi furgone                                                                    | l'officina adesso c'è                                                | [deciso] nel design, c'è solo la berlina                     |
+| 7   | **Secondo quartiere** (tier 2) e contatti migliori                                                             | serve un mezzo per arrivarci                                         | [deciso] nel design, da fare                                 |
 
 ## Lavori sul codice
 
