@@ -581,6 +581,10 @@ Tutti i modelli stanno in `client/src/assets/` come definizioni riusabili, con c
 completa (fatti, spostati, da spostare) è in `docs/assets.md` e la galleria in `/assets.html`. Gli interni del
 garage, le giostre, il mercato e le persone sono ancora da spostare.
 
+**Personaggi in Blender** [deciso, 14 dicembre 2026]: i personaggi si possono fare in Blender invece che in codice. La base
+è `blender/pupazzo/`. Vale solo per i personaggi: il resto dei modelli resta in codice. Lo stile non cambia, plastilina
+sotto VHS. Il pupazzo nuovo non è ancora nel gioco.
+
 ## Stile: plastilina sotto VHS [deciso]
 
 Riferimento: `docs/stile/1-plastilina.jpg` e la pagina `client/style-test.html` (tasto 1).
