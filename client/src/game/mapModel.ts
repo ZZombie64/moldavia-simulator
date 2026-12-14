@@ -158,8 +158,10 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   roads(3, ROAD, 4);
   // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
   for (const b of plan.buildings) {
-    if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5);
-    rect(b.x, b.z, b.w, b.d, b.garage ? SHED : b.open ? OPEN : BLOCK, 6);
+    // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
+    const turn = (-b.yaw * Math.PI) / 180;
+    if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
+    rect(b.x, b.z, b.w, b.d, b.garage ? SHED : b.open ? OPEN : BLOCK, 6, turn);
   }
   const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
   for (const s of wells) rect(s.x, s.z + s.fz + 1, 5, 5, INK, 7);
