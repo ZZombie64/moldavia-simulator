@@ -1,6 +1,6 @@
 // Impronta della città (vertici, urti, percorsi, quote, mappa di carta): due uguali = la mappa non è cambiata.
 // Uso: npx tsx scripts/impronta-citta.ts uscita.json
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { CITY_SEED } from '../shared/src';
@@ -8,6 +8,15 @@ import { createPhysics } from '../client/src/world/physics';
 import { buildCity } from '../client/src/world/city/city';
 import { createNav } from '../client/src/world/nav';
 import { createMapModel } from '../client/src/game/mapModel';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { addModel } from '../client/src/assets/models';
+const BLENDER = new URL('../blender/', import.meta.url);
+for (const f of readdirSync(BLENDER, { recursive: true }).map(String)) {
+  if (!f.endsWith('.glb') || f.startsWith('pupazzo')) continue;
+  const data = new Uint8Array(readFileSync(new URL(f.replaceAll('\\', '/'), BLENDER))).buffer;
+  const name = f.split(/[\\/]/).pop()!.replace('.glb', '');
+  addModel(name, (await new GLTFLoader().parseAsync(data, '')).scene);
+}
 const r3 = (a: ArrayLike<number>) =>
   Array.from(a, (v) => {
     const k = Math.round(v * 1000);
