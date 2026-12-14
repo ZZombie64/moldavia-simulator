@@ -7,13 +7,14 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 
 ## Adesso, in parallelo
 
-| Lavoro                                                                         | Chi         | File suoi                                                                                 |
-| ------------------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------- |
-| Nuovo modello del personaggio (ramo `pupazzo-in-gioco`), **fatto**             | XVII e Phil | `blender/pupazzo/`, `assets/pupazzo.ts`, `characters/`                                    |
-| Garage nuovo (ramo `garage`), **fatto**                                        | Phil        | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
-| Auto della banda: modello, pezzi, officina ([istruzioni](auto/README.md))      | XVII        | `catalog/veicoli/`, `garage/workshop.ts`, `garage.ts` in `shared` e `server`              |
-| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7)        | [aperto]    | `vehicles/car.ts`: uno per volta                                                          |
-| Mappa nuova: pianta, modelli, edifici da usare ([istruzioni](mappa/README.md)) | [aperto]    | `world/city/`, `catalog/citta/`; tocca anche `npc/`, `nav.ts` e `game/mapModel.ts`        |
+| Lavoro                                                                        | Chi         | File suoi                                                                                 |
+| ----------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| Nuovo modello del personaggio (ramo `pupazzo-in-gioco`), **fatto**            | XVII e Phil | `blender/pupazzo/`, `assets/pupazzo.ts`, `characters/`                                    |
+| Garage nuovo (ramo `garage`), **fatto**                                       | Phil        | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
+| Auto della banda: modello, pezzi, officina ([istruzioni](auto/README.md))     | XVII        | `catalog/veicoli/`, `garage/workshop.ts`, `garage.ts` in `shared` e `server`              |
+| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7)       | [aperto]    | `vehicles/car.ts`: uno per volta                                                          |
+| Mappa nuova: strade, pianta, edifici da usare ([istruzioni](mappa/README.md)) | [aperto]    | `world/city/`; tocca anche `npc/`, `nav.ts` e `game/mapModel.ts`                          |
+| Mappa nuova: tutti i modelli esterni ([lista](mappa/modelli.md))              | XVII        | `blender/`, `catalog/citta/`                                                              |
 
 **Dove i due lavori si toccano.** Meglio avvisarsi prima di cambiare uno di questi:
 
