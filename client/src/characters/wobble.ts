@@ -132,6 +132,9 @@ export function createWobble(tags: Record<string, THREE.Group>, hunch = HUNCH) {
         bd = get('braccio-d');
       if (bs) bs.rotation.x = -sw * 0.5 * dir + low * 0.35;
       if (bd) bd.rotation.x = sw * 0.5 * dir + low * 0.35;
+      // gomiti: appena piegati, di più correndo e da accovacciati
+      for (const elbow of [get('avambraccio-s'), get('avambraccio-d')])
+        if (elbow) elbow.rotation.x = 0.1 + walk * 0.45 + low * 0.4;
       if (ks) {
         place(gs, 0, down, 0);
         place(gd, 0, down, 0);

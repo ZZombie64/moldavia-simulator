@@ -12,6 +12,7 @@ import {
   type Weapon,
 } from '@game/shared';
 import { assetMesh } from '../assets';
+import { pupazzoArm } from '../assets/pupazzo';
 import { BAGS, type BagLook } from '../assets/catalog/oggetti/borse';
 import { clayMaterial, clayShared } from '../render/clay';
 import { makeItemModel } from './itemModels';
@@ -235,7 +236,7 @@ export function createInventory(
   };
 
   // la mano di plastilina che fa da cursore
-  const hand = assetMesh('braccio', { n: 1, colors: { tuta: [0.3, 0.3, 0.33] } }).group;
+  const hand = pupazzoArm(1, { tuta: [0.3, 0.3, 0.33] });
   hand.rotation.set(-1.1, 0.3, 0);
   hand.scale.setScalar(0.8);
   scene.add(hand);

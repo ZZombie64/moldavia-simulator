@@ -583,7 +583,7 @@ garage, le giostre, il mercato e le persone sono ancora da spostare.
 
 **Personaggi in Blender** [deciso, 14 dicembre 2026]: i personaggi si possono fare in Blender invece che in codice. La base
 è `blender/pupazzo/`. Vale solo per i personaggi: il resto dei modelli resta in codice. Lo stile non cambia, plastilina
-sotto VHS. Il pupazzo nuovo non è ancora nel gioco.
+sotto VHS. Il pupazzo nuovo è nel gioco (`client/src/assets/pupazzo.ts`).
 
 ## Stile: plastilina sotto VHS [deciso]
 

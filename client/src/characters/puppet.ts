@@ -1,5 +1,5 @@
 import { NO_OUTFIT, OUTFIT, type Outfit, type Role } from '@game/shared';
-import { assetMesh } from '../assets';
+import { pupazzoArm, pupazzoMesh } from '../assets/pupazzo';
 import type { RGB } from '../render/clay';
 
 export const ROLE_COLOR: Record<Role, RGB> = {
@@ -9,7 +9,6 @@ export const ROLE_COLOR: Record<Role, RGB> = {
   forte: [0.55, 0.12, 0.1],
   fred: [0.55, 0.42, 0.18],
 };
-export const SKIN: RGB = [0.88, 0.66, 0.52];
 const NO_ROLE: RGB = [0.4, 0.4, 0.4];
 
 export function suitColor(role: Role | null, outfit?: Outfit): RGB {
@@ -23,7 +22,6 @@ export function puppetLook(role: Role | null, outfit: Outfit = NO_OUTFIT) {
   return {
     colors: {
       tuta: suitColor(role, outfit),
-      pelle: SKIN,
       pantaloni: OUTFIT.pants[outfit.pants]?.color ?? OUTFIT.pants[0]!.color!,
       scarpe: OUTFIT.shoes[outfit.shoes]?.color ?? OUTFIT.shoes[0]!.color!,
     } as Record<string, RGB>,
@@ -32,33 +30,22 @@ export function puppetLook(role: Role | null, outfit: Outfit = NO_OUTFIT) {
 }
 export type PuppetLook = ReturnType<typeof puppetLook>;
 
-/** Pupazzo di plastilina in tuta (libreria: pupazzo). Senza testa per il proprio corpo visto in prima persona. */
+/** Pupazzo di plastilina in tuta (assets/pupazzo.ts). Senza testa per il proprio corpo visto in prima persona. */
 export function makePuppet(role: Role | null, withHead = true, outfit?: Outfit) {
   return makePuppetRig(role, withHead, outfit).group;
 }
 
 /** Il pupazzo con i pezzi che si muovono (tags: busto, testa, braccia, gambe) per characters/wobble.ts. */
 export function makePuppetRig(role: Role | null, withHead = true, outfit?: Outfit) {
-  const rig = assetMesh('pupazzo', {
-    ...puppetLook(role, outfit),
-    variant: withHead ? 'intero' : 'senza-testa',
-  });
-  // lo stinco segue la coscia: il suo perno (il ginocchio) si conta da quello dell'anca
-  for (const side of ['s', 'd']) {
-    const thigh = rig.tags[`gamba-${side}`],
-      shin = rig.tags[`stinco-${side}`];
-    if (!thigh || !shin) continue;
-    // prima la scarpa allo stinco, poi lo stinco alla coscia: ogni perno si conta da quello sopra
-    const foot = rig.tags[`scarpa-${side}`]!;
-    foot.position.sub(shin.position);
-    shin.add(foot);
-    shin.position.sub(thigh.position);
-    thigh.add(shin);
-  }
-  return rig;
+  return pupazzoMesh({ ...puppetLook(role, outfit), variant: withHead ? 'intero' : 'senza-testa' });
 }
 
 /** Seduto (gambe piegate, mani in grembo): i compagni in macchina. */
 export function makeSeatedPuppet(role: Role | null, outfit?: Outfit) {
-  return assetMesh('pupazzo', { ...puppetLook(role, outfit), variant: 'seduto' }).group;
+  return pupazzoMesh({ ...puppetLook(role, outfit), variant: 'seduto' });
+}
+
+/** Mano e manica in prima persona: side 1 destra, -1 sinistra. */
+export function makeArm(side: 1 | -1, role: Role | null, outfit?: Outfit) {
+  return pupazzoArm(side, puppetLook(role, outfit).colors);
 }

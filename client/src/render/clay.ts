@@ -34,6 +34,7 @@ export const clayShared = {
 
 const vert = /* glsl */ `
 ${SNOISE}
+#include <skinning_pars_vertex>
 uniform float uSeed, uAmp, uFreq, uPull;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
 #ifdef USE_MIRROR
@@ -43,6 +44,14 @@ float disp(vec3 p){ return snoise(p*uFreq + uSeed*7.13)*uAmp + snoise(p*uFreq*3.
 void main(){
   vec4 local = vec4(position, 1.0);
   vec3 nrm = normal;
+  // pelle con le ossa (il pupazzo, assets/pupazzo.ts)
+  #ifdef USE_SKINNING
+    mat4 bones = skinWeight.x*getBoneMatrix(skinIndex.x) + skinWeight.y*getBoneMatrix(skinIndex.y)
+      + skinWeight.z*getBoneMatrix(skinIndex.z) + skinWeight.w*getBoneMatrix(skinIndex.w);
+    bones = bindMatrixInverse*bones*bindMatrix;
+    local = bones*local;
+    nrm = mat3(bones)*nrm;
+  #endif
   #ifdef USE_INSTANCING
     local = instanceMatrix*local;
     nrm = mat3(instanceMatrix)*nrm;

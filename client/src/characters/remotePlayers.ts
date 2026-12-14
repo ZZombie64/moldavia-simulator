@@ -7,9 +7,6 @@ import { createWobble, type Wobble } from './wobble';
 
 const STEP = 1 / 12; // i pupazzi si muovono a passo uno, come lo stop-motion
 
-/** angolo della bocca del pupazzo, dal perno della testa */
-const MOUTH = new THREE.Vector3(0.07, 0.1, -0.27);
-
 interface Puppet {
   obj: THREE.Group;
   body: THREE.Group;
@@ -24,6 +21,10 @@ interface Puppet {
   held: { pos: THREE.Vector3; rot: THREE.Quaternion } | null;
   wobble: Wobble;
   arms: { s?: THREE.Object3D; d?: THREE.Object3D };
+  elbows: (THREE.Object3D | undefined)[];
+  /** angolo della bocca (dalla testa) e palmo della destra (dalla spalla) */
+  mouth: THREE.Vector3;
+  palm: THREE.Vector3;
   /** sigaretta in bocca */
   cig: THREE.Object3D | null;
   head?: THREE.Object3D;
@@ -69,7 +70,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
       return;
     }
     // l'impugnatura nel palmo della destra
-    e.weaponObj.position.set(0.06, -0.56, -0.03);
+    e.weaponObj.position.copy(e.palm);
     e.weaponObj.scale.setScalar(1.5);
     e.arms.d?.add(e.weaponObj);
     aim(e);
@@ -78,6 +79,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
   const aim = (e: Puppet) => {
     if (!e.weapon || !e.weaponObj) return;
     const both = e.weapon === 'fucile';
+    for (const b of e.elbows) b?.rotation.set(0, 0, 0);
     e.arms.d?.rotation.set(1.42, both ? 0.45 : 0.05, 0, 'YXZ');
     if (both) e.arms.s?.rotation.set(1.36, -0.6, 0, 'YXZ');
     if (e.arms.d) e.weaponObj.quaternion.copy(e.arms.d.quaternion).invert();
@@ -139,6 +141,9 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             held: null,
             wobble: createWobble(rig.tags),
             arms: { s: rig.tags['braccio-s'], d: rig.tags['braccio-d'] },
+            elbows: [rig.tags['avambraccio-s'], rig.tags['avambraccio-d']],
+            mouth: rig.mouth,
+            palm: rig.palm,
             cig: null,
             head: rig.tags['testa'],
             weapon: null,
@@ -161,7 +166,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         if (!!p.smoke !== !!e.cig) {
           e.cig?.removeFromParent();
           e.cig = p.smoke ? assetMesh('sigaretta', { fine: true }).group : null;
-          e.cig?.position.copy(MOUTH);
+          e.cig?.position.copy(e.mouth);
           e.cig?.rotation.set(0.1, -0.5, 0);
           e.cig?.scale.setScalar(1.7);
           if (e.cig) e.head?.add(e.cig);
@@ -200,6 +205,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         if (e.carryObj && !e.held) e.carryObj.position.y = e.crouch ? 0.48 : 0.75;
         aim(e);
         if (e.lifting) {
+          for (const b of e.elbows) b?.rotation.set(0, 0, 0);
           e.arms.s?.rotation.set(1.7, -0.3, 0, 'YXZ');
           e.arms.d?.rotation.set(1.7, 0.1, 0, 'YXZ');
         }

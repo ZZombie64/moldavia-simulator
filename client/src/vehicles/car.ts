@@ -85,8 +85,6 @@ const BRAKE = 38;
 const ACE = { torque: 1.55, grip: 1.12, up: [3400, 5100], down: [1450, 2500] } as const;
 /** fumo nell'abitacolo: secondi per riempirlo con una sigaretta, e per svuotarlo coi finestrini giù o su */
 const SMOKE = { fill: 13, clearOpen: 3, clearShut: 70 };
-/** la bocca del pupazzo seduto, nel suo sistema */
-const MOUTH = new THREE.Vector3(0.07, 1.34, -0.27);
 const gearRatio = (g: number) => (g > 0 ? GEARS[g - 1]! : g < 0 ? REVERSE : 0) * FINAL;
 /** posizione della leva per marcia: [destra, avanti] nello schema ad H (R in fondo a destra) */
 const LEVER: Record<number, [number, number]> = {
@@ -723,7 +721,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         seatRoles[i] = look;
         if (!p) continue;
         // seduto sul cuscino (il sedere del pupazzo è a mezzo metro), piccolo da stare sotto il tetto
-        const pup = makeSeatedPuppet(role ?? null, p.outfit);
+        const { group: pup, tags, mouth } = makeSeatedPuppet(role ?? null, p.outfit);
         // (con un cappello alto ancora di più: la testa non buca il cielo, a 7 cm dal tetto)
         const tall = new THREE.Box3().setFromObject(pup).max.y - 0.5;
         const fit = Math.min(0.65, (SEDAN.roof - 0.08 - BODY_Y - SEATS[i]!.y) / tall);
@@ -732,10 +730,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         pup.rotation.y = -Math.PI / 2;
         if (p.smoke) {
           const cig = assetMesh('sigaretta', { fine: true }).group;
-          cig.position.copy(MOUTH);
+          cig.position.copy(mouth);
           cig.rotation.set(0.1, -0.5, 0);
           cig.scale.setScalar(1.7);
-          pup.add(cig);
+          tags['testa']!.add(cig);
         }
         root.add(pup);
         seatPuppets[i] = pup;

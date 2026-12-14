@@ -3,7 +3,7 @@ import type { ItemKind, Outfit, Role, Weapon } from '@game/shared';
 import { ITEMS } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
-import { SKIN, makePuppetRig, suitColor } from './puppet';
+import { makeArm, makePuppetRig } from './puppet';
 import { createWobble } from './wobble';
 
 const STEP = 1 / 12;
@@ -19,12 +19,8 @@ export function createViewmodel(
   outfit?: Outfit,
 ) {
   const hands = new THREE.Group();
-  const arm = (side: number) => {
-    const g = assetMesh('braccio', {
-      colors: { tuta: suitColor(role, outfit), pelle: SKIN },
-      n: side,
-      fine: true,
-    }).group;
+  const arm = (side: 1 | -1) => {
+    const g = makeArm(side, role, outfit);
     g.position.set(side * 0.27, -0.27, -0.5);
     g.rotation.set(0.15, side * 0.12, 0);
     return g;

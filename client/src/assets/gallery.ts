@@ -6,6 +6,7 @@ import { createVhs } from '../render/vhs';
 import { StaticBatch } from '../world/batch';
 import type { BuildContext } from '../world/context';
 import type { Physics } from '../world/physics';
+import { loadPupazzo, pupazzoArm, pupazzoMesh, type PupazzoOpts } from './pupazzo';
 import { assetMesh, ASSETS, buildKit, stampAsset, type Category } from './index';
 
 // Galleria di sviluppo: tutti gli asset della libreria, ogni variante, in file per categoria.
@@ -144,6 +145,21 @@ for (const cat of ORDER) {
   z -= depth + 8;
 }
 
+// il pupazzo della banda è fatto in Blender e ha le ossa: non si cuoce, sta davanti alla fila delle persone
+await loadPupazzo();
+(['intero', 'senza-testa', 'seduto'] as const).forEach((variant: PupazzoOpts['variant'], i) => {
+  const { group } = pupazzoMesh({ colors: { tuta: [0.13, 0.2, 0.52] }, n: i, variant });
+  const center = new THREE.Vector3(1 + i * 1.5, 0.9, rowZ.get('persone')! + 3);
+  group.position.set(center.x, 0, center.z);
+  group.rotation.y = Math.PI;
+  scene.add(group);
+  const el = document.createElement('div');
+  el.className = 'label';
+  el.textContent = `Pupazzo della banda · ${variant}`;
+  document.body.appendChild(el);
+  labels.push({ el, pos: center.clone().setY(2.2), cat: 'persone', center, r: 2 });
+});
+
 const sceneGroup = new THREE.Group();
 sceneGroup.add(ctx.clay.build(clayMaterial({ vertexColors: true, amp: 0.01, freq: 4 })));
 sceneGroup.add(ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0, freq: 1 })));
@@ -220,6 +236,8 @@ Object.assign(window, {
     focus,
     /** per i test: un asset mobile da guardare da solo, da dentro e da fuori */
     assetMesh,
+    pupazzoMesh,
+    pupazzoArm,
     /** per i test: un fotogramma subito (la scheda in background non anima) */
     render: () => {
       controls.update();
