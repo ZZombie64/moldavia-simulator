@@ -48,8 +48,8 @@ Per vederla dal vivo: `npm run dev`, poi `/assets.html`, «veicoli». Dentro ci 
 | Suono del motore                              | `createEngine` in `client/src/audio/sfx.ts`                                                 |
 | Rumore che sveglia il palazzo                 | `client/src/game/night.ts`, «il motore si sente»                                            |
 
-Il modello **si fa in codice**, col kit della libreria. Blender è deciso solo per i personaggi: se per l'auto serve,
-prima si chiede a Phil.
+Il modello si fa **in Blender o in codice**, come preferisce chi lo fa [deciso]. Per Blender valgono le regole di
+[`docs/assets.md`](../assets.md#modelli-fatti-in-blender): i pezzi che si muovono o si cambiano restano oggetti separati.
 
 ## 1. Scassata e riverniciata
 
