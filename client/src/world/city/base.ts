@@ -1,9 +1,9 @@
 import { mulberry32 } from '@game/shared';
-import { stampAsset, type AssetOpts } from '../../assets';
+import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
 import type { Building } from './plan';
-import { car } from './streets';
+import { LIFT_WELL } from '../garage/layout';
 
 /**
  * Il palazzo del garage: pieno (niente scala né appartamenti: le case da svaligiare stanno negli
@@ -42,7 +42,13 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
   const { x0, x1, door } = base;
   const CEIL = 2.6;
   const T = 0.3;
-  box(x0, x1, CEIL, H, -fz, fz, b.color); // palazzo sopra la base
+  // palazzo sopra la base; sopra il ponte il solaio è sfondato, se no la macchina sollevata ci sbatte
+  const { x0: sx0, x1: sx1, z0: sz0, z1: sz1, top } = LIFT_WELL;
+  box(x0, x1, top, H, -fz, fz, b.color);
+  box(x0, sx0, CEIL, top, -fz, fz, b.color);
+  box(sx1, x1, CEIL, top, -fz, fz, b.color);
+  box(sx0, sx1, CEIL, top, -fz, sz0, b.color);
+  box(sx0, sx1, CEIL, top, sz1, fz, b.color);
   box(x0, x0 + T, 0, CEIL, -fz, fz, b.color);
   box(x1 - T, x1, 0, CEIL, -fz, fz, b.color);
   box(x0, x1, 0, CEIL, -fz, -fz + T, b.color);
@@ -65,9 +71,7 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
   }
   box(ix0, ix1, 0, 1.2, iz0, iz0 + 0.03, [0.36, 0.33, 0.3], false);
   box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.62, 0.6, 0.55], false);
-  for (const pz of [-3.5, -3.1]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
-  stampAsset(ctx, 'lampadina', X((ix0 + ix1) / 2), 2.45, Z(0.5), 0, { n: 0 });
-  addLight(ctx, X((ix0 + ix1) / 2), 2.35, Z(0.5), PALETTE.bulb, 1.8, 9);
+  for (const pz of [-5.0, -4.65]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
   // saracinesca arrotolata sopra l'apertura, lampadina fuori
   ctx.clay.box(X(door), 2.42, Z(fz + 0.2), 3.4, 0.28, 0.32, PALETTE.metal);
   stampAsset(ctx, 'lampadina', X(door + 1.9), 2.3, Z(fz + 0.12), 0, { n: 0 });
@@ -122,35 +126,4 @@ export function paintFlag(ctx: BuildContext, b: Building) {
       }
   });
   stampAsset(ctx, 'stemma-moldavo', b.x, 8.6, z + 0.01, -Math.PI / 2, { scale: 1.18 });
-}
-
-/**
- * Il garage della banda, al piano terra del palazzo di partenza: carcassa d'auto, banco da lavoro
- * (si deposita lì), lavagna con la mappa, bancone del ricettatore con lo Zio Tolea, divano, gomme.
- * Coordinate locali rispetto al centro del palazzo; l'interno va da x -29.7 a -21.3, z -5.7 a 5.7.
- */
-export function buildGarage(ctx: BuildContext, b: Building, rnd: () => number) {
-  // coordinate locali del palazzo; yaw: davanti dell'asset (+x) verso est 0, nord (+z) -π/2, ovest π
-  const put = (id: string, lx: number, lz: number, yaw = 0, o: AssetOpts = {}, y = 0) =>
-    stampAsset(ctx, id, b.x + lx, y, b.z + lz, yaw, { rnd, ...o });
-  const N = -Math.PI / 2;
-  put('macchie-olio', -25, 0);
-  put('banco-garage', -28.3, -5.2, N); // si deposita lì
-  put('lavagna', -29.64, 0); // la mappa la disegna game/mapModel.ts
-  put('bancone-negozio', -22.6, 0, Math.PI);
-  put('zio-tolea', -21.8, 0, Math.PI / 2); // guarda verso il bancone
-  put('merce', -21.55, 0);
-  put('scaffalatura', -22.8, -5.25, N);
-  // la carcassa della macchina che un giorno ripareremo
-  car(ctx, b.x - 25.9, b.z - 3.3, Math.PI / 2, rnd);
-  put('divano-sfondato', -28.7, 3.95, Math.PI / 2, { colors: { stoffa: [0.45, 0.28, 0.22] } });
-  put('tavolo-carte', -28.5, 2.8);
-  put('frigo', -29.3, 5.2);
-  put('materasso', -22.5, 4.0);
-  put('gomme', -21.75, 2.2, 0, { rnd: mulberry32(11) });
-  for (let k = 0; k < 2; k++)
-    put('tanica', -24.2 + k * 0.4, -4.8, Math.PI / 2, { colors: { colore: [0.25, 0.4, 0.2] } });
-  put('calendario', -21.31, 2.4, Math.PI);
-  put('armadio-garage', -29.38, -3.3); // parete ovest, fra banco e lavagna: items/wardrobe.ts
-  put('lampadina', -23, -2.5, 0, {}, 2.45);
 }

@@ -54,6 +54,8 @@ export function createWardrobe(
     buy(id: string): void;
     equip(tools: ToolId[]): void;
     arm(weapon: Weapon): void;
+    /** quanto spazio c'è da un punto in una direzione, fino a max (muri, mobili, la macchina) */
+    room(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
   },
   signal: AbortSignal,
 ) {
@@ -263,7 +265,10 @@ export function createWardrobe(
       if (!open || !model) return;
       yaw += spin * dt * 2;
       model.rotation.y = yaw + Math.PI;
-      const dist = 2.3;
+      // non dentro la macchina sul ponte, né nei mobili
+      const eye = new THREE.Vector3(at.x, at.y + 1.25, at.z);
+      const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const dist = Math.max(1.2, d.room(eye, out, 2.6) - 0.3);
       camera.position.set(at.x + Math.sin(yaw) * dist, at.y + 1.25, at.z + Math.cos(yaw) * dist);
       camera.lookAt(at.x, at.y + 0.95, at.z);
       // il pupazzo un po' a sinistra: a destra c'è la lista

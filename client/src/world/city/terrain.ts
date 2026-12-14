@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { CAR_HOME } from '@game/shared';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import { BLOCKS, DIRT, GRASS, HALF, ROADS, type Building } from './plan';
@@ -23,6 +22,8 @@ const PADS: [number, number][] = [
 /** mezze misure e centro delle piazzole, relativi all'isolato */
 const NW_PAD = { x: -24, z: -25, hx: 9, hz: 7 };
 const SE_PAD = { x: 24, z: 25, hx: 10, hz: 8 };
+/** piazzale davanti al garage (nel mondo) */
+const YARD = { x: -89, z: 35, hx: 21, hz: 3.6 };
 const GARDEN = { x: 20, z: -22, hx: 2.6, hz: 2.6 };
 
 const smooth = (t: number) => {
@@ -63,8 +64,8 @@ export function createHeight(buildings: Building[]): HeightAt {
     flat *= smooth(away(lx, lz, 0, 0, 45, 3.6) / BLEND);
     flat *= smooth((Math.hypot(lx, lz) - 18.5) / BLEND);
     flat *= smooth(away(lx, lz, -18, 20.5, 8.5, 4.5) / BLEND);
-    // il piazzale davanti alla base, fino al vialetto: lì sta la macchina della banda
-    flat *= smooth(away(x, z, CAR_HOME.pos[0] + 4, CAR_HOME.pos[2] - 1, 21, 3.6) / BLEND);
+    // il piazzale davanti alla base, fino al vialetto: da lì entra ed esce la macchina
+    flat *= smooth(away(x, z, YARD.x, YARD.z, YARD.hx, YARD.hz) / BLEND);
     if (flat === 0) return 0;
     // gobbe larghe del prato, più spesso in su che in giù
     const n =

@@ -645,6 +645,30 @@ export const sfx = {
     noise(d, t + 0.02, 0.09, 900, 3, 0.5);
     tone(d, t + 0.02, 0.28, 1900, 1750, 0.05, 'triangle');
   },
+  /** il ponte del garage: motore idraulico che sforza, poi il tonfo del fine corsa */
+  winch(pos: [number, number, number], seconds: number) {
+    const d = out(pos, 22);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, seconds, 72, 88, 0.12, 'sawtooth');
+    noise(d, t, seconds, 420, 2, 0.14);
+    tone(d, t + seconds, 0.14, 120, 50, 0.4, 'triangle');
+  },
+  /** saracinesca: le lamelle che sbattono una dopo l'altra */
+  shutter(pos: [number, number, number]) {
+    const d = out(pos, 40);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let i = 0; i < 14; i++) noise(d, t + i * 0.11, 0.06, 1500 + (i % 3) * 300, 3, 0.3);
+    tone(d, t + 1.55, 0.2, 150, 60, 0.4, 'triangle');
+  },
+  /** pistola a spruzzo: tre passate */
+  spray(pos: [number, number, number]) {
+    const d = out(pos, 18);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let i = 0; i < 3; i++) noise(d, t + i * 0.45, 0.38, 5200, 0.8, 0.22);
+  },
   /** nastro adesivo tirato dal rotolo */
   tape(pos?: [number, number, number]) {
     const d = out(pos, 12);

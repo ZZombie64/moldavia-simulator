@@ -1,10 +1,12 @@
 // Contratto di rete condiviso fra client e server.
+import type { GarageAction, GarageState } from './garage';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
 
 export * from './rng';
 export * from './items';
 export * from './gear';
+export * from './garage';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -24,11 +26,12 @@ export const inBase = (p: Vec3) =>
   p[2] < BASE_ZONE.z1 + 1.5 &&
   p[1] < 2.5;
 
-/** La macchina della banda: posti (0 = chi guida) e dove la si trova la prima volta, davanti al garage. */
+/** La macchina della banda: posti (0 = chi guida) e dove la si trova: sul ponte del garage, muso fuori. */
 export const CAR_SEATS = 4;
 export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
-  pos: [-93, 0.6, 36],
-  rot: [0, 0, 0, 1],
+  // LIFT.x, LIFT.z in garage.ts; l'altezza è quella della macchina ferma sulla pedana
+  pos: [-95.5, 0.67, 22.4],
+  rot: [0, -Math.SQRT1_2, 0, Math.SQRT1_2],
 };
 
 /** Stato della macchina: lo decide il client di chi guida, il server tiene i posti. */
@@ -214,6 +217,8 @@ export interface GangState {
   earned?: number;
   /** borse, attrezzi, armi e vestiti comprati da ognuno */
   gear?: Record<string, Gear>;
+  /** vernice della macchina: indice in CAR_PAINTS */
+  carPaint?: number;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -497,6 +502,8 @@ export type ClientMessage =
   /** comandi dentro e attorno alla macchina: il proprio finestrino (0–1), la radio (dai posti
    * davanti; tape: id del video di YouTube da far partire), il baule (da fuori, vicino) */
   | { t: 'carCtl'; window?: number; radio?: number; trunk?: boolean; tape?: string }
+  /** ponte, vernice, saracinesca, luce e radio del garage */
+  | { t: 'garage'; action: GarageAction }
   /** vestiti nuovi dall'armadio del garage (solo di giorno) */
   | { t: 'outfit'; outfit: Outfit }
   /** colpo dell'Armato: da dove a dove (per il lampo, il botto) e chi ha preso */
@@ -528,6 +535,7 @@ export type ServerMessage =
       npcs: NpcState[];
       alarm: number;
       car: CarState;
+      garage: GarageState;
       /** orologio del server (ms): la vita del quartiere va a tempo per tutti */
       now: number;
     }

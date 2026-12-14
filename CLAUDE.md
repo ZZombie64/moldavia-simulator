@@ -9,21 +9,22 @@ mettere il codice nuovo). Le decisioni di gioco stanno in `docs/design.md`, l'el
 Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK), `server/` (Express + ws), `shared/`
 (contratto di rete, prezzi, oggetti).
 
-| `client/src/` | Cosa c'è                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| `main.ts`     | avvio, ciclo dei fotogrammi, passaggio fra menu, giorno e notte                                        |
-| `game/`       | la partita che tiene insieme tutto (`night.ts`, vale anche di giorno), spie a schermo, mappa           |
-| `characters/` | il giocatore e il suo corpo: movimento, mani in vista, compagni, pupazzi, ragdoll                      |
-| `npc/`        | abitanti, milizia, coni di vista, passanti e randagi                                                   |
-| `items/`      | bottino, inventario, trascinare e sollevare, posti chiusi, trappole, telefoni, armadio-negozio         |
-| `combat/`     | chi prende un colpo, effetti degli spari, investimenti e botte                                         |
-| `vehicles/`   | la macchina della banda                                                                                |
-| `world/`      | `city/` (pianta, palazzi, scale, strade, terreno), `apartments/` (piante, arredo), fisica, navigazione |
-| `assets/`     | la libreria dei modelli; `catalog/` per argomento: `casa`, `citta`, `oggetti`, `persone`, `veicoli`    |
-| `render/`     | plastilina, luci, cielo, insetti, filtro VHS                                                           |
-| `audio/`      | suoni sintetizzati, cassette dell'autoradio                                                            |
-| `net/`        | connessione al server, sessione Discord o finta                                                        |
-| `ui/`         | menu, lobby, impostazioni                                                                              |
+| `client/src/` | Cosa c'è                                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main.ts`     | avvio, ciclo dei fotogrammi, passaggio fra menu, giorno e notte                                                                                |
+| `game/`       | la partita che tiene insieme tutto (`night.ts`, vale anche di giorno), spie a schermo, mappa                                                   |
+| `characters/` | il giocatore e il suo corpo: movimento, mani in vista, compagni, pupazzi, ragdoll                                                              |
+| `npc/`        | abitanti, milizia, coni di vista, passanti e randagi                                                                                           |
+| `items/`      | bottino, inventario, trascinare e sollevare, posti chiusi, trappole, telefoni, armadio-negozio                                                 |
+| `combat/`     | chi prende un colpo, effetti degli spari, investimenti e botte                                                                                 |
+| `garage/`     | il garage vivo, a classi: ponte, officina (colore, upgrade), saracinesca, luci, radio                                                          |
+| `vehicles/`   | la macchina della banda                                                                                                                        |
+| `world/`      | `city/` (pianta, palazzi, scale, strade, terreno), `apartments/` (piante, arredo), `garage/` (misure e arredo della base), fisica, navigazione |
+| `assets/`     | la libreria dei modelli; `catalog/` per argomento: `casa`, `citta`, `oggetti`, `persone`, `veicoli`                                            |
+| `render/`     | plastilina, luci, cielo, insetti, filtro VHS                                                                                                   |
+| `audio/`      | suoni sintetizzati, cassette dell'autoradio                                                                                                    |
+| `net/`        | connessione al server, sessione Discord o finta                                                                                                |
+| `ui/`         | menu, lobby, impostazioni                                                                                                                      |
 
 ## Regole
 
@@ -70,6 +71,8 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 ## Cose che fanno inciampare
 
 - La fase `lobby` del server è il giorno, vissuto nel mondo 3D; `night` la notte.
+- Il garage: le misure stanno solo in `world/garage/layout.ts` e `shared/src/garage.ts`; la macchina parte sul ponte
+  (`CAR_HOME`), e col ponte alzato il server non fa salire né aprire il baule.
 - La macchina della banda (`vehicles/car.ts`): la simula solo il client di chi guida (corpo dinamico ricreato, non
   cambiato di tipo); il server tiene posti e ultima posizione.
 - Corpi (morti, storditi, sollevati, lanciati): stato in `world.bodies` sul server, ragdoll su ogni client; chi spara o

@@ -82,6 +82,7 @@ import { createPlayer } from '../characters/player';
 import { createRemotePlayers } from '../characters/remotePlayers';
 import { createViewmodel } from '../characters/viewmodel';
 import { createWardrobe } from '../items/wardrobe';
+import type { DeviceTarget, Garage } from '../garage/garage';
 import { assetMesh } from '../assets';
 import { createMapModel, tipsFor, tipsHtml } from './mapModel';
 import { ROLE_COLOR } from '../characters/puppet';
@@ -124,6 +125,8 @@ export interface NightDeps {
   openPanel(id: 'lobby' | 'shop-screen'): void;
   /** la macchina della banda (vive fuori dalla sessione, come la città) */
   car: GangCar;
+  /** ponte, officina, saracinesca, luce e radio del garage (anche lui vive fuori dalla sessione) */
+  garage: Garage;
   /** passanti e randagi a terra (la vita del quartiere vive fuori dalla sessione) */
   street: StreetBodies;
 }
@@ -185,6 +188,7 @@ export function createNight(d: NightDeps) {
           buy: (id) => net.send({ t: 'gear', buy: id }),
           equip: (tools) => net.send({ t: 'equip', tools }),
           arm: (weapon) => net.send({ t: 'arm', weapon }),
+          room: (from, dir, max) => d.phys.ray(from, dir, max, player.collider),
         },
         abort.signal,
       )
@@ -199,6 +203,19 @@ export function createNight(d: NightDeps) {
     player.setEnabled(!on);
     view.visible = !on;
   };
+  const { garage } = d;
+  const setWorkshop = (on: boolean) => {
+    if (on === garage.workshop.isOpen) return;
+    if (on) garage.workshop.open(player.feet);
+    else {
+      garage.workshop.close();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+    }
+    player.setEnabled(!on);
+    view.visible = !on;
+  };
+  /** un pannello del garage tiene la videocamera e il mouse */
+  const atPanel = () => !!wardrobe?.isOpen || garage.workshop.isOpen;
   const remotes = createRemotePlayers(d.scene, net.selfId);
   // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
   loot.applyWorld(
@@ -1229,7 +1246,7 @@ export function createNight(d: NightDeps) {
       // si accorcia fumandola
       cig.group.scale.set(0.8, 0.8, 0.8 * (0.55 + 0.45 * (smokeLeft / SMOKE_TIME)));
       cig.tags['brace']!.scale.setScalar(drag > 0 ? 1.5 : 1);
-      cig.group.visible = !down && !hideout && !chase && !wardrobe?.isOpen && !mapOn;
+      cig.group.visible = !down && !hideout && !chase && !atPanel() && !mapOn;
       if (smokeLeft <= 0 || arrested || hideout) light(false);
     }
     const who: { id: string; at: () => THREE.Vector3 | null; yaw: number; pitch?: number }[] = [];
@@ -1277,8 +1294,13 @@ export function createNight(d: NightDeps) {
         setInv(!invOpen);
         return;
       }
-      if (wardrobe?.isOpen) {
-        if (e.code === 'KeyE') setWardrobe(false);
+      if (atPanel()) {
+        // tenendo premuto E non deve chiudersi e riaprirsi
+        if (e.code === 'KeyE' && !holdE) {
+          holdE = true;
+          setWardrobe(false);
+          setWorkshop(false);
+        }
         return;
       }
       if (invOpen || arrested || askOpen) return;
@@ -1343,6 +1365,7 @@ export function createNight(d: NightDeps) {
     | { type: 'board'; point: THREE.Vector3 }
     | { type: 'shop'; point: THREE.Vector3 }
     | { type: 'wardrobe'; point: THREE.Vector3 }
+    | ({ type: 'garage' } & DeviceTarget)
     | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
     | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
     | { type: 'disarm'; apt: string; n: number; kind: TrapKind; point: THREE.Vector3 }
@@ -1466,6 +1489,12 @@ export function createNight(d: NightDeps) {
       return toast('Una botta in testa. Dorme.');
     }
     if (focus.type === 'wardrobe') return setWardrobe(true);
+    if (focus.type === 'garage') {
+      // prima la posizione: il server controlla che si sia davvero lì
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      if (garage.use(focus.device) === 'workshop') setWorkshop(true);
+      return;
+    }
     if (focus.type === 'hide') return enterHide(focus.apt);
     if (focus.type === 'shop') {
       if (!isDay) return toast('Lo Zio Tolea russa. Si compra di giorno.');
@@ -1552,6 +1581,10 @@ export function createNight(d: NightDeps) {
             break;
           }
     }
+    if (!focus && !player.riding) {
+      const g = garage.target(camera);
+      if (g) focus = { type: 'garage', ...g };
+    }
     if (!focus && lookingAt(city.stashPoint, 2.4))
       focus = { type: 'stash', point: city.stashPoint };
     if (!focus && lookingAt(city.boardCenter, 3))
@@ -1565,6 +1598,8 @@ export function createNight(d: NightDeps) {
         const point = apt.hide.eye.clone().setY(apt.hide.eye.y - 0.25);
         if (lookingAt(point, 2)) focus = { type: 'hide', apt, point };
       }
+    // sul ponte non si sale in macchina e non si apre il baule
+    if (car.raised > 0.02) return;
     if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2.8))
       focus = { type: 'trunk', point: car.trunkPoint() };
     if (!focus && !player.riding) {
@@ -1710,6 +1745,8 @@ export function createNight(d: NightDeps) {
           : 'Lo Zio Tolea dorme';
       case 'hide':
         return 'E · nasconditi nell’armadio';
+      case 'garage':
+        return garage.prompt(focus.device);
       case 'wardrobe':
         return 'E · armadio: vestiti, borse, attrezzi, armi';
       case 'secret': {
@@ -1789,12 +1826,13 @@ export function createNight(d: NightDeps) {
     },
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
-      return invOpen || arrested || askOpen || !!wardrobe?.isOpen;
+      return invOpen || arrested || askOpen || atPanel();
     },
     closeUi() {
       if (invOpen) setInv(false);
       setAsk(false);
       setWardrobe(false);
+      setWorkshop(false);
     },
     setEnabled(on: boolean) {
       enabled = on;
@@ -2019,6 +2057,7 @@ export function createNight(d: NightDeps) {
       grab.afterStep(dt);
       lift.post(dt);
       wardrobe?.update(dt);
+      garage.updateCamera(dt);
       updateShots(dt);
       if (player.riding && chase) {
         // visuale da fuori: dietro e sopra la macchina
@@ -2122,7 +2161,7 @@ export function createNight(d: NightDeps) {
       if (picking) barFill.style.width = `${Math.min(100, (picking.done / picking.time) * 100)}%`;
 
       cross.classList.toggle('hot', !!focus);
-      cross.classList.toggle('on', enabled && !mapOn && !wardrobe?.isOpen);
+      cross.classList.toggle('on', enabled && !mapOn && !atPanel());
       const hint = lift.held
         ? 'CLIC · lancia · R posa'
         : liftable
@@ -2131,7 +2170,7 @@ export function createNight(d: NightDeps) {
             : `R · ${liftLine(liftable.key)}`
           : '';
       prompt.innerHTML =
-        invOpen || mapOn || !enabled || wardrobe?.isOpen
+        invOpen || mapOn || !enabled || atPanel()
           ? ''
           : [promptText(), hint].filter(Boolean).join('<br>');
 
@@ -2368,6 +2407,7 @@ export function createNight(d: NightDeps) {
     camera.remove(handMap.group, cig.group);
     prompt.classList.remove('low');
     handMap.dispose();
+    garage.workshop.close();
     if (!arrested) {
       player.dispose();
       view.dispose();

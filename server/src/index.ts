@@ -173,6 +173,8 @@ function handleConnection(ws: WebSocket) {
         return room.driveCar(self.id, msg);
       case 'carCtl':
         return room.carCtl(self.id, msg);
+      case 'garage':
+        return room.garageDo(self.id, msg.action);
       case 'lift':
         return room.lift(self.id, msg.body);
       case 'hurl':

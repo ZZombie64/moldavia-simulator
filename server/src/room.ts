@@ -64,6 +64,7 @@ import {
   type CarState,
   type BodyState,
   type GangState,
+  type GarageAction,
   type ItemKind,
   type ItemState,
   type LobbyState,
@@ -77,6 +78,7 @@ import {
   type Vec3,
   type WorldState,
 } from '@game/shared';
+import { Garage } from './garage.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
 
 interface Client {
@@ -125,6 +127,8 @@ export class Room {
     radio: 0,
     trunk: false,
   };
+  /** ponte, saracinesca, luce e radio: le regole stanno in garage.ts */
+  private readonly garage: Garage;
   private lastShout = 0;
   private lastCall = 0;
   private calls = 0;
@@ -155,6 +159,17 @@ export class Room {
     private onEmpty: () => void,
   ) {
     this.gang = loadGang(gangKey);
+    this.garage = new Garage({
+      car: this.car,
+      gang: this.gang,
+      isDay: () => this.phase === 'lobby',
+      people: () => [...this.clients.values()].map((c) => c.state.pos),
+      toast: (text) => this.toast(text),
+      gangChanged: () => {
+        saveGangs();
+        this.broadcastLobby();
+      },
+    });
     this.world = this.freshWorld();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);
   }
@@ -920,6 +935,8 @@ export class Room {
     if (!c) return;
     if (seat === null) return this.unseat(userId);
     if (!Number.isInteger(seat) || seat < 0 || seat >= CAR_SEATS || c.state.arrested) return;
+    if (this.garage.carRaised)
+      return send(c.ws, { t: 'error', message: 'È sul ponte: prima va abbassata' });
     if (this.car.seats[seat]) return send(c.ws, { t: 'error', message: 'Quel posto è preso' });
     const [x, , z] = this.car.pos;
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
@@ -982,7 +999,12 @@ export class Room {
       this.car.radio = RADIO_TAPE;
       this.toast(`${c.state.name} ha messo su una canzone`);
     }
-    if (typeof m.trunk === 'boolean' && seat < 0 && this.nearCar(c.state.pos))
+    if (
+      typeof m.trunk === 'boolean' &&
+      seat < 0 &&
+      !this.garage.carRaised &&
+      this.nearCar(c.state.pos)
+    )
       this.car.trunk = m.trunk;
   }
 
@@ -1022,6 +1044,14 @@ export class Room {
     this.setItem(item, { at: 'trunk', pos, rot }, userId);
   }
 
+  /** qualcuno tocca qualcosa nel garage */
+  garageDo(userId: string, action: GarageAction) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || !action) return;
+    const no = this.garage.act(c.state, action);
+    if (no) send(c.ws, { t: 'error', message: no });
+  }
+
   private nearCar(p: Vec3) {
     const [x, , z] = this.car.pos;
     return Math.hypot(p[0] - x, p[2] - z) < 5;
@@ -1036,6 +1066,7 @@ export class Room {
 
   /** a ogni cambio di fase si riparte tutti dal garage: la macchina si svuota (all'alba torna anche a casa) */
   private emptyCar() {
+    this.garage.reset();
     this.car.seats.fill(null);
     this.car.windows = [0, 0, 0, 0];
     this.car.radio = 0;
@@ -1262,6 +1293,7 @@ export class Room {
     const dt = (now - this.lastTick) / 1000;
     this.lastTick = now;
     if (this.car.tape) this.car.tape.t = (now - this.tapeAt) / 1000;
+    this.garage.tick(dt);
     if (this.phase !== 'night') {
       // di giorno si gira insieme: servono solo le posizioni
       this.broadcast({
@@ -1270,6 +1302,7 @@ export class Room {
         npcs: [],
         alarm: 0,
         car: this.car,
+        garage: this.garage.state,
         now,
       });
       return;
@@ -1319,6 +1352,7 @@ export class Room {
       npcs: this.npcs,
       alarm: Math.round(this.alarm),
       car: this.car,
+      garage: this.garage.state,
       now,
     });
   }
