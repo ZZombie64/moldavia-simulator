@@ -96,7 +96,7 @@ Trappole:
 
 ### B. Palazzi che si possono girare
 
-Aggiungi `yaw` ai palazzi **chiusi**, in gradi come in [`pianta.json`](pianta.json): positivo = orario visto dall'alto. In
+Aggiungi `yaw` ai palazzi **chiusi**, in gradi come in [`pianta.json`](../../client/src/world/city/pianta.json): positivo = orario visto dall'alto. In
 Three.js è al contrario: `rotation.y = -yaw * Math.PI / 180`. I palazzi che si aprono, la base e i negozi **non si girano mai**.
 
 Strada consigliata: non toccare tutti i conti di `buildBuilding`. Costruisci il palazzo dritto e centrato in zero, dentro un
@@ -140,7 +140,7 @@ Prova: inseguimento vero in macchina, di notte, anche contromano e in un cortile
 
 ### E. La pianta nuova
 
-Phil ha detto sì alla pianta il 14 dicembre. `pianta.json` diventa la mappa del gioco. È il
+**Fatto** (ramo `pianta-nuova`). Phil ha detto sì alla pianta il 14 dicembre. `pianta.json` è la mappa del gioco. È il
 lavoro grosso: si può dividere in più pull request, ma **si uniscono solo quando il quartiere si gira tutto**.
 
 - `HALF` passa da 160 a 190. Strade in `ROADS`, giri delle auto in `TRAFFIC`, palazzi nell'elenco del lavoro A.
@@ -163,7 +163,7 @@ manca quello giusto, usane uno che c'è già o una scatola di plastilina, e segn
 
 ## 5. Per non pestarsi i piedi
 
-- **Tuoi:** `client/src/world/city/`, `client/src/world/nav.ts`, `docs/mappa/pianta.json`.
+- **Tuoi:** `client/src/world/city/`, `client/src/world/nav.ts`, `client/src/world/city/pianta.json`.
 - **Da avvisare prima:** `npc/militia.ts`, `npc/life.ts`, `game/mapModel.ts` e tutto quello che sta in `shared/`.
 - **Di fred, non toccarli:** `blender/`, `client/src/assets/catalog/citta/` e `catalog/veicoli/`.
 - Mai lavorare direttamente su `main`, mai `git push --force`.

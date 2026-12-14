@@ -5,7 +5,9 @@ import { CAR_COLORS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
 import { buildPavement } from './pavement';
-import { BLOCKS, roadNet } from './plan';
+import type { Line } from './roads';
+import { KIOSK, KVAS, MELONS, STALLS, STOPS } from './places';
+import { DITCH, PATHS, PIPES, PLACES, TRAFFIC, roadNet } from './plan';
 
 // Viali, marciapiedi, lampioni, macchine parcheggiate, mercatini e fermate.
 
@@ -41,16 +43,17 @@ const HOLE: RGB = [0.12, 0.12, 0.13];
 const WIRE: RGB = [0.1, 0.1, 0.1];
 /** largo almeno così, un viale ha la mezzeria e le macchine parcheggiate */
 const WIDE = 8;
-/** quanti numeri a caso tiravano i viali di prima: si buttano, così i cortili restano quelli */
-const STREET_DRAWS = 966;
 /** di quanto girare un pezzo con davanti = +x perché guardi verso (dx, dz) */
 const facing = (dx: number, dz: number) => Math.atan2(-dz, dx);
 
 /** Asfalto, marciapiedi e quello che ci sta sopra: tutto segue le linee di `roadNet`. */
-export function buildStreets(ctx: BuildContext, cityRnd: () => number) {
-  for (let i = 0; i < STREET_DRAWS; i++) cityRnd();
+export function buildStreets(ctx: BuildContext) {
   const rnd = mulberry32(CITY_SEED ^ 0x57aa);
   buildPavement(ctx, roadNet);
+  const rides = TRAFFIC.map((t) => roadNet.route(...t));
+  /** qui passa il traffico, e accanto a una macchina ferma non ci starebbe? */
+  const narrow = (w: number, x: number, z: number) =>
+    w < 11 && rides.some((l) => l.nearest(x, z).d < w / 2);
   roadNet.roads.forEach((road, i) => {
     const line = roadNet.lines[i]!;
     const stretches = roadNet.stretches(i);
@@ -68,6 +71,7 @@ export function buildStreets(ctx: BuildContext, cityRnd: () => number) {
       const [a, b] = [0.6 + rnd() * 0.8, 0.4 + rnd() * 0.6];
       if (!road.dirt) blob({ ...ctx, clay: ctx.decal }, q.x, 0.03, q.z, a, 0.02, b, HOLE);
     }
+    if (road.lane) return lampsOfLane(line);
     if (!road.walk) return;
     // strisce pedonali dove la strada riparte da un incrocio (non da una stradina)
     for (const [a] of stretches) {
@@ -83,6 +87,8 @@ export function buildStreets(ctx: BuildContext, cityRnd: () => number) {
     }
     // lampioni a lati alterni, macchine parcheggiate lungo il marciapiede, alberi di fronte
     let side = 1;
+    const atStop = (q: { x: number; z: number }) =>
+      STOPS.some((f) => Math.hypot(f.x - q.x, f.z - q.z) < 12);
     for (let s = 10 + (i % 2) * 12; s < line.len; s += 24, side = -side) {
       if (clear(s, 0.5)) {
         const q = line.at(s, side * (half + road.walk * 0.6));
@@ -96,11 +102,12 @@ export function buildStreets(ctx: BuildContext, cityRnd: () => number) {
       ] as const) {
         if (road.w < WIDE || rnd() >= chance || !clear(at, 5)) continue;
         const q = line.at(at, k * (half - 1.4));
+        if (narrow(road.w, q.x, q.z)) continue;
         car(ctx, q.x, q.z, facing(q.dx, q.dz), rnd);
       }
       if (rnd() < 0.3 && clear(s + 12, 1.5)) {
         const q = line.at(s + 12, -side * (half + road.walk * 0.64));
-        tree(ctx, q.x, q.z, rnd);
+        if (!atStop(q)) tree(ctx, q.x, q.z, rnd);
       }
     }
     if (!road.trolley) return;
@@ -120,9 +127,21 @@ export function buildStreets(ctx: BuildContext, cityRnd: () => number) {
         ctx.clay.box((a.x + b.x) / 2, 6.6, (a.z + b.z) / 2, l, 0.03, 0.03, WIRE, [0, yaw, 0]);
       }
   });
+
+  /** le stradine hanno pochi lampioni da cortile, e non tutti funzionano */
+  function lampsOfLane(line: Line) {
+    for (let s = 12, side = 1; s < line.len - 3; s += 34, side = -side) {
+      const q = line.at(s, side * 2.3);
+      if (roadNet.surface(q.x, q.z)) continue;
+      const v = rnd();
+      stampAsset(ctx, 'lampione-cortile', q.x, 0, q.z, facing(q.dz * side, -q.dx * side), {
+        variant: v < 0.35 ? 'palla' : v < 0.7 ? 'cappello' : v < 0.88 ? 'spento' : 'senza-testa',
+      });
+    }
+  }
 }
 
-/** Mercatini, fermate, orti, aiuole: il quartiere vissuto. Seme a parte, così il resto non cambia. */
+/** Il mercato, le fermate, le siepi. Seme a parte, così il resto non cambia. */
 export function buildDressing(
   ctx: BuildContext,
   rnd: () => number,
@@ -130,8 +149,6 @@ export function buildDressing(
   /** qui niente siepi: davanti a un portone */
   keepClear: (x: number, z: number) => boolean,
 ) {
-  const stalls: { x: number; z: number; yaw: number }[] = [];
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
   const put = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
     stampAsset(ctx, id, x, ctx.heightAt(x, z), z, yaw, { rnd, ...o });
   /** c'è posto (niente palazzi) in un quadrato di lato 2r? */
@@ -143,71 +160,35 @@ export function buildDressing(
       [r, r],
       [0, 0],
     ].some(([a, b]) => inBuilding(x + a!, z + b!));
-  // --- mercatini agli incroci (non all'angolo del chiosco): banchi con tendone a strisce
-  for (const [sx, sz] of [
-    [1, 1],
-    [1, -1],
-    [-1, -1],
-  ] as const) {
-    for (let k = 0; k < 3; k++) {
-      // banchi in fila lungo il viale, di fronte alla strada
-      const x = sx * (11 + k * 3.2),
-        z = sz * 9.6;
-      if (!free(x, z + sz * 0.5, 1.6)) continue;
-      stalls.push({ x, z, yaw: sz > 0 ? 0 : Math.PI });
-      put('banco-mercato', x, z, sz > 0 ? Math.PI / 2 : -Math.PI / 2);
-    }
-  }
-  // gabbia delle angurie all'angolo, a montagna
-  if (free(15, 14, 1.8)) put('gabbia-angurie', 15, 14);
-  // cisterna gialla del kvas sulle ruote, con il rubinetto
-  put('cisterna-kvas', -15, free(-15, -14, 1.8) ? -14 : -10.5, -Math.PI / 2);
-  // --- fermate del filobus sul viale centrale: pensilina di cemento con panchina
-  const t = roadNet.roads.findIndex((r) => r.trolley);
-  for (const [at, side] of [
-    [110, 1],
-    [210, -1],
-    [55, -1],
-    [260, 1],
-  ] as const) {
-    const q = roadNet.lines[t]!.at(at, side * (roadNet.roads[t]!.w / 2 + 2));
-    put('fermata-filobus', q.x, q.z, facing(q.dz * side, -q.dx * side));
-  }
-  // --- cortili: orti di girasoli, aiuole nei copertoni dipinti, recinti bassi, campana col gesso
-  for (const cx of BLOCKS)
-    for (const cz of BLOCKS) {
-      put('orto', cx + 20, cz - 22);
-      // copertoni dipinti a fiori lungo il vialetto
-      for (let i = 0; i < 8; i++) {
-        const paint = pick<RGB>([
-          [0.9, 0.9, 0.85],
-          [0.3, 0.45, 0.75],
-          [0.85, 0.3, 0.25],
-          [0.85, 0.75, 0.25],
-        ]);
-        put('copertone-fiori', cx - 4 - i * 2.2, cz - 2.6, 0, { colors: { vernice: paint } });
-      }
-      // ringhiera bassa verde lungo il vialetto principale
-      for (const s of [-1, 1])
-        for (let z0 = -26; z0 < 26; z0 += 4) {
-          if (Math.abs(z0 + 2) < 14) continue;
-          put('ringhiera', cx + s * 2.2, cz + z0);
+  // --- piazza del mercato: due file di banchi col tendone, il chiosco che non chiude mai
+  for (const p of PLACES)
+    if (p.kind === 'piazza')
+      // lastre di cemento vecchie, una diversa dall'altra, con l'erba nelle fughe
+      for (let x = p.x - p.w / 2 + 3.5; x < p.x + p.w / 2; x += 3)
+        for (let z = p.z - p.d / 2 + 7.5; z < p.z + p.d / 2 + 1; z += 3) {
+          if (roadNet.fromEdge(x, z) < 1.8 || rnd() < 0.04) continue;
+          const g = 0.38 + rnd() * 0.08;
+          ctx.decal.box(x, 0.02, z, 2.9, 0.01, 2.9, [g, g * 0.98, g * 0.91]);
         }
-      put('campana', cx - 3.6, cz - 13);
-      // sacchi della spazzatura, un televisore rotto e un divano buttato vicino ai cassonetti
-      for (let i = 0; i < 5; i++) {
-        const x = cx - 20 + rnd() * 6,
-          z = cz + 23.4 + rnd() * 0.8;
-        put('sacco-spazzatura', x, z);
-      }
-      if (rnd() < 0.7) put('tv-rotta', cx - 13.5, cz + 22.5, Math.PI / 2);
-      if (rnd() < 0.6)
-        put('divano-sfondato', cx - 22.5, cz + 21.5, Math.PI / 2, {
-          colors: { stoffa: [0.5, 0.3, 0.25] },
-        });
-      // bicicletta appoggiata alla ringhiera
-      put('bicicletta', cx + 2.6, cz + 18, Math.PI / 2);
-    }
+  for (const [x, z, yaw] of STALLS) put('banco-mercato', x, z, yaw);
+  put('chiosco', ...KIOSK);
+  put('gabbia-angurie', ...MELONS);
+  put('cisterna-kvas', ...KVAS);
+  // --- fermate del filobus: pensilina di cemento con panchina
+  const t = roadNet.roads.findIndex((r) => r.trolley);
+  const avenue = roadNet.lines[t]!;
+  for (const f of STOPS) {
+    const q = avenue.at(avenue.nearest(f.x, f.z).s, f.side * (roadNet.roads[t]!.w / 2 + 2));
+    put('fermata-filobus', q.x, q.z, facing(q.dz * f.side, -q.dx * f.side));
+  }
+  const open = (x: number, z: number) =>
+    PLACES.some(
+      (p) =>
+        p.kind === 'piazza' && Math.abs(x - p.x) < p.w / 2 + 2 && Math.abs(z - p.z) < p.d / 2 + 2,
+    ) ||
+    PATHS.some((p) => p.nearest(x, z).d < 2) ||
+    PIPES.nearest(x, z).d < 1.5 ||
+    DITCH.nearest(x, z).d < 6;
   // --- siepi lungo i marciapiedi, dove non c'è un palazzo
   roadNet.roads.forEach((road, i) => {
     if (!road.walk) return;
@@ -218,9 +199,9 @@ export function buildDressing(
           if (rnd() < 0.25) continue;
           const { x, z } = line.at(s, side * (road.w / 2 + road.walk + 1.1));
           // in curva, o vicino a un'altra strada, potrebbe finire sul marciapiede
-          if (keepClear(x, z) || !free(x, z, 1.5) || roadNet.fromEdge(x, z) < 0.9) continue;
+          if (open(x, z) || keepClear(x, z) || !free(x, z, 1.5) || roadNet.fromEdge(x, z) < 0.9)
+            continue;
           put('siepe', x, z);
         }
   });
-  return stalls;
 }

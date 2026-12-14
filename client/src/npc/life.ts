@@ -6,7 +6,24 @@ import { assetMesh } from '../assets';
 import type { DogLook, PersonLook } from '../characters/ragdoll';
 import type { City } from '../world/city/city';
 import { TRAFFIC } from '../world/city/plan';
-import { Line, type P2 } from '../world/city/roads';
+import {
+  BENCHES,
+  CASTLES,
+  CATS,
+  DOMINOS,
+  DUMPSTERS,
+  FLOCKS,
+  FOOTWAYS,
+  SANDBOXES,
+  STALLS,
+  STRAYS,
+  SWINGS,
+} from '../world/city/places';
+import type { Line } from '../world/city/roads';
+import type { Physics } from '../world/physics';
+import { SEDAN } from '../assets/catalog/veicoli/berlina';
+import { PATROLS } from './militia';
+import { createTraffic, LANE, overlap, type Obstacle, type Vehicle } from './traffic';
 import { createWobble, type Wobble } from '../characters/wobble';
 
 // La vita del quartiere, solo da vedere (non tocca il gioco): di giorno passanti, nonne sulle panchine,
@@ -56,8 +73,9 @@ function trolleybus(laneZ: number) {
 
 const wrap = (v: number, a: number, b: number) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
 
-/** a quanti metri dal centro della strada si tiene la destra */
-const LANE = 1.8;
+/** mezza macchina della banda, per sapere se una del traffico ci è finita dentro */
+const POINT = { hl: 0.01, hw: 0.01 };
+const GANG_SIZE = { hl: SEDAN.L / 2, hw: SEDAN.W / 2 };
 
 /** un pezzo di marciapiede o di vialetto che qualcuno percorre */
 interface Beat {
@@ -69,9 +87,9 @@ interface Beat {
   y: number;
 }
 
-export function createLife(scene: THREE.Scene, city: City) {
+export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
   const rnd = mulberry32(0x11fe);
-  const { roads, courts } = city.plan;
+  const { roads } = city.plan;
   const root = new THREE.Group();
   scene.add(root);
   const add = <T extends THREE.Object3D>(o: T) => (root.add(o), o);
@@ -110,14 +128,22 @@ export function createLife(scene: THREE.Scene, city: City) {
         for (const side of [-1, 1])
           beats.push({ line, s0: a + 1, len: b - a - 2, off: side * (w / 2 + 0.6), y: 0.12 });
   });
-  const lane = (a: P2, b: P2) => {
-    const line = new Line([a, b]);
-    beats.push({ line, s0: 0, len: line.len, off: 0, y: 0.03 });
-  };
-  for (const c of courts) {
-    lane([c.x + 0.6, c.z - 38], [c.x + 0.6, c.z + 38]);
-    lane([c.x - 36, c.z + 0.6], [c.x + 36, c.z + 0.6]);
+  // senza marciapiede: le stradine, tenendosi da una parte, e i sentieri
+  for (const line of FOOTWAYS) {
+    const i = roads.lines.indexOf(line);
+    if (i < 0) beats.push({ line, s0: 0.5, len: line.len - 1, off: 0, y: 0 });
+    else
+      for (const [a, b] of roads.stretches(i))
+        if (b - a >= 22)
+          for (const side of [-1, 1])
+            beats.push({ line, s0: a + 1, len: b - a - 2, off: side * 0.9, y: 0.04 });
   }
+  /** uno a caso, i pezzi lunghi più spesso: così la gente si spande pari */
+  const total = beats.reduce((n, b) => n + b.len, 0);
+  const someBeat = () => {
+    let k = rnd() * total;
+    return beats.find((b) => (k -= b.len) < 0) ?? beats[0]!;
+  };
   const kinds: Kind[] = ['nonna', 'nonno', 'uomo', 'uomo', 'donna', 'donna', 'bimbo'];
   const addWalker = (path: Beat, kind: Kind, drunk = false, night = false) => {
     const seed = Math.floor(rnd() * 1e9);
@@ -141,12 +167,11 @@ export function createLife(scene: THREE.Scene, city: City) {
       singIn: 5 + rnd() * 20,
     });
   };
-  for (let i = 0; i < 30; i++)
-    addWalker(beats[Math.floor(rnd() * beats.length)]!, kinds[Math.floor(rnd() * kinds.length)]!);
-  for (let i = 0; i < 3; i++) addWalker(beats[Math.floor(rnd() * beats.length)]!, 'uomo', true);
+  for (let i = 0; i < 38; i++) addWalker(someBeat(), kinds[Math.floor(rnd() * kinds.length)]!);
+  for (let i = 0; i < 3; i++) addWalker(someBeat(), 'uomo', true);
   // di notte: chi torna dal turno in fabbrica, chi va al forno a prendere il pane all'alba
   for (const k of ['uomo', 'uomo', 'donna', 'nonno', 'uomo'] as Kind[])
-    addWalker(beats[Math.floor(rnd() * beats.length)]!, k, false, true);
+    addWalker(someBeat(), k, false, true);
 
   // ---- gente seduta: nonne sulle panchine, domino, bambini alle giostre
   interface Sitter {
@@ -175,97 +200,89 @@ export function createLife(scene: THREE.Scene, city: City) {
   };
   const playAt: THREE.Vector3[] = [];
   const dominoAt: THREE.Vector3[] = [];
-  for (const c of courts) {
-    // nonne sulle panchine (di fronte, a spettegolare)
-    for (const dz of [-3, 3])
-      for (const dx of [-0.45, 0.45])
-        if (rnd() < 0.8)
-          sit(person('nonna', rnd, 0.45), c.x + 11 + dx, 0, c.z + dz, dz < 0 ? Math.PI : 0, 0.45);
-    // domino: quattro pensionati attorno al tavolo
+  /** quota a cui ci si siede o si sta in piedi lì */
+  const ground = (x: number, z: number) => city.heightAt(x, z);
+  /** i modelli guardano verso +x, le persone verso -z */
+  const facing = (yaw: number) => yaw - Math.PI / 2;
+  // nonne sulle panchine, a spettegolare
+  for (const [x, z, yaw] of BENCHES)
+    for (const k of [-0.45, 0.45])
+      if (rnd() < 0.8)
+        sit(
+          person('nonna', rnd, 0.45),
+          x + Math.sin(yaw) * k,
+          ground(x, z),
+          z + Math.cos(yaw) * k,
+          facing(yaw),
+          0.45,
+        );
+  // domino: quattro pensionati attorno al tavolo
+  for (const [x, z] of DOMINOS) {
     for (const s of [-1, 1])
       for (const dx of [-0.4, 0.4])
         sit(
           person('nonno', rnd, 0.25),
-          c.x - 12 + dx,
-          0,
-          c.z - 8 + s * 0.9,
+          x + dx,
+          ground(x, z),
+          z + s * 0.9,
           s < 0 ? Math.PI : 0,
           0.35,
         );
-    dominoAt.push(new THREE.Vector3(c.x - 12, 0.8, c.z - 8));
-    // altalena: il bambino oscilla attorno alla sbarra
+    dominoAt.push(new THREE.Vector3(x, 0.8, z));
+  }
+  // altalena: il bambino oscilla attorno alla sbarra
+  for (const [x, z] of SWINGS) {
     const pivot = new THREE.Group();
     const kid = person('bimbo', rnd, 0);
-    kid.position.set(0, -1.95 * 1, 0);
+    kid.position.set(0, -1.95, 0);
     pivot.add(kid);
-    sit(pivot, c.x, 2.5, c.z - 6, 0, 0.45, { swing: true });
-    // sabbiera e due che corrono attorno al castello
-    sit(person('bimbo', rnd, 0.25), c.x - 6, 0, c.z + 3, rnd() * 6, 0.45);
+    sit(pivot, x, ground(x, z) + 2.5, z, 0, 0.45, { swing: true });
+  }
+  // sabbiera, e due che corrono attorno al castello
+  for (const [x, z] of SANDBOXES)
+    sit(person('bimbo', rnd, 0.25), x, ground(x, z), z, rnd() * 6, 0.45);
+  for (const [x, z] of CASTLES) {
     for (let k = 0; k < 2; k++)
-      sit(person('bimbo', rnd), c.x + 6, 0, c.z + 2, 0, 0.45, {
-        run: { cx: c.x + 6, cz: c.z + 2, r: 2.6 + k * 1.2 },
+      sit(person('bimbo', rnd), x, ground(x, z), z, 0, 0.45, {
+        run: { cx: x, cz: z, r: 2.6 + k * 1.2 },
       });
-    playAt.push(new THREE.Vector3(c.x + 3, 1, c.z));
+    playAt.push(new THREE.Vector3(x - 3, 1, z));
   }
 
   // venditori dietro ai banchi del mercato
-  for (const st of city.plan.stalls) {
-    const back = st.yaw === 0 ? 1 : -1;
+  for (const [x, z, yaw] of STALLS) {
+    const k = rnd() - 0.5;
     sit(
       person(rnd() < 0.6 ? 'nonna' : 'uomo', rnd),
-      st.x + (rnd() - 0.5),
-      0,
-      st.z + back * 0.95,
-      st.yaw,
+      x - Math.cos(yaw) * 0.95 + Math.sin(yaw) * k,
+      ground(x, z),
+      z + Math.sin(yaw) * 0.95 + Math.cos(yaw) * k,
+      facing(yaw),
       0.4,
     );
   }
 
   // ---- macchine e filobus
-  interface Car {
-    o: THREE.Object3D;
-    lamps?: THREE.Object3D;
-    /** il giro che fa, da un'uscita all'altra; tiene la destra */
-    line: Line;
-    speed: number;
-    phase: number;
-    lag: number;
-    minDay: number;
-    honked: boolean;
-  }
-  const cars: Car[] = [];
-  const there = TRAFFIC.map(([a, b]) => roads.route(a, b));
-  const back = there.map((l) => new Line([...l.p].reverse()));
-  for (let i = 0; i < 12; i++) {
-    const trips = rnd() < 0.5 ? there : back;
-    const { g, lamps } = movingCar(CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)]!);
-    cars.push({
-      o: add(g),
-      lamps,
-      line: trips[Math.floor(rnd() * trips.length)]!,
-      speed: 8 + rnd() * 5,
-      phase: rnd() * 1000,
-      lag: 0,
-      minDay: i < 3 ? -1 : rnd() * 0.8,
-      honked: false,
-    });
-  }
-  // i filobus: uno per verso sul loro viale
-  const avenue = roads.lines[roads.roads.findIndex((r) => r.trolley)]!;
-  for (const [line, phase] of [
-    [avenue, 0],
-    [new Line([...avenue.p].reverse()), 150],
-  ] as const) {
-    cars.push({
-      o: add(trolleybus(LANE)),
-      line,
-      speed: 7,
-      phase,
-      lag: 0,
-      minDay: 0.35,
-      honked: false,
-    });
-  }
+  // dove stanno e chi frena davanti a chi lo decide npc/traffic.ts; qui i modelli e i corpi solidi
+  const traffic = createTraffic(roads, TRAFFIC);
+  const cars = traffic.vehicles.map((v) => {
+    const { g, lamps } = v.bus
+      ? { g: trolleybus(LANE), lamps: null }
+      : movingCar(CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)]!);
+    const { RAPIER, world } = phys;
+    const tall = v.bus ? 1.35 : 0.62;
+    const body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0),
+    );
+    const collider = world.createCollider(
+      RAPIER.ColliderDesc.cuboid(v.trip.size.hl, tall, v.trip.size.hw - 0.05),
+      body,
+    );
+    collider.setEnabled(false);
+    g.visible = false;
+    return { v, o: add(g), lamps, body, collider, y: tall + (v.bus ? 0.4 : 0.2), solid: false };
+  });
+  const carOf = new Map<Vehicle, (typeof cars)[number]>(cars.map((c) => [c.v, c]));
 
   // ---- animali
   const dogs = Array.from({ length: 5 }, (_, i) => {
@@ -273,7 +290,7 @@ export function createLife(scene: THREE.Scene, city: City) {
     const coat = rnd();
     const d = dog(() => coat);
     add(d.g);
-    const c = courts[i % courts.length]!;
+    const c = STRAYS[i % STRAYS.length]!;
     return {
       ...d,
       c,
@@ -289,11 +306,16 @@ export function createLife(scene: THREE.Scene, city: City) {
   });
   const cats = Array.from({ length: 6 }, (_, i) => {
     const o = add(cat(rnd));
-    const c = courts[i % courts.length]!;
-    // sui cassonetti o sul tetto dei garage
-    if (i < 4) o.position.set(c.x - 18 + Math.floor(rnd() * 3) * 1.8, 1.3, c.z + 22);
-    else o.position.set(c.x - 6 + rnd(), 0.3, c.z + 3);
-    o.rotation.y = rnd() * 6;
+    // sul primo cassonetto di ogni fila, o dove li mette la pianta
+    if (i < 4) {
+      const [x, z] = DUMPSTERS[i % DUMPSTERS.length]!;
+      o.position.set(x, city.heightAt(x, z) + 1.3, z);
+      o.rotation.y = rnd() * 6;
+    } else {
+      const [x, z, yaw] = CATS[i % CATS.length]!;
+      o.position.set(x, city.heightAt(x, z) + 0.3, z);
+      o.rotation.y = yaw;
+    }
     return { o, baseYaw: o.rotation.y, meowCd: 5 + rnd() * 10 };
   });
   interface Pigeon {
@@ -305,11 +327,7 @@ export function createLife(scene: THREE.Scene, city: City) {
     phase: number;
   }
   const pigeons: Pigeon[] = [];
-  const flocks = [
-    ...courts.map((c) => new THREE.Vector3(c.x + 3, 0, c.z + 9)),
-    new THREE.Vector3(-14, 0.05, 4.5),
-    new THREE.Vector3(14, 0.05, -4.5),
-  ];
+  const flocks = FLOCKS.map(([x, z]) => new THREE.Vector3(x, city.heightAt(x, z), z));
   for (const f of flocks)
     for (let k = 0; k < 7; k++) {
       const home = f.clone().add(new THREE.Vector3((rnd() - 0.5) * 4, 0, (rnd() - 0.5) * 3));
@@ -317,6 +335,7 @@ export function createLife(scene: THREE.Scene, city: City) {
       o.position.copy(home);
       pigeons.push({ o, home, vel: new THREE.Vector3(), flying: 0, away: 0, phase: rnd() * 10 });
     }
+  const front = new THREE.Vector3();
   let clockOff: number | null = null;
   let cooIn = 3,
     kidsIn = 4,
@@ -382,13 +401,13 @@ export function createLife(scene: THREE.Scene, city: City) {
     },
     /**
      * dt in secondi, daylight 1 = pieno giorno, me = posizione di chi guarda (piedi);
-     * car: la macchina della banda (dove sta e quanto va), per buttarsi di lato quando arriva
+     * car: la macchina della banda (dove sta, com'è girata e quanto va), per buttarsi di lato quando arriva
      */
     update(
       dt: number,
       daylight: number,
       me: THREE.Vector3,
-      car?: { pos: THREE.Vector3; vel: THREE.Vector3; honk: boolean },
+      car?: { pos: THREE.Vector3; vel: THREE.Vector3; honk: boolean; quat: THREE.Quaternion },
       /** dove sono gli altri giocatori: passanti e macchine badano anche a loro */
       others: THREE.Vector3[] = [],
     ) {
@@ -481,42 +500,78 @@ export function createLife(scene: THREE.Scene, city: City) {
           s.o.position.y = s.baseY + Math.max(0, Math.sin(t * 1.9 + s.phase)) * 0.02;
         }
       }
-      // macchine: se sei in mezzo alla corsia frenano e suonano il clacson
+      // macchine e filobus: frenano davanti a chi sta in mezzo, e suonano
+      const inTheWay: Obstacle[] = people
+        .filter((p) => p.y < 3)
+        .map((p) => ({ x: p.x, z: p.z, r: 0.35, vx: 0, vz: 0, person: true }));
+      /** una macchina: cinque cerchi in fila, dal muso alla coda */
+      const addCar = (
+        p: THREE.Vector3,
+        dx: number,
+        dz: number,
+        long: number,
+        vx: number,
+        vz: number,
+        patrol = false,
+      ) => {
+        for (const k of [-1, -0.5, 0, 0.5, 1])
+          inTheWay.push({
+            x: p.x + dx * long * k,
+            z: p.z + dz * long * k,
+            r: 0.85,
+            vx,
+            vz,
+            patrol,
+          });
+      };
+      let gang: { x: number; z: number; dx: number; dz: number } | null = null;
+      if (car && car.pos.y < 3) {
+        front.set(1, 0, 0).applyQuaternion(car.quat).setY(0).normalize();
+        gang = { x: car.pos.x, z: car.pos.z, dx: front.x, dz: front.z };
+        addCar(car.pos, front.x, front.z, 1.3, car.vel.x, car.vel.z);
+      }
+      for (const p of PATROLS) {
+        const [dx, dz] = [-Math.sin(p.yaw), -Math.cos(p.yaw)];
+        addCar(p.pos, dx, dz, 1.35, dx * p.speed, dz * p.speed, true);
+      }
+      const now = (Date.now() + (clockOff ?? 0)) / 1000;
+      for (const v of traffic.update(now, daylight, inTheWay)) {
+        const { x, z } = carOf.get(v)!.v.pose;
+        sfx.honk([x, 1, z]);
+      }
       for (const c of cars) {
-        const on = daylight > c.minDay;
-        c.o.visible = on;
-        if (c.lamps) c.lamps.visible = daylight < 0.55;
-        if (!on) continue;
-        // entra ed esce venti metri oltre il bordo
-        const lim = c.line.len / 2 + 20;
-        const s = wrap(t * c.speed + c.phase - c.lag, -lim, lim) + c.line.len / 2;
-        const { x, z, dx, dz } = c.line.at(s, LANE);
-        // il più vicino davanti al muso, chiunque sia
-        let ahead = Infinity;
-        for (const p of people) {
-          const a = (p.x - x) * dx + (p.z - z) * dz;
-          if (Math.abs((p.z - z) * dx - (p.x - x) * dz) < 1.6 && a > 0 && a < ahead) ahead = a;
-        }
-        const blocked = ahead < (c.speed > 7.5 ? 7.5 : 8.5);
-        if (blocked) {
-          c.lag += c.speed * dt;
-          if (!c.honked) {
-            c.honked = true;
-            sfx.honk([x, 1, z]);
+        const { pose, trip } = c.v;
+        const seen = c.v.shown;
+        const yaw = Math.atan2(-pose.dz, pose.dx);
+        if (seen) {
+          const at = { x: pose.x, y: c.y, z: pose.z };
+          const rot = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
+          // se qualcuno ci è già dentro (è comparsa lì, o le si è buttato sotto) non lo spinge via
+          const inside =
+            people.some(
+              (p) => p.y < 1.2 && overlap(pose, trip.size, { ...pose, x: p.x, z: p.z }, POINT, 0.1),
+            ) ||
+            (!!gang && overlap(pose, trip.size, gang, GANG_SIZE, c.solid ? -0.4 : 0.1));
+          const jump = Math.hypot(pose.x - c.o.position.x, pose.z - c.o.position.z) > 2;
+          if (c.solid && !jump) {
+            c.body.setNextKinematicTranslation(at);
+            c.body.setNextKinematicRotation(rot);
+          } else {
+            c.body.setTranslation(at, true);
+            c.body.setRotation(rot, true);
           }
-        } else {
-          // strada libera: recupera il ritardo e torna in orario (così restano uguali per tutti)
-          c.lag = Math.max(0, c.lag - c.speed * 0.2 * dt);
-          if (ahead > 12) c.honked = false;
-        }
-        c.o.position.set(x, 0.02, z);
-        c.o.rotation.y = Math.atan2(-dz, dx);
+          if (c.solid === inside) c.collider.setEnabled((c.solid = !inside));
+          c.o.position.set(pose.x, 0.02, pose.z);
+          c.o.rotation.y = yaw;
+          if (c.lamps) c.lamps.visible = daylight < 0.55;
+        } else if (c.solid) c.collider.setEnabled((c.solid = false));
+        c.o.visible = seen;
       }
       // cani randagi: girano per i cortili, di notte abbaiano se ti avvicini
       for (const d of dogs) {
         if (d.down) continue;
-        const x = d.c.x + Math.sin(t * d.k1 + d.p) * 22,
-          z = d.c.z + Math.sin(t * d.k2 + d.p * 2) * 9;
+        const x = d.c.x + Math.sin(t * d.k1 + d.p) * d.c.rx,
+          z = d.c.z + Math.sin(t * d.k2 + d.p * 2) * d.c.rz;
         const vx = x - d.last.x,
           vz = z - d.last.z;
         if (vx * vx + vz * vz > 1e-6) d.g.rotation.y = Math.atan2(-vx, -vz);
@@ -605,7 +660,10 @@ export function createLife(scene: THREE.Scene, city: City) {
         for (const k of dominoAt) sfx.drop([k.x, k.y, k.z]);
       }
     },
+    /** per i test: il traffico */
+    traffic,
     dispose() {
+      for (const c of cars) phys.world.removeRigidBody(c.body);
       scene.remove(root);
     },
   };

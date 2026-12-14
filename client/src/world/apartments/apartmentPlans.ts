@@ -65,6 +65,8 @@ export interface Plan {
   bed: Mark;
   sofa: Mark;
   dog: P2;
+  /** passaggi da lasciare liberi dai mobili messi a caso */
+  keep?: P2[];
   /** mina e tagliola: in mezzo al passaggio, ma con lo spazio per girarci attorno */
   mine: P2;
   snare: P2;
@@ -426,6 +428,12 @@ const accumulatore: Plan = {
   bed: { at: [2.2, -4.72], face: 'v+' },
   sofa: { at: [3.6, 5.3], face: 'v-' },
   dog: [4.2, 1.95],
+  // fra il letto e il muro non ci si mette niente: in fondo non ci si arriverebbe
+  keep: [
+    [0.6, -4.1],
+    [0.6, -4.8],
+    [0.6, -5.4],
+  ],
   mine: [5.1, 4.4],
   snare: [2.6, -2.6],
   secrets: {

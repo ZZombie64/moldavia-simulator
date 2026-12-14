@@ -1,10 +1,12 @@
-// Disegna la pianta proposta del quartiere (docs/mappa/pianta.json → pianta-nuova.svg) e la controlla:
+// Disegna la pianta del quartiere (client/src/world/city/pianta.json → docs/mappa/pianta-nuova.svg) e la controlla:
 // palazzi sulle strade o troppo vicini, portoni bloccati o senza stradina, strade staccate, distanze dalla base.
 // Uso: node scripts/pianta-citta.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const DIR = new URL('../docs/mappa/', import.meta.url);
-const plan = JSON.parse(readFileSync(new URL('pianta.json', DIR), 'utf8'));
+const plan = JSON.parse(
+  readFileSync(new URL('../client/src/world/city/pianta.json', import.meta.url), 'utf8'),
+);
 const { half, edifici, luoghi, linee } = plan;
 const stradine = plan.stradine.map((r) => ({ ...r, marciapiede: 0, piccola: true }));
 const vie = plan.strade;
@@ -211,7 +213,7 @@ for (const l of luoghi)
   );
 for (const l of linee.filter((l) => l.tipo !== 'tubi'))
   svg.push(stroke(l.p, l.w, LINE[l.tipo], l.tipo === 'sentiero' ? 'stroke-dasharray="4 2"' : ''));
-for (const r of stradine) svg.push(stroke(r.p, r.w, '#9a8a6d'));
+for (const r of stradine) svg.push(stroke(r.p, r.w, r.terra ? '#a3875a' : '#77736b'));
 for (const r of vie) if (r.marciapiede) svg.push(stroke(r.p, r.w + r.marciapiede * 2, '#a9a59a'));
 for (const r of vie) svg.push(stroke(r.p, r.w, r.terra ? '#b79a6c' : '#4b4b4f'));
 svg.push(stroke(vie[0].p, 0.5, '#e9dfae', 'stroke-dasharray="4 4"'));

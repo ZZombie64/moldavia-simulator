@@ -14,23 +14,23 @@
 <path d="M-70 97L-80 124" fill="none" stroke="#a88d63" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="4 2"/>
 <path d="M56 161L90 160L118 158L120 136L112 118" fill="none" stroke="#a88d63" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="4 2"/>
 <path d="M24 -62L20 -50L20 -35" fill="none" stroke="#a88d63" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="4 2"/>
-<path d="M-146 -15.7L-148 -34L-90 -34L-80 -6.3" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-48.8 -81L-128 -81L-154 -80L-156 -36L-148 -34" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-36.5 -122L-95 -120L-111 -121L-152 -129.8" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-51 -121.5L-51 -163L-86 -164" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-38 -4L-36 -35L20 -35L20 -6.8" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M28 -127.5L22 -98L24 -62L64 -60.5L100 -58L115.6 -58" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M12 -123L8 -140L64 -141L66 -118.7" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M64.4 -136L80 -135.5L122 -146.3" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M8 -140L-18 -145" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-95.5 36L-97 92L-66 98.5L-14 91L-27 82L-27 38L-95.5 36" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-14 91L17 87" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M84 -30.4L84 33.5L19.2 33.5" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M20.7 56L98 56L122.7 55" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M62 56L60 71L92 71" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M60 71L36 71" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-9.2 160.5L54 161L54 133L104 133L104 118" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
-<path d="M-124.4 92L-140 92L-143 77L-160 75L-160 20" fill="none" stroke="#9a8a6d" stroke-width="3" stroke-linejoin="round" />
+<path d="M-146 -15.7L-148 -34L-90 -34L-80 -6.3" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M-48.8 -81L-128 -81L-154 -80L-156 -36L-148 -34" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M-36.5 -122L-95 -120L-111 -121L-152 -129.8" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M-51 -121.5L-51 -163L-86 -164" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M-38 -4L-36 -35L20 -35L20 -6.8" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M28 -127.5L22 -98L24 -62L64 -60.5L100 -58L115.6 -58" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M12 -123L8 -140L64 -141L66 -118.7" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M64.4 -136L80 -135.5L122 -146.3" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M8 -140L-18 -145" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M-95.5 36L-97 92L-66 98.5L-14 91L-27 82L-27 38L-95.5 36" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M-14 91L17 87" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M84 -30.4L84 33.5L19.2 33.5" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M20.7 56L98 56L122.7 55" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M62 56L60 71L92 71" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M60 71L36 71" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
+<path d="M-9.2 160.5L54 161L54 133L104 133L104 118" fill="none" stroke="#a3875a" stroke-width="3" stroke-linejoin="round" />
+<path d="M-124.4 92L-140 92L-143 77L-160 75L-160 20" fill="none" stroke="#77736b" stroke-width="3" stroke-linejoin="round" />
 <path d="M-190 -26L-130 -12L-60 -4L10 -4L60 -18L120 -48L190 -58" fill="none" stroke="#a9a59a" stroke-width="17" stroke-linejoin="round" />
 <path d="M10 -4L22 45L16 95L-6 140L-14 190" fill="none" stroke="#a9a59a" stroke-width="14" stroke-linejoin="round" />
 <path d="M-60 -4L-58 -60L-36 -110L-40 -190" fill="none" stroke="#a9a59a" stroke-width="13" stroke-linejoin="round" />

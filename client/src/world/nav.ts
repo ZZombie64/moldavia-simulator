@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FLOOR_H } from './context';
 import type { City } from './city/city';
+import { DITCH } from './city/plan';
 import type { Physics } from './physics';
 
 // Grafo di navigazione per gli agenti della milizia: fuori si va dritti, dentro i palazzi
@@ -87,6 +88,7 @@ export function createNav(city: City, phys: Physics) {
   const carTight = new Uint8Array(GN * GN);
   /** quanto costa in più un metro in macchina: niente sull'asfalto, poco sul marciapiede, molto sull'erba */
   const rough = new Float32Array(GN * GN);
+  const ON_LANE = 0.2;
   const ON_WALK = 0.4;
   const ON_GRASS = 2;
   /** quanto fuori strada (in costo) si taglia lo stesso per andare dritti: una ventina di metri d'erba */
@@ -163,9 +165,14 @@ export function createNav(city: City, phys: Physics) {
     });
     for (let j = 0; j < GN; j++)
       for (let i = 0; i < GN; i++) {
-        const d = city.plan.roads.fromEdge(wx(i), wx(j), 3);
-        rough[j * GN + i] = d > 0.5 ? ON_GRASS : d > -2 ? ON_WALK : 0;
+        const on = city.plan.roads.surface(wx(i), wx(j));
+        rough[j * GN + i] = on === 'road' ? 0 : on === 'lane' ? ON_LANE : on ? ON_WALK : ON_GRASS;
       }
+    // nel fosso una macchina non ci passa: solo sul terrapieno della strada
+    for (let j = 0; j < GN; j++)
+      for (let i = 0; i < GN; i++)
+        if (DITCH.nearest(wx(i), wx(j)).d < 5 && city.heightAt(wx(i), wx(j)) < -0.4)
+          carBlocked[j * GN + i] = 1;
     const R2 = 2;
     for (let j = 0; j < GN; j++)
       for (let i = 0; i < GN; i++) {

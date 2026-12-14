@@ -2,7 +2,7 @@
 // segnala mobili staccati dal muro, sovrapposti o davanti alle finestre, roba sospesa e passaggi chiusi.
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
-import { CITY_SEED, apartmentId, mulberry32 } from '../shared/src';
+import { apartmentId } from '../shared/src';
 import { readdirSync, readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildKit } from '../client/src/assets';
@@ -316,7 +316,7 @@ function draw(apt: ApartmentInfo, plan: Plan, c: ReturnType<typeof check>) {
 
 const drawn = new Set<string>();
 let count = 0;
-layout(mulberry32(CITY_SEED)).forEach((b) => {
+layout().forEach((b) => {
   const bi = b.bi;
   if (b.open === undefined) return;
   const door = entrances(b.w)[b.open]!;

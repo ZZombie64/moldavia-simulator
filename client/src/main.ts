@@ -90,7 +90,7 @@ async function main() {
   loot.syncOpen();
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
-  const life = createLife(scene, city);
+  const life = createLife(scene, city, phys);
   const lifeCar = createCarWatch();
   const street = createStreetBodies(life, phys, scene);
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
@@ -439,7 +439,7 @@ async function main() {
       dt,
       daylight,
       game ? game.player.feet : camera.position,
-      { pos: car.position, vel: lifeCar.vel, honk: car.honking },
+      { pos: car.position, vel: lifeCar.vel, honk: car.honking, quat: car.quaternion },
       (game?.players ?? [])
         .filter((p) => p.id !== net?.selfId && p.pos[1] > -50)
         .map((p) => new THREE.Vector3(...p.pos)),

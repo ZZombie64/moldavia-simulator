@@ -1,0 +1,27 @@
+# La pianta nuova è nel gioco
+
+- **Chi:** Phil, con Claude
+- **Ramo:** `pianta-nuova`
+- **Cosa cambia per chi gioca:** il quartiere è quello della pianta approvata: 380 m, viale che curva, quattro uscite,
+  stradine fino ai portoni, 19 palazzi numerati, mercato, negozi (chiusi), scuola, casa della cultura, casette, fosso con
+  gli orti, cantiere fermo. Si aprono i palazzi 3, 4, 5, 10, 16 e 19; il 10 e il 19 ora hanno nove piani. Il garage è
+  dov'era. Il traffico non si attraversa più: frena, fa la coda, dà la precedenza, ed è solido.
+- **File toccati:**
+  - `client/src/world/city/`: `pianta.json` (era in `docs/mappa/`: ora il gioco la legge da lì), `plan.ts`, `roads.ts`
+    (stradine, giri a tappe), `terrain.ts`, `courtyards.ts` rifatto; nuovi `places.ts` (dove sta la gente) e `small.ts`
+    (negozi, edifici speciali, casette).
+  - `npc/traffic.ts` (nuovo), `npc/life.ts`, `npc/militia.ts`: tempi di arrivo dalla lunghezza della strada, sosta lontano
+    dagli incroci, la pattuglia frena dietro alle macchine.
+  - `world/nav.ts`: le macchine non entrano nel fosso, e le stradine non contano più come marciapiede.
+  - `apartmentPlans.ts` e `furnish.ts`: nella casa dell'accumulatore niente mobili fra letto e muro (coi piani nuovi un
+    oggetto restava fuori portata).
+- **Lavoro di altri:** il ramo contiene i modelli di XVII presi da `modelli-recinti` (arredo, verde, recinti, insegne),
+  usati senza cambiarli. Di Davide sono `plan.ts`, i palazzi girati e le strade a linee: tenuti, i dati ora arrivano da
+  `pianta.json`. Negozi, speciali e casette sono scatole semplici finché non arrivano i modelli (`negozio`, `casetta`…).
+- **Provato:** controllo della pianta, tipi, 76 case; 1120 camminate su strade e marciapiedi, fosso e passerelle; percorsi a
+  piedi e in macchina verso ogni portone; traffico simulato (strade libere e ostacoli fermi); pattuglia fino ai palazzi
+  aperti e ritorno; nel gioco: mercato, cortili, lavagna e un giro in macchina sul viale, di giorno.
+- **Non provato:** due schede insieme, una notte intera nel gioco, un inseguimento vero, dentro Discord e su un PC lento.
+- **Da sapere:** la fisica costa circa 1 ms in più a fotogramma (4,5 invece di 3,4: ci sono 900 urti in più). Una macchina
+  abbandonata in mezzo alla corsia la blocca: nessuno sorpassa. Dopo più blocchi insieme due mezzi possono toccarsi un
+  attimo agli incroci. Il negozio Sputnik di Davide (PR aperta) qui cade dove c'è l'alimentari: va riposizionato.
