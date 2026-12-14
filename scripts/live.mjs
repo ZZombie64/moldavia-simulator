@@ -24,7 +24,17 @@ const env = {
   ALLOW_MOCK_AUTH: 'false',
   DATA_DIR: process.env.DATA_DIR ?? `${root}server/data/live`,
 };
-spawn(process.execPath, ['dist/index.js'], { cwd: `${root}server`, stdio: 'inherit', env }).on(
-  'exit',
-  (c) => process.exit(c ?? 0),
-);
+// se il server cade riparte da solo; se muore appena nato c'è un guasto vero (per esempio la porta
+// occupata da un'altra copia) e ci si ferma
+const run = () => {
+  const born = Date.now();
+  spawn(process.execPath, ['dist/index.js'], { cwd: `${root}server`, stdio: 'inherit', env }).on(
+    'exit',
+    (code) => {
+      if (Date.now() - born < 10_000) process.exit(code || 1);
+      console.error(`Server caduto (codice ${code}): riparte fra 3 secondi.`);
+      setTimeout(run, 3000);
+    },
+  );
+};
+run();
