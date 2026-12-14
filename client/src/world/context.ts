@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
-import type { StaticBatch } from './batch';
+import { MovedBatch, type StaticBatch } from './batch';
 import type { Physics } from './physics';
 
 export const FLOOR_H = 2.8;
@@ -64,4 +64,46 @@ export function addLight(
     col: new THREE.Vector3(...color).multiplyScalar(intensity),
     range,
   });
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/**
+ * Un contesto che sposta in (x, z) e gira di `angle` attorno a y (radianti, come `rotation.y` di
+ * Three.js) tutto quello che riceve: forme, urti, luci, e le quote che chiede al terreno. Dentro si
+ * costruisce come se il pezzo fosse dritto e centrato in zero. Le luci arrivano in `ctx.lights`
+ * quando si chiama `done()`.
+ */
+export function movedContext(ctx: BuildContext, x: number, z: number, angle: number) {
+  const place = new THREE.Matrix4().makeRotationY(angle).setPosition(x, 0, z);
+  const turn = new THREE.Quaternion().setFromAxisAngle(UP, angle);
+  const p = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const r = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const lights: PointLight[] = [];
+  const moved: BuildContext = {
+    clay: new MovedBatch(ctx.clay, place),
+    glow: new MovedBatch(ctx.glow, place),
+    decal: new MovedBatch(ctx.decal, place),
+    phys: {
+      ...ctx.phys,
+      box(cx, cy, cz, hx, hy, hz, rot) {
+        p.set(cx, cy, cz).applyMatrix4(place);
+        // prima la rotazione del pezzo, poi quella di tutto il contesto
+        r.setFromEuler(e.set(rot?.[0] ?? 0, rot?.[1] ?? 0, rot?.[2] ?? 0));
+        q.copy(turn).multiply(r);
+        e.setFromQuaternion(q, 'XYZ');
+        return ctx.phys.box(p.x, p.y, p.z, hx, hy, hz, [e.x, e.y, e.z]);
+      },
+    },
+    lights,
+    heightAt(lx, lz) {
+      p.set(lx, 0, lz).applyMatrix4(place);
+      return ctx.heightAt(p.x, p.z);
+    },
+  };
+  const done = () => {
+    for (const l of lights) ctx.lights.push({ ...l, pos: l.pos.clone().applyMatrix4(place) });
+  };
+  return { ctx: moved, done };
 }

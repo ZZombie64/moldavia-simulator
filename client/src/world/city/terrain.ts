@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
-import { BLOCKS, DIRT, GRASS, HALF, roadNet, type Building } from './plan';
+import { BLOCKS, DIRT, GRASS, HALF, buildingLocal, roadNet, type Building } from './plan';
 
 // Il terreno: piatto dove serve (viali, marciapiedi, palazzi, vialetti, giostre, parcheggi), mosso
 // dappertutto altrove. Ogni cortile ha due angoli arredati su un terrapieno o in una conca, il prato fa
@@ -49,7 +49,8 @@ export function createHeight(buildings: Building[]): HeightAt {
     flat *= smooth((Math.hypot(x, z) - 23) / BLEND);
     for (const b of buildings) {
       // davanti alle facciate tre metri in piano: ingressi, panchine, aiuole
-      flat *= smooth((away(x, z, b.x, b.z, b.w / 2 + 2.5, b.d / 2 + 2.5) - 0.2) / 5);
+      const [lx, lz] = buildingLocal(b, x, z);
+      flat *= smooth((away(lx, lz, 0, 0, b.w / 2 + 2.5, b.d / 2 + 2.5) - 0.2) / 5);
       if (flat === 0) return 0;
     }
     const i = x < 0 ? 0 : 1,
@@ -96,7 +97,10 @@ export function buildTerrain(
   const { RAPIER, world } = ctx.phys;
   const at = (k: number) => -HALF + k * CELL;
   const inside = (x: number, z: number) =>
-    buildings.some((b) => Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2);
+    buildings.some((b) => {
+      const [lx, lz] = buildingLocal(b, x, z);
+      return Math.abs(lx) < b.w / 2 && Math.abs(lz) < b.d / 2;
+    });
   // --- quello che si vede: riquadri di 32 m, normali dalla formula
   const T = 16;
   const e = 0.4;

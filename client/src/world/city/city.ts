@@ -8,10 +8,10 @@ import { buildGarage } from '../garage/interior';
 import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildBuilding, openBalconies, type Stairwell } from './building';
-import { FLOOR_H, type BuildContext } from '../context';
+import { FLOOR_H, movedContext, type BuildContext } from '../context';
 import { buildCourtyard } from './courtyards';
 import type { Physics } from '../physics';
-import { BLOCKS, HALF, roadNet, entrances, layout, openTonight } from './plan';
+import { BLOCKS, HALF, roadNet, buildingLocal, entrances, layout, openTonight } from './plan';
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { buildTerrain, createHeight } from './terrain';
@@ -55,6 +55,8 @@ export interface City {
       z: number;
       w: number;
       d: number;
+      /** gradi, positivo = orario visto dall'alto (Building.yaw) */
+      yaw: number;
       garage: boolean;
       /** il numero scritto sui muri (0 per i garage) */
       num: number;
@@ -123,6 +125,13 @@ export function buildCity(seed: number, phys: Physics): City {
   >();
   // le versioni aperte e chiuse si tengono per numero interno (bi), non per posto nell'elenco
   buildings.forEach((b) => {
+    if (b.open === undefined && b.yaw) {
+      // girato: si costruisce dritto e centrato in zero, e il contesto lo mette al suo posto
+      const turned = movedContext(ctx, b.x, b.z, (-b.yaw * Math.PI) / 180);
+      const straight = { ...b, x: 0, z: 0, yaw: 0 };
+      buildBuilding(turned.ctx, straight, b.bi, rnd, apartments, stairwells, turned.ctx);
+      return turned.done();
+    }
     if (b.open === undefined)
       return buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inner);
     const inside: BuildContext = { ...batches(), phys, lights: [], heightAt };
@@ -147,7 +156,10 @@ export function buildCity(seed: number, phys: Physics): City {
 
   buildGarage(inner);
   const inBuilding = (x: number, z: number) =>
-    buildings.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.3 && Math.abs(z - b.z) < b.d / 2 + 0.3);
+    buildings.some((b) => {
+      const [lx, lz] = buildingLocal(b, x, z);
+      return Math.abs(lx) < b.w / 2 + 0.3 && Math.abs(lz) < b.d / 2 + 0.3;
+    });
   const stalls = buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
     // niente siepi davanti ai portoni dove si entra
     stairwells.some((s) => Math.abs(x - s.x) < 3 && z > s.z && z < s.z + s.fz + 9),
@@ -187,6 +199,7 @@ export function buildCity(seed: number, phys: Physics): City {
     z: b.z,
     w: b.w,
     d: b.d,
+    yaw: b.yaw ?? 0,
     garage: !!b.garage,
     num: b.num,
     canOpen: b.open !== undefined,

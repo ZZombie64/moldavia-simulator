@@ -136,7 +136,24 @@ export function createNav(city: City, phys: Physics) {
         i1 = cx(t.x + ext[0]! + PAD),
         j0 = cx(t.z - ext[2]! - PAD),
         j1 = cx(t.z + ext[2]! + PAD);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) blocked[j * GN + i] = 1;
+      // girato solo attorno a y e non dritto (un palazzo girato): il rettangolo che lo contiene
+      // chiuderebbe anche gli spigoli vuoti, quindi si bloccano solo le celle che lo toccano davvero
+      const slanted =
+        Math.abs(el[5]! - 1) < 1e-6 && Math.abs(el[0]!) > 1e-6 && Math.abs(el[2]!) > 1e-6;
+      const half = CELL / 2;
+      const touches = (i: number, j: number) => {
+        if (!slanted) return true;
+        const dx = wx(i) - t.x,
+          dz = wx(j) - t.z;
+        return (
+          Math.abs(dx * el[0]! + dz * el[2]!) <=
+            h[0] + PAD + half * (Math.abs(el[0]!) + Math.abs(el[2]!)) &&
+          Math.abs(dx * el[8]! + dz * el[10]!) <=
+            h[2] + PAD + half * (Math.abs(el[8]!) + Math.abs(el[10]!))
+        );
+      };
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) if (touches(i, j)) blocked[j * GN + i] = 1;
     });
     const R2 = 2;
     for (let j = 0; j < GN; j++)

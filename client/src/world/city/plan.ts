@@ -30,6 +30,11 @@ export interface Building extends Bldg {
    * serrature e sigilli salvati. Non è la posizione nell'elenco: non cambiarlo mai a un palazzo
    */
   bi: number;
+  /**
+   * di quanto è girato, in gradi come in docs/mappa/pianta.json: positivo = orario visto dall'alto.
+   * Solo i palazzi chiusi e i garage: quelli che si aprono e la base non si girano mai
+   */
+  yaw?: number;
   side: Side;
   garage?: boolean;
   /** com'è la facciata: vedi world/city/building.ts */
@@ -332,6 +337,35 @@ export const BUILDINGS: readonly Building[] = [
     accent: [0.42, 0.54, 0.4],
   },
 ];
+
+for (const b of BUILDINGS)
+  if (b.yaw && (b.open !== undefined || b.base))
+    throw new Error(`il palazzo ${b.id} si apre o è la base: non si può girare`);
+
+/** il verso del palazzo, in radianti e col segno della pianta (orario visto dall'alto) */
+const yawRad = (b: { yaw?: number }) => ((b.yaw ?? 0) * Math.PI) / 180;
+/**
+ * Porta il punto (x, z) del mondo nel sistema del palazzo: centro in zero, lati lungo gli assi
+ * (`w` lungo x, `d` lungo z). L'unica: chi deve sapere se un punto è dentro o vicino a un palazzo
+ * passa da qui. In Three.js il palazzo ha `rotation.y = -yaw`.
+ */
+export function buildingLocal(b: { x: number; z: number; yaw?: number }, x: number, z: number) {
+  const dx = x - b.x;
+  const dz = z - b.z;
+  if (!b.yaw) return [dx, dz] as const;
+  const a = yawRad(b);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [dx * c + dz * s, -dx * s + dz * c] as const;
+}
+/** il contrario di buildingLocal: dal sistema del palazzo al mondo */
+export function buildingWorld(b: { x: number; z: number; yaw?: number }, lx: number, lz: number) {
+  if (!b.yaw) return [b.x + lx, b.z + lz] as const;
+  const a = yawRad(b);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return [b.x + lx * c - lz * s, b.z + lx * s + lz * c] as const;
+}
 
 /**
  * quanti numeri del seme della città tirava la vecchia pianta a caso: vanno buttati lo stesso, perché

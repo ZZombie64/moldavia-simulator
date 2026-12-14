@@ -60,3 +60,25 @@ export class StaticBatch {
     return group;
   }
 }
+
+const moved = new THREE.Matrix4();
+/**
+ * Passa tutto a un altro StaticBatch dopo averlo spostato con `place`: si disegna un pezzo dritto
+ * e centrato in zero, e finisce dove deve stare. Non si costruisce da solo: lo fa quello sotto.
+ */
+export class MovedBatch extends StaticBatch {
+  constructor(
+    private target: StaticBatch,
+    private place: THREE.Matrix4,
+  ) {
+    super();
+  }
+
+  override add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB | Float32Array) {
+    this.target.add(geo, moved.multiplyMatrices(this.place, matrix), color);
+  }
+
+  override build(): THREE.Group {
+    throw new Error('MovedBatch non si costruisce: si costruisce il batch che riceve');
+  }
+}
