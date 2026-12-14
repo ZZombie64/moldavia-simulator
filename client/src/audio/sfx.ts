@@ -1,6 +1,8 @@
 // Suoni sintetizzati con WebAudio: niente file, tutto generato (rumore filtrato, oscillatori).
 // Grilli d'estate, passi, grimaldello, porte, sacchetti, il bip della videocamera.
 
+import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
+
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let noiseBuf: AudioBuffer;
@@ -876,10 +878,11 @@ export function speaker(el: HTMLAudioElement) {
 }
 
 /**
- * Autoradio della macchina: quattro stazioni sintetizzate, col fruscio fra l'una e l'altra.
+ * Autoradio della macchina: cinque stazioni sintetizzate, col fruscio fra l'una e l'altra.
  * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
  * veloce col tremolo), 3 uno che parla (sillabe di rumore filtrate come una voce, ogni tanto un jingle).
  * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
+ * 5 un'altra canzone intera, «Nessuno al terzo piano»: sta in ballad.ts, a tempo per tutti anche lei.
  * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
  */
 export function createRadio() {
@@ -889,6 +892,8 @@ export function createRadio() {
   let nextT = 0;
   let step = 0;
   let switchedAt = 0;
+  /** la canzone della stazione 5, viva solo mentre è accesa */
+  let ballad: ReturnType<typeof createBallad> | null = null;
   // scale e frasi: la melodia cambia un po' a ogni giro
   const MINOR = [0, 2, 3, 5, 7, 8, 10, 12];
   const HARM = [0, 1, 4, 5, 7, 8, 10, 12]; // modo "orientale" della musica popolare
@@ -1143,18 +1148,28 @@ export function createRadio() {
         note(t, hz(587.3, root + [0, 7, 12, 7][i % 4]!), beat * 0.6, 0.022, 'triangle');
       return beat;
     }
+    if (station === 5) {
+      ballad!.play(s % BALLAD_STEPS, t);
+      return BALLAD_BEAT;
+    }
     return 0.1;
   };
-  /** orologio comune (ms) e, per la canzone, il passo giusto a cui entrare */
+  /** le stazioni con una canzone vera: quanto dura un passo e quanti ne ha un giro */
+  const SONGS: Record<number, { beat: number; steps: number }> = {
+    4: { beat: HORA_BEAT, steps: HORA_STEPS },
+    5: { beat: BALLAD_BEAT, steps: BALLAD_STEPS },
+  };
+  /** orologio comune (ms) e, per le canzoni, il passo giusto a cui entrare */
   let clock: () => number = Date.now;
   const align = (from: number) => {
     nextT = from;
-    if (station !== 4) return;
+    const song = SONGS[station];
+    if (!song) return;
     // quando suonerà il prossimo passo, sull'orologio di tutti
-    const pos = (clock() / 1000 + (from - ctx!.currentTime)) / HORA_BEAT;
+    const pos = (clock() / 1000 + (from - ctx!.currentTime)) / song.beat;
     const first = Math.ceil(pos);
-    step = first % HORA_STEPS;
-    nextT = from + (first - pos) * HORA_BEAT;
+    step = first % song.steps;
+    nextT = from + (first - pos) * song.beat;
   };
 
   const tick = () => {
@@ -1187,6 +1202,8 @@ export function createRadio() {
       if (st !== station) {
         station = st;
         switchedAt = t;
+        ballad?.stop();
+        ballad = st === 5 ? createBallad(ctx, n.bus) : null;
         step = 0;
         align(t + 0.35);
         clearTimeout(timer);
@@ -1210,6 +1227,8 @@ export function createRadio() {
     dispose() {
       clearTimeout(timer);
       station = 0;
+      ballad?.stop();
+      ballad = null;
       nodes?.out.disconnect();
       nodes = null;
     },

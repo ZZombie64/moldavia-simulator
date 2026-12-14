@@ -69,14 +69,22 @@ export interface CarState {
 /** marce avanti del cambio della macchina della banda */
 export const CAR_GEARS = 4;
 
-export const RADIO_STATIONS = 4;
-/** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
-export const RADIO_NAMES = tl(
-  ['spenta', 'Estrada', 'Folclor', 'Vorbe', '«Hora de la Botanica»', 'cassetta'],
-  { 0: 'off', 5: 'tape' },
-);
+export const RADIO_STATIONS = 5;
 /** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
 export const RADIO_TAPE = RADIO_STATIONS + 1;
+/** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
+export const RADIO_NAMES = tl(
+  [
+    'spenta',
+    'Estrada',
+    'Folclor',
+    'Vorbe',
+    '«Hora de la Botanica»',
+    '«Nessuno al terzo piano»',
+    'cassetta',
+  ],
+  { 0: 'off', 5: '«Nobody on the Third Floor»', [RADIO_TAPE]: 'tape' },
+);
 /** quanto può pesare un file audio */
 export const TAPE_MAX_MB = 20;
 /** id del video da un link di YouTube (watch, youtu.be, shorts, embed) o dall'id nudo; null se non è valido */
