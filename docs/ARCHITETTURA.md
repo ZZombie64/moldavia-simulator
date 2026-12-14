@@ -29,7 +29,10 @@ sviluppare non serve, e le chiavi non vanno chieste né passate in chat.
 1. `git switch main`, `git pull`, poi un ramo per ogni cosa: `git switch -c trappole-nuove`.
 2. Modifica, poi `npm run format`, `npm run typecheck`, `npm run build` e prova con due schede (`npm run piante` se hai
    toccato le case).
-3. Commit, push e pull request verso `main`, con scritto cosa cambia per chi gioca e cosa hai provato.
+3. Scrivi cosa hai fatto in una voce del [diario](diario/README.md) e lancia `npm run controllo`: dice se stai pestando
+   il lavoro di altri. Con Claude Code parte da solo a ogni commit e lo ferma se serve (la prima volta Claude Code chiede
+   di fidarsi della cartella); chi fa commit a mano lo lancia da sé.
+4. Commit, push e pull request verso `main`, con scritto cosa cambia per chi gioca e cosa hai provato.
 
 Due persone sullo stesso file grosso si pestano i piedi: prima di mettere le mani in quelli della tabella in fondo,
 ditevelo. Le scelte di gioco le fa Phil: quelle nuove entrano in `docs/design.md` come [proposta].

@@ -54,6 +54,7 @@ i file audio caricati con Y.
 | `npm run live`      | versione per Discord: build e server sulla porta 8787    |
 | `npm start`         | server di produzione, che serve anche il client buildato |
 | `npm run piante`    | controlla le piante e i mobili degli appartamenti        |
+| `npm run controllo` | prima di un commit: lavoro di altri e voce nel diario    |
 | `npm run format`    | Prettier                                                 |
 
 ## Stato
