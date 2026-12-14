@@ -4,7 +4,8 @@ import { hashSeed } from '@game/shared';
 import { assetMesh } from '../assets';
 import type { RGB } from '../render/clay';
 import type { Physics } from '../world/physics';
-import { SKIN, type PuppetLook } from './puppet';
+import { pupazzoMesh } from '../assets/pupazzo';
+import type { PuppetLook } from './puppet';
 import { DOG_PIVOTS, LIMP_PIVOTS, PERSON_LIMP } from '../assets/catalog/persone/persone';
 
 /** una persona del quartiere (o un abitante): variante e caso con cui era stato fatto il suo modello */
@@ -133,11 +134,9 @@ export function createRagdoll(
       ? assetMesh('cane', { rnd: suit.rnd, n: PERSON_LIMP })
       : 'person' in suit
         ? assetMesh('persona', { variant: suit.person, rnd: suit.rnd, n: PERSON_LIMP })
-        : assetMesh('pupazzo', {
+        : pupazzoMesh({
             variant: 'svenuto',
-            ...(Array.isArray(suit)
-              ? { colors: { tuta: suit, pelle: SKIN } }
-              : (suit as PuppetLook)),
+            ...(Array.isArray(suit) ? { colors: { tuta: suit } } : (suit as PuppetLook)),
           })
   ).tags;
   const specs = isDog ? DOG : PERSON;

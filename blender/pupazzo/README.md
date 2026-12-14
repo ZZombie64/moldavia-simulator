@@ -1,8 +1,8 @@
 # Pupazzo base (Blender, stile PSX)
 
-Il pupazzo della banda rifatto in Blender come base per personalizzarlo e animarlo. **Non è ancora usato dal gioco**:
-il pupazzo che si vede in partita resta quello costruito in codice (`client/src/assets/catalog/persone/persone.ts`).
-Se e come portarlo nel gioco va deciso con Phil (vedi `CLAUDE.md`: oggi ogni modello visibile sta nel catalogo).
+Il pupazzo della banda rifatto in Blender come base per personalizzarlo e animarlo. **È il pupazzo del gioco**:
+`client/src/assets/pupazzo.ts` carica `pupazzo-base.glb` all'avvio. Riesportando il file il gioco si aggiorna da solo,
+se restano uguali i nomi delle ossa, i nomi delle mesh e i colori di base di giacca, jeans e scarpe (l'armadio li cambia).
 
 | File                 | Cosa c'è                                  |
 | -------------------- | ----------------------------------------- |
