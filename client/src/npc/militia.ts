@@ -94,6 +94,8 @@ const BEAM_COS = Math.cos((18 * Math.PI) / 180);
 const FOV_COS = Math.cos((65 * Math.PI) / 180);
 const HEAR = 3.5;
 const CATCH = 0.95;
+/** a piedi verso la chiamata: oltre, da lì non si passa e si mettono a cercare (il nono piano sono 45 s) */
+const ARRIVE_TIME = 60;
 const SEARCH_TIME = 35;
 
 interface Sim {
@@ -112,6 +114,8 @@ interface Sim {
   seat: 0 | 1 | null;
   /** rimasto a piedi senza macchina */
   strandT: number;
+  /** da quanto va a piedi verso la chiamata */
+  arriveT: number;
   callPos: THREE.Vector3;
   searchLeft: number;
   chasing: string | null;
@@ -379,6 +383,7 @@ export function createMilitia(d: MilitiaDeps) {
       crew,
       seat: null,
       strandT: 0,
+      arriveT: 0,
       callPos: callPos.clone(),
       searchLeft: SEARCH_TIME,
       chasing: null,
@@ -602,6 +607,10 @@ export function createMilitia(d: MilitiaDeps) {
     s.seat = null;
     let at = c.pos.clone().add(side);
     if (!nav.outdoor(at) || !nav.walkClear(c.pos, at)) at = c.pos.clone().sub(side);
+    // da quella parte è già sceso il collega: uno dentro l'altro non si muoverebbero più
+    for (const o of crewSims(c))
+      if (o !== s && o.seat === null && Math.hypot(o.pos.x - at.x, o.pos.z - at.z) < 0.9)
+        at.add(new THREE.Vector3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)).multiplyScalar(1.4));
     at.y = nav.heightAt(at.x, at.z);
     s.pos.copy(at);
     s.yaw = c.yaw;
@@ -955,10 +964,17 @@ export function createMilitia(d: MilitiaDeps) {
     }
 
     // obiettivo secondo lo stato
-    if (s.mode === 'arrive' && s.pos.distanceTo(s.goal) < 2) {
-      s.mode = 'search';
-      s.searchLeft = SEARCH_TIME;
-    }
+    if (s.mode === 'arrive') {
+      s.arriveT += dt;
+      const late = s.arriveT > (s.path.length ? ARRIVE_TIME : 3);
+      if (late || s.pos.distanceTo(s.goal) < 2) {
+        // dal punto della chiamata non si passa (portone chiuso, cortile murato): cerca da dov'è arrivato
+        if (late) s.callPos.copy(s.pos);
+        s.mode = 'search';
+        s.searchLeft = SEARCH_TIME;
+        s.path = [];
+      }
+    } else s.arriveT = 0;
     if (s.mode === 'search') {
       s.searchLeft -= dt;
       if (s.searchLeft <= 0) {

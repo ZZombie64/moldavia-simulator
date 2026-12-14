@@ -23,7 +23,11 @@
   aperti e ritorno; nel gioco: mercato, cortili, lavagna e un giro in macchina sul viale, di giorno.
 - **Pattuglia e traffico:** si ferma dietro a chi si muove e scansa chi è fermo. In 12 chiamate simulate ai palazzi 5, 10 e 19
   arriva in 17–20 s e se ne va; in una ha sfiorato una macchina per un decimo di secondo.
-- **Non provato:** due schede insieme, una notte intera nel gioco, un inseguimento vero, dentro Discord e su un PC lento.
+- **Due schede insieme, di notte:** stessa città (stessi urti e stessa impronta), stesso traffico e stessa pattuglia, con
+  circa 2 m di scarto fra le due. Lì è saltato fuori che al palazzo 3 gli agenti restavano impalati: scendevano dalla
+  macchina uno dentro l'altro. Ora scendono staccati, e se dalla chiamata non si passa si mettono a cercare da dove sono.
+  Simulato dopo la correzione: la pattuglia arriva e riparte da tutti e sei i palazzi.
+- **Non provato:** una notte intera giocata, un inseguimento vero, dentro Discord e su un PC lento.
 - **Da sapere:** la fisica costa circa 1 ms in più a fotogramma (4,5 invece di 3,4: ci sono 900 urti in più). Una macchina
   abbandonata in mezzo alla corsia la blocca: nessuno sorpassa. Dopo più blocchi insieme due mezzi possono toccarsi un
   attimo agli incroci. Il negozio Sputnik di Davide (PR aperta) qui cade dove c'è l'alimentari: va riposizionato.
