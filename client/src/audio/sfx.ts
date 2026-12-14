@@ -8,6 +8,9 @@ const listener = { x: 0, y: 0, z: 0, yaw: 0 };
 /** 1 = pieno giorno, 0 = notte: decide grilli o uccelli e quanto traffico si sente */
 let daylight = 0;
 let humGain: GainNode | null = null;
+/** volume generale scelto nelle impostazioni (0-1); il mix pieno è MIX */
+let volume = 1;
+const MIX = 0.6;
 
 export function setDaylight(d: number) {
   daylight = d;
@@ -22,7 +25,7 @@ export function initAudio() {
   }
   ctx = new AudioContext();
   master = ctx.createGain();
-  master.gain.value = 0.6;
+  master.gain.value = MIX * volume;
   // i botti superano il volume pieno: un compressore li schiaccia invece di farli gracchiare
   const limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -10;
@@ -38,9 +41,13 @@ export function initAudio() {
   startAmbience();
 }
 
+/** il volume generale (impostazioni): vale per tutti i suoni, le stazioni e la cassetta da file */
 export function setVolume(v: number) {
-  if (ctx) master.gain.value = v;
+  volume = v;
+  if (ctx) master.gain.setTargetAtTime(MIX * v, ctx.currentTime, 0.05);
 }
+/** per chi suona fuori dal mixer (YouTube) */
+export const getVolume = () => volume;
 
 /** dove sono le orecchie */
 export const listenerPos = () => listener;

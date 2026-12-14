@@ -1,7 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import express, { type Express } from 'express';
-import { TAPE_MAX_MB } from '@game/shared';
+import { L, T, TAPE_MAX_MB } from '@game/shared';
+
 import type { Room } from './room.js';
+
+const FRONT_ONLY = T(() =>
+  L(
+    'La cassetta la mette chi sta davanti.',
+    'Only the people in the front seats can put on a tape.',
+  ),
+);
 
 // Le cassette da file: chi sta davanti carica una canzone, il server la tiene in memoria e gli altri la
 // scaricano da qui. Passa dallo stesso indirizzo del gioco, quindi suona anche dentro Discord. Niente
@@ -42,16 +50,30 @@ export function mountTapes(app: Express, rooms: Map<string, Room>) {
     const user = room?.userOfKey(key);
     if (!room || !user || !room.canPlayTape(user)) {
       // il resto del file si butta via man mano: chiudendo subito, il browser non leggerebbe la risposta
-      req.on('end', () => res.status(403).json({ error: 'La cassetta la mette chi sta davanti.' }));
+      req.on('end', () => res.status(403).json({ error: FRONT_ONLY }));
       return void req.resume();
     }
     // solo dopo il controllo si accettano i megabyte
     body(req, res, (err?: unknown) => {
       if (err)
-        return void res.status(413).json({ error: `Troppo grande: al massimo ${TAPE_MAX_MB} MB.` });
+        return void res.status(413).json({
+          error: T(() =>
+            L(
+              `Troppo grande: al massimo ${TAPE_MAX_MB} MB.`,
+              `Too big: ${TAPE_MAX_MB} MB at most.`,
+            ),
+          ),
+        });
       const type = Buffer.isBuffer(req.body) ? audioType(req.body) : null;
       if (!type)
-        return void res.status(415).json({ error: 'Non sembra una canzone: prova con un MP3.' });
+        return void res.status(415).json({
+          error: T(() =>
+            L(
+              'Non sembra una canzone: prova con un MP3.',
+              'That doesn’t look like a song: try an MP3.',
+            ),
+          ),
+        });
       let name = 'senza titolo';
       try {
         name =
@@ -64,8 +86,7 @@ export function mountTapes(app: Express, rooms: Map<string, Room>) {
       }
       const id = randomBytes(16).toString('hex');
       // sceso, arrestato o uscito mentre caricava
-      if (!room.playFile(user, id, name))
-        return void res.status(403).json({ error: 'La cassetta la mette chi sta davanti.' });
+      if (!room.playFile(user, id, name)) return void res.status(403).json({ error: FRONT_ONLY });
       tapes.set(id, { room, type, body: req.body as Buffer });
       dropTapes(room, 2);
       res.json({ ok: true });

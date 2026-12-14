@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { LIFT, type GarageState } from '@game/shared';
+import { L, LIFT, type GarageState } from '@game/shared';
 import { assetMesh } from '../assets';
 import { LIFT_BAR } from '../assets/catalog/citta/garage';
 import { sfx } from '../audio/sfx';
@@ -56,10 +56,11 @@ export class CarLift implements Device {
   }
 
   prompt(s: GarageState, day: boolean) {
-    if (!day) return 'Ponte dell’officina: si usa di giorno';
+    if (!day)
+      return L('Ponte dell’officina: si usa di giorno', 'Workshop lift: used during the day');
     return s.up
-      ? 'E · officina (la macchina è sul ponte)'
-      : 'E · solleva la macchina e apri l’officina';
+      ? L('E · officina (la macchina è sul ponte)', 'E · workshop (the car is on the lift)')
+      : L('E · solleva la macchina e apri l’officina', 'E · raise the car and open the workshop');
   }
 
   use(s: GarageState, day: boolean): DeviceResult {

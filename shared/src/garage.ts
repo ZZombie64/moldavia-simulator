@@ -1,3 +1,4 @@
+import { tl } from './lang';
 import type { CarState, Vec3 } from './index';
 
 // Il garage della banda: dove sta, il ponte che solleva la macchina, la saracinesca, la luce, la radio e le
@@ -52,16 +53,16 @@ export type GarageAction =
 
 /** Vernici della macchina della banda; la 0 è quella con cui la si trova. */
 export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
-  { name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] },
-  { name: 'Bianco latte', color: [0.88, 0.88, 0.85] },
-  { name: 'Rosso ciliegia', color: [0.55, 0.1, 0.1] },
-  { name: 'Arancio cantiere', color: [0.85, 0.42, 0.1] },
-  { name: 'Giallo taxi', color: [0.88, 0.7, 0.14] },
-  { name: 'Verde bottiglia', color: [0.12, 0.34, 0.2] },
-  { name: 'Azzurro cucina', color: [0.42, 0.63, 0.72] },
-  { name: 'Blu notte', color: [0.1, 0.15, 0.36] },
-  { name: 'Viola vinaccia', color: [0.32, 0.12, 0.3] },
-  { name: 'Nero funerale', color: [0.1, 0.1, 0.11] },
+  tl({ name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] }, { name: 'Factory beige' }),
+  tl({ name: 'Bianco latte', color: [0.88, 0.88, 0.85] }, { name: 'Milk white' }),
+  tl({ name: 'Rosso ciliegia', color: [0.55, 0.1, 0.1] }, { name: 'Cherry red' }),
+  tl({ name: 'Arancio cantiere', color: [0.85, 0.42, 0.1] }, { name: 'Roadworks orange' }),
+  tl({ name: 'Giallo taxi', color: [0.88, 0.7, 0.14] }, { name: 'Taxi yellow' }),
+  tl({ name: 'Verde bottiglia', color: [0.12, 0.34, 0.2] }, { name: 'Bottle green' }),
+  tl({ name: 'Azzurro cucina', color: [0.42, 0.63, 0.72] }, { name: 'Kitchen blue' }),
+  tl({ name: 'Blu notte', color: [0.1, 0.15, 0.36] }, { name: 'Midnight blue' }),
+  tl({ name: 'Viola vinaccia', color: [0.32, 0.12, 0.3] }, { name: 'Wine purple' }),
+  tl({ name: 'Nero funerale', color: [0.1, 0.1, 0.11] }, { name: 'Funeral black' }),
 ];
 export const paintOf = (gang: { carPaint?: number }) =>
   CAR_PAINTS[gang.carPaint ?? 0] ? (gang.carPaint ?? 0) : 0;

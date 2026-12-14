@@ -1,3 +1,4 @@
+import { L } from '@game/shared';
 import type { Weapon } from '@game/shared';
 
 // Le spie della videocamera. Si vede solo quello che conta adesso: in alto a destra rumore e vicini (finché
@@ -81,16 +82,18 @@ export function createHud() {
       skill.classList.toggle('wait', k.secs > 0);
       skill.querySelector('kbd')!.textContent = k.key;
       skill.querySelector('span')!.textContent = k.name;
-      skill.querySelector('b')!.textContent = k.secs > 0 ? `${Math.ceil(k.secs)} s` : 'PRONTO';
+      skill.querySelector('b')!.textContent =
+        k.secs > 0 ? `${Math.ceil(k.secs)} s` : L('PRONTO', 'READY');
       skill.querySelector('i')!.style.width = `${Math.round((1 - k.left) * 100)}%`;
     }
     if (!s) return;
     bar('m-noise', s.noise, 0.4, 0.95);
     bar('m-alarm', s.alarm, 0.5, 0.8);
     $('m-call').classList.toggle('on', !!s.calling);
-    $('m-call').querySelector('span')!.textContent = s.calling === 'now' ? 'CHIAMANO!' : 'ARRIVANO';
+    $('m-call').querySelector('span')!.textContent =
+      s.calling === 'now' ? L('CHIAMANO!', 'CALLING!') : L('ARRIVANO', 'ON THEIR WAY');
     $('m-cops').classList.toggle('on', s.cops > 0);
-    $('m-cops').textContent = `MILIZIA ×${s.cops}`;
+    $('m-cops').textContent = L(`MILIZIA ×${s.cops}`, `POLICE ×${s.cops}`);
     $('b-crouch').classList.toggle('on', s.stance === 'crouch');
     $('b-torch').classList.toggle('on', s.torch);
     $('b-limp').classList.toggle('on', s.limp);
@@ -115,7 +118,7 @@ export function createHud() {
     box.classList.toggle('hidden', !c);
     if (!c) return;
     $('c-gear').textContent = c.gear;
-    $('c-auto').textContent = c.auto ? 'AUTOMATICO' : 'MANUALE';
+    $('c-auto').textContent = c.auto ? L('AUTOMATICO', 'AUTOMATIC') : L('MANUALE', 'MANUAL');
     $('c-auto').classList.toggle('on', c.auto);
     $('c-kmh').textContent = String(Math.round(c.kmh));
     const rev = $('c-revs');

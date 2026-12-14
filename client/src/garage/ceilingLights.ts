@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { L } from '@game/shared';
 import type { GarageState } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
@@ -55,7 +56,9 @@ export class CeilingLights implements Device {
   }
 
   prompt(s: GarageState) {
-    return s.light ? 'E · spegni la luce' : 'E · accendi la luce';
+    return s.light
+      ? L('E · spegni la luce', 'E · turn off the light')
+      : L('E · accendi la luce', 'E · turn on the light');
   }
 
   use(s: GarageState) {

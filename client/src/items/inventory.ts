@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import {
+  L,
   ITEMS,
   TOOLS,
   WEAPONS,
@@ -49,18 +50,30 @@ export interface Kitted {
 export function containersFor(role: Role | null, gear: Gear): Container[] {
   const bag = gear.borse;
   const list: Container[] = [
-    { id: 'tasca-sx', name: 'Tasca sinistra', look: 'tasca' },
-    { id: 'tasca-dx', name: 'Tasca destra', look: 'tasca' },
-    { id: 'giubbotto', name: 'Tasca interna', look: 'tasca-interna' },
+    { id: 'tasca-sx', name: L('Tasca sinistra', 'Left pocket'), look: 'tasca' },
+    { id: 'tasca-dx', name: L('Tasca destra', 'Right pocket'), look: 'tasca' },
+    { id: 'giubbotto', name: L('Tasca interna', 'Inside pocket'), look: 'tasca-interna' },
   ];
-  if (bag === 1) list.push({ id: 'sacco', name: 'Sacco di plastica', look: 'sacco' });
-  if (bag >= 2) list.push({ id: 'sacco', name: 'Borsone a quadri', look: 'borsone' });
-  if (bag >= 3) list.push({ id: 'sacco2', name: 'Secondo sacchetto', look: 'sacchetto' });
-  if (bag >= 4) list.push({ id: 'carrello', name: 'Carrello della spesa', look: 'carrello' });
+  if (bag === 1)
+    list.push({ id: 'sacco', name: L('Sacco di plastica', 'Plastic bag'), look: 'sacco' });
+  if (bag >= 2)
+    list.push({ id: 'sacco', name: L('Borsone a quadri', 'Checked holdall'), look: 'borsone' });
+  if (bag >= 3)
+    list.push({ id: 'sacco2', name: L('Secondo sacchetto', 'Second bag'), look: 'sacchetto' });
+  if (bag >= 4)
+    list.push({
+      id: 'carrello',
+      name: L('Carrello della spesa', 'Shopping trolley'),
+      look: 'carrello',
+    });
   if (bag >= 1 && role === 'forte')
-    list.push({ id: 'zaino', name: 'Zaino militare', look: 'zaino' });
+    list.push({ id: 'zaino', name: L('Zaino militare', 'Army backpack'), look: 'zaino' });
   if (bag >= 1 && role === 'scassinatore')
-    list.push({ id: 'astuccio', name: 'Astuccio degli attrezzi', look: 'astuccio' });
+    list.push({
+      id: 'astuccio',
+      name: L('Astuccio degli attrezzi', 'Tool pouch'),
+      look: 'astuccio',
+    });
   return list;
 }
 
@@ -209,7 +222,7 @@ export function createInventory(
       put(
         i,
         t ? assetMesh('attrezzo', { variant: t }).group : null,
-        t ? TOOLS[t].name : 'vuoto',
+        t ? TOOLS[t].name : L('vuoto', 'empty'),
         !t,
       );
     }
@@ -506,9 +519,11 @@ export function createInventory(
       );
     if (k.heavy)
       list.unshift(
-        `<li class="heavy"><span>In braccio: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`,
+        `<li class="heavy"><span>${L('In braccio', 'Carrying')}: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`,
       );
-    const loot = list.length ? list.join('') : '<li class="none">Niente. Per ora.</li>';
+    const loot = list.length
+      ? list.join('')
+      : L('<li class="none">Niente. Per ora.</li>', '<li class="none">Nothing. For now.</li>');
     if (loot !== shown.loot) lootEl.innerHTML = shown.loot = loot;
     if (k.notes !== shown.notes) notesEl.innerHTML = shown.notes = k.notes;
     if (k.skill !== shown.skill) skillEl.innerHTML = shown.skill = k.skill;
@@ -518,9 +533,9 @@ export function createInventory(
       tip.style.display = 'block';
       tip.classList.toggle('out', outside);
       tip.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -170%)`;
-      tip.textContent = `${ITEMS[hover.kind].name} · ${ITEMS[hover.kind].value} lei${outside ? ' · CADE!' : ''}`;
+      tip.textContent = `${ITEMS[hover.kind].name} · ${ITEMS[hover.kind].value} lei${outside ? L(' · CADE!', ' · FALLS!') : ''}`;
     } else tip.style.display = 'none';
-    valueEl.textContent = `${inv.value()} lei addosso`;
+    valueEl.textContent = L(`${inv.value()} lei addosso`, `${inv.value()} lei on you`);
   };
 
   let last = 0;

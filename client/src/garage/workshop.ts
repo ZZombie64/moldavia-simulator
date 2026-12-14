@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { CAR_PAINTS, LIFT, type GarageState } from '@game/shared';
+import { L, CAR_PAINTS, LIFT, type GarageState } from '@game/shared';
 import type { Act } from './device';
 
 type Tab = 'colore' | 'upgrade';
-const TABS: [Tab, string][] = [
-  ['colore', 'COLORE'],
-  ['upgrade', 'UPGRADE'],
+const TABS: [Tab, () => string][] = [
+  ['colore', () => L('COLORE', 'PAINT')],
+  ['upgrade', () => 'UPGRADE'],
 ];
 /** distanza della videocamera dalla macchina mentre il pannello è aperto */
 const ORBIT = 3.7;
@@ -104,15 +104,23 @@ export class Workshop {
   private render() {
     const tabs = TABS.map(
       ([id, name]) =>
-        `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${name}</button>`,
+        `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${name()}</button>`,
     ).join('');
     const body = this.tab === 'colore' ? this.colors() : this.upgrades();
-    const lift = this.d.state().up ? 'ABBASSA IL PONTE' : 'SOLLEVA LA MACCHINA';
+    const lift = this.d.state().up
+      ? L('ABBASSA IL PONTE', 'LOWER THE LIFT')
+      : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR');
     this.panel.innerHTML =
-      '<h2>OFFICINA</h2><p class="sub">La macchina è di tutta la banda.</p>' +
+      L(
+        '<h2>OFFICINA</h2><p class="sub">La macchina è di tutta la banda.</p>',
+        '<h2>WORKSHOP</h2><p class="sub">The car belongs to the whole gang.</p>',
+      ) +
       `<div class="tabs">${tabs}</div><div class="body">${body}</div>` +
       `<button class="buy wide" data-lift="1">${lift}</button>` +
-      '<p class="foot">A/D gira · E o ESC chiude</p>';
+      L(
+        '<p class="foot">A/D gira · E o ESC chiude</p>',
+        '<p class="foot">A/D rotates · E or ESC closes</p>',
+      );
   }
 
   private colors() {
@@ -121,8 +129,8 @@ export class Workshop {
       const css = `rgb(${color.map((c) => Math.round(c * 255)).join(',')})`;
       const right =
         i === now
-          ? '<i class="have">È QUESTO</i>'
-          : `<button class="buy" data-paint="${i}">VERNICIA</button>`;
+          ? L('<i class="have">È QUESTO</i>', '<i class="have">THIS ONE</i>')
+          : `<button class="buy" data-paint="${i}">${L('VERNICIA', 'PAINT IT')}</button>`;
       return (
         `<div class="card ${i === now ? 'on' : ''}">` +
         `<span class="swatch" style="background:${css}"></span><b>${name}</b>${right}</div>`
@@ -132,6 +140,9 @@ export class Workshop {
 
   /** vuota apposta: gli upgrade dell'auto arrivano dopo (docs/tabella-di-marcia.md) */
   private upgrades() {
-    return '<p class="empty">Ancora niente da montare.<br />I pezzi arriveranno.</p>';
+    return L(
+      '<p class="empty">Ancora niente da montare.<br />I pezzi arriveranno.</p>',
+      '<p class="empty">Nothing to fit yet.<br />The parts will come.</p>',
+    );
   }
 }

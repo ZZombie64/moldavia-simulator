@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
   CITY_SEED,
+  L,
+  pick,
   nightSeed,
   rankOf,
   type Vec3,
@@ -8,6 +10,8 @@ import {
   type Role,
   type UpgradeId,
 } from '@game/shared';
+// prima di tutto: la lingua scelta deve valere già per i testi che si preparano caricando
+import { settings } from './ui/settings';
 import './style.css';
 import { startSession } from './net/session';
 import { connect, type Net } from './net/net';
@@ -19,7 +23,7 @@ import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
 import { createGangCar } from './vehicles/car';
 import { Garage } from './garage/garage';
-import { setDaylight, sfx } from './audio/sfx';
+import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
@@ -30,7 +34,6 @@ import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
 import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
-import { settings } from './ui/settings';
 import {
   bindSettings,
   currentScreen,
@@ -68,6 +71,7 @@ async function main() {
   const applySettings = () => {
     camera.fov = settings.fov;
     camera.updateProjectionMatrix();
+    setVolume(settings.volume);
   };
   applySettings();
   bindSettings(applySettings);
@@ -125,9 +129,19 @@ async function main() {
   const comingSeed = (lobby: LobbyState) =>
     nightSeed(CITY_SEED, lobby.gang.nights, rankOf(lobby.gang));
 
-  setMenuFoot(
-    `${session.user.name} · ${session.mode === 'mock' ? 'prova nel browser' : 'Discord'} · stanza ${session.room}`,
-  );
+  const menuFoot = () =>
+    setMenuFoot(
+      L(
+        `${session.user.name} · ${session.mode === 'mock' ? 'prova nel browser' : 'Discord'} · stanza ${session.room}`,
+        `${session.user.name} · ${session.mode === 'mock' ? 'browser test' : 'Discord'} · room ${session.room}`,
+      ),
+    );
+  menuFoot();
+  // cambiata la lingua dalle impostazioni: si riscrive quello che resta a schermo
+  addEventListener('langchange', () => {
+    if (!net) menuFoot();
+    else renderTips(net.lobby);
+  });
   showScreen('menu');
 
   const lock = () => canvas.requestPointerLock?.()?.catch?.(() => {});
@@ -178,13 +192,25 @@ async function main() {
     const [title, sub] =
       phase === 'day'
         ? [
-            'IL GARAGE',
-            'Fine estate, mattina. Alla lavagna si decide chi fa cosa; dallo Zio Tolea si compra.',
+            L('IL GARAGE', 'THE GARAGE'),
+            L(
+              'Fine estate, mattina. Alla lavagna si decide chi fa cosa; dallo Zio Tolea si compra.',
+              'Late summer, morning. At the blackboard you decide who does what; Uncle Tolea sells the gear.',
+            ),
           ]
-        : ['LA NOTTE COMINCIA', 'Siete nel garage. Fuori è una notte calda.'];
-    setupPause(title, sub, '▶ ENTRA', () => {
-      setupPause('PAUSA', 'Il mondo va avanti anche senza di te.', '▶ RIPRENDI', () =>
-        pause(false),
+        : [
+            L('LA NOTTE COMINCIA', 'THE NIGHT BEGINS'),
+            L(
+              'Siete nel garage. Fuori è una notte calda.',
+              'You’re in the garage. It’s a warm night outside.',
+            ),
+          ];
+    setupPause(title, sub, L('▶ ENTRA', '▶ GO IN'), () => {
+      setupPause(
+        L('PAUSA', 'PAUSE'),
+        L('Il mondo va avanti anche senza di te.', 'The world goes on without you.'),
+        L('▶ RIPRENDI', '▶ RESUME'),
+        () => pause(false),
       );
       pause(false);
     });
@@ -221,7 +247,7 @@ async function main() {
       // Esc non conta come gesto: il browser non riprende il mouse da solo
       setTimeout(() => {
         if (!document.pointerLockElement && currentScreen() === 'none')
-          toast('Clic per riprendere il mouse');
+          toast(L('Clic per riprendere il mouse', 'Click to get the mouse back'));
       }, 150);
       return;
     }
@@ -248,7 +274,7 @@ async function main() {
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
     document.getElementById('tips-line')!.innerHTML =
-      `SOFFIATE PER STANOTTE (le lettere sulla mappa)${tipsHtml(boardTips, lobby.gang)}`;
+      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)')}${tipsHtml(boardTips, lobby.gang)}`;
   }
 
   let joining = false;
@@ -256,13 +282,18 @@ async function main() {
     if (joining) return; // due clic di fila: una connessione sola
     if (net) return showScreen(game ? 'pause' : 'menu');
     setMenuError('');
-    setMenuFoot('Connessione alla banda…');
+    setMenuFoot(L('Connessione alla banda…', 'Connecting to the gang…'));
     joining = true;
     try {
       net = await connect(session);
     } catch (err) {
       setMenuError((err as Error).message);
-      setMenuFoot(`${session.user.name} · stanza ${session.room}`);
+      menuFoot();
+      // cambiata la lingua dalle impostazioni: si riscrive quello che resta a schermo
+      addEventListener('langchange', () => {
+        if (!net) menuFoot();
+        else renderTips(net.lobby);
+      });
       return;
     } finally {
       joining = false;
@@ -315,13 +346,23 @@ async function main() {
       if (msg.t === 'lobby') {
         setLobbyError('');
         onLobby(msg.lobby);
-      } else if (msg.t === 'error' && isPanel()) setLobbyError(msg.message);
+      } else if (msg.t === 'error' && isPanel()) setLobbyError(pick(msg.message));
     });
     n.onClose(() => {
       leaveGame();
       net = undefined; // così il pulsante del menu si ricollega, senza ricaricare (in Discord è scomodo)
-      setMenuError('Connessione persa. Premi il pulsante per rientrare.');
-      setMenuFoot(`${session.user.name} · stanza ${session.room}`);
+      setMenuError(
+        L(
+          'Connessione persa. Premi il pulsante per rientrare.',
+          'Connection lost. Press the button to get back in.',
+        ),
+      );
+      menuFoot();
+      // cambiata la lingua dalle impostazioni: si riscrive quello che resta a schermo
+      addEventListener('langchange', () => {
+        if (!net) menuFoot();
+        else renderTips(net.lobby);
+      });
       showScreen('menu');
     });
     onLobby(n.lobby);
@@ -462,5 +503,5 @@ async function main() {
 
 main().catch((err: unknown) => {
   console.error(err);
-  status.textContent = `Errore: ${(err as Error).message}`;
+  status.textContent = `${L('Errore', 'Error')}: ${(err as Error).message}`;
 });

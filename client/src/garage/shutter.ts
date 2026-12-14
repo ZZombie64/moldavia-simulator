@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GARAGE_DOOR, type GarageState } from '@game/shared';
+import { L, GARAGE_DOOR, type GarageState } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
 import { POINTS, toWorld } from '../world/garage/layout';
@@ -37,8 +37,10 @@ export class Shutter implements Device {
   }
 
   prompt(s: GarageState, day: boolean) {
-    if (!day) return 'Saracinesca: di notte resta su';
-    return s.open ? 'E · abbassa la saracinesca' : 'E · alza la saracinesca';
+    if (!day) return L('Saracinesca: di notte resta su', 'Shutter: it stays up at night');
+    return s.open
+      ? L('E · abbassa la saracinesca', 'E · lower the shutter')
+      : L('E · alza la saracinesca', 'E · raise the shutter');
   }
 
   use(s: GarageState) {

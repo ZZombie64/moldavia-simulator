@@ -1,16 +1,17 @@
 import type { SecretKind, TrapKind } from './items';
 import type { GangState, Outfit, Role } from './index';
+import { tl } from './lang';
 
 // La progressione: il grado della banda (quanto ha rubato in tutto) e la roba di ognuno, comprata
 // all'armadio del garage coi soldi della cassa comune. Prezzi e gradi: [proposta].
 
 /** gradi della banda: si sale col totale rubato, non coi soldi in cassa */
 export const RANKS = [
-  { name: 'Ladruncoli', at: 0 },
-  { name: 'Topi d’appartamento', at: 500 },
-  { name: 'Banda di quartiere', at: 1800 },
-  { name: 'Pezzi da novanta', at: 4500 },
-  { name: 'Leggende di Ciocana', at: 10000 },
+  tl({ name: 'Ladruncoli', at: 0 }, { name: 'Petty thieves' }),
+  tl({ name: 'Topi d’appartamento', at: 500 }, { name: 'Flat rats' }),
+  tl({ name: 'Banda di quartiere', at: 1800 }, { name: 'Neighbourhood gang' }),
+  tl({ name: 'Pezzi da novanta', at: 4500 }, { name: 'Big shots' }),
+  tl({ name: 'Leggende di Ciocana', at: 10000 }, { name: 'Legends of Ciocana' }),
 ] as const;
 export function rankOf(gang: { earned?: number }) {
   const e = gang.earned ?? 0;
@@ -24,23 +25,44 @@ export function rankOf(gang: { earned?: number }) {
 export type ToolId =
   'pinze' | 'piede' | 'chiave' | 'salame' | 'scotch' | 'tagliavetro' | 'stetoscopio';
 export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; rank: number }> = {
-  pinze: { name: 'Pinze', desc: 'Disarmi fili, corrente, tagliole e mine', price: 75, rank: 0 },
-  piede: {
-    name: 'Piede di porco',
-    desc: 'Forzi i bauli; porte blindate più in fretta',
-    price: 110,
-    rank: 0,
-  },
-  chiave: { name: 'Chiave a tubo', desc: 'Smonti i tubi di rame', price: 90, rank: 0 },
-  salame: { name: 'Salame', desc: 'I cani smettono di odiarti', price: 60, rank: 0 },
-  scotch: {
-    name: 'Scotch da pacchi',
-    desc: 'Leghi chi è a terra o con le mani in alto',
-    price: 80,
-    rank: 0,
-  },
-  tagliavetro: { name: 'Tagliavetro', desc: 'Apri le vetrine in silenzio', price: 225, rank: 1 },
-  stetoscopio: { name: 'Stetoscopio', desc: 'Apri le casseforti', price: 525, rank: 2 },
+  pinze: tl(
+    { name: 'Pinze', desc: 'Disarmi fili, corrente, tagliole e mine', price: 75, rank: 0 },
+    { name: 'Pliers', desc: 'Disarm wires, live current, bear traps and mines' },
+  ),
+  piede: tl(
+    {
+      name: 'Piede di porco',
+      desc: 'Forzi i bauli; porte blindate più in fretta',
+      price: 110,
+      rank: 0,
+    },
+    { name: 'Crowbar', desc: 'Force chests open; armoured doors go faster' },
+  ),
+  chiave: tl(
+    { name: 'Chiave a tubo', desc: 'Smonti i tubi di rame', price: 90, rank: 0 },
+    { name: 'Pipe wrench', desc: 'Strip copper pipes' },
+  ),
+  salame: tl(
+    { name: 'Salame', desc: 'I cani smettono di odiarti', price: 60, rank: 0 },
+    { name: 'Salami', desc: 'Dogs stop hating you' },
+  ),
+  scotch: tl(
+    {
+      name: 'Scotch da pacchi',
+      desc: 'Leghi chi è a terra o con le mani in alto',
+      price: 80,
+      rank: 0,
+    },
+    { name: 'Packing tape', desc: 'Tie up whoever is on the floor or has their hands up' },
+  ),
+  tagliavetro: tl(
+    { name: 'Tagliavetro', desc: 'Apri le vetrine in silenzio', price: 225, rank: 1 },
+    { name: 'Glass cutter', desc: 'Open display cabinets quietly' },
+  ),
+  stetoscopio: tl(
+    { name: 'Stetoscopio', desc: 'Apri le casseforti', price: 525, rank: 2 },
+    { name: 'Stethoscope', desc: 'Open safes' },
+  ),
 };
 export const TOOL_IDS = Object.keys(TOOLS) as ToolId[];
 
@@ -90,27 +112,65 @@ interface Level {
 export type GearLine = 'borse' | 'cintura' | 'suole';
 export const GEAR_LEVELS: Record<GearLine, Level[]> = {
   borse: [
-    { name: 'Sacco di plastica', desc: 'La prima borsa, oltre alle tasche', price: 100, rank: 0 },
-    { name: 'Borsone a quadri', desc: 'Enorme, al posto del sacco', price: 400, rank: 1 },
-    { name: 'Secondo sacchetto', desc: 'In più, nell’altra mano', price: 750, rank: 2 },
-    { name: 'Carrello della spesa', desc: 'In più. Cigola, ma tiene tutto', price: 1400, rank: 3 },
+    tl(
+      { name: 'Sacco di plastica', desc: 'La prima borsa, oltre alle tasche', price: 100, rank: 0 },
+      { name: 'Plastic bag', desc: 'Your first bag, on top of your pockets' },
+    ),
+    tl(
+      { name: 'Borsone a quadri', desc: 'Enorme, al posto del sacco', price: 400, rank: 1 },
+      { name: 'Checked holdall', desc: 'Huge, replaces the plastic bag' },
+    ),
+    tl(
+      { name: 'Secondo sacchetto', desc: 'In più, nell’altra mano', price: 750, rank: 2 },
+      { name: 'Second bag', desc: 'Extra, in the other hand' },
+    ),
+    tl(
+      {
+        name: 'Carrello della spesa',
+        desc: 'In più. Cigola, ma tiene tutto',
+        price: 1400,
+        rank: 3,
+      },
+      { name: 'Shopping trolley', desc: 'Extra. It squeaks, but it holds everything' },
+    ),
   ],
   cintura: [
-    { name: 'Marsupio', desc: 'Un attrezzo in più (3)', price: 160, rank: 0 },
-    { name: 'Cintura da idraulico', desc: 'Un altro ancora (4)', price: 560, rank: 2 },
+    tl(
+      { name: 'Marsupio', desc: 'Un attrezzo in più (3)', price: 160, rank: 0 },
+      { name: 'Bum bag', desc: 'One more tool (3)' },
+    ),
+    tl(
+      { name: 'Cintura da idraulico', desc: 'Un altro ancora (4)', price: 560, rank: 2 },
+      { name: 'Plumber’s belt', desc: 'Yet another one (4)' },
+    ),
   ],
   suole: [
-    { name: 'Suole di gomma', desc: 'Passi più silenziosi', price: 190, rank: 0 },
-    { name: 'Suole di feltro', desc: 'Ancora più silenziosi', price: 475, rank: 1 },
-    { name: 'Pantofole della nonna', desc: 'Come un gatto', price: 1000, rank: 3 },
+    tl(
+      { name: 'Suole di gomma', desc: 'Passi più silenziosi', price: 190, rank: 0 },
+      { name: 'Rubber soles', desc: 'Quieter steps' },
+    ),
+    tl(
+      { name: 'Suole di feltro', desc: 'Ancora più silenziosi', price: 475, rank: 1 },
+      { name: 'Felt soles', desc: 'Even quieter' },
+    ),
+    tl(
+      { name: 'Pantofole della nonna', desc: 'Come un gatto', price: 1000, rank: 3 },
+      { name: 'Granny’s slippers', desc: 'Like a cat' },
+    ),
   ],
 };
-export const SHOTGUN = {
-  name: 'Doppietta a canne mozze',
-  desc: 'Solo per l’Armato, al posto della pistola: 6 cartucce, chi la prende vola',
-  price: 900,
-  rank: 1,
-};
+export const SHOTGUN = tl(
+  {
+    name: 'Doppietta a canne mozze',
+    desc: 'Solo per l’Armato, al posto della pistola: 6 cartucce, chi la prende vola',
+    price: 900,
+    rank: 1,
+  },
+  {
+    name: 'Sawn-off shotgun',
+    desc: 'Gunman only, instead of the pistol: 6 shells, whoever gets hit goes flying',
+  },
+);
 
 // ---- vestiti ----
 
@@ -118,36 +178,45 @@ type Choice = { name: string; color?: [number, number, number]; price: number };
 /** cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo */
 export const OUTFIT: Record<keyof Outfit, Choice[]> = {
   hat: [
-    { name: 'Berretto di lana', price: 0 },
-    { name: 'Coppola', price: 60 },
-    { name: 'Colbacco', price: 140 },
-    { name: 'Niente', price: 0 },
+    tl({ name: 'Berretto di lana', price: 0 }, { name: 'Wool beanie' }),
+    tl({ name: 'Coppola', price: 60 }, { name: 'Flat cap' }),
+    tl({ name: 'Colbacco', price: 140 }, { name: 'Fur hat' }),
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
   ],
   jacket: [
-    { name: 'Colore del ruolo', price: 0 },
-    { name: 'Bianca', color: [0.85, 0.85, 0.82], price: 50 },
-    { name: 'Nera', color: [0.1, 0.1, 0.12], price: 50 },
-    { name: 'Viola', color: [0.35, 0.15, 0.45], price: 90 },
-    { name: 'Azzurra', color: [0.3, 0.55, 0.75], price: 50 },
-    { name: 'Verde acido', color: [0.45, 0.65, 0.15], price: 90 },
+    tl({ name: 'Colore del ruolo', price: 0 }, { name: 'Role colour' }),
+    tl({ name: 'Bianca', color: [0.85, 0.85, 0.82], price: 50 }, { name: 'White' }),
+    tl({ name: 'Nera', color: [0.1, 0.1, 0.12], price: 50 }, { name: 'Black' }),
+    tl({ name: 'Viola', color: [0.35, 0.15, 0.45], price: 90 }, { name: 'Purple' }),
+    tl({ name: 'Azzurra', color: [0.3, 0.55, 0.75], price: 50 }, { name: 'Light blue' }),
+    tl({ name: 'Verde acido', color: [0.45, 0.65, 0.15], price: 90 }, { name: 'Acid green' }),
   ],
   pants: [
     { name: 'Jeans', color: [0.22, 0.3, 0.48], price: 0 },
-    { name: 'Pantaloni della tuta', color: [0.13, 0.13, 0.16], price: 30 },
-    { name: 'Velluto marrone', color: [0.42, 0.3, 0.18], price: 45 },
-    { name: 'Jeans chiari', color: [0.5, 0.6, 0.75], price: 40 },
+    tl(
+      { name: 'Pantaloni della tuta', color: [0.13, 0.13, 0.16], price: 30 },
+      { name: 'Tracksuit bottoms' },
+    ),
+    tl(
+      { name: 'Velluto marrone', color: [0.42, 0.3, 0.18], price: 45 },
+      { name: 'Brown corduroy' },
+    ),
+    tl({ name: 'Jeans chiari', color: [0.5, 0.6, 0.75], price: 40 }, { name: 'Light jeans' }),
   ],
   shoes: [
-    { name: 'Da ginnastica bianche', color: [0.86, 0.84, 0.78], price: 0 },
-    { name: 'Nere', color: [0.12, 0.11, 0.1], price: 40 },
-    { name: 'Rosse', color: [0.7, 0.15, 0.12], price: 70 },
+    tl(
+      { name: 'Da ginnastica bianche', color: [0.86, 0.84, 0.78], price: 0 },
+      { name: 'White trainers' },
+    ),
+    tl({ name: 'Nere', color: [0.12, 0.11, 0.1], price: 40 }, { name: 'Black' }),
+    tl({ name: 'Rosse', color: [0.7, 0.15, 0.12], price: 70 }, { name: 'Red' }),
   ],
   extra: [
-    { name: 'Niente', price: 0 },
-    { name: 'Baffoni', price: 40 },
-    { name: 'Occhiali da sole', price: 80 },
-    { name: 'Catena d’oro', price: 250 },
-    { name: 'Sigaretta', price: 20 },
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
+    tl({ name: 'Baffoni', price: 40 }, { name: 'Big moustache' }),
+    tl({ name: 'Occhiali da sole', price: 80 }, { name: 'Sunglasses' }),
+    tl({ name: 'Catena d’oro', price: 250 }, { name: 'Gold chain' }),
+    tl({ name: 'Sigaretta', price: 20 }, { name: 'Cigarette' }),
   ],
 };
 export const isOutfit = (o: unknown): o is Outfit =>
@@ -211,38 +280,50 @@ export const SECRETS: Record<
   SecretKind,
   { name: string; tool: ToolId; role: Role; verb: string; time: number; noise: number }
 > = {
-  cassaforte: {
-    name: 'Cassaforte',
-    tool: 'stetoscopio',
-    role: 'scassinatore',
-    verb: 'apri la cassaforte',
-    time: 8,
-    noise: 0.5,
-  },
-  baule: {
-    name: 'Baule col lucchetto',
-    tool: 'piede',
-    role: 'forte',
-    verb: 'forza il baule',
-    time: 3,
-    noise: 3.5,
-  },
-  vetrina: {
-    name: 'Vetrina chiusa',
-    tool: 'tagliavetro',
-    role: 'fred',
-    verb: 'apri la vetrina',
-    time: 4,
-    noise: 0.6,
-  },
-  tubi: {
-    name: 'Tubi di rame',
-    tool: 'chiave',
-    role: 'autista',
-    verb: 'smonta i tubi',
-    time: 5,
-    noise: 1.8,
-  },
+  cassaforte: tl(
+    {
+      name: 'Cassaforte',
+      tool: 'stetoscopio',
+      role: 'scassinatore',
+      verb: 'apri la cassaforte',
+      time: 8,
+      noise: 0.5,
+    },
+    { name: 'Safe', verb: 'open the safe' },
+  ),
+  baule: tl(
+    {
+      name: 'Baule col lucchetto',
+      tool: 'piede',
+      role: 'forte',
+      verb: 'forza il baule',
+      time: 3,
+      noise: 3.5,
+    },
+    { name: 'Padlocked chest', verb: 'force the chest' },
+  ),
+  vetrina: tl(
+    {
+      name: 'Vetrina chiusa',
+      tool: 'tagliavetro',
+      role: 'fred',
+      verb: 'apri la vetrina',
+      time: 4,
+      noise: 0.6,
+    },
+    { name: 'Locked display cabinet', verb: 'open the cabinet' },
+  ),
+  tubi: tl(
+    {
+      name: 'Tubi di rame',
+      tool: 'chiave',
+      role: 'autista',
+      verb: 'smonta i tubi',
+      time: 5,
+      noise: 1.8,
+    },
+    { name: 'Copper pipes', verb: 'strip the pipes' },
+  ),
 };
 export const canOpen = (role: Role | null, g: Gear, s: SecretKind) =>
   role === SECRETS[s].role || g.equip.includes(SECRETS[s].tool);
@@ -282,25 +363,31 @@ export const WEAPONS: Record<
     spread: number;
   }
 > = {
-  pistola: {
-    name: 'Pistola',
-    ammo: 4,
-    clip: 4,
-    reload: 0,
-    range: 40,
-    alarm: 26,
-    push: 6,
-    spread: 0,
-  },
+  pistola: tl(
+    {
+      name: 'Pistola',
+      ammo: 4,
+      clip: 4,
+      reload: 0,
+      range: 40,
+      alarm: 26,
+      push: 6,
+      spread: 0,
+    },
+    { name: 'Pistol' },
+  ),
   // due canne, poi si ricarica; i pallini si aprono: da vicino prende tutto, da lontano niente
-  fucile: {
-    name: 'Canne mozze',
-    ammo: 6,
-    clip: 2,
-    reload: 1.7,
-    range: 16,
-    alarm: 42,
-    push: 13,
-    spread: 0.13,
-  },
+  fucile: tl(
+    {
+      name: 'Canne mozze',
+      ammo: 6,
+      clip: 2,
+      reload: 1.7,
+      range: 16,
+      alarm: 42,
+      push: 13,
+      spread: 0.13,
+    },
+    { name: 'Sawn-off' },
+  ),
 };

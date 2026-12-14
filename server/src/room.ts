@@ -74,9 +74,12 @@ import {
   type PlayerState,
   type Role,
   type ServerMessage,
+  type Txt,
   type UpgradeId,
   type Vec3,
   type WorldState,
+  L,
+  T,
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
@@ -204,7 +207,11 @@ export class Room {
   join(ws: WebSocket, user: { id: string; name: string }): PlayerState {
     const previous = this.clients.get(user.id);
     if (!previous && this.clients.size >= MAX_PLAYERS)
-      throw new Error(`La banda è al completo (${MAX_PLAYERS})`);
+      throw Object.assign(new Error(`La banda è al completo (${MAX_PLAYERS})`), {
+        txt: T(() =>
+          L(`La banda è al completo (${MAX_PLAYERS})`, `The gang is full (${MAX_PLAYERS})`),
+        ),
+      });
     // stesso utente da due schede: la vecchia connessione viene chiusa, ruolo conservato
     previous?.ws.close(4000, 'replaced');
     const role = previous?.state.role ?? (this.phase === 'night' ? this.freeRole() : null);
@@ -257,7 +264,10 @@ export class Room {
     // un ruolo che non esiste (client vecchio o messaggio inventato) rompe la lobby di tutti
     if (role !== null && !(ROLES as readonly string[]).includes(role)) return;
     if (role && [...this.clients.values()].some((o) => o !== c && o.state.role === role)) {
-      return send(c.ws, { t: 'error', message: 'Ruolo già preso' });
+      return send(c.ws, {
+        t: 'error',
+        message: T(() => L('Ruolo già preso', 'Role already taken')),
+      });
     }
     c.state.role = role;
     c.ready = false;
@@ -277,12 +287,24 @@ export class Room {
     if (!c || !def || this.phase !== 'lobby') return;
     const level = upgradeLevel(this.gang, upgrade);
     const price = def.prices[level];
-    if (price === undefined) return send(c.ws, { t: 'error', message: 'Già al massimo' });
-    if (this.gang.money < price) return send(c.ws, { t: 'error', message: 'Non bastano i soldi' });
+    if (price === undefined)
+      return send(c.ws, { t: 'error', message: T(() => L('Già al massimo', 'Already maxed out')) });
+    if (this.gang.money < price)
+      return send(c.ws, {
+        t: 'error',
+        message: T(() => L('Non bastano i soldi', 'Not enough money')),
+      });
     this.gang.money -= price;
     this.gang.upgrades.push(upgrade);
     saveGangs();
-    this.toast(`${c.state.name} ha comprato: ${def.name} (livello ${level + 1})`);
+    this.toast(
+      T(() =>
+        L(
+          `${c.state.name} ha comprato: ${def.name} (livello ${level + 1})`,
+          `${c.state.name} bought: ${def.name} (level ${level + 1})`,
+        ),
+      ),
+    );
     this.broadcastLobby();
   }
 
@@ -292,14 +314,30 @@ export class Room {
     if (!c || this.phase !== 'lobby' || typeof id !== 'string') return;
     const gear = gearOf(this.gang, userId);
     const o = offerOf(gear, id);
-    const no = (message: string) => send(c.ws, { t: 'error', message });
-    if (!o || o.owned) return no('Ce l’hai già');
-    if (rankOf(this.gang) < o.rank) return no(`Serve il grado «${RANKS[o.rank]!.name}»`);
-    if (this.gang.money < o.price) return no('Non bastano i soldi');
+    const no = (message: Txt) => send(c.ws, { t: 'error', message });
+    if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
+    if (rankOf(this.gang) < o.rank)
+      return no(
+        T(() =>
+          L(
+            `Serve il grado «${RANKS[o.rank]!.name}»`,
+            `You need the rank «${RANKS[o.rank]!.name}»`,
+          ),
+        ),
+      );
+    if (this.gang.money < o.price) return no(T(() => L('Non bastano i soldi', 'Not enough money')));
     this.gang.money -= o.price;
     (this.gang.gear ??= {})[userId] = withOffer(gear, id);
     saveGangs();
-    this.toast(`${c.state.name} ha comprato: ${o.name}`);
+    // il nome si rilegge nelle due lingue (o è già una copia, fatta prima dell'acquisto)
+    this.toast(
+      T(() =>
+        L(
+          `${c.state.name} ha comprato: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} bought: ${offerOf(gear, id)!.name}`,
+        ),
+      ),
+    );
     this.broadcastLobby();
   }
 
@@ -333,7 +371,12 @@ export class Room {
     if (!ok)
       return send(this.clients.get(userId)!.ws, {
         t: 'error',
-        message: 'Tutti devono scegliere un ruolo ed essere pronti',
+        message: T(() =>
+          L(
+            'Tutti devono scegliere un ruolo ed essere pronti',
+            'Everyone has to pick a role and be ready',
+          ),
+        ),
       });
     this.phase = 'night';
     this.nightStart = Date.now();
@@ -520,7 +563,12 @@ export class Room {
       this.setMode(id, { mode: 'morto' }, by, 1e9);
       this.wake.delete(id);
       this.toast(
-        `In quella casa c’è scappato il morto: da domani la milizia ci mette i sigilli, per ${SEAL_NIGHTS} notti.`,
+        T(() =>
+          L(
+            `In quella casa c’è scappato il morto: da domani la milizia ci mette i sigilli, per ${SEAL_NIGHTS} notti.`,
+            `Someone died in that flat: from tomorrow the police seal it off, for ${SEAL_NIGHTS} nights.`,
+          ),
+        ),
       );
     }
     if (kind === 'cane') {
@@ -936,8 +984,15 @@ export class Room {
     if (seat === null) return this.unseat(userId);
     if (!Number.isInteger(seat) || seat < 0 || seat >= CAR_SEATS || c.state.arrested) return;
     if (this.garage.carRaised)
-      return send(c.ws, { t: 'error', message: 'È sul ponte: prima va abbassata' });
-    if (this.car.seats[seat]) return send(c.ws, { t: 'error', message: 'Quel posto è preso' });
+      return send(c.ws, {
+        t: 'error',
+        message: T(() => L('È sul ponte: prima va abbassata', 'It’s on the lift: lower it first')),
+      });
+    if (this.car.seats[seat])
+      return send(c.ws, {
+        t: 'error',
+        message: T(() => L('Quel posto è preso', 'That seat is taken')),
+      });
     const [x, , z] = this.car.pos;
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
     this.unseat(userId);
@@ -997,7 +1052,9 @@ export class Room {
       this.car.tape = { id: m.tape, t: 0 };
       this.tapeAt = Date.now();
       this.car.radio = RADIO_TAPE;
-      this.toast(`${c.state.name} ha messo su una canzone`);
+      this.toast(
+        T(() => L(`${c.state.name} ha messo su una canzone`, `${c.state.name} put on a song`)),
+      );
     }
     if (
       typeof m.trunk === 'boolean' &&
@@ -1025,7 +1082,11 @@ export class Room {
     this.car.tape = { id, t: -2.5, file: name };
     this.tapeAt = Date.now() + 2500;
     this.car.radio = RADIO_TAPE;
-    this.toast(`${this.clients.get(userId)!.state.name} ha messo su «${name}»`);
+    const who = this.clients.get(userId)!.state.name;
+    const title = (en: boolean) => (en && name === 'senza titolo' ? 'untitled' : name);
+    this.toast(
+      T(() => L(`${who} ha messo su «${title(false)}»`, `${who} put on «${title(true)}»`)),
+    );
     return true;
   }
 
@@ -1110,7 +1171,11 @@ export class Room {
       if (s.at === 'held' && s.by === id) this.setItem(item, { at: 'world', pos: c.state.pos }, id);
     this.broadcast({ t: 'arrested', id, pos: c.state.pos, by, dead });
     this.toast(
-      dead ? `${c.state.name} è saltato in aria.` : `${c.state.name}: preso dalla milizia!`,
+      T(() =>
+        dead
+          ? L(`${c.state.name} è saltato in aria.`, `${c.state.name} got blown up.`)
+          : L(`${c.state.name}: preso dalla milizia!`, `${c.state.name}: caught by the police!`),
+      ),
     );
     // qualche secondo per vedere com'è finito l'ultimo, poi tutti dentro
     this.endIfAllOut();
@@ -1135,7 +1200,12 @@ export class Room {
       const c = this.clients.get(userId)!;
       return send(c.ws, {
         t: 'error',
-        message: `Manca qualcuno alla base: ${out.map((o) => o.state.name).join(', ')}`,
+        message: T(() =>
+          L(
+            `Manca qualcuno alla base: ${out.map((o) => o.state.name).join(', ')}`,
+            `Someone is missing from the base: ${out.map((o) => o.state.name).join(', ')}`,
+          ),
+        ),
       });
     }
     this.finishNight();
@@ -1275,7 +1345,7 @@ export class Room {
     };
   }
 
-  private toast(text: string) {
+  private toast(text: Txt) {
     this.broadcast({ t: 'toast', text });
   }
 
