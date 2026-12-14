@@ -3,7 +3,7 @@
 Per chi rifà il quartiere, e il suo Claude. Cosa vuole Phil, la pianta proposta, i modelli che servono e cosa non si deve
 rompere. **[deciso]** l'ha detto Phil il 14 dicembre · **[proposta]** si può cambiare · **[aperto]** chiedere a Phil.
 
-Il codice lo fa Davide: i passi spiegati uno per uno sono in [davide.md](davide.md). I modelli li fa fred: [modelli.md](modelli.md).
+Il codice: A e B li ha fatti Davide, **da C in poi lo fa Phil**. I passi spiegati uno per uno sono in [davide.md](davide.md). I modelli li fa fred: [modelli.md](modelli.md).
 
 ## In breve [deciso]
 
@@ -24,7 +24,7 @@ Il codice lo fa Davide: i passi spiegati uno per uno sono in [davide.md](davide.
 - Dai portoni si cammina sull'erba: non c'è una strada che ci arrivi.
 - I palazzi da soli vanno bene. È quello che c'è **fra** i palazzi che manca.
 
-## La pianta nuova [proposta]
+## La pianta nuova [deciso]
 
 ![Pianta nuova](pianta-nuova.svg)
 
@@ -103,7 +103,7 @@ giri delle auto di passaggio sono in `TRAFFIC`. Resta questo:
 | File                                                | Cosa dà per scontato                                                                                                                         |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `client/src/world/city/plan.ts`                     | i cortili (`BLOCKS`); i numeri dei palazzi escono da una formula su gruppi di quattro                                                        |
-| `world/city/streets.ts`                             | **disegna ancora le strade dritte** (`AXES`): asfalto, marciapiedi, siepi, lampioni, fermate                                                 |
+| `world/city/streets.ts`                             | strisce, lampioni, siepi e fermate lungo la rete; asfalto e marciapiedi, curvi e con gli angoli tondi, in `world/city/pavement.ts`           |
 | `world/city/terrain.ts`                             | le piazzole e i vialetti dei quattro cortili, l'incrocio grande; la scarpata uguale sui quattro lati                                         |
 | `world/city/courtyards.ts`                          | un solo cortile, ripetuto                                                                                                                    |
 | `world/city/building.ts`, `inBuilding` in `city.ts` | palazzi mai girati                                                                                                                           |
@@ -150,7 +150,6 @@ I [modelli](modelli.md) si possono fare **intanto**, senza aspettare il codice d
 
 ## Da chiedere a Phil
 
-- La pianta va bene? Cosa spostare?
 - Cosa vende ogni negozio, e cosa resta allo Zio Tolea?
 - Le casette si potranno svaligiare? Per ora sono chiuse.
 - Quali edifici speciali si fanno per primi?

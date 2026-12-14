@@ -1,5 +1,8 @@
 # Davide: da dove partire
 
+> **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
+> `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
+
 Ciao Davide. Tu fai il **codice della mappa nuova**: palazzi che si possono girare, strade curve, stradine, cortili diversi.
 I modelli (lampioni, alberi, negozi…) li fa fred. Le scelte di gioco le fa Phil. Cosa vuole Phil dalla mappa è in
 [README.md](README.md): leggilo per primo, bastano dieci minuti.
@@ -55,7 +58,7 @@ Phil. Da A a D la mappa resta quella di oggi; cambia solo con E.
 | B      | Palazzi che si possono girare                       | `palazzi-girati`    | sì, impronta identica               |
 | C      | Asfalto, marciapiedi e lampioni lungo strade storte | `asfalto-curvo`     | a occhio sì, l'impronta può variare |
 | D      | La milizia in macchina segue l'asfalto              | `milizia-su-strada` | sì, tranne i percorsi (`paths`)     |
-| E      | La pianta nuova: strade, stradine, terreno, cortili | `pianta-nuova`      | no: **prima chiedi l'ok a Phil**    |
+| E      | La pianta nuova: strade, stradine, terreno, cortili | `pianta-nuova`      | no, ma Phil ha già detto sì         |
 | F      | Edifici da usare, chiusi, coi loro punti            | `edifici-da-usare`  | no                                  |
 | G      | Roba malmessa, una zona alla volta                  | `sporco-<zona>`     | no                                  |
 
@@ -137,7 +140,7 @@ Prova: inseguimento vero in macchina, di notte, anche contromano e in un cortile
 
 ### E. La pianta nuova
 
-**Prima chiedi a Phil se la pianta gli va bene**: è ancora una proposta. Poi `pianta.json` diventa la mappa del gioco. È il
+Phil ha detto sì alla pianta il 14 dicembre. `pianta.json` diventa la mappa del gioco. È il
 lavoro grosso: si può dividere in più pull request, ma **si uniscono solo quando il quartiere si gira tutto**.
 
 - `HALF` passa da 160 a 190. Strade in `ROADS`, giri delle auto in `TRAFFIC`, palazzi nell'elenco del lavoro A.
