@@ -22,6 +22,26 @@ Dalle piante nuove (13 dicembre) stanno negli appartamenti anche il bagno comple
 Legenda: ✅ nella libreria · 🔁 esisteva nel codice, spostato nella libreria · ⏳ esiste ancora inline,
 da spostare · 🆕 nuovo
 
+## Modelli fatti in Blender
+
+Ogni modello si può fare in Blender o in codice [deciso da Phil]. Per chi usa Blender [proposta, da provare col primo pezzo]:
+
+- **Dove:** una cartella per modello, `blender/<id>/`, col `.blend` e il `.glb` esportato, come `blender/pupazzo/`.
+- **Misure:** metri, scala e rotazione applicate, origine a terra al centro. Davanti verso **+X**, alto verso +Z
+  (l'esportazione glTF normale, «+Y Up», lo gira già come serve al gioco). Le persone fanno eccezione: vedi il pupazzo.
+- **Colori sui vertici**, niente texture: la plastilina la mette il gioco. Niente luci né telecamere nel file.
+- **Forme tozze e un po' storte.** Le superfici grandi vanno suddivise un poco, perché il rumore della plastilina muove i
+  vertici. Indicativamente: 300 triangoli la roba piccola, 1500 i pezzi medi, 5000 gli edifici.
+- **Nomi degli oggetti**, così il gioco li riconosce:
+  - `col_…` scatole semplici per gli urti, che non si vedono;
+  - `luce_…` ciò che fa luce da sé, `vetro_…` i vetri, `piatto_…` le cose sottili appoggiate (sporco, toppe);
+  - `colore_…` le parti di cui il gioco cambia il colore;
+  - i pezzi che si muovono o si smontano sono oggetti separati, col nome del pezzo e l'origine sul perno.
+- **Varianti:** una collezione per variante, esportata in un file suo: `steccato-intero.glb`, `steccato-storto.glb`.
+
+**Manca ancora nel gioco:** oggi si carica da Blender solo il pupazzo. Perché `stampAsset`, `assetMesh` e la galleria accettino
+anche questi `.glb` serve un caricatore comune, da fare una volta sola. Intanto i modelli si possono preparare.
+
 ## Soggiorno
 
 | Asset                                             | id                  | Stato                            |

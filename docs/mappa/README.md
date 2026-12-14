@@ -88,37 +88,9 @@ Sporco, crepe e toppe restano uguali per tutti i giocatori: si tirano dal seme, 
 
 ## I modelli che servono
 
-Si fanno in codice, in `client/src/assets/catalog/citta/`, con `clayMaterial`. Blender è deciso solo per i personaggi.
-Prima di farne uno si guarda [`docs/assets.md`](../assets.md): panchine, lampioni, giostre, banchi, orti, box, pozzo,
-pergola, piccionaia e cabina elettrica ci sono già e si riusano.
-
-**1 · Servono per montare la pianta**
-
-| Modello                                                                                        | Nome proposto                               |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Torre 16×16, nove o dodici piani                                                               | generata, `world/city/building.ts`          |
-| Negozio basso: muri, vetrina, porta, serranda, tettoia                                         | `negozio` (varianti per larghezza)          |
-| Insegne senza scritte, col disegno: pane, chiave, forbici, croce, pesce, gomma, boccale, busta | `insegna-negozio`                           |
-| Casetta a un piano col tetto di lamiera (tre varianti)                                         | `casetta`                                   |
-| Steccato, cancello, muretto di cemento a pannelli                                              | `steccato`, `cancello`, `muro-cemento`      |
-| Ponticello sul fosso con la spalletta                                                          | `ponticello`                                |
-| Tubi del riscaldamento, anche ad arco sopra la strada                                          | `tubi-calore` (dritto, angolo, arco, rotto) |
-
-**2 · Edifici speciali**: scuola, casa della cultura con le colonne, centrale termica col camino, magazzino con le
-banchine, asilo con le finestre murate, pensilina e pompe di benzina, scheletro del cantiere con la gru ferma.
-
-**3 · Roba malmessa, tanta e piccola**
-
-| Dove       | Cosa                                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| Per terra  | toppa d'asfalto, crepa con erba, buca, pozzanghera, tombino, cordolo rotto, solchi, foglie, cartacce      |
-| Ai muri    | colatura, intonaco caduto, scritta, tubo del gas giallo, grondaia staccata, parabola, unità esterna       |
-| Ai portoni | zerbino di cartone, sedia spaiata, buca delle lettere sfondata, rampa di legno, bacheca con annunci       |
-| In giro    | palo della luce storto con i fili, carcassa d'auto sui mattoni, frigo buttato, bancali, vasca per l'acqua |
-| Verde      | erba alta, canne, ceppo, albero secco, tronco imbiancato a calce, cespuglio spelacchiato                  |
-| Casette    | pollaio, catasta di legna, cuccia, bidone della pioggia, spaventapasseri                                  |
-
-La terza lista è quella che cambia di più l'aspetto. Conviene avere **poche varianti ben fatte e tante copie**.
+La lista completa, con misure, varianti e priorità, è in **[modelli.md](modelli.md)**. Si fanno **in Blender o in codice**, come
+preferisce chi li fa [deciso]. Quello che cambia di più l'aspetto è la roba piccola e malmessa: **poche varianti ben fatte e
+tante copie**.
 
 ## Cosa c'è legato alla griglia nel codice
 
@@ -159,7 +131,7 @@ Un ramo e una pull request per riga. Il gioco deve funzionare dopo ognuna.
 5. **Roba malmessa**, una zona alla volta.
 6. **Negozi veri**, quando Phil ha deciso cosa vendono.
 
-I modelli delle tre liste si possono fare **intanto**: stanno nel catalogo e si guardano in `/assets.html`.
+I [modelli](modelli.md) si possono fare **intanto**, senza aspettare il codice delle strade.
 
 ## Prima di dire che è fatto
 

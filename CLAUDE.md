@@ -59,8 +59,9 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 - Ogni modello visibile (mobili, macchine, oggetti di strada…) sta in `client/src/assets/catalog/` e si piazza con
   `stampAsset` (statico) o `assetMesh` (mobile): mai modellarlo a mano in `world/` o `game/`. Elenco e stato in
   `docs/assets.md`; galleria su `/assets.html`. Davanti = +x, origine a terra.
-- Solo i personaggi si possono fare in Blender (deciso da Phil): i file di lavoro stanno in `blender/`; nel gioco li
-  carica `client/src/assets/pupazzo.ts`, che usa `clayMaterial` e le stesse etichette (tag) degli altri modelli.
+- I modelli si fanno in Blender o in codice, come preferisce chi li fa (deciso da Phil). I file di Blender stanno in
+  `blender/`; come si consegnano è in `docs/assets.md`, «Modelli fatti in Blender». Nel gioco usano `clayMaterial` e le
+  stesse etichette (tag) degli altri.
 - Stile deciso: plastilina sotto filtro VHS. Tutto ciò che si vede usa `clayMaterial` (`client/src/render/clay.ts`), mai
   i materiali di default di Three.js; niente bloom.
 - `THREE.ColorManagement.enabled = false` e output lineare, come nel test di stile approvato (`client/style-test.html`).
