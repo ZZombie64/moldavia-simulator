@@ -10,4 +10,7 @@
 - **Provato:** 400 percorsi in macchina prima e dopo: metri sull'erba da 126 a 13 in media, strada più lunga da 182 a 217 m, arrivano
   tutti. Di notte, nel gioco: chiamata, arrivo, inseguimento sui viali con le svolte (mai sull'erba), poi dentro un cortile, fino
   all'arresto. La macchina in fuga la muoveva la prova, non una persona al volante.
-- **Non provato:** due schede; guidare davvero contro di loro.
+  Due schede: la milizia è nello stesso punto per tutti e due.
+- **Non provato:** guidare davvero contro di loro.
+- **Per la pianta nuova:** il costo si misura dal bordo esterno del marciapiede. Sulle stradine da 3 m, che non ce l'hanno, tutta la
+  carreggiata costa come un marciapiede: lì va misurato dal bordo dell'asfalto.
