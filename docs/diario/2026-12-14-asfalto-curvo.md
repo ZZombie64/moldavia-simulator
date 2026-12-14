@@ -8,7 +8,7 @@
   strade), `world/city/streets.ts` (strisce, lampioni, macchine, fili, siepi e fermate lungo le linee), `world/city/roads.ts`
   (strade di terra, `near`), `world/city/plan.ts` (`AXES` non esce più da lì). Guide della mappa: pianta approvata, da C in poi
   la fa Phil.
-- **Lavoro di altri:** nessuno. I rami di XVII non toccano questi file; `minimarket-sputnik` tocca solo `city.ts` e `terrain.ts`.
+- **Lavoro di altri:** due righe di Davide in `plan.ts`: `AXES` resta, ma non è più esportato. I suoi palazzi sono intatti. I rami di XVII non toccano questi file; `minimarket-sputnik` tocca solo `city.ts` e `terrain.ts`.
 - **Provato:** coi soli asfalti nuovi percorsi, altezze, luci e mappa di carta sono identici a prima; poi percorsi e luci cambiano
   perché si spostano macchine e lampioni. Terreno a quota zero sotto ogni pezzo di strada. Con un viale storto, una strada a T e uno
   sterrato messi per finta: guardati nel gioco, 598 camminate di corsa lungo e attraverso i cordoli (ci si ferma solo contro pali,
