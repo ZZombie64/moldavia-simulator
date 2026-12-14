@@ -143,42 +143,32 @@ export const ESTERNI = defineAssets([
     id: 'albero',
     name: 'Albero',
     cat: 'strada',
-    variants: ['a-caso', 'tondo', 'pioppo'],
+    // in Blender (blender/albero/). "a-caso" sceglie una specie e la gira: prende dal generatore gli stessi
+    // numeri di prima (stesso ordine del vecchio city.ts), così il resto della città non si sposta
+    variants: ['a-caso', 'tondo', 'pioppo', 'tiglio', 'betulla', 'salice', 'spoglio'],
     build(k) {
-      // stesso ordine di estrazioni del vecchio city.ts: la città resta uguale
-      const leaf = k.pick(LEAVES);
+      if (k.variant !== 'a-caso') return k.model('albero');
+      k.pick(LEAVES);
       const r = k.rnd();
-      const poplar = k.variant === 'pioppo' || (k.variant === 'a-caso' && r < 0.3);
-      const h = poplar ? 7 + k.rnd() * 3 : 3 + k.rnd() * 2;
-      k.post(0, 0, 0, 0.2, h, [0.3, 0.24, 0.18], { solid: true });
-      // tronco imbiancato alla base, come si usa
-      k.post(0, 0, 0, 0.22, 1.0, [0.85, 0.84, 0.8]);
-      if (poplar) {
-        for (let i = 0; i < 4; i++)
-          k.blob(
-            (k.rnd() - 0.5) * 0.6,
-            h * 0.45 + i * 1.6,
-            (k.rnd() - 0.5) * 0.6,
-            1.1,
-            1.8,
-            1.1,
-            leaf,
-          );
-        return;
+      const poplar = r < 0.3;
+      const h = k.rnd();
+      if (poplar) for (let i = 0; i < 8; i++) k.rnd();
+      else {
+        const n = 4 + Math.floor(k.rnd() * 3);
+        for (let i = 0; i < n * 6; i++) k.rnd();
       }
-      const n = 4 + Math.floor(k.rnd() * 3);
-      for (let i = 0; i < n; i++) {
-        const a = k.rnd() * Math.PI * 2;
-        const d = 0.8 + k.rnd() * 1.2;
-        const s = 1.4 + k.rnd() * 0.9;
-        const shade: RGB = [
-          leaf[0] * (0.85 + k.rnd() * 0.3),
-          leaf[1] * (0.85 + k.rnd() * 0.3),
-          leaf[2],
-        ];
-        k.blob(Math.cos(a) * d, h + k.rnd() * 1.4, Math.sin(a) * d, s, s * 0.85, s, shade);
-      }
-      k.blob(0, h + 1.4, 0, 1.8, 1.4, 1.8, leaf);
+      const kind = poplar
+        ? 'pioppo'
+        : r < 0.62
+          ? 'tondo'
+          : r < 0.8
+            ? 'tiglio'
+            : r < 0.9
+              ? 'betulla'
+              : r < 0.96
+                ? 'spoglio'
+                : 'salice';
+      k.include('albero', 0, 0, 0, h * Math.PI * 2, { variant: kind });
     },
   },
   {

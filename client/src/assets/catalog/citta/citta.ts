@@ -515,16 +515,32 @@ export const CITTA = defineAssets([
     id: 'cespuglio',
     name: 'Cespuglio',
     cat: 'strada',
+    // in Blender (blender/cespuglio/); "a-caso" prende dal generatore gli stessi due numeri di prima
+    variants: ['a-caso', 'tondo', 'spelacchiato', 'lilla', 'rosa-canina'],
     build(k) {
-      const s = 0.6 + k.rnd() * 0.6;
-      const leaf = k.pick(LEAVES);
-      k.blob(0, s * 0.5, 0, s * 1.4, s, s * 1.2, leaf);
-      k.blob(s * 0.6, s * 0.35, s * 0.5, s * 0.6, s * 0.5, s * 0.6, [
-        leaf[0] * 0.85,
-        leaf[1] * 0.85,
-        leaf[2] * 0.85,
-      ]);
+      if (k.variant !== 'a-caso') return k.model('cespuglio');
+      const s = k.rnd();
+      k.pick(LEAVES);
+      const kind =
+        s < 0.55 ? 'tondo' : s < 0.75 ? 'spelacchiato' : s < 0.88 ? 'rosa-canina' : 'lilla';
+      k.include('cespuglio', 0, 0, 0, s * 40, { variant: kind });
     },
+  },
+  {
+    id: 'erba-alta',
+    name: 'Erba alta',
+    cat: 'strada',
+    // in Blender (blender/erba-alta/): tre ciuffi da spargere girati a caso
+    variants: ['ciuffo-1', 'ciuffo-2', 'ciuffo-3'],
+    build: (k) => k.model('erba-alta'),
+  },
+  {
+    id: 'canne',
+    name: 'Canne del fosso',
+    cat: 'strada',
+    // in Blender (blender/canne/)
+    variants: ['ciuffo-1', 'ciuffo-2'],
+    build: (k) => k.model('canne'),
   },
 
   // ---------------- cortile ----------------

@@ -208,8 +208,9 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 | Asset                                                                                | id                                                     | Stato                           |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
-| Albero (tondo o pioppo)                                                              | `albero`                                               | 🔁                              |
-| Cespuglio                                                                            | `cespuglio`                                            | 🆕                              |
+| Albero (tondo, pioppo, tiglio, betulla, salice, spoglio; a caso), Blender            | `albero`                                               | 🔁 Blender                      |
+| Cespuglio (tondo, spelacchiato, lillà, rosa canina; a caso), Blender                 | `cespuglio`                                            | 🔁 Blender                      |
+| Erba alta (tre ciuffi), canne del fosso (due ciuffi), Blender                        | `erba-alta`, `canne`                                   | 🆕 Blender                      |
 | Panchina (sana, asse mancante, cemento, ribaltata), Blender                          | `panchina`                                             | 🔁 Blender                      |
 | Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                           | 🔁 Blender                      |
 | Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                      |
