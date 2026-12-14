@@ -243,4 +243,86 @@ export const ESTERNI = defineAssets([
           );
     },
   },
+
+  // ---------------- mappa nuova: recinti, strade e pezzi dei negozi (in Blender, docs/mappa/modelli.md) ----------------
+  // i pezzi lunghi (steccato, cancello, muro, tubi, cordolo, ponticello) corrono lungo z, come la ringhiera, e si
+  // mettono uno dopo l'altro; quelli da appendere ai negozi hanno il retro a x 0 (contro il muro), il davanti
+  // verso +x e l'origine in basso
+  {
+    id: 'steccato',
+    name: 'Steccato (2 m)',
+    cat: 'cortile',
+    variants: ['intero', 'storto', 'assi-mancanti'],
+    build: (k) => k.model('steccato'),
+  },
+  {
+    id: 'cancello',
+    name: 'Cancello',
+    cat: 'cortile',
+    // l'anta è un pezzo (tag "anta") col perno sul cardine; pedonale 1 m, carraio 3 m
+    variants: ['pedonale', 'carraio', 'scardinato'],
+    build: (k) => k.model('cancello'),
+  },
+  {
+    id: 'muro-cemento',
+    name: 'Muro di cemento a pannelli (3 m)',
+    cat: 'cortile',
+    // rotto: col buco per passarci, le scatole d'urto lo lasciano libero
+    variants: ['intero', 'scritto', 'rotto'],
+    build: (k) => k.model('muro-cemento'),
+  },
+  {
+    id: 'ponticello',
+    name: 'Ponticello sul fosso',
+    cat: 'strada',
+    // strada: 12 m sul fosso (lungo z), 8 di carreggiata; passerella di assi da 6 m per chi va a piedi
+    variants: ['strada', 'passerella'],
+    build: (k) => k.model('ponticello'),
+  },
+  {
+    id: 'tubi-calore',
+    name: 'Tubi del riscaldamento',
+    cat: 'strada',
+    // pezzi da 6 m; l'arco è da 12 m e passa a 5 m sopra la strada
+    variants: ['dritto', 'angolo', 'arco', 'rotto'],
+    build: (k) => k.model('tubi-calore'),
+  },
+  {
+    id: 'cordolo',
+    name: 'Cordolo (2 m)',
+    cat: 'strada',
+    variants: ['sano', 'rotto', 'interrato'],
+    build: (k) => k.model('cordolo'),
+  },
+  {
+    id: 'insegna-negozio',
+    name: 'Insegna del negozio, col disegno',
+    cat: 'strada',
+    variants: [
+      'pane',
+      'chiave',
+      'forbici',
+      'croce',
+      'pesce',
+      'gomma',
+      'boccale',
+      'busta',
+      'bilancia',
+    ],
+    build: (k) => k.model('insegna-negozio'),
+  },
+  {
+    id: 'serranda-negozio',
+    name: 'Serranda giù',
+    cat: 'strada',
+    variants: ['sana', 'ammaccata', 'scritta'],
+    build: (k) => k.model('serranda-negozio'),
+  },
+  {
+    id: 'vetrina-negozio',
+    name: 'Vetrina del negozio',
+    cat: 'strada',
+    variants: ['piena', 'vuota', 'rotta'],
+    build: (k) => k.model('vetrina-negozio'),
+  },
 ]);

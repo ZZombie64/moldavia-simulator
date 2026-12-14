@@ -211,6 +211,15 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Albero (tondo, pioppo, tiglio, betulla, salice, spoglio; a caso), Blender            | `albero`                                               | 🔁 Blender                      |
 | Cespuglio (tondo, spelacchiato, lillà, rosa canina; a caso), Blender                 | `cespuglio`                                            | 🔁 Blender                      |
 | Erba alta (tre ciuffi), canne del fosso (due ciuffi), Blender                        | `erba-alta`, `canne`                                   | 🆕 Blender                      |
+| Steccato da 2 m (intero, storto, assi mancanti), Blender                             | `steccato`                                             | 🆕 Blender                      |
+| Cancello (pedonale, carraio, scardinato; tag `anta`), Blender                        | `cancello`                                             | 🆕 Blender                      |
+| Muro di cemento a pannelli (intero, scritto, rotto), Blender                         | `muro-cemento`                                         | 🆕 Blender                      |
+| Ponticello sul fosso (strada, passerella), Blender                                   | `ponticello`                                           | 🆕 Blender                      |
+| Tubi del riscaldamento (dritto, angolo, arco, rotto), Blender                        | `tubi-calore`                                          | 🆕 Blender                      |
+| Cordolo da 2 m (sano, rotto, interrato), Blender                                     | `cordolo`                                              | 🆕 Blender                      |
+| Insegna del negozio col disegno (nove), Blender                                      | `insegna-negozio`                                      | 🆕 Blender                      |
+| Serranda giù (sana, ammaccata, scritta), Blender                                     | `serranda-negozio`                                     | 🆕 Blender                      |
+| Vetrina del negozio (piena, vuota, rotta), Blender                                   | `vetrina-negozio`                                      | 🆕 Blender                      |
 | Panchina (sana, asse mancante, cemento, ribaltata), Blender                          | `panchina`                                             | 🔁 Blender                      |
 | Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                           | 🔁 Blender                      |
 | Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                      |
