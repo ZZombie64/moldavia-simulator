@@ -274,7 +274,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 1. **Ragdoll del giocatore e inciampi.** Si cade (ragdoll vero) correndo contro mobili e spigoli, pestando
    roba per terra, scendendo le scale di corsa carichi. Più si va veloci, più si porta, più è buio, più si
    cade; il Forte meno. Cadere fa rumore e la roba in mano scappa. Ci si rialza dopo un paio di secondi.
-2. **Accovacciato, rumore, abitanti.** C (o CTRL) per andare piano e zitti. Non tutti gli appartamenti sono
+2. **Accovacciato, rumore, abitanti.** CTRL per andare piano e zitti. Non tutti gli appartamenti sono
    vuoti: chi ci vive dorme, si gira, si alza a controllare, urla e fa chiamare la milizia (il nonno con la
    scopa ti butta giù). Lo svegliano passi di corsa, botte, cadute, la torcia in faccia.
 3. **Trappole:** bottiglie dietro la porta, barattoli sul filo, parquet che scricchiola, trappola per topi nel

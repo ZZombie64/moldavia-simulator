@@ -1016,19 +1016,15 @@ export function createNight(d: NightDeps) {
   /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
   const shotTargets = (): ShotTarget[] => [
     ...militia.shotTargets(),
-    ...residents
-      .shotTargets()
-      .map((r) => ({
-        hit: { who: 'resident' as const, apt: r.apt },
-        parts: r.parts,
-        slack: residents.rag(r.apt) ? 0.25 : undefined,
-      })),
-    ...traps
-      .dogsUp()
-      .map((g) => ({
-        hit: { who: 'dog' as const, apt: g.apt },
-        parts: placed(DOG_UP, g.pos, g.yaw),
-      })),
+    ...residents.shotTargets().map((r) => ({
+      hit: { who: 'resident' as const, apt: r.apt },
+      parts: r.parts,
+      slack: residents.rag(r.apt) ? 0.25 : undefined,
+    })),
+    ...traps.dogsUp().map((g) => ({
+      hit: { who: 'dog' as const, apt: g.apt },
+      parts: placed(DOG_UP, g.pos, g.yaw),
+    })),
     ...traps
       .dogsDown()
       .filter((g) => !net.world.bodies[bodyKey('cane', g.apt)]?.dead)

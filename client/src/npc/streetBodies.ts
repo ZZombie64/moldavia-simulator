@@ -61,18 +61,14 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     },
     /** chi si può colpire: in piedi, o a terra ma ancora vivo */
     targets: (dead: (key: string) => boolean): ShotTarget[] => [
-      ...life
-        .standing()
-        .map((w) => ({
-          hit: { who: 'walker' as const, i: w.i },
-          parts: placed(STANDING, w.feet, w.yaw),
-        })),
-      ...life
-        .strays()
-        .map((g) => ({
-          hit: { who: 'stray' as const, i: g.i },
-          parts: placed(DOG_UP, g.feet, g.yaw),
-        })),
+      ...life.standing().map((w) => ({
+        hit: { who: 'walker' as const, i: w.i },
+        parts: placed(STANDING, w.feet, w.yaw),
+      })),
+      ...life.strays().map((g) => ({
+        hit: { who: 'stray' as const, i: g.i },
+        parts: placed(DOG_UP, g.feet, g.yaw),
+      })),
       ...[...bodies]
         .filter(([key]) => !dead(key))
         .map(([key, b]) => {

@@ -11,6 +11,9 @@ Genere: furti in banda co-op, caotico e comico. Progetto originale: nomi, mondo 
 | `server/` | Node + Express + `ws`. Scambio del codice OAuth (il secret sta solo qui) e stanze di gioco in tempo reale. |
 | `shared/` | Contratto di rete (tipi dei messaggi, costanti) usato da client e server.                                  |
 
+**Ti sei appena aggiunto?** Leggi [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): avvio, struttura del codice, dove mettere
+le cose nuove. Se usi Claude Code, le regole le prende da solo da `CLAUDE.md`.
+
 Una stanza corrisponde a un'istanza dell'Activity (`discordSdk.instanceId`): chi è nella stessa chiamata gioca insieme.
 
 ## Sviluppo locale (senza Discord)
@@ -50,6 +53,7 @@ i file audio caricati con Y.
 | `npm run build`     | build del client e bundle del server                     |
 | `npm run live`      | versione per Discord: build e server sulla porta 8787    |
 | `npm start`         | server di produzione, che serve anche il client buildato |
+| `npm run piante`    | controlla le piante e i mobili degli appartamenti        |
 | `npm run format`    | Prettier                                                 |
 
 ## Stato
