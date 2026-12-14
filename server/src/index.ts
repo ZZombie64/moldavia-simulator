@@ -10,6 +10,7 @@ import {
   type ClientMessage,
   type Held,
   type PlayerState,
+  type Txt,
 } from '@game/shared';
 import { env } from './env.js';
 import { exchangeCode, fetchUser, type DiscordUser } from './discord.js';
@@ -92,7 +93,8 @@ function handleConnection(ws: WebSocket) {
           rooms.get(msg.room) ?? createRoom(msg.room, String(msg.gang || msg.room).slice(0, 64));
         self = room.join(ws, user);
       } catch (err) {
-        send(ws, { t: 'error', message: (err as Error).message });
+        // gli errori per chi gioca hanno il testo nelle due lingue (txt); gli altri restano com'erano
+        send(ws, { t: 'error', message: (err as { txt?: Txt }).txt ?? (err as Error).message });
         ws.close(4001, 'join refused');
       }
       return;

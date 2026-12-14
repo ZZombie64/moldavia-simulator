@@ -4,7 +4,7 @@ import { createWobble, type Wobble } from '../characters/wobble';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { NpcState, PlayerState, Vec3, Weapon } from '@game/shared';
-import { MILITIA_DELAY } from '@game/shared';
+import { tl, MILITIA_DELAY } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { PointLight } from '../render/lights';
 import type { Nav } from '../world/nav';
@@ -197,22 +197,40 @@ export interface MilitiaDeps {
 }
 
 /** cosa gridano: quando vedono qualcuno, quando lo perdono, appena arrivati, a terra, al collega */
-const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string[]>> = {
-  chase: [
-    'Stoj! Milizia!',
-    'Fermo! Mani in alto!',
-    'Eccolo! Prendetelo!',
-    'Fermati o è peggio per te!',
-  ],
-  lost: ['Dov’è finito?', 'Era qui un attimo fa…', 'Sarà salito per le scale. Controlla.'],
-  arrive: [
-    'Chi ha chiamato? Milizia!',
-    'Allora, chi fa casino a quest’ora?',
-    'Tu di là, io di qua.',
-  ],
-  down: ['Ahi! La mia schiena…', 'Maledetti!'],
-  leave: ['Niente. Torniamo in macchina.', 'Qui non c’è nessuno. Andiamo.'],
-};
+const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string[]>> = tl(
+  {
+    chase: [
+      'Stoj! Milizia!',
+      'Fermo! Mani in alto!',
+      'Eccolo! Prendetelo!',
+      'Fermati o è peggio per te!',
+    ],
+    lost: ['Dov’è finito?', 'Era qui un attimo fa…', 'Sarà salito per le scale. Controlla.'],
+    arrive: [
+      'Chi ha chiamato? Milizia!',
+      'Allora, chi fa casino a quest’ora?',
+      'Tu di là, io di qua.',
+    ],
+    down: ['Ahi! La mia schiena…', 'Maledetti!'],
+    leave: ['Niente. Torniamo in macchina.', 'Qui non c’è nessuno. Andiamo.'],
+  },
+  {
+    chase: [
+      'Stoj! Police!',
+      'Freeze! Hands up!',
+      'There he is! Get him!',
+      'Stop or it’ll be worse for you!',
+    ],
+    lost: ['Where did he go?', 'He was here a second ago…', 'Must have gone up the stairs. Check.'],
+    arrive: [
+      'Who called? Police!',
+      'So, who’s making a racket at this hour?',
+      'You go that way, I’ll go this way.',
+    ],
+    down: ['Ow! My back…', 'Damn them!'],
+    leave: ['Nothing. Back to the car.', 'Nobody here. Let’s go.'],
+  },
+);
 const pickLine = (k: keyof typeof LINES) => {
   const l = LINES[k]!;
   return l[Math.floor(Math.random() * l.length)]!;

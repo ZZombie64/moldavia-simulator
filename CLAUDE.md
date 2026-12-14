@@ -50,6 +50,9 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 ## Altre regole
 
 - Ogni messaggio fra client e server passa da `shared/src/index.ts`: modificare lì i tipi, mai duplicarli.
+- Il gioco è in italiano e in inglese (si sceglie nelle impostazioni): ogni testo che vede chi gioca si scrive nelle
+  due lingue, con `L('…', '…')` nel codice, `tl(…)` nelle tabelle, `T(() => …)` per i messaggi del server e `data-en`
+  in `client/index.html`. Come funziona: `shared/src/lang.ts`.
 - Il server decide fasi, ruoli, porte, oggetti, allarme, chiamate e arresti; la milizia la simula il client del capo.
   Tutto quello che si vede deve essere uguale per tutti i giocatori. Bottino, serrature e trappole sono deterministici
   (`rollApartment` in `shared`): niente `Math.random` per cose che gli altri devono vedere uguali.

@@ -213,6 +213,32 @@ body {
   width: 50px;
   text-align: right;
 }
+/* il nome dell'impostazione (tradotto): largo quanto serve */
+.screen label span.t,
+.screen .setting span.t {
+  width: auto;
+  text-align: left;
+}
+.screen .setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 520px;
+  justify-content: space-between;
+}
+.screen .choice {
+  display: flex;
+  gap: 8px;
+}
+.screen .choice button {
+  font-size: 15px;
+  padding: 6px 14px;
+}
+.screen .choice button.on {
+  background: #f4f4f4;
+  color: #0a1440;
+  text-shadow: none;
+}
 .screen table td {
   padding: 4px 18px;
 }

@@ -1,6 +1,7 @@
+import { L } from '@game/shared';
 import { toast } from '../ui/screens';
 import { inDiscord, openLink } from '../net/session';
-import { listenerPos } from './sfx';
+import { getVolume, listenerPos } from './sfx';
 
 // La «cassetta» dell'autoradio: una canzone da YouTube, col riproduttore ufficiale (IFrame API). Si vede
 // in un angolo finché la si sente, come chiedono le regole di YouTube, e quindi mai nascosta. Quale video
@@ -93,11 +94,23 @@ export function createTape() {
             onError(e) {
               toast(
                 e.data === 101 || e.data === 150
-                  ? 'Questo video non si può sentire fuori da YouTube: provane un altro.'
-                  : 'La cassetta è rovinata: video non trovato.',
+                  ? L(
+                      'Questo video non si può sentire fuori da YouTube: provane un altro.',
+                      'This video can’t be played outside YouTube: try another one.',
+                    )
+                  : L(
+                      'La cassetta è rovinata: video non trovato.',
+                      'The tape is ruined: video not found.',
+                    ),
               );
             },
-            onAutoplayBlocked: () => toast('Il browser blocca la musica: fai un clic e riprova.'),
+            onAutoplayBlocked: () =>
+              toast(
+                L(
+                  'Il browser blocca la musica: fai un clic e riprova.',
+                  'The browser is blocking the music: click and try again.',
+                ),
+              ),
           },
         });
       })
@@ -133,8 +146,13 @@ export function createTape() {
       if (broken) {
         if (!on || !inside || warned === song.id) return;
         warned = song.id;
-        title.textContent = 'U · ascoltala su YouTube';
-        toast('Qui YouTube non può suonare nel gioco: premi U per aprire la canzone nel browser.');
+        title.textContent = L('U · ascoltala su YouTube', 'U · listen on YouTube');
+        toast(
+          L(
+            'Qui YouTube non può suonare nel gioco: premi U per aprire la canzone nel browser.',
+            'YouTube can’t play inside the game here: press U to open the song in the browser.',
+          ),
+        );
         return;
       }
       if (!player || !ready) return;
@@ -146,7 +164,7 @@ export function createTape() {
       const now = performance.now();
       if (song.id !== loaded) {
         loaded = song.id;
-        title.textContent = 'cassetta…';
+        title.textContent = L('cassetta…', 'tape…');
         player.loadVideoById({ videoId: song.id, startSeconds: song.t });
         checkAt = now + 4000;
         playing = true;
@@ -157,7 +175,7 @@ export function createTape() {
         checkAt = now + 3000;
       }
       const near = Math.pow(1 - dist / RANGE, 2);
-      player.setVolume(Math.round(100 * (inside ? 0.8 : near * (0.25 + 0.6 * open))));
+      player.setVolume(Math.round(100 * getVolume() * (inside ? 0.8 : near * (0.25 + 0.6 * open))));
       if (now < checkAt) return;
       checkAt = now + 1500;
       const len = player.getDuration();
@@ -172,7 +190,12 @@ export function createTape() {
         player.playVideo();
         if (state === -1 && warned !== song.id) {
           warned = song.id;
-          toast('La cassetta non parte: fai un clic sul gioco.');
+          toast(
+            L(
+              'La cassetta non parte: fai un clic sul gioco.',
+              'The tape won’t start: click on the game.',
+            ),
+          );
         }
         return;
       }

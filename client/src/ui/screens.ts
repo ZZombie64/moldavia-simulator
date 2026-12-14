@@ -11,7 +11,11 @@ import {
   type UpgradeId,
   RANKS,
   rankOf,
+  L,
+  setLang,
+  type Lang,
 } from '@game/shared';
+import { applyPageLang } from './lang';
 import { saveSettings, settings } from './settings';
 
 export type ScreenId =
@@ -40,7 +44,10 @@ document
 
 /** Cursori delle impostazioni: salvano subito e avvisano chi deve applicarle. */
 export function bindSettings(onChange: () => void) {
-  const bind = (id: string, key: keyof typeof settings, fmt: (v: number) => string) => {
+  type NumKey = {
+    [K in keyof typeof settings]: (typeof settings)[K] extends number ? K : never;
+  }[keyof typeof settings];
+  const bind = (id: string, key: NumKey, fmt: (v: number) => string) => {
     const input = $<HTMLInputElement>(id);
     const out = input.nextElementSibling as HTMLElement;
     input.value = String(settings[key]);
@@ -55,6 +62,24 @@ export function bindSettings(onChange: () => void) {
   bind('set-sens', 'sensitivity', (v) => v.toFixed(1));
   bind('set-fov', 'fov', (v) => `${v}°`);
   bind('set-bright', 'brightness', (v) => `${Math.round(v * 100)}%`);
+  bind('set-vol', 'volume', (v) => `${Math.round(v * 100)}%`);
+  // la lingua: i testi fissi cambiano subito, quelli del gioco al prossimo aggiornamento
+  const langs = document.querySelectorAll<HTMLButtonElement>('#set-lang [data-lang]');
+  const showLang = () =>
+    langs.forEach((b) => b.classList.toggle('on', b.dataset.lang === settings.lang));
+  langs.forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.lang = b.dataset.lang as Lang;
+      setLang(settings.lang);
+      saveSettings();
+      applyPageLang();
+      showLang();
+      onChange();
+      dispatchEvent(new Event('langchange'));
+    }),
+  );
+  applyPageLang();
+  showLang();
 }
 
 export function setMenuFoot(text: string) {
@@ -79,20 +104,23 @@ export interface LobbyActions {
 export function renderLobby(lobby: LobbyState, selfId: string, room: string, act: LobbyActions) {
   const me = lobby.players.find((p) => p.id === selfId);
   const isHost = lobby.hostId === selfId;
-  $('lobby-sub').textContent = `stanza ${room} · ${lobby.players.length}/5 in banda`;
+  $('lobby-sub').textContent = L(
+    `stanza ${room} · ${lobby.players.length}/5 in banda`,
+    `room ${room} · ${lobby.players.length}/5 in the gang`,
+  );
 
   const list = $('lobby-players');
   list.replaceChildren(
     ...lobby.players.map((p) => {
       const li = document.createElement('li');
       const name = document.createElement('span');
-      name.textContent = `${p.id === lobby.hostId ? '★ ' : ''}${p.name}${p.id === selfId ? ' (tu)' : ''}`;
+      name.textContent = `${p.id === lobby.hostId ? '★ ' : ''}${p.name}${p.id === selfId ? L(' (tu)', ' (you)') : ''}`;
       const role = document.createElement('span');
       role.textContent = p.role ? ROLE_INFO[p.role].name.toUpperCase() : '—';
       const state = document.createElement('span');
       const ready = p.ready || (p.id === lobby.hostId && !!p.role);
       state.className = ready ? 'ready' : 'wait';
-      state.textContent = ready ? 'PRONTO' : 'IN ATTESA';
+      state.textContent = ready ? L('PRONTO', 'READY') : L('IN ATTESA', 'WAITING');
       li.append(name, role, state);
       return li;
     }),
@@ -123,7 +151,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
   readyBtn.style.display = isHost ? 'none' : '';
   readyBtn.disabled = !me?.role;
   readyBtn.classList.toggle('on', !!me?.ready);
-  readyBtn.textContent = me?.ready ? '✔ PRONTO' : 'PRONTO';
+  readyBtn.textContent = me?.ready ? L('✔ PRONTO', '✔ READY') : L('PRONTO', 'READY');
   readyBtn.onclick = () => act.ready(!me?.ready);
 
   const others = lobby.players.filter((p) => p.id !== lobby.hostId);
@@ -135,8 +163,10 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
 
   // il negozio sta al bancone del ricettatore
   const g = lobby.gang;
-  $('gang-line').textContent =
-    `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`;
+  $('gang-line').textContent = L(
+    `CASSA DELLA BANDA: ${g.money} LEI · NOTTI: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`,
+    `GANG CASH: ${g.money} LEI · NIGHTS: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`,
+  );
   $('shop').replaceChildren(
     ...(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
       const u = UPGRADES[id];
@@ -147,7 +177,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       b.className = lv ? 'owned' : '';
       b.disabled = max || g.money < price;
       const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
-      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? '✔ AL MASSIMO' : `${price} lei`}</small>`;
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT') : `${price} lei`}</small>`;
       b.onclick = () => act.buy(id);
       return b;
     }),
@@ -158,9 +188,18 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
 
   $('lobby-hint').textContent = isHost
     ? canStart
-      ? 'Tutti pronti: quando volete, si esce. Si parte tutti dal garage.'
-      : 'Sei il capo: scegli un ruolo e aspetta che tutti siano pronti.'
-    : 'Scegli un ruolo libero e premi PRONTO. Il capo (★) decide quando si esce.';
+      ? L(
+          'Tutti pronti: quando volete, si esce. Si parte tutti dal garage.',
+          'Everyone’s ready: head out whenever you like. You all leave from the garage.',
+        )
+      : L(
+          'Sei il capo: scegli un ruolo e aspetta che tutti siano pronti.',
+          'You’re the boss: pick a role and wait until everyone is ready.',
+        )
+    : L(
+        'Scegli un ruolo libero e premi PRONTO. Il capo (★) decide quando si esce.',
+        'Pick a free role and press READY. The boss (★) decides when you head out.',
+      );
 }
 
 export function setLobbyError(text: string) {
@@ -180,12 +219,20 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Resoconto dell'alba: cosa è arrivato alla base, cosa si è perso, quanto ha pagato il ricettatore. */
 export function renderSummary(sum: NightSummary, onOk: () => void) {
-  $('sum-title').textContent = sum.gameOver ? 'GAME OVER' : `ALBA · NOTTE ${sum.night}`;
+  $('sum-title').textContent = sum.gameOver
+    ? 'GAME OVER'
+    : L(`ALBA · NOTTE ${sum.night}`, `DAWN · NIGHT ${sum.night}`);
   $('sum-sub').textContent = sum.allOut
-    ? `${sum.dead.length ? 'Della banda non è rimasto in piedi nessuno' : 'La milizia ha preso tutta la banda'}. La roba della base è sequestrata${sum.gameOver || !sum.arrested.length ? '' : ', ma i soldi da parte bastano per la cauzione'}.`
+    ? L(
+        `${sum.dead.length ? 'Della banda non è rimasto in piedi nessuno' : 'La milizia ha preso tutta la banda'}. La roba della base è sequestrata${sum.gameOver || !sum.arrested.length ? '' : ', ma i soldi da parte bastano per la cauzione'}.`,
+        `${sum.dead.length ? 'Nobody in the gang is left standing' : 'The police caught the whole gang'}. The stuff at the base is seized${sum.gameOver || !sum.arrested.length ? '' : ', but the savings cover the bail'}.`,
+      )
     : sum.stashed.length
-      ? 'Il ricettatore è passato a ritirare la roba.'
-      : 'Nemmeno un calzino. Il ricettatore ride di voi.';
+      ? L('Il ricettatore è passato a ritirare la roba.', 'The fence came by to pick up the stuff.')
+      : L(
+          'Nemmeno un calzino. Il ricettatore ride di voi.',
+          'Not even a sock. The fence laughs at you.',
+        );
   const rows = sum.stashed
     .map(
       (s) =>
@@ -195,22 +242,25 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
   const lost = sum.lost
     .map(
       (s) =>
-        `<tr class="lost"><td>${esc(ITEMS[s.kind].name)} (perso)</td><td>${esc(s.by)}</td><td>—</td></tr>`,
+        `<tr class="lost"><td>${esc(ITEMS[s.kind].name)} ${L('(perso)', '(lost)')}</td><td>${esc(s.by)}</td><td>—</td></tr>`,
     )
     .join('');
   const jail = sum.arrested.length
-    ? `<p class="lost">Arrestati: ${sum.arrested.map(esc).join(', ')}${sum.gameOver ? '' : ` · cauzione pagata: ${sum.bail} lei${sum.bail < sum.arrested.length * BAIL ? ' (tutta la cassa, non c’era altro)' : ''}`}</p>`
+    ? `<p class="lost">${L('Arrestati', 'Arrested')}: ${sum.arrested.map(esc).join(', ')}${sum.gameOver ? '' : ` · ${L('cauzione pagata', 'bail paid')}: ${sum.bail} lei${sum.bail < sum.arrested.length * BAIL ? L(' (tutta la cassa, non c’era altro)', ' (all the cash, there was nothing else)') : ''}`}</p>`
     : '';
   const dead = sum.dead.length
-    ? `<p class="lost">Saltati in aria: ${sum.dead.map(esc).join(', ')}${sum.gameOver ? '' : ` · funerale: ${sum.funerals} lei`}</p>`
+    ? `<p class="lost">${L('Saltati in aria', 'Blown up')}: ${sum.dead.map(esc).join(', ')}${sum.gameOver ? '' : ` · ${L('funerale', 'funeral')}: ${sum.funerals} lei`}</p>`
     : '';
   const up = sum.promoted
-    ? `<p class="total">ORA SIETE: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>`
+    ? `<p class="total">${L('ORA SIETE', 'NOW YOU ARE')}: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>`
     : '';
   const net = sum.earned - sum.bail - sum.funerals;
   const total = sum.gameOver
-    ? '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>'
-    : `<p class="total${net < 0 ? ' minus' : ''}">${net >= 0 ? '+' : ''}${net} LEI ALLA BANDA</p>`;
+    ? L(
+        '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>',
+        '<p class="total lost">NOBODY PAYS THE BAIL.<br>THE GANG BREAKS UP: BACK TO SQUARE ONE.</p><p class="lost">Everyone loses everything: money, rank, gang upgrades, tools, weapons, bags and clothes.</p>',
+      )
+    : `<p class="total${net < 0 ? ' minus' : ''}">${net >= 0 ? '+' : ''}${net} ${L('LEI ALLA BANDA', 'LEI FOR THE GANG')}</p>`;
   $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${dead}${total}${up}`;
   $('btn-sum-ok').onclick = onOk;
 }

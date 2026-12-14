@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  tl,
   REUSABLE_TRAPS,
   hashSeed,
   mulberry32,
@@ -105,17 +106,30 @@ const MODEL: Record<TrapKind, [string, string | undefined, string | undefined]> 
   tagliola: ['tagliola', 'aperta', 'scattata'],
   mina: ['mina', 'armata', 'esplosa'],
 };
-export const TRAP_NAME: Record<TrapKind, string> = {
-  bottiglie: 'bottiglie dietro la porta',
-  barattoli: 'un filo coi barattoli',
-  parquet: 'assi che scricchiolano',
-  topi: 'una trappola per topi',
-  cane: 'un cane',
-  vetri: 'cocci di vetro per terra',
-  corrente: 'un filo della luce scoperto',
-  tagliola: 'una tagliola per orsi',
-  mina: 'UNA MINA',
-};
+export const TRAP_NAME: Record<TrapKind, string> = tl(
+  {
+    bottiglie: 'bottiglie dietro la porta',
+    barattoli: 'un filo coi barattoli',
+    parquet: 'assi che scricchiolano',
+    topi: 'una trappola per topi',
+    cane: 'un cane',
+    vetri: 'cocci di vetro per terra',
+    corrente: 'un filo della luce scoperto',
+    tagliola: 'una tagliola per orsi',
+    mina: 'UNA MINA',
+  },
+  {
+    bottiglie: 'bottles behind the door',
+    barattoli: 'a string of tin cans',
+    parquet: 'creaking floorboards',
+    topi: 'a mousetrap',
+    cane: 'a dog',
+    vetri: 'broken glass on the floor',
+    corrente: 'a bare live wire',
+    tagliola: 'a bear trap',
+    mina: 'A MINE',
+  },
+);
 
 interface Trap {
   apt: ApartmentInfo;

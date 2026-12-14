@@ -1,4 +1,4 @@
-import { RADIO_NAMES, RADIO_STATIONS, type GarageState } from '@game/shared';
+import { L, RADIO_NAMES, RADIO_STATIONS, type GarageState } from '@game/shared';
 import { createRadio, sfx } from '../audio/sfx';
 import { POINTS, toWorld } from '../world/garage/layout';
 import type { Act, Device } from './device';
@@ -11,7 +11,12 @@ export class GarageRadio implements Device {
   constructor(private readonly act: Act) {}
 
   prompt(s: GarageState) {
-    return s.radio ? `E · cambia stazione (${RADIO_NAMES[s.radio]})` : 'E · accendi la radio';
+    return s.radio
+      ? L(
+          `E · cambia stazione (${RADIO_NAMES[s.radio]})`,
+          `E · change station (${RADIO_NAMES[s.radio]})`,
+        )
+      : L('E · accendi la radio', 'E · turn on the radio');
   }
 
   use(s: GarageState) {
