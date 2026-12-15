@@ -4,8 +4,12 @@ import {
   GROCERY_IDS,
   L,
   MARKET_NAME,
+  MARKET_TOOLS,
+  TOOLS,
+  gearOf,
   type GangState,
   type GroceryId,
+  type MarketToolId,
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 
@@ -16,7 +20,7 @@ import { sfx } from '../audio/sfx';
 export interface MarketDeps {
   selfId: string;
   gang(): GangState;
-  buy(id: GroceryId): void;
+  buy(id: GroceryId | MarketToolId): void;
 }
 
 export class Market {
@@ -35,7 +39,7 @@ export class Market {
       'click',
       (e) => {
         const b = (e.target as HTMLElement).closest('button');
-        const id = b?.dataset.buy as GroceryId | undefined;
+        const id = b?.dataset.buy as GroceryId | MarketToolId | undefined;
         if (!id) return;
         sfx.stash();
         this.d.buy(id);
@@ -77,11 +81,21 @@ export class Market {
         `<button class="buy" data-buy="${id}" ${g.money < it.price ? 'disabled' : ''}>${it.price} lei</button></div>`
       );
     }).join('');
+    // gli attrezzi (il salame): uno solo, va nella roba di chi lo compra
+    const gear = gearOf(g, this.d.selfId);
+    const tools = MARKET_TOOLS.map((id) => {
+      const it = TOOLS[id];
+      const has = gear.tools.includes(id);
+      const btn = has
+        ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED')}</button>`
+        : `<button class="buy" data-buy="${id}" ${g.money < it.price ? 'disabled' : ''}>${it.price} lei</button>`;
+      return `<div class="card"><div><b>${it.name}</b><small>${it.desc}</small></div>${btn}</div>`;
+    }).join('');
     this.panel.innerHTML =
       `<h2>${MARKET_NAME}</h2>` +
       `<p class="sub">${L(`Minimarket · alla cassa ${CASHIER_NAME}`, `Minimarket · ${CASHIER_NAME} at the till`)}</p>` +
       `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
-      `<div class="body">${cards}</div>` +
+      `<div class="body">${cards}${tools}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;
   }
 }

@@ -38,6 +38,7 @@ import {
   FUNERAL,
   RADIO_TAPE,
   gearOf,
+  isMarketTool,
   offerOf,
   withOffer,
   toolSlots,
@@ -327,6 +328,9 @@ export class Room {
     const gear = gearOf(this.gang, userId);
     const o = offerOf(gear, id);
     const no = (message: Txt) => send(c.ws, { t: 'error', message });
+    // il salame lo vende Filipp allo Sputnik, non l'armadio
+    if (isMarketTool(id.split(':')[1]) && !o?.owned)
+      return no(T(() => L('Questo si compra allo Sputnik', 'You buy this at the Sputnik')));
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
     if (rankOf(this.gang) < o.rank)
       return no(

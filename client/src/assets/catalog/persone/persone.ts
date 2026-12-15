@@ -207,16 +207,16 @@ function person(k: Kit) {
     }
     case 'uomo':
       if (longHair) {
-        // lisci, con la riga in mezzo: la calotta, il grosso dietro fin sotto le spalle, due ciocche
-        // davanti ai lati del viso che cadono sul petto
+        // lisci, con la riga in mezzo: una calotta sottile sulla testa, e lastre piatte che cadono
+        // dritte, dietro fin sotto le spalle, ai lati del viso e in due ciocche sul petto
         const brown: RGB = [0.36, 0.24, 0.14];
-        P('sphere', 0, hy + 0.06, 0.02, 0.215, 0.18, 0.21, brown);
-        P('sphere', 0, hy - 0.2, 0.11, 0.22, 0.34, 0.11, brown);
+        P('sphere', 0, hy + 0.03, 0.01, 0.207, 0.195, 0.206, brown);
+        P('box', 0, hy - 0.14, 0.17, 0.36, 0.5, 0.035, brown, -0.08, 0, 0);
         for (const s of [-1, 1]) {
-          P('sphere', s * 0.17, hy - 0.08, -0.03, 0.06, 0.2, 0.13, brown);
-          P('sphere', s * 0.15, hy - 0.3, -0.1, 0.055, 0.16, 0.06, brown, 0.25, 0, 0);
+          P('box', s * 0.2, hy - 0.12, 0.05, 0.025, 0.42, 0.26, brown);
+          P('box', s * 0.16, hy - 0.33, -0.12, 0.022, 0.2, 0.06, brown, 0.12, 0, 0);
         }
-        P('box', 0, hy + 0.2, -0.08, 0.012, 0.012, 0.14, dim(brown, 0.7), 0.4, 0, 0);
+        P('box', 0, hy + 0.2, -0.06, 0.012, 0.012, 0.14, dim(brown, 0.7), 0.4, 0, 0);
         break;
       }
       P('sphere', 0, hy + 0.06, 0.03, 0.205, 0.18, 0.2, hair);

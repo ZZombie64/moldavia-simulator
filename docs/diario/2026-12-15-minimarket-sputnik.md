@@ -63,3 +63,19 @@
   della persona, quindi per strada non ne compaiono.
 - **File di altri toccati:** `catalog/persone/persone.ts`, solo aggiunte: la variante e una riga nell'elenco.
 - **Provato:** guardati nel gioco gli scaffali e il cassiere; passano `typecheck` e `build`.
+
+## Capelli lisci e il salame allo Sputnik (15 dicembre, sera)
+
+- **Cosa cambia per chi gioca:** i capelli di Filipp sono lisci e sottili (lastre piatte che cadono dritte, non più
+  palle). Il salame non si compra più all'armadio dello Zio Tolea: lo vende Filipp allo Sputnik, sempre 60 lei; resta
+  un attrezzo, va alla cintura e coi cani fa quello che faceva prima. All'armadio, se non ce l'hai, c'è scritto
+  «allo Sputnik»; chi l'aveva già lo tiene e lo porta o lo posa come prima.
+- **Come:** \`MARKET_TOOLS\` in \`shared/src/market.ts\`; il messaggio \`grocery\` accetta anche \`salame\`
+  (\`shared/src/index.ts\`); \`server/src/market.ts\` lo mette nella roba di chi compra con \`withOffer\`;
+  \`room.buyGear\` rifiuta \`tool:salame\`.
+- **File di altri toccati:** \`server/src/room.ts\` (tre righe in \`buyGear\`), \`client/src/items/wardrobe.ts\` (la
+  scritta al posto del bottone), \`docs/design.md\` (riga del salame nella tabella degli attrezzi).
+- **Provato:** con una banda finta da 100 lei: il salame si compra una volta, scala 60 lei e va alla cintura; la
+  seconda volta «Ce l'hai già», da lontano «Bisogna essere al bancone». Nel gioco: il cartellino di Filipp mostra il
+  salame, e all'armadio il server risponde «Questo si compra allo Sputnik». Non provato: un acquisto vero nel
+  gioco (in locale la banda nuova ha 0 lei), né dentro Discord.

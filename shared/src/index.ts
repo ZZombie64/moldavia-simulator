@@ -1,6 +1,6 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
-import type { GroceryId, Pantry } from './market';
+import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
@@ -512,7 +512,7 @@ export type ClientMessage =
   /** all'armadio: compra per sé (vedi offerOf) */
   | { t: 'gear'; buy: string }
   /** allo Sputnik, di giorno: compra per sé, coi soldi della banda */
-  | { t: 'grocery'; buy: GroceryId }
+  | { t: 'grocery'; buy: GroceryId | MarketToolId }
   /** attrezzi da portare alla cintura */
   | { t: 'equip'; tools: ToolId[] }
   /** di giorno, l'Armato: quale arma si porta stanotte (una sola) */

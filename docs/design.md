@@ -76,7 +76,7 @@ Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa co
 | Pinze            | 75  | disarmare fili, corrente, tagliole, mine   | Scassinatore |
 | Piede di porco   | 110 | bauli; porte blindate ×0,65                | Forte        |
 | Chiave a tubo    | 90  | tubi di rame                               | Autista      |
-| Salame           | 60  | farsi amico il cane                        | Fred         |
+| Salame           | 60  | farsi amico il cane (dallo Sputnik)        | Fred         |
 | Scotch da pacchi | 80  | legare chi è a terra o con le mani in alto | —            |
 | Tagliavetro      | 225 | vetrine                                    | Fred         |
 | Stetoscopio      | 525 | casseforti                                 | Scassinatore |
@@ -130,7 +130,8 @@ lavagna con più soffiate.
 Sul viale, accanto al palazzo della banda (l'11), con la porta sul marciapiede e la fermata del filobus di fianco. Alla
 cassa **Filipp Rotonov**. Si compra di giorno, coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5
 lei, acquamelone 10 lei**. Di notte è chiuso. Oggi la roba comprata resta nella spesa di ognuno (`pantry` nella banda) e
-non fa niente.
+non fa niente. Filipp vende anche il **salame** (60 lei), che resta un attrezzo da cintura ma all'armadio non si
+compra più [richiesta di Davide, 15 dicembre].
 
 **Com'è fatto** [richiesta di Davide, 15 dicembre, dalle foto di un negozio di paese]: padiglione basso di lamiera
 grigia ondulata con la fascia blu in alto (con la falda inclinata) e i pilastri blu agli angoli; tre vetrine coi

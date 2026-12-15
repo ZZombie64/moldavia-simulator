@@ -1,5 +1,6 @@
 import { tl } from './lang';
 import type { Vec3 } from './index';
+import type { ToolId } from './gear';
 
 // Il minimarket Sputnik, sul viale accanto al palazzo della banda: si compra di giorno, coi soldi della cassa
 // della banda, da Filipp Rotonov al bancone. Deciso da Phil: c'è il negozio, si vendono alette di
@@ -42,6 +43,15 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
 export const GROCERY_IDS = Object.keys(GROCERIES) as GroceryId[];
 export const isGrocery = (id: unknown): id is GroceryId =>
   typeof id === 'string' && Object.hasOwn(GROCERIES, id);
+
+/**
+ * Attrezzi che vende Filipp e non l'armadio dello Zio Tolea (richiesta di Davide, 15 dicembre): restano
+ * attrezzi (TOOLS in gear.ts, stesso prezzo, si portano alla cintura), ma si comprano solo qui.
+ */
+export const MARKET_TOOLS = ['salame'] as const satisfies readonly ToolId[];
+export type MarketToolId = (typeof MARKET_TOOLS)[number];
+export const isMarketTool = (id: unknown): id is MarketToolId =>
+  (MARKET_TOOLS as readonly unknown[]).includes(id);
 
 /** la spesa di ognuno: quanti pezzi ha comprato per tipo */
 export type Pantry = Partial<Record<GroceryId, number>>;
