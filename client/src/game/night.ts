@@ -1672,7 +1672,9 @@ export function createNight(d: NightDeps) {
       if (e.code === 'KeyV' && player.riding && !hideout) {
         chase = !chase;
         chaseCam.fresh = true;
-        car.showSelf = chase;
+        // sul motorino il pupazzo da vedere è sul motorino, non in macchina
+        if (onMoped) d.moped.showSelf = chase;
+        else car.showSelf = chase;
       }
       if (e.code === 'KeyG' && (grab.held || lift.held)) {
         if (!lift.hurl()) grab.release();
@@ -1756,24 +1758,35 @@ export function createNight(d: NightDeps) {
    * dietro c'è qualcosa si avvicina fin davanti all'ostacolo.
    */
   function chaseCamera(dt: number) {
-    const c = car.position;
-    const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
+    // sul motorino segue lui, più vicina e più bassa (è piccolo)
+    const bike = onMoped;
+    const c = bike ? d.moped.position : car.position;
+    const fw = bike
+      ? new THREE.Vector3(Math.cos(d.moped.yaw), 0, -Math.sin(d.moped.yaw))
+      : new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
     const carYaw = Math.atan2(fw.z, fw.x);
-    const speed = Math.abs(car.speed);
+    const speed = Math.abs(bike ? d.moped.speed : car.speed);
+    const base = bike ? 3.2 : 5.2;
     if (chaseCam.fresh) {
       chaseCam.fresh = false;
       chaseCam.yaw = carYaw;
-      chaseCam.dist = 5.2;
+      chaseCam.dist = base;
     }
     // più va forte, più la videocamera le sta dietro stretta; da ferma resta dov'è e si gira con calma
     chaseCam.yaw += wrapAngle(carYaw - chaseCam.yaw) * Math.min(1, dt * (1.6 + speed * 0.12));
-    const want = 5.2 + Math.min(1.6, speed * 0.07);
-    chaseLook.set(c.x, c.y + 1.05, c.z);
-    chaseDir.set(-Math.cos(chaseCam.yaw) * want, 1.35, -Math.sin(chaseCam.yaw) * want);
+    const want = base + Math.min(1.6, speed * 0.07);
+    chaseLook.set(c.x, c.y + (bike ? 1.0 : 1.05), c.z);
+    chaseDir.set(-Math.cos(chaseCam.yaw) * want, bike ? 0.9 : 1.35, -Math.sin(chaseCam.yaw) * want);
     const len = chaseDir.length();
     chaseDir.divideScalar(len);
     // solo le cose ferme: la macchina stessa, le persone e la roba che rotola non spingono la videocamera
-    const hit = d.phys.rayHit(chaseLook, chaseDir, len + 0.3, undefined, true);
+    const hit = d.phys.rayHit(
+      chaseLook,
+      chaseDir,
+      len + 0.3,
+      bike ? d.moped.collider : undefined,
+      true,
+    );
     const free = hit ? Math.max(0.6, hit.point.distanceTo(chaseLook) - 0.3) : len;
     // si allontana piano quando torna spazio
     const goal = Math.min(free, len);
@@ -1838,6 +1851,7 @@ export function createNight(d: NightDeps) {
   function startMoped() {
     onMoped = true;
     chase = false;
+    moped.showSelf = false;
     lastMopedYaw = moped.yaw;
     player.setRide(() => {
       const w = moped.seatWorld();
@@ -1857,6 +1871,8 @@ export function createNight(d: NightDeps) {
   function leaveMoped(thrown = false) {
     if (!onMoped) return;
     onMoped = false;
+    chase = false;
+    moped.showSelf = false;
     const spot = moped.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, moped.collider));
     player.setRide(null);
     if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
@@ -2290,8 +2306,8 @@ export function createNight(d: NightDeps) {
     if (player.riding && performance.now() - ridingSince > 8000) return '';
     if (onMoped)
       return L(
-        'W gas · S freno (fermo: indietro) · A/D piega · SPAZIO blocca la ruota dietro · H clacson · E scendi',
-        'W throttle · S brake (stopped: back up) · A/D lean · SPACE locks the rear wheel · H horn · E get off',
+        'W gas · S freno (fermo: indietro) · A/D piega · SPAZIO blocca la ruota dietro · H clacson · V visuale · E scendi',
+        'W throttle · S brake (stopped: back up) · A/D lean · SPACE locks the rear wheel · H horn · V view · E get off',
       );
     if (player.riding)
       return car.seatOf(net.selfId) === 0
