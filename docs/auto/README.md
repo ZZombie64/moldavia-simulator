@@ -174,6 +174,27 @@ Trappole nella fisica:
 - `STIFF` più basso fa sedere di più l'auto a riposo. `WHEEL_Y` si corregge da solo, ma la corsa che resta diminuisce.
 - La milizia insegue fino a 17–19 m/s: con gli upgrade al massimo deve restare un inseguimento.
 
+**I pezzi si sentono tanto** [deciso da Phil, 15 dicembre; numeri: proposta, in `shared/src/carParts.ts`]: fra di
+serie e livello 3 c'è un'altra macchina. Gli ammortizzatori buoni fermano l'ondeggiare (`damp`, smorzamento delle
+sospensioni in `car.ts`); quelli di serie sono stanchi e la lasciano dondolare. Lo spoiler tiene giù il dietro e non
+toglie velocità. I valori di serie dei pezzi di partenza non cambiano, quindi i numeri qui sopra per l'auto di serie
+restano veri. Moltiplicano (giri, chili e spinta si sommano):
+
+| Pezzo          | 0 (di partenza)                        | 1                                            | 2                                          | 3                                            |
+| -------------- | -------------------------------------- | -------------------------------------------- | ------------------------------------------ | -------------------------------------------- |
+| Motore         | —                                      | coppia ×1,2                                  | coppia ×1,4, +300 giri, rumore ×1,1        | coppia ×1,66, +500 giri, rumore ×1,2, +60 kg |
+| Marmitta       | bucata: coppia ×0,94, −250 giri, ×1,5  | di serie: —                                  | coppia ×1,1, +150 giri, rumore ×1,3        | coppia ×1,18, +300 giri, rumore ×1,6         |
+| Ruote          | —                                      | aderenza e freni ×1,15                       | aderenza e freni ×1,3                      | aderenza e freni ×1,5                        |
+| Ammortizzatori | molle ×0,75, antirollio ×0,5, damp 0,6 | molle ×1,1, antirollio ×1,3, damp 1,4, −1 cm | molle ×1,2, antirollio ×1,6, damp 2, −2 cm | molle ×1,3, antirollio ×1,9, damp 2,8, −3 cm |
+
+Scocca: spoiler spinta 1,6 N/(m/s)² sul dietro e aria ×1,01; minigonne e paraurti aria ×0,98 l'uno; presa d'aria
+coppia ×1,02. Tutto al massimo la coppia è circa il doppio di quella di partenza (×2,0 contro ×0,94) e i giri del
+limitatore arrivano a 6600.
+
+Da provare in gioco: con la coppia quasi doppia la velocità massima può superare i 160 del tachimetro (`DIAL`); con le
+gomme ×1,5 la berlina non deve ribaltarsi da sola in curva; tutto al massimo resta un inseguimento con la milizia.
+Le barre del pannello (`carBars`): partenza circa 0,33 in tutto, tutto al massimo 0,96–0,98, livello 2 a metà.
+
 Cosa deve reggere il modello:
 
 - Le ruote salgono e scendono **da sole** rispetto alla scocca, fino a **12 cm** in su (poi `car.ts` le ferma). Con la
