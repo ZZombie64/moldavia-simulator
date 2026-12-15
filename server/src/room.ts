@@ -15,6 +15,8 @@ import {
   BAIL,
   CAR_GEARS,
   CAR_HOME,
+  MOPED_HOME,
+  type MopedState,
   CAR_SEATS,
   RADIO_STATIONS,
   CITY_SEED,
@@ -154,6 +156,24 @@ export class Room {
     radio: 0,
     trunk: false,
   };
+  /** il motorino di Fred: lo muove chi ci sta sopra, qui solo chi è e l'ultima posizione */
+  private moped: MopedState = Room.mopedHome();
+  /** chi è appena caduto dal motorino: per qualche secondo manda ancora dove striscia */
+  private mopedSlider: string | null = null;
+  private mopedSlideUntil = 0;
+  private static mopedHome(): MopedState {
+    return {
+      pos: [...MOPED_HOME.pos],
+      yaw: MOPED_HOME.yaw,
+      lean: 0,
+      pitch: 0,
+      speed: 0,
+      throttle: 0,
+      steer: 0,
+      horn: false,
+      rider: null,
+    };
+  }
   /** ponte, saracinesca, luce e radio: le regole stanno in garage.ts */
   private readonly garage: Garage;
   /** il minimarket Sputnik: le regole stanno in market.ts */
@@ -285,6 +305,7 @@ export class Room {
     this.dropLift(userId);
     this.clients.delete(userId);
     this.unseat(userId);
+    this.offMoped(userId);
     // chi esce lascia cadere ciò che porta dov'era
     for (const [id, s] of Object.entries(this.world.items)) {
       if (s.at === 'held' && s.by === userId)
@@ -314,6 +335,7 @@ export class Room {
       });
     }
     c.state.role = role;
+    if (role !== 'fred') this.offMoped(userId);
     c.ready = false;
     this.broadcastLobby();
   }
@@ -1261,6 +1283,7 @@ export class Room {
     const [x, , z] = this.car.pos;
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
     this.unseat(userId);
+    this.offMoped(userId);
     this.car.seats[seat] = userId;
     if (this.car.seats.filter(Boolean).length >= CAR_SEATS) this.trophy('pieno', userId);
   }
@@ -1403,6 +1426,69 @@ export class Room {
     if (no) send(c.ws, { t: 'error', message: no });
   }
 
+  // ---- motorino di Fred ----
+
+  /** sale solo chi ha il ruolo Fred, da vicino, se non è già in macchina o a terra */
+  rideMoped(userId: string, on: boolean) {
+    const c = this.clients.get(userId);
+    if (!c) return;
+    if (!on) return this.offMoped(userId);
+    if (c.state.role !== 'fred')
+      return send(c.ws, {
+        t: 'error',
+        message: T(() =>
+          L('È il motorino di Fred: lo guida solo lui', 'It’s Fred’s scooter: only he rides it'),
+        ),
+      });
+    if (this.moped.rider || c.state.arrested || c.state.down || this.car.seats.includes(userId))
+      return;
+    const [x, , z] = this.moped.pos;
+    if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 3.5) return;
+    this.moped.rider = userId;
+    // se era per terra, Fred lo tira su
+    Object.assign(this.moped, { fallen: false, lean: 0, pitch: 0 });
+  }
+
+  /** chi è sopra manda dove sta il motorino */
+  driveMoped(userId: string, m: Omit<MopedState, 'rider'>) {
+    // chi guida, o chi è appena caduto finché il motorino striscia
+    const sliding =
+      this.moped.rider === null && this.mopedSlider === userId && Date.now() < this.mopedSlideUntil;
+    if (this.moped.rider !== userId && !sliding) return;
+    const nums = [
+      ...(Array.isArray(m.pos) ? m.pos : []),
+      m.yaw,
+      m.lean,
+      m.pitch,
+      m.speed,
+      m.throttle,
+      m.steer,
+    ];
+    if (nums.length !== 9 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
+      return;
+    const clamp = (n: number, a: number) => Math.max(-a, Math.min(a, n));
+    Object.assign(this.moped, {
+      pos: m.pos,
+      yaw: m.yaw,
+      lean: clamp(m.lean, 1.2),
+      pitch: clamp(m.pitch, 1),
+      speed: clamp(m.speed, 60),
+      throttle: clamp(m.throttle, 1),
+      steer: clamp(m.steer, 1),
+      horn: !!m.horn,
+      fallen: !!m.fallen,
+    });
+  }
+
+  private offMoped(userId: string) {
+    if (this.moped.rider !== userId) return;
+    this.moped.rider = null;
+    this.mopedSlider = userId;
+    this.mopedSlideUntil = Date.now() + 6000;
+    // la piega resta: se è caduto, sta per terra di lato
+    Object.assign(this.moped, { throttle: 0, steer: 0, horn: false });
+  }
+
   private nearCar(p: Vec3) {
     const [x, , z] = this.car.pos;
     return Math.hypot(p[0] - x, p[2] - z) < 5;
@@ -1419,6 +1505,8 @@ export class Room {
   private emptyCar() {
     this.garage.reset();
     this.car.seats.fill(null);
+    this.moped.rider = null;
+    Object.assign(this.moped, { speed: 0, throttle: 0, steer: 0, horn: false });
     this.car.windows = [0, 0, 0, 0];
     this.car.radio = 0;
     this.car.trunk = false;
@@ -1456,6 +1544,7 @@ export class Room {
     c.state.carry = null;
     c.state.held = undefined;
     this.unseat(id);
+    this.offMoped(id);
     // la refurtiva cade a terra dove l'hanno preso
     for (const [item, s] of Object.entries(this.world.items))
       if (s.at === 'held' && s.by === id) this.setItem(item, { at: 'world', pos: c.state.pos }, id);
@@ -1617,6 +1706,7 @@ export class Room {
     this.emptyCar();
     this.car.pos = [...CAR_HOME.pos];
     this.car.rot = [...CAR_HOME.rot];
+    this.moped = Room.mopedHome();
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
     for (const c of this.clients.values()) {
       c.state.carry = null;
@@ -1683,6 +1773,7 @@ export class Room {
         npcs: [],
         alarm: 0,
         car: this.car,
+        moped: this.moped,
         garage: this.garage.state,
         now,
       });
@@ -1747,6 +1838,7 @@ export class Room {
       npcs: this.npcs,
       alarm: Math.round(this.alarm),
       car: this.car,
+      moped: this.moped,
       garage: this.garage.state,
       now,
     });

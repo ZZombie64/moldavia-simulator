@@ -23,6 +23,7 @@ import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
 import { createGangCar } from './vehicles/car';
+import { createMoped } from './vehicles/moped';
 import { Garage } from './garage/garage';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
@@ -115,6 +116,8 @@ async function main() {
   /** bambini già detti al server (numero → fino a quando non si ripete) */
   const toldKid = new Map<number, number>();
   const car = createGangCar(scene, phys);
+  // il motorino di Fred: come la macchina, vive fuori dalla sessione
+  const moped = createMoped(scene, phys, (x, z) => city.heightAt(x, z));
   loot.setTrunk(car.ground);
   const garage = new Garage(scene, phys, camera, car);
   // gli achievement della banda: la bacheca nel garage e il cartellino quando ne arriva uno
@@ -224,6 +227,7 @@ async function main() {
       phase,
       openPanel,
       car,
+      moped,
       garage,
       street,
     });
@@ -342,6 +346,7 @@ async function main() {
     }
     const n = net;
     car.attach(n.selfId, n.send);
+    moped.attach(n.selfId, n.send);
     garage.attach(n.send);
     const onLobby = (lobby: LobbyState) => {
       if (AUTO && lobby.phase === 'lobby') {
@@ -383,6 +388,7 @@ async function main() {
     n.on((msg) => {
       if (msg.t === 'snapshot') {
         car.apply(msg.car, msg.players, msg.now);
+        moped.apply(msg.moped, msg.players, msg.now);
         garage.apply(msg.garage, msg.now);
         life.setClock(msg.now);
       }
@@ -526,6 +532,7 @@ async function main() {
     street.update(dt, (key) => !!game?.isLifted(key));
     cribs.update(dt);
     car.update(dt, daylight);
+    moped.update(dt);
     // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente
     if (
       car.smoke > 0.02 &&
@@ -562,6 +569,7 @@ async function main() {
     street,
     sky,
     car,
+    moped,
     garage,
     phys,
     /**
