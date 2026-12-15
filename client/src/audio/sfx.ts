@@ -842,6 +842,32 @@ function startAmbience() {
   bird();
 }
 
+const clips = new Map<string, Promise<AudioBuffer | null>>();
+/**
+ * Un suono registrato (un file del gioco, importato con ?url): addosso (pos null) o da un punto del mondo,
+ * più piano con la distanza. Il file si scarica e si decodifica la prima volta, poi resta pronto.
+ */
+export function playClip(url: string, pos?: [number, number, number] | null, range = 25) {
+  if (!ctx) return;
+  const c = ctx;
+  let buf = clips.get(url);
+  if (!buf) {
+    buf = fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((a) => c.decodeAudioData(a))
+      .catch(() => null);
+    clips.set(url, buf);
+  }
+  void buf.then((b) => {
+    const dest = out(pos, range);
+    if (!b || !dest) return;
+    const src = c.createBufferSource();
+    src.buffer = b;
+    src.connect(dest);
+    src.start();
+  });
+}
+
 /** un file audio che esce dall'altoparlante della macchina; null finché l'audio non è partito (primo clic) */
 export function speaker(el: HTMLAudioElement) {
   if (!ctx) return null;

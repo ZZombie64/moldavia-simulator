@@ -1121,6 +1121,7 @@ export function createNight(d: NightDeps) {
       }
       case 'ate':
         if (msg.id === net.selfId) perks.apply(msg.what);
+        else perks.heard(msg.what, msg.pos);
         break;
       case 'stashValue':
         sfx.stash();
@@ -1950,7 +1951,8 @@ export function createNight(d: NightDeps) {
       const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 1.5 : 2.5;
       return {
         key: `${f.apt}:${f.n}`,
-        time: () => slow * (role === 'scassinatore' ? 0.7 : 1),
+        // coi biscotti dello Sputnik si fa prima
+        time: () => (slow * (role === 'scassinatore' ? 0.7 : 1)) / perks.disarm,
         noise: 0.3,
         done: () => net.send({ t: 'disarm', apt: f.apt, n: f.n }),
       };

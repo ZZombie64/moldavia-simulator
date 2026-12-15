@@ -150,9 +150,10 @@ di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'
 | 2     | Acqua       | 5   | fa passare la sbronza                                                                                                                  |
 | 3     | Acquamelone | 10  | scasso +25% per 5 minuti: ogni lavoro a E tenuto (porte, bauli, casseforti, trappole)                                                  |
 | 4     | Vino        | 15  | ubriaco per 1 minuto: la vista ondeggia, i passi tirano di lato, ogni tanto i comandi di movimento si invertono per un paio di secondi |
-| 5     | Biscotti    | 5   | niente, per ora                                                                                                                        |
+| 5     | Biscotti    | 5   | disarmo delle trappole +25% per 5 minuti; si sente «Give Me Some Damn Cookies», anche dai compagni vicini                              |
 
-I prezzi di vino e biscotti e i biscotti senza effetto sono una scelta di Claude: [aperto] per Davide e Phil.
+I prezzi di vino e biscotti sono una scelta di Claude: [aperto] per Davide e Phil. Il suono dei biscotti l'ha dato
+Davide (un file della sua Soundpad, `client/src/audio/suoni/biscotti.mp3`): da dove viene non è segnato.
 
 Alternativa più semplice, se a Phil piace di più: lo Sputnik **compra** la roba rubata più piccola (sigarette,
 orologi, cassette) al 60% di quanto paga lo Zio Tolea, ma si vende di giorno e senza fare domande.

@@ -648,7 +648,7 @@ export type ServerMessage =
   | { t: 'call'; pos: Vec3; id: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
-  /** id ha consumato un pezzo della sua spesa: il suo client ne applica l'effetto */
-  | { t: 'ate'; id: string; what: GroceryId }
+  /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */
+  | { t: 'ate'; id: string; what: GroceryId; pos: Vec3 }
   | { t: 'toast'; text: Txt | string }
   | { t: 'error'; message: Txt | string };

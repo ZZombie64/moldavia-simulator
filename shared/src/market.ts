@@ -62,8 +62,15 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
     { name: 'Wine', desc: 'House red, no label. Drunk for a minute' },
   ),
   biscotti: tl(
-    { name: 'Biscotti', desc: 'Un pacco di biscotti secchi', price: 5 },
-    { name: 'Biscuits', desc: 'A packet of dry biscuits' },
+    {
+      name: 'Biscotti',
+      desc: 'Un pacco di biscotti secchi. Disarmi le trappole il 25% più in fretta per 5 minuti',
+      price: 5,
+    },
+    {
+      name: 'Biscuits',
+      desc: 'A packet of dry biscuits. You disarm traps 25% faster for 5 minutes',
+    },
   ),
 };
 export const GROCERY_IDS = Object.keys(GROCERIES) as GroceryId[];
@@ -82,14 +89,17 @@ export const isMarketTool = (id: unknown): id is MarketToolId =>
 /**
  * Cosa fa la spesa consumata (vale solo per chi la consuma, la tiene il suo client): alette = passo, anguria =
  * scasso (ogni lavoro a E tenuto: porte, bauli, casseforti, trappole), vino = ubriaco (la vista ondeggia e
- * ogni tanto i comandi di movimento si invertono), acqua = via la sbronza. I biscotti non fanno niente.
+ * ogni tanto i comandi di movimento si invertono), acqua = via la sbronza, biscotti = disarmo delle trappole
+ * (e un suono registrato che sentono anche i compagni vicini).
  */
 export const GROCERY_PERK = {
   /** passo con le alette (camminare e correre) */
   speed: 1.25,
   /** scasso con l'anguria */
   pick: 1.25,
-  /** quanto durano alette e anguria, in secondi */
+  /** disarmo delle trappole coi biscotti */
+  disarm: 1.25,
+  /** quanto durano alette, anguria e biscotti, in secondi */
   secs: 300,
   /** quanto dura la sbronza, in secondi */
   drunkSecs: 60,

@@ -185,7 +185,8 @@ export class Room {
         saveGangs();
         this.broadcastLobby();
       },
-      ate: (id, what) => this.broadcast({ t: 'ate', id, what }),
+      ate: (id, what) =>
+        this.broadcast({ t: 'ate', id, what, pos: this.clients.get(id)?.state.pos ?? [0, 0, 0] }),
     });
     this.world = this.freshWorld();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);

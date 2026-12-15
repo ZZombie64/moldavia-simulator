@@ -97,3 +97,16 @@
   la seconda volta dice «Non hai Biscotti»; nell'inventario «Fa effetto» coi minuti. Con due schede è partita la
   notte: alette e anguria mangiate di giorno valevano ancora, e all'altro giocatore non arriva niente. **Non provato:**
   lo scasso più veloce misurato su una porta vera, dentro Discord, e il gamepad (sta su un altro ramo).
+
+## I biscotti (15 dicembre, notte fonda)
+
+- **Cosa cambia per chi gioca:** i biscotti ora fanno disarmare le trappole il 25% più in fretta per 5 minuti (si
+  somma all'anguria, che vale per ogni lavoro a E tenuto). Mangiandoli si sente «Give Me Some Damn Cookies»: addosso
+  a chi mangia, e ai compagni vicini da dove sta lui.
+- **Come:** il file è `client/src/audio/suoni/biscotti.mp3` (167 KB, dato da Davide, dalla sua Soundpad: l'origine non
+  è segnata). `playClip` in `audio/sfx.ts` suona un file registrato col mixer del gioco (volume e distanza). Il
+  messaggio `ate` ora porta anche `pos`.
+- **File di altri toccati:** `audio/sfx.ts` (solo la funzione nuova), `game/night.ts` (il tempo del disarmo diviso per
+  l'effetto, e il suono dei compagni).
+- **Provato:** comprati e mangiati i biscotti nel gioco: scritta giusta, e parte un suono di 4,18 s (contato dal
+  mixer). Non provato: il disarmo misurato su una trappola vera, e il suono sentito da un compagno in un'altra scheda.
