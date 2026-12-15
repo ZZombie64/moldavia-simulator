@@ -1,4 +1,4 @@
-# Persone nuove, walkman e berlina: lavoro per XVII
+# Persone nuove, walkman, berlina e vestiti: lavoro per XVII
 
 Chiesto da Phil il 15 dicembre 2026. Come si consegnano i modelli: `docs/assets.md`, «Modelli fatti in Blender».
 Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi esistenti.
@@ -28,6 +28,19 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
       SPAZIO, come i pedali; chi siede accanto lo vede alzato perché `CarState` porta anche il freno a mano (oggi
       dice solo se si frena). Il freno a mano blocca già le ruote dietro e fa scivolare il dietro: va riprovato che in
       derapata si senta bene e che da fermi tenga la macchina in salita.
+
+- [ ] **Più vestiti nell'armadio del garage ("più drip")**. Oggi si cambiano berretto, giacca (solo il colore),
+      pantaloni, scarpe e un accessorio (`OUTFIT` in `shared/src/gear.ts`, prezzi compresi; il pupazzo li indossa in
+      `blender/pupazzo/` e `assets/pupazzo.ts`, l'armadio è `items/wardrobe.ts`). Da fare:
+  - **la maglietta** che si sceglie a parte, sotto la giacca: diversi colori e qualche stampa;
+  - **giacche diverse di forma**, non solo di colore: tuta sportiva, giubbotto di pelle, bomber, cappotto lungo;
+  - **una giacca costosa** con la bandiera della Moldavia e la scritta **NAVI MOLDAVIA**. Attenzione: «NAVI» è
+    anche il nome di una squadra di esport vera, quindi niente loro logo, colori o caratteri, solo la scritta e la
+    bandiera;
+  - **più accessori**: per esempio cappelli nuovi, occhiali diversi, orologio d'oro, anelli, cuffie del walkman al
+    collo, borsello, guanti. Oggi se ne porta uno solo: se ne servono di più insieme, va diviso `extra` in più
+    posti (testa, collo, mani), con Phil o il suo Claude perché tocca il codice;
+  - prezzi nuovi in `OUTFIT`, i vestiti più belli cari, da far decidere a Phil.
 
 ## Cosa non si deve rompere
 
