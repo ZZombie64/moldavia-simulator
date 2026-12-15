@@ -3,6 +3,19 @@
 Chiesto da Phil il 15 dicembre 2026. Come si consegnano i modelli: `docs/assets.md`, «Modelli fatti in Blender».
 Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi esistenti.
 
+## Prima di tutto [deciso da Phil, 15 dicembre]
+
+In quest'ordine, prima di ogni altra cosa:
+
+1. **Termosifoni da rubare** (sotto, in «Da fare»).
+2. **Franciscu Conturv in Blender** (sotto, in «Da fare»).
+3. **Lo Sputnik in Blender** (sotto, in «Da fare»).
+4. **Il negozio di vestiti in Blender** (sotto, in «Da fare»).
+5. **Rifare il cappotto lungo** (sotto, in «Da fare»).
+
+I modelli della città in `docs/mappa/modelli.md` (un centinaio, lampioni, edifici, verde…) **non ora**: si fanno dopo
+queste cinque.
+
 ## Da fare
 
 - [x] **Rifare i pedoni** (fatto, ramo `pedoni-blender`: `blender/persona/`): le persone per strada (passanti, chi aspetta alla fermata, chi siede sulle panchine) e chi
@@ -65,6 +78,27 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
       Giovane e magro, capelli castani lisci fino alle spalle con la riga in mezzo, occhiali tondi scuri, felpa blu col
       cappuccio e la tasca davanti, jeans. Sta dietro il bancone del negozio (`world/city/clothesShop.ts`), guarda i
       clienti. Tenere lo stesso id, così il negozio lo prende da solo.
+
+- [ ] **Lo Sputnik in Blender [deciso da Phil, 15 dicembre]**: il minimarket sul viale l'ha fatto Davide in codice
+      (`client/src/assets/catalog/negozi/negozi.ts`, guscio in `client/src/world/city/market.ts`); Filipp, il
+      cassiere, è già in Blender. Da rifare: `insegna-sputnik`, `vetrina-negozio`, `porta-sputnik`,
+      `ringhiera-rossa`, `banco-frigo`, `scaffale-alimentari`, `cassa-bilancia`, `plafoniera`, `aiuola-sassi`. Stessi
+      id, misure e varianti (si guardano in `/assets.html`), così il negozio li prende da solo. Le scritte restano in
+      cirillico.
+
+- [ ] **Il negozio di vestiti in Blender [deciso da Phil, 15 dicembre]**: «Видишь туфли — видишь деньги» sul viale,
+      fatto in codice (`client/src/assets/catalog/negozi/vestiti.ts`, guscio in `client/src/world/city/clothesShop.ts`).
+      Da rifare: `insegna-vestiti` (tabella nera, due righe d'oro in cirillico, il logo), `logo-vestiti` (scarpa a
+      punta nera su una moneta d'oro con la banconota dietro), `vetrata-vestiti`, `stender-vestiti`, `manichino`,
+      `scaffale-scarpe`, `specchio-negozio`, `banco-vestiti`. Stessi id e misure. Franciscu è la voce sopra.
+
+- [ ] **Rifare il cappotto lungo [deciso da Phil, 15 dicembre: «il modello fa schifo»]**: è la mesh `Giacca_Cappotto`
+      del pupazzo (`blender/pupazzo/pupazzo-base.blend`, collezione «Vestiti»; in gioco `client/src/assets/pupazzo.ts`),
+      usata dai due cappotti dell'armadio, «Cappotto lungo grigio» e «Cappotto color cammello» (`shape: 'cappotto'` in
+      `shared/src/gear.ts`). Va rifatta per bene: lungo fin sotto le ginocchia, revers e bottoni, tasche, spacco dietro,
+      che segue il corpo e le gambe quando cammina senza passarci attraverso. Tenere il nome della mesh e il suo colore
+      di base, così l'armadio la colora da solo (`blender/pupazzo/README.md`). Prova all'armadio coi due colori,
+      fermo e camminando.
 
 ## Cosa non si deve rompere
 

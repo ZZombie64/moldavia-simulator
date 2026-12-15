@@ -107,6 +107,8 @@ async function main() {
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
   const toldWalker = new Map<number, number>();
   const toldStray = new Map<number, number>();
+  /** bambini già detti al server (numero → fino a quando non si ripete) */
+  const toldKid = new Map<number, number>();
   const car = createGangCar(scene, phys);
   loot.setTrunk(car.ground);
   const garage = new Garage(scene, phys, camera, car);
@@ -374,6 +376,7 @@ async function main() {
           msg.i,
           new THREE.Vector3(...msg.push),
         );
+      if (msg.t === 'kid') street.vanishKid(msg.i);
       if (msg.t === 'lobby') {
         setLobbyError('');
         onLobby(msg.lobby);
@@ -495,6 +498,13 @@ async function main() {
         net.send({ t: 'walker', i: g.i, push: push.toArray() as Vec3, stray: true });
         sfx.crash([g.feet.x, g.feet.y + 0.4, g.feet.z], 0.2);
         car.bump(push, 25);
+      }
+    // i bambini sotto la macchina: niente botto, spariscono nel fumo rosso (su tutti gli schermi)
+    if (net && car.seatOf(net.selfId) === 0)
+      for (const k of life.kids()) {
+        if (!lifeCar.hit(k.feet) || now < (toldKid.get(k.i) ?? 0)) continue;
+        toldKid.set(k.i, now + 1500);
+        net.send({ t: 'kid', i: k.i });
       }
     street.update(dt, (key) => !!game?.isLifted(key));
     car.update(dt, daylight);

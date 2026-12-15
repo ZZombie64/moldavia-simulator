@@ -117,6 +117,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     dodgeT: number;
     /** paralizzato dalla paura (non si scansa): fermo per qualche istante */
     frozen: number;
+    /** un bambino sparito nel fumo rosso: fino al giorno o alla notte nuova */
+    gone?: boolean;
   }
   const walkers: Walker[] = [];
   const beats: Beat[] = [];
@@ -199,6 +201,9 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     phase: number;
     swing?: boolean;
     run?: { cx: number; cz: number; r: number };
+    /** un bambino sparito nel fumo rosso: fino al giorno o alla notte nuova */
+    gone?: boolean;
+    kid?: boolean;
   }
   const sitters: Sitter[] = [];
   const sit = (
@@ -253,15 +258,16 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     const kid = person('bimbo', rnd, 0);
     kid.position.set(0, -1.95, 0);
     pivot.add(kid);
-    sit(pivot, x, ground(x, z) + 2.5, z, 0, 0.45, { swing: true });
+    sit(pivot, x, ground(x, z) + 2.5, z, 0, 0.45, { swing: true, kid: true });
   }
   // sabbiera, e due che corrono attorno al castello
   for (const [x, z] of SANDBOXES)
-    sit(person('bimbo', rnd, 0.25), x, ground(x, z), z, rnd() * 6, 0.45);
+    sit(person('bimbo', rnd, 0.25), x, ground(x, z), z, rnd() * 6, 0.45, { kid: true });
   for (const [x, z] of CASTLES) {
     for (let k = 0; k < 2; k++)
       sit(person('bimbo', rnd), x, ground(x, z), z, 0, 0.45, {
         run: { cx: x, cz: z, r: 2.6 + k * 1.2 },
+        kid: true,
       });
     playAt.push(new THREE.Vector3(x - 3, 1, z));
   }
@@ -358,6 +364,18 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     kidsIn = 4,
     clackIn = 3;
 
+  /** i bambini, sempre nello stesso ordine su ogni schermo: chi cammina, poi chi gioca */
+  const kids: THREE.Object3D[] = [
+    ...walkers.filter((w) => w.kind === 'bimbo').map((w) => w.o),
+    ...sitters.filter((x) => x.kid).map((x) => (x.swing ? x.o.children[0]! : x.o)),
+  ];
+  const goneKid = (i: number) => {
+    const o = kids[i]!;
+    return !!(
+      walkers.find((x) => x.o === o)?.gone ||
+      sitters.find((x) => x.o === o || x.o.children.includes(o))?.gone
+    );
+  };
   return {
     /** per i test: i passanti visibili (posizione, tipo, se scansa o è a terra) */
     debug: () =>
@@ -379,6 +397,33 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       walkers.flatMap((w, i) =>
         w.o.visible && w.kind !== 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [],
       ),
+    /**
+     * i bambini in giro (a piedi, alle giostre, sull'altalena): colpiti o investiti non si fanno male, spariscono
+     * in una nuvola di fumo rosso (deciso da Phil, 15 dicembre). Il numero è il posto nella lista dei bambini.
+     */
+    kids: () =>
+      kids.flatMap((o, i) =>
+        o.visible && !goneKid(i)
+          ? [{ i, feet: o.getWorldPosition(new THREE.Vector3()), yaw: o.rotation.y }]
+          : [],
+      ),
+    /** un bambino sparisce: dove stava (per il fumo), null se non c'è o non si vede */
+    vanishKid(i: number): THREE.Vector3 | null {
+      const o = kids[i];
+      if (!o || goneKid(i) || !o.visible) return null;
+      const at = o.getWorldPosition(new THREE.Vector3());
+      const w = walkers.find((x) => x.o === o);
+      if (w) w.gone = true;
+      const s = sitters.find((x) => x.o === o || x.o.children.includes(o));
+      if (s) s.gone = true;
+      o.visible = false;
+      return at;
+    },
+    /** giorno o notte nuova: i bambini tornano */
+    bringBackKids() {
+      for (const w of walkers) w.gone = false;
+      for (const s of sitters) s.gone = false;
+    },
     /** i cani randagi in piedi: si possono colpire, e il Forte li solleva */
     strays: () =>
       dogs.flatMap((g, i) => (g.down ? [] : [{ i, feet: g.g.position, yaw: g.g.rotation.y }])),
@@ -433,7 +478,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       const t = ((Date.now() + (clockOff ?? 0)) / 1000) % 100000;
       // passanti
       for (const w of walkers) {
-        const on = daylight > w.minDay && daylight < w.maxDay && performance.now() > w.downUntil;
+        const on =
+          !w.gone && daylight > w.minDay && daylight < w.maxDay && performance.now() > w.downUntil;
         w.o.visible = on;
         if (!on) continue;
         const { path } = w;
@@ -499,7 +545,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       }
       // seduti
       for (const s of sitters) {
-        const on = daylight > s.minDay;
+        const on = !s.gone && daylight > s.minDay;
         s.o.visible = on;
         if (!on) continue;
         if (s.swing) s.o.rotation.x = Math.sin(t * 2.1 + s.phase) * 0.55;

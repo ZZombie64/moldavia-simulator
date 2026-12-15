@@ -12,6 +12,9 @@ Priorità: **A** serve per montare la pianta · **B** dà carattere a una zona �
 
 ## Per fred: da dove partire
 
+**Non ora** [deciso da Phil, 15 dicembre]: prima le cinque cose in cima a `docs/persone-nuove.md` (termosifoni,
+Franciscu, Sputnik e negozio di vestiti in Blender, cappotto lungo). Questa lista viene dopo.
+
 I modelli esterni della mappa li fai tu, in Blender se vuoi. Un giro alla volta, un ramo e una pull request per giro:
 
 1. **Uno di prova:** `cestino`. Serve a controllare insieme esportazione, colori e misure prima di farne altri.
