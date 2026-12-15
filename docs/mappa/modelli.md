@@ -87,6 +87,9 @@ le misure (14×8, facciata arretrata di 1,4, pavimento rialzato di 30 cm con gra
 dove sono (`MARKET_CASHIER` in `shared/src/market.ts`); i muri che non si attraversano; e la versione **chiusa** per
 la notte (porta sbarrata, luci spente, senza Filipp).
 
+Fatto (ramo `sputnik-blender`): `blender/sputnik/` (varianti `fuori`, `dentro`, `chiuso`) e i pezzi coi loro id;
+la vetrina dello Sputnik ora si chiama `vetrina-sputnik` (prima aveva lo stesso id della vetrina dei negozietti).
+
 Le torri e i palazzi li genera il codice (`world/city/building.ts`): non servono modelli interi, solo i pezzi da appendere.
 
 ## Pezzi per negozi e palazzi

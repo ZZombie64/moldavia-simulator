@@ -156,6 +156,9 @@ function collider(mesh: THREE.Mesh): Part {
   };
 }
 
+/** C'è un file per questo id (e variante, se data)? */
+export const hasModel = (id: string, variant = '') => models.has(variant ? `${id}-${variant}` : id);
+
 /** I pezzi di un modello coi colori scelti. Con una variante si usa `<id>-<variante>.glb`, se c'è. */
 export function getModel(id: string, variant: string, slots: Record<string, RGB>) {
   const m = models.get(`${id}-${variant}`) ?? models.get(id);
