@@ -78,7 +78,8 @@ export const RADIO_NAMES = tl(
     'spenta',
     'Estrada',
     'Folclor',
-    'Vorbe',
+    // hardbass moldavo, composto per il gioco (fino al 15 dicembre era «Vorbe», uno che parlava)
+    '«Semințe pe asfalt»',
     '«Hora de la Botanica»',
     // il titolo è in inglese anche in italiano (deciso da Phil, 15 dicembre)
     '«They Killed Gramma Over Her Television»',
