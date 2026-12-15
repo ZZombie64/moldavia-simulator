@@ -235,7 +235,34 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
 }
 
 /** gli oggetti rifatti in Blender: il loro caso in `parts` resta, ma non si usa più */
-const BLENDER = new Set<ItemKind>(['pelliccia', 'samovar', 'walkman', 'termosifone']);
+const BLENDER = new Set<ItemKind>([
+  'pelliccia',
+  'samovar',
+  'walkman',
+  'termosifone',
+  // rifatti da blender/bottino/bottino.py
+  'televisore',
+  'radio',
+  'videoregistratore',
+  'telefono',
+  'icona',
+  'trapano',
+  'macchinaFoto',
+  'cristalli',
+  'servizio',
+  'tappeto',
+  'orologio',
+  'anello',
+  'banconote',
+  'calzino',
+  'videocassetta',
+  'cognac',
+  'vodka',
+  'cetriolini',
+  'cellulare',
+  'collana',
+  'rame',
+]);
 
 export const BOTTINO = defineAssets(
   (Object.keys(ITEMS) as ItemKind[]).map((kind) => ({
