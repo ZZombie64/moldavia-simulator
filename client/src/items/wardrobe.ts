@@ -24,11 +24,14 @@ import {
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import { makePuppet } from '../characters/puppet';
+// chi vende i vestiti (a parte: le righe sopra cambiano spesso)
+import { CLERK_NAME } from '@game/shared';
 
 // L'armadio del garage: il negozio di ognuno, solo di giorno. Coi soldi della cassa si comprano
-// vestiti, borse, attrezzi e (l'Armato) la doppietta; gli attrezzi comprati si scelgono uno a uno
-// quelli da portare alla cintura. Mentre è aperto la videocamera gira attorno al proprio pupazzo, e i
-// vestiti si provano prima di comprarli: al server va solo quello che è già proprio.
+// borse, attrezzi e (l'Armato) la doppietta; gli attrezzi comprati si scelgono uno a uno quelli da
+// portare alla cintura. I vestiti si comprano da Franciscu, al negozio di vestiti sul viale (deciso da
+// Phil, 15 dicembre): qui si scelgono solo fra quelli già propri. Mentre è aperto la videocamera gira
+// attorno al proprio pupazzo.
 
 const PARTS: [keyof Outfit, () => string][] = [
   ['hat', () => L('In testa', 'On your head')],
@@ -116,13 +119,15 @@ export function createWardrobe(
   const body: Record<Tab, () => string> = {
     vestiti: () =>
       PARTS.map(([k, label]) => {
-        const mine = ownsCloth(gear(), k, outfit[k]);
+        // solo i vestiti già propri: quanti ce ne sono per questo pezzo
+        const have = OUTFIT[k].filter((_, i) => ownsCloth(gear(), k, i)).length;
         return (
           `<div class="row"><span class="lbl">${label()}</span><button data-k="${k}" data-d="-1">‹</button>` +
           `<span class="val">${OUTFIT[k][outfit[k]]!.name}</span><button data-k="${k}" data-d="1">›</button>` +
-          `<span class="pay">${mine ? '' : buyBtn(`vest:${k}:${outfit[k]}`)}</span></div>`
+          `<span class="pay"><i class="have">${have}/${OUTFIT[k].length}</i></span></div>`
         );
-      }).join(''),
+      }).join('') +
+      `<p class="lbl">${L(`Altri vestiti: da ${CLERK_NAME}, al negozio di vestiti sul viale (di giorno)`, `More clothes: from ${CLERK_NAME}, at the clothes shop on the avenue (by day)`)}</p>`,
     borse: () =>
       `<p class="lbl">${L('Borse', 'Bags')}</p>${line('borse')}<p class="lbl">${L('Scarpe', 'Shoes')}</p>${line('suole')}`,
     attrezzi: () => {
@@ -214,7 +219,13 @@ export function createWardrobe(
       } else if (k) {
         const part = k as keyof Outfit;
         const n = OUTFIT[part].length;
-        outfit = { ...outfit, [part]: (outfit[part] + Number(step) + n) % n };
+        // si salta quello che non è ancora proprio: si compra al negozio di vestiti
+        let i = outfit[part];
+        for (let t = 0; t < n; t++) {
+          i = (i + Number(step) + n) % n;
+          if (ownsCloth(gear(), part, i)) break;
+        }
+        outfit = { ...outfit, [part]: i };
         rebuild();
         send();
       }

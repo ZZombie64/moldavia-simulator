@@ -1,4 +1,4 @@
-import { MARKET, MARKET_ID, hashSeed, mulberry32 } from '@game/shared';
+import { CLOTHES_ID, CLOTHES_SHOP, MARKET, MARKET_ID, hashSeed, mulberry32 } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import raw from './pianta.json';
 import { Line, RoadNet, type P2, type Road } from './roads';
@@ -210,6 +210,12 @@ for (const b of BUILDINGS)
 const sputnik = BUILDINGS.find((b) => b.id === MARKET_ID);
 if (!sputnik || (['x', 'z', 'w', 'd'] as const).some((k) => sputnik[k] !== MARKET[k]))
   throw new Error(`lo Sputnik in pianta.json non è dove dice MARKET (shared/src/market.ts)`);
+// anche il negozio di vestiti: il server sa dov'è solo da shared/src/clothesShop.ts
+const clothes = BUILDINGS.find((b) => b.id === CLOTHES_ID);
+if (!clothes || (['x', 'z', 'w', 'd'] as const).some((k) => clothes[k] !== CLOTHES_SHOP[k]))
+  throw new Error(
+    `il negozio di vestiti in pianta.json non è dove dice CLOTHES_SHOP (shared/src/clothesShop.ts)`,
+  );
 
 /** il verso del palazzo, in radianti e col segno della pianta (orario visto dall'alto) */
 const yawRad = (b: { yaw?: number }) => ((b.yaw ?? 0) * Math.PI) / 180;

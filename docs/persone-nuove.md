@@ -60,6 +60,12 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
     presa a due mani come il televisore: `MASS` in `client/src/items/grab.ts`, `client/src/items/loot.ts`.
   - Lo Zio Tolea lo deve comprare. Prova con due schede: uno lo stacca, l'altro lo vede sparire dal muro e in mano.
 
+- [ ] **Franciscu Conturv, il commesso del negozio di vestiti [deciso da Phil, 15 dicembre]**: oggi è fatto in codice
+      (`franciscu-conturv` in `client/src/assets/catalog/negozi/vestiti.ts`), va rifatto in Blender come il pupazzo.
+      Giovane e magro, capelli castani lisci fino alle spalle con la riga in mezzo, occhiali tondi scuri, felpa blu col
+      cappuccio e la tasca davanti, jeans. Sta dietro il bancone del negozio (`world/city/clothesShop.ts`), guarda i
+      clienti. Tenere lo stesso id, così il negozio lo prende da solo.
+
 ## Cosa non si deve rompere
 
 Le persone le usano anche il codice degli abitanti, dei passanti e i corpi che cadono: i tag `gamba-s/d` e

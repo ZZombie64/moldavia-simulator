@@ -12,6 +12,7 @@ export * from './items';
 export * from './gear';
 export * from './garage';
 export * from './market';
+export * from './clothesShop';
 export * from './carParts';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server

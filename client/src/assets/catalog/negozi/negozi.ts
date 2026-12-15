@@ -20,6 +20,15 @@ const GLYPHS: Record<string, string[]> = {
   О: ['.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
   Д: ['..XX.', '.X.X.', '.X.X.', '.X.X.', '.X.X.', 'XXXXX', 'X...X'],
   Ы: ['X...X', 'X...X', 'X...X', 'XX..X', 'X.X.X', 'X.X.X', 'XX..X'],
+  // per l'insegna del negozio di vestiti (catalog/negozi/vestiti.ts)
+  В: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X...X', 'X...X', 'XXXX.'],
+  Ш: ['X...X', 'X...X', 'X.X.X', 'X.X.X', 'X.X.X', 'X.X.X', 'XXXXX'],
+  Ь: ['X....', 'X....', 'X....', 'XXXX.', 'X...X', 'X...X', 'XXXX.'],
+  Ф: ['..X..', '.XXX.', 'X.X.X', 'X.X.X', '.XXX.', '..X..', '..X..'],
+  Л: ['..XXX', '.X..X', '.X..X', '.X..X', '.X..X', 'X...X', 'X...X'],
+  Е: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+  Г: ['XXXXX', 'X....', 'X....', 'X....', 'X....', 'X....', 'X....'],
+  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
 };
 const SIGN_RED: RGB = [0.78, 0.14, 0.1];
 const RED: RGB = [0.7, 0.12, 0.1];
@@ -29,7 +38,7 @@ const WHITE: RGB = [0.9, 0.9, 0.87];
  * Scrive una parola sul piano x = `x` (davanti = +x), centrata su z = 0, con la base a `y`: quadretti di
  * lato `px`; `lean` la fa salire verso destra, come le scritte a pennello dei cartelloni.
  */
-function write(
+export function write(
   k: Kit,
   word: string,
   x: number,
@@ -38,16 +47,27 @@ function write(
   color: RGB,
   layer: 'glow' | 'decal',
   lean = 0,
+  /** dove sta il centro della scritta lungo z (di solito 0) */
+  at = 0,
 ) {
-  const z0 = ((word.length * 6 - 1) * px) / 2;
+  const z0 = ((word.length * 6 - 1) * px) / 2 + at;
   for (const [i, ch] of [...word].entries())
     GLYPHS[ch]!.forEach((row, r) =>
       [...row].forEach((on, c) => {
         if (on !== 'X') return;
         const z = z0 - (i * 6 + c) * px - px / 2;
-        k.box(x, y + (6 - r) * px + px / 2 - z * lean, z, 0.01, px * 0.95, px * 0.95, color, {
-          layer,
-        });
+        k.box(
+          x,
+          y + (6 - r) * px + px / 2 - (z - at) * lean,
+          z,
+          0.01,
+          px * 0.95,
+          px * 0.95,
+          color,
+          {
+            layer,
+          },
+        );
       }),
     );
 }
