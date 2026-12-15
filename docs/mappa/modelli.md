@@ -199,6 +199,24 @@ Idee per abbellire [proposta]. Le cose grosse sono **una sola in tutta la mappa*
 | C   | Carretto e carriola                       | `carretto`            | 1,5×0,7×0,7 | carretto, carriola                       |
 | C   | Fili di lampadine da festa                | `luci-festa`          | 8 a pezzo   | accesi, mezzi bruciati                   |
 
+## Persone
+
+| Pr. | Modello                       | id               | Misura       | Varianti |
+| --- | ----------------------------- | ---------------- | ------------ | -------- |
+| B   | Filipp Rotonov, il cassiere ↻ | `filipp-rotonov` | h 1,75 circa | —        |
+
+**Filipp Rotonov** [richiesta di Davide, 16 dicembre] sta dietro la cassa dello Sputnik. Oggi è la persona del
+quartiere di codice (`persona`, variante `capellone`, in `catalog/persone/persone.ts`), messa da
+`world/city/market.ts`: va rifatto meglio in Blender, con un id suo. Come deve essere:
+
+- **Capelli:** castani, lunghi e lisci, con la riga in mezzo; cadono dritti fin poco sotto le spalle e due ciocche
+  davanti ai lati del viso. Sottili, non a palla.
+- **Faccia:** giovane, barba sfatta, una sbaffatura nera sulla guancia e una sulla fronte.
+- **Vestiti:** maglia scura a maniche lunghe, unta sulle maniche; sopra un **grembiule** bianco sporco col laccio al
+  collo, pieno di chiazze di grasso e qualche schizzo di sugo, irregolari (niente pois); mani nere.
+- **Posa:** in piedi dietro il bancone, guarda i clienti. Come le altre persone: davanti = -z, origine ai piedi.
+- Quando c'è il `.glb`, in `market.ts` si cambia `persona` (variante `capellone`) con `filipp-rotonov`.
+
 ## C'è già: si rifà solo se avanza tempo
 
 `sacco-spazzatura`, `banco-mercato`, `cassetta-frutta`, `gabbia-angurie`, `cisterna-kvas`, `altalena`,
