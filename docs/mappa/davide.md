@@ -3,7 +3,37 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
-## Adesso: i cani si investono (15 dicembre, da Phil)
+## Adesso: abitanti armati, rari (15 dicembre, da Phil)
+
+I randagi investiti (8) e i trofei (9) sono uniti in `main`. Il prossimo, su un ramo suo (`abitanti-armati`):
+
+10. **Ogni tanto chi abita la casa ha un'arma, e ti spara.** Molto raro: la sorpresa che non ti aspetti, non una cosa di
+    tutte le notti.
+    - **Chi e quanto spesso:** lo decide `rollApartment` in `shared/src/items.ts`, accanto a `resident` e `awake`
+      (per esempio un campo `armed`). Deterministico, col suo `rnd()`, niente `Math.random`, così tutti vedono lo
+      stesso abitante armato. Il numero lo proponi tu a Phil: per partire, più o meno una casa abitata su 60–80, un po'
+      di più nelle case ricche e coi gradi alti della banda.
+    - **Che arma:** una vecchia pistola o un fucile da caccia, un modello nuovo nel catalogo
+      (`client/src/assets/catalog/`), in mano al posto della scopa o della bottiglia (`npc/residents.ts`, dove le
+      mettono in mano).
+    - **Come si comporta** (`client/src/npc/residents.ts`, che oggi fa nonna, nonno e ubriaco): sveglio, ti punta e
+      **si vede che prende la mira** per un attimo (un secondo o più, con una frase sua nelle due lingue), così chi è
+      sveglio fa in tempo a buttarsi dietro un mobile, scappare o puntargli contro la sua arma. Poi spara.
+    - **Il colpo uccide:** chi è preso è fuori per la notte, **morto** come chi salta su una mina (`takeOut(id, by,
+true)` in `server/src/room.ts`, con funerale). Lo decide il **server**: il client che simula l'abitante dice chi
+      ha preso (come `whack` per la scopa del nonno), il server controlla che l'abitante sia armato, sveglio e vicino, e
+      poi lo toglie di gioco. Effetti dello sparo da `client/src/combat/gunfx.ts`.
+    - **Rumore:** lo sparo fa salire l'allarme e sveglia la casa e il pianerottolo, come gli spari della banda.
+    - **Si ferma** come gli altri abitanti: steso, legato, o tenuto sotto tiro. Steso, l'arma gli cade e si può
+      rubare.
+    - **Uguale per tutti:** chi è armato, dove mira e chi colpisce passano dal server; niente cose tirate a caso solo
+      da un client.
+    - **Design:** segnalo in `docs/design.md` come [proposta], con la rarità che scegli.
+    - **Prova:** due schede, con una casa dove l'abitante è armato (fallo uscire apposta in locale per provare, poi
+      togli il trucco): l'altra scheda vede la mira e lo sparo nello stesso momento, e chi è preso finisce morto con
+      il funerale nel riassunto della notte.
+
+## Fatto: i cani si investono (15 dicembre, da Phil)
 
 Sputnik, vodka, controller, hardbass e acquario (qui sotto, da 1 a 7) sono tutti uniti in `main`. Il prossimo, su un
 ramo suo (`cani-investiti`):
@@ -26,7 +56,7 @@ ramo suo (`cani-investiti`):
    - I cani da guardia nelle case (`client/src/items/traps.ts`) non c'entrano: in macchina lì non si entra.
    - **Prova:** due schede, una guida e investe un randagio; l'altra lo vede volare nello stesso posto e ricadere.
 
-## Dopo i cani: la bacheca dei trofei e gli achievement (15 dicembre, da Phil)
+## Fatto: la bacheca dei trofei e gli achievement (15 dicembre, da Phil)
 
 Su un ramo suo (`trofei`), quando i randagi investiti (8) sono uniti.
 
