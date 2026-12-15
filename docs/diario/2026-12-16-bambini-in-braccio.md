@@ -39,7 +39,7 @@
 - **Cosa cambia per chi gioca:**
   - di notte, nelle case, i tre bambini di ogni culla si prendono uno per uno con R; la culla resta senza quello preso;
   - si lanciano come gli altri (solo il Forte), anche dal balcone, e non muoiono mai;
-  - tutti i bambini lanciati urlano e volano al doppio: 32 m/s invece di 16;
+  - tutti i bambini lanciati urlano e volano più forte: 36,2 m/s (deciso poi da Davide; prima era il doppio, 32) invece di 16;
   - non si rialzano più dopo 20 s: restano dove finiscono e tornano dopo una notte (quelli delle culle la notte dopo, quelli
     per strada il giorno dopo).
 - **Come:**
@@ -64,3 +64,10 @@
 - `typecheck`, `build`, `npm run piante`.
 - Non provato: il lancio vero dal balcone, la notte dopo (che tornino nella culla), l'urlo sentito con le orecchie (il codice
   lo chiama come lo sforzo del lancio), il controller.
+
+## Terza parte: lancio dei bambini a 36,2 m/s
+
+- Davide ha chiesto 36,2 m/s invece del doppio (32): `KID_THROW` in `items/lift.ts` è ora la velocità stessa. Resta la spinta in
+  alto di 2,5 di tutti i lanci, quindi in tutto fa 36,3. Il tetto del server per i bambini (48) basta.
+- Provato: di notte, con due schede, il Forte lancia un bambino della culla e l'altra scheda riceve 36,2 m/s in piano e 2,6 in
+  alto. `typecheck`, `build`.

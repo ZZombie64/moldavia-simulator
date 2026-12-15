@@ -443,8 +443,8 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Sparargli resta vietato, e un bambino non
   muore mai, nemmeno dal balcone [proposta].
 - **I bambini delle culle** [chiesto da Davide il 16 dicembre; da far vedere a Phil]: di notte i tre bambini di ogni culla si
-  prendono uno per uno, come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano al
-  **doppio** degli adulti (32 m/s). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la
+  prendono uno per uno, come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
+  **36,2 m/s** (gli adulti 16). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la
   notte dopo, quelli per strada il giorno dopo).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.

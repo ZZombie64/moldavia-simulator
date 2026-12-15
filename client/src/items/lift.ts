@@ -18,7 +18,7 @@ import type { Cribs } from './cribs';
 
 // Il Forte solleva la gente (R) e la lancia (clic): abitanti, cani, passanti, agenti e compagni a terra.
 // I bambini (per strada e nelle culle) li prende in braccio chiunque, anche di giorno; lanciarli può solo il
-// Forte, e volano al doppio (KID_THROW). Quando volano urlano.
+// Forte, e volano più forte degli adulti (KID_THROW). Quando volano urlano.
 // Chi è in braccio a chi lo decide il server (PlayerState.lift); qui si trova il ragdoll giusto, lo si
 // tira verso le mani di chi lo porta e lo si fa volare. Chi lancia guarda dove finisce e lo dice al
 // server (`landed`): solo chi vola giù da un balcone muore, gli altri restano storditi. Dopo ogni
@@ -27,8 +27,8 @@ import type { Cribs } from './cribs';
 
 /** quanto forte lancia (m/s) */
 const THROW = 16;
-/** i bambini volano al doppio */
-const KID_THROW = 2;
+/** quanto forte vola un bambino (m/s): deciso da Davide */
+const KID_THROW = 36.2;
 const isKid = (key: string) => {
   const { kind } = bodyOfKey(key);
   return kind === 'bimbo' || kind === 'neonato';
@@ -158,7 +158,7 @@ export function createLift(d: LiftDeps) {
       const vel = dir
         ? dir
             .clone()
-            .multiplyScalar(THROW * (isKid(key) ? KID_THROW : 1))
+            .multiplyScalar(isKid(key) ? KID_THROW : THROW)
             .add(new THREE.Vector3(0, 2.5, 0))
         : new THREE.Vector3();
       const at = r?.torso ?? new THREE.Vector3();
