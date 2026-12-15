@@ -15,7 +15,7 @@
   le ossa; `assets/pupazzo.ts` mostra solo quelli addosso (`wear`). Gli accessori sono in `pupazzo-accessori`
   (`n`: cappello + tocco·10 + collo·100 + mani·1000). `Outfit` ha tre campi in più (`shirt`, `neck`, `hands`): i dati
   vecchi senza quei campi valgono 0 (`fullOutfit`), il server li accetta lo stesso.
-- **Da decidere (Phil):** i prezzi nuovi sono [proposta]. `extra` non è stato diviso: le cose nuove stanno in due
+- **Deciso da Phil (15 dicembre):** prezzi nuovi, posti `neck` e `hands`, e le persone nuove per strada. `extra` non è stato diviso: le cose nuove stanno in due
   posti nuovi, così chi ha già comprato qualcosa lo tiene allo stesso indice.
 - **File toccati:** `blender/pupazzo/`, `shared/src/gear.ts`, `shared/src/index.ts`, `server/src/room.ts` (`outfit`),
   `client/src/assets/pupazzo.ts`, `client/src/characters/puppet.ts`, `client/src/items/wardrobe.ts`,

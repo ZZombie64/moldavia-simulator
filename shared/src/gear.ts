@@ -184,7 +184,7 @@ type Choice = {
 };
 /**
  * cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo. Gli indici non si
- * spostano (le cose comprate sono «pezzo:indice»): le cose nuove vanno in fondo. Prezzi nuovi: [proposta]
+ * spostano (le cose comprate sono «pezzo:indice»): le cose nuove vanno in fondo. Prezzi nuovi: [deciso da Phil]
  */
 export const OUTFIT: Record<keyof Outfit, Choice[]> = {
   hat: [
