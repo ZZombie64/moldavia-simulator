@@ -5,14 +5,14 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
 
 ## Da fare
 
-- [ ] **Rifare i pedoni**: le persone per strada (passanti, chi aspetta alla fermata, chi siede sulle panchine) e chi
+- [x] **Rifare i pedoni** (fatto, ramo `pedoni-blender`: `blender/persona/`): le persone per strada (passanti, chi aspetta alla fermata, chi siede sulle panchine) e chi
       sta in casa sveglio. Oggi è tutto `persona` (`catalog/persone/persone.ts`: nonna, nonno, uomo, donna, bimbo),
       fatto in codice. Vanno rifatti con la cura del pupazzo della banda.
-- [ ] **Farne un paio in più**, per esempio un operaio in tuta, uno studente, una donna col fazzoletto in testa e la
+- [x] **Farne un paio in più** (fatto: `operaio`, `studente`, `fazzoletto`; in giro con gli altri, da `npc/life.ts`), per esempio un operaio in tuta, uno studente, una donna col fazzoletto in testa e la
       borsa della spesa. Phil sceglie quali.
-- [ ] **Anche mentre dormono** (`dormiente`: nonna con la cuffia, nonno col berretto, ubriaco; a letto e sul divano):
+- [x] **Anche mentre dormono** (fatto: la testa di chi dorme è quella delle persone, in Blender) (`dormiente`: nonna con la cuffia, nonno col berretto, ubriaco; a letto e sul divano):
       stessi personaggi di quelli svegli, così chi entra in una casa riconosce chi ha visto.
-- [ ] **Controllare che i modelli siano fatti bene**: niente parti che passano attraverso altre (`npm run piante` per
+- [x] **Controllare che i modelli siano fatti bene** (fatto: `npm run piante` a posto): niente parti che passano attraverso altre (`npm run piante` per
       chi dorme nei letti), piedi a terra, origine ai piedi, davanti verso -z come oggi.
 - [x] **Rifare il walkman** (fatto, ramo `walkman-nuovo`, `blender/bottino-walkman/`) (`catalog/oggetti/bottino.ts`, `case 'walkman'`) molto meglio: cassetta che si vede dalla
       finestrella, tasti, cuffie col filo.

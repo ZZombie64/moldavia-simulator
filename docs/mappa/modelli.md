@@ -215,7 +215,7 @@ quartiere di codice (`persona`, variante `capellone`, in `catalog/persone/person
 - **Vestiti:** maglia scura a maniche lunghe, unta sulle maniche; sopra un **grembiule** bianco sporco col laccio al
   collo, pieno di chiazze di grasso e qualche schizzo di sugo, irregolari (niente pois); mani nere.
 - **Posa:** in piedi dietro il bancone, guarda i clienti. Come le altre persone: davanti = -z, origine ai piedi.
-- Quando c'è il `.glb`, in `market.ts` si cambia `persona` (variante `capellone`) con `filipp-rotonov`.
+- Fatto (ramo `pedoni-blender`): `blender/filipp-rotonov/`, e `market.ts` mette `filipp-rotonov`.
 
 ## C'è già: si rifà solo se avanza tempo
 
