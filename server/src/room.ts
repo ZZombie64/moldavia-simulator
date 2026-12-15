@@ -747,10 +747,10 @@ export class Room {
   }
 
   /** un passante sotto la macchina: lo dice chi guida, lo vedono tutti uguale */
-  walker(userId: string, i: number, push: Vec3) {
+  walker(userId: string, i: number, push: Vec3, stray = false) {
     if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200 || !isVec(push))
       return;
-    this.broadcast({ t: 'walker', i, push, by: userId });
+    this.broadcast({ t: 'walker', i, push, by: userId, ...(stray ? { stray } : {}) });
   }
 
   /** un abitante in piedi ha intravisto qualcosa: lascia quel che fa e va a guardare lì */

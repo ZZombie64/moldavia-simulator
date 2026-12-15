@@ -137,7 +137,7 @@ export function handleConnection(ws: GameSocket) {
           ? room.rummage(self.id, msg.apt, msg.n)
           : undefined;
       case 'walker':
-        return room.walker(self.id, msg.i, msg.push);
+        return room.walker(self.id, msg.i, msg.push, msg.stray === true);
       case 'npcs':
         return room.setNpcs(self.id, msg.npcs);
       case 'arrest':

@@ -590,7 +590,8 @@ export type ClientMessage =
   /** ho frugato nel mobile numero n dell'appartamento (cassetti, ante: chiunque, a mano) */
   | { t: 'rummage'; apt: string; n: number }
   /** un passante investito dalla macchina (lo decide chi guida) */
-  | { t: 'walker'; i: number; push: Vec3 }
+  /** chi guida ha investito un passante (o un randagio: stray) */
+  | { t: 'walker'; i: number; push: Vec3; stray?: boolean }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
   | { t: 'arrest'; id: string; by: string }
@@ -666,7 +667,7 @@ export type ServerMessage =
   | { t: 'rummaged'; apt: string; n: number; by: string }
   | { t: 'tank'; apt: string; by: string }
   /** un passante va a terra */
-  | { t: 'walker'; i: number; push: Vec3; by: string }
+  | { t: 'walker'; i: number; push: Vec3; by: string; stray?: boolean }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
   /** qualcuno è steso, morto, o si rialza (null) */
   | { t: 'body'; body: string; state: BodyState | null; by: string }
