@@ -30,6 +30,9 @@ La modalità mock è accettata dal server solo con `ALLOW_MOCK_AUTH=true`.
 
 ## Metterlo su Discord
 
+Il gioco vero gira sempre acceso su Fly.io e si aggiorna da solo a ogni merge su `main`: vedi `docs/fly.md`. I passi
+qui sotto servono per provarlo su Discord dal proprio PC.
+
 1. [Developer Portal](https://discord.com/developers/applications) → New Application, nome «Moldavia Simulator».
 2. **OAuth2**: copia Client ID e Client Secret in `.env` (`VITE_DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`) e
    aggiungi un redirect qualsiasi (es. `https://127.0.0.1`): serve solo perché l'OAuth sia valido.
