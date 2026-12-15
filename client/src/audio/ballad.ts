@@ -1,4 +1,4 @@
-// «Nessuno al terzo piano»: la canzone della quinta stazione, composta per il gioco. Rock malinconico da fine anni
+// «They Killed Gramma Over Her Television»: la canzone della quinta stazione, composta per il gioco. Rock malinconico da fine anni
 // Ottanta: batteria elettronica, basso in ottavi davanti a tutto, chitarra pulita col chorus, un filo di synth.
 // Niente file: gli strumenti sono campioni calcolati qui una volta sola (corde pizzicate e tamburi), e ogni colpo è
 // una sorgente e un volume. Chi la suona (createRadio in sfx.ts) chiama play() a ogni ottavo.

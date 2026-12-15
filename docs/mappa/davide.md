@@ -3,10 +3,10 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
-## Adesso: Sputnik, vodka e controller (15 dicembre, da Phil)
+## Adesso: Sputnik, vodka, controller e hardbass (15 dicembre, da Phil)
 
 La mappa nuova è fatta e unita in `main`. Prima il minimarket, sulla tua pull request 21 (ramo
-`minimarket-sputnik`), poi la vodka e il controller.
+`minimarket-sputnik`), poi la vodka, il controller e la stazione hardbass.
 
 1. **Aggiorna il ramo da `main`.** Oggi la pull request non si unisce: nel posto dove l'avevi messo, sul viale a
    (−27, 15,5), ora c'è un'altra cosa. Il vecchio aggancio in `client/src/world/city/city.ts` va rifatto sulla città
@@ -38,6 +38,13 @@ Poi, un ramo e una pull request per lavoro:
    (tutto il resto): meglio un file nuovo `client/src/ui/gamepad.ts` che legge il controller e lo traduce negli
    stessi comandi, invece di cambiare ogni posto. Va provato anche dentro Discord. Scrivi in `docs/design.md` quali
    tasti hai scelto.
+6. **La stazione 3 in hardbass moldavo** (ramo `radio-hardbass`). Oggi la stazione 3 della radio della macchina è
+   «Vorbe», uno che parla. Diventa una canzone hardbass originale: cassa dritta veloce (intorno ai 150 bpm), basso
+   che rimbalza, synth stridulo e, se vuoi, voce gridata senza parole vere. Niente pezzi o campioni di canzoni
+   esistenti. Si fa come la 5: gli strumenti si calcolano nel codice, niente file. Guarda `client/src/audio/ballad.ts`
+   (la canzone della 5) e `createRadio` in `client/src/audio/sfx.ts`: la 3 deve andare a tempo per tutti come la 4 e
+   la 5 (tabella `SONGS`). Il nome sul quadro sta in `RADIO_NAMES` in `shared/src/index.ts`. Volume uguale alle altre
+   stazioni.
 
 Come sempre: diario, `npm run controllo`, pull request senza unirla. Il resto di questa pagina, da qui in giù, è la
 storia dei lavori A e B: ti serve solo come guida al codice.
