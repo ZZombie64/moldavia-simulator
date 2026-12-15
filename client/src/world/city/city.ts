@@ -89,6 +89,8 @@ export interface City {
   setNight(seed: number): boolean;
   /** stanotte si entra nel palazzo con questo numero interno (bi)? */
   isOpen(bi: number): boolean;
+  /** lo Sputnik aperto (di giorno: Filipp, luci accese) o chiuso a chiave (di notte) */
+  setMarketOpen(open: boolean): void;
   /** luci dentro i palazzi chiusi: spente */
   darkLights: Set<PointLight>;
   /** porta della base, fuori e dentro */
@@ -138,11 +140,18 @@ export function buildCity(seed: number, phys: Physics): City {
     { inside: BuildContext; shut: BuildContext; door: ReturnType<Physics['box']> }
   >();
   let marketPoint: THREE.Vector3 | null = null;
+  // lo Sputnik aperto (di giorno) e chiuso (di notte): setMarketOpen sceglie quale si vede
+  const shopDay: BuildContext = { ...batches(), phys, lights: [], heightAt };
+  const shopNight: BuildContext = { ...batches(), phys, lights: [], heightAt };
+  let shopDoor: ReturnType<Physics['box']> | null = null;
   // le versioni aperte e chiuse si tengono per numero interno (bi), non per posto nell'elenco
   buildings.forEach((b) => {
     // lo Sputnik è l'unico negozio dove si entra: guscio, bancone e cassiere suoi
     if (b.id === MARKET_ID) {
-      marketPoint = buildMarket(ctx, inner).cashier;
+      const m = buildMarket(ctx, inner, shopDay, shopNight);
+      marketPoint = m.cashier;
+      shopDoor = m.door;
+      ctx.lights.push(...shopDay.lights);
       return;
     }
     if (b.small) return buildSmall(ctx, b, rnd);
@@ -225,6 +234,19 @@ export function buildCity(seed: number, phys: Physics): City {
     return g;
   };
   indoor(inner);
+  const shopOpen = indoor(shopDay);
+  const shopShut = indoor(shopNight);
+  let marketOpen = true;
+  const setMarketOpen = (open: boolean) => {
+    marketOpen = open;
+    shopOpen.visible = open;
+    shopShut.visible = !open;
+    shopDoor?.setEnabled(!open);
+    for (const l of shopDay.lights) {
+      if (open) darkLights.delete(l);
+      else darkLights.add(l);
+    }
+  };
   const built = new Map(
     [...wings].map(([i, w]) => [i, { ...w, open: indoor(w.inside), closed: indoor(w.shut) }]),
   );
@@ -251,6 +273,7 @@ export function buildCity(seed: number, phys: Physics): City {
     if (open.join() === tonight) return false;
     tonight = open.join();
     darkLights.clear();
+    if (!marketOpen) shopDay.lights.forEach((l) => darkLights.add(l));
     for (const [bi, w] of built) {
       const on = open.includes(bi);
       planBuildings.find((p) => p.bi === bi)!.open = on;
@@ -262,6 +285,7 @@ export function buildCity(seed: number, phys: Physics): City {
     return true;
   };
   setNight(seed);
+  setMarketOpen(true);
 
   // si parte nella base della banda, nel palazzo del cortile di partenza
   const start = buildings.find((b) => b.base)!;
@@ -286,6 +310,7 @@ export function buildCity(seed: number, phys: Physics): City {
     },
     stairwells,
     setNight,
+    setMarketOpen,
     isOpen: (bi) => !!planBuildings.find((p) => p.bi === bi)?.open,
     darkLights,
     baseDoor: {

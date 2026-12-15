@@ -158,11 +158,44 @@ function person(k: Kit) {
     P('sphere', s * 0.3 * belly, hip + 0.3, 0, 0.09, 0.3, 0.09, top, 0, 0, s * 0.15, o);
     P('sphere', s * 0.34 * belly, hip + 0.02, -0.02, 0.07, 0.07, 0.07, skin, 0, 0, 0, o);
   }
+  // il capellone è sporco: grembiule unto, macchie sulla maglia e sulle maniche, mani nere
+  if (longHair && !seated) {
+    const APRON: RGB = [0.74, 0.71, 0.6];
+    const GREASE: RGB = [0.42, 0.3, 0.16];
+    const SAUCE: RGB = [0.5, 0.14, 0.08];
+    P('box', 0, hip + 0.16, -0.235, 0.38, 0.78, 0.02, APRON);
+    P('box', 0, hip + 0.6, -0.2, 0.2, 0.02, 0.06, APRON); // il laccio sul petto
+    // chiazze storte, ognuna fatta di qualche goccia schiacciata: [x, y, larghezza, altezza, rotazione, colore]
+    const smears: [number, number, number, number, number, RGB][] = [
+      [-0.07, hip + 0.33, 0.08, 0.035, 0.5, GREASE],
+      [-0.02, hip + 0.29, 0.03, 0.07, -0.2, GREASE],
+      [0.1, hip + 0.1, 0.06, 0.022, -0.3, GREASE],
+      [0.12, hip + 0.04, 0.02, 0.05, 0.1, GREASE],
+      [0.02, hip - 0.1, 0.1, 0.03, 0.15, dim(GREASE, 0.85)],
+      [-0.1, hip - 0.17, 0.035, 0.02, 0.8, SAUCE],
+      [-0.08, hip - 0.22, 0.012, 0.04, 0, SAUCE],
+      [0.11, hip + 0.43, 0.03, 0.015, -0.6, SAUCE],
+      [-0.03, hip + 0.5, 0.05, 0.018, 0.2, dim(GREASE, 0.8)],
+    ];
+    for (const [x, y, w, h, r, c] of smears) P('sphere', x, y, -0.247, w, h, 0.006, c, 0, 0, r);
+    // le mani unte sui fianchi del grembiule, e le maniche
+    for (const s of [-1, 1]) {
+      P('sphere', s * 0.16, hip - 0.02, -0.247, 0.045, 0.07, 0.006, dim(GREASE, 0.7));
+      P('sphere', s * 0.37, hip + 0.18, -0.04, 0.05, 0.07, 0.05, dim(top, 0.6), 0, 0, s * 0.15);
+      P('sphere', s * 0.34, hip + 0.02, -0.02, 0.072, 0.072, 0.072, dim(skin, 0.6));
+    }
+  }
   // testa
   const hy = hip + 0.93;
   P('sphere', 0, hy, 0, 0.2, 0.21, 0.2, skin);
   P('sphere', 0, hy - 0.02, -0.2, 0.05, 0.05, 0.06, skin);
   for (const s of [-1, 1]) P('sphere', s * 0.075, hy + 0.05, -0.17, 0.03, 0.035, 0.02, DARK);
+  if (longHair) {
+    // barba sfatta, una sbaffatura nera sulla guancia e una sulla fronte
+    P('sphere', 0, hy - 0.12, -0.12, 0.13, 0.08, 0.1, dim(skin, 0.72));
+    P('sphere', -0.12, hy - 0.04, -0.15, 0.045, 0.025, 0.02, [0.25, 0.2, 0.15], 0, 0, 0.4);
+    P('sphere', 0.06, hy + 0.13, -0.17, 0.04, 0.018, 0.02, [0.3, 0.24, 0.18], 0, 0, -0.2);
+  }
   const hair = pick<RGB>([
     [0.15, 0.1, 0.07],
     [0.4, 0.27, 0.15],

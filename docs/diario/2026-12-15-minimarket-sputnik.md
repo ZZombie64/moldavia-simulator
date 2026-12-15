@@ -110,3 +110,18 @@
   l'effetto, e il suono dei compagni).
 - **Provato:** comprati e mangiati i biscotti nel gioco: scritta giusta, e parte un suono di 4,18 s (contato dal
   mixer). Non provato: il disarmo misurato su una trappola vera, e il suono sentito da un compagno in un'altra scheda.
+
+## Chiuso di notte, Filipp sporco (16 dicembre)
+
+- **Cosa cambia per chi gioca:** di notte lo Sputnik è chiuso davvero: porta azzurra sbarrata col cartello (un
+  collisore, non si entra), dentro buio, niente Filipp. Prima di notte si entrava e Filipp era al bancone (comprare
+  però era già rifiutato dal server). Filipp ora è sporco: grembiule unto con chiazze di grasso e sugo, maniche e mani
+  nere, barba sfatta, sbaffi in faccia.
+- **Come:** `buildMarket` riceve due contesti in più, `day` e `night`; `city.ts` li mette in due gruppi e
+  `setMarketOpen` (chiamato da `game/night.ts` all'inizio di ogni fase) sceglie quale si vede, accende il collisore della
+  porta e spegne le luci (`darkLights`, che `setNight` ora non dimentica). Lo sporco sta nella variante `capellone`.
+- **File di altri toccati:** `world/city/city.ts` (solo per lo Sputnik: due contesti, `setMarketOpen`, una riga in
+  `setNight`), `game/night.ts` (una riga), `catalog/persone/persone.ts` (solo dentro la variante `capellone`).
+- **Provato:** di giorno Filipp sporco al bancone e il negozio aperto; con due schede è partita la notte: porta chiusa
+  vista dalla strada, camminandoci contro ci si ferma a z 4,96 (porta a 5,4), dentro buio e senza Filipp, scritta «The
+  Sputnik is shut». Typecheck e build.

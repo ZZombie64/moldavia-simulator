@@ -161,6 +161,8 @@ export function createNight(d: NightDeps) {
   const gear = gearOf(gang, net.selfId);
   const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
   const isDay = d.phase === 'day';
+  // lo Sputnik apre di giorno; di notte è chiuso a chiave, senza Filipp e con le luci spente
+  d.city.setMarketOpen(isDay);
   const isHost = () => net.lobby.hostId === net.selfId;
   /** chiude la notte il capo, o chiunque sia libero se il capo è in cella */
   const canClose = () => isHost() || !!others.find((p) => p.id === net.lobby.hostId)?.arrested;

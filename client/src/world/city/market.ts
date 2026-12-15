@@ -46,12 +46,20 @@ const GROUT: RGB = [0.5, 0.3, 0.2];
 const INSIDE: RGB = [0.9, 0.9, 0.88];
 const CONCRETE: RGB = [0.55, 0.54, 0.5];
 const LAMP: RGB = [1, 0.97, 0.9];
+const DOOR_BLUE: RGB = [0.45, 0.7, 0.85];
 
 /**
  * Costruisce lo Sputnik: `ctx` per il fuori, `inner` per il dentro (plastilina più ferma, come nelle
- * case). Restituisce dove guardare per parlare col cassiere.
+ * case). È aperto solo di giorno: in `day` quello che c'è solo da aperto (Filipp, le luci accese), in
+ * `night` quello che c'è solo da chiuso (la porta sbarrata, le plafoniere spente); city.ts mostra l'uno o
+ * l'altro e accende il collisore della porta. Restituisce dove guardare per parlare col cassiere e la porta.
  */
-export function buildMarket(ctx: BuildContext, inner: BuildContext) {
+export function buildMarket(
+  ctx: BuildContext,
+  inner: BuildContext,
+  day: BuildContext,
+  night: BuildContext,
+) {
   const X = (lx: number) => MARKET.x + lx;
   const Z = (lz: number) => MARKET.z + lz;
   const hw = MARKET.w / 2;
@@ -162,14 +170,23 @@ export function buildMarket(ctx: BuildContext, inner: BuildContext) {
     );
   inner.clay.box(X(0), H - 0.01, Z((FZ + hd) / 2), MARKET.w - 2 * T, 0.02, hd - FZ - 2 * T, INSIDE);
   for (const x of [-4.5, -1.5, 1.5, 4.5])
-    for (const z of [-0.8, 1.9]) stampAsset(inner, 'plafoniera', X(x), H - 0.02, Z(z), 0);
-  for (const x of [-3, 3]) addLight(inner, X(x), H - 0.5, Z(0.6), LAMP, 1.2, 8);
+    for (const z of [-0.8, 1.9]) {
+      stampAsset(day, 'plafoniera', X(x), H - 0.02, Z(z), 0);
+      night.clay.box(X(x), H - 0.03, Z(z), 0.6, 0.04, 0.6, [0.55, 0.55, 0.52]);
+    }
+  for (const x of [-3, 3]) addLight(day, X(x), H - 0.5, Z(0.6), LAMP, 1.2, 8);
+  // di notte: la porta chiusa a chiave, azzurra col vetro scuro e il cartello appeso
+  night.clay.box(X(DOOR_X), FL + DOOR_H / 2, Z(FZ), DOOR_W - 0.12, DOOR_H - 0.06, 0.06, DOOR_BLUE);
+  night.clay.box(X(DOOR_X), FL + 1.55, Z(FZ - 0.035), DOOR_W - 0.5, 0.9, 0.02, [0.12, 0.14, 0.16]);
+  night.clay.box(X(DOOR_X), FL + 1.35, Z(FZ - 0.05), 0.5, 0.26, 0.02, [0.92, 0.9, 0.82]);
+  night.decal.box(X(DOOR_X), FL + 1.35, Z(FZ - 0.062), 0.38, 0.05, 0.004, [0.7, 0.12, 0.1]);
+  night.clay.box(X(DOOR_X - 0.5), FL + 1.0, Z(FZ - 0.06), 0.05, 0.1, 0.04, [0.6, 0.6, 0.58]); // maniglia
 
   // ---- dentro: la cassa a destra di chi entra, Filipp dietro; banchi frigo in fila, scaffali ai muri ----
   const [cashX, , cashZ] = MARKET_CASHIER;
   // le persone guardano verso -z: girato di un quarto, Filipp guarda i clienti (+x)
   stampAsset(inner, 'cassa-bilancia', cashX + 1, FL, cashZ, 0);
-  stampAsset(inner, 'persona', cashX, FL, cashZ, -Math.PI / 2, {
+  stampAsset(day, 'persona', cashX, FL, cashZ, -Math.PI / 2, {
     variant: 'capellone',
     rnd: mulberry32(hashSeed(CITY_SEED, 'filipp-rotonov')),
   });
@@ -206,5 +223,7 @@ export function buildMarket(ctx: BuildContext, inner: BuildContext) {
   return {
     /** la testa del cassiere: lì si guarda per comprare */
     cashier: new THREE.Vector3(cashX, FL + 1.5, cashZ),
+    /** il collisore della porta chiusa: acceso solo di notte */
+    door: ctx.phys.box(X(DOOR_X), FL + DOOR_H / 2, Z(FZ), DOOR_W / 2, DOOR_H / 2, 0.12),
   };
 }

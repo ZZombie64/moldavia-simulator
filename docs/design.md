@@ -139,7 +139,9 @@ cartelloni dipinti («ПРОДУКТЫ», salumi, gelati col pinguino); la porta
 con l'insegna rossa «СПУТНИК»; pavimento rialzato di 30 cm, gradino lungo la facciata con la ringhiera rossa e due
 scalini davanti alla porta; un'aiuola di sassi imbiancati. Dentro: muri bianchi, piastrelle color cotto, plafoniere,
 banchi frigo col vetro e lo zoccolo rosso, scaffali rossi pieni lungo i muri, la cassa bianca con la bilancia a destra
-di chi entra.
+di chi entra. Filipp è sporco: grembiule unto, macchie sulle maniche, mani nere, barba sfatta [richiesta di
+Davide]. **Di notte** [richiesta di Davide, 15 dicembre] la porta è chiusa a chiave (non si entra), Filipp non c'è e
+le luci sono spente.
 
 **A cosa serve la spesa** [richiesta di Davide, 15 dicembre]: si consuma coi tasti **1–5** (l'ordine del listino),
 di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'effetto è solo di chi mangia o beve.
