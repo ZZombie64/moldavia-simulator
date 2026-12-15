@@ -18,7 +18,7 @@ import { ESTERNI } from './catalog/citta/esterni';
 import { GARAGE } from './catalog/citta/garage';
 import { NEGOZI } from './catalog/negozi/negozi';
 import { VESTITI } from './catalog/negozi/vestiti';
-import { FUMO } from './catalog/oggetti/fumo';
+import { FUMO } from './catalog/oggetti/fumo-rosso';
 import { PERSONE } from './catalog/persone/persone';
 import { VEICOLI } from './catalog/veicoli/veicoli';
 import { Kit, type AssetDef, type Layer, type Part, type Shape } from './kit';

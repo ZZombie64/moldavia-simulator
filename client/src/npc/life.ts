@@ -117,7 +117,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     dodgeT: number;
     /** paralizzato dalla paura (non si scansa): fermo per qualche istante */
     frozen: number;
-    /** un bambino sparito nel fumo nero: fino al giorno o alla notte nuova */
+    /** un bambino sparito nel fumo rosso: fino al giorno o alla notte nuova */
     gone?: boolean;
   }
   const walkers: Walker[] = [];
@@ -201,7 +201,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     phase: number;
     swing?: boolean;
     run?: { cx: number; cz: number; r: number };
-    /** un bambino sparito nel fumo nero: fino al giorno o alla notte nuova */
+    /** un bambino sparito nel fumo rosso: fino al giorno o alla notte nuova */
     gone?: boolean;
     kid?: boolean;
   }
@@ -399,7 +399,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       ),
     /**
      * i bambini in giro (a piedi, alle giostre, sull'altalena): colpiti o investiti non si fanno male, spariscono
-     * in una nuvola di fumo nero (deciso da Phil, 15 dicembre). Il numero è il posto nella lista dei bambini.
+     * in una nuvola di fumo rosso (deciso da Phil, 15 dicembre). Il numero è il posto nella lista dei bambini.
      */
     kids: () =>
       kids.flatMap((o, i) =>

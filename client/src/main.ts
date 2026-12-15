@@ -479,7 +479,7 @@ async function main() {
         sfx.crash([w.feet.x, w.feet.y + 0.8, w.feet.z], 0.35);
         car.bump(push, 70);
       }
-    // i bambini sotto la macchina: niente botto, spariscono nel fumo nero (su tutti gli schermi)
+    // i bambini sotto la macchina: niente botto, spariscono nel fumo rosso (su tutti gli schermi)
     if (net && car.seatOf(net.selfId) === 0)
       for (const k of life.kids()) {
         if (!lifeCar.hit(k.feet) || now < (toldKid.get(k.i) ?? 0)) continue;

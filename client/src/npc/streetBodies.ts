@@ -16,12 +16,12 @@ const RUN_OVER = 9;
 
 export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene) {
   const bodies = new Map<string, { rag: Ragdoll; left: number }>();
-  /** gli sbuffi della nuvola nera dei bambini spariti: salgono, si gonfiano, svaniscono */
+  /** gli sbuffi della nuvola rossa dei bambini spariti: salgono, si gonfiano, svaniscono */
   const smoke: { o: THREE.Object3D; vel: THREE.Vector3; t: number; life: number; size: number }[] =
     [];
-  const blackCloud = (at: THREE.Vector3) => {
+  const redCloud = (at: THREE.Vector3) => {
     for (let n = 0; n < 12; n++) {
-      const o = assetMesh('fumo-nero', { rnd: Math.random }).group;
+      const o = assetMesh('fumo-rosso', { rnd: Math.random }).group;
       const size = 0.9 + Math.random() * 0.8;
       o.position.set(
         at.x + (Math.random() - 0.5) * 0.6,
@@ -73,10 +73,10 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     runOver(i: number, push: THREE.Vector3) {
       this.fell(bodyKey('passante', i), () => push, RUN_OVER);
     },
-    /** un bambino colpito o investito: sparisce in una nuvola di fumo nero, senza farsi niente */
+    /** un bambino colpito o investito: sparisce in una nuvola di fumo rosso, senza farsi niente */
     vanishKid(i: number) {
       const at = life.vanishKid(i);
-      if (at) blackCloud(at);
+      if (at) redCloud(at);
     },
     /** si rialza (lo dice il server) */
     rise(key: string) {

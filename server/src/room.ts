@@ -543,7 +543,7 @@ export class Room {
     const good = hits.slice(0, weapon === 'fucile' ? 6 : 1).filter((h) => this.validHit(h, userId));
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
     for (const h of good) {
-      // i bambini non muoiono: spariscono nel fumo nero su ogni schermo (lo fa il client col messaggio shot)
+      // i bambini non muoiono: spariscono nel fumo rosso su ogni schermo (lo fa il client col messaggio shot)
       if (h.who === 'player' || h.who === 'cop' || h.who === 'kid') continue;
       // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
       const key =
@@ -756,7 +756,7 @@ export class Room {
     this.broadcast({ t: 'walker', i, push, by: userId });
   }
 
-  /** un bambino preso dalla macchina: sparisce nel fumo nero, lo dice chi guida */
+  /** un bambino preso dalla macchina: sparisce nel fumo rosso, lo dice chi guida */
   kid(userId: string, i: number) {
     if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200) return;
     this.broadcast({ t: 'kid', i, by: userId });
