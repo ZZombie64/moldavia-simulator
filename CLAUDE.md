@@ -76,6 +76,8 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 
 ## Cose che fanno inciampare
 
+- Il gioco su Discord gira su Fly.io (`docs/fly.md`): **ogni merge su `main` va online da solo** (appena le stanze
+  sono vuote). Su `main` arriva solo roba provata.
 - La fase `lobby` del server è il giorno, vissuto nel mondo 3D; `night` la notte.
 - Il garage: le misure stanno solo in `world/garage/layout.ts` e `shared/src/garage.ts`; la macchina parte sul ponte
   (`CAR_HOME`), e col ponte alzato il server non fa salire né aprire il baule.

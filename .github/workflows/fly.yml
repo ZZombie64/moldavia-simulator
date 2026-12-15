@@ -1,0 +1,27 @@
+# A ogni merge su main il gioco su Fly.io si aggiorna da solo (docs/fly.md).
+name: Pubblica su Fly.io
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: fly
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # se qualcuno sta giocando si aspetta che le stanze si svuotino (al massimo 2 ore), per non buttarli fuori
+      - name: Aspetta che nessuno stia giocando
+        run: |
+          for i in $(seq 1 120); do
+            rooms=$(curl -s -m 10 https://moldavia-simulator.fly.dev/api/health | sed -n 's/.*"rooms":\([0-9]*\).*/\1/p')
+            if [ -z "$rooms" ] || [ "$rooms" = "0" ]; then echo "stanze: ${rooms:-?}, si pubblica"; exit 0; fi
+            echo "stanze aperte: $rooms, riprovo fra un minuto"; sleep 60
+          done
+          echo "dopo 2 ore c'è ancora gente: si pubblica lo stesso"
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
