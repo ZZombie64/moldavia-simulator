@@ -211,6 +211,15 @@ const ROTONOV: Record<string, RGB> = {
   capelli: [0.36, 0.24, 0.14],
 };
 
+/** il milite (blender/persona/milite.py): la divisa blu scuro del foglio di riferimento, sempre uguale */
+const MILITE: Record<string, RGB> = {
+  pelle: [0.85, 0.62, 0.48],
+  maglia: [0.22, 0.23, 0.34],
+  sotto: [0.22, 0.23, 0.34],
+  capelli: [0.18, 0.12, 0.08],
+  berretto: [0.22, 0.23, 0.34],
+};
+
 /** anca e ginocchio di chi sta in piedi (blender/persona/persone.py), prima di rimpicciolire il bambino */
 const HIP = 0.62;
 const KNEE = 0.34;
@@ -232,9 +241,12 @@ function bend(p: Part, y: number, z: number, a: number) {
 function person(k: Kit) {
   /** «capellone»: Filipp Rotonov, il cassiere dello Sputnik (ora è un asset suo: filipp-rotonov) */
   const rotonov = k.variant === 'capellone';
-  const kind = (rotonov ? 'uomo' : k.variant) as Kind;
+  /** «milite»: l'agente della milizia, qui solo per il ragdoll (in piedi è l'asset milite) */
+  const cop = k.variant === 'milite';
+  const kind = (rotonov || cop ? 'uomo' : k.variant) as Kind;
   const sc = kind === 'bimbo' ? 0.62 : 1;
   if (rotonov) Object.assign(k.c, ROTONOV);
+  else if (cop) Object.assign(k.c, MILITE);
   else {
     const look = LOOKS[kind];
     k.c.pelle = k.pick(SKINS);
@@ -242,7 +254,7 @@ function person(k: Kit) {
     if (!look.sotto) k.c.sotto = k.c.maglia!;
     k.c.capelli ??= k.pick(HAIR);
   }
-  k.model(rotonov ? 'filipp-rotonov' : 'persona');
+  k.model(rotonov ? 'filipp-rotonov' : cop ? 'milite' : 'persona');
   // pezzi nuovi: chi li sposta non tocca quelli della libreria dei modelli
   for (const p of k.parts) {
     p.pos = [...p.pos];
@@ -501,6 +513,7 @@ export const PERSONE = defineAssets([
       'studente',
       'fazzoletto',
       'capellone',
+      'milite',
     ],
     // n: altezza del sedile, -1 = in piedi, -2 = svenuta (a pezzi, per il ragdoll)
     n: -1,
@@ -531,35 +544,12 @@ export const PERSONE = defineAssets([
     name: 'Milite con la torcia',
     cat: 'persone',
     front: '-z',
+    // in Blender (blender/persona/milite.py), dal foglio di riferimento della milizia: una persona come le altre,
+    // con gambe e braccia che si muovono (gamba-s/d, braccio-s/d), la torcia nella destra
+    n: -1,
     build(k) {
-      const suit: RGB = [0.3, 0.34, 0.42];
-      const skin = PUPPET_SKIN;
-      const dark: RGB = [0.1, 0.12, 0.2];
-      const black: RGB = [0.05, 0.05, 0.05];
-      const b = { tag: 'busto' };
-      k.anchor('busto', 0, 0.78, 0);
-      k.capsule(0, 0.78, 0, 0.33, 0.8, suit, b);
-      k.blob(0, 0.7, -0.12, 0.3, 0.3, 0.3, suit, b); // pancia
-      const t = { tag: 'testa' };
-      k.anchor('testa', 0, 1.55, 0);
-      k.blob(0, 1.55, 0, 0.24, 0.24, 0.24, skin, t);
-      k.blob(0, 1.52, -0.25, 0.08, 0.08, 0.08, skin, t);
-      // berretto a visiera, enorme, con la fascia rossa
-      k.cyl(0, 1.78, -0.03, 0.27, 0.14, dark, t);
-      k.cyl(0, 1.71, 0, 0.245, 0.06, [0.65, 0.12, 0.1], t);
-      k.box(0, 1.69, -0.26, 0.3, 0.03, 0.16, black, { ...t, rot: [0.25, 0, 0] });
-      k.box(0, 1.44, -0.24, 0.2, 0.05, 0.05, black, t); // baffi
-      for (const [s, side] of SIDES) {
-        k.blob(s * 0.09, 1.6, -0.2, 0.055, 0.055, 0.055, EYE_WHITE, t);
-        k.blob(s * 0.09, 1.6, -0.255, 0.025, 0.025, 0.025, black, t);
-        k.anchor(`piede-${side}`, s * 0.16, 0.06, -0.08);
-        k.blob(s * 0.16, 0.06, -0.08, 0.13, 0.078, 0.208, black, { tag: `piede-${side}` });
-        const h = { tag: `mano-${side}` };
-        k.anchor(h.tag, s * 0.45, 0.9, -0.12);
-        k.blob(s * 0.45, 0.9, -0.12, 0.1, 0.1, 0.1, skin, h);
-        // torcia nella destra
-        if (s > 0) k.cyl(0.45, 0.95, -0.3, 0.045, 0.25, black, { ...h, rot: [Math.PI / 2, 0, 0] });
-      }
+      Object.assign(k.c, MILITE);
+      k.model('milite');
     },
   },
   {
