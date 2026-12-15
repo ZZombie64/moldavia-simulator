@@ -84,6 +84,11 @@ Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa co
 **Posti chiusi** negli appartamenti: baule (25%), tubi (35%), vetrina (20%), cassaforte (12%). Senza attrezzo né
 ruolo si vedono ma non si aprono: lo dice la scritta.
 
+**Mobili da frugare** [proposta, chiesto da XVII]: comodino, scrivania, valigia, toeletta, cassapanca, cassettiera,
+secrétaire, credenza, mobile della TV e scarpiera si aprono a mano, da chiunque, tenendo E (1,4 s, lo Scassinatore 0,9),
+con un po' di rumore. Dentro c'è roba piccola: 1–3 pezzi per casa povera, 2–5 per casa ricca (soldi, orologi, anelli,
+calzini, videocassette, walkman, collane, icone, cognac). Armadio, letto, fornello, water e lavandino no.
+
 ### Mezzi [deciso]
 
 | Livello | Mezzo                                     | Cosa cambia                                                                |
@@ -117,15 +122,29 @@ Deciso da Phil il 14 dicembre:
 Dettagli [proposta]: verniciare è gratis, dieci colori; ponte e officina solo di giorno, con la macchina vuota e nessuno
 accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare.
 
-### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
-
-Sul viale, accanto al palazzo 7, con la porta sul marciapiede. Alla cassa **Filipp Rotonov**. Si compra di giorno,
-coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5 lei, acquamelone 10 lei**. Di notte è chiuso.
-Cosa fa la roba comprata: [proposta] per ora niente, resta nella spesa di ognuno (`pantry` nella banda). Da decidere
-se si mangia, se cura, se si può tirare.
-
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
+
+### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
+
+Sul viale, accanto al palazzo della banda (l'11), con la porta sul marciapiede e la fermata del filobus di fianco. Alla
+cassa **Filipp Rotonov**. Si compra di giorno, coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5
+lei, acquamelone 10 lei**. Di notte è chiuso. Oggi la roba comprata resta nella spesa di ognuno (`pantry` nella banda) e
+non fa niente.
+
+**A cosa serve la spesa** [proposta di Davide, da far decidere a Phil prima di scrivere il codice]: si porta con sé
+come un attrezzo (uno slot dell'inventario), e si usa di notte.
+
+- **Alette di pollo:** si mangiano (qualche secondo fermi, si sente masticare). Un compagno le dà a chi è stordito
+  da una botta o da un lancio, e quello si rialza in metà tempo; il Forte che le mangia riprende fiato subito.
+- **Acqua:** si beve in un attimo, senza rumore. Per un minuto la corsa non fa inciampare (oltre 3,5 m/s, vedi
+  _Inciampi_) e i passi di corsa svegliano meno.
+- **Acquamelone:** non si mangia: si tira, come un oggetto pesante. Dove cade si spacca e fa rumore: chiama la
+  milizia e chi dorme da quella parte, lontano da dove si ruba. Oppure si regala al cane di guardia, che si distrae.
+- **Quanta se ne porta:** una cosa per slot, niente scorte infinite: si compra prima di partire.
+
+Alternativa più semplice, se a Phil piace di più: lo Sputnik **compra** la roba rubata più piccola (sigarette,
+orologi, cassette) al 60% di quanto paga lo Zio Tolea, ma si vende di giorno e senza fare domande.
 
 ### Contatti e quartieri [deciso]
 
@@ -141,6 +160,13 @@ più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si
 - Pezzi da comprare che cambiano come va e si vedono: motore, marmitta, ruote, ammortizzatori, scocca (spoiler,
   minigonne…). Sul ponte c'è l'anteprima, col cofano che si apre; la marmitta cambia anche il suono.
 - Guida più pesante e molleggiata, con la scocca che si inclina un po'.
+- [deciso da Phil, 15 dicembre] Di partenza la marmitta è bucata (rumorosa e fiacca): quella di serie è il primo
+  acquisto. Le molle di serie sono più morbide e la lasciano coricare di più. Vernice nuova 100 lei, togliere il
+  materasso 50 (rimetterlo è gratis); col materasso la macchina è un filo più lenta.
+- [deciso da Phil, 15 dicembre] In macchina la torcia si spegne da sola. La torcia di partenza è fiacca, così le
+  pile comprate si sentono.
+- [proposta] Nelle borse gli oggetti hanno quasi la loro grandezza vera (un anello è piccolo, il videoregistratore
+  42 cm) e prezzi ritoccati: `size` e `value` in `shared/src/items.ts`.
 
 Com'è oggi:
 
@@ -182,7 +208,9 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
 - **Finestrini a manovella:** ognuno abbassa il suo tenendo F (si gira la manovella, piano) o con la rotella.
   Gli altri vedono il vetro scendere. Con i finestrini aperti la radio si sente di più da fuori.
 - **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica, chiacchiere,
-  «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]),
+  «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]; e
+  «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano; si chiamava «Nessuno al terzo piano»): un rock malinconico originale col sapore di fine
+  anni Ottanta, strumentale, 2 minuti e 40 [proposta]),
   suoni sintetizzati e gracchianti, la lucina sul cruscotto; si sente anche da fuori, nello spazio.
 - **Specchietti veri:** retrovisore interno e i due laterali mostrano davvero cosa c'è dietro
   (uno aggiornato per fotogramma, solo per chi è seduto).
@@ -199,7 +227,7 @@ macchina, il chiosco, i compagni col colore del ruolo, le soffiate e, con la rad
 
 **Più leggibile, coi palazzi numerati** [deciso da Phil; come: proposta, 12 dicembre]:
 
-- Ogni palazzo ha un numero da 1 a 12, lo stesso sulla mappa, sulle targhe blu sopra i portoni e sulle insegne
+- Ogni palazzo ha un numero da 1 a 19, lo stesso sulla mappa, sulle targhe blu sopra i portoni e sulle insegne
   accese sui tetti. Ogni porta d'appartamento ha il suo interno scritto sopra.
 - Sulla mappa i palazzi arancioni sono quelli in cui si entra stanotte, gli altri sono grigi.
 - Ogni soffiata ha una lettera: l'etichetta sta davanti al portone giusto, e di fianco alla mappa (o alla
@@ -239,21 +267,21 @@ da vedere, non dà allarmi. Suoni: uccelli e traffico di giorno, grilli di notte
 angurie, cisterna del kvas, fermate del filobus, orti di girasoli, copertoni dipinti a fiori, ringhiere,
 campana col gesso, siepi.
 
-**Mappa nuova** [deciso da Phil, 14 dicembre; pianta e dettagli: proposta; non ancora nel gioco]: quella di oggi è troppo quadrata,
-simmetrica e povera di dettagli. Se ne fa una irregolare e un po' più grande, con edifici da usare per i negozi, stradine
-malmesse fino ai portoni e niente di lindo. Pianta, modelli e ordine dei lavori: `docs/mappa/README.md`.
+**Mappa nuova** [deciso da Phil, 14 dicembre; pianta e dettagli: proposta; nel gioco]: quella di prima era troppo quadrata, simmetrica
+e povera di dettagli. Questa è irregolare e larga 380 m, con un viale che curva, quattro uscite, stradine fino ai portoni,
+negozi, scuola, casette, fosso con gli orti e un cantiere fermo. I negozi per ora sono chiusi. Pianta, modelli e
+ordine dei lavori: `docs/mappa/README.md`.
 
-**Case più sparse** [deciso da Phil]: gli isolati del prototipo sono passati da 100 a 140 m (viali a ±140,
-città di ~320 m) e i palazzi stanno più lontani fra loro, con cortili più grandi e più alberi. La base e il
-posto della macchina si sono spostati con il loro isolato.
+**Case sparse** [deciso da Phil]: i palazzi stanno lontani fra loro, con cortili grandi e alberi. La base e il
+posto della macchina sono rimasti dov'erano anche nella mappa nuova.
 
 **Case da svaligiare lontane dalla base** [deciso da Phil, 12 dicembre]: nel palazzo del garage non c'è più la
 scala aperta: ci si va in macchina o a piedi attraversando la strada.
 
 **Palazzi aperti a caso ogni notte** [deciso da Phil, 12 dicembre]: ogni notte si entra in 3 palazzi su 6
-possibili (1, 2, 4, 5, 10, 11), sorteggiati dal seed della notte; gli altri hanno il portone chiuso. Di giorno
+possibili (3, 4, 5, 10, 16, 19), sorteggiati dal seed della notte; gli altri hanno il portone chiuso. Di giorno
 la mappa sulla lavagna mostra già quelli della notte che viene [proposta]. Restano sempre chiusi il palazzo
-della base e le torri ai lati (3, 6, 9, 12) [proposta].
+della base e tutti gli altri [proposta].
 
 **Dieci piante diverse** [deciso da Phil che siano tante e diverse; quali: proposta, 12-13 dicembre], in
 `client/src/world/apartments/apartmentPlans.ts` e `apartmentPlans2.ts`. In un palazzo di cinque piani non se ne ripete
@@ -276,10 +304,9 @@ dice dove [proposta].
 
 **Città meno copia-incolla** [proposta, 12 dicembre]: ogni palazzo ha uno stile di facciata, a rotazione così
 due vicini non sono mai uguali: pannelli coi giunti a vista, fasce di colore sotto le finestre, mattoni col tetto
-a padiglione, fianchi ciechi col mosaico (sole, onde, vite: motivi inventati). I palazzi sui fianchi dei cortili
-non sono più tutti allineati. Giostre, panchine e domino stanno in ogni cortile; in più ognuno ha due angoli
-suoi: piccionaia e campetto da calcio; pergola con l'uva e cabina elettrica (cortile della base); pozzo e box di
-lamiera; cabina elettrica e piastra da basket. Viali e numero di isolati restano gli stessi.
+a padiglione, fianchi ciechi col mosaico (sole, onde, vite: motivi inventati). Ogni cortile
+è diverso: quello della banda ha giostre, campetto da calcio e piccionaia; quello lungo pergola con l'uva, orto e
+pozzo; le torri la piastra da basket; la scuola il campo grande col muro scritto.
 
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
@@ -364,8 +391,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   punto, anche chi arriva dopo; T passa alle stazioni. Il video resta visibile in un angolo (lo chiede YouTube). Dentro Discord
   YouTube è bloccato (verificato): U apre la canzone nel browser, allo stesso punto degli altri; nel gioco restano le stazioni.
 - **La macchina** torna nel garage alla fine di ogni notte [deciso]. R la raddrizza solo se è ribaltata o ferma, ogni 2,5 s.
-- **Dislivelli:** nei cortili gobbe e conche (da −1,3 a +2,4 m), angoli arredati su terrapieni o incassati, scarpata ai
-  bordi della mappa. Piatti strade, marciapiedi, vialetti, facciate e piazzale della base.
+- **Dislivelli:** nei cortili gobbe e conche (da −1,3 a +2,4 m), scarpata ai bordi della mappa, più alta da
+  una parte e più bassa dall'altra, e a sud il fosso con due passerelle. Piatti strade, marciapiedi, stradine, cortili, facciate
+  e piazzale della base.
 - **Tutto uguale per tutti:** passanti e traffico vanno con l'orologio del server; colpi, cadute, trappole disarmate e posti aperti
   passano dal server e chi entra a notte iniziata li trova. Fanno da sé solo gatti, piccioni e qualche grido.
 

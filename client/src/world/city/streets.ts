@@ -1,9 +1,13 @@
 import * as THREE from 'three';
+import { CITY_SEED, mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import { CAR_COLORS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
-import { solid, type BuildContext } from '../context';
-import { ASPHALT, AXES, BLOCKS, HALF, SIDEWALK } from './plan';
+import type { BuildContext } from '../context';
+import { buildPavement } from './pavement';
+import type { Line } from './roads';
+import { KIOSK, KVAS, MELONS, STALLS, STOPS } from './places';
+import { DITCH, PATHS, PIPES, PLACES, TRAFFIC, roadNet } from './plan';
 
 // Viali, marciapiedi, lampioni, macchine parcheggiate, mercatini e fermate.
 
@@ -33,75 +37,111 @@ export function tree(ctx: BuildContext, x: number, z: number, rnd: () => number)
   stampAsset(ctx, 'albero', x, ctx.heightAt(x, z) - 0.04, z, 0, { rnd });
 }
 
-export function buildStreets(ctx: BuildContext, rnd: () => number) {
-  // viali d'asfalto con marciapiedi rialzati (il prato sta in terrain.ts)
-  for (const r of AXES) {
-    // l'asfalto è uno strato piatto sopra il prato (che si gonfia): layer decal, uno sopra l'altro
-    // agli incroci con un centimetro di stacco; strisce e buche un altro centimetro sopra
-    ctx.decal.box(0, 0.02, r, HALF * 2, 0.04, 10, ASPHALT);
-    ctx.decal.box(r, 0.03, 0, 10, 0.04, HALF * 2, ASPHALT);
-    // marciapiedi rialzati (l'autostep li sale), interrotti agli incroci
-    const cuts = [-HALF, ...AXES.flatMap((o) => [o - 7.5, o + 7.5]), HALF].sort((a, b) => a - b);
-    for (let i = 0; i < cuts.length - 1; i += 2) {
-      const a = cuts[i]!,
-        b = cuts[i + 1]!;
-      if (b - a < 0.5) continue;
-      for (const s of [-1, 1]) {
-        solid(ctx, (a + b) / 2, 0.06, r + s * 6.25, b - a, 0.12, 2.5, SIDEWALK);
-        solid(ctx, r + s * 6.25, 0.06, (a + b) / 2, 2.5, 0.12, b - a, SIDEWALK);
-      }
-    }
-    // mezzeria tratteggiata e buche
-    for (let t = -HALF; t < HALF; t += 6) {
-      if (AXES.some((o) => Math.abs(o - t) < 6)) continue;
-      ctx.decal.box(t, 0.045, r, 2.5, 0.01, 0.15, [0.75, 0.72, 0.6]);
-      ctx.decal.box(r, 0.058, t, 0.15, 0.01, 2.5, [0.75, 0.72, 0.6]);
-      if (rnd() < 0.25)
-        blob(
-          { ...ctx, clay: ctx.decal },
-          t + rnd() * 4,
-          0.03,
-          r + (rnd() - 0.5) * 7,
-          0.6 + rnd() * 0.8,
-          0.02,
-          0.4 + rnd() * 0.6,
-          [0.12, 0.12, 0.13],
-        );
-    }
-  }
-  // strisce pedonali agli incroci
-  for (const rx of AXES)
-    for (const rz of AXES)
-      for (let k = -2; k <= 2; k++) {
-        ctx.decal.box(rx + k * 1.2, 0.062, rz + 8, 0.6, 0.01, 3, [0.8, 0.78, 0.7]);
-        ctx.decal.box(rx + 8, 0.062, rz + k * 1.2, 3, 0.01, 0.6, [0.8, 0.78, 0.7]);
-      }
+const CREAM: RGB = [0.75, 0.72, 0.6];
+const STRIPE: RGB = [0.8, 0.78, 0.7];
+const HOLE: RGB = [0.12, 0.12, 0.13];
+const WIRE: RGB = [0.1, 0.1, 0.1];
+/** largo almeno così, un viale ha la mezzeria e le macchine parcheggiate */
+const WIDE = 8;
+/** di quanto girare un pezzo con davanti = +x perché guardi verso (dx, dz) */
+const facing = (dx: number, dz: number) => Math.atan2(-dz, dx);
 
-  const lamp = (x: number, z: number, dirX: number, dirZ: number) =>
-    stampAsset(ctx, 'lampione', x, 0, z, Math.atan2(-dirZ, dirX), {
-      variant: rnd() < 0.25 ? 'rotto' : 'acceso',
-    });
-  for (const r of AXES)
-    for (let t = -HALF + 10; t < HALF; t += 24) {
-      const side = Math.round((t + HALF) / 24) % 2 ? 1 : -1;
-      if (AXES.some((o) => Math.abs(o - t) < 8)) continue;
-      lamp(t, r + side * 6.5, 0, -side);
-      lamp(r + side * 6.5, t + 12, -side, 0);
-      // macchine parcheggiate lungo il marciapiede
-      if (rnd() < 0.45) car(ctx, t + 6 + rnd() * 6, r + side * 3.6, 0, rnd);
-      if (rnd() < 0.35) car(ctx, r - side * 3.6, t + rnd() * 8, Math.PI / 2, rnd);
-      // alberi sul marciapiede
-      if (rnd() < 0.5) tree(ctx, t + 12, r - side * 6.6, rnd);
+/** Asfalto, marciapiedi e quello che ci sta sopra: tutto segue le linee di `roadNet`. */
+export function buildStreets(ctx: BuildContext) {
+  const rnd = mulberry32(CITY_SEED ^ 0x57aa);
+  buildPavement(ctx, roadNet);
+  const rides = TRAFFIC.map((t) => roadNet.route(...t));
+  /** qui passa il traffico, e accanto a una macchina ferma non ci starebbe? */
+  const narrow = (w: number, x: number, z: number) =>
+    w < 11 && rides.some((l) => l.nearest(x, z).d < w / 2);
+  roadNet.roads.forEach((road, i) => {
+    const line = roadNet.lines[i]!;
+    const stretches = roadNet.stretches(i);
+    /** a `s` metri la strada è intera (niente incrocio) per almeno `m` metri prima e dopo? */
+    const clear = (s: number, m: number) => stretches.some(([a, b]) => s - m >= a && s + m <= b);
+    const half = road.w / 2;
+    // mezzeria tratteggiata e buche
+    for (let s = 0; s < line.len; s += 6) {
+      if (road.w >= WIDE && clear(s, 1.3)) {
+        const q = line.at(s);
+        ctx.decal.box(q.x, 0.05, q.z, 2.5, 0.01, 0.15, CREAM, [0, facing(q.dx, q.dz), 0]);
+      }
+      if (rnd() >= 0.25) continue;
+      const q = line.at(s + rnd() * 4, (rnd() - 0.5) * road.w * 0.7);
+      const [a, b] = [0.6 + rnd() * 0.8, 0.4 + rnd() * 0.6];
+      if (!road.dirt) blob({ ...ctx, clay: ctx.decal }, q.x, 0.03, q.z, a, 0.02, b, HOLE);
     }
-  // fili del filobus sul viale centrale
-  for (let t = -HALF + 4; t < HALF; t += 30) {
-    if (Math.abs(t) < 8) continue;
-    stampAsset(ctx, 'portale-filobus', t, 0, 0);
+    if (road.lane) return lampsOfLane(line);
+    if (!road.walk) return;
+    // strisce pedonali dove la strada riparte da un incrocio (non da una stradina)
+    for (const [a] of stretches) {
+      const from = line.at(a);
+      const paved = roadNet.roads.some(
+        (o, j) => j !== i && o.walk && roadNet.lines[j]!.nearest(from.x, from.z).d < o.w + o.walk,
+      );
+      if (a <= 0 || !paved) continue;
+      for (let k = -2; k <= 2; k++) {
+        const q = line.at(a + 0.5, k * road.w * 0.12);
+        ctx.decal.box(q.x, 0.062, q.z, 3, 0.01, 0.6, STRIPE, [0, facing(q.dx, q.dz), 0]);
+      }
+    }
+    // lampioni a lati alterni, macchine parcheggiate lungo il marciapiede, alberi di fronte
+    let side = 1;
+    const atStop = (q: { x: number; z: number }) =>
+      STOPS.some((f) => Math.hypot(f.x - q.x, f.z - q.z) < 12);
+    for (let s = 10 + (i % 2) * 12; s < line.len; s += 24, side = -side) {
+      if (clear(s, 0.5)) {
+        const q = line.at(s, side * (half + road.walk * 0.6));
+        stampAsset(ctx, 'lampione', q.x, 0, q.z, facing(q.dz * side, -q.dx * side), {
+          variant: rnd() < 0.25 ? 'rotto' : 'acceso',
+        });
+      }
+      for (const [chance, at, k] of [
+        [0.25, s + 6 + rnd() * 6, side],
+        [0.2, s + rnd() * 8, -side],
+      ] as const) {
+        if (road.w < WIDE || rnd() >= chance || !clear(at, 5)) continue;
+        const q = line.at(at, k * (half - 1.4));
+        if (narrow(road.w, q.x, q.z)) continue;
+        car(ctx, q.x, q.z, facing(q.dx, q.dz), rnd);
+      }
+      if (rnd() < 0.3 && clear(s + 12, 1.5)) {
+        const q = line.at(s + 12, -side * (half + road.walk * 0.64));
+        if (!atStop(q)) tree(ctx, q.x, q.z, rnd);
+      }
+    }
+    if (!road.trolley) return;
+    // il filobus: i pali di qua e di là, e i due fili che seguono la strada
+    for (let s = 4; s < line.len; s += 30) {
+      if (!clear(s, 0.5)) continue;
+      const q = line.at(s);
+      stampAsset(ctx, 'portale-filobus', q.x, 0, q.z, facing(q.dx, q.dz));
+    }
+    const bends = line.p.map(([x, z]) => line.nearest(x, z).s);
+    for (const off of [-0.6, 0.6])
+      for (let k = 1; k < bends.length; k++) {
+        const [a, b] = [line.at(bends[k - 1]!, off), line.at(bends[k]!, off)];
+        const [dx, dz] = [b.x - a.x, b.z - a.z];
+        const l = Math.hypot(dx, dz) + 0.03;
+        const yaw = facing(dx, dz);
+        ctx.clay.box((a.x + b.x) / 2, 6.6, (a.z + b.z) / 2, l, 0.03, 0.03, WIRE, [0, yaw, 0]);
+      }
+  });
+
+  /** le stradine hanno pochi lampioni da cortile, e non tutti funzionano */
+  function lampsOfLane(line: Line) {
+    for (let s = 12, side = 1; s < line.len - 3; s += 34, side = -side) {
+      const q = line.at(s, side * 2.3);
+      if (roadNet.surface(q.x, q.z)) continue;
+      const v = rnd();
+      stampAsset(ctx, 'lampione-cortile', q.x, 0, q.z, facing(q.dz * side, -q.dx * side), {
+        variant: v < 0.35 ? 'palla' : v < 0.7 ? 'cappello' : v < 0.88 ? 'spento' : 'senza-testa',
+      });
+    }
   }
-  for (const s of [-0.6, 0.6]) ctx.clay.box(0, 6.6, s, HALF * 2, 0.03, 0.03, [0.1, 0.1, 0.1]);
 }
 
-/** Mercatini, fermate, orti, aiuole: il quartiere vissuto. Seme a parte, così il resto non cambia. */
+/** Il mercato, le fermate, le siepi. Seme a parte, così il resto non cambia. */
 export function buildDressing(
   ctx: BuildContext,
   rnd: () => number,
@@ -109,8 +149,6 @@ export function buildDressing(
   /** qui niente siepi: davanti a un portone */
   keepClear: (x: number, z: number) => boolean,
 ) {
-  const stalls: { x: number; z: number; yaw: number }[] = [];
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
   const put = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
     stampAsset(ctx, id, x, ctx.heightAt(x, z), z, yaw, { rnd, ...o });
   /** c'è posto (niente palazzi) in un quadrato di lato 2r? */
@@ -122,89 +160,48 @@ export function buildDressing(
       [r, r],
       [0, 0],
     ].some(([a, b]) => inBuilding(x + a!, z + b!));
-  // --- mercatini agli incroci (non all'angolo del chiosco): banchi con tendone a strisce
-  for (const [sx, sz] of [
-    [1, 1],
-    [1, -1],
-    [-1, -1],
-  ] as const) {
-    for (let k = 0; k < 3; k++) {
-      // banchi in fila lungo il viale, di fronte alla strada
-      const x = sx * (11 + k * 3.2),
-        z = sz * 9.6;
-      if (!free(x, z + sz * 0.5, 1.6)) continue;
-      stalls.push({ x, z, yaw: sz > 0 ? 0 : Math.PI });
-      put('banco-mercato', x, z, sz > 0 ? Math.PI / 2 : -Math.PI / 2);
-    }
-  }
-  // gabbia delle angurie all'angolo, a montagna
-  if (free(15, 14, 1.8)) put('gabbia-angurie', 15, 14);
-  // cisterna gialla del kvas sulle ruote, con il rubinetto
-  put('cisterna-kvas', -15, free(-15, -14, 1.8) ? -14 : -10.5, -Math.PI / 2);
-  // --- fermate del filobus sul viale centrale: pensilina di cemento con panchina
-  for (const [x, s] of [
-    [-50, 1],
-    [50, -1],
-    [-105, -1],
-    [100, 1],
-  ] as const)
-    put('fermata-filobus', x, s * 7.0, s > 0 ? Math.PI / 2 : -Math.PI / 2);
-  // --- cortili: orti di girasoli, aiuole nei copertoni dipinti, recinti bassi, campana col gesso
-  for (const cx of BLOCKS)
-    for (const cz of BLOCKS) {
-      put('orto', cx + 20, cz - 22);
-      // copertoni dipinti a fiori lungo il vialetto
-      for (let i = 0; i < 8; i++) {
-        const paint = pick<RGB>([
-          [0.9, 0.9, 0.85],
-          [0.3, 0.45, 0.75],
-          [0.85, 0.3, 0.25],
-          [0.85, 0.75, 0.25],
-        ]);
-        put('copertone-fiori', cx - 4 - i * 2.2, cz - 2.6, 0, { colors: { vernice: paint } });
-      }
-      // ringhiera bassa verde lungo il vialetto principale
-      for (const s of [-1, 1])
-        for (let z0 = -26; z0 < 26; z0 += 4) {
-          if (Math.abs(z0 + 2) < 14) continue;
-          put('ringhiera', cx + s * 2.2, cz + z0);
+  // --- piazza del mercato: due file di banchi col tendone, il chiosco che non chiude mai
+  for (const p of PLACES)
+    if (p.kind === 'piazza')
+      // lastre di cemento vecchie, una diversa dall'altra, con l'erba nelle fughe
+      for (let x = p.x - p.w / 2 + 3.5; x < p.x + p.w / 2; x += 3)
+        for (let z = p.z - p.d / 2 + 7.5; z < p.z + p.d / 2 + 1; z += 3) {
+          if (roadNet.fromEdge(x, z) < 1.8 || rnd() < 0.04) continue;
+          const g = 0.38 + rnd() * 0.08;
+          ctx.decal.box(x, 0.02, z, 2.9, 0.01, 2.9, [g, g * 0.98, g * 0.91]);
         }
-      put('campana', cx - 3.6, cz - 13);
-      // sacchi della spazzatura, un televisore rotto e un divano buttato vicino ai cassonetti
-      for (let i = 0; i < 5; i++) {
-        const x = cx - 20 + rnd() * 6,
-          z = cz + 23.4 + rnd() * 0.8;
-        put('sacco-spazzatura', x, z);
-      }
-      if (rnd() < 0.7) put('tv-rotta', cx - 13.5, cz + 22.5, Math.PI / 2);
-      if (rnd() < 0.6)
-        put('divano-sfondato', cx - 22.5, cz + 21.5, Math.PI / 2, {
-          colors: { stoffa: [0.5, 0.3, 0.25] },
-        });
-      // bicicletta appoggiata alla ringhiera
-      put('bicicletta', cx + 2.6, cz + 18, Math.PI / 2);
-    }
+  for (const [x, z, yaw] of STALLS) put('banco-mercato', x, z, yaw);
+  put('chiosco', ...KIOSK);
+  put('gabbia-angurie', ...MELONS);
+  put('cisterna-kvas', ...KVAS);
+  // --- fermate del filobus: pensilina di cemento con panchina
+  const t = roadNet.roads.findIndex((r) => r.trolley);
+  const avenue = roadNet.lines[t]!;
+  for (const f of STOPS) {
+    const q = avenue.at(avenue.nearest(f.x, f.z).s, f.side * (roadNet.roads[t]!.w / 2 + 2));
+    put('fermata-filobus', q.x, q.z, facing(q.dz * f.side, -q.dx * f.side));
+  }
+  const open = (x: number, z: number) =>
+    PLACES.some(
+      (p) =>
+        p.kind === 'piazza' && Math.abs(x - p.x) < p.w / 2 + 2 && Math.abs(z - p.z) < p.d / 2 + 2,
+    ) ||
+    PATHS.some((p) => p.nearest(x, z).d < 2) ||
+    PIPES.nearest(x, z).d < 1.5 ||
+    DITCH.nearest(x, z).d < 6;
   // --- siepi lungo i marciapiedi, dove non c'è un palazzo
-  for (const r of AXES)
-    for (const s of [-1, 1])
-      for (let t = -HALF + 3; t < HALF - 3; t += 1.3) {
-        if (AXES.some((o) => Math.abs(o - t) < 12)) continue;
-        if (rnd() < 0.25) continue;
-        for (const [x, z] of [
-          [t, r + s * 8.6],
-          [r + s * 8.6, t],
-        ] as const) {
-          if (
-            keepClear(x, z) ||
-            inBuilding(x, z) ||
-            inBuilding(x + 1.5, z) ||
-            inBuilding(x, z + 1.5) ||
-            inBuilding(x - 1.5, z) ||
-            inBuilding(x, z - 1.5)
-          )
+  roadNet.roads.forEach((road, i) => {
+    if (!road.walk) return;
+    const line = roadNet.lines[i]!;
+    for (const [a, b] of roadNet.stretches(i))
+      for (let s = a > 0 ? a + 4.5 : 3; s < (b < line.len ? b - 4.5 : b - 3); s += 1.3)
+        for (const side of [-1, 1]) {
+          if (rnd() < 0.25) continue;
+          const { x, z } = line.at(s, side * (road.w / 2 + road.walk + 1.1));
+          // in curva, o vicino a un'altra strada, potrebbe finire sul marciapiede
+          if (open(x, z) || keepClear(x, z) || !free(x, z, 1.5) || roadNet.fromEdge(x, z) < 0.9)
             continue;
           put('siepe', x, z);
         }
-      }
-  return stalls;
+  });
 }

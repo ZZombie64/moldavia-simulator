@@ -1052,6 +1052,63 @@ body.bags #crosshair {
   border-style: solid;
   background: rgba(60, 110, 60, 0.16);
 }
+/* officina, scheda UPGRADE: categorie, barre adesso → dopo, pezzi da provare */
+#workshop .tabs.cats {
+  grid-template-columns: repeat(5, 1fr);
+}
+#workshop .tabs.cats button {
+  font-size: 10px;
+}
+#workshop .bars {
+  margin: 6px 0 10px;
+}
+#workshop .bar {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  font-size: 11px;
+  margin: 3px 0;
+  text-transform: uppercase;
+}
+#workshop .bar .track {
+  position: relative;
+  height: 8px;
+  background: rgba(42, 36, 32, 0.15);
+}
+#workshop .bar .track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #2a2420;
+}
+#workshop .bar .track i.more {
+  background: #3c7a3c;
+}
+#workshop .bar .track i.less {
+  background: #9c2f22;
+}
+#workshop .card.part .look {
+  flex: 1;
+  height: auto;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+}
+#workshop .card.part small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.7;
+}
+#workshop .card.try {
+  border-color: #9c2f22;
+  border-style: solid;
+}
+#workshop button[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
 :is(#wardrobe, #workshop, #market) .card.off {
   opacity: 0.45;
 }

@@ -30,8 +30,10 @@ import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { loadModels } from './assets/blender';
 import { loadPupazzo } from './assets/pupazzo';
+import { createDrawers } from './items/drawers';
 import { createCritters } from './render/critters';
 import { initAudio } from './audio/sfx';
+import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
 import { createPhysics } from './world/physics';
 import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
@@ -62,6 +64,9 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const AUTO = new URLSearchParams(location.search).get('auto') as Role | null;
 
 async function main() {
+  // la musica del titolo parte subito, mentre si carica (sfuma entrando nella banda)
+  setVolume(settings.volume);
+  startTitleMusic();
   const [session, phys] = await Promise.all([
     startSession(),
     createPhysics(),
@@ -88,9 +93,11 @@ async function main() {
   scene.add(city.group);
   const loot = createLoot(scene, phys, city.apartments, city.isOpen);
   loot.syncOpen();
+  // comodini, scrivanie, valigie…: si frugano, e si disegnano a parte (items/drawers.ts)
+  const drawers = createDrawers(scene, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
-  const life = createLife(scene, city);
+  const life = createLife(scene, city, phys);
   const lifeCar = createCarWatch();
   const street = createStreetBodies(life, phys, scene);
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
@@ -131,6 +138,7 @@ async function main() {
   function openBuildings(seed: number) {
     if (!city.setNight(seed)) return;
     loot.syncOpen();
+    drawers.syncOpen();
     scene.remove(boardMap.group);
     boardMap.dispose();
     boardMap = hangMap();
@@ -185,6 +193,7 @@ async function main() {
       phys,
       city,
       loot,
+      drawers,
       net,
       lobby,
       glitch: vhs.glitch,
@@ -288,6 +297,7 @@ async function main() {
 
   let joining = false;
   onJoinClick(async () => {
+    fadeOutTitleMusic();
     if (joining) return; // due clic di fila: una connessione sola
     if (net) return showScreen(game ? 'pause' : 'menu');
     setMenuError('');
@@ -439,7 +449,7 @@ async function main() {
       dt,
       daylight,
       game ? game.player.feet : camera.position,
-      { pos: car.position, vel: lifeCar.vel, honk: car.honking },
+      { pos: car.position, vel: lifeCar.vel, honk: car.honking, quat: car.quaternion },
       (game?.players ?? [])
         .filter((p) => p.id !== net?.selfId && p.pos[1] > -50)
         .map((p) => new THREE.Vector3(...p.pos)),
@@ -483,6 +493,7 @@ async function main() {
     scene,
     vhs,
     loot,
+    drawers,
     city,
     nav,
     life,

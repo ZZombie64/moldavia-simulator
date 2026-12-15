@@ -161,6 +161,10 @@ function handleConnection(ws: WebSocket) {
         return typeof msg.apt === 'string' && SECRET_KINDS.includes(msg.secret)
           ? room.unlock(self.id, msg.apt, msg.secret)
           : undefined;
+      case 'rummage':
+        return typeof msg.apt === 'string' && Number.isInteger(msg.n)
+          ? room.rummage(self.id, msg.apt, msg.n)
+          : undefined;
       case 'walker':
         return room.walker(self.id, msg.i, msg.push);
       case 'npcs':

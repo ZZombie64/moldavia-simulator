@@ -1,5 +1,62 @@
 # Davide: da dove partire
 
+> **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
+> `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
+
+## Adesso: Sputnik, vodka, controller, hardbass e acquario (15 dicembre, da Phil)
+
+La mappa nuova è fatta e unita in `main`. Prima il minimarket, sulla tua pull request 21 (ramo
+`minimarket-sputnik`), poi la vodka, il controller, la stazione hardbass e l'acquario da spaccare.
+
+1. **Aggiorna il ramo da `main`.** Oggi la pull request non si unisce: nel posto dove l'avevi messo, sul viale a
+   (−27, 15,5), ora c'è un'altra cosa. Il vecchio aggancio in `client/src/world/city/city.ts` va rifatto sulla città
+   nuova: i negozi stanno in `client/src/world/city/pianta.json` (cerca `"nome": "Alimentari"` per vedere com'è fatto
+   un negozio) e si disegnano dai file in `world/city/`.
+2. **Mettilo dove vuoi.** Scegli tu il posto sulla mappa nuova, purché sia su una strada e non sopra case, cortili o
+   altri negozi. Prima di dire che è fatto, lancia `node scripts/pianta-citta.mjs` (deve dire «nessun problema") e
+   `npm run piante`.
+3. **Dagli un'utilità.** Oggi alette, acqua e acquamelone si comprano ma non servono a niente. Proponi a Phil cosa
+   fanno, per esempio:
+   - mangiare e bere rimette in forze (corsa più lunga, ci si rialza prima da una botta);
+   - l'acquamelone si regala o si lancia;
+   - lo Sputnik compra la roba rubata più piccola, a meno dello Zio Tolea, oppure vende sigarette e pile.
+
+   Scrivi l'idea in `docs/design.md` come [proposta] e falla decidere a Phil prima di scrivere il codice.
+
+Poi, un ramo e una pull request per lavoro:
+
+4. **La vodka da rubare** (ramo `vodka`). Un oggetto nuovo nel bottino, come il cognac: tipo e numeri in
+   `shared/src/items.ts` (`ItemKind`, `ITEMS` con forma, prezzo, `size` per le borse, colore e quanto spesso si trova;
+   per i mobili dove compare guarda dove sta `'cognac'` più sotto nello stesso file). Il modello lo fai tu in
+   `client/src/assets/catalog/oggetti/bottino.ts`, come gli altri oggetti: bottiglia alta di vetro chiaro, tappo
+   rosso, etichetta bianca. Niente marchi veri. Si deve vedere in casa, nelle borse e in mano, e lo Zio Tolea la
+   deve comprare.
+5. **Il controller** (ramo `controller`). Si gioca anche col controller (Gamepad API del browser, niente librerie
+   esterne): levetta sinistra per camminare, destra per guardare, grilletti per sparare e prendere. In macchina:
+   gas, freno, sterzo e freno a mano. Tasti per E (usare), inventario, accovacciarsi e saltare. I tasti oggi stanno in
+   `client/src/characters/player.ts` (camminare), `client/src/vehicles/car.ts` (guida) e `client/src/game/night.ts`
+   (tutto il resto): meglio un file nuovo `client/src/ui/gamepad.ts` che legge il controller e lo traduce negli
+   stessi comandi, invece di cambiare ogni posto. Va provato anche dentro Discord. Scrivi in `docs/design.md` quali
+   tasti hai scelto.
+6. **La stazione 3 in hardbass moldavo** (ramo `radio-hardbass`). Oggi la stazione 3 della radio della macchina è
+   «Vorbe», uno che parla. Diventa una canzone hardbass originale: cassa dritta veloce (intorno ai 150 bpm), basso
+   che rimbalza, synth stridulo e, se vuoi, voce gridata senza parole vere. Niente pezzi o campioni di canzoni
+   esistenti. Si fa come la 5: gli strumenti si calcolano nel codice, niente file. Guarda `client/src/audio/ballad.ts`
+   (la canzone della 5) e `createRadio` in `client/src/audio/sfx.ts`: la 3 deve andare a tempo per tutti come la 4 e
+   la 5 (tabella `SONGS`). Il nome sul quadro sta in `RADIO_NAMES` in `shared/src/index.ts`. Volume uguale alle altre
+   stazioni.
+7. **L'acquario si spacca** (ramo `acquario-rotto`). Nelle case c'è già l'acquario (modello `acquario` in
+   `client/src/assets/catalog/casa/arredi.ts`, messo da `client/src/world/apartments/furnish.ts`). Si deve poter
+   rompere, con una botta o uno sparo: il vetro va in pezzi, l'acqua finisce a terra e i pesci restano sul pavimento.
+   Non si guadagna niente: fa solo rumore. Di notte il rumore sveglia chi dorme e attira la milizia, come una
+   bottiglia rotta (il rumore si manda al server, guarda `makeNoise` e `{ t: 'noise' }` in
+   `client/src/game/night.ts`). Che sia rotto lo decide il server e lo devono vedere tutti, anche chi entra dopo:
+   come per porte e mobili, niente `Math.random` per cose che gli altri devono vedere uguali. Il modello rotto lo fai
+   in `arredi.ts` (una variante dell'acquario).
+
+Come sempre: diario, `npm run controllo`, pull request senza unirla. Il resto di questa pagina, da qui in giù, è la
+storia dei lavori A e B: ti serve solo come guida al codice.
+
 Ciao Davide. Tu fai il **codice della mappa nuova**: palazzi che si possono girare, strade curve, stradine, cortili diversi.
 I modelli (lampioni, alberi, negozi…) li fa fred. Le scelte di gioco le fa Phil. Cosa vuole Phil dalla mappa è in
 [README.md](README.md): leggilo per primo, bastano dieci minuti.
@@ -55,7 +112,7 @@ Phil. Da A a D la mappa resta quella di oggi; cambia solo con E.
 | B      | Palazzi che si possono girare                       | `palazzi-girati`    | sì, impronta identica               |
 | C      | Asfalto, marciapiedi e lampioni lungo strade storte | `asfalto-curvo`     | a occhio sì, l'impronta può variare |
 | D      | La milizia in macchina segue l'asfalto              | `milizia-su-strada` | sì, tranne i percorsi (`paths`)     |
-| E      | La pianta nuova: strade, stradine, terreno, cortili | `pianta-nuova`      | no: **prima chiedi l'ok a Phil**    |
+| E      | La pianta nuova: strade, stradine, terreno, cortili | `pianta-nuova`      | no, ma Phil ha già detto sì         |
 | F      | Edifici da usare, chiusi, coi loro punti            | `edifici-da-usare`  | no                                  |
 | G      | Roba malmessa, una zona alla volta                  | `sporco-<zona>`     | no                                  |
 
@@ -93,7 +150,7 @@ Trappole:
 
 ### B. Palazzi che si possono girare
 
-Aggiungi `yaw` ai palazzi **chiusi**, in gradi come in [`pianta.json`](pianta.json): positivo = orario visto dall'alto. In
+Aggiungi `yaw` ai palazzi **chiusi**, in gradi come in [`pianta.json`](../../client/src/world/city/pianta.json): positivo = orario visto dall'alto. In
 Three.js è al contrario: `rotation.y = -yaw * Math.PI / 180`. I palazzi che si aprono, la base e i negozi **non si girano mai**.
 
 Strada consigliata: non toccare tutti i conti di `buildBuilding`. Costruisci il palazzo dritto e centrato in zero, dentro un
@@ -137,7 +194,7 @@ Prova: inseguimento vero in macchina, di notte, anche contromano e in un cortile
 
 ### E. La pianta nuova
 
-**Prima chiedi a Phil se la pianta gli va bene**: è ancora una proposta. Poi `pianta.json` diventa la mappa del gioco. È il
+**Fatto** (ramo `pianta-nuova`). Phil ha detto sì alla pianta il 14 dicembre. `pianta.json` è la mappa del gioco. È il
 lavoro grosso: si può dividere in più pull request, ma **si uniscono solo quando il quartiere si gira tutto**.
 
 - `HALF` passa da 160 a 190. Strade in `ROADS`, giri delle auto in `TRAFFIC`, palazzi nell'elenco del lavoro A.
@@ -160,7 +217,7 @@ manca quello giusto, usane uno che c'è già o una scatola di plastilina, e segn
 
 ## 5. Per non pestarsi i piedi
 
-- **Tuoi:** `client/src/world/city/`, `client/src/world/nav.ts`, `docs/mappa/pianta.json`.
+- **Tuoi:** `client/src/world/city/`, `client/src/world/nav.ts`, `client/src/world/city/pianta.json`.
 - **Da avvisare prima:** `npc/militia.ts`, `npc/life.ts`, `game/mapModel.ts` e tutto quello che sta in `shared/`.
 - **Di fred, non toccarli:** `blender/`, `client/src/assets/catalog/citta/` e `catalog/veicoli/`.
 - Mai lavorare direttamente su `main`, mai `git push --force`.

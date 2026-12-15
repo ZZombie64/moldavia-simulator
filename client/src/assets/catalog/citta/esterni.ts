@@ -143,88 +143,59 @@ export const ESTERNI = defineAssets([
     id: 'albero',
     name: 'Albero',
     cat: 'strada',
-    variants: ['a-caso', 'tondo', 'pioppo'],
+    // in Blender (blender/albero/). "a-caso" sceglie una specie e la gira: prende dal generatore gli stessi
+    // numeri di prima (stesso ordine del vecchio city.ts), così il resto della città non si sposta
+    variants: ['a-caso', 'tondo', 'pioppo', 'tiglio', 'betulla', 'salice', 'spoglio'],
     build(k) {
-      // stesso ordine di estrazioni del vecchio city.ts: la città resta uguale
-      const leaf = k.pick(LEAVES);
+      if (k.variant !== 'a-caso') return k.model('albero');
+      k.pick(LEAVES);
       const r = k.rnd();
-      const poplar = k.variant === 'pioppo' || (k.variant === 'a-caso' && r < 0.3);
-      const h = poplar ? 7 + k.rnd() * 3 : 3 + k.rnd() * 2;
-      k.post(0, 0, 0, 0.2, h, [0.3, 0.24, 0.18], { solid: true });
-      // tronco imbiancato alla base, come si usa
-      k.post(0, 0, 0, 0.22, 1.0, [0.85, 0.84, 0.8]);
-      if (poplar) {
-        for (let i = 0; i < 4; i++)
-          k.blob(
-            (k.rnd() - 0.5) * 0.6,
-            h * 0.45 + i * 1.6,
-            (k.rnd() - 0.5) * 0.6,
-            1.1,
-            1.8,
-            1.1,
-            leaf,
-          );
-        return;
+      const poplar = r < 0.3;
+      const h = k.rnd();
+      if (poplar) for (let i = 0; i < 8; i++) k.rnd();
+      else {
+        const n = 4 + Math.floor(k.rnd() * 3);
+        for (let i = 0; i < n * 6; i++) k.rnd();
       }
-      const n = 4 + Math.floor(k.rnd() * 3);
-      for (let i = 0; i < n; i++) {
-        const a = k.rnd() * Math.PI * 2;
-        const d = 0.8 + k.rnd() * 1.2;
-        const s = 1.4 + k.rnd() * 0.9;
-        const shade: RGB = [
-          leaf[0] * (0.85 + k.rnd() * 0.3),
-          leaf[1] * (0.85 + k.rnd() * 0.3),
-          leaf[2],
-        ];
-        k.blob(Math.cos(a) * d, h + k.rnd() * 1.4, Math.sin(a) * d, s, s * 0.85, s, shade);
-      }
-      k.blob(0, h + 1.4, 0, 1.8, 1.4, 1.8, leaf);
+      const kind = poplar
+        ? 'pioppo'
+        : r < 0.62
+          ? 'tondo'
+          : r < 0.8
+            ? 'tiglio'
+            : r < 0.9
+              ? 'betulla'
+              : r < 0.96
+                ? 'spoglio'
+                : 'salice';
+      k.include('albero', 0, 0, 0, h * Math.PI * 2, { variant: kind });
     },
+  },
+  {
+    id: 'cestino',
+    name: 'Cestino dei rifiuti',
+    cat: 'strada',
+    // fatto in Blender (blender/cestino/); il secchio di ferro è un pezzo a parte (tag "secchio"), col perno sul palo
+    variants: ['cemento', 'ferro', 'bruciato', 'traboccante'],
+    build: (k) => k.model('cestino'),
   },
   {
     id: 'panchina',
     name: 'Panchina',
     cat: 'strada',
     slots: { assi: [0.35, 0.5, 0.3] },
-    build(k) {
-      for (const z of [-0.8, 0.8]) {
-        k.block(-0.2, 0.2, 0, 0.42, z - 0.05, z + 0.05, C.concrete);
-        k.block(-0.25, -0.2, 0.42, 0.85, z - 0.03, z + 0.03, C.metal);
-      }
-      for (let i = 0; i < 3; i++)
-        k.block(-0.2 + i * 0.14, -0.09 + i * 0.14, 0.42, 0.46, -1.0, 1.0, k.c.assi!, {
-          solid: i === 1,
-        });
-      for (let i = 0; i < 2; i++)
-        k.block(-0.25, -0.21, 0.55 + i * 0.18, 0.68 + i * 0.18, -1.0, 1.0, k.c.assi!);
-    },
+    // in Blender (blender/panchina/); le assi prendono il colore «assi»
+    variants: ['sana', 'asse-mancante', 'cemento', 'ribaltata'],
+    build: (k) => k.model('panchina'),
   },
   {
     id: 'cassonetto',
     name: 'Cassonetto',
     cat: 'strada',
     slots: { colore: [0.3, 0.38, 0.3] },
-    build(k) {
-      k.block(-0.55, 0.55, 0.15, 1.15, -0.8, 0.8, k.c.colore!, { solid: true });
-      k.block(
-        -0.6,
-        0.6,
-        1.15,
-        1.22,
-        -0.85,
-        0.85,
-        [k.c.colore![0] * 0.8, k.c.colore![1] * 0.8, k.c.colore![2] * 0.8],
-        {
-          rot: [0, 0, 0.08],
-        },
-      );
-      for (const x of [-0.4, 0.4])
-        for (const z of [-0.65, 0.65])
-          k.cyl(x, 0.08, z, 0.08, 0.06, C.black, { rot: [Math.PI / 2, 0, 0] });
-      k.block(0.55, 0.56, 0.6, 0.9, -0.4, 0.2, C.rust, { layer: 'decal' });
-      // il sacco che non ci stava
-      k.blob(0.1, 1.3, 0.3, 0.3, 0.2, 0.3, [0.12, 0.12, 0.12]);
-    },
+    // in Blender (blender/cassonetto/); il coperchio è un pezzo a parte (tag "coperchio") col perno sulla cerniera
+    variants: ['chiuso', 'aperto', 'bruciato', 'senza-ruota'],
+    build: (k) => k.model('cassonetto'),
   },
   {
     id: 'cabina-telefono',
@@ -271,5 +242,87 @@ export const ESTERNI = defineAssets([
             col,
           );
     },
+  },
+
+  // ---------------- mappa nuova: recinti, strade e pezzi dei negozi (in Blender, docs/mappa/modelli.md) ----------------
+  // i pezzi lunghi (steccato, cancello, muro, tubi, cordolo, ponticello) corrono lungo z, come la ringhiera, e si
+  // mettono uno dopo l'altro; quelli da appendere ai negozi hanno il retro a x 0 (contro il muro), il davanti
+  // verso +x e l'origine in basso
+  {
+    id: 'steccato',
+    name: 'Steccato (2 m)',
+    cat: 'cortile',
+    variants: ['intero', 'storto', 'assi-mancanti'],
+    build: (k) => k.model('steccato'),
+  },
+  {
+    id: 'cancello',
+    name: 'Cancello',
+    cat: 'cortile',
+    // l'anta è un pezzo (tag "anta") col perno sul cardine; pedonale 1 m, carraio 3 m
+    variants: ['pedonale', 'carraio', 'scardinato'],
+    build: (k) => k.model('cancello'),
+  },
+  {
+    id: 'muro-cemento',
+    name: 'Muro di cemento a pannelli (3 m)',
+    cat: 'cortile',
+    // rotto: col buco per passarci, le scatole d'urto lo lasciano libero
+    variants: ['intero', 'scritto', 'rotto'],
+    build: (k) => k.model('muro-cemento'),
+  },
+  {
+    id: 'ponticello',
+    name: 'Ponticello sul fosso',
+    cat: 'strada',
+    // strada: 12 m sul fosso (lungo z), 8 di carreggiata; passerella di assi da 6 m per chi va a piedi
+    variants: ['strada', 'passerella'],
+    build: (k) => k.model('ponticello'),
+  },
+  {
+    id: 'tubi-calore',
+    name: 'Tubi del riscaldamento',
+    cat: 'strada',
+    // pezzi da 6 m; l'arco è da 12 m e passa a 5 m sopra la strada
+    variants: ['dritto', 'angolo', 'arco', 'rotto'],
+    build: (k) => k.model('tubi-calore'),
+  },
+  {
+    id: 'cordolo',
+    name: 'Cordolo (2 m)',
+    cat: 'strada',
+    variants: ['sano', 'rotto', 'interrato'],
+    build: (k) => k.model('cordolo'),
+  },
+  {
+    id: 'insegna-negozio',
+    name: 'Insegna del negozio, col disegno',
+    cat: 'strada',
+    variants: [
+      'pane',
+      'chiave',
+      'forbici',
+      'croce',
+      'pesce',
+      'gomma',
+      'boccale',
+      'busta',
+      'bilancia',
+    ],
+    build: (k) => k.model('insegna-negozio'),
+  },
+  {
+    id: 'serranda-negozio',
+    name: 'Serranda giù',
+    cat: 'strada',
+    variants: ['sana', 'ammaccata', 'scritta'],
+    build: (k) => k.model('serranda-negozio'),
+  },
+  {
+    id: 'vetrina-negozio',
+    name: 'Vetrina del negozio',
+    cat: 'strada',
+    variants: ['piena', 'vuota', 'rotta'],
+    build: (k) => k.model('vetrina-negozio'),
   },
 ]);

@@ -20,10 +20,9 @@ const EDGE: RGB = [0.58, 0.54, 0.46];
 const BLOCK: RGB = [0.5, 0.47, 0.44];
 const OPEN: RGB = [0.85, 0.5, 0.16];
 const SHED: RGB = [0.66, 0.66, 0.6];
+const SHOP: RGB = [0.36, 0.6, 0.62];
 const INK: RGB = [0.1, 0.1, 0.13];
 const RED: RGB = [0.78, 0.12, 0.1];
-/** lo Sputnik, sulla mappa e nella legenda (#268c99) */
-const MARKET_TEAL: RGB = [0.15, 0.55, 0.6];
 const BLUE: RGB = [0.1, 0.25, 0.85];
 const CAR: RGB = [0.55, 0.2, 0.65];
 
@@ -162,8 +161,9 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   for (const b of plan.buildings) {
     // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
     const turn = (-b.yaw * Math.PI) / 180;
-    if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
-    rect(b.x, b.z, b.w, b.d, b.garage ? SHED : b.open ? OPEN : BLOCK, 6, turn);
+    if (!b.garage && b.small !== 'casetta') rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
+    const fill = b.open ? OPEN : b.small === 'negozio' ? SHOP : b.garage || b.small ? SHED : BLOCK;
+    rect(b.x, b.z, b.w, b.d, fill, 6, turn);
   }
   const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
   for (const s of wells) rect(s.x, s.z + s.fz + 1, 5, 5, INK, 7);
@@ -185,10 +185,6 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   rect(hx, hz + 4, 4.5, 7, PAPER, 9);
   // il chiosco
   rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
-  // lo Sputnik: il minimarket, turchese (il rosso è della base), col bordo scuro dei palazzi
-  const m = plan.market;
-  rect(m.x, m.z, m.w + 3, m.d + 3, INK, 5);
-  rect(m.x, m.z, m.w, m.d, MARKET_TEAL, 6);
   if (opts.overlay) {
     // pollici che tengono la carta
     const skin: RGB = [0.85, 0.62, 0.5];

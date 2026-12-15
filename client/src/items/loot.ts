@@ -17,6 +17,7 @@ import type { Physics } from '../world/physics';
 import { makeItemModel, itemCenterY } from './itemModels';
 import { assetMesh } from '../assets';
 import { secretSpot } from './secrets';
+import { drawerOf, drawerSpot } from './drawers';
 
 // Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
 // Gli oggetti di un appartamento compaiono solo quando la sua porta è aperta.
@@ -39,6 +40,8 @@ interface LootItem {
   apt: string;
   /** sta in un posto chiuso (items/secrets.ts): si vede solo quando è aperto */
   secret?: SecretKind;
+  /** sta in un mobile da frugare (items/drawers.ts): si vede quando è aperto, "aptId:mN" */
+  lock?: string;
   home: { pos: THREE.Vector3; yaw: number; inPlace: boolean };
   obj: THREE.Object3D | null;
 }
@@ -63,7 +66,17 @@ const PREFER: Record<string, SpotKind[]> = {
 /** Assegna a ogni oggetto dell'appartamento un posto, in modo deterministico. */
 function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   const free: LootSpot[] = [...apt.spots];
+  /** quanti oggetti ci sono già in ogni mobile da frugare */
+  const filled = new Map<number, number>();
   return rollApartment(lootSeed, apt.id).items.map((it) => {
+    if (it.drawer !== undefined && apt.drawers.length) {
+      const n = drawerOf(apt, it.drawer);
+      const k = filled.get(n) ?? 0;
+      filled.set(n, k + 1);
+      const at = apt.drawers[n]!;
+      const home = { pos: drawerSpot(apt, n, k), yaw: at.yaw + Math.PI / 2, inPlace: false };
+      return { id: it.id, kind: it.kind, apt: apt.id, lock: `${apt.id}:m${n}`, home, obj: null };
+    }
     if (it.secret) {
       const at = apt.secrets[it.secret];
       const home = {
@@ -132,7 +145,8 @@ export function createLoot(
     const visible = state
       ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
       : world?.openDoors.includes(it.apt) &&
-        (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`));
+        (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`)) &&
+        (!it.lock || world.opened.includes(it.lock));
     if (it.obj) {
       it.obj.removeFromParent();
       it.obj = null;
@@ -212,7 +226,8 @@ export function createLoot(
     /** Nuova notte (o primo ingresso): porte e bottino come dice il server. */
     applyWorld(w: WorldState) {
       world = w;
-      for (const it of items.values()) if (it.obj) scene.remove(it.obj);
+      // removeFromParent: la roba nel baule sta attaccata alla macchina, non alla scena (restava lì, fantasma)
+      for (const it of items.values()) it.obj?.removeFromParent();
       items.clear();
       byApt.clear();
       for (const d of doors.values()) {
@@ -239,7 +254,7 @@ export function createLoot(
     /** un posto chiuso appena aperto: compare quello che c'è dentro */
     onOpened(apt: string) {
       for (const it of byApt.get(apt) ?? [])
-        if (it.secret && !it.obj) show(it, world?.items[it.id]);
+        if ((it.secret || it.lock) && !it.obj) show(it, world?.items[it.id]);
     },
     onItem(id: string, state: ItemState | null) {
       const it = items.get(id);
@@ -258,7 +273,7 @@ export function createLoot(
     underfoot(p: THREE.Vector3, r = 0.4) {
       for (const it of items.values()) {
         const o = it.obj;
-        if (!o || !o.visible || it.home.inPlace || it.secret) continue;
+        if (!o || !o.visible || it.home.inPlace || it.secret || it.lock) continue;
         const w = o.getWorldPosition(tmp);
         if (Math.abs(w.y - p.y) > 0.3) continue;
         if (Math.hypot(w.x - p.x, w.z - p.z) < r) return it.kind;

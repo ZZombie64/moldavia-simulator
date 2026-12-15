@@ -1,0 +1,50 @@
+# Persone nuove, walkman, berlina e vestiti: lavoro per XVII
+
+Chiesto da Phil il 15 dicembre 2026. Come si consegnano i modelli: `docs/assets.md`, «Modelli fatti in Blender».
+Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi esistenti.
+
+## Da fare
+
+- [ ] **Rifare i pedoni**: le persone per strada (passanti, chi aspetta alla fermata, chi siede sulle panchine) e chi
+      sta in casa sveglio. Oggi è tutto `persona` (`catalog/persone/persone.ts`: nonna, nonno, uomo, donna, bimbo),
+      fatto in codice. Vanno rifatti con la cura del pupazzo della banda.
+- [ ] **Farne un paio in più**, per esempio un operaio in tuta, uno studente, una donna col fazzoletto in testa e la
+      borsa della spesa. Phil sceglie quali.
+- [ ] **Anche mentre dormono** (`dormiente`: nonna con la cuffia, nonno col berretto, ubriaco; a letto e sul divano):
+      stessi personaggi di quelli svegli, così chi entra in una casa riconosce chi ha visto.
+- [ ] **Controllare che i modelli siano fatti bene**: niente parti che passano attraverso altre (`npm run piante` per
+      chi dorme nei letti), piedi a terra, origine ai piedi, davanti verso -z come oggi.
+- [ ] **Rifare il walkman** (`catalog/oggetti/bottino.ts`, `case 'walkman'`) molto meglio: cassetta che si vede dalla
+      finestrella, tasti, cuffie col filo.
+- [ ] **Molle dietro della berlina al posto giusto**: oggi le molle-ammortizzatori posteriori stanno dietro la ruota
+      invece che sopra il mozzo. Le mette lì `vehicles/car.ts` (`o.spring.position.set(w.x - 0.36, …)`, nel giro
+      delle ruote di `update`), perché sopra il mozzo dietro c'era il divano posteriore. Va controllato nel modello
+      (`blender/berlina/`) se c'è spazio nel vano ruota per metterle sopra il mozzo; se serve, si sposta il divano
+      o si fa più stretta la molla, poi si cambia quella riga.
+
+- [ ] **Freno a mano vero nell'abitacolo**: una leva fra i due sedili davanti, nel modello della berlina
+      (`blender/berlina/`), con l'origine sulla cerniera e un tag suo (per esempio `freno-mano`, da aggiungere a
+      `SEDAN_PARTS` in `catalog/veicoli/berlina.ts`). Nel codice (`vehicles/car.ts`) si alza mentre chi guida tiene
+      SPAZIO, come i pedali; chi siede accanto lo vede alzato perché `CarState` porta anche il freno a mano (oggi
+      dice solo se si frena). Il freno a mano blocca già le ruote dietro e fa scivolare il dietro: va riprovato che in
+      derapata si senta bene e che da fermi tenga la macchina in salita.
+
+- [ ] **Più vestiti nell'armadio del garage ("più drip")**. Oggi si cambiano berretto, giacca (solo il colore),
+      pantaloni, scarpe e un accessorio (`OUTFIT` in `shared/src/gear.ts`, prezzi compresi; il pupazzo li indossa in
+      `blender/pupazzo/` e `assets/pupazzo.ts`, l'armadio è `items/wardrobe.ts`). Da fare:
+  - **la maglietta** che si sceglie a parte, sotto la giacca: diversi colori e qualche stampa;
+  - **giacche diverse di forma**, non solo di colore: tuta sportiva, giubbotto di pelle, bomber, cappotto lungo;
+  - **una giacca costosa** con la bandiera della Moldavia e la scritta **NAVI MOLDAVIA**. Attenzione: «NAVI» è
+    anche il nome di una squadra di esport vera, quindi niente loro logo, colori o caratteri, solo la scritta e la
+    bandiera;
+  - **più accessori**: per esempio cappelli nuovi, occhiali diversi, orologio d'oro, anelli, cuffie del walkman al
+    collo, borsello, guanti. Oggi se ne porta uno solo: se ne servono di più insieme, va diviso `extra` in più
+    posti (testa, collo, mani), con Phil o il suo Claude perché tocca il codice;
+  - prezzi nuovi in `OUTFIT`, i vestiti più belli cari, da far decidere a Phil.
+
+## Cosa non si deve rompere
+
+Le persone le usano anche il codice degli abitanti, dei passanti e i corpi che cadono: i tag `gamba-s/d` e
+`braccio-s/d` servono a chi cammina, e `characters/ragdoll.ts` conta sui pezzi per le cadute. Se cambiano nomi dei
+pezzi o proporzioni, va riprovato a buttare giù un passante e a legare un abitante (`npc/residents.ts`). I modelli
+nuovi li monta nel gioco Phil (o il suo Claude): basta consegnarli coi tag uguali a quelli di oggi.

@@ -1,3 +1,4 @@
+import { DRAWER_FURNITURE } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import { assetBounds, type AssetOpts } from '../../assets';
 import type { Face, P2, Plan, Room } from './apartmentPlans';
@@ -118,6 +119,7 @@ const TOPS: Record<string, readonly [number, number, number]> = {
   toeletta: [0.06, 0.73, 0.02],
   cassapanca: [0.05, 0.51, 0.02],
 };
+const OPENS = new Set<string>(DRAWER_FURNITURE);
 /** quanto resta libero di qua e di là dal giro degli abitanti (m) */
 const PATH = 0.45;
 
@@ -201,6 +203,7 @@ export function furnishMore(d: FurnishDeps) {
     ...doors.map((p): [P2, number] => [p, 0.75]),
     ...[plan.mine, plan.snare].map((p): [P2, number] => [p, 0.62]),
     [plan.dog, 0.4],
+    ...(plan.keep ?? []).map((p): [P2, number] => [p, 0.4]),
   ];
   const ENTRY: Taken = { u0: 0.2, u1: 1.6, v0: 4.3, v1: 5.8, y0: 0, y1: 3 };
   // davanti all'armadio e ai posti chiusi ci si deve poter stare
@@ -316,7 +319,11 @@ export function furnishMore(d: FurnishDeps) {
       const v = face === 'v+' ? r.v0 + gap : face === 'v-' ? r.v1 - gap : along;
       const t = footprint(id, u, v, face, o);
       if (!free(t, r) || !backed(t, face)) continue;
+      // quelli da frugare hanno bisogno di posto anche da aperti: la valigia si apriva dentro il letto
+      const open = OPENS.has(id) && footprint(id, u, v, face, { variant: 'aperto' });
+      if (open && taken.some((x) => hits(open, x, 0))) continue;
       d.put(id, u, v, face, o);
+      if (open) taken.push(open);
       const top = TOPS[id];
       if (top) {
         const [out, y, sidew] = top;

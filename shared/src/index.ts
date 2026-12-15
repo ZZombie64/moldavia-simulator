@@ -1,6 +1,7 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
 import type { GroceryId, Pantry } from './market';
+import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
 import { tl, type Txt } from './lang';
@@ -11,6 +12,7 @@ export * from './items';
 export * from './gear';
 export * from './garage';
 export * from './market';
+export * from './carParts';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -69,14 +71,23 @@ export interface CarState {
 /** marce avanti del cambio della macchina della banda */
 export const CAR_GEARS = 4;
 
-export const RADIO_STATIONS = 4;
-/** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
-export const RADIO_NAMES = tl(
-  ['spenta', 'Estrada', 'Folclor', 'Vorbe', '«Hora de la Botanica»', 'cassetta'],
-  { 0: 'off', 5: 'tape' },
-);
+export const RADIO_STATIONS = 5;
 /** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
 export const RADIO_TAPE = RADIO_STATIONS + 1;
+/** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
+export const RADIO_NAMES = tl(
+  [
+    'spenta',
+    'Estrada',
+    'Folclor',
+    'Vorbe',
+    '«Hora de la Botanica»',
+    // il titolo è in inglese anche in italiano (deciso da Phil, 15 dicembre)
+    '«They Killed Gramma Over Her Television»',
+    'cassetta',
+  ],
+  { 0: 'off', [RADIO_TAPE]: 'tape' },
+);
 /** quanto può pesare un file audio */
 export const TAPE_MAX_MB = 20;
 /** id del video da un link di YouTube (watch, youtu.be, shorts, embed) o dall'id nudo; null se non è valido */
@@ -282,10 +293,14 @@ export interface GangState {
   earned?: number;
   /** borse, attrezzi, armi e vestiti comprati da ognuno */
   gear?: Record<string, Gear>;
-  /** vernice della macchina: indice in CAR_PAINTS */
+  /** vernice della macchina: indice in CAR_PAINTS (0 o niente: scassata) */
   carPaint?: number;
   /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */
   pantry?: Record<string, Pantry>;
+  /** false: il materasso è stato tolto dal tetto (niente: c'è) */
+  carMattress?: boolean;
+  /** pezzi della macchina comprati e montati (niente: tutto di serie) */
+  carParts?: CarParts;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -362,7 +377,7 @@ export interface WorldState {
   rmode: Record<string, ResidentState>;
   /** trappole disarmate, "aptId:numero" */
   disarmed: string[];
-  /** posti chiusi già aperti, "aptId:tipo" */
+  /** posti chiusi già aperti, "aptId:tipo"; mobili frugati, "aptId:mN" (N: il mobile nella casa) */
   opened: string[];
   /** chi è steso (o morto) e dove è finito: vedi bodyKey. Gli abitanti storditi stanno in rmode */
   bodies: Record<string, BodyState>;
@@ -544,6 +559,8 @@ export type ClientMessage =
   | { t: 'ko'; apt: string }
   /** ho aperto un posto chiuso (cassaforte, baule…) */
   | { t: 'unlock'; apt: string; secret: SecretKind }
+  /** ho frugato nel mobile numero n dell'appartamento (cassetti, ante: chiunque, a mano) */
+  | { t: 'rummage'; apt: string; n: number }
   /** un passante investito dalla macchina (lo decide chi guida) */
   | { t: 'walker'; i: number; push: Vec3 }
   /** solo dal capo: stato degli agenti e arresti */
@@ -617,6 +634,7 @@ export type ServerMessage =
   | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
   | { t: 'phone'; apt: string; by: string }
   | { t: 'opened'; apt: string; secret: SecretKind; by: string }
+  | { t: 'rummaged'; apt: string; n: number; by: string }
   /** un passante va a terra */
   | { t: 'walker'; i: number; push: Vec3; by: string }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }

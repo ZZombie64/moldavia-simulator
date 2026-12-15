@@ -131,10 +131,13 @@ export function buildBuilding(
 ) {
   if (b.garage) {
     solid(ctx, b.x, 1.25, b.z, b.w, 2.5, b.d, b.color);
-    const nx = b.side === 'e' ? 1 : -1;
-    for (let i = 0; i < 10; i++) {
-      const z = b.z - b.d / 2 + 1.8 + i * 3.6;
-      stampAsset(ctx, 'saracinesca', b.x + nx * (b.w / 2), 0, z, nx > 0 ? 0 : Math.PI, { rnd });
+    const f = faces(b).find((q) => q.side === b.side)!;
+    const yaw = Math.atan2(-f.nz, f.nx);
+    const n = Math.floor(f.len / 3.5);
+    for (let i = 0; i < n; i++) {
+      const t = -f.len / 2 + ((i + 0.5) * f.len) / n;
+      const [x, z] = f.nx ? [b.x + (f.nx * b.w) / 2, b.z + t] : [b.x + t, b.z + (f.nz * b.d) / 2];
+      stampAsset(ctx, 'saracinesca', x, 0, z, yaw, { rnd });
     }
     return;
   }

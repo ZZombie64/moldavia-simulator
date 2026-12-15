@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MARKET, mulberry32 } from '@game/shared';
+import { mulberry32 } from '@game/shared';
 import { stampAsset } from '../../assets';
 import { clayDecal, clayMaterial } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
@@ -7,21 +7,33 @@ import { balconyLook, type ApartmentInfo } from '../apartments/apartment';
 import { buildGarage } from '../garage/interior';
 import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
+import { buildSmall } from './small';
+import { buildMarket } from './market';
+import { MARKET_ID } from '@game/shared';
 import { buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, movedContext, type BuildContext } from '../context';
-import { buildCourtyard } from './courtyards';
-import { buildMarket } from './market';
+import { buildYards } from './courtyards';
 import type { Physics } from '../physics';
-import { BLOCKS, HALF, roadNet, buildingLocal, entrances, layout, openTonight } from './plan';
+import { KIOSK } from './places';
+import {
+  HALF,
+  roadNet,
+  buildingLocal,
+  entrances,
+  faces,
+  layout,
+  openTonight,
+  type Building,
+} from './plan';
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { buildTerrain, createHeight } from './terrain';
 
-// Un pezzo di Ciocana (~320 m) a fine estate: 2x2 isolati di blocchi a pannelli attorno ai cortili,
-// viali d'asfalto con marciapiedi, lampioni al sodio, fili del filobus, garage in fila, giostre,
-// alberi carichi di foglie, macchine parcheggiate. Quasi tutto è chiuso; sei palazzi
-// hanno la scala percorribile e gli appartamenti, e ogni notte se ne aprono tre a caso (setNight). Generato da un seed: tutti vedono la stessa città.
-// La pianta sta in plan.ts; qui si mette insieme tutto: building, streets, courtyards, base.
+// Un pezzo di Ciocana (380 m) a fine estate: palazzi a pannelli, torri, negozi, casette col giardino, un
+// mercato, il fosso con gli orti, strade storte e stradine fra i cortili. Quasi tutto è chiuso; sei palazzi
+// hanno la scala percorribile e gli appartamenti, e ogni notte se ne aprono tre a caso (setNight).
+// Generato da un seme: tutti vedono la stessa città. La pianta sta in pianta.json (la legge plan.ts); qui
+// si mette insieme tutto: terreno, strade, palazzi, cortili, base.
 
 export interface City {
   group: THREE.Group;
@@ -43,14 +55,12 @@ export interface City {
   boardCenter: THREE.Vector3;
   /** davanti all'armadio dei vestiti, nel garage */
   wardrobePoint: THREE.Vector3;
-  /** la testa di Filipp Rotonov, il cassiere dello Sputnik */
+  /** Filipp Rotonov, il cassiere dello Sputnik: lì si guarda per comprare */
   marketPoint: THREE.Vector3;
   /** per la mappa: pianta di palazzi e garage, viali, chiosco */
   plan: {
     half: number;
     roads: RoadNet;
-    /** il centro di ogni cortile */
-    courts: { x: number; z: number }[];
     buildings: {
       /** numero interno, quello degli id degli appartamenti */
       bi: number;
@@ -61,6 +71,9 @@ export interface City {
       /** gradi, positivo = orario visto dall'alto (Building.yaw) */
       yaw: number;
       garage: boolean;
+      /** negozio, edificio speciale o casetta; e come si chiama, se ha un nome */
+      small?: Building['small'];
+      name?: string;
       /** il numero scritto sui muri (0 per i garage) */
       num: number;
       /** ha la scala vera: certe notti si apre */
@@ -70,10 +83,6 @@ export interface City {
       base: boolean;
     }[];
     kiosk: THREE.Vector3;
-    /** lo Sputnik, il minimarket */
-    market: { x: number; z: number; w: number; d: number };
-    /** banchi del mercato (centro e verso del venditore) */
-    stalls: { x: number; z: number; yaw: number }[];
   };
   stairwells: Stairwell[];
   /** apre i palazzi della notte con questo seme e chiude gli altri; true se è cambiato qualcosa */
@@ -92,10 +101,8 @@ export interface City {
 
 export function buildCity(seed: number, phys: Physics): City {
   const rnd = mulberry32(seed);
-  const buildings = layout(rnd);
-  // tutto quello che ha i muri: i palazzi e lo Sputnik (per il terreno piano e per chi ci passa)
-  const footprints = [...buildings, MARKET];
-  const heightAt = createHeight(footprints);
+  const buildings = layout();
+  const heightAt = createHeight(buildings);
   const ctx: BuildContext = {
     clay: new StaticBatch(),
     glow: new StaticBatch(),
@@ -116,8 +123,8 @@ export function buildCity(seed: number, phys: Physics): City {
   };
   const apartments: ApartmentInfo[] = [];
   // il prato non si gonfia come i muri: bucherebbe i pavimenti del piano terra
-  buildTerrain(ctx, inner.clay, heightAt, footprints);
-  buildStreets(ctx, rnd);
+  buildTerrain(ctx, inner.clay, heightAt, buildings);
+  buildStreets(ctx);
   const stairwells: Stairwell[] = [];
   // i palazzi che si possono aprire stanno ognuno per conto suo, in due versioni: aperto (scala e
   // appartamenti) e chiuso (un blocco pieno col portone). setNight sceglie quale si vede
@@ -130,8 +137,15 @@ export function buildCity(seed: number, phys: Physics): City {
     number,
     { inside: BuildContext; shut: BuildContext; door: ReturnType<Physics['box']> }
   >();
+  let marketPoint: THREE.Vector3 | null = null;
   // le versioni aperte e chiuse si tengono per numero interno (bi), non per posto nell'elenco
   buildings.forEach((b) => {
+    // lo Sputnik è l'unico negozio dove si entra: guscio, bancone e cassiere suoi
+    if (b.id === MARKET_ID) {
+      marketPoint = buildMarket(ctx, inner).cashier;
+      return;
+    }
+    if (b.small) return buildSmall(ctx, b, rnd);
     if (b.open === undefined && b.yaw) {
       // girato: si costruisce dritto e centrato in zero, e il contesto lo mette al suo posto
       const turned = movedContext(ctx, b.x, b.z, (-b.yaw * Math.PI) / 180);
@@ -157,31 +171,38 @@ export function buildCity(seed: number, phys: Physics): City {
     wings.set(b.bi, { inside, shut, door: phys.box(ex, 1.15, front - 0.1, 0.65, 1.15, 0.14) });
     ctx.lights.push(...inside.lights);
   });
-  BLOCKS.forEach((cx, i) =>
-    BLOCKS.forEach((cz, j) => buildCourtyard(ctx, cx, cz, i * BLOCKS.length + j, rnd)),
-  );
-
   buildGarage(inner);
-  const market = buildMarket(ctx, inner);
   const inBuilding = (x: number, z: number) =>
-    footprints.some((b) => {
+    buildings.some((b) => {
       const [lx, lz] = buildingLocal(b, x, z);
       return Math.abs(lx) < b.w / 2 + 0.3 && Math.abs(lz) < b.d / 2 + 0.3;
     });
-  const stalls = buildDressing(
-    ctx,
-    mulberry32(seed ^ 0x5eed),
-    inBuilding,
-    (x, z) =>
-      // niente siepi davanti ai portoni dove si entra, né davanti allo Sputnik (la porta è a nord)
-      stairwells.some((s) => Math.abs(x - s.x) < 3 && z > s.z && z < s.z + s.fz + 9) ||
-      (Math.abs(x - MARKET.x) < MARKET.w / 2 + 1.5 &&
-        z < MARKET.z &&
-        z > MARKET.z - MARKET.d / 2 - 9),
+  buildYards(ctx, buildings, inBuilding, rnd);
+  // davanti ai negozi, agli edifici speciali e a ogni portone niente siepi
+  const doorways = buildings.flatMap((b) => {
+    if (b.garage) return [];
+    const f = faces(b).find((q) => q.side === b.side)!;
+    const a = ((b.yaw ?? 0) * Math.PI) / 180;
+    const doors = b.small ? [0] : entrances(f.len);
+    return doors.map((t) => {
+      const lx = f.nx ? (f.nx * b.w) / 2 : t,
+        lz = f.nx ? t : (f.nz * b.d) / 2;
+      const turn = (x: number, z: number) => [
+        x * Math.cos(a) - z * Math.sin(a),
+        x * Math.sin(a) + z * Math.cos(a),
+      ];
+      const [x, z] = turn(lx, lz);
+      const [nx, nz] = turn(f.nx, f.nz);
+      return { x: b.x + x!, z: b.z + z!, nx: nx!, nz: nz!, half: b.small ? f.len / 2 : 2.5 };
+    });
+  });
+  buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
+    doorways.some((d) => {
+      const out = (x - d.x) * d.nx + (z - d.z) * d.nz;
+      const side = Math.abs((z - d.z) * d.nx - (x - d.x) * d.nz);
+      return out > -1 && out < 14 && side < d.half;
+    }),
   );
-
-  // chiosco aperto tutta la notte all'incrocio
-  stampAsset(ctx, 'chiosco', -11, 0, 11, -Math.PI / 2);
 
   const group = new THREE.Group();
   group.add(ctx.clay.build(clayMaterial({ vertexColors: true, amp: 0.03, freq: 1.2 })));
@@ -216,6 +237,8 @@ export function buildCity(seed: number, phys: Physics): City {
     d: b.d,
     yaw: b.yaw ?? 0,
     garage: !!b.garage,
+    small: b.small,
+    name: b.name,
     num: b.num,
     canOpen: b.open !== undefined,
     open: false,
@@ -254,15 +277,12 @@ export function buildCity(seed: number, phys: Physics): City {
     shopPoint: toWorld(...POINTS.shop),
     boardCenter: toWorld(...POINTS.boardCenter),
     wardrobePoint: toWorld(...POINTS.wardrobe),
-    marketPoint: market.cashier,
+    marketPoint: marketPoint!,
     plan: {
       half: HALF,
       roads: roadNet,
-      courts: BLOCKS.flatMap((x) => BLOCKS.map((z) => ({ x, z }))),
       buildings: planBuildings,
-      kiosk: new THREE.Vector3(-11, 0, 11),
-      market: MARKET,
-      stalls,
+      kiosk: new THREE.Vector3(KIOSK[0], 0, KIOSK[1]),
     },
     stairwells,
     setNight,

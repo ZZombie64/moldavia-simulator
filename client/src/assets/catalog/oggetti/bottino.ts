@@ -187,6 +187,9 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
   }
 }
 
+/** gli oggetti rifatti in Blender: il loro caso in `parts` resta, ma non si usa più */
+const BLENDER = new Set<ItemKind>(['pelliccia', 'samovar']);
+
 export const BOTTINO = defineAssets(
   (Object.keys(ITEMS) as ItemKind[]).map((kind) => ({
     id: `bottino-${kind}`,
@@ -194,6 +197,8 @@ export const BOTTINO = defineAssets(
     cat: 'bottino' as const,
     variants: kind === 'tappeto' || kind === 'pelliccia' ? ['in-mano', 'in-posto'] : undefined,
     build(k) {
+      // questi sono fatti in Blender (blender/bottino-<oggetto>/), con le stesse misure di prima
+      if (BLENDER.has(kind)) return k.model(`bottino-${kind}`);
       for (const [shape, color, p, s, r, lit] of parts(kind, k.variant === 'in-posto'))
         k.part(shape, ...p, ...s, color, { rot: r, layer: lit ? 'glow' : 'clay' });
     },

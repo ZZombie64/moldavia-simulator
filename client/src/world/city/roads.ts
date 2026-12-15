@@ -11,6 +11,10 @@ export interface Road {
   w: number;
   walk: number;
   trolley?: boolean;
+  /** di terra battuta invece che d'asfalto */
+  dirt?: boolean;
+  /** stradina: porta ai portoni, ci si va piano e il traffico di passaggio la evita */
+  lane?: boolean;
 }
 
 /** Un punto su una strada e la direzione in cui va lì. */
@@ -67,17 +71,24 @@ export class Line {
 
   /** Il punto della linea più vicino: a che metro, quanto dista e da che parte sta (1 = destra). */
   nearest(x: number, z: number) {
-    let best = { s: 0, d: Infinity, side: 1 as 1 | -1 };
-    this.dir.forEach(([dx, dz], i) => {
+    // si chiama centinaia di migliaia di volte mentre si costruisce la città: niente oggetti nel giro
+    let at = 0,
+      along = 0,
+      d2 = Infinity;
+    for (let i = 0; i < this.dir.length; i++) {
       const [ax, az] = this.p[i]!;
+      const [dx, dz] = this.dir[i]!;
       const l = this.from[i + 1]! - this.from[i]!;
       const t = Math.max(0, Math.min(l, (x - ax) * dx + (z - az) * dz));
       const ox = x - ax - dx * t,
         oz = z - az - dz * t;
-      const d = Math.hypot(ox, oz);
-      if (d < best.d) best = { s: this.from[i]! + t, d, side: oz * dx - ox * dz < 0 ? -1 : 1 };
-    });
-    return best;
+      const d = ox * ox + oz * oz;
+      if (d < d2) ((d2 = d), (at = i), (along = t));
+    }
+    const [ax, az] = this.p[at]!;
+    const [dx, dz] = this.dir[at]!;
+    const side: 1 | -1 = (z - az) * dx - (x - ax) * dz < 0 ? -1 : 1;
+    return { s: this.from[at]! + along, d: Math.sqrt(d2), side };
   }
 
   /** il pezzo fra due metri; con a > b è percorso al contrario */
@@ -123,6 +134,7 @@ export function rounded(p: P2[], radius: number): P2[] {
 
 /** raggio con cui si arrotondano le strade, e le svolte di chi passa da una all'altra */
 const ROAD_RADIUS = 14;
+const LANE_RADIUS = 5;
 const TURN_RADIUS = 7;
 
 export interface Junction {
@@ -142,7 +154,24 @@ export class RoadNet {
     readonly roads: Road[],
     private readonly half: number,
   ) {
-    this.lines = roads.map((r) => new Line(rounded(r.p, ROAD_RADIUS)));
+    const radius = (r: Road) => (r.lane ? LANE_RADIUS : ROAD_RADIUS);
+    const first = roads.map((r) => new Line(rounded(r.p, radius(r))));
+    const sharp = roads.map((r) => new Line(r.p));
+    /** chi finisce su una curva di un'altra strada si sposta con lei: arrotondata, passa più in dentro */
+    const snap = (q: P2, i: number): P2 => {
+      const h = sharp.findIndex((l, j) => {
+        if (j === i) return false;
+        const n = l.nearest(...q);
+        return n.d < 0.6 && n.s > 0.6 && n.s < l.len - 0.6;
+      });
+      if (h < 0) return q;
+      const at = first[h]!.at(first[h]!.nearest(...q).s);
+      return [at.x, at.z];
+    };
+    this.lines = roads.map((r, i) => {
+      const p = [snap(r.p[0]!, i), ...r.p.slice(1, -1), snap(r.p[r.p.length - 1]!, i)];
+      return new Line(rounded(p, radius(r)));
+    });
     this.boxes = this.lines.map(({ p }) => {
       const xs = p.map((q) => q[0]),
         zs = p.map((q) => q[1]);
@@ -189,6 +218,12 @@ export class RoadNet {
       if (!c.arms.some((o) => o.road === road)) c.arms.push({ road, s });
   }
 
+  /** La strada `i` può essere entro `r` metri da qui? Svelto: guarda solo il rettangolo che la contiene. */
+  near(i: number, x: number, z: number, r: number) {
+    const [x0, x1, z0, z1] = this.boxes[i]!;
+    return x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r;
+  }
+
   /** La strada più vicina. */
   nearest(x: number, z: number) {
     let best = { road: 0, s: 0, d: Infinity, side: 1 as 1 | -1 };
@@ -199,18 +234,33 @@ export class RoadNet {
     return best;
   }
 
-  /** Metri dal bordo esterno del marciapiede più vicino (negativo: sulla strada). Oltre `far` non conta. */
-  fromEdge(x: number, z: number, far = Infinity) {
+  /**
+   * Metri dal bordo esterno del marciapiede più vicino (negativo: sulla strada). Oltre `far` non conta.
+   * `verge`: quanto allargare le strade col marciapiede, per chi vuole una fascia attorno.
+   */
+  fromEdge(x: number, z: number, far = Infinity, verge = 0) {
     let best = far;
     this.lines.forEach((l, i) => {
       const { w, walk } = this.roads[i]!;
-      const r = w / 2 + walk;
-      const [x0, x1, z0, z1] = this.boxes[i]!;
-      const m = best + r;
-      if (x < x0 - m || x > x1 + m || z < z0 - m || z > z1 + m) return;
+      const r = w / 2 + walk + (walk ? verge : 0);
+      if (!this.near(i, x, z, best + r)) return;
       best = Math.min(best, l.nearest(x, z).d - r);
     });
     return best;
+  }
+
+  /** Su cosa si è: la carreggiata, una stradina, un marciapiede o niente di tutto questo. */
+  surface(x: number, z: number): 'road' | 'lane' | 'walk' | null {
+    let out: 'lane' | 'walk' | null = null;
+    for (let i = 0; i < this.lines.length; i++) {
+      const { w, walk, lane } = this.roads[i]!;
+      if (!this.near(i, x, z, w / 2 + walk + 0.5)) continue;
+      const d = this.lines[i]!.nearest(x, z).d - w / 2;
+      if (d < 0.3 && !lane) return 'road';
+      if (d < 0.5 && lane) out = 'lane';
+      else if (d < walk + 0.3) out ??= 'walk';
+    }
+    return out;
   }
 
   /** Dove si accosta per andare in (x, z): sulla strada più vicina, dalla sua parte. */
@@ -273,8 +323,11 @@ export class RoadNet {
     return out;
   }
 
-  /** La strada più breve fra due punti della rete (capi o incroci), già arrotondata alle svolte. */
-  route(from: P2, to: P2): Line {
+  /**
+   * La strada più breve che tocca in ordine questi punti della rete (capi o incroci), già arrotondata
+   * alle svolte. Le stradine si prendono solo se non c'è altro.
+   */
+  route(...at: P2[]): Line {
     const stops = this.lines.map((l, road) =>
       [
         ...new Set([
@@ -316,31 +369,35 @@ export class RoadNet {
             : best,
         0,
       );
-    const [start, goal] = [closest(from), closest(to)];
-    const dist = nodes.map((_, i) => (i === start ? 0 : Infinity));
-    const via: ((typeof edges)[number] | undefined)[] = [];
-    // poche decine di incroci: basta ripassare gli archi finché qualcosa migliora
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const e of edges) {
-        const d = dist[e.u]! + Math.abs(e.b - e.a);
-        if (d < dist[e.v]! - 1e-6) {
-          dist[e.v] = d;
-          via[e.v] = e;
-          changed = true;
+    const pts: P2[] = [];
+    for (let leg = 1; leg < at.length; leg++) {
+      const [start, goal] = [closest(at[leg - 1]!), closest(at[leg]!)];
+      const dist = nodes.map((_, i) => (i === start ? 0 : Infinity));
+      const via: ((typeof edges)[number] | undefined)[] = [];
+      // poche decine di incroci: basta ripassare gli archi finché qualcosa migliora
+      for (let changed = true; changed;) {
+        changed = false;
+        for (const e of edges) {
+          const d = dist[e.u]! + Math.abs(e.b - e.a) * (this.roads[e.road]!.lane ? 6 : 1);
+          if (d < dist[e.v]! - 1e-6) {
+            dist[e.v] = d;
+            via[e.v] = e;
+            changed = true;
+          }
         }
       }
-    }
-    if (!via[goal]) throw new Error(`nessuna strada da ${from} a ${to}`);
-    const pts: P2[] = [nodes[goal]!];
-    for (let n = goal; n !== start; n = via[n]!.u) {
-      const e = via[n]!;
-      // attorno agli incroci conta solo il centro: la svolta la disegna rounded
-      const ends = [nodes[e.u]!, nodes[e.v]!];
-      const mid = this.lines[e.road]!.slice(e.a, e.b).filter((p) =>
-        ends.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > TURN_RADIUS * 1.5),
-      );
-      pts.unshift(nodes[e.u]!, ...mid);
+      if (!via[goal]) throw new Error(`nessuna strada da ${at[leg - 1]} a ${at[leg]}`);
+      const part: P2[] = [nodes[goal]!];
+      for (let n = goal; n !== start; n = via[n]!.u) {
+        const e = via[n]!;
+        // attorno agli incroci conta solo il centro: la svolta la disegna rounded
+        const ends = [nodes[e.u]!, nodes[e.v]!];
+        const mid = this.lines[e.road]!.slice(e.a, e.b).filter((p) =>
+          ends.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > TURN_RADIUS * 1.5),
+        );
+        part.unshift(nodes[e.u]!, ...mid);
+      }
+      pts.push(...(leg > 1 ? part.slice(1) : part));
     }
     return new Line(rounded(pts, TURN_RADIUS));
   }

@@ -60,7 +60,7 @@ export const trilocale: Plan = {
     cassaforte: { at: [6.5, -4.35], face: 'u-' },
     baule: { at: [6.49, -0.45], face: 'u-' },
     vetrina: { at: [2.95, 1.79], face: 'v+' },
-    tubi: { at: [1.98, -1.27], face: 'u-' },
+    tubi: { at: [1.98, -1.26], face: 'u-' },
   },
   hide: { at: [5.48, -5.42], face: 'v+' },
   phone: { at: [5.6, 1.435], face: 'v-' },
@@ -85,7 +85,7 @@ export const trilocale: Plan = {
     d.put('lampadario', 4.6, 3.3, 'v+', undefined, 2.55);
     d.lampada(3.3, 0.8, 0.3);
     // bagno
-    d.put('vasca', 1.15, -1.98, 'v+');
+    d.put('vasca', 1.1, -1.93, 'v+');
     d.put('scaldabagno', 0.49, -1.9, 'u+');
     d.put('water', 0.5, -1.05, 'u+');
     d.put('lavandino', 1.74, -0.62, 'u-');
@@ -165,9 +165,9 @@ export const trenino: Plan = {
       d.put('sedia', u, 4.55, 'v-', d.legno);
       d.put('sedia', u, 3.15, 'v+', d.legno);
     }
-    cucina(d, 6.43, 3.75, 4.6, 'u-');
-    d.put('frigo', 6.4, 3.05, 'u-');
-    d.spot(6.4, 1.72, 3.05, 'surface', 'u-');
+    cucina(d, 6.43, 3.94, 4.79, 'u-');
+    d.put('frigo', 6.44, 3.3, 'u-');
+    d.spot(6.44, 1.72, 3.3, 'surface', 'u-');
     d.lampada(3.6, 3.9, 0.4);
     // soggiorno
     d.put('tappeto', 2.4, 0.9, 'u+', d.tappeto());
@@ -192,7 +192,7 @@ export const trenino: Plan = {
     d.spot(3.2, 0.9, -2.06, 'surface', 'v-');
     d.lampada(2.4, -3.2, 0.2);
     // bagno
-    d.put('vasca', 5.75, -5.38, 'v+');
+    d.put('vasca', 5.75, -5.34, 'v+');
     d.put('water', 6.48, -4.2, 'u-');
     d.put('lavandino', 6.45, -3.2, 'u-');
     d.put('lavatrice', 6.43, -2.12, 'u-');

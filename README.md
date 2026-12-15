@@ -3,6 +3,24 @@
 Gioco co-op 3D in prima persona, ambientato a Chișinău negli anni '90, che gira come **Discord Activity** (app web dentro un iframe di Discord).
 Genere: furti in banda co-op, caotico e comico. Progetto originale: nomi, mondo e asset sono nostri.
 
+## Il gioco è online
+
+Il gioco è sempre acceso: su Discord si apre da un canale vocale → Activities → Moldavia Simulator, anche quando il PC
+di Phil è spento. Il server gira su Fly.io (`moldavia-simulator.fly.dev`), i dettagli sono in `docs/fly.md`.
+
+**Quello che va su `main` va live da solo.** Dopo ogni merge una GitHub Action ricostruisce il gioco e lo pubblica in
+un paio di minuti; se qualcuno sta giocando aspetta che le stanze si svuotino. Nessuno deve più riavviare niente a mano.
+
+Come si lavora:
+
+1. Lavori sul tuo ramo e apri una pull request verso `main`.
+2. Prima del merge provi: `npm run typecheck`, `npm run build` e il gioco in locale (`npm run dev`, meglio con due
+   schede); `npm run piante` se hai toccato piante o arredo. Sulla PR GitHub controlla da solo che il gioco si
+   costruisca (il controllo «build»).
+3. Se è tutto a posto, fai pure il merge: il tuo aggiornamento va online da solo.
+4. Se dopo il merge qualcosa si rompe, sistemalo con una nuova PR (o annulla il merge con «Revert» su GitHub): anche la
+   correzione va online da sola. Stato e log: GitHub → Actions → «Pubblica su Fly.io».
+
 ## Struttura
 
 | Cartella  | Cosa contiene                                                                                              |
@@ -29,6 +47,9 @@ Apri più schede per simulare più giocatori; `?name=Pippo&room=test` per scegli
 La modalità mock è accettata dal server solo con `ALLOW_MOCK_AUTH=true`.
 
 ## Metterlo su Discord
+
+Il gioco vero gira sempre acceso su Fly.io e si aggiorna da solo a ogni merge su `main`: vedi `docs/fly.md`. I passi
+qui sotto servono per provarlo su Discord dal proprio PC.
 
 1. [Developer Portal](https://discord.com/developers/applications) → New Application, nome «Moldavia Simulator».
 2. **OAuth2**: copia Client ID e Client Secret in `.env` (`VITE_DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`) e

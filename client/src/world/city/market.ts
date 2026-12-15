@@ -4,7 +4,8 @@ import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { PALETTE, addLight, solid, type BuildContext } from '../context';
 
-// Lo Sputnik, il minimarket sul viale davanti al palazzo 7 (misure e posto in shared/src/market.ts):
+// Lo Sputnik, il minimarket sul viale accanto al palazzo della banda (posto in pianta.json e
+// shared/src/market.ts):
 // un padiglione basso di mattoni intonacati, porta e due vetrine sul marciapiede, la tenda rossa e
 // l'insegna sul tetto. Dentro: scaffali, frighi, cassette e il bancone con Filipp Rotonov.
 // Il guscio si costruisce qui come i palazzi; tutto il resto viene dal catalogo.

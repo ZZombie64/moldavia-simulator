@@ -8,12 +8,16 @@ import { C, defineAssets, type Kit } from '../../kit';
 export const BAGS = {
   tasca: { w: 0.3, d: 0.26, h: 0.16 },
   'tasca-interna': { w: 0.18, d: 0.4, h: 0.14 },
-  sacco: { w: 0.56, d: 0.4, h: 0.3 },
-  borsone: { w: 0.86, d: 0.5, h: 0.34 },
-  sacchetto: { w: 0.42, d: 0.3, h: 0.24 },
-  carrello: { w: 0.72, d: 0.46, h: 0.4 },
-  zaino: { w: 0.5, d: 0.36, h: 0.36 },
-  astuccio: { w: 0.42, d: 0.14, h: 0.1 },
+  // le borse sono un quinto più strette e un po' più basse di prima (c'era troppo spazio); il pezzo più lungo
+  // (0,42 m, il videoregistratore: le misure sono size in shared/src/items.ts) ci sta ancora in sacco, borsone,
+  // carrello e zaino (di traverso), quelli fino a 0,30 anche nel sacchetto
+  sacco: { w: 0.45, d: 0.32, h: 0.26 },
+  // il borsone un filo più piccolo ancora (Phil, 15 dicembre)
+  borsone: { w: 0.65, d: 0.38, h: 0.28 },
+  sacchetto: { w: 0.34, d: 0.24, h: 0.2 },
+  carrello: { w: 0.58, d: 0.37, h: 0.34 },
+  zaino: { w: 0.4, d: 0.29, h: 0.31 },
+  astuccio: { w: 0.34, d: 0.12, h: 0.09 },
 } as const;
 export type BagLook = keyof typeof BAGS;
 

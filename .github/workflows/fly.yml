@@ -1,0 +1,43 @@
+# A ogni merge su main il gioco su Fly.io si aggiorna da solo (docs/fly.md). Sulle pull request si prova solo che
+# l'immagine si costruisca (su Linux, come su Fly).
+name: Pubblica su Fly.io
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: fly-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg VITE_DISCORD_CLIENT_ID=1581345252462305382 -t moldavia .
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - if: env.FLY_API_TOKEN == ''
+        run: echo 'Manca FLY_API_TOKEN nei secret del repo (docs/fly.md, passo 4), niente pubblicazione.'
+      - if: env.FLY_API_TOKEN != ''
+        uses: actions/checkout@v4
+      # se qualcuno sta giocando si aspetta che le stanze si svuotino (al massimo 2 ore), per non buttarli fuori
+      - name: Aspetta che nessuno stia giocando
+        if: env.FLY_API_TOKEN != ''
+        run: |
+          for i in $(seq 1 120); do
+            rooms=$(curl -s -m 10 https://moldavia-simulator.fly.dev/api/health | sed -n 's/.*"rooms":\([0-9]*\).*/\1/p')
+            if [ -z "$rooms" ] || [ "$rooms" = "0" ]; then echo "stanze: ${rooms:-?}, si pubblica"; exit 0; fi
+            echo "stanze aperte: $rooms, riprovo fra un minuto"; sleep 60
+          done
+          echo "dopo 2 ore c'è ancora gente: si pubblica lo stesso"
+      - if: env.FLY_API_TOKEN != ''
+        uses: superfly/flyctl-actions/setup-flyctl@master
+      # una macchina sola: stanze in memoria e salvataggi su un solo disco
+      - if: env.FLY_API_TOKEN != ''
+        run: flyctl deploy --remote-only --ha=false

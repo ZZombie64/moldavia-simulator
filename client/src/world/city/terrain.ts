@@ -1,33 +1,38 @@
 import * as THREE from 'three';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
-import { BLOCKS, DIRT, GRASS, HALF, buildingLocal, roadNet, type Building } from './plan';
+import type { RGB } from '../../render/clay';
+import { BRIDGES } from './places';
+import {
+  DIRT,
+  DITCH,
+  GRASS,
+  HALF,
+  PATHS,
+  PIPES,
+  PLACES,
+  buildingLocal,
+  roadNet,
+  type Building,
+} from './plan';
 
-/** quello che del palazzo conta per il terreno: dove sta e quanto è grande (anche lo Sputnik) */
-export type Footprint = Pick<Building, 'x' | 'z' | 'w' | 'd' | 'yaw'>;
-
-// Il terreno: piatto dove serve (viali, marciapiedi, palazzi, vialetti, giostre, parcheggi), mosso
-// dappertutto altrove. Ogni cortile ha due angoli arredati su un terrapieno o in una conca, il prato fa
-// le sue gobbe e oltre i viali di fuori c'è una scarpata che chiude il quartiere. Solo una formula:
-// uguale per tutti, e la stessa per quello che si vede, per la fisica e per chi cammina.
+// Il terreno: piatto dove serve (strade, marciapiedi, palazzi, piazze e cortili), mosso dappertutto
+// altrove. A sud c'è il fosso, e attorno al quartiere una scarpata mai uguale. Solo una formula: la stessa
+// per quello che si vede, per la fisica e per chi cammina, e uguale per tutti.
 
 /** larghezza dei raccordi fra piatto e mosso (m) */
 const BLEND = 6;
-/** quanto resta piatto oltre il marciapiede: siepe, banchi del mercato */
-const ROADSIDE = 3.3;
-/** quota dei due angoli arredati [nord-ovest, sud-est] di ogni isolato, nell'ordine di THEMES */
-const PADS: [number, number][] = [
-  [1.5, -1],
-  [0.6, 1.2],
-  [-0.8, 1.2],
-  [0.9, 1.4],
-];
-/** mezze misure e centro delle piazzole, relativi all'isolato */
-const NW_PAD = { x: -24, z: -25, hx: 9, hz: 7 };
-const SE_PAD = { x: 24, z: 25, hx: 10, hz: 8 };
-/** piazzale davanti al garage (nel mondo) */
+/** quanto resta piatto oltre una stradina, e quanto in più oltre il marciapiede (siepi, banchi) */
+const LANESIDE = 0.8;
+const VERGE = 2.5;
+/** piazzale davanti al garage: da lì entra ed esce la macchina della banda */
 const YARD = { x: -89, z: 35, hx: 21, hz: 3.6 };
-const GARDEN = { x: 20, z: -22, hx: 2.6, hz: 2.6 };
+/** il fosso: quanto è profondo, mezza larghezza del fondo e della sponda */
+const DITCH_DEPTH = 1.5;
+const DITCH_BED = 1.6;
+const DITCH_BANK = 4;
+/** quota dell'acqua */
+export const WATER = -1.15;
 
 const smooth = (t: number) => {
   const k = Math.max(0, Math.min(1, t));
@@ -39,51 +44,72 @@ const away = (x: number, z: number, cx: number, cz: number, hx: number, hz: numb
 
 export type HeightAt = (x: number, z: number) => number;
 
-export function createHeight(buildings: readonly Footprint[]): HeightAt {
+export function createHeight(buildings: Building[]): HeightAt {
+  // attorno ai palazzi: oltre questo raggio dal centro non contano
+  const around = buildings.map((b) => ({ b, r: Math.hypot(b.w, b.d) / 2 + 9 }));
   return (x, z) => {
-    const ax = Math.abs(x),
-      az = Math.abs(z);
-    let flat = smooth((roadNet.fromEdge(x, z, ROADSIDE + BLEND) - ROADSIDE) / BLEND);
+    let flat = smooth((roadNet.fromEdge(x, z, LANESIDE + BLEND, VERGE) - LANESIDE) / BLEND);
     if (flat === 0) return 0;
-    // l'ultima fascia, venti metri: la scarpata
-    const rim = HALF - Math.max(ax, az);
-    if (rim < 20) return flat * 2.4 * smooth((11 - rim) / 11);
-    // l'incrocio grande col mercato, il chiosco e le angurie
-    flat *= smooth((Math.hypot(x, z) - 23) / BLEND);
-    for (const b of buildings) {
+    for (const { b, r } of around) {
+      if (Math.abs(x - b.x) > r || Math.abs(z - b.z) > r) continue;
       // davanti alle facciate tre metri in piano: ingressi, panchine, aiuole
       const [lx, lz] = buildingLocal(b, x, z);
       flat *= smooth((away(lx, lz, 0, 0, b.w / 2 + 2.5, b.d / 2 + 2.5) - 0.2) / 5);
       if (flat === 0) return 0;
     }
-    const i = x < 0 ? 0 : 1,
-      j = z < 0 ? 0 : 1;
-    const lx = x - BLOCKS[i]!,
-      lz = z - BLOCKS[j]!;
-    // vialetti (fino a dove arrivano), giostre, cassonetti e macchine del cortile
-    flat *= smooth(away(lx, lz, 0, 0, 3.6, 43) / BLEND);
-    flat *= smooth(away(lx, lz, 0, 0, 45, 3.6) / BLEND);
-    flat *= smooth((Math.hypot(lx, lz) - 18.5) / BLEND);
-    flat *= smooth(away(lx, lz, -18, 20.5, 8.5, 4.5) / BLEND);
-    // il piazzale davanti alla base, fino al vialetto: da lì entra ed esce la macchina
     flat *= smooth(away(x, z, YARD.x, YARD.z, YARD.hx, YARD.hz) / BLEND);
+    for (const p of PLACES)
+      if (p.kind !== 'alberi') flat *= smooth(away(x, z, p.x, p.z, p.w / 2, p.d / 2) / BLEND);
+    // i tubi del riscaldamento corrono in piano
+    flat *= smooth((PIPES.nearest(x, z).d - 1.5) / BLEND);
     if (flat === 0) return 0;
     // gobbe larghe del prato, più spesso in su che in giù
     const n =
       Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13 - 0.7) +
       0.6 * Math.sin(x * 0.07 - z * 0.09 + 2.1);
-    let h = 0.55 + n * 1.15;
-    // le piazzole: piane alla loro quota
-    const [nw, se] = PADS[(i * BLOCKS.length + j) % PADS.length]!;
-    for (const [p, q] of [
-      [NW_PAD, nw],
-      [SE_PAD, se],
-      [GARDEN, 0.7],
-    ] as const) {
-      const k = smooth(away(lx, lz, p.x, p.z, p.hx, p.hz) / BLEND);
-      h = q + (h - q) * k;
+    let h = 0.45 + n * 0.95;
+    // la scarpata che chiude il quartiere: alta da una parte, appena accennata dall'altra
+    const rim = HALF - Math.max(Math.abs(x), Math.abs(z));
+    if (rim < 14) {
+      const top = 2.6 + 1.1 * Math.sin(x * 0.045 + 0.8) * Math.cos(z * 0.05 + 2);
+      h += (top - h) * smooth((14 - rim) / 12);
     }
+    // il fosso; dove passa una strada resta il terrapieno
+    let near = DITCH.nearest(x, z).d;
+    if (near < 14)
+      // alle passerelle il fosso si stringe, e le due rive sono in piano
+      for (const b of BRIDGES) {
+        const d = Math.hypot(x - b.x, z - b.z);
+        near += 2.6 * (1 - smooth((d - 4) / 5));
+        h *= smooth((d - 5) / 4);
+      }
+    const bank = smooth((DITCH_BED + DITCH_BANK - near) / DITCH_BANK);
+    h += (-DITCH_DEPTH - h) * bank;
     return h * flat;
+  };
+}
+
+/** Quanto è consumata l'erba, da 0 (prato) a 1 (terra nuda): sentieri, cortili, campi, portoni. */
+function createWear(buildings: Building[]) {
+  return (x: number, z: number) => {
+    let k = 0;
+    for (const p of PATHS) k = Math.max(k, smooth((2 - p.nearest(x, z).d) / 1.6) * 0.9);
+    // a chiazze: dove giocano e dove si siede la gente
+    const spots = 0.5 + 0.5 * Math.sin(x * 0.43 + 1.7) * Math.sin(z * 0.39 + x * 0.12);
+    for (const p of PLACES) {
+      if (p.kind === 'alberi') continue;
+      const inside = 1 - smooth(away(x, z, p.x, p.z, p.w / 2 - 4, p.d / 2 - 4) / 6);
+      k = Math.max(k, inside * (p.kind === 'cantiere' ? 0.95 : p.kind === 'cortile' ? spots : 0.4));
+    }
+    for (const b of buildings) {
+      if (Math.abs(x - b.x) > 45 || Math.abs(z - b.z) > 45) continue;
+      const [lx, lz] = buildingLocal(b, x, z);
+      const d = away(lx, lz, 0, 0, b.w / 2, b.d / 2);
+      k = Math.max(k, (1 - smooth(d / 4)) * 0.75 * spots);
+    }
+    // le sponde del fosso
+    k = Math.max(k, smooth((5 - DITCH.nearest(x, z).d) / 3) * 0.6);
+    return k;
   };
 }
 
@@ -94,9 +120,10 @@ export function buildTerrain(
   ctx: BuildContext,
   batch: StaticBatch,
   heightAt: HeightAt,
-  buildings: readonly Footprint[],
+  buildings: Building[],
 ) {
   const N = (HALF * 2) / CELL;
+  const wear = createWear(buildings);
   const { RAPIER, world } = ctx.phys;
   const at = (k: number) => -HALF + k * CELL;
   const inside = (x: number, z: number) =>
@@ -104,10 +131,11 @@ export function buildTerrain(
       const [lx, lz] = buildingLocal(b, x, z);
       return Math.abs(lx) < b.w / 2 && Math.abs(lz) < b.d / 2;
     });
-  // --- quello che si vede: riquadri di 32 m, normali dalla formula
-  const T = 16;
+  // --- quello che si vede: riquadri di 38 m (dieci per lato), normali dalla formula
+  const T = 19;
   const e = 0.4;
   const up = new THREE.Vector3();
+  if (N % T) throw new Error(`il terreno (${N} celle) non si divide in riquadri da ${T}`);
   for (let tj = 0; tj < N; tj += T)
     for (let ti = 0; ti < N; ti += T) {
       const ox = at(ti) + (T * CELL) / 2,
@@ -132,7 +160,7 @@ export function buildTerrain(
           nor.push(up.x, up.y, up.z);
           uv.push(i / T, j / T);
           // dove è ripido spunta la terra; in cima l'erba è più bruciata dal sole
-          const bare = smooth((1 - up.y - 0.012) / 0.05) * 0.55;
+          const bare = Math.max(smooth((1 - up.y - 0.012) / 0.05) * 0.55, wear(x, z));
           const dry = Math.max(0, Math.min(1, y / 2.5)) * 0.14;
           for (let c = 0; c < 3; c++)
             col.push(
@@ -151,6 +179,14 @@ export function buildTerrain(
       batch.add(g, new THREE.Matrix4().makeTranslation(ox, 0, oz), new Float32Array(col));
       g.dispose();
     }
+  // --- l'acqua del fosso: una striscia piana sul fondo, interrotta dove passa la strada
+  const WATER_COLOR: RGB = [0.2, 0.27, 0.24];
+  for (let s = 0; s < DITCH.len; s += 3) {
+    const q = DITCH.at(s + 1.5);
+    if (heightAt(q.x, q.z) > WATER) continue;
+    const yaw = Math.atan2(-q.dz, q.dx);
+    batch.box(q.x, WATER - 0.02, q.z, 3.4, 0.04, 4.6, WATER_COLOR, [0, yaw, 0]);
+  }
   // --- quello che si calpesta: lastre spesse dove è piano, la rete dei triangoli dove è mosso
   const index = new Map<number, number>();
   const verts: number[] = [],
@@ -167,30 +203,54 @@ export function buildTerrain(
   };
   const bumpy = (i: number, j: number) =>
     [0, 1].some((a) => [0, 1].some((b) => Math.abs(heightAt(at(i + a), at(j + b))) > 0.002));
-  for (let j = 0; j < N; j++) {
-    // le celle piane della riga si fondono in lastre lunghe
-    let from = -1;
-    for (let i = 0; i <= N; i++) {
-      const flat = i < N && !bumpy(i, j);
-      if (flat && from < 0) from = i;
-      if (!flat && from >= 0) {
-        ctx.phys.box(
-          (at(from) + at(i)) / 2,
-          -0.5,
-          at(j) + CELL / 2,
-          ((i - from) * CELL) / 2,
-          0.5,
-          CELL / 2,
-        );
-        from = -1;
+  // le celle piane si fondono in lastre più grandi che si può: ogni lastra in più pesa a ogni passo
+  // di fisica. Possono passare anche sotto le celle rialzate, dove si cammina sulla rete.
+  // 0 = sotto la strada (il fosso), 1 = rialzata, 2 = piana
+  const flat = new Uint8Array(N * N);
+  let left = 0;
+  const low = (i: number, j: number) =>
+    [0, 1].some((a) => [0, 1].some((b) => heightAt(at(i + a), at(j + b)) < -0.002));
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      if (!bumpy(i, j)) {
+        flat[j * N + i] = 2;
+        left++;
+        continue;
       }
-      if (flat || i === N) continue;
+      if (!low(i, j)) flat[j * N + i] = 1;
       const a = vertex(i, j),
         b = vertex(i + 1, j),
         c = vertex(i, j + 1),
         d = vertex(i + 1, j + 1);
       tris.push(a, c, b, b, c, d);
     }
+  while (left > 0) {
+    // la più grande fra quelle rimaste (rettangolo massimo sotto l'istogramma delle colonne)
+    let best = { area: 0, i: 0, j: 0, w: 0, h: 0 };
+    const up = new Uint16Array(N);
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) up[i] = flat[j * N + i] ? up[i]! + 1 : 0;
+      for (let i = 0; i < N; i++)
+        for (let k = i, h = up[i]!; k < N && (h = Math.min(h, up[k]!)) > 0; k++)
+          if (h * (k - i + 1) > best.area)
+            best = { area: h * (k - i + 1), i, j: j - h + 1, w: k - i + 1, h };
+    }
+    const { i, j, w, h } = best;
+    let piane = 0;
+    for (let a = j; a < j + h; a++) {
+      for (let b = i; b < i + w; b++) if (flat[a * N + b] === 2) piane++;
+      flat.fill(0, a * N + i, a * N + i + w);
+    }
+    if (!piane) continue;
+    left -= piane;
+    ctx.phys.box(
+      at(i) + (w * CELL) / 2,
+      -0.5,
+      at(j) + (h * CELL) / 2,
+      (w * CELL) / 2,
+      0.5,
+      (h * CELL) / 2,
+    );
   }
   world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(tris)));
   // rete di sicurezza sotto, e un muro invisibile in cima alla scarpata: oltre non c'è niente

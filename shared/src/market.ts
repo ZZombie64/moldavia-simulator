@@ -1,16 +1,19 @@
 import { tl } from './lang';
 import type { Vec3 } from './index';
 
-// Il minimarket Sputnik, sul viale davanti al palazzo 7: si compra di giorno, coi soldi della cassa
+// Il minimarket Sputnik, sul viale accanto al palazzo della banda: si compra di giorno, coi soldi della cassa
 // della banda, da Filipp Rotonov al bancone. Deciso da Phil: c'è il negozio, si vendono alette di
 // pollo, acqua e acquamelone a 10, 5 e 10 lei. Cosa fanno dopo averle comprate: [proposta] per ora
 // niente, restano nella spesa di chi le ha prese.
 
 /**
  * Dove sta, in coordinate del mondo: centro, larghezza (x) e profondità (z). Dritto, con la porta a
- * nord sul marciapiede del viale. Lo costruisce client/src/world/city/market.ts.
+ * nord sul marciapiede del viale. Il server non legge la pianta: questi numeri devono essere quelli
+ * della voce `sputnik` di client/src/world/city/pianta.json (plan.ts lo controlla all'avvio). Lo
+ * costruisce client/src/world/city/market.ts.
  */
-export const MARKET = { x: -27, z: 15.5, w: 14, d: 8 } as const;
+export const MARKET_ID = 'sputnik';
+export const MARKET = { x: -103, z: 8, w: 14, d: 8 } as const;
 /** dove sta il cassiere, dietro il bancone: lì si guarda per comprare */
 export const MARKET_CASHIER: Vec3 = [MARKET.x + 4.6, 0, MARKET.z - 1.1];
 /** fino a che distanza dal cassiere si compra (il server lo controlla) */

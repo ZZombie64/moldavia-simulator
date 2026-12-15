@@ -429,6 +429,10 @@ export class Room {
     const apt = item.split(':')[0]!;
     // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
     if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
+    // dentro un cassetto: prima qualcuno deve aver frugato in un mobile di quella casa (quale mobile lo sa il
+    // client, che sa com'è arredata)
+    if (!s && it.drawer !== undefined && !this.world.opened.some((k) => k.startsWith(`${apt}:m`)))
+      return;
     // si prende solo ciò che è a terra, nel baule aperto (da vicino), o ancora al suo posto in un
     // appartamento aperto
     const c = this.clients.get(userId);
@@ -980,6 +984,17 @@ export class Room {
     if (this.world.opened.includes(key)) return;
     this.world.opened.push(key);
     this.broadcast({ t: 'opened', apt, secret, by: userId });
+  }
+
+  /** un mobile frugato (cassetti, ante): lo fa chiunque, a mano */
+  rummage(userId: string, apt: string, n: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt)) return;
+    if (!this.world.openDoors.includes(apt) || n < 0 || n > 63) return;
+    const key = `${apt}:m${n}`;
+    if (this.world.opened.includes(key)) return;
+    this.world.opened.push(key);
+    this.broadcast({ t: 'rummaged', apt, n, by: userId });
   }
 
   setNpcs(userId: string, npcs: NpcState[]) {

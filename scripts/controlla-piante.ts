@@ -2,9 +2,10 @@
 // segnala mobili staccati dal muro, sovrapposti o davanti alle finestre, roba sospesa e passaggi chiusi.
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
-import { CITY_SEED, apartmentId, mulberry32 } from '../shared/src';
+import { apartmentId } from '../shared/src';
 import { readdirSync, readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'three';
 import { buildKit } from '../client/src/assets';
 import { addModel } from '../client/src/assets/models';
 import { buildApartment, type ApartmentInfo } from '../client/src/world/apartments/apartment';
@@ -80,6 +81,8 @@ function gapBehind(t: Taken, walls: Taken[]) {
   return worst;
 }
 /** il piano più alto sotto un punto: pavimento o pezzo di un mobile */
+const DOWN = new THREE.Raycaster();
+const BOTH = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 function support(items: Taken[], u: number, y: number, v: number) {
   let top = 0;
   for (const t of items) {
@@ -89,6 +92,19 @@ function support(items: Taken[], u: number, y: number, v: number) {
     const x = t.face === 'u+' ? du : t.face === 'u-' ? -du : t.face === 'v+' ? dv : -dv;
     const z = t.face === 'u+' || t.face === 'u-' ? dv : du;
     for (const p of buildKit(t.id, { ...t.opts, rnd: undefined }).parts) {
+      // un modello di Blender è un pezzo solo: conta la superficie vera, non la scatola che lo contiene
+      if (p.geo) {
+        const m = new THREE.Mesh(p.geo, BOTH);
+        m.position.set(...p.pos);
+        m.scale.set(...p.size);
+        m.updateMatrixWorld();
+        for (const q of [z, -z]) {
+          DOWN.set(new THREE.Vector3(x, y + 0.07 - ty, q), new THREE.Vector3(0, -1, 0));
+          const hit = DOWN.intersectObject(m)[0];
+          if (hit) top = Math.max(top, ty + hit.point.y);
+        }
+        continue;
+      }
       const half =
         p.shape === 'box'
           ? p.size.map((s) => s / 2)
@@ -316,7 +332,7 @@ function draw(apt: ApartmentInfo, plan: Plan, c: ReturnType<typeof check>) {
 
 const drawn = new Set<string>();
 let count = 0;
-layout(mulberry32(CITY_SEED)).forEach((b) => {
+layout().forEach((b) => {
   const bi = b.bi;
   if (b.open === undefined) return;
   const door = entrances(b.w)[b.open]!;
