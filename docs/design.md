@@ -456,6 +456,15 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Più sangue** [chiesto da Davide il 15 dicembre]: uno sparo fa uno spruzzo di gocce che volano allungate e, dove cadono,
   lasciano macchioline; schizzi con le code su muri e pavimento fino a 4,5 m. Chi viene investito lascia una scia di schizzi
   per terra lungo dove vola. Mai sui bambini (regola qui sopra).
+- **Achievement della banda** [deciso da Phil il 15 dicembre; fatti da Davide il 15 dicembre]: uno li prende, li prende tutta la
+  banda. Li conta e li decide il server, restano fra le notti e **restano anche se la banda si scioglie** [deciso da Davide]. Quando ne
+  arriva uno, a tutti un cartellino in basso a destra con icona, nome e chi l'ha preso, e una fanfara. Nel garage, sulla parete est
+  fra i cavi e il bancone dello Zio Tolea, la bacheca dei trofei: una medaglia per ognuno preso; di giorno, E: la lista. L'elenco
+  sta in `shared/src/trophies.ts` e in `docs/mappa/davide.md` (lavoro 9). Nomi dati da Claude, [proposta] da far vedere a Phil:
+  «Granny Airlines» (la nonna dal balcone), «One Small Step for Shopping» (Sputnik), «Dressed by Franciscu» (vestiti), «Road Hog»
+  (10 investiti), «Every Man for Himself» (uno scappa), «Pocket Money», «Big Night» e «Moldovan Dream» (1000, 5000 e 10000 lei in una
+  notte), «Something Fishy» (acquario). Il «Termosifone in spalla» resta da prendere finché non ci sono i termosifoni. Il nome
+  dell'Homerun col bambino raro è [aperto] («Homerun raro» per ora).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.
 - **Niente lanci a raffica** [deciso; 20 s: proposta]: dopo aver lanciato o posato qualcuno il Forte riprende fiato per 20 secondi. Lo

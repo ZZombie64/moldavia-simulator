@@ -33,6 +33,9 @@ export const POINTS = {
   shutterOut: [-23.45, 1.35, 6.06],
   lightSwitch: [-27.55, 1.35, 5.66],
   radio: [-29.3, 1.85, 5.2],
+  /** la bacheca dei trofei (client/src/garage/trophyBoard.ts): parete est, fra i cavi e il bancone dello Zio Tolea */
+  trophyWall: [-21.32, 0, -2.4],
+  trophies: [-21.4, 1.56, -2.4],
 } satisfies Record<string, P3>;
 
 /** il buco nel solaio sopra il ponte: ci sale la macchina */

@@ -67,6 +67,10 @@ import type { Aquariums } from '../items/aquariums';
 import type { Cribs } from '../items/cribs';
 import { createPhones } from '../items/phones';
 import { createGunFx } from '../combat/gunfx';
+import { POINTS, toWorld } from '../world/garage/layout';
+
+/** la bacheca dei trofei nel garage (garage/trophyBoard.ts): dove si guarda per aprire la lista */
+const TROPHY_POINT = toWorld(...POINTS.trophies);
 import { createHud, type Skill } from './hud';
 import { createLift } from '../items/lift';
 import type { StreetBodies } from '../npc/streetBodies';
@@ -147,7 +151,7 @@ export interface NightDeps {
   /** di giorno si gira senza rischi e ci si organizza nel garage; di notte si ruba */
   phase: 'day' | 'night';
   /** apre un pannello del garage (lavagna o ricettatore) */
-  openPanel(id: 'lobby' | 'shop-screen'): void;
+  openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen'): void;
   /** la macchina della banda (vive fuori dalla sessione, come la città) */
   car: GangCar;
   /** ponte, officina, saracinesca, luce e radio del garage (anche lui vive fuori dalla sessione) */
@@ -1661,6 +1665,7 @@ export function createNight(d: NightDeps) {
     | { type: 'board'; point: THREE.Vector3 }
     | { type: 'shop'; point: THREE.Vector3 }
     | { type: 'wardrobe'; point: THREE.Vector3 }
+    | { type: 'trophies'; point: THREE.Vector3 }
     | { type: 'market'; point: THREE.Vector3 }
     | { type: 'clothes'; point: THREE.Vector3 }
     | ({ type: 'garage' } & DeviceTarget)
@@ -1888,6 +1893,7 @@ export function createNight(d: NightDeps) {
       return d.openPanel('shop-screen');
     }
     if (focus.type === 'board' && isDay) return d.openPanel('lobby');
+    if (focus.type === 'trophies' && isDay) return d.openPanel('trophy-screen');
     if (focus.type === 'item') {
       if (grab.held && isHeavy(focus.kind))
         return toast(L('Hai già le mani occupate', 'Your hands are already full'));
@@ -2008,6 +2014,7 @@ export function createNight(d: NightDeps) {
     if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
     if (!focus && wardrobe && lookingAt(city.wardrobePoint, 2.4))
       focus = { type: 'wardrobe', point: city.wardrobePoint };
+    if (!focus && lookingAt(TROPHY_POINT, 2.4)) focus = { type: 'trophies', point: TROPHY_POINT };
     if (!focus && !player.riding && lookingAt(city.marketPoint, 3))
       focus = { type: 'market', point: city.marketPoint };
     if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
@@ -2263,6 +2270,10 @@ export function createNight(d: NightDeps) {
               `E · ${CLERK_NAME}, the shop assistant: buy clothes`,
             )
           : L('Il negozio di vestiti è chiuso', 'The clothes shop is shut');
+      case 'trophies':
+        return isDay
+          ? L('E · la bacheca dei trofei della banda', 'E · the gang’s trophy board')
+          : L('La bacheca dei trofei', 'The trophy board');
       case 'wardrobe':
         return L(
           'E · armadio: vestiti, borse, attrezzi, armi',

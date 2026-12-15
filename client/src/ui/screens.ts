@@ -19,7 +19,15 @@ import { applyPageLang } from './lang';
 import { saveSettings, settings } from './settings';
 
 export type ScreenId =
-  'menu' | 'lobby' | 'shop-screen' | 'settings' | 'controls' | 'pause' | 'summary' | 'none';
+  | 'menu'
+  | 'lobby'
+  | 'shop-screen'
+  | 'trophy-screen'
+  | 'settings'
+  | 'controls'
+  | 'pause'
+  | 'summary'
+  | 'none';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 let current: ScreenId = 'menu';

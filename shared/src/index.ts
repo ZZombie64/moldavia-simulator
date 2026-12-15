@@ -6,6 +6,7 @@ import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
+import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 export * from './lang';
 export * from './rng';
 export * from './items';
@@ -14,6 +15,7 @@ export * from './garage';
 export * from './market';
 export * from './clothesShop';
 export * from './carParts';
+export * from './trophies';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -307,6 +309,10 @@ export interface GangState {
   carMattress?: boolean;
   /** pezzi della macchina comprati e montati (niente: tutto di serie) */
   carParts?: CarParts;
+  /** gli achievement presi dalla banda (shared/src/trophies.ts): quando e chi */
+  trophies?: Partial<Record<TrophyId, TrophyGot>>;
+  /** quello che conta per gli achievement «in tutto» */
+  tally?: TrophyTally;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -683,6 +689,8 @@ export type ServerMessage =
   | { t: 'kid'; i: number; by: string }
   /** un bambino della culla piange, per secs secondi (e intanto fa rumore: lo conta il server) */
   | { t: 'cry'; key: string; secs: number }
+  /** la banda ha preso un achievement (by: il nome di chi l'ha fatto) */
+  | { t: 'trophy'; id: TrophyId; by: string }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
   /** qualcuno è steso, morto, o si rialza (null) */
   | { t: 'body'; body: string; state: BodyState | null; by: string }

@@ -1433,3 +1433,88 @@ body.bags #crosshair {
 #clothes .swatch.none {
   background: repeating-linear-gradient(45deg, #e9e2cf 0 4px, #c9bfa6 4px 8px);
 }
+
+/* achievement della banda: il cartellino in basso a destra e la lista della bacheca (ui/trophies.ts) */
+#trophy-cards {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  pointer-events: none;
+  z-index: 30;
+}
+.trophy-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 260px;
+  max-width: 360px;
+  padding: 8px 12px 8px 8px;
+  background: rgba(14, 10, 6, 0.88);
+  border: 2px solid #f0c93a;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  box-shadow: 3px 3px 0 #000;
+  animation: trophy-in 5.2s forwards;
+}
+.trophy-card div {
+  display: flex;
+  flex-direction: column;
+}
+.trophy-card small {
+  color: #f0c93a;
+  font-size: 11px;
+}
+.trophy-card small:last-child {
+  color: #bbb;
+}
+.trophy-card b {
+  font-size: 15px;
+}
+.trophy-icon {
+  image-rendering: pixelated;
+  flex: none;
+}
+@keyframes trophy-in {
+  0% {
+    transform: translateX(120%);
+  }
+  8%,
+  88% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+#trophy-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 58vh;
+  overflow-y: auto;
+  text-align: left;
+}
+.trophy-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.trophy-row div {
+  display: flex;
+  flex-direction: column;
+}
+.trophy-row small {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.trophy-row .when {
+  color: #f0c93a;
+}
+.trophy-row.locked {
+  opacity: 0.5;
+}
+.trophy-row.locked .when {
+  color: #aaa;
+}

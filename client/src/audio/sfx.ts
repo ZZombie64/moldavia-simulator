@@ -326,6 +326,16 @@ export const sfx = {
     tone(d, t + 0.1, 0.35, 1760, 1760, 0.12, 'triangle');
     noise(d, t, 0.3, 3000, 0.7, 0.2, 'highpass');
   },
+  /** un achievement della banda: una fanfara corta, tre note che salgono e un tintinnio */
+  trophy() {
+    const d = out();
+    if (!d) return;
+    const t = ctx!.currentTime;
+    [523, 659, 784].forEach((f, i) => tone(d, t + i * 0.1, 0.22, f, f, 0.11, 'square'));
+    tone(d, t + 0.3, 0.7, 1047, 1047, 0.12, 'square');
+    tone(d, t + 0.3, 0.7, 1568, 1568, 0.05, 'triangle');
+    noise(d, t + 0.3, 0.5, 6000, 0.8, 0.06, 'highpass');
+  },
   beep() {
     const d = out();
     if (!d) return;

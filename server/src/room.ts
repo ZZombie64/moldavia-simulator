@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { GameSocket as WebSocket } from './socket.js';
 import {
   ALARM_CALL,
+  babyLook,
+  isRareLook,
+  MONEY_STEPS,
+  TROPHIES,
+  type TrophyId,
+  type TrophyTally,
   ALARM_DEAF,
   ALARM_DECAY,
   SHOT_ECHO_MS,
@@ -123,6 +129,10 @@ export class Room {
   private lastHolder = new Map<string, string>();
   /** id giocatore -> nome, per il resoconto anche di chi è uscito */
   private names = new Map<string, string>();
+  /** l'allarme più alto di stanotte (per «Nessuno ha visto niente») */
+  private alarmPeak = 0;
+  /** da dove è partito un bambino lanciato dal Forte (per Homerun) */
+  private kidFrom = new Map<string, Vec3>();
   // rischio: allarme del vicinato, chiamate alla milizia, agenti (simulati dal capo)
   private alarm = 0;
   /** fino a quando il rumore che arriva è l'eco di uno sparo (vedi raise) */
@@ -373,6 +383,10 @@ export class Room {
     this.gang.money -= o.price;
     (this.gang.gear ??= {})[userId] = withOffer(gear, id);
     saveGangs();
+    if (id.startsWith('vest:')) {
+      this.trophy('vestiti', userId);
+      if (id.startsWith('vest:shoes:')) this.trophy('shoes', userId);
+    }
     // il nome si rilegge nelle due lingue (o è già una copia, fatta prima dell'acquisto)
     this.toast(
       T(() =>
@@ -436,6 +450,8 @@ export class Room {
       c.state.arrested = c.state.dead = c.state.down = false;
     }
     this.alarm = 0;
+    this.alarmPeak = 0;
+    this.kidFrom.clear();
     this.shotUntil = 0;
     this.calls = 0;
     this.npcs = [];
@@ -479,6 +495,8 @@ export class Room {
     const fromTrunk = s?.at === 'trunk' && this.car.trunk && !!c && this.nearCar(c.state.pos);
     if (s ? s.at !== 'world' && !fromTrunk : !this.world.openDoors.includes(apt)) return;
     this.setItem(item, { at: 'held', by: userId }, userId);
+    if (it.kind === 'televisore' && rollApartment(this.world.lootSeed, apt).resident === 'nonna')
+      this.trophy('tvNonna', userId);
   }
 
   drop(userId: string, item: string, pos: Vec3) {
@@ -578,6 +596,13 @@ export class Room {
             ? bodyKey('cane', h.apt)
             : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
       this.authors.set(key, userId);
+      if (
+        h.who === 'resident' &&
+        weapon === 'fucile' &&
+        rollApartment(this.world.lootSeed, h.apt).resident === 'nonno'
+      )
+        this.trophy('nonnoFucile', userId);
+      if (h.who === 'dog' || h.who === 'stray') this.tallyUp('dogs', 10, 'dogMan', userId);
       this.kill(key, userId);
     }
   }
@@ -745,6 +770,8 @@ export class Room {
     // un bambino lo lancia solo il Forte (e vola al doppio): gli altri lo posano e basta
     const kid = /^(bimbo|neonato):/.test(key);
     const still = kid && c.state.role !== 'forte';
+    if (kid && !still && Math.hypot(...vel) > 5) this.kidFrom.set(key, pos);
+    else this.kidFrom.delete(key);
     const k = still ? 0 : Math.min(1, (kid ? 48 : 24) / Math.max(0.01, Math.hypot(...vel)));
     c.state.lift = undefined;
     this.tiredUntil.set(userId, Date.now() + LIFT_COOLDOWN_MS);
@@ -782,7 +809,17 @@ export class Room {
     this.authors.delete(key);
     const { kind, id } = bodyOfKey(key);
     // un bambino non muore mai: da qualunque altezza resta solo stordito
-    if (kind === 'bimbo' || kind === 'neonato') fall = 0;
+    if (kind === 'bimbo' || kind === 'neonato') {
+      fall = 0;
+      // Homerun: dal balcone (almeno 3 m più in alto) ad almeno 50 m in orizzontale
+      const from = this.kidFrom.get(key);
+      this.kidFrom.delete(key);
+      if (from && from[1] - pos[1] >= 3 && Math.hypot(pos[0] - from[0], pos[2] - from[2]) >= 50) {
+        this.trophy('homerun', userId);
+        if (kind === 'neonato' && isRareLook(babyLook(id, this.world.lootSeed)))
+          this.trophy('homerunRaro', userId);
+      }
+    }
     // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
     if (kind === 'compagno')
       return this.broadcast({ t: 'body', body: key, state: { pos }, by: userId });
@@ -792,7 +829,11 @@ export class Room {
       return;
     }
     const was = this.world.bodies[key];
-    if (lethal && !was?.dead) this.kill(key, userId);
+    if (lethal && !was?.dead) {
+      if (kind === 'casa' && rollApartment(this.world.lootSeed, id).resident === 'nonna')
+        this.trophy('nonnaVolo', userId);
+      this.kill(key, userId);
+    }
     // gli abitanti si possono essere rialzati nel frattempo
     const lying =
       kind !== 'casa' || ['a-terra', 'morto'].includes(this.world.rmode[id]?.mode ?? '');
@@ -803,10 +844,31 @@ export class Room {
     else if (this.bUntil.has(key)) this.bUntil.set(key, Date.now() + STUN_MS);
   }
 
+  // ---- achievement della banda (shared/src/trophies.ts): uno sblocca, sbloccano tutti ----
+
+  /** la banda prende un achievement (se non ce l'ha già): salvato e annunciato a tutti */
+  private trophy(id: TrophyId, userId: string) {
+    if (TROPHIES[id].soon || this.gang.trophies?.[id]) return;
+    const by = this.names.get(userId) ?? this.clients.get(userId)?.state.name ?? '';
+    (this.gang.trophies ??= {})[id] = { at: Date.now(), by };
+    saveGangs();
+    this.broadcast({ t: 'trophy', id, by });
+    this.broadcastLobby();
+  }
+
+  /** conta una cosa «in tutto» (fra le notti) e dà l'achievement quando arriva a quanto serve */
+  private tallyUp(what: keyof TrophyTally, need: number, id: TrophyId, userId: string, n = 1) {
+    const t = (this.gang.tally ??= {});
+    t[what] = (t[what] ?? 0) + n;
+    if (t[what]! >= need) this.trophy(id, userId);
+    else saveGangs();
+  }
+
   /** un passante sotto la macchina: lo dice chi guida, lo vedono tutti uguale */
   walker(userId: string, i: number, push: Vec3, stray = false) {
     if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200 || !isVec(push))
       return;
+    if (!stray) this.tallyUp('runs', 10, 'pirata', userId);
     this.broadcast({ t: 'walker', i, push, by: userId, ...(stray ? { stray } : {}) });
   }
 
@@ -930,6 +992,7 @@ export class Room {
     if (!this.insider(userId, apt) || this.world.tanks.includes(apt)) return;
     this.world.tanks.push(apt);
     this.broadcast({ t: 'tank', apt, by: userId });
+    this.trophy('acquario', userId);
   }
 
   /** lo scotch: chi è a terra o ha le mani in alto resta legato per tutta la notte */
@@ -1133,6 +1196,7 @@ export class Room {
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
     this.unseat(userId);
     this.car.seats[seat] = userId;
+    if (this.car.seats.filter(Boolean).length >= CAR_SEATS) this.trophy('pieno', userId);
   }
 
   /** chi guida manda dove sta la macchina */
@@ -1192,6 +1256,7 @@ export class Room {
       this.toast(
         T(() => L(`${c.state.name} ha messo su una canzone`, `${c.state.name} put on a song`)),
       );
+      this.trophy('mixtape', userId);
     }
     if (
       typeof m.trunk === 'boolean' &&
@@ -1220,6 +1285,7 @@ export class Room {
     this.tapeAt = Date.now() + 2500;
     this.car.radio = RADIO_TAPE;
     const who = this.clients.get(userId)!.state.name;
+    this.trophy('mixtape', userId);
     const title = (en: boolean) => (en && name === 'senza titolo' ? 'untitled' : name);
     this.toast(
       T(() => L(`${who} ha messo su «${title(false)}»`, `${who} put on «${title(true)}»`)),
@@ -1246,8 +1312,13 @@ export class Room {
   marketBuy(userId: string, id: unknown) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested) return;
+    const money = this.gang.money;
     const no = this.market.buy(c.state, id);
     if (no) send(c.ws, { t: 'error', message: no });
+    else if (this.gang.money < money) {
+      this.trophy('sputnik', userId);
+      if (id === 'biscotti') this.trophy('cookies', userId);
+    }
   }
 
   /** mangia o beve un pezzo della sua spesa, di giorno o di notte */
@@ -1374,6 +1445,20 @@ export class Room {
     this.setItem(item, { at: 'stash' }, by);
   }
 
+  /** gli achievement che si decidono all'alba: soldi, chi scappa, l'allarme, quanto si è venduto */
+  private nightTrophies(earned: number, arrested: number) {
+    const by = [...this.clients.keys()][0] ?? '';
+    // chi ha portato a casa (il primo che ha depositato), se no chiunque
+    const first = this.stashedBy[0]?.by;
+    const who = [...this.clients].find(([, c]) => c.state.name === first)?.[0] ?? by;
+    if (earned > 0) this.trophy('primoColpo', who);
+    for (const [id, need] of MONEY_STEPS) if (earned >= need) this.trophy(id, who);
+    if (earned >= 500 && this.alarmPeak < 50) this.trophy('nessunoVisto', who);
+    const free = [...this.clients].filter(([, c]) => !c.state.arrested);
+    if (free.length === 1 && arrested >= 1) this.trophy('unoScappa', free[0]![0]);
+    if (this.stashedBy.length) this.tallyUp('sold', 50, 'cliente', who, this.stashedBy.length);
+  }
+
   /** All'alba: si vende ciò che è nella base, si perde ciò che è rimasto fuori. */
   private finishNight(allOut = false) {
     const lost: NightSummary['lost'] = [];
@@ -1414,7 +1499,10 @@ export class Room {
     const rankWas = rankOf(this.gang);
     if (gameOver) {
       // nessuno paga la cauzione: la banda si scioglie e si ricomincia da zero
+      const { trophies, tally } = this.gang;
       resetGang(this.gang);
+      // gli achievement restano anche se la banda si scioglie (deciso da Davide, 15 dicembre)
+      Object.assign(this.gang, { trophies, tally });
       for (const c of this.clients.values()) c.state.outfit = undefined;
     } else {
       this.gang.earned = (this.gang.earned ?? 0) + earned;
@@ -1438,6 +1526,7 @@ export class Room {
         market[k] = (market[k] ?? 0) + n;
       this.gang.market = market;
     }
+    if (!gameOver) this.nightTrophies(earned, arrested.length);
     saveGangs();
     this.lastNight = {
       at: Date.now(),
@@ -1532,6 +1621,7 @@ export class Room {
     }
     if (now - this.nightStart >= NIGHT_REAL_MS) return this.finishNight();
     this.alarm = Math.max(0, this.alarm - ALARM_DECAY * dt);
+    if (this.phase === 'night') this.alarmPeak = Math.max(this.alarmPeak, this.alarm);
     // chi si era girato nel letto, se torna il silenzio, si riaddormenta
     for (const [apt, t] of this.rUntil) if (now >= t.until) this.modeTimeout(apt, now);
     // i bambini che piangono fanno rumore, ogni mezzo secondo come i giocatori
