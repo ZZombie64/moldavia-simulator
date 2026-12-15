@@ -183,6 +183,8 @@ export function createNight(d: NightDeps) {
   clayShared.uSpotRange.value = [13, 24, 31, 38][lv('pile')] ?? 13;
   clayShared.uSpotCos.value.set(0.97, lv('pile') >= 2 ? 0.8 : 0.86);
   if (isDay) player.torch = false;
+  /** la torcia è accesa davvero: in macchina si spegne da sola (per la milizia e per chi dorme vale questo) */
+  const torchOn = () => player.torch && !player.riding;
   const view = createViewmodel(d.scene, camera, role, net.lobby.gang.outfits?.[net.selfId]);
   // l'armadio del garage, solo di giorno: i vestiti cambiati vanno al server e si vedono subito in mano
   const wardrobe = isDay
@@ -373,7 +375,7 @@ export function createNight(d: NightDeps) {
         carry: grab.held?.kind ?? null,
         arrested,
         crouch: player.crouching,
-        torch: player.torch,
+        torch: torchOn(),
         hidden: !!hideout,
         self: true,
       },
@@ -518,7 +520,7 @@ export function createNight(d: NightDeps) {
   const trip = (why: string, chance: number) => {
     if (tripCool > 0 || down || player.riding) return;
     const load = 1 + (grab.held ? 0.8 : 0) + Math.min(1, inv.count() / 8) * 0.5;
-    const dark = !isDay && !player.torch ? 1.4 : 1;
+    const dark = !isDay && !torchOn() ? 1.4 : 1;
     const sturdy = role === 'forte' ? 0.55 : role === 'fred' ? 1.3 : 1;
     if (Math.random() > Math.min(0.9, chance * load * dark * sturdy)) return;
     tripCool = 4;
@@ -1503,6 +1505,8 @@ export function createNight(d: NightDeps) {
   // ---- macchina ----
   const car = d.car;
   let chase = false;
+  // la macchina resta da una partita all'altra: si riparte con la visuale dal posto
+  car.showSelf = false;
   /** visuale da fuori: verso in cui guarda (segue la macchina con un po' di ritardo) e distanza di adesso */
   const chaseCam = { yaw: 0, dist: 0, fresh: true };
   const chaseLook = new THREE.Vector3();
@@ -1532,9 +1536,11 @@ export function createNight(d: NightDeps) {
     // solo le cose ferme: la macchina stessa, le persone e la roba che rotola non spingono la videocamera
     const hit = d.phys.rayHit(chaseLook, chaseDir, len + 0.3, undefined, true);
     const free = hit ? Math.max(0.6, hit.point.distanceTo(chaseLook) - 0.3) : len;
-    // si avvicina subito davanti a un muro, si allontana piano quando torna spazio
+    // si allontana piano quando torna spazio
     const goal = Math.min(free, len);
-    chaseCam.dist += (goal - chaseCam.dist) * (goal < chaseCam.dist ? 1 : Math.min(1, dt * 3));
+    // davanti a un muro si avvicina subito; un palo o un albero che passa dietro la sposta più morbida
+    const close = goal < chaseCam.dist - 1.5 ? 1 : Math.min(1, dt * 12);
+    chaseCam.dist += (goal - chaseCam.dist) * (goal < chaseCam.dist ? close : Math.min(1, dt * 3));
     camera.position.copy(chaseLook).addScaledVector(chaseDir, chaseCam.dist);
     camera.lookAt(c.x + fw.x * 1.5, c.y + 0.75, c.z + fw.z * 1.5);
   }
@@ -1545,6 +1551,9 @@ export function createNight(d: NightDeps) {
   let seenCrashes = car.crashes;
   const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   function startRide() {
+    // si sale sempre dal posto, con gli occhi: il pupazzo proprio si vede solo con la visuale da fuori
+    chase = false;
+    car.showSelf = false;
     lastCarYaw = car.yaw;
     const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
     player.setRide(() => {
@@ -2216,7 +2225,7 @@ export function createNight(d: NightDeps) {
                 eye: eyePos,
                 look: camera.getWorldDirection(new THREE.Vector3()),
                 crouching: player.crouching,
-                torch: player.torch,
+                torch: torchOn(),
                 moving: player.moving,
                 running: player.running,
                 hidden: !!hideout,
@@ -2298,7 +2307,7 @@ export function createNight(d: NightDeps) {
         // la torcia puntata in faccia a chi dorme lo sveglia piano piano
         const look = camera.getWorldDirection(new THREE.Vector3());
         for (const s of residents.sleepers()) {
-          if (s.up || !player.torch || !s.inside(player.feet)) continue;
+          if (s.up || !torchOn() || !s.inside(player.feet)) continue;
           const to = s.head.clone().sub(camera.position);
           const dist = to.length();
           if (dist < 6 && to.normalize().dot(look) > 0.93)
@@ -2408,7 +2417,7 @@ export function createNight(d: NightDeps) {
       loot.update(dt);
       net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null, grab.heldPose, {
         crouch: player.crouching,
-        torch: player.torch,
+        torch: torchOn(),
         hidden: !!hideout,
         weapon: view.weapon ?? undefined,
         smoke: smokeLeft > 0,
@@ -2479,7 +2488,7 @@ export function createNight(d: NightDeps) {
                   : null,
               cops: militia.positions().length,
               stance: player.riding || down ? null : player.crouching ? 'crouch' : 'stand',
-              torch: player.torch,
+              torch: torchOn(),
               limp: limp > 0 || snared,
               gun:
                 view.weapon && !player.riding

@@ -9,8 +9,8 @@ export const BAGS = {
   tasca: { w: 0.3, d: 0.26, h: 0.16 },
   'tasca-interna': { w: 0.18, d: 0.4, h: 0.14 },
   // le borse sono un quinto più strette e un po' più basse di prima (c'era troppo spazio); il pezzo più lungo
-  // (0,44 m, il videoregistratore) ci sta ancora in sacco, borsone, carrello e zaino, quelli da 0,33 anche nel
-  // sacchetto
+  // (0,42 m, il videoregistratore: le misure sono size in shared/src/items.ts) ci sta ancora in sacco, borsone,
+  // carrello e zaino (di traverso), quelli fino a 0,30 anche nel sacchetto
   sacco: { w: 0.45, d: 0.32, h: 0.26 },
   // il borsone un filo più piccolo ancora (Phil, 15 dicembre)
   borsone: { w: 0.65, d: 0.38, h: 0.28 },

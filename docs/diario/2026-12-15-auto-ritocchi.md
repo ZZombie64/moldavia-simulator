@@ -11,9 +11,11 @@
     un po' più d'aria (+12%): un filo più lenta.
   - Visuale da fuori (V): dietro la macchina, gira dopo di lei in curva, si allontana un po' con la velocità e non
     entra più nei muri e nei soffitti (si avvicina davanti all'ostacolo). Si vede il proprio pupazzo al volante.
-  - Prima persona in macchina: l'altezza degli occhi segue i sobbalzi con un po' di ritardo (al massimo 12 cm).
+  - Prima persona in macchina: l'altezza degli occhi segue i sobbalzi con un po' di ritardo (al massimo 12 cm sotto
+    e 4 sopra, per il tetto).
   - Torcia: in macchina si spegne da sola (F lì gira il finestrino, non la torcia più); di partenza è più fiacca e
-    corta (forza 0,55, 13 m), le pile comprate si sentono di più.
+    corta (forza 0,55, 13 m), le pile comprate si sentono di più. Spenta in macchina vale anche per la milizia e per
+    chi dorme (`torchOn()` in `night.ts`).
   - Borsone a quadri un filo più piccolo (65 × 38 × 28 cm).
   - Oggetti nelle borse grandi quasi come quelli veri (prima 11 cm per casella: un anello era grande come un
     orologio da tavolo) e prezzi ritoccati (`size` e `value` in `shared/src/items.ts`).
