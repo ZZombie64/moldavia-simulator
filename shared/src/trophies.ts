@@ -27,6 +27,7 @@ export type TrophyId =
   | 'termosifone'
   | 'cliente'
   | 'cookies'
+  | 'phone'
   | 'homerun'
   | 'homerunRaro';
 
@@ -264,6 +265,16 @@ const ICONS: Record<TrophyId, string[]> = {
     'nnyynnnn',
     'nnnnnnnn',
   ],
+  phone: [
+    '.....k..',
+    '.....k..',
+    '..kkkk..',
+    '..kvvk..',
+    '..kkkk..',
+    '..kgmk..',
+    '..kmgk..',
+    '..kkkk..',
+  ],
   cookies: [
     '..nnnn..',
     '.nnknnn.',
@@ -328,6 +339,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     termosifone: it('Termosifone in spalla', 'Ruba un termosifone (quando ci saranno)'),
     cliente: it('Cliente affezionato', 'Vendi 50 oggetti allo Zio Tolea (in tutto)'),
     cookies: it('Gimme some damn cookies', 'Compra i biscotti allo Sputnik'),
+    phone: it('Pick up the phone baby', 'Ruba un telefonino a mattone'),
     homerun: it('Homerun', 'Lancia un bambino da un balcone e fallo atterrare ad almeno 50 m'),
     homerunRaro: it('Homerun raro', 'Lo stesso, con un bambino raro di una culla'),
   };
@@ -361,6 +373,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     termosifone: it('Radiator on the Shoulder', 'Steal a radiator (once there are some)'),
     cliente: it('Loyal Customer', 'Sell 50 items to Uncle Tolea (in total)'),
     cookies: it('Gimme some damn cookies', 'Buy the cookies at the Sputnik'),
+    phone: it('Pick up the phone baby', 'Steal a brick phone'),
     homerun: it('Homerun', 'Throw a baby off a balcony and land it at least 50 m away'),
     homerunRaro: it('Rare Homerun', 'The same, with a rare baby from a cot'),
   };

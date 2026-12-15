@@ -497,6 +497,7 @@ export class Room {
     this.setItem(item, { at: 'held', by: userId }, userId);
     if (it.kind === 'televisore' && rollApartment(this.world.lootSeed, apt).resident === 'nonna')
       this.trophy('tvNonna', userId);
+    if (it.kind === 'cellulare') this.trophy('phone', userId);
   }
 
   drop(userId: string, item: string, pos: Vec3) {
