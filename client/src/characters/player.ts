@@ -86,7 +86,9 @@ export function createPlayer(
   let dragging = false;
   let torch = true;
   /** seduto in macchina: dove sono il sedile e gli occhi, e di quanto ha girato la macchina */
-  let ride: (() => { seat: THREE.Vector3; eye: THREE.Vector3; dYaw: number }) | null = null;
+  /** roll: la visuale si inclina (il motorino in curva) */
+  let ride:
+    (() => { seat: THREE.Vector3; eye: THREE.Vector3; dYaw: number; roll?: number }) | null = null;
   /** altezza degli occhi in macchina, attutita (rideEyeOk: già presa da quando si è seduti) */
   let rideEyeY = 0;
   let rideEyeOk = false;
@@ -325,7 +327,7 @@ export function createPlayer(
         rideEyeY = Math.max(r.eye.y - 0.12, Math.min(r.eye.y + 0.04, rideEyeY));
         rideEyeOk = true;
         camera.position.set(r.eye.x, rideEyeY, r.eye.z);
-        camera.rotation.set(pitch, yaw, 0, 'YXZ');
+        camera.rotation.set(pitch, yaw, r.roll ?? 0, 'YXZ');
         clayShared.uSpotPos.value.copy(camera.position);
         camera.getWorldDirection(clayShared.uSpotDir.value);
         // in macchina la torcia si spegne da sola (F lì gira il finestrino); scesi torna com'era

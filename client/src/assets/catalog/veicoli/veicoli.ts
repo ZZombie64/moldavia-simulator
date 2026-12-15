@@ -19,7 +19,98 @@ export { AXLE, DIAL, GANG_SEATS, SEDAN, SEDAN_PARTS, STEERING, WHEEL_R } from '.
 
 const TYRE: RGB = [0.08, 0.08, 0.08];
 
+/** il motorino di Fred: misure che servono anche alla guida (vehicles/moped.ts) */
+export const MOPED = {
+  /** raggio delle ruote e passo (asse davanti a +x, dietro a −x) */
+  wheelR: 0.2,
+  axle: 0.6,
+  /** dove si siede (sedere) e il perno dello sterzo */
+  seat: [-0.28, 0.74, 0] as [number, number, number],
+  head: [0.5, 0.62, 0] as [number, number, number],
+};
+
 export const VEICOLI = defineAssets([
+  {
+    id: 'motorino',
+    name: 'Motorino di Fred (scooter anni 90)',
+    cat: 'veicoli',
+    slots: { carrozzeria: [0.62, 0.16, 0.12] },
+    // tag "sterzo" (manubrio, faro, forcella e ruota davanti: gira attorno al perno) e "ruota-post" (gira)
+    build(k) {
+      const body = k.c.carrozzeria!;
+      const R = MOPED.wheelR;
+      const X = MOPED.axle;
+      const ax: [number, number, number] = [Math.PI / 2, 0, 0];
+      const plastic: [number, number, number] = [0.2, 0.19, 0.18];
+      k.anchor('sterzo', MOPED.head[0], MOPED.head[1], 0);
+      k.anchor('ruota-post', -X, R, 0);
+      // ruote piccole, gomma tassellata e cerchio di lamiera
+      for (const [x, tag] of [
+        [X, 'sterzo'],
+        [-X, 'ruota-post'],
+      ] as const) {
+        k.cyl(x, R, 0, R - 0.01, 0.09, TYRE, { rot: ax, tag });
+        k.cyl(x, R, 0, R * 0.55, 0.1, C.metal, { rot: ax, tag });
+        k.cyl(x, R, 0, R * 0.18, 0.11, C.chrome, { rot: ax, tag });
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI * 2) / 10;
+          k.box(
+            x + Math.cos(a) * (R - 0.005),
+            R + Math.sin(a) * (R - 0.005),
+            0,
+            0.03,
+            0.025,
+            0.085,
+            TYRE,
+            {
+              rot: [0, 0, a],
+              tag,
+            },
+          );
+        }
+      }
+      // davanti: parafango, forcella, piantone, manubrio col faro tondo, specchietto storto
+      k.blob(X, R + 0.08, 0, 0.17, 0.1, 0.08, body, { tag: 'sterzo' });
+      for (const z of [-0.055, 0.055])
+        k.cyl(X - 0.03, 0.4, z, 0.018, 0.42, C.chrome, { rot: [0, 0, 0.22], tag: 'sterzo' });
+      k.cyl(0.46, 0.84, 0, 0.035, 0.4, C.metal, { rot: [0, 0, 0.3], tag: 'sterzo' });
+      k.box(0.41, 1.02, 0, 0.12, 0.08, 0.3, body, { tag: 'sterzo' });
+      k.cyl(0.4, 1.03, 0, 0.016, 0.66, C.chrome, { rot: ax, tag: 'sterzo' });
+      for (const z of [-0.3, 0.3])
+        k.cyl(0.4, 1.03, z, 0.026, 0.11, C.black, { rot: ax, tag: 'sterzo' });
+      k.cyl(0.48, 1.02, 0, 0.075, 0.06, C.chrome, { rot: [0, 0, Math.PI / 2], tag: 'sterzo' });
+      k.cyl(0.512, 1.02, 0, 0.06, 0.01, C.bulb, {
+        rot: [0, 0, Math.PI / 2],
+        tag: 'sterzo',
+        layer: 'glow',
+      });
+      k.cyl(0.38, 1.17, -0.27, 0.008, 0.26, C.metal, { rot: [0.35, 0, 0], tag: 'sterzo' });
+      k.cyl(0.38, 1.3, -0.31, 0.045, 0.015, C.mirror, {
+        rot: [0, 0, Math.PI / 2 + 0.2],
+        tag: 'sterzo',
+      });
+      // scudo davanti, pedana, coda panciuta con la sella
+      k.blob(0.37, 0.58, 0, 0.1, 0.34, 0.21, body, { rot: [0, 0, -0.22] });
+      k.blob(0.3, 0.36, 0, 0.12, 0.12, 0.16, body);
+      k.block(-0.22, 0.36, 0.2, 0.27, -0.17, 0.17, plastic);
+      k.block(-0.2, 0.34, 0.27, 0.285, -0.15, 0.15, [0.1, 0.1, 0.1]);
+      k.blob(-0.45, 0.5, 0, 0.42, 0.24, 0.2, body);
+      k.blob(-0.3, 0.73, 0, 0.34, 0.07, 0.16, [0.12, 0.09, 0.07]);
+      k.box(-0.32, 0.66, 0, 0.62, 0.04, 0.3, [0.85, 0.83, 0.78]);
+      // motore e marmitta a destra (+z), il cavalletto, la luce dietro
+      k.blob(-0.45, 0.26, 0.11, 0.2, 0.1, 0.07, C.metal);
+      k.cyl(-0.62, 0.22, 0.16, 0.045, 0.42, [0.25, 0.24, 0.22], {
+        rot: [0, 0, Math.PI / 2 - 0.12],
+      });
+      k.cyl(-0.86, 0.25, 0.16, 0.02, 0.05, C.black, { rot: [0, 0, Math.PI / 2] });
+      k.box(-0.86, 0.6, 0, 0.04, 0.06, 0.14, [0.9, 0.12, 0.08], { layer: 'glow' });
+      // portapacchi con la cassetta del latte gialla (legata con l'elastico)
+      k.block(-0.92, -0.55, 0.78, 0.8, -0.14, 0.14, C.chrome);
+      k.block(-0.92, -0.6, 0.8, 1.04, -0.15, 0.15, [0.85, 0.7, 0.12]);
+      k.block(-0.9, -0.62, 1.04, 1.045, -0.13, 0.13, [0.3, 0.24, 0.05]);
+      k.cyl(-0.76, 1.045, 0, 0.008, 0.32, [0.15, 0.15, 0.4], { rot: ax });
+    },
+  },
   {
     id: 'berlina',
     name: 'Berlina squadrata anni 70',

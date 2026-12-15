@@ -101,7 +101,13 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 | 3       | camion                                    | traslochi interi, difficile da parcheggiare e da nascondere                |
 
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
-Non c'è ancora nel gioco. [aperto]: come lo ottiene, quanto corre e quanto rumore fa, se può portare un compagno o della roba.
+Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
+dalla saracinesca del garage, un posto solo, niente roba. È **veloce** (0–50 km/h in ~3,3 s, la berlina ci mette 6,5;
+in cima ~95 km/h), trazione dietro che col gas in curva sotto i ~50 km/h fa scodare la coda, si piega in curva,
+impenna partendo, SPAZIO blocca la ruota dietro. **Schianti** [deciso da Phil]: contro un muro oltre ~30 km/h, o di
+traverso oltre ~57° sopra i ~22 km/h, Fred va giù come un pupazzo di pezza e scivola, e il motorino cade di lato e
+striscia sull'asfalto; resta per terra finché Fred non lo rialza risalendoci. Il due tempi fa rumore di notte.
+[aperto]: come lo ottiene (per ora c'è da subito), se un giorno porta un compagno o della roba.
 
 ### Base [deciso]
 

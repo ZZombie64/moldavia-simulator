@@ -43,6 +43,30 @@ export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
   rot: [0, -Math.SQRT1_2, 0, Math.SQRT1_2],
 };
 
+/** Il motorino di Fred: parcheggiato fuori dalla saracinesca del garage, muso verso est. */
+export const MOPED_HOME: { pos: Vec3; yaw: number } = { pos: [-91.6, 0, 31.6], yaw: 0 };
+
+/**
+ * Il motorino di Fred [deciso da Phil]: lo guida solo chi ha il ruolo Fred, un posto solo. Lo muove il client di
+ * chi ci sta sopra (vehicles/moped.ts); il server tiene chi lo guida e l'ultima posizione.
+ */
+export interface MopedState {
+  pos: Vec3;
+  /** verso del muso: avanti = (cos yaw, 0, −sin yaw), come rotation.y di three */
+  yaw: number;
+  /** piega in curva (rad, + a destra) e beccheggio (rad, + muso su: impennata) */
+  lean: number;
+  pitch: number;
+  /** m/s, per il rumore e le ruote degli altri */
+  speed: number;
+  throttle: number;
+  steer: number;
+  horn: boolean;
+  /** per terra: caduto di lato (Fred lo rialza risalendo) */
+  fallen?: boolean;
+  rider: string | null;
+}
+
 /** Stato della macchina: lo decide il client di chi guida, il server tiene i posti. */
 export interface CarState {
   pos: Vec3;
@@ -620,6 +644,10 @@ export type ClientMessage =
   | { t: 'whack'; target: string; push: Vec3 }
   /** salire in macchina (posto) o scendere (null) */
   | { t: 'seat'; seat: number | null }
+  /** Fred sale sul suo motorino (true) o scende (false) */
+  | { t: 'mopedRide'; on: boolean }
+  /** solo da chi guida il motorino: dove sta e come va */
+  | ({ t: 'moped' } & Omit<MopedState, 'rider'>)
   /** solo da chi guida: dove sta la macchina */
   | {
       t: 'car';
@@ -672,6 +700,7 @@ export type ServerMessage =
       npcs: NpcState[];
       alarm: number;
       car: CarState;
+      moped: MopedState;
       garage: GarageState;
       /** orologio del server (ms): la vita del quartiere va a tempo per tutti */
       now: number;

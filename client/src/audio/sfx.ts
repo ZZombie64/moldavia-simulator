@@ -781,6 +781,8 @@ export function createEngine() {
         bucata: { vol: 1.5, open: 1.6, low: 1, pops: 0.4 },
         sportiva: { vol: 1.3, open: 1.9, low: 1.08, pops: 1 },
         doppia: { vol: 1.55, open: 1.5, low: 0.9, pops: 1 },
+        // il due tempi del motorino di Fred: acuto, ronzante, con qualche scoppio
+        motorino: { vol: 0.85, open: 2.6, low: 2.7, pops: 0.5 },
       }[exhaust] ?? { vol: 1, open: 1, low: 1, pops: 0 };
       if (engine === 'grosso') voice = { ...voice, low: voice.low * 0.88, vol: voice.vol * 1.1 };
     },

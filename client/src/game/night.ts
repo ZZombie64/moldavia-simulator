@@ -110,6 +110,7 @@ import { assetMesh } from '../assets';
 import { createMapModel, tipsFor, tipsHtml } from './mapModel';
 import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
+import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -155,6 +156,8 @@ export interface NightDeps {
   openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen'): void;
   /** la macchina della banda (vive fuori dalla sessione, come la città) */
   car: GangCar;
+  /** il motorino di Fred (anche lui vive fuori dalla sessione) */
+  moped: Moped;
   /** ponte, officina, saracinesca, luce e radio del garage (anche lui vive fuori dalla sessione) */
   garage: Garage;
   /** passanti e randagi a terra (la vita del quartiere vive fuori dalla sessione) */
@@ -1077,7 +1080,10 @@ export function createNight(d: NightDeps) {
       case 'snapshot':
         others = msg.players;
         remotes.apply(
-          msg.players.filter((p) => !p.arrested && !p.hidden && !msg.car.seats.includes(p.id)),
+          msg.players.filter(
+            (p) =>
+              !p.arrested && !p.hidden && !msg.car.seats.includes(p.id) && msg.moped.rider !== p.id,
+          ),
         );
         militia.applySnapshot(msg.npcs);
         lift.applySnapshot(msg.players);
@@ -1715,6 +1721,7 @@ export function createNight(d: NightDeps) {
     | { type: 'disarm'; apt: string; n: number; kind: TrapKind; point: THREE.Vector3 }
     | { type: 'phone' | 'tie' | 'ko' | 'tank'; apt: string; point: THREE.Vector3 }
     | { type: 'car'; point: THREE.Vector3 }
+    | { type: 'moped'; point: THREE.Vector3 }
     | { type: 'trunk'; point: THREE.Vector3 };
   let focus: Focus | null = null;
   /** chi potrei sollevare (Forte) */
@@ -1723,12 +1730,13 @@ export function createNight(d: NightDeps) {
   let picking: { key: string; time: number; done: number } | null = null;
   const v = new THREE.Vector3();
 
-  const lookingAt = (p: THREE.Vector3, reach: number) => {
+  /** cone: coseno del mezzo angolo di mira (0,82 ≈ 35°; più alto, più bisogna guardarlo dritto) */
+  const lookingAt = (p: THREE.Vector3, reach: number, cone = 0.82) => {
     const origin = camera.getWorldPosition(new THREE.Vector3());
     v.copy(p).sub(origin);
     const dist = v.length();
     if (dist > reach) return false;
-    return v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.82;
+    return v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > cone;
   };
 
   // ---- macchina ----
@@ -1777,6 +1785,7 @@ export function createNight(d: NightDeps) {
   /** appena sceso: finché il server non se ne accorge non si risale da soli */
   let exitUntil = 0;
   let seenHonks = car.honks;
+  let seenMopedHonks = d.moped.honks;
   let seenCrashes = car.crashes;
   const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   function startRide() {
@@ -1816,6 +1825,53 @@ export function createNight(d: NightDeps) {
     net.send({ t: 'seat', seat: null });
     sfx.carDoor(feetPos());
   }
+
+  // ---- il motorino di Fred ----
+  const moped = d.moped;
+  /** di giorno il ruolo si sceglie alla lavagna: va letto ogni volta, non solo all'inizio */
+  const isFred = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'fred';
+  /** sono sopra al motorino (lo dice il server: moped.rider) */
+  let onMoped = false;
+  let lastMopedYaw = 0;
+  function startMoped() {
+    onMoped = true;
+    chase = false;
+    lastMopedYaw = moped.yaw;
+    player.setRide(() => {
+      const w = moped.seatWorld();
+      const dYaw = wrapAngle(moped.yaw - lastMopedYaw);
+      lastMopedYaw = moped.yaw;
+      // la testa si piega meno del motorino: si guarda la strada, non il cielo
+      return { seat: w.seat, eye: w.eye, dYaw, roll: -w.lean * 0.4 };
+    });
+    const w = moped.seatWorld();
+    player.teleport(w.seat.x, w.seat.y, w.seat.z, moped.yaw - Math.PI / 2, -0.08);
+    view.visible = false;
+    holdE = false;
+    sfx.carDoor();
+    toast(L('In sella. Vai, Fred.', 'In the saddle. Go, Fred.'));
+  }
+  /** scendo (o sono già stato buttato giù: thrown) */
+  function leaveMoped(thrown = false) {
+    if (!onMoped) return;
+    onMoped = false;
+    const spot = moped.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, moped.collider));
+    player.setRide(null);
+    if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
+    view.visible = true;
+    exitUntil = performance.now() + 1500;
+    net.send({ t: 'mopedRide', on: false });
+  }
+  /** contro un muro forte: Fred vola oltre il manubrio */
+  const throwOff = (push: THREE.Vector3) => {
+    const w = moped.seatWorld();
+    leaveMoped(true);
+    player.teleport(w.seat.x, w.seat.y + 0.2, w.seat.z, player.yaw, 0);
+    fallMe(push);
+    toast(
+      L('Per terra. Il motorino striscia ancora.', 'On the ground. The scooter is still sliding.'),
+    );
+  };
 
   // ---- nascosti nell'armadio ----
   let hideout: ApartmentInfo | null = null;
@@ -1857,6 +1913,7 @@ export function createNight(d: NightDeps) {
   function pressE() {
     if (hideout) return leaveHide();
     if (snared) return;
+    if (onMoped) return leaveMoped();
     if (player.riding) return exitCar();
     if (lift.hurl()) return refreshCarry();
     // il baule si apre e si chiude a mano, anche con la roba in braccio
@@ -1874,6 +1931,15 @@ export function createNight(d: NightDeps) {
       return;
     }
     if (!focus || mapOn) return;
+    if (focus.type === 'moped') {
+      if (!isFred())
+        return toast(
+          L('È il motorino di Fred. Solo lui ci sale.', 'It’s Fred’s scooter. Only he gets on it.'),
+        );
+      if (moped.rider) return toast(L('C’è già qualcuno sopra.', 'Someone is already on it.'));
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      return net.send({ t: 'mopedRide', on: true });
+    }
     if (focus.type === 'car') {
       const seat = car.freeSeat();
       if (seat < 0)
@@ -2067,8 +2133,11 @@ export function createNight(d: NightDeps) {
       }
     // sul ponte non si sale in macchina e non si apre il baule
     if (car.raised > 0.02) return;
-    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2.8))
+    // il baule si apre solo guardandolo bene e da vicino (prima bastava passarci accanto)
+    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2, 0.94))
       focus = { type: 'trunk', point: car.trunkPoint() };
+    if (!focus && !player.riding && lookingAt(moped.point(), 2.4, 0.7))
+      focus = { type: 'moped', point: moped.point() };
     if (!focus && !player.riding) {
       // la macchina è grossa: basta guardarla da vicino
       const c = car.position;
@@ -2217,6 +2286,11 @@ export function createNight(d: NightDeps) {
     else if (!ridingSince) ridingSince = performance.now();
     // i comandi si leggono appena saliti, poi spariscono: coprivano il quadro (restano in COMANDI)
     if (player.riding && performance.now() - ridingSince > 8000) return '';
+    if (onMoped)
+      return L(
+        'W gas · S freno (fermo: indietro) · A/D piega · SPAZIO blocca la ruota dietro · H clacson · E scendi',
+        'W throttle · S brake (stopped: back up) · A/D lean · SPACE locks the rear wheel · H horn · E get off',
+      );
     if (player.riding)
       return car.seatOf(net.selfId) === 0
         ? L(
@@ -2234,6 +2308,9 @@ export function createNight(d: NightDeps) {
         return grab.held
           ? L('CLIC · butta nel baule · E molla', 'CLICK · throw in the boot · E let go')
           : L('E · chiudi il baule', 'E · close the boot');
+      case 'moped':
+        if (!isFred()) return L('Il motorino di Fred', 'Fred’s scooter');
+        return moped.rider ? '' : L('E · sali sul motorino', 'E · get on the scooter');
       case 'car':
         if (car.freeSeat() < 0) return L('La macchina è piena', 'The car is full');
         return car.seats[0]
@@ -2483,7 +2560,14 @@ export function createNight(d: NightDeps) {
       // in macchina o no: lo decide il server (i posti)
       const mySeat = car.seatOf(net.selfId);
       if (mySeat >= 0 && !arrested && !player.riding && performance.now() > exitUntil) startRide();
-      if (mySeat < 0 && player.riding && !hideout) {
+      // sul motorino: lo decide il server (moped.rider)
+      const mine = moped.mine;
+      if (mine && !onMoped && !arrested && !down && mySeat < 0 && performance.now() > exitUntil)
+        startMoped();
+      if (!mine && onMoped) leaveMoped(true);
+      moped.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && onMoped;
+      moped.preStep(dt, throwOff);
+      if (mySeat < 0 && player.riding && !hideout && !onMoped) {
         player.setRide(null);
         view.visible = true;
       }
@@ -2684,6 +2768,12 @@ export function createNight(d: NightDeps) {
         // il motore si sente: le marmitte rifatte di più (carParts)
         if (mySeat === 0)
           makeNoise(dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5) * car.stats.noise);
+        // il due tempi del motorino ronza forte, e il clacson sveglia come quello della macchina
+        if (onMoped) makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5));
+      }
+      if (moped.honks !== seenMopedHonks) {
+        seenMopedHonks = moped.honks;
+        if (!isDay) makeNoise(4);
       }
       if (car.honks !== seenHonks) {
         seenHonks = car.honks;
