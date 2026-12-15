@@ -4,6 +4,7 @@ import { assetMesh } from '../assets';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import type { Physics } from '../world/physics';
+import type { ShotTarget } from '../combat/shooting';
 
 // Le culle delle case (le mette world/apartments/furnish.ts nelle camere): non sono cotte nella casa ma disegnate a
 // parte, come gli acquari, perché ognuno dei tre bambini dentro si può prendere in braccio (chiunque, con R) e
@@ -63,15 +64,41 @@ export function createCribs(
   const out = new Map<string, Ragdoll>();
 
   return {
-    /** quelli ancora nella culla, nelle case aperte: chiave e dove guardare */
-    liftable: () =>
-      list.flatMap((t) =>
+    /** quelli da prendere: nella culla (case aperte) o già fuori, a terra; chiave e dove guardare */
+    liftable: () => [
+      ...list.flatMap((t) =>
         t.obj?.visible
           ? Array.from({ length: BABIES }, (_, i) => i)
               .filter((i) => !(t.gone & (1 << i)))
               .map((i) => ({ key: keyOf(t, i), pos: worldAt(t, i) }))
           : [],
       ),
+      ...[...out].map(([key, r]) => ({ key, pos: r.torso })),
+    ],
+    /** quelli fuori dalla culla: colpiti spariscono nel fumo rosso (lyingKid) */
+    targets: (): ShotTarget[] =>
+      [...out].map(([key, r]) => ({
+        hit: { who: 'lyingKid' as const, key },
+        parts: r.capsules(),
+        slack: 0.25,
+      })),
+    /**
+     * colpito: sparisce (lo dice il server) e non torna nella culla fino alla notte dopo. Torna dov'era, o null se
+     * non era fuori (chi arriva dopo: la culla resta senza di lui)
+     */
+    vanish(key: string): THREE.Vector3 | null {
+      const f = find(key);
+      if (f && !(f.t.gone & (1 << f.i))) {
+        f.t.gone |= 1 << f.i;
+        draw(f.t);
+      }
+      const r = out.get(key);
+      if (!r) return null;
+      const at = r.torso.clone();
+      r.dispose();
+      out.delete(key);
+      return at;
+    },
     rag: (key: string) => out.get(key) ?? null,
     /** esce dalla culla (se non è già fuori): il ragdoll piccolo, uguale per tutti */
     take(key: string, push: (at: THREE.Vector3) => THREE.Vector3) {

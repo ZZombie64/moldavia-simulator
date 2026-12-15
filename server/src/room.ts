@@ -544,6 +544,11 @@ export class Room {
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
     for (const h of good) {
       // i bambini non muoiono: spariscono nel fumo rosso su ogni schermo (lo fa il client col messaggio shot)
+      // un bambino a terra colpito: sparisce anche lui, e resta via (chi arriva dopo non lo vede)
+      if (h.who === 'lyingKid') {
+        this.setBody(h.key, { ...this.world.bodies[h.key], gone: true }, userId);
+        continue;
+      }
       if (h.who === 'player' || h.who === 'cop' || h.who === 'kid') continue;
       // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
       const key =
@@ -574,6 +579,14 @@ export class Room {
         );
       case 'kid':
         return Number.isInteger(h.i) && h.i >= 0 && h.i < 200;
+      case 'lyingKid': {
+        // a terra e non in braccio a qualcuno
+        const b =
+          typeof h.key === 'string' && /^(bimbo|neonato):/.test(h.key) && this.world.bodies[h.key];
+        return (
+          !!b && !b.gone && ![...this.clients.values()].some((c) => c.state.lift?.body === h.key)
+        );
+      }
       case 'walker':
       case 'stray':
         return (
@@ -635,6 +648,8 @@ export class Room {
     if (!c || typeof key !== 'string') return;
     const kid = ['bimbo', 'neonato'].includes(bodyOfKey(key).kind);
     if (!kid && (this.phase !== 'night' || c.state.role !== 'forte')) return;
+    // sparito nel fumo rosso: non c'è più niente da prendere
+    if (this.world.bodies[key]?.gone) return;
     if (c.state.arrested || c.state.down || c.state.lift || this.car.seats.includes(userId)) return;
     // mezzo secondo di tolleranza: il conto lo tiene anche il client
     if (Date.now() < (this.tiredUntil.get(userId) ?? 0) - 500) return;

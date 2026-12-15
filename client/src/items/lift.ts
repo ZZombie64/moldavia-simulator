@@ -198,6 +198,13 @@ export function createLift(d: LiftDeps) {
     /** stato dal server: se da me si è fermato altrove, lo si rimette dov'è davvero */
     onBody(key: string, state: BodyState | null, by: string) {
       const { kind, id } = bodyOfKey(key);
+      // un bambino a terra colpito: sparisce nel fumo rosso
+      if (state?.gone) {
+        air.delete(key);
+        const at = kind === 'neonato' ? d.cribs.vanish(key) : d.street.vanishBody(key);
+        if (at) d.street.mist(at);
+        return;
+      }
       if (!state) {
         air.delete(key);
         if (kind === 'cane') d.traps.riseDog(id);

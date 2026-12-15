@@ -316,6 +316,8 @@ export type ShotHit =
   | { who: 'walker' | 'stray'; i: number }
   /** un bambino, per numero (npc/life.ts, kids): non si fa male, sparisce nel fumo rosso */
   | { who: 'kid'; i: number }
+  /** un bambino già a terra (lanciato: corpo bimbo o neonato), per chiave: sparisce anche lui nel fumo rosso */
+  | { who: 'lyingKid'; key: string }
   | { who: 'player' | 'cop'; id: string };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
@@ -424,6 +426,8 @@ export const bodyOfKey = (key: string) => {
 };
 export interface BodyState {
   dead?: boolean;
+  /** un bambino a terra colpito: sparito nel fumo rosso, fino al giorno o alla notte dopo */
+  gone?: boolean;
   /** dove si è fermato (lo dice il client di chi l'ha steso) */
   pos?: Vec3;
 }

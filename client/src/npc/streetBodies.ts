@@ -55,6 +55,8 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     }
     sfx.puff([at.x, at.y + 0.8, at.z]);
   };
+  /** i bambini a terra spariti nel fumo rosso (colpiti): restano via fino al giorno o alla notte dopo */
+  const goneKids = new Set<string>();
   const drop = (key: string) => {
     bodies.get(key)?.rag.dispose();
     bodies.delete(key);
@@ -93,6 +95,24 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     vanishKid(i: number) {
       const at = life.vanishKid(i);
       if (at) redCloud(at);
+    },
+    /** il fumo rosso dei bambini spariti, dove si vuole (anche per quelli delle culle) */
+    mist: redCloud,
+    /**
+     * un bambino a terra colpito sparisce (lo dice il server): niente ragdoll, e non torna a camminare fino al giorno o
+     * alla notte dopo. Torna dov'era, o null se non c'era (chi arriva dopo: lo si nasconde e basta)
+     */
+    vanishBody(key: string): THREE.Vector3 | null {
+      goneKids.add(key);
+      const b = bodies.get(key);
+      if (!b) {
+        life.fell(Number(bodyOfKey(key).id), true);
+        return null;
+      }
+      const at = b.rag.torso.clone();
+      b.rag.dispose();
+      bodies.delete(key);
+      return at;
     },
     /** si rialza (lo dice il server) */
     rise(key: string) {
@@ -133,6 +153,14 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
         hit: { who: 'stray' as const, i: g.i },
         parts: placed(DOG_UP, g.feet, g.yaw),
       })),
+      // i bambini a terra: colpiti spariscono anche loro (lyingKid)
+      ...[...bodies]
+        .filter(([key]) => bodyOfKey(key).kind === 'bimbo')
+        .map(([key, b]) => ({
+          hit: { who: 'lyingKid' as const, key },
+          parts: b.rag.capsules(),
+          slack: 0.25,
+        })),
       ...[...bodies]
         .filter(([key]) => !dead(key) && bodyOfKey(key).kind !== 'bimbo')
         .map(([key, b]) => {
@@ -173,6 +201,8 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     /** si ricomincia (giorno o notte nuova): tutti in piedi */
     clear() {
       for (const key of [...bodies.keys()]) drop(key);
+      for (const key of goneKids) life.raise(Number(bodyOfKey(key).id));
+      goneKids.clear();
       life.bringBackKids();
     },
   };

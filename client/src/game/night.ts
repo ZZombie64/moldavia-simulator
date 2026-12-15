@@ -1280,6 +1280,7 @@ export function createNight(d: NightDeps) {
         slack: 0.25,
       })),
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
+    ...d.cribs.targets(),
     ...others
       .filter(
         (p) =>
@@ -1396,7 +1397,8 @@ export function createNight(d: NightDeps) {
         : h.who === 'player' && h.id === net.selfId
           ? player.feet.clone().setY(player.feet.y + 1)
           : null;
-      if (mid) {
+      // i bambini spariscono e basta: niente sangue (regola di Phil)
+      if (mid && h.who !== 'kid' && h.who !== 'lyingKid') {
         const at = from.clone().addScaledVector(dir, mid.clone().sub(from).dot(dir));
         gunfx.blood(mid.add(at.sub(mid).clampLength(0, 0.3)), dir, shotgun ? 1.5 : 1);
       }
@@ -1409,6 +1411,8 @@ export function createNight(d: NightDeps) {
       } else if (h.who === 'kid') {
         // i bambini non si fanno male: spariscono nel fumo rosso
         d.street.vanishKid(h.i);
+      } else if (h.who === 'lyingKid') {
+        // anche quelli a terra: lo fa il messaggio body del server (gone), uguale per chi arriva dopo
       } else {
         const key =
           h.who === 'resident'
@@ -2961,6 +2965,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     resident: 'Morto. Domani la milizia mette i sigilli.',
     walker: 'Era solo un passante. Era.',
     kid: 'Puff. Sparito nel fumo rosso.',
+    lyingKid: 'Puff. Sparito nel fumo rosso.',
     player: 'Era uno dei nostri!',
     cop: 'Milizia a terra!',
     stray: 'Un guaito nel buio. Povero randagio.',
@@ -2971,6 +2976,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     resident: 'Dead. Tomorrow the police seal the place.',
     walker: 'Just a passer-by. Was.',
     kid: 'Poof. Gone in a puff of red smoke.',
+    lyingKid: 'Poof. Gone in a puff of red smoke.',
     player: 'That was one of ours!',
     cop: 'Officer down!',
     stray: 'A yelp in the dark. Poor stray.',

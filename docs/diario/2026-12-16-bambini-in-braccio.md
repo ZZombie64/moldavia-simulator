@@ -96,4 +96,30 @@
   `walkingKids()`: i bambini che camminano, col numero del passante, che servono per prenderli in braccio
   (`street.kids()`).
 - `design.md`: la mia riga diceva «sparargli resta vietato», ora rimanda alla regola di Phil (colpito, sparisce).
-- Un bambino lanciato e a terra non è fra i bersagli: se gli spari, non sparisce. Da decidere con Phil se deve.
+- Un bambino lanciato e a terra non era fra i bersagli. Davide ha deciso che, se gli spari, sparisce: vedi la parte dopo.
+
+## Quinta parte: un bambino a terra, colpito, sparisce
+
+- Davide: se spari a un bambino già lanciato e a terra, sparisce nella nebbiolina rossa di Phil, come quelli in piedi.
+- **Come:**
+  - nuovo colpo `{ who: 'lyingKid', key }` (`ShotHit` in `shared`); il server lo accetta solo se il corpo (`bimbo:` o
+    `neonato:`) è a terra, non è già sparito e nessuno lo tiene in braccio;
+  - il server segna il corpo `gone` (campo nuovo di `BodyState`) e lo rimanda a tutti; chi arriva dopo lo trova già sparito;
+  - ogni client, in `lift.onBody`, toglie il ragdoll e fa la nebbiolina (`street.mist`). Il bambino della culla
+    (`cribs.vanish`) resta fuori dalla culla fino alla notte dopo; quello per strada (`street.vanishBody`) fino al cambio
+    di giorno o notte (`clear`);
+  - un corpo sparito non si può più prendere in braccio (`lift` nel server);
+  - bersagli: `street.targets` e `cribs.targets`.
+- Corretto anche:
+  - **i bambini delle culle già lanciati si possono riprendere in braccio:** prima `cribs.liftable` dava solo quelli nella culla;
+  - **i bambini colpiti non sanguinano più:** il sangue dello sparo usciva da qualunque bersaglio, anche dai bambini di Phil.
+    La sua regola dice «niente sangue», così ora vale per `kid` e `lyingKid` (in `onShot`, `game/night.ts`).
+- **Provato:** di notte con due schede (Forte e Armato).
+  - Il Forte lancia un bambino della culla, che resta di nuovo da prendere ed è fra i bersagli.
+  - Lo sparo dell'Armato (mandato a mano, col colpo `lyingKid`): il server lo segna `gone`, in tutte e due le schede il
+    corpo sparisce, la culla resta senza di lui e non si può più prendere.
+  - Ricaricando la scheda dell'Armato è ancora sparito; nessun errore in console.
+  - `typecheck`, `build`.
+- **Non provato:**
+  - lo sparo vero col mouse e la nebbiolina guardata a occhio;
+  - un bambino per strada a terra colpito: i bambini girano di giorno e si spara solo di notte, quindi oggi non capita.
