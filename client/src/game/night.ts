@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   ALARM_CALL,
   CASHIER_NAME,
+  CLERK_NAME,
   GROCERIES,
   GROCERY_IDS,
   MARKET_NAME,
@@ -94,6 +95,7 @@ import { createRemotePlayers } from '../characters/remotePlayers';
 import { createViewmodel } from '../characters/viewmodel';
 import { createWardrobe } from '../items/wardrobe';
 import { Market } from '../market/market';
+import { ClothesShop } from '../market/clothes';
 import { perks } from '../market/perks';
 import type { DeviceTarget, Garage } from '../garage/garage';
 import { assetMesh } from '../assets';
@@ -272,8 +274,39 @@ export function createNight(d: NightDeps) {
     player.setEnabled(!on);
     view.visible = !on;
   };
-  /** un pannello (garage, armadio, Sputnik) tiene la videocamera e il mouse */
-  const atPanel = () => !!wardrobe?.isOpen || garage.workshop.isOpen || !!market?.isOpen;
+  // il negozio di vestiti sul viale: Franciscu vende i vestiti, di giorno (l'armadio ha solo quelli comprati)
+  const clothes = isDay
+    ? new ClothesShop(
+        {
+          selfId: net.selfId,
+          gang: () => net.lobby.gang,
+          buy(id) {
+            // prima la posizione: il server controlla che si sia al bancone
+            net.send({
+              t: 'move',
+              pos: feetPos(),
+              yaw: player.yaw,
+              carry: grab.held?.kind ?? null,
+            });
+            net.send({ t: 'gear', buy: id });
+          },
+        },
+        abort.signal,
+      )
+    : null;
+  const setClothes = (on: boolean) => {
+    if (!clothes || on === clothes.isOpen) return;
+    if (on) clothes.show();
+    else {
+      clothes.close();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+    }
+    player.setEnabled(!on);
+    view.visible = !on;
+  };
+  /** un pannello (garage, armadio, Sputnik, vestiti) tiene la videocamera e il mouse */
+  const atPanel = () =>
+    !!wardrobe?.isOpen || garage.workshop.isOpen || !!market?.isOpen || !!clothes?.isOpen;
   const remotes = createRemotePlayers(d.scene, net.selfId);
   // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
   loot.applyWorld(
@@ -952,6 +985,7 @@ export function createNight(d: NightDeps) {
       case 'lobby':
         wardrobe?.refresh();
         market?.refresh();
+        clothes?.refresh();
         break;
       case 'rmode':
         residents.setMode(msg.apt, msg.state);
@@ -1494,6 +1528,7 @@ export function createNight(d: NightDeps) {
           setWardrobe(false);
           setWorkshop(false);
           setMarket(false);
+          setClothes(false);
         }
         return;
       }
@@ -1590,6 +1625,7 @@ export function createNight(d: NightDeps) {
     | { type: 'shop'; point: THREE.Vector3 }
     | { type: 'wardrobe'; point: THREE.Vector3 }
     | { type: 'market'; point: THREE.Vector3 }
+    | { type: 'clothes'; point: THREE.Vector3 }
     | ({ type: 'garage' } & DeviceTarget)
     | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
     | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
@@ -1787,6 +1823,16 @@ export function createNight(d: NightDeps) {
         );
       return setMarket(true);
     }
+    if (focus.type === 'clothes') {
+      if (!isDay)
+        return toast(
+          L(
+            'Il negozio di vestiti è chiuso. Franciscu riapre di giorno.',
+            'The clothes shop is shut. Franciscu opens again by day.',
+          ),
+        );
+      return setClothes(true);
+    }
     if (focus.type === 'garage') {
       // prima la posizione: il server controlla che si sia davvero lì
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
@@ -1915,6 +1961,8 @@ export function createNight(d: NightDeps) {
       focus = { type: 'wardrobe', point: city.wardrobePoint };
     if (!focus && !player.riding && lookingAt(city.marketPoint, 3))
       focus = { type: 'market', point: city.marketPoint };
+    if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
+      focus = { type: 'clothes', point: city.clothesPoint };
     if (!focus && !isDay && !player.riding)
       for (const apt of loot.apartments()) {
         if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;
@@ -2132,6 +2180,13 @@ export function createNight(d: NightDeps) {
               `E · ${CASHIER_NAME}, the ${MARKET_NAME} cashier: do some shopping`,
             )
           : L('Lo Sputnik è chiuso', 'The Sputnik is shut');
+      case 'clothes':
+        return isDay
+          ? L(
+              `E · ${CLERK_NAME}, il commesso: compra i vestiti`,
+              `E · ${CLERK_NAME}, the shop assistant: buy clothes`,
+            )
+          : L('Il negozio di vestiti è chiuso', 'The clothes shop is shut');
       case 'wardrobe':
         return L(
           'E · armadio: vestiti, borse, attrezzi, armi',
@@ -2244,6 +2299,7 @@ export function createNight(d: NightDeps) {
       setWardrobe(false);
       setWorkshop(false);
       setMarket(false);
+      setClothes(false);
     },
     setEnabled(on: boolean) {
       enabled = on;

@@ -39,6 +39,8 @@ import {
   RADIO_TAPE,
   gearOf,
   isMarketTool,
+  nearClerk,
+  CLERK_NAME,
   offerOf,
   withOffer,
   toolSlots,
@@ -334,6 +336,16 @@ export class Room {
     // il salame lo vende Filipp allo Sputnik, non l'armadio
     if (isMarketTool(id.split(':')[1]) && !o?.owned)
       return no(T(() => L('Questo si compra allo Sputnik', 'You buy this at the Sputnik')));
+    // i vestiti li vende Franciscu, al bancone del negozio di vestiti (deciso da Phil, 15 dicembre)
+    if (id.startsWith('vest:') && !o?.owned && !nearClerk(c.state.pos))
+      return no(
+        T(() =>
+          L(
+            `I vestiti si comprano da ${CLERK_NAME}, al negozio di vestiti sul viale`,
+            `Clothes are sold by ${CLERK_NAME}, at the clothes shop on the avenue`,
+          ),
+        ),
+      );
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
     if (rankOf(this.gang) < o.rank)
       return no(

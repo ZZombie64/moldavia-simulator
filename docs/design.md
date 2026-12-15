@@ -59,7 +59,8 @@ dal terzo lo stetoscopio.
 ### Roba personale: l'armadio-negozio [deciso da Phil: si parte con le sole tasche, si compra all'armadio; prezzi: proposta]
 
 Si comincia **senza borse**: due tasche e la tasca interna. All'armadio del garage, di giorno, si compra coi soldi
-della cassa; la roba è del giocatore e resta fra le notti (il reset porta via tutto, vestiti compresi).
+della cassa; la roba è del giocatore e resta fra le notti (il reset porta via tutto, vestiti compresi). I vestiti
+però dal 15 dicembre si comprano al negozio di vestiti sul viale: l'armadio mostra solo quelli già propri.
 
 | Cosa                 | Prezzi (lei)           | Effetto                          |
 | -------------------- | ---------------------- | -------------------------------- |
@@ -124,6 +125,16 @@ accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
+
+### Il negozio di vestiti, «Видишь туфли — видишь деньги» [deciso da Phil il 15 dicembre]
+
+Sul viale, dove prima c'era l'alimentari chiuso (`vestiti` in `pianta.json`, misure in `shared/src/clothesShop.ts`).
+Il nome è in russo, «vedi le scarpe, vedi i soldi»; il logo è una scarpa a punta nera su una moneta d'oro, con una
+banconota dietro. Al bancone **Franciscu Conturv**, giovane, capelli lunghi castani con la riga in mezzo, occhiali tondi
+scuri, felpa blu col cappuccio. **I vestiti si comprano solo qui**, di giorno, coi soldi della cassa, agli stessi
+prezzi di prima (`OUTFIT` in `gear.ts`); il server li vende solo a chi è al bancone. **L'armadio del garage mostra solo
+i vestiti già comprati** (e quelli gratis): lì ci si cambia, non si compra. Borse, scarpe da colpo, attrezzi e armi
+restano all'armadio. Di notte il negozio è chiuso. Sulla mappa è il quadratino rosa.
 
 ### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
 

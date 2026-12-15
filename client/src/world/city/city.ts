@@ -9,7 +9,8 @@ import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildSmall } from './small';
 import { buildMarket } from './market';
-import { MARKET_ID } from '@game/shared';
+import { buildClothesShop } from './clothesShop';
+import { CLOTHES_ID, MARKET_ID } from '@game/shared';
 import { buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, movedContext, type BuildContext } from '../context';
 import { buildYards } from './courtyards';
@@ -57,6 +58,8 @@ export interface City {
   wardrobePoint: THREE.Vector3;
   /** Filipp Rotonov, il cassiere dello Sputnik: lì si guarda per comprare */
   marketPoint: THREE.Vector3;
+  /** Franciscu Conturv, il commesso del negozio di vestiti: lì si guarda per comprare */
+  clothesPoint: THREE.Vector3;
   /** per la mappa: pianta di palazzi e garage, viali, chiosco */
   plan: {
     half: number;
@@ -143,15 +146,23 @@ export function buildCity(seed: number, phys: Physics): City {
   // lo Sputnik aperto (di giorno) e chiuso (di notte): setMarketOpen sceglie quale si vede
   const shopDay: BuildContext = { ...batches(), phys, lights: [], heightAt };
   const shopNight: BuildContext = { ...batches(), phys, lights: [], heightAt };
-  let shopDoor: ReturnType<Physics['box']> | null = null;
+  let clothesPoint: THREE.Vector3 | null = null;
+  /** le porte dei negozi dove si entra (Sputnik, vestiti): chiuse di notte */
+  const shopDoors: ReturnType<Physics['box']>[] = [];
   // le versioni aperte e chiuse si tengono per numero interno (bi), non per posto nell'elenco
   buildings.forEach((b) => {
     // lo Sputnik è l'unico negozio dove si entra: guscio, bancone e cassiere suoi
     if (b.id === MARKET_ID) {
       const m = buildMarket(ctx, inner, shopDay, shopNight);
       marketPoint = m.cashier;
-      shopDoor = m.door;
-      ctx.lights.push(...shopDay.lights);
+      shopDoors.push(m.door);
+      return;
+    }
+    // il negozio di vestiti, come lo Sputnik: guscio, bancone e commesso suoi
+    if (b.id === CLOTHES_ID) {
+      const m = buildClothesShop(ctx, inner, shopDay, shopNight);
+      clothesPoint = m.clerk;
+      shopDoors.push(m.door);
       return;
     }
     if (b.small) return buildSmall(ctx, b, rnd);
@@ -233,6 +244,8 @@ export function buildCity(seed: number, phys: Physics): City {
     group.add(g);
     return g;
   };
+  // le luci dei negozi dove si entra (si spengono di notte con setMarketOpen)
+  ctx.lights.push(...shopDay.lights);
   indoor(inner);
   const shopOpen = indoor(shopDay);
   const shopShut = indoor(shopNight);
@@ -241,7 +254,7 @@ export function buildCity(seed: number, phys: Physics): City {
     marketOpen = open;
     shopOpen.visible = open;
     shopShut.visible = !open;
-    shopDoor?.setEnabled(!open);
+    for (const d of shopDoors) d.setEnabled(!open);
     for (const l of shopDay.lights) {
       if (open) darkLights.delete(l);
       else darkLights.add(l);
@@ -302,6 +315,7 @@ export function buildCity(seed: number, phys: Physics): City {
     boardCenter: toWorld(...POINTS.boardCenter),
     wardrobePoint: toWorld(...POINTS.wardrobe),
     marketPoint: marketPoint!,
+    clothesPoint: clothesPoint!,
     plan: {
       half: HALF,
       roads: roadNet,

@@ -267,6 +267,23 @@ cirillico, a quadretti.
 | Plafoniera quadrata accesa                                               | `plafoniera`          | 🆕    |
 | Aiuola bordata di sassi imbiancati, con due vasi                         | `aiuola-sassi`        | 🆕    |
 
+### Il negozio di vestiti (`catalog/negozi/vestiti.ts`)
+
+«Видишь туфли — видишь деньги» sul viale (`world/city/clothesShop.ts`): il guscio (intonaco crema, zoccolo scuro,
+scalini, pavimento a scacchi) si costruisce lì; il resto viene da `catalog/negozi/vestiti.ts`, più `plafoniera`.
+
+| Asset                                                                       | id                  | Stato |
+| --------------------------------------------------------------------------- | ------------------- | ----- |
+| Insegna nera con le due righe d'oro in cirillico e il logo                  | `insegna-vestiti`   | 🆕    |
+| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro           | `logo-vestiti`      | 🆕    |
+| Vetrata larga col telaio nero e la scritta dei saldi                        | `vetrata-vestiti`   | 🆕    |
+| Stender cromato coi vestiti appesi (lunghe, corte)                          | `stender-vestiti`   | 🆕    |
+| Manichino da vetrina vestito                                                | `manichino`         | 🆕    |
+| Scaffale a muro con le scarpe in fila                                       | `scaffale-scarpe`   | 🆕    |
+| Specchio alto con la cornice dorata                                         | `specchio-negozio`  | 🆕    |
+| Bancone di legno col registratore e le magliette piegate                    | `banco-vestiti`     | 🆕    |
+| Franciscu Conturv, il commesso (in codice: da rifare in Blender, vedi fred) | `franciscu-conturv` | 🆕    |
+
 ## Palazzo
 
 | Asset                                                                                                       | id                   | Stato |

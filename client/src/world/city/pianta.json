@@ -526,15 +526,16 @@
     },
 
     {
-      "id": "n1",
+      "id": "vestiti",
       "tipo": "negozio",
-      "nome": "Alimentari",
+      "nome": "Vestiti «Видишь туфли — видишь деньги»",
       "x": -18,
       "z": 20,
-      "w": 20,
+      "w": 16,
       "d": 10,
       "piani": 1,
-      "lato": "n"
+      "lato": "n",
+      "porta": 0
     },
     {
       "id": "n2",

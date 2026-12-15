@@ -1,5 +1,13 @@
 import * as THREE from 'three';
-import { tl, L, ITEMS, rollApartment, type GangState, upgradeLevel } from '@game/shared';
+import {
+  tl,
+  L,
+  ITEMS,
+  rollApartment,
+  type GangState,
+  upgradeLevel,
+  CLOTHES_SHOP,
+} from '@game/shared';
 import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
@@ -25,6 +33,8 @@ const INK: RGB = [0.1, 0.1, 0.13];
 const RED: RGB = [0.78, 0.12, 0.1];
 const BLUE: RGB = [0.1, 0.25, 0.85];
 const CAR: RGB = [0.55, 0.2, 0.65];
+/** il negozio di vestiti */
+const CLOTHES: RGB = [0.92, 0.35, 0.62];
 
 export interface MapMarks {
   self?: { x: number; z: number; yaw: number };
@@ -185,6 +195,9 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   rect(hx, hz + 4, 4.5, 7, PAPER, 9);
   // il chiosco
   rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
+  // il negozio di vestiti: un cartellino rosa col bordo, sopra il negozio
+  rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 13, 13, INK, 8);
+  rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 10.5, 10.5, CLOTHES, 9);
   if (opts.overlay) {
     // pollici che tengono la carta
     const skin: RGB = [0.85, 0.62, 0.5];
