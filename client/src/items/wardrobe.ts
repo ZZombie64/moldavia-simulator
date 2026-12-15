@@ -8,6 +8,7 @@ import {
   RANKS,
   TOOLS,
   TOOL_IDS,
+  isMarketTool,
   gearOf,
   offerOf,
   ownsCloth,
@@ -137,7 +138,9 @@ export function createWardrobe(
             TOOLS[t].desc,
             has
               ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE') : L('PORTA', 'TAKE')}</button>`
-              : buyBtn(`tool:${t}`),
+              : isMarketTool(t)
+                ? `<span class="sub">${L('allo Sputnik', 'at the Sputnik')}</span>`
+                : buyBtn(`tool:${t}`),
             on ? 'on' : '',
           );
         }).join('') +

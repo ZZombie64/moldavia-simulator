@@ -1,4 +1,4 @@
-import { hashSeed, mulberry32 } from '@game/shared';
+import { MARKET, MARKET_ID, hashSeed, mulberry32 } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import raw from './pianta.json';
 import { Line, RoadNet, type P2, type Road } from './roads';
@@ -206,6 +206,10 @@ export const BUILDINGS: readonly Building[] = PIANTA.edifici.map((e, i) => {
 for (const b of BUILDINGS)
   if (b.yaw && (b.open !== undefined || b.base || b.small === 'negozio'))
     throw new Error(`${b.id} ha un interno: non si può girare`);
+// lo Sputnik ha il bancone, e il server sa dov'è solo da shared/src/market.ts
+const sputnik = BUILDINGS.find((b) => b.id === MARKET_ID);
+if (!sputnik || (['x', 'z', 'w', 'd'] as const).some((k) => sputnik[k] !== MARKET[k]))
+  throw new Error(`lo Sputnik in pianta.json non è dove dice MARKET (shared/src/market.ts)`);
 
 /** il verso del palazzo, in radianti e col segno della pianta (orario visto dall'alto) */
 const yawRad = (b: { yaw?: number }) => ((b.yaw ?? 0) * Math.PI) / 180;

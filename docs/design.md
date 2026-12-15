@@ -76,7 +76,7 @@ Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa co
 | Pinze            | 75  | disarmare fili, corrente, tagliole, mine   | Scassinatore |
 | Piede di porco   | 110 | bauli; porte blindate ×0,65                | Forte        |
 | Chiave a tubo    | 90  | tubi di rame                               | Autista      |
-| Salame           | 60  | farsi amico il cane                        | Fred         |
+| Salame           | 60  | farsi amico il cane (dallo Sputnik)        | Fred         |
 | Scotch da pacchi | 80  | legare chi è a terra o con le mani in alto | —            |
 | Tagliavetro      | 225 | vetrine                                    | Fred         |
 | Stetoscopio      | 525 | casseforti                                 | Scassinatore |
@@ -124,6 +124,41 @@ accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
+
+### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
+
+Sul viale, accanto al palazzo della banda (l'11), con la porta sul marciapiede e la fermata del filobus di fianco. Alla
+cassa **Filipp Rotonov**. Si compra di giorno, coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5
+lei, acquamelone 10 lei**. Di notte è chiuso. La roba comprata va nella spesa di ognuno (`pantry` nella banda) e
+si consuma coi tasti 1–5 (vedi sotto). Filipp vende anche il **salame** (60 lei), che resta un attrezzo da cintura ma all'armadio non si
+compra più [richiesta di Davide, 15 dicembre].
+
+**Com'è fatto** [richiesta di Davide, 15 dicembre, dalle foto di un negozio di paese]: padiglione basso di lamiera
+grigia ondulata con la fascia blu in alto (con la falda inclinata) e i pilastri blu agli angoli; tre vetrine coi
+cartelloni dipinti («ПРОДУКТЫ», salumi, gelati col pinguino); la porta azzurra a destra fra due pannelli bianchi,
+con l'insegna rossa «СПУТНИК»; pavimento rialzato di 30 cm, gradino lungo la facciata con la ringhiera rossa e due
+scalini davanti alla porta; un'aiuola di sassi imbiancati. Dentro: muri bianchi, piastrelle color cotto, plafoniere,
+banchi frigo col vetro e lo zoccolo rosso, scaffali rossi pieni lungo i muri, la cassa bianca con la bilancia a destra
+di chi entra. Filipp è sporco: grembiule unto, macchie sulle maniche, mani nere, barba sfatta [richiesta di
+Davide]. **Di notte** [richiesta di Davide, 15 dicembre] la porta è chiusa a chiave (non si entra), Filipp non c'è e
+le luci sono spente.
+
+**A cosa serve la spesa** [richiesta di Davide, 15 dicembre]: si consuma coi tasti **1–5** (l'ordine del listino),
+di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'effetto è solo di chi mangia o beve.
+
+| Tasto | Cosa        | Lei | Effetto                                                                                                                                |
+| ----- | ----------- | --- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Alette      | 10  | passo (camminare e correre) +25% per 5 minuti                                                                                          |
+| 2     | Acqua       | 5   | fa passare la sbronza                                                                                                                  |
+| 3     | Acquamelone | 10  | scasso +25% per 5 minuti: ogni lavoro a E tenuto (porte, bauli, casseforti, trappole)                                                  |
+| 4     | Vino        | 15  | ubriaco per 1 minuto: la vista ondeggia, i passi tirano di lato, ogni tanto i comandi di movimento si invertono per un paio di secondi |
+| 5     | Biscotti    | 5   | disarmo delle trappole +25% per 5 minuti; si sente «Give Me Some Damn Cookies», anche dai compagni vicini                              |
+
+I prezzi di vino e biscotti sono una scelta di Claude: [aperto] per Davide e Phil. Il suono dei biscotti l'ha dato
+Davide (un file della sua Soundpad, `client/src/audio/suoni/biscotti.mp3`): da dove viene non è segnato.
+
+Alternativa più semplice, se a Phil piace di più: lo Sputnik **compra** la roba rubata più piccola (sigarette,
+orologi, cassette) al 60% di quanto paga lo Zio Tolea, ma si vende di giorno e senza fare domande.
 
 ### Contatti e quartieri [deciso]
 

@@ -1,5 +1,6 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
+import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { ItemKind, SecretKind, TrapKind } from './items';
@@ -10,6 +11,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './market';
 export * from './carParts';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
@@ -294,6 +296,8 @@ export interface GangState {
   gear?: Record<string, Gear>;
   /** vernice della macchina: indice in CAR_PAINTS (0 o niente: scassata) */
   carPaint?: number;
+  /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */
+  pantry?: Record<string, Pantry>;
   /** false: il materasso è stato tolto dal tetto (niente: c'è) */
   carMattress?: boolean;
   /** pezzi della macchina comprati e montati (niente: tutto di serie) */
@@ -510,6 +514,10 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** all'armadio: compra per sé (vedi offerOf) */
   | { t: 'gear'; buy: string }
+  /** allo Sputnik, di giorno: compra per sé, coi soldi della banda */
+  | { t: 'grocery'; buy: GroceryId | MarketToolId }
+  /** mangia o beve un pezzo della propria spesa (tasti 1–5) */
+  | { t: 'eat'; what: GroceryId }
   /** attrezzi da portare alla cintura */
   | { t: 'equip'; tools: ToolId[] }
   /** di giorno, l'Armato: quale arma si porta stanotte (una sola) */
@@ -646,5 +654,7 @@ export type ServerMessage =
   | { t: 'call'; pos: Vec3; id: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
+  /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */
+  | { t: 'ate'; id: string; what: GroceryId; pos: Vec3 }
   | { t: 'toast'; text: Txt | string }
   | { t: 'error'; message: Txt | string };

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import {
   ALARM_CALL,
+  CASHIER_NAME,
+  GROCERIES,
+  GROCERY_IDS,
+  MARKET_NAME,
   bodyKey,
   bodyOfKey,
   STUN_MS,
@@ -89,6 +93,8 @@ import { createPlayer } from '../characters/player';
 import { createRemotePlayers } from '../characters/remotePlayers';
 import { createViewmodel } from '../characters/viewmodel';
 import { createWardrobe } from '../items/wardrobe';
+import { Market } from '../market/market';
+import { perks } from '../market/perks';
 import type { DeviceTarget, Garage } from '../garage/garage';
 import { assetMesh } from '../assets';
 import { createMapModel, tipsFor, tipsHtml } from './mapModel';
@@ -159,6 +165,8 @@ export function createNight(d: NightDeps) {
   const gear = gearOf(gang, net.selfId);
   const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
   const isDay = d.phase === 'day';
+  // lo Sputnik apre di giorno; di notte è chiuso a chiave, senza Filipp e con le luci spente
+  d.city.setMarketOpen(isDay);
   const isHost = () => net.lobby.hostId === net.selfId;
   /** chiude la notte il capo, o chiunque sia libero se il capo è in cella */
   const canClose = () => isHost() || !!others.find((p) => p.id === net.lobby.hostId)?.arrested;
@@ -171,6 +179,8 @@ export function createNight(d: NightDeps) {
     city.spawnYaw,
     abort.signal,
   );
+  // la spesa dello Sputnik consumata (alette, anguria, vino): vale anche fra il giorno e la notte
+  perks.attach(player.mods);
   player.onSwallowed = () => {
     player.onSwallowed = null; // basta dirlo una volta
     toast(
@@ -232,8 +242,38 @@ export function createNight(d: NightDeps) {
     player.setEnabled(!on);
     view.visible = !on;
   };
-  /** un pannello del garage tiene la videocamera e il mouse */
-  const atPanel = () => !!wardrobe?.isOpen || garage.workshop.isOpen;
+  // lo Sputnik, il minimarket sul viale: si compra solo di giorno, come all'armadio
+  const market = isDay
+    ? new Market(
+        {
+          selfId: net.selfId,
+          gang: () => net.lobby.gang,
+          buy(id) {
+            // prima la posizione: il server controlla che si sia al bancone
+            net.send({
+              t: 'move',
+              pos: feetPos(),
+              yaw: player.yaw,
+              carry: grab.held?.kind ?? null,
+            });
+            net.send({ t: 'grocery', buy: id });
+          },
+        },
+        abort.signal,
+      )
+    : null;
+  const setMarket = (on: boolean) => {
+    if (!market || on === market.isOpen) return;
+    if (on) market.show();
+    else {
+      market.close();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+    }
+    player.setEnabled(!on);
+    view.visible = !on;
+  };
+  /** un pannello (garage, armadio, Sputnik) tiene la videocamera e il mouse */
+  const atPanel = () => !!wardrobe?.isOpen || garage.workshop.isOpen || !!market?.isOpen;
   const remotes = createRemotePlayers(d.scene, net.selfId);
   // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
   loot.applyWorld(
@@ -629,7 +669,8 @@ export function createNight(d: NightDeps) {
           `${armed ? li(`${WEAPONS[armed].name} · Q`, ammoText(armed)) : ''}</ul>` +
           (home.length
             ? `<h3>${L('A CASA', 'AT HOME')}</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
-            : ''),
+            : '') +
+          pantryNotes(),
         skill: role
           ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>`
           : '',
@@ -686,6 +727,25 @@ export function createNight(d: NightDeps) {
     if (view.weapon === 'fucile' && reloading && secs > 0)
       return { key: '', name: L('RICARICA', 'RELOAD'), left: secs / WEAPONS.fucile.reload, secs };
     return null;
+  };
+
+  /** nell'inventario: la spesa dello Sputnik coi tasti per consumarla, e cosa fa effetto adesso */
+  const pantryNotes = () => {
+    const mine = net.lobby.gang.pantry?.[net.selfId] ?? {};
+    const have = GROCERY_IDS.map((id, i) =>
+      mine[id]
+        ? `<li class="tool">${i + 1} · ${GROCERIES[id].name} ×${mine[id]}<small>${GROCERIES[id].desc}</small></li>`
+        : '',
+    ).join('');
+    const on = perks.notes();
+    return (
+      (have
+        ? `<h3>${L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5')}</h3><ul>${have}</ul>`
+        : '') +
+      (on.length
+        ? `<h3>${L('FA EFFETTO', 'ACTIVE')}</h3><p class="home">${on.join('<br>')}</p>`
+        : '')
+    );
   };
 
   // ---- interfaccia: inventario ----
@@ -887,6 +947,7 @@ export function createNight(d: NightDeps) {
       }
       case 'lobby':
         wardrobe?.refresh();
+        market?.refresh();
         break;
       case 'rmode':
         residents.setMode(msg.apt, msg.state);
@@ -1081,6 +1142,10 @@ export function createNight(d: NightDeps) {
         }
         break;
       }
+      case 'ate':
+        if (msg.id === net.selfId) perks.apply(msg.what);
+        else perks.heard(msg.what, msg.pos);
+        break;
       case 'stashValue':
         sfx.stash();
         toast(L(`Nella base: ${msg.value} lei di roba`, `At the base: ${msg.value} lei of stuff`));
@@ -1424,10 +1489,18 @@ export function createNight(d: NightDeps) {
           holdE = true;
           setWardrobe(false);
           setWorkshop(false);
+          setMarket(false);
         }
         return;
       }
       if (invOpen || arrested || askOpen) return;
+      // 1–5: mangia o bevi la spesa dello Sputnik (l'ordine del listino); il server toglie il pezzo
+      const eat = e.code.startsWith('Digit') ? GROCERY_IDS[Number(e.code.slice(5)) - 1] : undefined;
+      if (eat && !e.repeat) {
+        if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) net.send({ t: 'eat', what: eat });
+        else toast(L(`Non hai ${GROCERIES[eat].name}`, `You have no ${GROCERIES[eat].name}`));
+        return;
+      }
       if (e.code === 'KeyY' && player.riding && !hideout) {
         const seat = car.seatOf(net.selfId);
         if (seat === 0 || seat === 1) setAsk(true);
@@ -1506,6 +1579,7 @@ export function createNight(d: NightDeps) {
     | { type: 'board'; point: THREE.Vector3 }
     | { type: 'shop'; point: THREE.Vector3 }
     | { type: 'wardrobe'; point: THREE.Vector3 }
+    | { type: 'market'; point: THREE.Vector3 }
     | ({ type: 'garage' } & DeviceTarget)
     | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
     | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
@@ -1693,6 +1767,16 @@ export function createNight(d: NightDeps) {
       return toast(L('Una botta in testa. Dorme.', 'A knock on the head. Out cold.'));
     }
     if (focus.type === 'wardrobe') return setWardrobe(true);
+    if (focus.type === 'market') {
+      if (!isDay)
+        return toast(
+          L(
+            'Lo Sputnik è chiuso. Filipp riapre di giorno.',
+            'The Sputnik is shut. Filipp opens again by day.',
+          ),
+        );
+      return setMarket(true);
+    }
     if (focus.type === 'garage') {
       // prima la posizione: il server controlla che si sia davvero lì
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
@@ -1819,6 +1903,8 @@ export function createNight(d: NightDeps) {
     if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
     if (!focus && wardrobe && lookingAt(city.wardrobePoint, 2.4))
       focus = { type: 'wardrobe', point: city.wardrobePoint };
+    if (!focus && !player.riding && lookingAt(city.marketPoint, 3))
+      focus = { type: 'market', point: city.marketPoint };
     if (!focus && !isDay && !player.riding)
       for (const apt of loot.apartments()) {
         if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;
@@ -1898,7 +1984,8 @@ export function createNight(d: NightDeps) {
       const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 1.5 : 2.5;
       return {
         key: `${f.apt}:${f.n}`,
-        time: () => slow * (role === 'scassinatore' ? 0.7 : 1),
+        // coi biscotti dello Sputnik si fa prima
+        time: () => (slow * (role === 'scassinatore' ? 0.7 : 1)) / perks.disarm,
         noise: 0.3,
         done: () => net.send({ t: 'disarm', apt: f.apt, n: f.n }),
       };
@@ -2028,6 +2115,13 @@ export function createNight(d: NightDeps) {
         return L('E · nasconditi nell’armadio', 'E · hide in the wardrobe');
       case 'garage':
         return garage.prompt(focus.device);
+      case 'market':
+        return isDay
+          ? L(
+              `E · ${CASHIER_NAME}, il cassiere dello ${MARKET_NAME}: fai la spesa`,
+              `E · ${CASHIER_NAME}, the ${MARKET_NAME} cashier: do some shopping`,
+            )
+          : L('Lo Sputnik è chiuso', 'The Sputnik is shut');
       case 'wardrobe':
         return L(
           'E · armadio: vestiti, borse, attrezzi, armi',
@@ -2139,6 +2233,7 @@ export function createNight(d: NightDeps) {
       setAsk(false);
       setWardrobe(false);
       setWorkshop(false);
+      setMarket(false);
     },
     setEnabled(on: boolean) {
       enabled = on;
@@ -2473,7 +2568,7 @@ export function createNight(d: NightDeps) {
       const job = holdE && !mapOn && !isDay ? holdJob() : null;
       if (job) {
         if (picking?.key !== job.key) picking = { key: job.key, time: job.time(), done: 0 };
-        picking.done += dt;
+        picking.done += dt * perks.pick;
         if (Math.random() < dt * (job.sound ? 3 : 7)) (job.sound ?? sfx.pickClick)();
         makeNoise(dt * job.noise);
         if (picking.done >= picking.time) {
@@ -2658,7 +2753,8 @@ export function createNight(d: NightDeps) {
     }
     // con la mappa aperta si cammina piano
     limp = Math.max(0, limp - dt);
-    player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1);
+    perks.update(dt);
+    player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk;
     player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || role === 'forte');
     player.mods.jump = !snared;
     if (!handMap.group.visible) return;

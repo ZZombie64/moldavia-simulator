@@ -38,6 +38,7 @@ import {
   FUNERAL,
   RADIO_TAPE,
   gearOf,
+  isMarketTool,
   offerOf,
   withOffer,
   toolSlots,
@@ -82,6 +83,7 @@ import {
   T,
 } from '@game/shared';
 import { Garage } from './garage.js';
+import { Market } from './market.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
 
 interface Client {
@@ -132,6 +134,8 @@ export class Room {
   };
   /** ponte, saracinesca, luce e radio: le regole stanno in garage.ts */
   private readonly garage: Garage;
+  /** il minimarket Sputnik: le regole stanno in market.ts */
+  private readonly market: Market;
   private lastShout = 0;
   private lastCall = 0;
   private calls = 0;
@@ -172,6 +176,17 @@ export class Room {
         saveGangs();
         this.broadcastLobby();
       },
+    });
+    this.market = new Market({
+      gang: this.gang,
+      isDay: () => this.phase === 'lobby',
+      toast: (text) => this.toast(text),
+      gangChanged: () => {
+        saveGangs();
+        this.broadcastLobby();
+      },
+      ate: (id, what) =>
+        this.broadcast({ t: 'ate', id, what, pos: this.clients.get(id)?.state.pos ?? [0, 0, 0] }),
     });
     this.world = this.freshWorld();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);
@@ -316,6 +331,9 @@ export class Room {
     const gear = gearOf(this.gang, userId);
     const o = offerOf(gear, id);
     const no = (message: Txt) => send(c.ws, { t: 'error', message });
+    // il salame lo vende Filipp allo Sputnik, non l'armadio
+    if (isMarketTool(id.split(':')[1]) && !o?.owned)
+      return no(T(() => L('Questo si compra allo Sputnik', 'You buy this at the Sputnik')));
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
     if (rankOf(this.gang) < o.rank)
       return no(
@@ -1126,6 +1144,22 @@ export class Room {
     const [x, y, z] = pos;
     if (x < -2.4 || x > -1.0 || y < 0 || y > 1.4 || Math.abs(z) > 1) return;
     this.setItem(item, { at: 'trunk', pos, rot }, userId);
+  }
+
+  /** qualcuno compra allo Sputnik */
+  marketBuy(userId: string, id: unknown) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested) return;
+    const no = this.market.buy(c.state, id);
+    if (no) send(c.ws, { t: 'error', message: no });
+  }
+
+  /** mangia o beve un pezzo della sua spesa, di giorno o di notte */
+  marketEat(userId: string, id: unknown) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested) return;
+    const no = this.market.eat(userId, id);
+    if (no) send(c.ws, { t: 'error', message: no });
   }
 
   /** qualcuno tocca qualcosa nel garage */

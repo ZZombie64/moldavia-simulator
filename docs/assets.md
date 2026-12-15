@@ -248,6 +248,25 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Cabina elettrica, box auto di lamiera (slot `lamiera`)                               | `cabina-elettrica`, `box-lamiera`                      | 🆕                              |
 | Porta da calcio, canestro                                                            | `porta-calcio`, `canestro`                             | 🆕                              |
 
+## Negozi (`catalog/negozi/negozi.ts`)
+
+Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): il guscio (muri di lamiera, fascia blu, gradino e
+scalini) si costruisce come i palazzi; tutto il resto viene da `catalog/negozi/negozi.ts`, più `frigo`,
+`cassetta-frutta`, `gabbia-angurie`, `bicicletta`, `cassonetto` e `persona` (il cassiere). Le scritte sono in
+cirillico, a quadretti.
+
+| Asset                                                                    | id                    | Stato |
+| ------------------------------------------------------------------------ | --------------------- | ----- |
+| Insegna dello Sputnik: tabella rossa sopra la porta, «СПУТНИК» in bianco | `insegna-sputnik`     | 🆕    |
+| Vetrina col cartellone dipinto (carne, prodotti, gelati)                 | `vetrina-negozio`     | 🆕    |
+| Porta del negozio: anta azzurra spalancata, pannelli bianchi, sopraluce  | `porta-sputnik`       | 🆕    |
+| Ringhiera di tubo rosso a zig-zag (variante: lunghezza in metri)         | `ringhiera-rossa`     | 🆕    |
+| Banco frigo col vetro curvo e lo zoccolo rosso                           | `banco-frigo`         | 🆕    |
+| Scaffale a muro rosso pieno di merce (alto, basso)                       | `scaffale-alimentari` | 🆕    |
+| Bancone bianco della cassa, con bilancia e registratore                  | `cassa-bilancia`      | 🆕    |
+| Plafoniera quadrata accesa                                               | `plafoniera`          | 🆕    |
+| Aiuola bordata di sassi imbiancati, con due vasi                         | `aiuola-sassi`        | 🆕    |
+
 ## Palazzo
 
 | Asset                                                                                                       | id                   | Stato |
@@ -295,7 +314,7 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 
 | Asset                                                                                                                                                                                                                                                                               | id                                                                                                                         | Stato                    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Persona (nonna, nonno, uomo, donna, bimbo; n = altezza del sedile; tag gamba-s/d, braccio-s/d per chi cammina)                                                                                                                                                                      | `persona`                                                                                                                  | 🔁                       |
+| Persona (nonna, nonno, uomo, donna, bimbo, capellone; n = altezza del sedile; tag gamba-s/d, braccio-s/d per chi cammina)                                                                                                                                                           | `persona`                                                                                                                  | 🔁                       |
 | Pupazzo della banda, fatto in Blender (`blender/pupazzo/pupazzo-base.glb`, lo carica `assets/pupazzo.ts`; varianti intero, senza-testa, svenuto, seduto; tag busto, testa, braccio, avambraccio, gamba, stinco, scarpa -s/d). Mani e maniche in prima persona sono ritagliate da lì | `pupazzoMesh`, `pupazzoArm`                                                                                                | 🔁                       |
 | Abitante che dorme (nonna con la cuffia, nonno col berretto da notte, ubriaco; n 0 a letto, 2 sul divano)                                                                                                                                                                           | `dormiente`                                                                                                                | 🔁 rifatto (13 dicembre) |
 | Scopa del nonno, bottiglia vuota dell'ubriaco                                                                                                                                                                                                                                       | `scopa`, `bottiglia-vuota`                                                                                                 | 🆕                       |

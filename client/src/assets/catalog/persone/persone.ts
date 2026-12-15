@@ -10,6 +10,7 @@ const SKINS: RGB[] = [
   [0.92, 0.72, 0.6],
 ];
 const DARK: RGB = [0.06, 0.05, 0.05];
+const dim = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 const SIDES = [
   [-1, 's'],
   [1, 'd'],
@@ -63,7 +64,9 @@ export const DOG_PIVOTS: Record<string, [number, number, number]> = {
 type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo';
 
 function person(k: Kit) {
-  const kind = k.variant as Kind;
+  /** «capellone»: un uomo coi capelli castani lunghi fin sotto le spalle (Filipp, il cassiere dello Sputnik) */
+  const longHair = k.variant === 'capellone';
+  const kind = (longHair ? 'uomo' : k.variant) as Kind;
   const sc = kind === 'bimbo' ? 0.62 : 1;
   const P = maker(k, sc);
   /** perno di un pezzo che si muove (gambe e braccia di chi cammina) */
@@ -155,11 +158,44 @@ function person(k: Kit) {
     P('sphere', s * 0.3 * belly, hip + 0.3, 0, 0.09, 0.3, 0.09, top, 0, 0, s * 0.15, o);
     P('sphere', s * 0.34 * belly, hip + 0.02, -0.02, 0.07, 0.07, 0.07, skin, 0, 0, 0, o);
   }
+  // il capellone è sporco: grembiule unto, macchie sulla maglia e sulle maniche, mani nere
+  if (longHair && !seated) {
+    const APRON: RGB = [0.74, 0.71, 0.6];
+    const GREASE: RGB = [0.42, 0.3, 0.16];
+    const SAUCE: RGB = [0.5, 0.14, 0.08];
+    P('box', 0, hip + 0.16, -0.235, 0.38, 0.78, 0.02, APRON);
+    P('box', 0, hip + 0.6, -0.2, 0.2, 0.02, 0.06, APRON); // il laccio sul petto
+    // chiazze storte, ognuna fatta di qualche goccia schiacciata: [x, y, larghezza, altezza, rotazione, colore]
+    const smears: [number, number, number, number, number, RGB][] = [
+      [-0.07, hip + 0.33, 0.08, 0.035, 0.5, GREASE],
+      [-0.02, hip + 0.29, 0.03, 0.07, -0.2, GREASE],
+      [0.1, hip + 0.1, 0.06, 0.022, -0.3, GREASE],
+      [0.12, hip + 0.04, 0.02, 0.05, 0.1, GREASE],
+      [0.02, hip - 0.1, 0.1, 0.03, 0.15, dim(GREASE, 0.85)],
+      [-0.1, hip - 0.17, 0.035, 0.02, 0.8, SAUCE],
+      [-0.08, hip - 0.22, 0.012, 0.04, 0, SAUCE],
+      [0.11, hip + 0.43, 0.03, 0.015, -0.6, SAUCE],
+      [-0.03, hip + 0.5, 0.05, 0.018, 0.2, dim(GREASE, 0.8)],
+    ];
+    for (const [x, y, w, h, r, c] of smears) P('sphere', x, y, -0.247, w, h, 0.006, c, 0, 0, r);
+    // le mani unte sui fianchi del grembiule, e le maniche
+    for (const s of [-1, 1]) {
+      P('sphere', s * 0.16, hip - 0.02, -0.247, 0.045, 0.07, 0.006, dim(GREASE, 0.7));
+      P('sphere', s * 0.37, hip + 0.18, -0.04, 0.05, 0.07, 0.05, dim(top, 0.6), 0, 0, s * 0.15);
+      P('sphere', s * 0.34, hip + 0.02, -0.02, 0.072, 0.072, 0.072, dim(skin, 0.6));
+    }
+  }
   // testa
   const hy = hip + 0.93;
   P('sphere', 0, hy, 0, 0.2, 0.21, 0.2, skin);
   P('sphere', 0, hy - 0.02, -0.2, 0.05, 0.05, 0.06, skin);
   for (const s of [-1, 1]) P('sphere', s * 0.075, hy + 0.05, -0.17, 0.03, 0.035, 0.02, DARK);
+  if (longHair) {
+    // barba sfatta, una sbaffatura nera sulla guancia e una sulla fronte
+    P('sphere', 0, hy - 0.12, -0.12, 0.13, 0.08, 0.1, dim(skin, 0.72));
+    P('sphere', -0.12, hy - 0.04, -0.15, 0.045, 0.025, 0.02, [0.25, 0.2, 0.15], 0, 0, 0.4);
+    P('sphere', 0.06, hy + 0.13, -0.17, 0.04, 0.018, 0.02, [0.3, 0.24, 0.18], 0, 0, -0.2);
+  }
   const hair = pick<RGB>([
     [0.15, 0.1, 0.07],
     [0.4, 0.27, 0.15],
@@ -203,6 +239,19 @@ function person(k: Kit) {
       break;
     }
     case 'uomo':
+      if (longHair) {
+        // lisci, con la riga in mezzo: una calotta sottile sulla testa, e lastre piatte che cadono
+        // dritte, dietro fin sotto le spalle, ai lati del viso e in due ciocche sul petto
+        const brown: RGB = [0.36, 0.24, 0.14];
+        P('sphere', 0, hy + 0.03, 0.01, 0.207, 0.195, 0.206, brown);
+        P('box', 0, hy - 0.14, 0.17, 0.36, 0.5, 0.035, brown, -0.08, 0, 0);
+        for (const s of [-1, 1]) {
+          P('box', s * 0.2, hy - 0.12, 0.05, 0.025, 0.42, 0.26, brown);
+          P('box', s * 0.16, hy - 0.33, -0.12, 0.022, 0.2, 0.06, brown, 0.12, 0, 0);
+        }
+        P('box', 0, hy + 0.2, -0.06, 0.012, 0.012, 0.14, dim(brown, 0.7), 0.4, 0, 0);
+        break;
+      }
       P('sphere', 0, hy + 0.06, 0.03, 0.205, 0.18, 0.2, hair);
       if (k.rnd() < 0.5) P('sphere', 0, hy - 0.08, -0.18, 0.09, 0.03, 0.03, hair);
       break;
@@ -296,7 +345,7 @@ export const PERSONE = defineAssets([
     name: 'Persona del quartiere',
     cat: 'persone',
     front: '-z',
-    variants: ['nonna', 'nonno', 'uomo', 'donna', 'bimbo'],
+    variants: ['nonna', 'nonno', 'uomo', 'donna', 'bimbo', 'capellone'],
     // n: altezza del sedile, -1 = in piedi, -2 = svenuta (a pezzi, per il ragdoll)
     n: -1,
     build: person,

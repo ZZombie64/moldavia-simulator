@@ -16,6 +16,7 @@ import { COLPI } from './catalog/casa/colpi';
 import { CORTILI } from './catalog/citta/cortili';
 import { ESTERNI } from './catalog/citta/esterni';
 import { GARAGE } from './catalog/citta/garage';
+import { NEGOZI } from './catalog/negozi/negozi';
 import { PERSONE } from './catalog/persone/persone';
 import { VEICOLI } from './catalog/veicoli/veicoli';
 import { Kit, type AssetDef, type Layer, type Part, type Shape } from './kit';
@@ -34,6 +35,7 @@ export const ASSETS: AssetDef[] = [
   ...CORTILI,
   ...ESTERNI,
   ...CITTA,
+  ...NEGOZI,
   ...VEICOLI,
   ...PERSONE,
   ...BOTTINO,

@@ -40,7 +40,8 @@ export function createPlayer(
   const opts = { signal };
   /** modificatori di velocità: ruolo, oggetti in mano */
   /** modificatori dal ruolo, dagli acquisti e da cosa si porta; torch = forza della torcia */
-  const mods = { walk: 1, run: 1, canRun: true, torch: 1, jump: true };
+  /** drunk: 0..1, quanto ondeggia la vista; invert: comandi di movimento al contrario (il vino, market/perks.ts) */
+  const mods = { walk: 1, run: 1, canRun: true, torch: 1, jump: true, drunk: 0, invert: false };
   const { RAPIER, world } = phys;
   const foot = HALF_HEIGHT + RADIUS;
   const body = world.createRigidBody(
@@ -346,6 +347,11 @@ export function createPlayer(
         dir.addScaledVector(fwd, -pad.move.y).addScaledVector(right, pad.move.x);
         tilt = Math.min(1, dir.length());
       }
+      if (mods.invert) dir.negate();
+      // ubriachi i passi tirano un po' di lato, avanti e indietro
+      if (mods.drunk && dir.lengthSq() > 0) {
+        dir.normalize().addScaledVector(right, Math.sin(t * 0.7) * 0.45 * mods.drunk);
+      }
       if (enabled) swallowed();
       crouching = latch || on('ControlLeft') || on('ControlRight');
       running = on('ShiftLeft') && mods.canRun && !crouching;
@@ -395,10 +401,22 @@ export function createPlayer(
       const bob = moving ? 1 : 0.3;
       eye = THREE.MathUtils.lerp(eye, crouching ? CROUCH_EYE : EYE, Math.min(1, dt * 10));
       camera.position.set(n.x, feet.y + eye + Math.sin(t * 9) * 0.025 * bob, n.z);
+      // ubriachi la vista ondeggia lenta, come sul mare
+      const sea = mods.drunk;
       camera.rotation.set(
-        Math.min(1.55, pitch + kick + Math.sin(t * 1.3) * 0.004 + Math.sin(t * 83) * shake * 0.5),
-        yaw + Math.sin(t * 0.7) * 0.004 + Math.sin(t * 71) * shake * 0.5,
-        Math.sin(t * 59) * shake,
+        Math.min(
+          1.55,
+          pitch +
+            kick +
+            Math.sin(t * 1.3) * 0.004 +
+            Math.sin(t * 83) * shake * 0.5 +
+            Math.sin(t * 0.9) * 0.06 * sea,
+        ),
+        yaw +
+          Math.sin(t * 0.7) * 0.004 +
+          Math.sin(t * 71) * shake * 0.5 +
+          Math.sin(t * 0.55 + 1) * 0.07 * sea,
+        Math.sin(t * 59) * shake + Math.sin(t * 0.75) * 0.14 * sea,
         'YXZ',
       );
 

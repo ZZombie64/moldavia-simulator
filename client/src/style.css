@@ -956,7 +956,7 @@ body.bags #crosshair {
 }
 
 /* armadio del garage: lista dei vestiti a destra, il pupazzo si vede a sinistra */
-:is(#wardrobe, #workshop) {
+:is(#wardrobe, #workshop, #market) {
   position: fixed;
   right: 6%;
   top: 50%;
@@ -969,35 +969,35 @@ body.bags #crosshair {
   box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45);
   z-index: 20;
 }
-:is(#wardrobe, #workshop).hidden {
+:is(#wardrobe, #workshop, #market).hidden {
   display: none;
 }
-:is(#wardrobe, #workshop) h2 {
+:is(#wardrobe, #workshop, #market) h2 {
   margin: 0;
   letter-spacing: 0.2em;
 }
-:is(#wardrobe, #workshop) .sub,
-:is(#wardrobe, #workshop) .foot {
+:is(#wardrobe, #workshop, #market) .sub,
+:is(#wardrobe, #workshop, #market) .foot {
   font-size: 12px;
   opacity: 0.7;
   margin: 4px 0 12px;
 }
-:is(#wardrobe, #workshop) .row {
+:is(#wardrobe, #workshop, #market) .row {
   display: grid;
   grid-template-columns: 90px 28px 1fr 28px;
   align-items: center;
   gap: 6px;
   margin: 8px 0;
 }
-:is(#wardrobe, #workshop) .lbl {
+:is(#wardrobe, #workshop, #market) .lbl {
   font-size: 12px;
   text-transform: uppercase;
 }
-:is(#wardrobe, #workshop) .val {
+:is(#wardrobe, #workshop, #market) .val {
   text-align: center;
   font-weight: bold;
 }
-:is(#wardrobe, #workshop) button {
+:is(#wardrobe, #workshop, #market) button {
   font: inherit;
   font-size: 18px;
   background: #2a2420;
@@ -1008,38 +1008,38 @@ body.bags #crosshair {
 }
 
 /* l'armadio come negozio: schede, cartellini, prezzi */
-:is(#wardrobe, #workshop) .tabs {
+:is(#wardrobe, #workshop, #market) .tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin-bottom: 10px;
 }
-:is(#wardrobe, #workshop) .tabs button {
+:is(#wardrobe, #workshop, #market) .tabs button {
   font-size: 12px;
   background: transparent;
   color: inherit;
   border-bottom: 3px solid rgba(42, 36, 32, 0.25);
 }
-:is(#wardrobe, #workshop) .tabs button.on {
+:is(#wardrobe, #workshop, #market) .tabs button.on {
   border-color: #9c2f22;
   font-weight: bold;
 }
-:is(#wardrobe, #workshop) .body {
+:is(#wardrobe, #workshop, #market) .body {
   height: min(380px, 52vh);
   overflow-y: auto;
   scrollbar-width: thin;
 }
-:is(#wardrobe, #workshop) .row {
+:is(#wardrobe, #workshop, #market) .row {
   grid-template-columns: 76px 24px 1fr 24px 74px;
 }
-:is(#wardrobe, #workshop) .row .val {
+:is(#wardrobe, #workshop, #market) .row .val {
   font-size: 14px;
 }
-:is(#wardrobe, #workshop) p.lbl {
+:is(#wardrobe, #workshop, #market) p.lbl {
   margin: 10px 0 4px;
   font-weight: bold;
 }
-:is(#wardrobe, #workshop) .card {
+:is(#wardrobe, #workshop, #market) .card {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1048,7 +1048,7 @@ body.bags #crosshair {
   margin: 4px 0;
   border: 1px dashed rgba(42, 36, 32, 0.4);
 }
-:is(#wardrobe, #workshop) .card.on {
+:is(#wardrobe, #workshop, #market) .card.on {
   border-style: solid;
   background: rgba(60, 110, 60, 0.16);
 }
@@ -1109,38 +1109,38 @@ body.bags #crosshair {
   opacity: 0.4;
   cursor: default;
 }
-:is(#wardrobe, #workshop) .card.off {
+:is(#wardrobe, #workshop, #market) .card.off {
   opacity: 0.45;
 }
-:is(#wardrobe, #workshop) .card b {
+:is(#wardrobe, #workshop, #market) .card b {
   font-size: 14px;
 }
-:is(#wardrobe, #workshop) .card small {
+:is(#wardrobe, #workshop, #market) .card small {
   display: block;
   font-size: 11px;
   opacity: 0.75;
 }
-:is(#wardrobe, #workshop) button.buy {
+:is(#wardrobe, #workshop, #market) button.buy {
   font-size: 13px;
   font-weight: bold;
   padding: 0 8px;
   white-space: nowrap;
   background: #9c2f22;
 }
-:is(#wardrobe, #workshop) button.buy:disabled {
+:is(#wardrobe, #workshop, #market) button.buy:disabled {
   opacity: 0.35;
   cursor: default;
 }
-:is(#wardrobe, #workshop) i {
+:is(#wardrobe, #workshop, #market) i {
   font-size: 11px;
   font-style: normal;
   white-space: nowrap;
 }
-:is(#wardrobe, #workshop) i.have {
+:is(#wardrobe, #workshop, #market) i.have {
   color: #2f6b35;
   font-weight: bold;
 }
-:is(#wardrobe, #workshop) i.lock {
+:is(#wardrobe, #workshop, #market) i.lock {
   opacity: 0.65;
   white-space: normal;
   text-align: right;
@@ -1410,4 +1410,12 @@ body.bags #crosshair {
 /* al massimo tre scritte insieme: le più vecchie lasciano il posto */
 #toasts p:nth-last-child(n + 4) {
   display: none;
+}
+
+/* lo Sputnik: tre cose sul cartellino, niente scorrimento */
+#market .body {
+  height: auto;
+}
+#market h2 {
+  color: #9c2f22;
 }

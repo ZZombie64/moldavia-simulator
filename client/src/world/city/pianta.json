@@ -614,6 +614,18 @@
       "piani": 1,
       "lato": "s"
     },
+    {
+      "id": "sputnik",
+      "tipo": "negozio",
+      "nome": "Sputnik",
+      "x": -103,
+      "z": 8,
+      "w": 14,
+      "d": 8,
+      "piani": 1,
+      "lato": "n",
+      "porta": -2.4
+    },
 
     {
       "id": "u1",
