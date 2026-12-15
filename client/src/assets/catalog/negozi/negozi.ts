@@ -209,15 +209,24 @@ export const NEGOZI = defineAssets([
   },
   {
     id: 'scaffale-alimentari',
-    name: 'Scaffale a muro rosso, pieno di barattoli, pacchi e bottiglie, lungo 2,4 m',
+    name: 'Scaffale a muro rosso, pieno di barattoli, pacchi e bottiglie, lungo 2,4 m (variante: basso)',
     cat: 'mercato',
+    // basso: alto 95 cm, sta sotto le vetrine
+    variants: ['alto', 'basso'],
     build(k) {
       // davanti (+x) la stanza, dietro il muro; profondo 0,35
       const WOOD: RGB = [0.62, 0.22, 0.14];
-      for (const z of [-1.18, 0, 1.18])
-        k.block(-0.17, -0.14, 0.4, 2.3, z - 0.02, z + 0.02, [0.7, 0.7, 0.68]);
-      for (let s = 0; s < 5; s++) {
-        const y = 0.45 + s * 0.42;
+      const low = k.variant === 'basso';
+      if (low) {
+        // un mobiletto: fianchi pieni e il piano sopra, vuoto (sotto le vetrine non ci sta altro)
+        for (const z of [-1.2, 1.2]) k.block(-0.17, 0.17, 0, 0.95, z - 0.02, z + 0.02, WOOD);
+        k.block(-0.18, 0.18, 0.92, 0.96, -1.22, 1.22, WOOD);
+        k.block(-0.17, -0.15, 0, 0.92, -1.2, 1.2, [0.86, 0.86, 0.84]);
+      } else
+        for (const z of [-1.18, 0, 1.18])
+          k.block(-0.17, -0.14, 0.4, 2.3, z - 0.02, z + 0.02, [0.7, 0.7, 0.68]);
+      for (let s = 0; s < (low ? 2 : 5); s++) {
+        const y = low ? 0.06 + s * 0.42 : 0.45 + s * 0.42;
         k.block(-0.17, 0.17, y, y + 0.03, -1.2, 1.2, WOOD);
         // una fila di roba diversa per ripiano, scelta col seme del mobile
         const kind = Math.floor(k.rnd() * 4);
@@ -246,7 +255,8 @@ export const NEGOZI = defineAssets([
           }
         }
       }
-      k.collider(0, 1.15, 0, 0.35, 2.3, 2.4);
+      if (low) k.collider(0, 0.48, 0, 0.36, 0.96, 2.44);
+      else k.collider(0, 1.15, 0, 0.35, 2.3, 2.4);
     },
   },
   {

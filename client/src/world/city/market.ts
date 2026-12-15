@@ -167,9 +167,10 @@ export function buildMarket(ctx: BuildContext, inner: BuildContext) {
 
   // ---- dentro: la cassa a destra di chi entra, Filipp dietro; banchi frigo in fila, scaffali ai muri ----
   const [cashX, , cashZ] = MARKET_CASHIER;
+  // le persone guardano verso -z: girato di un quarto, Filipp guarda i clienti (+x)
   stampAsset(inner, 'cassa-bilancia', cashX + 1, FL, cashZ, 0);
-  stampAsset(inner, 'persona', cashX, FL, cashZ, 0, {
-    variant: 'uomo',
+  stampAsset(inner, 'persona', cashX, FL, cashZ, -Math.PI / 2, {
+    variant: 'capellone',
     rnd: mulberry32(hashSeed(CITY_SEED, 'filipp-rotonov')),
   });
   const SHELF = T + 0.18;
@@ -179,6 +180,12 @@ export function buildMarket(ctx: BuildContext, inner: BuildContext) {
     stampAsset(inner, 'scaffale-alimentari', X(-hw + SHELF), FL, Z(z), 0, { rnd });
     stampAsset(inner, 'scaffale-alimentari', X(hw - SHELF), FL, Z(z), Math.PI, { rnd });
   }
+  // sotto le due vetrine lontane dalla cassa, mobiletti bassi contro la facciata
+  for (const x of [0.9, 4.6])
+    stampAsset(inner, 'scaffale-alimentari', X(x), FL, Z(FZ + SHELF), -OUT, {
+      variant: 'basso',
+      rnd,
+    });
   for (const x of [4, 2, 0]) stampAsset(inner, 'banco-frigo', X(x), FL, Z(2.4), OUT, { rnd });
   stampAsset(inner, 'frigo', X(-hw + 0.75), FL, Z(3.1), 0);
   for (const [x, v] of [

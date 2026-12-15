@@ -10,6 +10,7 @@ const SKINS: RGB[] = [
   [0.92, 0.72, 0.6],
 ];
 const DARK: RGB = [0.06, 0.05, 0.05];
+const dim = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 const SIDES = [
   [-1, 's'],
   [1, 'd'],
@@ -63,7 +64,9 @@ export const DOG_PIVOTS: Record<string, [number, number, number]> = {
 type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo';
 
 function person(k: Kit) {
-  const kind = k.variant as Kind;
+  /** «capellone»: un uomo coi capelli castani lunghi fin sotto le spalle (Filipp, il cassiere dello Sputnik) */
+  const longHair = k.variant === 'capellone';
+  const kind = (longHair ? 'uomo' : k.variant) as Kind;
   const sc = kind === 'bimbo' ? 0.62 : 1;
   const P = maker(k, sc);
   /** perno di un pezzo che si muove (gambe e braccia di chi cammina) */
@@ -203,6 +206,19 @@ function person(k: Kit) {
       break;
     }
     case 'uomo':
+      if (longHair) {
+        // lisci, con la riga in mezzo: la calotta, il grosso dietro fin sotto le spalle, due ciocche
+        // davanti ai lati del viso che cadono sul petto
+        const brown: RGB = [0.36, 0.24, 0.14];
+        P('sphere', 0, hy + 0.06, 0.02, 0.215, 0.18, 0.21, brown);
+        P('sphere', 0, hy - 0.2, 0.11, 0.22, 0.34, 0.11, brown);
+        for (const s of [-1, 1]) {
+          P('sphere', s * 0.17, hy - 0.08, -0.03, 0.06, 0.2, 0.13, brown);
+          P('sphere', s * 0.15, hy - 0.3, -0.1, 0.055, 0.16, 0.06, brown, 0.25, 0, 0);
+        }
+        P('box', 0, hy + 0.2, -0.08, 0.012, 0.012, 0.14, dim(brown, 0.7), 0.4, 0, 0);
+        break;
+      }
       P('sphere', 0, hy + 0.06, 0.03, 0.205, 0.18, 0.2, hair);
       if (k.rnd() < 0.5) P('sphere', 0, hy - 0.08, -0.18, 0.09, 0.03, 0.03, hair);
       break;
@@ -296,7 +312,7 @@ export const PERSONE = defineAssets([
     name: 'Persona del quartiere',
     cat: 'persone',
     front: '-z',
-    variants: ['nonna', 'nonno', 'uomo', 'donna', 'bimbo'],
+    variants: ['nonna', 'nonno', 'uomo', 'donna', 'bimbo', 'capellone'],
     // n: altezza del sedile, -1 = in piedi, -2 = svenuta (a pezzi, per il ragdoll)
     n: -1,
     build: person,

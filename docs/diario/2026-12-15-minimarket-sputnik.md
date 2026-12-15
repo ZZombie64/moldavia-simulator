@@ -52,3 +52,14 @@
   - passano `pianta-citta.mjs` («nessun problema»), `typecheck` e `build`.
 - **Non provato:** dentro Discord. Una compera vera dopo il cambio non l'ho fatta: il server l'ha già controllata con
   la risposta sui soldi.
+
+## Scaffali sotto le vetrine e i capelli di Filipp (15 dicembre, dopo)
+
+- **Cosa cambia per chi gioca:** contro la facciata, sotto le due vetrine lontane dalla cassa, ci sono due mobiletti
+  bassi rossi pieni di bottiglie e sacchetti. Filipp Rotonov ha i capelli castani lisci, lunghi fin sotto le spalle,
+  e ora guarda i clienti (prima dava loro le spalle: le persone guardano verso -z, non +x).
+- **Come:** variante `basso` di `scaffale-alimentari` (alta 95 cm, sotto i davanzali a 1,1 m). Variante `capellone`
+  di `persona` in `catalog/persone/persone.ts`: è un `uomo` coi capelli lunghi. Nessuno sceglie a caso fra le varianti
+  della persona, quindi per strada non ne compaiono.
+- **File di altri toccati:** `catalog/persone/persone.ts`, solo aggiunte: la variante e una riga nell'elenco.
+- **Provato:** guardati nel gioco gli scaffali e il cassiere; passano `typecheck` e `build`.
