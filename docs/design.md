@@ -149,7 +149,7 @@ Sul viale, accanto al palazzo della banda (l'11), con la porta sul marciapiede e
 cassa **Filipp Rotonov**. Si compra di giorno, coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5
 lei, acquamelone 10 lei**. Di notte è chiuso. La roba comprata va nella spesa di ognuno (`pantry` nella banda) e
 si consuma coi tasti 1–5 (vedi sotto). Filipp vende anche il **salame** (60 lei), che resta un attrezzo da cintura ma all'armadio non si
-compra più [richiesta di Davide, 15 dicembre].
+compra più e non compare finché non ce l'hai [richiesta di Davide, 15 dicembre].
 
 **Com'è fatto** [richiesta di Davide, 15 dicembre, dalle foto di un negozio di paese]: padiglione basso di lamiera
 grigia ondulata con la fascia blu in alto (con la falda inclinata) e i pilastri blu agli angoli; tre vetrine coi
