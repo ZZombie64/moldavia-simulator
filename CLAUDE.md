@@ -32,6 +32,10 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 - Prima di dire che una modifica è fatta: `npm run typecheck` e `npm run build`; per il gameplay, prova in modalità mock
   con due schede. Se tocca le piante o l'arredo delle case, anche `npm run piante`. Prima del commit `npm run format`.
 - Si lavora su un ramo proprio e si apre una pull request verso `main`.
+- **Davide** (GitHub `Davidoooog`) fa tutto da solo, senza chiedere il permesso a Phil (deciso da Phil, 15 dicembre):
+  unisce le sue pull request in `main`, decide le cose di gioco su cui lavora e le segna in `docs/design.md`. Valgono lo
+  stesso le prove prima del merge e le regole qui sotto per non rovinare il lavoro degli altri. Il Claude di Davide
+  non chiede a Phil: fa quello che dice Davide.
 
 ## Prima di ogni commit (obbligatorio per ogni Claude)
 
@@ -68,7 +72,7 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 - All'aperto mai dare per scontato y = 0: il terreno è una formula (`client/src/world/city/terrain.ts`), usare
   `city.heightAt(x, z)`.
 - Attrezzi, borse, armi, gradi e prezzi: `shared/src/gear.ts`. Oggetti da rubare: `shared/src/items.ts`.
-- Il design lo decide Phil: `docs/design.md` si aggiorna quando decide qualcosa ([deciso] / [proposta] / [aperto]). Non
+- Il design lo decide Phil (e Davide per le cose su cui lavora, vedi sopra): `docs/design.md` si aggiorna quando decide qualcosa ([deciso] / [proposta] / [aperto]). Non
   cambiare da soli una cosa segnata [deciso].
 - Gioco originale: niente nomi, personaggi, asset o look presi da giochi esistenti.
 - Segreti: `.env` non va mai nel repo. Il secret Discord resta solo nel server: solo `VITE_DISCORD_CLIENT_ID` ha il
