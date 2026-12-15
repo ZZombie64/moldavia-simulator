@@ -234,14 +234,8 @@ export class Garage {
   private shutter(from: Vec3, open: boolean) {
     if (Math.hypot(from[0] - GARAGE_DOOR.x, from[2] - GARAGE_DOOR.z) > 5) return null;
     if (open === this.state.open) return null;
+    // si chiude anche di notte (Davide, 15 dicembre): la milizia nel garage non entra comunque
     if (!open) {
-      if (!this.host.isDay())
-        return T(() =>
-          L(
-            'Di notte resta su: se arriva la milizia si deve poter entrare',
-            'It stays up at night: if the police come, you need to get in',
-          ),
-        );
       if (this.host.people().some((p) => inDoorway(p, 0.5)) || inDoorway(this.host.car.pos, 2.1))
         return T(() => L('C’è qualcosa sotto la saracinesca', 'Something is under the shutter'));
     }

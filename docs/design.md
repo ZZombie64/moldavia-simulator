@@ -128,7 +128,8 @@ Deciso da Phil il 14 dicembre:
 - **Più avanti:** non si compra tutto alla base; di giorno ci sono posti e negozi in città dove prendere le cose.
 
 Dettagli [proposta]: verniciare è gratis, dieci colori; ponte e officina solo di giorno, con la macchina vuota e nessuno
-accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare.
+accanto; la saracinesca si alza e si abbassa anche di notte (Davide, 15 dicembre; prima di notte restava su). A ogni
+cambio di fase torna su.
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
