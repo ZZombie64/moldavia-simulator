@@ -23,8 +23,10 @@ export class GameServer extends DurableObject<Env> {
   constructor(ctx: CfObjectState, env: Env) {
     super(ctx, env);
     const kv = ctx.storage.kv;
+    // il seme si scrive subito: le pubblicazioni dopo (dall'azione) non ce l'hanno più
+    if (env.GANGS_SEED && kv.get('gangs') === undefined) kv.put('gangs', env.GANGS_SEED);
     setGangStore({
-      read: () => kv.get<string>('gangs') ?? env.GANGS_SEED ?? null,
+      read: () => kv.get<string>('gangs') ?? null,
       write: (json) => kv.put('gangs', json),
       broken() {
         const old = kv.get<string>('gangs');

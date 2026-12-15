@@ -22,4 +22,8 @@
   posizioni dell'altro che arrivano (~16 al secondo), fine notte salvata e ritrovata dopo aver spento e riacceso;
   cassetta caricata e riscaricata (4096 byte, audio/mpeg), rifiuto senza chiave, 404. Con Node (`npm run dev`): notte
   e salvataggio in `gangs.json` come prima. Limite gratuito: 350.000 messaggi a un Worker di prova senza errori.
+- **Pubblicato:** prima pubblicazione a mano con i salvataggi di Fly come seme (`GANGS_SEED`, scritto nello spazio
+  del Durable Object al primo avvio; provato in locale che resta dopo un riavvio senza seme). Online: `/api/health`
+  risponde, il client arriva, il WebSocket risponde e rifiuta gli utenti finti.
+- **Per Davide:** la PR 21 aggiunge `case 'grocery'` allo switch dei messaggi, che ora sta in `server/src/game.ts`.
 - **Non provato:** dentro Discord su Cloudflare (dopo la prima pubblicazione); una serata lunga vera.

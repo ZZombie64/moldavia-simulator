@@ -31,9 +31,10 @@ si costruisca.
 ## Prima volta (Phil)
 
 1. Account Cloudflare (gratis) e `npx wrangler@4 login` (fatto il 2026-12-15, sottodominio `moldavia-sim`).
-2. Prima pubblicazione dalla cartella del progetto: `npm run build -w client`, poi `npx wrangler@4 deploy`.
-3. Il secret, dalla cartella del progetto: `npx wrangler@4 secret put DISCORD_CLIENT_SECRET` (lo chiede senza
-   mostrarlo).
+2. Prima pubblicazione (fatta da Claude il 2026-12-15) con i salvataggi di Fly passati come `GANGS_SEED`: il Durable
+   Object li scrive nel suo spazio al primo avvio.
+3. Il secret, da qualsiasi cartella: `npx wrangler@4 secret put DISCORD_CLIENT_SECRET --name moldavia` (lo chiede
+   senza mostrarlo).
 4. Token per l'azione: dashboard → My Profile → API Tokens → Create Token → modello «Edit Cloudflare Workers»; poi
    `gh secret set CLOUDFLARE_API_TOKEN --repo ZZombie64/moldavia-simulator`.
 5. Developer Portal → Activities → URL Mappings: `/` → `moldavia.moldavia-sim.workers.dev`.
