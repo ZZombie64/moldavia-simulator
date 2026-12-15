@@ -14,6 +14,7 @@ export type ItemKind =
   | 'cognac'
   | 'vodka'
   | 'telefono'
+  | 'cellulare'
   | 'cristalli'
   | 'radio'
   | 'videoregistratore'
@@ -169,6 +170,18 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Rotary phone' },
+  ),
+  // il telefonino a mattone: nel 1996, a Chișinău, ce l'ha solo chi ha i soldi (case ricche) [proposta]
+  cellulare: tl(
+    {
+      name: 'Telefonino a mattone',
+      shape: ['X', 'X', 'X'],
+      value: 160,
+      size: 0.24,
+      color: [0.12, 0.12, 0.13],
+      weight: 2,
+    },
+    { name: 'Brick phone' },
   ),
   cristalli: tl(
     {
