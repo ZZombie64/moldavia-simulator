@@ -6,6 +6,30 @@ import { C, defineAssets, type Kit } from '../../kit';
 // Pochi pezzi per modello: sono cotti in decine di appartamenti.
 
 const dim = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
+
+/** i vestitini dei tre bambini della culla */
+const BABY_DRESS: RGB[] = [
+  [0.75, 0.25, 0.3],
+  [0.3, 0.45, 0.7],
+  [0.9, 0.85, 0.6],
+];
+/** perni del bambino della culla a terra (characters/ragdoll.ts), dai piedi: corpo e testa */
+export const BABY_PIVOTS: Record<string, [number, number, number]> = {
+  busto: [0, 0.1, 0],
+  testa: [0, 0.25, 0],
+};
+/**
+ * Un bambino della culla, coi piedi a y0 (davanti = +x): lo stesso nella culla e fuori (asset `neonato`).
+ * limp: corpo e testa con le etichette del ragdoll
+ */
+const babyDoll = (k: Kit, i: number, y0: number, z: number, limp = false) => {
+  const b = limp ? { tag: 'busto' } : undefined;
+  const t = limp ? { tag: 'testa' } : undefined;
+  k.blob(0, y0 + 0.1, z, 0.07, 0.1, 0.07, BABY_DRESS[i % BABY_DRESS.length]!, b);
+  k.blob(0, y0 + 0.25, z, 0.065, 0.065, 0.065, C.skin, t);
+  k.blob(-0.01, y0 + 0.28, z, 0.07, 0.05, 0.07, [0.35, 0.2, 0.1], t);
+  for (const s of [-1, 1]) k.blob(0.06, y0 + 0.255, z + s * 0.025, 0.01, 0.014, 0.01, C.black, t);
+};
 const GOLD: RGB = [0.8, 0.62, 0.25];
 const CLAYPOT: RGB = [0.62, 0.32, 0.2];
 const CARDBOARD: RGB = [0.6, 0.45, 0.28];
@@ -451,21 +475,20 @@ export const ARREDI = defineAssets([
           k.block(x - 0.01, x + 0.01, 0.4, 0.78, -0.36 + i * 0.145, -0.34 + i * 0.145, w);
       }
       k.block(-0.23, 0.23, 0.36, 0.48, -0.43, 0.43, [0.85, 0.75, 0.8]);
-      const dress: RGB[] = [
-        [0.75, 0.25, 0.3],
-        [0.3, 0.45, 0.7],
-        [0.9, 0.85, 0.6],
-      ];
       // k.n: i bambini che non ci sono più (presi in braccio: items/cribs.ts), un bit per uno
-      dress.forEach((c, i) => {
-        if (k.n & (1 << i)) return;
-        const z = -0.25 + i * 0.26;
-        k.blob(0, 0.56, z, 0.07, 0.1, 0.07, c);
-        k.blob(0, 0.71, z, 0.065, 0.065, 0.065, C.skin);
-        k.blob(-0.01, 0.74, z, 0.07, 0.05, 0.07, [0.35, 0.2, 0.1]);
-        for (const s of [-1, 1]) k.blob(0.06, 0.715, z + s * 0.025, 0.01, 0.014, 0.01, C.black);
-      });
+      for (let i = 0; i < BABY_DRESS.length; i++)
+        if (!(k.n & (1 << i))) babyDoll(k, i, 0.46, -0.25 + i * 0.26);
       k.collider(0, 0.45, 0, 0.5, 0.9, 0.9);
+    },
+  },
+  {
+    id: 'neonato',
+    name: 'Bambino della culla, fuori dalla culla',
+    cat: 'camera',
+    build(k) {
+      // k.n: quale dei tre (il colore del vestitino); a pezzi per il ragdoll, come nella culla
+      babyDoll(k, k.n, 0, 0, true);
+      for (const [name, at] of Object.entries(BABY_PIVOTS)) k.anchor(name, ...at);
     },
   },
   {

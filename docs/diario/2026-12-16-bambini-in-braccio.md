@@ -46,7 +46,8 @@
   - `items/cribs.ts` (nuovo) disegna le culle a parte, come gli acquari, e tiene i ragdoll dei bambini;
   - la culla in `assets/catalog/casa/arredi.ts` toglie con `k.n` le figurine che mancano (un bit per una);
   - `world/apartments/apartment.ts` mette la culla fra i mobili disegnati a parte (`cribs`);
-  - `characters/ragdoll.ts`: `PersonLook.scale`, per un ragdoll ancora più piccolo (0,5 del bambino);
+  - `characters/ragdoll.ts`: il ragdoll del bambino della culla (all'inizio un bambino che cammina rimpicciolito, poi
+    cambiato: vedi la quarta parte);
   - nuovo corpo `neonato` (chiave `neonato:<casa>.<n>`) in `shared`;
   - nel server: niente `bUntil` per i bambini (restano giù fino a `freshWorld`), tetto del lancio 48 invece di 24, mai morti;
     tolto il giro del `tick` di giorno, che non serve più;
@@ -71,3 +72,28 @@
   alto di 2,5 di tutti i lanci, quindi in tutto fa 36,3. Il tetto del server per i bambini (48) basta.
 - Provato: di notte, con due schede, il Forte lancia un bambino della culla e l'altra scheda riceve 36,2 m/s in piano e 2,6 in
   alto. `typecheck`, `build`.
+
+## Quarta parte: il bambino della culla resta com'era nella culla
+
+- Davide non vuole che il bambino preso dalla culla diventi un bambino che cammina rimpicciolito: deve restare uguale.
+- In `assets/catalog/casa/arredi.ts` la figurina della culla ora la disegna `babyDoll`, con gli stessi numeri di prima. La
+  usano la culla e il modello nuovo `neonato`: lo stesso bambino coi piedi in zero, diviso in corpo e testa per il ragdoll
+  (`BABY_PIVOTS`). `k.n` sceglie quale dei tre, cioè il colore del vestitino.
+- `characters/ragdoll.ts`: `BabyLook` e la tabella `BABY` (corpo e testa, unite da un giunto). Tolto `PersonLook.scale`, che
+  non serve più. `items/cribs.ts` usa `{ baby: i }`.
+- `docs/assets.md`: `neonato` accanto alla culla.
+- Provato:
+  - nella galleria `/assets.html` il `neonato` è uguale ai tre nella culla;
+  - nel gioco, di notte con due schede, il Forte prende il secondo bambino di una culla e il ragdoll ha i due pezzi del
+    `neonato`; lo lancia a 36,2 m/s, l'altra scheda lo vede, e la console non dà errori;
+  - `typecheck`, `build`, `npm run piante`.
+- Non provato: com'è il ragdoll a occhio dentro casa (al buio non si vedeva bene).
+
+## Merge con `main`: la nebbiolina rossa di Phil
+
+- Phil ha unito `bambini-fumo`: un bambino colpito o investito sparisce in una nebbiolina rossa. Aveva una sua `life.kids()`
+  (tutti i bambini, anche quelli seduti, numerati nella lista dei bambini). Ho tenuto la sua e ho chiamato la mia
+  `walkingKids()`: i bambini che camminano, col numero del passante, che servono per prenderli in braccio
+  (`street.kids()`).
+- `design.md`: la mia riga diceva «sparargli resta vietato», ora rimanda alla regola di Phil (colpito, sparisce).
+- Un bambino lanciato e a terra non è fra i bersagli: se gli spari, non sparisce. Da decidere con Phil se deve.

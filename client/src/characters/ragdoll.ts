@@ -7,13 +7,12 @@ import type { Physics } from '../world/physics';
 import { pupazzoMesh } from '../assets/pupazzo';
 import type { PuppetLook } from './puppet';
 import { DOG_PIVOTS, LIMP_PIVOTS, PERSON_LIMP } from '../assets/catalog/persone/persone';
+import { BABY_PIVOTS } from '../assets/catalog/casa/arredi';
 
 /** una persona del quartiere (o un abitante): variante e caso con cui era stato fatto il suo modello */
 export interface PersonLook {
   person: string;
   rnd?: () => number;
-  /** ancora più piccolo del suo modello (i bambini delle culle: items/cribs.ts) */
-  scale?: number;
 }
 
 // Ragdoll di plastilina: busto, testa, mani e piedi sono corpi rigidi di Rapier uniti da giunti
@@ -104,6 +103,30 @@ const DOG: PartSpec[] = [
   })),
 ];
 
+/** un bambino della culla (items/cribs.ts): solo corpo e testa, come nella culla */
+const BABY: PartSpec[] = [
+  {
+    tag: 'busto',
+    shape: RAPIER.ColliderDesc.capsule(0.03, 0.07),
+    density: 1,
+    hit: [[0, -0.05, 0], [0, 0.05, 0], 0.07],
+  },
+  {
+    tag: 'testa',
+    shape: RAPIER.ColliderDesc.ball(0.065),
+    density: 0.8,
+    hit: [[0, 0, 0], [0, 0.01, 0], 0.065],
+    joint: [
+      [0, 0.08, 0],
+      [0, -0.07, 0],
+    ],
+  },
+];
+/** un bambino della culla: quale dei tre (il colore del vestitino) */
+export interface BabyLook {
+  baby: number;
+}
+
 /** un cane: il caso con cui era stato fatto (per il colore del pelo) */
 export interface DogLook {
   dog: true;
@@ -116,7 +139,7 @@ export function createRagdoll(
   feet: THREE.Vector3,
   yaw: number,
   /** colore della tuta (agenti), aspetto completo del pupazzo (giocatori, coi vestiti), persona, o cane */
-  suit: RGB | PuppetLook | PersonLook | DogLook,
+  suit: RGB | PuppetLook | PersonLook | DogLook | BabyLook,
   impulse: THREE.Vector3,
 ) {
   const { world } = phys;
@@ -130,28 +153,29 @@ export function createRagdoll(
   const isDog = 'dog' in suit;
   const loose = isDog ? 0.25 : 0.4;
   // il modello della libreria a pezzi staccati: ogni pezzo ha il perno al centro del suo corpo rigido
+  const isBaby = 'baby' in suit;
   const doll = (
-    isDog
-      ? assetMesh('cane', { rnd: suit.rnd, n: PERSON_LIMP })
-      : 'person' in suit
-        ? assetMesh('persona', { variant: suit.person, rnd: suit.rnd, n: PERSON_LIMP })
-        : pupazzoMesh({
-            variant: 'svenuto',
-            ...(Array.isArray(suit) ? { colors: { tuta: suit } } : (suit as PuppetLook)),
-          })
+    isBaby
+      ? assetMesh('neonato', { n: suit.baby })
+      : isDog
+        ? assetMesh('cane', { rnd: suit.rnd, n: PERSON_LIMP })
+        : 'person' in suit
+          ? assetMesh('persona', { variant: suit.person, rnd: suit.rnd, n: PERSON_LIMP })
+          : pupazzoMesh({
+              variant: 'svenuto',
+              ...(Array.isArray(suit) ? { colors: { tuta: suit } } : (suit as PuppetLook)),
+            })
   ).tags;
   const kid = 'person' in suit && suit.person === 'bimbo';
-  const extra = ('person' in suit && suit.scale) || 1;
-  const size = (kid ? KID_SCALE : 1) * extra;
-  const specs = isDog ? DOG : extra !== 1 ? personSpecs(size) : kid ? KID : PERSON;
-  const pivots = isDog ? DOG_PIVOTS : LIMP_PIVOTS;
+  const size = kid ? KID_SCALE : 1;
+  const specs = isBaby ? BABY : isDog ? DOG : kid ? KID : PERSON;
+  const pivots = isBaby ? BABY_PIVOTS : isDog ? DOG_PIVOTS : LIMP_PIVOTS;
   const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
   for (const s of specs) {
     const mesh = doll[s.tag]!;
     mesh.removeFromParent();
     mesh.position.set(0, 0, 0);
-    if (extra !== 1) mesh.scale.multiplyScalar(extra);
     const at = new THREE.Vector3(...pivots[s.tag]!)
       .multiplyScalar(size)
       .applyQuaternion(rot)
