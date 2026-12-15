@@ -32,6 +32,7 @@ import { loadModels } from './assets/blender';
 import { loadPupazzo } from './assets/pupazzo';
 import { createDrawers } from './items/drawers';
 import { createAquariums } from './items/aquariums';
+import { createCribs } from './items/cribs';
 import { createCritters } from './render/critters';
 import { initAudio } from './audio/sfx';
 import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
@@ -99,6 +100,8 @@ async function main() {
   const drawers = createDrawers(scene, city.apartments, city.isOpen);
   // gli acquari delle case: si spaccano, e si disegnano a parte anche loro (items/aquariums.ts)
   const aquariums = createAquariums(scene, city.apartments, city.isOpen);
+  // le culle: i bambini dentro si prendono in braccio (items/cribs.ts)
+  const cribs = createCribs(scene, phys, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
   const life = createLife(scene, city, phys);
@@ -147,6 +150,7 @@ async function main() {
     loot.syncOpen();
     drawers.syncOpen();
     aquariums.syncOpen();
+    cribs.syncOpen();
     scene.remove(boardMap.group);
     boardMap.dispose();
     boardMap = hangMap();
@@ -203,6 +207,7 @@ async function main() {
       loot,
       drawers,
       aquariums,
+      cribs,
       net,
       lobby,
       glitch: vhs.glitch,
@@ -507,6 +512,7 @@ async function main() {
         net.send({ t: 'kid', i: k.i });
       }
     street.update(dt, (key) => !!game?.isLifted(key));
+    cribs.update(dt);
     car.update(dt, daylight);
     // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente
     if (
@@ -537,6 +543,7 @@ async function main() {
     loot,
     drawers,
     aquariums,
+    cribs,
     city,
     nav,
     life,

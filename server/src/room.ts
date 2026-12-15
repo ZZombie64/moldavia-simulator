@@ -89,6 +89,11 @@ import { Garage } from './garage.js';
 import { Market } from './market.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
 
+/** quanto piange un bambino della culla (ms), quanto rumore fa (al secondo, come i giocatori) e quanto sveglia */
+const CRY_MS = 12000;
+const CRY_NOISE = 2.4;
+const CRY_WAKE = 1.2;
+
 interface Client {
   ws: WebSocket;
   state: PlayerState;
@@ -152,6 +157,11 @@ export class Room {
   private rUntil = new Map<string, { until: number; prev?: ResidentState }>();
   /** colpi sparati stanotte, "giocatore:arma" */
   private shots = new Map<string, number>();
+  /** i bambini delle culle che piangono: fino a quando, dove, di che casa, e chi li ha svegliati */
+  private cries = new Map<
+    string,
+    { until: number; pos: Vec3; apt: string; by: string; acc: number }
+  >();
   /** quando si rialza chi è steso (ms): cani, passanti, randagi (gli abitanti stanno in rUntil) */
   private bUntil = new Map<string, number>();
   /** chi ha steso o lanciato ognuno: dice lui dove si è fermato */
@@ -198,6 +208,7 @@ export class Room {
   private freshWorld(): WorldState {
     this.wake.clear();
     this.shots.clear();
+    this.cries.clear();
     this.rUntil.clear();
     this.bUntil.clear();
     this.authors.clear();
@@ -544,6 +555,11 @@ export class Room {
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
     for (const h of good) {
       // i bambini non muoiono: spariscono nel fumo rosso su ogni schermo (lo fa il client col messaggio shot)
+      // un bambino a terra colpito: sparisce anche lui, e resta via (chi arriva dopo non lo vede)
+      if (h.who === 'lyingKid') {
+        this.setBody(h.key, { ...this.world.bodies[h.key], gone: true }, userId);
+        continue;
+      }
       if (h.who === 'player' || h.who === 'cop' || h.who === 'kid') continue;
       // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
       const key =
@@ -574,6 +590,14 @@ export class Room {
         );
       case 'kid':
         return Number.isInteger(h.i) && h.i >= 0 && h.i < 200;
+      case 'lyingKid': {
+        // a terra e non in braccio a qualcuno
+        const b =
+          typeof h.key === 'string' && /^(bimbo|neonato):/.test(h.key) && this.world.bodies[h.key];
+        return (
+          !!b && !b.gone && ![...this.clients.values()].some((c) => c.state.lift?.body === h.key)
+        );
+      }
       case 'walker':
       case 'stray':
         return (
@@ -626,10 +650,17 @@ export class Room {
   /** il Forte riprende fiato fino a */
   private tiredUntil = new Map<string, number>();
 
-  /** il Forte tira su qualcuno: un abitante, un cane, un passante, o chi è già a terra */
+  /**
+   * il Forte tira su qualcuno: un abitante, un cane, un passante, o chi è già a terra.
+   * Un bambino lo prende in braccio chiunque, anche di giorno (Phil, 16-12-2026)
+   */
   lift(userId: string, key: string) {
     const c = this.clients.get(userId);
-    if (!c || this.phase !== 'night' || c.state.role !== 'forte' || typeof key !== 'string') return;
+    if (!c || typeof key !== 'string') return;
+    const kid = ['bimbo', 'neonato'].includes(bodyOfKey(key).kind);
+    if (!kid && (this.phase !== 'night' || c.state.role !== 'forte')) return;
+    // sparito nel fumo rosso: non c'è più niente da prendere
+    if (this.world.bodies[key]?.gone) return;
     if (c.state.arrested || c.state.down || c.state.lift || this.car.seats.includes(userId)) return;
     // mezzo secondo di tolleranza: il conto lo tiene anche il client
     if (Date.now() < (this.tiredUntil.get(userId) ?? 0) - 500) return;
@@ -662,8 +693,15 @@ export class Room {
         break;
       case 'passante':
       case 'randagio':
+      case 'bimbo':
         if (!/^\d{1,3}$/.test(id)) return;
         break;
+      case 'neonato': {
+        // un bambino di una culla: «<casa>.<n>»
+        const m = /^(.+)\.(\d{1,2})$/.exec(id);
+        if (!m || !APT_ID.test(m[1]!)) return;
+        break;
+      }
       case 'milite':
         if (!this.npcs.some((n) => n.id === id && n.mode === 'down')) return;
         break;
@@ -681,7 +719,8 @@ export class Room {
       kind !== 'compagno' &&
       !this.world.bodies[key]?.dead
     ) {
-      this.bUntil.set(key, Infinity);
+      // i bambini restano giù fino alla notte dopo (freshWorld): niente sveglia
+      if (!kid) this.bUntil.set(key, Infinity);
       this.setBody(key, {}, userId);
     }
     this.liftAt.set(userId, Date.now());
@@ -693,7 +732,11 @@ export class Room {
     const c = this.clients.get(userId);
     const key = c?.state.lift?.body;
     if (!c || !key || !isVec(pos) || !isVec(vel)) return;
-    const k = Math.min(1, 24 / Math.max(0.01, Math.hypot(...vel)));
+    // un bambino lo lancia solo il Forte: gli altri lo posano e basta
+    // un bambino lo lancia solo il Forte (e vola al doppio): gli altri lo posano e basta
+    const kid = /^(bimbo|neonato):/.test(key);
+    const still = kid && c.state.role !== 'forte';
+    const k = still ? 0 : Math.min(1, (kid ? 48 : 24) / Math.max(0.01, Math.hypot(...vel)));
     c.state.lift = undefined;
     this.tiredUntil.set(userId, Date.now() + LIFT_COOLDOWN_MS);
     this.authors.set(key, userId);
@@ -721,14 +764,16 @@ export class Room {
   /** si è fermato. fall: quanto è caduto giù da un balcone (0 se no): da troppo in alto muore, sennò resta stordito STUN_MS da adesso */
   landed(userId: string, key: string, pos: Vec3, fall: number) {
     if (
-      this.phase !== 'night' ||
       typeof key !== 'string' ||
+      (this.phase !== 'night' && !key.startsWith('bimbo:')) ||
       this.authors.get(key) !== userId ||
       !isVec(pos)
     )
       return;
     this.authors.delete(key);
     const { kind, id } = bodyOfKey(key);
+    // un bambino non muore mai: da qualunque altezza resta solo stordito
+    if (kind === 'bimbo' || kind === 'neonato') fall = 0;
     // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
     if (kind === 'compagno')
       return this.broadcast({ t: 'body', body: key, state: { pos }, by: userId });
@@ -754,6 +799,20 @@ export class Room {
     if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200 || !isVec(push))
       return;
     this.broadcast({ t: 'walker', i, push, by: userId, ...(stray ? { stray } : {}) });
+  }
+
+  /**
+   * troppo rumore vicino a un bambino della culla (lo dice chi fa rumore): piange CRY_MS per tutti, e intanto fa
+   * rumore anche lui (tick): l'allarme sale e chi dorme in quella casa si sveglia
+   */
+  cry(userId: string, key: string, pos: Vec3) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !isVec(pos)) return;
+    const m = /^neonato:(.+)\.\d{1,2}$/.exec(key);
+    if (!m || !APT_ID.test(m[1]!) || this.world.bodies[key]?.gone) return;
+    if ((this.cries.get(key)?.until ?? 0) > Date.now()) return;
+    this.cries.set(key, { until: Date.now() + CRY_MS, pos, apt: m[1]!, by: userId, acc: 0 });
+    this.broadcast({ t: 'cry', key, secs: CRY_MS / 1000 });
   }
 
   /** un bambino preso dalla macchina: sparisce nel fumo rosso, lo dice chi guida */
@@ -1466,6 +1525,19 @@ export class Room {
     this.alarm = Math.max(0, this.alarm - ALARM_DECAY * dt);
     // chi si era girato nel letto, se torna il silenzio, si riaddormenta
     for (const [apt, t] of this.rUntil) if (now >= t.until) this.modeTimeout(apt, now);
+    // i bambini che piangono fanno rumore, ogni mezzo secondo come i giocatori
+    for (const [key, k] of this.cries) {
+      if (now >= k.until || this.world.bodies[key]?.gone) {
+        this.cries.delete(key);
+        continue;
+      }
+      k.acc += dt;
+      if (k.acc < 0.5) continue;
+      k.acc -= 0.5;
+      if (CRY_NOISE / 2 > ALARM_DEAF) this.raise(CRY_NOISE / 2 - ALARM_DEAF);
+      this.lastNoise = k.pos;
+      if (this.clients.has(k.by)) this.disturb(k.by, k.apt, CRY_WAKE / 2);
+    }
     for (const [key, until] of this.bUntil)
       if (now >= until) {
         // si rialza; il cane, offeso, ricomincia ad abbaiare

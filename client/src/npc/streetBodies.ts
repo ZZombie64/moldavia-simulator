@@ -55,11 +55,13 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     }
     sfx.puff([at.x, at.y + 0.8, at.z]);
   };
+  /** i bambini a terra spariti nel fumo rosso (colpiti): restano via fino al giorno o alla notte dopo */
+  const goneKids = new Set<string>();
   const drop = (key: string) => {
     bodies.get(key)?.rag.dispose();
     bodies.delete(key);
     const { kind, id } = bodyOfKey(key);
-    if (kind === 'passante') life.raise(Number(id));
+    if (kind === 'passante' || kind === 'bimbo') life.raise(Number(id));
     else life.raiseStray(Number(id));
   };
 
@@ -74,7 +76,8 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
         return was.rag;
       }
       const { kind, id } = bodyOfKey(key);
-      const w = kind === 'passante' ? life.fell(Number(id)) : life.fellStray(Number(id));
+      const w =
+        kind === 'randagio' ? life.fellStray(Number(id)) : life.fell(Number(id), kind === 'bimbo');
       if (!w) return null;
       const v = push(w.feet);
       if (kind === 'randagio') {
@@ -97,6 +100,24 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     vanishKid(i: number) {
       const at = life.vanishKid(i);
       if (at) redCloud(at);
+    },
+    /** il fumo rosso dei bambini spariti, dove si vuole (anche per quelli delle culle) */
+    mist: redCloud,
+    /**
+     * un bambino a terra colpito sparisce (lo dice il server): niente ragdoll, e non torna a camminare fino al giorno o
+     * alla notte dopo. Torna dov'era, o null se non c'era (chi arriva dopo: lo si nasconde e basta)
+     */
+    vanishBody(key: string): THREE.Vector3 | null {
+      goneKids.add(key);
+      const b = bodies.get(key);
+      if (!b) {
+        life.fell(Number(bodyOfKey(key).id), true);
+        return null;
+      }
+      const at = b.rag.torso.clone();
+      b.rag.dispose();
+      bodies.delete(key);
+      return at;
     },
     /** si rialza (lo dice il server) */
     rise(key: string) {
@@ -137,8 +158,16 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
         hit: { who: 'stray' as const, i: g.i },
         parts: placed(DOG_UP, g.feet, g.yaw),
       })),
+      // i bambini a terra: colpiti spariscono anche loro (lyingKid)
       ...[...bodies]
-        .filter(([key]) => !dead(key))
+        .filter(([key]) => bodyOfKey(key).kind === 'bimbo')
+        .map(([key, b]) => ({
+          hit: { who: 'lyingKid' as const, key },
+          parts: b.rag.capsules(),
+          slack: 0.25,
+        })),
+      ...[...bodies]
+        .filter(([key]) => !dead(key) && bodyOfKey(key).kind !== 'bimbo')
         .map(([key, b]) => {
           const { kind, id } = bodyOfKey(key);
           return {
@@ -159,13 +188,26 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
       ...life
         .strays()
         .map((g) => ({ key: bodyKey('randagio', g.i), pos: g.feet.clone().setY(g.feet.y + 0.4) })),
-      ...[...bodies].map(([key, b]) => ({ key, pos: b.rag.torso })),
+      ...[...bodies]
+        .filter(([key]) => bodyOfKey(key).kind !== 'bimbo')
+        .map(([key, b]) => ({ key, pos: b.rag.torso })),
+    ],
+    /** i bambini, in piedi o a terra: chiunque li prende in braccio */
+    kids: () => [
+      ...life
+        .walkingKids()
+        .map((w) => ({ key: bodyKey('bimbo', w.i), pos: w.feet.clone().setY(w.feet.y + 0.7) })),
+      ...[...bodies]
+        .filter(([key]) => bodyOfKey(key).kind === 'bimbo')
+        .map(([key, b]) => ({ key, pos: b.rag.torso })),
     ],
     /** i passanti in piedi: non ci si passa attraverso */
     standing: () => life.standing().map((w) => w.feet),
     /** si ricomincia (giorno o notte nuova): tutti in piedi */
     clear() {
       for (const key of [...bodies.keys()]) drop(key);
+      for (const key of goneKids) life.raise(Number(bodyOfKey(key).id));
+      goneKids.clear();
       life.bringBackKids();
     },
   };

@@ -397,6 +397,11 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       walkers.flatMap((w, i) =>
         w.o.visible && w.kind !== 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [],
       ),
+    /** i bambini che camminano, col numero del passante: tutti li prendono in braccio (Phil, 16-12-2026) */
+    walkingKids: () =>
+      walkers.flatMap((w, i) =>
+        w.o.visible && w.kind === 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [],
+      ),
     /**
      * i bambini in giro (a piedi, alle giostre, sull'altalena): colpiti o investiti non si fanno male, spariscono
      * in una nuvola di fumo rosso (deciso da Phil, 15 dicembre). Il numero è il posto nella lista dei bambini.
@@ -445,10 +450,13 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       g.down = false;
       g.g.visible = true;
     },
-    /** un passante va a terra, finché non lo si rialza (raise): null se non c'è o c'è già */
-    fell(i: number): { feet: THREE.Vector3; yaw: number; look: PersonLook } | null {
+    /**
+     * un passante va a terra, finché non lo si rialza (raise): null se non c'è o c'è già.
+     * kid: è un bambino preso in braccio (i bambini vanno giù solo così, mai per un colpo)
+     */
+    fell(i: number, kid = false): { feet: THREE.Vector3; yaw: number; look: PersonLook } | null {
       const w = walkers[i];
-      if (!w || w.downUntil || w.kind === 'bimbo') return null;
+      if (!w || w.downUntil || (w.kind === 'bimbo') !== kid) return null;
       w.downUntil = Infinity;
       w.o.visible = false;
       return {

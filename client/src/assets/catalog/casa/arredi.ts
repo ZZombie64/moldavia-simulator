@@ -6,6 +6,53 @@ import { C, defineAssets, type Kit } from '../../kit';
 // Pochi pezzi per modello: sono cotti in decine di appartamenti.
 
 const dim = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
+
+/** i vestitini (quelli dei tre bambini che c'erano prima nella culla) e i capelli dei bambini della culla */
+const BABY_DRESS: RGB[] = [
+  [0.75, 0.25, 0.3],
+  [0.3, 0.45, 0.7],
+  [0.9, 0.85, 0.6],
+];
+/** castani (come prima), biondi, e quasi pelato (un ciuffo solo) */
+const BABY_HAIR: (RGB | null)[] = [[0.35, 0.2, 0.1], [0.85, 0.7, 0.35], null];
+/** quanti bambini diversi di solito (vestitino × capelli): items/cribs.ts ne sceglie uno per culla */
+export const BABY_COMMON = BABY_DRESS.length * BABY_HAIR.length;
+/**
+ * dopo quelli di solito, il bambino nero coi capelli neri cortissimi (uno per vestitino): raro, come lo era nella
+ * Chișinău del 1996 (richiesta di Davide); quanto raro lo decide items/cribs.ts
+ */
+export const BABY_RARE = BABY_DRESS.length;
+export const BABY_LOOKS = BABY_COMMON + BABY_RARE;
+const DARK_SKIN: RGB = [0.32, 0.19, 0.12];
+/** perni del bambino della culla a terra (characters/ragdoll.ts), dai piedi: corpo e testa */
+export const BABY_PIVOTS: Record<string, [number, number, number]> = {
+  busto: [0, 0.1, 0],
+  testa: [0, 0.25, 0],
+};
+/**
+ * Un bambino della culla, coi piedi a y0 (davanti = +x): lo stesso nella culla e fuori (asset `neonato`).
+ * look: quale dei BABY_LOOKS (vestitino e capelli); limp: corpo e testa con le etichette del ragdoll
+ */
+const babyDoll = (k: Kit, look: number, y0: number, z: number, limp = false) => {
+  const b = limp ? { tag: 'busto' } : undefined;
+  const t = limp ? { tag: 'testa' } : undefined;
+  const n = ((look % BABY_LOOKS) + BABY_LOOKS) % BABY_LOOKS;
+  const dark = n >= BABY_COMMON;
+  k.blob(0, y0 + 0.1, z, 0.07, 0.1, 0.07, BABY_DRESS[n % BABY_DRESS.length]!, b);
+  k.blob(0, y0 + 0.25, z, 0.065, 0.065, 0.065, dark ? DARK_SKIN : C.skin, t);
+  if (dark) {
+    // capelli neri cortissimi: una calotta appena sopra la testa
+    k.blob(-0.008, y0 + 0.282, z, 0.064, 0.042, 0.066, [0.05, 0.04, 0.04], t);
+    // il bianco degli occhi, se no i puntini neri sulla pelle scura non si vedono
+    for (const s of [-1, 1])
+      k.blob(0.055, y0 + 0.255, z + s * 0.025, 0.01, 0.016, 0.013, C.white, t);
+  } else {
+    const hair = BABY_HAIR[Math.floor(n / BABY_DRESS.length)]!;
+    if (hair) k.blob(-0.01, y0 + 0.28, z, 0.07, 0.05, 0.07, hair, t);
+    else k.blob(0.01, y0 + 0.32, z, 0.02, 0.025, 0.02, [0.55, 0.4, 0.25], t);
+  }
+  for (const s of [-1, 1]) k.blob(0.06, y0 + 0.255, z + s * 0.025, 0.01, 0.014, 0.01, C.black, t);
+};
 const GOLD: RGB = [0.8, 0.62, 0.25];
 const CLAYPOT: RGB = [0.62, 0.32, 0.2];
 const CARDBOARD: RGB = [0.6, 0.45, 0.28];
@@ -434,7 +481,7 @@ export const ARREDI = defineAssets([
   },
   {
     id: 'culla',
-    name: 'Culla piena di bambole che ti fissano',
+    name: "Culla col bambino che ti fissa (n: com'è il bambino, -1 vuota)",
     cat: 'camera',
     slots: { legno: C.lightWood },
     build(k) {
@@ -451,19 +498,19 @@ export const ARREDI = defineAssets([
           k.block(x - 0.01, x + 0.01, 0.4, 0.78, -0.36 + i * 0.145, -0.34 + i * 0.145, w);
       }
       k.block(-0.23, 0.23, 0.36, 0.48, -0.43, 0.43, [0.85, 0.75, 0.8]);
-      const dress: RGB[] = [
-        [0.75, 0.25, 0.3],
-        [0.3, 0.45, 0.7],
-        [0.9, 0.85, 0.6],
-      ];
-      dress.forEach((c, i) => {
-        const z = -0.25 + i * 0.26;
-        k.blob(0, 0.56, z, 0.07, 0.1, 0.07, c);
-        k.blob(0, 0.71, z, 0.065, 0.065, 0.065, C.skin);
-        k.blob(-0.01, 0.74, z, 0.07, 0.05, 0.07, [0.35, 0.2, 0.1]);
-        for (const s of [-1, 1]) k.blob(0.06, 0.715, z + s * 0.025, 0.01, 0.014, 0.01, C.black);
-      });
+      // k.n: com'è il bambino (BABY_LOOKS, lo sceglie items/cribs.ts per ogni culla); -1: preso, la culla è vuota
+      if (k.n >= 0) babyDoll(k, k.n, 0.46, 0);
       k.collider(0, 0.45, 0, 0.5, 0.9, 0.9);
+    },
+  },
+  {
+    id: 'neonato',
+    name: 'Bambino della culla, fuori dalla culla',
+    cat: 'camera',
+    build(k) {
+      // k.n: com'è (BABY_LOOKS, come nella sua culla); a pezzi per il ragdoll
+      babyDoll(k, k.n, 0, 0, true);
+      for (const [name, at] of Object.entries(BABY_PIVOTS)) k.anchor(name, ...at);
     },
   },
   {

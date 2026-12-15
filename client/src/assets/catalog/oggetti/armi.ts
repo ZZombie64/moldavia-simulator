@@ -339,8 +339,11 @@ export const ARMI = defineAssets([
     build(k) {
       const RED: RGB = [0.5, 0.03, 0.03];
       const DEEP: RGB = [0.34, 0.015, 0.02];
+      const WET: RGB = [0.72, 0.12, 0.1];
       if (k.variant === 'goccia') {
-        k.blob(0, 0, 0, 0.022, 0.022, 0.03, RED);
+        // allungata lungo z (gunfx la gira nel verso in cui vola), con un puntino lucido
+        k.blob(0, 0, 0, 0.022, 0.022, 0.034, RED);
+        k.blob(0.008, 0.012, 0.008, 0.008, 0.007, 0.01, WET);
         return;
       }
       const pool = k.variant === 'pozza';
@@ -367,6 +370,18 @@ export const ARMI = defineAssets([
         const s = R * (0.07 + k.rnd() * 0.1);
         k.blob(0.002, Math.cos(a) * d, Math.sin(a) * d, 0.005, s, s, RED);
       }
+      // le code a raggiera: le gocce partite di lato, sottili e lunghe
+      if (!pool)
+        for (let i = 0; i < 5; i++) {
+          const a = k.rnd() * Math.PI * 2;
+          const d = R * (1 + k.rnd() * 0.5);
+          k.blob(0.0015, Math.cos(a) * d, Math.sin(a) * d, 0.004, R * 0.06, R * 0.35, DEEP, {
+            rot: [a - Math.PI / 2, 0, 0],
+          });
+        }
+      // la pozza ha il riflesso bagnato
+      if (pool)
+        k.blob(0.006, R * 0.15, -R * 0.1, 0.004, R * 0.25, R * 0.12, WET, { rot: [0.5, 0, 0] });
       // sul muro cola
       if (!pool)
         for (let i = 0; i < 2; i++)

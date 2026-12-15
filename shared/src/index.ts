@@ -316,6 +316,8 @@ export type ShotHit =
   | { who: 'walker' | 'stray'; i: number }
   /** un bambino, per numero (npc/life.ts, kids): non si fa male, sparisce nel fumo rosso */
   | { who: 'kid'; i: number }
+  /** un bambino già a terra (lanciato: corpo bimbo o neonato), per chiave: sparisce anche lui nel fumo rosso */
+  | { who: 'lyingKid'; key: string }
   | { who: 'player' | 'cop'; id: string };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
@@ -415,7 +417,8 @@ export interface WorldState {
  * Chi può finire a terra ed essere sollevato dal Forte, per nome: «casa:a1-2-L» l'abitante, «cane:a1-2-L» il
  * suo cane, «passante:3», «randagio:1», «milite:m0-1», «compagno:<id>».
  */
-export type BodyKind = 'casa' | 'cane' | 'passante' | 'randagio' | 'milite' | 'compagno';
+export type BodyKind =
+  'casa' | 'cane' | 'passante' | 'randagio' | 'milite' | 'compagno' | 'bimbo' | 'neonato';
 export const bodyKey = (kind: BodyKind, id: string | number) => `${kind}:${id}`;
 export const bodyOfKey = (key: string) => {
   const cut = key.indexOf(':');
@@ -423,6 +426,8 @@ export const bodyOfKey = (key: string) => {
 };
 export interface BodyState {
   dead?: boolean;
+  /** un bambino a terra colpito: sparito nel fumo rosso, fino al giorno o alla notte dopo */
+  gone?: boolean;
   /** dove si è fermato (lo dice il client di chi l'ha steso) */
   pos?: Vec3;
 }
@@ -596,6 +601,8 @@ export type ClientMessage =
   | { t: 'walker'; i: number; push: Vec3; stray?: boolean }
   /** un bambino preso dalla macchina: sparisce nel fumo rosso (lo decide chi guida) */
   | { t: 'kid'; i: number }
+  /** troppo rumore vicino a un bambino della culla (chiave neonato:…): si mette a piangere */
+  | { t: 'cry'; key: string; pos: Vec3 }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
   | { t: 'arrest'; id: string; by: string }
@@ -674,6 +681,8 @@ export type ServerMessage =
   | { t: 'walker'; i: number; push: Vec3; by: string; stray?: boolean }
   /** un bambino sparito nel fumo rosso (investito) */
   | { t: 'kid'; i: number; by: string }
+  /** un bambino della culla piange, per secs secondi (e intanto fa rumore: lo conta il server) */
+  | { t: 'cry'; key: string; secs: number }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
   /** qualcuno è steso, morto, o si rialza (null) */
   | { t: 'body'; body: string; state: BodyState | null; by: string }
