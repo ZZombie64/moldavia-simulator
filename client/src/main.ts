@@ -106,6 +106,7 @@ async function main() {
   const street = createStreetBodies(life, phys, scene);
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
   const toldWalker = new Map<number, number>();
+  const toldStray = new Map<number, number>();
   /** bambini già detti al server (numero → fino a quando non si ripete) */
   const toldKid = new Map<number, number>();
   const car = createGangCar(scene, phys);
@@ -369,7 +370,12 @@ async function main() {
         garage.apply(msg.garage, msg.now);
         life.setClock(msg.now);
       }
-      if (msg.t === 'walker') street.runOver(msg.i, new THREE.Vector3(...msg.push));
+      if (msg.t === 'walker')
+        (msg.stray ? street.runOverStray : street.runOver).call(
+          street,
+          msg.i,
+          new THREE.Vector3(...msg.push),
+        );
       if (msg.t === 'kid') street.vanishKid(msg.i);
       if (msg.t === 'lobby') {
         setLobbyError('');
@@ -478,6 +484,20 @@ async function main() {
         // il botto si sente, anche sul volante: la macchina perde un po' di velocità
         sfx.crash([w.feet.x, w.feet.y + 0.8, w.feet.z], 0.35);
         car.bump(push, 70);
+      }
+    // i randagi sotto la macchina: sparati via, più lontano e più in alto della gente (sono leggeri)
+    if (net && car.seatOf(net.selfId) === 0)
+      for (const g of life.strays()) {
+        if (!lifeCar.hit(g.feet) || now < (toldStray.get(g.i) ?? 0)) continue;
+        toldStray.set(g.i, now + 1500);
+        const speed = lifeCar.vel.length();
+        const push = lifeCar.vel
+          .clone()
+          .multiplyScalar(1.5)
+          .setY(Math.min(6, 4 + speed * 0.12));
+        net.send({ t: 'walker', i: g.i, push: push.toArray() as Vec3, stray: true });
+        sfx.crash([g.feet.x, g.feet.y + 0.4, g.feet.z], 0.2);
+        car.bump(push, 25);
       }
     // i bambini sotto la macchina: niente botto, spariscono nel fumo rosso (su tutti gli schermi)
     if (net && car.seatOf(net.selfId) === 0)

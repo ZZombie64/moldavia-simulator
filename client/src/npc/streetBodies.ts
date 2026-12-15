@@ -66,7 +66,8 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
   return {
     get: (key: string) => bodies.get(key)?.rag ?? null,
     /** va a terra (se non c'è già): left = secondi, o Infinity finché il server non dice altro */
-    fell(key: string, push: (at: THREE.Vector3) => THREE.Vector3, left = Infinity) {
+    /** fly: quanto più della gente vola un cane (investito no: la spinta la decide già chi guida) */
+    fell(key: string, push: (at: THREE.Vector3) => THREE.Vector3, left = Infinity, fly = DOG_FLY) {
       const was = bodies.get(key);
       if (was) {
         was.left = Math.max(was.left, left);
@@ -78,7 +79,7 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
       const v = push(w.feet);
       if (kind === 'randagio') {
         // i cani volano più della gente
-        v.multiplyScalar(DOG_FLY);
+        v.multiplyScalar(fly);
         sfx.yelp([w.feet.x, w.feet.y + 0.5, w.feet.z]);
       } else sfx.drop([w.feet.x, w.feet.y + 1, w.feet.z]);
       const rag = createRagdoll(phys, scene, w.feet, w.yaw, w.look, v);
@@ -87,6 +88,10 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     },
     runOver(i: number, push: THREE.Vector3) {
       this.fell(bodyKey('passante', i), () => push, RUN_OVER);
+    },
+    /** un randagio sotto la macchina: sparato via (la spinta è già più forte di quella dei passanti) */
+    runOverStray(i: number, push: THREE.Vector3) {
+      this.fell(bodyKey('randagio', i), () => push, RUN_OVER, 1);
     },
     /** un bambino colpito o investito: sparisce in una nebbiolina rossa, senza farsi niente */
     vanishKid(i: number) {
