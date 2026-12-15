@@ -201,17 +201,50 @@ export const ESTERNI = defineAssets([
     id: 'cabina-telefono',
     name: 'Cabina del telefono',
     cat: 'strada',
+    // in Blender (blender/citta/citta.py): telaio rosso a riquadri, telefono a gettoni dentro, lampadina
+    variants: ['sana', 'senza-cornetta', 'vetri-rotti'],
+    build: (k) => k.model('cabina-telefono'),
+  },
+  // arredo di strada della mappa nuova (docs/mappa/modelli.md, righe B), in Blender (blender/citta/citta.py).
+  // Ancora non messi in città: si piazzano quando la pianta li chiama
+  {
+    id: 'piazzola-rifiuti',
+    name: 'Piazzola dei cassonetti',
+    cat: 'strada',
+    // 5×2, aperta verso +x: i cassonetti ci vanno dentro a parte
+    variants: ['muretto', 'rete'],
+    build: (k) => k.model('piazzola-rifiuti'),
+  },
+  {
+    id: 'mucchio-rifiuti',
+    name: 'Mucchio di immondizia',
+    cat: 'strada',
+    variants: ['sacchi', 'cartoni', 'misto'],
+    build: (k) => k.model('mucchio-rifiuti'),
+  },
+  {
+    id: 'edicola',
+    name: 'Edicola dei giornali',
+    cat: 'strada',
+    variants: ['aperta', 'chiusa'],
     build(k) {
-      const red: RGB = [0.7, 0.2, 0.15];
-      k.block(-0.45, 0.45, 0, 2.2, -0.45, -0.4, red, { solid: true });
-      k.block(-0.45, 0.45, 0, 2.2, 0.4, 0.45, red, { solid: true });
-      k.block(-0.45, -0.4, 0, 2.2, -0.45, 0.45, red, { solid: true });
-      k.block(-0.48, 0.48, 2.2, 2.32, -0.48, 0.48, red);
-      k.block(0.4, 0.45, 0.4, 2.0, -0.4, 0.4, [0.35, 0.4, 0.42], { layer: 'glow' });
-      k.block(-0.4, -0.3, 1.2, 1.6, -0.15, 0.15, C.black);
-      k.blob(-0.28, 1.45, 0.08, 0.03, 0.09, 0.03, C.black);
-      k.block(-0.06, 0.06, 2.22, 2.3, -0.3, 0.3, C.enamel, { layer: 'decal' });
+      k.model('edicola');
+      if (k.variant === 'aperta') k.light(1.4, 1.8, 0, [1.0, 0.72, 0.38], 0.8, 5);
     },
+  },
+  {
+    id: 'colonna-manifesti',
+    name: 'Colonna dei manifesti',
+    cat: 'strada',
+    build: (k) => k.model('colonna-manifesti'),
+  },
+  {
+    id: 'semaforo',
+    name: 'Semaforo',
+    cat: 'strada',
+    // le luci verso +x; il giallo resta acceso (lampeggiare lo deciderà il gioco), l'altro è spento e girato
+    variants: ['giallo', 'spento-girato'],
+    build: (k) => k.model('semaforo'),
   },
   {
     id: 'cassetta-frutta',
