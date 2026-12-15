@@ -1,5 +1,6 @@
 import type { RGB } from '../../../render/clay';
 import { C, defineAssets, type Kit, type PartOpts } from '../../kit';
+import { getModel } from '../../models';
 
 // Chi abita negli appartamenti di notte (npc/residents.ts) e le trappole contro i ladri (items/traps.ts).
 // Chi dorme è nel sistema del mobile su cui sta: il letto (testata a -x, larghezza lungo z) o il divano
@@ -47,59 +48,27 @@ function lying(k: Kit, hip: Pt, sofa: boolean) {
   };
 }
 
-/** testa di chi dorme: occhi chiusi, e i bigodini, il berretto da notte coi baffi, la barba sfatta */
-function sleepyHead(k: Kit, b: ReturnType<typeof lying>, hz: number, o: PartOpts) {
-  const v = k.variant;
-  const H = 0.93;
-  const put = (
-    x: number,
-    y: number,
-    z: number,
-    rx: number,
-    ry: number,
-    rz: number,
-    c: RGB,
-    turn = 0,
-  ) => b.blob(x, H + y, hz + z, rx, ry, rz, c, o, turn);
-  const LID: RGB = [SKIN[0] * 0.88, SKIN[1] * 0.84, SKIN[2] * 0.82];
-  put(0, 0, 0, 0.2, 0.21, 0.2, SKIN);
-  for (const s of [-1, 1]) {
-    put(s * 0.075, 0.045, -0.165, 0.042, 0.032, 0.026, LID); // palpebre abbassate
-    put(s * 0.075, 0.022, -0.18, 0.04, 0.008, 0.016, [0.16, 0.1, 0.08]); // ciglia
-    put(s * 0.2, -0.01, 0.02, 0.035, 0.055, 0.03, SKIN); // orecchie
-    put(s * 0.12, -0.05, -0.15, 0.04, 0.03, 0.02, [0.9, 0.56, 0.5]); // guance
-  }
-  if (v === 'nonna') {
-    const grey: RGB = [0.72, 0.71, 0.7];
-    put(0, 0.06, 0.05, 0.215, 0.19, 0.2, grey);
-    // bigodini rosa, tre davanti e uno per lato
-    for (const [x, y, z] of [
-      [0, 0.21, -0.09],
-      [-0.12, 0.18, -0.07],
-      [0.12, 0.18, -0.07],
-      [-0.19, 0.1, 0.02],
-      [0.19, 0.1, 0.02],
-    ] as Pt[])
-      put(x, y, z, 0.062, 0.042, 0.045, [0.9, 0.45, 0.6]);
-    put(0, -0.02, -0.2, 0.045, 0.05, 0.05, SKIN);
-    put(0, -0.105, -0.172, 0.05, 0.012, 0.02, [0.6, 0.28, 0.28]);
-  } else if (v === 'nonno') {
-    const cap: RGB = [0.36, 0.42, 0.62];
-    put(0, 0.11, 0.02, 0.212, 0.13, 0.208, cap);
-    put(0, 0.05, 0.01, 0.216, 0.035, 0.212, [0.88, 0.87, 0.82]); // risvolto
-    put(0.09, 0.24, 0.03, 0.12, 0.08, 0.1, cap, 0.6);
-    put(0.2, 0.25, 0.0, 0.05, 0.05, 0.05, [0.92, 0.91, 0.86]); // pon pon
-    put(0, -0.02, -0.205, 0.055, 0.055, 0.06, SKIN);
-    for (const s of [-1, 1]) put(s * 0.055, -0.075, -0.19, 0.07, 0.03, 0.035, [0.85, 0.85, 0.82]); // baffi
-    put(0, -0.125, -0.165, 0.035, 0.032, 0.025, [0.22, 0.08, 0.08]); // bocca aperta: russa
-  } else {
-    const dark: RGB = [0.24, 0.19, 0.16];
-    put(0, 0.07, 0.04, 0.207, 0.17, 0.2, dark);
-    put(0, -0.09, -0.04, 0.19, 0.12, 0.165, [0.5, 0.4, 0.34]); // barba sfatta
-    put(0, -0.02, -0.205, 0.06, 0.055, 0.062, [0.88, 0.42, 0.38]); // naso rosso
-    put(0, -0.115, -0.185, 0.05, 0.04, 0.025, [0.25, 0.08, 0.08]);
-    put(0, -0.145, -0.185, 0.045, 0.014, 0.022, [0.75, 0.4, 0.36]);
-  }
+/** colori della testa di chi dorme (blender/persona/persona-testa-<chi>-dorme.glb) */
+const NIGHT_HEAD: Record<string, Record<string, RGB>> = {
+  nonna: { capelli: [0.72, 0.71, 0.7], fazzoletto: [0.93, 0.91, 0.86] }, // cuffia da notte
+  nonno: { capelli: [0.85, 0.84, 0.8], berretto: [0.36, 0.42, 0.62] }, // berretto da notte col pon pon
+  ubriaco: { capelli: [0.24, 0.19, 0.16] },
+};
+
+/**
+ * Testa di chi dorme: la stessa delle persone del quartiere (fatta in Blender), con gli occhi chiusi, la cuffia
+ * della nonna, il berretto da notte del nonno, il naso rosso dell'ubriaco. Nel .glb è in piedi (centro a 1,55
+ * da terra): si porta sul cuscino come il resto del corpo, girata a pancia in su.
+ */
+function sleepyHead(k: Kit, b: ReturnType<typeof lying>, hz: number, o: PartOpts, sofa: boolean) {
+  const { parts } = getModel('persona', `testa-${k.variant}-dorme`, {
+    pelle: SKIN,
+    ...NIGHT_HEAD[k.variant],
+  });
+  // da in piedi (x destra, y su, z dietro) a sdraiata: a letto la testa va a -x, sul divano a +z
+  const rot: [number, number, number] = sofa ? [Math.PI / 2, 0, 0] : [Math.PI / 2, 0, Math.PI / 2];
+  for (const p of parts)
+    k.parts.push({ ...p, pos: b.at(p.pos[0], p.pos[1] - 0.62, p.pos[2] + hz), rot, tag: o.tag });
 }
 
 export const ABITANTI = defineAssets([
@@ -126,7 +95,7 @@ export const ABITANTI = defineAssets([
       b.blob(0, 0.33, 0, 0.27 * belly, 0.42, 0.21 * belly, top, su);
       b.blob(0, 0.6, -0.01, 0.25, 0.12, 0.15, top, su); // spalle
       b.blob(0, 0.73, -0.03, 0.085, 0.1, 0.085, SKIN, su);
-      sleepyHead(k, b, -0.06, su);
+      sleepyHead(k, b, -0.06, su, sofa);
       /** braccio piegato con la mano sulla pancia */
       const folded = (s: number, y: number) => {
         b.blob(s * 0.32, 0.4, -0.02, 0.085, 0.25, 0.085, top, su, s * 0.12);

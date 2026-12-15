@@ -53,6 +53,8 @@ export interface CarState {
   throttle: number;
   steer: number;
   horn: boolean;
+  /** freno a mano tirato (la leva fra i sedili si alza anche per chi è seduto dietro) */
+  hand?: boolean;
   /** finestrini dei 4 posti: 0 chiuso, 1 tutto giù (si abbassano con la manovella) */
   windows: number[];
   /** radio: 0 spenta, 1..RADIO_STATIONS la stazione, RADIO_TAPE la cassetta */
@@ -321,8 +323,24 @@ export interface Outfit {
   pants: number;
   shoes: number;
   extra: number;
+  /** maglietta sotto la giacca (0 = la canottiera a righe) */
+  shirt: number;
+  /** al collo e alle mani */
+  neck: number;
+  hands: number;
 }
-export const NO_OUTFIT: Outfit = { hat: 0, jacket: 0, pants: 0, shoes: 0, extra: 0 };
+export const NO_OUTFIT: Outfit = {
+  hat: 0,
+  jacket: 0,
+  pants: 0,
+  shoes: 0,
+  extra: 0,
+  shirt: 0,
+  neck: 0,
+  hands: 0,
+};
+/** i vestiti di qualcuno, coi pezzi aggiunti dopo (shirt, neck, hands) a 0 se nei dati vecchi mancano */
+export const fullOutfit = (o?: Partial<Outfit> | null): Outfit => ({ ...NO_OUTFIT, ...o });
 export interface NightSummary {
   /** quando è finita (ms): la distingue dalle altre anche se la banda riparte dalla notte 1 */
   at: number;
@@ -591,6 +609,7 @@ export type ClientMessage =
       throttle: number;
       steer: number;
       horn: boolean;
+      hand?: boolean;
       susp?: number[];
       gear?: number;
       rpm?: number;

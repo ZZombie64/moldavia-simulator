@@ -3,7 +3,7 @@ import {
   L,
   WEAPONS,
   GEAR_LEVELS,
-  NO_OUTFIT,
+  fullOutfit,
   OUTFIT,
   RANKS,
   TOOLS,
@@ -36,9 +36,12 @@ import { CLERK_NAME } from '@game/shared';
 const PARTS: [keyof Outfit, () => string][] = [
   ['hat', () => L('In testa', 'On your head')],
   ['jacket', () => L('Giacca', 'Jacket')],
+  ['shirt', () => L('Maglietta', 'T-shirt')],
   ['pants', () => L('Pantaloni', 'Trousers')],
   ['shoes', () => L('Scarpe', 'Shoes')],
   ['extra', () => L('Tocco finale', 'Finishing touch')],
+  ['neck', () => L('Al collo', 'Round your neck')],
+  ['hands', () => L('Alle mani', 'On your hands')],
 ];
 const TABS = [
   ['vestiti', () => L('VESTITI', 'CLOTHES')],
@@ -64,7 +67,7 @@ export function createWardrobe(
   },
   signal: AbortSignal,
 ) {
-  const worn = () => d.gang().outfits?.[d.selfId] ?? NO_OUTFIT;
+  const worn = () => fullOutfit(d.gang().outfits?.[d.selfId]);
   const gear = () => gearOf(d.gang(), d.selfId);
   let outfit: Outfit = { ...worn() };
   let open = false;

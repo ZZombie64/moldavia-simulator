@@ -30,6 +30,7 @@ import {
   inBase,
   itemKindOf,
   isOutfit,
+  fullOutfit,
   NO_OUTFIT,
   itemOf,
   nightSeed,
@@ -502,15 +503,20 @@ export class Room {
   outfit(userId: string, o: Outfit) {
     const c = this.clients.get(userId);
     if (!c || this.phase !== 'lobby' || !isOutfit(o)) return;
+    const full = fullOutfit(o);
     // solo roba comprata (quella che ha già addosso resta sua)
     const gear = gearOf(this.gang, userId);
-    if ((Object.keys(NO_OUTFIT) as (keyof Outfit)[]).some((k) => !ownsCloth(gear, k, o[k]))) return;
+    if ((Object.keys(NO_OUTFIT) as (keyof Outfit)[]).some((k) => !ownsCloth(gear, k, full[k])))
+      return;
     const clean: Outfit = {
-      hat: o.hat,
-      jacket: o.jacket,
-      pants: o.pants,
-      shoes: o.shoes,
-      extra: o.extra,
+      hat: full.hat,
+      jacket: full.jacket,
+      pants: full.pants,
+      shoes: full.shoes,
+      extra: full.extra,
+      shirt: full.shirt,
+      neck: full.neck,
+      hands: full.hands,
     };
     c.state.outfit = clean;
     (this.gang.outfits ??= {})[userId] = clean;
@@ -1057,7 +1063,7 @@ export class Room {
     userId: string,
     m: Pick<
       CarState,
-      'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn' | 'susp' | 'gear' | 'rpm'
+      'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn' | 'hand' | 'susp' | 'gear' | 'rpm'
     >,
   ) {
     if (this.car.seats[0] !== userId) return;
@@ -1077,6 +1083,7 @@ export class Room {
       throttle: m.throttle,
       steer: m.steer,
       horn: !!m.horn,
+      hand: !!m.hand,
       gear: Number.isInteger(m.gear) && m.gear! >= -1 && m.gear! <= CAR_GEARS ? m.gear : undefined,
       rpm:
         typeof m.rpm === 'number' && Number.isFinite(m.rpm)

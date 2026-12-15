@@ -174,14 +174,27 @@ export const SHOTGUN = tl(
 
 // ---- vestiti ----
 
-type Choice = { name: string; color?: [number, number, number]; price: number };
-/** cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo */
+type Choice = {
+  name: string;
+  color?: [number, number, number];
+  price: number;
+  /** giacca: la forma (pezzo Giacca_<forma> del pupazzo, «nessuna» = senza giacca); maglietta: la stampa */
+  shape?: 'tuta' | 'pelle' | 'bomber' | 'cappotto' | 'navi' | 'nessuna';
+  print?: 'stella' | 'scritta' | 'righe';
+};
+/**
+ * cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo. Gli indici non si
+ * spostano (le cose comprate sono «pezzo:indice»): le cose nuove vanno in fondo. Prezzi nuovi: [deciso da Phil]
+ */
 export const OUTFIT: Record<keyof Outfit, Choice[]> = {
   hat: [
     tl({ name: 'Berretto di lana', price: 0 }, { name: 'Wool beanie' }),
     tl({ name: 'Coppola', price: 60 }, { name: 'Flat cap' }),
     tl({ name: 'Colbacco', price: 140 }, { name: 'Fur hat' }),
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
+    tl({ name: 'Cappellino con la visiera', price: 50 }, { name: 'Baseball cap' }),
+    tl({ name: 'Cappello di feltro', price: 180 }, { name: 'Felt hat' }),
+    tl({ name: 'Bandana', price: 40 }, { name: 'Bandana' }),
   ],
   jacket: [
     tl({ name: 'Colore del ruolo', price: 0 }, { name: 'Role colour' }),
@@ -190,6 +203,35 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Viola', color: [0.35, 0.15, 0.45], price: 90 }, { name: 'Purple' }),
     tl({ name: 'Azzurra', color: [0.3, 0.55, 0.75], price: 50 }, { name: 'Light blue' }),
     tl({ name: 'Verde acido', color: [0.45, 0.65, 0.15], price: 90 }, { name: 'Acid green' }),
+    tl(
+      { name: 'Giacca di pelle nera', color: [0.09, 0.08, 0.08], price: 320, shape: 'pelle' },
+      { name: 'Black leather jacket' },
+    ),
+    tl(
+      { name: 'Giacca di pelle marrone', color: [0.36, 0.2, 0.11], price: 320, shape: 'pelle' },
+      { name: 'Brown leather jacket' },
+    ),
+    tl(
+      { name: 'Bomber verde', color: [0.26, 0.31, 0.18], price: 220, shape: 'bomber' },
+      { name: 'Green bomber' },
+    ),
+    tl(
+      { name: 'Bomber nero', color: [0.11, 0.11, 0.13], price: 220, shape: 'bomber' },
+      { name: 'Black bomber' },
+    ),
+    tl(
+      { name: 'Cappotto lungo grigio', color: [0.36, 0.36, 0.38], price: 380, shape: 'cappotto' },
+      { name: 'Long grey coat' },
+    ),
+    tl(
+      { name: 'Cappotto color cammello', color: [0.62, 0.48, 0.3], price: 420, shape: 'cappotto' },
+      { name: 'Camel coat' },
+    ),
+    tl(
+      { name: 'Giacca NAVI MOLDAVIA', color: [0.08, 0.12, 0.35], price: 1500, shape: 'navi' },
+      { name: 'NAVI MOLDAVIA jacket' },
+    ),
+    tl({ name: 'Senza giacca', price: 0, shape: 'nessuna' }, { name: 'No jacket' }),
   ],
   pants: [
     { name: 'Jeans', color: [0.22, 0.3, 0.48], price: 0 },
@@ -217,13 +259,53 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Occhiali da sole', price: 80 }, { name: 'Sunglasses' }),
     tl({ name: 'Catena d’oro', price: 250 }, { name: 'Gold chain' }),
     tl({ name: 'Sigaretta', price: 20 }, { name: 'Cigarette' }),
+    tl({ name: 'Occhiali tondi', price: 60 }, { name: 'Round glasses' }),
+    tl({ name: 'Occhiali a goccia dorati', price: 150 }, { name: 'Gold aviators' }),
+  ],
+  // la maglietta sotto la giacca, al posto della canottiera
+  shirt: [
+    tl({ name: 'Canottiera a righe', price: 0 }, { name: 'Striped vest' }),
+    tl({ name: 'Maglietta bianca', color: [0.9, 0.9, 0.88], price: 30 }, { name: 'White T-shirt' }),
+    tl({ name: 'Maglietta nera', color: [0.12, 0.12, 0.13], price: 30 }, { name: 'Black T-shirt' }),
+    tl({ name: 'Maglietta rossa', color: [0.7, 0.13, 0.12], price: 40 }, { name: 'Red T-shirt' }),
+    tl(
+      { name: 'Bianca con la stella', color: [0.9, 0.9, 0.88], price: 70, print: 'stella' },
+      { name: 'White, with a star' },
+    ),
+    tl(
+      { name: 'Rossa con la stella', color: [0.7, 0.13, 0.12], price: 70, print: 'stella' },
+      { name: 'Red, with a star' },
+    ),
+    tl(
+      { name: 'Bianca «CHISINAU 96»', color: [0.9, 0.9, 0.88], price: 90, print: 'scritta' },
+      { name: 'White «CHISINAU 96»' },
+    ),
+    tl(
+      { name: 'A righe da marinaio', color: [0.9, 0.9, 0.88], price: 60, print: 'righe' },
+      { name: 'Sailor stripes' },
+    ),
+  ],
+  neck: [
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
+    tl({ name: 'Cuffie del walkman', price: 90 }, { name: 'Walkman headphones' }),
+    tl({ name: 'Sciarpa a righe', price: 50 }, { name: 'Striped scarf' }),
+    tl({ name: 'Borsello a tracolla', price: 120 }, { name: 'Shoulder pouch' }),
+  ],
+  hands: [
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
+    tl({ name: 'Orologio d’oro', price: 300 }, { name: 'Gold watch' }),
+    tl({ name: 'Anelli d’oro', price: 200 }, { name: 'Gold rings' }),
+    tl({ name: 'Guanti di pelle', price: 70 }, { name: 'Leather gloves' }),
+    tl({ name: 'Orologio e anelli', price: 450 }, { name: 'Watch and rings' }),
   ],
 };
+/** i pezzi aggiunti dopo: nei dati vecchi mancano, e valgono 0 */
+const OPTIONAL = { shirt: 1, neck: 1, hands: 1 };
 export const isOutfit = (o: unknown): o is Outfit =>
   !!o &&
   typeof o === 'object' &&
   (Object.keys(OUTFIT) as (keyof Outfit)[]).every((k) => {
-    const v = (o as Record<string, unknown>)[k];
+    const v = (o as Record<string, unknown>)[k] ?? (k in OPTIONAL ? 0 : undefined);
     return Number.isInteger(v) && (v as number) >= 0 && (v as number) < OUTFIT[k].length;
   });
 export const ownsCloth = (g: Gear, part: keyof Outfit, i: number) =>

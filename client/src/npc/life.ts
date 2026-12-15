@@ -31,7 +31,7 @@ import { createWobble, type Wobble } from '../characters/wobble';
 // di notte un paio di ubriachi. Tutto segue l'orologio del server (setClock), così ogni giocatore vede la
 // stessa scena; chi viene steso (macchina, armi) passa da un messaggio. Gatti e piccioni fanno da sé.
 
-type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo';
+type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo' | 'operaio' | 'studente' | 'fazzoletto';
 
 /** Una persona di plastilina (libreria: persona), piedi a y = 0 e faccia verso -z. Con seatY è seduta. */
 function person(kind: Kind, rnd: () => number, seatY?: number) {
@@ -144,7 +144,18 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     let k = rnd() * total;
     return beats.find((b) => (k -= b.len) < 0) ?? beats[0]!;
   };
-  const kinds: Kind[] = ['nonna', 'nonno', 'uomo', 'uomo', 'donna', 'donna', 'bimbo'];
+  const kinds: Kind[] = [
+    'nonna',
+    'nonno',
+    'uomo',
+    'uomo',
+    'donna',
+    'donna',
+    'bimbo',
+    'operaio',
+    'studente',
+    'fazzoletto',
+  ];
   const addWalker = (path: Beat, kind: Kind, drunk = false, night = false) => {
     const seed = Math.floor(rnd() * 1e9);
     const rig = personRig(kind, mulberry32(seed));
@@ -159,7 +170,13 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       seed,
       o: add(rig.group),
       path,
-      speed: drunk ? 0.6 : kind === 'nonna' ? 0.7 : kind === 'bimbo' ? 1.6 : 1 + rnd() * 0.4,
+      speed: drunk
+        ? 0.6
+        : kind === 'nonna' || kind === 'fazzoletto'
+          ? 0.7
+          : kind === 'bimbo'
+            ? 1.6
+            : 1 + rnd() * 0.4,
       phase: rnd() * 2,
       minDay: drunk || night ? -1 : 0.2 + rnd() * 0.7,
       maxDay: drunk ? 0.25 : night ? 0.35 : 2,
@@ -170,7 +187,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
   for (let i = 0; i < 38; i++) addWalker(someBeat(), kinds[Math.floor(rnd() * kinds.length)]!);
   for (let i = 0; i < 3; i++) addWalker(someBeat(), 'uomo', true);
   // di notte: chi torna dal turno in fabbrica, chi va al forno a prendere il pane all'alba
-  for (const k of ['uomo', 'uomo', 'donna', 'nonno', 'uomo'] as Kind[])
+  for (const k of ['operaio', 'uomo', 'donna', 'nonno', 'operaio'] as Kind[])
     addWalker(someBeat(), k, false, true);
 
   // ---- gente seduta: nonne sulle panchine, domino, bambini alle giostre

@@ -220,6 +220,7 @@ function buildBody() {
     cranks: [0, 1, 2, 3].map((i) => t[`manovella-${i}`]!),
     radioLight: t['radio-luce']!,
     lever: t[SEDAN_PARTS.lever]!,
+    handbrake: t[SEDAN_PARTS.handbrake]!,
     pedals: SEDAN_PARTS.pedals.map((p) => t[p]!),
     tach: t[SEDAN_PARTS.tach]!,
     speedo: t[SEDAN_PARTS.speedo]!,
@@ -253,6 +254,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     cranks,
     radioLight,
     lever,
+    handbrake,
     pedals,
     tach,
     speedo,
@@ -492,6 +494,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let leverF = 0;
   const pedalPos = [0, 0, 0];
   let braking = false;
+  /** freno a mano: tirato da chi guida (SPAZIO), e quanto è su la leva (0–1) */
+  let handPulled = false;
+  let remoteHand = false;
+  let handPos = 0;
   let crashes = 0;
   let lastCrash = 0;
   const lastVel = new THREE.Vector3();
@@ -721,6 +727,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       throttle,
       steer,
       horn: keys.has('KeyH'),
+      hand: handPulled,
       susp: WHEELS.map((_, i) => vc.wheelSuspensionLength(i) ?? REST),
       gear,
       rpm: Math.round(rpm),
@@ -895,6 +902,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         target.vel.set(...state.vel);
         target.t = performance.now();
         remoteThrottle = state.throttle;
+        remoteHand = !!state.hand;
         remoteSteer = state.steer;
         if (state.gear !== undefined && state.gear !== remoteGear) {
           remoteGear = state.gear;
@@ -952,6 +960,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const left = keys.has('KeyA') || keys.has('ArrowLeft');
         const right = keys.has('KeyD') || keys.has('ArrowRight');
         const hand = keys.has('Space');
+        handPulled = hand;
         const keyUp = swap
           ? keys.has('KeyS') || keys.has('ArrowDown')
           : keys.has('KeyW') || keys.has('ArrowUp');
@@ -1110,8 +1119,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           o.spring.position.set(w.x, hubY - 0.02, o.side * 0.37);
           o.spring.scale.set(0.9, Math.max(0.05, HUB_Y + 0.43 - hubY), 0.9);
         } else {
-          o.spring.position.set(w.x - 0.36, hubY - 0.05, o.side * 0.67);
-          o.spring.scale.set(0.65, Math.max(0.05, HUB_Y + 0.48 - hubY), 0.65);
+          // dietro: sopra il mozzo, stretta fra il fianco della gomma e il passaruota del divano
+          o.spring.position.set(w.x, hubY - 0.05, o.side * 0.575);
+          o.spring.scale.set(0.4, Math.max(0.05, HUB_Y + 0.43 - hubY), 0.4);
         }
         for (const [a, dy] of [
           [o.arm, w.front ? -0.06 : -0.12],
@@ -1141,6 +1151,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         leverF += Math.sign(tf - leverF) * Math.min(Math.abs(tf - leverF), ls);
       }
       lever.rotation.set(leverS * 0.22, 0, 0.08 - leverF * 0.3);
+      // freno a mano: la leva fra i sedili si alza finché chi guida tiene SPAZIO (la vedono tutti)
+      const handWant = (driving ? handPulled : !!seats[0] && remoteHand) ? 1 : 0;
+      handPos += (handWant - handPos) * Math.min(1, dt * 16);
+      handbrake.rotation.z = handPos * 0.45;
       // pedali: frizione, freno, gas
       const shifting = performance.now() - remoteShiftAt < 350;
       const pedalWant = driving

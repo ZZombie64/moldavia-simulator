@@ -51,8 +51,14 @@ function tagOf(bone: string) {
 }
 
 /** il colore che l'armadio cambia, per mesh del file: cambiano solo i vertici che ne sono una sfumatura */
+const JACKET: RGB = [0.13, 0.2, 0.52];
 const SLOTS: Record<string, { slot: string; base: RGB }> = {
-  Giacca_Tuta: { slot: 'tuta', base: [0.13, 0.2, 0.52] },
+  Giacca_Tuta: { slot: 'tuta', base: JACKET },
+  Giacca_Pelle: { slot: 'tuta', base: JACKET },
+  Giacca_Bomber: { slot: 'tuta', base: JACKET },
+  Giacca_Cappotto: { slot: 'tuta', base: JACKET },
+  Giacca_Navi: { slot: 'tuta', base: JACKET },
+  Maglietta: { slot: 'maglietta', base: [0.9, 0.9, 0.88] },
   Pantaloni_Jeans: { slot: 'pantaloni', base: [0.22, 0.3, 0.48] },
   Scarpe_Ginnastica: { slot: 'scarpe', base: [0.86, 0.84, 0.78] },
 };
@@ -64,6 +70,10 @@ interface Model {
   /** per ogni vertice: quale colore segue e quanto è più chiaro o più scuro */
   slots: (string | undefined)[];
   shades: Float32Array;
+  /** per ogni vertice: di quale pezzo del file è (Corpo, Giacca_Pelle, Stampa_Stella…) */
+  piece: string[];
+  /** braccia nude del corpo, colorate come la giacca: senza giacca restano pelle */
+  under: boolean[];
   mouth: THREE.Vector3;
   palm: THREE.Vector3;
 }
@@ -83,6 +93,8 @@ export async function loadPupazzo() {
   });
   const slots: Model['slots'] = [];
   const shades: number[] = [];
+  const piece: string[] = [];
+  const underArm: boolean[] = [];
   /** vertici del corpo, non dei vestiti */
   const naked: boolean[] = [];
   const c = new THREE.Color();
@@ -109,6 +121,8 @@ export async function loadPupazzo() {
       const under = skin.name === 'Corpo' && x > 0.22 && y > 0.72 && y < 1.25;
       slots.push(under ? 'tuta' : same ? dye.slot : undefined);
       shades.push(under ? 0.8 : f);
+      piece.push(skin.name);
+      underArm.push(under);
       naked.push(skin.name === 'Corpo');
     }
     const g = new THREE.BufferGeometry();
@@ -136,6 +150,8 @@ export async function loadPupazzo() {
     headless,
     slots,
     shades: new Float32Array(shades),
+    piece,
+    under: underArm,
     mouth: socket('socket_mouth', 'testa'),
     palm: socket('socket_handR', 'braccio-d'),
   };
@@ -161,19 +177,31 @@ function triangles(geo: THREE.BufferGeometry, keep: (vertex: number) => boolean)
 }
 
 type Colors = Record<string, RGB>;
+/** pezzi del file che ci sono sempre; gli altri (giacche, maglietta, stampe) solo se si indossano */
+const ALWAYS = new Set(['Corpo', 'Pantaloni_Jeans', 'Scarpe_Ginnastica']);
+/** cosa ha addosso chi non dice niente: la giacca della tuta */
+const DEFAULT_WEAR = ['Giacca_Tuta'];
+const visible = (wear: string[]) => {
+  const on = new Set(wear);
+  return (piece: string) => ALWAYS.has(piece) || on.has(piece);
+};
 /** la stessa pelle con altri colori: si tiene da parte, gli aspetti possibili sono pochi */
 const dyed = new Map<string, THREE.BufferGeometry>();
-function dye(colors: Colors, headless = false) {
+function dye(colors: Colors, headless = false, wear = DEFAULT_WEAR) {
   const m = ready();
-  const key = `${headless}|${Object.values(SLOTS).map(({ slot }) => colors[slot] ?? '')}`;
+  const key = `${headless}|${wear.join(',')}|${Object.values(SLOTS).map(({ slot }) => colors[slot] ?? '')}`;
   let g = dyed.get(key);
   if (g) return g;
   g = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(m.geo.attributes)) g.setAttribute(name, a);
-  g.setIndex(m.geo.index);
+  const shown = visible(wear);
+  g.setIndex(triangles(m.geo, (i) => shown(m.piece[i]!)));
   if (headless) g.setAttribute('position', m.headless);
   const color = (m.geo.attributes.color as THREE.BufferAttribute).clone();
+  // senza giacca le braccia restano pelle
+  const jacket = wear.some((w) => w.startsWith('Giacca_'));
   m.slots.forEach((slot, i) => {
+    if (m.under[i] && !jacket) return;
     const c = slot && colors[slot];
     const f = m.shades[i]!;
     if (c) color.setXYZ(i, c[0] * f, c[1] * f, c[2] * f);
@@ -193,9 +221,11 @@ let skinMat: THREE.Material | undefined;
 let armMat: THREE.Material | undefined;
 
 export interface PupazzoOpts {
-  /** tuta, pantaloni, scarpe */
+  /** tuta (la giacca), pantaloni, scarpe, maglietta */
   colors: Colors;
-  /** cappello (unità) e accessorio (decine), vedi OUTFIT in shared */
+  /** pezzi del file da mostrare oltre al corpo: la giacca (Giacca_<forma>), Maglietta, Stampa_<stampa> */
+  wear?: string[];
+  /** cappello (unità), accessorio (decine), al collo (centinaia), alle mani (migliaia): OUTFIT in shared */
   n?: number;
   /**
    * - intero / senza-testa: perni alle giunture (characters/wobble.ts); senza testa è il proprio corpo
@@ -228,7 +258,7 @@ export function pupazzoMesh(o: PupazzoOpts) {
     inverses.push(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
   }
   skinMat ??= clay(0.01, 4);
-  const skin = new THREE.SkinnedMesh(dye(o.colors, variant === 'senza-testa'), skinMat);
+  const skin = new THREE.SkinnedMesh(dye(o.colors, variant === 'senza-testa', o.wear), skinMat);
   skin.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4());
   // la pelle segue le ossa ovunque siano: a terra sta col busto, così si scarta quando non si vede
   skin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, limp ? 0 : 0.9, 0), 1.7);
@@ -264,11 +294,12 @@ export function pupazzoMesh(o: PupazzoOpts) {
  * Mano e manica in prima persona, ritagliate dallo stesso pupazzo: side 1 destra, -1 sinistra; origine al
  * centro della mano, dita verso -z, dorso in su, un po' chiusa.
  */
-export function pupazzoArm(side: 1 | -1, colors: Colors) {
-  const { geo } = ready();
+export function pupazzoArm(side: 1 | -1, colors: Colors, wear = DEFAULT_WEAR) {
+  const { geo, piece } = ready();
   const part = INDEX.get(`avambraccio-${side < 0 ? 's' : 'd'}`)!;
-  const g = dye(colors).clone();
-  g.setIndex(triangles(geo, (i) => weightOn(geo, i, (j) => j === part) > 0.45));
+  const g = dye(colors, false, wear).clone();
+  const shown = visible(wear);
+  g.setIndex(triangles(geo, (i) => shown(piece[i]!) && weightOn(geo, i, (j) => j === part) > 0.45));
   g.deleteAttribute('skinIndex');
   g.deleteAttribute('skinWeight');
   g.translate(-side * 0.385, -0.625, 0.01);

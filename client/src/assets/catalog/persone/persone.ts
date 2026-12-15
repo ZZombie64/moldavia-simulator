@@ -1,5 +1,5 @@
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets, type Kit, type PartOpts, type Shape } from '../../kit';
+import { C, defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
 
 // Persone, animali e pupazzi. Al contrario dei mobili guardano verso -z (come il giocatore):
 // front: '-z'. Origine ai piedi.
@@ -10,7 +10,6 @@ const SKINS: RGB[] = [
   [0.92, 0.72, 0.6],
 ];
 const DARK: RGB = [0.06, 0.05, 0.05];
-const dim = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 const SIDES = [
   [-1, 's'],
   [1, 'd'],
@@ -18,7 +17,7 @@ const SIDES = [
 const EYE_WHITE: RGB = [0.95, 0.95, 0.92];
 export const PUPPET_SKIN: RGB = [0.88, 0.66, 0.52];
 
-/** pezzo con rotazione facoltativa, tutto moltiplicato per sc (il bambino è una persona in piccolo) */
+/** pezzo con rotazione facoltativa, tutto moltiplicato per sc */
 function maker(k: Kit, sc = 1) {
   return (
     shape: Shape,
@@ -61,212 +60,233 @@ export const DOG_PIVOTS: Record<string, [number, number, number]> = {
   'zampa-pd': [0.09, 0.17, 0.2],
 };
 
-type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo';
+type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo' | 'operaio' | 'studente' | 'fazzoletto';
 
+const HAIR: RGB[] = [
+  [0.15, 0.1, 0.07],
+  [0.4, 0.27, 0.15],
+  [0.6, 0.42, 0.2],
+  [0.1, 0.09, 0.08],
+];
+/** i colori fra cui si sceglie, per ogni pezzo a colore (colore_<slot> nei .glb di blender/persona/) */
+const LOOKS: Record<
+  Kind,
+  Partial<Record<'maglia' | 'sotto' | 'capelli' | 'fazzoletto' | 'berretto', RGB[]>>
+> = {
+  nonna: {
+    maglia: [
+      [0.25, 0.2, 0.3],
+      [0.35, 0.18, 0.2],
+      [0.2, 0.25, 0.35],
+      [0.4, 0.33, 0.28],
+    ],
+    sotto: [
+      [0.35, 0.3, 0.28],
+      [0.3, 0.28, 0.35],
+      [0.25, 0.22, 0.2],
+    ],
+    fazzoletto: [
+      [0.8, 0.2, 0.2],
+      [0.9, 0.85, 0.7],
+      [0.3, 0.35, 0.6],
+      [0.7, 0.6, 0.2],
+      [0.25, 0.25, 0.27],
+    ],
+    capelli: [[0.75, 0.74, 0.72]],
+  },
+  nonno: {
+    maglia: [
+      [0.3, 0.3, 0.3],
+      [0.35, 0.28, 0.2],
+      [0.25, 0.3, 0.28],
+      [0.45, 0.42, 0.36],
+    ],
+    sotto: [
+      [0.2, 0.2, 0.22],
+      [0.3, 0.28, 0.25],
+    ],
+    capelli: [
+      [0.85, 0.84, 0.8],
+      [0.7, 0.7, 0.68],
+    ],
+    berretto: [
+      [0.3, 0.3, 0.32],
+      [0.35, 0.3, 0.25],
+      [0.2, 0.22, 0.3],
+    ],
+  },
+  uomo: {
+    maglia: [
+      [0.15, 0.2, 0.45],
+      [0.12, 0.12, 0.14],
+      [0.45, 0.1, 0.1],
+      [0.86, 0.85, 0.8],
+      [0.3, 0.45, 0.3],
+    ],
+    sotto: [
+      [0.15, 0.2, 0.45],
+      [0.12, 0.12, 0.14],
+      [0.3, 0.3, 0.34],
+    ],
+    capelli: HAIR,
+  },
+  donna: {
+    maglia: [
+      [0.75, 0.4, 0.5],
+      [0.3, 0.55, 0.6],
+      [0.85, 0.75, 0.4],
+      [0.9, 0.9, 0.85],
+      [0.6, 0.2, 0.25],
+    ],
+    sotto: [
+      [0.3, 0.25, 0.35],
+      [0.2, 0.25, 0.4],
+      [0.45, 0.3, 0.25],
+      [0.25, 0.25, 0.27],
+    ],
+    capelli: HAIR,
+  },
+  bimbo: {
+    maglia: [
+      [0.85, 0.3, 0.2],
+      [0.2, 0.5, 0.8],
+      [0.9, 0.8, 0.3],
+      [0.3, 0.65, 0.35],
+    ],
+    sotto: [
+      [0.2, 0.3, 0.55],
+      [0.3, 0.3, 0.32],
+      [0.5, 0.35, 0.2],
+    ],
+    capelli: HAIR,
+  },
+  operaio: {
+    // la tuta da lavoro: sopra e sotto dello stesso colore
+    maglia: [
+      [0.2, 0.28, 0.45],
+      [0.3, 0.35, 0.25],
+      [0.35, 0.3, 0.25],
+    ],
+    capelli: HAIR,
+    berretto: [
+      [0.2, 0.2, 0.23],
+      [0.55, 0.15, 0.12],
+      [0.25, 0.3, 0.4],
+    ],
+  },
+  studente: {
+    maglia: [
+      [0.2, 0.28, 0.2],
+      [0.12, 0.12, 0.15],
+      [0.55, 0.12, 0.12],
+      [0.25, 0.3, 0.5],
+    ],
+    sotto: [
+      [0.22, 0.3, 0.5],
+      [0.3, 0.38, 0.55],
+      [0.15, 0.15, 0.18],
+    ],
+    capelli: HAIR,
+  },
+  fazzoletto: {
+    // il cappotto: anche la falda sotto la cintura è «sotto», dello stesso colore
+    maglia: [
+      [0.4, 0.3, 0.22],
+      [0.3, 0.32, 0.38],
+      [0.45, 0.2, 0.2],
+      [0.3, 0.35, 0.3],
+    ],
+    fazzoletto: [
+      [0.75, 0.2, 0.2],
+      [0.2, 0.3, 0.6],
+      [0.2, 0.45, 0.3],
+    ],
+  },
+};
+/** Filipp Rotonov, il cassiere dello Sputnik: sempre uguale */
+const ROTONOV: Record<string, RGB> = {
+  pelle: [0.86, 0.66, 0.55],
+  maglia: [0.16, 0.15, 0.17],
+  sotto: [0.2, 0.2, 0.24],
+  capelli: [0.36, 0.24, 0.14],
+};
+
+/** anca e ginocchio di chi sta in piedi (blender/persona/persone.py), prima di rimpicciolire il bambino */
+const HIP = 0.62;
+const KNEE = 0.34;
+
+/** gira un pezzo attorno all'asse x che passa per (y, z): il pezzo del .glb non ha ancora rotazioni */
+function bend(p: Part, y: number, z: number, a: number) {
+  const dy = p.pos[1] - y,
+    dz = p.pos[2] - z;
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  p.pos = [p.pos[0], y + dy * c - dz * s, z + dy * s + dz * c];
+  p.rot = [a, 0, 0];
+}
+
+/**
+ * La persona del quartiere, fatta in Blender (blender/persona/): k.n -1 in piedi, -2 a terra (a pezzi, per il
+ * ragdoll), altrimenti seduta con il sedile a quell'altezza (per terra se è più bassa di 20 cm: gambe distese).
+ */
 function person(k: Kit) {
-  /** «capellone»: un uomo coi capelli castani lunghi fin sotto le spalle (Filipp, il cassiere dello Sputnik) */
-  const longHair = k.variant === 'capellone';
-  const kind = (longHair ? 'uomo' : k.variant) as Kind;
+  /** «capellone»: Filipp Rotonov, il cassiere dello Sputnik (ora è un asset suo: filipp-rotonov) */
+  const rotonov = k.variant === 'capellone';
+  const kind = (rotonov ? 'uomo' : k.variant) as Kind;
   const sc = kind === 'bimbo' ? 0.62 : 1;
-  const P = maker(k, sc);
-  /** perno di un pezzo che si muove (gambe e braccia di chi cammina) */
-  const pivot = (name: string, x: number, y: number, z: number) =>
-    k.anchor(name, x * sc, y * sc, z * sc);
-  const pick = <T>(a: T[]) => k.pick(a);
-  const skin = pick(SKINS);
-  let top: RGB, legs: RGB;
-  const skirt = kind === 'nonna' || (kind === 'donna' && k.rnd() < 0.7);
-  switch (kind) {
-    case 'nonna':
-      top = pick<RGB>([
-        [0.25, 0.2, 0.3],
-        [0.35, 0.18, 0.2],
-        [0.2, 0.25, 0.35],
-        [0.4, 0.33, 0.28],
-      ]);
-      legs = [0.35, 0.3, 0.28];
-      break;
-    case 'nonno':
-      top = pick<RGB>([
-        [0.3, 0.3, 0.3],
-        [0.35, 0.28, 0.2],
-        [0.25, 0.3, 0.28],
-        [0.82, 0.8, 0.74],
-      ]);
-      legs = [0.2, 0.2, 0.22];
-      break;
-    case 'uomo':
-      top = pick<RGB>([
-        [0.15, 0.2, 0.45],
-        [0.12, 0.12, 0.14],
-        [0.45, 0.1, 0.1],
-        [0.86, 0.85, 0.8],
-        [0.3, 0.45, 0.3],
-      ]);
-      legs = pick<RGB>([
-        [0.15, 0.2, 0.45],
-        [0.12, 0.12, 0.14],
-        [0.3, 0.3, 0.34],
-      ]);
-      break;
-    case 'donna':
-      top = pick<RGB>([
-        [0.75, 0.4, 0.5],
-        [0.3, 0.55, 0.6],
-        [0.85, 0.75, 0.4],
-        [0.9, 0.9, 0.85],
-        [0.6, 0.2, 0.25],
-      ]);
-      legs = skirt ? skin : [0.2, 0.25, 0.4];
-      break;
-    default:
-      top = pick<RGB>([
-        [0.85, 0.3, 0.2],
-        [0.2, 0.5, 0.8],
-        [0.9, 0.8, 0.3],
-        [0.3, 0.65, 0.35],
-      ]);
-      legs = skin;
-      break;
+  if (rotonov) Object.assign(k.c, ROTONOV);
+  else {
+    const look = LOOKS[kind];
+    k.c.pelle = k.pick(SKINS);
+    for (const [slot, list] of Object.entries(look)) k.c[slot] = k.pick(list);
+    if (!look.sotto) k.c.sotto = k.c.maglia!;
+    k.c.capelli ??= k.pick(HAIR);
   }
-  // n: altezza del sedile (prima di rimpicciolire il bambino); negativo = in piedi
-  const seated = k.n >= 0;
-  const hip = seated ? k.n + 0.08 : 0.62;
-  const belly = kind === 'nonno' ? 1.18 : kind === 'nonna' ? 1.12 : 1;
-  // gambe e scarpe
-  for (const [s, side] of SIDES) {
-    if (!seated) {
-      const o = { tag: `gamba-${side}` };
-      pivot(o.tag, s * 0.11, 0.62, 0);
-      P('cyl', s * 0.11, 0.31, 0, 0.075, 0.62, 0.075, legs, 0, 0, 0, o);
-      P('sphere', s * 0.11, 0.05, -0.06, 0.09, 0.06, 0.14, DARK, 0, 0, 0, o);
-    } else {
-      P('cyl', s * 0.11, hip, -0.2, 0.08, 0.42, 0.08, legs, Math.PI / 2);
-      P('cyl', s * 0.11, hip / 2, -0.4, 0.07, hip, 0.07, legs);
-      P('sphere', s * 0.11, 0.05, -0.47, 0.09, 0.06, 0.14, DARK);
-    }
+  k.model(rotonov ? 'filipp-rotonov' : 'persona');
+  // pezzi nuovi: chi li sposta non tocca quelli della libreria dei modelli
+  for (const p of k.parts) {
+    p.pos = [...p.pos];
+    p.size = [...p.size];
   }
-  // busto, gonna, braccia
-  P('sphere', 0, hip + 0.33, 0, 0.27 * belly, 0.4, 0.22 * belly, top);
-  if (skirt) {
-    if (seated) P('sphere', 0, hip + 0.03, -0.14, 0.28, 0.12, 0.3, top);
-    else P('sphere', 0, hip - 0.02, 0, 0.3, 0.32, 0.26, top);
-  }
-  for (const [s, side] of SIDES) {
-    const o = seated ? {} : { tag: `braccio-${side}` };
-    if (!seated) pivot(`braccio-${side}`, s * 0.3 * belly, hip + 0.58, 0);
-    P('sphere', s * 0.3 * belly, hip + 0.3, 0, 0.09, 0.3, 0.09, top, 0, 0, s * 0.15, o);
-    P('sphere', s * 0.34 * belly, hip + 0.02, -0.02, 0.07, 0.07, 0.07, skin, 0, 0, 0, o);
-  }
-  // il capellone è sporco: grembiule unto, macchie sulla maglia e sulle maniche, mani nere
-  if (longHair && !seated) {
-    const APRON: RGB = [0.74, 0.71, 0.6];
-    const GREASE: RGB = [0.42, 0.3, 0.16];
-    const SAUCE: RGB = [0.5, 0.14, 0.08];
-    P('box', 0, hip + 0.16, -0.235, 0.38, 0.78, 0.02, APRON);
-    P('box', 0, hip + 0.6, -0.2, 0.2, 0.02, 0.06, APRON); // il laccio sul petto
-    // chiazze storte, ognuna fatta di qualche goccia schiacciata: [x, y, larghezza, altezza, rotazione, colore]
-    const smears: [number, number, number, number, number, RGB][] = [
-      [-0.07, hip + 0.33, 0.08, 0.035, 0.5, GREASE],
-      [-0.02, hip + 0.29, 0.03, 0.07, -0.2, GREASE],
-      [0.1, hip + 0.1, 0.06, 0.022, -0.3, GREASE],
-      [0.12, hip + 0.04, 0.02, 0.05, 0.1, GREASE],
-      [0.02, hip - 0.1, 0.1, 0.03, 0.15, dim(GREASE, 0.85)],
-      [-0.1, hip - 0.17, 0.035, 0.02, 0.8, SAUCE],
-      [-0.08, hip - 0.22, 0.012, 0.04, 0, SAUCE],
-      [0.11, hip + 0.43, 0.03, 0.015, -0.6, SAUCE],
-      [-0.03, hip + 0.5, 0.05, 0.018, 0.2, dim(GREASE, 0.8)],
-    ];
-    for (const [x, y, w, h, r, c] of smears) P('sphere', x, y, -0.247, w, h, 0.006, c, 0, 0, r);
-    // le mani unte sui fianchi del grembiule, e le maniche
-    for (const s of [-1, 1]) {
-      P('sphere', s * 0.16, hip - 0.02, -0.247, 0.045, 0.07, 0.006, dim(GREASE, 0.7));
-      P('sphere', s * 0.37, hip + 0.18, -0.04, 0.05, 0.07, 0.05, dim(top, 0.6), 0, 0, s * 0.15);
-      P('sphere', s * 0.34, hip + 0.02, -0.02, 0.072, 0.072, 0.072, dim(skin, 0.6));
-    }
-  }
-  // testa
-  const hy = hip + 0.93;
-  P('sphere', 0, hy, 0, 0.2, 0.21, 0.2, skin);
-  P('sphere', 0, hy - 0.02, -0.2, 0.05, 0.05, 0.06, skin);
-  for (const s of [-1, 1]) P('sphere', s * 0.075, hy + 0.05, -0.17, 0.03, 0.035, 0.02, DARK);
-  if (longHair) {
-    // barba sfatta, una sbaffatura nera sulla guancia e una sulla fronte
-    P('sphere', 0, hy - 0.12, -0.12, 0.13, 0.08, 0.1, dim(skin, 0.72));
-    P('sphere', -0.12, hy - 0.04, -0.15, 0.045, 0.025, 0.02, [0.25, 0.2, 0.15], 0, 0, 0.4);
-    P('sphere', 0.06, hy + 0.13, -0.17, 0.04, 0.018, 0.02, [0.3, 0.24, 0.18], 0, 0, -0.2);
-  }
-  const hair = pick<RGB>([
-    [0.15, 0.1, 0.07],
-    [0.4, 0.27, 0.15],
-    [0.6, 0.42, 0.2],
-    [0.1, 0.09, 0.08],
-  ]);
-  switch (kind) {
-    case 'nonna': {
-      const scarf = pick<RGB>([
-        [0.8, 0.2, 0.2],
-        [0.9, 0.85, 0.7],
-        [0.3, 0.35, 0.6],
-        [0.7, 0.6, 0.2],
-        [0.25, 0.25, 0.27],
-      ]);
-      P('sphere', 0, hy + 0.06, 0.07, 0.22, 0.2, 0.2, scarf);
-      P('sphere', 0, hy - 0.17, -0.1, 0.05, 0.04, 0.04, scarf);
-      // la sporta con l'anguria o il pane
-      if (!seated && k.rnd() < 0.6)
-        P(
-          'sphere',
-          0.4,
-          hip - 0.12,
-          -0.02,
-          0.13,
-          0.13,
-          0.13,
-          k.rnd() < 0.5 ? [0.2, 0.42, 0.2] : [0.75, 0.55, 0.3],
-        );
-      break;
-    }
-    case 'nonno': {
-      const cap = pick<RGB>([
-        [0.3, 0.3, 0.32],
-        [0.35, 0.3, 0.25],
-        [0.2, 0.22, 0.3],
-      ]);
-      P('cyl', 0, hy + 0.15, 0.01, 0.21, 0.07, 0.22, cap);
-      P('cyl', 0, hy + 0.13, -0.17, 0.12, 0.02, 0.1, cap);
-      P('sphere', 0, hy - 0.08, -0.18, 0.09, 0.03, 0.03, [0.75, 0.74, 0.7]);
-      break;
-    }
-    case 'uomo':
-      if (longHair) {
-        // lisci, con la riga in mezzo: una calotta sottile sulla testa, e lastre piatte che cadono
-        // dritte, dietro fin sotto le spalle, ai lati del viso e in due ciocche sul petto
-        const brown: RGB = [0.36, 0.24, 0.14];
-        P('sphere', 0, hy + 0.03, 0.01, 0.207, 0.195, 0.206, brown);
-        P('box', 0, hy - 0.14, 0.17, 0.36, 0.5, 0.035, brown, -0.08, 0, 0);
-        for (const s of [-1, 1]) {
-          P('box', s * 0.2, hy - 0.12, 0.05, 0.025, 0.42, 0.26, brown);
-          P('box', s * 0.16, hy - 0.33, -0.12, 0.022, 0.2, 0.06, brown, 0.12, 0, 0);
-        }
-        P('box', 0, hy + 0.2, -0.06, 0.012, 0.012, 0.14, dim(brown, 0.7), 0.4, 0, 0);
-        break;
-      }
-      P('sphere', 0, hy + 0.06, 0.03, 0.205, 0.18, 0.2, hair);
-      if (k.rnd() < 0.5) P('sphere', 0, hy - 0.08, -0.18, 0.09, 0.03, 0.03, hair);
-      break;
-    case 'donna':
-      P('sphere', 0, hy + 0.05, 0.05, 0.22, 0.22, 0.21, hair);
-      P('sphere', 0, hy + 0.12, 0.2, 0.09, 0.09, 0.09, hair);
-      break;
-    default:
-      P('sphere', 0, hy + 0.07, 0.03, 0.21, 0.17, 0.2, hair);
-      break;
-  }
-  // a terra (ragdoll): ogni pezzo nel suo gruppo, col perno al centro del suo corpo rigido
   if (k.n === PERSON_LIMP) {
-    for (const p of k.parts) p.tag ??= p.pos[1] > (hip + 0.7) * sc ? 'testa' : 'busto';
-    for (const [name, at] of Object.entries(LIMP_PIVOTS)) pivot(name, ...at);
+    // a terra (ragdoll): ogni pezzo nel suo gruppo, col perno al centro del suo corpo rigido
+    for (const p of k.parts) {
+      if (p.tag === 'gonna') p.tag = 'busto';
+      p.tag ??= p.pos[1] > (HIP + 0.7) * sc ? 'testa' : 'busto';
+    }
+    for (const [name, [x, y, z]] of Object.entries(LIMP_PIVOTS))
+      k.anchor(name, x * sc, y * sc, z * sc);
+    return;
+  }
+  if (k.n < 0) return;
+  // seduta: tutto giù fino al sedile, cosce in avanti, stinchi giù fino a terra (o distese, per terra)
+  const hip = (k.n + 0.08) * sc;
+  const down = hip - HIP * sc;
+  const flat = hip < 0.2 * sc;
+  const shin = (HIP - KNEE) * sc;
+  for (const p of k.parts) {
+    const y0 = p.pos[1];
+    p.pos[1] += down;
+    if (p.tag === 'gonna') {
+      // la gonna (o la falda del cappotto) si stende sulle cosce, lunga fin poco oltre il ginocchio
+      const bottom = y0 - p.size[1] / 2;
+      const f = Math.min(1, (shin + 0.08 * sc) / Math.max(0.01, HIP * sc - bottom));
+      p.pos[1] = hip + (y0 - HIP * sc) * f;
+      p.size[1] *= f;
+      // girata in avanti, schiacciata: un grembo sulle cosce, non un barile
+      p.size[2] *= 0.55;
+      bend(p, hip + 0.05 * sc, 0, Math.PI / 2);
+    } else if (p.tag?.startsWith('gamba-')) {
+      if (flat || y0 > KNEE * sc) bend(p, hip, 0, Math.PI / 2);
+      else if (y0 < 0.11 * sc) p.pos = [p.pos[0], y0, -shin];
+      else {
+        // lo stinco va dalla scarpa al ginocchio, quanto è alto il sedile
+        const top = hip,
+          foot = 0.07 * sc;
+        p.pos = [p.pos[0], (top + foot) / 2, -shin];
+        p.size[1] = Math.max(0.02, top - foot);
+      }
+    }
   }
 }
 
@@ -278,6 +298,9 @@ function extras(k: Kit) {
   const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
   const hat = k.n % 10;
   const extra = Math.floor(k.n / 10) % 10;
+  const neck = Math.floor(k.n / 100) % 10;
+  const hands = Math.floor(k.n / 1000) % 10;
+  const GOLD: RGB = [0.95, 0.75, 0.2];
   const BEANIE: RGB = [0.2, 0.2, 0.23];
   const b = { tag: 'busto' };
   const t = { tag: 'testa' };
@@ -317,6 +340,56 @@ function extras(k: Kit) {
     k.blob(0, 1.73, 0.01, 0.3, 0.16, 0.29, fur, t);
     k.cyl(0, 1.67, 0.01, 0.29, 0.1, shade(fur, 1.25), t);
     for (const s of [-1, 1]) k.blob(s * 0.26, 1.52, 0.03, 0.06, 0.14, 0.11, shade(fur, 1.25), t);
+  } else if (hat === 4) {
+    // cappellino con la visiera lunga, il bottone in cima, la fibbia dietro
+    const cap: RGB = [0.75, 0.15, 0.12];
+    k.blob(0, 1.68, 0.02, 0.27, 0.13, 0.27, cap, t);
+    k.box(0, 1.645, -0.33, 0.34, 0.025, 0.2, shade(cap, 0.85), { ...t, rot: [-0.12, 0, 0] });
+    k.blob(0, 1.805, 0.02, 0.025, 0.015, 0.025, shade(cap, 0.7), t);
+    k.box(0, 1.63, 0.27, 0.09, 0.03, 0.02, [0.75, 0.75, 0.78], t);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      k.box(
+        Math.sin(a) * 0.15,
+        1.76,
+        0.02 + Math.cos(a) * 0.15,
+        0.008,
+        0.08,
+        0.008,
+        shade(cap, 0.75),
+        {
+          ...t,
+          rot: [Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9],
+        },
+      );
+    }
+  } else if (hat === 5) {
+    // cappello di feltro: tesa larga, cupola pizzicata, nastro
+    const felt: RGB = [0.22, 0.2, 0.19];
+    k.cyl(0, 1.66, 0.01, 0.4, 0.025, felt, t);
+    k.blob(0, 1.75, 0.01, 0.25, 0.14, 0.24, felt, t);
+    k.cyl(0, 1.7, 0.01, 0.255, 0.05, [0.55, 0.15, 0.12], t);
+    k.blob(0, 1.87, -0.05, 0.08, 0.03, 0.05, shade(felt, 0.7), t);
+  } else if (hat === 6) {
+    // bandana a fiori legata dietro
+    const red: RGB = [0.72, 0.12, 0.12];
+    k.blob(0, 1.62, 0.02, 0.268, 0.17, 0.265, red, t);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      k.blob(
+        Math.sin(a) * 0.255,
+        1.66 + (i % 2) * 0.04,
+        0.02 + Math.cos(a) * 0.255,
+        0.018,
+        0.018,
+        0.018,
+        [0.95, 0.95, 0.9],
+        t,
+      );
+    }
+    k.blob(0, 1.58, 0.29, 0.05, 0.04, 0.04, red, t);
+    for (const s of [-1, 1])
+      k.box(s * 0.04, 1.5, 0.31, 0.05, 0.12, 0.012, red, { ...t, rot: [0.2, 0, s * 0.3] });
   }
   if (extra === 1) {
     // baffoni
@@ -329,6 +402,20 @@ function extras(k: Kit) {
     // occhiali da sole
     for (const s of [-1, 1]) k.box(s * 0.09, 1.52, -0.25, 0.1, 0.07, 0.02, [0.05, 0.05, 0.07], t);
     k.box(0, 1.53, -0.25, 0.08, 0.015, 0.015, [0.75, 0.65, 0.3], t);
+  } else if (extra === 5) {
+    // occhiali tondi di metallo
+    for (const s of [-1, 1]) {
+      k.torus(s * 0.09, 1.52, -0.255, 0.045, [0.65, 0.6, 0.5], t);
+      k.blob(s * 0.09, 1.52, -0.25, 0.04, 0.04, 0.005, [0.75, 0.82, 0.85], t);
+    }
+    k.box(0, 1.525, -0.26, 0.05, 0.008, 0.008, [0.65, 0.6, 0.5], t);
+  } else if (extra === 6) {
+    // a goccia, montatura d'oro e lenti fumé
+    for (const s of [-1, 1]) {
+      k.blob(s * 0.09, 1.51, -0.255, 0.06, 0.05, 0.012, [0.25, 0.2, 0.15], t);
+      k.box(s * 0.09, 1.555, -0.258, 0.12, 0.01, 0.01, GOLD, t);
+    }
+    k.box(0, 1.545, -0.262, 0.06, 0.008, 0.008, GOLD, t);
   } else if (extra === 4) {
     // sigaretta all'angolo della bocca, con la brace
     k.cyl(0.07, 1.34, -0.27, 0.01, 0.1, [0.95, 0.93, 0.88], {
@@ -336,6 +423,65 @@ function extras(k: Kit) {
       rot: [Math.PI / 2 - 0.25, 0, 0],
     });
     k.blob(0.07, 1.33, -0.32, 0.012, 0.012, 0.012, [1, 0.45, 0.1], { ...t, layer: 'glow' });
+  }
+  if (neck === 1) {
+    // le cuffie del walkman abbassate sul collo: archetto d'acciaio dietro, spugne arancioni sulle clavicole
+    k.torus(0, 1.2, 0.02, 0.2, [0.7, 0.7, 0.74], { ...b, rot: [Math.PI / 2 - 0.3, 0, 0] });
+    for (const s of [-1, 1]) {
+      k.cyl(s * 0.17, 1.12, -0.12, 0.06, 0.035, [0.2, 0.2, 0.22], { ...b, rot: [0.4, 0, s * 0.6] });
+      k.blob(s * 0.16, 1.13, -0.15, 0.065, 0.065, 0.03, [0.95, 0.45, 0.1], {
+        ...b,
+        rot: [0.4, 0, s * 0.6],
+      });
+    }
+    k.cyl(-0.2, 0.95, -0.2, 0.006, 0.35, [0.08, 0.08, 0.08], { ...b, rot: [0.2, 0, 0.1] }); // il filo
+  } else if (neck === 2) {
+    // sciarpa a righe, un giro e due capi davanti
+    const w: RGB = [0.75, 0.15, 0.15];
+    k.torus(0, 1.2, 0.0, 0.16, w, { ...b, rot: [Math.PI / 2 - 0.2, 0, 0] });
+    k.blob(0, 1.2, 0.0, 0.2, 0.06, 0.2, w, b);
+    for (const [s, len] of [
+      [-1, 0.38],
+      [1, 0.3],
+    ] as const) {
+      k.box(s * 0.09, 1.15 - len / 2, -0.26, 0.11, len, 0.03, w, {
+        ...b,
+        rot: [0.15, 0, s * 0.05],
+      });
+      for (let i = 1; i < 4; i++)
+        k.box(s * 0.09, 1.15 - (len * i) / 4, -0.278, 0.112, 0.025, 0.012, [0.95, 0.9, 0.8], {
+          ...b,
+          rot: [0.15, 0, s * 0.05],
+        });
+    }
+  } else if (neck === 3) {
+    // borsello di pelle a tracolla: la cinghia dalla spalla destra al fianco sinistro
+    const leather: RGB = [0.3, 0.18, 0.1];
+    k.box(0.0, 0.98, -0.31, 0.04, 0.68, 0.015, leather, { ...b, rot: [0, 0, 0.7] });
+    k.box(-0.26, 0.72, -0.22, 0.2, 0.16, 0.07, leather, { ...b, rot: [0, 0.4, 0] });
+    k.box(-0.26, 0.78, -0.255, 0.2, 0.05, 0.01, shade(leather, 0.75), { ...b, rot: [0, 0.4, 0] });
+    k.box(-0.26, 0.75, -0.262, 0.03, 0.03, 0.01, GOLD, { ...b, rot: [0, 0.4, 0] });
+  }
+  for (const [s, side] of SIDES) {
+    const h = { tag: `avambraccio-${side}` };
+    // il polso (perno della mano: ±0,38; 0,69; 0) e le dita sotto
+    if ((hands === 1 || hands === 4) && s < 0) {
+      k.torus(s * 0.38, 0.71, 0, 0.052, GOLD, { ...h, rot: [Math.PI / 2, 0, 0] });
+      k.cyl(s * 0.38, 0.71, -0.055, 0.028, 0.012, GOLD, { ...h, rot: [Math.PI / 2, 0, 0] });
+      k.cyl(s * 0.38, 0.71, -0.062, 0.022, 0.004, [0.95, 0.93, 0.85], {
+        ...h,
+        rot: [Math.PI / 2, 0, 0],
+      });
+    }
+    if (hands === 2 || hands === 4)
+      for (const dz of [-0.03, 0.0, 0.03])
+        k.torus(s * 0.388, 0.55, dz - 0.012, 0.022, GOLD, { ...h, rot: [Math.PI / 2, 0, 0] });
+    if (hands === 3) {
+      const g: RGB = [0.12, 0.1, 0.09];
+      k.blob(s * 0.383, 0.6, -0.012, 0.055, 0.1, 0.07, g, h);
+      k.cyl(s * 0.38, 0.69, 0, 0.055, 0.05, shade(g, 1.3), h);
+      k.blob(s * 0.37, 0.61, -0.075, 0.025, 0.045, 0.025, g, h);
+    }
   }
 }
 
@@ -345,10 +491,31 @@ export const PERSONE = defineAssets([
     name: 'Persona del quartiere',
     cat: 'persone',
     front: '-z',
-    variants: ['nonna', 'nonno', 'uomo', 'donna', 'bimbo', 'capellone'],
+    variants: [
+      'nonna',
+      'nonno',
+      'uomo',
+      'donna',
+      'bimbo',
+      'operaio',
+      'studente',
+      'fazzoletto',
+      'capellone',
+    ],
     // n: altezza del sedile, -1 = in piedi, -2 = svenuta (a pezzi, per il ragdoll)
     n: -1,
     build: person,
+  },
+  {
+    id: 'filipp-rotonov',
+    name: 'Filipp Rotonov, il cassiere dello Sputnik',
+    cat: 'persone',
+    front: '-z',
+    n: -1,
+    build(k) {
+      Object.assign(k.c, ROTONOV);
+      k.model('filipp-rotonov');
+    },
   },
   {
     id: 'pupazzo-accessori',

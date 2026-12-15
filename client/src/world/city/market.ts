@@ -186,10 +186,7 @@ export function buildMarket(
   const [cashX, , cashZ] = MARKET_CASHIER;
   // le persone guardano verso -z: girato di un quarto, Filipp guarda i clienti (+x)
   stampAsset(inner, 'cassa-bilancia', cashX + 1, FL, cashZ, 0);
-  stampAsset(day, 'persona', cashX, FL, cashZ, -Math.PI / 2, {
-    variant: 'capellone',
-    rnd: mulberry32(hashSeed(CITY_SEED, 'filipp-rotonov')),
-  });
+  stampAsset(day, 'filipp-rotonov', cashX, FL, cashZ, -Math.PI / 2);
   const SHELF = T + 0.18;
   for (const x of [5.4, 3, 0.6, -1.8])
     stampAsset(inner, 'scaffale-alimentari', X(x), FL, Z(hd - SHELF), OUT, { rnd });

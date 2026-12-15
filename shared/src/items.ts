@@ -108,7 +108,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     name: 'Walkman',
     shape: ['XX'],
     value: 50,
-    size: 0.14,
+    // con le cuffie e il filo accanto (blender/bottino-walkman)
+    size: 0.17,
     color: [0.2, 0.25, 0.5],
     weight: 5,
   },
