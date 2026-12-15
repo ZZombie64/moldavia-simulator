@@ -31,8 +31,82 @@ In quest'ordine, prima di ogni altra cosa:
      tappeto (arrotolato e appeso), orologio, anello, banconote, calzino coi soldi, videocassetta, cognac, vodka,
      cetriolini, telefonino, collana, tubi di rame. In codice restano solo le due armi degli abitanti.
 
-I modelli della città in `docs/mappa/modelli.md` (un centinaio, lampioni, edifici, verde…) **non ora**: si fanno dopo
-queste cinque.
+Fatti i primi sei. Adesso tocca alla città: vedi «Prossimo: la città» qui sotto [chiesto da Phil, 15 dicembre].
+
+## Prossimo: la città [chiesto da Phil, 15 dicembre]
+
+Due lavori, in quest'ordine, un ramo e una pull request ciascuno. Il primo è piccolo, il secondo è grosso: si può
+spezzare in più pull request (una per palazzo va benissimo).
+
+### 1. Mettere in città i cinque modelli nuovi (ramo `citta-arredo-nuovo`)
+
+Piazzola, mucchio, edicola, colonna dei manifesti e semaforo oggi stanno solo in galleria. Dove metterli [proposta]:
+
+- **Piazzola dei cassonetti** (`piazzola-rifiuti`): attorno a ogni fila di cassonetti dei cortili (`DUMPSTERS` in
+  `world/city/courtyards.ts`, tre cassonetti larghi 1,8 m: la piazzola 5 m ci sta giusta). Col muretto vicino ai
+  palazzi di mattoni, con la rete negli altri.
+- **Mucchio d'immondizia** (`mucchio-rifiuti`): accanto a una piazzola su due, dietro i negozi (sul retro), al
+  cantiere fermo e all'asilo abbandonato. La variante «misto» (coi mobili) vicino alle casette. Copre dalla milizia
+  (`docs/mappa/modelli.md`, «Nascondigli e urti»), quindi serve la scatola di urto.
+- **Edicola** (`edicola`): una in piazza del mercato, di fronte al chiosco, e una sul viale vicino alla fermata del
+  filobus accanto alla base. Aperta di giorno, chiusa la notte, come lo Sputnik.
+- **Colonna dei manifesti** (`colonna-manifesti`): una in piazza del mercato e una davanti alla casa della cultura.
+- **Semaforo** (`semaforo`): agli incroci del viale (gli incroci sono in `world/city/roads.ts`, `junctions`), due o
+  tre in tutto, non dappertutto. Di notte il giallo lampeggia (la luce si accende e si spegne, piano); a un incrocio
+  uno è «spento e girato», storto, come se l'avesse preso un camion.
+
+Regole: posizioni scritte nel codice o tirate col seme della città (mai `Math.random`); all'aperto l'altezza da
+`city.heightAt(x, z)`; non sulle stradine e non davanti ai portoni. Si guarda di giorno e di notte, e si lancia
+`npm run pianta-citta`.
+
+### 2. Palazzi da rubare tutti diversi (ramo `palazzi-diversi`) [deciso da Phil che vanno rifatti; come: proposta]
+
+**Il problema, visto nel codice.** I sei palazzi che si aprono (3, 4, 5, 10, 16, 19; ogni notte 3 a caso, e il
+sorteggio è giusto: in 160 notti simulate escono tutti più o meno uguale) sono lo stesso palazzo:
+
+- **dentro ci sono le stesse case:** `planOf` in `world/apartments/apartmentPlans.ts` dà a ogni palazzo di cinque
+  piani tutte e dieci le piante, solo in un altro ordine. Chi ha fatto tre palazzi ha visto tutte le case;
+- **stessa forma:** tutti profondi 12 m, una scala sola percorribile, due case per pianerottolo, la stessa tromba
+  delle scale (`world/city/stairwell.ts`);
+- **stessa gente e stessa roba:** `rollApartment` in `shared/src/items.ts` tira bottino e abitanti con gli stessi
+  pesi dappertutto. In casa ci sono solo nonna, nonno e ubriaco, in ogni palazzo;
+- **fuori:** quattro stili di facciata per sei palazzi, e due sono ripetuti.
+
+**L'idea: ogni palazzo ha un carattere**, che si vede da fuori, sulle scale e in casa, e cambia cosa conviene.
+Scegliere dove andare stanotte diventa una scelta, non un tiro di dadi. Sei caratteri, uno per palazzo [proposta]:
+
+| Palazzo                      | Carattere                      | Case (piante)                                                                                                  | Chi c'è e cosa c'è                                                                                            | Fuori                                                            | Sulle scale                                                                               |
+| ---------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 5 (`a9`, mattoni, 5 piani)   | **dei funzionari**             | grandi: classica, trilocale, famiglia, più una nuova da quattro stanze                                         | ricche due su cinque, poca gente sveglia; porte blindate e cassaforte più spesso                              | portone di legno, aiuole curate, una berlina nera lucida davanti | la portinaia nel gabbiotto al piano terra: si passa zitti o si chiama la milizia          |
+| 16 (`a12`, mattoni, 5 piani) | **dei pensionati**             | accumulatore, monolocale, kommunalka                                                                           | quasi tutti in casa e col sonno leggero; roba vecchia (samovar, icone, pellicce, cristalli), poca elettronica | panchine con le nonne di giorno, gatti, vasi sui davanzali       | buie: metà delle lampadine bruciate                                                       |
+| 10 (`a8`, pannelli, 9 piani) | **dormitorio operaio**         | una pianta nuova: corridoio lungo con quattro stanzette per piano invece di due case, cucina e docce in comune | tante stanze con poca roba ciascuna; gente che lavora di notte e rientra (porte che si aprono)                | biancheria stesa, biciclette legate alla ringhiera               | l'ascensore rotto col cartello, scritte sui muri                                          |
+| 19 (`a13`, mosaico, 9 piani) | **dei nuovi ricchi**           | officina, trilocale                                                                                            | elettronica (videoregistratori, televisori, telefonini), grate alle finestre, abitanti armati più spesso      | parabola, macchina straniera, grate al piano terra               | portone col citofono e il codice: lo apre lo Scassinatore, o si aspetta che esca qualcuno |
+| 4 (`a0`, mosaico, 5 piani)   | **delle famiglie**             | famiglia, classica, corridoio, trenino                                                                         | roba media, tante case con qualcuno dentro; i bambini                                                         | passeggini, giocattoli in cortile, altalena                      | carrozzine e biciclette sul pianerottolo: se le urti fanno rumore                         |
+| 3 (`a1`, fasce, 5 piani)     | **mezzo vuoto**, lavori a metà | una pianta nuova: casa vuota o col cantiere dentro; poche case abitate                                         | si entra facile e c'è poca roba, ma ci dormono abusivi e ubriachi; ogni tanto un colpo grosso dimenticato     | impalcatura, finestre col nylon o murate                         | calcinacci per terra che scricchiolano sotto i piedi                                      |
+
+Come farlo, a pezzi:
+
+1. **Il carattere scritto nei dati:** un campo `carattere` per i sei palazzi `apribile` in `world/city/pianta.json`,
+   e la tabella dei caratteri in `shared/` (lo devono sapere sia il client sia il server, che decide il bottino).
+2. **Piante:** `planOf` sceglie solo fra le piante del carattere del palazzo; perché nello stesso palazzo non si
+   ripeta la stessa casa uguale, a un piano sì e a uno no si usa la pianta specchiata. Servono tre piante nuove (da
+   quattro stanze, dormitorio, mezza vuota): si disegnano come le altre in `apartmentPlans2.ts`, e poi
+   `npm run piante` deve dire «tutto a posto». Tenere il giro di chi non dorme e il telefono a 3 m dalla porta.
+3. **Bottino e abitanti:** `rollApartment` riceve il carattere e cambia i pesi (quanti ricchi, che roba, chi è in
+   casa, quante trappole). **Su tutta la città la media resta quella di oggi** (uno su cinque ricco), così
+   l'economia non cambia: cambia solo dove si trova cosa. Tutto deterministico, niente `Math.random`. Abitanti nuovi
+   oltre a nonna, nonno e ubriaco (l'operaio, la famiglia, l'abusivo) prendono i pupazzi già fatti in Blender
+   (`blender/persona/`). Gli abitanti armati e i bambini sono lavoro di Davide: se ne cambi quanti ce ne sono,
+   chiedi a lui.
+4. **Scale e ingresso:** un pezzo diverso per carattere (portinaia, buio, ascensore rotto, citofono, carrozzine,
+   calcinacci), nella tromba delle scale. Modelli nuovi in Blender: gabbiotto della portinaia, ascensore col
+   cartello, citofono, carrozzina, calcinacci, impalcatura, grate, parabola.
+5. **Fuori:** i quattro stili di facciata restano; si aggiunge quello che dice il carattere (la tabella sopra).
+6. **Sulla mappa e sulla lavagna** accanto al numero c'è il carattere: «palazzo 5 · funzionari». Così di giorno si
+   decide dove andare.
+
+Da chiedere a Phil prima di cominciare: se i caratteri vanno bene così, e se i palazzi che si aprono restano sei
+(si potrebbe aprirne di più, prendendoli fra i chiusi, ma ogni palazzo nuovo va costruito anche dentro).
 
 ## Da fare
 

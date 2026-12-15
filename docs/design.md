@@ -335,6 +335,11 @@ cameretta con due letti singoli), _officina_ (mezza casa è il laboratorio di un
 _kommunalka_ (cucina in comune e tre stanze sullo stesso corridoio), _trenino_ (stanze una dietro l'altra).
 Ogni pianta dice anche il giro di chi non dorme.
 
+**Palazzi con un carattere** [deciso da Phil, 15 dicembre, che i palazzi da rubare sono troppo uguali e vanno rifatti;
+come: proposta]: ognuno dei sei ha un carattere (funzionari, pensionati, dormitorio operaio, nuovi ricchi, famiglie,
+mezzo vuoto) che cambia piante, chi ci vive, che roba c'è, le scale e com'è fuori; la media della città resta uguale.
+Il lavoro e la tabella: `docs/persone-nuove.md`, «Prossimo: la città».
+
 **Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
 disegnate per palazzi profondi 12 m: tutti quelli che si aprono lo sono, anche quelli di nove piani [proposta]. `npm run piante` costruisce tutte le
 case e segnala mobili staccati dal muro o sovrapposti, finestre e porte coperte, roba sospesa o irraggiungibile,
