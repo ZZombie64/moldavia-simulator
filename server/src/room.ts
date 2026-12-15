@@ -630,7 +630,7 @@ export class Room {
   lift(userId: string, key: string) {
     const c = this.clients.get(userId);
     if (!c || typeof key !== 'string') return;
-    const kid = bodyOfKey(key).kind === 'bimbo';
+    const kid = ['bimbo', 'neonato'].includes(bodyOfKey(key).kind);
     if (!kid && (this.phase !== 'night' || c.state.role !== 'forte')) return;
     if (c.state.arrested || c.state.down || c.state.lift || this.car.seats.includes(userId)) return;
     // mezzo secondo di tolleranza: il conto lo tiene anche il client
@@ -667,6 +667,12 @@ export class Room {
       case 'bimbo':
         if (!/^\d{1,3}$/.test(id)) return;
         break;
+      case 'neonato': {
+        // un bambino di una culla: «<casa>.<n>»
+        const m = /^(.+)\.(\d{1,2})$/.exec(id);
+        if (!m || !APT_ID.test(m[1]!)) return;
+        break;
+      }
       case 'milite':
         if (!this.npcs.some((n) => n.id === id && n.mode === 'down')) return;
         break;
@@ -684,7 +690,8 @@ export class Room {
       kind !== 'compagno' &&
       !this.world.bodies[key]?.dead
     ) {
-      this.bUntil.set(key, Infinity);
+      // i bambini restano giù fino alla notte dopo (freshWorld): niente sveglia
+      if (!kid) this.bUntil.set(key, Infinity);
       this.setBody(key, {}, userId);
     }
     this.liftAt.set(userId, Date.now());
@@ -697,8 +704,10 @@ export class Room {
     const key = c?.state.lift?.body;
     if (!c || !key || !isVec(pos) || !isVec(vel)) return;
     // un bambino lo lancia solo il Forte: gli altri lo posano e basta
-    const still = key.startsWith('bimbo:') && c.state.role !== 'forte';
-    const k = still ? 0 : Math.min(1, 24 / Math.max(0.01, Math.hypot(...vel)));
+    // un bambino lo lancia solo il Forte (e vola al doppio): gli altri lo posano e basta
+    const kid = /^(bimbo|neonato):/.test(key);
+    const still = kid && c.state.role !== 'forte';
+    const k = still ? 0 : Math.min(1, (kid ? 48 : 24) / Math.max(0.01, Math.hypot(...vel)));
     c.state.lift = undefined;
     this.tiredUntil.set(userId, Date.now() + LIFT_COOLDOWN_MS);
     this.authors.set(key, userId);
@@ -735,7 +744,7 @@ export class Room {
     this.authors.delete(key);
     const { kind, id } = bodyOfKey(key);
     // un bambino non muore mai: da qualunque altezza resta solo stordito
-    if (kind === 'bimbo') fall = 0;
+    if (kind === 'bimbo' || kind === 'neonato') fall = 0;
     // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
     if (kind === 'compagno')
       return this.broadcast({ t: 'body', body: key, state: { pos }, by: userId });
@@ -1451,12 +1460,6 @@ export class Room {
     if (this.car.tape) this.car.tape.t = (now - this.tapeAt) / 1000;
     this.garage.tick(dt);
     if (this.phase !== 'night') {
-      // i bambini presi in braccio di giorno si rialzano anche di giorno
-      for (const [key, until] of this.bUntil)
-        if (now >= until) {
-          this.bUntil.delete(key);
-          this.setBody(key, null, '');
-        }
       // di giorno si gira insieme: servono solo le posizioni
       this.broadcast({
         t: 'snapshot',

@@ -75,6 +75,8 @@ export interface ApartmentInfo {
   drawers: { id: string; pos: THREE.Vector3; yaw: number; opts: AssetOpts }[];
   /** l'acquario, se c'è: anche lui disegnato a parte (items/aquariums.ts), intero o spaccato */
   aquarium: { pos: THREE.Vector3; yaw: number; opts: AssetOpts } | null;
+  /** le culle: anche loro disegnate a parte (items/cribs.ts), perché i bambini dentro si prendono */
+  cribs: { pos: THREE.Vector3; yaw: number; opts: AssetOpts }[];
   /** aperture delle porte interne (barattoli e bottiglie stanno lì): yaw è il verso in cui si passa */
   doors: AptPoint[];
   /** punti fitti lungo il giro, dall'ingresso in poi: lì in mezzo si mettono le trappole */
@@ -312,10 +314,11 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const put = (id: string, u: number, v: number, face: Face, o?: AssetOpts, yy = 0) => {
     if (id !== 'tappeto')
       taken.push({ ...footprint(id, u, v, face, o, yy), id, face, opts: o, at: [u, yy, v] });
-    if (DRAWERS.has(id) || id === 'acquario') {
+    if (DRAWERS.has(id) || id === 'acquario' || id === 'culla') {
       // si disegna a parte (si apre, si spacca): qui solo il collisore, le luci e i punti
       const at = { pos: new THREE.Vector3(X(u), y + yy, Z(v)), yaw: yawOf(face), opts: o ?? {} };
       if (id === 'acquario') aquarium = at;
+      else if (id === 'culla') cribs.push(at);
       else drawers.push({ id, ...at });
       return stampAsset(
         {
@@ -338,6 +341,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   };
   const drawers: ApartmentInfo['drawers'] = [];
   let aquarium: ApartmentInfo['aquarium'] = null;
+  const cribs: ApartmentInfo['cribs'] = [];
   /** dove finisce la geometria dei mobili da frugare: da nessuna parte */
   const sink = { add() {}, box() {} } as unknown as StaticBatch;
   for (const s of plan.solids ?? []) {
@@ -446,6 +450,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     },
     drawers,
     aquarium,
+    cribs,
     secrets: Object.fromEntries(SECRET_KINDS.map((k) => [k, mark(plan.secrets[k])])) as Record<
       SecretKind,
       AptPoint

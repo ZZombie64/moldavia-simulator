@@ -14,9 +14,11 @@ import type { Ragdoll } from '../characters/ragdoll';
 import type { Residents } from '../npc/residents';
 import type { StreetBodies } from '../npc/streetBodies';
 import type { Traps } from './traps';
+import type { Cribs } from './cribs';
 
 // Il Forte solleva la gente (R) e la lancia (clic): abitanti, cani, passanti, agenti e compagni a terra.
-// I bambini li prende in braccio chiunque, anche di giorno; lanciarli può solo il Forte.
+// I bambini (per strada e nelle culle) li prende in braccio chiunque, anche di giorno; lanciarli può solo il
+// Forte, e volano al doppio (KID_THROW). Quando volano urlano.
 // Chi è in braccio a chi lo decide il server (PlayerState.lift); qui si trova il ragdoll giusto, lo si
 // tira verso le mani di chi lo porta e lo si fa volare. Chi lancia guarda dove finisce e lo dice al
 // server (`landed`): solo chi vola giù da un balcone muore, gli altri restano storditi. Dopo ogni
@@ -25,6 +27,12 @@ import type { Traps } from './traps';
 
 /** quanto forte lancia (m/s) */
 const THROW = 16;
+/** i bambini volano al doppio */
+const KID_THROW = 2;
+const isKid = (key: string) => {
+  const { kind } = bodyOfKey(key);
+  return kind === 'bimbo' || kind === 'neonato';
+};
 const arr = (v: THREE.Vector3): Vec3 => [v.x, v.y, v.z];
 
 export interface LiftDeps {
@@ -38,6 +46,7 @@ export interface LiftDeps {
   traps: Traps;
   militia: Militia;
   street: StreetBodies;
+  cribs: Cribs;
   /** il ragdoll di un giocatore a terra (anche il mio) */
   mate(id: string): Ragdoll | null;
   matesDown(): { id: string; rag: Ragdoll }[];
@@ -78,6 +87,8 @@ export function createLift(d: LiftDeps) {
         return d.militia.rag(id);
       case 'compagno':
         return d.mate(id);
+      case 'neonato':
+        return d.cribs.rag(key);
       default:
         return d.street.get(key);
     }
@@ -92,6 +103,7 @@ export function createLift(d: LiftDeps) {
     if (kind === 'cane') return d.traps.downDog(id, push);
     if (kind === 'passante' || kind === 'randagio' || kind === 'bimbo')
       return d.street.fell(key, push);
+    if (kind === 'neonato') return d.cribs.take(key, push);
     return get(key);
   };
   const isLifted = (key: string) => key === mine || players.some((p) => p.lift?.body === key);
@@ -116,7 +128,7 @@ export function createLift(d: LiftDeps) {
     /** chi potrei sollevare, e dove sta */
     targets(): { key: string; pos: THREE.Vector3 }[] {
       if (mine) return [];
-      const kids = d.street.kids();
+      const kids = [...d.street.kids(), ...d.cribs.liftable()];
       if (!d.strong) return kids.filter((t) => !isLifted(t.key));
       return [
         ...kids,
@@ -146,7 +158,7 @@ export function createLift(d: LiftDeps) {
       const vel = dir
         ? dir
             .clone()
-            .multiplyScalar(THROW)
+            .multiplyScalar(THROW * (isKid(key) ? KID_THROW : 1))
             .add(new THREE.Vector3(0, 2.5, 0))
         : new THREE.Vector3();
       const at = r?.torso ?? new THREE.Vector3();
@@ -155,6 +167,7 @@ export function createLift(d: LiftDeps) {
       r.fling(at, vel);
       watch(key, at, true, true);
       if (dir) sfx.heave(arr(at));
+      if (dir && isKid(key)) sfx.wail(arr(at));
       return true;
     },
     /** uno preso da un colpo d'arma: se l'ho preso io, guardo dove si ferma */
@@ -177,7 +190,10 @@ export function createLift(d: LiftDeps) {
       limp(m.body)?.fling(at, new THREE.Vector3(...m.vel));
       players = players.map((p) => (p.id === m.by ? { ...p, lift: undefined } : p));
       watch(m.body, at, me, true);
-      if (Math.hypot(...m.vel) > 5) sfx.heave(m.pos);
+      if (Math.hypot(...m.vel) > 5) {
+        sfx.heave(m.pos);
+        if (isKid(m.body)) sfx.wail(m.pos);
+      }
     },
     /** stato dal server: se da me si è fermato altrove, lo si rimette dov'è davvero */
     onBody(key: string, state: BodyState | null, by: string) {

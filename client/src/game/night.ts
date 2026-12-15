@@ -62,6 +62,7 @@ import { createTraps, TRAP_NAME } from '../items/traps';
 import { createSecrets } from '../items/secrets';
 import { DRAWER_NAME, type Drawers } from '../items/drawers';
 import type { Aquariums } from '../items/aquariums';
+import type { Cribs } from '../items/cribs';
 import { createPhones } from '../items/phones';
 import { createGunFx } from '../combat/gunfx';
 import { createHud, type Skill } from './hud';
@@ -134,6 +135,8 @@ export interface NightDeps {
   drawers: Drawers;
   /** gli acquari, interi o spaccati (anche loro vivono fuori dalla sessione) */
   aquariums: Aquariums;
+  /** le culle coi bambini dentro (vivono fuori dalla sessione) */
+  cribs: Cribs;
   net: Net;
   lobby: LobbyState;
   /** disturbo della videocamera */
@@ -370,6 +373,8 @@ export function createNight(d: NightDeps) {
   // gli acquari: si spaccano, e restano spaccati per tutta la notte
   const { aquariums } = d;
   aquariums.reset(isDay ? [] : (net.world.tanks ?? []));
+  // le culle: tutti dentro; chi è fuori stanotte lo dicono i corpi del server, più giù
+  d.cribs.reset();
   // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
   const phones = createPhones(
     d.scene,
@@ -484,6 +489,7 @@ export function createNight(d: NightDeps) {
     strong: role === 'forte' && !isDay,
     thrower: isStrong,
     send: net.send,
+    cribs: d.cribs,
     residents,
     traps,
     militia,
@@ -2975,6 +2981,7 @@ const LIFT_LINES: Record<string, string> = tl(
     milite: 'solleva il miliziano',
     compagno: 'solleva il compagno',
     bimbo: 'prendi in braccio il bambino',
+    neonato: 'prendi il bambino dalla culla',
   },
   {
     casa: 'lift them',
@@ -2984,6 +2991,7 @@ const LIFT_LINES: Record<string, string> = tl(
     milite: 'lift the officer',
     compagno: 'lift your mate',
     bimbo: 'pick up the kid',
+    neonato: 'take the baby from the cot',
   },
 );
 const liftLine = (key: string) => LIFT_LINES[bodyOfKey(key).kind] ?? L('sollevalo', 'lift them');

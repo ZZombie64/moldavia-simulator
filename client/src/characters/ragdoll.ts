@@ -12,6 +12,8 @@ import { DOG_PIVOTS, LIMP_PIVOTS, PERSON_LIMP } from '../assets/catalog/persone/
 export interface PersonLook {
   person: string;
   rnd?: () => number;
+  /** ancora più piccolo del suo modello (i bambini delle culle: items/cribs.ts) */
+  scale?: number;
 }
 
 // Ragdoll di plastilina: busto, testa, mani e piedi sono corpi rigidi di Rapier uniti da giunti
@@ -139,15 +141,17 @@ export function createRagdoll(
           })
   ).tags;
   const kid = 'person' in suit && suit.person === 'bimbo';
-  const specs = isDog ? DOG : kid ? KID : PERSON;
+  const extra = ('person' in suit && suit.scale) || 1;
+  const size = (kid ? KID_SCALE : 1) * extra;
+  const specs = isDog ? DOG : extra !== 1 ? personSpecs(size) : kid ? KID : PERSON;
   const pivots = isDog ? DOG_PIVOTS : LIMP_PIVOTS;
-  const size = kid ? KID_SCALE : 1;
   const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
   for (const s of specs) {
     const mesh = doll[s.tag]!;
     mesh.removeFromParent();
     mesh.position.set(0, 0, 0);
+    if (extra !== 1) mesh.scale.multiplyScalar(extra);
     const at = new THREE.Vector3(...pivots[s.tag]!)
       .multiplyScalar(size)
       .applyQuaternion(rot)

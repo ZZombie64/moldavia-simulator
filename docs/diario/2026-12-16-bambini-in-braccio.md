@@ -33,3 +33,34 @@
 - Un `hurl` mandato a mano da chi non è il Forte arriva agli altri con spinta 0.
 - `typecheck`, `build`.
 - Non provato: di notte (passa dalla stessa strada del Forte di sempre), il balcone, il controller.
+
+## Seconda parte: i bambini delle culle, urla, volo doppio, una notte a terra
+
+- **Cosa cambia per chi gioca:**
+  - di notte, nelle case, i tre bambini di ogni culla si prendono uno per uno con R; la culla resta senza quello preso;
+  - si lanciano come gli altri (solo il Forte), anche dal balcone, e non muoiono mai;
+  - tutti i bambini lanciati urlano e volano al doppio: 32 m/s invece di 16;
+  - non si rialzano più dopo 20 s: restano dove finiscono e tornano dopo una notte (quelli delle culle la notte dopo, quelli
+    per strada il giorno dopo).
+- **Come:**
+  - `items/cribs.ts` (nuovo) disegna le culle a parte, come gli acquari, e tiene i ragdoll dei bambini;
+  - la culla in `assets/catalog/casa/arredi.ts` toglie con `k.n` le figurine che mancano (un bit per una);
+  - `world/apartments/apartment.ts` mette la culla fra i mobili disegnati a parte (`cribs`);
+  - `characters/ragdoll.ts`: `PersonLook.scale`, per un ragdoll ancora più piccolo (0,5 del bambino);
+  - nuovo corpo `neonato` (chiave `neonato:<casa>.<n>`) in `shared`;
+  - nel server: niente `bUntil` per i bambini (restano giù fino a `freshWorld`), tetto del lancio 48 invece di 24, mai morti;
+    tolto il giro del `tick` di giorno, che non serve più;
+  - `sfx.wail`, l'urlo.
+- Le figurine nella culla il modello le chiama «bambole che ti fissano»: Davide le vuole bambini, e così le tratta il gioco. Il
+  modello non l'ho cambiato.
+
+### Provato (seconda parte)
+
+- Di notte, con due schede (Autista e Forte):
+  - 6 culle aperte, 18 bambini da prendere;
+  - l'Autista ne prende uno: la culla ne ha uno in meno anche nell'altra scheda, il clic non lo lancia e R lo posa (spinta 0);
+  - il Forte ne prende uno da un'altra culla e lo lancia: l'altra scheda riceve il lancio a 32,4 m/s, il bambino si ferma vivo;
+  - nessun errore in console.
+- `typecheck`, `build`, `npm run piante`.
+- Non provato: il lancio vero dal balcone, la notte dopo (che tornino nella culla), l'urlo sentito con le orecchie (il codice
+  lo chiama come lo sforzo del lancio), il controller.

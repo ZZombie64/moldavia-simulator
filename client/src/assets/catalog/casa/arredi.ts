@@ -456,7 +456,9 @@ export const ARREDI = defineAssets([
         [0.3, 0.45, 0.7],
         [0.9, 0.85, 0.6],
       ];
+      // k.n: i bambini che non ci sono più (presi in braccio: items/cribs.ts), un bit per uno
       dress.forEach((c, i) => {
+        if (k.n & (1 << i)) return;
         const z = -0.25 + i * 0.26;
         k.blob(0, 0.56, z, 0.07, 0.1, 0.07, c);
         k.blob(0, 0.71, z, 0.065, 0.065, 0.065, C.skin);
