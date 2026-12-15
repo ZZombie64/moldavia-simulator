@@ -7,11 +7,25 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
 
 In quest'ordine, prima di ogni altra cosa:
 
-1. **Termosifoni da rubare** (sotto, in «Da fare»).
-2. **Franciscu Conturv in Blender** (sotto, in «Da fare»).
-3. **Lo Sputnik in Blender** (sotto, in «Da fare»).
-4. **Il negozio di vestiti in Blender** (sotto, in «Da fare»).
-5. **Rifare il cappotto lungo** (sotto, in «Da fare»).
+1. **Termosifoni da rubare** (fatto, in `main`).
+2. **Franciscu Conturv in Blender** (fatto, in `main`).
+3. **Lo Sputnik in Blender** (fatto, in `main`).
+4. **Il negozio di vestiti in Blender** (fatto, in `main`).
+5. **Rifare il cappotto lungo** (fatto, in `main`).
+6. **Adesso: rifare il bottino brutto** [deciso da Phil, 15 dicembre]. Guarda tutti i modelli degli oggetti da rubare e
+   rifai in Blender quelli fatti male o troppo semplici.
+   - **Dove sono:** `client/src/assets/catalog/oggetti/bottino.ts`, un modello per ogni oggetto di
+     `shared/src/items.ts` (`bottino-<oggetto>`). Si vedono tutti insieme in galleria, `/assets.html`, bottone
+     «bottino».
+   - **Già in Blender:** pelliccia, samovar, walkman e termosifone (la lista `BLENDER` in `bottino.ts`). Tutti gli
+     altri sono ancora fatti a blocchetti nel codice: orologio, anello, banconote, calzino, videocassetta, macchina
+     fotografica, cognac, vodka, telefono a disco, telefonino a mattone, vaso di cristallo, radio, videoregistratore,
+     servizio di piatti, icona, televisore, tappeto, trapano, cetriolini, collana e tubi di rame.
+   - **Come:** come per il walkman (`blender/bottino-walkman/`): stessa misura del vecchio (`size` in `items.ts`),
+     origine alla base, davanti +x, colori pieni che si leggano sotto il VHS; poi aggiungi l'oggetto a `BLENDER`.
+     Tappeto e pelliccia hanno due varianti (`in-mano` e `in-posto`). I piccoli il gioco li ingrandisce da solo
+     (`items/itemModels.ts`).
+   - **Prima i peggiori:** scegli tu l'ordine guardando la galleria; segna qui sotto quali rifai.
 
 I modelli della città in `docs/mappa/modelli.md` (un centinaio, lampioni, edifici, verde…) **non ora**: si fanno dopo
 queste cinque.
