@@ -112,6 +112,8 @@ export function buildCity(seed: number, phys: Physics): City {
     clay: new StaticBatch(),
     glow: new StaticBatch(),
     decal: new StaticBatch(),
+    // riquadri piccoli: si spengono un pezzo di strada alla volta, non mezzo quartiere
+    detail: new StaticBatch(24),
     phys,
     lights: [],
     heightAt,
@@ -226,6 +228,7 @@ export function buildCity(seed: number, phys: Physics): City {
 
   const group = new THREE.Group();
   group.add(ctx.clay.build(clayMaterial({ vertexColors: true, amp: 0.03, freq: 1.2 })));
+  group.add(ctx.detail!.buildNear(clayMaterial({ vertexColors: true, amp: 0.03, freq: 1.2 }), 60));
   // stessa deformazione dei muri: finestre e muri ondeggiano insieme e non si incrociano
   group.add(
     ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 })),

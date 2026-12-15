@@ -63,6 +63,16 @@
   - Peso: la scena fa circa 4,8 milioni di triangoli, e guardando un palazzo dalla strada se ne disegnano 1,2
     milioni. I pezzi nuovi ne aggiungono circa 0,8 milioni (a stima): cornici circa 0,3, balconi circa 0,3, il resto
     tubi e grondaie.
+- **Alleggerito (chiesto da XVII):**
+  - Balconi rifatti più semplici in Blender: parapetto in tre lastre invece di nove pannelli più le cornici di ferro,
+    la roba in poche forme grosse. I file sono un terzo di prima e la città ha circa 0,5 milioni di triangoli in meno
+    (da 4,8 a 4,2).
+  - Le cornici delle finestre vanno in un gruppo a parte (`detail` nel `BuildContext`), diviso in riquadri di 24 m;
+    ogni riquadro si disegna solo con la camera entro 60 m (`StaticBatch.buildNear`, un `THREE.LOD` per riquadro).
+    Dalla strada se ne vedono 9 riquadri su 81. Toccati `world/batch.ts`, `world/context.ts` (anche
+    `movedContext`) e `world/city/city.ts`; se `detail` manca tutto va in `clay` come prima.
+  - Provato in gioco: da vicino le cornici ci sono, più in là lungo la facciata spariscono senza buchi.
+  - In `.gitignore` i `.blend1` e i `__pycache__`, che erano finiti nel commit per sbaglio.
 - **Non provato:**
   - prendere la roba premendo davvero E: la scritta c'è, ma con la tastiera simulata non l'ho presa;
   - la mensola delle spezie frugata in gioco: è aperta in cima, la roba ci sta;
