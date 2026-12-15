@@ -28,7 +28,7 @@ export type TrophyId =
   | 'cliente'
   | 'cookies'
   | 'homerun'
-  | 'homerunRaro';
+  | 'Good Deed';
 
 /** quando è arrivato (ms) e chi l'ha preso (nome) */
 export interface TrophyGot {
