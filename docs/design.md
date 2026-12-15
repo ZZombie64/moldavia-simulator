@@ -412,7 +412,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   Chi è colpito vola per una decina di metri. +42 allarme (la pistola +26).
 - **Milizia** [deciso da Phil che si possa abbattere; numeri: proposta]: un colpo di pistola stende l'agente per 9 s, il secondo
   (o uno solo di doppietta) lo mette fuori fino all'alba. Vale anche per chi è al volante: cade fuori dalla macchina.
-- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. I bambini no.
+- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. **I bambini** [deciso da Phil, 15 dicembre]:
+  colpiti o investiti non si fanno male e non cadono, spariscono in una nuvola di fumo nero (su tutti gli schermi) e
+  tornano il giorno o la notte dopo. Niente corpo, niente sangue.
 - **Chi viene colpito** va in ragdoll. Chi muore e chi no: vedi «Morti, sollevati e lanciati».
 - **Inciampi:** ogni borsa tira per sé: `5% + 70% × riempimento²`, per la forza della botta. Tasche quasi vuote non perdono
   quasi mai niente; una borsa piena spesso, e a volte due pezzi.

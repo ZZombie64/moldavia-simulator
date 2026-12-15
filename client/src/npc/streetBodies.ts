@@ -4,7 +4,8 @@ import { sfx } from '../audio/sfx';
 import type { Life } from './life';
 import type { Physics } from '../world/physics';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
-import { DOG_UP, placed, STANDING, type ShotTarget } from '../combat/shooting';
+import { assetMesh } from '../assets';
+import { DOG_UP, KID, placed, STANDING, type ShotTarget } from '../combat/shooting';
 
 // Passanti e randagi a terra: investiti (si rialzano dopo un po'), impallinati o volati giù da un balcone
 // (restano lì tutta la notte), sollevati dal Forte. Chi è steso e per quanto lo dice il server
@@ -15,6 +16,30 @@ const RUN_OVER = 9;
 
 export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene) {
   const bodies = new Map<string, { rag: Ragdoll; left: number }>();
+  /** gli sbuffi della nuvola nera dei bambini spariti: salgono, si gonfiano, svaniscono */
+  const smoke: { o: THREE.Object3D; vel: THREE.Vector3; t: number; life: number; size: number }[] =
+    [];
+  const blackCloud = (at: THREE.Vector3) => {
+    for (let n = 0; n < 12; n++) {
+      const o = assetMesh('fumo-nero', { rnd: Math.random }).group;
+      const size = 0.9 + Math.random() * 0.8;
+      o.position.set(
+        at.x + (Math.random() - 0.5) * 0.6,
+        at.y + 0.2 + Math.random() * 0.9,
+        at.z + (Math.random() - 0.5) * 0.6,
+      );
+      o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      o.scale.setScalar(size * 0.4);
+      scene.add(o);
+      const vel = new THREE.Vector3(
+        (Math.random() - 0.5) * 1.4,
+        0.4 + Math.random() * 0.8,
+        (Math.random() - 0.5) * 1.4,
+      );
+      smoke.push({ o, vel, t: 0, life: 1.6 + Math.random() * 1.2, size });
+    }
+    sfx.puff([at.x, at.y + 0.8, at.z]);
+  };
   const drop = (key: string) => {
     bodies.get(key)?.rag.dispose();
     bodies.delete(key);
@@ -48,11 +73,30 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     runOver(i: number, push: THREE.Vector3) {
       this.fell(bodyKey('passante', i), () => push, RUN_OVER);
     },
+    /** un bambino colpito o investito: sparisce in una nuvola di fumo nero, senza farsi niente */
+    vanishKid(i: number) {
+      const at = life.vanishKid(i);
+      if (at) blackCloud(at);
+    },
     /** si rialza (lo dice il server) */
     rise(key: string) {
       if (bodies.has(key)) drop(key);
     },
     update(dt: number, lifted: (key: string) => boolean) {
+      for (const s of [...smoke]) {
+        s.t += dt;
+        const k = s.t / s.life;
+        s.o.position.addScaledVector(s.vel, dt);
+        s.vel.multiplyScalar(Math.max(0, 1 - dt * 1.5));
+        s.o.rotation.y += dt * 0.8;
+        // si gonfia in fretta, poi si sfilaccia e sparisce
+        s.o.scale.setScalar(
+          s.size * (0.4 + Math.min(1, k * 3) * 0.8) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1),
+        );
+        if (k < 1) continue;
+        scene.remove(s.o);
+        smoke.splice(smoke.indexOf(s), 1);
+      }
       for (const [key, b] of [...bodies]) {
         b.rag.update(dt);
         if (!lifted(key)) b.left -= dt;
@@ -64,6 +108,10 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
       ...life.standing().map((w) => ({
         hit: { who: 'walker' as const, i: w.i },
         parts: placed(STANDING, w.feet, w.yaw),
+      })),
+      ...life.kids().map((k) => ({
+        hit: { who: 'kid' as const, i: k.i },
+        parts: placed(KID, k.feet, k.yaw),
       })),
       ...life.strays().map((g) => ({
         hit: { who: 'stray' as const, i: g.i },
@@ -98,6 +146,7 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     /** si ricomincia (giorno o notte nuova): tutti in piedi */
     clear() {
       for (const key of [...bodies.keys()]) drop(key);
+      life.bringBackKids();
     },
   };
 }

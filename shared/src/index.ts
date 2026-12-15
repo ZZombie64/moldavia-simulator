@@ -314,6 +314,8 @@ export type ShotHit =
   | { who: 'resident' | 'dog'; apt: string }
   /** un passante, o un cane randagio, per numero */
   | { who: 'walker' | 'stray'; i: number }
+  /** un bambino, per numero (npc/life.ts, kids): non si fa male, sparisce nel fumo nero */
+  | { who: 'kid'; i: number }
   | { who: 'player' | 'cop'; id: string };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
@@ -591,6 +593,8 @@ export type ClientMessage =
   | { t: 'rummage'; apt: string; n: number }
   /** un passante investito dalla macchina (lo decide chi guida) */
   | { t: 'walker'; i: number; push: Vec3 }
+  /** un bambino preso dalla macchina: sparisce nel fumo nero (lo decide chi guida) */
+  | { t: 'kid'; i: number }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
   | { t: 'arrest'; id: string; by: string }
@@ -667,6 +671,8 @@ export type ServerMessage =
   | { t: 'tank'; apt: string; by: string }
   /** un passante va a terra */
   | { t: 'walker'; i: number; push: Vec3; by: string }
+  /** un bambino sparito nel fumo nero (investito) */
+  | { t: 'kid'; i: number; by: string }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
   /** qualcuno è steso, morto, o si rialza (null) */
   | { t: 'body'; body: string; state: BodyState | null; by: string }

@@ -543,7 +543,8 @@ export class Room {
     const good = hits.slice(0, weapon === 'fucile' ? 6 : 1).filter((h) => this.validHit(h, userId));
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
     for (const h of good) {
-      if (h.who === 'player' || h.who === 'cop') continue;
+      // i bambini non muoiono: spariscono nel fumo nero su ogni schermo (lo fa il client col messaggio shot)
+      if (h.who === 'player' || h.who === 'cop' || h.who === 'kid') continue;
       // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
       const key =
         h.who === 'resident'
@@ -571,6 +572,8 @@ export class Room {
           rollApartment(this.world.lootSeed, h.apt).traps.includes('cane') &&
           !this.world.bodies[bodyKey('cane', h.apt)]?.dead
         );
+      case 'kid':
+        return Number.isInteger(h.i) && h.i >= 0 && h.i < 200;
       case 'walker':
       case 'stray':
         return (
@@ -751,6 +754,12 @@ export class Room {
     if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200 || !isVec(push))
       return;
     this.broadcast({ t: 'walker', i, push, by: userId });
+  }
+
+  /** un bambino preso dalla macchina: sparisce nel fumo nero, lo dice chi guida */
+  kid(userId: string, i: number) {
+    if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200) return;
+    this.broadcast({ t: 'kid', i, by: userId });
   }
 
   /** un abitante in piedi ha intravisto qualcosa: lascia quel che fa e va a guardare lì */
