@@ -48,7 +48,8 @@ export class GameServer extends DurableObject<Env> {
     if (tape && req.method === 'GET') {
       const t = getTape(tape[1]!);
       if (!t) return new Response(null, { status: 404 });
-      return new Response(new Uint8Array(t.body), {
+      // il Buffer così com'è, senza copiarlo: un oggetto solo tiene tutte le stanze in 128 MB
+      return new Response(t.body as unknown as BodyInit, {
         headers: {
           'Content-Type': t.type,
           'X-Content-Type-Options': 'nosniff',

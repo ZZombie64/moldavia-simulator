@@ -20,13 +20,16 @@ si costruisca.
 
 ## Limiti del piano gratuito
 
-- 100.000 richieste al giorno per i Durable Objects. I messaggi in arrivo dai giocatori contano 20 a 1 (provato: 350.000
-  messaggi di fila senza errori), quelli verso i giocatori non contano: in 4 si gioca diverse ore al giorno.
-- 13.000 GB-s al giorno di tempo acceso: circa 28 ore di una stanza aperta.
+- 100.000 richieste al giorno per i Durable Objects. Secondo Cloudflare i messaggi in arrivo dai giocatori contano 20 a
+  1 e quelli verso i giocatori non contano. Provato il 2026-12-15: 350.000 messaggi a un Worker di prova, nessun
+  errore, e la dashboard ha contato 6 richieste (le connessioni): in pratica il limite non si sente.
+- 13.000 GB-s al giorno di tempo acceso: un oggetto acceso 24 ore ne usa circa 11.000, quindi non si esaurisce.
 - Se si sfora, il server risponde con errori fino all'01:00 (mezzanotte UTC). Consumi: dashboard Cloudflare → Durable
   Objects.
 - Un aggiornamento (merge su `main`) riavvia il Durable Object: le stanze aperte si perdono, i salvataggi no. Per
-  questo l'azione aspetta che le stanze siano vuote.
+  questo l'azione aspetta che le stanze siano vuote. Subito dopo una pubblicazione, per qualche secondo, Cloudflare
+  può rispondere con un errore (1101 o 1042): passa da solo.
+- `/api/health` dice quante stanze sono aperte e quante bande ci sono nel salvataggio.
 
 ## Prima volta (Phil)
 

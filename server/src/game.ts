@@ -9,6 +9,7 @@ import { env } from './env.js';
 import { exchangeCode, fetchUser, type DiscordUser } from './discord.js';
 import { Room, isVec, send } from './room.js';
 import type { GameSocket } from './socket.js';
+import { gangCount } from './gangs.js';
 import { dropTapes } from './tapes.js';
 
 // Il server senza il trasporto: stanze, ingresso, messaggi. index.ts (Node) e worker.ts (Cloudflare) ci
@@ -16,7 +17,7 @@ import { dropTapes } from './tapes.js';
 
 export const rooms = new Map<string, Room>();
 
-export const health = () => ({ ok: true, rooms: rooms.size });
+export const health = () => ({ ok: true, rooms: rooms.size, gangs: gangCount() });
 
 /** POST /api/token: il codice di Discord diventa un access token (il secret resta sul server) */
 export async function token(body: unknown): Promise<{ status: number; json: unknown }> {

@@ -25,5 +25,8 @@
 - **Pubblicato:** prima pubblicazione a mano con i salvataggi di Fly come seme (`GANGS_SEED`, scritto nello spazio
   del Durable Object al primo avvio; provato in locale che resta dopo un riavvio senza seme). Online: `/api/health`
   risponde, il client arriva, il WebSocket risponde e rifiuta gli utenti finti.
+- **Dopo la prima pubblicazione:** ripubblicato senza seme, come farà l'azione: le 2 bande restano (`/api/health` ora
+  dice anche quante bande ci sono). Le cassette si scaricano senza copiare il file (un solo oggetto tiene tutte le
+  stanze in 128 MB). Il Worker di prova del limite è stato cancellato.
 - **Per Davide:** la PR 21 aggiunge `case 'grocery'` allo switch dei messaggi, che ora sta in `server/src/game.ts`.
 - **Non provato:** dentro Discord su Cloudflare (dopo la prima pubblicazione); una serata lunga vera.

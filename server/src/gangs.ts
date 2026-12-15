@@ -36,6 +36,9 @@ function all(): Record<string, GangState> {
   return gangs;
 }
 
+/** quante bande ci sono nel salvataggio (per /api/health: si vede subito se i salvataggi ci sono) */
+export const gangCount = () => Object.keys(all()).length;
+
 /** borsone e scarpe erano della banda: ora ognuno compra le sue, e i soldi spesi tornano in cassa */
 const OLD_PRICES: Record<string, number[]> = { borsone: [300, 550, 900], scarpe: [250, 450, 800] };
 
