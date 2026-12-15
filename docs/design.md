@@ -27,9 +27,10 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 
 - **Notte (8–10 min)** [proposta]: **free roaming** nel quartiere [deciso]; le soffiate sono solo suggerimenti → ci arrivi → entri → carichi → scappi
   prima dell'alba o della milizia.
-- **Base / garage** [deciso: cashout e acquisti]: ricettatore (prezzi variabili) [proposta], rata al boss,
+- **Base / garage** [deciso: cashout e acquisti]: ricettatore (prezzi variabili) [proposta],
   attrezzi, vestiti, veicoli, cauzioni.
-- **Settimana (5 notti)** [deciso]: debito col boss che cresce. Se non si paga, il boss vi fa arrestare tutti → game over [proposta].
+- **Niente debito col boss** [deciso da Phil, 15 dicembre]: niente settimana di 5 notti né rata da pagare. Si gioca
+  una notte dopo l'altra; il game over arriva solo dagli arresti (qui sotto).
 - **Arresto** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base (120 lei).
 - **Morte sulla mina** [deciso da Phil]: chi pesta una mina salta in aria ed è fuori fino all'alba; la banda paga
   il funerale, 100 lei, e il giorno dopo si ricomincia tutti [proposta].
@@ -539,7 +540,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 
 ### Ruoli: tutti fanno tutto, il ruolo dà solo bonus [deciso]
 
-Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (vedi «Mezzi»). Ogni giocatore sceglie un ruolo a inizio notte (o settimana [aperto]).
+Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (vedi «Mezzi»). Ogni giocatore sceglie un ruolo a inizio notte.
 
 | Ruolo            | Bonus                                                                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
