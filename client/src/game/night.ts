@@ -524,8 +524,11 @@ export function createNight(d: NightDeps) {
     return rag;
   };
 
-  /** vado a terra; restituisce quanta roba mi è uscita dalle borse (più sono piene, più è facile) */
-  const fallMe = (push: THREE.Vector3): number => {
+  /**
+   * vado a terra; restituisce quanta roba mi è uscita dalle borse (più sono piene, più è facile).
+   * on purpose: mi butto io (tasto Z), e allora le borse restano chiuse
+   */
+  const fallMe = (push: THREE.Vector3, onPurpose = false): number => {
     if (arrested || down || player.riding || car.seatOf(net.selfId) >= 0) return 0;
     snared = false;
     if (grab.held) grab.release(push.clone().multiplyScalar(0.3));
@@ -543,6 +546,7 @@ export function createNight(d: NightDeps) {
     sfx.drop();
     d.glitch(0.6);
     if (!isDay) makeNoise(2);
+    if (onPurpose) return 0;
     return inv.spill(Math.min(1.5, 0.7 + push.length() / 12));
   };
   /**
@@ -1520,6 +1524,12 @@ export function createNight(d: NightDeps) {
               )
             : L('Mani libere.', 'Hands free.'),
         );
+        return;
+      }
+      // Z: mi butto a terra (in macchina Z scala marcia: lì fallMe non fa niente)
+      if (e.code === 'KeyZ' && !e.repeat && !hideout) {
+        const f = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        fallMe(f.multiplyScalar(2.5).setY(1.5), true);
         return;
       }
       if (e.code === 'KeyM') {
