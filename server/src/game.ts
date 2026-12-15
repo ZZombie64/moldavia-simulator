@@ -108,6 +108,8 @@ export function handleConnection(ws: GameSocket) {
         return room.suspect(self.id, msg.apt, msg.at);
       case 'aim':
         return room.aim(self.id, msg.apt);
+      case 'resShot':
+        return typeof msg.apt === 'string' ? room.resShot(self.id, msg.apt, !!msg.hit) : undefined;
       case 'disturb':
         return typeof msg.apt === 'string' && typeof msg.amount === 'number'
           ? room.disturb(self.id, msg.apt, msg.amount)

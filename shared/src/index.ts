@@ -463,7 +463,9 @@ export type ResidentMode =
   | 'legato'
   | 'scappa'
   | 'in-braccio'
-  | 'morto';
+  | 'morto'
+  /** l'abitante armato ti punta (target) e prende la mira: poi spara (resShot) */
+  | 'mira';
 export interface ResidentState {
   mode: ResidentMode;
   at?: Vec3;
@@ -647,6 +649,8 @@ export type ClientMessage =
   | { t: 'spot'; apt: string; at: Vec3 }
   /** gli sto puntando la pistola addosso */
   | { t: 'aim'; apt: string }
+  /** l'abitante armato che mi mirava ha sparato: mi ha preso? (lo dice chi era mirato) */
+  | { t: 'resShot'; apt: string; hit: boolean }
   /** roba mollata nel baule aperto: dove si è fermata, rispetto alla macchina */
   | { t: 'stow'; item: string; pos: Vec3; rot: [number, number, number, number] };
 
@@ -692,6 +696,8 @@ export type ServerMessage =
   /** la banda ha preso un achievement (by: il nome di chi l'ha fatto) */
   | { t: 'trophy'; id: TrophyId; by: string }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
+  /** l'abitante armato ha sparato a target (preso o no) */
+  | { t: 'resShot'; apt: string; target: string; hit: boolean }
   /** qualcuno è steso, morto, o si rialza (null) */
   | { t: 'body'; body: string; state: BodyState | null; by: string }
   /** il Forte (by) l'ha lanciato: da dove, e quanto forte */

@@ -192,6 +192,22 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
       ];
     case 'termosifone':
       return [];
+    // le armi degli abitanti armati (rollApartment: armed): canna verso +x
+    case 'pistolaVecchia':
+      return [
+        B(c, [0.02, 0.07, 0], [0.16, 0.035, 0.03]),
+        B([0.4, 0.24, 0.14], [-0.05, 0.03, 0], [0.045, 0.08, 0.032], [0, 0, -0.3]),
+        C(BLACK, [0.11, 0.075, 0], [0.008, 0.05, 0.008], [0, 0, Math.PI / 2]),
+        B(BLACK, [-0.01, 0.035, 0], [0.03, 0.01, 0.03]),
+      ];
+    case 'fucileCaccia':
+      return [
+        B(c, [-0.36, 0.05, 0], [0.3, 0.07, 0.04], [0, 0, -0.08]),
+        B(c, [0.05, 0.075, 0], [0.4, 0.035, 0.035]),
+        C([0.3, 0.3, 0.32], [0.5, 0.085, 0], [0.012, 0.6, 0.012], [0, 0, Math.PI / 2]),
+        C([0.3, 0.3, 0.32], [0.5, 0.065, 0], [0.012, 0.6, 0.012], [0, 0, Math.PI / 2]),
+        B(BLACK, [-0.15, 0.04, 0], [0.04, 0.03, 0.03]),
+      ];
     case 'televisore':
       return [
         B(c, [0, 0.26, 0], [0.62, 0.5, 0.5]),
