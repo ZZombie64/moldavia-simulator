@@ -80,10 +80,11 @@ export const RADIO_NAMES = tl(
     'Folclor',
     'Vorbe',
     '«Hora de la Botanica»',
-    '«Nessuno al terzo piano»',
+    // il titolo è in inglese anche in italiano (deciso da Phil, 15 dicembre)
+    '«They Killed Gramma Over Her Television»',
     'cassetta',
   ],
-  { 0: 'off', 5: '«Nobody on the Third Floor»', [RADIO_TAPE]: 'tape' },
+  { 0: 'off', [RADIO_TAPE]: 'tape' },
 );
 /** quanto può pesare un file audio */
 export const TAPE_MAX_MB = 20;

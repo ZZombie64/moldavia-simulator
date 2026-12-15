@@ -17,7 +17,7 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 | Mappa nuova ([istruzioni](mappa/davide.md)): pianta **fatta**; da fare: negozi veri, roba malmessa zona per zona                                | Phil        | `world/city/`, `world/nav.ts`; tocca anche `npc/` e `game/mapModel.ts`                    |
 | Mappa nuova: tutti i modelli esterni ([lista](mappa/modelli.md))                                                                                | XVII        | `blender/`, `catalog/citta/`                                                              |
 | Pedoni rifatti e un paio in più, anche quelli che dormono; walkman nuovo; molle dietro e freno a mano della berlina ([lista](persone-nuove.md)) | XVII        | `blender/`, `catalog/persone/`, `catalog/oggetti/bottino.ts`                              |
-| Sputnik sulla mappa nuova con un'utilità, poi vodka da rubare e controller ([lista](mappa/davide.md))                                           | Davide      | PR 21, `shared/src/items.ts`, `catalog/oggetti/bottino.ts`, `ui/gamepad.ts`               |
+| Sputnik sulla mappa nuova con un'utilità, poi vodka da rubare, controller e stazione 3 in hardbass ([lista](mappa/davide.md))                   | Davide      | PR 21, `shared/src/items.ts`, `catalog/oggetti/bottino.ts`, `ui/gamepad.ts`               |
 
 **Dove i due lavori si toccano.** Meglio avvisarsi prima di cambiare uno di questi:
 

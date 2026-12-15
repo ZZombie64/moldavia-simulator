@@ -882,7 +882,7 @@ export function speaker(el: HTMLAudioElement) {
  * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
  * veloce col tremolo), 3 uno che parla (sillabe di rumore filtrate come una voce, ogni tanto un jingle).
  * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
- * 5 un'altra canzone intera, «Nessuno al terzo piano»: sta in ballad.ts, a tempo per tutti anche lei.
+ * 5 un'altra canzone intera, «They Killed Gramma Over Her Television»: sta in ballad.ts, a tempo per tutti anche lei.
  * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
  */
 export function createRadio() {

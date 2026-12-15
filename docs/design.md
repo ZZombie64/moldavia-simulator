@@ -188,7 +188,7 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   Gli altri vedono il vetro scendere. Con i finestrini aperti la radio si sente di più da fuori.
 - **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica, chiacchiere,
   «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]; e
-  «Nessuno al terzo piano», in inglese «Nobody on the Third Floor»: un rock malinconico originale col sapore di fine
+  «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano; si chiamava «Nessuno al terzo piano»): un rock malinconico originale col sapore di fine
   anni Ottanta, strumentale, 2 minuti e 40 [proposta]),
   suoni sintetizzati e gracchianti, la lucina sul cruscotto; si sente anche da fuori, nello spazio.
 - **Specchietti veri:** retrovisore interno e i due laterali mostrano davvero cosa c'è dietro
