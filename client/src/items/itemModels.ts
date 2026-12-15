@@ -11,7 +11,8 @@ export function makeItemModel(kind: ItemKind, inPlace = false) {
     fine: true,
   }).group;
   // gli oggetti piccoli si gonfiano un po': più leggibili e più "pupazzo"
-  if (!ITEMS[kind].hands && kind !== 'pelliccia') g.scale.setScalar(1.8);
+  // (Phil, 15 dicembre: «un pelo più grandi», da 1,8 a 2,1)
+  if (!ITEMS[kind].hands && kind !== 'pelliccia') g.scale.setScalar(2.1);
   return g;
 }
 
