@@ -64,6 +64,7 @@ Su un ramo suo (`trofei`), quando i randagi investiti (8) sono uniti.
    | pirata della strada (nome da proporre)   | investire almeno 10 persone (in tutto)                                       |
    | «uno scappa» (nome da proporre)          | chiudere una notte con un solo membro che scappa e almeno un altro arrestato |
    | soldi in una notte (nomi da proporre)    | tre gradini, per esempio 1000, 5000 e 10000 lei portati a casa in una notte  |
+   | acquario (nome da proporre)              | spaccare un acquario in una casa (vedi il lavoro 7)                          |
 
    **Proposti da Claude [proposta, da far vedere a Phil]:**
 
