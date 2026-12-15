@@ -11,9 +11,10 @@ In quest'ordine, prima di ogni altra cosa:
 2. **Franciscu Conturv in Blender** (sotto, in «Da fare»).
 3. **Lo Sputnik in Blender** (sotto, in «Da fare»).
 4. **Il negozio di vestiti in Blender** (sotto, in «Da fare»).
+5. **Rifare il cappotto lungo** (sotto, in «Da fare»).
 
 I modelli della città in `docs/mappa/modelli.md` (un centinaio, lampioni, edifici, verde…) **non ora**: si fanno dopo
-questi quattro.
+queste cinque.
 
 ## Da fare
 
@@ -90,6 +91,14 @@ questi quattro.
       Da rifare: `insegna-vestiti` (tabella nera, due righe d'oro in cirillico, il logo), `logo-vestiti` (scarpa a
       punta nera su una moneta d'oro con la banconota dietro), `vetrata-vestiti`, `stender-vestiti`, `manichino`,
       `scaffale-scarpe`, `specchio-negozio`, `banco-vestiti`. Stessi id e misure. Franciscu è la voce sopra.
+
+- [ ] **Rifare il cappotto lungo [deciso da Phil, 15 dicembre: «il modello fa schifo»]**: è la mesh `Giacca_Cappotto`
+      del pupazzo (`blender/pupazzo/pupazzo-base.blend`, collezione «Vestiti»; in gioco `client/src/assets/pupazzo.ts`),
+      usata dai due cappotti dell'armadio, «Cappotto lungo grigio» e «Cappotto color cammello» (`shape: 'cappotto'` in
+      `shared/src/gear.ts`). Va rifatta per bene: lungo fin sotto le ginocchia, revers e bottoni, tasche, spacco dietro,
+      che segue il corpo e le gambe quando cammina senza passarci attraverso. Tenere il nome della mesh e il suo colore
+      di base, così l'armadio la colora da solo (`blender/pupazzo/README.md`). Prova all'armadio coi due colori,
+      fermo e camminando.
 
 ## Cosa non si deve rompere
 
