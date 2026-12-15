@@ -37,7 +37,7 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
   per la **cauzione di gruppo** [deciso da Phil, 14 dicembre]. Se bastano si paga e si va avanti: si perde solo la roba
   di quella notte, sequestrata [proposta]. Al game over, **reset automatico** di tutta la
   progressione, **per tutti i giocatori** (anche chi quella notte non c'era) [deciso da Phil, 13 dicembre]: soldi,
-  notti, grado, acquisti della banda, attrezzi, armi, borse, vestiti, prezzi del ricettatore, allarmi e sigilli.
+  notti, grado, acquisti della banda, attrezzi, armi, borse, vestiti, prezzi del ricettatore, allarmi, sigilli e achievement.
   Se anche uno solo non è stato preso non è mai game over [deciso da Phil, 13 dicembre]: senza soldi per la
   cauzione la cassa va a zero, il resto è condonato e la banda tiene tutto [proposta].
 - **Giorno e notte** [deciso]: il giorno si vive nel mondo 3D (dalle 09:00, 8 minuti reali per 12 ore
@@ -457,7 +457,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   lasciano macchioline; schizzi con le code su muri e pavimento fino a 4,5 m. Chi viene investito lascia una scia di schizzi
   per terra lungo dove vola. Mai sui bambini (regola qui sopra).
 - **Achievement della banda** [deciso da Phil il 15 dicembre; fatti da Davide il 15 dicembre]: uno li prende, li prende tutta la
-  banda. Li conta e li decide il server, restano fra le notti e **restano anche se la banda si scioglie** [deciso da Davide]. Quando ne
+  banda. Li conta e li decide il server, restano fra le notti, ma **col game over si perdono tutti**, coi conteggi per prenderli (cani, investiti, venduti) [deciso da Phil il 15 dicembre; prima restavano, deciso da Davide]. Quando ne
   arriva uno, a tutti un cartellino in basso a destra con icona, nome e chi l'ha preso, e una fanfara. Nel garage, sulla parete est
   fra i cavi e il bancone dello Zio Tolea, la bacheca dei trofei: una medaglia per ognuno preso; di giorno, E: la lista. L'elenco
   sta in `shared/src/trophies.ts` e in `docs/mappa/davide.md` (lavoro 9). Nomi dati da Claude, [proposta] da far vedere a Phil:

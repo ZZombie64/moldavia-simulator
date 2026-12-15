@@ -1500,10 +1500,8 @@ export class Room {
     const rankWas = rankOf(this.gang);
     if (gameOver) {
       // nessuno paga la cauzione: la banda si scioglie e si ricomincia da zero
-      const { trophies, tally } = this.gang;
+      // con la banda se ne vanno anche gli achievement e i conti per prenderli (deciso da Phil, 15 dicembre)
       resetGang(this.gang);
-      // gli achievement restano anche se la banda si scioglie (deciso da Davide, 15 dicembre)
-      Object.assign(this.gang, { trophies, tally });
       for (const c of this.clients.values()) c.state.outfit = undefined;
     } else {
       this.gang.earned = (this.gang.earned ?? 0) + earned;
