@@ -118,6 +118,19 @@ const ANTIROLL = [4200, 2700];
  * nelle curve vere e resta sotto i 10° in quelle estreme; un ribaltamento vero (oltre i 35°) resta possibile.
  */
 const ROLL_STOP = { soft: 0.14, k: 500000, damp: 16000 };
+/**
+ * Ammortizzatori, per kg con stats.damp = 1 (prima erano 1,3 e 1,5 per tutti i pezzi): il rilascio, più basso,
+ * fa sedere e dondolare la scocca; poi stats.damp fa la differenza fra i pezzi (springs)
+ */
+const DAMPER = { compression: 1.2, relaxation: 1.25 };
+/**
+ * Trazione dietro che si sente: col gas giù e lo sterzo girato il dietro perde aderenza di lato e si allarga
+ * (sovrasterzo di potenza). use = quanta della tenuta delle ruote dietro si prende la spinta del motore (più
+ * coppia, più marcia corta: di più; gomme migliori: di meno); sopra `from` comincia a scodare, `gain` dice
+ * quanto, `max` il massimo che toglie. Solo piano: piena fino a `slow` m/s, niente da `fast` in su (sopra i 65
+ * all'ora è stabile), e niente andando dritti (serve lo sterzo girato almeno di `steer` radianti per averla tutta)
+ */
+const LOOSE = { from: 0.04, gain: 3, max: 0.7, slow: 11, fast: 18, steer: 0.3, slipLoss: 0.45 };
 /** quanta aria in più prende il materasso sul tetto (toglierlo costa: shared/src/garage.ts) */
 const MATTRESS_DRAG = 1.12;
 const SEND_MS = 50;
@@ -305,7 +318,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
    */
   const extraSag = () => Math.max(0, 9.81 / (4 * STIFF * stats.stiff) - SAG);
   /** fino a dove si corica in curva prima del fine corsa: le molle di serie la lasciano piegare di più */
-  const rollSoft = () => (stats.antiroll < 1 ? 0.2 : ROLL_STOP.soft);
+  const rollSoft = () => (stats.antiroll < 1 ? 0.16 : ROLL_STOP.soft);
   /** baricentro, nel sistema del collider (spostato avanti rispetto al corpo) */
   const com = () => {
     const fx = (HALF.x + DECK) / 2;
@@ -316,13 +329,20 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     const k = mass() / 1350;
     return { x: 420 * k, y: 2600 * k, z: 2100 * k };
   };
-  /** molle e ammortizzatori: più duri coi pezzi (lo smorzamento cresce con la radice, così non saltella) */
+  /**
+   * molle e ammortizzatori: più duri coi pezzi. Lo smorzamento cresce con la radice della molla (stesso
+   * dondolio a ogni rigidezza) e in più con gli ammortizzatori (stats.damp): quelli di serie, stanchi (0,6),
+   * la lasciano ondeggiare due o tre volte dopo una buca, quelli da corsa (2,8) la fermano quasi subito
+   */
   const springs = (i: number) => {
     vc.setWheelSuspensionRestLength(i, REST + extraSag());
     vc.setWheelMaxSuspensionTravel(i, 0.32 + extraSag());
     vc.setWheelSuspensionStiffness(i, STIFF * stats.stiff);
-    vc.setWheelSuspensionCompression(i, 1.3 * Math.sqrt(stats.stiff));
-    vc.setWheelSuspensionRelaxation(i, 1.5 * Math.sqrt(stats.stiff));
+    // in compressione cambiano poco (se no quelli stanchi andrebbero a pacco a ogni buca e la scocca toccherebbe
+    // terra), in rilascio tanto: è il rilascio che la fa dondolare o fermare
+    const root = Math.sqrt(stats.stiff);
+    vc.setWheelSuspensionCompression(i, DAMPER.compression * root * Math.max(1, stats.damp * 0.6));
+    vc.setWheelSuspensionRelaxation(i, DAMPER.relaxation * root * stats.damp);
   };
   const shown: Partial<Record<PartSlot, string>> = { ruote: 'serie', ammortizzatori: 'serie' };
   function showLooks(looks: Record<PartSlot, string>) {
@@ -476,6 +496,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   /** pedale del gas (scende e sale piano) e frizione (giù in cambiata e quando slitta) */
   let gas = 0;
   let clutch = 0;
+  /** quanto il dietro ha mollato col gas in curva (0–LOOSE.max, vedi LOOSE) */
+  let loose = 0;
   /** marcia e giri di chi guida, per chi è seduto accanto */
   let remoteGear = 0;
   let remoteRpm = IDLE;
@@ -1005,6 +1027,20 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const maxSteer = 0.6 / (1 + Math.abs(speed) * 0.06);
         const want2 = (left || right ? (left ? 1 : 0) - (right ? 1 : 0) : -pad.move.x) * maxSteer;
         steer += (want2 - steer) * Math.min(1, dt * (want2 ? 2.8 : 3.6));
+        // sovrasterzo di potenza (LOOSE): il dietro si allarga col gas giù in curva, piano; torna su in fretta
+        // quando si molla
+        // tenuta di una ruota dietro a riposo (force è per ruota)
+        const rearGrip = ((mass() * 9.81) / 4) * 1.6 * stats.grip;
+        const use = gear > 0 && !hand ? Math.abs(force) / rearGrip : 0;
+        const fade = Math.min(
+          1,
+          Math.max(0, (LOOSE.fast - Math.abs(speed)) / (LOOSE.fast - LOOSE.slow)),
+        );
+        const wantLoose =
+          Math.min(LOOSE.max, Math.max(0, (use - LOOSE.from) * LOOSE.gain)) *
+          Math.min(1, Math.abs(steer) / LOOSE.steer) *
+          fade;
+        loose += (wantLoose - loose) * Math.min(1, dt * (wantLoose > loose ? 4 : 2.5));
         WHEELS.forEach((w, i) => {
           vc.setWheelSteering(i, w.front ? steer : 0);
           vc.setWheelEngineForce(i, w.front ? 0 : force);
@@ -1012,8 +1048,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           // freno a mano: il dietro scivola, si fa la derapata
           vc.setWheelFrictionSlip(
             i,
-            (w.front ? 1.75 : hand ? 0.6 : 1.6) * (ace && !hand ? ACE.grip : 1) * stats.grip,
+            (w.front ? 1.75 : hand ? 0.6 : 1.6 * (1 - LOOSE.slipLoss * loose)) *
+              (ace && !hand ? ACE.grip : 1) *
+              stats.grip,
           );
+          vc.setWheelSideFrictionStiffness(i, w.front ? 0.75 : 0.75 * (1 - loose));
         });
         vc.updateVehicle(dt);
         // barre antirollio: la sospensione più schiacciata spinge su, l'altra giù
@@ -1065,9 +1104,12 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           const res = (DRAG * stats.drag * (mattress ? MATTRESS_DRAG : 1) * v * v + ROLL) * dt;
           body.applyImpulse({ x: (-lv.x / v) * res, y: 0, z: (-lv.z / v) * res }, true);
         }
-        // lo spoiler tiene giù il dietro: una spinta verso il basso sull'asse posteriore, col quadrato della velocità
+        // lo spoiler tiene giù il dietro: una spinta verso il basso sull'asse posteriore, col quadrato della velocità.
+        // Sempre di traverso alla corsa (tolta la parte lungo la velocità): schiaccia, non frena mai, anche in
+        // salita o col muso su
         if (stats.downforce > 0 && v > 5) {
-          const down3 = new THREE.Vector3(0, -1, 0).applyQuaternion(quat());
+          const dir = new THREE.Vector3(lv.x, lv.y, lv.z).divideScalar(v);
+          const down3 = new THREE.Vector3(0, -1, 0).addScaledVector(dir, dir.y).normalize();
           const f = stats.downforce * v * v * dt;
           const at = new THREE.Vector3(AXLE.rear, 0, 0)
             .applyQuaternion(quat())

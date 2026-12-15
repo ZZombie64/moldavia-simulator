@@ -189,6 +189,10 @@ più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si
 - [deciso da Phil, 15 dicembre] Di partenza la marmitta è bucata (rumorosa e fiacca): quella di serie è il primo
   acquisto. Le molle di serie sono più morbide e la lasciano coricare di più. Vernice nuova 100 lei, togliere il
   materasso 50 (rimetterlo è gratis); col materasso la macchina è un filo più lenta.
+- [deciso da Phil, 15 dicembre] I pezzi si sentono molto di più nella guida: fra di serie e livello 3 c'è un'altra
+  macchina (motore 3 circa due terzi di coppia in più, ruote 3 metà aderenza e freni in più). Gli ammortizzatori
+  buoni fermano l'ondeggiare: più sono buoni, meno l'auto ondula. Lo spoiler non toglie velocità. I numeri esatti
+  sono [proposta]: `shared/src/carParts.ts` e `docs/auto/README.md`, sezione 7.
 - [deciso da Phil, 15 dicembre] In macchina la torcia si spegne da sola. La torcia di partenza è fiacca, così le
   pile comprate si sentono.
 - [proposta] Nelle borse gli oggetti hanno quasi la loro grandezza vera (un anello è piccolo, il videoregistratore

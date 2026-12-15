@@ -3,6 +3,9 @@ import { tl } from './lang';
 // I pezzi della macchina della banda (docs/auto/README.md): si comprano in officina con la cassa della banda,
 // si vedono montati e cambiano come va. Descritti qui una volta sola, per client e server; carStats() dà i
 // numeri finali. Si salvano per nome (GangState.carParts), mai per posizione. Nomi, effetti e prezzi: [proposta].
+// [deciso da Phil, 15 dicembre] I pezzi si devono sentire tanto: fra di serie e livello 3 c'è un'altra macchina
+// (motore 3 circa +66% di coppia, ruote 3 +50% di aderenza e freni); gli ammortizzatori buoni fermano l'ondeggiare
+// (damp); lo spoiler non toglie velocità. I numeri esatti restano da tarare in gioco.
 
 /** dove va un pezzo: uno solo montato per posto */
 export type PartSlot =
@@ -95,7 +98,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Fasce e guarnizioni nuove: tira di nuovo',
       price: 300,
       look: 'rifatto',
-      effect: { torque: 1.1 },
+      effect: { torque: 1.2 },
     },
     { name: 'Rebuilt engine', desc: 'New rings and gaskets: it pulls again' },
   ),
@@ -108,7 +111,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Carburatore grosso e filtro sportivo',
       price: 700,
       look: 'elaborato',
-      effect: { torque: 1.2, revs: 300, noise: 1.1 },
+      effect: { torque: 1.4, revs: 300, noise: 1.1 },
     },
     { name: 'Tuned engine', desc: 'Big carburettor and a sports filter' },
   ),
@@ -121,7 +124,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Un 1.6 lucido, due carburatori. Pesa',
       price: 1400,
       look: 'grosso',
-      effect: { torque: 1.32, revs: 400, noise: 1.2, mass: 60 },
+      effect: { torque: 1.66, revs: 500, noise: 1.2, mass: 60 },
     },
     { name: 'Big engine', desc: 'A shiny 1.6, twin carburettors. It’s heavy' },
   ),
@@ -162,7 +165,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Bassa e piena, borbotta quando molli',
       price: 700,
       look: 'sportiva',
-      effect: { torque: 1.06, noise: 1.3 },
+      effect: { torque: 1.1, revs: 150, noise: 1.3 },
     },
     { name: 'Sports exhaust', desc: 'Deep and full, burbles when you lift off' },
   ),
@@ -175,7 +178,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Profonda, scoppietta in rilascio. Sveglia il quartiere',
       price: 1400,
       look: 'doppia',
-      effect: { torque: 1.1, noise: 1.6 },
+      effect: { torque: 1.18, revs: 300, noise: 1.6 },
     },
     { name: 'Twin chrome tailpipes', desc: 'Deep, pops on lift-off. Wakes the whole block' },
   ),
@@ -202,7 +205,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Cerchi neri di lamiera, gomme che tengono',
       price: 300,
       look: 'sportive',
-      effect: { grip: 1.08, brake: 1.05 },
+      effect: { grip: 1.15, brake: 1.15 },
     },
     { name: 'New tyres', desc: 'Black steel rims, tyres that grip' },
   ),
@@ -215,7 +218,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'A razze, gomme morbide',
       price: 700,
       look: 'lega',
-      effect: { grip: 1.15, brake: 1.1 },
+      effect: { grip: 1.3, brake: 1.3 },
     },
     { name: 'Alloy wheels', desc: 'Spoked, with soft tyres' },
   ),
@@ -228,7 +231,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Cerchi dorati a canale, gomme da pista',
       price: 1400,
       look: 'corsa',
-      effect: { grip: 1.25, brake: 1.15 },
+      effect: { grip: 1.5, brake: 1.5 },
     },
     { name: 'Racing wheels', desc: 'Deep gold rims, track tyres' },
   ),
@@ -243,7 +246,7 @@ export const CAR_PARTS: CarPart[] = [
       price: 0,
       look: 'serie',
       // più morbide delle altre: in curva si corica e dopo una buca dondola (quanto si piega: vehicles/car.ts)
-      effect: { stiff: 0.75, antiroll: 0.5 },
+      effect: { stiff: 0.75, antiroll: 0.5, damp: 0.6 },
     },
     { name: 'Stock suspension', desc: 'Tired and soft: it leans a lot, dives and sways' },
   ),
@@ -256,7 +259,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Molle gialle, un centimetro più bassa',
       price: 300,
       look: 'gialle',
-      effect: { stiff: 1.08, antiroll: 1.25, lower: 0.01 },
+      effect: { stiff: 1.1, antiroll: 1.3, lower: 0.01, damp: 1.4 },
     },
     { name: 'Uprated suspension', desc: 'Yellow springs, a centimetre lower' },
   ),
@@ -269,7 +272,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Molle bianche, due centimetri più bassa',
       price: 700,
       look: 'bianche',
-      effect: { stiff: 1.16, antiroll: 1.55, lower: 0.02 },
+      effect: { stiff: 1.2, antiroll: 1.6, lower: 0.02, damp: 2 },
     },
     { name: 'Sports suspension', desc: 'White springs, two centimetres lower' },
   ),
@@ -282,7 +285,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Molle blu, tre centimetri: quasi piatta in curva',
       price: 1400,
       look: 'blu',
-      effect: { stiff: 1.25, antiroll: 1.9, lower: 0.03 },
+      effect: { stiff: 1.3, antiroll: 1.9, lower: 0.03, damp: 2.8 },
     },
     { name: 'Racing suspension', desc: 'Blue springs, three centimetres: almost flat in corners' },
   ),
@@ -296,7 +299,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Sul baule: tiene giù il dietro quando si corre',
       price: 450,
       look: 'spoiler',
-      effect: { downforce: 1.6, drag: 1.05 },
+      effect: { downforce: 1.6, drag: 1.01 },
     },
     { name: 'Spoiler', desc: 'On the boot: keeps the rear down at speed' },
   ),
@@ -423,15 +426,18 @@ export function carStats(parts: CarParts): CarStats {
 
 /**
  * Le barre del pannello (0–1), da confrontare fra com'è e come diventa: velocità, ripresa, tenuta, freni, rumore.
- * Sono una lettura dei numeri, non una misura: il di serie sta attorno a un terzo.
+ * Sono una lettura dei numeri, non una misura. Tarate così: l'auto di partenza (marmitta bucata, ammortizzatori
+ * stanchi) sta attorno a un terzo, tutti i pezzi al massimo vicino a 1 (ma non oltre), il livello 2 a metà strada.
+ * Lo spoiler dà un filo di tenuta e toglie appena un paio di centesimi di velocità. Il rumore non è un pregio: la
+ * marmitta di serie nuova è la più silenziosa (0,25), quella bucata di partenza già a due terzi.
  */
 export function carBars(s: CarStats) {
   const c = (v: number) => Math.max(0.04, Math.min(1, v));
   return {
-    speed: c(0.35 + (s.torque - 1) * 0.9 + s.revs / 2500 - (s.drag - 1) * 3),
-    accel: c(0.35 + (s.torque - 1) * 1.3 - s.mass / 600),
-    grip: c(0.3 + (s.grip - 1) * 1.6 + (s.antiroll - 1) * 0.25 + s.downforce * 0.08),
-    brakes: c(0.35 + (s.brake - 1) * 2.2 + (s.grip - 1) * 0.6),
-    noise: c(0.25 + (s.noise - 1) * 0.6),
+    speed: c(0.39 + (s.torque - 1) * 0.38 + s.revs / 6000 - (s.drag - 1) * 2),
+    accel: c(0.37 + (s.torque - 1) * 0.7 - s.mass / 600),
+    grip: c(0.38 + (s.grip - 1) * 0.92 + (s.antiroll - 1) * 0.1 + s.downforce * 0.025),
+    brakes: c(0.33 + (s.brake - 1) * 1.1 + (s.grip - 1) * 0.2),
+    noise: c(0.25 + (s.noise - 1) * 0.8),
   };
 }
