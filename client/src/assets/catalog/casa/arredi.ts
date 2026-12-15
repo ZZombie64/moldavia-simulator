@@ -1,3 +1,4 @@
+import { BABY_COMMON_LOOKS, BABY_RARE_LOOKS } from '@game/shared';
 import type { RGB } from '../../../render/clay';
 import { C, defineAssets, type Kit } from '../../kit';
 
@@ -23,6 +24,11 @@ export const BABY_COMMON = BABY_DRESS.length * BABY_HAIR.length;
  */
 export const BABY_RARE = BABY_DRESS.length;
 export const BABY_LOOKS = BABY_COMMON + BABY_RARE;
+// devono essere quante ne sceglie babyLook in shared (BABY_COMMON_LOOKS e BABY_RARE_LOOKS in trophies.ts)
+if (BABY_COMMON !== BABY_COMMON_LOOKS || BABY_RARE !== BABY_RARE_LOOKS)
+  console.warn(
+    'bambini delle culle: arredi.ts e shared/src/trophies.ts non contano gli stessi aspetti',
+  );
 const DARK_SKIN: RGB = [0.32, 0.19, 0.12];
 /** perni del bambino della culla a terra (characters/ragdoll.ts), dai piedi: corpo e testa */
 export const BABY_PIVOTS: Record<string, [number, number, number]> = {

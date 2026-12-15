@@ -76,6 +76,16 @@ Su un ramo suo (`trofei`), quando i randagi investiti (8) sono uniti.
    | «Mixtape di quartiere»    | mettere una cassetta vostra nell'autoradio                                     |
    | «Termosifone in spalla»   | rubare un termosifone (quando fred li ha fatti)                                |
    | «Cliente affezionato»     | vendere 50 oggetti allo Zio Tolea (in tutto)                                   |
+
+   **Chiesti da Davide (decisi da lui):**
+
+   | Nome                       | Come si prende                                                                         |
+   | -------------------------- | -------------------------------------------------------------------------------------- |
+   | «Gimme some damn cookies»  | comprare i biscotti allo Sputnik                                                       |
+   | «Homerun»                  | lanciare un bambino da un balcone (almeno 3 m più in alto) a 50 m o più in orizzontale |
+   | Homerun raro (nome aperto) | lo stesso, con un bambino raro di una culla (qualunque dei rari)                       |
+
+   **Fatto il 15 dicembre** (ramo `trofei`): vedi il diario `docs/diario/2026-12-15-trofei.md`.
    - **Prova:** due schede; una fa la cosa, tutte e due vedono il cartellino e sentono il suono nello stesso momento;
      la bacheca lo mostra a tutti e due, anche dopo aver ricaricato la pagina.
 

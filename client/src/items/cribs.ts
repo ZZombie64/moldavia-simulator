@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { bodyKey, buildingOf, hashSeed } from '@game/shared';
+import { babyLook, bodyKey, buildingOf } from '@game/shared';
 import { assetMesh } from '../assets';
-import { BABY_COMMON, BABY_RARE } from '../assets/catalog/casa/arredi';
 import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import type { ApartmentInfo } from '../world/apartments/apartment';
@@ -17,18 +16,8 @@ import type { ShotTarget } from '../combat/shooting';
 // Col troppo rumore vicino piange (hear): lo dice al server chi fa rumore, e il server lo fa piangere per tutti
 // (cry); piangendo fa rumore anche lui (lo conta il server).
 
-/**
- * su quante culle, più o meno, ce n'è una col bambino raro (BABY_RARE in arredi.ts). Le culle in città sono poche
- * (6) e sempre le stesse: per questo il bambino si ritira ogni notte, e quello raro c'è più o meno una notte su 8
- */
-const RARE_ONE_IN = 50;
-/** com'è il bambino di una culla: dal suo nome e dal seme della notte, uguale per tutti */
-const lookOf = (name: string, seed = 0) => {
-  const h = hashSeed(seed, name);
-  return h % RARE_ONE_IN === 0
-    ? BABY_COMMON + (Math.floor(h / RARE_ONE_IN) % BABY_RARE)
-    : Math.floor(h / RARE_ONE_IN) % BABY_COMMON;
-};
+/** com'è il bambino di una culla: babyLook in shared/src/trophies.ts, così anche il server ne riconosce i rari */
+const lookOf = babyLook;
 /** dove sta il bambino nella culla (davanti = +x, come l'asset) */
 const BABY_AT = new THREE.Vector3(0, 0.95, 0);
 /** fin dove arriva il rumore a un bambino (m), e quanto fastidio lo fa piangere */

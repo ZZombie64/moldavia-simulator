@@ -42,6 +42,8 @@ import { createLoot } from './items/loot';
 import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
 import { pollPad } from './ui/gamepad';
+import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
+import { TrophyBoard } from './garage/trophyBoard';
 import {
   bindSettings,
   currentScreen,
@@ -115,6 +117,9 @@ async function main() {
   const car = createGangCar(scene, phys);
   loot.setTrunk(car.ground);
   const garage = new Garage(scene, phys, camera, car);
+  // gli achievement della banda: la bacheca nel garage e il cartellino quando ne arriva uno
+  const trophyBoard = new TrophyBoard(scene);
+  const trophyCards = createTrophyCards();
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -179,9 +184,13 @@ async function main() {
     showScreen(on ? 'pause' : 'none');
     if (!on) lock();
   };
-  const isPanel = () => currentScreen() === 'lobby' || currentScreen() === 'shop-screen';
-  function openPanel(id: 'lobby' | 'shop-screen') {
+  const isPanel = () =>
+    currentScreen() === 'lobby' ||
+    currentScreen() === 'shop-screen' ||
+    currentScreen() === 'trophy-screen';
+  function openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen') {
     if (net) renderLobby(net.lobby, net.selfId, session.room, actions());
+    if (net) renderTrophyBoard(net.lobby.gang);
     showScreen(id);
     game?.setEnabled(false);
     document.exitPointerLock?.();
@@ -366,6 +375,8 @@ async function main() {
       if (want === 'night' && currentScreen() === 'summary') showScreen('none');
       if (currentScreen() === 'summary') game?.setEnabled(false);
       renderLobby(lobby, n.selfId, session.room, actions());
+      trophyBoard.sync(lobby.gang);
+      renderTrophyBoard(lobby.gang);
       renderTips(lobby);
     };
     seenSummary = n.lobby.lastNight?.at ?? 0;
@@ -382,6 +393,7 @@ async function main() {
           new THREE.Vector3(...msg.push),
         );
       if (msg.t === 'kid') street.vanishKid(msg.i);
+      if (msg.t === 'trophy') trophyCards.show(msg.id, msg.by);
       if (msg.t === 'lobby') {
         setLobbyError('');
         onLobby(msg.lobby);
