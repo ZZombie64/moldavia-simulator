@@ -137,21 +137,22 @@ export function createWardrobe(
       const g = gear();
       return (
         `<p class="sub">${L('Alla cintura stanotte', 'On your belt tonight')}: ${g.equip.length}/${toolSlots(g)}</p>` +
-        TOOL_IDS.map((t) => {
-          const has = g.tools.includes(t);
-          const on = g.equip.includes(t);
-          const full = !on && g.equip.length >= toolSlots(g);
-          return card(
-            TOOLS[t].name,
-            TOOLS[t].desc,
-            has
-              ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE') : L('PORTA', 'TAKE')}</button>`
-              : isMarketTool(t)
-                ? `<span class="sub">${L('allo Sputnik', 'at the Sputnik')}</span>`
+        // il salame si compra solo allo Sputnik: qui compare solo quando ce l'hai, per portarlo o posarlo (Davide)
+        TOOL_IDS.filter((t) => !isMarketTool(t) || g.tools.includes(t))
+          .map((t) => {
+            const has = g.tools.includes(t);
+            const on = g.equip.includes(t);
+            const full = !on && g.equip.length >= toolSlots(g);
+            return card(
+              TOOLS[t].name,
+              TOOLS[t].desc,
+              has
+                ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE') : L('PORTA', 'TAKE')}</button>`
                 : buyBtn(`tool:${t}`),
-            on ? 'on' : '',
-          );
-        }).join('') +
+              on ? 'on' : '',
+            );
+          })
+          .join('') +
         `<p class="lbl">${L('Cintura', 'Belt')}</p>${line('cintura')}`
       );
     },
