@@ -29,6 +29,8 @@ export interface BuildContext {
   glow: StaticBatch;
   /** strati sottili appoggiati sopra altro (strisce, macchie): disegnati sempre sopra, niente sfarfallio */
   decal: StaticBatch;
+  /** dettagli piccoli della facciata, che da lontano non si disegnano (StaticBatch.buildNear); se manca, in clay */
+  detail?: StaticBatch;
   phys: Physics;
   lights: PointLight[];
   /** quota del terreno (world/city/terrain.ts): zero su strade e palazzi */
@@ -85,6 +87,7 @@ export function movedContext(ctx: BuildContext, x: number, z: number, angle: num
     clay: new MovedBatch(ctx.clay, place),
     glow: new MovedBatch(ctx.glow, place),
     decal: new MovedBatch(ctx.decal, place),
+    detail: ctx.detail && new MovedBatch(ctx.detail, place),
     phys: {
       ...ctx.phys,
       box(cx, cy, cz, hx, hy, hz, rot) {

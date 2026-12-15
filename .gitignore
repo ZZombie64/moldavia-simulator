@@ -4,3 +4,7 @@ dist/
 *.log
 server/data/
 .wrangler/
+
+# file di lavoro di Blender e di Python
+*.blend1
+__pycache__/

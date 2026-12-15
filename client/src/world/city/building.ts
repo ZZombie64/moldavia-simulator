@@ -276,10 +276,19 @@ export function buildBuilding(
         if (!emblem) {
           ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
           const h = spotHash(px, pz, fl);
-          stampAsset(ctx, 'finestra-palazzo', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), {
-            variant: windowLook(h, fl),
-            colors: { tenda: CURTAINS[Math.floor(h * 97) % CURTAINS.length]! },
-          });
+          // da lontano la cornice non si vede: va fra i dettagli, che si spengono oltre i 60 metri
+          stampAsset(
+            ctx.detail ? { ...ctx, clay: ctx.detail } : ctx,
+            'finestra-palazzo',
+            px,
+            fl * FLOOR_H,
+            pz,
+            Math.atan2(-f.nz, f.nx),
+            {
+              variant: windowLook(h, fl),
+              colors: { tenda: CURTAINS[Math.floor(h * 97) % CURTAINS.length]! },
+            },
+          );
         }
         // d'estate le finestre accese hanno la luce blu del televisore, a volte
         if (lit && rnd() < 0.3 && !emblem)

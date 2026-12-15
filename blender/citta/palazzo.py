@@ -33,86 +33,57 @@ BALC = ('vuoto', 'roba', 'veranda', 'veranda-legno', 'panni')
 
 
 def balcone():
+    # semplice: ce ne sono centinaia in città. Parapetto in tre lastre, la roba in poche forme grosse
     roots = []
     for i, v in enumerate(BALC):
         r, col = fk.root(f'balcone-{v}', x=i * 3.2)
         P = fk.Part(100 + i)
         Q = fk.Part(110 + i)  # i pannelli del parapetto: colore «pannello»
         D, W = 1.2, 2.6
-        # la soletta, col bordo sbrecciato e le macchie di ruggine che colano dai ferri
-        gbox(P, 0, D, -0.12, 0.0, -W / 2, W / 2, CONC, **k)
-        for z in (-0.9, 0.4):
-            gbox(P, D - 0.002, D + 0.003, -0.4, -0.02, z, z + 0.05, RUST, **k)
-        gbox(P, D - 0.1, D + 0.005, -0.12, -0.06, 0.8, 1.05, CONC_D, **k)
-        # parapetto: pannelli ondulati (a strisce) fra le cornici di ferro, tre lati
-        for j in range(9):
-            z = -W / 2 + 0.06 + j * (W - 0.12) / 9
-            gbox(Q, D - 0.05, D - 0.01, 0.05, 1.0, z, z + (W - 0.12) / 9 - 0.01, PANEL,
-                 rot=(0, 0.06 if j % 2 else -0.06, 0), **k)
+        gbox(P, 0, D, -0.12, 0.0, -W / 2, W / 2, CONC, **k)                       # soletta
+        gbox(P, D - 0.002, D + 0.003, -0.4, -0.02, -0.9, -0.85, RUST, **k)        # la ruggine che cola
+        gbox(Q, D - 0.05, D - 0.01, 0.0, 1.0, -W / 2, W / 2, PANEL, **k)          # parapetto davanti
         for s in (-1, 1):
-            gbox(Q, 0.02, D - 0.05, 0.05, 1.0, s * W / 2 - 0.02, s * W / 2 + 0.02, PANEL, **k)
-        gbox(P, D - 0.06, D + 0.01, 1.0, 1.06, -W / 2 - 0.02, W / 2 + 0.02, IRON, **k)
-        for s in (-1, 1):
-            gbox(P, 0, D, 1.0, 1.06, s * W / 2 - 0.03, s * W / 2 + 0.03, IRON, **k)
-            gbox(P, D - 0.04, D + 0.01, 0, 1.06, s * W / 2 - 0.03, s * W / 2 + 0.03, IRON, **k)
+            gbox(Q, 0.0, D - 0.05, 0.0, 1.0, s * W / 2 - 0.02, s * W / 2 + 0.02, PANEL, **k)
+        gbox(P, D - 0.06, D + 0.01, 1.0, 1.06, -W / 2 - 0.02, W / 2 + 0.02, IRON, **k)  # corrimano
         if v.startswith('veranda'):
             legno = v == 'veranda-legno'
             fc = WOOD if legno else FRAME
-            # chiuso a veranda: telai, vetri scuri, il tetto di lamiera
-            gbox(P, 0, D + 0.08, 2.5, 2.58, -W / 2 - 0.05, W / 2 + 0.05, (0.45, 0.45, 0.43), **k)
-            gbox(P, D + 0.05, D + 0.1, 2.48, 2.52, -W / 2 - 0.05, W / 2 + 0.05, RUST, **k)
             G = fk.Part(120 + i)
-            gbox(G, D - 0.04, D - 0.03, 1.08, 2.48, -W / 2 + 0.05, W / 2 - 0.05, DARKWIN, **k)
-            for j in range(5):
-                z = -W / 2 + j * W / 4
-                gbox(P, D - 0.06, D - 0.0, 1.06, 2.5, z - 0.03, z + 0.03, fc, **k)
-            gbox(P, D - 0.06, D, 1.06, 1.12, -W / 2, W / 2, fc, **k)
-            gbox(P, D - 0.06, D, 2.44, 2.5, -W / 2, W / 2, fc, **k)
-            gbox(P, D - 0.06, D, 1.95, 1.99, -W / 2, W / 2, fc, **k)
+            gbox(P, 0, D + 0.08, 2.5, 2.58, -W / 2 - 0.05, W / 2 + 0.05, (0.45, 0.45, 0.43), **k)  # tetto
+            gbox(G, D - 0.04, D - 0.03, 1.06, 2.5, -W / 2, W / 2, DARKWIN, **k)
             for s in (-1, 1):
-                gbox(G, 0.02, D - 0.04, 1.06, 2.5, s * (W / 2 - 0.01) - 0.005, s * (W / 2 - 0.01) + 0.005, DARKWIN, **k)
-            if legno:  # una tenda tirata dietro i vetri, un vetro rotto col cartone
+                gbox(G, 0.0, D - 0.04, 1.06, 2.5, s * W / 2 - 0.005, s * W / 2 + 0.005, DARKWIN, **k)
+            for z in (-W / 2, 0.0, W / 2):
+                gbox(P, D - 0.06, D, 1.06, 2.5, z - 0.03, z + 0.03, fc, **k)
+            gbox(P, D - 0.06, D, 1.94, 1.99, -W / 2, W / 2, fc, **k)
+            if legno:  # la tenda tirata dietro i vetri
                 gbox(P, D - 0.08, D - 0.05, 1.2, 2.4, -1.1, -0.45, (0.8, 0.6, 0.35), **k)
-                gbox(P, D - 0.025, D - 0.015, 1.15, 1.9, 0.68, 1.22, (0.65, 0.5, 0.32), **k)
-            else:  # i barattoli dietro il vetro e la scatola sul tetto
-                for j in range(4):
-                    gcyl(P, D - 0.2, -0.6 + j * 0.15, 1.06, 1.26, 0.06, ((0.62, 0.15, 0.1), (0.35, 0.45, 0.18))[j % 2], seg=8, **k)
+            else:  # la scatola sul tetto
                 gbox(P, 0.2, 0.6, 2.58, 2.78, 0.3, 0.9, (0.55, 0.45, 0.3), **k)
             G.make('luce_vetri', r, col)
         elif v == 'roba':
-            # quel che non sta in casa: gli sci, la damigiana, le cassette, la bici appesa
-            for z in (-1.15, -1.07):
-                gtube(P, (0.15, 0.0, z), (0.2, 1.75, z - 0.02), 0.025, (0.75, 0.15, 0.12), seg=4, **k)
-            gcyl(P, 0.45, -0.7, 0.0, 0.42, 0.2, (0.3, 0.45, 0.35), r1=0.05, seg=10, **k)
-            gcyl(P, 0.45, -0.7, 0.42, 0.5, 0.045, (0.3, 0.45, 0.35), seg=8, **k)
-            for j in range(3):
-                gbox(P, 0.15, 0.6, j * 0.22, j * 0.22 + 0.2, 0.2, 0.75, (0.6, 0.45, 0.25) if j != 1 else (0.5, 0.38, 0.22),
-                     rot=(0, 0.05 * j, 0), **k)
-            gtube(P, (0.2, 1.25, 0.95), (0.2, 1.25, 1.25), 0.33, BLACK, seg=12, caps=False, **k)
-            gtube(P, (0.2, 1.25, 1.0), (0.2, 1.25, 1.2), 0.3, (0.3, 0.3, 0.3), seg=12, **k)
-            # la parabola: arrivata da poco
-            gtube(P, (D - 0.02, 0.9, 0.3), (D + 0.25, 0.9, 0.3), 0.02, IRON, seg=4, **k)
-            gtube(P, (D + 0.3, 1.1, 0.3), (D + 0.38, 1.2, 0.3), 0.3, (0.85, 0.85, 0.82), seg=12, **k)
-            gtube(P, (D + 0.38, 1.2, 0.3), (D + 0.62, 1.38, 0.3), 0.012, IRON, seg=4, **k)
+            # gli sci, la damigiana, le cassette, la parabola arrivata da poco
+            gbox(P, 0.12, 0.2, 0.0, 1.75, -1.18, -1.04, (0.75, 0.15, 0.12), rot=(0, 0, -0.03), **k)
+            gcyl(P, 0.45, -0.7, 0.0, 0.5, 0.2, (0.3, 0.45, 0.35), r1=0.05, seg=6, **k)
+            gbox(P, 0.15, 0.6, 0.0, 0.6, 0.2, 0.75, (0.6, 0.45, 0.25), **k)
+            gtube(P, (D, 0.9, 0.3), (D + 0.3, 1.1, 0.3), 0.02, IRON, seg=3, **k)
+            gtube(P, (D + 0.3, 1.1, 0.3), (D + 0.36, 1.18, 0.3), 0.3, (0.85, 0.85, 0.82), seg=8, **k)
         elif v == 'panni':
-            # il telaio dei fili sporge fuori dalla ringhiera, coi panni del colore «panno1..3»
+            # il telaio dei fili sporge fuori, coi panni del colore «panno1..3»
             for s in (-1, 1):
-                gtube(P, (D - 0.02, 1.0, s * 1.1), (D + 0.35, 1.25, s * 1.1), 0.012, IRON, seg=4, **k)
-            for y, x in ((1.25, D + 0.35), (1.15, D + 0.2)):
-                gtube(P, (x, y, -1.15), (x, y, 1.15), 0.004, (0.8, 0.8, 0.78), seg=3, **k)
+                gtube(P, (D, 1.0, s * 1.1), (D + 0.35, 1.25, s * 1.1), 0.015, IRON, seg=3, **k)
+            gtube(P, (D + 0.35, 1.25, -1.15), (D + 0.35, 1.25, 1.15), 0.006, (0.8, 0.8, 0.78), seg=3, **k)
             for j, (z, w, h) in enumerate(((-0.7, 0.55, 0.6), (0.0, 0.45, 0.75), (0.7, 0.5, 0.5))):
                 C = fk.Part(130 + j)
                 gbox(C, D + 0.33, D + 0.37, 1.25 - h, 1.25, z - w / 2, z + w / 2, LAUNDRY, rot=(0.0, 0.0, 0.08), **k)
                 C.make(f'colore_panno{j + 1}', r, col)
-                for dz in (-w / 2 + 0.04, w / 2 - 0.04):
-                    gbox(P, D + 0.33, D + 0.38, 1.22, 1.28, z + dz - 0.008, z + dz + 0.008, (0.9, 0.85, 0.3), **k)
-            gcyl(P, 0.5, -0.5, 0.0, 0.18, 0.22, (0.3, 0.5, 0.62), seg=12, **k)  # la bacinella
-        else:  # vuoto: due vasi di gerani sul parapetto
+        else:  # vuoto: due cassette di gerani sul parapetto
             for z in (-0.6, 0.5):
                 gbox(P, D - 0.2, D - 0.04, 1.06, 1.22, z - 0.25, z + 0.25, (0.62, 0.32, 0.2), **k)
-                for j in range(4):
-                    ball(P, D - 0.12, 1.3, z - 0.18 + j * 0.12, 0.07, 0.08, 0.07, (0.25, 0.45, 0.2), seg=5, rings=3)
-                    ball(P, D - 0.1, 1.38, z - 0.15 + j * 0.12, 0.03, 0.03, 0.03, (0.85, 0.15, 0.15), seg=5, rings=3)
+                ball(P, D - 0.12, 1.3, z, 0.1, 0.1, 0.27, (0.25, 0.45, 0.2), seg=6, rings=3)
+                ball(P, D - 0.05, 1.36, z + 0.08, 0.04, 0.04, 0.04, (0.85, 0.15, 0.15), seg=4, rings=2)
+                ball(P, D - 0.07, 1.34, z - 0.12, 0.04, 0.04, 0.04, (0.85, 0.15, 0.15), seg=4, rings=2)
         P.make(f'balcone-{v}', r, col)
         Q.make('colore_pannello', r, col)
         roots.append(r)
