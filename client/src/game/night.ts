@@ -93,6 +93,7 @@ import { assetMesh } from '../assets';
 import { createMapModel, tipsFor, tipsHtml } from './mapModel';
 import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
+import { fromPad } from '../ui/gamepad';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -1078,7 +1079,8 @@ export function createNight(d: NightDeps) {
     'mousedown',
     (e) => {
       if (!enabled || invOpen || arrested || e.button !== 0) return;
-      if (document.pointerLockElement !== d.canvas) return;
+      // col controller (grilletto destro) il mouse può non essere catturato
+      if (document.pointerLockElement !== d.canvas && !fromPad(e)) return;
       if (lift.held) {
         lift.hurl(camera.getWorldDirection(holdDir));
         refreshCarry();
