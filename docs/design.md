@@ -590,7 +590,7 @@ e resta fuori dalle borse per più di un secondo e mezzo **rimbalza fuori**: cad
 
 **La roba pesante si trascina con la fisica** [deciso]: televisori, frigoriferi, tappeti non vanno in borsa
 ma restano un corpo nel mondo tirato da una molla davanti alla videocamera. Pesano (si va piano, il Forte
-tiene meglio), oscillano, sbattono contro muri e porte facendo un po' di rumore (un quinto di prima, Davide, 15 dicembre), si lanciano col click e si possono
+tiene meglio), oscillano, sbattono contro muri e porte facendo un po' di rumore (un quinto di prima e al massimo una botta al secondo per oggetto, Davide, 15 dicembre), si lanciano col click e si possono
 usare per **buttare a terra agenti e compagni**. Se resta incastrata e ti allontani, ti scappa di mano.
 Mollata (E o G), si ferma dov'è caduta e lì la ritrovano tutti; se è dentro la base all'alba si
 vende [proposta]. Gli altri la vedono dove la tiene davvero chi la trascina, mentre oscilla (posizione e
