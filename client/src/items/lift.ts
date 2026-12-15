@@ -16,6 +16,7 @@ import type { StreetBodies } from '../npc/streetBodies';
 import type { Traps } from './traps';
 
 // Il Forte solleva la gente (R) e la lancia (clic): abitanti, cani, passanti, agenti e compagni a terra.
+// I bambini li prende in braccio chiunque, anche di giorno; lanciarli può solo il Forte.
 // Chi è in braccio a chi lo decide il server (PlayerState.lift); qui si trova il ragdoll giusto, lo si
 // tira verso le mani di chi lo porta e lo si fa volare. Chi lancia guarda dove finisce e lo dice al
 // server (`landed`): solo chi vola giù da un balcone muore, gli altri restano storditi. Dopo ogni
@@ -28,8 +29,10 @@ const arr = (v: THREE.Vector3): Vec3 => [v.x, v.y, v.z];
 
 export interface LiftDeps {
   selfId: string;
-  /** il mio ruolo è il Forte */
+  /** il mio ruolo è il Forte, di notte: solleva tutti */
   strong: boolean;
+  /** il mio ruolo è adesso il Forte (anche di giorno): può lanciare un bambino */
+  thrower(): boolean;
   send(m: ClientMessage): void;
   residents: Residents;
   traps: Traps;
@@ -87,7 +90,8 @@ export function createLift(d: LiftDeps) {
     const { kind, id } = bodyOfKey(key);
     if (kind === 'casa') return d.residents.drop(id, push);
     if (kind === 'cane') return d.traps.downDog(id, push);
-    if (kind === 'passante' || kind === 'randagio') return d.street.fell(key, push);
+    if (kind === 'passante' || kind === 'randagio' || kind === 'bimbo')
+      return d.street.fell(key, push);
     return get(key);
   };
   const isLifted = (key: string) => key === mine || players.some((p) => p.lift?.body === key);
@@ -111,8 +115,11 @@ export function createLift(d: LiftDeps) {
     },
     /** chi potrei sollevare, e dove sta */
     targets(): { key: string; pos: THREE.Vector3 }[] {
-      if (!d.strong || mine) return [];
+      if (mine) return [];
+      const kids = d.street.kids();
+      if (!d.strong) return kids.filter((t) => !isLifted(t.key));
       return [
+        ...kids,
         ...d.residents.liftable().map((r) => ({ key: bodyKey('casa', r.apt), pos: r.pos })),
         ...d.traps
           .dogsUp()
@@ -130,6 +137,8 @@ export function createLift(d: LiftDeps) {
     hurl(dir?: THREE.Vector3) {
       const key = mine;
       if (!key) return false;
+      // un bambino lo lancia solo il Forte: gli altri lo posano
+      if (!d.thrower()) dir = undefined;
       const r = get(key);
       mine = null;
       letGoAt = performance.now();
@@ -176,7 +185,7 @@ export function createLift(d: LiftDeps) {
       if (!state) {
         air.delete(key);
         if (kind === 'cane') d.traps.riseDog(id);
-        else if (kind === 'passante' || kind === 'randagio') d.street.rise(key);
+        else if (kind === 'passante' || kind === 'randagio' || kind === 'bimbo') d.street.rise(key);
         return;
       }
       if (kind === 'milite') return;

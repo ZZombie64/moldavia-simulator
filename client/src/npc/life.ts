@@ -379,6 +379,11 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       walkers.flatMap((w, i) =>
         w.o.visible && w.kind !== 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [],
       ),
+    /** i bambini in giro: non si colpiscono, ma tutti li prendono in braccio (Phil, 16-12-2026) */
+    kids: () =>
+      walkers.flatMap((w, i) =>
+        w.o.visible && w.kind === 'bimbo' ? [{ i, feet: w.o.position, yaw: w.o.rotation.y }] : [],
+      ),
     /** i cani randagi in piedi: si possono colpire, e il Forte li solleva */
     strays: () =>
       dogs.flatMap((g, i) => (g.down ? [] : [{ i, feet: g.g.position, yaw: g.g.rotation.y }])),
@@ -400,10 +405,13 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       g.down = false;
       g.g.visible = true;
     },
-    /** un passante va a terra, finché non lo si rialza (raise): null se non c'è o c'è già */
-    fell(i: number): { feet: THREE.Vector3; yaw: number; look: PersonLook } | null {
+    /**
+     * un passante va a terra, finché non lo si rialza (raise): null se non c'è o c'è già.
+     * kid: è un bambino preso in braccio (i bambini vanno giù solo così, mai per un colpo)
+     */
+    fell(i: number, kid = false): { feet: THREE.Vector3; yaw: number; look: PersonLook } | null {
       const w = walkers[i];
-      if (!w || w.downUntil || w.kind === 'bimbo') return null;
+      if (!w || w.downUntil || (w.kind === 'bimbo') !== kid) return null;
       w.downUntil = Infinity;
       w.o.visible = false;
       return {

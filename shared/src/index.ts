@@ -413,7 +413,7 @@ export interface WorldState {
  * Chi può finire a terra ed essere sollevato dal Forte, per nome: «casa:a1-2-L» l'abitante, «cane:a1-2-L» il
  * suo cane, «passante:3», «randagio:1», «milite:m0-1», «compagno:<id>».
  */
-export type BodyKind = 'casa' | 'cane' | 'passante' | 'randagio' | 'milite' | 'compagno';
+export type BodyKind = 'casa' | 'cane' | 'passante' | 'randagio' | 'milite' | 'compagno' | 'bimbo';
 export const bodyKey = (kind: BodyKind, id: string | number) => `${kind}:${id}`;
 export const bodyOfKey = (key: string) => {
   const cut = key.indexOf(':');

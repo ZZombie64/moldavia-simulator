@@ -162,6 +162,8 @@ export function createNight(d: NightDeps) {
   );
   const me = players[index];
   const role = me?.role ?? null;
+  /** il ruolo di adesso: di giorno si sceglie e si cambia dopo che la partita è partita */
+  const isStrong = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'forte';
   const gang = d.lobby.gang;
   /** borse, attrezzi e armi comprati all'armadio */
   const gear = gearOf(gang, net.selfId);
@@ -480,6 +482,7 @@ export function createNight(d: NightDeps) {
   const lift = createLift({
     selfId: net.selfId,
     strong: role === 'forte' && !isDay,
+    thrower: isStrong,
     send: net.send,
     residents,
     traps,
@@ -1206,6 +1209,8 @@ export function createNight(d: NightDeps) {
       // col controller (grilletto destro) il mouse può non essere catturato
       if (document.pointerLockElement !== d.canvas && !fromPad(e)) return;
       if (lift.held) {
+        // lancia solo il Forte; gli altri, col bambino in braccio, il clic non fa niente
+        if (!isStrong()) return;
         lift.hurl(camera.getWorldDirection(holdDir));
         refreshCarry();
         return;
@@ -1880,7 +1885,8 @@ export function createNight(d: NightDeps) {
 
   function updateFocus() {
     liftable = null;
-    if (role === 'forte' && !isDay && !player.riding && !grab.held) {
+    // il Forte di notte solleva tutti; i bambini li prende in braccio chiunque (lift.targets)
+    if (!player.riding && !grab.held) {
       let best = 2.1;
       for (const x of lift.targets()) {
         const far = Math.hypot(x.pos.x - player.feet.x, x.pos.z - player.feet.z);
@@ -2650,7 +2656,9 @@ export function createNight(d: NightDeps) {
       cross.classList.toggle('hot', !!focus);
       cross.classList.toggle('on', enabled && !mapOn && !atPanel());
       const hint = lift.held
-        ? L('CLIC · lancia · R posa', 'CLICK · throw · R put down')
+        ? isStrong()
+          ? L('CLIC · lancia · R posa', 'CLICK · throw · R put down')
+          : L('R · posalo', 'R · put them down')
         : liftable
           ? lift.wait > 0
             ? L(`Fiatone: ${Math.ceil(lift.wait)} s`, `Out of breath: ${Math.ceil(lift.wait)} s`)
@@ -2966,6 +2974,7 @@ const LIFT_LINES: Record<string, string> = tl(
     passante: 'solleva il passante',
     milite: 'solleva il miliziano',
     compagno: 'solleva il compagno',
+    bimbo: 'prendi in braccio il bambino',
   },
   {
     casa: 'lift them',
@@ -2974,6 +2983,7 @@ const LIFT_LINES: Record<string, string> = tl(
     passante: 'lift the passer-by',
     milite: 'lift the officer',
     compagno: 'lift your mate',
+    bimbo: 'pick up the kid',
   },
 );
 const liftLine = (key: string) => LIFT_LINES[bodyOfKey(key).kind] ?? L('sollevalo', 'lift them');

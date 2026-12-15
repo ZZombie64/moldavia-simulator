@@ -623,10 +623,15 @@ export class Room {
   /** il Forte riprende fiato fino a */
   private tiredUntil = new Map<string, number>();
 
-  /** il Forte tira su qualcuno: un abitante, un cane, un passante, o chi è già a terra */
+  /**
+   * il Forte tira su qualcuno: un abitante, un cane, un passante, o chi è già a terra.
+   * Un bambino lo prende in braccio chiunque, anche di giorno (Phil, 16-12-2026)
+   */
   lift(userId: string, key: string) {
     const c = this.clients.get(userId);
-    if (!c || this.phase !== 'night' || c.state.role !== 'forte' || typeof key !== 'string') return;
+    if (!c || typeof key !== 'string') return;
+    const kid = bodyOfKey(key).kind === 'bimbo';
+    if (!kid && (this.phase !== 'night' || c.state.role !== 'forte')) return;
     if (c.state.arrested || c.state.down || c.state.lift || this.car.seats.includes(userId)) return;
     // mezzo secondo di tolleranza: il conto lo tiene anche il client
     if (Date.now() < (this.tiredUntil.get(userId) ?? 0) - 500) return;
@@ -659,6 +664,7 @@ export class Room {
         break;
       case 'passante':
       case 'randagio':
+      case 'bimbo':
         if (!/^\d{1,3}$/.test(id)) return;
         break;
       case 'milite':
@@ -690,7 +696,9 @@ export class Room {
     const c = this.clients.get(userId);
     const key = c?.state.lift?.body;
     if (!c || !key || !isVec(pos) || !isVec(vel)) return;
-    const k = Math.min(1, 24 / Math.max(0.01, Math.hypot(...vel)));
+    // un bambino lo lancia solo il Forte: gli altri lo posano e basta
+    const still = key.startsWith('bimbo:') && c.state.role !== 'forte';
+    const k = still ? 0 : Math.min(1, 24 / Math.max(0.01, Math.hypot(...vel)));
     c.state.lift = undefined;
     this.tiredUntil.set(userId, Date.now() + LIFT_COOLDOWN_MS);
     this.authors.set(key, userId);
@@ -718,14 +726,16 @@ export class Room {
   /** si è fermato. fall: quanto è caduto giù da un balcone (0 se no): da troppo in alto muore, sennò resta stordito STUN_MS da adesso */
   landed(userId: string, key: string, pos: Vec3, fall: number) {
     if (
-      this.phase !== 'night' ||
       typeof key !== 'string' ||
+      (this.phase !== 'night' && !key.startsWith('bimbo:')) ||
       this.authors.get(key) !== userId ||
       !isVec(pos)
     )
       return;
     this.authors.delete(key);
     const { kind, id } = bodyOfKey(key);
+    // un bambino non muore mai: da qualunque altezza resta solo stordito
+    if (kind === 'bimbo') fall = 0;
     // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
     if (kind === 'compagno')
       return this.broadcast({ t: 'body', body: key, state: { pos }, by: userId });
@@ -1441,6 +1451,12 @@ export class Room {
     if (this.car.tape) this.car.tape.t = (now - this.tapeAt) / 1000;
     this.garage.tick(dt);
     if (this.phase !== 'night') {
+      // i bambini presi in braccio di giorno si rialzano anche di giorno
+      for (const [key, until] of this.bUntil)
+        if (now >= until) {
+          this.bUntil.delete(key);
+          this.setBody(key, null, '');
+        }
       // di giorno si gira insieme: servono solo le posizioni
       this.broadcast({
         t: 'snapshot',

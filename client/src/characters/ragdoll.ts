@@ -34,44 +34,43 @@ interface PartSpec {
   joint?: [P3, P3];
 }
 
-const PERSON: PartSpec[] = [
-  {
-    tag: 'busto',
-    shape: RAPIER.ColliderDesc.capsule(0.2, 0.27),
-    density: 1,
-    hit: [[0, -0.2, 0], [0, 0.22, 0], 0.26],
-  },
-  {
-    tag: 'testa',
-    shape: RAPIER.ColliderDesc.ball(0.26),
-    density: 0.8,
-    hit: [[0, 0, 0], [0, 0.06, 0], 0.22],
-    joint: [
-      [0, 0.32, 0],
-      [0, -0.23, 0],
-    ],
-  },
-  ...[-1, 1].map((s): PartSpec => ({
-    tag: s < 0 ? 'braccio-s' : 'braccio-d',
-    shape: RAPIER.ColliderDesc.capsule(0.17, 0.08),
-    density: 0.6,
-    hit: [[0, -0.2, 0], [0, 0.2, 0], 0.09],
-    joint: [
-      [s * 0.31, 0.21, 0.02],
-      [-s * 0.05, 0.25, 0],
-    ],
-  })),
-  ...[-1, 1].map((s): PartSpec => ({
-    tag: s < 0 ? 'gamba-s' : 'gamba-d',
-    shape: RAPIER.ColliderDesc.capsule(0.22, 0.1),
-    density: 0.8,
-    hit: [[0, -0.25, 0], [0, 0.25, 0], 0.11],
-    joint: [
-      [s * 0.13, -0.28, 0],
-      [0, 0.28, 0],
-    ],
-  })),
-];
+/** il corpo di una persona; k: la taglia (i bambini sono più piccoli: KID_SCALE) */
+const personSpecs = (k: number): PartSpec[] => {
+  const v = (p: P3): P3 => [p[0] * k, p[1] * k, p[2] * k];
+  return [
+    {
+      tag: 'busto',
+      shape: RAPIER.ColliderDesc.capsule(0.2 * k, 0.27 * k),
+      density: 1,
+      hit: [v([0, -0.2, 0]), v([0, 0.22, 0]), 0.26 * k],
+    },
+    {
+      tag: 'testa',
+      shape: RAPIER.ColliderDesc.ball(0.26 * k),
+      density: 0.8,
+      hit: [v([0, 0, 0]), v([0, 0.06, 0]), 0.22 * k],
+      joint: [v([0, 0.32, 0]), v([0, -0.23, 0])],
+    },
+    ...[-1, 1].map((s): PartSpec => ({
+      tag: s < 0 ? 'braccio-s' : 'braccio-d',
+      shape: RAPIER.ColliderDesc.capsule(0.17 * k, 0.08 * k),
+      density: 0.6,
+      hit: [v([0, -0.2, 0]), v([0, 0.2, 0]), 0.09 * k],
+      joint: [v([s * 0.31, 0.21, 0.02]), v([-s * 0.05, 0.25, 0])],
+    })),
+    ...[-1, 1].map((s): PartSpec => ({
+      tag: s < 0 ? 'gamba-s' : 'gamba-d',
+      shape: RAPIER.ColliderDesc.capsule(0.22 * k, 0.1 * k),
+      density: 0.8,
+      hit: [v([0, -0.25, 0]), v([0, 0.25, 0]), 0.11 * k],
+      joint: [v([s * 0.13, -0.28, 0]), v([0, 0.28, 0])],
+    })),
+  ];
+};
+const PERSON = personSpecs(1);
+/** quanto è grande un bambino rispetto a un adulto (come il suo modello in persone.ts) */
+const KID_SCALE = 0.62;
+const KID = personSpecs(KID_SCALE);
 const FLAT = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 const DOG: PartSpec[] = [
   // il busto del cane è lungo: la capsula sta coricata
@@ -139,15 +138,20 @@ export function createRagdoll(
             ...(Array.isArray(suit) ? { colors: { tuta: suit } } : (suit as PuppetLook)),
           })
   ).tags;
-  const specs = isDog ? DOG : PERSON;
+  const kid = 'person' in suit && suit.person === 'bimbo';
+  const specs = isDog ? DOG : kid ? KID : PERSON;
   const pivots = isDog ? DOG_PIVOTS : LIMP_PIVOTS;
+  const size = kid ? KID_SCALE : 1;
   const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
   for (const s of specs) {
     const mesh = doll[s.tag]!;
     mesh.removeFromParent();
     mesh.position.set(0, 0, 0);
-    const at = new THREE.Vector3(...pivots[s.tag]!).applyQuaternion(rot).add(feet);
+    const at = new THREE.Vector3(...pivots[s.tag]!)
+      .multiplyScalar(size)
+      .applyQuaternion(rot)
+      .add(feet);
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(at.x, at.y, at.z)

@@ -439,6 +439,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Il Forte solleva e lancia** [deciso]: R tira su un abitante, un cane, un passante, o chi è già a terra (agenti e compagni compresi);
   clic lo lancia a 16 m/s dove guarda, R, E o G lo posa. Serve avere le mani libere; intanto si va a ×0,85 e non si corre. Anche la roba
   pesante la lancia quasi il doppio più forte di prima.
+- **I bambini in braccio** [deciso da Phil il 16 dicembre, riferito da Davide]: R prende in braccio un bambino per strada, a
+  chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Sparargli resta vietato, e un bambino non
+  muore mai, nemmeno dal balcone [proposta]: resta a terra 20 secondi e poi torna a giocare.
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.
 - **Niente lanci a raffica** [deciso; 20 s: proposta]: dopo aver lanciato o posato qualcuno il Forte riprende fiato per 20 secondi. Lo

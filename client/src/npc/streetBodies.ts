@@ -19,7 +19,7 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     bodies.get(key)?.rag.dispose();
     bodies.delete(key);
     const { kind, id } = bodyOfKey(key);
-    if (kind === 'passante') life.raise(Number(id));
+    if (kind === 'passante' || kind === 'bimbo') life.raise(Number(id));
     else life.raiseStray(Number(id));
   };
 
@@ -33,7 +33,8 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
         return was.rag;
       }
       const { kind, id } = bodyOfKey(key);
-      const w = kind === 'passante' ? life.fell(Number(id)) : life.fellStray(Number(id));
+      const w =
+        kind === 'randagio' ? life.fellStray(Number(id)) : life.fell(Number(id), kind === 'bimbo');
       if (!w) return null;
       const v = push(w.feet);
       if (kind === 'randagio') {
@@ -70,7 +71,7 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
         parts: placed(DOG_UP, g.feet, g.yaw),
       })),
       ...[...bodies]
-        .filter(([key]) => !dead(key))
+        .filter(([key]) => !dead(key) && bodyOfKey(key).kind !== 'bimbo')
         .map(([key, b]) => {
           const { kind, id } = bodyOfKey(key);
           return {
@@ -91,7 +92,18 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
       ...life
         .strays()
         .map((g) => ({ key: bodyKey('randagio', g.i), pos: g.feet.clone().setY(g.feet.y + 0.4) })),
-      ...[...bodies].map(([key, b]) => ({ key, pos: b.rag.torso })),
+      ...[...bodies]
+        .filter(([key]) => bodyOfKey(key).kind !== 'bimbo')
+        .map(([key, b]) => ({ key, pos: b.rag.torso })),
+    ],
+    /** i bambini, in piedi o a terra: chiunque li prende in braccio */
+    kids: () => [
+      ...life
+        .kids()
+        .map((w) => ({ key: bodyKey('bimbo', w.i), pos: w.feet.clone().setY(w.feet.y + 0.7) })),
+      ...[...bodies]
+        .filter(([key]) => bodyOfKey(key).kind === 'bimbo')
+        .map(([key, b]) => ({ key, pos: b.rag.torso })),
     ],
     /** i passanti in piedi: non ci si passa attraverso */
     standing: () => life.standing().map((w) => w.feet),
