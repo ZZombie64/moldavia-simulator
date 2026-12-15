@@ -56,6 +56,7 @@ import { createResidents } from '../npc/residents';
 import { createTraps, TRAP_NAME } from '../items/traps';
 import { createSecrets } from '../items/secrets';
 import { DRAWER_NAME, type Drawers } from '../items/drawers';
+import type { Aquariums } from '../items/aquariums';
 import { createPhones } from '../items/phones';
 import { createGunFx } from '../combat/gunfx';
 import { createHud, type Skill } from './hud';
@@ -123,6 +124,8 @@ export interface NightDeps {
   loot: Loot;
   /** i mobili da frugare (vivono fuori dalla sessione, come la città) */
   drawers: Drawers;
+  /** gli acquari, interi o spaccati (anche loro vivono fuori dalla sessione) */
+  aquariums: Aquariums;
   net: Net;
   lobby: LobbyState;
   /** disturbo della videocamera */
@@ -247,6 +250,7 @@ export function createNight(d: NightDeps) {
           opened: [],
           sprung: [],
           phones: [],
+          tanks: [],
           hot: [],
         }
       : net.world,
@@ -288,6 +292,9 @@ export function createNight(d: NightDeps) {
   // comodini, scrivanie, valigie…: si frugano a mano
   const { drawers } = d;
   drawers.reset(isDay ? [] : net.world.opened);
+  // gli acquari: si spaccano, e restano spaccati per tutta la notte
+  const { aquariums } = d;
+  aquariums.reset(isDay ? [] : (net.world.tanks ?? []));
   // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
   const phones = createPhones(
     d.scene,
@@ -858,6 +865,20 @@ export function createNight(d: NightDeps) {
         if (at) sfx.doorOpen(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
         break;
       }
+      case 'tank': {
+        aquariums.smash(msg.apt);
+        if (msg.by === net.selfId) {
+          // vetri e acqua: più di una bottiglia, meno di uno sparo
+          makeNoise(12);
+          toast(
+            L(
+              'L’acquario è andato. Acqua dappertutto, e i pesci che saltano sul pavimento.',
+              'The aquarium’s gone. Water everywhere, fish flapping on the floor.',
+            ),
+          );
+        }
+        break;
+      }
       case 'rummaged': {
         const at = drawers.open(msg.apt, msg.n);
         loot.onOpened(msg.apt);
@@ -1226,7 +1247,12 @@ export function createNight(d: NightDeps) {
     const indoor = city.inBuilding(from.x, from.z);
     if (shotgun) sfx.shotgun(at, indoor);
     else sfx.gunshot(at, indoor);
-    if (mine) makeNoise(shotgun ? 45 : 30);
+    if (mine) {
+      makeNoise(shotgun ? 45 : 30);
+      // il colpo è passato per un acquario: lo dice al server chi ha sparato
+      const tank = aquariums.struck(from, to);
+      if (tank) net.send({ t: 'tank', apt: tank });
+    }
     const near = from.distanceTo(camera.position);
     if (mine) d.glitch(shotgun ? 0.9 : 0.4);
     else if (near < (shotgun ? 15 : 6)) {
@@ -1485,7 +1511,7 @@ export function createNight(d: NightDeps) {
     | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
     | { type: 'drawer'; apt: string; n: number; kind: DrawerFurniture; point: THREE.Vector3 }
     | { type: 'disarm'; apt: string; n: number; kind: TrapKind; point: THREE.Vector3 }
-    | { type: 'phone' | 'tie' | 'ko'; apt: string; point: THREE.Vector3 }
+    | { type: 'phone' | 'tie' | 'ko' | 'tank'; apt: string; point: THREE.Vector3 }
     | { type: 'car'; point: THREE.Vector3 }
     | { type: 'trunk'; point: THREE.Vector3 };
   let focus: Focus | null = null;
@@ -1752,6 +1778,10 @@ export function createNight(d: NightDeps) {
       for (const p of phones.working())
         if (p.point.distanceToSquared(player.feet) < 9 && lookingAt(p.point, 2.1))
           focus = { type: 'phone', apt: p.apt, point: p.point };
+    if (!focus && !isDay && !player.riding)
+      for (const t of aquariums.intact())
+        if (t.point.distanceToSquared(player.feet) < 6 && lookingAt(t.point, 2.1))
+          focus = { type: 'tank', apt: t.apt, point: t.point };
     // trappole da disarmare e posti chiusi
     if (!focus && !isDay && !player.riding) {
       for (const t of traps.near(player.feet, 1.9)) {
@@ -1888,6 +1918,13 @@ export function createNight(d: NightDeps) {
         noise: 3,
         done: () => net.send({ t: 'smash', apt: f.apt }),
       };
+    if (f?.type === 'tank')
+      return {
+        key: `acquario:${f.apt}`,
+        time: () => 0.6,
+        noise: 1,
+        done: () => net.send({ t: 'tank', apt: f.apt }),
+      };
     return null;
   }
 
@@ -2016,6 +2053,8 @@ export function createNight(d: NightDeps) {
         return L('TIENI E · legalo con lo scotch', 'HOLD E · tie them up with tape');
       case 'phone':
         return L('TIENI E · spacca il telefono', 'HOLD E · smash the phone');
+      case 'tank':
+        return L('TIENI E · spacca l’acquario', 'HOLD E · smash the aquarium');
       case 'disarm': {
         const need = DISARM[focus.kind]!;
         const name = TRAP_NAME[focus.kind];

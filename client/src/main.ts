@@ -31,6 +31,7 @@ import { createVhs } from './render/vhs';
 import { loadModels } from './assets/blender';
 import { loadPupazzo } from './assets/pupazzo';
 import { createDrawers } from './items/drawers';
+import { createAquariums } from './items/aquariums';
 import { createCritters } from './render/critters';
 import { initAudio } from './audio/sfx';
 import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
@@ -96,6 +97,8 @@ async function main() {
   loot.syncOpen();
   // comodini, scrivanie, valigie…: si frugano, e si disegnano a parte (items/drawers.ts)
   const drawers = createDrawers(scene, city.apartments, city.isOpen);
+  // gli acquari delle case: si spaccano, e si disegnano a parte anche loro (items/aquariums.ts)
+  const aquariums = createAquariums(scene, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
   const life = createLife(scene, city, phys);
@@ -140,6 +143,7 @@ async function main() {
     if (!city.setNight(seed)) return;
     loot.syncOpen();
     drawers.syncOpen();
+    aquariums.syncOpen();
     scene.remove(boardMap.group);
     boardMap.dispose();
     boardMap = hangMap();
@@ -195,6 +199,7 @@ async function main() {
       city,
       loot,
       drawers,
+      aquariums,
       net,
       lobby,
       glitch: vhs.glitch,
@@ -501,6 +506,7 @@ async function main() {
     vhs,
     loot,
     drawers,
+    aquariums,
     city,
     nav,
     life,
