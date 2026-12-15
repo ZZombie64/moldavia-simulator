@@ -27,6 +27,8 @@ export const SEDAN = { L: 4.07, W: 1.61, roof: 1.42, belt: 0.88 };
  */
 export const SEDAN_PARTS = {
   lever: 'leva',
+  /** freno a mano fra i sedili davanti: perno sulla cerniera dietro, rotation.z > 0 lo tira su */
+  handbrake: 'freno-mano',
   pedals: ['pedale-frizione', 'pedale-freno', 'pedale-gas'] as const,
   tach: 'ago-giri',
   speedo: 'ago-vel',
@@ -827,8 +829,10 @@ export function sedan(k: Kit, body: RGB, variant: string) {
     });
   // freno a mano fra i sedili
   k.block(-0.32, -0.12, 0.385, 0.4, -0.04, 0.04, [0.1, 0.09, 0.09]);
-  k.box(-0.14, 0.44, 0, 0.3, 0.024, 0.03, C.chrome, { rot: [0, 0, 0.22] });
-  k.capsule(-0.03, 0.465, 0, 0.018, 0.09, [0.1, 0.1, 0.1], { rot: [0, 0, rx + 0.22] });
+  k.anchor(SEDAN_PARTS.handbrake, -0.286, 0.408, 0);
+  const hb = { tag: SEDAN_PARTS.handbrake };
+  k.box(-0.14, 0.44, 0, 0.3, 0.024, 0.03, C.chrome, { ...hb, rot: [0, 0, 0.22] });
+  k.capsule(-0.03, 0.465, 0, 0.018, 0.09, [0.1, 0.1, 0.1], { ...hb, rot: [0, 0, rx + 0.22] });
 
   // ---- sedili: poltrone col bordo tondo e il poggiatesta, divano dietro, cappelliera
   for (const [sx, sy, sz] of GANG_SEATS.slice(0, 2)) {

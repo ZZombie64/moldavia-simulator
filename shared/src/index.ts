@@ -52,6 +52,8 @@ export interface CarState {
   throttle: number;
   steer: number;
   horn: boolean;
+  /** freno a mano tirato (la leva fra i sedili si alza anche per chi è seduto dietro) */
+  hand?: boolean;
   /** finestrini dei 4 posti: 0 chiuso, 1 tutto giù (si abbassano con la manovella) */
   windows: number[];
   /** radio: 0 spenta, 1..RADIO_STATIONS la stazione, RADIO_TAPE la cassetta */
@@ -590,6 +592,7 @@ export type ClientMessage =
       throttle: number;
       steer: number;
       horn: boolean;
+      hand?: boolean;
       susp?: number[];
       gear?: number;
       rpm?: number;

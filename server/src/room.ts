@@ -1045,7 +1045,7 @@ export class Room {
     userId: string,
     m: Pick<
       CarState,
-      'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn' | 'susp' | 'gear' | 'rpm'
+      'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn' | 'hand' | 'susp' | 'gear' | 'rpm'
     >,
   ) {
     if (this.car.seats[0] !== userId) return;
@@ -1065,6 +1065,7 @@ export class Room {
       throttle: m.throttle,
       steer: m.steer,
       horn: !!m.horn,
+      hand: !!m.hand,
       gear: Number.isInteger(m.gear) && m.gear! >= -1 && m.gear! <= CAR_GEARS ? m.gear : undefined,
       rpm:
         typeof m.rpm === 'number' && Number.isFinite(m.rpm)

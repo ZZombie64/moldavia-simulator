@@ -22,7 +22,7 @@ codice (`catalog/veicoli/veicoli.ts`).
 ## Nomi che il gioco usa
 
 - `pezzo_…` (origine = perno): `cofano`, `baule`, `fari`, `stop`, `vetro-0..3`, `manovella-0..3`, `leva`,
-  `pedale-frizione/freno/gas`, `ago-giri`, `ago-vel`, `marcia-R/N/1..4`, `radio-luce`. Non rinominarli.
+  `pedale-frizione/freno/gas`, `freno-mano`, `ago-giri`, `ago-vel`, `marcia-R/N/1..4`, `radio-luce`. Non rinominarli.
 - `punto_…`: `motore` (fondo del vano), `scarico` (dove attacca la marmitta), gli specchietti e gli altri punti.
 - `colore_carrozzeria`: prende la vernice scelta in officina (dal file tiene solo chiaro e scuro).
 - `luce_`, `vetro_`, `piatto_`: come per tutti gli altri modelli.
