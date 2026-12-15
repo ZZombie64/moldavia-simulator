@@ -140,6 +140,8 @@ export function handleConnection(ws: GameSocket) {
         return room.walker(self.id, msg.i, msg.push);
       case 'kid':
         return room.kid(self.id, msg.i);
+      case 'cry':
+        return typeof msg.key === 'string' ? room.cry(self.id, msg.key, msg.pos) : undefined;
       case 'npcs':
         return room.setNpcs(self.id, msg.npcs);
       case 'arrest':

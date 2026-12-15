@@ -123,3 +123,41 @@
 - **Non provato:**
   - lo sparo vero col mouse e la nebbiolina guardata a occhio;
   - un bambino per strada a terra colpito: i bambini girano di giorno e si spara solo di notte, quindi oggi non capita.
+
+## Sesta parte: un bambino per culla, il pianto, il sangue nuovo
+
+Davide: un bambino solo per culla, gli altri usati come modelli diversi; i bambini piangono se si fa troppo rumore vicino
+e piangendo fanno rumore; il sangue rifatto meglio, e di più per spari e investimenti.
+
+- **Un bambino per culla** (`items/cribs.ts`, `culla` e `neonato` in `assets/catalog/casa/arredi.ts`):
+  - i tre vestitini di prima, per tre capigliature (castani come prima, biondi, un ciuffo solo), fanno nove aspetti
+    (`BABY_LOOKS`);
+  - ogni culla ne ha uno, scelto da `hashSeed` sulla casa: uguale per tutti;
+  - `k.n` della culla ora è l'aspetto (-1 vuota), non più la maschera dei bambini mancanti;
+  - le chiavi diventano `neonato:<casa>.<numero della culla>` (il server le accettava già).
+- **Il pianto:**
+  - `cribs.hear` fa sentire il mio rumore (ogni mezzo secondo, come per chi dorme) ai bambini entro 7 m sullo stesso piano;
+    il fastidio si accumula e cala da solo, e oltre una soglia il bambino piange (messaggio `cry`);
+  - il server (`room.cry`) lo fa piangere per tutti per 12 s;
+  - in `tick` il bambino che piange alza l'allarme come un giocatore rumoroso e sveglia la casa (`disturb` a nome di
+    chi l'ha fatto piangere);
+  - il suono è `sfx.babyCry`; c'è un messaggio a schermo per chi è vicino.
+- **Il sangue** (`combat/gunfx.ts` e asset `sangue` in `oggetti/armi.ts`, di Phil):
+  - **lo sparo:** il doppio delle gocce, più uno spruzzo fine. Le gocce si stirano nel verso in cui volano e dove toccano
+    terra lasciano una macchiolina. Gli schizzi su muri e pavimento sono di più e arrivano più lontano (4,5 m invece di 3,2);
+  - **l'asset:** la goccia ha un punto lucido, gli schizzi le code, la pozza un riflesso bagnato;
+  - **chi viene investito** (`gunfx.runOver`, dal messaggio `walker` in `game/night.ts`): gocce e una scia di schizzi per
+    terra. Vale per i passanti; non per i randagi (ramo `cani-investiti`) né per i bambini;
+  - **i limiti:** `MAX_STAINS` passa da 40 a 140.
+- **Provato:**
+  - di notte con due schede (Forte e Armato):
+    - sei culle con aspetti diversi;
+    - il rumore vicino a una culla la fa piangere in tutte e due le schede, e smette dopo 12 s;
+    - con un bambino che piange l'allarme sale da 11 a 13 in 6 s;
+  - il sangue chiamato a mano su un passante investito per strada: 94 pezzetti, 20 macchie, nessun errore;
+  - nella galleria: le nove culle e lo schizzo con le code;
+  - `typecheck`, `build`, `piante`.
+- **Non provato:**
+  - il pianto sentito con le orecchie, e il rumore vero (corsa, porte) invece di quello mandato a mano;
+  - investire davvero un passante guidando;
+  - il sangue guardato in una stanza illuminata.

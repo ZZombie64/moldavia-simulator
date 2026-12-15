@@ -600,6 +600,8 @@ export type ClientMessage =
   | { t: 'walker'; i: number; push: Vec3 }
   /** un bambino preso dalla macchina: sparisce nel fumo rosso (lo decide chi guida) */
   | { t: 'kid'; i: number }
+  /** troppo rumore vicino a un bambino della culla (chiave neonato:…): si mette a piangere */
+  | { t: 'cry'; key: string; pos: Vec3 }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
   | { t: 'arrest'; id: string; by: string }
@@ -678,6 +680,8 @@ export type ServerMessage =
   | { t: 'walker'; i: number; push: Vec3; by: string }
   /** un bambino sparito nel fumo rosso (investito) */
   | { t: 'kid'; i: number; by: string }
+  /** un bambino della culla piange, per secs secondi (e intanto fa rumore: lo conta il server) */
+  | { t: 'cry'; key: string; secs: number }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }
   /** qualcuno è steso, morto, o si rialza (null) */
   | { t: 'body'; body: string; state: BodyState | null; by: string }

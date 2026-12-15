@@ -122,7 +122,7 @@ const BABY: PartSpec[] = [
     ],
   },
 ];
-/** un bambino della culla: quale dei tre (il colore del vestitino) */
+/** un bambino della culla: com'è fatto (BABY_LOOKS in arredi.ts) */
 export interface BabyLook {
   baby: number;
 }

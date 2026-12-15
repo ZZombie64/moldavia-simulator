@@ -89,6 +89,11 @@ import { Garage } from './garage.js';
 import { Market } from './market.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
 
+/** quanto piange un bambino della culla (ms), quanto rumore fa (al secondo, come i giocatori) e quanto sveglia */
+const CRY_MS = 12000;
+const CRY_NOISE = 2.4;
+const CRY_WAKE = 1.2;
+
 interface Client {
   ws: WebSocket;
   state: PlayerState;
@@ -152,6 +157,11 @@ export class Room {
   private rUntil = new Map<string, { until: number; prev?: ResidentState }>();
   /** colpi sparati stanotte, "giocatore:arma" */
   private shots = new Map<string, number>();
+  /** i bambini delle culle che piangono: fino a quando, dove, di che casa, e chi li ha svegliati */
+  private cries = new Map<
+    string,
+    { until: number; pos: Vec3; apt: string; by: string; acc: number }
+  >();
   /** quando si rialza chi è steso (ms): cani, passanti, randagi (gli abitanti stanno in rUntil) */
   private bUntil = new Map<string, number>();
   /** chi ha steso o lanciato ognuno: dice lui dove si è fermato */
@@ -198,6 +208,7 @@ export class Room {
   private freshWorld(): WorldState {
     this.wake.clear();
     this.shots.clear();
+    this.cries.clear();
     this.rUntil.clear();
     this.bUntil.clear();
     this.authors.clear();
@@ -788,6 +799,20 @@ export class Room {
     if (this.car.seats[0] !== userId || !Number.isInteger(i) || i < 0 || i > 200 || !isVec(push))
       return;
     this.broadcast({ t: 'walker', i, push, by: userId });
+  }
+
+  /**
+   * troppo rumore vicino a un bambino della culla (lo dice chi fa rumore): piange CRY_MS per tutti, e intanto fa
+   * rumore anche lui (tick): l'allarme sale e chi dorme in quella casa si sveglia
+   */
+  cry(userId: string, key: string, pos: Vec3) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !isVec(pos)) return;
+    const m = /^neonato:(.+)\.\d{1,2}$/.exec(key);
+    if (!m || !APT_ID.test(m[1]!) || this.world.bodies[key]?.gone) return;
+    if ((this.cries.get(key)?.until ?? 0) > Date.now()) return;
+    this.cries.set(key, { until: Date.now() + CRY_MS, pos, apt: m[1]!, by: userId, acc: 0 });
+    this.broadcast({ t: 'cry', key, secs: CRY_MS / 1000 });
   }
 
   /** un bambino preso dalla macchina: sparisce nel fumo rosso, lo dice chi guida */
@@ -1500,6 +1525,19 @@ export class Room {
     this.alarm = Math.max(0, this.alarm - ALARM_DECAY * dt);
     // chi si era girato nel letto, se torna il silenzio, si riaddormenta
     for (const [apt, t] of this.rUntil) if (now >= t.until) this.modeTimeout(apt, now);
+    // i bambini che piangono fanno rumore, ogni mezzo secondo come i giocatori
+    for (const [key, k] of this.cries) {
+      if (now >= k.until || this.world.bodies[key]?.gone) {
+        this.cries.delete(key);
+        continue;
+      }
+      k.acc += dt;
+      if (k.acc < 0.5) continue;
+      k.acc -= 0.5;
+      if (CRY_NOISE / 2 > ALARM_DEAF) this.raise(CRY_NOISE / 2 - ALARM_DEAF);
+      this.lastNoise = k.pos;
+      if (this.clients.has(k.by)) this.disturb(k.by, k.apt, CRY_WAKE / 2);
+    }
     for (const [key, until] of this.bUntil)
       if (now >= until) {
         // si rialza; il cane, offeso, ricomincia ad abbaiare

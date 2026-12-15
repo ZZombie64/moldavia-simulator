@@ -444,11 +444,17 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **I bambini in braccio** [deciso da Phil il 16 dicembre, riferito da Davide]: R prende in braccio un bambino per strada, a
   chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Colpito, sparisce nella nebbiolina
   (regola qui sopra); un bambino non muore mai, nemmeno dal balcone [proposta].
-- **I bambini delle culle** [chiesto da Davide il 16 dicembre; da far vedere a Phil]: di notte i tre bambini di ogni culla si
-  prendono uno per uno, come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
+- **I bambini delle culle** [chiesto da Davide il 16 dicembre; da far vedere a Phil]: di notte il bambino di ogni culla (uno per
+  culla, e non tutti uguali: vestitino e capelli cambiano da una casa all'altra) si prende come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
   **36,2 m/s** (gli adulti 16). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la
   notte dopo, quelli per strada il giorno dopo). Un bambino a terra colpito da uno sparo sparisce nella nebbiolina anche
   lui [chiesto da Davide]: niente corpo, e torna come gli altri.
+- **I bambini delle culle piangono** [chiesto da Davide il 15 dicembre; da far vedere a Phil]: col troppo rumore vicino (correre in
+  casa, porte sfondate, spari, entro 7 m e sullo stesso piano) il bambino si mette a piangere per 12 secondi, nella culla o fuori.
+  Piangendo fa rumore anche lui: l'allarme sale e chi dorme in quella casa si sveglia.
+- **Più sangue** [chiesto da Davide il 15 dicembre]: uno sparo fa uno spruzzo di gocce che volano allungate e, dove cadono,
+  lasciano macchioline; schizzi con le code su muri e pavimento fino a 4,5 m. Chi viene investito lascia una scia di schizzi
+  per terra lungo dove vola. Mai sui bambini (regola qui sopra).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.
 - **Niente lanci a raffica** [deciso; 20 s: proposta]: dopo aver lanciato o posato qualcuno il Forte riprende fiato per 20 secondi. Lo

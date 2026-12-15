@@ -350,6 +350,17 @@ export const sfx = {
     tone(d, t + 0.15, 0.4, 1300, 480, 0.28, 'triangle');
     noise(d, t, 0.2, 1400, 4, 0.12);
   },
+  /** un bambino della culla che piange: «uè… uèèè», sale, trema e ricade */
+  babyCry(pos: [number, number, number]) {
+    const d = out(pos, 35);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    const f = 430 + Math.random() * 80;
+    tone(d, t, 0.18, f, f * 1.35, 0.16, 'sawtooth');
+    tone(d, t + 0.2, 0.75, f * 1.4, f * 1.05, 0.2, 'sawtooth');
+    tone(d, t + 0.22, 0.7, f * 1.42, f * 1.08, 0.08, 'triangle');
+    noise(d, t + 0.2, 0.6, 1800, 2, 0.03);
+  },
   /** un bambino lanciato che urla: un grido acuto che sale e poi cala tremando */
   wail(pos: [number, number, number]) {
     const d = out(pos, 60);

@@ -1006,6 +1006,22 @@ export function createNight(d: NightDeps) {
             ),
           );
         break;
+      case 'walker': {
+        // un passante investito: sangue, dove è finito il suo corpo (lo mette giù main.ts, qui dopo)
+        const push = new THREE.Vector3(...msg.push);
+        queueMicrotask(() => {
+          const rag = d.street.get(bodyKey('passante', msg.i));
+          if (rag) gunfx.runOver(rag.torso.clone(), push);
+        });
+        break;
+      }
+      case 'cry': {
+        d.cribs.cry(msg.key, msg.secs);
+        const at = d.cribs.where(msg.key);
+        if (at && at.distanceTo(player.feet) < 12)
+          toast(L('Un bambino si mette a piangere. Forte.', 'A baby starts crying. Loudly.'));
+        break;
+      }
       case 'body':
         lift.onBody(msg.body, msg.state, msg.by);
         if (msg.state?.dead) {
@@ -2607,6 +2623,11 @@ export function createNight(d: NightDeps) {
         noiseSendIn = 0.5;
         if (noise > 0.05 && !isDay && !inBase(feetPos()))
           net.send({ t: 'noise', pos: feetPos(), amount: noise });
+        // i bambini delle culle qui vicino: col troppo rumore piangono (lo dice al server chi fa rumore)
+        if (!isDay && !arrested)
+          d.cribs.hear(player.feet, noise, (key, pos) =>
+            net.send({ t: 'cry', key, pos: pos.toArray() as Vec3 }),
+          );
         // quanto di questo rumore (più la torcia in faccia) arriva a chi dorme qui vicino
         if (!isDay && !arrested)
           for (const s of residents.sleepers()) {
