@@ -322,10 +322,9 @@ export function createNight(d: NightDeps) {
   );
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
   let tips = tipsFor(gang, isDay ? lootSeedFor(gang) : net.world.lootSeed, loot.apartments());
-  const handMap = createMapModel(city, 0.46, { overlay: true });
-  // un po' a destra: a sinistra sta l'elenco delle soffiate
-  handMap.group.position.set(0.12, -0.7, -0.4);
-  handMap.group.rotation.x = -0.1;
+  const handMap = createMapModel(city, 0.53, { overlay: true });
+  // grande quasi quanto lo schermo e dritta, un po' a destra: a sinistra sta l'elenco delle soffiate
+  handMap.group.position.set(0.15, -0.7, -0.4);
   const mapNotes = $('map-notes');
   let notesOn = false;
   handMap.group.visible = false;
@@ -2612,6 +2611,9 @@ export function createNight(d: NightDeps) {
       if (notes)
         mapNotes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
       mapNotes.classList.toggle('hidden', !notes);
+      // con tante soffiate il foglietto si stringe, per stare tutto nello schermo
+      mapNotes.classList.remove('many');
+      if (notes && mapNotes.scrollHeight > mapNotes.clientHeight) mapNotes.classList.add('many');
     }
     // con la mappa aperta si cammina piano
     limp = Math.max(0, limp - dt);
