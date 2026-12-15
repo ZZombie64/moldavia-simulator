@@ -734,11 +734,13 @@ export function createNight(d: NightDeps) {
     },
     abort.signal,
   );
+  /** quanto rumore fa la roba trasportata che sbatte contro muri e mobili (1 = com'era prima) */
+  const BUMP_NOISE = 0.2;
   // la roba pesante si trascina con la fisica (items/grab.ts)
   const grab = createGrab(d.phys, d.scene, {
     impact(pos, speed) {
-      // sbatterla in giro fa rumore: i vicini sentono
-      makeNoise(Math.min(8, speed * 0.9));
+      // sbatterla in giro fa rumore: i vicini sentono (un quinto di prima, Davide)
+      makeNoise(Math.min(8, speed * 0.9) * BUMP_NOISE);
       if (speed > 3.5) sfx.drop([pos.x, pos.y, pos.z]);
     },
     settled(id, pos, rot) {

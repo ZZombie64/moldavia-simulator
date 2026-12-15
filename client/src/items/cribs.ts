@@ -20,8 +20,8 @@ import type { ShotTarget } from '../combat/shooting';
 const lookOf = babyLook;
 /** dove sta il bambino nella culla (davanti = +x, come l'asset) */
 const BABY_AT = new THREE.Vector3(0, 0.95, 0);
-/** fin dove arriva il rumore a un bambino (m), e quanto fastidio lo fa piangere */
-const HEAR_R = 7;
+/** fin dove arriva il rumore a un bambino (m): solo a bruciapelo (Davide), e quanto fastidio lo fa piangere */
+const HEAR_R = 1;
 const CRY_AT = 2;
 /** ogni quanto (s) ricomincia il lamento, mentre piange */
 const SOB_EVERY = 1.3;
