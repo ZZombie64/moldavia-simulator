@@ -28,7 +28,7 @@ export type TrophyId =
   | 'cliente'
   | 'cookies'
   | 'homerun'
-  | 'Good Deed';
+  | 'homerunRaro';
 
 /** quando è arrivato (ms) e chi l'ha preso (nome) */
 export interface TrophyGot {
@@ -284,7 +284,7 @@ const ICONS: Record<TrophyId, string[]> = {
     'w.......',
     '........',
   ],
-  GoodDeed: [
+  homerunRaro: [
     '...y....',
     '..yyy...',
     'yyyyyyy.',
@@ -329,7 +329,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     cliente: it('Cliente affezionato', 'Vendi 50 oggetti allo Zio Tolea (in tutto)'),
     cookies: it('Gimme some damn cookies', 'Compra i biscotti allo Sputnik'),
     homerun: it('Homerun', 'Lancia un bambino da un balcone e fallo atterrare ad almeno 50 m'),
-    GoodDeed: it('Good Deed', 'Lo stesso, con un bambino raro di una culla'),
+    homerunRaro: it('Homerun raro', 'Lo stesso, con un bambino raro di una culla'),
   };
   const en: Record<TrophyId, { name: string; desc: string }> = {
     tvNonna: it(
