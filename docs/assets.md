@@ -312,6 +312,8 @@ Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
 Pelliccia della nonna e samovar sono fatti in Blender (`blender/bottino-pelliccia/`, `blender/bottino-samovar/`).
+Bottiglia di vodka, `bottino-vodka`: alta come il cognac (29 cm), vetro chiaro, tappo rosso, etichetta bianca senza
+marchi. Il vetro è plastilina chiara e non lo strato `glass`, che stampato in casa verrebbe scuro. 🆕
 
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 

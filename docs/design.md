@@ -87,7 +87,7 @@ ruolo si vedono ma non si aprono: lo dice la scritta.
 **Mobili da frugare** [proposta, chiesto da XVII]: comodino, scrivania, valigia, toeletta, cassapanca, cassettiera,
 secrétaire, credenza, mobile della TV e scarpiera si aprono a mano, da chiunque, tenendo E (1,4 s, lo Scassinatore 0,9),
 con un po' di rumore. Dentro c'è roba piccola: 1–3 pezzi per casa povera, 2–5 per casa ricca (soldi, orologi, anelli,
-calzini, videocassette, walkman, collane, icone, cognac). Armadio, letto, fornello, water e lavandino no.
+calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto, fornello, water e lavandino no.
 
 ### Mezzi [deciso]
 

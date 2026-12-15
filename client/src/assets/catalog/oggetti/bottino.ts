@@ -19,6 +19,7 @@ const BLACK: RGB = [0.07, 0.07, 0.08];
 const SILVER: RGB = [0.62, 0.63, 0.62];
 const GOLD: RGB = [0.85, 0.66, 0.2];
 const WHITE: RGB = [0.92, 0.9, 0.86];
+const RED: RGB = [0.78, 0.1, 0.08];
 
 /** Le parti di ogni oggetto, con l'origine alla base. */
 function parts(kind: ItemKind, inPlace: boolean): Part[] {
@@ -69,6 +70,18 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
         C(c, [0, 0.11, 0], [0.04, 0.22, 0.04]),
         C(c, [0, 0.25, 0], [0.015, 0.08, 0.015]),
         B([0.85, 0.75, 0.45], [0, 0.1, 0.04], [0.05, 0.06, 0.005]),
+      ];
+    case 'vodka':
+      // bottiglia alta di vetro chiaro (plastilina chiara: il vetro vero, cotto nella casa, verrebbe scuro),
+      // spalle tonde, tappo rosso, etichetta bianca con la fascia rossa. Nessun marchio
+      return [
+        C(c, [0, 0.105, 0], [0.034, 0.21, 0.034]),
+        S(c, [0, 0.21, 0], [0.034, 0.028, 0.034]),
+        C(c, [0, 0.24, 0], [0.012, 0.05, 0.012]),
+        C(RED, [0, 0.275, 0], [0.015, 0.03, 0.015]),
+        B(WHITE, [0, 0.1, 0.033], [0.048, 0.075, 0.006]),
+        B(RED, [0, 0.115, 0.036], [0.044, 0.013, 0.004]),
+        B([0.55, 0.45, 0.2], [0, 0.082, 0.036], [0.028, 0.006, 0.004]),
       ];
     case 'cetriolini':
       return [
