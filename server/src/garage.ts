@@ -1,5 +1,7 @@
 import {
   CAR_PAINTS,
+  MATTRESS_OFF_PRICE,
+  PAINT_PRICE,
   GARAGE_DOOR,
   LIFT,
   RADIO_STATIONS,
@@ -124,6 +126,8 @@ export class Garage {
     if (!carOnLift(car))
       return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
     if ((gang.carPaint ?? 0) === paint) return null;
+    if (gang.money < PAINT_PRICE) return T(() => L('Non bastano i soldi', 'Not enough money'));
+    gang.money -= PAINT_PRICE;
     gang.carPaint = paint;
     this.host.toast(
       T(() =>
@@ -206,6 +210,9 @@ export class Garage {
       return T(() =>
         L('Prima porta la macchina nel garage', 'First bring the car into the garage'),
       );
+    if (!on && gang.money < MATTRESS_OFF_PRICE)
+      return T(() => L('Non bastano i soldi', 'Not enough money'));
+    if (!on) gang.money -= MATTRESS_OFF_PRICE;
     gang.carMattress = on;
     this.host.toast(
       T(() =>

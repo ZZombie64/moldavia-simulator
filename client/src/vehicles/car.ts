@@ -117,6 +117,8 @@ const ANTIROLL = [4200, 2700];
  * nelle curve vere e resta sotto i 10° in quelle estreme; un ribaltamento vero (oltre i 35°) resta possibile.
  */
 const ROLL_STOP = { soft: 0.14, k: 500000, damp: 16000 };
+/** quanta aria in più prende il materasso sul tetto (toglierlo costa: shared/src/garage.ts) */
+const MATTRESS_DRAG = 1.12;
 const SEND_MS = 50;
 
 /** un pezzo della libreria (berlina, motore, ruota…), con le parti in tinta del colore della vernice */
@@ -182,7 +184,8 @@ function buildBody() {
     fitted.set(slot, { look, piece: p, meshes: meshesOf(p.group) });
   };
   fit('motore', 'serie', 'motore', 'motore');
-  fit('marmitta', 'serie', 'marmitta', 'scarico');
+  // di partenza è bucata (shared/src/carParts.ts)
+  fit('marmitta', 'bucata', 'marmitta', 'scarico');
   return {
     g,
     /**
@@ -201,7 +204,7 @@ function buildBody() {
     /** come si vedono i pezzi nella carrozzeria: motore, marmitta, scocca (ruote e molle stanno fuori) */
     setLooks(looks: Record<PartSlot, string>) {
       fit('motore', looks.motore || 'serie', 'motore', 'motore');
-      fit('marmitta', looks.marmitta || 'serie', 'marmitta', 'scarico');
+      fit('marmitta', looks.marmitta || 'bucata', 'marmitta', 'scarico');
       for (const slot of ['spoiler', 'minigonne', 'paraurti', 'presa'] as const)
         fit(slot, looks[slot], 'pezzo-scocca');
     },
@@ -290,6 +293,16 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let stats: CarStats = carStats(NO_PARTS);
   let previewing = false;
   const redline = () => REDLINE + stats.revs;
+  /** attacco delle ruote: più su, la macchina si abbassa (pezzi dell'assetto) */
+  const wheelY = () => WHEEL_Y + stats.lower;
+  /**
+   * molle più morbide di quelle di riferimento (STIFF): il peso le schiaccia di più, e senza altro andrebbero a
+   * fine corsa e la scocca scenderebbe piano fino a terra. Così hanno più corsa e una lunghezza a riposo più lunga
+   * di tanto quanto si schiacciano in più: da ferma la macchina sta alla stessa altezza
+   */
+  const extraSag = () => Math.max(0, 9.81 / (4 * STIFF * stats.stiff) - SAG);
+  /** fino a dove si corica in curva prima del fine corsa: le molle di serie la lasciano piegare di più */
+  const rollSoft = () => (stats.antiroll < 1 ? 0.2 : ROLL_STOP.soft);
   /** baricentro, nel sistema del collider (spostato avanti rispetto al corpo) */
   const com = () => {
     const fx = (HALF.x + DECK) / 2;
@@ -302,6 +315,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   };
   /** molle e ammortizzatori: più duri coi pezzi (lo smorzamento cresce con la radice, così non saltella) */
   const springs = (i: number) => {
+    vc.setWheelSuspensionRestLength(i, REST + extraSag());
+    vc.setWheelMaxSuspensionTravel(i, 0.32 + extraSag());
     vc.setWheelSuspensionStiffness(i, STIFF * stats.stiff);
     vc.setWheelSuspensionCompression(i, 1.3 * Math.sqrt(stats.stiff));
     vc.setWheelSuspensionRelaxation(i, 1.5 * Math.sqrt(stats.stiff));
@@ -410,7 +425,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     vc.setIndexForwardAxis = 0;
     WHEELS.forEach((w, i) => {
       vc.addWheel(
-        { x: w.x, y: WHEEL_Y + stats.lower, z: w.z },
+        { x: w.x, y: wheelY(), z: w.z },
         { x: 0, y: -1, z: 0 },
         { x: 0, y: 0, z: 1 },
         REST,
@@ -419,7 +434,6 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       // morbida e poco smorzata, da berlinone: si siede in frenata, si piega in curva, ondeggia una
       // volta e si ferma
       springs(i);
-      vc.setWheelMaxSuspensionTravel(i, 0.32);
       vc.setWheelMaxSuspensionForce(i, 1e5);
       vc.setWheelFrictionSlip(i, (w.front ? 1.75 : 1.6) * stats.grip);
       vc.setWheelSideFrictionStiffness(i, 0.75);
@@ -493,6 +507,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   /** il mio finestrino: lo decido io finché il server non mi ha raggiunto */
   let myWindowAt = 0;
   let cabin = false;
+  /** visuale da fuori: anche il mio pupazzo sta seduto al suo posto */
+  let showSelf = false;
   let cranking = 0; // -1 su, 1 giù, 0 fermo
   let radioStation = 0;
   let trunkOpen = false;
@@ -767,7 +783,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       if (driving) {
         WHEELS.forEach((w, i) => {
           springs(i);
-          vc.setWheelChassisConnectionPointCs(i, { x: w.x, y: WHEEL_Y + stats.lower, z: w.z });
+          vc.setWheelChassisConnectionPointCs(i, { x: w.x, y: wheelY(), z: w.z });
         });
         collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
       }
@@ -888,10 +904,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         if (state.horn && !lastHorn) sfx.honk(state.pos);
         lastHorn = state.horn;
       }
-      // i pupazzi dei compagni seduti (io no: sono la videocamera)
+      // i pupazzi dei compagni seduti (io no: sono la videocamera; con la visuale da fuori sì)
       for (let i = 0; i < CAR_SEATS; i++) {
         const id = seats[i];
-        const p = id && id !== selfId ? players.find((x) => x.id === id) : undefined;
+        const p = id && (id !== selfId || showSelf) ? players.find((x) => x.id === id) : undefined;
         const role = p ? p.role : undefined;
         const look = p ? `${p.role}:${JSON.stringify(p.outfit ?? null)}:${!!p.smoke}` : undefined;
         if (seatRoles[i] === look) continue;
@@ -997,7 +1013,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
             [b, -1],
           ] as const) {
             const w = WHEELS[i]!;
-            const at = new THREE.Vector3(w.x, WHEEL_Y + stats.lower, w.z)
+            const at = new THREE.Vector3(w.x, wheelY(), w.z)
               .applyQuaternion(quat())
               .add(bp as THREE.Vector3);
             body.applyImpulseAtPoint(
@@ -1011,7 +1027,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const side3 = new THREE.Vector3(0, 0, 1).applyQuaternion(quat());
         const rollAng = Math.asin(Math.max(-1, Math.min(1, side3.y)));
         const touching = WHEELS.filter((_, i) => vc.wheelIsInContact(i)).length;
-        const over = Math.abs(rollAng) - ROLL_STOP.soft;
+        const over = Math.abs(rollAng) - rollSoft();
         if (over > 0 && touching >= 2 && Math.abs(rollAng) < 0.6) {
           const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(quat());
           const av = body.angvel();
@@ -1025,7 +1041,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const lv = body.linvel();
         const v = Math.hypot(lv.x, lv.y, lv.z);
         if (v > 0.3) {
-          const res = (DRAG * stats.drag * v * v + ROLL) * dt;
+          // il materasso sul tetto prende aria: un filo più lenta
+          const res = (DRAG * stats.drag * (mattress ? MATTRESS_DRAG : 1) * v * v + ROLL) * dt;
           body.applyImpulse({ x: (-lv.x / v) * res, y: 0, z: (-lv.z / v) * res }, true);
         }
         // lo spoiler tiene giù il dietro: una spinta verso il basso sull'asse posteriore, col quadrato della velocità
@@ -1074,7 +1091,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const o = wheelObjs[i]!;
         const len = driving ? (vc.wheelSuspensionLength(i) ?? REST) : remoteSusp[i]!;
         // la ruota non sale mai oltre il cielo del suo vano
-        const hubY = Math.min(HUB_Y + 0.12, WHEEL_Y + stats.lower - len);
+        const hubY = Math.min(HUB_Y + 0.12, wheelY() - len);
         o.holder.position.set(w.x, hubY, w.z);
         // molla-ammortizzatore dal braccio di sotto all'attacco sulla scocca, inclinata verso dentro;
         // i due bracci dal telaio al montante della ruota (sotto e sopra il mozzo)
@@ -1214,6 +1231,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         lastVel.set(v.x, v.y, v.z);
         sendState();
       }
+    },
+    /** la videocamera è fuori (visuale V): il mio pupazzo si vede al suo posto (dal prossimo snapshot) */
+    set showSelf(on: boolean) {
+      showSelf = on;
     },
     /** sono seduto e il gioco è attivo: manovella e radio rispondono */
     set cabin(on: boolean) {

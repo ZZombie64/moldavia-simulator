@@ -263,12 +263,13 @@ export function createInventory(
 
   const spawn = (id: string, kind: ItemKind, at: THREE.Vector3) => {
     const mesh = makeItemModel(kind);
-    // in scala con la sua forma: tante caselle, tanto grande
+    // grande quanto è davvero (size in items.ts); se non è scritto, tante caselle della forma, tanto grande
     const shape = ITEMS[kind].shape;
     const cells = Math.max(shape.length, ...shape.map((r) => r.length));
+    const long = ITEMS[kind].size ?? cells * CELL;
     mesh.updateMatrixWorld(true);
     box.setFromObject(mesh).getSize(size);
-    mesh.scale.multiplyScalar((cells * CELL) / Math.max(size.x, size.y, size.z, 0.01));
+    mesh.scale.multiplyScalar(long / Math.max(size.x, size.y, size.z, 0.01));
     mesh.updateMatrixWorld(true);
     box.setFromObject(mesh).getSize(size);
     // il corpo ha l'origine nel centro dell'ingombro; il modellino gli sta dentro, spostato

@@ -177,9 +177,10 @@ export function createNight(d: NightDeps) {
     );
   };
   if (role === 'autista') player.mods.run = 1.15;
-  // pile e torce: più forte e più larga a ogni livello; di giorno la torcia resta spenta
-  player.mods.torch = [1, 1.4, 1.8, 2.3][lv('pile')] ?? 1;
-  clayShared.uSpotRange.value = 22 + lv('pile') * 7;
+  // pile e torce: più forte e più larga a ogni livello (quella di partenza è fiacca: corta e gialla, così
+  // comprarne una si sente); di giorno la torcia resta spenta
+  player.mods.torch = [0.55, 1.15, 1.7, 2.3][lv('pile')] ?? 0.55;
+  clayShared.uSpotRange.value = [13, 24, 31, 38][lv('pile')] ?? 13;
   clayShared.uSpotCos.value.set(0.97, lv('pile') >= 2 ? 0.8 : 0.86);
   if (isDay) player.torch = false;
   const view = createViewmodel(d.scene, camera, role, net.lobby.gang.outfits?.[net.selfId]);
@@ -1432,7 +1433,11 @@ export function createNight(d: NightDeps) {
         holdE = true;
       }
       if (e.code === 'KeyB' && !e.repeat && !hideout && !down) light(smokeLeft <= 0);
-      if (e.code === 'KeyV' && player.riding && !hideout) chase = !chase;
+      if (e.code === 'KeyV' && player.riding && !hideout) {
+        chase = !chase;
+        chaseCam.fresh = true;
+        car.showSelf = chase;
+      }
       if (e.code === 'KeyG' && (grab.held || lift.held)) {
         if (!lift.hurl()) grab.release();
         refreshCarry();
@@ -1498,6 +1503,41 @@ export function createNight(d: NightDeps) {
   // ---- macchina ----
   const car = d.car;
   let chase = false;
+  /** visuale da fuori: verso in cui guarda (segue la macchina con un po' di ritardo) e distanza di adesso */
+  const chaseCam = { yaw: 0, dist: 0, fresh: true };
+  const chaseLook = new THREE.Vector3();
+  const chaseDir = new THREE.Vector3();
+  /**
+   * La videocamera da fuori: dietro la macchina e un po' sopra, gira dopo di lei (così in curva la si vede di
+   * tre quarti), si allontana un poco con la velocità e non entra mai nei muri, nei soffitti e nelle case: se
+   * dietro c'è qualcosa si avvicina fin davanti all'ostacolo.
+   */
+  function chaseCamera(dt: number) {
+    const c = car.position;
+    const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
+    const carYaw = Math.atan2(fw.z, fw.x);
+    const speed = Math.abs(car.speed);
+    if (chaseCam.fresh) {
+      chaseCam.fresh = false;
+      chaseCam.yaw = carYaw;
+      chaseCam.dist = 5.2;
+    }
+    // più va forte, più la videocamera le sta dietro stretta; da ferma resta dov'è e si gira con calma
+    chaseCam.yaw += wrapAngle(carYaw - chaseCam.yaw) * Math.min(1, dt * (1.6 + speed * 0.12));
+    const want = 5.2 + Math.min(1.6, speed * 0.07);
+    chaseLook.set(c.x, c.y + 1.05, c.z);
+    chaseDir.set(-Math.cos(chaseCam.yaw) * want, 1.35, -Math.sin(chaseCam.yaw) * want);
+    const len = chaseDir.length();
+    chaseDir.divideScalar(len);
+    // solo le cose ferme: la macchina stessa, le persone e la roba che rotola non spingono la videocamera
+    const hit = d.phys.rayHit(chaseLook, chaseDir, len + 0.3, undefined, true);
+    const free = hit ? Math.max(0.6, hit.point.distanceTo(chaseLook) - 0.3) : len;
+    // si avvicina subito davanti a un muro, si allontana piano quando torna spazio
+    const goal = Math.min(free, len);
+    chaseCam.dist += (goal - chaseCam.dist) * (goal < chaseCam.dist ? 1 : Math.min(1, dt * 3));
+    camera.position.copy(chaseLook).addScaledVector(chaseDir, chaseCam.dist);
+    camera.lookAt(c.x + fw.x * 1.5, c.y + 0.75, c.z + fw.z * 1.5);
+  }
   let lastCarYaw = 0;
   /** appena sceso: finché il server non se ne accorge non si risale da soli */
   let exitUntil = 0;
@@ -1533,6 +1573,7 @@ export function createNight(d: NightDeps) {
     player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
     view.visible = true;
     chase = false;
+    car.showSelf = false;
     exitUntil = performance.now() + 1500;
     net.send({ t: 'seat', seat: null });
     sfx.carDoor(feetPos());
@@ -2299,13 +2340,7 @@ export function createNight(d: NightDeps) {
       wardrobe?.update(dt);
       garage.updateCamera(dt);
       updateShots(dt);
-      if (player.riding && chase) {
-        // visuale da fuori: dietro e sopra la macchina
-        const c = car.position;
-        const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion).setY(0).normalize();
-        camera.position.set(c.x - fw.x * 7.5, c.y + 3.2, c.z - fw.z * 7.5);
-        camera.lookAt(c.x + fw.x * 2, c.y + 0.8, c.z + fw.z * 2);
-      }
+      if (player.riding && chase) chaseCamera(dt);
       if (player.riding && !isDay) {
         // il motore si sente; il clacson e le botte svegliano il palazzo
         // il motore si sente: le marmitte rifatte di più (carParts)

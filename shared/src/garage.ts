@@ -79,6 +79,9 @@ export const paintOf = (gang: { carPaint?: number }) =>
   CAR_PAINTS[gang.carPaint ?? 0] ? (gang.carPaint ?? 0) : 0;
 /** ancora com'era all'inizio: ruggine, ammaccature, portiera spaiata */
 export const isWrecked = (gang: { carPaint?: number }) => paintOf(gang) === 0;
+/** prezzi dell'officina, dalla cassa della banda: una vernice nuova, e togliere il materasso (rimetterlo è gratis) */
+export const PAINT_PRICE = 100;
+export const MATTRESS_OFF_PRICE = 50;
 /** il materasso è sul tetto (le bande salvate prima non hanno il campo: ce l'hanno) */
 export const hasMattress = (gang: { carMattress?: boolean }) => gang.carMattress !== false;
 

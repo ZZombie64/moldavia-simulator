@@ -12,7 +12,8 @@ export const BAGS = {
   // (0,44 m, il videoregistratore) ci sta ancora in sacco, borsone, carrello e zaino, quelli da 0,33 anche nel
   // sacchetto
   sacco: { w: 0.45, d: 0.32, h: 0.26 },
-  borsone: { w: 0.69, d: 0.4, h: 0.29 },
+  // il borsone un filo più piccolo ancora (Phil, 15 dicembre)
+  borsone: { w: 0.65, d: 0.38, h: 0.28 },
   sacchetto: { w: 0.34, d: 0.24, h: 0.2 },
   carrello: { w: 0.58, d: 0.37, h: 0.34 },
   zaino: { w: 0.4, d: 0.29, h: 0.31 },
