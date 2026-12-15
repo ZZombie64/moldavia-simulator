@@ -440,6 +440,11 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Chi è stato colpito** dopo 25 s si rialza e va al telefono di casa: 16 s e la milizia parte. Finché lo tieni
   sotto tiro resta con le mani in alto e non chiama. Si può spaccare il telefono (tieni E 1 s), legarlo con lo
   scotch (tieni E 2,6 s, a terra o con le mani in alto), oppure uno lo punta e un altro lo stende da dietro (E).
+- **Acquario** [proposta, dalla lista di Phil del 15 dicembre]: dove c'è (una casa su cinque, circa) si spacca con
+  una botta (tieni E 0,6 s) o con uno sparo che ci passa attraverso. Vetri in pezzi, acqua per terra, pesci sul
+  pavimento; non rende niente, fa solo rumore: la barra VICINI sale di circa 12 (meno della pistola, più di una
+  bottiglia), e sveglia e richiama come gli altri rumori. Rotto lo vedono tutti fino alla fine della notte, anche chi
+  entra dopo; di giorno è di nuovo intero. La lampada nel coperchio resta accesa.
 - **Trappole:** 3–7 per casa, in posti sorteggiati ogni notte. Quelle per topi stanno anche sul pavimento (botto e
   6 s zoppicando) o nascoste fra i soprammobili: rovistando lì vicino spesso scattano. Accovacciarsi ne evita
   meno di prima (i cocci suonano sempre), e quelle rumorose pesano di più sui vicini.
