@@ -83,6 +83,9 @@ export function createPlayer(
   let torch = true;
   /** seduto in macchina: dove sono il sedile e gli occhi, e di quanto ha girato la macchina */
   let ride: (() => { seat: THREE.Vector3; eye: THREE.Vector3; dYaw: number }) | null = null;
+  /** altezza degli occhi in macchina, attutita (rideEyeOk: già presa da quando si è seduti) */
+  let rideEyeY = 0;
+  let rideEyeOk = false;
 
   // L'app di Discord si tiene Ctrl+W e Ctrl+A: con CTRL già giù quei due tasti non arrivano, né premuti né
   // rilasciati (misurato il 13 dicembre: 0 volte su 45; S e D sempre, e anche W se era giù da prima). Da una
@@ -139,7 +142,8 @@ export function createPlayer(
       lastKey = performance.now();
       // correre o saltare rimette in piedi
       if ((code === 'ShiftLeft' || code === 'Space') && !e.repeat) latch = false;
-      if (code === 'KeyF' && !e.repeat) torch = !torch;
+      // in macchina F gira la manovella: la torcia resta com'era per quando si scende
+      if (code === 'KeyF' && !e.repeat && !ride) torch = !torch;
     },
     opts,
   );
@@ -265,6 +269,7 @@ export function createPlayer(
     /** sale (o scende, con null) dalla macchina: niente passi, si guarda intorno dal sedile */
     setRide(r: typeof ride) {
       ride = r;
+      rideEyeOk = false;
       collider.setEnabled(!r);
       latch = false;
       vy = 0;
@@ -302,11 +307,19 @@ export function createPlayer(
         world.step();
         feet.copy(r.seat);
         moving = false;
-        camera.position.copy(r.eye);
+        // gli occhi seguono la macchina in pianta subito, in altezza con un po' di ritardo: i sobbalzi delle
+        // molle e dei marciapiedi arrivano attutiti, come a un collo che li assorbe (al massimo 12 cm sotto e 4 sopra)
+        if (!rideEyeOk || Math.abs(r.eye.y - rideEyeY) > 0.6) rideEyeY = r.eye.y;
+        rideEyeY += (r.eye.y - rideEyeY) * Math.min(1, dt * 7);
+        // sotto può restare 12 cm, sopra solo 4: il tetto è vicino
+        rideEyeY = Math.max(r.eye.y - 0.12, Math.min(r.eye.y + 0.04, rideEyeY));
+        rideEyeOk = true;
+        camera.position.set(r.eye.x, rideEyeY, r.eye.z);
         camera.rotation.set(pitch, yaw, 0, 'YXZ');
         clayShared.uSpotPos.value.copy(camera.position);
         camera.getWorldDirection(clayShared.uSpotDir.value);
-        clayShared.uSpotCol.value.set(1, 0.95, 0.8).multiplyScalar(torch ? 1.2 * mods.torch : 0);
+        // in macchina la torcia si spegne da sola (F lì gira il finestrino); scesi torna com'era
+        clayShared.uSpotCol.value.set(0, 0, 0);
         return;
       }
       fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));

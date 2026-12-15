@@ -123,32 +123,33 @@ export const CAR_PARTS: CarPart[] = [
     },
     { name: 'Big engine', desc: 'A shiny 1.6, twin carburettors. It’s heavy' },
   ),
-  // ---- marmitta: terminale e tubo sotto la coda; cambia il suono e il rumore di notte
+  // ---- marmitta: terminale e tubo sotto la coda; cambia il suono e il rumore di notte. Di partenza è bucata
+  // (rumorosa e fiacca): quella di serie, nuova, è il primo acquisto
   part(
     {
       id: 'marmitta-0',
       slot: 'marmitta',
       level: 0,
-      name: 'Marmitta di serie',
-      desc: 'Un tubo nero, discreto',
+      name: 'Marmitta bucata',
+      desc: 'Rauca e tossisce: fa un gran rumore e il motore tira meno',
       price: 0,
-      look: 'serie',
-      effect: {},
+      look: 'bucata',
+      effect: { torque: 0.94, revs: -250, noise: 1.5 },
     },
-    { name: 'Stock exhaust', desc: 'A black pipe, quiet enough' },
+    { name: 'Holed exhaust', desc: 'Raspy and coughing: loud, and the engine pulls less' },
   ),
   part(
     {
       id: 'marmitta-1',
       slot: 'marmitta',
       level: 1,
-      name: 'Marmitta bucata',
-      desc: 'Rauca e tossisce. Un filo di spinta, tanto rumore',
+      name: 'Marmitta di serie',
+      desc: 'Un tubo nero nuovo, discreto: il motore torna a tirare',
       price: 300,
-      look: 'bucata',
-      effect: { torque: 1.03, noise: 1.5 },
+      look: 'serie',
+      effect: {},
     },
-    { name: 'Holed exhaust', desc: 'Raspy and coughing. A bit of push, lots of noise' },
+    { name: 'Stock exhaust', desc: 'A new black pipe, quiet enough: the engine pulls again' },
   ),
   part(
     {
@@ -236,12 +237,13 @@ export const CAR_PARTS: CarPart[] = [
       slot: 'ammortizzatori',
       level: 0,
       name: 'Ammortizzatori di serie',
-      desc: 'Morbidi: si piega, si tuffa, ondeggia',
+      desc: 'Molli e stanchi: si piega tanto, si tuffa, ondeggia',
       price: 0,
       look: 'serie',
-      effect: {},
+      // più morbide delle altre: in curva si corica e dopo una buca dondola (quanto si piega: vehicles/car.ts)
+      effect: { stiff: 0.75, antiroll: 0.5 },
     },
-    { name: 'Stock suspension', desc: 'Soft: it leans, dives and sways' },
+    { name: 'Stock suspension', desc: 'Tired and soft: it leans a lot, dives and sways' },
   ),
   part(
     {

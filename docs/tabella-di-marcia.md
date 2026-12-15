@@ -7,15 +7,16 @@ Chi comincia una tappa mette il suo nome e il ramo; chi la finisce la segna fatt
 
 ## Adesso, in parallelo
 
-| Lavoro                                                                                                           | Chi         | File suoi                                                                                 |
-| ---------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| Nuovo modello del personaggio (ramo `pupazzo-in-gioco`), **fatto**                                               | XVII e Phil | `blender/pupazzo/`, `assets/pupazzo.ts`, `characters/`                                    |
-| Garage nuovo (ramo `garage`), **fatto**                                                                          | Phil        | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
-| Auto della banda: modello, pezzi, officina ([istruzioni](auto/README.md))                                        | XVII        | `catalog/veicoli/`, `garage/workshop.ts`, `garage.ts` in `shared` e `server`              |
-| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7), ramo `auto-guida`, **fatto**            | XVII        | `vehicles/car.ts`: uno per volta                                                          |
-| Auto: scassata e materasso (`auto-scocca`); pezzi, officina, Blender (`auto-pezzi`), **fatto**                   | XVII        | `vehicles/car.ts`, `blender/berlina/` e vicini                                            |
-| Mappa nuova ([istruzioni](mappa/davide.md)): pianta **fatta**; da fare: negozi veri, roba malmessa zona per zona | Phil        | `world/city/`, `world/nav.ts`; tocca anche `npc/` e `game/mapModel.ts`                    |
-| Mappa nuova: tutti i modelli esterni ([lista](mappa/modelli.md))                                                 | XVII        | `blender/`, `catalog/citta/`                                                              |
+| Lavoro                                                                                                                                          | Chi         | File suoi                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| Nuovo modello del personaggio (ramo `pupazzo-in-gioco`), **fatto**                                                                              | XVII e Phil | `blender/pupazzo/`, `assets/pupazzo.ts`, `characters/`                                    |
+| Garage nuovo (ramo `garage`), **fatto**                                                                                                         | Phil        | `garage/`, `world/garage/`, `garage.ts` in `shared` e `server`, `catalog/citta/garage.ts` |
+| Auto della banda: modello, pezzi, officina ([istruzioni](auto/README.md))                                                                       | XVII        | `catalog/veicoli/`, `garage/workshop.ts`, `garage.ts` in `shared` e `server`              |
+| Guida più pesante e molleggiata ([istruzioni](auto/README.md), punto 7), ramo `auto-guida`, **fatto**                                           | XVII        | `vehicles/car.ts`: uno per volta                                                          |
+| Auto: scassata e materasso (`auto-scocca`); pezzi, officina, Blender (`auto-pezzi`), **fatto**                                                  | XVII        | `vehicles/car.ts`, `blender/berlina/` e vicini                                            |
+| Mappa nuova ([istruzioni](mappa/davide.md)): pianta **fatta**; da fare: negozi veri, roba malmessa zona per zona                                | Phil        | `world/city/`, `world/nav.ts`; tocca anche `npc/` e `game/mapModel.ts`                    |
+| Mappa nuova: tutti i modelli esterni ([lista](mappa/modelli.md))                                                                                | XVII        | `blender/`, `catalog/citta/`                                                              |
+| Pedoni rifatti e un paio in più, anche quelli che dormono; walkman nuovo; molle dietro e freno a mano della berlina ([lista](persone-nuove.md)) | XVII        | `blender/`, `catalog/persone/`, `catalog/oggetti/bottino.ts`                              |
 
 **Dove i due lavori si toccano.** Meglio avvisarsi prima di cambiare uno di questi:
 

@@ -139,6 +139,13 @@ più ricchi (case dei "nuovi ricchi", con allarmi e guardie). Il free roaming si
 - Pezzi da comprare che cambiano come va e si vedono: motore, marmitta, ruote, ammortizzatori, scocca (spoiler,
   minigonne…). Sul ponte c'è l'anteprima, col cofano che si apre; la marmitta cambia anche il suono.
 - Guida più pesante e molleggiata, con la scocca che si inclina un po'.
+- [deciso da Phil, 15 dicembre] Di partenza la marmitta è bucata (rumorosa e fiacca): quella di serie è il primo
+  acquisto. Le molle di serie sono più morbide e la lasciano coricare di più. Vernice nuova 100 lei, togliere il
+  materasso 50 (rimetterlo è gratis); col materasso la macchina è un filo più lenta.
+- [deciso da Phil, 15 dicembre] In macchina la torcia si spegne da sola. La torcia di partenza è fiacca, così le
+  pile comprate si sentono.
+- [proposta] Nelle borse gli oggetti hanno quasi la loro grandezza vera (un anello è piccolo, il videoregistratore
+  42 cm) e prezzi ritoccati: `size` e `value` in `shared/src/items.ts`.
 
 Com'è oggi:
 

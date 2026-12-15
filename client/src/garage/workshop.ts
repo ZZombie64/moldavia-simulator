@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {
   L,
   CAR_PAINTS,
+  MATTRESS_OFF_PRICE,
+  PAINT_PRICE,
   LIFT,
   LEVEL_SLOTS,
   carBars,
@@ -253,16 +255,22 @@ export class Workshop {
       const right =
         i === now
           ? L('<i class="have">È QUESTO</i>', '<i class="have">THIS ONE</i>')
-          : `<button class="buy" data-paint="${i}">${L('VERNICIA', 'PAINT IT')}</button>`;
+          : `<button class="buy" data-paint="${i}" ${PAINT_PRICE > this.d.money() ? 'disabled' : ''}>` +
+            `${L('VERNICIA', 'PAINT IT')} ${PAINT_PRICE} LEI</button>`;
       return (
         `<div class="card ${i === now ? 'on' : ''}">` +
         `<span class="swatch" style="background:${css}"></span><b>${name}</b>${right}</div>`
       );
     }).join('');
     const on = this.d.mattress();
+    // il materasso prende aria e la rallenta un filo: toglierlo costa, rimetterlo no
     const bed =
       `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof')}</b>` +
-      `<button class="buy" data-bed="1">${on ? L('TOGLI', 'TAKE OFF') : L('RIMETTI', 'PUT BACK')}</button></div>`;
+      (on
+        ? `<button class="buy" data-bed="1" ${MATTRESS_OFF_PRICE > this.d.money() ? 'disabled' : ''}>` +
+          `${L('TOGLI', 'TAKE OFF')} ${MATTRESS_OFF_PRICE} LEI</button>`
+        : `<button class="buy" data-bed="1">${L('RIMETTI', 'PUT BACK')}</button>`) +
+      `</div>`;
     return wreck + paints + bed;
   }
 

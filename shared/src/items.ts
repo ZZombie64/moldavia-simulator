@@ -34,6 +34,11 @@ export interface ItemDef {
   shape: string[];
   /** prezzo dal ricettatore, in lei */
   value: number;
+  /**
+   * nelle borse dell'inventario: il lato più lungo del modellino, in metri (le borse: catalog/oggetti/borse.ts).
+   * Quasi vero; le cose piccole un po' più grandi, se no la mano non le prende. Niente: 11 cm per casella
+   */
+  size?: number;
   /** oggetti grossi: solo in mano, rallentano */
   hands?: boolean;
   /** colore principale del modellino */
@@ -47,14 +52,22 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Orologio da polso',
       shape: ['X'],
-      value: 60,
+      value: 50,
+      size: 0.08,
       color: [0.75, 0.62, 0.25],
       weight: 6,
     },
     { name: 'Wristwatch' },
   ),
   anello: tl(
-    { name: "Anello d'oro", shape: ['X'], value: 120, color: [0.9, 0.72, 0.2], weight: 3 },
+    {
+      name: "Anello d'oro",
+      shape: ['X'],
+      value: 90,
+      size: 0.05,
+      color: [0.9, 0.72, 0.2],
+      weight: 3,
+    },
     { name: 'Gold ring' },
   ),
   banconote: tl(
@@ -62,6 +75,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Mazzetta di banconote',
       shape: ['X'],
       value: 90,
+      size: 0.12,
       color: [0.45, 0.6, 0.4],
       weight: 4,
     },
@@ -72,6 +86,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Calzino coi risparmi',
       shape: ['X', 'X'],
       value: 70,
+      size: 0.24,
       color: [0.6, 0.55, 0.5],
       weight: 3,
     },
@@ -81,18 +96,27 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Videocassetta',
       shape: ['XX'],
-      value: 15,
+      value: 10,
+      size: 0.19,
       color: [0.1, 0.1, 0.12],
       weight: 7,
     },
     { name: 'Videotape' },
   ),
-  walkman: { name: 'Walkman', shape: ['XX'], value: 45, color: [0.2, 0.25, 0.5], weight: 5 },
+  walkman: {
+    name: 'Walkman',
+    shape: ['XX'],
+    value: 50,
+    size: 0.14,
+    color: [0.2, 0.25, 0.5],
+    weight: 5,
+  },
   macchinaFoto: tl(
     {
       name: 'Macchina fotografica',
       shape: ['XX', 'XX'],
-      value: 110,
+      value: 90,
+      size: 0.14,
       color: [0.15, 0.15, 0.15],
       weight: 4,
     },
@@ -103,6 +127,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Bottiglia di cognac',
       shape: ['X', 'X', 'X'],
       value: 35,
+      size: 0.29,
       color: [0.55, 0.3, 0.1],
       weight: 6,
     },
@@ -113,6 +138,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Barattolo di cetriolini',
       shape: ['X', 'X'],
       value: 5,
+      size: 0.16,
       color: [0.35, 0.5, 0.2],
       weight: 6,
     },
@@ -122,7 +148,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Telefono a disco',
       shape: ['XX', 'XX'],
-      value: 40,
+      value: 35,
+      size: 0.23,
       color: [0.65, 0.15, 0.12],
       weight: 4,
     },
@@ -132,7 +159,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Vaso di cristallo',
       shape: ['.X.', 'XXX'],
-      value: 80,
+      value: 70,
+      size: 0.24,
       color: [0.75, 0.85, 0.9],
       weight: 4,
     },
@@ -142,7 +170,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Icona antica',
       shape: ['XX', 'XX', 'XX'],
-      value: 220,
+      value: 200,
+      size: 0.3,
       color: [0.8, 0.6, 0.2],
       weight: 1,
     },
@@ -152,7 +181,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Trapano',
       shape: ['XXX', 'X..'],
-      value: 55,
+      value: 60,
+      size: 0.27,
       color: [0.25, 0.4, 0.3],
       weight: 3,
     },
@@ -162,7 +192,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Radio a cassette',
       shape: ['XXX', 'XXX'],
-      value: 95,
+      value: 110,
+      size: 0.4,
       color: [0.25, 0.25, 0.28],
       weight: 4,
     },
@@ -172,7 +203,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Videoregistratore',
       shape: ['XXXX', 'XXXX'],
-      value: 160,
+      value: 180,
+      size: 0.42,
       color: [0.2, 0.2, 0.22],
       weight: 3,
     },
@@ -182,7 +214,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Servizio di piatti buono',
       shape: ['XXX', 'XX.'],
-      value: 65,
+      value: 75,
+      size: 0.3,
       color: [0.92, 0.9, 0.85],
       weight: 3,
     },
@@ -192,7 +225,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Pelliccia della nonna',
       shape: ['XXX', 'XXX', 'X.X'],
-      value: 140,
+      value: 150,
+      size: 0.42,
       color: [0.4, 0.28, 0.18],
       weight: 2,
     },
@@ -234,6 +268,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Collana di perle',
       shape: ['X'],
       value: 340,
+      size: 0.1,
       color: [0.92, 0.88, 0.8],
       weight: 0,
     },
@@ -244,6 +279,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Tubi di rame',
       shape: ['XX'],
       value: 75,
+      size: 0.36,
       color: [0.78, 0.42, 0.22],
       weight: 0,
     },
