@@ -26,6 +26,59 @@ ramo suo (`cani-investiti`):
    - I cani da guardia nelle case (`client/src/items/traps.ts`) non c'entrano: in macchina lì non si entra.
    - **Prova:** due schede, una guida e investe un randagio; l'altra lo vede volare nello stesso posto e ricadere.
 
+## Dopo i cani: la bacheca dei trofei e gli achievement (15 dicembre, da Phil)
+
+Su un ramo suo (`trofei`), quando i randagi investiti (8) sono uniti.
+
+9. **Achievement della banda, e la bacheca dei trofei nel garage.**
+   - **Uno sblocca, sbloccano tutti.** Gli achievement sono della banda, non del giocatore: stanno nella banda
+     (`GangState` in `shared/src/index.ts`, per esempio `trophies?: Record<TrophyId, number>` con l'ora in cui è
+     arrivato) e restano fra le notti. Il reset della banda li porta via? Chiedilo a Phil.
+   - **Li decide il server.** Ogni cosa da contare (`server/src/room.ts`: colpi, investimenti, arresti, vendite,
+     acquisti) la conta il server, mai il client; quando una soglia è passata manda a tutti un messaggio nuovo (per
+     esempio `{ t: 'trophy', id, by }`) e lo salva nella banda. I numeri che valgono «in una notte» si azzerano a
+     ogni notte (come `alarm`); quelli «in tutto» stanno nella banda.
+   - **Quando arriva:** a tutti, in basso a destra, un cartellino con **icona e nome** (e sotto, piccolo, chi l'ha
+     sbloccato) che entra, resta qualche secondo ed esce; un **suono** suo (sintetizzato in `client/src/audio/sfx.ts`,
+     come gli altri). Se ne arrivano due insieme, uno dopo l'altro.
+   - **La bacheca:** un modello nuovo nel garage (`client/src/assets/catalog/`, mettila dove c'è posto in
+     `client/src/world/garage/`), un pannello di sughero o una vetrinetta con le coppe. Di giorno, E guardandola: la
+     lista di tutti gli achievement, quelli presi con icona, nome, data e chi; quelli da prendere in grigio, col nome
+     e una riga su come si prendono. Sulla bacheca, per ogni achievement preso, una coppa o una medaglia che si vede.
+   - **Icone:** una per achievement, disegnata (anche a quadretti come le scritte dello Sputnik), niente marchi o icone
+     prese da altri giochi.
+   - **Testi:** nome e descrizione nelle due lingue (`L('…', '…')`). I nomi scelti da Phil sono in inglese: in italiano
+     restano uguali, la descrizione si traduce.
+
+   **Quelli decisi da Phil:**
+
+   | Nome                                     | Come si prende                                                               |
+   | ---------------------------------------- | ---------------------------------------------------------------------------- |
+   | «Grandma I need to sell your television» | rubare il televisore in una casa dove abita la nonna                         |
+   | «Grandpa will be back in 30 seconds»     | uccidere il nonno con la doppietta                                           |
+   | «What happen to dog man?»                | sparare a 10 cani (randagi o da guardia, in tutto)                           |
+   | «See the shoes, now see the money»       | comprare un paio di scarpe al negozio di vestiti                             |
+   | lancio della nonna (nome da proporre)    | il Forte lancia la nonna da un balcone                                       |
+   | Sputnik (nome da proporre)               | comprare qualcosa allo Sputnik                                               |
+   | vestiti (nome da proporre)               | comprare un vestito qualsiasi da Franciscu                                   |
+   | pirata della strada (nome da proporre)   | investire almeno 10 persone (in tutto)                                       |
+   | «uno scappa» (nome da proporre)          | chiudere una notte con un solo membro che scappa e almeno un altro arrestato |
+   | soldi in una notte (nomi da proporre)    | tre gradini, per esempio 1000, 5000 e 10000 lei portati a casa in una notte  |
+   | acquario (nome da proporre)              | spaccare un acquario in una casa (vedi il lavoro 7)                          |
+
+   **Proposti da Claude [proposta, da far vedere a Phil]:**
+
+   | Nome                      | Come si prende                                                                 |
+   | ------------------------- | ------------------------------------------------------------------------------ |
+   | «Primo colpo»             | la prima notte che si porta a casa qualcosa                                    |
+   | «Pieno come un uovo»      | tutti e cinque nella berlina insieme                                           |
+   | «Nessuno ha visto niente» | chiudere una notte con almeno 500 lei rubati senza che l'allarme arrivi a metà |
+   | «Mixtape di quartiere»    | mettere una cassetta vostra nell'autoradio                                     |
+   | «Termosifone in spalla»   | rubare un termosifone (quando fred li ha fatti)                                |
+   | «Cliente affezionato»     | vendere 50 oggetti allo Zio Tolea (in tutto)                                   |
+   - **Prova:** due schede; una fa la cosa, tutte e due vedono il cartellino e sentono il suono nello stesso momento;
+     la bacheca lo mostra a tutti e due, anche dopo aver ricaricato la pagina.
+
 ## Fatto il 15 dicembre: Sputnik, vodka, controller, hardbass e acquario (15 dicembre, da Phil)
 
 La mappa nuova è fatta e unita in `main`. Prima il minimarket, sulla tua pull request 21 (ramo
