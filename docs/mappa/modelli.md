@@ -74,6 +74,18 @@ Per vederlo nella galleria basta mettere il `.glb` al suo posto e scrivere **una
 | B   | Asilo con finestre murate             | `asilo-abbandonato` | 20×12×7                         | —                                           |
 | B   | Scheletro del cantiere                | `cantiere`          | 30×14×10                        | —                                           |
 | B   | Gru ferma                             | `gru`               | h 30                            | —                                           |
+| B   | Lo Sputnik, il minimarket ↻           | `sputnik`           | 14×8, h 5,2                     | aperto (giorno), chiuso (notte)             |
+
+**Lo Sputnik** [richiesta di Davide, 16 dicembre] è il minimarket sul viale dove si entra davvero (cassiere Filipp
+Rotonov, vedi _Persone_). Oggi il guscio è fatto di scatole in codice (`world/city/market.ts`), coi pezzi nel catalogo
+`negozi`: `insegna-sputnik`, `vetrina-negozio`, `porta-sputnik`, `ringhiera-rossa`, `banco-frigo`,
+`scaffale-alimentari`, `cassa-bilancia`, `plafoniera`, `aiuola-sassi`. Va rifatto più bello, guscio e pezzi
+(questi coi loro id). Da tenere com'è: l'aspetto di un negozio di paese (lamiera grigia ondulata, fascia blu in alto
+con la falda inclinata, pilastri blu agli angoli, tre vetrine coi cartelloni, porta azzurra a destra con l'insegna
+rossa «СПУТНИК», ringhiera rossa a zig-zag; dentro muri bianchi, piastrelle cotto, scaffali rossi pieni, banchi frigo);
+le misure (14×8, facciata arretrata di 1,4, pavimento rialzato di 30 cm con gradino e due scalini); la porta e la cassa
+dove sono (`MARKET_CASHIER` in `shared/src/market.ts`); i muri che non si attraversano; e la versione **chiusa** per
+la notte (porta sbarrata, luci spente, senza Filipp).
 
 Le torri e i palazzi li genera il codice (`world/city/building.ts`): non servono modelli interi, solo i pezzi da appendere.
 
