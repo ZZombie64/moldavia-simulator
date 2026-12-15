@@ -46,6 +46,19 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
     collo, borsello, guanti. Oggi se ne porta uno solo: se ne servono di più insieme, va diviso `extra` in più
     posti (testa, collo, mani), con Phil o il suo Claude perché tocca il codice;
   - prezzi nuovi in `OUTFIT`, i vestiti più belli cari, da far decidere a Phil.
+- [ ] **Termosifoni da rubare** [deciso da Phil, 15 dicembre]: nelle case i termosifoni di ghisa si possono staccare
+      con la **chiave a tubo** (l'attrezzo `chiave` in `shared/src/gear.ts`, «giratubi», quello che oggi smonta i tubi di
+      rame) e portare via come **bottino pesante, come il televisore**: si tiene con due mani, pesa, rallenta.
+  - **Modello** in Blender, come gli altri (`docs/assets.md`): termosifone a elementi di ghisa, verniciato bianco o
+    crema un po' scrostato, coi due raccordi dei tubi; la versione **attaccata al muro** sotto la finestra e quella
+    **staccata** da portare via (in mano, nelle borse no).
+  - **Negli appartamenti**: uno o due per casa sotto le finestre (`world/apartments/furnish.ts`), deterministici come
+    il resto del bottino (`rollApartment` in `shared`, niente `Math.random`).
+  - **Come oggetto da rubare**: un tipo nuovo in `shared/src/items.ts` sul modello di `televisore` (`hands: true`,
+    `weight` alto, valore da far decidere a Phil); per staccarlo serve la chiave a tubo alla cintura (o l'autista,
+    come per i tubi di rame: guarda `tubi` in `SECRETS`, `gear.ts`), qualche secondo e un po' di rumore. Il peso e la
+    presa a due mani come il televisore: `MASS` in `client/src/items/grab.ts`, `client/src/items/loot.ts`.
+  - Lo Zio Tolea lo deve comprare. Prova con due schede: uno lo stacca, l'altro lo vede sparire dal muro e in mano.
 
 ## Cosa non si deve rompere
 
