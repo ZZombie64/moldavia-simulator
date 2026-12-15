@@ -132,6 +132,14 @@ cassa **Filipp Rotonov**. Si compra di giorno, coi soldi della cassa della banda
 lei, acquamelone 10 lei**. Di notte è chiuso. Oggi la roba comprata resta nella spesa di ognuno (`pantry` nella banda) e
 non fa niente.
 
+**Com'è fatto** [richiesta di Davide, 15 dicembre, dalle foto di un negozio di paese]: padiglione basso di lamiera
+grigia ondulata con la fascia blu in alto (con la falda inclinata) e i pilastri blu agli angoli; tre vetrine coi
+cartelloni dipinti («ПРОДУКТЫ», salumi, gelati col pinguino); la porta azzurra a destra fra due pannelli bianchi,
+con l'insegna rossa «СПУТНИК»; pavimento rialzato di 30 cm, gradino lungo la facciata con la ringhiera rossa e due
+scalini davanti alla porta; un'aiuola di sassi imbiancati. Dentro: muri bianchi, piastrelle color cotto, plafoniere,
+banchi frigo col vetro e lo zoccolo rosso, scaffali rossi pieni lungo i muri, la cassa bianca con la bilancia a destra
+di chi entra.
+
 **A cosa serve la spesa** [proposta di Davide, da far decidere a Phil prima di scrivere il codice]: si porta con sé
 come un attrezzo (uno slot dell'inventario), e si usa di notte.
 

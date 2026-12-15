@@ -249,14 +249,22 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 ## Negozi (`catalog/negozi/negozi.ts`)
 
-Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): il guscio si costruisce come i palazzi, dentro e fuori
-usa `bancone-negozio`, `scaffalatura`, `frigo`, `cassetta-frutta`, `lampada-soffitto`, `gabbia-angurie`,
-`panchina`, `bicicletta`, `cassonetto` e `persona` (il cassiere). Un modello del padiglione e uno del cassiere,
-quando ci saranno, prendono il loro posto.
+Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): il guscio (muri di lamiera, fascia blu, gradino e
+scalini) si costruisce come i palazzi; tutto il resto viene da `catalog/negozi/negozi.ts`, più `frigo`,
+`cassetta-frutta`, `gabbia-angurie`, `bicicletta`, `cassonetto` e `persona` (il cassiere). Le scritte sono in
+cirillico, a quadretti.
 
-| Asset                                                                 | id                | Stato |
-| --------------------------------------------------------------------- | ----------------- | ----- |
-| Insegna dello Sputnik: lettere rosse accese e il satellite, sul tetto | `insegna-sputnik` | 🆕    |
+| Asset                                                                    | id                    | Stato |
+| ------------------------------------------------------------------------ | --------------------- | ----- |
+| Insegna dello Sputnik: tabella rossa sopra la porta, «СПУТНИК» in bianco | `insegna-sputnik`     | 🆕    |
+| Vetrina col cartellone dipinto (carne, prodotti, gelati)                 | `vetrina-negozio`     | 🆕    |
+| Porta del negozio: anta azzurra spalancata, pannelli bianchi, sopraluce  | `porta-sputnik`       | 🆕    |
+| Ringhiera di tubo rosso a zig-zag (variante: lunghezza in metri)         | `ringhiera-rossa`     | 🆕    |
+| Banco frigo col vetro curvo e lo zoccolo rosso                           | `banco-frigo`         | 🆕    |
+| Scaffale a muro rosso pieno di merce                                     | `scaffale-alimentari` | 🆕    |
+| Bancone bianco della cassa, con bilancia e registratore                  | `cassa-bilancia`      | 🆕    |
+| Plafoniera quadrata accesa                                               | `plafoniera`          | 🆕    |
+| Aiuola bordata di sassi imbiancati, con due vasi                         | `aiuola-sassi`        | 🆕    |
 
 ## Palazzo
 

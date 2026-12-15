@@ -15,7 +15,7 @@ import type { Vec3 } from './index';
 export const MARKET_ID = 'sputnik';
 export const MARKET = { x: -103, z: 8, w: 14, d: 8 } as const;
 /** dove sta il cassiere, dietro il bancone: lì si guarda per comprare */
-export const MARKET_CASHIER: Vec3 = [MARKET.x + 4.6, 0, MARKET.z - 1.1];
+export const MARKET_CASHIER: Vec3 = [MARKET.x - 4.6, 0, MARKET.z - 1.1];
 /** fino a che distanza dal cassiere si compra (il server lo controlla) */
 export const MARKET_REACH = 4;
 export const nearCashier = (p: Vec3) =>

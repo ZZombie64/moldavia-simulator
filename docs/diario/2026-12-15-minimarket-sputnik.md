@@ -22,3 +22,33 @@
   entra a piedi, la scritta del cassiere, un acquamelone comprato (cassa da 100 a 90), spesa salvata; di notte «chiuso»
   sia a schermo sia dal server; due schede con lo stesso negozio, cassa e spesa; niente errori in console.
 - **Non provato:** dentro Discord.
+
+## Il nuovo aspetto, dalle foto (15 dicembre, dopo)
+
+- **Cosa cambia per chi gioca:** lo Sputnik ora ha l'aspetto delle foto che mi ha mandato Davide: un negozio di paese.
+  - **Fuori:** lamiera grigia, fascia blu con la falda, pilastri blu; tre vetrine coi cartelloni «ПРОДУКТЫ»; la porta
+    azzurra a destra con l'insegna rossa «СПУТНИК»; il gradino con la ringhiera rossa, due scalini, l'aiuola di sassi.
+  - **Dentro:** muri bianchi, piastrelle cotto, plafoniere, tre banchi frigo rossi col vetro, scaffali rossi pieni,
+    la cassa bianca con la bilancia.
+- **Come:** in `catalog/negozi/negozi.ts` ci sono i modelli nuovi:
+  - `vetrina-negozio`, `porta-sputnik`, `ringhiera-rossa`, `banco-frigo`, `scaffale-alimentari`, `cassa-bilancia`,
+    `plafoniera`, `aiuola-sassi`;
+  - `insegna-sputnik` rifatta: niente più satellite sul tetto, la tabella rossa sopra la porta;
+  - lettere cirilliche 5 × 7.
+
+  In `world/city/market.ts` c'è il guscio nuovo: facciata arretrata di 1,4 m, così gradino e scalini restano dentro la
+  pianta, e pavimento a 30 cm (scalini da 10 cm: il giocatore sale da solo fino a 25).
+
+  Porta e cassa sono passate dall'altra parte, come nelle foto: nel mondo -x è a destra di chi guarda il negozio dalla
+  strada. Per questo cambiano anche `MARKET_CASHIER` in `shared/src/market.ts` (x − 4,6 invece di + 4,6) e
+  `"porta": -2.4` in `pianta.json`.
+
+- **Provato:**
+  - il negozio guardato dalla strada e da dentro;
+  - entrando a piedi dagli scalini l'altezza fa 0 → 0,1 → 0,3 m;
+  - davanti alla cassa compare «E · Filipp Rotonov…»;
+  - il server accetta la distanza dal cassiere: senza soldi risponde «Not enough money», non che sei lontano;
+  - nessun errore;
+  - passano `pianta-citta.mjs` («nessun problema»), `typecheck` e `build`.
+- **Non provato:** dentro Discord. Una compera vera dopo il cambio non l'ho fatta: il server l'ha già controllata con
+  la risposta sui soldi.
