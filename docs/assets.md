@@ -332,8 +332,8 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
-Pelliccia della nonna, samovar e walkman (con le cuffie e il filo) sono fatti in Blender (`blender/bottino-pelliccia/`,
-`blender/bottino-samovar/`, `blender/bottino-walkman/`).
+Pelliccia della nonna, samovar, walkman (con le cuffie e il filo) e termosifone di ghisa sono fatti in Blender
+(`blender/bottino-<tipo>/`). Il termosifone sta sotto le finestre, sopra `attacchi-termosifone` (i tubi nel muro).
 Bottiglia di vodka, `bottino-vodka`: alta come il cognac (29 cm), vetro chiaro, tappo rosso, etichetta bianca senza
 marchi. Il vetro è plastilina chiara e non lo strato `glass`, che stampato in casa verrebbe scuro. 🆕
 

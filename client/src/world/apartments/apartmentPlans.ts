@@ -11,7 +11,8 @@ import { famiglia, kommunalka, officina, trenino, trilocale } from './apartmentP
 // (plan.ts). Chi ne cambia una lancia `npm run piante`.
 
 export type Face = 'u+' | 'u-' | 'v+' | 'v-';
-export type SpotKind = 'tv' | 'carpet' | 'surface' | 'floor';
+/** termosifone: sotto le finestre, ce lo mette apartment.ts */
+export type SpotKind = 'tv' | 'carpet' | 'surface' | 'floor' | 'termosifone';
 export type P2 = readonly [number, number];
 
 /** Un tramezzo: corre lungo `axis` alla coordinata `at`, da `a` a `b`, con le aperture centrate in `gaps`. */

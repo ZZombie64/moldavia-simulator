@@ -174,6 +174,8 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
         C([0.85, 0.5, 0.28], [0.02, 0.058, 0.016], [0.016, 0.3, 0.016], [0, 0, Math.PI / 2]),
         B([0.3, 0.3, 0.3], [-0.06, 0.04, 0.006], [0.02, 0.075, 0.12]),
       ];
+    case 'termosifone':
+      return [];
     case 'televisore':
       return [
         B(c, [0, 0.26, 0], [0.62, 0.5, 0.5]),
@@ -201,7 +203,7 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
 }
 
 /** gli oggetti rifatti in Blender: il loro caso in `parts` resta, ma non si usa più */
-const BLENDER = new Set<ItemKind>(['pelliccia', 'samovar', 'walkman']);
+const BLENDER = new Set<ItemKind>(['pelliccia', 'samovar', 'walkman', 'termosifone']);
 
 export const BOTTINO = defineAssets(
   (Object.keys(ITEMS) as ItemKind[]).map((kind) => ({

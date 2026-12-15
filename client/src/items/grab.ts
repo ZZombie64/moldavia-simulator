@@ -10,7 +10,7 @@ import { makeItemModel } from './itemModels';
 // Solo il client di chi trascina lo simula; quando si ferma, il server riceve la posizione (drop).
 
 /** massa in kg dei pezzi grossi; gli altri pesano quanto il loro ingombro */
-const MASS: Partial<Record<ItemKind, number>> = { televisore: 22, tappeto: 14 };
+const MASS: Partial<Record<ItemKind, number>> = { televisore: 22, tappeto: 14, termosifone: 30 };
 
 interface Body {
   id: string;

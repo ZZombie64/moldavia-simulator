@@ -27,7 +27,8 @@ export type ItemKind =
   | 'cetriolini'
   | 'samovar'
   | 'collana'
-  | 'rame';
+  | 'rame'
+  | 'termosifone';
 
 export interface ItemDef {
   name: string;
@@ -299,6 +300,19 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Copper pipes' },
   ),
+  // sotto le finestre di ogni casa (rollApartment ne tira due, il client ne mostra quanti ci stanno): ghisa da
+  // rottamaio, pesante, solo a braccia [proposta]
+  termosifone: tl(
+    {
+      name: 'Termosifone di ghisa',
+      shape: ['XXX', 'XXX'],
+      value: 85,
+      hands: true,
+      color: [0.88, 0.85, 0.75],
+      weight: 0,
+    },
+    { name: 'Cast-iron radiator' },
+  ),
 };
 
 /** quelli che si trovano in giro per casa */
@@ -436,6 +450,8 @@ export const apartmentId = (building: number, floor: number, side: number) =>
 export const buildingOf = (apt: string) => Number(/^a(\d+)-/.exec(apt)?.[1] ?? -1);
 
 const MAX_ITEMS = 7;
+/** termosifoni per casa, al massimo (quanti posti sotto le finestre ci sono lo sa la pianta) */
+const RADIATORS = 2;
 
 /**
  * Il seme della notte: cambia ogni notte e porta con sé il grado della banda (0..7), così client e
@@ -520,6 +536,9 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
       spot: i,
       drawer: Math.floor(rd() * 1000),
     });
+  // i termosifoni sotto le finestre: due per casa, sempre (il client mette solo quelli che ci stanno)
+  for (let i = 0; i < RADIATORS; i++)
+    items.push({ id: `${aptId}:${items.length}`, kind: 'termosifone', spot: i });
   return {
     lock,
     items,
