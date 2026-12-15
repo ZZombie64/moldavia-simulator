@@ -151,6 +151,27 @@ export function createMoped(
   // il pupazzo di Fred seduto, per gli altri (io sono la videocamera)
   let riderPuppet: THREE.Object3D | null = null;
   let riderLook: string | undefined;
+  /** con la visuale da fuori mi vedo seduto anche io */
+  let showSelf = false;
+  let lastPlayers: PlayerState[] = [];
+  /** il pupazzo seduto di chi guida (io solo con la visuale da fuori) */
+  const dressRider = () => {
+    const p =
+      rider && (rider !== selfId || showSelf) ? lastPlayers.find((x) => x.id === rider) : undefined;
+    const look = p ? `${p.role}:${JSON.stringify(p.outfit ?? null)}` : undefined;
+    if (look === riderLook) return;
+    riderLook = look;
+    riderPuppet?.removeFromParent();
+    riderPuppet = null;
+    if (!p) return;
+    const { group } = makeSeatedPuppet(p.role ?? null, p.outfit);
+    group.scale.setScalar(0.8);
+    // sedere del pupazzo a mezzo metro: sulla sella, le mani verso il manubrio
+    group.position.set(MOPED.seat[0] + MOPED.axle, MOPED.seat[1] - 0.5 * 0.8, 0);
+    group.rotation.y = -Math.PI / 2;
+    pitchG.add(group);
+    riderPuppet = group;
+  };
 
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const left = () => new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -436,6 +457,11 @@ export function createMoped(
     get crashes() {
       return crashes;
     },
+    /** visuale da fuori (V): il mio pupazzo seduto si vede */
+    set showSelf(on: boolean) {
+      showSelf = on;
+      dressRider();
+    },
     /** i tasti arrivano al motorino solo quando ci sei sopra e non hai menu aperti */
     set controls(on: boolean) {
       controls = on;
@@ -479,23 +505,8 @@ export function createMoped(
         fallen = false;
         lean = pitch = 0;
       }
-      // il pupazzo di chi guida (non io)
-      const p = rider && rider !== selfId ? players.find((x) => x.id === rider) : undefined;
-      const look = p ? `${p.role}:${JSON.stringify(p.outfit ?? null)}` : undefined;
-      if (look !== riderLook) {
-        riderLook = look;
-        riderPuppet?.removeFromParent();
-        riderPuppet = null;
-        if (p) {
-          const { group } = makeSeatedPuppet(p.role ?? null, p.outfit);
-          group.scale.setScalar(0.8);
-          // sedere del pupazzo a mezzo metro: sulla sella, le mani verso il manubrio
-          group.position.set(MOPED.seat[0] + MOPED.axle, MOPED.seat[1] - 0.5 * 0.8, 0);
-          group.rotation.y = -Math.PI / 2;
-          pitchG.add(group);
-          riderPuppet = group;
-        }
-      }
+      lastPlayers = players;
+      dressRider();
     },
     /** prima del passo di fisica: guida (se tocca a me) o segui gli snapshot */
     preStep(dt: number, onThrow?: (push: THREE.Vector3) => void) {
