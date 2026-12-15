@@ -186,7 +186,10 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   di ogni ruota che lavorano, e gli altri giocatori le vedono muoversi (viaggiano con la posizione).
 - **Finestrini a manovella:** ognuno abbassa il suo tenendo F (si gira la manovella, piano) o con la rotella.
   Gli altri vedono il vetro scendere. Con i finestrini aperti la radio si sente di più da fuori.
-- **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica, chiacchiere,
+- **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica,
+  «Semințe pe asfalt» («semi sull'asfalto»): un hardbass moldavo originale a 150 battute, cassa dritta, basso in
+  levare, synth stridulo e la banda che grida senza parole, strumentale, 1 minuto e 42; al posto delle chiacchiere
+  di «Vorbe» [proposta, lista di Phil del 15 dicembre];
   «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]; e
   «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano; si chiamava «Nessuno al terzo piano»): un rock malinconico originale col sapore di fine
   anni Ottanta, strumentale, 2 minuti e 40 [proposta]),

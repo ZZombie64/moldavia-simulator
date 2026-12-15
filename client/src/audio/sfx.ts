@@ -2,6 +2,7 @@
 // Grilli d'estate, passi, grimaldello, porte, sacchetti, il bip della videocamera.
 
 import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
+import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -880,7 +881,8 @@ export function speaker(el: HTMLAudioElement) {
 /**
  * Autoradio della macchina: cinque stazioni sintetizzate, col fruscio fra l'una e l'altra.
  * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
- * veloce col tremolo), 3 uno che parla (sillabe di rumore filtrate come una voce, ogni tanto un jingle).
+ * veloce col tremolo), 3 una canzone hardbass, «Semințe pe asfalt»: sta in hardbass.ts, a tempo per tutti
+ * (fino al 15 dicembre era uno che parlava).
  * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
  * 5 un'altra canzone intera, «They Killed Gramma Over Her Television»: sta in ballad.ts, a tempo per tutti anche lei.
  * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
@@ -894,6 +896,8 @@ export function createRadio() {
   let switchedAt = 0;
   /** la canzone della stazione 5, viva solo mentre è accesa */
   let ballad: ReturnType<typeof createBallad> | null = null;
+  /** la canzone della stazione 3, viva solo mentre è accesa */
+  let hardbass: ReturnType<typeof createHardbass> | null = null;
   // scale e frasi: la melodia cambia un po' a ogni giro
   const MINOR = [0, 2, 3, 5, 7, 8, 10, 12];
   const HARM = [0, 1, 4, 5, 7, 8, 10, 12]; // modo "orientale" della musica popolare
@@ -1099,20 +1103,8 @@ export function createRadio() {
       return beat;
     }
     if (station === 3) {
-      // uno che parla: sillabe di rumore con le formanti, pause fra le frasi, jingle ogni tanto
-      const beat = 0.11;
-      const word = s % 40;
-      if (word < 30 && Math.random() < 0.85) {
-        const f1 = 400 + Math.random() * 500,
-          f2 = 1100 + Math.random() * 1300;
-        noise(nodes!.bus, t, beat * 0.9, f1, 6, 0.5);
-        noise(nodes!.bus, t, beat * 0.8, f2, 8, 0.3);
-        tone(nodes!.bus, t, beat * 0.9, 120 + Math.random() * 30, 105, 0.05, 'sawtooth');
-      }
-      if (s % 400 === 380)
-        for (let i = 0; i < 4; i++)
-          note(t + i * 0.15, hz(523, [0, 4, 7, 12][i]!), 0.2, 0.1, 'square');
-      return beat;
+      hardbass!.play(s % HARDBASS_STEPS, t);
+      return HARDBASS_BEAT;
     }
     if (station === 4) {
       const at = s % HORA_STEPS;
@@ -1156,6 +1148,7 @@ export function createRadio() {
   };
   /** le stazioni con una canzone vera: quanto dura un passo e quanti ne ha un giro */
   const SONGS: Record<number, { beat: number; steps: number }> = {
+    3: { beat: HARDBASS_BEAT, steps: HARDBASS_STEPS },
     4: { beat: HORA_BEAT, steps: HORA_STEPS },
     5: { beat: BALLAD_BEAT, steps: BALLAD_STEPS },
   };
@@ -1204,6 +1197,8 @@ export function createRadio() {
         switchedAt = t;
         ballad?.stop();
         ballad = st === 5 ? createBallad(ctx, n.bus) : null;
+        hardbass?.stop();
+        hardbass = st === 3 ? createHardbass(ctx, n.bus) : null;
         step = 0;
         align(t + 0.35);
         clearTimeout(timer);
@@ -1229,6 +1224,8 @@ export function createRadio() {
       station = 0;
       ballad?.stop();
       ballad = null;
+      hardbass?.stop();
+      hardbass = null;
       nodes?.out.disconnect();
       nodes = null;
     },
