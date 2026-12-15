@@ -252,15 +252,15 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 ## Negozi (`catalog/negozi/negozi.ts`)
 
-Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): il guscio (muri di lamiera, fascia blu, gradino e
-scalini) si costruisce come i palazzi; tutto il resto viene da `catalog/negozi/negozi.ts`, più `frigo`,
-`cassetta-frutta`, `gabbia-angurie`, `bicicletta`, `cassonetto` e `filipp-rotonov` (il cassiere). Le scritte sono in
-cirillico, a quadretti.
+Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): guscio e pezzi sono fatti in Blender (`blender/<id>/`,
+script in `blender/sputnik/sputnik.py`); la merce di scaffali e banchi la mette il codice. In più `frigo`,
+`cassetta-frutta`, `gabbia-angurie`, `bicicletta`, `cassonetto` e `filipp-rotonov` (il cassiere). Scritte in cirillico.
 
 | Asset                                                                    | id                    | Stato |
 | ------------------------------------------------------------------------ | --------------------- | ----- |
+| Lo Sputnik: guscio di lamiera (fuori), dentro, chiuso di notte           | `sputnik`             | 🆕    |
 | Insegna dello Sputnik: tabella rossa sopra la porta, «СПУТНИК» in bianco | `insegna-sputnik`     | 🆕    |
-| Vetrina col cartellone dipinto (carne, prodotti, gelati)                 | `vetrina-negozio`     | 🆕    |
+| Vetrina col cartellone dipinto (carne, prodotti, gelati)                 | `vetrina-sputnik`     | 🆕    |
 | Porta del negozio: anta azzurra spalancata, pannelli bianchi, sopraluce  | `porta-sputnik`       | 🆕    |
 | Ringhiera di tubo rosso a zig-zag (variante: lunghezza in metri)         | `ringhiera-rossa`     | 🆕    |
 | Banco frigo col vetro curvo e lo zoccolo rosso                           | `banco-frigo`         | 🆕    |
@@ -351,8 +351,8 @@ Guardano verso -z (`front: '-z'`), origine ai piedi.
 Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
-Pelliccia della nonna, samovar e walkman (con le cuffie e il filo) sono fatti in Blender (`blender/bottino-pelliccia/`,
-`blender/bottino-samovar/`, `blender/bottino-walkman/`).
+Pelliccia della nonna, samovar, walkman (con le cuffie e il filo) e termosifone di ghisa sono fatti in Blender
+(`blender/bottino-<tipo>/`). Il termosifone sta sotto le finestre, sopra `attacchi-termosifone` (i tubi nel muro).
 Bottiglia di vodka, `bottino-vodka`: alta come il cognac (29 cm), vetro chiaro, tappo rosso, etichetta bianca senza
 marchi. Il vetro è plastilina chiara e non lo strato `glass`, che stampato in casa verrebbe scuro. 🆕
 

@@ -6,6 +6,8 @@
   cassiere dello Sputnik, da rifare meglio in Blender con un id suo (`filipp-rotonov`): capelli castani lunghi e lisci
   con la riga in mezzo, barba sfatta e sbaffi neri, maglia scura unta, grembiule bianco sporco di grasso e sugo, mani
   nere. Oggi è la variante `capellone` di `persona`.
+- Fra gli **Edifici** della stessa lista, lo Sputnik (`sputnik`, ↻): guscio e pezzi del catalogo `negozi` da rifare
+  più belli, tenendo l'aspetto, le misure, la porta e la cassa dove sono, i muri solidi e la versione chiusa di notte.
 
 ## Parti di altri toccate
 

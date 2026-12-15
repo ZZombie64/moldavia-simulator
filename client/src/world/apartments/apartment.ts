@@ -399,6 +399,35 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   taken.push(footprint('telefono-muro', plan.phone.at[0], plan.phone.at[1], plan.phone.face!));
   if (bu !== null)
     taken.push({ u0: bu - 0.75, u1: bu + 0.75, v0: V1 - 1.1, v1: V1, y0: 0, y1: 2.2 });
+  // i termosifoni di ghisa sotto le finestre (non sotto la portafinestra, né dove c'è già un mobile): sono
+  // roba da rubare (termosifone in shared/items.ts), qui solo il posto e gli attacchi al muro
+  const radiators: (readonly [number, number, Face])[] = [
+    ...plan.windows.front.filter((wu) => wu !== bu).map((wu) => [wu, V1 - 0.16, 'v-'] as const),
+    ...plan.windows.back.map((wu) => [wu, V0 + 0.16, 'v+'] as const),
+  ];
+  for (const [u, v, face] of radiators) {
+    const t: Taken = { u0: u - 0.48, u1: u + 0.48, v0: v - 0.12, v1: v + 0.12, y0: 0, y1: 0.8 };
+    const busy = taken.some(
+      (x) =>
+        !x.wall &&
+        t.u0 < x.u1 &&
+        t.u1 > x.u0 &&
+        t.v0 < x.v1 &&
+        t.v1 > x.v0 &&
+        t.y0 < x.y1 &&
+        t.y1 > x.y0,
+    );
+    if (busy) continue;
+    taken.push(t);
+    const wall = face === 'v-' ? V1 - 0.02 : V0 + 0.02;
+    put('attacchi-termosifone', u, wall, face);
+    spots.push({
+      pos: new THREE.Vector3(X(u), y, Z(v)),
+      kind: 'termosifone',
+      yaw: yawOf(face) + Math.PI / 2,
+    });
+  }
+
   furnishMore({
     plan,
     taken,

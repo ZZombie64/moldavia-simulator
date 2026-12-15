@@ -8,6 +8,25 @@ const FABRIC: RGB = [0.45, 0.2, 0.18];
 const CHAIN = 0.012;
 
 export const CASA = defineAssets([
+  {
+    id: 'attacchi-termosifone',
+    name: 'Attacchi del termosifone: i due tubi che escono dal muro, con le valvole (restano quando lo rubano)',
+    cat: 'soggiorno',
+    build(k) {
+      // origine a terra sul muro, davanti (+x) la stanza; i tubi ai due capi del termosifone (lungo 0,85)
+      const PIPE: [number, number, number] = [0.85, 0.82, 0.74];
+      for (const [z, y] of [
+        [-0.47, 0.62],
+        [0.47, 0.14],
+      ] as const) {
+        k.cyl(0.05, y, z, 0.016, 0.1, PIPE, { rot: [0, 0, Math.PI / 2] });
+        k.cyl(0.1, y, z, 0.024, 0.03, [0.6, 0.55, 0.4], { rot: [0, 0, Math.PI / 2] }); // raccordo
+        k.cyl(0.03, y / 2, z, 0.014, y, PIPE); // giù fino al pavimento, lungo il muro
+      }
+      k.cyl(0.1, 0.62, -0.47, 0.035, 0.012, [0.7, 0.12, 0.1], { rot: [0, 0, 0] }); // il volantino rosso
+      for (const z of [-0.3, 0.3]) k.box(0.02, 0.66, z, 0.04, 0.03, 0.04, [0.4, 0.4, 0.42]); // staffe
+    },
+  },
   // ---------------- soggiorno ----------------
   {
     id: 'parete-attrezzata',

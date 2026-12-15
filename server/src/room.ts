@@ -30,6 +30,7 @@ import {
   inBase,
   itemKindOf,
   isOutfit,
+  canUnbolt,
   fullOutfit,
   NO_OUTFIT,
   itemOf,
@@ -463,6 +464,14 @@ export class Room {
     // dentro un cassetto: prima qualcuno deve aver frugato in un mobile di quella casa (quale mobile lo sa il
     // client, che sa com'è arredata)
     if (!s && it.drawer !== undefined && !this.world.opened.some((k) => k.startsWith(`${apt}:m`)))
+      return;
+    // il termosifone ancora attaccato al muro: si stacca solo con la chiave a tubo (o da autista)
+    const who = this.clients.get(userId);
+    if (
+      !s &&
+      it.kind === 'termosifone' &&
+      (!who || !canUnbolt(who.state.role ?? null, gearOf(this.gang, userId)))
+    )
       return;
     // si prende solo ciò che è a terra, nel baule aperto (da vicino), o ancora al suo posto in un
     // appartamento aperto

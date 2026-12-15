@@ -366,6 +366,119 @@ def navi_back(j):
     weights_from(c, j)
 
 
+def falde_cappotto(coat):
+    """Le falde del cappotto lungo: due pannelli, uno per gamba, dai fianchi fin sotto il ginocchio. Ognuno segue la
+    sua coscia (pesi: fianchi in alto, coscia in basso), così camminando non ci passano attraverso; dietro, fra i
+    due, resta lo spacco. Un oggetto a parte (Giacca_Cappotto_falde): il gioco lo mostra col cappotto."""
+    me = bpy.data.meshes.new('Giacca_Cappotto_falde')
+    verts, faces, cols, wts = [], [], [], []
+    base = JACKET_BASE
+    dark = tuple(c * 0.72 for c in base)
+    rings = [0.9, 0.82, 0.72, 0.62, 0.52, 0.43, 0.36]
+    seg = 18
+    for s, side in ((1, 'L'), (-1, 'R')):
+        cx = s * 0.135
+        # lo spacco: niente pannello nel quarto fra il dentro e il dietro (dietro = +Y)
+        gap_mid = math.atan2(0.9, -s * 0.45)
+        a0 = gap_mid
+        a1 = gap_mid + 2 * math.pi
+        first = len(verts)
+        for ri, z in enumerate(rings):
+            t = (0.9 - z) / 0.54
+            bulge = (0.08, 0.055, 0.03)[ri] if ri < 3 else 0.0
+            rx = 0.175 + 0.02 * t + bulge
+            ry = 0.17 + 0.025 * t + bulge
+            for j in range(seg + 1):
+                a = a0 + (a1 - a0) * j / seg
+                verts.append((cx + rx * math.cos(a) + (-s * 0.02 if ri == 0 else 0), (0.035 if ri < 2 else 0.015) + ry * math.sin(a), z))
+                w_leg = max(0.0, min(1.0, (0.84 - z) / 0.22))
+                wts.append((side, w_leg))
+        for ri in range(len(rings) - 1):
+            for j in range(seg):
+                # lo spacco dietro, dalla metà della coscia in giù
+                if rings[ri + 1] < 0.6 and (j == 0 or j == seg - 1):
+                    continue
+                a = first + ri * (seg + 1) + j
+                b = a + seg + 1
+                faces.append((a, a + 1, b + 1, b))
+                cols.append(dark if ri == len(rings) - 2 else base)
+    me.from_pydata(verts, [], faces)
+    o = bpy.data.objects.new('Giacca_Cappotto_falde', me)
+    bpy.data.collections['Vestiti'].objects.link(o)
+    o.parent = RIG()
+    me.materials.append(bpy.data.objects['Giacca_Tuta'].data.materials[0])
+    att = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    me.color_attributes.active_color = att
+    for p, c in zip(me.polygons, cols):
+        for li in p.loop_indices:
+            att.data[li].color = lin(c)
+    g_h = o.vertex_groups.new(name='hips')
+    groups = {'L': o.vertex_groups.new(name='thigh.L'), 'R': o.vertex_groups.new(name='thigh.R')}
+    for i, (side, w) in enumerate(wts):
+        if w < 1:
+            g_h.add([i], 1 - w, 'REPLACE')
+        if w > 0:
+            groups[side].add([i], w, 'REPLACE')
+    a = o.modifiers.new('Armature', 'ARMATURE')
+    a.object = RIG()
+    # tasche con la patta e bottoni sulle falde davanti
+    extra = bmesh.new()
+    for s in (1, -1):
+        r = bmesh.ops.create_cube(extra, size=1)
+        bmesh.ops.transform(extra, matrix=Matrix.Translation((s * 0.2, -0.19, 0.62)) @ Matrix.Rotation(-s * 0.45, 4, 'Z')
+                            @ Matrix.Diagonal((0.16, 0.02, 0.05, 1)), verts=r['verts'])
+    me2 = bpy.data.meshes.new('tasche')
+    extra.to_mesh(me2)
+    extra.free()
+    t = bpy.data.objects.new('Giacca_Cappotto_tasche', me2)
+    bpy.data.collections['Vestiti'].objects.link(t)
+    t.parent = RIG()
+    me2.materials.append(bpy.data.objects['Giacca_Tuta'].data.materials[0])
+    att2 = me2.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    me2.color_attributes.active_color = att2
+    for d in att2.data:
+        d.color = lin(dark)
+    for s, side in ((1, 'L'), (-1, 'R')):
+        g = t.vertex_groups.new(name='thigh.' + side) if 'thigh.' + side not in t.vertex_groups else t.vertex_groups['thigh.' + side]
+        idx = [v.index for v in me2.vertices if (v.co.x > 0) == (s > 0)]
+        g.add(idx, 0.6, 'REPLACE')
+    gh = t.vertex_groups.new(name='hips')
+    gh.add([v.index for v in me2.vertices], 0.4, 'REPLACE')
+    a2 = t.modifiers.new('Armature', 'ARMATURE')
+    a2.object = RIG()
+    return o
+
+
+def cappotto():
+    """il busto del cappotto: la giacca coi revers e i bottoni, tagliata ai fianchi (sotto ci sono le falde)"""
+    o = jacket('Giacca_Cappotto', lapels=True)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < 0.8], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(o.data)
+    bm.free()
+    # bottoni grandi, scuri, sul lembo davanti a sinistra
+    b = bmesh.new()
+    for z in (0.84, 0.94, 1.04):
+        r = bmesh.ops.create_uvsphere(b, u_segments=8, v_segments=4, radius=0.018)
+        bmesh.ops.transform(b, matrix=Matrix.Translation((0.09, -0.3, z)) @ Matrix.Diagonal((1, 0.5, 1, 1)), verts=r['verts'])
+    me = bpy.data.meshes.new('Giacca_Cappotto_bottoni')
+    b.to_mesh(me)
+    b.free()
+    bo = bpy.data.objects.new('Giacca_Cappotto_bottoni', me)
+    bpy.data.collections['Vestiti'].objects.link(bo)
+    bo.parent = RIG()
+    me.materials.append(bpy.data.objects['Giacca_Tuta'].data.materials[0])
+    att = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    me.color_attributes.active_color = att
+    for d in att.data:
+        d.color = lin((0.12, 0.1, 0.08))
+    weights_from(bo, bpy.data.objects['Giacca_Tuta'])
+    falde_cappotto(o)
+    return o
+
+
 def run(out_glb):
     import logging
     logging.disable(logging.INFO)
@@ -374,7 +487,7 @@ def run(out_glb):
     stampe(shirt)
     jacket('Giacca_Pelle', lapels=True)
     jacket('Giacca_Bomber', puff=1.05, collar=True, cuffs=True)
-    jacket('Giacca_Cappotto', long=True, lapels=True)
+    cappotto()
     j = jacket('Giacca_Navi', hood=True, stripes=(0.98, 0.82, 0.12))
     navi_back(j)
     names = [o.name for o in bpy.data.collections['Vestiti'].objects]

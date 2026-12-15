@@ -61,6 +61,7 @@ const PREFER: Record<string, SpotKind[]> = {
   tappeto: ['carpet', 'floor'],
   samovar: ['surface', 'floor'],
   pelliccia: ['floor'],
+  termosifone: ['termosifone'],
 };
 
 /** Assegna a ogni oggetto dell'appartamento un posto, in modo deterministico. */
@@ -68,7 +69,13 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   const free: LootSpot[] = [...apt.spots];
   /** quanti oggetti ci sono già in ogni mobile da frugare */
   const filled = new Map<number, number>();
-  return rollApartment(lootSeed, apt.id).items.map((it) => {
+  // i termosifoni stanno solo sotto le finestre: quelli in più (case con meno finestre libere) non ci sono
+  const radiators = apt.spots.filter((s) => s.kind === 'termosifone').length;
+  let radiator = 0;
+  const rolled = rollApartment(lootSeed, apt.id).items.filter(
+    (it) => it.kind !== 'termosifone' || radiator++ < radiators,
+  );
+  return rolled.map((it) => {
     if (it.drawer !== undefined && apt.drawers.length) {
       const n = drawerOf(apt, it.drawer);
       const k = filled.get(n) ?? 0;
@@ -96,7 +103,7 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
         break;
       }
     }
-    spot ??= free.find((s) => s.kind !== 'carpet' && s.kind !== 'tv');
+    spot ??= free.find((s) => s.kind !== 'carpet' && s.kind !== 'tv' && s.kind !== 'termosifone');
     if (spot) free.splice(free.indexOf(spot), 1);
     const pos = spot
       ? spot.pos.clone()
