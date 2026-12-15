@@ -38,6 +38,14 @@ import { createWobble } from '../characters/wobble';
 // - nonno: ti viene addosso con la scopa, carica il colpo (lo vedi alzare la scopa: spostati),
 //   ma ha il fiato corto e ogni tanto si ferma ansimando;
 // - ubriaco: dorme sodo, barcolla, ti tira la bottiglia da lontano; a volte ti scambia per un amico.
+// Di rado (rollApartment: armed) chiunque dei tre ha una vecchia pistola o un fucile da caccia: se ti vede non
+// chiama e non insegue, ti punta e prende la mira (ARMED_AIM_S, braccia tese e una frase), poi spara. Chi è mirato
+// guarda se il colpo lo prende (muri, mobili, armadio) e lo dice al server, che lo toglie di gioco.
+
+/** quanto prende la mira prima di sparare (il server conta lo stesso: RES_AIM_MS in server/src/room.ts) */
+const ARMED_AIM_S = 1.6;
+/** oltre questa distanza non ci prende */
+const ARMED_RANGE = 14;
 
 interface Resident {
   apt: ApartmentInfo;
@@ -86,6 +94,12 @@ interface Resident {
   rag: Ragdoll | null;
   /** legato con lo scotch: seduto per terra, al posto del modello in piedi */
   tied: THREE.Group | null;
+  /** l'arma, se è armato (rollApartment: armed), quella che ha in mano, e da quanto prende la mira */
+  gun: 'pistolaVecchia' | 'fucileCaccia' | null;
+  gunObj: THREE.Object3D | null;
+  aimT: number;
+  /** ho già detto al server com'è andato questo colpo */
+  fired: boolean;
 }
 
 interface Bottle {
@@ -118,6 +132,8 @@ export interface Me {
 
 export interface ResidentEvents {
   hit: { push: THREE.Vector3; kind: ResidentKind; fall: boolean } | null;
+  /** l'abitante armato che mirava me ha sparato: mi ha preso? */
+  shot: { apt: string; hit: boolean } | null;
   spotted: string[];
   suspected: string[];
   aimed: string[];
@@ -173,6 +189,7 @@ const LINES = tl(
     ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
     maniSu: ['«Non sparare! Prendi tutto!»', '«Va bene, va bene…»'],
     scappa: ['«Prendete quello che volete, ma andate via!»'],
+    mira: ['«Fermo! Non ti muovere!»', '«Casa mia, ladro. Casa mia.»', '«Questo è carico, sai?»'],
   },
   {
     giro: [
@@ -199,6 +216,11 @@ const LINES = tl(
     ],
     maniSu: ['«Don’t shoot! Take everything!»', '«All right, all right…»'],
     scappa: ['«Take whatever you want, just go!»'],
+    mira: [
+      '«Freeze! Don’t you move!»',
+      '«My house, thief. My house.»',
+      '«This one’s loaded, you know?»',
+    ],
   },
 );
 /** a terra o in braccio: c'è il ragdoll, non vede e non sente */
@@ -230,9 +252,16 @@ export function createResidents(
     s.group.rotation.y = mark.yaw;
     scene.add(s.group);
     const st = assetMesh('persona', { variant: LOOK[kind] });
-    // in mano: la scopa al nonno, la bottiglia all'ubriaco
+    // in mano: la scopa al nonno, la bottiglia all'ubriaco; l'arma a chi è armato (chiunque sia)
     const armR = st.tags['braccio-d'];
-    if (armR && kind !== 'nonna') {
+    let gunObj: THREE.Object3D | null = null;
+    if (armR && roll.armed) {
+      // canna in avanti (+x del modello) lungo il braccio: col braccio teso punta dritto
+      gunObj = assetMesh(`bottino-${roll.armed}`).group;
+      gunObj.position.set(0.04, -0.6, roll.armed === 'fucileCaccia' ? 0.12 : 0.03);
+      gunObj.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
+      armR.add(gunObj);
+    } else if (armR && kind !== 'nonna') {
       const prop = assetMesh(kind === 'nonno' ? 'scopa' : 'bottiglia-vuota').group;
       prop.position.set(0.05, -0.62, -0.05);
       prop.rotation.x = kind === 'nonno' ? -0.5 : 0;
@@ -290,6 +319,10 @@ export function createResidents(
       last: home.clone(),
       rag: null,
       tied: null,
+      gun: roll.armed,
+      gunObj,
+      aimT: 0,
+      fired: false,
     };
     list.push(r);
     if (patrol) getUp(r);
@@ -521,6 +554,22 @@ export function createResidents(
           yaw: r.yaw,
           aimer: r.state!.target,
         })),
+    /** la bocca dell'arma dell'abitante armato (per il lampo dello sparo), se ce l'ha in mano */
+    muzzle(apt: string) {
+      const r = byApt.get(apt);
+      if (!r?.gunObj || !r.up || r.rag) return null;
+      r.standing.updateMatrixWorld(true);
+      const len = r.gun === 'fucileCaccia' ? 0.8 : 0.14;
+      return r.gunObj.localToWorld(new THREE.Vector3(len, 0.08, 0));
+    },
+    /** dopo che è caduto steso: l'arma non ce l'ha più (sta a terra, fra il bottino) */
+    disarm(apt: string) {
+      const r = byApt.get(apt);
+      if (r?.gunObj) {
+        r.gunObj.removeFromParent();
+        r.gunObj = null;
+      }
+    },
     /** qualcuno è al telefono (o ci sta andando) */
     calling: () => list.some((r) => r.state?.mode === 'telefona'),
     set(apt: string, level: ResidentLevel) {
@@ -530,8 +579,15 @@ export function createResidents(
     setMode(apt: string, state: ResidentState | null) {
       const r = byApt.get(apt);
       if (!r) return;
+      // ogni nuova mira ricomincia da capo (anche dopo un colpo andato a vuoto)
+      if (state?.mode === 'mira') {
+        r.aimT = 0;
+        r.fired = false;
+      }
       r.state = state;
       const lying = LYING.includes(state?.mode ?? '');
+      // steso: l'arma gli cade (il server la mette a terra, fra il bottino)
+      if (lying) this.disarm(apt);
       if (r.rag && !lying) {
         // si rialza dove è finito
         const t = r.rag.torso;
@@ -644,7 +700,14 @@ export function createResidents(
      * inseguire; clock: secondi di notte passati (uguale per tutti, per il giro); me: per i controlli che faccio io (null se sono in macchina o a terra).
      */
     update(dt: number, t: number, clock: number, people: Person[], me: Me | null): ResidentEvents {
-      const ev: ResidentEvents = { hit: null, spotted: [], suspected: [], aimed: [], lines: [] };
+      const ev: ResidentEvents = {
+        hit: null,
+        shot: null,
+        spotted: [],
+        suspected: [],
+        aimed: [],
+        lines: [],
+      };
       for (const r of list) {
         // a letto: respira; se si è girato si tira su a guardare
         if (!r.up) {
@@ -807,6 +870,27 @@ export function createResidents(
                 ev.hit = { push, kind: 'ubriaco', fall: Math.random() < 0.4 };
               }
               say(LINES.ubriaco);
+            }
+            break;
+          }
+          case 'mira': {
+            // fermo, l'arma puntata: si vede bene che prende la mira, poi spara
+            if (!target) break;
+            face(r, target.pos);
+            r.aimT += dt;
+            armsUp = 0.85;
+            lean = -0.06 + Math.sin(t * 9) * 0.01 * (1 - Math.min(1, r.aimT / ARMED_AIM_S));
+            say(LINES.mira);
+            if (r.aimT >= ARMED_AIM_S && !r.fired && me && target.id === me.id) {
+              r.fired = true;
+              const muzzle = this.muzzle(r.apt.id) ?? r.pos.clone().setY(r.pos.y + 1.4);
+              const chest = me.feet.clone().setY(me.feet.y + (me.crouching ? 0.7 : 1.2));
+              const hit =
+                !me.hidden &&
+                inside(r, me.feet, 1) &&
+                muzzle.distanceTo(chest) < ARMED_RANGE &&
+                !blocked(muzzle, chest);
+              ev.shot = { apt: r.apt.id, hit };
             }
             break;
           }

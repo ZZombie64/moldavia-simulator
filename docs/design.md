@@ -392,6 +392,13 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   ubriaco 0,3), ×1,6 in un palazzo in allarme; cala da sola. Livello 1 si gira, 2 si alza: la nonna va alla porta
   a urlare (+45 allarme), il nonno ti insegue con la scopa e ti butta giù, l'ubriaco barcolla con la bottiglia.
   Accovacciato i passi fanno il 15% del rumore. La torcia in faccia sveglia.
+- **Abitanti armati** [proposta] (Davide, 15 dicembre): di rado chi è in casa (nonna, nonno o ubriaco) ha una vecchia
+  pistola o un fucile da caccia (`rollApartment`: `armed`). Quanto spesso: 1 casa abitata su 70, ×1,5 nelle ricche,
+  +10% per grado della banda (in pratica 1 su 65 al grado 0, 1 su 38 al grado 7; fra le ricche al grado 7, 1 su 27).
+  Se ti vede non chiama e non insegue: ti punta, prende la mira per 1,6 s con una frase sua, poi spara (fino a 3
+  colpi, poi va a cercare). Il colpo uccide (morto con funerale, «SPARATO»); non prende chi è dietro un muro o un
+  mobile, nell'armadio o troppo lontano (14 m). Lo sparo alza l'allarme di 30. Puntargli la pistola gli fa alzare le
+  mani; steso, preso in braccio o morto, l'arma gli cade e si ruba (pistola 90 lei, fucile 140).
 - **Trappole:** vedi sotto, «Stealth in casa».
 - **Economia:** 1 appartamento su 5 è ricco (3–7 pezzi), gli altri 0–2 pezzi da poco. Un palazzo con una porta
   aperta resta in allarme per 2 notti (si vede sulla mappa). Il ricettatore paga `valore / (1 + 0,2 × visti)`:

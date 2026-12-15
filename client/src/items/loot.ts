@@ -42,6 +42,8 @@ interface LootItem {
   secret?: SecretKind;
   /** sta in un mobile da frugare (items/drawers.ts): si vede quando è aperto, "aptId:mN" */
   lock?: string;
+  /** l'arma dell'abitante armato: ce l'ha in mano lui, si vede solo quando gli cade (il server la mette a terra) */
+  carried?: boolean;
   home: { pos: THREE.Vector3; yaw: number; inPlace: boolean };
   obj: THREE.Object3D | null;
 }
@@ -76,6 +78,10 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
     (it) => it.kind !== 'termosifone' || radiator++ < radiators,
   );
   return rolled.map((it) => {
+    if (it.carried) {
+      const home = { pos: apt.marks.bed.pos.clone(), yaw: 0, inPlace: false };
+      return { id: it.id, kind: it.kind, apt: apt.id, carried: true, home, obj: null };
+    }
     if (it.drawer !== undefined && apt.drawers.length) {
       const n = drawerOf(apt, it.drawer);
       const k = filled.get(n) ?? 0;
@@ -151,7 +157,8 @@ export function createLoot(
   const show = (it: LootItem, state: ItemState | undefined) => {
     const visible = state
       ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
-      : world?.openDoors.includes(it.apt) &&
+      : !it.carried &&
+        world?.openDoors.includes(it.apt) &&
         (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`)) &&
         (!it.lock || world.opened.includes(it.lock));
     if (it.obj) {
