@@ -53,31 +53,25 @@ def pensile():
         op = v == 'aperto'
         r, col = fk.root(f'pensile-{v}', x=0 if not op else 1.6)
         P = fk.Part(11)
-        D0, D1, Y0, Y1 = -0.17, 0.15, 1.5, 2.1
-        # la cassa: fondo, cielo, fianchi, schiena, il ripiano in mezzo
+        D0, D1, Y0, Y1 = -0.17, 0.15, 1.5, 2.29
+        # la cassa: fondo, cielo, fianchi, schiena. Niente ripiano in mezzo: la roba che ci si trova (disegnata
+        # 2.1 volte più grande, items/itemModels.ts) è alta fino a 72 cm, e dentro ci deve stare
         gbox(P, D0, D1, Y0, Y0 + 0.02, -0.5, 0.5, ENAMEL, **k)
         gbox(P, D0, D1, Y1 - 0.02, Y1, -0.5, 0.5, ENAMEL, **k)
         for s in (-1, 1):
             gbox(P, D0, D1, Y0, Y1, s * 0.5 - 0.01, s * 0.5 + 0.01, ENAMEL, **k)
         gbox(P, D0, D0 + 0.01, Y0, Y1, -0.5, 0.5, (0.78, 0.76, 0.7), **k)
-        gbox(P, D0, D1, 1.79, 1.81, -0.49, 0.49, ENAMEL, **k)
-        gbox(P, D0, D1 - 0.01, Y0 + 0.02, Y1 - 0.02, -0.004, 0.004, ENAMEL, **k)  # il montante in mezzo
         # sopra: la pentola smaltata e la scatola del tè (sempre lì, aperto o no)
         gcyl(P, -0.02, -0.28, Y1, Y1 + 0.16, 0.12, (0.78, 0.2, 0.15), seg=14, **k)
         gcyl(P, -0.02, -0.28, Y1 + 0.16, Y1 + 0.175, 0.125, WHITE, seg=14, **k)
         ball(P, -0.02, Y1 + 0.19, -0.28, 0.02, 0.015, 0.02, BLACK, seg=6, rings=3)
         gbox(P, -0.1, 0.06, Y1, Y1 + 0.2, 0.18, 0.32, (0.2, 0.42, 0.3), **k)
         gbox(P, 0.06, 0.062, Y1 + 0.05, Y1 + 0.15, 0.2, 0.3, (0.85, 0.7, 0.3), **k)
-        # dentro, in alto: piatti, tazze, barattoli
-        plates(P, -0.02, 1.81, -0.3, 0.11, 6)
-        for i, z in enumerate((-0.08, 0.04)):
-            cup(P, 0.03, 1.81, z, 0.04, (0.9, 0.88, 0.84) if i else (0.55, 0.15, 0.12))
-        for i, z in enumerate((0.18, 0.3, 0.42)):
-            jar(P, -0.04, 1.81, z, 0.045, 0.14, JAM[i])
-        # in basso: lo zucchero, i fiammiferi, il macinino (lascia liberi i due posti della roba)
-        jar(P, -0.08, 1.52, -0.42, 0.05, 0.17, (0.95, 0.94, 0.9))
-        jar(P, -0.08, 1.52, 0.0, 0.05, 0.15, (0.82, 0.62, 0.3))
-        gbox(P, -0.1, 0.0, 1.52, 1.68, 0.36, 0.46, (0.45, 0.3, 0.18), **k)
+        # dentro, sul fondo foderato di giornale: il macinino e il barattolo dello zucchero, lasciando liberi i
+        # due posti della roba (z -0.28 e 0.2)
+        gbox(P, D0 + 0.01, D1 - 0.01, Y0 + 0.02, Y0 + 0.024, -0.49, 0.49, (0.8, 0.78, 0.7), **k)
+        jar(P, -0.08, 1.524, -0.03, 0.04, 0.15, (0.95, 0.94, 0.9))
+        gbox(P, -0.1, 0.0, 1.524, 1.68, 0.36, 0.46, (0.45, 0.3, 0.18), **k)
         gtube(P, (-0.05, 1.68, 0.41), (-0.05, 1.72, 0.41), 0.006, METAL, seg=4, **k)
         gtube(P, (-0.05, 1.72, 0.41), (0.02, 1.72, 0.41), 0.006, METAL, seg=4, **k)
         DOOR = (0.9, 0.88, 0.82)
@@ -90,7 +84,7 @@ def pensile():
                 gtube(P, (D1 + 0.02, 1.62, hz), (D1 + 0.05, 1.62, hz), 0.007, CHROME, seg=5, **k)
                 gtube(P, (D1 + 0.05, 1.6, hz), (D1 + 0.05, 1.7, hz), 0.007, CHROME, seg=5, **k)
             # una calamita a forma di fragola e il calendarietto attaccato con lo scotch
-            ball(P, D1 + 0.03, 1.95, -0.3, 0.01, 0.025, 0.02, (0.8, 0.12, 0.1), seg=6, rings=3)
+            ball(P, D1 + 0.03, 2.1, -0.3, 0.01, 0.025, 0.02, (0.8, 0.12, 0.1), seg=6, rings=3)
             gbox(P, D1 + 0.024, D1 + 0.028, 1.72, 1.9, 0.18, 0.32, WHITE, **k)
             gbox(P, D1 + 0.028, D1 + 0.03, 1.84, 1.89, 0.19, 0.31, (0.75, 0.15, 0.12), **k)
         else:
@@ -102,9 +96,9 @@ def pensile():
                 gbox(P, cx - 0.01, cx + 0.01, Y0 + 0.01, Y1 - 0.01, cz - 0.245, cz + 0.245, DOOR, rot=(0, -s * a, 0), **k)
                 hx2, hz2 = D1 + 0.01 + dx * 0.43, hz + dz * 0.43
                 gtube(P, (hx2 + 0.02, 1.6, hz2), (hx2 + 0.02, 1.7, hz2), 0.007, CHROME, seg=5, **k)
-            # frugato: un barattolo rovesciato, lo zucchero sparso
-            gtube(P, (0.0, 1.57, -0.17), (0.1, 1.57, -0.06), 0.045, JAM[2], seg=10, **k)
-            gbox(P, -0.05, 0.12, 1.52, 1.525, -0.2, 0.1, (0.95, 0.94, 0.9), **k)
+            # frugato: lo zucchero sparso, il giornale del fondo che pende fuori
+            gbox(P, -0.05, 0.13, 1.524, 1.528, -0.12, 0.08, (0.95, 0.94, 0.9), **k)
+            gbox(P, D1 - 0.02, D1 + 0.01, 1.36, 1.525, -0.1, 0.12, (0.8, 0.78, 0.7), rot=(0, 0, -0.15), **k)
         gcol(f'col_pensile-{v}', D0, D1 + 0.03, Y0, Y1, -0.5, 0.5, r, col)
         P.make(f'pensile-{v}', r, col)
         roots.append(r)

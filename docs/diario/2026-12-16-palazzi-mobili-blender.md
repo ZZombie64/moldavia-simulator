@@ -51,6 +51,19 @@
   - Ho fatto partire una notte in mock con due schede (Ana e Bo): 63 mensole della cucina si possono frugare e 39
     pezzi di bottino ci finiscono dentro.
   - In Blender i posti della roba cadono negli spazi liberi dei due mobili aperti.
-- **Non provato:** frugare davvero un pensile camminando fino lì con E, né vedere la roba comparire e prenderla. La
-  logica del server è la stessa dei cassetti, ma va provata a mano. Non ho misurato quanto pesano sui fotogrammi le
-  circa 4500 cornici (48 triangoli l'una) su un computer lento.
+- **Provato dopo (stesso giorno):**
+  - Notte in mock con Ana (scassinatore) e Bo (forte): Ana scassina la porta, va davanti al pensile ed esce
+    «TIENI E · fruga nel pensile». Tenendo E il server lo apre, dentro compare la roba (un'icona) ed esce «E · prendi
+    Icona antica (200 lei)».
+  - Trovato e corretto: la roba nel mondo è disegnata 2,1 volte più grande (`items/itemModels.ts`), quindi
+    un'icona è alta 72 cm e una bottiglia 61. Nel pensile alto 60 cm, col ripiano in mezzo, passava attraverso i
+    ripiani. Adesso il pensile va da 1,5 a 2,29 m (sotto il soffitto, che è a 2,6), senza ripiano in mezzo, e la roba
+    ci sta.
+  - `npm run piante` passa anche col pensile nuovo.
+  - Peso: la scena fa circa 4,8 milioni di triangoli, e guardando un palazzo dalla strada se ne disegnano 1,2
+    milioni. I pezzi nuovi ne aggiungono circa 0,8 milioni (a stima): cornici circa 0,3, balconi circa 0,3, il resto
+    tubi e grondaie.
+- **Non provato:**
+  - prendere la roba premendo davvero E: la scritta c'è, ma con la tastiera simulata non l'ho presa;
+  - la mensola delle spezie frugata in gioco: è aperta in cima, la roba ci sta;
+  - i fotogrammi su un computer lento. Se le cornici pesano troppo, si possono saltare sui palazzi lontani.
