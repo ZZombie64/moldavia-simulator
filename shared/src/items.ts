@@ -12,6 +12,7 @@ export type ItemKind =
   | 'walkman'
   | 'macchinaFoto'
   | 'cognac'
+  | 'vodka'
   | 'telefono'
   | 'cristalli'
   | 'radio'
@@ -132,6 +133,18 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 6,
     },
     { name: 'Bottle of cognac' },
+  ),
+  vodka: tl(
+    {
+      name: 'Bottiglia di vodka',
+      shape: ['X', 'X', 'X'],
+      value: 25,
+      // alta come il cognac: entra negli stessi posti
+      size: 0.29,
+      color: [0.8, 0.88, 0.9],
+      weight: 6,
+    },
+    { name: 'Bottle of vodka' },
   ),
   cetriolini: tl(
     {
@@ -349,7 +362,7 @@ const SECRET_CHANCE: Record<SecretKind, readonly [number, number]> = {
 };
 const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
   cassaforte: ['collana', 'collana', 'anello', 'banconote'],
-  baule: ['pelliccia', 'cognac', 'macchinaFoto', 'calzino', 'icona'],
+  baule: ['pelliccia', 'cognac', 'vodka', 'macchinaFoto', 'calzino', 'icona'],
   vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli'],
   tubi: ['rame'],
 };
@@ -385,6 +398,7 @@ const DRAWER_LOOT: readonly ItemKind[] = [
   'collana',
   'icona',
   'cognac',
+  'vodka',
 ];
 /** quanta roba nei cassetti: [minimo, in più a caso] per casa povera e ricca [proposta] */
 const DRAWER_COUNT = [
