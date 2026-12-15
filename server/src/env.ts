@@ -1,15 +1,16 @@
-import { fileURLToPath } from 'node:url';
-
-// Il .env sta nella root del monorepo (lo legge anche Vite).
-try {
-  process.loadEnvFile(fileURLToPath(new URL('../../.env', import.meta.url)));
-} catch {
-  // nessun .env: si usano le variabili d'ambiente del sistema
-}
-
+// Le impostazioni del server, lette al momento da process.env: con Node le mette lì il .env (index.ts),
+// su Cloudflare le variabili e i secret del Worker (nodejs_compat le copia in process.env).
 export const env = {
-  port: Number(process.env.SERVER_PORT ?? 3001),
-  clientId: process.env.VITE_DISCORD_CLIENT_ID ?? '',
-  clientSecret: process.env.DISCORD_CLIENT_SECRET ?? '',
-  allowMockAuth: process.env.ALLOW_MOCK_AUTH === 'true',
+  get port() {
+    return Number(process.env.SERVER_PORT ?? 3001);
+  },
+  get clientId() {
+    return process.env.VITE_DISCORD_CLIENT_ID ?? '';
+  },
+  get clientSecret() {
+    return process.env.DISCORD_CLIENT_SECRET ?? '';
+  },
+  get allowMockAuth() {
+    return process.env.ALLOW_MOCK_AUTH === 'true';
+  },
 };

@@ -16,6 +16,11 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
       chi dorme nei letti), piedi a terra, origine ai piedi, davanti verso -z come oggi.
 - [ ] **Rifare il walkman** (`catalog/oggetti/bottino.ts`, `case 'walkman'`) molto meglio: cassetta che si vede dalla
       finestrella, tasti, cuffie col filo.
+- [ ] **Nervature del cofano nel `.blend`**: in `berlina.blend` l'oggetto `colore_carrozzeria.002` (figlio di
+      `piatto_cofano`, dentro `pezzo_cofano`) ha la posizione (0,84; 0; 0,87), la stessa del cofano: nel gioco si
+      sommavano e le due nervature volavano un metro sopra e davanti alla macchina. Il 2026-12-15 Claude l'ha tolta
+      solo nel `.glb` (il `.blend` è di un Blender più nuovo del 5.2 di Phil e non l'ha risalvato): nel `.blend` va
+      messa a zero la posizione di quell'oggetto (Alt+G), sennò al prossimo export tornano su.
 - [ ] **Molle dietro della berlina al posto giusto**: oggi le molle-ammortizzatori posteriori stanno dietro la ruota
       invece che sopra il mozzo. Le mette lì `vehicles/car.ts` (`o.spring.position.set(w.x - 0.36, …)`, nel giro
       delle ruote di `update`), perché sopra il mozzo dietro c'era il divano posteriore. Va controllato nel modello
