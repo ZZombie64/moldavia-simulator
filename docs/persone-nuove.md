@@ -46,7 +46,7 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
     collo, borsello, guanti. Oggi se ne porta uno solo: se ne servono di più insieme, va diviso `extra` in più
     posti (testa, collo, mani), con Phil o il suo Claude perché tocca il codice;
   - prezzi nuovi in `OUTFIT`, i vestiti più belli cari, da far decidere a Phil.
-- [ ] **Termosifoni da rubare** [deciso da Phil, 15 dicembre]: nelle case i termosifoni di ghisa si possono staccare
+- [x] **Termosifoni da rubare** [deciso da Phil, 15 dicembre] (fatto, ramo `termosifoni`): nelle case i termosifoni di ghisa si possono staccare
       con la **chiave a tubo** (l'attrezzo `chiave` in `shared/src/gear.ts`, «giratubi», quello che oggi smonta i tubi di
       rame) e portare via come **bottino pesante, come il televisore**: si tiene con due mani, pesa, rallenta.
   - **Modello** in Blender, come gli altri (`docs/assets.md`): termosifone a elementi di ghisa, verniciato bianco o

@@ -407,6 +407,18 @@ export const SECRETS: Record<
     { name: 'Copper pipes', verb: 'strip the pipes' },
   ),
 };
+/**
+ * I termosifoni di ghisa (bottino `termosifone`) si staccano dal muro come i tubi di rame: con la chiave a
+ * tubo alla cintura o da autista, tenendo E qualche secondo, con un po' di rumore [deciso da Phil; tempi: proposta]
+ */
+export const RADIATOR = {
+  tool: 'chiave' as ToolId,
+  role: 'autista' as Role,
+  time: 3.5,
+  noise: 1.6,
+};
+export const canUnbolt = (role: Role | null, g: Gear) =>
+  role === RADIATOR.role || g.equip.includes(RADIATOR.tool);
 export const canOpen = (role: Role | null, g: Gear, s: SecretKind) =>
   role === SECRETS[s].role || g.equip.includes(SECRETS[s].tool);
 

@@ -22,6 +22,8 @@ import {
   WEAPONS,
   canDisarm,
   canOpen,
+  canUnbolt,
+  RADIATOR,
   gearOf,
   nightSeed,
   TAPE_MAX_MB,
@@ -1815,6 +1817,17 @@ export function createNight(d: NightDeps) {
         d.glitch(0.4);
         return;
       }
+      // il termosifone attaccato al muro si stacca tenendo E (holdJob), con la chiave a tubo
+      if (bolted(focus)) {
+        if (!canUnbolt(role, gear))
+          toast(
+            L(
+              `Serve ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o ${ROLE_INFO[RADIATOR.role].name})`,
+              `Needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
+            ),
+          );
+        return;
+      }
       reaching.set(focus.id, focus.point.clone());
       net.send({ t: 'pick', item: focus.id });
     } else if (focus.type === 'stash') {
@@ -1936,6 +1949,11 @@ export function createNight(d: NightDeps) {
     }
   }
 
+  /** un termosifone ancora attaccato al suo muro (mai preso da nessuno stanotte) */
+  function bolted(f: { type: string; id?: string; kind?: string }) {
+    return f.type === 'item' && f.kind === 'termosifone' && !net.world.items[f.id!];
+  }
+
   /** cosa si sta facendo tenendo E premuto, quanto ci vuole e quanto rumore fa */
   function holdJob(): {
     key: string;
@@ -1980,6 +1998,18 @@ export function createNight(d: NightDeps) {
         time: () => x.time * (both ? 0.6 : 1),
         noise: x.noise,
         done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
+      };
+    }
+    if (f?.type === 'item' && bolted(f) && canUnbolt(role, gear)) {
+      const both = role === RADIATOR.role && gear.equip.includes(RADIATOR.tool);
+      return {
+        key: f.id,
+        time: () => RADIATOR.time * (both ? 0.6 : 1),
+        noise: RADIATOR.noise,
+        done() {
+          reaching.set(f.id, f.point.clone());
+          net.send({ t: 'pick', item: f.id });
+        },
       };
     }
     if (f?.type === 'drawer')
@@ -2100,6 +2130,16 @@ export function createNight(d: NightDeps) {
         return L(`TIENI E · scassina (porta ${what})`, `HOLD E · pick the lock (${what} door)`);
       }
       case 'item':
+        if (bolted(focus))
+          return canUnbolt(role, gear)
+            ? L(
+                `TIENI E · stacca il termosifone (${ITEMS[focus.kind].value} lei)`,
+                `HOLD E · unbolt the radiator (${ITEMS[focus.kind].value} lei)`,
+              )
+            : L(
+                `${ITEMS[focus.kind].name}: serve ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o ${ROLE_INFO[RADIATOR.role].name})`,
+                `${ITEMS[focus.kind].name}: needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
+              );
         return L(
           `E · prendi ${ITEMS[focus.kind].name} (${ITEMS[focus.kind].value} lei)`,
           `E · take ${ITEMS[focus.kind].name} (${ITEMS[focus.kind].value} lei)`,
