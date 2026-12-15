@@ -1,0 +1,56 @@
+# A ogni merge su main il gioco su Cloudflare si aggiorna da solo (docs/cloudflare.md). Sulle pull request si
+# controlla solo che tutto si costruisca.
+name: Pubblica su Cloudflare
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: cloudflare-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  VITE_DISCORD_CLIENT_ID: '1581345252462305382'
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build -w client
+      - run: npx --yes wrangler@4 deploy --dry-run
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo 'Manca CLOUDFLARE_API_TOKEN nei secret del repo (docs/cloudflare.md), niente pubblicazione.'
+      # se qualcuno sta giocando si aspetta che le stanze si svuotino (al massimo 2 ore), per non buttarli fuori
+      - name: Aspetta che nessuno stia giocando
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          for i in $(seq 1 120); do
+            rooms=$(curl -s -m 10 https://moldavia.moldavia-sim.workers.dev/api/health | sed -n 's/.*"rooms":\([0-9]*\).*/\1/p')
+            if [ -z "$rooms" ] || [ "$rooms" = "0" ]; then echo "stanze: ${rooms:-?}, si pubblica"; exit 0; fi
+            echo "stanze aperte: $rooms, riprovo fra un minuto"; sleep 60
+          done
+          echo "dopo 2 ore c'è ancora gente: si pubblica lo stesso"
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm ci && npm run build -w client
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 deploy

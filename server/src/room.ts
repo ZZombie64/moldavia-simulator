@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { WebSocket } from 'ws';
+import type { GameSocket as WebSocket } from './socket.js';
 import {
   ALARM_CALL,
   ALARM_DEAF,
