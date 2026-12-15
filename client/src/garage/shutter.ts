@@ -36,8 +36,7 @@ export class Shutter implements Device {
     });
   }
 
-  prompt(s: GarageState, day: boolean) {
-    if (!day) return L('Saracinesca: di notte resta su', 'Shutter: it stays up at night');
+  prompt(s: GarageState) {
     return s.open
       ? L('E · abbassa la saracinesca', 'E · lower the shutter')
       : L('E · alza la saracinesca', 'E · raise the shutter');
