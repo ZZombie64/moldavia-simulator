@@ -226,7 +226,8 @@ export function createLoot(
     /** Nuova notte (o primo ingresso): porte e bottino come dice il server. */
     applyWorld(w: WorldState) {
       world = w;
-      for (const it of items.values()) if (it.obj) scene.remove(it.obj);
+      // removeFromParent: la roba nel baule sta attaccata alla macchina, non alla scena (restava lì, fantasma)
+      for (const it of items.values()) it.obj?.removeFromParent();
       items.clear();
       byApt.clear();
       for (const d of doors.values()) {
