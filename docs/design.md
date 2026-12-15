@@ -129,8 +129,8 @@ lavagna con più soffiate.
 
 Sul viale, accanto al palazzo della banda (l'11), con la porta sul marciapiede e la fermata del filobus di fianco. Alla
 cassa **Filipp Rotonov**. Si compra di giorno, coi soldi della cassa della banda: **alette di pollo 10 lei, acqua 5
-lei, acquamelone 10 lei**. Di notte è chiuso. Oggi la roba comprata resta nella spesa di ognuno (`pantry` nella banda) e
-non fa niente. Filipp vende anche il **salame** (60 lei), che resta un attrezzo da cintura ma all'armadio non si
+lei, acquamelone 10 lei**. Di notte è chiuso. La roba comprata va nella spesa di ognuno (`pantry` nella banda) e
+si consuma coi tasti 1–5 (vedi sotto). Filipp vende anche il **salame** (60 lei), che resta un attrezzo da cintura ma all'armadio non si
 compra più [richiesta di Davide, 15 dicembre].
 
 **Com'è fatto** [richiesta di Davide, 15 dicembre, dalle foto di un negozio di paese]: padiglione basso di lamiera
@@ -141,16 +141,18 @@ scalini davanti alla porta; un'aiuola di sassi imbiancati. Dentro: muri bianchi,
 banchi frigo col vetro e lo zoccolo rosso, scaffali rossi pieni lungo i muri, la cassa bianca con la bilancia a destra
 di chi entra.
 
-**A cosa serve la spesa** [proposta di Davide, da far decidere a Phil prima di scrivere il codice]: si porta con sé
-come un attrezzo (uno slot dell'inventario), e si usa di notte.
+**A cosa serve la spesa** [richiesta di Davide, 15 dicembre]: si consuma coi tasti **1–5** (l'ordine del listino),
+di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'effetto è solo di chi mangia o beve.
 
-- **Alette di pollo:** si mangiano (qualche secondo fermi, si sente masticare). Un compagno le dà a chi è stordito
-  da una botta o da un lancio, e quello si rialza in metà tempo; il Forte che le mangia riprende fiato subito.
-- **Acqua:** si beve in un attimo, senza rumore. Per un minuto la corsa non fa inciampare (oltre 3,5 m/s, vedi
-  _Inciampi_) e i passi di corsa svegliano meno.
-- **Acquamelone:** non si mangia: si tira, come un oggetto pesante. Dove cade si spacca e fa rumore: chiama la
-  milizia e chi dorme da quella parte, lontano da dove si ruba. Oppure si regala al cane di guardia, che si distrae.
-- **Quanta se ne porta:** una cosa per slot, niente scorte infinite: si compra prima di partire.
+| Tasto | Cosa        | Lei | Effetto                                                                                                                                |
+| ----- | ----------- | --- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Alette      | 10  | passo (camminare e correre) +25% per 5 minuti                                                                                          |
+| 2     | Acqua       | 5   | fa passare la sbronza                                                                                                                  |
+| 3     | Acquamelone | 10  | scasso +25% per 5 minuti: ogni lavoro a E tenuto (porte, bauli, casseforti, trappole)                                                  |
+| 4     | Vino        | 15  | ubriaco per 1 minuto: la vista ondeggia, i passi tirano di lato, ogni tanto i comandi di movimento si invertono per un paio di secondi |
+| 5     | Biscotti    | 5   | niente, per ora                                                                                                                        |
+
+I prezzi di vino e biscotti e i biscotti senza effetto sono una scelta di Claude: [aperto] per Davide e Phil.
 
 Alternativa più semplice, se a Phil piace di più: lo Sputnik **compra** la roba rubata più piccola (sigarette,
 orologi, cassette) al 60% di quanto paga lo Zio Tolea, ma si vende di giorno e senza fare domande.

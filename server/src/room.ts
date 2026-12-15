@@ -185,6 +185,7 @@ export class Room {
         saveGangs();
         this.broadcastLobby();
       },
+      ate: (id, what) => this.broadcast({ t: 'ate', id, what }),
     });
     this.world = this.freshWorld();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);
@@ -1141,6 +1142,14 @@ export class Room {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested) return;
     const no = this.market.buy(c.state, id);
+    if (no) send(c.ws, { t: 'error', message: no });
+  }
+
+  /** mangia o beve un pezzo della sua spesa, di giorno o di notte */
+  marketEat(userId: string, id: unknown) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested) return;
+    const no = this.market.eat(userId, id);
     if (no) send(c.ws, { t: 'error', message: no });
   }
 

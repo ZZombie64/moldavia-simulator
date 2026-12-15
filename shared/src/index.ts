@@ -513,6 +513,8 @@ export type ClientMessage =
   | { t: 'gear'; buy: string }
   /** allo Sputnik, di giorno: compra per sé, coi soldi della banda */
   | { t: 'grocery'; buy: GroceryId | MarketToolId }
+  /** mangia o beve un pezzo della propria spesa (tasti 1–5) */
+  | { t: 'eat'; what: GroceryId }
   /** attrezzi da portare alla cintura */
   | { t: 'equip'; tools: ToolId[] }
   /** di giorno, l'Armato: quale arma si porta stanotte (una sola) */
@@ -646,5 +648,7 @@ export type ServerMessage =
   | { t: 'call'; pos: Vec3; id: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
+  /** id ha consumato un pezzo della sua spesa: il suo client ne applica l'effetto */
+  | { t: 'ate'; id: string; what: GroceryId }
   | { t: 'toast'; text: Txt | string }
   | { t: 'error'; message: Txt | string };

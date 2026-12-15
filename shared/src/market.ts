@@ -4,8 +4,8 @@ import type { ToolId } from './gear';
 
 // Il minimarket Sputnik, sul viale accanto al palazzo della banda: si compra di giorno, coi soldi della cassa
 // della banda, da Filipp Rotonov al bancone. Deciso da Phil: c'è il negozio, si vendono alette di
-// pollo, acqua e acquamelone a 10, 5 e 10 lei. Cosa fanno dopo averle comprate: [proposta] per ora
-// niente, restano nella spesa di chi le ha prese.
+// pollo, acqua e acquamelone a 10, 5 e 10 lei. Richiesta di Davide (15 dicembre): anche vino e biscotti,
+// e la spesa si consuma coi tasti 1–5 (l'ordine di GROCERY_IDS) per gli effetti di GROCERY_PERK.
 
 /**
  * Dove sta, in coordinate del mondo: centro, larghezza (x) e profondità (z). Dritto, con la porta a
@@ -25,19 +25,45 @@ export const nearCashier = (p: Vec3) =>
 export const MARKET_NAME = 'SPUTNIK';
 export const CASHIER_NAME = 'Filipp Rotonov';
 
-export type GroceryId = 'alette' | 'acqua' | 'acquamelone';
+export type GroceryId = 'alette' | 'acqua' | 'acquamelone' | 'vino' | 'biscotti';
 export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: number }> = {
   alette: tl(
-    { name: 'Alette di pollo', desc: 'Fritte, nella carta unta', price: 10 },
-    { name: 'Chicken wings', desc: 'Fried, in greasy paper' },
+    {
+      name: 'Alette di pollo',
+      desc: 'Fritte, nella carta unta. Passo più svelto del 25% per 5 minuti',
+      price: 10,
+    },
+    {
+      name: 'Chicken wings',
+      desc: 'Fried, in greasy paper. 25% faster on your feet for 5 minutes',
+    },
   ),
   acqua: tl(
-    { name: 'Acqua', desc: 'Una bottiglia, quasi fresca', price: 5 },
-    { name: 'Water', desc: 'A bottle, almost cold' },
+    { name: 'Acqua', desc: 'Una bottiglia, quasi fresca. Fa passare la sbronza', price: 5 },
+    { name: 'Water', desc: 'A bottle, almost cold. Sobers you up' },
   ),
   acquamelone: tl(
-    { name: 'Acquamelone', desc: 'Intero, dalla gabbia davanti alla porta', price: 10 },
-    { name: 'Watermelon', desc: 'A whole one, from the crate by the door' },
+    {
+      name: 'Acquamelone',
+      desc: 'Dalla gabbia davanti alla porta. Scassi il 25% più in fretta per 5 minuti',
+      price: 10,
+    },
+    {
+      name: 'Watermelon',
+      desc: 'From the crate by the door. You break in 25% faster for 5 minutes',
+    },
+  ),
+  vino: tl(
+    {
+      name: 'Vino',
+      desc: 'Rosso della casa, senza etichetta. Ubriaco per un minuto',
+      price: 15,
+    },
+    { name: 'Wine', desc: 'House red, no label. Drunk for a minute' },
+  ),
+  biscotti: tl(
+    { name: 'Biscotti', desc: 'Un pacco di biscotti secchi', price: 5 },
+    { name: 'Biscuits', desc: 'A packet of dry biscuits' },
   ),
 };
 export const GROCERY_IDS = Object.keys(GROCERIES) as GroceryId[];
@@ -52,6 +78,22 @@ export const MARKET_TOOLS = ['salame'] as const satisfies readonly ToolId[];
 export type MarketToolId = (typeof MARKET_TOOLS)[number];
 export const isMarketTool = (id: unknown): id is MarketToolId =>
   (MARKET_TOOLS as readonly unknown[]).includes(id);
+
+/**
+ * Cosa fa la spesa consumata (vale solo per chi la consuma, la tiene il suo client): alette = passo, anguria =
+ * scasso (ogni lavoro a E tenuto: porte, bauli, casseforti, trappole), vino = ubriaco (la vista ondeggia e
+ * ogni tanto i comandi di movimento si invertono), acqua = via la sbronza. I biscotti non fanno niente.
+ */
+export const GROCERY_PERK = {
+  /** passo con le alette (camminare e correre) */
+  speed: 1.25,
+  /** scasso con l'anguria */
+  pick: 1.25,
+  /** quanto durano alette e anguria, in secondi */
+  secs: 300,
+  /** quanto dura la sbronza, in secondi */
+  drunkSecs: 60,
+} as const;
 
 /** la spesa di ognuno: quanti pezzi ha comprato per tipo */
 export type Pantry = Partial<Record<GroceryId, number>>;

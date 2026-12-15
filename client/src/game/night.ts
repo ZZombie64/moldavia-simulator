@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {
   ALARM_CALL,
   CASHIER_NAME,
+  GROCERIES,
+  GROCERY_IDS,
   MARKET_NAME,
   bodyKey,
   bodyOfKey,
@@ -91,6 +93,7 @@ import { createRemotePlayers } from '../characters/remotePlayers';
 import { createViewmodel } from '../characters/viewmodel';
 import { createWardrobe } from '../items/wardrobe';
 import { Market } from '../market/market';
+import { perks } from '../market/perks';
 import type { DeviceTarget, Garage } from '../garage/garage';
 import { assetMesh } from '../assets';
 import { createMapModel, tipsFor, tipsHtml } from './mapModel';
@@ -170,6 +173,8 @@ export function createNight(d: NightDeps) {
     city.spawnYaw,
     abort.signal,
   );
+  // la spesa dello Sputnik consumata (alette, anguria, vino): vale anche fra il giorno e la notte
+  perks.attach(player.mods);
   player.onSwallowed = () => {
     player.onSwallowed = null; // basta dirlo una volta
     toast(
@@ -655,7 +660,8 @@ export function createNight(d: NightDeps) {
           `${armed ? li(`${WEAPONS[armed].name} · Q`, ammoText(armed)) : ''}</ul>` +
           (home.length
             ? `<h3>${L('A CASA', 'AT HOME')}</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
-            : ''),
+            : '') +
+          pantryNotes(),
         skill: role
           ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>`
           : '',
@@ -712,6 +718,25 @@ export function createNight(d: NightDeps) {
     if (view.weapon === 'fucile' && reloading && secs > 0)
       return { key: '', name: L('RICARICA', 'RELOAD'), left: secs / WEAPONS.fucile.reload, secs };
     return null;
+  };
+
+  /** nell'inventario: la spesa dello Sputnik coi tasti per consumarla, e cosa fa effetto adesso */
+  const pantryNotes = () => {
+    const mine = net.lobby.gang.pantry?.[net.selfId] ?? {};
+    const have = GROCERY_IDS.map((id, i) =>
+      mine[id]
+        ? `<li class="tool">${i + 1} · ${GROCERIES[id].name} ×${mine[id]}<small>${GROCERIES[id].desc}</small></li>`
+        : '',
+    ).join('');
+    const on = perks.notes();
+    return (
+      (have
+        ? `<h3>${L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5')}</h3><ul>${have}</ul>`
+        : '') +
+      (on.length
+        ? `<h3>${L('FA EFFETTO', 'ACTIVE')}</h3><p class="home">${on.join('<br>')}</p>`
+        : '')
+    );
   };
 
   // ---- interfaccia: inventario ----
@@ -1094,6 +1119,9 @@ export function createNight(d: NightDeps) {
         }
         break;
       }
+      case 'ate':
+        if (msg.id === net.selfId) perks.apply(msg.what);
+        break;
       case 'stashValue':
         sfx.stash();
         toast(L(`Nella base: ${msg.value} lei di roba`, `At the base: ${msg.value} lei of stuff`));
@@ -1436,6 +1464,13 @@ export function createNight(d: NightDeps) {
         return;
       }
       if (invOpen || arrested || askOpen) return;
+      // 1–5: mangia o bevi la spesa dello Sputnik (l'ordine del listino); il server toglie il pezzo
+      const eat = e.code.startsWith('Digit') ? GROCERY_IDS[Number(e.code.slice(5)) - 1] : undefined;
+      if (eat && !e.repeat) {
+        if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) net.send({ t: 'eat', what: eat });
+        else toast(L(`Non hai ${GROCERIES[eat].name}`, `You have no ${GROCERIES[eat].name}`));
+        return;
+      }
       if (e.code === 'KeyY' && player.riding && !hideout) {
         const seat = car.seatOf(net.selfId);
         if (seat === 0 || seat === 1) setAsk(true);
@@ -2489,7 +2524,7 @@ export function createNight(d: NightDeps) {
       const job = holdE && !mapOn && !isDay ? holdJob() : null;
       if (job) {
         if (picking?.key !== job.key) picking = { key: job.key, time: job.time(), done: 0 };
-        picking.done += dt;
+        picking.done += dt * perks.pick;
         if (Math.random() < dt * (job.sound ? 3 : 7)) (job.sound ?? sfx.pickClick)();
         makeNoise(dt * job.noise);
         if (picking.done >= picking.time) {
@@ -2671,7 +2706,8 @@ export function createNight(d: NightDeps) {
     }
     // con la mappa aperta si cammina piano
     limp = Math.max(0, limp - dt);
-    player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1);
+    perks.update(dt);
+    player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk;
     player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || role === 'forte');
     player.mods.jump = !snared;
     if (!handMap.group.visible) return;

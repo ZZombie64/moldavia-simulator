@@ -9,6 +9,7 @@ import {
   L,
   T,
   type GangState,
+  type GroceryId,
   type Txt,
   type Vec3,
 } from '@game/shared';
@@ -20,6 +21,8 @@ export interface MarketHost {
   toast(text: Txt): void;
   /** salva la banda e la rimanda a tutti */
   gangChanged(): void;
+  /** dice a tutti che id ha consumato un pezzo della sua spesa */
+  ate(id: string, what: GroceryId): void;
 }
 
 /** Le regole dello Sputnik: di giorno, al bancone, coi soldi della cassa. */
@@ -69,6 +72,19 @@ export class Market {
         ),
       ),
     );
+    return null;
+  }
+
+  /** Mangia o beve un pezzo della spesa di id (ovunque, giorno o notte); restituisce il motivo se non si può. */
+  eat(id: string, what: unknown): Txt | null {
+    if (!isGrocery(what)) return null;
+    const mine = this.host.gang.pantry?.[id];
+    if (!mine?.[what])
+      return T(() => L(`Non hai ${GROCERIES[what].name}`, `You have no ${GROCERIES[what].name}`));
+    mine[what]! -= 1;
+    if (!mine[what]) delete mine[what];
+    this.host.gangChanged();
+    this.host.ate(id, what);
     return null;
   }
 }

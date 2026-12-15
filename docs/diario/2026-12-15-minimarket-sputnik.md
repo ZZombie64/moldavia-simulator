@@ -70,12 +70,30 @@
   palle). Il salame non si compra più all'armadio dello Zio Tolea: lo vende Filipp allo Sputnik, sempre 60 lei; resta
   un attrezzo, va alla cintura e coi cani fa quello che faceva prima. All'armadio, se non ce l'hai, c'è scritto
   «allo Sputnik»; chi l'aveva già lo tiene e lo porta o lo posa come prima.
-- **Come:** \`MARKET_TOOLS\` in \`shared/src/market.ts\`; il messaggio \`grocery\` accetta anche \`salame\`
-  (\`shared/src/index.ts\`); \`server/src/market.ts\` lo mette nella roba di chi compra con \`withOffer\`;
-  \`room.buyGear\` rifiuta \`tool:salame\`.
-- **File di altri toccati:** \`server/src/room.ts\` (tre righe in \`buyGear\`), \`client/src/items/wardrobe.ts\` (la
-  scritta al posto del bottone), \`docs/design.md\` (riga del salame nella tabella degli attrezzi).
+- **Come:** `MARKET_TOOLS` in `shared/src/market.ts`; il messaggio `grocery` accetta anche `salame`
+  (`shared/src/index.ts`); `server/src/market.ts` lo mette nella roba di chi compra con `withOffer`;
+  `room.buyGear` rifiuta `tool:salame`.
+- **File di altri toccati:** `server/src/room.ts` (tre righe in `buyGear`), `client/src/items/wardrobe.ts` (la
+  scritta al posto del bottone), `docs/design.md` (riga del salame nella tabella degli attrezzi).
 - **Provato:** con una banda finta da 100 lei: il salame si compra una volta, scala 60 lei e va alla cintura; la
   seconda volta «Ce l'hai già», da lontano «Bisogna essere al bancone». Nel gioco: il cartellino di Filipp mostra il
   salame, e all'armadio il server risponde «Questo si compra allo Sputnik». Non provato: un acquisto vero nel
   gioco (in locale la banda nuova ha 0 lei), né dentro Discord.
+
+## La spesa fa effetto, vino e biscotti (15 dicembre, notte)
+
+- **Cosa cambia per chi gioca:** la spesa dello Sputnik si consuma coi tasti 1–5, di giorno o di notte. Alette: passo
+  +25% per 5 minuti. Acqua: via la sbronza. Anguria: scasso +25% per 5 minuti (ogni lavoro a E tenuto). In vendita
+  anche vino (15 lei: ubriaco per un minuto, la vista ondeggia, i passi tirano di lato e ogni tanto W/A/S/D vanno al
+  contrario) e biscotti (5 lei, nessun effetto). Nell'inventario: la spesa coi tasti e cosa fa effetto, coi minuti.
+- **Come:** messaggio `eat` → `Market.eat` toglie il pezzo e manda a tutti `ate`; il client di chi ha mangiato
+  applica l'effetto (`client/src/market/perks.ts`, uno solo per la partita, così vale fra giorno e notte). Numeri in
+  `GROCERY_PERK` (`shared/src/market.ts`).
+- **File di altri toccati:** `characters/player.ts` (due modificatori nuovi, `drunk` e `invert`, e l'ondeggiare
+  della camera), `game/night.ts` (tasti 1–5, messaggio `ate`, passo e scasso moltiplicati, note
+  dell'inventario), `server/src/room.ts` e `game.ts` (il messaggio), `client/index.html` (riga nei comandi).
+- **Provato** in locale con una banda di prova da 500 lei (file tolto dopo): comprati i cinque pezzi; 1 porta il passo a
+  1,25; 4 fa salire l'ondeggiare a 1 in un paio di secondi e i comandi si invertono a tratti; 2 lo fa scendere a 0; 5
+  la seconda volta dice «Non hai Biscotti»; nell'inventario «Fa effetto» coi minuti. Con due schede è partita la
+  notte: alette e anguria mangiate di giorno valevano ancora, e all'altro giocatore non arriva niente. **Non provato:**
+  lo scasso più veloce misurato su una porta vera, dentro Discord, e il gamepad (sta su un altro ramo).
