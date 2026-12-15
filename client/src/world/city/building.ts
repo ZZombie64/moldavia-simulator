@@ -31,6 +31,28 @@ HIP.setIndex(Array.from({ length: HIP.attributes.position!.count }, (_, i) => i)
 const mtx = new THREE.Matrix4();
 const MOSAICS = ['sole', 'onde', 'vite'];
 
+/**
+ * un numero fra 0 e 1 fisso per ogni posto della facciata: i dettagli nuovi (cornici, grondaie, tubo del gas) non
+ * prendono niente dal generatore della città, così tutto il resto resta dov'era, uguale per tutti
+ */
+function spotHash(...n: number[]) {
+  let h = 2166136261;
+  for (const x of n) h = Math.imul(h ^ Math.round(x * 100), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+const CURTAINS: RGB[] = [
+  [0.9, 0.85, 0.7],
+  [0.85, 0.6, 0.5],
+  [0.7, 0.78, 0.65],
+  [0.92, 0.9, 0.88],
+];
+/** che cornice ha la finestra: al pianterreno le grate, sopra tende e vasi di gerani */
+function windowLook(h: number, fl: number) {
+  if (fl === 0) return h < 0.45 ? 'grata' : h < 0.53 ? 'cartone' : 'cornice';
+  return h < 0.3 ? 'tende' : h < 0.4 ? 'vasi' : h < 0.43 ? 'cartone' : 'cornice';
+}
+
 /** i balconi seguono la facciata: in colonna, a coppie o sparsi */
 function hasBalcony(b: Building, col: number, r: number) {
   if (b.style === 'fasce') return col % 3 === 1;
@@ -251,7 +273,14 @@ export function buildBuilding(
         const winColor = lit ? PALETTE.litWindow : PALETTE.darkWindow;
         const sx = f.nx === 0 ? 1.3 : 0.1,
           sz = f.nx === 0 ? 0.1 : 1.3;
-        if (!emblem) ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
+        if (!emblem) {
+          ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
+          const h = spotHash(px, pz, fl);
+          stampAsset(ctx, 'finestra-palazzo', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), {
+            variant: windowLook(h, fl),
+            colors: { tenda: CURTAINS[Math.floor(h * 97) % CURTAINS.length]! },
+          });
+        }
         // d'estate le finestre accese hanno la luce blu del televisore, a volte
         if (lit && rnd() < 0.3 && !emblem)
           ctx.glow.box(
@@ -276,7 +305,28 @@ export function buildBuilding(
           else stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
       }
 
+    const yaw = Math.atan2(-f.nz, f.nx);
+    // le grondaie ai due capi dei lati lunghi, un pezzo per piano
+    if (longSide)
+      for (const t of [-f.len / 2 + 0.22, f.len / 2 - 0.22]) {
+        const [px, pz] = along(t);
+        for (let fl = 0; fl < b.floors; fl++)
+          stampAsset(ctx, 'pluviale', px, fl * FLOOR_H, pz, yaw, {
+            variant: fl === 0 ? 'fondo' : fl === b.floors - 1 ? 'cima' : 'tratto',
+          });
+      }
+
     if (!isEntrance) continue;
+    // il tubo giallo del gas sopra le finestre del pianterreno, che a un capo scende al contatore
+    if (!flag) {
+      // la salita va al capo da cui nel modello arriva il tubo (il suo -z), fra la grondaia e la prima finestra
+      const low = (f.nx === 0 ? Math.sin(yaw) : Math.cos(yaw)) < 0;
+      const end = low ? -f.len / 2 + 0.6 : f.len / 2 - 0.6;
+      for (let i = 0; i <= Math.floor(f.len - 1.6); i++) {
+        const [px, pz] = along(end + (low ? i : -i));
+        stampAsset(ctx, 'tubo-gas', px, 0, pz, yaw, { variant: i === 0 ? 'salita' : 'tratto' });
+      }
+    }
     doors.forEach((t, i) => {
       if (i === b.open) return; // il portone aperto lo costruisce la scala
       if (b.base && t > b.base.x0 && t < b.base.x1) return; // al suo posto c'è la base

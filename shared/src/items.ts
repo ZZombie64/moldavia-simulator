@@ -437,6 +437,9 @@ export const DRAWER_FURNITURE = [
   'credenza',
   'mobile-tv',
   'scarpiera',
+  // le mensole della cucina: il pensile sopra il lavello e la mensola delle spezie
+  'pensile',
+  'mensola-spezie',
 ] as const;
 export type DrawerFurniture = (typeof DRAWER_FURNITURE)[number];
 /** roba piccola da cassetto [proposta] */

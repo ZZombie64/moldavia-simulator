@@ -401,12 +401,10 @@ export const CASA = defineAssets([
     id: 'pensile',
     name: 'Pensile',
     cat: 'cucina',
-    build(k) {
-      // origine a terra sotto il centro, appeso a 1.5 m
-      k.block(-0.17, 0.17, 1.5, 2.1, -0.5, 0.5, [0.85, 0.83, 0.78]);
-      k.box(0.175, 1.8, 0, 0.01, 0.55, 0.02, [0.6, 0.58, 0.55], { layer: 'decal' });
-      for (const z of [-0.06, 0.06]) k.blob(0.18, 1.6, z, 0.02, 0.02, 0.02, C.chrome);
-    },
+    // in Blender (blender/casa/mobili.py); origine a terra sotto il centro, appeso a 1.5 m. Si fruga: "aperto"
+    // è com'è dopo, con le ante spalancate (items/drawers.ts)
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('pensile'),
   },
   {
     id: 'lampada-soffitto',

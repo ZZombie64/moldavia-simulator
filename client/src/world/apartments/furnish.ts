@@ -39,6 +39,7 @@ const FLOOR: Record<Kind, string[]> = {
     'pianta',
     'poltrona',
     'libreria',
+    'etajere',
   ],
   cucina: [
     'dispensa',
@@ -48,6 +49,8 @@ const FLOOR: Record<Kind, string[]> = {
     'bombola',
     'pianta',
     'sedia',
+    'panca-cucina',
+    'scaffale-conserve',
   ],
   camera: [
     'toeletta',
@@ -61,6 +64,7 @@ const FLOOR: Record<Kind, string[]> = {
     'valigia',
     'scatoloni',
     'lampada-stelo',
+    'cesto-panni',
   ],
   cameretta: [
     'cassapanca',
@@ -71,7 +75,7 @@ const FLOOR: Record<Kind, string[]> = {
     'pianta',
     'stendino',
   ],
-  bagno: ['stendino', 'pianta'],
+  bagno: ['stendino', 'pianta', 'cesto-panni'],
   officina: [
     'scatoloni',
     'cassetta-patate',
@@ -79,6 +83,7 @@ const FLOOR: Record<Kind, string[]> = {
     'damigiane',
     'lampada-stelo',
     'valigia',
+    'scaffale-conserve',
   ],
   corridoio: [
     'portaombrelli',
@@ -88,6 +93,8 @@ const FLOOR: Record<Kind, string[]> = {
     'vaso-grande',
     'damigiane',
     'passeggino',
+    'tavolino-telefono',
+    'scaffale-conserve',
   ],
   studio: [
     'mappamondo',
@@ -97,6 +104,7 @@ const FLOOR: Record<Kind, string[]> = {
     'sedia-vestiti',
     'scatoloni',
     'pianta',
+    'etajere',
   ],
 };
 const WALL: Record<Kind, string[]> = {
@@ -104,7 +112,7 @@ const WALL: Record<Kind, string[]> = {
   cucina: ['piatti-dipinti', 'mensola-spezie', 'calendario-casa', 'cucu'],
   camera: ['icona-parete', 'quadro', 'foto-famiglia', 'mensola-ricordi', 'specchio-parete'],
   cameretta: ['quadro', 'foto-famiglia', 'calendario-casa', 'mensola-ricordi'],
-  bagno: ['specchio-parete', 'calendario-casa'],
+  bagno: ['specchio-parete', 'calendario-casa', 'armadietto-bagno'],
   officina: ['bici-appesa', 'calendario-casa', 'quadro', 'cucu'],
   corridoio: ['bici-appesa', 'specchio-parete', 'foto-famiglia', 'quadro', 'calendario-casa'],
   studio: ['quadro', 'foto-famiglia', 'mensola-ricordi', 'calendario-casa'],
@@ -259,8 +267,15 @@ export function furnishMore(d: FurnishDeps) {
     )
       return false;
     // appeso e sottile: sotto e davanti ci si passa (la bici invece sporge, e conta come un mobile)
-    if (t.y0 > 1 && Math.min(t.u1 - t.u0, t.v1 - t.v0) < 0.25) return true;
+    // ma non sul vano di una porta, nemmeno appeso (la mensola delle spezie sporge e si fruga)
+    if (t.y0 > 1 && Math.min(t.u1 - t.u0, t.v1 - t.v0) < 0.25)
+      return doors.every(
+        ([u, v]) =>
+          !hits(t, { u0: u - 0.45, u1: u + 0.45, v0: v - 0.45, v1: v + 0.45, y0: 0, y1: 2 }, 0),
+      );
     if (fronts.some((f) => hits(t, f, 0)) || path.some((p) => away(t, p) < PATH)) return false;
+    // accanto alla roba da rubare ci si deve poter avvicinare (l'etajère chiudeva l'angolo del divano)
+    if (d.spots.some((s) => away(t, [s.u, s.v]) < 0.55)) return false;
     return keep.every(([p, r0]) => away(t, p) > r0);
   };
   /** dietro c'è davvero un muro, da un capo all'altro (certe stanze finiscono nel vuoto) */

@@ -245,19 +245,28 @@ export const CITTA = defineAssets([
     id: 'balcone',
     name: 'Balcone',
     cat: 'palazzo',
-    // origine sul muro all'altezza del pavimento; a-caso: veranda, panni o niente secondo k.rnd
-    variants: ['a-caso', 'vuoto', 'veranda', 'panni'],
+    // in Blender (blender/citta/palazzo.py); origine sul muro all'altezza del pavimento. "a-caso" prende dal
+    // generatore gli stessi numeri di prima (colore dei pannelli, veranda, panni e i tre colori dei panni), e da
+    // quelli sceglie anche quale veranda e quale balcone pieno di roba
+    slots: {
+      pannello: BALCONY[0]!,
+      panno1: [0.8, 0.75, 0.6],
+      panno2: [0.6, 0.7, 0.8],
+      panno3: [0.85, 0.55, 0.5],
+    },
+    variants: ['a-caso', 'vuoto', 'roba', 'veranda', 'veranda-legno', 'panni'],
     build(k) {
-      const v = k.variant;
+      if (k.variant !== 'a-caso') return k.model('balcone');
       const bc = k.pick(BALCONY);
-      k.box(0.6, 0.55, 0, 1.2, 1.1, 2.6, bc);
-      const veranda = v === 'a-caso' ? k.rnd() < 0.3 : v === 'veranda';
-      if (veranda) {
-        k.box(0.6, 2.55, 0, 1.2, 0.1, 2.6, bc);
-        k.box(1.21, 1.75, 0, 0.02, 1.2, 2.4, DARK_WINDOW, { layer: 'glow' });
-      } else if (v === 'a-caso' ? k.rnd() < 0.4 : v === 'panni') {
-        for (let i = 0; i < 3; i++) k.box(1.0, 1.5, (i - 1) * 0.7, 0.03, 0.6, 0.5, laundry(k.rnd));
+      const odd = BALCONY.indexOf(bc) % 2 === 1;
+      const colors: Record<string, RGB> = { pannello: bc };
+      let kind = odd ? 'roba' : 'vuoto';
+      if (k.rnd() < 0.3) kind = odd ? 'veranda-legno' : 'veranda';
+      else if (k.rnd() < 0.4) {
+        kind = 'panni';
+        for (const p of ['panno1', 'panno2', 'panno3']) colors[p] = laundry(k.rnd);
       }
+      k.include('balcone', 0, 0, 0, 0, { variant: kind, colors });
     },
   },
   {
@@ -318,15 +327,11 @@ export const CITTA = defineAssets([
     id: 'portone',
     name: 'Portone con pensilina',
     cat: 'palazzo',
+    // in Blender (blender/citta/palazzo.py): ante coi vetri, citofono, avvisi, gradini, lampada con la gabbia
     variants: ['luce-accesa', 'luce-spenta'],
     build(k) {
-      k.box(0.05, 1.05, 0, 0.1, 2.1, 1.2, C.darkWood);
-      k.box(0.65, 2.55, 0, 1.3, 0.15, 2.4, C.concrete);
-      const lit = k.variant === 'luce-accesa';
-      k.box(0.5, 2.43, 0, 0.08, 0.1, 0.08, lit ? [1, 0.95, 0.75] : [0.5, 0.48, 0.42], {
-        layer: lit ? 'glow' : 'clay',
-      });
-      if (lit) k.light(0.5, 2.4, 0, C.bulb, 1.2, 6);
+      k.model('portone');
+      if (k.variant === 'luce-accesa') k.light(0.5, 2.3, 0, C.bulb, 1.2, 6);
     },
   },
   {
@@ -348,11 +353,34 @@ export const CITTA = defineAssets([
     id: 'antenna',
     name: 'Antenna sul tetto',
     cat: 'palazzo',
-    build(k) {
-      k.post(0, 0.1, 0, 0.03, 2.2, C.metal);
-      k.box(0, 2.1, 0, 1.2, 0.04, 0.04, C.metal);
-      for (const x of [-0.4, 0, 0.4]) k.box(x, 2.1, 0, 0.03, 0.03, 0.5, C.metal);
-    },
+    // in Blender (blender/citta/palazzo.py): due pettini sul palo, i tiranti, il blocco di cemento
+    build: (k) => k.model('antenna'),
+  },
+  {
+    id: 'finestra-palazzo',
+    name: 'Cornice della finestra sulla facciata',
+    cat: 'palazzo',
+    // in Blender (blender/citta/palazzo.py): davanzale, architrave e telaio; il vetro acceso o spento lo
+    // disegna building.ts. Origine sul muro, al centro, all'altezza del pavimento del piano
+    slots: { tenda: [0.9, 0.85, 0.7] },
+    variants: ['cornice', 'tende', 'vasi', 'cartone', 'grata'],
+    build: (k) => k.model('finestra-palazzo'),
+  },
+  {
+    id: 'pluviale',
+    name: 'Grondaia (un piano)',
+    cat: 'palazzo',
+    // in Blender (blender/citta/palazzo.py): un pezzo alto un piano; fondo con lo scarico, cima con l'imbuto
+    variants: ['tratto', 'fondo', 'cima'],
+    build: (k) => k.model('pluviale'),
+  },
+  {
+    id: 'tubo-gas',
+    name: 'Tubo giallo del gas (un metro)',
+    cat: 'palazzo',
+    // in Blender (blender/citta/palazzo.py): corre lungo il muro (z) a 2.55 m; la salita scende al contatore
+    variants: ['tratto', 'salita'],
+    build: (k) => k.model('tubo-gas'),
   },
 
   {
