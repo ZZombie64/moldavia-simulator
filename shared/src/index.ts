@@ -80,7 +80,8 @@ export const RADIO_NAMES = tl(
     'spenta',
     'Estrada',
     'Folclor',
-    'Vorbe',
+    // hardbass moldavo, composto per il gioco (fino al 15 dicembre era «Vorbe», uno che parlava)
+    '«Semințe pe asfalt»',
     '«Hora de la Botanica»',
     // il titolo è in inglese anche in italiano (deciso da Phil, 15 dicembre)
     '«They Killed Gramma Over Her Television»',
@@ -383,6 +384,8 @@ export interface WorldState {
   bodies: Record<string, BodyState>;
   /** appartamenti col telefono spaccato: da lì non chiama più nessuno */
   phones: string[];
+  /** appartamenti con l'acquario spaccato (uno per casa al massimo) */
+  tanks: string[];
 }
 
 /**
@@ -555,6 +558,8 @@ export type ClientMessage =
   | { t: 'disarm'; apt: string; n: number }
   /** telefono dell'ingresso spaccato */
   | { t: 'smash'; apt: string }
+  /** acquario spaccato, con una botta o con uno sparo */
+  | { t: 'tank'; apt: string }
   /** legato con lo scotch chi è a terra o con le mani in alto */
   | { t: 'tie'; apt: string }
   /** steso da dietro chi ha le mani in alto (mentre glielo tiene puntato un altro) */
@@ -637,6 +642,7 @@ export type ServerMessage =
   | { t: 'phone'; apt: string; by: string }
   | { t: 'opened'; apt: string; secret: SecretKind; by: string }
   | { t: 'rummaged'; apt: string; n: number; by: string }
+  | { t: 'tank'; apt: string; by: string }
   /** un passante va a terra */
   | { t: 'walker'; i: number; push: Vec3; by: string }
   | { t: 'rmode'; apt: string; state: ResidentState | null; by: string }

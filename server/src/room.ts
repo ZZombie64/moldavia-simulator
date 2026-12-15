@@ -212,6 +212,7 @@ export class Room {
       rmode: {},
       bodies: {},
       phones: [],
+      tanks: [],
       disarmed: [],
       opened: [],
       sprung: [],
@@ -827,6 +828,13 @@ export class Room {
     this.broadcast({ t: 'phone', apt, by: userId });
     const now = this.world.rmode[apt];
     if (now?.mode === 'telefona') this.phone(apt, userId, now.at);
+  }
+
+  /** l'acquario spaccato: non rende niente, fa solo rumore (quello lo manda chi l'ha spaccato) */
+  tank(userId: string, apt: string) {
+    if (!this.insider(userId, apt) || this.world.tanks.includes(apt)) return;
+    this.world.tanks.push(apt);
+    this.broadcast({ t: 'tank', apt, by: userId });
   }
 
   /** lo scotch: chi è a terra o ha le mani in alto resta legato per tutta la notte */

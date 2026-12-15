@@ -14,11 +14,11 @@ import { buildingNumber, doorNumber } from '../world/city/plan';
 // nell'elenco accanto. Piano locale XY: x = est, y = nord (−z del mondo); la mappa è larga `size`.
 
 const PAPER: RGB = [0.93, 0.89, 0.76];
-const YARD: RGB = [0.72, 0.79, 0.58];
+const YARD: RGB = [0.8, 0.85, 0.7];
 const ROAD: RGB = [0.97, 0.95, 0.88];
 const EDGE: RGB = [0.58, 0.54, 0.46];
-const BLOCK: RGB = [0.5, 0.47, 0.44];
-const OPEN: RGB = [0.85, 0.5, 0.16];
+const BLOCK: RGB = [0.4, 0.38, 0.36];
+const OPEN: RGB = [0.92, 0.48, 0.08];
 const SHED: RGB = [0.66, 0.66, 0.6];
 const SHOP: RGB = [0.36, 0.6, 0.62];
 const INK: RGB = [0.1, 0.1, 0.13];
@@ -155,8 +155,8 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
         rect((ax + bx) / 2, (az + bz) / 2, len, w, c, lay, Math.atan2(az - bz, bx - ax));
       }
     });
-  roads(6, EDGE, 3);
-  roads(3, ROAD, 4);
+  roads(7, EDGE, 3);
+  roads(4, ROAD, 4);
   // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
   for (const b of plan.buildings) {
     // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
@@ -214,6 +214,15 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
     (arrow.material as THREE.ShaderMaterial).depthTest = false;
     (arrow.material as THREE.ShaderMaterial).uniforms.uNight = { value: 1 };
   }
+  // il bordo scuro della freccia, che si vede anche sopra il rosso della base
+  const rim = new THREE.Mesh(
+    arrowGeo,
+    clayMaterial({ color: INK, amp: 0, freq: 1, unlit: opts.overlay }),
+  );
+  if (opts.overlay) {
+    (rim.material as THREE.ShaderMaterial).depthTest = false;
+    (rim.material as THREE.ShaderMaterial).uniforms.uNight = { value: 1 };
+  }
   const mz = 11 * depth + 0.002;
   // i cartellini con la lettera delle soffiate e la macchina: rettangoli
   const MAX_TAGS = 130;
@@ -222,14 +231,15 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   tags.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_TAGS * 3), 3);
   // i segni si spostano: niente scarto col volume calcolato la prima volta
   marks.frustumCulled = tags.frustumCulled = false;
-  group.add(tags, marks, arrow);
+  group.add(tags, marks, rim, arrow);
   const tmp = new THREE.Object3D();
   const col = new THREE.Color();
 
   if (opts.overlay) {
     // senza depth test conta l'ordine: la carta (primo pezzo) sotto, poi i segni nell'ordine in cui sono stati messi
     paper.children.forEach((o, i) => (o.renderOrder = 1000 + i));
-    arrow.renderOrder = 1100;
+    arrow.renderOrder = 1101;
+    rim.renderOrder = 1100;
     marks.renderOrder = 1099;
     tags.renderOrder = 1098;
   }
@@ -272,37 +282,43 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
         const s = wells[si]!;
         list.forEach((i, j) => {
           const inRow = Math.min(4, list.length - Math.floor(j / 4) * 4);
-          const x = s.x + ((j % 4) - (inRow - 1) / 2) * 15;
-          const z = s.z + s.fz + 15 + Math.floor(j / 4) * 18;
-          tag(x, z, 13.5, 16.5, PAPER, 0);
-          tag(x, z, 12, 15, RED, 1);
+          const x = s.x + ((j % 4) - (inRow - 1) / 2) * 21;
+          const z = s.z + s.fz + 19 + Math.floor(j / 4) * 25;
+          tag(x, z, 19.5, 23.5, INK, 0);
+          tag(x, z, 17, 21, RED, 1);
           for (const r of digitRects(tipLetter(i)))
-            tag(x + r.u * 11, z - r.v * 11, r.w * 11, r.h * 11, PAPER, 2);
+            tag(x + r.u * 15, z - r.v * 15, r.w * 15, r.h * 15, PAPER, 2);
         });
       }
       if (m.car) {
-        tag(m.car.x, m.car.z, 8, 13, PAPER, 0, m.car.yaw);
-        tag(m.car.x, m.car.z, 6, 11, CAR, 1, m.car.yaw);
+        tag(m.car.x, m.car.z, 12, 18, INK, 0, m.car.yaw);
+        tag(m.car.x, m.car.z, 9.5, 15.5, CAR, 1, m.car.yaw);
       }
       tags.count = q;
       tags.instanceMatrix.needsUpdate = true;
       tags.instanceColor!.needsUpdate = true;
-      for (const c of m.cops) put(c.x, c.z, 5 + Math.sin(t * 8), BLUE);
+      for (const c of m.cops) {
+        put(c.x, c.z, 8.5, PAPER);
+        put(c.x, c.z, 7 + Math.sin(t * 8), BLUE);
+      }
       for (const p of m.mates) {
-        put(p.x, p.z, 5.2, INK);
-        put(p.x, p.z, 4.2, p.color);
+        put(p.x, p.z, 8, INK);
+        put(p.x, p.z, 6.5, p.color);
       }
       marks.count = n;
       marks.instanceMatrix.needsUpdate = true;
       if (marks.instanceColor) marks.instanceColor.needsUpdate = true;
-      arrow.visible = !!m.self;
+      arrow.visible = rim.visible = !!m.self;
       if (m.self) {
         const [u, v] = P(m.self.x, m.self.z);
         arrow.position.set(u, v, mz + 0.001);
         // la punta del cono indica dove guardi (yaw 0 = nord = +y sulla carta)
         arrow.rotation.set(0, 0, m.self.yaw);
-        const s = 6.5 * k * (1 + Math.sin(t * 6) * 0.15);
+        const s = 10 * k * (1 + Math.sin(t * 6) * 0.12);
         arrow.scale.set(s, s, 0.002);
+        rim.position.copy(arrow.position).setZ(arrow.position.z - 0.0005);
+        rim.rotation.copy(arrow.rotation);
+        rim.scale.set(s * 1.35, s * 1.35, 0.002);
       }
     },
     dispose() {

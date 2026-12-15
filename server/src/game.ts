@@ -122,6 +122,8 @@ export function handleConnection(ws: GameSocket) {
           : undefined;
       case 'smash':
         return typeof msg.apt === 'string' ? room.smash(self.id, msg.apt) : undefined;
+      case 'tank':
+        return typeof msg.apt === 'string' ? room.tank(self.id, msg.apt) : undefined;
       case 'tie':
         return typeof msg.apt === 'string' ? room.tie(self.id, msg.apt) : undefined;
       case 'ko':

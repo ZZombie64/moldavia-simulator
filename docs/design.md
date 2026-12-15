@@ -87,7 +87,7 @@ ruolo si vedono ma non si aprono: lo dice la scritta.
 **Mobili da frugare** [proposta, chiesto da XVII]: comodino, scrivania, valigia, toeletta, cassapanca, cassettiera,
 secrétaire, credenza, mobile della TV e scarpiera si aprono a mano, da chiunque, tenendo E (1,4 s, lo Scassinatore 0,9),
 con un po' di rumore. Dentro c'è roba piccola: 1–3 pezzi per casa povera, 2–5 per casa ricca (soldi, orologi, anelli,
-calzini, videocassette, walkman, collane, icone, cognac). Armadio, letto, fornello, water e lavandino no.
+calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto, fornello, water e lavandino no.
 
 ### Mezzi [deciso]
 
@@ -221,7 +221,10 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   di ogni ruota che lavorano, e gli altri giocatori le vedono muoversi (viaggiano con la posizione).
 - **Finestrini a manovella:** ognuno abbassa il suo tenendo F (si gira la manovella, piano) o con la rotella.
   Gli altri vedono il vetro scendere. Con i finestrini aperti la radio si sente di più da fuori.
-- **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica, chiacchiere,
+- **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica,
+  «Semințe pe asfalt» («semi sull'asfalto»): un hardbass moldavo originale a 150 battute, cassa dritta, basso in
+  levare, synth stridulo e la banda che grida senza parole, strumentale, 1 minuto e 42; al posto delle chiacchiere
+  di «Vorbe» [proposta, lista di Phil del 15 dicembre];
   «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]; e
   «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano; si chiamava «Nessuno al terzo piano»): un rock malinconico originale col sapore di fine
   anni Ottanta, strumentale, 2 minuti e 40 [proposta]),
@@ -475,6 +478,11 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Chi è stato colpito** dopo 25 s si rialza e va al telefono di casa: 16 s e la milizia parte. Finché lo tieni
   sotto tiro resta con le mani in alto e non chiama. Si può spaccare il telefono (tieni E 1 s), legarlo con lo
   scotch (tieni E 2,6 s, a terra o con le mani in alto), oppure uno lo punta e un altro lo stende da dietro (E).
+- **Acquario** [proposta, dalla lista di Phil del 15 dicembre]: dove c'è (una casa su cinque, circa) si spacca con
+  una botta (tieni E 0,6 s) o con uno sparo che ci passa attraverso. Vetri in pezzi, acqua per terra, pesci sul
+  pavimento; non rende niente, fa solo rumore: la barra VICINI sale di circa 12 (meno della pistola, più di una
+  bottiglia), e sveglia e richiama come gli altri rumori. Rotto lo vedono tutti fino alla fine della notte, anche chi
+  entra dopo; di giorno è di nuovo intero. La lampada nel coperchio resta accesa.
 - **Trappole:** 3–7 per casa, in posti sorteggiati ogni notte. Quelle per topi stanno anche sul pavimento (botto e
   6 s zoppicando) o nascoste fra i soprammobili: rovistando lì vicino spesso scattano. Accovacciarsi ne evita
   meno di prima (i cocci suonano sempre), e quelle rumorose pesano di più sui vicini.
@@ -617,6 +625,32 @@ La berlina della banda si guida come una macchina vera e pesante [proposta, 12 d
 
 I mezzi si guadagnano con la progressione (vedi sotto). Il mezzo della banda è la "nave": tutto ciò che non
 torna col mezzo (o in braccio) alla base è perso.
+
+### Controller [deciso da Phil che si gioca anche col controller; i tasti: proposta di Davide]
+
+Gamepad API del browser, niente librerie: `client/src/ui/gamepad.ts` legge il controller e lo traduce negli stessi
+tasti della tastiera, così il resto del gioco non cambia. Nomi dei tasti come sul controller Xbox (su quello
+PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
+
+| Controller               | A piedi                                                     | In macchina                                                    |
+| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------- |
+| levetta sinistra         | camminare (piegata poco si va piano)                        | sterzo                                                         |
+| levetta sinistra premuta | correre, finché non la lasci tornare in mezzo               | raddrizza la macchina (R)                                      |
+| levetta destra           | guardarsi intorno (sensibilità come il mouse)               | guardarsi intorno                                              |
+| levetta destra premuta   | torcia (F)                                                  | finestrino (F)                                                 |
+| grilletto destro (RT)    | sparare, lanciare (il clic)                                 | gas, quanto lo premi                                           |
+| grilletto sinistro (LT)  | prendere e usare (E; tenuto: scassinare, aprire, disarmare) | freno, quanto lo premi                                         |
+| A                        | saltare                                                     | freno a mano                                                   |
+| B                        | accucciarsi (un colpo e ci resti, oppure tienilo)           | clacson                                                        |
+| X                        | posare ciò che hai in mano (G)                              | scendere (E)                                                   |
+| Y                        | inventario                                                  | una canzone (Y, posti davanti)                                 |
+| LB / RB                  | il Forte solleva (R) / l'Armato tira fuori l'arma (Q)       | marcia giù / marcia su                                         |
+| croce                    | su: mappa · giù: sigaretta                                  | su: mappa · giù: sigaretta · sinistra: visuale · destra: radio |
+| Back / Start             | mappa / pausa (in pausa, A o Start rientrano)               | uguale                                                         |
+
+Restano col mouse: trascinare la roba nelle borse dell'inventario, i bottoni di armadio, Sputnik, officina e lavagna
+(E o Start li chiudono). Le scritte a schermo dicono ancora «E». Dentro Discord il controller funziona solo se la
+finestra di Discord lo lascia leggere: se non lo vede, il gioco va avanti con tastiera e mouse.
 
 ### Ragdoll [deciso]
 

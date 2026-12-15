@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clayShared } from '../render/clay';
 import type { Physics } from '../world/physics';
 import { settings } from '../ui/settings';
+import { pad } from '../ui/gamepad';
 
 /** il personaggio sta nel gruppo 0x0008: la roba che trascina non lo urta (items/grab.ts) */
 export const PLAYER_GROUPS = (0x0008 << 16) | 0xffff;
@@ -15,6 +16,8 @@ const EYE = 1.6;
 const CROUCH_EYE = 1.05;
 const CROUCH = 0.45;
 const LOOK = 0.0025;
+/** la levetta destra tutta piegata: radianti al secondo (per la sensibilità, come il mouse) */
+const PAD_LOOK = 2.6;
 /** CTRL premuto per meno di così (ms) è un colpetto: si resta accovacciati senza tenerlo */
 const TAP = 250;
 
@@ -301,6 +304,12 @@ export function createPlayer(
     },
     update(dt: number, t: number) {
       if (gone) return;
+      // la levetta destra del controller gira la testa come il mouse
+      if (enabled && (pad.look.x || pad.look.y)) {
+        const k = PAD_LOOK * dt * settings.sensitivity;
+        yaw -= pad.look.x * k;
+        pitch = Math.max(-1.5, Math.min(1.5, pitch - pad.look.y * k));
+      }
       if (ride) {
         const r = ride();
         yaw += r.dYaw;
@@ -332,6 +341,12 @@ export function createPlayer(
       if (on('KeyS')) dir.sub(fwd);
       if (on('KeyD')) dir.add(right);
       if (on('KeyA')) dir.sub(right);
+      // la levetta sinistra: piegata poco si va piano
+      let tilt = 1;
+      if (enabled && !dir.lengthSq() && (pad.move.x || pad.move.y)) {
+        dir.addScaledVector(fwd, -pad.move.y).addScaledVector(right, pad.move.x);
+        tilt = Math.min(1, dir.length());
+      }
       if (mods.invert) dir.negate();
       // ubriachi i passi tirano un po' di lato, avanti e indietro
       if (mods.drunk && dir.lengthSq() > 0) {
@@ -341,7 +356,7 @@ export function createPlayer(
       crouching = latch || on('ControlLeft') || on('ControlRight');
       running = on('ShiftLeft') && mods.canRun && !crouching;
       const speed = (running ? RUN * mods.run : WALK) * mods.walk * (crouching ? CROUCH : 1);
-      if (dir.lengthSq() > 0) dir.normalize().multiplyScalar(speed * dt);
+      if (dir.lengthSq() > 0) dir.normalize().multiplyScalar(speed * dt * tilt);
 
       for (const o of crowd) {
         const nx = feet.x - o.x,

@@ -150,6 +150,10 @@ export function connect(session: Session): Promise<Net> {
         case 'phone':
           if (!net.world.phones.includes(msg.apt)) net.world.phones.push(msg.apt);
           break;
+        case 'tank':
+          net.world.tanks ??= [];
+          if (!net.world.tanks.includes(msg.apt)) net.world.tanks.push(msg.apt);
+          break;
         case 'body':
           if (msg.state) net.world.bodies[msg.body] = msg.state;
           else delete net.world.bodies[msg.body];

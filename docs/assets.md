@@ -127,7 +127,8 @@ suo caricatore, `pupazzo.ts`.
 
 ## Arredi sorteggiati (`catalog/casa/arredi.ts`, li piazza `world/apartments/furnish.ts`)
 
-Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario`, `tavolo-tondo`, `ventilatore`,
+Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario` (intero, rotto: si
+spacca, lo disegna a parte `items/aquariums.ts`), `tavolo-tondo`, `ventilatore`,
 `vaso-grande`, `damigiane`, `dispensa`, `cassetta-patate`, `cucina-economica`, `toeletta`, `cassapanca`, `paravento`,
 `stendino`, `asse-stiro`, `culla`, `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
 
@@ -331,6 +332,8 @@ Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
 Pelliccia della nonna e samovar sono fatti in Blender (`blender/bottino-pelliccia/`, `blender/bottino-samovar/`).
+Bottiglia di vodka, `bottino-vodka`: alta come il cognac (29 cm), vetro chiaro, tappo rosso, etichetta bianca senza
+marchi. Il vetro è plastilina chiara e non lo strato `glass`, che stampato in casa verrebbe scuro. 🆕
 
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 
