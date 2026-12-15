@@ -39,6 +39,7 @@ import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
 import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
+import { pollPad } from './ui/gamepad';
 import {
   bindSettings,
   currentScreen,
@@ -403,6 +404,12 @@ async function main() {
     const t = now / 1000;
     tickClay(t);
     garage.update(dt);
+    // il controller prima del gioco: i suoi tasti arrivano come quelli della tastiera
+    pollPad({
+      inCar: !!game?.player.riding,
+      onPause: () => currentScreen() === 'pause',
+      resume: () => document.getElementById('btn-resume')?.click(),
+    });
     if (game) {
       game.update(dt, t);
       // esposizione: dentro i palazzi di giorno la luce è più bassa (non ci sono ombre)

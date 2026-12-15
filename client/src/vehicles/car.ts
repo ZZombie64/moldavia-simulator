@@ -34,6 +34,7 @@ import { clayMaterial, type RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
 import { makeSeatedPuppet } from '../characters/puppet';
+import { pad } from '../ui/gamepad';
 
 // La macchina della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto.
 // Fisica: veicolo a raggi di Rapier (quattro sospensioni indipendenti, attrito delle gomme, trazione
@@ -938,8 +939,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     preStep(dt: number) {
       if (driving) {
         const speed = vc.currentVehicleSpeed();
-        const fwdKey = keys.has('KeyW') || keys.has('ArrowUp');
-        const backKey = keys.has('KeyS') || keys.has('ArrowDown');
+        // col controller: grilletto destro gas, sinistro freno, levetta sinistra sterzo (tutti a metà se piegati a metà)
+        const padUp = pad.gas > 0.05 ? pad.gas : 0;
+        const padDown = pad.brake > 0.05 ? pad.brake : 0;
+        const fwdKey = keys.has('KeyW') || keys.has('ArrowUp') || padUp > 0.3;
+        const backKey = keys.has('KeyS') || keys.has('ArrowDown') || padDown > 0.3;
         if (ace) shiftAuto(fwdKey, backKey, speed);
         // con l'automatico, in retromarcia i due pedali si scambiano
         const swap = ace && gear < 0;
@@ -948,8 +952,12 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const left = keys.has('KeyA') || keys.has('ArrowLeft');
         const right = keys.has('KeyD') || keys.has('ArrowRight');
         const hand = keys.has('Space');
+        const keyUp = swap
+          ? keys.has('KeyS') || keys.has('ArrowDown')
+          : keys.has('KeyW') || keys.has('ArrowUp');
+        const padPedal = swap ? padDown : padUp;
         // pedale del gas: scende e sale in un attimo, non a scatti
-        gas += ((up ? 1 : 0) - gas) * Math.min(1, dt * 7);
+        gas += ((keyUp ? 1 : up ? padPedal : 0) - gas) * Math.min(1, dt * 7);
         shiftT = Math.max(0, shiftT - dt);
         const ratio = gearRatio(gear);
         const wheelRpm = (Math.abs(speed) / RADIUS) * (60 / (2 * Math.PI));
@@ -973,7 +981,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
             : 0;
         // S frena e basta (la retro è una marcia); senza gas, in marcia, il motore trattiene
         const BRAKES = BRAKE * stats.brake;
-        let brake = down ? BRAKES : 0;
+        const keyDown = swap
+          ? keys.has('KeyW') || keys.has('ArrowUp')
+          : keys.has('KeyS') || keys.has('ArrowDown');
+        let brake = keyDown ? BRAKES : down ? BRAKES * (swap ? padUp : padDown) : 0;
         if (gas < 0.05 && !clutchIn && Math.abs(speed) > 1)
           brake = Math.max(brake, 0.5 + rpm / 3200);
         if (brake >= BRAKES) torque = 0;
@@ -983,7 +994,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         clutch += ((clutchIn || slipping ? 1 : 0) - clutch) * Math.min(1, dt * 12);
         // sterzo lento e pesante, che si stringe con la velocità e torna dritto da solo
         const maxSteer = 0.6 / (1 + Math.abs(speed) * 0.06);
-        const want2 = ((left ? 1 : 0) - (right ? 1 : 0)) * maxSteer;
+        const want2 = (left || right ? (left ? 1 : 0) - (right ? 1 : 0) : -pad.move.x) * maxSteer;
         steer += (want2 - steer) * Math.min(1, dt * (want2 ? 2.8 : 3.6));
         WHEELS.forEach((w, i) => {
           vc.setWheelSteering(i, w.front ? steer : 0);
