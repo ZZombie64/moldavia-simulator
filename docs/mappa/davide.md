@@ -3,6 +3,45 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
+## Adesso: Sputnik, vodka e controller (15 dicembre, da Phil)
+
+La mappa nuova è fatta e unita in `main`. Prima il minimarket, sulla tua pull request 21 (ramo
+`minimarket-sputnik`), poi la vodka e il controller.
+
+1. **Aggiorna il ramo da `main`.** Oggi la pull request non si unisce: nel posto dove l'avevi messo, sul viale a
+   (−27, 15,5), ora c'è un'altra cosa. Il vecchio aggancio in `client/src/world/city/city.ts` va rifatto sulla città
+   nuova: i negozi stanno in `client/src/world/city/pianta.json` (cerca `"nome": "Alimentari"` per vedere com'è fatto
+   un negozio) e si disegnano dai file in `world/city/`.
+2. **Mettilo dove vuoi.** Scegli tu il posto sulla mappa nuova, purché sia su una strada e non sopra case, cortili o
+   altri negozi. Prima di dire che è fatto, lancia `node scripts/pianta-citta.mjs` (deve dire «nessun problema") e
+   `npm run piante`.
+3. **Dagli un'utilità.** Oggi alette, acqua e acquamelone si comprano ma non servono a niente. Proponi a Phil cosa
+   fanno, per esempio:
+   - mangiare e bere rimette in forze (corsa più lunga, ci si rialza prima da una botta);
+   - l'acquamelone si regala o si lancia;
+   - lo Sputnik compra la roba rubata più piccola, a meno dello Zio Tolea, oppure vende sigarette e pile.
+
+   Scrivi l'idea in `docs/design.md` come [proposta] e falla decidere a Phil prima di scrivere il codice.
+
+Poi, un ramo e una pull request per lavoro:
+
+4. **La vodka da rubare** (ramo `vodka`). Un oggetto nuovo nel bottino, come il cognac: tipo e numeri in
+   `shared/src/items.ts` (`ItemKind`, `ITEMS` con forma, prezzo, `size` per le borse, colore e quanto spesso si trova;
+   per i mobili dove compare guarda dove sta `'cognac'` più sotto nello stesso file). Il modello lo fai tu in
+   `client/src/assets/catalog/oggetti/bottino.ts`, come gli altri oggetti: bottiglia alta di vetro chiaro, tappo
+   rosso, etichetta bianca. Niente marchi veri. Si deve vedere in casa, nelle borse e in mano, e lo Zio Tolea la
+   deve comprare.
+5. **Il controller** (ramo `controller`). Si gioca anche col controller (Gamepad API del browser, niente librerie
+   esterne): levetta sinistra per camminare, destra per guardare, grilletti per sparare e prendere. In macchina:
+   gas, freno, sterzo e freno a mano. Tasti per E (usare), inventario, accovacciarsi e saltare. I tasti oggi stanno in
+   `client/src/characters/player.ts` (camminare), `client/src/vehicles/car.ts` (guida) e `client/src/game/night.ts`
+   (tutto il resto): meglio un file nuovo `client/src/ui/gamepad.ts` che legge il controller e lo traduce negli
+   stessi comandi, invece di cambiare ogni posto. Va provato anche dentro Discord. Scrivi in `docs/design.md` quali
+   tasti hai scelto.
+
+Come sempre: diario, `npm run controllo`, pull request senza unirla. Il resto di questa pagina, da qui in giù, è la
+storia dei lavori A e B: ti serve solo come guida al codice.
+
 Ciao Davide. Tu fai il **codice della mappa nuova**: palazzi che si possono girare, strade curve, stradine, cortili diversi.
 I modelli (lampioni, alberi, negozi…) li fa fred. Le scelte di gioco le fa Phil. Cosa vuole Phil dalla mappa è in
 [README.md](README.md): leggilo per primo, bastano dieci minuti.
