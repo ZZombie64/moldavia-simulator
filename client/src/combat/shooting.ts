@@ -43,6 +43,12 @@ export const STANDING: Local[] = [
   [[-0.3, 0.75, 0], [-0.3, 1.15, 0], 0.09],
   [[0.3, 0.75, 0], [0.3, 1.15, 0], 0.09],
 ];
+/** un bambino in piedi: la persona in piccolo (catalog/persone, scala 0,62) */
+export const KID: Local[] = STANDING.map(([a, b, r]) => [
+  [a[0] * 0.62, a[1] * 0.62, a[2] * 0.62],
+  [b[0] * 0.62, b[1] * 0.62, b[2] * 0.62],
+  r * 0.7,
+]);
 /** accovacciato (characters/wobble.ts): bacino a 30 cm, busto piegato in avanti */
 export const CROUCHED: Local[] = [
   [[0, 1.02, -0.45], [0, 1.12, -0.48], 0.2],

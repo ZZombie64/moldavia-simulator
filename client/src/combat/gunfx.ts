@@ -25,10 +25,12 @@ interface Bit {
   floor?: number;
   shell?: Weapon;
   rest?: boolean;
+  /** goccia di sangue: si allunga nel verso in cui vola, e dove tocca terra lascia una macchiolina */
+  drip?: boolean;
 }
 
 const MAX_HOLES = 48;
-const MAX_STAINS = 40;
+const MAX_STAINS = 140;
 const MAX_SHELLS = 16;
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -165,37 +167,85 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
     if (loud) sfx.impact(arr(point), !fixed);
   };
 
+  /**
+   * gocce che partono da at: base è la spinta comune, spread quanto si sparpagliano. Volano allungate e dove cadono
+   * lasciano una macchiolina (fino a 4 m più in basso)
+   */
+  const drops = (at: THREE.Vector3, n: number, base: THREE.Vector3, spread: number, up: number) => {
+    const floor = at.y - phys.ray(at, DOWN, 4);
+    for (let i = 0; i < n; i++) {
+      const g = assetMesh('sangue', { variant: 'goccia' }).group;
+      g.position
+        .copy(at)
+        .add(new THREE.Vector3(rand(-0.08, 0.08), rand(-0.08, 0.08), rand(-0.08, 0.08)));
+      const vel = base
+        .clone()
+        .multiplyScalar(rand(0.3, 1.2))
+        .add(new THREE.Vector3(rand(-spread, spread), rand(0.2, up), rand(-spread, spread)));
+      // tante piccole e qualcuna grossa
+      const s = Math.random() < 0.2 ? rand(1.6, 2.4) : rand(0.5, 1.3);
+      g.scale.setScalar(s);
+      add(g, { life: 2.5, vel, gravity: 9.8, size: s, floor, drip: true });
+    }
+  };
+  /** schizzi su quello che c'è intorno a at, lungo dir (muri dietro e pavimento sotto) */
+  const splash = (at: THREE.Vector3, dir: THREE.Vector3, n: number, reach: number, big = 1) => {
+    for (let i = 0; i < n; i++) {
+      const d = dir
+        .clone()
+        .add(new THREE.Vector3(rand(-0.5, 0.5), rand(-1, 0.15), rand(-0.5, 0.5)))
+        .normalize();
+      const hit = phys.rayHit(at, d, reach * rand(0.6, 1), undefined, true);
+      if (hit)
+        stain(
+          'schizzo',
+          hit.point,
+          hit.normal,
+          rand(0.7, 1.9) * big * (hit.normal.y > 0.5 ? 1 : 0.85),
+        );
+    }
+  };
+
   return {
-    /** un colpo che prende qualcuno in `at`, andando verso dir: gocce, e schizzi su quello che c'è dietro */
+    /** un colpo che prende qualcuno in `at`, andando verso dir: spruzzo, gocce, e schizzi su quello che c'è dietro */
     blood(at: THREE.Vector3, dir: THREE.Vector3, k = 1) {
-      for (let i = 0; i < 9 * k; i++) {
+      // lo spruzzo che esce dietro, veloce, e le gocce che cadono davanti (dal foro d'entrata)
+      drops(at, Math.round(22 * k), dir.clone().multiplyScalar(5), 1.4, 2.4);
+      drops(at, Math.round(8 * k), dir.clone().multiplyScalar(-1.2), 0.6, 1);
+      // la nuvoletta: tante goccioline minuscole che durano un attimo
+      for (let i = 0; i < 10 * k; i++) {
         const g = assetMesh('sangue', { variant: 'goccia' }).group;
-        g.position
-          .copy(at)
-          .add(new THREE.Vector3(rand(-0.08, 0.08), rand(-0.08, 0.08), rand(-0.08, 0.08)));
-        const vel = dir
-          .clone()
-          .multiplyScalar(rand(0.5, 4.5))
-          .add(new THREE.Vector3(rand(-1.3, 1.3), rand(0.4, 2.6), rand(-1.3, 1.3)));
-        const s = rand(0.7, 1.7);
+        g.position.copy(at);
+        const s = rand(0.3, 0.6);
         g.scale.setScalar(s);
         add(g, {
-          life: rand(0.45, 0.9),
-          vel,
-          gravity: 9.8,
+          life: rand(0.15, 0.3),
+          vel: dir
+            .clone()
+            .multiplyScalar(rand(1, 3))
+            .add(new THREE.Vector3(rand(-1.5, 1.5), rand(-0.5, 1.5), rand(-1.5, 1.5))),
           size: s,
-          spin: new THREE.Vector3(rand(-9, 9), rand(-9, 9), 0),
-          grow: -0.2,
+          grow: 1.5,
         });
       }
-      for (let i = 0; i < 2 + 2 * k; i++) {
-        const d = dir
+      splash(at, dir, Math.round(4 + 3 * k), 4.5, k > 1 ? 1.2 : 1);
+      sfx.flesh(arr(at));
+    },
+    /** uno investito (at: dov'è, push: come vola): una scia di schizzi per terra e un bel po' di gocce */
+    runOver(at: THREE.Vector3, push: THREE.Vector3) {
+      const dir = push.clone().setY(0);
+      const speed = dir.length();
+      if (speed > 0.01) dir.divideScalar(speed);
+      drops(at, 34, dir.clone().multiplyScalar(Math.min(7, 2 + speed * 0.4)), 1.8, 3);
+      splash(at, dir.clone().setY(-0.6), 9, 4, 1.3);
+      // la scia per terra, lungo la strada che fa
+      for (let i = 0; i < 5; i++) {
+        const p = at
           .clone()
-          .add(new THREE.Vector3(rand(-0.45, 0.45), rand(-0.9, 0.15), rand(-0.45, 0.45)))
-          .normalize();
-        const hit = phys.rayHit(at, d, 3.2, undefined, true);
-        if (hit)
-          stain('schizzo', hit.point, hit.normal, rand(0.6, 1.7) * (hit.normal.y > 0.5 ? 1 : 0.85));
+          .addScaledVector(dir, i * rand(0.6, 1.1))
+          .setY(at.y + 0.6);
+        const hit = phys.rayHit(p, DOWN, 3, undefined, true);
+        if (hit && hit.normal.y > 0.6) stain('schizzo', hit.point, hit.normal, rand(1.2, 2.2));
       }
       sfx.flesh(arr(at));
     },
@@ -346,6 +396,20 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
         // il fumo rallenta, le schegge no
         if (!b.gravity) b.vel.multiplyScalar(Math.max(0, 1 - 2.5 * dt));
         b.obj.position.addScaledVector(b.vel, dt);
+        if (b.drip) {
+          // la goccia si stira nel verso in cui va; a terra diventa una macchiolina
+          const v = b.vel.length();
+          if (v > 0.01) b.obj.quaternion.setFromUnitVectors(Z, b.vel.clone().divideScalar(v));
+          b.obj.scale.set(b.size, b.size, b.size * (1 + Math.min(2.5, v * 0.25)));
+          if (b.floor !== undefined && b.obj.position.y < b.floor + 0.01) {
+            const p = b.obj.position.clone().setY(b.floor + 0.3);
+            const hit = phys.rayHit(p, DOWN, 0.6, undefined, true);
+            if (hit && hit.normal.y > 0.5 && b.size > 0.7)
+              stain('schizzo', hit.point, hit.normal, b.size * rand(0.18, 0.3));
+            kill(b);
+          }
+          continue;
+        }
         b.obj.rotation.x += b.spin.x * dt;
         b.obj.rotation.y += b.spin.y * dt;
         b.obj.rotation.z += b.spin.z * dt;

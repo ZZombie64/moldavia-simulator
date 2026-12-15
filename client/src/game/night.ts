@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   ALARM_CALL,
   CASHIER_NAME,
+  CLERK_NAME,
   GROCERIES,
   GROCERY_IDS,
   MARKET_NAME,
@@ -63,6 +64,7 @@ import { createTraps, TRAP_NAME } from '../items/traps';
 import { createSecrets } from '../items/secrets';
 import { DRAWER_NAME, type Drawers } from '../items/drawers';
 import type { Aquariums } from '../items/aquariums';
+import type { Cribs } from '../items/cribs';
 import { createPhones } from '../items/phones';
 import { createGunFx } from '../combat/gunfx';
 import { createHud, type Skill } from './hud';
@@ -96,6 +98,7 @@ import { createRemotePlayers } from '../characters/remotePlayers';
 import { createViewmodel } from '../characters/viewmodel';
 import { createWardrobe } from '../items/wardrobe';
 import { Market } from '../market/market';
+import { ClothesShop } from '../market/clothes';
 import { perks } from '../market/perks';
 import type { DeviceTarget, Garage } from '../garage/garage';
 import { assetMesh } from '../assets';
@@ -134,6 +137,8 @@ export interface NightDeps {
   drawers: Drawers;
   /** gli acquari, interi o spaccati (anche loro vivono fuori dalla sessione) */
   aquariums: Aquariums;
+  /** le culle coi bambini dentro (vivono fuori dalla sessione) */
+  cribs: Cribs;
   net: Net;
   lobby: LobbyState;
   /** disturbo della videocamera */
@@ -162,6 +167,8 @@ export function createNight(d: NightDeps) {
   );
   const me = players[index];
   const role = me?.role ?? null;
+  /** il ruolo di adesso: di giorno si sceglie e si cambia dopo che la partita è partita */
+  const isStrong = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'forte';
   const gang = d.lobby.gang;
   /** borse, attrezzi e armi comprati all'armadio */
   const gear = gearOf(gang, net.selfId);
@@ -274,8 +281,39 @@ export function createNight(d: NightDeps) {
     player.setEnabled(!on);
     view.visible = !on;
   };
-  /** un pannello (garage, armadio, Sputnik) tiene la videocamera e il mouse */
-  const atPanel = () => !!wardrobe?.isOpen || garage.workshop.isOpen || !!market?.isOpen;
+  // il negozio di vestiti sul viale: Franciscu vende i vestiti, di giorno (l'armadio ha solo quelli comprati)
+  const clothes = isDay
+    ? new ClothesShop(
+        {
+          selfId: net.selfId,
+          gang: () => net.lobby.gang,
+          buy(id) {
+            // prima la posizione: il server controlla che si sia al bancone
+            net.send({
+              t: 'move',
+              pos: feetPos(),
+              yaw: player.yaw,
+              carry: grab.held?.kind ?? null,
+            });
+            net.send({ t: 'gear', buy: id });
+          },
+        },
+        abort.signal,
+      )
+    : null;
+  const setClothes = (on: boolean) => {
+    if (!clothes || on === clothes.isOpen) return;
+    if (on) clothes.show();
+    else {
+      clothes.close();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+    }
+    player.setEnabled(!on);
+    view.visible = !on;
+  };
+  /** un pannello (garage, armadio, Sputnik, vestiti) tiene la videocamera e il mouse */
+  const atPanel = () =>
+    !!wardrobe?.isOpen || garage.workshop.isOpen || !!market?.isOpen || !!clothes?.isOpen;
   const remotes = createRemotePlayers(d.scene, net.selfId);
   // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
   loot.applyWorld(
@@ -337,6 +375,8 @@ export function createNight(d: NightDeps) {
   // gli acquari: si spaccano, e restano spaccati per tutta la notte
   const { aquariums } = d;
   aquariums.reset(isDay ? [] : (net.world.tanks ?? []));
+  // le culle: tutti dentro; chi è fuori stanotte lo dicono i corpi del server, più giù
+  d.cribs.reset(net.world.lootSeed);
   // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
   const phones = createPhones(
     d.scene,
@@ -449,7 +489,9 @@ export function createNight(d: NightDeps) {
   const lift = createLift({
     selfId: net.selfId,
     strong: role === 'forte' && !isDay,
+    thrower: isStrong,
     send: net.send,
+    cribs: d.cribs,
     residents,
     traps,
     militia,
@@ -954,6 +996,7 @@ export function createNight(d: NightDeps) {
       case 'lobby':
         wardrobe?.refresh();
         market?.refresh();
+        clothes?.refresh();
         break;
       case 'rmode':
         residents.setMode(msg.apt, msg.state);
@@ -965,6 +1008,23 @@ export function createNight(d: NightDeps) {
             ),
           );
         break;
+      case 'walker': {
+        // un passante o un randagio investito: sangue, dove è finito il suo corpo (lo mette giù main.ts, qui dopo)
+        const push = new THREE.Vector3(...msg.push);
+        const key = bodyKey(msg.stray ? 'randagio' : 'passante', msg.i);
+        queueMicrotask(() => {
+          const rag = d.street.get(key);
+          if (rag) gunfx.runOver(rag.torso.clone(), push);
+        });
+        break;
+      }
+      case 'cry': {
+        d.cribs.cry(msg.key, msg.secs);
+        const at = d.cribs.where(msg.key);
+        if (at && at.distanceTo(player.feet) < 12)
+          toast(L('Un bambino si mette a piangere. Forte.', 'A baby starts crying. Loudly.'));
+        break;
+      }
       case 'body':
         lift.onBody(msg.body, msg.state, msg.by);
         if (msg.state?.dead) {
@@ -1174,6 +1234,8 @@ export function createNight(d: NightDeps) {
       // col controller (grilletto destro) il mouse può non essere catturato
       if (document.pointerLockElement !== d.canvas && !fromPad(e)) return;
       if (lift.held) {
+        // lancia solo il Forte; gli altri, col bambino in braccio, il clic non fa niente
+        if (!isStrong()) return;
         lift.hurl(camera.getWorldDirection(holdDir));
         refreshCarry();
         return;
@@ -1237,6 +1299,7 @@ export function createNight(d: NightDeps) {
         slack: 0.25,
       })),
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
+    ...d.cribs.targets(),
     ...others
       .filter(
         (p) =>
@@ -1353,7 +1416,8 @@ export function createNight(d: NightDeps) {
         : h.who === 'player' && h.id === net.selfId
           ? player.feet.clone().setY(player.feet.y + 1)
           : null;
-      if (mid) {
+      // i bambini spariscono e basta: niente sangue (regola di Phil)
+      if (mid && h.who !== 'kid' && h.who !== 'lyingKid') {
         const at = from.clone().addScaledVector(dir, mid.clone().sub(from).dot(dir));
         gunfx.blood(mid.add(at.sub(mid).clampLength(0, 0.3)), dir, shotgun ? 1.5 : 1);
       }
@@ -1363,6 +1427,11 @@ export function createNight(d: NightDeps) {
         fallMe(push(player.feet));
       } else if (h.who === 'cop') {
         if (isHost()) militia.shoot(h.id, weapon, push);
+      } else if (h.who === 'kid') {
+        // i bambini non si fanno male: spariscono nel fumo rosso
+        d.street.vanishKid(h.i);
+      } else if (h.who === 'lyingKid') {
+        // anche quelli a terra: lo fa il messaggio body del server (gone), uguale per chi arriva dopo
       } else {
         const key =
           h.who === 'resident'
@@ -1496,6 +1565,7 @@ export function createNight(d: NightDeps) {
           setWardrobe(false);
           setWorkshop(false);
           setMarket(false);
+          setClothes(false);
         }
         return;
       }
@@ -1592,6 +1662,7 @@ export function createNight(d: NightDeps) {
     | { type: 'shop'; point: THREE.Vector3 }
     | { type: 'wardrobe'; point: THREE.Vector3 }
     | { type: 'market'; point: THREE.Vector3 }
+    | { type: 'clothes'; point: THREE.Vector3 }
     | ({ type: 'garage' } & DeviceTarget)
     | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
     | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
@@ -1789,6 +1860,16 @@ export function createNight(d: NightDeps) {
         );
       return setMarket(true);
     }
+    if (focus.type === 'clothes') {
+      if (!isDay)
+        return toast(
+          L(
+            'Il negozio di vestiti è chiuso. Franciscu riapre di giorno.',
+            'The clothes shop is shut. Franciscu opens again by day.',
+          ),
+        );
+      return setClothes(true);
+    }
     if (focus.type === 'garage') {
       // prima la posizione: il server controlla che si sia davvero lì
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
@@ -1847,7 +1928,8 @@ export function createNight(d: NightDeps) {
 
   function updateFocus() {
     liftable = null;
-    if (role === 'forte' && !isDay && !player.riding && !grab.held) {
+    // il Forte di notte solleva tutti; i bambini li prende in braccio chiunque (lift.targets)
+    if (!player.riding && !grab.held) {
       let best = 2.1;
       for (const x of lift.targets()) {
         const far = Math.hypot(x.pos.x - player.feet.x, x.pos.z - player.feet.z);
@@ -1928,6 +2010,8 @@ export function createNight(d: NightDeps) {
       focus = { type: 'wardrobe', point: city.wardrobePoint };
     if (!focus && !player.riding && lookingAt(city.marketPoint, 3))
       focus = { type: 'market', point: city.marketPoint };
+    if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
+      focus = { type: 'clothes', point: city.clothesPoint };
     if (!focus && !isDay && !player.riding)
       for (const apt of loot.apartments()) {
         if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;
@@ -2172,6 +2256,13 @@ export function createNight(d: NightDeps) {
               `E · ${CASHIER_NAME}, the ${MARKET_NAME} cashier: do some shopping`,
             )
           : L('Lo Sputnik è chiuso', 'The Sputnik is shut');
+      case 'clothes':
+        return isDay
+          ? L(
+              `E · ${CLERK_NAME}, il commesso: compra i vestiti`,
+              `E · ${CLERK_NAME}, the shop assistant: buy clothes`,
+            )
+          : L('Il negozio di vestiti è chiuso', 'The clothes shop is shut');
       case 'wardrobe':
         return L(
           'E · armadio: vestiti, borse, attrezzi, armi',
@@ -2284,6 +2375,7 @@ export function createNight(d: NightDeps) {
       setWardrobe(false);
       setWorkshop(false);
       setMarket(false);
+      setClothes(false);
     },
     setEnabled(on: boolean) {
       enabled = on;
@@ -2572,6 +2664,11 @@ export function createNight(d: NightDeps) {
         noiseSendIn = 0.5;
         if (noise > 0.05 && !isDay && !inBase(feetPos()))
           net.send({ t: 'noise', pos: feetPos(), amount: noise });
+        // i bambini delle culle qui vicino: col troppo rumore piangono (lo dice al server chi fa rumore)
+        if (!isDay && !arrested)
+          d.cribs.hear(player.feet, noise, (key, pos) =>
+            net.send({ t: 'cry', key, pos: pos.toArray() as Vec3 }),
+          );
         // quanto di questo rumore (più la torcia in faccia) arriva a chi dorme qui vicino
         if (!isDay && !arrested)
           for (const s of residents.sleepers()) {
@@ -2634,7 +2731,9 @@ export function createNight(d: NightDeps) {
       cross.classList.toggle('hot', !!focus);
       cross.classList.toggle('on', enabled && !mapOn && !atPanel());
       const hint = lift.held
-        ? L('CLIC · lancia · R posa', 'CLICK · throw · R put down')
+        ? isStrong()
+          ? L('CLIC · lancia · R posa', 'CLICK · throw · R put down')
+          : L('R · posalo', 'R · put them down')
         : liftable
           ? lift.wait > 0
             ? L(`Fiatone: ${Math.ceil(lift.wait)} s`, `Out of breath: ${Math.ceil(lift.wait)} s`)
@@ -2927,6 +3026,8 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     dog: 'Un guaito, e poi silenzio.',
     resident: 'Morto. Domani la milizia mette i sigilli.',
     walker: 'Era solo un passante. Era.',
+    kid: 'Puff. Sparito nel fumo rosso.',
+    lyingKid: 'Puff. Sparito nel fumo rosso.',
     player: 'Era uno dei nostri!',
     cop: 'Milizia a terra!',
     stray: 'Un guaito nel buio. Povero randagio.',
@@ -2936,6 +3037,8 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     dog: 'A yelp, then silence.',
     resident: 'Dead. Tomorrow the police seal the place.',
     walker: 'Just a passer-by. Was.',
+    kid: 'Poof. Gone in a puff of red smoke.',
+    lyingKid: 'Poof. Gone in a puff of red smoke.',
     player: 'That was one of ours!',
     cop: 'Officer down!',
     stray: 'A yelp in the dark. Poor stray.',
@@ -2950,6 +3053,8 @@ const LIFT_LINES: Record<string, string> = tl(
     passante: 'solleva il passante',
     milite: 'solleva il miliziano',
     compagno: 'solleva il compagno',
+    bimbo: 'prendi in braccio il bambino',
+    neonato: 'prendi il bambino dalla culla',
   },
   {
     casa: 'lift them',
@@ -2958,6 +3063,8 @@ const LIFT_LINES: Record<string, string> = tl(
     passante: 'lift the passer-by',
     milite: 'lift the officer',
     compagno: 'lift your mate',
+    bimbo: 'pick up the kid',
+    neonato: 'take the baby from the cot',
   },
 );
 const liftLine = (key: string) => LIFT_LINES[bodyOfKey(key).kind] ?? L('sollevalo', 'lift them');

@@ -98,7 +98,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     {
       name: 'Videocassetta',
       shape: ['XX'],
-      value: 10,
+      value: 25,
       size: 0.19,
       color: [0.1, 0.1, 0.12],
       weight: 7,

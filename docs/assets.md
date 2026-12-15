@@ -130,7 +130,8 @@ suo caricatore, `pupazzo.ts`.
 Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario` (intero, rotto: si
 spacca, lo disegna a parte `items/aquariums.ts`), `tavolo-tondo`, `ventilatore`,
 `vaso-grande`, `damigiane`, `dispensa`, `cassetta-patate`, `cucina-economica`, `toeletta`, `cassapanca`, `paravento`,
-`stendino`, `asse-stiro`, `culla`, `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
+`stendino`, `asse-stiro`, `culla` (un bambino, dodici aspetti in `k.n`: nove di solito, da 9 a 11 quello nero, raro; -1 vuota: la disegna a parte `items/cribs.ts`), `neonato` (il
+bambino della culla fuori dalla culla, a pezzi per il ragdoll), `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
 
 ## Appesi ai muri (`catalog/casa/appesi.ts`)
 
@@ -204,6 +205,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Armadio dei vestiti (anta aperta con giacche, colbacco, coppola e scarpe; specchio sull'anta chiusa)                                           | `armadio-garage`                                  | 🆕                             |
 | Pistola dell'Armato (in mano, canna verso -z; tag carrello, cane, grilletto; `catalog/oggetti/armi.ts`)                                        | `pistola`                                         | 🔁                             |
 | Lampo dello sparo / vampa della doppietta / fumo                                                                                               | `lampo-sparo`                                     | 🔁                             |
+| Nebbiolina rossa trasparente in cui spariscono i bambini colpiti o investiti                                                                   | `fumo-rosso`                                      | 🆕                             |
 | Bossolo e cartuccia, segno sul muro, schegge, scia                                                                                             | `bossolo`, `foro-colpo`, `scheggia`, `scia-colpo` | 🆕                             |
 | Attrezzi da cintura, per l'inventario (varianti pinze, piede, chiave, salame, scotch, tagliavetro, stetoscopio; `catalog/oggetti/attrezzi.ts`) | `attrezzo`                                        | 🆕                             |
 | Cintura stesa, vista dall'alto (n = posti)                                                                                                     | `cintura-attrezzi`                                | 🆕                             |
@@ -266,6 +268,23 @@ script in `blender/sputnik/sputnik.py`); la merce di scaffali e banchi la mette 
 | Bancone bianco della cassa, con bilancia e registratore                  | `cassa-bilancia`      | 🆕    |
 | Plafoniera quadrata accesa                                               | `plafoniera`          | 🆕    |
 | Aiuola bordata di sassi imbiancati, con due vasi                         | `aiuola-sassi`        | 🆕    |
+
+### Il negozio di vestiti (`catalog/negozi/vestiti.ts`)
+
+«Видишь туфли — видишь деньги» sul viale (`world/city/clothesShop.ts`): il guscio (intonaco crema, zoccolo scuro,
+scalini, pavimento a scacchi) si costruisce lì; il resto viene da `catalog/negozi/vestiti.ts`, più `plafoniera`.
+
+| Asset                                                                       | id                  | Stato |
+| --------------------------------------------------------------------------- | ------------------- | ----- |
+| Insegna nera con le due righe d'oro in cirillico e il logo                  | `insegna-vestiti`   | 🆕    |
+| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro           | `logo-vestiti`      | 🆕    |
+| Vetrata larga col telaio nero e la scritta dei saldi                        | `vetrata-vestiti`   | 🆕    |
+| Stender cromato coi vestiti appesi (lunghe, corte)                          | `stender-vestiti`   | 🆕    |
+| Manichino da vetrina vestito                                                | `manichino`         | 🆕    |
+| Scaffale a muro con le scarpe in fila                                       | `scaffale-scarpe`   | 🆕    |
+| Specchio alto con la cornice dorata                                         | `specchio-negozio`  | 🆕    |
+| Bancone di legno col registratore e le magliette piegate                    | `banco-vestiti`     | 🆕    |
+| Franciscu Conturv, il commesso (in codice: da rifare in Blender, vedi fred) | `franciscu-conturv` | 🆕    |
 
 ## Palazzo
 

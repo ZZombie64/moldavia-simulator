@@ -9,7 +9,68 @@ import type { RGB } from '../../../render/clay';
 // con la bilancia. Guscio e pezzi sono fatti in Blender (blender/<id>/, script in blender/sputnik/sputnik.py);
 // la merce sugli scaffali e nei banchi la mette il codice, diversa per ogni mobile.
 
+/** lettere a 5 x 7 quadretti, X = acceso; solo quelle che servono (le insegne sono in cirillico) */
+const GLYPHS: Record<string, string[]> = {
+  С: ['.XXXX', 'X....', 'X....', 'X....', 'X....', 'X....', '.XXXX'],
+  П: ['XXXXX', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X'],
+  У: ['X...X', 'X...X', 'X...X', '.XXXX', '....X', '....X', '.XXX.'],
+  Т: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..', '..X..'],
+  Н: ['X...X', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
+  И: ['X...X', 'X...X', 'X..XX', 'X.X.X', 'XX..X', 'X...X', 'X...X'],
+  К: ['X...X', 'X..X.', 'X.X..', 'XX...', 'X.X..', 'X..X.', 'X...X'],
+  Р: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X....', 'X....', 'X....'],
+  О: ['.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
+  Д: ['..XX.', '.X.X.', '.X.X.', '.X.X.', '.X.X.', 'XXXXX', 'X...X'],
+  Ы: ['X...X', 'X...X', 'X...X', 'XX..X', 'X.X.X', 'X.X.X', 'XX..X'],
+  // per l'insegna del negozio di vestiti (catalog/negozi/vestiti.ts)
+  В: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X...X', 'X...X', 'XXXX.'],
+  Ш: ['X...X', 'X...X', 'X.X.X', 'X.X.X', 'X.X.X', 'X.X.X', 'XXXXX'],
+  Ь: ['X....', 'X....', 'X....', 'XXXX.', 'X...X', 'X...X', 'XXXX.'],
+  Ф: ['..X..', '.XXX.', 'X.X.X', 'X.X.X', '.XXX.', '..X..', '..X..'],
+  Л: ['..XXX', '.X..X', '.X..X', '.X..X', '.X..X', 'X...X', 'X...X'],
+  Е: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+  Г: ['XXXXX', 'X....', 'X....', 'X....', 'X....', 'X....', 'X....'],
+  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
+};
 const RED: RGB = [0.7, 0.12, 0.1];
+
+/**
+ * Scrive una parola sul piano x = `x` (davanti = +x), centrata su z = 0, con la base a `y`: quadretti di
+ * lato `px`; `lean` la fa salire verso destra, come le scritte a pennello dei cartelloni.
+ */
+export function write(
+  k: Kit,
+  word: string,
+  x: number,
+  y: number,
+  px: number,
+  color: RGB,
+  layer: 'glow' | 'decal',
+  lean = 0,
+  /** dove sta il centro della scritta lungo z (di solito 0) */
+  at = 0,
+) {
+  const z0 = ((word.length * 6 - 1) * px) / 2 + at;
+  for (const [i, ch] of [...word].entries())
+    GLYPHS[ch]!.forEach((row, r) =>
+      [...row].forEach((on, c) => {
+        if (on !== 'X') return;
+        const z = z0 - (i * 6 + c) * px - px / 2;
+        k.box(
+          x,
+          y + (6 - r) * px + px / 2 - (z - at) * lean,
+          z,
+          0.01,
+          px * 0.95,
+          px * 0.95,
+          color,
+          {
+            layer,
+          },
+        );
+      }),
+    );
+}
 
 /** merce sugli scaffali e nei banchi: scatole, barattoli, bottiglie, sacchetti di tanti colori */
 const GOODS: RGB[] = [

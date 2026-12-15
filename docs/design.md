@@ -59,7 +59,8 @@ dal terzo lo stetoscopio.
 ### Roba personale: l'armadio-negozio [deciso da Phil: si parte con le sole tasche, si compra all'armadio; prezzi: proposta]
 
 Si comincia **senza borse**: due tasche e la tasca interna. All'armadio del garage, di giorno, si compra coi soldi
-della cassa; la roba è del giocatore e resta fra le notti (il reset porta via tutto, vestiti compresi).
+della cassa; la roba è del giocatore e resta fra le notti (il reset porta via tutto, vestiti compresi). I vestiti
+però dal 15 dicembre si comprano al negozio di vestiti sul viale: l'armadio mostra solo quelli già propri.
 
 | Cosa                 | Prezzi (lei)           | Effetto                          |
 | -------------------- | ---------------------- | -------------------------------- |
@@ -124,6 +125,16 @@ accanto; di notte la saracinesca resta su, se no la milizia non potrebbe entrare
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
+
+### Il negozio di vestiti, «Видишь туфли — видишь деньги» [deciso da Phil il 15 dicembre]
+
+Sul viale, dove prima c'era l'alimentari chiuso (`vestiti` in `pianta.json`, misure in `shared/src/clothesShop.ts`).
+Il nome è in russo, «vedi le scarpe, vedi i soldi»; il logo è una scarpa a punta nera su una moneta d'oro, con una
+banconota dietro. Al bancone **Franciscu Conturv**, giovane, capelli lunghi castani con la riga in mezzo, occhiali tondi
+scuri, felpa blu col cappuccio. **I vestiti si comprano solo qui**, di giorno, coi soldi della cassa, agli stessi
+prezzi di prima (`OUTFIT` in `gear.ts`); il server li vende solo a chi è al bancone. **L'armadio del garage mostra solo
+i vestiti già comprati** (e quelli gratis): lì ci si cambia, non si compra. Borse, scarpe da colpo, attrezzi e armi
+restano all'armadio. Di notte il negozio è chiuso. Sulla mappa è il quadratino rosa.
 
 ### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
 
@@ -401,7 +412,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   Chi è colpito vola per una decina di metri. +42 allarme (la pistola +26).
 - **Milizia** [deciso da Phil che si possa abbattere; numeri: proposta]: un colpo di pistola stende l'agente per 9 s, il secondo
   (o uno solo di doppietta) lo mette fuori fino all'alba. Vale anche per chi è al volante: cade fuori dalla macchina.
-- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. I bambini no.
+- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. **I bambini** [deciso da Phil, 15 dicembre]:
+  colpiti o investiti non si fanno male e non cadono, spariscono in una nebbiolina rossa (su tutti gli schermi) e
+  tornano il giorno o la notte dopo. Niente corpo, niente sangue.
 - **Chi viene colpito** va in ragdoll. Chi muore e chi no: vedi «Morti, sollevati e lanciati».
 - **Inciampi:** ogni borsa tira per sé: `5% + 70% × riempimento²`, per la forza della botta. Tasche quasi vuote non perdono
   quasi mai niente; una borsa piena spesso, e a volte due pezzi.
@@ -428,6 +441,21 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Il Forte solleva e lancia** [deciso]: R tira su un abitante, un cane, un passante, o chi è già a terra (agenti e compagni compresi);
   clic lo lancia a 16 m/s dove guarda, R, E o G lo posa. Serve avere le mani libere; intanto si va a ×0,85 e non si corre. Anche la roba
   pesante la lancia quasi il doppio più forte di prima.
+- **I bambini in braccio** [deciso da Phil il 16 dicembre, riferito da Davide]: R prende in braccio un bambino per strada, a
+  chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Colpito, sparisce nella nebbiolina
+  (regola qui sopra); un bambino non muore mai, nemmeno dal balcone [proposta].
+- **I bambini delle culle** [chiesto da Davide il 16 dicembre; da far vedere a Phil]: di notte il bambino di ogni culla (uno per
+  culla, e non tutti uguali: vestitino e capelli cambiano da una casa all'altra e da una notte all'altra; raro, più o meno
+  una notte su 8, in una culla c'è un bambino nero coi capelli neri cortissimi, chiesto da Davide) si prende come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
+  **36,2 m/s** (gli adulti 16). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la
+  notte dopo, quelli per strada il giorno dopo). Un bambino a terra colpito da uno sparo sparisce nella nebbiolina anche
+  lui [chiesto da Davide]: niente corpo, e torna come gli altri.
+- **I bambini delle culle piangono** [chiesto da Davide il 15 dicembre; da far vedere a Phil]: col troppo rumore vicino (correre in
+  casa, porte sfondate, spari, entro 7 m e sullo stesso piano) il bambino si mette a piangere per 12 secondi, nella culla o fuori.
+  Piangendo fa rumore anche lui: l'allarme sale e chi dorme in quella casa si sveglia.
+- **Più sangue** [chiesto da Davide il 15 dicembre]: uno sparo fa uno spruzzo di gocce che volano allungate e, dove cadono,
+  lasciano macchioline; schizzi con le code su muri e pavimento fino a 4,5 m. Chi viene investito lascia una scia di schizzi
+  per terra lungo dove vola. Mai sui bambini (regola qui sopra).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.
 - **Niente lanci a raffica** [deciso; 20 s: proposta]: dopo aver lanciato o posato qualcuno il Forte riprende fiato per 20 secondi. Lo
