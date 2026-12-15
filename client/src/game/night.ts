@@ -56,6 +56,7 @@ import {
   type TrapKind,
   type Vec3,
   type Weapon,
+  rollApartment,
 } from '@game/shared';
 import type { Net } from '../net/net';
 import { sfx, setListener } from '../audio/sfx';
@@ -1115,6 +1116,37 @@ export function createNight(d: NightDeps) {
         sfx.drop(msg.pos);
         break;
       }
+      case 'resShot': {
+        // l'abitante armato ha sparato: lampo e botto per tutti, chi è preso è morto (lo dice 'arrested')
+        const from = residents.muzzle(msg.apt);
+        const who =
+          msg.target === net.selfId ? player.feet : others.find((p) => p.id === msg.target);
+        const aim = who
+          ? new THREE.Vector3(...(who instanceof THREE.Vector3 ? who.toArray() : who.pos))
+          : null;
+        if (from && aim) {
+          aim.y += 1.1;
+          const weapon =
+            rollApartment(net.world.lootSeed, msg.apt).armed === 'fucileCaccia'
+              ? 'fucile'
+              : 'pistola';
+          if (!msg.hit)
+            aim.add(
+              new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5),
+            );
+          const to = from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(30));
+          if (weapon === 'fucile') sfx.shotgun(from.toArray() as Vec3, true);
+          else sfx.gunshot(from.toArray() as Vec3, true);
+          gunfx.shot(weapon, from, msg.hit ? aim : to, () => from, null);
+          if (msg.hit)
+            gunfx.blood(aim, aim.clone().sub(from).normalize(), weapon === 'fucile' ? 1.5 : 1);
+          if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
+        }
+        if (msg.target === net.selfId) {
+          if (!msg.hit) toast(L('Ti ha mancato! Via, via!', 'Missed you! Move, move!'));
+        }
+        break;
+      }
       case 'whack': {
         const push = new THREE.Vector3(...msg.push);
         if (msg.target === net.selfId) fallMe(push);
@@ -1145,15 +1177,23 @@ export function createNight(d: NightDeps) {
           clayShared.uSpotCol.value.set(0, 0, 0);
           ragdollFor(msg.id, feetPos(), player.yaw, role, msg.dead);
           deadMe = !!msg.dead;
-          arrestTitle.textContent = deadMe
-            ? L('SALTATO IN ARIA', 'BLOWN UP')
-            : L('ARRESTATO', 'ARRESTED');
-          $('arrest-sub').textContent = deadMe
+          const shot = deadMe && msg.by.startsWith('abitante:');
+          arrestTitle.textContent = shot
+            ? L('SPARATO', 'SHOT')
+            : deadMe
+              ? L('SALTATO IN ARIA', 'BLOWN UP')
+              : L('ARRESTATO', 'ARRESTED');
+          $('arrest-sub').textContent = shot
             ? L(
-                'Di te resta una scarpa. Aspetta l’alba.',
-                'All that’s left of you is a shoe. Wait for dawn.',
+                'Chi abitava lì aveva un’arma, e la mira buona. Aspetta l’alba.',
+                'Whoever lived there had a gun, and good aim. Wait for dawn.',
               )
-            : L('La milizia ti ha preso. Aspetta l’alba.', 'The police got you. Wait for dawn.');
+            : deadMe
+              ? L(
+                  'Di te resta una scarpa. Aspetta l’alba.',
+                  'All that’s left of you is a shoe. Wait for dawn.',
+                )
+              : L('La milizia ti ha preso. Aspetta l’alba.', 'The police got you. Wait for dawn.');
           d.glitch(1);
           sfx.drop();
           $('arrest').classList.remove('hidden');
@@ -2523,6 +2563,7 @@ export function createNight(d: NightDeps) {
         for (const apt of ev.spotted) net.send({ t: 'spot', apt, at: feetPos() });
         for (const apt of ev.suspected) net.send({ t: 'suspect', apt, at: feetPos() });
         for (const apt of ev.aimed) net.send({ t: 'aim', apt });
+        if (ev.shot) net.send({ t: 'resShot', apt: ev.shot.apt, hit: ev.shot.hit });
         for (const l of ev.lines) toast(l);
         if (ev.hit) {
           if (ev.hit.kind === 'nonno')

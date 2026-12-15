@@ -29,7 +29,9 @@ export type ItemKind =
   | 'samovar'
   | 'collana'
   | 'rame'
-  | 'termosifone';
+  | 'termosifone'
+  | 'pistolaVecchia'
+  | 'fucileCaccia';
 
 export interface ItemDef {
   name: string;
@@ -326,6 +328,30 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Cast-iron radiator' },
   ),
+  // l'arma dell'abitante armato (rollApartment: armed): non sta in casa, ce l'ha in mano lui; steso, gli cade e si
+  // ruba [proposta]
+  pistolaVecchia: tl(
+    {
+      name: 'Vecchia pistola',
+      shape: ['XX'],
+      value: 90,
+      size: 0.2,
+      color: [0.22, 0.22, 0.24],
+      weight: 0,
+    },
+    { name: 'Old pistol' },
+  ),
+  fucileCaccia: tl(
+    {
+      name: 'Fucile da caccia',
+      shape: ['XXXX'],
+      value: 140,
+      size: 1.05,
+      color: [0.42, 0.26, 0.14],
+      weight: 0,
+    },
+    { name: 'Hunting rifle' },
+  ),
 };
 
 /** quelli che si trovano in giro per casa */
@@ -440,7 +466,15 @@ export interface ApartmentRoll {
    * oggetti dell'appartamento: id stabile, tipo e indice del punto in cui sta; `secret`: in un posto chiuso;
    * `drawer`: dentro un mobile da frugare
    */
-  items: { id: string; kind: ItemKind; spot: number; secret?: SecretKind; drawer?: number }[];
+  items: {
+    id: string;
+    kind: ItemKind;
+    spot: number;
+    secret?: SecretKind;
+    drawer?: number;
+    /** ce l'ha in mano l'abitante (la sua arma): non sta da nessuna parte finché non gli cade */
+    carried?: boolean;
+  }[];
   /** posti chiusi che ci sono in casa */
   secrets: SecretKind[];
   /** pochi appartamenti per palazzo hanno roba buona; gli altri poca e da poco */
@@ -451,6 +485,8 @@ export interface ApartmentRoll {
   bed: 'letto' | 'divano';
   /** non dorme: gira per casa con la lampada in mano */
   awake: boolean;
+  /** raro: chi abita la casa ha un'arma, e ti spara (null: niente). È anche fra gli items, `carried` */
+  armed: 'pistolaVecchia' | 'fucileCaccia' | null;
   /** un tipo può comparire più volte: ognuna si chiama col suo numero in questa lista (trapKey) */
   traps: TrapKind[];
 }
@@ -463,6 +499,13 @@ export const apartmentId = (building: number, floor: number, side: number) =>
 export const buildingOf = (apt: string) => Number(/^a(\d+)-/.exec(apt)?.[1] ?? -1);
 
 const MAX_ITEMS = 7;
+/**
+ * Quanto spesso chi è in casa è armato [proposta]: una casa abitata su 70, una volta e mezza nelle case ricche, e
+ * il 10% in più per ogni grado della banda (al grado più alto, più o meno una su 30 fra le ricche)
+ */
+const ARMED_ODDS = 1 / 70;
+const ARMED_RICH = 1.5;
+const ARMED_PER_RANK = 0.1;
 /** termosifoni per casa, al massimo (quanti posti sotto le finestre ci sono lo sa la pianta) */
 const RADIATORS = 2;
 
@@ -552,6 +595,11 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
   // i termosifoni sotto le finestre: due per casa, sempre (il client mette solo quelli che ci stanno)
   for (let i = 0; i < RADIATORS; i++)
     items.push({ id: `${aptId}:${items.length}`, kind: 'termosifone', spot: i });
+  // l'abitante armato: un generatore suo, così il resto della casa resta com'era
+  const ra = mulberry32(hashSeed(citySeed, `${aptId}/arma`));
+  const odds = ARMED_ODDS * (rich ? ARMED_RICH : 1) * (1 + tier * ARMED_PER_RANK);
+  const armed = resident && ra() < odds ? (ra() < 0.6 ? 'pistolaVecchia' : 'fucileCaccia') : null;
+  if (armed) items.push({ id: `${aptId}:${items.length}`, kind: armed, spot: 0, carried: true });
   return {
     lock,
     items,
@@ -560,6 +608,7 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
     resident,
     bed: resident === 'ubriaco' ? 'divano' : 'letto',
     awake,
+    armed,
     traps,
   };
 }

@@ -133,6 +133,9 @@ export class Room {
   private alarmPeak = 0;
   /** da dove è partito un bambino lanciato dal Forte (per Homerun) */
   private kidFrom = new Map<string, Vec3>();
+  /** l'abitante armato: quando ha cominciato a prendere la mira, e quanti colpi ha già sparato stanotte */
+  private aimStart = new Map<string, number>();
+  private resShots = new Map<string, number>();
   // rischio: allarme del vicinato, chiamate alla milizia, agenti (simulati dal capo)
   private alarm = 0;
   /** fino a quando il rumore che arriva è l'eco di uno sparo (vedi raise) */
@@ -452,6 +455,8 @@ export class Room {
     this.alarm = 0;
     this.alarmPeak = 0;
     this.kidFrom.clear();
+    this.aimStart.clear();
+    this.resShots.clear();
     this.shotUntil = 0;
     this.calls = 0;
     this.npcs = [];
@@ -475,6 +480,8 @@ export class Room {
     if (this.phase !== 'night' || !it) return;
     const s = this.world.items[item];
     const apt = item.split(':')[0]!;
+    // l'arma dell'abitante: finché ce l'ha in mano, no
+    if (!s && it.carried) return;
     // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
     if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
     // dentro un cassetto: prima qualcuno deve aver frugato in un mobile di quella casa (quale mobile lo sa il
@@ -919,6 +926,11 @@ export class Room {
     )
       return;
     if (lv < 2) this.setResident(apt, 2, userId, at);
+    // armato: non chiama nessuno e non rincorre, ti punta e spara
+    if (rollApartment(this.world.lootSeed, apt).armed) {
+      if (now?.mode === 'mira') return;
+      return this.aimAt(apt, userId, at);
+    }
     if (who === 'nonna') {
       // la nonna non insegue: va al telefono; se non la fermi, arriva la milizia
       return this.phone(apt, userId, at);
@@ -959,6 +971,51 @@ export class Room {
     }
     this.setMode(apt, { mode: 'mani-su', target: userId, at: c.state.pos }, userId, RES_HANDS_MS);
     this.rUntil.get(apt)!.prev = now;
+  }
+
+  // ---- l'abitante armato (rollApartment: armed) ----
+
+  /** ti punta e prende la mira: fra RES_AIM_MS spara (lo dice chi è mirato, con resShot) */
+  private aimAt(apt: string, target: string, at?: Vec3) {
+    if (this.world.items[this.gunOf(apt) ?? '']) return; // gli è già caduta
+    this.setMode(apt, { mode: 'mira', target, at }, target, RES_AIM_MS + RES_AIM_GRACE_MS);
+  }
+
+  private gunOf(apt: string) {
+    return rollApartment(this.world.lootSeed, apt).items.find((it) => it.carried)?.id ?? null;
+  }
+
+  private dropGun(apt: string, at?: Vec3) {
+    const gun = APT_ID.test(apt) ? this.gunOf(apt) : null;
+    if (!gun || this.world.items[gun]) return;
+    const body = this.world.bodies[bodyKey('casa', apt)]?.pos;
+    const pos = at ?? body ?? this.lastNoise;
+    this.setItem(gun, { at: 'world', pos: [pos[0], pos[1] + 0.05, pos[2]] }, '');
+  }
+
+  /**
+   * lo sparo dell'abitante armato: lo dice chi era mirato (preso o no, da quello che vede: muri, mobili, armadio).
+   * Qui si controlla che fosse davvero lui il bersaglio e che la mira sia durata abbastanza
+   */
+  resShot(userId: string, apt: string, hit: boolean) {
+    const c = this.clients.get(userId);
+    const st = APT_ID.test(apt) ? this.world.rmode[apt] : undefined;
+    if (!c || this.phase !== 'night' || st?.mode !== 'mira' || st.target !== userId) return;
+    const gun = rollApartment(this.world.lootSeed, apt).armed;
+    if (!gun || this.world.items[this.gunOf(apt) ?? '']) return;
+    if (Date.now() < (this.aimStart.get(apt) ?? 0) + RES_AIM_MS - 400) return;
+    const shots = (this.resShots.get(apt) ?? 0) + 1;
+    this.resShots.set(apt, shots);
+    const ok = hit && !c.state.arrested;
+    this.broadcast({ t: 'resShot', apt, target: userId, hit: ok });
+    // fa rumore come uno sparo della banda: sale l'allarme e la milizia sa dove venire
+    this.alarm = Math.min(100, this.alarm + RES_SHOT_ALARM);
+    this.shotUntil = Date.now() + SHOT_ECHO_MS;
+    this.lastNoise = c.state.pos;
+    if (ok) this.takeOut(userId, `abitante:${apt}`, true);
+    // un altro colpo, se ce n'è e se non ha preso nessuno; se no va a cercare
+    if (!ok && shots < RES_SHOTS && !c.state.arrested) this.aimAt(apt, userId, c.state.pos);
+    else this.setMode(apt, { mode: 'controlla', at: c.state.pos }, '', RES_SEARCH_MS);
   }
 
   /** va al telefono di casa; se è spaccato urla una volta e si rintana */
@@ -1017,6 +1074,10 @@ export class Room {
   }
 
   private setMode(apt: string, state: ResidentState | null, by: string, ms = 0) {
+    if (state?.mode === 'mira') this.aimStart.set(apt, Date.now());
+    // steso, preso in braccio o morto: l'arma gli cade lì (si può rubare)
+    if (state && ['a-terra', 'morto', 'in-braccio'].includes(state.mode))
+      this.dropGun(apt, state.at);
     if (!state || !['a-terra', 'morto', 'in-braccio'].includes(state.mode))
       delete this.world.bodies[bodyKey('casa', apt)];
     if (state) {
@@ -1051,9 +1112,13 @@ export class Room {
         return this.setMode(apt, { mode: 'controlla', at: st.at }, '', RES_SEARCH_MS);
       case 'mani-su':
         // abbassata l'arma: il nonno e l'ubriaco che vi rincorrevano ricominciano, gli altri telefonano
+        if (t.prev?.mode === 'mira' && t.prev.target) return this.aimAt(apt, t.prev.target, st.at);
         return t.prev?.mode === 'insegue'
           ? this.setMode(apt, t.prev, '', RES_CHASE_MS)
           : this.phone(apt, st.target ?? '', st.at);
+      case 'mira':
+        // chi era mirato non ha detto niente (uscito, chiuso, caduto la linea): va a vedere dove l'ha visto
+        return this.setMode(apt, { mode: 'controlla', at: st.at }, '', RES_SEARCH_MS);
       case 'a-terra':
         // si rialza e va a telefonare: o lo legate, o spaccate il telefono, o gli puntate l'arma
         return this.phone(apt, '', st.at ?? this.lastNoise);
@@ -1397,9 +1462,14 @@ export class Room {
     this.broadcast({ t: 'arrested', id, pos: c.state.pos, by, dead });
     this.toast(
       T(() =>
-        dead
-          ? L(`${c.state.name} è saltato in aria.`, `${c.state.name} got blown up.`)
-          : L(`${c.state.name}: preso dalla milizia!`, `${c.state.name}: caught by the police!`),
+        dead && by.startsWith('abitante:')
+          ? L(
+              `${c.state.name}: sparato da chi abitava lì.`,
+              `${c.state.name}: shot by whoever lived there.`,
+            )
+          : dead
+            ? L(`${c.state.name} è saltato in aria.`, `${c.state.name} got blown up.`)
+            : L(`${c.state.name}: preso dalla milizia!`, `${c.state.name}: caught by the police!`),
       ),
     );
     // qualche secondo per vedere com'è finito l'ultimo, poi tutti dentro
@@ -1687,6 +1757,15 @@ const APT_ID = /^a\d+-\d+-[LR]$/;
 // quanto durano gli stati degli abitanti (ms) [proposta]
 const RES_SEARCH_MS = 20000;
 const RES_CHASE_MS = 7000;
+/**
+ * l'abitante armato: quanto prende la mira prima di sparare (ms; il client conta lo stesso, ARMED_AIM_S in
+ * npc/residents.ts), quanto aspetta in più la risposta di chi è mirato, quanti colpi spara prima di andare a cercare
+ */
+const RES_AIM_MS = 1600;
+const RES_AIM_GRACE_MS = 1500;
+const RES_SHOTS = 3;
+/** quanto alza l'allarme il suo sparo (come la pistola della banda, poco meno) */
+const RES_SHOT_ALARM = 30;
 const RES_PHONE_MS = 16000;
 const RES_HANDS_MS = 2500;
 /** steso con una botta in testa: dorme un po' di più */

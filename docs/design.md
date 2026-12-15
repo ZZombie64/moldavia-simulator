@@ -27,9 +27,10 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 
 - **Notte (8–10 min)** [proposta]: **free roaming** nel quartiere [deciso]; le soffiate sono solo suggerimenti → ci arrivi → entri → carichi → scappi
   prima dell'alba o della milizia.
-- **Base / garage** [deciso: cashout e acquisti]: ricettatore (prezzi variabili) [proposta], rata al boss,
+- **Base / garage** [deciso: cashout e acquisti]: ricettatore (prezzi variabili) [proposta],
   attrezzi, vestiti, veicoli, cauzioni.
-- **Settimana (5 notti)** [deciso]: debito col boss che cresce. Se non si paga, il boss vi fa arrestare tutti → game over [proposta].
+- **Niente debito col boss** [deciso da Phil, 15 dicembre]: niente settimana di 5 notti né rata da pagare. Si gioca
+  una notte dopo l'altra; il game over arriva solo dagli arresti (qui sotto).
 - **Arresto** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base (120 lei).
 - **Morte sulla mina** [deciso da Phil]: chi pesta una mina salta in aria ed è fuori fino all'alba; la banda paga
   il funerale, 100 lei, e il giorno dopo si ricomincia tutti [proposta].
@@ -391,6 +392,13 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   ubriaco 0,3), ×1,6 in un palazzo in allarme; cala da sola. Livello 1 si gira, 2 si alza: la nonna va alla porta
   a urlare (+45 allarme), il nonno ti insegue con la scopa e ti butta giù, l'ubriaco barcolla con la bottiglia.
   Accovacciato i passi fanno il 15% del rumore. La torcia in faccia sveglia.
+- **Abitanti armati** [proposta] (Davide, 15 dicembre): di rado chi è in casa (nonna, nonno o ubriaco) ha una vecchia
+  pistola o un fucile da caccia (`rollApartment`: `armed`). Quanto spesso: 1 casa abitata su 70, ×1,5 nelle ricche,
+  +10% per grado della banda (in pratica 1 su 65 al grado 0, 1 su 38 al grado 7; fra le ricche al grado 7, 1 su 27).
+  Se ti vede non chiama e non insegue: ti punta, prende la mira per 1,6 s con una frase sua, poi spara (fino a 3
+  colpi, poi va a cercare). Il colpo uccide (morto con funerale, «SPARATO»); non prende chi è dietro un muro o un
+  mobile, nell'armadio o troppo lontano (14 m). Lo sparo alza l'allarme di 30. Puntargli la pistola gli fa alzare le
+  mani; steso, preso in braccio o morto, l'arma gli cade e si ruba (pistola 90 lei, fucile 140).
 - **Trappole:** vedi sotto, «Stealth in casa».
 - **Economia:** 1 appartamento su 5 è ricco (3–7 pezzi), gli altri 0–2 pezzi da poco. Un palazzo con una porta
   aperta resta in allarme per 2 notti (si vede sulla mappa). Il ricettatore paga `valore / (1 + 0,2 × visti)`:
@@ -539,7 +547,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 
 ### Ruoli: tutti fanno tutto, il ruolo dà solo bonus [deciso]
 
-Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (vedi «Mezzi»). Ogni giocatore sceglie un ruolo a inizio notte (o settimana [aperto]).
+Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (vedi «Mezzi»). Ogni giocatore sceglie un ruolo a inizio notte.
 
 | Ruolo            | Bonus                                                                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
