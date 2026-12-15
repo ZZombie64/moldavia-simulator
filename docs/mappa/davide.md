@@ -3,10 +3,10 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
-## Adesso: Sputnik, vodka, controller e hardbass (15 dicembre, da Phil)
+## Adesso: Sputnik, vodka, controller, hardbass e acquario (15 dicembre, da Phil)
 
 La mappa nuova è fatta e unita in `main`. Prima il minimarket, sulla tua pull request 21 (ramo
-`minimarket-sputnik`), poi la vodka, il controller e la stazione hardbass.
+`minimarket-sputnik`), poi la vodka, il controller, la stazione hardbass e l'acquario da spaccare.
 
 1. **Aggiorna il ramo da `main`.** Oggi la pull request non si unisce: nel posto dove l'avevi messo, sul viale a
    (−27, 15,5), ora c'è un'altra cosa. Il vecchio aggancio in `client/src/world/city/city.ts` va rifatto sulla città
@@ -45,6 +45,14 @@ Poi, un ramo e una pull request per lavoro:
    (la canzone della 5) e `createRadio` in `client/src/audio/sfx.ts`: la 3 deve andare a tempo per tutti come la 4 e
    la 5 (tabella `SONGS`). Il nome sul quadro sta in `RADIO_NAMES` in `shared/src/index.ts`. Volume uguale alle altre
    stazioni.
+7. **L'acquario si spacca** (ramo `acquario-rotto`). Nelle case c'è già l'acquario (modello `acquario` in
+   `client/src/assets/catalog/casa/arredi.ts`, messo da `client/src/world/apartments/furnish.ts`). Si deve poter
+   rompere, con una botta o uno sparo: il vetro va in pezzi, l'acqua finisce a terra e i pesci restano sul pavimento.
+   Non si guadagna niente: fa solo rumore. Di notte il rumore sveglia chi dorme e attira la milizia, come una
+   bottiglia rotta (il rumore si manda al server, guarda `makeNoise` e `{ t: 'noise' }` in
+   `client/src/game/night.ts`). Che sia rotto lo decide il server e lo devono vedere tutti, anche chi entra dopo:
+   come per porte e mobili, niente `Math.random` per cose che gli altri devono vedere uguali. Il modello rotto lo fai
+   in `arredi.ts` (una variante dell'acquario).
 
 Come sempre: diario, `npm run controllo`, pull request senza unirla. Il resto di questa pagina, da qui in giù, è la
 storia dei lavori A e B: ti serve solo come guida al codice.
