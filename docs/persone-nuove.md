@@ -73,20 +73,20 @@ queste cinque.
     presa a due mani come il televisore: `MASS` in `client/src/items/grab.ts`, `client/src/items/loot.ts`.
   - Lo Zio Tolea lo deve comprare. Prova con due schede: uno lo stacca, l'altro lo vede sparire dal muro e in mano.
 
-- [ ] **Franciscu Conturv, il commesso del negozio di vestiti [deciso da Phil, 15 dicembre]**: oggi è fatto in codice
+- [x] **Franciscu Conturv, il commesso del negozio di vestiti [deciso da Phil, 15 dicembre]** (fatto, ramo `negozio-vestiti-blender`): oggi è fatto in codice
       (`franciscu-conturv` in `client/src/assets/catalog/negozi/vestiti.ts`), va rifatto in Blender come il pupazzo.
       Giovane e magro, capelli castani lisci fino alle spalle con la riga in mezzo, occhiali tondi scuri, felpa blu col
       cappuccio e la tasca davanti, jeans. Sta dietro il bancone del negozio (`world/city/clothesShop.ts`), guarda i
       clienti. Tenere lo stesso id, così il negozio lo prende da solo.
 
-- [ ] **Lo Sputnik in Blender [deciso da Phil, 15 dicembre]**: il minimarket sul viale l'ha fatto Davide in codice
+- [x] **Lo Sputnik in Blender [deciso da Phil, 15 dicembre]** (fatto, ramo `sputnik-blender`: anche il guscio; la vetrina ora è `vetrina-sputnik`, perché `vetrina-negozio` era già la vetrina dei negozietti e le due si pestavano): il minimarket sul viale l'ha fatto Davide in codice
       (`client/src/assets/catalog/negozi/negozi.ts`, guscio in `client/src/world/city/market.ts`); Filipp, il
       cassiere, è già in Blender. Da rifare: `insegna-sputnik`, `vetrina-negozio`, `porta-sputnik`,
       `ringhiera-rossa`, `banco-frigo`, `scaffale-alimentari`, `cassa-bilancia`, `plafoniera`, `aiuola-sassi`. Stessi
       id, misure e varianti (si guardano in `/assets.html`), così il negozio li prende da solo. Le scritte restano in
       cirillico.
 
-- [ ] **Il negozio di vestiti in Blender [deciso da Phil, 15 dicembre]**: «Видишь туфли — видишь деньги» sul viale,
+- [x] **Il negozio di vestiti in Blender [deciso da Phil, 15 dicembre]** (fatto, ramo `negozio-vestiti-blender`; il guscio resta in codice): «Видишь туфли — видишь деньги» sul viale,
       fatto in codice (`client/src/assets/catalog/negozi/vestiti.ts`, guscio in `client/src/world/city/clothesShop.ts`).
       Da rifare: `insegna-vestiti` (tabella nera, due righe d'oro in cirillico, il logo), `logo-vestiti` (scarpa a
       punta nera su una moneta d'oro con la banconota dietro), `vetrata-vestiti`, `stender-vestiti`, `manichino`,

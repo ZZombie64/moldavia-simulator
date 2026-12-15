@@ -150,6 +150,9 @@ def head(r, s, hy=1.55, tag=None, sleep=False):
                 fix.tube(p0, p1, 0.006, g, seg=4, **kw())
             fix.tube((sx * 0.125, 0.2, ey), (sx * 0.19, 0.0, ey + 0.01), 0.005, g, seg=4, **kw())
         fix.tube((-0.025, 0.2, ey + 0.01), (0.025, 0.2, ey + 0.01), 0.005, g, seg=4, **kw())
+        if s.get('occhiali') == 'scuri':
+            for sx in (-1, 1):
+                fix.blob(sx * 0.075, 0.198, ey, 0.046, 0.006, 0.041, (0.12, 0.13, 0.16), seg=10, rings=4, **kw())
     hairdo(r, s, hy, tag, sleep)
 
 
@@ -598,11 +601,40 @@ ROTONOV = dict(capelli='lunghi', barba=(0.5, 0.36, 0.3), baffi=(0.08, 0.06, 0.05
                mani=(0.12, 0.1, 0.09), extra=[x_grembiule], cintura=None, palpebre=True, naso=1.05)
 
 
+def x_felpa(r, s):
+    """felpa col cappuccio: tasca a marsupio davanti, laccetti, cappuccio afflosciato dietro il collo"""
+    b = s.get('pancia', 1)
+    P = r.P(None, 'maglia', 'busto')
+    fx = r.P(None, None, 'busto')
+    z = HIP + 0.17
+    P.box(-0.13, 0.13, front_y(z, b) - 0.012, front_y(z, b) + 0.014, z - 0.08, z + 0.07, ND, taper=0.2, **kw())
+    P.cyl(0, 0, HIP + 0.08, HIP + 0.14, 0.235 * b, ND, r1=0.235 * b, seg=14, **kw())  # elastico in fondo
+    P.blob(0, -0.13, HIP + 0.6, 0.17, 0.1, 0.1, ND, seg=10, rings=6, **kw())  # cappuccio dietro
+    P.blob(0, -0.01, HIP + 0.62, 0.13, 0.13, 0.05, N, seg=12, rings=5, **kw())  # collo
+    for sx in (-1, 1):
+        fx.tube((sx * 0.045, front_y(HIP + 0.55, b) + 0.01, HIP + 0.6), (sx * 0.05, front_y(HIP + 0.42, b) + 0.012, HIP + 0.42),
+                0.006, (0.9, 0.9, 0.88), seg=4, **kw())
+        fx.blob(sx * 0.05, front_y(HIP + 0.42, b) + 0.014, HIP + 0.41, 0.01, 0.01, 0.014, (0.8, 0.8, 0.8), seg=5, rings=3, **kw())
+
+
+FRANCISCU = dict(capelli='lunghi', occhiali='scuri', pancia=0.9, sopracciglia=(0.3, 0.2, 0.12), naso=0.95,
+                 risvolto=True, scarpe=(0.12, 0.11, 0.1), extra=[x_felpa], cintura=None, guance=False)
+
+
 SLEEP = {
     'nonna': dict(SPECS['nonna'], cappello='cuffia', dorme=True),
     'nonno': dict(SPECS['nonno'], cappello='notte', dorme=True, russa=True),
     'ubriaco': dict(SPECS['uomo'], naso_rosso=True, barba=(0.5, 0.4, 0.34), dorme=True, russa=True),
 }
+
+
+def run_franciscu(folder):
+    import logging
+    logging.disable(logging.INFO)
+    builtins.fk_new()
+    build('franciscu-conturv', FRANCISCU)
+    fk.lay_out()
+    return fk.export_all(folder, 'franciscu-conturv')
 
 
 def run(folder):
