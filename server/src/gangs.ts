@@ -1,31 +1,46 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { NO_GEAR, type GangState } from '@game/shared';
 
 // Progressione della banda, una per server Discord: soldi, notti, acquisti.
-// Per ora un file JSON accanto al server; basta finché gira un solo processo (la versione per Discord
-// usa una cartella sua, DATA_DIR: vedi scripts/live.mjs).
+// Dove sta il salvataggio lo decide chi avvia il server (setGangStore): con Node un file JSON
+// (server/data/gangs.json, o DATA_DIR: vedi scripts/live.mjs), su Cloudflare lo spazio del Durable Object.
 
-const dir = process.env.DATA_DIR
-  ? `${process.env.DATA_DIR}/`
-  : fileURLToPath(new URL('../data/', import.meta.url));
-const file = `${dir}gangs.json`;
-let gangs: Record<string, GangState> = {};
-try {
-  if (existsSync(file)) gangs = JSON.parse(readFileSync(file, 'utf8')) as Record<string, GangState>;
-} catch (err) {
-  console.error(
-    'gangs.json illeggibile, si riparte da zero (quello vecchio resta in gangs.json.rotto)',
-    err,
-  );
-  renameSync(file, `${file}.rotto`);
+export interface GangStore {
+  /** il JSON salvato, o null se non c'è ancora */
+  read(): string | null;
+  write(json: string): void;
+  /** il salvataggio è illeggibile: metterlo da parte prima di ripartire da zero */
+  broken(): void;
+}
+
+let store: GangStore | null = null;
+let gangs: Record<string, GangState> | null = null;
+
+export function setGangStore(s: GangStore) {
+  store = s;
+  gangs = null;
+}
+
+function all(): Record<string, GangState> {
+  if (gangs) return gangs;
+  gangs = {};
+  try {
+    const json = store?.read();
+    if (json) gangs = JSON.parse(json) as Record<string, GangState>;
+  } catch (err) {
+    console.error(
+      'salvataggio delle bande illeggibile, si riparte da zero (il vecchio resta da parte)',
+      err,
+    );
+    store?.broken();
+  }
+  return gangs;
 }
 
 /** borsone e scarpe erano della banda: ora ognuno compra le sue, e i soldi spesi tornano in cassa */
 const OLD_PRICES: Record<string, number[]> = { borsone: [300, 550, 900], scarpe: [250, 450, 800] };
 
 export function loadGang(key: string): GangState {
-  const g = (gangs[key] ??= { money: 0, nights: 0, upgrades: [] });
+  const g = (all()[key] ??= { money: 0, nights: 0, upgrades: [] });
   for (const [id, prices] of Object.entries(OLD_PRICES)) {
     const n = g.upgrades.filter((u) => (u as string) === id).length;
     g.money += prices.slice(0, n).reduce((a, b) => a + b, 0);
@@ -56,10 +71,7 @@ export function resetGang(g: GangState) {
 
 export function saveGangs() {
   try {
-    mkdirSync(dir, { recursive: true });
-    // prima accanto, poi al suo posto: se il server muore a metà, il file buono resta intero
-    writeFileSync(`${file}.tmp`, JSON.stringify(gangs, null, 2));
-    renameSync(`${file}.tmp`, file);
+    store?.write(JSON.stringify(all(), null, 2));
   } catch (err) {
     console.error('salvataggio della banda fallito', err);
   }

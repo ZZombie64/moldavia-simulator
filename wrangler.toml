@@ -1,0 +1,27 @@
+# Il gioco su Cloudflare (docs/cloudflare.md): Worker + un Durable Object per le stanze e i salvataggi.
+name = "moldavia"
+# l'account Cloudflare di Phil (non è un segreto: serve all'azione di GitHub per sapere dove pubblicare)
+account_id = "c8157d32772123ecef6d148298bb4bd3"
+main = "server/src/worker.ts"
+compatibility_date = "2026-12-01"
+# Buffer, crypto e process.env (variabili e secret del Worker finiscono lì, come con Node)
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# ID pubblico dell'app Discord; il Client Secret si mette con `wrangler secret put DISCORD_CLIENT_SECRET`
+VITE_DISCORD_CLIENT_ID = "1581345252462305382"
+ALLOW_MOCK_AUTH = "false"
+
+# il client buildato: lo serve Cloudflare senza passare dal Worker, tranne /api
+[assets]
+directory = "client/dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "GAME"
+class_name = "GameServer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameServer"]
