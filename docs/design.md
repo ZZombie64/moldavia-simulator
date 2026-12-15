@@ -462,7 +462,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   fra i cavi e il bancone dello Zio Tolea, la bacheca dei trofei: una medaglia per ognuno preso; di giorno, E: la lista. L'elenco
   sta in `shared/src/trophies.ts` e in `docs/mappa/davide.md` (lavoro 9). Nomi dati da Claude, [proposta] da far vedere a Phil:
   «Granny Airlines» (la nonna dal balcone), «One Small Step for Shopping» (Sputnik), «Dressed by Franciscu» (vestiti), «Road Hog»
-  (10 investiti), «Every Man for Himself» (uno scappa), «Pocket Money», «Big Night» e «Moldovan Dream» (1000, 5000 e 10000 lei in una
+  (10 investiti), «Every Man for Himself» (uno scappa), «Pocket Money», «Payday» (nome scelto da Davide) e «Moldovan Dream» (1000, 5000 e 10000 lei in una
   notte), «Something Fishy» (acquario). Il «Termosifone in spalla» resta da prendere finché non ci sono i termosifoni. Il nome
   dell'Homerun col bambino raro è [aperto] («Homerun raro» per ora).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
