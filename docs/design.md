@@ -412,7 +412,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   Chi è colpito vola per una decina di metri. +42 allarme (la pistola +26).
 - **Milizia** [deciso da Phil che si possa abbattere; numeri: proposta]: un colpo di pistola stende l'agente per 9 s, il secondo
   (o uno solo di doppietta) lo mette fuori fino all'alba. Vale anche per chi è al volante: cade fuori dalla macchina.
-- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. I bambini no.
+- **Per strada** [deciso]: si può sparare a tutti, passanti e cani randagi. **I bambini** [deciso da Phil, 15 dicembre]:
+  colpiti o investiti non si fanno male e non cadono, spariscono in una nebbiolina rossa (su tutti gli schermi) e
+  tornano il giorno o la notte dopo. Niente corpo, niente sangue.
 - **Chi viene colpito** va in ragdoll. Chi muore e chi no: vedi «Morti, sollevati e lanciati».
 - **Inciampi:** ogni borsa tira per sé: `5% + 70% × riempimento²`, per la forza della botta. Tasche quasi vuote non perdono
   quasi mai niente; una borsa piena spesso, e a volte due pezzi.
@@ -440,8 +442,8 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   clic lo lancia a 16 m/s dove guarda, R, E o G lo posa. Serve avere le mani libere; intanto si va a ×0,85 e non si corre. Anche la roba
   pesante la lancia quasi il doppio più forte di prima.
 - **I bambini in braccio** [deciso da Phil il 16 dicembre, riferito da Davide]: R prende in braccio un bambino per strada, a
-  chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Sparargli resta vietato, e un bambino non
-  muore mai, nemmeno dal balcone [proposta].
+  chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Colpito, sparisce nella nebbiolina
+  (regola qui sopra); un bambino non muore mai, nemmeno dal balcone [proposta].
 - **I bambini delle culle** [chiesto da Davide il 16 dicembre; da far vedere a Phil]: di notte i tre bambini di ogni culla si
   prendono uno per uno, come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
   **36,2 m/s** (gli adulti 16). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la

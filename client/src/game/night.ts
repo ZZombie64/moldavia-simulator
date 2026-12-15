@@ -1406,6 +1406,9 @@ export function createNight(d: NightDeps) {
         fallMe(push(player.feet));
       } else if (h.who === 'cop') {
         if (isHost()) militia.shoot(h.id, weapon, push);
+      } else if (h.who === 'kid') {
+        // i bambini non si fanno male: spariscono nel fumo rosso
+        d.street.vanishKid(h.i);
       } else {
         const key =
           h.who === 'resident'
@@ -2957,6 +2960,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     dog: 'Un guaito, e poi silenzio.',
     resident: 'Morto. Domani la milizia mette i sigilli.',
     walker: 'Era solo un passante. Era.',
+    kid: 'Puff. Sparito nel fumo rosso.',
     player: 'Era uno dei nostri!',
     cop: 'Milizia a terra!',
     stray: 'Un guaito nel buio. Povero randagio.',
@@ -2966,6 +2970,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     dog: 'A yelp, then silence.',
     resident: 'Dead. Tomorrow the police seal the place.',
     walker: 'Just a passer-by. Was.',
+    kid: 'Poof. Gone in a puff of red smoke.',
     player: 'That was one of ours!',
     cop: 'Officer down!',
     stray: 'A yelp in the dark. Poor stray.',

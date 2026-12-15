@@ -697,6 +697,14 @@ export const sfx = {
     const t = ctx!.currentTime;
     for (let i = 0; i < 8; i++) noise(d, t + i * 0.035, 0.05, 2600 + i * 160, 3, 0.3);
   },
+  /** il bambino che sparisce nel fumo rosso: un soffio sordo che sale, «puff» */
+  puff(pos: [number, number, number]) {
+    const d = out(pos, 30);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.5, 380, 1.5, 0.45);
+    tone(d, t, 0.4, 90, 260, 0.12, 'sine');
+  },
   /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
   shout(pos: [number, number, number]) {
     const d = out(pos, 60);
