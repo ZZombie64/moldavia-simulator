@@ -31,7 +31,7 @@ hanno addosso (`wear` in `assets/pupazzo.ts`, scelti da `characters/puppet.ts` s
 | -------------------------------------------------------------- | -------------------------------------------------------------- |
 | `Giacca_Tuta`                                                  | la giacca della tuta di sempre                                 |
 | `Giacca_Pelle`, `Giacca_Bomber`                                | pelle coi revers; bomber gonfio, col collo e i polsini a coste |
-| `Giacca_Cappotto`                                              | lungo fin sotto le ginocchia, coi revers                       |
+| `Giacca_Cappotto` (+ `_falde`, `_tasche`, `_bottoni`)          | busto coi revers; le falde, una per gamba, seguono le cosce    |
 | `Giacca_Navi` (+ `_scritta`, `_bandiera`, `_stemma`, `_petto`) | tuta con «NAVI MOLDAVIA» e la bandiera dietro                  |
 | `Maglietta`                                                    | sopra la canottiera, colore a scelta (base bianca)             |
 | `Stampa_Stella`, `Stampa_Scritta`, `Stampa_Righe`              | le stampe della maglietta                                      |

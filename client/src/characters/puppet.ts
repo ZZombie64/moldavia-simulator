@@ -25,6 +25,9 @@ export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
   const shape = jacket.shape ?? 'tuta';
   const wear: string[] = [];
   if (shape !== 'nessuna') wear.push(`Giacca_${shape[0]!.toUpperCase()}${shape.slice(1)}`);
+  // il cappotto lungo: le falde che seguono le gambe, le tasche, i bottoni
+  if (shape === 'cappotto')
+    wear.push('Giacca_Cappotto_falde', 'Giacca_Cappotto_tasche', 'Giacca_Cappotto_bottoni');
   if (shape === 'navi')
     wear.push(
       'Giacca_Navi_scritta',

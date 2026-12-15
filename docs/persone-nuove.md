@@ -92,7 +92,7 @@ queste cinque.
       punta nera su una moneta d'oro con la banconota dietro), `vetrata-vestiti`, `stender-vestiti`, `manichino`,
       `scaffale-scarpe`, `specchio-negozio`, `banco-vestiti`. Stessi id e misure. Franciscu è la voce sopra.
 
-- [ ] **Rifare il cappotto lungo [deciso da Phil, 15 dicembre: «il modello fa schifo»]**: è la mesh `Giacca_Cappotto`
+- [x] **Rifare il cappotto lungo [deciso da Phil, 15 dicembre: «il modello fa schifo»]** (fatto, ramo `cappotto-nuovo`): è la mesh `Giacca_Cappotto`
       del pupazzo (`blender/pupazzo/pupazzo-base.blend`, collezione «Vestiti»; in gioco `client/src/assets/pupazzo.ts`),
       usata dai due cappotti dell'armadio, «Cappotto lungo grigio» e «Cappotto color cammello» (`shape: 'cappotto'` in
       `shared/src/gear.ts`). Va rifatta per bene: lungo fin sotto le ginocchia, revers e bottoni, tasche, spacco dietro,
