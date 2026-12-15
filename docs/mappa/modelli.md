@@ -61,6 +61,10 @@ Per vederlo nella galleria basta mettere il `.glb` al suo posto e scrivere **una
 | C   | Idrante e chiusino dell'acqua | `idrante`           | h 0,8            | —                                                        |
 | C   | Armadietto dei cavi           | `armadietto-cavi`   | 0,8×0,4×1,2      | chiuso, aperto coi fili fuori                            |
 
+Fatto (ramo `citta-blender`, script `blender/citta/citta.py`): le righe A erano già in Blender; ora anche fermata,
+cabina, pali del filobus, chiosco e siepe (rifatti, stesso id), e piazzola, mucchio, edicola, colonna dei manifesti e
+semaforo (nuovi, in galleria: in città li mette chi fa la pianta).
+
 ## Edifici
 
 | Pr. | Modello                               | id                  | Misura                          | Varianti                                    |

@@ -465,50 +465,41 @@ export const CITTA = defineAssets([
     id: 'portale-filobus',
     name: 'Pali dei fili del filobus',
     cat: 'strada',
-    build(k) {
-      const c: RGB = [0.35, 0.4, 0.35];
-      for (const z of [-6.8, 6.8]) k.box(0, 3.5, z, 0.22, 7, 0.22, c, { solid: true });
-      k.box(0, 6.8, 0, 0.08, 0.08, 13.6, c);
-    },
+    // in Blender (blender/citta/citta.py): pali rastremati, cavo che pende, reggifili
+    build: (k) => k.model('portale-filobus'),
   },
   {
     id: 'chiosco',
     name: 'Chiosco aperto tutta la notte',
     cat: 'strada',
+    // in Blender (blender/citta/citta.py); chiuso: ante di lamiera col lucchetto, luce spenta
+    variants: ['aperto', 'chiuso'],
     build(k) {
-      k.box(0, 1.3, 0, 2.4, 2.6, 3, [0.35, 0.45, 0.4], { solid: true });
-      k.box(1.25, 1.5, 0, 0.05, 1.0, 2.4, LIT_WINDOW, { layer: 'glow' });
-      k.box(0.6, 2.75, 0, 3.4, 0.15, 3.4, [0.55, 0.2, 0.15]);
-      // il banchetto sotto la vetrina
-      k.box(1.35, 0.95, 0, 0.25, 0.05, 2.4, [0.3, 0.38, 0.34]);
-      k.light(2.0, 2.0, 0, LIT_WINDOW, 1.2, 7);
+      k.model('chiosco');
+      if (k.variant === 'aperto') k.light(2.0, 2.0, 0, LIT_WINDOW, 1.2, 7);
     },
   },
   {
     id: 'fermata-filobus',
     name: 'Fermata del filobus',
     cat: 'strada',
-    build(k) {
-      k.box(-0.4, 1.3, 0, 0.2, 2.6, 4, [0.7, 0.68, 0.62], { solid: true });
-      k.box(0, 2.65, 0, 1.4, 0.15, 4.4, [0.62, 0.6, 0.55]);
-      for (const z of [-1.9, 1.9]) k.post(0.5, 0, z, 0.06, 2.6, C.metal);
-      k.box(-0.1, 0.45, 0, 0.45, 0.08, 3, C.darkWood);
-      // a mosaico sul muro: un girasole stilizzato
-      k.blob(-0.28, 1.6, 0, 0.04, 0.5, 0.5, [0.85, 0.65, 0.15], { layer: 'decal' });
-      k.blob(-0.26, 1.6, 0, 0.04, 0.25, 0.25, [0.35, 0.22, 0.12], { layer: 'decal' });
-      // il cartello con la T del filobus
-      k.post(0.7, 0, 2.6, 0.04, 2.6, C.metal);
-      k.box(0.7, 2.5, 2.6, 0.05, 0.5, 0.5, [0.9, 0.9, 0.85]);
-      k.box(0.74, 2.5, 2.6, 0.02, 0.07, 0.3, [0.2, 0.3, 0.6], { layer: 'decal' });
-      k.box(0.74, 2.44, 2.6, 0.02, 0.25, 0.07, [0.2, 0.3, 0.6], { layer: 'decal' });
-    },
+    // in Blender (blender/citta/citta.py): muro col mosaico del sole e dei girasoli, ali di vetro, panchina
+    variants: ['mosaico', 'vetri-rotti'],
+    build: (k) => k.model('fermata-filobus'),
   },
   {
     id: 'siepe',
     name: 'Siepe',
     cat: 'strada',
+    // in Blender (blender/citta/citta.py), foglie del colore «foglie». "a-caso" prende dal generatore lo stesso
+    // numero di prima (il verde), e da quello sceglie anche se è potata o coi buchi
+    slots: { foglie: LEAVES[0]! },
+    variants: ['a-caso', 'potata', 'coi-buchi'],
     build(k) {
-      k.blob(0, 0.4, 0, 0.9, 0.55, 0.9, k.pick(LEAVES));
+      if (k.variant !== 'a-caso') return k.model('siepe');
+      const leaf = k.pick(LEAVES);
+      const kind = leaf === LEAVES[3] ? 'coi-buchi' : 'potata';
+      k.include('siepe', 0, 0, 0, 0, { variant: kind, colors: { foglie: leaf } });
     },
   },
   {

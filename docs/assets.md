@@ -232,16 +232,21 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                           | 🔁 Blender                      |
 | Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                      |
 | Lampione                                                                             | `lampione`                                             | 🆕                              |
-| Cabina del telefono                                                                  | `cabina-telefono`                                      | 🆕                              |
+| Cabina del telefono (sana, senza cornetta, vetri rotti), Blender                     | `cabina-telefono`                                      | 🆕 Blender                      |
 | Copertone dipinto con fiori                                                          | `copertone-fiori`                                      | 🆕                              |
 | Cassetta di frutta (angurie, pomodori…)                                              | `cassetta-frutta`                                      | 🆕                              |
 | Banco del mercato con tendone                                                        | `banco-mercato`                                        | 🆕                              |
-| Siepe                                                                                | `siepe`                                                | 🔁                              |
+| Siepe (potata, coi buchi; a caso, foglie col colore `foglie`), Blender               | `siepe`                                                | 🔁 Blender                      |
 | Lampione del viale (acceso, rotto, storto), Blender                                  | `lampione`                                             | 🔁 Blender                      |
 | Lampione da cortile (palla, cappello, spento, senza testa), Blender                  | `lampione-cortile`                                     | 🆕 Blender                      |
-| Pali dei fili del filobus                                                            | `portale-filobus`                                      | 🔁                              |
-| Chiosco                                                                              | `chiosco`                                              | 🔁                              |
-| Fermata del filobus                                                                  | `fermata-filobus`                                      | 🔁                              |
+| Pali dei fili del filobus, Blender                                                   | `portale-filobus`                                      | 🔁 Blender                      |
+| Chiosco (aperto, chiuso con le ante), Blender                                        | `chiosco`                                              | 🔁 Blender                      |
+| Fermata del filobus (mosaico, vetri rotti), Blender                                  | `fermata-filobus`                                      | 🔁 Blender                      |
+| Piazzola dei cassonetti (muretto, rete), Blender                                     | `piazzola-rifiuti`                                     | 🆕 Blender, non in città        |
+| Mucchio di immondizia (sacchi, cartoni, misto), Blender                              | `mucchio-rifiuti`                                      | 🆕 Blender, non in città        |
+| Edicola (aperta, chiusa), Blender                                                    | `edicola`                                              | 🆕 Blender, non in città        |
+| Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                    | 🆕 Blender, non in città        |
+| Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                             | 🆕 Blender, non in città        |
 | Gabbia delle angurie, cisterna del kvas                                              | `gabbia-angurie`, `cisterna-kvas`                      | 🔁 (la cisterna ora è sdraiata) |
 | Altalena, castello con scivolo, sabbiera                                             | `altalena`, `castello-scivolo`, `sabbiera`             | 🔁                              |
 | Tavolo del domino, battitappeti, fili dei panni                                      | `tavolo-domino`, `battitappeti`, `stendipanni`         | 🔁                              |
