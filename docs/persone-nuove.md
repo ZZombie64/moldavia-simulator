@@ -34,7 +34,7 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
       dice solo se si frena). Il freno a mano blocca già le ruote dietro e fa scivolare il dietro: va riprovato che in
       derapata si senta bene e che da fermi tenga la macchina in salita.
 
-- [ ] **Più vestiti nell'armadio del garage ("più drip")**. Oggi si cambiano berretto, giacca (solo il colore),
+- [x] **Più vestiti nell'armadio del garage ("più drip")** (fatto, ramo `vestiti-drip`: magliette, giacche, accessori; `extra` resta com'era, due posti nuovi `neck` e `hands`; prezzi [proposta]). Oggi si cambiano berretto, giacca (solo il colore),
       pantaloni, scarpe e un accessorio (`OUTFIT` in `shared/src/gear.ts`, prezzi compresi; il pupazzo li indossa in
       `blender/pupazzo/` e `assets/pupazzo.ts`, l'armadio è `items/wardrobe.ts`). Da fare:
   - **la maglietta** che si sceglie a parte, sotto la giacca: diversi colori e qualche stampa;

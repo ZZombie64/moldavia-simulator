@@ -322,8 +322,24 @@ export interface Outfit {
   pants: number;
   shoes: number;
   extra: number;
+  /** maglietta sotto la giacca (0 = la canottiera a righe) */
+  shirt: number;
+  /** al collo e alle mani */
+  neck: number;
+  hands: number;
 }
-export const NO_OUTFIT: Outfit = { hat: 0, jacket: 0, pants: 0, shoes: 0, extra: 0 };
+export const NO_OUTFIT: Outfit = {
+  hat: 0,
+  jacket: 0,
+  pants: 0,
+  shoes: 0,
+  extra: 0,
+  shirt: 0,
+  neck: 0,
+  hands: 0,
+};
+/** i vestiti di qualcuno, coi pezzi aggiunti dopo (shirt, neck, hands) a 0 se nei dati vecchi mancano */
+export const fullOutfit = (o?: Partial<Outfit> | null): Outfit => ({ ...NO_OUTFIT, ...o });
 export interface NightSummary {
   /** quando è finita (ms): la distingue dalle altre anche se la banda riparte dalla notte 1 */
   at: number;

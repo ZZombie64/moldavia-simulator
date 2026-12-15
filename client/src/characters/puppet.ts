@@ -1,4 +1,4 @@
-import { NO_OUTFIT, OUTFIT, type Outfit, type Role } from '@game/shared';
+import { OUTFIT, fullOutfit, type Outfit, type Role } from '@game/shared';
 import { pupazzoArm, pupazzoMesh } from '../assets/pupazzo';
 import type { RGB } from '../render/clay';
 
@@ -11,21 +11,43 @@ export const ROLE_COLOR: Record<Role, RGB> = {
 };
 const NO_ROLE: RGB = [0.4, 0.4, 0.4];
 
-export function suitColor(role: Role | null, outfit?: Outfit): RGB {
-  const c = outfit ? OUTFIT.jacket[outfit.jacket]?.color : undefined;
+export function suitColor(role: Role | null, outfit?: Partial<Outfit>): RGB {
+  const c = outfit?.jacket !== undefined ? OUTFIT.jacket[outfit.jacket]?.color : undefined;
   if (c) return c;
   return role ? ROLE_COLOR[role] : NO_ROLE;
 }
 
-/** colori degli slot e n (cappello + accessorio) del pupazzo, per ruolo e vestiti dell'armadio */
-export function puppetLook(role: Role | null, outfit: Outfit = NO_OUTFIT) {
+/** colori degli slot, pezzi da mostrare e n (cappello, accessorio, collo, mani) del pupazzo, per ruolo e vestiti */
+export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
+  const outfit = fullOutfit(worn);
+  const jacket = OUTFIT.jacket[outfit.jacket] ?? OUTFIT.jacket[0]!;
+  const shirt = OUTFIT.shirt[outfit.shirt] ?? OUTFIT.shirt[0]!;
+  const shape = jacket.shape ?? 'tuta';
+  const wear: string[] = [];
+  if (shape !== 'nessuna') wear.push(`Giacca_${shape[0]!.toUpperCase()}${shape.slice(1)}`);
+  if (shape === 'navi')
+    wear.push(
+      'Giacca_Navi_scritta',
+      'Giacca_Navi_bandiera',
+      'Giacca_Navi_stemma',
+      'Giacca_Navi_petto',
+    );
+  if (shirt.color) wear.push('Maglietta');
+  if (shirt.print) wear.push(`Stampa_${shirt.print[0]!.toUpperCase()}${shirt.print.slice(1)}`);
+  const colors: Record<string, RGB> = {
+    tuta: suitColor(role, outfit),
+    pantaloni: OUTFIT.pants[outfit.pants]?.color ?? OUTFIT.pants[0]!.color!,
+    scarpe: OUTFIT.shoes[outfit.shoes]?.color ?? OUTFIT.shoes[0]!.color!,
+  };
+  if (shirt.color) colors.maglietta = shirt.color;
   return {
-    colors: {
-      tuta: suitColor(role, outfit),
-      pantaloni: OUTFIT.pants[outfit.pants]?.color ?? OUTFIT.pants[0]!.color!,
-      scarpe: OUTFIT.shoes[outfit.shoes]?.color ?? OUTFIT.shoes[0]!.color!,
-    } as Record<string, RGB>,
-    n: (outfit.hat % 10) + (outfit.extra % 10) * 10,
+    colors,
+    wear,
+    n:
+      (outfit.hat % 10) +
+      (outfit.extra % 10) * 10 +
+      (outfit.neck % 10) * 100 +
+      (outfit.hands % 10) * 1000,
   };
 }
 export type PuppetLook = ReturnType<typeof puppetLook>;
@@ -47,5 +69,6 @@ export function makeSeatedPuppet(role: Role | null, outfit?: Outfit) {
 
 /** Mano e manica in prima persona: side 1 destra, -1 sinistra. */
 export function makeArm(side: 1 | -1, role: Role | null, outfit?: Outfit) {
-  return pupazzoArm(side, puppetLook(role, outfit).colors);
+  const look = puppetLook(role, outfit);
+  return pupazzoArm(side, look.colors, look.wear);
 }
