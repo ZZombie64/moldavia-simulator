@@ -14,7 +14,7 @@ Stile: plastilina sotto filtro VHS, `clayMaterial`, niente look presi da giochi 
       stessi personaggi di quelli svegli, così chi entra in una casa riconosce chi ha visto.
 - [ ] **Controllare che i modelli siano fatti bene**: niente parti che passano attraverso altre (`npm run piante` per
       chi dorme nei letti), piedi a terra, origine ai piedi, davanti verso -z come oggi.
-- [ ] **Rifare il walkman** (`catalog/oggetti/bottino.ts`, `case 'walkman'`) molto meglio: cassetta che si vede dalla
+- [x] **Rifare il walkman** (fatto, ramo `walkman-nuovo`, `blender/bottino-walkman/`) (`catalog/oggetti/bottino.ts`, `case 'walkman'`) molto meglio: cassetta che si vede dalla
       finestrella, tasti, cuffie col filo.
 - [x] **Nervature del cofano nel `.blend`** (fatto, ramo `auto-freno-mano`: posizione a zero, `.glb` riesportato): in `berlina.blend` l'oggetto `colore_carrozzeria.002` (figlio di
       `piatto_cofano`, dentro `pezzo_cofano`) ha la posizione (0,84; 0; 0,87), la stessa del cofano: nel gioco si
