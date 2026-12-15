@@ -52,6 +52,8 @@ export interface PartEffect {
   noise?: number;
   /** chili in più (si sommano) */
   mass?: number;
+  /** ammortizzatori: quanto frenano l'ondeggiare della scocca (1 = di serie; più alto, si ferma prima) */
+  damp?: number;
 }
 
 export interface CarPart {
@@ -375,6 +377,7 @@ export interface CarStats {
   downforce: number;
   noise: number;
   mass: number;
+  damp: number;
   /** come si vedono e si sentono: variante per posto ('' = niente) */
   looks: Record<PartSlot, string>;
 }
@@ -392,6 +395,7 @@ export function carStats(parts: CarParts): CarStats {
     downforce: 0,
     noise: 1,
     mass: 0,
+    damp: 1,
     looks: {} as Record<PartSlot, string>,
   };
   for (const slot of PART_SLOTS) {
@@ -409,6 +413,7 @@ export function carStats(parts: CarParts): CarStats {
     s.lower += e.lower ?? 0;
     s.downforce += e.downforce ?? 0;
     s.mass += e.mass ?? 0;
+    s.damp *= e.damp ?? 1;
   }
   // al massimo 3 cm più bassa; con minigonne o paraurti sportivo (stanno a 18 cm da terra) solo 1, così non scendono
   // mai sotto i 17 cm e non grattano sui marciapiedi
