@@ -161,3 +161,26 @@ e piangendo fanno rumore; il sangue rifatto meglio, e di più per spari e invest
   - il pianto sentito con le orecchie, e il rumore vero (corsa, porte) invece di quello mandato a mano;
   - investire davvero un passante guidando;
   - il sangue guardato in una stanza illuminata.
+
+## Settima parte: il bambino nero, raro
+
+Davide: per essere inclusivi, nelle culle anche un bambino nero coi capelli neri molto corti, e molto raro.
+
+- **Il modello** (`babyDoll` in `assets/catalog/casa/arredi.ts`):
+  - tre aspetti in più (`BABY_RARE`, numeri da 9 a 11, uno per vestitino), con la pelle scura e i capelli neri a calotta;
+  - il bianco degli occhi, se no i puntini neri sulla pelle scura non si vedono;
+  - per il resto è fatto come gli altri, stessa plastilina;
+  - `BABY_COMMON` sono i nove di prima.
+- **Quanto raro** (`items/cribs.ts`):
+  - le culle in città sono solo 6 e sempre le stesse: con l'aspetto fisso, il bambino raro ci sarebbe stato sempre o mai;
+  - per questo ora ogni bambino si ritira a ogni sessione, col seme della notte (`cribs.reset(net.world.lootSeed)` in
+    `game/night.ts`), uguale per tutti;
+  - una culla su 50 ha quello raro (`RARE_ONE_IN`): con 6 culle, più o meno una notte su 8.
+- **Provato:**
+  - nella galleria, da vicino e nelle culle;
+  - di notte con due schede: gli stessi bambini in tutte e due;
+  - 2000 semi provati: 247 notti col bambino raro;
+  - `typecheck`, `build`.
+- **Unito `main`** (dentro c'erano i randagi investiti, PR 52, uniti da Phil): niente conflitti. Il sangue di chi viene
+  investito (`case 'walker'` in `game/night.ts`) ora guarda `stray`: vale anche per i randagi, e un randagio investito
+  non fa più uscire il sangue da un passante con lo stesso numero. Non provato guidando.

@@ -130,7 +130,7 @@ suo caricatore, `pupazzo.ts`.
 Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario` (intero, rotto: si
 spacca, lo disegna a parte `items/aquariums.ts`), `tavolo-tondo`, `ventilatore`,
 `vaso-grande`, `damigiane`, `dispensa`, `cassetta-patate`, `cucina-economica`, `toeletta`, `cassapanca`, `paravento`,
-`stendino`, `asse-stiro`, `culla` (un bambino, nove aspetti in `k.n`, -1 vuota: la disegna a parte `items/cribs.ts`), `neonato` (il
+`stendino`, `asse-stiro`, `culla` (un bambino, dodici aspetti in `k.n`: nove di solito, da 9 a 11 quello nero, raro; -1 vuota: la disegna a parte `items/cribs.ts`), `neonato` (il
 bambino della culla fuori dalla culla, a pezzi per il ragdoll), `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
 
 ## Appesi ai muri (`catalog/casa/appesi.ts`)

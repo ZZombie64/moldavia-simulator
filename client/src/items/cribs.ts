@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bodyKey, buildingOf, hashSeed } from '@game/shared';
 import { assetMesh } from '../assets';
-import { BABY_LOOKS } from '../assets/catalog/casa/arredi';
+import { BABY_COMMON, BABY_RARE } from '../assets/catalog/casa/arredi';
 import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import type { ApartmentInfo } from '../world/apartments/apartment';
@@ -17,6 +17,18 @@ import type { ShotTarget } from '../combat/shooting';
 // Col troppo rumore vicino piange (hear): lo dice al server chi fa rumore, e il server lo fa piangere per tutti
 // (cry); piangendo fa rumore anche lui (lo conta il server).
 
+/**
+ * su quante culle, più o meno, ce n'è una col bambino raro (BABY_RARE in arredi.ts). Le culle in città sono poche
+ * (6) e sempre le stesse: per questo il bambino si ritira ogni notte, e quello raro c'è più o meno una notte su 8
+ */
+const RARE_ONE_IN = 50;
+/** com'è il bambino di una culla: dal suo nome e dal seme della notte, uguale per tutti */
+const lookOf = (name: string, seed = 0) => {
+  const h = hashSeed(seed, name);
+  return h % RARE_ONE_IN === 0
+    ? BABY_COMMON + (Math.floor(h / RARE_ONE_IN) % BABY_RARE)
+    : Math.floor(h / RARE_ONE_IN) % BABY_COMMON;
+};
 /** dove sta il bambino nella culla (davanti = +x, come l'asset) */
 const BABY_AT = new THREE.Vector3(0, 0.95, 0);
 /** fin dove arriva il rumore a un bambino (m), e quanto fastidio lo fa piangere */
@@ -41,7 +53,8 @@ export function createCribs(
       at,
       key: bodyKey('neonato', `${apt.id}.${c}`),
       /** com'è fatto: uguale per tutti, dalla casa e dal numero della culla */
-      look: hashSeed(5, `${apt.id}.${c}`) % BABY_LOOKS,
+      look: lookOf(`${apt.id}.${c}`),
+      name: `${apt.id}.${c}`,
       /** non è più nella culla */
       gone: false,
       obj: null as THREE.Group | null,
@@ -172,17 +185,23 @@ export function createCribs(
         sfx.babyCry([p.x, p.y, p.z]);
       }
     },
-    /** nuova sessione (giorno o notte): tutti di nuovo nella culla, zitti; chi è fuori lo dice poi il server */
-    reset() {
+    /**
+     * nuova sessione (giorno o notte): tutti di nuovo nella culla, zitti; chi è fuori lo dice poi il server.
+     * seed: il seme della notte (world.lootSeed), che sceglie com'è ogni bambino
+     */
+    reset(seed?: number) {
       for (const r of out.values()) r.dispose();
       out.clear();
       crying.clear();
       bother.clear();
-      for (const t of list)
-        if (t.gone) {
+      for (const t of list) {
+        const look = seed === undefined ? t.look : lookOf(t.name, seed);
+        if (t.gone || look !== t.look) {
           t.gone = false;
+          t.look = look;
           draw(t);
         }
+      }
     },
     /** sono cambiati i palazzi aperti */
     syncOpen() {

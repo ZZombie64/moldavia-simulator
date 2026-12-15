@@ -445,7 +445,8 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Colpito, sparisce nella nebbiolina
   (regola qui sopra); un bambino non muore mai, nemmeno dal balcone [proposta].
 - **I bambini delle culle** [chiesto da Davide il 16 dicembre; da far vedere a Phil]: di notte il bambino di ogni culla (uno per
-  culla, e non tutti uguali: vestitino e capelli cambiano da una casa all'altra) si prende come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
+  culla, e non tutti uguali: vestitino e capelli cambiano da una casa all'altra e da una notte all'altra; raro, più o meno
+  una notte su 8, in una culla c'è un bambino nero coi capelli neri cortissimi, chiesto da Davide) si prende come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
   **36,2 m/s** (gli adulti 16). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la
   notte dopo, quelli per strada il giorno dopo). Un bambino a terra colpito da uno sparo sparisce nella nebbiolina anche
   lui [chiesto da Davide]: niente corpo, e torna come gli altri.

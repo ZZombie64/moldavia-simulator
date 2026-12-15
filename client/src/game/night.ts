@@ -374,7 +374,7 @@ export function createNight(d: NightDeps) {
   const { aquariums } = d;
   aquariums.reset(isDay ? [] : (net.world.tanks ?? []));
   // le culle: tutti dentro; chi è fuori stanotte lo dicono i corpi del server, più giù
-  d.cribs.reset();
+  d.cribs.reset(net.world.lootSeed);
   // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
   const phones = createPhones(
     d.scene,
@@ -1007,10 +1007,11 @@ export function createNight(d: NightDeps) {
           );
         break;
       case 'walker': {
-        // un passante investito: sangue, dove è finito il suo corpo (lo mette giù main.ts, qui dopo)
+        // un passante o un randagio investito: sangue, dove è finito il suo corpo (lo mette giù main.ts, qui dopo)
         const push = new THREE.Vector3(...msg.push);
+        const key = bodyKey(msg.stray ? 'randagio' : 'passante', msg.i);
         queueMicrotask(() => {
-          const rag = d.street.get(bodyKey('passante', msg.i));
+          const rag = d.street.get(key);
           if (rag) gunfx.runOver(rag.torso.clone(), push);
         });
         break;
