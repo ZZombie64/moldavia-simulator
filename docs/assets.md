@@ -97,18 +97,18 @@ suo caricatore, `pupazzo.ts`.
 
 ## Cucina
 
-| Asset                                 | id                 | Stato |
-| ------------------------------------- | ------------------ | ----- |
-| Frigo bombato                         | `frigo`            | 🔁    |
-| Fornello a gas                        | `fornello`         | 🔁    |
-| Bombola del gas                       | `bombola`          | 🆕    |
-| Tavolo di cucina con gambe di metallo | `tavolo-cucina`    | 🔁    |
-| Sgabello                              | `sgabello`         | 🔁    |
-| Barattolo di conserva                 | `barattolo`        | 🔁    |
-| Lavello con mobile                    | `lavello`          | 🆕    |
-| Pensile                               | `pensile`          | 🆕    |
-| Lampada da soffitto accesa            | `lampada-soffitto` | 🔁    |
-| Bollitore                             | `bollitore`        | 🆕    |
+| Asset                                                                 | id                 | Stato |
+| --------------------------------------------------------------------- | ------------------ | ----- |
+| Frigo bombato                                                         | `frigo`            | 🔁    |
+| Fornello a gas                                                        | `fornello`         | 🔁    |
+| Bombola del gas                                                       | `bombola`          | 🆕    |
+| Tavolo di cucina con gambe di metallo                                 | `tavolo-cucina`    | 🔁    |
+| Sgabello                                                              | `sgabello`         | 🔁    |
+| Barattolo di conserva                                                 | `barattolo`        | 🔁    |
+| Lavello con mobile                                                    | `lavello`          | 🆕    |
+| Pensile (chiuso, aperto: si fruga; Blender, `blender/casa/mobili.py`) | `pensile`          | 🆕    |
+| Lampada da soffitto accesa                                            | `lampada-soffitto` | 🔁    |
+| Bollitore                                                             | `bollitore`        | 🆕    |
 
 ## Camera
 
@@ -130,13 +130,13 @@ suo caricatore, `pupazzo.ts`.
 Tutti 🆕: `credenza`, `stufa-ceramica`, `radiogrammofono`, `secretaire`, `dondolo`, `acquario` (intero, rotto: si
 spacca, lo disegna a parte `items/aquariums.ts`), `tavolo-tondo`, `ventilatore`,
 `vaso-grande`, `damigiane`, `dispensa`, `cassetta-patate`, `cucina-economica`, `toeletta`, `cassapanca`, `paravento`,
-`stendino`, `asse-stiro`, `culla` (un bambino, dodici aspetti in `k.n`: nove di solito, da 9 a 11 quello nero, raro; -1 vuota: la disegna a parte `items/cribs.ts`), `neonato` (il
+`stendino`, `asse-stiro`, `panca-cucina`, `scaffale-conserve`, `tavolino-telefono`, `cesto-panni`, `etajere` (questi cinque in Blender, `blender/casa/mobili.py`), `culla` (un bambino, dodici aspetti in `k.n`: nove di solito, da 9 a 11 quello nero, raro; -1 vuota: la disegna a parte `items/cribs.ts`), `neonato` (il
 bambino della culla fuori dalla culla, a pezzi per il ragdoll), `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
 
 ## Appesi ai muri (`catalog/casa/appesi.ts`)
 
 Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specchio-parete`, `cucu`, `piatti-dipinti`,
-`mensola-spezie`, `icona-parete`, `calendario-casa`, `bici-appesa`, `telefono-muro` (intero, rotto) e `legatura`
+`mensola-spezie` (Blender, chiusa e aperta: si fruga), `armadietto-bagno` (Blender), `icona-parete`, `calendario-casa`, `bici-appesa`, `telefono-muro` (intero, rotto) e `legatura`
 (lo scotch attorno a chi è legato).
 
 ## Posti chiusi e trappole cattive (`catalog/casa/colpi.ts`)
@@ -297,13 +297,16 @@ scalini, pavimento a scacchi) si costruisce lì; il resto viene da `catalog/nego
 | Asset                                                                                                       | id                   | Stato |
 | ----------------------------------------------------------------------------------------------------------- | -------------------- | ----- |
 | Mosaico sul fianco cieco, 8×10 m (varianti `sole`, `onde`, `vite`)                                          | `mosaico`            | 🆕    |
-| Balcone (vuoto, veranda, panni)                                                                             | `balcone`            | 🔁    |
+| Balcone (vuoto, roba, veranda, veranda-legno, panni; Blender, `blender/citta/palazzo.py`)                   | `balcone`            | 🔁    |
 | Balcone in cui si esce davvero: ringhiera coi pannelli, anta, barattoli o bacinella, panni (aperto, chiuso) | `balcone-agibile`    | 🆕    |
 | Sigilli della milizia: nastri in croce e foglio col timbro                                                  | `sigilli`            | 🆕    |
 | Stemma moldavo dipinto sulla facciata della banda                                                           | `stemma-moldavo`     | 🆕    |
-| Portone con pensilina                                                                                       | `portone`            | 🔁    |
+| Portone con pensilina, gradini, citofono e avvisi (Blender)                                                 | `portone`            | 🔁    |
 | Saracinesca del box                                                                                         | `saracinesca`        | 🔁    |
-| Antenna                                                                                                     | `antenna`            | 🔁    |
+| Antenna (Blender)                                                                                           | `antenna`            | 🔁    |
+| Cornice della finestra: cornice, tende, vasi, cartone, grata (Blender; il vetro lo fa `building.ts`)        | `finestra-palazzo`   | 🆕    |
+| Grondaia, un pezzo per piano: tratto, fondo, cima (Blender)                                                 | `pluviale`           | 🆕    |
+| Tubo giallo del gas, un metro: tratto, salita col contatore (Blender)                                       | `tubo-gas`           | 🆕    |
 | Lampadina nuda                                                                                              | `lampadina`          | 🔁    |
 | Porta d'appartamento (legno, imbottita, blindata)                                                           | `porta-appartamento` | 🔁    |
 | Targa col numero del palazzo (n = numero)                                                                   | `numero-palazzo`     | 🆕    |

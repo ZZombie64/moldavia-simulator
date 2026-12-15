@@ -586,4 +586,40 @@ export const ARREDI = defineAssets([
       });
     },
   },
+
+  // ---------------- nuovi, in Blender (blender/casa/mobili.py) ----------------
+  {
+    id: 'panca-cucina',
+    name: 'Panca della cucina col cassone e i cuscini cuciti a mano',
+    cat: 'cucina',
+    slots: { legno: C.lightWood, stoffa: [0.6, 0.3, 0.25] },
+    build: (k) => k.model('panca-cucina'),
+  },
+  {
+    id: 'scaffale-conserve',
+    name: 'Scaffale delle conserve per l’inverno',
+    cat: 'cucina',
+    build: (k) => k.model('scaffale-conserve'),
+  },
+  {
+    id: 'tavolino-telefono',
+    name: 'Tavolino del telefono col sedile imbottito',
+    cat: 'ingresso',
+    slots: { legno: C.lightWood, stoffa: [0.55, 0.15, 0.12] },
+    build: (k) => k.model('tavolino-telefono'),
+  },
+  {
+    id: 'cesto-panni',
+    name: 'Cesto di vimini coi panni da lavare',
+    cat: 'bagno',
+    slots: { coperta: [0.75, 0.75, 0.72] },
+    build: (k) => k.model('cesto-panni'),
+  },
+  {
+    id: 'etajere',
+    name: 'Etagère coi libri, la matrioska e il cavallino di porcellana',
+    cat: 'soggiorno',
+    slots: { legno: C.lightWood },
+    build: (k) => k.model('etajere'),
+  },
 ]);

@@ -58,6 +58,15 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.56, 0.01, -0.13],
     [0.56, 0.01, 0.13],
   ],
+  // sul ripiano di sotto del pensile, fra i barattoli; sulla mensola dove c'erano le spezie
+  pensile: [
+    [0.0, 1.52, -0.28],
+    [0.0, 1.52, 0.2],
+  ],
+  'mensola-spezie': [
+    [0.1, 1.65, -0.12],
+    [0.1, 1.65, 0.06],
+  ],
 };
 /** dove si guarda per frugarci (davanti al mobile, all'altezza dei cassetti) */
 const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
@@ -71,6 +80,8 @@ const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
   credenza: [0.25, 0.6, 0],
   'mobile-tv': [0.27, 0.35, 0],
   scarpiera: [0.15, 0.3, 0],
+  pensile: [0.2, 1.65, 0],
+  'mensola-spezie': [0.12, 1.6, 0],
 };
 /** il nome nel suggerimento: «fruga nel comodino» */
 export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
@@ -84,6 +95,8 @@ export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
   credenza: () => L('nella credenza', 'the sideboard'),
   'mobile-tv': () => L('nel mobile della TV', 'the TV cabinet'),
   scarpiera: () => L('nella scarpiera', 'the shoe cabinet'),
+  pensile: () => L('nel pensile', 'the kitchen cupboard'),
+  'mensola-spezie': () => L('sulla mensola delle spezie', 'the spice shelf'),
 };
 
 const UP = new THREE.Vector3(0, 1, 0);

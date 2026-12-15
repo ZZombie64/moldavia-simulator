@@ -175,24 +175,11 @@ export const APPESI = defineAssets([
     id: 'mensola-spezie',
     name: 'Mensola con spezie, tazze e mestolo',
     cat: 'cucina',
-    build(k) {
-      k.block(0, 0.16, 1.62, 1.65, -0.42, 0.42, C.lightWood);
-      const cols: RGB[] = [
-        [0.75, 0.3, 0.12],
-        [0.5, 0.45, 0.2],
-        [0.85, 0.7, 0.3],
-        [0.35, 0.2, 0.12],
-      ];
-      for (let i = 0; i < 6; i++) {
-        k.post(0.08, 1.65, -0.35 + i * 0.1, 0.034, 0.09, cols[i % 4]!);
-        k.post(0.08, 1.74, -0.35 + i * 0.1, 0.036, 0.015, C.metal);
-      }
-      k.post(0.08, 1.65, 0.31, 0.055, 0.12, [0.25, 0.42, 0.62]);
-      for (let i = 0; i < 3; i++)
-        k.cyl(0.08, 1.53, -0.3 + i * 0.16, 0.038, 0.07, i % 2 ? [0.75, 0.25, 0.2] : C.enamel);
-      k.box(0.05, 1.42, 0.24, 0.012, 0.36, 0.018, C.chrome);
-      k.blob(0.05, 1.24, 0.24, 0.035, 0.03, 0.035, C.chrome);
-    },
+    // in Blender (blender/casa/mobili.py). Si fruga: "aperto" ha i vasetti spostati e la scatola blu dei soldi
+    // della spesa aperta e vuota (items/drawers.ts)
+    slots: { legno: C.lightWood },
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('mensola-spezie'),
   },
   {
     id: 'icona-parete',
@@ -337,5 +324,12 @@ export const APPESI = defineAssets([
       for (const s of [-1, 1])
         k.box(s * 0.13, 0.96, -0.14, 0.1, 0.05, 0.02, t, { rot: [0, s * 0.8, 0] });
     },
+  },
+  {
+    id: 'armadietto-bagno',
+    name: 'Armadietto del bagno con lo specchio e gli spazzolini',
+    cat: 'bagno',
+    // in Blender (blender/casa/mobili.py)
+    build: (k) => k.model('armadietto-bagno'),
   },
 ]);
