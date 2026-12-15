@@ -3,6 +3,7 @@
 
 import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
 import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
+import krovi from './musica/gruppa-krovi-8bit.mp3?url';
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -844,13 +845,8 @@ function startAmbience() {
 }
 
 const clips = new Map<string, Promise<AudioBuffer | null>>();
-/**
- * Un suono registrato (un file del gioco, importato con ?url): addosso (pos null) o da un punto del mondo,
- * più piano con la distanza. Il file si scarica e si decodifica la prima volta, poi resta pronto.
- */
-export function playClip(url: string, pos?: [number, number, number] | null, range = 25) {
-  if (!ctx) return;
-  const c = ctx;
+/** un file del gioco decodificato: si scarica la prima volta, poi resta pronto */
+function loadClip(c: AudioContext, url: string) {
   let buf = clips.get(url);
   if (!buf) {
     buf = fetch(url)
@@ -859,7 +855,16 @@ export function playClip(url: string, pos?: [number, number, number] | null, ran
       .catch(() => null);
     clips.set(url, buf);
   }
-  void buf.then((b) => {
+  return buf;
+}
+/**
+ * Un suono registrato (un file del gioco, importato con ?url): addosso (pos null) o da un punto del mondo,
+ * più piano con la distanza.
+ */
+export function playClip(url: string, pos?: [number, number, number] | null, range = 25) {
+  if (!ctx) return;
+  const c = ctx;
+  void loadClip(c, url).then((b) => {
     const dest = out(pos, range);
     if (!b || !dest) return;
     const src = c.createBufferSource();
@@ -905,12 +910,13 @@ export function speaker(el: HTMLAudioElement) {
 }
 
 /**
- * Autoradio della macchina: cinque stazioni sintetizzate, col fruscio fra l'una e l'altra.
+ * Autoradio della macchina: sei stazioni, col fruscio fra l'una e l'altra; le prime cinque sintetizzate.
  * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
  * veloce col tremolo), 3 una canzone hardbass, «Semințe pe asfalt»: sta in hardbass.ts, a tempo per tutti
  * (fino al 15 dicembre era uno che parlava).
  * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
  * 5 un'altra canzone intera, «They Killed Gramma Over Her Television»: sta in ballad.ts, a tempo per tutti anche lei.
+ * 6 «Gruppa Krovi» 8-bit: un file vero (musica/gruppa-krovi-8bit.mp3), in tondo sull'orologio di tutti.
  * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
  */
 export function createRadio() {
@@ -924,6 +930,32 @@ export function createRadio() {
   let ballad: ReturnType<typeof createBallad> | null = null;
   /** la canzone della stazione 3, viva solo mentre è accesa */
   let hardbass: ReturnType<typeof createHardbass> | null = null;
+  /** le stazioni che suonano un file: gira in tondo sull'orologio di tutti, così ognuno è allo stesso punto */
+  const RECORDS: Record<number, string> = { 6: krovi };
+  let record: AudioBufferSourceNode | null = null;
+  const stopRecord = () => {
+    record?.stop();
+    record?.disconnect();
+    record = null;
+  };
+  const startRecord = (st: number) => {
+    const url = RECORDS[st];
+    const c = ctx;
+    if (!url || !c) return;
+    void loadClip(c, url).then((b) => {
+      if (!b || station !== st || !nodes || record) return;
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.loop = true;
+      // un file è forte quanto può: più piano, se no l'altoparlante (saturato) gracchia
+      const g = c.createGain();
+      g.gain.value = 0.3;
+      src.connect(g).connect(nodes.bus);
+      const at = c.currentTime + 0.05;
+      src.start(at, (clock() / 1000 + 0.05) % b.duration);
+      record = src;
+    });
+  };
   // scale e frasi: la melodia cambia un po' a ogni giro
   const MINOR = [0, 2, 3, 5, 7, 8, 10, 12];
   const HARM = [0, 1, 4, 5, 7, 8, 10, 12]; // modo "orientale" della musica popolare
@@ -1225,6 +1257,8 @@ export function createRadio() {
         ballad = st === 5 ? createBallad(ctx, n.bus) : null;
         hardbass?.stop();
         hardbass = st === 3 ? createHardbass(ctx, n.bus) : null;
+        stopRecord();
+        startRecord(st);
         step = 0;
         align(t + 0.35);
         clearTimeout(timer);
@@ -1248,6 +1282,7 @@ export function createRadio() {
     dispose() {
       clearTimeout(timer);
       station = 0;
+      stopRecord();
       ballad?.stop();
       ballad = null;
       hardbass?.stop();
