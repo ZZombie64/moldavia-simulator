@@ -5,6 +5,7 @@ import type { Life } from './life';
 import type { Physics } from '../world/physics';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import { assetMesh } from '../assets';
+import { clayMaterial } from '../render/clay';
 import { DOG_UP, KID, placed, STANDING, type ShotTarget } from '../combat/shooting';
 
 // Passanti e randagi a terra: investiti (si rialzano dopo un po'), impallinati o volati giù da un balcone
@@ -16,27 +17,41 @@ const RUN_OVER = 9;
 
 export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene) {
   const bodies = new Map<string, { rag: Ragdoll; left: number }>();
-  /** gli sbuffi della nuvola rossa dei bambini spariti: salgono, si gonfiano, svaniscono */
-  const smoke: { o: THREE.Object3D; vel: THREE.Vector3; t: number; life: number; size: number }[] =
-    [];
+  /** i batuffoli della nebbiolina rossa dei bambini spariti: si allargano piano, bassi, e sfumano */
+  const smoke: {
+    o: THREE.Object3D;
+    mat: THREE.ShaderMaterial;
+    vel: THREE.Vector3;
+    t: number;
+    life: number;
+    size: number;
+  }[] = [];
   const redCloud = (at: THREE.Vector3) => {
-    for (let n = 0; n < 12; n++) {
+    for (let n = 0; n < 22; n++) {
       const o = assetMesh('fumo-rosso', { rnd: Math.random }).group;
-      const size = 0.9 + Math.random() * 0.8;
+      // ogni batuffolo ha il suo materiale: sfuma per conto suo
+      const mat = clayMaterial({ vertexColors: true, amp: 0, freq: 1, opacity: 0.3 });
+      o.traverse((m) => {
+        if (m instanceof THREE.Mesh) m.material = mat;
+      });
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.5;
+      const size = 1.6 + Math.random() * 1.4;
       o.position.set(
-        at.x + (Math.random() - 0.5) * 0.6,
-        at.y + 0.2 + Math.random() * 0.9,
-        at.z + (Math.random() - 0.5) * 0.6,
+        at.x + Math.cos(a) * r,
+        at.y + 0.1 + Math.random() * 1.1,
+        at.z + Math.sin(a) * r,
       );
-      o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-      o.scale.setScalar(size * 0.4);
+      o.rotation.y = Math.random() * 6;
+      o.scale.setScalar(size * 0.5);
       scene.add(o);
+      const out = 0.25 + Math.random() * 0.45;
       const vel = new THREE.Vector3(
-        (Math.random() - 0.5) * 1.4,
-        0.4 + Math.random() * 0.8,
-        (Math.random() - 0.5) * 1.4,
+        Math.cos(a) * out,
+        0.05 + Math.random() * 0.2,
+        Math.sin(a) * out,
       );
-      smoke.push({ o, vel, t: 0, life: 1.6 + Math.random() * 1.2, size });
+      smoke.push({ o, mat, vel, t: 0, life: 2.8 + Math.random() * 1.8, size });
     }
     sfx.puff([at.x, at.y + 0.8, at.z]);
   };
@@ -73,7 +88,7 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
     runOver(i: number, push: THREE.Vector3) {
       this.fell(bodyKey('passante', i), () => push, RUN_OVER);
     },
-    /** un bambino colpito o investito: sparisce in una nuvola di fumo rosso, senza farsi niente */
+    /** un bambino colpito o investito: sparisce in una nebbiolina rossa, senza farsi niente */
     vanishKid(i: number) {
       const at = life.vanishKid(i);
       if (at) redCloud(at);
@@ -87,14 +102,14 @@ export function createStreetBodies(life: Life, phys: Physics, scene: THREE.Scene
         s.t += dt;
         const k = s.t / s.life;
         s.o.position.addScaledVector(s.vel, dt);
-        s.vel.multiplyScalar(Math.max(0, 1 - dt * 1.5));
-        s.o.rotation.y += dt * 0.8;
-        // si gonfia in fretta, poi si sfilaccia e sparisce
-        s.o.scale.setScalar(
-          s.size * (0.4 + Math.min(1, k * 3) * 0.8) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1),
-        );
+        s.vel.multiplyScalar(Math.max(0, 1 - dt * 0.4));
+        s.o.rotation.y += dt * 0.3;
+        // si allarga piano; compare in un attimo e poi si dirada fino a sparire
+        s.o.scale.setScalar(s.size * (0.5 + k * 0.9));
+        s.mat.uniforms.uAlpha!.value = 0.3 * Math.min(1, k * 8) * (1 - k) ** 1.5;
         if (k < 1) continue;
         scene.remove(s.o);
+        s.mat.dispose();
         smoke.splice(smoke.indexOf(s), 1);
       }
       for (const [key, b] of [...bodies]) {
