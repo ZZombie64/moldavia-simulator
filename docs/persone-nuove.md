@@ -26,6 +26,10 @@ In quest'ordine, prima di ogni altra cosa:
      Tappeto e pelliccia hanno due varianti (`in-mano` e `in-posto`). I piccoli il gioco li ingrandisce da solo
      (`items/itemModels.ts`).
    - **Prima i peggiori:** scegli tu l'ordine guardando la galleria; segna qui sotto quali rifai.
+   - **Rifatti tutti** (ramo `bottino-rifatto`, script `blender/bottino/bottino.py`): televisore, radio a cassette,
+     videoregistratore, telefono a disco, icona, trapano, macchina fotografica, vaso di cristallo, servizio di piatti,
+     tappeto (arrotolato e appeso), orologio, anello, banconote, calzino coi soldi, videocassetta, cognac, vodka,
+     cetriolini, telefonino, collana, tubi di rame. In codice restano solo le due armi degli abitanti.
 
 I modelli della città in `docs/mappa/modelli.md` (un centinaio, lampioni, edifici, verde…) **non ora**: si fanno dopo
 queste cinque.
