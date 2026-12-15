@@ -11,6 +11,8 @@ import { makeItemModel } from './itemModels';
 
 /** massa in kg dei pezzi grossi; gli altri pesano quanto il loro ingombro */
 const MASS: Partial<Record<ItemKind, number>> = { televisore: 22, tappeto: 14, termosifone: 30 };
+/** dopo una botta che si sente, lo stesso oggetto tace per questo tempo (ms) */
+const BUMP_QUIET_MS = 1000;
 
 interface Body {
   id: string;
@@ -24,6 +26,8 @@ interface Body {
   center: THREE.Vector3;
   /** secondi da quando è stato mollato */
   loose: number;
+  /** quando ha fatto rumore l'ultima volta (performance.now) */
+  lastBump: number;
 }
 
 export interface GrabEvents {
@@ -90,6 +94,7 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
       hitVel: new THREE.Vector3(),
       center: center.clone(),
       loose: 0,
+      lastBump: -Infinity,
     };
   };
 
@@ -105,7 +110,14 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
     const v = b.body.linvel();
     tmp.set(v.x, v.y, v.z);
     const dv = tmp.distanceTo(b.prevVel);
-    if (dv > 2.5) ev.impact(b.mesh.position, dv);
+    // una botta al secondo per oggetto: strisciarlo contro il muro non fa una raffica di rumori
+    if (dv > 2.5) {
+      const now = performance.now();
+      if (now - b.lastBump >= BUMP_QUIET_MS) {
+        b.lastBump = now;
+        ev.impact(b.mesh.position, dv);
+      }
+    }
     // la velocità più alta degli ultimi istanti: chi è stato colpito l'ha presa prima dell'urto
     b.hitVel.multiplyScalar(0.85);
     if (tmp.lengthSq() > b.hitVel.lengthSq()) b.hitVel.copy(tmp);
