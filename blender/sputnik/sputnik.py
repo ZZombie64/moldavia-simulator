@@ -166,6 +166,7 @@ def sputnik():
     gbox(P, -HW - 0.13, HW + 0.13, B1, B1 + 0.06, FZ - 0.32, FZ + 0.02, TRIM, **k)
     # grondaia e pluviale all'angolo destro
     gtube(P, (-HW - 0.05, H + 0.1, HD - 0.1), (-HW - 0.05, 0.1, HD - 0.1), 0.05, (0.5, 0.5, 0.52), seg=8, **k)
+    fuori_dettagli(P, dec, r, col)
     P.make('guscio', r, col)
     if dec.bm.faces:
         dec.make('piatto_ruggine', r, col)
@@ -198,6 +199,7 @@ def sputnik():
     L = fk.Part(5)
     for wx in WINDOWS:
         gbox(L, wx - (WIN_W - 0.2) / 2, wx + (WIN_W - 0.2) / 2, FL + 0.8 + 0.08, FL + 0.8 + 1.48, FZ + T + 0.02, FZ + T + 0.04, (0.85, 0.8, 0.6), **k)
+    dentro_dettagli(I, r2, col2)
     I.make('dentro', r2, col2)
     G.make('piatto_fughe', r2, col2)
     L.make('luce_cartelloni', r2, col2)
@@ -226,6 +228,186 @@ def sputnik():
     return [r, r2, r3]
 
 
+BACK_DOOR_X = -4.5  # la porta di servizio sul retro, dietro la tenda di strisce di dentro
+STEEL = (0.4, 0.42, 0.4)
+CABLE = (0.12, 0.12, 0.13)
+
+
+def fuori_dettagli(P, dec, r, col):
+    """quello che si vede girando attorno: retro, fianchi, tetto"""
+    k = dict(dirt=False)
+    BZ = HD + 0.03  # davanti al retro, sopra le costole
+    # ---- retro: porta di servizio di ferro con la sbarra, il lucchetto, la lampada a gabbia e lo scalino ----
+    bx = BACK_DOOR_X
+    gbox(P, bx - 0.55, bx + 0.55, 0, 2.25, HD, BZ + 0.04, (0.35, 0.36, 0.34), **k)          # telaio
+    gbox(P, bx - 0.47, bx + 0.47, 0.15, 2.17, BZ + 0.04, BZ + 0.07, (0.36, 0.46, 0.4), **k)  # anta verde scuro
+    for y in (0.55, 1.75):
+        gbox(P, bx - 0.45, bx + 0.45, y - 0.04, y + 0.04, BZ + 0.07, BZ + 0.085, (0.3, 0.4, 0.34), **k)
+    gbox(P, bx - 0.68, bx + 0.68, 1.08, 1.16, BZ + 0.09, BZ + 0.13, STEEL, **k)               # sbarra
+    for s in (-1, 1):
+        gbox(P, bx + s * 0.62 - 0.04, bx + s * 0.62 + 0.04, 1.0, 1.24, BZ + 0.04, BZ + 0.14, STEEL, **k)
+    gbox(P, bx + 0.2, bx + 0.3, 0.96, 1.08, BZ + 0.12, BZ + 0.16, (0.7, 0.6, 0.25), **k)    # lucchetto
+    gbox(P, bx - 0.7, bx + 0.7, 0, 0.15, HD, HD + 0.45, STEP, **k)                          # scalino
+    gcol('col_scalino_retro', bx - 0.7, bx + 0.7, 0, 0.15, HD, HD + 0.45, r, col)
+    gtube(P, (bx, 2.45, BZ), (bx, 2.45, BZ + 0.22), 0.015, STEEL, seg=5, **k)               # braccio della lampada
+    gcyl(P, bx, -(BZ + 0.25), 2.38, 2.48, 0.08, STEEL, r1=0.05, seg=8, **k)
+    for a in range(4):                                                                       # gabbia
+        an = a * math.pi / 2 + 0.4
+        gtube(P, (bx + 0.07 * math.cos(an), 2.38, BZ + 0.25 + 0.07 * math.sin(an)),
+              (bx + 0.05 * math.cos(an), 2.24, BZ + 0.25 + 0.05 * math.sin(an)), 0.005, STEEL, seg=4, **k)
+    Lr = fk.Part(7)
+    Lr.blob(bx, -(BZ + 0.25), 2.32, 0.045, 0.045, 0.055, (1, 0.9, 0.65), **k)
+    Lr.make('luce_retro', r, col)
+    # ---- retro: contatore della luce col vetrino, i cavi che salgono al tetto ----
+    mx = 5.4
+    gbox(P, mx - 0.22, mx + 0.22, 1.5, 2.1, HD, BZ + 0.14, (0.55, 0.56, 0.54), **k)
+    gbox(P, mx - 0.12, mx + 0.12, 1.75, 1.95, BZ + 0.14, BZ + 0.15, GLASS_DARK, **k)
+    gbox(P, mx - 0.07, mx + 0.07, 1.8, 1.84, BZ + 0.15, BZ + 0.155, (0.9, 0.88, 0.8), **k)
+    for dx in (-0.1, 0.0, 0.1):
+        gtube(P, (mx + dx, 2.1, BZ + 0.06), (mx + dx * 1.5, H + 0.2, BZ + 0.06), 0.012, CABLE, seg=4, **k)
+        gtube(P, (mx + dx * 1.5, H + 0.2, BZ + 0.06), (mx + dx * 1.5, H + 0.2, HD - 0.3), 0.012, CABLE, seg=4, **k)
+    # grondaia lungo il retro, dentro il pluviale dell'angolo
+    gtube(P, (-HW - 0.05, H + 0.08, HD + 0.08), (HW, H + 0.08, HD + 0.08), 0.06, (0.5, 0.5, 0.52), seg=8, **k)
+    for x in (-5.0, -1.0, 3.0, 6.5):  # staffe del pluviale e della grondaia
+        gbox(P, x - 0.02, x + 0.02, H - 0.02, H + 0.1, HD, HD + 0.14, STEEL, **k)
+    for y in (0.8, 2.0):
+        gbox(P, -HW - 0.1, -HW, y - 0.02, y + 0.02, HD - 0.12, HD - 0.08, STEEL, **k)
+    # la scritta col pennarello sul retro
+    text('piatto_scritta_retro', 'ЗДЕСЬ БЫЛ ВАСЯ', 0.3, r, col, (0.5, 0.12, 0.12),
+         Matrix.Translation((1.2, 1.3, BZ)) @ Matrix.Rotation(0.05, 4, 'Z'), extrude=0.0)
+    # ---- fianco destro (+x): il motore del frigo appeso al muro, con la ventola e la macchia sotto ----
+    cx, cz, cy = HW + 0.03, 2.4, 2.0
+    for dz in (-0.35, 0.35):
+        gtube(P, (cx, cy - 0.3, cz + dz), (cx + 0.55, cy - 0.3, cz + dz), 0.02, STEEL, seg=4, **k)
+        gtube(P, (cx, cy + 0.1, cz + dz), (cx + 0.5, cy - 0.3, cz + dz), 0.015, STEEL, seg=4, **k)
+    gbox(P, cx + 0.05, cx + 0.55, cy - 0.28, cy + 0.32, cz - 0.48, cz + 0.48, (0.82, 0.82, 0.78), **k)
+    gtube(P, (cx + 0.55, cy + 0.02, cz), (cx + 0.565, cy + 0.02, cz), 0.25, (0.15, 0.15, 0.16), seg=16, **k)
+    for a in (0.3, 0.3 + math.pi / 2):  # la croce della griglia e le pale dietro
+        gbox(P, cx + 0.565, cx + 0.575, cy + 0.02 - 0.01, cy + 0.02 + 0.01, cz - 0.25, cz + 0.25, STEEL, rot=(a, 0, 0), **k)
+    for a in range(3):
+        gbox(P, cx + 0.556, cx + 0.56, cy + 0.02 - 0.06, cy + 0.02 + 0.06, cz - 0.02, cz + 0.18, (0.5, 0.5, 0.5),
+             rot=(a * 2.1, 0, 0), **k)
+    for j in range(6):  # alette di lato
+        gbox(P, cx + 0.1 + j * 0.07, cx + 0.12 + j * 0.07, cy - 0.25, cy + 0.29, cz + 0.48, cz + 0.49, (0.65, 0.65, 0.62), **k)
+    gtube(P, (cx + 0.1, cy - 0.28, cz - 0.3), (cx + 0.02, cy - 0.28, cz - 0.3), 0.015, (0.7, 0.5, 0.3), seg=4, **k)
+    gtube(P, (cx + 0.3, cy - 0.28, cz), (cx + 0.3, cy - 0.6, cz), 0.008, (0.2, 0.2, 0.2), seg=4, **k)  # tubicino dell'acqua
+    gbox(dec, HW + 0.026, HW + 0.03, FL, cy - 0.6, cz - 0.08, cz + 0.08, (0.48, 0.44, 0.4), taper=0.5, **k)
+    # ---- fianco sinistro (−x): manifesti incollati e strappati ----
+    rr = P.rnd
+    papers = [(0.4, 1.5, 0.5, 0.7, (0.92, 0.9, 0.82)), (1.1, 1.35, 0.45, 0.6, (0.95, 0.85, 0.5)),
+              (0.9, 1.95, 0.35, 0.45, (0.85, 0.88, 0.95)), (1.7, 1.6, 0.5, 0.65, (0.92, 0.9, 0.82)),
+              (2.3, 1.4, 0.3, 0.4, (0.95, 0.75, 0.75))]
+    for i, (z, y, w, h, c) in enumerate(papers):
+        gbox(dec, -HW - 0.032 - i * 0.001, -HW - 0.027, y - h / 2, y + h / 2, z - w / 2, z + w / 2, c,
+             rot=(rr.uniform(-0.08, 0.08), 0, 0), **k)
+    for i, (z, y, line) in enumerate([(0.4, 1.7, 'ПРОДАМ'), (1.7, 1.8, 'КУПЛЮ'), (0.4, 1.55, 'ГАРАЖ')]):
+        text(f'piatto_manifesto{i}', line, 0.08 if i < 2 else 0.06, r, col, (0.1, 0.1, 0.12),
+             Matrix.Translation((-HW - 0.036, y, z)) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), extrude=0.0)
+    for j in range(5):  # le strisce coi numeri da strappare
+        gbox(dec, -HW - 0.036, -HW - 0.033, 1.12, 1.24, 0.22 + j * 0.08, 0.28 + j * 0.08, (0.92, 0.9, 0.82), **k)
+    # numero civico sul pilastro destro
+    px = HW - 0.1
+    gbox(P, px - 0.14, px + 0.14, 2.45, 2.65, FZ - 0.225, FZ - 0.21, WHITE, **k)
+    text('piatto_civico', '17', 0.15, r, col, (0.1, 0.1, 0.12),
+         Matrix.Translation((px, 2.49, FZ - 0.227)) @ Matrix.Rotation(math.pi, 4, 'Y'), extrude=0.0)
+    # ---- tetto: toppe di catrame, sfiato, antenna della televisione coi tiranti, botola ----
+    TY = H + 0.15
+    for i in range(7):
+        x, z = rr.uniform(-HW + 1, HW - 1), rr.uniform(FZ + 0.6, HD - 0.6)
+        gbox(dec, x - rr.uniform(0.3, 0.8), x + rr.uniform(0.3, 0.8), TY, TY + 0.004, z - rr.uniform(0.2, 0.6),
+             z + rr.uniform(0.2, 0.6), (0.15, 0.15, 0.15), rot=(0, rr.uniform(0, 3), 0), **k)
+    gcyl(P, 3.0, 2.0, TY, TY + 0.55, 0.07, STEEL, seg=8, **k)
+    gcyl(P, 3.0, 2.0, TY + 0.55, TY + 0.68, 0.14, (0.5, 0.5, 0.5), r1=0.01, seg=8, **k)
+    gbox(P, -1.4, -0.6, TY, TY + 0.25, 1.2, 2.0, (0.45, 0.45, 0.43), **k)
+    gbox(P, -1.45, -0.55, TY + 0.25, TY + 0.29, 1.15, 2.05, (0.38, 0.38, 0.36), **k)
+    ax, az = -5.0, 2.6
+    gtube(P, (ax, TY, az), (ax, TY + 2.4, az), 0.022, STEEL, seg=6, **k)
+    for j, w in enumerate((1.0, 0.8, 0.6, 0.45)):
+        y = TY + 2.3 - j * 0.22
+        gtube(P, (ax - w / 2, y, az), (ax + w / 2, y, az), 0.008, STEEL, seg=4, **k)
+    gtube(P, (ax, TY + 2.3, az - 0.5), (ax, TY + 2.3, az + 0.4), 0.01, STEEL, seg=4, **k)
+    for dx, dz in ((-1.0, -0.8), (1.0, -0.8), (0.0, 1.0)):
+        gtube(P, (ax, TY + 1.6, az), (ax + dx, TY, az + dz), 0.004, CABLE, seg=3, **k)
+    gtube(P, (ax, TY + 1.2, az), (ax + 0.3, TY + 0.02, az + 1.0), 0.008, CABLE, seg=4, **k)  # cavo dell'antenna
+
+
+def dentro_dettagli(I, r, col):
+    """dentro: orologio, calendario, regolamento, estintore, la tenda di strisce, carta moschicida, canaline"""
+    k = dict(dirt=False)
+    BK = HD - T - 0.02   # faccia del muro di fondo
+    LF = -HW + T + 0.02  # faccia del muro sinistro (−x)
+    FR = FZ + T + 0.02   # faccia della facciata, dentro
+    # orologio sopra gli scaffali di fondo
+    ox, oy = 1.8, 2.95
+    gtube(I, (ox, oy, BK), (ox, oy, BK - 0.05), 0.2, (0.3, 0.3, 0.32), seg=20, **k)
+    gtube(I, (ox, oy, BK - 0.05), (ox, oy, BK - 0.055), 0.17, WHITE, seg=20, **k)
+    for i in range(12):
+        a = i * math.pi / 6
+        gbox(I, ox + 0.15 * math.sin(a) - 0.008, ox + 0.15 * math.sin(a) + 0.008, oy + 0.15 * math.cos(a) - 0.008,
+             oy + 0.15 * math.cos(a) + 0.008, BK - 0.06, BK - 0.055, (0.1, 0.1, 0.1), **k)
+    for a, L, w in ((2.3, 0.08, 0.012), (0.6, 0.13, 0.008)):  # le lancette, ferme sulle cinque meno venti
+        c, s = math.cos(a), math.sin(a)
+        mxp, myp = ox + s * L / 2, oy + c * L / 2
+        gbox(I, mxp - w, mxp + w, myp - L / 2, myp + L / 2, BK - 0.065, BK - 0.06, (0.1, 0.1, 0.1), rot=(0, 0, -a), **k)
+    # calendario sul muro sinistro, sopra gli scaffali, dietro Filipp
+    gbox(I, LF, LF + 0.006, 2.6, 3.25, -1.25, -0.75, (0.95, 0.93, 0.88), **k)
+    gbox(I, LF + 0.006, LF + 0.008, 2.95, 3.22, -1.22, -0.78, (0.4, 0.6, 0.85), **k)  # la figura: un lago
+    gbox(I, LF + 0.006, LF + 0.009, 2.95, 3.05, -1.22, -0.78, (0.3, 0.55, 0.3), **k)
+    for row in range(5):
+        for c in range(7):
+            gbox(I, LF + 0.006, LF + 0.008, 2.65 + row * 0.055, 2.68 + row * 0.055, -1.2 + c * 0.06, -1.17 + c * 0.06,
+                 (0.75, 0.2, 0.15) if c == 6 else (0.45, 0.45, 0.45), **k)
+    text('scritta_calendario', '1996', 0.06, r, col, (0.75, 0.2, 0.15), Matrix.Translation((LF + 0.01, 2.9, -1.0)) @ FACE_X,
+         extrude=0.0)
+    # regolamento e libro dei reclami fra la vetrina dei gelati e la porta (dall'altra parte c'è l'anta aperta)
+    bx = -3.6
+    gbox(I, bx - 0.35, bx + 0.35, 1.6, 2.4, FR, FR + 0.03, (0.55, 0.35, 0.2), **k)
+    gbox(I, bx - 0.31, bx + 0.31, 1.64, 2.36, FR + 0.03, FR + 0.035, (0.95, 0.93, 0.86), **k)
+    text('scritta_regole', 'ПРАВИЛА', 0.07, r, col, (0.1, 0.1, 0.12), Matrix.Translation((bx, 2.24, FR + 0.037)), extrude=0.0)
+    for j in range(9):
+        gbox(I, bx - 0.26, bx + (0.26 if j % 3 else 0.05), 2.16 - j * 0.055, 2.175 - j * 0.055, FR + 0.035, FR + 0.038,
+             (0.5, 0.5, 0.5), **k)
+    gbox(I, bx - 0.15, bx + 0.15, 1.3, 1.5, FR, FR + 0.04, (0.2, 0.3, 0.55), **k)  # il libro dei reclami
+    gtube(I, (bx, 1.5, FR + 0.02), (bx, 1.6, FR + 0.01), 0.004, (0.6, 0.6, 0.6), seg=3, **k)
+    # estintore rosso sul muro di fondo, accanto alla tenda del magazzino
+    ex, EZ = -3.5, BK - 0.1
+    gcyl(I, ex, EZ, FL + 0.6, FL + 1.15, 0.08, (0.8, 0.1, 0.08), seg=10, **k)
+    I.blob(ex, -EZ, FL + 1.15, 0.08, 0.08, 0.05, (0.8, 0.1, 0.08), seg=10, rings=4, **k)
+    gbox(I, ex - 0.03, ex + 0.03, FL + 1.18, FL + 1.28, EZ - 0.03, EZ + 0.03, (0.15, 0.15, 0.15), **k)
+    gtube(I, (ex + 0.03, FL + 1.25, EZ), (ex + 0.1, FL + 0.8, EZ - 0.07), 0.012, (0.15, 0.15, 0.15), seg=4, **k)
+    gbox(I, ex - 0.1, ex + 0.1, FL + 0.9, FL + 1.0, BK - 0.02, BK, STEEL, **k)  # la staffa
+    # la porta del magazzino: vano scuro e la tenda di strisce di plastica
+    dx = BACK_DOOR_X
+    gbox(I, dx - 0.5, dx + 0.5, FL, FL + 2.15, BK - 0.005, BK, (0.06, 0.06, 0.07), **k)
+    gbox(I, dx - 0.56, dx + 0.56, FL + 2.15, FL + 2.25, BK - 0.04, BK, WHITE, **k)
+    for s in (-1, 1):
+        gbox(I, dx + s * 0.53 - 0.03, dx + s * 0.53 + 0.03, FL, FL + 2.15, BK - 0.04, BK, WHITE, **k)
+    STRIP = [(0.8, 0.2, 0.15), (0.95, 0.8, 0.2), (0.2, 0.55, 0.3), (0.25, 0.4, 0.75)]
+    for j in range(9):
+        x = dx - 0.44 + j * 0.11
+        gbox(I, x - 0.05, x + 0.05, FL + 0.05, FL + 2.13, BK - 0.06 - (j % 2) * 0.01, BK - 0.055 - (j % 2) * 0.01,
+             STRIP[j % 4], rot=(0, 0, P_RND.uniform(-0.03, 0.03)), **k)
+    # carta moschicida che pende dal soffitto, coi moscerini attaccati
+    for fx, fz in ((-2.5, 0.5), (1.0, 2.6), (3.6, -0.3)):
+        for j in range(5):
+            y = H - 0.08 - j * 0.11
+            gbox(I, fx - 0.035, fx + 0.035, y - 0.055, y + 0.055, fz - 0.003, fz + 0.003, (0.85, 0.7, 0.25),
+                 rot=(0, j * 0.45, 0), **k)
+        gtube(I, (fx, H, fz), (fx, H - 0.03, fz), 0.01, (0.85, 0.7, 0.25), seg=5, **k)
+        for j in range(4):
+            I.blob(fx + P_RND.uniform(-0.02, 0.02), -(fz + 0.004), H - 0.15 - P_RND.uniform(0, 0.4), 0.008, 0.006, 0.006,
+                   (0.08, 0.08, 0.08), seg=4, rings=3, **k)
+    # canaline della luce sul soffitto, fino alle plafoniere, e l'interruttore vicino alla porta
+    for z in (-0.8, 1.9):
+        gbox(I, -HW + T, 4.5, H - 0.035, H - 0.005, z - 0.02, z + 0.02, (0.82, 0.82, 0.8), **k)
+    sx = D0 - 0.08
+    gbox(I, sx - 0.02, sx + 0.02, FL + 1.35, H, FR, FR + 0.04, (0.82, 0.82, 0.8), **k)
+    gbox(I, sx - 0.05, sx + 0.05, FL + 1.2, FL + 1.35, FR, FR + 0.05, (0.92, 0.9, 0.85), **k)
+
+
+P_RND = __import__('random').Random(17)
+
+
 # ============================================================ pezzi del catalogo
 def insegna():
     r, col = fk.root('insegna-sputnik')
@@ -239,6 +421,11 @@ def insegna():
         gtube(P, (0.03, 0.45, s * 0.9), (-0.05, 0.6, s * 0.9), 0.012, (0.3, 0.3, 0.32), seg=5, **k)  # staffe
     for zz in (-0.9, 0.9):  # due lampadine a braccio
         gtube(P, (0.0, 0.5, zz), (0.25, 0.55, zz), 0.012, (0.3, 0.3, 0.32), seg=5, **k)
+    # lo sputnik dipinto accanto alla scritta: la palla d'argento con le quattro antenne che filano dietro
+    sz, sy = -1.04, 0.21
+    P.blob(0.1, -sz, sy, 0.04, 0.075, 0.075, CHROME, seg=12, rings=6, **k)
+    for dy, dz in ((0.13, 0.17), (0.05, 0.21), (-0.05, 0.21), (-0.13, 0.17)):
+        gtube(P, (0.1, sy, sz), (0.09, sy + dy, sz + dz), 0.005, CHROME, seg=4, **k)
     P.make('insegna', r, col)
     lp = fk.Part(12)
     for zz in (-0.9, 0.9):
@@ -460,6 +647,18 @@ def cassa():
         for b in range(4):
             P.blob(-0.18 + j * 0.07, -(0.9 + b * 0.06), 1.0, 0.012, 0.015, 0.012, (0.9, 0.85, 0.6) if b % 2 else (0.2, 0.2, 0.2), seg=6, rings=3, **k)
     gcyl(P, 0.2, 0.1, 0.96, 0.975, 0.07, (0.8, 0.75, 0.6), seg=12, **k)
+    # il telefono a disco, rosso, col filo arricciato che scende dietro il banco
+    PH = (0.65, 0.1, 0.08)
+    gbox(P, -0.2, 0.02, 0.96, 1.04, -1.08, -0.86, PH, taper=0.25, **k)
+    gtube(P, (0.0, 1.0, -0.97), (0.035, 1.04, -0.97), 0.055, (0.92, 0.9, 0.85), seg=12, **k)
+    gtube(P, (0.035, 1.04, -0.97), (0.04, 1.045, -0.97), 0.025, (0.2, 0.2, 0.2), seg=8, **k)
+    for zz in (-1.12, -0.82):
+        P.blob(-0.09, -zz, 1.08, 0.04, 0.035, 0.03, PH, seg=8, rings=4, **k)
+    gbox(P, -0.11, -0.07, 1.07, 1.1, -1.1, -0.84, PH, **k)
+    for j in range(8):
+        y = 1.0 - j * 0.03
+        gtube(P, (-0.2 - 0.012 * (j % 2), y, -1.0), (-0.2 - 0.012 * ((j + 1) % 2), y - 0.03, -1.0), 0.006, (0.2, 0.2, 0.2),
+              seg=4, **k)
     P.make('cassa', r, col)
     gl = fk.Part(81)
     gbox(gl, 0.06, 0.065, 1.32, 1.4, -0.47, -0.33, (0.4, 0.95, 0.45), **k)

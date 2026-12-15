@@ -58,6 +58,14 @@ def insegna():
     # le due righe d'oro, in rilievo, accese la sera
     for i, (line, y) in enumerate(zip(SIGN, (0.68, 0.14))):
         text(f'luce_riga{i}', line, 0.48, r, col, GOLD, face_x(0.1, y + 0.02, 0.6), extrude=0.01)
+    # le lampadine lungo i due bordi d'oro, come nei negozi buoni
+    Lb = fk.Part(5)
+    for y in (0.025, H - 0.025):
+        z = -W / 2 + 0.2
+        while z < W / 2 - 0.1:
+            Lb.blob(0.11, -z, y, 0.025, 0.025, 0.025, (1, 0.92, 0.7), seg=6, rings=4, **k)
+            z += 0.35
+    Lb.make('luce_lampadine', r, col)
     return [r]
 
 
@@ -89,6 +97,28 @@ def vetrata():
     G.make('vetro_lastra', r, col)
     # i saldi scritti a pennello sul vetro, rossi
     text('piatto_saldi', 'СКИДКИ -50%', 0.2, r, col, (0.85, 0.15, 0.1), face_x(0.014, H - 0.5, -W / 2 + 1.0, 0.08), extrude=0.0)
+    # filetti d'oro a squadra negli angoli alti del vetro, e il bollino «ИМПОРТ» in basso
+    F = fk.Part(6)
+    for zc in (-W / 2 + 0.07, 0.03, W / 2 - 0.07):
+        for s in (-1, 1):
+            if (zc < 0 and s < 0) or (zc > 0.1 and s > 0):
+                continue
+            z0 = zc + s * 0.08
+            a, b = sorted((z0, z0 + s * 0.45))
+            gbox(F, 0.011, 0.013, H - 0.2, H - 0.185, a, b, GOLD, **k)
+            gbox(F, 0.011, 0.013, H - 0.6, H - 0.185, z0 - 0.0075, z0 + 0.0075, GOLD, **k)
+    gtube(F, (0.011, 0.45, W / 2 - 0.45), (0.013, 0.45, W / 2 - 0.45), 0.13, GOLD, seg=16, **k)
+    gtube(F, (0.012, 0.45, W / 2 - 0.45), (0.014, 0.45, W / 2 - 0.45), 0.11, BLACK, seg=16, **k)
+    F.make('piatto_filetti', r, col)
+    text('piatto_import', 'ИМПОРТ', 0.045, r, col, GOLD, face_x(0.015, 0.435, W / 2 - 0.45), extrude=0.0)
+    # dietro il vetro, il cartello rosso appeso a due catenelle
+    C = fk.Part(7)
+    cz = -W / 2 + 1.15
+    gbox(C, -0.12, -0.11, 1.15, 1.5, cz - 0.42, cz + 0.42, (0.78, 0.12, 0.1), **k)
+    for s in (-1, 1):
+        gtube(C, (-0.115, 1.5, cz + s * 0.35), (-0.115, H - 0.07, cz + s * 0.35), 0.004, GOLD_D, seg=3, **k)
+    C.make('cartello', r, col)
+    text('scritta_cartello', 'РАСПРОДАЖА', 0.09, r, col, (0.95, 0.93, 0.85), face_x(-0.105, 1.29, cz), extrude=0.0)
     return [r]
 
 
@@ -108,6 +138,10 @@ def stender():
         gtube(P, (0, 0.25, -0.8), (0, 0.25, 0.8), 0.012, STEEL, seg=6, **k)  # traversa bassa
         # cartellino col prezzo appeso alla sbarra
         gbox(P, -0.003, 0.003, Y - 0.18, Y - 0.06, 0.72, 0.8, (0.95, 0.93, 0.85), **k)
+        # i dischi delle taglie infilati sulla sbarra, bianchi e rossi
+        for z, c in ((-0.42, (0.95, 0.93, 0.88)), (0.02, (0.78, 0.14, 0.1)), (0.44, (0.95, 0.93, 0.88))):
+            gtube(P, (0, Y - 0.07, z), (0, Y - 0.07, z + 0.006), 0.075, c, seg=14, **k)
+            gtube(P, (0, Y - 0.1, z - 0.001), (0, Y - 0.1, z + 0.007), 0.02, BLACK, seg=8, **k)
         P.make('stender', r, col)
         roots.append(r)
     return roots
@@ -139,6 +173,21 @@ def manichino():
     gbox(P, 0.14, 0.17, 1.38, 1.5, -0.03, 0.03, (0.9, 0.9, 0.88), **k)  # camicia nello scollo
     gcyl(P, 0, 0, 1.6, 1.7, 0.045, SKIN, seg=10, **k)
     P.blob(0, 0, 1.82, 0.12, 0.13, 0.16, SKIN, seg=12, rings=8, **k)  # testa liscia, senza faccia
+    gcyl(P, 0, 0, 1.66, 1.68, 0.05, STEEL, seg=10, **k)  # il giunto del collo
+    # cappello nero a tesa, col nastro
+    gcyl(P, 0, 0, 1.93, 1.945, 0.21, BLACK, seg=18, **k)
+    gcyl(P, 0, 0, 1.945, 2.08, 0.125, BLACK, r1=0.11, seg=14, **k)
+    gcyl(P, 0, 0, 1.945, 1.98, 0.127, (0.45, 0.1, 0.08), seg=14, **k)
+    P.blob(0, 0, 2.08, 0.1, 0.06, 0.012, (0.04, 0.04, 0.05), seg=10, rings=4, **k)  # l'ammaccatura in cima
+    # colletto, cravatta col nodo, fazzoletto d'oro nel taschino
+    for s in (-1, 1):
+        gbox(P, 0.155, 0.175, 1.47, 1.53, min(s * 0.005, s * 0.05), max(s * 0.005, s * 0.05), (0.92, 0.92, 0.9),
+             rot=(s * 0.5, 0, 0), **k)
+    TIE = (0.5, 0.08, 0.1)
+    P.blob(0.175, 0, 1.46, 0.015, 0.022, 0.02, TIE, seg=6, rings=4, **k)
+    gbox(P, 0.168, 0.18, 1.2, 1.44, -0.025, 0.025, TIE, taper=0.0, **k)
+    gbox(P, 0.168, 0.181, 1.17, 1.21, -0.02, 0.02, TIE, rot=(0.78, 0, 0), **k)
+    P.blob(0.17, -0.12, 1.38, 0.01, 0.025, 0.03, GOLD, seg=6, rings=3, **k)
     P.make('manichino', r, col)
     J.make('colore_giacca', r, col)
     T.make('colore_pantaloni', r, col)
@@ -155,6 +204,16 @@ def scaffale_scarpe():
         gbox(P, 0, 0.32, y - 0.03, y, -0.9, 0.9, WOOD, **k)
         gbox(P, 0.3, 0.33, y - 0.04, y + 0.01, -0.9, 0.9, GOLD_D, **k)  # bordino d'ottone
     gbox(P, 0, 0.34, 1.6, 1.64, -0.92, 0.92, (0.4, 0.25, 0.14), **k)
+    for y in (0.15, 0.55, 0.95, 1.35):  # cartellini dei prezzi sotto ogni paio
+        for z in (-0.72, -0.36, 0, 0.36, 0.72):
+            gbox(P, 0.33, 0.335, y - 0.035, y + 0.0, z - 0.04, z + 0.04, (0.95, 0.93, 0.86), **k)
+    # le scatole delle scarpe impilate sopra, di cartone, coi coperchi
+    BOX = [(0.75, 0.6, 0.42), (0.85, 0.82, 0.78), (0.55, 0.35, 0.22), (0.2, 0.2, 0.22)]
+    for i, (z, y, rz) in enumerate([(-0.6, 1.64, 0.0), (-0.58, 1.78, 0.06), (-0.62, 1.92, -0.04), (0.1, 1.64, 0.03),
+                                    (0.12, 1.78, -0.05), (0.6, 1.64, 0.0)]):
+        c = BOX[i % 4]
+        gbox(P, 0.02, 0.3, y, y + 0.11, z - 0.17, z + 0.17, c, rot=(0, rz, 0), **k)
+        gbox(P, 0.015, 0.305, y + 0.1, y + 0.14, z - 0.175, z + 0.175, tuple(x * 0.85 for x in c), rot=(0, rz, 0), **k)
     P.make('scaffale', r, col)
     return [r]
 
@@ -176,6 +235,13 @@ def specchio():
     gbox(P, 0.005, 0.015, 0.12, 0.14, -0.33, 0.33, GOLD, **k)
     gbox(P, 0.005, 0.015, 1.86, 1.88, -0.33, 0.33, GOLD, **k)
     gbox(P, -0.1, 0.06, 0, 0.06, -0.45, 0.45, WOOD, **k)
+    # una sciarpa a righe lasciata sull'angolo della cornice
+    SC = [(0.7, 0.13, 0.12), (0.92, 0.88, 0.78)]
+    for j in range(7):
+        gbox(P, 0.012, 0.035, 1.95 - j * 0.09, 1.95 - j * 0.09 + 0.09, 0.3, 0.4, SC[j % 2], **k)
+    for j in range(4):
+        gbox(P, -0.08, -0.055, 1.95 - j * 0.09, 1.95 - j * 0.09 + 0.09, 0.3, 0.4, SC[j % 2], **k)
+    gbox(P, -0.08, 0.035, 1.95, 1.99, 0.3, 0.4, SC[0], **k)
     P.make('cornice', r, col)
     G = fk.Part(41)
     gbox(G, 0, 0.012, 0.12, 1.88, -0.33, 0.33, (0.72, 0.8, 0.84), **k)
@@ -206,6 +272,29 @@ def banco():
     P.blob(0.225, -0.985, 1.15, 0.005, 0.07, 0.07, GOLD, seg=10, rings=4, **k)
     # un vaso di caramelle e il campanello da banco
     gcyl(P, 0.15, -1.05, 0.99, 1.01, 0.05, STEEL, seg=10, **k)
+    # la calcolatrice
+    gbox(P, 0.05, 0.21, 0.99, 1.01, -0.2, -0.06, (0.2, 0.2, 0.22), rot=(0, 0.15, 0), **k)
+    gbox(P, 0.16, 0.2, 1.01, 1.012, -0.18, -0.08, (0.55, 0.62, 0.5), rot=(0, 0.15, 0), **k)
+    for a in range(3):
+        for b in range(3):
+            gbox(P, 0.065 + a * 0.03, 0.085 + a * 0.03, 1.01, 1.016, -0.185 + b * 0.035, -0.165 + b * 0.035,
+                 (0.85, 0.83, 0.78), rot=(0, 0.15, 0), **k)
+    # il quaderno delle vendite aperto, con la penna
+    for s in (-1, 1):
+        gbox(P, -0.2, 0.02, 0.99, 1.0, 0.0 + (0.11 if s > 0 else 0), 0.11 + (0.11 if s > 0 else 0), (0.95, 0.93, 0.86),
+             rot=(s * 0.05, 0.1, 0), **k)
+    for j in range(6):
+        gbox(P, -0.18 + j * 0.03, -0.175 + j * 0.03, 1.0, 1.002, 0.02, 0.2, (0.5, 0.55, 0.7), rot=(0, 0.1, 0), **k)
+    gtube(P, (-0.1, 1.005, 0.14), (0.05, 1.005, 0.2), 0.005, (0.15, 0.25, 0.6), seg=4, **k)
+    # il metro da sarto che pende dal banco
+    gbox(P, 0.1, 0.34, 0.99, 0.993, 0.3, 0.33, (0.95, 0.85, 0.3), **k)
+    gbox(P, 0.34, 0.343, 0.55, 0.993, 0.3, 0.33, (0.95, 0.85, 0.3), **k)
+    # il telefono, nero, dietro il registratore
+    gbox(P, -0.32, -0.12, 0.99, 1.06, 0.78, 0.98, (0.1, 0.1, 0.11), taper=0.25, **k)
+    gtube(P, (-0.14, 1.02, 0.88), (-0.11, 1.05, 0.88), 0.045, (0.85, 0.83, 0.78), seg=12, **k)
+    gbox(P, -0.24, -0.2, 1.08, 1.11, 0.76, 1.0, (0.1, 0.1, 0.11), **k)
+    for zz in (0.75, 1.01):
+        P.blob(-0.22, -zz, 1.1, 0.035, 0.03, 0.025, (0.1, 0.1, 0.11), seg=8, rings=4, **k)
     P.blob(0.15, 1.05, 1.03, 0.04, 0.04, 0.025, (0.8, 0.8, 0.82), seg=8, rings=4, **k)
     P.make('banco', r, col)
     gcol('col_banco', -0.34, 0.34, 0, 0.99, -1.22, 1.22, r, col)
