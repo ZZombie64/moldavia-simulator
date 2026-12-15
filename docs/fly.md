@@ -11,7 +11,7 @@ siano stanze aperte (al massimo 2 ore), per non buttare fuori chi sta giocando.
   dell'app invece è pubblico ed è scritto in `fly.toml`.
 - Costo: pochi euro al mese (macchina + 1 GB di disco).
 
-## Prima volta (Phil)
+## Prima volta (Phil, fatto il 2026-12-15)
 
 Si può fare da qualsiasi terminale PowerShell, non serve la cartella del progetto. L'ordine conta: prima questi passi,
 poi il merge (finché manca il token l'azione su `main` non pubblica niente).
