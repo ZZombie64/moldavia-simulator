@@ -3,7 +3,30 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
-## Adesso: Sputnik, vodka, controller, hardbass e acquario (15 dicembre, da Phil)
+## Adesso: i cani si investono (15 dicembre, da Phil)
+
+Sputnik, vodka, controller, hardbass e acquario (qui sotto, da 1 a 7) sono tutti uniti in `main`. Il prossimo, su un
+ramo suo (`cani-investiti`):
+
+8. **I randagi si possono investire, e volano via.** Oggi la macchina della banda butta a terra i passanti e la milizia,
+   ma ai cani randagi passa attraverso. Se li prendi in corsa devono essere **sparati via**: un bel volo nella
+   direzione della macchina, più lungo e più alto di quello dei passanti (sono leggeri), poi ragdoll a terra.
+   - **Come vanno a terra i passanti, da copiare:** chi guida controlla in `client/src/main.ts` (giro su
+     `life.standing()` con `lifeCar.hit(w.feet)`) e manda `{ t: 'walker', i, push }`; il server lo rimanda a tutti
+     (`walker` in `server/src/room.ts`, solo se chi lo manda è al volante) e ogni client fa `street.runOver` in
+     `client/src/npc/streetBodies.ts`, che mette il ragdoll e lo rialza dopo `RUN_OVER` secondi.
+   - **I randagi:** stanno in `client/src/npc/life.ts` (`strays()` quelli in piedi, `fellStray` e `raiseStray`), e
+     `streetBodies.ts` sa già metterli a terra quando gli spari (`bodyKey('randagio', …)`, ragdoll del cane).
+   - **Da fare:** lo stesso giro per `life.strays()`, con una spinta più forte (per esempio la velocità della
+     macchina per 1,5 e in alto 4–6); un messaggio nuovo in `shared/src/index.ts` (o `walker` con il tipo, se viene
+     più semplice), la rotta in `room.ts` con lo stesso controllo del volante, e in `streetBodies.ts` un `runOver`
+     per i randagi. Un guaito e il botto (`sfx.crash`), `car.bump` più leggero che per una persona.
+   - **Uguale per tutti:** il volo lo decide chi guida e passa dal server, come per i passanti: niente `Math.random`
+     per la spinta. Di notte il botto fa rumore come gli altri investimenti.
+   - I cani da guardia nelle case (`client/src/items/traps.ts`) non c'entrano: in macchina lì non si entra.
+   - **Prova:** due schede, una guida e investe un randagio; l'altra lo vede volare nello stesso posto e ricadere.
+
+## Fatto il 15 dicembre: Sputnik, vodka, controller, hardbass e acquario (15 dicembre, da Phil)
 
 La mappa nuova è fatta e unita in `main`. Prima il minimarket, sulla tua pull request 21 (ramo
 `minimarket-sputnik`), poi la vodka, il controller, la stazione hardbass e l'acquario da spaccare.
