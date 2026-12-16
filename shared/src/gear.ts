@@ -216,23 +216,52 @@ export const PISTOL = tl(
  * ricaricano da soli ogni notte) può far sparare e ricaricare più in fretta quelle che ha. Autista e Fred non ne
  * hanno. Si comprano una volta e restano.
  */
-export const BOOST_IDS = ['steroidi', 'kitScasso', 'grilletto'] as const;
+export const BOOST_IDS = [
+  'steroidi',
+  'steroidi2',
+  'kitScasso',
+  'kitScasso2',
+  'grilletto',
+  'silenziatore',
+] as const;
 export type BoostId = (typeof BOOST_IDS)[number];
 export const BOOSTS: Record<
   BoostId,
-  { role: Role; name: string; desc: string; price: number; rank: number }
+  {
+    role: Role;
+    name: string;
+    desc: string;
+    price: number;
+    rank: number;
+    /** il secondo livello si compra solo dopo il primo (Phil, 16 dicembre) */
+    needs?: BoostId;
+  }
 > = {
   steroidi: tl(
     {
       role: 'forte' as Role,
       name: 'Steroidi',
-      desc: 'Solo per il Forte: dopo un lancio riprende fiato in 30 secondi invece di 60',
+      desc: 'Solo per il Forte: dopo un lancio riprende fiato in 30 secondi invece di 40',
       price: 300,
       rank: 0,
     },
     {
       name: 'Steroids',
-      desc: 'Muscle only: after a throw he gets his breath back in 30 seconds instead of 60',
+      desc: 'Muscle only: after a throw he gets his breath back in 30 seconds instead of 40',
+    },
+  ),
+  steroidi2: tl(
+    {
+      role: 'forte' as Role,
+      name: 'Steroidi da cavallo',
+      desc: 'Solo per il Forte, dopo gli steroidi: riprende fiato in 15 secondi',
+      price: 700,
+      rank: 0,
+      needs: 'steroidi' as BoostId,
+    },
+    {
+      name: 'Horse steroids',
+      desc: 'Muscle only, after the steroids: he gets his breath back in 15 seconds',
     },
   ),
   kitScasso: tl(
@@ -248,6 +277,20 @@ export const BOOSTS: Record<
       desc: 'Lockpicker only: locks, drawers and traps as fast and quiet as they used to be',
     },
   ),
+  kitScasso2: tl(
+    {
+      role: 'scassinatore' as Role,
+      name: 'Grimaldelli dei servizi segreti',
+      desc: 'Solo per lo Scassinatore, dopo gli attrezzi dell’esercito: serrature, cassetti e trappole ancora più veloci e quasi muti',
+      price: 700,
+      rank: 0,
+      needs: 'kitScasso' as BoostId,
+    },
+    {
+      name: 'Secret-service picks',
+      desc: 'Lockpicker only, after the army kit: locks, drawers and traps even faster and almost silent',
+    },
+  ),
   grilletto: tl(
     {
       role: 'armato' as Role,
@@ -261,20 +304,39 @@ export const BOOSTS: Record<
       desc: 'Gunman only: all his weapons fire and reload in half the time',
     },
   ),
+  silenziatore: tl(
+    {
+      role: 'armato' as Role,
+      name: 'Silenziatore fatto in casa',
+      desc: 'Solo per l’Armato, dopo il grilletto limato: tutte le sue armi fanno il 20% di rumore in meno',
+      price: 500,
+      rank: 0,
+      needs: 'grilletto' as BoostId,
+    },
+    {
+      name: 'Homemade silencer',
+      desc: 'Gunman only, after the filed trigger: all his weapons make 20% less noise',
+    },
+  ),
 };
+/** il rumore delle armi dell'Armato: -20% col silenziatore fatto in casa (Phil, 16 dicembre) */
+export const gunLoud = (g: Gear) => (hasBoost(g, 'silenziatore') ? 0.8 : 1);
 /** quanto aspetta l'Armato fra un colpo e l'altro, e per ricaricare: metà col grilletto limato */
 export const gunPace = (g: Gear) => (hasBoost(g, 'grilletto') ? 0.5 : 1);
 export const hasBoost = (g: Gear, id: BoostId) => !!g.boosts?.includes(id);
-/** dopo un lancio il Forte riprende fiato: 60 s, 30 con gli steroidi (ms) */
-export const liftRestMs = (g: Gear) => (hasBoost(g, 'steroidi') ? 30000 : 60000);
+/** dopo un lancio il Forte riprende fiato: 40 s (Phil, 16 dicembre; prima 60), 30 con gli steroidi, 15 con quelli da cavallo (ms) */
+export const liftRestMs = (g: Gear) =>
+  hasBoost(g, 'steroidi2') ? 15000 : hasBoost(g, 'steroidi') ? 30000 : 40000;
 /**
  * lo Scassinatore senza gli attrezzi dell'esercito: un po' più lento e rumoroso di prima (1 = come gli altri).
  * Coi suoi attrezzi: serrature ×0,45, cassetti 0,9 s, trappole ×0,7, rumore della porta 1,2 (i numeri di prima).
  */
 export const picker = (g: Gear) =>
-  hasBoost(g, 'kitScasso')
-    ? { lock: 0.45, drawer: 0.9, disarm: 0.7, noise: 1.2 }
-    : { lock: 0.65, drawer: 1.1, disarm: 0.85, noise: 2.2 };
+  hasBoost(g, 'kitScasso2')
+    ? { lock: 0.3, drawer: 0.6, disarm: 0.5, noise: 0.6 }
+    : hasBoost(g, 'kitScasso')
+      ? { lock: 0.45, drawer: 0.9, disarm: 0.7, noise: 1.2 }
+      : { lock: 0.65, drawer: 1.1, disarm: 0.85, noise: 2.2 };
 
 export const BB_GUN = tl(
   {

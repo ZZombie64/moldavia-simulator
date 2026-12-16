@@ -234,24 +234,24 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
     {
       name: 'Armato',
       bonus:
-        'Pistola a piombini (Q, poi clic), 4 colpi a notte; da Prigozhin rivoltella, doppietta e grilletto limato, e all’armadio scegli cosa portare',
+        'Pistola a piombini (Q, poi clic), 4 colpi a notte; da Prigozhin rivoltella, doppietta, grilletto limato e silenziatore, e all’armadio scegli cosa portare',
     },
     {
       name: 'Gunman',
       bonus:
-        'BB pistol (Q, then click), 4 shots a night; Prigozhin sells a revolver, a sawn-off and a filed trigger, and you pick what to carry at the wardrobe',
+        'BB pistol (Q, then click), 4 shots a night; Prigozhin sells a revolver, a sawn-off, a filed trigger and a silencer, and you pick what to carry at the wardrobe',
     },
   ),
   forte: tl(
     {
       name: 'Forte',
       bonus:
-        'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 60 secondi (30 con gli steroidi di Prigozhin)',
+        'Porta roba grossa senza rallentare, sfonda porte e bauli; con R solleva la gente (e i cani) e la lancia, poi riprende fiato per 40 secondi (meno con gli steroidi di Prigozhin)',
     },
     {
       name: 'Muscle',
       bonus:
-        'Carries big stuff without slowing down, breaks doors and chests; R lifts people (and dogs) and throws them, then needs 60 seconds to catch his breath (30 on Prigozhin’s steroids)',
+        'Carries big stuff without slowing down, breaks doors and chests; R lifts people (and dogs) and throws them, then needs 40 seconds to catch his breath (less on Prigozhin’s steroids)',
     },
   ),
   fred: tl(
