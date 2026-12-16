@@ -143,7 +143,7 @@ export function handleConnection(ws: GameSocket) {
       case 'kid':
         return room.kid(self.id, msg.i);
       case 'kidMist':
-        return room.kidMist(self.id, msg.body);
+        return room.kidMist(self.id, msg.body, msg.pos);
       case 'cry':
         return typeof msg.key === 'string' ? room.cry(self.id, msg.key, msg.pos) : undefined;
       case 'npcs':

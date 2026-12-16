@@ -35,10 +35,10 @@ const isKid = (key: string) => {
 };
 const arr = (v: THREE.Vector3): Vec3 => [v.x, v.y, v.z];
 /**
- * un bambino lanciato che perde di colpo tanta velocità in orizzontale (più che in verticale) ha preso un muro:
- * sparisce nel fumo rosso (Davide, 16 dicembre). Per terra si perde soprattutto quella in verticale
+ * un bambino lanciato che sbatte contro qualcosa (muro, terra, macchina…) dopo più di tanti metri da dove l'hanno
+ * lanciato sparisce nel fumo rosso (Davide, 16 dicembre)
  */
-const KID_WALL = 9;
+const KID_MIST_DIST = 5;
 
 export interface LiftDeps {
   selfId: string;
@@ -76,8 +76,6 @@ export function createLift(d: LiftDeps) {
       still: number;
       thrown: boolean;
       balcony: boolean;
-      /** la velocità al passo prima (per capire se ha preso un muro) */
-      v?: THREE.Vector3;
     }
   >();
   /** quando ho di nuovo fiato per sollevarne un altro */
@@ -250,18 +248,19 @@ export function createLift(d: LiftDeps) {
         }
         a.t += dt;
         const at = r.torso;
-        const vel = r.velocity;
-        if (a.mine && a.thrown && a.v && isKid(key)) {
-          const lostH = Math.hypot(a.v.x - vel.x, a.v.z - vel.z);
-          if (lostH > KID_WALL && lostH > 2 * Math.abs(a.v.y - vel.y)) {
-            air.delete(key);
-            d.send({ t: 'kidMist', body: key });
-            continue;
-          }
-        }
-        a.v = vel.clone();
         a.balcony ||= a.thrown && d.overBalcony(at);
         const hit = r.takeThud();
+        if (
+          a.mine &&
+          a.thrown &&
+          isKid(key) &&
+          hit > 3.5 &&
+          at.distanceTo(a.from) > KID_MIST_DIST
+        ) {
+          air.delete(key);
+          d.send({ t: 'kidMist', body: key, pos: arr(at) });
+          continue;
+        }
         if (hit > 3.5) {
           sfx.thud(arr(at), Math.min(1, hit / 14));
           if (a.mine && a.thrown) d.noise(Math.min(6, hit * 0.5));
