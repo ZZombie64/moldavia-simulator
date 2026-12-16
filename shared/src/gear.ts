@@ -530,8 +530,8 @@ export const WEAPONS: Record<
   piombini: tl(
     {
       name: 'Pistola a piombini',
-      ammo: 30,
-      clip: 30,
+      ammo: 10,
+      clip: 10,
       reload: 0,
       range: 22,
       alarm: 3,
