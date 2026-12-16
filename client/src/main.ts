@@ -3,8 +3,7 @@ import {
   CITY_SEED,
   L,
   pick,
-  nightSeed,
-  rankOf,
+  gangSeed,
   type Vec3,
   type LobbyState,
   type Role,
@@ -163,8 +162,7 @@ async function main() {
     boardMap.dispose();
     boardMap = hangMap();
   }
-  const comingSeed = (lobby: LobbyState) =>
-    nightSeed(CITY_SEED, lobby.gang.nights, rankOf(lobby.gang));
+  const comingSeed = (lobby: LobbyState) => gangSeed(CITY_SEED, lobby.gang);
 
   const menuFoot = () =>
     setMenuFoot(

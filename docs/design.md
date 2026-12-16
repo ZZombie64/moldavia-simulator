@@ -287,12 +287,12 @@ Borse e scarpe non stanno più qui: si comprano all'armadio, ognuno le sue.
 
 Ogni attrezzo ha 3 livelli, comprati dallo Zio Tolea con la cassa della banda:
 
-| Attrezzo                            | Prezzi (lei)     | Effetto per livello                                        |
-| ----------------------------------- | ---------------- | ---------------------------------------------------------- |
-| Grimaldelli                         | 350 / 650 / 1100 | serrature ×0,8 / ×0,65 / ×0,5                              |
-| Pile e torce                        | 120 / 260 / 500  | torcia più forte e lunga, poi più larga                    |
-| Radio sulla frequenza della milizia | 400 / 700 / 1000 | milizia +10 / +20 / +30 s; dal 2 si vede sulla mappa       |
-| Soffiate dal portinaio              | 200 / 500 / 900  | 3 / 5 / 8 case ricche segnate; dal 2 anche cosa c'è dentro |
+| Attrezzo                            | Prezzi (lei)     | Effetto per livello                                                                                |
+| ----------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| Grimaldelli                         | 350 / 650 / 1100 | serrature ×0,8 / ×0,65 / ×0,5                                                                      |
+| Pile e torce                        | 120 / 260 / 500  | torcia più forte e lunga, poi più larga                                                            |
+| Radio sulla frequenza della milizia | 400 / 700 / 1000 | milizia +10 / +20 / +30 s; dal 2 si vede sulla mappa                                               |
+| Soffiate dal portinaio              | 200 / 500 / 900  | 3 / 5 / 8 case ricche segnate; dal 2 anche cosa c'è dentro; sempre se sono armati e se c'è il cane |
 
 Senza soffiate la lavagna ne segna comunque una. Le soffiate valgono per la notte che viene (il bottino è
 già deciso dal seme).
@@ -418,8 +418,16 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   +10% per grado della banda (in pratica 1 su 65 al grado 0, 1 su 38 al grado 7; fra le ricche al grado 7, 1 su 27).
   Se ti vede non chiama e non insegue: ti punta, prende la mira per 1,6 s con una frase sua, poi spara (fino a 3
   colpi, poi va a cercare). Il colpo uccide (morto con funerale, «SPARATO»); non prende chi è dietro un muro o un
-  mobile, nell'armadio o troppo lontano (14 m). Lo sparo alza l'allarme di 30. Puntargli la pistola gli fa alzare le
-  mani; steso, preso in braccio o morto, l'arma gli cade e si ruba (pistola 90 lei, fucile 140).
+  mobile, nell'armadio o troppo lontano (14 m). Lo sparo alza l'allarme di 30. Steso, preso in braccio o morto, l'arma gli cade e si
+  ruba (pistola 90 lei, fucile 140).
+  - **Cambiato da Phil, 16 dicembre** [deciso]:
+    - chi è armato non alza le mani se gli punti la pistola: ti punta anche lui. Se l'arma gli è già caduta, si
+      arrende come tutti;
+    - se si ammazza tanta gente, è più probabile trovarli armati. Ogni casa coi sigilli della milizia (ci è morto
+      qualcuno nelle ultime 3 notti) alza le probabilità del 60%, fino a 7 case (×5,2). Numeri [proposta]: in media
+      1 casa abitata su 53 senza morti, 1 su 19 con 3, 1 su 11 con 7. La paura viaggia nel seme della notte, come il
+      grado;
+    - le soffiate dicono sempre se chi è in casa è armato e se c'è il cane.
 - **Trappole:** vedi sotto, «Stealth in casa».
 - **Economia:** 1 appartamento su 5 è ricco (3–7 pezzi), gli altri 0–2 pezzi da poco. Un palazzo con una porta
   aperta resta in allarme per 2 notti (si vede sulla mappa). Il ricettatore paga `valore / (1 + 0,2 × visti)`:
@@ -490,7 +498,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   per terra lungo dove vola. Mai sui bambini (regola qui sopra).
 - **Achievement della banda** [deciso da Phil il 15 dicembre; fatti da Davide il 15 dicembre]: uno li prende, li prende tutta la
   banda. Li conta e li decide il server, restano fra le notti, ma **col game over si perdono tutti**, coi conteggi per prenderli (cani, investiti, venduti) [deciso da Phil il 15 dicembre; prima restavano, deciso da Davide]. Quando ne
-  arriva uno, a tutti un cartellino in basso a destra con icona, nome e chi l'ha preso, e una fanfara. Nel garage, sulla parete est
+  arriva uno, a tutti un cartellino in basso a destra con icona, nome, cosa si è fatto per prenderlo (Phil, 16 dicembre) e chi l'ha preso, e una fanfara. Nel garage, sulla parete est
   fra i cavi e il bancone dello Zio Tolea, la bacheca dei trofei: una medaglia per ognuno preso; di giorno, E: la lista. L'elenco
   sta in `shared/src/trophies.ts` e in `docs/mappa/davide.md` (lavoro 9). Nomi dati da Claude, [proposta] da far vedere a Phil:
   «Granny Airlines» (la nonna dal balcone), «One Small Step for Shopping» (Sputnik), «Dressed by Franciscu» (vestiti), «Road Hog»
