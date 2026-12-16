@@ -1,9 +1,9 @@
 import type { Vec3 } from './index';
 
 // Il venditore d'armi del garage aperto del vicino, nel palazzo 12 (Davide, 16 dicembre): le armi si comprano solo
-// da lui, di giorno, coi soldi della cassa della banda, e solo l'Armato. L'Armato ha un'arma sola: la pistola gratis
-// all'inizio; comprare la doppietta la sostituisce, e ricomprare la pistola sostituisce la doppietta. Il garage di
-// notte è chiuso. Le regole stanno in `buyGear` (server/src/room.ts).
+// da lui, di giorno, coi soldi della cassa della banda, e solo l'Armato. L'Armato ha un'arma sola: la pistola a
+// piombini gratis all'inizio; quella che compri la sostituisce (anche i piombini si ricomprano). Il garage di notte
+// è chiuso. Le regole stanno in `buyGear` (server/src/room.ts).
 
 export const DEALER_NAME = 'Yevgeny Prigozhin';
 /**

@@ -269,7 +269,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       eye: THREE.Vector3,
       to: THREE.Vector3,
       muzzle: () => THREE.Vector3 | null,
-      window: THREE.Vector3 | null,
+      _window: THREE.Vector3 | null, // la finestra dei bossoli: la rivoltella non ne butta fuori
       exclude?: Parameters<Physics['ray']>[3],
     ) {
       const shotgun = weapon === 'fucile';
@@ -349,7 +349,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
           size: 1,
         });
         impact(weapon, eye, dir, WEAPONS.pistola.range, true, exclude);
-        if (window) eject('pistola', window, dir);
+        // la rivoltella tiene i bossoli nel tamburo: non salta fuori niente
       }
     },
     /** la doppietta si apre: cadono i due bossoli */

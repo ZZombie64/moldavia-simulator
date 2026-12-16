@@ -3,7 +3,7 @@ import { C, defineAssets } from '../../kit';
 
 // Le armi dell'Armato e tutto quello che succede quando spara (combat/gunfx.ts).
 // Armi: canna verso -z, origine all'impugnatura, pezzi mobili con etichetta e perno:
-//   pistola: carrello, cane, grilletto · doppietta: canne (si aprono sulla bascula), cani
+//   pistola (una rivoltella): tamburo, cane, grilletto · doppietta: canne (si aprono sulla bascula), cani
 // Punti: bocca (da dove escono lampo e fumo), finestra (da dove saltano i bossoli).
 
 const STEEL: RGB = [0.2, 0.21, 0.24];
@@ -11,7 +11,6 @@ const STEEL_L: RGB = [0.33, 0.35, 0.39];
 const WORN: RGB = [0.56, 0.57, 0.58];
 const HOLE: RGB = [0.02, 0.02, 0.02];
 const BRASS: RGB = [0.82, 0.62, 0.24];
-const BAKELITE: RGB = [0.4, 0.17, 0.08];
 const WALNUT: RGB = [0.42, 0.22, 0.1];
 const TAPE: RGB = [0.09, 0.09, 0.1];
 const SHELL: RGB = [0.72, 0.13, 0.1];
@@ -22,74 +21,85 @@ const ACROSS: [number, number, number] = [0, 0, Math.PI / 2];
 
 export const ARMI = defineAssets([
   {
+    // la rivoltella dell'Armato (Davide, 16 dicembre; prima una pistola col carrello): cinque colpi nel tamburo,
+    // che gira di un quinto a ogni colpo. L'id resta 'pistola', come l'arma in shared/src/gear.ts
     id: 'pistola',
-    name: 'Pistola dell’Armato: carrello, cane e grilletto si muovono',
+    name: 'Rivoltella dell’Armato: tamburo, cane e grilletto si muovono',
     cat: 'garage',
     front: '-z',
     build(k) {
-      // ---- carrello ----
-      const s = { tag: 'carrello' };
-      k.anchor('carrello', 0, 0.062, -0.09);
-      k.box(0, 0.061, -0.092, 0.031, 0.034, 0.196, STEEL, s);
-      k.box(0, 0.081, -0.092, 0.022, 0.008, 0.19, STEEL_L, s); // spigolo consumato in cima
-      k.box(0, 0.0855, -0.092, 0.009, 0.003, 0.17, STEEL, s); // bindella
-      for (const x of [-1, 1]) {
-        for (let i = 0; i < 6; i++)
-          k.box(x * 0.0162, 0.061, -0.002 - i * 0.0065, 0.003, 0.028, 0.0026, STEEL_L, {
-            ...s,
-            rot: [0.18, 0, 0],
-          }); // zigrinature
-        k.box(x * 0.0158, 0.047, -0.11, 0.002, 0.003, 0.15, WORN, s); // filo lucido in basso
+      // ---- canna, con la costola sopra e il mirino ----
+      k.cyl(0, 0.071, -0.142, 0.0095, 0.11, STEEL, { rot: ALONG });
+      k.cyl(0, 0.071, -0.1975, 0.0055, 0.004, HOLE, { rot: ALONG });
+      k.box(0, 0.082, -0.142, 0.006, 0.006, 0.108, STEEL_L); // costola
+      k.box(0, 0.089, -0.19, 0.004, 0.012, 0.012, STEEL_L, { rot: [-0.3, 0, 0] }); // mirino
+      k.box(0, 0.059, -0.122, 0.008, 0.01, 0.07, STEEL); // l'astina dell'estrattore sotto la canna
+      k.box(0.0098, 0.071, -0.15, 0.0012, 0.005, 0.05, WORN, { layer: 'decal' }); // scritta consumata
+      // ---- telaio attorno al tamburo ----
+      k.box(0, 0.088, -0.046, 0.018, 0.008, 0.062, STEEL); // ponte sopra il tamburo
+      k.box(0, 0.032, -0.046, 0.02, 0.01, 0.062, STEEL); // sotto
+      k.box(0, 0.06, -0.08, 0.02, 0.062, 0.012, STEEL); // davanti, dove si attacca la canna
+      k.box(0, 0.06, -0.008, 0.024, 0.062, 0.018, STEEL); // dietro, il castello
+      k.box(0, 0.093, -0.003, 0.012, 0.006, 0.012, STEEL_L); // tacca di mira, una scanalatura
+      k.cyl(-0.0125, 0.06, -0.03, 0.0045, 0.003, WORN, { rot: ACROSS }); // la leva che apre il tamburo
+      // ---- tamburo: cinque camere, gira attorno alla canna ----
+      const t = { tag: 'tamburo' };
+      k.anchor('tamburo', 0, 0.06, -0.046);
+      k.cyl(0, 0.06, -0.046, 0.0205, 0.052, STEEL_L, { ...t, rot: ALONG });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const x = Math.sin(a) * 0.0125,
+          y = 0.06 + Math.cos(a) * 0.0125;
+        k.cyl(x, y, -0.0725, 0.0045, 0.002, HOLE, { ...t, rot: ALONG }); // la camera, davanti
+        k.cyl(x, y, -0.0195, 0.0042, 0.002, BRASS, { ...t, rot: ALONG }); // il fondello del colpo, dietro
+        const b = a + Math.PI / 5;
+        k.box(
+          Math.sin(b) * 0.0205,
+          0.06 + Math.cos(b) * 0.0205,
+          -0.046,
+          0.004,
+          0.004,
+          0.034,
+          STEEL,
+          {
+            ...t,
+            rot: [0, 0, -b],
+          },
+        ); // scanalatura fra due camere
       }
-      k.box(0.0152, 0.07, -0.088, 0.004, 0.015, 0.042, HOLE, s); // finestra d'espulsione
-      k.box(0.013, 0.069, -0.088, 0.005, 0.009, 0.034, WORN, s); // dentro si vede la canna
-      k.box(0, 0.091, -0.181, 0.005, 0.011, 0.012, STEEL_L, s); // mirino
-      k.blob(0, 0.0955, -0.1765, 0.0024, 0.0024, 0.0024, [0.95, 0.9, 0.7], s); // puntino di vernice
-      for (const x of [-1, 1]) k.box(x * 0.0065, 0.0905, -0.003, 0.006, 0.01, 0.009, STEEL_L, s); // tacca di mira
-      // ---- canna e fusto ----
-      k.cyl(0, 0.061, -0.154, 0.0105, 0.11, WORN, { rot: ALONG });
-      k.cyl(0, 0.061, -0.2095, 0.0062, 0.004, HOLE, { rot: ALONG });
-      k.cyl(0, 0.048, -0.16, 0.0065, 0.07, STEEL_L, { rot: ALONG }); // asta guidamolla
-      k.box(0, 0.034, -0.083, 0.027, 0.024, 0.165, STEEL);
-      k.box(0, 0.025, -0.14, 0.023, 0.014, 0.05, STEEL_L);
-      k.box(-0.0145, 0.04, -0.05, 0.004, 0.007, 0.034, WORN); // leva d'arresto del carrello
-      k.box(-0.0145, 0.043, 0.004, 0.005, 0.011, 0.014, STEEL_L, { rot: [0.5, 0, 0] }); // sicura
-      k.blob(-0.0168, 0.032, 0.004, 0.002, 0.0026, 0.0026, [0.85, 0.12, 0.1]); // puntino rosso: spara
-      k.box(0.0142, 0.033, -0.1, 0.0015, 0.005, 0.045, WORN, { layer: 'decal' }); // matricola limata
-      for (const z of [-0.066, -0.12]) k.cyl(0, 0.034, z, 0.0035, 0.0295, WORN, { rot: ACROSS }); // perni
       // ---- cane e grilletto ----
-      k.anchor('cane', 0, 0.05, 0.008);
-      k.box(0, 0.064, 0.014, 0.008, 0.026, 0.009, WORN, { tag: 'cane', rot: [-0.25, 0, 0] });
-      k.cyl(0, 0.077, 0.018, 0.0065, 0.009, WORN, { tag: 'cane', rot: ACROSS });
-      k.anchor('grilletto', 0, 0.026, -0.052);
-      k.box(0, 0.011, -0.053, 0.006, 0.026, 0.006, WORN, { tag: 'grilletto', rot: [0.25, 0, 0] });
-      k.part('torus', 0, 0.008, -0.056, 0.0225, 0.021, 0.035, STEEL_L, {
+      k.anchor('cane', 0, 0.072, 0.004);
+      k.box(0, 0.083, 0.012, 0.007, 0.024, 0.008, WORN, { tag: 'cane', rot: [-0.4, 0, 0] });
+      k.box(0, 0.095, 0.021, 0.008, 0.005, 0.012, WORN, { tag: 'cane' }); // la cresta zigrinata
+      k.anchor('grilletto', 0, 0.03, -0.03);
+      k.box(0, 0.015, -0.03, 0.006, 0.026, 0.006, WORN, { tag: 'grilletto', rot: [0.3, 0, 0] });
+      k.part('torus', 0, 0.012, -0.034, 0.022, 0.02, 0.034, STEEL, {
         rot: [0, Math.PI / 2, 0],
       }); // ponticello
-      // ---- impugnatura: guance di bachelite rigate con la vite e il tondo in mezzo ----
-      const g: [number, number, number] = [-0.24, 0, 0];
-      k.box(0, -0.018, 0.0, 0.024, 0.096, 0.047, STEEL, { rot: g });
+      // ---- calcio di noce, curvo, con la vite e il medaglione ----
+      const g: [number, number, number] = [-0.38, 0, 0];
+      k.box(0, 0.006, 0.02, 0.02, 0.07, 0.03, STEEL, { rot: g });
       for (const x of [-1, 1]) {
-        k.box(x * 0.0135, -0.016, 0.0, 0.008, 0.084, 0.044, BAKELITE, { rot: g });
-        for (let i = 0; i < 6; i++)
+        k.box(x * 0.0115, -0.004, 0.024, 0.007, 0.082, 0.036, WALNUT, { rot: g });
+        for (let i = 0; i < 5; i++)
           k.box(
-            x * 0.0178,
-            0.012 - i * 0.0125,
-            -0.006 + i * 0.003,
-            0.0014,
+            x * 0.0152,
+            0.022 - i * 0.012,
+            0.012 + i * 0.0046,
+            0.0012,
             0.003,
-            0.038,
-            [0.25, 0.1, 0.05],
-            { layer: 'decal', rot: g },
-          );
-        k.cyl(x * 0.0178, -0.018, 0.001, 0.0085, 0.003, [0.5, 0.24, 0.12], { rot: ACROSS });
-        k.cyl(x * 0.0192, -0.018, 0.001, 0.003, 0.003, WORN, { rot: ACROSS });
+            0.028,
+            [0.3, 0.15, 0.07],
+            {
+              layer: 'decal',
+              rot: g,
+            },
+          ); // zigrinatura
+        k.cyl(x * 0.0152, -0.006, 0.027, 0.006, 0.002, [0.55, 0.45, 0.2], { rot: ACROSS }); // medaglione
       }
-      k.box(0, 0.036, 0.018, 0.022, 0.012, 0.022, STEEL, { rot: [0.35, 0, 0] }); // codolo
-      k.box(0, -0.068, 0.013, 0.028, 0.01, 0.05, STEEL_L, { rot: g }); // fondello del caricatore
-      k.torus(0, -0.066, 0.041, 0.0075, WORN, { rot: [0, Math.PI / 2, 0] }); // anello
-      k.anchor('bocca', 0, 0.061, -0.215);
-      k.anchor('finestra', 0.02, 0.072, -0.085);
+      k.box(0, -0.045, 0.042, 0.022, 0.012, 0.038, STEEL_L, { rot: g }); // il tappo in fondo al calcio
+      k.anchor('bocca', 0, 0.071, -0.2);
+      k.anchor('finestra', 0.02, 0.06, -0.046);
     },
   },
   {

@@ -1463,7 +1463,7 @@ export function createNight(d: NightDeps) {
     const dist = d.phys.ray(from, gunDir, WEAPONS[w].range, player.collider);
     const to = from.clone().addScaledVector(gunDir, dist);
     const shotgun = w === 'fucile';
-    view.recoil(ammo[w] <= 0);
+    view.recoil();
     const bb = w === 'piombini';
     player.recoil(shotgun ? 0.19 : bb ? 0.02 : 0.065, shotgun ? 0.05 : bb ? 0.004 : 0.014);
     const hits = pickHits(w, from, to, shotTargets(bb), (a, b, margin) =>
@@ -1496,7 +1496,8 @@ export function createNight(d: NightDeps) {
     else if (shotgun) sfx.shotgun(at, indoor);
     else sfx.gunshot(at, indoor);
     if (mine) {
-      makeNoise(shotgun ? 45 : bb ? 4 : 30, 'sparo');
+      // i piombini: il 30% di prima (Davide, 16 dicembre)
+      makeNoise(shotgun ? 45 : bb ? 1.2 : 30, 'sparo');
       // il colpo è passato per un acquario: lo dice al server chi ha sparato
       const tank = aquariums.struck(from, to);
       if (tank) net.send({ t: 'tank', apt: tank });
