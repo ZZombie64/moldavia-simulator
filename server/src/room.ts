@@ -1532,7 +1532,7 @@ export class Room {
     });
   }
 
-  /** l'ascensore del palazzo 19 (shared/src/lift.ts): l'ultimo viaggio e quando è partito (ms) */
+  /** l'ascensore del palazzo 19 (shared/src/elevator.ts): l'ultimo viaggio e quando è partito (ms) */
   private elevator = { from: 0, to: 0, at: 0 };
   private elevatorNow(): ElevatorState {
     const e = this.elevator;

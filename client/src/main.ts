@@ -107,6 +107,8 @@ async function main() {
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
   const life = createLife(scene, city, phys);
+  // i semafori lampeggiano con l'orologio del server, come i passanti
+  city.setClock(life.now);
   const lifeCar = createCarWatch();
   const street = createStreetBodies(life, phys, scene);
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
