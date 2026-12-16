@@ -176,6 +176,20 @@ export const SHOTGUN = tl(
   },
 );
 
+/**
+ * La pistola si vende da Prigozhin (Davide, 16 dicembre): è la stessa che l'Armato ha gratis. Arma ce n'è una sola:
+ * la doppietta prende il posto della pistola e la pistola ricomprata prende il posto della doppietta.
+ */
+export const PISTOL = tl(
+  {
+    name: 'Pistola',
+    desc: 'Solo per l’Armato, al posto della doppietta: 4 colpi a notte',
+    price: 300,
+    rank: 0,
+  },
+  { name: 'Pistol', desc: 'Gunman only, instead of the shotgun: 4 rounds a night' },
+);
+
 // ---- vestiti ----
 
 type Choice = {
@@ -325,7 +339,7 @@ export interface Offer extends Level {
 }
 /**
  * Cosa si può comprare all'armadio, per nome: 'borse' | 'cintura' | 'suole' (il livello dopo),
- * 'fucile', 'tool:<attrezzo>', 'vest:<pezzo>:<indice>'. null se non esiste.
+ * 'fucile' | 'pistola' (da Prigozhin), 'tool:<attrezzo>', 'vest:<pezzo>:<indice>'. null se non esiste.
  */
 export function offerOf(g: Gear, id: string): Offer | null {
   const [kind, a, b] = id.split(':');
@@ -334,7 +348,9 @@ export function offerOf(g: Gear, id: string): Offer | null {
     const next = list[g[kind]];
     return next ? { ...next, owned: false } : { ...list[list.length - 1]!, owned: true };
   }
-  if (kind === 'fucile') return { ...SHOTGUN, owned: g.fucile };
+  // un'arma sola: ce l'hai se è quella che porti
+  if (kind === 'fucile') return { ...SHOTGUN, owned: weaponOf(g) === 'fucile' };
+  if (kind === 'pistola') return { ...PISTOL, owned: weaponOf(g) === 'pistola' };
   if (kind === 'tool') {
     const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
     return t && { ...t, owned: g.tools.includes(a as ToolId) };
@@ -353,7 +369,9 @@ export function withOffer(g: Gear, id: string): Gear {
   const [kind, a, b] = id.split(':');
   if (kind === 'borse' || kind === 'cintura' || kind === 'suole')
     return { ...g, [kind]: g[kind] + 1 };
+  // la doppietta prende il posto della pistola, e la pistola quello della doppietta
   if (kind === 'fucile') return { ...g, fucile: true, arma: 'fucile' };
+  if (kind === 'pistola') return { ...g, fucile: false, arma: 'pistola' };
   if (kind === 'tool') {
     const t = a as ToolId;
     // se c'è posto va subito alla cintura
