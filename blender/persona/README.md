@@ -4,11 +4,11 @@
 `fredkit.py` (il kit dei modelli della mappa): in Blender si apre il file, si lancia `persone.run(cartella)` e
 riesporta tutto. `persona.blend` è il risultato, salvato con Blender 5.3.
 
-| File                                   | Cosa                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `persona-<chi>.glb`                    | nonna, nonno, uomo, donna, bimbo, operaio, studente, fazzoletto           |
-| `persona-testa-<chi>-dorme.glb`        | la testa di chi dorme (nonna, nonno, ubriaco), in piedi: la gira il gioco |
-| `../filipp-rotonov/filipp-rotonov.glb` | Filipp Rotonov, il cassiere dello Sputnik                                 |
+| File                                   | Cosa                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| `persona-<chi>.glb`                    | nonna, nonno, uomo, donna, bimbo, operaio, studente, fazzoletto                 |
+| `persona-testa-<chi>-dorme.glb`        | la testa di chi dorme (nonna, nonno, ubriaco), in piedi: la gira il gioco       |
+| `../filipp-rotonov/filipp-rotonov.glb` | Filipp Rotonov, il cassiere dello Sputnik (lo fa `../filipp-rotonov/filipp.py`) |
 
 ## Nomi che il gioco usa
 
