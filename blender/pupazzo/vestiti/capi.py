@@ -48,7 +48,7 @@ def on_body(sel, rule):
 
 import forma, attrezzi
 
-def ring_torso(name, gap, drop, top=1.21, n_ang=48, rows=36, unders_extra=()):
+def ring_torso(name, gap, drop, top=1.21, n_ang=48, rows=36, unders_extra=(), open_w=0.0):
     """busto liscio ad anelli: per ogni anello e angolo il punto più esterno di busto e cintura, più `gap`;
     l'orlo segue la cintura dei jeans `drop` metri più giù. Pesi dalla pelle sotto."""
     tmp = copy_part('Corpo', '_busto', on_body(TORSO, lambda c, arm: True))
@@ -62,8 +62,12 @@ def ring_torso(name, gap, drop, top=1.21, n_ang=48, rows=36, unders_extra=()):
     hem = [WAIST(dirv(ang(j))) - drop for j in range(n_ang)]
     centers = [[Vector((0, 0.02, hem[j] + (top - hem[j]) * i / (rows - 1))) for j in range(n_ang)] for i in range(rows)]
     step = (top - min(hem)) / (rows - 1)
-    pts, _ = forma.shell(centers, [up] * rows, n_ang, tree, gap, iters=160, jitter=(-step / 3, step / 3, -step / 6, step / 6))
+    pts, _ = forma.shell(centers, [up] * rows, n_ang, tree, gap, iters=160, jitter=(-step / 3, step / 3, -step / 6, step / 6), pin_last=True)
     bm, F, V = forma.grid_bm(pts)
+    if open_w:   # giacca aperta davanti: si vede quello che c'è sotto
+        cut = [f for f in bm.faces if f.calc_center_median().y < 0 and abs(f.calc_center_median().x) < open_w]
+        bmesh.ops.delete(bm, geom=cut, context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     o = copy_part('Corpo', name, lambda c, n, vs: False)
     bm.to_mesh(o.data); bm.free()
     attrezzi.surface_weights(o, ['_busto', 'Pantaloni_Jeans'], smooth=2)
@@ -71,9 +75,9 @@ def ring_torso(name, gap, drop, top=1.21, n_ang=48, rows=36, unders_extra=()):
     # il guscio ad anelli sta già fuori da solo: nessuna spinta in più (sugli scalini sottili accartoccia)
     return o
 
-def garment(name, torso_rule, sleeve_rule, gap, levels=1, drop=0.035, unders_extra=()):
+def garment(name, torso_rule, sleeve_rule, gap, levels=1, drop=0.035, unders_extra=(), open_w=0.0):
     """busto ad anelli e maniche copiate dalle braccia, ognuna appoggiata solo sul suo braccio"""
-    t = ring_torso(name + '_b', gap, drop, unders_extra=unders_extra)
+    t = ring_torso(name + '_b', gap, drop, unders_extra=unders_extra, open_w=open_w)
     parts = [t]
     for s in (1, -1):
         side = {i for i in ARMS if s * bpy.data.objects['Corpo'].data.vertices[i].co.x > 0}
@@ -117,14 +121,14 @@ def stampe(mat):
     for n in ('Stampa_Stella', 'Stampa_Scritta'):
         attrezzi.bake_colors(bpy.data.objects[n]); set_material(bpy.data.objects[n], mat)
 
-def jacket(mat, name, gap, drop=0.06, stripes=None, rib=False):
-    o = garment(name, None, lambda c: c.z > 0.70, gap, drop=drop)
+def jacket(mat, name, gap, drop=0.06, stripes=None, rib=False, open_w=0.075):
+    o = garment(name, None, lambda c: c.z > 0.70, gap, drop=drop, open_w=open_w)
     def col(c, n):
         if c.z > 1.2: return shade(JACKET, 0.75)                       # colletto
         if abs(c.x) > 0.2 and c.z < 0.745: return shade(JACKET, 0.75)   # polsini
         if rib and abs(c.x) < 0.22 and c.z < WAIST(c) - drop + 0.035: return shade(JACKET, 0.75)  # fascia in fondo
         if stripes and side_of(n, c): return stripes
-        if abs(c.x) < 0.012 * (1 + gap * 20) and c.y < 0 and abs(c.x) < 0.2: return shade(JACKET, 0.6)  # chiusura davanti
+        if c.y < 0 and abs(c.x) < open_w + 0.025: return shade(JACKET, 0.7)   # bordo dell'apertura
         return JACKET
     paint(o, col); set_material(o, mat)
     return o
@@ -160,7 +164,7 @@ def bottoni(mat, coat):
     o = copy_part('Corpo', 'Giacca_Cappotto_bottoni', lambda c, n, vs: False)
     bm = bmesh.new()
     for z in (0.86, 0.96, 1.06):
-        hit, nor, i, d = tree.ray_cast(Vector((0.03, -0.6, z)), Vector((0, 1, 0)))
+        hit, nor, i, d = tree.ray_cast(Vector((0.115, -0.6, z)), Vector((0, 1, 0)))   # sul lembo, non sull'apertura
         if hit is None: continue
         r = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.013)
         for v in r['verts']:
@@ -191,6 +195,9 @@ def navi(mat, j):
         for p in o.data.polygons: p.use_smooth = True
 
 def build(only=None):
+    # le parti del corpo si leggono adesso: le braccia possono essere appena state rifatte
+    global TORSO, ARMS
+    TORSO, ARMS = body_sets()
     mat = bpy.data.objects['Giacca_Tuta'].data.materials[0]
     for o in list(bpy.data.collections['Vestiti'].objects):
         me = o.data
@@ -199,9 +206,9 @@ def build(only=None):
     maglietta(mat)
     tuta = jacket(mat, 'Giacca_Tuta', 0.018, stripes=WHITE)
     stampe(mat)
-    jacket(mat, 'Giacca_Pelle', 0.016)
-    jacket(mat, 'Giacca_Bomber', 0.03, rib=True)
-    coat = jacket(mat, 'Giacca_Cappotto', 0.022, drop=0.09)
+    jacket(mat, 'Giacca_Pelle', 0.02, open_w=0.1)
+    jacket(mat, 'Giacca_Bomber', 0.036, rib=True, open_w=0.06)
+    coat = jacket(mat, 'Giacca_Cappotto', 0.025, drop=0.09, open_w=0.085)
     falde(mat); bottoni(mat, coat)
     nv = jacket(mat, 'Giacca_Navi', 0.018, stripes=YELLOW)
     navi(mat, nv)
