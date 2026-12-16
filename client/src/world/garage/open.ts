@@ -140,6 +140,13 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
   ] as const)
     put('sgabello', 2.2 + du, 3.2 + dv, s);
   put('tanica', iu1 - 0.3, 1.0, '-u');
+  // l'arsenale: roba dell'esercito sparita dai magazzini (catalog/oggetti/arsenale.ts)
+  put('scaffale-armi', iu1 - 0.03, 6.0, '-u');
+  put('rastrelliera-fucili', iu0 + 0.03, 4.0, '+u');
+  put('cassa-munizioni', 0, 9.6, 'out', { variant: 'chiusa' });
+  put('cassa-munizioni', 0.05, 9.62, 'out', { variant: 'chiusa' }, 0.35);
+  put('cassa-munizioni', -1.05, 9.3, 'out', { variant: 'aperta' });
+  put('cassa-munizioni', 1.0, 9.4, 'out', { variant: 'chiusa' });
   // sporco: macchie e cartacce dove si cammina
   let seed = 1700;
   const o = (variant: string, n: number): AssetOpts => ({ variant, n, rnd: mulberry32(seed++) });

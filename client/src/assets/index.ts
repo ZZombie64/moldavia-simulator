@@ -6,6 +6,7 @@ import { addLight, type BuildContext } from '../world/context';
 import { ABITANTI } from './catalog/persone/abitanti';
 import { APPESI } from './catalog/casa/appesi';
 import { ARMI } from './catalog/oggetti/armi';
+import { ARSENALE } from './catalog/oggetti/arsenale';
 import { ARREDI } from './catalog/casa/arredi';
 import { ATTREZZI } from './catalog/oggetti/attrezzi';
 import { BORSE } from './catalog/oggetti/borse';
@@ -34,6 +35,7 @@ export const ASSETS: AssetDef[] = [
   ...APPESI,
   ...GARAGE,
   ...ARMI,
+  ...ARSENALE,
   ...ATTREZZI,
   ...CORTILI,
   ...ESTERNI,
