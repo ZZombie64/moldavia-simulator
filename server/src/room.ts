@@ -30,6 +30,8 @@ import {
   FENCE_CUT,
   LETHAL_FALL,
   liftRestMs,
+  hasBoost,
+  gunLoud,
   BOOSTS,
   ROLE_INFO,
   type BoostId,
@@ -439,6 +441,16 @@ export class Room {
           ),
         ),
       );
+    // il secondo livello dopo il primo
+    if (boost?.needs && !hasBoost(gear, boost.needs))
+      return no(
+        T(() =>
+          L(
+            `Prima ci vuole: ${BOOSTS[boost.needs!].name}`,
+            `First you need: ${BOOSTS[boost.needs!].name}`,
+          ),
+        ),
+      );
     if (isDealerStock(id) && !boost && c.state.role !== 'armato')
       return no(T(() => L('Le armi le compra solo l’Armato', 'Only the Gunman buys weapons')));
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
@@ -691,12 +703,14 @@ export class Room {
     const n = this.shots.get(key) ?? 0;
     if (n >= w.ammo) return;
     this.shots.set(key, n + 1);
-    this.alarm = Math.min(100, this.alarm + w.alarm);
+    // col silenziatore fatto in casa di Prigozhin, il 20% in meno (Phil, 16 dicembre)
+    const loud = w.alarm * gunLoud(gearOf(this.gang, userId));
+    this.alarm = Math.min(100, this.alarm + loud);
     // i piombini fanno solo «pof»: niente eco dello sparo e niente «X ha sparato» (Davide, 16 dicembre)
     if (weapon !== 'piombini') {
       this.shotUntil = Date.now() + SHOT_ECHO_MS;
       this.lastNoise = from;
-      this.blame(userId, 'sparo', Math.max(BLAME_MIN, w.alarm));
+      this.blame(userId, 'sparo', Math.max(BLAME_MIN, loud));
     }
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
     // a piombini si può colpire anche il bambino ancora nella culla (lo fa addormentare)

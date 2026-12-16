@@ -14,6 +14,7 @@ import {
   liftRestMs,
   picker,
   gunPace,
+  gunLoud,
   TOOL_IDS,
   toolSlots,
   weaponOf,
@@ -1510,7 +1511,10 @@ export function createNight(d: NightDeps) {
     else sfx.gunshot(at, indoor);
     if (mine) {
       // i piombini: il 30% di prima (Davide, 16 dicembre)
-      makeNoise(shotgun ? 45 : bb ? 1.2 : 30, 'sparo');
+      makeNoise(
+        (shotgun ? 45 : bb ? 1.2 : 30) * gunLoud(gearOf(net.lobby.gang, net.selfId)),
+        'sparo',
+      );
       // il colpo è passato per un acquario: lo dice al server chi ha sparato
       const tank = aquariums.struck(from, to);
       if (tank) net.send({ t: 'tank', apt: tank });

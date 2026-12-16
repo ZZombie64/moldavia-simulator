@@ -614,14 +614,15 @@ Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (ved
 [deciso] Ogni ruolo può essere scelto da un solo giocatore per banda: 5 ruoli, massimo 5 giocatori.
 
 **Potenziamenti da Prigozhin** [deciso da Phil, 16 dicembre; numeri: proposta]. Le abilità di base di Forte e
-Scassinatore sono peggiori di prima, e Prigozhin, nel garage aperto del palazzo 12, vende di giorno un potenziamento per
-ruolo. Si paga con la cassa della banda, lo compra solo chi fa quel ruolo, e resta. Autista e Fred non ne hanno.
+Scassinatore sono peggiori di prima, e Prigozhin, nel garage aperto del palazzo 12, vende di giorno due livelli di
+potenziamento per ruolo: il secondo si compra solo dopo il primo. Si pagano con la cassa della banda, li compra solo chi
+fa quel ruolo, e restano. Autista e Fred non ne hanno.
 
-| Ruolo        | Di base                                                                           | Potenziamento (300 lei)                                          |
-| ------------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Forte        | dopo un lancio riprende fiato in 60 s (prima 20)                                  | **Steroidi**: 30 s                                               |
-| Scassinatore | serrature ×0,65 (prima ×0,45), cassetti 1,1 s, trappole ×0,85, porta più rumorosa | **Attrezzi da scasso dell'esercito**: i numeri di prima          |
-| Armato       | i colpi si ricaricano da soli ogni notte, come sempre                             | **Grilletto limato**: le armi sparano e ricaricano in metà tempo |
+| Ruolo        | Di base                                                                           | 1° livello                                                        | 2° livello                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Forte        | dopo un lancio riprende fiato in 40 s (prima 20)                                  | **Steroidi** (300 lei): 30 s                                      | **Steroidi da cavallo** (700 lei): 15 s                                                                        |
+| Scassinatore | serrature ×0,65 (prima ×0,45), cassetti 1,1 s, trappole ×0,85, porta più rumorosa | **Attrezzi da scasso dell'esercito** (300 lei): i numeri di prima | **Grimaldelli dei servizi segreti** (700 lei): serrature ×0,3, cassetti 0,6 s, trappole ×0,5, porta quasi muta |
+| Armato       | i colpi si ricaricano da soli ogni notte, come sempre                             | **Grilletto limato** (300 lei): spara e ricarica in metà tempo    | **Silenziatore fatto in casa** (500 lei): tutte le armi -20% di rumore                                         |
 
 ### Inventario fisico [deciso da Phil: niente caselle precise, la roba ha la fisica]
 
