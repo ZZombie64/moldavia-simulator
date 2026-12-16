@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { GameSocket as WebSocket } from './socket.js';
 import {
   ALARM_CALL,
+  ELEVATOR_FLOORS,
+  elevatorDuration,
+  type ElevatorState,
   BLAME_FADE,
   BLAME_GAP_MS,
   BLAME_MIN,
@@ -315,6 +318,8 @@ export class Room {
     this.names.set(user.id, user.name);
     this.hostId ??= user.id;
     send(ws, { t: 'welcome', selfId: user.id, key, lobby: this.lobby(), world: this.world });
+    // l'ascensore del palazzo 19: dov'è adesso, per chi arriva
+    send(ws, { t: 'elevator', elevator: this.elevatorNow() });
     this.broadcastLobby();
     return state;
   }
@@ -1497,6 +1502,24 @@ export class Room {
           ? Math.max(0, Math.min(9000, m.rpm))
           : undefined,
     });
+  }
+
+  /** l'ascensore del palazzo 19 (shared/src/lift.ts): l'ultimo viaggio e quando è partito (ms) */
+  private elevator = { from: 0, to: 0, at: 0 };
+  private elevatorNow(): ElevatorState {
+    const e = this.elevator;
+    return { from: e.from, to: e.to, t: (Date.now() - e.at) / 1000 };
+  }
+
+  /** chiamato da un pianerottolo o mandato da dentro: parte solo se è fermo; se è già lì riapre le porte */
+  callElevator(userId: string, floor: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested) return;
+    if (!Number.isInteger(floor) || floor < 0 || floor >= ELEVATOR_FLOORS) return;
+    const now = this.elevatorNow();
+    if (now.t < elevatorDuration(now.from, now.to)) return;
+    this.elevator = { from: this.elevator.to, to: floor, at: Date.now() };
+    this.broadcast({ t: 'elevator', elevator: this.elevatorNow(), by: userId });
   }
 
   /** finestrino del proprio posto, radio dai posti davanti, baule da fuori vicino alla macchina */

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildKit, stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
-import { apartmentId } from '@game/shared';
+import { ELEVATOR_BUILDING, apartmentId } from '@game/shared';
 import type { ApartmentInfo } from '../apartments/apartment';
 import { balconyOf } from '../apartments/apartmentPlans';
 import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
@@ -20,6 +20,8 @@ export interface Stairwell {
   z: number;
   fz: number;
   floors: number;
+  /** il palazzo 19: chiocciola attorno all'ascensore; il centro del vano è a (x, z + SPIRAL_Z) */
+  spiral?: boolean;
 }
 
 /** padiglione: piramide tronca a quattro falde, lato di base 2, alta 1 */
@@ -170,8 +172,9 @@ export function buildBuilding(
   const doors = entrances(entranceFace.len);
 
   if (b.open !== undefined) {
-    apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!));
-    wells.push({ bi, x: b.x + doors[b.open]!, z: b.z, fz: b.d / 2, floors: b.floors });
+    const spiral = b.id === ELEVATOR_BUILDING;
+    apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral));
+    wells.push({ bi, x: b.x + doors[b.open]!, z: b.z, fz: b.d / 2, floors: b.floors, spiral });
   } else if (b.base) buildBaseBuilding(inner, b);
   // il garage aperto del vicino, al piano terra (world/garage/open.ts)
   else if (b.id === OPEN_GARAGE.building) buildOpenGarage(inner, b);

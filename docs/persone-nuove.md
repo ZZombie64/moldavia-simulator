@@ -49,6 +49,10 @@ Dopo «la città». Un ramo e una pull request per punto, in quest'ordine. Prima
 
 ### 1. Palazzo 19 rifatto: scala a chiocciola con l'ascensore sovietico in mezzo (ramo `palazzo-19`)
 
+**Fatto** (ramo `palazzo-19`, diario `2026-12-16-palazzo-19`): modelli in `blender/ascensore/ascensore.py`, il viaggio
+in `shared/src/elevator.ts`, la cabina nel gioco in `client/src/world/elevator.ts`. Resta da provare con un corpo
+trascinato; gli oggetti appoggiati in cabina non viaggiano (vedi il diario).
+
 Il 19 è `a13` in `world/city/plan.ts` (mosaico, 9 piani, uno dei sei che si aprono). Oggi ha la stessa tromba delle
 scale degli altri (`world/city/stairwell.ts`).
 

@@ -99,6 +99,7 @@ import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import { createCarWatch, createCooldown } from '../combat/knock';
 import { puppetLook } from '../characters/puppet';
 import type { Nav } from '../world/nav';
+import { createElevator } from '../world/elevator';
 import type { PointLight } from '../render/lights';
 import { clayShared } from '../render/clay';
 import { createPlayer } from '../characters/player';
@@ -1263,6 +1264,11 @@ export function createNight(d: NightDeps) {
         }
         break;
       }
+      case 'elevator':
+        elevator?.set(msg.elevator);
+        // il motore e le porte di ferro si sentono per tutte le scale: la colpa è di chi l'ha chiamato
+        if (msg.by === net.selfId && !isDay) makeNoise(6, 'ascensore');
+        break;
       case 'door': {
         loot.onDoor(msg.door);
         const apt = loot.apartments().find((a) => a.id === msg.door);
@@ -1834,7 +1840,9 @@ export function createNight(d: NightDeps) {
     | { type: 'phone' | 'tie' | 'ko' | 'tank'; apt: string; point: THREE.Vector3 }
     | { type: 'car'; point: THREE.Vector3 }
     | { type: 'moped'; point: THREE.Vector3 }
-    | { type: 'trunk'; point: THREE.Vector3 };
+    | { type: 'trunk'; point: THREE.Vector3 }
+    /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
+    | { type: 'elevator'; floor: number; inCab: boolean; point: THREE.Vector3 };
   let focus: Focus | null = null;
   /** chi potrei sollevare (Forte) */
   let liftable: { key: string; pos: THREE.Vector3 } | null = null;
@@ -1951,6 +1959,9 @@ export function createNight(d: NightDeps) {
 
   // ---- il motorino di Fred ----
   const moped = d.moped;
+  // l'ascensore del palazzo 19 (world/elevator.ts): dove va lo decide il server
+  const elevator = createElevator(d.scene, d.phys, d.city);
+  elevator?.set(net.elevator.state, net.elevator.at);
   /** di giorno il ruolo si sceglie alla lavagna: va letto ogni volta, non solo all'inizio */
   const isFred = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'fred';
   /** sono sopra al motorino (lo dice il server: moped.rider) */
@@ -2117,6 +2128,12 @@ export function createNight(d: NightDeps) {
         );
       return setArms(true);
     }
+    if (focus.type === 'elevator') {
+      if (!elevator?.idle)
+        return toast(L('L’ascensore è già in viaggio', 'The lift is already on its way'));
+      net.send({ t: 'elevator', floor: focus.floor });
+      return;
+    }
     if (focus.type === 'garage') {
       // prima la posizione: il server controlla che si sia davvero lì
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
@@ -2244,6 +2261,22 @@ export function createNight(d: NightDeps) {
             focus = { type: 'drawer', apt: x.apt, n: x.n, kind: x.id, point: x.point };
             break;
           }
+    }
+    // i tasti dell'ascensore: si prende quello guardato più dritto, da vicino
+    if (!focus && elevator && !player.riding && d.city.isOpen(elevator.bi)) {
+      let best = 0.93;
+      const origin = camera.getWorldPosition(new THREE.Vector3());
+      const look = camera.getWorldDirection(new THREE.Vector3());
+      for (const b of elevator.buttons()) {
+        const to = b.point.clone().sub(origin);
+        const dist = to.length();
+        if (dist > (b.inCab ? 1.3 : 1.9)) continue;
+        const dot = to.normalize().dot(look);
+        if (dot > best) {
+          best = dot;
+          focus = { type: 'elevator', floor: b.floor, inCab: b.inCab, point: b.point };
+        }
+      }
     }
     if (!focus && !player.riding) {
       const g = garage.target(camera);
@@ -2523,6 +2556,11 @@ export function createNight(d: NightDeps) {
         return L('E · nasconditi nell’armadio', 'E · hide in the wardrobe');
       case 'garage':
         return garage.prompt(focus.device);
+      case 'elevator':
+        if (!elevator?.idle) return L('L’ascensore è in viaggio', 'The lift is moving');
+        return focus.inCab
+          ? L(`E · piano ${focus.floor + 1}`, `E · floor ${focus.floor + 1}`)
+          : L('E · chiama l’ascensore', 'E · call the lift');
       case 'market':
         return isDay
           ? L(
@@ -2911,6 +2949,8 @@ export function createNight(d: NightDeps) {
       grab.update(dt, holdAt, role === 'forte' ? 1.5 : 1);
       player.crowd.length = 0;
       player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
+      // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
+      elevator?.update(player);
       player.update(dt, t);
       grab.afterStep(dt);
       lift.post(dt);
@@ -3275,6 +3315,7 @@ export function createNight(d: NightDeps) {
     }
     militia.dispose();
     residents.dispose();
+    elevator?.dispose();
     stealth.classList.remove('on');
     $('closet').classList.remove('on');
     traps.dispose();

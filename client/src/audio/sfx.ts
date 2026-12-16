@@ -696,6 +696,16 @@ export const sfx = {
     noise(d, t, seconds, 420, 2, 0.14);
     tone(d, t + seconds, 0.14, 120, 50, 0.4, 'triangle');
   },
+  /** le porte di ferro dell'ascensore che sbattono, e il soffietto che scorre */
+  liftDoor(pos: [number, number, number]) {
+    const d = out(pos, 26);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.35, 700, 2, 0.35); // il soffietto
+    noise(d, t + 0.3, 0.12, 1400, 1, 0.9); // il colpo
+    tone(d, t + 0.3, 0.6, 210, 150, 0.22, 'square');
+    tone(d, t + 0.32, 0.5, 317, 290, 0.08, 'triangle');
+  },
   /** saracinesca: le lamelle che sbattono una dopo l'altra */
   shutter(pos: [number, number, number]) {
     const d = out(pos, 40);

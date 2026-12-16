@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { apartmentId } from '@game/shared';
@@ -26,6 +27,23 @@ const WALL = 0.25;
 const RAMP_ANGLE = Math.atan2(FLOOR_H / 2, 3.0);
 const RAMP_LEN = Math.hypot(FLOOR_H / 2, 3.0);
 
+// Il palazzo 19 (shared/src/elevator.ts) ha invece la chiocciola: una scala rotonda che gira attorno al vano
+// dell'ascensore, un giro per piano. Il vano è un cilindro di raggio SPIRAL_IN col centro a SPIRAL_Z dal fondo; la
+// scala va da lì fino ai muri (SPIRAL_OUT = HALF_W). Davanti, verso il pianerottolo, un pezzo piano largo 2·SPIRAL_PHI
+// alla quota del piano (la porta dell'ascensore); il resto del giro sale di un piano. Modelli in
+// catalog/citta/palazzo19.ts, ascensore che si muove in world/elevator.ts.
+export const SPIRAL_IN = 0.6;
+const SPIRAL_OUT = HALF_W;
+export const SPIRAL_Z = 1.45;
+const SPIRAL_PHI = 0.45;
+/** quanto è alta la chiocciola all'angolo th (0 davanti, cresce verso +x del palazzo), sopra il piano */
+export function spiralRise(th: number) {
+  const a = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  if (a <= SPIRAL_PHI) return 0;
+  if (a >= 2 * Math.PI - SPIRAL_PHI) return FLOOR_H;
+  return (FLOOR_H * (a - SPIRAL_PHI)) / (2 * Math.PI - 2 * SPIRAL_PHI);
+}
+
 export interface Bldg {
   x: number;
   z: number;
@@ -40,6 +58,8 @@ export function buildStairwellBuilding(
   b: Bldg,
   bi: number,
   ex: number,
+  /** la chiocciola con l'ascensore al posto delle due rampe (il palazzo 19) */
+  spiral = false,
 ): ApartmentInfo[] {
   const apartments: ApartmentInfo[] = [];
   const H = b.floors * FLOOR_H + 0.4;
@@ -106,8 +126,12 @@ export function buildStairwellBuilding(
     box(L, R, y, y + 1.5, 0, 0.03, PALETTE.wallGreen, false);
     box(L, R, y + 1.5, y + FLOOR_H, 0, 0.03, PALETTE.whitewash, false);
 
-    // pianerottolo del piano (il piano terra è il pavimento)
-    if (k > 0) box(L, R, y - 0.2, y, LANDING_Z, fz - WALL, PALETTE.concrete);
+    if (spiral) {
+      buildSpiralFloor(k);
+    } else if (k > 0) {
+      // pianerottolo del piano (il piano terra è il pavimento)
+      box(L, R, y - 0.2, y, LANDING_Z, fz - WALL, PALETTE.concrete);
+    }
 
     // due appartamenti per pianerottolo
     for (const side of [-1, 1] as const) {
@@ -140,7 +164,7 @@ export function buildStairwellBuilding(
     stampAsset(ctx, 'lampadina', X(ex), y + 2.55, Z(5.0), 0, { n: 0 });
     addLight(ctx, X(ex), y + 2.5, Z(5.0), PALETTE.bulb, 1.8, 7);
 
-    if (k === b.floors - 1) continue;
+    if (k === b.floors - 1 || spiral) continue;
 
     // pianerottolo intermedio verso il fondo
     box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, PALETTE.concrete);
@@ -199,4 +223,107 @@ export function buildStairwellBuilding(
     ctx.phys.box(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
   }
   return apartments;
+
+  /** un piano della chiocciola: pianerottolo, pilastri negli angoli, scala, rete del vano, collisioni */
+  function buildSpiralFloor(k: number) {
+    const y = k * FLOOR_H;
+    const front = SPIRAL_Z + SPIRAL_OUT; // dove il cerchio tocca il pianerottolo
+    if (k > 0) {
+      box(L, R, y - 0.2, y, front, fz - WALL, PALETTE.concrete);
+      // il bordo del pianerottolo che entra un po' nel cerchio, fra i due pilastri davanti
+      box(ex - 0.72, ex + 0.72, y - 0.2, y, SPIRAL_Z + 1.2, front, PALETTE.concrete);
+    }
+    // negli angoli fuori dal cerchio: muro pieno, a gradoni (da fuori il vano è tondo)
+    if (k === 0) {
+      const top = b.floors * FLOOR_H;
+      for (const s of [-1, 1])
+        for (const [dz0, dz1, dx] of [
+          [0.9, 1.2, 1.07],
+          [1.2, SPIRAL_OUT, 0.72],
+          [-SPIRAL_Z, -1.2, 0.72],
+          [-1.2, -0.9, 1.07],
+        ] as const) {
+          const a = ex + s * dx;
+          const c = s > 0 ? R : L;
+          box(
+            Math.min(a, c),
+            Math.max(a, c),
+            0,
+            top,
+            SPIRAL_Z + dz0,
+            SPIRAL_Z + dz1,
+            PALETTE.whitewash,
+          );
+        }
+    }
+    // i modelli: un giro di scala (non all'ultimo piano) e la rete del vano; il loro davanti (+x) guarda il
+    // pianerottolo (+z)
+    const yaw = -Math.PI / 2;
+    if (k < b.floors - 1) stampAsset(ctx, 'scala-chiocciola', X(ex), y, Z(SPIRAL_Z), yaw);
+    stampAsset(ctx, 'ascensore-vano', X(ex), y, Z(SPIRAL_Z), yaw);
+    // la chiocciola per la fisica: un anello di lastre lisce inclinate (i gradini farebbero inciampare)
+    const n = k < b.floors - 1 ? 28 : 0;
+    const segs: [number, number][] = [];
+    for (let i = 0; i < 4; i++)
+      segs.push([-SPIRAL_PHI + (i * SPIRAL_PHI) / 2, -SPIRAL_PHI + ((i + 1) * SPIRAL_PHI) / 2]);
+    for (let i = 0; i < n; i++) {
+      const d = (2 * Math.PI - 2 * SPIRAL_PHI) / n;
+      segs.push([SPIRAL_PHI + i * d, SPIRAL_PHI + (i + 1) * d]);
+    }
+    const rm = (SPIRAL_IN + SPIRAL_OUT) / 2;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    for (const [t0, t1] of segs) {
+      const tm = (t0 + t1) / 2;
+      const flat = t0 < SPIRAL_PHI;
+      const h0 = flat ? 0 : spiralRise(t0);
+      const h1 = flat ? 0 : spiralRise(t1);
+      const rise = h1 - h0;
+      const len = rm * (t1 - t0);
+      // in quale direzione si sale (tangente), verso fuori (raggio) e su
+      const tang = new THREE.Vector3(Math.cos(tm), rise / len, -Math.sin(tm)).normalize();
+      const rad = new THREE.Vector3(Math.sin(tm), 0, Math.cos(tm));
+      const up = new THREE.Vector3().crossVectors(tang, rad).normalize();
+      if (up.y < 0) up.negate();
+      const side = new THREE.Vector3().crossVectors(up, tang).normalize();
+      m.makeBasis(side, up, tang);
+      e.setFromRotationMatrix(m, 'XYZ');
+      q.setFromEuler(e);
+      const hm = (h0 + h1) / 2;
+      // il centro della lastra sta 5 cm sotto la superficie
+      ctx.phys.box(
+        X(ex + Math.sin(tm) * rm) - up.x * 0.05,
+        y + hm - up.y * 0.05,
+        Z(SPIRAL_Z + Math.cos(tm) * rm) - up.z * 0.05,
+        (SPIRAL_OUT - SPIRAL_IN) / 2,
+        0.05,
+        (len / 2) * 1.5,
+        [e.x, e.y, e.z],
+      );
+    }
+    // la rete del vano: un cilindro di lastre sottili, aperto davanti (lì la porta: world/elevator.ts)
+    for (let i = 0; i < 16; i++) {
+      const th = ((i + 0.5) / 16) * Math.PI * 2;
+      if (th < 0.62 || th > 2 * Math.PI - 0.62) continue;
+      ctx.phys.box(
+        X(ex + Math.sin(th) * SPIRAL_IN),
+        y + FLOOR_H / 2,
+        Z(SPIRAL_Z + Math.cos(th) * SPIRAL_IN),
+        0.12,
+        FLOOR_H / 2,
+        0.03,
+        [0, th, 0],
+      );
+    }
+    // sopra la porta del piano la rete chiude
+    ctx.phys.box(
+      X(ex),
+      y + 2.0 + (FLOOR_H - 2.0) / 2,
+      Z(SPIRAL_Z + 0.5),
+      0.38,
+      (FLOOR_H - 2.0) / 2,
+      0.03,
+    );
+  }
 }

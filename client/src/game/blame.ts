@@ -24,6 +24,7 @@ const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia'>, () => string> = {
   lancio: () => L('ha lanciato qualcuno', 'threw someone'),
   macchina: () => L('ha fatto rombare la macchina', 'revved the car'),
   motorino: () => L('ha fatto ronzare il motorino', 'buzzed around on the moped'),
+  ascensore: () => L('ha chiamato l’ascensore', 'called the lift'),
   clacson: () => L('ha suonato il clacson', 'honked the horn'),
   incidente: () => L('si è schiantato', 'crashed'),
   botte: () => L('si è preso le botte dell’ubriaco', 'got beaten up by the drunk'),
