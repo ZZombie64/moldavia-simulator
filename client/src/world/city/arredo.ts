@@ -1,5 +1,6 @@
 import { CITY_SEED, mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
+import { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
 import { DUMPSTERS, STOPS } from './places';
 import { roadNet } from './plan';
@@ -19,6 +20,8 @@ export function buildStreetFurniture(
   night: BuildContext,
 ) {
   const rnd = mulberry32(CITY_SEED ^ 0xa44ed0);
+  /** il giallo dei semafori: a parte, così di notte lampeggia (city.ts) */
+  const blink = new StaticBatch();
   const put = (c: BuildContext, id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
     stampAsset(c, id, x, ctx.heightAt(x, z), z, yaw, { rnd, ...o });
 
@@ -110,10 +113,11 @@ export function buildStreetFurniture(
       // le luci guardano le macchine che arrivano all'incrocio
       const yaw = facing(Math.sign(ds!) * q.dx, Math.sign(ds!) * q.dz);
       const last = i === chosen.length - 1;
-      put(ctx, 'semaforo', q.x, q.z, last ? yaw + 0.9 : yaw, {
+      put(last ? ctx : { ...ctx, glow: blink }, 'semaforo', q.x, q.z, last ? yaw + 0.9 : yaw, {
         variant: last ? 'spento-girato' : 'giallo',
       });
       return;
     }
   });
+  return { blink };
 }
