@@ -379,6 +379,11 @@ scrivere (120 lei), ferro da stiro (30, anche nelle case povere), mangianastri d
 rara, anche nel baule), fisarmonica (210, rara, nove caselle). I termosifoni sono due in metà delle case e
 uno nelle altre (uno e mezzo in media), tirati col seme della casa.
 
+**Il palazzo 7 si apre** [proposta di XVII, 16 dicembre; prova, ramo `palazzo-7`]: la torre 7 (`c5` in `pianta.json`,
+16×16 m, girata di 30°) diventa un palazzo di nove piani a una scala sola, dritto, 17×12 m, col portone a sud su una
+stradina nuova («Davanti al 7»). Due case per piano, diciotto in tutto (`a24-…`, coi soliti numeri sulle porte).
+Così i palazzi che certe notti si aprono sono sette, e ogni notte se ne aprono sempre tre.
+
 **Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
 disegnate per palazzi profondi 12 m: tutti quelli che si aprono lo sono, anche quelli di nove piani [proposta]. `npm run piante` costruisce tutte le
 case e segnala mobili staccati dal muro o sovrapposti, finestre e porte coperte, roba sospesa o irraggiungibile,
