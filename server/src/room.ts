@@ -29,7 +29,10 @@ import {
   CITY_SEED,
   FENCE_CUT,
   LETHAL_FALL,
-  LIFT_COOLDOWN_MS,
+  liftRestMs,
+  BOOSTS,
+  ROLE_INFO,
+  type BoostId,
   weaponOf,
   weaponsOf,
   SEAL_NIGHTS,
@@ -425,8 +428,18 @@ export class Room {
           ),
         ),
       );
-    // le armi sono dell'Armato, come sempre: gli altri ruoli non le comprano
-    if (isDealerStock(id) && c.state.role !== 'armato')
+    // i potenziamenti sono del loro ruolo (Phil, 16 dicembre); le armi, come sempre, dell'Armato
+    const boost = id.startsWith('boost:') ? BOOSTS[id.slice(6) as BoostId] : null;
+    if (boost && c.state.role !== boost.role)
+      return no(
+        T(() =>
+          L(
+            `Questo è solo per il ruolo ${ROLE_INFO[boost.role].name}`,
+            `Only for the ${ROLE_INFO[boost.role].name} role`,
+          ),
+        ),
+      );
+    if (isDealerStock(id) && !boost && c.state.role !== 'armato')
       return no(T(() => L('Le armi le compra solo l’Armato', 'Only the Gunman buys weapons')));
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
     if (rankOf(this.gang) < o.rank)
@@ -963,7 +976,7 @@ export class Room {
     else this.kidFrom.delete(key);
     const k = still ? 0 : Math.min(1, (kid ? 48 : 24) / Math.max(0.01, Math.hypot(...vel)));
     c.state.lift = undefined;
-    this.tiredUntil.set(userId, Date.now() + LIFT_COOLDOWN_MS);
+    this.tiredUntil.set(userId, Date.now() + liftRestMs(gearOf(this.gang, userId)));
     this.authors.set(key, userId);
     this.broadcast({
       t: 'hurl',

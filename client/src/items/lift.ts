@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   bodyKey,
   bodyOfKey,
-  LIFT_COOLDOWN_MS,
   type BodyState,
   type ClientMessage,
   type PlayerState,
@@ -22,7 +21,7 @@ import type { Cribs } from './cribs';
 // Chi è in braccio a chi lo decide il server (PlayerState.lift); qui si trova il ragdoll giusto, lo si
 // tira verso le mani di chi lo porta e lo si fa volare. Chi lancia guarda dove finisce e lo dice al
 // server (`landed`): solo chi vola giù da un balcone muore, gli altri restano storditi. Dopo ogni
-// lancio il Forte riprende fiato (LIFT_COOLDOWN_MS).
+// lancio il Forte riprende fiato (liftRestMs: 60 s, 30 con gli steroidi).
 // Lo stesso conto serve per chi è stato impallinato: così i morti stanno nello stesso posto per tutti.
 
 /** quanto forte lancia (m/s) */
@@ -46,6 +45,8 @@ export interface LiftDeps {
   strong: boolean;
   /** il mio ruolo è adesso il Forte (anche di giorno): può lanciare un bambino */
   thrower(): boolean;
+  /** quanto riprende fiato dopo un lancio (ms): 60 s, 30 con gli steroidi */
+  restMs(): number;
   send(m: ClientMessage): void;
   residents: Residents;
   traps: Traps;
@@ -159,7 +160,7 @@ export function createLift(d: LiftDeps) {
       const r = get(key);
       mine = null;
       letGoAt = performance.now();
-      readyAt = letGoAt + LIFT_COOLDOWN_MS;
+      readyAt = letGoAt + d.restMs();
       const vel = dir
         ? dir
             .clone()
@@ -189,7 +190,7 @@ export function createLift(d: LiftDeps) {
       if (me && m.body !== mine) return; // l'ho già fatto volare io
       if (me) {
         mine = null; // me l'ha tolto il server
-        readyAt = performance.now() + LIFT_COOLDOWN_MS;
+        readyAt = performance.now() + d.restMs();
       }
       const at = new THREE.Vector3(...m.pos);
       limp(m.body)?.fling(at, new THREE.Vector3(...m.vel));

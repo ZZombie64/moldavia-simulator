@@ -20,4 +20,5 @@ export const nearDealer = (p: Vec3) =>
  * pistola a piombini ce l'hanno tutti, non si vende più
  */
 export const DEALER_STOCK = ['pistola', 'fucile'] as const;
-export const isDealerStock = (id: string) => (DEALER_STOCK as readonly string[]).includes(id);
+export const isDealerStock = (id: string) =>
+  (DEALER_STOCK as readonly string[]).includes(id) || id.startsWith('boost:');

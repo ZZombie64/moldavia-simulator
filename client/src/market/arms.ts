@@ -1,6 +1,9 @@
 import {
   DEALER_NAME,
   DEALER_STOCK,
+  BOOST_IDS,
+  BOOSTS,
+  ROLE_INFO,
   L,
   RANKS,
   offerOf,
@@ -73,23 +76,30 @@ export class ArmsShop {
     const g = this.d.gang();
     const gear = gearOf(g, this.d.selfId);
     const rank = rankOf(g);
-    const gunman = this.d.role() === 'armato';
-    const cards = DEALER_STOCK.map((id) => {
-      const o = offerOf(gear, id)!;
-      const locked = rank < o.rank;
-      // le armi comprate restano tue: quale portare si sceglie all'armadio (Phil, 16 dicembre)
-      const btn = o.owned
-        ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS')}</button>`
-        : !gunman
-          ? `<i class="lock">${L('SOLO ARMATO', 'GUNMAN ONLY')}</i>`
-          : locked
-            ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
-            : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
-      return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
-    }).join('');
+    const role = this.d.role();
+    // le armi (dell'Armato) e i potenziamenti dei ruoli (Phil, 16 dicembre): ognuno li compra solo il suo ruolo
+    const stock = [
+      ...DEALER_STOCK.map((id) => ({ id: id as string, role: 'armato' as Role })),
+      ...BOOST_IDS.map((b) => ({ id: `boost:${b}`, role: BOOSTS[b].role })),
+    ];
+    const cards = stock
+      .map(({ id, role: who }) => {
+        const o = offerOf(gear, id)!;
+        const locked = rank < o.rank;
+        // le armi comprate restano tue: quale portare si sceglie all'armadio (Phil, 16 dicembre)
+        const btn = o.owned
+          ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS')}</button>`
+          : role !== who
+            ? `<i class="lock">${L(`SOLO ${ROLE_INFO[who].name.toUpperCase()}`, `${ROLE_INFO[who].name.toUpperCase()} ONLY`)}</i>`
+            : locked
+              ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
+              : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
+        return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
+      })
+      .join('');
     this.panel.innerHTML =
-      `<h2>${L('ARMI', 'WEAPONS')}</h2>` +
-      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · solo per l’Armato: restano tue, e all’armadio scegli quale portare`, `${DEALER_NAME}, in the open garage of block 12 · Gunman only: they stay yours, pick which to carry at the wardrobe`)}</p>` +
+      `<h2>${L('ARMI E ALTRO', 'WEAPONS AND MORE')}</h2>` +
+      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · armi per l’Armato (restano tue, all’armadio scegli quale portare) e roba per Forte, Scassinatore e Armato`, `${DEALER_NAME}, in the open garage of block 12 · weapons for the Gunman (they stay yours, pick one at the wardrobe) and gear for the Muscle, the Lockpicker and the Gunman`)}</p>` +
       `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
       `<div class="body">${cards}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;

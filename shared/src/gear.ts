@@ -83,6 +83,8 @@ export interface Gear {
   arma?: Weapon;
   /** armi comprate da Prigozhin (i piombini ce li hanno tutti) */
   armi?: Weapon[];
+  /** potenziamenti del ruolo comprati da Prigozhin (BOOSTS) */
+  boosts?: BoostId[];
   tools: ToolId[];
   /** attrezzi portati alla cintura stanotte (pochi posti) */
   equip: ToolId[];
@@ -208,6 +210,72 @@ export const PISTOL = tl(
 );
 
 /** la pistola a piombini (Davide, 16 dicembre): l'arma di base dell'Armato, gratis; si ricompra da Prigozhin */
+/**
+ * I potenziamenti del ruolo, da Prigozhin (deciso da Phil, 16 dicembre): le abilità di base del Forte e dello
+ * Scassinatore sono peggiori, e coi potenziamenti tornano buone; l'Armato (le armi si comprano a parte, i colpi si
+ * ricaricano da soli ogni notte) può far sparare e ricaricare più in fretta quelle che ha. Autista e Fred non ne
+ * hanno. Si comprano una volta e restano.
+ */
+export const BOOST_IDS = ['steroidi', 'kitScasso', 'grilletto'] as const;
+export type BoostId = (typeof BOOST_IDS)[number];
+export const BOOSTS: Record<
+  BoostId,
+  { role: Role; name: string; desc: string; price: number; rank: number }
+> = {
+  steroidi: tl(
+    {
+      role: 'forte' as Role,
+      name: 'Steroidi',
+      desc: 'Solo per il Forte: dopo un lancio riprende fiato in 30 secondi invece di 60',
+      price: 300,
+      rank: 0,
+    },
+    {
+      name: 'Steroids',
+      desc: 'Muscle only: after a throw he gets his breath back in 30 seconds instead of 60',
+    },
+  ),
+  kitScasso: tl(
+    {
+      role: 'scassinatore' as Role,
+      name: 'Attrezzi da scasso dell’esercito',
+      desc: 'Solo per lo Scassinatore: serrature, cassetti e trappole veloci e silenziosi come una volta',
+      price: 300,
+      rank: 0,
+    },
+    {
+      name: 'Army breaking-in kit',
+      desc: 'Lockpicker only: locks, drawers and traps as fast and quiet as they used to be',
+    },
+  ),
+  grilletto: tl(
+    {
+      role: 'armato' as Role,
+      name: 'Grilletto limato',
+      desc: 'Solo per l’Armato: tutte le sue armi sparano e si ricaricano in metà tempo',
+      price: 300,
+      rank: 0,
+    },
+    {
+      name: 'Filed trigger',
+      desc: 'Gunman only: all his weapons fire and reload in half the time',
+    },
+  ),
+};
+/** quanto aspetta l'Armato fra un colpo e l'altro, e per ricaricare: metà col grilletto limato */
+export const gunPace = (g: Gear) => (hasBoost(g, 'grilletto') ? 0.5 : 1);
+export const hasBoost = (g: Gear, id: BoostId) => !!g.boosts?.includes(id);
+/** dopo un lancio il Forte riprende fiato: 60 s, 30 con gli steroidi (ms) */
+export const liftRestMs = (g: Gear) => (hasBoost(g, 'steroidi') ? 30000 : 60000);
+/**
+ * lo Scassinatore senza gli attrezzi dell'esercito: un po' più lento e rumoroso di prima (1 = come gli altri).
+ * Coi suoi attrezzi: serrature ×0,45, cassetti 0,9 s, trappole ×0,7, rumore della porta 1,2 (i numeri di prima).
+ */
+export const picker = (g: Gear) =>
+  hasBoost(g, 'kitScasso')
+    ? { lock: 0.45, drawer: 0.9, disarm: 0.7, noise: 1.2 }
+    : { lock: 0.65, drawer: 1.1, disarm: 0.85, noise: 2.2 };
+
 export const BB_GUN = tl(
   {
     name: 'Pistola a piombini',
@@ -383,6 +451,16 @@ export function offerOf(g: Gear, id: string): Offer | null {
   if (kind === 'fucile') return { ...SHOTGUN, owned: weaponsOf(g).includes('fucile') };
   if (kind === 'pistola') return { ...PISTOL, owned: weaponsOf(g).includes('pistola') };
   if (kind === 'piombini') return { ...BB_GUN, owned: true };
+  if (kind === 'boost' && (BOOST_IDS as readonly string[]).includes(a!)) {
+    const b = BOOSTS[a as BoostId];
+    return {
+      name: b.name,
+      desc: b.desc,
+      price: b.price,
+      rank: b.rank,
+      owned: hasBoost(g, a as BoostId),
+    };
+  }
   if (kind === 'tool') {
     const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
     return t && { ...t, owned: g.tools.includes(a as ToolId) };
@@ -406,6 +484,7 @@ export function withOffer(g: Gear, id: string): Gear {
     const armi: Weapon[] = weaponsOf(g).filter((w) => w !== 'piombini');
     return { ...g, armi: armi.includes(kind) || kind === 'piombini' ? armi : [...armi, kind] };
   }
+  if (kind === 'boost') return { ...g, boosts: [...(g.boosts ?? []), a as BoostId] };
   if (kind === 'tool') {
     const t = a as ToolId;
     // se c'è posto va subito alla cintura
