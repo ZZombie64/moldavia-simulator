@@ -39,7 +39,7 @@ def outer_radius(tree, center, d, ang, far=0.5):
     hit = tree.ray_cast(center + dirv * far, -dirv, far)[0]
     return (hit - center).length if hit else None, dirv
 
-def shell(centers, dirs, n_ang, tree, offset, extra=None, iters=80, min_r=0.02, ang0=0.0, closed=True, ang_span=2 * math.pi, jitter=()):
+def shell(centers, dirs, n_ang, tree, offset, extra=None, iters=80, min_r=0.02, ang0=0.0, closed=True, ang_span=2 * math.pi, jitter=(), pin_last=False):
     """griglia di raggi R[riga][angolo], lisciata con R >= minimo. extra(riga, angolo) -> spessore in più"""
     rows = len(centers)
     angs = [ang0 + ang_span * j / (n_ang if closed else n_ang - 1) for j in range(n_ang)]
@@ -69,6 +69,7 @@ def shell(centers, dirs, n_ang, tree, offset, extra=None, iters=80, min_r=0.02, 
                     if 0 <= ii < rows and 0 <= jj < n_ang: nb.append(R[ii][jj])
                 avg = sum(nb) / len(nb)
                 lo = Rmin[i][j] if Rmin[i][j] is not None else 0
+                if pin_last and i == rows - 1 and Rmin[i][j] is not None: row.append(lo); continue   # colletto stretto sul collo
                 row.append(max(lo, 0.5 * R[i][j] + 0.5 * avg))
             N.append(row)
         R = N
