@@ -354,6 +354,11 @@ Ogni pianta dice anche il giro di chi non dorme.
 server. Anche: dieci mobili e dieci piante nuove, cinque oggetti nuovi da rubare, un po' meno termosifoni, il bottino
 solo nelle stanze dove ha senso. Il lavoro: `docs/persone-nuove.md`, «Poi: palazzo 19…».
 
+**Cinque oggetti nuovi e meno termosifoni** [proposta di XVII, 16 dicembre; ramo `bottino-nuovo`]: macchina da
+scrivere (120 lei), ferro da stiro (30, anche nelle case povere), mangianastri doppio (150), scatola di medaglie (170,
+rara, anche nel baule), fisarmonica (210, rara, nove caselle). I termosifoni sono due in metà delle case e
+uno nelle altre (uno e mezzo in media), tirati col seme della casa.
+
 **Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
 disegnate per palazzi profondi 12 m: tutti quelli che si aprono lo sono, anche quelli di nove piani [proposta]. `npm run piante` costruisce tutte le
 case e segnala mobili staccati dal muro o sovrapposti, finestre e porte coperte, roba sospesa o irraggiungibile,

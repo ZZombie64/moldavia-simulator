@@ -23,6 +23,11 @@ export type ItemKind =
   | 'icona'
   | 'televisore'
   | 'tappeto'
+  | 'macchinaScrivere'
+  | 'ferroStiro'
+  | 'mangianastri'
+  | 'medaglie'
+  | 'fisarmonica'
   | 'trapano'
   | 'calzino'
   | 'cetriolini'
@@ -292,6 +297,62 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Wall carpet' },
   ),
+  // i cinque nuovi della lista di fred (blender/bottino/bottino2.py) [proposta]
+  macchinaScrivere: tl(
+    {
+      name: 'Macchina da scrivere',
+      shape: ['XXX', 'XXX'],
+      value: 120,
+      size: 0.46,
+      color: [0.33, 0.42, 0.37],
+      weight: 2,
+    },
+    { name: 'Typewriter' },
+  ),
+  ferroStiro: tl(
+    {
+      name: 'Ferro da stiro',
+      shape: ['XX'],
+      value: 30,
+      size: 0.26,
+      color: [0.8, 0.2, 0.15],
+      weight: 4,
+    },
+    { name: 'Clothes iron' },
+  ),
+  mangianastri: tl(
+    {
+      name: 'Mangianastri doppio',
+      shape: ['XXXX', 'XXXX'],
+      value: 150,
+      size: 0.56,
+      color: [0.16, 0.16, 0.18],
+      weight: 2,
+    },
+    { name: 'Twin-deck boombox' },
+  ),
+  medaglie: tl(
+    {
+      name: 'Scatola di medaglie',
+      shape: ['XX'],
+      value: 170,
+      size: 0.2,
+      color: [0.35, 0.18, 0.1],
+      weight: 1,
+    },
+    { name: 'Box of medals' },
+  ),
+  fisarmonica: tl(
+    {
+      name: 'Fisarmonica',
+      shape: ['XXX', 'XXX', 'XXX'],
+      value: 210,
+      size: 0.58,
+      color: [0.7, 0.12, 0.12],
+      weight: 1,
+    },
+    { name: 'Accordion' },
+  ),
   // solo nei posti chiusi (vedi SECRETS): peso 0, in giro per casa non si trovano
   collana: tl(
     {
@@ -315,7 +376,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Copper pipes' },
   ),
-  // sotto le finestre di ogni casa (rollApartment ne tira due, il client ne mostra quanti ci stanno): ghisa da
+  // sotto le finestre di ogni casa (rollApartment ne tira uno o due, il client ne mostra quanti ci stanno): ghisa da
   // rottamaio, pesante, solo a braccia [proposta]
   termosifone: tl(
     {
@@ -416,7 +477,7 @@ const SECRET_CHANCE: Record<SecretKind, readonly [number, number]> = {
 };
 const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
   cassaforte: ['collana', 'collana', 'anello', 'banconote'],
-  baule: ['pelliccia', 'cognac', 'vodka', 'macchinaFoto', 'calzino', 'icona'],
+  baule: ['pelliccia', 'cognac', 'vodka', 'macchinaFoto', 'calzino', 'icona', 'medaglie'],
   vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli'],
   tubi: ['rame'],
 };
@@ -515,8 +576,11 @@ const ARMED_PER_RANK = 0.1;
  * fino a 7 case (×5,2)
  */
 const ARMED_PER_FEAR = 0.6;
-/** termosifoni per casa, al massimo (quanti posti sotto le finestre ci sono lo sa la pianta) */
-const RADIATORS = 2;
+/**
+ * termosifoni per casa: due in metà delle case, uno nelle altre, uno e mezzo in media [proposta di XVII, 16 dicembre]
+ * (quanti posti sotto le finestre ci sono lo sa la pianta: il client mette solo quelli che ci stanno)
+ */
+const RADIATORS = [1, 2] as const;
 
 /**
  * Il seme della notte: cambia ogni notte e porta con sé il grado della banda (0..7) e la paura (0..7, le case coi
@@ -602,8 +666,10 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
       spot: i,
       drawer: Math.floor(rd() * 1000),
     });
-  // i termosifoni sotto le finestre: due per casa, sempre (il client mette solo quelli che ci stanno)
-  for (let i = 0; i < RADIATORS; i++)
+  // i termosifoni sotto le finestre: uno o due per casa, con un generatore suo, così il resto della casa resta com'era
+  const rt = mulberry32(hashSeed(citySeed, `${aptId}/termosifoni`));
+  const radiators = RADIATORS[rt() < 0.5 ? 0 : 1];
+  for (let i = 0; i < radiators; i++)
     items.push({ id: `${aptId}:${items.length}`, kind: 'termosifone', spot: i });
   // l'abitante armato: un generatore suo, così il resto della casa resta com'era
   const ra = mulberry32(hashSeed(citySeed, `${aptId}/arma`));

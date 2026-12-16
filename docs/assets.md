@@ -373,6 +373,10 @@ Le armi degli abitanti armati, `bottino-pistolaVecchia` e `bottino-fucileCaccia`
 mano all'abitante (`npc/residents.ts`) e a terra quando gli cadono.
 Bottiglia di vodka, `bottino-vodka`: alta come il cognac (29 cm), vetro chiaro, tappo rosso, etichetta bianca senza
 marchi. Il vetro è plastilina chiara e non lo strato `glass`, che stampato in casa verrebbe scuro. 🆕
+Cinque oggetti nuovi, in Blender (`blender/bottino/bottino2.py`, davanti +z come gli altri): macchina da scrivere verde
+col foglio scritto a metà (`bottino-macchinaScrivere`), ferro da stiro rosso col filo (`bottino-ferroStiro`, punta
+verso +x), mangianastri doppio con l'antenna (`bottino-mangianastri`), scatola di medaglie aperta col velluto
+(`bottino-medaglie`), fisarmonica in piedi con la tastiera e i bottoni dei bassi (`bottino-fisarmonica`). 🆕
 
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 

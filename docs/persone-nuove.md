@@ -90,6 +90,10 @@ telefono ad almeno 3 m dalla porta, mobili al muro). `planOf` deve usarle tutte.
 - **Meno termosifoni:** oggi ogni casa ne ha sempre due (`RADIATORS` in `rollApartment`). Un po' meno [proposta]: in
   media uno e mezzo per casa (due in metà delle case, uno nell'altra metà), tirato col seme come il resto.
 
+**Fatto** (ramo `bottino-nuovo`): macchina da scrivere (120 lei), ferro da stiro (30, si trova anche nelle case
+povere), mangianastri doppio (150), scatola di medaglie (170, rara; anche nel baule), fisarmonica (210, rara, nove
+caselle). Termosifoni: uno o due per casa col seme, 1,48 in media su 4000 case.
+
 ### 5. Il bottino dove ha senso, e messo bene (ramo `bottino-stanze`)
 
 Oggi `rollApartment` dà a ogni oggetto un numero (`spot`) e il client lo mette in un posto qualsiasi della casa: così
