@@ -3,6 +3,8 @@ import {
   DEALER_STOCK,
   BOOST_IDS,
   BOOSTS,
+  hasBoost,
+  type BoostId,
   ROLE_INFO,
   L,
   RANKS,
@@ -80,10 +82,10 @@ export class ArmsShop {
     // le armi (dell'Armato) e i potenziamenti dei ruoli (Phil, 16 dicembre): ognuno li compra solo il suo ruolo
     const stock = [
       ...DEALER_STOCK.map((id) => ({ id: id as string, role: 'armato' as Role })),
-      ...BOOST_IDS.map((b) => ({ id: `boost:${b}`, role: BOOSTS[b].role })),
+      ...BOOST_IDS.map((b) => ({ id: `boost:${b}`, role: BOOSTS[b].role, needs: BOOSTS[b].needs })),
     ];
     const cards = stock
-      .map(({ id, role: who }) => {
+      .map(({ id, role: who, needs }: { id: string; role: Role; needs?: BoostId }) => {
         const o = offerOf(gear, id)!;
         const locked = rank < o.rank;
         // le armi comprate restano tue: quale portare si sceglie all'armadio (Phil, 16 dicembre)
@@ -91,9 +93,11 @@ export class ArmsShop {
           ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS')}</button>`
           : role !== who
             ? `<i class="lock">${L(`SOLO ${ROLE_INFO[who].name.toUpperCase()}`, `${ROLE_INFO[who].name.toUpperCase()} ONLY`)}</i>`
-            : locked
-              ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
-              : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
+            : needs && !hasBoost(gear, needs)
+              ? `<i class="lock">${L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`)}</i>`
+              : locked
+                ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
+                : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
         return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
       })
       .join('');
