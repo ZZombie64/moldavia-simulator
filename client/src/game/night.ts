@@ -11,7 +11,9 @@ import {
   bodyKey,
   bodyOfKey,
   STUN_MS,
-  LIFT_COOLDOWN_MS,
+  liftRestMs,
+  picker,
+  gunPace,
   TOOL_IDS,
   toolSlots,
   weaponOf,
@@ -47,6 +49,7 @@ import {
   tl,
   type Txt,
   type GangState,
+  type Gear,
   type LobbyState,
   type PlayerState,
   type Role,
@@ -120,11 +123,12 @@ import { fromPad } from '../ui/gamepad';
 const $ = (id: string) => document.getElementById(id)!;
 
 /** Secondi per scassinare una serratura (livello 0, 1, 2) secondo il ruolo. */
-function lockTime(lock: number, role: Role | null, picks: number, crowbar: boolean) {
+function lockTime(lock: number, role: Role | null, picks: number, crowbar: boolean, gear: Gear) {
   const base = [0.5, 4, 9][lock] ?? 4;
+  // lo Scassinatore è veloce come una volta solo con gli attrezzi dell'esercito (Prigozhin, Phil 16 dicembre)
   const roleMul =
     role === 'scassinatore'
-      ? 0.45
+      ? picker(gear).lock
       : role === 'forte'
         ? lock === 2
           ? 0.55
@@ -542,6 +546,8 @@ export function createNight(d: NightDeps) {
     selfId: net.selfId,
     strong: role === 'forte' && !isDay,
     thrower: isStrong,
+    // gli steroidi di Prigozhin (Phil, 16 dicembre): 30 s invece di 60
+    restMs: () => liftRestMs(gearOf(net.lobby.gang, net.selfId)),
     send: net.send,
     cribs: d.cribs,
     residents,
@@ -822,12 +828,17 @@ export function createNight(d: NightDeps) {
       return {
         key: 'R',
         name: lift.held ? L('IN BRACCIO', 'HOLDING') : L('SOLLEVA', 'LIFT'),
-        left: (lift.wait * 1000) / LIFT_COOLDOWN_MS,
+        left: (lift.wait * 1000) / liftRestMs(gearOf(net.lobby.gang, net.selfId)),
         secs: lift.wait,
       };
     const secs = Math.max(0, readyAt - performance.now()) / 1000;
     if (view.weapon === 'fucile' && reloading && secs > 0)
-      return { key: '', name: L('RICARICA', 'RELOAD'), left: secs / WEAPONS.fucile.reload, secs };
+      return {
+        key: '',
+        name: L('RICARICA', 'RELOAD'),
+        left: secs / (WEAPONS.fucile.reload * gunPace(gearOf(net.lobby.gang, net.selfId))),
+        secs,
+      };
     return null;
   };
 
@@ -1446,15 +1457,17 @@ export function createNight(d: NightDeps) {
     }
     ammo[w]--;
     reloading = false;
-    readyAt = now + (w === 'fucile' ? 350 : 220);
+    // col grilletto limato di Prigozhin, metà tempo fra un colpo e l'altro e per ricaricare (Phil, 16 dicembre)
+    const pace = gunPace(gearOf(net.lobby.gang, net.selfId));
+    readyAt = now + (w === 'fucile' ? 350 : 220) * pace;
     if (w === 'fucile' && --barrels <= 0) {
       // due canne, poi si apre la bascula e si ricarica
       barrels = Math.min(WEAPONS.fucile.clip, ammo.fucile);
       if (barrels) {
-        readyAt = now + WEAPONS.fucile.reload * 1000;
+        readyAt = now + WEAPONS.fucile.reload * 1000 * pace;
         reloading = true;
         sfx.reload();
-        view.reload(WEAPONS.fucile.reload);
+        view.reload(WEAPONS.fucile.reload * pace);
         shellsIn = 0.22;
       }
     }
@@ -2325,9 +2338,14 @@ export function createNight(d: NightDeps) {
             toast(L('Fred spinge la porta. Era aperta.', 'Fred pushes the door. It was open.'));
             return 0.3;
           }
-          return lockTime(f.apt.lock, role, lv('grimaldelli'), gear.equip.includes('piede'));
+          return lockTime(f.apt.lock, role, lv('grimaldelli'), gear.equip.includes('piede'), gear);
         },
-        noise: role === 'scassinatore' ? 1.2 : role === 'forte' && f.apt.lock === 2 ? 9 : 3.5,
+        noise:
+          role === 'scassinatore'
+            ? picker(gear).noise
+            : role === 'forte' && f.apt.lock === 2
+              ? 9
+              : 3.5,
         why: 'porta',
         done: () => net.send({ t: 'open', door: f.apt.id }),
       };
@@ -2360,7 +2378,7 @@ export function createNight(d: NightDeps) {
       // a mano, chiunque: poco tempo e poco rumore (ma il cassetto che stride si sente)
       return {
         key: `${f.apt}:m${f.n}`,
-        time: () => (role === 'scassinatore' ? 0.9 : 1.4),
+        time: () => (role === 'scassinatore' ? picker(gear).drawer : 1.4),
         noise: 0.7,
         why: 'cassetti',
         done: () => net.send({ t: 'rummage', apt: f.apt, n: f.n }),
@@ -2371,7 +2389,7 @@ export function createNight(d: NightDeps) {
       return {
         key: `${f.apt}:${f.n}`,
         // coi biscotti dello Sputnik si fa prima
-        time: () => (slow * (role === 'scassinatore' ? 0.7 : 1)) / perks.disarm,
+        time: () => (slow * (role === 'scassinatore' ? picker(gear).disarm : 1)) / perks.disarm,
         noise: 0.3,
         why: 'disarmo',
         done: () => net.send({ t: 'disarm', apt: f.apt, n: f.n }),
