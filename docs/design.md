@@ -537,8 +537,10 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   sola, non due fra cui scegliere. All'inizio la pistola a piombini, gratis (Davide, 16 dicembre; prima la pistola); l'arma
   comprata da Prigozhin prende il suo posto: la rivoltella (250 lei, 5 colpi; prima una pistola da 4), la doppietta, o di
   nuovo i piombini (100 lei). All'armadio, scheda ARMI, si vede quale porti.
+  **Cambiato da Phil, 16 dicembre** [deciso]: le armi comprate restano tue e all'armadio, scheda ARMI, si sceglie quale
+  portare fra tutte quelle che hai. Si parte con la pistola a piombini, che ce l'hanno tutti e non si vende più.
 - **Pistola a piombini** [proposta] (Davide, 16 dicembre): l'arma di base dell'Armato, gratis; da Prigozhin si ricompra a 100
-  lei. 10 piombini (Davide, 16 dicembre; prima 30), fa solo «pof»: il 30% del rumore di prima, e nessun «ha sparato» a schermo. Uccide solo i cani, che vanno giù in ragdoll e non si rialzano.
+  lei. 4 piombini (Phil, 16 dicembre; prima 10, e prima ancora 30), fa solo «pof»: +6 di allarme a colpo (Phil, 16 dicembre: un po' di più; prima 0,9), e nessun «ha sparato» a schermo. Uccide solo i cani, che vanno giù in ragdoll e non si rialzano.
   Le persone colpite urlano e non si fanno niente; agli agenti non fa niente. Puntata, la gente alza le mani come con una
   vera; chi ti vede sparare (o è colpito) capisce che è finta e fa come se non fossi armato: va al telefono, ti insegue.
   I bambini (anche nella culla) vanno giù in ragdoll, smettono di piangere e tornano a dormire fino a domani: niente sangue, non muoiono (Davide, 16 dicembre). Così servono a far tacere chi piange.
