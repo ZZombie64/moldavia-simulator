@@ -35,8 +35,8 @@ Fatti i primi sei. Adesso tocca alla città: vedi «Prossimo: la città» qui so
 
 ## Prossimo: la città [chiesto da Phil, 15 dicembre]
 
-Due lavori, in quest'ordine, un ramo e una pull request ciascuno. Il primo è piccolo, il secondo è grosso: si può
-spezzare in più pull request (una per palazzo va benissimo).
+Un lavoro piccolo, un ramo e una pull request. (La proposta dei «palazzi con un carattere» è stata bocciata da Phil
+il 16 dicembre.)
 
 ### 1. Mettere in città i cinque modelli nuovi (ramo `citta-arredo-nuovo`)
 
@@ -59,54 +59,75 @@ Regole: posizioni scritte nel codice o tirate col seme della città (mai `Math.r
 `city.heightAt(x, z)`; non sulle stradine e non davanti ai portoni. Si guarda di giorno e di notte, e si lancia
 `npm run pianta-citta`.
 
-### 2. Palazzi da rubare tutti diversi (ramo `palazzi-diversi`) [deciso da Phil che vanno rifatti; come: proposta]
+## Poi: palazzo 19, case nuove, bottino sensato, pezzi della scocca [chiesto da Phil, 16 dicembre]
 
-**Il problema, visto nel codice.** I sei palazzi che si aprono (3, 4, 5, 10, 16, 19; ogni notte 3 a caso, e il
-sorteggio è giusto: in 160 notti simulate escono tutti più o meno uguale) sono lo stesso palazzo:
+Dopo «la città». Un ramo e una pull request per punto, in quest'ordine. Prima di ogni punto leggi le ultime voci di
+`docs/diario/` e, se tocchi piante o arredo, alla fine `npm run piante` deve dire «tutto a posto».
 
-- **dentro ci sono le stesse case:** `planOf` in `world/apartments/apartmentPlans.ts` dà a ogni palazzo di cinque
-  piani tutte e dieci le piante, solo in un altro ordine. Chi ha fatto tre palazzi ha visto tutte le case;
-- **stessa forma:** tutti profondi 12 m, una scala sola percorribile, due case per pianerottolo, la stessa tromba
-  delle scale (`world/city/stairwell.ts`);
-- **stessa gente e stessa roba:** `rollApartment` in `shared/src/items.ts` tira bottino e abitanti con gli stessi
-  pesi dappertutto. In casa ci sono solo nonna, nonno e ubriaco, in ogni palazzo;
-- **fuori:** quattro stili di facciata per sei palazzi, e due sono ripetuti.
+### 1. Palazzo 19 rifatto: scala a chiocciola con l'ascensore sovietico in mezzo (ramo `palazzo-19`)
 
-**L'idea: ogni palazzo ha un carattere**, che si vede da fuori, sulle scale e in casa, e cambia cosa conviene.
-Scegliere dove andare stanotte diventa una scelta, non un tiro di dadi. Sei caratteri, uno per palazzo [proposta]:
+Il 19 è `a13` in `world/city/plan.ts` (mosaico, 9 piani, uno dei sei che si aprono). Oggi ha la stessa tromba delle
+scale degli altri (`world/city/stairwell.ts`).
 
-| Palazzo                      | Carattere                      | Case (piante)                                                                                                  | Chi c'è e cosa c'è                                                                                            | Fuori                                                            | Sulle scale                                                                               |
-| ---------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 5 (`a9`, mattoni, 5 piani)   | **dei funzionari**             | grandi: classica, trilocale, famiglia, più una nuova da quattro stanze                                         | ricche due su cinque, poca gente sveglia; porte blindate e cassaforte più spesso                              | portone di legno, aiuole curate, una berlina nera lucida davanti | la portinaia nel gabbiotto al piano terra: si passa zitti o si chiama la milizia          |
-| 16 (`a12`, mattoni, 5 piani) | **dei pensionati**             | accumulatore, monolocale, kommunalka                                                                           | quasi tutti in casa e col sonno leggero; roba vecchia (samovar, icone, pellicce, cristalli), poca elettronica | panchine con le nonne di giorno, gatti, vasi sui davanzali       | buie: metà delle lampadine bruciate                                                       |
-| 10 (`a8`, pannelli, 9 piani) | **dormitorio operaio**         | una pianta nuova: corridoio lungo con quattro stanzette per piano invece di due case, cucina e docce in comune | tante stanze con poca roba ciascuna; gente che lavora di notte e rientra (porte che si aprono)                | biancheria stesa, biciclette legate alla ringhiera               | l'ascensore rotto col cartello, scritte sui muri                                          |
-| 19 (`a13`, mosaico, 9 piani) | **dei nuovi ricchi**           | officina, trilocale                                                                                            | elettronica (videoregistratori, televisori, telefonini), grate alle finestre, abitanti armati più spesso      | parabola, macchina straniera, grate al piano terra               | portone col citofono e il codice: lo apre lo Scassinatore, o si aspetta che esca qualcuno |
-| 4 (`a0`, mosaico, 5 piani)   | **delle famiglie**             | famiglia, classica, corridoio, trenino                                                                         | roba media, tante case con qualcuno dentro; i bambini                                                         | passeggini, giocattoli in cortile, altalena                      | carrozzine e biciclette sul pianerottolo: se le urti fanno rumore                         |
-| 3 (`a1`, fasce, 5 piani)     | **mezzo vuoto**, lavori a metà | una pianta nuova: casa vuota o col cantiere dentro; poche case abitate                                         | si entra facile e c'è poca roba, ma ci dormono abusivi e ubriachi; ogni tanto un colpo grosso dimenticato     | impalcatura, finestre col nylon o murate                         | calcinacci per terra che scricchiolano sotto i piedi                                      |
+- **La scala:** una chiocciola che gira attorno al vano dell'ascensore, dal piano terra all'ultimo piano, con i
+  pianerottoli davanti alle porte delle case. Ci si deve salire e scendere camminando e correndo senza incastrarsi
+  (anche col bottino pesante e trascinando un corpo), e la milizia deve saperla percorrere (`world/` navigazione).
+- **L'ascensore:** cabina sovietica stretta (due persone, porte a battente esterne e porta a soffietto della cabina,
+  pulsantiera di bachelite, luce gialla, lamiera graffiata), nel vano in mezzo alla chiocciola, con la rete metallica
+  attorno così si vede salire. Modelli in Blender (`blender/ascensore/`).
+- **Funziona davvero:** si chiama dal pianerottolo, si entra, si sceglie il piano, sale e scende piano piano con chi
+  c'è dentro (giocatori, oggetti trasportati). **Lo decide il server** (a che piano è, porte aperte o chiuse, chi è
+  dentro): tutti devono vederlo uguale. Messaggi nuovi in `shared/src/index.ts`, e la logica in `game.ts`/`room.ts`
+  del server (niente `fs`, va anche su Cloudflare).
+- **Fa rumore:** porte che sbattono e motore che ronza si sentono sulle scale; la milizia e chi è sveglio li sentono
+  come gli altri rumori. È più veloce delle scale ma si fa notare [proposta].
+- Si prova con due schede: uno chiama l'ascensore, l'altro lo vede arrivare.
 
-Come farlo, a pezzi:
+### 2. Dieci mobili nuovi (ramo `mobili-nuovi`)
 
-1. **Il carattere scritto nei dati:** un campo `carattere` per i sei palazzi `apribile` in `world/city/pianta.json`,
-   e la tabella dei caratteri in `shared/` (lo devono sapere sia il client sia il server, che decide il bottino).
-2. **Piante:** `planOf` sceglie solo fra le piante del carattere del palazzo; perché nello stesso palazzo non si
-   ripeta la stessa casa uguale, a un piano sì e a uno no si usa la pianta specchiata. Servono tre piante nuove (da
-   quattro stanze, dormitorio, mezza vuota): si disegnano come le altre in `apartmentPlans2.ts`, e poi
-   `npm run piante` deve dire «tutto a posto». Tenere il giro di chi non dorme e il telefono a 3 m dalla porta.
-3. **Bottino e abitanti:** `rollApartment` riceve il carattere e cambia i pesi (quanti ricchi, che roba, chi è in
-   casa, quante trappole). **Su tutta la città la media resta quella di oggi** (uno su cinque ricco), così
-   l'economia non cambia: cambia solo dove si trova cosa. Tutto deterministico, niente `Math.random`. Abitanti nuovi
-   oltre a nonna, nonno e ubriaco (l'operaio, la famiglia, l'abusivo) prendono i pupazzi già fatti in Blender
-   (`blender/persona/`). Gli abitanti armati e i bambini sono lavoro di Davide: se ne cambi quanti ce ne sono,
-   chiedi a lui.
-4. **Scale e ingresso:** un pezzo diverso per carattere (portinaia, buio, ascensore rotto, citofono, carrozzine,
-   calcinacci), nella tromba delle scale. Modelli nuovi in Blender: gabbiotto della portinaia, ascensore col
-   cartello, citofono, carrozzina, calcinacci, impalcatura, grate, parabola.
-5. **Fuori:** i quattro stili di facciata restano; si aggiunge quello che dice il carattere (la tabella sopra).
-6. **Sulla mappa e sulla lavagna** accanto al numero c'è il carattere: «palazzo 5 · funzionari». Così di giorno si
-   decide dove andare.
+In Blender, come gli altri (`docs/assets.md`, «Modelli fatti in Blender»), in `catalog/casa/`. Dieci a scelta tua fra
+quelli che mancano in una casa di Chișinău del 1996, per esempio: parete attrezzata col vetro, divano letto,
+poltrona, macchina da cucire a pedale, frigorifero piccolo da cucina, lavatrice a vasca, scaffale coi barattoli,
+specchiera dell'ingresso, culla, scrivania del bambino, stendino, stufa a legna. Scrivi qui quali fai. Al muro come
+tutti (regola «Mobili al muro» in `docs/design.md`); quelli che si frugano con le varianti `chiuso`/`aperto`.
 
-Da chiedere a Phil prima di cominciare: se i caratteri vanno bene così, e se i palazzi che si aprono restano sei
-(si potrebbe aprirne di più, prendendoli fra i chiusi, ma ogni palazzo nuovo va costruito anche dentro).
+### 3. Dieci piante nuove e quelle vecchie rimesse a posto (ramo `piante-nuove`)
+
+Oggi ci sono dieci piante (`world/apartments/apartmentPlans.ts` e `apartmentPlans2.ts`). Se ne aggiungono altre dieci,
+diverse da quelle (stanze, giro, dove sta il telefono), arredate anche coi mobili nuovi. Poi si ripassano le dieci
+vecchie: dove ci sta meglio un mobile nuovo lo si mette. Regole delle piante in `docs/design.md` (giro di chi non dorme,
+telefono ad almeno 3 m dalla porta, mobili al muro). `planOf` deve usarle tutte. Alla fine `npm run piante`.
+
+### 4. Cinque oggetti nuovi da rubare, meno termosifoni (ramo `bottino-nuovo`)
+
+- **Cinque oggetti nuovi** in `shared/src/items.ts` (nome nelle due lingue, valore, peso, misura) e il modello in
+  Blender (`blender/bottino-<oggetto>/`, aggiunto a `BLENDER` in `catalog/oggetti/bottino.ts`). Li scegli tu, del
+  1996: per esempio una macchina da scrivere, un ferro da stiro, un mangianastri doppio, una scatola di medaglie, una
+  fisarmonica. Scrivi qui quali.
+- **Meno termosifoni:** oggi ogni casa ne ha sempre due (`RADIATORS` in `rollApartment`). Un po' meno [proposta]: in
+  media uno e mezzo per casa (due in metà delle case, uno nell'altra metà), tirato col seme come il resto.
+
+### 5. Il bottino dove ha senso, e messo bene (ramo `bottino-stanze`)
+
+Oggi `rollApartment` dà a ogni oggetto un numero (`spot`) e il client lo mette in un posto qualsiasi della casa: così
+si trovano cetriolini in bagno o il televisore in corridoio.
+
+- **Ogni oggetto ha le sue stanze:** in `shared/src/items.ts` una lista di stanze dove può stare (cetriolini e vodka in
+  cucina o in dispensa, il televisore in soggiorno o in camera, l'icona in camera o nell'angolo del soggiorno, il
+  trapano nello sgabuzzino o nell'officina, l'anello nel comodino, i soldi nascosti dove si nascondono). Il client
+  sceglie il posto solo fra quelli delle stanze giuste; se nella pianta non ce n'è, l'oggetto va nella stanza più
+  vicina che ha senso, mai a caso.
+- **Messo bene:** appoggiato sul mobile o a terra, mai dentro un mobile o sospeso, mai davanti a una porta, raggiungibile.
+  `npm run piante` lo deve controllare per tutte le case, come fa coi mobili.
+- Sempre deterministico (stesso seme, stessa casa per tutti), niente `Math.random`.
+
+### 6. Paraurti e minigonne della berlina rifatti sulla scocca (ramo `scocca-pezzi`)
+
+I paraurti e le minigonne dell'officina (`pezzo-scocca`, varianti `paraurti` e `minigonne`, in `blender/pezzo-scocca/`)
+non seguono bene la forma della berlina (`blender/berlina/`). Vanno rifatti partendo dalla scocca vera: stessa curva
+dei fianchi e del muso, attaccati senza spazi né pezzi che entrano dentro, coi passaruota giusti. Si guardano in
+officina su tutti i colori della carrozzeria e con le altre parti montate (spoiler, presa d'aria), anche sulla berlina
+scassata.
 
 ## Da fare
 
