@@ -265,7 +265,9 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano; si chiamava «Nessuno al terzo piano»): un rock malinconico originale col sapore di fine
   anni Ottanta, strumentale, 2 minuti e 40 [proposta]; e «Gruppa Krovi» 8-bit, una cover chiptune della canzone dei
   Kino, un file vero senza i primi 8 secondi, che gira in tondo sull'orologio di tutti [richiesta di Davide, 16
-  dicembre; la canzone è protetta da diritto d'autore: da decidere con Phil prima del merge]),
+  dicembre; la canzone è protetta da diritto d'autore: da decidere con Phil prima del merge]; e «Chișinău 96'», la
+  stazione 7: un altro file vero, la canzone «Chișinău, 1996», nella versione nuova, che gira in tondo come la 6
+  [proposta, chiesta da XVII il 16 dicembre]),
   suoni sintetizzati e gracchianti, la lucina sul cruscotto; si sente anche da fuori, nello spazio.
 - **Specchietti veri:** retrovisore interno e i due laterali mostrano davvero cosa c'è dietro
   (uno aggiornato per fotogramma, solo per chi è seduto).
