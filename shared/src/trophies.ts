@@ -330,13 +330,13 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi3: it('Moldovan Dream', 'Porta a casa 10000 lei in una notte'),
     acquario: it('Something Fishy', 'Spacca un acquario in una casa'),
     primoColpo: it('Primo colpo', 'La prima notte che si porta a casa qualcosa'),
-    pieno: it('Pieno come un uovo', 'Tutti e cinque nella berlina insieme'),
+    pieno: it('Pieno come un uovo', 'Tutti e quattro i posti della berlina pieni'),
     nessunoVisto: it(
       'Nessuno ha visto niente',
       'Chiudi una notte con almeno 500 lei senza che l’allarme arrivi a metà',
     ),
     mixtape: it('Mixtape di quartiere', 'Metti una cassetta vostra nell’autoradio'),
-    termosifone: it('Termosifone in spalla', 'Ruba un termosifone (quando ci saranno)'),
+    termosifone: it('Termosifone in spalla', 'Stacca un termosifone dal muro e portalo via'),
     cliente: it('Cliente affezionato', 'Vendi 50 oggetti allo Zio Tolea (in tutto)'),
     cookies: it('Gimme some damn cookies', 'Compra i biscotti allo Sputnik'),
     phone: it('Pick up the phone baby', 'Ruba un telefonino a mattone'),
@@ -364,13 +364,13 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi3: it('Moldovan Dream', 'Bring home 10000 lei in one night'),
     acquario: it('Something Fishy', 'Smash an aquarium in a flat'),
     primoColpo: it('First Job', 'The first night you bring something home'),
-    pieno: it('Packed Like Sardines', 'All five in the sedan at once'),
+    pieno: it('Packed Like Sardines', 'All four seats of the sedan taken'),
     nessunoVisto: it(
       'Nobody Saw a Thing',
       'End a night with at least 500 lei and the alarm never past half',
     ),
     mixtape: it('Neighbourhood Mixtape', 'Put one of your own tapes in the car radio'),
-    termosifone: it('Radiator on the Shoulder', 'Steal a radiator (once there are some)'),
+    termosifone: it('Radiator on the Shoulder', 'Unbolt a radiator from the wall and take it'),
     cliente: it('Loyal Customer', 'Sell 50 items to Uncle Tolea (in total)'),
     cookies: it('Gimme some damn cookies', 'Buy the cookies at the Sputnik'),
     phone: it('Pick up the phone baby', 'Steal a brick phone'),
@@ -388,7 +388,6 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
         return txt[id].desc;
       },
       icon: ICONS[id],
-      soon: id === 'termosifone' || undefined,
     };
   return out;
 })();
