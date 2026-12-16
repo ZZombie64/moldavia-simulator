@@ -424,6 +424,8 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   frecce per berretto/coppola/colbacco/niente, 6 giacche (la prima è del colore del ruolo), 4 pantaloni, 3 scarpe,
   accessorio (baffoni, occhiali da sole, catena d'oro, sigaretta). Salvato nei dati della banda per giocatore.
   Cappelli nuovi (16 dicembre, chiesti da Phil): basco e cappello da pescatore. [proposta] prezzi 70 e 50 lei.
+  Bandana stampata a pois (era «Bandana») e bandana con la bandiera moldava. [proposta] prezzo 60 lei. Il cappello si
+  manda dentro `n` come cifra delle unità (`hat % 10`): la bandiera moldava è l'indice 9, l'ultimo posto libero.
 - **Pistola:** Q la tira fuori, clic spara. 4 colpi a notte (li conta il server). Quanto pesa uno
   sparo, chi si rialza e cosa si vede: «Più difficile, più bello». Se l'agente è sulla traiettoria va a terra
   (ragdoll, come investito: nessuno muore).
