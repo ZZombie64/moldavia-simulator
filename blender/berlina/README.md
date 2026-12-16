@@ -16,6 +16,10 @@ esporta la selezione (glTF Binary, +Y Up, colori dei vertici «Active», senza m
 | `marmitta-<variante>-radice`     | `blender/marmitta/marmitta-<variante>.glb` (serie, bucata, sportiva, doppia)             | `marmitta`                  |
 | `pezzo-scocca-<variante>-radice` | `blender/pezzo-scocca/pezzo-scocca-<variante>.glb` (spoiler, minigonne, paraurti, presa) | `pezzo-scocca`              |
 
+Paraurti e minigonne (`pezzo-scocca-paraurti`, `pezzo-scocca-minigonne`) si rifanno con `pezzi_scocca.py` (qui): col
+file aperto in Blender, `import pezzi_scocca; pezzi_scocca.run('<cartella blender>')` rifà le mesh sulle misure della
+scocca (scritte in cima allo script), esporta i due `.glb` e salva il file.
+
 Ruote, molle, braccetto e volante stanno nel file ma **non** si esportano: li usano anche le altre auto e restano in
 codice (`catalog/veicoli/veicoli.ts`).
 

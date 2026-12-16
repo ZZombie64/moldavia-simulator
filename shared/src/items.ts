@@ -565,6 +565,13 @@ export const DRAWER_FURNITURE = [
   // le mensole della cucina: il pensile sopra il lavello e la mensola delle spezie
   'pensile',
   'mensola-spezie',
+  // i mobili nuovi della lista di fred (blender/casa/mobili2.py)
+  'scrivania-bambino',
+  'specchiera-ingresso',
+  'mobile-bar',
+  'congelatore',
+  'banco-sgabuzzino',
+  'base-cucina',
 ] as const;
 export type DrawerFurniture = (typeof DRAWER_FURNITURE)[number];
 /** roba piccola da cassetto [proposta] */

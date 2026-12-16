@@ -28,3 +28,8 @@
   - In gioco (mock, di notte): il barattolo di cetriolini sul frigo in cucina, nella famiglia; si può prendere.
 - **Non provato:** le dieci piante nuove del ramo `piante-nuove`, che non è ancora in `main`. Quando si uniscono va
   rilanciato `npm run piante`, perché anche lì possono esserci posti affondati.
+- **Dopo:** `main` ha preso `piante-nuove` (#117), così la PR andava in conflitto su `famiglia` in
+  `apartmentPlans2.ts`. Ho tenuto la scrivania del bambino di #117 col suo posto per la roba. Coi controlli nuovi le
+  dieci piante nuove avevano 15 posti affondati nel piano dei mobili (in `ripostiglio` uno di 18 cm, gli altri 3–6
+  cm): li ho alzati in `apartmentPlans3.ts`. `npm run piante`: 76 case, 20 piante, tutto a posto; 1901 oggetti nella
+  stanza giusta e 113 in una vicina.

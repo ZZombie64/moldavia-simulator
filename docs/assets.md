@@ -133,6 +133,10 @@ spacca, lo disegna a parte `items/aquariums.ts`), `tavolo-tondo`, `ventilatore`,
 `stendino`, `asse-stiro`, `panca-cucina`, `scaffale-conserve`, `tavolino-telefono`, `cesto-panni`, `etajere` (questi cinque in Blender, `blender/casa/mobili.py`), `culla` (un bambino, dodici aspetti in `k.n`: nove di solito, da 9 a 11 quello nero, raro; -1 vuota: la disegna a parte `items/cribs.ts`), `neonato` (il
 bambino della culla fuori dalla culla, a pezzi per il ragdoll), `sedia-vestiti`, `mappamondo`, `scatoloni`, `portaombrelli`.
 
+I dieci mobili nuovi, 🆕 in Blender (`blender/casa/mobili2.py`): `divano-letto`, `letto-castello`, `box-bambino`,
+`scaffale-attrezzi` e, chiusi e aperti (si frugano), `scrivania-bambino`, `specchiera-ingresso`, `mobile-bar`,
+`congelatore`, `banco-sgabuzzino`, `base-cucina`.
+
 ## Appesi ai muri (`catalog/casa/appesi.ts`)
 
 Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specchio-parete`, `cucu`, `piatti-dipinti`,

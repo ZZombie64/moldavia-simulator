@@ -2,6 +2,7 @@ import type { RGB } from '../../render/clay';
 import { CITY_SEED, hashSeed, type RoomKind, type SecretKind } from '@game/shared';
 import type { AssetOpts } from '../../assets';
 import { famiglia, kommunalka, officina, trenino, trilocale } from './apartmentPlans2';
+import { PLANS3 } from './apartmentPlans3';
 
 // Le piante degli appartamenti. Coordinate locali: u = distanza dal muro della scala (0.25..6.75),
 // v verso il cortile (-5.75..5.75). La porta d'ingresso è sempre a u=0, v 4.55..5.45.
@@ -209,6 +210,7 @@ const corridoio: Plan = {
   phone: { at: [0.275, -2.2], face: 'u+' },
   furnish(d) {
     d.put('attaccapanni', 0.45, 3.9, 'u+', d.legno);
+    d.put('specchiera-ingresso', 0.44, 3.0, 'u+', d.legno);
     d.put('scarpiera', 0.42, 1.5, 'u+', d.legno);
     d.spot(0.42, 0.5, 1.5, 'surface', 'u+');
     d.put('cassettiera', 0.55, -4.45, 'u+', d.legno);
@@ -495,6 +497,8 @@ export const PLANS: Plan[] = [
   kommunalka,
   accumulatore,
   trenino,
+  // le dieci nuove della lista di fred
+  ...PLANS3,
 ];
 
 /**

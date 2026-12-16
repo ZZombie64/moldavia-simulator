@@ -74,12 +74,21 @@ poltrona, macchina da cucire a pedale, frigorifero piccolo da cucina, lavatrice 
 specchiera dell'ingresso, culla, scrivania del bambino, stendino, stufa a legna. Scrivi qui quali fai. Al muro come
 tutti (regola «Mobili al muro» in `docs/design.md`); quelli che si frugano con le varianti `chiuso`/`aperto`.
 
+**Fatto** (ramo `mobili-nuovi`, `blender/casa/mobili2.py`): divano letto, letto a castello, box del bambino, scaffale
+degli attrezzi, e da frugare scrivania del bambino, specchiera dell'ingresso, mobile bar, congelatore a pozzo, banco
+dello sgabuzzino, mobile basso della cucina. Per ora li mette il riempimento delle stanze (`furnish.ts`); nelle
+piante li mette il punto 3.
+
 ### 3. Dieci piante nuove e quelle vecchie rimesse a posto (ramo `piante-nuove`)
 
 Oggi ci sono dieci piante (`world/apartments/apartmentPlans.ts` e `apartmentPlans2.ts`). Se ne aggiungono altre dieci,
 diverse da quelle (stanze, giro, dove sta il telefono), arredate anche coi mobili nuovi. Poi si ripassano le dieci
 vecchie: dove ci sta meglio un mobile nuovo lo si mette. Regole delle piante in `docs/design.md` (giro di chi non dorme,
 telefono ad almeno 3 m dalla porta, mobili al muro). `planOf` deve usarle tutte. Alla fine `npm run piante`.
+
+**Fatto** (ramo `piante-nuove`, `apartmentPlans3.ts`): castello, ripostiglio, ingresso, cucinone, nonna, doppia,
+lungo, sartoria, studenti, centrale. Delle vecchie solo due avevano posto per un mobile nuovo (corridoio, famiglia):
+nelle altre i mobili nuovi li mette il riempimento delle stanze. `npm run piante`: 76 case, 20 piante, tutto a posto.
 
 ### 4. Cinque oggetti nuovi da rubare, meno termosifoni (ramo `bottino-nuovo`)
 
@@ -121,6 +130,10 @@ non seguono bene la forma della berlina (`blender/berlina/`). Vanno rifatti part
 dei fianchi e del muso, attaccati senza spazi né pezzi che entrano dentro, coi passaruota giusti. Si guardano in
 officina su tutti i colori della carrozzeria e con le altre parti montate (spoiler, presa d'aria), anche sulla berlina
 scassata.
+
+**Fatto** (ramo `scocca-pezzi`): `blender/berlina/pezzi_scocca.py`. Il labbro davanti gira attorno al muso con gli
+angoli tondi della scocca e ha le ali sui fianchi fino al passaruota; le minigonne vanno da un passaruota all'altro,
+4 cm fuori dal fianco, con la lamiera che rientra nel sottoporta. Sempre a 18 cm da terra.
 
 ## Da fare
 

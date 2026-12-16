@@ -280,9 +280,8 @@ export const famiglia: Plan = {
     // la cameretta dei due figli
     d.put('letto-singolo', 1.28, -1.49, 'u+', d.letto());
     d.put('letto-singolo', 1.28, -5.27, 'u+', d.letto());
-    d.put('scrivania', 0.6, -3.35, 'u+', d.legno);
-    d.spot(0.6, 0.82, -3.1, 'surface', 'u+');
-    d.put('sedia', 1.12, -3.35, 'u-', d.legno);
+    d.put('scrivania-bambino', 0.55, -3.35, 'u+', d.legno);
+    d.spot(0.5, 0.67, -3.35, 'surface', 'u+');
     d.spot(2.0, 0.02, -2.5, 'floor');
     // camera
     d.put('letto', 5.73, -2.2, 'u-', d.letto());
