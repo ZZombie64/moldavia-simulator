@@ -822,17 +822,18 @@ export class Room {
   // ---- corpi: chi muore, chi viene sollevato e lanciato dal Forte ----
 
   /**
-   * Un bambino già fuori (lanciato, posato, a terra) finito sotto la macchina o lanciato contro un muro: sparisce
-   * nel fumo rosso per tutti, come quelli investiti per strada (Davide, 16 dicembre). Lo dice chi guida, o chi
-   * l'ha lanciato.
+   * Un bambino già fuori (lanciato, posato, a terra) finito sotto la macchina, o lanciato a più di 5 m che ha
+   * sbattuto contro qualcosa: sparisce nel fumo rosso per tutti, come quelli investiti per strada (Davide, 16
+   * dicembre). Lo dice chi guida, o chi l'ha lanciato (con dove: vale anche per l'Homerun).
    */
-  kidMist(userId: string, key: unknown) {
+  kidMist(userId: string, key: unknown, pos?: unknown) {
     if (!this.clients.has(userId) || typeof key !== 'string' || !/^(bimbo|neonato):/.test(key))
       return;
     const b = this.world.bodies[key];
     if (!b || b.gone) return;
     if ([...this.clients.values()].some((c) => c.state.lift?.body === key)) return;
     if (this.car.seats[0] !== userId && this.authors.get(key) !== userId) return;
+    if (this.authors.get(key) === userId && isVec(pos)) this.kidHomerun(key, pos, userId);
     this.authors.delete(key);
     this.kidFrom.delete(key);
     this.setBody(key, { ...b, gone: true }, userId);
@@ -985,6 +986,18 @@ export class Room {
   }
 
   /** si è fermato. fall: quanto è caduto giù da un balcone (0 se no): da troppo in alto muore, sennò resta stordito STUN_MS da adesso */
+  /** Homerun: un bambino dal balcone (almeno 3 m più in alto) ad almeno 50 m in orizzontale */
+  private kidHomerun(key: string, pos: Vec3, userId: string) {
+    const { kind, id } = bodyOfKey(key);
+    const from = this.kidFrom.get(key);
+    this.kidFrom.delete(key);
+    if (from && from[1] - pos[1] >= 3 && Math.hypot(pos[0] - from[0], pos[2] - from[2]) >= 50) {
+      this.trophy('homerun', userId);
+      if (kind === 'neonato' && isRareLook(babyLook(id, this.world.lootSeed)))
+        this.trophy('homerunRaro', userId);
+    }
+  }
+
   landed(userId: string, key: string, pos: Vec3, fall: number) {
     if (
       typeof key !== 'string' ||
@@ -998,14 +1011,7 @@ export class Room {
     // un bambino non muore mai: da qualunque altezza resta solo stordito
     if (kind === 'bimbo' || kind === 'neonato') {
       fall = 0;
-      // Homerun: dal balcone (almeno 3 m più in alto) ad almeno 50 m in orizzontale
-      const from = this.kidFrom.get(key);
-      this.kidFrom.delete(key);
-      if (from && from[1] - pos[1] >= 3 && Math.hypot(pos[0] - from[0], pos[2] - from[2]) >= 50) {
-        this.trophy('homerun', userId);
-        if (kind === 'neonato' && isRareLook(babyLook(id, this.world.lootSeed)))
-          this.trophy('homerunRaro', userId);
-      }
+      this.kidHomerun(key, pos, userId);
     }
     // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
     if (kind === 'compagno')
