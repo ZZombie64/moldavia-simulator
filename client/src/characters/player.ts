@@ -228,6 +228,17 @@ export function createPlayer(
       pitch = newPitch;
       vy = 0;
     },
+    /** sposta il personaggio di tanto, senza girarlo: chi sta in piedi nell'ascensore sale con lui */
+    shift(dx: number, dy: number, dz: number) {
+      if (gone) return;
+      const p = body.translation();
+      const to = { x: p.x + dx, y: p.y + dy, z: p.z + dz };
+      body.setTranslation(to, true);
+      body.setNextKinematicTranslation(to);
+      // la capsula si sposta subito, non al prossimo passo della fisica: sennò il controller la vede indietro
+      world.propagateModifiedBodyPositionsToColliders();
+      feet.set(to.x, to.y - foot, to.z);
+    },
     /** rinculo: la videocamera salta in su (rad) e trema; un po' resta da riprendere a mano */
     recoil(up: number, tremble: number) {
       kick += up;

@@ -18,6 +18,7 @@ import { CORTILI } from './catalog/citta/cortili';
 import { ESTERNI } from './catalog/citta/esterni';
 import { GARAGE } from './catalog/citta/garage';
 import { NEGOZI } from './catalog/negozi/negozi';
+import { PALAZZO19 } from './catalog/citta/palazzo19';
 import { VESTITI } from './catalog/negozi/vestiti';
 import { FUMO } from './catalog/oggetti/fumo-rosso';
 import { TROFEI } from './catalog/oggetti/trofei';
@@ -40,6 +41,7 @@ export const ASSETS: AssetDef[] = [
   ...CORTILI,
   ...ESTERNI,
   ...CITTA,
+  ...PALAZZO19,
   ...NEGOZI,
   ...VESTITI,
   ...FUMO,

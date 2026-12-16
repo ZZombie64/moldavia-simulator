@@ -7,6 +7,7 @@ import type { ItemKind, ResidentKind, SecretKind, TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
+import type { ElevatorState } from './elevator';
 export * from './lang';
 export * from './rng';
 export * from './items';
@@ -17,6 +18,7 @@ export * from './clothesShop';
 export * from './armsDealer';
 export * from './carParts';
 export * from './trophies';
+export * from './elevator';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -171,6 +173,7 @@ export const NOISE_CAUSES = [
   'scotch',
   'tagliola',
   'cane',
+  'ascensore',
 ] as const;
 export type NoiseCause = (typeof NOISE_CAUSES)[number];
 export const isNoiseCause = (v: unknown): v is NoiseCause =>
@@ -713,6 +716,8 @@ export type ClientMessage =
   | { t: 'carCtl'; window?: number; radio?: number; trunk?: boolean; tape?: string }
   /** ponte, vernice, saracinesca, luce e radio del garage */
   | { t: 'garage'; action: GarageAction }
+  /** l'ascensore del palazzo 19: chiamato da un pianerottolo, o il piano scelto da dentro (0 = piano terra) */
+  | { t: 'elevator'; floor: number }
   /** vestiti nuovi dall'armadio del garage (solo di giorno) */
   | { t: 'outfit'; outfit: Outfit }
   /** colpo dell'Armato: da dove a dove (per il lampo, il botto) e chi ha preso */
@@ -742,6 +747,8 @@ export type ServerMessage =
   | { t: 'lobby'; lobby: LobbyState }
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string }
+  /** l'ascensore del palazzo 19 parte (o riapre le porte): lift.t sono i secondi già passati; by chi l'ha chiamato */
+  | { t: 'elevator'; elevator: ElevatorState; by?: string }
   | { t: 'item'; item: string; state: ItemState | null; by: string }
   /** un altro giocatore è caduto: ragdoll al suo posto per qualche secondo */
   | { t: 'fall'; id: string; pos: Vec3; yaw: number; push: Vec3 }

@@ -10,6 +10,7 @@ import {
   type LobbyState,
   type ServerMessage,
   type Vec3,
+  type ElevatorState,
   type WorldState,
 } from '@game/shared';
 import type { Weapon } from '@game/shared';
@@ -23,6 +24,8 @@ export interface Net {
   key: string;
   lobby: LobbyState;
   world: WorldState;
+  /** l'ascensore del palazzo 19: l'ultimo viaggio e quando è arrivato il messaggio (secondi, performance.now) */
+  elevator: { state: ElevatorState; at: number };
   send(msg: ClientMessage): void;
   sendMove(pos: Vec3, yaw: number, carry: ItemKind | null, held?: Held, look?: MoveLook): void;
   /** riceve ogni messaggio del server (dopo il benvenuto) */
@@ -81,6 +84,7 @@ export function connect(session: Session): Promise<Net> {
           key: msg.key,
           lobby: msg.lobby,
           world: msg.world,
+          elevator: { state: { from: 0, to: 0, t: 999 }, at: performance.now() / 1000 },
           send,
           sendMove(pos, yaw, carry, held, look) {
             const now = performance.now();
@@ -108,6 +112,9 @@ export function connect(session: Session): Promise<Net> {
           break;
         case 'world':
           net.world = msg.world;
+          break;
+        case 'elevator':
+          net.elevator = { state: msg.elevator, at: performance.now() / 1000 };
           break;
         case 'door':
           if (!net.world.openDoors.includes(msg.door)) net.world.openDoors.push(msg.door);

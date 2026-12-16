@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FLOOR_H } from './context';
 import type { City } from './city/city';
 import { DITCH } from './city/plan';
+import { SPIRAL_Z, spiralRise } from './city/stairwell';
 import type { Physics } from './physics';
 
 // Grafo di navigazione per gli agenti della milizia: fuori si va dritti, dentro i palazzi
@@ -35,7 +36,22 @@ export function createNav(city: City, phys: Physics) {
       const y = k * FLOOR_H;
       const land = add(s.x, y, Z(5.0));
       if (k === 0) link(door, land);
-      if (prevTop >= 0) link(prevTop, land);
+      if (s.spiral) {
+        // la chiocciola del palazzo 19: dal pianerottolo al pezzo piano davanti all'ascensore, poi un giro
+        const flat = add(s.x, y, Z(SPIRAL_Z + 1.0));
+        link(land, flat);
+        if (prevTop >= 0) link(prevTop, flat);
+        if (k < s.floors - 1) {
+          let prev = flat;
+          for (let i = 1; i <= 8; i++) {
+            const th = 0.45 + (i * (2 * Math.PI - 0.9)) / 9;
+            const p = add(s.x + Math.sin(th), y + spiralRise(th), Z(SPIRAL_Z + Math.cos(th)));
+            link(prev, p);
+            prev = p;
+          }
+          prevTop = prev;
+        }
+      } else if (prevTop >= 0) link(prevTop, land);
       for (const apt of city.apartments) {
         const d = apt.doorCenter;
         if (Math.abs(d.y - 1 - y) > 0.5 || Math.abs(d.x - s.x) > 3 || Math.abs(d.z - Z(5.0)) > 1)
@@ -53,7 +69,7 @@ export function createNav(city: City, phys: Physics) {
         }
         if (apt.loop) link(prev, first);
       }
-      if (k === s.floors - 1) break;
+      if (k === s.floors - 1 || s.spiral) continue;
       const a = add(s.x - 0.7, y, Z(4.0));
       const hA = add(s.x - 0.7, y + FLOOR_H / 2, Z(0.6));
       const hB = add(s.x + 0.7, y + FLOOR_H / 2, Z(0.6));

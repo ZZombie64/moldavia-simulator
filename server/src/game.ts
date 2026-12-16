@@ -164,6 +164,8 @@ export function handleConnection(ws: GameSocket) {
         return room.driveMoped(self.id, msg);
       case 'carCtl':
         return room.carCtl(self.id, msg);
+      case 'elevator':
+        return room.callElevator(self.id, msg.floor);
       case 'garage':
         return room.garageDo(self.id, msg.action);
       case 'lift':
