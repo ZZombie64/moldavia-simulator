@@ -678,9 +678,12 @@ export class Room {
     if (n >= w.ammo) return;
     this.shots.set(key, n + 1);
     this.alarm = Math.min(100, this.alarm + w.alarm);
-    this.shotUntil = Date.now() + SHOT_ECHO_MS;
-    this.lastNoise = from;
-    this.blame(userId, 'sparo', Math.max(BLAME_MIN, w.alarm));
+    // i piombini fanno solo «pof»: niente eco dello sparo e niente «X ha sparato» (Davide, 16 dicembre)
+    if (weapon !== 'piombini') {
+      this.shotUntil = Date.now() + SHOT_ECHO_MS;
+      this.lastNoise = from;
+      this.blame(userId, 'sparo', Math.max(BLAME_MIN, w.alarm));
+    }
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
     // a piombini si può colpire anche il bambino ancora nella culla (lo fa addormentare)
     const good = hits

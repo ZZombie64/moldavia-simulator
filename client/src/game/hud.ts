@@ -99,7 +99,9 @@ export function createHud() {
     $('b-limp').classList.toggle('on', s.limp);
     if (!s.gun) return;
     const { kind, loaded, spare, clip } = s.gun;
-    $('g-pistola').classList.toggle('on', kind !== 'fucile');
+    // la sagoma della pistola semiautomatica ora è quella dei piombini; la rivoltella ha la sua
+    $('g-pistola').classList.toggle('on', kind === 'piombini');
+    $('g-rivoltella').classList.toggle('on', kind === 'pistola');
     $('g-fucile').classList.toggle('on', kind === 'fucile');
     const shots = $('g-shots');
     shots.className = kind;

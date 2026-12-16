@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {
   L,
-  WEAPONS,
   GEAR_LEVELS,
   fullOutfit,
   OUTFIT,
@@ -157,17 +156,11 @@ export function createWardrobe(
       );
     },
     armi: () => {
-      // un'arma sola (Davide, 16 dicembre): la pistola gratis all'inizio, poi quella comprata da Prigozhin.
-      // Qui si vede quale porti; per cambiarla la si compra da lui, e la nuova prende il posto dell'altra
+      // un'arma sola (Davide, 16 dicembre): la pistola a piombini gratis all'inizio, poi quella comprata da
+      // Prigozhin. Qui si vede quale porti; per cambiarla la si compra da lui, e la nuova prende il posto dell'altra
       const now = weaponOf(gear());
       const o = offerOf(gear(), now)!;
-      const desc =
-        now === 'pistola'
-          ? L(
-              `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`,
-              `The Gunman’s: ${WEAPONS.pistola.ammo} rounds a night`,
-            )
-          : o.desc;
+      const desc = o.desc;
       return (
         `<p class="sub">${L('Se ne porta una sola: quella che hai.', 'You carry only one: the one you have.')}</p>` +
         card(o.name, desc, `<i class="have">${L('LA PORTI', 'CARRYING')}</i>`, 'on') +

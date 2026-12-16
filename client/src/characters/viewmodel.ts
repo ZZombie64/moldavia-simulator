@@ -47,11 +47,11 @@ export function createViewmodel(
     g.group.visible = false;
     gun.add(g.group);
   }
-  const slide = guns.pistola.tags['carrello']!;
+  // la rivoltella: il tamburo gira di un quinto a ogni colpo
+  const drum = guns.pistola.tags['tamburo']!;
   const hammer = guns.pistola.tags['cane']!;
   const trigger = guns.pistola.tags['grilletto']!;
   const tubes = guns.fucile.tags['canne']!;
-  const slideZ = slide.position.z;
   gun.position.set(0, 0.01, -0.04);
   gun.scale.setScalar(1.6);
   let weapon: Weapon | null = null;
@@ -59,8 +59,8 @@ export function createViewmodel(
   let kick = 0;
   /** appena sparato: questo passo si vede il rinculo pieno */
   let fresh = false;
-  /** caricatore vuoto: il carrello resta indietro */
-  let empty = false;
+  /** quante volte è girato il tamburo */
+  let turns = 0;
   /** ricarica della doppietta: quanto manca e quanto dura (s) */
   let reload = 0;
   let reloadFor = 1;
@@ -109,7 +109,7 @@ export function createViewmodel(
       phase += moving ? 1 : 0.15;
       if (fresh) kick = 1;
       else kick *= weapon === 'fucile' ? 0.62 : 0.42;
-      slide.position.z = slideZ + (fresh ? 0.046 : empty ? 0.038 : 0);
+      drum.rotation.z = THREE.MathUtils.lerp(drum.rotation.z, (turns * Math.PI * 2) / 5, 0.6);
       hammer.rotation.x = fresh ? 0.1 : 0.55;
       trigger.rotation.x = fresh ? -0.35 : 0;
       fresh = false;
@@ -197,10 +197,10 @@ export function createViewmodel(
     get weapon() {
       return weapon;
     },
-    /** colpo: rinculo (last: era l'ultimo, il carrello resta aperto) */
-    recoil(last = false) {
+    /** colpo: rinculo, e il tamburo della rivoltella gira */
+    recoil() {
       fresh = true;
-      empty = last;
+      if (weapon === 'pistola') turns++;
     },
     /** la doppietta si apre e si ricarica in tot secondi */
     reload(seconds: number) {

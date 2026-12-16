@@ -102,8 +102,16 @@ export const gearOf = (gang: { gear?: GangState['gear'] }, id: string): Gear => 
 });
 
 /** l'arma che l'Armato si porta stanotte: una sola, o la pistola o la doppietta */
+/**
+ * L'arma che porti: una sola. Di base la pistola a piombini, gratis (Davide, 16 dicembre); quella comprata da
+ * Prigozhin la sostituisce (arma). fucile: la doppietta comprata prima che ci fosse arma.
+ */
 export const weaponOf = (g: Gear): Weapon =>
-  g.arma === 'piombini' ? 'piombini' : g.fucile ? (g.arma ?? 'fucile') : 'pistola';
+  g.arma === 'pistola' || g.arma === 'fucile' || g.arma === 'piombini'
+    ? g.arma
+    : g.fucile
+      ? 'fucile'
+      : 'piombini';
 
 /** posti alla cintura */
 export const toolSlots = (g: Gear) => 2 + g.cintura;
@@ -178,25 +186,28 @@ export const SHOTGUN = tl(
 );
 
 /**
- * La pistola si vende da Prigozhin (Davide, 16 dicembre): è la stessa che l'Armato ha gratis. Arma ce n'è una sola:
- * la doppietta prende il posto della pistola e la pistola ricomprata prende il posto della doppietta.
+ * La rivoltella (id 'pistola') si vende da Prigozhin (Davide, 16 dicembre). Arma ce n'è una sola: quella che compri
+ * prende il posto di quella che hai (all'inizio la pistola a piombini, gratis).
  */
 export const PISTOL = tl(
   {
-    name: 'Pistola',
-    desc: 'Solo per l’Armato, al posto della doppietta: 4 colpi a notte',
-    price: 300,
+    name: 'Rivoltella',
+    desc: 'Solo per l’Armato, al posto dell’altra arma: 5 colpi a notte, ed è vera',
+    price: 250,
     rank: 0,
   },
-  { name: 'Pistol', desc: 'Gunman only, instead of the shotgun: 4 rounds a night' },
+  {
+    name: 'Revolver',
+    desc: 'Gunman only, instead of your other weapon: 5 rounds a night, and it’s real',
+  },
 );
 
-/** la pistola a piombini (Davide, 16 dicembre): si vende da Prigozhin e prende il posto dell'arma che hai */
+/** la pistola a piombini (Davide, 16 dicembre): l'arma di base dell'Armato, gratis; si ricompra da Prigozhin */
 export const BB_GUN = tl(
   {
     name: 'Pistola a piombini',
     desc: 'Solo per l’Armato, al posto dell’altra arma: uccide solo i cani, le persone urlano. Chi ti vede sparare capisce che è finta',
-    price: 150,
+    price: 100,
     rank: 0,
   },
   {
@@ -501,16 +512,16 @@ export const WEAPONS: Record<
 > = {
   pistola: tl(
     {
-      name: 'Pistola',
-      ammo: 4,
-      clip: 4,
+      name: 'Rivoltella',
+      ammo: 5,
+      clip: 5,
       reload: 0,
       range: 40,
       alarm: 26,
       push: 6,
       spread: 0,
     },
-    { name: 'Pistol' },
+    { name: 'Revolver' },
   ),
   // due canne, poi si ricarica; i pallini si aprono: da vicino prende tutto, da lontano niente
   fucile: tl(
@@ -534,7 +545,7 @@ export const WEAPONS: Record<
       clip: 10,
       reload: 0,
       range: 22,
-      alarm: 3,
+      alarm: 0.9,
       push: 1.5,
       spread: 0,
     },

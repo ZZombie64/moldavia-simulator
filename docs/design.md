@@ -534,10 +534,11 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Sigarette:** B ne accende o butta una. In macchina, coi finestrini chiusi, l'abitacolo si riempie di fumo fino a non vedere niente;
   basta abbassarne uno e in 3 secondi ci si vede, anche con la sigaretta accesa [deciso]. A metà, resta un po' di foschia.
 - **Una sola arma a notte** [deciso]: Q la tira fuori o la mette via. Cambiato da Davide il 16 dicembre: l'Armato ha un'arma
-  sola, non due fra cui scegliere. All'inizio la pistola, gratis; la doppietta comprata da Prigozhin prende il suo posto, e
-  la pistola ricomprata da lui (300 lei) prende il posto della doppietta. All'armadio, scheda ARMI, si vede quale porti.
-- **Pistola a piombini** [proposta] (Davide, 16 dicembre): la terza arma di Prigozhin (150 lei), al posto delle altre come
-  sempre. 10 piombini (Davide, 16 dicembre; prima 30), fa solo «pof» (quasi niente rumore). Uccide solo i cani, che vanno giù in ragdoll e non si rialzano.
+  sola, non due fra cui scegliere. All'inizio la pistola a piombini, gratis (Davide, 16 dicembre; prima la pistola); l'arma
+  comprata da Prigozhin prende il suo posto: la rivoltella (250 lei, 5 colpi; prima una pistola da 4), la doppietta, o di
+  nuovo i piombini (100 lei). All'armadio, scheda ARMI, si vede quale porti.
+- **Pistola a piombini** [proposta] (Davide, 16 dicembre): l'arma di base dell'Armato, gratis; da Prigozhin si ricompra a 100
+  lei. 10 piombini (Davide, 16 dicembre; prima 30), fa solo «pof»: il 30% del rumore di prima, e nessun «ha sparato» a schermo. Uccide solo i cani, che vanno giù in ragdoll e non si rialzano.
   Le persone colpite urlano e non si fanno niente; agli agenti non fa niente. Puntata, la gente alza le mani come con una
   vera; chi ti vede sparare (o è colpito) capisce che è finta e fa come se non fossi armato: va al telefono, ti insegue.
   I bambini (anche nella culla) vanno giù in ragdoll, smettono di piangere e tornano a dormire fino a domani: niente sangue, non muoiono (Davide, 16 dicembre). Così servono a far tacere chi piange.
