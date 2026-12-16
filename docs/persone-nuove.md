@@ -114,6 +114,27 @@ scassata.
 
 ## Da fare
 
+- [ ] **Il garage di Prigozhin, Prigozhin e le armi nuove, da rifare in Blender [chiesto da Davide, 16 dicembre]**:
+      oggi sono tutti fatti in codice. Stessi id, misure, varianti, etichette (tag) e punti (anchor), così il gioco
+      li prende da solo; si guardano in `/assets.html`.
+  - **Il garage aperto del vicino** (palazzo 12, a 60 m dal covo, sempre aperto di giorno; di notte la saracinesca è
+    giù): il guscio è fatto a scatole in `client/src/world/garage/open.ts`. L'arsenale è in
+    `client/src/assets/catalog/oggetti/arsenale.ts`: `scaffale-armi` (scaffale coi barattoli di zinco, fucili
+    coricati, pistole, caricatori, scatole di cartucce, elmetti), `rastrelliera-fucili` (sei fucili in piedi),
+    `fucile-militare`, `cassa-munizioni` (varianti `chiusa` e `aperta`), `bandiera-russa` (sul muro dietro di
+    lui). Roba dell'esercito sparita dai magazzini dopo il '91, consumata.
+  - **Yevgeny Prigozhin, il venditore d'armi** (`venditore-armi`, stesso file): anziano, pelato, robusto, con la felpa
+    marrone col cappuccio e i lacci. Sta in piedi davanti alle casse di munizioni e guarda chi entra. Va fatto con la
+    cura del pupazzo e dei pedoni (`blender/persona/`), davanti -z come le persone.
+  - **Le armi nuove dell'Armato**, in mano (canna verso -z, origine all'impugnatura, come oggi):
+    - `pistola`, che ora è una **rivoltella** a cinque colpi (`client/src/assets/catalog/oggetti/armi.ts`): tag
+      `tamburo` (gira attorno al suo punto, sull'asse della canna), `cane`, `grilletto`, ognuno col suo punto
+      dello stesso nome; punti `bocca` e `finestra`;
+    - `pistola-piombini` (`arsenale.ts`): pistola ad aria da poco, plastica nera, canna lunga e sottile, la
+      bomboletta di CO2 nel calcio col tappo d'ottone; punti `bocca` e `finestra`.
+  - Si provano in gioco: le armi in mano (Q) di giorno e di notte, Prigozhin col suo listino (E), il garage di giorno e
+    di notte.
+
 - [x] **Rifare i pedoni** (fatto, ramo `pedoni-blender`: `blender/persona/`): le persone per strada (passanti, chi aspetta alla fermata, chi siede sulle panchine) e chi
       sta in casa sveglio. Oggi è tutto `persona` (`catalog/persone/persone.ts`: nonna, nonno, uomo, donna, bimbo),
       fatto in codice. Vanno rifatti con la cura del pupazzo della banda.
