@@ -237,6 +237,10 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'mangianastri':
     case 'medaglie':
     case 'fisarmonica':
+    // la roba della cucina: blender/cucina/cucina.py
+    case 'caviale':
+    case 'tritacarne':
+    case 'pentolaPressione':
       return [];
   }
 }
@@ -275,6 +279,10 @@ const BLENDER = new Set<ItemKind>([
   'mangianastri',
   'medaglie',
   'fisarmonica',
+  // la cucina, da blender/cucina/cucina.py (Phil, 17 dicembre)
+  'caviale',
+  'tritacarne',
+  'pentolaPressione',
 ]);
 
 export const BOTTINO = defineAssets(

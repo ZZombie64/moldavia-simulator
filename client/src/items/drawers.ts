@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingOf, L, type DrawerFurniture } from '@game/shared';
+import { buildingOf, L, type DrawerFurniture, type ItemKind } from '@game/shared';
 import { stampAsset } from '../assets';
 import { clayDecal, clayMaterial } from '../render/clay';
 import { StaticBatch } from '../world/batch';
@@ -82,10 +82,10 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.5, 0.664, -0.22],
     [0.4, 0.664, 0.08],
   ],
-  // in fondo al pozzo, fra i pacchi gelati
+  // in fondo al pozzo, sopra i pacchi gelati (sotto non si vedeva né si prendeva)
   congelatore: [
-    [0, 0.56, -0.2],
-    [0, 0.56, 0.2],
+    [0, 0.66, -0.2],
+    [0, 0.66, 0.2],
   ],
   // nel cassetto dei chiodi, e sul banco
   'banco-sgabuzzino': [
@@ -98,6 +98,23 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.5, 0.01, -0.3],
   ],
 };
+/**
+ * Che roba ha senso in certi mobili: nel congelatore non ci finiscono calzini e walkman (Phil, 17 dicembre). Il
+ * server tira la roba dei cassetti senza sapere che mobili ci sono; il client la sposta nel primo mobile della casa
+ * dove sta bene (drawerFor), uguale per tutti perché la pianta è la stessa.
+ */
+const DRAWER_FITS: Partial<Record<DrawerFurniture, readonly ItemKind[]>> = {
+  congelatore: ['caviale', 'vodka', 'banconote'],
+  pensile: ['caviale', 'vodka', 'cognac', 'banconote'],
+  'mensola-spezie': ['caviale', 'banconote', 'anello', 'orologio'],
+  'base-cucina': ['caviale', 'vodka', 'cognac', 'banconote'],
+  'mobile-bar': ['cognac', 'vodka', 'caviale', 'banconote', 'orologio'],
+};
+/** roba che sta solo nei mobili della cucina (e nel mobile bar) */
+const KITCHEN_ONLY: readonly ItemKind[] = ['caviale'];
+const fits = (id: DrawerFurniture, kind: ItemKind) =>
+  DRAWER_FITS[id]?.includes(kind) ?? !KITCHEN_ONLY.includes(kind);
+
 /** dove si guarda per frugarci (davanti al mobile, all'altezza dei cassetti) */
 const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
   comodino: [0.26, 0.44, 0],
@@ -148,6 +165,20 @@ const local = (at: { pos: THREE.Vector3; yaw: number }, p: [number, number, numb
 /** il mobile n della casa (gli oggetti con `drawer` ci finiscono dentro così) */
 export const drawerOf = (apt: ApartmentInfo, drawer: number) =>
   apt.drawers.length ? drawer % apt.drawers.length : -1;
+
+/**
+ * Il mobile dove va davvero un oggetto: quello tirato dal server se ci sta bene, se no il primo dopo di lui dove ha
+ * senso (DRAWER_FITS); se in casa non ce n'è nessuno, resta quello tirato.
+ */
+export function drawerFor(apt: ApartmentInfo, drawer: number, kind: ItemKind) {
+  const n = drawerOf(apt, drawer);
+  const len = apt.drawers.length;
+  for (let i = 0; i < len; i++) {
+    const m = (n + i) % len;
+    if (fits(apt.drawers[m]!.id as DrawerFurniture, kind)) return m;
+  }
+  return n;
+}
 
 /** posizione nel mondo del k-esimo oggetto dentro il mobile n, aperto */
 export function drawerSpot(apt: ApartmentInfo, n: number, k: number) {

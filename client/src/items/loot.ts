@@ -16,7 +16,7 @@ import type { Physics } from '../world/physics';
 import { makeItemModel, itemCenterY } from './itemModels';
 import { assetMesh } from '../assets';
 import { secretSpot } from './secrets';
-import { drawerOf, drawerSpot } from './drawers';
+import { drawerFor, drawerSpot } from './drawers';
 import { pickSpot } from './lootSpots';
 
 // Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
@@ -75,7 +75,7 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
       return { id: it.id, kind: it.kind, apt: apt.id, carried: true, home, obj: null };
     }
     if (it.drawer !== undefined && apt.drawers.length) {
-      const n = drawerOf(apt, it.drawer);
+      const n = drawerFor(apt, it.drawer, it.kind);
       const k = filled.get(n) ?? 0;
       filled.set(n, k + 1);
       const at = apt.drawers[n]!;
@@ -341,7 +341,9 @@ export function createLoot(
           p,
           ITEMS[it.kind].hands ? 0.45 : 0.25,
           () => ({ type: 'item', id: it.id, kind: it.kind, point: p }),
-          0.3,
+          // dentro un mobile aperto (il congelatore a pozzo, il cassetto) la scatola per gli urti del mobile copre
+          // l'oggetto: si guarda un po' più da lontano
+          it.lock ? 0.6 : 0.3,
         );
       }
       return best;
