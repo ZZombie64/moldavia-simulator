@@ -41,6 +41,7 @@ export function createViewmodel(
   const guns = {
     pistola: assetMesh('pistola', { fine: true }),
     fucile: assetMesh('doppietta', { fine: true }),
+    piombini: assetMesh('pistola-piombini', { fine: true }),
   };
   for (const g of Object.values(guns)) {
     g.group.visible = false;

@@ -101,7 +101,7 @@ export function handleConnection(ws: GameSocket) {
       case 'outfit':
         return room.outfit(self.id, msg.outfit);
       case 'shot':
-        return room.shot(self.id, msg.weapon, msg.from, msg.to, msg.hits);
+        return room.shot(self.id, msg.weapon, msg.from, msg.to, msg.hits, msg.saw);
       case 'spot':
         return room.spot(self.id, msg.apt, msg.at);
       case 'suspect':
@@ -185,7 +185,10 @@ export function handleConnection(ws: GameSocket) {
         self.down = msg.down === true;
         self.smoke = msg.smoke === true;
         if (self.lift && isVec(msg.lift)) self.lift.pos = msg.lift;
-        self.weapon = msg.weapon === 'pistola' || msg.weapon === 'fucile' ? msg.weapon : undefined;
+        self.weapon =
+          msg.weapon === 'pistola' || msg.weapon === 'fucile' || msg.weapon === 'piombini'
+            ? msg.weapon
+            : undefined;
     }
   };
   return {

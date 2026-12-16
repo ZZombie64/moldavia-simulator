@@ -275,6 +275,9 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       const shotgun = weapon === 'fucile';
       const dir = to.clone().sub(eye).normalize();
       const at = muzzle() ?? eye.clone().addScaledVector(dir, 0.7);
+      // la pistola a piombini: niente lampo, fumo né bossoli, solo il segnetto dove arriva
+      if (weapon === 'piombini')
+        return impact(weapon, eye, dir, WEAPONS.piombini.range, false, exclude);
 
       // lampo, e la luce che riempie la stanza
       const flash = assetMesh('lampo-sparo', {

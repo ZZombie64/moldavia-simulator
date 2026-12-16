@@ -228,7 +228,14 @@ export function createInventory(
       );
     }
     if (k.weapon) {
-      const w = assetMesh(k.weapon === 'fucile' ? 'doppietta' : 'pistola', { fine: true }).group;
+      const w = assetMesh(
+        k.weapon === 'fucile'
+          ? 'doppietta'
+          : k.weapon === 'piombini'
+            ? 'pistola-piombini'
+            : 'pistola',
+        { fine: true },
+      ).group;
       // coricata di fianco, la canna verso sinistra: occupa due posti
       w.rotation.set(0, Math.PI / 2, Math.PI / 2, 'YXZ');
       put(k.slots + 0.5, w, WEAPONS[k.weapon].name, false, k.weapon === 'fucile' ? 0.66 : 0.4);

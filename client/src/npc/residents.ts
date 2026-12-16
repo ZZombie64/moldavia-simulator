@@ -652,6 +652,23 @@ export function createResidents(
     /** chi si sta in piedi in mezzo: non ci si passa attraverso */
     standing: () => list.filter((r) => r.up && !r.rag).map((r) => r.pos),
     /** chi può ancora essere svegliato dal rumore (a letto, o in giro a controllare) */
+    /**
+     * Chi mi vede in questo momento (per la pistola a piombini: chi ti vede sparare capisce che è finta).
+     * In piedi, sveglio, nella stessa casa, e io nel suo cono o a pochi passi; chi ha le mani su ti guarda già.
+     */
+    witnesses(feet: THREE.Vector3, crouching: boolean) {
+      const h = crouching ? EYE_DOWN : EYE_UP;
+      return list
+        .filter((r) => {
+          const mode = r.state?.mode ?? null;
+          if (!r.up || r.rag || r.tied || LYING.includes(mode ?? '') || !inside(r, feet, 2))
+            return false;
+          if (mode === 'mani-su' || mode === 'mira')
+            return !blocked(eye.copy(r.pos).setY(r.pos.y + h), dst.copy(feet).setY(r.pos.y + h));
+          return inCone(r, feet, 12, h);
+        })
+        .map((r) => r.apt.id);
+    },
     sleepers() {
       return list
         .filter((r) => r.level < 2 && (!r.state || r.state.mode === 'controlla'))

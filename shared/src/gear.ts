@@ -102,7 +102,8 @@ export const gearOf = (gang: { gear?: GangState['gear'] }, id: string): Gear => 
 });
 
 /** l'arma che l'Armato si porta stanotte: una sola, o la pistola o la doppietta */
-export const weaponOf = (g: Gear): Weapon => (g.fucile ? (g.arma ?? 'fucile') : 'pistola');
+export const weaponOf = (g: Gear): Weapon =>
+  g.arma === 'piombini' ? 'piombini' : g.fucile ? (g.arma ?? 'fucile') : 'pistola';
 
 /** posti alla cintura */
 export const toolSlots = (g: Gear) => 2 + g.cintura;
@@ -188,6 +189,20 @@ export const PISTOL = tl(
     rank: 0,
   },
   { name: 'Pistol', desc: 'Gunman only, instead of the shotgun: 4 rounds a night' },
+);
+
+/** la pistola a piombini (Davide, 16 dicembre): si vende da Prigozhin e prende il posto dell'arma che hai */
+export const BB_GUN = tl(
+  {
+    name: 'Pistola a piombini',
+    desc: 'Solo per l’Armato, al posto dell’altra arma: uccide solo i cani, le persone urlano. Chi ti vede sparare capisce che è finta',
+    price: 150,
+    rank: 0,
+  },
+  {
+    name: 'BB pistol',
+    desc: 'Gunman only, instead of your other weapon: kills only dogs, people just scream. Whoever sees you shoot knows it’s fake',
+  },
 );
 
 // ---- vestiti ----
@@ -351,6 +366,7 @@ export function offerOf(g: Gear, id: string): Offer | null {
   // un'arma sola: ce l'hai se è quella che porti
   if (kind === 'fucile') return { ...SHOTGUN, owned: weaponOf(g) === 'fucile' };
   if (kind === 'pistola') return { ...PISTOL, owned: weaponOf(g) === 'pistola' };
+  if (kind === 'piombini') return { ...BB_GUN, owned: weaponOf(g) === 'piombini' };
   if (kind === 'tool') {
     const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
     return t && { ...t, owned: g.tools.includes(a as ToolId) };
@@ -372,6 +388,7 @@ export function withOffer(g: Gear, id: string): Gear {
   // la doppietta prende il posto della pistola, e la pistola quello della doppietta
   if (kind === 'fucile') return { ...g, fucile: true, arma: 'fucile' };
   if (kind === 'pistola') return { ...g, fucile: false, arma: 'pistola' };
+  if (kind === 'piombini') return { ...g, fucile: false, arma: 'piombini' };
   if (kind === 'tool') {
     const t = a as ToolId;
     // se c'è posto va subito alla cintura
@@ -467,7 +484,7 @@ export function canDisarm(role: Role | null, g: Gear, t: TrapKind) {
 
 // ---- armi ----
 
-export type Weapon = 'pistola' | 'fucile';
+export type Weapon = 'pistola' | 'fucile' | 'piombini';
 /** alarm: quanto sale la barra dei vicini a ogni colpo (a ALARM_CALL, 60, chiamano) */
 export const WEAPONS: Record<
   Weapon,
@@ -508,5 +525,19 @@ export const WEAPONS: Record<
       spread: 0.13,
     },
     { name: 'Sawn-off' },
+  ),
+  // la pistola a piombini (Davide, 16 dicembre): fa «pof», uccide solo i cani; le persone urlano e basta
+  piombini: tl(
+    {
+      name: 'Pistola a piombini',
+      ammo: 30,
+      clip: 30,
+      reload: 0,
+      range: 22,
+      alarm: 3,
+      push: 1.5,
+      spread: 0,
+    },
+    { name: 'BB pistol' },
   ),
 };

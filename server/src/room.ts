@@ -205,6 +205,8 @@ export class Room {
   private rUntil = new Map<string, { until: number; prev?: ResidentState }>();
   /** colpi sparati stanotte, "giocatore:arma" */
   private shots = new Map<string, number>();
+  /** gli abitanti che hanno visto sparare la pistola a piombini: sanno che è finta e non alzano più le mani */
+  private fakeGun = new Set<string>();
   /** i bambini delle culle che piangono: fino a quando, dove, di che casa, e chi li ha svegliati */
   private cries = new Map<
     string,
@@ -256,6 +258,7 @@ export class Room {
   private freshWorld(): WorldState {
     this.wake.clear();
     this.shots.clear();
+    this.fakeGun.clear();
     this.cries.clear();
     this.rUntil.clear();
     this.bUntil.clear();
@@ -660,7 +663,7 @@ export class Room {
   }
 
   /** l'Armato spara: botto che sveglia mezzo quartiere; i colpi sono contati, arma per arma */
-  shot(userId: string, weapon: Weapon, from: Vec3, to: Vec3, hits: ShotHit[]) {
+  shot(userId: string, weapon: Weapon, from: Vec3, to: Vec3, hits: ShotHit[], saw?: unknown) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || c.state.role !== 'armato') return;
     if (!isVec(from) || !isVec(to) || !Object.hasOwn(WEAPONS, weapon) || !Array.isArray(hits))
@@ -678,6 +681,7 @@ export class Room {
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
     const good = hits.slice(0, weapon === 'fucile' ? 6 : 1).filter((h) => this.validHit(h, userId));
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
+    if (weapon === 'piombini') return this.bbShot(userId, good, saw);
     for (const h of good) {
       // i bambini non muoiono: spariscono nel fumo rosso su ogni schermo (lo fa il client col messaggio shot)
       // un bambino a terra colpito: sparisce anche lui, e resta via (chi arriva dopo non lo vede)
@@ -702,6 +706,39 @@ export class Room {
         this.trophy('nonnoFucile', userId);
       if (h.who === 'dog' || h.who === 'stray') this.tallyUp('dogs', 10, 'dogMan', userId);
       this.kill(key, userId);
+    }
+  }
+
+  /**
+   * La pistola a piombini (Davide, 16 dicembre): uccide solo i cani. Le persone colpite urlano (lo fa il client col
+   * messaggio shot) e non si fanno niente; i bambini neanche. Chi è colpito o ti ha visto sparare capisce che è
+   * finta: non alza più le mani e fa come se non fossi armato (va al telefono, ti insegue…).
+   */
+  private bbShot(userId: string, hits: ShotHit[], saw: unknown) {
+    const c = this.clients.get(userId)!;
+    const fake = new Set<string>();
+    if (Array.isArray(saw))
+      for (const apt of saw.slice(0, 20))
+        if (typeof apt === 'string' && APT_ID.test(apt)) fake.add(apt);
+    for (const h of hits) {
+      if (h.who === 'resident') fake.add(h.apt);
+      if (h.who !== 'dog' && h.who !== 'stray') continue;
+      const key =
+        h.who === 'dog' ? bodyKey('cane', h.apt) : bodyKey('randagio', (h as { i: number }).i);
+      this.authors.set(key, userId);
+      this.tallyUp('dogs', 10, 'dogMan', userId);
+      this.kill(key, userId);
+    }
+    for (const apt of fake) {
+      const { resident } = rollApartment(this.world.lootSeed, apt);
+      const now = this.world.rmode[apt];
+      if (!resident || (now && ['legato', 'in-braccio', 'morto', 'a-terra'].includes(now.mode)))
+        continue;
+      this.fakeGun.add(apt);
+      // si sveglia, abbassa le mani e fa come con chi non è armato
+      if ((this.world.residents[apt] ?? 0) < 2) this.setResident(apt, 2, userId, c.state.pos);
+      if (now?.mode === 'mani-su') this.setMode(apt, null, userId);
+      this.spot(userId, apt, c.state.pos);
     }
   }
 
@@ -1046,6 +1083,8 @@ export class Room {
       !APT_ID.test(apt)
     )
       return;
+    // ha visto che la pistola è a piombini: non ci casca più
+    if (this.fakeGun.has(apt)) return;
     const { resident, awake } = rollApartment(this.world.lootSeed, apt);
     const now = this.world.rmode[apt];
     // chi dorme non vede la pistola; chi gira per casa sì

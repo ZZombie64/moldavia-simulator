@@ -61,7 +61,12 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     if (e.weapon === w) return;
     e.weaponObj?.removeFromParent();
     e.weapon = w;
-    const gun = w ? assetMesh(w === 'fucile' ? 'doppietta' : 'pistola', { fine: true }) : null;
+    const gun = w
+      ? assetMesh(
+          w === 'fucile' ? 'doppietta' : w === 'piombini' ? 'pistola-piombini' : 'pistola',
+          { fine: true },
+        )
+      : null;
     e.weaponObj = gun?.group ?? null;
     if (gun) e.muzzle.copy(gun.anchors['bocca']!);
     if (!e.weaponObj) {

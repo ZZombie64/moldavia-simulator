@@ -119,7 +119,7 @@ export function pickHits(
     .filter(
       (x) =>
         x.a !== null &&
-        (weapon === 'pistola' || !blocked(from, centre(x.t), (x.t.slack ?? 0.2) + 0.25)),
+        (weapon !== 'fucile' || !blocked(from, centre(x.t), (x.t.slack ?? 0.2) + 0.25)),
     )
     .sort((x, y) => x.a! - y.a!)
     .map((x) => x.t.hit);
