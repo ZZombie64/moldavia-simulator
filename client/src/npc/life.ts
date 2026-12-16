@@ -386,6 +386,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         dodge: w.dodge.length(),
         down: w.downUntil > performance.now(),
       })),
+    /** l'ora del server in ms (come la vedono gli altri): serve anche ai semafori */
+    now: () => Date.now() + (clockOff ?? 0),
     /** ora del server (ms): da qui in poi la scena va a tempo con quella degli altri */
     setClock(now: number) {
       const off = now - Date.now();

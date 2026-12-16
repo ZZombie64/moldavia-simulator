@@ -96,6 +96,8 @@ export interface City {
   isOpen(bi: number): boolean;
   /** lo Sputnik aperto (di giorno: Filipp, luci accese) o chiuso a chiave (di notte) */
   setMarketOpen(open: boolean): void;
+  /** l'orologio del server (ms), per le cose che lampeggiano uguali per tutti (life.now) */
+  setClock(now: () => number): void;
   /** luci dentro i palazzi chiusi: spente */
   darkLights: Set<PointLight>;
   /** porta della base, fuori e dentro */
@@ -258,12 +260,12 @@ export function buildCity(seed: number, phys: Physics): City {
     ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 })),
   );
   // il giallo dei semafori: di giorno acceso fisso, di notte lampeggia piano (si accende e si spegne).
-  // Lo decide l'orologio, uguale per tutti senza messaggi: qui basta che si veda a tempo
+  // Lo decide l'orologio del server (setClock), uguale per tutti senza messaggi
   const blink = street.blink.build(
     clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 }),
   );
   blink.updateMatrixWorld = function (force?: boolean) {
-    const on = marketOpen || performance.now() % 1600 < 800;
+    const on = marketOpen || clock() % 1600 < 800;
     for (const c of this.children) c.visible = on;
     THREE.Group.prototype.updateMatrixWorld.call(this, force);
   };
@@ -288,6 +290,7 @@ export function buildCity(seed: number, phys: Physics): City {
   const shopOpen = indoor(shopDay);
   const shopShut = indoor(shopNight);
   let marketOpen = true;
+  let clock = () => Date.now();
   const setMarketOpen = (open: boolean) => {
     marketOpen = open;
     shopOpen.visible = open;
@@ -363,6 +366,9 @@ export function buildCity(seed: number, phys: Physics): City {
     stairwells,
     setNight,
     setMarketOpen,
+    setClock: (now) => {
+      clock = now;
+    },
     isOpen: (bi) => !!planBuildings.find((p) => p.bi === bi)?.open,
     darkLights,
     baseDoor: {
