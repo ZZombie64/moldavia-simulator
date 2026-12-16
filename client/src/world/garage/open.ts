@@ -155,6 +155,8 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
       `il venditore d'armi è a ${vx}, ${vz}: aggiorna ARMS_DEALER in shared/src/armsDealer.ts`,
     );
   stampAsset(ctx, 'venditore-armi', vx, 0, vz, yawOf('out') - Math.PI / 2);
+  // la bandiera russa sul muro di fondo, alla sua destra (lui guarda il portone: la sua destra è +u)
+  put('bandiera-russa', 1.9, iv1 - 0.03, 'out', {}, 1.45);
   // sporco: macchie e cartacce dove si cammina
   let seed = 1700;
   const o = (variant: string, n: number): AssetOpts => ({ variant, n, rnd: mulberry32(seed++) });
