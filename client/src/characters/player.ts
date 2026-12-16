@@ -3,6 +3,9 @@ import { clayShared } from '../render/clay';
 import type { Physics } from '../world/physics';
 import { settings } from '../ui/settings';
 import { pad } from '../ui/gamepad';
+import { devHour } from '../ui/devHour';
+import { toast } from '../ui/screens';
+import { L } from '@game/shared';
 
 /** il personaggio sta nel gruppo 0x0008: la roba che trascina non lo urta (items/grab.ts) */
 export const PLAYER_GROUPS = (0x0008 << 16) | 0xffff;
@@ -20,6 +23,9 @@ const LOOK = 0.0025;
 const PAD_LOOK = 2.6;
 /** CTRL premuto per meno di così (ms) è un colpetto: si resta accovacciati senza tenerlo */
 const TAP = 250;
+/** noclip della dev hour (ui/devHour.ts): m/s in volo, e quante volte tanto con SHIFT */
+const FLY = 8;
+const FLY_FAST = 3;
 
 /**
  * Giocatore in prima persona: controller cinematico di Rapier (scivola sui muri, sale le rampe),
@@ -92,6 +98,8 @@ export function createPlayer(
   /** altezza degli occhi in macchina, attutita (rideEyeOk: già presa da quando si è seduti) */
   let rideEyeY = 0;
   let rideEyeOk = false;
+  /** dev hour: si vola attraverso muri e pavimenti (N) */
+  let noclip = false;
 
   // L'app di Discord si tiene Ctrl+W e Ctrl+A: con CTRL già giù quei due tasti non arrivano, né premuti né
   // rilasciati (misurato il 13 dicembre: 0 volte su 45; S e D sempre, e anche W se era giù da prima). Da una
@@ -150,6 +158,13 @@ export function createPlayer(
       if ((code === 'ShiftLeft' || code === 'Space') && !e.repeat) latch = false;
       // in macchina F gira la manovella: la torcia resta com'era per quando si scende
       if (code === 'KeyF' && !e.repeat && !ride) torch = !torch;
+      // dev hour: N accende e spegne il noclip (in macchina no)
+      if (code === 'KeyN' && !e.repeat && !ride && devHour.on) {
+        noclip = !noclip;
+        vy = 0;
+        grounded = false;
+        toast(noclip ? L('Noclip acceso', 'Noclip on') : L('Noclip spento', 'Noclip off'));
+      }
     },
     opts,
   );
@@ -198,6 +213,7 @@ export function createPlayer(
   const dir = new THREE.Vector3();
   const fwd = new THREE.Vector3();
   const right = new THREE.Vector3();
+  const look = new THREE.Vector3();
 
   /** collider che il personaggio attraversa (la roba che trascina) */
   const ignore = new Set<number>();
@@ -350,60 +366,88 @@ export function createPlayer(
       dir.set(0, 0, 0);
       // a comandi fermi i tasti si segnano ma non muovono
       const on = (code: string) => enabled && keys.has(code);
-      if (on('KeyW')) dir.add(fwd);
-      if (on('KeyS')) dir.sub(fwd);
-      if (on('KeyD')) dir.add(right);
-      if (on('KeyA')) dir.sub(right);
-      // la levetta sinistra: piegata poco si va piano
-      let tilt = 1;
-      if (enabled && !dir.lengthSq() && (pad.move.x || pad.move.y)) {
-        dir.addScaledVector(fwd, -pad.move.y).addScaledVector(right, pad.move.x);
-        tilt = Math.min(1, dir.length());
-      }
-      if (mods.invert) dir.negate();
-      // ubriachi i passi tirano un po' di lato, avanti e indietro
-      if (mods.drunk && dir.lengthSq() > 0) {
-        dir.normalize().addScaledVector(right, Math.sin(t * 0.7) * 0.45 * mods.drunk);
-      }
-      if (enabled) swallowed();
-      crouching = latch || on('ControlLeft') || on('ControlRight');
-      running = on('ShiftLeft') && mods.canRun && !crouching;
-      const speed = (running ? RUN * mods.run : WALK) * mods.walk * (crouching ? CROUCH : 1);
-      if (dir.lengthSq() > 0) dir.normalize().multiplyScalar(speed * dt * tilt);
+      if (noclip) {
+        // dev hour: avanti è dove si guarda (anche in su e in giù), SPAZIO sale, CTRL scende; niente muri
+        const c = Math.cos(pitch);
+        look.set(fwd.x * c, Math.sin(pitch), fwd.z * c);
+        if (on('KeyW')) dir.add(look);
+        if (on('KeyS')) dir.sub(look);
+        if (on('KeyD')) dir.add(right);
+        if (on('KeyA')) dir.sub(right);
+        if (on('Space')) dir.y += 1;
+        if (on('ControlLeft') || on('ControlRight')) dir.y -= 1;
+        if (dir.lengthSq() > 0) {
+          dir.normalize().multiplyScalar(FLY * (on('ShiftLeft') ? FLY_FAST : 1) * dt);
+        }
+        const p = body.translation();
+        body.setNextKinematicTranslation({ x: p.x + dir.x, y: p.y + dir.y, z: p.z + dir.z });
+        world.step();
+        running = crouching = latch = false;
+        blocked = false;
+        hspeed = dt > 0 ? Math.hypot(dir.x, dir.z) / dt : 0;
+        descend = 0;
+      } else {
+        if (on('KeyW')) dir.add(fwd);
+        if (on('KeyS')) dir.sub(fwd);
+        if (on('KeyD')) dir.add(right);
+        if (on('KeyA')) dir.sub(right);
+        // la levetta sinistra: piegata poco si va piano
+        let tilt = 1;
+        if (enabled && !dir.lengthSq() && (pad.move.x || pad.move.y)) {
+          dir.addScaledVector(fwd, -pad.move.y).addScaledVector(right, pad.move.x);
+          tilt = Math.min(1, dir.length());
+        }
+        if (mods.invert) dir.negate();
+        // ubriachi i passi tirano un po' di lato, avanti e indietro
+        if (mods.drunk && dir.lengthSq() > 0) {
+          dir.normalize().addScaledVector(right, Math.sin(t * 0.7) * 0.45 * mods.drunk);
+        }
+        if (enabled) swallowed();
+        crouching = latch || on('ControlLeft') || on('ControlRight');
+        running = on('ShiftLeft') && mods.canRun && !crouching;
+        const speed = (running ? RUN * mods.run : WALK) * mods.walk * (crouching ? CROUCH : 1);
+        if (dir.lengthSq() > 0) dir.normalize().multiplyScalar(speed * dt * tilt);
 
-      for (const o of crowd) {
-        const nx = feet.x - o.x,
-          nz = feet.z - o.z;
-        const gap = Math.hypot(nx, nz);
-        if (gap > ELBOW || gap < 0.01 || Math.abs(feet.y - o.y) > 1.2) continue;
-        // via la parte di passo che ci va addosso, e un po' di spinta per staccarsi
-        const into = -(dir.x * nx + dir.z * nz) / gap;
-        const k = (Math.max(0, into) + Math.min(ELBOW - gap, 1.2 * dt)) / gap;
-        dir.x += nx * k;
-        dir.z += nz * k;
+        for (const o of crowd) {
+          const nx = feet.x - o.x,
+            nz = feet.z - o.z;
+          const gap = Math.hypot(nx, nz);
+          if (gap > ELBOW || gap < 0.01 || Math.abs(feet.y - o.y) > 1.2) continue;
+          // via la parte di passo che ci va addosso, e un po' di spinta per staccarsi
+          const into = -(dir.x * nx + dir.z * nz) / gap;
+          const k = (Math.max(0, into) + Math.min(ELBOW - gap, 1.2 * dt)) / gap;
+          dir.x += nx * k;
+          dir.z += nz * k;
+        }
+
+        if (grounded && on('Space') && mods.jump) vy = JUMP;
+        vy = grounded && vy <= 0 ? -1 : vy - GRAVITY * dt;
+        dir.y = vy * dt;
+
+        cc.computeColliderMovement(
+          collider,
+          dir,
+          undefined,
+          undefined,
+          (c) => !ignore.has(c.handle),
+        );
+        const mv = cc.computedMovement();
+        const wasAir = !grounded;
+        grounded = cc.computedGrounded();
+        if (wasAir && grounded && vy < -10) landing = -vy;
+        if (grounded && vy < 0) vy = 0;
+        const p = body.translation();
+        body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });
+        world.step();
+        // di corsa contro un muro o un mobile: si è fatta meno di un terzo della strada voluta
+        const want = Math.hypot(dir.x, dir.z);
+        const got = Math.hypot(mv.x, mv.z);
+        const hit = running && grounded && want > 0 && got < want * 0.35;
+        if (hit && !blocked) bump = hspeed;
+        blocked = hit;
+        hspeed = dt > 0 ? THREE.MathUtils.lerp(hspeed, got / dt, 0.5) : 0;
+        descend = grounded && dt > 0 ? THREE.MathUtils.lerp(descend, -mv.y / dt, 0.3) : 0;
       }
-
-      if (grounded && on('Space') && mods.jump) vy = JUMP;
-      vy = grounded && vy <= 0 ? -1 : vy - GRAVITY * dt;
-      dir.y = vy * dt;
-
-      cc.computeColliderMovement(collider, dir, undefined, undefined, (c) => !ignore.has(c.handle));
-      const mv = cc.computedMovement();
-      const wasAir = !grounded;
-      grounded = cc.computedGrounded();
-      if (wasAir && grounded && vy < -10) landing = -vy;
-      if (grounded && vy < 0) vy = 0;
-      const p = body.translation();
-      body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });
-      world.step();
-      // di corsa contro un muro o un mobile: si è fatta meno di un terzo della strada voluta
-      const want = Math.hypot(dir.x, dir.z);
-      const got = Math.hypot(mv.x, mv.z);
-      const hit = running && grounded && want > 0 && got < want * 0.35;
-      if (hit && !blocked) bump = hspeed;
-      blocked = hit;
-      hspeed = dt > 0 ? THREE.MathUtils.lerp(hspeed, got / dt, 0.5) : 0;
-      descend = grounded && dt > 0 ? THREE.MathUtils.lerp(descend, -mv.y / dt, 0.3) : 0;
 
       kick *= Math.exp(-9 * dt);
       shake *= Math.exp(-8 * dt);

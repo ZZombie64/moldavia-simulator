@@ -58,6 +58,7 @@ import {
   showScreen,
   toast,
 } from './ui/screens';
+import { bindDevHour } from './ui/devHour';
 
 // Stessa gestione del colore del test di stile approvato: niente conversioni automatiche.
 THREE.ColorManagement.enabled = false;
@@ -72,6 +73,7 @@ async function main() {
   // la musica del titolo parte subito, mentre si carica (sfuma entrando nella banda)
   setVolume(settings.volume);
   startTitleMusic();
+  bindDevHour();
   const [session, phys] = await Promise.all([
     startSession(),
     createPhysics(),
