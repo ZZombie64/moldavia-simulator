@@ -11,10 +11,6 @@ const SKINS: RGB[] = [
   [0.92, 0.72, 0.6],
 ];
 const DARK: RGB = [0.06, 0.05, 0.05];
-const SIDES = [
-  [-1, 's'],
-  [1, 'd'],
-] as const;
 const EYE_WHITE: RGB = [0.95, 0.95, 0.92];
 export const PUPPET_SKIN: RGB = [0.88, 0.66, 0.52];
 
@@ -529,116 +525,14 @@ function hats(k: Kit, hat: number, t: PartOpts, shade: (c: RGB, f: number) => RG
 }
 
 /**
- * Cappelli e accessori del pupazzo della banda (il corpo è fatto in Blender: assets/pupazzo.ts), già al
- * posto giusto: origine ai piedi del pupazzo, etichette «busto» e «testa» col perno dei suoi pezzi.
+ * I cappelli del pupazzo della banda (il corpo è fatto in Blender: assets/pupazzo.ts), già al posto giusto:
+ * origine ai piedi del pupazzo, etichetta «testa» col perno della testa. Cappello = unità di n. Occhiali, baffi,
+ * sigaretta, catena, cuffie, sciarpa, borsello, orologio, anelli e guanti sono pezzi del pupazzo fatti in Blender
+ * (Acc_*, blender/pupazzo/vestiti/accessori.py).
  */
 function extras(k: Kit) {
   const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
-  const hat = k.n % 10;
-  const extra = Math.floor(k.n / 10) % 10;
-  const neck = Math.floor(k.n / 100) % 10;
-  const hands = Math.floor(k.n / 1000) % 10;
-  const GOLD: RGB = [0.95, 0.75, 0.2];
-  const b = { tag: 'busto' };
-  const t = { tag: 'testa' };
-  if (extra === 3) {
-    // catena d'oro sulla canottiera
-    k.torus(0, 1.15, -0.195, 0.14, [0.95, 0.75, 0.2], { ...b, rot: [0.63, 0, 0] });
-    k.blob(0, 1.02, -0.285, 0.035, 0.04, 0.015, [0.95, 0.75, 0.2], b);
-  }
-  hats(k, hat, t, shade);
-  if (extra === 1) {
-    // baffoni
-    for (const s of [-1, 1])
-      k.blob(s * 0.05, 1.375, -0.27, 0.06, 0.025, 0.03, [0.25, 0.15, 0.1], {
-        ...t,
-        rot: [0, 0, s * 0.25],
-      });
-  } else if (extra === 2) {
-    // occhiali da sole
-    for (const s of [-1, 1]) k.box(s * 0.09, 1.52, -0.25, 0.1, 0.07, 0.02, [0.05, 0.05, 0.07], t);
-    k.box(0, 1.53, -0.25, 0.08, 0.015, 0.015, [0.75, 0.65, 0.3], t);
-  } else if (extra === 5) {
-    // occhiali tondi di metallo
-    for (const s of [-1, 1]) {
-      k.torus(s * 0.09, 1.52, -0.255, 0.045, [0.65, 0.6, 0.5], t);
-      k.blob(s * 0.09, 1.52, -0.25, 0.04, 0.04, 0.005, [0.75, 0.82, 0.85], t);
-    }
-    k.box(0, 1.525, -0.26, 0.05, 0.008, 0.008, [0.65, 0.6, 0.5], t);
-  } else if (extra === 6) {
-    // a goccia, montatura d'oro e lenti fumé
-    for (const s of [-1, 1]) {
-      k.blob(s * 0.09, 1.51, -0.255, 0.06, 0.05, 0.012, [0.25, 0.2, 0.15], t);
-      k.box(s * 0.09, 1.555, -0.258, 0.12, 0.01, 0.01, GOLD, t);
-    }
-    k.box(0, 1.545, -0.262, 0.06, 0.008, 0.008, GOLD, t);
-  } else if (extra === 4) {
-    // sigaretta all'angolo della bocca, con la brace
-    k.cyl(0.07, 1.34, -0.27, 0.01, 0.1, [0.95, 0.93, 0.88], {
-      ...t,
-      rot: [Math.PI / 2 - 0.25, 0, 0],
-    });
-    k.blob(0.07, 1.33, -0.32, 0.012, 0.012, 0.012, [1, 0.45, 0.1], { ...t, layer: 'glow' });
-  }
-  if (neck === 1) {
-    // le cuffie del walkman abbassate sul collo: archetto d'acciaio dietro, spugne arancioni sulle clavicole
-    k.torus(0, 1.2, 0.02, 0.2, [0.7, 0.7, 0.74], { ...b, rot: [Math.PI / 2 - 0.3, 0, 0] });
-    for (const s of [-1, 1]) {
-      k.cyl(s * 0.17, 1.12, -0.12, 0.06, 0.035, [0.2, 0.2, 0.22], { ...b, rot: [0.4, 0, s * 0.6] });
-      k.blob(s * 0.16, 1.13, -0.15, 0.065, 0.065, 0.03, [0.95, 0.45, 0.1], {
-        ...b,
-        rot: [0.4, 0, s * 0.6],
-      });
-    }
-    k.cyl(-0.2, 0.95, -0.2, 0.006, 0.35, [0.08, 0.08, 0.08], { ...b, rot: [0.2, 0, 0.1] }); // il filo
-  } else if (neck === 2) {
-    // sciarpa a righe, un giro e due capi davanti
-    const w: RGB = [0.75, 0.15, 0.15];
-    k.torus(0, 1.2, 0.0, 0.16, w, { ...b, rot: [Math.PI / 2 - 0.2, 0, 0] });
-    k.blob(0, 1.2, 0.0, 0.2, 0.06, 0.2, w, b);
-    for (const [s, len] of [
-      [-1, 0.38],
-      [1, 0.3],
-    ] as const) {
-      k.box(s * 0.09, 1.15 - len / 2, -0.26, 0.11, len, 0.03, w, {
-        ...b,
-        rot: [0.15, 0, s * 0.05],
-      });
-      for (let i = 1; i < 4; i++)
-        k.box(s * 0.09, 1.15 - (len * i) / 4, -0.278, 0.112, 0.025, 0.012, [0.95, 0.9, 0.8], {
-          ...b,
-          rot: [0.15, 0, s * 0.05],
-        });
-    }
-  } else if (neck === 3) {
-    // borsello di pelle a tracolla: la cinghia dalla spalla destra al fianco sinistro
-    const leather: RGB = [0.3, 0.18, 0.1];
-    k.box(0.0, 0.98, -0.31, 0.04, 0.68, 0.015, leather, { ...b, rot: [0, 0, 0.7] });
-    k.box(-0.26, 0.72, -0.22, 0.2, 0.16, 0.07, leather, { ...b, rot: [0, 0.4, 0] });
-    k.box(-0.26, 0.78, -0.255, 0.2, 0.05, 0.01, shade(leather, 0.75), { ...b, rot: [0, 0.4, 0] });
-    k.box(-0.26, 0.75, -0.262, 0.03, 0.03, 0.01, GOLD, { ...b, rot: [0, 0.4, 0] });
-  }
-  for (const [s, side] of SIDES) {
-    const h = { tag: `avambraccio-${side}` };
-    // il polso (perno della mano: ±0,38; 0,69; 0) e le dita sotto
-    if ((hands === 1 || hands === 4) && s < 0) {
-      k.torus(s * 0.38, 0.71, 0, 0.052, GOLD, { ...h, rot: [Math.PI / 2, 0, 0] });
-      k.cyl(s * 0.38, 0.71, -0.055, 0.028, 0.012, GOLD, { ...h, rot: [Math.PI / 2, 0, 0] });
-      k.cyl(s * 0.38, 0.71, -0.062, 0.022, 0.004, [0.95, 0.93, 0.85], {
-        ...h,
-        rot: [Math.PI / 2, 0, 0],
-      });
-    }
-    if (hands === 2 || hands === 4)
-      for (const dz of [-0.03, 0.0, 0.03])
-        k.torus(s * 0.388, 0.55, dz - 0.012, 0.022, GOLD, { ...h, rot: [Math.PI / 2, 0, 0] });
-    if (hands === 3) {
-      const g: RGB = [0.12, 0.1, 0.09];
-      k.blob(s * 0.383, 0.6, -0.012, 0.055, 0.1, 0.07, g, h);
-      k.cyl(s * 0.38, 0.69, 0, 0.055, 0.05, shade(g, 1.3), h);
-      k.blob(s * 0.37, 0.61, -0.075, 0.025, 0.045, 0.025, g, h);
-    }
-  }
+  hats(k, k.n % 10, { tag: 'testa' }, shade);
 }
 
 export const PERSONE = defineAssets([
@@ -676,10 +570,10 @@ export const PERSONE = defineAssets([
   },
   {
     id: 'pupazzo-accessori',
-    name: 'Cappelli e accessori del pupazzo',
+    name: 'Cappelli del pupazzo',
     cat: 'persone',
     front: '-z',
-    // n: cappello (unità) + accessorio (decine), vedi OUTFIT in shared
+    // n: il cappello (unità), vedi OUTFIT in shared; le altre cifre non contano qui
     n: 0,
     build: extras,
   },

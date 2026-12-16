@@ -99,6 +99,57 @@ def maglietta(mat):
     set_material(o, mat)
     return o
 
+CANOTTIERA_BLU = (0.12, 0.18, 0.45)
+CANOTTIERA_BIANCO = (0.93, 0.93, 0.91)
+
+def _scollo(c):
+    """fuori dalla canottiera: scollo davanti e dietro, giromanica"""
+    front = ((c.x / 0.105) ** 2 + ((c.z - 1.215) / 0.15) ** 2) < 1 and c.y < 0
+    back = ((c.x / 0.1) ** 2 + ((c.z - 1.215) / 0.06) ** 2) < 1 and c.y >= 0
+    arm = ((abs(c.x) - 0.31) / 0.14) ** 2 + ((c.z - 1.16) / 0.23) ** 2 < 1
+    return front or back or arm
+
+def canottiera(mat):
+    """la canottiera a righe (quando non c'è la maglietta): un guscio sottile senza maniche, a righe orizzontali.
+    Dove la canottiera è scollata il corpo sotto torna pelle"""
+    o = ring_torso('Canottiera', 0.005, 0.03)
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if _scollo(f.calc_center_median())], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # i bordi tagliati vengono a scalini: si lisciano lungo il bordo e si rimettono sul guscio
+    from mathutils.bvhtree import BVHTree
+    shell = BVHTree.FromBMesh(bm)
+    rim = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges) and v.co.z > 0.85]
+    for _ in range(25):
+        new = {}
+        for v in rim:
+            nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(nb) == 2: new[v] = v.co * 0.4 + (nb[0].co + nb[1].co) * 0.3
+        for v, p in new.items():
+            q = shell.find_nearest(p)[0]
+            v.co = q if q is not None else p
+    # righe dritte: la maglia tagliata ai bordi delle righe, poi colorata faccia per faccia
+    z = 0.6
+    while z < 1.25:
+        for zz in (z, z + 0.019):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, zz), plane_no=(0, 0, 1))
+        z += 0.045
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(o.data); bm.free()
+    paint(o, lambda c, n: CANOTTIERA_BLU if (c.z - 0.6) % 0.045 < 0.019 else CANOTTIERA_BIANCO)
+    set_material(o, mat)
+    # il corpo sotto: dove resta scoperto, pelle
+    corpo = bpy.data.objects['Corpo']
+    att = corpo.data.color_attributes.get('Col') or corpo.data.color_attributes[0]
+    skin = lin((0.88, 0.66, 0.52))
+    for p in corpo.data.polygons:
+        if all(i in TORSO for i in p.vertices) and _scollo(p.center):
+            if att.domain == 'CORNER':
+                for li in p.loop_indices: att.data[li].color = skin
+            else:
+                for i in p.vertices: att.data[i].color = skin
+    return o
+
 def stampe(mat):
     import v_maglia
     from v_maglia import STRIPES
@@ -279,14 +330,16 @@ def navi(mat, j):
 
 def build(only=None):
     # le parti del corpo si leggono adesso: le braccia possono essere appena state rifatte
-    global TORSO, ARMS
+    global TORSO, ARMS, WAIST
     TORSO, ARMS = body_sets()
+    WAIST = waist()             # i pantaloni possono essere appena stati rifatti
     mat = bpy.data.objects['Giacca_Tuta'].data.materials[0]
     for o in list(bpy.data.collections['Vestiti'].objects):
         me = o.data
         bpy.data.objects.remove(o, do_unlink=True)
         if me.users == 0: bpy.data.meshes.remove(me)
     maglietta(mat)
+    canottiera(mat)
     tuta = jacket(mat, 'Giacca_Tuta', 0.018, stripes=WHITE, extra=d_tuta)
     stampe(mat)
     jacket(mat, 'Giacca_Pelle', 0.02, open_w=0.1, extra=d_pelle)

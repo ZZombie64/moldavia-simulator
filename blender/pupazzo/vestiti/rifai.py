@@ -1,15 +1,17 @@
-# Rifà braccia e vestiti del pupazzo ed esporta il .glb che usa il gioco. Il .blend non si salva (è di Blender 5.3):
+# Rifà braccia, vestiti e accessori del pupazzo ed esporta il .glb che usa il gioco. Il .blend non si salva (è di Blender 5.3):
 #   blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
 import bpy, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import braccia, capi, scarpe
+import braccia, capi, scarpe, pantaloni, accessori
 from attrezzi import win
 
 def rebuild_all():
-    """braccia, vestiti e scarpe: quello che finisce nel glb (anche le foto di prova partono da qui)"""
+    """braccia, pantaloni, vestiti, scarpe e accessori: quello che finisce nel glb (anche le foto di prova partono da qui)"""
     braccia.rebuild()
+    pantaloni.build()           # prima dei vestiti: l'orlo di maglietta e giacche segue la loro vita
     capi.build()
     scarpe.build()
+    accessori.build()           # dopo i vestiti: si appoggiano sopra
     bpy.context.view_layer.update()
 
 def run(out_glb):
