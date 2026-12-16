@@ -57,6 +57,9 @@ import {
   gearOf,
   isMarketTool,
   nearClerk,
+  nearDealer,
+  isDealerStock,
+  DEALER_NAME,
   CLERK_NAME,
   offerOf,
   withOffer,
@@ -402,6 +405,16 @@ export class Room {
           L(
             `I vestiti si comprano da ${CLERK_NAME}, al negozio di vestiti sul viale`,
             `Clothes are sold by ${CLERK_NAME}, at the clothes shop on the avenue`,
+          ),
+        ),
+      );
+    // le armi le vende Grigore, nel garage aperto del palazzo 12, non l'armadio (Davide, 16 dicembre)
+    if (isDealerStock(id) && !o?.owned && !nearDealer(c.state.pos))
+      return no(
+        T(() =>
+          L(
+            `Le armi si comprano da ${DEALER_NAME}, nel garage aperto del palazzo 12`,
+            `Weapons are sold by ${DEALER_NAME}, in the open garage of block 12`,
           ),
         ),
       );

@@ -1,4 +1,4 @@
-import { mulberry32 } from '@game/shared';
+import { ARMS_DEALER, mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
@@ -149,6 +149,11 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
   put('cassa-munizioni', 1.0, 9.4, 'out', { variant: 'chiusa' });
   // davanti alle casse, guarda verso il portone: il venditore d'armi (il suo davanti è -z, non +x)
   const [vx, vz] = at(0, 8.7);
+  // il server sa dov'è solo da shared (ARMS_DEALER): se il garage si sposta, va aggiornato anche lì
+  if (Math.hypot(vx - ARMS_DEALER[0], vz - ARMS_DEALER[2]) > 0.05)
+    throw new Error(
+      `il venditore d'armi è a ${vx}, ${vz}: aggiorna ARMS_DEALER in shared/src/armsDealer.ts`,
+    );
   stampAsset(ctx, 'venditore-armi', vx, 0, vz, yawOf('out') - Math.PI / 2);
   // sporco: macchie e cartacce dove si cammina
   let seed = 1700;

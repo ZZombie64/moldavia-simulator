@@ -14,6 +14,7 @@ export * from './gear';
 export * from './garage';
 export * from './market';
 export * from './clothesShop';
+export * from './armsDealer';
 export * from './carParts';
 export * from './trophies';
 
