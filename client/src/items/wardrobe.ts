@@ -174,15 +174,8 @@ export function createWardrobe(
           pick('pistola'),
           now === 'pistola' ? 'on' : '',
         ) +
-        card(
-          o.name,
-          o.desc,
-          // le armi si comprano da Grigore, nel garage aperto: qui solo quelle già comprate (Davide)
-          o.owned
-            ? pick('fucile')
-            : `<i class="lock">${L(`da ${DEALER_NAME}`, `from ${DEALER_NAME}`)}</i>`,
-          now === 'fucile' ? 'on' : '',
-        ) +
+        // le armi si comprano da Grigore, nel garage aperto: qui compaiono solo quelle già comprate (Davide)
+        (o.owned ? card(o.name, o.desc, pick('fucile'), now === 'fucile' ? 'on' : '') : '') +
         `<p class="sub">${L(`Altre armi: da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno)`, `More weapons: from ${DEALER_NAME}, in the open garage of block 12 (by day)`)}</p>` +
         `<p class="sub">${L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.')}</p>`
       );
