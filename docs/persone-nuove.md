@@ -74,6 +74,11 @@ poltrona, macchina da cucire a pedale, frigorifero piccolo da cucina, lavatrice 
 specchiera dell'ingresso, culla, scrivania del bambino, stendino, stufa a legna. Scrivi qui quali fai. Al muro come
 tutti (regola «Mobili al muro» in `docs/design.md`); quelli che si frugano con le varianti `chiuso`/`aperto`.
 
+**Fatto** (ramo `mobili-nuovi`, `blender/casa/mobili2.py`): divano letto, letto a castello, box del bambino, scaffale
+degli attrezzi, e da frugare scrivania del bambino, specchiera dell'ingresso, mobile bar, congelatore a pozzo, banco
+dello sgabuzzino, mobile basso della cucina. Per ora li mette il riempimento delle stanze (`furnish.ts`); nelle
+piante li mette il punto 3.
+
 ### 3. Dieci piante nuove e quelle vecchie rimesse a posto (ramo `piante-nuove`)
 
 Oggi ci sono dieci piante (`world/apartments/apartmentPlans.ts` e `apartmentPlans2.ts`). Se ne aggiungono altre dieci,
