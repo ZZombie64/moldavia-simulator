@@ -77,9 +77,9 @@ export class ArmsShop {
     const cards = DEALER_STOCK.map((id) => {
       const o = offerOf(gear, id)!;
       const locked = rank < o.rank;
-      // l'arma che porti: una sola, comprarne un'altra la sostituisce
+      // le armi comprate restano tue: quale portare si sceglie all'armadio (Phil, 16 dicembre)
       const btn = o.owned
-        ? `<button class="buy" disabled>${L('LA PORTI', 'CARRYING')}</button>`
+        ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS')}</button>`
         : !gunman
           ? `<i class="lock">${L('SOLO ARMATO', 'GUNMAN ONLY')}</i>`
           : locked
@@ -89,7 +89,7 @@ export class ArmsShop {
     }).join('');
     this.panel.innerHTML =
       `<h2>${L('ARMI', 'WEAPONS')}</h2>` +
-      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · solo per l’Armato, un’arma sola: quella nuova sostituisce l’altra`, `${DEALER_NAME}, in the open garage of block 12 · Gunman only, one weapon: the new one replaces the other`)}</p>` +
+      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · solo per l’Armato: restano tue, e all’armadio scegli quale portare`, `${DEALER_NAME}, in the open garage of block 12 · Gunman only: they stay yours, pick which to carry at the wardrobe`)}</p>` +
       `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
       `<div class="body">${cards}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;

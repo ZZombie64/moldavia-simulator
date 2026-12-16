@@ -79,8 +79,10 @@ export interface Gear {
   suole: number;
   /** doppietta a canne mozze (la usa solo l'Armato) */
   fucile: boolean;
-  /** l'arma scelta per la notte; chi ha comprato la doppietta, se non dice altro, porta quella */
+  /** l'arma scelta all'armadio per la notte (fra quelle che ha); senza, la pistola a piombini */
   arma?: Weapon;
+  /** armi comprate da Prigozhin (i piombini ce li hanno tutti) */
+  armi?: Weapon[];
   tools: ToolId[];
   /** attrezzi portati alla cintura stanotte (pochi posti) */
   equip: ToolId[];
@@ -101,17 +103,20 @@ export const gearOf = (gang: { gear?: GangState['gear'] }, id: string): Gear => 
   ...gang.gear?.[id],
 });
 
-/** l'arma che l'Armato si porta stanotte: una sola, o la pistola o la doppietta */
 /**
- * L'arma che porti: una sola. Di base la pistola a piombini, gratis (Davide, 16 dicembre); quella comprata da
- * Prigozhin la sostituisce (arma). fucile: la doppietta comprata prima che ci fosse arma.
+ * Le armi che hai (Phil, 16 dicembre): la pistola a piombini sempre, gratis; quelle comprate da Prigozhin restano
+ * tue e si sceglie all'armadio quale portare. Contano anche quelle comprate prima (fucile, o arma dei giorni in cui
+ * l'arma comprata sostituiva l'altra).
  */
+export function weaponsOf(g: Gear): Weapon[] {
+  const has = (w: Weapon) => g.armi?.includes(w) || g.arma === w;
+  return (['piombini', 'pistola', 'fucile'] as const).filter(
+    (w) => w === 'piombini' || has(w) || (w === 'fucile' && g.fucile),
+  );
+}
+/** l'arma che l'Armato si porta stanotte: una sola, quella scelta all'armadio; di base la pistola a piombini */
 export const weaponOf = (g: Gear): Weapon =>
-  g.arma === 'pistola' || g.arma === 'fucile' || g.arma === 'piombini'
-    ? g.arma
-    : g.fucile
-      ? 'fucile'
-      : 'piombini';
+  g.arma && weaponsOf(g).includes(g.arma) ? g.arma : 'piombini';
 
 /** posti alla cintura */
 export const toolSlots = (g: Gear) => 2 + g.cintura;
@@ -175,13 +180,13 @@ export const GEAR_LEVELS: Record<GearLine, Level[]> = {
 export const SHOTGUN = tl(
   {
     name: 'Doppietta a canne mozze',
-    desc: 'Solo per l’Armato, al posto della pistola: 6 cartucce, chi la prende vola',
+    desc: 'Solo per l’Armato: 6 cartucce, chi la prende vola',
     price: 900,
     rank: 1,
   },
   {
     name: 'Sawn-off shotgun',
-    desc: 'Gunman only, instead of the pistol: 6 shells, whoever gets hit goes flying',
+    desc: 'Gunman only: 6 shells, whoever gets hit goes flying',
   },
 );
 
@@ -192,13 +197,13 @@ export const SHOTGUN = tl(
 export const PISTOL = tl(
   {
     name: 'Rivoltella',
-    desc: 'Solo per l’Armato, al posto dell’altra arma: 5 colpi a notte, ed è vera',
+    desc: 'Solo per l’Armato: 5 colpi a notte, ed è vera',
     price: 250,
     rank: 0,
   },
   {
     name: 'Revolver',
-    desc: 'Gunman only, instead of your other weapon: 5 rounds a night, and it’s real',
+    desc: 'Gunman only: 5 rounds a night, and it’s real',
   },
 );
 
@@ -206,13 +211,13 @@ export const PISTOL = tl(
 export const BB_GUN = tl(
   {
     name: 'Pistola a piombini',
-    desc: 'Solo per l’Armato, al posto dell’altra arma: uccide solo i cani, le persone urlano. Chi ti vede sparare capisce che è finta',
+    desc: 'Ce l’hai sempre: 4 colpi, uccide solo i cani, le persone urlano. Chi ti vede sparare capisce che è finta',
     price: 100,
     rank: 0,
   },
   {
     name: 'BB pistol',
-    desc: 'Gunman only, instead of your other weapon: kills only dogs, people just scream. Whoever sees you shoot knows it’s fake',
+    desc: 'Always yours: 4 rounds, kills only dogs, people just scream. Whoever sees you shoot knows it’s fake',
   },
 );
 
@@ -374,10 +379,10 @@ export function offerOf(g: Gear, id: string): Offer | null {
     const next = list[g[kind]];
     return next ? { ...next, owned: false } : { ...list[list.length - 1]!, owned: true };
   }
-  // un'arma sola: ce l'hai se è quella che porti
-  if (kind === 'fucile') return { ...SHOTGUN, owned: weaponOf(g) === 'fucile' };
-  if (kind === 'pistola') return { ...PISTOL, owned: weaponOf(g) === 'pistola' };
-  if (kind === 'piombini') return { ...BB_GUN, owned: weaponOf(g) === 'piombini' };
+  // le armi comprate restano tue (Phil, 16 dicembre)
+  if (kind === 'fucile') return { ...SHOTGUN, owned: weaponsOf(g).includes('fucile') };
+  if (kind === 'pistola') return { ...PISTOL, owned: weaponsOf(g).includes('pistola') };
+  if (kind === 'piombini') return { ...BB_GUN, owned: true };
   if (kind === 'tool') {
     const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
     return t && { ...t, owned: g.tools.includes(a as ToolId) };
@@ -396,10 +401,11 @@ export function withOffer(g: Gear, id: string): Gear {
   const [kind, a, b] = id.split(':');
   if (kind === 'borse' || kind === 'cintura' || kind === 'suole')
     return { ...g, [kind]: g[kind] + 1 };
-  // la doppietta prende il posto della pistola, e la pistola quello della doppietta
-  if (kind === 'fucile') return { ...g, fucile: true, arma: 'fucile' };
-  if (kind === 'pistola') return { ...g, fucile: false, arma: 'pistola' };
-  if (kind === 'piombini') return { ...g, fucile: false, arma: 'piombini' };
+  // l'arma comprata si aggiunge alle altre; quale portare si sceglie all'armadio (si parte coi piombini)
+  if (kind === 'fucile' || kind === 'pistola' || kind === 'piombini') {
+    const armi: Weapon[] = weaponsOf(g).filter((w) => w !== 'piombini');
+    return { ...g, armi: armi.includes(kind) || kind === 'piombini' ? armi : [...armi, kind] };
+  }
   if (kind === 'tool') {
     const t = a as ToolId;
     // se c'è posto va subito alla cintura
@@ -541,11 +547,11 @@ export const WEAPONS: Record<
   piombini: tl(
     {
       name: 'Pistola a piombini',
-      ammo: 10,
-      clip: 10,
+      ammo: 4,
+      clip: 4,
       reload: 0,
       range: 22,
-      alarm: 0.9,
+      alarm: 6, // un po' più rumorosa (Phil, 16 dicembre; prima 0,9): 4 colpi di fila non fanno ancora gridare
       push: 1.5,
       spread: 0,
     },
