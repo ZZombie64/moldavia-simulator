@@ -1,4 +1,4 @@
-# Persone del quartiere (asset `persona` e `filipp-rotonov`), fatte con fredkit.
+# Persone del quartiere (asset `persona`), fatte con fredkit. Filipp Rotonov: blender/filipp-rotonov/filipp.py.
 # Coordinate di Blender: x a destra (= x del gioco), y avanti (= -z del gioco), z su. Origine ai piedi.
 # Pezzi che il gioco muove: pezzo_gamba-s/d (perno all'anca), pezzo_braccio-s/d (perno alla spalla),
 # pezzo_gonna (perno all'anca: gonne lunghe e cappotti, si piegano quando si siede).
@@ -644,7 +644,7 @@ def run(folder):
     x = 0.0
     for v, s in SPECS.items():
         r = build('persona-' + v, s); r['riga_x'] = x; x += 0.9
-    r = build('filipp-rotonov', ROTONOV); r['riga_x'] = x; x += 0.9
+    # Filipp Rotonov ora ha il suo script: blender/filipp-rotonov/filipp.py (ROTONOV qui sotto resta per confronto)
     for v, s in SLEEP.items():
         rg = Rig('persona-testa-' + v + '-dorme')
         head(rg, s, sleep=True)

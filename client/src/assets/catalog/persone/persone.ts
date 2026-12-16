@@ -200,7 +200,7 @@ const LOOKS: Record<
     ],
   },
 };
-/** Filipp Rotonov, il cassiere dello Sputnik: sempre uguale */
+/** Filipp Rotonov, il cassiere dello Sputnik: sempre uguale (i colori veri sono nel suo .glb, blender/filipp-rotonov) */
 const ROTONOV: Record<string, RGB> = {
   pelle: [0.86, 0.66, 0.55],
   maglia: [0.16, 0.15, 0.17],
