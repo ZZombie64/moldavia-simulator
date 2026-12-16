@@ -86,12 +86,27 @@ export function createCribs(
       ...[...out].map(([key, r]) => ({ key, pos: r.torso })),
     ],
     /** quelli fuori dalla culla: colpiti spariscono nel fumo rosso (lyingKid) */
-    targets: (): ShotTarget[] =>
-      [...out].map(([key, r]) => ({
+    targets: (inCrib = false): ShotTarget[] => [
+      ...[...out].map(([key, r]) => ({
         hit: { who: 'lyingKid' as const, key },
         parts: r.capsules(),
         slack: 0.25,
       })),
+      // a piombini anche quelli ancora nella culla (Davide): li fa riaddormentare
+      ...(inCrib
+        ? list
+            .filter((t) => t.obj?.visible && !t.gone && !out.has(t.key))
+            .map((t) => {
+              const p = worldAt(t);
+              const side = new THREE.Vector3(0.16, 0, 0).applyAxisAngle(UP, t.at.yaw);
+              return {
+                hit: { who: 'lyingKid' as const, key: t.key },
+                parts: [{ a: p.clone().sub(side), b: p.clone().add(side), r: 0.13 }],
+                slack: 0.25,
+              };
+            })
+        : []),
+    ],
     /**
      * colpito: sparisce (lo dice il server) e non torna nella culla fino alla notte dopo. Torna dov'era, o null se
      * non era fuori (chi arriva dopo: la culla resta vuota)
