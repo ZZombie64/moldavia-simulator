@@ -674,6 +674,8 @@ export type ClientMessage =
   | { t: 'kid'; i: number }
   /** troppo rumore vicino a un bambino della culla (chiave neonato:…): si mette a piangere */
   | { t: 'cry'; key: string; pos: Vec3 }
+  /** un bambino lanciato è finito sotto la macchina (lo dice chi guida) o contro un muro (chi l'ha lanciato) */
+  | { t: 'kidMist'; body: string }
   /** solo dal capo: stato degli agenti e arresti */
   | { t: 'npcs'; npcs: NpcState[] }
   | { t: 'arrest'; id: string; by: string }

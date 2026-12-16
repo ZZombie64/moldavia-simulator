@@ -114,6 +114,8 @@ async function main() {
   const toldStray = new Map<number, number>();
   /** bambini già detti al server (numero → fino a quando non si ripete) */
   const toldKid = new Map<number, number>();
+  /** bambini già fuori (lanciati, a terra) investiti, già detti al server */
+  const toldBody = new Map<string, number>();
   const car = createGangCar(scene, phys);
   // il motorino di Fred: come la macchina, vive fuori dalla sessione
   const moped = createMoped(scene, phys, (x, z) => city.heightAt(x, z));
@@ -527,6 +529,17 @@ async function main() {
         toldKid.set(k.i, now + 1500);
         net.send({ t: 'kid', i: k.i });
       }
+    // anche quelli già fuori (lanciati, in volo o a terra): fumo rosso come gli altri (Davide, 16 dicembre)
+    if (net && car.seatOf(net.selfId) === 0) {
+      const bodies = net.world.bodies;
+      for (const k of [...street.kids(), ...cribs.liftable()]) {
+        const b = bodies[k.key];
+        if (!b || b.gone || game?.isLifted(k.key) || now < (toldBody.get(k.key) ?? 0)) continue;
+        if (!lifeCar.hit(k.pos.clone().setY(k.pos.y - 0.3))) continue;
+        toldBody.set(k.key, now + 1500);
+        net.send({ t: 'kidMist', body: k.key });
+      }
+    }
     street.update(dt, (key) => !!game?.isLifted(key));
     cribs.update(dt);
     car.update(dt, daylight);
