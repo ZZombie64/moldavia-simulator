@@ -86,6 +86,10 @@ diverse da quelle (stanze, giro, dove sta il telefono), arredate anche coi mobil
 vecchie: dove ci sta meglio un mobile nuovo lo si mette. Regole delle piante in `docs/design.md` (giro di chi non dorme,
 telefono ad almeno 3 m dalla porta, mobili al muro). `planOf` deve usarle tutte. Alla fine `npm run piante`.
 
+**Fatto** (ramo `piante-nuove`, `apartmentPlans3.ts`): castello, ripostiglio, ingresso, cucinone, nonna, doppia,
+lungo, sartoria, studenti, centrale. Delle vecchie solo due avevano posto per un mobile nuovo (corridoio, famiglia):
+nelle altre i mobili nuovi li mette il riempimento delle stanze. `npm run piante`: 76 case, 20 piante, tutto a posto.
+
 ### 4. Cinque oggetti nuovi da rubare, meno termosifoni (ramo `bottino-nuovo`)
 
 - **Cinque oggetti nuovi** in `shared/src/items.ts` (nome nelle due lingue, valore, peso, misura) e il modello in

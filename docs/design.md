@@ -349,6 +349,19 @@ cameretta con due letti singoli), _officina_ (mezza casa è il laboratorio di un
 _kommunalka_ (cucina in comune e tre stanze sullo stesso corridoio), _trenino_ (stanze una dietro l'altra).
 Ogni pianta dice anche il giro di chi non dorme.
 
+**Altre dieci piante** [proposta di XVII, 16 dicembre; ramo `piante-nuove`], in `apartmentPlans3.ts`, arredate anche
+coi mobili nuovi. Con venti piante non se ne ripete nessuna nemmeno nei palazzi di nove piani:
+_castello_ (famiglia numerosa: cameretta col letto a castello, il box e la scrivania del bambino), _ripostiglio_
+(sgabuzzino col banco, lo scaffale degli attrezzi e il congelatore, divano letto in soggiorno), _ingresso_ (ingresso
+lungo con la specchiera, telefono in fondo al corridoio, studio col divano letto), _cucinone_ (si entra nel cucinone col
+tavolo grande, telefono in cucina), _nonna_ (si entra in cucina con la stufa a legna, stufa di maiolica e pendolo in
+soggiorno, macchina da cucire in camera), _doppia_ (camera e cameretta dietro, disimpegno di traverso col telefono),
+_lungo_ (corridoio lungo sul muro della scala, soggiorno largo quanto la casa, telefono nel corridoio), _sartoria_ (tre
+strisce: soggiorno e laboratorio della sarta, cucina e bagno in mezzo, camera lunga), _studenti_ (studio col telefono e
+la cucina in fondo alla casa), _centrale_ (disimpegno davanti, soggiorno in mezzo da cui si va nelle due camere).
+Nelle piante vecchie: la specchiera nell'ingresso di _corridoio_, la scrivania del bambino nella cameretta di
+_famiglia_.
+
 **Palazzo 19 con la chiocciola e l'ascensore** [deciso da Phil, 16 dicembre; la proposta dei «palazzi con un carattere»
 è bocciata]: il 19 ha una scala a chiocciola con in mezzo un ascensore sovietico che funziona e si usa, deciso dal
 server. Anche: dieci mobili e dieci piante nuove, cinque oggetti nuovi da rubare, un po' meno termosifoni, il bottino
