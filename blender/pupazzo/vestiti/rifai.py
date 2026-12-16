@@ -2,13 +2,18 @@
 #   blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
 import bpy, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import braccia, capi
+import braccia, capi, scarpe
 from attrezzi import win
 
-def run(out_glb):
+def rebuild_all():
+    """braccia, vestiti e scarpe: quello che finisce nel glb (anche le foto di prova partono da qui)"""
     braccia.rebuild()
     capi.build()
+    scarpe.build()
     bpy.context.view_layer.update()
+
+def run(out_glb):
+    rebuild_all()
     with bpy.context.temp_override(window=win()):
         bpy.ops.export_scene.gltf(filepath=out_glb, export_format='GLB', use_selection=False, export_yup=True,
                                   export_skins=True, export_vertex_color='ACTIVE', export_extras=False,

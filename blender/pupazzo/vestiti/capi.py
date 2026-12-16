@@ -121,7 +121,7 @@ def stampe(mat):
     for n in ('Stampa_Stella', 'Stampa_Scritta'):
         attrezzi.bake_colors(bpy.data.objects[n]); set_material(bpy.data.objects[n], mat)
 
-def jacket(mat, name, gap, drop=0.06, stripes=None, rib=False, open_w=0.075):
+def jacket(mat, name, gap, drop=0.06, stripes=None, rib=False, open_w=0.075, extra=None):
     o = garment(name, None, lambda c: c.z > 0.70, gap, drop=drop, open_w=open_w)
     def col(c, n):
         if c.z > 1.2: return shade(JACKET, 0.75)                       # colletto
@@ -131,7 +131,90 @@ def jacket(mat, name, gap, drop=0.06, stripes=None, rib=False, open_w=0.075):
         if c.y < 0 and abs(c.x) < open_w + 0.025: return shade(JACKET, 0.7)   # bordo dell'apertura
         return JACKET
     paint(o, col); set_material(o, mat)
+    if extra:
+        o = dettagli.merge(o, extra(o, mat, open_w, drop))
     return o
+
+# --- dettagli di ogni giacca (dettagli.py): tutti uniti dentro la giacca ---
+import dettagli
+from dettagli import patch, rim, ball, front, back
+SILVER = (0.72, 0.72, 0.76)
+ORANGE = (0.9, 0.45, 0.1)
+
+def horiz(a, b): return abs(a.z - b.z) < 0.7 * math.hypot(a.x - b.x, a.y - b.y)
+def collar(a, b): return a.z > 1.19 and b.z > 1.19
+def cuff(a, b): return a.z < 0.76 and b.z < 0.76 and abs(a.x) > 0.27 and abs(b.x) > 0.27
+def hem(a, b): return a.z < 1.0 and b.z < 1.0 and abs(a.x) < 0.33 and not cuff(a, b) and horiz(a, b)
+def opening(w):
+    return lambda a, b: a.y < 0 and b.y < 0 and abs(a.x) < w + 0.03 and abs(b.x) < w + 0.03 and 0.7 < a.z < 1.19 and not horiz(a, b)
+
+def lapels(o, mat, w, name, z0=1.0, wb=0.012, wt=0.075, k=0.82):
+    out = []
+    for s in (1, -1):
+        out.append(patch(o, f'{name}_rev{s}', lambda u, v: front(s * (w + 0.004 + u * (wb + (wt - wb) * v ** 1.4)), z0 + (1.185 - z0) * v),
+                         lambda u, v: 0.007 * min(1, (1 - u) * 6, u * 10 + 0.4), shade(JACKET, k), mat))
+    return out
+
+def flap(o, mat, name, x0, x1, z0, z1, c, h=0.006):
+    return patch(o, name, lambda u, v: front(x0 + (x1 - x0) * u, z0 + (z1 - z0) * v), lambda u, v: h * min(1, u * 8, (1 - u) * 8, v * 8, (1 - v) * 4), c, mat, nu=6, nv=4)
+
+def hood(o, mat, name, z0=0.99, z1=1.2, w=0.16):
+    """cappuccio steso dietro il collo: a U, col bordo arrotolato più spesso"""
+    def h(u, v):
+        a = abs(2 * u - 1)
+        rimz = max(0.0, (v - 0.7) / 0.3) ** 0.7          # rotolo in alto
+        rims = max(0.0, (a - 0.65) / 0.35) ** 0.7        # bordi ai lati
+        t = 0.016 + 0.026 * max(rimz, rims)
+        return t * min(1.0, (1 - a) * 12 + 0.1) * min(1.0, v * 6) * min(1.0, (1 - v) * 10 + 0.25)
+    def ray(u, v):
+        a = abs(2 * u - 1)
+        zb = z0 + 0.1 * a ** 2                           # fondo tondo
+        return back(-w + 2 * w * u, zb + (z1 - zb) * v)
+    return patch(o, name, ray, h, shade(JACKET, 0.88), mat, nu=16, nv=12)
+
+def d_tuta(o, mat, w, drop):
+    n = o.name
+    return [rim(o, n + '_col', collar, 0.013, shade(JACKET, 0.8), mat),
+            rim(o, n + '_pol', cuff, 0.011, shade(JACKET, 0.75), mat),
+            rim(o, n + '_orlo', hem, 0.011, shade(JACKET, 0.75), mat),
+            rim(o, n + '_zip', opening(w), 0.0055, SILVER, mat),
+            ball(o, n + '_cursore', (w + 0.008, -0.27, 1.12), (0.008, 0.006, 0.016), SILVER, mat),
+            hood(o, mat, n + '_capp')]
+
+def d_pelle(o, mat, w, drop):
+    n = o.name
+    return lapels(o, mat, w, n) + [
+        rim(o, n + '_col', collar, 0.012, shade(JACKET, 0.82), mat),
+        rim(o, n + '_pol', cuff, 0.008, SILVER, mat),
+        rim(o, n + '_orlo', hem, 0.012, shade(JACKET, 0.7), mat),
+        flap(o, mat, n + '_t1', 0.14, 0.24, 0.87, 0.9, SILVER, 0.004),
+        flap(o, mat, n + '_t2', -0.24, -0.14, 0.87, 0.9, SILVER, 0.004)]
+
+def d_bomber(o, mat, w, drop):
+    n = o.name
+    pocket = patch(o, n + '_tm', lambda u, v: ((0.7, -0.035 + 0.07 * u, 0.94 + 0.08 * v), (-1, 0, 0)),
+                   lambda u, v: 0.008 * min(1, u * 6, (1 - u) * 6, v * 6, (1 - v) * 6), shade(JACKET, 0.85), mat, nu=6, nv=6)
+    return [rim(o, n + '_col', collar, 0.02, shade(JACKET, 0.65), mat),
+            rim(o, n + '_pol', cuff, 0.018, shade(JACKET, 0.65), mat),
+            rim(o, n + '_orlo', hem, 0.02, shade(JACKET, 0.65), mat),
+            rim(o, n + '_fodera', opening(w), 0.009, ORANGE, mat),
+            pocket]
+
+def d_cappotto(o, mat, w, drop):
+    n = o.name
+    return lapels(o, mat, w, n, z0=0.98, wt=0.095, k=0.8) + [
+        rim(o, n + '_col', collar, 0.016, shade(JACKET, 0.8), mat),
+        rim(o, n + '_pol', cuff, 0.014, shade(JACKET, 0.72), mat),
+        flap(o, mat, n + '_tp', 0.13, 0.21, 1.03, 1.05, shade(JACKET, 0.75))]
+
+def d_navi(o, mat, w, drop):
+    n = o.name
+    return [rim(o, n + '_col', collar, 0.015, shade(JACKET, 0.75), mat),
+            rim(o, n + '_pol', cuff, 0.012, shade(JACKET, 0.7), mat),
+            rim(o, n + '_orlo', hem, 0.012, shade(JACKET, 0.7), mat),
+            rim(o, n + '_zip', opening(w), 0.0055, SILVER, mat),
+            flap(o, mat, n + '_t1', 0.12, 0.23, 1.0, 1.04, shade(JACKET, 0.78)),
+            flap(o, mat, n + '_t2', -0.23, -0.12, 1.0, 1.04, shade(JACKET, 0.78))]
 
 def falde(mat):
     """le falde del cappotto: le cosce dei jeans, fianchi e dietro, un po' più larghe; seguono le gambe"""
@@ -204,13 +287,13 @@ def build(only=None):
         bpy.data.objects.remove(o, do_unlink=True)
         if me.users == 0: bpy.data.meshes.remove(me)
     maglietta(mat)
-    tuta = jacket(mat, 'Giacca_Tuta', 0.018, stripes=WHITE)
+    tuta = jacket(mat, 'Giacca_Tuta', 0.018, stripes=WHITE, extra=d_tuta)
     stampe(mat)
-    jacket(mat, 'Giacca_Pelle', 0.02, open_w=0.1)
-    jacket(mat, 'Giacca_Bomber', 0.036, rib=True, open_w=0.06)
-    coat = jacket(mat, 'Giacca_Cappotto', 0.025, drop=0.09, open_w=0.085)
+    jacket(mat, 'Giacca_Pelle', 0.02, open_w=0.1, extra=d_pelle)
+    jacket(mat, 'Giacca_Bomber', 0.036, rib=True, open_w=0.06, extra=d_bomber)
+    coat = jacket(mat, 'Giacca_Cappotto', 0.025, drop=0.09, open_w=0.085, extra=d_cappotto)
     falde(mat); bottoni(mat, coat)
-    nv = jacket(mat, 'Giacca_Navi', 0.018, stripes=YELLOW)
+    nv = jacket(mat, 'Giacca_Navi', 0.018, stripes=YELLOW, extra=d_navi)
     navi(mat, nv)
     # il gioco riconosce i pezzi dal nome: mesh e oggetto si chiamano uguali
     for o in bpy.data.collections['Vestiti'].objects: o.data.name = o.name

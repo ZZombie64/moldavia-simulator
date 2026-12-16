@@ -24,7 +24,7 @@ se restano uguali i nomi delle ossa, i nomi delle mesh e i colori di base di gia
 
 ## Vestiti dell'armadio (collezione «Vestiti»)
 
-Li fa `vestiti/rifai.py`, che prima rifà anche le braccia del `Corpo` e poi esporta il .glb (il .blend non si salva:
+Li fa `vestiti/rifai.py`, che prima rifà anche le braccia del `Corpo`, poi i vestiti coi loro dettagli (`dettagli.py`: revers, cappuccio, coste, cerniere, tasche, uniti dentro ogni giacca) e le scarpe (`scarpe.py`), e infine esporta il .glb (il .blend non si salva:
 è di Blender 5.3):
 
     blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
