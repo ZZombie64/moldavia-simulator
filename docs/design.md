@@ -800,6 +800,15 @@ Restano col mouse: trascinare la roba nelle borse dell'inventario, i bottoni di 
 (E o Start li chiudono). Le scritte a schermo dicono ancora «E». Dentro Discord il controller funziona solo se la
 finestra di Discord lo lascia leggere: se non lo vede, il gioco va avanti con tastiera e mouse.
 
+### Dev hour [proposta di XVII, 17 dicembre]
+
+In basso a destra del menu iniziale (solo lì) c'è il tasto «dev hour»: chiede una password e, se è giusta, accende
+gli aiuti per chi sviluppa fino a che non si ricarica la pagina. Per ora uno solo: il **noclip**, che si accende e si
+spegne con N; si vola dove si guarda attraverso muri e pavimenti, SPAZIO sale, CTRL scende, SHIFT va più veloce.
+La password sta nel codice del client, quindi chiunque apra il gioco la può leggere: è un cancello leggero, non una
+protezione. Il movimento lo decide il client: il noclip lo usa solo chi l'ha acceso, ma gli altri lo vedono passare nei
+muri. Codice: `client/src/ui/devHour.ts` e `characters/player.ts`.
+
 ### Ragdoll [deciso]
 
 Cadute dalle scale, investimenti, arresti, ruzzoloni con un frigo in braccio. Tecnico: la ragdoll è **solo

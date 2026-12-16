@@ -23,6 +23,15 @@
       </div>
       <p class="error" id="menu-error"></p>
       <p class="foot" id="menu-foot">Caricamento…</p>
+      <!-- in basso a destra: la dev hour (ui/devHour.ts) -->
+      <div id="dev-hour">
+        <form id="dev-form" class="hidden">
+          <input id="dev-pass" type="password" autocomplete="off" />
+          <button type="submit">OK</button>
+          <p class="error" id="dev-msg"></p>
+        </form>
+        <button id="btn-dev" type="button">dev hour</button>
+      </div>
     </div>
 
     <div class="screen hidden" id="summary">
@@ -168,6 +177,10 @@
         <tr>
           <td>G</td>
           <td data-en="put down what you’re holding">posare ciò che hai in mano</td>
+        </tr>
+        <tr>
+          <td>N</td>
+          <td data-en="dev hour only (from the main menu): noclip, fly through walls and floors · SPACE up, CTRL down, SHIFT faster">solo con la dev hour (dal menu iniziale): noclip, si vola attraverso muri e pavimenti · SPAZIO su, CTRL giù, SHIFT più veloce</td>
         </tr>
         <tr>
           <td>ESC</td>

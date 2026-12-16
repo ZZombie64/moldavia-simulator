@@ -150,6 +150,46 @@ body {
   background: #2f9e44;
   border-color: #8ce99a;
 }
+/* la dev hour, in basso a destra del menu iniziale (ui/devHour.ts) */
+#dev-hour {
+  position: absolute;
+  right: 24px;
+  bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+#dev-hour button {
+  font-size: 14px;
+  padding: 6px 14px;
+}
+#dev-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 260px;
+}
+#dev-form.hidden {
+  display: none;
+}
+#dev-pass {
+  width: 160px;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: #f4f4f4;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  padding: 6px 8px;
+}
+#dev-form .error {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 13px;
+  margin: 0;
+}
 #lobby-players {
   list-style: none;
   padding: 0;
