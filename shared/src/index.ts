@@ -3,7 +3,7 @@ import type { GarageAction, GarageState } from './garage';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
-import type { ItemKind, SecretKind, TrapKind } from './items';
+import type { ItemKind, ResidentKind, SecretKind, TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
@@ -144,6 +144,44 @@ export const SHOT_ECHO_MS = 3000;
 export const ALARM_DECAY = 0.5; // al secondo
 /** rumore (per ogni mezzo secondo) che i vicini non sentono: i passi normali, il motore al minimo */
 export const ALARM_DEAF = 0.3;
+/**
+ * Di chi è la colpa (Phil, 16 dicembre): quando uno allerta i vicini, a tutti esce scritto chi è stato e cosa ha
+ * fatto. Le cause del rumore le manda chi lo fa (col messaggio noise), trappole e spari li conta il server.
+ */
+export const NOISE_CAUSES = [
+  'rumore',
+  'passi',
+  'porta',
+  'scasso',
+  'termosifone',
+  'cassetti',
+  'telefono',
+  'acquario',
+  'sparo',
+  'roba',
+  'caduta',
+  'lancio',
+  'macchina',
+  'motorino',
+  'clacson',
+  'incidente',
+  'botte',
+  'disarmo',
+  'scotch',
+  'tagliola',
+  'cane',
+] as const;
+export type NoiseCause = (typeof NOISE_CAUSES)[number];
+export const isNoiseCause = (v: unknown): v is NoiseCause =>
+  (NOISE_CAUSES as readonly unknown[]).includes(v);
+/** cosa si scrive: una causa di rumore, una trappola, un abitante svegliato, la milizia chiamata */
+export type BlameWhat = NoiseCause | TrapKind | 'sveglia' | 'milizia';
+/** quanta barra dell'allarme ci vuole perché si scriva (sommata per giocatore e causa, che cala di BLAME_FADE al
+ * secondo), e ogni quanto al massimo la stessa scritta per lo stesso giocatore */
+export const BLAME_MIN = 5;
+export const BLAME_FADE = 0.5;
+export const BLAME_GAP_MS = 12000;
+
 /** Secondi fra la chiamata e l'arrivo della milizia */
 export const MILITIA_DELAY = 20;
 /** Cauzione per ogni arrestato, pagata all'alba con la cassa della banda */
@@ -608,7 +646,7 @@ export type ClientMessage =
   | { t: 'stash'; items: string[] }
   | { t: 'endNight' }
   /** rumore fatto dal giocatore (somma dell'ultimo mezzo secondo) */
-  | { t: 'noise'; pos: Vec3; amount: number }
+  | { t: 'noise'; pos: Vec3; amount: number; why?: NoiseCause }
   /** quanto rumore è arrivato all'abitante di un appartamento (già pesato da muri e distanza),
    * più la torcia puntata in faccia */
   | { t: 'disturb'; apt: string; amount: number }
@@ -707,6 +745,8 @@ export type ServerMessage =
     }
   /** un vicino si è svegliato e urla */
   | { t: 'shout'; pos: Vec3 }
+  /** by ha allertato i vicini facendo what (who: chi ha svegliato) */
+  | { t: 'blame'; by: string; what: BlameWhat; who?: ResidentKind }
   /** l'abitante di un appartamento cambia stato (si gira, si sveglia, si riaddormenta) */
   | { t: 'resident'; apt: string; level: ResidentLevel; by: string }
   | { t: 'trap'; apt: string; n: number; trap: TrapKind; by: string }

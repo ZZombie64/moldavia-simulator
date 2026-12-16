@@ -43,8 +43,8 @@ export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; 
     { name: 'Pipe wrench', desc: 'Strip copper pipes' },
   ),
   salame: tl(
-    { name: 'Salame', desc: 'I cani smettono di odiarti', price: 60, rank: 0 },
-    { name: 'Salami', desc: 'Dogs stop hating you' },
+    { name: 'Salame', desc: 'I cani smettono di odiarti, quasi subito', price: 60, rank: 0 },
+    { name: 'Salami', desc: 'Dogs stop hating you, almost at once' },
   ),
   scotch: tl(
     {

@@ -97,7 +97,7 @@ export function handleConnection(ws: GameSocket) {
       case 'endNight':
         return room.endNight(self.id);
       case 'noise':
-        return room.noise(self.id, msg.pos, msg.amount);
+        return room.noise(self.id, msg.pos, msg.amount, msg.why);
       case 'outfit':
         return room.outfit(self.id, msg.outfit);
       case 'shot':

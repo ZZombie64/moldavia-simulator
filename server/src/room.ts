@@ -2,6 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { GameSocket as WebSocket } from './socket.js';
 import {
   ALARM_CALL,
+  BLAME_FADE,
+  BLAME_GAP_MS,
+  BLAME_MIN,
+  isNoiseCause,
+  type BlameWhat,
+  type ResidentKind,
+  type NoiseCause,
   babyLook,
   isRareLook,
   MONEY_STEPS,
@@ -142,6 +149,10 @@ export class Room {
   private alarm = 0;
   /** fino a quando il rumore che arriva è l'eco di uno sparo (vedi raise) */
   private shotUntil = 0;
+  /** di chi è la colpa: barra dell'allarme alzata per giocatore e causa (cala col tempo), e l'ultima scritta */
+  private blames = new Map<string, { n: number; at: number; last: number }>();
+  /** quanto ognuno ha alzato la barra di recente (cala come lei): chi ne ha di più ha fatto chiamare la milizia */
+  private guilt = new Map<string, { n: number; at: number }>();
   private lastNoise: Vec3 = [0, 0, 0];
   /** la macchina della banda: la muove chi guida, qui solo i posti e l'ultima posizione */
   private car: CarState = {
@@ -476,6 +487,8 @@ export class Room {
     }
     this.alarm = 0;
     this.alarmPeak = 0;
+    this.blames.clear();
+    this.guilt.clear();
     this.kidFrom.clear();
     this.aimStart.clear();
     this.resShots.clear();
@@ -553,15 +566,52 @@ export class Room {
    * il colpo l'ha già alzato di tanto per conto suo.
    */
   private raise(amount: number) {
-    if (Date.now() < this.shotUntil) return;
+    if (Date.now() < this.shotUntil) return 0;
     this.alarm = Math.min(100, this.alarm + amount);
+    return amount;
   }
 
-  noise(userId: string, pos: Vec3, amount: number) {
+  /**
+   * Di chi è la colpa: by ha alzato la barra dei vicini di amount facendo what. Si somma per giocatore e causa;
+   * quando arriva a BLAME_MIN esce scritto a tutti (non più di una volta ogni BLAME_GAP_MS per la stessa cosa).
+   */
+  private blame(by: string, what: BlameWhat, amount: number, who?: ResidentKind) {
+    if (!by || this.phase !== 'night' || !(amount > 0) || !this.clients.has(by)) return;
+    const now = Date.now();
+    const fade = (x: { n: number; at: number }) =>
+      Math.max(0, x.n - ((now - x.at) / 1000) * BLAME_FADE);
+    const g = this.guilt.get(by);
+    this.guilt.set(by, { n: (g ? fade(g) : 0) + amount, at: now });
+    const key = `${by}|${what}`;
+    const b = this.blames.get(key) ?? { n: 0, at: now, last: 0 };
+    b.n = fade(b) + amount;
+    b.at = now;
+    if (b.n >= BLAME_MIN && now - b.last >= BLAME_GAP_MS) {
+      b.last = now;
+      b.n = 0;
+      this.broadcast({ t: 'blame', by, what, ...(who ? { who } : {}) });
+    }
+    this.blames.set(key, b);
+  }
+
+  /** chi ha alzato di più la barra di recente (per dire di chi è la colpa della milizia) */
+  private guiltiest() {
+    const now = Date.now();
+    let best = '';
+    let most = 0;
+    for (const [id, g] of this.guilt) {
+      const n = g.n - ((now - g.at) / 1000) * BLAME_FADE;
+      if (n > most && this.clients.has(id)) [best, most] = [id, n];
+    }
+    return best;
+  }
+
+  noise(userId: string, pos: Vec3, amount: number, why?: NoiseCause) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !(amount > 0) || !isVec(pos)) return;
     if (amount <= ALARM_DEAF) return;
-    this.raise(Math.min(amount - ALARM_DEAF, 30));
+    const up = this.raise(Math.min(amount - ALARM_DEAF, 30));
+    this.blame(userId, isNoiseCause(why) ? why : 'rumore', up);
     this.lastNoise = pos;
   }
 
@@ -607,6 +657,7 @@ export class Room {
     this.alarm = Math.min(100, this.alarm + w.alarm);
     this.shotUntil = Date.now() + SHOT_ECHO_MS;
     this.lastNoise = from;
+    this.blame(userId, 'sparo', Math.max(BLAME_MIN, w.alarm));
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
     const good = hits.slice(0, weapon === 'fucile' ? 6 : 1).filter((h) => this.validHit(h, userId));
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
@@ -1188,6 +1239,8 @@ export class Room {
     // sveglio: la nonna urla dalla finestra e qualcuno chiama la milizia, il nonno e l'ubriaco gridano
     const who = rollApartment(this.world.lootSeed, apt).resident;
     this.raise(who === 'nonna' ? 32 : who === 'ubriaco' ? 20 : 15);
+    // chi l'ha svegliato: si scrive sempre
+    if (who) this.blame(by, 'sveglia', BLAME_MIN, who);
     this.lastNoise = pos;
     this.lastShout = Date.now();
     this.broadcast({ t: 'shout', pos });
@@ -1212,6 +1265,7 @@ export class Room {
     const loud = TRAP_LOUD[trap] * (trap === 'vetri' && c.state.crouch ? 0.5 : 1);
     this.alarm = Math.min(100, this.alarm + loud);
     this.lastNoise = c.state.pos;
+    this.blame(userId, trap, Math.max(BLAME_MIN, loud));
     // chi dorme lì sente tutto
     this.disturb(userId, apt, loud);
     // la mina: chi ci ha messo il piede non torna a casa
@@ -1831,6 +1885,8 @@ export class Room {
       this.lastCall = now;
       this.alarm -= 25;
       this.broadcast({ t: 'call', pos: this.lastNoise, id: `m${this.calls++}` });
+      const guilty = this.guiltiest();
+      if (guilty) this.broadcast({ t: 'blame', by: guilty, what: 'milizia' });
     }
     this.broadcast({
       t: 'snapshot',

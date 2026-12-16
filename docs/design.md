@@ -166,13 +166,17 @@ le luci sono spente.
 **A cosa serve la spesa** [richiesta di Davide, 15 dicembre]: si consuma coi tasti **1–5** (l'ordine del listino),
 di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'effetto è solo di chi mangia o beve.
 
-| Tasto | Cosa        | Lei | Effetto                                                                                                                                |
-| ----- | ----------- | --- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Alette      | 10  | passo (camminare e correre) +25% per 5 minuti                                                                                          |
-| 2     | Acqua       | 5   | fa passare la sbronza                                                                                                                  |
-| 3     | Acquamelone | 10  | scasso +25% per 5 minuti: ogni lavoro a E tenuto (porte, bauli, casseforti, trappole)                                                  |
-| 4     | Vino        | 15  | ubriaco per 1 minuto: la vista ondeggia, i passi tirano di lato, ogni tanto i comandi di movimento si invertono per un paio di secondi |
-| 5     | Biscotti    | 5   | disarmo delle trappole +25% per 5 minuti; si sente «Give Me Some Damn Cookies», anche dai compagni vicini                              |
+| Tasto | Cosa        | Lei | Effetto                                                                                                                                  |
+| ----- | ----------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Alette      | 10  | passo (camminare e correre) +40% per 8 minuti                                                                                            |
+| 2     | Acqua       | 5   | fa passare la sbronza; passo +20% per 2 minuti                                                                                           |
+| 3     | Acquamelone | 10  | scasso +50% per 8 minuti: ogni lavoro a E tenuto (porte, bauli, casseforti, trappole)                                                    |
+| 4     | Vino        | 15  | ubriaco per 40 secondi: la vista ondeggia, i passi tirano di lato, ogni tanto i comandi di movimento si invertono per un paio di secondi |
+| 5     | Biscotti    | 5   | disarmo delle trappole +50% per 8 minuti; si sente «Give Me Some Damn Cookies», anche dai compagni vicini                                |
+
+**Buff** [deciso da Phil, 16 dicembre: «buff a tutte le cose nello shop»]: prima alette +25%, anguria e biscotti +25%,
+tutto per 5 minuti, vino 1 minuto, l'acqua solo contro la sbronza. Il salame calma il cane in 0,8 s (prima 1,5);
+prezzi uguali.
 
 I prezzi di vino e biscotti sono una scelta di Claude: [aperto] per Davide e Phil. Il suono dei biscotti l'ha dato
 Davide (un file della sua Soundpad, `client/src/audio/suoni/biscotti.mp3`): da dove viene non è segnato.
@@ -435,7 +439,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Mina:** nel 7% delle case all'inizio (circa 2 a notte sui 30 appartamenti), fino al 16%. Non è mai la trappola garantita.
   Si annuncia: LED rosso e bip. Chi la pesta muore; chi è entro 3,8 m vola a gambe all'aria. +60 di rumore.
 - **Tagliola:** 16–30% delle case. Blocca la gamba: si tiene E 4,5 s (1,8 col Forte o con le pinze), poi 18 s zoppicando.
-- **Disarmare:** tenendo E; mina 5 s, le altre 2,5 s, il cane col salame 1,5 s. Scassinatore ×0,7.
+- **Disarmare:** tenendo E; mina 5 s, le altre 2,5 s, il cane col salame 0,8 s. Scassinatore ×0,7.
 - **Canne mozze:** 6 cartucce contro 4, due in canna e 1,7 s per ricaricare, rosa larga che prende più bersagli insieme, portata 16 m.
   Chi è colpito vola per una decina di metri. +42 allarme (la pistola +26).
 - **Milizia** [deciso da Phil che si possa abbattere; numeri: proposta]: un colpo di pistola stende l'agente per 9 s, il secondo
@@ -638,6 +642,17 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
   è sequestrata e, se i soldi non bastano per le cauzioni, la banda si scioglie e si riparte da zero.
 - La milizia la simula il client del capo (fisica e linea di vista vere, percorsi lungo strade, scale e
   appartamenti); il server decide chiamate e arresti. Se il capo esce, il nuovo capo eredita gli agenti.
+- **Di chi è la colpa** [deciso da Phil, 16 dicembre]: quando uno allerta i vicini, a tutti esce scritto chi è stato e
+  cosa ha fatto. Per esempio «Phil ha rotto un acquario», «Phil ha allertato un cane», «Phil ha camminato sui vetri»,
+  «Phil ha svegliato la nonna», «Per colpa di Phil i vicini hanno chiamato la milizia!». Come funziona:
+  - Il server somma la barra alzata da ognuno per causa. La scritta esce a 5 punti, e la stessa cosa per la stessa
+    persona non torna prima di 12 s.
+  - Trappole e spari escono subito.
+  - Chi sveglia un abitante esce sempre.
+  - Alla chiamata della milizia si scrive chi ha alzato di più la barra di recente.
+
+  Le frasi stanno in `client/src/game/blame.ts`, i numeri (`BLAME_*`) in `shared`.
+
 - Se il capo è arrestato, la notte la può chiudere dalla lavagna un compagno libero.
 
 Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inseguire in macchina; come: proposta]:

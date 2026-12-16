@@ -56,6 +56,7 @@ import {
   type TrapKind,
   type Vec3,
   type Weapon,
+  type NoiseCause,
   rollApartment,
 } from '@game/shared';
 import type { Net } from '../net/net';
@@ -73,6 +74,7 @@ import { POINTS, toWorld } from '../world/garage/layout';
 /** la bacheca dei trofei nel garage (garage/trophyBoard.ts): dove si guarda per aprire la lista */
 const TROPHY_POINT = toWorld(...POINTS.trophies);
 import { createHud, type Skill } from './hud';
+import { blameText, createNoiseCauses } from './blame';
 import { createLift } from '../items/lift';
 import type { StreetBodies } from '../npc/streetBodies';
 import {
@@ -450,8 +452,11 @@ export function createNight(d: NightDeps) {
   const carWatch = createCarWatch();
   const canHit = createCooldown(1.5);
   const downCam = new THREE.Vector3();
-  const makeNoise = (amount: number) => {
+  /** di cosa è fatto il rumore (per dire di chi è la colpa: game/blame.ts) */
+  const causes = createNoiseCauses();
+  const makeNoise = (amount: number, why: NoiseCause) => {
     noise += amount;
+    causes.add(why, amount);
   };
   const militia = createMilitia({
     scene: d.scene,
@@ -510,7 +515,7 @@ export function createNight(d: NightDeps) {
       ragdolls
         .filter((g) => others.some((p) => p.id === g.id && p.down && !p.arrested))
         .map((g) => ({ id: g.id, rag: g.r })),
-    noise: (n) => makeNoise(n),
+    noise: (n) => makeNoise(n, 'lancio'),
     overBalcony: (p) =>
       loot
         .apartments()
@@ -597,7 +602,7 @@ export function createNight(d: NightDeps) {
     net.send({ t: 'fall', pos: [f.x, f.y, f.z], yaw: player.yaw, push: [push.x, push.y, push.z] });
     sfx.drop();
     d.glitch(0.6);
-    if (!isDay) makeNoise(2);
+    if (!isDay) makeNoise(2, 'caduta');
     if (onPurpose) return 0;
     return inv.spill(Math.min(1.5, 0.7 + push.length() / 12));
   };
@@ -740,7 +745,7 @@ export function createNight(d: NightDeps) {
   const grab = createGrab(d.phys, d.scene, {
     impact(pos, speed) {
       // sbatterla in giro fa rumore: i vicini sentono (un quinto di prima, Davide)
-      makeNoise(Math.min(8, speed * 0.9) * BUMP_NOISE);
+      makeNoise(Math.min(8, speed * 0.9) * BUMP_NOISE, 'roba');
       if (speed > 3.5) sfx.drop([pos.x, pos.y, pos.z]);
     },
     settled(id, pos, rot) {
@@ -987,7 +992,7 @@ export function createNight(d: NightDeps) {
         aquariums.smash(msg.apt);
         if (msg.by === net.selfId) {
           // vetri e acqua: più di una bottiglia, meno di uno sparo
-          makeNoise(12);
+          makeNoise(12, 'acquario');
           toast(
             L(
               'L’acquario è andato. Acqua dappertutto, e i pesci che saltano sul pavimento.',
@@ -1095,6 +1100,12 @@ export function createNight(d: NightDeps) {
         sfx.shout(msg.pos);
         const dist = Math.hypot(msg.pos[0] - player.feet.x, msg.pos[2] - player.feet.z);
         if (dist < 45) toast(pickLine(SHOUTS));
+        break;
+      }
+      case 'blame': {
+        // di chi è la colpa: lo leggono tutti, col nome di chi è stato
+        const name = others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone');
+        toast(blameText(name, msg.what, msg.who));
         break;
       }
       case 'call':
@@ -1222,7 +1233,7 @@ export function createNight(d: NightDeps) {
           );
         if (msg.by === net.selfId) {
           d.glitch(0.35);
-          makeNoise(apt && apt.lock === 2 && role === 'forte' ? 14 : 5);
+          makeNoise(apt && apt.lock === 2 && role === 'forte' ? 14 : 5, 'porta');
         }
         break;
       }
@@ -1252,7 +1263,7 @@ export function createNight(d: NightDeps) {
         } else if (msg.state?.at !== 'held') {
           if (msg.state?.at === 'world') {
             sfx.drop(msg.state.pos);
-            if (kind && !isHeavy(kind)) makeNoise(1);
+            if (kind && !isHeavy(kind)) makeNoise(1, 'roba');
           }
           inv.remove(msg.item);
           grab.forget(msg.item);
@@ -1434,7 +1445,7 @@ export function createNight(d: NightDeps) {
     if (shotgun) sfx.shotgun(at, indoor);
     else sfx.gunshot(at, indoor);
     if (mine) {
-      makeNoise(shotgun ? 45 : 30);
+      makeNoise(shotgun ? 45 : 30, 'sparo');
       // il colpo è passato per un acquario: lo dice al server chi ha sparato
       const tank = aquariums.struck(from, to);
       if (tank) net.send({ t: 'tank', apt: tank });
@@ -2177,6 +2188,8 @@ export function createNight(d: NightDeps) {
     key: string;
     time(): number;
     noise: number;
+    /** di cosa è fatto il rumore, per la colpa */
+    why: NoiseCause;
     sound?(): void;
     done(): void;
   } | null {
@@ -2185,6 +2198,7 @@ export function createNight(d: NightDeps) {
         key: 'tagliola',
         time: () => (role === 'forte' || gear.equip.includes('pinze') ? 1.8 : 4.5),
         noise: 2.5,
+        why: 'tagliola',
         done() {
           snared = false;
           limp = 18;
@@ -2205,6 +2219,7 @@ export function createNight(d: NightDeps) {
           return lockTime(f.apt.lock, role, lv('grimaldelli'), gear.equip.includes('piede'));
         },
         noise: role === 'scassinatore' ? 1.2 : role === 'forte' && f.apt.lock === 2 ? 9 : 3.5,
+        why: 'porta',
         done: () => net.send({ t: 'open', door: f.apt.id }),
       };
     if (f?.type === 'secret' && canOpen(role, gear, f.kind)) {
@@ -2215,6 +2230,7 @@ export function createNight(d: NightDeps) {
         key: `${f.apt}:${f.kind}`,
         time: () => x.time * (both ? 0.6 : 1),
         noise: x.noise,
+        why: 'scasso',
         done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
       };
     }
@@ -2224,6 +2240,7 @@ export function createNight(d: NightDeps) {
         key: f.id,
         time: () => RADIATOR.time * (both ? 0.6 : 1),
         noise: RADIATOR.noise,
+        why: 'termosifone',
         done() {
           reaching.set(f.id, f.point.clone());
           net.send({ t: 'pick', item: f.id });
@@ -2236,15 +2253,18 @@ export function createNight(d: NightDeps) {
         key: `${f.apt}:m${f.n}`,
         time: () => (role === 'scassinatore' ? 0.9 : 1.4),
         noise: 0.7,
+        why: 'cassetti',
         done: () => net.send({ t: 'rummage', apt: f.apt, n: f.n }),
       };
     if (f?.type === 'disarm' && canDisarm(role, gear, f.kind)) {
-      const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 1.5 : 2.5;
+      // il cane col salame: 0,8 s (buff dello Sputnik, Phil 16 dicembre; prima 1,5)
+      const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 0.8 : 2.5;
       return {
         key: `${f.apt}:${f.n}`,
         // coi biscotti dello Sputnik si fa prima
         time: () => (slow * (role === 'scassinatore' ? 0.7 : 1)) / perks.disarm,
         noise: 0.3,
+        why: 'disarmo',
         done: () => net.send({ t: 'disarm', apt: f.apt, n: f.n }),
       };
     }
@@ -2253,6 +2273,7 @@ export function createNight(d: NightDeps) {
         key: `scotch:${f.apt}`,
         time: () => 2.6,
         noise: 0.4,
+        why: 'scotch',
         sound: () => sfx.tape(),
         done: () => net.send({ t: 'tie', apt: f.apt }),
       };
@@ -2261,6 +2282,7 @@ export function createNight(d: NightDeps) {
         key: `telefono:${f.apt}`,
         time: () => 1,
         noise: 3,
+        why: 'telefono',
         done: () => net.send({ t: 'smash', apt: f.apt }),
       };
     if (f?.type === 'tank')
@@ -2268,6 +2290,7 @@ export function createNight(d: NightDeps) {
         key: `acquario:${f.apt}`,
         time: () => 0.6,
         noise: 1,
+        why: 'acquario',
         done: () => net.send({ t: 'tank', apt: f.apt }),
       };
     return null;
@@ -2677,7 +2700,7 @@ export function createNight(d: NightDeps) {
                 : L('L’ubriaco ti ha centrato. Barcolli.', 'The drunk landed one. You stagger.'),
             );
           if (ev.hit.fall) fallMe(ev.hit.push);
-          makeNoise(8);
+          makeNoise(8, 'botte');
         }
         // trappole sotto i miei piedi, e i cani
         const tr = traps.update(
@@ -2716,7 +2739,7 @@ export function createNight(d: NightDeps) {
               'SNAP! A bear trap. Hold E to open it.',
             ),
           );
-          makeNoise(7);
+          makeNoise(7, 'tagliola');
         }
         if (tr.pinched) {
           limp = Math.max(limp, 6);
@@ -2733,7 +2756,7 @@ export function createNight(d: NightDeps) {
             L('Il cane ti azzanna i pantaloni!', 'The dog sinks its teeth into your trousers!'),
           );
           if (inv.spill(1.4)) toast(L('E ti è caduta della roba.', 'And you dropped some stuff.'));
-          makeNoise(6);
+          makeNoise(6, 'cane');
         }
         // la torcia puntata in faccia a chi dorme lo sveglia piano piano
         const look = camera.getWorldDirection(new THREE.Vector3());
@@ -2785,22 +2808,26 @@ export function createNight(d: NightDeps) {
         // il motore si sente; il clacson e le botte svegliano il palazzo
         // il motore si sente: le marmitte rifatte di più (carParts)
         if (mySeat === 0)
-          makeNoise(dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5) * car.stats.noise);
+          makeNoise(
+            dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5) * car.stats.noise,
+            'macchina',
+          );
         // il due tempi del motorino ronza forte, e il clacson sveglia come quello della macchina
-        if (onMoped) makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5));
+        if (onMoped)
+          makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5), 'motorino');
       }
       if (moped.honks !== seenMopedHonks) {
         seenMopedHonks = moped.honks;
-        if (!isDay) makeNoise(4);
+        if (!isDay) makeNoise(4, 'clacson');
       }
       if (car.honks !== seenHonks) {
         seenHonks = car.honks;
-        if (!isDay) makeNoise(3);
+        if (!isDay) makeNoise(3, 'clacson');
       }
       if (car.crashes !== seenCrashes) {
         seenCrashes = car.crashes;
         d.glitch(0.25);
-        if (!isDay) makeNoise(2);
+        if (!isDay) makeNoise(2, 'incidente');
       }
       // passi: uno ogni tanto di strada percorsa, più secchi al chiuso
       const f = player.feet;
@@ -2817,13 +2844,17 @@ export function createNight(d: NightDeps) {
         const running = player.running;
         const shoes = [1, 0.6, 0.4, 0.25][gear.suole] ?? 1;
         const sneak = player.crouching ? 0.15 : 1;
-        makeNoise(dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0));
+        makeNoise(
+          dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0),
+          'passi',
+        );
       }
       noiseSendIn -= dt;
       if (noiseSendIn <= 0) {
         noiseSendIn = 0.5;
+        const why = causes.take();
         if (noise > 0.05 && !isDay && !inBase(feetPos()))
-          net.send({ t: 'noise', pos: feetPos(), amount: noise });
+          net.send({ t: 'noise', pos: feetPos(), amount: noise, why });
         // i bambini delle culle qui vicino: col troppo rumore piangono (lo dice al server chi fa rumore)
         if (!isDay && !arrested)
           d.cribs.hear(player.feet, noise, (key, pos) =>
@@ -2877,7 +2908,7 @@ export function createNight(d: NightDeps) {
         if (picking?.key !== job.key) picking = { key: job.key, time: job.time(), done: 0 };
         picking.done += dt * perks.pick;
         if (Math.random() < dt * (job.sound ? 3 : 7)) (job.sound ?? sfx.pickClick)();
-        makeNoise(dt * job.noise);
+        makeNoise(dt * job.noise, job.why);
         if (picking.done >= picking.time) {
           job.done();
           picking = null;
