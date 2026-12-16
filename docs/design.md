@@ -497,7 +497,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   una notte su 8, in una culla c'è un bambino nero coi capelli neri cortissimi, chiesto da Davide) si prende come quelli per strada, e si lanciano anche dal balcone. Tutti i bambini lanciati **urlano** e volano a
   **36,2 m/s** (gli adulti 16). Non si rialzano: restano dove sono finiti e tornano **dopo una notte** (quelli delle culle la
   notte dopo, quelli per strada il giorno dopo). Un bambino a terra colpito da uno sparo sparisce nella nebbiolina anche
-  lui [chiesto da Davide]: niente corpo, e torna come gli altri.
+  lui [chiesto da Davide]: niente corpo, e torna come gli altri. Lo stesso se, già fuori (lanciato, in volo o a terra), finisce sotto la macchina o viene lanciato contro un muro [chiesto da Davide, 16 dicembre].
 - **I bambini delle culle piangono** [chiesto da Davide il 15 dicembre; da far vedere a Phil]: col troppo rumore vicino (correre in
   casa, porte sfondate, spari, entro 1 m, a bruciapelo, deciso da Davide il 15 dicembre, e sullo stesso piano) il bambino si mette a piangere per 12 secondi, nella culla o fuori.
   Piangendo fa rumore anche lui: l'allarme sale e chi dorme in quella casa si sveglia.

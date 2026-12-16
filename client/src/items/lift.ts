@@ -34,6 +34,11 @@ const isKid = (key: string) => {
   return kind === 'bimbo' || kind === 'neonato';
 };
 const arr = (v: THREE.Vector3): Vec3 => [v.x, v.y, v.z];
+/**
+ * un bambino lanciato che perde di colpo tanta velocità in orizzontale (più che in verticale) ha preso un muro:
+ * sparisce nel fumo rosso (Davide, 16 dicembre). Per terra si perde soprattutto quella in verticale
+ */
+const KID_WALL = 9;
 
 export interface LiftDeps {
   selfId: string;
@@ -71,6 +76,8 @@ export function createLift(d: LiftDeps) {
       still: number;
       thrown: boolean;
       balcony: boolean;
+      /** la velocità al passo prima (per capire se ha preso un muro) */
+      v?: THREE.Vector3;
     }
   >();
   /** quando ho di nuovo fiato per sollevarne un altro */
@@ -243,6 +250,16 @@ export function createLift(d: LiftDeps) {
         }
         a.t += dt;
         const at = r.torso;
+        const vel = r.velocity;
+        if (a.mine && a.thrown && a.v && isKid(key)) {
+          const lostH = Math.hypot(a.v.x - vel.x, a.v.z - vel.z);
+          if (lostH > KID_WALL && lostH > 2 * Math.abs(a.v.y - vel.y)) {
+            air.delete(key);
+            d.send({ t: 'kidMist', body: key });
+            continue;
+          }
+        }
+        a.v = vel.clone();
         a.balcony ||= a.thrown && d.overBalcony(at);
         const hit = r.takeThud();
         if (hit > 3.5) {

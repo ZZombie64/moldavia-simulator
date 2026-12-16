@@ -821,6 +821,23 @@ export class Room {
 
   // ---- corpi: chi muore, chi viene sollevato e lanciato dal Forte ----
 
+  /**
+   * Un bambino già fuori (lanciato, posato, a terra) finito sotto la macchina o lanciato contro un muro: sparisce
+   * nel fumo rosso per tutti, come quelli investiti per strada (Davide, 16 dicembre). Lo dice chi guida, o chi
+   * l'ha lanciato.
+   */
+  kidMist(userId: string, key: unknown) {
+    if (!this.clients.has(userId) || typeof key !== 'string' || !/^(bimbo|neonato):/.test(key))
+      return;
+    const b = this.world.bodies[key];
+    if (!b || b.gone) return;
+    if ([...this.clients.values()].some((c) => c.state.lift?.body === key)) return;
+    if (this.car.seats[0] !== userId && this.authors.get(key) !== userId) return;
+    this.authors.delete(key);
+    this.kidFrom.delete(key);
+    this.setBody(key, { ...b, gone: true }, userId);
+  }
+
   private setBody(key: string, state: BodyState | null, by: string) {
     if (state) this.world.bodies[key] = state;
     else delete this.world.bodies[key];
