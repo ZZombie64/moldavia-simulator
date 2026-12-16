@@ -147,6 +147,9 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
   put('cassa-munizioni', 0.05, 9.62, 'out', { variant: 'chiusa' }, 0.35);
   put('cassa-munizioni', -1.05, 9.3, 'out', { variant: 'aperta' });
   put('cassa-munizioni', 1.0, 9.4, 'out', { variant: 'chiusa' });
+  // davanti alle casse, guarda verso il portone: il venditore d'armi (il suo davanti è -z, non +x)
+  const [vx, vz] = at(0, 8.7);
+  stampAsset(ctx, 'venditore-armi', vx, 0, vz, yawOf('out') - Math.PI / 2);
   // sporco: macchie e cartacce dove si cammina
   let seed = 1700;
   const o = (variant: string, n: number): AssetOpts => ({ variant, n, rnd: mulberry32(seed++) });

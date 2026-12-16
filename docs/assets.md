@@ -213,6 +213,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/oggetti/armi.ts`)                                    | `doppietta`                                       | 🔁                             |
 | Arsenale del garage aperto (`catalog/oggetti/arsenale.ts`): fucile d'assalto, scaffale con armi, rastrelliera, cassa (chiusa, aperta)          | `fucile-militare`, `scaffale-armi`                | 🆕                             |
 |                                                                                                                                                | `rastrelliera-fucili`, `cassa-munizioni`          | 🆕                             |
+| Venditore d'armi del garage aperto: persona-uomo pelata, felpa col cappuccio marrone                                                           | `venditore-armi`                                  | 🆕                             |
 
 ## Strada e cortile
 

@@ -76,7 +76,35 @@ function helmet(k: Kit, x: number, y: number, z: number) {
   k.cyl(x, y + 0.015, z, 0.165, 0.03, OLIVE_D);
 }
 
+/** il venditore d'armi del garage aperto: pelato, robusto, felpa col cappuccio marrone, pantaloni scuri */
+const DEALER: Record<string, RGB> = {
+  pelle: [0.86, 0.64, 0.54],
+  maglia: [0.42, 0.32, 0.19],
+  sotto: [0.16, 0.16, 0.17],
+  // pelato: i capelli del modello prendono il colore della pelle, un po' più rosa
+  capelli: [0.88, 0.66, 0.57],
+};
+
 export const ARSENALE = defineAssets([
+  {
+    id: 'venditore-armi',
+    name: 'Il venditore d’armi del garage aperto, in piedi',
+    cat: 'persone',
+    front: '-z',
+    // la persona del quartiere fatta in Blender (blender/persona/persona-uomo.glb) coi colori suoi
+    variants: ['uomo'],
+    n: -1,
+    build(k) {
+      Object.assign(k.c, DEALER);
+      k.model('persona');
+      const hood: RGB = [0.36, 0.27, 0.16];
+      // il cappuccio abbassato, raccolto dietro il collo, e i due lacci sul petto
+      k.blob(0, 1.26, 0.11, 0.2, 0.085, 0.1, hood);
+      k.blob(0, 1.24, -0.06, 0.16, 0.04, 0.12, hood);
+      for (const x of [-0.045, 0.045]) k.cyl(x, 1.13, -0.155, 0.007, 0.16, [0.8, 0.76, 0.66]);
+      k.collider(0, 0.9, 0, 0.5, 1.8, 0.4);
+    },
+  },
   {
     id: 'fucile-militare',
     name: 'Fucile d’assalto militare (solo da vedere), in piedi',
