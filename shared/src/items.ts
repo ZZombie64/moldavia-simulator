@@ -23,6 +23,11 @@ export type ItemKind =
   | 'icona'
   | 'televisore'
   | 'tappeto'
+  | 'macchinaScrivere'
+  | 'ferroStiro'
+  | 'mangianastri'
+  | 'medaglie'
+  | 'fisarmonica'
   | 'trapano'
   | 'calzino'
   | 'cetriolini'
@@ -292,6 +297,62 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Wall carpet' },
   ),
+  // i cinque nuovi della lista di fred (blender/bottino/bottino2.py) [proposta]
+  macchinaScrivere: tl(
+    {
+      name: 'Macchina da scrivere',
+      shape: ['XXX', 'XXX'],
+      value: 120,
+      size: 0.46,
+      color: [0.33, 0.42, 0.37],
+      weight: 2,
+    },
+    { name: 'Typewriter' },
+  ),
+  ferroStiro: tl(
+    {
+      name: 'Ferro da stiro',
+      shape: ['XX'],
+      value: 30,
+      size: 0.26,
+      color: [0.8, 0.2, 0.15],
+      weight: 4,
+    },
+    { name: 'Clothes iron' },
+  ),
+  mangianastri: tl(
+    {
+      name: 'Mangianastri doppio',
+      shape: ['XXXX', 'XXXX'],
+      value: 150,
+      size: 0.56,
+      color: [0.16, 0.16, 0.18],
+      weight: 2,
+    },
+    { name: 'Twin-deck boombox' },
+  ),
+  medaglie: tl(
+    {
+      name: 'Scatola di medaglie',
+      shape: ['XX'],
+      value: 170,
+      size: 0.2,
+      color: [0.35, 0.18, 0.1],
+      weight: 1,
+    },
+    { name: 'Box of medals' },
+  ),
+  fisarmonica: tl(
+    {
+      name: 'Fisarmonica',
+      shape: ['XXX', 'XXX', 'XXX'],
+      value: 210,
+      size: 0.58,
+      color: [0.7, 0.12, 0.12],
+      weight: 1,
+    },
+    { name: 'Accordion' },
+  ),
   // solo nei posti chiusi (vedi SECRETS): peso 0, in giro per casa non si trovano
   collana: tl(
     {
@@ -315,7 +376,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Copper pipes' },
   ),
-  // sotto le finestre di ogni casa (rollApartment ne tira due, il client ne mostra quanti ci stanno): ghisa da
+  // sotto le finestre di ogni casa (rollApartment ne tira uno o due, il client ne mostra quanti ci stanno): ghisa da
   // rottamaio, pesante, solo a braccia [proposta]
   termosifone: tl(
     {
@@ -356,6 +417,70 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
 
 /** quelli che si trovano in giro per casa */
 export const ITEM_KINDS = (Object.keys(ITEMS) as ItemKind[]).filter((k) => ITEMS[k].weight > 0);
+
+/** le stanze delle piante (client/src/world/apartments/apartmentPlans.ts) */
+export type RoomKind =
+  'soggiorno' | 'cucina' | 'camera' | 'cameretta' | 'corridoio' | 'studio' | 'bagno' | 'officina';
+const ALL_ROOMS: readonly RoomKind[] = [
+  'soggiorno',
+  'cucina',
+  'camera',
+  'cameretta',
+  'corridoio',
+  'studio',
+  'bagno',
+  'officina',
+];
+/**
+ * Dove può stare ogni oggetto, quando sta in giro per casa (non nei posti chiusi né nei cassetti): il client
+ * sceglie il posto solo fra quelli di queste stanze [proposta di XVII, 16 dicembre]. Se nella pianta non ce n'è
+ * nessuno libero, va nelle stanze vicine di senso (ROOM_NEAR) della prima della lista.
+ */
+export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
+  orologio: ['camera', 'soggiorno', 'studio'],
+  anello: ['camera', 'bagno'],
+  banconote: ['camera', 'studio', 'cucina'],
+  calzino: ['camera', 'cameretta'],
+  videocassetta: ['soggiorno', 'camera', 'cameretta'],
+  macchinaFoto: ['soggiorno', 'studio', 'camera'],
+  cognac: ['soggiorno', 'cucina'],
+  vodka: ['cucina', 'soggiorno'],
+  cetriolini: ['cucina'],
+  telefono: ['corridoio', 'soggiorno', 'studio'],
+  cellulare: ['studio', 'soggiorno', 'camera'],
+  cristalli: ['soggiorno', 'cucina'],
+  icona: ['camera', 'soggiorno'],
+  trapano: ['officina', 'corridoio', 'studio'],
+  radio: ['cucina', 'soggiorno', 'camera', 'studio'],
+  videoregistratore: ['soggiorno', 'camera'],
+  servizio: ['cucina', 'soggiorno'],
+  samovar: ['cucina', 'soggiorno'],
+  walkman: ['cameretta', 'camera', 'soggiorno'],
+  pelliccia: ['camera', 'corridoio'],
+  televisore: ['soggiorno', 'camera', 'cameretta'],
+  tappeto: ['soggiorno', 'camera', 'cameretta', 'studio', 'corridoio', 'cucina'],
+  macchinaScrivere: ['studio', 'soggiorno', 'camera'],
+  ferroStiro: ['cucina', 'camera', 'bagno'],
+  mangianastri: ['cameretta', 'soggiorno', 'camera'],
+  medaglie: ['soggiorno', 'studio', 'camera'],
+  fisarmonica: ['soggiorno', 'camera', 'cameretta'],
+  collana: ['camera', 'bagno'],
+  rame: ['officina', 'bagno', 'cucina'],
+  termosifone: ALL_ROOMS,
+  pistolaVecchia: ['camera', 'soggiorno', 'corridoio'],
+  fucileCaccia: ['camera', 'soggiorno', 'corridoio'],
+};
+/** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
+export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
+  soggiorno: ['studio', 'camera', 'cameretta', 'cucina', 'corridoio'],
+  cucina: ['soggiorno', 'corridoio'],
+  camera: ['cameretta', 'soggiorno', 'studio'],
+  cameretta: ['camera', 'soggiorno'],
+  corridoio: ['soggiorno', 'cucina'],
+  studio: ['soggiorno', 'camera'],
+  bagno: ['corridoio', 'camera'],
+  officina: ['corridoio', 'cucina', 'soggiorno'],
+};
 
 /** Livello della serratura: 0 porta socchiusa, 1 normale, 2 blindata. */
 export type LockLevel = 0 | 1 | 2;
@@ -416,7 +541,7 @@ const SECRET_CHANCE: Record<SecretKind, readonly [number, number]> = {
 };
 const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
   cassaforte: ['collana', 'collana', 'anello', 'banconote'],
-  baule: ['pelliccia', 'cognac', 'vodka', 'macchinaFoto', 'calzino', 'icona'],
+  baule: ['pelliccia', 'cognac', 'vodka', 'macchinaFoto', 'calzino', 'icona', 'medaglie'],
   vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli'],
   tubi: ['rame'],
 };
@@ -522,8 +647,11 @@ const ARMED_PER_RANK = 0.1;
  * fino a 7 case (×5,2)
  */
 const ARMED_PER_FEAR = 0.6;
-/** termosifoni per casa, al massimo (quanti posti sotto le finestre ci sono lo sa la pianta) */
-const RADIATORS = 2;
+/**
+ * termosifoni per casa: due in metà delle case, uno nelle altre, uno e mezzo in media [proposta di XVII, 16 dicembre]
+ * (quanti posti sotto le finestre ci sono lo sa la pianta: il client mette solo quelli che ci stanno)
+ */
+const RADIATORS = [1, 2] as const;
 
 /**
  * Il seme della notte: cambia ogni notte e porta con sé il grado della banda (0..7) e la paura (0..7, le case coi
@@ -609,8 +737,10 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
       spot: i,
       drawer: Math.floor(rd() * 1000),
     });
-  // i termosifoni sotto le finestre: due per casa, sempre (il client mette solo quelli che ci stanno)
-  for (let i = 0; i < RADIATORS; i++)
+  // i termosifoni sotto le finestre: uno o due per casa, con un generatore suo, così il resto della casa resta com'era
+  const rt = mulberry32(hashSeed(citySeed, `${aptId}/termosifoni`));
+  const radiators = RADIATORS[rt() < 0.5 ? 0 : 1];
+  for (let i = 0; i < radiators; i++)
     items.push({ id: `${aptId}:${items.length}`, kind: 'termosifone', spot: i });
   // l'abitante armato: un generatore suo, così il resto della casa resta com'era
   const ra = mulberry32(hashSeed(citySeed, `${aptId}/arma`));

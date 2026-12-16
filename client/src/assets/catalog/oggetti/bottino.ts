@@ -231,6 +231,13 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
             C([0.85, 0.65, 0.3], [0.76, 0.13, 0], [0.11, 0.02, 0.11], [0, 0, Math.PI / 2]),
             C([0.85, 0.65, 0.3], [-0.76, 0.13, 0], [0.11, 0.02, 0.11], [0, 0, Math.PI / 2]),
           ];
+    // fatti solo in Blender (blender/bottino/bottino2.py): niente versione in codice
+    case 'macchinaScrivere':
+    case 'ferroStiro':
+    case 'mangianastri':
+    case 'medaglie':
+    case 'fisarmonica':
+      return [];
   }
 }
 
@@ -262,6 +269,12 @@ const BLENDER = new Set<ItemKind>([
   'cellulare',
   'collana',
   'rame',
+  // nuovi, da blender/bottino/bottino2.py
+  'macchinaScrivere',
+  'ferroStiro',
+  'mangianastri',
+  'medaglie',
+  'fisarmonica',
 ]);
 
 export const BOTTINO = defineAssets(

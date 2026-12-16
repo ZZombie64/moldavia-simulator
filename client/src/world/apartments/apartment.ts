@@ -7,6 +7,7 @@ import {
   rollApartment,
   SECRET_KINDS,
   type LockLevel,
+  type RoomKind,
   type SecretKind,
 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
@@ -48,6 +49,8 @@ export interface LootSpot {
   kind: SpotKind;
   /** rotazione attorno a Y del modellino nel suo posto */
   yaw: number;
+  /** in che stanza sta (la roba va solo nelle stanze sue: ITEM_ROOMS in shared/items.ts) */
+  room: RoomKind;
 }
 
 export interface ApartmentInfo {
@@ -350,6 +353,20 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   }
 
   const spots: LootSpot[] = [];
+  /** la stanza di un punto della pianta: quella che lo contiene, se no la più vicina */
+  const roomOf = (u: number, v: number): RoomKind => {
+    let best = plan.rooms[0]!,
+      d = Infinity;
+    for (const r of plan.rooms) {
+      const du = Math.max(r.u0 - u, 0, u - r.u1),
+        dv = Math.max(r.v0 - v, 0, v - r.v1);
+      if (Math.hypot(du, dv) < d) {
+        d = Math.hypot(du, dv);
+        best = r;
+      }
+    }
+    return best.kind;
+  };
   const lamps: THREE.Vector3[] = [];
   // il carattere della casa: un flusso suo (i primi numeri di quello dei colori erano poco vari)
   const rc = mulberry32(hashSeed(CITY_SEED, f.id + '/arredo'));
@@ -363,6 +380,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
         pos: new THREE.Vector3(X(u), y + yy, Z(v)),
         kind,
         yaw: face ? yawOf(face) + Math.PI / 2 : kind === 'floor' ? rc() * 1.2 : 0,
+        room: roomOf(u, v),
       }),
     rnd: rc,
     pick: pickC,
@@ -425,6 +443,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
       pos: new THREE.Vector3(X(u), y, Z(v)),
       kind: 'termosifone',
       yaw: yawOf(face) + Math.PI / 2,
+      room: roomOf(u, v),
     });
   }
 
@@ -438,6 +457,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
         pos: new THREE.Vector3(X(u), y + yy, Z(v)),
         kind: 'surface',
         yaw: yawOf(face) + Math.PI / 2,
+        room: roomOf(u, v),
       }),
     rnd: rc,
     wood,

@@ -99,6 +99,10 @@ nelle altre i mobili nuovi li mette il riempimento delle stanze. `npm run piante
 - **Meno termosifoni:** oggi ogni casa ne ha sempre due (`RADIATORS` in `rollApartment`). Un po' meno [proposta]: in
   media uno e mezzo per casa (due in metà delle case, uno nell'altra metà), tirato col seme come il resto.
 
+**Fatto** (ramo `bottino-nuovo`): macchina da scrivere (120 lei), ferro da stiro (30, si trova anche nelle case
+povere), mangianastri doppio (150), scatola di medaglie (170, rara; anche nel baule), fisarmonica (210, rara, nove
+caselle). Termosifoni: uno o due per casa col seme, 1,48 in media su 4000 case.
+
 ### 5. Il bottino dove ha senso, e messo bene (ramo `bottino-stanze`)
 
 Oggi `rollApartment` dà a ogni oggetto un numero (`spot`) e il client lo mette in un posto qualsiasi della casa: così
@@ -112,6 +116,12 @@ si trovano cetriolini in bagno o il televisore in corridoio.
 - **Messo bene:** appoggiato sul mobile o a terra, mai dentro un mobile o sospeso, mai davanti a una porta, raggiungibile.
   `npm run piante` lo deve controllare per tutte le case, come fa coi mobili.
 - Sempre deterministico (stesso seme, stessa casa per tutti), niente `Math.random`.
+
+**Fatto** (ramo `bottino-stanze`): `ITEM_ROOMS` e `ROOM_NEAR` in `shared/src/items.ts`, ogni posto sa la sua stanza,
+il client sceglie in `client/src/items/lootSpots.ts`. `npm run piante` ora segnala anche la roba affondata nel piano
+o dentro un mobile e quella a terra davanti alle porte, e conta quanta finisce in una stanza di ripiego (il 4–5%,
+quasi tutto trapano e cetriolini in case senza officina o con la cucina piena). Sistemati 23 posti che stavano 2–8
+cm dentro il piano del mobile.
 
 ### 6. Paraurti e minigonne della berlina rifatti sulla scocca (ramo `scocca-pezzi`)
 

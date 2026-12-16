@@ -67,7 +67,7 @@ export const castello: Plan = {
     // soggiorno
     d.put('tappeto', 3.6, 3.9, 'v-', d.tappeto());
     d.put('divano', 3.6, 5.35, 'v-', d.stoffa());
-    d.spot(4.1, 0.47, 5.3, 'surface');
+    d.spot(4.1, 0.53, 5.3, 'surface');
     d.put('tavolino', 3.6, 4.3, 'v-', d.legno);
     d.spot(3.6, 0.47, 4.3, 'surface');
     d.put('mobile-tv', 2.7, 1.54, 'v+', d.legno);
@@ -148,7 +148,7 @@ export const ripostiglio: Plan = {
     // soggiorno: il divano, e quello letto per chi resta a dormire
     d.put('tappeto', 2.9, 3.6, 'u-', d.tappeto());
     d.put('divano', 3.94, 3.6, 'u-', d.stoffa());
-    d.spot(3.89, 0.47, 2.75, 'surface', 'u-');
+    d.spot(3.89, 0.53, 2.75, 'surface', 'u-');
     d.put('tavolino', 2.9, 3.6, 'u-', d.legno);
     d.spot(2.9, 0.47, 3.6, 'surface', 'u-');
     d.put('mobile-tv', 0.53, 2.0, 'u+', d.legno);
@@ -168,7 +168,7 @@ export const ripostiglio: Plan = {
     // lo sgabuzzino
     d.put('banco-sgabuzzino', 0.55, -3.0, 'u+');
     d.put('scaffale-attrezzi', 1.6, -5.53, 'v+');
-    d.spot(1.72, 0.57, -5.53, 'surface');
+    d.spot(1.72, 0.75, -5.53, 'surface');
     d.put('congelatore', 2.22, -1.6, 'u-');
     d.spot(2.0, 0.02, -4.0, 'floor');
     d.lampada(1.5, -2.6, 0.3);
@@ -238,7 +238,7 @@ export const ingresso: Plan = {
     // soggiorno
     d.put('tappeto', 4.3, 3.9, 'v-', d.tappeto());
     d.put('divano', 4.3, 5.35, 'v-', d.stoffa());
-    d.spot(4.8, 0.47, 5.3, 'surface');
+    d.spot(4.8, 0.53, 5.3, 'surface');
     d.put('tavolino', 4.3, 4.3, 'v-', d.legno);
     d.spot(4.3, 0.47, 4.3, 'surface');
     d.put('mobile-tv', 4.0, 1.94, 'v+', d.legno);
@@ -257,7 +257,7 @@ export const ingresso: Plan = {
     d.lampada(4.4, 0.0, 0.35);
     // studio, col divano letto degli ospiti
     d.put('scrivania', 0.57, -3.0, 'u+', d.legno);
-    d.spot(0.57, 0.76, -2.75, 'surface', 'u+');
+    d.spot(0.57, 0.82, -2.75, 'surface', 'u+');
     d.put('sedia', 1.1, -3.0, 'u-', d.legno);
     d.put('libreria', 1.6, -5.6, 'v+', { ...d.legno, rnd: d.rnd });
     d.spot(1.6, 1.9, -5.6, 'surface');
@@ -328,7 +328,7 @@ export const cucinone: Plan = {
     // soggiorno
     d.put('tappeto', 1.6, -4.3, 'v+', d.tappeto());
     d.put('divano', 1.6, -5.35, 'v+', d.stoffa());
-    d.spot(2.1, 0.47, -5.15, 'surface');
+    d.spot(2.1, 0.53, -5.15, 'surface');
     d.put('tavolino', 1.4, -4.0, 'v+', d.legno);
     d.spot(1.4, 0.47, -4.0, 'surface');
     d.put('mobile-tv', 3.26, -4.3, 'u-', d.legno);
@@ -409,7 +409,7 @@ export const nonna: Plan = {
     d.put('stufa-ceramica', 3.36, 5.33, 'u+');
     d.put('tappeto', 4.9, 3.0, 'u-', d.tappeto());
     d.put('divano', 6.33, 3.4, 'u-', d.stoffa());
-    d.spot(6.28, 0.47, 3.9, 'surface', 'u-');
+    d.spot(6.28, 0.53, 3.9, 'surface', 'u-');
     d.put('tavolino', 5.0, 3.4, 'u-', d.legno);
     d.spot(5.0, 0.47, 3.4, 'surface', 'u-');
     d.put('mobile-tv', 3.34, 3.0, 'u+', d.legno);
@@ -489,7 +489,7 @@ export const doppia: Plan = {
     d.spot(0.6, 1.25, 2.6, 'surface', 'u+');
     d.put('tappeto', 2.2, 1.9, 'u-', d.tappeto());
     d.put('divano', 3.14, 1.9, 'u-', d.stoffa());
-    d.spot(3.09, 0.47, 2.4, 'surface', 'u-');
+    d.spot(3.09, 0.53, 2.4, 'surface', 'u-');
     d.put('tavolino', 2.3, 1.9, 'u-', d.legno);
     d.spot(2.3, 0.47, 1.9, 'surface', 'u-');
     d.put('lampadario', 2.0, 2.8, 'v+', undefined, 2.55);
@@ -581,7 +581,7 @@ export const lungo: Plan = {
     // soggiorno, largo quanto la casa
     d.put('tappeto', 4.0, 4.3, 'v-', d.tappeto());
     d.put('divano', 4.0, 5.35, 'v-', d.stoffa());
-    d.spot(4.5, 0.47, 5.3, 'surface');
+    d.spot(4.5, 0.53, 5.3, 'surface');
     d.put('tavolino', 4.0, 4.45, 'v-', d.legno);
     d.spot(4.0, 0.47, 4.45, 'surface');
     d.put('secretaire', 6.53, 4.4, 'u-', d.legno);
@@ -601,7 +601,7 @@ export const lungo: Plan = {
     d.lampada(3.6, 0.9, 0.35);
     // studio
     d.put('scrivania', 6.43, -1.6, 'u-', d.legno);
-    d.spot(6.43, 0.76, -1.85, 'surface', 'u-');
+    d.spot(6.43, 0.82, -1.85, 'surface', 'u-');
     d.put('sedia', 5.9, -1.6, 'u+', d.legno);
     d.put('libreria', 4.11, -1.4, 'u+', { ...d.legno, rnd: d.rnd });
     d.spot(4.11, 1.9, -1.4, 'surface', 'u+');
@@ -684,7 +684,7 @@ export const sartoria: Plan = {
     // soggiorno
     d.put('attaccapanni', 0.45, 3.9, 'u+', d.legno);
     d.put('divano', 0.65, 2.4, 'u+', d.stoffa());
-    d.spot(0.7, 0.47, 2.9, 'surface', 'u+');
+    d.spot(0.7, 0.53, 2.9, 'surface', 'u+');
     d.put('radiogrammofono', 2.14, 4.2, 'u-', d.legno);
     d.lampada(1.4, 2.2, 0.35);
     // il laboratorio della sarta
@@ -692,7 +692,7 @@ export const sartoria: Plan = {
     d.spot(0.53, 0.75, -1.4, 'surface', 'u+');
     d.put('sedia', 1.0, -1.2, 'u-', d.legno);
     d.put('cassettiera', 2.07, -2.8, 'u-', d.legno);
-    d.spot(2.07, 0.9, -2.5, 'surface', 'u-');
+    d.spot(2.07, 0.93, -2.5, 'surface', 'u-');
     d.put('stendino', 0.47, -3.4, 'u+');
     d.spot(1.0, 0.02, -2.6, 'floor');
     // cucina
@@ -767,13 +767,13 @@ export const studenti: Plan = {
   furnish(d) {
     // soggiorno
     d.put('divano', 0.65, 2.3, 'u+', d.stoffa());
-    d.spot(0.7, 0.47, 2.8, 'surface', 'u+');
+    d.spot(0.7, 0.53, 2.8, 'surface', 'u+');
     d.put('mobile-tv', 2.86, 2.4, 'u-', d.legno);
     d.spot(2.86, 0.6, 2.4, 'tv', 'u-');
     d.lampada(1.6, 3.0, 0.35);
     // lo studio, col divano letto per chi resta
     d.put('scrivania', 0.57, -1.0, 'u+', d.legno);
-    d.spot(0.57, 0.76, -0.75, 'surface', 'u+');
+    d.spot(0.57, 0.82, -0.75, 'surface', 'u+');
     d.put('sedia', 1.1, -1.0, 'u-', d.legno);
     d.put('libreria', 0.4, -3.0, 'u+', { ...d.legno, rnd: d.rnd });
     d.spot(0.4, 1.9, -3.0, 'surface', 'u+');
@@ -867,7 +867,7 @@ export const centrale: Plan = {
     // soggiorno
     d.put('tappeto', 2.0, 2.2, 'u+', d.tappeto());
     d.put('divano', 0.65, 2.2, 'u+', d.stoffa());
-    d.spot(0.7, 0.47, 2.7, 'surface', 'u+');
+    d.spot(0.7, 0.53, 2.7, 'surface', 'u+');
     d.put('mobile-tv', 3.66, 2.6, 'u-', d.legno);
     d.spot(3.66, 0.6, 2.6, 'tv', 'u-');
     d.spot(3.92, 1.6, 2.0, 'carpet', 'u-');

@@ -367,6 +367,16 @@ _famiglia_.
 server. Anche: dieci mobili e dieci piante nuove, cinque oggetti nuovi da rubare, un po' meno termosifoni, il bottino
 solo nelle stanze dove ha senso. Il lavoro: `docs/persone-nuove.md`, «Poi: palazzo 19…».
 
+**Il bottino nelle stanze giuste** [proposta di XVII, 16 dicembre; ramo `bottino-stanze`]: ogni oggetto ha le sue
+stanze (`ITEM_ROOMS` in `shared/src/items.ts`: cetriolini e vodka in cucina, televisore in soggiorno o in camera,
+trapano in officina, nel corridoio o nello studio…). Se lì non c'è posto va nella stanza più simile (`ROOM_NEAR`),
+mai in bagno per ripiego. Sempre col seme della notte, uguale per tutti.
+
+**Cinque oggetti nuovi e meno termosifoni** [proposta di XVII, 16 dicembre; ramo `bottino-nuovo`]: macchina da
+scrivere (120 lei), ferro da stiro (30, anche nelle case povere), mangianastri doppio (150), scatola di medaglie (170,
+rara, anche nel baule), fisarmonica (210, rara, nove caselle). I termosifoni sono due in metà delle case e
+uno nelle altre (uno e mezzo in media), tirati col seme della casa.
+
 **Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
 disegnate per palazzi profondi 12 m: tutti quelli che si aprono lo sono, anche quelli di nove piani [proposta]. `npm run piante` costruisce tutte le
 case e segnala mobili staccati dal muro o sovrapposti, finestre e porte coperte, roba sospesa o irraggiungibile,
