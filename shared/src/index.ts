@@ -100,7 +100,7 @@ export interface CarState {
 /** marce avanti del cambio della macchina della banda */
 export const CAR_GEARS = 4;
 
-export const RADIO_STATIONS = 6;
+export const RADIO_STATIONS = 7;
 /** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
 export const RADIO_TAPE = RADIO_STATIONS + 1;
 /** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
@@ -116,6 +116,8 @@ export const RADIO_NAMES = tl(
     '«They Killed Gramma Over Her Television»',
     // un file vero (client/src/audio/musica), scelto da Davide il 15 dicembre
     '«Gruppa Krovi» 8-bit',
+    // un file vero (client/src/audio/musica/chisinau-96.mp3), messo da XVII il 16 dicembre
+    "«Chișinău 96'»",
     'cassetta',
   ],
   { 0: 'off', [RADIO_TAPE]: 'tape' },

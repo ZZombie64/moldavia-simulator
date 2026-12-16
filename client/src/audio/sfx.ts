@@ -4,6 +4,7 @@
 import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
 import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
 import krovi from './musica/gruppa-krovi-8bit.mp3?url';
+import chisinau96 from './musica/chisinau-96.mp3?url';
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -951,13 +952,14 @@ export function speaker(el: HTMLAudioElement) {
 }
 
 /**
- * Autoradio della macchina: sei stazioni, col fruscio fra l'una e l'altra; le prime cinque sintetizzate.
+ * Autoradio della macchina: sette stazioni, col fruscio fra l'una e l'altra; le prime cinque sintetizzate.
  * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
  * veloce col tremolo), 3 una canzone hardbass, «Semințe pe asfalt»: sta in hardbass.ts, a tempo per tutti
  * (fino al 15 dicembre era uno che parlava).
  * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
  * 5 un'altra canzone intera, «They Killed Gramma Over Her Television»: sta in ballad.ts, a tempo per tutti anche lei.
  * 6 «Gruppa Krovi» 8-bit: un file vero (musica/gruppa-krovi-8bit.mp3), in tondo sull'orologio di tutti.
+ * 7 «Chișinău 96'»: un altro file vero (musica/chisinau-96.mp3, messo da XVII), come la 6.
  * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
  */
 export function createRadio() {
@@ -972,7 +974,7 @@ export function createRadio() {
   /** la canzone della stazione 3, viva solo mentre è accesa */
   let hardbass: ReturnType<typeof createHardbass> | null = null;
   /** le stazioni che suonano un file: gira in tondo sull'orologio di tutti, così ognuno è allo stesso punto */
-  const RECORDS: Record<number, string> = { 6: krovi };
+  const RECORDS: Record<number, string> = { 6: krovi, 7: chisinau96 };
   let record: AudioBufferSourceNode | null = null;
   const stopRecord = () => {
     record?.stop();
