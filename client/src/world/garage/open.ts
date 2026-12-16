@@ -86,32 +86,19 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
   box(-HALF, -DOOR, 0, CEIL, 0, T, b.color);
   box(DOOR, HALF, 0, CEIL, 0, T, b.color);
   box(-DOOR, DOOR, DOOR_H, CEIL, 0, T, b.color);
-  // dentro: pavimento di cemento, pareti a calce con lo zoccolo verde scuro (non come il covo)
+  // dentro: pavimento a lastre, zoccolo verde e calce scrostata, la trave e la cornice del portone (non come il
+  // covo). È un modello di Blender (garage-aperto, blender/arsenale/), fatto per un palazzo profondo 12 m
   const iu0 = -HALF + T,
     iu1 = HALF - T,
-    iv0 = T,
     iv1 = D - T;
-  const SOCLE: RGB = [0.24, 0.32, 0.26];
-  const LIME: RGB = [0.66, 0.64, 0.56];
-  box(iu0, iu1, 0, 0.03, iv0, iv1, [0.4, 0.38, 0.34], false);
-  for (const [a, c] of [
-    [iu0, iu0 + 0.03],
-    [iu1 - 0.03, iu1],
-  ] as const) {
-    box(a, c, 0, 1.0, iv0, iv1, SOCLE, false);
-    box(a, c, 1.0, CEIL, iv0, iv1, LIME, false);
+  if (Math.abs(D - 12) > 0.01)
+    throw new Error(
+      `il garage aperto è in un palazzo profondo ${D} m: il modello garage-aperto è fatto per 12`,
+    );
+  {
+    const [x, z] = at(0, 0);
+    stampAsset(ctx, 'garage-aperto', x, 0, z, yawOf('in'));
   }
-  box(iu0, iu1, 0, 1.0, iv1 - 0.03, iv1, SOCLE, false);
-  box(iu0, iu1, 1.0, CEIL, iv1 - 0.03, iv1, LIME, false);
-  for (const [a, c] of [
-    [iu0, -DOOR],
-    [DOOR, iu1],
-  ] as const) {
-    box(a, c, 0, 1.0, iv0, iv0 + 0.03, SOCLE, false);
-    box(a, c, 1.0, CEIL, iv0, iv0 + 0.03, LIME, false);
-  }
-  // una trave di legno sul soffitto, lungo il garage
-  box(-0.12, 0.12, CEIL - 0.18, CEIL, iv0, iv1, [0.4, 0.28, 0.18], false);
 
   const rnd = mulberry32(1606);
   const put = (id: string, u: number, v: number, s: Facing = 'in', o: AssetOpts = {}, y = 0) => {

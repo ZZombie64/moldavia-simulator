@@ -141,7 +141,9 @@ angoli tondi della scocca e ha le ali sui fianchi fino al passaruota; le minigon
 
 ## Da fare
 
-- [ ] **Il garage di Prigozhin, Prigozhin e le armi nuove, da rifare in Blender [chiesto da Davide, 16 dicembre]**:
+- [x] **Il garage di Prigozhin, Prigozhin e le armi nuove, da rifare in Blender [chiesto da Davide, 16 dicembre]** (fatto,
+      ramo `prigozhin-blender`: `blender/arsenale/arsenale.py` per arsenale, armi e l'interno del garage
+      (`garage-aperto`; i muri pieni restano in `open.ts`), `blender/persona/prigozhin.py` per Prigozhin):
       oggi sono tutti fatti in codice. Stessi id, misure, varianti, etichette (tag) e punti (anchor), così il gioco
       li prende da solo; si guardano in `/assets.html`.
   - **Il garage aperto del vicino** (palazzo 12, a 60 m dal covo, sempre aperto di giorno; di notte la saracinesca è

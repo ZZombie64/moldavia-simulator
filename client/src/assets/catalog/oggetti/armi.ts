@@ -27,80 +27,9 @@ export const ARMI = defineAssets([
     name: 'Rivoltella dell’Armato: tamburo, cane e grilletto si muovono',
     cat: 'garage',
     front: '-z',
-    build(k) {
-      // ---- canna, con la costola sopra e il mirino ----
-      k.cyl(0, 0.071, -0.142, 0.0095, 0.11, STEEL, { rot: ALONG });
-      k.cyl(0, 0.071, -0.1975, 0.0055, 0.004, HOLE, { rot: ALONG });
-      k.box(0, 0.082, -0.142, 0.006, 0.006, 0.108, STEEL_L); // costola
-      k.box(0, 0.089, -0.19, 0.004, 0.012, 0.012, STEEL_L, { rot: [-0.3, 0, 0] }); // mirino
-      k.box(0, 0.059, -0.122, 0.008, 0.01, 0.07, STEEL); // l'astina dell'estrattore sotto la canna
-      k.box(0.0098, 0.071, -0.15, 0.0012, 0.005, 0.05, WORN, { layer: 'decal' }); // scritta consumata
-      // ---- telaio attorno al tamburo ----
-      k.box(0, 0.088, -0.046, 0.018, 0.008, 0.062, STEEL); // ponte sopra il tamburo
-      k.box(0, 0.032, -0.046, 0.02, 0.01, 0.062, STEEL); // sotto
-      k.box(0, 0.06, -0.08, 0.02, 0.062, 0.012, STEEL); // davanti, dove si attacca la canna
-      k.box(0, 0.06, -0.008, 0.024, 0.062, 0.018, STEEL); // dietro, il castello
-      k.box(0, 0.093, -0.003, 0.012, 0.006, 0.012, STEEL_L); // tacca di mira, una scanalatura
-      k.cyl(-0.0125, 0.06, -0.03, 0.0045, 0.003, WORN, { rot: ACROSS }); // la leva che apre il tamburo
-      // ---- tamburo: cinque camere, gira attorno alla canna ----
-      const t = { tag: 'tamburo' };
-      k.anchor('tamburo', 0, 0.06, -0.046);
-      k.cyl(0, 0.06, -0.046, 0.0205, 0.052, STEEL_L, { ...t, rot: ALONG });
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        const x = Math.sin(a) * 0.0125,
-          y = 0.06 + Math.cos(a) * 0.0125;
-        k.cyl(x, y, -0.0725, 0.0045, 0.002, HOLE, { ...t, rot: ALONG }); // la camera, davanti
-        k.cyl(x, y, -0.0195, 0.0042, 0.002, BRASS, { ...t, rot: ALONG }); // il fondello del colpo, dietro
-        const b = a + Math.PI / 5;
-        k.box(
-          Math.sin(b) * 0.0205,
-          0.06 + Math.cos(b) * 0.0205,
-          -0.046,
-          0.004,
-          0.004,
-          0.034,
-          STEEL,
-          {
-            ...t,
-            rot: [0, 0, -b],
-          },
-        ); // scanalatura fra due camere
-      }
-      // ---- cane e grilletto ----
-      k.anchor('cane', 0, 0.072, 0.004);
-      k.box(0, 0.083, 0.012, 0.007, 0.024, 0.008, WORN, { tag: 'cane', rot: [-0.4, 0, 0] });
-      k.box(0, 0.095, 0.021, 0.008, 0.005, 0.012, WORN, { tag: 'cane' }); // la cresta zigrinata
-      k.anchor('grilletto', 0, 0.03, -0.03);
-      k.box(0, 0.015, -0.03, 0.006, 0.026, 0.006, WORN, { tag: 'grilletto', rot: [0.3, 0, 0] });
-      k.part('torus', 0, 0.012, -0.034, 0.022, 0.02, 0.034, STEEL, {
-        rot: [0, Math.PI / 2, 0],
-      }); // ponticello
-      // ---- calcio di noce, curvo, con la vite e il medaglione ----
-      const g: [number, number, number] = [-0.38, 0, 0];
-      k.box(0, 0.006, 0.02, 0.02, 0.07, 0.03, STEEL, { rot: g });
-      for (const x of [-1, 1]) {
-        k.box(x * 0.0115, -0.004, 0.024, 0.007, 0.082, 0.036, WALNUT, { rot: g });
-        for (let i = 0; i < 5; i++)
-          k.box(
-            x * 0.0152,
-            0.022 - i * 0.012,
-            0.012 + i * 0.0046,
-            0.0012,
-            0.003,
-            0.028,
-            [0.3, 0.15, 0.07],
-            {
-              layer: 'decal',
-              rot: g,
-            },
-          ); // zigrinatura
-        k.cyl(x * 0.0152, -0.006, 0.027, 0.006, 0.002, [0.55, 0.45, 0.2], { rot: ACROSS }); // medaglione
-      }
-      k.box(0, -0.045, 0.042, 0.022, 0.012, 0.038, STEEL_L, { rot: g }); // il tappo in fondo al calcio
-      k.anchor('bocca', 0, 0.071, -0.2);
-      k.anchor('finestra', 0.02, 0.06, -0.046);
-    },
+    // in Blender (fred, 16 dicembre): blender/arsenale/arsenale.py. Pezzi tamburo, cane e grilletto, ognuno col
+    // suo perno; punti bocca e finestra
+    build: (k) => k.model('pistola'),
   },
   {
     id: 'doppietta',

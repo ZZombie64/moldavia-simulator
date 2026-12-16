@@ -207,7 +207,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Ragnatela, mucchio di rottami                                                                                                                  | `ragnatela`, `mucchio-rottami`                    | 🆕                             |
 | Macchie d'olio                                                                                                                                 | `macchie-olio`                                    | 🔁                             |
 | Armadio dei vestiti (anta aperta con giacche, colbacco, coppola e scarpe; specchio sull'anta chiusa)                                           | `armadio-garage`                                  | 🆕                             |
-| Rivoltella dell'Armato (in mano, canna verso -z; tag tamburo, cane, grilletto; `catalog/oggetti/armi.ts`)                                      | `pistola`                                         | 🔁                             |
+| Rivoltella dell'Armato (in mano, canna -z; Blender, `blender/arsenale/`; tag tamburo, cane, grilletto; `catalog/oggetti/armi.ts`)              | `pistola`                                         | 🔁                             |
 | Lampo dello sparo / vampa della doppietta / fumo                                                                                               | `lampo-sparo`                                     | 🔁                             |
 | Bacheca dei trofei della banda: sughero con una medaglia per achievement preso (`n`: un bit ciascuno)                                          | `bacheca-trofei`                                  | 🆕                             |
 | Nebbiolina rossa trasparente in cui spariscono i bambini colpiti o investiti                                                                   | `fumo-rosso`                                      | 🆕                             |
@@ -215,11 +215,12 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Attrezzi da cintura, per l'inventario (varianti pinze, piede, chiave, salame, scotch, tagliavetro, stetoscopio; `catalog/oggetti/attrezzi.ts`) | `attrezzo`                                        | 🆕                             |
 | Cintura stesa, vista dall'alto (n = posti)                                                                                                     | `cintura-attrezzi`                                | 🆕                             |
 | Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/oggetti/armi.ts`)                                    | `doppietta`                                       | 🔁                             |
-| Arsenale del garage aperto (`catalog/oggetti/arsenale.ts`): fucile d'assalto, scaffale con armi, rastrelliera, cassa (chiusa, aperta)          | `fucile-militare`, `scaffale-armi`                | 🆕                             |
-| Pistola a piombini (`catalog/oggetti/arsenale.ts`): plastica nera, CO2 nel calcio, in mano all'Armato                                          | `pistola-piombini`                                | 🆕                             |
+| Arsenale del garage aperto (Blender, `blender/arsenale/`): fucile d'assalto, scaffale con armi, rastrelliera, cassa (chiusa, aperta)           | `fucile-militare`, `scaffale-armi`                | 🆕                             |
+| Pistola a piombini (Blender, `blender/arsenale/`): plastica nera, CO2 nel calcio, in mano all'Armato                                           | `pistola-piombini`                                | 🆕                             |
 |                                                                                                                                                | `rastrelliera-fucili`, `cassa-munizioni`          | 🆕                             |
-| Venditore d'armi del garage aperto: persona-uomo pelata, felpa col cappuccio marrone                                                           | `venditore-armi`                                  | 🆕                             |
-| Bandiera russa di stoffa appesa al muro (origine al muro, in basso al centro)                                                                  | `bandiera-russa`                                  | 🆕                             |
+| Prigozhin, il venditore d'armi: pelato, felpa marrone, ciabatte (Blender, `blender/persona/prigozhin.py`)                                      | `venditore-armi`                                  | 🆕                             |
+| Bandiera russa di stoffa appesa al muro (origine al muro, in basso al centro), Blender                                                         | `bandiera-russa`                                  | 🆕                             |
+| Il garage aperto dentro: pavimento, zoccolo e calce scrostata, trave, cornice del portone (Blender)                                            | `garage-aperto`                                   | 🆕 Blender                     |
 
 ## Strada e cortile
 
