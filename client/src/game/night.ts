@@ -1076,7 +1076,8 @@ export function createNight(d: NightDeps) {
       case 'cry': {
         d.cribs.cry(msg.key, msg.secs);
         const at = d.cribs.where(msg.key);
-        if (at && at.distanceTo(player.feet) < 12)
+        // secs 0: ha smesso (piombini)
+        if (msg.secs > 0 && at && at.distanceTo(player.feet) < 12)
           toast(L('Un bambino si mette a piangere. Forte.', 'A baby starts crying. Loudly.'));
         break;
       }
@@ -1385,7 +1386,7 @@ export function createNight(d: NightDeps) {
         ? L(`${ammo.piombini} piombini`, `${ammo.piombini} BBs`)
         : L(`${ammo.pistola} colpi`, `${ammo.pistola} rounds`);
   /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
-  const shotTargets = (): ShotTarget[] => [
+  const shotTargets = (bb = false): ShotTarget[] => [
     ...militia.shotTargets(),
     ...residents.shotTargets().map((r) => ({
       hit: { who: 'resident' as const, apt: r.apt },
@@ -1405,7 +1406,7 @@ export function createNight(d: NightDeps) {
         slack: 0.25,
       })),
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
-    ...d.cribs.targets(),
+    ...d.cribs.targets(bb),
     ...others
       .filter(
         (p) =>
@@ -1465,7 +1466,7 @@ export function createNight(d: NightDeps) {
     view.recoil(ammo[w] <= 0);
     const bb = w === 'piombini';
     player.recoil(shotgun ? 0.19 : bb ? 0.02 : 0.065, shotgun ? 0.05 : bb ? 0.004 : 0.014);
-    const hits = pickHits(w, from, to, shotTargets(), (a, b, margin) =>
+    const hits = pickHits(w, from, to, shotTargets(bb), (a, b, margin) =>
       d.phys.blocked(a, b, margin, player.collider),
     );
     net.send({
@@ -1518,7 +1519,7 @@ export function createNight(d: NightDeps) {
     const push = (p: THREE.Vector3) => shotPush(weapon, from, to, p);
     // il sangue esce dove il colpo è entrato: va guardato prima che il colpo li faccia volare
     const dir = to.clone().sub(from).normalize();
-    const all = shotTargets();
+    const all = shotTargets(bb);
     for (const h of hits) {
       const same = JSON.stringify(h);
       const body = all
@@ -1530,7 +1531,7 @@ export function createNight(d: NightDeps) {
           ? player.feet.clone().setY(player.feet.y + 1)
           : null;
       if (bb) {
-        // a piombini: i cani vanno giù e restano giù; le persone urlano e basta; ai bambini non fa niente
+        // a piombini: i cani vanno giù e restano giù; le persone urlano e basta; i bambini tornano a dormire
         if (h.who === 'dog' || h.who === 'stray') {
           if (mid) gunfx.blood(mid, dir, 0.5);
           lift.shot(
@@ -1538,9 +1539,12 @@ export function createNight(d: NightDeps) {
             push,
             mine,
           );
-        } else if (h.who === 'player' && h.id === net.selfId)
+        } else if (h.who === 'lyingKid')
+          // il bambino va giù e si riaddormenta: niente sangue (il pianto lo ferma il server, con cry)
+          lift.shot(h.key, push, mine);
+        else if (h.who === 'player' && h.id === net.selfId)
           toast(L('Ahia! Un piombino nel sedere.', 'Ouch! A BB in the backside.'));
-        else if (mid && h.who !== 'kid' && h.who !== 'lyingKid') sfx.scream(mid.toArray() as Vec3);
+        else if (mid && h.who !== 'kid') sfx.scream(mid.toArray() as Vec3);
         continue;
       }
       // i bambini spariscono e basta: niente sangue (regola di Phil)
@@ -1572,7 +1576,14 @@ export function createNight(d: NightDeps) {
     if (mine && hits.length && bb) {
       const dog = hits.some((h) => h.who === 'dog' || h.who === 'stray');
       const person = hits.some((h) => ['resident', 'walker', 'cop'].includes(h.who));
-      if (dog)
+      if (hits.some((h) => h.who === 'lyingKid'))
+        toast(
+          L(
+            'Ninna nanna: il bambino è tornato a dormire.',
+            'Lullaby: the baby’s gone back to sleep.',
+          ),
+        );
+      else if (dog)
         toast(
           L(
             'Un piombino in testa: il cane non si rialza.',
@@ -1581,7 +1592,7 @@ export function createNight(d: NightDeps) {
         );
       else if (person)
         toast(
-          L('Urla come un matto, ma non si è fatto niente.', 'Screams like mad, but he’s fine.'),
+          L('Urla come un matto, ma non si è fatto niente.', 'Screams like mad, but no harm done.'),
         );
     } else if (mine && hits.length) toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);
   }

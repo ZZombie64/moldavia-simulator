@@ -540,7 +540,7 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   sempre. 10 piombini (Davide, 16 dicembre; prima 30), fa solo «pof» (quasi niente rumore). Uccide solo i cani, che vanno giù in ragdoll e non si rialzano.
   Le persone colpite urlano e non si fanno niente; agli agenti non fa niente. Puntata, la gente alza le mani come con una
   vera; chi ti vede sparare (o è colpito) capisce che è finta e fa come se non fossi armato: va al telefono, ti insegue.
-  Ai bambini non fa niente: restano come sono (no ai bambini che muoiono, regola di Phil).
+  I bambini (anche nella culla) vanno giù in ragdoll, smettono di piangere e tornano a dormire fino a domani: niente sangue, non muoiono (Davide, 16 dicembre). Così servono a far tacere chi piange.
 - **Ricariche a schermo** [deciso]: in basso a destra una barra col tempo che manca: il fiato del Forte (sempre visibile) e la ricarica
   della doppietta. Gli altri ruoli non hanno abilità a tempo.
 - **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma.

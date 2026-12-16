@@ -207,6 +207,8 @@ export class Room {
   private shots = new Map<string, number>();
   /** gli abitanti che hanno visto sparare la pistola a piombini: sanno che è finta e non alzano più le mani */
   private fakeGun = new Set<string>();
+  /** i bambini delle culle fatti addormentare coi piombini: per stanotte non piangono più */
+  private naps = new Set<string>();
   /** i bambini delle culle che piangono: fino a quando, dove, di che casa, e chi li ha svegliati */
   private cries = new Map<
     string,
@@ -259,6 +261,7 @@ export class Room {
     this.wake.clear();
     this.shots.clear();
     this.fakeGun.clear();
+    this.naps.clear();
     this.cries.clear();
     this.rUntil.clear();
     this.bUntil.clear();
@@ -679,7 +682,14 @@ export class Room {
     this.lastNoise = from;
     this.blame(userId, 'sparo', Math.max(BLAME_MIN, w.alarm));
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
-    const good = hits.slice(0, weapon === 'fucile' ? 6 : 1).filter((h) => this.validHit(h, userId));
+    // a piombini si può colpire anche il bambino ancora nella culla (lo fa addormentare)
+    const good = hits
+      .slice(0, weapon === 'fucile' ? 6 : 1)
+      .filter(
+        (h) =>
+          this.validHit(h, userId) ||
+          (weapon === 'piombini' && h?.who === 'lyingKid' && this.inCrib(h.key)),
+      );
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
     if (weapon === 'piombini') return this.bbShot(userId, good, saw);
     for (const h of good) {
@@ -711,7 +721,8 @@ export class Room {
 
   /**
    * La pistola a piombini (Davide, 16 dicembre): uccide solo i cani. Le persone colpite urlano (lo fa il client col
-   * messaggio shot) e non si fanno niente; i bambini neanche. Chi è colpito o ti ha visto sparare capisce che è
+   * messaggio shot) e non si fanno niente. I bambini (anche nella culla) vanno giù, smettono di piangere e si
+   * riaddormentano fino a domani (Davide, 16 dicembre). Chi è colpito o ti ha visto sparare capisce che è
    * finta: non alza più le mani e fa come se non fossi armato (va al telefono, ti insegue…).
    */
   private bbShot(userId: string, hits: ShotHit[], saw: unknown) {
@@ -722,6 +733,15 @@ export class Room {
         if (typeof apt === 'string' && APT_ID.test(apt)) fake.add(apt);
     for (const h of hits) {
       if (h.who === 'resident') fake.add(h.apt);
+      // un bambino (della culla o già fuori): ragdoll, smette di piangere e si riaddormenta. Non si fa niente
+      if (h.who === 'lyingKid') {
+        this.naps.add(h.key);
+        this.cries.delete(h.key);
+        this.broadcast({ t: 'cry', key: h.key, secs: 0 });
+        this.authors.set(h.key, userId);
+        if (!this.world.bodies[h.key]) this.setBody(h.key, {}, userId);
+        continue;
+      }
       if (h.who !== 'dog' && h.who !== 'stray') continue;
       const key =
         h.who === 'dog' ? bodyKey('cane', h.apt) : bodyKey('randagio', (h as { i: number }).i);
@@ -740,6 +760,18 @@ export class Room {
       if (now?.mode === 'mani-su') this.setMode(apt, null, userId);
       this.spot(userId, apt, c.state.pos);
     }
+  }
+
+  /** un bambino ancora nella sua culla, che nessuno ha in braccio */
+  private inCrib(key: unknown) {
+    if (typeof key !== 'string') return false;
+    const m = /^neonato:(.+)\.\d{1,2}$/.exec(key);
+    return (
+      !!m &&
+      APT_ID.test(m[1]!) &&
+      !this.world.bodies[key] &&
+      ![...this.clients.values()].some((c) => c.state.lift?.body === key)
+    );
   }
 
   private validHit(h: ShotHit, by: string) {
@@ -1016,6 +1048,8 @@ export class Room {
     if (!c || c.state.arrested || this.phase !== 'night' || !isVec(pos)) return;
     const m = /^neonato:(.+)\.\d{1,2}$/.exec(key);
     if (!m || !APT_ID.test(m[1]!) || this.world.bodies[key]?.gone) return;
+    // addormentato coi piombini: dorme fino a domani
+    if (this.naps.has(key)) return;
     if ((this.cries.get(key)?.until ?? 0) > Date.now()) return;
     this.cries.set(key, { until: Date.now() + CRY_MS, pos, apt: m[1]!, by: userId, acc: 0 });
     this.broadcast({ t: 'cry', key, secs: CRY_MS / 1000 });
