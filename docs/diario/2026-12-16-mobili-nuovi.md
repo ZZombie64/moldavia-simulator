@@ -24,3 +24,5 @@
   di notte: i mobili nuovi da frugare ci sono nelle case, si aprono col messaggio del server, e aperti si vedono
   (mobile della cucina in `a1-2-R`).
 - **Non provato:** frugare tenendo E a mano davanti a ognuno; la roba dentro ognuno guardata da vicino; due schede.
+- **Dopo:** il coperchio aperto del congelatore stava 7 cm dentro il muro e un graffio del piano del banco sporgeva
+  dietro (la misura del mobile era 17 cm più profonda): sistemati tutti e due.

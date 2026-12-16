@@ -343,7 +343,7 @@ def congelatore():
                 jar(P, -0.05, H + 0.073, -0.3 + i * 0.1, 0.04, 0.14, (0.9, 0.9, 0.88))
         else:
             # aperto: il coperchio dritto dietro, dentro i pacchi gelati e la brina
-            gbox(P, X0 - 0.07, X0, H, H + 0.64, -W - 0.01, W + 0.01, ENAMEL, **k)
+            gbox(P, X0, X0 + 0.07, H, H + 0.64, -W - 0.01, W + 0.01, ENAMEL, **k)
             gbox(P, X0 + 0.04, X1 - 0.04, F, F + 0.02, -W + 0.04, W - 0.04, (0.85, 0.9, 0.95), **k)  # la brina
             for s in (-1, 1):
                 gbox(P, X0 + 0.04, X1 - 0.04, H - 0.06, H - 0.005, s * (W - 0.045), s * (W - 0.04), (0.9, 0.93, 0.96), **k)
@@ -410,8 +410,8 @@ def banco_sgabuzzino():
         DW = (0.42, 0.32, 0.2)
         gbox(P, X0, X1, Y - 0.06, Y, -W, W, DW, **k)  # il piano, grosso e segnato
         for i in range(6):
-            gbox(P, X0 + 0.05 + i * 0.09, X0 + 0.07 + i * 0.09, Y, Y + 0.001, -0.5, 0.3, (0.3, 0.22, 0.14),
-                 rot=(0, 0.2 * (i - 3), 0), **k)
+            gbox(P, X0 + 0.08 + i * 0.08, X0 + 0.1 + i * 0.08, Y, Y + 0.001, -0.3, 0.1, (0.3, 0.22, 0.14),
+                 rot=(0, 0.1 * (i - 3), 0), **k)
         for x in (X0 + 0.04, X1 - 0.04):
             for z in (-W + 0.04, W - 0.04):
                 gbox(P, x - 0.035, x + 0.035, 0, Y - 0.06, z - 0.035, z + 0.035, DW, **k)
