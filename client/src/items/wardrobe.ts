@@ -29,7 +29,7 @@ import { CLERK_NAME, DEALER_NAME } from '@game/shared';
 
 // L'armadio del garage: il negozio di ognuno, solo di giorno. Coi soldi della cassa si comprano
 // borse e attrezzi; gli attrezzi comprati si scelgono uno a uno quelli da portare alla cintura. La doppietta
-// la vende Grigore, nel garage aperto del palazzo 12 (Davide, 16 dicembre): qui si sceglie solo che arma portare. I vestiti si comprano da Franciscu, al negozio di vestiti sul viale (deciso da
+// la vende il venditore d'armi, nel garage aperto del palazzo 12 (Davide, 16 dicembre): qui si sceglie solo che arma portare. I vestiti si comprano da Franciscu, al negozio di vestiti sul viale (deciso da
 // Phil, 15 dicembre): qui si scelgono solo fra quelli già propri. Mentre è aperto la videocamera gira
 // attorno al proprio pupazzo.
 
@@ -174,7 +174,7 @@ export function createWardrobe(
           pick('pistola'),
           now === 'pistola' ? 'on' : '',
         ) +
-        // le armi si comprano da Grigore, nel garage aperto: qui compaiono solo quelle già comprate (Davide)
+        // le armi si comprano dal venditore d'armi, nel garage aperto: qui compaiono solo quelle già comprate (Davide)
         (o.owned ? card(o.name, o.desc, pick('fucile'), now === 'fucile' ? 'on' : '') : '') +
         `<p class="sub">${L(`Altre armi: da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno)`, `More weapons: from ${DEALER_NAME}, in the open garage of block 12 (by day)`)}</p>` +
         `<p class="sub">${L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.')}</p>`

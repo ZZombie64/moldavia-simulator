@@ -4,7 +4,7 @@ import type { Vec3 } from './index';
 // da lui, di giorno, coi soldi della cassa della banda. L'armadio del covo mostra solo quelle già comprate, per
 // scegliere quale portarsi la notte. Le regole stanno in `buyGear` (server/src/room.ts).
 
-export const DEALER_NAME = 'Grigore';
+export const DEALER_NAME = 'Yevgeny Prigozhin';
 /**
  * Dove sta, in coordinate del mondo: davanti alle casse di munizioni, girato verso il portone. Il server non legge
  * la pianta: client/src/world/garage/open.ts lo mette qui e controlla all'avvio che il garage sia ancora lì.
