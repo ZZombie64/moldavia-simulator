@@ -149,7 +149,11 @@ interface Trap {
   barkIn: number;
   /** cane steso (o morto, o in braccio al Forte): al suo posto c'è il ragdoll */
   down: Ragdoll | null;
+  /** il cane: quanto manca prima che possa mordere di nuovo, e da quanto mi sta addosso (secondi) */
   biteIn: number;
+  close: number;
+  /** il cane, finché non sente nessuno: va avanti e indietro fra la cuccia e questo punto della casa */
+  roam: THREE.Vector3 | null;
   /** disarmata, o cane amico (salame) */
   off: boolean;
   led: THREE.Object3D | undefined;
@@ -167,6 +171,30 @@ export interface TrapEvents {
   snared: boolean;
   /** la trappola per topi mi ha preso il piede */
   pinched: boolean;
+}
+
+/** secondi che bisogna stare addosso al cane perché morda */
+const DOG_BITE_AFTER = 2.5;
+/** il cane che gira per casa: passo (m/s), e quanto si ferma ai due capi (s) */
+const DOG_ROAM_SPEED = 0.55;
+const DOG_ROAM_REST = [3.5, 5] as const;
+
+/**
+ * Dove va il cane quando gira per casa: un punto del giro della pianta (lontano dai mobili) non troppo vicino né
+ * troppo lontano dalla cuccia. Se non c'è, resta alla cuccia.
+ */
+function roamPoint(apt: ApartmentInfo, home: THREE.Vector3) {
+  let best: THREE.Vector3 | null = null;
+  let bestD = Infinity;
+  for (const p of apt.route) {
+    const d = Math.hypot(p.x - home.x, p.z - home.z);
+    if (d < 1.2 || d > 3.5) continue;
+    if (Math.abs(d - 2.3) < bestD) {
+      bestD = Math.abs(d - 2.3);
+      best = new THREE.Vector3(p.x, home.y, p.z);
+    }
+  }
+  return best;
 }
 
 export function createTraps(
@@ -210,7 +238,9 @@ export function createTraps(
         barkFor: 0,
         barkIn: 0,
         down: null,
-        biteIn: 2,
+        biteIn: 0,
+        close: 0,
+        roam: kind === 'cane' ? roamPoint(apt, at.pos) : null,
       };
       put(t);
       list.push(t);
@@ -224,6 +254,7 @@ export function createTraps(
     trigger(t.apt.id, t.n);
   };
   const flat = new THREE.Vector3();
+  const prevDog = new THREE.Vector3();
   const inApt = (t: Trap, p: THREE.Vector3) => {
     const b = t.apt.bounds;
     return (
@@ -234,6 +265,32 @@ export function createTraps(
       p.y > b.min.y - 0.5 &&
       p.y < b.max.y
     );
+  };
+
+  /** il cane che gira per casa: va, si ferma ad annusare, torna alla cuccia, si ferma; il tempo è quello vero */
+  const roam = (t: Trap) => {
+    const home = t.at.pos;
+    const far = t.roam!;
+    const walk = Math.hypot(far.x - home.x, far.z - home.z) / DOG_ROAM_SPEED;
+    const cycle = 2 * walk + DOG_ROAM_REST[0] + DOG_ROAM_REST[1];
+    // ogni cane ha la sua fase, dalla casa
+    let ph = 0;
+    for (const ch of t.apt.id) ph = (ph * 31 + ch.charCodeAt(0)) % 1000;
+    const s = (Date.now() / 1000 + ph) % cycle;
+    const p = t.obj.position;
+    prevDog.copy(p);
+    let k: number;
+    if (s < walk) k = s / walk;
+    else if (s < walk + DOG_ROAM_REST[0]) k = 1;
+    else if (s < 2 * walk + DOG_ROAM_REST[0]) k = 1 - (s - walk - DOG_ROAM_REST[0]) / walk;
+    else k = 0;
+    const e = k * k * (3 - 2 * k); // parte e si ferma piano
+    p.set(home.x + (far.x - home.x) * e, home.y, home.z + (far.z - home.z) * e);
+    flat.set(p.x - prevDog.x, 0, p.z - prevDog.z);
+    if (flat.lengthSq() > 1e-8) {
+      t.obj.rotation.y = Math.atan2(-flat.x, -flat.z); // il muso è -z
+      p.y = home.y + Math.abs(Math.sin(s * 9)) * 0.025; // il passo
+    } else t.obj.rotation.y += Math.sin(s * 0.9) * 0.004; // fermo: annusa in giro
   };
 
   return {
@@ -413,6 +470,9 @@ export function createTraps(
           t.down.update(dt);
           continue;
         }
+        // il cane che non ha ancora sentito nessuno gira per casa (prima stava fermo come un ceppo): a tempo,
+        // uguale su ogni schermo
+        if (t.kind === 'cane' && !t.sprung && t.roam) roam(t);
         if (t.kind === 'cane' && t.barkFor > 0) {
           t.barkFor -= dt;
           t.barkIn -= dt;
@@ -434,8 +494,13 @@ export function createTraps(
             const b = t.apt.bounds;
             p.x = THREE.MathUtils.clamp(p.x, b.min.x + 0.3, b.max.x - 0.3);
             p.z = THREE.MathUtils.clamp(p.z, b.min.z + 0.3, b.max.z - 0.3);
-            if (me && tgt === me.pos && d < 0.85 && t.biteIn <= 0) {
+            // morde solo chi gli resta addosso un po' (Phil, 17 dicembre: non subito): chi si allontana riparte
+            // da capo
+            const mine = !!me && tgt === me.pos && d < 0.85;
+            t.close = mine ? t.close + dt : Math.max(0, t.close - dt * 2);
+            if (mine && t.close >= DOG_BITE_AFTER && t.biteIn <= 0) {
               t.biteIn = 3.5;
+              t.close = 0;
               ev.bitten = true;
             }
           }

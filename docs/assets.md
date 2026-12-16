@@ -216,7 +216,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Cintura stesa, vista dall'alto (n = posti)                                                                                                     | `cintura-attrezzi`                                | 🆕                             |
 | Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/oggetti/armi.ts`)                                    | `doppietta`                                       | 🔁                             |
 | Arsenale del garage aperto (Blender, `blender/arsenale/`): fucile d'assalto, scaffale con armi, rastrelliera, cassa (chiusa, aperta)           | `fucile-militare`, `scaffale-armi`                | 🆕                             |
-| Pistola a piombini (Blender, `blender/arsenale/`): plastica nera, CO2 nel calcio, in mano all'Armato                                           | `pistola-piombini`                                | 🆕                             |
+| Pistola a piombini, la scacciacani (Blender, `blender/cucina/cucina.py`): brunita, guance di bachelite, CO2 nel calcio                         | `pistola-piombini`                                | 🆕                             |
 |                                                                                                                                                | `rastrelliera-fucili`, `cassa-munizioni`          | 🆕                             |
 | Prigozhin, il venditore d'armi: pelato, felpa marrone, ciabatte (Blender, `blender/persona/prigozhin.py`)                                      | `venditore-armi`                                  | 🆕                             |
 | Bandiera russa di stoffa appesa al muro (origine al muro, in basso al centro), Blender                                                         | `bandiera-russa`                                  | 🆕                             |
@@ -386,6 +386,10 @@ Cinque oggetti nuovi, in Blender (`blender/bottino/bottino2.py`, davanti +z come
 col foglio scritto a metà (`bottino-macchinaScrivere`), ferro da stiro rosso col filo (`bottino-ferroStiro`, punta
 verso +x), mangianastri doppio con l'antenna (`bottino-mangianastri`), scatola di medaglie aperta col velluto
 (`bottino-medaglie`), fisarmonica in piedi con la tastiera e i bottoni dei bassi (`bottino-fisarmonica`). 🆕
+Macchina da scrivere e fisarmonica rimpicciolite del 20% (Phil, 17 dicembre; `blender/bottino/rimpicciolisci.py`). 🆕
+La roba della cucina, in Blender (`blender/cucina/cucina.py`): barattolo di caviale col coperchio blu e lo storione
+(`bottino-caviale`), tritacarne elettrico color crema col tubo d'acciaio (`bottino-tritacarne`), pentola a pressione
+d'alluminio coi manici neri e la valvola (`bottino-pentolaPressione`). 🆕
 
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 

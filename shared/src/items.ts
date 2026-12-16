@@ -36,7 +36,11 @@ export type ItemKind =
   | 'rame'
   | 'termosifone'
   | 'pistolaVecchia'
-  | 'fucileCaccia';
+  | 'fucileCaccia'
+  // la roba della cucina (Phil, 17 dicembre: almeno 50 lei, fatta in Blender: blender/cucina/cucina.py)
+  | 'caviale'
+  | 'tritacarne'
+  | 'pentolaPressione';
 
 export interface ItemDef {
   name: string;
@@ -303,7 +307,8 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Macchina da scrivere',
       shape: ['XXX', 'XXX'],
       value: 120,
-      size: 0.46,
+      // 20% più piccola del modello di prima (Phil, 17 dicembre)
+      size: 0.37,
       color: [0.33, 0.42, 0.37],
       weight: 2,
     },
@@ -347,11 +352,46 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       name: 'Fisarmonica',
       shape: ['XXX', 'XXX', 'XXX'],
       value: 210,
-      size: 0.58,
+      // 20% più piccola del modello di prima (Phil, 17 dicembre)
+      size: 0.46,
       color: [0.7, 0.12, 0.12],
       weight: 1,
     },
     { name: 'Accordion' },
+  ),
+  // la roba della cucina: sul piano, sul frigo, nei pensili; il caviale anche nel congelatore
+  caviale: tl(
+    {
+      name: 'Barattolo di caviale nero',
+      shape: ['X'],
+      value: 90,
+      size: 0.1,
+      color: [0.2, 0.32, 0.55],
+      weight: 3,
+    },
+    { name: 'Tin of black caviar' },
+  ),
+  tritacarne: tl(
+    {
+      name: 'Tritacarne elettrico',
+      shape: ['XX', 'XX'],
+      value: 65,
+      size: 0.28,
+      color: [0.85, 0.82, 0.72],
+      weight: 3,
+    },
+    { name: 'Electric meat grinder' },
+  ),
+  pentolaPressione: tl(
+    {
+      name: 'Pentola a pressione',
+      shape: ['XX', 'XX'],
+      value: 55,
+      size: 0.32,
+      color: [0.7, 0.71, 0.72],
+      weight: 3,
+    },
+    { name: 'Pressure cooker' },
   ),
   // solo nei posti chiusi (vedi SECRETS): peso 0, in giro per casa non si trovano
   collana: tl(
@@ -469,6 +509,9 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   termosifone: ALL_ROOMS,
   pistolaVecchia: ['camera', 'soggiorno', 'corridoio'],
   fucileCaccia: ['camera', 'soggiorno', 'corridoio'],
+  caviale: ['cucina'],
+  tritacarne: ['cucina'],
+  pentolaPressione: ['cucina'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -588,6 +631,9 @@ const DRAWER_LOOT: readonly ItemKind[] = [
   'icona',
   'cognac',
   'vodka',
+  // nei mobili della cucina e nel congelatore (items/drawers.ts: DRAWER_FITS)
+  'caviale',
+  'caviale',
 ];
 /** quanta roba nei cassetti: [minimo, in più a caso] per casa povera e ricca [proposta] */
 const DRAWER_COUNT = [
