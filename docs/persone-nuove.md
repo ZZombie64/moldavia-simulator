@@ -121,6 +121,10 @@ dei fianchi e del muso, attaccati senza spazi né pezzi che entrano dentro, coi 
 officina su tutti i colori della carrozzeria e con le altre parti montate (spoiler, presa d'aria), anche sulla berlina
 scassata.
 
+**Fatto** (ramo `scocca-pezzi`): `blender/berlina/pezzi_scocca.py`. Il labbro davanti gira attorno al muso con gli
+angoli tondi della scocca e ha le ali sui fianchi fino al passaruota; le minigonne vanno da un passaruota all'altro,
+4 cm fuori dal fianco, con la lamiera che rientra nel sottoporta. Sempre a 18 cm da terra.
+
 ## Da fare
 
 - [ ] **Il garage di Prigozhin, Prigozhin e le armi nuove, da rifare in Blender [chiesto da Davide, 16 dicembre]**:
