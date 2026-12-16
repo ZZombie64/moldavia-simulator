@@ -136,10 +136,9 @@ cambio di fase torna su.
 banda a una sessantina di metri dal covo, c'è al piano terra un garage grande come il covo ma sempre aperto, senza
 saracinesca. Non è un'officina: è la cantina di chi ci abita sopra (damigiane, conserve, patate, il tavolo del domino). Ci tiene anche
 roba dell'esercito sparita dai magazzini: uno scaffale con armi, una rastrelliera di fucili e casse di munizioni. Davanti alle casse sta il venditore
-d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Sul muro dietro di lui, alla sua destra, una bandiera russa. Si chiama Yevgeny Prigozhin (Davide, 16 dicembre; prima Grigore) e vende le armi (per ora la
-doppietta) di giorno, coi soldi della cassa: all'armadio del covo non si comprano più e non
-compaiono finché non le hai: si sceglie solo quale portare fra quelle già comprate (Davide, 16 dicembre).
-Per ora si entra e basta.
+d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Sul muro dietro di lui, alla sua destra, una bandiera russa. Si chiama Yevgeny Prigozhin (Davide, 16 dicembre; prima Grigore) e vende le armi (la pistola e
+la doppietta) di giorno, coi soldi della cassa, e solo all'Armato: all'armadio del covo non si comprano più. Di notte il
+suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
@@ -534,8 +533,9 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   CTRL+W chiude la scheda e non si può impedire (si chiede conferma).
 - **Sigarette:** B ne accende o butta una. In macchina, coi finestrini chiusi, l'abitacolo si riempie di fumo fino a non vedere niente;
   basta abbassarne uno e in 3 secondi ci si vede, anche con la sigaretta accesa [deciso]. A metà, resta un po' di foschia.
-- **Una sola arma a notte** [deciso]: l'Armato sceglie di giorno all'armadio, scheda ARMI, se portare la pistola o la doppietta. Q la tira
-  fuori o la mette via. Chi compra la doppietta la porta da subito, finché non cambia.
+- **Una sola arma a notte** [deciso]: Q la tira fuori o la mette via. Cambiato da Davide il 16 dicembre: l'Armato ha un'arma
+  sola, non due fra cui scegliere. All'inizio la pistola, gratis; la doppietta comprata da Prigozhin prende il suo posto, e
+  la pistola ricomprata da lui (300 lei) prende il posto della doppietta. All'armadio, scheda ARMI, si vede quale porti.
 - **Ricariche a schermo** [deciso]: in basso a destra una barra col tempo che manca: il fiato del Forte (sempre visibile) e la ricarica
   della doppietta. Gli altri ruoli non hanno abilità a tempo.
 - **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma.

@@ -7,6 +7,7 @@ import {
   gearOf,
   rankOf,
   type GangState,
+  type Role,
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 
@@ -17,6 +18,8 @@ import { sfx } from '../audio/sfx';
 export interface ArmsDeps {
   selfId: string;
   gang(): GangState;
+  /** il mio ruolo: le armi le compra solo l'Armato */
+  role(): Role | null;
   /** come all'armadio: 'fucile' */
   buy(id: string): void;
 }
@@ -70,19 +73,23 @@ export class ArmsShop {
     const g = this.d.gang();
     const gear = gearOf(g, this.d.selfId);
     const rank = rankOf(g);
+    const gunman = this.d.role() === 'armato';
     const cards = DEALER_STOCK.map((id) => {
       const o = offerOf(gear, id)!;
       const locked = rank < o.rank;
+      // l'arma che porti: una sola, comprarne un'altra la sostituisce
       const btn = o.owned
-        ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED')}</button>`
-        : locked
-          ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
-          : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
+        ? `<button class="buy" disabled>${L('LA PORTI', 'CARRYING')}</button>`
+        : !gunman
+          ? `<i class="lock">${L('SOLO ARMATO', 'GUNMAN ONLY')}</i>`
+          : locked
+            ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
+            : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
       return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
     }).join('');
     this.panel.innerHTML =
       `<h2>${L('ARMI', 'WEAPONS')}</h2>` +
-      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · quello che compri lo scegli all’armadio del covo`, `${DEALER_NAME}, in the open garage of block 12 · pick what you buy at the hideout wardrobe`)}</p>` +
+      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · solo per l’Armato, un’arma sola: quella nuova sostituisce l’altra`, `${DEALER_NAME}, in the open garage of block 12 · Gunman only, one weapon: the new one replaces the other`)}</p>` +
       `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
       `<div class="body">${cards}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;

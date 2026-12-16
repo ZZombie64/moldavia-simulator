@@ -29,7 +29,7 @@ import { CLERK_NAME, DEALER_NAME } from '@game/shared';
 
 // L'armadio del garage: il negozio di ognuno, solo di giorno. Coi soldi della cassa si comprano
 // borse e attrezzi; gli attrezzi comprati si scelgono uno a uno quelli da portare alla cintura. La doppietta
-// la vende il venditore d'armi, nel garage aperto del palazzo 12 (Davide, 16 dicembre): qui si sceglie solo che arma portare. I vestiti si comprano da Franciscu, al negozio di vestiti sul viale (deciso da
+// la vende il venditore d'armi, nel garage aperto del palazzo 12 (Davide, 16 dicembre): qui si vede solo che arma porti. I vestiti si comprano da Franciscu, al negozio di vestiti sul viale (deciso da
 // Phil, 15 dicembre): qui si scelgono solo fra quelli già propri. Mentre è aperto la videocamera gira
 // attorno al proprio pupazzo.
 
@@ -157,26 +157,21 @@ export function createWardrobe(
       );
     },
     armi: () => {
-      const o = offerOf(gear(), 'fucile')!;
+      // un'arma sola (Davide, 16 dicembre): la pistola gratis all'inizio, poi quella comprata da Prigozhin.
+      // Qui si vede quale porti; per cambiarla la si compra da lui, e la nuova prende il posto dell'altra
       const now = weaponOf(gear());
-      const pick = (w: Weapon) =>
-        now === w
-          ? `<i class="have">${L('STANOTTE', 'TONIGHT')}</i>`
-          : `<button class="buy" data-arm="${w}">${L('PORTA', 'TAKE')}</button>`;
+      const o = offerOf(gear(), now)!;
+      const desc =
+        now === 'pistola'
+          ? L(
+              `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`,
+              `The Gunman’s: ${WEAPONS.pistola.ammo} rounds a night`,
+            )
+          : o.desc;
       return (
-        `<p class="sub">${L('Se ne porta una sola a notte: si sceglie qui, di giorno.', 'You carry only one a night: pick it here, during the day.')}</p>` +
-        card(
-          WEAPONS.pistola.name,
-          L(
-            `Dell’Armato: ${WEAPONS.pistola.ammo} colpi a notte`,
-            `The Gunman’s: ${WEAPONS.pistola.ammo} rounds a night`,
-          ),
-          pick('pistola'),
-          now === 'pistola' ? 'on' : '',
-        ) +
-        // le armi si comprano dal venditore d'armi, nel garage aperto: qui compaiono solo quelle già comprate (Davide)
-        (o.owned ? card(o.name, o.desc, pick('fucile'), now === 'fucile' ? 'on' : '') : '') +
-        `<p class="sub">${L(`Altre armi: da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno)`, `More weapons: from ${DEALER_NAME}, in the open garage of block 12 (by day)`)}</p>` +
+        `<p class="sub">${L('Se ne porta una sola: quella che hai.', 'You carry only one: the one you have.')}</p>` +
+        card(o.name, desc, `<i class="have">${L('LA PORTI', 'CARRYING')}</i>`, 'on') +
+        `<p class="sub">${L(`Per cambiarla: da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno). Quella nuova sostituisce l’altra.`, `To swap it: from ${DEALER_NAME}, in the open garage of block 12 (by day). The new one replaces the other.`)}</p>` +
         `<p class="sub">${L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.')}</p>`
       );
     },

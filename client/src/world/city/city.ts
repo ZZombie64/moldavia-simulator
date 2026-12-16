@@ -234,6 +234,13 @@ export function buildCity(seed: number, phys: Physics): City {
       nz: f.nz,
       half: 2.5,
     });
+    // di notte il garage di Prigozhin è chiuso: saracinesca giù e un muro nel portone, come lo Sputnik
+    const dx = og.x + (f.nx ? (f.nx * og.w) / 2 : t);
+    const dz = og.z + (f.nx ? t : (f.nz * og.d) / 2);
+    stampAsset(shopNight, 'serranda-garage', dx, 0, dz, Math.atan2(-f.nz, f.nx));
+    const cx = dx - f.nx * 0.15,
+      cz = dz - f.nz * 0.15;
+    shopDoors.push(phys.box(cx, 1.15, cz, f.nx ? 0.06 : 1.6, 1.15, f.nx ? 1.6 : 0.06));
   }
   buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
     doorways.some((d) => {

@@ -418,6 +418,9 @@ export class Room {
           ),
         ),
       );
+    // le armi sono dell'Armato, come sempre: gli altri ruoli non le comprano
+    if (isDealerStock(id) && c.state.role !== 'armato')
+      return no(T(() => L('Le armi le compra solo l’Armato', 'Only the Gunman buys weapons')));
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
     if (rankOf(this.gang) < o.rank)
       return no(
@@ -453,7 +456,8 @@ export class Room {
     if (!this.clients.has(userId) || this.phase !== 'lobby' || !Object.hasOwn(WEAPONS, weapon))
       return;
     const gear = gearOf(this.gang, userId);
-    if (weapon === 'fucile' && !gear.fucile) return;
+    // un'arma sola (Davide, 16 dicembre): si cambia comprando da Prigozhin, non qui
+    if (weapon !== weaponOf(gear)) return;
     (this.gang.gear ??= {})[userId] = { ...gear, arma: weapon };
     saveGangs();
     this.broadcastLobby();

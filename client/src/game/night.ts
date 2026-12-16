@@ -329,6 +329,7 @@ export function createNight(d: NightDeps) {
         {
           selfId: net.selfId,
           gang: () => net.lobby.gang,
+          role: () => net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null,
           buy(id) {
             // prima la posizione: il server controlla che si sia vicino a lui
             net.send({
