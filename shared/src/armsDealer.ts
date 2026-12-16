@@ -1,8 +1,8 @@
 import type { Vec3 } from './index';
 
 // Il venditore d'armi del garage aperto del vicino, nel palazzo 12 (Davide, 16 dicembre): le armi si comprano solo
-// da lui, di giorno, coi soldi della cassa della banda, e solo l'Armato. L'Armato ha un'arma sola: la pistola a
-// piombini gratis all'inizio; quella che compri la sostituisce (anche i piombini si ricomprano). Il garage di notte
+// da lui, di giorno, coi soldi della cassa della banda, e solo l'Armato. L'Armato ne porta una sola: la pistola a
+// piombini ce l'hanno tutti; quelle comprate restano sue e all'armadio sceglie quale portare (Phil, 16 dicembre). Il garage di notte
 // è chiuso. Le regole stanno in `buyGear` (server/src/room.ts).
 
 export const DEALER_NAME = 'Yevgeny Prigozhin';
@@ -15,6 +15,9 @@ export const ARMS_DEALER: Vec3 = [-110.7, 0, 72];
 export const DEALER_REACH = 4;
 export const nearDealer = (p: Vec3) =>
   Math.hypot(p[0] - ARMS_DEALER[0], p[2] - ARMS_DEALER[2]) < DEALER_REACH && p[1] < 2.5;
-/** quello che vende: le armi dell'Armato. Se ne porta una sola: comprarne una sostituisce l'altra */
-export const DEALER_STOCK = ['pistola', 'fucile', 'piombini'] as const;
+/**
+ * quello che vende: le armi dell'Armato. Restano tue e all'armadio si sceglie quale portare (Phil, 16 dicembre); la
+ * pistola a piombini ce l'hanno tutti, non si vende più
+ */
+export const DEALER_STOCK = ['pistola', 'fucile'] as const;
 export const isDealerStock = (id: string) => (DEALER_STOCK as readonly string[]).includes(id);

@@ -14,6 +14,7 @@ import {
   rankOf,
   toolSlots,
   weaponOf,
+  weaponsOf,
   type GangState,
   type GearLine,
   type Outfit,
@@ -156,15 +157,27 @@ export function createWardrobe(
       );
     },
     armi: () => {
-      // un'arma sola (Davide, 16 dicembre): la pistola a piombini gratis all'inizio, poi quella comprata da
-      // Prigozhin. Qui si vede quale porti; per cambiarla la si compra da lui, e la nuova prende il posto dell'altra
-      const now = weaponOf(gear());
-      const o = offerOf(gear(), now)!;
-      const desc = o.desc;
+      // se ne porta una sola, a scelta fra quelle che hai (Phil, 16 dicembre): la pistola a piombini ce l'hanno
+      // tutti, le altre si comprano da Prigozhin e restano tue
+      const g = gear();
+      const now = weaponOf(g);
+      const have = weaponsOf(g);
+      const cards = (['piombini', 'pistola', 'fucile'] as const)
+        .map((w) => {
+          const o = offerOf(g, w)!;
+          const right =
+            w === now
+              ? `<i class="have">${L('LA PORTI', 'CARRYING')}</i>`
+              : have.includes(w)
+                ? `<button class="buy" data-arm="${w}">${L('PORTA', 'CARRY')}</button>`
+                : `<i class="lock">${L(`da ${DEALER_NAME}`, `from ${DEALER_NAME}`)}</i>`;
+          return card(o.name, o.desc, right, w === now ? 'on' : have.includes(w) ? '' : 'off');
+        })
+        .join('');
       return (
-        `<p class="sub">${L('Se ne porta una sola: quella che hai.', 'You carry only one: the one you have.')}</p>` +
-        card(o.name, desc, `<i class="have">${L('LA PORTI', 'CARRYING')}</i>`, 'on') +
-        `<p class="sub">${L(`Per cambiarla: da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno). Quella nuova sostituisce l’altra.`, `To swap it: from ${DEALER_NAME}, in the open garage of block 12 (by day). The new one replaces the other.`)}</p>` +
+        `<p class="sub">${L('Se ne porta una sola a notte: scegli quale.', 'You carry only one a night: pick which.')}</p>` +
+        cards +
+        `<p class="sub">${L(`Le altre si comprano da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno), e restano tue.`, `The others are sold by ${DEALER_NAME}, in the open garage of block 12 (by day), and stay yours.`)}</p>` +
         `<p class="sub">${L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.')}</p>`
       );
     },

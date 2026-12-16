@@ -31,6 +31,7 @@ import {
   LETHAL_FALL,
   LIFT_COOLDOWN_MS,
   weaponOf,
+  weaponsOf,
   SEAL_NIGHTS,
   STUN_MS,
   bodyKey,
@@ -462,8 +463,8 @@ export class Room {
     if (!this.clients.has(userId) || this.phase !== 'lobby' || !Object.hasOwn(WEAPONS, weapon))
       return;
     const gear = gearOf(this.gang, userId);
-    // un'arma sola (Davide, 16 dicembre): si cambia comprando da Prigozhin, non qui
-    if (weapon !== weaponOf(gear)) return;
+    // se ne porta una sola, a scelta fra quelle che ha (Phil, 16 dicembre)
+    if (!weaponsOf(gear).includes(weapon)) return;
     (this.gang.gear ??= {})[userId] = { ...gear, arma: weapon };
     saveGangs();
     this.broadcastLobby();
