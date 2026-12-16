@@ -17,6 +17,25 @@ export function suitColor(role: Role | null, outfit?: Partial<Outfit>): RGB {
   return role ? ROLE_COLOR[role] : NO_ROLE;
 }
 
+/** i pezzi del pupazzo per accessorio, al viso, al collo e alle mani (stesso ordine di OUTFIT in shared) */
+const ACC_EXTRA: string[][] = [
+  [],
+  ['Acc_Baffi'],
+  ['Acc_Occhiali_Sole'],
+  ['Acc_Catena'],
+  ['Acc_Sigaretta'],
+  ['Acc_Occhiali_Tondi'],
+  ['Acc_Occhiali_Goccia'],
+];
+const ACC_NECK: string[][] = [[], ['Acc_Cuffie'], ['Acc_Sciarpa'], ['Acc_Borsello']];
+const ACC_HANDS: string[][] = [
+  [],
+  ['Acc_Orologio'],
+  ['Acc_Anelli'],
+  ['Acc_Guanti'],
+  ['Acc_Orologio', 'Acc_Anelli'],
+];
+
 /** colori degli slot, pezzi da mostrare e n (cappello, accessorio, collo, mani) del pupazzo, per ruolo e vestiti */
 export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
   const outfit = fullOutfit(worn);
@@ -36,6 +55,13 @@ export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
       'Giacca_Navi_petto',
     );
   if (shirt.color) wear.push('Maglietta');
+  else wear.push('Canottiera');
+  // gli accessori: pezzi del pupazzo fatti in Blender (blender/pupazzo/vestiti/accessori.py)
+  wear.push(
+    ...(ACC_EXTRA[outfit.extra] ?? []),
+    ...(ACC_NECK[outfit.neck] ?? []),
+    ...(ACC_HANDS[outfit.hands] ?? []),
+  );
   if (shirt.print) wear.push(`Stampa_${shirt.print[0]!.toUpperCase()}${shirt.print.slice(1)}`);
   const colors: Record<string, RGB> = {
     tuta: suitColor(role, outfit),

@@ -24,7 +24,7 @@ se restano uguali i nomi delle ossa, i nomi delle mesh e i colori di base di gia
 
 ## Vestiti dell'armadio (collezione «Vestiti»)
 
-Li fa `vestiti/rifai.py`, che prima rifà anche le braccia del `Corpo`, poi i vestiti coi loro dettagli (`dettagli.py`: revers, cappuccio, coste, cerniere, tasche, uniti dentro ogni giacca) e le scarpe (`scarpe.py`), e infine esporta il .glb (il .blend non si salva:
+Li fa `vestiti/rifai.py`, che prima rifà anche le braccia del `Corpo` e i pantaloni (`pantaloni.py`), poi i vestiti coi loro dettagli (`dettagli.py`: revers, cappuccio, coste, cerniere, tasche, uniti dentro ogni giacca), le scarpe (`scarpe.py`) e gli accessori (`accessori.py`, forme in `forme.py`), e infine esporta il .glb (il .blend non si salva:
 è di Blender 5.3):
 
     blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
@@ -43,9 +43,19 @@ hanno addosso (`wear` in `assets/pupazzo.ts`, scelti da `characters/puppet.ts` s
 | `Giacca_Cappotto` (+ `_falde`, `_tasche`, `_bottoni`)          | busto lungo; le falde, aperte davanti, seguono le cosce      |
 | `Giacca_Navi` (+ `_scritta`, `_bandiera`, `_stemma`, `_petto`) | tuta con «NAVI MOLDAVIA» e la bandiera dietro                |
 | `Maglietta`                                                    | sopra la canottiera, colore a scelta (base bianca)           |
+| `Canottiera`                                                   | a righe, scollata, quando non c'è la maglietta               |
 | `Stampa_Stella`, `Stampa_Scritta`, `Stampa_Righe`              | le stampe della maglietta                                    |
 
 Le giacche hanno la base blu della tuta (0,13; 0,20; 0,52): le sue sfumature diventano il colore scelto.
+
+I pantaloni (`Pantaloni_Jeans`, che sono anche le gambe) sono quelli di prima lisciati, con cuciture, tasche, patta,
+risvolto, passanti e cintura: le sfumature del blu dei jeans si tingono (tuta, velluto, jeans chiari), cintura e fibbia no.
+
+Gli accessori sono pezzi `Acc_*`, coi colori fissi, appoggiati sulle superfici vere (raggi sul corpo e sui vestiti) e
+pesati sulle ossa: `Acc_Occhiali_Sole`, `_Tondi`, `_Goccia`, `Acc_Baffi`, `Acc_Sigaretta` (sulla testa: spariscono nel
+proprio corpo in prima persona), `Acc_Catena`, `Acc_Cuffie` (col walkman alla cintura), `Acc_Sciarpa`, `Acc_Borsello`,
+`Acc_Orologio` (polso sinistro), `Acc_Anelli`, `Acc_Guanti`. Quali si vedono lo dice `characters/puppet.ts` (`ACC_*`).
+I cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
 
 ## Scheletro (`Rig_Pupazzo`)
 

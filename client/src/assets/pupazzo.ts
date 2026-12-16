@@ -9,8 +9,8 @@ import url from '../../../blender/pupazzo/pupazzo-base.glb?url';
 // Il pupazzo della banda, fatto in Blender (blender/pupazzo/): una pelle sola, morbida alle giunture.
 // Il file si carica all'avvio (loadPupazzo); da lì ogni pupazzo si costruisce subito. Le ossa del file
 // sono raccolte nei pezzi che il gioco muove già (tags: busto, testa, braccia, gambe…): chi li fa
-// camminare, mirare o cadere non sa che sotto c'è uno scheletro. Cappelli e accessori sono pezzi della
-// libreria («pupazzo-accessori»). Davanti = -z, origine ai piedi, come le altre persone.
+// camminare, mirare o cadere non sa che sotto c'è uno scheletro. Gli accessori (Acc_*) sono pezzi del file;
+// i cappelli sono pezzi della libreria («pupazzo-accessori»). Davanti = -z, origine ai piedi, come le altre persone.
 
 const SIDES = ['s', 'd'] as const;
 type Pivot = [number, number, number];
@@ -99,6 +99,8 @@ export async function loadPupazzo() {
   const underArm: boolean[] = [];
   /** vertici del corpo, non dei vestiti */
   const naked: boolean[] = [];
+  /** vertici degli accessori (occhiali, baffi…): quelli sulla testa spariscono con lei */
+  const worn: boolean[] = [];
   const c = new THREE.Color();
   const parts = skins.map((skin) => {
     const src = skin.geometry;
@@ -126,6 +128,7 @@ export async function loadPupazzo() {
       piece.push(skin.name);
       underArm.push(under);
       naked.push(skin.name === 'Corpo');
+      worn.push(skin.name.startsWith('Acc_'));
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', src.attributes.position!);
@@ -140,7 +143,10 @@ export async function loadPupazzo() {
   const head = INDEX.get('testa')!;
   const headless = (geo.attributes.position as THREE.BufferAttribute).clone();
   for (let i = 0; i < headless.count; i++)
-    if (naked[i] && (headless.getY(i) > 1.19 || weightOn(geo, i, (j) => j === head) > 0.2))
+    if (
+      (naked[i] && (headless.getY(i) > 1.19 || weightOn(geo, i, (j) => j === head) > 0.2)) ||
+      (worn[i] && weightOn(geo, i, (j) => j === head) > 0.2)
+    )
       headless.setXYZ(i, 0, 1.17, 0.02);
   const socket = (name: string, tag: string) =>
     scene
@@ -175,7 +181,11 @@ function triangles(geo: THREE.BufferGeometry, keep: (vertex: number) => boolean)
     const tri = [all.getX(t), all.getX(t + 1), all.getX(t + 2)];
     if (tri.every(keep)) out.push(...tri);
   }
-  return new THREE.BufferAttribute(new Uint16Array(out), 1);
+  // coi vestiti e gli accessori i vertici possono passare i 65 536: allora indici a 32 bit
+  return new THREE.BufferAttribute(
+    geo.attributes.position!.count > 65535 ? new Uint32Array(out) : new Uint16Array(out),
+    1,
+  );
 }
 
 type Colors = Record<string, RGB>;
@@ -225,7 +235,8 @@ let armMat: THREE.Material | undefined;
 export interface PupazzoOpts {
   /** tuta (la giacca), pantaloni, scarpe, maglietta */
   colors: Colors;
-  /** pezzi del file da mostrare oltre al corpo: la giacca (Giacca_<forma>), Maglietta, Stampa_<stampa> */
+  /** pezzi del file da mostrare oltre al corpo: giacca (Giacca_<forma>), Maglietta o Canottiera, Stampa_<stampa>,
+   * accessori (Acc_<nome>) */
   wear?: string[];
   /** cappello (unità), accessorio (decine), al collo (centinaia), alle mani (migliaia): OUTFIT in shared */
   n?: number;
