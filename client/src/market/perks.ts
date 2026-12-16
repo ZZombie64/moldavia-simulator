@@ -22,6 +22,7 @@ function createPerks() {
   let fast = 0;
   let pick = 0;
   let disarm = 0;
+  let fresh = 0;
   let drunk = 0;
   /** quanto si vede la sbronza: sale e scende piano, non di colpo */
   let sway = 0;
@@ -35,6 +36,7 @@ function createPerks() {
   const ended = (was: number, now: number, text: string) => {
     if (was > 0 && now <= 0) d.toast(text);
   };
+  const mins = Math.round(GROCERY_PERK.secs / 60);
 
   return {
     /** il server ha tolto il pezzo dalla mia spesa: ora fa effetto */
@@ -45,22 +47,35 @@ function createPerks() {
         case 'alette':
           fast = GROCERY_PERK.secs;
           d.toast(
-            L(`${name}: gambe leggere per 5 minuti.`, `${name}: light on your feet for 5 minutes.`),
+            L(
+              `${name}: gambe leggere per ${mins} minuti.`,
+              `${name}: light on your feet for ${mins} minutes.`,
+            ),
           );
           break;
         case 'acquamelone':
           pick = GROCERY_PERK.secs;
           d.toast(
-            L(`${name}: dita svelte per 5 minuti.`, `${name}: nimble fingers for 5 minutes.`),
+            L(
+              `${name}: dita svelte per ${mins} minuti.`,
+              `${name}: nimble fingers for ${mins} minutes.`,
+            ),
           );
           break;
         case 'acqua':
           d.toast(
             drunk > 0
-              ? L('Acqua: la testa smette di girare.', 'Water: your head stops spinning.')
-              : L('Acqua: fresca, quasi.', 'Water: almost cold.'),
+              ? L(
+                  'Acqua: la testa smette di girare, e torna il fiato.',
+                  'Water: your head stops spinning, and your breath comes back.',
+                )
+              : L(
+                  'Acqua: fresca, quasi. Torna il fiato.',
+                  'Water: almost cold. Your breath comes back.',
+                ),
           );
           drunk = 0;
+          fresh = GROCERY_PERK.waterSecs;
           break;
         case 'vino':
           drunk = GROCERY_PERK.drunkSecs;
@@ -72,8 +87,8 @@ function createPerks() {
           playClip(cookies);
           d.toast(
             L(
-              `${name}: mani ferme sulle trappole per 5 minuti.`,
-              `${name}: steady hands on traps for 5 minutes.`,
+              `${name}: mani ferme sulle trappole per ${mins} minuti.`,
+              `${name}: steady hands on traps for ${mins} minutes.`,
             ),
           );
       }
@@ -83,14 +98,17 @@ function createPerks() {
       const f = fast,
         p = pick,
         x = disarm,
+        a = fresh,
         w = drunk;
       fast = Math.max(0, fast - dt);
       pick = Math.max(0, pick - dt);
       disarm = Math.max(0, disarm - dt);
+      fresh = Math.max(0, fresh - dt);
       drunk = Math.max(0, drunk - dt);
       ended(f, fast, L('Le alette non fanno più effetto.', 'The wings wear off.'));
       ended(p, pick, L('L’anguria non fa più effetto.', 'The watermelon wears off.'));
       ended(x, disarm, L('I biscotti non fanno più effetto.', 'The biscuits wear off.'));
+      ended(a, fresh, L('L’acqua non fa più effetto.', 'The water wears off.'));
       ended(w, drunk, L('La sbronza è passata.', 'You’ve sobered up.'));
       sway += ((drunk > 0 ? 1 : 0) - sway) * Math.min(1, dt * 0.8);
       if (sway < 0.002) sway = 0;
@@ -107,7 +125,7 @@ function createPerks() {
 
     /** moltiplica il passo (camminare e correre) */
     get walk() {
-      return fast > 0 ? GROCERY_PERK.speed : 1;
+      return fast > 0 ? GROCERY_PERK.speed : fresh > 0 ? GROCERY_PERK.water : 1;
     },
     /** moltiplica la velocità dei lavori a E tenuto (porte, bauli, casseforti, trappole) */
     get pick() {
@@ -130,6 +148,7 @@ function createPerks() {
       if (fast > 0) on.push(`${GROCERIES.alette.name} · ${mmss(fast)}`);
       if (pick > 0) on.push(`${GROCERIES.acquamelone.name} · ${mmss(pick)}`);
       if (disarm > 0) on.push(`${GROCERIES.biscotti.name} · ${mmss(disarm)}`);
+      if (fresh > 0) on.push(`${GROCERIES.acqua.name} · ${mmss(fresh)}`);
       if (drunk > 0) on.push(`${L('Ubriaco', 'Drunk')} · ${mmss(drunk)}`);
       return on;
     },
