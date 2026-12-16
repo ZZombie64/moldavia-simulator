@@ -10,7 +10,7 @@ import {
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
 import type { City } from './city/city';
-import { SPIRAL_Z } from './city/stairwell';
+import { SPIRAL_IN, SPIRAL_STRETCH, SPIRAL_Z } from './city/stairwell';
 import { FLOOR_H } from './context';
 import type { Physics } from './physics';
 
@@ -19,8 +19,15 @@ import type { Physics } from './physics';
 // (quelle a battente del piano e il soffietto della cabina), e chi ci sta in piedi sale e scende con lui.
 // Modelli: catalog/citta/palazzo19.ts.
 
-/** mezzo lato della cabina, dentro */
-const CAB = 0.39;
+/** mezzo lato della cabina, dentro: il modello di Blender è fatto per 0,39, stirato come tutto il vano */
+const CAB = 0.39 * SPIRAL_STRETCH;
+const STRETCH = new THREE.Vector3(SPIRAL_STRETCH, 1, SPIRAL_STRETCH);
+/** il piano delle porte del pianerottolo, dal centro del vano (nel modello: 0,6·cos 0,6 + 0,04) */
+const DOOR_X = (0.6 * Math.cos(0.6) + 0.04) * SPIRAL_STRETCH;
+/** mezza larghezza delle porte del pianerottolo */
+const DOOR_HALF = 0.6 * Math.sin(0.6) * SPIRAL_STRETCH;
+/** roba (o persone) che il vano tiene fuori: oltre questa distanza dal centro si è sul pianerottolo o in scala */
+const SHAFT = SPIRAL_IN - 0.08;
 /** i modelli guardano +x; nel palazzo il pianerottolo è verso +z */
 const YAW = -Math.PI / 2;
 
@@ -36,6 +43,7 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
 
   const cab = assetMesh('ascensore-cabina');
   cab.group.rotation.y = YAW;
+  cab.group.scale.copy(STRETCH);
   cab.group.position.set(cx, 0, cz);
   group.add(cab.group);
   const bellows = cab.tags['soffietto'];
@@ -43,12 +51,13 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
   const floors = Array.from({ length: ELEVATOR_FLOORS }, (_, k) => {
     const m = assetMesh('ascensore-porta');
     m.group.rotation.y = YAW;
+    m.group.scale.copy(STRETCH);
     m.group.position.set(cx, k * FLOOR_H, cz);
     group.add(m.group);
     m.group.updateMatrixWorld(true);
     const call = m.group.localToWorld(m.anchors['tasto']!.clone());
     // la porta chiusa: una lastra nel varco della rete (aperta solo dove c'è la cabina, a porte aperte)
-    const door = phys.box(cx, k * FLOOR_H + 1.0, cz + 0.5, 0.42, 1.0, 0.03);
+    const door = phys.box(cx, k * FLOOR_H + 1.0, cz + DOOR_X - 0.04, DOOR_HALF + 0.05, 1.0, 0.03);
     return { mesh: m, left: m.tags['anta-s'], right: m.tags['anta-d'], call, door, open: 0 };
   });
 
@@ -66,6 +75,8 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
   /** il primo aggiornamento mette la cabina dove sta davvero: lì non si porta nessuno */
   let first = true;
   const v = new THREE.Vector3();
+  /** in cabina, guardando solo la pianta */
+  const inFootprint = (x: number, z: number) => Math.abs(x - cx) < CAB && Math.abs(z - cz) < CAB;
 
   const now = () => performance.now() / 1000 - since;
   const at = () => elevatorAt(state, now());
@@ -87,11 +98,27 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
     },
     /** chi ha i piedi qui sta dentro la cabina */
     inside(feet: THREE.Vector3) {
-      return (
-        Math.abs(feet.x - cx) < CAB &&
-        Math.abs(feet.z - cz) < CAB &&
-        Math.abs(feet.y - level * FLOOR_H) < 0.6
-      );
+      return inFootprint(feet.x, feet.z) && Math.abs(feet.y - level * FLOOR_H) < 0.6;
+    },
+    /** la roba posata in cabina adesso (si manda al server quando la si chiama: parte con lei) */
+    cargo(grounded: Iterable<{ id: string; pos: [number, number, number] }>) {
+      if (!this.idle) return [];
+      const y = Math.round(level) * FLOOR_H;
+      return [...grounded]
+        .filter((g) => inFootprint(g.pos[0], g.pos[2]) && Math.abs(g.pos[1] - y) < 1.2)
+        .map((g) => g.id);
+    },
+    /**
+     * Disegna in cabina la roba che viaggia: il server l'ha già messa al piano d'arrivo, qui la si vede scendere
+     * o salire con la cabina finché arriva (stessi tempi per tutti).
+     */
+    carry(grounded: Iterable<{ obj: THREE.Object3D; pos: [number, number, number] }>) {
+      const off = (level - state.to) * FLOOR_H;
+      for (const g of grounded) {
+        if (!inFootprint(g.pos[0], g.pos[2])) continue;
+        if (Math.abs(g.pos[1] - state.to * FLOOR_H) > 1.2) continue;
+        g.obj.position.y = g.pos[1] + off;
+      }
     },
     /** i tasti della pulsantiera (in cabina) e di chiamata (sui pianerottoli), dove stanno adesso */
     buttons() {
@@ -124,13 +151,12 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
       if (rider && open && Math.abs(rider.feet.y - y) > 0.8) {
         const f = rider.feet;
         if (
-          Math.abs(f.x - cx) < 0.5 &&
-          Math.abs(f.z - cz) < 0.5 &&
+          Math.hypot(f.x - cx, f.z - cz) < SHAFT &&
           f.y > -0.5 &&
           f.y < ELEVATOR_FLOORS * FLOOR_H
         ) {
           const k = THREE.MathUtils.clamp(Math.round(f.y / FLOOR_H), 0, ELEVATOR_FLOORS - 1);
-          rider.shift(cx - f.x, k * FLOOR_H + 0.05 - f.y, cz + 1.1 - f.z);
+          rider.shift(cx - f.x, k * FLOOR_H + 0.05 - f.y, cz + SPIRAL_IN + 0.5 - f.z);
         }
       }
       cab.group.position.y = y;

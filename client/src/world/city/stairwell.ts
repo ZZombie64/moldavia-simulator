@@ -32,10 +32,20 @@ const RAMP_LEN = Math.hypot(FLOOR_H / 2, 3.0);
 // scala va da lì fino ai muri (SPIRAL_OUT = HALF_W). Davanti, verso il pianerottolo, un pezzo piano largo 2·SPIRAL_PHI
 // alla quota del piano (la porta dell'ascensore); il resto del giro sale di un piano. Modelli in
 // catalog/citta/palazzo19.ts, ascensore che si muove in world/elevator.ts.
-export const SPIRAL_IN = 0.6;
-const SPIRAL_OUT = HALF_W;
-export const SPIRAL_Z = 1.45;
+// Più grande delle scale normali (Phil, 16 dicembre: era troppo stretta): il vano è largo 2·SPIRAL_HALF_W e i
+// modelli di Blender, fatti per un vano di raggio 0,6 e una scala fino a 1,4, sono stirati di SPIRAL_STRETCH in
+// pianta (l'altezza resta quella del piano). Scala larga 1,3 m, cabina di 1,25 m per lato.
+export const SPIRAL_STRETCH = 1.6;
+export const SPIRAL_IN = 0.6 * SPIRAL_STRETCH;
+const SPIRAL_OUT = 1.4 * SPIRAL_STRETCH;
+export const SPIRAL_HALF_W = SPIRAL_OUT + 0.01;
+export const SPIRAL_Z = SPIRAL_OUT + 0.02;
 const SPIRAL_PHI = 0.45;
+/** all'ultimo piano il pavimento copre il giro fino a qui (sotto, la scala è abbastanza bassa da passarci) */
+const SPIRAL_TOP_TH = 1.5;
+/** mezzo vano della scala, da dove comincia l'appartamento: più largo nel palazzo con la chiocciola */
+export const stairHalfW = (spiral: boolean) => (spiral ? SPIRAL_HALF_W : HALF_W);
+const STRETCH: [number, number, number] = [SPIRAL_STRETCH, 1, SPIRAL_STRETCH];
 /** quanto è alta la chiocciola all'angolo th (0 davanti, cresce verso +x del palazzo), sopra il piano */
 export function spiralRise(th: number) {
   const a = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -88,8 +98,8 @@ export function buildStairwellBuilding(
     if (isSolid) solid(ctx, ...args);
     else ctx.clay.box(...args);
   };
-  const L = ex - HALF_W;
-  const R = ex + HALF_W;
+  const L = ex - stairHalfW(spiral);
+  const R = ex + stairHalfW(spiral);
 
   // corpo pieno attorno al vano scala
   box(-b.w / 2, L - APT_W, 0, H, -fz, fz, b.color);
@@ -230,37 +240,41 @@ export function buildStairwellBuilding(
     const front = SPIRAL_Z + SPIRAL_OUT; // dove il cerchio tocca il pianerottolo
     if (k > 0) {
       box(L, R, y - 0.2, y, front, fz - WALL, PALETTE.concrete);
-      // il bordo del pianerottolo che entra un po' nel cerchio, fra i due pilastri davanti
-      box(ex - 0.72, ex + 0.72, y - 0.2, y, SPIRAL_Z + 1.2, front, PALETTE.concrete);
+      // fra il bordo tondo del pezzo piano e il pianerottolo dritto: senza, due spicchi vuoti ai lati
+      const edge = SPIRAL_Z + SPIRAL_OUT * Math.cos(SPIRAL_PHI);
+      // (un po' più largo e più dentro: si infila nei muri d'angolo e sotto il primo gradino, niente fessure)
+      const hw = SPIRAL_OUT * Math.sin(SPIRAL_PHI) + 0.15;
+      box(ex - hw, ex + hw, y - 0.2, y, edge - 0.1, front, PALETTE.concrete);
     }
-    // negli angoli fuori dal cerchio: muro pieno, a gradoni (da fuori il vano è tondo)
+    // negli angoli fuori dal cerchio: muro pieno, a gradoni sottili che seguono il giro (da dentro il vano è
+    // tondo, e non resta niente che sporga sulla scala)
     if (k === 0) {
       const top = b.floors * FLOOR_H;
-      for (const s of [-1, 1])
-        for (const [dz0, dz1, dx] of [
-          [0.9, 1.2, 1.07],
-          [1.2, SPIRAL_OUT, 0.72],
-          [-SPIRAL_Z, -1.2, 0.72],
-          [-1.2, -0.9, 1.07],
-        ] as const) {
-          const a = ex + s * dx;
+      const n = 40;
+      for (let i = 0; i < n; i++) {
+        const z0 = (i / n) * (SPIRAL_Z + SPIRAL_OUT);
+        const z1 = ((i + 1) / n) * (SPIRAL_Z + SPIRAL_OUT);
+        // la parte di cerchio più larga in questa fetta: il muro parte da lì
+        const dz = Math.min(Math.abs(z0 - SPIRAL_Z), Math.abs(z1 - SPIRAL_Z));
+        const hx =
+          z0 <= SPIRAL_Z && z1 >= SPIRAL_Z
+            ? SPIRAL_OUT
+            : Math.sqrt(Math.max(0, SPIRAL_OUT ** 2 - dz ** 2));
+        if (R - (ex + hx) < 0.04) continue;
+        for (const s of [-1, 1]) {
+          const a = ex + s * hx;
           const c = s > 0 ? R : L;
-          box(
-            Math.min(a, c),
-            Math.max(a, c),
-            0,
-            top,
-            SPIRAL_Z + dz0,
-            SPIRAL_Z + dz1,
-            PALETTE.whitewash,
-          );
+          box(Math.min(a, c), Math.max(a, c), 0, top, z0, z1, PALETTE.whitewash);
         }
+      }
     }
     // i modelli: un giro di scala (non all'ultimo piano) e la rete del vano; il loro davanti (+x) guarda il
-    // pianerottolo (+z)
+    // pianerottolo (+z). Stirati in pianta: vedi SPIRAL_STRETCH
     const yaw = -Math.PI / 2;
-    if (k < b.floors - 1) stampAsset(ctx, 'scala-chiocciola', X(ex), y, Z(SPIRAL_Z), yaw);
-    stampAsset(ctx, 'ascensore-vano', X(ex), y, Z(SPIRAL_Z), yaw);
+    if (k < b.floors - 1)
+      stampAsset(ctx, 'scala-chiocciola', X(ex), y, Z(SPIRAL_Z), yaw, { stretch: STRETCH });
+    else closeTop(y);
+    stampAsset(ctx, 'ascensore-vano', X(ex), y, Z(SPIRAL_Z), yaw, { stretch: STRETCH });
     // la chiocciola per la fisica: un anello di lastre lisce inclinate (i gradini farebbero inciampare)
     const n = k < b.floors - 1 ? 28 : 0;
     const segs: [number, number][] = [];
@@ -310,7 +324,7 @@ export function buildStairwellBuilding(
         X(ex + Math.sin(th) * SPIRAL_IN),
         y + FLOOR_H / 2,
         Z(SPIRAL_Z + Math.cos(th) * SPIRAL_IN),
-        0.12,
+        ((Math.PI * SPIRAL_IN) / 16) * 1.1, // lastre che si toccano: niente fessure nella rete
         FLOOR_H / 2,
         0.03,
         [0, th, 0],
@@ -320,10 +334,48 @@ export function buildStairwellBuilding(
     ctx.phys.box(
       X(ex),
       y + 2.0 + (FLOOR_H - 2.0) / 2,
-      Z(SPIRAL_Z + 0.5),
-      0.38,
+      Z(SPIRAL_Z + SPIRAL_IN * 0.83),
+      0.38 * SPIRAL_STRETCH,
       (FLOOR_H - 2.0) / 2,
       0.03,
     );
+  }
+
+  /**
+   * L'ultimo piano non ha un giro di scala sopra: il pavimento davanti all'ascensore e un pezzo di giro, poi una
+   * ringhiera dove si apre la scala che sale da sotto. Niente pezzi dove si cammina sul vuoto (Phil, 16 dicembre).
+   */
+  function closeTop(y: number) {
+    const n = 10;
+    const th0 = -SPIRAL_PHI;
+    const d = (SPIRAL_TOP_TH - th0) / n;
+    const rm = (SPIRAL_IN + SPIRAL_OUT) / 2;
+    for (let i = 0; i < n; i++) {
+      const tm = th0 + (i + 0.5) * d;
+      const arc = rm * d * 1.25;
+      const args = [
+        X(ex + Math.sin(tm) * rm),
+        y - 0.1,
+        Z(SPIRAL_Z + Math.cos(tm) * rm),
+        SPIRAL_OUT - SPIRAL_IN + 0.02,
+        0.2,
+        arc,
+        PALETTE.concrete,
+      ] as const;
+      // la lastra vista e quella su cui si cammina (il pezzo davanti l'ha già il giro di sotto: questa è sopra)
+      ctx.clay.box(...args, [0, tm - Math.PI / 2, 0]);
+      ctx.phys.box(args[0], args[1], args[2], args[3] / 2, 0.1, arc / 2, [0, tm - Math.PI / 2, 0]);
+    }
+    // la ringhiera sul bordo, dove sotto c'è la scala: sbarre e corrimano rosso come quello della scala
+    const t = SPIRAL_TOP_TH;
+    const at = (r: number) => [X(ex + Math.sin(t) * r), Z(SPIRAL_Z + Math.cos(t) * r)] as const;
+    const [mx, mz] = at(rm);
+    const len = SPIRAL_OUT - SPIRAL_IN;
+    ctx.clay.box(mx, y + 0.95, mz, len, 0.05, 0.05, [0.42, 0.13, 0.1], [0, t - Math.PI / 2, 0]);
+    for (let i = 0; i <= 6; i++) {
+      const [px, pz] = at(SPIRAL_IN + (i / 6) * len);
+      ctx.clay.box(px, y + 0.47, pz, 0.025, 0.94, 0.025, [0.3, 0.3, 0.3]);
+    }
+    ctx.phys.box(mx, y + 0.6, mz, len / 2, 0.6, 0.04, [0, t - Math.PI / 2, 0]);
   }
 }

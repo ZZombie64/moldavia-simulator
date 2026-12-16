@@ -719,7 +719,8 @@ export type ClientMessage =
   /** ponte, vernice, saracinesca, luce e radio del garage */
   | { t: 'garage'; action: GarageAction }
   /** l'ascensore del palazzo 19: chiamato da un pianerottolo, o il piano scelto da dentro (0 = piano terra) */
-  | { t: 'elevator'; floor: number }
+  /** items: la roba posata in cabina, che parte con lei (la sceglie chi chiama, il server controlla il piano) */
+  | { t: 'elevator'; floor: number; items?: string[] }
   /** vestiti nuovi dall'armadio del garage (solo di giorno) */
   | { t: 'outfit'; outfit: Outfit }
   /** colpo dell'Armato: da dove a dove (per il lampo, il botto) e chi ha preso */

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FLOOR_H } from './context';
 import type { City } from './city/city';
 import { DITCH } from './city/plan';
-import { SPIRAL_Z, spiralRise } from './city/stairwell';
+import { SPIRAL_HALF_W, SPIRAL_IN, SPIRAL_Z, spiralRise } from './city/stairwell';
 import type { Physics } from './physics';
 
 // Grafo di navigazione per gli agenti della milizia: fuori si va dritti, dentro i palazzi
@@ -38,14 +38,20 @@ export function createNav(city: City, phys: Physics) {
       if (k === 0) link(door, land);
       if (s.spiral) {
         // la chiocciola del palazzo 19: dal pianerottolo al pezzo piano davanti all'ascensore, poi un giro
-        const flat = add(s.x, y, Z(SPIRAL_Z + 1.0));
+        // a metà della scala, che è larga da SPIRAL_IN fino al muro
+        const rm = (SPIRAL_IN + SPIRAL_HALF_W) / 2;
+        const flat = add(s.x, y, Z(SPIRAL_Z + rm));
         link(land, flat);
         if (prevTop >= 0) link(prevTop, flat);
         if (k < s.floors - 1) {
           let prev = flat;
           for (let i = 1; i <= 8; i++) {
             const th = 0.45 + (i * (2 * Math.PI - 0.9)) / 9;
-            const p = add(s.x + Math.sin(th), y + spiralRise(th), Z(SPIRAL_Z + Math.cos(th)));
+            const p = add(
+              s.x + Math.sin(th) * rm,
+              y + spiralRise(th),
+              Z(SPIRAL_Z + Math.cos(th) * rm),
+            );
             link(prev, p);
             prev = p;
           }
@@ -54,10 +60,15 @@ export function createNav(city: City, phys: Physics) {
       } else if (prevTop >= 0) link(prevTop, land);
       for (const apt of city.apartments) {
         const d = apt.doorCenter;
-        if (Math.abs(d.y - 1 - y) > 0.5 || Math.abs(d.x - s.x) > 3 || Math.abs(d.z - Z(5.0)) > 1)
+        const half = s.spiral ? SPIRAL_HALF_W : 1.4;
+        if (
+          Math.abs(d.y - 1 - y) > 0.5 ||
+          Math.abs(d.x - s.x) > half + 1.6 ||
+          Math.abs(d.z - Z(5.0)) > 1
+        )
           continue;
         // dentro si segue il giro della pianta: passa per tutte le stanze, lontano dai mobili
-        const adOut = add(s.x + apt.side * 0.85, y, Z(5.0));
+        const adOut = add(s.x + apt.side * (half - 0.55), y, Z(5.0));
         let prev = add(d.x + apt.side * 0.8, y, Z(5.0));
         link(land, adOut);
         link(adOut, prev);
