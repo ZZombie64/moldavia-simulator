@@ -418,6 +418,70 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
 /** quelli che si trovano in giro per casa */
 export const ITEM_KINDS = (Object.keys(ITEMS) as ItemKind[]).filter((k) => ITEMS[k].weight > 0);
 
+/** le stanze delle piante (client/src/world/apartments/apartmentPlans.ts) */
+export type RoomKind =
+  'soggiorno' | 'cucina' | 'camera' | 'cameretta' | 'corridoio' | 'studio' | 'bagno' | 'officina';
+const ALL_ROOMS: readonly RoomKind[] = [
+  'soggiorno',
+  'cucina',
+  'camera',
+  'cameretta',
+  'corridoio',
+  'studio',
+  'bagno',
+  'officina',
+];
+/**
+ * Dove può stare ogni oggetto, quando sta in giro per casa (non nei posti chiusi né nei cassetti): il client
+ * sceglie il posto solo fra quelli di queste stanze [proposta di XVII, 16 dicembre]. Se nella pianta non ce n'è
+ * nessuno libero, va nelle stanze vicine di senso (ROOM_NEAR) della prima della lista.
+ */
+export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
+  orologio: ['camera', 'soggiorno', 'studio'],
+  anello: ['camera', 'bagno'],
+  banconote: ['camera', 'studio', 'cucina'],
+  calzino: ['camera', 'cameretta'],
+  videocassetta: ['soggiorno', 'camera', 'cameretta'],
+  macchinaFoto: ['soggiorno', 'studio', 'camera'],
+  cognac: ['soggiorno', 'cucina'],
+  vodka: ['cucina', 'soggiorno'],
+  cetriolini: ['cucina'],
+  telefono: ['corridoio', 'soggiorno', 'studio'],
+  cellulare: ['studio', 'soggiorno', 'camera'],
+  cristalli: ['soggiorno', 'cucina'],
+  icona: ['camera', 'soggiorno'],
+  trapano: ['officina', 'corridoio', 'studio'],
+  radio: ['cucina', 'soggiorno', 'camera', 'studio'],
+  videoregistratore: ['soggiorno', 'camera'],
+  servizio: ['cucina', 'soggiorno'],
+  samovar: ['cucina', 'soggiorno'],
+  walkman: ['cameretta', 'camera', 'soggiorno'],
+  pelliccia: ['camera', 'corridoio'],
+  televisore: ['soggiorno', 'camera', 'cameretta'],
+  tappeto: ['soggiorno', 'camera', 'cameretta', 'studio', 'corridoio', 'cucina'],
+  macchinaScrivere: ['studio', 'soggiorno', 'camera'],
+  ferroStiro: ['cucina', 'camera', 'bagno'],
+  mangianastri: ['cameretta', 'soggiorno', 'camera'],
+  medaglie: ['soggiorno', 'studio', 'camera'],
+  fisarmonica: ['soggiorno', 'camera', 'cameretta'],
+  collana: ['camera', 'bagno'],
+  rame: ['officina', 'bagno', 'cucina'],
+  termosifone: ALL_ROOMS,
+  pistolaVecchia: ['camera', 'soggiorno', 'corridoio'],
+  fucileCaccia: ['camera', 'soggiorno', 'corridoio'],
+};
+/** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
+export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
+  soggiorno: ['studio', 'camera', 'cameretta', 'cucina', 'corridoio'],
+  cucina: ['soggiorno', 'corridoio'],
+  camera: ['cameretta', 'soggiorno', 'studio'],
+  cameretta: ['camera', 'soggiorno'],
+  corridoio: ['soggiorno', 'cucina'],
+  studio: ['soggiorno', 'camera'],
+  bagno: ['corridoio', 'camera'],
+  officina: ['corridoio', 'cucina', 'soggiorno'],
+};
+
 /** Livello della serratura: 0 porta socchiusa, 1 normale, 2 blindata. */
 export type LockLevel = 0 | 1 | 2;
 

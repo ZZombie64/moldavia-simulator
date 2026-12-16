@@ -2,7 +2,8 @@
 // segnala mobili staccati dal muro, sovrapposti o davanti alle finestre, roba sospesa e passaggi chiusi.
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
-import { apartmentId } from '../shared/src';
+import { apartmentId, rollApartment, type ItemKind } from '../shared/src';
+import { pickSpot } from '../client/src/items/lootSpots';
 import { readdirSync, readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
@@ -83,7 +84,7 @@ function gapBehind(t: Taken, walls: Taken[]) {
 /** il piano più alto sotto un punto: pavimento o pezzo di un mobile */
 const DOWN = new THREE.Raycaster();
 const BOTH = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-function support(items: Taken[], u: number, y: number, v: number) {
+function support(items: Taken[], u: number, y: number, v: number, above = 0.07) {
   let top = 0;
   for (const t of items) {
     if (!t.id || !inside(t, u, v)) continue;
@@ -99,7 +100,7 @@ function support(items: Taken[], u: number, y: number, v: number) {
         m.scale.set(...p.size);
         m.updateMatrixWorld();
         for (const q of [z, -z]) {
-          DOWN.set(new THREE.Vector3(x, y + 0.07 - ty, q), new THREE.Vector3(0, -1, 0));
+          DOWN.set(new THREE.Vector3(x, y + above - ty, q), new THREE.Vector3(0, -1, 0));
           const hit = DOWN.intersectObject(m)[0];
           if (hit) top = Math.max(top, ty + hit.point.y);
         }
@@ -112,7 +113,7 @@ function support(items: Taken[], u: number, y: number, v: number) {
       const up = ty + p.pos[1] + half[1]!;
       // destra e sinistra dipendono dal lato della scala: basta che torni da una parte
       if (
-        up < y + 0.07 &&
+        up < y + above &&
         Math.abs(x - p.pos[0]) < half[0]! + 0.04 &&
         [z, -z].some((q) => Math.abs(q - p.pos[2]) < half[2]! + 0.04)
       )
@@ -120,6 +121,50 @@ function support(items: Taken[], u: number, y: number, v: number) {
     }
   }
   return top;
+}
+
+/** il primo pezzo di un mobile sopra un punto (fino a 1 m): se è troppo basso la roba sta dentro il mobile */
+const UP = new THREE.Raycaster();
+function cover(items: Taken[], u: number, y: number, v: number) {
+  let low = y + 1;
+  let what = '';
+  for (const t of items) {
+    if (!t.id || !inside(t, u, v)) continue;
+    const [tu, ty, tv] = t.at!;
+    const [du, dv] = [u - tu, v - tv];
+    const x = t.face === 'u+' ? du : t.face === 'u-' ? -du : t.face === 'v+' ? dv : -dv;
+    const z = t.face === 'u+' || t.face === 'u-' ? dv : du;
+    for (const p of buildKit(t.id, { ...t.opts, rnd: undefined }).parts) {
+      if (p.geo) {
+        const m = new THREE.Mesh(p.geo, BOTH);
+        m.position.set(...p.pos);
+        m.scale.set(...p.size);
+        m.updateMatrixWorld();
+        // da una parte sola basta (destra e sinistra dipendono dal lato della scala): conta la più alta
+        let best = Infinity;
+        for (const q of [z, -z]) {
+          UP.set(new THREE.Vector3(x, y + 0.03 - ty, q), new THREE.Vector3(0, 1, 0));
+          const hit = UP.intersectObject(m)[0];
+          best = Math.min(best, hit ? ty + hit.point.y : Infinity);
+        }
+        if (best < low) [low, what] = [best, t.id];
+        continue;
+      }
+      const half =
+        p.shape === 'box'
+          ? p.size.map((s) => s / 2)
+          : [p.size[0], p.shape === 'sphere' ? p.size[1] : p.size[1] / 2, p.size[2]];
+      const bot = ty + p.pos[1] - half[1]!;
+      if (
+        bot > y + 0.03 &&
+        bot < low &&
+        Math.abs(x - p.pos[0]) < half[0]! - 0.02 &&
+        [z, -z].some((q) => Math.abs(q - p.pos[2]) < half[2]! - 0.02)
+      )
+        [low, what] = [bot, t.id];
+    }
+  }
+  return { gap: low - y, what };
 }
 
 const STEP = 0.1;
@@ -216,6 +261,34 @@ function check(apt: ApartmentInfo, plan: Plan) {
     } else if (!walls.some((w) => inside(w, u, v, 0.16) && w.y1 > 2))
       bad(`tappeto da rubare senza muro (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
     if (!r.near(u, v, 1.5)) bad(`roba irraggiungibile (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
+    // dentro un mobile: c'è un pezzo subito sopra (la roba più bassa è alta una decina di centimetri)
+    if (s.kind === 'surface' || s.kind === 'floor') {
+      const top = support(items, u, y, v, 0.2);
+      if (top - y > 0.02)
+        bad(
+          `roba affondata di ${(top - y).toFixed(2)} m (${u.toFixed(2)}, ${y.toFixed(2)}, ${v.toFixed(2)}), il piano è a ${top.toFixed(3)}`,
+          id,
+        );
+      const c = cover(floorItems, u, Math.max(y, top), v);
+      if (c.gap < 0.1)
+        bad(
+          `roba dentro ${c.what} (${u.toFixed(2)}, ${y.toFixed(2)}, ${v.toFixed(2)}) a ${c.gap.toFixed(2)}`,
+          id,
+        );
+    }
+    // a terra davanti a una porta interna o all'ingresso: ci si inciampa e la porta non si chiude
+    if (y < 0.1 && s.kind !== 'termosifone') {
+      for (const w of plan.walls)
+        for (const g of w.gaps ?? [])
+          if (
+            w.axis === 'u'
+              ? Math.abs(u - g) < 0.45 && Math.abs(v - w.at) < 0.4
+              : Math.abs(v - g) < 0.45 && Math.abs(u - w.at) < 0.4
+          )
+            bad(`roba a terra davanti a una porta (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
+      if (u < 1.35 && v > 4.4)
+        bad(`roba a terra all'ingresso (${u.toFixed(2)}, ${v.toFixed(2)})`, id);
+    }
   }
   const balcony = balconyOf(id);
   if (balcony !== null && !r.near(balcony, 5.4, 0.15)) bad('non si esce sul balcone', id);
@@ -330,6 +403,24 @@ function draw(apt: ApartmentInfo, plan: Plan, c: ReturnType<typeof check>) {
   console.log([...names].map(([n, l]) => `${l}=${n}`).join('  '));
 }
 
+/** la roba in giro per casa, su qualche notte: quanta finisce in una stanza di ripiego (ITEM_ROOMS) */
+const placed = { ok: 0, near: 0 };
+const nearBy = new Map<ItemKind, number>();
+function rooms(apt: ApartmentInfo) {
+  for (let night = 1; night <= 12; night++) {
+    const free = apt.spots.slice();
+    for (const it of rollApartment(night * 7919, apt.id).items) {
+      if (it.carried || it.secret || it.drawer !== undefined || it.kind === 'termosifone') continue;
+      const { spot, fallback } = pickSpot(free, it.kind, it.spot);
+      if (!spot) bad(`${it.kind} senza posto`, apt.id);
+      if (fallback) {
+        placed.near++;
+        nearBy.set(it.kind, (nearBy.get(it.kind) ?? 0) + 1);
+      } else placed.ok++;
+    }
+  }
+}
+
 const drawn = new Set<string>();
 let count = 0;
 layout().forEach((b) => {
@@ -353,6 +444,7 @@ layout().forEach((b) => {
         outer: b.color,
       });
       const c = check(apt, plan);
+      rooms(apt);
       count++;
       if (verbose && !drawn.has(plan.name)) {
         drawn.add(plan.name);
@@ -361,6 +453,14 @@ layout().forEach((b) => {
     }
 });
 console.log(`\n${count} case, ${PLANS.length} piante`);
+console.log(
+  `roba nella stanza giusta: ${placed.ok}, in una vicina: ${placed.near} (` +
+    [...nearBy]
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', ') +
+    ')',
+);
 for (const [k, ids] of [...problems].sort()) console.log(`✗ ${k} [${ids.size}: ${[...ids][0]}]`);
 console.log(problems.size ? `${problems.size} problemi` : 'tutto a posto');
 process.exitCode = problems.size ? 1 : 0;

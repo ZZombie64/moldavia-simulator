@@ -72,14 +72,14 @@ export const trilocale: Plan = {
     // soggiorno
     d.put('tappeto', 4.6, 3.4, 'v-', d.tappeto());
     d.put('divano', 4.6, 5.32, 'v-', d.stoffa());
-    d.spot(5.1, 0.47, 5.27, 'surface');
+    d.spot(5.1, 0.53, 5.27, 'surface');
     d.put('tavolino', 4.6, 4.1, 'v-', d.legno);
     d.spot(4.6, 0.47, 4.1, 'surface');
     d.put('mobile-tv', 4.75, 1.87, 'v+', d.legno);
     d.spot(4.75, 0.6, 1.87, 'tv');
     d.put('parete-attrezzata', 6.48, 3.75, 'u-', d.legno);
     d.spot(6.48, 0.86, 3.75, 'surface', 'u-');
-    d.spot(6.48, 1.51, 3.45, 'surface', 'u-');
+    d.spot(6.48, 1.57, 3.45, 'surface', 'u-');
     d.put('poltrona', 2.82, 4.95, 'u+', d.stoffa());
     d.spot(2.39, 1.6, 4.5, 'carpet', 'u+');
     d.put('lampadario', 4.6, 3.3, 'v+', undefined, 2.55);
@@ -172,7 +172,7 @@ export const trenino: Plan = {
     // soggiorno
     d.put('tappeto', 2.4, 0.9, 'u+', d.tappeto());
     d.put('divano', 0.67, 1.0, 'u+', d.stoffa());
-    d.spot(0.72, 0.47, 1.5, 'surface', 'u+');
+    d.spot(0.72, 0.53, 1.5, 'surface', 'u+');
     d.spot(0.29, 1.6, 1.0, 'carpet', 'u+');
     d.put('tavolino', 1.95, 1.0, 'u+', d.legno);
     d.spot(1.95, 0.47, 1.0, 'surface', 'u+');
@@ -189,7 +189,7 @@ export const trenino: Plan = {
     d.spot(3.05, 0.55, -5.48, 'surface');
     d.put('armadio', 4.3, -4.45, 'u-', d.legno);
     d.put('cassettiera', 2.9, -2.06, 'v-', d.legno);
-    d.spot(3.2, 0.9, -2.06, 'surface', 'v-');
+    d.spot(3.2, 0.93, -2.06, 'surface', 'v-');
     d.lampada(2.4, -3.2, 0.2);
     // bagno
     d.put('vasca', 5.75, -5.34, 'v+');
@@ -251,7 +251,7 @@ export const famiglia: Plan = {
     // soggiorno
     d.put('tappeto', 4.6, 3.75, 'u-', d.tappeto());
     d.put('divano', 6.33, 3.75, 'u-', d.stoffa());
-    d.spot(6.28, 0.47, 4.25, 'surface', 'u-');
+    d.spot(6.28, 0.53, 4.25, 'surface', 'u-');
     d.spot(6.71, 1.6, 3.75, 'carpet', 'u-');
     d.put('tavolino', 4.9, 3.75, 'u-', d.legno);
     d.spot(4.9, 0.47, 3.75, 'surface', 'u-');
@@ -281,7 +281,7 @@ export const famiglia: Plan = {
     d.put('letto-singolo', 1.28, -1.49, 'u+', d.letto());
     d.put('letto-singolo', 1.28, -5.27, 'u+', d.letto());
     d.put('scrivania', 0.6, -3.35, 'u+', d.legno);
-    d.spot(0.6, 0.76, -3.1, 'surface', 'u+');
+    d.spot(0.6, 0.82, -3.1, 'surface', 'u+');
     d.put('sedia', 1.12, -3.35, 'u-', d.legno);
     d.spot(2.0, 0.02, -2.5, 'floor');
     // camera
@@ -358,12 +358,12 @@ export const kommunalka: Plan = {
     // prima stanza
     d.put('tappeto', 2.9, 1.65, 'v+', d.tappeto());
     d.put('divano', 3.0, 0.63, 'v+', d.stoffa());
-    d.spot(3.5, 0.47, 0.68, 'surface');
+    d.spot(3.5, 0.53, 0.68, 'surface');
     d.spot(3.0, 1.6, 0.24, 'carpet');
     d.put('mobile-tv', 2.6, 2.59, 'v-', d.legno);
     d.spot(2.6, 0.6, 2.59, 'tv', 'v-');
     d.put('cassettiera', 0.55, 1.55, 'u+', d.legno);
-    d.spot(0.55, 0.9, 1.85, 'surface', 'u+');
+    d.spot(0.55, 0.93, 1.85, 'surface', 'u+');
     d.lampada(2.9, 1.6, 0.25);
     // seconda stanza
     d.put('tappeto-parete', 0.26, -1.3, 'u+', d.tappeto());
@@ -377,7 +377,7 @@ export const kommunalka: Plan = {
     d.put('materasso', 1.23, -3.29, 'u+');
     d.put('divano-sfondato', 3.7, -5.26, 'v+');
     d.put('scrivania', 3.6, -3.15, 'v-', d.legno);
-    d.spot(3.35, 0.76, -3.15, 'surface', 'v-');
+    d.spot(3.35, 0.82, -3.15, 'surface', 'v-');
     d.spot(2.5, 0.02, -5.2, 'floor');
   },
 };
@@ -440,7 +440,7 @@ export const officina: Plan = {
     // soggiorno
     d.put('tappeto', 4.9, 3.75, 'u-', d.tappeto());
     d.put('divano', 6.33, 3.75, 'u-', d.stoffa());
-    d.spot(6.28, 0.47, 4.25, 'surface', 'u-');
+    d.spot(6.28, 0.53, 4.25, 'surface', 'u-');
     d.spot(6.71, 1.6, 3.75, 'carpet', 'u-');
     d.put('tavolino', 4.85, 3.75, 'u-', d.legno);
     d.spot(4.85, 0.47, 3.75, 'surface', 'u-');
@@ -462,7 +462,7 @@ export const officina: Plan = {
     d.spot(1.98, 0.55, -5.48, 'surface');
     d.put('armadio', 0.6, -4.45, 'u+', d.legno);
     d.put('cassettiera', 6.45, -4.6, 'u-', d.legno);
-    d.spot(6.45, 0.9, -4.3, 'surface', 'u-');
+    d.spot(6.45, 0.93, -4.3, 'surface', 'u-');
     d.spot(5.2, 0.02, -5.2, 'floor');
   },
 };

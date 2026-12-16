@@ -354,6 +354,11 @@ Ogni pianta dice anche il giro di chi non dorme.
 server. Anche: dieci mobili e dieci piante nuove, cinque oggetti nuovi da rubare, un po' meno termosifoni, il bottino
 solo nelle stanze dove ha senso. Il lavoro: `docs/persone-nuove.md`, «Poi: palazzo 19…».
 
+**Il bottino nelle stanze giuste** [proposta di XVII, 16 dicembre; ramo `bottino-stanze`]: ogni oggetto ha le sue
+stanze (`ITEM_ROOMS` in `shared/src/items.ts`: cetriolini e vodka in cucina, televisore in soggiorno o in camera,
+trapano in officina, nel corridoio o nello studio…). Se lì non c'è posto va nella stanza più simile (`ROOM_NEAR`),
+mai in bagno per ripiego. Sempre col seme della notte, uguale per tutti.
+
 **Cinque oggetti nuovi e meno termosifoni** [proposta di XVII, 16 dicembre; ramo `bottino-nuovo`]: macchina da
 scrivere (120 lei), ferro da stiro (30, anche nelle case povere), mangianastri doppio (150), scatola di medaglie (170,
 rara, anche nel baule), fisarmonica (210, rara, nove caselle). I termosifoni sono due in metà delle case e

@@ -108,6 +108,12 @@ si trovano cetriolini in bagno o il televisore in corridoio.
   `npm run piante` lo deve controllare per tutte le case, come fa coi mobili.
 - Sempre deterministico (stesso seme, stessa casa per tutti), niente `Math.random`.
 
+**Fatto** (ramo `bottino-stanze`): `ITEM_ROOMS` e `ROOM_NEAR` in `shared/src/items.ts`, ogni posto sa la sua stanza,
+il client sceglie in `client/src/items/lootSpots.ts`. `npm run piante` ora segnala anche la roba affondata nel piano
+o dentro un mobile e quella a terra davanti alle porte, e conta quanta finisce in una stanza di ripiego (il 4–5%,
+quasi tutto trapano e cetriolini in case senza officina o con la cucina piena). Sistemati 23 posti che stavano 2–8
+cm dentro il piano del mobile.
+
 ### 6. Paraurti e minigonne della berlina rifatti sulla scocca (ramo `scocca-pezzi`)
 
 I paraurti e le minigonne dell'officina (`pezzo-scocca`, varianti `paraurti` e `minigonne`, in `blender/pezzo-scocca/`)

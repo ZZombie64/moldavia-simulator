@@ -4,20 +4,20 @@ import {
   ITEMS,
   buildingOf,
   rollApartment,
-  shapeCells,
   type ItemKind,
   type ItemState,
   type SecretKind,
   type WorldState,
 } from '@game/shared';
 import { clayMaterial } from '../render/clay';
-import type { ApartmentInfo, LootSpot, SpotKind } from '../world/apartments/apartment';
+import type { ApartmentInfo, LootSpot } from '../world/apartments/apartment';
 import { DOOR_H, DOOR_V0, DOOR_V1 } from '../world/apartments/apartment';
 import type { Physics } from '../world/physics';
 import { makeItemModel, itemCenterY } from './itemModels';
 import { assetMesh } from '../assets';
 import { secretSpot } from './secrets';
 import { drawerOf, drawerSpot } from './drawers';
+import { pickSpot } from './lootSpots';
 
 // Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
 // Gli oggetti di un appartamento compaiono solo quando la sua porta è aperta.
@@ -58,14 +58,6 @@ const glintGeo = new THREE.OctahedronGeometry(0.05, 0);
 
 const DOOR_LOOK = ['legno', 'imbottita', 'blindata'];
 
-const PREFER: Record<string, SpotKind[]> = {
-  televisore: ['tv', 'floor'],
-  tappeto: ['carpet', 'floor'],
-  samovar: ['surface', 'floor'],
-  pelliccia: ['floor'],
-  termosifone: ['termosifone'],
-};
-
 /** Assegna a ogni oggetto dell'appartamento un posto, in modo deterministico. */
 function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   const free: LootSpot[] = [...apt.spots];
@@ -99,18 +91,8 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
       };
       return { id: it.id, kind: it.kind, apt: apt.id, secret: it.secret, home, obj: null };
     }
-    const cells = shapeCells(ITEMS[it.kind].shape).length;
-    const prefer = PREFER[it.kind] ?? (cells >= 4 ? ['floor', 'surface'] : ['surface', 'floor']);
-    let spot: LootSpot | undefined;
-    for (const kind of prefer) {
-      const c = free.filter((s) => s.kind === kind);
-      if (c.length) {
-        spot = c[it.spot % c.length]!;
-        break;
-      }
-    }
-    spot ??= free.find((s) => s.kind !== 'carpet' && s.kind !== 'tv' && s.kind !== 'termosifone');
-    if (spot) free.splice(free.indexOf(spot), 1);
+    // solo nelle stanze dove ha senso (ITEM_ROOMS in shared/items.ts)
+    const { spot } = pickSpot(free, it.kind, it.spot);
     const pos = spot
       ? spot.pos.clone()
       : apt.bounds.getCenter(new THREE.Vector3()).setY(apt.bounds.min.y + 0.12);

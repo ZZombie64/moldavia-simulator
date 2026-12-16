@@ -1,5 +1,5 @@
 import type { RGB } from '../../render/clay';
-import { CITY_SEED, hashSeed, type SecretKind } from '@game/shared';
+import { CITY_SEED, hashSeed, type RoomKind, type SecretKind } from '@game/shared';
 import type { AssetOpts } from '../../assets';
 import { famiglia, kommunalka, officina, trenino, trilocale } from './apartmentPlans2';
 
@@ -24,8 +24,7 @@ export interface Wall {
   gaps?: number[];
 }
 export interface Room {
-  kind:
-    'soggiorno' | 'cucina' | 'camera' | 'cameretta' | 'corridoio' | 'studio' | 'bagno' | 'officina';
+  kind: RoomKind;
   u0: number;
   u1: number;
   v0: number;
@@ -122,7 +121,7 @@ const classica: Plan = {
     if (living === 'parete') {
       d.put('parete-attrezzata', 6.5, 2.6, 'u-', d.legno);
       d.spot(6.5, 0.86, 2.6, 'surface', 'u-');
-      d.spot(6.5, 1.51, 2.3, 'surface', 'u-');
+      d.spot(6.5, 1.57, 2.3, 'surface', 'u-');
       d.spot(6.5, 0.82, 3.7, 'surface', 'u-');
     } else if (living === 'libri') {
       for (const v of [1.75, 2.7]) {
@@ -136,7 +135,7 @@ const classica: Plan = {
       d.put('sgabello', 5.8, 2.5, 'u-');
     }
     d.put('divano', 4.4, 5.3, 'v-', d.stoffa());
-    d.spot(4.9, 0.47, 5.25, 'surface');
+    d.spot(4.9, 0.53, 5.25, 'surface');
     d.put('tappeto', 4.3, 3.3, 'v-', d.tappeto());
     d.put('tavolino', 4.35, 3.65, 'v-', d.legno);
     d.spot(4.35, 0.47, 3.65, 'surface');
@@ -157,7 +156,7 @@ const classica: Plan = {
     d.spot(6.05, 0.55, -5.4, 'surface');
     d.put('armadio', 6.42, -1.0, 'u-', d.legno);
     d.put('cassettiera', 0.55, -3.95, 'u+', d.legno);
-    d.spot(0.55, 0.9, -3.6, 'surface', 'u+');
+    d.spot(0.55, 0.98, -3.6, 'surface', 'u+');
     d.put('macchina-cucire', 2.4, -5.4, 'v+', d.legno);
     d.spot(2.4, 0.75, -5.4, 'surface');
     d.spot(6.1, 0.02, -3.2, 'floor');
@@ -213,18 +212,18 @@ const corridoio: Plan = {
     d.put('scarpiera', 0.42, 1.5, 'u+', d.legno);
     d.spot(0.42, 0.5, 1.5, 'surface', 'u+');
     d.put('cassettiera', 0.55, -4.45, 'u+', d.legno);
-    d.spot(0.55, 0.9, -4.15, 'surface', 'u+');
+    d.spot(0.55, 0.93, -4.15, 'surface', 'u+');
     d.lampada(0.95, 0.6, 0.45);
     d.put('tappeto', 4.7, 3.7, 'v-', d.tappeto());
     d.put('divano', 4.4, 5.3, 'v-', d.stoffa());
-    d.spot(4.9, 0.47, 5.25, 'surface');
+    d.spot(4.9, 0.53, 5.25, 'surface');
     d.put('tavolino', 4.6, 4.2, 'v-', d.legno);
     d.spot(4.6, 0.47, 4.2, 'surface');
     d.put('mobile-tv', 5.1, 1.47, 'v+', d.legno);
     d.spot(5.1, 0.6, 1.47, 'tv');
     d.put('parete-attrezzata', 6.5, 2.85, 'u-', d.legno);
     d.spot(6.5, 0.86, 2.85, 'surface', 'u-');
-    d.spot(6.5, 1.51, 2.55, 'surface', 'u-');
+    d.spot(6.5, 1.57, 2.55, 'surface', 'u-');
     d.put('poltrona', 2.4, 4.9, 'u+', d.stoffa());
     d.spot(1.83, 1.6, 4.6, 'carpet', 'u+');
     d.put('lampadario', 4.4, 3.4, 'v+', undefined, 2.55);
@@ -296,7 +295,7 @@ const anello: Plan = {
     d.put('orologio-pendolo', 0.42, 3.2, 'u+', d.legno);
     d.put('tappeto', 3.6, 3.9, 'v-', d.tappeto());
     d.put('divano', 3.7, 5.3, 'v-', d.stoffa());
-    d.spot(4.2, 0.47, 5.25, 'surface');
+    d.spot(4.2, 0.53, 5.25, 'surface');
     d.put('tavolino', 3.7, 4.2, 'v-', d.legno);
     d.spot(3.7, 0.47, 4.2, 'surface');
     d.put('mobile-tv', 3.5, 1.96, 'v+', d.legno);
@@ -323,7 +322,7 @@ const anello: Plan = {
     d.spot(4.7, 0.55, -5.4, 'surface');
     d.put('armadio', 6.42, -4.1, 'u-', d.legno);
     d.put('cassettiera', 0.55, -4.4, 'u+', d.legno);
-    d.spot(0.55, 0.9, -4.1, 'surface', 'u+');
+    d.spot(0.55, 0.93, -4.1, 'surface', 'u+');
     d.spot(1.6, 0.02, -5.2, 'floor');
     d.put('tappeto-parete', 3.2, -5.745, 'v+', d.tappeto());
     d.lampada(3.5, -2.4, 0.25);
@@ -375,7 +374,7 @@ const monolocale: Plan = {
     for (const v of [1.85, 3.35]) d.put('sgabello', 0.8, v, 'u+');
     d.put('tappeto', 4.9, 3.5, 'v-', d.tappeto());
     d.put('divano', 4.9, 1.68, 'v+', d.stoffa());
-    d.spot(5.4, 0.47, 1.73, 'surface');
+    d.spot(5.4, 0.53, 1.73, 'surface');
     d.put('tavolino', 4.65, 3.1, 'v-', d.legno);
     d.spot(4.65, 0.47, 3.1, 'surface');
     d.put('mobile-tv', 4.6, 5.42, 'v-', d.legno);
@@ -389,7 +388,7 @@ const monolocale: Plan = {
     d.spot(6.45, 0.55, 0.85, 'surface', 'u-');
     d.put('armadio', 0.58, -0.5, 'u+', d.legno);
     d.put('cassettiera', 2.9, -1.83, 'v+', d.legno);
-    d.spot(2.6, 0.9, -1.83, 'surface');
+    d.spot(2.6, 0.93, -1.83, 'surface');
     d.spot(4.2, 0.02, 0.8, 'floor');
     d.put('frigo', 3.25, -2.65, 'u-');
     d.spot(3.25, 1.72, -2.65, 'surface', 'u-');
@@ -462,7 +461,7 @@ const accumulatore: Plan = {
     d.spot(2.9, 1.05, 1.0, 'surface');
     d.put('attaccapanni', 0.45, 3.9, 'u+', d.legno);
     d.put('divano', 3.6, 5.3, 'v-', d.stoffa());
-    d.spot(4.1, 0.47, 5.25, 'surface');
+    d.spot(4.1, 0.53, 5.25, 'surface');
     d.put('mobile-tv', 6.43, 5.0, 'u-', d.legno);
     d.spot(6.43, 0.6, 5.0, 'tv', 'u-');
     d.spot(0.29, 1.6, 1.95, 'carpet', 'u+');
@@ -478,7 +477,7 @@ const accumulatore: Plan = {
     d.spot(3.58, 0.55, -5.4, 'surface');
     d.put('armadio', 0.58, -2.5, 'u+', d.legno);
     d.put('cassettiera', 6.45, -3.6, 'u-', d.legno);
-    d.spot(6.45, 0.9, -3.3, 'surface', 'u-');
+    d.spot(6.45, 0.93, -3.3, 'surface', 'u-');
     d.put('pila-roba', 4.9, -4.9, 'v+', { variant: 'alta', rnd: d.rnd });
     d.put('pila-roba', 6.1, -5.35, 'v+', { variant: 'bassa', rnd: d.rnd });
     d.spot(4.4, 0.02, -3.9, 'floor');

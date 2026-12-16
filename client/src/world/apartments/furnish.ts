@@ -121,7 +121,7 @@ const QUADRI = ['paesaggio', 'ritratto', 'natura-morta'];
 /** mobili con un piano dove può stare la roba: [quanto in fuori dal centro, altezza, di lato] */
 const TOPS: Record<string, readonly [number, number, number]> = {
   credenza: [0.1, 0.94, 0.2],
-  radiogrammofono: [0, 0.81, 0.28],
+  radiogrammofono: [0, 0.83, 0.28],
   secretaire: [0, 0.76, -0.2],
   'tavolo-tondo': [0.1, 0.71, -0.1],
   toeletta: [0.06, 0.73, 0.02],
