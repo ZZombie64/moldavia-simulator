@@ -26,10 +26,9 @@ import {
   canUnbolt,
   RADIATOR,
   gearOf,
-  nightSeed,
+  gangSeed,
   TAPE_MAX_MB,
   youtubeId,
-  rankOf,
   DAY_HOURS,
   DAY_REAL_MS,
   DAY_START_HOUR,
@@ -3272,7 +3271,7 @@ const DAY_DOORS = tl(
   ],
 );
 /** il seme del bottino della notte numero n (come lo calcola il server) */
-const lootSeedFor = (gang: GangState) => nightSeed(CITY_SEED, gang.nights, rankOf(gang));
+const lootSeedFor = (gang: GangState) => gangSeed(CITY_SEED, gang);
 const pickLine = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;
 
 export type Night = ReturnType<typeof createNight>;

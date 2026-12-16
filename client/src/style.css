@@ -1470,6 +1470,11 @@ body.bags #crosshair {
 .trophy-card b {
   font-size: 15px;
 }
+.trophy-card .desc {
+  color: #eee;
+  font-size: 12px;
+  margin: 1px 0 2px;
+}
 .trophy-icon {
   image-rendering: pixelated;
   flex: none;

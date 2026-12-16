@@ -49,7 +49,7 @@ import {
   fullOutfit,
   NO_OUTFIT,
   itemOf,
-  nightSeed,
+  gangSeed,
   rankOf,
   RANKS,
   FUNERAL,
@@ -263,7 +263,7 @@ export class Room {
       .filter(([, n]) => n > 0)
       .map(([b]) => Number(b));
     return {
-      lootSeed: nightSeed(CITY_SEED, this.gang.nights, rankOf(this.gang)),
+      lootSeed: gangSeed(CITY_SEED, this.gang),
       openDoors: [],
       items: {},
       stashValue: 0,
@@ -1038,6 +1038,13 @@ export class Room {
       (now && ['a-terra', 'scappa', 'legato', 'in-braccio', 'morto'].includes(now.mode))
     )
       return;
+    // chi ha un'arma in mano non alza le mani: ti punta anche lui (deciso da Phil, 16 dicembre); se gli è già caduta,
+    // si arrende come tutti
+    if (rollApartment(this.world.lootSeed, apt).armed && !this.world.items[this.gunOf(apt) ?? '']) {
+      if ((this.world.residents[apt] ?? 0) < 2) this.setResident(apt, 2, userId, c.state.pos);
+      if (now?.mode !== 'mira') this.aimAt(apt, userId, c.state.pos);
+      return;
+    }
     if (now?.mode === 'mani-su') {
       if (now.target === userId) this.rUntil.get(apt)!.until = Date.now() + RES_HANDS_MS;
       return;

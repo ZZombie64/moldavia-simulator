@@ -1,4 +1,4 @@
-import type { SecretKind, TrapKind } from './items';
+import { nightSeed, type SecretKind, type TrapKind } from './items';
 import type { GangState, Outfit, Role } from './index';
 import { tl } from './lang';
 
@@ -19,6 +19,10 @@ export function rankOf(gang: { earned?: number }) {
   while (r + 1 < RANKS.length && e >= RANKS[r + 1]!.at) r++;
   return r;
 }
+
+/** Il seme della prossima notte della banda (lo stesso per server, mappa e soffiate): grado e case coi sigilli. */
+export const gangSeed = (citySeed: number, gang: Pick<GangState, 'nights' | 'earned' | 'sealed'>) =>
+  nightSeed(citySeed, gang.nights, rankOf(gang), Object.keys(gang.sealed ?? {}).length);
 
 // ---- attrezzi ----
 

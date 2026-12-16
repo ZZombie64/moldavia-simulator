@@ -509,16 +509,23 @@ const MAX_ITEMS = 7;
 const ARMED_ODDS = 1 / 70;
 const ARMED_RICH = 1.5;
 const ARMED_PER_RANK = 0.1;
+/**
+ * Paura in città (deciso da Phil, 16 dicembre: se si ammazza tanta gente, è più probabile trovarli armati) [numeri:
+ * proposta]: ogni casa coi sigilli della milizia (ci è morto qualcuno nelle ultime notti) alza le probabilità del 60%,
+ * fino a 7 case (×5,2)
+ */
+const ARMED_PER_FEAR = 0.6;
 /** termosifoni per casa, al massimo (quanti posti sotto le finestre ci sono lo sa la pianta) */
 const RADIATORS = 2;
 
 /**
- * Il seme della notte: cambia ogni notte e porta con sé il grado della banda (0..7), così client e
- * server tirano le stesse case senza passarsi altro.
+ * Il seme della notte: cambia ogni notte e porta con sé il grado della banda (0..7) e la paura (0..7, le case coi
+ * morti delle ultime notti), così client e server tirano le stesse case senza passarsi altro.
  */
-export const nightSeed = (citySeed: number, nights: number, rank: number) =>
-  (citySeed * 31 + nights) * 8 + Math.min(7, rank);
+export const nightSeed = (citySeed: number, nights: number, rank: number, fear = 0) =>
+  ((citySeed * 31 + nights) * 8 + Math.min(7, fear)) * 8 + Math.min(7, rank);
 const tierOf = (seed: number) => seed % 8;
+const fearOf = (seed: number) => Math.floor(seed / 8) % 8;
 
 /**
  * Cosa c'è in un appartamento. Funzione pura: client e server ottengono lo stesso risultato
@@ -600,7 +607,11 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
     items.push({ id: `${aptId}:${items.length}`, kind: 'termosifone', spot: i });
   // l'abitante armato: un generatore suo, così il resto della casa resta com'era
   const ra = mulberry32(hashSeed(citySeed, `${aptId}/arma`));
-  const odds = ARMED_ODDS * (rich ? ARMED_RICH : 1) * (1 + tier * ARMED_PER_RANK);
+  const odds =
+    ARMED_ODDS *
+    (rich ? ARMED_RICH : 1) *
+    (1 + tier * ARMED_PER_RANK) *
+    (1 + fearOf(citySeed) * ARMED_PER_FEAR);
   const armed = resident && ra() < odds ? (ra() < 0.6 ? 'pistolaVecchia' : 'fucileCaccia') : null;
   if (armed) items.push({ id: `${aptId}:${items.length}`, kind: armed, spot: 0, carried: true });
   return {

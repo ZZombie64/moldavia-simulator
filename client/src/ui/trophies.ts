@@ -23,7 +23,7 @@ export function trophyIcon(id: TrophyId, px = 5, grey = false) {
 }
 
 /** quanto resta a schermo un cartellino (ms) */
-const SHOW_MS = 5200;
+const SHOW_MS = 7000;
 
 export function createTrophyCards() {
   const box = document.getElementById('trophy-cards')!;
@@ -43,9 +43,13 @@ export function createTrophyCards() {
     head.textContent = L('ACHIEVEMENT DELLA BANDA', 'GANG ACHIEVEMENT');
     const name = document.createElement('b');
     name.textContent = TROPHIES[t.id].name;
+    // cosa si è fatto per prenderlo, sotto il nome (Phil, 16 dicembre)
+    const desc = document.createElement('span');
+    desc.className = 'desc';
+    desc.textContent = TROPHIES[t.id].desc;
     const by = document.createElement('small');
     by.textContent = t.by ? L(`sbloccato da ${t.by}`, `unlocked by ${t.by}`) : '';
-    text.append(head, name, by);
+    text.append(head, name, desc, by);
     card.append(trophyIcon(t.id, 5), text);
     box.append(card);
     sfx.trophy();

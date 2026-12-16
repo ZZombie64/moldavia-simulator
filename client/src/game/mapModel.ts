@@ -60,6 +60,9 @@ export function tipsFor(gang: GangState, lootSeed: number, apartments: Apartment
         kinds: roll.items.map((i) => i.kind),
         resident: roll.resident,
         awake: roll.awake,
+        // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
+        armed: roll.armed,
+        dog: roll.traps.includes('cane'),
       };
     })
     .sort((a, b) => b.value - a.value)
@@ -100,7 +103,13 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
           `${RESIDENT_NAME[t.resident]} at home${full ? (t.awake ? ', awake' : ', asleep') : ''}`,
         )
       : L('vuoto, sono in dacia', 'empty, they’re at the dacha');
-    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${t.apt.balcony ? L(' · col balcone', ' · with a balcony') : ''}</small></span></li>`;
+    const gun = t.armed
+      ? L(' · <em>ARMATO</em>', ' · <em>ARMED</em>')
+      : t.resident
+        ? L(' · disarmato', ' · unarmed')
+        : '';
+    const dog = t.dog ? L(' · <em>c’è il cane</em>', ' · <em>there’s a dog</em>') : '';
+    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${gun}${dog}${t.apt.balcony ? L(' · col balcone', ' · with a balcony') : ''}</small></span></li>`;
   });
   const hot = Object.entries(gang.hot ?? {})
     .filter(([, n]) => n > 0)
