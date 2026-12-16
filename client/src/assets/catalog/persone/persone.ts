@@ -303,6 +303,162 @@ function person(k: Kit) {
 }
 
 /**
+ * La testa del pupazzo (blender/pupazzo, in coordinate del gioco): un ellissoide. I cappelli ci si appoggiano sopra:
+ * la calotta è un ellissoide più alto che esce dalla testa proprio all'orlo, così non galleggia e non buca.
+ */
+const HEAD = { y: 1.477, z: -0.004, rx: 0.245, ry: 0.273, rz: 0.237 };
+/** quanto è larga la testa a quell'altezza (0..1 dei raggi) */
+const headAt = (y: number) => Math.sqrt(Math.max(0, 1 - ((y - HEAD.y) / HEAD.ry) ** 2));
+/** calotta che esce dalla testa all'altezza `brim`, spessa `t` in cima */
+function crown(brim: number, t: number) {
+  const top = HEAD.y + HEAD.ry + t;
+  const f = headAt(brim);
+  const q = 1 - ((f * HEAD.rx + 0.3 * t) / (HEAD.rx + t)) ** 2;
+  const ry = (top - brim) / (1 + Math.sqrt(Math.max(0, q)));
+  return { y: top - ry, rx: HEAD.rx + t, ry, rz: HEAD.rz + t };
+}
+/** punto sulla calotta: angolo attorno (0 = davanti) e altezza */
+function onCrown(
+  c: ReturnType<typeof crown>,
+  a: number,
+  y: number,
+  out = 0,
+): [number, number, number] {
+  const f = Math.sqrt(Math.max(0, 1 - ((y - c.y) / c.ry) ** 2));
+  return [Math.sin(a) * (c.rx * f + out), y, HEAD.z - Math.cos(a) * (c.rz * f + out)];
+}
+/** fascia attorno alla testa all'altezza y (dal centro), alta h, staccata di `out` */
+function band(k: Kit, y: number, h: number, out: number, c: RGB, o: PartOpts) {
+  const f = headAt(y + h / 2) * 0.5 + headAt(y - h / 2) * 0.5;
+  k.part('cyl', 0, y, HEAD.z, HEAD.rx * f + out, h, HEAD.rz * f + out, c, o);
+}
+
+function hats(k: Kit, hat: number, t: PartOpts, shade: (c: RGB, f: number) => RGB) {
+  const blobAt = (p: [number, number, number], r: number, c: RGB, o: PartOpts = t) =>
+    k.blob(p[0], p[1], p[2], r, r, r, c, o);
+  if (hat === 0) {
+    // berretto di lana: calotta, risvolto a coste, la piega in cima
+    const wool: RGB = [0.2, 0.2, 0.23];
+    const c = crown(1.57, 0.03);
+    k.blob(0, c.y, HEAD.z, c.rx, c.ry, c.rz, wool, t);
+    band(k, 1.605, 0.08, 0.045, shade(wool, 1.3), t);
+    const f = headAt(1.605);
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const x = Math.sin(a) * (HEAD.rx * f + 0.046);
+      const z = HEAD.z - Math.cos(a) * (HEAD.rz * f + 0.046);
+      k.box(x, 1.605, z, 0.008, 0.078, 0.006, shade(wool, 1.05), { ...t, rot: [0, a, 0] });
+    }
+    k.blob(0, c.y + c.ry - 0.012, HEAD.z + 0.02, 0.1, 0.03, 0.07, shade(wool, 1.1), t);
+  } else if (hat === 1) {
+    // coppola di tweed: piatta, tirata in avanti sulla visiera, bottone in cima
+    const tw: RGB = [0.42, 0.36, 0.28];
+    const c = crown(1.63, 0.025);
+    k.blob(0, c.y + 0.01, HEAD.z - 0.03, c.rx + 0.015, c.ry * 0.85, c.rz + 0.04, tw, t);
+    band(k, 1.64, 0.03, 0.012, shade(tw, 0.85), t);
+    k.blob(0, 1.635, HEAD.z - 0.255, 0.2, 0.022, 0.1, shade(tw, 0.9), { ...t, rot: [-0.12, 0, 0] });
+    k.blob(0, c.y + c.ry * 0.85 + 0.005, HEAD.z - 0.04, 0.022, 0.012, 0.022, shade(tw, 0.7), t);
+  } else if (hat === 2) {
+    // colbacco di pelo: cilindro morbido, cima di stoffa, orecchie rialzate, ciuffi
+    const fur: RGB = [0.35, 0.25, 0.17];
+    const f = headAt(1.6);
+    k.part('cyl', 0, 1.68, HEAD.z, HEAD.rx * f + 0.05, 0.17, HEAD.rz * f + 0.05, fur, t);
+    k.blob(0, 1.765, HEAD.z, HEAD.rx * f + 0.045, 0.035, HEAD.rz * f + 0.045, shade(fur, 0.55), t);
+    k.part(
+      'torus',
+      0,
+      1.605,
+      HEAD.z,
+      HEAD.rx * f + 0.07,
+      HEAD.rx * f + 0.07,
+      HEAD.rz * f + 0.07,
+      shade(fur, 1.2),
+      {
+        ...t,
+        rot: [Math.PI / 2, 0, 0],
+      },
+    );
+    for (const s of [-1, 1]) {
+      k.blob(s * 0.27, 1.6, HEAD.z + 0.02, 0.04, 0.1, 0.11, shade(fur, 1.2), {
+        ...t,
+        rot: [0, 0, s * 0.35],
+      });
+      k.blob(s * 0.25, 1.695, HEAD.z + 0.02, 0.025, 0.012, 0.08, shade(fur, 0.6), t); // laccio
+    }
+  } else if (hat === 4) {
+    // cappellino da baseball: sei spicchi, visiera lunga e curva, bottone, fibbia dietro
+    const cap: RGB = [0.75, 0.15, 0.12];
+    const c = crown(1.6, 0.02);
+    k.blob(0, c.y, HEAD.z, c.rx, c.ry, c.rz, cap, t);
+    band(k, 1.615, 0.03, 0.012, shade(cap, 0.85), t);
+    k.blob(0, 1.61, HEAD.z - 0.3, 0.18, 0.02, 0.13, shade(cap, 0.85), { ...t, rot: [-0.1, 0, 0] });
+    k.blob(0, 1.607, HEAD.z - 0.31, 0.16, 0.012, 0.11, shade(cap, 0.65), {
+      ...t,
+      rot: [-0.1, 0, 0],
+    });
+    blobAt([0, c.y + c.ry, HEAD.z], 0.022, shade(cap, 0.7));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      for (const y of [1.66, 1.71, 1.75]) blobAt(onCrown(c, a, y, 0.002), 0.008, shade(cap, 0.7));
+    }
+    k.box(0, 1.63, HEAD.z + c.rz * headAt(1.63) + 0.01, 0.1, 0.03, 0.02, [0.75, 0.75, 0.78], t);
+  } else if (hat === 5) {
+    // cappello di feltro: tesa larga un po' rialzata dietro, cupola pizzicata, nastro
+    const felt: RGB = [0.22, 0.2, 0.19];
+    const f = headAt(1.63);
+    k.part('cyl', 0, 1.635, HEAD.z, HEAD.rx * f + 0.16, 0.02, HEAD.rz * f + 0.15, felt, {
+      ...t,
+      rot: [0.08, 0, 0],
+    });
+    k.part('cyl', 0, 1.715, HEAD.z, HEAD.rx * f + 0.025, 0.16, HEAD.rz * f + 0.02, felt, t);
+    k.blob(0, 1.795, HEAD.z, HEAD.rx * f + 0.025, 0.04, HEAD.rz * f + 0.02, felt, t);
+    k.part(
+      'cyl',
+      0,
+      1.665,
+      HEAD.z,
+      HEAD.rx * f + 0.03,
+      0.04,
+      HEAD.rz * f + 0.025,
+      [0.55, 0.15, 0.12],
+      t,
+    );
+    k.blob(0, 1.83, HEAD.z, 0.07, 0.02, 0.12, shade(felt, 0.65), t); // la piega in cima
+    k.blob(HEAD.rx * f + 0.03, 1.67, HEAD.z + 0.04, 0.01, 0.03, 0.03, [0.85, 0.75, 0.3], t); // piuma corta
+  } else if (hat === 6) {
+    // bandana liscia, col nodo e le code dietro
+    const red: RGB = [0.72, 0.12, 0.12];
+    const c = crown(1.56, 0.014);
+    k.blob(0, c.y, HEAD.z, c.rx, c.ry, c.rz, red, t);
+    k.blob(0, 1.585, HEAD.z + 0.25, 0.05, 0.04, 0.04, red, t);
+    for (const s of [-1, 1])
+      k.blob(s * 0.045, 1.5, HEAD.z + 0.265, 0.035, 0.08, 0.012, red, {
+        ...t,
+        rot: [0.2, 0, s * 0.35],
+      });
+  } else if (hat === 7) {
+    // basco: un disco morbido inclinato da un lato, il codino in cima, l'orlo di cuoio
+    const wool: RGB = [0.12, 0.13, 0.2];
+    const c = crown(1.62, 0.02);
+    k.blob(0.03, c.y + 0.02, HEAD.z - 0.01, c.rx + 0.05, c.ry * 0.75, c.rz + 0.05, wool, {
+      ...t,
+      rot: [0.05, 0, -0.2],
+    });
+    band(k, 1.625, 0.025, 0.014, [0.2, 0.14, 0.1], t);
+    k.cyl(0.07, c.y + c.ry * 0.75 + 0.02, HEAD.z, 0.008, 0.035, wool, t);
+  } else if (hat === 8) {
+    // cappello da pescatore: calotta morbida con le cuciture, tesa che scende tutt'attorno
+    const cloth: RGB = [0.42, 0.45, 0.3];
+    const c = crown(1.6, 0.03);
+    k.blob(0, c.y, HEAD.z, c.rx, c.ry * 0.95, c.rz, cloth, t);
+    band(k, 1.605, 0.03, 0.032, shade(cloth, 0.8), t);
+    k.part('cone', 0, 1.655, HEAD.z, 0.36, 0.16, 0.35, shade(cloth, 0.92), t);
+    for (let i = 0; i < 4; i++)
+      blobAt(onCrown(c, (i / 4) * Math.PI * 2 + 0.6, 1.74, 0.001), 0.009, shade(cloth, 0.7));
+  }
+}
+
+/**
  * Cappelli e accessori del pupazzo della banda (il corpo è fatto in Blender: assets/pupazzo.ts), già al
  * posto giusto: origine ai piedi del pupazzo, etichette «busto» e «testa» col perno dei suoi pezzi.
  */
@@ -313,7 +469,6 @@ function extras(k: Kit) {
   const neck = Math.floor(k.n / 100) % 10;
   const hands = Math.floor(k.n / 1000) % 10;
   const GOLD: RGB = [0.95, 0.75, 0.2];
-  const BEANIE: RGB = [0.2, 0.2, 0.23];
   const b = { tag: 'busto' };
   const t = { tag: 'testa' };
   if (extra === 3) {
@@ -321,88 +476,7 @@ function extras(k: Kit) {
     k.torus(0, 1.15, -0.195, 0.14, [0.95, 0.75, 0.2], { ...b, rot: [0.63, 0, 0] });
     k.blob(0, 1.02, -0.285, 0.035, 0.04, 0.015, [0.95, 0.75, 0.2], b);
   }
-  if (hat === 0) {
-    // berretto di lana col risvolto a coste
-    k.blob(0, 1.66, 0.01, 0.265, 0.2, 0.26, BEANIE, t);
-    k.cyl(0, 1.63, 0.01, 0.262, 0.09, shade(BEANIE, 1.2), t);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      k.box(
-        Math.sin(a) * 0.264,
-        1.63,
-        0.01 + Math.cos(a) * 0.264,
-        0.012,
-        0.085,
-        0.012,
-        shade(BEANIE, 0.8),
-        {
-          ...t,
-          rot: [0, a, 0],
-        },
-      );
-    }
-  } else if (hat === 1) {
-    // coppola di tweed con la visiera
-    const tw: RGB = [0.42, 0.36, 0.28];
-    k.blob(0, 1.69, 0.0, 0.27, 0.1, 0.27, tw, t);
-    k.blob(0, 1.655, -0.2, 0.2, 0.03, 0.13, shade(tw, 0.85), t);
-  } else if (hat === 2) {
-    // colbacco di pelo con le orecchie
-    const fur: RGB = [0.35, 0.25, 0.17];
-    k.blob(0, 1.73, 0.01, 0.3, 0.16, 0.29, fur, t);
-    k.cyl(0, 1.67, 0.01, 0.29, 0.1, shade(fur, 1.25), t);
-    for (const s of [-1, 1]) k.blob(s * 0.26, 1.52, 0.03, 0.06, 0.14, 0.11, shade(fur, 1.25), t);
-  } else if (hat === 4) {
-    // cappellino con la visiera lunga, il bottone in cima, la fibbia dietro
-    const cap: RGB = [0.75, 0.15, 0.12];
-    k.blob(0, 1.68, 0.02, 0.27, 0.13, 0.27, cap, t);
-    k.box(0, 1.645, -0.33, 0.34, 0.025, 0.2, shade(cap, 0.85), { ...t, rot: [-0.12, 0, 0] });
-    k.blob(0, 1.805, 0.02, 0.025, 0.015, 0.025, shade(cap, 0.7), t);
-    k.box(0, 1.63, 0.27, 0.09, 0.03, 0.02, [0.75, 0.75, 0.78], t);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      k.box(
-        Math.sin(a) * 0.15,
-        1.76,
-        0.02 + Math.cos(a) * 0.15,
-        0.008,
-        0.08,
-        0.008,
-        shade(cap, 0.75),
-        {
-          ...t,
-          rot: [Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9],
-        },
-      );
-    }
-  } else if (hat === 5) {
-    // cappello di feltro: tesa larga, cupola pizzicata, nastro
-    const felt: RGB = [0.22, 0.2, 0.19];
-    k.cyl(0, 1.66, 0.01, 0.4, 0.025, felt, t);
-    k.blob(0, 1.75, 0.01, 0.25, 0.14, 0.24, felt, t);
-    k.cyl(0, 1.7, 0.01, 0.255, 0.05, [0.55, 0.15, 0.12], t);
-    k.blob(0, 1.87, -0.05, 0.08, 0.03, 0.05, shade(felt, 0.7), t);
-  } else if (hat === 6) {
-    // bandana a fiori legata dietro
-    const red: RGB = [0.72, 0.12, 0.12];
-    k.blob(0, 1.62, 0.02, 0.268, 0.17, 0.265, red, t);
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      k.blob(
-        Math.sin(a) * 0.255,
-        1.66 + (i % 2) * 0.04,
-        0.02 + Math.cos(a) * 0.255,
-        0.018,
-        0.018,
-        0.018,
-        [0.95, 0.95, 0.9],
-        t,
-      );
-    }
-    k.blob(0, 1.58, 0.29, 0.05, 0.04, 0.04, red, t);
-    for (const s of [-1, 1])
-      k.box(s * 0.04, 1.5, 0.31, 0.05, 0.12, 0.012, red, { ...t, rot: [0.2, 0, s * 0.3] });
-  }
+  hats(k, hat, t, shade);
   if (extra === 1) {
     // baffoni
     for (const s of [-1, 1])
