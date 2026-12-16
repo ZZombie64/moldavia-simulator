@@ -5,6 +5,8 @@
 /** il palazzo con la chiocciola e l'ascensore (id della pianta) e quanti piani ha */
 export const ELEVATOR_BUILDING = 'a13';
 export const ELEVATOR_FLOORS = 9;
+/** altezza di un piano (la stessa di FLOOR_H nel client): la roba in cabina sale o scende di tanto per piano */
+export const ELEVATOR_FLOOR_H = 2.8;
 /** secondi: per chiudere le porte prima di partire, per piano di viaggio, per aprirle all'arrivo */
 export const ELEVATOR_CLOSE = 1.6;
 export const ELEVATOR_PER_FLOOR = 2.6;

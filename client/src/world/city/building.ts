@@ -7,7 +7,7 @@ import { balconyOf } from '../apartments/apartmentPlans';
 import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
 import { buildingNumber, entrances, faces, type Building } from './plan';
 import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
-import { buildStairwellBuilding } from './stairwell';
+import { buildStairwellBuilding, stairHalfW } from './stairwell';
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
 
 // Un palazzo visto da fuori (facciata, balconi, portoni, tetto); quelli aperti hanno la scala vera.
@@ -71,8 +71,9 @@ export function openBalconies(b: Building, bi: number): { id: string; fl: number
     ([-1, 1] as const).flatMap((side) => {
       const id = apartmentId(bi, fl, side);
       const u = balconyOf(id);
-      // 1.4: mezzo vano della scala, dove comincia l'appartamento
-      return u === null ? [] : [{ id, fl, t: door + side * (1.4 + u) }];
+      // mezzo vano della scala, dove comincia l'appartamento (più largo nel palazzo con la chiocciola)
+      const half = stairHalfW(b.id === ELEVATOR_BUILDING);
+      return u === null ? [] : [{ id, fl, t: door + side * (half + u) }];
     }),
   ).flat();
 }

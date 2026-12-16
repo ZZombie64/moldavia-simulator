@@ -212,6 +212,13 @@ export function createLoot(
     setTrunk(obj: THREE.Object3D) {
       trunk = obj;
     },
+    /** la roba posata per terra, con la posizione che tiene il server (l'ascensore la porta: world/elevator.ts) */
+    *grounded(): Generator<{ id: string; obj: THREE.Object3D; pos: [number, number, number] }> {
+      for (const it of items.values()) {
+        const s = world?.items[it.id];
+        if (it.obj && s?.at === 'world') yield { id: it.id, obj: it.obj, pos: s.pos };
+      }
+    },
     /** per i test da console: gli oggetti con la loro posizione */
     debugItems: () =>
       [...items.values()].map((it) => ({

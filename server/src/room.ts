@@ -3,6 +3,7 @@ import type { GameSocket as WebSocket } from './socket.js';
 import {
   ALARM_CALL,
   ELEVATOR_FLOORS,
+  ELEVATOR_FLOOR_H,
   elevatorDuration,
   type ElevatorState,
   BLAME_FADE,
@@ -1540,14 +1541,25 @@ export class Room {
   }
 
   /** chiamato da un pianerottolo o mandato da dentro: parte solo se è fermo; se è già lì riapre le porte */
-  callElevator(userId: string, floor: number) {
+  callElevator(userId: string, floor: number, items?: unknown) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested) return;
     if (!Number.isInteger(floor) || floor < 0 || floor >= ELEVATOR_FLOORS) return;
     const now = this.elevatorNow();
     if (now.t < elevatorDuration(now.from, now.to)) return;
-    this.elevator = { from: this.elevator.to, to: floor, at: Date.now() };
+    const from = this.elevator.to;
+    this.elevator = { from, to: floor, at: Date.now() };
     this.broadcast({ t: 'elevator', elevator: this.elevatorNow(), by: userId });
+    // la roba posata in cabina parte con lei (prima non la portava: restava al piano, sospesa nel vano). Quale
+    // sia lo dice chi chiama; qui si controlla che sia per terra a quel piano. I client la disegnano in cabina
+    // finché arriva (world/elevator.ts)
+    if (floor === from || !Array.isArray(items)) return;
+    const dy = (floor - from) * ELEVATOR_FLOOR_H;
+    for (const id of items.slice(0, 40)) {
+      const s = typeof id === 'string' ? this.world.items[id] : undefined;
+      if (s?.at !== 'world' || Math.abs(s.pos[1] - from * ELEVATOR_FLOOR_H) > 1.2) continue;
+      this.setItem(id as string, { at: 'world', pos: [s.pos[0], s.pos[1] + dy, s.pos[2]] }, userId);
+    }
   }
 
   /** finestrino del proprio posto, radio dai posti davanti, baule da fuori vicino alla macchina */

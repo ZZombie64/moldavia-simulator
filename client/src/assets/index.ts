@@ -63,6 +63,8 @@ export interface AssetOpts {
   rnd?: () => number;
   /** scala uniforme */
   scale?: number;
+  /** stiramento per asse, nelle coordinate del modello (x davanti, y su, z): oltre a scale */
+  stretch?: [number, number, number];
   /** materiale con meno rumore, per cose piccole viste da vicino (mani, bottino) */
   fine?: boolean;
   /** il numero libero dell'asset (k.n): altezza del sedile, lato della porta… */
@@ -197,8 +199,9 @@ export function stampAsset(
 ) {
   const k = buildKit(id, o);
   const s = o.scale ?? 1;
+  const [sx, sy, sz] = o.stretch ?? [1, 1, 1];
   rq.setFromAxisAngle(up, yaw);
-  root.compose(pv.set(x, y, z), rq, ps.set(s, s, s));
+  root.compose(pv.set(x, y, z), rq, ps.set(s * sx, s * sy, s * sz));
   for (const p of k.parts) {
     if (p.layer !== 'hidden') {
       full.multiplyMatrices(root, partMatrix(p, pm));
@@ -225,7 +228,11 @@ export function stampAsset(
       );
       full.decompose(cpos, cq, cscale);
       ce.setFromQuaternion(cq, 'XYZ');
-      ctx.phys.box(cpos.x, cpos.y, cpos.z, hx * s, hy * s, hz * s, [ce.x, ce.y, ce.z]);
+      ctx.phys.box(cpos.x, cpos.y, cpos.z, hx * s * sx, hy * s * sy, hz * s * sz, [
+        ce.x,
+        ce.y,
+        ce.z,
+      ]);
     }
   }
   for (const l of k.lights) {
@@ -301,6 +308,7 @@ export function assetMesh(id: string, o: AssetOpts = {}) {
   }
   for (const t of Object.values(tags)) group.add(t);
   if (o.scale) group.scale.setScalar(o.scale);
+  if (o.stretch) group.scale.multiply(new THREE.Vector3(...o.stretch));
   const anchors = Object.fromEntries(
     k.anchors.map((a) => [a.name, new THREE.Vector3(...a.pos)]),
   ) as Record<string, THREE.Vector3>;

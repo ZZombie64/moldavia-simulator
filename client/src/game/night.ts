@@ -2148,7 +2148,7 @@ export function createNight(d: NightDeps) {
     if (focus.type === 'elevator') {
       if (!elevator?.idle)
         return toast(L('L’ascensore è già in viaggio', 'The lift is already on its way'));
-      net.send({ t: 'elevator', floor: focus.floor });
+      net.send({ t: 'elevator', floor: focus.floor, items: elevator.cargo(loot.grounded()) });
       return;
     }
     if (focus.type === 'garage') {
@@ -2973,6 +2973,7 @@ export function createNight(d: NightDeps) {
       player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
       // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
       elevator?.update(player);
+      elevator?.carry(loot.grounded());
       player.update(dt, t);
       grab.afterStep(dt);
       lift.post(dt);
