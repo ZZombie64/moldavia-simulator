@@ -242,11 +242,11 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Pali dei fili del filobus, Blender                                                   | `portale-filobus`                                      | 🔁 Blender                      |
 | Chiosco (aperto, chiuso con le ante), Blender                                        | `chiosco`                                              | 🔁 Blender                      |
 | Fermata del filobus (mosaico, vetri rotti), Blender                                  | `fermata-filobus`                                      | 🔁 Blender                      |
-| Piazzola dei cassonetti (muretto, rete), Blender                                     | `piazzola-rifiuti`                                     | 🆕 Blender, non in città        |
-| Mucchio di immondizia (sacchi, cartoni, misto), Blender                              | `mucchio-rifiuti`                                      | 🆕 Blender, non in città        |
-| Edicola (aperta, chiusa), Blender                                                    | `edicola`                                              | 🆕 Blender, non in città        |
-| Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                    | 🆕 Blender, non in città        |
-| Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                             | 🆕 Blender, non in città        |
+| Piazzola dei cassonetti (muretto, rete), Blender                                     | `piazzola-rifiuti`                                     | 🆕 Blender, in città            |
+| Mucchio di immondizia (sacchi, cartoni, misto), Blender                              | `mucchio-rifiuti`                                      | 🆕 Blender, in città            |
+| Edicola (aperta, chiusa), Blender                                                    | `edicola`                                              | 🆕 Blender, in città            |
+| Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                    | 🆕 Blender, in città            |
+| Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                             | 🆕 Blender, in città            |
 | Gabbia delle angurie, cisterna del kvas                                              | `gabbia-angurie`, `cisterna-kvas`                      | 🔁 (la cisterna ora è sdraiata) |
 | Altalena, castello con scivolo, sabbiera                                             | `altalena`, `castello-scivolo`, `sabbiera`             | 🔁                              |
 | Tavolo del domino, battitappeti, fili dei panni                                      | `tavolo-domino`, `battitappeti`, `stendipanni`         | 🔁                              |
