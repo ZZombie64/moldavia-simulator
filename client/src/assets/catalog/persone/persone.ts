@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
 import { C, defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
 
@@ -333,6 +334,65 @@ function band(k: Kit, y: number, h: number, out: number, c: RGB, o: PartOpts) {
   k.part('cyl', 0, y, HEAD.z, HEAD.rx * f + out, h, HEAD.rz * f + out, c, o);
 }
 
+/**
+ * Bandana stampata: una calotta fitta (sfera di raggio 1 tagliata all'orlo) con il disegno nei colori dei vertici.
+ * Il gioco non usa texture: con tanti vertici i pois e la bandiera si leggono come stoffa stampata.
+ */
+const BANDANA_SEG = [180, 56] as const;
+const bandanaGeos = new Map<string, THREE.BufferGeometry>();
+function bandanaGeo(cy: number, ry: number, brim: number) {
+  const theta = Math.acos(Math.max(-1, Math.min(1, (brim - cy) / ry)));
+  const key = theta.toFixed(4);
+  let g = bandanaGeos.get(key);
+  if (!g)
+    bandanaGeos.set(
+      key,
+      (g = new THREE.SphereGeometry(1, BANDANA_SEG[0], BANDANA_SEG[1], 0, Math.PI * 2, 0, theta)),
+    );
+  return g;
+}
+const bandanaPaint = new Map<string, Float32Array>();
+function bandanaColors(c: ReturnType<typeof crown>, kind: 'pois' | 'bandiera') {
+  const g = bandanaGeo(c.y, c.ry, 1.56);
+  const key = `${kind}|${g.uuid}`;
+  const done = bandanaPaint.get(key);
+  if (done) return done;
+  const pos = g.attributes.position!;
+  const out = new Float32Array(pos.count * 3);
+  const RED: RGB = [0.72, 0.12, 0.12];
+  const WHITE: RGB = [0.95, 0.94, 0.9];
+  const BLUE: RGB = [0.0, 0.25, 0.62];
+  const YELLOW: RGB = [0.98, 0.82, 0.0];
+  const FLAG_RED: RGB = [0.8, 0.08, 0.15];
+  const BROWN: RGB = [0.55, 0.33, 0.12];
+  for (let i = 0; i < pos.count; i++) {
+    // punto vero sulla testa (metri): x di lato, y in su, z indietro (davanti = -z)
+    const x = pos.getX(i) * c.rx;
+    const y = c.y + pos.getY(i) * c.ry;
+    const z = pos.getZ(i) * c.rz;
+    let col: RGB;
+    if (kind === 'pois') {
+      // pois su una griglia sfalsata, misurata lungo la stoffa (angolo attorno × raggio, altezza)
+      const a = Math.atan2(x, -z) * 0.25;
+      const row = Math.round((y - 1.56) / 0.05);
+      const shift = row % 2 ? 0.025 : 0;
+      const da = ((((a - shift) % 0.05) + 0.05) % 0.05) - 0.025;
+      const dy = y - 1.56 - row * 0.05;
+      col = da * da + dy * dy < 0.013 ** 2 ? WHITE : RED;
+    } else {
+      // il tricolore dalla fronte alla nuca; lo stemma sulla fascia gialla, davanti
+      col = x < -0.075 ? BLUE : x > 0.075 ? FLAG_RED : YELLOW;
+      const ex = x / 0.035;
+      const ey = (y - 1.64) / 0.045;
+      if (z < 0 && ex * ex + ey * ey < 1) col = BROWN;
+      if (z < 0 && Math.abs(x) < 0.016 && y > 1.6 && y < 1.66) col = FLAG_RED; // lo scudo
+    }
+    out.set(col, i * 3);
+  }
+  bandanaPaint.set(key, out);
+  return out;
+}
+
 function hats(k: Kit, hat: number, t: PartOpts, shade: (c: RGB, f: number) => RGB) {
   const blobAt = (p: [number, number, number], r: number, c: RGB, o: PartOpts = t) =>
     k.blob(p[0], p[1], p[2], r, r, r, c, o);
@@ -425,11 +485,21 @@ function hats(k: Kit, hat: number, t: PartOpts, shade: (c: RGB, f: number) => RG
     );
     k.blob(0, 1.83, HEAD.z, 0.07, 0.02, 0.12, shade(felt, 0.65), t); // la piega in cima
     k.blob(HEAD.rx * f + 0.03, 1.67, HEAD.z + 0.04, 0.01, 0.03, 0.03, [0.85, 0.75, 0.3], t); // piuma corta
-  } else if (hat === 6) {
-    // bandana liscia, col nodo e le code dietro
+  } else if (hat === 6 || hat === 9) {
+    // bandana stampata (a pois rossa, o la bandiera moldava), col nodo e le code dietro
     const red: RGB = [0.72, 0.12, 0.12];
     const c = crown(1.56, 0.014);
-    k.blob(0, c.y, HEAD.z, c.rx, c.ry, c.rz, red, t);
+    k.parts.push({
+      shape: 'sphere',
+      pos: [0, c.y, HEAD.z],
+      size: [c.rx, c.ry, c.rz],
+      color: red,
+      geo: bandanaGeo(c.y, c.ry, 1.56),
+      colors: bandanaColors(c, hat === 9 ? 'bandiera' : 'pois'),
+      layer: 'clay',
+      solid: false,
+      tag: t.tag,
+    });
     k.blob(0, 1.585, HEAD.z + 0.25, 0.05, 0.04, 0.04, red, t);
     for (const s of [-1, 1])
       k.blob(s * 0.045, 1.5, HEAD.z + 0.265, 0.035, 0.08, 0.012, red, {

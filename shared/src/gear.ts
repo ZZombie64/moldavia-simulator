@@ -194,9 +194,10 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
     tl({ name: 'Cappellino con la visiera', price: 50 }, { name: 'Baseball cap' }),
     tl({ name: 'Cappello di feltro', price: 180 }, { name: 'Felt hat' }),
-    tl({ name: 'Bandana', price: 40 }, { name: 'Bandana' }),
+    tl({ name: 'Bandana a pois', price: 40 }, { name: 'Polka-dot bandana' }),
     tl({ name: 'Basco', price: 70 }, { name: 'Beret' }),
     tl({ name: 'Cappello da pescatore', price: 50 }, { name: 'Bucket hat' }),
+    tl({ name: 'Bandana moldava', price: 60 }, { name: 'Moldovan flag bandana' }),
   ],
   jacket: [
     tl({ name: 'Colore del ruolo', price: 0 }, { name: 'Role colour' }),
