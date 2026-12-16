@@ -132,6 +132,11 @@ Dettagli [proposta]: verniciare è gratis, dieci colori; ponte e officina solo d
 accanto; la saracinesca si alza e si abbassa anche di notte (Davide, 15 dicembre; prima di notte restava su). A ogni
 cambio di fase torna su.
 
+**Il garage aperto del vicino** [proposta] (Davide, 16 dicembre): nel palazzo 12 (`c7`), sul giro del cortile della
+banda a una sessantina di metri dal covo, c'è al piano terra un garage grande come il covo ma sempre aperto, senza
+saracinesca. Non è un'officina: è la cantina di chi ci abita sopra (damigiane, conserve, patate, il tavolo del domino).
+Per ora si entra e basta.
+
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
 lavagna con più soffiate.
 

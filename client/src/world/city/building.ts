@@ -8,6 +8,7 @@ import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
 import { buildingNumber, entrances, faces, type Building } from './plan';
 import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
 import { buildStairwellBuilding } from './stairwell';
+import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
 
 // Un palazzo visto da fuori (facciata, balconi, portoni, tetto); quelli aperti hanno la scala vera.
 
@@ -172,6 +173,8 @@ export function buildBuilding(
     apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!));
     wells.push({ bi, x: b.x + doors[b.open]!, z: b.z, fz: b.d / 2, floors: b.floors });
   } else if (b.base) buildBaseBuilding(inner, b);
+  // il garage aperto del vicino, al piano terra (world/garage/open.ts)
+  else if (b.id === OPEN_GARAGE.building) buildOpenGarage(inner, b);
   else solid(ctx, b.x, H / 2, b.z, b.w, H, b.d, b.color);
 
   const real = openBalconies(b, bi);
@@ -261,6 +264,7 @@ export function buildBuilding(
         const t = -f.len / 2 + (c + 0.5) * (f.len / cols);
         if (isEntrance && fl === 0 && doors.some((d) => Math.abs(d - t) < 2)) continue;
         if (isEntrance && fl === 0 && b.base && t > b.base.x0 && t < b.base.x1) continue;
+        if (isEntrance && fl === 0 && inOpenGarage(b, t, 0.7)) continue;
         const [px, pz] = along(t);
         const ox = f.nx * 0.05,
           oz = f.nz * 0.05;
@@ -339,6 +343,7 @@ export function buildBuilding(
     doors.forEach((t, i) => {
       if (i === b.open) return; // il portone aperto lo costruisce la scala
       if (b.base && t > b.base.x0 && t < b.base.x1) return; // al suo posto c'è la base
+      if (inOpenGarage(b, t, 2)) return; // al suo posto c'è il garage aperto
       const [px, pz] = along(t);
       const thin = f.nx === 0;
       const yaw = Math.atan2(-f.nz, f.nx);

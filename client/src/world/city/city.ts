@@ -5,6 +5,7 @@ import { clayDecal, clayMaterial } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
 import { balconyLook, type ApartmentInfo } from '../apartments/apartment';
 import { buildGarage } from '../garage/interior';
+import { OPEN_GARAGE } from '../garage/open';
 import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildSmall } from './small';
@@ -221,6 +222,19 @@ export function buildCity(seed: number, phys: Physics): City {
       return { x: b.x + x!, z: b.z + z!, nx: nx!, nz: nz!, half: b.small ? f.len / 2 : 2.5 };
     });
   });
+  // il garage aperto del vicino: davanti al suo portone niente siepi (world/garage/open.ts)
+  const og = buildings.find((b) => b.id === OPEN_GARAGE.building);
+  if (og) {
+    const f = faces(og).find((q) => q.side === og.side)!;
+    const t = OPEN_GARAGE.t;
+    doorways.push({
+      x: og.x + (f.nx ? (f.nx * og.w) / 2 : t),
+      z: og.z + (f.nx ? t : (f.nz * og.d) / 2),
+      nx: f.nx,
+      nz: f.nz,
+      half: 2.5,
+    });
+  }
   buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
     doorways.some((d) => {
       const out = (x - d.x) * d.nx + (z - d.z) * d.nz;
