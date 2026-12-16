@@ -351,10 +351,17 @@ export const VEICOLI = defineAssets([
     // n: z della corsia rispetto al centro del viale (le aste salgono ai fili, sopra z = ±0.6)
     n: -1.8,
     build(k) {
-      // aste: dal tetto, inclinate all'indietro fino ai fili a 6.6 m
-      for (const wz of [-0.6, 0.6]) {
-        const dz = wz - k.n,
-          dy = 6.6 - 3.0,
+      // in Blender (blender/citta/filobus.py): carrozzeria crema e blu, tre porte a destra, dentro coi sedili.
+      // Lungo 11, largo 2.5, davanti +x: lo stesso ingombro di prima
+      k.model('filobus');
+      // aste: dalle basi sul tetto (x 1, y 3.25, z ±0.3), inclinate all'indietro fino ai fili a 6.6 m.
+      // Le fa il codice perché dipendono dalla corsia
+      for (const [base, wz] of [
+        [-0.3, -0.6],
+        [0.3, 0.6],
+      ] as const) {
+        const dz = wz - k.n - base,
+          dy = 6.6 - 3.25,
           dx = -4.5;
         const len = Math.hypot(dx, dy, dz);
         const q = new THREE.Quaternion().setFromUnitVectors(
@@ -362,21 +369,22 @@ export const VEICOLI = defineAssets([
           new THREE.Vector3(dx, dy, dz).normalize(),
         );
         const e = new THREE.Euler().setFromQuaternion(q, 'XYZ');
-        k.part('cyl', 1 + dx / 2, 3 + dy / 2, dz / 2, 0.04, len, 0.04, [0.15, 0.15, 0.15], {
-          rot: [e.x, e.y, e.z],
-        });
+        k.part(
+          'cyl',
+          1 + dx / 2,
+          3.25 + dy / 2,
+          base + dz / 2,
+          0.035,
+          len,
+          0.035,
+          [0.15, 0.15, 0.15],
+          {
+            rot: [e.x, e.y, e.z],
+          },
+        );
+        // la rotella in cima che striscia sul filo
+        k.blob(1 + dx, 3.25 + dy, base + dz, 0.06, 0.06, 0.06, [0.1, 0.1, 0.1]);
       }
-      // crema e blu
-      const cream: RGB = [0.86, 0.82, 0.68],
-        blue: RGB = [0.2, 0.32, 0.55];
-      k.box(0, 1.65, 0, 11, 2.5, 2.5, cream);
-      k.box(0, 0.75, 0, 11.04, 0.5, 2.54, blue);
-      k.box(0, 2.0, 0, 11.06, 0.8, 2.4, [0.08, 0.1, 0.12]);
-      k.box(5.53, 2.0, 0, 0.04, 0.9, 2.2, [0.08, 0.1, 0.12]);
-      k.box(0, 2.95, 0, 9, 0.12, 2.2, [0.6, 0.6, 0.58]);
-      for (const x of [-3.5, 3.5])
-        for (const s of [-1, 1])
-          k.cyl(x, 0.5, s * 1.2, 0.5, 0.3, TYRE, { rot: [Math.PI / 2, 0, 0] });
     },
   },
   {
