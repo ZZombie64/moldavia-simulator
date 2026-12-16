@@ -136,7 +136,7 @@ cambio di fase torna su.
 banda a una sessantina di metri dal covo, c'è al piano terra un garage grande come il covo ma sempre aperto, senza
 saracinesca. Non è un'officina: è la cantina di chi ci abita sopra (damigiane, conserve, patate, il tavolo del domino). Ci tiene anche
 roba dell'esercito sparita dai magazzini: uno scaffale con armi, una rastrelliera di fucili e casse di munizioni. Davanti alle casse sta il venditore
-d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Si chiama Yevgeny Prigozhin (Davide, 16 dicembre; prima Grigore) e vende le armi (per ora la
+d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Sul muro dietro di lui, alla sua destra, una bandiera russa. Si chiama Yevgeny Prigozhin (Davide, 16 dicembre; prima Grigore) e vende le armi (per ora la
 doppietta) di giorno, coi soldi della cassa: all'armadio del covo non si comprano più e non
 compaiono finché non le hai: si sceglie solo quale portare fra quelle già comprate (Davide, 16 dicembre).
 Per ora si entra e basta.

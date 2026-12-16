@@ -87,6 +87,34 @@ const DEALER: Record<string, RGB> = {
 
 export const ARSENALE = defineAssets([
   {
+    id: 'bandiera-russa',
+    name: 'Bandiera russa di stoffa appesa al muro con le puntine',
+    cat: 'garage',
+    // origine al muro, in basso al centro della bandiera; lunga lungo z, si appende con y
+    build(k) {
+      const W = 1.2,
+        H = 0.8;
+      const bands: RGB[] = [
+        [0.92, 0.92, 0.9],
+        [0.1, 0.24, 0.62],
+        [0.78, 0.1, 0.12],
+      ];
+      // a strisce verticali un po' sfalsate: la stoffa fa le pieghe
+      const strips = 8;
+      for (let i = 0; i < strips; i++) {
+        const z0 = -W / 2 + (i * W) / strips;
+        const out = 0.012 + (i % 2 ? 0.012 : 0) + k.rnd() * 0.006;
+        bands.forEach((c, j) => {
+          const y1 = H - (j * H) / 3;
+          k.block(0, out, y1 - H / 3, y1, z0, z0 + W / strips + 0.002, c);
+        });
+      }
+      // le puntine ai quattro angoli, e un orlo che pende in basso
+      for (const z of [-W / 2 + 0.03, W / 2 - 0.03])
+        for (const y of [0.03, H - 0.03]) k.blob(0.03, y, z, 0.012, 0.012, 0.012, [0.75, 0.7, 0.3]);
+    },
+  },
+  {
     id: 'venditore-armi',
     name: 'Il venditore d’armi del garage aperto, in piedi',
     cat: 'persone',

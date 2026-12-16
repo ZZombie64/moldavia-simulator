@@ -214,6 +214,7 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Arsenale del garage aperto (`catalog/oggetti/arsenale.ts`): fucile d'assalto, scaffale con armi, rastrelliera, cassa (chiusa, aperta)          | `fucile-militare`, `scaffale-armi`                | 🆕                             |
 |                                                                                                                                                | `rastrelliera-fucili`, `cassa-munizioni`          | 🆕                             |
 | Venditore d'armi del garage aperto: persona-uomo pelata, felpa col cappuccio marrone                                                           | `venditore-armi`                                  | 🆕                             |
+| Bandiera russa di stoffa appesa al muro (origine al muro, in basso al centro)                                                                  | `bandiera-russa`                                  | 🆕                             |
 
 ## Strada e cortile
 
