@@ -151,7 +151,7 @@ export function buildCity(seed: number, phys: Physics): City {
   const shopDay: BuildContext = { ...batches(), phys, lights: [], heightAt };
   const shopNight: BuildContext = { ...batches(), phys, lights: [], heightAt };
   // l'arredo di strada nuovo (arredo.ts): le edicole aperte e chiuse vanno con lo Sputnik
-  buildStreetFurniture(ctx, shopDay, shopNight);
+  const street = buildStreetFurniture(ctx, shopDay, shopNight);
   let clothesPoint: THREE.Vector3 | null = null;
   /** le porte dei negozi dove si entra (Sputnik, vestiti): chiuse di notte */
   const shopDoors: ReturnType<Physics['box']>[] = [];
@@ -257,6 +257,17 @@ export function buildCity(seed: number, phys: Physics): City {
   group.add(
     ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 })),
   );
+  // il giallo dei semafori: di giorno acceso fisso, di notte lampeggia piano (si accende e si spegne).
+  // Lo decide l'orologio, uguale per tutti senza messaggi: qui basta che si veda a tempo
+  const blink = street.blink.build(
+    clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 }),
+  );
+  blink.updateMatrixWorld = function (force?: boolean) {
+    const on = marketOpen || performance.now() % 1600 < 800;
+    for (const c of this.children) c.visible = on;
+    THREE.Group.prototype.updateMatrixWorld.call(this, force);
+  };
+  group.add(blink);
   // fuori i muri e il prato si gonfiano fino a ~4 cm: asfalto, strisce e vialetti vengono avanti di 5
   group.add(ctx.decal.build(clayDecal({ vertexColors: true, amp: 0.03, freq: 1.2, pull: 0.05 })));
   const IN = { amp: 0.007, freq: 3 };

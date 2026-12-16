@@ -38,7 +38,8 @@ Fatti i primi sei. La città l'ha sistemata Phil: vedi «La città» qui sotto.
 Fatto da Phil il 16 dicembre (ramo `citta-arredo-nuovo`): piazzole, mucchi d'immondizia, edicole, colonne dei
 manifesti, semafori e cabine del telefono sono in città (`world/city/arredo.ts`). Resta una cosa piccola, se ti va:
 
-- **Il giallo dei semafori che lampeggia di notte.** Oggi il semaforo è stampato fisso, col giallo sempre acceso. Per
+- **Il giallo dei semafori che lampeggia di notte** (fatto da XVII, ramo `semafori-lampeggianti`: il giallo è un gruppo a
+  parte in `city.ts`, acceso fisso di giorno, di notte 0,8 s acceso e 0,8 s spento). Oggi il semaforo è stampato fisso, col giallo sempre acceso. Per
   farlo lampeggiare piano la luce (`luce_giallo` nel modello) deve stare in una mesh sua, che si accende e si spegne
   col tempo; i semafori sono quelli messi da `buildStreetFurniture`.
 
