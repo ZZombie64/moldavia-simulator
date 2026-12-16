@@ -63,7 +63,7 @@ Per vederlo nella galleria basta mettere il `.glb` al suo posto e scrivere **una
 
 Fatto (ramo `citta-blender`, script `blender/citta/citta.py`): le righe A erano già in Blender; ora anche fermata,
 cabina, pali del filobus, chiosco e siepe (rifatti, stesso id), e piazzola, mucchio, edicola, colonna dei manifesti e
-semaforo (nuovi, in galleria). Dove metterli in città: `docs/persone-nuove.md`, «Prossimo: la città».
+semaforo (nuovi). In città li mette `client/src/world/city/arredo.ts` (ramo `citta-arredo-nuovo`).
 
 ## Edifici
 

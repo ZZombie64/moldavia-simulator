@@ -206,7 +206,7 @@ export const ESTERNI = defineAssets([
     build: (k) => k.model('cabina-telefono'),
   },
   // arredo di strada della mappa nuova (docs/mappa/modelli.md, righe B), in Blender (blender/citta/citta.py).
-  // Ancora non messi in città: si piazzano quando la pianta li chiama
+  // In città li mette world/city/arredo.ts
   {
     id: 'piazzola-rifiuti',
     name: 'Piazzola dei cassonetti',
@@ -220,7 +220,11 @@ export const ESTERNI = defineAssets([
     name: 'Mucchio di immondizia',
     cat: 'strada',
     variants: ['sacchi', 'cartoni', 'misto'],
-    build: (k) => k.model('mucchio-rifiuti'),
+    build(k) {
+      k.model('mucchio-rifiuti');
+      // basso ma pieno: ci si nasconde accucciati (docs/mappa/modelli.md, «Nascondigli e urti»)
+      k.collider(0.1, 0.3, 0, 2.1, 0.6, 1.7);
+    },
   },
   {
     id: 'edicola',

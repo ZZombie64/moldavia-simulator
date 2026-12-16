@@ -9,6 +9,7 @@ import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildSmall } from './small';
 import { buildMarket } from './market';
+import { buildStreetFurniture } from './arredo';
 import { buildClothesShop } from './clothesShop';
 import { CLOTHES_ID, MARKET_ID } from '@game/shared';
 import { buildBuilding, openBalconies, type Stairwell } from './building';
@@ -148,6 +149,8 @@ export function buildCity(seed: number, phys: Physics): City {
   // lo Sputnik aperto (di giorno) e chiuso (di notte): setMarketOpen sceglie quale si vede
   const shopDay: BuildContext = { ...batches(), phys, lights: [], heightAt };
   const shopNight: BuildContext = { ...batches(), phys, lights: [], heightAt };
+  // l'arredo di strada nuovo (arredo.ts): le edicole aperte e chiuse vanno con lo Sputnik
+  buildStreetFurniture(ctx, shopDay, shopNight);
   let clothesPoint: THREE.Vector3 | null = null;
   /** le porte dei negozi dove si entra (Sputnik, vestiti): chiuse di notte */
   const shopDoors: ReturnType<Physics['box']>[] = [];

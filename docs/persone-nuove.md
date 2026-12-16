@@ -31,33 +31,16 @@ In quest'ordine, prima di ogni altra cosa:
      tappeto (arrotolato e appeso), orologio, anello, banconote, calzino coi soldi, videocassetta, cognac, vodka,
      cetriolini, telefonino, collana, tubi di rame. In codice restano solo le due armi degli abitanti.
 
-Fatti i primi sei. Adesso tocca alla città: vedi «Prossimo: la città» qui sotto [chiesto da Phil, 15 dicembre].
+Fatti i primi sei. La città l'ha sistemata Phil: vedi «La città» qui sotto.
 
-## Prossimo: la città [chiesto da Phil, 15 dicembre]
+## La città [chiesto da Phil, 15 dicembre]
 
-Un lavoro piccolo, un ramo e una pull request. (La proposta dei «palazzi con un carattere» è stata bocciata da Phil
-il 16 dicembre.)
+Fatto da Phil il 16 dicembre (ramo `citta-arredo-nuovo`): piazzole, mucchi d'immondizia, edicole, colonne dei
+manifesti, semafori e cabine del telefono sono in città (`world/city/arredo.ts`). Resta una cosa piccola, se ti va:
 
-### 1. Mettere in città i cinque modelli nuovi (ramo `citta-arredo-nuovo`)
-
-Piazzola, mucchio, edicola, colonna dei manifesti e semaforo oggi stanno solo in galleria. Dove metterli [proposta]:
-
-- **Piazzola dei cassonetti** (`piazzola-rifiuti`): attorno a ogni fila di cassonetti dei cortili (`DUMPSTERS` in
-  `world/city/courtyards.ts`, tre cassonetti larghi 1,8 m: la piazzola 5 m ci sta giusta). Col muretto vicino ai
-  palazzi di mattoni, con la rete negli altri.
-- **Mucchio d'immondizia** (`mucchio-rifiuti`): accanto a una piazzola su due, dietro i negozi (sul retro), al
-  cantiere fermo e all'asilo abbandonato. La variante «misto» (coi mobili) vicino alle casette. Copre dalla milizia
-  (`docs/mappa/modelli.md`, «Nascondigli e urti»), quindi serve la scatola di urto.
-- **Edicola** (`edicola`): una in piazza del mercato, di fronte al chiosco, e una sul viale vicino alla fermata del
-  filobus accanto alla base. Aperta di giorno, chiusa la notte, come lo Sputnik.
-- **Colonna dei manifesti** (`colonna-manifesti`): una in piazza del mercato e una davanti alla casa della cultura.
-- **Semaforo** (`semaforo`): agli incroci del viale (gli incroci sono in `world/city/roads.ts`, `junctions`), due o
-  tre in tutto, non dappertutto. Di notte il giallo lampeggia (la luce si accende e si spegne, piano); a un incrocio
-  uno è «spento e girato», storto, come se l'avesse preso un camion.
-
-Regole: posizioni scritte nel codice o tirate col seme della città (mai `Math.random`); all'aperto l'altezza da
-`city.heightAt(x, z)`; non sulle stradine e non davanti ai portoni. Si guarda di giorno e di notte, e si lancia
-`npm run pianta-citta`.
+- **Il giallo dei semafori che lampeggia di notte.** Oggi il semaforo è stampato fisso, col giallo sempre acceso. Per
+  farlo lampeggiare piano la luce (`luce_giallo` nel modello) deve stare in una mesh sua, che si accende e si spegne
+  col tempo; i semafori sono quelli messi da `buildStreetFurniture`.
 
 ## Poi: palazzo 19, case nuove, bottino sensato, pezzi della scocca [chiesto da Phil, 16 dicembre]
 
