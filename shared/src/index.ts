@@ -709,7 +709,15 @@ export type ClientMessage =
   /** vestiti nuovi dall'armadio del garage (solo di giorno) */
   | { t: 'outfit'; outfit: Outfit }
   /** colpo dell'Armato: da dove a dove (per il lampo, il botto) e chi ha preso */
-  | { t: 'shot'; weapon: Weapon; from: Vec3; to: Vec3; hits: ShotHit[] }
+  | {
+      t: 'shot';
+      weapon: Weapon;
+      from: Vec3;
+      to: Vec3;
+      hits: ShotHit[];
+      /** pistola a piombini: gli abitanti che hanno visto sparare (capiscono che è finta) */
+      saw?: string[];
+    }
   /** un abitante in piedi mi ha intravisto: viene a controllare lì */
   | { t: 'suspect'; apt: string; at: Vec3 }
   /** un abitante sveglio mi vede (lo manda chi è visto, ogni tanto finché lo vede) */

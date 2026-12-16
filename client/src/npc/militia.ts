@@ -24,7 +24,7 @@ const SPEED = { arrive: 3.0, search: 2.0, chase: 4.4, leave: 3.0, down: 0 };
 const DOWN_TIME = 4;
 /** colpito dalla pistola resta giù di più; al secondo colpo, o con la doppietta, non si rialza fino all'alba */
 const SHOT_TIME = 9;
-const SHOT_HURT: Record<Weapon, number> = { pistola: 1, fucile: 2 };
+const SHOT_HURT: Record<Weapon, number> = { pistola: 1, fucile: 2, piombini: 0 };
 /** a terra cade come le persone, con la sua divisa (persona «milite», blender/persona/milite.py) */
 const UNIFORM = { person: 'milite' };
 /** chi è a meno di così sente il fischio e la radio del collega */

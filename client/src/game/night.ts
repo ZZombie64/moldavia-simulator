@@ -1362,6 +1362,7 @@ export function createNight(d: NightDeps) {
   const ammo: Record<Weapon, number> = {
     pistola: WEAPONS.pistola.ammo,
     fucile: WEAPONS.fucile.ammo,
+    piombini: WEAPONS.piombini.ammo,
   };
   /** cartucce in canna alla doppietta, e quando l'arma è di nuovo pronta */
   let barrels = WEAPONS.fucile.clip;
@@ -1380,7 +1381,9 @@ export function createNight(d: NightDeps) {
           `${barrels} in canna, ${ammo.fucile - barrels} in tasca`,
           `${barrels} loaded, ${ammo.fucile - barrels} in your pocket`,
         )
-      : L(`${ammo.pistola} colpi`, `${ammo.pistola} rounds`);
+      : w === 'piombini'
+        ? L(`${ammo.piombini} piombini`, `${ammo.piombini} BBs`)
+        : L(`${ammo.pistola} colpi`, `${ammo.pistola} rounds`);
   /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
   const shotTargets = (): ShotTarget[] => [
     ...militia.shotTargets(),
@@ -1434,7 +1437,9 @@ export function createNight(d: NightDeps) {
       toast(
         w === 'fucile'
           ? L('Cartucce finite.', 'Out of shells.')
-          : L('Caricatore vuoto.', 'Magazine empty.'),
+          : w === 'piombini'
+            ? L('Piombini finiti.', 'Out of BBs.')
+            : L('Caricatore vuoto.', 'Magazine empty.'),
       );
       return;
     }
@@ -1458,7 +1463,8 @@ export function createNight(d: NightDeps) {
     const to = from.clone().addScaledVector(gunDir, dist);
     const shotgun = w === 'fucile';
     view.recoil(ammo[w] <= 0);
-    player.recoil(shotgun ? 0.19 : 0.065, shotgun ? 0.05 : 0.014);
+    const bb = w === 'piombini';
+    player.recoil(shotgun ? 0.19 : bb ? 0.02 : 0.065, shotgun ? 0.05 : bb ? 0.004 : 0.014);
     const hits = pickHits(w, from, to, shotTargets(), (a, b, margin) =>
       d.phys.blocked(a, b, margin, player.collider),
     );
@@ -1468,6 +1474,8 @@ export function createNight(d: NightDeps) {
       from: from.toArray() as Vec3,
       to: to.toArray() as Vec3,
       hits,
+      // a piombini: chi mi vede sparare capisce che è finta
+      saw: bb ? residents.witnesses(player.feet, player.crouching) : undefined,
     });
   }
   /** lampo e botto per tutti; chi è preso vola (stessa spinta su ogni schermo), gli agenti li stende il capo */
@@ -1482,17 +1490,19 @@ export function createNight(d: NightDeps) {
     const at = mine ? undefined : (from.toArray() as Vec3);
     const shotgun = weapon === 'fucile';
     const indoor = city.inBuilding(from.x, from.z);
-    if (shotgun) sfx.shotgun(at, indoor);
+    const bb = weapon === 'piombini';
+    if (bb) sfx.bb(at);
+    else if (shotgun) sfx.shotgun(at, indoor);
     else sfx.gunshot(at, indoor);
     if (mine) {
-      makeNoise(shotgun ? 45 : 30, 'sparo');
+      makeNoise(shotgun ? 45 : bb ? 4 : 30, 'sparo');
       // il colpo è passato per un acquario: lo dice al server chi ha sparato
       const tank = aquariums.struck(from, to);
       if (tank) net.send({ t: 'tank', apt: tank });
     }
     const near = from.distanceTo(camera.position);
-    if (mine) d.glitch(shotgun ? 0.9 : 0.4);
-    else if (near < (shotgun ? 15 : 6)) {
+    if (mine) d.glitch(shotgun ? 0.9 : bb ? 0.08 : 0.4);
+    else if (!bb && near < (shotgun ? 15 : 6)) {
       d.glitch(shotgun ? 0.4 : 0.2);
       player.recoil(0, (shotgun ? 0.03 : 0.012) * (1 - near / 16));
     }
@@ -1519,6 +1529,20 @@ export function createNight(d: NightDeps) {
         : h.who === 'player' && h.id === net.selfId
           ? player.feet.clone().setY(player.feet.y + 1)
           : null;
+      if (bb) {
+        // a piombini: i cani vanno giù e restano giù; le persone urlano e basta; ai bambini non fa niente
+        if (h.who === 'dog' || h.who === 'stray') {
+          if (mid) gunfx.blood(mid, dir, 0.5);
+          lift.shot(
+            h.who === 'dog' ? bodyKey('cane', h.apt) : bodyKey('randagio', (h as { i: number }).i),
+            push,
+            mine,
+          );
+        } else if (h.who === 'player' && h.id === net.selfId)
+          toast(L('Ahia! Un piombino nel sedere.', 'Ouch! A BB in the backside.'));
+        else if (mid && h.who !== 'kid' && h.who !== 'lyingKid') sfx.scream(mid.toArray() as Vec3);
+        continue;
+      }
       // i bambini spariscono e basta: niente sangue (regola di Phil)
       if (mid && h.who !== 'kid' && h.who !== 'lyingKid') {
         const at = from.clone().addScaledVector(dir, mid.clone().sub(from).dot(dir));
@@ -1545,7 +1569,21 @@ export function createNight(d: NightDeps) {
         lift.shot(key, push, mine);
       }
     }
-    if (mine && hits.length) toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);
+    if (mine && hits.length && bb) {
+      const dog = hits.some((h) => h.who === 'dog' || h.who === 'stray');
+      const person = hits.some((h) => ['resident', 'walker', 'cop'].includes(h.who));
+      if (dog)
+        toast(
+          L(
+            'Un piombino in testa: il cane non si rialza.',
+            'A BB to the head: the dog stays down.',
+          ),
+        );
+      else if (person)
+        toast(
+          L('Urla come un matto, ma non si è fatto niente.', 'Screams like mad, but he’s fine.'),
+        );
+    } else if (mine && hits.length) toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);
   }
   function updateShots(dt: number) {
     updateSmokes(dt);
@@ -1693,12 +1731,17 @@ export function createNight(d: NightDeps) {
         if (w) sfx.cock(w === 'fucile');
         else sfx.pickup();
         toast(
-          w
+          w === 'piombini'
             ? L(
-                `${WEAPONS[w].name}: ${ammoText(w)}. Fa un casino tremendo.`,
-                `${WEAPONS[w].name}: ${ammoText(w)}. It makes a terrible racket.`,
+                `${WEAPONS[w].name}: ${ammoText(w)}. Fa solo «pof»: uccide i cani, le persone urlano.`,
+                `${WEAPONS[w].name}: ${ammoText(w)}. Just a «pop»: kills dogs, people only scream.`,
               )
-            : L('Mani libere.', 'Hands free.'),
+            : w
+              ? L(
+                  `${WEAPONS[w].name}: ${ammoText(w)}. Fa un casino tremendo.`,
+                  `${WEAPONS[w].name}: ${ammoText(w)}. It makes a terrible racket.`,
+                )
+              : L('Mani libere.', 'Hands free.'),
         );
         return;
       }
@@ -3028,7 +3071,7 @@ export function createNight(d: NightDeps) {
                 view.weapon && !player.riding
                   ? {
                       kind: view.weapon,
-                      loaded: view.weapon === 'fucile' ? barrels : ammo.pistola,
+                      loaded: view.weapon === 'fucile' ? barrels : ammo[view.weapon],
                       spare: view.weapon === 'fucile' ? ammo.fucile - barrels : 0,
                       clip: WEAPONS[view.weapon].clip,
                     }

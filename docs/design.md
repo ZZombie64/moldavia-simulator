@@ -536,6 +536,11 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 - **Una sola arma a notte** [deciso]: Q la tira fuori o la mette via. Cambiato da Davide il 16 dicembre: l'Armato ha un'arma
   sola, non due fra cui scegliere. All'inizio la pistola, gratis; la doppietta comprata da Prigozhin prende il suo posto, e
   la pistola ricomprata da lui (300 lei) prende il posto della doppietta. All'armadio, scheda ARMI, si vede quale porti.
+- **Pistola a piombini** [proposta] (Davide, 16 dicembre): la terza arma di Prigozhin (150 lei), al posto delle altre come
+  sempre. 30 piombini, fa solo «pof» (quasi niente rumore). Uccide solo i cani, che vanno giù in ragdoll e non si rialzano.
+  Le persone colpite urlano e non si fanno niente; agli agenti non fa niente. Puntata, la gente alza le mani come con una
+  vera; chi ti vede sparare (o è colpito) capisce che è finta e fa come se non fossi armato: va al telefono, ti insegue.
+  Ai bambini non fa niente: restano come sono (no ai bambini che muoiono, regola di Phil).
 - **Ricariche a schermo** [deciso]: in basso a destra una barra col tempo che manca: il fiato del Forte (sempre visibile) e la ricarica
   della doppietta. Gli altri ruoli non hanno abilità a tempo.
 - **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma.

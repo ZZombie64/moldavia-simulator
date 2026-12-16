@@ -726,6 +726,26 @@ export const sfx = {
     noise(d, t, 0.5, 380, 1.5, 0.45);
     tone(d, t, 0.4, 90, 260, 0.12, 'sine');
   },
+  /** pistola a piombini: un «pof» d'aria e uno scatto di plastica, niente botto */
+  bb(pos?: [number, number, number]) {
+    const d = out(pos, 18);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.05, 1600, 1.5, 0.35);
+    tone(d, t, 0.04, 520, 180, 0.12, 'triangle');
+    noise(d, t + 0.03, 0.02, 4200, 5, 0.12);
+  },
+  /** qualcuno preso da un piombino: «AAH!», sale di colpo e ricade */
+  scream(pos: [number, number, number]) {
+    const d = out(pos, 45);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    const f = 260 + Math.random() * 120;
+    tone(d, t, 0.12, f, f * 2.1, 0.22, 'sawtooth');
+    tone(d, t + 0.1, 0.55, f * 2.1, f * 1.3, 0.24, 'sawtooth');
+    tone(d, t + 0.1, 0.5, f * 2.12, f * 1.32, 0.08, 'square');
+    noise(d, t, 0.4, 1600, 2, 0.06);
+  },
   /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
   shout(pos: [number, number, number]) {
     const d = out(pos, 60);

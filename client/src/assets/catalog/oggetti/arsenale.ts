@@ -134,6 +134,55 @@ export const ARSENALE = defineAssets([
     },
   },
   {
+    // la pistola a piombini che vende Prigozhin: plastica nera, canna lunga e sottile, la bomboletta
+    // di CO2 nel calcio col tappo d'ottone. Come le armi dell'Armato: canna verso -z, origine all'impugnatura
+    id: 'pistola-piombini',
+    name: 'Pistola a piombini (plastica, CO2 nel calcio)',
+    cat: 'garage',
+    front: '-z',
+    build(k) {
+      const PLASTIC: RGB = [0.08, 0.08, 0.09];
+      const PLASTIC_L: RGB = [0.16, 0.16, 0.18];
+      const HOLE: RGB = [0.02, 0.02, 0.02];
+      const ALONG: [number, number, number] = [Math.PI / 2, 0, 0];
+      // corpo e canna
+      k.box(0, 0.058, -0.085, 0.028, 0.03, 0.18, PLASTIC);
+      k.box(0, 0.075, -0.085, 0.02, 0.006, 0.17, PLASTIC_L); // costola in cima
+      k.cyl(0, 0.062, -0.205, 0.0075, 0.08, STEEL_L, { rot: ALONG });
+      k.cyl(0, 0.062, -0.2455, 0.0045, 0.004, HOLE, { rot: ALONG });
+      k.box(0, 0.082, -0.235, 0.004, 0.01, 0.008, PLASTIC_L); // mirino
+      k.box(0, 0.082, -0.005, 0.014, 0.008, 0.008, PLASTIC_L); // tacca
+      k.box(0.0145, 0.06, -0.1, 0.0015, 0.008, 0.06, [0.75, 0.72, 0.6], { layer: 'decal' }); // scritta «4.5mm»
+      k.box(0, 0.037, -0.07, 0.024, 0.012, 0.12, PLASTIC);
+      // grilletto e ponticello
+      k.box(0, 0.016, -0.048, 0.005, 0.022, 0.005, STEEL, { rot: [0.25, 0, 0] });
+      k.part('torus', 0, 0.012, -0.052, 0.022, 0.02, 0.032, PLASTIC_L, {
+        rot: [0, Math.PI / 2, 0],
+      });
+      // calcio con la bomboletta: il tappo d'ottone si vede sotto
+      const g: [number, number, number] = [-0.22, 0, 0];
+      k.box(0, -0.016, 0.004, 0.026, 0.1, 0.045, PLASTIC, { rot: g });
+      for (const x of [-1, 1])
+        for (let i = 0; i < 5; i++)
+          k.box(
+            x * 0.0135,
+            0.012 - i * 0.015,
+            -0.004 + i * 0.0033,
+            0.0012,
+            0.004,
+            0.036,
+            PLASTIC_L,
+            {
+              layer: 'decal',
+              rot: g,
+            },
+          );
+      k.cyl(0, -0.072, 0.02, 0.009, 0.012, BRASS);
+      k.anchor('bocca', 0, 0.062, -0.25);
+      k.anchor('finestra', 0.018, 0.072, -0.09);
+    },
+  },
+  {
     id: 'fucile-militare',
     name: 'Fucile d’assalto militare (solo da vedere), in piedi',
     cat: 'garage',
