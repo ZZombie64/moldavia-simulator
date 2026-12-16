@@ -211,6 +211,8 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Attrezzi da cintura, per l'inventario (varianti pinze, piede, chiave, salame, scotch, tagliavetro, stetoscopio; `catalog/oggetti/attrezzi.ts`) | `attrezzo`                                        | 🆕                             |
 | Cintura stesa, vista dall'alto (n = posti)                                                                                                     | `cintura-attrezzi`                                | 🆕                             |
 | Doppietta a canne mozze (in mano, canne verso -z; tag canne che si aprono, cani; `catalog/oggetti/armi.ts`)                                    | `doppietta`                                       | 🔁                             |
+| Arsenale del garage aperto (`catalog/oggetti/arsenale.ts`): fucile d'assalto, scaffale con armi, rastrelliera, cassa (chiusa, aperta)          | `fucile-militare`, `scaffale-armi`                | 🆕                             |
+|                                                                                                                                                | `rastrelliera-fucili`, `cassa-munizioni`          | 🆕                             |
 
 ## Strada e cortile
 
