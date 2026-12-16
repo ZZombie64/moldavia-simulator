@@ -135,7 +135,8 @@ cambio di fase torna su.
 **Il garage aperto del vicino** [proposta] (Davide, 16 dicembre): nel palazzo 12 (`c7`), sul giro del cortile della
 banda a una sessantina di metri dal covo, c'è al piano terra un garage grande come il covo ma sempre aperto, senza
 saracinesca. Non è un'officina: è la cantina di chi ci abita sopra (damigiane, conserve, patate, il tavolo del domino). Ci tiene anche
-roba dell'esercito sparita dai magazzini: uno scaffale con armi, una rastrelliera di fucili e casse di munizioni.
+roba dell'esercito sparita dai magazzini: uno scaffale con armi, una rastrelliera di fucili e casse di munizioni. Davanti alle casse sta il venditore
+d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Per ora sta lì e basta: non vende ancora niente.
 Per ora si entra e basta.
 
 Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
