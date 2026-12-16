@@ -408,7 +408,7 @@ export class Room {
           ),
         ),
       );
-    // le armi le vende Grigore, nel garage aperto del palazzo 12, non l'armadio (Davide, 16 dicembre)
+    // le armi le vende il venditore d'armi (DEALER_NAME), nel garage aperto del palazzo 12, non l'armadio (Davide, 16 dicembre)
     if (isDealerStock(id) && !o?.owned && !nearDealer(c.state.pos))
       return no(
         T(() =>
