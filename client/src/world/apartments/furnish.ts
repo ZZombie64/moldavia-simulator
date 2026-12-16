@@ -40,6 +40,8 @@ const FLOOR: Record<Kind, string[]> = {
     'poltrona',
     'libreria',
     'etajere',
+    'divano-letto',
+    'mobile-bar',
   ],
   cucina: [
     'dispensa',
@@ -51,6 +53,8 @@ const FLOOR: Record<Kind, string[]> = {
     'sedia',
     'panca-cucina',
     'scaffale-conserve',
+    'congelatore',
+    'base-cucina',
   ],
   camera: [
     'toeletta',
@@ -65,6 +69,7 @@ const FLOOR: Record<Kind, string[]> = {
     'scatoloni',
     'lampada-stelo',
     'cesto-panni',
+    'box-bambino',
   ],
   cameretta: [
     'cassapanca',
@@ -74,6 +79,9 @@ const FLOOR: Record<Kind, string[]> = {
     'valigia',
     'pianta',
     'stendino',
+    'letto-castello',
+    'scrivania-bambino',
+    'box-bambino',
   ],
   bagno: ['stendino', 'pianta', 'cesto-panni'],
   officina: [
@@ -84,6 +92,9 @@ const FLOOR: Record<Kind, string[]> = {
     'lampada-stelo',
     'valigia',
     'scaffale-conserve',
+    'banco-sgabuzzino',
+    'scaffale-attrezzi',
+    'congelatore',
   ],
   corridoio: [
     'portaombrelli',
@@ -95,6 +106,7 @@ const FLOOR: Record<Kind, string[]> = {
     'passeggino',
     'tavolino-telefono',
     'scaffale-conserve',
+    'specchiera-ingresso',
   ],
   studio: [
     'mappamondo',

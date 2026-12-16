@@ -67,6 +67,36 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.1, 1.65, -0.12],
     [0.1, 1.65, 0.06],
   ],
+  // nel cassetto tirato fuori, e sul piano fra le carte buttate all'aria
+  'scrivania-bambino': [
+    [0.43, 0.44, 0.35],
+    [0.15, 0.66, 0.0],
+  ],
+  // nei due cassetti aperti
+  'specchiera-ingresso': [
+    [0.27, 0.62, -0.22],
+    [0.24, 0.62, 0.22],
+  ],
+  // sullo sportello abbassato, accanto alla bottiglia stappata
+  'mobile-bar': [
+    [0.5, 0.664, -0.22],
+    [0.4, 0.664, 0.08],
+  ],
+  // in fondo al pozzo, fra i pacchi gelati
+  congelatore: [
+    [0, 0.56, -0.2],
+    [0, 0.56, 0.2],
+  ],
+  // nel cassetto dei chiodi, e sul banco
+  'banco-sgabuzzino': [
+    [0.44, 0.68, -0.2],
+    [0.05, 0.86, 0.2],
+  ],
+  // nel cassetto delle posate; il ripiano sotto è basso e buio: per terra davanti
+  'base-cucina': [
+    [0.39, 0.67, -0.15],
+    [0.5, 0.01, -0.3],
+  ],
 };
 /** dove si guarda per frugarci (davanti al mobile, all'altezza dei cassetti) */
 const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
@@ -82,6 +112,12 @@ const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
   scarpiera: [0.15, 0.3, 0],
   pensile: [0.2, 1.65, 0],
   'mensola-spezie': [0.12, 1.6, 0],
+  'scrivania-bambino': [0.3, 0.5, 0.35],
+  'specchiera-ingresso': [0.2, 0.68, 0],
+  'mobile-bar': [0.22, 0.9, 0],
+  congelatore: [0.3, 0.8, 0],
+  'banco-sgabuzzino': [0.3, 0.75, -0.2],
+  'base-cucina': [0.26, 0.7, 0],
 };
 /** il nome nel suggerimento: «fruga nel comodino» */
 export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
@@ -97,6 +133,12 @@ export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
   scarpiera: () => L('nella scarpiera', 'the shoe cabinet'),
   pensile: () => L('nel pensile', 'the kitchen cupboard'),
   'mensola-spezie': () => L('sulla mensola delle spezie', 'the spice shelf'),
+  'scrivania-bambino': () => L('nella scrivania del bambino', 'the child’s desk'),
+  'specchiera-ingresso': () => L('nella specchiera', 'the hall mirror cabinet'),
+  'mobile-bar': () => L('nel mobile bar', 'the drinks cabinet'),
+  congelatore: () => L('nel congelatore', 'the chest freezer'),
+  'banco-sgabuzzino': () => L('nel banco da lavoro', 'the workbench'),
+  'base-cucina': () => L('nel mobile della cucina', 'the kitchen cabinet'),
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
