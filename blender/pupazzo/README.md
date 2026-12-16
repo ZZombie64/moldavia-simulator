@@ -24,17 +24,26 @@ se restano uguali i nomi delle ossa, i nomi delle mesh e i colori di base di gia
 
 ## Vestiti dell'armadio (collezione «Vestiti»)
 
-Li fa `vestiti.py` (in Blender, sul file com'era: `vestiti.run(percorso del .glb)`). Il gioco mostra solo i pezzi che si
+Li fa `vestiti/rifai.py`, che prima rifà anche le braccia del `Corpo` e poi esporta il .glb (il .blend non si salva:
+è di Blender 5.3):
+
+    blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
+
+Come sono fatti, semplici e senza stoffa che si muove: il busto è un guscio liscio ad anelli, appena fuori dal punto più
+esterno di busto e cintura (`capi.py`, `ring_torso`); le maniche sono copie delle braccia allargate di poco. Prendono i
+pesi della pelle che hanno sotto, quindi in ogni posa del gioco (in piedi, camminando, accucciati) si muovono come lei.
+Le braccia (`braccia.py`) sono tubi lisci: spalla a palla sul perno del braccio, gomito sul perno dell'avambraccio,
+polso dentro la mano. Il gioco mostra solo i pezzi che si
 hanno addosso (`wear` in `assets/pupazzo.ts`, scelti da `characters/puppet.ts` secondo `OUTFIT` in `shared/gear.ts`):
 
-| Pezzo                                                          | Cosa                                                           |
-| -------------------------------------------------------------- | -------------------------------------------------------------- |
-| `Giacca_Tuta`                                                  | la giacca della tuta di sempre                                 |
-| `Giacca_Pelle`, `Giacca_Bomber`                                | pelle coi revers; bomber gonfio, col collo e i polsini a coste |
-| `Giacca_Cappotto` (+ `_falde`, `_tasche`, `_bottoni`)          | busto coi revers; le falde, una per gamba, seguono le cosce    |
-| `Giacca_Navi` (+ `_scritta`, `_bandiera`, `_stemma`, `_petto`) | tuta con «NAVI MOLDAVIA» e la bandiera dietro                  |
-| `Maglietta`                                                    | sopra la canottiera, colore a scelta (base bianca)             |
-| `Stampa_Stella`, `Stampa_Scritta`, `Stampa_Righe`              | le stampe della maglietta                                      |
+| Pezzo                                                          | Cosa                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------ |
+| `Giacca_Tuta`                                                  | la giacca della tuta di sempre                               |
+| `Giacca_Pelle`, `Giacca_Bomber`                                | pelle aderente; bomber gonfio, col collo e i polsini a coste |
+| `Giacca_Cappotto` (+ `_falde`, `_tasche`, `_bottoni`)          | busto lungo; le falde, aperte davanti, seguono le cosce      |
+| `Giacca_Navi` (+ `_scritta`, `_bandiera`, `_stemma`, `_petto`) | tuta con «NAVI MOLDAVIA» e la bandiera dietro                |
+| `Maglietta`                                                    | sopra la canottiera, colore a scelta (base bianca)           |
+| `Stampa_Stella`, `Stampa_Scritta`, `Stampa_Righe`              | le stampe della maglietta                                    |
 
 Le giacche hanno la base blu della tuta (0,13; 0,20; 0,52): le sue sfumature diventano il colore scelto.
 
