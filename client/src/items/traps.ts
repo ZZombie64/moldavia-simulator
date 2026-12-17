@@ -25,7 +25,8 @@ import type { ApartmentInfo, AptPoint } from '../world/apartments/apartment';
 // - filo scoperto nella pozzanghera: la scossa ti stende;
 // - trappola per topi: per terra davanti alla roba (SNAP, e zoppichi) o nascosta sui mobili: rovistando
 //   lì vicino ci si prende le dita;
-// - cane: se ti sente arrivare abbaia e sveglia tutti.
+// - cane: se ti sente arrivare abbaia e sveglia tutti. Nelle villette sta in cortile alla catena (apt.chain): è
+//   lo stesso cane, ma corre e morde solo dentro il cerchio della catena.
 // - tagliola per orsi: ti tiene per la gamba finché non la apri, poi zoppichi;
 // - mina: lampeggia e fa bip sempre più in fretta se ti avvicini; chi la pesta non torna a casa.
 // Fili, cocci, assi, pozzanghere, tagliole e mine si possono anche saltare. Con l'attrezzo giusto (o se
@@ -240,7 +241,7 @@ export function createTraps(
         down: null,
         biteIn: 0,
         close: 0,
-        roam: kind === 'cane' ? roamPoint(apt, at.pos) : null,
+        roam: kind === 'cane' ? (apt.chain?.roam.clone() ?? roamPoint(apt, at.pos)) : null,
       };
       put(t);
       list.push(t);
@@ -256,6 +257,9 @@ export function createTraps(
   const flat = new THREE.Vector3();
   const prevDog = new THREE.Vector3();
   const inApt = (t: Trap, p: THREE.Vector3) => {
+    // il cane alla catena: chi gli arriva a tiro, fuori
+    const ch = t.apt.chain;
+    if (ch) return Math.abs(p.y - ch.at.y) < 1.5 && flatDist(p, ch.at) < ch.r + 1;
     const b = t.apt.bounds;
     return (
       p.x > b.min.x &&
@@ -411,6 +415,8 @@ export function createTraps(
         t.at.pos.y,
         THREE.MathUtils.clamp(at.z, b.min.z + 0.3, b.max.z - 0.3),
       );
+      if (t.apt.chain) t.obj.position.copy(at).setY(0);
+      t.apt.chain?.keep(t.obj.position);
       t.obj.visible = true;
       if (!t.off) t.barkFor = 40;
     },
@@ -492,8 +498,11 @@ export function createTraps(
             if (d > 0.65) p.addScaledVector(flat.normalize(), Math.min(d - 0.6, 3.6 * dt));
             t.obj.rotation.y = Math.atan2(-(tgt.x - p.x), -(tgt.z - p.z)); // il muso è -z
             const b = t.apt.bounds;
-            p.x = THREE.MathUtils.clamp(p.x, b.min.x + 0.3, b.max.x - 0.3);
-            p.z = THREE.MathUtils.clamp(p.z, b.min.z + 0.3, b.max.z - 0.3);
+            if (t.apt.chain) t.apt.chain.keep(p);
+            else {
+              p.x = THREE.MathUtils.clamp(p.x, b.min.x + 0.3, b.max.x - 0.3);
+              p.z = THREE.MathUtils.clamp(p.z, b.min.z + 0.3, b.max.z - 0.3);
+            }
             // morde solo chi gli resta addosso un po' (Phil, 17 dicembre: non subito): chi si allontana riparte
             // da capo
             const mine = !!me && tgt === me.pos && d < 0.85;

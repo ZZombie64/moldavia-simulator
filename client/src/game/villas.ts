@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { L } from '@game/shared';
-import { assetMesh } from '../assets';
-import { sfx } from '../audio/sfx';
 import type { VillaInfo } from '../world/apartments/villa';
 
 // Le villette nel gioco (docs/design.md, «Le villette», colpo 1: dalla cantina). La casa è un appartamento come gli
@@ -11,32 +9,17 @@ import type { VillaInfo } from '../world/apartments/villa';
 //   (`shut` sul server) finché qualcuno non tira il chiavistello da dentro;
 // - la botola fra la cantina e la cucina: si scende e si sale con la scala a pioli;
 // - il televisore del nonno, sempre acceso: copre il rumore nel soggiorno;
-// - il cane alla catena in cortile: abbaia a chi gli entra nel cerchio della catena (non a Fred) e sveglia la casa.
+// Il cane alla catena in cortile è la trappola «cane» degli appartamenti (items/traps.ts, apt.chain in villa.ts).
 
 /** quanto si sente in casa il rumore fatto in cantina */
 export const VILLA_CELLAR_HEARING = 0.15;
 /** quanto del rumore passa sopra il televisore acceso, vicino al televisore [proposta] */
 const TV_MASK = 0.5;
 const TV_REACH = 4.5;
-/** il cerchio della catena: lì dentro il cane ti salta addosso e abbaia */
-const CHAIN = 2.8;
-/** ogni quanto abbaia (s), e quanto sveglia chi dorme in casa ogni volta [proposta] */
-const BARK_EVERY = 1.4;
-export const BARK_DISTURB = 2.5;
-
 export type VillaAct = 'dentro' | 'fuori' | 'giu' | 'su' | 'chiavistello';
 
-export function createVillas(scene: THREE.Scene, list: VillaInfo[], isDay: boolean) {
+export function createVillas(list: VillaInfo[]) {
   const byApt = new Map(list.map((v) => [v.apt, v]));
-  // i cani alla catena: di notte fuori dalla cuccia
-  const dogs = list.map((v) => {
-    const g = assetMesh('cane-cortile').group;
-    g.position.copy(v.dog);
-    g.rotation.y = v.dogYaw;
-    g.visible = !isDay;
-    scene.add(g);
-    return { v, g, barkIn: 0, yaw: v.dogYaw };
-  });
   /** dove si guarda per strisciare e per la botola */
   const winPoint = (v: VillaInfo) => v.windowOut.clone().lerp(v.hatch, 0.25).setY(0.3);
 
@@ -110,39 +93,6 @@ export function createVillas(scene: THREE.Scene, list: VillaInfo[], isDay: boole
           return null;
       }
     },
-    /**
-     * I cani alla catena: guardano chi si avvicina e abbaiano a chi entra nel cerchio. Torna la villetta a cui
-     * il mio giocatore ha fatto abbaiare il cane (null se nessuna): chi gioca manda il rumore
-     */
-    update(dt: number, feet: THREE.Vector3, others: THREE.Vector3[], calm: boolean) {
-      let barked: VillaInfo | null = null;
-      for (const d of dogs) {
-        d.barkIn -= dt;
-        const near = [feet, ...others].reduce<THREE.Vector3 | null>(
-          (a, p) => (p.distanceTo(d.v.dog) < (a?.distanceTo(d.v.dog) ?? CHAIN + 2) ? p : a),
-          null,
-        );
-        if (near) {
-          d.yaw = Math.atan2(-(near.x - d.g.position.x), -(near.z - d.g.position.z));
-          d.g.rotation.y +=
-            Math.atan2(Math.sin(d.yaw - d.g.rotation.y), Math.cos(d.yaw - d.g.rotation.y)) *
-            Math.min(1, dt * 6);
-        }
-        const mine = feet.distanceTo(d.v.dog) < CHAIN;
-        if (!near || near.distanceTo(d.v.dog) >= CHAIN || d.barkIn > 0) continue;
-        d.barkIn = BARK_EVERY;
-        // Fred lo calma come gli altri cani: con lui vicino il cane scodinzola e sta zitto
-        if (calm && mine) continue;
-        sfx.bark([d.v.dog.x, d.v.dog.y + 0.5, d.v.dog.z]);
-        if (mine) barked = d.v;
-      }
-      return barked;
-    },
-    setDay(day: boolean) {
-      for (const d of dogs) d.g.visible = !day;
-    },
-    dispose() {
-      for (const d of dogs) d.g.removeFromParent();
-    },
+    dispose() {},
   };
 }

@@ -65,7 +65,6 @@ import {
   aptOfKey,
   fullOutfit,
   partyVilla,
-  residentKeys,
   rollApartment,
 } from '@game/shared';
 import type { Net } from '../net/net';
@@ -125,7 +124,7 @@ import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
-import { BARK_DISTURB, VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
+import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
 import type { VillaInfo } from '../world/apartments/villa';
 
@@ -455,7 +454,7 @@ export function createNight(d: NightDeps) {
   /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
   const sniffed = new Set<string>();
   /** le villette: finestrella, botola, televisore, cane alla catena (game/villas.ts) */
-  const villas = createVillas(d.scene, city.villas, isDay);
+  const villas = createVillas(city.villas);
   /** la festa di nozze di stanotte, se c'è (game/party.ts) */
   const partyApt = isDay ? null : partyVilla(net.world.lootSeed);
   const partyHome = city.villas.find((v) => v.apt === partyApt);
@@ -3054,16 +3053,6 @@ export function createNight(d: NightDeps) {
           if (inv.spill(1.4)) toast(L('E ti è caduta della roba.', 'And you dropped some stuff.'));
           makeNoise(6, 'cane');
         }
-        // il cane alla catena delle villette: se abbaia per me, in casa si svegliano
-        const barked = villas.update(
-          dt,
-          player.feet,
-          people.filter((p) => p.id !== net.selfId).map((p) => p.pos),
-          role === 'fred',
-        );
-        if (barked && !down && barked.apt !== partyApt)
-          for (const key of residentKeys(net.world.lootSeed, barked.apt))
-            net.send({ t: 'disturb', apt: key, amount: BARK_DISTURB });
         // la festa di nozze: chi mi vede, la hora, la rissa
         if (party) {
           const pv = party.update(

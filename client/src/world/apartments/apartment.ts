@@ -96,6 +96,11 @@ export interface ApartmentInfo {
   loop: boolean;
   /** armadio in cui nascondersi: gli occhi dentro, dove si esce, dove guarda */
   hide: { eye: THREE.Vector3; out: THREE.Vector3; yaw: number };
+  /**
+   * le villette: il cane (la trappola «cane», su marks.dog) sta fuori, alla catena. `at` è il paletto, `r` la catena,
+   * `roam` dove va a girare quando nessuno lo disturba, `keep` riporta un punto dentro il suo cerchio (e a terra)
+   */
+  chain?: { at: THREE.Vector3; r: number; roam: THREE.Vector3; keep(p: THREE.Vector3): void };
   /** lampade accese al soffitto: lì sotto ti si vede come con la torcia */
   lamps: THREE.Vector3[];
   /** centro del balcone, se ci si può uscire */
