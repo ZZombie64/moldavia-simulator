@@ -181,6 +181,19 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
 
 ## Da fare
 
+- [ ] **Le villette: modelli per i tre colpi [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
+      «Le villette»). In Blender come gli altri:
+  - **la casetta** con la soffitta, la cantina sotto, la **finestrella della cantina** a filo dell'erba e la **botola**
+    che sale in cucina; **steccato** e **cancello col lucchetto**; il **capanno** degli attrezzi; il **pollaio** con le
+    galline; la **cuccia col cane alla catena**;
+  - dentro: **stufa di mattoni** col cassetto della cenere, **televisore acceso** (schermo col fruscio), **damigiane** e
+    **scaffali di conserve** in cantina, il **lettino** dei bambini;
+  - fuori: **motocoltivatore**, **moto col sidecar**;
+  - la festa: **tendone** con le lampadine, **tavolate** apparecchiate, la **banda** (fisarmonica, tromba, tamburo), il
+    **cuscino ricamato** dove si tengono le buste del regalo;
+  - **persone nuove** (`blender/persona/`): padre in canottiera, madre col grembiule, il figlio grande, sposa e sposo,
+    padrini, invitati vestiti a festa, musicisti.
+
 - [x] **Il garage di Prigozhin, Prigozhin e le armi nuove, da rifare in Blender [chiesto da Davide, 16 dicembre]** (fatto,
       ramo `prigozhin-blender`: `blender/arsenale/arsenale.py` per arsenale, armi e l'interno del garage
       (`garage-aperto`; i muri pieni restano in `open.ts`), `blender/persona/prigozhin.py` per Prigozhin):

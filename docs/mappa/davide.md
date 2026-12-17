@@ -22,6 +22,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     - roba pesante fuori (motocoltivatore, bicicletta, la moto col sidecar) che si porta via solo con la macchina.
       Per ognuno: come si entra, chi c'è, cosa si ruba, cosa va storto, che modelli servono (li fa fred: scrivili nella
       sua lista, `docs/persone-nuove.md`, sotto «Da fare»).
+      **Fatto il 17 dicembre** (ramo `villette-design`): «Le villette» in `docs/design.md`, tre colpi (dalla cantina, la
+      festa in cortile, la roba del cortile con la macchina); i modelli nella lista di fred.
 12. **Navi, una nuova espansione della mappa** (ramo `navi-design`). Una città moldava **inventata**, Navi, oltre al
     quartiere di oggi: ci si arriva in macchina. Fanne il design: dov'è rispetto a Chișinău, com'è fatta, chi ci
     abita, cosa si ruba, come si sblocca, e soprattutto **qualcosa che la renda unica e diversa** dal nostro

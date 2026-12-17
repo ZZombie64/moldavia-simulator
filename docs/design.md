@@ -453,6 +453,93 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
   e caricamento a riquadri. Si scarica una pianta leggera della città, non la città.
 - **Dimensione** [deciso]: circa 2,5 x 2,5 km, città continua; attraversarla in auto richiede 2-3 minuti.
 
+## Le villette [proposta di Davide, 17 dicembre]
+
+Le sei casette a est del quartiere (`"tipo": "casetta"` in `pianta.json`): un piano e la soffitta, la cantina sotto, il
+cortile con lo steccato, l'orto, il pollaio, il capanno. Non sono «un appartamento più piccolo»: lì dentro abita
+**sempre una famiglia** [deciso da Phil, 17 dicembre], e la casa ha un fuori che conta quanto il dentro.
+
+### La famiglia
+
+In ogni villetta da 3 a 6 persone, sorteggiate dalla casa e dalla notte (`rollApartment`, come oggi):
+
+- **i nonni**: il nonno russa sulla poltrona davanti al televisore acceso, la nonna dorme nella stanza della stufa;
+- **i genitori** in camera, di sopra in soffitta se c'è;
+- **i figli piccoli** nel lettino (come i bambini delle culle: piangono, si prendono in braccio);
+- **il figlio grande che torna tardi**: non è in casa all'inizio. Fra l'1 e le 3 torna a piedi dal bar, un po'
+  ubriaco, apre il cancello e attraversa il cortile. Se trova qualcosa di strano (il cane slegato, la porta aperta, un
+  estraneo) sveglia tutti.
+
+Ognuno si comporta come gli abitanti di oggi (nonna al telefono, nonno con la scopa), ma **si svegliano a catena**:
+chi si sveglia chiama gli altri per nome, e dopo pochi secondi in casa sono in tre. Il telefono c'è, ma è uno solo e
+sta nel corridoio: è il primo posto da tenere d'occhio.
+
+### Colpo 1: dalla cantina, di notte
+
+Il colpo «pulito». Si entra **dalla finestrella della cantina**, a filo dell'erba sul retro: ci si passa solo
+accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta in cucina.
+
+- **Cosa c'è:** in cantina damigiane di vino, barattoli di conserve, il salame appeso, la bicicletta; in casa i soldi
+  **nascosti**: nel materasso della nonna, nel cassetto della stufa sotto la cenere, nella scatola dei bottoni,
+  dietro l'icona. Uno o due nascondigli per casa, mai gli stessi.
+- **Il televisore del nonno:** finché è acceso copre il rumore nella stanza (barra RUMORE ridotta). Verso l'una le
+  trasmissioni finiscono e resta il fruscio: copre meno. Se lo si spegne, il nonno si sveglia per il silenzio.
+- **La stufa:** per prendere i soldi sotto la cenere si tiene E qualche secondo, e la cenere fa tossire (rumore).
+- **Il cane alla catena** in cortile: abbaia a chi entra nel cerchio della catena. Fred lo calma come gli altri; col
+  salame si zittisce; slegarlo è un rischio (gira libero per il cortile).
+- **La roba grossa** (televisore, tappeto) non passa dalla finestrella: va portata fuori dalla porta di casa, che si
+  apre da dentro col chiavistello (rumoroso, e la porta cigola).
+- **Cosa va storto:** il figlio grande che torna e trova la finestrella aperta; un bambino che piange e sveglia la
+  madre; le galline del pollaio che starnazzano se ci si passa vicino correndo.
+
+### Colpo 2: la festa in cortile
+
+Alcune sere (una villetta per notte, una notte su quattro) c'è **una festa di matrimonio** nel cortile: tendone con le
+lampadine, tavolate, la banda che suona, la gente che balla in cerchio. Tutta la famiglia e cinquanta invitati sono
+fuori, svegli.
+
+- **Come si entra:** dal cancello, **vestiti bene**. Con giacca e scarpe buone (i vestiti del negozio di Franciscu) gli
+  invitati ti prendono per un parente lontano: puoi camminare fra i tavoli. Vestito male ti guardano storto, e al
+  secondo sguardo chiamano il padre della sposa.
+- **Cosa si ruba:** **i soldi del regalo**, le buste che gli invitati danno agli sposi e che i padrini tengono in una
+  borsa o in un cuscino ricamato, sorvegliata a turno; la casa vuota alle spalle della festa (ma con la nonna che va
+  avanti e indietro dalla cucina con i piatti); le casse di vino e il maiale arrosto, per chi ha fame.
+- **Il rumore non conta** finché suona la musica: niente barra RUMORE in cortile e in casa. Ma conta **chi ti vede**:
+  ogni invitato è un testimone, e chi ti vede fare qualcosa di strano (prendere la borsa, entrare in casa) grida.
+- **I balli:** ogni tanto parte la danza in cerchio e tutti si prendono per mano: chi è in cortile viene tirato dentro
+  e per mezzo minuto non può fare altro. È il momento in cui gli altri della banda hanno campo libero.
+- **Cosa va storto:** la borsa delle buste ha sempre qualcuno vicino; gli uomini alla festa sono tanti e ubriachi, se
+  scoppia il caos ti inseguono in dieci; la milizia la chiamano solo alla fine, perché alla festa c'è anche un
+  miliziano invitato, che però beve e risponde tardi.
+
+### Colpo 3: la roba del cortile, con la macchina
+
+Fuori, nel cortile e nel capanno, c'è la roba pesante che si porta via solo con la macchina: **il motocoltivatore**, la
+**moto col sidecar**, la bicicletta, le reti del pollaio, le damigiane piene.
+
+- **Come:** il cancello del cortile ha un lucchetto (pinze, o lo Scassinatore); la macchina entra in retromarcia fino al
+  capanno, a fari spenti. Il motocoltivatore e la moto si spingono in due (il Forte da solo) fino al baule aperto;
+  la moto col sidecar, troppo grossa per il baule, si guida via (rumorosa: sveglia la strada).
+- **Il nonno di guardia:** in metà delle villette, d'estate, il nonno dorme nel capanno per fare la guardia all'orto,
+  qualche volta col fucile da caccia (gli abitanti armati di oggi).
+- **Cosa va storto:** il motore della macchina nel cortile sveglia la casa; il cane alla catena; i fari accesi per
+  sbaglio fanno uscire il padre in canottiera.
+
+### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
+
+Casetta con soffitta, cantina, finestrella e botola; steccato e cancello col lucchetto; pollaio con le galline; capanno;
+cane alla catena con la cuccia; stufa di mattoni col cassetto della cenere; televisore acceso col fruscio; damigiane e
+scaffali di conserve; motocoltivatore; moto col sidecar; tendone della festa con lampadine, tavolate e la banda;
+cuscino ricamato del regalo; persone nuove: padre, madre, figlio grande, sposi, padrini, invitati, musicisti.
+
+### Per il codice (prima di farlo)
+
+- **Più abitanti per casa:** oggi `rollApartment` ne mette uno. Va esteso a una lista di persone con un ruolo
+  (nonno, nonna, padre, madre, figlio, bambino), ognuna col suo stato sul server come `rmode` oggi.
+- **Svegliarsi a catena** si fa sul server (chi si sveglia sveglia gli altri della casa dopo qualche secondo).
+- **Vestiti bene:** il controllo si fa coi vestiti che uno porta (`outfit`), deciso sul server.
+- **La festa:** una per notte, decisa dal seme della notte, uguale per tutti.
+
 ## Meccaniche
 
 ### Piano del 12 dicembre 2026 [deciso da Phil: questi punti, in quest'ordine; i dettagli: proposta]
