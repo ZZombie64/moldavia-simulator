@@ -384,6 +384,16 @@ uno nelle altre (uno e mezzo in media), tirati col seme della casa.
 stradina nuova («Davanti al 7»). Due case per piano, diciotto in tutto (`a24-…`, coi soliti numeri sulle porte).
 Così i palazzi che certe notti si aprono sono sette, e ogni notte se ne aprono sempre tre.
 
+**Si aprono quasi tutti i palazzi** [proposta di XVII, 17 dicembre; ramo `palazzi-aperti`]: anche l'1, il 2, il 6, l'8, il
+9, il 14, il 15, il 17 e il 18 hanno la scala e le case, come il 7 (il 3 e il 4 c'erano già, aperti certe notti).
+Restano chiusi solo la base (11), il 12 col garage del vicino e la torre 13. Chi ha un interno sta dritto, è profondo
+12 m e ha il portone a sud, quindi: le torri 8, 9 e 18 diventano palazzi 17×12 a una scala come il 7 (il 9 resta di
+dodici piani, ventiquattro case); l'1 e il 6 non sono più girati (l'1 scende di 2 m e il 6 di 5 m, per stare lontani
+dalle stradine); il 2, il 14 e il 17 hanno il portone a sud invece che a est o a nord (il 2 sale di 3 m e il 14 scende
+di 8 m, per avere la strada vicina al portone); il 15 da 12×40 diventa 17×12 (più largo non ci sta fra il grande
+magazzino e la strada); al 18 si arriva da una stradina nuova («Al portone del 18»). Le case in tutto sono 214. Ogni notte se ne
+aprono sempre tre (deciso da Phil), ora pescati fra sedici: lo stesso palazzo capita più di rado.
+
 **Mobili al muro** [deciso da Phil, 13 dicembre]: niente mobili sospesi o in mezzo alla stanza. Le piante sono
 disegnate per palazzi profondi 12 m: tutti quelli che si aprono lo sono, anche quelli di nove piani [proposta]. `npm run piante` costruisce tutte le
 case e segnala mobili staccati dal muro o sovrapposti, finestre e porte coperte, roba sospesa o irraggiungibile,

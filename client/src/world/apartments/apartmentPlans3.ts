@@ -143,6 +143,8 @@ export const ripostiglio: Plan = {
   },
   hide: { at: [2.99, -2.0], face: 'u+' },
   phone: { at: [2.665, -4.2], face: 'u+' },
+  // fra il tavolo della cucina e il muro si passa, per arrivare ai tubi e al termosifone sotto la finestra
+  keep: [[5.9, 4.3]],
   furnish(d) {
     d.put('specchiera-ingresso', 0.44, 3.6, 'u+', d.legno);
     // soggiorno: il divano, e quello letto per chi resta a dormire
