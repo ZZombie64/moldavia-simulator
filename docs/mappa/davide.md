@@ -65,6 +65,8 @@ quello che decidi nei dettagli lo segni lì.
     arrestano tutti quelli in macchina. Se riparti e acceleri la barra si svuota. Da decidere: velocità sotto cui si
     riempie, quanto ci mette, quanto vicino devono stare, se due fuoristrada la riempiono più in fretta. La barra
     deve essere uguale per tutti (la decide il server o il capo, non ogni client per conto suo); testi in due lingue.
+    **Fatto il 17 dicembre** (ramo `milizia-barra`): entro 7 m e sotto i 4 m/s, piena in 3 s (+60% per ogni volante
+    in più), si svuota in 1,5 s ripartendo; la tiene il capo e passa negli snapshot della milizia.
 
 16. **Ragdoll che urtano sé stesse** [Phil, 17 dicembre] (ramo `ragdoll-corpo`). Oggi il corpo non influenza sé
     stesso: braccia, gambe e testa passano attraverso il busto e fra loro, perché in

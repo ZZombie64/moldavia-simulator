@@ -2474,7 +2474,14 @@ export function createNight(d: NightDeps) {
     if (p) {
       chased = true;
       chaseOff = performance.now();
-      return `<br><b class="hot">${p === 'chase' ? L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>`;
+      // la barra dell'arresto: vi stanno addosso e andate piano. Piena, siete tutti presi
+      const bar = militia.arrestBar();
+      const fill = Math.round(bar * 10);
+      const arrest =
+        bar > 0.01
+          ? `<br><b class="hot">${L('ARRESTO', 'ARREST')} ${'▮'.repeat(fill)}${'▯'.repeat(10 - fill)} ${L('ACCELERA!', 'FLOOR IT!')}</b>`
+          : '';
+      return `<br><b class="hot">${p === 'chase' ? L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>${arrest}`;
     }
     if (chased && performance.now() - chaseOff > 600) {
       chased = false;
