@@ -37,6 +37,31 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       **Fatto il 17 dicembre** (ramo `navi-design`): «Navi, la città sull'acqua» in `docs/design.md`: una città fatta di
       navi ormeggiate insieme, col ponte pagato allo Zio Tolea; pianta di massima e modelli nella lista di fred.
 
+## Prossimo: la milizia, percorsi, armadi e arresto in macchina (17 dicembre, da Phil)
+
+Tre lavori sulla milizia (`client/src/npc/militia.ts`, `patrol.ts`, `sightCone.ts`; arresti e chiamate li decide il
+server). Come funziona oggi: «Milizia più sveglia» in `docs/design.md`. Un ramo e una pull request per punto, e
+quello che decidi nei dettagli lo segni lì.
+
+13. **Rifare come le guardie seguono i percorsi** (ramo `milizia-percorsi`). Oggi gli agenti si incastrano, tagliano
+    gli angoli, girano a vuoto. Vanno rifatti i percorsi a piedi e in macchina, perché: vadano dritti al punto
+    lungo strade, scale e appartamenti senza piantarsi nei muri o negli spigoli; non si blocchino uno contro l'altro
+    o contro la roba per terra; quando ti inseguono tengano il passo e prendano le scale e le porte giuste.
+    **Anche dentro gli edifici** [Phil]: su per le scale, sui pianerottoli, attraverso le porte degli appartamenti e
+    da una stanza all'altra, senza perderti appena giri un angolo o cambi piano. Attenzione:
+    `client/src/world/nav.ts` è della mappa (vedi in cima), se va cambiato sentilo con Phil.
+14. **Nell'armadio non ti vedono** [deciso da Phil] (ramo `milizia-armadi`). Gli armadi in cui nascondersi ci sono
+    già negli appartamenti (`hide` in `client/src/world/apartments/apartment.ts`). Se sei dentro, la milizia (e gli
+    abitanti) **non ti vede**, **a meno che non ti abbia visto entrarci**: in quel caso viene ad aprire l'armadio e ti
+    arresta. Da decidere: per quanto tempo «ricorda» di averti visto entrare, cosa fa se sente rumore vicino
+    all'armadio, se più gente nello stesso armadio vale.
+15. **Arresto in macchina con la barra** [deciso da Phil] (ramo `milizia-barra`). Oggi basta stare fermi accanto a
+    loro 2 secondi. Al suo posto: quando la milizia ti insegue in macchina, a schermo c'è una **barra dell'arresto**
+    che si riempie se il fuoristrada ti sta di fianco (o ti chiude) e tu sei fermo o vai piano; quando è piena
+    arrestano tutti quelli in macchina. Se riparti e acceleri la barra si svuota. Da decidere: velocità sotto cui si
+    riempie, quanto ci mette, quanto vicino devono stare, se due fuoristrada la riempiono più in fretta. La barra
+    deve essere uguale per tutti (la decide il server o il capo, non ogni client per conto suo); testi in due lingue.
+
 ## Prima: abitanti armati, rari (15 dicembre, da Phil)
 
 I randagi investiti (8) e i trofei (9) sono uniti in `main`. Il prossimo, su un ramo suo (`abitanti-armati`):
