@@ -95,6 +95,10 @@ const BEAM_COS = Math.cos((18 * Math.PI) / 180);
 const FOV_COS = Math.cos((65 * Math.PI) / 180);
 const HEAR = 3.5;
 const CATCH = 0.95;
+/** chi è visto entrare nell'armadio: per quanto se lo ricordano (s) */
+const HIDE_MEMORY = 45;
+/** da quanto vicino aprono l'armadio (dentro non ci si arriva: c'è l'anta) */
+const CATCH_HIDDEN = 1.7;
 /** a piedi verso la chiamata: oltre, da lì non si passa e si mettono a cercare (il nono piano sono 45 s) */
 const ARRIVE_TIME = 60;
 const SEARCH_TIME = 35;
@@ -291,6 +295,10 @@ export function createMilitia(d: MilitiaDeps) {
   const done = new Set<string>();
   /** già arrestati da qui: il server lo conferma un attimo dopo, intanto non li si insegue più */
   const caught = new Set<string>();
+  /** chi è stato visto entrare nell'armadio, fino a quando se lo ricordano */
+  const sawHide = new Map<string, number>();
+  /** chi era già nascosto al passo prima (per sapere chi ci è appena entrato) */
+  const wasHidden = new Set<string>();
   /** posizione e velocità dei giocatori, per anticipare dove vanno */
   const tracks = new Map<string, { pos: THREE.Vector3; vel: THREE.Vector3 }>();
   const gangVel = new THREE.Vector3();
@@ -863,6 +871,28 @@ export function createMilitia(d: MilitiaDeps) {
   }
 
   /**
+   * L'armadio: dentro non ti vede nessuno (`lookFor` salta chi è nascosto), a meno che un agente
+   * non ti stesse guardando proprio mentre ci entravi. Allora se lo ricorda per un po', viene ad aprirlo
+   * e ti arresta.
+   */
+  function noteHiding() {
+    for (const p of d.players()) {
+      if (!p.hidden) {
+        wasHidden.delete(p.id);
+        sawHide.delete(p.id);
+        continue;
+      }
+      if (wasHidden.has(p.id)) continue;
+      wasHidden.add(p.id);
+      const seenBy = [...sims.values()].some(
+        (s) => s.seat === null && s.mode === 'chase' && s.chasing === p.id && s.lostFor < 0.6,
+      );
+      if (seenBy) sawHide.set(p.id, clock + HIDE_MEMORY);
+    }
+    for (const [id, until] of sawHide) if (clock > until) sawHide.delete(id);
+  }
+
+  /**
    * Gli agenti a piedi passano attraverso gli altri agenti e le macchine della milizia: prima si
    * bloccavano uno contro l'altro nei corridoi e sulle scale, e chi scendeva vicino a un'altra volante
    * restava chiuso dentro la sua scatola senza più potersi muovere.
@@ -896,6 +926,11 @@ export function createMilitia(d: MilitiaDeps) {
         o.goal.set(...seen.pos);
         o.repath = 0;
       }
+    } else if (s.mode === 'chase' && s.chasing && sawHide.has(s.chasing)) {
+      // l'ha visto entrare nell'armadio: va dritto lì, non lo perde
+      const p = players.find((q) => q.id === s.chasing);
+      if (p) s.goal.set(...p.pos);
+      s.lostFor = 0;
     } else if (s.mode === 'chase') {
       s.lostFor += dt;
       const p = players.find((q) => q.id === s.chasing);
@@ -965,10 +1000,25 @@ export function createMilitia(d: MilitiaDeps) {
       if (p && !p.arrested) {
         const dx = p.pos[0] - s.pos.x,
           dz = p.pos[2] - s.pos.z;
-        if (Math.hypot(dx, dz) < CATCH && Math.abs(p.pos[1] - s.pos.y) < 1.3) {
+        const reach = p.hidden ? CATCH_HIDDEN : CATCH;
+        if (Math.hypot(dx, dz) < reach && Math.abs(p.pos[1] - s.pos.y) < 1.3) {
           d.arrest(p.id, s.id);
           caught.add(p.id);
           p.arrested = true;
+          // aperto l'armadio, prende anche chi ci stava dentro con lui
+          if (p.hidden) {
+            for (const o of players)
+              if (
+                o !== p &&
+                o.hidden &&
+                !o.arrested &&
+                Math.hypot(o.pos[0] - p.pos[0], o.pos[2] - p.pos[2]) < 1.2
+              ) {
+                d.arrest(o.id, s.id);
+                caught.add(o.id);
+                o.arrested = true;
+              }
+          }
           s.mode = 'search';
           s.chasing = null;
           s.searchLeft = SEARCH_TIME * 0.5;
@@ -1204,6 +1254,7 @@ export function createMilitia(d: MilitiaDeps) {
           gangSeen = true;
         }
         for (const c of [...crews.values()]) stepCrew(c, dt);
+        noteHiding();
         for (const s of [...sims.values()]) stepSim(s, dt);
         for (const c of crews.values())
           if (c.gone) removeCar(c.id);
