@@ -169,6 +169,12 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
   `intera` (`col_` che chiude tutto) e `sfondata` (aperta in mezzo per 1 m, i pezzi per terra, `col_` solo ai lati).
 - `cartello-pericolo`: un cartello scritto a mano «ПРОХОДА НЕТ» / «Nu este trecere» appeso al corrimano.
 
+**Fatto** (ramo `scala-crollata`, `blender/scale/crollata.py`, catalogo `catalog/citta/scalaCrollata.ts`): la rampa
+sale verso +x dall'origine (attacco della rampa) e ha i gradini 5–8 appesi; il mucchio ha tre gradoni da 25 cm
+(`col_macerie1…3`) che portano fino al primo gradino appeso, e la parte appesa ha un urto liscio (`col_rampa`). La
+barricata ha dietro i fogli di compensato, così dai buchi non si vede la scala; nella `sfondata` restano gli urti ai
+lati e sopra il buco (da 2,1 m). Il cartello ha l'origine sul corrimano (`punto_corrimano` anche nella rampa).
+
 ### 9. Il ballatoio (ramo `palazzo-ballatoio`)
 
 - `ballatoio`: un pezzo di ballatoio lungo quanto una casa (7 m) e profondo 1,4: la soletta col bordo, la ringhiera
