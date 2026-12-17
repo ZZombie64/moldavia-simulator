@@ -178,18 +178,18 @@ Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: 
 | Cane da guardia (fermo, abbaia), Blender                                       | `cane-cortile`        | ✅ nel gioco           |
 | Motocoltivatore, Blender                                                       | `motocoltivatore`     | 🆕 Blender, da montare |
 | Moto col sidecar, Blender                                                      | `moto-sidecar`        | 🆕 Blender, da montare |
-| Tendone della festa (lampadine accese, spente), Blender                        | `tendone`             | 🆕 Blender, da montare |
-| Tavolata del matrimonio (apparecchiata, finita), Blender                       | `tavolata`            | 🆕 Blender, da montare |
+| Tendone della festa (lampadine accese, spente), Blender                        | `tendone`             | ✅ nel gioco           |
+| Tavolata del matrimonio (apparecchiata, finita), Blender                       | `tavolata`            | ✅ nel gioco           |
 | Strumenti della banda (fisarmonica, tromba, tamburo), Blender                  | `strumenti-banda`     | 🆕 Blender, da montare |
-| Cuscino ricamato con le buste (pieno, vuoto), Blender                          | `cuscino-regalo`      | 🆕 Blender, da montare |
-| Maiale arrosto sul vassoio, Blender                                            | `maiale-arrosto`      | 🆕 Blender, da montare |
+| Cuscino ricamato con le buste (pieno, vuoto), Blender                          | `cuscino-regalo`      | ✅ nel gioco           |
+| Maiale arrosto sul vassoio, Blender                                            | `maiale-arrosto`      | ✅ nel gioco           |
 | Padre in canottiera, Blender                                                   | `padre-villetta`      | ✅ nel gioco           |
 | Madre col fazzoletto e il grembiule, Blender                                   | `madre-villetta`      | ✅ nel gioco           |
 | Il figlio grande, Blender                                                      | `figlio-grande`       | 🆕 Blender, da montare |
-| Sposa e sposo, Blender                                                         | `sposa`, `sposo`      | 🆕 Blender, da montare |
-| Padrino e madrina col prosop, Blender                                          | `padrino`, `madrina`  | 🆕 Blender, da montare |
-| Invitati (uomo, donna, vecchio), Blender                                       | `invitato`            | 🆕 Blender, da montare |
-| Musicisti (fisarmonica, tromba, tamburo), Blender                              | `musicista`           | 🆕 Blender, da montare |
+| Sposa e sposo, Blender                                                         | `sposa`, `sposo`      | ✅ nel gioco           |
+| Padrino e madrina col prosop, Blender                                          | `padrino`, `madrina`  | ✅ nel gioco           |
+| Invitati (uomo, donna, vecchio), Blender                                       | `invitato`            | ✅ nel gioco           |
+| Musicisti (fisarmonica, tromba, tamburo), Blender                              | `musicista`           | ✅ nel gioco           |
 
 ## Bagno (non esisteva)
 

@@ -40,6 +40,33 @@ export const VILLA = {
 const F = VILLA.floor;
 const CEIL = 3.15;
 
+/**
+ * La festa di nozze (docs/design.md, «Le villette», colpo 2), nelle coordinate della casa: il cortile davanti è
+ * stretto (dal portichetto allo steccato, a x = 8, ci sono due metri), e come nei paesi il tendone si monta sul prato
+ * davanti al cancello (x 8,3–13,9; il cancello è a z ±1). Due tavolate lungo lo steccato con in mezzo il passaggio
+ * dal cancello; a z + la tavola degli sposi coi padrini e le buste del regalo; davanti, il cerchio del ballo e la
+ * banda. Lo monta game/party.ts, solo la notte della festa (partyVilla in shared/items.ts)
+ */
+export const PARTY = {
+  /** il tendone (10 × 8, girato: i 10 lungo lo steccato, gli 8 schiacciati a 5,6) */
+  tent: { x: 11.1, z: 0, depth: 0.7 },
+  /** le due tavolate (4 m, girate lungo z); la seconda è quella degli sposi */
+  tables: [
+    { x: 9.35, z: -3.0 },
+    { x: 9.35, z: 3.0 },
+  ],
+  /** il piano della tavolata, sopra la terra */
+  top: 0.77,
+  /** le buste, sulla tavola degli sposi in fondo, e il maiale arrosto sull'altra */
+  gift: { x: 9.35, z: 4.55 },
+  pig: { x: 9.35, z: -3.0 },
+  /** il cerchio del ballo e la banda */
+  dance: { x: 12.0, z: -2.0, r: 1.5 },
+  band: { x: 12.9, z: 2.2, step: 0.9 },
+  /** sotto il tendone: chi c'è quando parte il ballo viene preso per mano (x0, x1, z0, z1) */
+  area: [8.2, 14.0, -5.2, 5.2] as const,
+};
+
 /** di quanto girare perché +x guardi da quella parte (come SIDE_YAW in city/small.ts) */
 const SIDE: Record<Side, number> = { e: 0, n: Math.PI / 2, w: Math.PI, s: -Math.PI / 2 };
 /** l'angolo della casa nel mondo (rotation.y): il davanti verso il lato della pianta */
@@ -70,6 +97,11 @@ export interface VillaInfo {
   inCellar(p: THREE.Vector3): boolean;
   /** dentro casa (piano terra), per sapere se uno è sopra */
   inHouse(p: THREE.Vector3): boolean;
+  /** l'angolo della casa nel mondo, e un punto della casa (x, z) nel mondo, con y = 0 (game/party.ts) */
+  turn: number;
+  world(x: number, z: number): THREE.Vector3;
+  /** un punto del mondo nelle coordinate della casa ([x, z]) */
+  local(p: THREE.Vector3): [number, number];
 }
 
 /** i colori dell'intonaco e del tetto, uno per casa */
@@ -285,6 +317,7 @@ export function buildVilla(
       snare: at(-0.55, F, 1.0, 0),
       phone: at(2.6, F, 0.62, Math.PI / 2),
     },
+    partySpot: at(PARTY.gift.x, g(PARTY.gift.x, PARTY.gift.z) + PARTY.top, PARTY.gift.z, 0),
     beds: [
       // padre e madre, uno per parte del letto grande; il nonno sul divano; la nonna nel suo letto
       at(-0.8, F, 3.05, Math.PI),
@@ -335,6 +368,9 @@ export function buildVilla(
     dogYaw: turn + Math.PI / 2,
     inCellar: (p) => p.y < 0.2 && p.y > VILLA.cellar - 0.5 && inRect(p, c0x, c1x, c0z, c1z),
     inHouse: (p) => p.y > F - 0.3 && p.y < CEIL && inRect(p, -3.7, 3.7, -4.7, 4.7),
+    turn,
+    world: (x, z) => W(x, 0, z),
+    local: (p) => villaLocal(b, p.x, p.z),
   });
   moved.done();
 }

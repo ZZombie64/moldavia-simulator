@@ -181,7 +181,7 @@ export type NoiseCause = (typeof NOISE_CAUSES)[number];
 export const isNoiseCause = (v: unknown): v is NoiseCause =>
   (NOISE_CAUSES as readonly unknown[]).includes(v);
 /** cosa si scrive: una causa di rumore, una trappola, un abitante svegliato, la milizia chiamata */
-export type BlameWhat = NoiseCause | TrapKind | 'sveglia' | 'milizia';
+export type BlameWhat = NoiseCause | TrapKind | 'sveglia' | 'milizia' | 'festa';
 /** quanta barra dell'allarme ci vuole perché si scriva (sommata per giocatore e causa, che cala di BLAME_FADE al
  * secondo), e ogni quanto al massimo la stessa scritta per lo stesso giocatore */
 export const BLAME_MIN = 5;
@@ -472,6 +472,11 @@ export interface WorldState {
    * casa resta chiusa finché qualcuno non la apre da dentro
    */
   shut?: string[];
+  /**
+   * la festa di nozze di stanotte (partyVilla in items.ts) è finita in rissa: chi l'ha fatta scoppiare. Da lì la
+   * musica tace, gli uomini inseguono e il rumore torna a contare
+   */
+  partyCaos?: string;
   items: Record<string, ItemState>;
   stashValue: number;
   /** abitanti non più nel sonno profondo: 1 si gira nel letto, 2 sveglio (in piedi) */
@@ -657,6 +662,8 @@ export type ClientMessage =
   | { t: 'landed'; body: string; pos: Vec3; fall: number }
   /** quiet: entrato in una villetta dalla finestrella, la porta di casa resta chiusa */
   | { t: 'open'; door: string; quiet?: boolean }
+  /** alla festa di nozze mi hanno visto fare qualcosa di strano (o vestito male due volte): rissa */
+  | { t: 'partyCaos'; at: Vec3 }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
@@ -758,6 +765,7 @@ export type ServerMessage =
   | { t: 'lobby'; lobby: LobbyState }
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string; quiet?: boolean }
+  | { t: 'partyCaos'; by: string; at: Vec3 }
   /** l'ascensore del palazzo 19 parte (o riapre le porte): lift.t sono i secondi già passati; by chi l'ha chiamato */
   | { t: 'elevator'; elevator: ElevatorState; by?: string }
   | { t: 'item'; item: string; state: ItemState | null; by: string }

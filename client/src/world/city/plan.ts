@@ -1,4 +1,12 @@
-import { CLOTHES_ID, CLOTHES_SHOP, MARKET, MARKET_ID, hashSeed, mulberry32 } from '@game/shared';
+import {
+  CLOTHES_ID,
+  CLOTHES_SHOP,
+  MARKET,
+  MARKET_ID,
+  VILLA_BUILDINGS,
+  hashSeed,
+  mulberry32,
+} from '@game/shared';
 import type { RGB } from '../../render/clay';
 import raw from './pianta.json';
 import { Line, RoadNet, type P2, type Road } from './roads';
@@ -217,6 +225,13 @@ const clothes = BUILDINGS.find((b) => b.id === CLOTHES_ID);
 if (!clothes || (['x', 'z', 'w', 'd'] as const).some((k) => clothes[k] !== CLOTHES_SHOP[k]))
   throw new Error(
     `il negozio di vestiti in pianta.json non è dove dice CLOTHES_SHOP (shared/src/clothesShop.ts)`,
+  );
+
+// le casette: il server (la festa di nozze, partyVilla) le conosce solo da VILLA_BUILDINGS in shared/src/items.ts
+const casette = BUILDINGS.filter((b) => b.small === 'casetta').map((b) => b.bi);
+if (casette.join() !== VILLA_BUILDINGS.join())
+  throw new Error(
+    `le casette in pianta.json (${casette.join()}) non sono quelle di VILLA_BUILDINGS (shared/src/items.ts)`,
   );
 
 /** il verso del palazzo, in radianti e col segno della pianta (orario visto dall'alto) */

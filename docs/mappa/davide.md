@@ -57,6 +57,9 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       botola, la stufa, il televisore e il cane (`game/villas.ts`). In `world/city/` solo due righe: `city.ts`
       chiama `buildVilla` per le casette e `terrain.ts` scava la terra sotto la casa per la cantina. Restano la festa
       (`villette-festa`) e il cortile con la macchina (`villette-cortile`).
+    - **Fatto il 17 dicembre** (ramo `villette-festa`): la festa di nozze (`game/party.ts`), una notte su quattro in
+      una delle quattro villette sulla strada sterrata, col tendone sul prato davanti al cancello. Resta il cortile
+      con la macchina (`villette-cortile`).
 
 ## Subito: sistemare le villette (17 dicembre, da Phil)
 

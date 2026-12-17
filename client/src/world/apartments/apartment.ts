@@ -64,6 +64,8 @@ export interface ApartmentInfo {
   doorYaw?: number;
   /** le villette: dove dorme ognuno della famiglia, per posto (slot in shared/items.ts) */
   beds?: AptPoint[];
+  /** le villette, la notte della festa: dove stanno le buste del regalo (sul tavolo dei padrini, fuori) */
+  partySpot?: AptPoint;
   /** centro della porta, per l'interazione */
   doorCenter: THREE.Vector3;
   spots: LootSpot[];
