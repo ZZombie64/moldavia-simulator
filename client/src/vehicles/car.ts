@@ -52,6 +52,12 @@ const HALF = { x: SEDAN.L / 2, y: 0.32, z: SEDAN.W / 2 };
 const DECK = -1.3;
 const REST = 0.42;
 const RADIUS = WHEEL_R;
+/**
+ * Sotto la scocca. Le molle sono morbide (si siede di 27 cm, ne fa altri 32): su un cordolo o in salita la pancia
+ * arrivava a terra, uno spigolo vivo ci si piantava e l'attrito fermava tutto (Phil, 17 dicembre). Il fondo del
+ * collisore sta più alto del disegno, gli spigoli sono tondi e strisciando scivola.
+ */
+const BELLY = { lift: 0.08, round: 0.1, friction: 0.12 };
 /** attacco delle sospensioni: a riposo, un po' carica, la ruota tocca terra */
 /** molle: rigidezza per kg (Rapier la moltiplica per la massa), ~1 Hz: morbide, da berlinone carico */
 const STIFF = 9;
@@ -322,7 +328,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   /** baricentro, nel sistema del collider (spostato avanti rispetto al corpo) */
   const com = () => {
     const fx = (HALF.x + DECK) / 2;
-    return { x: -fx + (AXLE.front + AXLE.rear) / 2, y: -0.07, z: 0 };
+    // relativo al collisore della scocca, che sta BELLY.lift / 2 più su
+    return { x: -fx + (AXLE.front + AXLE.rear) / 2, y: -0.07 - BELLY.lift / 2, z: 0 };
   };
   const mass = () => MASS + stats.mass;
   const inertia = () => {
@@ -412,9 +419,12 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     // scocca piena dal muso al lunotto; dietro il baule è un vano vero (fondo, pareti, coperchio)
     const fx = (HALF.x + DECK) / 2,
       fh = (HALF.x - DECK) / 2;
+    // il fondo alzato di BELLY.lift, il tetto dov'era
+    const bh = HALF.y - BELLY.lift / 2,
+      br = BELLY.round;
     collider = world.createCollider(
-      RAPIER.ColliderDesc.cuboid(fh, HALF.y, HALF.z)
-        .setTranslation(fx, -0.01, 0)
+      RAPIER.ColliderDesc.roundCuboid(fh - br, bh - br, HALF.z - br, br)
+        .setTranslation(fx, -0.01 + BELLY.lift / 2, 0)
         // baricentro basso e al centro della macchina, inerzia di una scatola lunga 4 m e larga 1.6
         .setMassProperties(
           mass(),
@@ -424,7 +434,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           inertia(),
           { x: 0, y: 0, z: 0, w: 1 },
         )
-        .setFriction(0.5),
+        .setFriction(BELLY.friction)
+        .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min),
       body,
     );
     const part = (hx: number, hy: number, hz: number, x: number, y: number, z: number) =>
@@ -436,7 +447,15 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     roofCollider = part(0.6, 0.09, 0.66, -0.38, roofY(), 0);
     const tx = (DECK - HALF.x) / 2,
       th = (DECK + HALF.x) / 2;
-    part(th, 0.06, HALF.z - 0.02, tx, 0.3 - BODY_Y, 0);
+    // il fondo del baule: la faccia di sopra dov'era (ci si posa la roba), sotto alto e tondo dietro: era lui
+    // che strisciava in salita, con un metro di sbalzo dietro le ruote
+    world.createCollider(
+      RAPIER.ColliderDesc.roundCuboid(th - 0.03, 0.005, HALF.z - 0.05, 0.03)
+        .setTranslation(tx, 0.33 - BODY_Y, 0)
+        .setMass(0)
+        .setFriction(0.8),
+      body,
+    );
     part(0.02, 0.28, HALF.z, -HALF.x + 0.02, 0.62 - BODY_Y, 0);
     for (const sz of [-1, 1]) part(th, 0.28, 0.02, tx, 0.62 - BODY_Y, sz * (HALF.z - 0.02));
     // i vani delle ruote dietro occupano un angolo del baule
