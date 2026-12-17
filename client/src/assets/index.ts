@@ -22,6 +22,7 @@ import { SCALA_BALLATOIO } from './catalog/citta/scalaBallatoio';
 import { GARAGE } from './catalog/citta/garage';
 import { NEGOZI } from './catalog/negozi/negozi';
 import { PALAZZO19 } from './catalog/citta/palazzo19';
+import { SCALA_PORTINAIA } from './catalog/citta/scalaPortinaia';
 import { VESTITI } from './catalog/negozi/vestiti';
 import { FUMO } from './catalog/oggetti/fumo-rosso';
 import { TROFEI } from './catalog/oggetti/trofei';
@@ -48,6 +49,7 @@ export const ASSETS: AssetDef[] = [
   ...SCALA_BALLATOIO,
   ...CITTA,
   ...PALAZZO19,
+  ...SCALA_PORTINAIA,
   ...NEGOZI,
   ...VESTITI,
   ...FUMO,
