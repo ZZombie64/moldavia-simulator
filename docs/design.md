@@ -727,6 +727,11 @@ vecchi marinai, il capitano del porto, le guardie del porto, il guardiano del po
   Un'uccisione non chiama la milizia da sola: la chiama il rumore.
 - **Sangue di plastilina** [deciso] quando un proiettile prende qualcuno: gocce, schizzi su muri e pavimento, e una pozza sotto i morti.
 - **Cani ragdoll** [deciso]: col colpo volano molto più lontano delle persone (×1,8).
+- **Corpi che urtano sé stessi** [chiesto da Phil, 17 dicembre; numeri: proposta di Davide]: braccia, gambe e testa
+  non passano più attraverso il busto né fra loro (e i corpi si urtano anche l'uno con l'altro); i pezzi uniti dallo
+  stesso giunto no, se no tremano. Giunti con limiti: il collo gira al massimo di 1,2 rad e si piega di 0,8, le
+  spalle di 2,6 in avanti e indietro e 1,6 di lato, le anche di 1,3 e 0,6, niente rotazioni su sé stessi oltre
+  mezzo radiante; il cane meno ancora. Gomiti e ginocchia non ci sono: braccia e gambe sono un pezzo solo.
 - **Il Forte solleva e lancia** [deciso]: R tira su un abitante, un cane, un passante, o chi è già a terra (agenti e compagni compresi);
   clic lo lancia a 16 m/s dove guarda, R, E o G lo posa. Serve avere le mani libere; intanto si va a ×0,85 e non si corre. Anche la roba
   pesante la lancia quasi il doppio più forte di prima.
