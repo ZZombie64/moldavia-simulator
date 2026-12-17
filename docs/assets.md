@@ -176,6 +176,15 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 ## Garage e base della banda
 
+**Rifatti in Blender** (17 dicembre, chiesto da Phil: «rifai tutto il garage bene con lo stesso stile»), con
+`blender/garage/garage.py` e `fredkit.py`: `banco-garage`, `lavagna`, `bancone-negozio`, `merce`, `scaffalatura`,
+`tavolo-carte`, `calendario`, `armadio-garage`, `carrello-attrezzi`, `compressore`, `cavi-parete`, `mucchio-rottami`, i pezzi
+che si muovono (`ponte-auto`, `comando-ponte`, `serranda-garage`, `pulsantiera`, `interruttore`, `neon`, `lampadina-filo`)
+e lo Zio Tolea (`zio-tolea`: stessa faccia, vestiti nuovi). Stessi id, ingombri, scatole d'urto, etichette e perni di
+prima. Restano in codice lo sporco, le strisce, i manifesti, l'intonaco e le ragnatele (cambiano a ogni posto, col seme),
+la bacheca dei trofei (si disegna dalle medaglie vinte) e la roba che sta anche in città e nelle case (gomme, tanica,
+divano, radio, materasso, cassetta, tappeti).
+
 | Asset                                                                                                                                          | id                                                | Stato                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------ |
 | Banco da lavoro con morsa                                                                                                                      | `banco-lavoro`                                    | 🆕                             |

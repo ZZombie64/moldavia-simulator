@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
+import { defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
 
 // Persone, animali e pupazzi. Al contrario dei mobili guardano verso -z (come il giocatore):
 // front: '-z'. Origine ai piedi.
@@ -11,7 +11,6 @@ const SKINS: RGB[] = [
   [0.92, 0.72, 0.6],
 ];
 const DARK: RGB = [0.06, 0.05, 0.05];
-const EYE_WHITE: RGB = [0.95, 0.95, 0.92];
 export const PUPPET_SKIN: RGB = [0.88, 0.66, 0.52];
 
 /** pezzo con rotazione facoltativa, tutto moltiplicato per sc */
@@ -595,23 +594,8 @@ export const PERSONE = defineAssets([
     name: 'Zio Tolea sullo sgabello',
     cat: 'persone',
     front: '-z',
-    build(k) {
-      const skin: RGB = [0.85, 0.62, 0.5];
-      const coat: RGB = [0.32, 0.3, 0.26];
-      k.box(0, 0.25, 0.05, 0.6, 0.5, 0.6, C.darkWood, { solid: true }); // sgabello
-      k.blob(0, 0.95, 0, 0.42, 0.48, 0.38, coat);
-      k.blob(0, 1.58, -0.02, 0.24, 0.24, 0.24, skin);
-      k.blob(0, 1.55, -0.26, 0.08, 0.07, 0.07, skin);
-      k.box(0, 1.47, -0.24, 0.22, 0.05, 0.05, [0.12, 0.1, 0.09]); // baffi
-      for (const s of [-1, 1]) {
-        k.blob(s * 0.09, 1.65, -0.23, 0.05, 0.05, 0.05, EYE_WHITE);
-        k.blob(s * 0.09, 1.65, -0.27, 0.025, 0.025, 0.025, DARK);
-        k.blob(s * 0.3, 1.12, -0.45, 0.11, 0.09, 0.1, skin);
-      }
-      // coppola
-      k.box(0, 1.8, -0.02, 0.48, 0.1, 0.5, [0.25, 0.22, 0.2]);
-      k.box(0, 1.77, -0.28, 0.44, 0.04, 0.12, [0.22, 0.2, 0.18]);
-    },
+    // fatto in Blender (blender/garage/garage.py): stessa faccia, vestiti nuovi
+    build: (k) => k.model('zio-tolea'),
   },
   {
     id: 'cane',
