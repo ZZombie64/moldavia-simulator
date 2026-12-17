@@ -95,6 +95,15 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       dove tutti guardano gli sposi, chi va in casa a prendere altro vino, un buco nei turni di guardia. Momenti che si
       possono vedere e aspettare, uguali per tutti.
 
+22. **Il cane della villetta, ancora da sistemare** [Phil, 17 dicembre, dopo la PR 163] (ramo `villette-cane`). Phil
+    ha provato: **adesso il cane è dentro la villetta**. Deve essere così:
+    - **solo fuori**, in cortile alla catena davanti alla cuccia: mai in casa, né all'inizio né dopo (il cane della
+      trappola `cane` degli appartamenti si mette nel punto `dog` della casa: nella villetta quel punto va in cortile,
+      o il cane non va nelle trappole di dentro);
+    - **non immortale**: si colpisce, si stende, muore, diventa ragdoll, come i cani degli appartamenti;
+    - **il modello vecchio**, quello dei cani degli appartamenti (`assetMesh('cane', …)`), non `cane-cortile`.
+      Prova da dentro e da fuori, e con due schede: il cane dev'essere nello stesso posto e nello stesso stato per tutti.
+
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
 I modelli delle scale li ha consegnati fred (PR 147–149). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
