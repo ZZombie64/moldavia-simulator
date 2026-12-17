@@ -936,6 +936,10 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
 
 - Percorsi: A* con coda a priorità su tutta la città (prima i percorsi lunghi si arrendevano e l'agente andava
   dritto contro i muri), più una griglia a parte, con più margine, per chi guida.
+- **Non si bloccano fra loro** [Davide, 17 dicembre]: a piedi gli agenti passano attraverso i colleghi e le
+  volanti. Prima si piantavano uno contro l'altro sulle scale e nei corridoi, e chi scendeva accanto alla volante
+  di un'altra pattuglia restava chiuso dentro la sua scatola. Dentro i palazzi seguono la scala e il giro delle
+  stanze: ti inseguono su per i piani e dentro casa, se la porta è aperta.
 - Radio: chi ti vede fischia e chiama i colleghi entro 45 m, che arrivano di corsa.
 - Anticipa: corre dove stai andando, non dove sei; quando ti perde cerca più avanti nella tua direzione, in un
   giro che si allarga col tempo.

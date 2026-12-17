@@ -50,6 +50,8 @@ quello che decidi nei dettagli lo segni lì.
     **Anche dentro gli edifici** [Phil]: su per le scale, sui pianerottoli, attraverso le porte degli appartamenti e
     da una stanza all'altra, senza perderti appena giri un angolo o cambi piano. Attenzione:
     `client/src/world/nav.ts` è della mappa (vedi in cima), se va cambiato sentilo con Phil.
+    **Fatto il 17 dicembre** (ramo `milizia-percorsi`): gli agenti a piedi passano attraverso colleghi e volanti
+    (prima si incastravano lì); provati l'inseguimento su per le scale e dentro casa. `nav.ts` non è cambiato.
 14. **Nell'armadio non ti vedono** [deciso da Phil] (ramo `milizia-armadi`). Gli armadi in cui nascondersi ci sono
     già negli appartamenti (`hide` in `client/src/world/apartments/apartment.ts`). Se sei dentro, la milizia (e gli
     abitanti) **non ti vede**, **a meno che non ti abbia visto entrarci**: in quel caso viene ad aprire l'armadio e ti

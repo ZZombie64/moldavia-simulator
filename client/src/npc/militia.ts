@@ -862,6 +862,19 @@ export function createMilitia(d: MilitiaDeps) {
     }
   }
 
+  /**
+   * Gli agenti a piedi passano attraverso gli altri agenti e le macchine della milizia: prima si
+   * bloccavano uno contro l'altro nei corridoi e sulle scale, e chi scendeva vicino a un'altra volante
+   * restava chiuso dentro la sua scatola senza più potersi muovere.
+   */
+  const passThrough = (c: RAPIER.Collider) => {
+    for (const o of sims.values()) if (o.collider.handle === c.handle) return false;
+    const parent = c.parent()?.handle;
+    if (parent !== undefined)
+      for (const car of cars.values()) if (car.body.handle === parent) return false;
+    return true;
+  };
+
   function stepSim(s: Sim, dt: number) {
     if (s.seat !== null) return; // ci pensa stepCrew
     if (s.mode === 'down') return stepDown(s, dt);
@@ -1038,7 +1051,7 @@ export function createMilitia(d: MilitiaDeps) {
     }
     s.vy = s.cc.computedGrounded() && s.vy <= 0 ? -1 : s.vy - 18 * dt;
     move.y = s.vy * dt;
-    s.cc.computeColliderMovement(s.collider, move);
+    s.cc.computeColliderMovement(s.collider, move, undefined, undefined, passThrough);
     const mv = s.cc.computedMovement();
     const t = s.body.translation();
     s.body.setNextKinematicTranslation({ x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z });
