@@ -53,6 +53,28 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     - Attenzione: `client/src/world/city/` è della mappa. Se per aprire le casette serve cambiare lì (pianta, porte,
       cortili), sentilo con Phil.
 
+## Poi: i tre tipi di scala e Navi (17 dicembre, da Phil)
+
+I modelli li ha consegnati fred (PR 147–151). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
+cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
+
+18. **I tre tipi di scala nel gioco** (un ramo per tipo: `scala-portinaia`, `scala-crollata`, `scala-ballatoio`).
+    Come si giocano: «Tipi di scala» in `docs/design.md` [deciso da Phil: questi tre]. Ogni condominio aperto prende un
+    tipo fisso dalla pianta (il 19 resta com'è, con la chiocciola e l'ascensore). I modelli:
+    - **la portinaia**: `guardiola-portinaia` e `portinaia` (`catalog/citta/scalaPortinaia.ts`). Dorme e si sveglia a
+      turni, se ti vede chiama la milizia dal telefono della guardiola;
+    - **la scala crollata**: `rampa-crollata`, `barricata-rottami`, `cartello-pericolo` (`scalaCrollata.ts`). Si passa
+      solo se il Forte sfonda la barricata o da fuori per i balconi; la milizia non sale finché la barricata è in piedi;
+    - **il ballatoio**: `ballatoio`, `scala-esterna`, `facciata-ballatoio` (`scalaBallatoio.ts`). Le porte si vedono
+      dalla strada, si scappa saltando giù, la roba si cala in strada.
+      Turni, sfondare la barricata e chi ti vede: deterministici o decisi dal server, uguali per tutti. Prima del commit
+      `npm run piante`.
+19. **Navi nel gioco** (rami piccoli, uno per pezzo). Il design è tuo («Navi, la città sull'acqua» in
+    `docs/design.md`, con «Per il codice»), i modelli di fred sono in `client/src/assets/catalog/citta/navi.ts` (elenco
+    in `docs/assets.md`). Un ordine possibile: il pezzo di `pianta.json` oltre il bordo est con la strada fino al fiume;
+    il ponte sempre alzato che si abbassa le notti in cui la banda paga lo Zio Tolea [deciso da Phil], deciso dal
+    server; l'acqua (chi cade nuota, la roba affonda); le navi ferme con le cabine come case; per ultimo il dondolio.
+
 ## Prossimo: la milizia, percorsi, armadi e arresto in macchina (17 dicembre, da Phil)
 
 Tre lavori sulla milizia (`client/src/npc/militia.ts`, `patrol.ts`, `sightCone.ts`; arresti e chiamate li decide il
