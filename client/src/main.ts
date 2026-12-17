@@ -315,7 +315,10 @@ async function main() {
       role: (role: Role | null) => n.send({ t: 'role', role }),
       ready: (ready: boolean) => n.send({ t: 'ready', ready }),
       start: () => n.send({ t: 'start' }),
-      buy: (upgrade: UpgradeId) => n.send({ t: 'buy', upgrade }),
+      buy: (upgrade: UpgradeId) => {
+        sfx.markPurchase();
+        n.send({ t: 'buy', upgrade });
+      },
       close: closePanel,
     };
   };
@@ -509,7 +512,8 @@ async function main() {
         toldWalker.set(w.i, now + 1500);
         net.send({ t: 'walker', i: w.i, push: push.toArray() as Vec3 });
         // il botto si sente, anche sul volante: la macchina perde un po' di velocità
-        sfx.crash([w.feet.x, w.feet.y + 0.8, w.feet.z], 0.35);
+        sfx.thud([w.feet.x, w.feet.y + 0.8, w.feet.z], 0.8);
+        sfx.carCrash([w.feet.x, w.feet.y + 0.8, w.feet.z], 0.2);
         car.bump(push, 70);
       }
     // i randagi sotto la macchina: sparati via, più lontano e più in alto della gente (sono leggeri)

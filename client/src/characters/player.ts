@@ -6,6 +6,7 @@ import { pad } from '../ui/gamepad';
 import { devHour } from '../ui/devHour';
 import { toast } from '../ui/screens';
 import { L } from '@game/shared';
+import { sfx } from '../audio/sfx';
 
 /** il personaggio sta nel gruppo 0x0008: la roba che trascina non lo urta (items/grab.ts) */
 export const PLAYER_GROUPS = (0x0008 << 16) | 0xffff;
@@ -435,6 +436,8 @@ export function createPlayer(
         const wasAir = !grounded;
         grounded = cc.computedGrounded();
         if (wasAir && grounded && vy < -10) landing = -vy;
+        // dopo un salto o un gradino alto si sentono le suole (non scendendo le scale: lì vy resta piccola)
+        if (wasAir && grounded && vy < -3.5) sfx.land(Math.min(1, (-vy - 3.5) / 8), false);
         if (grounded && vy < 0) vy = 0;
         const p = body.translation();
         body.setNextKinematicTranslation({ x: p.x + mv.x, y: p.y + mv.y, z: p.z + mv.z });

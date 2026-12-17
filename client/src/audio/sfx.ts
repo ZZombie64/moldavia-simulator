@@ -16,6 +16,11 @@ let humGain: GainNode | null = null;
 /** volume generale scelto nelle impostazioni (0-1); il mix pieno è MIX */
 let volume = 1;
 const MIX = 0.6;
+/** il piede di adesso (i passi si alternano) */
+let foot = 1;
+/** quando chi gioca ha comprato qualcosa, e i soldi della banda di prima */
+let purchaseAt = 0;
+let lastMoney: number | null = null;
 
 export function setDaylight(d: number) {
   daylight = d;
@@ -248,12 +253,23 @@ function sweep(
 }
 
 export const sfx = {
-  step(indoor: boolean, pos?: [number, number, number]) {
-    const d = out(pos, 18);
+  step(indoor: boolean, pos?: [number, number, number], run = false) {
+    const d = out(pos, run ? 24 : 18);
     if (!d) return;
     const t = ctx!.currentTime;
-    noise(d, t, indoor ? 0.07 : 0.11, indoor ? 900 : 500, 1.2, indoor ? 0.35 : 0.25);
-    tone(d, t, 0.06, 120, 60, indoor ? 0.15 : 0.08);
+    // mai due passi uguali: tacco e punta, un piede un po' diverso dall'altro, la suola che gratta
+    foot = -foot;
+    const r = 0.88 + Math.random() * 0.24 + foot * 0.04;
+    const loud = run ? 1.5 : 1;
+    if (indoor) {
+      noise(d, t, 0.05, 900 * r, 1.4, 0.28 * loud);
+      noise(d, t + 0.045, 0.04, 1300 * r, 1.6, 0.16 * loud);
+      tone(d, t, 0.06, 130 * r, 60, 0.14 * loud);
+    } else {
+      noise(d, t, 0.09, 520 * r, 1.1, 0.22 * loud);
+      noise(d, t + 0.05, 0.07, 2400 * r, 2.5, 0.05 * loud); // la ghiaia sotto la suola
+      tone(d, t, 0.06, 110 * r, 55, 0.07 * loud);
+    }
   },
   /** l'asse del parquet sotto il piede: un gemito di legno */
   creak(pos?: [number, number, number]) {
@@ -271,6 +287,35 @@ export const sfx = {
     const t = ctx!.currentTime;
     for (let i = 0; i < 4; i++)
       noise(d, t + i * 0.05 + Math.random() * 0.03, 0.07, 4500 + Math.random() * 2500, 9, 0.4);
+  },
+  /** vetro grosso che va in pezzi (acquario, bottiglie, vasetti): il colpo, la lastra che cede, i cocci che cadono */
+  shatter(pos: [number, number, number], k: number) {
+    const d = out(pos, 35);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.06, 3000, 0.8, 0.7 * k);
+    tone(d, t, 0.1, 180, 70, 0.2 * k, 'triangle');
+    noise(d, t + 0.02, 0.25, 6000, 1.5, 0.35 * k);
+    for (let i = 0; i < 6 + Math.floor(10 * k); i++)
+      tone(
+        d,
+        t + 0.08 + Math.random() * (0.3 + 0.5 * k),
+        0.05 + Math.random() * 0.06,
+        3200 + Math.random() * 4000,
+        2600,
+        0.05 * k,
+        'sine',
+      );
+  },
+  /** acqua rovesciata per terra tutta in una volta */
+  splash(pos: [number, number, number]) {
+    const d = out(pos, 25);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.6, 900, 0.6, 0.45);
+    noise(d, t + 0.1, 0.9, 2200, 0.8, 0.18);
+    for (let i = 0; i < 6; i++)
+      tone(d, t + 0.3 + Math.random() * 0.8, 0.04, 600 + Math.random() * 500, 1100, 0.04, 'sine');
   },
   /** la scossa */
   zap(pos?: [number, number, number]) {
@@ -452,9 +497,12 @@ export const sfx = {
     const d = out(pos, 60);
     if (!d) return;
     const t = ctx!.currentTime;
-    for (const k of [0, 0.22]) {
-      tone(d, t + k, 0.18, 420, 400, 0.12, 'square');
-      tone(d, t + k, 0.18, 530, 505, 0.08, 'square');
+    // il clacson di una berlina vecchia: due trombe a una terza, un po' stonate, che partono gracchiando
+    for (const k of [0, 0.24]) {
+      tone(d, t + k, 0.2, 395, 410, 0.11, 'sawtooth');
+      tone(d, t + k, 0.2, 498, 515, 0.08, 'sawtooth');
+      tone(d, t + k, 0.2, 412, 400, 0.05, 'square');
+      noise(d, t + k, 0.05, 1200, 3, 0.12);
     }
   },
   /** piccioni che tubano */
@@ -550,8 +598,10 @@ export const sfx = {
     const d = out(pos, 25);
     if (!d) return;
     const t = ctx!.currentTime;
-    tone(d, t, 0.12, 140, 60, 0.4, 'triangle');
-    noise(d, t, 0.1, 900, 1, 0.25);
+    noise(d, t, 0.03, 3200, 4, 0.15); // la maniglia
+    tone(d, t + 0.05, 0.16, 120, 48, 0.45, 'triangle'); // il tonfo
+    noise(d, t + 0.05, 0.1, 700, 1, 0.3);
+    noise(d, t + 0.07, 0.08, 2600, 5, 0.06); // il vetro che vibra nel telaio
   },
   /**
    * Pistola: uno schiocco di un millesimo, il corpo che scende di tono, il pugno basso nello stomaco,
@@ -767,6 +817,96 @@ export const sfx = {
     tone(d, t + 0.1, 0.5, f * 2.12, f * 1.32, 0.08, 'square');
     noise(d, t, 0.4, 1600, 2, 0.06);
   },
+  /** atterraggio dopo un salto o una caduta: le suole e le ginocchia (k 0–1) */
+  land(k: number, indoor: boolean) {
+    const d = out(null);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.09, indoor ? 800 : 450, 1, 0.25 + 0.35 * k);
+    tone(d, t, 0.12, 95, 45, 0.15 + 0.3 * k);
+    if (k > 0.5) noise(d, t + 0.04, 0.12, 1400, 1.5, 0.12 * k); // la ghiaia o la polvere che schizza
+  },
+  /** la sospensione che va a pacco su un cordolo o una buca: un tonfo di gomma e ferro */
+  clunk(pos: [number, number, number] | null, k: number) {
+    const d = out(pos, 30);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.14, 120, 55, 0.25 * k, 'triangle');
+    noise(d, t, 0.08, 500, 1.2, 0.3 * k);
+    noise(d, t + 0.02, 0.05, 2600, 4, 0.1 * k); // la lamiera che vibra
+  },
+  /**
+   * Botta della macchina: la lamiera che si accartoccia (rumore che scende), il tonfo, e da forte i vetri che
+   * cadono a pezzetti. strength 0–1+.
+   */
+  carCrash(pos: [number, number, number], strength: number) {
+    const d = out(pos, 60);
+    if (!d) return;
+    const c = ctx!;
+    const t = c.currentTime;
+    const k = Math.min(1, strength);
+    tone(d, t, 0.3, 80, 32, 0.45 * k, 'triangle');
+    noise(d, t, 0.18, 900, 0.7, 0.7 * k);
+    // l'accartocciarsi: tanti scricchiolii di metallo in fila, sempre più bassi
+    for (let i = 0; i < 4 + Math.floor(6 * k); i++) {
+      const at = t + 0.03 + i * (0.025 + Math.random() * 0.03);
+      const f = 2400 - i * 150 + Math.random() * 600;
+      noise(d, at, 0.05, f, 6, 0.25 * k);
+      tone(d, at, 0.08, f * 0.5, f * 0.3, 0.05 * k, 'square');
+    }
+    if (k > 0.55)
+      for (let i = 0; i < 10; i++)
+        tone(
+          d,
+          t + 0.12 + Math.random() * 0.5,
+          0.06,
+          3500 + Math.random() * 3000,
+          2800,
+          0.05 * k,
+          'sine',
+        );
+  },
+  /** il campanello dell'ascensore all'arrivo: un "din" di ottone */
+  ding(pos: [number, number, number]) {
+    const d = out(pos, 20);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 1.2, 1320, 1318, 0.12, 'sine');
+    tone(d, t, 0.9, 2640, 2636, 0.04, 'sine');
+    tone(d, t, 0.6, 3960, 3950, 0.015, 'sine');
+  },
+  /** il cassetto della cassa e le monete: chi ha appena comprato */
+  till() {
+    const d = out(null);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.25, 2100, 2090, 0.1, 'sine'); // il campanello
+    tone(d, t, 0.25, 3150, 3140, 0.04, 'sine');
+    noise(d, t + 0.12, 0.18, 1200, 1, 0.3); // il cassetto che scorre
+    tone(d, t + 0.28, 0.08, 200, 90, 0.2, 'triangle'); // e sbatte
+    for (let i = 0; i < 4; i++)
+      tone(
+        d,
+        t + 0.34 + i * 0.05 + Math.random() * 0.03,
+        0.1,
+        4200 + Math.random() * 1500,
+        3800,
+        0.05,
+        'sine',
+      );
+  },
+  /** chi gioca ha mandato un acquisto: se la cassa scende fra poco, suona la cassa (solo per lui) */
+  markPurchase() {
+    purchaseAt = performance.now();
+  },
+  /** i soldi della banda adesso: se sono scesi dopo un acquisto mio, la cassa */
+  money(value: number) {
+    if (lastMoney !== null && value < lastMoney && performance.now() - purchaseAt < 4000) {
+      purchaseAt = 0;
+      sfx.till();
+    }
+    lastMoney = value;
+  },
   /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
   shout(pos: [number, number, number]) {
     const d = out(pos, 60);
@@ -779,97 +919,456 @@ export const sfx = {
 
 /**
  * Motore a scoppio sempre acceso: giri (0–1), volume e posizione cambiano ogni fotogramma.
- * Due oscillatori stonati e un filtro: un motore vecchio che tossisce.
+ *
+ * Ogni marmitta ha la sua catena, non solo il volume (Phil, 17 dicembre): la nota del motore (dente di sega), un
+ * sotto-armonico e un'armonica, e un soffio di rumore che pulsa a tempo con gli scoppi; poi la distorsione, un filtro
+ * passa-basso e una risonanza. Bucata: ruvida, sfiata e perde colpi. Di serie: cupa e ovattata. Sportiva: metallica e
+ * aperta, scoppietta quando si molla il gas. Doppia: due tubi un filo stonati che battono fra loro, bassa e piena,
+ * borbotta in rilascio. Il motorino di Fred: un due tempi che ronza. Il motore cambia la nota: rifatto più pulito,
+ * elaborato col minimo che zoppica, grosso più basso.
  */
+interface Voice {
+  /** quanto pesano nota, sotto-armonico, armonica e soffio */
+  saw: number;
+  sub: number;
+  harm: number;
+  hiss: number;
+  /** quanto il soffio va a tempo con gli scoppi (0 continuo, 1 tutto a colpi) */
+  pulse: number;
+  /** frequenza del soffio */
+  hissHz: number;
+  drive: number;
+  /** passa-basso: al minimo e in più a fondo giri */
+  lp: number;
+  lpRpm: number;
+  /** risonanza della marmitta: dove, quanto stretta, quanto forte (dB) */
+  peak: number;
+  peakQ: number;
+  peakDb: number;
+  /** seconda canna, stonata di tanto (0 = una sola) */
+  twin: number;
+  /** nota: moltiplica i giri */
+  pitch: number;
+  vol: number;
+  /** colpi persi (0–1) e tremolio della nota */
+  misfire: number;
+  wobble: number;
+  /** in rilascio: niente, scoppiettio secco, borbottio basso, botto singolo, scoppietti piccoli */
+  pops: 'none' | 'crackle' | 'burble' | 'bang' | 'pop';
+}
+
+const EXHAUSTS: Record<string, Voice> = {
+  serie: {
+    saw: 0.55,
+    sub: 0.55,
+    harm: 0.08,
+    hiss: 0.05,
+    pulse: 0.4,
+    hissHz: 500,
+    drive: 1.2,
+    lp: 230,
+    lpRpm: 700,
+    peak: 180,
+    peakQ: 1,
+    peakDb: 3,
+    twin: 0,
+    pitch: 1,
+    vol: 1,
+    misfire: 0,
+    wobble: 1,
+    pops: 'none',
+  },
+  bucata: {
+    saw: 0.7,
+    sub: 0.3,
+    harm: 0.3,
+    hiss: 0.65,
+    pulse: 0.9,
+    hissHz: 1100,
+    drive: 3.2,
+    lp: 650,
+    lpRpm: 2000,
+    peak: 950,
+    peakQ: 2.2,
+    peakDb: 7,
+    twin: 0,
+    pitch: 1,
+    vol: 1.3,
+    misfire: 0.12,
+    wobble: 2.5,
+    pops: 'bang',
+  },
+  sportiva: {
+    saw: 0.75,
+    sub: 0.2,
+    harm: 0.55,
+    hiss: 0.18,
+    pulse: 0.8,
+    hissHz: 2600,
+    drive: 2.2,
+    lp: 900,
+    lpRpm: 3400,
+    peak: 1900,
+    peakQ: 4,
+    peakDb: 9,
+    twin: 0,
+    pitch: 1.04,
+    vol: 1.2,
+    misfire: 0,
+    wobble: 0.6,
+    pops: 'crackle',
+  },
+  doppia: {
+    saw: 0.6,
+    sub: 0.95,
+    harm: 0.18,
+    hiss: 0.1,
+    pulse: 0.7,
+    hissHz: 420,
+    drive: 1.7,
+    lp: 330,
+    lpRpm: 1200,
+    peak: 140,
+    peakQ: 1.4,
+    peakDb: 8,
+    twin: 0.012,
+    pitch: 0.94,
+    vol: 1.4,
+    misfire: 0,
+    wobble: 1.2,
+    pops: 'burble',
+  },
+  motorino: {
+    saw: 0.75,
+    sub: 0,
+    harm: 0.9,
+    hiss: 0.45,
+    pulse: 0.6,
+    hissHz: 3200,
+    drive: 4,
+    lp: 1600,
+    lpRpm: 4200,
+    peak: 2600,
+    peakQ: 3,
+    peakDb: 7,
+    twin: 0,
+    pitch: 2.7,
+    vol: 0.9,
+    misfire: 0.04,
+    wobble: 3,
+    pops: 'pop',
+  },
+};
+
+/** cosa cambia il motore sulla voce della marmitta */
+const ENGINES: Record<string, Partial<Voice> & { lope?: number }> = {
+  serie: {},
+  rifatto: { wobble: 0.5, misfire: 0 },
+  elaborato: { pitch: 1.06, harm: 0.2, lope: 1 },
+  grosso: { pitch: 0.84, sub: 0.4, vol: 0.15, lope: 0.5 },
+};
+
 export function createEngine() {
-  let nodes: {
-    a: OscillatorNode;
-    b: OscillatorNode;
-    f: BiquadFilterNode;
+  let n: {
+    saw: OscillatorNode;
+    twin: OscillatorNode;
+    sub: OscillatorNode;
+    harm: OscillatorNode;
+    beat: OscillatorNode;
+    hiss: AudioBufferSourceNode;
+    gSaw: GainNode;
+    gTwin: GainNode;
+    gSub: GainNode;
+    gHarm: GainNode;
+    gHiss: GainNode;
+    beatDepth: GainNode;
+    shape: WaveShaperNode;
+    hissBand: BiquadFilterNode;
+    lp: BiquadFilterNode;
+    peak: BiquadFilterNode;
     g: GainNode;
     p: StereoPannerNode;
   } | null = null;
+  let v: Voice = EXHAUSTS.serie!;
+  let lope = 0;
   const build = () => {
     const c = ctx!;
-    const a = c.createOscillator();
-    a.type = 'sawtooth';
-    const b = c.createOscillator();
-    b.type = 'square';
-    const f = c.createBiquadFilter();
-    f.type = 'lowpass';
-    f.Q.value = 3;
-    const g = c.createGain();
-    g.gain.value = 0;
+    const osc = (type: OscillatorType) => {
+      const o = c.createOscillator();
+      o.type = type;
+      o.start();
+      return o;
+    };
+    const gain = (x = 0) => {
+      const g = c.createGain();
+      g.gain.value = x;
+      return g;
+    };
+    const saw = osc('sawtooth'),
+      twin = osc('sawtooth'),
+      sub = osc('square'),
+      harm = osc('triangle'),
+      beat = osc('square');
+    const hiss = c.createBufferSource();
+    hiss.buffer = noiseBuf;
+    hiss.loop = true;
+    hiss.start();
+    const [gSaw, gTwin, gSub, gHarm, gHiss, beatDepth] = [
+      gain(),
+      gain(),
+      gain(),
+      gain(),
+      gain(),
+      gain(),
+    ];
+    const hissBand = c.createBiquadFilter();
+    hissBand.type = 'bandpass';
+    hissBand.Q.value = 1.2;
+    // il soffio va a colpi: un'onda quadra alla frequenza degli scoppi gli apre e chiude il volume
+    beat.connect(beatDepth).connect(gHiss.gain);
+    const mix = gain(1);
+    const shape = c.createWaveShaper();
+    shape.oversample = '2x';
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 1.5;
+    const peak = c.createBiquadFilter();
+    peak.type = 'peaking';
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 28;
+    const g = gain();
     const p = c.createStereoPanner();
-    a.connect(f);
-    b.connect(f);
-    f.connect(g).connect(p).connect(master);
-    a.start();
-    b.start();
-    nodes = { a, b, f, g, p };
+    saw.connect(gSaw).connect(mix);
+    twin.connect(gTwin).connect(mix);
+    sub.connect(gSub).connect(mix);
+    harm.connect(gHarm).connect(mix);
+    hiss.connect(hissBand).connect(gHiss).connect(mix);
+    mix.connect(shape).connect(lp).connect(peak).connect(hp).connect(g).connect(p).connect(master);
+    n = {
+      saw,
+      twin,
+      sub,
+      harm,
+      beat,
+      hiss,
+      gSaw,
+      gTwin,
+      gSub,
+      gHarm,
+      gHiss,
+      beatDepth,
+      shape,
+      hissBand,
+      lp,
+      peak,
+      g,
+      p,
+    };
+    apply();
   };
-  /**
-   * la voce della marmitta: di serie cupa; bucata ruvida e forte; sportiva più aperta e acuta; doppia più bassa e
-   * piena. Il motore grosso aggiunge un po' di basso. Le sportive fanno i botti quando si molla il gas su di giri.
-   */
-  let voice = { vol: 1, open: 1, low: 1, pops: 0 };
+  /** i valori fissi della voce sui nodi */
+  const apply = () => {
+    if (!n || !ctx) return;
+    const t = ctx.currentTime;
+    n.gSaw.gain.setTargetAtTime(v.saw * (v.twin ? 0.6 : 1), t, 0.1);
+    n.gTwin.gain.setTargetAtTime(v.twin ? v.saw * 0.6 : 0, t, 0.1);
+    n.gSub.gain.setTargetAtTime(v.sub * 0.8, t, 0.1);
+    n.gHarm.gain.setTargetAtTime(v.harm * 0.5, t, 0.1);
+    n.hissBand.frequency.setTargetAtTime(v.hissHz, t, 0.1);
+    n.shape.curve = curve(v.drive);
+    n.peak.frequency.setTargetAtTime(v.peak, t, 0.1);
+    n.peak.Q.setTargetAtTime(v.peakQ, t, 0.1);
+    n.peak.gain.setTargetAtTime(v.peakDb, t, 0.1);
+  };
   let lastGas = 0;
   let lastPop = 0;
+  let miss = 0;
+  /** i colpi in rilascio, uno stile per marmitta */
+  const pops = (t: number, k: number) => {
+    const d = n!.p;
+    const r = Math.random;
+    switch (v.pops) {
+      case 'crackle': // sportiva: tanti schiocchi secchi, acuti
+        for (let i = 0; i < 3 + Math.floor(r() * 5); i++) {
+          const at = t + i * (0.03 + r() * 0.07);
+          noise(d, at, 0.025, 2200 + r() * 1800, 1.5, 0.5 * k);
+          tone(d, at, 0.03, 260 + r() * 120, 90, 0.12 * k, 'square');
+        }
+        break;
+      case 'burble': // doppia: borbottio basso e rotondo
+        for (let i = 0; i < 4 + Math.floor(r() * 4); i++) {
+          const at = t + i * (0.08 + r() * 0.05);
+          tone(d, at, 0.07, 95 + r() * 30, 45, 0.28 * k, 'sawtooth');
+          noise(d, at, 0.06, 300, 1, 0.25 * k);
+        }
+        break;
+      case 'bang': // bucata: un botto solo, ogni tanto
+        if (r() < 0.5) {
+          noise(d, t, 0.12, 700, 0.8, 0.9 * k);
+          tone(d, t, 0.14, 150, 40, 0.35 * k, 'square');
+        }
+        break;
+      case 'pop': // motorino: scoppietti piccoli e nasali
+        for (let i = 0; i < 2 + Math.floor(r() * 3); i++)
+          noise(d, t + i * (0.05 + r() * 0.05), 0.03, 1600 + r() * 800, 2, 0.3 * k);
+        break;
+    }
+  };
   return {
     voice(exhaust: string, engine: string) {
-      voice = {
-        serie: { vol: 1, open: 1, low: 1, pops: 0 },
-        bucata: { vol: 1.5, open: 1.6, low: 1, pops: 0.4 },
-        sportiva: { vol: 1.3, open: 1.9, low: 1.08, pops: 1 },
-        doppia: { vol: 1.55, open: 1.5, low: 0.9, pops: 1 },
-        // il due tempi del motorino di Fred: acuto, ronzante, con qualche scoppio
-        motorino: { vol: 0.85, open: 2.6, low: 2.7, pops: 0.5 },
-      }[exhaust] ?? { vol: 1, open: 1, low: 1, pops: 0 };
-      if (engine === 'grosso') voice = { ...voice, low: voice.low * 0.88, vol: voice.vol * 1.1 };
+      const e = ENGINES[engine] ?? {};
+      const base = EXHAUSTS[exhaust] ?? EXHAUSTS.serie!;
+      v = {
+        ...base,
+        ...(e.wobble !== undefined ? { wobble: base.wobble * e.wobble } : {}),
+        ...(e.misfire !== undefined ? { misfire: e.misfire * base.misfire } : {}),
+        pitch: base.pitch * (e.pitch ?? 1),
+        harm: base.harm + (e.harm ?? 0),
+        sub: base.sub + (e.sub ?? 0),
+        vol: base.vol * (1 + (e.vol ?? 0)),
+      };
+      lope = e.lope ?? 0;
+      apply();
     },
     /** rpm 0–1; pos null = sei dentro tu; gas 0–1 (per i botti quando lo si molla) */
     set(on: boolean, rpm: number, pos: [number, number, number] | null, gas = 0) {
       if (!ctx) return;
-      if (!nodes) build();
-      const n = nodes!;
+      if (!n) build();
       const t = ctx.currentTime;
-      let vol = on ? (0.09 + rpm * 0.08) * voice.vol : 0;
+      let vol = on ? (0.07 + rpm * 0.07 + gas * 0.03) * v.vol : 0;
       if (pos) {
         const dx = pos[0] - listener.x,
           dz = pos[2] - listener.z;
         const dist = Math.hypot(dx, dz);
         vol *= Math.max(0, 1 - dist / 60) ** 2;
         const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
-        n.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.05);
-      } else n.p.pan.setTargetAtTime(0, t, 0.05);
-      const hz = (38 + rpm * 110) * voice.low + Math.sin(t * 13) * 2 * voice.open;
-      n.a.frequency.setTargetAtTime(hz, t, 0.05);
-      n.b.frequency.setTargetAtTime(hz * 0.503, t, 0.05);
-      n.f.frequency.setTargetAtTime((260 + rpm * 900) * voice.open, t, 0.05);
-      n.g.gain.setTargetAtTime(vol, t, 0.08);
-      // botti in rilascio: gas mollato di colpo con il motore su di giri
-      if (on && voice.pops > 0 && lastGas > 0.6 && gas < 0.2 && rpm > 0.45 && t - lastPop > 0.25) {
+        n!.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.05);
+      } else n!.p.pan.setTargetAtTime(0, t, 0.05);
+      // il minimo che zoppica (camme spinte): la nota e il volume ondeggiano piano, solo a pochi giri
+      const lump = lope * Math.max(0, 1 - rpm * 3) * Math.sin(t * 5.5) * Math.sin(t * 1.7);
+      const hz =
+        (36 + rpm * 115) * v.pitch +
+        Math.sin(t * 13) * 1.5 * v.wobble +
+        (Math.random() - 0.5) * v.wobble +
+        lump * 4;
+      // colpi persi: per un attimo il motore tace e la nota cade
+      if (on && v.misfire && miss <= t && Math.random() < v.misfire * (1 - rpm) * 0.25)
+        miss = t + 0.05;
+      const dip = miss > t ? 0.25 : 1;
+      n!.saw.frequency.setTargetAtTime(hz, t, 0.04);
+      n!.twin.frequency.setTargetAtTime(hz * (1 + v.twin), t, 0.04);
+      n!.sub.frequency.setTargetAtTime(hz * 0.5, t, 0.04);
+      n!.harm.frequency.setTargetAtTime(hz * 2.01, t, 0.04);
+      // gli scoppi: un quarto di giro di nota (quattro cilindri, due per giro)
+      n!.beat.frequency.setTargetAtTime(hz * 0.5, t, 0.04);
+      n!.gHiss.gain.setTargetAtTime(v.hiss * (1 - v.pulse) * (0.4 + rpm), t, 0.05);
+      n!.beatDepth.gain.setTargetAtTime(v.hiss * v.pulse * 0.5 * (0.4 + rpm), t, 0.05);
+      n!.lp.frequency.setTargetAtTime(v.lp + rpm * v.lpRpm + gas * v.lpRpm * 0.25, t, 0.05);
+      n!.g.gain.setTargetAtTime(vol * dip * (1 + lump * 0.25), t, miss > t ? 0.01 : 0.06);
+      // in rilascio: gas mollato di colpo con il motore su di giri
+      if (on && v.pops !== 'none' && lastGas > 0.6 && gas < 0.2 && rpm > 0.4 && t - lastPop > 0.3) {
         lastPop = t;
-        const k = vol / (0.17 * voice.vol);
-        for (let i = 0; i < 1 + Math.floor(Math.random() * 3 * voice.pops); i++)
-          tone(
-            n.p,
-            t + i * (0.07 + Math.random() * 0.06),
-            0.05,
-            120 + Math.random() * 60,
-            50,
-            0.2 * k,
-            'square',
-          );
+        pops(t, vol / (0.14 * v.vol));
       }
       lastGas = gas;
     },
     dispose() {
-      if (!nodes) return;
-      nodes.a.stop();
-      nodes.b.stop();
-      nodes.g.disconnect();
-      nodes = null;
+      if (!n) return;
+      for (const o of [n.saw, n.twin, n.sub, n.harm, n.beat, n.hiss]) o.stop();
+      n.g.disconnect();
+      n = null;
+    },
+  };
+}
+
+/**
+ * Le gomme: il rotolare sull'asfalto che sale con la velocità (un rombo sordo, con dentro il fruscio del vento) e lo
+ * stridio quando la macchina scivola di lato o inchioda con le ruote ferme. slip 0–1, speed in m/s.
+ */
+export function createTyres() {
+  let n: {
+    road: GainNode;
+    squeal: GainNode;
+    sq: OscillatorNode;
+    sqBand: BiquadFilterNode;
+    roadLp: BiquadFilterNode;
+    p: StereoPannerNode;
+    srcs: AudioScheduledSourceNode[];
+  } | null = null;
+  const build = () => {
+    const c = ctx!;
+    const src = () => {
+      const s = c.createBufferSource();
+      s.buffer = noiseBuf;
+      s.loop = true;
+      s.loopStart = Math.random();
+      s.start(0, Math.random() * 1.5);
+      return s;
+    };
+    const p = c.createStereoPanner();
+    p.connect(master);
+    // il rombo: rumore filtrato basso
+    const a = src();
+    const roadLp = c.createBiquadFilter();
+    roadLp.type = 'lowpass';
+    roadLp.frequency.value = 220;
+    const road = c.createGain();
+    road.gain.value = 0;
+    a.connect(roadLp).connect(road).connect(p);
+    // lo stridio: un fischio che trema, sopra un rumore a banda stretta
+    const b = src();
+    const sqBand = c.createBiquadFilter();
+    sqBand.type = 'bandpass';
+    sqBand.frequency.value = 1100;
+    sqBand.Q.value = 6;
+    const sq = c.createOscillator();
+    sq.type = 'triangle';
+    sq.frequency.value = 850;
+    const vib = c.createOscillator();
+    vib.frequency.value = 9;
+    const vibDepth = c.createGain();
+    vibDepth.gain.value = 35;
+    vib.connect(vibDepth).connect(sq.frequency);
+    const sqTone = c.createGain();
+    sqTone.gain.value = 0.35;
+    const squeal = c.createGain();
+    squeal.gain.value = 0;
+    b.connect(sqBand).connect(squeal);
+    sq.connect(sqTone).connect(squeal);
+    squeal.connect(p);
+    sq.start();
+    vib.start();
+    n = { road, squeal, sq, sqBand, roadLp, p, srcs: [a, b, sq, vib] };
+  };
+  return {
+    /** pos null = sei dentro tu (si sente più ovattato) */
+    set(slip: number, speed: number, pos: [number, number, number] | null) {
+      if (!ctx) return;
+      if (!n) build();
+      const t = ctx.currentTime;
+      let k = 1;
+      if (pos) {
+        const dx = pos[0] - listener.x,
+          dz = pos[2] - listener.z;
+        const dist = Math.hypot(dx, dz);
+        k = Math.max(0, 1 - dist / 70) ** 2;
+        const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
+        n!.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, right / Math.max(dist, 1))), t, 0.05);
+      } else n!.p.pan.setTargetAtTime(0, t, 0.05);
+      const v = Math.min(1, Math.abs(speed) / 25);
+      n!.road.gain.setTargetAtTime(v * v * 0.22 * k * (pos ? 1 : 0.8), t, 0.1);
+      n!.roadLp.frequency.setTargetAtTime(160 + v * 700, t, 0.1);
+      const s = Math.max(0, Math.min(1, slip)) * Math.min(1, Math.abs(speed) / 3);
+      n!.squeal.gain.setTargetAtTime(s * 0.16 * k, t, s > 0.05 ? 0.03 : 0.12);
+      n!.sq.frequency.setTargetAtTime(760 + s * 260 + v * 120, t, 0.05);
+      n!.sqBand.frequency.setTargetAtTime(1000 + s * 600, t, 0.05);
+    },
+    dispose() {
+      if (!n) return;
+      for (const s of n.srcs) s.stop();
+      n.p.disconnect();
+      n = null;
     },
   };
 }

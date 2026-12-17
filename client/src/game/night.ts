@@ -240,7 +240,10 @@ export function createNight(d: NightDeps) {
             net.send({ t: 'outfit', outfit: o });
             view.restyle(o);
           },
-          buy: (id) => net.send({ t: 'gear', buy: id }),
+          buy: (id) => {
+            sfx.markPurchase();
+            net.send({ t: 'gear', buy: id });
+          },
           equip: (tools) => net.send({ t: 'equip', tools }),
           arm: (weapon) => net.send({ t: 'arm', weapon }),
           room: (from, dir, max) => d.phys.ray(from, dir, max, player.collider),
@@ -283,6 +286,7 @@ export function createNight(d: NightDeps) {
               yaw: player.yaw,
               carry: grab.held?.kind ?? null,
             });
+            sfx.markPurchase();
             net.send({ t: 'grocery', buy: id });
           },
         },
@@ -313,6 +317,7 @@ export function createNight(d: NightDeps) {
               yaw: player.yaw,
               carry: grab.held?.kind ?? null,
             });
+            sfx.markPurchase();
             net.send({ t: 'gear', buy: id });
           },
         },
@@ -344,6 +349,7 @@ export function createNight(d: NightDeps) {
               yaw: player.yaw,
               carry: grab.held?.kind ?? null,
             });
+            sfx.markPurchase();
             net.send({ t: 'gear', buy: id });
           },
         },
@@ -3012,7 +3018,8 @@ export function createNight(d: NightDeps) {
       lastFeet.copy(f);
       if (walked > 0.75) {
         walked = 0;
-        if (!player.riding && !player.crouching) sfx.step(city.inBuilding(f.x, f.z));
+        if (!player.riding && !player.crouching)
+          sfx.step(city.inBuilding(f.x, f.z), undefined, player.running);
       }
       updateMap(dt, t);
       // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
@@ -3112,6 +3119,7 @@ export function createNight(d: NightDeps) {
           ? ''
           : [promptText(), hint].filter(Boolean).join('<br>');
 
+      sfx.money(net.lobby.gang.money);
       osd.innerHTML = isDay
         ? `<span>${L('CASSA', 'CASH')}</span> ${net.lobby.gang.money} L`
         : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;

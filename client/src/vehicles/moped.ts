@@ -298,7 +298,7 @@ export function createMoped(
     const slip = Math.atan2(Math.abs(vy), Math.abs(vx));
     if (onThrow && !airborne && Math.hypot(vx, vy) > P.lowsideSpeed && slip > P.lowsideSlip) {
       const wv = f.clone().multiplyScalar(vx).addScaledVector(lf, vy);
-      sfx.crash([pos.x, pos.y + 0.3, pos.z], Math.min(1, wv.length() / 15));
+      sfx.carCrash([pos.x, pos.y + 0.3, pos.z], Math.min(1, wv.length() / 15) * 0.7);
       crashes++;
       crashOut(onThrow, wv.multiplyScalar(0.9).setY(1.2));
       return;
@@ -306,7 +306,7 @@ export function createMoped(
     if (hitAhead(move)) {
       // contro un muro: piano rimbalza, forte Fred va giù
       const v = Math.hypot(vx, vy);
-      sfx.crash([pos.x, pos.y + 0.5, pos.z], Math.min(1, v / 15));
+      sfx.carCrash([pos.x, pos.y + 0.5, pos.z], Math.min(1, v / 15) * 0.7);
       crashes++;
       if (v > P.throwSpeed && onThrow) {
         // forte: Fred va giù e rotola, il motorino rimbalza indietro e cade di lato strisciando
