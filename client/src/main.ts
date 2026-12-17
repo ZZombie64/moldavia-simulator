@@ -565,6 +565,18 @@ async function main() {
     );
     car.renderMirrors(renderer, scene);
     vhs.render(scene, camera, t, game?.overlay);
+    countFrame(now);
+  };
+  // il contatore dei fotogrammi nella sovrimpressione della videocamera, aggiornato due volte al secondo
+  const fpsBox = document.getElementById('fps')!;
+  let fpsFrames = 0,
+    fpsFrom = 0;
+  const countFrame = (at: number) => {
+    fpsFrames++;
+    if (at - fpsFrom < 500) return;
+    if (fpsFrom) fpsBox.textContent = `${Math.round((fpsFrames * 1000) / (at - fpsFrom))} FPS`;
+    fpsFrames = 0;
+    fpsFrom = at;
   };
   renderer.setAnimationLoop(frame);
 

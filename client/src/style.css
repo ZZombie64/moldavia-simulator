@@ -33,6 +33,11 @@ body {
   color: #ff3b30;
   animation: blink 1s steps(2) infinite;
 }
+/* il contatore dei fotogrammi al secondo, sotto REC (main.ts) */
+#fps {
+  top: 58px;
+  left: 34px;
+}
 #sp {
   top: 26px;
   right: 34px;
@@ -46,9 +51,13 @@ body {
   display: none;
 }
 .playing #rec,
+.playing #fps,
 .playing #clock {
   font-size: 20px;
   opacity: 0.8;
+}
+.playing #fps {
+  top: 52px;
 }
 @keyframes blink {
   50% {
