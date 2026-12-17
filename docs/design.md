@@ -542,26 +542,14 @@ cuscino ricamato del regalo; persone nuove: padre, madre, figlio grande, sposi, 
 - **Vestiti bene:** il controllo si fa coi vestiti che uno porta (`outfit`), deciso sul server.
 - **La festa:** una per notte, decisa dal seme della notte, uguale per tutti.
 
-## Navi, la città sull'acqua [proposta di Davide, 17 dicembre; bocciata da Phil, 17 dicembre]
+## Navi, la città dei turni [proposta di Davide, 17 dicembre; il ponte e il porto: deciso da Phil]
 
-> **Bocciata da Phil (17 dicembre): Navi è solo il nome della città, non una città fatta di navi.** Navi è una
-> cittadina moldava inventata, sulla terraferma, di là dal fiume. Resta deciso **il ponte** (sotto, «Il ponte»: sempre
-> alzato, si abbassa le notti in cui la banda paga lo Zio Tolea); tutto il resto di questa sezione (navi ormeggiate,
-> passerelle, dondolio, cabine come case) non vale più. Il design della città va rifatto (lavoro 19 di Davide,
-> `docs/mappa/davide.md`).
->
-> **Il porto [deciso da Phil, 17 dicembre]:** Navi ha **un porto sul fiume con navi rapinabili**, ormeggiate al molo:
-> si sale a bordo e si rapinano come un colpo a parte della città. Per il porto servono i modelli delle navi e della
-> roba di bordo che fred ha già fatto (`catalog/citta/navi.ts`). Le idee di bordo qui sotto (cabine, stive, il
-> capitano, chi fa la guardia) si possono riprendere per le navi del porto; la città intorno resta sulla terraferma.
+> Rifatto il 17 dicembre: il primo design («la città sull'acqua», fatta di navi) l'ha bocciato Phil. Navi è solo il
+> **nome**: una cittadina moldava inventata, sulla terraferma, di là dal fiume largo che chiude la mappa a est.
 
-Una cittadina moldava **inventata**, a est di Chișinău, di là dal fiume largo che chiude la mappa. Prima del '91 era il
-porto fluviale dove si mettevano in disarmo le navi della flotta del fiume. Poi le navi sono rimaste lì, ormeggiate una
-accanto all'altra, e la gente ci è andata ad abitare. Oggi **Navi è fatta di navi**: chiatte, battelli passeggeri,
-rimorchiatori e una vecchia nave da crociera fluviale, legate fra loro con funi e passerelle, una città che galleggia.
-Sulla riva solo la strada del molo, i magazzini e la torre del capitano del porto.
-
-Non è un altro quartiere di blocchi: **ci si muove sull'acqua**, e cambia tutto.
+Navi è cresciuta attorno a **una fabbrica sola**: il grande **combinat del vino e del cognac** sul fiume, con le cisterne,
+le ciminiere, il binario e il porto dove si caricavano le botti. Dopo il '91 la fabbrica non si è mai fermata: va
+**giorno e notte, a tre turni**, e la città vive al ritmo della sua sirena. Mezza Navi lavora di notte.
 
 ### Il ponte [deciso da Phil, 17 dicembre; i numeri: proposta]
 
@@ -576,74 +564,107 @@ Navi si raggiunge solo da **un ponte levatoio**, sempre alzato. Lo abbassa il gu
   - **restare nascosti**: la notte finisce come per chi è arrestato, ma senza cauzione: torna in garage a mani vuote.
 - **La macchina rimasta di là** la riporta lo Zio Tolea il giorno dopo, per 200 lei. Senza, il giorno si gira a piedi.
 
-### Cosa la rende diversa
+### L'idea forte: i turni
 
-- **Le passerelle:** fra una nave e l'altra ci sono passerelle di legno e lamiera. Di notte gli abitanti ne **tirano
-  su alcune** (quali, lo decide il seme della notte, uguale per tutti): il percorso cambia ogni volta. Una passerella
-  alzata si abbassa con l'argano (rumore, una decina di secondi) o si salta, se la nave accanto è abbastanza vicina:
-  chi salta con roba pesante in mano può cadere in acqua.
-- **L'acqua:** quello che cade in acqua **affonda** e si perde (tranne la roba di legno e i tappeti, che galleggiano e
-  si possono ripescare col mezzo marinaio). Chi cade nuota piano, lascia andare la roba che ha in mano, e risale solo
-  dalle scalette o dalle reti.
-- **Le navi dondolano:** sui ponti di lamiera i passi fanno più rumore (corsa ×1,5), la roba posata scivola piano col
-  rollio, e le cabine sotto coperta sono basse e strette (il Forte cammina chinato).
-- **La sirena al posto del telefono:** a Navi nessuno chiama la milizia. Chi si sveglia corre alla **sirena** della sua
-  nave: suona per tutto il porto, si svegliano le navi vicine e parte **la guardia del porto**, gli uomini del
-  capitano, con la lancia a motore e il faro. Più svelti della milizia, ma restano sull'acqua e sul molo.
-- **Il faro della torre:** dalla torre del capitano un faro gira sul porto tutta la notte. Il suo fascio si vede ed è un
-  cono di vista grande: chi è preso nella luce viene visto da tutto il porto.
+Nel nostro quartiere di notte dormono tutti. **A Navi no: di notte metà delle case sono vuote, e le strade si
+riempiono e si svuotano col turno.**
+
+- **La sirena del cambio turno** suona tre volte a notte: alle **22**, alle **2** e alle **6** (ma all'alba si è già via,
+  col ponte che si rialza). Dieci minuti prima e venti dopo ogni sirena **le strade sono piene di operai** che vanno o
+  tornano a piedi, in bicicletta, sul pullmino della fabbrica: tanti occhi, tutti svegli. Fra una sirena e l'altra le
+  strade sono vuote come da noi.
+- **Ogni casa ha il suo turno** (deterministico, dalla casa e dalla notte, come `rollApartment`): chi fa la notte
+  esce alle 22 e torna alle 6, chi fa il pomeriggio torna alle 22, chi fa il mattino si sveglia alle 5. Dalla strada
+  si capisce **guardando**: la finestra accesa, la bicicletta sotto casa che c'è o non c'è, la tuta stesa ad asciugare.
+- **La casa vuota non è al sicuro per sempre:** chi è al lavoro **torna**. Un colpo in una casa del turno di notte va
+  finito prima delle 6; quello in una casa del pomeriggio va fatto **dopo le 22 e prima che chi è rientrato si
+  addormenti**, o mentre dorme. Il gioco diventa **leggere gli orari**: quali case sono vuote adesso, e per quanto.
+- **La soffiata di Navi** non è «dove c'è roba» ma **«chi fa la notte questa settimana»**: lo Zio Tolea la vende
+  insieme al ponte (100 lei in più): segna sulla mappa di carta tre case vuote fino alle 6.
+- **Le mogli sveglie:** chi ha il marito al turno di notte spesso è sveglia anche lei (la luce in cucina, la radio): la
+  casa è mezza vuota, non vuota.
+
+### Com'è fatta
+
+Una cittadina di **case basse a due piani** e qualche **blocco di quattro piani per gli operai**, attorno alla piazza
+col municipio e il monumento all'operaio, il **mercato coperto**, la **mensa** e il **circolo** della fabbrica (che di
+notte resta aperto per chi smonta). A est la **fabbrica**, recintata, con la portineria; a nord il **porto** sul fiume.
+Le strade sono larghe e dritte, con i lampioni che si spengono a mezzanotte, tranne la **strada della fabbrica**,
+illuminata tutta la notte, che il turno percorre a piedi.
 
 ### Chi ci abita
 
-Famiglie di barcaioli e pescatori, i vecchi marinai che non sono mai scesi a terra, i contrabbandieri che portano roba
-su e giù per il fiume. Dormono nelle cabine; sui ponti di notte c'è sempre qualcuno che pesca, fuma o guarda il fiume.
-Cani sulle chiatte, gatti dappertutto.
+Operai della fabbrica e le loro famiglie, gli autisti dei camion delle botti, i guardiani notturni della fabbrica (con
+il cane), il **capo turno** che gira in motorino a controllare chi è in ritardo, le vecchie al mercato coperto
+all'alba. La milizia di Navi è **una sola volante** con due agenti, ma la fabbrica ha i suoi **guardiani** e un
+telefono diretto con loro: dentro il recinto rispondono in un minuto.
 
 ### Cosa si ruba
 
-- **Roba di nave:** ottoni (oblò, la campana di bordo, la bussola, il timone), il rame dei motori, i salvagenti.
-- **Il contrabbando:** casse di sigarette e di vodka nelle stive delle chiatte, sotto i teloni.
-- **Il pesce buono:** i vasetti di **caviale** e lo storione affumicato, nascosti nelle celle frigorifere; valgono
-  tantissimo e lo Zio Tolea li vuole.
-- **Roba grossa:** i **motori fuoribordo** (solo con la macchina), le reti, le ancore.
-- **La cassaforte del capitano** nella torre: il colpo grosso di Navi, con la guardia e i cani.
+- **Nelle case:** quello che si ruba da noi, più la roba che gli operai portano via dalla fabbrica: **bottiglie di
+  cognac** senza etichetta, **damigiane di vino** in cantina, **taniche di alcol** sotto il letto, attrezzi della
+  fabbrica.
+- **La paga:** la notte della **paga** (una a settimana, la decide il seme) le buste sono in casa, nel cassetto: le case
+  valgono il doppio, ma il circolo è pieno fino a tardi e più gente è sveglia.
+- **La fabbrica**, il colpo grosso: entrare nel recinto, evitare i guardiani e il cambio turno, e portare via le **botti
+  di cognac invecchiato** (solo con la macchina, dal cancello del binario) o le **casse di bottiglie pronte** dal
+  magazzino. Dentro, mentre il turno lavora, il rumore delle macchine copre i passi.
+- **Il porto** [deciso da Phil]: le navi ormeggiate al molo, sotto.
+
+### Il porto e le navi [deciso da Phil, 17 dicembre; come si giocano: proposta]
+
+Al molo della fabbrica sono ormeggiate due o tre navi (dai modelli di fred, `catalog/citta/navi.ts`: `chiatta`,
+`rimorchiatore`, `battello`, `nave-crociera`, `pontone`), un colpo a parte della città.
+
+- **Si sale** dalla `scaletta-bordo`, dalla `passerella` (giù solo quando la nave carica) o dalla `rete-bordo` sul
+  fianco; chi cade in acqua (`acqua-fiume`) nuota piano, lascia andare la roba che ha in mano e risale dalle scalette.
+- **A bordo:** le cabine (basse e strette, il Forte cammina chinato), la stiva, il ponte di comando. Sui ponti di
+  lamiera i passi fanno più rumore. Di guardia c'è sempre **un marinaio** (`vecchio-marinaio`), sveglio, che fuma a
+  poppa; quando vede qualcuno suona la `sirena` di bordo, e arriva la `lancia-guardia` della guardia del porto
+  (`guardia-porto`).
+- **Cosa si ruba:** in stiva le casse del contrabbando sotto il `telone-contrabbando` (`cassa-sigarette`,
+  `cassa-vodka`), in cambusa `caviale` e `storione`, sul ponte `campana-bordo`, `bussola`, `timone`, `oblo`; il
+  `motore-fuoribordo` della lancia, solo con la macchina.
+- **La torre del capitano** (`torre-capitano`, `capitano-porto`) col faro e la cassaforte del porto: il colpo più
+  difficile di Navi.
+- **Il cambio turno vale anche qui:** alle 2 la nave cambia guardia, e per cinque minuti a bordo sono in due.
 
 ### Pianta di massima
 
 ```
-            N
-   fiume    |
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  ~~ [battello] [chiatta][chiatta] [rimorchiatore]     ~~
-  ~~      \\ passerelle //        \\                   ~~
-  ~~ [nave da crociera]===[chiatta del mercato]==[pontone]~
-  ~~      //        \\         //       \\             ~~
-  ~~ [chiatte del contrabbando]   [cantiere col bacino] ~~
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  molo: magazzini, torre del capitano (faro), il pontile delle barche
-  ======= PONTE LEVATOIO =======  verso Chișinău (ovest)
+                 N
+     ~~~~~~~~~~~~ fiume ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+       [nave] [nave]   [nave]      torre del capitano
+     ===== molo ===== magazzini del molo =====
+        |  case basse     |  blocchi operai  | FABBRICA
+  ponte |  (turni)        |  (turni)         | cisterne,
+  ======|    PIAZZA, municipio, mercato,     | magazzino,
+ verso  |    mensa, circolo                  | portineria,
+Chișinău|  case basse     | strada della fabbrica (illuminata)
+  (ovest)  orti e villette | ---- binario ---- cancello del binario
 ```
 
-Circa 300 per 150 metri d'acqua, una ventina di navi abitabili (una decina aperte per notte, come i palazzi), il molo
-lungo tutto il lato sud, il ponte all'angolo ovest.
+Circa 400 per 300 metri: una quarantina di case basse (una quindicina aperte per notte), sei blocchi operai, la piazza,
+la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il ponte all'angolo ovest.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
-Ponte levatoio con la garitta del guardiano; chiatta, battello passeggeri, rimorchiatore, nave da crociera fluviale,
-pontone (scafi arrugginiti, ponti di lamiera, cabine dentro); passerelle (giù e alzata) con l'argano; scalette e reti a
-bordo; torre del capitano del porto col faro; magazzini del molo; lancia a motore della guardia; barca a remi e barca a
-motore da rubare; sirena di bordo; oblò, campana, bussola, timone; casse di sigarette e di vodka sotto i teloni;
-vasetti di caviale e storione affumicato; motore fuoribordo; acqua del fiume; persone nuove: barcaioli, pescatori,
-vecchi marinai, il capitano del porto, le guardie del porto, il guardiano del ponte.
+Case basse a due piani di Navi (diverse dalle villette: intonaco giallo e celeste, tetto di lamiera); blocco operai a
+quattro piani; piazza col municipio e il monumento all'operaio; mercato coperto; mensa e circolo; la fabbrica: recinto,
+portineria, cisterne, ciminiere, capannone, binario col vagone cisterna, cancello del binario; botti di cognac, casse di
+bottiglie, bottiglie senza etichetta, taniche di alcol; la sirena della fabbrica; il pullmino della fabbrica; biciclette
+degli operai; tute stese; persone nuove: operai in tuta, la moglie sveglia in vestaglia, il capo turno col motorino,
+i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
 
 ### Per il codice (prima di farlo)
 
-- **Le navi** sono «palazzi» che galleggiano: le cabine sono case (piante nuove, basse), il ponte è un cortile.
-  L'acqua è un piano con la fisica dell'acqua (chi ci cade nuota, la roba affonda), da fare una volta sola.
-- **Il dondolio** si fa muovendo piano le navi intere: la fisica dei corpi e della roba a bordo deve seguirlo.
-- **Il ponte, la sirena, le passerelle alzate** li decide il server, uguali per tutti.
-- **Una mappa sola, più grande:** Navi è un pezzo nuovo di `pianta.json` oltre il bordo est, con la strada che porta al
-  ponte; il tier e il resto della «Mappa: Chișinău a tier» non cambiano.
+- **I turni:** ogni casa ha un turno (`rollApartment` o uguale, deterministico), e chi c'è in casa dipende dall'ora
+  della notte, che il server già conosce. Gli abitanti escono e rientrano alla porta all'ora del turno.
+- **La folla del cambio turno:** i passanti di oggi (`npc/`) vanno con l'orologio del server, uguali per tutti: qui
+  diventano molti di più per mezz'ora attorno a ogni sirena, sulla strada della fabbrica e attorno al porto.
+- **Il ponte** e il pagamento allo Zio Tolea: deciso dal server.
+- **Una mappa sola, più grande:** Navi è un pezzo nuovo di `pianta.json` oltre il fiume a est, legato al quartiere
+  dal ponte; il tier e la «Mappa: Chișinău a tier» non cambiano.
 
 ## Meccaniche
 

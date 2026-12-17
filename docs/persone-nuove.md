@@ -199,6 +199,18 @@ mattoni dove è caduto), `testata`, `tetto` (lamiera, sporge 1,6 m sopra il ball
 
 ## Da fare
 
+- [ ] **Navi, la città dei turni: modelli [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
+      «Navi, la città dei turni»; le navi del porto ci sono già). In Blender come gli altri:
+  - **la città:** case basse a due piani di Navi (intonaco giallo e celeste, tetto di lamiera, diverse dalle villette),
+    il blocco operai a quattro piani, la piazza col municipio e il monumento all'operaio, il mercato coperto, la mensa
+    e il circolo della fabbrica;
+  - **la fabbrica del vino e del cognac:** recinto e portineria, cisterne, ciminiere, capannone, binario col vagone
+    cisterna, cancello del binario, la sirena del cambio turno;
+  - **la roba:** botti di cognac, casse di bottiglie, bottiglie senza etichetta, taniche di alcol, le buste della paga;
+  - **per strada:** il pullmino della fabbrica, le biciclette degli operai, le tute stese ad asciugare;
+  - **persone nuove** (`blender/persona/`): operai in tuta, la moglie sveglia in vestaglia, il capo turno col
+    motorino, i guardiani della fabbrica col cane.
+
 - [x] **Navi, la città sull'acqua: modelli [chiesto da Davide, 17 dicembre]** (fatto, ramo `navi-modelli`: le navi
       in `blender/navi/navi.py`, il molo e le barche in `molo.py`, la roba in `roba.py`, le persone in
       `blender/persona/gente_navi.py`; nel catalogo `client/src/assets/catalog/citta/navi.ts`, ids e varianti in
