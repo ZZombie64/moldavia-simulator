@@ -9,6 +9,7 @@ import { OPEN_GARAGE } from '../garage/open';
 import { POINTS, SPAWNS, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildSmall } from './small';
+import { buildVilla, type VillaInfo } from '../apartments/villa';
 import { buildMarket } from './market';
 import { buildStreetFurniture } from './arredo';
 import { buildClothesShop } from './clothesShop';
@@ -42,6 +43,8 @@ export interface City {
   group: THREE.Group;
   lights: PointLight[];
   apartments: ApartmentInfo[];
+  /** le villette (le casette aperte, sempre): finestrella, botola, televisore, cane */
+  villas: VillaInfo[];
   /** punti di partenza dentro la base, uno per giocatore */
   spawns: THREE.Vector3[];
   /** direzione iniziale: verso la porta della base */
@@ -133,6 +136,7 @@ export function buildCity(seed: number, phys: Physics): City {
     heightAt,
   };
   const apartments: ApartmentInfo[] = [];
+  const villas: VillaInfo[] = [];
   // il prato non si gonfia come i muri: bucherebbe i pavimenti del piano terra
   buildTerrain(ctx, inner.clay, heightAt, buildings);
   buildStreets(ctx);
@@ -173,6 +177,8 @@ export function buildCity(seed: number, phys: Physics): City {
       shopDoors.push(m.door);
       return;
     }
+    // le casette sono le villette: aperte, con la famiglia dentro (world/apartments/villa.ts)
+    if (b.small === 'casetta') return buildVilla(ctx, inner, b, apartments, villas);
     if (b.small) return buildSmall(ctx, b, rnd);
     if (b.open === undefined && b.yaw) {
       // girato: si costruisce dritto e centrato in zero, e il contesto lo mette al suo posto
@@ -347,6 +353,7 @@ export function buildCity(seed: number, phys: Physics): City {
     group,
     lights: ctx.lights,
     apartments,
+    villas,
     spawns: SPAWNS.map(([x, z]) => toWorld(x, 0, z)),
     spawnYaw: Math.PI,
     focus: new THREE.Vector3(start.x - 15, 6, start.z + start.d / 2),
@@ -369,7 +376,11 @@ export function buildCity(seed: number, phys: Physics): City {
     setClock: (now) => {
       clock = now;
     },
-    isOpen: (bi) => !!planBuildings.find((p) => p.bi === bi)?.open,
+    // le villette sono sempre aperte
+    isOpen: (bi) => {
+      const p = planBuildings.find((q) => q.bi === bi);
+      return !!p?.open || p?.small === 'casetta';
+    },
     darkLights,
     baseDoor: {
       out: new THREE.Vector3(start.x + start.base!.door, 0, start.z + start.d / 2 + 1.6),

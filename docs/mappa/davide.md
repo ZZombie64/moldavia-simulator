@@ -52,6 +52,11 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       uguale), così tutti vedono la stessa cosa.
     - Attenzione: `client/src/world/city/` è della mappa. Se per aprire le casette serve cambiare lì (pianta, porte,
       cortili), sentilo con Phil.
+    - **Fatto il 17 dicembre** (ramo `villette-cantina`): il colpo della cantina. Le casette sono aperte e arredate
+      coi modelli di fred (`world/apartments/villa.ts`), con la famiglia che si sveglia a catena, la finestrella, la
+      botola, la stufa, il televisore e il cane (`game/villas.ts`). In `world/city/` solo due righe: `city.ts`
+      chiama `buildVilla` per le casette e `terrain.ts` scava la terra sotto la casa per la cantina. Restano la festa
+      (`villette-festa`) e il cortile con la macchina (`villette-cortile`).
 
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 

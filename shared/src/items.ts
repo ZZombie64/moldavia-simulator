@@ -529,8 +529,9 @@ export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
 export type LockLevel = 0 | 1 | 2;
 
 /** chi abita l'appartamento: la nonna urla e fa chiamare la milizia, il nonno ti viene addosso con la
- * scopa, l'ubriaco dorme pesante sul divano */
-export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco';
+ * scopa, l'ubriaco dorme pesante sul divano. Padre e madre stanno solo nelle villette (la famiglia): il padre
+ * ti viene addosso come il nonno, la madre corre al telefono come la nonna */
+export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco' | 'padre' | 'madre';
 /** trappole fatte in casa contro i ladri */
 export type TrapKind =
   | 'bottiglie'
@@ -568,7 +569,14 @@ const MILD_TRAPS: TrapKind[] = TRAP_KINDS.filter((k) => k !== 'mina' && k !== 't
 export const REUSABLE_TRAPS: readonly TrapKind[] = ['parquet', 'vetri'];
 
 /** quanto è facile svegliarlo (rumore per unità di sonno) */
-export const RESIDENT_SENSE: Record<ResidentKind, number> = { nonna: 1, nonno: 0.8, ubriaco: 0.3 };
+export const RESIDENT_SENSE: Record<ResidentKind, number> = {
+  nonna: 1,
+  nonno: 0.8,
+  ubriaco: 0.3,
+  // il padre lavora in fabbrica e dorme sodo; la madre ha il sonno leggero dei bambini piccoli [proposta]
+  padre: 0.6,
+  madre: 1.1,
+};
 
 /**
  * Posti chiusi dentro gli appartamenti: la roba lì dentro si prende solo con l'attrezzo giusto o
@@ -615,6 +623,8 @@ export const DRAWER_FURNITURE = [
   'congelatore',
   'banco-sgabuzzino',
   'base-cucina',
+  // le villette: i soldi nascosti nel cassetto della cenere della stufa (blender/villette/casa.py)
+  'stufa-mattoni',
 ] as const;
 export type DrawerFurniture = (typeof DRAWER_FURNITURE)[number];
 /** roba piccola da cassetto [proposta] */
@@ -670,6 +680,18 @@ export interface ApartmentRoll {
   armed: 'pistolaVecchia' | 'fucileCaccia' | null;
   /** un tipo può comparire più volte: ognuna si chiama col suo numero in questa lista (trapKey) */
   traps: TrapKind[];
+  /**
+   * le villette: la famiglia, persona per persona (la prima è anche `resident`). `slot` è il posto fisso in casa
+   * (0 padre, 1 madre, 2 nonno, 3 nonna) e dà la chiave della persona (residentKey). Negli appartamenti non c'è
+   */
+  family?: FamilyMember[];
+}
+
+export interface FamilyMember {
+  kind: ResidentKind;
+  slot: number;
+  bed: 'letto' | 'divano';
+  awake: boolean;
 }
 
 /** Id stabile di un appartamento: palazzo-piano-lato. */
@@ -678,6 +700,56 @@ export const apartmentId = (building: number, floor: number, side: number) =>
 
 /** L'indice del palazzo scritto nell'id di un appartamento. */
 export const buildingOf = (apt: string) => Number(/^a(\d+)-/.exec(apt)?.[1] ?? -1);
+
+/**
+ * Le villette (docs/design.md, «Le villette») sono case intere: il loro id è come quello di un appartamento al
+ * piano terra, ma con V al posto del lato («a57-0-V»).
+ */
+export const villaId = (building: number) => `a${building}-0-V`;
+export const isVilla = (apt: string) => apt.endsWith('-V');
+/** id di un appartamento o di una villetta */
+export const APT_ID = /^a\d+-\d+-[LRV]$/;
+/**
+ * Chi abita una casa si chiama con la chiave della casa; nelle villette la famiglia è di più persone: la prima
+ * (il padre, slot 0) ha la chiave della casa, le altre «a57-0-V~2» (lo slot dopo la tilde)
+ */
+export const RESIDENT_KEY = /^a\d+-\d+-[LRV](?:~[1-3])?$/;
+export const residentKey = (apt: string, slot: number) => (slot ? `${apt}~${slot}` : apt);
+/** la casa di una chiave di abitante */
+export const aptOfKey = (key: string) => key.split('~')[0]!;
+const slotOfKey = (key: string) => Number(key.split('~')[1] ?? 0);
+/** Chi è la persona di una chiave, stanotte: null se in quella casa non c'è. */
+export function residentRoll(citySeed: number, key: string) {
+  const roll = rollApartment(citySeed, aptOfKey(key));
+  const slot = slotOfKey(key);
+  if (!roll.family)
+    return !slot && roll.resident
+      ? { kind: roll.resident, awake: roll.awake, armed: roll.armed }
+      : null;
+  const m = roll.family.find((f) => f.slot === slot);
+  // l'arma ce l'ha solo il padre (chi ha la chiave della casa)
+  return m ? { kind: m.kind, awake: m.awake, armed: slot ? null : roll.armed } : null;
+}
+/** Le chiavi di chi abita una casa stanotte (una sola negli appartamenti, la famiglia nelle villette). */
+export function residentKeys(citySeed: number, apt: string) {
+  const roll = rollApartment(citySeed, apt);
+  if (roll.family) return roll.family.map((f) => residentKey(apt, f.slot));
+  return roll.resident ? [apt] : [];
+}
+
+/** la famiglia di una villetta: padre e madre sempre, i nonni quasi sempre [proposta] */
+function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
+  const rf = mulberry32(hashSeed(citySeed, `${aptId}/famiglia`));
+  const out: FamilyMember[] = [
+    { kind: 'padre', slot: 0, bed: 'letto', awake: false },
+    // la madre a volte è in piedi col bambino che non dorme
+    { kind: 'madre', slot: 1, bed: 'letto', awake: rf() < 0.2 },
+  ];
+  // il nonno russa sul divano davanti al televisore acceso, la nonna dorme nella stanza della stufa
+  if (rf() < 0.8) out.push({ kind: 'nonno', slot: 2, bed: 'divano', awake: false });
+  if (rf() < 0.8) out.push({ kind: 'nonna', slot: 3, bed: 'letto', awake: false });
+  return out;
+}
 
 const MAX_ITEMS = 7;
 /**
@@ -797,6 +869,26 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
     (1 + fearOf(citySeed) * ARMED_PER_FEAR);
   const armed = resident && ra() < odds ? (ra() < 0.6 ? 'pistolaVecchia' : 'fucileCaccia') : null;
   if (armed) items.push({ id: `${aptId}:${items.length}`, kind: armed, spot: 0, carried: true });
+  if (isVilla(aptId)) {
+    // la villetta: c'è sempre la famiglia (deciso da Phil); l'arma, se c'è, ce l'ha il padre
+    const family = rollFamily(citySeed, aptId);
+    const head = family[0]!;
+    const gun = armed ?? (ra() < odds ? (ra() < 0.3 ? 'pistolaVecchia' : 'fucileCaccia') : null);
+    if (gun && !armed)
+      items.push({ id: `${aptId}:${items.length}`, kind: gun, spot: 0, carried: true });
+    return {
+      lock,
+      items,
+      secrets,
+      rich,
+      resident: head.kind,
+      bed: head.bed,
+      awake: head.awake,
+      armed: gun,
+      traps,
+      family,
+    };
+  }
   return {
     lock,
     items,
@@ -813,7 +905,7 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
 /** Ritrova un oggetto dal suo id ("aptId:n"), o null se l'id non esiste. */
 export function itemOf(citySeed: number, itemId: string) {
   const [apt, n] = itemId.split(':');
-  if (!apt || n === undefined || !/^a\d+-\d+-[LR]$/.test(apt)) return null;
+  if (!apt || n === undefined || !APT_ID.test(apt)) return null;
   return rollApartment(citySeed, apt).items[Number(n)] ?? null;
 }
 export const itemKindOf = (citySeed: number, itemId: string): ItemKind | null =>

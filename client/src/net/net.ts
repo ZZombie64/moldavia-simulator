@@ -116,9 +116,14 @@ export function connect(session: Session): Promise<Net> {
         case 'elevator':
           net.elevator = { state: msg.elevator, at: performance.now() / 1000 };
           break;
-        case 'door':
-          if (!net.world.openDoors.includes(msg.door)) net.world.openDoors.push(msg.door);
+        case 'door': {
+          const shut = (net.world.shut ??= []);
+          if (!net.world.openDoors.includes(msg.door)) {
+            net.world.openDoors.push(msg.door);
+            if (msg.quiet) shut.push(msg.door);
+          } else if (shut.includes(msg.door)) shut.splice(shut.indexOf(msg.door), 1);
           break;
+        }
         case 'item':
           if (msg.state) net.world.items[msg.item] = msg.state;
           else delete net.world.items[msg.item];

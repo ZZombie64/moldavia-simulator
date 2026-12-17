@@ -7,6 +7,8 @@ const WHO: Record<ResidentKind, () => string> = {
   nonna: () => L('la nonna', 'granny'),
   nonno: () => L('il nonno', 'grandpa'),
   ubriaco: () => L('l’ubriaco', 'the drunk'),
+  padre: () => L('il padre', 'the father'),
+  madre: () => L('la madre', 'the mother'),
 };
 
 const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia'>, () => string> = {

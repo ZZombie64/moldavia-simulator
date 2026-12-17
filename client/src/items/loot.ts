@@ -29,6 +29,8 @@ const REACH = 2.3;
 interface Door {
   apt: ApartmentInfo;
   pivot: THREE.Group;
+  /** l'anta, che gira dentro il cardine (il cardine è girato come la casa: le villette sono storte) */
+  leaf: THREE.Group;
   collider: RAPIER.Collider | null;
   angle: number;
   target: number;
@@ -114,6 +116,11 @@ export function createLoot(
   isOpen: (building: number) => boolean,
 ) {
   const doors = new Map<string, Door>();
+  /** l'urto della porta chiusa (girato come la casa, nelle villette) */
+  const doorCollider = (apt: ApartmentInfo) => {
+    const c = apt.doorCenter;
+    return phys.box(c.x, c.y + 0.03, c.z, 0.06, DOOR_H / 2, DOOR_W / 2, [0, apt.doorYaw ?? 0, 0]);
+  };
   const items = new Map<string, LootItem>();
   const byApt = new Map<string, LootItem[]>();
   let world: WorldState | null = null;
@@ -123,17 +130,19 @@ export function createLoot(
   for (const apt of apartments) {
     const pivot = new THREE.Group();
     pivot.position.copy(apt.hinge);
+    pivot.rotation.y = apt.doorYaw ?? 0;
+    const leaf = new THREE.Group();
     const mesh = assetMesh('porta-appartamento', {
       variant: DOOR_LOOK[apt.lock],
       n: apt.side,
     }).group;
-    pivot.add(mesh);
+    leaf.add(mesh);
+    pivot.add(leaf);
     scene.add(pivot);
     const closed = apt.lock === 0 ? apt.side * 0.12 : 0; // le porte senza chiave sono socchiuse
-    pivot.rotation.y = closed;
-    const c = apt.doorCenter;
-    const collider = phys.box(c.x, c.y + 0.03, c.z, 0.06, DOOR_H / 2, DOOR_W / 2);
-    doors.set(apt.id, { apt, pivot, collider, angle: closed, target: closed });
+    leaf.rotation.y = closed;
+    const collider = doorCollider(apt);
+    doors.set(apt.id, { apt, pivot, leaf, collider, angle: closed, target: closed });
   }
 
   const show = (it: LootItem, state: ItemState | undefined) => {
@@ -173,6 +182,11 @@ export function createLoot(
   const openDoor = (id: string, instant: boolean) => {
     const d = doors.get(id);
     if (!d) return;
+    // una villetta in cui si è entrati dalla finestrella: la roba c'è, la porta resta chiusa
+    if (world?.shut?.includes(id)) {
+      for (const it of byApt.get(id) ?? []) show(it, world?.items[it.id]);
+      return;
+    }
     // l'anta ruota verso l'interno dell'appartamento
     d.target = d.apt.side < 0 ? -OPEN_ANGLE : OPEN_ANGLE;
     if (instant) d.angle = d.target;
@@ -197,12 +211,19 @@ export function createLoot(
         const d = doors.get(id);
         if (!d) continue;
         // la porta è chiusa davvero, anche se prima era socchiusa; il nastro sta sul pianerottolo
-        d.angle = d.target = d.pivot.rotation.y = 0;
+        d.angle = d.target = d.leaf.rotation.y = 0;
         const c = d.apt.doorCenter;
-        const out = Math.sign(c.x - d.apt.bounds.getCenter(tmp).x) || 1;
         const o = assetMesh('sigilli').group;
-        o.position.set(c.x + out * 0.09, d.apt.bounds.min.y, c.z);
-        o.rotation.y = out > 0 ? 0 : Math.PI;
+        if (d.apt.doorYaw !== undefined) {
+          // la villetta: fuori è il davanti della casa (+x girato)
+          const t = d.apt.doorYaw;
+          o.position.set(c.x + Math.cos(t) * 0.09, d.apt.bounds.min.y, c.z - Math.sin(t) * 0.09);
+          o.rotation.y = t;
+        } else {
+          const out = Math.sign(c.x - d.apt.bounds.getCenter(tmp).x) || 1;
+          o.position.set(c.x + out * 0.09, d.apt.bounds.min.y, c.z);
+          o.rotation.y = out > 0 ? 0 : Math.PI;
+        }
         o.visible = isOpen(buildingOf(id));
         scene.add(o);
         seals.set(id, o);
@@ -236,11 +257,8 @@ export function createLoot(
       for (const d of doors.values()) {
         const closed = d.apt.lock === 0 ? d.apt.side * 0.12 : 0;
         d.angle = d.target = closed;
-        d.pivot.rotation.y = closed;
-        if (!d.collider) {
-          const c = d.apt.doorCenter;
-          d.collider = phys.box(c.x, c.y + 0.03, c.z, 0.06, DOOR_H / 2, DOOR_W / 2);
-        }
+        d.leaf.rotation.y = closed;
+        if (!d.collider) d.collider = doorCollider(d.apt);
         const list = placeItems(d.apt, w.lootSeed);
         byApt.set(d.apt.id, list);
         for (const it of list) items.set(it.id, it);
@@ -301,7 +319,7 @@ export function createLoot(
           Math.abs(d.target - d.angle) < step
             ? d.target
             : d.angle + Math.sign(d.target - d.angle) * step;
-        d.pivot.rotation.y = d.angle;
+        d.leaf.rotation.y = d.angle;
       }
     },
 

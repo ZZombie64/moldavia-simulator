@@ -13,7 +13,7 @@ import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
 import type { City } from '../world/city/city';
 import type { ApartmentInfo } from '../world/apartments/apartment';
-import { buildingNumber, doorNumber } from '../world/city/plan';
+import { BUILDINGS, buildingNumber, doorNumber } from '../world/city/plan';
 
 // La mappa del quartiere disegnata a mano: la stessa pianta sta sulla lavagna del garage e sulla
 // mappa di carta che si tira fuori con M. Pianta fissa (viali, palazzi, garage) e segni che
@@ -76,9 +76,14 @@ export const tipLetter = (i: number) => 'ABCDEFGH'[i] ?? '';
 
 /** «a4-2-L» → «palazzo 7, int. 5 (3° piano, a sinistra)»: i numeri sono quelli scritti su muri e porte */
 export function aptName(id: string) {
-  const [, b, f, s] = /^a(\d+)-(\d+)-([LR])$/.exec(id) ?? [];
+  const [, b, f, s] = /^a(\d+)-(\d+)-([LRV])$/.exec(id) ?? [];
   const floor = Number(f);
   const bn = buildingNumber(Number(b));
+  if (s === 'V') {
+    // le villette non hanno un numero sul muro: si chiamano col loro numero nella pianta (k1…k6)
+    const k = BUILDINGS.find((x) => x.bi === Number(b))?.id.slice(1) ?? '';
+    return L(`la villetta ${k}`, `cottage ${k}`);
+  }
   const dn = doorNumber(floor, s === 'L' ? -1 : 1);
   return L(
     `palazzo ${bn}, int. ${dn} (${floor ? `${floor}° piano` : 'piano terra'}, a ${s === 'L' ? 'sinistra' : 'destra'})`,
@@ -87,8 +92,20 @@ export function aptName(id: string) {
 }
 
 const RESIDENT_NAME = tl(
-  { nonna: 'la nonna', nonno: 'il nonno', ubriaco: 'un ubriaco' },
-  { nonna: 'granny', nonno: 'grandpa', ubriaco: 'a drunk' },
+  {
+    nonna: 'la nonna',
+    nonno: 'il nonno',
+    ubriaco: 'un ubriaco',
+    padre: 'tutta la famiglia',
+    madre: 'la madre',
+  },
+  {
+    nonna: 'granny',
+    nonno: 'grandpa',
+    ubriaco: 'a drunk',
+    padre: 'the whole family',
+    madre: 'the mother',
+  },
 );
 /** L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla mappa di carta. */
 export function tipsHtml(tips: Tip[], gang: GangState) {

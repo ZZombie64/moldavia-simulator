@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {
   tl,
+  residentKey,
   rollApartment,
+  type FamilyMember,
   type ResidentKind,
   type ResidentLevel,
   type ResidentState,
@@ -48,6 +50,8 @@ const ARMED_AIM_S = 1.6;
 const ARMED_RANGE = 14;
 
 interface Resident {
+  /** chi è per il server: la casa, o nelle villette la casa e il posto in famiglia (residentKey) */
+  key: string;
   apt: ApartmentInfo;
   kind: ResidentKind;
   level: ResidentLevel;
@@ -141,12 +145,50 @@ export interface ResidentEvents {
   lines: string[];
 }
 
-const SPEED: Record<ResidentKind, number> = { nonna: 0.8, nonno: 1.8, ubriaco: 1.1 };
+const SPEED: Record<ResidentKind, number> = {
+  nonna: 0.8,
+  nonno: 1.8,
+  ubriaco: 1.1,
+  padre: 2,
+  madre: 0.95,
+};
 /** andatura di chi gira per casa di notte (m/s) */
-const PATROL_SPEED: Record<ResidentKind, number> = { nonna: 0.6, nonno: 0.85, ubriaco: 0.65 };
-const LOOK: Record<ResidentKind, string> = { nonna: 'nonna', nonno: 'nonno', ubriaco: 'uomo' };
+const PATROL_SPEED: Record<ResidentKind, number> = {
+  nonna: 0.6,
+  nonno: 0.85,
+  ubriaco: 0.65,
+  padre: 0.9,
+  madre: 0.7,
+};
+/** com'è fatto (variante di persona: anche per il ragdoll e per chi è legato) */
+const LOOK: Record<ResidentKind, string> = {
+  nonna: 'nonna',
+  nonno: 'nonno',
+  ubriaco: 'uomo',
+  padre: 'uomo',
+  madre: 'donna',
+};
+/** padre e madre delle villette, in piedi: i modelli di fred (blender/persona/gente_villette.py) */
+const MODEL: Partial<Record<ResidentKind, string>> = {
+  padre: 'padre-villetta',
+  madre: 'madre-villetta',
+};
+/** a letto: le teste che dormono sono tre (dormiente); padre e madre prendono quella che somiglia di più */
+const SLEEP: Record<ResidentKind, string> = {
+  nonna: 'nonna',
+  nonno: 'nonno',
+  ubriaco: 'ubriaco',
+  padre: 'ubriaco',
+  madre: 'nonna',
+};
 /** quanto lontano vedono (m) con me in piedi e la torcia accesa [proposta] */
-const SIGHT: Record<ResidentKind, number> = { nonna: 6, nonno: 7, ubriaco: 4.5 };
+const SIGHT: Record<ResidentKind, number> = {
+  nonna: 6,
+  nonno: 7,
+  ubriaco: 4.5,
+  padre: 7,
+  madre: 6.5,
+};
 /** metà apertura del cono */
 const HALF_FOV = THREE.MathUtils.degToRad(42);
 /** altezza a cui passa lo sguardo che cerca me: in piedi sopra i tavoli e i divani, accucciato no */
@@ -186,6 +228,7 @@ const LINES = tl(
     ],
     legato: ['«Mmmh! MMMH!»', '«Mmmf… mmh.»'],
     nonno: ['«Ti spacco la scopa in testa!»', '«Fermo lì, delinquente!»'],
+    padre: ['«Fuori da casa mia!»', '«Ti rompo le ossa, ladro!»', '«Mariana, chiama la milizia!»'],
     ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
     maniSu: ['«Non sparare! Prendi tutto!»', '«Va bene, va bene…»'],
     scappa: ['«Prendete quello che volete, ma andate via!»'],
@@ -210,6 +253,11 @@ const LINES = tl(
       '«Dacia Street, yes, hurry!»',
     ],
     nonno: ['«I’ll break this broom over your head!»', '«Stay right there, you crook!»'],
+    padre: [
+      '«Get out of my house!»',
+      '«I’ll break your bones, thief!»',
+      '«Mariana, call the police!»',
+    ],
     ubriaco: [
       '«Come here, let me buy you a drink… then I’ll beat you up!»',
       '«This one was full, you know?»',
@@ -243,25 +291,37 @@ export function createResidents(
   const bottles: Bottle[] = [];
   for (const apt of apartments) {
     const roll = rollApartment(lootSeed, apt.id);
-    if (!roll.resident) continue;
-    const kind = roll.resident;
-    const onSofa = roll.bed === 'divano';
-    const mark = apt.marks[onSofa ? 'sofa' : 'bed'];
-    const s = assetMesh('dormiente', { variant: kind, n: onSofa ? 2 : 0 });
+    // negli appartamenti uno solo; nelle villette la famiglia, ognuno nel suo letto (apt.beds)
+    const members: FamilyMember[] =
+      roll.family ??
+      (roll.resident ? [{ kind: roll.resident, slot: 0, bed: roll.bed, awake: roll.awake }] : []);
+    for (const m of members) addResident(apt, m, m.slot ? null : roll.armed);
+  }
+  function addResident(
+    apt: ApartmentInfo,
+    m: FamilyMember,
+    armed: 'pistolaVecchia' | 'fucileCaccia' | null,
+  ) {
+    const kind = m.kind;
+    const onSofa = m.bed === 'divano';
+    const mark = apt.beds?.[m.slot] ?? apt.marks[onSofa ? 'sofa' : 'bed'];
+    const key = residentKey(apt.id, m.slot);
+    const s = assetMesh('dormiente', { variant: SLEEP[kind], n: onSofa ? 2 : 0 });
     s.group.position.copy(mark.pos);
     s.group.rotation.y = mark.yaw;
     scene.add(s.group);
-    const st = assetMesh('persona', { variant: LOOK[kind] });
+    const model = MODEL[kind];
+    const st = model ? assetMesh(model) : assetMesh('persona', { variant: LOOK[kind] });
     // in mano: la scopa al nonno, la bottiglia all'ubriaco; l'arma a chi è armato (chiunque sia)
     const armR = st.tags['braccio-d'];
     let gunObj: THREE.Object3D | null = null;
-    if (armR && roll.armed) {
+    if (armR && armed) {
       // canna in avanti (+x del modello) lungo il braccio: col braccio teso punta dritto
-      gunObj = assetMesh(`bottino-${roll.armed}`).group;
-      gunObj.position.set(0.04, -0.6, roll.armed === 'fucileCaccia' ? 0.12 : 0.03);
+      gunObj = assetMesh(`bottino-${armed}`).group;
+      gunObj.position.set(0.04, -0.6, armed === 'fucileCaccia' ? 0.12 : 0.03);
       gunObj.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
       armR.add(gunObj);
-    } else if (armR && kind !== 'nonna') {
+    } else if (armR && (kind === 'nonno' || kind === 'ubriaco')) {
       const prop = assetMesh(kind === 'nonno' ? 'scopa' : 'bottiglia-vuota').group;
       prop.position.set(0.05, -0.62, -0.05);
       prop.rotation.x = kind === 'nonno' ? -0.5 : 0;
@@ -276,8 +336,9 @@ export function createResidents(
     const out = side.clone().sub(mark.pos).setY(0);
     const home = mark.pos.clone().addScaledVector(out.normalize(), onSofa ? 0.8 : 1.4);
     // chi non dorme è già in piedi e gira: il letto resta disfatto
-    const patrol = roll.awake ? createPatrol(apt, lootSeed, PATROL_SPEED[kind]) : null;
+    const patrol = m.awake ? createPatrol(apt, lootSeed, PATROL_SPEED[kind]) : null;
     const r: Resident = {
+      key,
       apt,
       kind,
       level: 0,
@@ -319,14 +380,14 @@ export function createResidents(
       last: home.clone(),
       rag: null,
       tied: null,
-      gun: roll.armed,
+      gun: armed,
       gunObj,
       aimT: 0,
       fired: false,
     };
     list.push(r);
     if (patrol) getUp(r);
-    byApt.set(apt.id, r);
+    byApt.set(key, r);
   }
 
   const inside = (r: Resident, p: THREE.Vector3, margin = 0.3) => {
@@ -531,7 +592,7 @@ export function createResidents(
     /** per le prove: chi c'è e dove */
     debug: () =>
       list.map((r) => ({
-        apt: r.apt.id,
+        apt: r.key,
         kind: r.kind,
         level: r.level,
         mode: r.state?.mode ?? null,
@@ -548,7 +609,7 @@ export function createResidents(
       list
         .filter((r) => r.state?.mode === 'a-terra' || r.state?.mode === 'mani-su')
         .map((r) => ({
-          apt: r.apt.id,
+          apt: r.key,
           down: r.state!.mode === 'a-terra',
           pos: r.rag ? r.rag.torso.clone() : r.pos.clone().setY(r.pos.y + 1.1),
           yaw: r.yaw,
@@ -646,7 +707,7 @@ export function createResidents(
       list
         .filter((r) => r.state?.mode !== 'legato' && r.state?.mode !== 'in-braccio')
         .map((r) => ({
-          apt: r.apt.id,
+          apt: r.key,
           pos: r.rag ? r.rag.torso : r.up ? r.pos.clone().setY(r.pos.y + 1.1) : hipOf(r),
         })),
     /** chi si sta in piedi in mezzo: non ci si passa attraverso */
@@ -667,12 +728,13 @@ export function createResidents(
             return !blocked(eye.copy(r.pos).setY(r.pos.y + h), dst.copy(feet).setY(r.pos.y + h));
           return inCone(r, feet, 12, h);
         })
-        .map((r) => r.apt.id);
+        .map((r) => r.key);
     },
     sleepers() {
       return list
         .filter((r) => r.level < 2 && (!r.state || r.state.mode === 'controlla'))
         .map((r) => ({
+          key: r.key,
           apt: r.apt,
           up: r.up,
           head: r.up
@@ -686,7 +748,7 @@ export function createResidents(
       list
         .filter((r) => r.state?.mode !== 'morto')
         .map((r) => ({
-          apt: r.apt.id,
+          apt: r.key,
           parts: r.rag
             ? r.rag.capsules()
             : r.tied
@@ -817,15 +879,15 @@ export function createResidents(
           case 'insegue': {
             if (!target) break;
             const d = target.pos.distanceTo(r.pos);
-            if (r.kind === 'nonno') {
-              // fiato corto: ogni tanto si ferma ansimando, piegato in avanti
+            if (r.kind === 'nonno' || r.kind === 'padre') {
+              // il nonno ha il fiato corto: ogni tanto si ferma ansimando, piegato in avanti (il padre no)
               if (r.rest > 0) {
                 r.rest -= dt;
                 lean = 0.5;
                 face(r, target.pos);
                 break;
               }
-              r.breath -= dt;
+              if (r.kind === 'nonno') r.breath -= dt;
               if (r.breath < 0) {
                 r.breath = 6 + Math.random() * 3;
                 r.rest = 2.2;
@@ -846,15 +908,15 @@ export function createResidents(
                       .normalize()
                       .multiplyScalar(4)
                       .setY(2);
-                    ev.hit = { push, kind: 'nonno', fall: true };
+                    ev.hit = { push, kind: r.kind, fall: true };
                   }
                 }
                 break;
               }
               if (d < 1.15 && r.cool <= 0) r.windup = 0.6;
-              walk(r, target.pos, SPEED.nonno, dt, 0.8);
+              walk(r, target.pos, SPEED[r.kind], dt, 0.8);
               face(r, target.pos);
-              say(LINES.nonno);
+              say(r.kind === 'padre' ? LINES.padre : LINES.nonno);
             } else {
               // ubriaco: barcolla verso di te e da lontano ti tira la bottiglia
               const sway = 0.7 + 0.5 * Math.sin(t * 2.3);
@@ -900,14 +962,14 @@ export function createResidents(
             say(LINES.mira);
             if (r.aimT >= ARMED_AIM_S && !r.fired && me && target.id === me.id) {
               r.fired = true;
-              const muzzle = this.muzzle(r.apt.id) ?? r.pos.clone().setY(r.pos.y + 1.4);
+              const muzzle = this.muzzle(r.key) ?? r.pos.clone().setY(r.pos.y + 1.4);
               const chest = me.feet.clone().setY(me.feet.y + (me.crouching ? 0.7 : 1.2));
               const hit =
                 !me.hidden &&
                 inside(r, me.feet, 1) &&
                 muzzle.distanceTo(chest) < ARMED_RANGE &&
                 !blocked(muzzle, chest);
-              ev.shot = { apt: r.apt.id, hit };
+              ev.shot = { apt: r.key, hit };
             }
             break;
           }
@@ -948,7 +1010,8 @@ export function createResidents(
           r.wobble.update(dt, r.pos, r.yaw);
           if (armsUp) {
             if (r.armR) r.armR.rotation.x = -armsUp * 1.8;
-            if (r.armL && (armsUp > 1.2 || r.kind !== 'nonna')) r.armL.rotation.x = -armsUp * 1.8;
+            if (r.armL && (armsUp > 1.2 || (r.kind !== 'nonna' && r.kind !== 'madre')))
+              r.armL.rotation.x = -armsUp * 1.8;
           }
           if (swing && r.armR) r.armR.rotation.x = 0.6;
         }
@@ -994,10 +1057,10 @@ export function createResidents(
           else if (seen && was < 0.5 && r.aware >= 0.5) sfx.notice(false);
           if (seen && r.aware >= 1 && r.spotIn <= 0) {
             r.spotIn = 1.5;
-            ev.spotted.push(r.apt.id);
+            ev.spotted.push(r.key);
           } else if (seen && r.aware >= 0.5 && r.suspectIn <= 0 && mode !== 'insegue') {
             r.suspectIn = 1.2;
-            ev.suspected.push(r.apt.id);
+            ev.suspected.push(r.key);
           }
           if (inside(r, me.feet, 3)) {
             r.cone ??= createSightCone(scene);
@@ -1011,7 +1074,7 @@ export function createResidents(
           const d = to.length();
           if (d < 9 && to.normalize().dot(me.look) > 0.95 && !blocked(me.eye, chest)) {
             r.aimIn = 1;
-            ev.aimed.push(r.apt.id);
+            ev.aimed.push(r.key);
           }
         }
       }
