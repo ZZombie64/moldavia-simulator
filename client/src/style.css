@@ -1572,3 +1572,45 @@ body.bags #crosshair {
 .trophy-row.locked .when {
   color: #aaa;
 }
+
+/* la barra dell'arresto quando la milizia vi insegue in macchina: in basso al centro, fra la data e le marce, con
+   le lettere dello schermo come REC e SP (game/night.ts, arrestHud) */
+#arrest-bar {
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+#arrest-bar.hidden {
+  display: none;
+}
+/* lampeggia sempre, come il pallino di REC */
+#arrest-bar:not(.hidden) {
+  animation: blink 0.8s steps(2) infinite;
+}
+#arrest-bar b {
+  display: block;
+  font-size: 22px;
+}
+#arrest-bar span {
+  display: block;
+  font-size: 24px;
+  letter-spacing: 0;
+}
+#arrest-bar p {
+  margin: 0;
+  font-size: 16px;
+  color: #ffd43b;
+}
+/* quasi piena: i blocchi diventano rossi e lampeggia più in fretta */
+#arrest-bar.near:not(.hidden) {
+  animation-duration: 0.4s;
+}
+#arrest-bar.near span {
+  color: #ff3b30;
+}
+/* mentre c'è la barra, i comandi della macchina salgono sopra di lei */
+.arresting #prompt.low {
+  bottom: 120px;
+}

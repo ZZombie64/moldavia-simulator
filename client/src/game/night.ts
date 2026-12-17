@@ -2469,20 +2469,28 @@ export function createNight(d: NightDeps) {
   // chi è in macchina sa se li ha addosso, se li ha persi di vista, se li ha seminati
   let chased = false;
   let chaseOff = 0;
+  const arrestEl = document.getElementById('arrest-bar')!;
+  function arrestHud(bar: number) {
+    const on = bar > 0.01;
+    arrestEl.classList.toggle('hidden', !on);
+    document.body.classList.toggle('arresting', on);
+    if (!on) return;
+    const fill = Math.round(Math.min(1, bar) * 10);
+    arrestEl.querySelector('b')!.textContent = L('ARRESTO', 'ARREST');
+    arrestEl.querySelector('span')!.textContent = '▮'.repeat(fill) + '▯'.repeat(10 - fill);
+    arrestEl.querySelector('p')!.textContent = L('ACCELERA!', 'FLOOR IT!');
+    arrestEl.classList.toggle('near', bar > 0.7);
+  }
   function chaseHud() {
     const p = player.riding && !arrested ? militia.pursuit() : null;
     if (p) {
       chased = true;
       chaseOff = performance.now();
-      // la barra dell'arresto: vi stanno addosso e andate piano. Piena, siete tutti presi
-      const bar = militia.arrestBar();
-      const fill = Math.round(bar * 10);
-      const arrest =
-        bar > 0.01
-          ? `<br><b class="hot">${L('ARRESTO', 'ARREST')} ${'▮'.repeat(fill)}${'▯'.repeat(10 - fill)} ${L('ACCELERA!', 'FLOOR IT!')}</b>`
-          : '';
-      return `<br><b class="hot">${p === 'chase' ? L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>${arrest}`;
+      // la barra dell'arresto: vi stanno addosso e andate piano. Piena, siete tutti presi. Sta in basso al centro
+      arrestHud(militia.arrestBar());
+      return `<br><b class="hot">${p === 'chase' ? L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>`;
     }
+    arrestHud(0);
     if (chased && performance.now() - chaseOff > 600) {
       chased = false;
       if (player.riding && !arrested)
@@ -3127,6 +3135,7 @@ export function createNight(d: NightDeps) {
           : [promptText(), hint].filter(Boolean).join('<br>');
 
       sfx.money(net.lobby.gang.money);
+      if (isDay) arrestHud(0);
       osd.innerHTML = isDay
         ? `<span>${L('CASSA', 'CASH')}</span> ${net.lobby.gang.money} L`
         : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
@@ -3346,6 +3355,7 @@ export function createNight(d: NightDeps) {
 
   function disposeAll() {
     abort.abort();
+    arrestHud(0);
     car.controls = false;
     if (player.riding && !hideout) {
       car.flush();
