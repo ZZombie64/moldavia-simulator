@@ -75,8 +75,11 @@ cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
     **qualcosa che la renda unica e diversa** dal nostro quartiere di blocchi (un'idea forte che cambi come si gioca
     lì, non solo palazzi di un altro colore), come chiedeva il punto 12. Resta deciso **il ponte** sempre alzato che
     si abbassa le notti in cui la banda paga lo Zio Tolea (quella parte del design vale ancora). Rifai: com'è fatta,
-    chi ci abita, cosa si ruba, la pianta di massima e la lista dei modelli per fred. I modelli delle navi che fred ha
-    già fatto restano nel catalogo: usali solo se c'entrano (per esempio qualche barca sul fiume). Gioco originale:
+    chi ci abita, cosa si ruba, la pianta di massima e la lista dei modelli per fred. **Navi ha un porto con navi
+    rapinabili** [deciso da Phil, 17 dicembre]: al molo sul fiume ci sono navi ormeggiate su cui si sale e si ruba
+    (cabine, stiva, ponte, chi fa la guardia a bordo). Per quelle ci sono già i modelli di fred
+    (`client/src/assets/catalog/citta/navi.ts`), e del vecchio design si possono riprendere le idee di bordo. Gioco
+    originale:
     niente nomi, luoghi o idee presi da giochi esistenti. Il codice viene dopo il design, e tocca
     `client/src/world/city/`: sentilo con Phil.
 
