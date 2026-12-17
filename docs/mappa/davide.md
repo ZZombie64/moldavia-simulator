@@ -3,7 +3,30 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
-## Adesso: abitanti armati, rari (15 dicembre, da Phil)
+## Prossimi: due design, le villette e la città di Navi (17 dicembre, da Phil)
+
+Prima di scrivere codice, due documenti di design. Le cose che decidi le segni in `docs/design.md` (tu decidi da
+solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). Un ramo e una pull request per punto.
+
+11. **Le villette: un paio di modi per rapinarle** (ramo `villette-design`). Sulla mappa ci sono già sei piccole
+    villette (`"tipo": "casetta"` in `client/src/world/city/pianta.json`, a est del quartiere, `docs/mappa/README.md`).
+    Oggi sono chiuse. Pensa almeno **due colpi diversi** per entrarci, che non siano «come un appartamento ma più
+    piccolo». Qualche spunto, da prendere o buttare:
+    - una casa di una sola persona con l'orto, il pollaio e il cane alla catena in cortile, la cantina con le
+      damigiane e i barattoli, il denaro nel materasso o nella stufa;
+    - il cancello, il recinto, la finestra della cantina a filo dell'erba, il tetto basso del capanno;
+    - di giorno il padrone è fuori (all'orto, al mercato) e di notte dorme in casa: colpo di giorno?
+    - roba pesante fuori (motocoltivatore, bicicletta, la moto col sidecar) che si porta via solo con la macchina.
+      Per ognuno: come si entra, chi c'è, cosa si ruba, cosa va storto, che modelli servono (li fa fred: scrivili nella
+      sua lista, `docs/persone-nuove.md`, sotto «Da fare»).
+12. **Navi, una nuova espansione della mappa** (ramo `navi-design`). Una città moldava **inventata**, Navi, oltre al
+    quartiere di oggi: ci si arriva in macchina. Fanne il design: dov'è rispetto a Chișinău, com'è fatta, chi ci
+    abita, cosa si ruba, come si sblocca, e soprattutto **qualcosa che la renda unica e diversa** dal nostro
+    quartiere di blocchi (un'idea forte, che cambi come si gioca lì, non solo palazzi di un altro colore). Gioco
+    originale: niente nomi, luoghi o idee presi da giochi esistenti. Guarda anche «Mappa: Chișinău a tier» in
+    `docs/design.md`, per non pestarlo. Alla fine una pianta di massima e la lista dei modelli per fred.
+
+## Prima: abitanti armati, rari (15 dicembre, da Phil)
 
 I randagi investiti (8) e i trofei (9) sono uniti in `main`. Il prossimo, su un ramo suo (`abitanti-armati`):
 

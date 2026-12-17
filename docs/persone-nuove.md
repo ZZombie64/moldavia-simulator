@@ -140,6 +140,45 @@ scassata.
 angoli tondi della scocca e ha le ali sui fianchi fino al passaruota; le minigonne vanno da un passaruota all'altro,
 4 cm fuori dal fianco, con la lamiera che rientra nel sottoporta. Sempre a 18 cm da terra.
 
+## Poi: tre tipi di scala, i modelli [chiesto da Phil, 17 dicembre]
+
+Oggi tutti i condomini aperti hanno la stessa scala, tranne il 19. Phil ha scelto tre tipi nuovi (come si giocano:
+`docs/design.md`, «Tipi di scala»). Qui solo i modelli, in Blender, uno script per tipo come `blender/ascensore/`;
+la scala nel gioco la monta Phil (o il suo Claude) dopo. Un ramo e una pull request per tipo, in quest'ordine.
+Misure della scala di oggi in `client/src/world/city/stairwell.ts`: vano largo 2,8 m, piano alto 2,8, rampe di 8
+gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a terra.
+
+### 7. La portinaia (ramo `scala-portinaia`)
+
+- `guardiola-portinaia`: la guardiola a vetri accanto al portone, dentro il vano scala (larga circa 1,2 m, profonda
+  1, alta 2,2): banco col registro e il telefono a disco, la lampada da tavolo, la radiolina, il bollitore, la
+  piantina, i santini e il calendario sul vetro, la sedia. Varianti `luce-accesa` e `luce-spenta`; punti
+  `punto_sedia` (dove si siede lei) e `punto_telefono`; `col_` per i muri e il banco, il vetro su `vetro_`.
+- `portinaia`: la portinaia (in `blender/persona/`, come le altre persone, stessi tag `gamba-s/d`, `braccio-s/d`):
+  anziana, robusta, fazzoletto in testa, golf lungo sopra la vestaglia, calzettoni e ciabatte, occhiali sul naso.
+  Deve stare seduta in `punto_sedia`, a testa giù quando dorme e dritta quando è sveglia (un tag `testa` col perno al
+  collo basta).
+
+### 8. La scala crollata (ramo `scala-crollata`)
+
+- `rampa-crollata`: una rampa della scala di oggi (larga 1,4, da un pianerottolo a quello di mezzo) spaccata a metà:
+  i gradini di sopra appesi coi ferri dell'armatura che spuntano, quelli di sotto in un mucchio di macerie e polvere.
+  Il mucchio si deve poter scavalcare a piedi (`col_` a gradoni bassi, niente salti più alti di 30 cm).
+- `barricata-rottami`: la barricata che chiude la rampa, larga quanto il vano (2,8) e alta fino al soffitto:
+  armadio sdraiato, rete del letto, assi inchiodate, due copertoni, una sedia, il filo spinato in cima. Varianti
+  `intera` (`col_` che chiude tutto) e `sfondata` (aperta in mezzo per 1 m, i pezzi per terra, `col_` solo ai lati).
+- `cartello-pericolo`: un cartello scritto a mano «ПРОХОДА НЕТ» / «Nu este trecere» appeso al corrimano.
+
+### 9. Il ballatoio (ramo `palazzo-ballatoio`)
+
+- `ballatoio`: un pezzo di ballatoio lungo quanto una casa (7 m) e profondo 1,4: la soletta col bordo, la ringhiera
+  di ferro verniciato verde scrostato, le mensole sotto. Varianti `vuoto`, `panni` (il filo coi panni stesi e la
+  bacinella) e `piante` (vasi, una sedia, il gatto). Punti `punto_porta` dove va la porta di casa.
+- `scala-esterna`: la scala esterna di un piano (cemento con la ringhiera uguale, due rampe), che sale lungo la
+  testata del palazzo fino al ballatoio di sopra. `col_` come rampe lisce, perché i gradini fanno inciampare.
+- `facciata-ballatoio`: la facciata del palazzo basso (3–4 piani, mattoni o intonaco giallo) dietro il ballatoio,
+  con le porte e le finestrelle della cucina, da ripetere per piano e per casa; e la sua testata col tetto a padiglione.
+
 ## Da fare
 
 - [x] **Il garage di Prigozhin, Prigozhin e le armi nuove, da rifare in Blender [chiesto da Davide, 16 dicembre]** (fatto,

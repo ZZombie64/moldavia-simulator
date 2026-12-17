@@ -408,6 +408,26 @@ a padiglione, fianchi ciechi col mosaico (sole, onde, vite: motivi inventati). O
 è diverso: quello della banda ha giostre, campetto da calcio e piccionaia; quello lungo pergola con l'uva, orto e
 pozzo; le torri la piastra da basket; la scuola il campo grande col muro scritto.
 
+### Tipi di scala [deciso da Phil, 17 dicembre: questi tre; come si gioca e numeri: proposta]
+
+I condomini aperti hanno tutti la stessa scala a due rampe, tranne il 19 con la chiocciola e l'ascensore. Ogni palazzo
+aperto prende un tipo (fisso, dalla pianta), e il tipo cambia come lo si fa:
+
+- **La portinaia:** al portone una guardiola a vetri con la portinaia, sveglia per tutta la notte a turni: sonnecchia,
+  si sveglia, guarda le scale, rimette su la radio. Se ti vede quando è sveglia chiama la milizia dal telefono della
+  guardiola (come una nonna). Si passa quando dorme, chinati e piano, o si entra da un balcone basso; un colpo la
+  stende come gli altri abitanti, ma il telefono resta lì. Tempi dei turni e quanto vede: proposta.
+- **La scala crollata:** una rampa fra due piani (a metà palazzo) è crollata e chiusa da una barricata di rottami
+  (armadio, rete del letto, assi, copertoni). Sopra ci sono le case più ricche [proposta]. Si passa solo se il Forte
+  sfonda la barricata (lungo e rumoroso, sveglia il piano) o da fuori, per i balconi; la milizia non sale finché la
+  barricata è in piedi. Le macerie si scavalcano solo a mani vuote: la roba pesante va calata dal balcone.
+- **Il ballatoio:** un palazzo basso (3–4 piani) con le porte delle case su un ballatoio esterno, coperto dalla
+  ringhiera e coi panni stesi, e una scala esterna. Le porte si vedono dalla strada: le ronde e i passanti ti vedono
+  mentre scassini. Però si scappa saltando giù (dal primo piano senza farsi male, più su ci si stordisce) e la roba
+  si cala direttamente in strada.
+
+I modelli li fa fred (`docs/persone-nuove.md`, «Tre tipi di scala»); poi la scala nel gioco, un tipo per volta.
+
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
 La città vera, compressa: i settori sono zone collegate da viali, sbloccate con la progressione. La
