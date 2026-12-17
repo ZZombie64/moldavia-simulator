@@ -173,8 +173,10 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
         f.door.setEnabled(open && f.open < 0.6);
       });
       // il controller di chi gioca cerca gli urti nell'indice della fisica, che si aggiorna al passo: qui subito,
-      // sennò vede il pavimento della cabina dov'era prima e ci casca dentro
-      phys.world.updateSceneQueries();
+      // sennò vede il pavimento della cabina dov'era prima e ci casca dentro. Da Rapier 0.18 l'indice non si
+      // aggiorna più a mano: si aggiornano le posizioni, e la cabina è rimasta attaccata al giocatore nella prova
+      // (17 dicembre, su e giù, scarto massimo 2 cm)
+      phys.world.propagateModifiedBodyPositionsToColliders();
       if (!open) return;
       // i rumori: le porte che sbattono all'inizio e alla fine, il motore che ronza durante il viaggio
       v.set(cx, y + 1.2, cz);

@@ -139,7 +139,7 @@ export function createNav(city: City, phys: Physics) {
       let h: [number, number, number];
       switch (c.shapeType()) {
         case R.ShapeType.Cuboid: {
-          const e = c.halfExtents();
+          const e = c.halfExtents()!;
           h = [e.x, e.y, e.z];
           break;
         }
