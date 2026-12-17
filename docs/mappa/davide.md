@@ -82,6 +82,9 @@ cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
     originale:
     niente nomi, luoghi o idee presi da giochi esistenti. Il codice viene dopo il design, e tocca
     `client/src/world/city/`: sentilo con Phil.
+    **Fatto il 17 dicembre** (ramo `navi-design-2`): «Navi, la città dei turni» in `docs/design.md`: la città vive coi
+    turni della fabbrica del cognac, e le case si svuotano e si riempiono con la sirena; il porto con le navi di fred;
+    pianta di massima e modelli nella lista di fred.
 
 ## Prossimo: la milizia, percorsi, armadi e arresto in macchina (17 dicembre, da Phil)
 
