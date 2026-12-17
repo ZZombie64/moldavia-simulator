@@ -181,7 +181,10 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
 
 ## Da fare
 
-- [ ] **Navi, la città sull'acqua: modelli [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
+- [x] **Navi, la città sull'acqua: modelli [chiesto da Davide, 17 dicembre]** (fatto, ramo `navi-modelli`: le navi
+      in `blender/navi/navi.py`, il molo e le barche in `molo.py`, la roba in `roba.py`, le persone in
+      `blender/persona/gente_navi.py`; nel catalogo `client/src/assets/catalog/citta/navi.ts`, ids e varianti in
+      `docs/assets.md`, «Navi». In più un pezzo d'acqua del fiume. Solo i modelli) (il design è in `docs/design.md`,
       «Navi, la città sull'acqua»). In Blender come gli altri, tutto arrugginito e rattoppato, roba della flotta del
       fiume lasciata lì dopo il '91:
   - **le navi**, con lo scafo, il ponte di lamiera e le cabine dentro (basse, strette, con gli oblò): **chiatta**,
