@@ -1,0 +1,315 @@
+import type { RGB } from '../../../render/clay';
+import { defineAssets, type AssetDef } from '../../kit';
+
+// Le villette (docs/design.md, «Le villette»; docs/persone-nuove.md, «Le villette: modelli per i tre colpi»), in
+// Blender: la casa e la roba di dentro in blender/villette/casa.py, il cortile in blender/villette/cortile.py, la
+// festa in blender/villette/festa.py, le persone in blender/persona/gente_villette.py. Solo i modelli: nel gioco le
+// villette le monta Davide. Origine a terra, davanti +x; persone e animali guardano -z.
+
+/** i colori delle persone delle villette (slot di persone.py) */
+const PEOPLE: Record<string, Record<string, RGB>> = {
+  // canottiera bianca, pantaloni della tuta blu
+  'padre-villetta': {
+    pelle: [0.86, 0.64, 0.52],
+    maglia: [0.9, 0.89, 0.84],
+    sotto: [0.2, 0.24, 0.42],
+    capelli: [0.2, 0.15, 0.1],
+  },
+  // vestito marrone sotto il grembiule a fiori, fazzoletto verde
+  'madre-villetta': {
+    pelle: [0.88, 0.68, 0.58],
+    maglia: [0.45, 0.32, 0.26],
+    sotto: [0.4, 0.28, 0.24],
+    capelli: [0.3, 0.2, 0.12],
+    fazzoletto: [0.25, 0.45, 0.3],
+  },
+  // giubbotto di finta pelle nera, jeans
+  'figlio-grande': {
+    pelle: [0.85, 0.65, 0.54],
+    maglia: [0.12, 0.11, 0.11],
+    sotto: [0.25, 0.32, 0.48],
+    capelli: [0.18, 0.13, 0.09],
+  },
+  sposa: {
+    pelle: [0.9, 0.72, 0.62],
+    maglia: [0.96, 0.95, 0.92],
+    sotto: [0.96, 0.95, 0.92],
+    capelli: [0.35, 0.22, 0.12],
+  },
+  sposo: {
+    pelle: [0.86, 0.66, 0.55],
+    maglia: [0.12, 0.12, 0.16],
+    sotto: [0.12, 0.12, 0.16],
+    capelli: [0.15, 0.11, 0.08],
+  },
+  padrino: {
+    pelle: [0.84, 0.62, 0.52],
+    maglia: [0.3, 0.3, 0.32],
+    sotto: [0.28, 0.28, 0.3],
+    capelli: [0.6, 0.58, 0.56],
+  },
+  madrina: {
+    pelle: [0.88, 0.68, 0.58],
+    maglia: [0.52, 0.18, 0.3],
+    sotto: [0.2, 0.18, 0.22],
+    capelli: [0.3, 0.18, 0.1],
+  },
+};
+
+/** gli invitati: uno per variante, vestiti a festa */
+const GUESTS: Record<string, Record<string, RGB>> = {
+  uomo: {
+    pelle: [0.86, 0.66, 0.55],
+    maglia: [0.35, 0.3, 0.24],
+    sotto: [0.22, 0.2, 0.18],
+    capelli: [0.2, 0.14, 0.1],
+  },
+  donna: {
+    pelle: [0.9, 0.7, 0.6],
+    maglia: [0.25, 0.45, 0.55],
+    sotto: [0.2, 0.3, 0.42],
+    capelli: [0.55, 0.35, 0.18],
+  },
+  vecchio: {
+    pelle: [0.82, 0.62, 0.52],
+    maglia: [0.28, 0.3, 0.26],
+    sotto: [0.25, 0.25, 0.24],
+    capelli: [0.8, 0.8, 0.78],
+  },
+};
+
+/** i musicisti: camicia ricamata bianca, pantaloni neri, coppola grigia */
+const MUSICIAN: Record<string, RGB> = {
+  pelle: [0.82, 0.6, 0.48],
+  maglia: [0.93, 0.92, 0.88],
+  sotto: [0.1, 0.1, 0.11],
+  capelli: [0.12, 0.1, 0.08],
+};
+
+const person = (id: string, name: string): AssetDef => ({
+  id,
+  name,
+  cat: 'persone',
+  front: '-z',
+  slots: PEOPLE[id],
+  build: (k) => k.model(id),
+});
+
+export const VILLETTE = defineAssets([
+  // ------------------------------------------------------------ la casa e la roba di dentro (casa.py)
+  {
+    // 10 (z) × 8 (x), un piano e la soffitta; pavimento di casa a 0,6, solaio della soffitta a 3,3, colmo lungo z.
+    // Davanti (+x) la porta (pezzo porta) col portichetto; dietro (-x) la finestrella della cantina a filo
+    // dell'erba. Dentro: corridoio in mezzo (z ±0,7), soggiorno e cucina a -z, stanza della stufa e camera dei
+    // bambini a +z, scala ripida della soffitta; nella cucina il buco della botola, sotto la cantina (a -2).
+    // Punti: botola, finestrella, finestrella_dentro, telefono, stufa, tv, lettino, soffitta, porta
+    id: 'casetta',
+    name: 'Casetta delle villette: soffitta, cantina sotto la cucina, portichetto',
+    cat: 'cortile',
+    slots: { muro: [0.86, 0.8, 0.62], tetto: [0.5, 0.26, 0.18] },
+    build: (k) => k.model('casetta'),
+  },
+  {
+    // il coperchio è il pezzo botola, perno sul lato -x; origine al centro del buco, a filo del pavimento
+    id: 'botola',
+    name: 'Botola della cantina, di assi con l’anello',
+    cat: 'cucina',
+    variants: ['chiusa', 'aperta'],
+    build: (k) => k.model('botola'),
+  },
+  {
+    // 0,75 × 0,42, a filo dell'erba, col pozzetto davanti (+x); il pezzo anta gira in su (perno in alto).
+    // Punto passaggio: dove si striscia dentro
+    id: 'finestrella-cantina',
+    name: 'Finestrella della cantina con la grata e il vetro sporco',
+    cat: 'cortile',
+    variants: ['chiusa', 'aperta'],
+    build: (k) => k.model('finestrella-cantina'),
+  },
+  {
+    // il cassetto della cenere è il pezzo cassetto (si tira verso +x); «aperta»: il cassetto fuori, i soldi nella
+    // cenere. Luce fuoco nello sportello. Punto cassetto
+    id: 'stufa-mattoni',
+    name: 'Stufa di mattoni imbiancata, col cassetto della cenere',
+    cat: 'soggiorno',
+    variants: ['chiusa', 'aperta'],
+    build: (k) => k.model('stufa-mattoni'),
+  },
+  {
+    // sul tavolino col centrino; luce schermo: il programma, il fruscio (dopo l'una) o spento
+    id: 'televisore-villetta',
+    name: 'Televisore a tubo del nonno, sul tavolino',
+    cat: 'soggiorno',
+    variants: ['programma', 'fruscio', 'spento'],
+    build: (k) => k.model('televisore-villetta'),
+  },
+  {
+    // con le sponde; punto bambino (dove dorme)
+    id: 'lettino',
+    name: 'Lettino dei bambini con le sponde e l’orsetto',
+    cat: 'camera',
+    build: (k) => k.model('lettino'),
+  },
+  {
+    id: 'damigiana',
+    name: 'Damigiana nella paglia intrecciata',
+    cat: 'cucina',
+    variants: ['piena', 'vuota'],
+    build: (k) => k.model('damigiana'),
+  },
+  {
+    id: 'scaffale-cantina',
+    name: 'Scaffale della cantina: conserve, salami appesi, cipolle',
+    cat: 'cucina',
+    build: (k) => k.model('scaffale-cantina'),
+  },
+  // ------------------------------------------------------------ il cortile (cortile.py)
+  {
+    // 2 m lungo z, alto 1,3: le assi verso +x (la strada); «rotto»: un'asse caduta e una storta
+    id: 'steccato-villetta',
+    name: 'Steccato di assi delle villette',
+    cat: 'cortile',
+    variants: ['dritto', 'rotto'],
+    slots: { steccato: [0.42, 0.55, 0.45] },
+    build: (k) => k.model('steccato-villetta'),
+  },
+  {
+    // largo 3,2 (z ±1,6): pezzi anta_s (perno a z -1,55) e anta_d (perno a z 1,55), si aprono verso -x.
+    // Punto lucchetto: la catena col lucchetto (pinze o Scassinatore)
+    id: 'cancello-villetta',
+    name: 'Cancello carraio di lamiera col sole, catena e lucchetto',
+    cat: 'cortile',
+    variants: ['chiuso', 'aperto'],
+    slots: { cancello: [0.25, 0.45, 0.38] },
+    build: (k) => k.model('cancello-villetta'),
+  },
+  {
+    // 3 (z) × 2,4 (x), la porta davanti (pezzo porta, perno a z -0,45). Dentro la branda del nonno di guardia
+    // (punto branda), gli attrezzi, i sacchi. Punto porta
+    id: 'capanno',
+    name: 'Capanno degli attrezzi con la branda del nonno',
+    cat: 'cortile',
+    variants: ['chiuso', 'aperto'],
+    build: (k) => k.model('capanno'),
+  },
+  {
+    // la casetta sulle zampe a -x, il recinto di rete fino a x 1,6 (z ±1,3); porticina = pezzo porta (perno a
+    // z 0,9). Punti galline (in mezzo al recinto) e porta
+    id: 'pollaio',
+    name: 'Pollaio con la casetta sulle zampe e il recinto di rete',
+    cat: 'cortile',
+    build: (k) => k.model('pollaio'),
+  },
+  {
+    // pezzo testa (perno sul collo, per beccare)
+    id: 'gallina',
+    name: 'Gallina',
+    cat: 'persone',
+    front: '-z',
+    variants: ['bianca', 'rossa', 'nera'],
+    build: (k) => k.model('gallina'),
+  },
+  {
+    // punto catena: il paletto; il cane gira attorno lì, catena lunga 2,5. Punto dentro
+    id: 'cuccia',
+    name: 'Cuccia di assi con la ciotola e la catena',
+    cat: 'cortile',
+    build: (k) => k.model('cuccia'),
+  },
+  {
+    // pezzi testa, coda, zampa-as/ad/ps/pd come il cane randagio; punto collare (dove si attacca la catena)
+    id: 'cane-cortile',
+    name: 'Cane da guardia col collare (varianti: fermo, abbaia)',
+    cat: 'persone',
+    front: '-z',
+    variants: ['fermo', 'abbaia'],
+    slots: { pelo: [0.55, 0.42, 0.28] },
+    build: (k) => k.model('cane-cortile'),
+  },
+  {
+    // motore davanti (+x), stegole dietro (-x): punto stegole, dove si spinge
+    id: 'motocoltivatore',
+    name: 'Motocoltivatore a due ruote',
+    cat: 'veicoli',
+    slots: { motore: [0.62, 0.16, 0.12] },
+    build: (k) => k.model('motocoltivatore'),
+  },
+  {
+    // il sidecar a destra (+z). Punti sella, sidecar, manubrio
+    id: 'moto-sidecar',
+    name: 'Vecchia moto col sidecar',
+    cat: 'veicoli',
+    slots: { moto: [0.28, 0.34, 0.24] },
+    build: (k) => k.model('moto-sidecar'),
+  },
+  // ------------------------------------------------------------ la festa (festa.py)
+  {
+    // 10 (x) × 6 (z), lati aperti; luce lampadine. Punto centro (dove si balla in cerchio)
+    id: 'tendone',
+    name: 'Tendone della festa con le lampadine',
+    cat: 'cortile',
+    variants: ['accese', 'spente'],
+    slots: { telo: [0.92, 0.9, 0.84] },
+    build: (k) => k.model('tendone'),
+  },
+  {
+    // 4 m lungo x, con le panche; punti posto1…posto8 (sulle panche)
+    id: 'tavolata',
+    name: 'Tavolata del matrimonio, apparecchiata (o finita)',
+    cat: 'cortile',
+    variants: ['apparecchiata', 'finita'],
+    build: (k) => k.model('tavolata'),
+  },
+  {
+    // origine dove si tiene in mano; davanti +x. Punto presa
+    id: 'strumenti-banda',
+    name: 'Strumenti della banda: fisarmonica, tromba, tamburo',
+    cat: 'cortile',
+    variants: ['fisarmonica', 'tromba', 'tamburo'],
+    build: (k) => k.model('strumenti-banda'),
+  },
+  {
+    // le buste del regalo sotto il nastro; punto presa
+    id: 'cuscino-regalo',
+    name: 'Cuscino ricamato con le buste del regalo',
+    cat: 'bottino',
+    variants: ['pieno', 'vuoto'],
+    build: (k) => k.model('cuscino-regalo'),
+  },
+  {
+    id: 'maiale-arrosto',
+    name: 'Maiale arrosto sul vassoio, con la mela in bocca',
+    cat: 'cucina',
+    build: (k) => k.model('maiale-arrosto'),
+  },
+  // ------------------------------------------------------------ le persone (gente_villette.py)
+  // persone come le altre: gamba-s/d, braccio-s/d, davanti -z
+  person('padre-villetta', 'Padre della villetta, in canottiera'),
+  person('madre-villetta', 'Madre della villetta, col fazzoletto e il grembiule'),
+  person('figlio-grande', 'Il figlio grande che torna dal bar'),
+  person('sposa', 'La sposa: vestito bianco, velo, mazzo di fiori'),
+  person('sposo', 'Lo sposo: vestito scuro, cravatta, fiore all’occhiello'),
+  person('padrino', 'Il padrino, col prosop ricamato di traverso'),
+  person('madrina', 'La madrina, col prosop ricamato di traverso'),
+  {
+    id: 'invitato',
+    name: 'Invitato alla festa (uomo, donna, vecchio)',
+    cat: 'persone',
+    front: '-z',
+    variants: ['uomo', 'donna', 'vecchio'],
+    build(k) {
+      for (const [slot, c] of Object.entries(GUESTS[k.variant] ?? GUESTS.uomo!)) k.c[slot] ??= c;
+      k.model('invitato');
+    },
+  },
+  {
+    // lo strumento è attaccato al busto, davanti al petto
+    id: 'musicista',
+    name: 'Musicista della banda: gilet nero, coppola (fisarmonica, tromba, tamburo)',
+    cat: 'persone',
+    front: '-z',
+    variants: ['fisarmonica', 'tromba', 'tamburo'],
+    slots: MUSICIAN,
+    build: (k) => k.model('musicista'),
+  },
+]);

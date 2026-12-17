@@ -198,7 +198,10 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
   - **persone nuove** (`blender/persona/`): barcaioli, pescatori, vecchi marinai, il capitano del porto, le guardie del
     porto, il guardiano del ponte.
 
-- [ ] **Le villette: modelli per i tre colpi [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
+- [x] **Le villette: modelli per i tre colpi [chiesto da Davide, 17 dicembre]** (fatto, ramo `villette-modelli`:
+      `blender/villette/casa.py`, `cortile.py`, `festa.py`, le persone in `blender/persona/gente_villette.py`; nel
+      catalogo `client/src/assets/catalog/casa/villette.ts`, ids e varianti in `docs/assets.md`, «Le villette». In
+      più il maiale arrosto. Solo i modelli: nel gioco li monta Davide) (il design è in `docs/design.md`,
       «Le villette»). In Blender come gli altri:
   - **la casetta** con la soffitta, la cantina sotto, la **finestrella della cantina** a filo dell'erba e la **botola**
     che sale in cucina; **steccato** e **cancello col lucchetto**; il **capanno** degli attrezzi; il **pollaio** con le
