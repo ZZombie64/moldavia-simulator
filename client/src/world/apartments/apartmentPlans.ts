@@ -208,6 +208,8 @@ const corridoio: Plan = {
   },
   hide: { at: [3.06, -5.42], face: 'v+' },
   phone: { at: [0.275, -2.2], face: 'u+' },
+  // in fondo al corridoio, fra la cassettiera e il muro, si passa per arrivare al baule
+  keep: [[1.3, -4.4]],
   furnish(d) {
     d.put('attaccapanni', 0.45, 3.9, 'u+', d.legno);
     d.put('specchiera-ingresso', 0.44, 3.0, 'u+', d.legno);

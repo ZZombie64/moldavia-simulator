@@ -306,6 +306,15 @@
         [4, -81],
         [23, -81]
       ]
+    },
+    {
+      "id": "s19",
+      "nome": "Al portone del 18",
+      "w": 3,
+      "p": [
+        [92, 96],
+        [113.5, 96]
+      ]
     }
   ],
   "edifici": [
@@ -397,49 +406,47 @@
     {
       "id": "c1",
       "num": 1,
-      "tipo": "chiuso",
+      "tipo": "apribile",
       "x": -138,
-      "z": -138,
+      "z": -140,
       "w": 56,
       "d": 12,
       "piani": 5,
-      "lato": "s",
-      "yaw": 12
+      "lato": "s"
     },
     {
       "id": "c2",
       "num": 2,
-      "tipo": "chiuso",
+      "tipo": "apribile",
       "x": -76,
-      "z": -142,
+      "z": -139,
       "w": 38,
       "d": 12,
       "piani": 5,
-      "lato": "e"
+      "lato": "s",
+      "porta": -9.5
     },
     {
       "id": "c3",
       "num": 8,
-      "tipo": "torre",
+      "tipo": "apribile",
       "x": 46,
       "z": -78,
-      "w": 16,
-      "d": 16,
+      "w": 17,
+      "d": 12,
       "piani": 9,
-      "lato": "s",
-      "yaw": 15
+      "lato": "s"
     },
     {
       "id": "c4",
       "num": 9,
-      "tipo": "torre",
+      "tipo": "apribile",
       "x": 86,
       "z": -76,
-      "w": 16,
-      "d": 16,
+      "w": 17,
+      "d": 12,
       "piani": 12,
-      "lato": "s",
-      "yaw": -20
+      "lato": "s"
     },
     {
       "id": "c5",
@@ -455,14 +462,13 @@
     {
       "id": "c6",
       "num": 6,
-      "tipo": "chiuso",
-      "x": 102,
-      "z": -152,
+      "tipo": "apribile",
+      "x": 100,
+      "z": -157,
       "w": 50,
       "d": 12,
       "piani": 5,
-      "lato": "s",
-      "yaw": -14
+      "lato": "s"
     },
     {
       "id": "c7",
@@ -478,14 +484,13 @@
     {
       "id": "c8",
       "num": 14,
-      "tipo": "chiuso",
+      "tipo": "apribile",
       "x": -38,
-      "z": 106,
+      "z": 114,
       "w": 54,
       "d": 12,
       "piani": 5,
-      "lato": "n",
-      "yaw": -8
+      "lato": "s"
     },
     {
       "id": "c9",
@@ -501,36 +506,36 @@
     {
       "id": "c10",
       "num": 15,
-      "tipo": "chiuso",
-      "x": 95,
+      "tipo": "apribile",
+      "x": 95.75,
       "z": 4,
-      "w": 12,
-      "d": 40,
+      "w": 17,
+      "d": 12,
       "piani": 5,
-      "lato": "w"
+      "lato": "s"
     },
     {
       "id": "c11",
       "num": 17,
-      "tipo": "chiuso",
+      "tipo": "apribile",
       "x": 50,
       "z": 82,
       "w": 40,
       "d": 12,
       "piani": 5,
-      "lato": "n"
+      "lato": "s",
+      "porta": -10
     },
     {
       "id": "c12",
       "num": 18,
-      "tipo": "torre",
+      "tipo": "apribile",
       "x": 92,
       "z": 86,
-      "w": 16,
-      "d": 16,
+      "w": 17,
+      "d": 12,
       "piani": 9,
-      "lato": "n",
-      "yaw": 10
+      "lato": "s"
     },
 
     {

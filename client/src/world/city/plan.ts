@@ -145,8 +145,8 @@ const BRICK: RGB = [0.6, 0.38, 0.29],
   CLAY: RGB = [0.66, 0.5, 0.38];
 const LOOKS: Record<string, Look> = {
   base: { bi: 4, color: PANEL[0]!, accent: RUST, style: 'fasce' },
-  // i sette che certe notti si aprono (anche c5, il palazzo 7): `bi` non cambia mai, da lì escono gli id degli
-  // appartamenti
+  // tutti si aprono certe notti, tranne la base, il 12 (c7, col garage del vicino) e il 13 (c9, la torre): `bi`
+  // non cambia mai, da lì escono gli id degli appartamenti
   a0: { bi: 0, color: PANEL[4]!, accent: BLUE, style: 'mosaico' },
   a1: { bi: 1, color: PANEL[1]!, accent: RUST, style: 'fasce' },
   a8: { bi: 8, color: PANEL[4]!, accent: GREEN, style: 'pannelli' },
@@ -171,8 +171,9 @@ const OTHER_BI = 100;
 const SHED: RGB = [0.45, 0.42, 0.38];
 
 /**
- * Gli edifici del quartiere. I sei `a…` e `c5` (il palazzo 7) hanno la scala vera e certe notti si aprono (openTonight): le
- * piante delle case (apartmentPlans.ts) sono disegnate per palazzi profondi 12 m, con le scale a sud.
+ * Gli edifici del quartiere. Quelli `apribile` in pianta.json (tutti i palazzi tranne la base, il 12 e il 13)
+ * hanno la scala vera e certe notti si aprono (openTonight): le piante delle case (apartmentPlans.ts) sono
+ * disegnate per palazzi profondi 12 m, con le scale a sud.
  * Nel palazzo della banda nessuno si apre: non si ruba ai vicini di casa, si attraversa la strada.
  */
 export const BUILDINGS: readonly Building[] = PIANTA.edifici.map((e, i) => {

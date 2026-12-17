@@ -399,12 +399,6 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     },
   });
 
-  // i mobili in più, diversi da casa a casa
-  const loc = spots.map((s) => ({
-    u: (s.pos.x - f.wallX) * side,
-    y: s.pos.y - y,
-    v: s.pos.z - f.bz,
-  }));
   for (const m of Object.values(plan.secrets))
     taken.push({
       u0: m.at[0] - 0.5,
@@ -447,6 +441,13 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     });
   }
 
+  // i mobili in più, diversi da casa a casa: stanno lontani dalla roba, anche dai termosifoni (prima no,
+  // e in certe case un mobile chiudeva l'angolo sotto la finestra)
+  const loc = spots.map((s) => ({
+    u: (s.pos.x - f.wallX) * side,
+    y: s.pos.y - y,
+    v: s.pos.z - f.bz,
+  }));
   furnishMore({
     plan,
     taken,
