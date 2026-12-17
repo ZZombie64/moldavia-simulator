@@ -159,6 +159,11 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
   Deve stare seduta in `punto_sedia`, a testa giù quando dorme e dritta quando è sveglia (un tag `testa` col perno al
   collo basta).
 
+**Fatto** (ramo `scala-portinaia`): la guardiola in `blender/scale/guardiola.py` (porta sul fianco come pezzo `porta`;
+c'è anche la stufetta elettrica, accesa con la luce), la portinaia in `blender/persona/portinaia.py` con le varianti
+`seduta` (origine a terra sotto l'anca: va messa su `punto_sedia`, girata a guardare il vetro) e `in-piedi`. Catalogo
+in `catalog/citta/scalaPortinaia.ts`.
+
 ### 8. La scala crollata (ramo `scala-crollata`)
 
 - `rampa-crollata`: una rampa della scala di oggi (larga 1,4, da un pianerottolo a quello di mezzo) spaccata a metà:
