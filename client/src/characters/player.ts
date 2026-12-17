@@ -445,7 +445,14 @@ export function createPlayer(
         // di corsa contro un muro o un mobile: si è fatta meno di un terzo della strada voluta
         const want = Math.hypot(dir.x, dir.z);
         const got = Math.hypot(mv.x, mv.z);
-        const hit = running && grounded && want > 0 && got < want * 0.35;
+        // e contro qualcosa di vero: un fotogramma lento o un rallentamento in mezzo al pavimento non fanno cadere
+        // (prima bastava, e si «inciampava» sulle macchie per terra, che sono piatte e non si toccano)
+        let wall = false;
+        for (let i = 0; i < cc.numComputedCollisions(); i++) {
+          const n = cc.computedCollision(i)?.normal1;
+          if (n && Math.abs(n.y) < 0.5) wall = true;
+        }
+        const hit = running && grounded && want > 0 && got < want * 0.35 && wall;
         if (hit && !blocked) bump = hspeed;
         blocked = hit;
         hspeed = dt > 0 ? THREE.MathUtils.lerp(hspeed, got / dt, 0.5) : 0;
