@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import type { RGB } from '../../render/clay';
+import { VILLA, villaLocal } from '../apartments/villa';
 import { BRIDGES } from './places';
 import {
   DIRT,
@@ -131,6 +132,27 @@ export function buildTerrain(
       const [lx, lz] = buildingLocal(b, x, z);
       return Math.abs(lx) < b.w / 2 && Math.abs(lz) < b.d / 2;
     });
+  // le villette hanno la cantina: sotto la casa il prato scende (non si vede: c'è il pavimento) e non regge
+  // (si cammina sui pavimenti della casa e sulla terra battuta intorno, world/apartments/villa.ts)
+  const villas = buildings.filter((b) => b.small === 'casetta');
+  const underVilla = (x: number, z: number, pad = 0) =>
+    villas.some((b) => {
+      const [lx, lz] = villaLocal(b, x, z);
+      return Math.abs(lx) < VILLA.dx + pad && Math.abs(lz) < VILLA.dz + pad;
+    });
+  const [cx0, cx1, cz0, cz1] = VILLA.cellarRect;
+  /** una cella del prato che tocca la cantina di una villetta, o col centro dentro la casa */
+  const villaCell = (i: number, j: number) => {
+    if (!underVilla(at(i) + CELL / 2, at(j) + CELL / 2, CELL)) return false;
+    if (underVilla(at(i) + CELL / 2, at(j) + CELL / 2)) return true;
+    for (let a = 0; a <= 4; a++)
+      for (let c = 0; c <= 4; c++)
+        for (const b of villas) {
+          const [lx, lz] = villaLocal(b, at(i) + (a * CELL) / 4, at(j) + (c * CELL) / 4);
+          if (lx > cx0 - 0.4 && lx < cx1 + 0.4 && lz > cz0 - 0.4 && lz < cz1 + 0.4) return true;
+        }
+    return false;
+  };
   // --- quello che si vede: riquadri di 38 m (dieci per lato), normali dalla formula
   const T = 19;
   const e = 0.4;
@@ -151,7 +173,11 @@ export function buildTerrain(
             z = at(tj + j);
           const y = heightAt(x, z);
           // sotto i palazzi un filo più giù: i pavimenti stanno a quota zero
-          pos.push(x - ox, inside(x, z) ? -0.06 : y, z - oz);
+          pos.push(
+            x - ox,
+            underVilla(x, z) ? VILLA.cellar - 0.4 : inside(x, z) ? -0.06 : y,
+            z - oz,
+          );
           up.set(
             heightAt(x - e, z) - heightAt(x + e, z),
             2 * e,
@@ -212,6 +238,7 @@ export function buildTerrain(
     [0, 1].some((a) => [0, 1].some((b) => heightAt(at(i + a), at(j + b)) < -0.002));
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
+      if (villaCell(i, j)) continue;
       if (!bumpy(i, j)) {
         flat[j * N + i] = 2;
         left++;

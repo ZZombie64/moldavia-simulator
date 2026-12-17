@@ -467,6 +467,11 @@ export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
   lootSeed: number;
   openDoors: string[];
+  /**
+   * villette in cui si è entrati dalla finestrella della cantina: sono «aperte» (la roba si prende) ma la porta di
+   * casa resta chiusa finché qualcuno non la apre da dentro
+   */
+  shut?: string[];
   items: Record<string, ItemState>;
   stashValue: number;
   /** abitanti non più nel sonno profondo: 1 si gira nel letto, 2 sveglio (in piedi) */
@@ -650,7 +655,8 @@ export type ClientMessage =
   | { t: 'hurl'; pos: Vec3; vel: Vec3 }
   /** chi ho steso si è fermato: dove, e da quanti metri è caduto */
   | { t: 'landed'; body: string; pos: Vec3; fall: number }
-  | { t: 'open'; door: string }
+  /** quiet: entrato in una villetta dalla finestrella, la porta di casa resta chiusa */
+  | { t: 'open'; door: string; quiet?: boolean }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
@@ -751,7 +757,7 @@ export type ServerMessage =
   | { t: 'welcome'; selfId: string; key: string; lobby: LobbyState; world: WorldState }
   | { t: 'lobby'; lobby: LobbyState }
   | { t: 'world'; world: WorldState }
-  | { t: 'door'; door: string; by: string }
+  | { t: 'door'; door: string; by: string; quiet?: boolean }
   /** l'ascensore del palazzo 19 parte (o riapre le porte): lift.t sono i secondi già passati; by chi l'ha chiamato */
   | { t: 'elevator'; elevator: ElevatorState; by?: string }
   | { t: 'item'; item: string; state: ItemState | null; by: string }

@@ -97,6 +97,11 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.39, 0.67, -0.15],
     [0.5, 0.01, -0.3],
   ],
+  // nella cenere del cassetto tirato fuori, e per terra davanti
+  'stufa-mattoni': [
+    [0.72, 0.26, 0],
+    [0.85, 0.01, 0.3],
+  ],
 };
 /**
  * Che roba ha senso in certi mobili: nel congelatore non ci finiscono calzini e walkman (Phil, 17 dicembre). Il
@@ -109,6 +114,8 @@ const DRAWER_FITS: Partial<Record<DrawerFurniture, readonly ItemKind[]>> = {
   'mensola-spezie': ['caviale', 'banconote', 'anello', 'orologio'],
   'base-cucina': ['caviale', 'vodka', 'cognac', 'banconote'],
   'mobile-bar': ['cognac', 'vodka', 'caviale', 'banconote', 'orologio'],
+  // sotto la cenere ci si nascondono i soldi e l'oro di famiglia
+  'stufa-mattoni': ['banconote', 'anello', 'collana', 'orologio'],
 };
 /** roba che sta solo nei mobili della cucina (e nel mobile bar) */
 const KITCHEN_ONLY: readonly ItemKind[] = ['caviale'];
@@ -135,6 +142,7 @@ const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
   congelatore: [0.3, 0.8, 0],
   'banco-sgabuzzino': [0.3, 0.75, -0.2],
   'base-cucina': [0.26, 0.7, 0],
+  'stufa-mattoni': [0.5, 0.25, 0],
 };
 /** il nome nel suggerimento: «fruga nel comodino» */
 export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
@@ -156,6 +164,7 @@ export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
   congelatore: () => L('nel congelatore', 'the chest freezer'),
   'banco-sgabuzzino': () => L('nel banco da lavoro', 'the workbench'),
   'base-cucina': () => L('nel mobile della cucina', 'the kitchen cabinet'),
+  'stufa-mattoni': () => L('nella cenere della stufa', 'the stove’s ash drawer'),
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -191,9 +200,13 @@ export function drawerSpot(apt: ApartmentInfo, n: number, k: number) {
 const variantOf = (d: ApartmentInfo['drawers'][number], open: boolean) =>
   d.id === 'comodino'
     ? `${d.opts.variant ?? 'spento'}${open ? '-aperto' : ''}`
-    : open
-      ? 'aperto'
-      : 'chiuso';
+    : d.id === 'stufa-mattoni'
+      ? open
+        ? 'aperta'
+        : 'chiusa'
+      : open
+        ? 'aperto'
+        : 'chiuso';
 
 // come l'arredo dentro i palazzi (world/city/city.ts): plastilina ferma
 const IN = { amp: 0.007, freq: 3 };

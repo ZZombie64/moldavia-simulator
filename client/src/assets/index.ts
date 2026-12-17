@@ -79,6 +79,8 @@ export interface AssetOpts {
   fine?: boolean;
   /** il numero libero dell'asset (k.n): altezza del sedile, lato della porta… */
   n?: number;
+  /** solo stampAsset: pezzi da lasciar fuori, per tag (la porta della casetta, che si apre a parte) */
+  skip?: string[];
 }
 
 // pochi vertici: la plastilina fa il rumore per vertice e sotto il VHS non si vede la differenza
@@ -213,6 +215,7 @@ export function stampAsset(
   rq.setFromAxisAngle(up, yaw);
   root.compose(pv.set(x, y, z), rq, ps.set(s * sx, s * sy, s * sz));
   for (const p of k.parts) {
+    if (p.tag && o.skip?.includes(p.tag)) continue;
     if (p.layer !== 'hidden') {
       full.multiplyMatrices(root, partMatrix(p, pm));
       // il vetro cotto nella città è un vetro scuro pieno (niente trasparenze nella geometria statica)

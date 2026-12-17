@@ -87,6 +87,12 @@ import {
   buildingOf,
   trapKey,
   rollApartment,
+  APT_ID,
+  RESIDENT_KEY,
+  residentRoll,
+  residentKeys,
+  aptOfKey,
+  isVilla,
   RESIDENT_SENSE,
   WAKE_RATE,
   WAKE_DECAY,
@@ -209,6 +215,8 @@ export class Room {
   private lastTick = Date.now();
   /** sonno perso da ogni abitante (1 = sveglio), solo per gli appartamenti disturbati */
   private wake = new Map<string, number>();
+  /** villette: chi si sveglierà perché lo chiama un altro della famiglia, e quando (ms) */
+  private chain = new Map<string, number>();
   /** stanotte quanti pezzi per tipo sono già andati al ricettatore */
   private soldTonight: Partial<Record<ItemKind, number>> = {};
   /** quando scade lo stato di ogni abitante sveglio (ms), e cosa faceva prima di alzare le mani */
@@ -269,6 +277,7 @@ export class Room {
 
   private freshWorld(): WorldState {
     this.wake.clear();
+    this.chain.clear();
     this.shots.clear();
     this.fakeGun.clear();
     this.naps.clear();
@@ -557,12 +566,22 @@ export class Room {
 
   // ---- notte ----
 
-  openDoor(userId: string, door: string) {
-    if (this.phase !== 'night' || !/^a\d+-\d+-[LR]$/.test(door)) return;
-    if (this.world.openDoors.includes(door)) return;
+  openDoor(userId: string, door: string, quiet = false) {
+    if (this.phase !== 'night' || !APT_ID.test(door)) return;
+    // quiet: entrato in una villetta dalla finestrella (la porta di casa resta chiusa)
+    quiet = quiet === true && isVilla(door);
+    const shut = (this.world.shut ??= []);
+    if (this.world.openDoors.includes(door)) {
+      // la porta chiusa di una villetta in cui si è già entrati: ora la si apre da dentro
+      if (quiet || !shut.includes(door)) return;
+      shut.splice(shut.indexOf(door), 1);
+      this.broadcast({ t: 'door', door, by: userId });
+      return;
+    }
     if (this.gang.sealed?.[door]) return;
     this.world.openDoors.push(door);
-    this.broadcast({ t: 'door', door, by: userId });
+    if (quiet) shut.push(door);
+    this.broadcast({ t: 'door', door, by: userId, ...(quiet ? { quiet } : {}) });
   }
 
   pick(userId: string, item: string) {
@@ -749,7 +768,7 @@ export class Room {
       if (
         h.who === 'resident' &&
         weapon === 'fucile' &&
-        rollApartment(this.world.lootSeed, h.apt).resident === 'nonno'
+        residentRoll(this.world.lootSeed, h.apt)?.kind === 'nonno'
       )
         this.trophy('nonnoFucile', userId);
       if (h.who === 'dog' || h.who === 'stray') this.tallyUp('dogs', 10, 'dogMan', userId);
@@ -768,7 +787,7 @@ export class Room {
     const fake = new Set<string>();
     if (Array.isArray(saw))
       for (const apt of saw.slice(0, 20))
-        if (typeof apt === 'string' && APT_ID.test(apt)) fake.add(apt);
+        if (typeof apt === 'string' && RESIDENT_KEY.test(apt)) fake.add(apt);
     for (const h of hits) {
       if (h.who === 'resident') fake.add(h.apt);
       // un bambino (della culla o già fuori): ragdoll, smette di piangere e si riaddormenta. Non si fa niente
@@ -788,7 +807,7 @@ export class Room {
       this.kill(key, userId);
     }
     for (const apt of fake) {
-      const { resident } = rollApartment(this.world.lootSeed, apt);
+      const resident = residentRoll(this.world.lootSeed, apt);
       const now = this.world.rmode[apt];
       if (!resident || (now && ['legato', 'in-braccio', 'morto', 'a-terra'].includes(now.mode)))
         continue;
@@ -817,8 +836,8 @@ export class Room {
     switch (h.who) {
       case 'resident':
         return (
-          APT_ID.test(h.apt) &&
-          !!rollApartment(this.world.lootSeed, h.apt).resident &&
+          RESIDENT_KEY.test(h.apt) &&
+          !!residentRoll(this.world.lootSeed, h.apt) &&
           this.world.rmode[h.apt]?.mode !== 'morto'
         );
       case 'dog':
@@ -931,11 +950,7 @@ export class Room {
     switch (kind) {
       case 'casa': {
         const now = this.world.rmode[id]?.mode;
-        if (
-          !APT_ID.test(id) ||
-          now === 'legato' ||
-          !rollApartment(this.world.lootSeed, id).resident
-        )
+        if (!RESIDENT_KEY.test(id) || now === 'legato' || !residentRoll(this.world.lootSeed, id))
           return;
         if (now === 'morto') break;
         this.setMode(id, { mode: 'in-braccio', target: userId }, userId, 1e9);
@@ -1058,7 +1073,7 @@ export class Room {
     }
     const was = this.world.bodies[key];
     if (lethal && !was?.dead) {
-      if (kind === 'casa' && rollApartment(this.world.lootSeed, id).resident === 'nonna')
+      if (kind === 'casa' && residentRoll(this.world.lootSeed, id)?.kind === 'nonna')
         this.trophy('nonnaVolo', userId);
       this.kill(key, userId);
     }
@@ -1125,18 +1140,23 @@ export class Room {
   /** un abitante in piedi ha intravisto qualcosa: lascia quel che fa e va a guardare lì */
   suspect(userId: string, apt: string, at: Vec3) {
     const c = this.clients.get(userId);
-    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt) || !isVec(at)) return;
-    const { resident, awake } = rollApartment(this.world.lootSeed, apt);
+    if (!c || c.state.arrested || this.phase !== 'night' || !RESIDENT_KEY.test(apt) || !isVec(at))
+      return;
+    const who = residentRoll(this.world.lootSeed, apt);
     const now = this.world.rmode[apt];
-    if (!resident || (now ? now.mode !== 'controlla' : !awake)) return;
+    const awake = !!who?.awake;
+    if (!who || (now ? now.mode !== 'controlla' : !awake)) return;
     this.setMode(apt, { mode: 'controlla', at }, userId, RES_SEARCH_MS);
   }
 
   /** un abitante sveglio vede un giocatore: si arrabbia, a seconda di chi è */
   spot(userId: string, apt: string, at: Vec3) {
     const c = this.clients.get(userId);
-    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt) || !isVec(at)) return;
-    const { resident: who, awake } = rollApartment(this.world.lootSeed, apt);
+    if (!c || c.state.arrested || this.phase !== 'night' || !RESIDENT_KEY.test(apt) || !isVec(at))
+      return;
+    const roll = residentRoll(this.world.lootSeed, apt);
+    const who = roll?.kind;
+    const awake = !!roll?.awake;
     const lv = this.world.residents[apt] ?? 0;
     const now = this.world.rmode[apt];
     if (!who || (lv === 0 && !awake)) return;
@@ -1149,12 +1169,12 @@ export class Room {
       return;
     if (lv < 2) this.setResident(apt, 2, userId, at);
     // armato: non chiama nessuno e non rincorre, ti punta e spara
-    if (rollApartment(this.world.lootSeed, apt).armed) {
+    if (roll?.armed) {
       if (now?.mode === 'mira') return;
       return this.aimAt(apt, userId, at);
     }
-    if (who === 'nonna') {
-      // la nonna non insegue: va al telefono; se non la fermi, arriva la milizia
+    if (who === 'nonna' || who === 'madre') {
+      // la nonna (e la madre, nelle villette) non insegue: va al telefono; se non la fermi, arriva la milizia
       return this.phone(apt, userId, at);
     }
     if (who === 'ubriaco' && now?.mode !== 'insegue' && Math.random() < 0.35) {
@@ -1175,23 +1195,24 @@ export class Room {
       c.state.arrested ||
       this.phase !== 'night' ||
       c.state.role !== 'armato' ||
-      !APT_ID.test(apt)
+      !RESIDENT_KEY.test(apt)
     )
       return;
     // ha visto che la pistola è a piombini: non ci casca più
     if (this.fakeGun.has(apt)) return;
-    const { resident, awake } = rollApartment(this.world.lootSeed, apt);
+    const roll = residentRoll(this.world.lootSeed, apt);
+    const awake = !!roll?.awake;
     const now = this.world.rmode[apt];
     // chi dorme non vede la pistola; chi gira per casa sì
     if (
-      !resident ||
+      !roll ||
       (!now && !awake) ||
       (now && ['a-terra', 'scappa', 'legato', 'in-braccio', 'morto'].includes(now.mode))
     )
       return;
     // chi ha un'arma in mano non alza le mani: ti punta anche lui (deciso da Phil, 16 dicembre); se gli è già caduta,
     // si arrende come tutti
-    if (rollApartment(this.world.lootSeed, apt).armed && !this.world.items[this.gunOf(apt) ?? '']) {
+    if (roll.armed && !this.world.items[this.gunOf(apt) ?? '']) {
       if ((this.world.residents[apt] ?? 0) < 2) this.setResident(apt, 2, userId, c.state.pos);
       if (now?.mode !== 'mira') this.aimAt(apt, userId, c.state.pos);
       return;
@@ -1213,11 +1234,15 @@ export class Room {
   }
 
   private gunOf(apt: string) {
-    return rollApartment(this.world.lootSeed, apt).items.find((it) => it.carried)?.id ?? null;
+    // apt è la chiave dell'abitante: nelle villette l'arma ce l'ha solo il padre
+    if (!residentRoll(this.world.lootSeed, apt)?.armed) return null;
+    return (
+      rollApartment(this.world.lootSeed, aptOfKey(apt)).items.find((it) => it.carried)?.id ?? null
+    );
   }
 
   private dropGun(apt: string, at?: Vec3) {
-    const gun = APT_ID.test(apt) ? this.gunOf(apt) : null;
+    const gun = RESIDENT_KEY.test(apt) ? this.gunOf(apt) : null;
     if (!gun || this.world.items[gun]) return;
     const body = this.world.bodies[bodyKey('casa', apt)]?.pos;
     const pos = at ?? body ?? this.lastNoise;
@@ -1230,9 +1255,9 @@ export class Room {
    */
   resShot(userId: string, apt: string, hit: boolean) {
     const c = this.clients.get(userId);
-    const st = APT_ID.test(apt) ? this.world.rmode[apt] : undefined;
+    const st = RESIDENT_KEY.test(apt) ? this.world.rmode[apt] : undefined;
     if (!c || this.phase !== 'night' || st?.mode !== 'mira' || st.target !== userId) return;
-    const gun = rollApartment(this.world.lootSeed, apt).armed;
+    const gun = residentRoll(this.world.lootSeed, apt)?.armed;
     if (!gun || this.world.items[this.gunOf(apt) ?? '']) return;
     if (Date.now() < (this.aimStart.get(apt) ?? 0) + RES_AIM_MS - 400) return;
     const shots = (this.resShots.get(apt) ?? 0) + 1;
@@ -1251,7 +1276,8 @@ export class Room {
 
   /** va al telefono di casa; se è spaccato urla una volta e si rintana */
   private phone(apt: string, by: string, at?: Vec3) {
-    if (this.world.phones.includes(apt)) {
+    // il telefono è della casa (nelle villette uno solo, nel corridoio)
+    if (this.world.phones.includes(aptOfKey(apt))) {
       this.raise(18);
       if (at) this.broadcast({ t: 'shout', pos: at });
       return this.setMode(apt, { mode: 'scappa' }, by, 1e9);
@@ -1262,9 +1288,9 @@ export class Room {
   /** chi può fare qualcosa in questo appartamento: libero, di notte, e lì dentro davvero */
   private insider(userId: string, apt: string) {
     const c = this.clients.get(userId);
-    if (!c || c.state.arrested || c.state.down || this.phase !== 'night' || !APT_ID.test(apt))
+    if (!c || c.state.arrested || c.state.down || this.phase !== 'night' || !RESIDENT_KEY.test(apt))
       return null;
-    return this.world.openDoors.includes(apt) ? c : null;
+    return this.world.openDoors.includes(aptOfKey(apt)) ? c : null;
   }
 
   /** spacca il telefono: chi stava chiamando resta con la cornetta in mano */
@@ -1363,9 +1389,15 @@ export class Room {
   /** rumore arrivato all'abitante di un appartamento: perde il sonno, si gira, si sveglia */
   disturb(userId: string, apt: string, amount: number) {
     const c = this.clients.get(userId);
-    if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt) || !(amount > 0))
+    if (
+      !c ||
+      c.state.arrested ||
+      this.phase !== 'night' ||
+      !RESIDENT_KEY.test(apt) ||
+      !(amount > 0)
+    )
       return;
-    const who = rollApartment(this.world.lootSeed, apt).resident;
+    const who = residentRoll(this.world.lootSeed, apt)?.kind;
     if (
       !who ||
       this.world.residents[apt] === 2 ||
@@ -1384,9 +1416,10 @@ export class Room {
     );
   }
 
-  private setResident(apt: string, level: ResidentLevel, by: string, pos: Vec3) {
+  private setResident(apt: string, level: ResidentLevel, by: string, pos: Vec3, chained = false) {
     const was = this.world.residents[apt] ?? 0;
     if (level === was) return;
+    this.chain.delete(apt);
     if (level) this.world.residents[apt] = level;
     else delete this.world.residents[apt];
     this.broadcast({ t: 'resident', apt, level, by });
@@ -1394,9 +1427,23 @@ export class Room {
     if (level > was && !this.world.rmode[apt])
       this.setMode(apt, { mode: 'controlla', at: pos }, by, RES_SEARCH_MS);
     if (level !== 2) return;
+    // villette: chi si sveglia chiama gli altri per nome, che si alzano uno dopo l'altro
+    if (isVilla(aptOfKey(apt))) {
+      let n = 0;
+      for (const k of residentKeys(this.world.lootSeed, aptOfKey(apt)))
+        if (
+          k !== apt &&
+          this.world.residents[k] !== 2 &&
+          !this.chain.has(k) &&
+          !['a-terra', 'morto', 'in-braccio', 'legato'].includes(this.world.rmode[k]?.mode ?? '')
+        )
+          this.chain.set(k, Date.now() + CHAIN_MS + CHAIN_STEP_MS * n++);
+    }
+    // chi si sveglia perché lo chiamano non grida di nuovo: il grido l'ha già fatto chi l'ha svegliato
+    if (chained) return;
     // sveglio: la nonna urla dalla finestra e qualcuno chiama la milizia, il nonno e l'ubriaco gridano
-    const who = rollApartment(this.world.lootSeed, apt).resident;
-    this.raise(who === 'nonna' ? 32 : who === 'ubriaco' ? 20 : 15);
+    const who = residentRoll(this.world.lootSeed, apt)?.kind;
+    this.raise(who === 'nonna' ? 32 : who === 'madre' ? 25 : who === 'ubriaco' ? 20 : 15);
     // chi l'ha svegliato: si scrive sempre
     if (who) this.blame(by, 'sveglia', BLAME_MIN, who);
     this.lastNoise = pos;
@@ -1916,7 +1963,7 @@ export class Room {
       const sealed: Record<string, number> = {};
       for (const [a, n] of Object.entries(this.gang.sealed ?? {})) if (n > 1) sealed[a] = n - 1;
       for (const [a, m] of Object.entries(this.world.rmode))
-        if (m.mode === 'morto') sealed[a] = SEAL_NIGHTS;
+        if (m.mode === 'morto') sealed[aptOfKey(a)] = SEAL_NIGHTS;
       this.gang.sealed = sealed;
       const market: Partial<Record<ItemKind, number>> = {};
       for (const [k, n] of Object.entries(this.gang.market ?? {}) as [ItemKind, number][])
@@ -2056,6 +2103,15 @@ export class Room {
         now - (this.liftAt.get(c.state.id) ?? now) > 12000
       )
         this.dropLift(c.state.id);
+    // villette: quelli chiamati dagli altri si svegliano
+    for (const [k, at] of this.chain)
+      if (now >= at) {
+        this.chain.delete(k);
+        if (['a-terra', 'morto', 'in-braccio', 'legato'].includes(this.world.rmode[k]?.mode ?? ''))
+          continue;
+        this.wake.set(k, 1);
+        this.setResident(k, 2, '', this.lastNoise, true);
+      }
     for (const [apt, w] of this.wake) {
       if (this.world.residents[apt] === 2) continue;
       if (this.world.rmode[apt]) continue; // in giro per casa: non si riaddormenta finché non torna a letto
@@ -2088,7 +2144,9 @@ export class Room {
   }
 }
 
-const APT_ID = /^a\d+-\d+-[LR]$/;
+/** nelle villette chi si sveglia sveglia gli altri: dopo quanto (ms), e quanto dopo l'uno dall'altro [proposta] */
+const CHAIN_MS = 3000;
+const CHAIN_STEP_MS = 1500;
 // quanto durano gli stati degli abitanti (ms) [proposta]
 const RES_SEARCH_MS = 20000;
 const RES_CHASE_MS = 7000;

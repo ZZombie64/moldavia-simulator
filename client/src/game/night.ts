@@ -62,6 +62,8 @@ import {
   type Vec3,
   type Weapon,
   type NoiseCause,
+  aptOfKey,
+  residentKeys,
   rollApartment,
 } from '@game/shared';
 import type { Net } from '../net/net';
@@ -121,6 +123,8 @@ import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
+import { BARK_DISTURB, VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
+import type { VillaInfo } from '../world/apartments/villa';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -447,10 +451,16 @@ export function createNight(d: NightDeps) {
   );
   /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
   const sniffed = new Set<string>();
+  /** le villette: finestrella, botola, televisore, cane alla catena (game/villas.ts) */
+  const villas = createVillas(d.scene, city.villas, isDay);
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
   const hearing = (s: ReturnType<typeof residents.sleepers>[number], p: THREE.Vector3) => {
+    // le villette: dalla cantina si sente poco, e il televisore acceso copre il rumore (game/villas.ts)
+    const vil = villas.of(s.apt.id);
+    if (vil?.inCellar(p)) return VILLA_CELLAR_HEARING;
     if (s.inside(p)) {
-      return s.apt.roomAt(p.x, p.z) === s.apt.roomAt(s.head.x, s.head.z) ? 1 : 0.5;
+      const same = s.apt.roomAt(p.x, p.z) === s.apt.roomAt(s.head.x, s.head.z);
+      return (same ? 1 : 0.5) * (vil ? villas.tvMask(vil, p) : 1);
     }
     const b = s.apt.bounds;
     if (p.y < b.min.y - 0.5 || p.y > b.max.y) return 0;
@@ -464,11 +474,15 @@ export function createNight(d: NightDeps) {
       nonna: ['La nonna si è svegliata: «Ladri! Chiamate la milizia!»'],
       nonno: ['Il nonno si alza con la scopa in mano. Scappa!'],
       ubriaco: ['L’ubriaco si sveglia: «Chi è? Ti spacco la faccia!»'],
+      padre: ['Il padre salta giù dal letto: «Chi c’è in casa?!»'],
+      madre: ['La madre si sveglia: «Ion! Ion, svegliati, ci sono i ladri!»'],
     },
     {
       nonna: ['Granny woke up: «Thieves! Call the police!»'],
       nonno: ['Grandpa gets up, broom in hand. Run!'],
       ubriaco: ['The drunk wakes up: «Who’s that? I’ll smash your face in!»'],
+      padre: ['The father jumps out of bed: «Who’s in the house?!»'],
+      madre: ['The mother wakes up: «Ion! Ion, wake up, there are thieves!»'],
     },
   );
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
@@ -980,7 +994,8 @@ export function createNight(d: NightDeps) {
     switch (msg.t) {
       case 'resident': {
         residents.set(msg.apt, msg.level);
-        const s = loot.apartments().find((a) => a.id === msg.apt);
+        // msg.apt è chi si è svegliato: nelle villette anche «casa~posto» (residentKey)
+        const s = loot.apartments().find((a) => a.id === aptOfKey(msg.apt));
         const kind = residents.kindOf(msg.apt);
         if (!s || !kind) break;
         const p = player.feet;
@@ -1289,6 +1304,8 @@ export function createNight(d: NightDeps) {
         break;
       case 'door': {
         loot.onDoor(msg.door);
+        // entrato in una villetta dalla finestrella: nessuna porta si è aperta
+        if (msg.quiet) break;
         const apt = loot.apartments().find((a) => a.id === msg.door);
         if (apt)
           sfx.doorOpen(
@@ -1865,8 +1882,35 @@ export function createNight(d: NightDeps) {
     | { type: 'moped'; point: THREE.Vector3 }
     | { type: 'trunk'; point: THREE.Vector3 }
     /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
-    | { type: 'elevator'; floor: number; inCab: boolean; point: THREE.Vector3 };
+    | { type: 'elevator'; floor: number; inCab: boolean; point: THREE.Vector3 }
+    /** le villette: la finestrella, la botola, il chiavistello della porta di casa */
+    | { type: 'villa'; villa: VillaInfo; what: VillaAct; point: THREE.Vector3 };
   let focus: Focus | null = null;
+  /** le villette: si striscia dalla finestrella, si scende e si sale dalla botola, si tira il chiavistello */
+  const villaAct = (v: VillaInfo, what: VillaAct) => {
+    if (what === 'chiavistello') {
+      // il rumore della porta lo fa chi riceve il messaggio door (come per le altre porte)
+      net.send({ t: 'open', door: v.apt });
+      return toast(
+        L('Il chiavistello stride. La porta cigola.', 'The bolt screeches. The door creaks.'),
+      );
+    }
+    const busy = !!grab.held || !!lift.held;
+    if ((what === 'dentro' || what === 'fuori') && (busy || !player.crouching))
+      return toast(villas.prompt(what, player.crouching, busy));
+    const to = villas.landing(v, what);
+    if (!to) return;
+    const yaw = Math.atan2(-(to.face.x - to.at.x), -(to.face.z - to.at.z));
+    player.teleport(to.at.x, to.at.y + 0.05, to.at.z, yaw, 0);
+    d.glitch(0.25);
+    // dentro dalla finestrella: la casa è aperta per tutti, ma la porta resta chiusa
+    if (what === 'dentro' && !loot.isOpen(v.apt)) net.send({ t: 'open', door: v.apt, quiet: true });
+    // la botola cigola un po', strisciare no
+    makeNoise(
+      what === 'giu' || what === 'su' ? 2 : 0.5,
+      what === 'giu' || what === 'su' ? 'porta' : 'passi',
+    );
+  };
   /** chi potrei sollevare (Forte) */
   let liftable: { key: string; pos: THREE.Vector3 } | null = null;
   /** quello che si fa tenendo premuto E (scasso, disarmo, cassaforte…) */
@@ -2112,6 +2156,7 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       return net.send({ t: 'seat', seat });
     }
+    if (focus.type === 'villa') return villaAct(focus.villa, focus.what);
     if (focus.type === 'door' && isDay) return toast(pickLine(DAY_DOORS));
     if (focus.type === 'ko') {
       // una botta in testa: senza rumore, perché il compagno davanti lo tiene fermo
@@ -2239,6 +2284,18 @@ export function createNight(d: NightDeps) {
       player.collider,
       held === null ? undefined : (c) => c.handle === held,
     );
+    // le villette: la porta chiusa vista da dentro si apre col chiavistello; finestrella e botola
+    if (!isDay && !player.riding) {
+      if (focus?.type === 'door') {
+        const v = villas.of(focus.apt.id);
+        if (v?.inHouse(player.feet))
+          focus = { type: 'villa', villa: v, what: 'chiavistello', point: focus.point };
+      }
+      if (!focus) {
+        const t = villas.target(player.feet, (p, reach) => lookingAt(p, reach, 0.7));
+        if (t) focus = { type: 'villa', ...t };
+      }
+    }
     // chi è a terra o ha le mani in alto viene prima della roba: lo si lega, o lo si stende da dietro
     if (!isDay && !player.riding)
       for (const c of residents.captives()) {
@@ -2597,6 +2654,8 @@ export function createNight(d: NightDeps) {
           : L('Lo Zio Tolea dorme', 'Uncle Tolea is asleep');
       case 'hide':
         return L('E · nasconditi nell’armadio', 'E · hide in the wardrobe');
+      case 'villa':
+        return villas.prompt(focus.what, player.crouching, !!grab.held || !!lift.held);
       case 'garage':
         return garage.prompt(focus.device);
       case 'elevator':
@@ -2888,6 +2947,8 @@ export function createNight(d: NightDeps) {
         if (ev.hit) {
           if (ev.hit.kind === 'nonno')
             toast(L('Il nonno ti ha preso a scopate!', 'Grandpa whacked you with his broom!'));
+          else if (ev.hit.kind === 'padre')
+            toast(L('Il padre ti ha steso con un pugno.', 'The father knocked you down.'));
           else
             toast(
               ev.hit.fall
@@ -2953,6 +3014,16 @@ export function createNight(d: NightDeps) {
           if (inv.spill(1.4)) toast(L('E ti è caduta della roba.', 'And you dropped some stuff.'));
           makeNoise(6, 'cane');
         }
+        // il cane alla catena delle villette: se abbaia per me, in casa si svegliano
+        const barked = villas.update(
+          dt,
+          player.feet,
+          people.filter((p) => p.id !== net.selfId).map((p) => p.pos),
+          role === 'fred',
+        );
+        if (barked && !down)
+          for (const key of residentKeys(net.world.lootSeed, barked.apt))
+            net.send({ t: 'disturb', apt: key, amount: BARK_DISTURB });
         // la torcia puntata in faccia a chi dorme lo sveglia piano piano
         const look = camera.getWorldDirection(new THREE.Vector3());
         for (const s of residents.sleepers()) {
@@ -2960,7 +3031,7 @@ export function createNight(d: NightDeps) {
           const to = s.head.clone().sub(camera.position);
           const dist = to.length();
           if (dist < 6 && to.normalize().dot(look) > 0.93)
-            torchGlare.set(s.apt.id, (torchGlare.get(s.apt.id) ?? 0) + dt * 1.5);
+            torchGlare.set(s.key, (torchGlare.get(s.key) ?? 0) + dt * 1.5);
         }
         // lo Scassinatore fiuta le trappole appena entra
         if (role === 'scassinatore')
@@ -3062,8 +3133,8 @@ export function createNight(d: NightDeps) {
         // quanto di questo rumore (più la torcia in faccia) arriva a chi dorme qui vicino
         if (!isDay && !arrested)
           for (const s of residents.sleepers()) {
-            const amount = noise * hearing(s, player.feet) + (torchGlare.get(s.apt.id) ?? 0);
-            if (amount > 0.02) net.send({ t: 'disturb', apt: s.apt.id, amount });
+            const amount = noise * hearing(s, player.feet) + (torchGlare.get(s.key) ?? 0);
+            if (amount > 0.02) net.send({ t: 'disturb', apt: s.key, amount });
           }
         torchGlare = new Map();
         loud = noise;
@@ -3187,6 +3258,7 @@ export function createNight(d: NightDeps) {
     isLifted: lift.isLifted,
     /** per i test da console */
     debug: {
+      villas,
       lift,
       shotTargets,
       gunfx,
@@ -3363,6 +3435,7 @@ export function createNight(d: NightDeps) {
     }
     militia.dispose();
     residents.dispose();
+    villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');
     $('closet').classList.remove('on');

@@ -478,6 +478,11 @@ sta nel corridoio: è il primo posto da tenere d'occhio.
 
 ### Colpo 1: dalla cantina, di notte
 
+**Nel gioco dal 17 dicembre** (ramo `villette-cantina`): le sei casette sono aperte, con la famiglia (padre e madre
+sempre, nonno e nonna quasi sempre), il risveglio a catena, la finestrella, la botola, la stufa coi soldi, il
+televisore che copre il rumore e il cane alla catena. Mancano ancora il figlio grande che torna tardi, il fruscio dopo
+l'una, il salame per il cane e i figli piccoli nel lettino (per ora la culla).
+
 Il colpo «pulito». Si entra **dalla finestrella della cantina**, a filo dell'erba sul retro: ci si passa solo
 accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta in cucina.
 

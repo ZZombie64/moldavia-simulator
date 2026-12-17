@@ -97,6 +97,24 @@ export function createNav(city: City, phys: Physics) {
   const bc = add(city.baseDoor.in.x - 1, 0, city.baseDoor.in.z - 2);
   link(bo, bi);
   link(bi, bc);
+  // le villette (world/apartments/villa.ts): dal cortile davanti, su per i gradini, dentro la porta e per le stanze
+  for (const apt of city.apartments) {
+    if (apt.doorYaw === undefined) continue;
+    const fx = Math.cos(apt.doorYaw),
+      fz = -Math.sin(apt.doorYaw);
+    const d = apt.doorCenter,
+      y = apt.hinge.y;
+    const yard = add(d.x + fx * 3, 0, d.z + fz * 3, true);
+    const porch = add(d.x + fx * 0.8, y, d.z + fz * 0.8);
+    let prev = add(d.x - fx * 0.6, y, d.z - fz * 0.6);
+    link(yard, porch);
+    link(porch, prev);
+    for (const p of apt.route) {
+      const q = add(p.x, p.y, p.z);
+      link(prev, q);
+      prev = q;
+    }
+  }
 
   const onGround = (x: number, z: number) => new THREE.Vector3(x, city.heightAt(x, z), z);
   const outdoor = (p: THREE.Vector3) =>

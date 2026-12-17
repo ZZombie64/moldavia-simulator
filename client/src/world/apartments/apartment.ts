@@ -60,6 +60,10 @@ export interface ApartmentInfo {
   hinge: THREE.Vector3;
   /** +1: l'appartamento sta verso +x dalla scala, -1 verso -x */
   side: number;
+  /** le villette sono girate: di quanto gira la porta (cardine e anta) attorno a y; negli appartamenti 0 */
+  doorYaw?: number;
+  /** le villette: dove dorme ognuno della famiglia, per posto (slot in shared/items.ts) */
+  beds?: AptPoint[];
   /** centro della porta, per l'interazione */
   doorCenter: THREE.Vector3;
   spots: LootSpot[];
