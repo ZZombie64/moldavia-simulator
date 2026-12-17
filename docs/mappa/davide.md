@@ -34,6 +34,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       è **sempre alzato**, tranne le notti in cui la banda **paga lo Zio Tolea** per farlo abbassare. Da decidere nel
       design: quanto costa, se si paga di giorno per la notte dopo, cosa succede se all'alba si è ancora di là (il
       ponte si rialza?), se si può tornare indietro in un altro modo (a nuoto, in barca, lasciando la macchina).
+      **Fatto il 17 dicembre** (ramo `navi-design`): «Navi, la città sull'acqua» in `docs/design.md`: una città fatta di
+      navi ormeggiate insieme, col ponte pagato allo Zio Tolea; pianta di massima e modelli nella lista di fred.
 
 ## Prima: abitanti armati, rari (15 dicembre, da Phil)
 

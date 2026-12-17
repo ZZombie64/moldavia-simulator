@@ -540,6 +540,98 @@ cuscino ricamato del regalo; persone nuove: padre, madre, figlio grande, sposi, 
 - **Vestiti bene:** il controllo si fa coi vestiti che uno porta (`outfit`), deciso sul server.
 - **La festa:** una per notte, decisa dal seme della notte, uguale per tutti.
 
+## Navi, la città sull'acqua [proposta di Davide, 17 dicembre]
+
+Una cittadina moldava **inventata**, a est di Chișinău, di là dal fiume largo che chiude la mappa. Prima del '91 era il
+porto fluviale dove si mettevano in disarmo le navi della flotta del fiume. Poi le navi sono rimaste lì, ormeggiate una
+accanto all'altra, e la gente ci è andata ad abitare. Oggi **Navi è fatta di navi**: chiatte, battelli passeggeri,
+rimorchiatori e una vecchia nave da crociera fluviale, legate fra loro con funi e passerelle, una città che galleggia.
+Sulla riva solo la strada del molo, i magazzini e la torre del capitano del porto.
+
+Non è un altro quartiere di blocchi: **ci si muove sull'acqua**, e cambia tutto.
+
+### Il ponte [deciso da Phil, 17 dicembre; i numeri: proposta]
+
+Navi si raggiunge solo da **un ponte levatoio**, sempre alzato. Lo abbassa il guardiano del ponte, che è un amico dello
+**Zio Tolea**.
+
+- **Si paga di giorno, per la notte:** al bancone dello Zio Tolea, **500 lei** dalla cassa della banda (dal grado «Pezzi da novanta»). Quella notte il ponte è giù dalle 22 alle 4:30.
+- **All'alba il ponte si rialza** (con la sirena, dieci minuti prima). Chi è ancora di là ha tre modi per tornare:
+  - **a nuoto**: si perde quello che si ha in mano e nelle borse; le tasche restano;
+  - **con una barca rubata** al molo di Navi: rumorosa, va piano, si arriva al pontile degli orti, a sud del
+    quartiere; la roba resta (un colpo tutto da fare: la barca la guida uno, gli altri tengono la roba);
+  - **restare nascosti**: la notte finisce come per chi è arrestato, ma senza cauzione: torna in garage a mani vuote.
+- **La macchina rimasta di là** la riporta lo Zio Tolea il giorno dopo, per 200 lei. Senza, il giorno si gira a piedi.
+
+### Cosa la rende diversa
+
+- **Le passerelle:** fra una nave e l'altra ci sono passerelle di legno e lamiera. Di notte gli abitanti ne **tirano
+  su alcune** (quali, lo decide il seme della notte, uguale per tutti): il percorso cambia ogni volta. Una passerella
+  alzata si abbassa con l'argano (rumore, una decina di secondi) o si salta, se la nave accanto è abbastanza vicina:
+  chi salta con roba pesante in mano può cadere in acqua.
+- **L'acqua:** quello che cade in acqua **affonda** e si perde (tranne la roba di legno e i tappeti, che galleggiano e
+  si possono ripescare col mezzo marinaio). Chi cade nuota piano, lascia andare la roba che ha in mano, e risale solo
+  dalle scalette o dalle reti.
+- **Le navi dondolano:** sui ponti di lamiera i passi fanno più rumore (corsa ×1,5), la roba posata scivola piano col
+  rollio, e le cabine sotto coperta sono basse e strette (il Forte cammina chinato).
+- **La sirena al posto del telefono:** a Navi nessuno chiama la milizia. Chi si sveglia corre alla **sirena** della sua
+  nave: suona per tutto il porto, si svegliano le navi vicine e parte **la guardia del porto**, gli uomini del
+  capitano, con la lancia a motore e il faro. Più svelti della milizia, ma restano sull'acqua e sul molo.
+- **Il faro della torre:** dalla torre del capitano un faro gira sul porto tutta la notte. Il suo fascio si vede ed è un
+  cono di vista grande: chi è preso nella luce viene visto da tutto il porto.
+
+### Chi ci abita
+
+Famiglie di barcaioli e pescatori, i vecchi marinai che non sono mai scesi a terra, i contrabbandieri che portano roba
+su e giù per il fiume. Dormono nelle cabine; sui ponti di notte c'è sempre qualcuno che pesca, fuma o guarda il fiume.
+Cani sulle chiatte, gatti dappertutto.
+
+### Cosa si ruba
+
+- **Roba di nave:** ottoni (oblò, la campana di bordo, la bussola, il timone), il rame dei motori, i salvagenti.
+- **Il contrabbando:** casse di sigarette e di vodka nelle stive delle chiatte, sotto i teloni.
+- **Il pesce buono:** i vasetti di **caviale** e lo storione affumicato, nascosti nelle celle frigorifere; valgono
+  tantissimo e lo Zio Tolea li vuole.
+- **Roba grossa:** i **motori fuoribordo** (solo con la macchina), le reti, le ancore.
+- **La cassaforte del capitano** nella torre: il colpo grosso di Navi, con la guardia e i cani.
+
+### Pianta di massima
+
+```
+            N
+   fiume    |
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  ~~ [battello] [chiatta][chiatta] [rimorchiatore]     ~~
+  ~~      \\ passerelle //        \\                   ~~
+  ~~ [nave da crociera]===[chiatta del mercato]==[pontone]~
+  ~~      //        \\         //       \\             ~~
+  ~~ [chiatte del contrabbando]   [cantiere col bacino] ~~
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  molo: magazzini, torre del capitano (faro), il pontile delle barche
+  ======= PONTE LEVATOIO =======  verso Chișinău (ovest)
+```
+
+Circa 300 per 150 metri d'acqua, una ventina di navi abitabili (una decina aperte per notte, come i palazzi), il molo
+lungo tutto il lato sud, il ponte all'angolo ovest.
+
+### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
+
+Ponte levatoio con la garitta del guardiano; chiatta, battello passeggeri, rimorchiatore, nave da crociera fluviale,
+pontone (scafi arrugginiti, ponti di lamiera, cabine dentro); passerelle (giù e alzata) con l'argano; scalette e reti a
+bordo; torre del capitano del porto col faro; magazzini del molo; lancia a motore della guardia; barca a remi e barca a
+motore da rubare; sirena di bordo; oblò, campana, bussola, timone; casse di sigarette e di vodka sotto i teloni;
+vasetti di caviale e storione affumicato; motore fuoribordo; acqua del fiume; persone nuove: barcaioli, pescatori,
+vecchi marinai, il capitano del porto, le guardie del porto, il guardiano del ponte.
+
+### Per il codice (prima di farlo)
+
+- **Le navi** sono «palazzi» che galleggiano: le cabine sono case (piante nuove, basse), il ponte è un cortile.
+  L'acqua è un piano con la fisica dell'acqua (chi ci cade nuota, la roba affonda), da fare una volta sola.
+- **Il dondolio** si fa muovendo piano le navi intere: la fisica dei corpi e della roba a bordo deve seguirlo.
+- **Il ponte, la sirena, le passerelle alzate** li decide il server, uguali per tutti.
+- **Una mappa sola, più grande:** Navi è un pezzo nuovo di `pianta.json` oltre il bordo est, con la strada che porta al
+  ponte; il tier e il resto della «Mappa: Chișinău a tier» non cambiano.
+
 ## Meccaniche
 
 ### Piano del 12 dicembre 2026 [deciso da Phil: questi punti, in quest'ordine; i dettagli: proposta]
