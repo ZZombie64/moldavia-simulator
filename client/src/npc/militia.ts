@@ -35,6 +35,18 @@ const CAR_SIGHT = 34;
 const CHASE_SIGHT = 65;
 /** una macchina ferma e nascosta si nota la metà */
 const STILL_SIGHT = 0.5;
+/**
+ * La barra dell'arresto in macchina: si riempie se una volante che vi insegue vi sta addosso (entro
+ * BAR_NEAR m) e voi andate sotto BAR_SLOW m/s; piena, arrestano tutti quelli a bordo. Una volante la riempie
+ * in BAR_TIME secondi, ognuna in più aggiunge BAR_EXTRA. Ripartendo si svuota in BAR_DRAIN secondi.
+ */
+const BAR_NEAR = 7;
+const BAR_SLOW = 4;
+const BAR_TIME = 3;
+const BAR_EXTRA = 0.6;
+const BAR_DRAIN = 1.5;
+/** fermi, ma senza volanti addosso: scende piano */
+const BAR_IDLE = 4;
 /** la macchina della banda tirata fa 20-25 m/s sui rettilinei: lì si prende vantaggio, in curva no */
 const DRIVE_MAX = 17;
 /** con la sirena, ma senza correre come un inseguimento */
@@ -67,7 +79,6 @@ interface Drive {
   path: THREE.Vector3[];
   repath: number;
   /** da quanto la macchina della banda è ferma lì davanti */
-  stopT: number;
   reverseT: number;
   /** aspetta il collega che sta salendo */
   hold: number;
@@ -153,6 +164,8 @@ interface Visual {
   /** in macchina: il pupazzo non si vede, si vede la macchina */
   seat: 0 | 1 | null;
   lost: boolean;
+  /** la barra dell'arresto, dallo snapshot (solo chi guida la volante) */
+  bar: number;
   /** l'ultimo stato per cui ha detto qualcosa, e fra quanto può riparlare */
   said: NpcState['mode'] | null;
   sayT: number;
@@ -308,6 +321,10 @@ export function createMilitia(d: MilitiaDeps) {
   const spots = new Map<string, { spot: THREE.Vector3; call: THREE.Vector3 }>();
   const lights: PointLight[] = [];
   let sendIn = 0;
+  /** la barra dell'arresto (0..1): la tiene il capo, gli altri la leggono dagli snapshot */
+  let arrestBar = 0;
+  /** volanti che a questo passo vi stanno addosso, e chi c'è al volante */
+  let pressing: { c: Crew; by: string }[] = [];
   let clock = 0;
   const timers: number[] = [];
 
@@ -446,6 +463,7 @@ export function createMilitia(d: MilitiaDeps) {
         push: null,
         seat: null,
         lost: false,
+        bar: 0,
       };
       visuals.set(id, v);
     }
@@ -580,7 +598,6 @@ export function createMilitia(d: MilitiaDeps) {
       speed: 0,
       path: [],
       repath: 0,
-      stopT: 0,
       reverseT: 0,
       hold: 0,
       stillT: 0,
@@ -739,6 +756,28 @@ export function createMilitia(d: MilitiaDeps) {
     c.pos.y = nav.heightAt(c.pos.x, c.pos.z);
   }
 
+  /** la barra dell'arresto in macchina: piena, tutti fuori e in arresto */
+  function stepBar(dt: number) {
+    const gc = d.gangCar();
+    if (!gc || !gc.occupants.length) {
+      arrestBar = 0;
+      return;
+    }
+    if (pressing.length) {
+      arrestBar += (dt / BAR_TIME) * (1 + BAR_EXTRA * (pressing.length - 1));
+      if (arrestBar < 1) return;
+      arrestBar = 0;
+      for (const id of gc.occupants) {
+        d.arrest(id, pressing[0]!.by);
+        caught.add(id);
+      }
+      for (const p of pressing) unload(p.c, 'search', p.c.pos, SEARCH_TIME * 0.5);
+      return;
+    }
+    const drain = Math.abs(gc.speed) >= BAR_SLOW ? BAR_DRAIN : BAR_IDLE;
+    arrestBar = Math.max(0, arrestBar - dt / drain);
+  }
+
   /** la macchina in strada: chi è a bordo guarda, il volante segue quello che sanno */
   function stepCrew(c: Crew, dt: number) {
     const dv = c.drive;
@@ -804,17 +843,15 @@ export function createMilitia(d: MilitiaDeps) {
       // scappa a piedi: si scende e si corre
       if (!dv.byCar && dist < 14 && Math.abs(dv.speed) < 7)
         return unload(c, dv.lost < 2 ? 'chase' : 'search', dv.goal);
-      // la macchina della banda è ferma qui davanti, e la vedono: tutti fuori, siete in arresto
-      if (seen && dv.byCar && gc && Math.abs(gc.speed) < 2.5 && c.pos.distanceTo(gc.pos) < 8) {
-        dv.stopT += dt;
-        if (dv.stopT > 2) {
-          for (const id of gc.occupants) {
-            d.arrest(id, aboard[0]!.id);
-            caught.add(id);
-          }
-          return unload(c, 'search', c.pos, SEARCH_TIME * 0.5);
-        }
-      } else dv.stopT = Math.max(0, dv.stopT - dt * 0.5); // un sobbalzo non basta a scappare
+      // vi sta addosso e andate piano: la barra dell'arresto sale (vedi stepBar)
+      if (
+        seen &&
+        dv.byCar &&
+        gc &&
+        Math.abs(gc.speed) < BAR_SLOW &&
+        c.pos.distanceTo(gc.pos) < BAR_NEAR
+      )
+        pressing.push({ c, by: aboard[0]!.id });
       // seminati
       if (dv.lost > LOSE_AFTER) {
         if (!dv.byCar) return unload(c, 'search', dv.goal);
@@ -1217,6 +1254,7 @@ export function createMilitia(d: MilitiaDeps) {
         if (v.seat !== null && n.seat === undefined) v.obj.position.copy(v.target);
         v.seat = n.seat ?? null;
         v.lost = !!n.lost;
+        v.bar = n.bar ?? 0;
         if (n.car) {
           placeCar(crewOf(n.id), new THREE.Vector3(...n.car.pos), n.car.yaw);
           parked.add(crewOf(n.id));
@@ -1253,7 +1291,9 @@ export function createMilitia(d: MilitiaDeps) {
           gangLast.copy(gc.pos);
           gangSeen = true;
         }
+        pressing = [];
         for (const c of [...crews.values()]) stepCrew(c, dt);
+        stepBar(dt);
         noteHiding();
         for (const s of [...sims.values()]) stepSim(s, dt);
         for (const c of crews.values())
@@ -1284,6 +1324,7 @@ export function createMilitia(d: MilitiaDeps) {
               car: s.crew.gone ? undefined : { pos: s.crew.pos.toArray() as Vec3, yaw: s.crew.yaw },
               seat: s.seat ?? undefined,
               lost: (s.seat === 0 && (s.crew.drive?.lost ?? 0) > 1.5) || undefined,
+              bar: s.seat === 0 && arrestBar > 0 ? Math.round(arrestBar * 100) / 100 : undefined,
             })),
           );
         }
@@ -1487,6 +1528,13 @@ export function createMilitia(d: MilitiaDeps) {
         },
       })),
     /** una macchina della milizia sta inseguendo? «lost»: vi ha persi di vista, per ora */
+    /** la barra dell'arresto in macchina (0..1), uguale per tutti */
+    arrestBar(): number {
+      if (d.isHost()) return arrestBar;
+      let m = 0;
+      for (const v of visuals.values()) m = Math.max(m, v.bar);
+      return m;
+    },
     pursuit(): 'chase' | 'lost' | null {
       const at = [...visuals.values()].filter((v) => v.seat === 0 && v.mode === 'chase');
       return at.length ? (at.every((v) => v.lost) ? 'lost' : 'chase') : null;

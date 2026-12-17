@@ -603,6 +603,8 @@ export interface NpcState {
   seat?: 0 | 1;
   /** insegue in macchina, ma vi ha persi di vista */
   lost?: true;
+  /** la barra dell'arresto in macchina (0..1), su chi guida la volante: la decide il capo */
+  bar?: number;
 }
 
 export type ClientMessage =

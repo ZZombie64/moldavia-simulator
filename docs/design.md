@@ -954,7 +954,11 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
   65 m e solo se niente copre la vista. In alto a destra si legge «LA MILIZIA VI INSEGUE» o «NON VI VEDONO PIÙ:
   SPARITE!»; dopo 6 s senza vedervi siete seminati. Poi girano 28 s per gli incroci vicini e se ne vanno; se
   vi rivedono si ricomincia.
-- Se la macchina della banda resta ferma accanto a loro per 2 secondi, arrestano tutti quelli dentro. Chi scende
+- **La barra dell'arresto** [deciso da Phil; numeri: proposta di Davide, 17 dicembre] (prima bastava stare fermi
+  accanto a loro 2 secondi): quando una volante che vi insegue vi sta addosso (entro 7 m) e andate sotto i 4 m/s,
+  a schermo sale la barra «ARRESTO … ACCELERA!». Con una volante si riempie in 3 s, ogni volante in più la fa
+  salire del 60% più in fretta; piena, arrestano tutti quelli in macchina. Ripartendo sopra i 4 m/s si svuota in
+  1,5 s; fermi ma senza volanti addosso scende in 4 s. La tiene il capo e la vedono tutti uguale. Chi scende
   è inseguito a piedi. Se l'agente al volante viene colpito cade fuori e guida il collega.
 - Se il capo si scollega, la milizia in giro passa al nuovo capo da dove era.
 - **Nell'armadio non ti vedono** [deciso da Phil; come: proposta di Davide, 17 dicembre]: nascosto in un armadio,
