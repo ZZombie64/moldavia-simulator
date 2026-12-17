@@ -81,6 +81,20 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       **Fatto il 17 dicembre** (ramo `villette-sistemate`): arredo rifatto, il cane in cortile è la trappola `cane`
       alla catena, più roba in casa e in cantina coi quattro nascondigli dei soldi.
 
+21. **La festa di nozze, da sistemare** [Phil, 17 dicembre] (ramo `villette-festa-sistemata`). Phil l'ha provata
+    (`client/src/game/party.ts`):
+    - **Animazioni banali.** Invitati, banda, sposi e padrini si muovono poco e tutti uguali. Servono gesti diversi:
+      chi brinda, chi mangia, chi chiacchiera in gruppo, chi fuma in disparte, la banda che suona davvero, gli
+      ubriachi che barcollano, la hora con il cerchio che gira e si stringe. Movimenti uguali per tutti (dal seme e
+      dall'ora della notte, non `Math.random`).
+    - **Sono antiproiettile.** Alla festa nessuno si colpisce: invitati, sposi, padrini e banda devono prendere i colpi
+      come gli altri abitanti (stesi, morti, ragdoll), e uno sparo deve far scoppiare il caos (urla, fuggi fuggi, chi
+      reagisce).
+    - **Il regalo non si può prendere di nascosto.** C'è sempre qualcuno accanto al cuscino delle buste, quindi l'unico
+      modo è la rissa. Ci deve essere una vera occasione: il padrino che si allontana a ballare la hora, il brindisi
+      dove tutti guardano gli sposi, chi va in casa a prendere altro vino, un buco nei turni di guardia. Momenti che si
+      possono vedere e aspettare, uguali per tutti.
+
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
 I modelli delle scale li ha consegnati fred (PR 147–149). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
