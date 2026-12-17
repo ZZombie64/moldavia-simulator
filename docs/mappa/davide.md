@@ -78,6 +78,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       cantina (`rollApartment`/`rollFamily` in `shared/src/items.ts`, deterministico), con i nascondigli dei soldi del
       design (materasso della nonna, stufa, scatola dei bottoni, dietro l'icona) e la roba della cantina (damigiane,
       conserve, salame).
+      **Fatto il 17 dicembre** (ramo `villette-sistemate`): arredo rifatto, il cane in cortile è la trappola `cane`
+      alla catena, più roba in casa e in cantina coi quattro nascondigli dei soldi.
 
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 

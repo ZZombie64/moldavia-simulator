@@ -98,6 +98,19 @@ const INSIDE: Record<DrawerFurniture, [number, number, number][]> = {
     [0.5, 0.01, -0.3],
   ],
   // nella cenere del cassetto tirato fuori, e per terra davanti
+  // i nascondigli delle villette (catalog/casa/nascondigli.ts): sul materasso, nella scatola, nel buco del muro
+  'materasso-nonna': [
+    [-0.12, 0.57, -0.1],
+    [-0.12, 0.57, 0.12],
+  ],
+  'scatola-bottoni': [
+    [0, 0.05, -0.03],
+    [0, 0.05, 0.04],
+  ],
+  'icona-nascondiglio': [
+    [0.05, 1.7, -0.04],
+    [0.05, 1.7, 0.05],
+  ],
   'stufa-mattoni': [
     [0.72, 0.26, 0],
     [0.85, 0.01, 0.3],
@@ -116,6 +129,10 @@ const DRAWER_FITS: Partial<Record<DrawerFurniture, readonly ItemKind[]>> = {
   'mobile-bar': ['cognac', 'vodka', 'caviale', 'banconote', 'orologio'],
   // sotto la cenere ci si nascondono i soldi e l'oro di famiglia
   'stufa-mattoni': ['banconote', 'anello', 'collana', 'orologio'],
+  // gli altri nascondigli delle villette: solo soldi e oro (ci finisce quello che dice shared/items.ts, `stash`)
+  'materasso-nonna': ['banconote', 'anello', 'collana', 'orologio'],
+  'scatola-bottoni': ['banconote', 'anello', 'collana'],
+  'icona-nascondiglio': ['banconote', 'anello', 'collana'],
 };
 /** roba che sta solo nei mobili della cucina (e nel mobile bar) */
 const KITCHEN_ONLY: readonly ItemKind[] = ['caviale'];
@@ -143,6 +160,9 @@ const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
   'banco-sgabuzzino': [0.3, 0.75, -0.2],
   'base-cucina': [0.26, 0.7, 0],
   'stufa-mattoni': [0.5, 0.25, 0],
+  'materasso-nonna': [0.15, 0.48, 0],
+  'scatola-bottoni': [0, 0.06, 0],
+  'icona-nascondiglio': [0.12, 1.78, 0],
 };
 /** il nome nel suggerimento: «fruga nel comodino» */
 export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
@@ -165,6 +185,9 @@ export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
   'banco-sgabuzzino': () => L('nel banco da lavoro', 'the workbench'),
   'base-cucina': () => L('nel mobile della cucina', 'the kitchen cabinet'),
   'stufa-mattoni': () => L('nella cenere della stufa', 'the stove’s ash drawer'),
+  'materasso-nonna': () => L('nel materasso della nonna', 'granny’s mattress'),
+  'scatola-bottoni': () => L('nella scatola dei bottoni', 'the button tin'),
+  'icona-nascondiglio': () => L('dietro l’icona', 'behind the icon'),
 };
 
 const UP = new THREE.Vector3(0, 1, 0);

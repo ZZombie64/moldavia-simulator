@@ -42,7 +42,10 @@ export type ItemKind =
   | 'tritacarne'
   | 'pentolaPressione'
   // le buste del regalo di nozze, sul cuscino ricamato dei padrini: solo alla festa di una villetta
-  | 'regalo';
+  | 'regalo'
+  // la cantina delle villette: il vino di casa e il salame appeso (solo lì)
+  | 'damigiana'
+  | 'salameCasa';
 
 export interface ItemDef {
   name: string;
@@ -420,6 +423,28 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Wedding gift envelopes' },
   ),
+  damigiana: tl(
+    {
+      name: 'Damigiana di vino di casa',
+      shape: ['X'],
+      value: 70,
+      hands: true,
+      color: [0.3, 0.42, 0.28],
+      weight: 0,
+    },
+    { name: 'Demijohn of home-made wine' },
+  ),
+  salameCasa: tl(
+    {
+      name: 'Salame di casa',
+      shape: ['XX'],
+      value: 50,
+      size: 0.3,
+      color: [0.55, 0.2, 0.16],
+      weight: 0,
+    },
+    { name: 'Home-made salami' },
+  ),
   rame: tl(
     {
       name: 'Tubi di rame',
@@ -500,7 +525,8 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   macchinaFoto: ['soggiorno', 'studio', 'camera'],
   cognac: ['soggiorno', 'cucina'],
   vodka: ['cucina', 'soggiorno'],
-  cetriolini: ['cucina'],
+  // anche sullo scaffale delle conserve, nella cantina delle villette (lì la stanza è «officina»)
+  cetriolini: ['cucina', 'officina'],
   telefono: ['corridoio', 'soggiorno', 'studio'],
   cellulare: ['studio', 'soggiorno', 'camera'],
   cristalli: ['soggiorno', 'cucina'],
@@ -528,6 +554,9 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   tritacarne: ['cucina'],
   pentolaPressione: ['cucina'],
   regalo: ['soggiorno'],
+  // la cantina delle villette (world/apartments/villa.ts: lì la stanza è «officina»)
+  damigiana: ['officina'],
+  salameCasa: ['officina'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -639,9 +668,33 @@ export const DRAWER_FURNITURE = [
   'congelatore',
   'banco-sgabuzzino',
   'base-cucina',
-  // le villette: i soldi nascosti nel cassetto della cenere della stufa (blender/villette/casa.py)
+  // le villette: i soldi nascosti nel cassetto della cenere della stufa (blender/villette/casa.py), nel materasso
+  // della nonna, nella scatola dei bottoni, dietro l'icona (catalog/casa/nascondigli.ts)
   'stufa-mattoni',
+  'materasso-nonna',
+  'scatola-bottoni',
+  'icona-nascondiglio',
 ] as const;
+/** i nascondigli dei soldi delle villette (docs/design.md, «Le villette»): uno o due per casa, mai gli stessi */
+export const VILLA_STASHES = [
+  'stufa-mattoni',
+  'materasso-nonna',
+  'scatola-bottoni',
+  'icona-nascondiglio',
+] as const;
+export type VillaStash = (typeof VILLA_STASHES)[number];
+/** cosa c'è in un nascondiglio: soldi e oro di famiglia [proposta] */
+const STASH_LOOT: readonly ItemKind[] = [
+  'banconote',
+  'banconote',
+  'banconote',
+  'anello',
+  'collana',
+  'orologio',
+];
+/** la roba in più di una villetta (una famiglia intera ha più roba di un appartamento) [proposta] */
+const VILLA_MORE = [3, 3] as const;
+const VILLA_DRAWERS = [2, 2] as const;
 export type DrawerFurniture = (typeof DRAWER_FURNITURE)[number];
 /** roba piccola da cassetto [proposta] */
 const DRAWER_LOOT: readonly ItemKind[] = [
@@ -683,6 +736,8 @@ export interface ApartmentRoll {
     carried?: boolean;
     /** sta fuori, alla festa nel cortile (le buste del regalo, sul tavolo dei padrini) */
     party?: boolean;
+    /** le villette: i soldi nascosti, in quel nascondiglio (un mobile da frugare; `drawer` c'è lo stesso) */
+    stash?: VillaStash;
   }[];
   /** posti chiusi che ci sono in casa */
   secrets: SecretKind[];
@@ -915,6 +970,9 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
       for (const m of family) m.awake = true;
       items.push({ id: `${aptId}:${items.length}`, kind: 'regalo', spot: 0, party: true });
     }
+    villaLoot(citySeed, aptId, items);
+    // il cane alla catena in cortile: c'è sempre, ed è la trappola «cane» degli appartamenti (uno solo per casa)
+    const yard = [...traps.filter((t) => t !== 'cane'), 'cane' as const];
     return {
       lock,
       items,
@@ -924,7 +982,7 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
       bed: head.bed,
       awake: head.awake,
       armed: gun,
-      traps,
+      traps: yard,
       family,
     };
   }
@@ -939,6 +997,52 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
     armed,
     traps,
   };
+}
+
+/**
+ * Quello che una villetta ha in più di un appartamento (Phil, 17 dicembre: una famiglia ha più roba): altra roba in
+ * casa e nei cassetti, i soldi in uno o due nascondigli, e in cantina il vino, il salame e le conserve. Un generatore
+ * suo, così il resto della casa resta com'era.
+ */
+function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items']) {
+  const rv = mulberry32(hashSeed(citySeed, `${aptId}/villetta`));
+  const add = (kind: ItemKind, more: Partial<ApartmentRoll['items'][number]> = {}) =>
+    items.push({ id: `${aptId}:${items.length}`, kind, spot: Math.floor(rv() * 1000), ...more });
+  const pick = <T>(a: readonly T[]) => a[Math.floor(rv() * a.length)]!;
+  // la roba di casa, come in un appartamento buono (niente armi né termosifoni: quelli hanno le loro regole)
+  const kinds = ITEM_KINDS.filter(
+    (k) => k !== 'termosifone' && k !== 'pistolaVecchia' && k !== 'fucileCaccia',
+  );
+  const total = kinds.reduce((s, k) => s + ITEMS[k].weight, 0);
+  const n = VILLA_MORE[0] + Math.floor(rv() * (VILLA_MORE[1] + 1));
+  for (let i = 0; i < n; i++) {
+    let x = rv() * total;
+    let kind = kinds[0]!;
+    for (const k of kinds) {
+      x -= ITEMS[k].weight;
+      if (x <= 0) {
+        kind = k;
+        break;
+      }
+    }
+    add(kind);
+  }
+  const nd = VILLA_DRAWERS[0] + Math.floor(rv() * (VILLA_DRAWERS[1] + 1));
+  for (let i = 0; i < nd; i++) add(pick(DRAWER_LOOT), { drawer: Math.floor(rv() * 1000) });
+  // i nascondigli: uno o due, mai gli stessi
+  const stashes = [...VILLA_STASHES];
+  const ns = rv() < 0.5 ? 1 : 2;
+  for (let s = 0; s < ns; s++) {
+    const stash = stashes.splice(Math.floor(rv() * stashes.length), 1)[0]!;
+    const k = 1 + (rv() < 0.5 ? 1 : 0);
+    for (let i = 0; i < k; i++) add(pick(STASH_LOOT), { drawer: 0, stash });
+  }
+  // la cantina: le damigiane, il salame appeso, i barattoli delle conserve
+  const wine = 1 + (rv() < 0.6 ? 1 : 0);
+  for (let i = 0; i < wine; i++) add('damigiana');
+  add('salameCasa');
+  const jars = 1 + Math.floor(rv() * 2);
+  for (let i = 0; i < jars; i++) add('cetriolini');
 }
 
 /** Ritrova un oggetto dal suo id ("aptId:n"), o null se l'id non esiste. */

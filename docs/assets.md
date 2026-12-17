@@ -159,37 +159,40 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: `blender/villette/casa.py`,
 `cortile.py`, `festa.py` e `blender/persona/gente_villette.py`. Solo i modelli: nel gioco le monta Davide.
 
-| Asset                                                                          | id                    | Stato                  |
-| ------------------------------------------------------------------------------ | --------------------- | ---------------------- |
-| Casetta: soffitta, cantina sotto la cucina, portichetto, Blender               | `casetta`             | ✅ nel gioco           |
-| Botola della cantina (chiusa, aperta), Blender                                 | `botola`              | ✅ nel gioco           |
-| Finestrella della cantina a filo dell'erba (chiusa, aperta), Blender           | `finestrella-cantina` | ✅ nel gioco           |
-| Stufa di mattoni col cassetto della cenere (chiusa, aperta coi soldi), Blender | `stufa-mattoni`       | ✅ nel gioco           |
-| Televisore del nonno (programma, fruscio, spento), Blender                     | `televisore-villetta` | ✅ nel gioco           |
-| Lettino dei bambini, Blender                                                   | `lettino`             | 🆕 Blender, da montare |
-| Damigiana (piena, vuota), Blender                                              | `damigiana`           | ✅ nel gioco           |
-| Scaffale della cantina: conserve, salami, cipolle, Blender                     | `scaffale-cantina`    | ✅ nel gioco           |
-| Steccato di assi (dritto, rotto), Blender                                      | `steccato-villetta`   | 🆕 Blender, da montare |
-| Cancello carraio col lucchetto (chiuso, aperto), Blender                       | `cancello-villetta`   | 🆕 Blender, da montare |
-| Capanno degli attrezzi con la branda (chiuso, aperto), Blender                 | `capanno`             | ✅ nel gioco           |
-| Pollaio col recinto di rete, Blender                                           | `pollaio`             | ✅ nel gioco           |
-| Gallina (bianca, rossa, nera), Blender                                         | `gallina`             | 🆕 Blender, da montare |
-| Cuccia con la catena, Blender                                                  | `cuccia`              | ✅ nel gioco           |
-| Cane da guardia (fermo, abbaia), Blender                                       | `cane-cortile`        | ✅ nel gioco           |
-| Motocoltivatore, Blender                                                       | `motocoltivatore`     | 🆕 Blender, da montare |
-| Moto col sidecar, Blender                                                      | `moto-sidecar`        | 🆕 Blender, da montare |
-| Tendone della festa (lampadine accese, spente), Blender                        | `tendone`             | ✅ nel gioco           |
-| Tavolata del matrimonio (apparecchiata, finita), Blender                       | `tavolata`            | ✅ nel gioco           |
-| Strumenti della banda (fisarmonica, tromba, tamburo), Blender                  | `strumenti-banda`     | 🆕 Blender, da montare |
-| Cuscino ricamato con le buste (pieno, vuoto), Blender                          | `cuscino-regalo`      | ✅ nel gioco           |
-| Maiale arrosto sul vassoio, Blender                                            | `maiale-arrosto`      | ✅ nel gioco           |
-| Padre in canottiera, Blender                                                   | `padre-villetta`      | ✅ nel gioco           |
-| Madre col fazzoletto e il grembiule, Blender                                   | `madre-villetta`      | ✅ nel gioco           |
-| Il figlio grande, Blender                                                      | `figlio-grande`       | 🆕 Blender, da montare |
-| Sposa e sposo, Blender                                                         | `sposa`, `sposo`      | ✅ nel gioco           |
-| Padrino e madrina col prosop, Blender                                          | `padrino`, `madrina`  | ✅ nel gioco           |
-| Invitati (uomo, donna, vecchio), Blender                                       | `invitato`            | ✅ nel gioco           |
-| Musicisti (fisarmonica, tromba, tamburo), Blender                              | `musicista`           | ✅ nel gioco           |
+| Asset                                                                          | id                    | Stato                                                                        |
+| ------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------- |
+| Casetta: soffitta, cantina sotto la cucina, portichetto, Blender               | `casetta`             | ✅ nel gioco                                                                 |
+| Botola della cantina (chiusa, aperta), Blender                                 | `botola`              | ✅ nel gioco                                                                 |
+| Finestrella della cantina a filo dell'erba (chiusa, aperta), Blender           | `finestrella-cantina` | ✅ nel gioco                                                                 |
+| Stufa di mattoni col cassetto della cenere (chiusa, aperta coi soldi), Blender | `stufa-mattoni`       | ✅ nel gioco                                                                 |
+| Televisore del nonno (programma, fruscio, spento), Blender                     | `televisore-villetta` | ✅ nel gioco                                                                 |
+| Lettino dei bambini, Blender                                                   | `lettino`             | 🆕 Blender, da montare                                                       |
+| Damigiana (piena, vuota), Blender                                              | `damigiana`           | ✅ nel gioco                                                                 |
+| Scaffale della cantina: conserve, salami, cipolle, Blender                     | `scaffale-cantina`    | ✅ nel gioco                                                                 |
+| Steccato di assi (dritto, rotto), Blender                                      | `steccato-villetta`   | 🆕 Blender, da montare                                                       |
+| Cancello carraio col lucchetto (chiuso, aperto), Blender                       | `cancello-villetta`   | 🆕 Blender, da montare                                                       |
+| Capanno degli attrezzi con la branda (chiuso, aperto), Blender                 | `capanno`             | ✅ nel gioco                                                                 |
+| Pollaio col recinto di rete, Blender                                           | `pollaio`             | ✅ nel gioco                                                                 |
+| Gallina (bianca, rossa, nera), Blender                                         | `gallina`             | 🆕 Blender, da montare                                                       |
+| Cuccia con la catena, Blender                                                  | `cuccia`              | ✅ nel gioco                                                                 |
+| Cane da guardia (fermo, abbaia), Blender                                       | `cane-cortile`        | ⏸ non usato: in cortile c'è il `cane` degli appartamenti (Phil, 17 dicembre) |
+| Motocoltivatore, Blender                                                       | `motocoltivatore`     | 🆕 Blender, da montare                                                       |
+| Moto col sidecar, Blender                                                      | `moto-sidecar`        | 🆕 Blender, da montare                                                       |
+| Tendone della festa (lampadine accese, spente), Blender                        | `tendone`             | ✅ nel gioco                                                                 |
+| Tavolata del matrimonio (apparecchiata, finita), Blender                       | `tavolata`            | ✅ nel gioco                                                                 |
+| Strumenti della banda (fisarmonica, tromba, tamburo), Blender                  | `strumenti-banda`     | 🆕 Blender, da montare                                                       |
+| Cuscino ricamato con le buste (pieno, vuoto), Blender                          | `cuscino-regalo`      | ✅ nel gioco                                                                 |
+| Maiale arrosto sul vassoio, Blender                                            | `maiale-arrosto`      | ✅ nel gioco                                                                 |
+| Padre in canottiera, Blender                                                   | `padre-villetta`      | ✅ nel gioco                                                                 |
+| Madre col fazzoletto e il grembiule, Blender                                   | `madre-villetta`      | ✅ nel gioco                                                                 |
+| Il figlio grande, Blender                                                      | `figlio-grande`       | 🆕 Blender, da montare                                                       |
+| Sposa e sposo, Blender                                                         | `sposa`, `sposo`      | ✅ nel gioco                                                                 |
+| Padrino e madrina col prosop, Blender                                          | `padrino`, `madrina`  | ✅ nel gioco                                                                 |
+| Invitati (uomo, donna, vecchio), Blender                                       | `invitato`            | ✅ nel gioco                                                                 |
+| Musicisti (fisarmonica, tromba, tamburo), Blender                              | `musicista`           | ✅ nel gioco                                                                 |
+| Toppa ricucita nel materasso della nonna (chiuso, aperto), in codice           | `materasso-nonna`     | ✅ nel gioco                                                                 |
+| Scatola di latta dei bottoni (chiuso, aperto), in codice                       | `scatola-bottoni`     | ✅ nel gioco                                                                 |
+| Icona che copre il buco nel muro (chiuso, aperto), in codice                   | `icona-nascondiglio`  | ✅ nel gioco                                                                 |
 
 ## Bagno (non esisteva)
 

@@ -15,6 +15,7 @@ import { CASA } from './catalog/casa/casa';
 import { CITTA } from './catalog/citta/citta';
 import { COLPI } from './catalog/casa/colpi';
 import { VILLETTE } from './catalog/casa/villette';
+import { NASCONDIGLI } from './catalog/casa/nascondigli';
 import { CORTILI } from './catalog/citta/cortili';
 import { SCALA_CROLLATA } from './catalog/citta/scalaCrollata';
 import { ESTERNI } from './catalog/citta/esterni';
@@ -62,6 +63,7 @@ export const ASSETS: AssetDef[] = [
   ...ABITANTI,
   ...COLPI,
   ...VILLETTE,
+  ...NASCONDIGLI,
 ];
 const byId = new Map(ASSETS.map((a) => [a.id, a]));
 

@@ -82,7 +82,9 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
       return { id: it.id, kind: it.kind, apt: apt.id, home, obj: null };
     }
     if (it.drawer !== undefined && apt.drawers.length) {
-      const n = drawerFor(apt, it.drawer, it.kind);
+      // i soldi nascosti delle villette: nel loro nascondiglio, se in casa c'è
+      const st = it.stash ? apt.drawers.findIndex((d) => d.id === it.stash) : -1;
+      const n = st >= 0 ? st : drawerFor(apt, it.drawer, it.kind);
       const k = filled.get(n) ?? 0;
       filled.set(n, k + 1);
       const at = apt.drawers[n]!;
