@@ -58,6 +58,24 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       chiama `buildVilla` per le casette e `terrain.ts` scava la terra sotto la casa per la cantina. Restano la festa
       (`villette-festa`) e il cortile con la macchina (`villette-cortile`).
 
+## Subito: sistemare le villette (17 dicembre, da Phil)
+
+20. **Le villette del colpo dalla cantina, da sistemare** [Phil, 17 dicembre] (ramo `villette-sistemate`), prima della
+    festa e del cortile. Phil le ha provate:
+    - **Arredate male.** L'arredo dentro la casetta (`client/src/world/apartments/villa.ts`) va rifatto bene: mobili
+      al loro posto e contro i muri giusti, niente che si compenetra o blocca i passaggi, stanze che si capisce cosa
+      sono (cucina, camera, la stanza della stufa, il soggiorno col televisore), come le piante degli appartamenti.
+      Prima del commit `npm run piante`.
+    - **Il cane sul retro è immortale e ha un modello suo.** Deve essere **lo stesso cane degli appartamenti**: stesso
+      modello (`assetMesh('cane', …)`, non `cane-cortile`) e stesso comportamento, cioè la trappola `cane` di
+      `client/src/items/traps.ts` (si colpisce, si stende, muore, diventa ragdoll, il Forte lo prende in braccio, Fred
+      lo calma, si investe). Della villetta resta solo la catena: abbaia e morde nel suo cerchio. Lo stato (vivo,
+      steso, morto) lo decide il server, uguale per tutti.
+    - **Poco bottino.** Una famiglia di 3–6 persone ha più roba di un appartamento: più cose da rubare in casa e in
+      cantina (`rollApartment`/`rollFamily` in `shared/src/items.ts`, deterministico), con i nascondigli dei soldi del
+      design (materasso della nonna, stufa, scatola dei bottoni, dietro l'icona) e la roba della cantina (damigiane,
+      conserve, salame).
+
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
 I modelli delle scale li ha consegnati fred (PR 147–149). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
