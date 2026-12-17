@@ -19,6 +19,14 @@ export class CarLift implements Device {
   private readonly deck: THREE.Group;
   private readonly bars: [THREE.Group, THREE.Group];
   private readonly body: RAPIER.RigidBody;
+  /**
+   * La stessa pedana e la stessa rampa, ferme a terra. Chi cammina sale da solo i gradini bassi solo sui corpi fissi
+   * (su quelli cinematici il controller di Rapier non fa lo scalino): col ponte giù si usa questa, e così si sale
+   * sulla rampa e sul bordo della pedana invece di restarci piantati contro. Quando il ponte si muove torna l'altra.
+   */
+  private readonly ground: RAPIER.Collider[];
+  private readonly lifting: RAPIER.Collider[];
+  private onGround: boolean | null = null;
   private moving = false;
 
   constructor(
@@ -40,18 +48,29 @@ export class CarLift implements Device {
     phys.box(post.position.x, 0.6, post.position.z, 0.1, 0.6, 0.12);
 
     const { RAPIER: R, world } = phys;
+    const shapes = (body: RAPIER.RigidBody) => {
+      const deck = world.createCollider(
+        R.ColliderDesc.cuboid(LIFT.hx, BLOCK, LIFT.hz).setFriction(1),
+        body,
+      );
+      // la rampa, inclinata: ci salgono le ruote
+      const tilt = Math.atan2(LIFT.deck, 0.5);
+      const ramp = world.createCollider(
+        R.ColliderDesc.cuboid(LIFT.hx, 0.02, 0.26)
+          .setTranslation(0, BLOCK - LIFT.deck / 2 - 0.02, LIFT.hz + 0.25)
+          .setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, 0, 0)))
+          .setFriction(1),
+        body,
+      );
+      return [deck, ramp];
+    };
+    const at = { x: LIFT.x, y: LIFT.deck - BLOCK, z: LIFT.z };
     this.body = world.createRigidBody(
-      R.RigidBodyDesc.kinematicPositionBased().setTranslation(LIFT.x, LIFT.deck - BLOCK, LIFT.z),
+      R.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z),
     );
-    world.createCollider(R.ColliderDesc.cuboid(LIFT.hx, BLOCK, LIFT.hz).setFriction(1), this.body);
-    // la rampa, inclinata: ci salgono le ruote
-    const tilt = Math.atan2(LIFT.deck, 0.5);
-    world.createCollider(
-      R.ColliderDesc.cuboid(LIFT.hx, 0.02, 0.26)
-        .setTranslation(0, BLOCK - LIFT.deck / 2 - 0.02, LIFT.hz + 0.25)
-        .setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, 0, 0)))
-        .setFriction(1),
-      this.body,
+    this.lifting = shapes(this.body);
+    this.ground = shapes(
+      world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z)),
     );
   }
 
@@ -87,5 +106,11 @@ export class CarLift implements Device {
       b.rotation.z = i ? -angle : angle;
     });
     this.body.setTranslation({ x: LIFT.x, y: LIFT.deck + h - BLOCK, z: LIFT.z }, true);
+    const down = h === 0;
+    if (down !== this.onGround) {
+      this.onGround = down;
+      for (const c of this.ground) c.setEnabled(down);
+      for (const c of this.lifting) c.setEnabled(!down);
+    }
   }
 }
