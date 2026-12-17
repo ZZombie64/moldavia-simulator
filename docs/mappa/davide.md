@@ -106,6 +106,18 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     - **il modello vecchio**, quello dei cani degli appartamenti (`assetMesh('cane', …)`), non `cane-cortile`.
       Prova da dentro e da fuori, e con due schede: il cane dev'essere nello stesso posto e nello stesso stato per tutti.
 
+23. **Villette: la roba grossa della cantina non esce, e sono tutte uguali** [Phil, 17 dicembre] (ramo
+    `villette-varie`).
+    - **La roba da trascinare in cantina resta in cantina.** Damigiane e le altre cose grosse che si prendono con
+      le mani (grab) non si riescono a portare fuori: dalla finestrella non passano, e la botola o la scala per la
+      cucina non le lascia salire. Ci deve essere una strada vera per portarle fuori, per esempio su per la botola
+      fino alla porta di casa (che si apre col chiavistello), o una porta della cantina che dà sul cortile. Provalo
+      portando una damigiana dalla cantina fino al baule della macchina.
+    - **Tutte le villette sono uguali dentro.** Le sei villette devono avere **piante e arredi diversi**: stanze in
+      posti diversi, una con la soffitta abitata, una con la cucina grande, una più povera e una più ricca, la cantina
+      in un altro punto, nascondigli dei soldi in posti diversi. Almeno tre piante, scelte per casa in modo
+      deterministico, come le piante degli appartamenti. Prima del commit `npm run piante`.
+
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
 I modelli delle scale li ha consegnati fred (PR 147–149). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
