@@ -85,8 +85,12 @@ I modelli delle scale li ha consegnati fred (PR 147–149). Tutti e due toccano 
 cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
 
 18. **I tre tipi di scala nel gioco** (un ramo per tipo: `scala-portinaia`, `scala-crollata`, `scala-ballatoio`).
-    Come si giocano: «Tipi di scala» in `docs/design.md` [deciso da Phil: questi tre]. Ogni condominio aperto prende un
-    tipo fisso dalla pianta (il 19 resta com'è, con la chiocciola e l'ascensore). I modelli:
+    Come si giocano: «Tipi di scala» in `docs/design.md` [deciso da Phil: questi tre]. **Tre palazzi, uno per tipo**
+    [Phil, 17 dicembre]: prendi tre condomini aperti che oggi hanno la scala normale a due rampe e dai a ognuno uno dei
+    tre tipi; gli altri restano come sono. Non il 19 (chiocciola e ascensore) né l'11 (la base). Un'idea, se ti va: la
+    crollata su un palazzo alto (il 18, nove piani: sopra la barricata le case ricche), la portinaia su un altro alto
+    (il 10), il ballatoio su uno basso da cinque piani (il 16). Il tipo sta nella pianta (`pianta.json`), fisso. I
+    modelli:
     - **la portinaia**: `guardiola-portinaia` e `portinaia` (`catalog/citta/scalaPortinaia.ts`). Dorme e si sveglia a
       turni, se ti vede chiama la milizia dal telefono della guardiola;
     - **la scala crollata**: `rampa-crollata`, `barricata-rottami`, `cartello-pericolo` (`scalaCrollata.ts`). Si passa
