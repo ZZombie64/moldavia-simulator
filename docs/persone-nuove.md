@@ -181,6 +181,20 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
 
 ## Da fare
 
+- [ ] **Navi, la città sull'acqua: modelli [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
+      «Navi, la città sull'acqua»). In Blender come gli altri, tutto arrugginito e rattoppato, roba della flotta del
+      fiume lasciata lì dopo il '91:
+  - **le navi**, con lo scafo, il ponte di lamiera e le cabine dentro (basse, strette, con gli oblò): **chiatta**,
+    **battello passeggeri**, **rimorchiatore**, **nave da crociera fluviale**, **pontone**; **scalette** e **reti** sui
+    fianchi;
+  - **passerelle** fra le navi (giù e alzata) con l'**argano**; **ponte levatoio** con la garitta del guardiano;
+  - sul molo: **torre del capitano del porto** col **faro**, **magazzini**, **pontile** con la **barca a remi** e la
+    **barca a motore**; la **lancia a motore** della guardia del porto; la **sirena** di bordo;
+  - la roba: **oblò**, **campana di bordo**, **bussola**, **timone**, **casse di sigarette e di vodka** sotto i teloni,
+    **vasetti di caviale**, **storione affumicato**, **motore fuoribordo**, **ancora**, **salvagente**;
+  - **persone nuove** (`blender/persona/`): barcaioli, pescatori, vecchi marinai, il capitano del porto, le guardie del
+    porto, il guardiano del ponte.
+
 - [ ] **Le villette: modelli per i tre colpi [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
       «Le villette»). In Blender come gli altri:
   - **la casetta** con la soffitta, la cantina sotto, la **finestrella della cantina** a filo dell'erba e la **botola**
