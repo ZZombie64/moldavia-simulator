@@ -40,7 +40,9 @@ export type ItemKind =
   // la roba della cucina (Phil, 17 dicembre: almeno 50 lei, fatta in Blender: blender/cucina/cucina.py)
   | 'caviale'
   | 'tritacarne'
-  | 'pentolaPressione';
+  | 'pentolaPressione'
+  // le buste del regalo di nozze, sul cuscino ricamato dei padrini: solo alla festa di una villetta
+  | 'regalo';
 
 export interface ItemDef {
   name: string;
@@ -405,6 +407,19 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Pearl necklace' },
   ),
+  // alla festa di nozze (docs/design.md, «Le villette», colpo 2): le buste degli invitati sul cuscino dei padrini
+  // [proposta]
+  regalo: tl(
+    {
+      name: 'Buste del regalo di nozze',
+      shape: ['XX', 'XX'],
+      value: 450,
+      size: 0.42,
+      color: [0.82, 0.16, 0.18],
+      weight: 0,
+    },
+    { name: 'Wedding gift envelopes' },
+  ),
   rame: tl(
     {
       name: 'Tubi di rame',
@@ -512,6 +527,7 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   caviale: ['cucina'],
   tritacarne: ['cucina'],
   pentolaPressione: ['cucina'],
+  regalo: ['soggiorno'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -665,6 +681,8 @@ export interface ApartmentRoll {
     drawer?: number;
     /** ce l'ha in mano l'abitante (la sua arma): non sta da nessuna parte finché non gli cade */
     carried?: boolean;
+    /** sta fuori, alla festa nel cortile (le buste del regalo, sul tavolo dei padrini) */
+    party?: boolean;
   }[];
   /** posti chiusi che ci sono in casa */
   secrets: SecretKind[];
@@ -749,6 +767,22 @@ function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
   if (rf() < 0.8) out.push({ kind: 'nonno', slot: 2, bed: 'divano', awake: false });
   if (rf() < 0.8) out.push({ kind: 'nonna', slot: 3, bed: 'letto', awake: false });
   return out;
+}
+
+/**
+ * Le casette in pianta (`"tipo": "casetta"` in client/src/world/city/pianta.json), per indice di palazzo: il server
+ * non legge la pianta, plan.ts controlla all'avvio che siano ancora queste.
+ */
+export const VILLA_BUILDINGS = [136, 137, 138, 139, 140, 141] as const;
+/** dove si può fare la festa: le quattro sulla strada sterrata, col prato davanti al cancello per il tendone */
+const PARTY_VILLAS = [136, 137, 138, 139] as const;
+/** una notte su quattro c'è una festa di nozze in una villetta (docs/design.md, «Le villette», colpo 2) [proposta] */
+export const PARTY_ODDS = 0.25;
+/** La villetta con la festa di nozze stanotte, o null se stanotte non c'è festa. */
+export function partyVilla(citySeed: number): string | null {
+  const r = mulberry32(hashSeed(citySeed, 'festa'));
+  if (r() >= PARTY_ODDS) return null;
+  return villaId(PARTY_VILLAS[Math.floor(r() * PARTY_VILLAS.length)]!);
 }
 
 const MAX_ITEMS = 7;
@@ -876,6 +910,11 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
     const gun = armed ?? (ra() < odds ? (ra() < 0.3 ? 'pistolaVecchia' : 'fucileCaccia') : null);
     if (gun && !armed)
       items.push({ id: `${aptId}:${items.length}`, kind: gun, spot: 0, carried: true });
+    // la notte della festa: tutti svegli e fuori, e sul tavolo dei padrini le buste del regalo
+    if (partyVilla(citySeed) === aptId) {
+      for (const m of family) m.awake = true;
+      items.push({ id: `${aptId}:${items.length}`, kind: 'regalo', spot: 0, party: true });
+    }
     return {
       lock,
       items,

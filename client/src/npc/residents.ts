@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   tl,
+  partyVilla,
   residentKey,
   rollApartment,
   type FamilyMember,
@@ -289,7 +290,10 @@ export function createResidents(
   const list: Resident[] = [];
   const byApt = new Map<string, Resident>();
   const bottles: Bottle[] = [];
+  // la notte della festa la famiglia è fuori, fra gli invitati (game/party.ts): in casa non c'è nessuno
+  const party = partyVilla(lootSeed);
   for (const apt of apartments) {
+    if (apt.id === party) continue;
     const roll = rollApartment(lootSeed, apt.id);
     // negli appartamenti uno solo; nelle villette la famiglia, ognuno nel suo letto (apt.beds)
     const members: FamilyMember[] =

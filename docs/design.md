@@ -501,6 +501,13 @@ accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta
 
 ### Colpo 2: la festa in cortile
 
+**Nel gioco dal 17 dicembre** (ramo `villette-festa`). Il cortile davanti è stretto, quindi il tendone sta sul prato
+davanti al cancello, e la festa si fa solo nelle quattro villette sulla strada sterrata. Ci sono: i vestiti buoni
+(giacca di pelle, cappotto, quella della NAVI, nera o bianca, e scarpe non da ginnastica); le due occhiate prima
+della rissa; le buste sul cuscino dei padrini, che lo guardano a turno; la musica che copre il rumore; la hora ogni
+due minuti, mezzo minuto; la nonna coi piatti dalla cucina; la rissa con gli uomini che inseguono e menano; il
+miliziano invitato che chiama i colleghi dopo 45 secondi. Mancano ancora le casse di vino e il maiale da portare via.
+
 Alcune sere (una villetta per notte, una notte su quattro) c'è **una festa di matrimonio** nel cortile: tendone con le
 lampadine, tavolate, la banda che suona, la gente che balla in cerchio. Tutta la famiglia e cinquanta invitati sono
 fuori, svegli.

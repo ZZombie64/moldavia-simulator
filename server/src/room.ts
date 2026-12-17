@@ -93,6 +93,7 @@ import {
   residentKeys,
   aptOfKey,
   isVilla,
+  partyVilla,
   RESIDENT_SENSE,
   WAKE_RATE,
   WAKE_DECAY,
@@ -217,6 +218,8 @@ export class Room {
   private wake = new Map<string, number>();
   /** villette: chi si sveglierà perché lo chiama un altro della famiglia, e quando (ms) */
   private chain = new Map<string, number>();
+  /** la festa finita in rissa: quando il miliziano invitato si decide a chiamare i colleghi (ms, 0 = no) */
+  private partyCall = 0;
   /** stanotte quanti pezzi per tipo sono già andati al ricettatore */
   private soldTonight: Partial<Record<ItemKind, number>> = {};
   /** quando scade lo stato di ogni abitante sveglio (ms), e cosa faceva prima di alzare le mani */
@@ -278,6 +281,7 @@ export class Room {
   private freshWorld(): WorldState {
     this.wake.clear();
     this.chain.clear();
+    this.partyCall = 0;
     this.shots.clear();
     this.fakeGun.clear();
     this.naps.clear();
@@ -290,9 +294,12 @@ export class Room {
     const hot = Object.entries(this.gang.hot ?? {})
       .filter(([, n]) => n > 0)
       .map(([b]) => Number(b));
+    const lootSeed = gangSeed(CITY_SEED, this.gang);
+    const party = partyVilla(lootSeed);
     return {
-      lootSeed: gangSeed(CITY_SEED, this.gang),
-      openDoors: [],
+      lootSeed,
+      // alla festa la porta di casa è aperta: gli invitati vanno e vengono
+      openDoors: party ? [party] : [],
       items: {},
       stashValue: 0,
       residents: {},
@@ -1142,6 +1149,7 @@ export class Room {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !RESIDENT_KEY.test(apt) || !isVec(at))
       return;
+    if (this.atParty(apt)) return;
     const who = residentRoll(this.world.lootSeed, apt);
     const now = this.world.rmode[apt];
     const awake = !!who?.awake;
@@ -1154,6 +1162,7 @@ export class Room {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !RESIDENT_KEY.test(apt) || !isVec(at))
       return;
+    if (this.atParty(apt)) return;
     const roll = residentRoll(this.world.lootSeed, apt);
     const who = roll?.kind;
     const awake = !!roll?.awake;
@@ -1387,6 +1396,26 @@ export class Room {
   // ---- abitanti e trappole ----
 
   /** rumore arrivato all'abitante di un appartamento: perde il sonno, si gira, si sveglia */
+  /** la famiglia della festa è fuori, fra gli invitati (client/src/game/party.ts): in casa non c'è nessuno */
+  private atParty(key: string) {
+    return aptOfKey(key) === partyVilla(this.world.lootSeed);
+  }
+
+  /**
+   * Alla festa di nozze qualcuno ha visto un ladro (o uno vestito male per la seconda volta): rissa. L'allarme sale
+   * un po' subito (le grida); la milizia la chiama dopo PARTY_CALL_MS il miliziano invitato, che ha bevuto
+   */
+  partyCaos(userId: string, at: Vec3) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !isVec(at)) return;
+    if (!partyVilla(this.world.lootSeed) || this.world.partyCaos) return;
+    this.world.partyCaos = userId;
+    this.broadcast({ t: 'partyCaos', by: userId, at });
+    this.lastNoise = at;
+    this.blame(userId, 'festa', Math.max(BLAME_MIN, this.raise(PARTY_RAISE)));
+    this.partyCall = Date.now() + PARTY_CALL_MS;
+  }
+
   disturb(userId: string, apt: string, amount: number) {
     const c = this.clients.get(userId);
     if (
@@ -1394,7 +1423,8 @@ export class Room {
       c.state.arrested ||
       this.phase !== 'night' ||
       !RESIDENT_KEY.test(apt) ||
-      !(amount > 0)
+      !(amount > 0) ||
+      this.atParty(apt)
     )
       return;
     const who = residentRoll(this.world.lootSeed, apt)?.kind;
@@ -2120,6 +2150,16 @@ export class Room {
       if (this.world.residents[apt] === 1 && n < WAKE_STIR * 0.5)
         this.setResident(apt, 0, '', this.lastNoise);
     }
+    // il miliziano della festa, finalmente, chiama i colleghi
+    if (this.partyCall && now >= this.partyCall) {
+      this.partyCall = 0;
+      if (this.calls < 3) {
+        this.lastCall = now;
+        this.broadcast({ t: 'call', pos: this.lastNoise, id: `m${this.calls++}` });
+        const by = this.world.partyCaos;
+        if (by && this.clients.has(by)) this.broadcast({ t: 'blame', by, what: 'milizia' });
+      }
+    }
     if (this.alarm >= ALARM_SHOUT && now - this.lastShout > 12000) {
       this.lastShout = now;
       this.broadcast({ t: 'shout', pos: this.lastNoise });
@@ -2147,6 +2187,9 @@ export class Room {
 /** nelle villette chi si sveglia sveglia gli altri: dopo quanto (ms), e quanto dopo l'uno dall'altro [proposta] */
 const CHAIN_MS = 3000;
 const CHAIN_STEP_MS = 1500;
+/** la rissa alla festa: quanto sale subito l'allarme, e dopo quanto chiama il miliziano invitato [proposta] */
+const PARTY_RAISE = 20;
+const PARTY_CALL_MS = 45000;
 // quanto durano gli stati degli abitanti (ms) [proposta]
 const RES_SEARCH_MS = 20000;
 const RES_CHASE_MS = 7000;

@@ -63,6 +63,8 @@ import {
   type Weapon,
   type NoiseCause,
   aptOfKey,
+  fullOutfit,
+  partyVilla,
   residentKeys,
   rollApartment,
 } from '@game/shared';
@@ -124,6 +126,7 @@ import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
 import { BARK_DISTURB, VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
+import { createParty, dressedForWedding } from './party';
 import type { VillaInfo } from '../world/apartments/villa';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -453,6 +456,22 @@ export function createNight(d: NightDeps) {
   const sniffed = new Set<string>();
   /** le villette: finestrella, botola, televisore, cane alla catena (game/villas.ts) */
   const villas = createVillas(d.scene, city.villas, isDay);
+  /** la festa di nozze di stanotte, se c'è (game/party.ts) */
+  const partyApt = isDay ? null : partyVilla(net.world.lootSeed);
+  const partyHome = city.villas.find((v) => v.apt === partyApt);
+  const party = partyHome
+    ? createParty({
+        scene: d.scene,
+        villa: partyHome,
+        seed: net.world.lootSeed,
+        heightAt: city.heightAt,
+        phys: d.phys,
+        clock: () => (performance.now() - nightT0) / 1000,
+        blocked: sightBlocked,
+      })
+    : null;
+  /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
+  let strangeT = 0;
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
   const hearing = (s: ReturnType<typeof residents.sleepers>[number], p: THREE.Vector3) => {
     // le villette: dalla cantina si sente poco, e il televisore acceso copre il rumore (game/villas.ts)
@@ -1170,6 +1189,16 @@ export function createNight(d: NightDeps) {
         militia.applySnapshot(msg.npcs);
         lift.applySnapshot(msg.players);
         alarm = msg.alarm;
+        break;
+      case 'partyCaos':
+        sfx.scream(msg.at);
+        if (party)
+          toast(
+            L(
+              'Rissa alla festa di nozze! La musica tace.',
+              'A brawl at the wedding! The music stops.',
+            ),
+          );
         break;
       case 'shout': {
         sfx.shout(msg.pos);
@@ -2244,6 +2273,7 @@ export function createNight(d: NightDeps) {
       }
       reaching.set(focus.id, focus.point.clone());
       net.send({ t: 'pick', item: focus.id });
+      strangeT = 2.5;
     } else if (focus.type === 'stash') {
       const ids = [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
       if (!ids.length)
@@ -2261,6 +2291,11 @@ export function createNight(d: NightDeps) {
 
   function updateFocus() {
     liftable = null;
+    // alla hora ti tengono per mano: non si fa altro
+    if (party?.dancing) {
+      focus = null;
+      return;
+    }
     // il Forte di notte solleva tutti; i bambini li prende in braccio chiunque (lift.targets)
     if (!player.riding && !grab.held) {
       let best = 2.1;
@@ -2807,7 +2842,12 @@ export function createNight(d: NightDeps) {
     },
 
     get lights() {
-      return [...(militia.lights as PointLight[]), ...residents.lights, ...gunfx.lights];
+      return [
+        ...(militia.lights as PointLight[]),
+        ...residents.lights,
+        ...gunfx.lights,
+        ...(party?.lights ?? []),
+      ];
     },
     update(dt: number, t: number) {
       for (const g of ragdolls) {
@@ -3021,9 +3061,39 @@ export function createNight(d: NightDeps) {
           people.filter((p) => p.id !== net.selfId).map((p) => p.pos),
           role === 'fred',
         );
-        if (barked && !down)
+        if (barked && !down && barked.apt !== partyApt)
           for (const key of residentKeys(net.world.lootSeed, barked.apt))
             net.send({ t: 'disturb', apt: key, amount: BARK_DISTURB });
+        // la festa di nozze: chi mi vede, la hora, la rissa
+        if (party) {
+          const pv = party.update(
+            dt,
+            {
+              feet: player.feet,
+              dressed: dressedForWedding(fullOutfit(net.lobby.gang.outfits?.[net.selfId])),
+              strange:
+                strangeT > 0 ||
+                !!view.weapon ||
+                !!grab.held ||
+                !!lift.held ||
+                !!partyHome?.inHouse(player.feet),
+              gone: !!down || !!hideout,
+            },
+            [player.feet, ...people.filter((p) => p.id !== net.selfId).map((p) => p.pos)],
+            !!net.world.partyCaos,
+          );
+          for (const l of pv.lines) toast(l);
+          if (pv.caught) net.send({ t: 'partyCaos', at: pv.caught.toArray() as Vec3 });
+          if (pv.hit) {
+            toast(L('Gli invitati ti prendono a pugni!', 'The wedding guests start punching you!'));
+            fallMe(pv.hit);
+          }
+          if (pv.danceTo) {
+            const f = player.feet;
+            player.shift(pv.danceTo.x - f.x, 0, pv.danceTo.z - f.z);
+          }
+        }
+        strangeT = Math.max(0, strangeT - dt);
         // la torcia puntata in faccia a chi dorme lo sveglia piano piano
         const look = camera.getWorldDirection(new THREE.Vector3());
         for (const s of residents.sleepers()) {
@@ -3123,7 +3193,13 @@ export function createNight(d: NightDeps) {
       if (noiseSendIn <= 0) {
         noiseSendIn = 0.5;
         const why = causes.take();
-        if (noise > 0.05 && !isDay && !inBase(feetPos()))
+        // alla festa la musica copre tutto, finché non scoppia la rissa
+        if (
+          noise > 0.05 &&
+          !isDay &&
+          !inBase(feetPos()) &&
+          !party?.covers(player.feet, !!net.world.partyCaos)
+        )
           net.send({ t: 'noise', pos: feetPos(), amount: noise, why });
         // i bambini delle culle qui vicino: col troppo rumore piangono (lo dice al server chi fa rumore)
         if (!isDay && !arrested)
@@ -3259,6 +3335,7 @@ export function createNight(d: NightDeps) {
     /** per i test da console */
     debug: {
       villas,
+      party,
       lift,
       shotTargets,
       gunfx,
@@ -3369,7 +3446,8 @@ export function createNight(d: NightDeps) {
     perks.update(dt);
     player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk;
     player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || role === 'forte');
-    player.mods.jump = !snared;
+    player.mods.jump = !snared && !party?.dancing;
+    if (party?.dancing) player.mods.walk = 0;
     if (!handMap.group.visible) return;
     const f = player.feet;
     handMap.update(
@@ -3435,6 +3513,7 @@ export function createNight(d: NightDeps) {
     }
     militia.dispose();
     residents.dispose();
+    party?.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');

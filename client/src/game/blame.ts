@@ -11,7 +11,7 @@ const WHO: Record<ResidentKind, () => string> = {
   madre: () => L('la madre', 'the mother'),
 };
 
-const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia'>, () => string> = {
+const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia' | 'festa'>, () => string> = {
   rumore: () => L('ha fatto troppo rumore', 'made too much noise'),
   passi: () => L('ha corso in casa', 'ran around indoors'),
   porta: () => L('ha forzato una porta', 'forced a door'),
@@ -49,6 +49,11 @@ export function blameText(name: string, what: BlameWhat, who?: ResidentKind) {
     return L(
       `Per colpa di ${name} i vicini hanno chiamato la milizia!`,
       `Thanks to ${name}, the neighbours called the militia!`,
+    );
+  if (what === 'festa')
+    return L(
+      `${name} ha fatto scoppiare la rissa alla festa di nozze!`,
+      `${name} started a brawl at the wedding!`,
     );
   if (what === 'sveglia') {
     const w = who ? WHO[who]() : L('un vicino', 'a neighbour');
