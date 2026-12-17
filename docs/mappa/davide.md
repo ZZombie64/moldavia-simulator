@@ -53,9 +53,9 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     - Attenzione: `client/src/world/city/` è della mappa. Se per aprire le casette serve cambiare lì (pianta, porte,
       cortili), sentilo con Phil.
 
-## Poi: i tre tipi di scala e Navi (17 dicembre, da Phil)
+## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
-I modelli li ha consegnati fred (PR 147–151). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
+I modelli delle scale li ha consegnati fred (PR 147–149). Tutti e due toccano `client/src/world/city/`, che è della mappa: prima di
 cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
 
 18. **I tre tipi di scala nel gioco** (un ramo per tipo: `scala-portinaia`, `scala-crollata`, `scala-ballatoio`).
@@ -69,11 +69,16 @@ cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
       dalla strada, si scappa saltando giù, la roba si cala in strada.
       Turni, sfondare la barricata e chi ti vede: deterministici o decisi dal server, uguali per tutti. Prima del commit
       `npm run piante`.
-19. **Navi nel gioco** (rami piccoli, uno per pezzo). Il design è tuo («Navi, la città sull'acqua» in
-    `docs/design.md`, con «Per il codice»), i modelli di fred sono in `client/src/assets/catalog/citta/navi.ts` (elenco
-    in `docs/assets.md`). Un ordine possibile: il pezzo di `pianta.json` oltre il bordo est con la strada fino al fiume;
-    il ponte sempre alzato che si abbassa le notti in cui la banda paga lo Zio Tolea [deciso da Phil], deciso dal
-    server; l'acqua (chi cade nuota, la roba affonda); le navi ferme con le cabine come case; per ultimo il dondolio.
+19. **Navi: rifare il design, è una città e non navi** [Phil, 17 dicembre] (ramo `navi-design-2`). Il design
+    di prima («Navi, la città sull'acqua» in `docs/design.md`) è **bocciato**: «Navi» era solo il **nome** della città,
+    non vuol dire che sia fatta di navi. Navi è una cittadina moldava inventata, sulla terraferma, di là dal fiume, con
+    **qualcosa che la renda unica e diversa** dal nostro quartiere di blocchi (un'idea forte che cambi come si gioca
+    lì, non solo palazzi di un altro colore), come chiedeva il punto 12. Resta deciso **il ponte** sempre alzato che
+    si abbassa le notti in cui la banda paga lo Zio Tolea (quella parte del design vale ancora). Rifai: com'è fatta,
+    chi ci abita, cosa si ruba, la pianta di massima e la lista dei modelli per fred. I modelli delle navi che fred ha
+    già fatto restano nel catalogo: usali solo se c'entrano (per esempio qualche barca sul fiume). Gioco originale:
+    niente nomi, luoghi o idee presi da giochi esistenti. Il codice viene dopo il design, e tocca
+    `client/src/world/city/`: sentilo con Phil.
 
 ## Prossimo: la milizia, percorsi, armadi e arresto in macchina (17 dicembre, da Phil)
 

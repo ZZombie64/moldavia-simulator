@@ -542,7 +542,13 @@ cuscino ricamato del regalo; persone nuove: padre, madre, figlio grande, sposi, 
 - **Vestiti bene:** il controllo si fa coi vestiti che uno porta (`outfit`), deciso sul server.
 - **La festa:** una per notte, decisa dal seme della notte, uguale per tutti.
 
-## Navi, la città sull'acqua [proposta di Davide, 17 dicembre]
+## Navi, la città sull'acqua [proposta di Davide, 17 dicembre; bocciata da Phil, 17 dicembre]
+
+> **Bocciata da Phil (17 dicembre): Navi è solo il nome della città, non una città fatta di navi.** Navi è una
+> cittadina moldava inventata, sulla terraferma, di là dal fiume. Resta deciso **il ponte** (sotto, «Il ponte»: sempre
+> alzato, si abbassa le notti in cui la banda paga lo Zio Tolea); tutto il resto di questa sezione (navi ormeggiate,
+> passerelle, dondolio, cabine come case) non vale più. Il design della città va rifatto (lavoro 19 di Davide,
+> `docs/mappa/davide.md`). I modelli delle navi di fred restano nel catalogo, inutilizzati, finché non servono.
 
 Una cittadina moldava **inventata**, a est di Chișinău, di là dal fiume largo che chiude la mappa. Prima del '91 era il
 porto fluviale dove si mettevano in disarmo le navi della flotta del fiume. Poi le navi sono rimaste lì, ormeggiate una
