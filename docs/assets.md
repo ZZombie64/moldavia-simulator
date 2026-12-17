@@ -154,6 +154,43 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 | Mina (armata col LED, esplosa, disarmata)        | `mina`       | 🆕    |
 | Tagliola per orsi (aperta, scattata)             | `tagliola`   | 🆕    |
 
+## Le villette (`catalog/casa/villette.ts`)
+
+Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: `blender/villette/casa.py`,
+`cortile.py`, `festa.py` e `blender/persona/gente_villette.py`. Solo i modelli: nel gioco le monta Davide.
+
+| Asset                                                                          | id                    | Stato                  |
+| ------------------------------------------------------------------------------ | --------------------- | ---------------------- |
+| Casetta: soffitta, cantina sotto la cucina, portichetto, Blender               | `casetta`             | 🆕 Blender, da montare |
+| Botola della cantina (chiusa, aperta), Blender                                 | `botola`              | 🆕 Blender, da montare |
+| Finestrella della cantina a filo dell'erba (chiusa, aperta), Blender           | `finestrella-cantina` | 🆕 Blender, da montare |
+| Stufa di mattoni col cassetto della cenere (chiusa, aperta coi soldi), Blender | `stufa-mattoni`       | 🆕 Blender, da montare |
+| Televisore del nonno (programma, fruscio, spento), Blender                     | `televisore-villetta` | 🆕 Blender, da montare |
+| Lettino dei bambini, Blender                                                   | `lettino`             | 🆕 Blender, da montare |
+| Damigiana (piena, vuota), Blender                                              | `damigiana`           | 🆕 Blender, da montare |
+| Scaffale della cantina: conserve, salami, cipolle, Blender                     | `scaffale-cantina`    | 🆕 Blender, da montare |
+| Steccato di assi (dritto, rotto), Blender                                      | `steccato-villetta`   | 🆕 Blender, da montare |
+| Cancello carraio col lucchetto (chiuso, aperto), Blender                       | `cancello-villetta`   | 🆕 Blender, da montare |
+| Capanno degli attrezzi con la branda (chiuso, aperto), Blender                 | `capanno`             | 🆕 Blender, da montare |
+| Pollaio col recinto di rete, Blender                                           | `pollaio`             | 🆕 Blender, da montare |
+| Gallina (bianca, rossa, nera), Blender                                         | `gallina`             | 🆕 Blender, da montare |
+| Cuccia con la catena, Blender                                                  | `cuccia`              | 🆕 Blender, da montare |
+| Cane da guardia (fermo, abbaia), Blender                                       | `cane-cortile`        | 🆕 Blender, da montare |
+| Motocoltivatore, Blender                                                       | `motocoltivatore`     | 🆕 Blender, da montare |
+| Moto col sidecar, Blender                                                      | `moto-sidecar`        | 🆕 Blender, da montare |
+| Tendone della festa (lampadine accese, spente), Blender                        | `tendone`             | 🆕 Blender, da montare |
+| Tavolata del matrimonio (apparecchiata, finita), Blender                       | `tavolata`            | 🆕 Blender, da montare |
+| Strumenti della banda (fisarmonica, tromba, tamburo), Blender                  | `strumenti-banda`     | 🆕 Blender, da montare |
+| Cuscino ricamato con le buste (pieno, vuoto), Blender                          | `cuscino-regalo`      | 🆕 Blender, da montare |
+| Maiale arrosto sul vassoio, Blender                                            | `maiale-arrosto`      | 🆕 Blender, da montare |
+| Padre in canottiera, Blender                                                   | `padre-villetta`      | 🆕 Blender, da montare |
+| Madre col fazzoletto e il grembiule, Blender                                   | `madre-villetta`      | 🆕 Blender, da montare |
+| Il figlio grande, Blender                                                      | `figlio-grande`       | 🆕 Blender, da montare |
+| Sposa e sposo, Blender                                                         | `sposa`, `sposo`      | 🆕 Blender, da montare |
+| Padrino e madrina col prosop, Blender                                          | `padrino`, `madrina`  | 🆕 Blender, da montare |
+| Invitati (uomo, donna, vecchio), Blender                                       | `invitato`            | 🆕 Blender, da montare |
+| Musicisti (fisarmonica, tromba, tamburo), Blender                              | `musicista`           | 🆕 Blender, da montare |
+
 ## Bagno (non esisteva)
 
 | Asset                   | id            | Stato |

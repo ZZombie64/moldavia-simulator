@@ -14,6 +14,7 @@ import { BOTTINO } from './catalog/oggetti/bottino';
 import { CASA } from './catalog/casa/casa';
 import { CITTA } from './catalog/citta/citta';
 import { COLPI } from './catalog/casa/colpi';
+import { VILLETTE } from './catalog/casa/villette';
 import { CORTILI } from './catalog/citta/cortili';
 import { ESTERNI } from './catalog/citta/esterni';
 import { GARAGE } from './catalog/citta/garage';
@@ -52,6 +53,7 @@ export const ASSETS: AssetDef[] = [
   ...BORSE,
   ...ABITANTI,
   ...COLPI,
+  ...VILLETTE,
 ];
 const byId = new Map(ASSETS.map((a) => [a.id, a]));
 
