@@ -479,6 +479,16 @@ export const sfx = {
     tone(d, t, 0.5, 600, 900, 0.06, 'triangle');
     tone(d, t + 0.25, 0.4, 900, 500, 0.06, 'triangle');
   },
+  /** le fusa di un gatto: un ronzio basso che va e viene col respiro, per `dur` secondi */
+  purr(pos: [number, number, number], dur: number) {
+    const d = out(pos, 6);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let k = 0; k * 0.045 < dur; k++) {
+      const breath = 0.5 + 0.5 * Math.sin((k * 0.045 * Math.PI * 2) / 1.3);
+      noise(d, t + k * 0.045, 0.04, 140, 2, 0.05 + 0.08 * breath, 'lowpass');
+    }
+  },
   /** un ubriaco che canta, stonato */
   sing(pos: [number, number, number]) {
     const d = out(pos, 40);

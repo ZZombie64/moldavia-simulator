@@ -116,6 +116,8 @@ striscia sull'asfalto; resta per terra finché Fred non lo rialza risalendoci. I
 mappa del quartiere** e i punti d'interesse (garage, portoni aperti, chiosco, soffiate cerchiate in rosso,
 compagni) [deciso], dove si scelgono i ruoli e si esce; il **bancone dello Zio Tolea, il ricettatore**, dove si
 compra per la banda [deciso]; banco da lavoro, divano, frigo [proposta].
+Sul bancone dorme **Persian**, il gatto persiano bianco dello Zio Tolea: con E lo si accarezza [deciso, Phil 17
+dicembre]. La carezza (muso, fusa, miagolio) la vede e la sente solo chi la fa; la coda si muove a tempo, uguale per tutti.
 
 Deciso da Phil il 14 dicembre:
 
