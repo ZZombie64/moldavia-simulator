@@ -957,6 +957,11 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
 - Se la macchina della banda resta ferma accanto a loro per 2 secondi, arrestano tutti quelli dentro. Chi scende
   è inseguito a piedi. Se l'agente al volante viene colpito cade fuori e guida il collega.
 - Se il capo si scollega, la milizia in giro passa al nuovo capo da dove era.
+- **Nell'armadio non ti vedono** [deciso da Phil; come: proposta di Davide, 17 dicembre]: nascosto in un armadio,
+  né la milizia né gli abitanti ti vedono, anche se passano lì davanti o perquisiscono la stanza. Se però un agente ti
+  stava guardando mentre ci entravi, se lo ricorda per **45 secondi**: viene dritto all'armadio, lo apre (da 1,7 m) e
+  ti arresta, e con te chi c'era dentro. Passati i 45 s senza arrivarci, torna a cercare come prima. Dentro non si
+  fa rumore, quindi non c'è niente da sentire. Gli abitanti non ti fanno entrare se ti stanno guardando (come prima).
 
 Milizia, seconda passata (12 dicembre) [proposta]:
 

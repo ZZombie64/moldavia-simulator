@@ -57,6 +57,8 @@ quello che decidi nei dettagli lo segni lì.
     abitanti) **non ti vede**, **a meno che non ti abbia visto entrarci**: in quel caso viene ad aprire l'armadio e ti
     arresta. Da decidere: per quanto tempo «ricorda» di averti visto entrare, cosa fa se sente rumore vicino
     all'armadio, se più gente nello stesso armadio vale.
+    **Fatto il 17 dicembre** (ramo `milizia-armadi`): chi ti ha visto entrare se lo ricorda 45 s, apre l'armadio e
+    arresta anche gli altri che ci sono dentro; il rumore non c'entra (dentro non se ne fa).
 15. **Arresto in macchina con la barra** [deciso da Phil] (ramo `milizia-barra`). Oggi basta stare fermi accanto a
     loro 2 secondi. Al suo posto: quando la milizia ti insegue in macchina, a schermo c'è una **barra dell'arresto**
     che si riempie se il fuoristrada ti sta di fianco (o ti chiude) e tu sei fermo o vai piano; quando è piena
