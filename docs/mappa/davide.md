@@ -62,6 +62,15 @@ quello che decidi nei dettagli lo segni lì.
     riempie, quanto ci mette, quanto vicino devono stare, se due fuoristrada la riempiono più in fretta. La barra
     deve essere uguale per tutti (la decide il server o il capo, non ogni client per conto suo); testi in due lingue.
 
+16. **Ragdoll che urtano sé stesse** [Phil, 17 dicembre] (ramo `ragdoll-corpo`). Oggi il corpo non influenza sé
+    stesso: braccia, gambe e testa passano attraverso il busto e fra loro, perché in
+    `client/src/characters/ragdoll.ts` i pezzi stanno in un gruppo che urta il mondo ma non sé stesso (`GROUPS`,
+    «urtano il mondo ma non fra loro»). Vanno fatti urtare fra loro, tranne i pezzi attaccati dallo stesso giunto
+    (busto-braccio, braccio-avambraccio…), che altrimenti tremano o esplodono; e i giunti con limiti veri (gomito e
+    ginocchio che piegano da una parte sola, collo e spalle che non girano a 360°). Da tenere: la caduta deve
+    restare uguale su ogni schermo (spinta e giro decisi da chi colpisce, `landed` per allinearsi), e
+    `HELD` (in braccio al Forte non urta chi lo porta). Vale per persone e cani.
+
 ## Prima: abitanti armati, rari (15 dicembre, da Phil)
 
 I randagi investiti (8) e i trofei (9) sono uniti in `main`. Il prossimo, su un ramo suo (`abitanti-armati`):
