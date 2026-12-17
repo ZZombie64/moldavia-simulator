@@ -14,8 +14,9 @@ export const GANG_SEATS: [number, number, number][] = [
   [-0.88, 0.47, -0.31],
   [-0.88, 0.47, 0.31],
 ];
-/** raggio delle ruote (anche per la fisica) */
-export const WHEEL_R = 0.3;
+/** raggio delle ruote (anche per la fisica): 0,33, un po' più grandi di prima (0,3), sopra i cordoli
+ * ci passano meglio (Phil, 17 dicembre) */
+export const WHEEL_R = 0.33;
 /** assi: davanti sbalzo corto, dietro lungo (passo 2.42), carreggiata ±0.68 */
 export const AXLE = { front: 1.385, rear: -1.035, track: 0.68 };
 /** lunghezza, larghezza, tetto, cintura */
