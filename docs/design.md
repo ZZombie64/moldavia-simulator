@@ -548,7 +548,12 @@ cuscino ricamato del regalo; persone nuove: padre, madre, figlio grande, sposi, 
 > cittadina moldava inventata, sulla terraferma, di là dal fiume. Resta deciso **il ponte** (sotto, «Il ponte»: sempre
 > alzato, si abbassa le notti in cui la banda paga lo Zio Tolea); tutto il resto di questa sezione (navi ormeggiate,
 > passerelle, dondolio, cabine come case) non vale più. Il design della città va rifatto (lavoro 19 di Davide,
-> `docs/mappa/davide.md`). I modelli delle navi di fred restano nel catalogo, inutilizzati, finché non servono.
+> `docs/mappa/davide.md`).
+>
+> **Il porto [deciso da Phil, 17 dicembre]:** Navi ha **un porto sul fiume con navi rapinabili**, ormeggiate al molo:
+> si sale a bordo e si rapinano come un colpo a parte della città. Per il porto servono i modelli delle navi e della
+> roba di bordo che fred ha già fatto (`catalog/citta/navi.ts`). Le idee di bordo qui sotto (cabine, stive, il
+> capitano, chi fa la guardia) si possono riprendere per le navi del porto; la città intorno resta sulla terraferma.
 
 Una cittadina moldava **inventata**, a est di Chișinău, di là dal fiume largo che chiude la mappa. Prima del '91 era il
 porto fluviale dove si mettevano in disarmo le navi della flotta del fiume. Poi le navi sono rimaste lì, ormeggiate una
