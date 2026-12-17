@@ -53,6 +53,12 @@ const DECK = -1.3;
 const REST = 0.42;
 const RADIUS = WHEEL_R;
 /**
+ * Il mozzo sta dov'era con le ruote da 0,3 (i passaruota di Blender sono fatti lì): la gomma più grande cresce verso
+ * terra e la macchina viaggia più alta di RADIUS - HUB. Il cambio fa i conti con le gomme di prima: stessa spinta,
+ * stesse marce.
+ */
+const HUB = 0.3;
+/**
  * Sotto la scocca. Le molle sono morbide (si siede di 27 cm, ne fa altri 32): su un cordolo o in salita la pancia
  * arrivava a terra, uno spigolo vivo ci si piantava e l'attrito fermava tutto (Phil, 17 dicembre). Il fondo del
  * collisore sta più alto del disegno, gli spigoli sono tondi e strisciando scivola.
@@ -63,9 +69,9 @@ const BELLY = { lift: 0.08, round: 0.1, friction: 0.12 };
 const STIFF = 9;
 /** quanto il peso schiaccia le molle a riposo */
 const SAG = 9.81 / (4 * STIFF);
-const WHEEL_Y = -BODY_Y + RADIUS + REST - SAG;
+const WHEEL_Y = -BODY_Y + HUB + REST - SAG;
 /** mozzo a riposo, nel sistema della macchina */
-const HUB_Y = -BODY_Y + RADIUS;
+const HUB_Y = -BODY_Y + HUB;
 const WHEELS = [
   { x: AXLE.front, z: -AXLE.track, front: true },
   { x: AXLE.front, z: AXLE.track, front: true },
@@ -692,7 +698,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       return;
     }
     if (next > 0) {
-      const r = (Math.abs(speed) / RADIUS) * (60 / (2 * Math.PI)) * gearRatio(next);
+      const r = (Math.abs(speed) / HUB) * (60 / (2 * Math.PI)) * gearRatio(next);
       if (r > redline() + 500) {
         sfx.gearGrind(p);
         return;
@@ -712,7 +718,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     if (up && gear <= 0) next = speed > -1 ? 1 : gear;
     else if (down && !up && gear >= 0) next = speed < 1 ? -1 : gear;
     if (next === gear && gear > 0) {
-      const r = (Math.abs(speed) / RADIUS) * (60 / (2 * Math.PI)) * gearRatio(gear);
+      const r = (Math.abs(speed) / HUB) * (60 / (2 * Math.PI)) * gearRatio(gear);
       const hard = gas > 0.6 ? 1 : 0;
       if (gear < CAR_GEARS && r > ACE.up[hard]!) next = gear + 1;
       else if (gear > 1 && r < ACE.down[hard]!) next = gear - 1;
@@ -1010,7 +1016,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         gas += ((keyUp ? 1 : up ? padPedal : 0) - gas) * Math.min(1, dt * 7);
         shiftT = Math.max(0, shiftT - dt);
         const ratio = gearRatio(gear);
-        const wheelRpm = (Math.abs(speed) / RADIUS) * (60 / (2 * Math.PI));
+        const wheelRpm = (Math.abs(speed) / HUB) * (60 / (2 * Math.PI));
         // frizione: giù in folle e durante la cambiata (il motore gira a vuoto); sotto il minimo
         // slitta da sola, così si parte anche senza saperla usare (in terza si parte, ma piano)
         const clutchIn = gear === 0 || shiftT > 0;
@@ -1038,7 +1044,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         if (gas < 0.05 && !clutchIn && Math.abs(speed) > 1)
           brake = Math.max(brake, 0.5 + rpm / 3200);
         if (brake >= BRAKES) torque = 0;
-        const force = ((torque * ratio * EFF) / RADIUS / 2) * (gear < 0 ? -1 : 1);
+        const force = ((torque * ratio * EFF) / HUB / 2) * (gear < 0 ? -1 : 1);
         braking = down || hand;
         throttle = down ? -1 : gas;
         clutch += ((clutchIn || slipping ? 1 : 0) - clutch) * Math.min(1, dt * 12);

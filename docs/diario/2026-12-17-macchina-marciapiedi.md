@@ -9,6 +9,7 @@ sono morbide (27 cm di schiacciamento a riposo, 32 di corsa) e sotto la scocca r
 baule (1 m di sbalzo dietro le ruote) strisciava sul pendio, con spigoli vivi e attrito 0,5.
 
 In `vehicles/car.ts` (solo i collisori, il disegno non cambia):
+
 - la scocca ha il fondo 8 cm più su (il tetto dov'era), spigoli tondi (`roundCuboid`, raggio 10 cm) e attrito 0,12 con
   la regola del minimo: se striscia scivola invece di frenare; il baricentro resta dov'era (`com()` compensa);
 - il fondo del baule ha la faccia di sopra alla stessa quota (la roba ci si posa come prima), sotto 6 cm più su, tondo.
