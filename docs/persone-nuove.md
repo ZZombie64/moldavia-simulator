@@ -179,6 +179,13 @@ gradini da 17,5 cm su 3 m, pianerottolo di mezzo piano; davanti +x, origine a te
 - `facciata-ballatoio`: la facciata del palazzo basso (3–4 piani, mattoni o intonaco giallo) dietro il ballatoio,
   con le porte e le finestrelle della cucina, da ripetere per piano e per casa; e la sua testata col tetto a padiglione.
 
+**Fatto** (ramo `palazzo-ballatoio`, `blender/scale/ballatoio.py`, catalogo `catalog/citta/scalaBallatoio.ts`): il
+ballatoio ha l'origine sul filo della facciata e `punto_porta` a z -1,8, dove la facciata ha la porta (pezzo `porta`,
+imbottita). La scala esterna sale verso +z lungo il muro della testata, in due rampe dritte (7,2 m in tutto) con urti
+lisci; arriva in `punto_arrivo`. La facciata ha quattro varianti: `piano` (una casa per un piano, intonaco giallo coi
+mattoni dove è caduto), `testata`, `tetto` (lamiera, sporge 1,6 m sopra il ballatoio dell'ultimo piano) e
+`tetto-testata` (la falda di testa, sugli ultimi 4 m). Provato montando un palazzetto di prova in Blender.
+
 ## Da fare
 
 - [ ] **Navi, la città sull'acqua: modelli [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
