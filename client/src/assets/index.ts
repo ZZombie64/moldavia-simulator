@@ -16,6 +16,7 @@ import { CITTA } from './catalog/citta/citta';
 import { COLPI } from './catalog/casa/colpi';
 import { VILLETTE } from './catalog/casa/villette';
 import { CORTILI } from './catalog/citta/cortili';
+import { SCALA_CROLLATA } from './catalog/citta/scalaCrollata';
 import { ESTERNI } from './catalog/citta/esterni';
 import { SCALA_BALLATOIO } from './catalog/citta/scalaBallatoio';
 import { GARAGE } from './catalog/citta/garage';
@@ -42,6 +43,7 @@ export const ASSETS: AssetDef[] = [
   ...ARSENALE,
   ...ATTREZZI,
   ...CORTILI,
+  ...SCALA_CROLLATA,
   ...ESTERNI,
   ...SCALA_BALLATOIO,
   ...CITTA,
