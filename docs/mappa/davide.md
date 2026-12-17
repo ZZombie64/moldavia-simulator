@@ -37,6 +37,22 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       **Fatto il 17 dicembre** (ramo `navi-design`): «Navi, la città sull'acqua» in `docs/design.md`: una città fatta di
       navi ormeggiate insieme, col ponte pagato allo Zio Tolea; pianta di massima e modelli nella lista di fred.
 
+## Prossimo: le villette, da rapinare davvero (17 dicembre, da Phil)
+
+17. **Le villette nel gioco** (un ramo per colpo, per esempio `villette-cantina`, `villette-festa`,
+    `villette-cortile`). Il design è tuo («Le villette» in `docs/design.md`), i modelli li ha consegnati fred
+    (`client/src/assets/catalog/casa/villette.ts`, elenco in `docs/assets.md`, «Le villette»: casetta, botola,
+    finestrella della cantina, stufa, televisore, damigiane, steccato, cancello, capanno, pollaio e galline, cane alla
+    catena, motocoltivatore, sidecar, tendone, tavolate, banda, cuscino del regalo, invitati e musicisti; la famiglia
+    in `blender/persona/gente_villette.py`). Oggi le sei casette (`"tipo": "casetta"` in `pianta.json`) sono chiuse:
+    vanno aperte e montate, con dentro sempre la famiglia [deciso da Phil], e i tre colpi che hai pensato. Comincia
+    dal colpo della cantina, poi la festa, poi la roba del cortile con la macchina.
+    - Le piante e l'arredo: come per gli appartamenti (`world/apartments/`), e prima del commit `npm run piante`.
+    - Bottino, nascondigli dei soldi, chi c'è in casa e le notti della festa: deterministici con `rollApartment` (o
+      uguale), così tutti vedono la stessa cosa.
+    - Attenzione: `client/src/world/city/` è della mappa. Se per aprire le casette serve cambiare lì (pianta, porte,
+      cortili), sentilo con Phil.
+
 ## Prossimo: la milizia, percorsi, armadi e arresto in macchina (17 dicembre, da Phil)
 
 Tre lavori sulla milizia (`client/src/npc/militia.ts`, `patrol.ts`, `sightCone.ts`; arresti e chiamate li decide il
