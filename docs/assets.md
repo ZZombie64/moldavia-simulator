@@ -181,9 +181,12 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 `tavolo-carte`, `calendario`, `armadio-garage`, `carrello-attrezzi`, `compressore`, `cavi-parete`, `mucchio-rottami`, i pezzi
 che si muovono (`ponte-auto`, `comando-ponte`, `serranda-garage`, `pulsantiera`, `interruttore`, `neon`, `lampadina-filo`)
 e lo Zio Tolea (`zio-tolea`: stessa faccia, vestiti nuovi). Stessi id, ingombri, scatole d'urto, etichette e perni di
-prima. Restano in codice lo sporco, le strisce, i manifesti, l'intonaco e le ragnatele (cambiano a ogni posto, col seme),
-la bacheca dei trofei (si disegna dalle medaglie vinte) e la roba che sta anche in città e nelle case (gomme, tanica,
-divano, radio, materasso, cassetta, tappeti).
+prima. Poi anche manifesti, intonaco e ragnatela, e lo sporco a pezzi (`sporco-chiazza`, `sporco-gomma`, `cartaccia`,
+`sporco-colatura`, `sporco-macchia`): `sporco-pavimento`, `sporco-muro` e `strisce-officina` restano in codice e li
+spargono col seme di ogni posto (`k.include` con `scale`). Sul bancone c'è **Persian**, il gatto persiano bianco dello
+Zio Tolea (`gatto-persiano`, tag `testa` e `coda`; lo muove `garage/persian.ts`). Restano in codice la bacheca dei trofei
+(si disegna dalle medaglie vinte) e la roba che sta anche in città e nelle case (gomme, tanica, divano, radio,
+materasso, cassetta, tappeti).
 
 | Asset                                                                                                                                          | id                                                | Stato                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------ |

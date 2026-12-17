@@ -164,7 +164,7 @@ export class Kit {
   }
 
   /**
-   * Mette dentro un altro asset (pezzi, luci, punti) spostato e girato attorno a y.
+   * Mette dentro un altro asset (pezzi, luci, punti) spostato e girato attorno a y, e ingrandito di `scale`.
    * Usa lo stesso generatore a caso di questo, se non se ne passa un altro.
    */
   include(
@@ -179,15 +179,22 @@ export class Kit {
       rnd?: () => number;
       n?: number;
       tag?: string;
+      scale?: number;
     } = {},
   ) {
     const k = Kit.resolve(id, o.colors ?? {}, o.variant ?? '', o.rnd ?? this.rnd, o.n ?? 0);
     const c = Math.cos(yaw),
-      s = Math.sin(yaw);
-    const tr = (p: V3): V3 => [x + p[0] * c + p[2] * s, y + p[1], z - p[0] * s + p[2] * c];
+      s = Math.sin(yaw),
+      m = o.scale ?? 1;
+    const tr = (p: V3): V3 => [
+      x + (p[0] * c + p[2] * s) * m,
+      y + p[1] * m,
+      z + (-p[0] * s + p[2] * c) * m,
+    ];
     for (const p of k.parts) {
       const rot: V3 | undefined = yaw || p.rot ? composeYaw(p.rot, yaw) : undefined;
-      this.parts.push({ ...p, pos: tr(p.pos), rot, tag: o.tag ?? p.tag });
+      const size = m === 1 ? p.size : (p.size.map((v) => v * m) as V3);
+      this.parts.push({ ...p, pos: tr(p.pos), size, rot, tag: o.tag ?? p.tag });
     }
     for (const l of k.lights) this.lights.push({ ...l, pos: tr(l.pos) });
     for (const a of k.anchors) this.anchors.push({ ...a, pos: tr(a.pos) });

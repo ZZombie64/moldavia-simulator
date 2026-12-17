@@ -471,7 +471,7 @@ def bancone_negozio():
         p.gbox(0.3 + (i - 1) * 0.02, 1.072, 0.3, 0.012, 0.012, 0.045, LINEN, rot=(0, i * 1.1, 0))
     p.post(-0.3, 1.045, 1.235, 1.04, 0.042, (0.16, 0.26, 0.14), seg=12)
     p.post(-0.3, 1.235, 1.315, 1.04, 0.016, (0.16, 0.26, 0.14), r1=0.012, seg=8)
-    p.post(-0.15, 1.045, 1.115, 1.06, 0.028, (0.4, 0.08, 0.12), seg=10)
+    p.post(-0.33, 1.045, 1.115, 0.8, 0.028, (0.4, 0.08, 0.12), seg=10)  # in là: a +z dorme Persian
     part('bancone', p, r, col)
     collider('col_bancone', 0, 0.52, 0, 0.86, 1.04, 2.45, r, col)
     anchor('punto_piano', 0, 1.05, 0, r, col)
@@ -1014,6 +1014,331 @@ ASSETS.update({
 })
 
 
+# ---------------------------------------------------------------- lo sporco, i manifesti, le ragnatele
+# Lo sporco è a pezzi: una chiazza, una colatura, una macchia di muffa, un mozzicone… Il catalogo li sparge col seme di
+# ogni posto (k.include con la scala), come prima; qui c'è solo la forma di ognuno.
+
+
+def blot(p, cx, cy, n, r, c, seed, thick=0.004, y=0.0):
+    """una macchia per terra coi bordi frastagliati, raggio r, fatta di gocce schiacciate"""
+    rnd = __import__('random').Random(seed)
+    for i in range(n):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = r * rnd.random() ** 0.7
+        s = r * (0.15 + 0.4 * (1 - d / r) + rnd.random() * 0.12)
+        p.ball(cx + math.cos(a) * d, y + i * 0.00002, cy + math.sin(a) * d * 0.85, s, thick, s * (0.7 + rnd.random() * 0.5),
+               c, seg=10, rings=3, mottle=0.04)
+
+
+def sporco_chiazza(variant):
+    r, col = root('sporco-chiazza-' + variant)
+    p = G(seed=301)
+    # raggio 1: il catalogo la rimpicciolisce; appoggiata a y 0, spessa pochi millimetri
+    if variant == 'olio':
+        blot(p, 0, 0, 14, 1.0, (0.2, 0.18, 0.155), 1)
+        blot(p, 0.1, -0.05, 9, 0.55, (0.12, 0.11, 0.1), 2, y=0.002)
+        p.ball(0.25, 0.004, 0.2, 0.12, 0.002, 0.08, (0.26, 0.24, 0.3), seg=10, rings=3, mottle=0)  # il riflesso
+    else:
+        blot(p, 0, 0, 16, 1.0, (0.305, 0.275, 0.235), 3)
+        blot(p, -0.2, 0.15, 8, 0.5, (0.27, 0.245, 0.21), 4, y=0.002)
+        for i in range(6):  # le impronte di scarpe nella terra
+            a = i * 1.1
+            p.gbox(math.cos(a) * 0.5, 0.004, math.sin(a) * 0.45, 0.28, 0.002, 0.11, (0.25, 0.22, 0.19), rot=(0, a, 0))
+    part('piatto_chiazza', p, r, col)
+    return r
+
+
+def sporco_gomma():
+    r, col = root('sporco-gomma')
+    # un pezzo di strisciata di gomme: 0,4 × 0,14, coi tasselli del battistrada
+    p = G(seed=311)
+    p.block(-0.2, 0.2, 0, 0.003, -0.07, 0.07, (0.27, 0.245, 0.215))
+    for i in range(9):
+        x = -0.18 + i * 0.045
+        for s in (-1, 1):
+            p.gbox(x, 0.004, s * 0.035, 0.022, 0.002, 0.045, (0.21, 0.19, 0.17), rot=(0, s * 0.35, 0))
+    part('piatto_gomma', p, r, col)
+    return r
+
+
+def cartaccia(variant):
+    r, col = root('cartaccia-' + variant)
+    p = G(seed=321)
+    if variant == 'mozzicone':
+        p.pipe((-0.022, 0.006, 0), (0.008, 0.006, 0), 0.006, LINEN, seg=6)
+        p.pipe((0.008, 0.006, 0), (0.023, 0.006, 0), 0.0065, (0.75, 0.5, 0.28), seg=6)
+        p.ball(-0.023, 0.006, 0, 0.003, 0.005, 0.005, (0.2, 0.18, 0.16), seg=5, rings=3)
+        part('mozzicone', p, r, col)
+    elif variant == 'giornale':
+        # un foglio di giornale, un po' accartocciato agli angoli, coi titoli e le colonne
+        p.block(-0.15, 0.15, 0, 0.004, -0.21, 0.21, (0.62, 0.59, 0.5))
+        p.gbox(0.12, 0.01, 0.18, 0.08, 0.004, 0.08, (0.6, 0.57, 0.48), rot=(0.3, 0, 0.25))
+        p.block(-0.12, 0.12, 0.004, 0.006, -0.19, -0.13, (0.2, 0.2, 0.2))
+        p.block(-0.11, 0.0, 0.004, 0.006, -0.1, 0.02, (0.4, 0.38, 0.34))
+        for j in range(3):
+            for i in range(9):
+                p.block(-0.12 + j * 0.085, -0.05 + j * 0.085, 0.004, 0.005, 0.04 + i * 0.017, 0.048 + i * 0.017,
+                        (0.34, 0.33, 0.3))
+        part('piatto_giornale', p, r, col)
+    elif variant == 'palla':
+        rnd = __import__('random').Random(5)
+        for i in range(7):
+            p.ball(rnd.uniform(-0.015, 0.015), 0.032 + rnd.uniform(-0.01, 0.01), rnd.uniform(-0.015, 0.015),
+                   0.022, 0.02, 0.022, (0.72, 0.68, 0.57), seg=6, rings=4, jitter=0.004)
+        part('palla', p, r, col)
+    else:  # bottiglia rotolata per terra, lungo x
+        g = (0.16, 0.26, 0.14)
+        p.pipe((-0.1, 0.036, 0), (0.04, 0.036, 0), 0.036, g, seg=12)
+        p.pipe((0.04, 0.036, 0), (0.08, 0.036, 0), 0.036, g, seg=12)
+        p.pipe((0.08, 0.036, 0), (0.12, 0.036, 0), 0.014, g, seg=8)
+        p.pipe((-0.05, 0.036, 0), (0.02, 0.036, 0), 0.0372, (0.75, 0.68, 0.45), seg=12)
+        part('bottiglia', p, r, col)
+    return r
+
+
+def sporco_colatura():
+    r, col = root('sporco-colatura')
+    # una colatura di ruggine sul muro (davanti +x): lunga 1, dall'origine in giù; il catalogo la scala
+    p = G(seed=331)
+    pts = [(0, 0.0, 0.0), (0, -0.2, 0.004), (0, -0.45, -0.003), (0, -0.7, 0.003), (0, -0.92, 0.0)]
+    w = [0.035, 0.03, 0.022, 0.016, 0.012]
+    for (a, b), wa in zip(zip(pts, pts[1:]), w):
+        p.gbox(0.002, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0.003, abs(b[1] - a[1]) + 0.02, wa, (0.38, 0.3, 0.2))
+    p.ball(0.003, -0.95, 0.0, 0.002, 0.035, 0.018, (0.33, 0.25, 0.16), seg=8, rings=4)
+    p.gbox(0.0025, -0.15, 0.0, 0.003, 0.3, 0.012, (0.3, 0.22, 0.14))
+    part('piatto_colatura', p, r, col)
+    return r
+
+
+def sporco_macchia(variant):
+    r, col = root('sporco-macchia-' + variant)
+    # una macchia sul muro (davanti +x), raggio 1 nel piano del muro
+    p = G(seed=341)
+    rnd = __import__('random').Random(7 if variant == 'muffa' else 8)
+    cols = ([(0.24, 0.22, 0.18), (0.2, 0.24, 0.17), (0.17, 0.19, 0.14)] if variant == 'muffa'
+            else [(0.49, 0.445, 0.36), (0.45, 0.41, 0.33)])
+    for i in range(12):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = rnd.random() ** 0.7
+        s = 0.2 + 0.4 * (1 - d) + rnd.random() * 0.15
+        p.ball(0.002 + i * 0.0002, math.sin(a) * d * 0.8, math.cos(a) * d, 0.002, s * 0.8, s, cols[i % len(cols)],
+               seg=10, rings=4, mottle=0.04)
+    if variant == 'muffa':  # i puntini neri
+        for i in range(14):
+            p.ball(0.005, rnd.uniform(-0.6, 0.6), rnd.uniform(-0.8, 0.8), 0.001, 0.04, 0.04, (0.08, 0.09, 0.07),
+                   seg=6, rings=3)
+    part('piatto_macchia', p, r, col)
+    return r
+
+
+def ragnatela():
+    r, col = root('ragnatela')
+    # nell'angolo in alto: origine nell'angolo, si allarga verso +x e +z e scende; i raggi, le spire, la polvere
+    # rimasta attaccata e un ragno
+    p = G(seed=351)
+    c = (0.62, 0.61, 0.56)
+    R = 0.44
+
+    def at(a, d):
+        return Vector((math.cos(a) * d, -0.02 - d * 0.42, math.sin(a) * d))
+
+    for i in range(6):
+        a = 0.06 + i / 5 * (math.pi / 2 - 0.12)
+        p.pipe(at(a, 0.0), at(a, R), 0.0018, c, seg=3)
+    for d in (0.08, 0.15, 0.22, 0.29, 0.36):
+        for i in range(5):
+            a0 = 0.06 + i / 5 * (math.pi / 2 - 0.12)
+            a1 = 0.06 + (i + 1) / 5 * (math.pi / 2 - 0.12)
+            m = at((a0 + a1) / 2, d * 0.93)
+            p.pipe(at(a0, d), m, 0.0014, c, seg=3)
+            p.pipe(m, at(a1, d), 0.0014, c, seg=3)
+    for i in range(4):  # pezzi di ragnatela vecchia che pendono
+        a = 0.3 + i * 0.35
+        top = at(a, 0.2 + i * 0.05)
+        p.pipe(top, top + Vector((0, -0.12 - i * 0.03, 0)), 0.002, c, seg=3)
+        p.ball(top.x, top.y - 0.14 - i * 0.03, top.z, 0.012, 0.02, 0.012, (0.5, 0.49, 0.45), seg=6, rings=4)
+    s = at(0.7, 0.18)
+    p.ball(s.x, s.y, s.z, 0.012, 0.01, 0.014, (0.08, 0.07, 0.06), seg=8, rings=4)
+    for k in range(4):
+        for sd in (-1, 1):
+            p.pipe(s, s + Vector((0.02 * sd, -0.006, -0.012 + k * 0.008)), 0.0015, (0.08, 0.07, 0.06), seg=3)
+    part('ragnatela', p, r, col)
+    return r
+
+
+def intonaco_scrostato():
+    r, col = root('intonaco-scrostato')
+    # l'intonaco caduto (davanti +x): sotto i mattoni a corsi sfalsati con la malta, il bordo rotto in rilievo e i
+    # pezzi per terra
+    p = G(seed=361)
+    rnd = __import__('random').Random(9)
+    y0 = 1.4
+    rows = 6
+    edge = []
+    for rr in range(rows):
+        w = 0.55 - abs(rr - 2.5) * 0.14 + rnd.random() * 0.12
+        edge.append(w)
+        y = y0 + rr * 0.085
+        p.block(0.001, 0.004, y - 0.005, y + 0.085, -w - 0.03, w + 0.03, (0.6, 0.57, 0.5))  # la malta
+        z = -w + (rr % 2) * 0.1
+        while z < w:
+            t = 0.85 + rnd.random() * 0.3
+            z1 = min(z + 0.21, w)
+            if z1 - z > 0.05:
+                p.block(0.004, 0.014, y, y + 0.072, z, z1, (0.5 * t, 0.24 * t, 0.17 * t), jitter=0.002)
+            z += 0.23
+    for rr, w in enumerate(edge):  # il bordo dell'intonaco rotto, più chiaro e in rilievo
+        y = y0 + rr * 0.085
+        for s in (-1, 1):
+            p.block(0.0, 0.02, y - 0.01, y + 0.095, s * (w + 0.03) - 0.025, s * (w + 0.03) + 0.025,
+                    (0.66, 0.63, 0.55), jitter=0.004)
+    p.block(0.0, 0.02, y0 - 0.03, y0 - 0.005, -0.5, 0.5, (0.66, 0.63, 0.55), jitter=0.004)
+    p.block(0.0, 0.02, y0 + rows * 0.085, y0 + rows * 0.085 + 0.025, -0.45, 0.45, (0.66, 0.63, 0.55), jitter=0.004)
+    for i in range(7):  # i calcinacci per terra
+        p.ball(0.06 + rnd.random() * 0.15, 0.012, rnd.uniform(-0.4, 0.4), 0.03, 0.012, 0.025,
+               (0.62, 0.6, 0.52) if i % 3 else (0.48, 0.25, 0.18), seg=6, rings=3, jitter=0.006)
+    part('intonaco', p, r, col)
+    return r
+
+
+def manifesto(variant):
+    r, col = root('manifesto-garage-' + variant)
+    # davanti +x, centro a 1,65; disegni nostri a campiture, niente scritte. La carta ingiallita con gli angoli
+    # arricciati, i pezzi di nastro, una piega
+    Y = 1.65
+    PAPER = (0.86, 0.81, 0.66)
+    RED = (0.7, 0.16, 0.12)
+    DK = (0.14, 0.13, 0.16)
+    p = G(seed=371)
+
+    def at(y, z, h, w, c, n, rot=0.0):
+        p.gbox(0.004 + n * 0.0025, Y + y, z, 0.0025, h, w, c, rot=(rot, 0, 0))
+
+    def disc(y, z, rad, c, n):
+        p.pipe((0.0025 + n * 0.0025, Y + y, z), (0.005 + n * 0.0025, Y + y, z), rad, c, seg=16)
+
+    at(0, 0, 0.8, 0.58, PAPER, 0)
+    p.gbox(0.02, Y + 0.38, 0.27, 0.004, 0.06, 0.06, (0.75, 0.7, 0.56), rot=(0.7, 0.5, 0))  # angolo arricciato
+    if variant == 'macchina':  # una berlina al tramonto
+        at(0.06, 0, 0.6, 0.5, (0.9, 0.6, 0.2), 1)
+        disc(0.16, 0.06, 0.15, (0.96, 0.85, 0.5), 2)
+        at(-0.07, 0, 0.09, 0.42, RED, 3)
+        at(0.01, 0.01, 0.09, 0.22, RED, 3)
+        at(0.01, 0.01, 0.06, 0.17, (0.7, 0.8, 0.82), 4)
+        for z in (-0.13, 0.13):
+            disc(-0.12, z, 0.045, DK, 4)
+            disc(-0.12, z, 0.02, (0.7, 0.7, 0.68), 5)
+        at(-0.31, 0, 0.05, 0.4, RED, 1)
+    elif variant == 'sole':
+        at(0.04, 0, 0.66, 0.5, RED, 1)
+        for i in range(8):
+            at(0.06, 0, 0.46, 0.035, (0.92, 0.72, 0.2), 2, i * math.pi / 8)
+        disc(0.06, 0, 0.12, (0.95, 0.82, 0.35), 3)
+        at(-0.26, 0, 0.08, 0.5, (0.45, 0.1, 0.08), 2)
+    elif variant == 'mare':
+        at(0.14, 0, 0.44, 0.5, (0.55, 0.75, 0.82), 1)
+        at(-0.2, 0, 0.26, 0.5, (0.14, 0.34, 0.5), 1)
+        disc(0.2, -0.12, 0.07, (0.96, 0.88, 0.6), 2)
+        at(0.04, 0.06, 0.22, 0.02, DK, 3)
+        at(0.06, 0.0, 0.16, 0.1, (0.88, 0.88, 0.84), 2)
+        at(-0.08, 0.05, 0.05, 0.22, RED, 3)
+        for i in range(3):
+            at(-0.15 - i * 0.04, -0.1 + i * 0.1, 0.012, 0.08, (0.6, 0.78, 0.85), 2)
+    else:  # due lottatori di trânta presi per la cintura
+        at(0.04, 0, 0.66, 0.5, (0.3, 0.42, 0.3), 1)
+        for s in (-1, 1):
+            disc(0.2, s * 0.1, 0.05, (0.85, 0.62, 0.46), 3)
+            at(0.05, s * 0.1, 0.22, 0.11, RED if s < 0 else (0.88, 0.88, 0.84), 2, s * 0.35)
+            at(-0.15, s * 0.14, 0.2, 0.06, DK, 2, -s * 0.15)
+            at(0.08, 0, 0.04, 0.2, (0.85, 0.62, 0.46), 3, s * 0.3)
+        at(-0.03, 0, 0.03, 0.24, (0.85, 0.75, 0.3), 4)
+    at(0.0, 0.08, 0.8, 0.004, (0.74, 0.69, 0.55), 6)  # la piega
+    for y in (-0.38, 0.38):
+        for z in (-0.27, 0.27):
+            at(y, z, 0.05, 0.09, (0.78, 0.72, 0.5), 7, 0.7 * (1 if y * z > 0 else -1))
+    part('piatto_manifesto', p, r, col)
+    return r
+
+
+# ---------------------------------------------------------------- Persian, il gatto dello Zio Tolea
+# Un persiano bianco accucciato sul bancone, a pagnotta: muso schiacciato, occhi color rame, orecchie piccole, il collo
+# di pelo, la coda gonfia girata sul fianco. Davanti +x. La testa e la coda si muovono (garage/persian.ts).
+
+FUR_W = (0.93, 0.92, 0.88)
+FUR_S = (0.84, 0.82, 0.78)
+
+
+def fluff(p, x, y, z, rx, ry, rz, n, seed, c=FUR_W):
+    rnd = __import__('random').Random(seed)
+    p.ball(x, y, z, rx, ry, rz, c, seg=22, rings=12, mottle=0.03)
+    for i in range(n):  # ciuffi, appena fuori dalla pelliccia
+        a = rnd.uniform(0, 2 * math.pi)
+        b = rnd.uniform(-1.2, 1.2)
+        px = x + math.cos(a) * math.cos(b) * rx * 0.78
+        py = y + math.sin(b) * ry * 0.78
+        pz = z + math.sin(a) * math.cos(b) * rz * 0.78
+        if py < 0.01:
+            continue
+        s = min(rx, ry, rz) * rnd.uniform(0.3, 0.45)
+        p.ball(px, py, pz, s * 1.2, s * 0.8, s * 1.2, FUR_S if i % 4 == 0 else c, seg=12, rings=6, mottle=0.03)
+
+
+def gatto_persiano():
+    r, col = root('gatto-persiano')
+    b = G(seed=401)
+    fluff(b, -0.02, 0.085, 0, 0.17, 0.085, 0.12, 8, 1)  # il corpo
+    fluff(b, 0.11, 0.1, 0, 0.08, 0.075, 0.1, 9, 2)  # il petto, col collare di pelo
+    for s in (-1, 1):  # le zampe davanti, raccolte sotto il petto
+        b.ball(0.17, 0.022, s * 0.045, 0.04, 0.022, 0.03, FUR_W, seg=10, rings=6)
+        for k in (-1, 0, 1):
+            b.ball(0.205, 0.016, s * 0.045 + k * 0.012, 0.007, 0.006, 0.006, (0.85, 0.72, 0.72), seg=5, rings=3)
+    part('corpo', b, r, col)
+
+    head = anchor('pezzo_testa', 0.13, 0.15, 0, r, col)  # il perno al collo
+    h = G(seed=402)
+    fluff(h, 0.18, 0.18, 0, 0.075, 0.068, 0.082, 6, 3)
+    for s in (-1, 1):  # le guance gonfie
+        h.ball(0.225, 0.16, s * 0.04, 0.035, 0.032, 0.04, FUR_W, seg=10, rings=6)
+        # gli occhi grandi e tondi, color rame, con la pupilla
+        h.ball(0.243, 0.188, s * 0.033, 0.006, 0.019, 0.019, (0.85, 0.5, 0.18), seg=12, rings=6, mottle=0)
+        h.ball(0.249, 0.188, s * 0.033, 0.002, 0.016, 0.007, (0.05, 0.04, 0.04), seg=8, rings=4, mottle=0)
+        h.ball(0.25, 0.195, s * 0.028, 0.001, 0.004, 0.004, (1, 1, 1), seg=5, rings=3, mottle=0)
+        # le orecchie piccole, basse e lontane, rosa dentro
+        ear = Matrix.Translation((0.17, 0.24, s * 0.055)) @ Matrix.Rotation(s * 0.5, 4, 'X')
+        h.cyl(0, 0, 0, 0.035, 0.022, FUR_W, r1=0.002, seg=8, at=ear @ Matrix.Rotation(-math.pi / 2, 4, 'X'))
+        h.cyl(0.006, 0, 0, 0.03, 0.014, (0.9, 0.68, 0.68), r1=0.002, seg=8,
+              at=ear @ Matrix.Rotation(-math.pi / 2, 4, 'X'))
+        for k in range(3):  # i baffi
+            h.pipe((0.245, 0.158, s * 0.02), (0.235, 0.15 + k * 0.012, s * 0.09), 0.0008, (0.98, 0.98, 0.96), seg=3)
+    h.ball(0.252, 0.168, 0, 0.006, 0.006, 0.009, (0.85, 0.55, 0.58), seg=8, rings=4, mottle=0)  # il naso
+    h.ball(0.247, 0.152, 0, 0.004, 0.003, 0.012, (0.75, 0.6, 0.6), seg=6, rings=3, mottle=0)  # la bocca
+    part('testa', h, head, col)
+
+    tail = anchor('pezzo_coda', -0.17, 0.05, 0.06, r, col)  # il perno all'attacco
+    t = G(seed=403)
+    pts = [(-0.17, 0.05, 0.06), (-0.14, 0.04, 0.13), (-0.06, 0.035, 0.155), (0.03, 0.033, 0.15), (0.1, 0.03, 0.13)]
+    for i, (a, bb) in enumerate(zip(pts, pts[1:])):
+        for k in range(3):
+            q = Vector(a).lerp(Vector(bb), k / 3)
+            rr = 0.042 - i * 0.004
+            t.ball(q.x, q.y, q.z, rr, rr * 0.85, rr, FUR_W if (i + k) % 3 else FUR_S, seg=10, rings=6, mottle=0.03)
+    part('coda', t, tail, col)
+    return r
+
+
+ASSETS.update({
+    'sporco-chiazza': None, 'sporco-gomma': sporco_gomma, 'cartaccia': None, 'sporco-colatura': sporco_colatura,
+    'sporco-macchia': None, 'ragnatela': ragnatela, 'intonaco-scrostato': intonaco_scrostato,
+    'manifesto-garage': None, 'gatto-persiano': gatto_persiano,
+})
+VARIANTS = {
+    'sporco-chiazza': (sporco_chiazza, ['terra', 'olio']),
+    'cartaccia': (cartaccia, ['mozzicone', 'giornale', 'palla', 'bottiglia']),
+    'sporco-macchia': (sporco_macchia, ['muffa', 'umido']),
+    'manifesto-garage': (manifesto, ['macchina', 'sole', 'mare', 'lotta']),
+}
+
+
 def clear():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -1081,12 +1406,16 @@ if __name__ == '__main__':
     base = os.path.abspath(argv.pop(0)) if argv and not argv[0] in ASSETS else os.path.join(HERE, '..')
     ids = argv or list(ASSETS)
     for aid in ids:
-        clear()
-        r = ASSETS[aid]()
-        bpy.context.view_layer.update()
-        export(r, os.path.join(base, aid))
-        if foto:
-            photo(r, foto)
-            photo(r, foto, (-0.25, 1, 0.15), '-davanti')
-        fk.lay_out()
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(base, aid, aid + '.blend'), compress=True)
+        makers = ([lambda v=v: VARIANTS[aid][0](v) for v in VARIANTS[aid][1]] if aid in VARIANTS
+                  else [ASSETS[aid]])
+        for make in makers:
+            clear()
+            r = make()
+            bpy.context.view_layer.update()
+            export(r, os.path.join(base, aid))
+            if foto:
+                photo(r, foto)
+                photo(r, foto, (-0.25, 1, 0.15), '-davanti')
+                photo(r, foto, (1, 0.35, 0.3), '-x')
+            fk.lay_out()
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.join(base, aid, r.name + '.blend'), compress=True)

@@ -8,16 +8,9 @@ const BULB_GLASS: RGB = [1, 0.95, 0.75];
 /** lunghezza dei bracci del ponte: a tutta altezza stanno a circa 27 gradi */
 export const LIFT_BAR = 2.4;
 
-/** chiazza per terra coi bordi frastagliati: tante gocce ammucchiate, più fitte in mezzo (r = raggio) */
-function splat(k: Kit, x: number, z: number, r: number, c: RGB, y: number) {
-  for (let i = 0; i < 14; i++) {
-    const a = k.rnd() * Math.PI * 2,
-      d = r * k.rnd();
-    const s = r * (0.12 + 0.34 * (1 - d / r) + k.rnd() * 0.14);
-    k.blob(x + Math.cos(a) * d, y + i * 0.0002, z + Math.sin(a) * d * 0.8, s, 0.004, s * 0.8, c, {
-      layer: 'decal',
-    });
-  }
+/** una chiazza per terra (blender/sporco-chiazza/), girata a caso, r = raggio */
+function splat(k: Kit, x: number, z: number, r: number, variant: 'olio' | 'terra', y: number) {
+  k.include('sporco-chiazza', x, y, z, k.rnd() * Math.PI * 2, { variant, scale: r });
 }
 
 export const GARAGE = defineAssets([
@@ -167,8 +160,7 @@ export const GARAGE = defineAssets([
         const x = i < 4 ? -1.4 + i * 0.9 : X + 0.6 + k.rnd() * 3;
         const z = (k.rnd() - 0.5) * 1.5;
         const r = 0.2 + k.rnd() * 0.25;
-        splat(k, x, z, r, [0.2, 0.18, 0.155], 0.034 + i * 0.0005);
-        splat(k, x, z, r * 0.5, [0.12, 0.11, 0.1], 0.038 + i * 0.0005);
+        splat(k, x, z, r, 'olio', 0.034 + i * 0.0005);
       }
     },
   },
@@ -249,27 +241,9 @@ export const GARAGE = defineAssets([
     id: 'intonaco-scrostato',
     name: 'Intonaco caduto, sotto i mattoni',
     cat: 'garage',
+    // fatto in Blender (blender/garage/garage.py)
     build(k) {
-      const y0 = 1.35 + k.rnd() * 0.15;
-      for (let r = 0; r < 6; r++) {
-        // ogni fila un po' più corta o più lunga: il bordo non è dritto
-        const w = 0.55 - Math.abs(r - 2.5) * 0.14 + k.rnd() * 0.14;
-        for (let z = -w; z < w; z += 0.23) {
-          const t = 0.85 + k.rnd() * 0.3;
-          k.box(
-            0.006,
-            y0 + r * 0.085,
-            z + (r % 2) * 0.1,
-            0.012,
-            0.072,
-            0.21,
-            [0.5 * t, 0.24 * t, 0.17 * t],
-            {
-              layer: 'decal',
-            },
-          );
-        }
-      }
+      k.model('intonaco-scrostato');
     },
   },
   {
@@ -277,53 +251,9 @@ export const GARAGE = defineAssets([
     name: 'Manifesto attaccato col nastro',
     cat: 'garage',
     variants: ['macchina', 'sole', 'mare', 'lotta'],
+    // fatto in Blender (blender/garage/garage.py)
     build(k) {
-      // davanti = +x, centro a 1,65 m; disegni nostri a campiture, niente scritte
-      const Y = 1.65;
-      const at = (y: number, z: number, h: number, w: number, c: RGB, n: number, rot = 0) =>
-        k.box(0.004 + n * 0.004, Y + y, z, 0.004, h, w, c, { layer: 'decal', rot: [rot, 0, 0] });
-      const disc = (y: number, z: number, r: number, c: RGB, n: number) =>
-        k.cyl(0.004 + n * 0.004, Y + y, z, r, 0.004, c, {
-          layer: 'decal',
-          rot: [0, 0, Math.PI / 2],
-        });
-      const PAPER: RGB = [0.86, 0.81, 0.66];
-      const RED: RGB = [0.7, 0.16, 0.12];
-      const DARK: RGB = [0.14, 0.13, 0.16];
-      at(0, 0, 0.8, 0.58, PAPER, 0);
-      if (k.variant === 'macchina') {
-        at(0.06, 0, 0.6, 0.5, [0.9, 0.6, 0.2], 1);
-        disc(0.16, 0.06, 0.15, [0.96, 0.85, 0.5], 2);
-        at(-0.07, 0, 0.09, 0.42, RED, 3);
-        at(0.01, 0.01, 0.09, 0.22, RED, 3);
-        at(0.01, 0.01, 0.06, 0.17, [0.7, 0.8, 0.82], 4);
-        for (const z of [-0.13, 0.13]) disc(-0.12, z, 0.045, DARK, 4);
-        at(-0.31, 0, 0.05, 0.4, RED, 1);
-      } else if (k.variant === 'sole') {
-        at(0.04, 0, 0.66, 0.5, RED, 1);
-        for (let i = 0; i < 8; i++)
-          at(0.06, 0, 0.46, 0.035, [0.92, 0.72, 0.2], 2, (i * Math.PI) / 8);
-        disc(0.06, 0, 0.12, [0.95, 0.82, 0.35], 3);
-      } else if (k.variant === 'mare') {
-        at(0.14, 0, 0.44, 0.5, [0.55, 0.75, 0.82], 1);
-        at(-0.2, 0, 0.26, 0.5, [0.14, 0.34, 0.5], 1);
-        disc(0.2, -0.12, 0.07, [0.96, 0.88, 0.6], 2);
-        at(0.04, 0.06, 0.22, 0.02, DARK, 3);
-        at(0.06, 0.0, 0.16, 0.1, C.white, 2);
-        at(-0.08, 0.05, 0.05, 0.22, RED, 3);
-      } else {
-        // due lottatori di trânta presi per la cintura
-        at(0.04, 0, 0.66, 0.5, [0.3, 0.42, 0.3], 1);
-        for (const s of [-1, 1]) {
-          disc(0.2, s * 0.1, 0.05, [0.85, 0.62, 0.46], 3);
-          at(0.05, s * 0.1, 0.22, 0.11, s < 0 ? RED : C.white, 2, s * 0.35);
-          at(-0.15, s * 0.14, 0.2, 0.06, DARK, 2, -s * 0.15);
-          at(0.08, 0, 0.04, 0.2, [0.85, 0.62, 0.46], 3, s * 0.3);
-        }
-      }
-      for (const y of [-0.38, 0.38])
-        for (const z of [-0.27, 0.27])
-          at(y, z, 0.05, 0.09, [0.78, 0.72, 0.5], 5, 0.7 * Math.sign(y * z));
+      k.model('manifesto-garage');
     },
   },
   // ---- lo sporco ----
@@ -334,59 +264,39 @@ export const GARAGE = defineAssets([
     variants: ['chiazze', 'strisciate', 'cartacce'],
     // appoggiato sul cemento del garage (3 cm); n = lunghezza o raggio in metri
     n: 1.5,
+    // i pezzi sono in Blender (sporco-chiazza, sporco-gomma, cartaccia); qui si spargono col seme del posto
     build(k) {
       if (k.variant === 'strisciate') {
         // due strisce di gomme lungo x, interrotte e un po' storte
         for (const s of [-1, 1])
           for (let x = -k.n / 2; x < k.n / 2; x += 0.42) {
             if (k.rnd() < 0.22) continue;
-            const t = 0.8 + k.rnd() * 0.35;
-            k.box(
-              x + 0.2,
-              0.033,
-              s * 0.71 + Math.sin(x * 0.9) * 0.05,
-              0.4,
-              0.005,
-              0.13 + k.rnd() * 0.05,
-              [0.27 * t, 0.245 * t, 0.215 * t],
-              { layer: 'decal', rot: [0, (k.rnd() - 0.5) * 0.06, 0] },
-            );
+            const z = s * 0.71 + Math.sin(x * 0.9) * 0.05;
+            k.include('sporco-gomma', x + 0.2, 0.031, z, (k.rnd() - 0.5) * 0.06);
           }
       } else if (k.variant === 'cartacce') {
         const at = () => [(k.rnd() - 0.5) * 2 * k.n, (k.rnd() - 0.5) * 2 * k.n] as const;
-        for (let i = 0; i < 9; i++) {
-          const [x, z] = at(); // mozziconi
-          k.box(x, 0.04, z, 0.045, 0.012, 0.012, i % 3 ? C.linen : [0.7, 0.45, 0.25], {
-            rot: [0, k.rnd() * 3, 0],
-          });
-        }
-        for (let i = 0; i < 2; i++) {
-          const [x, z] = at(); // fogli di giornale
-          const yaw = k.rnd() * 3;
-          k.box(x, 0.036 + i * 0.002, z, 0.3, 0.005, 0.42, [0.58, 0.55, 0.46], {
-            layer: 'decal',
-            rot: [0, yaw, 0],
-          });
-          k.box(x, 0.04 + i * 0.002, z, 0.2, 0.004, 0.14, [0.34, 0.33, 0.3], {
-            layer: 'decal',
-            rot: [0, yaw, 0],
-          });
-        }
-        for (let i = 0; i < 3; i++) {
-          const [x, z] = at(); // carta appallottolata
-          k.blob(x, 0.06, z, 0.04, 0.032, 0.036, [0.7, 0.66, 0.55]);
-        }
-        const [bx, bz] = at(); // una bottiglia rotolata lì
-        const rot: [number, number, number] = [Math.PI / 2, 0, 0.7];
-        k.cyl(bx, 0.07, bz, 0.036, 0.2, [0.16, 0.26, 0.14], { rot });
+        const put = (variant: string, y: number) => {
+          const [x, z] = at();
+          k.include('cartaccia', x, y, z, k.rnd() * Math.PI * 2, { variant });
+        };
+        for (let i = 0; i < 9; i++) put('mozzicone', 0.032);
+        for (let i = 0; i < 2; i++) put('giornale', 0.033 + i * 0.002);
+        for (let i = 0; i < 3; i++) put('palla', 0.03);
+        put('bottiglia', 0.03);
       } else {
         // terra e unto, poco più scuri del cemento
         for (let i = 0; i < 7; i++) {
           const a = k.rnd() * Math.PI * 2,
             d = k.n * Math.sqrt(k.rnd()) * 0.8;
-          const t = 1.02 - i * 0.03;
-          const c: RGB = [0.305 * t, 0.275 * t, 0.235 * t];
-          splat(k, Math.cos(a) * d, Math.sin(a) * d, 0.25 + k.rnd() * 0.35, c, 0.0325 + i * 0.0006);
+          splat(
+            k,
+            Math.cos(a) * d,
+            Math.sin(a) * d,
+            0.25 + k.rnd() * 0.35,
+            'terra',
+            0.0325 + i * 0.0006,
+          );
         }
       }
     },
@@ -398,67 +308,78 @@ export const GARAGE = defineAssets([
     variants: ['colature', 'muffa'],
     // davanti = +x, origine a terra sul muro; n = larghezza in metri
     n: 1.6,
+    // i pezzi sono in Blender (sporco-macchia, sporco-colatura); qui si spargono col seme del posto
     build(k) {
-      const spot = (y: number, z: number, h: number, w: number, c: RGB, i: number) =>
-        k.blob(0.004 + i * 0.0006, y, z, 0.004, h, w, c, { layer: 'decal' });
+      const spot = (y: number, z: number, r: number, variant: string, i: number) =>
+        k.include('sporco-macchia', 0.002 + i * 0.0006, y, z, 0, { variant, scale: r });
       if (k.variant === 'muffa') {
-        for (let i = 0; i < 16; i++) {
-          const t = 0.75 + k.rnd() * 0.35;
+        for (let i = 0; i < 10; i++)
           spot(
-            0.06 + k.rnd() * k.rnd() * 0.75,
+            0.06 + k.rnd() * k.rnd() * 0.7,
             (k.rnd() - 0.5) * k.n,
-            0.06 + k.rnd() * 0.14,
-            0.1 + k.rnd() * 0.22,
-            i % 3 ? [0.24 * t, 0.22 * t, 0.18 * t] : [0.2 * t, 0.24 * t, 0.17 * t],
+            0.08 + k.rnd() * 0.16,
+            'muffa',
             i,
           );
-        }
         return;
       }
       // un alone di umido sotto il soffitto, da cui cola ruggine
-      for (let i = 0; i < 7; i++)
-        spot(2.4 - k.rnd() * 0.2, (k.rnd() - 0.5) * k.n * 0.8, 0.14, 0.26, [0.49, 0.445, 0.36], i);
-      for (let i = 0; i < 9; i++) {
-        const z = (k.rnd() - 0.5) * k.n;
-        const h = 0.3 + k.rnd() * 0.9;
-        const t = 0.8 + k.rnd() * 0.3;
-        k.box(
-          0.01,
-          2.5 - h / 2,
-          z,
-          0.005,
-          h,
-          0.025 + k.rnd() * 0.05,
-          [0.38 * t, 0.3 * t, 0.2 * t],
-          {
-            layer: 'decal',
-          },
-        );
-      }
+      for (let i = 0; i < 5; i++)
+        spot(2.4 - k.rnd() * 0.2, (k.rnd() - 0.5) * k.n * 0.8, 0.2, 'umido', i);
+      for (let i = 0; i < 9; i++)
+        k.include('sporco-colatura', 0.008, 2.5, (k.rnd() - 0.5) * k.n, 0, {
+          scale: 0.3 + k.rnd() * 0.9,
+        });
     },
   },
   {
     id: 'ragnatela',
     name: 'Ragnatela nell’angolo del soffitto',
     cat: 'garage',
+    // fatto in Blender (blender/garage/garage.py)
     build(k) {
-      // origine nell'angolo in alto; si allarga verso +x e +z, e scende
-      const c: RGB = [0.6, 0.59, 0.54];
-      const R = 0.42;
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 4) * (Math.PI / 2);
-        k.box((Math.cos(a) * R) / 2, -0.12, (Math.sin(a) * R) / 2, R, 0.004, 0.004, c, {
-          rot: [0, -a, -0.5],
-        });
-      }
-      for (const r of [0.16, 0.27, 0.38])
-        for (let i = 0; i < 4; i++) {
-          const a = ((i + 0.5) / 4) * (Math.PI / 2);
-          k.box(Math.cos(a) * r, -0.02 - r * 0.5, Math.sin(a) * r, 0.004, 0.004, r * 0.39, c, {
-            rot: [0, -a, 0],
-          });
-        }
+      k.model('ragnatela');
     },
+  },
+  {
+    id: 'sporco-chiazza',
+    name: 'Chiazza per terra (terra, olio), raggio 1: la rimpicciolisce chi la usa',
+    cat: 'garage',
+    variants: ['terra', 'olio'],
+    build: (k) => k.model('sporco-chiazza'),
+  },
+  {
+    id: 'sporco-gomma',
+    name: 'Pezzo di strisciata di gomme',
+    cat: 'garage',
+    build: (k) => k.model('sporco-gomma'),
+  },
+  {
+    id: 'cartaccia',
+    name: 'Roba per terra: mozzicone, giornale, carta appallottolata, bottiglia',
+    cat: 'garage',
+    variants: ['mozzicone', 'giornale', 'palla', 'bottiglia'],
+    build: (k) => k.model('cartaccia'),
+  },
+  {
+    id: 'sporco-colatura',
+    name: 'Colatura di ruggine sul muro, lunga 1 dall’origine in giù',
+    cat: 'garage',
+    build: (k) => k.model('sporco-colatura'),
+  },
+  {
+    id: 'sporco-macchia',
+    name: 'Macchia sul muro (muffa, umido), raggio 1',
+    cat: 'garage',
+    variants: ['muffa', 'umido'],
+    build: (k) => k.model('sporco-macchia'),
+  },
+  {
+    id: 'gatto-persiano',
+    name: 'Persian, il gatto persiano bianco dello Zio Tolea (testa e coda si muovono)',
+    cat: 'garage',
+    // fatto in Blender (blender/garage/garage.py); lo muove e lo fa accarezzare garage/persian.ts
+    build: (k) => k.model('gatto-persiano'),
   },
   {
     id: 'mucchio-rottami',

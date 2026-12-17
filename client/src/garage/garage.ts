@@ -16,6 +16,7 @@ import { CarLift } from './carLift';
 import { CeilingLights } from './ceilingLights';
 import type { Act, Device } from './device';
 import { GarageRadio } from './garageRadio';
+import { Persian } from './persian';
 import { Shutter } from './shutter';
 import { Workshop } from './workshop';
 
@@ -47,6 +48,7 @@ export class Garage {
   private readonly shutter: Shutter;
   private readonly lamps: CeilingLights;
   private readonly radio: GarageRadio;
+  private readonly persian: Persian;
   private readonly devices: Device[];
 
   constructor(
@@ -60,7 +62,8 @@ export class Garage {
     this.shutter = new Shutter(scene, phys, act);
     this.lamps = new CeilingLights(scene, act);
     this.radio = new GarageRadio(act);
-    this.devices = [this.lift, this.shutter, this.lamps, this.radio];
+    this.persian = new Persian(scene);
+    this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian];
     this.workshop = new Workshop(camera, {
       act,
       state: () => this.state,
@@ -149,6 +152,7 @@ export class Garage {
     this.shutter.update(dt, this.state);
     this.lamps.update(dt, this.state);
     this.radio.update(this.state, () => Date.now() + this.clockSkew);
+    this.persian.update(dt);
   }
 
   /** dopo il giocatore: se l'officina è aperta la videocamera è sua */
