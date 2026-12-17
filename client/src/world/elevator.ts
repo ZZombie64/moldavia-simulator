@@ -184,6 +184,7 @@ export function createElevator(scene: THREE.Scene, phys: Physics, city: City) {
       if ((lastDoors > 0.99 && doors < 0.99) || (lastDoors < 0.01 && doors > 0.01)) {
         sfx.liftDoor(pos);
       }
+      if (!a.moving && wasMoving) sfx.ding(pos);
       if (a.moving && !wasMoving) {
         sfx.winch(pos, Math.abs(state.to - state.from) * ELEVATOR_PER_FLOOR);
       }

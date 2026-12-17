@@ -325,7 +325,7 @@ export function createTraps(
         put(t);
       }
       if (kind === 'bottiglie' || kind === 'barattoli')
-        sfx.crash(p, kind === 'bottiglie' ? 0.8 : 0.6);
+        sfx.shatter(p, kind === 'bottiglie' ? 0.8 : 0.5);
       else if (kind === 'corrente') sfx.zap(p);
       else if (kind === 'topi') sfx.mouseTrap(p);
       else if (kind === 'tagliola') sfx.snap(p);

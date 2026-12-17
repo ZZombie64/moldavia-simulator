@@ -81,7 +81,11 @@ export function createAquariums(
       if (!t || t.broken) return;
       t.broken = true;
       draw(t);
-      if (sound) sfx.crash([t.point.x, t.point.y, t.point.z], 0.7);
+      if (sound) {
+        const at: [number, number, number] = [t.point.x, t.point.y, t.point.z];
+        sfx.shatter(at, 1);
+        sfx.splash(at);
+      }
       return t.point;
     },
     /** nuova sessione (giorno o notte): tutti interi, poi spaccati quelli che dice il server */

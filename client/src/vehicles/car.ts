@@ -27,7 +27,7 @@ import {
   STEERING,
   WHEEL_R,
 } from '../assets/catalog/veicoli/veicoli';
-import { createEngine, createRadio, sfx } from '../audio/sfx';
+import { createEngine, createRadio, createTyres, sfx } from '../audio/sfx';
 import { createTape } from '../audio/tape';
 import { createTapeFile } from '../audio/tapeFile';
 import { clayMaterial, type RGB } from '../render/clay';
@@ -549,6 +549,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let lastCrash = 0;
   const lastVel = new THREE.Vector3();
   const engine = createEngine();
+  // le gomme (rombo e stridio) e l'ultima lunghezza delle molle, per sentire quando vanno a pacco
+  const tyres = createTyres();
+  const lastSusp = [-1, -1, -1, -1];
+  let lastClunk = 0;
   /** fine della sgasata dell'officina (ms) */
   let revUntil = 0;
   const light: PointLight = { pos: new THREE.Vector3(), col: new THREE.Vector3(), range: 16 };
@@ -1304,6 +1308,37 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const revRpm =
         rev > 0 ? IDLE + (redline() - IDLE) * Math.sin(Math.PI * Math.min(1, 1 - rev)) * 0.85 : 0;
       const load = (Math.max(shownRpm, revRpm) - IDLE) / (redline() - IDLE);
+      // gomme: quanto la macchina va di lato rispetto a dove punta (sbandata, freno a mano) o striscia a ruote
+      // ferme; e il rombo che sale con la velocità. Per tutti: anche dalla strada si sente chi sgomma
+      {
+        const lv = body.linvel();
+        const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(r);
+        const side = Math.abs(-fwd.z * lv.x + fwd.x * lv.z);
+        const along = fwd.x * lv.x + fwd.z * lv.z;
+        const grounded = WHEELS.some((_, i) =>
+          driving ? vc.wheelIsInContact(i) : remoteSusp[i]! < REST + 0.3,
+        );
+        let slip = Math.max(0, side - 1.6) / 4;
+        if (driving && handPulled && Math.abs(along) > 4) slip = Math.max(slip, 0.6);
+        tyres.set(
+          grounded ? slip : 0,
+          grounded ? Math.hypot(lv.x, lv.z) : 0,
+          inside ? null : [p.x, p.y, p.z],
+        );
+      }
+      // le molle che vanno a pacco di colpo (un cordolo preso forte, una buca): un tonfo di gomma e ferro
+      {
+        const now = performance.now();
+        WHEELS.forEach((_, i) => {
+          const len = driving ? (vc.wheelSuspensionLength(i) ?? REST) : remoteSusp[i]!;
+          const rate = lastSusp[i]! >= 0 && dt > 0 ? (lastSusp[i]! - len) / dt : 0;
+          lastSusp[i] = len;
+          if (rate > 1.1 && now - lastClunk > 250) {
+            lastClunk = now;
+            sfx.clunk(inside ? null : [p.x, p.y, p.z], Math.min(1, (rate - 1.1) / 2.5 + 0.3));
+          }
+        });
+      }
       engine.set(
         !!seats[0] || rev > 0,
         Math.max(0, load),
@@ -1318,7 +1353,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         if (dv > 3.2 && now - lastCrash > 400) {
           lastCrash = now;
           crashes++;
-          sfx.crash([p.x, p.y, p.z], dv / 8);
+          sfx.carCrash([p.x, p.y, p.z], dv / 8);
         }
         lastVel.set(v.x, v.y, v.z);
         sendState();
