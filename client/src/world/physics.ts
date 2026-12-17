@@ -54,7 +54,7 @@ export async function createPhysics() {
         undefined,
         skip ? (c: RAPIER.Collider) => !skip(c) : undefined,
       );
-      return !!hit && hit.toi < len - margin;
+      return !!hit && hit.timeOfImpact < len - margin;
     },
     /** distanza del primo ostacolo lungo dir (normalizzata), o max se non c'è niente */
     ray(from: THREE.Vector3, dir: THREE.Vector3, max: number, exclude?: RAPIER.Collider) {
@@ -66,7 +66,7 @@ export async function createPhysics() {
         undefined,
         exclude,
       );
-      return hit ? hit.toi : max;
+      return hit ? hit.timeOfImpact : max;
     },
     /** dove arriva un colpo: punto, verso della superficie, e se è una cosa ferma (muri e mobili; still: solo quelle) */
     rayHit(
@@ -90,7 +90,7 @@ export async function createPhysics() {
       );
       if (!hit) return null;
       return {
-        point: from.clone().addScaledVector(dir, hit.toi),
+        point: from.clone().addScaledVector(dir, hit.timeOfImpact),
         normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z),
         fixed: fixed(hit.collider),
       };

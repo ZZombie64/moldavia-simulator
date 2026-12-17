@@ -726,7 +726,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       undefined,
       body,
     );
-    const floor = below ? p.y + 1 - below.toi : 0;
+    const floor = below ? p.y + 1 - below.timeOfImpact : 0;
     body.setTranslation({ x: p.x, y: floor + BODY_Y + 0.28, z: p.z }, true);
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
