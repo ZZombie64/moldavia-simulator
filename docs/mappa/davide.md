@@ -100,7 +100,9 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     - **solo fuori**, in cortile alla catena davanti alla cuccia: mai in casa, né all'inizio né dopo (il cane della
       trappola `cane` degli appartamenti si mette nel punto `dog` della casa: nella villetta quel punto va in cortile,
       o il cane non va nelle trappole di dentro);
-    - **non immortale**: si colpisce, si stende, muore, diventa ragdoll, come i cani degli appartamenti;
+    - **non immortale**: Phil ha provato dopo la PR 163 e **il cane fuori è ancora immortale**. Deve colpirsi,
+      stendersi, morire e diventare ragdoll come i cani degli appartamenti: provalo sparandogli e colpendolo, fuori
+      alla catena;
     - **il modello vecchio**, quello dei cani degli appartamenti (`assetMesh('cane', …)`), non `cane-cortile`.
       Prova da dentro e da fuori, e con due schede: il cane dev'essere nello stesso posto e nello stesso stato per tutti.
 
