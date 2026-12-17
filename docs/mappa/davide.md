@@ -11,11 +11,14 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
 11. **Le villette: un paio di modi per rapinarle** (ramo `villette-design`). Sulla mappa ci sono già sei piccole
     villette (`"tipo": "casetta"` in `client/src/world/city/pianta.json`, a est del quartiere, `docs/mappa/README.md`).
     Oggi sono chiuse. Pensa almeno **due colpi diversi** per entrarci, che non siano «come un appartamento ma più
-    piccolo». Qualche spunto, da prendere o buttare:
-    - una casa di una sola persona con l'orto, il pollaio e il cane alla catena in cortile, la cantina con le
+    piccolo». **Nelle villette c'è sempre più di una persona** [deciso da Phil, 17 dicembre]: una famiglia (i nonni, i
+    genitori coi figli, il figlio grande che torna tardi), mai uno solo come negli appartamenti. Qualche spunto, da
+    prendere o buttare:
+    - la casa con l'orto, il pollaio e il cane alla catena in cortile, la cantina con le
       damigiane e i barattoli, il denaro nel materasso o nella stufa;
     - il cancello, il recinto, la finestra della cantina a filo dell'erba, il tetto basso del capanno;
-    - di giorno il padrone è fuori (all'orto, al mercato) e di notte dorme in casa: colpo di giorno?
+    - la famiglia divisa per la casa: chi dorme di sopra, chi russa davanti alla TV, chi esce in cortile a fumare; di
+      giorno qualcuno è fuori (all'orto, al mercato) ma in casa resta sempre qualcuno;
     - roba pesante fuori (motocoltivatore, bicicletta, la moto col sidecar) che si porta via solo con la macchina.
       Per ognuno: come si entra, chi c'è, cosa si ruba, cosa va storto, che modelli servono (li fa fred: scrivili nella
       sua lista, `docs/persone-nuove.md`, sotto «Da fare»).
@@ -25,6 +28,10 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     quartiere di blocchi (un'idea forte, che cambi come si gioca lì, non solo palazzi di un altro colore). Gioco
     originale: niente nomi, luoghi o idee presi da giochi esistenti. Guarda anche «Mappa: Chișinău a tier» in
     `docs/design.md`, per non pestarlo. Alla fine una pianta di massima e la lista dei modelli per fred.
+    - **Il ponte** [deciso da Phil, 17 dicembre]: Navi sta di là da un fiume, e ci si passa solo su **un ponte**, che
+      è **sempre alzato**, tranne le notti in cui la banda **paga lo Zio Tolea** per farlo abbassare. Da decidere nel
+      design: quanto costa, se si paga di giorno per la notte dopo, cosa succede se all'alba si è ancora di là (il
+      ponte si rialza?), se si può tornare indietro in un altro modo (a nuoto, in barca, lasciando la macchina).
 
 ## Prima: abitanti armati, rari (15 dicembre, da Phil)
 
