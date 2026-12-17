@@ -76,6 +76,8 @@ quello che decidi nei dettagli lo segni lì.
     ginocchio che piegano da una parte sola, collo e spalle che non girano a 360°). Da tenere: la caduta deve
     restare uguale su ogni schermo (spinta e giro decisi da chi colpisce, `landed` per allinearsi), e
     `HELD` (in braccio al Forte non urta chi lo porta). Vale per persone e cani.
+    **Fatto il 17 dicembre** (ramo `ragdoll-corpo`): i pezzi si urtano fra loro (non quelli dello stesso giunto) e i
+    giunti hanno i limiti per asse; braccia e gambe sono un pezzo solo, quindi gomiti e ginocchia non ci sono.
 
 ## Prima: abitanti armati, rari (15 dicembre, da Phil)
 

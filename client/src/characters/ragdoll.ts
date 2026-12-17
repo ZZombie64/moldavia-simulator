@@ -19,8 +19,12 @@ export interface PersonLook {
 // sferici. Solo estetica: ognuno simula i suoi, ma tutti partono dalla stessa posa con la stessa
 // spinta e lo stesso giro (ricavato dalla spinta), così la caduta si somiglia su ogni schermo.
 
-/** urtano il mondo ma non fra loro */
-const GROUPS = (0x0002 << 16) | 0x000d; // e il personaggio (0x0008) e la roba trascinata (0x0004)
+/**
+ * urtano il mondo, il personaggio (0x0008), la roba trascinata (0x0004) e anche i pezzi dei corpi (0x0002): un
+ * braccio non passa più attraverso l'altro o la gamba. Due pezzi uniti dallo stesso giunto (il busto e un braccio)
+ * invece no, se no tremano e saltano: `setContactsEnabled(false)` sul giunto.
+ */
+const GROUPS = (0x0002 << 16) | 0x000f;
 /** in braccio al Forte: non urta chi lo porta */
 const HELD = (0x0002 << 16) | 0x0005;
 
@@ -33,6 +37,11 @@ interface PartSpec {
   hit: [P3, P3, number];
   /** giunto col busto: punto sul busto, punto sul pezzo */
   joint?: [P3, P3];
+  /**
+   * quanto si piega il giunto, in radianti per parte, attorno agli assi x, y, z del pezzo (y è lungo il
+   * corpo: la rotazione su sé stesso). Così collo, spalle e anche non fanno il giro completo
+   */
+  bend?: P3;
 }
 
 /** il corpo di una persona; k: la taglia (i bambini sono più piccoli: KID_SCALE) */
@@ -51,6 +60,7 @@ const personSpecs = (k: number): PartSpec[] => {
       density: 0.8,
       hit: [v([0, 0, 0]), v([0, 0.06, 0]), 0.22 * k],
       joint: [v([0, 0.32, 0]), v([0, -0.23, 0])],
+      bend: [0.8, 1.2, 0.5],
     },
     ...[-1, 1].map((s): PartSpec => ({
       tag: s < 0 ? 'braccio-s' : 'braccio-d',
@@ -58,6 +68,7 @@ const personSpecs = (k: number): PartSpec[] => {
       density: 0.6,
       hit: [v([0, -0.2, 0]), v([0, 0.2, 0]), 0.09 * k],
       joint: [v([s * 0.31, 0.21, 0.02]), v([-s * 0.05, 0.25, 0])],
+      bend: [2.6, 0.8, 1.6],
     })),
     ...[-1, 1].map((s): PartSpec => ({
       tag: s < 0 ? 'gamba-s' : 'gamba-d',
@@ -65,6 +76,7 @@ const personSpecs = (k: number): PartSpec[] => {
       density: 0.8,
       hit: [v([0, -0.25, 0]), v([0, 0.25, 0]), 0.11 * k],
       joint: [v([s * 0.13, -0.28, 0]), v([0, 0.28, 0])],
+      bend: [1.3, 0.5, 0.6],
     })),
   ];
 };
@@ -90,6 +102,7 @@ const DOG: PartSpec[] = [
       [0, 0.1, -0.26],
       [0, -0.08, 0.1],
     ],
+    bend: [0.7, 0.9, 0.4],
   },
   ...(['zampa-as', 'zampa-ad', 'zampa-ps', 'zampa-pd'] as const).map((tag, i): PartSpec => ({
     tag,
@@ -100,6 +113,7 @@ const DOG: PartSpec[] = [
       [(i % 2 ? 1 : -1) * 0.09, -0.1, i < 2 ? -0.2 : 0.2],
       [0, 0.15, 0],
     ],
+    bend: [1.0, 0.3, 0.4],
   })),
 ];
 
@@ -120,6 +134,7 @@ const BABY: PartSpec[] = [
       [0, 0.08, 0],
       [0, -0.07, 0],
     ],
+    bend: [0.7, 0.7, 0.7],
   },
 ];
 /** un bambino della culla: com'è fatto (BABY_LOOKS in arredi.ts) */
@@ -131,6 +146,22 @@ export interface BabyLook {
 export interface DogLook {
   dog: true;
   rnd?: () => number;
+}
+
+/**
+ * I limiti di un giunto sferico, asse per asse. Rapier li sa fare, ma la classe JS del giunto sferico non li
+ * espone: si passa dall'insieme dei giunti, come fanno le sue classi per i giunti a un asse. Tutti i pezzi
+ * partono con la stessa rotazione, quindi lo zero è la posa da steso.
+ */
+function bendLimits(j: RAPIER.ImpulseJoint, [x, y, z]: P3) {
+  const raw = (
+    j as unknown as {
+      rawSet: { jointSetLimits(h: number, axis: number, min: number, max: number): void };
+    }
+  ).rawSet;
+  raw.jointSetLimits(j.handle, RAPIER.JointAxis.AngX, -x, x);
+  raw.jointSetLimits(j.handle, RAPIER.JointAxis.AngY, -y, y);
+  raw.jointSetLimits(j.handle, RAPIER.JointAxis.AngZ, -z, z);
 }
 
 export function createRagdoll(
@@ -197,14 +228,15 @@ export function createRagdoll(
     parts.push({ body, collider, mesh, hit: s.hit });
     if (s.joint) {
       const [[ax, ay, az], [bx, by, bz]] = s.joint;
-      joints.push(
-        world.createImpulseJoint(
-          RAPIER.JointData.spherical({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }),
-          parts[0]!.body,
-          body,
-          true,
-        ),
+      const j = world.createImpulseJoint(
+        RAPIER.JointData.spherical({ x: ax, y: ay, z: az }, { x: bx, y: by, z: bz }),
+        parts[0]!.body,
+        body,
+        true,
       );
+      j.setContactsEnabled(false);
+      if (s.bend) bendLimits(j, s.bend);
+      joints.push(j);
     }
   }
   const torso = parts[0]!.body;
