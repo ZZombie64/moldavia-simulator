@@ -178,6 +178,12 @@ export interface TrapEvents {
 const DOG_BITE_AFTER = 2.5;
 /** il cane che gira per casa: passo (m/s), e quanto si ferma ai due capi (s) */
 const DOG_ROAM_SPEED = 0.55;
+/**
+ * il cane di casa ti vede fin qui (m) davanti al muso, e quanto largo guarda (mezzo angolo, radianti) [proposta]:
+ * fuori da casa sua ti scopre solo così (deciso da Davide, 19 dicembre)
+ */
+const DOG_SIGHT = 7,
+  DOG_FOV = 1.1;
 const DOG_ROAM_REST = [3.5, 5] as const;
 
 /**
@@ -312,6 +318,8 @@ export function createTraps(
   trigger: (apt: string, n: number) => void,
   /** un cane che cade */
   limp: (feet: THREE.Vector3, yaw: number, push: THREE.Vector3) => Ragdoll,
+  /** c'è un muro fra due punti: il cane non vede attraverso */
+  blocked: (a: THREE.Vector3, b: THREE.Vector3) => boolean = () => false,
 ) {
   const list: Trap[] = [];
   const make = (kind: TrapKind, sprung: boolean) => {
@@ -363,6 +371,19 @@ export function createTraps(
   };
   const flat = new THREE.Vector3();
   const prevDog = new THREE.Vector3();
+  const eye = new THREE.Vector3();
+  const seen = new THREE.Vector3();
+  /** il cane ti vede: entro DOG_SIGHT, dentro DOG_FOV dal muso (che è -z), nessun muro fra i suoi occhi e te */
+  const sees = (t: Trap, me: THREE.Vector3, d: number) => {
+    if (d > DOG_SIGHT || d < 1e-3) return false;
+    const yaw = t.obj.rotation.y;
+    const along =
+      (-(me.x - t.obj.position.x) * Math.sin(yaw) - (me.z - t.obj.position.z) * Math.cos(yaw)) / d;
+    if (along < Math.cos(DOG_FOV)) return false;
+    eye.copy(t.obj.position).setY(t.obj.position.y + 0.45);
+    seen.copy(me).setY(me.y + 1);
+    return !blocked(eye, seen);
+  };
   const inApt = (t: Trap, p: THREE.Vector3) => {
     // il cane alla catena: chi gli arriva a tiro, fuori
     const ch = t.apt.chain;
@@ -687,9 +708,18 @@ export function createTraps(
           case 'mina':
             if (d < 0.34 && Math.abs(me.pos.y - m.y) < 0.2) fire(t);
             break;
-          case 'cane':
-            if (d < (me.crouching ? 1.5 : me.running ? 4.5 : 3)) fire(t);
+          case 'cane': {
+            const near = d < (me.crouching ? 1.5 : me.running ? 4.5 : 3);
+            // il cane alla catena della villetta: come prima, a distanza
+            if (t.apt.chain) {
+              if (near) fire(t);
+              break;
+            }
+            // il cane di casa ti sente solo in casa sua (prima anche dall'appartamento accanto, attraverso il
+            // muro), o ti vede: davanti al muso, abbastanza vicino, senza muri in mezzo
+            if ((near && inApt(t, me.pos)) || sees(t, me.pos, d)) fire(t);
             break;
+          }
         }
       }
       return ev;

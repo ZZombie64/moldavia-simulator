@@ -875,7 +875,8 @@ export function residentKeys(citySeed: number, apt: string) {
  * Il nonno di guardia (docs/design.md, «Le villette», colpo 3) [proposta, i numeri]: in poco più di metà delle
  * villette col nonno, d'estate, dorme sulla branda del capanno per fare la guardia all'orto; uno su sette col fucile
  */
-const GUARD_ODDS = 0.6;
+// tolto da Davide il 19 dicembre: nel cortile non si poteva né colpire né sollevare. Il nonno dorme sempre in casa
+const GUARD_ODDS = 0;
 /** una notte su tre la moto col sidecar sta nel cortile di una villetta (mai quella della festa) [proposta] */
 const SIDECAR_ODDS = 1 / 3;
 /** La villetta con la moto col sidecar in cortile stanotte, o null. */

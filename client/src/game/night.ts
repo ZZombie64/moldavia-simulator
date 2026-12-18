@@ -435,6 +435,7 @@ export function createNight(d: NightDeps) {
     net.world.lootSeed,
     (apt, n) => net.send({ t: 'trap', apt, n }),
     (feet, yaw, push) => createRagdoll(d.phys, d.scene, feet, yaw, { dog: true }, push),
+    sightBlocked,
   );
   traps.apply(isDay ? [] : net.world.sprung);
   if (!isDay) {
