@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clayShared } from './clay';
+import { createHorizonTower } from './horizonTower';
 
 // L'orizzonte: oltre la scarpata, gli altri quartieri, le colline e la torre della TV. È una fascia dipinta in
 // plastilina (generata a parte, `public/orizzonte-giorno.png` e `-notte.png`: tre giri della stessa veduta, la torre
@@ -10,20 +11,20 @@ import { clayShared } from './clay';
 // veduta di notte, con le finestre e i lampioni accesi.
 
 /** raggio dell'anello: dentro il far della videocamera (260 m) */
-const RADIUS = 230;
+export const RADIUS = 230;
 /** l'immagine è 4096 × 375: l'altezza segue, così le proporzioni restano quelle dipinte */
-const HEIGHT = ((2 * Math.PI * RADIUS) / 4096) * 375;
+export const HEIGHT = ((2 * Math.PI * RADIUS) / 4096) * 375;
 /** il bordo basso (il campo giallo) sta sotto la scarpata: si vede solo da sopra il terreno in su */
-const BASE = -10;
+export const BASE = -10;
 
-const vertex = /* glsl */ `
+export const vertex = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const fragment = /* glsl */ `
+export const fragment = /* glsl */ `
 uniform sampler2D uDay, uDark;
 uniform vec3 uAmbient, uMoonCol, uFogColor;
 uniform float uNight;
@@ -79,5 +80,7 @@ export function createHorizon(scene: THREE.Scene) {
     mesh.updateMatrixWorld();
   };
   scene.add(mesh);
+  // la torre rotonda, dietro la collina (render/horizonTower.ts)
+  createHorizonTower(scene, material);
   return mesh;
 }
