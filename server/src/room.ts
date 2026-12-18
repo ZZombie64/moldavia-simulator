@@ -616,7 +616,9 @@ export class Room {
     // appartamento aperto
     const c = this.clients.get(userId);
     const fromTrunk = s?.at === 'trunk' && this.car.trunk && !!c && this.nearCar(c.state.pos);
-    if (s ? s.at !== 'world' && !fromTrunk : !this.world.openDoors.includes(apt)) return;
+    // la roba del cortile delle villette (yard) si prende anche con la casa chiusa
+    if (s ? s.at !== 'world' && !fromTrunk : !this.world.openDoors.includes(apt) && !it.yard)
+      return;
     this.setItem(item, { at: 'held', by: userId }, userId);
     if (it.kind === 'televisore' && rollApartment(this.world.lootSeed, apt).resident === 'nonna')
       this.trophy('tvNonna', userId);

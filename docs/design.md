@@ -587,6 +587,12 @@ Fuori, nel cortile e nel capanno, c'è la roba pesante che si porta via solo con
 - **Cosa va storto:** il motore della macchina nel cortile sveglia la casa; il cane alla catena; i fari accesi per
   sbaglio fanno uscire il padre in canottiera.
 
+**Nel gioco in parte dal 18 dicembre** (ramo `villette-cortile`) [proposta, i numeri]: davanti al capanno di ogni
+villetta c'è **il motocoltivatore** (320 lei, a mani piene, pesante: lo trascina bene solo il Forte) e in una casa su
+due **una damigiana piena** (70). Si vedono e si prendono anche con la casa chiusa, fuori dal giro della catena del
+cane; il motore della macchina si sente come altrove. **Mancano ancora:** il lucchetto del cancello, la moto col
+sidecar da guidare via, il nonno che dorme nel capanno col fucile, i fari che fanno uscire il padre.
+
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
 Casetta con soffitta, cantina, finestrella e botola; steccato e cancello col lucchetto; pollaio con le galline; capanno;
