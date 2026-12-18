@@ -1449,6 +1449,15 @@ export class Room {
     this.broadcast({ t: 'barricade', bi, by: userId });
   }
 
+  /** il lucchetto del cancello di una villetta: una volta tagliato resta aperto fino alla notte dopo */
+  gate(userId: string, apt: string) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || typeof apt !== 'string') return;
+    if (!/^a\d+-0-V$/.test(apt) || this.world.gates?.includes(apt)) return;
+    (this.world.gates ??= []).push(apt);
+    this.broadcast({ t: 'gate', apt, by: userId });
+  }
+
   partyCaos(userId: string, at: Vec3) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !isVec(at)) return;

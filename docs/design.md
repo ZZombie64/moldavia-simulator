@@ -618,8 +618,14 @@ Fuori, nel cortile e nel capanno, c'è la roba pesante che si porta via solo con
 **Nel gioco in parte dal 18 dicembre** (ramo `villette-cortile`) [proposta, i numeri]: davanti al capanno di ogni
 villetta c'è **il motocoltivatore** (320 lei, a mani piene, pesante: lo trascina bene solo il Forte) e in una casa su
 due **una damigiana piena** (70). Si vedono e si prendono anche con la casa chiusa, fuori dal giro della catena del
-cane; il motore della macchina si sente come altrove. **Mancano ancora:** il lucchetto del cancello, la moto col
-sidecar da guidare via, il nonno che dorme nel capanno col fucile, i fari che fanno uscire il padre.
+cane; il motore della macchina si sente come altrove. **Mancano ancora:** la moto col sidecar da guidare via, il nonno
+che dorme nel capanno col fucile, i fari che fanno uscire il padre.
+
+**Il cancello dal 18 dicembre** (ramo `villette-cancello`) [proposta, i numeri]: nel buco dello steccato davanti a ogni
+villetta il cancello carraio di fred, chiuso con catena e lucchetto. Lo taglia tenendo E chi ha le pinze (2,5 s) o lo
+Scassinatore senza pinze (4 s), con poco rumore; deciso dal server, resta aperto per tutti fino alla notte dopo, e la
+macchina entra in cortile. La notte della festa il cancello è spalancato. A piedi si gira comunque dal retro (la
+finestrella della cantina resta raggiungibile); la milizia il cancello lo scavalca.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

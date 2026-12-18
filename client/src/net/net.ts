@@ -127,6 +127,9 @@ export function connect(session: Session): Promise<Net> {
         case 'partyCaos':
           net.world.partyCaos = msg.by;
           break;
+        case 'gate':
+          if (!net.world.gates?.includes(msg.apt)) (net.world.gates ??= []).push(msg.apt);
+          break;
         case 'barricade':
           if (!net.world.barricades?.includes(msg.bi)) (net.world.barricades ??= []).push(msg.bi);
           break;

@@ -237,6 +237,8 @@ export interface MilitiaDeps {
   lifted: (id: string) => boolean;
   /** un agente dice qualcosa ad alta voce (chi è vicino lo sente) */
   say: (text: string, at: THREE.Vector3) => void;
+  /** collider che gli agenti attraversano (i cancelli delle villette, che scavalcano) */
+  passable?: (handle: number) => boolean;
 }
 
 /** cosa gridano: quando vedono qualcuno, quando lo perdono, appena arrivati, a terra, al collega */
@@ -935,6 +937,7 @@ export function createMilitia(d: MilitiaDeps) {
    * restava chiuso dentro la sua scatola senza più potersi muovere.
    */
   const passThrough = (c: RAPIER.Collider) => {
+    if (d.passable?.(c.handle)) return false;
     for (const o of sims.values()) if (o.collider.handle === c.handle) return false;
     const parent = c.parent()?.handle;
     if (parent !== undefined)
