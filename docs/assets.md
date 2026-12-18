@@ -315,8 +315,8 @@ materasso, cassetta, tappeti).
 | Palazzo 19: scala a chiocciola (un piano), Blender                                   | `scala-chiocciola`                                     | 🆕 Blender, nel palazzo 19      |
 | Palazzo 19: vano dell’ascensore con la rete, Blender                                 | `ascensore-vano`                                       | 🆕 Blender, nel palazzo 19      |
 | Palazzo 19: porte del piano a battente, tasto di chiamata, Blender                   | `ascensore-porta`                                      | 🆕 Blender, nel palazzo 19      |
-| Palazzo col ballatoio: ballatoio (vuoto, panni, piante), scala esterna, Blender      | `ballatoio`, `scala-esterna`                           | 🆕 Blender, da montare          |
-| Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                   | 🆕 Blender, da montare          |
+| Palazzo col ballatoio: ballatoio (vuoto, panni, piante), scala esterna, Blender      | `ballatoio`, `scala-esterna`                           | ✅ palazzo 16                   |
+| Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                   | 🆕 non usata (vedi design.md)   |
 | Palazzo 19: cabina sovietica col soffietto e la pulsantiera, Blender                 | `ascensore-cabina`                                     | 🆕 Blender, nel palazzo 19      |
 | Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                  | ✅ palazzo 10 (`building.ts`)   |
 | Gabbia delle angurie, cisterna del kvas                                              | `gabbia-angurie`, `cisterna-kvas`                      | 🔁 (la cisterna ora è sdraiata) |

@@ -446,6 +446,18 @@ alla notte dopo. Dal buco si sale sulle macerie solo a mani vuote: con roba in b
 chiuso, e la roba va calata dal balcone. Finché la barricata è in piedi la milizia non sale sopra il quinto piano.
 Sopra la crollata le case ricche sono il 60% (altrove il 20%).
 
+**Il ballatoio nel gioco dal 18 dicembre** (ramo `scala-ballatoio`) [proposta]: al palazzo 16 (`"scala": "ballatoio"` in
+`pianta.json`), cinque piani. Le piante delle case hanno la porta sul muro di fianco, verso la scala: per non rifarle,
+le porte restano dove sono, in una nicchia per piano aperta sul ballatoio (il vecchio pianerottolo, senza muro
+davanti e senza rampe dentro), e dalla strada si vedono. Dal primo piano in su il ballatoio corre lungo tutta la
+facciata; sulla testata di destra la scala esterna: ogni piano sale dritto da dietro fino al ballatoio di sopra, e
+per la rampa dopo si torna indietro sulla passerella accanto. Col ballatoio le case non hanno balconi (da una
+portafinestra spalancata sul ballatoio si entrerebbe senza scassinare) e le targhe col numero restano sugli altri
+lati. Alla ringhiera: E scavalca e salta giù (dal primo piano niente, dal secondo in su l'atterraggio ti stende, la
+stessa regola di sempre: più di 12 m/s), o con la roba trascinata E la cala in strada. La milizia sale dalla scala
+esterna. La `facciata-ballatoio` di fred (facciata gialla con le porte ogni 7 m) non è usata: va con case che hanno la
+porta sulla facciata, che ancora non ci sono.
+
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
 La città vera, compressa: i settori sono zone collegate da viali, sbloccate con la progressione. La

@@ -130,6 +130,11 @@ export interface AptFrame {
   fz: number;
   top: number;
   outer: RGB;
+  /**
+   * niente balcone (il palazzo col ballatoio): il ballatoio passa davanti alla facciata, e da una portafinestra
+   * spalancata si entrerebbe senza scassinare
+   */
+  noBalcony?: boolean;
 }
 
 const TRIM: RGB = [0.78, 0.74, 0.64];
@@ -225,7 +230,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   box(APT_W - WALL, APT_W, 0, CEIL, -fz, fz, f.outer, true);
   box(0, APT_W - WALL, 0, CEIL, -fz, V0, f.outer, true);
   // la facciata: intera, o con la portafinestra del balcone
-  const bu = balconyOf(f.id);
+  const bu = f.noBalcony ? null : balconyOf(f.id);
   const facade: (readonly [number, number, number])[] =
     bu === null
       ? [[0, APT_W - WALL, 0]]
