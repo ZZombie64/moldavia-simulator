@@ -96,6 +96,8 @@ export function handleConnection(ws: GameSocket) {
         return room.barricade(self.id, msg.bi);
       case 'gate':
         return room.gate(self.id, msg.apt);
+      case 'headlights':
+        return room.headlights(self.id, msg.apt);
       case 'guard':
         return room.guard(self.id, msg.apt);
       case 'guardShot':

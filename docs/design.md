@@ -618,8 +618,7 @@ Fuori, nel cortile e nel capanno, c'è la roba pesante che si porta via solo con
 **Nel gioco in parte dal 18 dicembre** (ramo `villette-cortile`) [proposta, i numeri]: davanti al capanno di ogni
 villetta c'è **il motocoltivatore** (320 lei, a mani piene, pesante: lo trascina bene solo il Forte) e in una casa su
 due **una damigiana piena** (70). Si vedono e si prendono anche con la casa chiusa, fuori dal giro della catena del
-cane; il motore della macchina si sente come altrove. **Mancano ancora:** la moto col sidecar da guidare via, i fari
-che fanno uscire il padre.
+cane; il motore della macchina si sente come altrove. **Manca ancora:** la moto col sidecar da guidare via.
 
 **Il cancello dal 18 dicembre** (ramo `villette-cancello`) [proposta, i numeri]: nel buco dello steccato davanti a ogni
 villetta il cancello carraio di fred, chiuso con catena e lucchetto. Lo taglia tenendo E chi ha le pinze (2,5 s) o lo
@@ -633,6 +632,11 @@ sette ha la doppietta. Ha il sonno leggero: 3 s in piedi entro 5,5 m dal capanno
 che si muove in cortile entro 12 m (una volta e mezza più svelta), e si sveglia. Esce sulla porta del capanno, grida
 «Hoţii!», l'allarme sale e la casa si sveglia a catena. Col fucile mira chi l'ha svegliato per 1,8 s e spara due
 colpi: chi è ancora in vista entro 18 m è morto, come per gli abitanti armati. Non si stende né si lega (per ora).
+
+**I fari dal 18 dicembre** (ramo `villette-fari`) [proposta, i numeri]: in macchina chi guida accende e spegne i fari
+con L (spenti, si spengono per tutti). Di notte, coi fari accesi puntati sulla facciata di una villetta entro 16 m per
+un secondo e mezzo, il padre si sveglia: grida, l'allarme sale e la famiglia si alza a catena (`room.headlights`).
+Per entrare in cortile si va a fari spenti. Il padre non esce ancora in cortile in canottiera: si sveglia in casa.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

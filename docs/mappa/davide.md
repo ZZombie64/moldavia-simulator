@@ -67,6 +67,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       con le pinze o dallo Scassinatore e resta aperto per tutti.
     - **Fatto il 18 dicembre** (ramo `villette-nonno`): il nonno di guardia che dorme nel capanno, a volte con la
       doppietta (`game/shedGuards.ts`).
+    - **Fatto il 18 dicembre** (ramo `villette-fari`): L accende e spegne i fari della macchina; i fari accesi sulle
+      finestre di una villetta svegliano il padre.
 
 ## Subito: sistemare le villette (17 dicembre, da Phil)
 
