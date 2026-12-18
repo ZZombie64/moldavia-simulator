@@ -437,6 +437,12 @@ a 9 m, chinati 3 m). Un giro di 75 secondi: 25 sveglia (testa dritta, si guarda 
 giù); il giro viene dall'ora della notte, uguale per tutti. Se ti vede sveglia alza la cornetta (lo vedono tutti) e
 dopo 9 secondi la milizia è chiamata, una volta per notte. Manca la radio.
 
+**La portinaia vede solo l'androne, e russa (Davide, 18 dicembre)** [proposta]: prima, da sveglia, ti vedeva dal
+marciapiede attraverso il portone aperto (fino a 9 m) e da fuori non si capiva se dormiva: entrare senza farsi
+scoprire era quasi impossibile. Ora vede solo chi è già dentro il palazzo; quando sonnecchia russa piano ogni 3
+secondi (si sente fino a 12 m, quindi dal portone): è il momento di entrare. Da sveglia la soglia del portone le sta a
+un metro e mezzo, e ti vede anche accucciato: si aspetta che russi.
+
 **La portinaia si colpisce dal 18 dicembre** (ramo `portinaia-colpita`, Davide) [proposta]: un colpo d'arma (non i
 piombini) la butta giù dalla sedia, morta, ragdoll come gli invitati e gli abitanti (il corpo `portinaia:<palazzo>`,
 deciso dal server, uguale anche per chi arriva dopo; il Forte la può sollevare). A terra non vede e non chiama più; se
