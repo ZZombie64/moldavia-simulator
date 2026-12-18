@@ -199,6 +199,13 @@ mattoni dove è caduto), `testata`, `tetto` (lamiera, sporge 1,6 m sopra il ball
 
 ## Da fare
 
+- [ ] **Le villette, tre casette diverse [chiesto da Davide, 18 dicembre]** (Phil vuole le sei villette diverse
+      dentro: oggi le quattro piante cambiano solo quali stanze stanno dove). Sulla casetta di oggi
+      (`blender/villette/casa.py`), tre varianti con gli stessi punti (porta, finestrella, botola, stufa, televisore):
+  - **con la soffitta abitata**: la scala che sale e una camera sotto il tetto, con l'abbaino;
+  - **con la cucina grande**: una stanza in meno, la cucina col tavolo lungo e la stufa a legna;
+  - **con la cantina da un'altra parte**: sotto la stanza davanti, la finestrella sul fianco e non sul retro.
+
 - [ ] **Navi, la città dei turni: modelli [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,
       «Navi, la città dei turni»; le navi del porto ci sono già). In Blender come gli altri:
   - **la città:** case basse a due piani di Navi (intonaco giallo e celeste, tetto di lamiera, diverse dalle villette),

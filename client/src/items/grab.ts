@@ -16,6 +16,8 @@ const MASS: Partial<Record<ItemKind, number>> = {
   termosifone: 30,
   motocoltivatore: 45,
 };
+/** rimasto indietro di tanto (m) con lo spazio libero davanti: si sfila dallo stipite e torna in mano */
+const UNSTUCK = 1.4;
 /** dopo una botta che si sente, lo stesso oggetto tace per questo tempo (ms) */
 const BUMP_QUIET_MS = 1000;
 
@@ -208,7 +210,7 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
      * Prima del passo della fisica: la molla tira l\'oggetto verso \`hold\` (davanti alla videocamera).
      * \`grip\`: 1 normale, meno per chi è debole e l\'oggetto è pesante.
      */
-    update(dt: number, hold: THREE.Vector3, grip = 1) {
+    update(dt: number, hold: THREE.Vector3, grip = 1, clear?: () => boolean) {
       if (held) {
         const b = held;
         // si tira il centro dell'oggetto, non la sua base
@@ -224,7 +226,13 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
         want.y -= Math.min(0.5, mass * 0.015) / grip;
         tmp.set(want.x - p.x, want.y - p.y, want.z - p.z);
         const dist = tmp.length();
-        if (dist > 3.2) {
+        if (dist > UNSTUCK && dist <= 3.2 && clear?.()) {
+          // rimasto incastrato nello stipite di una porta mentre chi lo tiene è già passato (fra gli occhi e la mano
+          // non c'è muro: clear): si sfila e torna in mano, invece di cadere a 3 metri (le damigiane non passavano)
+          b.body.setTranslation({ x: t.x + tmp.x, y: t.y + tmp.y, z: t.z + tmp.z }, true);
+          b.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+          b.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        } else if (dist > 3.2) {
           const id = b.id;
           this.release();
           ev.lost(id);

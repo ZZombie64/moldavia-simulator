@@ -142,6 +142,13 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       grande e cantina altrove vogliono una casetta nuova di fred; il giro completo fino al baule non l'ho potuto
       provare fino in fondo (la pagina di prova andava a 1 fotogramma al secondo e la damigiana scivolava di mano alle
       porte): da provare a mano.
+    - **Sistemato il 18 dicembre** (ramo `villette-damigiana`): la roba trascinata che resta incastrata nello stipite
+      mentre chi la tiene è già passato (indietro più di 1,4 m, e fra gli occhi e la mano non c'è un muro) si sfila e
+      torna in mano, invece di cadere a 3 m (`items/grab.ts`). Provato: la damigiana dalla cantina, su dalla botola
+      e attraverso le tre porte fino a quella di casa senza cadere (prima cadeva alla prima). Il pezzo fino al baule non l'ho chiuso: trascinandola fa rumore e il padre si
+      sveglia e ti stende (è il gioco, ma ferma la prova).
+    - **Per le altre cose** (soffitta abitata, cucina grande, cantina altrove) serve una casetta nuova: chiesta a fred
+      in `docs/persone-nuove.md`, «Da fare».
 
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
