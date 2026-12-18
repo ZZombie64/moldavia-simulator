@@ -794,6 +794,12 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   sirena, il pescatore e la guardia); a sud i **pontili** con le barche; la **piazza** (lastre, tigli, panchine,
   edicola, telefono, fermata); **sei blocchi operai** a quattro piani e **otto case basse** gialle e celesti, chiusi
   (con le finestre accese di notte); le strade coi lampioni. La fabbrica a est ha il posto ma aspetta i modelli di fred.
+- **I confini** (`world/navi/confini.ts`): Navi non finisce più in collina. A est il **muro della fabbrica** col
+  cancello chiuso in fondo alla strada del ponte e i capannoni dietro; a nord il **deposito dei container** e la
+  recinzione di rete col filo spinato; a sud **due blocchi lunghi**, un cantiere e la recinzione; in fondo a ogni strada
+  un **posto di blocco della milizia** (sbarre o jersey, transenne, garitta, fuoristrada, un milite, il cartello STOP).
+  Sul lago, a nord e a sud, una **fila di chiatte vecchie** di traverso; sulla riva del quartiere fuori dalla sua
+  pianta, il **canneto**. Dietro ogni linea un muro invisibile continuo.
 - **Da fare:** entrare nelle case e nelle navi, i turni, la milizia e i passanti di là, la mappa (`game/mapModel.ts`
   mostra solo il quartiere), il ponte che si alza.
 

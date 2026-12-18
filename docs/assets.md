@@ -448,6 +448,21 @@ strada.
 | Bitta di ghisa del molo                                                                            | `bitta`         | 🆕 18 dicembre |
 | Cartello blu all'ingresso col nome della città, «NAVI»                                             | `cartello-navi` | 🆕 18 dicembre |
 
+## Navi, i confini (`catalog/navi/confini.ts`)
+
+Davide, 18 dicembre: i pezzi che chiudono i bordi della città, perché chi gioca non salga sulle colline intorno.
+
+| Asset                                                                        | id                  | Stato          |
+| ---------------------------------------------------------------------------- | ------------------- | -------------- |
+| Transenna della milizia a strisce bianche e rosse, 2,4 m                     | `transenna-milizia` | 🆕 18 dicembre |
+| Barriera di cemento tipo jersey, 3 m, sbeccata                               | `new-jersey`        | 🆕 18 dicembre |
+| Sbarra abbassata del posto di blocco, 6,5 m, col contrappeso e il cavalletto | `sbarra-blocco`     | 🆕 18 dicembre |
+| Garitta della milizia, 2,4 × 2,4, finestre su tre lati e lampeggiante spento | `garitta-milizia`   | 🆕 18 dicembre |
+| Recinzione di rete col filo spinato, un pezzo da 4 m (palo a z = -2)         | `recinzione-rete`   | 🆕 18 dicembre |
+| Container da nave 6,1 × 2,44 × 2,6: `rosso`, `blu`, `verde`, `ruggine`       | `container`         | 🆕 18 dicembre |
+| Cartello rotondo dell'alt, «STOP»                                            | `cartello-alt`      | 🆕 18 dicembre |
+| Cumulo di terra e macerie di cantiere, 5 × 4, alto 1,6                       | `cumulo-macerie`    | 🆕 18 dicembre |
+
 ## Persone e animali
 
 Guardano verso -z (`front: '-z'`), origine ai piedi.

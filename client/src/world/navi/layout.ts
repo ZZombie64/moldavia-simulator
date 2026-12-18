@@ -24,7 +24,12 @@ export const BRIDGE = { z: -58, x0: HALF - 1, x1: SHORE_E, half: 8.5 };
 /** a sud del ponte la riva scende nell'acqua; fra la banchina e qui la testa del ponte, in piano */
 export const SOUTH_BANK = BRIDGE.z + BRIDGE.half + 4;
 /** la terraferma di Navi, in piano a quota zero */
-export const LAND = { x0: SHORE_E, x1: 470, z0: -235, z1: 95 };
+export const LAND = { x0: SHORE_E, x1: 470, z0: -235, z1: 115 };
+/**
+ * i confini di Navi (confini.ts): a nord e a sud la recinzione appena fuori dalla terraferma, a est il muro della
+ * fabbrica in fondo alle strade. Sul lago, alle stesse quote, la fila di chiatte di traverso
+ */
+export const EDGE = { north: LAND.z0 - 3, south: LAND.z1 + 3, east: LAND.x1 - 2 };
 /** la banchina del porto: a nord del ponte, lungo la riva */
 export const QUAY = { z0: LAND.z0, z1: BRIDGE.z - BRIDGE.half - 0.5 };
 /** fin dove arriva il terreno attorno (oltre lo copre l'orizzonte dipinto); le celle da 4 m cadono sul bordo del
@@ -184,6 +189,40 @@ export const NAVI_BUILDINGS: Building[] = (() => {
       accent: OCHRE,
       style: 'mattoni',
     },
+    // i blocchi lunghi che chiudono la città: due a sud, uno a nord verso il deposito dei container
+    {
+      x: 365,
+      z: 104,
+      w: 60,
+      d: 12,
+      floors: 5,
+      side: 'n',
+      color: PANEL[2]!,
+      accent: RUST,
+      style: 'fasce',
+    },
+    {
+      x: 445,
+      z: 104,
+      w: 42,
+      d: 12,
+      floors: 5,
+      side: 'n',
+      color: PANEL[3]!,
+      accent: OCHRE,
+      style: 'pannelli',
+    },
+    {
+      x: 445,
+      z: -200,
+      w: 40,
+      d: 12,
+      floors: 5,
+      side: 's',
+      color: PANEL[0]!,
+      accent: BLUE,
+      style: 'pannelli',
+    },
   ];
   return list.map((b, i) => ({ ...b, id: `navi${i}`, bi: NAVI_BI + i, num: i + 1 }));
 })();
@@ -219,14 +258,18 @@ export function withNavi(city: HeightAt): HeightAt {
     }
     const inLand = z >= LAND.z0 && z <= LAND.z1 && x <= LAND.x1;
     if (!inLand) {
-      // la riva a nord e a sud di Navi: un pendio che esce dall'acqua, poi le colline
+      // la riva a nord e a sud di Navi: un pendio che esce dall'acqua, poi le colline, che salgono piano solo oltre
+      // la recinzione (prima saltavano su di due metri appena fuori: ci si saliva in macchina). Dietro il muro della
+      // fabbrica il piazzale resta in piano
+      const d = Math.max(LAND.z0 - z, z - LAND.z1, 0);
+      const land = hills(x, z) * smooth((d - 4) / 16);
       const t = smooth((x - SHORE_E + 8) / 26);
-      return lakeBed(x, z) + (hills(x, z) - lakeBed(x, z)) * t;
+      return lakeBed(x, z) + (land - lakeBed(x, z)) * t;
     }
     // a sud del ponte niente banchina: la riva scende nell'acqua, coi pontili (fra la banchina e qui, la spalla del
     // ponte in piano)
     if (z > SOUTH_BANK) return lakeBed(x, z) + (0 - lakeBed(x, z)) * smooth((x - SHORE_E + 8) / 22);
     // in fondo, verso la fabbrica, si risale
-    return x > LAND.x1 - 6 ? hills(x, z) * smooth((x - LAND.x1 + 6) / 6) : 0;
+    return 0;
   };
 }
