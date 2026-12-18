@@ -45,7 +45,8 @@ export type ItemKind =
   | 'regalo'
   // la cantina delle villette: il vino di casa e il salame appeso (solo lì)
   | 'damigiana'
-  | 'salameCasa';
+  | 'salameCasa'
+  | 'motocoltivatore';
 
 export interface ItemDef {
   name: string;
@@ -434,6 +435,18 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Demijohn of home-made wine' },
   ),
+  // il motocoltivatore del capanno delle villette: pesa, lo spinge bene solo il Forte (items/grab.ts)
+  motocoltivatore: tl(
+    {
+      name: 'Motocoltivatore',
+      shape: ['X'],
+      value: 320,
+      hands: true,
+      color: [0.62, 0.16, 0.12],
+      weight: 0,
+    },
+    { name: 'Two-wheel tractor' },
+  ),
   salameCasa: tl(
     {
       name: 'Salame di casa',
@@ -557,6 +570,8 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   // la cantina delle villette (world/apartments/villa.ts: lì la stanza è «officina»)
   damigiana: ['officina'],
   salameCasa: ['officina'],
+  // sta fuori, davanti al capanno (yard): la stanza non conta
+  motocoltivatore: ['officina'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -738,6 +753,8 @@ export interface ApartmentRoll {
     party?: boolean;
     /** le villette: i soldi nascosti, in quel nascondiglio (un mobile da frugare; `drawer` c'è lo stesso) */
     stash?: VillaStash;
+    /** le villette: sta in cortile, davanti al capanno (si vede e si prende senza aprire la casa) */
+    yard?: boolean;
   }[];
   /** posti chiusi che ci sono in casa */
   secrets: SecretKind[];
@@ -1056,6 +1073,9 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
     const k = 1 + (rv() < 0.5 ? 1 : 0);
     for (let i = 0; i < k; i++) add(pick(STASH_LOOT), { drawer: 0, stash });
   }
+  // il cortile (il colpo con la macchina): il motocoltivatore davanti al capanno, e una casa su due una damigiana
+  add('motocoltivatore', { yard: true });
+  if (rv() < 0.5) add('damigiana', { yard: true });
   // la cantina: le damigiane, il salame appeso, i barattoli delle conserve
   const wine = 1 + (rv() < 0.6 ? 1 : 0);
   for (let i = 0; i < wine; i++) add('damigiana');

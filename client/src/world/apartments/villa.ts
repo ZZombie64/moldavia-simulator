@@ -295,6 +295,8 @@ export function buildVilla(
     out.phys.box((x0 + x1) / 2, -0.25, (z0 + z1) / 2, (x1 - x0) / 2, 0.25, (z1 - z0) / 2);
   }
 
+  /** la terra battuta intorno alla casa sta appena sopra lo zero (il prato sotto è scavato per la cantina) */
+  const yardY = (x: number, z: number) => Math.max(g(x, z), 0.01);
   // ---- per gli abitanti, la milizia e le trappole (le stanze secondo la pianta; il cane e la festa sono fuori)
   rooms = true;
   const route = [
@@ -372,6 +374,11 @@ export function buildVilla(
       snare: at(-0.55, F, 1.0, 0),
       phone: at(2.6, F, 0.62, Math.PI / 2),
     },
+    // davanti al capanno, fuori dal giro del cane (la catena non arriva oltre z 4,9): il motocoltivatore, la damigiana
+    yardSpots: [
+      at(-4.45, yardY(-4.45, 6.5), 6.5, Math.PI / 2),
+      at(-4.6, yardY(-4.6, 5.45), 5.45, 0),
+    ],
     partySpot: at(PARTY.gift.x, g(PARTY.gift.x, PARTY.gift.z) + PARTY.top, PARTY.gift.z, 0),
     beds: [
       // padre e madre, uno per parte del letto grande; il nonno sul divano; la nonna nel suo letto

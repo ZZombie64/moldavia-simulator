@@ -88,6 +88,8 @@ export interface ApartmentInfo {
   cribs: { pos: THREE.Vector3; yaw: number; opts: AssetOpts }[];
   /** aperture delle porte interne (barattoli e bottiglie stanno lì): yaw è il verso in cui si passa */
   doors: AptPoint[];
+  /** le villette: dove sta la roba del cortile (yard in shared/items.ts), davanti al capanno */
+  yardSpots?: AptPoint[];
   /** punti fitti lungo il giro, dall'ingresso in poi: lì in mezzo si mettono le trappole */
   path: THREE.Vector3[];
   /** giro per le stanze: lo fa chi non dorme, e lo segue la milizia quando entra */

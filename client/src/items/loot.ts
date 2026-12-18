@@ -46,6 +46,8 @@ interface LootItem {
   lock?: string;
   /** l'arma dell'abitante armato: ce l'ha in mano lui, si vede solo quando gli cade (il server la mette a terra) */
   carried?: boolean;
+  /** le villette: in cortile davanti al capanno, si vede anche con la casa chiusa */
+  yard?: boolean;
   home: { pos: THREE.Vector3; yaw: number; inPlace: boolean };
   obj: THREE.Object3D | null;
 }
@@ -71,7 +73,14 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   const rolled = rollApartment(lootSeed, apt.id).items.filter(
     (it) => it.kind !== 'termosifone' || radiator++ < radiators,
   );
+  let yard = 0;
   return rolled.map((it) => {
+    // la roba del cortile delle villette: davanti al capanno, un posto ciascuno
+    if (it.yard && apt.yardSpots?.length) {
+      const at = apt.yardSpots[yard++ % apt.yardSpots.length]!;
+      const home = { pos: at.pos.clone(), yaw: at.yaw, inPlace: false };
+      return { id: it.id, kind: it.kind, apt: apt.id, yard: true, home, obj: null };
+    }
     if (it.carried) {
       const home = { pos: apt.marks.bed.pos.clone(), yaw: 0, inPlace: false };
       return { id: it.id, kind: it.kind, apt: apt.id, carried: true, home, obj: null };
@@ -156,7 +165,8 @@ export function createLoot(
     const visible = state
       ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
       : !it.carried &&
-        world?.openDoors.includes(it.apt) &&
+        !!world &&
+        (it.yard || world.openDoors.includes(it.apt)) &&
         (!it.secret || world.opened.includes(`${it.apt}:${it.secret}`)) &&
         (!it.lock || world.opened.includes(it.lock));
     if (it.obj) {
@@ -271,6 +281,8 @@ export function createLoot(
         for (const it of list) items.set(it.id, it);
       }
       for (const id of w.openDoors) openDoor(id, true);
+      // la roba del cortile delle villette c'è anche con la casa chiusa
+      for (const it of items.values()) if (it.yard && !it.obj) show(it, w.items[it.id]);
       for (const [id, s] of Object.entries(w.items)) {
         const it = items.get(id);
         if (it) show(it, s);

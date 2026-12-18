@@ -60,6 +60,9 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
     - **Fatto il 17 dicembre** (ramo `villette-festa`): la festa di nozze (`game/party.ts`), una notte su quattro in
       una delle quattro villette sulla strada sterrata, col tendone sul prato davanti al cancello. Resta il cortile
       con la macchina (`villette-cortile`).
+    - **Fatto in parte il 18 dicembre** (ramo `villette-cortile`): davanti al capanno il motocoltivatore e una
+      damigiana, che si prendono con la casa chiusa. Restano il lucchetto del cancello, la moto col sidecar da guidare
+      via e il nonno di guardia nel capanno (vedi `docs/design.md`, colpo 3).
 
 ## Subito: sistemare le villette (17 dicembre, da Phil)
 
