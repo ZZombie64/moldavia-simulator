@@ -570,7 +570,10 @@ export function createNight(d: NightDeps) {
   );
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
   let tips = tipsFor(gang, isDay ? lootSeedFor(gang) : net.world.lootSeed, loot.apartments());
-  const handMap = createMapModel(city, 0.53, { overlay: true });
+  const handMap = createMapModel(city, 0.53, {
+    overlay: true,
+    seed: isDay ? lootSeedFor(gang) : net.world.lootSeed,
+  });
   // grande quasi quanto lo schermo e dritta, un po' a destra: a sinistra sta l'elenco delle soffiate
   handMap.group.position.set(0.15, -0.7, -0.4);
   const mapNotes = $('map-notes');
