@@ -128,6 +128,7 @@ import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades'
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
+import { createShedGuards } from './shedGuards';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
 import type { VillaInfo } from '../world/apartments/villa';
@@ -482,6 +483,16 @@ export function createNight(d: NightDeps) {
         clock: () => (performance.now() - nightT0) / 1000,
         blocked: sightBlocked,
         isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
+      });
+  /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
+  const guards = isDay
+    ? null
+    : createShedGuards({
+        scene: d.scene,
+        villas: city.villas,
+        seed: net.world.lootSeed,
+        heightAt: city.heightAt,
+        blocked: sightBlocked,
       });
   /** le barricate delle scale crollate (game/barricades.ts): sfondate o no, per tutti uguale dal server */
   const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
@@ -1268,6 +1279,42 @@ export function createNight(d: NightDeps) {
               'Somewhere up the stairs a barricade comes crashing down.',
             ),
           );
+        break;
+      }
+      case 'guard': {
+        guards?.wake(msg.apt, msg.aim);
+        if (msg.aim === net.selfId) toast(guards!.warning());
+        else if (msg.by === net.selfId)
+          toast(
+            L(
+              'Nel capanno dormiva il nonno: ora grida «Hoţii!» e la casa si sveglia.',
+              'Grandpa was sleeping in the shed: now he yells «Thieves!» and the house wakes up.',
+            ),
+          );
+        break;
+      }
+      case 'guardShot': {
+        guards?.shot(msg.apt);
+        const from = guards?.muzzle(msg.apt);
+        const who =
+          msg.target === net.selfId ? player.feet : others.find((p) => p.id === msg.target);
+        const aim = who
+          ? new THREE.Vector3(...(who instanceof THREE.Vector3 ? who.toArray() : who.pos))
+          : null;
+        if (from && aim) {
+          aim.y += 1.1;
+          if (!msg.hit)
+            aim.add(
+              new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5),
+            );
+          const to = from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(30));
+          sfx.shotgun(from.toArray() as Vec3, true);
+          gunfx.shot('fucile', from, msg.hit ? aim : to, () => from, null);
+          if (msg.hit) gunfx.blood(aim, aim.clone().sub(from).normalize(), 1.5);
+          if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
+        }
+        if (msg.target === net.selfId && !msg.hit)
+          toast(L('Ti ha mancato! Via, via!', 'Missed you! Move, move!'));
         break;
       }
       case 'porter': {
@@ -3212,6 +3259,28 @@ export function createNight(d: NightDeps) {
         }
         // le macerie della scala crollata non si scavalcano con le mani piene
         barricades.update(!!grab.held || !!lift.held);
+        // il nonno del capanno: chi gli gira attorno lo sveglia, e col fucile mira
+        if (guards) {
+          const gv = guards.update(
+            dt,
+            {
+              id: net.selfId,
+              feet: player.feet,
+              crouching: player.crouching,
+              out: !!down || !!hideout || arrested,
+            },
+            { pos: car.position, speed: car.speed },
+            (id) =>
+              id === net.selfId
+                ? player.feet
+                : (() => {
+                    const o = others.find((p) => p.id === id);
+                    return o ? new THREE.Vector3(...o.pos) : null;
+                  })(),
+          );
+          if (gv.woke) net.send({ t: 'guard', apt: gv.woke });
+          if (gv.fire) net.send({ t: 'guardShot', apt: gv.fire.apt, hit: gv.fire.hit });
+        }
         // la portinaia sveglia che mi vede dal vetro
         if (porters) {
           const bi = porters.update(player.feet, player.crouching, !!down || !!hideout || arrested);
@@ -3490,6 +3559,7 @@ export function createNight(d: NightDeps) {
       villas,
       party,
       porters,
+      guards,
       barricades,
       galleries,
       villaGates,
@@ -3674,6 +3744,7 @@ export function createNight(d: NightDeps) {
     porters?.dispose();
     barricades.dispose();
     villaGates.dispose();
+    guards?.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');
