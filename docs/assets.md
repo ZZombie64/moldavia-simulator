@@ -443,7 +443,7 @@ strada.
 
 | Asset                                                                                              | id              | Stato          |
 | -------------------------------------------------------------------------------------------------- | --------------- | -------------- |
-| Campata di cemento del ponte sul lago, 23,5 × 8, con la ringhiera e la pila che scende nell'acqua  | `ponte-campata` | 🆕 18 dicembre |
+| Campata di cemento del ponte sul lago, 23,5 × 17, con la ringhiera e la pila che scende nell'acqua | `ponte-campata` | 🆕 18 dicembre |
 | Banchina di pietra del porto, un pezzo da 10 m: muro nell'acqua, bordo di pietre, copertoni appesi | `banchina`      | 🆕 18 dicembre |
 | Bitta di ghisa del molo                                                                            | `bitta`         | 🆕 18 dicembre |
 | Cartello blu all'ingresso col nome della città, «NAVI»                                             | `cartello-navi` | 🆕 18 dicembre |

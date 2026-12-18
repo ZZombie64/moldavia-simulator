@@ -16,9 +16,14 @@ const STONE_D: RGB = [0.38, 0.37, 0.35];
 const WHITE: RGB = [0.88, 0.87, 0.82];
 const BLUE: RGB = [0.16, 0.28, 0.5];
 
-/** lunghezza di una campata fissa e mezza larghezza del ponte (come il levatoio di fred: 7 di carreggiata) */
+/**
+ * lunghezza di una campata fissa e mezza larghezza del ponte: largo quanto il viale che ci arriva (17, coi
+ * marciapiedi). L'asfalto e il marciapiede stretto come sul levatoio di fred allargato a 17, che sta alle due teste
+ */
 export const SPAN = 23.5;
-export const SPAN_HALF = 4;
+export const SPAN_HALF = 8.5;
+const LANE_HALF = 7.75;
+const CURB = 0.15;
 /** lunghezza di un pezzo di banchina */
 export const QUAY_PIECE = 10;
 
@@ -32,7 +37,7 @@ const FONT: Record<string, string[]> = {
 
 export const PORTO = defineAssets([
   {
-    // la campata di cemento lunga SPAN verso +x, larga 8: asfalto, marciapiedi, ringhiera di ferro; in fondo la
+    // la campata di cemento lunga SPAN verso +x, larga 17: asfalto, marciapiedi, ringhiera di ferro; in fondo la
     // pila che scende nel lago con la traversa. Origine a filo della strada, all'attacco
     id: 'ponte-campata',
     name: 'Campata di cemento del ponte sul lago, con la pila',
@@ -41,27 +46,30 @@ export const PORTO = defineAssets([
       const L = SPAN,
         W = SPAN_HALF;
       k.block(0, L, -0.7, 0, -W, W, CONC);
-      k.block(0, L, -0.01, 0.01, -W + 1.1, W - 1.1, ASPHALT);
+      k.block(0, L, -0.01, 0.01, -LANE_HALF, LANE_HALF, ASPHALT);
       // la riga di mezzo a tratti
       for (let x = 0.6; x < L - 0.8; x += 2) k.block(x, x + 1, 0.01, 0.02, -0.06, 0.06, WHITE);
       // sotto, le travi
       for (const s of [-1, 1])
-        k.block(0, L, -1.4, -0.7, s * W * 0.55 - 0.4, s * W * 0.55 + 0.4, CONC_D);
+        for (const f of [0.25, 0.7])
+          k.block(0, L, -1.4, -0.7, s * W * f - 0.4, s * W * f + 0.4, CONC_D);
       for (const s of [-1, 1]) {
-        const z = s * (W - 0.55);
-        // il marciapiede e il cordolo
-        k.block(0, L, 0, 0.15, z - 0.55, z + 0.55, CONC);
+        // il marciapiede col cordolo, fino alla ringhiera
+        k.block(0, L, 0, CURB, s * LANE_HALF, s * W, CONC);
         // la ringhiera: corrimano, ritti ogni metro e mezzo
         const zr = s * (W - 0.08);
-        k.block(0, L, 1.05, 1.12, zr - 0.05, zr + 0.05, RUST);
-        k.block(0, L, 0.5, 0.55, zr - 0.03, zr + 0.03, RUST);
+        k.block(0, L, CURB + 0.95, CURB + 1.02, zr - 0.05, zr + 0.05, RUST);
+        k.block(0, L, CURB + 0.4, CURB + 0.45, zr - 0.03, zr + 0.03, RUST);
         for (let x = 0; x <= L; x += 1.5)
-          k.block(x - 0.04, x + 0.04, 0.15, 1.1, zr - 0.04, zr + 0.04, RUST);
-        k.collider(L / 2, 0.6, zr, L, 1.2, 0.2);
+          k.block(x - 0.04, x + 0.04, CURB, CURB + 1, zr - 0.04, zr + 0.04, RUST);
+        // il muro di ringhiera copre tutto il marciapiede stretto, come sul levatoio: chi striscia il bordo passa
+        // dall'uno all'altro senza sbattere
+        k.collider(L / 2, 0.6, (s * (LANE_HALF + W)) / 2, L, 1.2, W - LANE_HALF);
       }
       // la pila in fondo: due colonne e la traversa, giù fino al fondo del lago
       k.block(L - 0.9, L + 0.9, -1.9, -1.4, -W + 0.2, W - 0.2, CONC_D);
-      for (const s of [-1, 1]) k.post(L, -4.5, s * (W * 0.55), 0.75, 3.2, CONC_D);
+      for (const s of [-1, 1])
+        for (const f of [0.25, 0.7]) k.post(L, -4.5, s * W * f, 0.75, 3.2, CONC_D);
       k.collider(L / 2, -0.35, 0, L, 0.7, 2 * W);
     },
   },

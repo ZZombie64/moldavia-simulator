@@ -155,15 +155,28 @@ function buildWater(ctx: BuildContext) {
       stampAsset(ctx, 'acqua-fiume', x, LAKE_WATER, z);
 }
 
-/** il ponte: campate fisse dal quartiere e, dal lato di Navi, il levatoio di fred (abbassato) con la garitta */
+/**
+ * il ponte: a ogni testa il levatoio di fred (abbassato), allargato quanto il viale; in mezzo le campate fisse, larghe
+ * uguali. Dal lato di Navi la garitta col guardiano
+ */
 function buildBridge(ctx: BuildContext) {
-  const levatoio = 18;
-  const n = Math.round((BRIDGE.x1 - levatoio - BRIDGE.x0) / SPAN);
-  for (let i = 0; i < n; i++) stampAsset(ctx, 'ponte-campata', BRIDGE.x0 + i * SPAN, 0, BRIDGE.z);
-  // il perno sulla riva di Navi, la campata verso il quartiere
-  const lift = stampAsset(ctx, 'ponte-levatoio', BRIDGE.x1, 0, BRIDGE.z, Math.PI, {
+  // il levatoio: la spalla di 6 dietro il perno, la campata di 18 davanti, largo 7
+  const SHORE_PART = 6,
+    LIFT = 18;
+  const wide = {
     variant: 'giu',
-  });
+    stretch: [1, 1, (2 * BRIDGE.half) / 7] as [number, number, number],
+  };
+  const west = BRIDGE.x0 + SHORE_PART;
+  stampAsset(ctx, 'ponte-levatoio', west, 0, BRIDGE.z, 0, wide);
+  const lift = stampAsset(ctx, 'ponte-levatoio', BRIDGE.x1, 0, BRIDGE.z, Math.PI, wide);
+  // le campate fisse, tutte uguali, fra le due punte dei levatoi
+  const a = west + LIFT,
+    b = BRIDGE.x1 - LIFT;
+  const n = Math.max(1, Math.round((b - a) / SPAN));
+  const len = (b - a) / n;
+  for (let i = 0; i < n; i++)
+    stampAsset(ctx, 'ponte-campata', a + i * len, 0, BRIDGE.z, 0, { stretch: [len / SPAN, 1, 1] });
   const g = lift.garitta;
   if (g) {
     const hut = stampAsset(ctx, 'garitta-ponte', g.x, 0, g.z, Math.PI / 2);
@@ -177,14 +190,14 @@ function buildBridge(ctx: BuildContext) {
 /** il porto: la banchina di pietra con le bitte, le navi ormeggiate, i magazzini, la torre; a sud i pontili */
 function buildPort(ctx: BuildContext, rnd: () => number) {
   // la banchina guarda il lago (-x)
-  for (let z = QUAY.z0 + QUAY_PIECE / 2; z < QUAY.z1; z += QUAY_PIECE) {
+  for (let z = QUAY.z1 - QUAY_PIECE / 2; z > QUAY.z0; z -= QUAY_PIECE) {
     stampAsset(ctx, 'banchina', SHORE_E, 0, z, Math.PI, { rnd });
     stampAsset(ctx, 'bitta', SHORE_E + 0.7, 0, z + 2.5);
   }
   ctx.clay.box(SHORE_E + 9.25, 0.01, (QUAY.z0 + QUAY.z1) / 2, 18.5, 0.02, QUAY.z1 - QUAY.z0, STONE);
   // le navi lungo la banchina, la prua a nord; x è il fianco a mezzo metro dal muro
   const ships: [string, number, number][] = [
-    ['lancia-guardia', 3, -70],
+    ['lancia-guardia', 3, -76],
     ['chiatta', 7, -92],
     ['rimorchiatore', 5, -117],
     ['battello', 6, -142],
@@ -228,7 +241,7 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
     ctx.clay.box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, c);
   for (const r of NAVI_ROADS) {
     const hw = r.w / 2;
-    const walk = hw + 1.8;
+    const walk = hw + (r.walk ?? 1.8);
     if (r.axis === 'x') {
       box(r.from, r.to, r.at - walk, r.at + walk, 0.008, WALK);
       box(r.from, r.to, r.at - hw, r.at + hw, 0.012, ASPHALT);
