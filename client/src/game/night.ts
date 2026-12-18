@@ -124,6 +124,7 @@ import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
+import { createPorters } from './porters';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
 import type { VillaInfo } from '../world/apartments/villa';
@@ -469,6 +470,16 @@ export function createNight(d: NightDeps) {
         blocked: sightBlocked,
       })
     : null;
+  /** le portinaie delle scale che ce l'hanno (game/porters.ts) */
+  const porters = isDay
+    ? null
+    : createPorters({
+        scene: d.scene,
+        wells: city.stairwells,
+        clock: () => (performance.now() - nightT0) / 1000,
+        blocked: sightBlocked,
+        isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
+      });
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
   let strangeT = 0;
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
@@ -1204,6 +1215,19 @@ export function createNight(d: NightDeps) {
         sfx.shout(msg.pos);
         const dist = Math.hypot(msg.pos[0] - player.feet.x, msg.pos[2] - player.feet.z);
         if (dist < 45) toast(pickLine(SHOUTS));
+        break;
+      }
+      case 'porter': {
+        // la portinaia alza la cornetta: lo vedono tutti, e fra poco arriva la chiamata (room.porter)
+        if (!porters) break;
+        porters.calling(msg.bi);
+        if (msg.by === net.selfId) toast(porters.lines.seen());
+        else
+          toast(
+            porters.lines.other(
+              others.find((p) => p.id === msg.by)?.name ?? L('qualcuno', 'someone'),
+            ),
+          );
         break;
       }
       case 'blame': {
@@ -3074,6 +3098,11 @@ export function createNight(d: NightDeps) {
           if (inv.spill(1.4)) toast(L('E ti è caduta della roba.', 'And you dropped some stuff.'));
           makeNoise(6, 'cane');
         }
+        // la portinaia sveglia che mi vede dal vetro
+        if (porters) {
+          const bi = porters.update(player.feet, player.crouching, !!down || !!hideout || arrested);
+          if (bi !== null) net.send({ t: 'porter', bi });
+        }
         // la festa di nozze: chi mi vede, la hora, la rissa
         if (party) {
           const pv = party.update(
@@ -3346,6 +3375,7 @@ export function createNight(d: NightDeps) {
     debug: {
       villas,
       party,
+      porters,
       lift,
       shotTargets,
       gunfx,
@@ -3524,6 +3554,7 @@ export function createNight(d: NightDeps) {
     militia.dispose();
     residents.dispose();
     party?.dispose();
+    porters?.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');

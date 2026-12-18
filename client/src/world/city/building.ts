@@ -22,6 +22,8 @@ export interface Stairwell {
   floors: number;
   /** il palazzo 19: chiocciola attorno all'ascensore; il centro del vano è a (x, z + SPIRAL_Z) */
   spiral?: boolean;
+  /** la scala con la portinaia: dove siede nella guardiola (guarda verso la scala) e dove sta il telefono */
+  porter?: { seat: THREE.Vector3; yaw: number; phone: THREE.Vector3; eye: THREE.Vector3 };
 }
 
 /** padiglione: piramide tronca a quattro falde, lato di base 2, alta 1 */
@@ -175,7 +177,35 @@ export function buildBuilding(
   if (b.open !== undefined) {
     const spiral = b.id === ELEVATOR_BUILDING;
     apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral));
-    wells.push({ bi, x: b.x + doors[b.open]!, z: b.z, fz: b.d / 2, floors: b.floors, spiral });
+    const well: Stairwell = {
+      bi,
+      x: b.x + doors[b.open]!,
+      z: b.z,
+      fz: b.d / 2,
+      floors: b.floors,
+      spiral,
+    };
+    // la portinaia: la guardiola a vetri sotto la seconda rampa, contro il muro a destra del portone, fra la scala e la
+    // porta del primo appartamento; il vetro guarda la scala, la porta della guardiola il portone
+    if (b.stair === 'portinaia') {
+      const a = stampAsset(
+        inner,
+        'guardiola-portinaia',
+        well.x + 1.4 - 0.5,
+        0,
+        b.z + 3.93,
+        Math.PI,
+        {
+          variant: 'luce-accesa',
+        },
+      );
+      // da dove guarda: l'angolo del vetro verso il portone, oltre la fine del muretto fra le rampe (da lì vede
+      // l'ingresso, il portone e il piede della prima rampa)
+      const eye = new THREE.Vector3(well.x + 0.29, 1.15, b.z + 4.5);
+      if (a.sedia && a.telefono)
+        well.porter = { seat: a.sedia, yaw: Math.PI, phone: a.telefono, eye };
+    }
+    wells.push(well);
   } else if (b.base) buildBaseBuilding(inner, b);
   // il garage aperto del vicino, al piano terra (world/garage/open.ts)
   else if (b.id === OPEN_GARAGE.building) buildOpenGarage(inner, b);

@@ -90,6 +90,8 @@ export function handleConnection(ws: GameSocket) {
         return room.openDoor(self.id, msg.door, msg.quiet === true);
       case 'partyCaos':
         return room.partyCaos(self.id, msg.at);
+      case 'porter':
+        return room.porter(self.id, msg.bi);
       case 'pick':
         return room.pick(self.id, msg.item);
       case 'drop':
