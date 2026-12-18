@@ -289,7 +289,9 @@ const NUMBERS = new Map(BUILDINGS.map((b) => [b.bi, b.num]));
  * Il numero scritto sul palazzo col numero interno `bi` (lo stesso degli id degli appartamenti), dai
  * dati in BUILDINGS: lo usano anche cartelli, mappa e soffiate. 0 per i garage e per chi non c'è.
  */
-export const buildingNumber = (bi: number) => NUMBERS.get(bi) ?? 0;
+/** i numeri dei palazzi fuori dalla pianta (Navi, world/navi/layout.ts): li segna chi li costruisce */
+export const EXTRA_NUMBERS = new Map<number, number>();
+export const buildingNumber = (bi: number) => NUMBERS.get(bi) ?? EXTRA_NUMBERS.get(bi) ?? 0;
 /** il numero dipinto sulla porta: due per piano, a partire dal piano terra */
 export const doorNumber = (floor: number, side: number) => floor * 2 + (side < 0 ? 1 : 2);
 

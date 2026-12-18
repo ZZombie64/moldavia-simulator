@@ -32,6 +32,8 @@ import {
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { buildTerrain, createHeight } from './terrain';
+import { buildNavi } from '../navi/navi';
+import { withNavi } from '../navi/layout';
 
 // Un pezzo di Ciocana (380 m) a fine estate: palazzi a pannelli, torri, negozi, casette col giardino, un
 // mercato, il fosso con gli orti, strade storte e stradine fra i cortili. Quasi tutto è chiuso; sei palazzi
@@ -114,7 +116,8 @@ export interface City {
 export function buildCity(seed: number, phys: Physics): City {
   const rnd = mulberry32(seed);
   const buildings = layout();
-  const heightAt = createHeight(buildings);
+  // il terreno del quartiere e, fuori, quello del lago e di Navi (world/navi/)
+  const heightAt = withNavi(createHeight(buildings));
   const ctx: BuildContext = {
     clay: new StaticBatch(),
     glow: new StaticBatch(),
@@ -250,6 +253,8 @@ export function buildCity(seed: number, phys: Physics): City {
       cz = dz - f.nz * 0.15;
     shopDoors.push(phys.box(cx, 1.15, cz, f.nx ? 0.06 : 1.6, 1.15, f.nx ? 1.6 : 0.06));
   }
+  // Navi oltre il lago, col suo generatore: il quartiere resta com'era
+  buildNavi(ctx, inner.clay, mulberry32(seed ^ 0x4a71));
   buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
     doorways.some((d) => {
       const out = (x - d.x) * d.nx + (z - d.z) * d.nz;

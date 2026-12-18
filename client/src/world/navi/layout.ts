@@ -1,0 +1,227 @@
+import type { RGB } from '../../render/clay';
+import { EXTRA_NUMBERS, HALF, PANEL, type Building } from '../city/plan';
+import type { HeightAt } from '../city/terrain';
+
+// Navi, la città sul lago (docs/design.md, «Navi»; Davide, 18 dicembre): oltre il bordo est del quartiere c'è un lago
+// lungo da nord a sud, largo 110 m; il viale ci entra con un ponte (campate fisse e, dal lato di Navi, il ponte
+// levatoio di fred) e di là c'è Navi. A nord del ponte il porto: la banchina di pietra, le navi ormeggiate, i
+// magazzini e la torre del capitano; a sud i pontili con le barche. Dentro: la piazza, le case basse, i blocchi degli
+// operai. Qui le misure e la formula del terreno; la costruzione è in navi.ts.
+
+const smooth = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+
+/** quota dell'acqua del lago e del fondo (si tocca: chi ci cade cammina con l'acqua al petto) */
+export const LAKE_WATER = -1.2;
+export const LAKE_BED = -2.6;
+/** il lago: dalla scarpata del quartiere (x = HALF) alla banchina di Navi */
+export const SHORE_W = HALF;
+export const SHORE_E = 300;
+/** il ponte: sul prolungamento del viale, dritto verso est */
+export const BRIDGE = { z: -58, x0: HALF - 2, x1: SHORE_E, half: 4 };
+/** la terraferma di Navi, in piano a quota zero */
+export const LAND = { x0: SHORE_E, x1: 470, z0: -235, z1: 95 };
+/** la banchina del porto: a nord del ponte, lungo la riva */
+export const QUAY = { z0: LAND.z0, z1: BRIDGE.z - 5 };
+/** fin dove arriva il terreno attorno (oltre lo copre l'orizzonte dipinto); le celle da 4 m cadono sul bordo del
+ * quartiere (±HALF) */
+export const GROUND = { x0: 118, x1: 482, z0: -330, z1: 230 };
+
+/** le strade di Navi: dritte, larghe, lungo x o lungo z */
+export interface NaviRoad {
+  axis: 'x' | 'z';
+  /** la quota fissa (z per le strade lungo x, x per quelle lungo z) */
+  at: number;
+  from: number;
+  to: number;
+  w: number;
+}
+export const NAVI_ROADS: NaviRoad[] = [
+  // la strada del ponte, fino in fondo
+  { axis: 'x', at: BRIDGE.z, from: SHORE_E + 6, to: LAND.x1, w: 9 },
+  // la strada del molo, dietro la banchina
+  { axis: 'z', at: 322, from: LAND.z0 + 4, to: LAND.z1 - 4, w: 7 },
+  // la strada di mezzo
+  { axis: 'z', at: 410, from: LAND.z0 + 4, to: LAND.z1 - 4, w: 8 },
+  // la strada delle case, a sud della piazza
+  { axis: 'x', at: -2, from: 322, to: LAND.x1, w: 7 },
+];
+/** la piazza: fra la strada del ponte e quella delle case */
+export const SQUARE = { x0: 336, x1: 396, z0: -51, z1: -8 };
+
+/** numeri interni dei palazzi di Navi: da qui in su (i palazzi del quartiere stanno sotto i 200) */
+export const NAVI_BI = 900;
+
+const YELLOW: RGB = [0.82, 0.72, 0.44],
+  SKY: RGB = [0.58, 0.7, 0.78],
+  GREEN: RGB = [0.42, 0.54, 0.4],
+  RUST: RGB = [0.66, 0.42, 0.28],
+  BLUE: RGB = [0.34, 0.5, 0.6],
+  OCHRE: RGB = [0.72, 0.58, 0.3];
+
+/** i palazzi di Navi: chiusi (non ci si entra ancora), come quelli del quartiere */
+export const NAVI_BUILDINGS: Building[] = (() => {
+  const list: Omit<Building, 'bi' | 'num' | 'id'>[] = [
+    // i blocchi degli operai, quattro piani, verso la fabbrica
+    {
+      x: 372,
+      z: -100,
+      w: 36,
+      d: 12,
+      floors: 4,
+      side: 's',
+      color: PANEL[1]!,
+      accent: RUST,
+      style: 'fasce',
+    },
+    {
+      x: 372,
+      z: -140,
+      w: 36,
+      d: 12,
+      floors: 4,
+      side: 's',
+      color: PANEL[3]!,
+      accent: BLUE,
+      style: 'pannelli',
+    },
+    {
+      x: 440,
+      z: -100,
+      w: 36,
+      d: 12,
+      floors: 4,
+      side: 's',
+      color: PANEL[2]!,
+      accent: GREEN,
+      style: 'pannelli',
+    },
+    {
+      x: 440,
+      z: -140,
+      w: 36,
+      d: 12,
+      floors: 4,
+      side: 's',
+      color: PANEL[0]!,
+      accent: OCHRE,
+      style: 'fasce',
+    },
+    {
+      x: 444,
+      z: 22,
+      w: 36,
+      d: 12,
+      floors: 4,
+      side: 'n',
+      color: PANEL[4]!,
+      accent: RUST,
+      style: 'fasce',
+    },
+    {
+      x: 444,
+      z: 62,
+      w: 36,
+      d: 12,
+      floors: 4,
+      side: 'n',
+      color: PANEL[1]!,
+      accent: GREEN,
+      style: 'pannelli',
+    },
+    // le case basse a due piani, gialle e celesti, col tetto di lamiera
+    ...[340, 360, 380].flatMap((x, i) => [
+      {
+        x,
+        z: 22,
+        w: 13,
+        d: 9,
+        floors: 2,
+        side: 'n' as const,
+        color: i % 2 ? SKY : YELLOW,
+        accent: OCHRE,
+        style: 'mattoni' as const,
+      },
+      {
+        x,
+        z: 56,
+        w: 13,
+        d: 9,
+        floors: 2,
+        side: 'n' as const,
+        color: i % 2 ? YELLOW : SKY,
+        accent: OCHRE,
+        style: 'mattoni' as const,
+      },
+    ]),
+    {
+      x: 350,
+      z: 84,
+      w: 13,
+      d: 9,
+      floors: 2,
+      side: 'n',
+      color: YELLOW,
+      accent: OCHRE,
+      style: 'mattoni',
+    },
+    {
+      x: 376,
+      z: 84,
+      w: 13,
+      d: 9,
+      floors: 2,
+      side: 'n',
+      color: SKY,
+      accent: OCHRE,
+      style: 'mattoni',
+    },
+  ];
+  return list.map((b, i) => ({ ...b, id: `navi${i}`, bi: NAVI_BI + i, num: i + 1 }));
+})();
+
+// i numeri scritti sui palazzi di Navi: da 1, come in un'altra città
+for (const b of NAVI_BUILDINGS) EXTRA_NUMBERS.set(b.bi, b.num);
+
+/** dentro il quadrato del quartiere */
+const inCity = (x: number, z: number) => Math.abs(x) <= HALF && Math.abs(z) <= HALF;
+
+/** le colline basse attorno, fuori dal quartiere */
+const hills = (x: number, z: number) =>
+  2.2 + 0.9 * Math.sin(x * 0.04 + 1.1) * Math.cos(z * 0.035 + 0.4) + 0.4 * Math.sin(z * 0.09);
+
+/**
+ * Il terreno con Navi: nel quartiere la sua formula, fuori il lago, le sponde e la terraferma di Navi. Una formula
+ * sola, uguale per tutti, come quella del quartiere.
+ */
+export function withNavi(city: HeightAt): HeightAt {
+  const lakeBed = (x: number, z: number) =>
+    LAKE_BED + 0.25 * Math.sin(x * 0.07 + z * 0.05) * Math.cos(z * 0.04);
+  return (x, z) => {
+    if (inCity(x, z)) return city(x, z);
+    // a ovest del lago, oltre gli angoli del quartiere: colline
+    if (x <= SHORE_W) return hills(x, z);
+    if (x < SHORE_E) {
+      // la sponda del quartiere scende nel lago
+      const edge = Math.abs(z) <= HALF ? city(HALF, z) : hills(HALF, z);
+      let h = edge + (lakeBed(x, z) - edge) * smooth((x - SHORE_W) / 16);
+      // dove non c'è la banchina la sponda di Navi sale piano dall'acqua
+      if (z > QUAY.z1 + 10 || z < LAND.z0) h += (0 - LAKE_BED) * smooth((x - (SHORE_E - 8)) / 22);
+      return h;
+    }
+    const inLand = z >= LAND.z0 && z <= LAND.z1 && x <= LAND.x1;
+    if (!inLand) {
+      // la riva a nord e a sud di Navi: un pendio che esce dall'acqua, poi le colline
+      const t = smooth((x - SHORE_E + 8) / 26);
+      return lakeBed(x, z) + (hills(x, z) - lakeBed(x, z)) * t;
+    }
+    // a sud del ponte niente banchina: la riva scende nell'acqua, coi pontili (fra la banchina e qui, la spalla del
+    // ponte in piano)
+    if (z > QUAY.z1 + 10)
+      return lakeBed(x, z) + (0 - lakeBed(x, z)) * smooth((x - SHORE_E + 8) / 22);
+    // in fondo, verso la fabbrica, si risale
+    return x > LAND.x1 - 6 ? hills(x, z) * smooth((x - LAND.x1 + 6) / 6) : 0;
+  };
+}

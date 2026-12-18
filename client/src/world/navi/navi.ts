@@ -1,0 +1,286 @@
+import * as THREE from 'three';
+import { stampAsset } from '../../assets';
+import { QUAY_PIECE, SPAN } from '../../assets/catalog/navi/porto';
+import type { RGB } from '../../render/clay';
+import type { StaticBatch } from '../batch';
+import type { BuildContext } from '../context';
+import { buildBuilding } from '../city/building';
+import { ASPHALT, DIRT, GRASS, HALF } from '../city/plan';
+import {
+  BRIDGE,
+  GROUND,
+  LAKE_WATER,
+  LAND,
+  NAVI_BUILDINGS,
+  NAVI_ROADS,
+  QUAY,
+  SHORE_E,
+  SQUARE,
+} from './layout';
+
+// Navi sul lago (layout.ts): qui si monta. Il terreno attorno al quartiere (lago, sponde, terraferma) con la sua
+// fisica, l'acqua, il ponte, il porto con le navi di fred, le strade, la piazza e i palazzi. Tutto fermo e uguale per
+// tutti: quello che cambia a caso usa il generatore della città.
+
+const CELL = 4;
+const MUD: RGB = [0.26, 0.25, 0.19];
+const STONE: RGB = [0.5, 0.49, 0.45];
+const PAVING: RGB = [0.56, 0.54, 0.5];
+const WALK: RGB = [0.48, 0.47, 0.45];
+
+const smooth = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+const facing = (dx: number, dz: number) => Math.atan2(-dz, dx);
+
+export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => number) {
+  buildGround(ctx, ground);
+  buildWater(ctx);
+  buildBridge(ctx);
+  buildPort(ctx, rnd);
+  buildStreets(ctx, rnd);
+  for (const b of NAVI_BUILDINGS) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
+}
+
+/** il prato, le sponde e il fondo del lago fuori dal quartiere: quello che si vede e quello che si calpesta */
+function buildGround(ctx: BuildContext, batch: StaticBatch) {
+  const h = ctx.heightAt;
+  const nx = Math.round((GROUND.x1 - GROUND.x0) / CELL);
+  const nz = Math.round((GROUND.z1 - GROUND.z0) / CELL);
+  const at = (i: number, j: number) => [GROUND.x0 + i * CELL, GROUND.z0 + j * CELL] as const;
+  /** la cella sta nel quartiere: ha già il suo prato */
+  const inCity = (i: number, j: number) => {
+    const [x, z] = at(i + 0.5, j + 0.5);
+    return Math.abs(x) < HALF && Math.abs(z) < HALF;
+  };
+  const colorAt = (x: number, z: number, y: number): RGB => {
+    if (y < LAKE_WATER - 0.1) return MUD;
+    // la banchina è di pietra
+    if (x >= SHORE_E && x < 320 && z >= QUAY.z0 && z <= QUAY.z1 + 4) return STONE;
+    // le rive: terra nuda dove è ripido o vicino all'acqua
+    const e = 0.6;
+    const slope = Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e);
+    const bare = Math.max(smooth((slope - 0.12) / 0.3), smooth((LAKE_WATER + 1.2 - y) / 1.2)) * 0.8;
+    return [0, 1, 2].map((c) => GRASS[c]! * (1 - bare) + DIRT[c]! * bare) as RGB;
+  };
+  // a pezzi di 16 × 16 celle, come il prato del quartiere
+  const T = 16;
+  const verts: number[] = [],
+    tris: number[] = [];
+  const index = new Map<number, number>();
+  const vertex = (i: number, j: number) => {
+    const key = j * (nx + 1) + i;
+    let v = index.get(key);
+    if (v === undefined) {
+      v = verts.length / 3;
+      index.set(key, v);
+      const [x, z] = at(i, j);
+      verts.push(x, h(x, z), z);
+    }
+    return v;
+  };
+  const up = new THREE.Vector3();
+  for (let tj = 0; tj < nz; tj += T)
+    for (let ti = 0; ti < nx; ti += T) {
+      const pos: number[] = [],
+        nor: number[] = [],
+        uv: number[] = [],
+        col: number[] = [],
+        idx: number[] = [];
+      const base = new Map<number, number>();
+      const local = (i: number, j: number) => {
+        const key = j * (nx + 1) + i;
+        let v = base.get(key);
+        if (v !== undefined) return v;
+        v = pos.length / 3;
+        base.set(key, v);
+        const [x, z] = at(i, j);
+        const y = h(x, z);
+        pos.push(x, y, z);
+        const e = 0.5;
+        up.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize();
+        nor.push(up.x, up.y, up.z);
+        uv.push((i - ti) / T, (j - tj) / T);
+        col.push(...colorAt(x, z, y));
+        return v;
+      };
+      for (let j = tj; j < Math.min(nz, tj + T); j++)
+        for (let i = ti; i < Math.min(nx, ti + T); i++) {
+          if (inCity(i, j)) continue;
+          const a = local(i, j),
+            b = local(i + 1, j),
+            c = local(i, j + 1),
+            d = local(i + 1, j + 1);
+          idx.push(a, c, b, b, c, d);
+          const A = vertex(i, j),
+            B = vertex(i + 1, j),
+            C = vertex(i, j + 1),
+            D = vertex(i + 1, j + 1);
+          tris.push(A, C, B, B, C, D);
+        }
+      if (!idx.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      batch.add(g, new THREE.Matrix4(), new Float32Array(col));
+      g.dispose();
+    }
+  const { RAPIER, world } = ctx.phys;
+  world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(tris)));
+  // la rete di sicurezza sotto, e i muri invisibili ai bordi: oltre c'è solo l'orizzonte dipinto
+  const cx = (GROUND.x0 + GROUND.x1) / 2,
+    cz = (GROUND.z0 + GROUND.z1) / 2,
+    hx = (GROUND.x1 - GROUND.x0) / 2,
+    hz = (GROUND.z1 - GROUND.z0) / 2;
+  ctx.phys.box(cx, -7, cz, hx, 1, hz);
+  ctx.phys.box(GROUND.x1 + 0.5, 10, cz, 0.5, 14, hz);
+  for (const z of [GROUND.z0 - 0.5, GROUND.z1 + 0.5]) ctx.phys.box(cx, 10, z, hx, 14, 0.5);
+  // a ovest, solo fuori dagli angoli del quartiere (dentro c'è il suo muro)
+  const north = (GROUND.z0 + -HALF) / 2,
+    south = (HALF + GROUND.z1) / 2;
+  ctx.phys.box(GROUND.x0 - 0.5, 10, north, 0.5, 14, (-HALF - GROUND.z0) / 2);
+  ctx.phys.box(GROUND.x0 - 0.5, 10, south, 0.5, 14, (GROUND.z1 - HALF) / 2);
+  // e lungo i fianchi del quartiere, dove le colline di fuori lo toccano
+  for (const z of [-HALF - 0.5, HALF + 0.5])
+    ctx.phys.box((GROUND.x0 + HALF) / 2, 10, z, (HALF - GROUND.x0) / 2, 14, 0.5);
+}
+
+/** l'acqua del lago: i pezzi da 20 m di fred, al pelo dell'acqua */
+function buildWater(ctx: BuildContext) {
+  for (let x = HALF + 10; x <= SHORE_E + 10; x += 20)
+    for (let z = GROUND.z0 + 10; z < GROUND.z1; z += 20)
+      stampAsset(ctx, 'acqua-fiume', x, LAKE_WATER, z);
+}
+
+/** il ponte: campate fisse dal quartiere e, dal lato di Navi, il levatoio di fred (abbassato) con la garitta */
+function buildBridge(ctx: BuildContext) {
+  const levatoio = 18;
+  const n = Math.round((BRIDGE.x1 - levatoio - BRIDGE.x0) / SPAN);
+  for (let i = 0; i < n; i++) stampAsset(ctx, 'ponte-campata', BRIDGE.x0 + i * SPAN, 0, BRIDGE.z);
+  // il perno sulla riva di Navi, la campata verso il quartiere
+  const lift = stampAsset(ctx, 'ponte-levatoio', BRIDGE.x1, 0, BRIDGE.z, Math.PI, {
+    variant: 'giu',
+  });
+  const g = lift.garitta;
+  if (g) {
+    const hut = stampAsset(ctx, 'garitta-ponte', g.x, 0, g.z, Math.PI / 2);
+    // il guardiano davanti alla garitta, verso la strada
+    if (hut.porta) stampAsset(ctx, 'guardiano-ponte', hut.porta.x, 0, hut.porta.z + 1, 0);
+  }
+  // il cartello col nome, per chi arriva dal ponte
+  stampAsset(ctx, 'cartello-navi', BRIDGE.x1 + 9, 0, BRIDGE.z - BRIDGE.half - 2.5, Math.PI);
+}
+
+/** il porto: la banchina di pietra con le bitte, le navi ormeggiate, i magazzini, la torre; a sud i pontili */
+function buildPort(ctx: BuildContext, rnd: () => number) {
+  // la banchina guarda il lago (-x)
+  for (let z = QUAY.z0 + QUAY_PIECE / 2; z < QUAY.z1; z += QUAY_PIECE) {
+    stampAsset(ctx, 'banchina', SHORE_E, 0, z, Math.PI, { rnd });
+    stampAsset(ctx, 'bitta', SHORE_E + 0.7, 0, z + 2.5);
+  }
+  ctx.clay.box(SHORE_E + 9.25, 0.01, (QUAY.z0 + QUAY.z1) / 2, 18.5, 0.02, QUAY.z1 - QUAY.z0, STONE);
+  // le navi lungo la banchina, la prua a nord; x è il fianco a mezzo metro dal muro
+  const ships: [string, number, number][] = [
+    ['lancia-guardia', 3, -70],
+    ['chiatta', 7, -92],
+    ['rimorchiatore', 5, -117],
+    ['battello', 6, -142],
+    ['nave-crociera', 10, -187],
+    ['pontone', 8, -224],
+  ];
+  for (const [id, beam, z] of ships)
+    stampAsset(ctx, id, SHORE_E - 0.6 - beam / 2, LAKE_WATER, z, Math.PI / 2, {
+      variant: id === 'lancia-guardia' ? 'faro-spento' : undefined,
+      rnd,
+    });
+  // i magazzini di mattoni dietro la strada del molo, la serranda verso l'acqua
+  [-82, -104, -126, -160, -186, -212].forEach((z, i) =>
+    stampAsset(ctx, 'magazzino-molo', 338, 0, z, Math.PI, {
+      variant: i === 2 ? 'aperto' : 'chiuso',
+    }),
+  );
+  stampAsset(ctx, 'torre-capitano', SHORE_E + 9, 0, QUAY.z0 + 6, 0, { variant: 'acceso' });
+  // la gente del porto: il pescatore sulla banchina, la guardia sotto la torre
+  stampAsset(ctx, 'pescatore', SHORE_E + 1.5, 0, -150, Math.PI / 2);
+  stampAsset(ctx, 'guardia-porto', SHORE_E + 13, 0, QUAY.z0 + 10, 0);
+  stampAsset(ctx, 'argano', SHORE_E + 3, 0, -92);
+  stampAsset(ctx, 'sirena', SHORE_E + 2, 0, -140);
+  // a sud del ponte la riva coi pontili e le barche
+  for (const z of [-28, 2, 32]) {
+    const p = stampAsset(ctx, 'pontile', SHORE_E + 4, LAKE_WATER, z, Math.PI);
+    const boats = ['barca-remi', 'barca-motore'];
+    [p.barca_s, p.barca_d].forEach((q, i) => {
+      if (q)
+        stampAsset(ctx, boats[(i + Math.round(z)) % 2 ? 1 : 0]!, q.x, LAKE_WATER, q.z, Math.PI, {
+          rnd,
+        });
+    });
+  }
+  stampAsset(ctx, 'barcaiolo', SHORE_E - 2, LAKE_WATER + 0.6, 2.6, Math.PI / 2);
+}
+
+/** le strade (dipinte sul piano), i marciapiedi, la piazza, i lampioni e gli alberi */
+function buildStreets(ctx: BuildContext, rnd: () => number) {
+  const box = (x0: number, x1: number, z0: number, z1: number, y: number, c: RGB) =>
+    ctx.clay.box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, c);
+  for (const r of NAVI_ROADS) {
+    const hw = r.w / 2;
+    const walk = hw + 1.8;
+    if (r.axis === 'x') {
+      box(r.from, r.to, r.at - walk, r.at + walk, 0.008, WALK);
+      box(r.from, r.to, r.at - hw, r.at + hw, 0.012, ASPHALT);
+    } else {
+      box(r.at - walk, r.at + walk, r.from, r.to, 0.008, WALK);
+      box(r.at - hw, r.at + hw, r.from, r.to, 0.012, ASPHALT);
+    }
+    // i lampioni da una parte sola, uno ogni 24 m
+    for (let s = r.from + 8, side = 1; s < r.to - 4; s += 24, side = -side) {
+      const [x, z] = r.axis === 'x' ? [s, r.at + side * (hw + 1)] : [r.at + side * (hw + 1), s];
+      // non in mezzo agli incroci
+      if (
+        NAVI_ROADS.some((o) => o !== r && Math.abs((o.axis === 'x' ? z : x) - o.at) < o.w / 2 + 3)
+      )
+        continue;
+      const [dx, dz] = r.axis === 'x' ? [0, -side] : [-side, 0];
+      stampAsset(ctx, 'lampione', x, 0, z, facing(dx, dz), {
+        variant: rnd() < 0.15 ? 'rotto' : 'acceso',
+      });
+    }
+  }
+  // la piazza: lastre, alberi agli angoli, panchine, l'edicola e il telefono
+  box(SQUARE.x0, SQUARE.x1, SQUARE.z0, SQUARE.z1, 0.01, PAVING);
+  const mx = (SQUARE.x0 + SQUARE.x1) / 2,
+    mz = (SQUARE.z0 + SQUARE.z1) / 2;
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const) {
+    stampAsset(ctx, 'albero', mx + sx * 24, 0, mz + sz * 15, rnd() * 6, { variant: 'tiglio', rnd });
+    stampAsset(ctx, 'panchina', mx + sx * 14, 0, mz + sz * 12, facing(0, -sz));
+  }
+  stampAsset(ctx, 'edicola', SQUARE.x0 + 4, 0, SQUARE.z0 + 5, facing(1, 0), { rnd });
+  stampAsset(ctx, 'cabina-telefono', SQUARE.x1 - 3, 0, SQUARE.z0 + 4, facing(-1, 0), { rnd });
+  stampAsset(ctx, 'fermata-filobus', mx, 0, SQUARE.z0 + 1.5, facing(0, -1), { rnd });
+  for (let i = 0; i < 4; i++)
+    stampAsset(ctx, 'lampione', mx + (i - 1.5) * 14, 0, mz + 2, facing(0, 1), {
+      variant: 'acceso',
+    });
+  // gli alberi sparsi sul prato fra le case e verso il lago
+  for (let i = 0; i < 40; i++) {
+    const x = LAND.x0 + 22 + rnd() * (LAND.x1 - LAND.x0 - 30);
+    const z = LAND.z0 + 6 + rnd() * (LAND.z1 - LAND.z0 - 12);
+    const busy =
+      NAVI_ROADS.some((r) => Math.abs((r.axis === 'x' ? z : x) - r.at) < r.w / 2 + 4) ||
+      NAVI_BUILDINGS.some(
+        (b) => Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(z - b.z) < b.d / 2 + 4,
+      ) ||
+      (x > SQUARE.x0 - 3 && x < SQUARE.x1 + 3 && z > SQUARE.z0 - 3 && z < SQUARE.z1 + 3) ||
+      (x < 350 && z < QUAY.z1 + 8);
+    if (!busy) stampAsset(ctx, 'albero', x, 0, z, rnd() * 6, { variant: 'a-caso', rnd });
+  }
+}

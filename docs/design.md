@@ -779,6 +779,23 @@ Chișinău|  case basse     | strada della fabbrica (illuminata)
 Circa 400 per 300 metri: una quarantina di case basse (una quindicina aperte per notte), sei blocchi operai, la piazza,
 la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il ponte all'angolo ovest.
 
+### Nel gioco: il lago e il primo pezzo di Navi [deciso da Davide, 18 dicembre]
+
+- **Un lago, non un fiume:** fra il quartiere e Navi c'è un **lago** lungo da nord a sud, largo 110 m (da x = 190 a
+  300). L'acqua è a −1,2 e il fondo a −2,6: chi ci cade cammina con l'acqua al petto e risale dalle due sponde, che
+  scendono piano. Niente nuoto né barche da guidare, per ora.
+- **Il ponte:** il viale continua dritto sul lago (z = −58): quattro campate fisse di cemento con la ringhiera e, dal
+  lato di Navi, il **ponte levatoio di fred** con la garitta e il guardiano. Ci passano a piedi e in macchina. **Per
+  ora è sempre giù:** alzarlo, pagare lo Zio Tolea e l'alba (quello deciso sopra da Phil) sono ancora da fare.
+- **Navi oggi** (`client/src/world/navi/`): la terraferma da x = 300 a 470; il cartello «NAVI» all'arrivo; a nord
+  del ponte il **porto** (la banchina di pietra con le bitte, la lancia della guardia, la chiatta, il rimorchiatore, il
+  battello, la nave da crociera e il pontone ormeggiati, sei magazzini del molo, la torre del capitano, l'argano, la
+  sirena, il pescatore e la guardia); a sud i **pontili** con le barche; la **piazza** (lastre, tigli, panchine,
+  edicola, telefono, fermata); **sei blocchi operai** a quattro piani e **otto case basse** gialle e celesti, chiusi
+  (con le finestre accese di notte); le strade coi lampioni. La fabbrica a est ha il posto ma aspetta i modelli di fred.
+- **Da fare:** entrare nelle case e nelle navi, i turni, la milizia e i passanti di là, la mappa (`game/mapModel.ts`
+  mostra solo il quartiere), il ponte che si alza.
+
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
 Case basse a due piani di Navi (diverse dalle villette: intonaco giallo e celeste, tetto di lamiera); blocco operai a

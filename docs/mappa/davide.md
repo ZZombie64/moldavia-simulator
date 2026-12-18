@@ -3,6 +3,14 @@
 > **Cambio del 14 dicembre:** A e B sono fatti. Da **C a G la mappa la fa Phil**: non cominciare quei lavori e non toccare
 > `client/src/world/city/` e `client/src/world/nav.ts` senza sentirlo. Resta tuo il minimarket Sputnik.
 
+## Fatto: Navi sul lago (18 dicembre, da Davide)
+
+Ramo `navi-lago`. A est del quartiere un lago, il viale ci passa sopra con un ponte (campate fisse e il levatoio di
+fred) e di là c'è **Navi**: il porto con le navi ormeggiate, i pontili, la piazza, i blocchi operai e le case basse,
+tutto chiuso per ora. Codice in `client/src/world/navi/` (misure e terreno in `layout.ts`, costruzione in
+`navi.ts`); i pezzi nuovi in `assets/catalog/navi/porto.ts`. Cosa resta: «Nel gioco: il lago e il primo pezzo di
+Navi» in `docs/design.md`.
+
 ## Prossimi: due design, le villette e la città di Navi (17 dicembre, da Phil)
 
 Prima di scrivere codice, due documenti di design. Le cose che decidi le segni in `docs/design.md` (tu decidi da
