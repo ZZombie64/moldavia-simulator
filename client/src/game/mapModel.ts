@@ -7,6 +7,8 @@ import {
   type GangState,
   upgradeLevel,
   CLOTHES_SHOP,
+  isVilla,
+  villaAway,
 } from '@game/shared';
 import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
@@ -46,11 +48,16 @@ export interface MapMarks {
   tips: THREE.Vector3[];
 }
 
-/** Le case più ricche della prossima notte (o di quella in corso): quante ne dice il portinaio. */
+/**
+ * Le case più ricche della prossima notte (o di quella in corso): quante ne dice il portinaio. Le villette sono più
+ * ricche di tutto, ma il portinaio sta nelle palazzine [deciso da Davide, 18 dicembre]: al più una villetta (aperta)
+ * fra le soffiate, e nessuna se la soffiata è una sola
+ */
 export function tipsFor(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
   const n = [1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1;
+  let villas = n > 1 ? 1 : 0;
   return apartments
-    .filter((a) => !gang.sealed?.[a.id])
+    .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
     .map((a) => {
       const roll = rollApartment(lootSeed, a.id);
       const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
@@ -66,6 +73,7 @@ export function tipsFor(gang: GangState, lootSeed: number, apartments: Apartment
       };
     })
     .sort((a, b) => b.value - a.value)
+    .filter((t) => !isVilla(t.apt.id) || villas-- > 0)
     .slice(0, n);
 }
 

@@ -99,6 +99,7 @@ import {
   aptOfKey,
   isVilla,
   partyVilla,
+  villaAway,
   RESIDENT_SENSE,
   WAKE_RATE,
   WAKE_DECAY,
@@ -606,6 +607,8 @@ export class Room {
       return;
     }
     if (this.gang.sealed?.[door]) return;
+    // solo due villette aperte per notte: nelle altre la famiglia è via, tutto sbarrato
+    if (villaAway(this.world.lootSeed, door)) return;
     this.world.openDoors.push(door);
     if (quiet) shut.push(door);
     this.broadcast({ t: 'door', door, by: userId, ...(quiet ? { quiet } : {}) });
