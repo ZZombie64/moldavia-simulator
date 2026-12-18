@@ -39,8 +39,9 @@ export interface NaviRoad {
   w: number;
 }
 export const NAVI_ROADS: NaviRoad[] = [
-  // la strada del ponte, fino in fondo
-  { axis: 'x', at: BRIDGE.z, from: SHORE_E + 6, to: LAND.x1, w: 9 },
+  // la strada del ponte, fino in fondo: comincia dove finisce il levatoio, sopra la sua spalla (se no fra i due
+  // resta il prato)
+  { axis: 'x', at: BRIDGE.z, from: SHORE_E, to: LAND.x1, w: 9 },
   // la strada del molo, dietro la banchina
   { axis: 'z', at: 322, from: LAND.z0 + 4, to: LAND.z1 - 4, w: 7 },
   // la strada di mezzo
