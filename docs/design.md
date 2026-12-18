@@ -923,6 +923,9 @@ i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
 - **Il Forte solleva e lancia** [deciso]: R tira su un abitante, un cane, un passante, o chi è già a terra (agenti e compagni compresi);
   clic lo lancia a 16 m/s dove guarda, R, E o G lo posa. Serve avere le mani libere; intanto si va a ×0,85 e non si corre. Anche la roba
   pesante la lancia quasi il doppio più forte di prima.
+- **Il cane lanciato lontano muore** [deciso da Davide, 18 dicembre]: un cane (di casa o randagio) lanciato dal Forte che
+  si ferma a più di 15 m in piano da dove è partito muore, anche senza cadere da un balcone; più vicino resta stordito
+  come prima. Lo decide il server (`DOG_LETHAL_THROW` in `shared`), da dove è partito il lancio a dove si ferma.
 - **I bambini in braccio** [deciso da Phil il 16 dicembre, riferito da Davide]: R prende in braccio un bambino per strada, a
   chiunque, anche di giorno; solo il Forte lo lancia col clic, gli altri lo posano con R. Colpito, sparisce nella nebbiolina
   (regola qui sopra); un bambino non muore mai, nemmeno dal balcone [proposta].
