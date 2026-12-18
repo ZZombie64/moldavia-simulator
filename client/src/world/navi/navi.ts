@@ -4,8 +4,10 @@ import { QUAY_PIECE, SPAN } from '../../assets/catalog/navi/porto';
 import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
+import { mulberry32 } from '@game/shared';
 import { buildBuilding } from '../city/building';
-import { ASPHALT, DIRT, GRASS, HALF } from '../city/plan';
+import { buildBorders } from './confini';
+import { ASPHALT, DIRT, GRASS, HALF, SIDEWALK } from '../city/plan';
 import {
   BRIDGE,
   GROUND,
@@ -26,7 +28,9 @@ const CELL = 4;
 const MUD: RGB = [0.26, 0.25, 0.19];
 const STONE: RGB = [0.5, 0.49, 0.45];
 const PAVING: RGB = [0.56, 0.54, 0.5];
-const WALK: RGB = [0.48, 0.47, 0.45];
+/** quote come nel quartiere (pavement.ts): l'asfalto appena sopra il terreno, il marciapiede si sale coi piedi */
+const ASPHALT_Y = 0.04;
+const WALK_Y = 0.12;
 
 const smooth = (t: number) => {
   const k = Math.max(0, Math.min(1, t));
@@ -41,6 +45,8 @@ export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => num
   buildPort(ctx, rnd);
   buildStreets(ctx, rnd);
   for (const b of NAVI_BUILDINGS) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
+  // i confini, col loro generatore: quello delle strade resta com'era
+  buildBorders(ctx, mulberry32(0xc0f1));
 }
 
 /** il prato, le sponde e il fondo del lago fuori dal quartiere: quello che si vede e quello che si calpesta */
@@ -194,7 +200,7 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
     stampAsset(ctx, 'banchina', SHORE_E, 0, z, Math.PI, { rnd });
     stampAsset(ctx, 'bitta', SHORE_E + 0.7, 0, z + 2.5);
   }
-  ctx.clay.box(SHORE_E + 9.25, 0.01, (QUAY.z0 + QUAY.z1) / 2, 18.5, 0.02, QUAY.z1 - QUAY.z0, STONE);
+  flat(ctx, SHORE_E, SHORE_E + 18.5, QUAY.z0, QUAY.z1, STONE);
   // le navi lungo la banchina, la prua a nord; x è il fianco a mezzo metro dal muro
   const ships: [string, number, number][] = [
     ['lancia-guardia', 3, -76],
@@ -235,19 +241,73 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
   stampAsset(ctx, 'barcaiolo', SHORE_E - 2, LAKE_WATER + 0.6, 2.6, Math.PI / 2);
 }
 
-/** le strade (dipinte sul piano), i marciapiedi, la piazza, i lampioni e gli alberi */
+/**
+ * Un riquadro piatto a ASPHALT_Y sullo strato «decal», che sta sempre davanti al terreno: come l'asfalto del
+ * quartiere (pavement.ts). Appoggiato sul prato a un centimetro, la plastilina che ribolle lo faceva sfarfallare
+ */
+function flat(ctx: BuildContext, x0: number, x1: number, z0: number, z1: number, c: RGB) {
+  ctx.decal.box((x0 + x1) / 2, ASPHALT_Y - 0.01, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, c);
+}
+
+/** un pezzo di marciapiede: un gradino vero alto WALK_Y, col cordolo, da calpestare (come nel quartiere) */
+function kerb(ctx: BuildContext, x0: number, x1: number, z0: number, z1: number) {
+  if (x1 - x0 < 0.05 || z1 - z0 < 0.05) return;
+  const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
+  ctx.clay.box(cx, WALK_Y / 2, cz, w, WALK_Y, d, SIDEWALK);
+  ctx.phys.box(cx, WALK_Y / 2, cz, w / 2, WALK_Y / 2, d / 2);
+}
+
+/** toglie da [from, to] gli intervalli dati: quello che resta, a pezzi */
+function cut(from: number, to: number, gaps: [number, number][]) {
+  const out: [number, number][] = [];
+  let at = from;
+  for (const [a, b] of [...gaps].sort((p, q) => p[0] - q[0])) {
+    if (b <= at || a >= to) continue;
+    if (a > at) out.push([at, a]);
+    at = Math.max(at, b);
+  }
+  if (at < to) out.push([at, to]);
+  return out;
+}
+
+/** le strade, i marciapiedi, la piazza, i lampioni e gli alberi */
 function buildStreets(ctx: BuildContext, rnd: () => number) {
-  const box = (x0: number, x1: number, z0: number, z1: number, y: number, c: RGB) =>
-    ctx.clay.box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, c);
   for (const r of NAVI_ROADS) {
     const hw = r.w / 2;
-    const walk = hw + (r.walk ?? 1.8);
+    const walk = r.walk ?? 1.8;
+    // dove la incrocia un'altra strada il marciapiede si interrompe: sull'asfalto di quella per le strade lungo x
+    // (che tengono gli angoli), anche sul suo marciapiede per quelle lungo z (se no gli angoli verrebbero doppi)
+    const gaps = NAVI_ROADS.filter(
+      (o) =>
+        o.axis !== r.axis &&
+        r.at >= o.from - 1 &&
+        r.at <= o.to + 1 &&
+        o.at >= r.from - 1 &&
+        o.at <= r.to + 1,
+    ).map((o): [number, number] => {
+      const band = o.w / 2 + (r.axis === 'z' ? (o.walk ?? 1.8) : 0);
+      return [o.at - band, o.at + band];
+    });
     if (r.axis === 'x') {
-      box(r.from, r.to, r.at - walk, r.at + walk, 0.008, WALK);
-      box(r.from, r.to, r.at - hw, r.at + hw, 0.012, ASPHALT);
+      flat(ctx, r.from, r.to, r.at - hw, r.at + hw, ASPHALT);
+      for (const [a, b] of cut(r.from, r.to, gaps))
+        for (const sd of [-1, 1]) {
+          const [z0, z1] = [r.at + sd * hw, r.at + sd * (hw + walk)].sort((p, q) => p - q) as [
+            number,
+            number,
+          ];
+          kerb(ctx, a, b, z0, z1);
+        }
     } else {
-      box(r.at - walk, r.at + walk, r.from, r.to, 0.008, WALK);
-      box(r.at - hw, r.at + hw, r.from, r.to, 0.012, ASPHALT);
+      flat(ctx, r.at - hw, r.at + hw, r.from, r.to, ASPHALT);
+      for (const [a, b] of cut(r.from, r.to, gaps))
+        for (const sd of [-1, 1]) {
+          const [x0, x1] = [r.at + sd * hw, r.at + sd * (hw + walk)].sort((p, q) => p - q) as [
+            number,
+            number,
+          ];
+          kerb(ctx, x0, x1, a, b);
+        }
     }
     // i lampioni da una parte sola, uno ogni 24 m
     for (let s = r.from + 8, side = 1; s < r.to - 4; s += 24, side = -side) {
@@ -258,13 +318,13 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
       )
         continue;
       const [dx, dz] = r.axis === 'x' ? [0, -side] : [-side, 0];
-      stampAsset(ctx, 'lampione', x, 0, z, facing(dx, dz), {
+      stampAsset(ctx, 'lampione', x, WALK_Y, z, facing(dx, dz), {
         variant: rnd() < 0.15 ? 'rotto' : 'acceso',
       });
     }
   }
   // la piazza: lastre, alberi agli angoli, panchine, l'edicola e il telefono
-  box(SQUARE.x0, SQUARE.x1, SQUARE.z0, SQUARE.z1, 0.01, PAVING);
+  flat(ctx, SQUARE.x0, SQUARE.x1, SQUARE.z0, SQUARE.z1, PAVING);
   const mx = (SQUARE.x0 + SQUARE.x1) / 2,
     mz = (SQUARE.z0 + SQUARE.z1) / 2;
   for (const [sx, sz] of [

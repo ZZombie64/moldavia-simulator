@@ -29,6 +29,7 @@ import { FUMO } from './catalog/oggetti/fumo-rosso';
 import { TROFEI } from './catalog/oggetti/trofei';
 import { NAVI } from './catalog/citta/navi';
 import { PORTO } from './catalog/navi/porto';
+import { CONFINI } from './catalog/navi/confini';
 import { PERSONE } from './catalog/persone/persone';
 import { VEICOLI } from './catalog/veicoli/veicoli';
 import { Kit, type AssetDef, type Layer, type Part, type Shape } from './kit';
@@ -59,6 +60,7 @@ export const ASSETS: AssetDef[] = [
   ...VEICOLI,
   ...NAVI,
   ...PORTO,
+  ...CONFINI,
   ...PERSONE,
   ...BOTTINO,
   ...BORSE,
