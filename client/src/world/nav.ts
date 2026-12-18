@@ -85,7 +85,7 @@ export function createNav(city: City, phys: Physics) {
         }
         if (apt.loop) link(prev, first);
       }
-      if (k === s.floors - 1 || s.spiral) continue;
+      if (k === s.floors - 1 || s.spiral || s.gallery) continue;
       // la scala crollata: si passa dal buco in mezzo alla barricata, e finché è in piedi la milizia non sale
       // (docs/design.md, «Tipi di scala»)
       const gate = s.collapse?.floor === k;
@@ -99,6 +99,34 @@ export function createNav(city: City, phys: Physics) {
       link(hA, hB);
       link(hB, b);
       prevTop = b;
+    }
+  }
+  // il palazzo col ballatoio: dalla nicchia al ballatoio, lungo il ballatoio fino alla scala esterna, su per una
+  // rampa, indietro per la passerella e su per quella dopo (world/city/building.ts, buildGallery)
+  for (const s of city.stairwells) {
+    const g = s.gallery;
+    if (!g) continue;
+    const zg = g.zFront + 0.7;
+    const zb = g.zBack - 0.6;
+    /** l'attacco della rampa di ogni piano, dietro; a terra si arriva da fuori */
+    let back = add(g.ax, 0, zb, true);
+    for (let k = 1; k < s.floors; k++) {
+      const y = k * FLOOR_H;
+      const land = nodes.findIndex(
+        (n) => n.p.y === y && n.p.x === s.x && Math.abs(n.p.z - (s.z + 5.0)) < 1e-6,
+      );
+      const niche = add(s.x, y, zg);
+      if (land >= 0) link(land, niche);
+      const top = add(g.ax, y, zg);
+      link(niche, top);
+      link(back, top);
+      if (k === s.floors - 1) break;
+      const bf = add(g.bx, y, zg);
+      const bb = add(g.bx, y, zb);
+      back = add(g.ax, y, zb);
+      link(top, bf);
+      link(bf, bb);
+      link(bb, back);
     }
   }
   const bo = add(city.baseDoor.out.x, 0, city.baseDoor.out.z, true);

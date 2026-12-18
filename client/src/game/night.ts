@@ -125,6 +125,7 @@ import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
 import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
+import { createGalleries } from './galleries';
 import { createPorters } from './porters';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
@@ -485,6 +486,8 @@ export function createNight(d: NightDeps) {
   const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
   barricades.sync(net.world.barricades);
   for (const b of barricades.list) d.nav.setGate(b.bi, b.down);
+  /** le ringhiere dei ballatoi (game/galleries.ts): ci si salta giù e ci si cala la roba */
+  const galleries = createGalleries(city.stairwells, city.heightAt);
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
   let strangeT = 0;
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
@@ -2227,6 +2230,28 @@ export function createNight(d: NightDeps) {
     // con qualcosa di pesante in mano si sale e si scende dalla botola della villetta e si tira il chiavistello
     if (grab.held && focus?.type === 'villa' && focus.what !== 'dentro' && focus.what !== 'fuori')
       return villaAct(focus.villa, focus.what);
+    // alla ringhiera del ballatoio: la roba che si trascina si cala in strada, a mani vuote si scavalca e si salta
+    const rail =
+      !isDay && !lift.held && (grab.held || !focus)
+        ? galleries.over(player.feet, player.yaw)
+        : null;
+    if (rail) {
+      if (grab.held) {
+        grab.carryTo(rail.ground.clone().setY(rail.ground.y + 0.5));
+        grab.release();
+        refreshCarry();
+        sfx.heave(feetPos());
+        toast(
+          L(
+            'Giù per la corda, piano piano: la roba è in strada.',
+            'Down on the rope, nice and slow: the loot is in the street.',
+          ),
+        );
+        return;
+      }
+      player.teleport(rail.jump.x, rail.jump.y, rail.jump.z, player.yaw, player.pitch);
+      return;
+    }
     // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
     // aperto ci cade dentro
     if (grab.held && focus?.type !== 'stash') {
@@ -2706,6 +2731,11 @@ export function createNight(d: NightDeps) {
       ? ''
       : barricades.prompt(player.feet, role === 'forte', !!grab.held || !!lift.held);
     if (bp) return bp;
+    const gp =
+      !isDay && !lift.held && (grab.held || !focus)
+        ? galleries.prompt(player.feet, player.yaw, !!grab.held)
+        : '';
+    if (gp) return gp;
     if (!focus) return '';
     switch (focus.type) {
       case 'trunk':
@@ -3422,6 +3452,7 @@ export function createNight(d: NightDeps) {
       party,
       porters,
       barricades,
+      galleries,
       lift,
       shotTargets,
       gunfx,

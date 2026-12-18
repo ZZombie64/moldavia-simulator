@@ -76,6 +76,12 @@ export function buildStairwellBuilding(
    * mucchio la mette la notte (game/barricades.ts), perché si sfonda
    */
   collapse?: number,
+  /**
+   * il palazzo col ballatoio (docs/design.md, «Tipi di scala»): niente rampe dentro né muro davanti al vano. Su ogni
+   * piano resta il pianerottolo, una nicchia aperta sul ballatoio con le due porte di casa ai lati; il ballatoio e
+   * la scala esterna li mette building.ts
+   */
+  gallery = false,
 ): ApartmentInfo[] {
   const apartments: ApartmentInfo[] = [];
   const H = b.floors * FLOOR_H + 0.4;
@@ -111,16 +117,23 @@ export function buildStairwellBuilding(
   box(-b.w / 2, L - APT_W, 0, H, -fz, fz, b.color);
   box(R + APT_W, b.w / 2, 0, H, -fz, fz, b.color);
   box(L, R, 0, H, -fz, 0, b.color);
-  // facciata del vano con il portone aperto
-  box(L, R, 2.3, H, fz - WALL, fz, b.color);
-  box(L, ex - 0.6, 0, 2.3, fz - WALL, fz, b.color);
-  box(ex + 0.6, R, 0, 2.3, fz - WALL, fz, b.color);
+  /** fin dove arriva il vano verso la strada: col ballatoio non c'è il muro davanti */
+  const front = gallery ? fz : fz - WALL;
+  if (!gallery) {
+    // facciata del vano con il portone aperto
+    box(L, R, 2.3, H, fz - WALL, fz, b.color);
+    box(L, ex - 0.6, 0, 2.3, fz - WALL, fz, b.color);
+    box(ex + 0.6, R, 0, 2.3, fz - WALL, fz, b.color);
+    // pensilina sopra il portone
+    box(ex - 1.2, ex + 1.2, 2.45, 2.6, fz, fz + 1.3, PALETTE.concrete);
+  } else {
+    // dietro le nicchie il vano è pieno, per tutta l'altezza
+    box(L, R, 0, H, 0, LANDING_Z, b.color);
+  }
   // tetto del vano
-  box(L, R, b.floors * FLOOR_H, H, 0, fz - WALL, b.color);
+  box(L, R, b.floors * FLOOR_H, H, 0, front, b.color);
   // pavimento d'ingresso
-  box(L, R, 0, 0.03, 0, fz - WALL, PALETTE.concrete, false);
-  // pensilina sopra il portone
-  box(ex - 1.2, ex + 1.2, 2.45, 2.6, fz, fz + 1.3, PALETTE.concrete);
+  box(L, R, 0, 0.03, 0, front, PALETTE.concrete, false);
 
   for (let k = 0; k < b.floors; k++) {
     const y = k * FLOOR_H;
@@ -131,22 +144,23 @@ export function buildStairwellBuilding(
     ] as const) {
       // intorno alla porta dell'appartamento
       for (const [z0, z1] of [
-        [0, DOOR_V0],
-        [DOOR_V1, fz - WALL],
+        [gallery ? LANDING_Z : 0, DOOR_V0],
+        [DOOR_V1, front],
       ] as const) {
         box(x0, x1, y, y + 1.5, z0, z1, PALETTE.wallGreen, false);
         box(x0, x1, y + 1.5, y + FLOOR_H, z0, z1, PALETTE.whitewash, false);
       }
       box(x0, x1, y + DOOR_H, y + FLOOR_H, DOOR_V0, DOOR_V1, PALETTE.whitewash, false);
     }
-    box(L, R, y, y + 1.5, 0, 0.03, PALETTE.wallGreen, false);
-    box(L, R, y + 1.5, y + FLOOR_H, 0, 0.03, PALETTE.whitewash, false);
+    const back = gallery ? LANDING_Z : 0;
+    box(L, R, y, y + 1.5, back, back + 0.03, PALETTE.wallGreen, false);
+    box(L, R, y + 1.5, y + FLOOR_H, back, back + 0.03, PALETTE.whitewash, false);
 
     if (spiral) {
       buildSpiralFloor(k);
     } else if (k > 0) {
       // pianerottolo del piano (il piano terra è il pavimento)
-      box(L, R, y - 0.2, y, LANDING_Z, fz - WALL, PALETTE.concrete);
+      box(L, R, y - 0.2, y, LANDING_Z, front, PALETTE.concrete);
     }
 
     // due appartamenti per pianerottolo
@@ -159,6 +173,7 @@ export function buildStairwellBuilding(
         y,
         fz,
         top: H,
+        noBalcony: gallery,
         outer: b.color,
       });
       apartments.push(apt);
@@ -180,7 +195,7 @@ export function buildStairwellBuilding(
     stampAsset(ctx, 'lampadina', X(ex), y + 2.55, Z(5.0), 0, { n: 0 });
     addLight(ctx, X(ex), y + 2.5, Z(5.0), PALETTE.bulb, 1.8, 7);
 
-    if (k === b.floors - 1 || spiral) continue;
+    if (k === b.floors - 1 || spiral || gallery) continue;
 
     // pianerottolo intermedio verso il fondo
     box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, PALETTE.concrete);

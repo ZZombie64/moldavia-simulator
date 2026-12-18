@@ -389,7 +389,8 @@
       "w": 54,
       "d": 12,
       "piani": 5,
-      "lato": "s"
+      "lato": "s",
+      "scala": "ballatoio"
     },
     {
       "id": "a13",

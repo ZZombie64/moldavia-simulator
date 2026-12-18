@@ -159,6 +159,9 @@ cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
       chiamata alla milizia (`game/porters.ts`). Non si colpisce ancora. Restano la crollata e il ballatoio.
     - **Fatta la crollata il 18 dicembre** (ramo `scala-crollata`), al palazzo 18: rampa crollata, barricata che sfonda
       il Forte, macerie a mani vuote, milizia ferma, case più ricche sopra (`game/barricades.ts`). Resta il ballatoio.
+    - **Fatto il ballatoio il 18 dicembre** (ramo `scala-ballatoio`), al palazzo 16: nicchie aperte sul ballatoio,
+      scala esterna, salto giù e roba calata in strada (`game/galleries.ts`). Non usata la facciata gialla di fred
+      (servirebbero case con la porta sulla facciata). Con questo il lavoro 18 è finito.
 19. **Navi: rifare il design, è una città e non navi** [Phil, 17 dicembre] (ramo `navi-design-2`). Il design
     di prima («Navi, la città sull'acqua» in `docs/design.md`) è **bocciato**: «Navi» era solo il **nome** della città,
     non vuol dire che sia fatta di navi. Navi è una cittadina moldava inventata, sulla terraferma, di là dal fiume, con
