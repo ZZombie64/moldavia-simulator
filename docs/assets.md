@@ -170,7 +170,7 @@ Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: 
 | Damigiana (piena, vuota), Blender                                              | `damigiana`           | ✅ nel gioco                                                                 |
 | Scaffale della cantina: conserve, salami, cipolle, Blender                     | `scaffale-cantina`    | ✅ nel gioco                                                                 |
 | Steccato di assi (dritto, rotto), Blender                                      | `steccato-villetta`   | 🆕 Blender, da montare                                                       |
-| Cancello carraio col lucchetto (chiuso, aperto), Blender                       | `cancello-villetta`   | 🆕 Blender, da montare                                                       |
+| Cancello carraio col lucchetto (chiuso, aperto), Blender                       | `cancello-villetta`   | ✅ davanti alle villette (`game/villaGates.ts`)                              |
 | Capanno degli attrezzi con la branda (chiuso, aperto), Blender                 | `capanno`             | ✅ nel gioco                                                                 |
 | Pollaio col recinto di rete, Blender                                           | `pollaio`             | ✅ nel gioco                                                                 |
 | Gallina (bianca, rossa, nera), Blender                                         | `gallina`             | 🆕 Blender, da montare                                                       |

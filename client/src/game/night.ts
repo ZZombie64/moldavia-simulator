@@ -127,6 +127,7 @@ import { fromPad } from '../ui/gamepad';
 import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
+import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
 import type { VillaInfo } from '../world/apartments/villa';
@@ -486,6 +487,14 @@ export function createNight(d: NightDeps) {
   const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
   barricades.sync(net.world.barricades);
   for (const b of barricades.list) d.nav.setGate(b.bi, b.down);
+  /** i cancelli delle villette col lucchetto (game/villaGates.ts) */
+  const villaGates = createVillaGates({
+    scene: d.scene,
+    villas: city.villas,
+    phys: d.phys,
+    heightAt: city.heightAt,
+  });
+  villaGates.sync(net.world.gates, partyApt);
   /** le ringhiere dei ballatoi (game/galleries.ts): ci si salta giù e ci si cala la roba */
   const galleries = createGalleries(city.stairwells, city.heightAt);
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
@@ -591,6 +600,7 @@ export function createNight(d: NightDeps) {
         toast(L(`Milizia: «${text}»`, `Police: «${text}»`));
     },
     exclude: () => (arrested ? undefined : player.collider),
+    passable: (h) => villaGates.passable(h),
     extraDelay: lv('radio') * 10,
     gangCar: () => ({
       pos: car.position,
@@ -1223,6 +1233,19 @@ export function createNight(d: NightDeps) {
         sfx.shout(msg.pos);
         const dist = Math.hypot(msg.pos[0] - player.feet.x, msg.pos[2] - player.feet.z);
         if (dist < 45) toast(pickLine(SHOUTS));
+        break;
+      }
+      case 'gate': {
+        villaGates.sync(net.world.gates, partyApt);
+        const at = villaGates.lockOf(msg.apt);
+        if (at) sfx.clunk([at.x, at.y, at.z], 0.6);
+        if (msg.by === net.selfId)
+          toast(
+            L(
+              'La catena cade. Il cancello è aperto: si entra anche in macchina.',
+              'The chain drops. The gate is open: the car can get in too.',
+            ),
+          );
         break;
       }
       case 'barricade': {
@@ -2571,6 +2594,18 @@ export function createNight(d: NightDeps) {
         sound: () => sfx.thud([player.feet.x, player.feet.y + 1, player.feet.z], 0.8),
         done: () => net.send({ t: 'barricade', bi: bar }),
       };
+    // il lucchetto del cancello della villetta: le pinze o lo Scassinatore
+    const pinze = gear.equip.includes('pinze');
+    const gate =
+      !isDay && (pinze || role === 'scassinatore') ? villaGates.facing(player.feet) : null;
+    if (gate !== null)
+      return {
+        key: `cancello:${gate}`,
+        time: () => (pinze ? GATE_TIME.pinze : GATE_TIME.scassinatore),
+        noise: GATE_NOISE,
+        why: 'scasso',
+        done: () => net.send({ t: 'gate', apt: gate }),
+      };
     const f = focus;
     if (f?.type === 'door' && sealed[f.apt.id]) return null;
     if (f?.type === 'door')
@@ -2736,6 +2771,10 @@ export function createNight(d: NightDeps) {
         ? galleries.prompt(player.feet, player.yaw, !!grab.held)
         : '';
     if (gp) return gp;
+    const vg = isDay
+      ? ''
+      : villaGates.prompt(player.feet, role === 'scassinatore' || gear.equip.includes('pinze'));
+    if (vg) return vg;
     if (!focus) return '';
     switch (focus.type) {
       case 'trunk':
@@ -3453,6 +3492,7 @@ export function createNight(d: NightDeps) {
       porters,
       barricades,
       galleries,
+      villaGates,
       lift,
       shotTargets,
       gunfx,
@@ -3633,6 +3673,7 @@ export function createNight(d: NightDeps) {
     party?.dispose();
     porters?.dispose();
     barricades.dispose();
+    villaGates.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');

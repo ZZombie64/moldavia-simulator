@@ -482,6 +482,8 @@ export interface WorldState {
   partyCaos?: string;
   /** barricate delle scale crollate già sfondate dal Forte (numero interno del palazzo, COLLAPSED_STAIRS) */
   barricades?: number[];
+  /** villette col lucchetto del cancello tagliato (id dell'appartamento, villaId) */
+  gates?: string[];
   items: Record<string, ItemState>;
   stashValue: number;
   /** abitanti non più nel sonno profondo: 1 si gira nel letto, 2 sveglio (in piedi) */
@@ -682,6 +684,8 @@ export type ClientMessage =
   | { t: 'porter'; bi: number }
   /** il Forte ha finito di sfondare la barricata della scala crollata */
   | { t: 'barricade'; bi: number }
+  /** tagliato il lucchetto del cancello della villetta */
+  | { t: 'gate'; apt: string }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
@@ -837,6 +841,8 @@ export type ServerMessage =
   | { t: 'porter'; bi: number; by: string }
   /** la barricata della scala crollata del palazzo bi è sfondata, da `by` */
   | { t: 'barricade'; bi: number; by: string }
+  /** il cancello della villetta apt è aperto, da `by` */
+  | { t: 'gate'; apt: string; by: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
   /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */
