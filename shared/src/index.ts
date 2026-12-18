@@ -686,6 +686,10 @@ export type ClientMessage =
   | { t: 'barricade'; bi: number }
   /** tagliato il lucchetto del cancello della villetta */
   | { t: 'gate'; apt: string }
+  /** ho svegliato il nonno che dorme nel capanno della villetta apt (game/shedGuards.ts) */
+  | { t: 'guard'; apt: string }
+  /** il nonno del capanno col fucile mi ha sparato: mi ha preso? (lo dice chi era mirato) */
+  | { t: 'guardShot'; apt: string; hit: boolean }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
@@ -843,6 +847,10 @@ export type ServerMessage =
   | { t: 'barricade'; bi: number; by: string }
   /** il cancello della villetta apt è aperto, da `by` */
   | { t: 'gate'; apt: string; by: string }
+  /** il nonno del capanno è sveglio (l'ha svegliato by); col fucile prende la mira su `aim` */
+  | { t: 'guard'; apt: string; by: string; aim?: string }
+  /** il nonno del capanno ha sparato a target */
+  | { t: 'guardShot'; apt: string; target: string; hit: boolean }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
   /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */

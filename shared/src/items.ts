@@ -857,6 +857,27 @@ export function residentKeys(citySeed: number, apt: string) {
   return roll.resident ? [apt] : [];
 }
 
+/**
+ * Il nonno di guardia (docs/design.md, «Le villette», colpo 3) [proposta, i numeri]: in poco più di metà delle
+ * villette col nonno, d'estate, dorme sulla branda del capanno per fare la guardia all'orto; uno su sette col fucile
+ */
+const GUARD_ODDS = 0.6;
+/** quanto prende la mira il nonno del capanno col fucile (ms) [proposta] */
+export const GUARD_AIM_MS = 1800;
+const GUARD_ARMED = 0.15;
+function guardRoll(citySeed: number, aptId: string) {
+  const r = mulberry32(hashSeed(citySeed, `${aptId}/capanno`));
+  return r() < GUARD_ODDS ? { armed: r() < GUARD_ARMED } : null;
+}
+/** Il nonno che dorme nel capanno della villetta stanotte, o null (niente nonno, o è in casa, o c'è la festa). */
+export function shedGuard(citySeed: number, aptId: string): { armed: boolean } | null {
+  if (!isVilla(aptId) || partyVilla(citySeed) === aptId) return null;
+  const rf = mulberry32(hashSeed(citySeed, `${aptId}/famiglia`));
+  rf(); // la madre sveglia
+  if (rf() >= 0.8) return null; // niente nonno
+  return guardRoll(citySeed, aptId);
+}
+
 /** la famiglia di una villetta: padre e madre sempre, i nonni quasi sempre [proposta] */
 function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
   const rf = mulberry32(hashSeed(citySeed, `${aptId}/famiglia`));
@@ -865,8 +886,10 @@ function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
     // la madre a volte è in piedi col bambino che non dorme
     { kind: 'madre', slot: 1, bed: 'letto', awake: rf() < 0.2 },
   ];
-  // il nonno russa sul divano davanti al televisore acceso, la nonna dorme nella stanza della stufa
-  if (rf() < 0.8) out.push({ kind: 'nonno', slot: 2, bed: 'divano', awake: false });
+  // il nonno russa sul divano davanti al televisore acceso, la nonna dorme nella stanza della stufa; se fa la
+  // guardia all'orto, il nonno dorme nel capanno (shedGuard) e in casa non c'è
+  if (rf() < 0.8 && !guardRoll(citySeed, aptId))
+    out.push({ kind: 'nonno', slot: 2, bed: 'divano', awake: false });
   if (rf() < 0.8) out.push({ kind: 'nonna', slot: 3, bed: 'letto', awake: false });
   return out;
 }

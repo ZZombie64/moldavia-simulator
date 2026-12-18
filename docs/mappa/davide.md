@@ -65,6 +65,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       via e il nonno di guardia nel capanno (vedi `docs/design.md`, colpo 3).
     - **Fatto il 18 dicembre** (ramo `villette-cancello`): il cancello col lucchetto (`game/villaGates.ts`), si taglia
       con le pinze o dallo Scassinatore e resta aperto per tutti.
+    - **Fatto il 18 dicembre** (ramo `villette-nonno`): il nonno di guardia che dorme nel capanno, a volte con la
+      doppietta (`game/shedGuards.ts`).
 
 ## Subito: sistemare le villette (17 dicembre, da Phil)
 

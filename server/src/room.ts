@@ -90,6 +90,8 @@ import {
   APT_ID,
   RESIDENT_KEY,
   residentRoll,
+  shedGuard,
+  GUARD_AIM_MS,
   residentKeys,
   aptOfKey,
   isVilla,
@@ -223,6 +225,8 @@ export class Room {
   private partyCall = 0;
   /** le portinaie che hanno alzato la cornetta stanotte (palazzo → quando arriva la chiamata, 0 = già fatta) */
   private porters = new Map<number, { at: number; pos: Vec3; by: string }>();
+  /** i nonni dei capanni svegli stanotte: a chi mirano, da quando, quanti colpi */
+  private guards = new Map<string, { target: string; start: number; shots: number }>();
   /** stanotte quanti pezzi per tipo sono già andati al ricettatore */
   private soldTonight: Partial<Record<ItemKind, number>> = {};
   /** quando scade lo stato di ogni abitante sveglio (ms), e cosa faceva prima di alzare le mani */
@@ -286,6 +290,7 @@ export class Room {
     this.chain.clear();
     this.partyCall = 0;
     this.porters.clear();
+    this.guards.clear();
     this.shots.clear();
     this.fakeGun.clear();
     this.naps.clear();
@@ -1458,6 +1463,43 @@ export class Room {
     this.broadcast({ t: 'gate', apt, by: userId });
   }
 
+  /** il nonno di guardia nel capanno: sveglio una volta per notte; col fucile mira a chi l'ha svegliato */
+  guard(userId: string, apt: string) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || typeof apt !== 'string') return;
+    const g = shedGuard(this.world.lootSeed, apt);
+    if (!g || this.guards.has(apt)) return;
+    this.guards.set(apt, { target: g.armed ? userId : '', start: Date.now(), shots: 0 });
+    this.broadcast({ t: 'guard', apt, by: userId, aim: g.armed ? userId : undefined });
+    // grida «ladri!»: la casa si sveglia (il padre per primo, gli altri lo seguono a catena)
+    if (residentRoll(this.world.lootSeed, apt)) this.setResident(apt, 2, userId, c.state.pos, true);
+    this.raise(15);
+    this.blame(userId, 'sveglia', BLAME_MIN, 'nonno');
+    this.lastNoise = c.state.pos;
+    this.lastShout = Date.now();
+    this.broadcast({ t: 'shout', pos: c.state.pos });
+  }
+
+  /** il nonno del capanno ha sparato: lo dice chi era mirato, dopo il tempo della mira */
+  guardShot(userId: string, apt: string, hit: boolean) {
+    const c = this.clients.get(userId);
+    const s = this.guards.get(apt);
+    if (!c || !s || this.phase !== 'night' || s.target !== userId) return;
+    if (Date.now() < s.start + GUARD_AIM_MS - 400) return;
+    s.shots++;
+    const ok = !!hit && !c.state.arrested;
+    this.broadcast({ t: 'guardShot', apt, target: userId, hit: ok });
+    this.alarm = Math.min(100, this.alarm + RES_SHOT_ALARM);
+    this.shotUntil = Date.now() + SHOT_ECHO_MS;
+    this.lastNoise = c.state.pos;
+    if (ok) this.takeOut(userId, `abitante:${apt}`, true);
+    // un altro colpo, se ha mancato; poi ricarica e resta sulla porta del capanno a gridare
+    if (!ok && s.shots < GUARD_SHOTS && !c.state.arrested) {
+      s.start = Date.now();
+      this.broadcast({ t: 'guard', apt, by: userId, aim: userId });
+    } else s.target = '';
+  }
+
   partyCaos(userId: string, at: Vec3) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !isVec(at)) return;
@@ -2264,6 +2306,8 @@ const RES_CHASE_MS = 7000;
  * npc/residents.ts), quanto aspetta in più la risposta di chi è mirato, quanti colpi spara prima di andare a cercare
  */
 const RES_AIM_MS = 1600;
+/** il nonno del capanno: quanti colpi ha la doppietta [proposta] */
+const GUARD_SHOTS = 2;
 const RES_AIM_GRACE_MS = 1500;
 const RES_SHOTS = 3;
 /** quanto alza l'allarme il suo sparo (come la pistola della banda, poco meno) */
