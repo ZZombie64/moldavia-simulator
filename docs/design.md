@@ -618,7 +618,7 @@ Fuori, nel cortile e nel capanno, c'è la roba pesante che si porta via solo con
 **Nel gioco in parte dal 18 dicembre** (ramo `villette-cortile`) [proposta, i numeri]: davanti al capanno di ogni
 villetta c'è **il motocoltivatore** (320 lei, a mani piene, pesante: lo trascina bene solo il Forte) e in una casa su
 due **una damigiana piena** (70). Si vedono e si prendono anche con la casa chiusa, fuori dal giro della catena del
-cane; il motore della macchina si sente come altrove. **Manca ancora:** la moto col sidecar da guidare via.
+cane; il motore della macchina si sente come altrove.
 
 **Il cancello dal 18 dicembre** (ramo `villette-cancello`) [proposta, i numeri]: nel buco dello steccato davanti a ogni
 villetta il cancello carraio di fred, chiuso con catena e lucchetto. Lo taglia tenendo E chi ha le pinze (2,5 s) o lo
@@ -637,6 +637,14 @@ colpi: chi è ancora in vista entro 18 m è morto, come per gli abitanti armati.
 con L (spenti, si spengono per tutti). Di notte, coi fari accesi puntati sulla facciata di una villetta entro 16 m per
 un secondo e mezzo, il padre si sveglia: grida, l'allarme sale e la famiglia si alza a catena (`room.headlights`).
 Per entrare in cortile si va a fari spenti. Il padre non esce ancora in cortile in canottiera: si sveglia in casa.
+
+**La moto col sidecar dal 18 dicembre** (ramo `villette-sidecar`) [proposta, i numeri]: una notte su tre sta in una
+delle villette (`sidecarVilla` in `shared/src/items.ts`, mai quella della festa), parcheggiata davanti al
+portichetto col muso verso la casa e la coda al cancello. La guida chiunque (E): col cancello chiuso non si va da
+nessuna parte, aperto si esce in retromarcia. Tre ruote: non si piega, sterza stretta da piano, fa al massimo 60 km/h
+e accelerando tira un poco verso la moto. Il motore senza marmitta fa più rumore del motorino. Se all'alba è dentro la
+base si vende: 900 lei (il ricettatore se ne stufa come per il resto). Un posto solo (il sidecar per ora è vuoto), e
+la milizia non la insegue come la macchina.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

@@ -69,6 +69,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       doppietta (`game/shedGuards.ts`).
     - **Fatto il 18 dicembre** (ramo `villette-fari`): L accende e spegne i fari della macchina; i fari accesi sulle
       finestre di una villetta svegliano il padre.
+    - **Fatto il 18 dicembre** (ramo `villette-sidecar`): la moto col sidecar da guidare via e vendere alla base
+      (`vehicles/sidecar.ts`). Con questo il colpo 3 è tutto nel gioco.
 
 ## Subito: sistemare le villette (17 dicembre, da Phil)
 

@@ -46,7 +46,9 @@ export type ItemKind =
   // la cantina delle villette: il vino di casa e il salame appeso (solo lì)
   | 'damigiana'
   | 'salameCasa'
-  | 'motocoltivatore';
+  | 'motocoltivatore'
+  // la moto col sidecar della villetta: non si porta, si guida fino alla base (vehicles/sidecar.ts)
+  | 'motoSidecar';
 
 export interface ItemDef {
   name: string;
@@ -447,6 +449,17 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Two-wheel tractor' },
   ),
+  motoSidecar: tl(
+    {
+      name: 'Moto col sidecar',
+      shape: ['X'],
+      value: 900,
+      hands: true,
+      color: [0.25, 0.32, 0.22],
+      weight: 0,
+    },
+    { name: 'Motorbike with sidecar' },
+  ),
   salameCasa: tl(
     {
       name: 'Salame di casa',
@@ -572,6 +585,7 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   salameCasa: ['officina'],
   // sta fuori, davanti al capanno (yard): la stanza non conta
   motocoltivatore: ['officina'],
+  motoSidecar: ['officina'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -862,6 +876,16 @@ export function residentKeys(citySeed: number, apt: string) {
  * villette col nonno, d'estate, dorme sulla branda del capanno per fare la guardia all'orto; uno su sette col fucile
  */
 const GUARD_ODDS = 0.6;
+/** una notte su tre la moto col sidecar sta nel cortile di una villetta (mai quella della festa) [proposta] */
+const SIDECAR_ODDS = 1 / 3;
+/** La villetta con la moto col sidecar in cortile stanotte, o null. */
+export function sidecarVilla(citySeed: number): string | null {
+  const r = mulberry32(hashSeed(citySeed, 'sidecar'));
+  if (r() >= SIDECAR_ODDS) return null;
+  const party = partyVilla(citySeed);
+  const free = VILLA_BUILDINGS.map(villaId).filter((a) => a !== party);
+  return free[Math.floor(r() * free.length)] ?? null;
+}
 /** quanto prende la mira il nonno del capanno col fucile (ms) [proposta] */
 export const GUARD_AIM_MS = 1800;
 const GUARD_ARMED = 0.15;

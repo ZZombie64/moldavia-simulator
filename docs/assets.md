@@ -177,7 +177,7 @@ Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: 
 | Cuccia con la catena, Blender                                                  | `cuccia`              | ✅ nel gioco                                                                 |
 | Cane da guardia (fermo, abbaia), Blender                                       | `cane-cortile`        | ⏸ non usato: in cortile c'è il `cane` degli appartamenti (Phil, 17 dicembre) |
 | Motocoltivatore, Blender                                                       | `motocoltivatore`     | ✅ bottino in cortile (`bottino-motocoltivatore`, `villa.ts` yardSpots)      |
-| Moto col sidecar, Blender                                                      | `moto-sidecar`        | 🆕 Blender, da montare                                                       |
+| Moto col sidecar, Blender                                                      | `moto-sidecar`        | ✅ nel cortile di una villetta (`vehicles/sidecar.ts`)                       |
 | Tendone della festa (lampadine accese, spente), Blender                        | `tendone`             | ✅ nel gioco                                                                 |
 | Tavolata del matrimonio (apparecchiata, finita), Blender                       | `tavolata`            | ✅ nel gioco                                                                 |
 | Strumenti della banda (fisarmonica, tromba, tamburo), Blender                  | `strumenti-banda`     | 🆕 Blender, da montare                                                       |
