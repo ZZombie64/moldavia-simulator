@@ -522,6 +522,25 @@ della rissa; le buste sul cuscino dei padrini, che lo guardano a turno; la music
 due minuti, mezzo minuto; la nonna coi piatti dalla cucina; la rissa con gli uomini che inseguono e menano; il
 miliziano invitato che chiama i colleghi dopo 45 secondi. Mancano ancora le casse di vino e il maiale da portare via.
 
+**Sistemata il 18 dicembre** (ramo `villette-festa-sistemata`, lavoro 21 di Davide):
+
+- **Ognuno fa la sua cosa.** Ai tavoli chi mangia, chi chiacchiera col vicino, chi beve, chi ascolta, e cambia ogni
+  tanto; due in piedi che parlano in un angolo; uno che ogni minuto e mezzo va a fumare dietro il tendone; un ubriaco
+  che barcolla nel passaggio fra le tavolate; la banda che suona davvero (ognuno il suo strumento, a tempo). Durante la
+  hora chi resta seduto guarda e batte le mani; il cerchio gira sempre più veloce e si stringe ogni quattro battute,
+  con le braccia alzate. Tutto dal seme e dall'ora della notte, uguale per tutti.
+- **Si colpiscono come gli abitanti.** Invitati, sposi, padrini, banda e nonna: col colpo vero cadono morti e fanno da
+  ragdoll (si possono sollevare e trascinare), coi piombini cadono e si rialzano. Uno sparo vicino alla festa, anche a
+  vuoto, fa scoppiare il caos: donne e vecchi scappano, gli uomini inseguono.
+- **Due momenti per prendere il regalo senza rissa, che si vedono e si aspettano:**
+  - **il brindisi** (al secondo 105 della notte, poi ogni due minuti, per 20 secondi): il padre della sposa va in
+    mezzo, tutti si alzano col bicchiere e guardano lui; al cuscino delle buste non guarda nessuno;
+  - **la hora dei padrini** (una hora sì e una no, la seconda al secondo 165): anche padrino e madrina vanno a
+    ballare, e il cuscino resta solo. Le altre hore i padrini restano seduti.
+    Chi è vicino alla festa legge quando cominciano («Il padre della sposa si alza col bicchiere…», «Anche il padrino e
+    la madrina si buttano nella hora…»). Chi è vicino al cerchio della hora viene tirato dentro, quindi al cuscino ci si
+    avvicina dall'altra parte.
+
 Alcune sere (una villetta per notte, una notte su quattro) c'è **una festa di matrimonio** nel cortile: tendone con le
 lampadine, tavolate, la banda che suona, la gente che balla in cerchio. Tutta la famiglia e cinquanta invitati sono
 fuori, svegli.

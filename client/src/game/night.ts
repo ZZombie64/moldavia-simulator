@@ -590,6 +590,7 @@ export function createNight(d: NightDeps) {
     restMs: () => liftRestMs(gearOf(net.lobby.gang, net.selfId)),
     send: net.send,
     cribs: d.cribs,
+    party,
     residents,
     traps,
     militia,
@@ -1475,6 +1476,7 @@ export function createNight(d: NightDeps) {
         slack: 0.25,
       })),
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
+    ...(party?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
     ...d.cribs.targets(bb),
     ...others
       .filter(
@@ -1644,13 +1646,18 @@ export function createNight(d: NightDeps) {
             ? bodyKey('casa', h.apt)
             : h.who === 'dog'
               ? bodyKey('cane', h.apt)
-              : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+              : h.who === 'guest'
+                ? bodyKey('invitato', h.i)
+                : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
         lift.shot(key, push, mine);
       }
     }
+    // alla festa uno sparo vicino (vero, non a piombini) fa scoppiare la rissa: lo dice chi ha sparato
+    if (mine && party && !bb && !net.world.partyCaos && party.near(from))
+      net.send({ t: 'partyCaos', at: from.toArray() as Vec3 });
     if (mine && hits.length && bb) {
       const dog = hits.some((h) => h.who === 'dog' || h.who === 'stray');
-      const person = hits.some((h) => ['resident', 'walker', 'cop'].includes(h.who));
+      const person = hits.some((h) => ['resident', 'walker', 'cop', 'guest'].includes(h.who));
       if (hits.some((h) => h.who === 'lyingKid'))
         toast(
           L(
@@ -3566,6 +3573,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     player: 'Era uno dei nostri!',
     cop: 'Milizia a terra!',
     stray: 'Un guaito nel buio. Povero randagio.',
+    guest: 'Un invitato a terra. La festa è finita.',
     tanti: 'Giù tutti. Come birilli.',
   },
   {
@@ -3577,6 +3585,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     player: 'That was one of ours!',
     cop: 'Officer down!',
     stray: 'A yelp in the dark. Poor stray.',
+    guest: 'A guest goes down. The party’s over.',
     tanti: 'Everybody down. Like skittles.',
   },
 );

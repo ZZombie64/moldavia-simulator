@@ -770,8 +770,12 @@ export class Room {
           ? bodyKey('casa', h.apt)
           : h.who === 'dog'
             ? bodyKey('cane', h.apt)
-            : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+            : h.who === 'guest'
+              ? bodyKey('invitato', h.i)
+              : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
       this.authors.set(key, userId);
+      // un invitato colpito: alla festa scoppia il finimondo
+      if (h.who === 'guest') this.partyCaos(userId, to);
       if (
         h.who === 'resident' &&
         weapon === 'fucile' &&
@@ -806,6 +810,8 @@ export class Room {
         if (!this.world.bodies[h.key]) this.setBody(h.key, {}, userId);
         continue;
       }
+      // un invitato impallinato urla: alla festa scoppia il finimondo lo stesso
+      if (h.who === 'guest') this.partyCaos(userId, c.state.pos);
       if (h.who !== 'dog' && h.who !== 'stray') continue;
       const key =
         h.who === 'dog' ? bodyKey('cane', h.apt) : bodyKey('randagio', (h as { i: number }).i);
@@ -863,6 +869,15 @@ export class Room {
           !!b && !b.gone && ![...this.clients.values()].some((c) => c.state.lift?.body === h.key)
         );
       }
+      case 'guest':
+        // alla festa di nozze, se stanotte c'è
+        return (
+          Number.isInteger(h.i) &&
+          h.i >= 0 &&
+          h.i < PARTY_GUESTS &&
+          !!partyVilla(this.world.lootSeed) &&
+          !this.world.bodies[bodyKey('invitato', h.i)]?.dead
+        );
       case 'walker':
       case 'stray':
         return (
@@ -2189,6 +2204,8 @@ const CHAIN_MS = 3000;
 const CHAIN_STEP_MS = 1500;
 /** la rissa alla festa: quanto sale subito l'allarme, e dopo quanto chiama il miliziano invitato [proposta] */
 const PARTY_RAISE = 20;
+/** quanti invitati ci sono alla festa, al massimo (client/src/game/party.ts) */
+const PARTY_GUESTS = 40;
 const PARTY_CALL_MS = 45000;
 // quanto durano gli stati degli abitanti (ms) [proposta]
 const RES_SEARCH_MS = 20000;
