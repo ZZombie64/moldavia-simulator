@@ -66,6 +66,7 @@ import {
   fullOutfit,
   partyVilla,
   sidecarVilla,
+  villaAway,
   rollApartment,
 } from '@game/shared';
 import type { Net } from '../net/net';
@@ -412,7 +413,9 @@ export function createNight(d: NightDeps) {
   // dove è morto qualcuno la milizia ha messo i sigilli: non si entra, e dentro non c'è nessuno
   const sealed = gang.sealed ?? {};
   loot.setSealed(Object.keys(sealed));
-  const homes = isDay ? [] : loot.apartments().filter((a) => !sealed[a.id]);
+  // solo due villette aperte per notte (openVillas): nelle altre la famiglia è via, non si entra e non c'è nessuno
+  const away = (apt: string) => !isDay && villaAway(net.world.lootSeed, apt);
+  const homes = isDay ? [] : loot.apartments().filter((a) => !sealed[a.id] && !away(a.id));
   // chi abita negli appartamenti e le trappole: solo di notte (di giorno le porte sono chiuse)
   // gli abitanti vedono attraverso le porte aperte ma non i muri (né il mio corpo)
   const sightBlocked = (a: THREE.Vector3, b: THREE.Vector3) =>
@@ -511,7 +514,8 @@ export function createNight(d: NightDeps) {
     ? null
     : createShedGuards({
         scene: d.scene,
-        villas: city.villas,
+        // nelle villette chiuse stanotte la famiglia è via, nonno compreso
+        villas: city.villas.filter((v) => !away(v.apt)),
         seed: net.world.lootSeed,
         heightAt: city.heightAt,
         blocked: sightBlocked,
@@ -2573,7 +2577,7 @@ export function createNight(d: NightDeps) {
       }
       if (!focus) {
         const t = villas.target(player.feet, (p, reach) => lookingAt(p, reach, 0.7));
-        if (t) focus = { type: 'villa', ...t };
+        if (t && !away(t.villa.apt)) focus = { type: 'villa', ...t };
       }
     }
     // chi è a terra o ha le mani in alto viene prima della roba: lo si lega, o lo si stende da dietro
@@ -2735,7 +2739,7 @@ export function createNight(d: NightDeps) {
         done: () => net.send({ t: 'gate', apt: gate }),
       };
     const f = focus;
-    if (f?.type === 'door' && sealed[f.apt.id]) return null;
+    if (f?.type === 'door' && (sealed[f.apt.id] || away(f.apt.id))) return null;
     if (f?.type === 'door')
       return {
         key: f.apt.id,
@@ -2980,6 +2984,11 @@ export function createNight(d: NightDeps) {
           return L(
             `Sigilli della milizia: qui è morto qualcuno. ${left === 1 ? 'Ancora stanotte' : `Ancora ${left} notti`}`,
             `Police seals: someone died here. ${left === 1 ? 'Tonight too' : `${left} more nights`}`,
+          );
+        if (away(focus.apt.id))
+          return L(
+            'Stanotte la famiglia è via: è tutto sbarrato',
+            'The family is away tonight: everything is boarded up',
           );
         const lock = focus.apt.lock;
         const what =

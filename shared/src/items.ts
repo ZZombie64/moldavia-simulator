@@ -934,6 +934,26 @@ export function partyVilla(citySeed: number): string | null {
   return villaId(PARTY_VILLAS[Math.floor(r() * PARTY_VILLAS.length)]!);
 }
 
+/** quante villette sono aperte ogni notte, con la famiglia in casa [deciso da Davide, 18 dicembre] */
+export const OPEN_VILLAS = 2;
+/**
+ * Le villette aperte stanotte: quella della festa, se c'è, e le altre a sorte con la notte. Nelle altre la famiglia
+ * è via: porta e finestrella sbarrate, dentro non c'è nessuno, e non escono nelle soffiate
+ */
+export function openVillas(lootSeed: number): string[] {
+  const party = partyVilla(lootSeed);
+  const rest: string[] = VILLA_BUILDINGS.map(villaId).filter((a) => a !== party);
+  const r = mulberry32(hashSeed(lootSeed, 'ville aperte'));
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  }
+  return [...(party ? [party] : []), ...rest].slice(0, OPEN_VILLAS);
+}
+/** una villetta chiusa stanotte (openVillas) */
+export const villaAway = (lootSeed: number, apt: string) =>
+  isVilla(apt) && !openVillas(lootSeed).includes(apt);
+
 const MAX_ITEMS = 7;
 /**
  * Quanto spesso chi è in casa è armato [proposta]: una casa abitata su 70, una volta e mezza nelle case ricche, e

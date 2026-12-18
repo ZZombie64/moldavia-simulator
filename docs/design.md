@@ -309,6 +309,10 @@ Ogni attrezzo ha 3 livelli, comprati dallo Zio Tolea con la cassa della banda:
 Senza soffiate la lavagna ne segna comunque una. Le soffiate valgono per la notte che viene (il bottino è
 già deciso dal seme).
 
+**Le soffiate stanno nelle palazzine** [deciso da Davide, 18 dicembre]: il portinaio dà le case più ricche, ma fra le
+soffiate c'è al più una villetta (una di quelle aperte stanotte), e nessuna quando la soffiata è una sola. Prima le
+villette, più ricche di tutto, si prendevano quasi tutte le soffiate.
+
 ### Sopralluogo di giorno [deciso]
 
 Fuori dalle notti si gira liberamente e senza rischio: si guardano le finestre, si contano i balconi, si
@@ -501,6 +505,11 @@ distanza è il primo cancello: a piedi con lo slittino si raggiunge solo il prop
 Le sei casette a est del quartiere (`"tipo": "casetta"` in `pianta.json`): un piano e la soffitta, la cantina sotto, il
 cortile con lo steccato, l'orto, il pollaio, il capanno. Non sono «un appartamento più piccolo»: lì dentro abita
 **sempre una famiglia** [deciso da Phil, 17 dicembre], e la casa ha un fuori che conta quanto il dentro.
+
+**Solo due villette aperte per notte** [deciso da Davide, 18 dicembre]: ogni notte sono aperte due villette, sempre
+compresa quella della festa se c'è, le altre a sorte con la notte (`openVillas` in `shared/src/items.ts`). Nelle
+altre la famiglia è via, nonno del capanno compreso: porta e finestrella sono sbarrate («Stanotte la famiglia è via: è
+tutto sbarrato»), dentro non c'è nessuno, e non escono nelle soffiate. Cortile, cancello e moto col sidecar restano.
 
 ### La famiglia
 
