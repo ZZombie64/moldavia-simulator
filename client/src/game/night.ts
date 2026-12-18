@@ -3492,7 +3492,12 @@ export function createNight(d: NightDeps) {
       camera.getWorldDirection(holdDir);
       holdAt.copy(camera.position).addScaledVector(holdDir, 1.5);
       holdAt.y = Math.max(holdAt.y, player.feet.y + 0.25);
-      grab.update(dt, holdAt, role === 'forte' ? 1.5 : 1);
+      grab.update(
+        dt,
+        holdAt,
+        role === 'forte' ? 1.5 : 1,
+        () => !sightBlocked(camera.position, holdAt),
+      );
       player.crowd.length = 0;
       player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
       // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
