@@ -243,8 +243,14 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'pentolaPressione':
     case 'regalo':
     case 'damigiana':
-    case 'salameCasa':
       return [];
+    // il salame di casa, appeso con lo spago: in codice (attrezzo è fatto in codice, k.model prende solo Blender)
+    case 'salameCasa':
+      return [
+        C([0.55, 0.2, 0.16], [0, 0.05, 0], [0.05, 0.26, 0.05], [0, 0, Math.PI / 2]),
+        C([0.86, 0.8, 0.7], [0, 0.05, 0], [0.052, 0.012, 0.052], [0, 0, Math.PI / 2]),
+        C([0.86, 0.8, 0.7], [0.15, 0.05, 0], [0.006, 0.06, 0.006], [0, 0, Math.PI / 2]),
+      ];
   }
 }
 
@@ -288,13 +294,13 @@ const BLENDER = new Set<ItemKind>([
   'pentolaPressione',
 ]);
 /**
- * fatti con un altro modello, e con quale variante: le buste del regalo sono il cuscino ricamato dei padrini, il vino
- * di casa la damigiana piena della cantina (villette.ts), il salame di casa quello per il cane (attrezzi.ts)
+ * fatti in Blender con un altro modello, e con quale variante: le buste del regalo sono il cuscino ricamato dei
+ * padrini, il vino di casa la damigiana piena della cantina (villette.ts). Solo modelli di Blender: k.model non prende
+ * quelli fatti in codice
  */
 const MODEL: Partial<Record<ItemKind, [string, string]>> = {
   regalo: ['cuscino-regalo', 'pieno'],
   damigiana: ['damigiana', 'piena'],
-  salameCasa: ['attrezzo', 'salame'],
 };
 
 export const BOTTINO = defineAssets(
