@@ -435,7 +435,9 @@ export function createNight(d: NightDeps) {
     net.world.lootSeed,
     (apt, n) => net.send({ t: 'trap', apt, n }),
     (feet, yaw, push) => createRagdoll(d.phys, d.scene, feet, yaw, { dog: true }, push),
-    sightBlocked,
+    // il cane: anche la porta che si ha addosso conta (il margine degli abitanti la lasciava passare)
+    (a, b) => d.phys.blocked(a, b, 0.02, player.collider),
+    (apt) => loot.isOpen(apt),
   );
   traps.apply(isDay ? [] : net.world.sprung);
   if (!isDay) {

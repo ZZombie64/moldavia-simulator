@@ -856,6 +856,8 @@ i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
    accucciato, 4,5 di corsa) o se ti vede: entro 7 m, davanti al muso (63° per parte), senza muri in mezzo. Prima ti
    sentiva a quelle distanze anche dal pianerottolo, attraverso il muro. Il cane alla catena delle villette è come
    prima.
+   Da fuori casa (scale, pianerottolo, balcone) ti vede solo con la porta di casa aperta (19 dicembre, ramo
+   `cani-porta`): prima ti vedeva attraverso la porta chiusa quando ci stavi addosso, e dal balcone attraverso i vetri.
 4. **Palazzine ed economia:** troppi appartamenti ricchi tutti attaccati, si svuota un palazzo e si fanno troppi
    soldi. Pochi bersagli buoni per palazzina, il resto abitato o povero; un palazzo rapinato resta in
    allarme; il ricettatore si stufa della stessa roba.
