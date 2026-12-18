@@ -125,6 +125,12 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       posti diversi, una con la soffitta abitata, una con la cucina grande, una più povera e una più ricca, la cantina
       in un altro punto, nascondigli dei soldi in posti diversi. Almeno tre piante, scelte per casa in modo
       deterministico, come le piante degli appartamenti. Prima del commit `npm run piante`.
+    - **Fatto il 18 dicembre** (ramo `villette-varie`): la damigiana sale dalla botola con chi la tiene e il
+      chiavistello si tira con la roba in mano; quattro piante (solita, ricca, povera, rovesciata) scelte dal numero del
+      palazzo, con mobili e roba diversi. Vedi `docs/design.md`, «Diverse dentro». **Resta:** soffitta abitata, cucina
+      grande e cantina altrove vogliono una casetta nuova di fred; il giro completo fino al baule non l'ho potuto
+      provare fino in fondo (la pagina di prova andava a 1 fotogramma al secondo e la damigiana scivolava di mano alle
+      porte): da provare a mano.
 
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 

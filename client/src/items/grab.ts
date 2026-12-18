@@ -164,6 +164,16 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
       held = make(id, kind, at, yaw);
       sync(held);
     },
+    /** porta ciò che si tiene in un altro punto (il centro lì), fermo: chi sale dalla botola se lo porta dietro */
+    carryTo(p: THREE.Vector3) {
+      if (!held) return;
+      const r = held.body.rotation();
+      const c = tmp2.copy(held.center).applyQuaternion(rq.set(r.x, r.y, r.z, r.w));
+      held.body.setTranslation({ x: p.x - c.x, y: p.y - c.y, z: p.z - c.z }, true);
+      held.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      held.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      sync(held);
+    },
     /** molla la presa: l\'oggetto cade dove si trova; con una spinta lo si lancia */
     release(push?: THREE.Vector3) {
       if (!held) return;

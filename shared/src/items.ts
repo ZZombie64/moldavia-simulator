@@ -779,6 +779,23 @@ export const buildingOf = (apt: string) => Number(/^a(\d+)-/.exec(apt)?.[1] ?? -
  * piano terra, ma con V al posto del lato («a57-0-V»).
  */
 export const villaId = (building: number) => `a${building}-0-V`;
+/**
+ * Le piante delle villette (Phil, 17 dicembre: erano tutte uguali dentro). I muri sono quelli della casetta di fred,
+ * quattro stanze attorno al corridoio, e la cantina sta sotto la stanza dietro a −z: cambia quale stanza è dove.
+ * `front` scambia le due stanze davanti (soggiorno e stanza della stufa), `back` le due dietro (cucina e camera:
+ * con `back` la botola è in camera, sotto il letto dei genitori). `wealth`: −1 povera (meno mobili e meno roba),
+ * 1 ricca (il tappeto appeso, l'orologio a pendolo, più roba) [proposta]
+ */
+export const VILLA_PLANS = [
+  { name: 'solita', front: false, back: false, wealth: 0 },
+  { name: 'ricca', front: true, back: false, wealth: 1 },
+  { name: 'povera', front: false, back: true, wealth: -1 },
+  { name: 'rovesciata', front: true, back: true, wealth: 0 },
+] as const;
+export type VillaPlan = (typeof VILLA_PLANS)[number];
+/** la pianta di una villetta: dal numero del palazzo, così le sei case vicine sono tutte diverse */
+export const villaPlan = (aptId: string): VillaPlan =>
+  VILLA_PLANS[(Number(/^a(\d+)-/.exec(aptId)?.[1]) || 0) % VILLA_PLANS.length]!;
 export const isVilla = (apt: string) => apt.endsWith('-V');
 /** id di un appartamento o di una villetta */
 export const APT_ID = /^a\d+-\d+-[LRV]$/;
@@ -1014,7 +1031,9 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
     (k) => k !== 'termosifone' && k !== 'pistolaVecchia' && k !== 'fucileCaccia',
   );
   const total = kinds.reduce((s, k) => s + ITEMS[k].weight, 0);
-  const n = VILLA_MORE[0] + Math.floor(rv() * (VILLA_MORE[1] + 1));
+  // la casa ricca ha più roba, la povera meno (villaPlan)
+  const wealth = villaPlan(aptId).wealth;
+  const n = VILLA_MORE[0] + wealth * 2 + Math.floor(rv() * (VILLA_MORE[1] + 1));
   for (let i = 0; i < n; i++) {
     let x = rv() * total;
     let kind = kinds[0]!;
@@ -1027,11 +1046,11 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
     }
     add(kind);
   }
-  const nd = VILLA_DRAWERS[0] + Math.floor(rv() * (VILLA_DRAWERS[1] + 1));
+  const nd = VILLA_DRAWERS[0] + wealth + Math.floor(rv() * (VILLA_DRAWERS[1] + 1));
   for (let i = 0; i < nd; i++) add(pick(DRAWER_LOOT), { drawer: Math.floor(rv() * 1000) });
   // i nascondigli: uno o due, mai gli stessi
   const stashes = [...VILLA_STASHES];
-  const ns = rv() < 0.5 ? 1 : 2;
+  const ns = wealth > 0 ? 2 : wealth < 0 ? 1 : rv() < 0.5 ? 1 : 2;
   for (let s = 0; s < ns; s++) {
     const stash = stashes.splice(Math.floor(rv() * stashes.length), 1)[0]!;
     const k = 1 + (rv() < 0.5 ? 1 : 0);

@@ -6,6 +6,7 @@ import {
   mulberry32,
   rollApartment,
   villaId,
+  villaPlan,
   type RoomKind,
   type SecretKind,
 } from '@game/shared';
@@ -136,13 +137,21 @@ export function buildVilla(
 ) {
   const id = villaId(b.bi);
   const turn = villaTurn(b);
+  // la pianta (shared/items.ts, villaPlan): l'arredo di una metà della casa si specchia (z → −z) per scambiare le
+  // sue due stanze. Vale solo dentro casa e solo dove `rooms` è acceso: muri, botola, cantina e cortile restano
+  const plan = villaPlan(villaId(b.bi));
+  let rooms = false;
+  const flips = (x: number) =>
+    rooms && Math.abs(x) < VILLA.dx && (x > 0.5 ? plan.front : plan.back);
+  const rz = (x: number, z: number) => (flips(x) ? -z : z);
+  const ryaw = (x: number, yaw: number) => (flips(x) ? -yaw : yaw);
   const place = new THREE.Matrix4().makeRotationY(turn).setPosition(b.x, 0, b.z);
   const W = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(place);
   const moved = movedContext(inner, b.x, b.z, turn);
   const ctx = moved.ctx;
   const rnd = mulberry32(hashSeed(CITY_SEED, `${id}/arredo`));
   const put = (id: string, x: number, y: number, z: number, yaw = 0, o: AssetOpts = {}) =>
-    stampAsset(ctx, id, x, y, z, yaw, { rnd, ...o });
+    stampAsset(ctx, id, x, y, rz(x, z), ryaw(x, yaw), { rnd, ...o });
   // i mobili che si disegnano a parte (cassetti, culla): qui solo il collisore
   const sink = { add() {}, box() {} } as unknown as StaticBatch;
   const solidOnly: BuildContext = {
@@ -153,8 +162,8 @@ export function buildVilla(
     detail: undefined,
   };
   const at = (x: number, y: number, z: number, yaw: number): AptPoint => ({
-    pos: W(x, y, z),
-    yaw: turn + yaw,
+    pos: W(x, y, rz(x, z)),
+    yaw: turn + ryaw(x, yaw),
   });
 
   // ---- la casa: la porta di casa la disegna loot.ts (si apre), qui si lascia fuori
@@ -165,11 +174,11 @@ export function buildVilla(
   const cribs: ApartmentInfo['cribs'] = [];
   const drawer = (id: string, x: number, z: number, yaw: number, o: AssetOpts = {}) => {
     drawers.push({ id, ...at(x, F, z, yaw), opts: o });
-    stampAsset(solidOnly, id, x, F, z, yaw, o);
+    stampAsset(solidOnly, id, x, F, rz(x, z), ryaw(x, yaw), o);
   };
   const spots: LootSpot[] = [];
   const spot = (x: number, y: number, z: number, kind: LootSpot['kind'], room: RoomKind) =>
-    spots.push({ pos: W(x, y, z), kind, yaw: turn + rnd() * 6.28, room });
+    spots.push({ pos: W(x, y, rz(x, z)), kind, yaw: turn + rnd() * 6.28, room });
   const wood: AssetOpts = { colors: { legno: [0.42, 0.27, 0.15] } };
   // i nascondigli dei soldi: si frugano come i cassetti, ma sono piccoli e senza collisore
   const stash = (id: string, x: number, y: number, z: number, yaw: number) =>
@@ -180,14 +189,19 @@ export function buildVilla(
   // x 2 e (sul lato +z) a x −2: davanti alle finestre solo roba bassa. Il soggiorno ha la vetrina (secretsAt) contro
   // il muro −z, la camera la cassaforte vicino alla porta e il baule sotto la finestra.
 
+  rooms = true;
   // ---- il soggiorno (x 0,5…3,7, z −4,7…−0,7): il divano contro il muro di casa davanti, di fronte il televisore
   // del nonno contro il muro di mezzo, la credenza accanto, la poltrona girata verso il televisore
   put('televisore-villetta', 0.95, F, -3.0, 0, { variant: 'programma' });
   put('divano', 3.3, F, -3.0, Math.PI);
-  put('poltrona', 2.95, F, -1.3, 2.43);
-  put('tappeto', 2.1, F, -2.8, Math.PI / 2);
   drawer('credenza', 0.84, -1.85, 0, wood);
-  put('lampadario', 2.1, CEIL, -2.6);
+  // la casa povera: niente poltrona, niente tappeto, la lampadina nuda; la ricca ha l'orologio a pendolo nell'angolo
+  if (plan.wealth >= 0) {
+    put('poltrona', 2.95, F, -1.3, 2.43);
+    put('tappeto', 2.1, F, -2.8, Math.PI / 2);
+    put('lampadario', 2.1, CEIL, -2.6);
+  }
+  if (plan.wealth > 0) put('orologio-pendolo', 3.35, F, -4.4, -Math.PI / 2, wood);
   spot(1.6, F + 0.02, -4.1, 'floor', 'soggiorno');
   spot(2.3, F + 0.02, -1.25, 'floor', 'soggiorno');
   spot(3.1, F + 0.02, -4.3, 'floor', 'soggiorno');
@@ -203,9 +217,12 @@ export function buildVilla(
   put('dispensa', 0.26, F, -1.4, Math.PI, wood);
   // la scatola di latta dei bottoni, uno dei nascondigli dei soldi (catalog/casa/nascondigli.ts)
   stash('scatola-bottoni', -0.65, F + 0.77, -3.6, 0);
+  // la botola resta dov'è la cantina (sotto la stanza dietro a −z), qualunque stanza ci sia sopra
+  rooms = false;
   put('botola', -1.8, F, -2.2, 0, { variant: 'chiusa' });
   // la botola chiusa regge: un'asse sopra il buco
   ctx.phys.box(-1.8, F - 0.05, -2.2, 0.42, 0.05, 0.42);
+  rooms = true;
   put('lampadario', -1.6, CEIL, -3.0);
   spot(-0.3, F + 0.77, -3.4, 'surface', 'cucina');
   spot(-3.0, F + 0.02, -1.5, 'floor', 'cucina');
@@ -230,13 +247,16 @@ export function buildVilla(
   // accanto alla mamma, l'armadio contro il muro del corridoio, il comodino del papà
   put('letto', -1.6, F, 3.6, Math.PI / 2);
   cribs.push({ ...at(-3.25, F, 3.7, 0), opts: {} });
-  stampAsset(solidOnly, 'culla', -3.25, F, 3.7, 0);
+  stampAsset(solidOnly, 'culla', -3.25, F, rz(-3.25, 3.7), 0);
+  // la casa ricca: il tappeto appeso al muro di mezzo, sopra la cassaforte
+  if (plan.wealth > 0) put('tappeto-parete', 0.48, F, 2.9, Math.PI);
   put('armadio', -2.55, F, 1.12, -Math.PI / 2, { ...wood, stretch: [1, 1, 0.8] });
   drawer('comodino', 0.12, 4.35, Math.PI / 2, wood);
   put('lampadario', -1.6, CEIL, 2.7);
   spot(-1.2, F + 0.02, 2.0, 'floor', 'camera');
   spot(0.12, F + 0.86, 4.35, 'surface', 'camera');
   spot(-0.2, F + 0.02, 2.9, 'floor', 'camera');
+  rooms = false;
   // ---- la cantina: lo scaffale delle conserve, una damigiana vuota (le piene sono bottino); la stanza delle cose
   // di casa grosse è «officina» (in shared/items.ts lì vanno vino, salame e conserve)
   put('scaffale-cantina', -0.6, VILLA.cellar, -2.8, Math.PI);
@@ -275,7 +295,8 @@ export function buildVilla(
     out.phys.box((x0 + x1) / 2, -0.25, (z0 + z1) / 2, (x1 - x0) / 2, 0.25, (z1 - z0) / 2);
   }
 
-  // ---- per gli abitanti, la milizia e le trappole
+  // ---- per gli abitanti, la milizia e le trappole (le stanze secondo la pianta; il cane e la festa sono fuori)
+  rooms = true;
   const route = [
     [3.2, 0],
     [1.85, 0],
@@ -296,7 +317,7 @@ export function buildVilla(
     [-0.8, -2.2],
     [-0.55, -1.4],
     [-0.55, 0],
-  ].map(([x, z]) => W(x!, F, z!));
+  ].map(([x, z]) => W(x!, F, rz(x!, z!)));
   const path: THREE.Vector3[] = [];
   for (let i = 1; i < route.length; i++) {
     const a = route[i - 1]!,
@@ -313,9 +334,10 @@ export function buildVilla(
   // l'armadio della camera (contro il muro del corridoio, le ante verso +z): gli occhi alle ante, si esce mezzo
   // metro davanti
   const hide = {
-    eye: W(-2.55, F + 1.45, 1.12 + 0.36),
-    out: W(-2.55, F, 1.12 + 0.75),
-    yaw: turn + Math.PI,
+    eye: W(-2.55, F + 1.45, rz(-2.55, 1.12 + 0.36)),
+    out: W(-2.55, F, rz(-2.55, 1.12 + 0.75)),
+    // si guarda fuori dalle ante: verso +z, o verso −z se la camera è specchiata
+    yaw: turn + (flips(-2.55) ? 0 : Math.PI),
   };
   const corners = [
     [-3.7, -4.7],
@@ -401,7 +423,8 @@ export function buildVilla(
     furniture: [],
     roomAt(x, z) {
       const [lx, lz] = villaLocal(b, x, z);
-      return roomIndex(lx, lz);
+      // le stanze dove sono davvero: rooms è acceso, flips guarda la pianta
+      return roomIndex(lx, rz(lx, lz));
     },
   });
   const [c0x, c1x, c0z, c1z] = VILLA.cellarRect;
@@ -417,7 +440,7 @@ export function buildVilla(
     hatch: W(-1.8, F, -2.2),
     hatchUp: W(-1.0, F, -1.6),
     hatchDown: W(-1.8, VILLA.cellar, -1.3),
-    tv: W(0.95, F + 0.8, -3.0),
+    tv: W(0.95, F + 0.8, rz(0.95, -3.0)),
     dog: W(-4.6, g(-4.6, 3.6), 3.6),
     dogYaw: turn + Math.PI / 2,
     inCellar: (p) => p.y < 0.2 && p.y > VILLA.cellar - 0.5 && inRect(p, c0x, c1x, c0z, c1z),
