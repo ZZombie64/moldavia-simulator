@@ -435,7 +435,14 @@ I modelli li fa fred (`docs/persone-nuove.md`, «Tre tipi di scala»); poi la sc
 destra del portone; la portinaia guarda dall'angolo del vetro l'ingresso, il portone e il piede della prima rampa (fino
 a 9 m, chinati 3 m). Un giro di 75 secondi: 25 sveglia (testa dritta, si guarda intorno), 50 che sonnecchia (testa
 giù); il giro viene dall'ora della notte, uguale per tutti. Se ti vede sveglia alza la cornetta (lo vedono tutti) e
-dopo 9 secondi la milizia è chiamata, una volta per notte. Mancano: colpirla e stenderla, la radio.
+dopo 9 secondi la milizia è chiamata, una volta per notte. Manca la radio.
+
+**La portinaia si colpisce dal 18 dicembre** (ramo `portinaia-colpita`, Davide) [proposta]: un colpo d'arma (non i
+piombini) la butta giù dalla sedia, morta, ragdoll come gli invitati e gli abitanti (il corpo `portinaia:<palazzo>`,
+deciso dal server, uguale anche per chi arriva dopo; il Forte la può sollevare). A terra non vede e non chiama più; se
+stava facendo il numero, la milizia non arriva (se l'ha già chiamata, resta chiamata). Il vetro della guardiola ferma i
+colpi (il modello di fred lo fa solido): si colpisce dalla porta di legno, sul fianco verso il portone. Ai piombini
+urla e basta.
 
 **La scala crollata nel gioco dal 18 dicembre** (ramo `scala-crollata`) [proposta, i numeri]: al palazzo 18 (`"scala":
 "crollata"` in `pianta.json`, il piano in `COLLAPSED_STAIRS` di `shared/src/items.ts`). È crollata la prima rampa del

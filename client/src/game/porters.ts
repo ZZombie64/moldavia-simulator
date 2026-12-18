@@ -2,12 +2,17 @@ import * as THREE from 'three';
 import { L } from '@game/shared';
 import { assetMesh } from '../assets';
 import type { Stairwell } from '../world/city/building';
+import type { Physics } from '../world/physics';
+import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
+import { SEATED, placed, type ShotTarget } from '../combat/shooting';
 
 // La scala con la portinaia (docs/design.md, «Tipi di scala»): nella guardiola a vetri ai piedi della scala, sveglia
 // tutta la notte a turni. Sonnecchia (la testa giù), si sveglia e guarda le scale; se quando è sveglia vede qualcuno
 // della banda nell'ingresso o sulle prime rampe, alza la cornetta e il server chiama la milizia dopo qualche secondo
 // (room.porter). I turni vengono dall'ora della notte, uguali per tutti; chi vede lo decide il client di chi è visto,
 // come per gli abitanti. Il palazzo con la portinaia è fisso nella pianta (pianta.json, "scala").
+// Si può colpire (ShotHit «porter», corpo «portinaia:<bi>»): giù dalla sedia, ragdoll come gli altri; a terra non vede
+// e non chiama più, e se stava facendo il numero la milizia non arriva (server/room.ts).
 
 /** un giro: sveglia per AWAKE secondi, poi sonnecchia fino a CYCLE [proposta] */
 const CYCLE = 75;
@@ -33,10 +38,13 @@ interface Porter {
   armR: THREE.Object3D | null;
   /** ha alzato la cornetta (per tutti, dal messaggio del server) */
   calling: boolean;
+  /** colpita: il ragdoll al posto del modello seduto */
+  down: Ragdoll | null;
 }
 
 export interface PorterDeps {
   scene: THREE.Scene;
+  phys: Physics;
   wells: Stairwell[];
   /** secondi dall'inizio della notte */
   clock(): number;
@@ -70,8 +78,11 @@ export function createPorters(d: PorterDeps) {
       head: m.tags['testa'] ?? null,
       armR: m.tags['braccio-d'] ?? null,
       calling: false,
+      down: null,
     });
   }
+  /** verso dove guarda, come yaw (il davanti delle persone è −z) */
+  const yawOf = (p: Porter) => Math.atan2(-p.look.x, -p.look.z);
   const awake = (p: Porter, t: number) => p.calling || (t + p.phase) % CYCLE < AWAKE;
   const tmp = new THREE.Vector3();
 
@@ -90,7 +101,8 @@ export function createPorters(d: PorterDeps) {
       const t = d.clock();
       let seen: number | null = null;
       for (const p of list) {
-        p.obj.visible = d.isOpen(p.bi);
+        p.down?.update(1 / 60);
+        p.obj.visible = d.isOpen(p.bi) && !p.down;
         if (!p.obj.visible) continue;
         const up = awake(p, t);
         if (p.head) {
@@ -113,6 +125,43 @@ export function createPorters(d: PorterDeps) {
       }
       return seen;
     },
+    /** chi si può colpire: seduta al banco, o a terra ma ancora viva */
+    targets(dead: (key: string) => boolean): ShotTarget[] {
+      return list.flatMap((p): ShotTarget[] => {
+        if (!d.isOpen(p.bi)) return [];
+        if (p.down)
+          return dead(`portinaia:${p.bi}`)
+            ? []
+            : [{ hit: { who: 'porter', bi: p.bi }, parts: p.down.capsules(), slack: 0.25 }];
+        return [
+          {
+            hit: { who: 'porter', bi: p.bi },
+            parts: placed(SEATED, p.seat.clone().setY(p.seat.y + 0.42), yawOf(p)),
+          },
+        ];
+      });
+    },
+    /** il ragdoll di lei a terra */
+    rag: (bi: number) => list.find((x) => x.bi === bi)?.down ?? null,
+    /** va giù (colpita, o già a terra per chi arriva dopo): al posto del modello seduto, il ragdoll */
+    drop(bi: number, push: (at: THREE.Vector3) => THREE.Vector3 = () => new THREE.Vector3()) {
+      const p = list.find((x) => x.bi === bi);
+      if (!p) return null;
+      if (p.down) return p.down;
+      const feet = p.seat.clone();
+      // il ragdoll è una nonna del quartiere (il modello della portinaia non è a pezzi)
+      p.down = createRagdoll(
+        d.phys,
+        d.scene,
+        feet,
+        yawOf(p),
+        { person: 'nonna' },
+        push(feet.clone()),
+      );
+      p.obj.visible = false;
+      p.calling = false;
+      return p.down;
+    },
     /** il server dice che ha alzato la cornetta: lo vedono tutti */
     calling(bi: number) {
       const p = list.find((x) => x.bi === bi);
@@ -133,7 +182,10 @@ export function createPorters(d: PorterDeps) {
         ),
     },
     dispose() {
-      for (const p of list) p.obj.removeFromParent();
+      for (const p of list) {
+        p.obj.removeFromParent();
+        p.down?.dispose();
+      }
     },
   };
 }
