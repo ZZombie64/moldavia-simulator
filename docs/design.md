@@ -437,6 +437,15 @@ a 9 m, chinati 3 m). Un giro di 75 secondi: 25 sveglia (testa dritta, si guarda 
 giù); il giro viene dall'ora della notte, uguale per tutti. Se ti vede sveglia alza la cornetta (lo vedono tutti) e
 dopo 9 secondi la milizia è chiamata, una volta per notte. Mancano: colpirla e stenderla, la radio.
 
+**La scala crollata nel gioco dal 18 dicembre** (ramo `scala-crollata`) [proposta, i numeri]: al palazzo 18 (`"scala":
+"crollata"` in `pianta.json`, il piano in `COLLAPSED_STAIRS` di `shared/src/items.ts`). È crollata la prima rampa del
+quinto piano (fra il quinto e il sesto): al suo posto il mucchio di macerie coi gradini appesi e il cartello, e al
+piede del mucchio la barricata di rottami, larga quanto il vano. Il Forte la sfonda tenendo premuto E per 12 secondi
+(rumore forte, come una porta blindata; si scrive «ha sfondato una barricata»); da lì resta sfondata per tutti fino
+alla notte dopo. Dal buco si sale sulle macerie solo a mani vuote: con roba in braccio o trascinata il buco resta
+chiuso, e la roba va calata dal balcone. Finché la barricata è in piedi la milizia non sale sopra il quinto piano.
+Sopra la crollata le case ricche sono il 60% (altrove il 20%).
+
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
 La città vera, compressa: i settori sono zone collegate da viali, sbloccate con la progressione. La

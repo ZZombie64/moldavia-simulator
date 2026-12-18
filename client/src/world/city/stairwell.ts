@@ -70,6 +70,12 @@ export function buildStairwellBuilding(
   ex: number,
   /** la chiocciola con l'ascensore al posto delle due rampe (il palazzo 19) */
   spiral = false,
+  /**
+   * la scala crollata (docs/design.md, «Tipi di scala»): il piano da cui parte la rampa crollata. Al posto della
+   * prima rampa il mucchio di macerie coi gradini appesi (rampa-crollata) e il cartello; la barricata al piede del
+   * mucchio la mette la notte (game/barricades.ts), perché si sfonda
+   */
+  collapse?: number,
 ): ApartmentInfo[] {
   const apartments: ApartmentInfo[] = [];
   const H = b.floors * FLOOR_H + 0.4;
@@ -179,11 +185,25 @@ export function buildStairwellBuilding(
     // pianerottolo intermedio verso il fondo
     box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, PALETTE.concrete);
 
+    const broken = k === collapse;
+    if (broken) {
+      // la rampa crollata sale verso -z come la rampa A, il corrimano verso il centro del vano
+      const a = stampAsset(ctx, 'rampa-crollata', X(ex - HALF_W / 2), y, Z(LANDING_Z), Math.PI / 2);
+      if (a.punto_corrimano)
+        stampAsset(
+          ctx,
+          'cartello-pericolo',
+          a.punto_corrimano.x,
+          a.punto_corrimano.y,
+          a.punto_corrimano.z,
+          Math.PI / 2,
+        );
+    }
     // rampa A: sale verso il fondo (lato sinistro); rampa B: torna verso il fronte (lato destro)
     for (let j = 0; j < STEPS; j++) {
       const top = y + RISE * (j + 1);
       const zA = LANDING_Z - RUN * (j + 0.5);
-      box(L, ex, top - 0.3, top, zA - RUN / 2, zA + RUN / 2, PALETTE.concrete, false);
+      if (!broken) box(L, ex, top - 0.3, top, zA - RUN / 2, zA + RUN / 2, PALETTE.concrete, false);
       const topB = y + FLOOR_H / 2 + RISE * (j + 1);
       const zB = 1.2 + RUN * (j + 0.5);
       box(ex, R, topB - 0.3, topB, zB - RUN / 2, zB + RUN / 2, PALETTE.concrete, false);
@@ -191,15 +211,16 @@ export function buildStairwellBuilding(
     // collisioni: rampe lisce sotto i gradini (i gradini da 17 cm farebbero inciampare il controller)
     const cy = Math.cos(RAMP_ANGLE) * 0.05;
     const cz = Math.sin(RAMP_ANGLE) * 0.05;
-    ctx.phys.box(
-      X(ex - HALF_W / 2),
-      y + FLOOR_H / 4 - cy,
-      Z(2.7 - cz),
-      HALF_W / 2,
-      0.05,
-      RAMP_LEN / 2,
-      [RAMP_ANGLE, 0, 0],
-    );
+    if (!broken)
+      ctx.phys.box(
+        X(ex - HALF_W / 2),
+        y + FLOOR_H / 4 - cy,
+        Z(2.7 - cz),
+        HALF_W / 2,
+        0.05,
+        RAMP_LEN / 2,
+        [RAMP_ANGLE, 0, 0],
+      );
     ctx.phys.box(
       X(ex + HALF_W / 2),
       y + (3 * FLOOR_H) / 4 - cy,
@@ -209,17 +230,18 @@ export function buildStairwellBuilding(
       RAMP_LEN / 2,
       [-RAMP_ANGLE, 0, 0],
     );
-    // corrimano fra le due rampe
-    ctx.clay.box(
-      X(ex),
-      y + FLOOR_H / 4 + 0.95,
-      Z(2.7),
-      0.06,
-      0.06,
-      RAMP_LEN,
-      [0.42, 0.13, 0.1],
-      [RAMP_ANGLE, 0, 0],
-    );
+    // corrimano fra le due rampe (quello della rampa crollata sta nel modello, spezzato)
+    if (!broken)
+      ctx.clay.box(
+        X(ex),
+        y + FLOOR_H / 4 + 0.95,
+        Z(2.7),
+        0.06,
+        0.06,
+        RAMP_LEN,
+        [0.42, 0.13, 0.1],
+        [RAMP_ANGLE, 0, 0],
+      );
     ctx.clay.box(
       X(ex),
       y + (3 * FLOOR_H) / 4 + 0.95,
@@ -230,7 +252,8 @@ export function buildStairwellBuilding(
       [0.42, 0.13, 0.1],
       [-RAMP_ANGLE, 0, 0],
     );
-    ctx.phys.box(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
+    // il muretto fra le rampe; dove la rampa è crollata non c'è più, e dal buco della barricata si sale di lato
+    if (!broken) ctx.phys.box(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
   }
   return apartments;
 

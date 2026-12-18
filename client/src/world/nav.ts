@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FLOOR_H } from './context';
+import { BARRICADE_SHIFT } from './city/building';
 import type { City } from './city/city';
 import { DITCH } from './city/plan';
 import { SPIRAL_HALF_W, SPIRAL_IN, SPIRAL_Z, spiralRise } from './city/stairwell';
@@ -13,6 +14,8 @@ interface Node {
   edges: number[];
   /** nodo raggiungibile dall'esterno in linea retta */
   outdoor: boolean;
+  /** il piede della rampa crollata del palazzo con questo numero: si passa solo a barricata sfondata */
+  gate?: number;
 }
 
 export function createNav(city: City, phys: Physics) {
@@ -26,6 +29,8 @@ export function createNav(city: City, phys: Physics) {
     nodes[b]!.edges.push(a);
   };
 
+  /** palazzi con la barricata della scala crollata sfondata */
+  const openGates = new Set<number>();
   for (const s of city.stairwells) {
     const Z = (v: number) => s.z + v;
     const out = add(s.x, 0, Z(s.fz + 1.8), true);
@@ -81,7 +86,11 @@ export function createNav(city: City, phys: Physics) {
         if (apt.loop) link(prev, first);
       }
       if (k === s.floors - 1 || s.spiral) continue;
-      const a = add(s.x - 0.7, y, Z(4.0));
+      // la scala crollata: si passa dal buco in mezzo alla barricata, e finché è in piedi la milizia non sale
+      // (docs/design.md, «Tipi di scala»)
+      const gate = s.collapse?.floor === k;
+      const a = add(s.x - (gate ? BARRICADE_SHIFT : 0.7), y, Z(4.0));
+      if (gate) nodes[a]!.gate = s.bi;
       const hA = add(s.x - 0.7, y + FLOOR_H / 2, Z(0.6));
       const hB = add(s.x + 0.7, y + FLOOR_H / 2, Z(0.6));
       const b = add(s.x + 0.7, y + FLOOR_H, Z(4.4));
@@ -403,6 +412,11 @@ export function createNav(city: City, phys: Physics) {
   };
 
   return {
+    /** la barricata della scala crollata del palazzo bi è sfondata (o di nuovo in piedi, la notte dopo) */
+    setGate(bi: number, open: boolean) {
+      if (open) openGates.add(bi);
+      else openGates.delete(bi);
+    },
     outdoor,
     /** quota del terreno all'aperto */
     heightAt: city.heightAt,
@@ -451,7 +465,11 @@ export function createNav(city: City, phys: Physics) {
           for (const [v, w] of startLinks) if (v >= 0) relax(v, w);
         } else {
           const n = nodes[u]!;
-          for (const v of n.edges) relax(v, n.p.distanceTo(nodes[v]!.p));
+          for (const v of n.edges) {
+            const g = nodes[v]!.gate;
+            if (g !== undefined && !openGates.has(g)) continue;
+            relax(v, n.p.distanceTo(nodes[v]!.p));
+          }
           if (n.outdoor)
             for (const v of outdoorIds) if (v !== u) relax(v, n.p.distanceTo(nodes[v]!.p) * 1.3);
           const e = endLinks.get(u);

@@ -124,6 +124,7 @@ import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
+import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
 import { createPorters } from './porters';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
@@ -480,6 +481,10 @@ export function createNight(d: NightDeps) {
         blocked: sightBlocked,
         isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
       });
+  /** le barricate delle scale crollate (game/barricades.ts): sfondate o no, per tutti uguale dal server */
+  const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
+  barricades.sync(net.world.barricades);
+  for (const b of barricades.list) d.nav.setGate(b.bi, b.down);
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
   let strangeT = 0;
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
@@ -1215,6 +1220,28 @@ export function createNight(d: NightDeps) {
         sfx.shout(msg.pos);
         const dist = Math.hypot(msg.pos[0] - player.feet.x, msg.pos[2] - player.feet.z);
         if (dist < 45) toast(pickLine(SHOUTS));
+        break;
+      }
+      case 'barricade': {
+        // la barricata della scala crollata viene giù: la vedono tutti sfondata, e la milizia ora sale
+        barricades.sync(net.world.barricades);
+        d.nav.setGate(msg.bi, true);
+        const at = barricades.at(msg.bi);
+        if (at) sfx.crash([at.x, at.y + 1, at.z], 1);
+        if (msg.by === net.selfId)
+          toast(
+            L(
+              'La barricata viene giù. Su per le macerie, a mani vuote.',
+              'The barricade comes down. Up the rubble, empty-handed.',
+            ),
+          );
+        else if (at && at.distanceTo(player.feet) < 30)
+          toast(
+            L(
+              'Da qualche parte sulle scale viene giù una barricata.',
+              'Somewhere up the stairs a barricade comes crashing down.',
+            ),
+          );
         break;
       }
       case 'porter': {
@@ -2507,6 +2534,18 @@ export function createNight(d: NightDeps) {
           toast(L('Libero. Ma la gamba fa un male cane.', 'Free. But your leg hurts like hell.'));
         },
       };
+    // la barricata della scala crollata: la sfonda solo il Forte, a mani vuote
+    const bar =
+      role === 'forte' && !grab.held && !lift.held ? barricades.facing(player.feet) : null;
+    if (bar !== null)
+      return {
+        key: `barricata:${bar}`,
+        time: () => BARRICADE_TIME,
+        noise: BARRICADE_NOISE,
+        why: 'barricata',
+        sound: () => sfx.thud([player.feet.x, player.feet.y + 1, player.feet.z], 0.8),
+        done: () => net.send({ t: 'barricade', bi: bar }),
+      };
     const f = focus;
     if (f?.type === 'door' && sealed[f.apt.id]) return null;
     if (f?.type === 'door')
@@ -2663,6 +2702,10 @@ export function createNight(d: NightDeps) {
             `E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`,
             `E get out · F window${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B cigarette`,
           );
+    const bp = isDay
+      ? ''
+      : barricades.prompt(player.feet, role === 'forte', !!grab.held || !!lift.held);
+    if (bp) return bp;
     if (!focus) return '';
     switch (focus.type) {
       case 'trunk':
@@ -3098,6 +3141,8 @@ export function createNight(d: NightDeps) {
           if (inv.spill(1.4)) toast(L('E ti è caduta della roba.', 'And you dropped some stuff.'));
           makeNoise(6, 'cane');
         }
+        // le macerie della scala crollata non si scavalcano con le mani piene
+        barricades.update(!!grab.held || !!lift.held);
         // la portinaia sveglia che mi vede dal vetro
         if (porters) {
           const bi = porters.update(player.feet, player.crouching, !!down || !!hideout || arrested);
@@ -3376,6 +3421,7 @@ export function createNight(d: NightDeps) {
       villas,
       party,
       porters,
+      barricades,
       lift,
       shotTargets,
       gunfx,
@@ -3555,6 +3601,7 @@ export function createNight(d: NightDeps) {
     residents.dispose();
     party?.dispose();
     porters?.dispose();
+    barricades.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');

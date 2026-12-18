@@ -120,6 +120,7 @@ import {
   type WorldState,
   L,
   T,
+  COLLAPSED_STAIRS,
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { Market } from './market.js';
@@ -1436,6 +1437,16 @@ export class Room {
     this.porters.set(bi, { at: Date.now() + PORTER_PHONE_MS, pos: c.state.pos, by: userId });
     this.lastNoise = c.state.pos;
     this.broadcast({ t: 'porter', bi, by: userId });
+  }
+
+  /** la barricata della scala crollata: la sfonda solo il Forte, una volta per notte */
+  barricade(userId: string, bi: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || c.state.role !== 'forte') return;
+    if (COLLAPSED_STAIRS[bi] === undefined || this.world.barricades?.includes(bi)) return;
+    (this.world.barricades ??= []).push(bi);
+    this.lastNoise = c.state.pos;
+    this.broadcast({ t: 'barricade', bi, by: userId });
   }
 
   partyCaos(userId: string, at: Vec3) {

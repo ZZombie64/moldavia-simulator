@@ -309,9 +309,9 @@ materasso, cassetta, tappeti).
 | Edicola (aperta, chiusa), Blender                                                    | `edicola`                                              | 🆕 Blender, in città            |
 | Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                    | 🆕 Blender, in città            |
 | Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                             | 🆕 Blender, in città            |
-| Scala crollata: rampa spaccata coi ferri e le macerie, Blender                       | `rampa-crollata`                                       | 🆕 Blender, da montare          |
-| Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                    | 🆕 Blender, da montare          |
-| Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                    | 🆕 Blender, da montare          |
+| Scala crollata: rampa spaccata coi ferri e le macerie, Blender                       | `rampa-crollata`                                       | ✅ palazzo 18                   |
+| Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                    | ✅ palazzo 18                   |
+| Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                    | ✅ palazzo 18                   |
 | Palazzo 19: scala a chiocciola (un piano), Blender                                   | `scala-chiocciola`                                     | 🆕 Blender, nel palazzo 19      |
 | Palazzo 19: vano dell’ascensore con la rete, Blender                                 | `ascensore-vano`                                       | 🆕 Blender, nel palazzo 19      |
 | Palazzo 19: porte del piano a battente, tasto di chiamata, Blender                   | `ascensore-porta`                                      | 🆕 Blender, nel palazzo 19      |
