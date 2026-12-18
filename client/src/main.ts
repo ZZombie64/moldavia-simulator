@@ -149,8 +149,9 @@ async function main() {
   let boardTips: ReturnType<typeof tipsFor> = [];
 
   // la lavagna del garage con la mappa del quartiere
-  const hangMap = () => {
-    const m = createMapModel(city, 1.36, { overlay: false });
+  const hangMap = (seed?: number) => {
+    // col seme le villette aperte quella notte sono arancioni
+    const m = createMapModel(city, 1.36, { overlay: false, seed });
     m.group.position.copy(city.boardCenter);
     m.group.rotation.y = Math.PI / 2;
     scene.add(m.group);
@@ -166,7 +167,7 @@ async function main() {
     cribs.syncOpen();
     scene.remove(boardMap.group);
     boardMap.dispose();
-    boardMap = hangMap();
+    boardMap = hangMap(seed);
   }
   const comingSeed = (lobby: LobbyState) => gangSeed(CITY_SEED, lobby.gang);
 

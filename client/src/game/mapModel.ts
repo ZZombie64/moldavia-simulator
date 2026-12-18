@@ -9,13 +9,14 @@ import {
   CLOTHES_SHOP,
   isVilla,
   villaAway,
+  villaId,
 } from '@game/shared';
 import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
 import type { City } from '../world/city/city';
 import type { ApartmentInfo } from '../world/apartments/apartment';
-import { BUILDINGS, buildingNumber, doorNumber } from '../world/city/plan';
+import { BUILDINGS, buildingNumber, doorNumber, DITCH, PATHS, PLACES } from '../world/city/plan';
 
 // La mappa del quartiere disegnata a mano: la stessa pianta sta sulla lavagna del garage e sulla
 // mappa di carta che si tira fuori con M. Pianta fissa (viali, palazzi, garage) e segni che
@@ -23,6 +24,8 @@ import { BUILDINGS, buildingNumber, doorNumber } from '../world/city/plan';
 // I palazzi hanno lo stesso numero che portano scritto sui muri; le soffiate una lettera, spiegata
 // nell'elenco accanto. Piano locale XY: x = est, y = nord (−z del mondo); la mappa è larga `size`.
 
+/** quanto è chiara la carta sulla lavagna (il materiale senza luci la scurisce fino a metà: 1 = piena) */
+const CHALK = 0.8;
 const PAPER: RGB = [0.93, 0.89, 0.76];
 const YARD: RGB = [0.8, 0.85, 0.7];
 const ROAD: RGB = [0.97, 0.95, 0.88];
@@ -37,6 +40,19 @@ const BLUE: RGB = [0.1, 0.25, 0.85];
 const CAR: RGB = [0.55, 0.2, 0.65];
 /** il negozio di vestiti */
 const CLOTHES: RGB = [0.92, 0.35, 0.62];
+/** i posti (PLACES in plan.ts), ognuno col suo colore */
+const PLACE: Record<string, RGB> = {
+  piazza: [0.88, 0.84, 0.72],
+  cortile: [0.72, 0.8, 0.6],
+  alberi: [0.6, 0.72, 0.48],
+  campo: [0.66, 0.82, 0.52],
+  cantiere: [0.74, 0.62, 0.46],
+};
+const TREE: RGB = [0.32, 0.48, 0.28];
+const WATER: RGB = [0.42, 0.62, 0.86];
+const PATH: RGB = [0.72, 0.62, 0.46];
+const FENCE: RGB = [0.5, 0.36, 0.22];
+const GARDEN: RGB = [0.62, 0.76, 0.5];
 
 export interface MapMarks {
   self?: { x: number; z: number; yaw: number };
@@ -155,21 +171,39 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
   );
 }
 
-export function createMapModel(city: City, size: number, opts: { overlay: boolean }) {
+/**
+ * `seed`: il seme della notte (in corso, o di giorno quella in arrivo): con quello le villette aperte stanotte sono
+ * arancioni come i palazzi aperti. Senza, grigie
+ */
+export function createMapModel(
+  city: City,
+  size: number,
+  opts: { overlay: boolean; seed?: number },
+) {
   const { plan } = city;
   const k = size / (plan.half * 2);
   const P = (x: number, z: number) => [x * k, -z * k] as const;
   const group = new THREE.Group();
   const depth = opts.overlay ? 0 : 0.003;
 
-  const mat = clayMaterial({ vertexColors: true, amp: 0.0015, freq: 30, unlit: opts.overlay });
+  // senza luci anche sulla lavagna: sotto la lampada del garage i colori chiari (prato, strade, carta) diventavano
+  // tutti bianchi. Lì un po' in penombra (CHALK), in mano sempre piena
+  const mat = clayMaterial({
+    vertexColors: true,
+    amp: opts.overlay ? 0.0015 : 0,
+    freq: 30,
+    unlit: true,
+  });
+  if (!opts.overlay) mat.uniforms.uNight = { value: CHALK };
   if (opts.overlay) {
     // in mano: sempre leggibile e sopra tutto, niente oscuramento di giorno
     mat.depthTest = false;
     mat.depthWrite = false;
     mat.uniforms.uNight = { value: 1 };
   }
-  const batch = new StaticBatch(1e6);
+  // un pezzo solo: con riquadri da 1e6 la carta si divideva in due a x = 0 (metà sinistra sopra la destra, a
+  // prescindere dagli strati) e i palazzi a cavallo perdevano mezzi numeri e bordi
+  const batch = new StaticBatch(Infinity);
   /** rettangolo piatto sulla carta; `lay` = strato (un filo più sopra per ogni strato) */
   const rect = (x: number, z: number, w: number, d: number, c: RGB, lay: number, rot = 0) => {
     const [u, v] = P(x, z);
@@ -186,6 +220,43 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   batch.box(0, 0, depth, pw, pw, depth || 0.001, PAPER);
   const full = plan.half * 2;
   rect(0, 0, full, full, YARD, 2);
+  // i posti: piazze, cortili, frutteto e orti (coi puntini degli alberi), il campo della scuola, il cantiere
+  for (const p of PLACES) {
+    rect(p.x, p.z, p.w, p.d, PLACE[p.kind] ?? YARD, 2.3);
+    if (p.kind === 'alberi')
+      for (let x = p.x - p.w / 2 + 4; x < p.x + p.w / 2 - 2; x += 8)
+        for (let z = p.z - p.d / 2 + 3.5; z < p.z + p.d / 2 - 2; z += 7)
+          rect(x, z, 3.5, 3.5, TREE, 2.6);
+    if (p.kind === 'campo') {
+      // le righe bianche del campo
+      rect(p.x, p.z, p.w - 6, 1.2, ROAD, 2.6);
+      rect(p.x, p.z, 1.2, p.d - 6, ROAD, 2.6);
+    }
+    if (p.kind === 'cantiere')
+      for (let x = p.x - p.w / 2 + 5; x < p.x + p.w / 2; x += 9)
+        rect(x, p.z, 2, p.d - 6, EDGE, 2.6, 0.6);
+  }
+  // il fosso e le scorciatoie a piedi
+  const strip = (pts: { x: number; z: number }[], w: number, c: RGB, lay: number, dash = 0) => {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!,
+        b = pts[i]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const rot = Math.atan2(a.z - b.z, b.x - a.x);
+      if (!dash) {
+        rect((a.x + b.x) / 2, (a.z + b.z) / 2, len + w, w, c, lay, rot);
+        continue;
+      }
+      for (let t = 0; t < len; t += dash * 2) {
+        const m = Math.min(dash, len - t);
+        const c0 = (t + m / 2) / len;
+        rect(a.x + (b.x - a.x) * c0, a.z + (b.z - a.z) * c0, m, w, c, lay, rot);
+      }
+    }
+  };
+  const pts = (l: { p: readonly (readonly [number, number])[] }) => l.p.map(([x, z]) => ({ x, z }));
+  strip(pts(DITCH), 9, WATER, 2.8);
+  for (const p of PATHS) strip(pts(p), 2.2, PATH, 2.8, 4);
   // strade un po' più larghe del vero: si devono leggere a colpo d'occhio
   const roads = (extra: number, c: RGB, lay: number) =>
     plan.roads.lines.forEach(({ p }, i) => {
@@ -202,11 +273,31 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   roads(7, EDGE, 3);
   roads(4, ROAD, 4);
   // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
+  /** aperto stanotte: i palazzi con la scala aperta, le villette aperte (openVillas) */
+  const isOpen = (b: (typeof plan.buildings)[number]) =>
+    b.small === 'casetta'
+      ? opts.seed !== undefined && !villaAway(opts.seed, villaId(b.bi))
+      : !!b.open;
   for (const b of plan.buildings) {
     // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
     const turn = (-b.yaw * Math.PI) / 180;
-    if (!b.garage && b.small !== 'casetta') rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
-    const fill = b.open ? OPEN : b.small === 'negozio' ? SHOP : b.garage || b.small ? SHED : BLOCK;
+    if (b.small === 'casetta') {
+      // la villetta: il giardino con lo steccato (16 × 16 attorno alla casa) e la casa col bordo, un po' più
+      // grande del vero, se no sulla carta è un puntino
+      rect(b.x, b.z, 18, 18, FENCE, 4.4, turn);
+      rect(b.x, b.z, 16, 16, GARDEN, 4.6, turn);
+      rect(b.x, b.z, b.w + 5, b.d + 5, INK, 5, turn);
+      rect(b.x, b.z, b.w + 2, b.d + 2, isOpen(b) ? OPEN : SHED, 6, turn);
+      continue;
+    }
+    if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
+    const fill = isOpen(b)
+      ? OPEN
+      : b.small === 'negozio'
+        ? SHOP
+        : b.garage || b.small
+          ? SHED
+          : BLOCK;
     rect(b.x, b.z, b.w, b.d, fill, 6, turn);
   }
   const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
@@ -218,7 +309,8 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
     const h = opts.overlay ? 15 : 20;
     const w = digitsWidth(b.num) * h + 7;
     rect(b.x, b.z, w + 2.5, h + 8.5, INK, 8);
-    rect(b.x, b.z, w, h + 6, PAPER, 9);
+    // il cartellino ha il colore di chi si apre: il numero copre quasi tutto il palazzo
+    rect(b.x, b.z, w, h + 6, isOpen(b) ? OPEN : PAPER, 9);
     text(b.x, b.z, b.num, h, INK, 10);
   }
   // la base: una casetta rossa davanti alla porta del garage
@@ -242,12 +334,12 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   group.add(paper);
 
   // segni che si muovono: un mazzo di piccoli pezzi riusati
-  const markMat = clayMaterial({ color: [1, 1, 1], amp: 0.001, freq: 30, unlit: opts.overlay });
+  const markMat = clayMaterial({ color: [1, 1, 1], amp: 0.001, freq: 30, unlit: true });
   if (opts.overlay) {
     markMat.depthTest = false;
     markMat.depthWrite = false;
     markMat.uniforms.uNight = { value: 1 };
-  }
+  } else markMat.uniforms.uNight = { value: CHALK };
   const markGeo = new THREE.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2);
   const arrowGeo = new THREE.ConeGeometry(1, 2.2, 3).rotateZ(0);
   const MAX = 40;
@@ -255,17 +347,14 @@ export function createMapModel(city: City, size: number, opts: { overlay: boolea
   marks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
   const arrow = new THREE.Mesh(
     arrowGeo,
-    clayMaterial({ color: RED, amp: 0, freq: 1, unlit: opts.overlay }),
+    clayMaterial({ color: RED, amp: 0, freq: 1, unlit: true }),
   );
   if (opts.overlay) {
     (arrow.material as THREE.ShaderMaterial).depthTest = false;
     (arrow.material as THREE.ShaderMaterial).uniforms.uNight = { value: 1 };
   }
   // il bordo scuro della freccia, che si vede anche sopra il rosso della base
-  const rim = new THREE.Mesh(
-    arrowGeo,
-    clayMaterial({ color: INK, amp: 0, freq: 1, unlit: opts.overlay }),
-  );
+  const rim = new THREE.Mesh(arrowGeo, clayMaterial({ color: INK, amp: 0, freq: 1, unlit: true }));
   if (opts.overlay) {
     (rim.material as THREE.ShaderMaterial).depthTest = false;
     (rim.material as THREE.ShaderMaterial).uniforms.uNight = { value: 1 };
