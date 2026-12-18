@@ -108,6 +108,11 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       alla catena;
     - **il modello vecchio**, quello dei cani degli appartamenti (`assetMesh('cane', …)`), non `cane-cortile`.
       Prova da dentro e da fuori, e con due schede: il cane dev'essere nello stesso posto e nello stesso stato per tutti.
+    - **Fatto il 18 dicembre** (ramo `villette-cane`): era già così dalla PR 163, che forse non era ancora online quando
+      Phil ha provato (prima c'erano proprio un cane della trappola in casa e un `cane-cortile` immortale fuori). Provato
+      di nuovo nel gioco: i sei cani delle villette sono tutti in cortile (x < −4, fra la cuccia e il capanno), col
+      modello `cane`; un colpo di pistola lo stende morto e fa da ragdoll fuori dal muro; nella seconda scheda il cane
+      morto è nello stesso punto (10 cm) e quelli vivi girano alla catena con lo stesso orologio.
 
 23. **Villette: la roba grossa della cantina non esce, e sono tutte uguali** [Phil, 17 dicembre] (ramo
     `villette-varie`).
