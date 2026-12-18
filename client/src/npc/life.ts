@@ -327,6 +327,45 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       last: new THREE.Vector3(),
     };
   });
+  /**
+   * un randagio non passa attraverso pali, lampioni e panchine che ha sul suo giro: lo si mette fuori, di lato.
+   * Solo roba ferma (uguale per tutti), così ognuno lo vede nello stesso posto
+   */
+  const dogBox = new phys.RAPIER.Cuboid(0.35, 0.2, 0.35);
+  const NO_TURN = { x: 0, y: 0, z: 0, w: 1 };
+  const STILL_ONLY =
+    phys.RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC |
+    phys.RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC |
+    phys.RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
+  const dodge = (at: THREE.Vector3) => {
+    // sopra il marciapiede: il terreno e i cordoli non contano
+    at.y = city.heightAt(at.x, at.z) + 0.55;
+    phys.world.intersectionsWithShape(
+      at,
+      NO_TURN,
+      dogBox,
+      (c) => {
+        // il punto più vicino all'altezza della cosa: da sopra una panchina sarebbe giù dritto, senza un lato
+        probe.set(at.x, c.translation().y, at.z);
+        const p = c.projectPoint(probe, false);
+        if (!p) return true;
+        let dx = at.x - p.point.x,
+          dz = at.z - p.point.z;
+        if (p.isInside) ((dx = -dx), (dz = -dz));
+        const d = Math.hypot(dx, dz);
+        if (d > 1e-4) {
+          at.x = p.point.x + (dx / d) * 0.36;
+          at.z = p.point.z + (dz / d) * 0.36;
+        }
+        return true;
+      },
+      STILL_ONLY,
+    );
+    return at;
+  };
+  const dogAt = new THREE.Vector3();
+  const probe = new THREE.Vector3();
+
   const cats = Array.from({ length: 6 }, (_, i) => {
     const o = add(cat(rnd));
     // sul primo cassonetto di ogni fila, o dove li mette la pianta
@@ -643,8 +682,13 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       // cani randagi: girano per i cortili, di notte abbaiano se ti avvicini
       for (const d of dogs) {
         if (d.down) continue;
-        const x = d.c.x + Math.sin(t * d.k1 + d.p) * d.c.rx,
-          z = d.c.z + Math.sin(t * d.k2 + d.p * 2) * d.c.rz;
+        const { x, z } = dodge(
+          dogAt.set(
+            d.c.x + Math.sin(t * d.k1 + d.p) * d.c.rx,
+            0,
+            d.c.z + Math.sin(t * d.k2 + d.p * 2) * d.c.rz,
+          ),
+        );
         const vx = x - d.last.x,
           vz = z - d.last.z;
         if (vx * vx + vz * vz > 1e-6) d.g.rotation.y = Math.atan2(-vx, -vz);
