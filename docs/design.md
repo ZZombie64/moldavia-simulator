@@ -784,8 +784,9 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **Un lago, non un fiume:** fra il quartiere e Navi c'è un **lago** lungo da nord a sud, largo 110 m (da x = 190 a
   300). L'acqua è a −1,2 e il fondo a −2,6: chi ci cade cammina con l'acqua al petto e risale dalle due sponde, che
   scendono piano. Niente nuoto né barche da guidare, per ora.
-- **Il ponte:** il viale continua dritto sul lago (z = −58): quattro campate fisse di cemento con la ringhiera e, dal
-  lato di Navi, il **ponte levatoio di fred** con la garitta e il guardiano. Ci passano a piedi e in macchina. **Per
+- **Il ponte:** il viale continua dritto sul lago (z = −58), largo quanto lui (17 m): a tutte e due le teste il
+  **ponte levatoio di fred** allargato, in mezzo tre campate fisse di cemento con la ringhiera; dal lato di Navi la
+  garitta col guardiano. Ci passano a piedi e in macchina. **Per
   ora è sempre giù:** alzarlo, pagare lo Zio Tolea e l'alba (quello deciso sopra da Phil) sono ancora da fare.
 - **Navi oggi** (`client/src/world/navi/`): la terraferma da x = 300 a 470; il cartello «NAVI» all'arrivo; a nord
   del ponte il **porto** (la banchina di pietra con le bitte, la lancia della guardia, la chiatta, il rimorchiatore, il
