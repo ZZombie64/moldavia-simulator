@@ -50,6 +50,22 @@ export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
 export const MOPED_HOME: { pos: Vec3; yaw: number } = { pos: [-91.6, 0, 31.6], yaw: 0 };
 
 /**
+ * La moto col sidecar di una villetta (docs/design.md, «Le villette», colpo 3): c'è solo certe notti (sidecarVilla in
+ * items.ts). La guida chiunque, la muove il client di chi ci sta sopra (vehicles/sidecar.ts); il server tiene chi
+ * la guida e l'ultima posizione. Senza pos è ancora nel cortile, dove la mette il client.
+ */
+export interface SidecarState {
+  apt: string;
+  pos?: Vec3;
+  /** verso del muso, come rotation.y di three */
+  yaw?: number;
+  speed: number;
+  throttle: number;
+  steer: number;
+  rider: string | null;
+}
+
+/**
  * Il motorino di Fred [deciso da Phil]: lo guida solo chi ha il ruolo Fred, un posto solo. Lo muove il client di
  * chi ci sta sopra (vehicles/moped.ts); il server tiene chi lo guida e l'ultima posizione.
  */
@@ -742,6 +758,10 @@ export type ClientMessage =
   | { t: 'seat'; seat: number | null }
   /** Fred sale sul suo motorino (true) o scende (false) */
   | { t: 'mopedRide'; on: boolean }
+  /** salgo sulla (o scendo dalla) moto col sidecar */
+  | { t: 'sidecarRide'; on: boolean }
+  /** solo da chi la guida: dove sta la moto col sidecar */
+  | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
   /** solo da chi guida il motorino: dove sta e come va */
   | ({ t: 'moped' } & Omit<MopedState, 'rider'>)
   /** solo da chi guida: dove sta la macchina */
@@ -812,6 +832,8 @@ export type ServerMessage =
       alarm: number;
       car: CarState;
       moped: MopedState;
+      /** la moto col sidecar di stanotte (se c'è) */
+      sidecar?: SidecarState | null;
       garage: GarageState;
       /** orologio del server (ms): la vita del quartiere va a tempo per tutti */
       now: number;

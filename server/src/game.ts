@@ -176,6 +176,10 @@ export function handleConnection(ws: GameSocket) {
         return room.rideMoped(self.id, msg.on === true);
       case 'moped':
         return room.driveMoped(self.id, msg);
+      case 'sidecarRide':
+        return room.rideSidecar(self.id, msg.on === true);
+      case 'sidecar':
+        return room.driveSidecar(self.id, msg);
       case 'carCtl':
         return room.carCtl(self.id, msg);
       case 'elevator':

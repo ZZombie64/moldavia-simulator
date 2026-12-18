@@ -28,6 +28,7 @@ import {
   CAR_HOME,
   MOPED_HOME,
   type MopedState,
+  type SidecarState,
   CAR_SEATS,
   RADIO_STATIONS,
   CITY_SEED,
@@ -91,6 +92,7 @@ import {
   RESIDENT_KEY,
   residentRoll,
   shedGuard,
+  sidecarVilla,
   GUARD_AIM_MS,
   residentKeys,
   aptOfKey,
@@ -192,6 +194,8 @@ export class Room {
   };
   /** il motorino di Fred: lo muove chi ci sta sopra, qui solo chi è e l'ultima posizione */
   private moped: MopedState = Room.mopedHome();
+  /** la moto col sidecar di stanotte, se c'è (sidecarVilla) */
+  private sidecar: SidecarState | null = null;
   /** chi è appena caduto dal motorino: per qualche secondo manda ancora dove striscia */
   private mopedSlider: string | null = null;
   private mopedSlideUntil = 0;
@@ -363,6 +367,7 @@ export class Room {
     this.clients.delete(userId);
     this.unseat(userId);
     this.offMoped(userId);
+    this.offSidecar(userId);
     // chi esce lascia cadere ciò che porta dov'era
     for (const [id, s] of Object.entries(this.world.items)) {
       if (s.at === 'held' && s.by === userId)
@@ -556,6 +561,8 @@ export class Room {
     this.nightStart = Date.now();
     this.emptyCar();
     this.world = this.freshWorld();
+    const sc = sidecarVilla(this.world.lootSeed);
+    this.sidecar = sc ? { apt: sc, speed: 0, throttle: 0, steer: 0, rider: null } : null;
     this.stashedBy = [];
     this.lastHolder.clear();
     for (const c of all) {
@@ -1680,6 +1687,7 @@ export class Room {
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
     this.unseat(userId);
     this.offMoped(userId);
+    this.offSidecar(userId);
     this.car.seats[seat] = userId;
     if (this.car.seats.filter(Boolean).length >= CAR_SEATS) this.trophy('pieno', userId);
   }
@@ -1916,6 +1924,42 @@ export class Room {
     });
   }
 
+  /** sulla moto col sidecar: chiunque, di notte, vicino, se non è già su un altro mezzo */
+  rideSidecar(userId: string, on: boolean) {
+    const c = this.clients.get(userId);
+    const s = this.sidecar;
+    if (!c || !s) return;
+    if (!on) return this.offSidecar(userId);
+    if (this.phase !== 'night' || s.rider || c.state.arrested || c.state.down) return;
+    if (this.car.seats.includes(userId) || this.moped.rider === userId) return;
+    if (s.pos && Math.hypot(c.state.pos[0] - s.pos[0], c.state.pos[2] - s.pos[2]) > 3.5) return;
+    s.rider = userId;
+  }
+
+  /** chi la guida manda dove sta la moto col sidecar */
+  driveSidecar(
+    userId: string,
+    m: { pos: Vec3; yaw: number; speed: number; throttle: number; steer: number },
+  ) {
+    const s = this.sidecar;
+    if (!s || s.rider !== userId || !isVec(m.pos)) return;
+    const nums = [m.yaw, m.speed, m.throttle, m.steer];
+    if (!nums.every((n) => typeof n === 'number' && Number.isFinite(n))) return;
+    const clamp = (n: number, a: number) => Math.max(-a, Math.min(a, n));
+    Object.assign(s, {
+      pos: m.pos,
+      yaw: m.yaw,
+      speed: clamp(m.speed, 40),
+      throttle: clamp(m.throttle, 1),
+      steer: clamp(m.steer, 1),
+    });
+  }
+
+  private offSidecar(userId: string) {
+    if (this.sidecar?.rider !== userId) return;
+    Object.assign(this.sidecar, { rider: null, speed: 0, throttle: 0, steer: 0 });
+  }
+
   private offMoped(userId: string) {
     if (this.moped.rider !== userId) return;
     this.moped.rider = null;
@@ -1981,6 +2025,7 @@ export class Room {
     c.state.held = undefined;
     this.unseat(id);
     this.offMoped(id);
+    this.offSidecar(id);
     // la refurtiva cade a terra dove l'hanno preso
     for (const [item, s] of Object.entries(this.world.items))
       if (s.at === 'held' && s.by === id) this.setItem(item, { at: 'world', pos: c.state.pos }, id);
@@ -2078,6 +2123,15 @@ export class Room {
           by: this.names.get(s.by) ?? s.by,
         });
     }
+    // la moto col sidecar guidata fino alla base: si vende come la roba grossa
+    const sc = this.sidecar;
+    if (sc?.pos && !allOut && inBase(sc.pos)) {
+      const seen = (this.gang.market?.motoSidecar ?? 0) + (this.soldTonight.motoSidecar ?? 0);
+      this.world.stashValue += Math.round(ITEMS.motoSidecar.value / (1 + 0.2 * seen));
+      this.soldTonight.motoSidecar = (this.soldTonight.motoSidecar ?? 0) + 1;
+      this.stashedBy.push({ kind: 'motoSidecar', by: this.names.get(sc.rider ?? '') ?? '' });
+    }
+    this.sidecar = null;
     // banda arrestata al completo: la milizia sequestra anche la base
     const earned = allOut ? 0 : Math.round(this.world.stashValue * FENCE_CUT);
     const out = [...this.clients.values()].filter((c) => c.state.arrested);
@@ -2305,6 +2359,7 @@ export class Room {
       alarm: Math.round(this.alarm),
       car: this.car,
       moped: this.moped,
+      sidecar: this.sidecar,
       garage: this.garage.state,
       now,
     });

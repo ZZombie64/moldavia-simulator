@@ -65,6 +65,7 @@ import {
   aptOfKey,
   fullOutfit,
   partyVilla,
+  sidecarVilla,
   rollApartment,
 } from '@game/shared';
 import type { Net } from '../net/net';
@@ -129,6 +130,7 @@ import { createGalleries } from './galleries';
 import { createPorters } from './porters';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
+import { createSidecar } from '../vehicles/sidecar';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
 import { VILLA, type VillaInfo } from '../world/apartments/villa';
@@ -484,6 +486,23 @@ export function createNight(d: NightDeps) {
         blocked: sightBlocked,
         isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
       });
+  /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
+  const sidecar = (() => {
+    const apt = isDay ? null : sidecarVilla(net.world.lootSeed);
+    const v = apt ? city.villas.find((x) => x.apt === apt) : undefined;
+    if (!v) return null;
+    // parcheggiata davanti al portichetto, il muso verso la casa e la coda al cancello: col cancello aperto si esce
+    // in retromarcia (il cortile è stretto per girarla; i corridoi di lato li chiudono il pollaio e il capanno)
+    const sc = createSidecar(
+      d.scene,
+      d.phys,
+      city.heightAt,
+      { pos: v.world(6.85, 0.45), yaw: v.turn + Math.PI },
+      v.apt,
+    );
+    sc.attach(net.selfId, net.send);
+    return sc;
+  })();
   /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
   const guards = isDay
     ? null
@@ -1223,9 +1242,15 @@ export function createNight(d: NightDeps) {
         remotes.apply(
           msg.players.filter(
             (p) =>
-              !p.arrested && !p.hidden && !msg.car.seats.includes(p.id) && msg.moped.rider !== p.id,
+              !p.arrested &&
+              !p.hidden &&
+              !msg.car.seats.includes(p.id) &&
+              msg.moped.rider !== p.id &&
+              msg.sidecar?.rider !== p.id,
           ),
         );
+        if (sidecar && msg.sidecar?.apt === sidecar.apt)
+          sidecar.apply(msg.sidecar, msg.players, msg.now);
         militia.applySnapshot(msg.npcs);
         lift.applySnapshot(msg.players);
         alarm = msg.alarm;
@@ -1981,7 +2006,7 @@ export function createNight(d: NightDeps) {
         holdE = true;
       }
       if (e.code === 'KeyB' && !e.repeat && !hideout && !down) light(smokeLeft <= 0);
-      if (e.code === 'KeyV' && player.riding && !hideout) {
+      if (e.code === 'KeyV' && player.riding && !hideout && !onSidecar) {
         chase = !chase;
         chaseCam.fresh = true;
         // sul motorino il pupazzo da vedere è sul motorino, non in macchina
@@ -2039,6 +2064,7 @@ export function createNight(d: NightDeps) {
     | { type: 'phone' | 'tie' | 'ko' | 'tank'; apt: string; point: THREE.Vector3 }
     | { type: 'car'; point: THREE.Vector3 }
     | { type: 'moped'; point: THREE.Vector3 }
+    | { type: 'sidecar'; point: THREE.Vector3 }
     | { type: 'trunk'; point: THREE.Vector3 }
     /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
     | { type: 'elevator'; floor: number; inCab: boolean; point: THREE.Vector3 }
@@ -2223,6 +2249,44 @@ export function createNight(d: NightDeps) {
     sfx.carDoor();
     toast(L('In sella. Vai, Fred.', 'In the saddle. Go, Fred.'));
   }
+  /** sono sulla moto col sidecar (lo dice il server: sidecar.rider) */
+  let onSidecar = false;
+  let lastSidecarYaw = 0;
+  function startSidecar() {
+    const sc = sidecar;
+    if (!sc) return;
+    onSidecar = true;
+    chase = false;
+    lastSidecarYaw = sc.yaw;
+    player.setRide(() => {
+      const w = sc.seatWorld();
+      const dYaw = wrapAngle(sc.yaw - lastSidecarYaw);
+      lastSidecarYaw = sc.yaw;
+      return { seat: w.seat, eye: w.eye, dYaw, roll: 0 };
+    });
+    const w = sc.seatWorld();
+    player.teleport(w.seat.x, w.seat.y, w.seat.z, sc.yaw - Math.PI / 2, -0.08);
+    view.visible = false;
+    holdE = false;
+    sfx.carDoor();
+    toast(
+      L(
+        'In sella. Il motore fa un baccano del diavolo: sveglia tutta la strada. Portala alla base.',
+        'In the saddle. The engine makes a hell of a racket: it wakes the whole street. Get it to the base.',
+      ),
+    );
+  }
+  function leaveSidecar(thrown = false) {
+    const sc = sidecar;
+    if (!onSidecar || !sc) return;
+    onSidecar = false;
+    const spot = sc.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, sc.collider));
+    player.setRide(null);
+    if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
+    view.visible = true;
+    exitUntil = performance.now() + 1500;
+    net.send({ t: 'sidecarRide', on: false });
+  }
   /** scendo (o sono già stato buttato giù: thrown) */
   function leaveMoped(thrown = false) {
     if (!onMoped) return;
@@ -2288,6 +2352,7 @@ export function createNight(d: NightDeps) {
     if (hideout) return leaveHide();
     if (snared) return;
     if (onMoped) return leaveMoped();
+    if (onSidecar) return leaveSidecar();
     if (player.riding) return exitCar();
     if (lift.hurl()) return refreshCarry();
     // il baule si apre e si chiude a mano, anche con la roba in braccio
@@ -2338,6 +2403,11 @@ export function createNight(d: NightDeps) {
       if (moped.rider) return toast(L('C’è già qualcuno sopra.', 'Someone is already on it.'));
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       return net.send({ t: 'mopedRide', on: true });
+    }
+    if (focus.type === 'sidecar') {
+      if (sidecar?.rider) return toast(L('C’è già qualcuno sopra.', 'Someone is already on it.'));
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      return net.send({ t: 'sidecarRide', on: true });
     }
     if (focus.type === 'car') {
       const seat = car.freeSeat();
@@ -2590,6 +2660,8 @@ export function createNight(d: NightDeps) {
       focus = { type: 'trunk', point: car.trunkPoint() };
     if (!focus && !player.riding && lookingAt(moped.point(), 2.4, 0.7))
       focus = { type: 'moped', point: moped.point() };
+    if (!focus && !player.riding && sidecar && lookingAt(sidecar.point(), 2.6, 0.7))
+      focus = { type: 'sidecar', point: sidecar.point() };
     if (!focus && !player.riding) {
       // la macchina è grossa: basta guardarla da vicino
       const c = car.position;
@@ -2836,6 +2908,11 @@ export function createNight(d: NightDeps) {
     else if (!ridingSince) ridingSince = performance.now();
     // i comandi si leggono appena saliti, poi spariscono: coprivano il quadro (restano in COMANDI)
     if (player.riding && performance.now() - ridingSince > 8000) return '';
+    if (onSidecar)
+      return L(
+        'W gas · S freno (fermo: indietro) · A/D sterzo · E scendi',
+        'W throttle · S brake (stopped: back up) · A/D steer · E get off',
+      );
     if (onMoped)
       return L(
         'W gas · S freno (fermo: indietro) · A/D piega · SPAZIO blocca la ruota dietro · H clacson · V visuale · E scendi',
@@ -2871,6 +2948,10 @@ export function createNight(d: NightDeps) {
         return grab.held
           ? L('CLIC · butta nel baule · E molla', 'CLICK · throw in the boot · E let go')
           : L('E · chiudi il baule', 'E · close the boot');
+      case 'sidecar':
+        return sidecar?.rider
+          ? ''
+          : L('E · sali sulla moto col sidecar', 'E · get on the sidecar motorbike');
       case 'moped':
         if (!isFred()) return L('Il motorino di Fred', 'Fred’s scooter');
         return moped.rider ? '' : L('E · sali sul motorino', 'E · get on the scooter');
@@ -3147,7 +3228,24 @@ export function createNight(d: NightDeps) {
       if (!mine && onMoped) leaveMoped(true);
       moped.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && onMoped;
       moped.preStep(dt, throwOff);
-      if (mySeat < 0 && player.riding && !hideout && !onMoped) {
+      if (sidecar) {
+        const mineS = sidecar.mine;
+        if (
+          mineS &&
+          !onSidecar &&
+          !arrested &&
+          !down &&
+          mySeat < 0 &&
+          !onMoped &&
+          performance.now() > exitUntil
+        )
+          startSidecar();
+        if (!mineS && onSidecar) leaveSidecar(true);
+        sidecar.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && onSidecar;
+        sidecar.preStep(dt);
+        sidecar.update();
+      }
+      if (mySeat < 0 && player.riding && !hideout && !onMoped && !onSidecar) {
         player.setRide(null);
         view.visible = true;
       }
@@ -3417,6 +3515,9 @@ export function createNight(d: NightDeps) {
             'macchina',
           );
         // il due tempi del motorino ronza forte, e il clacson sveglia come quello della macchina
+        // la moto col sidecar: un vecchio motore senza marmitta, si sente da lontano
+        if (onSidecar && sidecar)
+          makeNoise(dt * (0.6 + Math.min(1, Math.abs(sidecar.speed) / 15) * 0.9), 'motorino');
         if (onMoped)
           makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5), 'motorino');
       }
@@ -3604,6 +3705,7 @@ export function createNight(d: NightDeps) {
       porters,
       guards,
       car,
+      sidecar,
       barricades,
       galleries,
       villaGates,
@@ -3789,6 +3891,7 @@ export function createNight(d: NightDeps) {
     barricades.dispose();
     villaGates.dispose();
     guards?.dispose();
+    sidecar?.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');
