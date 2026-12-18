@@ -34,6 +34,7 @@ import {
   CITY_SEED,
   FENCE_CUT,
   LETHAL_FALL,
+  DOG_LETHAL_THROW,
   liftRestMs,
   hasBoost,
   gunLoud,
@@ -167,6 +168,8 @@ export class Room {
   private alarmPeak = 0;
   /** da dove è partito un bambino lanciato dal Forte (per Homerun) */
   private kidFrom = new Map<string, Vec3>();
+  /** da dove è partito un cane lanciato dal Forte: oltre DOG_LETHAL_THROW metri muore */
+  private dogFrom = new Map<string, Vec3>();
   /** l'abitante armato: quando ha cominciato a prendere la mira, e quanti colpi ha già sparato stanotte */
   private aimStart = new Map<string, number>();
   private resShots = new Map<string, number>();
@@ -577,6 +580,7 @@ export class Room {
     this.blames.clear();
     this.guilt.clear();
     this.kidFrom.clear();
+    this.dogFrom.clear();
     this.aimStart.clear();
     this.resShots.clear();
     this.shotUntil = 0;
@@ -1064,6 +1068,9 @@ export class Room {
     const still = kid && c.state.role !== 'forte';
     if (kid && !still && Math.hypot(...vel) > 5) this.kidFrom.set(key, pos);
     else this.kidFrom.delete(key);
+    // un cane lanciato (non posato): da dove parte, per vedere in landed quanto è volato
+    if (/^(cane|randagio):/.test(key) && Math.hypot(...vel) > 5) this.dogFrom.set(key, pos);
+    else this.dogFrom.delete(key);
     const k = still ? 0 : Math.min(1, (kid ? 48 : 24) / Math.max(0.01, Math.hypot(...vel)));
     c.state.lift = undefined;
     this.tiredUntil.set(userId, Date.now() + liftRestMs(gearOf(this.gang, userId)));
@@ -1120,7 +1127,11 @@ export class Room {
     // un compagno non muore: si rialza dove l'ha visto finire chi l'ha lanciato
     if (kind === 'compagno')
       return this.broadcast({ t: 'body', body: key, state: { pos }, by: userId });
-    const lethal = fall > LETHAL_FALL;
+    // un cane lanciato lontano muore anche in piano
+    const from = this.dogFrom.get(key);
+    this.dogFrom.delete(key);
+    const far = !!from && Math.hypot(pos[0] - from[0], pos[2] - from[2]) > DOG_LETHAL_THROW;
+    const lethal = fall > LETHAL_FALL || far;
     if (kind === 'milite') {
       if (lethal) this.broadcast({ t: 'body', body: key, state: { dead: true, pos }, by: userId });
       return;

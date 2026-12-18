@@ -222,6 +222,8 @@ export const LIFT_COOLDOWN_MS = 20000;
 /** Chi viene lanciato dal Forte resta stordito per tanto (ms); solo giù da un balcone, da più di LETHAL_FALL (m), muore */
 export const STUN_MS = 20000;
 export const LETHAL_FALL = 3.2;
+/** un cane (di casa o randagio) lanciato dal Forte che si ferma a più di tanti metri (in piano) da dove è partito muore */
+export const DOG_LETHAL_THROW = 15;
 
 /** Quota del ricettatore: quanto paga rispetto al valore del bottino. */
 export const FENCE_CUT = 0.6;
