@@ -788,6 +788,19 @@ export interface FamilyMember {
 export const apartmentId = (building: number, floor: number, side: number) =>
   `a${building}-${floor}-${side < 0 ? 'L' : 'R'}`;
 
+/**
+ * La scala crollata (docs/design.md, «Tipi di scala»): palazzo (numero interno) → piano da cui parte la rampa
+ * crollata, chiusa dalla barricata. Il palazzo 18 (c12, nove piani): crolla la rampa fra il quinto e il sesto.
+ * Il tipo di scala sta nella pianta del client (`"scala": "crollata"`); il piano sta qui perché serve al bottino.
+ */
+export const COLLAPSED_STAIRS: Readonly<Record<number, number>> = { 31: 4 };
+/** l'appartamento sta sopra la rampa crollata: ci si arriva solo sfondando la barricata o dai balconi */
+export const aboveCollapse = (apt: string) => {
+  const m = /^a(\d+)-(\d+)-/.exec(apt);
+  const f = m ? COLLAPSED_STAIRS[Number(m[1])] : undefined;
+  return f !== undefined && Number(m![2]) > f;
+};
+
 /** L'indice del palazzo scritto nell'id di un appartamento. */
 export const buildingOf = (apt: string) => Number(/^a(\d+)-/.exec(apt)?.[1] ?? -1);
 
@@ -913,7 +926,8 @@ export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
   const r = rnd();
   const lock: LockLevel = r < 0.12 ? 0 : r < 0.75 ? 1 : 2;
   // uno su cinque è "buono": in un palazzo da 10-18 appartamenti ce ne sono 2 o 3, gli altri sono poveri
-  const rich = rnd() < 0.2 + tier * 0.02;
+  // sopra la scala crollata le case ricche sono più della metà: chi ci abita non scende da mesi [proposta]
+  const rich = rnd() < (aboveCollapse(aptId) ? 0.6 : 0.2 + tier * 0.02);
   const count = rich
     ? 3 + Math.floor(rnd() * (MAX_ITEMS - 2)) + (lock === 2 ? 1 : 0)
     : Math.floor(rnd() * 3);

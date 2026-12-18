@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { buildKit, stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
-import { ELEVATOR_BUILDING, apartmentId } from '@game/shared';
+import { COLLAPSED_STAIRS, ELEVATOR_BUILDING, apartmentId } from '@game/shared';
 import type { ApartmentInfo } from '../apartments/apartment';
 import { balconyOf } from '../apartments/apartmentPlans';
 import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
 import { buildingNumber, entrances, faces, type Building } from './plan';
 import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
 import { buildStairwellBuilding, stairHalfW } from './stairwell';
+
+/** di quanto la barricata della scala crollata è spostata verso il muro (verso −x) */
+export const BARRICADE_SHIFT = 0.4;
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
 
 // Un palazzo visto da fuori (facciata, balconi, portoni, tetto); quelli aperti hanno la scala vera.
@@ -24,6 +27,11 @@ export interface Stairwell {
   spiral?: boolean;
   /** la scala con la portinaia: dove siede nella guardiola (guarda verso la scala) e dove sta il telefono */
   porter?: { seat: THREE.Vector3; yaw: number; phone: THREE.Vector3; eye: THREE.Vector3 };
+  /**
+   * la scala crollata: il piano da cui parte la rampa crollata (COLLAPSED_STAIRS), dove sta la barricata (al piede
+   * del mucchio, larga quanto il vano, al centro della base; guarda il pianerottolo)
+   */
+  collapse?: { floor: number; barricade: THREE.Vector3 };
 }
 
 /** padiglione: piramide tronca a quattro falde, lato di base 2, alta 1 */
@@ -176,7 +184,8 @@ export function buildBuilding(
 
   if (b.open !== undefined) {
     const spiral = b.id === ELEVATOR_BUILDING;
-    apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral));
+    const collapse = b.stair === 'crollata' ? COLLAPSED_STAIRS[bi] : undefined;
+    apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral, collapse));
     const well: Stairwell = {
       bi,
       x: b.x + doors[b.open]!,
@@ -204,6 +213,16 @@ export function buildBuilding(
       const eye = new THREE.Vector3(well.x + 0.29, 1.15, b.z + 4.5);
       if (a.sedia && a.telefono)
         well.porter = { seat: a.sedia, yaw: Math.PI, phone: a.telefono, eye };
+    }
+    if (collapse !== undefined) {
+      const y = collapse * FLOOR_H;
+      well.collapse = {
+        floor: collapse,
+        // davanti arriva a 4,5: non tocca le porte delle case (da 4,55). Spostata di 40 cm verso il muro della
+        // rampa crollata (ci entra dentro): il buco viene sopra le macerie, non sotto l'altra rampa che ti batte in
+        // testa; i 40 cm che restano dall'altra parte li chiude un urto (game/barricades.ts)
+        barricade: new THREE.Vector3(well.x - BARRICADE_SHIFT, y, b.z + 4.1),
+      };
     }
     wells.push(well);
   } else if (b.base) buildBaseBuilding(inner, b);

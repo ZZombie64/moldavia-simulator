@@ -127,6 +127,9 @@ export function connect(session: Session): Promise<Net> {
         case 'partyCaos':
           net.world.partyCaos = msg.by;
           break;
+        case 'barricade':
+          if (!net.world.barricades?.includes(msg.bi)) (net.world.barricades ??= []).push(msg.bi);
+          break;
         case 'item':
           if (msg.state) net.world.items[msg.item] = msg.state;
           else delete net.world.items[msg.item];

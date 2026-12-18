@@ -176,6 +176,7 @@ export const NOISE_CAUSES = [
   'tagliola',
   'cane',
   'ascensore',
+  'barricata',
 ] as const;
 export type NoiseCause = (typeof NOISE_CAUSES)[number];
 export const isNoiseCause = (v: unknown): v is NoiseCause =>
@@ -479,6 +480,8 @@ export interface WorldState {
    * musica tace, gli uomini inseguono e il rumore torna a contare
    */
   partyCaos?: string;
+  /** barricate delle scale crollate già sfondate dal Forte (numero interno del palazzo, COLLAPSED_STAIRS) */
+  barricades?: number[];
   items: Record<string, ItemState>;
   stashValue: number;
   /** abitanti non più nel sonno profondo: 1 si gira nel letto, 2 sveglio (in piedi) */
@@ -677,6 +680,8 @@ export type ClientMessage =
   | { t: 'partyCaos'; at: Vec3 }
   /** la portinaia sveglia del palazzo bi mi ha visto (game/porters.ts) */
   | { t: 'porter'; bi: number }
+  /** il Forte ha finito di sfondare la barricata della scala crollata */
+  | { t: 'barricade'; bi: number }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
@@ -830,6 +835,8 @@ export type ServerMessage =
   | { t: 'call'; pos: Vec3; id: string }
   /** la portinaia del palazzo bi ha visto by: alza la cornetta (la milizia arriva dopo PORTER_PHONE_MS) */
   | { t: 'porter'; bi: number; by: string }
+  /** la barricata della scala crollata del palazzo bi è sfondata, da `by` */
+  | { t: 'barricade'; bi: number; by: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
   /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */

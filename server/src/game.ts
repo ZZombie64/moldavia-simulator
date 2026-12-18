@@ -92,6 +92,8 @@ export function handleConnection(ws: GameSocket) {
         return room.partyCaos(self.id, msg.at);
       case 'porter':
         return room.porter(self.id, msg.bi);
+      case 'barricade':
+        return room.barricade(self.id, msg.bi);
       case 'pick':
         return room.pick(self.id, msg.item);
       case 'drop':
