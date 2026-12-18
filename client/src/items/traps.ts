@@ -182,20 +182,127 @@ const DOG_ROAM_REST = [3.5, 5] as const;
 
 /**
  * Dove va il cane quando gira per casa: un punto del giro della pianta (lontano dai mobili) non troppo vicino né
- * troppo lontano dalla cuccia. Se non c'è, resta alla cuccia.
+ * troppo lontano dalla cuccia, e senza muri in mezzo (al più una porta): ci va dritto, e un punto di là dal
+ * muro glielo faceva attraversare. Se non c'è, resta alla cuccia.
  */
 function roamPoint(apt: ApartmentInfo, home: THREE.Vector3) {
   let best: THREE.Vector3 | null = null;
   let bestD = Infinity;
+  const room = apt.roomAt(home.x, home.z);
   for (const p of apt.route) {
     const d = Math.hypot(p.x - home.x, p.z - home.z);
     if (d < 1.2 || d > 3.5) continue;
+    if (room < 0 || !clearWay(apt, home, p)) continue;
     if (Math.abs(d - 2.3) < bestD) {
       bestD = Math.abs(d - 2.3);
       best = new THREE.Vector3(p.x, home.y, p.z);
     }
   }
   return best;
+}
+
+/** dove si passa da una stanza all'altra lungo la strada da a a b (un punto ogni 20 cm: le stanze sono rettangoli) */
+function roomSteps(
+  apt: ApartmentInfo,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  step: (x: number, z: number) => boolean,
+) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.2));
+  let room = apt.roomAt(a.x, a.z);
+  for (let k = 1; k <= n; k++) {
+    const x = a.x + ((b.x - a.x) * k) / n,
+      z = a.z + ((b.z - a.z) * k) / n;
+    const r = apt.roomAt(x, z);
+    if (r < 0 || r === room) continue;
+    if (room >= 0 && !step(x, z)) return false;
+    room = r;
+  }
+  return true;
+}
+/**
+ * i varchi fra le stanze: le porte interne, e dove il giro della casa passa da una stanza all'altra (certe stanze
+ * si aprono su un disimpegno senza porta)
+ */
+const GATES = new WeakMap<ApartmentInfo, THREE.Vector3[]>();
+function gatesOf(apt: ApartmentInfo) {
+  let gates = GATES.get(apt);
+  if (gates) return gates;
+  const list = apt.doors.map((d) => d.pos);
+  const r = apt.route;
+  for (let k = 1; k < r.length; k++)
+    roomSteps(apt, r[k - 1]!, r[k]!, (x, z) => list.push(new THREE.Vector3(x, 0, z)) > 0);
+  GATES.set(apt, (gates = list));
+  return gates;
+}
+/**
+ * si va dritti da a a b senza passare un muro: si cambia stanza solo su un varco, abbastanza in mezzo (le porte sono
+ * larghe 90 cm, e il cane ha la sua larghezza)
+ */
+function clearWay(apt: ApartmentInfo, a: THREE.Vector3, b: THREE.Vector3) {
+  const gates = gatesOf(apt);
+  return roomSteps(apt, a, b, (x, z) => gates.some((g) => Math.hypot(g.x - x, g.z - z) < 0.35));
+}
+
+/** il giro della casa come rete: punti (quelli uguali messi insieme) e chi è legato a chi */
+interface Net {
+  p: THREE.Vector3[];
+  next: number[][];
+}
+const NETS = new WeakMap<ApartmentInfo, Net>();
+function netOf(apt: ApartmentInfo): Net {
+  let net = NETS.get(apt);
+  if (net) return net;
+  net = { p: [], next: [] };
+  const idx = apt.route.map((q) => {
+    let i = net!.p.findIndex((o) => Math.hypot(o.x - q.x, o.z - q.z) < 0.1);
+    if (i < 0) {
+      i = net!.p.push(q) - 1;
+      net!.next.push([]);
+    }
+    return i;
+  });
+  const tie = (i: number, j: number) => {
+    if (i === j || net!.next[i]!.includes(j)) return;
+    net!.next[i]!.push(j);
+    net!.next[j]!.push(i);
+  };
+  for (let k = 1; k < idx.length; k++) tie(idx[k - 1]!, idx[k]!);
+  if (apt.loop && idx.length > 2) tie(idx[idx.length - 1]!, idx[0]!);
+  NETS.set(apt, net);
+  return net;
+}
+
+/**
+ * Dove corre il cane per arrivare a `to`: dritto se non c'è un muro in mezzo, se no lungo il giro della casa (che
+ * passa dalle porte), verso il punto che gli lascia meno strada. Prima tagliava dritto attraverso i muri.
+ */
+function wayTo(apt: ApartmentInfo, from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 {
+  if (clearWay(apt, from, to)) return to;
+  const { p, next } = netOf(apt);
+  const flatD = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+  // quanta strada c'è da ogni punto del giro a `to` (dai punti da cui lo si vede, lungo il giro)
+  const left = p.map((q) => (clearWay(apt, q, to) ? flatD(q, to) : Infinity));
+  const open = p.map((_, i) => i);
+  while (open.length) {
+    open.sort((i, j) => left[i]! - left[j]!);
+    const i = open.shift()!;
+    if (left[i] === Infinity) break;
+    for (const j of next[i]!) {
+      const d = left[i]! + flatD(p[i]!, p[j]!);
+      if (d < left[j]!) left[j] = d;
+    }
+  }
+  let best = -1,
+    bestD = Infinity;
+  p.forEach((q, i) => {
+    const d = flatD(from, q);
+    // quello su cui è già non conta: deve andare al prossimo
+    if (d < 0.2 || left[i] === Infinity || d + left[i]! >= bestD || !clearWay(apt, from, q)) return;
+    best = i;
+    bestD = d + left[i]!;
+  });
+  return best < 0 ? to : p[best]!;
 }
 
 export function createTraps(
@@ -493,10 +600,15 @@ export function createTraps(
             .filter((q) => inApt(t, q))
             .sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0];
           if (tgt) {
-            flat.set(tgt.x - p.x, 0, tgt.z - p.z);
-            const d = flat.length();
-            if (d > 0.65) p.addScaledVector(flat.normalize(), Math.min(d - 0.6, 3.6 * dt));
-            t.obj.rotation.y = Math.atan2(-(tgt.x - p.x), -(tgt.z - p.z)); // il muso è -z
+            // passa dalle porte, non dai muri (nel cortile della villetta, alla catena, va dritto)
+            const goal = t.apt.chain ? tgt : wayTo(t.apt, p, tgt);
+            const last = goal === tgt;
+            const d = Math.hypot(tgt.x - p.x, tgt.z - p.z);
+            flat.set(goal.x - p.x, 0, goal.z - p.z);
+            const step = flat.length();
+            if (!last || d > 0.65)
+              p.addScaledVector(flat.normalize(), Math.min(last ? d - 0.6 : step, 3.6 * dt));
+            t.obj.rotation.y = Math.atan2(-(goal.x - p.x), -(goal.z - p.z)); // il muso è -z
             const b = t.apt.bounds;
             if (t.apt.chain) t.apt.chain.keep(p);
             else {

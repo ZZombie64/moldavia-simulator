@@ -69,7 +69,8 @@ export const FLOCKS: [number, number][] = [
 /** i giri dei cani randagi: centro e quanto si allontanano */
 export const STRAYS: { x: number; z: number; rx: number; rz: number }[] = [
   { x: -62, z: 69, rx: 24, rz: 4 },
-  { x: -112, z: -62, rx: 22, rz: 4 },
+  // fino a 15 m: più in là passava sotto il tavolo con le panche
+  { x: -112, z: -62, rx: 15, rz: 4 },
   { x: 146, z: 140, rx: 16, rz: 8 },
   { x: 47, z: 9.5, rx: 8, rz: 1 },
   { x: -160, z: 45, rx: 4, rz: 20 },
