@@ -61,7 +61,11 @@ export interface Building extends Bldg {
   open?: number;
   /** garage della banda (solo nel palazzo di partenza) */
   base?: BaseSpan;
+  /** il tipo di scala, dalla pianta (docs/design.md, «Tipi di scala»); senza, le due rampe di sempre */
+  stair?: StairKind;
 }
+/** i tre tipi di scala [deciso da Phil]: uno per palazzo, fisso nella pianta */
+export type StairKind = 'portinaia' | 'crollata' | 'ballatoio';
 
 export const PANEL: RGB[] = [
   [0.74, 0.72, 0.66],
@@ -94,6 +98,8 @@ interface Pianta {
     yaw?: number;
     /** dove sta il portone lungo la facciata, dal centro */
     porta?: number;
+    /** che scala ha (docs/design.md, «Tipi di scala»); senza, le due rampe */
+    scala?: StairKind;
     porte?: number;
   }[];
   luoghi: { nome: string; x: number; z: number; w: number; d: number; tipo: PlaceKind }[];
@@ -200,6 +206,7 @@ export const BUILDINGS: readonly Building[] = PIANTA.edifici.map((e, i) => {
   if (e.yaw) b.yaw = e.yaw;
   if (e.nome) b.name = e.nome;
   if (e.porte) b.doors = e.porte;
+  if (e.scala) b.stair = e.scala;
   if (e.tipo === 'box') b.garage = true;
   else if (e.tipo === 'negozio' || e.tipo === 'speciale' || e.tipo === 'casetta') b.small = e.tipo;
   else if (!LOOKS[e.id]) throw new Error(`manca l'aspetto del palazzo ${e.id} (LOOKS)`);

@@ -430,6 +430,13 @@ aperto prende un tipo (fisso, dalla pianta), e il tipo cambia come lo si fa:
 
 I modelli li fa fred (`docs/persone-nuove.md`, «Tre tipi di scala»); poi la scala nel gioco, un tipo per volta.
 
+**La portinaia nel gioco dal 18 dicembre** (ramo `scala-portinaia`) [proposta, i numeri]: al palazzo 10 (`"scala":
+"portinaia"` in `pianta.json`), le notti che è aperto. La guardiola sta sotto la seconda rampa, contro il muro a
+destra del portone; la portinaia guarda dall'angolo del vetro l'ingresso, il portone e il piede della prima rampa (fino
+a 9 m, chinati 3 m). Un giro di 75 secondi: 25 sveglia (testa dritta, si guarda intorno), 50 che sonnecchia (testa
+giù); il giro viene dall'ora della notte, uguale per tutti. Se ti vede sveglia alza la cornetta (lo vedono tutti) e
+dopo 9 secondi la milizia è chiamata, una volta per notte. Mancano: colpirla e stenderla, la radio.
+
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
 La città vera, compressa: i settori sono zone collegate da viali, sbloccate con la progressione. La

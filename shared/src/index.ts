@@ -675,6 +675,8 @@ export type ClientMessage =
   | { t: 'open'; door: string; quiet?: boolean }
   /** alla festa di nozze mi hanno visto fare qualcosa di strano (o vestito male due volte): rissa */
   | { t: 'partyCaos'; at: Vec3 }
+  /** la portinaia sveglia del palazzo bi mi ha visto (game/porters.ts) */
+  | { t: 'porter'; bi: number }
   | { t: 'pick'; item: string }
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
@@ -826,6 +828,8 @@ export type ServerMessage =
   | { t: 'hurl'; body: string; pos: Vec3; vel: Vec3; by: string }
   /** qualcuno ha chiamato la milizia: arriva fra MILITIA_DELAY secondi */
   | { t: 'call'; pos: Vec3; id: string }
+  /** la portinaia del palazzo bi ha visto by: alza la cornetta (la milizia arriva dopo PORTER_PHONE_MS) */
+  | { t: 'porter'; bi: number; by: string }
   /** fuori gioco per stanotte: preso dalla milizia, o saltato su una mina (dead) */
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
   /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */

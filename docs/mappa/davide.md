@@ -155,6 +155,8 @@ cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
       dalla strada, si scappa saltando giù, la roba si cala in strada.
       Turni, sfondare la barricata e chi ti vede: deterministici o decisi dal server, uguali per tutti. Prima del commit
       `npm run piante`.
+    - **Fatta la portinaia il 18 dicembre** (ramo `scala-portinaia`), al palazzo 10: guardiola, turni, chi vede, la
+      chiamata alla milizia (`game/porters.ts`). Non si colpisce ancora. Restano la crollata e il ballatoio.
 19. **Navi: rifare il design, è una città e non navi** [Phil, 17 dicembre] (ramo `navi-design-2`). Il design
     di prima («Navi, la città sull'acqua» in `docs/design.md`) è **bocciato**: «Navi» era solo il **nome** della città,
     non vuol dire che sia fatta di navi. Navi è una cittadina moldava inventata, sulla terraferma, di là dal fiume, con

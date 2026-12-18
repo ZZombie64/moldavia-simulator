@@ -220,6 +220,8 @@ export class Room {
   private chain = new Map<string, number>();
   /** la festa finita in rissa: quando il miliziano invitato si decide a chiamare i colleghi (ms, 0 = no) */
   private partyCall = 0;
+  /** le portinaie che hanno alzato la cornetta stanotte (palazzo → quando arriva la chiamata, 0 = già fatta) */
+  private porters = new Map<number, { at: number; pos: Vec3; by: string }>();
   /** stanotte quanti pezzi per tipo sono già andati al ricettatore */
   private soldTonight: Partial<Record<ItemKind, number>> = {};
   /** quando scade lo stato di ogni abitante sveglio (ms), e cosa faceva prima di alzare le mani */
@@ -282,6 +284,7 @@ export class Room {
     this.wake.clear();
     this.chain.clear();
     this.partyCall = 0;
+    this.porters.clear();
     this.shots.clear();
     this.fakeGun.clear();
     this.naps.clear();
@@ -1422,6 +1425,19 @@ export class Room {
    * Alla festa di nozze qualcuno ha visto un ladro (o uno vestito male per la seconda volta): rissa. L'allarme sale
    * un po' subito (le grida); la milizia la chiama dopo PARTY_CALL_MS il miliziano invitato, che ha bevuto
    */
+  /**
+   * La portinaia sveglia ha visto userId (lo decide il suo client, come gli abitanti che vedono): alza la cornetta, e
+   * dopo PORTER_PHONE_MS la milizia è chiamata. Una volta sola per palazzo a notte
+   */
+  porter(userId: string, bi: number) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || !Number.isInteger(bi)) return;
+    if (this.porters.has(bi)) return;
+    this.porters.set(bi, { at: Date.now() + PORTER_PHONE_MS, pos: c.state.pos, by: userId });
+    this.lastNoise = c.state.pos;
+    this.broadcast({ t: 'porter', bi, by: userId });
+  }
+
   partyCaos(userId: string, at: Vec3) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !isVec(at)) return;
@@ -2167,6 +2183,15 @@ export class Room {
       if (this.world.residents[apt] === 1 && n < WAKE_STIR * 0.5)
         this.setResident(apt, 0, '', this.lastNoise);
     }
+    // la portinaia ha finito di comporre il numero
+    for (const p of this.porters.values()) {
+      if (!p.at || now < p.at) continue;
+      p.at = 0;
+      if (this.calls >= 3) continue;
+      this.lastCall = now;
+      this.broadcast({ t: 'call', pos: p.pos, id: `m${this.calls++}` });
+      if (this.clients.has(p.by)) this.broadcast({ t: 'blame', by: p.by, what: 'milizia' });
+    }
     // il miliziano della festa, finalmente, chiama i colleghi
     if (this.partyCall && now >= this.partyCall) {
       this.partyCall = 0;
@@ -2208,6 +2233,8 @@ const CHAIN_STEP_MS = 1500;
 const PARTY_RAISE = 20;
 /** quanti invitati ci sono alla festa, al massimo (client/src/game/party.ts) */
 const PARTY_GUESTS = 40;
+/** quanto ci mette la portinaia a fare il numero della milizia [proposta] */
+const PORTER_PHONE_MS = 9000;
 const PARTY_CALL_MS = 45000;
 // quanto durano gli stati degli abitanti (ms) [proposta]
 const RES_SEARCH_MS = 20000;
