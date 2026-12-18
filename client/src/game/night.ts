@@ -131,7 +131,7 @@ import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
 import { createParty, dressedForWedding } from './party';
-import type { VillaInfo } from '../world/apartments/villa';
+import { VILLA, type VillaInfo } from '../world/apartments/villa';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -2786,6 +2786,48 @@ export function createNight(d: NightDeps) {
     return '';
   }
 
+  /**
+   * I fari accesi puntati sulle finestre di una villetta (docs/design.md, «Le villette», colpo 3): per un secondo e
+   * mezzo entro 16 m e il padre si sveglia (lo decide il server, room.headlights). Lo controlla chi guida
+   */
+  const litVilla = new Map<string, number>();
+  const litSent = new Set<string>();
+  const LIT_RANGE = 16,
+    LIT_TIME = 1.5,
+    LIT_COS = Math.cos(0.45);
+  function headlightsOnVillas(dt: number) {
+    const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion).setY(0).normalize();
+    const from = car.position.clone();
+    from.y += 1.2;
+    for (const v of city.villas) {
+      if (litSent.has(v.apt) || v.apt === partyApt) continue;
+      // la facciata davanti, con le finestre: basta che un punto sia illuminato e in vista
+      let ok = false;
+      for (const z of [-3, 0, 3]) {
+        const p = v.world(VILLA.dx + 0.3, z);
+        p.y = city.heightAt(p.x, p.z) + VILLA.floor + 1.1;
+        const to = p.clone().sub(from);
+        const dist = to.length();
+        if (dist > LIT_RANGE || to.setY(0).normalize().dot(fwd) < LIT_COS) continue;
+        if (!sightBlocked(from, p)) {
+          ok = true;
+          break;
+        }
+      }
+      const t = Math.max(0, (litVilla.get(v.apt) ?? 0) + (ok ? dt : -dt));
+      litVilla.set(v.apt, t);
+      if (t < LIT_TIME) continue;
+      litSent.add(v.apt);
+      net.send({ t: 'headlights', apt: v.apt });
+      toast(
+        L(
+          'I fari sulle finestre: in casa si accende la luce. Il padre si è svegliato.',
+          'Headlights on the windows: a light goes on inside. The father is awake.',
+        ),
+      );
+    }
+  }
+
   let ridingSince = 0;
   function promptText(): string {
     if (hideout) return L('E · esci dall’armadio', 'E · get out of the wardrobe');
@@ -2802,8 +2844,8 @@ export function createNight(d: NightDeps) {
     if (player.riding)
       return car.seatOf(net.selfId) === 0
         ? L(
-            `${car.auto ? 'W/S e vai: cambia da solo' : 'SHIFT su · Z giù di marcia'} · SPAZIO freno a mano · E scendi<br>T radio · F finestrino · V visuale · B sigaretta`,
-            `${car.auto ? 'W/S and go: it shifts by itself' : 'SHIFT up · Z down a gear'} · SPACE handbrake · E get out<br>T radio · F window · V view · B cigarette`,
+            `${car.auto ? 'W/S e vai: cambia da solo' : 'SHIFT su · Z giù di marcia'} · SPAZIO freno a mano · E scendi<br>T radio · F finestrino · L fari · V visuale · B sigaretta`,
+            `${car.auto ? 'W/S and go: it shifts by itself' : 'SHIFT up · Z down a gear'} · SPACE handbrake · E get out<br>T radio · F window · L headlights · V view · B cigarette`,
           )
         : L(
             `E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`,
@@ -3368,6 +3410,7 @@ export function createNight(d: NightDeps) {
       if (player.riding && !isDay) {
         // il motore si sente; il clacson e le botte svegliano il palazzo
         // il motore si sente: le marmitte rifatte di più (carParts)
+        if (mySeat === 0 && car.lampsOn) headlightsOnVillas(dt);
         if (mySeat === 0)
           makeNoise(
             dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5) * car.stats.noise,
@@ -3560,6 +3603,7 @@ export function createNight(d: NightDeps) {
       party,
       porters,
       guards,
+      car,
       barricades,
       galleries,
       villaGates,

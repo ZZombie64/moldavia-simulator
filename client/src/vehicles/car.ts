@@ -508,6 +508,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let remoteThrottle = 0;
   let remoteSteer = 0;
   let lastHorn = false;
+  /** fari spenti (L, da chi guida), e quelli di chi guida per gli altri */
+  let dark = false;
+  let remoteDark = false;
   const keys = new Set<string>();
   let controls = false;
   let steer = 0;
@@ -624,6 +627,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       honks++;
     }
     if (e.code === 'KeyR' && !e.repeat) unflip();
+    if (e.code === 'KeyL' && !e.repeat) dark = !dark;
     // cambio: Shift o X su, Z giù (Ctrl no: Ctrl+W chiude la scheda)
     if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX'))
       shift(1);
@@ -779,6 +783,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       steer,
       horn: keys.has('KeyH'),
       hand: handPulled,
+      dark: dark || undefined,
       susp: WHEELS.map((_, i) => vc.wheelSuspensionLength(i) ?? REST),
       gear,
       rpm: Math.round(rpm),
@@ -793,6 +798,14 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       return collider;
     },
     light,
+    /** i fari sono accesi (di notte, con qualcuno al volante, non spenti con L) */
+    get lampsOn() {
+      return lamps.visible;
+    },
+    /** chi guida ha spento i fari */
+    get dark() {
+      return dark;
+    },
     get seats() {
       return seats;
     },
@@ -954,6 +967,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         target.t = performance.now();
         remoteThrottle = state.throttle;
         remoteHand = !!state.hand;
+        remoteDark = !!state.dark;
         remoteSteer = state.steer;
         if (state.gear !== undefined && state.gear !== remoteGear) {
           remoteGear = state.gear;
@@ -1294,7 +1308,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         serverNow,
       );
       const night = daylight < 0.55;
-      lamps.visible = night && !!seats[0];
+      lamps.visible = night && !!seats[0] && !(driving ? dark : remoteDark);
       stops.visible = !!seats[0] && (driving ? braking : remoteThrottle < 0);
       if (lamps.visible) {
         light.pos.set(3.5, 0.3, 0).applyQuaternion(r).add(p);

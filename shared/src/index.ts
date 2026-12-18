@@ -84,6 +84,8 @@ export interface CarState {
   horn: boolean;
   /** freno a mano tirato (la leva fra i sedili si alza anche per chi è seduto dietro) */
   hand?: boolean;
+  /** fari spenti da chi guida (L): di notte si va al buio */
+  dark?: boolean;
   /** finestrini dei 4 posti: 0 chiuso, 1 tutto giù (si abbassano con la manovella) */
   windows: number[];
   /** radio: 0 spenta, 1..RADIO_STATIONS la stazione, RADIO_TAPE la cassetta */
@@ -686,6 +688,8 @@ export type ClientMessage =
   | { t: 'barricade'; bi: number }
   /** tagliato il lucchetto del cancello della villetta */
   | { t: 'gate'; apt: string }
+  /** guido coi fari accesi puntati sulle finestre della villetta apt: il padre si sveglia */
+  | { t: 'headlights'; apt: string }
   /** ho svegliato il nonno che dorme nel capanno della villetta apt (game/shedGuards.ts) */
   | { t: 'guard'; apt: string }
   /** il nonno del capanno col fucile mi ha sparato: mi ha preso? (lo dice chi era mirato) */
@@ -750,6 +754,7 @@ export type ClientMessage =
       steer: number;
       horn: boolean;
       hand?: boolean;
+      dark?: boolean;
       susp?: number[];
       gear?: number;
       rpm?: number;

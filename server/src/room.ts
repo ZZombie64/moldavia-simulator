@@ -1463,6 +1463,18 @@ export class Room {
     this.broadcast({ t: 'gate', apt, by: userId });
   }
 
+  /** i fari della macchina in faccia alla villetta: il padre si sveglia (e chiama gli altri). Solo chi guida */
+  headlights(userId: string, apt: string) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || typeof apt !== 'string') return;
+    if (!isVilla(apt) || !APT_ID.test(apt) || this.atParty(apt)) return;
+    if (this.car.seats[0] !== userId || this.car.dark) return;
+    if (!residentRoll(this.world.lootSeed, apt) || this.world.residents[apt] === 2) return;
+    if (['a-terra', 'morto', 'in-braccio', 'legato'].includes(this.world.rmode[apt]?.mode ?? ''))
+      return;
+    this.setResident(apt, 2, userId, this.car.pos);
+  }
+
   /** il nonno di guardia nel capanno: sveglio una volta per notte; col fucile mira a chi l'ha svegliato */
   guard(userId: string, apt: string) {
     const c = this.clients.get(userId);
@@ -1677,7 +1689,17 @@ export class Room {
     userId: string,
     m: Pick<
       CarState,
-      'pos' | 'rot' | 'vel' | 'throttle' | 'steer' | 'horn' | 'hand' | 'susp' | 'gear' | 'rpm'
+      | 'pos'
+      | 'rot'
+      | 'vel'
+      | 'throttle'
+      | 'steer'
+      | 'horn'
+      | 'hand'
+      | 'dark'
+      | 'susp'
+      | 'gear'
+      | 'rpm'
     >,
   ) {
     if (this.car.seats[0] !== userId) return;
@@ -1698,6 +1720,7 @@ export class Room {
       steer: m.steer,
       horn: !!m.horn,
       hand: !!m.hand,
+      dark: m.dark ? true : undefined,
       gear: Number.isInteger(m.gear) && m.gear! >= -1 && m.gear! <= CAR_GEARS ? m.gear : undefined,
       rpm:
         typeof m.rpm === 'number' && Number.isFinite(m.rpm)
