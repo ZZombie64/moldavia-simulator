@@ -497,6 +497,21 @@ l'una, il salame per il cane e i figli piccoli nel lettino (per ora la culla).
   dietro l'icona) e in cantina una o due damigiane di vino (70 lei, a mani piene), il salame di casa (50) e le
   conserve.
 
+**Diverse dentro, e la roba grossa esce** (18 dicembre, ramo `villette-varie`, lavoro 23 di Davide) [proposta]:
+
+- **Quattro piante** (`VILLA_PLANS` in `shared/src/items.ts`), una per casa dal numero del palazzo, così le sei
+  villette vicine non sono uguali: la **solita**; la **ricca** (soggiorno e stanza della stufa scambiati, il tappeto
+  appeso in camera, l'orologio a pendolo, 2 cose in più in casa, un cassetto pieno in più e sempre due nascondigli);
+  la **povera** (cucina e camera scambiate: la botola è in camera, ai piedi del letto dei genitori; niente poltrona,
+  tappeto e lampadario in soggiorno, 2 cose in meno, un solo nascondiglio); la **rovesciata** (tutte e quattro le
+  stanze scambiate). I nascondigli dei soldi si spostano con le loro stanze.
+- **La roba grossa della cantina esce:** con la damigiana in mano si sale e si scende dalla botola (te la porti
+  dietro) e si tira il chiavistello della porta di casa senza mollarla; poi fuori dalla porta fino al baule. Dalla
+  finestrella resta di no: ci si passa solo a mani libere.
+- **Non ancora:** la soffitta abitata, la cucina più grande e la cantina in un altro punto chiedono un'altra casetta
+  di fred (muri, scala per la soffitta, cantina): con i muri di oggi le stanze hanno sempre la stessa misura e la
+  cantina sta sotto la stanza dietro a −z.
+
 Il colpo «pulito». Si entra **dalla finestrella della cantina**, a filo dell'erba sul retro: ci si passa solo
 accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta in cucina.
 

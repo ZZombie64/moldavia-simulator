@@ -7,7 +7,8 @@ import type { VillaInfo } from '../world/apartments/villa';
 // - la finestrella della cantina: ci si passa accucciati e a mani libere (la roba in tasca e nelle borse sì),
 //   strisciando; si entra «in silenzio»: la casa è aperta (la roba si prende) ma la porta resta chiusa
 //   (`shut` sul server) finché qualcuno non tira il chiavistello da dentro;
-// - la botola fra la cantina e la cucina: si scende e si sale con la scala a pioli;
+// - la botola fra la cantina e la casa (in cucina, o in camera secondo la pianta): si scende e si sale con la scala a
+//   pioli, anche con la roba pesante in mano (la damigiana si porta su e fuori dalla porta);
 // - il televisore del nonno, sempre acceso: copre il rumore nel soggiorno;
 // Il cane alla catena in cortile è la trappola «cane» degli appartamenti (items/traps.ts, apt.chain in villa.ts).
 
@@ -70,7 +71,7 @@ export function createVillas(list: VillaInfo[]) {
         case 'giu':
           return L('E · apri la botola e scendi in cantina', 'E · open the hatch, go down');
         case 'su':
-          return L('E · sali in cucina dalla botola', 'E · climb up through the hatch');
+          return L('E · sali in casa dalla botola', 'E · climb up through the hatch');
         case 'chiavistello':
           return L(
             'E · tira il chiavistello e apri la porta',

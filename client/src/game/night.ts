@@ -1937,6 +1937,17 @@ export function createNight(d: NightDeps) {
     if (!to) return;
     const yaw = Math.atan2(-(to.face.x - to.at.x), -(to.face.z - to.at.z));
     player.teleport(to.at.x, to.at.y + 0.05, to.at.z, yaw, 0);
+    // la roba pesante in mano (la damigiana) sale e scende con me, davanti all'altezza del petto
+    if (grab.held && (what === 'su' || what === 'giu')) {
+      const ahead = to.face.clone().sub(to.at).setY(0);
+      if (ahead.lengthSq() > 1e-6) ahead.setLength(0.45);
+      grab.carryTo(
+        to.at
+          .clone()
+          .add(ahead)
+          .setY(to.at.y + 1.0),
+      );
+    }
     d.glitch(0.25);
     // dentro dalla finestrella: la casa è aperta per tutti, ma la porta resta chiusa
     if (what === 'dentro' && !loot.isOpen(v.apt)) net.send({ t: 'open', door: v.apt, quiet: true });
@@ -2162,6 +2173,9 @@ export function createNight(d: NightDeps) {
       sfx.carDoor(feetPos());
       return;
     }
+    // con qualcosa di pesante in mano si sale e si scende dalla botola della villetta e si tira il chiavistello
+    if (grab.held && focus?.type === 'villa' && focus.what !== 'dentro' && focus.what !== 'fuori')
+      return villaAct(focus.villa, focus.what);
     // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
     // aperto ci cade dentro
     if (grab.held && focus?.type !== 'stash') {
