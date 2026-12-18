@@ -481,6 +481,7 @@ export function createNight(d: NightDeps) {
     ? null
     : createPorters({
         scene: d.scene,
+        phys: d.phys,
         wells: city.stairwells,
         clock: () => (performance.now() - nightT0) / 1000,
         blocked: sightBlocked,
@@ -650,6 +651,7 @@ export function createNight(d: NightDeps) {
     send: net.send,
     cribs: d.cribs,
     party,
+    porters,
     residents,
     traps,
     militia,
@@ -1626,6 +1628,7 @@ export function createNight(d: NightDeps) {
       })),
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
     ...(party?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
+    ...(porters?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
     ...d.cribs.targets(bb),
     ...others
       .filter(
@@ -1797,7 +1800,9 @@ export function createNight(d: NightDeps) {
               ? bodyKey('cane', h.apt)
               : h.who === 'guest'
                 ? bodyKey('invitato', h.i)
-                : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+                : h.who === 'porter'
+                  ? bodyKey('portinaia', h.bi)
+                  : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
         lift.shot(key, push, mine);
       }
     }
@@ -1806,7 +1811,9 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'partyCaos', at: from.toArray() as Vec3 });
     if (mine && hits.length && bb) {
       const dog = hits.some((h) => h.who === 'dog' || h.who === 'stray');
-      const person = hits.some((h) => ['resident', 'walker', 'cop', 'guest'].includes(h.who));
+      const person = hits.some((h) =>
+        ['resident', 'walker', 'cop', 'guest', 'porter'].includes(h.who),
+      );
       if (hits.some((h) => h.who === 'lyingKid'))
         toast(
           L(
@@ -3961,6 +3968,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     cop: 'Milizia a terra!',
     stray: 'Un guaito nel buio. Povero randagio.',
     guest: 'Un invitato a terra. La festa è finita.',
+    porter: 'La portinaia giù dalla sedia. La cornetta penzola.',
     tanti: 'Giù tutti. Come birilli.',
   },
   {
@@ -3973,6 +3981,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     cop: 'Officer down!',
     stray: 'A yelp in the dark. Poor stray.',
     guest: 'A guest goes down. The party’s over.',
+    porter: 'The concierge slumps off her chair. The receiver dangles.',
     tanti: 'Everybody down. Like skittles.',
   },
 );

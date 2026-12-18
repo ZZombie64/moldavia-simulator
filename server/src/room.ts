@@ -790,8 +790,14 @@ export class Room {
             ? bodyKey('cane', h.apt)
             : h.who === 'guest'
               ? bodyKey('invitato', h.i)
-              : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+              : h.who === 'porter'
+                ? bodyKey('portinaia', h.bi)
+                : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
       this.authors.set(key, userId);
+      // la portinaia a terra non finisce il numero: la milizia non arriva (se l'ha già chiamata, è già chiamata), e non
+      // richiama più (porter guarda il suo corpo)
+      const dialing = h.who === 'porter' ? this.porters.get(h.bi) : undefined;
+      if (dialing) dialing.at = 0;
       // un invitato colpito: alla festa scoppia il finimondo
       if (h.who === 'guest') this.partyCaos(userId, to);
       if (
@@ -895,6 +901,14 @@ export class Room {
           h.i < PARTY_GUESTS &&
           !!partyVilla(this.world.lootSeed) &&
           !this.world.bodies[bodyKey('invitato', h.i)]?.dead
+        );
+      case 'porter':
+        // la scala con la portinaia la sa solo la pianta del client: qui basta che sia un palazzo e lei ancora viva
+        return (
+          Number.isInteger(h.bi) &&
+          h.bi >= 0 &&
+          h.bi < 200 &&
+          !this.world.bodies[bodyKey('portinaia', h.bi)]?.dead
         );
       case 'walker':
       case 'stray':
@@ -1445,7 +1459,7 @@ export class Room {
   porter(userId: string, bi: number) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !Number.isInteger(bi)) return;
-    if (this.porters.has(bi)) return;
+    if (this.porters.has(bi) || this.world.bodies[bodyKey('portinaia', bi)]) return;
     this.porters.set(bi, { at: Date.now() + PORTER_PHONE_MS, pos: c.state.pos, by: userId });
     this.lastNoise = c.state.pos;
     this.broadcast({ t: 'porter', bi, by: userId });

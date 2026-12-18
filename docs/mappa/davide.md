@@ -171,7 +171,10 @@ cominciare, senti Phil su cosa cambi lì, così non vi pestate i piedi.
       Turni, sfondare la barricata e chi ti vede: deterministici o decisi dal server, uguali per tutti. Prima del commit
       `npm run piante`.
     - **Fatta la portinaia il 18 dicembre** (ramo `scala-portinaia`), al palazzo 10: guardiola, turni, chi vede, la
-      chiamata alla milizia (`game/porters.ts`). Non si colpisce ancora. Restano la crollata e il ballatoio.
+      chiamata alla milizia (`game/porters.ts`). Restano la crollata e il ballatoio.
+    - **La portinaia si colpisce dal 18 dicembre** (ramo `portinaia-colpita`): un colpo d'arma la stende (ragdoll,
+      corpo dal server); a terra non vede e non chiama, e se stava chiamando la milizia non arriva. Dal vetro no (è
+      solido nel modello di fred): dalla porta della guardiola.
     - **Fatta la crollata il 18 dicembre** (ramo `scala-crollata`), al palazzo 18: rampa crollata, barricata che sfonda
       il Forte, macerie a mani vuote, milizia ferma, case più ricche sopra (`game/barricades.ts`). Resta il ballatoio.
     - **Fatto il ballatoio il 18 dicembre** (ramo `scala-ballatoio`), al palazzo 16: nicchie aperte sul ballatoio,

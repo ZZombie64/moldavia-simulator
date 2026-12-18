@@ -415,7 +415,9 @@ export type ShotHit =
   | { who: 'lyingKid'; key: string }
   | { who: 'player' | 'cop'; id: string }
   /** alla festa di nozze: un invitato (sposi, padrini, banda, famiglia), per numero (client/src/game/party.ts) */
-  | { who: 'guest'; i: number };
+  | { who: 'guest'; i: number }
+  /** la portinaia nella guardiola, per palazzo (numero interno; client/src/game/porters.ts) */
+  | { who: 'porter'; bi: number };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
 export interface Outfit {
@@ -538,7 +540,9 @@ export type BodyKind =
   | 'bimbo'
   | 'neonato'
   // alla festa di nozze, per numero
-  | 'invitato';
+  | 'invitato'
+  // la portinaia della scala, per palazzo (numero interno)
+  | 'portinaia';
 export const bodyKey = (kind: BodyKind, id: string | number) => `${kind}:${id}`;
 export const bodyOfKey = (key: string) => {
   const cut = key.indexOf(':');

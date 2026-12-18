@@ -58,6 +58,11 @@ export interface LiftDeps {
     rag(i: number): Ragdoll | null;
     drop(i: number, push?: (at: THREE.Vector3) => THREE.Vector3): Ragdoll | null;
   } | null;
+  /** le portinaie delle scale (game/porters.ts): quella colpita */
+  porters: {
+    rag(bi: number): Ragdoll | null;
+    drop(bi: number, push?: (at: THREE.Vector3) => THREE.Vector3): Ragdoll | null;
+  } | null;
   /** il ragdoll di un giocatore a terra (anche il mio) */
   mate(id: string): Ragdoll | null;
   matesDown(): { id: string; rag: Ragdoll }[];
@@ -102,6 +107,8 @@ export function createLift(d: LiftDeps) {
         return d.cribs.rag(key);
       case 'invitato':
         return d.party?.rag(Number(id)) ?? null;
+      case 'portinaia':
+        return d.porters?.rag(Number(id)) ?? null;
       default:
         return d.street.get(key);
     }
@@ -118,6 +125,7 @@ export function createLift(d: LiftDeps) {
       return d.street.fell(key, push);
     if (kind === 'neonato') return d.cribs.take(key, push);
     if (kind === 'invitato') return d.party?.drop(Number(id), push) ?? null;
+    if (kind === 'portinaia') return d.porters?.drop(Number(id), push) ?? null;
     return get(key);
   };
   const isLifted = (key: string) => key === mine || players.some((p) => p.lift?.body === key);
