@@ -653,6 +653,10 @@ Scassinatore senza pinze (4 s), con poco rumore; deciso dal server, resta aperto
 macchina entra in cortile. La notte della festa il cancello è spalancato. A piedi si gira comunque dal retro (la
 finestrella della cantina resta raggiungibile); la milizia il cancello lo scavalca.
 
+**Il nonno di guardia è tolto** [deciso da Davide, 19 dicembre]: nel cortile non si poteva né colpire né
+sollevare. Il nonno dorme sempre in casa (`GUARD_ODDS` = 0 in `shared/src/items.ts`); il codice resta, spento.
+Com'era:
+
 **Il nonno di guardia dal 18 dicembre** (ramo `villette-nonno`) [proposta, i numeri]: dove c'è il nonno, sei volte su
 dieci dorme sulla branda del capanno e non in casa (`shedGuard` in `shared/src/items.ts`, uguale per tutti); uno su
 sette ha la doppietta. Ha il sonno leggero: 3 s in piedi entro 5,5 m dal capanno (2,2 m accucciato), o la macchina
@@ -848,6 +852,10 @@ i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
    scopa ti butta giù). Lo svegliano passi di corsa, botte, cadute, la torcia in faccia.
 3. **Trappole:** bottiglie dietro la porta, barattoli sul filo, parquet che scricchiola, trappola per topi nel
    cassetto, cane. Lo Scassinatore le vede meglio.
+   **Il cane di casa** [deciso da Davide, 19 dicembre] ti scopre solo se sei nel suo appartamento (entro 3 m, 1,5
+   accucciato, 4,5 di corsa) o se ti vede: entro 7 m, davanti al muso (63° per parte), senza muri in mezzo. Prima ti
+   sentiva a quelle distanze anche dal pianerottolo, attraverso il muro. Il cane alla catena delle villette è come
+   prima.
 4. **Palazzine ed economia:** troppi appartamenti ricchi tutti attaccati, si svuota un palazzo e si fanno troppi
    soldi. Pochi bersagli buoni per palazzina, il resto abitato o povero; un palazzo rapinato resta in
    allarme; il ricettatore si stufa della stessa roba.
