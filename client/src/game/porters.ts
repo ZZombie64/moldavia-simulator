@@ -11,6 +11,8 @@ import { SEATED, placed, type ShotTarget } from '../combat/shooting';
 // della banda nell'ingresso o sulle prime rampe, alza la cornetta e il server chiama la milizia dopo qualche secondo
 // (room.porter). I turni vengono dall'ora della notte, uguali per tutti; chi vede lo decide il client di chi è visto,
 // come per gli abitanti. Il palazzo con la portinaia è fisso nella pianta (pianta.json, "scala").
+// Da sveglia vede solo dentro l'androne (non la strada oltre il portone); quando sonnecchia russa piano, e dal portone
+// si sente: è il momento di entrare (Davide, 18 dicembre: prima ti vedeva già dal marciapiede, e non si capiva quando).
 // Si può colpire (ShotHit «porter», corpo «portinaia:<bi>»): giù dalla sedia, ragdoll come gli altri; a terra non vede
 // e non chiama più, e se stava facendo il numero la milizia non arriva (server/room.ts).
 
@@ -24,6 +26,8 @@ const SIGHT_CROUCH = 3;
 const VIEW_COS = Math.cos((80 * Math.PI) / 180);
 /** quanto in alto guarda: l'ingresso e la prima rampa */
 const SIGHT_UP = 3.2;
+/** ogni quanto russa quando sonnecchia (secondi): da fuori si sente quando è il momento di entrare */
+const SNORE_EVERY = 3.2;
 
 interface Porter {
   bi: number;
@@ -38,6 +42,8 @@ interface Porter {
   armR: THREE.Object3D | null;
   /** ha alzato la cornetta (per tutti, dal messaggio del server) */
   calling: boolean;
+  /** l'ultima volta che ha russato (secondi della notte) */
+  snored: number;
   /** colpita: il ragdoll al posto del modello seduto */
   down: Ragdoll | null;
 }
@@ -52,6 +58,10 @@ export interface PorterDeps {
   blocked(a: THREE.Vector3, b: THREE.Vector3): boolean;
   /** il palazzo è aperto stanotte (openTonight): se no la portinaia non c'è, il portone è chiuso */
   isOpen(bi: number): boolean;
+  /** dentro un palazzo: dal vetro vede l'androne, non la strada oltre il portone aperto */
+  indoors(x: number, z: number): boolean;
+  /** russa piano, lì dov'è (solo il suono) */
+  snore(at: THREE.Vector3): void;
 }
 
 export function createPorters(d: PorterDeps) {
@@ -78,6 +88,7 @@ export function createPorters(d: PorterDeps) {
       head: m.tags['testa'] ?? null,
       armR: m.tags['braccio-d'] ?? null,
       calling: false,
+      snored: 0,
       down: null,
     });
   }
@@ -112,7 +123,14 @@ export function createPorters(d: PorterDeps) {
         }
         // la cornetta all'orecchio
         if (p.armR) p.armR.rotation.x = p.calling ? -2.4 : 0;
-        if (!up || p.calling || gone || seen !== null) continue;
+        // sonnecchia: russa, e chi è al portone lo sente
+        if (!up && !p.down && t - p.snored > SNORE_EVERY) {
+          p.snored = t;
+          d.snore(p.seat.clone().setY(p.seat.y + 1.2));
+        }
+        if (!up || p.calling || p.down || gone || seen !== null) continue;
+        // il portone aperto non è una finestra sulla strada: vede solo chi è già dentro
+        if (!d.indoors(me.x, me.z)) continue;
         tmp.copy(me).sub(p.eye);
         const dy = me.y - p.seat.y;
         if (dy < -0.5 || dy > SIGHT_UP) continue;

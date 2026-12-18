@@ -486,6 +486,8 @@ export function createNight(d: NightDeps) {
         clock: () => (performance.now() - nightT0) / 1000,
         blocked: sightBlocked,
         isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
+        indoors: (x, z) => city.inBuilding(x, z),
+        snore: (at) => sfx.snore([at.x, at.y, at.z]),
       });
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
   const sidecar = (() => {

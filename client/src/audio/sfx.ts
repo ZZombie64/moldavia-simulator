@@ -296,6 +296,16 @@ export const sfx = {
       tone(d, t, 0.06, 110 * r, 55, 0.07 * loud);
     }
   },
+  /** chi sonnecchia russa: il respiro che raschia e lo sbuffo (la portinaia nella guardiola) */
+  snore(pos: [number, number, number]) {
+    const d = out(pos, 12);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    // dentro: il raschio basso del palato, poi fuori lo sbuffo
+    tone(d, t, 0.9, 62, 74, 0.16, 'sawtooth');
+    noise(d, t, 0.9, 380, 2.5, 0.22);
+    noise(d, t + 1.1, 0.6, 900, 1.2, 0.1);
+  },
   /** l'asse del parquet sotto il piede: un gemito di legno */
   creak(pos?: [number, number, number]) {
     const d = out(pos, 14);
