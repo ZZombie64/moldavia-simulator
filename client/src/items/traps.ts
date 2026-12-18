@@ -318,8 +318,10 @@ export function createTraps(
   trigger: (apt: string, n: number) => void,
   /** un cane che cade */
   limp: (feet: THREE.Vector3, yaw: number, push: THREE.Vector3) => Ragdoll,
-  /** c'è un muro fra due punti: il cane non vede attraverso */
+  /** c'è un muro fra due punti (fino in fondo, anche quello che si ha addosso): il cane non vede attraverso */
   blocked: (a: THREE.Vector3, b: THREE.Vector3) => boolean = () => false,
+  /** la porta di casa è aperta: da fuori il cane ti vede solo così */
+  doorOpen: (apt: string) => boolean = () => true,
 ) {
   const list: Trap[] = [];
   const make = (kind: TrapKind, sprung: boolean) => {
@@ -376,6 +378,9 @@ export function createTraps(
   /** il cane ti vede: entro DOG_SIGHT, dentro DOG_FOV dal muso (che è -z), nessun muro fra i suoi occhi e te */
   const sees = (t: Trap, me: THREE.Vector3, d: number) => {
     if (d > DOG_SIGHT || d < 1e-3) return false;
+    // da fuori casa (scale, pianerottolo, balcone) solo con la porta di casa aperta: prima ti vedeva attraverso la
+    // porta chiusa quando ci stavi addosso, e dal balcone attraverso i vetri
+    if (!inApt(t, me) && !doorOpen(t.apt.id)) return false;
     const yaw = t.obj.rotation.y;
     const along =
       (-(me.x - t.obj.position.x) * Math.sin(yaw) - (me.z - t.obj.position.z) * Math.cos(yaw)) / d;
