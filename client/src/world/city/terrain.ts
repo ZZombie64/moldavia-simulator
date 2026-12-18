@@ -280,10 +280,9 @@ export function buildTerrain(
     );
   }
   world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(verts), new Uint32Array(tris)));
-  // rete di sicurezza sotto, e un muro invisibile in cima alla scarpata: oltre non c'è niente
+  // rete di sicurezza sotto, e un muro invisibile in cima alla scarpata: oltre non c'è niente. A est no: lì la
+  // scarpata scende nel lago, e il ponte porta a Navi (world/navi/); i muri di là li mette Navi
   ctx.phys.box(0, -3.5, 0, HALF + 10, 1, HALF + 10);
-  for (const s of [-1, 1]) {
-    ctx.phys.box(s * (HALF + 0.5), 10, 0, 0.5, 14, HALF + 1);
-    ctx.phys.box(0, 10, s * (HALF + 0.5), HALF + 1, 14, 0.5);
-  }
+  ctx.phys.box(-(HALF + 0.5), 10, 0, 0.5, 14, HALF + 1);
+  for (const s of [-1, 1]) ctx.phys.box(0, 10, s * (HALF + 0.5), HALF + 1, 14, 0.5);
 }

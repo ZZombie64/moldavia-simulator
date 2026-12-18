@@ -413,7 +413,8 @@ Muri, finestre, viali, marciapiedi e strisce restano generazione della città (`
 
 Tutti in Blender (17 dicembre, fred): le navi in `blender/navi/navi.py`, il molo e le barche in `blender/navi/molo.py`,
 la roba di bordo in `blender/navi/roba.py`, le persone in `blender/persona/gente_navi.py`. Navi e barche hanno
-l'origine al pelo dell'acqua e la prua a +x. Solo i modelli: il quartiere nel gioco non c'è ancora.
+l'origine al pelo dell'acqua e la prua a +x. Dal 18 dicembre il porto, il ponte levatoio e le barche sono nel gioco
+(`client/src/world/navi/`), come scena: nelle navi non si entra ancora.
 
 | Asset                                                                                                                                                                             | id                                                                                                 | Stato          |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------- |
@@ -434,6 +435,18 @@ l'origine al pelo dell'acqua e la prua a +x. Solo i modelli: il quartiere nel gi
 | Contrabbando: cassa di sigarette e cassa di vodka (varianti `chiusa`, `aperta`), casse sotto il telone (`coperto`, `scoperto`), caviale (`vasetto`, `latta`), storione affumicato | `cassa-sigarette`, `cassa-vodka`, `telone-contrabbando`, `caviale`, `storione`                     | 🆕 17 dicembre |
 | Ancora, salvagente, rete da pesca                                                                                                                                                 | `ancora`, `salvagente`, `rete-pesca`                                                               | 🆕 17 dicembre |
 | Persone: barcaiolo, pescatore, vecchio marinaio, capitano del porto, guardia del porto, guardiano del ponte (guardano -z)                                                         | `barcaiolo`, `pescatore`, `vecchio-marinaio`, `capitano-porto`, `guardia-porto`, `guardiano-ponte` | 🆕 17 dicembre |
+
+## Navi nel gioco: i pezzi fatti in codice (`catalog/navi/porto.ts`)
+
+Davide, 18 dicembre: quello che mancava per montare Navi sul lago (`client/src/world/navi/`). Origine a filo della
+strada.
+
+| Asset                                                                                              | id              | Stato          |
+| -------------------------------------------------------------------------------------------------- | --------------- | -------------- |
+| Campata di cemento del ponte sul lago, 23,5 × 8, con la ringhiera e la pila che scende nell'acqua  | `ponte-campata` | 🆕 18 dicembre |
+| Banchina di pietra del porto, un pezzo da 10 m: muro nell'acqua, bordo di pietre, copertoni appesi | `banchina`      | 🆕 18 dicembre |
+| Bitta di ghisa del molo                                                                            | `bitta`         | 🆕 18 dicembre |
+| Cartello blu all'ingresso col nome della città, «NAVI»                                             | `cartello-navi` | 🆕 18 dicembre |
 
 ## Persone e animali
 
