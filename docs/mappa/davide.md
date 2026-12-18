@@ -94,6 +94,9 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       modo è la rissa. Ci deve essere una vera occasione: il padrino che si allontana a ballare la hora, il brindisi
       dove tutti guardano gli sposi, chi va in casa a prendere altro vino, un buco nei turni di guardia. Momenti che si
       possono vedere e aspettare, uguali per tutti.
+    - **Fatto il 18 dicembre** (ramo `villette-festa-sistemata`): gesti diversi per ognuno, la hora che gira e si
+      stringe, invitati che si colpiscono (morti, ragdoll, caos), il brindisi e la hora dei padrini per prendere il
+      regalo di nascosto. Vedi `docs/design.md`, «Sistemata il 18 dicembre».
 
 22. **Il cane della villetta, ancora da sistemare** [Phil, 17 dicembre, dopo la PR 163] (ramo `villette-cane`). Phil
     ha provato: **adesso il cane è dentro la villetta**. Deve essere così:
