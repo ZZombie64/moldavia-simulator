@@ -1452,6 +1452,20 @@ body.bags #crosshair {
   grid-template-columns: 1fr 1fr;
   gap: 2px 24px;
 }
+/* tante soffiate: la lista scorre con la rotella, PRONTO e USCIAMO restano sullo schermo (Davide, 19 dicembre) */
+#tips-line {
+  max-height: 34vh;
+  min-height: min(110px, 34vh);
+  flex-shrink: 1;
+  overflow-y: auto;
+  padding-right: 8px;
+  scrollbar-color: #ffd43b rgba(0, 0, 0, 0.3);
+}
+/* e se lo schermo è basso, scorre tutto il pannello invece di tagliare i bottoni */
+#lobby {
+  justify-content: safe center;
+  overflow-y: auto;
+}
 #lobby .hot {
   color: #ff8a7a;
 }
