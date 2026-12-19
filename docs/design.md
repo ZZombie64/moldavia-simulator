@@ -705,20 +705,28 @@ baffi in tanti, vestiti da ufficio. Codice: `world/navi/ufficio.ts`; modelli: `c
 
 **L'ufficio vivo** [deciso da Davide, 19 dicembre; tempi e multe: proposta]: è l'unico posto dove di giorno si rischia
 (il resto del giorno resta il sopralluogo senza rischio). Si entra da una porta a vetri: di giorno è aperta, dentro
-lavorano gli impiegati e tre guardie armate fanno il giro, una per piano; di notte la porta è chiusa e sbarrata e dentro
-non c'è nessuno. Il receptionist sta dietro un bancone grande e guarda la porta. Di giorno l'Armato può tirare fuori
-l'arma solo lì dentro. L'allarme scatta se uno della banda spara, punta l'arma a un impiegato o si fa vedere armato da
-una guardia. Allora ogni impiegato fa sempre la stessa cosa:
+lavorano gli impiegati e tre guardie armate fanno il giro, una per piano. Il receptionist sta dietro un bancone grande e
+guarda la porta. Di giorno l'Armato può tirare fuori l'arma solo lì dentro. L'allarme degli impiegati scatta se uno
+della banda spara o punta l'arma a un impiegato. Allora ogni impiegato fa sempre la stessa cosa:
 
 - alza le mani;
 - scappa giù per le scale e fuori;
 - telefona alla milizia, dalla sua scrivania o dal telefono a muro più vicino.
 
-Chi è puntato con l'arma alza le mani e smette di fare il numero. Le guardie allertate si fermano, prendono la mira (1,3
-s) e sparano a chi della banda vedono. Si può uccidere chiunque, impiegati e guardie. Se una chiamata va a segno la
+Chi è puntato con l'arma alza le mani e smette di fare il numero. Le guardie sparano solo se la banda ammazza qualcuno
+(o impallina una guardia): allora si fermano, prendono la mira (1,3 s) e sparano a chi della banda vedono. Si può uccidere chiunque, impiegati e guardie. Se una chiamata va a segno la
 milizia arriva dopo 45 secondi: chi è dentro è preso, e fino a sera chi entra è preso. Di giorno nessuno va in cella: chi
 è preso o colpito cade, si risveglia alla base e la banda paga, 150 L per la milizia e 90 L per l'ospedale. Regole:
 `server/src/office.ts`; misure, posti e tempi: `shared/src/office.ts`; impiegati e guardie: `npc/office.ts`.
+
+**L'ufficio di notte** [deciso da Davide, 19 dicembre; numeri: proposta]: è chiuso, ma la porta a vetri si scassina
+come una porta imbottita. Dentro non ci sono impiegati, ma ci sono otto guardie che fanno il giro sui tre piani. Una
+guardia che vede uno della banda (fino a 11 m davanti a sé, 6 m se è accovacciato) o sente sparare dentro sveglia le
+altre: da lì sparano a vista. Chi è colpito è fuori per la notte, come con l'abitante armato, e lo sparo alza l'allarme
+del quartiere. Si ruba:
+
+- la RAM: da 7 a 10 banchi sulle scrivanie della sala grande, 60 L, in tasca;
+- i server: tre davanti agli armadi del piano terra e uno al secondo piano, 380 L, 25 kg, a braccia.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

@@ -90,6 +90,7 @@ import {
   trapKey,
   rollApartment,
   APT_ID,
+  OFFICE_APT,
   RESIDENT_KEY,
   residentRoll,
   shedGuard,
@@ -274,7 +275,16 @@ export class Room {
     this.gang = loadGang(gangKey);
     this.office = new Office({
       isDay: () => this.phase === 'lobby',
-      people: () => [...this.clients.values()].map((c) => ({ id: c.state.id, pos: c.state.pos })),
+      isNight: () => this.phase === 'night',
+      // la roba dell'ufficio si prende come quella di una casa aperta (pick guarda world.openDoors)
+      unlocked: (by) => {
+        if (!this.world.openDoors.includes(OFFICE_APT)) this.world.openDoors.push(OFFICE_APT);
+        this.broadcast({ t: 'door', door: OFFICE_APT, by });
+      },
+      people: () =>
+        [...this.clients.values()]
+          .filter((c) => !c.state.arrested)
+          .map((c) => ({ id: c.state.id, pos: c.state.pos })),
       broadcast: (msg) => this.broadcast(msg),
       out: (id, why, fine) => this.officeOut(id, why, fine),
     });
@@ -796,13 +806,23 @@ export class Room {
     }
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
     // a piombini si può colpire anche il bambino ancora nella culla (lo fa addormentare)
-    const good = hits
-      .slice(0, weapon === 'fucile' ? 6 : 1)
-      .filter(
+    const cut = hits.slice(0, weapon === 'fucile' ? 6 : 1);
+    // dentro l'ufficio NAVI (o colpendo chi c'è dentro): le guardie lo sentono, chi è colpito va giù
+    const office =
+      inOffice(c.state.pos) || cut.some((h) => h?.who === 'office')
+        ? this.office.shot(
+            cut.filter((h) => h?.who === 'office'),
+            weapon === 'piombini',
+          )
+        : [];
+    const good = [
+      ...cut.filter(
         (h) =>
           this.validHit(h, userId) ||
           (weapon === 'piombini' && h?.who === 'lyingKid' && this.inCrib(h.key)),
-      );
+      ),
+      ...office,
+    ];
     this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
     if (weapon === 'piombini') return this.bbShot(userId, good, saw);
     for (const h of good) {
@@ -812,7 +832,7 @@ export class Room {
         this.setBody(h.key, { ...this.world.bodies[h.key], gone: true }, userId);
         continue;
       }
-      if (h.who === 'player' || h.who === 'cop' || h.who === 'kid') continue;
+      if (h.who === 'player' || h.who === 'cop' || h.who === 'kid' || h.who === 'office') continue;
       // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
       const key =
         h.who === 'resident'
@@ -2071,6 +2091,14 @@ export class Room {
   private officeOut(id: string, why: 'preso' | 'sparato', fine: number) {
     const c = this.clients.get(id);
     if (!c) return;
+    // di notte una guardia ti ha sparato: come l'abitante armato, sei fuori per stanotte e lo sparo si sente
+    if (this.phase === 'night') {
+      this.alarm = Math.min(100, this.alarm + RES_SHOT_ALARM);
+      this.shotUntil = Date.now() + SHOT_ECHO_MS;
+      this.lastNoise = c.state.pos;
+      this.takeOut(id, 'guardia:navi', true);
+      return;
+    }
     const paid = Math.min(fine, Math.max(0, this.gang.money));
     this.gang.money -= paid;
     this.broadcast({ t: 'officeOut', id, why, fine: paid });
@@ -2114,14 +2142,22 @@ export class Room {
     this.broadcast({ t: 'arrested', id, pos: c.state.pos, by, dead });
     this.toast(
       T(() =>
-        dead && by.startsWith('abitante:')
+        dead && by.startsWith('guardia:')
           ? L(
-              `${c.state.name}: sparato da chi abitava lì.`,
-              `${c.state.name}: shot by whoever lived there.`,
+              `${c.state.name}: sparato da una guardia dell'ufficio NAVI.`,
+              `${c.state.name}: shot by a NAVI office guard.`,
             )
-          : dead
-            ? L(`${c.state.name} è saltato in aria.`, `${c.state.name} got blown up.`)
-            : L(`${c.state.name}: preso dalla milizia!`, `${c.state.name}: caught by the police!`),
+          : dead && by.startsWith('abitante:')
+            ? L(
+                `${c.state.name}: sparato da chi abitava lì.`,
+                `${c.state.name}: shot by whoever lived there.`,
+              )
+            : dead
+              ? L(`${c.state.name} è saltato in aria.`, `${c.state.name} got blown up.`)
+              : L(
+                  `${c.state.name}: preso dalla milizia!`,
+                  `${c.state.name}: caught by the police!`,
+                ),
       ),
     );
     // qualche secondo per vedere com'è finito l'ultimo, poi tutti dentro
@@ -2241,7 +2277,7 @@ export class Room {
       // i palazzi rapinati restano in allarme per due notti; il ricettatore dimentica a metà ogni notte
       const hot: Record<string, number> = {};
       for (const [b, n] of Object.entries(this.gang.hot ?? {})) if (n > 1) hot[b] = n - 1;
-      for (const d of this.world.openDoors) hot[buildingOf(d)] = 2;
+      for (const d of this.world.openDoors) if (APT_ID.test(d)) hot[buildingOf(d)] = 2;
       this.gang.hot = hot;
       // i sigilli: prima cala chi c'era, poi si aggiungono le case coi morti di stanotte (tre notti piene)
       const sealed: Record<string, number> = {};
@@ -2446,6 +2482,7 @@ export class Room {
       moped: this.moped,
       sidecar: this.sidecar,
       garage: this.garage.state,
+      office: this.office.state,
       now,
     });
   }

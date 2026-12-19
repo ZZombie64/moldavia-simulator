@@ -3,9 +3,10 @@ import {
   L,
   OFFICE,
   OFFICE_AIM_MS,
+  OFFICE_DOOR,
+  OFFICE_DOOR_REACH,
   OFFICE_FLEE_SPEED,
   OFFICE_GUARD_RANGE,
-  OFFICE_GUARDS,
   OFFICE_PHONES,
   OFFICE_SEATS,
   OFFICE_WALK_SPEED,
@@ -13,6 +14,7 @@ import {
   inOffice,
   mulberry32,
   officeCallMs,
+  officeGuards,
   officeKey,
   officeLevel,
   type OfficeAction,
@@ -27,7 +29,8 @@ import { SEATED, STANDING, placed, type ShotTarget } from '../combat/shooting';
 import type { Physics } from '../world/physics';
 
 // L'ufficio NAVI vivo (shared/src/office.ts). Di giorno: la porta a vetri aperta, gli impiegati alle scrivanie, tre
-// guardie che fanno il giro (una per piano). Di notte: la porta chiusa e sbarrata, dentro nessuno.
+// guardie che fanno il giro (una per piano), che sparano se la banda ammazza qualcuno. Di notte: la porta chiusa
+// (si scassina), nessun impiegato e otto guardie, che sparano a chi vedono dentro.
 // Dove sta ognuno lo si calcola dall'ora del server e dallo stato (allarme, mani alzate, morti), uguale per tutti:
 // niente posizioni in rete. Ogni client guarda solo per sé: se una guardia lo vede, se sta puntando l'arma a un
 // impiegato, se il colpo della guardia lo prende; e lo dice al server.
@@ -64,8 +67,12 @@ const GUARD_LOOPS: { f: number; pts: [number, number][] }[] = [
   },
 ];
 const GUARD_SPEED = 1.25;
-/** fin dove vede una guardia: chi ha l'arma in mano, prima dell'allarme (davanti a sé); chiunque, dopo (attorno) */
-const GUARD_SIGHT = 14;
+/**
+ * fin dove vede una guardia: di notte, davanti a sé, chi è entrato (al buio, e accovacciati meno); quando sparano,
+ * chiunque attorno
+ */
+const GUARD_SIGHT_NIGHT = 11;
+const GUARD_SIGHT_CROUCH = 6;
 const GUARD_SIGHT_ALERT = 20;
 const GUARD_VIEW_COS = Math.cos((65 * Math.PI) / 180);
 /** quanto deve essere dritta l'arma su un impiegato perché alzi le mani, e fin dove */
@@ -171,18 +178,28 @@ export function createOffice(d: OfficeDeps) {
     return o;
   };
 
-  // ---- la porta a vetri: aperta di giorno (le ante girate verso dentro), chiusa e sbarrata di notte ----
+  // ---- la porta a vetri: aperta di giorno (le ante girate verso dentro), chiusa di notte finché non la si scassina ----
   const doorY = officeLevel(0);
   const door: ReturnType<Physics['box']>[] = [];
+  const leaves: { leaf: THREE.Object3D }[] = [];
   for (const s of [-1, 1]) {
     const leaf = add(assetMesh('porta-vetri').group);
     leaf.position.copy(W(s * 0.9, doorY, -OFFICE.hz));
     leaf.rotation.y = d.isDay ? 0 : (-s * Math.PI) / 2;
+    leaves.push({ leaf });
   }
   if (!d.isDay) {
     const c = W(0, doorY + 1.25, -OFFICE.hz);
     door.push(d.phys.box(c.x, c.y, c.z, 0.9, 1.25, 0.06));
   }
+  /** la porta scassinata: le ante si aprono (piano) e si passa */
+  let doorOpen = d.isDay;
+  const openDoor = () => {
+    if (doorOpen) return;
+    doorOpen = true;
+    for (const c of door) d.phys.world.removeCollider(c, false);
+    door.length = 0;
+  };
 
   // ---- gli impiegati ----
   const workers: Worker[] = d.isDay
@@ -224,38 +241,44 @@ export function createOffice(d: OfficeDeps) {
   };
 
   // ---- le guardie ----
-  const guards: Guard[] = d.isDay
-    ? GUARD_LOOPS.slice(0, OFFICE_GUARDS).map((l, g): Guard => {
-        const colors = guardColors(mulberry32(7500 + g)) as Guard['colors'];
-        const mesh = assetMesh('guardia-navi', { colors, rnd: mulberry32(9500 + g) });
-        add(mesh.group);
-        const armR = mesh.tags['braccio-d'];
-        if (armR) {
-          // la pistola in mano, la canna lungo il braccio (come gli abitanti armati)
-          const gun = assetMesh('bottino-pistolaVecchia').group;
-          gun.position.set(0.04, -0.6, 0.03);
-          gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-          armR.add(gun);
-        }
-        const pts = l.pts.map(([x, z]) => W(x, officeLevel(l.f), z));
-        return {
-          g,
-          mesh,
-          wobble: createWobble(mesh.tags),
-          armR,
-          pts,
-          cum: cumulative(pts, true),
-          pos: pts[0]!.clone(),
-          yaw: 0,
-          rag: null,
-          colors,
-        };
-      })
-    : [];
-  /** dove sta la guardia a un'ora del server, facendo il giro */
+  const nGuards = officeGuards(!d.isDay);
+  const guards: Guard[] = Array.from(
+    { length: nGuards },
+    (_, g) => GUARD_LOOPS[g % GUARD_LOOPS.length]!,
+  ).map((l, g): Guard => {
+    const colors = guardColors(mulberry32(7500 + g)) as Guard['colors'];
+    const mesh = assetMesh('guardia-navi', { colors, rnd: mulberry32(9500 + g) });
+    add(mesh.group);
+    const armR = mesh.tags['braccio-d'];
+    if (armR) {
+      // la pistola in mano, la canna lungo il braccio (come gli abitanti armati)
+      const gun = assetMesh('bottino-pistolaVecchia').group;
+      gun.position.set(0.04, -0.6, 0.03);
+      gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
+      armR.add(gun);
+    }
+    const pts = l.pts.map(([x, z]) => W(x, officeLevel(l.f), z));
+    return {
+      g,
+      mesh,
+      wobble: createWobble(mesh.tags),
+      armR,
+      pts,
+      cum: cumulative(pts, true),
+      pos: pts[0]!.clone(),
+      yaw: 0,
+      rag: null,
+      colors,
+    };
+  });
+  /** dove sta la guardia a un'ora del server, facendo il giro: quelle sullo stesso giro sparse lungo la strada */
   const patrolAt = (gd: Guard, ms: number, out: THREE.Vector3) => {
     const len = gd.cum[gd.cum.length - 1]!;
-    const dist = ((ms / 1000) * GUARD_SPEED + gd.g * 11) % len;
+    const n = GUARD_LOOPS.length,
+      l = gd.g % n;
+    const same = Math.floor((nGuards - 1 - l) / n) + 1;
+    const start = (Math.floor(gd.g / n) * len) / same + l * 7;
+    const dist = ((ms / 1000) * GUARD_SPEED + start) % len;
     return along(gd.pts, gd.cum, dist, out);
   };
 
@@ -347,18 +370,18 @@ export function createOffice(d: OfficeDeps) {
       return;
     }
     const aim = state.aims[gd.g];
-    if (!state.alert) {
+    if (!state.hostile) {
       gd.yaw = patrolAt(gd, now, gd.pos);
     } else {
-      // allarme: si ferma dov'era e tira fuori la pistola; se mira qualcuno, si gira verso di lui
-      const y = patrolAt(gd, state.alert, gd.pos);
+      // sparano: si ferma dov'era e tira fuori la pistola; se mira qualcuno, si gira verso di lui
+      const y = patrolAt(gd, state.hostile, gd.pos);
       const target = aim ? d.where(aim.target) : null;
       gd.yaw = target ? yawOf(target.x - gd.pos.x, target.z - gd.pos.z) : y;
     }
     gd.mesh.group.position.copy(gd.pos);
     gd.mesh.group.rotation.y = gd.yaw;
     gd.wobble.update(dt, gd.pos, gd.yaw);
-    if (gd.armR) gd.armR.rotation.x = aim ? ARM_AIM : state.alert ? -0.5 : 0;
+    if (gd.armR) gd.armR.rotation.x = aim ? ARM_AIM : state.hostile ? -0.5 : 0;
   }
 
   /** a terra: al posto del modello, il ragdoll (spinta del colpo, o ferma per chi arriva dopo) */
@@ -425,9 +448,15 @@ export function createOffice(d: OfficeDeps) {
         const p = Math.min(0.9, Math.max(0.35, 1.1 - dist / 20));
         d.send({ a: 'gshot', g: gd.g, hit: clear && Math.random() < p });
       }
-      if (!me.gun && !state.alert) continue;
-      if (dist > (state.alert ? GUARD_SIGHT_ALERT : GUARD_SIGHT)) continue;
-      if (!state.alert) {
+      // di giorno nessuno spara finché la banda non ammazza qualcuno; di notte chi è dentro è un ladro
+      if (d.isDay && !state.hostile) continue;
+      const sight = state.hostile
+        ? GUARD_SIGHT_ALERT
+        : me.crouching
+          ? GUARD_SIGHT_CROUCH
+          : GUARD_SIGHT_NIGHT;
+      if (dist > sight) continue;
+      if (!state.hostile) {
         const fx = -Math.sin(gd.yaw),
           fz = -Math.cos(gd.yaw);
         const flat = Math.hypot(tmp.x, tmp.z);
@@ -463,8 +492,24 @@ export function createOffice(d: OfficeDeps) {
   }
 
   /** le scritte e la sirena: quando scatta l'allarme, quando qualcuno ha chiamato, quando arriva la milizia */
+  let saidHostile = false;
   function narrate(me: OfficeMe, now: number) {
     const near = me.feet.distanceTo(W(0, 0, 0)) < 45;
+    if (state.hostile && !saidHostile) {
+      saidHostile = true;
+      if (near)
+        d.toast(
+          d.isDay
+            ? L(
+                "Le guardie dell'ufficio NAVI tirano fuori la pistola: hanno visto il morto.",
+                'The NAVI office guards draw their guns: they saw the body.',
+              )
+            : L(
+                "Le guardie dell'ufficio NAVI vi hanno scoperti: sparano a vista!",
+                'The NAVI office guards have spotted you: they shoot on sight!',
+              ),
+        );
+    }
     if (state.alert && !saidAlert) {
       saidAlert = true;
       if (near)
@@ -506,15 +551,27 @@ export function createOffice(d: OfficeDeps) {
       const off = now - Date.now();
       if (clockOff === null || Math.abs(off - clockOff) > 400) clockOff = off;
     },
-    /** lo stato dal server: chi è a terra va giù anche qui */
+    /** lo stato dal server: chi è a terra va giù anche qui; la porta scassinata si apre */
     apply(s: OfficeState | undefined) {
-      if (!d.isDay || !s) return;
+      if (!s) return;
       state = s;
       for (const k of s.dead) drop(k);
+      if (s.open) openDoor();
+    },
+    /** di notte, davanti alla porta ancora chiusa: si può scassinare */
+    doorFacing(feet: THREE.Vector3) {
+      return (
+        !doorOpen &&
+        Math.hypot(feet.x - OFFICE_DOOR.x, feet.z - OFFICE_DOOR.z) < OFFICE_DOOR_REACH - 0.3 &&
+        feet.z < OFFICE_DOOR.z
+      );
     },
     update(dt: number, me: OfficeMe) {
-      if (!d.isDay) return;
       const now = serverNow();
+      // le ante della porta scassinata girano piano verso dentro
+      if (doorOpen && !d.isDay)
+        for (const { leaf } of leaves)
+          leaf.rotation.y += (0 - leaf.rotation.y) * Math.min(1, dt * 3);
       for (const w of workers) {
         if (!w.rag) pose(w, now);
         drawWorker(w, dt);
