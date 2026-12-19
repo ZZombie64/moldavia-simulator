@@ -697,7 +697,7 @@ cartina e la spiegazione: `docs/mappa/navi/README.md`; i modelli nella todo di F
 All'angolo fra la strada del ponte e la strada di mezzo (x 423,5–456,5, z −39 … −21) c'è l'**ufficio NAVI**, la sede di
 una squadra di videogiocatori: tre piani, sempre aperto, sporco e in disordine, con l'insegna sul tetto (l'ancora e
 NAVI a lettere accese). Al piano terra la reception con le coppe, la sala break e i server; al primo piano quaranta
-postazioni coi computer da gioco e le luci colorate, i manifesti, le lavagne della tattica; al secondo gli uffici (il
+postazioni coi computer del 1996 (monitor a tubo, torri beige; niente luci colorate, deciso da Davide), i manifesti, le lavagne della tattica; al secondo gli uffici (il
 direttore con la cassaforte, la contabilità, l'amministrazione), la sala riunioni e l'archivio. La scala a due rampe è
 in fondo a est. Logo e manifesti sono nostri, non quelli della squadra vera che si chiama così né di giochi veri. Dentro lavorano gli **impiegati con le cuffie** (Davide, 19
 dicembre): trentanove, seduti alle postazioni, in reception, negli uffici e in sala riunioni; capelli neri, pelle olivastra,

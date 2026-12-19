@@ -2,19 +2,9 @@ import type { RGB } from '../../../render/clay';
 import { C, defineAssets, type Kit } from '../../kit';
 
 // L'ufficio NAVI a Navi (world/navi/ufficio.ts; Davide, 19 dicembre): la sede di una squadra di videogiocatori,
-// tre piani di scrivanie coi computer da gioco e le luci colorate, la sala break, gli uffici. Sporco e in
+// tre piani di scrivanie coi computer del 1996 (monitor a tubo, torri beige), la sala break, gli uffici. Sporco e in
 // disordine. Il logo e i manifesti sono nostri: niente marchi, colori o caratteri di squadre o giochi veri.
 
-/** i colori delle luci dei computer (fanno luce da sé) */
-const RGB_LEDS: RGB[] = [
-  [1, 0.15, 0.75],
-  [0.15, 0.85, 1],
-  [0.3, 1, 0.35],
-  [0.6, 0.25, 1],
-  [1, 0.45, 0.1],
-  [1, 0.15, 0.2],
-];
-const led = (k: Kit) => RGB_LEDS[Math.floor(k.rnd() * RGB_LEDS.length)]!;
 const GLOW = { layer: 'glow' as const };
 
 const NAVY: RGB = [0.07, 0.11, 0.2];
@@ -163,86 +153,149 @@ export const UFFICIO = defineAssets([
     },
   },
   {
-    // il computer da gioco: la torre nera col fianco di vetro, le ventole accese di un colore, la striscia sotto.
-    // Origine a terra (o sul piano) al centro; il vetro guarda +z
-    id: 'pc-gaming',
-    name: 'Computer da gioco con le luci colorate',
+    // il computer del 1996: la torre beige ingiallita, il cassetto del dischetto, il lettore di CD, il tasto turbo
+    // con la lucina verde. Davanti +x; origine a terra (o sul piano) al centro
+    id: 'pc-anni90',
+    name: 'Computer degli anni 90: torre beige col dischetto e il CD',
     cat: 'soggiorno',
     build(k) {
-      const c = led(k);
-      k.block(-0.22, 0.22, 0, 0.46, -0.1, 0.1, PLASTIC, { solid: true });
-      k.block(-0.2, 0.2, 0.02, 0.44, 0.1, 0.105, C.glass);
-      for (const y of [0.12, 0.26])
-        k.torus(0.2, y, 0, 0.055, c, { ...GLOW, rot: [0, Math.PI / 2, 0] });
-      k.torus(-0.05, 0.32, 0.105, 0.06, c, GLOW);
-      k.box(0, 0.015, 0.1, 0.4, 0.01, 0.01, c, GLOW);
+      const beige: RGB = k.pick([BEIGE, [0.74, 0.7, 0.58], [0.8, 0.77, 0.68]]);
+      k.block(-0.4, 0.02, 0, 0.42, -0.09, 0.09, beige, { solid: true });
+      k.block(0.02, 0.03, 0.02, 0.4, -0.09, 0.09, [0.68, 0.64, 0.54]);
+      // il lettore di CD, il cassetto da 5¼ vuoto, il dischetto da 3½
+      k.block(0.03, 0.035, 0.33, 0.37, -0.075, 0.075, [0.6, 0.57, 0.5]);
+      k.block(0.03, 0.035, 0.27, 0.31, -0.075, 0.075, [0.62, 0.59, 0.52]);
+      k.block(0.03, 0.036, 0.215, 0.235, -0.05, 0.05, [0.2, 0.2, 0.2]);
+      // accensione, turbo, le spie
+      k.block(0.03, 0.04, 0.08, 0.12, -0.03, 0.01, [0.6, 0.57, 0.5]);
+      k.box(0.034, 0.15, 0.05, 0.004, 0.01, 0.01, [0.2, 1, 0.3], GLOW);
+      k.box(0.034, 0.15, 0.03, 0.004, 0.01, 0.01, [1, 0.3, 0.1], GLOW);
+      // le prese d'aria
+      for (let y = 0.05; y < 0.2; y += 0.025)
+        k.block(0.031, 0.034, y, y + 0.008, 0.02, 0.07, [0.6, 0.57, 0.5]);
     },
   },
   {
-    // la postazione: scrivania nera, due schermi accesi, tastiera e tappetino che fanno luce, cuffie, lattine,
-    // la torre sul piano. Chi gioca siede a +x e guarda −x; origine a terra al centro del bordo di chi siede
-    id: 'postazione-gaming',
-    name: 'Postazione da gioco: scrivania, due schermi, tastiera accesa, computer',
+    // la postazione del 1996: scrivania di laminato grigio, il monitor a tubo beige col desktop acceso, tastiera
+    // beige, il mouse a pallina col filo, la torre accanto, posacenere, tazza, foglietti gialli attaccati al monitor.
+    // Chi siede sta a +x e guarda −x; origine a terra al centro del bordo di chi siede
+    id: 'postazione-computer',
+    name: 'Postazione degli anni 90: monitor a tubo, tastiera beige, la torre accanto',
     cat: 'soggiorno',
     build(k) {
       const top = 0.74;
-      k.block(-0.75, 0, top - 0.04, top, -0.8, 0.8, PLASTIC, { solid: true });
-      for (const z of [-0.75, 0.75])
-        k.block(-0.7, -0.05, 0, top - 0.04, z - 0.03, z + 0.03, C.metal);
-      const c = led(k);
-      k.box(-0.375, top - 0.06, 0, 0.7, 0.015, 1.56, c, GLOW);
-      // gli schermi, un filo girati verso chi siede
-      for (const s of [-1, 1]) {
-        const z = s * 0.33;
-        k.box(-0.55, top + 0.01, z, 0.18, 0.02, 0.22, PLASTIC);
-        k.box(-0.58, top + 0.12, z, 0.04, 0.2, 0.04, PLASTIC);
-        k.box(-0.56, top + 0.36, z, 0.04, 0.36, 0.62, PLASTIC, { rot: [0, s * 0.18, 0] });
-        k.box(-0.535, top + 0.36, z, 0.01, 0.32, 0.58, k.pick(SCREENS), {
-          ...GLOW,
-          rot: [0, s * 0.18, 0],
-        });
+      const lam: RGB = [0.66, 0.65, 0.6];
+      k.block(-0.8, 0, top - 0.035, top, -0.8, 0.8, lam, { solid: true });
+      k.block(-0.8, 0.0, top - 0.04, top - 0.035, -0.8, 0.8, C.darkWood);
+      for (const z of [-0.77, 0.77])
+        k.block(-0.78, -0.02, 0, top - 0.04, z - 0.02, z + 0.02, [0.3, 0.3, 0.3]);
+      k.block(-0.79, -0.77, 0.2, top - 0.04, -0.75, 0.75, [0.55, 0.54, 0.5]);
+      // il monitor a tubo, con la pancia dietro
+      const beige: RGB = k.pick([BEIGE, [0.74, 0.7, 0.58]]);
+      const mz = (k.rnd() - 0.5) * 0.3;
+      k.block(-0.45, -0.3, top, top + 0.06, mz - 0.13, mz + 0.13, beige);
+      k.block(-0.5, -0.12, top + 0.06, top + 0.43, mz - 0.2, mz + 0.2, beige);
+      k.block(-0.72, -0.5, top + 0.1, top + 0.38, mz - 0.14, mz + 0.14, beige);
+      const screen = k.pick(SCREENS);
+      k.block(-0.12, -0.115, top + 0.11, top + 0.38, mz - 0.16, mz + 0.16, screen, GLOW);
+      if (screen === SCREENS[1]) {
+        // il prompt: righe chiare su nero
+        for (let i = 0; i < 5; i++)
+          k.box(
+            -0.113,
+            top + 0.35 - i * 0.04,
+            mz + 0.14 - (0.06 + k.rnd() * 0.12) / 2 - 0.02,
+            0.002,
+            0.012,
+            0.06 + k.rnd() * 0.12,
+            [0.7, 0.7, 0.7],
+            GLOW,
+          );
+      } else {
+        // le icone del desktop sulla sinistra e la barra in fondo
+        for (let i = 0; i < 4; i++)
+          k.box(
+            -0.113,
+            top + 0.34 - i * 0.055,
+            mz + 0.12,
+            0.002,
+            0.025,
+            0.025,
+            [0.9, 0.9, 0.85],
+            GLOW,
+          );
+        k.box(-0.113, top + 0.125, mz, 0.002, 0.02, 0.31, [0.72, 0.72, 0.7], GLOW);
       }
-      // tappetino, tastiera, mouse
-      k.block(-0.4, -0.08, top, top + 0.004, -0.45, 0.35, [0.06, 0.06, 0.07]);
-      k.box(-0.24, top + 0.005, -0.05, 0.3, 0.002, 0.8, c, GLOW);
-      k.block(-0.3, -0.16, top, top + 0.025, -0.3, 0.15, PLASTIC);
-      k.box(-0.23, top + 0.027, -0.075, 0.12, 0.003, 0.43, led(k), GLOW);
-      k.blob(-0.22, top + 0.02, 0.26, 0.06, 0.02, 0.035, PLASTIC);
-      // le cuffie appoggiate
-      k.torus(-0.5, top + 0.1, -0.62, 0.09, PLASTIC, { rot: [Math.PI / 2, 0, 0] });
-      // la torre sul piano, a sinistra di chi siede
-      k.include('pc-gaming', -0.45, top, 0.68, Math.PI / 2);
-      // lattine, una tazza, un pacchetto di patatine
-      can(k, -0.15, top, 0.55);
-      if (k.rnd() < 0.7) can(k, -0.6, top, -0.1, true);
-      if (k.rnd() < 0.5) can(k, -0.35, top, 0.45);
-      k.block(-0.65, -0.5, top, top + 0.02, 0.02, 0.2, [0.85, 0.3, 0.15], { rot: [0, 0.4, 0] });
-      k.collider(-0.375, 0.5, 0, 0.75, 1, 1.6);
+      // i foglietti gialli sul bordo del monitor
+      for (let i = 0; i < Math.floor(k.rnd() * 3); i++)
+        k.box(-0.115, top + 0.4 - i * 0.07, mz - 0.19, 0.003, 0.06, 0.06, [0.95, 0.88, 0.35], {
+          layer: 'decal',
+          rot: [0.2 * i, 0, 0],
+        });
+      // la tastiera beige, il tappetino blu, il mouse a pallina col filo
+      k.block(-0.3, -0.12, top, top + 0.03, mz - 0.24, mz + 0.22, beige);
+      k.block(-0.28, -0.14, top + 0.03, top + 0.034, mz - 0.22, mz + 0.2, [0.62, 0.6, 0.53]);
+      const pz = mz + 0.36;
+      k.block(-0.32, -0.1, top, top + 0.004, pz - 0.11, pz + 0.11, [0.15, 0.2, 0.45]);
+      k.blob(-0.2, top + 0.02, pz, 0.055, 0.02, 0.035, [0.82, 0.8, 0.74]);
+      k.box(-0.33, top + 0.005, pz, 0.24, 0.006, 0.006, [0.6, 0.58, 0.52]);
+      // la torre accanto, sul piano
+      k.include('pc-anni90', -0.3, top, mz < 0 ? 0.62 : -0.62, 0);
+      // posacenere coi mozziconi, la tazza, qualche lattina, fogli
+      const ax = -0.55,
+        az = mz < 0 ? -0.55 : 0.5;
+      k.post(ax, top, az, 0.06, 0.025, [0.5, 0.55, 0.58]);
+      for (let i = 0; i < 3; i++)
+        k.cyl(
+          ax + (k.rnd() - 0.5) * 0.06,
+          top + 0.03,
+          az + (k.rnd() - 0.5) * 0.06,
+          0.006,
+          0.04,
+          C.white,
+          { rot: [Math.PI / 2, k.rnd() * 3, 0] },
+        );
+      k.post(-0.12, top, az, 0.04, 0.09, k.pick([C.white, ORANGE, NAVY]));
+      if (k.rnd() < 0.5) can(k, -0.6, top, -az * 0.4, true);
+      for (let i = 0; i < 1 + Math.floor(k.rnd() * 3); i++)
+        k.box(
+          -0.62 + k.rnd() * 0.2,
+          top + 0.004 + i * 0.004,
+          (k.rnd() - 0.5) * 1.2,
+          0.3,
+          0.004,
+          0.21,
+          PAPER,
+          { rot: [0, k.rnd() * 3, 0] },
+        );
+      k.collider(-0.4, 0.5, 0, 0.8, 1, 1.6);
     },
   },
   {
-    // la sedia da corsa: nera con le fasce del colore della squadra, schienale alto coi cuscinetti, cinque razze.
-    // Guarda +x (chi siede guarda +x); origine a terra al centro
-    id: 'sedia-gaming',
-    name: 'Sedia da gioco con lo schienale alto',
+    // la sedia da ufficio del 1996: stoffa blu o grigia, schienale medio tondo, braccioli neri, cinque razze con le
+    // rotelle. Guarda +x (chi siede guarda +x); origine a terra al centro
+    id: 'sedia-ufficio',
+    name: 'Sedia da ufficio di stoffa con le rotelle',
     cat: 'soggiorno',
-    slots: { fascia: ORANGE },
+    slots: { stoffa: [0.2, 0.25, 0.4] },
     build(k) {
-      const f = k.c.fascia!;
+      const s = k.c.stoffa!;
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        k.box(Math.cos(a) * 0.17, 0.05, Math.sin(a) * 0.17, 0.34, 0.03, 0.04, PLASTIC, {
+        k.box(Math.cos(a) * 0.15, 0.06, Math.sin(a) * 0.15, 0.3, 0.03, 0.04, PLASTIC, {
           rot: [0, -a, 0],
         });
-        k.blob(Math.cos(a) * 0.32, 0.03, Math.sin(a) * 0.32, 0.03, 0.03, 0.03, PLASTIC);
+        k.blob(Math.cos(a) * 0.29, 0.03, Math.sin(a) * 0.29, 0.03, 0.03, 0.025, PLASTIC);
       }
-      k.post(0, 0.05, 0, 0.03, 0.4, C.chrome);
-      k.block(-0.25, 0.25, 0.45, 0.55, -0.26, 0.26, PLASTIC, { solid: true });
-      k.block(-0.2, 0.2, 0.55, 0.56, -0.08, 0.08, f);
-      k.block(-0.32, -0.22, 0.5, 1.35, -0.26, 0.26, PLASTIC, { rot: [0, 0, 0.12] });
-      k.block(-0.31, -0.25, 0.6, 1.3, -0.07, 0.07, f, { rot: [0, 0, 0.12] });
-      k.block(-0.36, -0.28, 1.2, 1.3, -0.12, 0.12, f, { rot: [0, 0, 0.12] });
-      for (const s of [-1, 1]) k.block(-0.15, 0.15, 0.68, 0.72, s * 0.24, s * 0.3, PLASTIC);
+      k.post(0, 0.06, 0, 0.025, 0.38, PLASTIC);
+      k.block(-0.23, 0.23, 0.44, 0.47, -0.23, 0.23, PLASTIC);
+      k.block(-0.24, 0.24, 0.47, 0.54, -0.24, 0.24, s, { solid: true });
+      k.block(-0.27, -0.24, 0.47, 0.62, -0.03, 0.03, PLASTIC);
+      k.block(-0.32, -0.24, 0.62, 1.05, -0.22, 0.22, s, { rot: [0, 0, 0.1] });
+      for (const z of [-0.26, 0.26]) {
+        k.block(-0.15, -0.13, 0.5, 0.7, z - 0.015, z + 0.015, PLASTIC);
+        k.block(-0.18, 0.12, 0.7, 0.73, z - 0.03, z + 0.03, PLASTIC);
+      }
     },
   },
   {
@@ -594,36 +647,14 @@ export const UFFICIO = defineAssets([
       }
     },
   },
-  {
-    // la striscia di luci colorate lungo il muro o sotto il soffitto. Lunga n metri lungo z; origine al centro
-    id: 'striscia-rgb',
-    name: 'Striscia di luci colorate',
-    cat: 'soggiorno',
-    n: 4,
-    build(k) {
-      const L = k.n || 4;
-      const n = Math.max(1, Math.round(L / 0.5));
-      for (let i = 0; i < n; i++)
-        k.box(
-          0.01,
-          0,
-          -L / 2 + (i + 0.5) * (L / n),
-          0.02,
-          0.025,
-          L / n,
-          RGB_LEDS[i % RGB_LEDS.length]!,
-          GLOW,
-        );
-    },
-  },
 ]);
 
-/** quello che c'è sugli schermi: menu e partite, colori scuri accesi */
+/** quello che c'è sugli schermi del 1996: il desktop verde acqua, il prompt nero, il programma blu */
 const SCREENS: RGB[] = [
-  [0.15, 0.3, 0.5],
-  [0.35, 0.3, 0.15],
-  [0.12, 0.35, 0.2],
-  [0.3, 0.15, 0.35],
+  [0.0, 0.32, 0.32],
+  [0.03, 0.03, 0.04],
+  [0.05, 0.1, 0.38],
+  [0.0, 0.3, 0.3],
 ];
 /** i colori dei raccoglitori */
 const BINDERS: RGB[] = [

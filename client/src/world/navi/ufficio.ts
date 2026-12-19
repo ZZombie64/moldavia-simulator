@@ -6,7 +6,7 @@ import { addLight, solid, type BuildContext } from '../context';
 // L'ufficio NAVI (Davide, 19 dicembre): la sede di una squadra di videogiocatori, piena di impiegati con le cuffie, all'angolo fra la strada del ponte
 // e la strada di mezzo, guarda la strada del ponte (−z). Tre piani, sempre aperto, sporco e in disordine:
 //   - piano terra: l'ingresso con la reception e le coppe, a ovest la sala break, a est i server;
-//   - primo piano: la sala grande, quattro file di postazioni da gioco con le luci colorate, i manifesti;
+//   - primo piano: la sala grande, quattro file di postazioni coi computer del 1996, i manifesti;
 //   - secondo piano: gli uffici (direttore, contabilità, amministrazione), la sala riunioni, l'archivio.
 // La scala a due rampe sta in fondo a est. I modelli sono in assets/catalog/navi/ufficio.ts.
 
@@ -210,12 +210,9 @@ export function buildOffice(ctx: BuildContext) {
         put('neon', lx, ceil, lz, 0);
         ctx.glow.box(X(lx), ceil - 0.04, Z(lz), 1.2, 0.02, 0.12, NEON);
       }
-    for (const lx of [-10, 2])
-      addLight(ctx, X(lx), ceil - 0.4, Z(0), [0.85, 0.9, 1], f === 1 ? 0.7 : 1.1, 11);
+    for (const lx of [-10, 2]) addLight(ctx, X(lx), ceil - 0.4, Z(0), [0.85, 0.9, 1], 1.1, 11);
   }
   addLight(ctx, X(13.4), level(1) + 1.5, Z(-4), [0.85, 0.9, 1], 0.9, 9);
-  addLight(ctx, X(-13), level(1) + 1.2, Z(7), [1, 0.2, 0.8], 1.2, 7);
-  addLight(ctx, X(5), level(1) + 1.2, Z(-7), [0.2, 0.8, 1], 1.2, 7);
 
   // ---- sporco fuori ----
   for (const [lx, lz, yaw, w] of [
@@ -295,14 +292,13 @@ function groundFloor(
   put('manifesto-tattico', ix0 + 0.01, y + 1.6, 5.5, E, { variant: 'squadra' });
   // reception: il bancone davanti a chi entra, le coppe dietro, il divanetto per chi aspetta
   put('scrivania-ufficio', 0.8, y, -3.6, W);
-  put('sedia-gaming', 1.4, y, -3.6, W);
-  put('impiegato-navi', 1.4, y, -3.6, N);
+  put('sedia-ufficio', 0.3, y, -3.6, E);
+  put('impiegato-navi', 0.3, y, -3.6, S);
   put('mensola-coppe', 0, y + 1.5, iz1 - 0.01, S);
   put('mensola-coppe', 3, y + 1.9, iz1 - 0.01, S);
   put('manifesto-tattico', -3, y + 1.6, iz1 - 0.01, S, { variant: 'mirino' });
   put('divano-sfondato', -4.6, y, -6.5, E, { colors: { stoffa: [0.15, 0.2, 0.35] } });
   put('pianta', -4.8, y, -8.1, 0);
-  put('striscia-rgb', 0, y + 2.6, iz1 - 0.03, S, { n: 10 });
   // i server, dietro un tramezzo, a est (prima della scala)
   wallX(0, 4, 4.5, 16.2, [6]);
   wallZ(0, 4.5, 4, iz1);
@@ -334,17 +330,17 @@ function gamingFloor(y: number, put: Put, ix0: number, iz1: number) {
   for (const [rz, yaw, cz] of rows)
     for (let i = 0; i < 10; i++) {
       const x = -14 + i * 2.35;
-      put('postazione-gaming', x, y, rz, yaw);
+      put('postazione-computer', x, y, rz, yaw);
       // la sedia guarda gli schermi; qualcuna storta, spinta indietro
       const turn = ((i * 7 + rz * 3) % 5) * 0.12 - 0.24;
       put(
-        'sedia-gaming',
+        'sedia-ufficio',
         x,
         y,
         cz + (i % 3 === 1 ? Math.sign(cz - rz) * 0.4 : 0),
         yaw + Math.PI + turn,
         {
-          colors: { fascia: i % 2 ? [0.95, 0.45, 0.1] : [0.15, 0.6, 0.9] },
+          colors: { stoffa: i % 2 ? [0.2, 0.25, 0.4] : [0.35, 0.35, 0.37] },
         },
       );
       // gli impiegati con le cuffie, sulle sedie al loro posto (quelle spinte indietro sono vuote)
@@ -364,8 +360,6 @@ function gamingFloor(y: number, put: Put, ix0: number, iz1: number) {
       variant: posters[(i + 3) % posters.length],
     }),
   );
-  put('striscia-rgb', -3, y + 2.7, iz1 - 0.03, S, { n: 26 });
-  put('striscia-rgb', ix0 + 0.03, y + 2.7, 0, E, { n: 17 });
   // pizza, lattine, scatoloni, un divano per chi dorme qui
   put('divano-sfondato', -15.4, y, 3.2, E, { colors: { stoffa: [0.4, 0.15, 0.15] } });
   put('cartoni-pizza', 9.8, y, -7.8, 0.3);
@@ -405,8 +399,8 @@ function adminFloor(
   for (const x of [-6, 2]) wallZ(2, x, 1, iz1);
   // il direttore: la scrivania, la cassaforte, lo schedario, le coppe
   put('scrivania-ufficio', -13, y, -5.6, S);
-  put('sedia-gaming', -13, y, -4.9, S, { colors: { fascia: [0.8, 0.65, 0.2] } });
-  put('impiegato-navi', -13, y, -4.9, W);
+  put('sedia-ufficio', -13, y, -4.9, N, { colors: { stoffa: [0.4, 0.15, 0.12] } });
+  put('impiegato-navi', -13, y, -4.9, 0);
   put('cassaforte', ix0 + 0.4, y, -7.6, E);
   put('schedario', -10.5, y, -7.6, W);
   put('mensola-coppe', -13, y + 1.6, iz0 + 0.01, N);
@@ -420,7 +414,7 @@ function adminFloor(
     [-6.1, -6.4, E],
     [-1, -5.7, N],
   ] as const) {
-    put('sedia-gaming', x, y, z, yaw, { colors: { fascia: [0.3, 0.3, 0.32] } });
+    put('sedia-ufficio', x, y, z, yaw, { colors: { stoffa: [0.3, 0.3, 0.32] } });
     put('impiegato-navi', x, y, z, yaw - Math.PI / 2);
   }
   for (const z of [-2, -3]) put('schedario', -4.45, y, z, W);
@@ -443,7 +437,7 @@ function adminFloor(
     [-0.6, 1.1, N],
     [0.6, 1.1, N],
   ] as const) {
-    put('sedia-gaming', -11 + dx, y, 5 + dz, yaw);
+    put('sedia-ufficio', -11 + dx, y, 5 + dz, yaw);
     put('impiegato-navi', -11 + dx, y, 5 + dz, yaw - Math.PI / 2);
   }
   put('lavagna-tattica', ix0 + 0.6, y, 5, E);
