@@ -68,6 +68,8 @@ import {
   sidecarVilla,
   villaAway,
   rollApartment,
+  OFFICE,
+  inOffice,
 } from '@game/shared';
 import type { Net } from '../net/net';
 import { sfx, setListener } from '../audio/sfx';
@@ -129,6 +131,7 @@ import { fromPad } from '../ui/gamepad';
 import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
+import { createOffice } from '../npc/office';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar } from '../vehicles/sidecar';
@@ -495,6 +498,23 @@ export function createNight(d: NightDeps) {
         indoors: (x, z) => city.inBuilding(x, z),
         snore: (at) => sfx.snore([at.x, at.y, at.z]),
       });
+  /** l'ufficio NAVI (npc/office.ts): di giorno aperto, con gli impiegati e le guardie; di notte chiuso */
+  const office = createOffice({
+    scene: d.scene,
+    phys: d.phys,
+    isDay,
+    y0: city.heightAt(OFFICE.x, OFFICE.z),
+    blocked: sightBlocked,
+    send: (act) => net.send({ t: 'office', act }),
+    toast,
+    where: (id) => {
+      if (id === net.selfId) return player.feet;
+      const o = others.find((p) => p.id === id);
+      return o ? new THREE.Vector3(...o.pos) : null;
+    },
+  });
+  /** di giorno, colpito da una guardia o preso dalla milizia all'ufficio: quando si torna alla base */
+  let officeHome = 0;
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
   const sidecar = (() => {
     const apt = isDay ? null : sidecarVilla(net.world.lootSeed);
@@ -1266,6 +1286,8 @@ export function createNight(d: NightDeps) {
         if (sidecar && msg.sidecar?.apt === sidecar.apt)
           sidecar.apply(msg.sidecar, msg.players, msg.now);
         militia.applySnapshot(msg.npcs);
+        office.setClock(msg.now);
+        office.apply(msg.office);
         lift.applySnapshot(msg.players);
         alarm = msg.alarm;
         break;
@@ -1330,6 +1352,40 @@ export function createNight(d: NightDeps) {
               'Grandpa was sleeping in the shed: now he yells «Thieves!» and the house wakes up.',
             ),
           );
+        break;
+      }
+      case 'officeShot': {
+        // una guardia dell'ufficio ha sparato: lampo e botto per tutti
+        const from = office.muzzle(msg.g);
+        const who =
+          msg.target === net.selfId ? player.feet : others.find((p) => p.id === msg.target);
+        const aim = who
+          ? new THREE.Vector3(...(who instanceof THREE.Vector3 ? who.toArray() : who.pos))
+          : null;
+        if (from && aim) {
+          aim.y += 1.1;
+          if (!msg.hit)
+            aim.add(
+              new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5),
+            );
+          const to = from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(30));
+          sfx.gunshot(from.toArray() as Vec3, true);
+          gunfx.shot('pistola', from, msg.hit ? aim : to, () => from, null);
+          if (msg.hit) gunfx.blood(aim, aim.clone().sub(from).normalize(), 1);
+          if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
+        }
+        if (msg.target === net.selfId && !msg.hit)
+          toast(L('La guardia ti ha mancato! Via, via!', 'The guard missed you! Move, move!'));
+        break;
+      }
+      case 'officeOut': {
+        // di giorno nessuno va in cella: giù, e poi ci si risveglia alla base (il server ha già detto quanto costa)
+        if (msg.id !== net.selfId) break;
+        view.weapon = null;
+        const f = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        fallMe(f.multiplyScalar(msg.why === 'sparato' ? -3 : 1).setY(1.5));
+        d.glitch(0.8);
+        officeHome = performance.now() + 4000;
         break;
       }
       case 'guardShot': {
@@ -1641,6 +1697,7 @@ export function createNight(d: NightDeps) {
     ...d.street.targets((key) => !!net.world.bodies[key]?.dead),
     ...(party?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
     ...(porters?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
+    ...office.targets(),
     ...d.cribs.targets(bb),
     ...others
       .filter(
@@ -1804,6 +1861,8 @@ export function createNight(d: NightDeps) {
         d.street.vanishKid(h.i);
       } else if (h.who === 'lyingKid') {
         // anche quelli a terra: lo fa il messaggio body del server (gone), uguale per chi arriva dopo
+      } else if (h.who === 'office') {
+        office.drop(h.k, push);
       } else {
         const key =
           h.who === 'resident'
@@ -1824,7 +1883,7 @@ export function createNight(d: NightDeps) {
     if (mine && hits.length && bb) {
       const dog = hits.some((h) => h.who === 'dog' || h.who === 'stray');
       const person = hits.some((h) =>
-        ['resident', 'walker', 'cop', 'guest', 'porter'].includes(h.who),
+        ['resident', 'walker', 'cop', 'guest', 'porter', 'office'].includes(h.who),
       );
       if (hits.some((h) => h.who === 'lyingKid'))
         toast(
@@ -1985,7 +2044,13 @@ export function createNight(d: NightDeps) {
         if (seat === 0 || seat === 1) setAsk(true);
         return;
       }
-      if (e.code === 'KeyQ' && role === 'armato' && !isDay && !player.riding) {
+      // di giorno l'arma si tira fuori solo dentro l'ufficio NAVI (Davide, 19 dicembre)
+      if (
+        e.code === 'KeyQ' &&
+        role === 'armato' &&
+        (!isDay || inOffice(feetPos())) &&
+        !player.riding
+      ) {
         // l'arma di stanotte (una sola, scelta all'armadio) o mani libere
         const w = view.weapon ? null : weaponOf(gear);
         view.weapon = w;
@@ -3293,6 +3358,33 @@ export function createNight(d: NightDeps) {
         return;
       }
       carWatch.track(dt, car.position, car.quaternion);
+      // l'ufficio NAVI: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno
+      office.update(dt, {
+        id: net.selfId,
+        feet: player.feet,
+        eye: camera.getWorldPosition(new THREE.Vector3()),
+        look: camera.getWorldDirection(new THREE.Vector3()),
+        crouching: player.crouching,
+        gun: !!view.weapon,
+        out: !!down || !!hideout || player.riding,
+      });
+      // di giorno l'arma si tiene in mano solo dentro l'ufficio NAVI
+      if (isDay && view.weapon && !inOffice(feetPos())) {
+        view.weapon = null;
+        toast(
+          L(
+            'Di giorno, in strada, l’arma resta in tasca.',
+            'By day, out on the street, the gun stays in your pocket.',
+          ),
+        );
+      }
+      // tornato alla base, dopo un giro all'ospedale o in caserma
+      if (officeHome && performance.now() > officeHome && !down) {
+        officeHome = 0;
+        const home = city.spawns[0]!;
+        player.teleport(home.x, home.y, home.z, city.spawnYaw);
+        d.glitch(0.6);
+      }
       if (down) {
         // guardi il tuo pupazzo a terra, poi ti rialzi dove sei finito
         d.phys.world.step();
@@ -3732,6 +3824,7 @@ export function createNight(d: NightDeps) {
       villas,
       party,
       porters,
+      office,
       guards,
       car,
       sidecar,
@@ -3917,6 +4010,7 @@ export function createNight(d: NightDeps) {
     residents.dispose();
     party?.dispose();
     porters?.dispose();
+    office.dispose();
     barricades.dispose();
     villaGates.dispose();
     guards?.dispose();
@@ -3986,6 +4080,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     stray: 'Un guaito nel buio. Povero randagio.',
     guest: 'Un invitato a terra. La festa è finita.',
     porter: 'La portinaia giù dalla sedia. La cornetta penzola.',
+    office: "Giù, all'ufficio NAVI. Gli altri urlano.",
     tanti: 'Giù tutti. Come birilli.',
   },
   {
@@ -3999,6 +4094,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     stray: 'A yelp in the dark. Poor stray.',
     guest: 'A guest goes down. The party’s over.',
     porter: 'The concierge slumps off her chair. The receiver dangles.',
+    office: 'Down, at the NAVI office. The others scream.',
     tanti: 'Everybody down. Like skittles.',
   },
 );

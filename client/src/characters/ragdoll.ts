@@ -13,6 +13,8 @@ import { BABY_PIVOTS } from '../assets/catalog/casa/arredi';
 export interface PersonLook {
   person: string;
   rnd?: () => number;
+  /** colori degli slot della persona (gli impiegati e le guardie dell'ufficio NAVI): se no a caso */
+  colors?: Record<string, RGB>;
 }
 
 // Ragdoll di plastilina: busto, testa, mani e piedi sono corpi rigidi di Rapier uniti da giunti
@@ -191,7 +193,12 @@ export function createRagdoll(
       : isDog
         ? assetMesh('cane', { rnd: suit.rnd, n: PERSON_LIMP })
         : 'person' in suit
-          ? assetMesh('persona', { variant: suit.person, rnd: suit.rnd, n: PERSON_LIMP })
+          ? assetMesh('persona', {
+              variant: suit.person,
+              rnd: suit.rnd,
+              n: PERSON_LIMP,
+              colors: suit.colors,
+            })
           : pupazzoMesh({
               variant: 'svenuto',
               ...(Array.isArray(suit) ? { colors: { tuta: suit } } : (suit as PuppetLook)),

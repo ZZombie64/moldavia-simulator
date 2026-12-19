@@ -453,24 +453,28 @@ strada.
 La sede della squadra di videogiocatori a Navi (`world/navi/ufficio.ts`), fatta in codice. Logo e manifesti sono
 nostri: niente marchi, colori o caratteri di squadre o giochi veri.
 
-| Cosa                                                                                                                             | id                     | Stato          |
-| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------- |
-| Insegna dell'ufficio: tabella blu scuro col bordo arancio, l'ancora e NAVI a lettere accese                                      | `insegna-ufficio-navi` | 🆕 19 dicembre |
-| Computer degli anni 90: torre beige col dischetto, il CD e la spia del turbo                                                     | `pc-anni90`            | 🆕 19 dicembre |
-| Postazione degli anni 90: scrivania grigia, monitor a tubo col desktop acceso, tastiera beige, mouse a pallina, posacenere       | `postazione-computer`  | 🆕 19 dicembre |
-| Sedia da ufficio di stoffa con le rotelle (slot `stoffa`)                                                                        | `sedia-ufficio`        | 🆕 19 dicembre |
-| Manifesto da sparatutto tattico (mirino, bomba, squadra, pianta, classifica)                                                     | `manifesto-tattico`    | 🆕 19 dicembre |
-| Scrivania dell'ufficio col monitor a tubo, fogli, telefono, raccoglitori                                                         | `scrivania-ufficio`    | 🆕 19 dicembre |
-| Schedario di metallo a quattro cassetti                                                                                          | `schedario`            | 🆕 19 dicembre |
-| Distributore di bibite col frontale acceso                                                                                       | `distributore-bibite`  | 🆕 19 dicembre |
-| Bancone della sala break: lavello con le tazze, macchinetta del caffè, microonde                                                 | `bancone-break`        | 🆕 19 dicembre |
-| Cartoni della pizza (pila, aperto)                                                                                               | `cartoni-pizza`        | 🆕 19 dicembre |
-| Lattine e cartacce sparse per terra                                                                                              | `lattine-sparse`       | 🆕 19 dicembre |
-| Groviglio di cavi e ciabatte per terra                                                                                           | `groviglio-cavi`       | 🆕 19 dicembre |
-| Armadio dei server con le lucine                                                                                                 | `armadio-server`       | 🆕 19 dicembre |
-| Lavagna bianca con la tattica scarabocchiata                                                                                     | `lavagna-tattica`      | 🆕 19 dicembre |
-| Mensola con le coppe dei tornei                                                                                                  | `mensola-coppe`        | 🆕 19 dicembre |
-| Impiegato seduto con le cuffie e il microfono: la persona del quartiere coi colori suoi, baffi in tanti (n = altezza del sedile) | `impiegato-navi`       | 🆕 19 dicembre |
+| Cosa                                                                                                                                   | id                     | Stato          |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------- |
+| Insegna dell'ufficio: tabella blu scuro col bordo arancio, l'ancora e NAVI a lettere accese                                            | `insegna-ufficio-navi` | 🆕 19 dicembre |
+| Computer degli anni 90: torre beige col dischetto, il CD e la spia del turbo                                                           | `pc-anni90`            | 🆕 19 dicembre |
+| Postazione degli anni 90: scrivania grigia, monitor a tubo col desktop acceso, tastiera beige, mouse a pallina, posacenere             | `postazione-computer`  | 🆕 19 dicembre |
+| Sedia da ufficio di stoffa con le rotelle (slot `stoffa`)                                                                              | `sedia-ufficio`        | 🆕 19 dicembre |
+| Manifesto da sparatutto tattico (mirino, bomba, squadra, pianta, classifica)                                                           | `manifesto-tattico`    | 🆕 19 dicembre |
+| Scrivania dell'ufficio col monitor a tubo, fogli, telefono, raccoglitori                                                               | `scrivania-ufficio`    | 🆕 19 dicembre |
+| Schedario di metallo a quattro cassetti                                                                                                | `schedario`            | 🆕 19 dicembre |
+| Distributore di bibite col frontale acceso                                                                                             | `distributore-bibite`  | 🆕 19 dicembre |
+| Bancone della sala break: lavello con le tazze, macchinetta del caffè, microonde                                                       | `bancone-break`        | 🆕 19 dicembre |
+| Cartoni della pizza (pila, aperto)                                                                                                     | `cartoni-pizza`        | 🆕 19 dicembre |
+| Lattine e cartacce sparse per terra                                                                                                    | `lattine-sparse`       | 🆕 19 dicembre |
+| Groviglio di cavi e ciabatte per terra                                                                                                 | `groviglio-cavi`       | 🆕 19 dicembre |
+| Armadio dei server con le lucine                                                                                                       | `armadio-server`       | 🆕 19 dicembre |
+| Lavagna bianca con la tattica scarabocchiata                                                                                           | `lavagna-tattica`      | 🆕 19 dicembre |
+| Mensola con le coppe dei tornei                                                                                                        | `mensola-coppe`        | 🆕 19 dicembre |
+| Impiegato con le cuffie e il microfono: la persona del quartiere coi colori suoi, baffi in tanti (n = altezza del sedile, −1 in piedi) | `impiegato-navi`       | 🆕 19 dicembre |
+| Guardia dell'ufficio in divisa blu, berretto con la visiera, distintivo e fondina                                                      | `guardia-navi`         | 🆕 19 dicembre |
+| Bancone della reception: pannello blu con l'ancora, ripiano alto, monitor, telefono, campanello, registro                              | `bancone-reception`    | 🆕 19 dicembre |
+| Telefono da scrivania beige coi tasti e il filo a ricciolo                                                                             | `telefono-scrivania`   | 🆕 19 dicembre |
+| Anta della porta a vetri dell'ingresso, telaio scuro e maniglione (si apre e si chiude da `npc/office.ts`)                             | `porta-vetri`          | 🆕 19 dicembre |
 
 ## Navi, i confini (`catalog/navi/confini.ts`)
 

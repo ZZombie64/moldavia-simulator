@@ -71,6 +71,7 @@ shared/  i tipi dei messaggi e tutto ciò che deve valere uguale dai due lati
 | dove sono io                                         | il mio client (il server per ora si fida)                         |
 | la milizia                                           | il client del capo, che manda `npcs`; gli altri la disegnano      |
 | la macchina                                          | il client di chi guida, che manda `car`                           |
+| l'ufficio NAVI di giorno                             | il server (`office.ts`); chi sta dove: ogni client                |
 | chi prende un mio colpo                              | il mio client, che manda `shot`; le conseguenze le dà il server   |
 | un corpo lanciato                                    | chi lancia guarda dove finisce (`landed`), gli altri si allineano |
 | giro degli abitanti, vita del quartiere              | funzioni dell'orologio del server: ogni client calcola lo stesso  |
