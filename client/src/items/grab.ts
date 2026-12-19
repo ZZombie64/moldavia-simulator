@@ -17,6 +17,8 @@ const MASS: Partial<Record<ItemKind, number>> = {
   motocoltivatore: 45,
   // la damigiana piena: lanciata non vola più come un palloncino (Davide, 19 dicembre)
   damigiana: 30,
+  // il server dell'ufficio NAVI
+  server: 25,
 };
 /** rimasto indietro di tanto (m) con lo spazio libero davanti: si sfila dallo stipite e torna in mano */
 const UNSTUCK = 1.4;

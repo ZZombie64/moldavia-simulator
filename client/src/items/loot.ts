@@ -139,6 +139,30 @@ export function createLoot(
   };
   const items = new Map<string, LootItem>();
   const byApt = new Map<string, LootItem[]>();
+  /**
+   * posti con la roba ma senza porta d'appartamento (l'ufficio NAVI): la porta la tiene chi li disegna, qui solo dove
+   * sta la roba, dal seed della notte
+   */
+  const extras = new Map<
+    string,
+    (seed: number) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number }[]
+  >();
+  const buildExtra = (apt: string, w: WorldState) => {
+    for (const it of byApt.get(apt) ?? []) {
+      it.obj?.removeFromParent();
+      items.delete(it.id);
+    }
+    const list = extras.get(apt)!(w.lootSeed).map((x): LootItem => ({
+      id: x.id,
+      kind: x.kind,
+      apt,
+      home: { pos: x.pos, yaw: x.yaw, inPlace: false },
+      obj: null,
+    }));
+    byApt.set(apt, list);
+    for (const it of list) items.set(it.id, it);
+    for (const it of list) show(it, w.items[it.id]);
+  };
   let world: WorldState | null = null;
   /** il modello della macchina della banda (origine a terra): la roba nel baule ci sta attaccata */
   let trunk: THREE.Object3D | null = null;
@@ -198,7 +222,11 @@ export function createLoot(
 
   const openDoor = (id: string, instant: boolean) => {
     const d = doors.get(id);
-    if (!d) return;
+    if (!d) {
+      // un posto senza porta d'appartamento (l'ufficio NAVI): compare la roba
+      for (const it of byApt.get(id) ?? []) show(it, world?.items[it.id]);
+      return;
+    }
     // una villetta in cui si è entrati dalla finestrella: la roba c'è, la porta resta chiusa
     if (world?.shut?.includes(id)) {
       for (const it of byApt.get(id) ?? []) show(it, world?.items[it.id]);
@@ -220,6 +248,14 @@ export function createLoot(
   const seals = new Map<string, THREE.Object3D>();
 
   return {
+    /** un posto con la roba ma senza porta d'appartamento (l'ufficio NAVI): dove sta la roba, dal seed della notte */
+    setExtra(
+      apt: string,
+      make: (seed: number) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number }[],
+    ) {
+      extras.set(apt, make);
+      if (world) buildExtra(apt, world);
+    },
     /** i sigilli della milizia sulle porte delle case dove è morto qualcuno */
     setSealed(ids: string[]) {
       for (const o of seals.values()) o.removeFromParent();
@@ -280,6 +316,7 @@ export function createLoot(
         byApt.set(d.apt.id, list);
         for (const it of list) items.set(it.id, it);
       }
+      for (const apt of extras.keys()) buildExtra(apt, w);
       for (const id of w.openDoors) openDoor(id, true);
       // la roba del cortile delle villette c'è anche con la casa chiusa
       for (const it of items.values()) if (it.yard && !it.obj) show(it, w.items[it.id]);

@@ -1,4 +1,5 @@
 import { tl } from './lang';
+import { OFFICE_APT, officeLoot } from './office';
 import { hashSeed, mulberry32 } from './rng';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
@@ -48,7 +49,10 @@ export type ItemKind =
   | 'salameCasa'
   | 'motocoltivatore'
   // la moto col sidecar della villetta: non si porta, si guida fino alla base (vehicles/sidecar.ts)
-  | 'motoSidecar';
+  | 'motoSidecar'
+  // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
+  | 'ram'
+  | 'server';
 
 export interface ItemDef {
   name: string;
@@ -460,6 +464,29 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Motorbike with sidecar' },
   ),
+  // l'ufficio NAVI (Davide, 19 dicembre): la RAM si sfila dai computer, il server si porta via a braccia
+  ram: tl(
+    {
+      name: 'Banco di RAM',
+      shape: ['X'],
+      value: 60,
+      size: 0.13,
+      color: [0.12, 0.42, 0.2],
+      weight: 0,
+    },
+    { name: 'RAM stick' },
+  ),
+  server: tl(
+    {
+      name: 'Server',
+      shape: ['X'],
+      value: 380,
+      hands: true,
+      color: [0.48, 0.48, 0.52],
+      weight: 0,
+    },
+    { name: 'Server' },
+  ),
   salameCasa: tl(
     {
       name: 'Salame di casa',
@@ -586,6 +613,9 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   // sta fuori, davanti al capanno (yard): la stanza non conta
   motocoltivatore: ['officina'],
   motoSidecar: ['officina'],
+  // l'ufficio NAVI: hanno il loro posto (officeLoot), la stanza non conta
+  ram: ['studio'],
+  server: ['studio'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -1166,9 +1196,13 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
   for (let i = 0; i < jars; i++) add('cetriolini');
 }
 
-/** Ritrova un oggetto dal suo id ("aptId:n"), o null se l'id non esiste. */
+/** Ritrova un oggetto dal suo id ("aptId:n", o "navi:n" la roba dell'ufficio NAVI), o null se l'id non esiste. */
 export function itemOf(citySeed: number, itemId: string) {
   const [apt, n] = itemId.split(':');
+  if (apt === OFFICE_APT && n !== undefined && /^\d{1,3}$/.test(n)) {
+    const it = officeLoot(citySeed)[Number(n)];
+    return it ? { id: it.id, kind: it.kind, spot: 0 } : null;
+  }
   if (!apt || n === undefined || !APT_ID.test(apt)) return null;
   return rollApartment(citySeed, apt).items[Number(n)] ?? null;
 }

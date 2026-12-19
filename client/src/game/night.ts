@@ -69,7 +69,11 @@ import {
   villaAway,
   rollApartment,
   OFFICE,
+  OFFICE_APT,
+  OFFICE_DOOR,
+  OFFICE_LOCK,
   inOffice,
+  officeLoot,
 } from '@game/shared';
 import type { Net } from '../net/net';
 import { sfx, setListener } from '../audio/sfx';
@@ -513,6 +517,19 @@ export function createNight(d: NightDeps) {
       return o ? new THREE.Vector3(...o.pos) : null;
     },
   });
+  // la roba dell'ufficio (la RAM sulle scrivanie, i server davanti agli armadi): si vede e si prende come quella di
+  // una casa, quando la porta è scassinata
+  {
+    const y0 = city.heightAt(OFFICE.x, OFFICE.z);
+    loot.setExtra(OFFICE_APT, (seed) =>
+      officeLoot(seed).map((x) => ({
+        id: x.id,
+        kind: x.kind,
+        pos: new THREE.Vector3(OFFICE.x + x.at[0], y0 + x.at[1], OFFICE.z + x.at[2]),
+        yaw: x.yaw,
+      })),
+    );
+  }
   /** di giorno, colpito da una guardia o preso dalla milizia all'ufficio: quando si torna alla base */
   let officeHome = 0;
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
@@ -1555,6 +1572,12 @@ export function createNight(d: NightDeps) {
         // entrato in una villetta dalla finestrella: nessuna porta si è aperta
         if (msg.quiet) break;
         const apt = loot.apartments().find((a) => a.id === msg.door);
+        if (msg.door === OFFICE_APT)
+          sfx.doorOpen(
+            msg.by === net.selfId
+              ? undefined
+              : [OFFICE_DOOR.x, city.heightAt(OFFICE_DOOR.x, OFFICE_DOOR.z) + 1, OFFICE_DOOR.z],
+          );
         if (apt)
           sfx.doorOpen(
             msg.by === net.selfId
@@ -2809,6 +2832,16 @@ export function createNight(d: NightDeps) {
         why: 'scasso',
         done: () => net.send({ t: 'gate', apt: gate }),
       };
+    // la porta a vetri dell'ufficio NAVI, di notte: una serratura come le altre
+    if (!isDay && !grab.held && !lift.held && office.doorFacing(player.feet))
+      return {
+        key: OFFICE_APT,
+        time: () =>
+          lockTime(OFFICE_LOCK, role, lv('grimaldelli'), gear.equip.includes('piede'), gear),
+        noise: role === 'scassinatore' ? picker(gear).noise : 3.5,
+        why: 'porta',
+        done: () => net.send({ t: 'office', act: { a: 'unlock' } }),
+      };
     const f = focus;
     if (f?.type === 'door' && (sealed[f.apt.id] || away(f.apt.id))) return null;
     if (f?.type === 'door')
@@ -3021,6 +3054,11 @@ export function createNight(d: NightDeps) {
         ? galleries.prompt(player.feet, player.yaw, !!grab.held)
         : '';
     if (gp) return gp;
+    if (!isDay && !grab.held && !lift.held && office.doorFacing(player.feet))
+      return L(
+        'TIENI E · scassina la porta a vetri dell’ufficio NAVI',
+        'HOLD E · pick the lock on the NAVI office glass door',
+      );
     const vg = isDay
       ? ''
       : villaGates.prompt(player.feet, role === 'scassinatore' || gear.equip.includes('pinze'));

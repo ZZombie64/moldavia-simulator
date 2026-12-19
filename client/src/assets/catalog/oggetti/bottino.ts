@@ -253,6 +253,42 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
         C([0.86, 0.8, 0.7], [0, 0.05, 0], [0.052, 0.012, 0.052], [0, 0, Math.PI / 2]),
         C([0.86, 0.8, 0.7], [0.15, 0.05, 0], [0.006, 0.06, 0.006], [0, 0, Math.PI / 2]),
       ];
+    // l'ufficio NAVI: il banco di memoria verde coi chip neri e i contatti dorati
+    case 'ram': {
+      const out: Part[] = [B(c, [0, 0.004, 0], [0.13, 0.006, 0.03])];
+      for (let i = 0; i < 4; i++)
+        out.push(B(BLACK, [-0.045 + i * 0.03, 0.009, 0.002], [0.02, 0.004, 0.018]));
+      out.push(B(GOLD, [0, 0.0045, -0.0135], [0.12, 0.0065, 0.004]));
+      return out;
+    }
+    // il server da armadio: scatola grigia scura, il frontale con le lucine e i dischi, le maniglie
+    case 'server': {
+      const out: Part[] = [
+        B(c, [0, 0.11, 0], [0.48, 0.2, 0.62]),
+        B([0.3, 0.3, 0.33], [0, 0.11, 0.312], [0.46, 0.18, 0.01]),
+        B(SILVER, [-0.25, 0.11, 0.3], [0.025, 0.14, 0.04]),
+        B(SILVER, [0.25, 0.11, 0.3], [0.025, 0.14, 0.04]),
+      ];
+      for (let i = 0; i < 4; i++)
+        out.push(B([0.14, 0.14, 0.15], [-0.15 + i * 0.075, 0.08, 0.318], [0.06, 0.05, 0.006]));
+      out.push([
+        BOX,
+        [0.3, 0.95, 0.35],
+        [0.17, 0.16, 0.319],
+        [0.015, 0.015, 0.005],
+        undefined,
+        true,
+      ]);
+      out.push([
+        BOX,
+        [0.95, 0.6, 0.15],
+        [0.2, 0.16, 0.319],
+        [0.015, 0.015, 0.005],
+        undefined,
+        true,
+      ]);
+      return out;
+    }
   }
 }
 

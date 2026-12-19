@@ -4,13 +4,15 @@ import {
   OFFICE_FINE_SHOT,
   OFFICE_GUARD_COOL_MS,
   OFFICE_GUARD_SHOTS,
-  OFFICE_GUARDS,
+  OFFICE_DOOR,
+  OFFICE_DOOR_REACH,
   OFFICE_KEY,
   OFFICE_RAID_MS,
   OFFICE_SEATS,
   freshOffice,
   inOffice,
   officeCallMs,
+  officeGuards,
   officeKey,
   type OfficeAction,
   type OfficeState,
@@ -19,17 +21,21 @@ import {
   type Vec3,
 } from '@game/shared';
 
-// L'ufficio NAVI di giorno (shared/src/office.ts): l'allarme, chi alza le mani, chi telefona alla milizia, le guardie
-// che sparano, chi muore. Il server tiene lo stato e decide; dove sono le persone lo calcola ogni client dall'ora del
-// server, uguale per tutti. Di notte l'ufficio è chiuso e qui non succede niente.
+// L'ufficio NAVI (shared/src/office.ts). Di giorno: l'allarme, chi alza le mani, chi telefona alla milizia, le
+// guardie che sparano se la banda ammazza qualcuno, chi muore. Di notte: la porta da scassinare e le guardie, che
+// sparano a chi vedono dentro. Il server tiene lo stato e decide; dove sono le persone lo calcola ogni client
+// dall'ora del server, uguale per tutti.
 
 /** Quello che l'ufficio chiede alla stanza. */
 export interface OfficeHost {
   isDay(): boolean;
+  isNight(): boolean;
+  /** di notte: la porta a vetri è stata scassinata (la roba dentro ora si prende) */
+  unlocked(by: string): void;
   /** i giocatori e dove sono */
   people(): { id: string; pos: Vec3 }[];
   broadcast(msg: ServerMessage): void;
-  /** di giorno, fuori per un momento: si risveglia alla base e la banda paga */
+  /** colpito o preso. Di giorno si risveglia alla base e la banda paga; di notte è fuori come in una casa */
   out(id: string, why: 'preso' | 'sparato', fine: number): void;
 }
 
@@ -58,30 +64,53 @@ export class Office {
     return !this.state.dead.includes(k);
   }
 
+  /** gli impiegati: urla, chi scappa e chi telefona (solo di giorno, di notte non c'è nessuno) */
   private alarm(now: number) {
-    if (!this.state.alert) this.state.alert = now;
+    if (this.host.isDay() && !this.state.alert) this.state.alert = now;
+  }
+
+  /** le guardie tirano fuori la pistola e sparano a chi della banda vedono */
+  private hostile(now: number) {
+    if (!this.state.hostile) this.state.hostile = now;
+  }
+
+  private guards() {
+    return officeGuards(this.host.isNight());
   }
 
   /** quello che dice un client: la guardia lo vede, punta l'arma a un impiegato, la guardia gli ha sparato */
   act(userId: string, pos: Vec3, act: OfficeAction) {
-    if (!this.host.isDay() || !act || typeof act !== 'object' || this.state.raided) return;
+    const night = this.host.isNight();
+    if (!act || typeof act !== 'object' || this.state.raided) return;
+    if (!this.host.isDay() && !night) return;
     const now = Date.now();
     const s = this.state;
-    if ((this.outUntil.get(userId) ?? 0) > now || !inOffice(pos)) return;
+    if ((this.outUntil.get(userId) ?? 0) > now) return;
+    // la porta a vetri, di notte, da davanti
+    if (act.a === 'unlock') {
+      if (!night || s.open) return;
+      if (Math.hypot(pos[0] - OFFICE_DOOR.x, pos[2] - OFFICE_DOOR.z) > OFFICE_DOOR_REACH) return;
+      s.open = true;
+      this.host.unlocked(userId);
+      return;
+    }
+    if (!inOffice(pos)) return;
     switch (act.a) {
       case 'seen': {
         const g = act.g;
-        if (!Number.isInteger(g) || g < 0 || g >= OFFICE_GUARDS || !this.alive(officeKey('g', g)))
+        if (!Number.isInteger(g) || g < 0 || g >= this.guards() || !this.alive(officeKey('g', g)))
           return;
-        // ti vede con l'arma in mano: allarme. Senza, ti spara solo se l'allarme c'è già
-        if (act.gun === true) this.alarm(now);
-        if (!s.alert || s.aims[g]) return;
+        // di notte chi è dentro è un ladro: la guardia che lo vede spara. Di giorno solo dopo che la banda ha
+        // ammazzato qualcuno (Davide, 19 dicembre)
+        if (night) this.hostile(now);
+        if (!s.hostile || s.aims[g]) return;
         if ((this.readyAt.get(g) ?? 0) > now || (this.fired.get(g) ?? 0) >= OFFICE_GUARD_SHOTS)
           return;
         s.aims[g] = { target: userId, at: now };
         return;
       }
       case 'aim': {
+        if (night) return;
         const w = act.w;
         if (!Number.isInteger(w) || w < 0 || w >= OFFICE_SEATS.length) return;
         if (!this.alive(officeKey('w', w)) || s.hands[w]) return;
@@ -108,17 +137,25 @@ export class Office {
   /** un colpo dell'Armato dentro l'ufficio: chi va giù (a piombini nessuno). Restituisce i colpi buoni */
   shot(hits: ShotHit[], bb: boolean) {
     const now = Date.now();
+    const night = this.host.isNight();
     this.alarm(now);
+    // di notte uno sparo lì dentro sveglia tutte le guardie
+    if (night) this.hostile(now);
+    const workers = night ? 0 : OFFICE_SEATS.length;
     const good = hits.filter(
       (h): h is Extract<ShotHit, { who: 'office' }> =>
         !!h &&
         h.who === 'office' &&
         typeof h.k === 'string' &&
         OFFICE_KEY.test(h.k) &&
-        Number(h.k.slice(1)) < (h.k[0] === 'w' ? OFFICE_SEATS.length : OFFICE_GUARDS) &&
+        Number(h.k.slice(1)) < (h.k[0] === 'w' ? workers : this.guards()) &&
         this.alive(h.k),
     );
+    // una guardia impallinata capisce lo stesso: tira fuori la pistola
+    if (good.some((h) => h.k[0] === 'g')) this.hostile(now);
     if (bb) return good;
+    // qualcuno è morto: le guardie sparano
+    if (good.length) this.hostile(now);
     for (const h of good) {
       this.state.dead.push(h.k);
       if (h.k[0] === 'g') delete this.state.aims[Number(h.k.slice(1))];
@@ -135,10 +172,11 @@ export class Office {
   }
 
   tick(now: number) {
-    if (!this.host.isDay()) return;
+    const day = this.host.isDay();
+    if (!day && !this.host.isNight()) return;
     const s = this.state;
     // chi telefona e nessuno ha fermato finisce il numero: la milizia è per strada
-    if (s.alert && !s.police)
+    if (day && s.alert && !s.police)
       for (let i = 0; i < OFFICE_SEATS.length; i++) {
         if (OFFICE_SEATS[i]!.react !== 'telefona' || s.hands[i]) continue;
         if (!this.alive(officeKey('w', i)) || now < s.alert + officeCallMs(i)) continue;

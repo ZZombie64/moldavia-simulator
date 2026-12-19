@@ -3,13 +3,15 @@
 // chi scappa, i telefoni, i tempi e lo stato, uguali per client e server. Le regole le applica server/src/office.ts,
 // quello che si vede e si muove sta in client/src/npc/office.ts, i muri e l'arredo in client/src/world/navi/ufficio.ts.
 //
-// Come va: se uno della banda spara dentro, punta l'arma a qualcuno o si fa vedere armato da una guardia, scatta
-// l'allarme. Ogni impiegato fa la sua cosa, sempre la stessa (`react`): alza le mani, scappa giù per le scale e fuori,
+// Come va di giorno: se uno della banda spara dentro o punta l'arma a qualcuno, scatta l'allarme. Ogni impiegato fa la sua cosa, sempre la stessa (`react`): alza le mani, scappa giù per le scale e fuori,
 // o telefona alla milizia (dalla sua scrivania, o dal telefono a muro più vicino). Chi è puntato con l'arma alza le
 // mani e smette di fare il numero. Se uno finisce la chiamata, la milizia arriva dopo OFFICE_RAID_MS: chi è ancora
-// dentro è preso. Le guardie, se allertate, prendono la mira e sparano a chi della banda vedono. Si possono uccidere
+// dentro è preso. Le guardie sparano solo se la banda ammazza qualcuno: allora prendono la mira e sparano a chi della
+// banda vedono. Si possono uccidere
 // tutti, impiegati e guardie. Di giorno nessuno finisce in cella: chi è preso o colpito si risveglia alla base e la
 // banda paga.
+
+import { hashSeed, mulberry32 } from './rng';
 
 type P3 = [number, number, number];
 
@@ -291,8 +293,10 @@ export function officeCallMs(i: number) {
   return s.delay + walk + OFFICE_DIAL_MS + (i % 4) * 1200;
 }
 
-/** le guardie: quante, e quanti colpi a testa */
+/** le guardie: quante di giorno e di notte (Davide, 19 dicembre: di notte molte di più), e quanti colpi a testa */
 export const OFFICE_GUARDS = 3;
+export const OFFICE_NIGHT_GUARDS = 8;
+export const officeGuards = (night: boolean) => (night ? OFFICE_NIGHT_GUARDS : OFFICE_GUARDS);
 export const OFFICE_GUARD_SHOTS = 12;
 
 /** Lo stato dell'ufficio, deciso dal server, uguale per tutti. I tempi sono l'ora del server (ms). */
@@ -311,6 +315,13 @@ export interface OfficeState {
   caller: number;
   /** la milizia è arrivata: fino a stasera chi entra è preso */
   raided: boolean;
+  /**
+   * da quando le guardie sparano; 0 = no. Di giorno quando uno della banda ammazza qualcuno, di notte appena una
+   * guardia vede chi è entrato (o sente sparare)
+   */
+  hostile: number;
+  /** di notte: la porta a vetri scassinata */
+  open: boolean;
 }
 
 export const freshOffice = (): OfficeState => ({
@@ -321,14 +332,77 @@ export const freshOffice = (): OfficeState => ({
   police: 0,
   caller: -1,
   raided: false,
+  hostile: 0,
+  open: false,
 });
 
 /** quello che un client dice al server: la guardia g mi vede; punto l'arma all'impiegato w; la guardia mi ha sparato */
 export type OfficeAction =
   | { a: 'seen'; g: number; gun: boolean }
   | { a: 'aim'; w: number }
-  | { a: 'gshot'; g: number; hit: boolean };
+  | { a: 'gshot'; g: number; hit: boolean }
+  /** di notte: ha scassinato la porta a vetri */
+  | { a: 'unlock' };
 
 /** chiave di chi è nell'ufficio: impiegato o guardia */
 export const officeKey = (kind: 'w' | 'g', i: number) => `${kind}${i}`;
 export const OFFICE_KEY = /^[wg]\d{1,2}$/;
+
+// ---- di notte (Davide, 19 dicembre): chiuso, la porta si scassina, dentro solo guardie; la RAM e i server ----
+
+/** l'ufficio fra i posti da scassinare (world.openDoors) e il prefisso della sua roba («navi:3») */
+export const OFFICE_APT = 'navi';
+/** la serratura della porta a vetri (come una porta imbottita: 0 legno, 1 imbottita, 2 blindata) */
+export const OFFICE_LOCK = 1;
+/** il centro della porta, nel mondo (a terra): lì davanti si scassina */
+export const OFFICE_DOOR = { x: OFFICE.x, z: OFFICE.z - OFFICE.hz };
+/** da quanto vicino alla porta (m) */
+export const OFFICE_DOOR_REACH = 2.6;
+
+/** un pezzo di roba dell'ufficio: dove sta (coordinate dell'ufficio, y sopra il terreno) e com'è girato */
+export interface OfficeLoot {
+  id: string;
+  kind: 'ram' | 'server';
+  at: P3;
+  yaw: number;
+}
+
+/** i computer da cui si sfila la RAM: la sala grande (primo piano) e gli uffici del secondo */
+const RAM_DESKS: [x: number, f: number, z: number, yaw: number][] = [];
+OFFICE_ROWS.forEach(([rz, yaw]) => {
+  for (let i = 0; i < 10; i++) RAM_DESKS.push([officeDeskX(i), 1, rz, yaw]);
+});
+/** i server: davanti ai tre armadi del piano terra e a quello del secondo piano */
+const SERVER_SPOTS: P3[] = [
+  [6.2, 0, 7.5],
+  [7.6, 0, 7.5],
+  [9, 0, 7.5],
+  [6.7, 2, -5],
+];
+
+/** la roba dell'ufficio stanotte: sempre i server, la RAM su qualche computer (uguale per tutti dal seed) */
+export function officeLoot(seed: number): OfficeLoot[] {
+  const r = mulberry32(hashSeed(seed, 'navi/roba'));
+  const out: OfficeLoot[] = [];
+  const add = (kind: OfficeLoot['kind'], at: P3, yaw: number) =>
+    out.push({ id: `${OFFICE_APT}:${out.length}`, kind, at, yaw });
+  for (const [x, f, z] of SERVER_SPOTS) add('server', [x, officeLevel(f), z], r() * 0.4 - 0.2);
+  const desks = [...RAM_DESKS];
+  const n = 7 + Math.floor(r() * 4);
+  for (let k = 0; k < n && desks.length; k++) {
+    const [x, f, z, yaw] = desks.splice(Math.floor(r() * desks.length), 1)[0]!;
+    // sulla scrivania, nell'angolo dietro (la scrivania va da −0,8 a 0 davanti e da −0,8 a 0,8 di lato)
+    const lx = -0.62,
+      lz = 0.6;
+    add(
+      'ram',
+      [
+        x + lx * Math.cos(yaw) + lz * Math.sin(yaw),
+        officeLevel(f) + 0.75,
+        z - lx * Math.sin(yaw) + lz * Math.cos(yaw),
+      ],
+      yaw + r(),
+    );
+  }
+  return out;
+}
