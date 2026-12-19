@@ -45,7 +45,74 @@ function can(k: Kit, x: number, y: number, z: number, down = false) {
   else k.post(x, y, z, 0.033, 0.12, c);
 }
 
+/** gli impiegati: pelle olivastra, capelli neri, vestiti da ufficio */
+const STAFF_SKIN: RGB[] = [
+  [0.55, 0.36, 0.24],
+  [0.5, 0.32, 0.21],
+  [0.6, 0.41, 0.28],
+];
+const STAFF_SHIRT: RGB[] = [
+  [0.62, 0.75, 0.88],
+  [0.88, 0.88, 0.84],
+  [0.45, 0.47, 0.5],
+  [0.15, 0.2, 0.38],
+  [0.25, 0.45, 0.3],
+  [0.55, 0.2, 0.25],
+  [0.95, 0.9, 0.75],
+];
+const STAFF_TROUSERS: RGB[] = [
+  [0.12, 0.12, 0.14],
+  [0.22, 0.28, 0.45],
+  [0.35, 0.3, 0.24],
+  [0.3, 0.31, 0.33],
+];
+const HAIR_BLACK: RGB = [0.05, 0.045, 0.045];
+/** la testa della persona in piedi (persone.ts, HEAD) e l'anca */
+const HEAD_Y = 1.477,
+  HEAD_R = 0.25,
+  HIP_Y = 0.62;
+
 export const UFFICIO = defineAssets([
+  {
+    // l'impiegato seduto alla postazione, con le cuffie e il microfono: la persona del quartiere (uomo) coi colori
+    // suoi, i baffi in tanti, la cuffia sopra la testa. Guarda −z come le persone; n = altezza del sedile
+    id: 'impiegato-navi',
+    name: "Impiegato dell'ufficio NAVI, seduto con le cuffie",
+    cat: 'persone',
+    front: '-z',
+    n: 0.5,
+    build(k) {
+      const seat = k.n || 0.5;
+      k.include('persona', 0, 0, 0, 0, {
+        variant: 'uomo',
+        n: seat,
+        colors: {
+          pelle: k.pick(STAFF_SKIN),
+          capelli: HAIR_BLACK,
+          maglia: k.pick(STAFF_SHIRT),
+          sotto: k.pick(STAFF_TROUSERS),
+        },
+      });
+      const y = HEAD_Y + seat + 0.08 - HIP_Y;
+      // i baffi neri, sotto il naso
+      if (k.rnd() < 0.75)
+        for (const s of [-1, 1])
+          k.blob(s * 0.045, y - 0.075, -0.232, 0.055, 0.022, 0.02, HAIR_BLACK);
+      // la cuffia: l'archetto sopra la testa, i due padiglioni, il microfono davanti alla bocca
+      const r = HEAD_R + 0.03;
+      k.box(0, y + r, 0, 0.18, 0.03, 0.05, PLASTIC);
+      for (const s of [-1, 1]) {
+        k.box(s * (r - 0.04), y + r - 0.08, 0, 0.03, 0.16, 0.05, PLASTIC, {
+          rot: [0, 0, s * 0.55],
+        });
+        k.box(s * r, y + 0.08, 0, 0.03, 0.18, 0.04, PLASTIC);
+        k.cyl(s * (r + 0.01), y - 0.02, 0, 0.075, 0.05, C.chrome, { rot: [0, 0, Math.PI / 2] });
+        k.cyl(s * (r + 0.035), y - 0.02, 0, 0.06, 0.02, PLASTIC, { rot: [0, 0, Math.PI / 2] });
+      }
+      k.box(-0.2, y - 0.08, -0.13, 0.015, 0.015, 0.24, PLASTIC, { rot: [0.35, 0.55, 0] });
+      k.blob(-0.1, y - 0.11, -0.24, 0.022, 0.018, 0.018, PLASTIC);
+    },
+  },
   {
     // l'insegna sulla facciata: la tabella blu scuro col bordo arancio, a sinistra l'ancora (Navi è la città del
     // porto), a destra NAVI a lettere chiare accese. Guarda +x, larga lungo z; origine al centro del bordo basso,

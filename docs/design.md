@@ -699,8 +699,9 @@ una squadra di videogiocatori: tre piani, sempre aperto, sporco e in disordine, 
 NAVI a lettere accese). Al piano terra la reception con le coppe, la sala break e i server; al primo piano quaranta
 postazioni coi computer da gioco e le luci colorate, i manifesti, le lavagne della tattica; al secondo gli uffici (il
 direttore con la cassaforte, la contabilità, l'amministrazione), la sala riunioni e l'archivio. La scala a due rampe è
-in fondo a est. Logo e manifesti sono nostri, non quelli della squadra vera che si chiama così né di giochi veri. Per
-ora non c'è niente da rubare né nessuno dentro. Codice: `world/navi/ufficio.ts`; modelli: `catalog/navi/ufficio.ts`.
+in fondo a est. Logo e manifesti sono nostri, non quelli della squadra vera che si chiama così né di giochi veri. Dentro lavorano gli **impiegati con le cuffie** (Davide, 19
+dicembre): trentanove, seduti alle postazioni, in reception, negli uffici e in sala riunioni; capelli neri, pelle olivastra,
+baffi in tanti, vestiti da ufficio. Per ora stanno fermi e non vedono nessuno, e non c'è niente da rubare. Codice: `world/navi/ufficio.ts`; modelli: `catalog/navi/ufficio.ts`.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
