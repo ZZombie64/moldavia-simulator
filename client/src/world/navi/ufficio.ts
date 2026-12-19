@@ -3,7 +3,7 @@ import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { addLight, solid, type BuildContext } from '../context';
 
-// L'ufficio NAVI (Davide, 19 dicembre): la sede di una squadra di videogiocatori, all'angolo fra la strada del ponte
+// L'ufficio NAVI (Davide, 19 dicembre): la sede di una squadra di videogiocatori, piena di impiegati con le cuffie, all'angolo fra la strada del ponte
 // e la strada di mezzo, guarda la strada del ponte (−z). Tre piani, sempre aperto, sporco e in disordine:
 //   - piano terra: l'ingresso con la reception e le coppe, a ovest la sala break, a est i server;
 //   - primo piano: la sala grande, quattro file di postazioni da gioco con le luci colorate, i manifesti;
@@ -296,6 +296,7 @@ function groundFloor(
   // reception: il bancone davanti a chi entra, le coppe dietro, il divanetto per chi aspetta
   put('scrivania-ufficio', 0.8, y, -3.6, W);
   put('sedia-gaming', 1.4, y, -3.6, W);
+  put('impiegato-navi', 1.4, y, -3.6, N);
   put('mensola-coppe', 0, y + 1.5, iz1 - 0.01, S);
   put('mensola-coppe', 3, y + 1.9, iz1 - 0.01, S);
   put('manifesto-tattico', -3, y + 1.6, iz1 - 0.01, S, { variant: 'mirino' });
@@ -346,6 +347,8 @@ function gamingFloor(y: number, put: Put, ix0: number, iz1: number) {
           colors: { fascia: i % 2 ? [0.95, 0.45, 0.1] : [0.15, 0.6, 0.9] },
         },
       );
+      // gli impiegati con le cuffie, sulle sedie al loro posto (quelle spinte indietro sono vuote)
+      if (i % 3 !== 1) put('impiegato-navi', x, y, cz, yaw + Math.PI / 2 + turn);
     }
   for (const [rz] of rows) put('groviglio-cavi', -3, y, rz + (rz < 0 ? -0.4 : 0.4), N, { n: 20 });
   // la lavagna della tattica, i manifesti, le luci lungo i muri
@@ -403,6 +406,7 @@ function adminFloor(
   // il direttore: la scrivania, la cassaforte, lo schedario, le coppe
   put('scrivania-ufficio', -13, y, -5.6, S);
   put('sedia-gaming', -13, y, -4.9, S, { colors: { fascia: [0.8, 0.65, 0.2] } });
+  put('impiegato-navi', -13, y, -4.9, W);
   put('cassaforte', ix0 + 0.4, y, -7.6, E);
   put('schedario', -10.5, y, -7.6, W);
   put('mensola-coppe', -13, y + 1.6, iz0 + 0.01, N);
@@ -410,6 +414,15 @@ function adminFloor(
   // la contabilità: due scrivanie e gli schedari
   put('scrivania-ufficio', -8.6, y, -6.4, E);
   put('scrivania-ufficio', -5.4, y, -6.4, W);
+  // chi siede alle scrivanie dell'amministrazione: la sedia guarda la scrivania, la persona è girata come la sedia
+  for (const [x, z, yaw] of [
+    [-7.9, -6.4, W],
+    [-6.1, -6.4, E],
+    [-1, -5.7, N],
+  ] as const) {
+    put('sedia-gaming', x, y, z, yaw, { colors: { fascia: [0.3, 0.3, 0.32] } });
+    put('impiegato-navi', x, y, z, yaw - Math.PI / 2);
+  }
   for (const z of [-2, -3]) put('schedario', -4.45, y, z, W);
   // l'amministrazione
   put('scrivania-ufficio', -1, y, -6.4, S);
@@ -429,8 +442,10 @@ function adminFloor(
     [0.6, -1.1, S],
     [-0.6, 1.1, N],
     [0.6, 1.1, N],
-  ] as const)
+  ] as const) {
     put('sedia-gaming', -11 + dx, y, 5 + dz, yaw);
+    put('impiegato-navi', -11 + dx, y, 5 + dz, yaw - Math.PI / 2);
+  }
   put('lavagna-tattica', ix0 + 0.6, y, 5, E);
   put('cartoni-pizza', -10.6, y + 0.75, 5, 0.6, { variant: 'aperto' });
   put('manifesto-tattico', -8, y + 1.6, iz1 - 0.01, S, { variant: 'pianta' });

@@ -245,9 +245,10 @@ function person(k: Kit) {
   else if (cop) Object.assign(k.c, MILITE);
   else {
     const look = LOOKS[kind];
-    k.c.pelle = k.pick(SKINS);
-    for (const [slot, list] of Object.entries(look)) k.c[slot] = k.pick(list);
-    if (!look.sotto) k.c.sotto = k.c.maglia!;
+    // i colori passati da chi la usa (gli impiegati dell'ufficio NAVI) restano; gli altri a caso
+    k.c.pelle ??= k.pick(SKINS);
+    for (const [slot, list] of Object.entries(look)) k.c[slot] ??= k.pick(list);
+    if (!look.sotto) k.c.sotto ??= k.c.maglia!;
     k.c.capelli ??= k.pick(HAIR);
   }
   k.model(rotonov ? 'filipp-rotonov' : cop ? 'milite' : 'persona');
