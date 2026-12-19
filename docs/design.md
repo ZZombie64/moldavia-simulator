@@ -516,6 +516,14 @@ compresa quella della festa se c'è, le altre a sorte con la notte (`openVillas`
 altre la famiglia è via, nonno del capanno compreso: porta e finestrella sono sbarrate («Stanotte la famiglia è via: è
 tutto sbarrato»), dentro non c'è nessuno, e non escono nelle soffiate. Cortile, cancello e moto col sidecar restano.
 
+### Sei villette diverse [proposta di Davide, 19 dicembre]
+
+Sei tipi di villetta, dentro e fuori, al posto della casetta di oggi, uno per villetta: la casa lunga col portico (la
+stanza buona chiusa a chiave), la casa con la soffitta (si entra dall'abbaino), la casa del funzionario (muro alto,
+cassaforte, la Volga in garage), la casa del vignaiolo (la cantina grande nel pendio), la casa da finire (si entra
+dal ponteggio), la casa del meccanico (l'officina sulla strada). Piante e spiegazione: `docs/mappa/villette/README.md`;
+i modelli nella todo di Filippo, `docs/filippo.md`.
+
 ### La famiglia
 
 In ogni villetta da 3 a 6 persone, sorteggiate dalla casa e dalla notte (`rollApartment`, come oggi):
@@ -676,6 +684,13 @@ nessuna parte, aperto si esce in retromarcia. Tre ruote: non si piega, sterza st
 e accelerando tira un poco verso la moto. Il motore senza marmitta fa più rumore del motorino. Se all'alba è dentro la
 base si vende: 900 lei (il ricettatore se ne stufa come per il resto). Un posto solo (il sidecar per ora è vuoto), e
 la milizia non la insegue come la macchina.
+
+### La cartina di progetto [proposta di Davide, 19 dicembre]
+
+Come deve diventare Navi: il lago e il porto in basso, la città che sale piano, la **collina delle vigne** a sud con
+**cinque villette** e la chiesa, il dosso con la torre dell'acqua a nord; nuovi il **municipio**, la **banca**, il
+mercato coperto, la milizia, la posta, la mensa, il circolo, la scuola, la benzina, il cantiere delle barche. La
+cartina e la spiegazione: `docs/mappa/navi/README.md`; i modelli nella todo di Filippo, `docs/filippo.md`.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
