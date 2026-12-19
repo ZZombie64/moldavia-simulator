@@ -127,8 +127,11 @@ import {
   L,
   T,
   COLLAPSED_STAIRS,
+  inOffice,
+  type OfficeAction,
 } from '@game/shared';
 import { Garage } from './garage.js';
+import { Office } from './office.js';
 import { Market } from './market.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
 
@@ -218,6 +221,8 @@ export class Room {
   }
   /** ponte, saracinesca, luce e radio: le regole stanno in garage.ts */
   private readonly garage: Garage;
+  /** l'ufficio NAVI di giorno: allarme, telefonate, guardie (office.ts) */
+  private readonly office: Office;
   /** il minimarket Sputnik: le regole stanno in market.ts */
   private readonly market: Market;
   private lastShout = 0;
@@ -267,6 +272,12 @@ export class Room {
     private onEmpty: () => void,
   ) {
     this.gang = loadGang(gangKey);
+    this.office = new Office({
+      isDay: () => this.phase === 'lobby',
+      people: () => [...this.clients.values()].map((c) => ({ id: c.state.id, pos: c.state.pos })),
+      broadcast: (msg) => this.broadcast(msg),
+      out: (id, why, fine) => this.officeOut(id, why, fine),
+    });
     this.garage = new Garage({
       car: this.car,
       gang: this.gang,
@@ -563,6 +574,7 @@ export class Room {
       });
     this.phase = 'night';
     this.nightStart = Date.now();
+    this.office.reset();
     this.emptyCar();
     this.world = this.freshWorld();
     const sc = sidecarVilla(this.world.lootSeed);
@@ -752,7 +764,10 @@ export class Room {
   /** l'Armato spara: botto che sveglia mezzo quartiere; i colpi sono contati, arma per arma */
   shot(userId: string, weapon: Weapon, from: Vec3, to: Vec3, hits: ShotHit[], saw?: unknown) {
     const c = this.clients.get(userId);
-    if (!c || c.state.arrested || this.phase !== 'night' || c.state.role !== 'armato') return;
+    // di giorno si spara solo dentro l'ufficio NAVI (Davide, 19 dicembre)
+    const day = this.phase === 'lobby' && !!c && inOffice(c.state.pos);
+    if (!c || c.state.arrested || (this.phase !== 'night' && !day) || c.state.role !== 'armato')
+      return;
     if (!isVec(from) || !isVec(to) || !Object.hasOwn(WEAPONS, weapon) || !Array.isArray(hits))
       return;
     if (weapon !== weaponOf(gearOf(this.gang, userId))) return;
@@ -761,6 +776,15 @@ export class Room {
     const n = this.shots.get(key) ?? 0;
     if (n >= w.ammo) return;
     this.shots.set(key, n + 1);
+    if (day) {
+      // nell'ufficio: niente vicini né allarme del quartiere, solo chi è lì dentro
+      const good = this.office.shot(
+        hits.slice(0, weapon === 'fucile' ? 6 : 1),
+        weapon === 'piombini',
+      );
+      this.broadcast({ t: 'shot', weapon, from, to, by: userId, hits: good });
+      return;
+    }
     // col silenziatore fatto in casa di Prigozhin, il 20% in meno (Phil, 16 dicembre)
     const loud = w.alarm * gunLoud(gearOf(this.gang, userId));
     this.alarm = Math.min(100, this.alarm + loud);
@@ -2037,6 +2061,36 @@ export class Room {
     if (to) send(to.ws, { t: 'whack', target, push });
   }
 
+  /** nell'ufficio NAVI, di giorno: la guardia mi vede, punto l'arma a un impiegato, la guardia mi ha sparato */
+  officeAct(userId: string, act: OfficeAction) {
+    const c = this.clients.get(userId);
+    if (c) this.office.act(userId, c.state.pos, act);
+  }
+
+  /** di giorno, nell'ufficio: preso dalla milizia o colpito da una guardia. Niente cella: alla base, e la banda paga */
+  private officeOut(id: string, why: 'preso' | 'sparato', fine: number) {
+    const c = this.clients.get(id);
+    if (!c) return;
+    const paid = Math.min(fine, Math.max(0, this.gang.money));
+    this.gang.money -= paid;
+    this.broadcast({ t: 'officeOut', id, why, fine: paid });
+    this.toast(
+      T(() =>
+        why === 'preso'
+          ? L(
+              `${c.state.name}: preso dalla milizia all'ufficio NAVI. ${paid ? `Multa e avvocato: ${paid} L.` : 'La cassa è vuota: niente avvocato, solo botte.'}`,
+              `${c.state.name}: caught by the police at the NAVI office. ${paid ? `Fine and lawyer: ${paid} L.` : 'The cash box is empty: no lawyer, just a beating.'}`,
+            )
+          : L(
+              `${c.state.name}: colpito da una guardia dell'ufficio NAVI. ${paid ? `L'ospedale costa ${paid} L.` : 'La cassa è vuota: ricucito alla buona.'}`,
+              `${c.state.name}: shot by a NAVI office guard. ${paid ? `The hospital costs ${paid} L.` : 'The cash box is empty: patched up on the cheap.'}`,
+            ),
+      ),
+    );
+    saveGangs();
+    this.broadcastLobby();
+  }
+
   arrest(userId: string, id: string, by: string) {
     if (userId !== this.hostId || this.phase !== 'night') return;
     this.takeOut(id, by, false);
@@ -2220,6 +2274,7 @@ export class Room {
     };
     this.npcs = [];
     this.phase = 'lobby';
+    this.office.reset();
     this.dayStart = Date.now();
     this.emptyCar();
     this.car.pos = [...CAR_HOME.pos];
@@ -2283,6 +2338,7 @@ export class Room {
     this.lastTick = now;
     if (this.car.tape) this.car.tape.t = (now - this.tapeAt) / 1000;
     this.garage.tick(dt);
+    this.office.tick(now);
     if (this.phase !== 'night') {
       // di giorno si gira insieme: servono solo le posizioni
       this.broadcast({
@@ -2293,6 +2349,7 @@ export class Room {
         car: this.car,
         moped: this.moped,
         garage: this.garage.state,
+        office: this.office.state,
         now,
       });
       return;

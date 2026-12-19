@@ -701,7 +701,24 @@ postazioni coi computer del 1996 (monitor a tubo, torri beige; niente luci color
 direttore con la cassaforte, la contabilità, l'amministrazione), la sala riunioni e l'archivio. La scala a due rampe è
 in fondo a est. Logo e manifesti sono nostri, non quelli della squadra vera che si chiama così né di giochi veri. Dentro lavorano gli **impiegati con le cuffie** (Davide, 19
 dicembre): trentanove, seduti alle postazioni, in reception, negli uffici e in sala riunioni; capelli neri, pelle olivastra,
-baffi in tanti, vestiti da ufficio. Per ora stanno fermi e non vedono nessuno, e non c'è niente da rubare. Codice: `world/navi/ufficio.ts`; modelli: `catalog/navi/ufficio.ts`.
+baffi in tanti, vestiti da ufficio. Codice: `world/navi/ufficio.ts`; modelli: `catalog/navi/ufficio.ts`.
+
+**L'ufficio vivo** [deciso da Davide, 19 dicembre; tempi e multe: proposta]: è l'unico posto dove di giorno si rischia
+(il resto del giorno resta il sopralluogo senza rischio). Si entra da una porta a vetri: di giorno è aperta, dentro
+lavorano gli impiegati e tre guardie armate fanno il giro, una per piano; di notte la porta è chiusa e sbarrata e dentro
+non c'è nessuno. Il receptionist sta dietro un bancone grande e guarda la porta. Di giorno l'Armato può tirare fuori
+l'arma solo lì dentro. L'allarme scatta se uno della banda spara, punta l'arma a un impiegato o si fa vedere armato da
+una guardia. Allora ogni impiegato fa sempre la stessa cosa:
+
+- alza le mani;
+- scappa giù per le scale e fuori;
+- telefona alla milizia, dalla sua scrivania o dal telefono a muro più vicino.
+
+Chi è puntato con l'arma alza le mani e smette di fare il numero. Le guardie allertate si fermano, prendono la mira (1,3
+s) e sparano a chi della banda vedono. Si può uccidere chiunque, impiegati e guardie. Se una chiamata va a segno la
+milizia arriva dopo 45 secondi: chi è dentro è preso, e fino a sera chi entra è preso. Di giorno nessuno va in cella: chi
+è preso o colpito cade, si risveglia alla base e la banda paga, 150 L per la milizia e 90 L per l'ospedale. Regole:
+`server/src/office.ts`; misure, posti e tempi: `shared/src/office.ts`; impiegati e guardie: `npc/office.ts`.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

@@ -1,5 +1,6 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
+import type { OfficeAction, OfficeState } from './office';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
@@ -13,6 +14,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './office';
 export * from './market';
 export * from './clothesShop';
 export * from './armsDealer';
@@ -419,7 +421,9 @@ export type ShotHit =
   /** alla festa di nozze: un invitato (sposi, padrini, banda, famiglia), per numero (client/src/game/party.ts) */
   | { who: 'guest'; i: number }
   /** la portinaia nella guardiola, per palazzo (numero interno; client/src/game/porters.ts) */
-  | { who: 'porter'; bi: number };
+  | { who: 'porter'; bi: number }
+  /** nell'ufficio NAVI, di giorno: un impiegato («w3») o una guardia («g1») (shared/src/office.ts) */
+  | { who: 'office'; k: string };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
 export interface Outfit {
@@ -706,6 +710,8 @@ export type ClientMessage =
   | { t: 'partyCaos'; at: Vec3 }
   /** la portinaia sveglia del palazzo bi mi ha visto (game/porters.ts) */
   | { t: 'porter'; bi: number }
+  /** nell'ufficio NAVI, di giorno: una guardia mi vede, punto l'arma a un impiegato, una guardia mi ha sparato */
+  | { t: 'office'; act: OfficeAction }
   /** il Forte ha finito di sfondare la barricata della scala crollata */
   | { t: 'barricade'; bi: number }
   /** tagliato il lucchetto del cancello della villetta */
@@ -841,9 +847,15 @@ export type ServerMessage =
       /** la moto col sidecar di stanotte (se c'è) */
       sidecar?: SidecarState | null;
       garage: GarageState;
+      /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
+      office?: OfficeState;
       /** orologio del server (ms): la vita del quartiere va a tempo per tutti */
       now: number;
     }
+  /** nell'ufficio NAVI una guardia ha sparato a target */
+  | { t: 'officeShot'; g: number; target: string; hit: boolean }
+  /** di giorno, nell'ufficio: preso dalla milizia o colpito da una guardia. Si risveglia alla base, la banda paga */
+  | { t: 'officeOut'; id: string; why: 'preso' | 'sparato'; fine: number }
   /** un vicino si è svegliato e urla */
   | { t: 'shout'; pos: Vec3 }
   /** by ha allertato i vicini facendo what (who: chi ha svegliato) */

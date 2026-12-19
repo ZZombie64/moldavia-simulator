@@ -57,50 +57,229 @@ const STAFF_TROUSERS: RGB[] = [
   [0.3, 0.31, 0.33],
 ];
 const HAIR_BLACK: RGB = [0.05, 0.045, 0.045];
+/** la divisa delle guardie */
+const GUARD_BLUE: RGB = [0.12, 0.15, 0.26];
+const GUARD_TROUSERS: RGB = [0.08, 0.08, 0.1];
+/** il vetro della porta, un po' verde */
+const GLASS_TINT: RGB = [0.35, 0.45, 0.42];
 /** la testa della persona in piedi (persone.ts, HEAD) e l'anca */
 const HEAD_Y = 1.477,
   HEAD_R = 0.25,
   HIP_Y = 0.62;
 
+/** i colori di un impiegato (npc/office.ts li passa uguali seduto, in piedi e a terra) */
+export function staffColors(rnd: () => number): Record<string, RGB> {
+  const pick = (l: RGB[]) => l[Math.floor(rnd() * l.length)]!;
+  return {
+    pelle: pick(STAFF_SKIN),
+    capelli: HAIR_BLACK,
+    maglia: pick(STAFF_SHIRT),
+    sotto: pick(STAFF_TROUSERS),
+  };
+}
+/** i colori di una guardia */
+export function guardColors(rnd: () => number): Record<string, RGB> {
+  return {
+    pelle: STAFF_SKIN[Math.floor(rnd() * STAFF_SKIN.length)]!,
+    capelli: HAIR_BLACK,
+    maglia: GUARD_BLUE,
+    sotto: GUARD_TROUSERS,
+  };
+}
+
 export const UFFICIO = defineAssets([
   {
-    // l'impiegato seduto alla postazione, con le cuffie e il microfono: la persona del quartiere (uomo) coi colori
-    // suoi, i baffi in tanti, la cuffia sopra la testa. Guarda −z come le persone; n = altezza del sedile
+    // l'impiegato con le cuffie e il microfono: la persona del quartiere (uomo) coi colori suoi, i baffi in tanti, la
+    // cuffia sopra la testa. Guarda −z come le persone; n = altezza del sedile, o −1 in piedi (npc/office.ts lo fa
+    // alzare, scappare, telefonare). I colori si possono passare (pelle, capelli, maglia, sotto): uguali seduto e in piedi
     id: 'impiegato-navi',
-    name: "Impiegato dell'ufficio NAVI, seduto con le cuffie",
+    name: "Impiegato dell'ufficio NAVI con le cuffie (seduto o in piedi)",
     cat: 'persone',
     front: '-z',
     n: 0.5,
     build(k) {
-      const seat = k.n || 0.5;
+      const standing = k.n < 0;
+      const seat = standing ? 0 : k.n || 0.5;
+      // prima i baffi, così seduto e in piedi (stesso generatore) vengono uguali
+      const baffi = k.rnd() < 0.75;
       k.include('persona', 0, 0, 0, 0, {
         variant: 'uomo',
-        n: seat,
+        n: standing ? -1 : seat,
         colors: {
-          pelle: k.pick(STAFF_SKIN),
-          capelli: HAIR_BLACK,
-          maglia: k.pick(STAFF_SHIRT),
-          sotto: k.pick(STAFF_TROUSERS),
+          pelle: k.c.pelle ?? k.pick(STAFF_SKIN),
+          capelli: k.c.capelli ?? HAIR_BLACK,
+          maglia: k.c.maglia ?? k.pick(STAFF_SHIRT),
+          sotto: k.c.sotto ?? k.pick(STAFF_TROUSERS),
         },
       });
-      const y = HEAD_Y + seat + 0.08 - HIP_Y;
+      const y = standing ? HEAD_Y : HEAD_Y + seat + 0.08 - HIP_Y;
+      // in piedi la testa ciondola (wobble): cuffia e baffi vanno con lei
+      const head = standing ? { tag: 'testa' } : {};
       // i baffi neri, sotto il naso
-      if (k.rnd() < 0.75)
+      if (baffi)
         for (const s of [-1, 1])
-          k.blob(s * 0.045, y - 0.075, -0.232, 0.055, 0.022, 0.02, HAIR_BLACK);
+          k.blob(s * 0.045, y - 0.075, -0.232, 0.055, 0.022, 0.02, HAIR_BLACK, head);
       // la cuffia: l'archetto sopra la testa, i due padiglioni, il microfono davanti alla bocca
       const r = HEAD_R + 0.03;
-      k.box(0, y + r, 0, 0.18, 0.03, 0.05, PLASTIC);
+      k.box(0, y + r, 0, 0.18, 0.03, 0.05, PLASTIC, head);
       for (const s of [-1, 1]) {
         k.box(s * (r - 0.04), y + r - 0.08, 0, 0.03, 0.16, 0.05, PLASTIC, {
+          ...head,
           rot: [0, 0, s * 0.55],
         });
-        k.box(s * r, y + 0.08, 0, 0.03, 0.18, 0.04, PLASTIC);
-        k.cyl(s * (r + 0.01), y - 0.02, 0, 0.075, 0.05, C.chrome, { rot: [0, 0, Math.PI / 2] });
-        k.cyl(s * (r + 0.035), y - 0.02, 0, 0.06, 0.02, PLASTIC, { rot: [0, 0, Math.PI / 2] });
+        k.box(s * r, y + 0.08, 0, 0.03, 0.18, 0.04, PLASTIC, head);
+        k.cyl(s * (r + 0.01), y - 0.02, 0, 0.075, 0.05, C.chrome, {
+          ...head,
+          rot: [0, 0, Math.PI / 2],
+        });
+        k.cyl(s * (r + 0.035), y - 0.02, 0, 0.06, 0.02, PLASTIC, {
+          ...head,
+          rot: [0, 0, Math.PI / 2],
+        });
       }
-      k.box(-0.2, y - 0.08, -0.13, 0.015, 0.015, 0.24, PLASTIC, { rot: [0.35, 0.55, 0] });
-      k.blob(-0.1, y - 0.11, -0.24, 0.022, 0.018, 0.018, PLASTIC);
+      k.box(-0.2, y - 0.08, -0.13, 0.015, 0.015, 0.24, PLASTIC, { ...head, rot: [0.35, 0.55, 0] });
+      k.blob(-0.1, y - 0.11, -0.24, 0.022, 0.018, 0.018, PLASTIC, head);
+    },
+  },
+  {
+    // la guardia dell'ufficio: la persona del quartiere (uomo) in divisa blu scuro, il berretto con la visiera, il
+    // distintivo, il cinturone con la fondina. In piedi, guarda −z. La pistola in mano la mette npc/office.ts
+    id: 'guardia-navi',
+    name: "Guardia dell'ufficio NAVI in divisa, col berretto",
+    cat: 'persone',
+    front: '-z',
+    build(k) {
+      k.include('persona', 0, 0, 0, 0, {
+        variant: 'uomo',
+        n: -1,
+        colors: {
+          pelle: k.c.pelle ?? k.pick(STAFF_SKIN),
+          capelli: HAIR_BLACK,
+          maglia: GUARD_BLUE,
+          sotto: GUARD_TROUSERS,
+        },
+      });
+      const y = HEAD_Y;
+      const head = { tag: 'testa' };
+      // il berretto: la cupola, la fascia, la visiera davanti (−z), lo stemma arancio
+      k.cyl(0, y + 0.2, 0, HEAD_R + 0.03, 0.1, GUARD_BLUE, head);
+      k.cyl(0, y + 0.15, 0, HEAD_R + 0.02, 0.05, C.black, head);
+      k.box(0, y + 0.13, -0.27, 0.34, 0.02, 0.14, C.black, { ...head, rot: [-0.15, 0, 0] });
+      k.box(0, y + 0.2, -0.28, 0.06, 0.06, 0.01, ORANGE, head);
+      // i baffi
+      if (k.rnd() < 0.8)
+        for (const s of [-1, 1])
+          k.blob(s * 0.045, y - 0.075, -0.232, 0.055, 0.022, 0.02, HAIR_BLACK, head);
+      // il distintivo sul petto e il cinturone con la fondina
+      k.box(-0.1, 1.25, -0.15, 0.07, 0.08, 0.02, [0.85, 0.7, 0.25], { tag: 'busto' });
+      k.box(0, 0.95, 0, 0.5, 0.06, 0.34, C.black, { tag: 'busto' });
+      k.box(-0.24, 0.86, 0.02, 0.06, 0.18, 0.1, [0.15, 0.1, 0.08], { tag: 'busto' });
+    },
+  },
+  {
+    // il bancone della reception: il pannello davanti blu scuro con la riga arancio e l'ancora, il ripiano alto per
+    // chi arriva, la scrivania bassa dietro col monitor a tubo, il telefono, il campanello, il registro.
+    // Davanti (chi arriva) +x, lungo z; origine a terra al centro
+    id: 'bancone-reception',
+    name: 'Bancone della reception col telefono, il monitor e il campanello',
+    cat: 'soggiorno',
+    build(k) {
+      const L = 1.9;
+      // il pannello davanti e i fianchi
+      k.block(0.3, 0.4, 0, 1.08, -L, L, NAVY, { solid: true });
+      k.block(0.4, 0.405, 0.55, 0.65, -L, L, ORANGE, { layer: 'decal' });
+      k.torus(0.41, 0.82, 0, 0.12, ORANGE, { rot: [0, Math.PI / 2, 0] });
+      k.box(0.41, 0.82, 0, 0.01, 0.16, 0.03, ORANGE);
+      k.box(0.41, 0.74, 0, 0.01, 0.03, 0.18, ORANGE);
+      for (const z of [-L, L])
+        k.block(-0.45, 0.4, 0, 1.08, z - 0.05, z + 0.05, NAVY, { solid: true });
+      // il ripiano alto
+      k.block(0.15, 0.5, 1.08, 1.12, -L - 0.05, L + 0.05, C.lightWood);
+      // la scrivania bassa di chi sta dietro
+      k.block(-0.45, 0.3, 0.71, 0.75, -L, L, C.lightWood);
+      k.block(-0.4, 0.3, 0, 0.71, 0.9, 1.6, C.wood);
+      // il monitor a tubo, la tastiera, il telefono, i fogli
+      k.block(-0.05, 0.28, 0.75, 1.07, -1.25, -0.85, BEIGE);
+      k.block(-0.06, -0.05, 0.8, 1.03, -1.22, -0.88, [0.0, 0.32, 0.32], GLOW);
+      k.block(-0.3, -0.14, 0.75, 0.78, -1.3, -0.8, BEIGE);
+      k.include('telefono-scrivania', -0.15, 0.75, 0.6, Math.PI);
+      for (let i = 0; i < 3; i++)
+        k.box(
+          -0.25 + k.rnd() * 0.15,
+          0.752 + i * 0.004,
+          0.1 + k.rnd() * 0.3,
+          0.3,
+          0.004,
+          0.21,
+          PAPER,
+          {
+            rot: [0, k.rnd() * 3, 0],
+          },
+        );
+      // sul ripiano: il campanello e il registro aperto con la penna
+      k.post(0.32, 1.12, -0.5, 0.05, 0.03, C.chrome);
+      k.blob(0.32, 1.16, -0.5, 0.045, 0.03, 0.045, C.chrome);
+      k.block(0.2, 0.45, 1.12, 1.135, 0.3, 0.9, [0.25, 0.3, 0.5]);
+      k.block(0.22, 0.43, 1.135, 1.14, 0.33, 0.87, PAPER);
+      k.cyl(0.3, 1.145, 0.7, 0.006, 0.14, [0.1, 0.1, 0.4], { rot: [Math.PI / 2, 0.5, 0] });
+      // la coppa più piccola, sul bancone
+      k.post(0.32, 1.12, 1.4, 0.05, 0.05, [0.3, 0.25, 0.2]);
+      k.cyl(0.32, 1.24, 1.4, 0.06, 0.12, [0.85, 0.7, 0.25]);
+    },
+  },
+  {
+    // il telefono da scrivania del 1996: beige coi tasti, la cornetta sopra, il filo a ricciolo. Davanti +x
+    id: 'telefono-scrivania',
+    name: 'Telefono da scrivania beige coi tasti',
+    cat: 'soggiorno',
+    build(k) {
+      k.block(-0.1, 0.1, 0, 0.05, -0.11, 0.11, BEIGE);
+      k.block(-0.02, 0.1, 0.05, 0.065, -0.07, 0.07, [0.7, 0.66, 0.56], { rot: [0, 0, 0.25] });
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 3; j++)
+          k.box(0.02 + i * 0.022, 0.066 - i * 0.005, -0.03 + j * 0.03, 0.014, 0.006, 0.02, C.white);
+      // la cornetta: le due coppe e il manico
+      k.block(-0.08, -0.03, 0.05, 0.09, -0.12, 0.12, BEIGE);
+      for (const z of [-0.1, 0.1]) k.blob(-0.055, 0.09, z, 0.035, 0.025, 0.04, BEIGE);
+      for (let i = 0; i < 6; i++)
+        k.torus(-0.1, 0.03, -0.13 - i * 0.02, 0.012, [0.7, 0.66, 0.56], {
+          rot: [0, Math.PI / 2, 0],
+        });
+    },
+  },
+  {
+    // un'anta della porta a vetri dell'ingresso: il telaio di metallo scuro, il vetro, il maniglione, l'adesivo
+    // arancio con l'ancora. Larga 0,9 lungo z dal cardine (z 0) in là; npc/office.ts la apre di giorno e la chiude
+    // (sbarrata) di notte. Origine a terra sul cardine
+    id: 'porta-vetri',
+    name: "Anta della porta a vetri dell'ingresso",
+    cat: 'ingresso',
+    build(k) {
+      const W = 0.88,
+        H = 2.45,
+        F: RGB = [0.18, 0.18, 0.2];
+      k.block(-0.03, 0.03, 0, 0.12, 0, W, F);
+      k.block(-0.03, 0.03, H - 0.08, H, 0, W, F);
+      for (const z of [0, W - 0.06]) k.block(-0.03, 0.03, 0, H, z, z + 0.06, F);
+      k.block(-0.012, 0.012, 0.12, H - 0.08, 0.06, W - 0.06, GLASS_TINT, { layer: 'glass' });
+      // il maniglione, dalle due parti, verso il lato che si apre
+      for (const x of [-0.07, 0.07]) {
+        k.block(x - 0.015, x + 0.015, 0.8, 1.4, W - 0.16, W - 0.13, C.chrome);
+        for (const y of [0.85, 1.35])
+          k.block(
+            Math.min(0, x),
+            Math.max(0, x),
+            y - 0.015,
+            y + 0.015,
+            W - 0.16,
+            W - 0.13,
+            C.chrome,
+          );
+      }
+      // l'adesivo con l'ancora, e gli orari scritti a mano
+      k.torus(0.015, 1.65, W / 2, 0.09, ORANGE, { rot: [0, Math.PI / 2, 0], layer: 'decal' });
+      k.box(0.015, 1.65, W / 2, 0.005, 0.14, 0.025, ORANGE, { layer: 'decal' });
+      k.box(0.015, 1.3, W / 2, 0.003, 0.12, 0.2, PAPER, { layer: 'decal' });
     },
   },
   {

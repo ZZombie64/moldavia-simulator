@@ -1,24 +1,35 @@
-import { mulberry32 } from '@game/shared';
+import {
+  OFFICE,
+  OFFICE_FH,
+  OFFICE_FLOORS,
+  OFFICE_PHONES,
+  OFFICE_ROWS,
+  OFFICE_SEATS,
+  OFFICE_STAIR,
+  mulberry32,
+  officeDeskX,
+  officeTurn,
+} from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { addLight, solid, type BuildContext } from '../context';
 
 // L'ufficio NAVI (Davide, 19 dicembre): la sede di una squadra di videogiocatori, piena di impiegati con le cuffie, all'angolo fra la strada del ponte
-// e la strada di mezzo, guarda la strada del ponte (−z). Tre piani, sempre aperto, sporco e in disordine:
+// e la strada di mezzo, guarda la strada del ponte (−z). Tre piani, sporco e in disordine:
 //   - piano terra: l'ingresso con la reception e le coppe, a ovest la sala break, a est i server;
 //   - primo piano: la sala grande, quattro file di postazioni coi computer del 1996, i manifesti;
 //   - secondo piano: gli uffici (direttore, contabilità, amministrazione), la sala riunioni, l'archivio.
 // La scala a due rampe sta in fondo a est. I modelli sono in assets/catalog/navi/ufficio.ts.
+// Qui c'è solo quello che sta fermo: impiegati, guardie e porta a vetri (aperta di giorno, chiusa di notte) li
+// mette npc/office.ts; misure, posti e telefoni sono in shared/src/office.ts.
 
-/** il centro della pianta e le mezze misure (lungo x, lungo z) */
-export const OFFICE = { x: 440, z: -30, hx: 16.5, hz: 9 };
+export { OFFICE };
 /** altezza di un piano, spessore dei muri e dei solai */
-const FH = 3;
+const FH = OFFICE_FH;
 const T = 0.3;
 const SLAB = 0.2;
-const FLOORS = 3;
-/** la scala: le due rampe (A sale verso +z, B torna verso −z) e il pianerottolo, in coordinate dell'ufficio */
-const STAIR = { x0: 10.6, mid0: 13.3, mid1: 13.7, x1: 16.2, z0: -1, z1: 1.64, land: 3.6 };
+const FLOORS = OFFICE_FLOORS;
+const STAIR = OFFICE_STAIR;
 const STEPS = 8;
 const RISE = FH / 2 / STEPS;
 const RUN = (STAIR.z1 - STAIR.z0) / STEPS;
@@ -108,12 +119,32 @@ export function buildOffice(ctx: BuildContext) {
         seg(c - 0.9, c + 0.9, level(f) + SILL, level(f) + HEAD, GLASS);
       }
     }
-    // la fascia scura in basso e il marcapiano
-    const band = (y: number, h: number, col: RGB) =>
+    // la fascia scura in basso (interrotta dalla porta)
+    const band = (a: number, b: number, y: number, h: number, col: RGB) =>
       axis === 'x'
-        ? ctx.decal.box(X(0), y, Z(at + Math.sign(at) * (T / 2 + 0.004)), 2 * half, h, 0.008, col)
-        : ctx.decal.box(X(at + Math.sign(at) * (T / 2 + 0.004)), y, Z(0), 0.008, h, 2 * half, col);
-    band(y0 + 0.35, 0.7, PLINTH);
+        ? ctx.decal.box(
+            X((a + b) / 2),
+            y,
+            Z(at + Math.sign(at) * (T / 2 + 0.004)),
+            b - a,
+            h,
+            0.008,
+            col,
+          )
+        : ctx.decal.box(
+            X(at + Math.sign(at) * (T / 2 + 0.004)),
+            y,
+            Z((a + b) / 2),
+            0.008,
+            h,
+            b - a,
+            col,
+          );
+    if (door === undefined) band(-half, half, y0 + 0.35, 0.7, PLINTH);
+    else {
+      band(-half, door - 0.9, y0 + 0.35, 0.7, PLINTH);
+      band(door + 0.9, half, y0 + 0.35, 0.7, PLINTH);
+    }
   };
   facade('x', -hz, hx, 0);
   facade('x', hz, hx);
@@ -240,6 +271,9 @@ export function buildOffice(ctx: BuildContext) {
     put('intonaco-scrostato', 1 - f * 4, y, iz1 - 0.01, S);
   }
 
+  // i telefoni a muro (quelli sulle scrivanie sono nei modelli): li usano gli impiegati per chiamare la milizia
+  for (const p of OFFICE_PHONES) put('telefono-muro', p.x, level(p.f) - 0.1, p.z, p.yaw);
+
   groundFloor(level(0), put, wallZ, wallX, ix0, iz0, iz1);
   gamingFloor(level(1), put, ix0, iz1);
   adminFloor(level(2), put, wallZ, wallX, ix0, iz0, iz1);
@@ -290,10 +324,13 @@ function groundFloor(
   put('cestino', -7, y, -7.8, 0);
   put('manifesto-tattico', -6.07, y + 1.6, 1.5, W, { variant: 'classifica' });
   put('manifesto-tattico', ix0 + 0.01, y + 1.6, 5.5, E, { variant: 'squadra' });
-  // reception: il bancone davanti a chi entra, le coppe dietro, il divanetto per chi aspetta
-  put('scrivania-ufficio', 0.8, y, -3.6, W);
-  put('sedia-ufficio', 0.3, y, -3.6, E);
-  put('impiegato-navi', 0.3, y, -3.6, S);
+  // reception: il bancone grande davanti a chi entra (chi ci lavora guarda la porta), le coppe dietro, il divanetto
+  // per chi aspetta. L'impiegato lo mette npc/office.ts
+  const rec = OFFICE_SEATS[0]!;
+  put('bancone-reception', rec.x, y, rec.z - 1.0, N);
+  put('sedia-ufficio', rec.x, y, rec.z, rec.yaw + Math.PI / 2, {
+    colors: { stoffa: [0.15, 0.2, 0.35] },
+  });
   put('mensola-coppe', 0, y + 1.5, iz1 - 0.01, S);
   put('mensola-coppe', 3, y + 1.9, iz1 - 0.01, S);
   put('manifesto-tattico', -3, y + 1.6, iz1 - 0.01, S, { variant: 'mirino' });
@@ -320,19 +357,13 @@ function groundFloor(
 /** primo piano: la sala grande con le postazioni da gioco */
 function gamingFloor(y: number, put: Put, ix0: number, iz1: number) {
   // quattro file da dieci: due lungo le finestre (gli schermi verso il muro), due schiena contro schiena in mezzo
-  const rows: [number, number, number][] = [
-    // z del bordo di chi siede, yaw della scrivania, z della sedia
-    [-5.4, S, -4.9],
-    [-0.7, N, -1.2],
-    [0.8, S, 1.3],
-    [6, N, 5.5],
-  ];
+  const rows = OFFICE_ROWS;
   for (const [rz, yaw, cz] of rows)
     for (let i = 0; i < 10; i++) {
-      const x = -14 + i * 2.35;
+      const x = officeDeskX(i);
       put('postazione-computer', x, y, rz, yaw);
       // la sedia guarda gli schermi; qualcuna storta, spinta indietro
-      const turn = ((i * 7 + rz * 3) % 5) * 0.12 - 0.24;
+      const turn = officeTurn(i, rz);
       put(
         'sedia-ufficio',
         x,
@@ -343,8 +374,6 @@ function gamingFloor(y: number, put: Put, ix0: number, iz1: number) {
           colors: { stoffa: i % 2 ? [0.2, 0.25, 0.4] : [0.35, 0.35, 0.37] },
         },
       );
-      // gli impiegati con le cuffie, sulle sedie al loro posto (quelle spinte indietro sono vuote)
-      if (i % 3 !== 1) put('impiegato-navi', x, y, cz, yaw + Math.PI / 2 + turn);
     }
   for (const [rz] of rows) put('groviglio-cavi', -3, y, rz + (rz < 0 ? -0.4 : 0.4), N, { n: 20 });
   // la lavagna della tattica, i manifesti, le luci lungo i muri
@@ -400,7 +429,6 @@ function adminFloor(
   // il direttore: la scrivania, la cassaforte, lo schedario, le coppe
   put('scrivania-ufficio', -13, y, -5.6, S);
   put('sedia-ufficio', -13, y, -4.9, N, { colors: { stoffa: [0.4, 0.15, 0.12] } });
-  put('impiegato-navi', -13, y, -4.9, 0);
   put('cassaforte', ix0 + 0.4, y, -7.6, E);
   put('schedario', -10.5, y, -7.6, W);
   put('mensola-coppe', -13, y + 1.6, iz0 + 0.01, N);
@@ -408,15 +436,13 @@ function adminFloor(
   // la contabilità: due scrivanie e gli schedari
   put('scrivania-ufficio', -8.6, y, -6.4, E);
   put('scrivania-ufficio', -5.4, y, -6.4, W);
-  // chi siede alle scrivanie dell'amministrazione: la sedia guarda la scrivania, la persona è girata come la sedia
+  // le sedie dell'amministrazione: guardano la scrivania
   for (const [x, z, yaw] of [
     [-7.9, -6.4, W],
     [-6.1, -6.4, E],
     [-1, -5.7, N],
-  ] as const) {
+  ] as const)
     put('sedia-ufficio', x, y, z, yaw, { colors: { stoffa: [0.3, 0.3, 0.32] } });
-    put('impiegato-navi', x, y, z, yaw - Math.PI / 2);
-  }
   for (const z of [-2, -3]) put('schedario', -4.45, y, z, W);
   // l'amministrazione
   put('scrivania-ufficio', -1, y, -6.4, S);
@@ -436,10 +462,10 @@ function adminFloor(
     [0.6, -1.1, S],
     [-0.6, 1.1, N],
     [0.6, 1.1, N],
-  ] as const) {
+  ] as const)
     put('sedia-ufficio', -11 + dx, y, 5 + dz, yaw);
-    put('impiegato-navi', -11 + dx, y, 5 + dz, yaw - Math.PI / 2);
-  }
+  // il telefono in mezzo al tavolo, per chi telefona dalla riunione
+  put('telefono-scrivania', -10.4, y + 0.76, 5, W);
   put('lavagna-tattica', ix0 + 0.6, y, 5, E);
   put('cartoni-pizza', -10.6, y + 0.75, 5, 0.6, { variant: 'aperto' });
   put('manifesto-tattico', -8, y + 1.6, iz1 - 0.01, S, { variant: 'pianta' });
