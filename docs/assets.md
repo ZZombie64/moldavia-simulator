@@ -456,9 +456,9 @@ nostri: niente marchi, colori o caratteri di squadre o giochi veri.
 | Cosa                                                                                                                             | id                     | Stato          |
 | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------- |
 | Insegna dell'ufficio: tabella blu scuro col bordo arancio, l'ancora e NAVI a lettere accese                                      | `insegna-ufficio-navi` | 🆕 19 dicembre |
-| Computer da gioco: torre nera col vetro, ventole accese di un colore                                                             | `pc-gaming`            | 🆕 19 dicembre |
-| Postazione da gioco: scrivania, due schermi, tastiera e tappetino accesi, cuffie, lattine                                        | `postazione-gaming`    | 🆕 19 dicembre |
-| Sedia da gioco con lo schienale alto (slot `fascia`)                                                                             | `sedia-gaming`         | 🆕 19 dicembre |
+| Computer degli anni 90: torre beige col dischetto, il CD e la spia del turbo                                                     | `pc-anni90`            | 🆕 19 dicembre |
+| Postazione degli anni 90: scrivania grigia, monitor a tubo col desktop acceso, tastiera beige, mouse a pallina, posacenere       | `postazione-computer`  | 🆕 19 dicembre |
+| Sedia da ufficio di stoffa con le rotelle (slot `stoffa`)                                                                        | `sedia-ufficio`        | 🆕 19 dicembre |
 | Manifesto da sparatutto tattico (mirino, bomba, squadra, pianta, classifica)                                                     | `manifesto-tattico`    | 🆕 19 dicembre |
 | Scrivania dell'ufficio col monitor a tubo, fogli, telefono, raccoglitori                                                         | `scrivania-ufficio`    | 🆕 19 dicembre |
 | Schedario di metallo a quattro cassetti                                                                                          | `schedario`            | 🆕 19 dicembre |
@@ -470,7 +470,6 @@ nostri: niente marchi, colori o caratteri di squadre o giochi veri.
 | Armadio dei server con le lucine                                                                                                 | `armadio-server`       | 🆕 19 dicembre |
 | Lavagna bianca con la tattica scarabocchiata                                                                                     | `lavagna-tattica`      | 🆕 19 dicembre |
 | Mensola con le coppe dei tornei                                                                                                  | `mensola-coppe`        | 🆕 19 dicembre |
-| Striscia di luci colorate                                                                                                        | `striscia-rgb`         | 🆕 19 dicembre |
 | Impiegato seduto con le cuffie e il microfono: la persona del quartiere coi colori suoi, baffi in tanti (n = altezza del sedile) | `impiegato-navi`       | 🆕 19 dicembre |
 
 ## Navi, i confini (`catalog/navi/confini.ts`)
