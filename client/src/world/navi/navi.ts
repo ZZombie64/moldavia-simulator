@@ -7,6 +7,7 @@ import type { BuildContext } from '../context';
 import { mulberry32 } from '@game/shared';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
+import { buildOffice } from './ufficio';
 import { ASPHALT, DIRT, GRASS, HALF, SIDEWALK } from '../city/plan';
 import {
   BRIDGE,
@@ -45,6 +46,7 @@ export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => num
   buildPort(ctx, rnd);
   buildStreets(ctx, rnd);
   for (const b of NAVI_BUILDINGS) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
+  buildOffice(ctx);
   // i confini, col loro generatore: quello delle strade resta com'era
   buildBorders(ctx, mulberry32(0xc0f1));
 }

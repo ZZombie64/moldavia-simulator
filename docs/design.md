@@ -692,6 +692,16 @@ Come deve diventare Navi: il lago e il porto in basso, la città che sale piano,
 mercato coperto, la milizia, la posta, la mensa, il circolo, la scuola, la benzina, il cantiere delle barche. La
 cartina e la spiegazione: `docs/mappa/navi/README.md`; i modelli nella todo di Filippo, `docs/filippo.md`.
 
+### L'ufficio NAVI [deciso da Davide, 19 dicembre]
+
+All'angolo fra la strada del ponte e la strada di mezzo (x 423,5–456,5, z −39 … −21) c'è l'**ufficio NAVI**, la sede di
+una squadra di videogiocatori: tre piani, sempre aperto, sporco e in disordine, con l'insegna sul tetto (l'ancora e
+NAVI a lettere accese). Al piano terra la reception con le coppe, la sala break e i server; al primo piano quaranta
+postazioni coi computer da gioco e le luci colorate, i manifesti, le lavagne della tattica; al secondo gli uffici (il
+direttore con la cassaforte, la contabilità, l'amministrazione), la sala riunioni e l'archivio. La scala a due rampe è
+in fondo a est. Logo e manifesti sono nostri, non quelli della squadra vera che si chiama così né di giochi veri. Per
+ora non c'è niente da rubare né nessuno dentro. Codice: `world/navi/ufficio.ts`; modelli: `catalog/navi/ufficio.ts`.
+
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
 Casetta con soffitta, cantina, finestrella e botola; steccato e cancello col lucchetto; pollaio con le galline; capanno;
