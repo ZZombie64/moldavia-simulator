@@ -7,6 +7,7 @@ import {
   type GangState,
   upgradeLevel,
   CLOTHES_SHOP,
+  OFFICE,
   isVilla,
   villaAway,
   villaId,
@@ -16,6 +17,18 @@ import { clayMaterial, type RGB } from '../render/clay';
 import { StaticBatch } from '../world/batch';
 import type { City } from '../world/city/city';
 import type { ApartmentInfo } from '../world/apartments/apartment';
+import { HILL, HILL_ROADS, KNOLL } from '../world/navi/collina';
+import { PUBLIC } from '../world/navi/citta';
+import {
+  BRIDGE,
+  EDGE as NAVI_EDGE,
+  LAND,
+  NAVI_BUILDINGS,
+  NAVI_ROADS,
+  SHORE_E,
+  SHORE_W,
+  SQUARE,
+} from '../world/navi/layout';
 import { BUILDINGS, buildingNumber, doorNumber, DITCH, PATHS, PLACES } from '../world/city/plan';
 
 // La mappa del quartiere disegnata a mano: la stessa pianta sta sulla lavagna del garage e sulla
@@ -178,11 +191,16 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
 export function createMapModel(
   city: City,
   size: number,
-  opts: { overlay: boolean; seed?: number },
+  opts: { overlay: boolean; seed?: number; navi?: boolean },
 ) {
   const { plan } = city;
-  const k = size / (plan.half * 2);
-  const P = (x: number, z: number) => [x * k, -z * k] as const;
+  // il foglio di Navi: la stessa carta, centrata di là dal lago e un po' più larga
+  const page = opts.navi ? NAVI_PAGE : { x: 0, z: 0, half: plan.half };
+  const k = size / (page.half * 2);
+  const P = (x: number, z: number) => [(x - page.x) * k, -(z - page.z) * k] as const;
+  /** sta su questo foglio (chi è sull'altro non si disegna fuori dalla carta) */
+  const onPage = (x: number, z: number) =>
+    Math.abs(x - page.x) < page.half + 6 && Math.abs(z - page.z) < page.half + 6;
   const group = new THREE.Group();
   const depth = opts.overlay ? 0 : 0.003;
 
@@ -218,112 +236,117 @@ export function createMapModel(
   const pw = size * 1.06;
   batch.box(0, 0, 0, pw + 0.02 * size, pw + 0.02 * size, depth || 0.001, [0.45, 0.38, 0.26]);
   batch.box(0, 0, depth, pw, pw, depth || 0.001, PAPER);
-  const full = plan.half * 2;
-  rect(0, 0, full, full, YARD, 2);
-  // i posti: piazze, cortili, frutteto e orti (coi puntini degli alberi), il campo della scuola, il cantiere
-  for (const p of PLACES) {
-    rect(p.x, p.z, p.w, p.d, PLACE[p.kind] ?? YARD, 2.3);
-    if (p.kind === 'alberi')
-      for (let x = p.x - p.w / 2 + 4; x < p.x + p.w / 2 - 2; x += 8)
-        for (let z = p.z - p.d / 2 + 3.5; z < p.z + p.d / 2 - 2; z += 7)
-          rect(x, z, 3.5, 3.5, TREE, 2.6);
-    if (p.kind === 'campo') {
-      // le righe bianche del campo
-      rect(p.x, p.z, p.w - 6, 1.2, ROAD, 2.6);
-      rect(p.x, p.z, 1.2, p.d - 6, ROAD, 2.6);
+  const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
+  const drawQuarter = () => {
+    const full = plan.half * 2;
+    rect(0, 0, full, full, YARD, 2);
+    // i posti: piazze, cortili, frutteto e orti (coi puntini degli alberi), il campo della scuola, il cantiere
+    for (const p of PLACES) {
+      rect(p.x, p.z, p.w, p.d, PLACE[p.kind] ?? YARD, 2.3);
+      if (p.kind === 'alberi')
+        for (let x = p.x - p.w / 2 + 4; x < p.x + p.w / 2 - 2; x += 8)
+          for (let z = p.z - p.d / 2 + 3.5; z < p.z + p.d / 2 - 2; z += 7)
+            rect(x, z, 3.5, 3.5, TREE, 2.6);
+      if (p.kind === 'campo') {
+        // le righe bianche del campo
+        rect(p.x, p.z, p.w - 6, 1.2, ROAD, 2.6);
+        rect(p.x, p.z, 1.2, p.d - 6, ROAD, 2.6);
+      }
+      if (p.kind === 'cantiere')
+        for (let x = p.x - p.w / 2 + 5; x < p.x + p.w / 2; x += 9)
+          rect(x, p.z, 2, p.d - 6, EDGE, 2.6, 0.6);
     }
-    if (p.kind === 'cantiere')
-      for (let x = p.x - p.w / 2 + 5; x < p.x + p.w / 2; x += 9)
-        rect(x, p.z, 2, p.d - 6, EDGE, 2.6, 0.6);
-  }
-  // il fosso e le scorciatoie a piedi
-  const strip = (pts: { x: number; z: number }[], w: number, c: RGB, lay: number, dash = 0) => {
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]!,
-        b = pts[i]!;
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      const rot = Math.atan2(a.z - b.z, b.x - a.x);
-      if (!dash) {
-        rect((a.x + b.x) / 2, (a.z + b.z) / 2, len + w, w, c, lay, rot);
+    // il fosso e le scorciatoie a piedi
+    const strip = (pts: { x: number; z: number }[], w: number, c: RGB, lay: number, dash = 0) => {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1]!,
+          b = pts[i]!;
+        const len = Math.hypot(b.x - a.x, b.z - a.z);
+        const rot = Math.atan2(a.z - b.z, b.x - a.x);
+        if (!dash) {
+          rect((a.x + b.x) / 2, (a.z + b.z) / 2, len + w, w, c, lay, rot);
+          continue;
+        }
+        for (let t = 0; t < len; t += dash * 2) {
+          const m = Math.min(dash, len - t);
+          const c0 = (t + m / 2) / len;
+          rect(a.x + (b.x - a.x) * c0, a.z + (b.z - a.z) * c0, m, w, c, lay, rot);
+        }
+      }
+    };
+    const pts = (l: { p: readonly (readonly [number, number])[] }) =>
+      l.p.map(([x, z]) => ({ x, z }));
+    strip(pts(DITCH), 9, WATER, 2.8);
+    for (const p of PATHS) strip(pts(p), 2.2, PATH, 2.8, 4);
+    // strade un po' più larghe del vero: si devono leggere a colpo d'occhio
+    const roads = (extra: number, c: RGB, lay: number) =>
+      plan.roads.lines.forEach(({ p }, i) => {
+        const w = plan.roads.roads[i]!.w + extra;
+        for (let k = 1; k < p.length; k++) {
+          const [ax, az] = p[k - 1]!;
+          const [bx, bz] = p[k]!;
+          // nelle curve i pezzi si accavallano un po', così non restano spicchi vuoti
+          const lap = p.length > 2 ? 1 : 0;
+          const len = Math.hypot(bx - ax, bz - az) + lap;
+          rect((ax + bx) / 2, (az + bz) / 2, len, w, c, lay, Math.atan2(az - bz, bx - ax));
+        }
+      });
+    roads(7, EDGE, 3);
+    roads(4, ROAD, 4);
+    // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
+    /** aperto stanotte: i palazzi con la scala aperta, le villette aperte (openVillas) */
+    const isOpen = (b: (typeof plan.buildings)[number]) =>
+      b.small === 'casetta'
+        ? opts.seed !== undefined && !villaAway(opts.seed, villaId(b.bi))
+        : !!b.open;
+    for (const b of plan.buildings) {
+      // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
+      const turn = (-b.yaw * Math.PI) / 180;
+      if (b.small === 'casetta') {
+        // la villetta: il giardino con lo steccato (16 × 16 attorno alla casa) e la casa col bordo, un po' più
+        // grande del vero, se no sulla carta è un puntino
+        rect(b.x, b.z, 18, 18, FENCE, 4.4, turn);
+        rect(b.x, b.z, 16, 16, GARDEN, 4.6, turn);
+        rect(b.x, b.z, b.w + 5, b.d + 5, INK, 5, turn);
+        rect(b.x, b.z, b.w + 2, b.d + 2, isOpen(b) ? OPEN : SHED, 6, turn);
         continue;
       }
-      for (let t = 0; t < len; t += dash * 2) {
-        const m = Math.min(dash, len - t);
-        const c0 = (t + m / 2) / len;
-        rect(a.x + (b.x - a.x) * c0, a.z + (b.z - a.z) * c0, m, w, c, lay, rot);
-      }
+      if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
+      const fill = isOpen(b)
+        ? OPEN
+        : b.small === 'negozio'
+          ? SHOP
+          : b.garage || b.small
+            ? SHED
+            : BLOCK;
+      rect(b.x, b.z, b.w, b.d, fill, 6, turn);
     }
+    for (const s of wells) rect(s.x, s.z + s.fz + 1, 5, 5, INK, 7);
+    // il numero su un cartellino chiaro, più grande del palazzo: si deve leggere a colpo d'occhio
+    for (const b of plan.buildings) {
+      if (!b.num) continue;
+      // sulla lavagna si guarda da più lontano
+      const h = opts.overlay ? 15 : 20;
+      const w = digitsWidth(b.num) * h + 7;
+      rect(b.x, b.z, w + 2.5, h + 8.5, INK, 8);
+      // il cartellino ha il colore di chi si apre: il numero copre quasi tutto il palazzo
+      rect(b.x, b.z, w, h + 6, isOpen(b) ? OPEN : PAPER, 9);
+      text(b.x, b.z, b.num, h, INK, 10);
+    }
+    // la base: una casetta rossa davanti alla porta del garage
+    const hx = city.baseDoor.out.x,
+      hz = city.baseDoor.out.z + (city.baseDoor.out.z > city.baseDoor.in.z ? 8 : -8);
+    rect(hx, hz - 4, 12.5, 12.5, RED, 8, Math.PI / 4);
+    rect(hx, hz + 2, 13, 11, RED, 8);
+    rect(hx, hz + 4, 4.5, 7, PAPER, 9);
+    // il chiosco
+    rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
+    // il negozio di vestiti: un cartellino rosa col bordo, sopra il negozio
+    rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 13, 13, INK, 8);
+    rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 10.5, 10.5, CLOTHES, 9);
   };
-  const pts = (l: { p: readonly (readonly [number, number])[] }) => l.p.map(([x, z]) => ({ x, z }));
-  strip(pts(DITCH), 9, WATER, 2.8);
-  for (const p of PATHS) strip(pts(p), 2.2, PATH, 2.8, 4);
-  // strade un po' più larghe del vero: si devono leggere a colpo d'occhio
-  const roads = (extra: number, c: RGB, lay: number) =>
-    plan.roads.lines.forEach(({ p }, i) => {
-      const w = plan.roads.roads[i]!.w + extra;
-      for (let k = 1; k < p.length; k++) {
-        const [ax, az] = p[k - 1]!;
-        const [bx, bz] = p[k]!;
-        // nelle curve i pezzi si accavallano un po', così non restano spicchi vuoti
-        const lap = p.length > 2 ? 1 : 0;
-        const len = Math.hypot(bx - ax, bz - az) + lap;
-        rect((ax + bx) / 2, (az + bz) / 2, len, w, c, lay, Math.atan2(az - bz, bx - ax));
-      }
-    });
-  roads(7, EDGE, 3);
-  roads(4, ROAD, 4);
-  // palazzi: arancioni quelli in cui si entra, con una tacca scura sul portone
-  /** aperto stanotte: i palazzi con la scala aperta, le villette aperte (openVillas) */
-  const isOpen = (b: (typeof plan.buildings)[number]) =>
-    b.small === 'casetta'
-      ? opts.seed !== undefined && !villaAway(opts.seed, villaId(b.bi))
-      : !!b.open;
-  for (const b of plan.buildings) {
-    // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
-    const turn = (-b.yaw * Math.PI) / 180;
-    if (b.small === 'casetta') {
-      // la villetta: il giardino con lo steccato (16 × 16 attorno alla casa) e la casa col bordo, un po' più
-      // grande del vero, se no sulla carta è un puntino
-      rect(b.x, b.z, 18, 18, FENCE, 4.4, turn);
-      rect(b.x, b.z, 16, 16, GARDEN, 4.6, turn);
-      rect(b.x, b.z, b.w + 5, b.d + 5, INK, 5, turn);
-      rect(b.x, b.z, b.w + 2, b.d + 2, isOpen(b) ? OPEN : SHED, 6, turn);
-      continue;
-    }
-    if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
-    const fill = isOpen(b)
-      ? OPEN
-      : b.small === 'negozio'
-        ? SHOP
-        : b.garage || b.small
-          ? SHED
-          : BLOCK;
-    rect(b.x, b.z, b.w, b.d, fill, 6, turn);
-  }
-  const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
-  for (const s of wells) rect(s.x, s.z + s.fz + 1, 5, 5, INK, 7);
-  // il numero su un cartellino chiaro, più grande del palazzo: si deve leggere a colpo d'occhio
-  for (const b of plan.buildings) {
-    if (!b.num) continue;
-    // sulla lavagna si guarda da più lontano
-    const h = opts.overlay ? 15 : 20;
-    const w = digitsWidth(b.num) * h + 7;
-    rect(b.x, b.z, w + 2.5, h + 8.5, INK, 8);
-    // il cartellino ha il colore di chi si apre: il numero copre quasi tutto il palazzo
-    rect(b.x, b.z, w, h + 6, isOpen(b) ? OPEN : PAPER, 9);
-    text(b.x, b.z, b.num, h, INK, 10);
-  }
-  // la base: una casetta rossa davanti alla porta del garage
-  const hx = city.baseDoor.out.x,
-    hz = city.baseDoor.out.z + (city.baseDoor.out.z > city.baseDoor.in.z ? 8 : -8);
-  rect(hx, hz - 4, 12.5, 12.5, RED, 8, Math.PI / 4);
-  rect(hx, hz + 2, 13, 11, RED, 8);
-  rect(hx, hz + 4, 4.5, 7, PAPER, 9);
-  // il chiosco
-  rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
-  // il negozio di vestiti: un cartellino rosa col bordo, sopra il negozio
-  rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 13, 13, INK, 8);
-  rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 10.5, 10.5, CLOTHES, 9);
+  if (opts.navi) drawNavi(rect, text);
+  else drawQuarter();
   if (opts.overlay) {
     // pollici che tengono la carta
     const skin: RGB = [0.85, 0.62, 0.5];
@@ -385,7 +408,7 @@ export function createMapModel(
     update(m: MapMarks, t: number) {
       let n = 0;
       const put = (x: number, z: number, r: number, c: RGB) => {
-        if (n >= MAX) return;
+        if (n >= MAX || !onPage(x, z)) return;
         const [u, v] = P(x, z);
         tmp.position.set(u, v, mz);
         tmp.rotation.set(0, 0, 0);
@@ -397,7 +420,7 @@ export function createMapModel(
       };
       let q = 0;
       const tag = (x: number, z: number, w: number, h: number, c: RGB, lay: number, rot = 0) => {
-        if (q >= MAX_TAGS) return;
+        if (q >= MAX_TAGS || !onPage(x, z)) return;
         const [u, v] = P(x, z);
         tmp.position.set(u, v, mz + lay * 0.0015);
         tmp.rotation.set(0, 0, rot);
@@ -463,6 +486,147 @@ export function createMapModel(
       });
     },
   };
+}
+
+type Rect = (x: number, z: number, w: number, d: number, c: RGB, lay: number, rot?: number) => void;
+type Text = (x: number, z: number, n: number | string, h: number, c: RGB, lay: number) => void;
+
+/** il foglio di Navi: dal bordo del quartiere alla fabbrica, dal dosso alla collina */
+const NAVI_PAGE = { x: 385, z: -15, half: 283 };
+/** gli edifici con la lettera sulla carta, nell'ordine delle lettere */
+const NAVI_LETTERS = [
+  'municipio-navi',
+  'banca-navi',
+  'mercato-navi',
+  'milizia-navi',
+  'posta-navi',
+  'mensa-navi',
+  'circolo-navi',
+  'scuola-navi',
+];
+const NAVI_NAMES = tl(
+  [
+    'municipio',
+    'banca',
+    'mercato',
+    'milizia',
+    'posta',
+    'mensa',
+    'circolo',
+    'scuola',
+    'ufficio NAVI',
+  ],
+  [
+    'town hall',
+    'bank',
+    'market',
+    'militia',
+    'post office',
+    'canteen',
+    'club',
+    'school',
+    'NAVI office',
+  ],
+);
+/** L'elenco accanto al foglio di Navi, in HTML. */
+export const naviHtml = () =>
+  `<ul class="tips">${NAVI_NAMES.map(
+    (name, i) => `<li><b>${'ABCDEFGHN'[i]}</b><span>${name}</span></li>`,
+  ).join('')}</ul><p>${L(
+    'Croce: la chiesa. Tondo blu: la torre dell’acqua. Rosso alla testa del ponte: la benzina.',
+    'Cross: the church. Blue dot: the water tower. Red by the bridge: the petrol station.',
+  )}</p>`;
+
+/** Navi sulla carta, come nella cartina di Davide: il lago col ponte, il dosso e la collina, le strade, gli edifici */
+function drawNavi(rect: Rect, text: Text) {
+  const { x, z, half } = NAVI_PAGE;
+  const [x0, x1, z0, z1] = [x - half, x + half, z - half, z + half];
+  /** rettangolo dai limiti */
+  const area = (a: number, b: number, c: number, d: number, col: RGB, lay: number) =>
+    rect((a + b) / 2, (c + d) / 2, b - a, d - c, col, lay);
+  area(x0, x1, z0, z1, YARD, 2);
+  area(SHORE_W, SHORE_E, z0, z1, WATER, 2.2);
+  // la collina e il dosso: ogni curva di livello un verde un po' più scuro, a strisce
+  for (const m of [HILL, KNOLL])
+    m.rings
+      .map(([e]) => e)
+      .reverse()
+      .forEach((e, i) => {
+        const g = 1 - i * 0.06;
+        for (let q = -m.rz * e + 2; q < m.rz * e; q += 4) {
+          const w = m.rx * Math.sqrt(Math.max(0, e * e - (q / m.rz) ** 2));
+          const [a, b] = [Math.max(SHORE_E + 6, m.x - w), Math.min(NAVI_EDGE.east, m.x + w)];
+          const y = m.z + q;
+          if (b > a && y > LAND.z0 && y < LAND.z1)
+            area(a, b, y - 2, y + 2, [0.68 * g, 0.78 * g, 0.5 * g], 2.4 + i * 0.05);
+        }
+      });
+  // la fabbrica dietro il muro
+  area(NAVI_EDGE.east, x1, z0, z1, SHED, 2.6);
+  area(NAVI_EDGE.east - 1.5, NAVI_EDGE.east + 1.5, z0, z1, INK, 2.7);
+  // le strade: il ponte col suo viale, quelle dritte, quelle della collina
+  const line = (
+    a: number,
+    b: number,
+    at: number,
+    w: number,
+    axis: 'x' | 'z',
+    c: RGB,
+    lay: number,
+  ) => (axis === 'x' ? area(a, b, at - w, at + w, c, lay) : area(at - w, at + w, a, b, c, lay));
+  for (const [extra, c, lay] of [
+    [4, EDGE, 3],
+    [2.4, ROAD, 4],
+  ] as const) {
+    line(x0, SHORE_E, BRIDGE.z, 7 + extra, 'x', c, lay);
+    for (const r of NAVI_ROADS)
+      line(r.from, Math.min(r.to, NAVI_EDGE.east), r.at, r.w / 2 + extra, r.axis, c, lay);
+    for (const r of HILL_ROADS)
+      for (let i = 4; i < r.pts.length + 3; i += 4) {
+        const a = r.pts[i - 4]!,
+          b = r.pts[Math.min(i, r.pts.length - 1)]!;
+        const len = Math.hypot(b.x - a.x, b.z - a.z);
+        rect(
+          (a.x + b.x) / 2,
+          (a.z + b.z) / 2,
+          len + 2,
+          r.w + extra * 2 - 1,
+          c,
+          lay,
+          Math.atan2(a.z - b.z, b.x - a.x),
+        );
+      }
+  }
+  area(SQUARE.x0, SQUARE.x1, SQUARE.z0, SQUARE.z1, PLACE.piazza!, 4.5);
+  for (const b of NAVI_BUILDINGS) {
+    rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5);
+    rect(b.x, b.z, b.w, b.d, BLOCK, 6);
+  }
+  // l'ufficio NAVI e gli edifici pubblici: più chiari, con la lettera
+  const card = (px: number, pz: number, w: number, d: number, letter: string) => {
+    rect(px, pz, w + 4, d + 4, INK, 5);
+    rect(px, pz, w, d, SHOP, 6);
+    rect(px, pz, 19, 23, INK, 8);
+    rect(px, pz, 16, 20, PAPER, 9);
+    text(px, pz, letter, 15, INK, 10);
+  };
+  card(OFFICE.x, OFFICE.z, OFFICE.hx * 2, OFFICE.hz * 2, 'N');
+  for (const b of PUBLIC) {
+    const letter = NAVI_LETTERS.indexOf(b.id);
+    if (letter >= 0) card(b.x, b.z, b.w, b.d, tipLetter(letter));
+    else if (b.id === 'chiesa-navi') {
+      rect(b.x, b.z, 22, 22, INK, 5);
+      rect(b.x, b.z, 18, 18, PAPER, 6);
+      rect(b.x, b.z, 3.5, 15, RED, 7);
+      rect(b.x, b.z - 2, 11, 3.5, RED, 7);
+    } else {
+      const c = b.id === 'torre-acqua' ? BLUE : RED;
+      rect(b.x, b.z, 17, 17, INK, 5, Math.PI / 4);
+      rect(b.x, b.z, 17, 17, INK, 5);
+      rect(b.x, b.z, 13, 13, c, 6, Math.PI / 4);
+      rect(b.x, b.z, 13, 13, c, 6);
+    }
+  }
 }
 
 export type MapModel = ReturnType<typeof createMapModel>;

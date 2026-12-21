@@ -9,6 +9,11 @@ quello che manca. I modelli che servono sono nella todo di Filippo, [`docs/filip
 Nella cartina: grigio = c'è già (chiuso), arancione tratteggiato = da fare. Le coordinate sono quelle del gioco: nord
 è −z, il lago va da x = 190 a 300, il ponte sta a z = −58.
 
+**Nel gioco dal 21 dicembre** (Phil, ramo `navi-cartina`): terreno, strade, edifici da fuori, vigne. Dove il gioco aveva
+già altro, qualcosa si è spostato: banca e mercato sono di là dalla strada del ponte (al loro posto c'è l'ufficio NAVI),
+la posta è sulla strada di mezzo, il dosso otto metri più a nord, i lotti V4 e V5 di pochi metri. La città resta in piano
+(non sale a +2). Le posizioni vere: `client/src/world/navi/citta.ts` e `collina.ts`. Le villette V1–V5 sono da montare.
+
 ## Com'è fatta
 
 Navi sta su un pendio. Riva e porto sono in basso, a quota 0. La città sale piano verso est, fino a circa +2. A sud

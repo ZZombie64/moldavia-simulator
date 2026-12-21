@@ -1,6 +1,7 @@
 import type { RGB } from '../../render/clay';
 import { EXTRA_NUMBERS, HALF, PANEL, type Building } from '../city/plan';
 import type { HeightAt } from '../city/terrain';
+import { hillAt } from './collina';
 
 // Navi, la città sul lago (docs/design.md, «Navi»; Davide, 18 dicembre): oltre il bordo est del quartiere c'è un lago
 // lungo da nord a sud, largo 110 m; il viale ci entra con un ponte (campate fisse e, dal lato di Navi, il ponte
@@ -31,18 +32,26 @@ export const bridgeHinges = () => [
 ];
 /** a sud del ponte la riva scende nell'acqua; fra la banchina e qui la testa del ponte, in piano */
 export const SOUTH_BANK = BRIDGE.z + BRIDGE.half + 4;
-/** la terraferma di Navi, in piano a quota zero */
-export const LAND = { x0: SHORE_E, x1: 470, z0: -235, z1: 115 };
+/** la città in piano, a quota zero: il porto, le strade dritte, i palazzi */
+export const TOWN = { x0: SHORE_E, x1: 470, z0: -235, z1: 115 };
+/** tutta la terraferma: a nord c'è anche il dosso della torre dell'acqua, a sud la collina delle vigne (collina.ts) */
+export const LAND = { x0: SHORE_E, x1: 470, z0: -294, z1: 264 };
 /**
  * i confini di Navi (confini.ts): a nord e a sud la recinzione appena fuori dalla terraferma, a est il muro della
- * fabbrica in fondo alle strade. Sul lago, alle stesse quote, la fila di chiatte di traverso
+ * fabbrica in fondo alle strade
  */
 export const EDGE = { north: LAND.z0 - 3, south: LAND.z1 + 3, east: LAND.x1 - 2 };
+/** sul lago si chiude prima, dove finisce la città in piano: la fila di chiatte di traverso */
+export const LAKE_EDGE = { north: TOWN.z0 - 3, south: TOWN.z1 + 3 };
+/** dove corre la recinzione fra la riva e il dosso, e fra la riva e la collina */
+export const BANK_X = 312;
 /** la banchina del porto: a nord del ponte, lungo la riva */
-export const QUAY = { z0: LAND.z0, z1: BRIDGE.z - BRIDGE.half - 0.5 };
+export const QUAY = { z0: TOWN.z0, z1: BRIDGE.z - BRIDGE.half - 0.5 };
 /** fin dove arriva il terreno attorno (oltre lo copre l'orizzonte dipinto); le celle da 4 m cadono sul bordo del
  * quartiere (±HALF) */
-export const GROUND = { x0: 118, x1: 482, z0: -330, z1: 230 };
+export const GROUND = { x0: 118, x1: 482, z0: -330, z1: 330 };
+/** il lato delle celle del terreno (navi.ts) */
+export const CELL = 4;
 
 /** le strade di Navi: dritte, larghe, lungo x o lungo z */
 export interface NaviRoad {
@@ -54,6 +63,8 @@ export interface NaviRoad {
   w: number;
   /** larghezza del marciapiede (se no 1,8) */
   walk?: number;
+  /** a sud non finisce: continua in una strada di collina (niente posto di blocco) */
+  climbs?: boolean;
 }
 export const NAVI_ROADS: NaviRoad[] = [
   // la strada del ponte, fino in fondo: comincia dove finisce il levatoio, sopra la sua spalla (se no fra i due
@@ -61,12 +72,14 @@ export const NAVI_ROADS: NaviRoad[] = [
   // larga come il viale del quartiere e il ponte, coi marciapiedi uguali
   { axis: 'x', at: BRIDGE.z, from: SHORE_E, to: LAND.x1, w: 12, walk: 2.5 },
   // la strada del molo, dietro la banchina
-  { axis: 'z', at: 322, from: LAND.z0 + 4, to: LAND.z1 - 4, w: 7 },
-  // la strada di mezzo
-  { axis: 'z', at: 410, from: LAND.z0 + 4, to: LAND.z1 - 4, w: 8 },
+  { axis: 'z', at: 322, from: TOWN.z0 + 4, to: TOWN.z1 - 4, w: 7, climbs: true },
+  // la strada di mezzo: a nord si ferma ai piedi del dosso
+  { axis: 'z', at: 410, from: -213, to: TOWN.z1 - 4, w: 8, climbs: true },
   // la strada delle case, a sud della piazza
   { axis: 'x', at: -2, from: 322, to: LAND.x1, w: 7 },
 ];
+/** il cantiere delle barche, sulla riva sud */
+export const BOATYARD = { x: 309, z: 79, hx: 7, hz: 17 };
 /** la piazza: fra la strada del ponte e quella delle case */
 export const SQUARE = { x0: 336, x1: 396, z0: -46, z1: -8 };
 
@@ -250,6 +263,34 @@ const hills = (x: number, z: number) =>
  * sola, uguale per tutti, come quella del quartiere.
  */
 export function withNavi(city: HeightAt): HeightAt {
+  const exact = shape(city);
+  // sul dosso e sulla collina la quota è quella dei triangoli del terreno (navi.ts, celle da CELL): quello che si
+  // appoggia sta sul prato che si vede, non sulla formula
+  const seen = new Map<number, number>();
+  const node = (i: number, j: number) => {
+    const key = j * 4096 + i;
+    let h = seen.get(key);
+    if (h === undefined) seen.set(key, (h = exact(GROUND.x0 + i * CELL, GROUND.z0 + j * CELL)));
+    return h;
+  };
+  return (x, z) => {
+    if (x < 290 || x > GROUND.x1 || z < GROUND.z0 || z > GROUND.z1 || (z > -210 && z < 110))
+      return exact(x, z);
+    const [u, v] = [(x - GROUND.x0) / CELL, (z - GROUND.z0) / CELL];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [fx, fz] = [u - i, v - j];
+    const b = node(i + 1, j),
+      c = node(i, j + 1);
+    if (fx + fz <= 1) {
+      const a = node(i, j);
+      return a + (b - a) * fx + (c - a) * fz;
+    }
+    const d = node(i + 1, j + 1);
+    return d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+  };
+}
+
+function shape(city: HeightAt): HeightAt {
   const lakeBed = (x: number, z: number) =>
     LAKE_BED + 0.25 * Math.sin(x * 0.07 + z * 0.05) * Math.cos(z * 0.04);
   return (x, z) => {
@@ -261,7 +302,7 @@ export function withNavi(city: HeightAt): HeightAt {
       const edge = Math.abs(z) <= HALF ? city(HALF, z) : hills(HALF, z);
       let h = edge + (lakeBed(x, z) - edge) * smooth((x - SHORE_W) / 16);
       // dove non c'è la banchina la sponda di Navi sale piano dall'acqua
-      if (z > SOUTH_BANK || z < LAND.z0) h += (0 - LAKE_BED) * smooth((x - (SHORE_E - 8)) / 22);
+      if (z > SOUTH_BANK || z < QUAY.z0) h += (0 - LAKE_BED) * smooth((x - (SHORE_E - 8)) / 22);
       return h;
     }
     const inLand = z >= LAND.z0 && z <= LAND.z1 && x <= LAND.x1;
@@ -272,12 +313,20 @@ export function withNavi(city: HeightAt): HeightAt {
       const d = Math.max(LAND.z0 - z, z - LAND.z1, 0);
       const land = hills(x, z) * smooth((d - 4) / 16);
       const t = smooth((x - SHORE_E + 8) / 26);
-      return lakeBed(x, z) + (land - lakeBed(x, z)) * t;
+      return lakeBed(x, z) + (land - lakeBed(x, z)) * t + hillAt(x, z);
     }
     // a sud del ponte niente banchina: la riva scende nell'acqua, coi pontili (fra la banchina e qui, la spalla del
     // ponte in piano)
-    if (z > SOUTH_BANK) return lakeBed(x, z) + (0 - lakeBed(x, z)) * smooth((x - SHORE_E + 8) / 22);
-    // in fondo, verso la fabbrica, si risale
-    return 0;
+    if (z > SOUTH_BANK || z < QUAY.z0) {
+      const bank = lakeBed(x, z) + (0 - lakeBed(x, z)) * smooth((x - SHORE_E + 8) / 22);
+      // il piazzale del cantiere delle barche: in piano fin quasi all'acqua
+      const yard = Math.hypot(
+        Math.max(0, Math.abs(x - BOATYARD.x) - BOATYARD.hx),
+        Math.max(0, Math.abs(z - BOATYARD.z) - BOATYARD.hz),
+      );
+      return bank + (0 - bank) * (1 - smooth((yard - 2) / 5)) + hillAt(x, z);
+    }
+    // il resto è in piano; a nord comincia il dosso
+    return hillAt(x, z);
   };
 }

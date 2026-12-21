@@ -893,12 +893,18 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   (con le finestre accese di notte); le strade coi lampioni. La fabbrica a est ha il posto ma aspetta i modelli di fred.
 - **I confini** (`world/navi/confini.ts`): Navi non finisce più in collina. A est il **muro della fabbrica** col
   cancello chiuso in fondo alla strada del ponte e i capannoni dietro; a nord il **deposito dei container** e la
-  recinzione di rete col filo spinato; a sud **due blocchi lunghi**, un cantiere e la recinzione; in fondo a ogni strada
+  recinzione di rete col filo spinato, che gira dietro il dosso; a sud **due blocchi lunghi** e la recinzione dietro la
+  collina; dove finisce una strada
   un **posto di blocco della milizia** (sbarre o jersey, transenne, garitta, fuoristrada, un milite, il cartello STOP).
   Sul lago, a nord e a sud, una **fila di chiatte vecchie** di traverso; sulla riva del quartiere fuori dalla sua
   pianta, il **canneto**. Dietro ogni linea un muro invisibile continuo.
-- **Da fare:** entrare nelle case e nelle navi, i turni, la milizia e i passanti di là, la mappa (`game/mapModel.ts`
-  mostra solo il quartiere).
+- **La città della cartina** [21 dicembre, ramo `navi-cartina`; la cartina di Davide è in `docs/mappa/navi/`]: a sud la
+  **collina delle vigne** (+18) con la salita a tornanti, la strada di mezza costa, i filari e la **chiesa** in cima; a
+  nord il **dosso** (+12) con la **torre dell'acqua**; in città **municipio, banca, mercato coperto, milizia, posta,
+  mensa, circolo, scuola**, la **benzina** alla testa del ponte e il **cantiere delle barche**. Gli edifici sono chiusi;
+  sotto la tettoia del mercato si cammina. Codice: `world/navi/collina.ts` (terreno e strade) e `citta.ts` (cosa ci sta).
+- **La mappa:** passata la riva del lago, con M si tira fuori il **foglio di Navi**, con le lettere degli edifici.
+- **Da fare:** entrare nelle case, negli edifici e nelle navi, i turni, la milizia e i passanti di là.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

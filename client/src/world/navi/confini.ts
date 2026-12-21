@@ -1,17 +1,30 @@
 import { stampAsset } from '../../assets';
 import type { BuildContext } from '../context';
 import { HALF } from '../city/plan';
-import { BRIDGE, EDGE, GROUND, LAKE_BED, LAKE_WATER, NAVI_ROADS, SHORE_E, SHORE_W } from './layout';
+import {
+  BANK_X,
+  BRIDGE,
+  EDGE,
+  GROUND,
+  LAKE_BED,
+  LAKE_EDGE,
+  LAKE_WATER,
+  NAVI_ROADS,
+  SHORE_E,
+  SHORE_W,
+} from './layout';
 
 // I confini di Navi (Davide, 18 dicembre): la città non finisce più in una collina su cui si sale. A est, in fondo
 // alle strade, il muro della fabbrica col cancello chiuso e i capannoni dietro; a nord il deposito dei container e la
-// recinzione di rete; a sud i blocchi lunghi, il cantiere e la recinzione; in fondo a ogni strada il posto di blocco
+// recinzione di rete dietro il dosso; a sud la recinzione dietro la collina delle vigne, e giù lungo la riva; in fondo a ogni strada il posto di blocco
 // della milizia. Sul lago, a nord e a sud, una fila di chiatte vecchie ormeggiate di traverso; lungo la riva del
 // quartiere fuori dalla sua pianta, il canneto. Dietro ogni linea un muro invisibile continuo, così fra un pezzo e
 // l'altro non si sguscia. Tutto fermo e uguale per tutti: il caso viene dal generatore della città.
 
 /** altezza dei muri invisibili: più di quanto si salti, anche dal tetto della macchina */
 const WALL_H = 6;
+/** sul dosso e sulla collina il terreno sale fino a +18 */
+const HILL_WALL_H = 28;
 
 export function buildBorders(ctx: BuildContext, rnd: () => number) {
   const h = ctx.heightAt;
@@ -24,14 +37,14 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   ) => stampAsset(ctx, id, x, h(x, z), z, yaw, o);
 
   /** un muro invisibile da (ax, az) a (bx, bz), dritto lungo x o lungo z, dal fondo del lago in su */
-  const wall = (ax: number, az: number, bx: number, bz: number) => {
+  const wall = (ax: number, az: number, bx: number, bz: number, tall = WALL_H) => {
     const y0 = LAKE_BED - 1;
     ctx.phys.box(
       (ax + bx) / 2,
-      y0 + WALL_H / 2 + 2,
+      y0 + tall / 2 + 2,
       (az + bz) / 2,
       Math.max(0.3, Math.abs(bx - ax) / 2),
-      WALL_H / 2 + 2,
+      tall / 2 + 2,
       Math.max(0.3, Math.abs(bz - az) / 2),
     );
   };
@@ -58,8 +71,8 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   const gate = BRIDGE.z;
   row(
     'muro-cemento',
-    [EDGE.east, EDGE.north],
-    [EDGE.east, EDGE.south],
+    [EDGE.east, LAKE_EDGE.north],
+    [EDGE.east, LAKE_EDGE.south],
     3,
     () => ({ variant: rnd() < 0.25 ? 'scritto' : 'intero' }),
     // il cancello della fabbrica, in fondo alla strada del ponte
@@ -69,38 +82,48 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   // i pilastri ai lati del cancello: due pezzi di muro di traverso
   for (const s of [-1, 1])
     put('muro-cemento', EDGE.east, gate + s * 3.75, 0, { stretch: [1, 1, 0.5] });
-  wall(EDGE.east + 0.6, EDGE.north, EDGE.east + 0.6, EDGE.south);
+  wall(EDGE.east + 0.6, EDGE.north, EDGE.east + 0.6, EDGE.south, HILL_WALL_H);
   // dietro il muro: i capannoni, i container, la cabina elettrica (si vedono da sopra il muro)
   const yard = (EDGE.east + GROUND.x1) / 2 + 1;
   for (const z of [-200, -150, -100, 0, 50, 95]) put('magazzino-molo', yard + 1, z, Math.PI / 2);
   put('cabina-elettrica', yard - 2, -30, Math.PI / 2);
   for (const z of [-82, -74]) put('container', yard, z, Math.PI / 2, { variant: 'ruggine' });
 
-  // ---------------- a nord: il deposito dei container e la recinzione ----------------
-  row('recinzione-rete', [SHORE_E - 2, EDGE.north], [EDGE.east, EDGE.north], 4);
-  wall(SHORE_E - 4, EDGE.north - 0.6, GROUND.x1, EDGE.north - 0.6);
+  // ---------------- a nord: il deposito dei container, dietro l'ultimo blocco ----------------
+  // ---------------- la recinzione: dalla riva gira attorno al dosso (a nord) e alla collina (a sud) ----------------
+  for (const [near, far] of [
+    [LAKE_EDGE.north, EDGE.north],
+    [LAKE_EDGE.south, EDGE.south],
+  ] as const) {
+    const out = Math.sign(far);
+    row('recinzione-rete', [SHORE_E - 2, near], [BANK_X, near], 4);
+    wall(SHORE_E - 4, near + out * 0.6, BANK_X, near + out * 0.6);
+    row('recinzione-rete', [BANK_X, near], [BANK_X, far], 4);
+    wall(BANK_X - 0.6, near, BANK_X - 0.6, far, HILL_WALL_H);
+    row('recinzione-rete', [BANK_X, far], [EDGE.east, far], 4);
+    wall(BANK_X, far + out * 0.6, GROUND.x1, far + out * 0.6, HILL_WALL_H);
+    // verso la fabbrica, dove finisce il suo muro
+    row('recinzione-rete', [EDGE.east, near], [EDGE.east, far], 4);
+  }
   const COLORS = ['rosso', 'blu', 'verde', 'ruggine'];
-  for (let i = 0; i < 7; i++) {
-    const x = 350 + i * 6.6;
+  for (let i = 0; i < 6; i++) {
+    const x = 430 + i * 6.4;
     const tall = 1 + Math.floor(rnd() * 3);
     for (let k = 0; k < tall; k++)
-      stampAsset(ctx, 'container', x, h(x, EDGE.north + 4) + k * 2.6, EDGE.north + 4, 0, {
+      stampAsset(ctx, 'container', x, h(x, -219) + k * 2.6, -219, 0, {
         variant: COLORS[Math.floor(rnd() * COLORS.length)]!,
       });
   }
-  for (const z of [EDGE.north + 9, EDGE.north + 12])
-    put('container', 395, z, 0, { variant: COLORS[Math.floor(rnd() * COLORS.length)]! });
+  for (const x of [430, 437])
+    put('container', x, -214.5, 0, { variant: COLORS[Math.floor(rnd() * COLORS.length)]! });
 
-  // ---------------- a sud: il cantiere e la recinzione ----------------
-  row('recinzione-rete', [SHORE_E - 2, EDGE.south], [EDGE.east, EDGE.south], 4);
-  wall(SHORE_E - 4, EDGE.south + 0.6, GROUND.x1, EDGE.south + 0.6);
+  // ---------------- a sud: i resti dei lavori dietro i blocchi lunghi ----------------
   for (const [x, z] of [
-    [335, EDGE.south - 3.5],
-    [397, EDGE.south - 3],
-    [455, EDGE.south - 3.5],
+    [345, 114.5],
+    [386, 115],
+    [455, 114.5],
   ] as const)
     put('cumulo-macerie', x, z, rnd() * Math.PI);
-  put('cartello-pericolo', 330, EDGE.south - 1, Math.PI);
   put('box-lamiera', 390, 92, Math.PI / 2);
   put('box-lamiera', 396, 92, Math.PI / 2);
 
@@ -108,7 +131,7 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   for (const r of NAVI_ROADS) {
     const hw = r.w / 2;
     // dove si chiude: in fondo, prima del confine (la strada del ponte comincia dal ponte: solo in fondo)
-    const ends = r.axis === 'x' ? [r.to - 9] : [r.from + 6, r.to - 6];
+    const ends = r.axis === 'x' ? [r.to - 9] : r.climbs ? [r.from + 6] : [r.from + 6, r.to - 6];
     for (const s of ends) {
       const out = r.axis === 'x' ? 1 : s < 0 ? -1 : 1;
       if (r.axis === 'x') {
@@ -134,14 +157,14 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   }
 
   // ---------------- il lago: le chiatte di traverso a nord e a sud, il canneto sulla riva del quartiere ----------------
-  for (const z of [EDGE.north - 3, EDGE.south + 3]) {
+  for (const z of [LAKE_EDGE.north - 3, LAKE_EDGE.south + 3]) {
     for (let x = SHORE_W + 13; x < SHORE_E; x += 27)
       stampAsset(ctx, x > SHORE_E - 30 ? 'pontone' : 'chiatta', x, LAKE_WATER, z, 0, { rnd });
     wall(
       SHORE_W - 2,
-      z < 0 ? EDGE.north - 0.6 : EDGE.south + 0.6,
+      z < 0 ? LAKE_EDGE.north - 0.6 : LAKE_EDGE.south + 0.6,
       SHORE_E,
-      z < 0 ? EDGE.north - 0.6 : EDGE.south + 0.6,
+      z < 0 ? LAKE_EDGE.north - 0.6 : LAKE_EDGE.south + 0.6,
     );
   }
   // la riva ovest fuori dal quartiere (a nord) e quella del quartiere a sud delle chiatte: canne e muro
@@ -152,6 +175,6 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
     }
     wall(SHORE_W + 3.5, z0, SHORE_W + 3.5, z1);
   };
-  reeds(EDGE.north, -HALF);
-  reeds(EDGE.south, HALF);
+  reeds(LAKE_EDGE.north, -HALF);
+  reeds(LAKE_EDGE.south, HALF);
 }
