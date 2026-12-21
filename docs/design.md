@@ -904,7 +904,7 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   sotto la tettoia del mercato si cammina. Codice: `world/navi/collina.ts` (terreno e strade) e `citta.ts` (cosa ci sta).
 - **Le cinque villette della collina** [21 dicembre, ramo `navi-villette`]: V1–V5, col cancello, lo steccato, la cantina
   e la famiglia come quelle del quartiere; la V5, accanto alla chiesa, è la casa con la soffitta. Ogni notte se ne
-  aprono **due su cinque** [proposta], oltre alle due del quartiere. Il portinaio ne parla solo se il ponte è pagato
+  aprono **due su cinque** [deciso da Phil, 21 dicembre], oltre alle due del quartiere. Il portinaio ne parla solo se il ponte è pagato
   [proposta]. La festa e la moto col sidecar restano nel quartiere.
 - **La milizia di Navi:** chi chiama da qui fa arrivare la volante dai posti di blocco a est, su per la collina. Il lago
   la ferma: chi passa il ponte la lascia sulla riva [proposta].

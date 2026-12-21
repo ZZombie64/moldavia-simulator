@@ -983,7 +983,7 @@ export function partyVilla(citySeed: number): string | null {
 
 /** quante villette sono aperte ogni notte, con la famiglia in casa [deciso da Davide, 18 dicembre] */
 export const OPEN_VILLAS = 2;
-/** e quante delle cinque di Navi, per chi ha pagato il ponte [proposta] */
+/** e quante delle cinque di Navi, per chi ha pagato il ponte [deciso da Phil, 21 dicembre] */
 const OPEN_NAVI = 2;
 /**
  * Le villette aperte stanotte: quella della festa, se c'è, e le altre a sorte con la notte. Nelle altre la famiglia

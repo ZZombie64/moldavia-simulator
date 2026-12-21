@@ -15,7 +15,8 @@
   - `client/src/game/mapModel.ts`: le villette sul foglio di Navi e le loro soffiate.
 - **Lavoro di altri:** `villa.ts` e `nav.ts` sono di Davide e fred: per il quartiere i conti sono gli stessi. Corretto un
   difetto della mappa: la lettera della soffiata di una villetta finiva sul palazzo più vicino, ora sta sulla villetta.
-- **Scelte da confermare:** due aperte su cinque; niente soffiate di Navi senza ponte; la milizia non passa il lago.
+- **Deciso da Phil:** due aperte su cinque a notte.
+- **Scelte da confermare:** niente soffiate di Navi senza ponte; la milizia non passa il lago.
 - **Provato** in locale, da soli: finestrella, botola, abbaino, cane, famiglia che si sveglia, volante che sale a V1, V2,
   V3 e V5 e se ne va, mappa, cancello chiuso.
 - **Non provato:** in due giocatori; un colpo intero fino alla base col ponte pagato; la macchina della banda in cortile.
