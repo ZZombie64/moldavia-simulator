@@ -155,8 +155,8 @@ solo le cose su cui lavori: [deciso da Davide] o [proposta], come preferisci). U
       torna in mano, invece di cadere a 3 m (`items/grab.ts`). Provato: la damigiana dalla cantina, su dalla botola
       e attraverso le tre porte fino a quella di casa senza cadere (prima cadeva alla prima). Il pezzo fino al baule non l'ho chiuso: trascinandola fa rumore e il padre si
       sveglia e ti stende (è il gioco, ma ferma la prova).
-    - **Per le altre cose** (soffitta abitata, cucina grande, cantina altrove) serve una casetta nuova: chiesta a fred
-      in `docs/persone-nuove.md`, «Da fare».
+    - **Per le altre cose** (soffitta abitata, cucina grande, cantina altrove) serve una casetta nuova: sono le
+      sei villette nuove di Filippo (`docs/filippo.md`), non più le tre casette di fred [deciso da Phil, 21 dicembre].
 
 ## Poi: i tre tipi di scala e Navi da rifare (17 dicembre, da Phil)
 
