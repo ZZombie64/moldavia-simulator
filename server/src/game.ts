@@ -76,6 +76,10 @@ export function handleConnection(ws: GameSocket) {
         return room.start(self.id);
       case 'buy':
         return room.buy(self.id, msg.upgrade);
+      case 'bridge':
+        return room.payBridge(self.id);
+      case 'sink':
+        return room.sink(self.id, msg.items);
       case 'gear':
         return room.buyGear(self.id, msg.buy);
       case 'grocery':

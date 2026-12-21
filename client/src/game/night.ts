@@ -40,6 +40,8 @@ import {
   ITEMS,
   upgradeLevel,
   NIGHT_HOURS,
+  BRIDGE_SIREN_HOUR,
+  BRIDGE_UP_HOUR,
   NIGHT_REAL_MS,
   NIGHT_START_HOUR,
   RADIO_NAMES,
@@ -136,6 +138,7 @@ import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades'
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
 import { createOffice } from '../npc/office';
+import { createBridge } from './bridge';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar } from '../vehicles/sidecar';
@@ -581,6 +584,17 @@ export function createNight(d: NightDeps) {
     heightAt: city.heightAt,
   });
   villaGates.sync(net.world.gates, partyApt);
+  /** il ponte levatoio di Navi (game/bridge.ts) */
+  const bridge = createBridge({
+    scene: d.scene,
+    phys: d.phys,
+    night: !isDay,
+    paid: !!gang.bridge,
+    hour: NIGHT_START_HOUR + (d.lobby.nightElapsed / NIGHT_REAL_MS) * NIGHT_HOURS,
+  });
+  /** ogni quanto lo ripete a chi aspetta davanti al ponte alzato */
+  let bridgeHintIn = 0;
+  let sirened = false;
   /** le ringhiere dei ballatoi (game/galleries.ts): ci si salta giù e ci si cala la roba */
   const galleries = createGalleries(city.stairwells, city.heightAt);
   /** da quanto cammino sulla scala che scricchiola */
@@ -3883,6 +3897,7 @@ export function createNight(d: NightDeps) {
       );
       updateStealth();
       updateClock();
+      updateBridge(dt);
     },
     dispose() {
       disposeAll();
@@ -3900,6 +3915,7 @@ export function createNight(d: NightDeps) {
       barricades,
       galleries,
       villaGates,
+      bridge,
       lift,
       shotTargets,
       gunfx,
@@ -4032,6 +4048,62 @@ export function createNight(d: NightDeps) {
     );
   }
 
+  /** il ponte di Navi: si muove con l'orologio, avvisa, e chi torna a nuoto perde la roba */
+  function updateBridge(dt: number) {
+    const paid = !!net.lobby.gang.bridge;
+    const was = bridge.lift;
+    bridge.update(paid, hour, player.feet);
+    if (isDay) return;
+    if (paid && !sirened && hour >= BRIDGE_SIREN_HOUR) {
+      sirened = true;
+      if (hour < BRIDGE_UP_HOUR) {
+        sfx.factory();
+        toast(
+          L(
+            'La sirena di Navi: fra poco il ponte si alza. Chi è di là torni adesso!',
+            'The Navi siren: the bridge is about to go up. Anyone over there, come back now!',
+          ),
+        );
+      }
+    }
+    if (was === 0 && bridge.lift > 0) {
+      const at = bridge.noiseAt;
+      sfx.crash([at.x, at.y, at.z], 0.6);
+      toast(L('Il ponte di Navi si alza.', 'The Navi bridge is going up.'));
+    }
+    bridgeHintIn -= dt;
+    if (bridgeHintIn <= 0 && bridge.waiting(player.feet)) {
+      bridgeHintIn = 20;
+      toast(
+        paid
+          ? L(
+              'Il ponte ormai è alzato: fino a domani di là non si va.',
+              'The bridge is up by now: no crossing until tomorrow.',
+            )
+          : L(
+              'Di notte il ponte è alzato, e la corrente è troppo forte. Lo fa abbassare lo Zio Tolea: si paga di giorno.',
+              'At night the bridge is up, and the current is too strong. Uncle Tolea can have it lowered: pay him during the day.',
+            ),
+      );
+    }
+    if (arrested || !bridge.swimming(player.feet)) return;
+    const gone = [...inv.bagged(), ...(grab.held ? [grab.held.id] : [])];
+    if (!gone.length) return;
+    // si toglie subito di mano: il server conferma, e intanto non si manda due volte
+    for (const id of gone) {
+      inv.remove(id);
+      grab.forget(id);
+    }
+    net.send({ t: 'sink', items: gone });
+    refreshCarry();
+    toast(
+      L(
+        'Si nuota: quello che avevi in mano e nelle borse è andato a fondo. Le tasche tengono.',
+        'You have to swim: what you had in your hands and bags went under. The pockets hold.',
+      ),
+    );
+  }
+
   function updateClock() {
     const elapsed = performance.now() - nightT0;
     if (isDay) {
@@ -4082,6 +4154,7 @@ export function createNight(d: NightDeps) {
     office.dispose();
     barricades.dispose();
     villaGates.dispose();
+    bridge.dispose();
     guards?.dispose();
     sidecar?.dispose();
     villas.dispose();

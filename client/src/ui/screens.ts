@@ -5,6 +5,9 @@ import {
   ROLES,
   ROLE_INFO,
   UPGRADES,
+  BRIDGE_PRICE,
+  BRIDGE_RANK,
+  type GangState,
   type LobbyState,
   type NightSummary,
   type Role,
@@ -105,6 +108,7 @@ export interface LobbyActions {
   ready(ready: boolean): void;
   start(): void;
   buy(id: UpgradeId): void;
+  bridge(): void;
   close(): void;
 }
 
@@ -189,6 +193,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       b.onclick = () => act.buy(id);
       return b;
     }),
+    bridgeButton(g, act),
   );
   document
     .querySelectorAll<HTMLElement>('.panel-close')
@@ -208,6 +213,26 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
         'Scegli un ruolo libero e premi PRONTO. Il capo (★) decide quando si esce.',
         'Pick a free role and press READY. The boss (★) decides when you head out.',
       );
+}
+
+/** il ponte di Navi per stanotte (shared/src/bridge.ts): si paga ogni volta, non è un livello */
+function bridgeButton(g: GangState, act: LobbyActions) {
+  const b = document.createElement('button');
+  const known = rankOf(g) >= BRIDGE_RANK;
+  b.className = g.bridge ? 'owned' : '';
+  b.disabled = !!g.bridge || !known || g.money < BRIDGE_PRICE;
+  const what = L(
+    'Stanotte il ponte resta giù fino alle 4:30. Dopo si torna solo a nuoto, senza la roba',
+    'Tonight the bridge stays down until 4:30. After that you can only swim back, without the loot',
+  );
+  const price = g.bridge
+    ? L('✔ PAGATO PER STANOTTE', '✔ PAID FOR TONIGHT')
+    : known
+      ? `${BRIDGE_PRICE} lei`
+      : L(`Solo per «${RANKS[BRIDGE_RANK].name}»`, `Only for “${RANKS[BRIDGE_RANK].name}”`);
+  b.innerHTML = `<span>${L('IL PONTE DI NAVI', 'THE NAVI BRIDGE')}</span><small>${what}</small><small>${price}</small>`;
+  b.onclick = () => act.bridge();
+  return b;
 }
 
 export function setLobbyError(text: string) {
@@ -262,14 +287,18 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
   const up = sum.promoted
     ? `<p class="total">${L('ORA SIETE', 'NOW YOU ARE')}: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>`
     : '';
-  const net = sum.earned - sum.bail - sum.funerals;
+  const tow =
+    sum.tow === undefined
+      ? ''
+      : `<p class="lost">${L('La macchina era rimasta a Navi: lo Zio Tolea l’ha riportata', 'The car was left in Navi: Uncle Tolea brought it back')} · ${sum.tow} lei</p>`;
+  const net = sum.earned - sum.bail - sum.funerals - (sum.tow ?? 0);
   const total = sum.gameOver
     ? L(
         '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>',
         '<p class="total lost">NOBODY PAYS THE BAIL.<br>THE GANG BREAKS UP: BACK TO SQUARE ONE.</p><p class="lost">Everyone loses everything: money, rank, gang upgrades, tools, weapons, bags and clothes.</p>',
       )
     : `<p class="total${net < 0 ? ' minus' : ''}">${net >= 0 ? '+' : ''}${net} ${L('LEI ALLA BANDA', 'LEI FOR THE GANG')}</p>`;
-  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${dead}${total}${up}`;
+  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${dead}${tow}${total}${up}`;
   $('btn-sum-ok').onclick = onOk;
 }
 

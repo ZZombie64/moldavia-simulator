@@ -577,6 +577,11 @@ export function createInventory(
     },
     /** gli id di ciò che sta davvero dentro una borsa */
     all: () => inside().map((it) => it.id),
+    /** gli id di ciò che sta nelle borse, tasche escluse: a nuoto va a fondo (game/bridge.ts) */
+    bagged: () =>
+      inside()
+        .filter((it) => !slotOf(it)!.c.look.startsWith('tasca'))
+        .map((it) => it.id),
     clear() {
       for (const it of [...items.values()]) drop(it);
     },

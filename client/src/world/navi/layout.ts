@@ -21,6 +21,14 @@ export const SHORE_W = HALF;
 export const SHORE_E = 300;
 /** il ponte: sul prolungamento del viale, dritto verso est */
 export const BRIDGE = { z: -58, x0: HALF - 1, x1: SHORE_E, half: 8.5 };
+/** il levatoio di fred: la spalla di 6 dietro il perno, la campata di 18 davanti */
+export const LIFT_SHORE = 6;
+export const LIFT_SPAN = 18;
+/** i perni dei due levatoi, uno per testa: dove stanno e da che parte guardano */
+export const bridgeHinges = () => [
+  { x: BRIDGE.x0 + LIFT_SHORE, yaw: 0 },
+  { x: BRIDGE.x1, yaw: Math.PI },
+];
 /** a sud del ponte la riva scende nell'acqua; fra la banchina e qui la testa del ponte, in piano */
 export const SOUTH_BANK = BRIDGE.z + BRIDGE.half + 4;
 /** la terraferma di Navi, in piano a quota zero */

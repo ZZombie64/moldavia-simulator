@@ -9,6 +9,7 @@ import { tl, type Txt } from './lang';
 
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 import type { ElevatorState } from './elevator';
+export * from './bridge';
 export * from './lang';
 export * from './rng';
 export * from './items';
@@ -406,6 +407,8 @@ export interface GangState {
   trophies?: Partial<Record<TrophyId, TrophyGot>>;
   /** quello che conta per gli achievement «in tutto» */
   tally?: TrophyTally;
+  /** pagato lo Zio Tolea: la prossima notte (o questa) il ponte di Navi è giù (bridge.ts) */
+  bridge?: boolean;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -465,6 +468,8 @@ export interface NightSummary {
   promoted?: number;
   /** cauzioni pagate */
   bail: number;
+  /** la macchina era rimasta a Navi: quanto è costato farla riportare (bridge.ts) */
+  tow?: number;
   /** nessuno è rimasto in piedi: tutti arrestati o saltati in aria */
   allOut: boolean;
   /** presi tutti e cauzione non pagabile: progressione azzerata */
@@ -674,6 +679,10 @@ export type ClientMessage =
   | { t: 'ready'; ready: boolean }
   | { t: 'start' }
   | { t: 'buy'; upgrade: UpgradeId }
+  /** dallo Zio Tolea, di giorno: il ponte di Navi giù per la notte (bridge.ts) */
+  | { t: 'bridge' }
+  /** a nuoto nel lago: la roba che avevo in mano e nelle borse è andata a fondo */
+  | { t: 'sink'; items: string[] }
   /** all'armadio: compra per sé (vedi offerOf) */
   | { t: 'gear'; buy: string }
   /** allo Sputnik, di giorno: compra per sé, coi soldi della banda */

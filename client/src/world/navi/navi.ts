@@ -14,6 +14,8 @@ import {
   GROUND,
   LAKE_WATER,
   LAND,
+  LIFT_SPAN,
+  bridgeHinges,
   NAVI_BUILDINGS,
   NAVI_ROADS,
   QUAY,
@@ -164,23 +166,21 @@ function buildWater(ctx: BuildContext) {
 }
 
 /**
- * il ponte: a ogni testa il levatoio di fred (abbassato), allargato quanto il viale; in mezzo le campate fisse, larghe
+ * il ponte: a ogni testa il levatoio di fred, allargato quanto il viale; in mezzo le campate fisse, larghe
  * uguali. Dal lato di Navi la garitta col guardiano
  */
 function buildBridge(ctx: BuildContext) {
-  // il levatoio: la spalla di 6 dietro il perno, la campata di 18 davanti, largo 7
-  const SHORE_PART = 6,
-    LIFT = 18;
+  // il levatoio è largo 7: qui solo la spalla coi piloni, la campata si muove (game/bridge.ts)
   const wide = {
-    variant: 'giu',
+    variant: 'fermo',
     stretch: [1, 1, (2 * BRIDGE.half) / 7] as [number, number, number],
   };
-  const west = BRIDGE.x0 + SHORE_PART;
-  stampAsset(ctx, 'ponte-levatoio', west, 0, BRIDGE.z, 0, wide);
-  const lift = stampAsset(ctx, 'ponte-levatoio', BRIDGE.x1, 0, BRIDGE.z, Math.PI, wide);
+  const [west, east] = bridgeHinges();
+  stampAsset(ctx, 'ponte-levatoio', west!.x, 0, BRIDGE.z, west!.yaw, wide);
+  const lift = stampAsset(ctx, 'ponte-levatoio', east!.x, 0, BRIDGE.z, east!.yaw, wide);
   // le campate fisse, tutte uguali, fra le due punte dei levatoi
-  const a = west + LIFT,
-    b = BRIDGE.x1 - LIFT;
+  const a = west!.x + LIFT_SPAN,
+    b = east!.x - LIFT_SPAN;
   const n = Math.max(1, Math.round((b - a) / SPAN));
   const len = (b - a) / n;
   for (let i = 0; i < n; i++)

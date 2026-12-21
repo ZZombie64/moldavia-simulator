@@ -781,6 +781,18 @@ Navi si raggiunge solo da **un ponte levatoio**, sempre alzato. Lo abbassa il gu
   - **restare nascosti**: la notte finisce come per chi è arrestato, ma senza cauzione: torna in garage a mani vuote.
 - **La macchina rimasta di là** la riporta lo Zio Tolea il giorno dopo, per 200 lei. Senza, il giorno si gira a piedi.
 
+**Nel gioco** (21 dicembre, ramo `navi-ponte-tolea`; `shared/src/bridge.ts`, `client/src/game/bridge.ts`):
+
+- **Di giorno il ponte è giù** [proposta]: «sempre alzato» era stato deciso prima dell'ufficio NAVI, dove si va di giorno;
+  alzato anche di giorno, l'ufficio non si raggiungerebbe più. Di notte è alzato, tranne quando si è pagato.
+- **Si paga al bancone**, 500 lei dal grado «Pezzi da novanta», ogni volta. La notte del gioco comincia all'una: il ponte
+  è giù da subito alle 4:30, e la sirena suona alle 4:10 (35 secondi veri, il tempo di attraversare).
+- **Col ponte su** dal quartiere non si passa neanche in acqua: la corrente ributta indietro. Da Navi si torna a nuoto, e
+  quello che si ha in mano e nelle borse va a fondo; le tasche restano. La macchina nel lago si spegne.
+- **La macchina rimasta di là** costa 200 lei (o quello che c'è in cassa) e il giorno dopo è già in garage: a piedi non si
+  resta mai [proposta].
+- **Da fare:** la barca rubata; la soffiata sui turni venduta insieme al ponte.
+
 ### L'idea forte: i turni
 
 Nel nostro quartiere di notte dormono tutti. **A Navi no: di notte metà delle case sono vuote, e le strade si
@@ -871,8 +883,8 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   scendono piano. Niente nuoto né barche da guidare, per ora.
 - **Il ponte:** il viale continua dritto sul lago (z = −58), largo quanto lui (17 m): a tutte e due le teste il
   **ponte levatoio di fred** allargato, in mezzo tre campate fisse di cemento con la ringhiera; dal lato di Navi la
-  garitta col guardiano. Ci passano a piedi e in macchina. **Per
-  ora è sempre giù:** alzarlo, pagare lo Zio Tolea e l'alba (quello deciso sopra da Phil) sono ancora da fare.
+  garitta col guardiano. Ci passano a piedi e in macchina. Di
+  notte è alzato, se non si è pagato lo Zio Tolea («Il ponte», sopra).
 - **Navi oggi** (`client/src/world/navi/`): la terraferma da x = 300 a 470; il cartello «NAVI» all'arrivo; a nord
   del ponte il **porto** (la banchina di pietra con le bitte, la lancia della guardia, la chiatta, il rimorchiatore, il
   battello, la nave da crociera e il pontone ormeggiati, sei magazzini del molo, la torre del capitano, l'argano, la
@@ -886,7 +898,7 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   Sul lago, a nord e a sud, una **fila di chiatte vecchie** di traverso; sulla riva del quartiere fuori dalla sua
   pianta, il **canneto**. Dietro ogni linea un muro invisibile continuo.
 - **Da fare:** entrare nelle case e nelle navi, i turni, la milizia e i passanti di là, la mappa (`game/mapModel.ts`
-  mostra solo il quartiere), il ponte che si alza.
+  mostra solo il quartiere).
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

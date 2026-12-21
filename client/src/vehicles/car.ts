@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   CAR_GEARS,
+  NAVI_SHORE_X,
   CAR_HOME,
   CAR_PAINTS,
   CAR_SEATS,
@@ -1061,6 +1062,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         let brake = keyDown ? BRAKES : down ? BRAKES * (swap ? padUp : padDown) : 0;
         if (gas < 0.05 && !clutchIn && Math.abs(speed) > 1)
           brake = Math.max(brake, 0.5 + rpm / 3200);
+        // nel lago il motore si allaga: col ponte su la macchina non torna sul fondo
+        const at = body.translation();
+        if (at.x > NAVI_SHORE_X && at.y < -1) torque = 0;
         if (brake >= BRAKES) torque = 0;
         const force = ((torque * ratio * EFF) / HUB / 2) * (gear < 0 ? -1 : 1);
         braking = down || hand;

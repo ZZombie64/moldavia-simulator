@@ -2,6 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { GameSocket as WebSocket } from './socket.js';
 import {
   ALARM_CALL,
+  BRIDGE_PRICE,
+  BRIDGE_RANK,
+  NAVI_SHORE_X,
+  TOW_PRICE,
   ELEVATOR_FLOORS,
   ELEVATOR_FLOOR_H,
   elevatorDuration,
@@ -154,6 +158,9 @@ interface Client {
  * Fase "lobby": ruoli (unici), pronti, acquisti; l'host avvia la notte.
  * Fase "night": il server tiene porte aperte e posizione del bottino; all'alba vende e torna alla lobby.
  */
+/** chi «tiene» la roba affondata: nessun giocatore, così sparisce per tutti e all'alba è persa */
+const LAKE = 'lago';
+
 export class Room {
   private clients = new Map<string, Client>();
   private timer: NodeJS.Timeout;
@@ -165,6 +172,8 @@ export class Room {
   private lastNight: NightSummary | null = null;
   private world: WorldState;
   private stashedBy: { kind: ItemKind; by: string }[] = [];
+  /** la roba finita in fondo al lago, e chi la portava (per il resoconto dell'alba) */
+  private sunk = new Map<string, string>();
   /** chi ha toccato per ultimo ogni oggetto (per il resoconto dell'alba) */
   private lastHolder = new Map<string, string>();
   /** id giocatore -> nome, per il resoconto anche di chi è uscito */
@@ -318,6 +327,7 @@ export class Room {
     this.wake.clear();
     this.chain.clear();
     this.partyCall = 0;
+    this.sunk.clear();
     this.porters.clear();
     this.guards.clear();
     this.shots.clear();
@@ -432,6 +442,52 @@ export class Room {
     if (!c || this.phase !== 'lobby' || (ready && !c.state.role)) return;
     c.ready = ready;
     this.broadcastLobby();
+  }
+
+  /** il ponte di Navi (shared/src/bridge.ts): si paga di giorno, vale per la notte che viene */
+  payBridge(userId: string) {
+    const c = this.clients.get(userId);
+    if (!c || this.phase !== 'lobby') return;
+    const no = this.gang.bridge
+      ? T(() =>
+          L('Già pagato: stanotte il ponte è giù', 'Already paid: the bridge is down tonight'),
+        )
+      : rankOf(this.gang) < BRIDGE_RANK
+        ? T(() =>
+            L(
+              `Il guardiano parla solo coi «${RANKS[BRIDGE_RANK].name}»`,
+              `The bridge keeper only talks to “${RANKS[BRIDGE_RANK].name}”`,
+            ),
+          )
+        : this.gang.money < BRIDGE_PRICE
+          ? T(() => L('Non bastano i soldi', 'Not enough money'))
+          : null;
+    if (no) return send(c.ws, { t: 'error', message: no });
+    this.gang.money -= BRIDGE_PRICE;
+    this.gang.bridge = true;
+    saveGangs();
+    this.toast(
+      T(() =>
+        L(
+          `${c.state.name} ha pagato il guardiano: stanotte il ponte di Navi è giù fino alle 4:30`,
+          `${c.state.name} paid the keeper: tonight the Navi bridge is down until 4:30`,
+        ),
+      ),
+    );
+    this.broadcastLobby();
+  }
+
+  /** a nuoto nel lago: quello che aveva in mano e nelle borse va a fondo, non lo ripesca nessuno */
+  sink(userId: string, items: unknown) {
+    if (this.phase !== 'night' || !Array.isArray(items)) return;
+    for (const item of items) {
+      if (typeof item !== 'string') continue;
+      const s = this.world.items[item];
+      if (s?.at !== 'held' || s.by !== userId) continue;
+      this.sunk.set(item, userId);
+      this.world.items[item] = { at: 'held', by: LAKE };
+      this.broadcast({ t: 'item', item, state: { at: 'held', by: LAKE }, by: LAKE });
+    }
   }
 
   buy(userId: string, upgrade: UpgradeId) {
@@ -2238,7 +2294,7 @@ export class Room {
       else
         lost.push({
           kind: itemKindOf(this.world.lootSeed, item)!,
-          by: this.names.get(s.by) ?? s.by,
+          by: this.names.get(this.sunk.get(item) ?? s.by) ?? s.by,
         });
     }
     // la moto col sidecar guidata fino alla base: si vende come la roba grossa
@@ -2263,7 +2319,12 @@ export class Room {
     const night = this.gang.nights + 1;
     // i funerali li paga la cassa finché ce n'è: non sciolgono la banda
     const funerals = Math.min(purse - bail, dead.length * FUNERAL);
-    const total = purse - bail - funerals;
+    // la macchina rimasta di là dal lago: lo Zio Tolea la riporta, per quello che c'è in cassa
+    const tow =
+      !gameOver && this.car.pos[0] > NAVI_SHORE_X
+        ? Math.min(purse - bail - funerals, TOW_PRICE)
+        : undefined;
+    const total = purse - bail - funerals - (tow ?? 0);
     const rankWas = rankOf(this.gang);
     if (gameOver) {
       // nessuno paga la cauzione: la banda si scioglie e si ricomincia da zero
@@ -2273,6 +2334,7 @@ export class Room {
     } else {
       this.gang.earned = (this.gang.earned ?? 0) + earned;
       this.gang.money = total;
+      delete this.gang.bridge;
       this.gang.nights = night;
       // i palazzi rapinati restano in allarme per due notti; il ricettatore dimentica a metà ogni notte
       const hot: Record<string, number> = {};
@@ -2305,6 +2367,7 @@ export class Room {
       funerals: gameOver ? 0 : funerals,
       promoted: !gameOver && rankOf(this.gang) > rankWas ? rankOf(this.gang) : undefined,
       bail: gameOver ? 0 : bail,
+      tow,
       allOut,
       gameOver,
     };
