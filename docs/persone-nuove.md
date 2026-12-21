@@ -350,6 +350,11 @@ mattoni dove è caduto), `testata`, `tetto` (lamiera, sporge 1,6 m sopra il ball
 
 ## Cosa non si deve rompere
 
+La gente ora ha un modello solo con le ossa per ogni posa (`blender/gente/README.md`; le pose in
+`client/src/assets/gente.ts`): chi ne aggiunge una la scrive in `blender/gente/gente.py`, coi nomi e le misure di lì.
+Se cambiano le ossa va riprovato a buttare giù un passante, a legare un abitante e a guardarne uno a letto. Il resto
+qui sotto vale per i modelli a pezzi, come la milizia.
+
 Le persone le usano anche il codice degli abitanti, dei passanti e i corpi che cadono: i tag `gamba-s/d` e
 `braccio-s/d` servono a chi cammina, e `characters/ragdoll.ts` conta sui pezzi per le cadute. Se cambiano nomi dei
 pezzi o proporzioni, va riprovato a buttare giù un passante e a legare un abitante (`npc/residents.ts`). I modelli

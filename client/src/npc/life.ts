@@ -258,7 +258,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
   for (const [x, z] of SWINGS) {
     const pivot = new THREE.Group();
     const kid = person('bimbo', rnd, 0);
-    kid.position.set(0, -1.95, 0);
+    kid.position.set(0, -1.91, 0);
     pivot.add(kid);
     sit(pivot, x, ground(x, z) + 2.5, z, 0, 0.45, { swing: true, kid: true });
   }

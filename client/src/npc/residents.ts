@@ -65,6 +65,8 @@ interface Resident {
   lift: (a: number) => void;
   /** il corpo sdraiato: da qui parte il ragdoll */
   lying: THREE.Group;
+  /** la coperta (o, sul divano, il cuscino e la bottiglia) */
+  cover: THREE.Group;
   onSofa: boolean;
   rise: number;
   standing: THREE.Group;
@@ -313,8 +315,13 @@ export function createResidents(
     const mark = apt.beds?.[m.slot] ?? apt.marks[onSofa ? 'sofa' : 'bed'];
     const key = residentKey(apt.id, m.slot);
     const s = bodyMesh(kind);
+    // nelle villette ognuno ha il suo posto (apt.beds), anche in un letto a due
+    const cover = onSofa ? 'divano' : apt.beds?.[m.slot] ? 'stretta' : 'letto';
     const { su, lift } = lieDown(s, onSofa ? 'divano' : 'letto');
-    s.group.add(assetMesh('coperta', { variant: onSofa ? 'divano' : 'letto' }).group);
+    // lo stesso colore del letto dov'è (nelle villette i letti sono più d'uno: il suo rosso)
+    const bed = apt.beds ? undefined : apt.furniture.find((f) => f.id === 'letto');
+    const coperta = assetMesh('coperta', { variant: cover, colors: bed?.opts?.colors }).group;
+    s.group.add(coperta);
     s.group.position.copy(mark.pos);
     s.group.rotation.y = mark.yaw;
     scene.add(s.group);
@@ -325,7 +332,7 @@ export function createResidents(
       // canna in avanti (+x del modello) lungo il braccio: col braccio teso punta dritto
       gunObj = assetMesh(`bottino-${armed}`).group;
       gunObj.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      inHand(st.tags, gunObj, [0, 0.02, armed === 'fucileCaccia' ? 0.12 : 0.05]);
+      inHand(st.tags, gunObj, [0, 0.02, armed === 'fucileCaccia' ? 0.05 : 0.03]);
     } else if (kind === 'nonno' || kind === 'ubriaco') {
       const prop = assetMesh(kind === 'nonno' ? 'scopa' : 'bottiglia-vuota').group;
       prop.rotation.x = kind === 'nonno' ? -0.5 : 0;
@@ -351,6 +358,7 @@ export function createResidents(
       su,
       lift,
       lying: s.body,
+      cover: coperta,
       onSofa,
       rise: 0,
       standing: st.group,
@@ -428,7 +436,12 @@ export function createResidents(
     r.standing.visible = true;
     r.standing.position.copy(r.pos);
     if (r.onSofa) r.sleeper.visible = false;
-    else r.su.visible = false; // resta la coperta buttata da parte
+    else {
+      // il letto disfatto: la coperta resta lì, sgonfia (il piano del letto è a 0,66)
+      r.su.visible = false;
+      r.cover.scale.y = 0.3;
+      r.cover.position.y = 0.66 * 0.7;
+    }
   }
   /** dove ci si mette per telefonare: mezzo passo davanti all'apparecchio */
   const stand = new THREE.Vector3();
@@ -442,6 +455,8 @@ export function createResidents(
     r.standing.rotation.set(0, 0, 0);
     r.standing.scale.setScalar(1);
     r.sleeper.visible = true;
+    r.cover.scale.y = 1;
+    r.cover.position.y = 0;
     r.su.visible = true;
   };
 
@@ -1031,7 +1046,9 @@ export function createResidents(
             const aiming = mode === 'mira';
             // al telefono la cornetta è all'orecchio: una mano sola
             const phone = mode === 'telefona';
-            raiseArm(r.tags, 'd', phone ? 2.2 : armsUp * 1.8, aiming ? -0.2 : 0, aiming);
+            if (phone)
+              raiseArm(r.tags, 's', 2.2); // con la sinistra: nella destra ha la scopa o la bottiglia
+            else raiseArm(r.tags, 'd', armsUp * 1.8, aiming ? -0.2 : 0, aiming);
             if (!phone && (armsUp > 1.2 || (r.kind !== 'nonna' && r.kind !== 'madre')))
               raiseArm(r.tags, 's', armsUp * 1.8, aiming ? -0.35 : 0, aiming);
           }

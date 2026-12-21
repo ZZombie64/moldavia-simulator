@@ -1,5 +1,9 @@
 # Persone del quartiere (Blender)
 
+> **Superato** (21 dicembre 2026): le persone ora le fa `blender/gente/`, un modello solo con le ossa per ogni posa.
+> I `.glb` qui dentro sono i suoi. Di questa cartella resta in uso `milite.py` (la milizia). Gli altri script restano
+> come archivio: rilanciarli scrive i modelli vecchi sopra quelli nuovi. Le teste `-dorme` non ci sono più.
+
 `persona` (le persone per strada, sulle panchine, in casa) e la testa di chi dorme. Le fa `persone.py`, con
 `fredkit.py` (il kit dei modelli della mappa): in Blender si apre il file, si lancia `persone.run(cartella)` e
 riesporta tutto. `persona.blend` è il risultato, salvato con Blender 5.3.

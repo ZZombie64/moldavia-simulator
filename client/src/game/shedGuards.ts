@@ -71,7 +71,7 @@ export function createShedGuards(d: ShedGuardDeps) {
     if (roll.armed) {
       const gun = assetMesh('bottino-fucileCaccia').group;
       gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      inHand(st.tags, gun, [0, 0.02, 0.12]);
+      inHand(st.tags, gun, [0, 0.02, 0.05]);
     }
     const door = ground(v, DOOR.x, DOOR.z);
     st.group.position.copy(door);

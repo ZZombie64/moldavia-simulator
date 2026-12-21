@@ -1,5 +1,6 @@
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets } from '../../kit';
+import * as THREE from 'three';
+import { C, defineAssets, type Part } from '../../kit';
 
 // Chi abita negli appartamenti di notte (npc/residents.ts) e le trappole contro i ladri (items/traps.ts).
 // La nonna, il nonno e l'ubriaco sono vestiti per la notte (camicia, pigiama, canottiera) e hanno un modello solo: a
@@ -30,6 +31,56 @@ const NIGHT: Record<string, Record<string, RGB>> = {
   },
 };
 
+/** quanto la coperta sta alta sopra il letto: segue pancia, gambe e punte dei piedi, e ricade ai lati */
+function drape(x: number, z: number, half: number) {
+  const along = 0.45 - 0.03 * Math.sin(Math.min(1, Math.max(0, (x - 0.3) / 0.5)) * Math.PI); // pancia, gambe, punte
+  const foot = Math.min(1, Math.max(0, (0.945 - x) / 0.025)); // oltre i piedi scende dritta
+  const side = Math.min(1, Math.max(0, (Math.abs(z) - 0.24) / Math.min(0.34, half - 0.26)));
+  const body = along * foot * (1 - side * side * (3 - 2 * side));
+  const folds = 0.012 * Math.sin(z * 21 + Math.sin(x * 7) * 1.4) * Math.min(1, side * 2.5);
+  return 0.675 + body + folds;
+}
+/** la coperta tesa sopra chi dorme, col risvolto del lenzuolo in cima (un telo solo, non un mucchio di pezzi) */
+function blanket(c: RGB, half: number): Part {
+  const NX = 34,
+    NZ = 44;
+  const pos: number[] = [],
+    colors: number[] = [],
+    index: number[] = [];
+  for (let i = 0; i <= NX; i++)
+    for (let j = 0; j <= NZ; j++) {
+      const x = 0.02 + (0.935 - 0.02) * (i / NX),
+        z = half * (2 * (j / NZ) - 1);
+      // il primo giro in alto rimbocca verso il basso, così il bordo ha uno spessore
+      pos.push(x, i === 0 ? drape(x, z, half) - 0.05 : drape(x, z, half) + (i < 6 ? 0.012 : 0), z);
+      colors.push(...(i < 6 ? C.linen : c));
+      if (i < NX && j < NZ) {
+        const a = i * (NZ + 1) + j,
+          b = a + NZ + 1;
+        index.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // le stesse proprietà delle altre forme, o StaticBatch non la fonde
+  geo.setAttribute(
+    'uv',
+    new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2),
+  );
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return {
+    shape: 'box',
+    pos: [0, 0, 0],
+    size: [1, 1, 1],
+    color: c,
+    geo,
+    colors: new Float32Array(colors),
+    layer: 'clay',
+    solid: false,
+  };
+}
+
 export const ABITANTI = defineAssets([
   {
     id: 'abitante',
@@ -47,7 +98,8 @@ export const ABITANTI = defineAssets([
     id: 'coperta',
     name: 'La coperta addosso a chi dorme a letto (nel sistema del letto), o le cose attorno al divano',
     cat: 'camera',
-    variants: ['letto', 'divano'],
+    // stretta: un posto solo, per i letti singoli e per chi dorme in due
+    variants: ['letto', 'stretta', 'divano'],
     slots: { coperta: [0.45, 0.2, 0.18] },
     build(k) {
       if (k.variant === 'divano') {
@@ -56,18 +108,7 @@ export const ABITANTI = defineAssets([
         k.cyl(0.58, 0.045, 0.6, 0.016, 0.1, [0.25, 0.45, 0.3], { rot: [Math.PI / 2, 0, 0.5] });
         return;
       }
-      // una sola, che segue pancia, gambe e punte dei piedi; il risvolto del lenzuolo in cima
-      const c = k.c.coperta!;
-      const c2: RGB = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
-      k.block(0.12, 0.95, 0.56, 0.7, -0.42, 0.42, c);
-      k.blob(0.3, 0.74, 0, 0.3, 0.25, 0.4, c);
-      for (const s of [-1, 1]) {
-        k.blob(0.6, 0.74, s * 0.13, 0.38, 0.16, 0.19, c);
-        k.blob(0.86, 0.8, s * 0.12, 0.075, 0.15, 0.1, c);
-        k.blob(0.5, 0.7, s * 0.34, 0.42, 0.09, 0.08, c2); // pieghe ai lati
-      }
-      k.blob(0.6, 0.75, 0, 0.36, 0.14, 0.24, c); // la coperta tesa fra le gambe
-      k.blob(0.06, 0.8, 0, 0.08, 0.2, 0.4, C.linen);
+      k.parts.push(blanket(k.c.coperta!, k.variant === 'stretta' ? 0.5 : 1.06));
     },
   },
   {

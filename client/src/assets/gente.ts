@@ -46,6 +46,8 @@ export const LIMP_PIVOTS: Record<string, P3> = {
 };
 /** un bambino: il suo .glb è già piccolo, le ossa si accorciano con lui */
 export const KID_SCALE = 0.62;
+/** ha la testa più grossa in proporzione: gli occhi (e il perno delle palpebre) stanno più avanti */
+const KID_EYES = 0.034;
 
 /** occhi chiusi: di quanto girano le palpebre (0 = aperti) */
 const SHUT = -1.31;
@@ -98,13 +100,13 @@ function legsDown(tags: Tags) {
 }
 
 /**
- * Gambe da seduto, col sedile a `hip` metri (l'anca): le cosce scendono verso il ginocchio quanto serve perché i piedi
- * tocchino terra. Sotto i 20 cm si è per terra, a gambe distese. Il corpo lo abbassa chi chiama, di HIP − hip.
+ * Gambe da seduto, con l'anca a `hip` metri: le cosce scendono un po' verso il ginocchio perché i piedi arrivino a
+ * terra, ma mai tanto da sembrare accovacciati (hanno le gambe corte: su una sedia alta i piedi penzolano). Sotto i 20 cm si è per terra, a gambe distese. Il corpo lo abbassa chi chiama, di HIP − hip.
  */
 export function sitLegs(tags: Tags, hip: number, seated = true) {
   if (!seated) return legsDown(tags);
   const flat = hip < 0.2;
-  const drop = THREE.MathUtils.clamp((hip - KNEE) / THIGH, -0.9, 0.9);
+  const drop = THREE.MathUtils.clamp((hip - KNEE) / THIGH, -0.9, 0.3);
   const a = flat ? Math.PI / 2 - 0.05 : Math.PI / 2 - Math.asin(drop);
   for (const [side, s] of SIDES) {
     tags[`gamba-${side}`]?.rotation.set(a, 0, s * 0.07);
@@ -118,7 +120,7 @@ export const sitDrop = (hip: number) => hip - HIP;
 function handsInLap(tags: Tags) {
   for (const [side, s] of SIDES) {
     tags[`braccio-${side}`]?.rotation.set(0.32, 0, s * 0.04);
-    tags[`avambraccio-${side}`]?.rotation.set(0.95, s * 0.45, 0);
+    tags[`avambraccio-${side}`]?.rotation.set(0.95, 0, -s * 0.45);
   }
 }
 
@@ -151,8 +153,8 @@ export function lieDown(m: { group: THREE.Group; tags: Tags; body: THREE.Group }
   for (const [side, s] of SIDES) {
     // mani sulla pancia
     tags[`braccio-${side}`]!.rotation.set(0.12, 0, s * 0.16);
-    tags[`avambraccio-${side}`]!.rotation.set(1.25, s * 1.0, 0);
-    tags[`scarpa-${side}`]!.rotation.x = -0.35;
+    tags[`avambraccio-${side}`]!.rotation.set(0.75, 0, -s * 1.15);
+    tags[`scarpa-${side}`]!.rotation.x = sofa ? -0.35 : 0; // a letto le punte tengono su la coperta
   }
   if (sofa) {
     // una gamba giù dal divano col piede per terra, un braccio che penzola
@@ -226,7 +228,8 @@ function skinGeometry(parts: Part[], place: (p: Part) => THREE.Matrix4) {
 }
 
 /** le ossa da ferme (o coi perni del ragdoll), una dentro l'altra */
-function skeleton(sc: number, limp: boolean) {
+function skeleton(kid: boolean, limp: boolean) {
+  const sc = kid ? KID_SCALE : 1;
   const body = new THREE.Group();
   body.name = 'corpo';
   const tags: Record<string, THREE.Group> = {};
@@ -234,7 +237,9 @@ function skeleton(sc: number, limp: boolean) {
   const bones: THREE.Bone[] = [];
   const inverses: THREE.Matrix4[] = [];
   for (const b of BONES) {
-    const p = new THREE.Vector3(...((limp && LIMP_PIVOTS[b.tag]) || b.at)).multiplyScalar(sc);
+    const p = new THREE.Vector3(...((limp && LIMP_PIVOTS[b.tag]) || b.at));
+    if (kid && b.tag === 'palpebre') p.z -= KID_EYES;
+    p.multiplyScalar(sc);
     at[b.tag] = p;
     const tag = (tags[b.tag] = new THREE.Group());
     tag.name = b.tag;
@@ -259,7 +264,7 @@ export function skinnedMesh(
 ) {
   const sc = kid ? KID_SCALE : 1;
   const limp = n === PERSON_LIMP;
-  const { body, tags, bones, inverses } = skeleton(sc, limp);
+  const { body, tags, bones, inverses } = skeleton(kid, limp);
   const group = new THREE.Group();
   group.add(body);
   const skel = new THREE.Skeleton(bones, inverses);
@@ -285,7 +290,7 @@ export function skinnedMesh(
       tags[`stinco-${side}`]!.rotation.x = side === 's' ? -0.35 : -0.12;
     }
   } else if (n >= 0) {
-    const hip = n + 0.08;
+    const hip = n / sc + 0.08; // il sedile è in metri, le ossa del bambino sono più piccole
     body.position.y = sitDrop(hip) * sc;
     sitLegs(tags, hip);
     handsInLap(tags);
