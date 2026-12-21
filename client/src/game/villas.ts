@@ -33,7 +33,11 @@ export const OTHER_FLOOR = 0.35;
 export function createVillas(list: VillaInfo[]) {
   const byApt = new Map(list.map((v) => [v.apt, v]));
   /** dove si guarda per strisciare e per la botola */
-  const winPoint = (v: VillaInfo) => v.windowOut.clone().lerp(v.hatch, 0.25).setY(0.3);
+  const winPoint = (v: VillaInfo) =>
+    v.windowOut
+      .clone()
+      .lerp(v.hatch, 0.25)
+      .setY(v.windowOut.y + 0.3);
 
   return {
     of: (apt: string) => byApt.get(apt),

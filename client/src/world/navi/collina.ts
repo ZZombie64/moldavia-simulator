@@ -82,6 +82,8 @@ export interface HillRoad {
   w: number;
   /** da qui in poi (m) è sterrata */
   dirtFrom: number;
+  /** un vialetto: parte in piano dalla terrazza di una villetta e scende dritto fino alla strada */
+  pad?: keyof typeof PADS;
   pts: { x: number; z: number; s: number }[];
 }
 /** curva dolce per i punti dati (Catmull-Rom) */
@@ -139,7 +141,24 @@ export const MEZZACOSTA: HillRoad = {
     [412, 185],
   ]),
 };
-export const HILL_ROADS = [SALITA, MEZZACOSTA];
+/**
+ * i vialetti di terra, dal cancello di ogni villetta (layout.ts, NAVI_VILLA_LOTS) alla strada: dove passa alla stessa
+ * quota della terrazza, non nel punto più vicino, se no la macchina non sale (sopra il 30%)
+ */
+const drive = (pad: keyof typeof PADS, from: [number, number], to: [number, number]): HillRoad => ({
+  w: 3.4,
+  dirtFrom: -10,
+  pad,
+  pts: soften([from, to]),
+});
+export const DRIVES = [
+  drive('v1', [354, 165], [335, 177.5]),
+  drive('v2', [431, 162], [397.8, 164.5]),
+  drive('v3', [354, 207], [390, 186]),
+  drive('v4', [447, 206], [428.5, 206]),
+  drive('v5', [397, 242], [425.5, 226]),
+];
+export const HILL_ROADS = [SALITA, MEZZACOSTA, ...DRIVES];
 
 /** il punto più vicino di una strada di collina: distanza dall'asse e il punto */
 export function nearestOn(r: HillRoad, x: number, z: number) {
@@ -159,6 +178,14 @@ export function nearestOn(r: HillRoad, x: number, z: number) {
   return best;
 }
 
+/** la rampa di ogni vialetto: da che metro a che metro, e da che quota a che quota */
+const ramps = DRIVES.map((r) => {
+  const p = PADS[r.pad!];
+  const end = r.pts[r.pts.length - 1]!;
+  const from = r.pts.find((q) => Math.abs(q.x - p.x) > p.hx || Math.abs(q.z - p.z) > p.hz)!.s;
+  return { from, to: end.s - 4, y0: slope(p.x, p.z), y1: slope(end.x, end.z) };
+});
+
 /** quanto si alza il terreno di Navi in (x, z): pendio, terrazze e strade. Zero in città */
 export function hillAt(x: number, z: number) {
   if (z > -214 && z < 108) return 0;
@@ -171,8 +198,16 @@ export function hillAt(x: number, z: number) {
     if (out < PAD_EDGE + PAD_BLEND) h += (p.y - h) * (1 - smooth((out - PAD_EDGE) / PAD_BLEND));
   }
   if (z < 0) return h;
+  // i vialetti: in piano sulla terrazza, poi una rampa sola fino al bordo della strada
+  DRIVES.forEach((r, i) => {
+    const n = nearestOn(r, x, z);
+    if (n.d >= r.w / 2 + 5) return;
+    const { from, to, y0, y1 } = ramps[i]!;
+    const y = y0 + (y1 - y0) * Math.max(0, Math.min(1, (n.s - from) / (to - from)));
+    h += (y - h) * (1 - smooth((n.d - r.w / 2 - 1) / 4));
+  });
   // le strade: in piano di traverso, alla quota del pendio sull'asse
-  for (const r of HILL_ROADS) {
+  for (const r of [SALITA, MEZZACOSTA]) {
     const n = nearestOn(r, x, z);
     const flat = r.w / 2 + 1.5;
     if (n.d < flat + 5) h += (slope(n.x, n.z) - h) * (1 - smooth((n.d - flat) / 5));

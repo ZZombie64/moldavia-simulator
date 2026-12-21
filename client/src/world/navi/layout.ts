@@ -1,7 +1,9 @@
 import type { RGB } from '../../render/clay';
 import { EXTRA_NUMBERS, HALF, PANEL, type Building } from '../city/plan';
 import type { HeightAt } from '../city/terrain';
-import { hillAt } from './collina';
+import { NAVI_VILLAS } from '@game/shared';
+import { RoadNet, type P2, type Road } from '../city/roads';
+import { DRIVES, MEZZACOSTA, SALITA, hillAt } from './collina';
 
 // Navi, la città sul lago (docs/design.md, «Navi»; Davide, 18 dicembre): oltre il bordo est del quartiere c'è un lago
 // lungo da nord a sud, largo 110 m; il viale ci entra con un ponte (campate fisse e, dal lato di Navi, il ponte
@@ -250,6 +252,72 @@ export const NAVI_BUILDINGS: Building[] = (() => {
 
 // i numeri scritti sui palazzi di Navi: da 1, come in un'altra città
 for (const b of NAVI_BUILDINGS) EXTRA_NUMBERS.set(b.bi, b.num);
+
+/**
+ * Le cinque villette della collina (V1–V5 nella cartina): case come quelle del quartiere (world/apartments/villa.ts),
+ * dritte e col centro su un nodo delle celle del terreno, così il buco della cantina (navi.ts) sta sotto la casa e
+ * sotto la terra battuta. `lato`: dove guardano porta e cancello
+ */
+export const NAVI_VILLA_LOTS: Building[] = (
+  [
+    [354, 158, 's'],
+    [438, 162, 'w'],
+    [354, 214, 'n'],
+    [454, 206, 'w'],
+    [390, 242, 'e'],
+  ] as const
+).map(([x, z, side], i) => {
+  if ((x - GROUND.x0) % CELL || (z - GROUND.z0) % CELL)
+    throw new Error(`la villetta V${i + 1} non è su un nodo del terreno`);
+  const along = side === 'n' || side === 's';
+  return {
+    id: `V${i + 1}`,
+    bi: NAVI_VILLAS[i]!,
+    num: 0,
+    x,
+    z,
+    y: hillAt(x, z),
+    w: along ? 10 : 8,
+    d: along ? 8 : 10,
+    floors: 1,
+    side,
+    small: 'casetta',
+    color: OCHRE,
+  };
+});
+
+/** fin dove arriva la milizia sulle strade di Navi: appena prima dei posti di blocco a est (confini.ts) */
+const EXIT_X = 450;
+/**
+ * La rete delle strade di Navi, per la milizia (npc/militia.ts, world/nav.ts): quelle dritte, le due che salgono (di
+ * seguito a quella del molo e a quella di mezzo) e i vialetti. Si entra e si esce dai posti di blocco a est
+ */
+export const naviRoads = new RoadNet(
+  [
+    ...NAVI_ROADS.map((r, i): Road => {
+      const up = r.climbs ? (r.at === 410 ? SALITA : MEZZACOSTA) : null;
+      const hill = up ? up.pts.slice(1).map((q): P2 => [q.x, q.z]) : [];
+      const to = r.axis === 'x' ? Math.min(r.to, EXIT_X) : up!.pts[0]!.z;
+      const p: P2[] =
+        r.axis === 'x'
+          ? [
+              [r.from, r.at],
+              [to, r.at],
+            ]
+          : [[r.at, r.from], [r.at, to], ...hill];
+      return { id: `navi${i}`, p, w: r.w, walk: r.walk ?? 1.8 };
+    }),
+    ...DRIVES.map((r): Road => {
+      const [a, b] = [r.pts[0]!, r.pts[r.pts.length - 1]!];
+      const p: P2[] = [
+        [a.x, a.z],
+        [b.x, b.z],
+      ];
+      return { id: `vialetto-${r.pad}`, p, w: r.w, walk: 0, lane: true };
+    }),
+  ],
+  EXIT_X,
+);
 
 /** dentro il quadrato del quartiere */
 const inCity = (x: number, z: number) => Math.abs(x) <= HALF && Math.abs(z) <= HALF;
