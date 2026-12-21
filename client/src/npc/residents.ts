@@ -473,7 +473,8 @@ export function createResidents(
   const kb = new THREE.Vector3();
   const clear = (a: THREE.Vector3, b: THREE.Vector3, apt?: ApartmentInfo) => {
     // su due piani: da un piano all'altro si va dritti solo lungo la scala
-    if (apt?.levels && Math.abs(a.y - b.y) > 0.3) return stairway(apt, a) && stairway(apt, b);
+    if (apt?.levels && Math.abs(a.y - b.y) > 0.3)
+      return stairway(apt, a) && stairway(apt, b) && apt.levels.flight(a) === apt.levels.flight(b);
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     if (len < 0.2) return true;
     const ox = (-(b.z - a.z) / len) * 0.2,

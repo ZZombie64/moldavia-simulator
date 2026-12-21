@@ -5,7 +5,7 @@ import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
 import { mulberry32 } from '@game/shared';
-import { villaLocal } from '../apartments/villa';
+import { cellarRect, villaLocal } from '../apartments/villa';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
 import { buildOffice } from './ufficio';
@@ -103,10 +103,17 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
     NAVI_VILLA_LOTS.some((b) => Math.abs(x - b.x) < 5 && Math.abs(z - b.z) < 5);
   const cellar = (i: number, j: number) => {
     const [x, z] = at(i + 0.5, j + 0.5);
-    return NAVI_VILLA_LOTS.some((b) => {
-      const [lx, lz] = villaLocal(b, x, z);
-      return lx > -4 && lx < 0 && lz > -8 && lz < 0;
-    });
+    const lot = NAVI_VILLA_LOTS.find((b) => Math.abs(x - b.x) < 9 && Math.abs(z - b.z) < 9);
+    if (!lot) return false;
+    // basta che un punto della cella stia sopra la cantina
+    const [x0, x1, z0, z1] = cellarRect(lot);
+    for (let a = 0; a <= 4; a++)
+      for (let c = 0; c <= 4; c++) {
+        const [px, pz] = at(i + a / 4, j + c / 4);
+        const [lx, lz] = villaLocal(lot, px, pz);
+        if (lx > x0 - 0.4 && lx < x1 + 0.4 && lz > z0 - 0.4 && lz < z1 + 0.4) return true;
+      }
+    return false;
   };
   const up = new THREE.Vector3();
   for (let tj = 0; tj < nz; tj += T)

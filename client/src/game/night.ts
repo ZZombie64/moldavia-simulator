@@ -3751,8 +3751,8 @@ export function createNight(d: NightDeps) {
           dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0),
           'passi',
         );
-        // la scala di legno della casa con la soffitta scricchiola, piano se si sale accucciati
-        if (!isDay && city.villas.some((v) => v.dormer?.onStairs(player.feet))) {
+        // la scala di legno delle villette scricchiola, piano se si sale accucciati
+        if (!isDay && city.villas.some((v) => v.onStairs(player.feet))) {
           makeNoise(
             dt * shoes * (player.crouching ? STAIR_CREAK.crouching : STAIR_CREAK.standing),
             'passi',

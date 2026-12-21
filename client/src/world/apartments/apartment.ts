@@ -116,6 +116,8 @@ export interface ApartmentInfo {
     /** la quota del pavimento sotto un punto, sul piano dove sta y (sulla scala, quella del gradino) */
     floorAt(x: number, z: number, y: number): number;
     onStairs(p: THREE.Vector3): boolean;
+    /** su quale rampa sta un punto della scala (o del piede e della cima): da una all'altra non si va dritti */
+    flight(p: THREE.Vector3): number;
   };
 }
 export interface AptPoint {

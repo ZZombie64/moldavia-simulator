@@ -1,13 +1,13 @@
-// Controllo delle piante degli appartamenti: costruisce tutte le case del quartiere senza disegnarle e
+// Controllo delle piante degli appartamenti e delle villette: costruisce tutte le case senza disegnarle e
 // segnala mobili staccati dal muro, sovrapposti o davanti alle finestre, roba sospesa e passaggi chiusi.
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
-import { apartmentId, rollApartment, type ItemKind } from '../shared/src';
+import { apartmentId, rollApartment, villaId, villaKind, type ItemKind } from '../shared/src';
 import { pickSpot } from '../client/src/items/lootSpots';
 import { readdirSync, readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
-import { buildKit } from '../client/src/assets';
+import { buildKit, stampAsset } from '../client/src/assets';
 import { addModel } from '../client/src/assets/models';
 import { buildApartment, type ApartmentInfo } from '../client/src/world/apartments/apartment';
 import {
@@ -18,10 +18,12 @@ import {
   type P2,
   type Plan,
 } from '../client/src/world/apartments/apartmentPlans';
+import { buildVilla, type VillaInfo } from '../client/src/world/apartments/villa';
 import type { BuildContext } from '../client/src/world/context';
 import { StaticBatch } from '../client/src/world/batch';
 import { footprint, type Taken } from '../client/src/world/apartments/furnish';
-import { entrances, layout } from '../client/src/world/city/plan';
+import { entrances, layout, type Building } from '../client/src/world/city/plan';
+import { NAVI_VILLA_LOTS } from '../client/src/world/navi/layout';
 
 // i modelli di Blender, letti dal disco (nel gioco lo fa assets/blender.ts)
 const BLENDER = new URL('../blender/', import.meta.url);
@@ -452,7 +454,194 @@ layout().forEach((b) => {
       }
     }
 });
-console.log(`\n${count} case, ${PLANS.length} piante`);
+
+// ---- le villette del quartiere e di Navi (world/apartments/villa.ts), coi collisori veri di case e mobili
+interface Obb {
+  c: THREE.Vector3;
+  h: THREE.Vector3;
+  q: THREE.Quaternion;
+}
+/** quanto manca da un punto a un collisore (0: dentro) */
+function gapTo(o: Obb, p: THREE.Vector3) {
+  const l = p.clone().sub(o.c).applyQuaternion(o.q);
+  return Math.hypot(
+    Math.max(0, Math.abs(l.x) - o.h.x),
+    Math.max(0, Math.abs(l.y) - o.h.y),
+    Math.max(0, Math.abs(l.z) - o.h.z),
+  );
+}
+/** cose piatte, appese in alto, o che si infilano sotto un tavolo */
+const THIN = /^(tappeto$|tappeto-corsia|botola|lampadario)/;
+const SEAT = /^(sedia|sgabello|panca-cucina)$/;
+
+function checkVilla(lot: Building) {
+  const id = villaId(lot.bi);
+  const { type, cellar } = villaKind(id);
+  current = `villetta ${type}/${cellar}`;
+  const boxes: Obb[] = [];
+  const here = {
+    ...ctx,
+    phys: {
+      box(x: number, y: number, z: number, hx: number, hy: number, hz: number, r?: number[]) {
+        const e = new THREE.Euler(r?.[0] ?? 0, r?.[1] ?? 0, r?.[2] ?? 0);
+        const q = new THREE.Quaternion().setFromEuler(e).invert();
+        boxes.push({ c: new THREE.Vector3(x, y, z), h: new THREE.Vector3(hx, hy, hz), q });
+      },
+    },
+  } as unknown as BuildContext;
+  // la casa vuota, per sapere quali collisori sono muri
+  const house = { casetta: 'casetta', soffitta: 'casa-soffitta', portico: 'casa-portico' }[type];
+  for (const a of [house, `cantina-${cellar}`])
+    stampAsset(here, a, 0, 0, 0, 0, { skip: ['porta'] });
+  const walls = boxes.splice(0);
+  const apts: ApartmentInfo[] = [];
+  const villas: VillaInfo[] = [];
+  buildVilla(here, here, { ...lot, x: 0, z: 0, y: 0, side: 'e', yaw: 0 }, apts, villas);
+  const apt = apts[0]!;
+  const v = villas[0]!;
+  const F = 0.6;
+  const UP = 3.3;
+  const C = -2;
+  const secret = Object.entries(apt.secrets).map(([k, m]): Taken => {
+    const face = (['u+', 'v-', 'u-', 'v+'] as const)[
+      ((Math.round((m.yaw / Math.PI) * 2) % 4) + 4) % 4
+    ]!;
+    return {
+      ...footprint(k, m.pos.x, m.pos.z, face, {}, m.pos.y),
+      id: k,
+      face,
+      at: m.pos.toArray(),
+    };
+  });
+  const items = [...apt.furniture, ...secret];
+  const say = (t: Taken) => `${t.id} (${t.at!.map((n) => n.toFixed(2)).join(', ')})`;
+  // mobili uno dentro l'altro o dentro i muri
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i]!;
+    if (THIN.test(a.id!)) continue;
+    for (const b of items.slice(i + 1)) {
+      if (THIN.test(b.id!)) continue;
+      const o = overlap(a, b);
+      if (o > 0.03 && !((SEAT.test(a.id!) || SEAT.test(b.id!)) && o < 0.35))
+        bad(`${say(a)} e ${say(b)} si toccano per ${o.toFixed(2)}`, id);
+    }
+    if (a.id === 'finestrella-cantina') continue;
+    for (const w of walls) {
+      if (Math.abs(w.q.x) + Math.abs(w.q.y) + Math.abs(w.q.z) > 0.01) continue;
+      const o = overlap(a, {
+        u0: w.c.x - w.h.x,
+        u1: w.c.x + w.h.x,
+        v0: w.c.z - w.h.z,
+        v1: w.c.z + w.h.z,
+        y0: w.c.y - w.h.y,
+        y1: w.c.y + w.h.y,
+      });
+      // la canna della stufa finisce nel soffitto
+      if (o > 0.05 && a.id !== 'stufa-mattoni')
+        bad(`${say(a)} entra nella casa di ${o.toFixed(2)}`, id);
+    }
+  }
+  /** dove si sta in piedi senza toccare niente, col raggio r */
+  const P = new THREE.Vector3();
+  const free = (x: number, y: number, z: number, r: number) => {
+    for (const h of [0.45, 0.8, 1.2, 1.5])
+      for (const o of boxes) if (gapTo(o, P.set(x, y + h, z)) < r) return false;
+    return true;
+  };
+  const flood = (y: number, x0: number, z0: number) => {
+    const seen = new Map<string, P2>();
+    const queue: P2[] = [[Math.round(x0 * 10), Math.round(z0 * 10)]];
+    while (queue.length) {
+      const [i, j] = queue.pop()!;
+      const k = `${i},${j}`;
+      if (seen.has(k) || Math.abs(i) > 37 || Math.abs(j) > 47 || !free(i / 10, y, j / 10, 0.3))
+        continue;
+      seen.set(k, [i / 10, j / 10]);
+      queue.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+    }
+    return (x: number, z: number, d: number) =>
+      [...seen.values()].some((p) => Math.hypot(p[0] - x, p[1] - z) < d);
+  };
+  const top: P2 = type === 'soffitta' ? [0.7, 3.1] : [-0.6, 1.0];
+  const levels = [
+    { y: F, near: flood(F, 3.2, 0) },
+    { y: C, near: flood(C, v.windowIn.x, v.windowIn.z) },
+    ...(type === 'portico' ? [] : [{ y: UP, near: flood(UP, ...top) }]),
+  ];
+  const at = (y: number) =>
+    levels.reduce((a, l) => (l.y <= y + 0.1 && l.y > a.y ? l : a), levels[1]!);
+  const reachable = (n: string, p: THREE.Vector3, d: number) => {
+    if (!at(p.y).near(p.x, p.z, d))
+      bad(
+        `${n} irraggiungibile (${p
+          .toArray()
+          .map((q) => q.toFixed(2))
+          .join(', ')})`,
+        id,
+      );
+  };
+  // il bottino: appoggiato, non dentro un mobile, a portata di mano
+  for (const s of apt.spots) {
+    const l = at(s.pos.y);
+    const low = items
+      .filter((t) => !THIN.test(t.id!) && t.at![1] > l.y - 0.1 && t.at![1] < l.y + 2.4)
+      .map((t) => ({
+        ...t,
+        y0: t.y0 - l.y,
+        y1: t.y1 - l.y,
+        at: [t.at![0], t.at![1] - l.y, t.at![2]] as Taken['at'],
+      }));
+    const y = s.pos.y - l.y;
+    const w = `(${s.pos
+      .toArray()
+      .map((q) => q.toFixed(2))
+      .join(', ')})`;
+    const under = support(low, s.pos.x, y, s.pos.z);
+    if (y - under > 0.06) bad(`roba sospesa di ${(y - under).toFixed(2)} ${w}`, id);
+    if (s.kind !== 'carpet') {
+      const c = cover(low, s.pos.x, Math.max(y, under), s.pos.z);
+      if (c.gap < 0.1) bad(`roba dentro ${c.what} ${w}`, id);
+      if (y < 0.1 && walls.some((o) => gapTo(o, s.pos.clone().setY(s.pos.y + 0.12)) < 0.08))
+        bad(`roba dentro un muro ${w}`, id);
+      if (y < 0.1)
+        for (const d of apt.doors)
+          if (s.pos.distanceTo(d.pos) < 0.45) bad(`roba a terra davanti a una porta ${w}`, id);
+    }
+    reachable('roba', s.pos, 1.3);
+  }
+  for (const d of apt.drawers) reachable(d.id, d.pos, 1.35);
+  for (const d of apt.cribs) reachable('culla', d.pos, 1.2);
+  for (const [k, m] of Object.entries(apt.secrets)) reachable(k, m.pos, 1.1);
+  for (const d of apt.doors) reachable('porta', d.pos, 0.12);
+  for (const k of ['mine', 'snare', 'entry'] as const) reachable(k, apt.marks[k].pos, 0.15);
+  reachable('telefono', apt.marks.phone.pos, 0.6);
+  reachable("uscita dall'armadio", apt.hide.out, 0.15);
+  reachable('botola sopra', v.hatchUp, 0.15);
+  reachable('botola sotto', v.hatchDown, 0.15);
+  // il giro degli abitanti (sui gradini ci pensa levels)
+  for (let i = 1; i < apt.route.length; i++) {
+    const [a, b] = [apt.route[i - 1]!, apt.route[i]!];
+    if (Math.abs(a.y - b.y) > 0.1 || (type === 'casetta' && a.y > 1 && a.y < 3)) continue;
+    const n = Math.ceil(a.distanceTo(b) / 0.1);
+    for (let k = 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / Math.max(n, 1));
+      if (!free(p.x, p.y, p.z, 0.22)) {
+        bad(
+          `giro ${i - 1}→${i} chiuso a (${p
+            .toArray()
+            .map((q) => q.toFixed(2))
+            .join(', ')})`,
+          id,
+        );
+        break;
+      }
+    }
+  }
+  rooms(apt);
+}
+const lots = [...layout().filter((b) => b.small === 'casetta'), ...NAVI_VILLA_LOTS];
+if (!only || only === 'villetta') lots.forEach(checkVilla);
+console.log(`\n${count} case, ${PLANS.length} piante, ${lots.length} villette`);
 console.log(
   `roba nella stanza giusta: ${placed.ok}, in una vicina: ${placed.near} (` +
     [...nearBy]

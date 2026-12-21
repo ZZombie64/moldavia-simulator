@@ -1,7 +1,7 @@
 # La casa con la soffitta abitata (docs/mappa/villette/README.md, n. 2) e la serra dell'orto. Si lancia da casa.py:
 # casa.run(cartella blender/, ['casa-soffitta', 'serra']).
-#   casa-soffitta      la casetta di casa.py (stessa impronta 10 × 8, stesse stanze di sotto, stessa cantina) col tetto di
-#                      lamiera più ripido e la soffitta alta: nella stanza dietro a +z una scala di legno a 40° (dal piede
+#   casa-soffitta      (case.py) stessa impronta e stesse stanze di sotto della casetta, col tetto di lamiera
+#                      più ripido e la soffitta alta: nella stanza dietro a +z una scala di legno a 40° (dal piede
 #                      a x -2,9 alla cima a x 0,3, z 3,7…4,7) sale a 3,3. Di sopra: il pianerottolo con l'abbaino sul
 #                      retro (z 1,3…2,7), la camera dei genitori a -z (porta a x -1…-0,1), quella dei figli davanti
 #                      (x > 1,4, porta a z 0,5…1,4). La grondaia scende sull'angolo dietro a +z.

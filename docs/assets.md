@@ -156,14 +156,31 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 
 ## Le villette (`catalog/casa/villette.ts`)
 
-Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: `blender/villette/casa.py`,
-`soffitta.py`, `cortile.py`, `festa.py` e `blender/persona/gente_villette.py`. Solo i modelli: nel gioco le monta Davide.
+Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: `blender/villette/case.py` (le tre case),
+`cantine.py`, `arredi.py`, `casa.py`, `soffitta.py`, `cortile.py`, `festa.py` e `blender/persona/gente_villette.py`. Solo i modelli: nel gioco le monta Davide.
 
 | Asset                                                                          | id                    | Stato                                                                        |
 | ------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------- |
-| Casetta: soffitta, cantina sotto la cucina, portichetto, Blender               | `casetta`             | ✅ nel gioco                                                                 |
+| Casetta: veranda a vetri, scala a due rampe e soffitta, Blender                | `casetta`             | ✅ nel gioco                                                                 |
 | Casa con la soffitta abitata, scala e abbaino, Blender                         | `casa-soffitta`       | ✅ nel gioco                                                                 |
 | Serra dell'orto, di vetri vecchi e plastica, Blender                           | `serra`               | ✅ nel gioco                                                                 |
+| Casa di paese col portico di legno (la prispa), Blender                        | `casa-portico`        | ✅ in due villette del quartiere e due di Navi                               |
+| Cantina di pietra e terra battuta, Blender                                     | `cantina-terra`       | ✅ sotto la casa, a parte dalla casa                                         |
+| Cantina del vino, con la volta di mattoni e le nicchie, Blender                | `cantina-volta`       | ✅ idem                                                                      |
+| Cantina a due stanze per la distilleria, Blender                               | `cantina-distilleria` | ✅ idem                                                                      |
+| Botte di vino sulla sella (grande, piccola), Blender                           | `botte`               | ✅ nelle cantine                                                             |
+| Torchio per l'uva, Blender                                                     | `torchio`             | ✅ cantina a volta                                                           |
+| Alambicco di rame col fornello e il barile, Blender                            | `alambicco`           | ✅ distilleria                                                               |
+| Scaffale delle bottiglie di vino, Blender                                      | `portabottiglie`      | ✅ cantina a volta, distilleria                                              |
+| Trecce di granturco, aglio e peperoni appese, Blender                          | `trecce-appese`       | ✅ cucine, soffitte, cantina di terra                                        |
+| La dote: cassa coi tappeti piegati e i cuscini, Blender                        | `dote`                | ✅ stanza della stufa (non nelle case povere)                                |
+| Telaio per i tappeti, con la panca, Blender                                    | `telaio`              | ✅ soffitta della casetta                                                    |
+| Passatoia tessuta a mano, Blender                                              | `tappeto-corsia`      | ✅ corridoi e stanze                                                         |
+| Latrina di assi col cuore, Blender                                             | `latrina`             | ✅ in tutti i cortili                                                        |
+| Catasta di legna sotto la tettoia, col ceppo, Blender                          | `catasta-legna`       | ✅ in tutti i cortili                                                        |
+| Aiuola coi fiori, bordata di mattoni, Blender                                  | `aiuola-fiori`        | ✅ davanti a tutte le case                                                   |
+| Forno di terra cruda del cortile, Blender                                      | `forno-cortile`       | ✅ casa col portico                                                          |
+| Bidone dell'acqua piovana, con l'annaffiatoio, Blender                         | `bidone-pioggia`      | ✅ casetta                                                                   |
 | Botola della cantina (chiusa, aperta), Blender                                 | `botola`              | ✅ nel gioco                                                                 |
 | Finestrella della cantina a filo dell'erba (chiusa, aperta), Blender           | `finestrella-cantina` | ✅ nel gioco                                                                 |
 | Stufa di mattoni col cassetto della cenere (chiusa, aperta coi soldi), Blender | `stufa-mattoni`       | ✅ nel gioco                                                                 |

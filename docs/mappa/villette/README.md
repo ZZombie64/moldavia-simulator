@@ -17,6 +17,10 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 
 ## 1. La casa lunga col portico
 
+> **Fatta il 21 dicembre** (ramo `ville-nuove`): i palazzi 137 e 139, e a Navi V1 e V3. Diversa dalla pianta in tre cose:
+> è 10 × 8 come le altre e non 16 × 7, non c'è la stanza buona chiusa a chiave (la dote è nella stanza della stufa), e
+> la cantina è una delle tre che possono stare sotto ogni casa. Com'è venuta: `docs/design.md`, «Sei villette diverse».
+
 - **Fuori:** la casa di paese moldava, bassa e lunga (16 × 7), intonaco bianco con lo zoccolo azzurro, il tetto di
   tegole, il **portico di legno** (la prispa) su tutto il davanti con le colonnine intagliate. In cortile il pozzo
   col secchio, la **pergola** d'uva, il fienile, il pollaio.
