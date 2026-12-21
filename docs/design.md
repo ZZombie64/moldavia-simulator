@@ -874,6 +874,8 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 
+Municipio, mercato coperto, mensa e circolo li fa Filippo (`docs/filippo.md`); case basse e blocco operai ci sono già.
+
 Case basse a due piani di Navi (diverse dalle villette: intonaco giallo e celeste, tetto di lamiera); blocco operai a
 quattro piani; piazza col municipio e il monumento all'operaio; mercato coperto; mensa e circolo; la fabbrica: recinto,
 portineria, cisterne, ciminiere, capannone, binario col vagone cisterna, cancello del binario; botti di cognac, casse di
