@@ -110,6 +110,23 @@ export const VILLETTE = defineAssets([
     build: (k) => k.model('casetta'),
   },
   {
+    // come la casetta (stessa impronta, stesse stanze di sotto e cantina) ma col tetto alto di lamiera: nella stanza
+    // dietro a +z la scala di legno; di sopra (3,3) il pianerottolo con l'abbaino sul retro, la camera dei genitori e
+    // quella dei figli; la grondaia sull'angolo. Punti in più: soffitta (la cima della scala), abbaino, grondaia
+    id: 'casa-soffitta',
+    name: 'Casa delle villette con la soffitta abitata, l’abbaino e la scala',
+    cat: 'cortile',
+    slots: { muro: [0.86, 0.8, 0.62], tetto: [0.42, 0.44, 0.46] },
+    build: (k) => k.model('casa-soffitta'),
+  },
+  {
+    // 2,6 (z) × 1,8 (x), alta 1,85: legno, vetri e plastica, qualche pannello manca; dentro i pomodori
+    id: 'serra',
+    name: 'Serra dell’orto, di vetri vecchi e plastica',
+    cat: 'cortile',
+    build: (k) => k.model('serra'),
+  },
+  {
     // il coperchio è il pezzo botola, perno sul lato -x; origine al centro del buco, a filo del pavimento
     id: 'botola',
     name: 'Botola della cantina, di assi con l’anello',

@@ -871,6 +871,12 @@ export type VillaPlan = (typeof VILLA_PLANS)[number];
 export const villaPlan = (aptId: string): VillaPlan =>
   VILLA_PLANS[(Number(/^a(\d+)-/.exec(aptId)?.[1]) || 0) % VILLA_PLANS.length]!;
 export const isVilla = (apt: string) => apt.endsWith('-V');
+/**
+ * La casa con la soffitta abitata (docs/mappa/villette/README.md, n. 2): genitori e figli dormono di sopra, e ci si
+ * arriva anche dall'abbaino. Una delle due villette dove non si fa mai la festa (PARTY_VILLAS) [proposta]
+ */
+export const ATTIC_VILLA = 140;
+export const hasAttic = (apt: string) => apt === villaId(ATTIC_VILLA);
 /** id di un appartamento o di una villetta */
 export const APT_ID = /^a\d+-\d+-[LRV]$/;
 /**

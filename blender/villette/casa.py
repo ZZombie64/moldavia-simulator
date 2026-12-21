@@ -9,6 +9,7 @@
 #                      ripida della soffitta in fondo al corridoio. Nel pavimento della cucina il buco della botola.
 #                      Colori: colore_muro (l'intonaco fuori) e colore_tetto. Punti: botola, finestrella (fuori),
 #                      finestrella_dentro, telefono (nel corridoio), stufa, tv, lettino, soffitta, porta.
+#   casa-soffitta, serra  la casa con la soffitta abitata e la serra dell'orto: vedi soffitta.py
 #   botola             la botola della cantina, 0,8 × 0,8: il coperchio è il pezzo botola (perno sul lato -x).
 #                      Origine al centro del buco, a filo del pavimento. Varianti chiusa, aperta.
 #   finestrella-cantina la finestrella a filo dell'erba, 0,75 × 0,42, con la grata e il vetro sporco; il pezzo
@@ -47,6 +48,7 @@ METAL = (0.45, 0.46, 0.48)
 IRON = (0.15, 0.15, 0.16)
 RUST = (0.45, 0.25, 0.12)
 DIRT = (0.36, 0.28, 0.2)
+WHITE_IN = (0.86, 0.84, 0.76)  # la calce dentro
 
 DX, DZ, T = 4.0, 5.0, 0.3
 FL = 0.6  # il pavimento di casa
@@ -59,6 +61,10 @@ CANT = -2.0  # il pavimento della cantina
 CX0, CX1, CZ0, CZ1 = -DX + T, -0.3, -DZ + T, -0.8
 BOT = (-2.2, -1.4, -2.6, -1.8)  # il buco della botola (x0, x1, z0, z1)
 WIN_C = (-2.65, -1.9, 0.0, 0.42)  # la finestrella della cantina (z0, z1, y0, y1), nel muro dietro
+# la casa con la soffitta abitata (soffitta.py): muretto, tetto, scala (x del piede e della cima, z) e abbaino
+ALTA_KNEE, ALTA_PITCH = 1.2, math.radians(40)
+SCALA = (-2.9, 0.3, 3.7, DZ - T)
+ABB = (1.3, 2.7, 1.5)  # l'abbaino dietro: z0, z1 e quanto sale sopra il muretto
 STAIR = (-3.7, -1.5)  # la scala della soffitta, da x -1,5 (giù) a -3,7 (su), nel corridoio
 
 
@@ -102,8 +108,11 @@ def window(g, V, axis, plane, a0, a1, y0, y1, out, shutters=True, rnd=None):
     bx(c0, c1, a0 + 0.06, a1 - 0.06, y0 + 0.06, y0 + (y1 - y0) * 0.6, (0.92, 0.9, 0.84))
 
 
-def casetta():
-    r, col = fk.root('casetta')
+def casetta(nome='casetta', alta=False):
+    """la casetta; con alta è la casa con la soffitta abitata (soffitta.py): stessi muri di sotto e stessa cantina, il
+    muretto e il tetto più alti, la scala vera nella stanza dietro a +z"""
+    knee, pitch = (ALTA_KNEE, ALTA_PITCH) if alta else (KNEE, PITCH)
+    r, col = fk.root(nome)
     P = fk.Part(1001)  # dentro e cose fisse
     g = G(P)
     M = fk.Part(1002)  # l'intonaco fuori, colore_muro
@@ -113,12 +122,15 @@ def casetta():
     V = fk.Part(1004)  # i vetri
     gv = G(V)
     rnd = random.Random(1001)
-    ttop = CEIL + KNEE
+    ttop = CEIL + knee
     # ---------------- muri fuori (intonaco) con lo zoccolo scuro sotto
     front_holes = [(-0.45, 0.45, FL, FL + 2.1), (-3.3, -2.1, FL + 0.9, FL + 2.1), (2.1, 3.3, FL + 0.9, FL + 2.1)]
     back_holes = [(-3.3, -2.3, FL + 1.0, FL + 2.0), (2.1, 3.3, FL + 0.9, FL + 2.1), (WIN_C[0], WIN_C[1], WIN_C[2], WIN_C[3])]
     side_n_holes = [(1.4, 2.6, FL + 0.9, FL + 2.1)]  # z = -5 (soggiorno)
     side_p_holes = [(1.4, 2.6, FL + 0.9, FL + 2.1), (-2.6, -1.4, FL + 0.9, FL + 2.1)]  # z = +5
+    if alta:  # lungo quel muro sale la scala; dietro, il buco basso della finestra dell'abbaino
+        side_p_holes.pop()
+        back_holes.append((ABB[0] + 0.25, ABB[1] - 0.25, CEIL + 0.9, ttop))
     wall(gm, 'x', DX - T, DX, -DZ, DZ, 0.0, ttop, front_holes, N, r=r, col=col, name='muro_davanti')
     wall(gm, 'x', -DX, -DX + T, -DZ, DZ, 0.0, ttop, back_holes, N, r=r, col=col, name='muro_dietro')
     wall(gm, 'z', -DZ, -DZ + T, -DX + T, DX - T, 0.0, CEIL, side_n_holes, N, r=r, col=col, name='muro_s')
@@ -132,21 +144,35 @@ def casetta():
         else:
             g.box(x0, x1, 0.0, FL, z0, z1, STONE)
     # i timpani (z = ±5): triangoli sopra il muretto, con la finestrella della soffitta a +z
-    ridge = ttop + (DX + 0.0) * math.tan(PITCH)
+    ridge = ttop + (DX + 0.0) * math.tan(pitch)
     for zs in (-DZ, DZ):
         zz0, zz1 = (zs, zs + T) if zs < 0 else (zs - T, zs)
         # il muretto del timpano fino a ttop, poi i triangoli a strati
         holes = [(-0.4, 0.4, ttop + 0.6, ttop + 1.3)] if zs > 0 else []
+        if alta:
+            holes = [(-0.4, 0.4, ttop + 0.1, ttop + 0.9)] + ([(1.9, 2.7, ttop + 0.1, ttop + 0.7)] if zs > 0 else [])
         wall(gm, 'z', zz0, zz1, -DX + T, DX - T, CEIL, ttop, [], N, r=r, col=col, name=f'timpano{"d" if zs > 0 else "s"}_')
+        if alta:
+            calce = G(P)
+            calce.kw = dict(dirt=False, mottle=0.0)
+            zi = zz1 if zs < 0 else zz0 - 0.01
+            calce.box(-DX + T, DX - T, CEIL, ttop, zi, zi + 0.01, WHITE_IN)
         steps = 10
         for k in range(steps):
             y0 = ttop + (ridge - ttop) * k / steps
             y1 = ttop + (ridge - ttop) * (k + 1) / steps
-            half = (ridge - y1) / math.tan(PITCH) + 0.02
+            half = (ridge - y1) / math.tan(pitch) + 0.02
             segs = vk.split_wall(-half, half, y0, y1, holes)
             for a, b, s0, s1 in segs:
                 gm.box(a, b, s0, s1, zz0, zz1, N)
-        if zs > 0:
+                if alta:  # dentro si abita: la calce
+                    zi = zz1 if zs < 0 else zz0 - 0.01
+                    calce.box(a, b, s0, s1, zi, zi + 0.01, WHITE_IN)
+                    gcol(f'col_punta{"d" if zs > 0 else "s"}{k}_{round(a * 100)}_{round(s0 * 100)}', a, b, s0, s1, zz0, zz1, r, col)
+        if alta:
+            for h in holes:
+                window(g, V, 'z', zs, *h, 1 if zs > 0 else -1, shutters=False)
+        elif zs > 0:
             window(g, V, 'z', zs, -0.4, 0.4, ttop + 0.6, ttop + 1.3, 1, shutters=False)
     # ---------------- finestre e porta
     for a0, a1 in ((-3.3, -2.1), (2.1, 3.3)):
@@ -155,7 +181,8 @@ def casetta():
     window(g, V, 'x', -DX, 2.1, 3.3, FL + 0.9, FL + 2.1, -1)
     window(g, V, 'z', -DZ, 1.4, 2.6, FL + 0.9, FL + 2.1, -1)
     window(g, V, 'z', DZ, 1.4, 2.6, FL + 0.9, FL + 2.1, 1)
-    window(g, V, 'z', DZ, -2.6, -1.4, FL + 0.9, FL + 2.1, 1)
+    if not alta:
+        window(g, V, 'z', DZ, -2.6, -1.4, FL + 0.9, FL + 2.1, 1)
     # la finestrella della cantina: solo la cornice nel muro (il resto è l'asset finestrella-cantina)
     z0, z1, y0, y1 = WIN_C
     g.box(-DX - 0.03, -DX + T, y1, y1 + 0.06, z0 - 0.06, z1 + 0.06, CONC)
@@ -228,34 +255,38 @@ def casetta():
                 g.box(aa, aa + 0.04, FL, FL + 2.04, zc - PT - 0.01, zc + PT + 0.01, WOOD_D)
             g.box(a0 - 0.04, a1 + 0.04, FL + 2.0, FL + 2.06, zc - PT - 0.01, zc + PT + 0.01, WOOD_D)
     # il soffitto (il solaio della soffitta), col buco della scala
-    att_hole = [(STAIR[0], STAIR[1] - 0.2, -0.6, 0.6)]
+    att_hole = [SCALA if alta else (STAIR[0], STAIR[1] - 0.2, -0.6, 0.6)]
     vk.floor_with_holes(g, -DX + T, DX - T, -DZ + T, DZ - T, CEIL - 0.15, CEIL, att_hole, (0.55, 0.4, 0.25), r=r, col=col,
                         name='soffitta')
     vk.floor_with_holes(g, -DX + T, DX - T, -DZ + T, DZ - T, CEIL - 0.16, CEIL - 0.15, att_hole, IW)
     for i in range(5):  # le travi a vista, di sotto
         xx = -DX + T + 0.4 + i * 1.7
-        g.box(xx - 0.06, xx + 0.06, CEIL - 0.3, CEIL - 0.15, -DZ + T, DZ - T, WOOD_D)
-    # la scala ripida di legno, dal corridoio alla soffitta (sale verso -x)
-    xs0, xs1 = STAIR[1], STAIR[0]
-    nst = 13
-    for k in range(nst):
-        x = xs0 + (xs1 - xs0) * (k + 0.5) / nst
-        y = FL + (CEIL - FL) * (k + 1) / nst
-        g.box(x - 0.1, x + 0.1, y - 0.04, y, -0.45, 0.45, WOOD_L)
-    for zz in (-0.5, 0.5):
-        g.sub(Matrix.Translation(((xs0 + xs1) / 2, (FL + CEIL) / 2, zz)) @ Matrix.Rotation(-math.atan2(CEIL - FL, xs0 - xs1), 4, 'Z')).box(
-            -1.75, 1.75, -0.12, 0.05, -0.03, 0.03, WOOD)
-    L = math.hypot(xs0 - xs1, CEIL - FL)
-    cols_box('col_scala', ((xs0 + xs1) / 2 - 0.05, (FL + CEIL) / 2 - 0.05, 0.0), (L, 0.1, 0.9), r, col,
-             rz=-math.atan2(CEIL - FL, xs0 - xs1))
-    gempty('punto_soffitta', ((xs0 + xs1) / 2, CEIL, 0.0), r, col)
+        zt = SCALA[2] if alta and SCALA[0] < xx < SCALA[1] else DZ - T  # non davanti al buco della scala
+        g.box(xx - 0.06, xx + 0.06, CEIL - 0.3, CEIL - 0.15, -DZ + T, zt, WOOD_D)
+    if alta:
+        soffitta.di_sopra(g, gm, r, col, ttop, ridge, pitch)
+    else:
+        # la scala ripida di legno, dal corridoio alla soffitta (sale verso -x)
+        xs0, xs1 = STAIR[1], STAIR[0]
+        nst = 13
+        for k in range(nst):
+            x = xs0 + (xs1 - xs0) * (k + 0.5) / nst
+            y = FL + (CEIL - FL) * (k + 1) / nst
+            g.box(x - 0.1, x + 0.1, y - 0.04, y, -0.45, 0.45, WOOD_L)
+        for zz in (-0.5, 0.5):
+            g.sub(Matrix.Translation(((xs0 + xs1) / 2, (FL + CEIL) / 2, zz)) @ Matrix.Rotation(-math.atan2(CEIL - FL, xs0 - xs1), 4, 'Z')).box(
+                -1.75, 1.75, -0.12, 0.05, -0.03, 0.03, WOOD)
+        L = math.hypot(xs0 - xs1, CEIL - FL)
+        cols_box('col_scala', ((xs0 + xs1) / 2 - 0.05, (FL + CEIL) / 2 - 0.05, 0.0), (L, 0.1, 0.9), r, col,
+                 rz=-math.atan2(CEIL - FL, xs0 - xs1))
+        gempty('punto_soffitta', ((xs0 + xs1) / 2, CEIL, 0.0), r, col)
     # la soffitta: le assi del pavimento, il fieno e le cianfrusaglie le mette il gioco; qui la finestrella e le
     # travi del tetto viste da dentro
     for i in range(6):
         zz = -DZ + 0.5 + i * (2 * DZ - 1) / 5
         for s in (-1, 1):
-            g.sub(Matrix.Translation((s * DX / 2, (ttop + ridge) / 2 - 0.12, zz)) @ Matrix.Rotation(-s * PITCH, 4, 'Z')).box(
-                -DX / math.cos(PITCH) / 2, DX / math.cos(PITCH) / 2, -0.07, 0.07, -0.05, 0.05, WOOD_D)
+            g.sub(Matrix.Translation((s * DX / 2, (ttop + ridge) / 2 - 0.12, zz)) @ Matrix.Rotation(-s * pitch, 4, 'Z')).box(
+                -DX / math.cos(pitch) / 2, DX / math.cos(pitch) / 2, -0.07, 0.07, -0.05, 0.05, WOOD_D)
     # ---------------- la cantina: muri di pietra, pavimento di terra battuta, la scala a pioli sotto la botola,
     # le cassette per scendere dalla finestrella
     wall(g, 'x', -DX, CX0, CZ0 - T, CZ1 + T, CANT, 0.0, [], STONE, rnd=rnd, mottle=0.05)  # dietro, sotto terra
@@ -299,35 +330,39 @@ def casetta():
     Lc.make('luce_cantina', r, col)
     # ---------------- il tetto: due falde di tegole (colore_tetto), le travi di gronda traforate, il comignolo
     xe = DX + OVER
-    ye = ttop - OVER * math.tan(PITCH)
+    ye = ttop - OVER * math.tan(pitch)
     for s in (-1, 1):
-        q = [(s * xe, ye, -DZ - OVER), (s * xe, ye, DZ + OVER), (0, ridge, DZ + OVER), (0, ridge, -DZ - OVER)]
-        slab(R, q, 0.12, N)
-        # le file di tegole: strisce un po' più chiare e più scure
-        for k in range(9):
-            t = (k + 0.5) / 9
-            x = s * xe * (1 - t)
-            y = ye + (ridge - ye) * t
-            gr.sub(Matrix.Translation((x, y + 0.02, 0)) @ Matrix.Rotation(-s * PITCH, 4, 'Z')).box(
-                -0.1, 0.1, -0.02, 0.025, -DZ - OVER, DZ + OVER, ND if k % 2 else NL)
+        if alta:
+            soffitta.falda(R, gr, r, col, s, ttop, ridge, pitch)
+        else:
+            q = [(s * xe, ye, -DZ - OVER), (s * xe, ye, DZ + OVER), (0, ridge, DZ + OVER), (0, ridge, -DZ - OVER)]
+            slab(R, q, 0.12, N)
+            # le file di tegole: strisce un po' più chiare e più scure
+            for k in range(9):
+                t = (k + 0.5) / 9
+                x = s * xe * (1 - t)
+                y = ye + (ridge - ye) * t
+                gr.sub(Matrix.Translation((x, y + 0.02, 0)) @ Matrix.Rotation(-s * pitch, 4, 'Z')).box(
+                    -0.1, 0.1, -0.02, 0.025, -DZ - OVER, DZ + OVER, ND if k % 2 else NL)
         # la trave di gronda traforata, azzurra
         g.box(s * xe - 0.03, s * xe + 0.03, ye - 0.22, ye, -DZ - OVER, DZ + OVER, BLUE)
         for k in range(40):
             zz = -DZ - OVER + (k + 0.5) * (2 * DZ + 2 * OVER) / 40
             g.box(s * xe - 0.035, s * xe + 0.035, ye - 0.3, ye - 0.2, zz - 0.04, zz + 0.04, BLUE_D)
-        cols_box(f'col_tetto{"d" if s > 0 else "s"}', (s * xe / 2, (ye + ridge) / 2 - 0.06, 0.0),
-                 (math.hypot(xe, ridge - ye), 0.12, 2 * DZ + 2 * OVER), r, col, rz=-s * PITCH)
+        if not alta:
+            cols_box(f'col_tetto{"d" if s > 0 else "s"}', (s * xe / 2, (ye + ridge) / 2 - 0.06, 0.0),
+                     (math.hypot(xe, ridge - ye), 0.12, 2 * DZ + 2 * OVER), r, col, rz=-s * pitch)
     gr.box(-0.12, 0.12, ridge - 0.05, ridge + 0.1, -DZ - OVER, DZ + OVER, ND)  # il colmo
     # le tavole dei timpani, azzurre, sotto il bordo del tetto
     for zs in (-DZ - OVER + 0.02, DZ + OVER - 0.02):
         for s in (-1, 1):
-            g.sub(Matrix.Translation((s * xe / 2, (ye + ridge) / 2 - 0.15, zs)) @ Matrix.Rotation(-s * PITCH, 4, 'Z')).box(
+            g.sub(Matrix.Translation((s * xe / 2, (ye + ridge) / 2 - 0.15, zs)) @ Matrix.Rotation(-s * pitch, 4, 'Z')).box(
                 -math.hypot(xe, ridge - ye) / 2, math.hypot(xe, ridge - ye) / 2, -0.12, 0.0, -0.025, 0.025, BLUE)
     cxh, czh = 1.3, 2.2  # il comignolo della stufa
-    yb = ridge - cxh * math.tan(PITCH)
+    yb = ridge - cxh * math.tan(pitch)
     g.box(cxh - 0.25, cxh + 0.25, yb - 0.3, ridge + 0.6, czh - 0.25, czh + 0.25, BRICK)
     g.box(cxh - 0.3, cxh + 0.3, ridge + 0.6, ridge + 0.68, czh - 0.3, czh + 0.3, CONC)
-    g.tube((-1.5, ridge - 1.5 * math.tan(PITCH), -2.0), (-1.5, ridge + 1.8, -2.0), 0.02, METAL, seg=4)  # l'antenna
+    g.tube((-1.5, ridge - 1.5 * math.tan(pitch), -2.0), (-1.5, ridge + 1.8, -2.0), 0.02, METAL, seg=4)  # l'antenna
     for k in range(4):
         y = ridge + 1.0 + k * 0.2
         g.tube((-1.5, y, -2.4 + k * 0.08), (-1.5, y, -1.6 - k * 0.08), 0.008, METAL, seg=3)
@@ -335,7 +370,8 @@ def casetta():
     gempty('punto_telefono', (2.6, FL, 0.62), r, col)
     gempty('punto_stufa', (0.7, FL, 2.4), r, col)
     gempty('punto_tv', (0.7, FL, -2.6), r, col)
-    gempty('punto_lettino', (-2.2, FL, 4.25), r, col)
+    if not alta:
+        gempty('punto_lettino', (-2.2, FL, 4.25), r, col)
     M.make('colore_muro', r, col)
     R.make('colore_tetto', r, col)
     V.make('vetro_finestre', r, col)
@@ -618,8 +654,12 @@ def scaffale():
     return [r]
 
 
-ASSETS = {'casetta': casetta, 'botola': botola, 'finestrella-cantina': finestrella, 'stufa-mattoni': stufa,
+ASSETS = {'casetta': casetta, 'casa-soffitta': lambda: casetta('casa-soffitta', True), 'serra': lambda: soffitta.serra(),
+          'botola': botola, 'finestrella-cantina': finestrella, 'stufa-mattoni': stufa,
           'televisore-villetta': televisore, 'lettino': lettino, 'damigiana': damigiana, 'scaffale-cantina': scaffale}
+
+
+import soffitta  # in fondo: usa i colori e le misure di qui
 
 
 def run(base, only=None):
