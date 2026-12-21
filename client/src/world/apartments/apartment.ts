@@ -110,7 +110,13 @@ export interface ApartmentInfo {
   /** muri e mobili in coordinate della casa (per il controllo delle piante) */
   furniture: Taken[];
   /** stanze, per sapere se fra due punti c'è di mezzo un muro */
-  roomAt(x: number, z: number): number;
+  roomAt(x: number, z: number, y?: number): number;
+  /** le case su due piani (la villetta con la soffitta): dove si poggiano i piedi, e la scala */
+  levels?: {
+    /** la quota del pavimento sotto un punto, sul piano dove sta y (sulla scala, quella del gradino) */
+    floorAt(x: number, z: number, y: number): number;
+    onStairs(p: THREE.Vector3): boolean;
+  };
 }
 export interface AptPoint {
   pos: THREE.Vector3;

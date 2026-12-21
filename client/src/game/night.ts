@@ -139,7 +139,16 @@ import { createOffice } from '../npc/office';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar } from '../vehicles/sidecar';
-import { VILLA_CELLAR_HEARING, createVillas, type VillaAct } from './villas';
+import {
+  OTHER_FLOOR,
+  ROOF_NOISE,
+  STAIR_CREAK,
+  VILLA_CELLAR_HEARING,
+  createVillas,
+  isClimb,
+  isSneak,
+  type VillaAct,
+} from './villas';
 import { createParty, dressedForWedding } from './party';
 import { VILLA, type VillaInfo } from '../world/apartments/villa';
 
@@ -574,6 +583,8 @@ export function createNight(d: NightDeps) {
   villaGates.sync(net.world.gates, partyApt);
   /** le ringhiere dei ballatoi (game/galleries.ts): ci si salta giù e ci si cala la roba */
   const galleries = createGalleries(city.stairwells, city.heightAt);
+  /** da quanto cammino sulla scala che scricchiola */
+  let stairWalk = 0;
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
   let strangeT = 0;
   /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
@@ -582,8 +593,13 @@ export function createNight(d: NightDeps) {
     const vil = villas.of(s.apt.id);
     if (vil?.inCellar(p)) return VILLA_CELLAR_HEARING;
     if (s.inside(p)) {
-      const same = s.apt.roomAt(p.x, p.z) === s.apt.roomAt(s.head.x, s.head.z);
-      return (same ? 1 : 0.5) * (vil ? villas.tvMask(vil, p) : 1);
+      const same = s.apt.roomAt(p.x, p.z, p.y) === s.apt.roomAt(s.head.x, s.head.z, s.head.y - 0.9);
+      const level = s.apt.levels;
+      const apart =
+        level &&
+        !level.onStairs(p) &&
+        Math.abs(level.floorAt(p.x, p.z, p.y) - level.floorAt(s.head.x, s.head.z, s.head.y)) > 1;
+      return (same ? 1 : apart ? OTHER_FLOOR : 0.5) * (vil ? villas.tvMask(vil, p) : 1);
     }
     const b = s.apt.bounds;
     if (p.y < b.min.y - 0.5 || p.y > b.max.y) return 0;
@@ -1128,7 +1144,9 @@ export function createNight(d: NightDeps) {
         const kind = residents.kindOf(msg.apt);
         if (!s || !kind) break;
         const p = player.feet;
-        const near = s.bounds.distanceToPoint(p) < 4 && Math.abs(p.y - s.bounds.min.y) < 2;
+        const near =
+          s.bounds.distanceToPoint(p) < 4 &&
+          (Math.abs(p.y - s.bounds.min.y) < 2 || (!!s.levels && p.y < s.bounds.max.y));
         // chi è in braccio, steso o morto non dice niente
         if (!near || ['in-braccio', 'a-terra', 'morto'].includes(residents.modeOf(msg.apt) ?? ''))
           break;
@@ -2188,7 +2206,7 @@ export function createNight(d: NightDeps) {
       );
     }
     const busy = !!grab.held || !!lift.held;
-    if ((what === 'dentro' || what === 'fuori') && (busy || !player.crouching))
+    if (isSneak(what) && (busy || (!isClimb(what) && !player.crouching)))
       return toast(villas.prompt(what, player.crouching, busy));
     const to = villas.landing(v, what);
     if (!to) return;
@@ -2206,11 +2224,12 @@ export function createNight(d: NightDeps) {
       );
     }
     d.glitch(0.25);
-    // dentro dalla finestrella: la casa è aperta per tutti, ma la porta resta chiusa
-    if (what === 'dentro' && !loot.isOpen(v.apt)) net.send({ t: 'open', door: v.apt, quiet: true });
-    // la botola cigola un po', strisciare no
+    // dentro dalla finestrella o dall'abbaino: la casa è aperta per tutti, ma la porta resta chiusa
+    if ((what === 'dentro' || what === 'tetto') && !loot.isOpen(v.apt))
+      net.send({ t: 'open', door: v.apt, quiet: true });
+    // la botola cigola un po', la lamiera del tetto anche, strisciare no
     makeNoise(
-      what === 'giu' || what === 'su' ? 2 : 0.5,
+      what === 'giu' || what === 'su' ? 2 : isClimb(what) ? ROOF_NOISE : 0.5,
       what === 'giu' || what === 'su' ? 'porta' : 'passi',
     );
   };
@@ -2470,7 +2489,7 @@ export function createNight(d: NightDeps) {
       return;
     }
     // con qualcosa di pesante in mano si sale e si scende dalla botola della villetta e si tira il chiavistello
-    if (grab.held && focus?.type === 'villa' && focus.what !== 'dentro' && focus.what !== 'fuori')
+    if (grab.held && focus?.type === 'villa' && !isSneak(focus.what))
       return villaAct(focus.villa, focus.what);
     // alla ringhiera del ballatoio: la roba che si trascina si cala in strada, a mani vuote si scavalca e si salta
     const rail =
@@ -3713,6 +3732,18 @@ export function createNight(d: NightDeps) {
           dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0),
           'passi',
         );
+        // la scala di legno della casa con la soffitta scricchiola, piano se si sale accucciati
+        if (!isDay && city.villas.some((v) => v.dormer?.onStairs(player.feet))) {
+          makeNoise(
+            dt * shoes * (player.crouching ? STAIR_CREAK.crouching : STAIR_CREAK.standing),
+            'passi',
+          );
+          stairWalk += dt;
+          if (stairWalk > (player.crouching ? 1.8 : 0.9)) {
+            stairWalk = 0;
+            sfx.creak(feetPos());
+          }
+        }
       }
       noiseSendIn -= dt;
       if (noiseSendIn <= 0) {

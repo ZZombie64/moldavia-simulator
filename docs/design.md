@@ -524,6 +524,22 @@ cassaforte, la Volga in garage), la casa del vignaiolo (la cantina grande nel pe
 dal ponteggio), la casa del meccanico (l'officina sulla strada). Piante e spiegazione: `docs/mappa/villette/README.md`;
 i modelli nella todo di Filippo, `docs/filippo.md`.
 
+**Fatta la prima, la casa con la soffitta** (21 dicembre, ramo `villetta-soffitta`): è la villetta del palazzo 140
+(`ATTIC_VILLA` in `shared/src/items.ts`), una delle due dove non si fa mai la festa [proposta]. Le altre cinque restano
+la casetta di prima.
+
+- **Le misure** sono quelle della casetta, 10 × 8 e non 11 × 10 come nella pianta [proposta]: così cortile, cantina,
+  porta e stanze di sotto restano al loro posto e funziona tutto quello che c'era già.
+- **Di sotto** soggiorno, cucina, la stanza della stufa coi nonni, e dietro la stanza della **scala**, con l'armadio e
+  la cassaforte. **Di sopra** il pianerottolo con l'abbaino, la camera dei genitori (letto, culla, cassapanca, baule) e
+  quella dei figli.
+- **L'abbaino:** dall'angolo dietro della casa si sale per la grondaia, solo a mani libere, e si arriva sul
+  pianerottolo; dallo stesso posto si torna giù. La porta di casa resta chiusa. La grondaia è vicina al cane alla
+  catena: è il prezzo di questa strada, la finestrella della cantina non ce l'ha.
+- **La scala scricchiola** [proposta]: rumore 1,6 al secondo in piedi, 0,25 accucciati, in più dei passi. La lamiera
+  del tetto fa 1,5. Da un piano all'altro si sente 0,35 volte (nella stanza accanto 0,5).
+- **La famiglia usa la scala:** chi si sveglia di sopra scende al telefono, chi è di sotto sale a controllare.
+
 ### La famiglia
 
 In ogni villetta da 3 a 6 persone, sorteggiate dalla casa e dalla notte (`rollApartment`, come oggi):

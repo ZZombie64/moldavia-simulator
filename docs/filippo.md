@@ -44,8 +44,9 @@ e dove sta.
     - il **pozzo** col secchio, la **pergola** d'uva, il **fienile**;
     - dentro: la porta della **stanza buona** con la serratura, i **tappeti alle pareti**, la **cassapanca della
       dote**, la **vetrina col servizio buono**.
-  - **2. La casa con la soffitta:**
-    - la casa a due piani 11 × 10, il tetto ripido di lamiera, l'**abbaino** che si apre;
+  - **2. La casa con la soffitta: fatta** il 21 dicembre da Phil (ramo `villetta-soffitta`), modelli e gioco:
+    `blender/villette/soffitta.py`, asset `casa-soffitta` e `serra`. È 10 × 8 come la casetta:
+    - la casa a due piani, il tetto ripido di lamiera, l'**abbaino** (l'anta non si muove: ci si passa col tasto E);
     - la **scala di legno** dentro;
     - la **grondaia** su cui ci si arrampica;
     - la **serra** di vetri e plastica.

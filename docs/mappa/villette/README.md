@@ -28,6 +28,11 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 
 ## 2. La casa con la soffitta
 
+> **Fatta il 21 dicembre** (ramo `villetta-soffitta`), nella villetta del palazzo 140. Diversa dalla pianta in tre cose:
+> è 10 × 8 come la casetta, i nonni dormono nella stanza della stufa come nelle altre case, e la finestrella della
+> cantina è rimasta sul retro. Si sale dalla grondaia; il capanno non serve. Com'è venuta: `docs/design.md`, «Sei villette
+> diverse».
+
 - **Fuori:** due piani (11 × 10), la soffitta abitata con l'**abbaino** sul retro, il tetto ripido di lamiera, la
   **serra** di vetri rotti e plastica, l'orto, il capanno.
 - **Dentro:** di sotto la cucina, il soggiorno, la camera dei nonni e la **scala** di legno che scricchiola; di sopra,

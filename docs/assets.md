@@ -157,16 +157,18 @@ Tutti 🆕: `quadro` (tre soggetti), `foto-famiglia`, `mensola-ricordi`, `specch
 ## Le villette (`catalog/casa/villette.ts`)
 
 Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: `blender/villette/casa.py`,
-`cortile.py`, `festa.py` e `blender/persona/gente_villette.py`. Solo i modelli: nel gioco le monta Davide.
+`soffitta.py`, `cortile.py`, `festa.py` e `blender/persona/gente_villette.py`. Solo i modelli: nel gioco le monta Davide.
 
 | Asset                                                                          | id                    | Stato                                                                        |
 | ------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------- |
 | Casetta: soffitta, cantina sotto la cucina, portichetto, Blender               | `casetta`             | ✅ nel gioco                                                                 |
+| Casa con la soffitta abitata, scala e abbaino, Blender                         | `casa-soffitta`       | ✅ nel gioco                                                                 |
+| Serra dell'orto, di vetri vecchi e plastica, Blender                           | `serra`               | ✅ nel gioco                                                                 |
 | Botola della cantina (chiusa, aperta), Blender                                 | `botola`              | ✅ nel gioco                                                                 |
 | Finestrella della cantina a filo dell'erba (chiusa, aperta), Blender           | `finestrella-cantina` | ✅ nel gioco                                                                 |
 | Stufa di mattoni col cassetto della cenere (chiusa, aperta coi soldi), Blender | `stufa-mattoni`       | ✅ nel gioco                                                                 |
 | Televisore del nonno (programma, fruscio, spento), Blender                     | `televisore-villetta` | ✅ nel gioco                                                                 |
-| Lettino dei bambini, Blender                                                   | `lettino`             | 🆕 Blender, da montare                                                       |
+| Lettino dei bambini, Blender                                                   | `lettino`             | ✅ nel gioco                                                                 |
 | Damigiana (piena, vuota), Blender                                              | `damigiana`           | ✅ nel gioco                                                                 |
 | Scaffale della cantina: conserve, salami, cipolle, Blender                     | `scaffale-cantina`    | ✅ nel gioco                                                                 |
 | Steccato di assi (dritto, rotto), Blender                                      | `steccato-villetta`   | 🆕 Blender, da montare                                                       |

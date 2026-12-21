@@ -9,6 +9,8 @@ import type { VillaInfo } from '../world/apartments/villa';
 //   (`shut` sul server) finché qualcuno non tira il chiavistello da dentro;
 // - la botola fra la cantina e la casa (in cucina, o in camera secondo la pianta): si scende e si sale con la scala a
 //   pioli, anche con la roba pesante in mano (la damigiana si porta su e fuori dalla porta);
+// - nella casa con la soffitta l'abbaino: su per la grondaia a mani libere, si arriva sul pianerottolo sopra la
+//   famiglia; la scala di legno per scendere scricchiola;
 // - il televisore del nonno, sempre acceso: copre il rumore nel soggiorno;
 // Il cane alla catena in cortile è la trappola «cane» degli appartamenti (items/traps.ts, apt.chain in villa.ts).
 
@@ -17,7 +19,16 @@ export const VILLA_CELLAR_HEARING = 0.15;
 /** quanto del rumore passa sopra il televisore acceso, vicino al televisore [proposta] */
 const TV_MASK = 0.5;
 const TV_REACH = 4.5;
-export type VillaAct = 'dentro' | 'fuori' | 'giu' | 'su' | 'chiavistello';
+/** `tetto`: su per la grondaia e dentro dall'abbaino; `gronda`: fuori dall'abbaino e giù */
+export type VillaAct = 'dentro' | 'fuori' | 'giu' | 'su' | 'chiavistello' | 'tetto' | 'gronda';
+/** i modi di entrare e uscire a mani libere, senza passare dalla porta */
+export const isClimb = (a: VillaAct) => a === 'tetto' || a === 'gronda';
+export const isSneak = (a: VillaAct) => a === 'dentro' || a === 'fuori' || isClimb(a);
+/** quanto si fa sentire la lamiera del tetto, e la scala di legno (al secondo, in piedi e accucciati) [proposta] */
+export const ROOF_NOISE = 1.5;
+export const STAIR_CREAK = { standing: 1.6, crouching: 0.25 };
+/** quanto si sente da un piano all'altro (stare nella stanza accanto vale 0,5) [proposta] */
+export const OTHER_FLOOR = 0.35;
 
 export function createVillas(list: VillaInfo[]) {
   const byApt = new Map(list.map((v) => [v.apt, v]));
@@ -38,6 +49,13 @@ export function createVillas(list: VillaInfo[]) {
      */
     target(feet: THREE.Vector3, look: (p: THREE.Vector3, reach: number) => boolean) {
       for (const v of list) {
+        const up = v.dormer;
+        if (up) {
+          if (feet.distanceToSquared(up.out) < 2.6 && look(up.pipe, 2.4))
+            return { villa: v, what: 'tetto' as VillaAct, point: up.pipe };
+          if (feet.distanceToSquared(up.in) < 1.7 && look(up.window, 2.2))
+            return { villa: v, what: 'gronda' as VillaAct, point: up.window };
+        }
         if (feet.distanceToSquared(v.windowOut) < 2.6 && look(winPoint(v), 2.2))
           return { villa: v, what: 'dentro' as VillaAct, point: winPoint(v) };
         if (v.inCellar(feet)) {
@@ -56,6 +74,11 @@ export function createVillas(list: VillaInfo[]) {
     },
     /** la scritta per E */
     prompt(what: VillaAct, crouching: boolean, busy: boolean) {
+      if (busy && isClimb(what))
+        return L(
+          'Con le mani piene sul tetto non ci si arrampica',
+          'You can’t climb the roof with your hands full',
+        );
       if (busy && (what === 'dentro' || what === 'fuori'))
         return L(
           'Con le mani piene dalla finestrella non si passa',
@@ -72,6 +95,16 @@ export function createVillas(list: VillaInfo[]) {
           return L('E · apri la botola e scendi in cantina', 'E · open the hatch, go down');
         case 'su':
           return L('E · sali in casa dalla botola', 'E · climb up through the hatch');
+        case 'tetto':
+          return L(
+            'E · arrampicati sulla grondaia ed entra dall’abbaino',
+            'E · climb the drainpipe and in through the dormer',
+          );
+        case 'gronda':
+          return L(
+            'E · esci dall’abbaino e cala giù dalla grondaia',
+            'E · out through the dormer and down the drainpipe',
+          );
         case 'chiavistello':
           return L(
             'E · tira il chiavistello e apri la porta',
@@ -90,6 +123,12 @@ export function createVillas(list: VillaInfo[]) {
           return { at: v.hatchDown, face: v.windowIn };
         case 'su':
           return { at: v.hatchUp, face: v.tv };
+        case 'tetto':
+          return v.dormer ? { at: v.dormer.in, face: v.tv } : null;
+        case 'gronda':
+          return v.dormer
+            ? { at: v.dormer.out, face: v.dormer.out.clone().multiplyScalar(2).sub(v.tv) }
+            : null;
         default:
           return null;
       }

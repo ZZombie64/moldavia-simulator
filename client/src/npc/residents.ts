@@ -444,10 +444,20 @@ export function createResidents(
     if (r.su) r.su.visible = true;
   };
 
+  /** sulla scala, o al suo piede o in cima (i due punti del giro stanno proprio sul bordo) */
+  const stairway = (apt: ApartmentInfo, p: THREE.Vector3) =>
+    apt.levels!.onStairs(p) ||
+    apt.route.some(
+      (q, i) =>
+        q.distanceToSquared(p) < 0.04 &&
+        [apt.route[i - 1], apt.route[i + 1]].some((o) => o && Math.abs(o.y - q.y) > 1),
+    );
   /** si può andare dritti da a a b? (un corridoio largo 40 cm, all'altezza delle ginocchia) */
   const ka = new THREE.Vector3();
   const kb = new THREE.Vector3();
-  const clear = (a: THREE.Vector3, b: THREE.Vector3) => {
+  const clear = (a: THREE.Vector3, b: THREE.Vector3, apt?: ApartmentInfo) => {
+    // su due piani: da un piano all'altro si va dritti solo lungo la scala
+    if (apt?.levels && Math.abs(a.y - b.y) > 0.3) return stairway(apt, a) && stairway(apt, b);
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     if (len < 0.2) return true;
     const ox = (-(b.z - a.z) / len) * 0.2,
@@ -461,13 +471,13 @@ export function createResidents(
   };
   /** strada per goal: dritta se si può, se no lungo il giro della pianta */
   const plan = (r: Resident, goal: THREE.Vector3) => {
-    if (clear(r.pos, goal)) return [goal.clone()];
+    if (clear(r.pos, goal, r.apt)) return [goal.clone()];
     const route = r.apt.route;
     const near = (p: THREE.Vector3) => {
       const order = route
         .map((_, i) => i)
         .sort((a, b) => route[a]!.distanceTo(p) - route[b]!.distanceTo(p));
-      return order.find((i) => clear(p, route[i]!)) ?? order[0]!;
+      return order.find((i) => clear(p, route[i]!, r.apt)) ?? order[0]!;
     };
     const n = route.length;
     const from = near(r.pos),
@@ -487,7 +497,7 @@ export function createResidents(
     }
     out.push(goal);
     // il punto più vicino può essere già alle spalle: si parte dal primo che si vede più avanti
-    while (out.length > 1 && clear(r.pos, out[1]!)) out.shift();
+    while (out.length > 1 && clear(r.pos, out[1]!, r.apt)) out.shift();
     return out.map((p) => p.clone());
   };
   /** cammina verso goal passando per le porte; true se è arrivato */
@@ -514,6 +524,9 @@ export function createResidents(
     const b = r.apt.bounds;
     r.pos.x = THREE.MathUtils.clamp(r.pos.x, b.min.x + 0.3, b.max.x - 0.3);
     r.pos.z = THREE.MathUtils.clamp(r.pos.z, b.min.z + 0.3, b.max.z - 0.3);
+    // nelle case su due piani i piedi seguono la scala
+    const lv = r.apt.levels;
+    if (lv) r.pos.y = lv.floorAt(r.pos.x, r.pos.z, r.pos.y);
     return last && d <= stop;
   };
   /** si volta, non a scatto: chi gli sta alle spalle ha un attimo per spostarsi */
@@ -659,7 +672,7 @@ export function createResidents(
         const b = r.apt.bounds;
         r.pos.set(
           THREE.MathUtils.clamp(t.x, b.min.x + 0.3, b.max.x - 0.3),
-          r.home.y,
+          r.apt.levels?.floorAt(t.x, t.z, t.y) ?? r.home.y,
           THREE.MathUtils.clamp(t.z, b.min.z + 0.3, b.max.z - 0.3),
         );
         r.rag.dispose();
