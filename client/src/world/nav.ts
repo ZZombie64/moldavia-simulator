@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { FLOOR_H } from './context';
 import { BARRICADE_SHIFT } from './city/building';
 import type { City } from './city/city';
+import { VILLA } from './apartments/villa';
 import { DITCH } from './city/plan';
+import type { RoadNet } from './city/roads';
+import { GROUND, LAND, naviRoads } from './navi/layout';
 import { SPIRAL_HALF_W, SPIRAL_IN, SPIRAL_Z, spiralRise } from './city/stairwell';
 import type { Physics } from './physics';
 
@@ -141,7 +144,8 @@ export function createNav(city: City, phys: Physics) {
       fz = -Math.sin(apt.doorYaw);
     const d = apt.doorCenter,
       y = apt.hinge.y;
-    const yard = add(d.x + fx * 3, 0, d.z + fz * 3, true);
+    // la quota di terra: zero nel quartiere, quella della terrazza sulla collina di Navi
+    const yard = add(d.x + fx * 3, y - VILLA.floor, d.z + fz * 3, true);
     const porch = add(d.x + fx * 0.8, y, d.z + fz * 0.8);
     let prev = add(d.x - fx * 0.6, y, d.z - fz * 0.6);
     link(yard, porch);
@@ -159,31 +163,74 @@ export function createNav(city: City, phys: Physics) {
 
   // ---- fuori: griglia A* attorno ai palazzi ----
   const CELL = 1.5;
+  /** Una griglia per ogni sponda del lago: il quartiere e Navi. Fra l'una e l'altra la milizia non passa. */
+  interface Area {
+    x0: number;
+    z0: number;
+    nx: number;
+    nz: number;
+    roads: RoadNet;
+    /** sotto questa quota non si va (l'acqua del lago) */
+    floor: number;
+    blocked: Uint8Array;
+    /**
+     * per le macchine: le celle bloccate allargate di una (una macchina non passa fra due alberi). Quelle
+     * a due celle (carTight) si possono fare ma costano: fra due auto parcheggiate sfalsate si passa
+     */
+    carBlocked: Uint8Array;
+    carTight: Uint8Array;
+    /** quanto costa in più un metro in macchina: niente sull'asfalto, poco sul marciapiede, molto sull'erba */
+    rough: Float32Array;
+    built: boolean;
+  }
+  type Grid = 'blocked' | 'carBlocked';
+  const area = (
+    [x0, x1, z0, z1]: [number, number, number, number],
+    roads: RoadNet,
+    floor: number,
+  ): Area => {
+    const nx = Math.ceil((x1 - x0) / CELL),
+      nz = Math.ceil((z1 - z0) / CELL);
+    const n = nx * nz;
+    return {
+      x0,
+      z0,
+      nx,
+      nz,
+      roads,
+      floor,
+      blocked: new Uint8Array(n),
+      carBlocked: new Uint8Array(n),
+      carTight: new Uint8Array(n),
+      rough: new Float32Array(n),
+      built: false,
+    };
+  };
   const HALF = city.plan.half + 3;
-  const GN = Math.ceil((HALF * 2) / CELL);
-  const blocked = new Uint8Array(GN * GN);
-  /**
-   * per le macchine: le celle bloccate allargate di una (una macchina non passa fra due alberi). Quelle
-   * a due celle (carTight) si possono fare ma costano: fra due auto parcheggiate sfalsate si passa
-   */
-  const carBlocked = new Uint8Array(GN * GN);
-  const carTight = new Uint8Array(GN * GN);
-  /** quanto costa in più un metro in macchina: niente sull'asfalto, poco sul marciapiede, molto sull'erba */
-  const rough = new Float32Array(GN * GN);
+  const quarter = area([-HALF, HALF, -HALF, HALF], city.plan.roads, -Infinity);
+  const navi = area([LAND.x0 - 6, GROUND.x1, LAND.z0 - 6, LAND.z1 + 6], naviRoads, -0.9);
+  const areaOf = (p: { x: number }) => (p.x > navi.x0 ? navi : quarter);
   const ON_LANE = 0.2;
   const ON_WALK = 0.4;
   const ON_GRASS = 2;
   /** quanto fuori strada (in costo) si taglia lo stesso per andare dritti: una ventina di metri d'erba */
   const SHORTCUT = 40;
-  const cx = (x: number) => Math.max(0, Math.min(GN - 1, Math.floor((x + HALF) / CELL)));
-  const wx = (i: number) => -HALF + (i + 0.5) * CELL;
-  let built = false;
+  const cellX = (A: Area, x: number) =>
+    Math.max(0, Math.min(A.nx - 1, Math.floor((x - A.x0) / CELL)));
+  const cellZ = (A: Area, z: number) =>
+    Math.max(0, Math.min(A.nz - 1, Math.floor((z - A.z0) / CELL)));
+  const midX = (A: Area, i: number) => A.x0 + (i + 0.5) * CELL;
+  const midZ = (A: Area, j: number) => A.z0 + (j + 0.5) * CELL;
   /** costruita al primo uso, quando la fisica ha già fatto un passo: palazzi, alberi, auto, panchine */
-  function buildGrid() {
-    built = true;
+  function buildGrid(A: Area) {
+    A.built = true;
+    const { nx, nz, blocked, carBlocked, carTight, rough } = A;
     const { RAPIER: R, world } = phys;
-    for (let j = 0; j < GN; j++)
-      for (let i = 0; i < GN; i++) blocked[j * GN + i] = city.inBuilding(wx(i), wx(j)) ? 1 : 0;
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const [x, z] = [midX(A, i), midZ(A, j)];
+        blocked[j * nx + i] = city.inBuilding(x, z) || city.heightAt(x, z) < A.floor ? 1 : 0;
+      }
     // ogni collider fisso all'altezza di una persona diventa celle bloccate (con margine)
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -222,10 +269,12 @@ export function createNav(city: City, phys: Physics) {
       const ground = city.heightAt(t.x, t.z);
       if (t.y - ext[1]! > ground + 1.8 || t.y + ext[1]! < ground + 0.25) return;
       if (ext[0]! > 60 || ext[2]! > 60) return;
-      const i0 = cx(t.x - ext[0]! - PAD),
-        i1 = cx(t.x + ext[0]! + PAD),
-        j0 = cx(t.z - ext[2]! - PAD),
-        j1 = cx(t.z + ext[2]! + PAD);
+      // sull'altra sponda
+      if (t.x + ext[0]! < A.x0 || t.x - ext[0]! > A.x0 + nx * CELL) return;
+      const i0 = cellX(A, t.x - ext[0]! - PAD),
+        i1 = cellX(A, t.x + ext[0]! + PAD),
+        j0 = cellZ(A, t.z - ext[2]! - PAD),
+        j1 = cellZ(A, t.z + ext[2]! + PAD);
       // girato solo attorno a y e non dritto (un palazzo girato): il rettangolo che lo contiene
       // chiuderebbe anche gli spigoli vuoti, quindi si bloccano solo le celle che lo toccano davvero
       const slanted =
@@ -233,8 +282,8 @@ export function createNav(city: City, phys: Physics) {
       const half = CELL / 2;
       const touches = (i: number, j: number) => {
         if (!slanted) return true;
-        const dx = wx(i) - t.x,
-          dz = wx(j) - t.z;
+        const dx = midX(A, i) - t.x,
+          dz = midZ(A, j) - t.z;
         return (
           Math.abs(dx * el[0]! + dz * el[2]!) <=
             h[0] + PAD + half * (Math.abs(el[0]!) + Math.abs(el[2]!)) &&
@@ -243,60 +292,76 @@ export function createNav(city: City, phys: Physics) {
         );
       };
       for (let j = j0; j <= j1; j++)
-        for (let i = i0; i <= i1; i++) if (touches(i, j)) blocked[j * GN + i] = 1;
+        for (let i = i0; i <= i1; i++) if (touches(i, j)) blocked[j * nx + i] = 1;
     });
-    for (let j = 0; j < GN; j++)
-      for (let i = 0; i < GN; i++) {
-        const on = city.plan.roads.surface(wx(i), wx(j));
-        rough[j * GN + i] = on === 'road' ? 0 : on === 'lane' ? ON_LANE : on ? ON_WALK : ON_GRASS;
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const on = A.roads.surface(midX(A, i), midZ(A, j));
+        rough[j * nx + i] = on === 'road' ? 0 : on === 'lane' ? ON_LANE : on ? ON_WALK : ON_GRASS;
       }
     // nel fosso una macchina non ci passa: solo sul terrapieno della strada
-    for (let j = 0; j < GN; j++)
-      for (let i = 0; i < GN; i++)
-        if (DITCH.nearest(wx(i), wx(j)).d < 5 && city.heightAt(wx(i), wx(j)) < -0.4)
-          carBlocked[j * GN + i] = 1;
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++)
+        if (
+          A === quarter &&
+          DITCH.nearest(midX(A, i), midZ(A, j)).d < 5 &&
+          city.heightAt(midX(A, i), midZ(A, j)) < -0.4
+        )
+          carBlocked[j * nx + i] = 1;
     const R2 = 2;
-    for (let j = 0; j < GN; j++)
-      for (let i = 0; i < GN; i++) {
-        if (!blocked[j * GN + i]) continue;
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        if (!blocked[j * nx + i]) continue;
         for (let dz = -R2; dz <= R2; dz++)
           for (let dx = -R2; dx <= R2; dx++) {
             const x = i + dx,
               z = j + dz;
-            if (x < 0 || z < 0 || x >= GN || z >= GN) continue;
-            carTight[z * GN + x] = 1;
-            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) carBlocked[z * GN + x] = 1;
+            if (x < 0 || z < 0 || x >= nx || z >= nz) continue;
+            carTight[z * nx + x] = 1;
+            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) carBlocked[z * nx + x] = 1;
           }
       }
   }
-  const clearLine = (a: THREE.Vector3, b: THREE.Vector3, grid = blocked) => {
+  /** la griglia di questa sponda, pronta */
+  const ready = (p: { x: number }) => {
+    const A = areaOf(p);
+    if (!A.built) buildGrid(A);
+    return A;
+  };
+  const clearLine = (a: THREE.Vector3, b: THREE.Vector3, which: Grid = 'blocked') => {
+    const A = ready(a);
+    if (areaOf(b) !== A) return false;
+    const grid = A[which];
     const n = Math.ceil(a.distanceTo(b) / 0.5);
     for (let k = 1; k < n; k++) {
       const t = k / n;
-      if (grid[cx(a.z + (b.z - a.z) * t) * GN + cx(a.x + (b.x - a.x) * t)]) return false;
+      if (grid[cellZ(A, a.z + (b.z - a.z) * t) * A.nx + cellX(A, a.x + (b.x - a.x) * t)])
+        return false;
     }
     return true;
   };
-  /** il costo in più di andare dritti da a a b in macchina */
+  /** il costo in più di andare dritti da a a b in macchina (tutti e due sulla stessa sponda) */
   const roughLine = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const A = ready(a);
     const len = a.distanceTo(b);
     const n = Math.ceil(len / 0.5);
     let sum = 0;
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n;
-      sum += rough[cx(a.z + (b.z - a.z) * t) * GN + cx(a.x + (b.x - a.x) * t)]!;
+      sum += A.rough[cellZ(A, a.z + (b.z - a.z) * t) * A.nx + cellX(A, a.x + (b.x - a.x) * t)]!;
     }
     return n ? (sum * len) / n : 0;
   };
   /** in macchina si va dritti: niente in mezzo, e poca erba */
   const straight = (a: THREE.Vector3, b: THREE.Vector3) =>
-    clearLine(a, b, carBlocked) && roughLine(a, b) < SHORTCUT;
+    clearLine(a, b, 'carBlocked') && roughLine(a, b) < SHORTCUT;
   // A* con una coda a priorità (heap binario): anche i percorsi lunghi da una parte all'altra
   const heap: number[] = [];
-  const fScore = new Float32Array(GN * GN);
-  const g = new Float32Array(GN * GN);
-  const from = new Int32Array(GN * GN);
-  const closed = new Uint8Array(GN * GN);
+  const most = Math.max(quarter.blocked.length, navi.blocked.length);
+  const fScore = new Float32Array(most);
+  const g = new Float32Array(most);
+  const from = new Int32Array(most);
+  const closed = new Uint8Array(most);
   const push = (k: number) => {
     heap.push(k);
     let i = heap.length - 1;
@@ -329,30 +394,33 @@ export function createNav(city: City, phys: Physics) {
     return top;
   };
   /** percorso all'aperto da a a b che gira attorno ai palazzi (grid: a piedi o in macchina) */
-  function gridPath(a: THREE.Vector3, b: THREE.Vector3, grid = blocked): THREE.Vector3[] {
-    if (!built) buildGrid();
-    const blocked = grid;
-    const car = grid === carBlocked;
+  function gridPath(a: THREE.Vector3, b: THREE.Vector3, grid: Grid = 'blocked'): THREE.Vector3[] {
+    const A = ready(a);
+    const { nx, nz, carTight, rough } = A;
+    const blocked = A[grid];
+    const car = grid === 'carBlocked';
+    // chi scappa sull'altra sponda del lago: si arriva alla riva, e lì ci si ferma
+    const across = areaOf(b) !== A;
     if (car ? straight(a, b) : clearLine(a, b, grid)) return [b.clone()];
-    let start = cx(a.z) * GN + cx(a.x);
+    let start = cellZ(A, a.z) * nx + cellX(A, a.x);
     if (blocked[start]) {
       for (let r = 1; r < 4 && blocked[start]; r++)
         for (let dz = -r; dz <= r; dz++)
           for (let dx = -r; dx <= r; dx++) {
-            const k = (cx(a.z) + dz) * GN + cx(a.x) + dx;
-            if (k >= 0 && k < GN * GN && !blocked[k] && blocked[start]) start = k;
+            const k = (cellZ(A, a.z) + dz) * nx + cellX(A, a.x) + dx;
+            if (k >= 0 && k < nx * nz && !blocked[k] && blocked[start]) start = k;
           }
     }
-    const goal = cx(b.z) * GN + cx(b.x);
+    const goal = cellZ(A, b.z) * nx + cellX(A, b.x);
     g.fill(Infinity);
     from.fill(-1);
     closed.fill(0);
     heap.length = 0;
-    const [gx, gz] = [goal % GN, Math.floor(goal / GN)];
+    const [gx, gz] = [goal % nx, Math.floor(goal / nx)];
     // Math.sqrt e non hypot: qui si passa decine di migliaia di volte, ed è molto più lento
     const h = (k: number) => {
-      const x = (k % GN) - gx,
-        z = Math.floor(k / GN) - gz;
+      const x = (k % nx) - gx,
+        z = Math.floor(k / nx) - gz;
       return Math.sqrt(x * x + z * z);
     };
     g[start] = 0;
@@ -370,17 +438,17 @@ export function createNav(city: City, phys: Physics) {
         found = true;
         break;
       }
-      const ux = u % GN,
-        uz = Math.floor(u / GN);
+      const ux = u % nx,
+        uz = Math.floor(u / nx);
       for (let dz = -1; dz <= 1; dz++)
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dz) continue;
           const vx = ux + dx,
             vz = uz + dz;
-          if (vx < 0 || vz < 0 || vx >= GN || vz >= GN) continue;
-          const v = vz * GN + vx;
+          if (vx < 0 || vz < 0 || vx >= nx || vz >= nz) continue;
+          const v = vz * nx + vx;
           if (blocked[v] && v !== goal) continue;
-          if (dx && dz && (blocked[uz * GN + vx] || blocked[vz * GN + ux])) continue;
+          if (dx && dz && (blocked[uz * nx + vx] || blocked[vz * nx + ux])) continue;
           const cost = car ? (carTight[v] ? 2 : 1) + rough[v]! : 1;
           const ng = g[u]! + (dx && dz ? 1.414 : 1) * cost;
           if (ng < g[v]!) {
@@ -392,11 +460,11 @@ export function createNav(city: City, phys: Physics) {
         }
     }
     const end = found ? goal : best;
-    if (end === start) return [b.clone()];
+    if (end === start) return [across ? a.clone() : b.clone()];
     const cells: THREE.Vector3[] = [];
     for (let k = end; k !== start && k >= 0; k = from[k]!)
-      cells.unshift(onGround(wx(k % GN), wx(Math.floor(k / GN))));
-    if (found) cells[cells.length - 1] = b.clone();
+      cells.unshift(onGround(midX(A, k % nx), midZ(A, Math.floor(k / nx))));
+    if (found && !across) cells[cells.length - 1] = b.clone();
     // tira la corda: salta i punti intermedi quando si vede il successivo. In macchina solo se il
     // tratto dritto non passa su più erba del percorso che salta
     const off = [roughLine(a, cells[0]!)];
@@ -522,16 +590,14 @@ export function createNav(city: City, phys: Physics) {
     },
     /** percorso per una macchina: per strada finché conviene, lontano dagli ostacoli */
     drivePath(from: THREE.Vector3, to: THREE.Vector3) {
-      return gridPath(from, to, carBlocked);
+      return gridPath(from, to, 'carBlocked');
     },
     /** ostacoli veri (palazzi, alberi, lampioni) fra due punti all'aperto */
     walkClear(a: THREE.Vector3, b: THREE.Vector3) {
-      if (!built) buildGrid();
       return clearLine(a, b);
     },
     /** in macchina si può andare dritti? Niente in mezzo e poca erba */
     driveClear(a: THREE.Vector3, b: THREE.Vector3) {
-      if (!built) buildGrid();
       return straight(a, b);
     },
     /** un punto a caso vicino a p, raggiungibile (per perlustrare) */

@@ -50,6 +50,8 @@ export interface Building extends Bldg {
   garage?: boolean;
   /** non è un palazzo: lo costruisce world/city/small.ts */
   small?: 'negozio' | 'speciale' | 'casetta';
+  /** la quota di terra della villetta, sulla collina di Navi (nel quartiere zero) */
+  y?: number;
   /** quante porte ha un negozio, e come si chiama il posto */
   doors?: number;
   name?: string;

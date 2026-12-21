@@ -4,10 +4,11 @@ import { createWobble, type Wobble } from '../characters/wobble';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { NpcState, PlayerState, Vec3, Weapon } from '@game/shared';
-import { tl, MILITIA_DELAY } from '@game/shared';
+import { tl, MILITIA_DELAY, NAVI_SHORE_X } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { PointLight } from '../render/lights';
 import { roadNet } from '../world/city/plan';
+import { naviRoads } from '../world/navi/layout';
 import { RIDES } from './traffic';
 import type { Nav } from '../world/nav';
 import type { Physics } from '../world/physics';
@@ -176,25 +177,28 @@ export const PATROLS = new Set<{ pos: THREE.Vector3; yaw: number; speed: number 
 
 /** quanto resta libero prima e dopo la macchina parcheggiata: mai in mezzo a un incrocio */
 const CLEAR = 5;
+/** le strade di questa sponda del lago: a Navi la milizia arriva dai suoi posti di blocco, non dal ponte */
+const netAt = (x: number) => (x > NAVI_SHORE_X ? naviRoads : roadNet);
 /** Dove parcheggia la macchina: sulla strada più vicina al punto della chiamata, lontano dagli incroci. */
 function carSpot(p: Vec3): THREE.Vector3 {
-  const n = roadNet.nearest(p[0], p[2]);
+  const net = netAt(p[0]);
+  const n = net.nearest(p[0], p[2]);
   let best = n.s;
   let far = Infinity;
-  for (const [a, b] of roadNet.stretches(n.road)) {
+  for (const [a, b] of net.stretches(n.road)) {
     if (b - a < CLEAR * 2) continue;
     const s = THREE.MathUtils.clamp(n.s, a + CLEAR, b - CLEAR);
     if (Math.abs(s - n.s) < far) ((far = Math.abs(s - n.s)), (best = s));
   }
   // accostata, anche con due ruote sul marciapiede: il traffico ci deve passare
-  const { w, lane } = roadNet.roads[n.road]!;
-  const q = roadNet.lines[n.road]!.at(best, n.side * (lane ? w / 4 : Math.min(3.3, w / 2 - 0.4)));
+  const { w, lane } = net.roads[n.road]!;
+  const q = net.lines[n.road]!.at(best, n.side * (lane ? w / 4 : Math.min(3.3, w / 2 - 0.4)));
   return new THREE.Vector3(q.x, 0, q.z);
 }
 
 /** Da che parte arriva (e da dove se ne va) la macchina ferma in `p`, e che verso ha chi entra da lì. */
 const roadEnds = (p: THREE.Vector3) =>
-  roadNet
+  netAt(p.x)
     .ways(p.x, p.z)
     .map((q) => ({ at: new THREE.Vector3(q.x, 0, q.z), yaw: Math.atan2(-q.dx, -q.dz) }));
 
@@ -685,7 +689,7 @@ export function createMilitia(d: MilitiaDeps) {
     const v = vel.clone().setY(0).normalize();
     let best = c.spot;
     let score = -Infinity;
-    for (const { x, z } of roadNet.junctions) {
+    for (const { x, z } of netAt(c.pos.x).junctions) {
       const to = new THREE.Vector3(x - c.pos.x, 0, z - c.pos.z);
       const dist = to.length();
       if (dist < 25 || dist > 180) continue;
@@ -1207,6 +1211,7 @@ export function createMilitia(d: MilitiaDeps) {
     /** qualcuno ha chiamato: la macchina arriva dopo MILITIA_DELAY secondi */
     onCall(id: string, pos: Vec3) {
       const spot = carSpot(pos);
+      spot.y = d.nav.heightAt(spot.x, spot.z);
       const call = new THREE.Vector3(...pos);
       spots.set(id, { spot, call });
       const road = Math.min(...roadEnds(spot).map((e) => roadLength(e.at, spot)));

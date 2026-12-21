@@ -75,8 +75,8 @@ const UP = new THREE.Vector3(0, 1, 0);
  * costruisce come se il pezzo fosse dritto e centrato in zero. Le luci arrivano in `ctx.lights`
  * quando si chiama `done()`.
  */
-export function movedContext(ctx: BuildContext, x: number, z: number, angle: number) {
-  const place = new THREE.Matrix4().makeRotationY(angle).setPosition(x, 0, z);
+export function movedContext(ctx: BuildContext, x: number, z: number, angle: number, y = 0) {
+  const place = new THREE.Matrix4().makeRotationY(angle).setPosition(x, y, z);
   const turn = new THREE.Quaternion().setFromAxisAngle(UP, angle);
   const p = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -102,7 +102,7 @@ export function movedContext(ctx: BuildContext, x: number, z: number, angle: num
     lights,
     heightAt(lx, lz) {
       p.set(lx, 0, lz).applyMatrix4(place);
-      return ctx.heightAt(p.x, p.z);
+      return ctx.heightAt(p.x, p.z) - y;
     },
   };
   const done = () => {

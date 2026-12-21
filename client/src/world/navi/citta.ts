@@ -1,8 +1,9 @@
 import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
-import { HILL_ROADS, MEZZACOSTA, PADS, SALITA, nearestOn, type HillRoad } from './collina';
-import { BOATYARD, LAKE_WATER, NAVI_ROADS } from './layout';
+import { DRIVES, HILL_ROADS, MEZZACOSTA, PADS, SALITA, nearestOn, type HillRoad } from './collina';
+import { villaTurn } from '../apartments/villa';
+import { BOATYARD, LAKE_WATER, NAVI_ROADS, NAVI_VILLA_LOTS } from './layout';
 
 // La città di Navi dalla cartina di Davide (docs/mappa/navi/README.md): gli edifici pubblici, chiusi, attorno alla
 // piazza e lungo le strade; la torre dell'acqua sul dosso; il cantiere delle barche; sulla collina i filari, i
@@ -133,6 +134,23 @@ function buildHill(ctx: BuildContext, put: Put, rnd: () => number) {
         if (Math.abs(tilt) > 0.35) continue;
         put('filare-vite', x, z, Math.PI / 2, { stretch: [1, 1, 1 / Math.cos(tilt)] });
       }
+  // gli steccati delle villette come nel quartiere (city/courtyards.ts), col buco per il cancello, e l'orto di dietro
+  for (const b of NAVI_VILLA_LOTS) {
+    const t = villaTurn(b);
+    const piece = (id: string, lx: number, lz: number, yaw: number, variant?: string) =>
+      put(
+        id,
+        b.x + lx * Math.cos(t) + lz * Math.sin(t),
+        b.z - lx * Math.sin(t) + lz * Math.cos(t),
+        t + yaw,
+        { variant },
+      );
+    const look = () => ['intero', 'storto', 'assi-mancanti'][Math.floor(rnd() * 3)]!;
+    for (let z = -7; z <= 7; z += 2) if (Math.abs(z) !== 1) piece('steccato', 8, z, 0, look());
+    for (let x = -5; x <= 7; x += 2)
+      for (const s of [-1, 1]) piece('steccato', x, s * 8, Math.PI / 2, look());
+    piece('orto', -7.2, 0, Math.PI / 2);
+  }
   // i muretti a secco lungo il lato a valle, a tratti
   const along = (r: HillRoad, from: number, to: number, side: number) => {
     let next = from;
@@ -143,6 +161,8 @@ function buildHill(ctx: BuildContext, put: Put, rnd: () => number) {
       const l = Math.hypot(q.x - p.x, q.z - p.z);
       const [ux, uz] = [(q.x - p.x) / l, (q.z - p.z) / l];
       const d = side * (r.w / 2 + 0.8);
+      // il passo per i vialetti delle villette
+      if (DRIVES.some((v) => nearestOn(v, p.x - uz * d, p.z + ux * d).d < v.w / 2 + 2)) return;
       put('muretto-secco', p.x - uz * d, p.z + ux * d, Math.atan2(ux, uz));
     });
   };

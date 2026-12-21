@@ -12,7 +12,8 @@ Nella cartina: grigio = c'è già (chiuso), arancione tratteggiato = da fare. Le
 **Nel gioco dal 21 dicembre** (Phil, ramo `navi-cartina`): terreno, strade, edifici da fuori, vigne. Dove il gioco aveva
 già altro, qualcosa si è spostato: banca e mercato sono di là dalla strada del ponte (al loro posto c'è l'ufficio NAVI),
 la posta è sulla strada di mezzo, il dosso otto metri più a nord, i lotti V4 e V5 di pochi metri. La città resta in piano
-(non sale a +2). Le posizioni vere: `client/src/world/navi/citta.ts` e `collina.ts`. Le villette V1–V5 sono da montare.
+(non sale a +2). Le posizioni vere: `client/src/world/navi/citta.ts` e `collina.ts`. Le villette V1–V5 ci sono (ramo
+`navi-villette`): quattro casette e, la V5, la casa con la soffitta; gli altri tipi quando ci saranno i modelli.
 
 ## Com'è fatta
 

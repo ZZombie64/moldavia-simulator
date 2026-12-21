@@ -894,8 +894,7 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **I confini** (`world/navi/confini.ts`): Navi non finisce più in collina. A est il **muro della fabbrica** col
   cancello chiuso in fondo alla strada del ponte e i capannoni dietro; a nord il **deposito dei container** e la
   recinzione di rete col filo spinato, che gira dietro il dosso; a sud **due blocchi lunghi** e la recinzione dietro la
-  collina; dove finisce una strada
-  un **posto di blocco della milizia** (sbarre o jersey, transenne, garitta, fuoristrada, un milite, il cartello STOP).
+  collina; dove finisce una strada, un **posto di blocco della milizia** (sbarre o jersey, transenne, garitta, fuoristrada, un milite, il cartello STOP).
   Sul lago, a nord e a sud, una **fila di chiatte vecchie** di traverso; sulla riva del quartiere fuori dalla sua
   pianta, il **canneto**. Dietro ogni linea un muro invisibile continuo.
 - **La città della cartina** [21 dicembre, ramo `navi-cartina`; la cartina di Davide è in `docs/mappa/navi/`]: a sud la
@@ -903,8 +902,14 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   nord il **dosso** (+12) con la **torre dell'acqua**; in città **municipio, banca, mercato coperto, milizia, posta,
   mensa, circolo, scuola**, la **benzina** alla testa del ponte e il **cantiere delle barche**. Gli edifici sono chiusi;
   sotto la tettoia del mercato si cammina. Codice: `world/navi/collina.ts` (terreno e strade) e `citta.ts` (cosa ci sta).
+- **Le cinque villette della collina** [21 dicembre, ramo `navi-villette`]: V1–V5, col cancello, lo steccato, la cantina
+  e la famiglia come quelle del quartiere; la V5, accanto alla chiesa, è la casa con la soffitta. Ogni notte se ne
+  aprono **due su cinque** [proposta], oltre alle due del quartiere. Il portinaio ne parla solo se il ponte è pagato
+  [proposta]. La festa e la moto col sidecar restano nel quartiere.
+- **La milizia di Navi:** chi chiama da qui fa arrivare la volante dai posti di blocco a est, su per la collina. Il lago
+  la ferma: chi passa il ponte la lascia sulla riva [proposta].
 - **La mappa:** passata la riva del lago, con M si tira fuori il **foglio di Navi**, con le lettere degli edifici.
-- **Da fare:** entrare nelle case, negli edifici e nelle navi, i turni, la milizia e i passanti di là.
+- **Da fare:** entrare nelle case, negli edifici e nelle navi, i turni e i passanti di là, gli altri tipi di villetta.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

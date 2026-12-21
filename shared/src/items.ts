@@ -876,7 +876,10 @@ export const isVilla = (apt: string) => apt.endsWith('-V');
  * arriva anche dall'abbaino. Una delle due villette dove non si fa mai la festa (PARTY_VILLAS) [proposta]
  */
 export const ATTIC_VILLA = 140;
-export const hasAttic = (apt: string) => apt === villaId(ATTIC_VILLA);
+/** anche a Navi ce n'è una: la V5, la più vicina alla chiesa */
+const NAVI_ATTIC = 954;
+export const hasAttic = (apt: string) =>
+  apt === villaId(ATTIC_VILLA) || apt === villaId(NAVI_ATTIC);
 /** id di un appartamento o di una villetta */
 export const APT_ID = /^a\d+-\d+-[LRV]$/;
 /**
@@ -960,6 +963,13 @@ function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
  * non legge la pianta, plan.ts controlla all'avvio che siano ancora queste.
  */
 export const VILLA_BUILDINGS = [136, 137, 138, 139, 140, 141] as const;
+/**
+ * Le cinque villette sulla collina di Navi, V1–V5 (dove stanno: client/src/world/navi/layout.ts, che controlla
+ * all'avvio che siano queste). Fuori dall'elenco qui sopra: la festa e la moto col sidecar restano nel quartiere
+ */
+export const NAVI_VILLAS = [950, 951, 952, 953, 954] as const;
+/** la villetta sta di là dal lago: ci si arriva solo col ponte abbassato */
+export const inNavi = (apt: string) => NAVI_VILLAS.some((b) => villaId(b) === apt);
 /** dove si può fare la festa: le quattro sulla strada sterrata, col prato davanti al cancello per il tendone */
 const PARTY_VILLAS = [136, 137, 138, 139] as const;
 /** una notte su quattro c'è una festa di nozze in una villetta (docs/design.md, «Le villette», colpo 2) [proposta] */
@@ -973,6 +983,8 @@ export function partyVilla(citySeed: number): string | null {
 
 /** quante villette sono aperte ogni notte, con la famiglia in casa [deciso da Davide, 18 dicembre] */
 export const OPEN_VILLAS = 2;
+/** e quante delle cinque di Navi, per chi ha pagato il ponte [proposta] */
+const OPEN_NAVI = 2;
 /**
  * Le villette aperte stanotte: quella della festa, se c'è, e le altre a sorte con la notte. Nelle altre la famiglia
  * è via: porta e finestrella sbarrate, dentro non c'è nessuno, e non escono nelle soffiate
@@ -980,12 +992,22 @@ export const OPEN_VILLAS = 2;
 export function openVillas(lootSeed: number): string[] {
   const party = partyVilla(lootSeed);
   const rest: string[] = VILLA_BUILDINGS.map(villaId).filter((a) => a !== party);
-  const r = mulberry32(hashSeed(lootSeed, 'ville aperte'));
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  const navi: string[] = NAVI_VILLAS.map(villaId);
+  // ognuna col suo seme: aggiungere Navi non ha cambiato quali si aprono nel quartiere
+  for (const [list, salt] of [
+    [rest, 'ville aperte'],
+    [navi, 'ville aperte di Navi'],
+  ] as const) {
+    const r = mulberry32(hashSeed(lootSeed, salt));
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
   }
-  return [...(party ? [party] : []), ...rest].slice(0, OPEN_VILLAS);
+  return [
+    ...[...(party ? [party] : []), ...rest].slice(0, OPEN_VILLAS),
+    ...navi.slice(0, OPEN_NAVI),
+  ];
 }
 /** una villetta chiusa stanotte (openVillas) */
 export const villaAway = (lootSeed: number, apt: string) =>

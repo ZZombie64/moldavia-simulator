@@ -4028,7 +4028,7 @@ export function createNight(d: NightDeps) {
       notesNavi = inNavi;
       if (notes)
         mapNotes.querySelector('div')!.innerHTML = inNavi
-          ? naviHtml()
+          ? naviHtml(tips)
           : tipsHtml(tips, isDay ? net.lobby.gang : gang);
       mapNotes.querySelector('h3')!.textContent = inNavi ? 'NAVI' : L('SOFFIATE', 'TIPS');
       mapNotes.classList.toggle('hidden', !notes);

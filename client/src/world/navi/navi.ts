@@ -5,6 +5,7 @@ import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
 import { mulberry32 } from '@game/shared';
+import { villaLocal } from '../apartments/villa';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
 import { buildOffice } from './ufficio';
@@ -20,6 +21,7 @@ import {
   bridgeHinges,
   NAVI_BUILDINGS,
   NAVI_ROADS,
+  NAVI_VILLA_LOTS,
   QUAY,
   SHORE_E,
   SQUARE,
@@ -95,6 +97,17 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
     }
     return v;
   };
+  // le villette: sotto la casa il prato che si vede scende un po' (lo copre la terra battuta), e sopra la cantina non
+  // c'è proprio, né da vedere né da calpestare (come nel quartiere, city/terrain.ts)
+  const under = (x: number, z: number) =>
+    NAVI_VILLA_LOTS.some((b) => Math.abs(x - b.x) < 5 && Math.abs(z - b.z) < 5);
+  const cellar = (i: number, j: number) => {
+    const [x, z] = at(i + 0.5, j + 0.5);
+    return NAVI_VILLA_LOTS.some((b) => {
+      const [lx, lz] = villaLocal(b, x, z);
+      return lx > -4 && lx < 0 && lz > -8 && lz < 0;
+    });
+  };
   const up = new THREE.Vector3();
   for (let tj = 0; tj < nz; tj += T)
     for (let ti = 0; ti < nx; ti += T) {
@@ -112,7 +125,7 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
         base.set(key, v);
         const [x, z] = at(i, j);
         const y = h(x, z);
-        pos.push(x, y, z);
+        pos.push(x, under(x, z) ? y - 0.4 : y, z);
         const e = 0.5;
         up.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize();
         nor.push(up.x, up.y, up.z);
@@ -122,7 +135,7 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
       };
       for (let j = tj; j < Math.min(nz, tj + T); j++)
         for (let i = ti; i < Math.min(nx, ti + T); i++) {
-          if (inCity(i, j)) continue;
+          if (inCity(i, j) || cellar(i, j)) continue;
           const a = local(i, j),
             b = local(i + 1, j),
             c = local(i, j + 1),
@@ -375,7 +388,7 @@ function buildHillRoads(ctx: BuildContext) {
   const h = ctx.heightAt;
   HILL_ROADS.forEach((r, k) => {
     // una sopra l'altra dove si incontrano, se no sfarfallano
-    const lift = 0.03 + k * 0.012;
+    const lift = 0.03 + Math.min(k, 2) * 0.012;
     const n = Math.ceil(r.w);
     /** la fila di punti di traverso alla strada nel punto i */
     const across = (i: number) => {

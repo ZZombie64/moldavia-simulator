@@ -8,6 +8,8 @@ import {
   upgradeLevel,
   CLOTHES_SHOP,
   OFFICE,
+  NAVI_VILLAS,
+  inNavi,
   isVilla,
   villaAway,
   villaId,
@@ -25,6 +27,7 @@ import {
   LAND,
   NAVI_BUILDINGS,
   NAVI_ROADS,
+  NAVI_VILLA_LOTS,
   SHORE_E,
   SHORE_W,
   SQUARE,
@@ -85,25 +88,29 @@ export interface MapMarks {
 export function tipsFor(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
   const n = [1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1;
   let villas = n > 1 ? 1 : 0;
-  return apartments
-    .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
-    .map((a) => {
-      const roll = rollApartment(lootSeed, a.id);
-      const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
-      return {
-        apt: a,
-        value,
-        kinds: roll.items.map((i) => i.kind),
-        resident: roll.resident,
-        awake: roll.awake,
-        // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
-        armed: roll.armed,
-        dog: roll.traps.includes('cane'),
-      };
-    })
-    .sort((a, b) => b.value - a.value)
-    .filter((t) => !isVilla(t.apt.id) || villas-- > 0)
-    .slice(0, n);
+  return (
+    apartments
+      .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
+      // di Navi il portinaio parla solo se stanotte il ponte è pagato: se no non ci si arriva
+      .filter((a) => gang.bridge || !inNavi(a.id))
+      .map((a) => {
+        const roll = rollApartment(lootSeed, a.id);
+        const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
+        return {
+          apt: a,
+          value,
+          kinds: roll.items.map((i) => i.kind),
+          resident: roll.resident,
+          awake: roll.awake,
+          // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
+          armed: roll.armed,
+          dog: roll.traps.includes('cane'),
+        };
+      })
+      .sort((a, b) => b.value - a.value)
+      .filter((t) => !isVilla(t.apt.id) || villas-- > 0)
+      .slice(0, n)
+  );
 }
 
 export type Tip = ReturnType<typeof tipsFor>[number];
@@ -117,6 +124,8 @@ export function aptName(id: string) {
   const floor = Number(f);
   const bn = buildingNumber(Number(b));
   if (s === 'V') {
+    const navi = NAVI_VILLAS.findIndex((n) => n === Number(b)) + 1;
+    if (navi) return L(`la villetta V${navi} di Navi`, `cottage V${navi} in Navi`);
     // le villette non hanno un numero sul muro: si chiamano col loro numero nella pianta (k1…k6)
     const k = BUILDINGS.find((x) => x.bi === Number(b))?.id.slice(1) ?? '';
     return L(`la villetta ${k}`, `cottage ${k}`);
@@ -237,6 +246,7 @@ export function createMapModel(
   batch.box(0, 0, 0, pw + 0.02 * size, pw + 0.02 * size, depth || 0.001, [0.45, 0.38, 0.26]);
   batch.box(0, 0, depth, pw, pw, depth || 0.001, PAPER);
   const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
+  const cottages = city.villas.map((v) => v.world(0, 0));
   const drawQuarter = () => {
     const full = plan.half * 2;
     rect(0, 0, full, full, YARD, 2);
@@ -303,12 +313,7 @@ export function createMapModel(
       // sulla carta (v = -z) l'orario visto dall'alto resta orario: angolo negativo attorno a z
       const turn = (-b.yaw * Math.PI) / 180;
       if (b.small === 'casetta') {
-        // la villetta: il giardino con lo steccato (16 × 16 attorno alla casa) e la casa col bordo, un po' più
-        // grande del vero, se no sulla carta è un puntino
-        rect(b.x, b.z, 18, 18, FENCE, 4.4, turn);
-        rect(b.x, b.z, 16, 16, GARDEN, 4.6, turn);
-        rect(b.x, b.z, b.w + 5, b.d + 5, INK, 5, turn);
-        rect(b.x, b.z, b.w + 2, b.d + 2, isOpen(b) ? OPEN : SHED, 6, turn);
+        cottage(rect, b, isOpen(b), turn);
         continue;
       }
       if (!b.garage) rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5, turn);
@@ -345,7 +350,8 @@ export function createMapModel(
     rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 13, 13, INK, 8);
     rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 10.5, 10.5, CLOTHES, 9);
   };
-  if (opts.navi) drawNavi(rect, text);
+  if (opts.navi)
+    drawNavi(rect, text, (b) => opts.seed !== undefined && !villaAway(opts.seed, villaId(b)));
   else drawQuarter();
   if (opts.overlay) {
     // pollici che tengono la carta
@@ -432,7 +438,16 @@ export function createMapModel(
       };
       // le soffiate: cartellini rossi con la lettera, in fila davanti al portone giusto
       const rows = new Map<number, number[]>();
+      const letter = (x: number, z: number, i: number) => {
+        tag(x, z, 19.5, 23.5, INK, 0);
+        tag(x, z, 17, 21, RED, 1);
+        for (const r of digitRects(tipLetter(i)))
+          tag(x + r.u * 15, z - r.v * 15, r.w * 15, r.h * 15, PAPER, 2);
+      };
       m.tips.forEach((p, i) => {
+        // le villette non hanno scala: la lettera sta sopra il loro giardino (prima finiva sul palazzo più vicino)
+        const home = cottages.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < 9);
+        if (home) return letter(home.x, home.z - 22, i);
         const near = wells.map((s) => Math.hypot(s.x - p.x, s.z - p.z));
         const s = near.indexOf(Math.min(...near));
         rows.set(s, [...(rows.get(s) ?? []), i]);
@@ -443,10 +458,7 @@ export function createMapModel(
           const inRow = Math.min(4, list.length - Math.floor(j / 4) * 4);
           const x = s.x + ((j % 4) - (inRow - 1) / 2) * 21;
           const z = s.z + s.fz + 19 + Math.floor(j / 4) * 25;
-          tag(x, z, 19.5, 23.5, INK, 0);
-          tag(x, z, 17, 21, RED, 1);
-          for (const r of digitRects(tipLetter(i)))
-            tag(x + r.u * 15, z - r.v * 15, r.w * 15, r.h * 15, PAPER, 2);
+          letter(x, z, i);
         });
       }
       if (m.car) {
@@ -529,16 +541,39 @@ const NAVI_NAMES = tl(
   ],
 );
 /** L'elenco accanto al foglio di Navi, in HTML. */
-export const naviHtml = () =>
+export const naviHtml = (tips: Tip[]) =>
+  // le lettere degli edifici come sulla carta, chiare; rosse restano le soffiate
   `<ul class="tips">${NAVI_NAMES.map(
-    (name, i) => `<li><b>${'ABCDEFGHN'[i]}</b><span>${name}</span></li>`,
-  ).join('')}</ul><p>${L(
+    (name, i) => `<li><b class="place">${'ABCDEFGHN'[i]}</b><span>${name}</span></li>`,
+  ).join('')}${tips
+    .map((t, i) =>
+      inNavi(t.apt.id)
+        ? `<li><b>${tipLetter(i)}</b><span>${L('soffiata', 'tip')}: ${aptName(t.apt.id)}<small>≈ ${t.value} lei</small></span></li>`
+        : '',
+    )
+    .join('')}</ul><p>${L(
     'Croce: la chiesa. Tondo blu: la torre dell’acqua. Rosso alla testa del ponte: la benzina.',
     'Cross: the church. Blue dot: the water tower. Red by the bridge: the petrol station.',
   )}</p>`;
 
+/**
+ * la villetta: il giardino con lo steccato (16 × 16 attorno alla casa) e la casa col bordo, un po' più grande del
+ * vero, se no sulla carta è un puntino
+ */
+function cottage(
+  rect: Rect,
+  b: { x: number; z: number; w: number; d: number },
+  open: boolean,
+  turn = 0,
+) {
+  rect(b.x, b.z, 18, 18, FENCE, 4.4, turn);
+  rect(b.x, b.z, 16, 16, GARDEN, 4.6, turn);
+  rect(b.x, b.z, b.w + 5, b.d + 5, INK, 5, turn);
+  rect(b.x, b.z, b.w + 2, b.d + 2, open ? OPEN : SHED, 6, turn);
+}
+
 /** Navi sulla carta, come nella cartina di Davide: il lago col ponte, il dosso e la collina, le strade, gli edifici */
-function drawNavi(rect: Rect, text: Text) {
+function drawNavi(rect: Rect, text: Text, isOpen: (bi: number) => boolean) {
   const { x, z, half } = NAVI_PAGE;
   const [x0, x1, z0, z1] = [x - half, x + half, z - half, z + half];
   /** rettangolo dai limiti */
@@ -602,6 +637,7 @@ function drawNavi(rect: Rect, text: Text) {
     rect(b.x, b.z, b.w + 3, b.d + 3, INK, 5);
     rect(b.x, b.z, b.w, b.d, BLOCK, 6);
   }
+  for (const b of NAVI_VILLA_LOTS) cottage(rect, b, isOpen(b.bi));
   // l'ufficio NAVI e gli edifici pubblici: più chiari, con la lettera
   const card = (px: number, pz: number, w: number, d: number, letter: string) => {
     rect(px, pz, w + 4, d + 4, INK, 5);

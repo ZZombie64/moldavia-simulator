@@ -116,7 +116,7 @@ export interface VillaInfo {
     window: THREE.Vector3;
     onStairs(p: THREE.Vector3): boolean;
   };
-  /** l'angolo della casa nel mondo, e un punto della casa (x, z) nel mondo, con y = 0 (game/party.ts) */
+  /** l'angolo della casa nel mondo, e un punto della casa (x, z) nel mondo, alla quota di terra (game/party.ts) */
   turn: number;
   world(x: number, z: number): THREE.Vector3;
   /** un punto del mondo nelle coordinate della casa ([x, z]) */
@@ -171,9 +171,11 @@ export function buildVilla(
     rooms && Math.abs(x) < VILLA.dx && (x > 0.5 ? plan.front : plan.back);
   const rz = (x: number, z: number) => (flips(x) ? -z : z);
   const ryaw = (x: number, yaw: number) => (flips(x) ? -yaw : yaw);
-  const place = new THREE.Matrix4().makeRotationY(turn).setPosition(b.x, 0, b.z);
+  /** la quota di terra: qui sotto tutto è sopra o sotto di lei, W e i contesti spostati la aggiungono */
+  const Y = b.y ?? 0;
+  const place = new THREE.Matrix4().makeRotationY(turn).setPosition(b.x, Y, b.z);
   const W = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(place);
-  const moved = movedContext(inner, b.x, b.z, turn);
+  const moved = movedContext(inner, b.x, b.z, turn, Y);
   const ctx = moved.ctx;
   const rnd = mulberry32(hashSeed(CITY_SEED, `${id}/arredo`));
   const put = (id: string, x: number, y: number, z: number, yaw = 0, o: AssetOpts = {}) =>
@@ -345,7 +347,7 @@ export function buildVilla(
   put('capanno', -6.2, g(-6.2, 5.9), 5.9, 0);
   // la terra battuta tutto intorno: copre il prato che sotto la casa scende per far posto alla cantina
   // (world/city/terrain.ts); il collisore regge chi ci cammina
-  const out = movedContext(outside, b.x, b.z, turn).ctx;
+  const out = movedContext(outside, b.x, b.z, turn, Y).ctx;
   const A = VILLA.apron;
   const ring: [number, number, number, number][] = [
     [-VILLA.dx - A, -VILLA.dx, -VILLA.dz - A, VILLA.dz + A],
@@ -414,7 +416,7 @@ export function buildVilla(
     attic && lx > STAIRS.x0 && lx < STAIRS.x1 && lz > STAIRS.z0 && lz < STAIRS.z1;
   const onStairs = (p: THREE.Vector3) => {
     const [lx, lz] = villaLocal(b, p.x, p.z);
-    return inStairs(lx, lz) && p.y > F - 0.3 && p.y < UP + 0.3;
+    return inStairs(lx, lz) && p.y - Y > F - 0.3 && p.y - Y < UP + 0.3;
   };
   const path: THREE.Vector3[] = [];
   for (let i = 1; i < route.length; i++) {
@@ -446,8 +448,8 @@ export function buildVilla(
     [3.7, 4.7],
   ].map(([x, z]) => W(x!, 0, z!));
   const bounds = new THREE.Box3().setFromPoints(corners);
-  bounds.min.y = F;
-  bounds.max.y = attic ? ROOF : CEIL + 0.15;
+  bounds.min.y = Y + F;
+  bounds.max.y = Y + (attic ? ROOF : CEIL + 0.15);
   const roll = rollApartment(CITY_SEED, id);
   // la porta: l'anta di loot.ts gira attorno al cardine verso -x (dentro casa)
   const xd = VILLA.dx - 0.125;
@@ -522,7 +524,7 @@ export function buildVilla(
         lx = Math.min(lx, -VILLA.dx - 0.3);
         lz = Math.min(lz, 4.9);
         const q = W(lx, 0, lz);
-        p.set(q.x, g(lx, lz), q.z);
+        p.set(q.x, q.y + g(lx, lz), q.z);
       },
     },
     lamps: [],
@@ -533,16 +535,16 @@ export function buildVilla(
           floorAt(x, z, y) {
             const [lx, lz] = villaLocal(b, x, z);
             if (inStairs(lx, lz))
-              return F + ((UP - F) * (lx - STAIRS.x0)) / (STAIRS.x1 - STAIRS.x0);
-            return y > (F + UP) / 2 ? UP : F;
+              return Y + F + ((UP - F) * (lx - STAIRS.x0)) / (STAIRS.x1 - STAIRS.x0);
+            return Y + (y - Y > (F + UP) / 2 ? UP : F);
           },
           onStairs,
         }
       : undefined,
-    roomAt(x, z, y = F) {
+    roomAt(x, z, y = Y + F) {
       const [lx, lz] = villaLocal(b, x, z);
       // le stanze dove sono davvero: rooms è acceso, flips guarda la pianta
-      return roomIndex(lx, rz(lx, lz), attic && y > UP - 0.6);
+      return roomIndex(lx, rz(lx, lz), attic && y - Y > UP - 0.6);
     },
   });
   const [c0x, c1x, c0z, c1z] = VILLA.cellarRect;
@@ -561,8 +563,9 @@ export function buildVilla(
     tv: W(0.95, F + 0.8, rz(0.95, -3.0)),
     dog: W(-4.6, g(-4.6, 3.6), 3.6),
     dogYaw: turn + Math.PI / 2,
-    inCellar: (p) => p.y < 0.2 && p.y > VILLA.cellar - 0.5 && inRect(p, c0x, c1x, c0z, c1z),
-    inHouse: (p) => p.y > F - 0.3 && p.y < (attic ? ROOF : CEIL) && inRect(p, -3.7, 3.7, -4.7, 4.7),
+    inCellar: (p) => p.y - Y < 0.2 && p.y - Y > VILLA.cellar - 0.5 && inRect(p, c0x, c1x, c0z, c1z),
+    inHouse: (p) =>
+      p.y - Y > F - 0.3 && p.y - Y < (attic ? ROOF : CEIL) && inRect(p, -3.7, 3.7, -4.7, 4.7),
     dormer: attic
       ? {
           out: W(-3.4, g(-3.4, 5.6), 5.6),
