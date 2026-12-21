@@ -62,9 +62,9 @@ def scollo(B, col, z0=0.98, off=0.014, w=0.36, cravatta=None, bottoni=True):
             B.button(0, z0 + 0.06 + 0.07 * i, mul(col, 0.8), off + 0.002, 0.007)
 
 
-def giacca(B, slot='maglia', col=None, z0=0.55, camicia=(0.9, 0.89, 0.84), cravatta=None, off=0.018, medaglie=None, tasche=True, bottoni=(0.14, 0.11, 0.09), w=0.36, zv=0.98, **br):
+def giacca(B, slot='maglia', col=None, z0=0.55, camicia=(0.9, 0.89, 0.84), cravatta=None, off=0.018, medaglie=None, tasche=True, bottoni=(0.14, 0.11, 0.09), w=0.36, zv=0.98, falda=0.022, **br):
     c = col or N
-    B.shell(z0, 1.255, lambda a, z: mul(c, 0.86 if abs(a) < 0.12 and z < zv else 1), slot, off, flare=lambda z: 0.022 * sstep(0.72, 0.56, z))
+    B.shell(z0, 1.255, lambda a, z: mul(c, 0.86 if abs(a) < 0.12 and z < zv else 1), slot, off, flare=lambda z: falda * sstep(0.74, 0.58, z))
     scollo(B, camicia, zv, off + 0.003, w, cravatta)
     for sx in (-1, 1):
         # i revers, con la tacca
@@ -76,7 +76,7 @@ def giacca(B, slot='maglia', col=None, z0=0.55, camicia=(0.9, 0.89, 0.84), crava
             B.plate(B.S, u, (zv + (1.25 - zv) * t0, zv + (1.25 - zv) * t1), mul(c, 0.8), 'busto', slot, 3, 6, off + 0.012)
         if tasche:
             a = sx * 0.95
-            fl = lambda a_, z, o: (lambda p: (p[0], p[1], z))(B.S(a_, max(z, 0.63), o + 0.022 * sstep(0.72, 0.56, z)))
+            fl = lambda a_, z, o: (lambda p: (p[0], p[1], z))(B.S(a_, max(z, 0.63), o + falda * sstep(0.74, 0.58, z)))
             B.plate(fl, (a - 0.3, a + 0.3), (0.70, 0.735), mul(c, 0.78), 'busto', slot, 4, 2, off + 0.01)
     B.sew(-1.05, -0.65, 1.045, 1.06, mul(c, 0.75), slot, off + 0.006, 3, 1)      # il taschino
     for i in range(2 if zv > 0.9 else 1):
@@ -93,9 +93,9 @@ def giacca(B, slot='maglia', col=None, z0=0.55, camicia=(0.9, 0.89, 0.84), crava
         B.tube([(sx * WRX, 0.018, WR + 0.01), (sx * WRX, 0.018, WR - 0.02), (sx * WRX, 0.018, WR - 0.018)], [0.046, 0.044, 0.03], camicia, 'avambraccio', seg=12)
 
 
-def cardigan(B, slot='maglia', col=None, z0=0.64, camicetta=(0.93, 0.9, 0.84), bottoni=(0.85, 0.8, 0.66), spilla=None, off=0.014, tasche=True, **br):
+def cardigan(B, slot='maglia', col=None, z0=0.64, camicetta=(0.93, 0.9, 0.84), bottoni=(0.85, 0.8, 0.66), spilla=None, off=0.014, tasche=True, falda=0.012, **br):
     c = col or N
-    B.shell(z0, 1.255, lambda a, z: mul(c, 1.0 + 0.045 * math.cos(a * 24)), slot, off, seg=36, flare=lambda z: 0.012 * sstep(0.72, 0.62, z))
+    B.shell(z0, 1.255, lambda a, z: mul(c, 1.0 + 0.045 * math.cos(a * 24)), slot, off, seg=36, flare=lambda z: falda * sstep(0.74, 0.6, z))
     scollo(B, camicetta, 1.08, off + 0.003, 0.30)
     B.sew(-0.085, 0.085, z0 + 0.02, 1.085, mul(c, 0.8), slot, off + 0.006, 2, 12)
     for sx in (-1, 1):
@@ -126,8 +126,8 @@ def abito(B, z0=0.30, slot='maglia', col=None, fiori=None, corte=True, collettin
     if cinta:
         fascia(B, 0.80, 0.016, mul(c, 0.7), off + 0.01, slot=slot)
     if fiori:
-        stampa(B, F, z0 + 0.04, 0.74, fiori, 60)
-        stampa(B, lambda a, z, o: B.S(a, z, off + o), 0.86, 1.2, fiori, 34)
+        stampa(B, F, z0 + 0.04, 0.74, fiori, 44)
+        stampa(B, lambda a, z, o: B.S(a, z, off + o), 0.86, 1.2, fiori, 24)
     braccia(B, slot, col, corte=corte)
     return F
 
@@ -135,13 +135,13 @@ def abito(B, z0=0.30, slot='maglia', col=None, fiori=None, corte=True, collettin
 def stampa(B, F, z0, z1, cols, n):
     """fiorellini stampati su una superficie"""
     for i in range(n):
-        a, z = i * 2.39996, z0 + (z1 - z0) * ((i * 0.7549 + 0.31) % 1)
+        a, z = TAU * ((i * 0.7549) % 1), z0 + (z1 - z0) * ((i * 0.5698 + 0.31) % 1)
         x, y, zz = F(a, z, 0.0012)
         for k in range(4):
             t = TAU * k / 4 + i
             q = F(a + 0.052 * math.cos(t), z + 0.0105 * math.sin(t), 0.0012)
-            B.ell(q, (0.0085, 0.0085, 0.0085), cols[i % len(cols)], 'busto', seg=5, n=4)
-        B.ell((x, y, zz), (0.0085, 0.0085, 0.0085), (0.95, 0.85, 0.4), 'busto', seg=5, n=4)
+            B.ell(q, (0.0085, 0.0085, 0.0085), cols[i % len(cols)], 'busto', seg=5, n=3)
+        B.ell((x, y, zz), (0.0085, 0.0085, 0.0085), (0.95, 0.85, 0.4), 'busto', seg=5, n=3)
 
 
 def grembiule(B, F, col, z0=0.36, pettorina=True, unto=None, fiori=None, tasca=True, off=0.026):
@@ -176,7 +176,7 @@ def cappotto(B, slot='maglia', col=None, z0=0.36, off=0.024, bottoni=(0.13, 0.1,
     B.shell(0.74, 1.258, lambda a, z: mul(c, 0.86 if abs(a) < 0.07 else 1), slot, off)
     F = gonna(B, z0, slot, col, largo=0.035, pieghe=0.005, off=off - 0.002)
     B.plate(F, (-0.05, 0.05), (z0 + 0.01, 0.78), mul(c, 0.8), 'busto', slot, 2, 9, 0.006)
-    colletto(B, collo or mul(c, 0.82), None if collo else slot, alto=0.045, off=off + 0.006, aperto=0.2)
+    colletto(B, collo or mul(c, 0.82), None if collo else slot, alto=0.045, off=off + 0.006, aperto=0.2, punte=False)
     for sx in (-1, 1):
         B.plate(B.S, lambda t: tuple(sorted((sx * (0.03 + 0.24 * t), sx * (0.2 + 0.42 * t)))), (1.02, 1.235), mul(collo or c, 0.84), 'busto', None if collo else slot, 4, 6, off + 0.012)
         B.plate(F, (sx * 0.95 - 0.28, sx * 0.95 + 0.28), (0.62, 0.66), mul(c, 0.78), 'busto', slot, 4, 2, 0.012)
@@ -202,9 +202,9 @@ def giubbotto(B, slot='maglia', col=None, z0=0.71, off=0.022, kind='bomber', den
     ring = lambda z, o: [B.S(TAU * j / 40, z, o + 0.003 * (j % 2)) for j in range(40)]
     B.rings([ring(z0 - 0.02, 0.0), ring(z0 - 0.018, off - 0.006), ring(z0 + 0.03, off + 0.004), ring(z0 + 0.034, off - 0.01)], lambda i, j: mul(c, 0.86 if j % 2 else 0.66), 'busto', slot)
     if aperto:
-        B.plate(B.S, lambda t: (-0.22 - 0.25 * t, 0.22 + 0.25 * t), (z0, 1.245), dentro, 'busto', None, 8, 10, off + 0.004)
+        B.plate(B.S, lambda t: (-0.22 - 0.25 * t, 0.22 + 0.25 * t), (z0, 1.245), dentro, 'busto', None, 8, 10, off + 0.012)
         for sx in (-1, 1):
-            B.plate(B.S, lambda t: tuple(sorted((sx * (0.2 + 0.25 * t), sx * (0.27 + 0.25 * t)))), (z0, 1.24), zip_, 'busto', None, 1, 10, off + 0.012)
+            B.plate(B.S, lambda t: tuple(sorted((sx * (0.2 + 0.25 * t), sx * (0.27 + 0.25 * t)))), (z0, 1.24), zip_, 'busto', None, 1, 10, off + 0.019)
     else:
         B.sew(-0.028, 0.028, z0, 1.24, zip_, None, off + 0.01, 1, 12)
         x, y, z = B.S(0, 1.17, off + 0.014)

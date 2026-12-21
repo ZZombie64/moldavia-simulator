@@ -71,7 +71,8 @@ def weights(region, p):
     side = 's' if x < 0 else 'd'
     if region == 'busto':
         # giù dal bacino la stoffa segue le gambe: gonne, falde e cavallo si piegano da soli quando ci si siede
-        k = sstep(HIP + 0.05, HIP - 0.13, z)
+        b = 0.04 * sstep(0.02, -0.08, y)      # dietro un po' prima, o da seduti la gonna penzola sotto la sedia
+        k = sstep(HIP + 0.04 + b, HIP - 0.09 + b, z)
         w = {'busto': 1 - k}
         if k > 0:
             r = sstep(-0.09, 0.09, x)

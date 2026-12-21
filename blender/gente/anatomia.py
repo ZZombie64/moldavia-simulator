@@ -45,8 +45,10 @@ def testa(B):
 def occhi(B):
     s = B.s
     ex, ey, ez = EYE
+    ey += (B.headk - 1) * 0.155      # la testa grossa porta avanti anche gli occhi
+    ex *= B.headk
     iris = s.get('occhi', (0.30, 0.19, 0.1))
-    droop = s.get('palpebre', 12)          # gradi: quanto pende la palpebra a occhi aperti
+    droop = s.get('palpebre', 7)          # gradi: quanto pende la palpebra a occhi aperti
     for sx in (-1, 1):
         B.ell((sx * ex, ey, ez), (0.040, 0.034, 0.038), (0.96, 0.95, 0.91), 'testa', seg=14, n=9)
         # iride, pupilla e luce: dischi un po' bombati sulla palla
@@ -183,10 +185,11 @@ def attacco(front=38, tempie=10, dietro=-38, lato=-8):
 def capelli(B):
     s = B.s
     st = s.get('capelli')
+    hat = s.get('cappello')      # sotto un cappello i capelli stanno schiacciati
     lock = lambda pts, rr, i, seg=7: B.tube(pts, rr, (N, ND, NL)[i % 3], 'testa', 'capelli', seg=seg)
     if st in ('corti', 'riga'):
-        ciocche(B, 0.020, attacco(40, 14), top=1.25 if st == 'corti' else 1.0, sweep=0.5)
-        for i in range(0 if s.get('cappello') else 6):      # il ciuffo pettinato di lato
+        ciocche(B, 0.012 if hat else 0.020, attacco(40, 14), top=0.3 if hat else (1.25 if st == 'corti' else 1.0), sweep=0.5, deep=0.002 if hat else 0.005)
+        for i in range(0 if hat else 6):      # il ciuffo pettinato di lato
             a = rad(-34 + 62 * i / 5)
             lock([B.H(a, rad(62), 0.02), B.H(a + 0.12, rad(46), 0.03), B.H(a + 0.3, rad(38), 0.016)], [0.017, 0.02, 0.008], i)
     elif st == 'rasati':
@@ -225,7 +228,7 @@ def capelli(B):
             if e > lo(a):
                 B.ell(B.H(a, e, 0.036), (0.027,) * 3, (N, ND, NL)[i % 3], 'testa', 'capelli', seg=7, n=5)
     elif st in ('lunghi', 'caschetto'):
-        ciocche(B, 0.021, attacco(44, 18, -44, -30), k=22, deep=0.004)
+        ciocche(B, 0.021, attacco(44, 18, -44, -30), k=22, deep=0.004, top=0.3 if hat else 1.0)
         bob = st == 'caschetto'
         n, m = 22, 5
         for i in range(n):
@@ -244,7 +247,7 @@ def capelli(B):
                 pts.append((px, py, zz))
             lock(pts, [0.012, 0.022, 0.026] + [0.026 - 0.02 * (j / m) ** 3 for j in range(1, m + 1)], i)
     elif st == 'coda':
-        ciocche(B, 0.017, attacco(38, 14, -42, -4), k=28, deep=0.003)
+        ciocche(B, 0.014, attacco(38, 14, -42, -4), k=28, deep=0.003, top=0.3 if hat else 1.0)
         _, y, z = B.H(math.pi, rad(34), 0.02)
         B.tube([(0, y, z), (0, y - 0.03, z + 0.005)], 0.026, s.get('elastico', (0.85, 0.25, 0.35)), 'testa', seg=10)
         lock([(0, y - 0.03, z + 0.005), (0, y - 0.085, z - 0.03), (0, y - 0.09, z - 0.13), (0.01, y - 0.06, z - 0.24)], [0.022, 0.036, 0.034, 0.006], 0, 9)
@@ -308,7 +311,7 @@ def c_fazzoletto(B):
     B.ell((0, 0.132, 1.275), (0.026, 0.02, 0.02), ND, 'testa', 'fazzoletto', seg=10, n=6)
     cols = B.s.get('fiori')
     for i in range(30 if cols else 0):
-        a, t = i * 2.39996, 0.18 + 0.74 * ((i * 0.7549) % 1)
+        a, t = TAU * ((i * 0.7549) % 1), 0.18 + 0.74 * ((i * 0.5698) % 1)
         p = np.array(pt(int(a / TAU * n) % n, t, 0.030))
         d = p - np.array(HC)
         d /= np.linalg.norm(d)
@@ -408,7 +411,8 @@ def occhiali(B):
     g = (0.78, 0.62, 0.28) if gold else (0.14, 0.11, 0.1)
     r = 0.045
     ex, ey, ez = EYE
-    ex *= 1.03
+    ey += (B.headk - 1) * 0.155
+    ex *= 1.03 * B.headk
     y = ey + 0.052
     for sx in (-1, 1):
         ring = [(sx * ex + r * math.cos(t), y - 0.006 * abs(math.cos(t)), ez - 0.003 + r * 0.92 * math.sin(t)) for t in [TAU * i / 16 for i in range(17)]]

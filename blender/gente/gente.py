@@ -184,7 +184,7 @@ def postina(B):
     F = gonna(B, 0.34, largo=0.02, pieghe=0.004)
     calze(B, (0.62, 0.48, 0.4), 0.36)
     scarpe(B, 'scarpe', (0.13, 0.1, 0.09))
-    giacca(B, z0=0.60, camicia=(0.93, 0.92, 0.88), cravatta=(0.7, 0.16, 0.17), bottoni=GOLD, w=0.3, zv=1.04, tasche=False)
+    giacca(B, z0=0.60, camicia=(0.93, 0.92, 0.88), cravatta=(0.7, 0.16, 0.17), bottoni=GOLD, w=0.3, zv=1.04, tasche=False, falda=0.05)
     tracolla(B, LEATHER, 0.034)
     # la borsa sul fianco destro, con le lettere e il giornale che spuntano
     c = (0.285, 0.03, 0.62)
@@ -382,7 +382,7 @@ def madrina(B):
     F = gonna(B, 0.32, largo=0.03)
     calze(B, (0.62, 0.45, 0.4), 0.36)
     scarpe(B, 'tacchi', (0.12, 0.09, 0.1), (0.08, 0.07, 0.07))
-    giacca(B, z0=0.62, camicia=(0.93, 0.9, 0.86), w=0.3, zv=1.03, bottoni=GOLD, tasche=False)
+    giacca(B, z0=0.62, camicia=(0.93, 0.9, 0.86), w=0.3, zv=1.03, bottoni=GOLD, tasche=False, falda=0.055)
     prosop(B)
     for sx in (-1, 1):
         B.ell((sx * 0.178, 0.0, 1.44), (0.012, 0.012, 0.016), GOLD, 'testa', seg=8, n=6)
@@ -407,7 +407,7 @@ def inv_donna(B):
 
 @chi('invitato-vecchio', pancia=0.4, cappello='coppola', capelli='corona', rughe=True, naso=1.3, baffi=(GRIGIO_BAFFI, 'spioventi'), sopracciglia=GRIGIO_BAFFI, sopr=0.012, palpebre=22, sorriso=0.01)
 def inv_vecchio(B):
-    pantaloni(B, largo=0.012)
+    pantaloni(B, fondo=0.27)
     scarpe(B, 'stivali', (0.12, 0.1, 0.09))
     camicia(B, 'camicia', (0.9, 0.88, 0.82), 0.7)
     gilet(B, N, slot='maglia')
@@ -421,7 +421,7 @@ BANDA = dict(cappello='coppola', capelli='corti', naso=1.15, sorriso=0.012)
 
 
 def musicista(B):
-    pantaloni(B, None, largo=0.004)
+    pantaloni(B, None, largo=0.004, fondo=0.27)
     scarpe(B, 'stivali', (0.09, 0.08, 0.08))
     camicia(B, z0=0.70, off=0.006)
     ricamo(B, [RED, (0.1, 0.1, 0.12), RED])
@@ -453,7 +453,7 @@ def m_tromba(B):
     x, y, z = B.fz(0, 1.418)
     BR = (0.86, 0.68, 0.3)
     B.tube([(0, y + 0.004, z), (0, y + 0.03, z - 0.002), (0, y + 0.05, z - 0.004), (0, y + 0.34, z - 0.03)], [0.016, 0.01, 0.008, 0.01], BR, 'testa', seg=10)
-    B.tube([(0, y + 0.33, z - 0.03), (0, y + 0.4, z - 0.036), (0, y + 0.45, z - 0.04), (0, y + 0.475, z - 0.042), (0, y + 0.46, z - 0.041)], [0.011, 0.02, 0.04, 0.066, 0.03], BR, 'testa', seg=16)
+    B.tube([(0, y + 0.33, z - 0.03), (0, y + 0.4, z - 0.036), (0, y + 0.45, z - 0.04), (0, y + 0.475, z - 0.042)], [0.011, 0.02, 0.04, 0.066], BR, 'testa', seg=16)
     B.tube([(0, y + 0.31, z - 0.03), (0, y + 0.34, z - 0.055), (0, y + 0.31, z - 0.08), (0, y + 0.13, z - 0.066), (0, y + 0.1, z - 0.045), (0, y + 0.13, z - 0.012)], 0.0085, BR, 'testa', seg=8)
     for i in range(3):
         B.tube([(0, y + 0.19 + 0.03 * i, z - 0.085), (0, y + 0.19 + 0.03 * i, z + 0.03)], 0.012, mul(BR, 1.1), 'testa', seg=8)
@@ -479,7 +479,7 @@ def m_tamburo(B):
 # ================================================================ Navi e il porto
 @chi('barcaiolo', pancia=0.2, largo=1.05, cappello='lana', capelli='rasati', barba=((0.38, 0.28, 0.2), 'corta'), naso=1.15, palpebre=18, sopracciglia=(0.34, 0.25, 0.17), sopr=0.011, berretto_slot=True)
 def barcaiolo(B):
-    pantaloni(B, largo=0.0)
+    pantaloni(B, largo=0.0, fondo=0.27)
     scarpe(B, 'gomma', (0.12, 0.13, 0.13), (0.3, 0.2, 0.12))
     maglione(B, collo='alto', off=0.016)
     for sx in (-1, 1):       # le bretelle
@@ -489,7 +489,7 @@ def barcaiolo(B):
 
 @chi('pescatore', pancia=0.4, cappello='cerata', capelli='corti', barba=((0.68, 0.66, 0.62), 'piena'), sopracciglia=(0.6, 0.58, 0.55), naso=1.25, rughe=True, palpebre=20)
 def pescatore(B):
-    pantaloni(B, None)
+    pantaloni(B, None, fondo=0.27)
     scarpe(B, 'gomma', (0.2, 0.27, 0.2), (0.12, 0.13, 0.12))
     cappotto(B, z0=0.42, bottoni=(0.15, 0.15, 0.16), off=0.03)
 
@@ -536,7 +536,7 @@ def capitano(B):
 
 @chi('guardia-porto', largo=1.04, cappello='piatto', berretto=(0.16, 0.18, 0.21), fascia=(0.07, 0.07, 0.08), capelli='rasati', naso=1.1, mascella=1.4, cipiglio=0.012, sopr=0.0105, palpebre=20)
 def guardia_porto(B):
-    pantaloni(B, None)
+    pantaloni(B, None, fondo=0.27)
     scarpe(B, 'stivali', (0.08, 0.07, 0.07))
     F = cappotto(B, z0=0.36, bottoni=GOLD, doppio=True, cinta=(0.13, 0.09, 0.06))
     B.tube([(-0.296, 0, 1.045), (-0.302, 0, 1.02), (-0.311, 0, 0.955), (-0.315, 0, 0.945)], [0.05, 0.088, 0.086, 0.05], RED, 'braccio', seg=14)
@@ -551,7 +551,7 @@ def guardia_porto(B):
 
 @chi('guardiano-ponte', pancia=0.5, largo=1.05, cappello='lana', capelli='corti', baffi=((0.5, 0.46, 0.42), 'spioventi'), sopracciglia=(0.45, 0.42, 0.38), naso=1.25, naso_rosso=True, rughe=True, palpebre=24)
 def guardiano(B):
-    pantaloni(B, None, largo=0.016, off=0.008)
+    pantaloni(B, None, off=0.004, fondo=0.27)
     scarpe(B, 'stivali', (0.2, 0.18, 0.17), (0.4, 0.38, 0.35))
     fufaika(B)
 
@@ -591,7 +591,7 @@ for _v, _s in (('baffi', dict(baffi=((0.06, 0.05, 0.05), 'folti'), capelli='riga
 
 @chi('guardia-navi', largo=1.08, cappello='piatto', berretto=(0.12, 0.15, 0.26), stemma=(0.95, 0.5, 0.15), stella=WHITE, capelli='rasati', baffi=((0.06, 0.05, 0.05), 'sottili'), naso=1.1, mascella=1.5, cipiglio=0.012, sopr=0.011, occhi=(0.16, 0.1, 0.06))
 def guardia_navi(B):
-    pantaloni(B, None)
+    pantaloni(B, None, fondo=0.27)
     scarpe(B, 'stivali', (0.07, 0.065, 0.07))
     camicia(B, z0=0.71, off=0.01, bottoni=STEEL)
     spalline(B, (0.08, 0.09, 0.16), (0.95, 0.5, 0.15), off=0.024)
@@ -633,7 +633,7 @@ def venditore(B):
     gambe(B, off=0.01, largo=0.014, riga=(WHITE, (0.1, -0.16)))
     scarpe(B, 'ciabatte', (0.15, 0.15, 0.16), (0.1, 0.1, 0.1))
     felpa(B, off=0.022)
-    B.tube([B.S(a, 1.225 - 0.045 * max(0, math.cos(a)), 0.034) for a in [TAU * i / 24 for i in range(25)]], 0.006, GOLD, 'busto', seg=6, cap=(False, False))
+    B.tube([B.S(a, 1.24 - 0.085 * max(0, math.cos(a)) ** 2, 0.036) for a in [TAU * i / 24 for i in range(25)]], 0.006, GOLD, 'busto', seg=6, cap=(False, False))
     B.tube([(WRX + 0.05 * math.cos(TAU * j / 12), 0.018 + 0.05 * math.sin(TAU * j / 12), WR - 0.02) for j in range(13)], 0.009, GOLD, 'avambraccio', seg=6, cap=(False, False))
     B.ell((WRX + 0.055, 0.018, WR - 0.02), (0.009, 0.022, 0.022), WHITE, 'avambraccio', seg=12, n=5)
 
@@ -641,10 +641,10 @@ def venditore(B):
 @chi('portinaia', pancia=0.95, seno=0.9, largo=1.1, cappello='fazzoletto', capelli='corti', orecchie_coperte=True, occhiali='oro', rughe=True, guance=True, naso=1.15, sopracciglia=(0.68, 0.67, 0.64), palpebre=24, sorriso=-0.002, calzini=(0.6, 0.45, 0.35))
 def portinaia(B):
     F = gonna(B, 0.2, largo=0.05)
-    stampa(B, F, 0.24, 0.6, FIORI, 50)
+    stampa(B, F, 0.24, 0.54, FIORI, 36)
     calze(B, (0.6, 0.45, 0.35), 0.3)
     scarpe(B, 'ciabatte', (0.5, 0.2, 0.2), (0.25, 0.18, 0.15))
-    cardigan(B, z0=0.56, camicetta=(0.55, 0.65, 0.85))
+    cardigan(B, z0=0.56, camicetta=(0.55, 0.65, 0.85), falda=0.06)
     for sx in (-1, 1):       # la catenella degli occhiali
         B.tube([(sx * 0.178, -0.005, 1.54), (sx * 0.2, -0.02, 1.42), (sx * 0.15, 0.01, 1.3)], 0.003, GOLD, 'testa', seg=4)
     x, y, z = B.S(0.62, 0.66, 0.05)      # le chiavi del palazzo
