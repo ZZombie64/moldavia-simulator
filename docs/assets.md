@@ -328,16 +328,19 @@ materasso, cassetta, tappeti).
 | Edicola (aperta, chiusa), Blender                                                    | `edicola`                                              | 🆕 Blender, in città            |
 | Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                    | 🆕 Blender, in città            |
 | Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                             | 🆕 Blender, in città            |
-| Scala crollata: rampa spaccata coi ferri e le macerie, Blender                       | `rampa-crollata`                                       | ✅ palazzo 18                   |
-| Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                    | ✅ palazzo 18                   |
-| Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                    | ✅ palazzo 18                   |
+| Scala crollata: rampa spaccata coi ferri e le macerie, Blender                       | `rampa-crollata`                                       | ✅ palazzi 18, 8, 15            |
+| Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                    | ✅ palazzi 18, 8, 15            |
+| Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                    | ✅ palazzi 18, 8, 15            |
 | Palazzo 19: scala a chiocciola (un piano), Blender                                   | `scala-chiocciola`                                     | 🆕 Blender, nel palazzo 19      |
 | Palazzo 19: vano dell’ascensore con la rete, Blender                                 | `ascensore-vano`                                       | 🆕 Blender, nel palazzo 19      |
 | Palazzo 19: porte del piano a battente, tasto di chiamata, Blender                   | `ascensore-porta`                                      | 🆕 Blender, nel palazzo 19      |
-| Palazzo col ballatoio: ballatoio (vuoto, panni, piante), scala esterna, Blender      | `ballatoio`, `scala-esterna`                           | ✅ palazzo 16                   |
+| Palazzo col ballatoio: ballatoio (vuoto, panni, piante), scala esterna, Blender      | `ballatoio`, `scala-esterna`                           | ✅ palazzi 16, 14, 17           |
 | Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                   | 🆕 non usata (vedi design.md)   |
 | Palazzo 19: cabina sovietica col soffietto e la pulsantiera, Blender                 | `ascensore-cabina`                                     | 🆕 Blender, nel palazzo 19      |
-| Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                  | ✅ palazzo 10 (`building.ts`)   |
+| Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                  | ✅ palazzi 10, 7, 2             |
+| Scala col pozzo: rampe, affaccio, cima, fondo, Blender                               | `scala-pozzo`                                          | ✅ palazzi 9, 1, 5              |
+| Scala passante: rampa, terra, ringhiera, cima, Blender                               | `scala-passante`                                       | ✅ palazzi 4, 3, 6              |
+| Uscita sul retro della passante (aperta, chiusa), Blender                            | `uscita-retro`                                         | ✅ palazzi 4, 3, 6              |
 | Gabbia delle angurie, cisterna del kvas                                              | `gabbia-angurie`, `cisterna-kvas`                      | 🔁 (la cisterna ora è sdraiata) |
 | Altalena, castello con scivolo, sabbiera                                             | `altalena`, `castello-scivolo`, `sabbiera`             | 🔁                              |
 | Tavolo del domino, battitappeti, fili dei panni                                      | `tavolo-domino`, `battitappeti`, `stendipanni`         | 🔁                              |

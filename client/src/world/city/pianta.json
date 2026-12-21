@@ -342,7 +342,8 @@
       "d": 12,
       "piani": 5,
       "lato": "s",
-      "porta": -8.25
+      "porta": -8.25,
+      "scala": "passante"
     },
     {
       "id": "a1",
@@ -353,7 +354,8 @@
       "w": 54,
       "d": 12,
       "piani": 5,
-      "lato": "s"
+      "lato": "s",
+      "scala": "passante"
     },
     {
       "id": "a8",
@@ -378,7 +380,8 @@
       "d": 12,
       "piani": 5,
       "lato": "s",
-      "porta": -7.5
+      "porta": -7.5,
+      "scala": "pozzo"
     },
     {
       "id": "a12",
@@ -414,7 +417,8 @@
       "w": 56,
       "d": 12,
       "piani": 5,
-      "lato": "s"
+      "lato": "s",
+      "scala": "pozzo"
     },
     {
       "id": "c2",
@@ -426,7 +430,8 @@
       "d": 12,
       "piani": 5,
       "lato": "s",
-      "porta": -9.5
+      "porta": -9.5,
+      "scala": "portinaia"
     },
     {
       "id": "c3",
@@ -437,7 +442,8 @@
       "w": 17,
       "d": 12,
       "piani": 9,
-      "lato": "s"
+      "lato": "s",
+      "scala": "crollata"
     },
     {
       "id": "c4",
@@ -448,7 +454,8 @@
       "w": 17,
       "d": 12,
       "piani": 12,
-      "lato": "s"
+      "lato": "s",
+      "scala": "pozzo"
     },
     {
       "id": "c5",
@@ -459,7 +466,8 @@
       "w": 17,
       "d": 12,
       "piani": 9,
-      "lato": "s"
+      "lato": "s",
+      "scala": "portinaia"
     },
     {
       "id": "c6",
@@ -470,7 +478,8 @@
       "w": 50,
       "d": 12,
       "piani": 5,
-      "lato": "s"
+      "lato": "s",
+      "scala": "passante"
     },
     {
       "id": "c7",
@@ -492,7 +501,8 @@
       "w": 54,
       "d": 12,
       "piani": 5,
-      "lato": "s"
+      "lato": "s",
+      "scala": "ballatoio"
     },
     {
       "id": "c9",
@@ -514,7 +524,8 @@
       "w": 17,
       "d": 12,
       "piani": 5,
-      "lato": "s"
+      "lato": "s",
+      "scala": "crollata"
     },
     {
       "id": "c11",
@@ -526,7 +537,8 @@
       "d": 12,
       "piani": 5,
       "lato": "s",
-      "porta": -10
+      "porta": -10,
+      "scala": "ballatoio"
     },
     {
       "id": "c12",

@@ -117,6 +117,7 @@ import { createCarWatch, createCooldown } from '../combat/knock';
 import { puppetLook } from '../characters/puppet';
 import type { Nav } from '../world/nav';
 import { createElevator } from '../world/elevator';
+import { FLOOR_H } from '../world/context';
 import type { PointLight } from '../render/lights';
 import { clayShared } from '../render/clay';
 import { createPlayer } from '../characters/player';
@@ -617,7 +618,18 @@ export function createNight(d: NightDeps) {
       return (same ? 1 : apart ? OTHER_FLOOR : 0.5) * (vil ? villas.tvMask(vil, p) : 1);
     }
     const b = s.apt.bounds;
-    if (p.y < b.min.y - 0.5 || p.y > b.max.y) return 0;
+    // la scala col pozzo rimbomba: dalle scale ti sentono anche dal piano di sopra e da quello di sotto
+    const echo = city.stairwells.some(
+      (w) =>
+        w.shaft &&
+        Math.abs(p.x - w.x) < 1.4 &&
+        p.z > w.z &&
+        p.z < w.z + w.fz &&
+        Math.abs(b.min.x - w.x) < 9,
+    )
+      ? FLOOR_H
+      : 0;
+    if (p.y < b.min.y - 0.5 - echo || p.y > b.max.y + echo) return 0;
     const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x);
     const dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
     return Math.hypot(dx, dz) < 3 ? 0.25 : 0;
@@ -2522,10 +2534,15 @@ export function createNight(d: NightDeps) {
         refreshCarry();
         sfx.heave(feetPos());
         toast(
-          L(
-            'Giù per la corda, piano piano: la roba è in strada.',
-            'Down on the rope, nice and slow: the loot is in the street.',
-          ),
+          rail.shaft
+            ? L(
+                'Giù per la corda, piano piano: la roba è in fondo alla tromba delle scale.',
+                'Down on the rope, nice and slow: the loot is at the bottom of the stairwell.',
+              )
+            : L(
+                'Giù per la corda, piano piano: la roba è in strada.',
+                'Down on the rope, nice and slow: the loot is in the street.',
+              ),
         );
         return;
       }

@@ -6,6 +6,7 @@ import type { Stairwell } from '../world/city/building';
 // giù in strada (dal primo piano niente di male, più su l'atterraggio ti stende: player.takeLanding), e la roba che si
 // trascina si cala direttamente in strada invece di portarla giù per la scala. Le porte nella nicchia si vedono dalla
 // strada da sole: chi guarda (milizia, passanti) ha la sua vista contro i muri.
+// Lo stesso alla ringhiera della scala col pozzo: si salta nella tromba o ci si cala la roba, che arriva in fondo.
 
 /** quanto vicino alla ringhiera, e quanto si deve guardare fuori (coseno) */
 const REACH = 0.8;
@@ -19,12 +20,15 @@ export interface GalleryRail {
   a: THREE.Vector3;
   b: THREE.Vector3;
   out: THREE.Vector3;
+  /** la tromba della scala col pozzo: in fondo c'è il pavimento del palazzo, non la strada */
+  shaft?: boolean;
 }
 
 export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: number) => number) {
-  const rails: GalleryRail[] = wells.flatMap((w) =>
-    (w.gallery?.rails ?? []).map((r) => ({ bi: w.bi, ...r })),
-  );
+  const rails: GalleryRail[] = wells.flatMap((w) => [
+    ...(w.gallery?.rails ?? []).map((r) => ({ bi: w.bi, ...r })),
+    ...(w.shaft?.rails ?? []).map((r) => ({ bi: w.bi, shaft: true, ...r })),
+  ]);
   const seg = new THREE.Line3();
   const near = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -48,6 +52,8 @@ export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: num
     prompt(p: THREE.Vector3, yaw: number, dragging: boolean) {
       const r = atRail(p, yaw);
       if (!r) return '';
+      if (dragging && r.rail.shaft)
+        return L('E · cala la roba nella tromba', 'E · lower the loot down the stairwell');
       return dragging
         ? L('E · cala la roba in strada', 'E · lower the loot to the street')
         : r.rail.floor > 1
@@ -65,8 +71,9 @@ export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: num
       const r = atRail(p, yaw);
       if (!r) return null;
       const out = r.at.clone().addScaledVector(r.rail.out, PAST);
-      const ground = out.clone().setY(heightAt(out.x, out.z));
-      return { jump: out.setY(r.rail.a.y + 0.2), ground, floor: r.rail.floor };
+      const shaft = !!r.rail.shaft;
+      const ground = out.clone().setY(shaft ? 0.05 : heightAt(out.x, out.z));
+      return { jump: out.setY(r.rail.a.y + 0.2), ground, floor: r.rail.floor, shaft };
     },
   };
 }
