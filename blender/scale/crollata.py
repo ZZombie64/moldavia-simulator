@@ -5,8 +5,9 @@
 #   rampa-crollata     origine a terra all'attacco della rampa, al centro della sua larghezza; la rampa sale verso +x
 #                      fino al pianerottolo di mezzo (x = 3, y = 1,4), larga in z da -0,7 a 0,7. Il corrimano sta sul
 #                      lato +z. Sotto, il mucchio di macerie (col_ a gradoni di 25 cm); sopra, i gradini 5–8 appesi.
-#   barricata-rottami  larga quanto il vano (z da -1,4 a 1,4), alta fino al soffitto (2,8), spessa 0,8; davanti +x
-#                      (da dove arriva chi sale). Varianti intera e sfondata (buco di 1 m in mezzo, roba per terra).
+#   barricata-rottami  larga quanto la rampa (z da -0,7 a 0,7: fino al 21 dicembre 2026 quanto il vano, e chiudeva
+#                      anche la rampa che arriva da sotto), alta fino al soffitto (2,8), spessa 0,8; davanti +x (da dove
+#                      arriva chi sale). Varianti intera e sfondata (buco di 1 m in mezzo, roba per terra).
 #   cartello-pericolo  cartone scritto a mano, appeso col fil di ferro: origine sul corrimano, dove pende; la
 #                      scritta guarda +x.
 # Coordinate del gioco: x, y su, z. Si lancia: crollata.run(cartella blender/, [id...]).
@@ -176,9 +177,12 @@ def rampa():
         g.box(RUN * j + 0.05, RUN * (j + 1) - 0.02, top, top + 0.004, -0.5, 0.45, DUST)
     P.make('rampa', r, col)
 
-    # urti: i gradoni del mucchio (25 cm l'uno) e la rampa appesa, liscia
-    for k, (tx, ty, _) in enumerate(tiers):
-        gcol(f'col_macerie{k + 1}', tx, pile_end, 0, ty, -HW, HW, r, col)
+    # urti: il mucchio liscio come una rampa (a gradoni da 25 cm ci si incastrava) e la rampa appesa, liscia
+    p0, p1 = (tiers[0][0] - 0.35, 0.0), (tiers[-1][0] + 0.1, tiers[-1][1])
+    a = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+    rot_collider('col_macerie1', ((p0[0] + p1[0]) / 2 + 0.05 * math.sin(a), p1[1] / 2 - 0.05 * math.cos(a), 0),
+                 (math.hypot(p1[0] - p0[0], p1[1]), 0.1, 2 * HW), a, r, col)
+    gcol('col_macerie2', p1[0] - 0.02, pile_end + 0.1, 0, tiers[-1][1], -HW, HW, r, col)
     span = STEPS * RUN - xs
     rise = STEPS * RISE - RISE * BREAK
     c = ((xs + STEPS * RUN) / 2, (RISE * BREAK + STEPS * RISE) / 2 - 0.05, 0)
@@ -348,15 +352,34 @@ def barricata_one(broken, x_row):
             g.cbox(rnd.uniform(0.3, 1.4), 0.015, rnd.uniform(-0.7, 0.7), 0.08, 0.02, 0.03, (0.62, 0.45, 0.28),
                    rot=(0, rnd.uniform(0, 3), 0))
         tire(g, 1.4, 0.1, 0.5, 0.24, 0.1, (math.pi / 2, 0, 0), rnd)
-    P.make('barricata', r, col)
+    # dalla parte della rampa che arriva da sotto (-z) il fianco è chiuso da assi messe in piedi
+    for i in range(5):
+        x0 = -0.4 + i * 0.16
+        g.box(x0 + 0.005, x0 + 0.155, 0.0, BH - 0.05 - 0.09 * (i * 3 % 4), -HW, -HW + 0.035, WOOD_G if i % 2 else WOOD)
+    for y in (0.5, 1.7):
+        g.box(-0.4, 0.4, y, y + 0.12, -HW - 0.02, -HW + 0.005, WOOD_D)
+    ob = P.make('barricata', r, col)
+    crop(ob, HW + 0.02)
     # urti
     if not broken:
-        gcol('col_barricata', -BD, BD, 0, BH, -BW, BW, r, col)
+        gcol('col_barricata', -BD, BD, 0, BH, -HW, HW, r, col)
     else:
-        gcol('col_lato_s', -BD, BD, 0, BH, -BW, -GAP, r, col)
-        gcol('col_lato_d', -BD, BD, 0, BH, GAP, BW, r, col)
+        gcol('col_lato_s', -BD, BD, 0, BH, -HW, -GAP, r, col)
+        gcol('col_lato_d', -BD, BD, 0, BH, GAP, HW, r, col)
         gcol('col_sopra', -BD, BD, 2.1, BH, -GAP, GAP, r, col)  # sopra il buco restano assi e filo spinato
     return r
+
+
+def crop(ob, half):
+    """tiene solo la parte di mesh fra -half e +half in z (del gioco), coi colori: la barricata larga quanto la rampa"""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for s in (-1, 1):  # in Blender lo z del gioco è -y
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, s * half, 0), plane_no=(0, s, 0), clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
 
 
 def bedspring_vertical(s, h, w, rnd, holes=False):

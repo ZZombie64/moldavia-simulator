@@ -421,8 +421,29 @@ pozzo; le torri la piastra da basket; la scuola il campo grande col muro scritto
 
 ### Tipi di scala [deciso da Phil, 17 dicembre: questi tre; come si gioca e numeri: proposta]
 
-I condomini aperti hanno tutti la stessa scala a due rampe, tranne il 19 con la chiocciola e l'ascensore. Ogni palazzo
-aperto prende un tipo (fisso, dalla pianta), e il tipo cambia come lo si fa:
+**Dal 22 dicembre ogni palazzo ha la sua scala** [deciso da Phil: tutti i palazzi e due tipi in più; quale a chi, come
+si giocano i due nuovi e i numeri: proposta]. Nessuno ha più la scala semplice a due rampe:
+
+| Scala                    | Palazzi    |
+| ------------------------ | ---------- |
+| Portinaia                | 10, 7, 2   |
+| Crollata                 | 18, 8, 15  |
+| Ballatoio                | 16, 14, 17 |
+| Col pozzo (nuova)        | 9, 1, 5    |
+| Passante (nuova)         | 4, 3, 6    |
+| Chiocciola con ascensore | 19         |
+
+Il ballatoio sta sui palazzi bassi con la testata di destra libera. Nel 15, che ha cinque piani, è crollata la rampa
+fra il terzo e il quarto; nell'8 e nel 18 quella fra il quinto e il sesto.
+
+- **La scala col pozzo:** tre rampe attorno a un vuoto largo 90 cm, con la ringhiera di ferro battuto. Alla ringhiera
+  del pianerottolo, E cala la roba trascinata fino in fondo, o si scavalca e si salta (dal secondo piano in su ti stende,
+  come dal ballatoio). In cambio la tromba rimbomba: sulle scale ti sentono anche dal piano di sopra e da quello di sotto.
+- **La scala passante:** il vano attraversa tutto il palazzo. Una rampa sola per piano, lunga e dritta, e accanto il
+  corridoio per tornare al pianerottolo. Al piano terra il corridoio finisce in una porta di ferro sul retro: due uscite
+  per scappare, ma anche due entrate per la milizia. Le notti che il palazzo è chiuso è chiusa anche lei.
+
+I tre tipi di partenza (fissi, dalla pianta) cambiano come si fa il palazzo:
 
 - **La portinaia:** al portone una guardiola a vetri con la portinaia, sveglia per tutta la notte a turni: sonnecchia,
   si sveglia, guarda le scale, rimette su la radio. Se ti vede quando è sveglia chiama la milizia dal telefono della
@@ -458,6 +479,9 @@ deciso dal server, uguale anche per chi arriva dopo; il Forte la può sollevare)
 stava facendo il numero, la milizia non arriva (se l'ha già chiamata, resta chiamata). Il vetro della guardiola ferma i
 colpi (il modello di fred lo fa solido): si colpisce dalla porta di legno, sul fianco verso il portone. Ai piombini
 urla e basta.
+
+**La barricata chiude solo la rampa crollata (22 dicembre):** prima era larga quanto il vano e chiudeva anche la rampa che
+arriva da sotto, quindi il pianerottolo della barricata non si raggiungeva. Ora è larga quanto una rampa.
 
 **La scala crollata nel gioco dal 18 dicembre** (ramo `scala-crollata`) [proposta, i numeri]: al palazzo 18 (`"scala":
 "crollata"` in `pianta.json`, il piano in `COLLAPSED_STAIRS` di `shared/src/items.ts`). È crollata la prima rampa del

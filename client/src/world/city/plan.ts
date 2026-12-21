@@ -63,11 +63,11 @@ export interface Building extends Bldg {
   open?: number;
   /** garage della banda (solo nel palazzo di partenza) */
   base?: BaseSpan;
-  /** il tipo di scala, dalla pianta (docs/design.md, «Tipi di scala»); senza, le due rampe di sempre */
+  /** il tipo di scala, dalla pianta (docs/design.md, «Tipi di scala»); solo il 19 non ce l'ha: chiocciola e ascensore */
   stair?: StairKind;
 }
-/** i tre tipi di scala [deciso da Phil]: uno per palazzo, fisso nella pianta */
-export type StairKind = 'portinaia' | 'crollata' | 'ballatoio';
+/** i tipi di scala [decisi da Phil]: uno per palazzo, fisso nella pianta */
+export type StairKind = 'portinaia' | 'crollata' | 'ballatoio' | 'pozzo' | 'passante';
 
 export const PANEL: RGB[] = [
   [0.74, 0.72, 0.66],
@@ -100,7 +100,7 @@ interface Pianta {
     yaw?: number;
     /** dove sta il portone lungo la facciata, dal centro */
     porta?: number;
-    /** che scala ha (docs/design.md, «Tipi di scala»); senza, le due rampe */
+    /** che scala ha (docs/design.md, «Tipi di scala»); solo il 19 non lo dice */
     scala?: StairKind;
     porte?: number;
   }[];

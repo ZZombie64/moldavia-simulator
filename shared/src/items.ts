@@ -834,10 +834,11 @@ export const apartmentId = (building: number, floor: number, side: number) =>
 
 /**
  * La scala crollata (docs/design.md, «Tipi di scala»): palazzo (numero interno) → piano da cui parte la rampa
- * crollata, chiusa dalla barricata. Il palazzo 18 (c12, nove piani): crolla la rampa fra il quinto e il sesto.
+ * crollata, chiusa dalla barricata. I palazzi 18 e 8 (c12 e c3, nove piani): crolla la rampa fra il quinto e il
+ * sesto; il 15 (c10, cinque piani): quella fra il terzo e il quarto.
  * Il tipo di scala sta nella pianta del client (`"scala": "crollata"`); il piano sta qui perché serve al bottino.
  */
-export const COLLAPSED_STAIRS: Readonly<Record<number, number>> = { 31: 4 };
+export const COLLAPSED_STAIRS: Readonly<Record<number, number>> = { 31: 4, 22: 4, 29: 2 };
 /** l'appartamento sta sopra la rampa crollata: ci si arriva solo sfondando la barricata o dai balconi */
 export const aboveCollapse = (apt: string) => {
   const m = /^a(\d+)-(\d+)-/.exec(apt);

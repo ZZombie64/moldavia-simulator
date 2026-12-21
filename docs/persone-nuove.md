@@ -169,7 +169,7 @@ in `catalog/citta/scalaPortinaia.ts`.
 - `rampa-crollata`: una rampa della scala di oggi (larga 1,4, da un pianerottolo a quello di mezzo) spaccata a metà:
   i gradini di sopra appesi coi ferri dell'armatura che spuntano, quelli di sotto in un mucchio di macerie e polvere.
   Il mucchio si deve poter scavalcare a piedi (`col_` a gradoni bassi, niente salti più alti di 30 cm).
-- `barricata-rottami`: la barricata che chiude la rampa, larga quanto il vano (2,8) e alta fino al soffitto:
+- `barricata-rottami`: la barricata che chiude la rampa, larga quanto la rampa (1,4; fino al 21 dicembre quanto il vano, 2,8) e alta fino al soffitto:
   armadio sdraiato, rete del letto, assi inchiodate, due copertoni, una sedia, il filo spinato in cima. Varianti
   `intera` (`col_` che chiude tutto) e `sfondata` (aperta in mezzo per 1 m, i pezzi per terra, `col_` solo ai lati).
 - `cartello-pericolo`: un cartello scritto a mano «ПРОХОДА НЕТ» / «Nu este trecere» appeso al corrimano.

@@ -27,6 +27,24 @@ const WALL = 0.25;
 const RAMP_ANGLE = Math.atan2(FLOOR_H / 2, 3.0);
 const RAMP_LEN = Math.hypot(FLOOR_H / 2, 3.0);
 
+/**
+ * La scala col pozzo (docs/design.md, «Tipi di scala»): tre rampe attorno a un vuoto largo 2·half, da z back al
+ * bordo del pianerottolo (front). low e high: le quote dei due angoli. Le misure sono quelle dei modelli
+ * (blender/scale/interne.py)
+ */
+export const SHAFT = {
+  half: 0.45,
+  back: 1.0,
+  front: 4.1,
+  low: (8 * FLOOR_H) / 19,
+  high: (11 * FLOOR_H) / 19,
+};
+/**
+ * La scala passante: il vano attraversa tutto il palazzo. A sinistra una rampa dritta per piano (da z front a z back),
+ * a destra il corridoio per tornare al pianerottolo; al piano terra il corridoio arriva all'uscita sul retro
+ */
+export const THROUGH = { front: 3.9, back: -1.5, exit: 0.7, exitHalf: 0.55, exitH: 2.1 };
+
 // Il palazzo 19 (shared/src/elevator.ts) ha invece la chiocciola: una scala rotonda che gira attorno al vano
 // dell'ascensore, un giro per piano. Il vano è un cilindro di raggio SPIRAL_IN col centro a SPIRAL_Z dal fondo; la
 // scala va da lì fino ai muri (SPIRAL_OUT = HALF_W). Davanti, verso il pianerottolo, un pezzo piano largo 2·SPIRAL_PHI
@@ -82,6 +100,8 @@ export function buildStairwellBuilding(
    * la scala esterna li mette building.ts
    */
   gallery = false,
+  /** la scala col pozzo o quella passante (SHAFT, THROUGH) */
+  kind?: 'pozzo' | 'passante',
 ): ApartmentInfo[] {
   const apartments: ApartmentInfo[] = [];
   const H = b.floors * FLOOR_H + 0.4;
@@ -110,13 +130,26 @@ export function buildStairwellBuilding(
     if (isSolid) solid(ctx, ...args);
     else ctx.clay.box(...args);
   };
+  const shaft = kind === 'pozzo';
+  const through = kind === 'passante';
   const L = ex - stairHalfW(spiral);
   const R = ex + stairHalfW(spiral);
 
   // corpo pieno attorno al vano scala
   box(-b.w / 2, L - APT_W, 0, H, -fz, fz, b.color);
   box(R + APT_W, b.w / 2, 0, H, -fz, fz, b.color);
-  box(L, R, 0, H, -fz, 0, b.color);
+  /** da dove comincia il vano, dietro: a metà palazzo; la passante dal muro del retro, col buco dell'uscita */
+  const rear = through ? -fz + WALL : 0;
+  if (through) {
+    const [d0, d1] = [ex + THROUGH.exit - THROUGH.exitHalf, ex + THROUGH.exit + THROUGH.exitHalf];
+    box(L, R, THROUGH.exitH, H, -fz, rear, b.color);
+    box(L, d0, 0, THROUGH.exitH, -fz, rear, b.color);
+    box(d1, R, 0, THROUGH.exitH, -fz, rear, b.color);
+    stampAsset(ctx, 'uscita-retro', X(ex + THROUGH.exit), 0, Z(-fz), Math.PI / 2, {
+      variant: 'aperta',
+    });
+    addLight(ctx, X(ex + THROUGH.exit), 2.2, Z(-fz - 0.4), PALETTE.bulb, 1, 5);
+  } else box(L, R, 0, H, -fz, 0, b.color);
   /** fin dove arriva il vano verso la strada: col ballatoio non c'è il muro davanti */
   const front = gallery ? fz : fz - WALL;
   if (!gallery) {
@@ -131,9 +164,10 @@ export function buildStairwellBuilding(
     box(L, R, 0, H, 0, LANDING_Z, b.color);
   }
   // tetto del vano
-  box(L, R, b.floors * FLOOR_H, H, 0, front, b.color);
+  box(L, R, b.floors * FLOOR_H, H, rear, front, b.color);
   // pavimento d'ingresso
-  box(L, R, 0, 0.03, 0, front, PALETTE.concrete, false);
+  box(L, R, 0, 0.03, rear, front, PALETTE.concrete, false);
+  if (shaft) stampAsset(ctx, 'scala-pozzo', X(ex), 0, Z(0), 0, { variant: 'fondo' });
 
   for (let k = 0; k < b.floors; k++) {
     const y = k * FLOOR_H;
@@ -144,7 +178,7 @@ export function buildStairwellBuilding(
     ] as const) {
       // intorno alla porta dell'appartamento
       for (const [z0, z1] of [
-        [gallery ? LANDING_Z : 0, DOOR_V0],
+        [gallery ? LANDING_Z : rear, DOOR_V0],
         [DOOR_V1, front],
       ] as const) {
         box(x0, x1, y, y + 1.5, z0, z1, PALETTE.wallGreen, false);
@@ -152,12 +186,42 @@ export function buildStairwellBuilding(
       }
       box(x0, x1, y + DOOR_H, y + FLOOR_H, DOOR_V0, DOOR_V1, PALETTE.whitewash, false);
     }
-    const back = gallery ? LANDING_Z : 0;
-    box(L, R, y, y + 1.5, back, back + 0.03, PALETTE.wallGreen, false);
-    box(L, R, y + 1.5, y + FLOOR_H, back, back + 0.03, PALETTE.whitewash, false);
+    const back = gallery ? LANDING_Z : rear;
+    if (through && k === 0) {
+      // attorno all'uscita sul retro
+      const d0 = ex + THROUGH.exit - THROUGH.exitHalf;
+      box(L, d0, y, y + 1.5, back, back + 0.03, PALETTE.wallGreen, false);
+      box(L, d0, y + 1.5, y + THROUGH.exitH, back, back + 0.03, PALETTE.whitewash, false);
+      box(L, R, y + THROUGH.exitH, y + FLOOR_H, back, back + 0.03, PALETTE.whitewash, false);
+    } else {
+      box(L, R, y, y + 1.5, back, back + 0.03, PALETTE.wallGreen, false);
+      box(L, R, y + 1.5, y + FLOOR_H, back, back + 0.03, PALETTE.whitewash, false);
+    }
 
     if (spiral) {
       buildSpiralFloor(k);
+    } else if (shaft) {
+      if (k > 0) box(L, R, y - 0.2, y, SHAFT.front, front, PALETTE.concrete);
+    } else if (through) {
+      if (k > 0) {
+        box(L, R, y - 0.2, y, THROUGH.front, front, PALETTE.concrete);
+        box(ex, R, y - 0.2, y, rear, THROUGH.front, PALETTE.concrete);
+        box(L, ex, y - 0.2, y, rear, THROUGH.back, PALETTE.concrete);
+      }
+      // la finestra in fondo al corridoio, sopra l'uscita
+      if (k > 0)
+        ctx.glow.box(
+          X(ex + THROUGH.exit),
+          y + 1.6,
+          Z(rear + 0.05),
+          0.8,
+          1.1,
+          0.02,
+          [0.07, 0.09, 0.16],
+        );
+      // la lampadina del corridoio
+      stampAsset(ctx, 'lampadina', X(ex + THROUGH.exit), y + 2.55, Z(-3.6), 0, { n: 0 });
+      addLight(ctx, X(ex + THROUGH.exit), y + 2.5, Z(-3.6), PALETTE.bulb, 1.3, 6);
     } else if (k > 0) {
       // pianerottolo del piano (il piano terra è il pavimento)
       box(L, R, y - 0.2, y, LANDING_Z, front, PALETTE.concrete);
@@ -195,7 +259,20 @@ export function buildStairwellBuilding(
     stampAsset(ctx, 'lampadina', X(ex), y + 2.55, Z(5.0), 0, { n: 0 });
     addLight(ctx, X(ex), y + 2.5, Z(5.0), PALETTE.bulb, 1.8, 7);
 
-    if (k === b.floors - 1 || spiral || gallery) continue;
+    const last = k === b.floors - 1;
+    const piece = (id: string, variant: string) =>
+      stampAsset(ctx, id, X(ex), y, Z(0), 0, { variant });
+    if (shaft) {
+      if (k > 0) piece('scala-pozzo', last ? 'cima' : 'affaccio');
+      if (!last) piece('scala-pozzo', 'rampe');
+      continue;
+    }
+    if (through) {
+      if (k > 0) piece('scala-passante', last ? 'cima' : 'ringhiera');
+      if (!last) piece('scala-passante', k === 0 ? 'terra' : 'rampa');
+      continue;
+    }
+    if (last || spiral || gallery) continue;
 
     // pianerottolo intermedio verso il fondo
     box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, PALETTE.concrete);
@@ -267,8 +344,8 @@ export function buildStairwellBuilding(
       [0.42, 0.13, 0.1],
       [-RAMP_ANGLE, 0, 0],
     );
-    // il muretto fra le rampe; dove la rampa è crollata non c'è più, e dal buco della barricata si sale di lato
-    if (!broken) ctx.phys.box(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
+    // il muretto fra le rampe: anche accanto alla crollata, sennò la barricata si aggirava dall'altra rampa
+    ctx.phys.box(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
   }
   return apartments;
 

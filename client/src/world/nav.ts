@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { FLOOR_H } from './context';
-import { BARRICADE_SHIFT } from './city/building';
 import type { City } from './city/city';
 import { VILLA } from './apartments/villa';
 import { DITCH } from './city/plan';
 import type { RoadNet } from './city/roads';
 import { GROUND, LAND, naviRoads } from './navi/layout';
-import { SPIRAL_HALF_W, SPIRAL_IN, SPIRAL_Z, spiralRise } from './city/stairwell';
+import { SHAFT, SPIRAL_HALF_W, SPIRAL_IN, SPIRAL_Z, THROUGH, spiralRise } from './city/stairwell';
 import type { Physics } from './physics';
 
 // Grafo di navigazione per gli agenti della milizia: fuori si va dritti, dentro i palazzi
@@ -19,6 +18,8 @@ interface Node {
   outdoor: boolean;
   /** il piede della rampa crollata del palazzo con questo numero: si passa solo a barricata sfondata */
   gate?: number;
+  /** dentro la porta sul retro di questo palazzo: da un'uscita all'altra si passa solo le notti che è aperto */
+  passage?: number;
 }
 
 export function createNav(city: City, phys: Physics) {
@@ -40,6 +41,8 @@ export function createNav(city: City, phys: Physics) {
     const door = add(s.x, 0, Z(s.fz - 0.6));
     link(out, door);
     let prevTop = -1;
+    /** la scala passante: il corridoio del piano, dal pianerottolo al fondo */
+    let hall: [number, number] | null = null;
     for (let k = 0; k < s.floors; k++) {
       const y = k * FLOOR_H;
       const land = add(s.x, y, Z(5.0));
@@ -65,6 +68,21 @@ export function createNav(city: City, phys: Physics) {
           }
           prevTop = prev;
         }
+      } else if (s.back) {
+        // il corridoio accanto alla rampa; al piano terra porta all'uscita sul retro
+        const near = add(s.x + THROUGH.exit, y, Z(THROUGH.front + 0.3));
+        const far = add(s.x + THROUGH.exit, y, Z(THROUGH.back - 0.8));
+        link(land, near);
+        link(near, far);
+        if (prevTop >= 0) link(prevTop, far);
+        hall = [near, far];
+        if (k === 0) {
+          const inside = add(s.back.x, 0, s.back.z + 0.8);
+          nodes[inside]!.passage = s.bi;
+          const outside = add(s.back.x, 0, s.back.z - 1.8, true);
+          link(far, inside);
+          link(inside, outside);
+        }
       } else if (prevTop >= 0) link(prevTop, land);
       for (const apt of city.apartments) {
         const d = apt.doorCenter;
@@ -89,10 +107,30 @@ export function createNav(city: City, phys: Physics) {
         if (apt.loop) link(prev, first);
       }
       if (k === s.floors - 1 || s.spiral || s.gallery) continue;
+      if (s.shaft) {
+        // tre rampe attorno al pozzo
+        const m = (1.4 + SHAFT.half) / 2;
+        const foot = add(s.x - m, y, Z(SHAFT.front + 0.1));
+        const c1 = add(s.x - m, y + SHAFT.low, Z(SHAFT.back / 2 + 0.05));
+        const c2 = add(s.x + m, y + SHAFT.high, Z(SHAFT.back / 2 + 0.05));
+        prevTop = add(s.x + m, y + FLOOR_H, Z(SHAFT.front + 0.1));
+        link(land, foot);
+        link(foot, c1);
+        link(c1, c2);
+        link(c2, prevTop);
+        continue;
+      }
+      if (hall) {
+        const foot = add(s.x - THROUGH.exit, y, Z(THROUGH.front + 0.2));
+        prevTop = add(s.x - THROUGH.exit, y + FLOOR_H, Z(THROUGH.back - 0.4));
+        link(land, foot);
+        link(foot, prevTop);
+        continue;
+      }
       // la scala crollata: si passa dal buco in mezzo alla barricata, e finché è in piedi la milizia non sale
       // (docs/design.md, «Tipi di scala»)
       const gate = s.collapse?.floor === k;
-      const a = add(s.x - (gate ? BARRICADE_SHIFT : 0.7), y, Z(4.0));
+      const a = add(s.x - 0.7, y, Z(4.0));
       if (gate) nodes[a]!.gate = s.bi;
       const hA = add(s.x - 0.7, y + FLOOR_H / 2, Z(0.6));
       const hB = add(s.x + 0.7, y + FLOOR_H / 2, Z(0.6));
@@ -564,6 +602,8 @@ export function createNav(city: City, phys: Physics) {
           for (const v of n.edges) {
             const g = nodes[v]!.gate;
             if (g !== undefined && !openGates.has(g)) continue;
+            const pass = nodes[v]!.passage;
+            if (pass !== undefined && !city.isOpen(pass)) continue;
             relax(v, n.p.distanceTo(nodes[v]!.p));
           }
           if (n.outdoor)
@@ -581,8 +621,13 @@ export function createNav(city: City, phys: Physics) {
       let prevP = from;
       let prevOut = fo;
       for (const q of seq) {
-        if (prevOut && q.out) out.push(...gridPath(prevP, q.p));
-        else out.push(q.p);
+        if (prevOut && q.out) {
+          out.push(...gridPath(prevP, q.p));
+          // un passaggio (il portone, l'attacco della scala esterna) in una cella chiusa: la griglia si ferma
+          // accanto, ma lì ci si deve passare davvero
+          const last = out[out.length - 1];
+          if (q !== seq[seq.length - 1] && last && last.distanceTo(q.p) > 0.3) out.push(q.p);
+        } else out.push(q.p);
         prevP = q.p;
         prevOut = q.out;
       }

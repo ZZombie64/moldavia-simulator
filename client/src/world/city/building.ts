@@ -14,11 +14,11 @@ import { balconyOf } from '../apartments/apartmentPlans';
 import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
 import { buildingNumber, entrances, faces, type Building } from './plan';
 import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
-import { buildStairwellBuilding, stairHalfW } from './stairwell';
+import { SHAFT, THROUGH, buildStairwellBuilding, stairHalfW } from './stairwell';
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
 
-/** di quanto la barricata della scala crollata è spostata verso il muro (verso −x) */
-export const BARRICADE_SHIFT = 0.4;
+/** il centro della barricata della scala crollata, dal centro del vano (verso −x): in mezzo alla rampa crollata */
+export const BARRICADE_X = 0.7;
 
 // Un palazzo visto da fuori (facciata, balconi, portoni, tetto); quelli aperti hanno la scala vera.
 
@@ -36,7 +36,7 @@ export interface Stairwell {
   porter?: { seat: THREE.Vector3; yaw: number; phone: THREE.Vector3; eye: THREE.Vector3 };
   /**
    * la scala crollata: il piano da cui parte la rampa crollata (COLLAPSED_STAIRS), dove sta la barricata (al piede
-   * del mucchio, larga quanto il vano, al centro della base; guarda il pianerottolo)
+   * del mucchio, larga quanto la rampa, al centro della base; guarda il pianerottolo)
    */
   collapse?: { floor: number; barricade: THREE.Vector3 };
   /**
@@ -51,6 +51,10 @@ export interface Stairwell {
     zBack: number;
     zFront: number;
   };
+  /** la scala col pozzo: le ringhiere dei pianerottoli sul vuoto, da cui si cala la roba in fondo */
+  shaft?: { rails: { floor: number; a: THREE.Vector3; b: THREE.Vector3; out: THREE.Vector3 }[] };
+  /** la scala passante: la porta sul retro (sul filo del muro; fuori è −z) */
+  back?: { x: number; z: number };
 }
 
 /** il ballatoio (catalog/citta/scalaBallatoio.ts): profondo, lungo un pezzo; la scala esterna: larga, lunga un piano */
@@ -180,6 +184,12 @@ export function openBalconies(b: Building, bi: number): { id: string; fl: number
   ).flat();
 }
 
+/** la porta sul retro della scala passante (world/city/stairwell.ts, THROUGH), o null */
+export function backDoor(b: Building): { x: number; z: number } | null {
+  if (b.open === undefined || b.stair !== 'passante') return null;
+  return { x: b.x + entrances(b.w)[b.open]! + THROUGH.exit, z: b.z - b.d / 2 };
+}
+
 /** Disegno della facciata, piatto sul muro: giunti, fasce di colore o marcapiani. `gap`: la colonna della scala. */
 function trim(
   ctx: BuildContext,
@@ -278,7 +288,10 @@ export function buildBuilding(
     const spiral = b.id === ELEVATOR_BUILDING;
     const collapse = b.stair === 'crollata' ? COLLAPSED_STAIRS[bi] : undefined;
     const gallery = b.stair === 'ballatoio';
-    apts.push(...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral, collapse, gallery));
+    const kind = b.stair === 'pozzo' || b.stair === 'passante' ? b.stair : undefined;
+    apts.push(
+      ...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral, collapse, gallery, kind),
+    );
     const well: Stairwell = {
       bi,
       x: b.x + doors[b.open]!,
@@ -311,19 +324,32 @@ export function buildBuilding(
       const y = collapse * FLOOR_H;
       well.collapse = {
         floor: collapse,
-        // davanti arriva a 4,5: non tocca le porte delle case (da 4,55). Spostata di 40 cm verso il muro della
-        // rampa crollata (ci entra dentro): il buco viene sopra le macerie, non sotto l'altra rampa che ti batte in
-        // testa; i 40 cm che restano dall'altra parte li chiude un urto (game/barricades.ts)
-        barricade: new THREE.Vector3(well.x - BARRICADE_SHIFT, y, b.z + 4.1),
+        // davanti arriva a 4,5: non tocca le porte delle case (da 4,55). Larga quanto la rampa crollata, non quanto
+        // il vano: accanto arriva la rampa di sotto, che deve restare libera
+        barricade: new THREE.Vector3(well.x - BARRICADE_X, y, b.z + 4.1),
       };
     }
     if (gallery) well.gallery = buildGallery(ctx, b);
+    if (kind === 'pozzo') {
+      const at = (dx: number, k: number) =>
+        new THREE.Vector3(well.x + dx, k * FLOOR_H, b.z + SHAFT.front);
+      well.shaft = {
+        rails: Array.from({ length: b.floors - 1 }, (_, i) => ({
+          floor: i + 1,
+          a: at(-SHAFT.half + 0.25, i + 1),
+          b: at(SHAFT.half - 0.25, i + 1),
+          out: new THREE.Vector3(0, 0, -1),
+        })),
+      };
+    }
+    well.back = backDoor(b) ?? undefined;
     wells.push(well);
   } else if (b.base) buildBaseBuilding(inner, b);
   // il garage aperto del vicino, al piano terra (world/garage/open.ts)
   else if (b.id === OPEN_GARAGE.building) buildOpenGarage(inner, b);
   else solid(ctx, b.x, H / 2, b.z, b.w, H, b.d, b.color);
 
+  const rear = backDoor(b);
   const real = openBalconies(b, bi);
   // tetto: bordo, casotti degli ascensori, antenne
   ctx.clay.box(b.x, H + 0.15, b.z, b.w + 0.2, 0.3, b.d + 0.2, [
@@ -415,6 +441,8 @@ export function buildBuilding(
         if (isEntrance && fl === 0 && doors.some((d) => Math.abs(d - t) < 2)) continue;
         if (isEntrance && fl === 0 && b.base && t > b.base.x0 && t < b.base.x1) continue;
         if (isEntrance && fl === 0 && inOpenGarage(b, t, 0.7)) continue;
+        // la porta sul retro della scala passante, coi bidoni accanto
+        if (rear && f.side === 'n' && fl === 0 && Math.abs(b.x + t - rear.x) < 2.9) continue;
         const [px, pz] = along(t);
         const ox = f.nx * 0.05,
           oz = f.nz * 0.05;
@@ -463,7 +491,8 @@ export function buildBuilding(
           hasBalcony(b, c, rnd()) &&
           !(fl === 1 && signs.some((q) => Math.abs(q - t) < 2.6))
         )
-          if (flag || near < 2.8)
+          // col ballatoio i balconi finti ci starebbero in mezzo
+          if (flag || near < 2.8 || (isEntrance && b.stair === 'ballatoio'))
             buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
           else stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
       }

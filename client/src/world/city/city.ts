@@ -14,7 +14,7 @@ import { buildMarket } from './market';
 import { buildStreetFurniture } from './arredo';
 import { buildClothesShop } from './clothesShop';
 import { CLOTHES_ID, MARKET_ID } from '@game/shared';
-import { buildBuilding, openBalconies, type Stairwell } from './building';
+import { backDoor, buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, movedContext, type BuildContext } from '../context';
 import { buildYards } from './courtyards';
 import type { Physics } from '../physics';
@@ -153,7 +153,7 @@ export function buildCity(seed: number, phys: Physics): City {
   });
   const wings = new Map<
     number,
-    { inside: BuildContext; shut: BuildContext; door: ReturnType<Physics['box']> }
+    { inside: BuildContext; shut: BuildContext; doors: ReturnType<Physics['box']>[] }
   >();
   let marketPoint: THREE.Vector3 | null = null;
   // lo Sputnik aperto (di giorno) e chiuso (di notte): setMarketOpen sceglie quale si vede
@@ -205,7 +205,14 @@ export function buildCity(seed: number, phys: Physics): City {
         ...balconyLook(q.id),
         variant: 'chiuso',
       });
-    wings.set(b.bi, { inside, shut, door: phys.box(ex, 1.15, front - 0.1, 0.65, 1.15, 0.14) });
+    const shutDoors = [phys.box(ex, 1.15, front - 0.1, 0.65, 1.15, 0.14)];
+    // la scala passante ha anche la porta sul retro
+    const back = backDoor(b);
+    if (back) {
+      stampAsset(shut, 'uscita-retro', back.x, 0, back.z, Math.PI / 2, { variant: 'chiusa' });
+      shutDoors.push(phys.box(back.x, 1.1, back.z + 0.12, 0.6, 1.1, 0.12));
+    }
+    wings.set(b.bi, { inside, shut, doors: shutDoors });
     ctx.lights.push(...inside.lights);
   });
   buildGarage(inner);
@@ -235,6 +242,11 @@ export function buildCity(seed: number, phys: Physics): City {
       return { x: b.x + x!, z: b.z + z!, nx: nx!, nz: nz!, half: b.small ? f.len / 2 : 2.5 };
     });
   });
+  // la porta sul retro delle scale passanti: libera anche lei
+  for (const b of buildings) {
+    const back = backDoor(b);
+    if (back) doorways.push({ ...back, nx: 0, nz: -1, half: 2.5 });
+  }
   // il garage aperto del vicino: davanti al suo portone niente siepi (world/garage/open.ts)
   const og = buildings.find((b) => b.id === OPEN_GARAGE.building);
   if (og) {
@@ -347,7 +359,7 @@ export function buildCity(seed: number, phys: Physics): City {
       planBuildings.find((p) => p.bi === bi)!.open = on;
       w.open.visible = on;
       w.closed.visible = !on;
-      w.door.setEnabled(!on);
+      for (const d of w.doors) d.setEnabled(!on);
       if (!on) w.inside.lights.forEach((l) => darkLights.add(l));
     }
     return true;
