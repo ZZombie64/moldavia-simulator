@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { L, OUTFIT, hashSeed, mulberry32, type Outfit } from '@game/shared';
-import { assetMesh } from '../assets';
+import { assetMesh, type AssetOpts } from '../assets';
+import { raiseArm, sitDrop, sitLegs } from '../assets/gente';
 import { BAND_BAR, sfx } from '../audio/sfx';
 import { createWobble } from '../characters/wobble';
 import type { RGB } from '../render/clay';
@@ -87,6 +88,8 @@ export function dressedForWedding(o: Outfit) {
   return (jacket || o.jacket === 1 || o.jacket === 2) && o.shoes !== 0;
 }
 
+/** l'anca di chi siede sulla panca della tavolata (m da terra) */
+const BENCH_HIP = 0.46;
 type Role = 'tavola' | 'sposi' | 'famiglia' | 'padrino' | 'madrina' | 'banda' | 'nonna';
 
 interface Guest {
@@ -198,9 +201,9 @@ export function createParty(o: {
 
   // ---- la gente
   const guests: Guest[] = [];
-  const person = (id: string, opts: object, role: Role, man: boolean, old = false) => {
+  const person = (id: string, opts: AssetOpts, role: Role, man: boolean, old = false) => {
     const m = add(id, new THREE.Vector3(), 0, opts);
-    const variant = (opts as { variant?: string }).variant;
+    const { variant, colors } = opts;
     const g: Guest = {
       g: m.group,
       tags: m.tags,
@@ -216,20 +219,8 @@ export function createParty(o: {
       seated: false,
       phase: rnd() * 10,
       i: guests.length,
-      // il ragdoll è una persona del quartiere che gli somiglia (i modelli della festa non sono a pezzi)
-      look: {
-        person:
-          variant === 'nonna' || variant === 'nonno'
-            ? variant
-            : old
-              ? man
-                ? 'nonno'
-                : 'nonna'
-              : man
-                ? 'uomo'
-                : 'donna',
-        rnd: mulberry32(hashSeed(o.seed, `${v.apt}/invitato${guests.length}`)),
-      },
+      // a terra è lo stesso modello, coi suoi colori
+      look: { id, person: variant ?? '', colors },
       down: null,
       extra: null,
       spot: null,
@@ -402,28 +393,17 @@ export function createParty(o: {
     return d < 0.1;
   };
   const pose = (g: Guest, seated: boolean) => {
-    const legL = g.tags['gamba-s'],
-      legR = g.tags['gamba-d'];
-    if (seated) {
-      // seduti sulla panca: le gambe in avanti, il corpo giù fino al sedile
-      if (legL) legL.rotation.x = Math.PI / 2;
-      if (legR) legR.rotation.x = Math.PI / 2;
-      g.g.position.copy(g.pos).setY(g.pos.y - 0.16);
-    } else {
-      if (g.seated) {
-        if (legL) legL.rotation.x = 0;
-        if (legR) legR.rotation.x = 0;
-      }
-      g.g.position.copy(g.pos);
-    }
+    // seduti sulla panca: le gambe in avanti, il corpo giù fino al sedile
+    if (seated || g.seated) sitLegs(g.tags, BENCH_HIP, seated);
+    g.g.position.copy(g.pos);
+    if (seated) g.g.position.y += sitDrop(BENCH_HIP);
     g.seated = seated;
     g.g.rotation.y = g.yaw;
   };
+  /** quanto si alzano le braccia (0 giù, 1,5 in avanti, 2,9 in alto) e quanto si aprono */
   const arms = (g: Guest, l: number, r: number, side = 0) => {
-    const a = g.tags['braccio-s'],
-      b = g.tags['braccio-d'];
-    if (a) a.rotation.set(l, 0, -side);
-    if (b) b.rotation.set(r, 0, side);
+    raiseArm(g.tags, 's', l, side);
+    raiseArm(g.tags, 'd', r, side);
   };
   /** chi mi vede adesso (nel cono, abbastanza vicino, niente in mezzo) */
   const sees = (g: Guest, feet: THREE.Vector3) => {
@@ -591,8 +571,8 @@ export function createParty(o: {
             const back = s >= tripLen;
             g.yaw = yawTo(back ? c : a, back ? a : c);
             g.wobble.update(dt, g.pos, g.yaw, prev.distanceTo(g.pos) / Math.max(dt, 1e-3));
-            arms(g, -1.1, -1.1);
-          } else arms(g, -2.6, -2.6, 0.3);
+            arms(g, 1.1, 1.1);
+          } else arms(g, 2.6, 2.6, 0.3);
           pose(g, false);
           continue;
         }
@@ -613,7 +593,7 @@ export function createParty(o: {
             walkTo(g, target, CHASE_SPEED, dt);
             g.pos.y = o.heightAt(g.pos.x, g.pos.z);
             g.wobble.update(dt, g.pos, g.yaw, prev.distanceTo(g.pos) / Math.max(dt, 1e-3));
-            arms(g, -1.4 - Math.sin(t * 9 + g.phase) * 0.6, -1.4 + Math.sin(t * 9 + g.phase) * 0.6);
+            arms(g, 1.4 + Math.sin(t * 9 + g.phase) * 0.6, 1.4 - Math.sin(t * 9 + g.phase) * 0.6);
             if (
               !me.gone &&
               g.pos.distanceTo(me.feet) < HIT_RANGE &&
@@ -634,12 +614,12 @@ export function createParty(o: {
               step(g, away, g.old ? 1.4 : 2.8);
               g.pos.y = o.heightAt(g.pos.x, g.pos.z);
             } else g.yaw = yawTo(g.pos, target);
-            arms(g, -2.6, -2.6 + Math.sin(t * 7 + g.phase) * 0.3, 0.4);
+            arms(g, 2.6, 2.6 - Math.sin(t * 7 + g.phase) * 0.3, 0.4);
           } else {
             if (g.seated || step(g, g.stand, WALK)) {
               if (target) g.yaw = yawTo(g.pos, target);
             }
-            arms(g, -2.4, -2.4 + Math.sin(t * 6 + g.phase) * 0.3, 0.2);
+            arms(g, 2.4, 2.4 - Math.sin(t * 6 + g.phase) * 0.3, 0.2);
           }
           pose(g, false);
           continue;
@@ -651,15 +631,15 @@ export function createParty(o: {
           g.g.position.copy(g.pos).setY(g.pos.y + Math.abs(k) * 0.03);
           g.g.rotation.y = g.yaw + k * 0.08;
           const kind = guests.filter((x) => x.role === 'banda').indexOf(g);
-          if (kind === 0) arms(g, -1.0, -1.0, 0.25 + Math.sin(beat * 0.25) * 0.35);
+          if (kind === 0) arms(g, 1.0, 1.0, 0.25 + Math.sin(beat * 0.25) * 0.35);
           else if (kind === 1) {
-            arms(g, -1.75 + k * 0.05, -1.7 - k * 0.05, -0.15);
+            arms(g, 1.75 - k * 0.05, 1.7 + k * 0.05, -0.15);
             g.g.rotation.x = -0.12 + Math.sin(beat * 0.5) * 0.06;
           } else
             arms(
               g,
-              -0.7 - Math.max(0, Math.sin(beat * 2)) * 0.7,
-              -0.7 - Math.max(0, -Math.sin(beat * 2)) * 0.7,
+              0.7 + Math.max(0, Math.sin(beat * 2)) * 0.7,
+              0.7 + Math.max(0, -Math.sin(beat * 2)) * 0.7,
             );
           continue;
         }
@@ -673,7 +653,7 @@ export function createParty(o: {
           step(g, to, g.pos.distanceTo(to) > 0.4 ? WALK * 1.4 : SPIN * PARTY.dance.r * 2.4);
           g.yaw = yawTo(g.pos, center) + Math.PI / 2;
           const up = squeeze(s);
-          arms(g, -2.6 * up, -2.6 * up, 1.1 * (1 - up) + Math.sin(t * 8 + g.phase) * 0.1);
+          arms(g, 2.6 * up, 2.6 * up, 1.1 * (1 - up) + Math.sin(t * 8 + g.phase) * 0.1);
           pose(g, false);
           g.g.position.y += Math.abs(Math.sin(s * Math.PI * 2.5 + g.slot)) * 0.06;
           continue;
@@ -687,7 +667,7 @@ export function createParty(o: {
           to.y = o.heightAt(to.x, to.z);
           step(g, to, 0.5);
           g.yaw += Math.sin(t * 1.7 + g.phase) * 0.4;
-          arms(g, -0.3 + Math.sin(t * 1.1) * 0.3, -1.9, 0.3);
+          arms(g, 0.3 - Math.sin(t * 1.1) * 0.3, 1.9, 0.3);
           pose(g, false);
           g.g.rotation.z = Math.sin(t * 1.3 + g.phase) * 0.22;
           continue;
@@ -703,8 +683,8 @@ export function createParty(o: {
           const talk = Math.floor((t + g.phase) / 4) % 2 === (g.man ? 0 : 1);
           arms(
             g,
-            talk ? -0.9 + Math.sin(t * 5 + g.phase) * 0.4 : -0.2,
-            talk ? -0.5 + Math.sin(t * 4) * 0.2 : -1.6,
+            talk ? 0.9 - Math.sin(t * 5 + g.phase) * 0.4 : 0.2,
+            talk ? 0.5 - Math.sin(t * 4) * 0.2 : 1.6,
             talk ? 0.3 : 0,
           );
           pose(g, false);
@@ -714,14 +694,14 @@ export function createParty(o: {
           // il brindisi: in piedi accanto alla panca, il bicchiere alto, tutti a guardare chi parla
           if (step(g, g.stand, WALK)) g.yaw = yawTo(g.pos, toastSpot);
           const sip = Math.max(0, Math.sin((t - TOAST_AT) * 0.9 + g.phase)) > 0.9;
-          arms(g, -0.3, sip ? -2.3 : -2.7);
+          arms(g, 0.3, sip ? 2.3 : 2.7);
           pose(g, false);
           continue;
         }
         if (toasting && g === speaker) {
           // il padre della sposa va in mezzo e parla col bicchiere in alto
           if (step(g, toastSpot, WALK)) g.yaw = yawTo(g.pos, at(10.1, 3.0));
-          arms(g, -0.8 + Math.sin(t * 3) * 0.5, -2.8, 0.2);
+          arms(g, 0.8 - Math.sin(t * 3) * 0.5, 2.8, 0.2);
           pose(g, false);
           continue;
         }
@@ -732,7 +712,7 @@ export function createParty(o: {
             if (step(g, smokeSpot, WALK)) {
               g.yaw = yawTo(g.pos, at(PARTY.tent.x, PARTY.tent.z));
               const puff = s % 4 < 1.2;
-              arms(g, -0.2, puff ? -2.2 : -0.9, puff ? 0.1 : 0.35);
+              arms(g, 0.2, puff ? 2.2 : 0.9, puff ? 0.1 : 0.35);
             } else arms(g, 0, 0);
             pose(g, false);
             continue;
@@ -752,7 +732,7 @@ export function createParty(o: {
           if (duty) {
             const away = Math.floor((t + g.phase) / GUARD_LOOK) % 2 === 1;
             if (away) g.yaw = yawTo(g.pos, center);
-            arms(g, -0.5, -0.6);
+            arms(g, 0.5, 0.6);
             pose(g, true);
             continue;
           }
@@ -760,7 +740,7 @@ export function createParty(o: {
           if (dance) {
             g.yaw = yawTo(g.pos, center);
             const clap = Math.abs(Math.sin((t / BAND_BAR) * Math.PI * 4 + g.phase));
-            arms(g, -1.3, -1.3, 0.5 - clap * 0.45);
+            arms(g, 1.3, 1.3, 0.5 - clap * 0.45);
             pose(g, true);
             continue;
           }
@@ -769,15 +749,15 @@ export function createParty(o: {
           const side = g.i % 2 ? 1 : -1;
           if (act === 0) {
             const bite = Math.max(0, Math.sin(t * 2.6 + g.phase)) ** 2;
-            arms(g, -0.7, -0.6 - bite * 1.5);
+            arms(g, 0.7, 0.6 + bite * 1.5);
           } else if (act === 1) {
             g.yaw += side * 0.7;
-            arms(g, -0.5, -0.9 + Math.sin(t * 4.5 + g.phase) * 0.45, 0.25);
+            arms(g, 0.5, 0.9 - Math.sin(t * 4.5 + g.phase) * 0.45, 0.25);
           } else if (act === 2) {
-            arms(g, -0.5, -2.1 + Math.sin(t * 0.8 + g.phase) * 0.15);
+            arms(g, 0.5, 2.1 - Math.sin(t * 0.8 + g.phase) * 0.15);
           } else {
             g.yaw += Math.sin(t * 0.4 + g.phase) * 0.35;
-            arms(g, -0.45, -0.45);
+            arms(g, 0.45, 0.45);
             g.g.rotation.z = Math.sin((t / BAND_BAR) * Math.PI * 2 + g.phase) * 0.05;
           }
           pose(g, true);

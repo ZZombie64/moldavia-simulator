@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RGB } from '../render/clay';
+import { boneIndex } from './gente';
 import type { Anchor, Layer, Part, V3 } from './kit';
 
 // I modelli fatti in Blender, letti come pezzi della libreria: dopo averli caricati (assets/blender.ts) si
@@ -85,6 +86,23 @@ function unitGeometry(mesh: THREE.Mesh) {
   return { geo: g, pos: mid.toArray() as V3, size: size.toArray() as V3 };
 }
 
+/** ossa e pesi di una persona (blender/gente): il numero dell'osso è il suo posto in gente.ts */
+function skinOf(mesh: THREE.SkinnedMesh) {
+  const { skinIndex, skinWeight } = mesh.geometry.attributes as Record<
+    string,
+    THREE.BufferAttribute
+  >;
+  const to = mesh.skeleton.bones.map((b) => boneIndex(String(b.userData.name ?? b.name)));
+  const n = skinIndex!.count * 4;
+  const joints = new Uint8Array(n),
+    weights = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    joints[i] = to[skinIndex!.getComponent(i >> 2, i % 4)] ?? 0;
+    weights[i] = skinWeight!.getComponent(i >> 2, i % 4);
+  }
+  return { joints, weights };
+}
+
 /** Legge un file già aperto: `file` è il nome senza cartella né estensione («steccato-storto»). */
 export function addModel(file: string, scene: THREE.Object3D) {
   const model: Model = { parts: [], anchors: [] };
@@ -117,6 +135,7 @@ export function addModel(file: string, scene: THREE.Object3D) {
           layer: own.layer,
           solid: false,
           tag: own.tag,
+          skin: o instanceof THREE.SkinnedMesh ? skinOf(o) : undefined,
         };
         if (own.slot) {
           part.slot = own.slot;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clayMaterial, type RGB } from '../render/clay';
-import { LIMP_PIVOTS } from './catalog/persone/persone';
+import { LIMP_PIVOTS } from './gente';
 import { assetMesh } from './index';
 import url from '../../../blender/pupazzo/pupazzo-base.glb?url';
 

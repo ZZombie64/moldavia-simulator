@@ -34,6 +34,7 @@ import { CITTA_NAVI } from './catalog/navi/citta';
 import { UFFICIO } from './catalog/navi/ufficio';
 import { PERSONE } from './catalog/persone/persone';
 import { VEICOLI } from './catalog/veicoli/veicoli';
+import { posedParts, skinnedMesh } from './gente';
 import { Kit, type AssetDef, type Layer, type Part, type Shape } from './kit';
 
 // La libreria: ogni modello visibile sta qui (vedi docs/assets.md), mai costruito a mano altrove.
@@ -224,8 +225,17 @@ export function stampAsset(
   const [sx, sy, sz] = o.stretch ?? [1, 1, 1];
   rq.setFromAxisAngle(up, yaw);
   root.compose(pv.set(x, y, z), rq, ps.set(s * sx, s * sy, s * sz));
+  // la gente cotta nella città: lo stesso modello, fermo nella sua posa
+  const people = k.parts.filter((p) => p.skin);
+  if (people.length)
+    for (const { geo, part } of posedParts(
+      people,
+      (p) => partMatrix(p, new THREE.Matrix4()),
+      seatOf(id, o),
+    ))
+      ctx[part.layer === 'glow' ? 'glow' : 'clay'].add(geo, root, part.colors!);
   for (const p of k.parts) {
-    if (p.tag && o.skip?.includes(p.tag)) continue;
+    if (p.skin || (p.tag && o.skip?.includes(p.tag))) continue;
     if (p.layer !== 'hidden') {
       full.multiplyMatrices(root, partMatrix(p, pm));
       // il vetro cotto nella città è un vetro scuro pieno (niente trasparenze nella geometria statica)
@@ -267,6 +277,9 @@ export function stampAsset(
   ) as Record<string, THREE.Vector3>;
 }
 
+/** il numero libero di una persona: sedile, a terra, o in piedi se non lo dice nessuno */
+const seatOf = (id: string, o: AssetOpts) => o.n ?? getAsset(id).n ?? -1;
+
 type Mats = Record<'clay' | 'glow' | 'decal' | 'glass', THREE.Material>;
 /** quanto si gonfia la plastilina: [ampiezza, frequenza, di quanto vengono avanti gli strati sottili] */
 const GRAIN = {
@@ -298,6 +311,17 @@ function meshMats(grain: keyof typeof GRAIN) {
  */
 export function assetMesh(id: string, o: AssetOpts = {}) {
   const k = buildKit(id, o);
+  const people = k.parts.filter((p) => p.skin);
+  if (people.length) {
+    // la gente: una pelle sola con le ossa, che sono i suoi tags (gente.ts)
+    const colors = Object.entries(k.c).map(([slot, c]) => slot + c.join());
+    const model = [id, k.variant, ...people.map((p) => p.colors!.length), ...colors].join('|');
+    const place = (p: Part) => partMatrix(p, new THREE.Matrix4());
+    const m = skinnedMesh(model, people, place, seatOf(id, o), k.variant === 'bimbo');
+    m.group.name = id;
+    if (o.scale) m.group.scale.setScalar(o.scale);
+    return { ...m, anchors: {} as Record<string, THREE.Vector3>, lights: k.lights };
+  }
   const group = new THREE.Group();
   group.name = id;
   const batches = new Map<string, StaticBatch>();
@@ -335,5 +359,6 @@ export function assetMesh(id: string, o: AssetOpts = {}) {
   const anchors = Object.fromEntries(
     k.anchors.map((a) => [a.name, new THREE.Vector3(...a.pos)]),
   ) as Record<string, THREE.Vector3>;
-  return { group, tags, anchors, lights: k.lights };
+  /** tutto il corpo di una persona (gente.ts); negli altri asset è il gruppo stesso */
+  return { group, tags, body: group, anchors, lights: k.lights };
 }

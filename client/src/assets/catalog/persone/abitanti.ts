@@ -1,183 +1,73 @@
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets, type Kit, type PartOpts } from '../../kit';
-import { getModel } from '../../models';
+import { C, defineAssets } from '../../kit';
 
 // Chi abita negli appartamenti di notte (npc/residents.ts) e le trappole contro i ladri (items/traps.ts).
-// Chi dorme è nel sistema del mobile su cui sta: il letto (testata a -x, larghezza lungo z) o il divano
-// (schienale a -x, lunghezza lungo z). In piedi si usa `persona` (nonna, nonno, uomo) con la scopa o
-// la bottiglia in mano.
+// La nonna, il nonno e l'ubriaco sono vestiti per la notte (camicia, pigiama, canottiera) e hanno un modello solo: a
+// letto, sul divano, in giro per casa, legati o a terra cambia la posa (assets/gente.ts), non il modello.
 
-const SKIN: RGB = [0.86, 0.66, 0.55];
-const NIGHT: Record<string, RGB> = {
-  nonna: [0.75, 0.62, 0.7], // camicia da notte a fiori sbiaditi
-  nonno: [0.62, 0.68, 0.78], // pigiama a righe azzurro
-  ubriaco: [0.86, 0.84, 0.76], // canottiera
+/** i colori di chi sta in casa di notte */
+const NIGHT: Record<string, Record<string, RGB>> = {
+  // camicia da notte a fiori sbiaditi, cuffia
+  nonna: {
+    pelle: [0.86, 0.66, 0.55],
+    maglia: [0.75, 0.62, 0.7],
+    capelli: [0.72, 0.71, 0.7],
+    fazzoletto: [0.93, 0.91, 0.86],
+  },
+  // pigiama a righe azzurro, berretto col pon pon
+  nonno: {
+    pelle: [0.86, 0.66, 0.55],
+    maglia: [0.62, 0.68, 0.78],
+    capelli: [0.85, 0.84, 0.8],
+    berretto: [0.36, 0.42, 0.62],
+  },
+  // canottiera macchiata di vino
+  ubriaco: {
+    pelle: [0.86, 0.66, 0.55],
+    maglia: [0.86, 0.84, 0.76],
+    sotto: [0.25, 0.25, 0.3],
+    capelli: [0.24, 0.19, 0.16],
+  },
 };
-
-type Pt = [number, number, number];
-/**
- * Chi dorme si descrive come `persona` in piedi (stesse misure: testa 0,2, busto 0,27×0,4×0,22), con
- * l'origine al bacino: x a destra, y verso la testa, z negativa davanti. Qui lo si sdraia sulla schiena,
- * con la pancia in su: a letto la testa va a -x, sul divano a +z.
- */
-function lying(k: Kit, hip: Pt, sofa: boolean) {
-  const at = (x: number, y: number, z: number): Pt =>
-    sofa ? [hip[0] + x, hip[1] - z, hip[2] + y] : [hip[0] - y, hip[1] - z, hip[2] + x];
-  const size = (x: number, y: number, z: number): Pt => (sofa ? [x, z, y] : [y, z, x]);
-  return {
-    at,
-    /** ellissoide; turn: inclinazione sul piano del letto */
-    blob(
-      x: number,
-      y: number,
-      z: number,
-      rx: number,
-      ry: number,
-      rz: number,
-      c: RGB,
-      o: PartOpts = {},
-      turn = 0,
-    ) {
-      const p = at(x, y, z),
-        s = size(rx, ry, rz);
-      k.blob(p[0], p[1], p[2], s[0], s[1], s[2], c, {
-        ...o,
-        rot: turn ? [0, sofa ? -turn : turn, 0] : undefined,
-      });
-    },
-  };
-}
-
-/** colori della testa di chi dorme (blender/persona/persona-testa-<chi>-dorme.glb) */
-const NIGHT_HEAD: Record<string, Record<string, RGB>> = {
-  nonna: { capelli: [0.72, 0.71, 0.7], fazzoletto: [0.93, 0.91, 0.86] }, // cuffia da notte
-  nonno: { capelli: [0.85, 0.84, 0.8], berretto: [0.36, 0.42, 0.62] }, // berretto da notte col pon pon
-  ubriaco: { capelli: [0.24, 0.19, 0.16] },
-};
-
-/**
- * Testa di chi dorme: la stessa delle persone del quartiere (fatta in Blender), con gli occhi chiusi, la cuffia
- * della nonna, il berretto da notte del nonno, il naso rosso dell'ubriaco. Nel .glb è in piedi (centro a 1,55
- * da terra): si porta sul cuscino come il resto del corpo, girata a pancia in su.
- */
-function sleepyHead(k: Kit, b: ReturnType<typeof lying>, hz: number, o: PartOpts, sofa: boolean) {
-  const { parts } = getModel('persona', `testa-${k.variant}-dorme`, {
-    pelle: SKIN,
-    ...NIGHT_HEAD[k.variant],
-  });
-  // da in piedi (x destra, y su, z dietro) a sdraiata: a letto la testa va a -x, sul divano a +z
-  const rot: [number, number, number] = sofa ? [Math.PI / 2, 0, 0] : [Math.PI / 2, 0, Math.PI / 2];
-  for (const p of parts)
-    k.parts.push({ ...p, pos: b.at(p.pos[0], p.pos[1] - 0.62, p.pos[2] + hz), rot, tag: o.tag });
-}
 
 export const ABITANTI = defineAssets([
   {
-    id: 'dormiente',
-    name: 'Chi dorme (a letto o sul divano; tag su = busto che si tira su)',
+    id: 'abitante',
+    name: 'Chi sta in casa di notte: nonna in camicia, nonno in pigiama, ubriaco in canottiera',
     cat: 'persone',
+    front: '-z',
     variants: ['nonna', 'nonno', 'ubriaco'],
-    slots: { coperta: [0.45, 0.2, 0.18] },
-    // n: 0 a letto, 2 sul divano
-    n: 0,
+    n: -1,
     build(k) {
-      const top = NIGHT[k.variant]!;
-      const su: PartOpts = { tag: 'su' };
-      const belly = k.variant === 'nonna' ? 1.12 : k.variant === 'nonno' ? 1.1 : 1.16;
-      const sofa = k.n === 2;
-      // il bacino: è anche il perno di "su", il busto che si tira su quando si sveglia
-      const hip: Pt = sofa ? [0.1, 0.72, -0.1] : [0.24, 0.8, 0];
-      const b = lying(k, hip, sofa);
-      k.anchor('su', ...hip);
-      k.anchor('petto', ...b.at(0, 0.38, 0));
-      k.anchor('testa', ...b.at(0, 0.93, -0.06));
-      // busto, collo e testa (un po' sollevata dal cuscino)
-      b.blob(0, 0.33, 0, 0.27 * belly, 0.42, 0.21 * belly, top, su);
-      b.blob(0, 0.6, -0.01, 0.25, 0.12, 0.15, top, su); // spalle
-      b.blob(0, 0.73, -0.03, 0.085, 0.1, 0.085, SKIN, su);
-      sleepyHead(k, b, -0.06, su, sofa);
-      /** braccio piegato con la mano sulla pancia */
-      const folded = (s: number, y: number) => {
-        b.blob(s * 0.32, 0.4, -0.02, 0.085, 0.25, 0.085, top, su, s * 0.12);
-        b.blob(s * 0.24, y, -0.19, 0.15, 0.07, 0.075, top, su, s * 0.15);
-        b.blob(s * 0.07, y + 0.03, -0.27, 0.08, 0.055, 0.045, SKIN, su);
-      };
-      if (!sofa) {
-        folded(-1, 0.22);
-        folded(1, 0.28);
-        if (k.variant === 'nonno')
-          for (const x of [-0.15, 0, 0.15])
-            b.blob(
-              x,
-              0.34,
-              0,
-              0.022,
-              0.39 * (1 - Math.abs(x) * 0.7),
-              (0.216 - Math.abs(x) * 0.28) * belly,
-              [0.5, 0.57, 0.7],
-              su,
-            ); // righe del pigiama
-        else if (k.variant === 'nonna')
-          for (const [x, y] of [
-            [-0.12, 0.5],
-            [0.1, 0.56],
-            [0.02, 0.42],
-            [-0.18, 0.38],
-            [0.18, 0.42],
-          ] as const)
-            b.blob(
-              x,
-              y,
-              -0.2 * belly + Math.abs(x) * 0.25,
-              0.028,
-              0.028,
-              0.02,
-              [0.85, 0.35, 0.45],
-              su,
-            ); // fiorellini
-        // la coperta: una sola, che segue pancia, gambe e punte dei piedi; il risvolto del lenzuolo in cima
-        const c = k.c.coperta!;
-        const c2: RGB = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
-        k.block(0.12, 0.95, 0.56, 0.7, -0.42, 0.42, c);
-        k.blob(0.3, 0.74, 0, 0.3, 0.25, 0.4, c);
-        for (const s of [-1, 1]) {
-          k.blob(0.6, 0.74, s * 0.13, 0.38, 0.16, 0.19, c);
-          k.blob(0.86, 0.8, s * 0.12, 0.075, 0.15, 0.1, c);
-          k.blob(0.5, 0.7, s * 0.34, 0.42, 0.09, 0.08, c2); // pieghe ai lati
-        }
-        k.blob(0.6, 0.75, 0, 0.36, 0.14, 0.24, c); // la coperta tesa fra le gambe
-        k.blob(0.06, 0.8, 0, 0.08, 0.2, 0.4, C.linen);
+      for (const [slot, c] of Object.entries(NIGHT[k.variant]!)) k.c[slot] ??= c;
+      k.model('abitante');
+    },
+  },
+  {
+    id: 'coperta',
+    name: 'La coperta addosso a chi dorme a letto (nel sistema del letto), o le cose attorno al divano',
+    cat: 'camera',
+    variants: ['letto', 'divano'],
+    slots: { coperta: [0.45, 0.2, 0.18] },
+    build(k) {
+      if (k.variant === 'divano') {
+        k.blob(0.05, 0.56, 0.86, 0.26, 0.11, 0.24, [0.5, 0.42, 0.3]); // cuscino sotto la testa
+        k.cyl(0.66, 0.045, 0.45, 0.04, 0.24, [0.25, 0.45, 0.3], { rot: [Math.PI / 2, 0, 0.5] }); // bottiglia a terra
+        k.cyl(0.58, 0.045, 0.6, 0.016, 0.1, [0.25, 0.45, 0.3], { rot: [Math.PI / 2, 0, 0.5] });
         return;
       }
-      // sul divano, vestito: una gamba distesa, l'altra giù col piede per terra, un braccio che penzola
-      const pants: RGB = [0.25, 0.25, 0.3];
-      const sock: RGB = [0.6, 0.58, 0.52];
-      k.blob(0.05, 0.56, 0.86, 0.26, 0.11, 0.24, [0.5, 0.42, 0.3]); // cuscino sotto la testa
-      b.blob(0, 0.0, 0, 0.25, 0.2, 0.19, pants);
-      b.blob(-0.11, -0.33, 0.02, 0.1, 0.34, 0.1, pants);
-      b.blob(-0.11, -0.68, -0.05, 0.075, 0.08, 0.14, sock);
-      const limb = (p: Pt, q: Pt, r: number, col: RGB, o: PartOpts = {}) => {
-        const d: Pt = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
-        const len = Math.hypot(...d);
-        // un cilindro sta lungo y: prima attorno a x, poi attorno a z
-        const rz = -Math.asin(d[0] / len),
-          rx = Math.atan2(d[2], d[1]);
-        k.part('cyl', (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, r, len, r, col, {
-          ...o,
-          rot: [rx, 0, rz],
-        });
-        k.blob(q[0], q[1], q[2], r * 1.05, r * 1.05, r * 1.05, col, o);
-      };
-      limb([0.2, 0.7, -0.14], [0.5, 0.56, -0.36], 0.09, pants);
-      limb([0.5, 0.56, -0.36], [0.54, 0.16, -0.4], 0.08, pants);
-      k.blob(0.6, 0.07, -0.4, 0.14, 0.065, 0.08, sock);
-      folded(-1, 0.3);
-      limb([0.38, 0.74, 0.42], [0.5, 0.5, 0.34], 0.08, top, su);
-      limb([0.5, 0.5, 0.34], [0.53, 0.25, 0.36], 0.06, SKIN, su);
-      k.blob(0.53, 0.17, 0.36, 0.06, 0.075, 0.05, SKIN, su);
-      b.blob(0.06, 0.4, -0.2 * belly, 0.07, 0.1, 0.05, [0.6, 0.47, 0.26], su); // macchia di vino
-      k.cyl(0.66, 0.045, 0.45, 0.04, 0.24, [0.25, 0.45, 0.3], { rot: [Math.PI / 2, 0, 0.5] }); // bottiglia a terra
-      k.cyl(0.58, 0.045, 0.6, 0.016, 0.1, [0.25, 0.45, 0.3], { rot: [Math.PI / 2, 0, 0.5] });
+      // una sola, che segue pancia, gambe e punte dei piedi; il risvolto del lenzuolo in cima
+      const c = k.c.coperta!;
+      const c2: RGB = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
+      k.block(0.12, 0.95, 0.56, 0.7, -0.42, 0.42, c);
+      k.blob(0.3, 0.74, 0, 0.3, 0.25, 0.4, c);
+      for (const s of [-1, 1]) {
+        k.blob(0.6, 0.74, s * 0.13, 0.38, 0.16, 0.19, c);
+        k.blob(0.86, 0.8, s * 0.12, 0.075, 0.15, 0.1, c);
+        k.blob(0.5, 0.7, s * 0.34, 0.42, 0.09, 0.08, c2); // pieghe ai lati
+      }
+      k.blob(0.6, 0.75, 0, 0.36, 0.14, 0.24, c); // la coperta tesa fra le gambe
+      k.blob(0.06, 0.8, 0, 0.08, 0.2, 0.4, C.linen);
     },
   },
   {

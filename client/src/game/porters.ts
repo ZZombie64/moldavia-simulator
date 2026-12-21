@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { L } from '@game/shared';
 import { assetMesh } from '../assets';
+import { raiseArm, shutEyes } from '../assets/gente';
 import type { Stairwell } from '../world/city/building';
 import type { Physics } from '../world/physics';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
@@ -38,8 +39,7 @@ interface Porter {
   eye: THREE.Vector3;
   phase: number;
   obj: THREE.Object3D;
-  head: THREE.Object3D | null;
-  armR: THREE.Object3D | null;
+  tags: Record<string, THREE.Object3D>;
   /** ha alzato la cornetta (per tutti, dal messaggio del server) */
   calling: boolean;
   /** l'ultima volta che ha russato (secondi della notte) */
@@ -68,7 +68,7 @@ export function createPorters(d: PorterDeps) {
   const list: Porter[] = [];
   for (const w of d.wells) {
     if (!w.porter) continue;
-    const m = assetMesh('portinaia', { variant: 'seduta' });
+    const m = assetMesh('portinaia');
     // seduta al banco, guarda fuori dal vetro: il davanti del modello è −z, il vetro della guardiola guarda −x
     m.group.position.copy(w.porter.seat);
     m.group.rotation.y = w.porter.yaw - Math.PI / 2;
@@ -85,8 +85,7 @@ export function createPorters(d: PorterDeps) {
       // ogni palazzo il suo giro
       phase: (w.bi * 37) % CYCLE,
       obj: m.group,
-      head: m.tags['testa'] ?? null,
-      armR: m.tags['braccio-d'] ?? null,
+      tags: m.tags,
       calling: false,
       snored: 0,
       down: null,
@@ -116,13 +115,15 @@ export function createPorters(d: PorterDeps) {
         p.obj.visible = d.isOpen(p.bi) && !p.down;
         if (!p.obj.visible) continue;
         const up = awake(p, t);
-        if (p.head) {
-          // sveglia: dritta, gira un po' la testa verso le scale; sonnecchia: giù, col respiro
-          p.head.rotation.x = up ? 0 : 0.55 + Math.sin(t * 0.8 + p.bi) * 0.06;
-          p.head.rotation.y = up ? Math.sin(t * 0.4 + p.bi) * 0.5 : 0;
-        }
+        // sveglia: dritta, gira un po' la testa verso le scale; sonnecchia: giù, a occhi chiusi, col respiro
+        p.tags.testa?.rotation.set(
+          up ? 0 : -0.5 - Math.sin(t * 0.8 + p.bi) * 0.06,
+          up ? Math.sin(t * 0.4 + p.bi) * 0.5 : 0,
+          0,
+        );
+        shutEyes(p.tags, !up);
         // la cornetta all'orecchio
-        if (p.armR) p.armR.rotation.x = p.calling ? -2.4 : 0;
+        if (p.calling) raiseArm(p.tags, 'd', 2.2);
         // sonnecchia: russa, e chi è al portone lo sente
         if (!up && !p.down && t - p.snored > SNORE_EVERY) {
           p.snored = t;
@@ -167,13 +168,12 @@ export function createPorters(d: PorterDeps) {
       if (!p) return null;
       if (p.down) return p.down;
       const feet = p.seat.clone();
-      // il ragdoll è una nonna del quartiere (il modello della portinaia non è a pezzi)
       p.down = createRagdoll(
         d.phys,
         d.scene,
         feet,
         yawOf(p),
-        { person: 'nonna' },
+        { id: 'portinaia', person: '' },
         push(feet.clone()),
       );
       p.obj.visible = false;

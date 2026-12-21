@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
-import { defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
+import { LIMP_PIVOTS, PERSON_LIMP } from '../../gente';
+import { defineAssets, type Kit, type PartOpts, type Shape } from '../../kit';
 
 // Persone, animali e pupazzi. Al contrario dei mobili guardano verso -z (come il giocatore):
 // front: '-z'. Origine ai piedi.
@@ -35,18 +36,7 @@ function maker(k: Kit, sc = 1) {
     });
 }
 
-/** k.n della persona svenuta, e dove stanno i corpi rigidi del ragdoll (characters/ragdoll.ts) */
-export const PERSON_LIMP = -2;
-export const LIMP_PIVOTS: Record<string, [number, number, number]> = {
-  busto: [0, 0.92, 0],
-  testa: [0, 1.47, 0],
-  'braccio-s': [-0.36, 0.88, 0.02],
-  'braccio-d': [0.36, 0.88, 0.02],
-  'gamba-s': [-0.13, 0.36, 0],
-  'gamba-d': [0.13, 0.36, 0],
-};
-
-/** lo stesso per il cane a pezzi staccati (stesso k.n) */
+/** il cane a pezzi staccati per il ragdoll (stesso k.n della gente, PERSON_LIMP) */
 export const DOG_PIVOTS: Record<string, [number, number, number]> = {
   busto: [0, 0.42, 0],
   testa: [0, 0.6, -0.36],
@@ -56,7 +46,22 @@ export const DOG_PIVOTS: Record<string, [number, number, number]> = {
   'zampa-pd': [0.09, 0.17, 0.2],
 };
 
-type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo' | 'operaio' | 'studente' | 'fazzoletto';
+/** chi gira per il quartiere */
+export const KINDS = [
+  'nonna',
+  'nonno',
+  'uomo',
+  'donna',
+  'bimbo',
+  'operaio',
+  'studente',
+  'fazzoletto',
+  'prete',
+  'postina',
+  'tuta',
+  'semi',
+] as const;
+export type Kind = (typeof KINDS)[number];
 
 const HAIR: RGB[] = [
   [0.15, 0.1, 0.07],
@@ -64,7 +69,7 @@ const HAIR: RGB[] = [
   [0.6, 0.42, 0.2],
   [0.1, 0.09, 0.08],
 ];
-/** i colori fra cui si sceglie, per ogni pezzo a colore (colore_<slot> nei .glb di blender/persona/) */
+/** i colori fra cui si sceglie, per ogni pezzo a colore (colore_<slot> nei .glb di blender/persona/, fatti da blender/gente/) */
 const LOOKS: Record<
   Kind,
   Partial<Record<'maglia' | 'sotto' | 'capelli' | 'fazzoletto' | 'berretto', RGB[]>>
@@ -198,6 +203,53 @@ const LOOKS: Record<
       [0.2, 0.45, 0.3],
     ],
   },
+  // la tonaca nera, e quella grigia di tutti i giorni
+  prete: {
+    maglia: [
+      [0.13, 0.12, 0.14],
+      [0.2, 0.2, 0.23],
+    ],
+    capelli: [
+      [0.28, 0.2, 0.14],
+      [0.5, 0.47, 0.44],
+    ],
+  },
+  // la divisa delle poste
+  postina: {
+    maglia: [[0.24, 0.36, 0.58]],
+    sotto: [[0.16, 0.2, 0.33]],
+    capelli: HAIR,
+  },
+  // la tuta lucida: sopra e sotto dello stesso colore
+  tuta: {
+    maglia: [
+      [0.12, 0.13, 0.17],
+      [0.16, 0.24, 0.5],
+      [0.45, 0.12, 0.14],
+      [0.14, 0.33, 0.25],
+    ],
+    capelli: HAIR,
+    berretto: [
+      [0.2, 0.2, 0.22],
+      [0.38, 0.34, 0.28],
+    ],
+  },
+  semi: {
+    maglia: [
+      [0.62, 0.3, 0.52],
+      [0.3, 0.52, 0.5],
+      [0.72, 0.42, 0.22],
+    ],
+    sotto: [
+      [0.3, 0.27, 0.33],
+      [0.36, 0.28, 0.24],
+    ],
+    capelli: [
+      [0.55, 0.24, 0.14],
+      [0.75, 0.58, 0.32],
+      [0.32, 0.2, 0.13],
+    ],
+  },
 };
 /** Filipp Rotonov, il cassiere dello Sputnik: sempre uguale (i colori veri sono nel suo .glb, blender/filipp-rotonov) */
 const ROTONOV: Record<string, RGB> = {
@@ -216,87 +268,32 @@ const MILITE: Record<string, RGB> = {
   berretto: [0.22, 0.23, 0.34],
 };
 
-/** anca e ginocchio di chi sta in piedi (blender/persona/persone.py), prima di rimpicciolire il bambino */
+/** l'anca del milite, il solo a pezzi staccati (blender/persona/milite.py) */
 const HIP = 0.62;
-const KNEE = 0.34;
-
-/** gira un pezzo attorno all'asse x che passa per (y, z): il pezzo del .glb non ha ancora rotazioni */
-function bend(p: Part, y: number, z: number, a: number) {
-  const dy = p.pos[1] - y,
-    dz = p.pos[2] - z;
-  const c = Math.cos(a),
-    s = Math.sin(a);
-  p.pos = [p.pos[0], y + dy * c - dz * s, z + dy * s + dz * c];
-  p.rot = [a, 0, 0];
-}
 
 /**
- * La persona del quartiere, fatta in Blender (blender/persona/): k.n -1 in piedi, -2 a terra (a pezzi, per il
- * ragdoll), altrimenti seduta con il sedile a quell'altezza (per terra se è più bassa di 20 cm: gambe distese).
+ * La persona del quartiere, fatta in Blender (blender/gente/): un modello solo con le ossa, che gente.ts mette in posa
+ * secondo k.n: -1 in piedi, -2 a terra (per il ragdoll), altrimenti seduta con il sedile a quell'altezza (per terra se
+ * è più bassa di 20 cm: gambe distese).
  */
 function person(k: Kit) {
-  /** «capellone»: Filipp Rotonov, il cassiere dello Sputnik (ora è un asset suo: filipp-rotonov) */
-  const rotonov = k.variant === 'capellone';
   /** «milite»: l'agente della milizia, qui solo per il ragdoll (in piedi è l'asset milite) */
-  const cop = k.variant === 'milite';
-  const kind = (rotonov || cop ? 'uomo' : k.variant) as Kind;
-  const sc = kind === 'bimbo' ? 0.62 : 1;
-  if (rotonov) Object.assign(k.c, ROTONOV);
-  else if (cop) Object.assign(k.c, MILITE);
-  else {
-    const look = LOOKS[kind];
-    // i colori passati da chi la usa (gli impiegati dell'ufficio NAVI) restano; gli altri a caso
-    k.c.pelle ??= k.pick(SKINS);
-    for (const [slot, list] of Object.entries(look)) k.c[slot] ??= k.pick(list);
-    if (!look.sotto) k.c.sotto ??= k.c.maglia!;
-    k.c.capelli ??= k.pick(HAIR);
-  }
-  k.model(rotonov ? 'filipp-rotonov' : cop ? 'milite' : 'persona');
-  // pezzi nuovi: chi li sposta non tocca quelli della libreria dei modelli
-  for (const p of k.parts) {
-    p.pos = [...p.pos];
-    p.size = [...p.size];
-  }
-  if (k.n === PERSON_LIMP) {
-    // a terra (ragdoll): ogni pezzo nel suo gruppo, col perno al centro del suo corpo rigido
-    for (const p of k.parts) {
-      if (p.tag === 'gonna') p.tag = 'busto';
-      p.tag ??= p.pos[1] > (HIP + 0.7) * sc ? 'testa' : 'busto';
-    }
-    for (const [name, [x, y, z]] of Object.entries(LIMP_PIVOTS))
-      k.anchor(name, x * sc, y * sc, z * sc);
-    return;
-  }
-  if (k.n < 0) return;
-  // seduta: tutto giù fino al sedile, cosce in avanti, stinchi giù fino a terra (o distese, per terra)
-  const hip = (k.n + 0.08) * sc;
-  const down = hip - HIP * sc;
-  const flat = hip < 0.2 * sc;
-  const shin = (HIP - KNEE) * sc;
-  for (const p of k.parts) {
-    const y0 = p.pos[1];
-    p.pos[1] += down;
-    if (p.tag === 'gonna') {
-      // la gonna (o la falda del cappotto) si stende sulle cosce, lunga fin poco oltre il ginocchio
-      const bottom = y0 - p.size[1] / 2;
-      const f = Math.min(1, (shin + 0.08 * sc) / Math.max(0.01, HIP * sc - bottom));
-      p.pos[1] = hip + (y0 - HIP * sc) * f;
-      p.size[1] *= f;
-      // girata in avanti, schiacciata: un grembo sulle cosce, non un barile
-      p.size[2] *= 0.55;
-      bend(p, hip + 0.05 * sc, 0, Math.PI / 2);
-    } else if (p.tag?.startsWith('gamba-')) {
-      if (flat || y0 > KNEE * sc) bend(p, hip, 0, Math.PI / 2);
-      else if (y0 < 0.11 * sc) p.pos = [p.pos[0], y0, -shin];
-      else {
-        // lo stinco va dalla scarpa al ginocchio, quanto è alto il sedile
-        const top = hip,
-          foot = 0.07 * sc;
-        p.pos = [p.pos[0], (top + foot) / 2, -shin];
-        p.size[1] = Math.max(0.02, top - foot);
-      }
-    }
-  }
+  if (k.variant === 'milite') return fallenMilite(k);
+  const look = LOOKS[k.variant as Kind];
+  k.c.pelle ??= k.pick(SKINS);
+  for (const [slot, list] of Object.entries(look)) k.c[slot] ??= k.pick(list);
+  if (!look.sotto) k.c.sotto ??= k.c.maglia!;
+  k.c.capelli ??= k.pick(HAIR);
+  k.model('persona');
+}
+
+/** il milite a terra: il suo stesso modello, ogni pezzo nel suo gruppo col perno al centro del suo corpo rigido */
+function fallenMilite(k: Kit) {
+  Object.assign(k.c, MILITE);
+  k.model('milite');
+  if (k.n !== PERSON_LIMP) return;
+  for (const p of k.parts) p.tag ??= p.pos[1] > HIP + 0.7 ? 'testa' : 'busto';
+  for (const [name, at] of Object.entries(LIMP_PIVOTS)) k.anchor(name, ...at);
 }
 
 /**
@@ -541,18 +538,7 @@ export const PERSONE = defineAssets([
     name: 'Persona del quartiere',
     cat: 'persone',
     front: '-z',
-    variants: [
-      'nonna',
-      'nonno',
-      'uomo',
-      'donna',
-      'bimbo',
-      'operaio',
-      'studente',
-      'fazzoletto',
-      'capellone',
-      'milite',
-    ],
+    variants: [...KINDS, 'milite'],
     // n: altezza del sedile, -1 = in piedi, -2 = svenuta (a pezzi, per il ragdoll)
     n: -1,
     build: person,

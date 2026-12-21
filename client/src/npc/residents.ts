@@ -10,6 +10,7 @@ import {
   type ResidentState,
 } from '@game/shared';
 import { assetMesh } from '../assets';
+import { inHand, lieDown, raiseArm } from '../assets/gente';
 import type { PointLight } from '../render/lights';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import { sfx } from '../audio/sfx';
@@ -59,14 +60,17 @@ interface Resident {
   state: ResidentState | null;
   sleeper: THREE.Group;
   /** busto che si tira su (gira attorno ai fianchi) */
-  su: THREE.Group | undefined;
+  su: THREE.Group;
+  /** lo tira su di tanto (radianti), con le gambe ferme sotto la coperta */
+  lift: (a: number) => void;
+  /** il corpo sdraiato: da qui parte il ragdoll */
+  lying: THREE.Group;
   onSofa: boolean;
   rise: number;
   standing: THREE.Group;
   up: boolean;
   wobble: ReturnType<typeof createWobble>;
-  armR: THREE.Group | undefined;
-  armL: THREE.Group | undefined;
+  tags: Record<string, THREE.Group>;
   /** dove si alza (accanto al letto o al divano) */
   home: THREE.Vector3;
   pos: THREE.Vector3;
@@ -161,27 +165,18 @@ const PATROL_SPEED: Record<ResidentKind, number> = {
   padre: 0.9,
   madre: 0.7,
 };
-/** com'è fatto (variante di persona: anche per il ragdoll e per chi è legato) */
-const LOOK: Record<ResidentKind, string> = {
-  nonna: 'nonna',
-  nonno: 'nonno',
-  ubriaco: 'uomo',
-  padre: 'uomo',
-  madre: 'donna',
+/** com'è fatto: un modello solo, a letto, in piedi, legato e a terra (assets/gente.ts) */
+const LOOK: Record<ResidentKind, PersonLook & { id: string }> = {
+  nonna: { id: 'abitante', person: 'nonna' },
+  nonno: { id: 'abitante', person: 'nonno' },
+  ubriaco: { id: 'abitante', person: 'ubriaco' },
+  padre: { id: 'padre-villetta', person: '' },
+  madre: { id: 'madre-villetta', person: '' },
 };
-/** padre e madre delle villette, in piedi: i modelli di fred (blender/persona/gente_villette.py) */
-const MODEL: Partial<Record<ResidentKind, string>> = {
-  padre: 'padre-villetta',
-  madre: 'madre-villetta',
-};
-/** a letto: le teste che dormono sono tre (dormiente); padre e madre prendono quella che somiglia di più */
-const SLEEP: Record<ResidentKind, string> = {
-  nonna: 'nonna',
-  nonno: 'nonno',
-  ubriaco: 'ubriaco',
-  padre: 'ubriaco',
-  madre: 'nonna',
-};
+/** legato: seduto per terra con lo scotch addosso */
+const tieUp = (m: ReturnType<typeof assetMesh>) => m.group.add(assetMesh('legatura').group);
+const bodyMesh = (kind: ResidentKind, n = -1) =>
+  assetMesh(LOOK[kind].id, { variant: LOOK[kind].person || undefined, n });
 /** quanto lontano vedono (m) con me in piedi e la torcia accesa [proposta] */
 const SIGHT: Record<ResidentKind, number> = {
   nonna: 6,
@@ -285,7 +280,14 @@ export function createResidents(
   /** distanza del primo muro o mobile lungo una direzione */
   ray: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => number,
   /** un corpo che cade */
-  limp: (feet: THREE.Vector3, yaw: number, look: PersonLook, push: THREE.Vector3) => Ragdoll,
+  limp: (
+    feet: THREE.Vector3,
+    yaw: number,
+    look: PersonLook,
+    push: THREE.Vector3,
+    /** com'era girato, se era a letto o sul divano */
+    lie?: THREE.Quaternion,
+  ) => Ragdoll,
 ) {
   const list: Resident[] = [];
   const byApt = new Map<string, Resident>();
@@ -310,26 +312,24 @@ export function createResidents(
     const onSofa = m.bed === 'divano';
     const mark = apt.beds?.[m.slot] ?? apt.marks[onSofa ? 'sofa' : 'bed'];
     const key = residentKey(apt.id, m.slot);
-    const s = assetMesh('dormiente', { variant: SLEEP[kind], n: onSofa ? 2 : 0 });
+    const s = bodyMesh(kind);
+    const { su, lift } = lieDown(s, onSofa ? 'divano' : 'letto');
+    s.group.add(assetMesh('coperta', { variant: onSofa ? 'divano' : 'letto' }).group);
     s.group.position.copy(mark.pos);
     s.group.rotation.y = mark.yaw;
     scene.add(s.group);
-    const model = MODEL[kind];
-    const st = model ? assetMesh(model) : assetMesh('persona', { variant: LOOK[kind] });
+    const st = bodyMesh(kind);
     // in mano: la scopa al nonno, la bottiglia all'ubriaco; l'arma a chi è armato (chiunque sia)
-    const armR = st.tags['braccio-d'];
     let gunObj: THREE.Object3D | null = null;
-    if (armR && armed) {
+    if (armed) {
       // canna in avanti (+x del modello) lungo il braccio: col braccio teso punta dritto
       gunObj = assetMesh(`bottino-${armed}`).group;
-      gunObj.position.set(0.04, -0.6, armed === 'fucileCaccia' ? 0.12 : 0.03);
       gunObj.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      armR.add(gunObj);
-    } else if (armR && (kind === 'nonno' || kind === 'ubriaco')) {
+      inHand(st.tags, gunObj, [0, 0.02, armed === 'fucileCaccia' ? 0.12 : 0.05]);
+    } else if (kind === 'nonno' || kind === 'ubriaco') {
       const prop = assetMesh(kind === 'nonno' ? 'scopa' : 'bottiglia-vuota').group;
-      prop.position.set(0.05, -0.62, -0.05);
       prop.rotation.x = kind === 'nonno' ? -0.5 : 0;
-      armR.add(prop);
+      inHand(st.tags, prop);
     }
     st.group.visible = false;
     scene.add(st.group);
@@ -348,14 +348,15 @@ export function createResidents(
       level: 0,
       state: null,
       sleeper: s.group,
-      su: s.tags['su'],
+      su,
+      lift,
+      lying: s.body,
       onSofa,
       rise: 0,
       standing: st.group,
       up: false,
       wobble: createWobble(st.tags),
-      armR,
-      armL: st.tags['braccio-s'],
+      tags: st.tags,
       home,
       pos: home.clone(),
       yaw: 0,
@@ -427,7 +428,7 @@ export function createResidents(
     r.standing.visible = true;
     r.standing.position.copy(r.pos);
     if (r.onSofa) r.sleeper.visible = false;
-    else if (r.su) r.su.visible = false; // resta la coperta buttata da parte
+    else r.su.visible = false; // resta la coperta buttata da parte
   }
   /** dove ci si mette per telefonare: mezzo passo davanti all'apparecchio */
   const stand = new THREE.Vector3();
@@ -441,7 +442,7 @@ export function createResidents(
     r.standing.rotation.set(0, 0, 0);
     r.standing.scale.setScalar(1);
     r.sleeper.visible = true;
-    if (r.su) r.su.visible = true;
+    r.su.visible = true;
   };
 
   /** sulla scala, o al suo piede o in cima (i due punti del giro stanno proprio sul bordo) */
@@ -539,14 +540,14 @@ export function createResidents(
   };
 
   /** il bacino di chi è a letto, nel mondo */
-  const hipOf = (r: Resident) => (r.su ?? r.sleeper).getWorldPosition(new THREE.Vector3());
+  const hipOf = (r: Resident) => r.su.getWorldPosition(new THREE.Vector3());
   /** chi dorme: gambe sotto la coperta, busto e testa seguono il pezzo che si tira su */
   const bedParts = (r: Resident): Capsule[] => {
     const at = (o: THREE.Object3D, x: number, y: number, z: number) =>
       o.localToWorld(new THREE.Vector3(x, y, z));
     r.sleeper.updateWorldMatrix(true, true);
     const s = r.sleeper,
-      su = r.su ?? r.sleeper;
+      su = r.su;
     return r.onSofa
       ? [
           { a: at(su, 0, 0, 0.05), b: at(su, 0, 0.02, 0.55), r: 0.25 },
@@ -701,8 +702,7 @@ export function createResidents(
         if (lying) r.standing.visible = false;
       }
       if (state?.mode === 'legato' && !r.tied) {
-        r.tied = assetMesh('persona', { variant: LOOK[r.kind], n: 0.02 }).group;
-        r.tied.add(assetMesh('legatura').group);
+        r.tied = tieUp(bodyMesh(r.kind, 0.02));
         r.tied.position.copy(r.pos);
         r.tied.rotation.y = r.yaw;
         scene.add(r.tied);
@@ -779,14 +779,20 @@ export function createResidents(
       const r = byApt.get(apt);
       if (!r) return null;
       if (r.rag) return r.rag;
-      const bed = r.up ? null : hipOf(r);
+      // a letto (o sul divano): il corpo parte da lì, sdraiato com'era
+      let feet = r.pos.clone();
+      let lie: THREE.Quaternion | undefined;
+      if (!r.up) {
+        r.lying.updateWorldMatrix(true, false);
+        feet = r.lying.getWorldPosition(new THREE.Vector3());
+        lie = r.lying.getWorldQuaternion(new THREE.Quaternion());
+      }
       getUp(r);
       if (r.tied) {
         scene.remove(r.tied);
         r.tied = null;
       }
-      const feet = bed ? bed.setY(r.home.y + 0.6) : r.pos.clone();
-      r.rag = limp(feet, r.yaw, { person: LOOK[r.kind] }, push(feet));
+      r.rag = limp(feet, r.yaw, LOOK[r.kind], push(feet), lie);
       r.standing.visible = false;
       r.cone?.hide();
       return r.rag;
@@ -809,13 +815,9 @@ export function createResidents(
         if (!r.up) {
           r.cone?.hide();
           r.aware = Math.max(0, r.aware - FORGET * dt);
-          if (r.su) {
-            r.rise = THREE.MathUtils.lerp(r.rise, r.level === 1 ? 1 : 0, Math.min(1, dt * 3));
-            const lift = -1.15 * r.rise;
-            if (r.onSofa) r.su.rotation.x = lift;
-            else r.su.rotation.z = lift;
-            r.su.scale.y = 1 + Math.sin(t * 1.6 + r.pos.x) * 0.03 * (1 - r.rise);
-          }
+          r.rise = THREE.MathUtils.lerp(r.rise, r.level === 1 ? 1 : 0, Math.min(1, dt * 3));
+          r.lift(1.15 * r.rise);
+          r.su.scale.y = 1 + Math.sin(t * 1.6 + r.pos.x) * 0.03 * (1 - r.rise);
           continue;
         }
         if (r.rag) {
@@ -1026,11 +1028,14 @@ export function createResidents(
           r.standing.rotation.set(lean, r.yaw, 0, 'YXZ');
           r.wobble.update(dt, r.pos, r.yaw);
           if (armsUp) {
-            if (r.armR) r.armR.rotation.x = -armsUp * 1.8;
-            if (r.armL && (armsUp > 1.2 || (r.kind !== 'nonna' && r.kind !== 'madre')))
-              r.armL.rotation.x = -armsUp * 1.8;
+            const aiming = mode === 'mira';
+            // al telefono la cornetta è all'orecchio: una mano sola
+            const phone = mode === 'telefona';
+            raiseArm(r.tags, 'd', phone ? 2.2 : armsUp * 1.8, aiming ? -0.2 : 0, aiming);
+            if (!phone && (armsUp > 1.2 || (r.kind !== 'nonna' && r.kind !== 'madre')))
+              raiseArm(r.tags, 's', armsUp * 1.8, aiming ? -0.35 : 0, aiming);
           }
-          if (swing && r.armR) r.armR.rotation.x = 0.6;
+          if (swing) raiseArm(r.tags, 'd', 0.6, 0, true);
         }
         r.light.pos.set(r.pos.x, r.pos.y + 1.9, r.pos.z);
 

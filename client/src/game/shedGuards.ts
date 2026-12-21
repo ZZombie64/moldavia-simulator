@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GUARD_AIM_MS, L, shedGuard } from '@game/shared';
 import { assetMesh } from '../assets';
+import { inHand, lieDown, raiseArm } from '../assets/gente';
 import type { VillaInfo } from '../world/apartments/villa';
 
 // Il nonno di guardia (docs/design.md, «Le villette», colpo 3): in qualche villetta, d'estate, il nonno dorme sulla
@@ -28,7 +29,7 @@ interface Guard {
   armed: boolean;
   sleeper: THREE.Object3D;
   standing: THREE.Object3D;
-  armR: THREE.Object3D | undefined;
+  tags: Record<string, THREE.Group>;
   shed: THREE.Vector3;
   door: THREE.Vector3;
   face: number;
@@ -60,17 +61,17 @@ export function createShedGuards(d: ShedGuardDeps) {
     const roll = shedGuard(d.seed, v.apt);
     if (!roll) continue;
     // a letto la testa va a -x: girato di un quarto la testa va verso z +, lungo la branda
-    const s = assetMesh('dormiente', { variant: 'nonno' });
+    const s = assetMesh('abitante', { variant: 'nonno' });
+    lieDown(s, 'letto');
+    s.group.add(assetMesh('coperta', { variant: 'letto' }).group);
     s.group.position.copy(ground(v, BED.x, BED.z)).add(new THREE.Vector3(0, -0.12, 0));
     s.group.rotation.y = v.turn + Math.PI / 2;
     d.scene.add(s.group);
-    const st = assetMesh('persona', { variant: 'nonno' });
-    const armR = st.tags['braccio-d'];
-    if (armR && roll.armed) {
+    const st = assetMesh('abitante', { variant: 'nonno' });
+    if (roll.armed) {
       const gun = assetMesh('bottino-fucileCaccia').group;
-      gun.position.set(0.04, -0.6, 0.12);
       gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      armR.add(gun);
+      inHand(st.tags, gun, [0, 0.02, 0.12]);
     }
     const door = ground(v, DOOR.x, DOOR.z);
     st.group.position.copy(door);
@@ -82,7 +83,7 @@ export function createShedGuards(d: ShedGuardDeps) {
       armed: roll.armed,
       sleeper: s.group,
       standing: st.group,
-      armR,
+      tags: st.tags,
       shed: ground(v, SHED.x, SHED.z),
       door,
       face: v.turn,
@@ -154,7 +155,9 @@ export function createShedGuards(d: ShedGuardDeps) {
         const target = g.aim ? where(g.aim) : null;
         if (target) g.face = Math.atan2(-(target.z - g.door.z), target.x - g.door.x);
         g.standing.rotation.y = g.face;
-        if (g.armR) g.armR.rotation.x = g.aim && g.armed ? -1.5 : 0;
+        const aiming = !!g.aim && g.armed;
+        raiseArm(g.tags, 'd', aiming ? 1.5 : 0, aiming ? -0.2 : 0, aiming);
+        raiseArm(g.tags, 's', aiming ? 1.5 : 0, aiming ? -0.35 : 0, aiming);
         if (g.aim === me.id && !g.fired && performance.now() - g.aimAt >= GUARD_AIM_MS) {
           g.fired = true;
           eye.copy(g.door).setY(g.door.y + 1.5);

@@ -3,6 +3,7 @@ import { mulberry32 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
 import { assetMesh } from '../assets';
+import type { Kind } from '../assets/catalog/persone/persone';
 import type { DogLook, PersonLook } from '../characters/ragdoll';
 import type { City } from '../world/city/city';
 import { TRAFFIC } from '../world/city/plan';
@@ -30,8 +31,6 @@ import { createWobble, type Wobble } from '../characters/wobble';
 // pensionati al domino, bambini alle giostre, macchine e filobus; sempre cani randagi, gatti e piccioni;
 // di notte un paio di ubriachi. Tutto segue l'orologio del server (setClock), così ogni giocatore vede la
 // stessa scena; chi viene steso (macchina, armi) passa da un messaggio. Gatti e piccioni fanno da sé.
-
-type Kind = 'nonna' | 'nonno' | 'uomo' | 'donna' | 'bimbo' | 'operaio' | 'studente' | 'fazzoletto';
 
 /** Una persona di plastilina (libreria: persona), piedi a y = 0 e faccia verso -z. Con seatY è seduta. */
 function person(kind: Kind, rnd: () => number, seatY?: number) {
@@ -157,6 +156,9 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     'operaio',
     'studente',
     'fazzoletto',
+    'prete',
+    'postina',
+    'tuta',
   ];
   const addWalker = (path: Beat, kind: Kind, drunk = false, night = false) => {
     const seed = Math.floor(rnd() * 1e9);
@@ -272,11 +274,12 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     playAt.push(new THREE.Vector3(x - 3, 1, z));
   }
 
-  // venditori dietro ai banchi del mercato
+  // venditori dietro ai banchi del mercato; la venditrice di semi c'è sempre
+  let stall = 0;
   for (const [x, z, yaw] of STALLS) {
     const k = rnd() - 0.5;
     sit(
-      person(rnd() < 0.6 ? 'nonna' : 'uomo', rnd),
+      person(stall++ === 1 ? 'semi' : rnd() < 0.6 ? 'nonna' : 'uomo', rnd),
       x - Math.cos(yaw) * 0.95 + Math.sin(yaw) * k,
       ground(x, z),
       z + Math.sin(yaw) * 0.95 + Math.cos(yaw) * k,

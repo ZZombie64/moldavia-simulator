@@ -6,14 +6,18 @@ import type { RGB } from '../render/clay';
 import type { Physics } from '../world/physics';
 import { pupazzoMesh } from '../assets/pupazzo';
 import type { PuppetLook } from './puppet';
-import { DOG_PIVOTS, LIMP_PIVOTS, PERSON_LIMP } from '../assets/catalog/persone/persone';
+import { KID_SCALE, LIMP_PIVOTS, PERSON_LIMP } from '../assets/gente';
+import { DOG_PIVOTS } from '../assets/catalog/persone/persone';
 import { BABY_PIVOTS } from '../assets/catalog/casa/arredi';
 
-/** una persona del quartiere (o un abitante): variante e caso con cui era stato fatto il suo modello */
+/** una persona: lo stesso asset, la variante e il caso con cui era stato fatto il suo modello in piedi */
 export interface PersonLook {
+  /** l'asset (padre-villetta, portinaia…); se manca è una `persona` del quartiere */
+  id?: string;
+  /** la variante dell'asset ('' se non ne ha) */
   person: string;
   rnd?: () => number;
-  /** colori degli slot della persona (gli impiegati e le guardie dell'ufficio NAVI): se no a caso */
+  /** colori degli slot della persona (invitati, impiegati e guardie dell'ufficio NAVI): se no i suoi */
   colors?: Record<string, RGB>;
 }
 
@@ -83,8 +87,6 @@ const personSpecs = (k: number): PartSpec[] => {
   ];
 };
 const PERSON = personSpecs(1);
-/** quanto è grande un bambino rispetto a un adulto (come il suo modello in persone.ts) */
-const KID_SCALE = 0.62;
 const KID = personSpecs(KID_SCALE);
 const FLAT = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 const DOG: PartSpec[] = [
@@ -174,6 +176,8 @@ export function createRagdoll(
   /** colore della tuta (agenti), aspetto completo del pupazzo (giocatori, coi vestiti), persona, o cane */
   suit: RGB | PuppetLook | PersonLook | DogLook | BabyLook,
   impulse: THREE.Vector3,
+  /** era sdraiato (a letto, sul divano): parte così invece che in piedi; `feet` è dove stanno i piedi */
+  lie?: THREE.Quaternion,
 ) {
   const { world } = phys;
   const parts: {
@@ -193,8 +197,8 @@ export function createRagdoll(
       : isDog
         ? assetMesh('cane', { rnd: suit.rnd, n: PERSON_LIMP })
         : 'person' in suit
-          ? assetMesh('persona', {
-              variant: suit.person,
+          ? assetMesh(suit.id ?? 'persona', {
+              variant: suit.person || undefined,
               rnd: suit.rnd,
               n: PERSON_LIMP,
               colors: suit.colors,
@@ -208,7 +212,7 @@ export function createRagdoll(
   const size = kid ? KID_SCALE : 1;
   const specs = isBaby ? BABY : isDog ? DOG : kid ? KID : PERSON;
   const pivots = isBaby ? BABY_PIVOTS : isDog ? DOG_PIVOTS : LIMP_PIVOTS;
-  const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const rot = lie ?? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
   for (const s of specs) {
     const mesh = doll[s.tag]!;

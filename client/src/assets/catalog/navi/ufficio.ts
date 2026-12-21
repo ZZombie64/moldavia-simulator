@@ -62,10 +62,6 @@ const GUARD_BLUE: RGB = [0.12, 0.15, 0.26];
 const GUARD_TROUSERS: RGB = [0.08, 0.08, 0.1];
 /** il vetro della porta, un po' verde */
 const GLASS_TINT: RGB = [0.35, 0.45, 0.42];
-/** la testa della persona in piedi (persone.ts, HEAD) e l'anca */
-const HEAD_Y = 1.477,
-  HEAD_R = 0.25,
-  HIP_Y = 0.62;
 
 /** i colori di un impiegato (npc/office.ts li passa uguali seduto, in piedi e a terra) */
 export function staffColors(rnd: () => number): Record<string, RGB> {
@@ -98,47 +94,13 @@ export const UFFICIO = defineAssets([
     front: '-z',
     n: 0.5,
     build(k) {
-      const standing = k.n < 0;
-      const seat = standing ? 0 : k.n || 0.5;
-      // prima i baffi, così seduto e in piedi (stesso generatore) vengono uguali
+      // prima i baffi, così in ogni posa (stesso generatore) è sempre lui
       const baffi = k.rnd() < 0.75;
-      k.include('persona', 0, 0, 0, 0, {
-        variant: 'uomo',
-        n: standing ? -1 : seat,
-        colors: {
-          pelle: k.c.pelle ?? k.pick(STAFF_SKIN),
-          capelli: k.c.capelli ?? HAIR_BLACK,
-          maglia: k.c.maglia ?? k.pick(STAFF_SHIRT),
-          sotto: k.c.sotto ?? k.pick(STAFF_TROUSERS),
-        },
-      });
-      const y = standing ? HEAD_Y : HEAD_Y + seat + 0.08 - HIP_Y;
-      // in piedi la testa ciondola (wobble): cuffia e baffi vanno con lei
-      const head = standing ? { tag: 'testa' } : {};
-      // i baffi neri, sotto il naso
-      if (baffi)
-        for (const s of [-1, 1])
-          k.blob(s * 0.045, y - 0.075, -0.232, 0.055, 0.022, 0.02, HAIR_BLACK, head);
-      // la cuffia: l'archetto sopra la testa, i due padiglioni, il microfono davanti alla bocca
-      const r = HEAD_R + 0.03;
-      k.box(0, y + r, 0, 0.18, 0.03, 0.05, PLASTIC, head);
-      for (const s of [-1, 1]) {
-        k.box(s * (r - 0.04), y + r - 0.08, 0, 0.03, 0.16, 0.05, PLASTIC, {
-          ...head,
-          rot: [0, 0, s * 0.55],
-        });
-        k.box(s * r, y + 0.08, 0, 0.03, 0.18, 0.04, PLASTIC, head);
-        k.cyl(s * (r + 0.01), y - 0.02, 0, 0.075, 0.05, C.chrome, {
-          ...head,
-          rot: [0, 0, Math.PI / 2],
-        });
-        k.cyl(s * (r + 0.035), y - 0.02, 0, 0.06, 0.02, PLASTIC, {
-          ...head,
-          rot: [0, 0, Math.PI / 2],
-        });
-      }
-      k.box(-0.2, y - 0.08, -0.13, 0.015, 0.015, 0.24, PLASTIC, { ...head, rot: [0.35, 0.55, 0] });
-      k.blob(-0.1, y - 0.11, -0.24, 0.022, 0.018, 0.018, PLASTIC, head);
+      k.c.pelle ??= k.pick(STAFF_SKIN);
+      k.c.capelli ??= HAIR_BLACK;
+      k.c.maglia ??= k.pick(STAFF_SHIRT);
+      k.c.sotto ??= k.pick(STAFF_TROUSERS);
+      k.model('impiegato-navi', baffi ? 'baffi' : 'sbarbato');
     },
   },
   {
@@ -149,31 +111,9 @@ export const UFFICIO = defineAssets([
     cat: 'persone',
     front: '-z',
     build(k) {
-      k.include('persona', 0, 0, 0, 0, {
-        variant: 'uomo',
-        n: -1,
-        colors: {
-          pelle: k.c.pelle ?? k.pick(STAFF_SKIN),
-          capelli: HAIR_BLACK,
-          maglia: GUARD_BLUE,
-          sotto: GUARD_TROUSERS,
-        },
-      });
-      const y = HEAD_Y;
-      const head = { tag: 'testa' };
-      // il berretto: la cupola, la fascia, la visiera davanti (−z), lo stemma arancio
-      k.cyl(0, y + 0.2, 0, HEAD_R + 0.03, 0.1, GUARD_BLUE, head);
-      k.cyl(0, y + 0.15, 0, HEAD_R + 0.02, 0.05, C.black, head);
-      k.box(0, y + 0.13, -0.27, 0.34, 0.02, 0.14, C.black, { ...head, rot: [-0.15, 0, 0] });
-      k.box(0, y + 0.2, -0.28, 0.06, 0.06, 0.01, ORANGE, head);
-      // i baffi
-      if (k.rnd() < 0.8)
-        for (const s of [-1, 1])
-          k.blob(s * 0.045, y - 0.075, -0.232, 0.055, 0.022, 0.02, HAIR_BLACK, head);
-      // il distintivo sul petto e il cinturone con la fondina
-      k.box(-0.1, 1.25, -0.15, 0.07, 0.08, 0.02, [0.85, 0.7, 0.25], { tag: 'busto' });
-      k.box(0, 0.95, 0, 0.5, 0.06, 0.34, C.black, { tag: 'busto' });
-      k.box(-0.24, 0.86, 0.02, 0.06, 0.18, 0.1, [0.15, 0.1, 0.08], { tag: 'busto' });
+      Object.assign(k.c, { capelli: HAIR_BLACK, maglia: GUARD_BLUE, sotto: GUARD_TROUSERS });
+      k.c.pelle ??= k.pick(STAFF_SKIN);
+      k.model('guardia-navi');
     },
   },
   {
