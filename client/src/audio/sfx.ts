@@ -510,6 +510,16 @@ export const sfx = {
       lfo.stop(t + k * 0.45 + 0.36);
     }
   },
+  /** la sirena della fabbrica di Navi, lunga e bassa: si sente in tutto il quartiere */
+  factory() {
+    const d = out(undefined, 1);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (const k of [0, 3.6]) {
+      tone(d, t + k, 3.2, 180, 330, 0.07, 'sawtooth');
+      tone(d, t + k, 3.2, 183, 334, 0.06, 'triangle');
+    }
+  },
   siren(pos: [number, number, number]) {
     const d = out(pos, 200);
     if (!d) return;

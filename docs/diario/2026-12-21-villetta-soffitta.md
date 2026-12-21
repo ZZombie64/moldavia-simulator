@@ -18,6 +18,7 @@
 - **Provato** nel browser, in locale, di notte e da soli: su dalla grondaia e giù; la scala camminando nei due versi; la
   porta resta chiusa entrando dall'alto; padre, nonno e nonna che cambiano piano senza attraversare i muri; la madre
   sveglia che fa il giro; la catena dei risvegli, coi nonni che salgono a prendermi.
-- **Non provato:** in due giocatori; la milizia che sale la scala; portare giù per la scala la roba pesante; se la
+- **Provato anche in due:** entrato uno dall'abbaino, l'altro vede la casa aperta e il compagno al piano di sopra.
+- **Non provato:** la milizia che sale la scala; portare giù per la scala la roba pesante; se la
   grondaia col cane vicino è troppo difficile (rumori e misure sono [proposta]).
 - **Da sapere:** nella camera dei figli i letti sono vuoti: i bambini piccoli piangono solo dalla culla, dai genitori.

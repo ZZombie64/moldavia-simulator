@@ -137,10 +137,16 @@ export const NAVI = defineAssets([
   {
     // la campata (pezzo ponte) lunga 18 verso +x, larga 7, perno sulla riva; su = alzata a 72°. Punto garitta
     id: 'ponte-levatoio',
-    name: 'Ponte levatoio di ferro coi piloni e la sbarra (varianti: giù, su)',
+    // fermo = solo la spalla coi piloni: la campata la muove il gioco (client/src/game/bridge.ts)
+    name: 'Ponte levatoio di ferro coi piloni e la sbarra (varianti: giù, su, fermo)',
     cat: 'strada',
-    variants: ['giu', 'su'],
-    build: (k) => k.model('ponte-levatoio'),
+    variants: ['giu', 'su', 'fermo'],
+    build(k) {
+      if (k.variant !== 'fermo') return k.model('ponte-levatoio');
+      k.model('ponte-levatoio', 'giu');
+      const still = k.parts.filter((p) => p.tag !== 'ponte' && !(p.solid && p.pos[0] > 0));
+      k.parts.splice(0, k.parts.length, ...still);
+    },
   },
   {
     // 2 × 2, porta a +x (pezzo porta), la leva del ponte (pezzo leva), luce_lampada. Punti: leva, sgabello, porta

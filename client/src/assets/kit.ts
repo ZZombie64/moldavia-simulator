@@ -204,8 +204,8 @@ export class Kit {
    * Un modello fatto in Blender (blender/<id>/): pezzi, collisori e punti. Se l'asset ha varianti prende il
    * file della sua, o quello senza variante se non c'è. Le luci vere si aggiungono con `light`.
    */
-  model(id: string) {
-    const m = getModel(id, this.variant, this.c);
+  model(id: string, variant = this.variant) {
+    const m = getModel(id, variant, this.c);
     this.parts.push(...m.parts);
     this.anchors.push(...m.anchors);
   }

@@ -320,6 +320,10 @@ async function main() {
         sfx.markPurchase();
         n.send({ t: 'buy', upgrade });
       },
+      bridge: () => {
+        sfx.markPurchase();
+        n.send({ t: 'bridge' });
+      },
       close: closePanel,
     };
   };
