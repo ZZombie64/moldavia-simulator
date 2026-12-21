@@ -9,7 +9,8 @@ e dove sta.
 
 - [ ] **Navi: i modelli della cartina [chiesto da Davide, 19 dicembre]** (la cartina e la spiegazione sono in
       `docs/mappa/navi/README.md`). Il porto, le navi, i blocchi operai e le case basse ci sono già.
-  - **gli edifici:**
+  - **gli edifici, da fuori: fatti** il 21 dicembre da Phil in codice (ramo `navi-cartina`, `catalog/navi/citta.ts`).
+    Restano da fare **gli interni** (banca, municipio, chiesa…):
     - il **municipio** a tre piani con la scalinata, la bandiera e l'orologio;
     - la **banca** con gli sportelli a grate, la porta blindata del caveau e il caveau con le cassette;
     - il **mercato coperto** con le bancarelle e i teloni;
@@ -23,7 +24,7 @@ e dove sta.
     - nel municipio la scrivania del sindaco, gli schedari, il ritratto, i timbri;
     - nella banca il bancone, la cassaforte grande e le cassette di sicurezza;
     - nella chiesa l'iconostasi, le icone e i candelieri.
-  - **la collina:**
+  - **la collina: fatta** il 21 dicembre (stesso ramo):
     - i **filari di vigna** coi pali, le **cassette dell'uva** e la **tettoia del torchio**;
     - la **strada sterrata** e il **muretto a secco**;
     - i **lampioni bassi di campagna**.

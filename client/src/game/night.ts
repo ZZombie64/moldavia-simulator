@@ -129,7 +129,8 @@ import { ArmsShop } from '../market/arms';
 import { perks } from '../market/perks';
 import type { DeviceTarget, Garage } from '../garage/garage';
 import { assetMesh } from '../assets';
-import { createMapModel, tipsFor, tipsHtml } from './mapModel';
+import { createMapModel, naviHtml, tipsFor, tipsHtml } from './mapModel';
+import { NAVI_SHORE_X } from '@game/shared';
 import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
@@ -640,16 +641,20 @@ export function createNight(d: NightDeps) {
   );
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
   let tips = tipsFor(gang, isDay ? lootSeedFor(gang) : net.world.lootSeed, loot.apartments());
-  const handMap = createMapModel(city, 0.53, {
-    overlay: true,
-    seed: isDay ? lootSeedFor(gang) : net.world.lootSeed,
-  });
+  const mapOpts = { overlay: true, seed: isDay ? lootSeedFor(gang) : net.world.lootSeed };
+  // due fogli: il quartiere e, passata la riva del lago, Navi
+  const quarterMap = createMapModel(city, 0.53, mapOpts);
+  const naviMap = createMapModel(city, 0.53, { ...mapOpts, navi: true });
+  let handMap = quarterMap;
   // grande quasi quanto lo schermo e dritta, un po' a destra: a sinistra sta l'elenco delle soffiate
-  handMap.group.position.set(0.15, -0.7, -0.4);
+  for (const m of [quarterMap, naviMap]) {
+    m.group.position.set(0.15, -0.7, -0.4);
+    m.group.visible = false;
+    camera.add(m.group);
+  }
   const mapNotes = $('map-notes');
   let notesOn = false;
-  handMap.group.visible = false;
-  camera.add(handMap.group);
+  let notesNavi = false;
   let mapUp = 0;
   let mapOn = false;
 
@@ -4009,13 +4014,23 @@ export function createNight(d: NightDeps) {
 
   function updateMap(dt: number, t: number) {
     mapUp += ((mapOn ? 1 : 0) - mapUp) * Math.min(1, dt * 10);
+    const inNavi = player.feet.x > NAVI_SHORE_X;
+    const sheet = inNavi ? naviMap : quarterMap;
+    if (sheet !== handMap) {
+      handMap.group.visible = false;
+      handMap = sheet;
+    }
     handMap.group.visible = mapUp > 0.02;
     handMap.group.position.y = -0.7 + mapUp * 0.69;
     const notes = mapOn && enabled;
-    if (notes !== notesOn) {
+    if (notes !== notesOn || (notes && inNavi !== notesNavi)) {
       notesOn = notes;
+      notesNavi = inNavi;
       if (notes)
-        mapNotes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
+        mapNotes.querySelector('div')!.innerHTML = inNavi
+          ? naviHtml()
+          : tipsHtml(tips, isDay ? net.lobby.gang : gang);
+      mapNotes.querySelector('h3')!.textContent = inNavi ? 'NAVI' : L('SOFFIATE', 'TIPS');
       mapNotes.classList.toggle('hidden', !notes);
       // con tante soffiate il foglietto si stringe, per stare tutto nello schermo
       mapNotes.classList.remove('many');
@@ -4177,9 +4192,10 @@ export function createNight(d: NightDeps) {
     document.body.classList.remove('bags');
     ask.classList.add('hidden');
     mapNotes.classList.add('hidden');
-    camera.remove(handMap.group, cig.group);
+    camera.remove(quarterMap.group, naviMap.group, cig.group);
     prompt.classList.remove('low');
-    handMap.dispose();
+    quarterMap.dispose();
+    naviMap.dispose();
     garage.workshop.close();
     if (!arrested) {
       player.dispose();

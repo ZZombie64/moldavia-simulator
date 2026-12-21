@@ -494,6 +494,31 @@ Davide, 18 dicembre: i pezzi che chiudono i bordi della città, perché chi gioc
 | Cartello rotondo dell'alt, «STOP»                                            | `cartello-alt`      | 🆕 18 dicembre |
 | Cumulo di terra e macerie di cantiere, 5 × 4, alto 1,6                       | `cumulo-macerie`    | 🆕 18 dicembre |
 
+## Navi, gli edifici della cartina (`catalog/navi/citta.ts`)
+
+Phil, 21 dicembre: gli edifici di `docs/mappa/navi/README.md` e i pezzi della collina, fatti in codice. Solo da fuori.
+
+| Asset                                                                    | id                  | Stato          |
+| ------------------------------------------------------------------------ | ------------------- | -------------- |
+| Municipio, tre piani: colonne, gradinata, orologio, bandiera             | `municipio-navi`    | 🆕 21 dicembre |
+| Banca di pietra: inferriate, porta di ferro, scatola dell'allarme        | `banca-navi`        | 🆕 21 dicembre |
+| Mercato coperto: tettoia aperta, dodici banchi coi teloni, bilancia      | `mercato-navi`      | 🆕 21 dicembre |
+| Stazione della milizia: insegna accesa, antenna, inferriate              | `milizia-navi`      | 🆕 21 dicembre |
+| Posta, un piano, con la buca delle lettere                               | `posta-navi`        | 🆕 21 dicembre |
+| Mensa della fabbrica: vetrate e comignoli                                | `mensa-navi`        | 🆕 21 dicembre |
+| Circolo della fabbrica: portico, mosaico, stella                         | `circolo-navi`      | 🆕 21 dicembre |
+| Scuola, tre piani, con la campanella                                     | `scuola-navi`       | 🆕 21 dicembre |
+| Distributore: pensilina, due pompe, gabbiotto                            | `benzina-navi`      | 🆕 21 dicembre |
+| Torre dell'acqua, alta 24, serbatoio a fungo e scaletta (non ci si sale) | `torre-acqua`       | 🆕 21 dicembre |
+| Chiesa ortodossa: tetto azzurro, campanile e cupole a cipolla            | `chiesa-navi`       | 🆕 21 dicembre |
+| Scivolo del cantiere delle barche: rotaie e argano, scende verso +x      | `scivolo-barche`    | 🆕 21 dicembre |
+| Barca a secco sui cavalletti                                             | `barca-secco`       | 🆕 21 dicembre |
+| Capanno degli attrezzi del cantiere                                      | `capanno-barche`    | 🆕 21 dicembre |
+| Filare di vite, 4 m lungo z                                              | `filare-vite`       | 🆕 21 dicembre |
+| Muretto a secco, 3 m lungo z                                             | `muretto-secco`     | 🆕 21 dicembre |
+| Lampione basso di campagna, su palo di legno                             | `lampione-campagna` | 🆕 21 dicembre |
+| Tettoia col torchio dell'uva e le cassette                               | `torchio-tettoia`   | 🆕 21 dicembre |
+
 ## Persone e animali
 
 Guardano verso -z (`front: '-z'`), origine ai piedi.

@@ -8,12 +8,14 @@ import { mulberry32 } from '@game/shared';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
 import { buildOffice } from './ufficio';
+import { HILL_ROADS } from './collina';
+import { PUBLIC, buildTown } from './citta';
 import { ASPHALT, DIRT, GRASS, HALF, SIDEWALK } from '../city/plan';
 import {
   BRIDGE,
+  CELL,
   GROUND,
   LAKE_WATER,
-  LAND,
   LIFT_SPAN,
   bridgeHinges,
   NAVI_BUILDINGS,
@@ -21,13 +23,13 @@ import {
   QUAY,
   SHORE_E,
   SQUARE,
+  TOWN,
 } from './layout';
 
 // Navi sul lago (layout.ts): qui si monta. Il terreno attorno al quartiere (lago, sponde, terraferma) con la sua
 // fisica, l'acqua, il ponte, il porto con le navi di fred, le strade, la piazza e i palazzi. Tutto fermo e uguale per
 // tutti: quello che cambia a caso usa il generatore della città.
 
-const CELL = 4;
 const MUD: RGB = [0.26, 0.25, 0.19];
 const STONE: RGB = [0.5, 0.49, 0.45];
 const PAVING: RGB = [0.56, 0.54, 0.5];
@@ -49,6 +51,9 @@ export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => num
   buildStreets(ctx, rnd);
   for (const b of NAVI_BUILDINGS) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
   buildOffice(ctx);
+  buildHillRoads(ctx);
+  // gli edifici della cartina, le vigne e l'arredo della collina, col loro generatore
+  buildTown(ctx, mulberry32(0x71a0));
   // i confini, col loro generatore: quello delle strade resta com'era
   buildBorders(ctx, mulberry32(0xc0f1));
 }
@@ -217,8 +222,8 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
       variant: id === 'lancia-guardia' ? 'faro-spento' : undefined,
       rnd,
     });
-  // i magazzini di mattoni dietro la strada del molo, la serranda verso l'acqua
-  [-82, -104, -126, -160, -186, -212].forEach((z, i) =>
+  // i magazzini di mattoni dietro la strada del molo, la serranda verso l'acqua (alla testa del ponte c'è la benzina)
+  [-143, -104, -126, -160, -186, -212].forEach((z, i) =>
     stampAsset(ctx, 'magazzino-molo', 338, 0, z, Math.PI, {
       variant: i === 2 ? 'aperto' : 'chiuso',
     }),
@@ -347,15 +352,79 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
     });
   // gli alberi sparsi sul prato fra le case e verso il lago
   for (let i = 0; i < 40; i++) {
-    const x = LAND.x0 + 22 + rnd() * (LAND.x1 - LAND.x0 - 30);
-    const z = LAND.z0 + 6 + rnd() * (LAND.z1 - LAND.z0 - 12);
+    const x = TOWN.x0 + 22 + rnd() * (TOWN.x1 - TOWN.x0 - 30);
+    const z = TOWN.z0 + 6 + rnd() * (TOWN.z1 - TOWN.z0 - 12);
     const busy =
       NAVI_ROADS.some((r) => Math.abs((r.axis === 'x' ? z : x) - r.at) < r.w / 2 + 4) ||
       NAVI_BUILDINGS.some(
         (b) => Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(z - b.z) < b.d / 2 + 4,
       ) ||
+      PUBLIC.some((b) => Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(z - b.z) < b.d / 2 + 4) ||
       (x > SQUARE.x0 - 3 && x < SQUARE.x1 + 3 && z > SQUARE.z0 - 3 && z < SQUARE.z1 + 3) ||
       (x < 350 && z < QUAY.z1 + 8);
-    if (!busy) stampAsset(ctx, 'albero', x, 0, z, rnd() * 6, { variant: 'a-caso', rnd });
+    if (!busy)
+      stampAsset(ctx, 'albero', x, ctx.heightAt(x, z), z, rnd() * 6, { variant: 'a-caso', rnd });
   }
+}
+
+/**
+ * Le strade della collina: strisce di asfalto e, più su, di terra battuta, che seguono il terreno. Strette e senza
+ * marciapiede (docs/mappa/navi/README.md)
+ */
+function buildHillRoads(ctx: BuildContext) {
+  const h = ctx.heightAt;
+  HILL_ROADS.forEach((r, k) => {
+    // una sopra l'altra dove si incontrano, se no sfarfallano
+    const lift = 0.03 + k * 0.012;
+    const n = Math.ceil(r.w);
+    /** la fila di punti di traverso alla strada nel punto i */
+    const across = (i: number) => {
+      const p = r.pts[i]!,
+        a = r.pts[Math.max(0, i - 1)]!,
+        b = r.pts[Math.min(r.pts.length - 1, i + 1)]!;
+      const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const [nx, nz] = [-(b.z - a.z) / l, (b.x - a.x) / l];
+      return Array.from({ length: n + 1 }, (_, j) => {
+        const t = (j / n - 0.5) * r.w;
+        const [x, z] = [p.x + nx * t, p.z + nz * t];
+        return [x, h(x, z) + lift, z] as const;
+      });
+    };
+    // a pezzi da dieci punti: ognuno nel riquadro del suo posto
+    for (let from = 0; from + 1 < r.pts.length; from += 10) {
+      const to = Math.min(r.pts.length - 1, from + 10);
+      const o = r.pts[from]!;
+      const pos: number[] = [],
+        nor: number[] = [],
+        col: number[] = [],
+        idx: number[] = [];
+      for (let i = from; i <= to; i++) {
+        // l'asfalto finisce sbriciolato: la terra prende il suo posto in sei metri
+        const dirt = smooth((r.pts[i]!.s - r.dirtFrom) / 6);
+        across(i).forEach(([x, y, z], j) => {
+          pos.push(x - o.x, y, z - o.z);
+          nor.push(0, 1, 0);
+          // le due carreggiate consumate dalle ruote, più chiare
+          const rut = Math.abs(Math.abs(j / n - 0.5) * r.w - 1) < 0.6 ? 1.12 : 0.95;
+          for (let c = 0; c < 3; c++) col.push(ASPHALT[c]! * (1 - dirt) + DIRT[c]! * rut * dirt);
+        });
+      }
+      for (let i = 0; i < to - from; i++)
+        for (let j = 0; j < n; j++) {
+          const a = i * (n + 1) + j,
+            b = a + n + 1;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g.setAttribute(
+        'uv',
+        new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2),
+      );
+      g.setIndex(idx);
+      ctx.decal.add(g, new THREE.Matrix4().setPosition(o.x, 0, o.z), new Float32Array(col));
+      g.dispose();
+    }
+  });
 }
