@@ -2,7 +2,7 @@ import type { RGB } from '../../../render/clay';
 import { defineAssets, type AssetDef } from '../../kit';
 
 // Le villette (docs/design.md, «Le villette»; docs/persone-nuove.md, «Le villette: modelli per i tre colpi»), in
-// Blender: la casa e la roba di dentro in blender/villette/casa.py, il cortile in blender/villette/cortile.py, la
+// Blender: le case in blender/villette/case.py, le cantine in cantine.py, la roba in casa.py e arredi.py, il cortile in blender/villette/cortile.py, la
 // festa in blender/villette/festa.py, le persone in blender/persona/gente_villette.py. Solo i modelli: nel gioco le
 // villette le monta Davide. Origine a terra, davanti +x; persone e animali guardano -z.
 
@@ -56,6 +56,22 @@ const PEOPLE: Record<string, Record<string, RGB>> = {
   },
 };
 
+/** i colori di una casa: intonaco, tetto, legno (imposte, trafori, colonne) e la fascia dipinta alle pareti */
+const HOUSE: Record<string, RGB> = {
+  muro: [0.86, 0.8, 0.62],
+  tetto: [0.5, 0.26, 0.18],
+  legno: [0.24, 0.44, 0.62],
+  dentro: [0.42, 0.56, 0.5],
+};
+const thing = (id: string, name: string, cat: AssetDef['cat'], variants?: string[]): AssetDef => ({
+  id,
+  name,
+  cat,
+  variants,
+  build: (k) => k.model(id),
+});
+const cellar = (id: string, name: string) => thing(id, name, 'cortile');
+
 /** gli invitati: uno per variante, vestiti a festa */
 const GUESTS: Record<string, Record<string, RGB>> = {
   uomo: {
@@ -97,28 +113,57 @@ const person = (id: string, name: string): AssetDef => ({
 
 export const VILLETTE = defineAssets([
   // ------------------------------------------------------------ la casa e la roba di dentro (casa.py)
+  // le tre case (blender/villette/case.py): stessa impronta 10 (z) × 8 (x), stesse finestre e stesso buco della botola.
+  // Il pavimento è a 0,6, la soffitta a 3,3. La porta (pezzo porta) la disegna il gioco. La cantina è a parte
   {
-    // 10 (z) × 8 (x), un piano e la soffitta; pavimento di casa a 0,6, solaio della soffitta a 3,3, colmo lungo z.
-    // Davanti (+x) la porta (pezzo porta) col portichetto; dietro (-x) la finestrella della cantina a filo
-    // dell'erba. Dentro: corridoio in mezzo (z ±0,7), soggiorno e cucina a -z, stanza della stufa e camera dei
-    // bambini a +z, scala ripida della soffitta; nella cucina il buco della botola, sotto la cantina (a -2).
-    // Punti: botola, finestrella, finestrella_dentro, telefono, stufa, tv, lettino, soffitta, porta
+    // la veranda a vetri; in fondo al corridoio la scala a due rampe per la soffitta delle cianfrusaglie
     id: 'casetta',
-    name: 'Casetta delle villette: soffitta, cantina sotto la cucina, portichetto',
+    name: 'Casetta delle villette con la veranda a vetri, la scala e la soffitta',
     cat: 'cortile',
-    slots: { muro: [0.86, 0.8, 0.62], tetto: [0.5, 0.26, 0.18] },
+    slots: HOUSE,
     build: (k) => k.model('casetta'),
   },
   {
-    // come la casetta (stessa impronta, stesse stanze di sotto e cantina) ma col tetto alto di lamiera: nella stanza
-    // dietro a +z la scala di legno; di sopra (3,3) il pianerottolo con l'abbaino sul retro, la camera dei genitori e
-    // quella dei figli; la grondaia sull'angolo. Punti in più: soffitta (la cima della scala), abbaino, grondaia
+    // il tetto alto di lamiera: nella stanza dietro a +z la scala di legno; di sopra il pianerottolo con l'abbaino sul
+    // retro, la camera dei genitori e quella dei figli; la grondaia sull'angolo
     id: 'casa-soffitta',
     name: 'Casa delle villette con la soffitta abitata, l’abbaino e la scala',
     cat: 'cortile',
-    slots: { muro: [0.86, 0.8, 0.62], tetto: [0.42, 0.44, 0.46] },
+    slots: HOUSE,
     build: (k) => k.model('casa-soffitta'),
   },
+  {
+    // tetto a quattro falde e portico di legno su tutto il davanti; dietro la cucina grande e la camera
+    id: 'casa-portico',
+    name: 'Casa di paese col portico di legno (la prispa)',
+    cat: 'cortile',
+    slots: HOUSE,
+    build: (k) => k.model('casa-portico'),
+  },
+  // le cantine (cantine.py), da mettere sotto una delle case: stessa origine
+  cellar('cantina-terra', 'Cantina di pietra e terra battuta'),
+  cellar('cantina-volta', 'Cantina del vino, con la volta di mattoni e le nicchie'),
+  cellar('cantina-distilleria', 'Cantina a due stanze, per la distilleria'),
+  // la roba nuova (arredi.py): dietro (-x) al muro quella che ci si appoggia
+  thing('botte', 'Botte di vino sulla sella', 'cucina', ['grande', 'piccola']),
+  thing('torchio', 'Torchio per l’uva', 'cucina'),
+  thing('alambicco', 'Alambicco di rame per la samogon, col fornello e il barile', 'cucina'),
+  thing('portabottiglie', 'Scaffale delle bottiglie di vino', 'cucina'),
+  thing('trecce-appese', 'Trecce di granturco, aglio e peperoni appese', 'cucina'),
+  thing('dote', 'La dote: la cassa coi tappeti piegati e i cuscini', 'camera'),
+  thing('telaio', 'Telaio per i tappeti, con la panca', 'soggiorno'),
+  {
+    ...thing('tappeto-corsia', 'Passatoia tessuta a mano', 'ingresso'),
+    slots: { tappeto: [0.5, 0.14, 0.13] },
+  },
+  {
+    ...thing('latrina', 'Latrina di assi col cuore', 'cortile'),
+    slots: { legno: [0.3, 0.46, 0.4] },
+  },
+  thing('catasta-legna', 'Catasta di legna sotto la tettoia, col ceppo', 'cortile'),
+  thing('aiuola-fiori', 'Aiuola coi fiori, bordata di mattoni', 'cortile'),
+  thing('forno-cortile', 'Forno di terra cruda del cortile', 'cortile'),
+  thing('bidone-pioggia', 'Bidone dell’acqua piovana, con l’annaffiatoio', 'cortile'),
   {
     // 2,6 (z) × 1,8 (x), alta 1,85: legno, vetri e plastica, qualche pannello manca; dentro i pomodori
     id: 'serra',

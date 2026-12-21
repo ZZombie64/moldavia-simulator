@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import {
   CITY_SEED,
   SECRET_KINDS,
-  hasAttic,
   hashSeed,
   mulberry32,
   rollApartment,
   villaId,
+  villaKind,
   villaPlan,
   type RoomKind,
   type SecretKind,
+  type VillaCellar,
 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
@@ -17,14 +18,17 @@ import { addLight, movedContext, type BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import type { Building, Side } from '../city/plan';
 import type { ApartmentInfo, AptPoint, LootSpot } from './apartment';
+import type { Face } from './apartmentPlans';
+import { footprint, type Taken } from './furnish';
 
-// Le villette (docs/design.md, «Le villette»): la casetta di fred (blender/villette/casa.py) aperta, con dentro
-// la famiglia. Per il resto del gioco è un appartamento con l'id «a<palazzo>-0-V» (shared/items.ts): porta,
-// bottino, cassetti, posti chiusi, trappole, telefono, armadio e milizia funzionano come nei palazzi. In più ha
-// la cantina sotto la cucina: ci si entra strisciando dalla finestrella sul retro, e dalla botola si sale in
-// cucina (game/villas.ts).
+// Le villette (docs/design.md, «Le villette»): tre tipi di casa (blender/villette/case.py) aperti, con dentro la famiglia,
+// ognuno sopra una di tre cantine (cantine.py); chi ha cosa lo dice villaKind in shared/items.ts. Per il resto del gioco
+// è un appartamento con l'id «a<palazzo>-0-V»: porta, bottino, cassetti, posti chiusi, trappole, telefono, armadio e
+// milizia funzionano come nei palazzi. In cantina ci si entra strisciando dalla finestrella sul retro, e dalla botola si
+// sale in casa (game/villas.ts).
 //
 // Coordinate della casa: davanti (la porta) +x, il centro in zero, a terra y = 0; il pavimento di casa è a 0,6.
+// `npm run piante` controlla che i mobili non si tocchino e che si passi dappertutto (scripts/controlla-piante.ts).
 
 /** misure della casetta (come in casa.py) */
 export const VILLA = {
@@ -34,11 +38,17 @@ export const VILLA = {
   /** il pavimento di casa e quello della cantina */
   floor: 0.6,
   cellar: -2,
-  /** la cantina, dentro i muri (x0, x1, z0, z1) */
-  cellarRect: [-3.7, -0.3, -4.7, -0.8] as const,
   /** quanto intorno alla casa la terra è battuta (e il prato sotto è scavato per la cantina) */
   apron: 3,
 };
+/** le cantine, dentro i muri (x0, x1, z0, z1): come RECT in blender/villette/cantine.py */
+const CELLARS: Record<VillaCellar, readonly [number, number, number, number]> = {
+  terra: [-3.7, -0.3, -4.7, -0.8],
+  volta: [-3.7, -0.3, -4.7, 3.6],
+  distilleria: [-3.7, 3.7, -4.7, -0.8],
+};
+/** quanto è grande la cantina di una villetta: lì sotto il prato non ci deve essere (terrain.ts, navi.ts) */
+export const cellarRect = (b: Building) => CELLARS[villaKind(villaId(b.bi)).cellar];
 const F = VILLA.floor;
 /** la catena del cane in cortile (m) [proposta] */
 const CHAIN = 2.6;
@@ -50,6 +60,10 @@ const CEIL = 3.15;
 const UP = 3.3;
 const STAIRS = { x0: -2.9, x1: 0.3, z0: 3.7, z1: 4.7, z: 4.2 };
 const ROOF = 7.6;
+/** la scala della casetta (SC in case.py): due rampe attorno a zm, dal piede x1 al pianerottolo oltre xm, e su */
+const TURN = { xm: -2.75, x1: -1.25, z0: -0.64, zm: 0.46, z1: 1.6, mid: 1.95 };
+/** il tramezzo della stanza dietro a +z della casetta, spostato dal vano della scala (per x < −1,15) */
+const NOTCH = 1.72;
 
 /**
  * La festa di nozze (docs/design.md, «Le villette», colpo 2), nelle coordinate della casa: il cortile davanti è
@@ -114,8 +128,9 @@ export interface VillaInfo {
     pipe: THREE.Vector3;
     in: THREE.Vector3;
     window: THREE.Vector3;
-    onStairs(p: THREE.Vector3): boolean;
   };
+  /** sulla scala di legno, che scricchiola (mai nella casa col portico: non ce l'ha) */
+  onStairs(p: THREE.Vector3): boolean;
   /** l'angolo della casa nel mondo, e un punto della casa (x, z) nel mondo, alla quota di terra (game/party.ts) */
   turn: number;
   world(x: number, z: number): THREE.Vector3;
@@ -123,30 +138,29 @@ export interface VillaInfo {
   local(p: THREE.Vector3): [number, number];
 }
 
-/** i colori dell'intonaco e del tetto, uno per casa */
-const LOOKS: { muro: RGB; tetto: RGB }[] = [
-  { muro: [0.86, 0.8, 0.62], tetto: [0.5, 0.26, 0.18] },
-  { muro: [0.62, 0.74, 0.78], tetto: [0.42, 0.42, 0.44] },
-  { muro: [0.84, 0.84, 0.8], tetto: [0.52, 0.3, 0.2] },
-  { muro: [0.72, 0.82, 0.62], tetto: [0.46, 0.28, 0.2] },
-  { muro: [0.86, 0.72, 0.6], tetto: [0.4, 0.4, 0.42] },
+type Look = Record<'muro' | 'tetto' | 'legno' | 'dentro', RGB>;
+const look = (muro: RGB, tetto: RGB, legno: RGB, dentro: RGB): Look => ({
+  muro,
+  tetto,
+  legno,
+  dentro,
+});
+/** i colori di ogni casa: intonaco, tetto, legno di fuori, fascia dipinta dentro (dal numero del palazzo) */
+const LOOKS: Look[] = [
+  look([0.86, 0.8, 0.62], [0.5, 0.26, 0.18], [0.24, 0.42, 0.58], [0.42, 0.56, 0.5]),
+  look([0.9, 0.89, 0.84], [0.44, 0.24, 0.18], [0.2, 0.44, 0.66], [0.45, 0.58, 0.7]),
+  look([0.72, 0.82, 0.62], [0.42, 0.4, 0.4], [0.5, 0.3, 0.17], [0.62, 0.56, 0.38]),
+  look([0.88, 0.84, 0.74], [0.4, 0.3, 0.24], [0.22, 0.46, 0.36], [0.4, 0.55, 0.42]),
+  look([0.62, 0.74, 0.78], [0.44, 0.46, 0.48], [0.62, 0.58, 0.5], [0.5, 0.6, 0.62]),
+  look([0.86, 0.68, 0.54], [0.48, 0.24, 0.18], [0.34, 0.24, 0.17], [0.64, 0.5, 0.42]),
+  look([0.88, 0.78, 0.5], [0.42, 0.26, 0.2], [0.2, 0.42, 0.4], [0.58, 0.6, 0.44]),
 ];
-/** la casa con la soffitta: intonaco celeste e tetto di lamiera grigia */
-const ATTIC_LOOK: { muro: RGB; tetto: RGB } = {
-  muro: [0.62, 0.74, 0.78],
-  tetto: [0.44, 0.46, 0.48],
-};
 const DIRT: RGB = [0.37, 0.3, 0.22];
 
-/**
- * stanze della casa (roomAt): 0 soggiorno, 1 cucina, 2 stanza della stufa, 3 camera (o la stanza della scala),
- * 4 corridoio; di sopra 5 camera dei genitori, 6 camera dei figli, 7 pianerottolo
- */
-function roomIndex(lx: number, lz: number, up = false) {
-  if (Math.abs(lx) > 3.76 || Math.abs(lz) > 4.76) return -1;
-  if (up) return lz < -0.3 ? 5 : lx > 1.4 ? 6 : 7;
-  if (Math.abs(lz) < 0.7) return 4;
-  return lz < 0 ? (lx > 0.5 ? 0 : 1) : lx > 0.5 ? 2 : 3;
+/** dove si poggiano i piedi sulla scala della casetta, dal piano di sotto a quello di sopra */
+function turnHeight(lx: number, lz: number) {
+  const t = THREE.MathUtils.clamp((lx - TURN.xm) / (TURN.x1 - TURN.xm), 0, 1);
+  return lz < TURN.zm ? TURN.mid + (F - TURN.mid) * t : TURN.mid + (UP - TURN.mid) * t;
 }
 
 /**
@@ -164,11 +178,16 @@ export function buildVilla(
   const turn = villaTurn(b);
   // la pianta (shared/items.ts, villaPlan): l'arredo di una metà della casa si specchia (z → −z) per scambiare le
   // sue due stanze. Vale solo dentro casa e solo dove `rooms` è acceso: muri, botola, cantina e cortile restano
-  const plan = villaPlan(villaId(b.bi));
-  const attic = hasAttic(id);
+  const plan = villaPlan(id);
+  const { type, cellar } = villaKind(id);
+  const attic = type === 'soffitta';
+  const porch = type === 'portico';
+  /** si va di sopra: nella casa con la soffitta abitata, e nella casetta fra le cianfrusaglie */
+  const upper = !porch;
+  // solo nella casetta le stanze dietro si scambiano: nelle altre la scala o la cucina grande hanno il loro posto
+  const back = plan.back && type === 'casetta';
   let rooms = false;
-  const flips = (x: number) =>
-    rooms && Math.abs(x) < VILLA.dx && (x > 0.5 ? plan.front : plan.back);
+  const flips = (x: number) => rooms && Math.abs(x) < VILLA.dx && (x > 0.5 ? plan.front : back);
   const rz = (x: number, z: number) => (flips(x) ? -z : z);
   const ryaw = (x: number, yaw: number) => (flips(x) ? -yaw : yaw);
   /** la quota di terra: qui sotto tutto è sopra o sotto di lei, W e i contesti spostati la aggiungono */
@@ -178,8 +197,32 @@ export function buildVilla(
   const moved = movedContext(inner, b.x, b.z, turn, Y);
   const ctx = moved.ctx;
   const rnd = mulberry32(hashSeed(CITY_SEED, `${id}/arredo`));
-  const put = (id: string, x: number, y: number, z: number, yaw = 0, o: AssetOpts = {}) =>
+  // gli ingombri dei mobili, nelle coordinate della casa (u = x, v = z): li guarda scripts/controlla-piante.ts
+  const furniture: Taken[] = [];
+  const FACES: Face[] = ['u+', 'v-', 'u-', 'v+'];
+  const take = (id: string, x: number, y: number, z: number, yaw: number, o: AssetOpts) => {
+    const q = (yaw / Math.PI) * 2;
+    if (Math.abs(q - Math.round(q)) > 0.01) return;
+    const face = FACES[((Math.round(q) % 4) + 4) % 4]!;
+    const t = footprint(id, x, z, face, o, y);
+    const [sx, , sz] = o.stretch ?? [1, 1, 1];
+    const [su, sv] = face[0] === 'u' ? [sx, sz] : [sz, sx];
+    furniture.push({
+      ...t,
+      u0: x + (t.u0 - x) * su,
+      u1: x + (t.u1 - x) * su,
+      v0: z + (t.v0 - z) * sv,
+      v1: z + (t.v1 - z) * sv,
+      id,
+      face,
+      at: [x, y, z],
+      opts: o,
+    });
+  };
+  const put = (id: string, x: number, y: number, z: number, yaw = 0, o: AssetOpts = {}) => {
+    take(id, x, y, rz(x, z), ryaw(x, yaw), o);
     stampAsset(ctx, id, x, y, rz(x, z), ryaw(x, yaw), { rnd, ...o });
+  };
   // i mobili che si disegnano a parte (cassetti, culla): qui solo il collisore
   const sink = { add() {}, box() {} } as unknown as StaticBatch;
   const solidOnly: BuildContext = {
@@ -195,13 +238,16 @@ export function buildVilla(
   });
 
   // ---- la casa: la porta di casa la disegna loot.ts (si apre), qui si lascia fuori
-  const look = attic ? ATTIC_LOOK : LOOKS[b.bi % LOOKS.length]!;
-  put(attic ? 'casa-soffitta' : 'casetta', 0, 0, 0, 0, { colors: look, skip: ['porta'] });
+  const colors = LOOKS[b.bi % LOOKS.length]!;
+  const house = { casetta: 'casetta', soffitta: 'casa-soffitta', portico: 'casa-portico' }[type];
+  stampAsset(ctx, house, 0, 0, 0, 0, { rnd, colors, skip: ['porta'] });
+  stampAsset(ctx, `cantina-${cellar}`, 0, 0, 0, 0, { rnd });
 
   const drawers: ApartmentInfo['drawers'] = [];
   const cribs: ApartmentInfo['cribs'] = [];
   const drawer = (id: string, x: number, z: number, yaw: number, o: AssetOpts = {}, y = F) => {
     drawers.push({ id, ...at(x, y, z, yaw), opts: o });
+    take(id, x, y, rz(x, z), ryaw(x, yaw), o);
     stampAsset(solidOnly, id, x, y, rz(x, z), ryaw(x, yaw), o);
   };
   const spots: LootSpot[] = [];
@@ -212,126 +258,249 @@ export function buildVilla(
   const stash = (id: string, x: number, y: number, z: number, yaw: number) =>
     drawers.push({ id, ...at(x, y, z, yaw), opts: {} });
 
-  // Le stanze (dentro i muri): il corridoio fra z ±0,7 con le due porte per lato a x 1,85 e −0,55 (larghe 0,9);
-  // il muro di mezzo a x 0,5. Finestre: davanti (x 3,7) a z ±2,7, dietro (x −3,7) a z ±2,7, ai lati (z ±4,7) a
-  // x 2 e (sul lato +z) a x −2: davanti alle finestre solo roba bassa. Il soggiorno ha la vetrina (secretsAt) contro
-  // il muro −z, la camera la cassaforte vicino alla porta e il baule sotto la finestra.
+  // Le stanze (dentro i muri): davanti il corridoio fra z ±0,7 con le due porte a x 1,85, e il muro di mezzo a x 0,5. Dietro,
+  // nella casetta e nella casa con la soffitta il corridoio continua fino alle porte a x −0,55; nella casa col portico c'è
+  // la cucina grande (fino a z 0,96) e dietro la camera. Finestre: davanti (x 3,7) a z ±2,7, dietro (x −3,7) a z −2,8 e
+  // 2,7, ai lati (z ±4,7) a x 2 e (a +z) a x −2: davanti alle finestre solo roba bassa.
+  const [E, N, WW, S] = [0, Math.PI / 2, Math.PI, -Math.PI / 2]; // il davanti verso +x, −z, −x, +z
+  const crib = (x: number, y: number, z: number) => {
+    cribs.push({ ...at(x, y, z, 0), opts: {} });
+    take('culla', x, y, rz(x, z), 0, {});
+    stampAsset(solidOnly, 'culla', x, y, rz(x, z), 0);
+  };
 
   /** la stanza della scala, e di sopra la camera dei genitori (z < −0,3), quella dei figli (x > 1,4), il pianerottolo */
   function furnishAttic() {
-    drawer('cassettiera', 0.18, 2.75, Math.PI, wood);
+    drawer('cassettiera', 0.16, 2.75, WW, wood);
+    put('armadio', -2.55, F, 1.12, S, { ...wood, stretch: [1, 1, 0.8] });
+    put('dondolo', -3.2, F, 2.15, E);
+    put('tappeto-corsia', -1.4, F, 2.1, E, { stretch: [0.8, 1, 1.2] });
     spot(-1.6, F + 0.02, 2.4, 'floor', 'corridoio');
     spot(-3.3, F + 0.02, 2.2, 'floor', 'corridoio');
     // i genitori: il letto sotto la finestra di testata, la culla dalla parte della mamma, la cassapanca e il baule
     // (secretsAt) sotto le falde, dove il tetto è basso
     put('letto', 0.6, UP, -3.6, -Math.PI / 2);
-    drawer('comodino', -0.75, -4.4, -Math.PI / 2, wood, UP);
-    cribs.push({ ...at(2.15, UP, -3.7, 0), opts: {} });
-    stampAsset(solidOnly, 'culla', 2.15, UP, -3.7, 0);
+    drawer('comodino', -0.82, -4.4, -Math.PI / 2, wood, UP);
+    crib(2.15, UP, -3.7);
+    put('sedia-vestiti', 1.9, UP, -0.62, N);
     drawer('cassapanca', 3.4, -1.7, Math.PI, wood, UP);
     put('tappeto', -1.9, UP, -2.4, 0);
     spot(-1.9, UP + 0.02, -2.4, 'carpet', 'camera');
     spot(-2.6, UP + 0.02, -4.2, 'floor', 'camera');
-    spot(-0.75, UP + 0.86, -4.4, 'surface', 'camera');
+    spot(-0.82, UP + 0.575, -4.4, 'surface', 'camera');
     spot(2.3, UP + 0.02, -1.0, 'floor', 'camera');
     // i figli: due letti e la scrivania coi libri di scuola
     put('letto-singolo', 3.2, UP, 3.55, Math.PI / 2);
-    put('lettino', 2.0, UP, 4.2, 0);
+    put('lettino', 2.0, UP, 3.92, 0);
     drawer('scrivania-bambino', 3.35, 1.0, Math.PI, {}, UP);
     spot(3.2, UP + 0.67, 1.0, 'surface', 'cameretta');
     spot(2.4, UP + 0.02, 2.6, 'floor', 'cameretta');
     spot(3.4, UP + 0.02, 0.1, 'floor', 'cameretta');
     spot(1.9, UP + 0.02, 3.2, 'floor', 'cameretta');
+    put('tappeto-corsia', 2.4, UP, 2.0, N, { stretch: [0.8, 1, 1] });
     // il pianerottolo sotto l'abbaino
+    put('tappeto-corsia', -1.6, UP, 0.7, E, { stretch: [0.9, 1, 1] });
+    put('quadro', 0.6, UP, -0.24, S, { variant: 'paesaggio' });
     spot(-3.2, UP + 0.02, 0.4, 'floor', 'corridoio');
     addLight(ctx, -2.6, UP + 1.6, 2.0, [0.32, 0.38, 0.6], 0.9, 5);
     addLight(ctx, 0, UP + 1.6, -3.4, [0.32, 0.38, 0.6], 0.8, 5);
     addLight(ctx, 2.4, UP + 1.5, 3.4, [0.32, 0.38, 0.6], 0.7, 4);
-    // la serra coi pomodori, di fianco alla casa
-    put('serra', 1.2, ctx.heightAt(1.2, 6.7), 6.7, Math.PI / 2);
+  }
+
+  /** la soffitta della casetta: il telaio, la roba che non si butta, quello che si mette da parte */
+  function furnishLoft() {
+    put('telaio', 0.5, UP, -2.9, E);
+    put('scatoloni', -2.0, UP, -4.4, S);
+    put('scatoloni', -2.68, UP, -4.4, S);
+    drawer('valigia', -1.2, -4.52, S, {}, UP);
+    put('pila-roba', 2.1, UP, -4.36, S, { variant: 'bassa' });
+    drawer('cassapanca', 2.7, 0.5, WW, wood, UP);
+    put('materasso', -1.7, UP, 3.6, E);
+    put('cesto-panni', -0.4, UP, 4.3, N);
+    put('damigiane', 0.6, UP, 4.4, N);
+    put('scatoloni', 2.3, UP, 4.3, N);
+    put('trecce-appese', -1.3, UP, 4.69, N);
+    put('trecce-appese', -1.3, UP, -4.69, S);
+    spot(-0.6, UP + 0.02, -1.6, 'floor', 'studio');
+    spot(1.4, UP + 0.02, -0.6, 'floor', 'studio');
+    spot(0.2, UP + 0.02, 3.2, 'floor', 'studio');
+    spot(2.2, UP + 0.02, 3.2, 'floor', 'studio');
+    addLight(ctx, 0.4, UP + 1.9, -2.6, [0.32, 0.38, 0.6], 0.8, 5);
+    addLight(ctx, 0.2, UP + 1.9, 2.8, [0.32, 0.38, 0.6], 0.8, 5);
   }
 
   rooms = true;
-  // ---- il soggiorno (x 0,5…3,7, z −4,7…−0,7): il divano contro il muro di casa davanti, di fronte il televisore
-  // del nonno contro il muro di mezzo, la credenza accanto, la poltrona girata verso il televisore
-  put('televisore-villetta', 0.95, F, -3.0, 0, { variant: 'programma' });
-  put('divano', 3.3, F, -3.0, Math.PI);
-  drawer('credenza', 0.84, -1.85, 0, wood);
-  // la casa povera: niente poltrona, niente tappeto, la lampadina nuda; la ricca ha l'orologio a pendolo nell'angolo
+  // ---- il soggiorno (x 0,56…3,7, z −4,7…−0,76): il divano sotto la finestra davanti, di fronte il televisore del nonno,
+  // la vetrina (secretsAt) e la credenza contro il muro di mezzo, il radiogrammofono sotto la finestra di lato
+  put('televisore-villetta', 0.95, F, -3.0, E, { variant: 'programma' });
+  put('divano', 3.29, F, -3.0, WW);
+  drawer('credenza', 0.83, -1.85, E, wood);
+  put('radiogrammofono', 1.98, F, -4.47, S, wood);
+  put('foto-famiglia', 2.95, F, -0.76, N);
+  // la casa povera: niente poltrona, niente tappeto, niente lampadario; la ricca ha l'orologio a pendolo nell'angolo
   if (plan.wealth >= 0) {
-    put('poltrona', 2.95, F, -1.3, 2.43);
-    put('tappeto', 2.1, F, -2.8, Math.PI / 2);
+    put('poltrona', 3.2, F, -1.3, WW);
+    put('tappeto', 2.1, F, -2.8, N);
     put('lampadario', 2.1, CEIL, -2.6);
   }
-  if (plan.wealth > 0) put('orologio-pendolo', 3.35, F, -4.4, -Math.PI / 2, wood);
-  spot(1.6, F + 0.02, -4.1, 'floor', 'soggiorno');
+  if (plan.wealth > 0) put('orologio-pendolo', 3.35, F, -4.53, S, wood);
+  spot(1.4, F + 0.02, -3.75, 'floor', 'soggiorno');
   spot(2.3, F + 0.02, -1.25, 'floor', 'soggiorno');
-  spot(3.1, F + 0.02, -4.3, 'floor', 'soggiorno');
+  spot(2.68, F + 0.02, -4.35, 'floor', 'soggiorno');
   spot(2.0, F + 0.02, -2.0, 'carpet', 'soggiorno');
-  // ---- la cucina (x −3,7…0,5): la stufa a legna e il lavello contro il muro −z, il tavolo con due sedie, la
-  // dispensa accanto alla porta, la botola della cantina in mezzo (x −2,2…−1,4, z −2,6…−1,8: lì non va niente)
-  put('cucina-economica', -3.4, F, -4.2, 0);
-  put('lavello', -1.6, F, -4.4, -Math.PI / 2);
-  drawer('base-cucina', -2.6, -4.4, -Math.PI / 2, wood);
-  put('tavolo-cucina', -0.3, F, -3.4, 0);
-  put('sedia', -0.3, F, -2.6, Math.PI / 2);
-  put('sedia', -1.15, F, -3.4, 0);
-  put('dispensa', 0.26, F, -1.4, Math.PI, wood);
+  spot(1.7, F + 0.85, -4.45, 'surface', 'soggiorno');
+
+  // ---- la stanza della stufa (x 0,56…3,7, z 0,76…4,7): la stufa e la dote contro il muro di mezzo, il letto della nonna
+  // lungo il muro +z col cuscino verso la finestra, sotto la finestra la macchina da cucire, la cassapanca
+  drawer('stufa-mattoni', 1.04, 2.6, E);
+  put('letto-singolo', 2.69, F, 4.22, WW);
+  drawer('comodino', 3.38, 3.45, N, wood);
+  drawer('cassapanca', 3.42, 1.45, WW, wood);
+  put('macchina-cucire', 3.4, F, 2.62, WW, wood);
+  if (plan.wealth >= 0) put('dote', 0.86, F, 3.95, E);
+  put('tappeto-corsia', 2.1, F, 3.35, E, { stretch: [0.7, 1, 1] });
+  // i nascondigli (catalog/casa/nascondigli.ts): uno strappo ricucito nel materasso, l'icona appesa che copre un
+  // buco nel muro (la scatola dei bottoni è sul tavolo della cucina)
+  stash('materasso-nonna', 2.3, F, 3.77, N);
+  stash('icona-nascondiglio', 0.56, F, 1.4, E);
+  put('lampadario', 2.1, CEIL, 2.7);
+  spot(2.0, F + 0.02, 1.4, 'floor', 'camera');
+  spot(3.38, F + 0.575, 3.45, 'surface', 'camera');
+  spot(1.45, F + 0.02, 3.55, 'floor', 'camera');
+
+  // ---- la cucina (x −3,7…0,44, a −z): stufa a legna, mobile, lavello e frigo contro il muro −z, il tavolo con la panca,
+  // la dispensa accanto alla porta, la botola della cantina in mezzo (x −2,2…−1,4, z −2,6…−1,8: lì non va niente)
+  put('cucina-economica', -3.39, F, -4.22, E);
+  drawer('base-cucina', -2.6, -4.41, S, wood);
+  put('lavello', -1.66, F, -4.39, S);
+  put('frigo', -0.79, F, -4.36, S);
+  put('tavolo-cucina', -0.6, F, -3.1, E);
+  put('panca-cucina', 0.18, F, -3.1, WW);
+  put('sedia', -1.24, F, -3.1, E);
+  put('sgabello', -0.15, F, -2.2, E);
+  put('mensola-spezie', 0.44, F, -3.1, WW);
+  put('calendario-casa', 0.44, F, -2.15, WW);
+  put('dispensa', 0.26, F, -1.4, WW, wood);
+  put('cassetta-patate', -3.5, F, -2.8, E);
+  put('lampadario', -1.6, CEIL, -3.0);
   // la scatola di latta dei bottoni, uno dei nascondigli dei soldi (catalog/casa/nascondigli.ts)
-  stash('scatola-bottoni', -0.65, F + 0.77, -3.6, 0);
-  // la botola resta dov'è la cantina (sotto la stanza dietro a −z), qualunque stanza ci sia sopra
+  stash('scatola-bottoni', -0.85, F + 0.77, -3.35, E);
+  spot(-0.5, F + 0.77, -2.95, 'surface', 'cucina');
+  spot(-2.6, F + 0.855, -4.4, 'surface', 'cucina');
+  spot(-2.8, F + 0.02, -3.4, 'floor', 'cucina');
+  spot(-0.2, F + 0.02, -1.7, 'floor', 'cucina');
+  if (!back) {
+    put('trecce-appese', -3.69, F, -1.5, E);
+    spot(-3.0, F + 0.02, -1.4, 'floor', 'cucina');
+  }
+  // la cucina grande della casa col portico: il tavolo della famiglia davanti alla camera
+  if (porch) {
+    put('tavolo-pranzo', -2.6, F, 0, N, wood);
+    for (const x of [-3.0, -2.2]) {
+      put('sedia', x, F, -0.62, S);
+      put('sedia', x, F, 0.62, N);
+    }
+    put('quadro', -2.6, F, 0.9, N, { variant: 'natura-morta' });
+    put('icona-parete', -3.69, F, 0.35, E);
+    spot(-2.4, F + 0.77, 0.1, 'surface', 'cucina');
+  }
+
+  // ---- la camera (x −3,7…0,44, a +z): il letto dei genitori con la testiera sotto la finestra, la culla accanto alla
+  // mamma, l'armadio contro il muro di mezzo, il comodino, la cassaforte e il baule (secretsAt) contro il muro dietro
+  put('lampadario', -1.6, CEIL, 2.7);
+  /** dove comincia la camera, dietro: nella casetta a +z c'è il vano della scala */
+  const edge = porch ? 1.02 : back ? 0.76 : NOTCH;
+  if (attic) furnishAttic();
+  else {
+    put('letto', -2.05, F, 3.68, N);
+    crib(0.13, F, 3.6);
+    put('armadio', 0.11, F, 2.15, WW, { ...wood, stretch: [1, 1, 0.65] });
+    // la casa ricca: il tappeto appeso al muro di mezzo, sopra la culla
+    if (plan.wealth > 0) put('tappeto-parete', 0.44, F, 3.78, WW, { stretch: [1, 1, 0.8] });
+    drawer('comodino', 0.13, 4.41, N, wood);
+    put('sedia-vestiti', -3.4, F, 4.35, E);
+    spot(-1.3, F + 0.02, 2.25, 'floor', 'camera');
+    spot(0.13, F + 0.575, 4.41, 'surface', 'camera');
+    spot(-0.5, F + 0.02, 3.4, 'floor', 'camera');
+  }
   rooms = false;
+  if (type === 'casetta') furnishLoft();
+
+  // ---- il corridoio (nella casa col portico l'ingresso): cappotti, specchio, la passatoia
+  const hall = porch ? 1.0 : 0.65;
+  put('attaccapanni', hall, F, -0.46, S);
+  put('specchio-parete', hall, F, 0.64, N);
+  put('tappeto-corsia', 1.95, F, 0, E);
+
+  // la botola resta dov'è la cantina (sotto la stanza dietro a −z), qualunque stanza ci sia sopra
   put('botola', -1.8, F, -2.2, 0, { variant: 'chiusa' });
   // la botola chiusa regge: un'asse sopra il buco
   ctx.phys.box(-1.8, F - 0.05, -2.2, 0.42, 0.05, 0.42);
-  rooms = true;
-  put('lampadario', -1.6, CEIL, -3.0);
-  spot(-0.3, F + 0.77, -3.4, 'surface', 'cucina');
-  spot(-3.0, F + 0.02, -1.5, 'floor', 'cucina');
-  spot(-0.3, F + 0.02, -1.4, 'floor', 'cucina');
-  spot(-2.6, F + 1.04, -4.4, 'surface', 'cucina');
-  // ---- la stanza della stufa (x 0,5…3,7, z 0,7…4,7): la stufa contro il muro di mezzo con l'icona accanto, il
-  // letto della nonna lungo il muro +z col cuscino verso la finestra davanti, il comodino lì, la cassapanca
-  drawer('stufa-mattoni', 1.0, 2.6, 0);
-  put('letto-singolo', 2.7, F, 4.2, Math.PI);
-  drawer('comodino', 3.4, 3.45, Math.PI / 2, wood);
-  drawer('cassapanca', 3.4, 1.5, Math.PI, wood);
-  // i nascondigli (catalog/casa/nascondigli.ts): uno strappo ricucito nel materasso, l'icona appesa che copre un
-  // buco nel muro (la scatola dei bottoni è sul tavolo della cucina)
-  stash('materasso-nonna', 2.3, F, 3.75, Math.PI / 2);
 
-  stash('icona-nascondiglio', 0.56, F, 3.85, 0);
-  put('lampadario', 2.1, CEIL, 2.7);
-  spot(2.0, F + 0.02, 1.4, 'floor', 'camera');
-  spot(3.4, F + 0.86, 3.45, 'surface', 'camera');
-  spot(1.4, F + 0.02, 3.5, 'floor', 'camera');
-  // ---- la camera (x −3,7…0,5, z 0,7…4,7): il letto dei genitori con la testiera sotto la finestra +z, la culla
-  // accanto alla mamma, l'armadio contro il muro del corridoio, il comodino del papà
-  put('armadio', -2.55, F, 1.12, -Math.PI / 2, { ...wood, stretch: [1, 1, 0.8] });
-  put('lampadario', -1.6, CEIL, 2.7);
-  if (attic) furnishAttic();
-  else {
-    put('letto', -1.6, F, 3.6, Math.PI / 2);
-    cribs.push({ ...at(-3.25, F, 3.7, 0), opts: {} });
-    stampAsset(solidOnly, 'culla', -3.25, F, rz(-3.25, 3.7), 0);
-    // la casa ricca: il tappeto appeso al muro di mezzo, sopra la cassaforte
-    if (plan.wealth > 0) put('tappeto-parete', 0.48, F, 2.9, Math.PI);
-    drawer('comodino', 0.12, 4.35, Math.PI / 2, wood);
-    spot(-1.2, F + 0.02, 2.0, 'floor', 'camera');
-    spot(0.12, F + 0.86, 4.35, 'surface', 'camera');
-    spot(-0.2, F + 0.02, 2.9, 'floor', 'camera');
+  // ---- la cantina: la stanza delle cose di casa grosse è «officina» (in shared/items.ts lì vanno vino, salame e
+  // conserve). Sotto la finestrella le cassette (x < −2,3, z −2,6…−1,9), la scala a pioli a x −1,6…−1,2
+  const C = VILLA.cellar;
+  const down = (x: number, z: number) => spot(x, C + 0.02, z, 'floor', 'officina');
+  if (cellar === 'terra') {
+    put('scaffale-cantina', -0.6, C, -2.9, WW);
+    put('damigiana', -0.65, C, -4.35, E, { variant: 'vuota' });
+    put('cassetta-patate', -3.48, C, -3.4, E);
+    put('cassetta-patate', -3.48, C, -4.0, E);
+    put('botte', -3.2, C, -1.2, E, { variant: 'piccola' });
+    put('trecce-appese', -2.0, C, -4.66, S);
+    for (const [x, z] of [
+      [-2.9, -4.3],
+      [-2.2, -4.35],
+      [-1.4, -4.3],
+      [-1.2, -1.35],
+      [-2.2, -1.2],
+      [-1.2, -3.6],
+    ] as const)
+      down(x, z);
+  } else if (cellar === 'volta') {
+    for (const z of [-0.6, 0.6, 1.8]) put('botte', -0.96, C, z, WW);
+    put('portabottiglie', -3.48, C, -0.2, E);
+    put('portabottiglie', -3.48, C, 1.2, E);
+    put('scaffale-cantina', -3.43, C, -3.88, E);
+    put('torchio', -1.0, C, -3.95, WW);
+    put('damigiana', -3.35, C, 2.4, E, { variant: 'vuota' });
+    put('botte', -0.9, C, 3.05, WW, { variant: 'piccola' });
+    for (const [x, z] of [
+      [-2.7, -4.4],
+      [-2.0, -4.35],
+      [-2.6, -1.3],
+      [-2.0, 0.6],
+      [-2.7, 2.0],
+      [-2.0, 3.0],
+      [-3.0, 3.1],
+      [-1.9, 1.8],
+    ] as const)
+      down(x, z);
+  } else {
+    put('scaffale-cantina', -0.4, C, -3.9, WW);
+    put('cassetta-patate', -3.48, C, -3.4, E);
+    put('damigiana', -3.35, C, -4.3, E, { variant: 'vuota' });
+    put('botte', -3.2, C, -1.2, E, { variant: 'piccola' });
+    put('alambicco', 3.05, C, -3.55, WW);
+    put('scaffale-conserve', 0.32, C, -3.9, E);
+    put('portabottiglie', 1.55, C, -4.48, S);
+    put('tavolo-cucina', 1.9, C, -1.3, E);
+    put('botte', 0.5, C, -1.2, S, { variant: 'piccola' });
+    put('sgabello', 2.7, C, -1.5, E);
+    for (const [x, z] of [
+      [-2.6, -4.35],
+      [-1.8, -4.3],
+      [-1.2, -1.35],
+      [-2.2, -1.2],
+      [1.0, -3.0],
+      [2.2, -2.3],
+      [2.2, -3.4],
+    ] as const)
+      down(x, z);
+    spot(1.9, C + 0.77, -1.3, 'surface', 'officina');
+    addLight(ctx, 2.0, -0.4, -2.7, [0.9, 0.55, 0.28], 0.6, 4.5);
   }
-  rooms = false;
-  // ---- la cantina: lo scaffale delle conserve, una damigiana vuota (le piene sono bottino); la stanza delle cose
-  // di casa grosse è «officina» (in shared/items.ts lì vanno vino, salame e conserve)
-  put('scaffale-cantina', -0.6, VILLA.cellar, -2.8, Math.PI);
-  put('damigiana', -0.75, VILLA.cellar, -4.3, 2, { variant: 'vuota' });
-  spot(-3.2, VILLA.cellar + 0.02, -4.25, 'floor', 'officina');
-  spot(-2.6, VILLA.cellar + 0.02, -4.35, 'floor', 'officina');
-  spot(-1.6, VILLA.cellar + 0.02, -4.3, 'floor', 'officina');
-  spot(-1.2, VILLA.cellar + 0.02, -1.35, 'floor', 'officina');
-  spot(-3.2, VILLA.cellar + 0.02, -1.3, 'floor', 'officina');
-  spot(-1.0, VILLA.cellar + 0.02, -3.6, 'floor', 'officina');
+  if (cellar === 'volta') addLight(ctx, -2.0, -0.5, 1.4, [0.8, 0.55, 0.32], 0.6, 5);
   addLight(ctx, -2.0, -0.4, -3.0, [0.32, 0.36, 0.5], 0.5, 4);
   // un po' di luna dalle finestre
   addLight(ctx, 2.2, F + 1.8, -2.6, [0.32, 0.38, 0.6], 0.8, 5);
@@ -344,7 +513,24 @@ export function buildVilla(
   put('finestrella-cantina', -VILLA.dx, 0, -2.275, Math.PI, { variant: 'chiusa' });
   put('cuccia', -5.4, g(-5.4, 3.6), 3.6, Math.PI / 2);
   put('pollaio', -6.0, g(-6, -6), -6.0, 0);
-  put('capanno', -6.2, g(-6.2, 5.9), 5.9, 0);
+  put('capanno', -6.2, g(-6.2, 5.96), 5.96, 0);
+  // la roba del cortile: il lato a +z resta libero, ci passa la macchina per arrivare al capanno
+  const yard = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
+    put(id, x, Math.max(g(x, z), 0), z, yaw, o);
+  yard('catasta-legna', -1.6, -5.36, N);
+  yard('latrina', 2.6, -7.05, S, { colors: { legno: colors.legno } });
+  for (const z of [-2.7, 2.7]) yard('aiuola-fiori', porch ? 5.5 : 4.32, z);
+  if (porch) {
+    // la pergola accanto al portico e il forno di terra
+    yard('pergola', 6.0, -6.45, 0, { stretch: [0.72, 1, 0.8] });
+    yard('forno-cortile', 7.1, -3.9, WW);
+  } else {
+    yard('pozzo', 6.6, -6.5);
+    yard('panchina', 7.35, -3.9, WW, { variant: 'sana' });
+    if (!attic) yard('bidone-pioggia', 4.42, -4.72);
+  }
+  // la serra coi pomodori, di fianco alla casa con la soffitta
+  if (attic) yard('serra', 1.2, 6.7, N);
   // la terra battuta tutto intorno: copre il prato che sotto la casa scende per far posto alla cantina
   // (world/city/terrain.ts); il collisore regge chi ci cammina
   const out = movedContext(outside, b.x, b.z, turn, Y).ctx;
@@ -364,30 +550,45 @@ export function buildVilla(
   const yardY = (x: number, z: number) => Math.max(g(x, z), 0.01);
   // ---- per gli abitanti, la milizia e le trappole (le stanze secondo la pianta; il cane e la festa sono fuori)
   rooms = true;
-  const ground: [number, number, number?][] = [
+  const front: [number, number][] = [
     [3.2, 0],
     [1.85, 0],
     [1.85, -1.4],
-    [1.8, -3.6],
+    [1.8, -3.4],
     [1.85, -1.4],
     [1.85, 0],
     [1.85, 1.4],
-    [2.3, 2.9],
+    [2.3, 2.7],
     [1.85, 1.4],
     [1.85, 0],
-    [-0.55, 0],
-    ...((attic
-      ? []
+  ];
+  const ground: [number, number][] = [
+    ...front,
+    ...((porch
+      ? [
+          [0.0, 0],
+          [-0.65, 0.1],
+          [-0.55, 1.5],
+          [-1.2, 2.2],
+          [-0.55, 1.5],
+          [-0.65, 0.1],
+          [-0.75, -1.5],
+        ]
       : [
-          [-0.55, 1.4],
-          [-1.3, 2.0],
-          [-0.55, 1.4],
+          [-0.55, 0],
+          ...(attic
+            ? []
+            : [
+                [-0.55, 1.4],
+                [-1.0, 2.2],
+                [-0.55, 1.4],
+                [-0.55, 0],
+              ]),
+          [-0.55, -1.4],
+          [-0.8, -2.1],
+          [-0.55, -1.4],
           [-0.55, 0],
         ]) as [number, number][]),
-    [-0.55, -1.4],
-    [-0.8, -2.2],
-    [-0.55, -1.4],
-    [-0.55, 0],
   ];
   // la casa con la soffitta: dopo il giro di sotto si sale (il piede e la cima della scala sono due punti: in mezzo si
   // va dritti sui gradini), e si finisce in camera dei genitori
@@ -411,9 +612,28 @@ export function buildVilla(
     [-0.55, -1.2, UP],
     [-1.0, -2.6, UP],
   ];
-  const route = [...ground, ...(attic ? upstairs : [])].map(([x, z, y]) => W(x, y ?? F, rz(x, z)));
+  // la casetta: dal corridoio su per le due rampe, un'occhiata in soffitta (la scala non si specchia mai)
+  const [low, high] = [-0.09, 1.05];
+  const loft: [number, number, number][] = [
+    [-1.2, low, F],
+    [-3.2, low, TURN.mid],
+    [-3.2, high, TURN.mid],
+    [-1.2, high, UP],
+    [-0.4, 1.0, UP],
+    [-0.2, -1.2, UP],
+    [-0.4, 1.0, UP],
+    [-0.2, 3.0, UP],
+  ];
+  const route = [
+    ...ground.map(([x, z]) => W(x, F, rz(x, z))),
+    ...(attic ? upstairs : porch ? [] : loft).map(([x, z, y]) => W(x, y, z)),
+  ];
   const inStairs = (lx: number, lz: number) =>
-    attic && lx > STAIRS.x0 && lx < STAIRS.x1 && lz > STAIRS.z0 && lz < STAIRS.z1;
+    attic
+      ? lx > STAIRS.x0 && lx < STAIRS.x1 && lz > STAIRS.z0 && lz < STAIRS.z1
+      : upper && lx < TURN.x1 && lx > -3.75 && lz > TURN.z0 && lz < TURN.z1;
+  const stairHeight = (lx: number, lz: number) =>
+    attic ? F + ((UP - F) * (lx - STAIRS.x0)) / (STAIRS.x1 - STAIRS.x0) : turnHeight(lx, lz);
   const onStairs = (p: THREE.Vector3) => {
     const [lx, lz] = villaLocal(b, p.x, p.z);
     return inStairs(lx, lz) && p.y - Y > F - 0.3 && p.y - Y < UP + 0.3;
@@ -428,19 +648,21 @@ export function buildVilla(
     for (let k = 0; k < n; k++) path.push(a.clone().lerp(c, k / n));
   }
   const secretsAt: Record<SecretKind, AptPoint> = {
-    vetrina: at(0.85, F, -4.25, 0),
-    tubi: at(-3.65, F, -1.3, 0),
-    baule: attic ? at(-3.4, UP, -1.6, 0) : at(-3.45, F, 2.6, 0),
-    cassaforte: at(0.1, F, 1.55, Math.PI),
+    vetrina: at(0.78, F, -4.2, 0),
+    // il baule e la cassaforte sono della camera, i tubi della cucina: contro il muro dietro, oltre il vano della scala
+    tubi: at(-3.65, F, back ? -(NOTCH + 0.42) : -1.35, 0),
+    baule: attic ? at(-3.4, UP, -1.6, 0) : at(-3.44, F, 2.78, 0),
+    cassaforte: attic ? at(0.14, F, 1.55, Math.PI) : at(-3.45, F, edge + 0.3, 0),
   };
-  // l'armadio della camera (contro il muro del corridoio, le ante verso +z): gli occhi alle ante, si esce mezzo
-  // metro davanti
-  const hide = {
-    eye: W(-2.55, F + 1.45, rz(-2.55, 1.12 + 0.36)),
-    out: W(-2.55, F, rz(-2.55, 1.12 + 0.75)),
-    // si guarda fuori dalle ante: verso +z, o verso −z se la camera è specchiata
-    yaw: turn + (flips(-2.55) ? 0 : Math.PI),
-  };
+  // l'armadio della camera: gli occhi alle ante, si esce mezzo metro davanti. Nella casa con la soffitta sta contro il
+  // muro del corridoio (ante verso +z), nelle altre contro il muro di mezzo (ante verso −x)
+  const hide = attic
+    ? { eye: W(-2.55, F + 1.45, 1.48), out: W(-2.55, F, 1.87), yaw: turn + Math.PI }
+    : {
+        eye: W(-0.25, F + 1.45, rz(-0.25, 2.15)),
+        out: W(-0.64, F, rz(-0.64, 2.15)),
+        yaw: turn + Math.PI / 2,
+      };
   const corners = [
     [-3.7, -4.7],
     [3.7, -4.7],
@@ -449,7 +671,7 @@ export function buildVilla(
   ].map(([x, z]) => W(x!, 0, z!));
   const bounds = new THREE.Box3().setFromPoints(corners);
   bounds.min.y = Y + F;
-  bounds.max.y = Y + (attic ? ROOF : CEIL + 0.15);
+  bounds.max.y = Y + (upper ? ROOF : CEIL + 0.15);
   const roll = rollApartment(CITY_SEED, id);
   // la porta: l'anta di loot.ts gira attorno al cardine verso -x (dentro casa)
   const xd = VILLA.dx - 0.125;
@@ -465,13 +687,13 @@ export function buildVilla(
     plan: 'villetta',
     marks: {
       // il letto della nonna e il divano del nonno; padre e madre stanno nel letto grande (beds)
-      bed: at(2.7, F, 4.2, Math.PI),
-      sofa: at(3.3, F, -3.0, Math.PI),
+      bed: at(2.69, F, 4.22, Math.PI),
+      sofa: at(3.29, F, -3.0, Math.PI),
       entry: at(3.3, F, 0, 0),
       // il cane alla catena, in cortile davanti alla cuccia (items/traps.ts, `chain` qui sotto)
       dog: at(-4.7, g(-4.7, 3.6), 3.6, Math.PI / 2),
       mine: at(1.85, F, -1.0, 0),
-      snare: at(-0.55, F, 1.0, 0),
+      snare: at(-0.55, F, porch ? 0.5 : 1.0, 0),
       phone: at(2.6, F, 0.62, Math.PI / 2),
     },
     // davanti al capanno, fuori dal giro del cane (la catena non arriva oltre z 4,9): il motocoltivatore, la damigiana
@@ -484,9 +706,9 @@ export function buildVilla(
       // padre e madre, uno per parte del letto grande; il nonno sul divano; la nonna nel suo letto
       ...(attic
         ? [at(0.1, UP, -3.6, -Math.PI / 2), at(1.1, UP, -3.6, -Math.PI / 2)]
-        : [at(-2.1, F, 3.6, Math.PI / 2), at(-1.1, F, 3.6, Math.PI / 2)]),
-      at(3.3, F, -3.0, Math.PI),
-      at(2.7, F, 4.2, Math.PI),
+        : [at(-2.55, F, 3.68, Math.PI / 2), at(-1.55, F, 3.68, Math.PI / 2)]),
+      at(3.29, F, -3.0, Math.PI),
+      at(2.69, F, 4.22, Math.PI),
     ],
     secrets: Object.fromEntries(SECRET_KINDS.map((k) => [k, secretsAt[k]])) as Record<
       SecretKind,
@@ -498,8 +720,9 @@ export function buildVilla(
     doors: [
       at(1.85, F, -0.7, Math.PI / 2),
       at(1.85, F, 0.7, -Math.PI / 2),
-      at(-0.55, F, -0.7, Math.PI / 2),
-      at(-0.55, F, 0.7, -Math.PI / 2),
+      ...(porch
+        ? [at(0.5, F, 0, Math.PI), at(-0.55, F, 0.96, -Math.PI / 2)]
+        : [at(-0.55, F, -0.7, Math.PI / 2), at(-0.55, F, 0.7, -Math.PI / 2)]),
       ...(attic ? [at(-0.55, UP, -0.3, Math.PI / 2), at(1.4, UP, 0.95, 0)] : []),
     ],
     path,
@@ -529,25 +752,36 @@ export function buildVilla(
     },
     lamps: [],
     balcony: null,
-    furniture: [],
-    levels: attic
+    furniture,
+    levels: upper
       ? {
           floorAt(x, z, y) {
             const [lx, lz] = villaLocal(b, x, z);
-            if (inStairs(lx, lz))
-              return Y + F + ((UP - F) * (lx - STAIRS.x0)) / (STAIRS.x1 - STAIRS.x0);
+            if (inStairs(lx, lz)) return Y + stairHeight(lx, lz);
             return Y + (y - Y > (F + UP) / 2 ? UP : F);
           },
           onStairs,
+          // le due rampe della casetta sono affiancate: dall'una all'altra non si taglia per il divisorio
+          flight: (p) => (attic || villaLocal(b, p.x, p.z)[1] < TURN.zm ? 0 : 1),
         }
       : undefined,
+    /**
+     * 0 soggiorno, 1 cucina, 2 stanza della stufa, 3 camera (o la stanza della scala), 4 corridoio; di sopra 5 camera
+     * dei genitori, 6 camera dei figli, 7 pianerottolo; 8 la soffitta della casetta
+     */
     roomAt(x, z, y = Y + F) {
       const [lx, lz] = villaLocal(b, x, z);
+      if (Math.abs(lx) > 3.76 || Math.abs(lz) > 4.76) return -1;
+      if (upper && y - Y > UP - 0.6) return !attic ? 8 : lz < -0.3 ? 5 : lx > 1.4 ? 6 : 7;
+      if (type === 'casetta' && inStairs(lx, lz)) return 4;
+      if (porch && lx < 0.5) return lz < 0.96 ? 1 : 3;
+      if (Math.abs(lz) < 0.7) return 4;
       // le stanze dove sono davvero: rooms è acceso, flips guarda la pianta
-      return roomIndex(lx, rz(lx, lz), attic && y - Y > UP - 0.6);
+      const side = rz(lx, lz);
+      return side < 0 ? (lx > 0.5 ? 0 : 1) : lx > 0.5 ? 2 : 3;
     },
   });
-  const [c0x, c1x, c0z, c1z] = VILLA.cellarRect;
+  const [c0x, c1x, c0z, c1z] = CELLARS[cellar];
   const inRect = (p: THREE.Vector3, x0: number, x1: number, z0: number, z1: number) => {
     const [lx, lz] = villaLocal(b, p.x, p.z);
     return lx > x0 && lx < x1 && lz > z0 && lz < z1;
@@ -565,16 +799,16 @@ export function buildVilla(
     dogYaw: turn + Math.PI / 2,
     inCellar: (p) => p.y - Y < 0.2 && p.y - Y > VILLA.cellar - 0.5 && inRect(p, c0x, c1x, c0z, c1z),
     inHouse: (p) =>
-      p.y - Y > F - 0.3 && p.y - Y < (attic ? ROOF : CEIL) && inRect(p, -3.7, 3.7, -4.7, 4.7),
+      p.y - Y > F - 0.3 && p.y - Y < (upper ? ROOF : CEIL) && inRect(p, -3.7, 3.7, -4.7, 4.7),
     dormer: attic
       ? {
           out: W(-3.4, g(-3.4, 5.6), 5.6),
           pipe: W(-3.75, 1.5, 5.1),
           in: W(-2.7, UP, 2.0),
           window: W(-3.8, UP + 1.5, 2.0),
-          onStairs,
         }
       : undefined,
+    onStairs,
     turn,
     world: (x, z) => W(x, 0, z),
     local: (p) => villaLocal(b, p.x, p.z),

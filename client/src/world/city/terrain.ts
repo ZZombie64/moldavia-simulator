@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import type { RGB } from '../../render/clay';
-import { VILLA, villaLocal } from '../apartments/villa';
+import { VILLA, cellarRect, villaLocal } from '../apartments/villa';
 import { BRIDGES } from './places';
 import {
   DIRT,
@@ -140,7 +140,6 @@ export function buildTerrain(
       const [lx, lz] = villaLocal(b, x, z);
       return Math.abs(lx) < VILLA.dx + pad && Math.abs(lz) < VILLA.dz + pad;
     });
-  const [cx0, cx1, cz0, cz1] = VILLA.cellarRect;
   /** una cella del prato che tocca la cantina di una villetta, o col centro dentro la casa */
   const villaCell = (i: number, j: number) => {
     if (!underVilla(at(i) + CELL / 2, at(j) + CELL / 2, CELL)) return false;
@@ -149,6 +148,7 @@ export function buildTerrain(
       for (let c = 0; c <= 4; c++)
         for (const b of villas) {
           const [lx, lz] = villaLocal(b, at(i) + (a * CELL) / 4, at(j) + (c * CELL) / 4);
+          const [cx0, cx1, cz0, cz1] = cellarRect(b);
           if (lx > cx0 - 0.4 && lx < cx1 + 0.4 && lz > cz0 - 0.4 && lz < cz1 + 0.4) return true;
         }
     return false;
@@ -192,7 +192,8 @@ export function buildTerrain(
             col.push(
               GRASS[c]! * (1 - bare) + DIRT[c]! * bare + (c === 0 ? dry : c === 1 ? dry * 0.6 : 0),
             );
-          if (i < T && j < T) {
+          // sopra la cantina il prato non c'è: in pendenza verso il cortile spunterebbe dai muri di sotto
+          if (i < T && j < T && !villaCell(ti + i, tj + j)) {
             const a = j * (T + 1) + i;
             idx.push(a, a + T + 1, a + 1, a + 1, a + T + 1, a + T + 2);
           }

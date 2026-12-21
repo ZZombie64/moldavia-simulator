@@ -39,7 +39,8 @@ e dove sta.
       `docs/mappa/villette/README.md`). Prendono il posto della casetta di oggi (`blender/villette/casa.py`).
       Tutte tengono gli stessi punti: porta col chiavistello, finestrella della cantina, botola, stufa, televisore,
       telefono, cuccia col cane.
-  - **1. La casa lunga col portico:**
+  - **1. La casa lunga col portico: fatta** il 21 dicembre da Phil (ramo `ville-nuove`), modelli e gioco:
+    `blender/villette/case.py`, asset `casa-portico`, 10 × 8. Restano fuori il fienile e la stanza buona chiusa:
     - la casa bassa 16 × 7, intonaco bianco con lo zoccolo azzurro, tetto di tegole;
     - il **portico di legno** con le colonnine intagliate;
     - il **pozzo** col secchio, la **pergola** d'uva, il **fienile**;

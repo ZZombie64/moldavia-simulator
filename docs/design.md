@@ -525,8 +525,7 @@ dal ponteggio), la casa del meccanico (l'officina sulla strada). Piante e spiega
 i modelli nella todo di Filippo, `docs/filippo.md`.
 
 **Fatta la prima, la casa con la soffitta** (21 dicembre, ramo `villetta-soffitta`): è la villetta del palazzo 140
-(`ATTIC_VILLA` in `shared/src/items.ts`), una delle due dove non si fa mai la festa [proposta]. Le altre cinque restano
-la casetta di prima.
+(`villaKind` in `shared/src/items.ts`), una delle due dove non si fa mai la festa [proposta].
 
 - **Le misure** sono quelle della casetta, 10 × 8 e non 11 × 10 come nella pianta [proposta]: così cortile, cantina,
   porta e stanze di sotto restano al loro posto e funziona tutto quello che c'era già.
@@ -539,6 +538,32 @@ la casetta di prima.
 - **La scala scricchiola** [proposta]: rumore 1,6 al secondo in piedi, 0,25 accucciati, in più dei passi. La lamiera
   del tetto fa 1,5. Da un piano all'altro si sente 0,35 volte (nella stanza accanto 0,5).
 - **La famiglia usa la scala:** chi si sveglia di sopra scende al telefono, chi è di sotto sale a controllare.
+
+**Tre case e tre cantine** (21 dicembre, ramo `ville-nuove`, chiesto da Phil; i numeri e gli abbinamenti sono una
+proposta): ogni villetta ha un tipo di casa e un tipo di cantina (`villaKind` in `shared/src/items.ts`), e tutti i tipi
+ci sono sia nel quartiere sia a Navi. La cantina è un modello a parte, da mettere sotto qualunque casa.
+
+| Villetta       | Casa     | Cantina     | Villetta | Casa     | Cantina     |
+| -------------- | -------- | ----------- | -------- | -------- | ----------- |
+| 136            | casetta  | distilleria | Navi V1  | portico  | terra       |
+| 137 (la festa) | portico  | volta       | Navi V2  | casetta  | volta       |
+| 138            | casetta  | terra       | Navi V3  | portico  | distilleria |
+| 139            | portico  | distilleria | Navi V4  | casetta  | distilleria |
+| 140            | soffitta | volta       | Navi V5  | soffitta | volta       |
+| 141            | casetta  | volta       |          |          |             |
+
+- **La casetta** ha la veranda a vetri e, in fondo al corridoio, una **scala a due rampe**: quella vecchia era a 51
+  gradi e non la saliva nessuno (il giocatore si ferma a 50). Adesso si va in **soffitta**, fra il telaio, gli scatoloni
+  e la cassapanca, e c'è qualcosa da rubare anche lì. Scricchiola come quella della casa con la soffitta.
+- **La casa col portico** è quella di paese: tetto a quattro falde, portico di legno su tutto il davanti, dentro una
+  cucina grande col tavolo della famiglia e dietro la camera. Niente piano di sopra. In cortile pergola e forno di terra.
+- **La casa con la soffitta** ha gli angoli di mattoni e il portichetto coi muretti; di dentro è la stessa, più piena.
+- **I colori** di intonaco, tetto, legno e fascia dipinta dentro cambiano da casa a casa.
+- **La cantina di terra** è quella di prima. **Quella a volta** è lunga il doppio, con le botti, il torchio e le
+  bottiglie nelle nicchie: una damigiana in più. **La distilleria** ha due stanze e l'alambicco: un pezzo di rame in più.
+  Finestrella e botola restano allo stesso posto in tutte.
+- `npm run piante` controlla anche le villette: mobili uno dentro l'altro o nei muri, porte, giri della famiglia,
+  bottino sospeso o irraggiungibile.
 
 ### La famiglia
 
@@ -587,9 +612,8 @@ l'una, il salame per il cane e i figli piccoli nel lettino (per ora la culla).
 - **La roba grossa della cantina esce:** con la damigiana in mano si sale e si scende dalla botola (te la porti
   dietro) e si tira il chiavistello della porta di casa senza mollarla; poi fuori dalla porta fino al baule. Dalla
   finestrella resta di no: ci si passa solo a mani libere.
-- **Non ancora:** la soffitta abitata, la cucina più grande e la cantina in un altro punto chiedono un'altra casetta
-  di fred (muri, scala per la soffitta, cantina): con i muri di oggi le stanze hanno sempre la stessa misura e la
-  cantina sta sotto la stanza dietro a −z.
+- Le stanze dietro si scambiano solo nella casetta: nelle altre due case la scala e la cucina grande hanno il loro
+  posto (21 dicembre, ramo `ville-nuove`).
 
 Il colpo «pulito». Si entra **dalla finestrella della cantina**, a filo dell'erba sul retro: ci si passa solo
 accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta in cucina.

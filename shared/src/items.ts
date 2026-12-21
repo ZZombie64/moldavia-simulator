@@ -872,14 +872,30 @@ export const villaPlan = (aptId: string): VillaPlan =>
   VILLA_PLANS[(Number(/^a(\d+)-/.exec(aptId)?.[1]) || 0) % VILLA_PLANS.length]!;
 export const isVilla = (apt: string) => apt.endsWith('-V');
 /**
- * La casa con la soffitta abitata (docs/mappa/villette/README.md, n. 2): genitori e figli dormono di sopra, e ci si
- * arriva anche dall'abbaino. Una delle due villette dove non si fa mai la festa (PARTY_VILLAS) [proposta]
+ * I tipi di casa (docs/design.md, «Sei villette diverse»): la casetta con la veranda e la soffitta delle cianfrusaglie, la
+ * casa con la soffitta abitata e l'abbaino, la casa di paese col portico. Sotto, una di tre cantine: di terra, a volta
+ * con le botti, la distilleria a due stanze
  */
-export const ATTIC_VILLA = 140;
-/** anche a Navi ce n'è una: la V5, la più vicina alla chiesa */
-const NAVI_ATTIC = 954;
-export const hasAttic = (apt: string) =>
-  apt === villaId(ATTIC_VILLA) || apt === villaId(NAVI_ATTIC);
+export type VillaType = 'casetta' | 'soffitta' | 'portico';
+export type VillaCellar = 'terra' | 'volta' | 'distilleria';
+/** quale casa e quale cantina ha ogni villetta: tutti i tipi ci sono sia nel quartiere sia a Navi [proposta] */
+const VILLA_KINDS: Record<string, { type: VillaType; cellar: VillaCellar }> = {
+  // il quartiere (VILLA_BUILDINGS)
+  [villaId(136)]: { type: 'casetta', cellar: 'distilleria' },
+  [villaId(137)]: { type: 'portico', cellar: 'volta' },
+  [villaId(138)]: { type: 'casetta', cellar: 'terra' },
+  [villaId(139)]: { type: 'portico', cellar: 'distilleria' },
+  [villaId(140)]: { type: 'soffitta', cellar: 'volta' },
+  [villaId(141)]: { type: 'casetta', cellar: 'volta' },
+  // Navi, V1–V5 (NAVI_VILLAS)
+  [villaId(950)]: { type: 'portico', cellar: 'terra' },
+  [villaId(951)]: { type: 'casetta', cellar: 'volta' },
+  [villaId(952)]: { type: 'portico', cellar: 'distilleria' },
+  [villaId(953)]: { type: 'casetta', cellar: 'distilleria' },
+  [villaId(954)]: { type: 'soffitta', cellar: 'volta' },
+};
+export const villaKind = (apt: string) =>
+  VILLA_KINDS[apt] ?? { type: 'casetta' as const, cellar: 'terra' as const };
 /** id di un appartamento o di una villetta */
 export const APT_ID = /^a\d+-\d+-[LRV]$/;
 /**
@@ -1217,7 +1233,10 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
   add('motocoltivatore', { yard: true });
   if (rv() < 0.5) add('damigiana', { yard: true });
   // la cantina: le damigiane, il salame appeso, i barattoli delle conserve
-  const wine = 1 + (rv() < 0.6 ? 1 : 0);
+  // la cantina a volta ha una damigiana in più, la distilleria il rame dell'alambicco
+  const { cellar } = villaKind(aptId);
+  const wine = 1 + (rv() < 0.6 ? 1 : 0) + (cellar === 'volta' ? 1 : 0);
+  if (cellar === 'distilleria') add('rame');
   for (let i = 0; i < wine; i++) add('damigiana');
   add('salameCasa');
   const jars = 1 + Math.floor(rv() * 2);
