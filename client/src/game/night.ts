@@ -446,7 +446,7 @@ export function createNight(d: NightDeps) {
     net.world.lootSeed,
     sightBlocked,
     (a, dir, max) => d.phys.ray(a, dir, max, player.collider),
-    (feet, yaw, look, push) => createRagdoll(d.phys, d.scene, feet, yaw, look, push),
+    (feet, yaw, look, push, lie) => createRagdoll(d.phys, d.scene, feet, yaw, look, push, lie),
   );
   if (!isDay) residents.apply(net.world.residents, net.world.rmode ?? {});
   const traps = createTraps(

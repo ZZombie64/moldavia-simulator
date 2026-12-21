@@ -438,8 +438,8 @@ export const CASA = defineAssets([
     id: 'letto',
     name: 'Letto matrimoniale',
     cat: 'camera',
-    slots: { legno: C.wood, coperta: FABRIC, capelli: [0.25, 0.2, 0.15] },
-    variants: ['vuoto', 'qualcuno-dorme'],
+    // chi ci dorme è una persona vera sotto la sua coperta (npc/residents.ts, asset `coperta`)
+    slots: { legno: C.wood, coperta: FABRIC },
     build(k) {
       const w = k.c.legno!;
       // la testata sta dietro (-x), i piedi davanti
@@ -449,11 +449,6 @@ export const CASA = defineAssets([
       k.block(-1, -0.92, 0.45, 1.1, -1.1, 1.1, w);
       k.block(0.94, 1, 0.45, 0.7, -1.1, 1.1, w);
       k.blob(-0.65, 0.72, 0, 0.22, 0.12, 0.5, C.linen);
-      if (k.variant === 'qualcuno-dorme') {
-        k.blob(0.2, 0.75, 0, 0.6, 0.18, 0.45, k.c.coperta!);
-        k.blob(-0.58, 0.86, (k.rnd() - 0.5) * 0.3, 0.15, 0.15, 0.15, C.skin);
-        k.blob(-0.62, 0.97, 0, 0.13, 0.08, 0.13, k.c.capelli!);
-      }
     },
   },
   {

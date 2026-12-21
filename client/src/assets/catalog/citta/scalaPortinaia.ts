@@ -2,7 +2,7 @@ import { defineAssets } from '../../kit';
 import type { RGB } from '../../../render/clay';
 
 // La scala con la portinaia (docs/design.md, «Tipi di scala»; docs/persone-nuove.md punto 7), in Blender:
-// la guardiola in blender/scale/guardiola.py, la portinaia in blender/persona/portinaia.py. Solo i modelli: nel
+// la guardiola in blender/scale/guardiola.py, la portinaia in blender/gente/gente.py. Solo i modelli: nel
 // gioco la scala la monta Phil.
 
 /** i colori della portinaia: golf di lana marrone, vestaglia blu a fiori, fazzoletto rosso */
@@ -26,13 +26,13 @@ export const SCALA_PORTINAIA = defineAssets([
     build: (k) => k.model('guardiola-portinaia'),
   },
   {
-    // una persona come le altre (gamba-s/d, braccio-s/d), davanti -z, più il pezzo testa col perno al collo:
-    // dritta da sveglia, giù quando sonnecchia. «seduta»: sedile a 0,45, origine a terra sotto l'anca
+    // una persona come le altre (assets/gente.ts): n = altezza del sedile, o −1 in piedi. La testa sta dritta da
+    // sveglia e va giù quando sonnecchia (game/porters.ts)
     id: 'portinaia',
     name: 'La portinaia: fazzoletto, golf lungo sulla vestaglia, occhiali sul naso',
     cat: 'persone',
     front: '-z',
-    variants: ['seduta', 'in-piedi'],
+    n: 0.45,
     build(k) {
       Object.assign(k.c, PORTINAIA);
       k.model('portinaia');

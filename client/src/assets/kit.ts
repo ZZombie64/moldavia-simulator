@@ -25,6 +25,8 @@ export interface Part {
   geo?: THREE.BufferGeometry;
   /** con `geo`: un colore per vertice, al posto di `color` */
   colors?: Float32Array;
+  /** con `geo`, modelli con le ossa (la gente, gente.ts): quattro ossa e quattro pesi per vertice */
+  skin?: { joints: Uint8Array; weights: Float32Array };
   layer: Layer;
   /** ha un collisore (box che contiene il pezzo) */
   solid: boolean;

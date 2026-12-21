@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shutEyes } from '../assets/gente';
 
 // Pupazzi meno "ceppi di legno": i pezzi con un perno (tags di assetMesh) seguono il movimento con
 // delle molle. Piedi che fanno i passi, mani o braccia che dondolano, busto che si piega in avanti
@@ -37,6 +38,8 @@ export function createWobble(tags: Record<string, THREE.Group>, hunch = HUNCH) {
   const nod: Spring = { x: 0, v: 0 };
   const squash: Spring = { x: 0, v: 0 };
   const vel = new THREE.Vector3();
+  /** ogni quanto sbatte le palpebre: ognuno coi suoi tempi (solo da vedere) */
+  let blink = 2 + Math.random() * 3;
 
   const place = (g: THREE.Object3D | undefined, dx: number, dy: number, dz: number) => {
     if (!g) return;
@@ -103,6 +106,12 @@ export function createWobble(tags: Record<string, THREE.Group>, hunch = HUNCH) {
       if (head) {
         head.rotation.set(n * 0.6, 0, sd * 1.3);
         place(head, -sd * 0.7, dipY(0.75) + Math.abs(sw) * 0.05 - sq * 0.3, dipZ(0.75) + l * 0.7);
+      }
+      const lids = get('palpebre');
+      if (lids) {
+        blink -= dt;
+        if (blink < 0) blink = 2.5 + Math.random() * 3;
+        shutEyes(tags, blink < 0.13);
       }
       // piedi del pupazzo: un passo avanti e su, l'altro indietro
       place(get('piede-s'), 0, lift * 0.09, -sw * 0.2 * dir);

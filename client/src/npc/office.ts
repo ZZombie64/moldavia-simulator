@@ -21,6 +21,7 @@ import {
   type OfficeState,
 } from '@game/shared';
 import { assetMesh } from '../assets';
+import { inHand, raiseArm } from '../assets/gente';
 import { guardColors, staffColors } from '../assets/catalog/navi/ufficio';
 import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
@@ -79,9 +80,9 @@ const GUARD_VIEW_COS = Math.cos((65 * Math.PI) / 180);
 const AIM_COS = Math.cos((4 * Math.PI) / 180);
 const AIM_RANGE = 14;
 /** le braccia: in alto, all'orecchio col telefono, tese con la pistola */
-const ARMS_UP = -2.9;
-const ARM_PHONE = -2.4;
-const ARM_AIM = -1.5;
+const ARMS_UP = 2.9;
+const ARM_PHONE = 2.2;
+const ARM_AIM = 1.5;
 
 type Mode = 'seat' | 'seatPhone' | 'stand' | 'walk' | 'phone' | 'hands' | 'gone';
 
@@ -89,7 +90,7 @@ interface Worker {
   i: number;
   seatPos: THREE.Vector3;
   seated: THREE.Group;
-  seatedArmR: THREE.Group | undefined;
+  seatedTags: Record<string, THREE.Group>;
   standing: ReturnType<typeof assetMesh> | null;
   wobble: ReturnType<typeof createWobble> | null;
   colors: Record<string, [number, number, number]>;
@@ -108,7 +109,6 @@ interface Guard {
   g: number;
   mesh: ReturnType<typeof assetMesh>;
   wobble: ReturnType<typeof createWobble>;
-  armR: THREE.Group | undefined;
   pts: THREE.Vector3[];
   cum: number[];
   pos: THREE.Vector3;
@@ -216,7 +216,7 @@ export function createOffice(d: OfficeDeps) {
           i,
           seatPos,
           seated: m.group,
-          seatedArmR: m.tags['braccio-d'],
+          seatedTags: m.tags,
           standing: null,
           wobble: null,
           colors,
@@ -249,20 +249,15 @@ export function createOffice(d: OfficeDeps) {
     const colors = guardColors(mulberry32(7500 + g)) as Guard['colors'];
     const mesh = assetMesh('guardia-navi', { colors, rnd: mulberry32(9500 + g) });
     add(mesh.group);
-    const armR = mesh.tags['braccio-d'];
-    if (armR) {
-      // la pistola in mano, la canna lungo il braccio (come gli abitanti armati)
-      const gun = assetMesh('bottino-pistolaVecchia').group;
-      gun.position.set(0.04, -0.6, 0.03);
-      gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      armR.add(gun);
-    }
+    // la pistola in mano, la canna lungo il braccio (come gli abitanti armati)
+    const gun = assetMesh('bottino-pistolaVecchia').group;
+    gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
+    inHand(mesh.tags, gun, [0, 0.02, 0.05]);
     const pts = l.pts.map(([x, z]) => W(x, officeLevel(l.f), z));
     return {
       g,
       mesh,
       wobble: createWobble(mesh.tags),
-      armR,
       pts,
       cum: cumulative(pts, true),
       pos: pts[0]!.clone(),
@@ -346,7 +341,7 @@ export function createOffice(d: OfficeDeps) {
     }
     const seated = w.mode === 'seat' || w.mode === 'seatPhone';
     w.seated.visible = seated;
-    if (w.seatedArmR) w.seatedArmR.rotation.x = w.mode === 'seatPhone' ? ARM_PHONE : 0;
+    if (w.mode === 'seatPhone') raiseArm(w.seatedTags, 'd', ARM_PHONE);
     if (seated || w.mode === 'gone') {
       if (w.standing) w.standing.group.visible = false;
       if (w.mode === 'gone') w.seated.visible = false;
@@ -358,10 +353,8 @@ export function createOffice(d: OfficeDeps) {
     m.group.rotation.y = w.yaw;
     w.wobble!.update(dt, w.pos, w.yaw);
     const up = w.mode === 'hands' ? ARMS_UP : 0;
-    const armR = m.tags['braccio-d'],
-      armL = m.tags['braccio-s'];
-    if (armR) armR.rotation.x = w.mode === 'phone' ? ARM_PHONE : up;
-    if (armL) armL.rotation.x = up;
+    if (up || w.mode === 'phone') raiseArm(m.tags, 'd', up || ARM_PHONE);
+    if (up) raiseArm(m.tags, 's', up);
   }
 
   function drawGuard(gd: Guard, now: number, dt: number) {
@@ -381,7 +374,7 @@ export function createOffice(d: OfficeDeps) {
     gd.mesh.group.position.copy(gd.pos);
     gd.mesh.group.rotation.y = gd.yaw;
     gd.wobble.update(dt, gd.pos, gd.yaw);
-    if (gd.armR) gd.armR.rotation.x = aim ? ARM_AIM : state.hostile ? -0.5 : 0;
+    if (aim || state.hostile) raiseArm(gd.mesh.tags, 'd', aim ? ARM_AIM : 0.5, 0, !!aim);
   }
 
   /** a terra: al posto del modello, il ragdoll (spinta del colpo, o ferma per chi arriva dopo) */
@@ -397,7 +390,7 @@ export function createOffice(d: OfficeDeps) {
         d.scene,
         feet,
         w.yaw,
-        { person: 'uomo', colors: w.colors },
+        { id: 'impiegato-navi', person: '', colors: w.colors, rnd: mulberry32(9000 + n) },
         push(feet.clone()),
       );
       w.seated.visible = false;
@@ -412,7 +405,7 @@ export function createOffice(d: OfficeDeps) {
       d.scene,
       feet,
       gd.yaw,
-      { person: 'uomo', colors: gd.colors },
+      { id: 'guardia-navi', person: '', colors: gd.colors, rnd: mulberry32(9500 + n) },
       push(feet.clone()),
     );
     gd.mesh.group.visible = false;
