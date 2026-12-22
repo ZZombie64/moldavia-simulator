@@ -16,8 +16,8 @@ se restano uguali i nomi delle ossa, i nomi delle mesh e i colori di base di gia
 - **Misure:** metri, alto 1,75 m, origine a terra fra i piedi. In Blender guarda verso −Y; nel `.glb` verso +Z (il
   pupazzo del codice guarda verso −Z: va girato di 180°).
 - **Senza accessori**, a pezzi da cambiare:
-  - `Corpo`: testa, collo, busto con la canottiera, braccia e mani a quattro dita. I capelli sono solo colore, così
-    ogni cappello calza.
+  - `Corpo`: testa, collo, busto con la canottiera, braccia e mani a quattro dita. I capelli sono pezzi a parte
+    (`capelli.py`), rasi sotto i cappelli.
   - `Pantaloni_Jeans`, `Scarpe_Ginnastica`.
   - `Giacca_Tuta` (collezione «Vestiti»): la giacca aperta, colore dell'autista; i colori dei ruoli sono nelle sue
     proprietà.
@@ -55,7 +55,12 @@ Gli accessori sono pezzi `Acc_*`, coi colori fissi, appoggiati sulle superfici v
 pesati sulle ossa: `Acc_Occhiali_Sole`, `_Tondi`, `_Goccia`, `Acc_Baffi`, `Acc_Sigaretta` (sulla testa: spariscono nel
 proprio corpo in prima persona), `Acc_Catena`, `Acc_Cuffie` (col walkman alla cintura), `Acc_Sciarpa`, `Acc_Borsello`,
 `Acc_Orologio` (polso sinistro), `Acc_Anelli`, `Acc_Guanti`. Quali si vedono lo dice `characters/puppet.ts` (`ACC_*`).
-I cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
+I capi del 22 dicembre stanno in `vestiti/nuovi.py`, due per tipo: `Acc_Cusma`, `Acc_Paglia` (cappelli), `Giacca_Bundita`
+(senza maniche, non si tinge), `Giacca_Abito`, `Pantaloni_Righe` e `Pantaloni_Gessato` (sopra i jeans tinti),
+`Scarpe_Punta` e `Scarpe_Stivali` (al posto di quelle da ginnastica), `Acc_Garofano`, `Acc_Barba`, `Stampa_Ricamo`,
+`Stampa_Cravatta`, `Acc_Prosop`, `Acc_Covrigi`, `Acc_Bracciale`, `Acc_Manopole`.
+I capelli (`vestiti/capelli.py`) sono due pezzi: `Acc_Capelli` a testa scoperta, `Acc_Capelli_Sotto` con un cappello.
+Gli altri cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
 
 ## Scheletro (`Rig_Pupazzo`)
 

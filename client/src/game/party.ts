@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { L, OUTFIT, hashSeed, mulberry32, type Outfit } from '@game/shared';
 import { assetMesh, type AssetOpts } from '../assets';
 import { raiseArm, sitDrop, sitLegs } from '../assets/gente';
-import { BAND_BAR, sfx } from '../audio/sfx';
+import { sfx } from '../audio/sfx';
+import { BAND_BAR, createWeddingBand } from '../audio/wedding';
 import { createWobble } from '../characters/wobble';
 import type { RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
@@ -81,10 +82,10 @@ const PALETTE: RGB[] = [
   [0.62, 0.5, 0.2],
 ];
 
-/** Giacca buona (pelle, cappotto, quella della NAVI, o nera o bianca) e scarpe che non siano da ginnastica. */
+/** Giacca buona (pelle, cappotto, quella della NAVI, la bundiță, l'abito, o nera o bianca) e scarpe che non siano da ginnastica. */
 export function dressedForWedding(o: Outfit) {
   const j = OUTFIT.jacket[o.jacket];
-  const jacket = !!j && (j.shape === 'pelle' || j.shape === 'cappotto' || j.shape === 'navi');
+  const jacket = !!j && ['pelle', 'cappotto', 'navi', 'bundita', 'abito'].includes(j.shape ?? '');
   return (jacket || o.jacket === 1 || o.jacket === 2) && o.shoes !== 0;
 }
 
@@ -337,7 +338,7 @@ export function createParty(o: {
   // ---- stato
   let caosAt = -1;
   let hitAt = -HIT_GAP;
-  let bar = -1;
+  const music = createWeddingBand();
   let stare = 0;
   let stared = -STARE_GAP;
   let warned = false;
@@ -463,6 +464,8 @@ export function createParty(o: {
     skipTo(t: number) {
       skip = t - o.clock();
     },
+    /** per le prove: che pezzo suona e a che punto è */
+    music: music.debug,
     /** il ragdoll di chi è a terra */
     rag: (i: number) => guests[i]?.down ?? null,
     /** va giù (colpito, o già a terra per chi arriva dopo): al suo posto il ragdoll */
@@ -489,12 +492,15 @@ export function createParty(o: {
       }
       const dance = danceOn(t, caos);
       const onDuty = guard(t);
-      // la banda: una battuta dopo l'altra, finché non scoppia la rissa
-      const b = Math.floor(t / BAND_BAR);
-      if (!caos && b !== bar) {
-        bar = b;
-        sfx.band(center.toArray() as [number, number, number], b, dance);
-      }
+      // la banda: la hora lenta riparte da capo dopo ogni ballo; se scoppia la rissa si ferma di colpo
+      if (caos) music.stop();
+      else
+        music.update(
+          center.toArray() as [number, number, number],
+          center.distanceTo(me.feet),
+          dance ? danceS(t) : (t - DANCE_AT - DANCE_FOR + DANCE_EVERY) % DANCE_EVERY,
+          dance,
+        );
       // la hora che parte: chi è vicino al cerchio viene preso per mano (chi sta alle buste, più in là, no)
       const [mx, mz] = local(me.feet);
       const nearRing = Math.hypot(mx - PARTY.dance.x, mz - PARTY.dance.z) < PARTY.dance.r + GRAB;
@@ -817,6 +823,7 @@ export function createParty(o: {
       return ev;
     },
     dispose() {
+      music.dispose();
       for (const g of guests) g.down?.dispose();
       root.removeFromParent();
       for (const c of colliders) o.phys.world.removeCollider(c, false);

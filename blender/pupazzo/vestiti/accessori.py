@@ -443,22 +443,21 @@ def rings():
     return make('Acc_Anelli', m, ('surface', ['Corpo']))
 
 
-def gloves():
+def gloves(name='Acc_Guanti', color=lambda c: (0.16, 0.13, 0.11) if c.z > 0.66 else (0.11, 0.09, 0.08), cuff_color=(0.15, 0.12, 0.1)):
     o = bpy.data.objects['Corpo']
     hand = set()
     for comp in components(o):
         vs = [o.data.vertices[i].co for i in comp]
         if max(v.z for v in vs) < 0.7 and abs(sum(v.x for v in vs) / len(vs)) > 0.3: hand |= comp
-    g = copy_part('Corpo', 'Acc_Guanti', lambda c, n, vs: all(i in hand for i in vs))
+    g = copy_part('Corpo', name, lambda c, n, vs: all(i in hand for i in vs))
     bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update()
     for v in bm.verts: v.co += v.normal * 0.0055
     bm.to_mesh(g.data); bm.free()
     me = g.data
     for a in list(me.color_attributes): me.color_attributes.remove(a)
     att = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
-    glove = (0.11, 0.09, 0.08)
     for p in me.polygons:
-        c = lin((0.16, 0.13, 0.11) if p.center.z > 0.66 else glove)
+        c = lin(color(p.center))
         for li in p.loop_indices: att.data[li].color = c
         p.use_smooth = True
     set_material(g, mat())
@@ -475,11 +474,11 @@ def gloves():
             h = env.toward((C.x, C.y, z), d, 0.2)
             r = (Vector((h[0].x, h[0].y, 0)) - Vector((C.x, C.y, 0))).length if h else 0.045
             ring.append(Vector((C.x, C.y, z)) + d * (r + 0.009)); nrm.append(d)
-        sweep(m, ring, 0.016, 0.005, (0.15, 0.12, 0.1), seg=8, closed=True, normals=nrm, shape=3.0)
+        sweep(m, ring, 0.016, 0.005, cuff_color, seg=8, closed=True, normals=nrm, shape=3.0)
         k = max(range(len(ring)), key=lambda i: nrm[i].dot(Vector((0, -1, 0))))
         blob(m, ring[k] + nrm[k] * 0.005, Vector((0.004, 0, 0)), Vector((0, 0, 0.004)), nrm[k] * 0.002, STEEL, nu=10, nv=4)
     cuff = make('_polsini', m, ('surface', ['Corpo']))
-    return join([g, cuff], 'Acc_Guanti')
+    return join([g, cuff], name)
 
 
 def build():
