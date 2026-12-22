@@ -28,6 +28,8 @@ import { pad } from '../ui/gamepad';
 // - impenna partendo a gas pieno; frenando affonda il davanti;
 // - col televisore legato dietro (setLoad) il peso passa sulla ruota dietro: parte più piano, impenna prima e il
 //   davanti, scarico, gira più largo;
+// - col 70cc di Prigozhin (tuned, BOOSTS.motore70) va un po' più forte (~106 km/h) e impenna davvero: SHIFT tenuto col
+//   gas tira su il davanti, si dosa mollando e riprendendo; oltre `WHEELIE.flip` ci si ribalta all'indietro;
 // - salta giù dai marciapiedi e dai dossi, li risale se sono bassi; contro un muro a più di ~30 km/h Fred vola.
 
 const PHYS = {
@@ -71,6 +73,23 @@ const PHYS = {
   scrape: 8,
   /** gradino che le ruote salgono da sole (m): sopra è un muro */
   step: 0.3,
+};
+/** il motore 70cc: potenza e spinta (il resto è uguale) */
+const TUNED = { power: 9200, maxAccel: 5.8 };
+/**
+ * L'impennata col 70cc (rad, rad/s): quanto in fretta sale tirando su, quanto scende da sola, col gas e senza, e col
+ * freno dietro; oltre `flip` Fred va giù di schiena. Col carico dietro sale prima.
+ */
+const WHEELIE = {
+  up: 0.8,
+  sag: 0.45,
+  drop: 1.5,
+  brake: 3.2,
+  /** da qui in su, vicino all'equilibrio, sale più piano: c'è il tempo di mollare */
+  sweet: 0.72,
+  sweetUp: 0.36,
+  flip: 1.18,
+  minSpeed: 1.5,
 };
 const SEND_MS = 50;
 const EYE = 0.78;
@@ -166,6 +185,13 @@ export function createMoped(
   model.position.x = MOPED.axle;
   pitchG.add(model);
   scene.add(root);
+  // il motore da corsa sta al posto di quello di serie (stesso zero, MOPED.engine), e si vede solo se comprato
+  const stock = tags['motore'];
+  const race = assetMesh('motore-70').group;
+  race.position.set(MOPED.engine[0], MOPED.engine[1], 0);
+  race.visible = false;
+  model.add(race);
+  let tuned = false;
   const steerG = tags['sterzo'];
   const rearWheel = tags['ruota-post'];
 
@@ -194,6 +220,8 @@ export function createMoped(
   let vyAir = 0;
   let airborne = false;
   let wheelie = 0;
+  /** quanto in fretta si alza o si abbassa il davanti (solo col 70cc) */
+  let wheelieV = 0;
   let steerAngle = 0;
   // per terra: caduto (si vede di lato finché Fred non lo rialza) e, per chi guidava, ancora in scivolata
   let fallen = false;
@@ -228,6 +256,7 @@ export function createMoped(
   engine.voice('motorino', '');
   let lastHorn = false;
   let wheelSpin = 0;
+  let revs = 0.1;
 
   // il pupazzo di Fred seduto, per gli altri (io sono la videocamera)
   let riderPuppet: THREE.Object3D | null = null;
@@ -291,8 +320,8 @@ export function createMoped(
     const P = {
       ...PHYS,
       mass: PHYS.mass + load,
-      maxAccel: PHYS.maxAccel * (PHYS.mass / (PHYS.mass + load)) ** 1.5,
-      power: PHYS.power * (1 - load * 0.004),
+      maxAccel: (tuned ? TUNED : PHYS).maxAccel * (PHYS.mass / (PHYS.mass + load)) ** 1.5,
+      power: (tuned ? TUNED : PHYS).power * (1 - load * 0.004),
       inertia: PHYS.inertia + load * 0.4,
       cgHeight: PHYS.cgHeight + load * 0.002,
     };
@@ -310,7 +339,8 @@ export function createMoped(
 
     // sterzo: più si va forte, meno gira; impennato il davanti non tocca e non sterza
     const max = P.steerMax / (1 + Math.abs(vx) * P.steerFade);
-    const want = steerIn * max * (wheelie > 0.15 ? 0.2 : 1);
+    // (col 70cc in impennata si sterza col corpo: un po' si gira)
+    const want = steerIn * max * (wheelie > 0.15 ? (tuned ? 0.4 : 0.2) : 1);
     steerAngle += Math.max(-P.steerRate * dt, Math.min(P.steerRate * dt, want - steerAngle));
     steer = steerAngle / P.steerMax;
 
@@ -383,8 +413,40 @@ export function createMoped(
     // impennata: partendo a gas pieno, finché la spinta supera ~3,5 m/s²
     const lift =
       gas > 0.9 && !airborne && vx < 9 ? Math.max(0, (fx / P.mass - 3.6 + load * 0.035) * 0.2) : 0;
-    wheelie +=
-      ((lift > 0 ? Math.min(0.42, lift) : 0) - wheelie) * Math.min(1, dt * (lift > 0 ? 2.2 : 4));
+    // (KeyX è RB sul controller)
+    const pull = tuned && controls && ['ShiftLeft', 'ShiftRight', 'KeyX'].some((k) => keys.has(k));
+    if (tuned && !airborne && (pull || wheelie > 0.45 || (wheelieV !== 0 && wheelie > 0.02))) {
+      // sale finché si tira col gas aperto; mollando ricade
+      const W = WHEELIE;
+      const rising = pull && gas > 0.4 && (vx > W.minSpeed || wheelie > 0.1);
+      const goal = rising
+        ? (wheelie > W.sweet ? W.sweetUp : W.up) * (1 + load * 0.006)
+        : brk > 0
+          ? -W.brake
+          : gas > 0.4
+            ? -W.sag
+            : -W.drop;
+      wheelieV += (goal - wheelieV) * Math.min(1, dt * 7);
+      wheelie += wheelieV * dt;
+      if (wheelie <= 0) {
+        // la ruota torna a terra: una botta, più forte da più in alto
+        if (wheelieV < -0.9) sfx.crash([pos.x, pos.y, pos.z], Math.min(0.4, -wheelieV / 6));
+        wheelie = wheelieV = 0;
+      } else if (wheelie > W.flip && onThrow) {
+        // troppo: si ribalta, e Fred va giù di schiena
+        const back = fwd()
+          .multiplyScalar(vx * 0.6 - 1.5)
+          .setY(1.6);
+        sfx.carCrash([pos.x, pos.y + 0.3, pos.z], 0.5);
+        crashes++;
+        crashOut(onThrow, back);
+        return;
+      }
+    } else {
+      wheelieV = 0;
+      wheelie +=
+        ((lift > 0 ? Math.min(0.42, lift) : 0) - wheelie) * Math.min(1, dt * (lift > 0 ? 2.2 : 4));
+    }
 
     // spostamento
     yaw = wrap(yaw + yawRate * dt);
@@ -504,7 +566,7 @@ export function createMoped(
     lean += (fallSide * 1.42 - lean) * Math.min(1, dt * 10);
     pitch += (0 - pitch) * Math.min(1, dt * 6);
     speed = sp;
-    vx = vy = yawRate = wheelie = steerAngle = 0;
+    vx = vy = yawRate = wheelie = wheelieV = steerAngle = 0;
   };
   const sendState = () =>
     send({
@@ -525,6 +587,9 @@ export function createMoped(
     root.rotation.y = yaw;
     leanG.rotation.x = lean;
     pitchG.rotation.z = pitch;
+    // impennato gira attorno alla gomma, che resta appoggiata: il perno (a terra) si alza e va avanti di quel che serve
+    pitchG.position.x = -MOPED.axle + MOPED.wheelR * Math.sin(pitch);
+    pitchG.position.y = MOPED.wheelR * (1 - Math.cos(pitch));
     if (steerG) steerG.rotation.y = steer * 0.5;
     body.setNextKinematicTranslation({ x: pos.x, y: pos.y, z: pos.z });
     body.setNextKinematicRotation(
@@ -535,6 +600,21 @@ export function createMoped(
   place();
 
   const self = {
+    /** il 70cc e la sua marmitta sono montati (li compra Fred da Prigozhin) */
+    get tuned() {
+      return tuned;
+    },
+    set tuned(on: boolean) {
+      if (on === tuned) return;
+      tuned = on;
+      race.visible = on;
+      if (stock) stock.visible = !on;
+      engine.voice(on ? 'motorino70' : 'motorino', on ? 'corsa' : '');
+    },
+    /** quanto è impennato (rad) */
+    get wheelie() {
+      return wheelie;
+    },
     collider: collider as RAPIER.Collider,
     get rider() {
       return rider;
@@ -631,7 +711,7 @@ export function createMoped(
         // appena salito: parte da fermo dove l'ha lasciato il server
         pos.set(...m.pos);
         yaw = m.yaw;
-        vx = vy = yawRate = wheelie = 0;
+        vx = vy = yawRate = wheelie = wheelieV = 0;
         steerAngle = 0;
         // se era per terra Fred lo tira su
         fallen = false;
@@ -686,10 +766,18 @@ export function createMoped(
       if (rearWheel) rearWheel.rotation.z = wheelSpin;
       // il due tempi: sempre su di giri quando si dà gas, il minimo che borbotta quando c'è qualcuno sopra
       const on = !!rider;
-      const rpm = Math.min(1, 0.12 + throttle * 0.45 + Math.min(1, Math.abs(speed) / 26) * 0.4);
+      // i giri salgono di colpo quando si apre e cadono più piano: è lì che un due tempi suona cattivo
+      const want = Math.min(
+        1,
+        0.1 +
+          throttle * 0.42 +
+          Math.min(1, Math.abs(speed) / 26) * 0.42 +
+          Math.max(0, pitch) * 0.12,
+      );
+      revs += (want - revs) * Math.min(1, dt * (want > revs ? 6.5 : 3));
       engine.set(
         on,
-        rpm,
+        revs,
         rider === selfId && selfId ? null : [pos.x, pos.y + 0.4, pos.z],
         throttle,
       );
@@ -711,7 +799,7 @@ export function createMoped(
     teleport(x: number, z: number, y: number) {
       pos.set(x, groundAt(x, z, heightAt(x, z) + 2), z);
       yaw = y;
-      vx = vy = yawRate = wheelie = steerAngle = 0;
+      vx = vy = yawRate = wheelie = wheelieV = steerAngle = 0;
       place();
     },
     /** punto da guardare per salirci */

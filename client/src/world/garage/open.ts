@@ -134,6 +134,9 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
   put('cassa-munizioni', 0.05, 9.62, 'out', { variant: 'chiusa' }, 0.35);
   put('cassa-munizioni', -1.05, 9.3, 'out', { variant: 'aperta' });
   put('cassa-munizioni', 1.0, 9.4, 'out', { variant: 'chiusa' });
+  // accanto a lui, in mostra su una cassa: il motore 70cc per il motorino di Fred (BOOSTS.motore70), scritta al portone
+  put('cassa-munizioni', 1.6, 8.3, 'out', { variant: 'chiusa' });
+  put('motore-70', 1.6, 8.3, '+u', {}, 0.4);
   // davanti alle casse, guarda verso il portone: il venditore d'armi (il suo davanti è -z, non +x)
   const [vx, vz] = at(0, 8.7);
   // il server sa dov'è solo da shared (ARMS_DEALER): se il garage si sposta, va aggiornato anche lì

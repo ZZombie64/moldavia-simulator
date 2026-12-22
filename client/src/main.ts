@@ -4,6 +4,8 @@ import {
   L,
   pick,
   gangSeed,
+  gearOf,
+  hasBoost,
   type Vec3,
   type LobbyState,
   type Role,
@@ -376,6 +378,9 @@ async function main() {
       }
       const want = lobby.phase === 'night' ? 'night' : 'day';
       garage.setGang(lobby.gang, want === 'day');
+      // il 70cc di Prigozhin: ce l'ha montato se chi fa Fred l'ha comprato
+      const fred = lobby.players.find((p) => p.role === 'fred');
+      moped.tuned = !!fred && hasBoost(gearOf(lobby.gang, fred.id), 'motore70');
       // appena finita una notte: il resoconto sopra al garage
       if (lobby.lastNight && lobby.lastNight.at > seenSummary) {
         seenSummary = lobby.lastNight.at;

@@ -150,7 +150,9 @@ export function createNav(city: City, phys: Physics) {
     const zg = g.zFront + 0.7;
     const zb = g.zBack - 0.6;
     /** l'attacco della rampa di ogni piano, dietro; a terra si arriva da fuori */
-    let back = add(g.ax, 0, zb, true);
+    let back = add(g.ax, 0, zb);
+    // al piede ci sono i parapetti dai due lati: si esce solo dritti, e solo da lì si gira
+    link(back, add(g.ax, 0, g.zBack - 1.8, true));
     for (let k = 1; k < s.floors; k++) {
       const y = k * FLOOR_H;
       const land = nodes.findIndex(
@@ -194,6 +196,40 @@ export function createNav(city: City, phys: Physics) {
       prev = q;
     }
   }
+
+  // la botola delle villette: dal pavimento della cucina giù per la scala a pioli, e la cantina. Il tratto è quasi
+  // verticale: gli agenti lo fanno a parte (npc/militia.ts, climb)
+  for (const v of city.villas) {
+    const up = add(v.hatchUp.x, v.hatchUp.y, v.hatchUp.z);
+    nodes
+      .map((n, i) => ({
+        i,
+        d: i === up || Math.abs(n.p.y - v.hatchUp.y) > 0.1 ? 99 : n.p.distanceTo(v.hatchUp),
+      }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 2)
+      .forEach(({ i }) => link(up, i));
+    let prev = add(v.hatchDown.x, v.hatchDown.y, v.hatchDown.z);
+    link(up, prev);
+    // fra le cassette e la scala a pioli si passa solo dritti: prima in fondo al varco, poi sotto la finestrella
+    const lane = add(v.cellarLane.x, v.cellarLane.y, v.cellarLane.z);
+    link(prev, lane);
+    link(lane, add(v.windowIn.x, v.windowIn.y, v.windowIn.z));
+    for (const p of v.cellarWalk) {
+      const q = add(p.x, p.y, p.z);
+      link(prev, q);
+      prev = q;
+    }
+  }
+  // il giro di una casa va in fondo a una stanza e torna indietro per gli stessi punti: sono lo stesso posto. Senza
+  // unirli, chi era a metà doveva ripassare dal fondo della stanza, e a ogni ricalcolo cambiava idea
+  const spots = new Map<string, number>();
+  nodes.forEach((n, i) => {
+    const key = [n.p.x, n.p.y, n.p.z].map((v) => Math.round(v * 20)).join();
+    const twin = spots.get(key);
+    if (twin === undefined) spots.set(key, i);
+    else if (!nodes[twin]!.edges.includes(i)) link(twin, i);
+  });
 
   const onGround = (x: number, z: number) => new THREE.Vector3(x, city.heightAt(x, z), z);
   const outdoor = (p: THREE.Vector3) =>
@@ -530,19 +566,74 @@ export function createNav(city: City, phys: Physics) {
     return out;
   }
   const outdoorIds = nodes.flatMap((n, i) => (n.outdoor ? [i] : []));
-  const nearest = (p: THREE.Vector3) => {
-    let best = -1,
-      bd = Infinity;
-    nodes.forEach((n, i) => {
-      const dy = Math.abs(n.p.y - p.y);
-      if (dy > 1.6) return;
-      const d = n.p.distanceToSquared(p) + dy * dy * 4;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
+  /** tutti i tratti del grafo, una volta sola */
+  const edges = nodes.flatMap((n, i) =>
+    n.edges.filter((j) => j > i).map((j) => [i, j] as [number, number]),
+  );
+  /** i tratti che stanotte si possono fare: niente barricate in piedi né portoni sul retro chiusi */
+  const shut = (n: Node) =>
+    (n.gate !== undefined && !openGates.has(n.gate)) ||
+    (n.passage !== undefined && !city.isOpen(n.passage));
+  const { RAPIER: RP, world: W } = phys;
+  /** un muro o un mobile fra due punti, all'altezza della vita (porte, persone e macchine non contano) */
+  const walled = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const d = b.clone().sub(a);
+    const len = d.length();
+    if (len < 0.05) return false;
+    d.divideScalar(len);
+    const ray = new RP.Ray({ x: a.x, y: a.y + 0.9, z: a.z }, d);
+    return !!W.castRay(ray, len, true, undefined, undefined, undefined, undefined, (c) => {
+      const body = c.parent();
+      return !body || body.isFixed();
     });
-    return best;
+  };
+  interface Hook {
+    a: number;
+    b: number;
+    /** il punto del tratto più vicino, e quanto è lontano */
+    at: THREE.Vector3;
+    d: number;
+  }
+  /**
+   * Dove ci si aggancia al grafo: il punto più vicino del tratto più vicino, non il nodo più vicino. Col nodo, chi era
+   * a un terzo di una rampa a ogni ricalcolo tornava al piede e non saliva mai (22 dicembre: gli agenti arrivavano in
+   * cima solo alla chiocciola, che ha i punti fitti). Fra i tratti vicini vince quello che non sta dietro un muro.
+   */
+  const hook = (p: THREE.Vector3): Hook | null => {
+    const near: (Hook & { k: number })[] = [];
+    const ab = new THREE.Vector3();
+    for (const [a, b] of edges) {
+      const [A, B] = [nodes[a]!, nodes[b]!];
+      if (Math.min(A.p.y, B.p.y) > p.y + 1.6 || Math.max(A.p.y, B.p.y) < p.y - 1.6) continue;
+      if (shut(A) || shut(B)) continue;
+      // sui pioli della botola non ci si aggancia: o si è sopra o si è sotto
+      if (Math.abs(A.p.y - B.p.y) > 1.5 && Math.hypot(A.p.x - B.p.x, A.p.z - B.p.z) < 1.2) continue;
+      ab.subVectors(B.p, A.p);
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          ((p.x - A.p.x) * ab.x + (p.y - A.p.y) * ab.y + (p.z - A.p.z) * ab.z) /
+            (ab.lengthSq() || 1),
+        ),
+      );
+      const at = A.p.clone().addScaledVector(ab, t);
+      const dy = Math.abs(at.y - p.y);
+      if (dy > 1.6) continue;
+      const d = at.distanceTo(p);
+      near.push({ a, b, at, d, k: d * d + dy * dy * 4 });
+    }
+    near.sort((x, y) => x.k - y.k);
+    return near.slice(0, 8).find((h) => !walled(p, h.at)) ?? near[0] ?? null;
+  };
+  /**
+   * All'aperto ma già su un passaggio: i primi gradini del ballatoio o del portichetto, la soglia di un portone. Da lì
+   * si va avanti sul tratto, non si torna al punto fuori per ricominciare.
+   */
+  const onSteps = (p: THREE.Vector3) => {
+    const h = hook(p);
+    if (!h || (nodes[h.a]!.outdoor && nodes[h.b]!.outdoor)) return false;
+    return h.d < (p.y > city.heightAt(p.x, p.z) + 0.35 ? 0.9 : 0.6);
   };
 
   return {
@@ -556,9 +647,23 @@ export function createNav(city: City, phys: Physics) {
     heightAt: city.heightAt,
     /** Punti da seguire per andare da `from` a `to` (l'ultimo è `to`). */
     path(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] {
-      const fo = outdoor(from),
-        tout = outdoor(to);
+      const fo = outdoor(from) && !onSteps(from),
+        tout = outdoor(to) && !onSteps(to);
       if (fo && tout) return gridPath(from, to);
+      // vicini e senza niente in mezzo: dritto addosso (nelle stanze, fuori dal giro dei punti)
+      if (
+        !fo &&
+        !tout &&
+        Math.abs(from.y - to.y) < 0.5 &&
+        from.distanceTo(to) < 3 &&
+        !walled(from, to)
+      )
+        return [to.clone()];
+      const hf = fo ? null : hook(from);
+      const ht = tout ? null : hook(to);
+      // sullo stesso tratto (la stessa rampa): dritto
+      if (hf && ht && hf.a === ht.a && hf.b === ht.b)
+        return ht.d > 0.5 ? [ht.at, to.clone()] : [to.clone()];
       // Dijkstra con due nodi virtuali: partenza (S) e arrivo (T)
       const N = nodes.length;
       const S = N,
@@ -567,13 +672,17 @@ export function createNav(city: City, phys: Physics) {
         ? nodes.flatMap((n, i) =>
             n.outdoor ? [[i, n.p.distanceTo(from)] as [number, number]] : [],
           )
-        : [[nearest(from), 0]];
+        : hf
+          ? [hf.a, hf.b].map((i) => [i, hf.d + nodes[i]!.p.distanceTo(hf.at)])
+          : [];
       const endLinks = new Map<number, number>(
         tout
           ? nodes.flatMap((n, i) =>
               n.outdoor ? [[i, n.p.distanceTo(to)] as [number, number]] : [],
             )
-          : [[nearest(to), 0]],
+          : ht
+            ? [ht.a, ht.b].map((i) => [i, ht.d + nodes[i]!.p.distanceTo(ht.at)] as [number, number])
+            : [],
       );
       const dist = new Float64Array(N + 2).fill(Infinity);
       const prev = new Int32Array(N + 2).fill(-1);
@@ -600,10 +709,7 @@ export function createNav(city: City, phys: Physics) {
         } else {
           const n = nodes[u]!;
           for (const v of n.edges) {
-            const g = nodes[v]!.gate;
-            if (g !== undefined && !openGates.has(g)) continue;
-            const pass = nodes[v]!.passage;
-            if (pass !== undefined && !city.isOpen(pass)) continue;
+            if (shut(nodes[v]!)) continue;
             relax(v, n.p.distanceTo(nodes[v]!.p));
           }
           if (n.outdoor)
@@ -614,8 +720,11 @@ export function createNav(city: City, phys: Physics) {
       }
       if (prev[T]! < 0) return [to.clone()];
       const seq: { p: THREE.Vector3; out: boolean }[] = [{ p: to.clone(), out: tout }];
+      // fuori dal giro si esce (e si rientra) nel punto più vicino, non tagliando per i muri
+      if (ht && ht.d > 0.5) seq.unshift({ p: ht.at, out: false });
       for (let v = prev[T]!; v !== S && v >= 0; v = prev[v]!)
         seq.unshift({ p: nodes[v]!.p.clone(), out: nodes[v]!.outdoor });
+      if (hf && hf.d > 0.5) seq.unshift({ p: hf.at, out: false });
       // i tratti fra due punti all'aperto seguono la griglia, il resto va dritto
       const out: THREE.Vector3[] = [];
       let prevP = from;
@@ -657,7 +766,13 @@ export function createNav(city: City, phys: Physics) {
         }
         return p.clone();
       }
-      const near = nodes.filter((n) => n.p.distanceTo(p) < radius && Math.abs(n.p.y - p.y) < 3);
+      // anche il piano sopra e quello sotto: per le scale si cerca, non si gira solo sul pianerottolo
+      const near = nodes.filter(
+        (n) =>
+          Math.hypot(n.p.x - p.x, n.p.z - p.z) < radius &&
+          Math.abs(n.p.y - p.y) < FLOOR_H + 0.3 &&
+          !shut(n),
+      );
       return (near[Math.floor(Math.random() * near.length)]?.p ?? p).clone();
     },
   };

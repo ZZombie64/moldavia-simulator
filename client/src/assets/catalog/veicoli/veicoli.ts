@@ -30,6 +30,8 @@ export const MOPED = {
   /** l'asse del portapacchi: il suo bordo davanti (dietro la schiena di Fred), la quota e quanto è profondo */
   rack: [-0.57, 0.825] as [number, number],
   rackDeep: 0.44,
+  /** dove si monta il motore (tag "motore" quello di serie; motore-70 quello da corsa, stesso zero) */
+  engine: [-0.42, 0.13] as [number, number],
 };
 
 export const VEICOLI = defineAssets([
@@ -38,9 +40,17 @@ export const VEICOLI = defineAssets([
     name: 'Motorino di Fred (scooter anni 90)',
     cat: 'veicoli',
     slots: { carrozzeria: [0.62, 0.16, 0.12] },
-    // tag "sterzo" (manubrio, faro, forcella e ruota davanti: gira attorno al perno) e "ruota-post" (gira)
+    // tag "sterzo" (manubrio, faro, forcella e ruota davanti: gira attorno al perno) "ruota-post" (gira) e "motore"
+    // (motore e marmitta di serie: col 70cc si nasconde)
     // blender/citta/motorino.py: stesse misure di guida (MOPED), dietro il portapacchi con l'asse di legno
     build: (k) => k.model('motorino'),
+  },
+  {
+    // il potenziamento di Fred (BOOSTS.motore70): motore da corsa e marmitta a espansione, la marca è inventata
+    id: 'motore-70',
+    name: 'Motore 70cc da corsa con marmitta a espansione',
+    cat: 'veicoli',
+    build: (k) => k.model('motore-70'),
   },
   {
     // un tratto di elastico lungo 1 (+x): vehicles/moped.ts ne fa due giri attorno all'oggetto legato

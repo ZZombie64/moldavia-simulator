@@ -213,8 +213,8 @@ export const PISTOL = tl(
 /**
  * I potenziamenti del ruolo, da Prigozhin (deciso da Phil, 16 dicembre): le abilità di base del Forte e dello
  * Scassinatore sono peggiori, e coi potenziamenti tornano buone; l'Armato (le armi si comprano a parte, i colpi si
- * ricaricano da soli ogni notte) può far sparare e ricaricare più in fretta quelle che ha. Autista e Fred non ne
- * hanno. Si comprano una volta e restano.
+ * ricaricano da soli ogni notte) può far sparare e ricaricare più in fretta quelle che ha. Fred ha il motore
+ * da corsa per il motorino (22 dicembre), l'Autista non ne ha. Si comprano una volta e restano.
  */
 export const BOOST_IDS = [
   'steroidi',
@@ -223,6 +223,7 @@ export const BOOST_IDS = [
   'kitScasso2',
   'grilletto',
   'silenziatore',
+  'motore70',
 ] as const;
 export type BoostId = (typeof BOOST_IDS)[number];
 export const BOOSTS: Record<
@@ -316,6 +317,19 @@ export const BOOSTS: Record<
     {
       name: 'Homemade silencer',
       desc: 'Gunman only, after the filed trigger: all his weapons make 20% less noise',
+    },
+  ),
+  motore70: tl(
+    {
+      role: 'fred' as Role,
+      name: 'Motore 70cc da corsa',
+      desc: 'Solo per Fred: motore «Galossi» e marmitta a espansione per il motorino. Va un po’ più forte, e con SHIFT e il gas impenna. Il libretto dice ancora 50',
+      price: 600,
+      rank: 0,
+    },
+    {
+      name: '70cc racing engine',
+      desc: 'Fred only: “Galossi” engine and expansion exhaust for the scooter. A bit faster, and it wheelies with SHIFT and throttle. The papers still say 50',
     },
   ),
 };
