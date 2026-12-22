@@ -451,7 +451,7 @@ I tre tipi di partenza (fissi, dalla pianta) cambiano come si fa il palazzo:
   stende come gli altri abitanti, ma il telefono resta lì. Tempi dei turni e quanto vede: proposta.
 - **La scala crollata:** una rampa fra due piani (a metà palazzo) è crollata e chiusa da una barricata di rottami
   (armadio, rete del letto, assi, copertoni). Sopra ci sono le case più ricche [proposta]. Si passa solo se il Forte
-  sfonda la barricata (lungo e rumoroso, sveglia il piano) o da fuori, per i balconi; la milizia non sale finché la
+  sfonda la barricata (lungo, con un po' di rumore) o da fuori, per i balconi; la milizia non sale finché la
   barricata è in piedi. Le macerie si scavalcano solo a mani vuote: la roba pesante va calata dal balcone.
 - **Il ballatoio:** un palazzo basso (3–4 piani) con le porte delle case su un ballatoio esterno, coperto dalla
   ringhiera e coi panni stesi, e una scala esterna. Le porte si vedono dalla strada: le ronde e i passanti ti vedono
@@ -487,7 +487,8 @@ arriva da sotto, quindi il pianerottolo della barricata non si raggiungeva. Ora 
 "crollata"` in `pianta.json`, il piano in `COLLAPSED_STAIRS` di `shared/src/items.ts`). È crollata la prima rampa del
 quinto piano (fra il quinto e il sesto): al suo posto il mucchio di macerie coi gradini appesi e il cartello, e al
 piede del mucchio la barricata di rottami, larga quanto il vano. Il Forte la sfonda tenendo premuto E per 12 secondi
-(rumore forte, come una porta blindata; si scrive «ha sfondato una barricata»); da lì resta sfondata per tutti fino
+(dal 22 dicembre 2 di rumore al secondo invece di 8 [deciso da Phil: meno; il numero: proposta]: chi dorme sul
+pianerottolo al massimo si agita, prima si svegliava; si scrive «ha sfondato una barricata»); da lì resta sfondata per tutti fino
 alla notte dopo. Dal buco si sale sulle macerie solo a mani vuote: con roba in braccio o trascinata il buco resta
 chiuso, e la roba va calata dal balcone. Finché la barricata è in piedi la milizia non sale sopra il quinto piano.
 Sopra la crollata le case ricche sono il 60% (altrove il 20%).
@@ -714,8 +715,9 @@ Fuori, nel cortile e nel capanno, c'è la roba pesante che si porta via solo con
 - **Cosa va storto:** il motore della macchina nel cortile sveglia la casa; il cane alla catena; i fari accesi per
   sbaglio fanno uscire il padre in canottiera.
 
-**Nel gioco in parte dal 18 dicembre** (ramo `villette-cortile`) [proposta, i numeri]: davanti al capanno di ogni
-villetta c'è **il motocoltivatore** (320 lei, a mani piene, pesante: lo trascina bene solo il Forte) e in una casa su
+**Nel gioco in parte dal 18 dicembre** (ramo `villette-cortile`) [proposta, i numeri]: davanti al capanno di una
+villetta su cinque (dal 22 dicembre [deciso da Phil: meno; il numero: proposta]; prima era in tutte) c'è **il
+motocoltivatore** (320 lei, a mani piene, pesante: lo trascina bene solo il Forte) e in una casa su
 due **una damigiana piena** (70). Si vedono e si prendono anche con la casa chiusa, fuori dal giro della catena del
 cane; il motore della macchina si sente come altrove.
 
@@ -996,8 +998,13 @@ i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
    accucciato, 4,5 di corsa) o se ti vede: entro 7 m, davanti al muso (63° per parte), senza muri in mezzo. Prima ti
    sentiva a quelle distanze anche dal pianerottolo, attraverso il muro. Il cane alla catena delle villette è come
    prima.
+   **Prima ringhia** [deciso da Phil, 22 dicembre; i 3 secondi: proposta]: quando ti scopre, di casa o alla catena,
+   sta fermo e ringhia per 3 secondi. Chi si allontana in tempo lo calma e non sveglia nessuno; se no abbaia, corre
+   e, dopo 2,5 secondi addosso, morde.
    Da fuori casa (scale, pianerottolo, balcone) ti vede solo con la porta di casa aperta (19 dicembre, ramo
    `cani-porta`): prima ti vedeva attraverso la porta chiusa quando ci stavi addosso, e dal balcone attraverso i vetri.
+   **Sotto la mappa** [deciso da Phil, 22 dicembre]: chi finisce sotto il terreno viene rimesso nel primo posto libero
+   in verticale sopra di lui; se non c'è, dov'era l'ultima volta che stava in piedi (`game/rescue.ts`).
 4. **Palazzine ed economia:** troppi appartamenti ricchi tutti attaccati, si svuota un palazzo e si fanno troppi
    soldi. Pochi bersagli buoni per palazzina, il resto abitato o povero; un palazzo rapinato resta in
    allarme; il ricettatore si stufa della stessa roba.

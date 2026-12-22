@@ -25,7 +25,7 @@ import type { ApartmentInfo, AptPoint } from '../world/apartments/apartment';
 // - filo scoperto nella pozzanghera: la scossa ti stende;
 // - trappola per topi: per terra davanti alla roba (SNAP, e zoppichi) o nascosta sui mobili: rovistando
 //   lì vicino ci si prende le dita;
-// - cane: se ti sente arrivare abbaia e sveglia tutti. Nelle villette sta in cortile alla catena (apt.chain): è
+// - cane: se ti sente arrivare ringhia qualche secondo (DOG_WARN), poi abbaia, corre e sveglia tutti. Nelle villette sta in cortile alla catena (apt.chain): è
 //   lo stesso cane, ma corre e morde solo dentro il cerchio della catena.
 // - tagliola per orsi: ti tiene per la gamba finché non la apri, poi zoppichi;
 // - mina: lampeggia e fa bip sempre più in fretta se ti avvicini; chi la pesta non torna a casa.
@@ -153,6 +153,8 @@ interface Trap {
   /** il cane: quanto manca prima che possa mordere di nuovo, e da quanto mi sta addosso (secondi) */
   biteIn: number;
   close: number;
+  /** il cane che mi ha sentito e ringhia, prima di scatenarsi: da quanto (secondi) */
+  warn: number;
   /** il cane, finché non sente nessuno: va avanti e indietro fra la cuccia e questo punto della casa */
   roam: THREE.Vector3 | null;
   /** disarmata, o cane amico (salame) */
@@ -164,6 +166,8 @@ interface Trap {
 export interface TrapEvents {
   /** il filo dei barattoli preso di corsa: si cade */
   tripped: boolean;
+  /** un cane mi ha sentito e ringhia: c'è ancora tempo per allontanarsi */
+  growled: boolean;
   /** il cane mi ha addentato i pantaloni */
   bitten: boolean;
   /** ho preso la scossa */
@@ -174,6 +178,8 @@ export interface TrapEvents {
   pinched: boolean;
 }
 
+/** secondi di ringhio prima che il cane abbai e corra addosso: chi si allontana lo calma (Phil, 22 dicembre) */
+const DOG_WARN = 3;
 /** secondi che bisogna stare addosso al cane perché morda */
 const DOG_BITE_AFTER = 2.5;
 /** il cane che gira per casa: passo (m/s), e quanto si ferma ai due capi (s) */
@@ -358,6 +364,7 @@ export function createTraps(
         down: null,
         biteIn: 0,
         close: 0,
+        warn: 0,
         roam: kind === 'cane' ? (apt.chain?.roam.clone() ?? roamPoint(apt, at.pos)) : null,
       };
       put(t);
@@ -373,6 +380,7 @@ export function createTraps(
   };
   const flat = new THREE.Vector3();
   const prevDog = new THREE.Vector3();
+  const from = new THREE.Vector3();
   const eye = new THREE.Vector3();
   const seen = new THREE.Vector3();
   /** il cane ti vede: entro DOG_SIGHT, dentro DOG_FOV dal muso (che è -z), nessun muro fra i suoi occhi e te */
@@ -599,6 +607,7 @@ export function createTraps(
     ): TrapEvents {
       const ev: TrapEvents = {
         tripped: false,
+        growled: false,
         bitten: false,
         shocked: false,
         snared: false,
@@ -611,7 +620,21 @@ export function createTraps(
         }
         // il cane che non ha ancora sentito nessuno gira per casa (prima stava fermo come un ceppo): a tempo,
         // uguale su ogni schermo
-        if (t.kind === 'cane' && !t.sprung && t.roam) roam(t);
+        if (t.kind === 'cane' && !t.sprung) {
+          // chi ringhia sta fermo; se non sente più nessuno si calma e torna al suo giro, senza saltarci
+          if (t.warn > 0) t.warn = Math.max(0, t.warn - dt);
+          else if (t.roam) {
+            from.copy(t.obj.position);
+            roam(t);
+            const p = t.obj.position;
+            flat.set(p.x - from.x, 0, p.z - from.z);
+            const far = flat.length();
+            if (far > 1.5 * dt) {
+              p.x = from.x + (flat.x / far) * 1.5 * dt;
+              p.z = from.z + (flat.z / far) * 1.5 * dt;
+            }
+          }
+        }
         if (t.kind === 'cane' && t.barkFor > 0) {
           t.barkFor -= dt;
           t.barkIn -= dt;
@@ -715,14 +738,18 @@ export function createTraps(
             break;
           case 'cane': {
             const near = d < (me.crouching ? 1.5 : me.running ? 4.5 : 3);
-            // il cane alla catena della villetta: come prima, a distanza
-            if (t.apt.chain) {
-              if (near) fire(t);
-              break;
-            }
-            // il cane di casa ti sente solo in casa sua (prima anche dall'appartamento accanto, attraverso il
+            // il cane alla catena della villetta: a distanza. Il cane di casa ti sente solo in casa sua (prima anche dall'appartamento accanto, attraverso il
             // muro), o ti vede: davanti al muso, abbastanza vicino, senza muri in mezzo
-            if ((near && inApt(t, me.pos)) || sees(t, me.pos, d)) fire(t);
+            if (!(t.apt.chain ? near : (near && inApt(t, me.pos)) || sees(t, me.pos, d))) break;
+            // prima ringhia verso di te: chi se ne va in tempo non sveglia nessuno
+            if (t.warn <= 0) {
+              ev.growled = true;
+              sfx.growl([m.x, m.y + 0.4, m.z]);
+            }
+            t.obj.rotation.y = Math.atan2(-flat.x, -flat.z);
+            // sopra si è già tolto dt: qui se ne rimettono due
+            t.warn += dt * 2;
+            if (t.warn >= DOG_WARN) fire(t);
             break;
           }
         }

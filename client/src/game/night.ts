@@ -136,6 +136,7 @@ import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
 import { fromPad } from '../ui/gamepad';
+import { createRescue } from './rescue';
 import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
@@ -574,6 +575,13 @@ export function createNight(d: NightDeps) {
         heightAt: city.heightAt,
         blocked: sightBlocked,
       });
+  /** chi cade sotto la mappa torna su (game/rescue.ts) */
+  const rescue = createRescue({
+    phys: d.phys,
+    city,
+    player,
+    below: (p) => city.villas.some((v) => v.inCellar(p)),
+  });
   /** le barricate delle scale crollate (game/barricades.ts): sfondate o no, per tutti uguale dal server */
   const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
   barricades.sync(net.world.barricades);
@@ -1391,7 +1399,7 @@ export function createNight(d: NightDeps) {
         barricades.sync(net.world.barricades);
         d.nav.setGate(msg.bi, true);
         const at = barricades.at(msg.bi);
-        if (at) sfx.crash([at.x, at.y + 1, at.z], 1);
+        if (at) sfx.crash([at.x, at.y + 1, at.z], 0.5);
         if (msg.by === net.selfId)
           toast(
             L(
@@ -2872,7 +2880,7 @@ export function createNight(d: NightDeps) {
         time: () => BARRICADE_TIME,
         noise: BARRICADE_NOISE,
         why: 'barricata',
-        sound: () => sfx.thud([player.feet.x, player.feet.y + 1, player.feet.z], 0.8),
+        sound: () => sfx.thud([player.feet.x, player.feet.y + 1, player.feet.z], 0.35),
         done: () => net.send({ t: 'barricade', bi: bar }),
       };
     // il lucchetto del cancello della villetta: le pinze o lo Scassinatore
@@ -3599,6 +3607,13 @@ export function createNight(d: NightDeps) {
             ),
           );
         }
+        if (tr.growled)
+          toast(
+            L(
+              'Il cane ti ha sentito e ringhia: allontanati, o si scatena.',
+              'The dog heard you and growls: back off, or it goes wild.',
+            ),
+          );
         if (tr.bitten) {
           toast(
             L('Il cane ti azzanna i pantaloni!', 'The dog sinks its teeth into your trousers!'),
@@ -3713,6 +3728,7 @@ export function createNight(d: NightDeps) {
       elevator?.update(player);
       elevator?.carry(loot.grounded());
       player.update(dt, t);
+      rescue.update(dt, !player.riding && !player.flying && !down && !arrested);
       grab.afterStep(dt);
       lift.post(dt);
       wardrobe?.update(dt);
@@ -3935,6 +3951,7 @@ export function createNight(d: NightDeps) {
       car,
       sidecar,
       barricades,
+      rescue,
       galleries,
       villaGates,
       bridge,
