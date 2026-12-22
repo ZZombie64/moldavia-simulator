@@ -572,6 +572,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   /** visuale da fuori: anche il mio pupazzo sta seduto al suo posto */
   let showSelf = false;
   let cranking = 0; // -1 su, 1 giù, 0 fermo
+  /** fra quanto il prossimo pezzo di giro si sente (s) */
+  let crankIn = 0;
   let radioStation = 0;
   let trunkOpen = false;
   let windowSendAt = 0;
@@ -1264,6 +1266,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const me = mySeat();
       if (cabin && cranking && me >= 0) {
         setMyWindow(windows[me]! + cranking * dt * 0.45);
+        crankIn -= dt;
+        if (crankIn <= 0) {
+          crankIn = 0.3;
+          sfx.crank();
+        }
         if (windows[me] === 0 || windows[me] === 1) cranking = 0;
       }
       for (let i = 0; i < 4; i++) {

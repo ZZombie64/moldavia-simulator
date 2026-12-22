@@ -157,7 +157,7 @@ e `items/itemModels`. Nello strato delle parti del gioco il verso è `items/` �
 | un mobile sparso nelle case     | modello in `catalog/casa/arredi.ts`, piazzamento in `world/apartments/furnish.ts`                                            |
 | un comportamento degli abitanti | `npc/residents.ts`, stati in `room.ts`                                                                                       |
 | un messaggio di rete            | tipo in `shared/src/index.ts`, controllo in `server/src/index.ts`, regola in `room.ts`, poi chi lo riceve in `game/night.ts` |
-| un suono                        | `audio/sfx.ts` (sintetizzato, niente file)                                                                                   |
+| un suono                        | la forma in `suoni/effetti.py` (poi `python suoni/genera.py`), quando suona in `audio/sfx.ts`                                |
 | un tasto                        | `game/night.ts`, sezione «tasti», e la tabella dei comandi in `client/index.html`                                            |
 | una spia a schermo              | `game/hud.ts` e `client/index.html`                                                                                          |
 

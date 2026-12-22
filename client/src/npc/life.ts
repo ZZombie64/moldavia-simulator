@@ -777,7 +777,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       clackIn -= dt;
       if (clackIn < 0 && daylight > 0.35) {
         clackIn = 2 + Math.random() * 5;
-        for (const k of dominoAt) sfx.drop([k.x, k.y, k.z]);
+        for (const k of dominoAt) sfx.place([k.x, k.y, k.z]);
       }
     },
     /** per i test: il traffico */

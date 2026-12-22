@@ -158,7 +158,10 @@ export function createPlayer(
       // correre o saltare rimette in piedi
       if ((code === 'ShiftLeft' || code === 'Space') && !e.repeat) latch = false;
       // in macchina F gira la manovella: la torcia resta com'era per quando si scende
-      if (code === 'KeyF' && !e.repeat && !ride) torch = !torch;
+      if (code === 'KeyF' && !e.repeat && !ride) {
+        torch = !torch;
+        sfx.torch();
+      }
       // dev hour: N accende e spegne il noclip (in macchina no)
       if (code === 'KeyN' && !e.repeat && !ride && devHour.on) {
         noclip = !noclip;

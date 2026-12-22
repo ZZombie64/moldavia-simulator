@@ -170,6 +170,8 @@ interface Visual {
   /** l'ultimo stato per cui ha detto qualcosa, e fra quanto può riparlare */
   said: NpcState['mode'] | null;
   sayT: number;
+  /** fra quanto gli gracchia la radio (s) */
+  radioIn: number;
 }
 
 /** le macchine della milizia in giro, come si vedono qui: il traffico (npc/life.ts) le fa passare */
@@ -464,6 +466,7 @@ export function createMilitia(d: MilitiaDeps) {
         mode: 'arrive',
         said: null,
         sayT: 0,
+        radioIn: 2 + Math.random() * 8,
         rag: null,
         out: false,
         push: null,
@@ -1391,6 +1394,13 @@ export function createMilitia(d: MilitiaDeps) {
         }
         syncDown(v);
         if (!v.rag) v.obj.visible = true;
+        // la radio addosso gracchia ogni tanto: si sente dov'è prima di vederlo
+        v.radioIn -= dt;
+        if (v.radioIn <= 0) {
+          v.radioIn = 10 + Math.random() * 14;
+          if (!v.rag && !v.out)
+            sfx.chatter([v.obj.position.x, v.obj.position.y + 1.3, v.obj.position.z]);
+        }
         if (v.rag) {
           // la torcia è finita per terra
           v.light.pos.copy(v.rag.head.position).y += 0.3;
@@ -1542,6 +1552,14 @@ export function createMilitia(d: MilitiaDeps) {
       let m = 0;
       for (const v of visuals.values()) m = Math.max(m, v.bar);
       return m;
+    },
+    /** quanto è vicino il più vicino degli agenti a piedi che inseguono qualcuno (m; Infinity se nessuno) */
+    closest(p: THREE.Vector3) {
+      let d = Infinity;
+      for (const v of visuals.values())
+        if (v.mode === 'chase' && v.seat === null && !v.rag)
+          d = Math.min(d, v.obj.position.distanceTo(p));
+      return d;
     },
     pursuit(): 'chase' | 'lost' | null {
       const at = [...visuals.values()].filter((v) => v.seat === 0 && v.mode === 'chase');

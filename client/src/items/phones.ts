@@ -54,7 +54,7 @@ export function createPhones(
       p.broken = true;
       scene.remove(p.obj);
       p.obj = p.make('rotto');
-      sfx.crash([p.point.x, p.point.y, p.point.z], 0.5);
+      sfx.phone([p.point.x, p.point.y, p.point.z]);
       return p.point;
     },
     dispose() {

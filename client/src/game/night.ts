@@ -78,7 +78,7 @@ import {
   officeLoot,
 } from '@game/shared';
 import type { Net } from '../net/net';
-import { sfx, setListener } from '../audio/sfx';
+import { sfx, setIndoors, setListener } from '../audio/sfx';
 import { createResidents } from '../npc/residents';
 import { createTraps, TRAP_NAME } from '../items/traps';
 import { createSecrets } from '../items/secrets';
@@ -681,6 +681,10 @@ export function createNight(d: NightDeps) {
   // ---- rischio: rumore, allarme del vicinato, milizia, arresti ----
   let others: PlayerState[] = [];
   let alarm = 0;
+  /** da quanto si corre (s, cala da fermi) e fra quanto il prossimo respiro e il prossimo battito */
+  let effort = 0;
+  let breathIn = 0;
+  let heartIn = 0;
   let noise = 0;
   let noiseSendIn = 0.5;
   /** rumore fatto nell'ultimo mezzo secondo (per la barra a schermo) */
@@ -1070,6 +1074,7 @@ export function createNight(d: NightDeps) {
   // ---- interfaccia: inventario ----
   let invOpen = false;
   const setInv = (on: boolean) => {
+    if (on !== invOpen) sfx.bag(on);
     invOpen = on;
     $('inv').classList.toggle('hidden', !on);
     document.body.classList.toggle('bags', on);
@@ -1244,7 +1249,7 @@ export function createNight(d: NightDeps) {
       case 'opened': {
         const at = secrets.open(msg.apt, msg.secret);
         loot.onOpened(msg.apt);
-        if (at) sfx.doorOpen(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
+        if (at) sfx.secret(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
         break;
       }
       case 'tank': {
@@ -1264,7 +1269,7 @@ export function createNight(d: NightDeps) {
       case 'rummaged': {
         const at = drawers.open(msg.apt, msg.n);
         loot.onOpened(msg.apt);
-        if (at) sfx.doorOpen(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
+        if (at) sfx.drawer(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
         break;
       }
       case 'lobby':
@@ -1384,7 +1389,7 @@ export function createNight(d: NightDeps) {
       case 'gate': {
         villaGates.sync(net.world.gates, partyApt);
         const at = villaGates.lockOf(msg.apt);
-        if (at) sfx.clunk([at.x, at.y, at.z], 0.6);
+        if (at) sfx.chain([at.x, at.y, at.z]);
         if (msg.by === net.selfId)
           toast(
             L(
@@ -1399,7 +1404,7 @@ export function createNight(d: NightDeps) {
         barricades.sync(net.world.barricades);
         d.nav.setGate(msg.bi, true);
         const at = barricades.at(msg.bi);
-        if (at) sfx.crash([at.x, at.y + 1, at.z], 0.5);
+        if (at) sfx.barricade([at.x, at.y + 1, at.z]);
         if (msg.by === net.selfId)
           toast(
             L(
@@ -1612,10 +1617,12 @@ export function createNight(d: NightDeps) {
               : L('La milizia ti ha preso. Aspetta l’alba.', 'The police got you. Wait for dawn.');
           d.glitch(1);
           sfx.drop();
+          if (!msg.dead) sfx.cuffs();
           $('arrest').classList.remove('hidden');
         } else {
           ragdollFor(msg.id, msg.pos, who?.yaw ?? 0, who?.role ?? null, msg.dead);
           sfx.drop(msg.pos);
+          if (!msg.dead) sfx.cuffs(msg.pos);
         }
         break;
       }
@@ -1635,8 +1642,10 @@ export function createNight(d: NightDeps) {
               ? undefined
               : [OFFICE_DOOR.x, city.heightAt(OFFICE_DOOR.x, OFFICE_DOOR.z) + 1, OFFICE_DOOR.z],
           );
+        // le blindate il Forte le butta giù; tutte le altre si aprono
+        const by = msg.by === net.selfId ? role : others.find((p) => p.id === msg.by)?.role;
         if (apt)
-          sfx.doorOpen(
+          sfx[apt.lock === 2 && by === 'forte' ? 'doorKick' : 'doorOpen'](
             msg.by === net.selfId
               ? undefined
               : [apt.doorCenter.x, apt.doorCenter.y, apt.doorCenter.z],
@@ -1672,7 +1681,8 @@ export function createNight(d: NightDeps) {
           refreshCarry();
         } else if (msg.state?.at !== 'held') {
           if (msg.state?.at === 'world') {
-            sfx.drop(msg.state.pos);
+            if (kind && !isHeavy(kind)) sfx.place(msg.state.pos);
+            else sfx.drop(msg.state.pos);
             if (kind && !isHeavy(kind)) makeNoise(1, 'roba');
           }
           inv.remove(msg.item);
@@ -2162,7 +2172,7 @@ export function createNight(d: NightDeps) {
         // le soffiate comprate di giorno compaiono subito
         if (mapOn && isDay)
           tips = tipsFor(net.lobby.gang, lootSeedFor(net.lobby.gang), loot.apartments());
-        sfx.pickup();
+        sfx.map(mapOn);
         return;
       }
       if (e.code === 'KeyE') {
@@ -3774,6 +3784,8 @@ export function createNight(d: NightDeps) {
           sfx.step(city.inBuilding(f.x, f.z), undefined, player.running);
       }
       updateMap(dt, t);
+      setIndoors(city.inBuilding(f.x, f.z));
+      updateBody(dt);
       // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
       if (player.moving) {
         const indoor = city.inBuilding(f.x, f.z);
@@ -4097,6 +4109,22 @@ export function createNight(d: NightDeps) {
     );
   }
 
+  /** il fiatone dopo una corsa lunga, e il cuore in gola con un agente alle calcagna: li sente solo chi gioca */
+  function updateBody(dt: number) {
+    effort = Math.max(0, Math.min(16, effort + (player.running ? dt : -dt * 1.4)));
+    breathIn -= dt;
+    if (effort > 6 && breathIn <= 0) {
+      breathIn = 2.5;
+      sfx.breath(0.5 + (effort - 6) / 10);
+    }
+    heartIn -= dt;
+    if (heartIn > 0 || arrested) return;
+    const near = militia.closest(player.feet);
+    if (near > 22) return;
+    heartIn = 0.5 + near / 40;
+    sfx.heart(1 - near / 30);
+  }
+
   /** il ponte di Navi: si muove con l'orologio, avvisa, e chi torna a nuoto perde la roba */
   function updateBridge(dt: number) {
     const paid = !!net.lobby.gang.bridge;
@@ -4117,7 +4145,7 @@ export function createNight(d: NightDeps) {
     }
     if (was === 0 && bridge.lift > 0) {
       const at = bridge.noiseAt;
-      sfx.crash([at.x, at.y, at.z], 0.6);
+      sfx.bridge([at.x, at.y, at.z]);
       toast(L('Il ponte di Navi si alza.', 'The Navi bridge is going up.'));
     }
     bridgeHintIn -= dt;
