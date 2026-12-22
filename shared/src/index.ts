@@ -4,7 +4,7 @@ import type { OfficeAction, OfficeState } from './office';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
-import type { ItemKind, ResidentKind, SecretKind, TrapKind } from './items';
+import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
@@ -48,6 +48,9 @@ export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
   pos: [-95.5, 0.67, 22.4],
   rot: [0, -Math.SQRT1_2, 0, Math.SQRT1_2],
 };
+
+/** la roba pesante che sul portapacchi ci sta: tutta, tranne il motocoltivatore, più grosso dello scooter */
+export const fitsMoped = (kind: ItemKind) => !!ITEMS[kind].hands && kind !== 'motocoltivatore';
 
 /** Il motorino di Fred: parcheggiato fuori dalla saracinesca del garage, muso verso est. */
 export const MOPED_HOME: { pos: Vec3; yaw: number } = { pos: [-91.6, 0, 31.6], yaw: 0 };
@@ -495,7 +498,9 @@ export type ItemState =
   | { at: 'held'; by: string }
   | { at: 'stash' }
   /** nel baule della macchina: posizione e rotazione rispetto alla macchina */
-  | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] };
+  | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] }
+  /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
+  | { at: 'moped' };
 
 export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
@@ -779,6 +784,8 @@ export type ClientMessage =
   | { t: 'seat'; seat: number | null }
   /** Fred sale sul suo motorino (true) o scende (false) */
   | { t: 'mopedRide'; on: boolean }
+  /** lega sul portapacchi del motorino la roba pesante che si ha in mano */
+  | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
   | { t: 'sidecarRide'; on: boolean }
   /** solo da chi la guida: dove sta la moto col sidecar */

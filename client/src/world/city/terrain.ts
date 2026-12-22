@@ -4,18 +4,8 @@ import type { StaticBatch } from '../batch';
 import type { RGB } from '../../render/clay';
 import { VILLA, cellarRect, villaLocal } from '../apartments/villa';
 import { BRIDGES } from './places';
-import {
-  DIRT,
-  DITCH,
-  GRASS,
-  HALF,
-  PATHS,
-  PIPES,
-  PLACES,
-  buildingLocal,
-  roadNet,
-  type Building,
-} from './plan';
+import { DITCH, HALF, PIPES, PLACES, buildingLocal, roadNet, type Building } from './plan';
+import { footwear, groundColor } from './suolo';
 
 // Il terreno: piatto dove serve (strade, marciapiedi, palazzi, piazze e cortili), mosso dappertutto
 // altrove. A sud c'è il fosso, e attorno al quartiere una scarpata mai uguale. Solo una formula: la stessa
@@ -94,7 +84,8 @@ export function createHeight(buildings: Building[]): HeightAt {
 function createWear(buildings: Building[]) {
   return (x: number, z: number) => {
     let k = 0;
-    for (const p of PATHS) k = Math.max(k, smooth((2 - p.nearest(x, z).d) / 1.6) * 0.9);
+    // sentieri, scorciatoie, attorno a panchine e giochi, davanti ai portoni
+    k = Math.max(k, footwear(x, z));
     // a chiazze: dove giocano e dove si siede la gente
     const spots = 0.5 + 0.5 * Math.sin(x * 0.43 + 1.7) * Math.sin(z * 0.39 + x * 0.12);
     for (const p of PLACES) {
@@ -115,6 +106,8 @@ function createWear(buildings: Building[]) {
 }
 
 const CELL = 2;
+/** dove il bordo fra erba e terra è netto la cella si divide in FINE × FINE: stesse quote, colori più fitti */
+const FINE = 4;
 
 /** Il prato che si vede e quello che si calpesta, dagli stessi vertici. */
 export function buildTerrain(
@@ -157,6 +150,35 @@ export function buildTerrain(
   const T = 19;
   const e = 0.4;
   const up = new THREE.Vector3();
+  const slope = (x: number, z: number) =>
+    up
+      .set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e))
+      .normalize();
+  // dove è ripido spunta la terra; in cima l'erba è più bruciata dal sole
+  const tint = (x: number, z: number, y: number, upY: number) =>
+    groundColor(
+      x,
+      z,
+      Math.max(smooth((1 - upY - 0.012) / 0.05) * 0.55, wear(x, z)),
+      Math.max(0, Math.min(1, y / 2.5)),
+    );
+  /** le celle dove passa il bordo di una zona calpestata */
+  const fine = new Uint8Array(N * N);
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      if (villaCell(i, j) || inside(at(i) + CELL / 2, at(j) + CELL / 2)) continue;
+      let [lo, hi] = [1, 0];
+      for (let b = 0; b <= 2; b++)
+        for (let a = 0; a <= 2; a++) {
+          const k = footwear(at(i) + (a * CELL) / 2, at(j) + (b * CELL) / 2);
+          lo = Math.min(lo, k);
+          hi = Math.max(hi, k);
+        }
+      if (hi - lo < 0.3) continue;
+      // sotto le strade non si vede
+      const [x, z] = [at(i) + CELL / 2, at(j) + CELL / 2];
+      if (roadNet.fromEdge(x, z) > -CELL) fine[j * N + i] = 1;
+    }
   if (N % T) throw new Error(`il terreno (${N} celle) non si divide in riquadri da ${T}`);
   for (let tj = 0; tj < N; tj += T)
     for (let ti = 0; ti < N; ti += T) {
@@ -178,25 +200,49 @@ export function buildTerrain(
             underVilla(x, z) ? VILLA.cellar - 0.4 : inside(x, z) ? -0.06 : y,
             z - oz,
           );
-          up.set(
-            heightAt(x - e, z) - heightAt(x + e, z),
-            2 * e,
-            heightAt(x, z - e) - heightAt(x, z + e),
-          ).normalize();
+          slope(x, z);
           nor.push(up.x, up.y, up.z);
           uv.push(i / T, j / T);
-          // dove è ripido spunta la terra; in cima l'erba è più bruciata dal sole
-          const bare = Math.max(smooth((1 - up.y - 0.012) / 0.05) * 0.55, wear(x, z));
-          const dry = Math.max(0, Math.min(1, y / 2.5)) * 0.14;
-          for (let c = 0; c < 3; c++)
-            col.push(
-              GRASS[c]! * (1 - bare) + DIRT[c]! * bare + (c === 0 ? dry : c === 1 ? dry * 0.6 : 0),
-            );
+          col.push(...tint(x, z, y, up.y));
           // sopra la cantina il prato non c'è: in pendenza verso il cortile spunterebbe dai muri di sotto
-          if (i < T && j < T && !villaCell(ti + i, tj + j)) {
+          if (i < T && j < T && !villaCell(ti + i, tj + j) && !fine[(tj + j) * N + ti + i]) {
             const a = j * (T + 1) + i;
             idx.push(a, a + T + 1, a + 1, a + 1, a + T + 1, a + T + 2);
           }
+        }
+      // le celle fitte: ogni punto sta sui due triangoli della cella grande. Sul lato di una cella non divisa i
+      // punti in mezzo vanno sull'angolo più vicino, così fra le due non si apre una fessura
+      const isFine = (i: number, j: number) =>
+        i >= 0 && j >= 0 && i < N && j < N && fine[j * N + i];
+      for (let j = 0; j < T; j++)
+        for (let i = 0; i < T; i++) {
+          const [ci, cj] = [ti + i, tj + j];
+          if (!isFine(ci, cj)) continue;
+          const corner = (a: number, b: number) => pos[((j + b) * (T + 1) + i + a) * 3 + 1]!;
+          const [h00, h10, h01, h11] = [corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1)];
+          const first = pos.length / 3;
+          for (let b = 0; b <= FINE; b++)
+            for (let a = 0; a <= FINE; a++) {
+              let [u, v] = [a / FINE, b / FINE];
+              if ((b === 0 && !isFine(ci, cj - 1)) || (b === FINE && !isFine(ci, cj + 1)))
+                u = Math.round(u);
+              if ((a === 0 && !isFine(ci - 1, cj)) || (a === FINE && !isFine(ci + 1, cj)))
+                v = Math.round(v);
+              const [x, z] = [at(ci) + u * CELL, at(cj) + v * CELL];
+              const y =
+                u + v <= 1
+                  ? h00 + (h10 - h00) * u + (h01 - h00) * v
+                  : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+              pos.push(x - ox, y, z - oz);
+              slope(x, z);
+              nor.push(up.x, up.y, up.z);
+              uv.push(0, 0);
+              col.push(...tint(x, z, y, up.y));
+              if (!a || !b) continue;
+              const q = first + b * (FINE + 1) + a;
+              const [p00, p10, p01] = [q - FINE - 2, q - FINE - 1, q - 1];
+              idx.push(p00, p01, p10, p10, p01, q);
+            }
         }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

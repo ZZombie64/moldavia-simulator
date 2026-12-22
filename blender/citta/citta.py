@@ -373,43 +373,6 @@ def chiosco():
     return roots
 
 
-# ============================================================ siepe (le foglie prendono il colore «foglie»)
-def siepe():
-    roots = []
-    for i, v in enumerate(('potata', 'coi-buchi')):
-        rnd = random.Random(3 + i)
-        r, col = fk.root(f'siepe-{v}', x=i * 2.5)
-        F = fk.Part(100 + i)
-        B = fk.Part(110 + i)
-        # dentro i rami, che si vedono dove la siepe è rada
-        for j in range(5):
-            x = -0.6 + j * 0.3
-            gtube(B, (x, 0, rnd.uniform(-0.2, 0.2)), (x + rnd.uniform(-0.2, 0.2), 0.7, rnd.uniform(-0.3, 0.3)), 0.025,
-                  (0.32, 0.24, 0.15), seg=4)
-        # la massa tagliata dritta sopra e di lato, fatta di zolle che si accavallano
-        cells = [(-0.6, -0.25), (0.0, -0.25), (0.6, -0.25), (-0.6, 0.25), (0.0, 0.25), (0.6, 0.25)]
-        for (x, z) in cells:
-            for y in (0.3, 0.68):
-                if v == 'coi-buchi' and (x, z, y) in ((0.0, 0.25, 0.3), (0.6, -0.25, 0.68)):
-                    continue
-                ball(F, x + rnd.uniform(-0.05, 0.05), y, z, 0.42, 0.3 if y > 0.5 else 0.33, 0.36, (0.25, 0.36, 0.15),
-                     seg=6, rings=4, jitter=0.05)
-        if v == 'potata':
-            gbox(F, -0.85, 0.85, 0.78, 0.92, -0.42, 0.42, (0.28, 0.4, 0.17), jitter=0.03)  # il piano tagliato
-        else:
-            for (x, y, z) in ((0.1, 0.95, -0.1), (-0.5, 0.9, 0.2)):  # rametti che scappano sopra
-                gtube(B, (x, 0.7, z), (x + 0.15, y + 0.25, z + 0.05), 0.012, (0.32, 0.24, 0.15), seg=3)
-                ball(F, x + 0.15, y + 0.25, z + 0.05, 0.1, 0.08, 0.1, (0.25, 0.36, 0.15), seg=5, rings=3)
-            for _ in range(4):  # foglie secche e cartacce impigliate
-                x, z = rnd.uniform(-0.7, 0.7), rnd.choice((-0.42, 0.42))
-                gbox(B, x, x + 0.12, 0.2 + rnd.random() * 0.5, 0.3 + rnd.random() * 0.5, z - 0.02, z + 0.02,
-                     rnd.choice(((0.55, 0.4, 0.2), WHITE, (0.6, 0.45, 0.25))))
-        F.make('colore_foglie', r, col)
-        B.make('rami', r, col)
-        roots.append(r)
-    return roots
-
-
 # ============================================================ piazzola dei cassonetti (5×2, aperta verso +x)
 def piazzola():
     roots = []
@@ -664,7 +627,7 @@ def semaforo():
 
 
 ASSETS = {'fermata-filobus': fermata, 'cabina-telefono': cabina, 'portale-filobus': portale, 'chiosco': chiosco,
-          'siepe': siepe, 'piazzola-rifiuti': piazzola, 'mucchio-rifiuti': mucchio, 'edicola': edicola,
+          'piazzola-rifiuti': piazzola, 'mucchio-rifiuti': mucchio, 'edicola': edicola,
           'colonna-manifesti': colonna, 'semaforo': semaforo}
 
 

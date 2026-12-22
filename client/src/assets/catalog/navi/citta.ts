@@ -498,7 +498,7 @@ export const CITTA_NAVI = defineAssets([
         k.collider(hx + 1.8, 1.6, s * 3, 0.2, 3.2, 0.2);
       }
       sign(k, 'SCOALA', hx + 1.95, 3.75, 0, 0.62, BLUE);
-      k.include('campana', hx + 0.35, 2.4, 2, 0, { scale: 0.5 });
+      k.include('campana-bronzo', hx + 0.35, 2.4, 2, 0, { scale: 0.5 });
       flag(k, hx + 3, 0, -5.5, 6);
     },
   },
@@ -616,7 +616,7 @@ export const CITTA_NAVI = defineAssets([
         for (const z of [-1.65, 1.65])
           k.block(x - 0.25, x + 0.25, 8.7, 11, z - 0.25, z + 0.25, LIME);
       k.block(4.9, 8.5, 11, 11.3, -2, 2, SKY);
-      k.include('campana', 6.7, 9.4, 0, 0, { scale: 1.1 });
+      k.include('campana-bronzo', 6.7, 9.4, 0, 0, { scale: 1.1 });
       onion(k, 6.7, 11.3, 1.5, GOLD);
       steps(k, 8.4, 2, 1.4);
       door(k, 8.4, 0.3, 0, 1.4, 2.3, WOOD);

@@ -18,13 +18,18 @@ import { VILLETTE } from './catalog/casa/villette';
 import { NASCONDIGLI } from './catalog/casa/nascondigli';
 import { CORTILI } from './catalog/citta/cortili';
 import { SCALA_CROLLATA } from './catalog/citta/scalaCrollata';
+import { ARREDO_EDIFICI } from './catalog/citta/edifici';
 import { ESTERNI } from './catalog/citta/esterni';
+import { ARREDO_MERCATO } from './catalog/citta/mercato';
 import { SCALA_BALLATOIO } from './catalog/citta/scalaBallatoio';
 import { SCALE_INTERNE } from './catalog/citta/scaleInterne';
 import { GARAGE } from './catalog/citta/garage';
 import { NEGOZI } from './catalog/negozi/negozi';
 import { PALAZZO19 } from './catalog/citta/palazzo19';
+import { QUARTIERE_EST } from './catalog/citta/quartiereEst';
+import { QUARTIERE_OVEST } from './catalog/citta/quartiereOvest';
 import { SCALA_PORTINAIA } from './catalog/citta/scalaPortinaia';
+import { VERDE } from './catalog/citta/verde';
 import { VESTITI } from './catalog/negozi/vestiti';
 import { FUMO } from './catalog/oggetti/fumo-rosso';
 import { TROFEI } from './catalog/oggetti/trofei';
@@ -52,12 +57,17 @@ export const ASSETS: AssetDef[] = [
   ...ARSENALE,
   ...ATTREZZI,
   ...CORTILI,
+  ...QUARTIERE_EST,
+  ...QUARTIERE_OVEST,
   ...SCALA_CROLLATA,
   ...ESTERNI,
+  ...ARREDO_EDIFICI,
+  ...ARREDO_MERCATO,
   ...SCALA_BALLATOIO,
   ...SCALE_INTERNE,
   ...CITTA,
   ...PALAZZO19,
+  ...VERDE,
   ...SCALA_PORTINAIA,
   ...NEGOZI,
   ...VESTITI,

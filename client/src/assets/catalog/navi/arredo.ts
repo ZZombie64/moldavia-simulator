@@ -41,6 +41,8 @@ export const ARREDO_NAVI = defineAssets([
   model('fioriera-cemento', 'Fioriera di cemento a coppa', 'strada'),
   // tre metri lungo z, col pilastro al capo -z
   model('balaustra', 'Balaustra del lungolago', 'strada'),
+  // origine alla bocca, alta un metro
+  model('campana-bronzo', 'Campana di bronzo (campanile e scuola di Navi)', 'strada'),
   model('stele-navi', 'Stele all’ingresso di Navi', 'strada'),
   // il braccio verso +x, il gancio a 15,5; ci si passa sotto
   model('gru-porto', 'Gru a portale del porto', 'strada'),

@@ -17,6 +17,8 @@ import { CLOTHES_ID, MARKET_ID } from '@game/shared';
 import { backDoor, buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, movedContext, type BuildContext } from '../context';
 import { buildYards } from './courtyards';
+import { buildEst } from './quartiere-est';
+import { buildOvest } from './quartiere-ovest';
 import type { Physics } from '../physics';
 import { KIOSK } from './places';
 import {
@@ -224,6 +226,9 @@ export function buildCity(seed: number, phys: Physics): City {
       return Math.abs(lx) < b.w / 2 + 0.3 && Math.abs(lz) < b.d / 2 + 0.3;
     });
   buildYards(ctx, buildings, inBuilding, rnd);
+  // semi loro: il resto della città non si sposta
+  buildOvest(ctx, mulberry32(seed ^ 0x0e57));
+  buildEst(ctx, mulberry32(seed ^ 0xe57));
   // davanti ai negozi, agli edifici speciali e a ogni portone niente siepi
   const doorways = buildings.flatMap((b) => {
     if (b.garage) return [];

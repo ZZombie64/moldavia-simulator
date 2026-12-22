@@ -522,7 +522,7 @@ export function buildVilla(
   for (const z of [-2.7, 2.7]) yard('aiuola-fiori', porch ? 5.5 : 4.32, z);
   if (porch) {
     // la pergola accanto al portico e il forno di terra
-    yard('pergola', 6.0, -6.45, 0, { stretch: [0.72, 1, 0.8] });
+    yard('pergola', 6.0, -6.62, 0, { stretch: [0.72, 1, 0.8] });
     yard('forno-cortile', 7.1, -3.9, WW);
   } else {
     yard('pozzo', 6.6, -6.5);

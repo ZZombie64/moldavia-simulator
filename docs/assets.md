@@ -425,7 +425,8 @@ Muri, finestre, viali, marciapiedi e strisce restano generazione della città (`
 | Volante: corona, due razze cromate forate, clacson, tampone, segno rosso in alto; gira attorno a x                                                                                                                                                                                                                                                                                                                                                                                                             | `volante`             | 🔁 rifatto (12 dicembre)         |
 | Marmitta della berlina, dall'anchor `scarico` verso il dietro (varianti `serie`, `bucata` col nastro, `sportiva`, `doppia`)                                                                                                                                                                                                                                                                                                                                                                                    | `marmitta`            | 🆕 14 dicembre                   |
 | Pezzi della scocca della berlina, in tinta: `spoiler` (tag `baule`), `minigonne`, `paraurti` sportivo, `presa` d'aria (tag `cofano`)                                                                                                                                                                                                                                                                                                                                                                           | `pezzo-scocca`        | 🆕 14 dicembre                   |
-| Motorino di Fred, scooter anni 90 rosso sbiadito con la cassetta del latte gialla sul portapacchi; tag `sterzo` (manubrio, faro, forcella e ruota davanti, perno sul piantone) e `ruota-post`; misure in `MOPED`                                                                                                                                                                                                                                                                                               | `motorino`            | 🆕 15 dicembre                   |
+| Motorino di Fred, scooter anni 90 rosso sbiadito, in Blender (`blender/citta/motorino.py`): dietro il portapacchi con l'asse di legno (`MOPED.rack`), davanti la cassetta del latte; tag `sterzo` e `ruota-post`; misure in `MOPED`                                                                                                                                                                                                                                                                            | `motorino`            | 🔁 rifatto 22 dicembre           |
+| Tratto di elastico lungo 1 per legare la roba sul portapacchi: i giri li fa `vehicles/moped.ts`                                                                                                                                                                                                                                                                                                                                                                                                                | `cinghia-motorino`    | 🆕 22 dicembre                   |
 | **Della banda, fatti in Blender** (`blender/<id>/`, file di lavoro unico `blender/berlina/berlina.blend`): berlina variante `banda` (`berlina-banda.glb`), `berlina-scassata`, `materasso-tetto`, `motore`, `marmitta`, `pezzo-scocca`. Le auto del quartiere, ruote, molle, braccetto e volante restano in codice                                                                                                                                                                                             | —                     | 🆕 14 dicembre, Blender          |
 | Fuoristrada della milizia: muso piatto, parafanghi staccati, cabina alta, ruota di scorta dietro, barra coi lampeggianti (tag `lampA` / `lampB`)                                                                                                                                                                                                                                                                                                                                                               | `fuoristrada-milizia` | 🔁 rifatto da zero               |
 | Filobus crema e blu, tre porte a destra, dentro coi sedili (Blender, `blender/citta/filobus.py`; n = corsia, le aste ai fili le fa il codice)                                                                                                                                                                                                                                                                                                                                                                  | `filobus`             | 🔁                               |
@@ -513,6 +514,41 @@ Davide, 18 dicembre: i pezzi che chiudono i bordi della città, perché chi gioc
 | Container da nave 6,1 × 2,44 × 2,6: `rosso`, `blu`, `verde`, `ruggine`       | `container`         | 🆕 18 dicembre |
 | Cartello rotondo dell'alt, «STOP»                                            | `cartello-alt`      | 🆕 18 dicembre |
 | Cumulo di terra e macerie di cantiere, 5 × 4, alto 1,6                       | `cumulo-macerie`    | 🆕 18 dicembre |
+
+## La città principale, rifatta (22 dicembre)
+
+Phil: arredo come a Navi e in Blender i modelli che erano scatole in codice. Script in `blender/citta/`, posti in
+`client/src/world/city/quartiere-ovest.ts` e `quartiere-est.ts` (i rettangoli `KEPT_…` tengono lontani alberi e cespugli).
+
+**Rifatti con lo stesso id:** `altalena` (tag `dondolo`: catene e sedile, li muove `npc/life.ts`), `castello-scivolo`,
+`sabbiera`, `tavolo-domino`, `battitappeti`, `stendipanni`, `campana`, `copertone-fiori`, `orto`, `girasole`,
+`pianta-pomodori`, `ringhiera` (`cortili_giochi.py`) · `banco-mercato`, `gabbia-angurie`, `cisterna-kvas`,
+`cassetta-frutta`, `sacco-spazzatura`, `tv-rotta`, `saracinesca`, `divano-sfondato`, `gomme`, `tanica`
+(`mercato_strada.py`) · `piccionaia`, `pozzo`, `pergola`, `cabina-elettrica`, `box-lamiera`, `porta-calcio`, `canestro`
+(`strutture.py`) · `bicicletta`, `fuoristrada-milizia` (`veicoli_citta.py`).
+
+| Modello nuovo                                                                    | Id                                                                     | Catalogo                  |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------- |
+| Panno steso (lenzuolo, camicia, pantaloni, canottiera)                           | `panno-steso`                                                          | `citta/citta.ts`          |
+| Bilancia a colonna, carretto a mano, cassette vuote, vestiti stesi a terra       | `bilancia-colonna`, `carretto-mano`, `cassette-vuote`, `vestiti-terra` | `citta/mercato.ts`        |
+| Tettoia delle nonne davanti ai portoni                                           | `tettoia-nonne`                                                        | `citta/quartiereOvest.ts` |
+| Aiuola di copertoni, cigno di copertone, orso di cemento con la fisarmonica      | `aiuola-copertoni`, `cigno-copertone`, `orso-cemento`                  | `citta/quartiereOvest.ts` |
+| Tavolo da ping-pong di cemento, sbarre, voliera, griglia nel bidone              | `tavolo-pingpong`, `sbarre-ginnastica`, `voliera`, `griglia-bidone`    | `citta/quartiereOvest.ts` |
+| Macchina sotto il telo (colore `telo`)                                           | `auto-telo`                                                            | `citta/quartiereOvest.ts` |
+| Busto del poeta, pennoni con le bandiere                                         | `busto-poeta`, `pennoni`                                               | `citta/quartiereEst.ts`   |
+| Cantiere: gru, baracca, materiali (`tubi`, `bobina`)                             | `gru-cantiere`, `baracca-cantiere`, `materiali-cantiere`               | `citta/quartiereEst.ts`   |
+| Autobus diventato baracca, macchina senza ruote sui mattoni                      | `autobus-baracca`, `macchina-mattoni`                                  | `citta/quartiereEst.ts`   |
+| Tribunetta e attrezzi ginnici della scuola                                       | `tribunetta`, `attrezzi-ginnici`                                       | `citta/quartiereEst.ts`   |
+| Campana di bronzo di Navi (prima c'era per sbaglio `campana`, il gioco di gesso) | `campana-bronzo`                                                       | `navi/arredo.ts`          |
+
+**Rifatti anche:** `siepe` e `cespuglio` (`verde.py`; si vedono pure a Navi). **Verde e suolo** (`citta/verde.ts`, li mette
+`world/city/suolo.ts`): `pioppo-viale`, `noce`, `ciuffo-erba`, `fiori-campo`, `foglie-secche`, `cartacce`, `tombino`.
+
+**Pezzi degli edifici che non sono palazzi** (`citta/edifici.ts`, script `edifici.py`, li monta `world/city/small.ts`):
+`finestra-telaio`, `porta-edificio`, `tettoia-lamiera`, `condizionatore`, `tenda-negozio`, `scala-pioli`, `locandine`,
+`colonna-cultura`, `frontone-cultura`, `scalinata-cultura`, `portone-cultura`, `ingresso-scuola`, `attico-scuola`,
+`sfiato-tetto`, `scritta-tetto`, `ciminiera`, `mucchio-carbone`, `murale-asilo`, `tetto-sfondato`, `ferri-cantiere`,
+`cassero-pilastro`, `betoniera`, `pila-cantiere`, `muro-grezzo`.
 
 ## Navi, l'arredo (`catalog/navi/arredo.ts`)
 

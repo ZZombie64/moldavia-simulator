@@ -31,6 +31,7 @@ import {
   CAR_GEARS,
   CAR_HOME,
   MOPED_HOME,
+  fitsMoped,
   type MopedState,
   type SidecarState,
   CAR_SEATS,
@@ -718,7 +719,13 @@ export class Room {
     const c = this.clients.get(userId);
     const fromTrunk = s?.at === 'trunk' && this.car.trunk && !!c && this.nearCar(c.state.pos);
     // la roba del cortile delle villette (yard) si prende anche con la casa chiusa
-    if (s ? s.at !== 'world' && !fromTrunk : !this.world.openDoors.includes(apt) && !it.yard)
+    // slegato dal motorino: da vicino, e solo da fermo
+    const fromMoped = s?.at === 'moped' && !this.moped.rider && !!c && this.nearMoped(c.state.pos);
+    if (
+      s
+        ? s.at !== 'world' && !fromTrunk && !fromMoped
+        : !this.world.openDoors.includes(apt) && !it.yard
+    )
       return;
     this.setItem(item, { at: 'held', by: userId }, userId);
     if (it.kind === 'televisore' && rollApartment(this.world.lootSeed, apt).resident === 'nonna')
@@ -2021,6 +2028,27 @@ export class Room {
     Object.assign(this.moped, { fallen: false, lean: 0, pitch: 0 });
   }
 
+  private nearMoped(p: Vec3) {
+    const [x, , z] = this.moped.pos;
+    return Math.hypot(p[0] - x, p[2] - z) < 3.5;
+  }
+
+  /** l'oggetto legato sul portapacchi, se c'è */
+  private tied() {
+    return Object.keys(this.world.items).find((id) => this.world.items[id]!.at === 'moped');
+  }
+
+  /** chiunque può legare la roba pesante sul motorino, da fermo e in piedi: una cosa sola */
+  tieMoped(userId: string, item: string) {
+    const c = this.clients.get(userId);
+    const s = this.world.items[item];
+    if (this.phase !== 'night' || !c || s?.at !== 'held' || s.by !== userId) return;
+    const kind = itemKindOf(this.world.lootSeed, item);
+    if (!kind || !fitsMoped(kind) || this.tied()) return;
+    if (this.moped.rider || this.moped.fallen || !this.nearMoped(c.state.pos)) return;
+    this.setItem(item, { at: 'moped' }, userId);
+  }
+
   /** chi è sopra manda dove sta il motorino */
   driveMoped(userId: string, m: Omit<MopedState, 'rider'>) {
     // chi guida, o chi è appena caduto finché il motorino striscia
@@ -2050,6 +2078,13 @@ export class Room {
       horn: !!m.horn,
       fallen: !!m.fallen,
     });
+    // caduto: gli elastici saltano e la roba resta sull'asfalto
+    const load = this.moped.fallen ? this.tied() : undefined;
+    if (load) {
+      const [x, y, z] = m.pos;
+      const behind: Vec3 = [x - Math.cos(m.yaw) * 1.1, y + 0.05, z + Math.sin(m.yaw) * 1.1];
+      this.setItem(load, { at: 'world', pos: behind }, userId);
+    }
   }
 
   /** sulla moto col sidecar: chiunque, di notte, vicino, se non è già su un altro mezzo */
@@ -2286,6 +2321,14 @@ export class Room {
       // nel baule della macchina parcheggiata alla base: si vende anche quello
       if (s.at === 'trunk' && !allOut && inBase(this.car.pos)) {
         this.stashItem(item, this.lastHolder.get(item) ?? '');
+        continue;
+      }
+      // legato sul motorino riportato al garage (dentro, o al suo posto lì davanti)
+      if (s.at === 'moped') {
+        const [x, , z] = this.moped.pos;
+        const home = Math.hypot(x - MOPED_HOME.pos[0], z - MOPED_HOME.pos[2]) < 8;
+        if (!allOut && (home || inBase(this.moped.pos)))
+          this.stashItem(item, this.lastHolder.get(item) ?? '');
         continue;
       }
       if (s.at !== 'held') continue;
