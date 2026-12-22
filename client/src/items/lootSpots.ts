@@ -13,6 +13,7 @@ const PREFER: Partial<Record<ItemKind, SpotKind[]>> = {
   televisore: ['tv', 'floor'],
   tappeto: ['carpet', 'floor'],
   samovar: ['surface', 'floor'],
+  radioSovietica: ['surface', 'floor'],
   pelliccia: ['floor'],
   termosifone: ['termosifone'],
 };

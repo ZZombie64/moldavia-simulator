@@ -57,7 +57,9 @@ export type ItemKind =
   | 'motoSidecar'
   // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
   | 'ram'
-  | 'server';
+  | 'server'
+  // suona in casa finché non la si prende (Phil, 22 dicembre; client/src/audio/houseRadio.ts)
+  | 'radioSovietica';
 
 export interface ItemDef {
   name: string;
@@ -570,6 +572,19 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Copper pipes' },
   ),
+  // va da sola con la sua canzone finché non la si prende: la tira rollApartment, a parte (RADIO_ODDS)
+  // [prezzo e forma: proposta]
+  radioSovietica: tl(
+    {
+      name: 'Radio sovietica',
+      shape: ['XX', 'XX'],
+      value: 120,
+      size: 0.45,
+      color: [0.44, 0.23, 0.11],
+      weight: 0,
+    },
+    { name: 'Soviet radio' },
+  ),
   // sotto le finestre di ogni casa (rollApartment ne tira uno o due, il client ne mostra quanti ci stanno): ghisa da
   // rottamaio, pesante, solo a braccia [proposta]
   termosifone: tl(
@@ -681,6 +696,7 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   motoSidecar: ['officina'],
   // l'ufficio NAVI: hanno il loro posto (officeLoot), la stanza non conta
   ram: ['studio'],
+  radioSovietica: ['cucina', 'soggiorno', 'camera'],
   server: ['studio'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
@@ -1112,6 +1128,18 @@ const MAX_ITEMS = 7;
  * il 10% in più per ogni grado della banda (al grado più alto, più o meno una su 30 fra le ricche)
  */
 const ARMED_ODDS = 1 / 70;
+/**
+ * La radio sovietica accesa: al massimo una per palazzo o villetta [deciso da Phil, 22 dicembre], due volte su tre
+ * [proposta]. Nei palazzi alti sta nei primi cinque piani, quelli che hanno tutti.
+ */
+const RADIO_ODDS = 2 / 3;
+const RADIO_FLOORS = 5;
+/** la casa di quel palazzo dove stanotte c'è la radio */
+function radioHome(citySeed: number, building: number) {
+  const r = mulberry32(hashSeed(citySeed, `a${building}/radio`));
+  if (r() >= RADIO_ODDS) return null;
+  return `${Math.floor(r() * RADIO_FLOORS)}-${r() < 0.5 ? 'L' : 'R'}`;
+}
 const ARMED_RICH = 1.5;
 const ARMED_PER_RANK = 0.1;
 /**
@@ -1140,6 +1168,19 @@ const fearOf = (seed: number) => Math.floor(seed / 8) % 8;
  * (il server per i valori, il client per mostrare gli oggetti).
  */
 export function rollApartment(citySeed: number, aptId: string): ApartmentRoll {
+  const roll = rollHome(citySeed, aptId);
+  // la radio accesa: in fondo alla lista, così il resto della casa (e i suoi id) resta com'era
+  const radio = radioHome(citySeed, buildingOf(aptId));
+  if (radio && (isVilla(aptId) || aptId.endsWith(`-${radio}`)))
+    roll.items.push({
+      id: `${aptId}:${roll.items.length}`,
+      kind: 'radioSovietica',
+      spot: hashSeed(citySeed, `${aptId}/radio`) % 1000,
+    });
+  return roll;
+}
+
+function rollHome(citySeed: number, aptId: string): ApartmentRoll {
   const tier = tierOf(citySeed);
   const rnd = mulberry32(hashSeed(citySeed, aptId));
   const r = rnd();

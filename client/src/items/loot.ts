@@ -18,6 +18,7 @@ import { assetMesh } from '../assets';
 import { secretSpot } from './secrets';
 import { drawerFor, drawerSpot } from './drawers';
 import { pickSpot } from './lootSpots';
+import type { HouseRadioAt } from '../audio/houseRadio';
 
 // Porte degli appartamenti e bottino nel mondo, sincronizzati con lo stato del server.
 // Gli oggetti di un appartamento compaiono solo quando la sua porta è aperta.
@@ -310,6 +311,16 @@ export function createLoot(
         const s = world?.items[it.id];
         if (it.obj && s?.at === 'world') yield { id: it.id, obj: it.obj, pos: s.pos };
       }
+    },
+    /** le radio sovietiche che nessuno ha ancora preso, nelle case dette: suonano (audio/houseRadio.ts) */
+    *radios(homes: readonly ApartmentInfo[], ear: THREE.Vector3): Generator<HouseRadioAt> {
+      for (const a of homes)
+        for (const it of byApt.get(a.id) ?? [])
+          if (it.kind === 'radioSovietica' && !world?.items[it.id])
+            yield {
+              pos: it.home.pos,
+              open: a.bounds.containsPoint(ear) ? 1 : world?.openDoors.includes(a.id) ? 0.5 : 0.12,
+            };
     },
     /** per i test da console: gli oggetti con la loro posizione */
     debugItems: () =>
