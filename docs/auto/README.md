@@ -76,14 +76,14 @@ Da sapere:
 
 Nomi, livelli, effetti e prezzi qui sotto sono tutti [proposta]; le categorie sono [deciso].
 
-| Categoria                                     | Cosa si vede                                                        | Cosa cambia                                        |
-| --------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------- |
-| **Motore**                                    | a cofano aperto: di serie sporco, poi rifatto, poi grosso e lucido  | coppia e giri massimi; un motore grosso pesa       |
-| **Marmitta**                                  | terminale e tubo sotto: bucata, sportiva, doppia cromata            | un po' di spinta, **il suono**, il rumore di notte |
-| **Ruote**                                     | cerchi e gomme diversi, stesso raggio                               | aderenza e frenata                                 |
-| **Ammortizzatori**                            | molle e ammortizzatori di un altro colore, assetto appena più basso | quanto si inclina, si tuffa e rimbalza             |
-| **Scocca**: spoiler                           | sul coperchio del baule                                             | tenuta in velocità                                 |
-| **Scocca**: minigonne, paraurti, presa d'aria | fianchi, muso e cofano                                              | poco o niente: servono a farla bella               |
+| Categoria                                                      | Cosa si vede                                                        | Cosa cambia                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------- |
+| **Motore**                                                     | a cofano aperto: di serie sporco, poi rifatto, poi grosso e lucido  | coppia e giri massimi; un motore grosso pesa       |
+| **Marmitta**                                                   | terminale e tubo sotto: bucata, sportiva, doppia cromata            | un po' di spinta, **il suono**, il rumore di notte |
+| **Ruote**                                                      | cerchi e gomme diversi, stesso raggio                               | aderenza e frenata                                 |
+| **Ammortizzatori**                                             | molle e ammortizzatori di un altro colore, assetto appena più basso | quanto si inclina, si tuffa e rimbalza             |
+| **Scocca**: spoiler                                            | sul coperchio del baule                                             | tenuta in velocità                                 |
+| **Scocca**: minigonne, paraurti davanti e dietro, presa d'aria | fianchi, muso, coda e cofano                                        | poco o niente: servono a farla bella               |
 
 Tre livelli per motore, marmitta, ruote e ammortizzatori (oltre a quello di serie); i pezzi della scocca si comprano uno
 per uno. Prezzi nell'ordine degli attrezzi: 300 / 700 / 1400 lei, scocca 250–600, dalla cassa della banda. Quello che si
@@ -101,6 +101,8 @@ Limiti veri, presi dal codice (metri, origine a terra, davanti = +x):
 - **Ruote:** raggio 0,30 e passaruota 0,42. Il raggio conta nella fisica (`WHEEL_R`): cambiano cerchio e gomma, non la
   misura. `ruota` la usano anche le auto del quartiere: servono varianti nuove, quella di adesso resta.
 - **Spoiler:** deve avere il tag `baule` o stare attaccato al suo gruppo, se no resta per aria quando il baule si apre.
+- **Paraurti sportivi:** davanti e dietro prendono il posto delle barre cromate (tag `paraurti-davanti` e
+  `paraurti-dietro` della berlina), non ci stanno sopra. Quello dietro ha il buco per la marmitta.
 - **Minigonne e paraurti:** mai sotto **y 0,17**, perché inclinandosi la scocca scende e toccherebbe terra.
 - **Ammortizzatori:** `molla` è alta 1 e il gioco la allunga; le varianti nuove tengono la stessa altezza e gli stessi
   attacchi.
@@ -187,7 +189,7 @@ restano veri. Moltiplicano (giri, chili e spinta si sommano):
 | Ruote          | —                                      | aderenza e freni ×1,15                       | aderenza e freni ×1,3                      | aderenza e freni ×1,5                        |
 | Ammortizzatori | molle ×0,75, antirollio ×0,5, damp 0,6 | molle ×1,1, antirollio ×1,3, damp 1,4, −1 cm | molle ×1,2, antirollio ×1,6, damp 2, −2 cm | molle ×1,3, antirollio ×1,9, damp 2,8, −3 cm |
 
-Scocca: spoiler spinta 1,6 N/(m/s)² sul dietro e aria ×1,01; minigonne e paraurti aria ×0,98 l'uno; presa d'aria
+Scocca: spoiler spinta 1,6 N/(m/s)² sul dietro e aria ×1,01; minigonne e paraurti davanti aria ×0,98 l'uno; paraurti dietro spinta 0,4 sul dietro [proposta]; presa d'aria
 coppia ×1,02. Tutto al massimo la coppia è circa il doppio di quella di partenza (×2,0 contro ×0,94) e i giri del
 limitatore arrivano a 6600.
 

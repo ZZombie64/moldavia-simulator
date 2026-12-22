@@ -65,7 +65,8 @@ export const VEICOLI = defineAssets([
     cat: 'veicoli',
     slots: { carrozzeria: CAR_COLORS[0]! },
     // parcheggiata: con ruote e collisori · in-strada: luci accese a parte (tag "luci")
-    // banda: senza vetri né ruote (girano a parte), tag "fari", "stop", "baule" e "cofano" (col vano motore);
+    // banda: senza ruote (girano a parte), tag "fari", "stop", "baule", "cofano" (col vano motore) e i paraurti
+    // cromati "paraurti-davanti" e "paraurti-dietro", che spariscono sotto quelli sportivi;
     // la ruggine e il materasso sono modelli a parte (berlina-scassata, materasso-tetto)
     variants: ['parcheggiata', 'in-strada', 'banda'],
     // la banda viene da Blender (blender/berlina/berlina-banda.glb); le altre due restano in codice
@@ -94,7 +95,7 @@ export const VEICOLI = defineAssets([
     name: 'Pezzi della scocca della berlina',
     cat: 'veicoli',
     slots: { carrozzeria: CAR_COLORS[0]! },
-    variants: ['spoiler', 'minigonne', 'paraurti', 'presa'],
+    variants: ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'],
     build: (k) => k.model('pezzo-scocca'),
   },
   {
