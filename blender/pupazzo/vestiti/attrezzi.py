@@ -87,21 +87,28 @@ def subdivide(bm, smooth=True, levels=1):
     return bm
 
 def surface_weights(dst, srcs, smooth=0, only=None):
-    """pesi del vestito = pesi della superficie sotto (punto più vicino, interpolati sul triangolo)"""
+    """pesi del vestito = pesi della superficie sotto (punto più vicino, interpolati sul triangolo).
+    only: (vertici da rifare, per ogni faccia di srcs[0] se vale)"""
     bones = set(BONES())
     data = []
     for s in srcs:
         o = bpy.data.objects[s]
         vs = [o.matrix_world @ v.co for v in o.data.vertices]
-        tris = [tuple(t.vertices) for t in o.data.loop_triangles] if (o.data.calc_loop_triangles() or True) else []
+        o.data.calc_loop_triangles()
+        tris = [tuple(t.vertices) for t in o.data.loop_triangles if not only or only[1][t.polygon_index]]
         names = {g.index: g.name for g in o.vertex_groups}
         w = [{names[g.group]: g.weight for g in v.groups if names[g.group] in bones} for v in o.data.vertices]
         data.append((BVHTree.FromPolygons(vs, tris), vs, tris, w))
     for g in list(dst.vertex_groups):
-        if g.name in bones: dst.vertex_groups.remove(g)
+        if g.name in bones:
+            if only: g.remove(list(only[0]))
+            else: dst.vertex_groups.remove(g)
     groups = {}
     res = []
     for v in dst.data.vertices:
+        if only and v.index not in only[0]:
+            res.append({})
+            continue
         p = dst.matrix_world @ v.co
         best = None
         for tree, vs, tris, w in data:
@@ -137,6 +144,23 @@ def surface_weights(dst, srcs, smooth=0, only=None):
             groups[n].add([i], x / tot, 'REPLACE')
     if not any(m.type == 'ARMATURE' for m in dst.modifiers):
         a = dst.modifiers.new('Armature', 'ARMATURE'); a.object = RIG()
+
+def part_weights(dst, src):
+    """i pesi di un dettaglio cucito sulla giacca: ogni pezzo staccato segue o il busto o la manica, quello su cui sta
+    per la maggior parte. Con la sola superficie più vicina l'orlo e le tasche, dove il braccio li sfiora, andavano
+    in parte con la manica e si tiravano come elastici"""
+    from guscio import components
+    surface_weights(dst, [src])
+    split = arm_split(bpy.data.objects[src], gioco.skin_weights(bpy.data.objects[src]))
+    W = gioco.skin_weights(dst)
+    mixed = {True: set(), False: set()}
+    for comp in components(dst):
+        arm = [dominant(W[i]) in ARM for i in comp]
+        most = sum(arm) * 2 > len(arm)
+        if any(a != most for a in arm): mixed[most] |= comp
+    for flag, sel in mixed.items():
+        if sel: surface_weights(dst, [src], only=(sel, [a == flag for a in split]))
+
 
 def copy_weights_by_index(dst, src, mapping):
     """dst[i] prende i pesi di src[mapping[i]] (pezzi copiati faccia per faccia)"""

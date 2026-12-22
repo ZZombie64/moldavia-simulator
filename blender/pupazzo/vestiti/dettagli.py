@@ -16,7 +16,7 @@ def _new(name, bm, base, color, mat):
     o = copy_part(base.name, name, lambda c, n, vs: False)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.to_mesh(o.data); bm.free()
-    attrezzi.surface_weights(o, [base.name])
+    attrezzi.part_weights(o, base.name)
     paint(o, color if callable(color) else (lambda c, n: color))
     set_material(o, mat)
     return o
