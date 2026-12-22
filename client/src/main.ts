@@ -123,6 +123,7 @@ async function main() {
   const car = createGangCar(scene, phys);
   // il motorino di Fred: come la macchina, vive fuori dalla sessione
   const moped = createMoped(scene, phys, (x, z) => city.heightAt(x, z));
+  loot.setRack((o) => moped.setLoad(o));
   loot.setTrunk(car.ground);
   const garage = new Garage(scene, phys, camera, car);
   // gli achievement della banda: la bacheca nel garage e il cartellino quando ne arriva uno

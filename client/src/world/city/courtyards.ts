@@ -14,7 +14,12 @@ import {
 } from './places';
 import { ASPHALT, DIRT, DITCH, HALF, PATHS, PIPES, PLACES, roadNet, type Building } from './plan';
 import { SIDE_YAW, buildSkeleton } from './small';
+import { KEPT_EST } from './quartiere-est';
+import { KEPT_OVEST } from './quartiere-ovest';
 import { car, tree } from './streets';
+
+/** dove hanno già messo qualcosa quartiere-ovest.ts e quartiere-est.ts */
+const KEPT = [...KEPT_OVEST, ...KEPT_EST];
 
 // Tutto quello che sta fuori dalle strade: i cortili (uno diverso dall'altro), il campo della scuola, gli
 // orti, il cantiere fermo, il fosso, i tubi del riscaldamento, gli alberi. Dove si siede la gente lo dice
@@ -63,7 +68,8 @@ export function buildYards(
 
   all('panchina', BENCHES);
   all('tavolo-domino', DOMINOS);
-  all('altalena', SWINGS);
+  // catene e sedile li muove npc/life.ts, col bambino sopra
+  for (const [x, z, yaw] of SWINGS) put('altalena', x, z, yaw, { skip: ['dondolo'] });
   all('castello-scivolo', CASTLES);
   all('sabbiera', SANDBOXES);
   for (const [x, z] of DUMPSTERS) {
@@ -233,6 +239,7 @@ export function buildYards(
     PATHS.some((p) => p.nearest(x, z).d < r) ||
     PIPES.nearest(x, z).d < r + 0.5 ||
     DITCH.nearest(x, z).d < 6 + r ||
+    KEPT.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) ||
     [...PARKED, ...DUMPSTERS].some(([px, pz]) => Math.hypot(x - px!, z - pz!) < 3 + r);
   const orchard = PLACES.find((p) => p.name === 'Frutteto')!;
   for (let x = orchard.x - orchard.w / 2 + 3; x < orchard.x + orchard.w / 2; x += 6)

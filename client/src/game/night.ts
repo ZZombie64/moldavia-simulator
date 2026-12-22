@@ -65,6 +65,7 @@ import {
   type Weapon,
   type NoiseCause,
   aptOfKey,
+  fitsMoped,
   fullOutfit,
   partyVilla,
   sidecarVilla,
@@ -1680,6 +1681,15 @@ export function createNight(d: NightDeps) {
           }
           refreshCarry();
         } else if (msg.state?.at !== 'held') {
+          if (msg.state?.at === 'moped' && kind) {
+            sfx.heave(feetPos());
+            toast(
+              L(
+                `${ITEMS[kind].name}: legato con gli elastici. Se Fred cade, vola via.`,
+                `${ITEMS[kind].name}: strapped down. If Fred crashes, it flies off.`,
+              ),
+            );
+          }
           if (msg.state?.at === 'world') {
             if (kind && !isHeavy(kind)) sfx.place(msg.state.pos);
             else sfx.drop(msg.state.pos);
@@ -2405,6 +2415,8 @@ export function createNight(d: NightDeps) {
   /** sono sopra al motorino (lo dice il server: moped.rider) */
   let onMoped = false;
   let lastMopedYaw = 0;
+  /** sul portapacchi si può legare qualcosa: libero, in piedi e senza nessuno sopra */
+  const canTie = () => !isDay && !moped.loaded && !moped.rider && !moped.fallen;
   function startMoped() {
     onMoped = true;
     chase = false;
@@ -2566,6 +2578,11 @@ export function createNight(d: NightDeps) {
       }
       player.teleport(rail.jump.x, rail.jump.y, rail.jump.z, player.yaw, player.pitch);
       return;
+    }
+    // al motorino di Fred: si lega dietro, sul portapacchi (una cosa sola)
+    if (grab.held && focus?.type === 'moped' && fitsMoped(grab.held.kind) && canTie()) {
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held.kind });
+      return net.send({ t: 'mopedTie', item: grab.held.id });
     }
     // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
     // aperto ci cade dentro
@@ -3148,6 +3165,14 @@ export function createNight(d: NightDeps) {
           ? ''
           : L('E · sali sulla moto col sidecar', 'E · get on the sidecar motorbike');
       case 'moped':
+        if (grab.held && !fitsMoped(grab.held.kind))
+          return L('Questo è più grosso del motorino', 'This is bigger than the scooter');
+        if (grab.held)
+          return canTie()
+            ? L('E · lega dietro al motorino', 'E · strap it to the back of the scooter')
+            : moped.loaded
+              ? L('C’è già qualcosa legato dietro', 'Something is already strapped to the back')
+              : '';
         if (!isFred()) return L('Il motorino di Fred', 'Fred’s scooter');
         return moped.rider ? '' : L('E · sali sul motorino', 'E · get on the scooter');
       case 'car':

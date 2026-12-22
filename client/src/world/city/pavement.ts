@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
-import { ASPHALT, DIRT, HALF, SIDEWALK } from './plan';
+import { HALF } from './plan';
 import type { RoadNet } from './roads';
+import { asphaltColor, dirtColor, walkColor } from './suolo';
 
 // Asfalto, terra battuta e marciapiedi, di qualunque forma siano le strade. Per ogni punto si calcola
 // quanto manca al bordo della strada: dove è negativo c'è la carreggiata, poco oltre il marciapiede. Il
@@ -103,7 +104,7 @@ function clip(poly: V[], k: number, sign: 1 | -1): V[] {
   return out;
 }
 
-/** Triangoli di un colore solo, in un riquadro della città. */
+/** Triangoli di un pezzo solo (asfalto, terra o marciapiede), in un riquadro della città. */
 class Patch {
   private readonly pos: number[] = [];
   private readonly nor: number[] = [];
@@ -151,8 +152,12 @@ class Patch {
     this.idx.push(at, at + 1, at + 2, at + 2, at + 1, at + 3);
   }
 
-  into(batch: StaticBatch, color: RGB) {
+  /** `color`: il colore di ogni vertice, dalla posizione nel mondo; `wall` = il fianco del cordolo */
+  into(batch: StaticBatch, color: (x: number, z: number, wall: boolean) => RGB) {
     if (!this.idx.length) return;
+    const c = new Float32Array(this.pos.length);
+    for (let i = 0; i < c.length; i += 3)
+      c.set(color(this.pos[i]! + this.ox, this.pos[i + 2]! + this.oz, !this.nor[i + 1]), i);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
@@ -161,7 +166,7 @@ class Patch {
       new THREE.Float32BufferAttribute(new Float32Array((this.pos.length / 3) * 2), 2),
     );
     g.setIndex(this.idx);
-    batch.add(g, new THREE.Matrix4().makeTranslation(this.ox, 0, this.oz), color);
+    batch.add(g, new THREE.Matrix4().makeTranslation(this.ox, 0, this.oz), c);
     g.dispose();
   }
 
@@ -220,9 +225,10 @@ export function buildPavement(ctx: BuildContext, net: RoadNet) {
               walk.wall(p, q, WALK_Y);
           });
         }
-      dirt.into(ctx.decal, DIRT);
-      asphalt.into(ctx.decal, ASPHALT);
-      walk.into(ctx.clay, SIDEWALK);
+      dirt.into(ctx.decal, dirtColor);
+      asphalt.into(ctx.decal, (x, z) => asphaltColor(x, z, edges(x, z).asphalt));
+      // anche il marciapiede nello strato piatto, alla stessa quota: gonfiandosi copriva le fughe e le cartacce
+      walk.into(ctx.decal, walkColor);
       walk.collide(ctx);
     }
 }

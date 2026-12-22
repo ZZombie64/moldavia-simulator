@@ -50,6 +50,10 @@ export interface GrabEvents {
   lost(id: string): void;
 }
 
+/** quanto pesa la roba grossa, per chi la porta e per il motorino che la carica */
+export const heavyMass = (kind: ItemKind) =>
+  MASS[kind] ?? 1 + ITEMS[kind].shape.join('').replace(/\./g, '').length * 1.5;
+
 export const isHeavy = (kind: ItemKind) => !!ITEMS[kind].hands;
 
 export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
@@ -79,7 +83,6 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
         .setAngularDamping(2.5)
         .setCcdEnabled(true),
     );
-    const cells = ITEMS[kind].shape.join('').replace(/\./g, '').length;
     const collider = world.createCollider(
       R.ColliderDesc.cuboid(
         Math.max(size.x / 2, 0.04),
@@ -87,7 +90,7 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
         Math.max(size.z / 2, 0.04),
       )
         .setTranslation(center.x, center.y, center.z)
-        .setMass(MASS[kind] ?? 1 + cells * 1.5)
+        .setMass(heavyMass(kind))
         .setFriction(0.8)
         .setRestitution(0.15)
         // urta tutto tranne il personaggio che la trascina

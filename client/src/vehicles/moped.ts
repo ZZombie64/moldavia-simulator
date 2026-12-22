@@ -1,10 +1,17 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { MOPED_HOME, type ClientMessage, type MopedState, type PlayerState } from '@game/shared';
+import {
+  MOPED_HOME,
+  type ClientMessage,
+  type ItemKind,
+  type MopedState,
+  type PlayerState,
+} from '@game/shared';
 import { assetMesh } from '../assets';
 import { MOPED } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { makeSeatedPuppet } from '../characters/puppet';
+import { heavyMass } from '../items/grab';
 import type { Physics } from '../world/physics';
 import { pad } from '../ui/gamepad';
 
@@ -19,6 +26,8 @@ import { pad } from '../ui/gamepad';
 // - si piega in curva (si vede e si sente: la visuale si inclina), lo sterzo si stringe con la velocità;
 // - SPAZIO blocca la ruota dietro: frena poco e la coda parte, per girarsi sul posto;
 // - impenna partendo a gas pieno; frenando affonda il davanti;
+// - col televisore legato dietro (setLoad) il peso passa sulla ruota dietro: parte più piano, impenna prima e il
+//   davanti, scarico, gira più largo;
 // - salta giù dai marciapiedi e dai dossi, li risale se sono bassi; contro un muro a più di ~30 km/h Fred vola.
 
 const PHYS = {
@@ -67,6 +76,78 @@ const SEND_MS = 50;
 const EYE = 0.78;
 
 export type Moped = ReturnType<typeof createMoped>;
+
+/**
+ * Un giro di elastico attorno alla roba e sotto l'asse, dal lato s: il contorno teso (l'involucro convesso) della fetta
+ * dell'oggetto a quella distanza dal mezzo. Fra qualche fetta si prende la più bassa: così scansa le antenne.
+ */
+function strap(space: THREE.Object3D, item: THREE.Object3D, s: number, wide: number) {
+  space.updateMatrixWorld(true);
+  const slice = (z: number) => {
+    // l'asse c'è sempre
+    const pts: [number, number][] = [
+      [0.01, -0.03],
+      [-MOPED.rackDeep - 0.01, -0.03],
+      [0.01, 0],
+      [-MOPED.rackDeep - 0.01, 0],
+    ];
+    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    item.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const g = o.geometry as THREE.BufferGeometry;
+      const p = g.attributes.position!;
+      const n = g.index?.count ?? p.count;
+      for (let i = 0; i + 2 < n; i += 3) {
+        v.forEach((q, k) =>
+          q
+            .fromBufferAttribute(p, g.index ? g.index.getX(i + k) : i + k)
+            .applyMatrix4(o.matrixWorld),
+        );
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [v[k]!, v[(k + 1) % 3]!];
+          if (a.z < z === b.z < z) continue;
+          const t = (z - a.z) / (b.z - a.z);
+          pts.push([a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]);
+        }
+      }
+    });
+    return { z, pts, top: Math.max(...pts.map((q) => q[1])) };
+  };
+  const reach = Math.min(0.2, wide * 0.36);
+  const best = [1, 0.8, 0.6, 0.4]
+    .map((k) => slice(s * reach * k))
+    .reduce((a, b) => (b.top < a.top - 0.02 ? b : a));
+  // l'involucro convesso (catena monotona)
+  const pts = best.pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: [number, number][]) => {
+    const h: [number, number][] = [];
+    for (const q of list) {
+      while (h.length > 1) {
+        const [a, b] = [h[h.length - 2]!, h[h.length - 1]!];
+        if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) break;
+        h.pop();
+      }
+      h.push(q);
+    }
+    return h.slice(0, -1);
+  };
+  const ring = [...half(pts), ...half([...pts].reverse())];
+  // i tratti cortissimi si saltano
+  const knots = ring.filter((q, i) => {
+    const p = ring[(i || ring.length) - 1]!;
+    return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.015;
+  });
+  const out = new THREE.Group();
+  knots.forEach((a, i) => {
+    const b = knots[(i + 1) % knots.length]!;
+    const o = assetMesh('cinghia-motorino').group;
+    o.position.set(a[0], a[1], best.z);
+    o.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    o.scale.x = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    out.add(o);
+  });
+  return out;
+}
 
 export function createMoped(
   scene: THREE.Scene,
@@ -173,6 +254,10 @@ export function createMoped(
     riderPuppet = group;
   };
 
+  /** la roba legata dietro: l'oggetto con gli elastici, e quanto pesa (kg) */
+  let cargo: THREE.Group | null = null;
+  let load = 0;
+
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const left = () => new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -202,7 +287,15 @@ export function createMoped(
 
   /** il passo di fisica di chi guida */
   const drive = (dt: number, onThrow?: (push: THREE.Vector3) => void) => {
-    const P = PHYS;
+    // col carico: più massa, più in alto e tutta dietro
+    const P = {
+      ...PHYS,
+      mass: PHYS.mass + load,
+      maxAccel: PHYS.maxAccel * (PHYS.mass / (PHYS.mass + load)) ** 1.5,
+      power: PHYS.power * (1 - load * 0.004),
+      inertia: PHYS.inertia + load * 0.4,
+      cgHeight: PHYS.cgHeight + load * 0.002,
+    };
     const padGas = pad.gas > 0.05 ? pad.gas : 0;
     const padBrake = pad.brake > 0.05 ? pad.brake : 0;
     const gas = controls ? Math.max(keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0, padGas) : 0;
@@ -223,21 +316,27 @@ export function createMoped(
 
     // spinta: potenza costante col variatore, limitata da quanto la gomma dietro tiene
     const L = P.wheelbase;
-    const a = L / 2;
-    const b = L / 2;
+    // il baricentro arretra: a = distanza dalla ruota davanti, b = da quella dietro
+    const back = (load * (L / 2 + 0.15)) / P.mass;
+    const a = L / 2 + back;
+    const b = L / 2 - back;
     const reversing = brk > 0 && vx < 0.6 && !gas;
     let fx = 0; // forza lungo il motorino sulla ruota dietro (N)
-    const nStatic = (P.mass * P.g) / 2;
+    const nRear = (P.mass * P.g * a) / L;
+    const nFront = (P.mass * P.g * b) / L;
+    // la gomma più carica è anche più rigida di lato: se no col carico la coda scapperebbe da sola
+    const stiffF = (P.stiffness * 2 * b) / L;
+    const stiffR = (P.stiffness * 2 * a) / L;
     if (gas > 0 && !airborne) {
       const acc = Math.min(P.maxAccel, P.power / (P.mass * Math.max(Math.abs(vx), 1.4)));
-      fx = Math.min(acc * P.mass * gas, 0.8 * P.grip * nStatic * 1.2);
+      fx = Math.min(acc * P.mass * gas, 0.8 * P.grip * nRear * 1.2);
     }
     throttle = gas;
     // trasferimento di carico: accelerando pesa il dietro, frenando il davanti
     const ax = fx / P.mass - (brk && vx > 0 ? P.brake * brk : 0);
     const shift = (P.mass * ax * P.cgHeight) / L;
-    const nf = Math.max(80, nStatic - shift);
-    const nr = Math.max(80, nStatic + shift);
+    const nf = Math.max(80, nFront - shift);
+    const nr = Math.max(80, nRear + shift);
 
     // longitudinale
     let dv =
@@ -269,8 +368,8 @@ export function createMoped(
         const rearMu = lock ? P.lockGrip : P.grip * (1 - P.loose * gas * low);
         const used = lock ? P.lockBrake * P.mass * 0.5 : fx;
         const capR = Math.sqrt(Math.max(0, (rearMu * nr) ** 2 - used ** 2)) + 40;
-        const fyf = Math.max(-capF, Math.min(capF, P.stiffness * af));
-        const fyr = Math.max(-capR, Math.min(capR, P.stiffness * ar));
+        const fyf = Math.max(-capF, Math.min(capF, stiffF * af));
+        const fyr = Math.max(-capR, Math.min(capR, stiffR * ar));
         // (vx e vy sono nel sistema del motorino, che gira: il termine con yawRate tiene ferma la velocità nel
         // mondo; senza quello su vx, girando di traverso il motorino guadagnava velocità dal nulla)
         const vy0 = vy;
@@ -282,7 +381,8 @@ export function createMoped(
     }
 
     // impennata: partendo a gas pieno, finché la spinta supera ~3,5 m/s²
-    const lift = gas > 0.9 && !airborne && vx < 9 ? Math.max(0, (fx / P.mass - 3.6) * 0.2) : 0;
+    const lift =
+      gas > 0.9 && !airborne && vx < 9 ? Math.max(0, (fx / P.mass - 3.6 + load * 0.035) * 0.2) : 0;
     wheelie +=
       ((lift > 0 ? Math.min(0.42, lift) : 0) - wheelie) * Math.min(1, dt * (lift > 0 ? 2.2 : 4));
 
@@ -457,6 +557,38 @@ export function createMoped(
     get crashes() {
       return crashes;
     },
+    /** c'è già qualcosa legato dietro */
+    get loaded() {
+      return !!cargo;
+    },
+    get fallen() {
+      return fallen;
+    },
+    /** la roba legata sul portapacchi: di traverso, appoggiata all'asse, con due elastici attorno (null: niente) */
+    setLoad(o: { kind: ItemKind; obj: THREE.Object3D } | null) {
+      cargo?.removeFromParent();
+      cargo = null;
+      load = o ? heavyMass(o.kind) : 0;
+      if (!o) return;
+      cargo = new THREE.Group();
+      const turn = new THREE.Group();
+      turn.add(o.obj);
+      cargo.add(turn);
+      const box = new THREE.Box3().setFromObject(turn);
+      // il lato lungo di traverso: sporge ai fianchi, non nella schiena di Fred
+      if (box.max.x - box.min.x > box.max.z - box.min.z) {
+        turn.rotation.y = Math.PI / 2;
+        box.setFromObject(turn);
+      }
+      const size = box.getSize(new THREE.Vector3());
+      const mid = box.getCenter(new THREE.Vector3());
+      // lo zero è il bordo davanti dell'asse: la roba più stretta dell'asse ci sta in mezzo, l'altra sporge dietro
+      const deep = Math.max(size.x, MOPED.rackDeep);
+      turn.position.set(-deep / 2 - mid.x, -box.min.y, -mid.z);
+      for (const s of [-1, 1]) cargo.add(strap(cargo, turn, s, size.z));
+      cargo.position.set(MOPED.rack[0] + MOPED.axle, MOPED.rack[1], 0);
+      pitchG.add(cargo);
+    },
     /** visuale da fuori (V): il mio pupazzo seduto si vede */
     set showSelf(on: boolean) {
       showSelf = on;
@@ -538,7 +670,8 @@ export function createMoped(
       } else {
         // parcheggiato: dov'è, dritto e fermo (all'alba il server lo riporta al garage)
         pos.lerp(target, Math.min(1, dt * 6));
-        pos.y = groundAt(pos.x, pos.z, Math.max(pos.y, heightAt(pos.x, pos.z)) + 1);
+        // (da poco sopra: da più in alto saliva sulla roba che qualcuno gli porta vicino)
+        pos.y = groundAt(pos.x, pos.z, Math.max(pos.y, heightAt(pos.x, pos.z)) + PHYS.step);
         yaw = wrap(yaw + wrap(targetYaw - yaw) * Math.min(1, dt * 6));
         // (per terra resta sdraiato com'è caduto)
         lean += (restLean - lean) * Math.min(1, dt * 6);

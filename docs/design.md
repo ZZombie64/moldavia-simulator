@@ -103,12 +103,17 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
 Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
-dalla saracinesca del garage, un posto solo, niente roba. È **veloce** (0–50 km/h in ~3,3 s, la berlina ci mette 6,5;
+dalla saracinesca del garage, un posto solo. È **veloce** (0–50 km/h in ~3,3 s, la berlina ci mette 6,5;
 in cima ~95 km/h), trazione dietro che col gas in curva sotto i ~50 km/h fa scodare la coda, si piega in curva,
 impenna partendo, SPAZIO blocca la ruota dietro. **Schianti** [deciso da Phil]: contro un muro oltre ~30 km/h, o di
 traverso oltre ~57° sopra i ~22 km/h, Fred va giù come un pupazzo di pezza e scivola, e il motorino cade di lato e
 striscia sull'asfalto; resta per terra finché Fred non lo rialza risalendoci. Il due tempi fa rumore di notte.
-[aperto]: come lo ottiene (per ora c'è da subito), se un giorno porta un compagno o della roba.
+**Dietro ci si lega un oggetto pesante** [deciso da Phil, 22 dicembre]: televisore, termosifone, tappeto, damigiana,
+samovar, server; il motocoltivatore no, è più grosso dello scooter [proposta]. Lo lega chiunque con E, da fermo e uno
+solo alla volta; per riprenderlo si guarda l'oggetto e si preme E. Pesa: si parte più piano, si impenna prima e in curva
+si va più larghi. Se Fred cade gli elastici saltano e la roba resta sull'asfalto. Riportato al garage col carico (dentro
+o al suo posto lì davanti), all'alba si vende come quello che sta nel baule [proposta].
+[aperto]: come lo ottiene (per ora c'è da subito), se un giorno porta un compagno.
 
 ### Base [deciso]
 

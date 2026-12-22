@@ -57,33 +57,17 @@ export const ESTERNI = defineAssets([
     name: 'Divano sfondato',
     cat: 'garage',
     slots: { stoffa: [0.35, 0.3, 0.2] },
-    build(k) {
-      const s = k.c.stoffa!;
-      k.block(-0.45, 0.45, 0, 0.35, -1.0, 1.0, s, { solid: true });
-      k.block(-0.45, -0.2, 0.35, 0.9, -1.0, 1.0, s, { rot: [0, 0, 0.08] });
-      for (const z of [-0.92, 0.92]) k.block(-0.45, 0.45, 0.35, 0.6, z - 0.08, z + 0.08, s);
-      // un cuscino che manca, la molla che esce, la toppa
-      k.blob(0.05, 0.37, -0.45, 0.32, 0.06, 0.42, s);
-      k.torus(0.05, 0.4, 0.4, 0.06, C.metal, { rot: [Math.PI / 2, 0, 0] });
-      k.block(-0.3, -0.18, 0.55, 0.75, 0.2, 0.45, [0.55, 0.45, 0.2], {
-        layer: 'decal',
-        rot: [0, 0, 0.08],
-      });
-    },
+    // in Blender (blender/citta/mercato_strada.py): il cuscino che manca, le molle fuori, la toppa, un mattone per piede
+    build: (k) => k.model('divano-sfondato'),
   },
   {
     id: 'gomme',
     name: 'Pila di gomme',
     cat: 'garage',
+    // in Blender (blender/citta/mercato_strada.py): da tre a cinque, un file per altezza
     build(k) {
       const n = 3 + Math.floor(k.rnd() * 3);
-      for (let i = 0; i < n; i++) {
-        const x = (k.rnd() - 0.5) * 0.08,
-          z = (k.rnd() - 0.5) * 0.08,
-          y = i * 0.21;
-        k.post(x, y, z, 0.33, 0.2, C.black, { solid: i === 0 });
-        k.post(x, y + 0.002, z, 0.17, 0.2, [0.22, 0.22, 0.22], { layer: 'decal' });
-      }
+      k.model('gomme', `${n}`);
       k.anchor('sopra', 0, n * 0.21, 0);
     },
   },
@@ -92,23 +76,8 @@ export const ESTERNI = defineAssets([
     name: 'Tanica',
     cat: 'garage',
     slots: { colore: [0.25, 0.35, 0.2] },
-    build(k) {
-      k.block(-0.08, 0.08, 0, 0.45, -0.17, 0.17, k.c.colore!);
-      k.block(-0.02, 0.02, 0.45, 0.52, -0.1, 0.1, k.c.colore!);
-      k.post(0, 0.45, 0.12, 0.03, 0.06, C.metal);
-      k.block(
-        0.08,
-        0.085,
-        0.1,
-        0.35,
-        -0.12,
-        0.12,
-        [k.c.colore![0] * 0.7, k.c.colore![1] * 0.7, k.c.colore![2] * 0.7],
-        {
-          layer: 'decal',
-        },
-      );
-    },
+    // in Blender (blender/citta/mercato_strada.py): quella militare, con la croce stampata e i tre manici
+    build: (k) => k.model('tanica'),
   },
   {
     id: 'materasso',
@@ -254,31 +223,9 @@ export const ESTERNI = defineAssets([
     id: 'cassetta-frutta',
     name: 'Cassetta di frutta',
     cat: 'mercato',
+    // in Blender (blender/citta/mercato_strada.py): cassetta di assicelle
     variants: ['pomodori', 'angurie', 'uva', 'peperoni'],
-    build(k) {
-      const w = C.lightWood;
-      k.block(-0.25, 0.25, 0, 0.04, -0.35, 0.35, w);
-      for (const z of [-0.33, 0.33]) k.block(-0.25, 0.25, 0, 0.22, z - 0.02, z + 0.02, w);
-      for (const x of [-0.23, 0.23]) k.block(x - 0.02, x + 0.02, 0.08, 0.2, -0.35, 0.35, w);
-      const fruit: Record<string, [RGB, number]> = {
-        pomodori: [[0.8, 0.15, 0.1], 0.06],
-        angurie: [[0.2, 0.4, 0.15], 0.17],
-        uva: [[0.4, 0.2, 0.4], 0.05],
-        peperoni: [[0.9, 0.55, 0.1], 0.07],
-      };
-      const [col, r] = fruit[k.variant] ?? fruit.pomodori!;
-      for (let x = -0.2 + r; x <= 0.2 - r + 1e-6; x += r * 2)
-        for (let z = -0.3 + r; z <= 0.3 - r + 1e-6; z += r * 2)
-          k.blob(
-            x,
-            0.18 + r * 0.6,
-            z,
-            r,
-            r * (k.variant === 'angurie' ? 0.85 : 1),
-            r * (k.variant === 'angurie' ? 1.3 : 1),
-            col,
-          );
-    },
+    build: (k) => k.model('cassetta-frutta'),
   },
 
   // ---------------- mappa nuova: recinti, strade e pezzi dei negozi (in Blender, docs/mappa/modelli.md) ----------------

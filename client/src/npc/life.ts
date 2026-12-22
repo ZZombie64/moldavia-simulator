@@ -20,6 +20,7 @@ import {
   STRAYS,
   SWINGS,
 } from '../world/city/places';
+import { SHELTERS } from '../world/city/quartiere-ovest';
 import type { Line } from '../world/city/roads';
 import type { Physics } from '../world/physics';
 import { SEDAN } from '../assets/catalog/veicoli/berlina';
@@ -240,6 +241,18 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
           facing(yaw),
           0.45,
         );
+  // e sotto le tettoie dei portoni, sulla panca col tappeto (blender/citta/quartiere_ovest.py)
+  for (const [x, z, yaw] of SHELTERS)
+    for (const k of [-0.75, -0.1])
+      if (rnd() < 0.55)
+        sit(
+          person('nonna', rnd, 0.45),
+          x - 0.55 * Math.cos(yaw) + Math.sin(yaw) * k,
+          ground(x, z) + 0.05,
+          z + 0.55 * Math.sin(yaw) + Math.cos(yaw) * k,
+          facing(yaw),
+          0.45,
+        );
   // domino: quattro pensionati attorno al tavolo
   for (const [x, z] of DOMINOS) {
     for (const s of [-1, 1])
@@ -255,8 +268,22 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     dominoAt.push(new THREE.Vector3(x, 0.8, z));
   }
   // altalena: il bambino oscilla attorno alla sbarra
-  for (const [x, z] of SWINGS) {
+  const seats: { o: THREE.Object3D; pivot: THREE.Object3D }[] = [];
+  for (const [x, z, yaw] of SWINGS) {
     const pivot = new THREE.Group();
+    // catene e sedile (il pezzo `dondolo`: il telaio lo mette courtyards.ts) vanno con lui, e restano lì anche la notte
+    const chains = assetMesh('altalena').tags['dondolo'];
+    if (chains) {
+      const o = new THREE.Group();
+      const turn = new THREE.Group();
+      turn.rotation.y = yaw;
+      chains.position.set(0, 0, 0);
+      turn.add(chains);
+      o.add(turn);
+      o.position.set(x, ground(x, z) + 2.5, z);
+      scene.add(o);
+      seats.push({ o, pivot });
+    }
     const kid = person('bimbo', rnd, 0);
     kid.position.set(0, -1.91, 0);
     pivot.add(kid);
@@ -595,13 +622,18 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         w.o.rotation.y = Math.atan2(-dx, -dz);
         w.wobble.update(dt, w.o.position, w.o.rotation.y);
       }
+      // le altalene vuote cigolano appena, col vento
+      for (const s of seats) if (!s.pivot.visible) s.o.rotation.x = Math.sin(t * 1.3) * 0.05;
       // seduti
       for (const s of sitters) {
         const on = !s.gone && daylight > s.minDay;
         s.o.visible = on;
         if (!on) continue;
-        if (s.swing) s.o.rotation.x = Math.sin(t * 2.1 + s.phase) * 0.55;
-        else if (s.run) {
+        if (s.swing) {
+          s.o.rotation.x = Math.sin(t * 2.1 + s.phase) * 0.55;
+          const seat = seats.find((q) => q.pivot === s.o);
+          if (seat) seat.o.rotation.x = s.o.rotation.x;
+        } else if (s.run) {
           const a = t * (1.6 / s.run.r) * 1.6 + s.phase;
           s.o.position.set(
             s.run.cx + Math.cos(a) * s.run.r,

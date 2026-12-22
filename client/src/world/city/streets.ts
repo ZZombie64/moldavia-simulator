@@ -1,32 +1,15 @@
-import * as THREE from 'three';
 import { CITY_SEED, mulberry32 } from '@game/shared';
-import { stampAsset, type AssetOpts } from '../../assets';
+import { buildKit, stampAsset, type AssetOpts } from '../../assets';
 import { CAR_COLORS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
-import { buildPavement } from './pavement';
+import { buildPavement, createEdges } from './pavement';
 import type { Line } from './roads';
 import { KIOSK, KVAS, MELONS, STALLS, STOPS } from './places';
 import { DITCH, PATHS, PIPES, PLACES, TRAFFIC, roadNet } from './plan';
+import { buildGreen, fallenLeaves, pothole, wearRoads, wornBand } from './suolo';
 
 // Viali, marciapiedi, lampioni, macchine parcheggiate, mercatini e fermate.
-
-const sphere = new THREE.SphereGeometry(1, 9, 7);
-const mtx = new THREE.Matrix4();
-const quat = new THREE.Quaternion();
-const blob = (
-  ctx: BuildContext,
-  x: number,
-  y: number,
-  z: number,
-  sx: number,
-  sy: number,
-  sz: number,
-  c: RGB,
-) => {
-  mtx.compose(new THREE.Vector3(x, y, z), quat.identity(), new THREE.Vector3(sx, sy, sz));
-  ctx.clay.add(sphere, mtx, c);
-};
 
 export function car(ctx: BuildContext, x: number, z: number, yaw: number, rnd: () => number) {
   const c = CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)]!;
@@ -35,11 +18,11 @@ export function car(ctx: BuildContext, x: number, z: number, yaw: number, rnd: (
 
 export function tree(ctx: BuildContext, x: number, z: number, rnd: () => number) {
   stampAsset(ctx, 'albero', x, ctx.heightAt(x, z) - 0.04, z, 0, { rnd });
+  fallenLeaves(ctx, x, z, Math.abs(Math.round(x + z)) % 2 ? 'noce' : 'pioppo');
 }
 
 const CREAM: RGB = [0.75, 0.72, 0.6];
 const STRIPE: RGB = [0.8, 0.78, 0.7];
-const HOLE: RGB = [0.12, 0.12, 0.13];
 const WIRE: RGB = [0.1, 0.1, 0.1];
 /** largo almeno così, un viale ha la mezzeria e le macchine parcheggiate */
 const WIDE = 8;
@@ -50,6 +33,11 @@ const facing = (dx: number, dz: number) => Math.atan2(-dz, dx);
 export function buildStreets(ctx: BuildContext) {
   const rnd = mulberry32(CITY_SEED ^ 0x57aa);
   buildPavement(ctx, roadNet);
+  const edges = createEdges(roadNet);
+  // la vernice consumata e le buche: un generatore loro, così lampioni e macchine restano dove sono
+  const worn = mulberry32(CITY_SEED ^ 0x5a03);
+  /** buche e zebre: lì niente rattoppi né tombini [x, z, raggio] */
+  const marked: [number, number, number][] = [];
   const rides = TRAFFIC.map((t) => roadNet.route(...t));
   /** qui passa il traffico, e accanto a una macchina ferma non ci starebbe? */
   const narrow = (w: number, x: number, z: number) =>
@@ -64,12 +52,15 @@ export function buildStreets(ctx: BuildContext) {
     for (let s = 0; s < line.len; s += 6) {
       if (road.w >= WIDE && clear(s, 1.3)) {
         const q = line.at(s);
-        ctx.decal.box(q.x, 0.05, q.z, 2.5, 0.01, 0.15, CREAM, [0, facing(q.dx, q.dz), 0]);
+        const [ax, az] = [q.dx * 1.25, q.dz * 1.25];
+        wornBand(ctx.decal, [q.x - ax, q.z - az], [q.x + ax, q.z + az], 0.15, CREAM, worn);
       }
       if (rnd() >= 0.25) continue;
       const q = line.at(s + rnd() * 4, (rnd() - 0.5) * road.w * 0.7);
       const [a, b] = [0.6 + rnd() * 0.8, 0.4 + rnd() * 0.6];
-      if (!road.dirt) blob({ ...ctx, clay: ctx.decal }, q.x, 0.03, q.z, a, 0.02, b, HOLE);
+      if (road.dirt) continue;
+      pothole(ctx, q.x, q.z, a * 0.65, b * 0.65, worn);
+      marked.push([q.x, q.z, Math.max(a, b)]);
     }
     if (road.lane) return lampsOfLane(line);
     if (!road.walk) return;
@@ -82,7 +73,9 @@ export function buildStreets(ctx: BuildContext) {
       if (a <= 0 || !paved) continue;
       for (let k = -2; k <= 2; k++) {
         const q = line.at(a + 0.5, k * road.w * 0.12);
-        ctx.decal.box(q.x, 0.062, q.z, 3, 0.01, 0.6, STRIPE, [0, facing(q.dx, q.dz), 0]);
+        const [ax, az] = [q.dx * 1.5, q.dz * 1.5];
+        wornBand(ctx.decal, [q.x - ax, q.z - az], [q.x + ax, q.z + az], 0.6, STRIPE, worn);
+        marked.push([q.x, q.z, 1.5]);
       }
     }
     // lampioni a lati alterni, macchine parcheggiate lungo il marciapiede, alberi di fronte
@@ -107,7 +100,16 @@ export function buildStreets(ctx: BuildContext) {
       }
       if (rnd() < 0.3 && clear(s + 12, 1.5)) {
         const q = line.at(s + 12, -side * (half + road.walk * 0.64));
-        if (!atStop(q)) tree(ctx, q.x, q.z, rnd);
+        if (atStop(q)) continue;
+        // sul viale i pioppi, nelle altre vie ogni tanto un noce
+        const other = road.trolley ? 'pioppo-viale' : worn() < 0.35 ? 'noce' : null;
+        if (!other) {
+          tree(ctx, q.x, q.z, rnd);
+          continue;
+        }
+        buildKit('albero', { rnd }); // solo per prendere dal generatore gli stessi numeri
+        stampAsset(ctx, other, q.x, ctx.heightAt(q.x, q.z), q.z, worn() * 6);
+        fallenLeaves(ctx, q.x, q.z, other === 'noce' ? 'noce' : 'pioppo');
       }
     }
     if (!road.trolley) return;
@@ -127,6 +129,8 @@ export function buildStreets(ctx: BuildContext) {
         ctx.clay.box((a.x + b.x) / 2, 6.6, (a.z + b.z) / 2, l, 0.03, 0.03, WIRE, [0, yaw, 0]);
       }
   });
+
+  wearRoads(ctx, edges, marked);
 
   /** le stradine hanno pochi lampioni da cortile, e non tutti funzionano */
   function lampsOfLane(line: Line) {
@@ -151,15 +155,6 @@ export function buildDressing(
 ) {
   const put = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
     stampAsset(ctx, id, x, ctx.heightAt(x, z), z, yaw, { rnd, ...o });
-  /** c'è posto (niente palazzi) in un quadrato di lato 2r? */
-  const free = (x: number, z: number, r: number) =>
-    ![
-      [-r, -r],
-      [r, -r],
-      [-r, r],
-      [r, r],
-      [0, 0],
-    ].some(([a, b]) => inBuilding(x + a!, z + b!));
   // --- piazza del mercato: due file di banchi col tendone, il chiosco che non chiude mai
   for (const p of PLACES)
     if (p.kind === 'piazza')
@@ -189,19 +184,6 @@ export function buildDressing(
     PATHS.some((p) => p.nearest(x, z).d < 2) ||
     PIPES.nearest(x, z).d < 1.5 ||
     DITCH.nearest(x, z).d < 6;
-  // --- siepi lungo i marciapiedi, dove non c'è un palazzo
-  roadNet.roads.forEach((road, i) => {
-    if (!road.walk) return;
-    const line = roadNet.lines[i]!;
-    for (const [a, b] of roadNet.stretches(i))
-      for (let s = a > 0 ? a + 4.5 : 3; s < (b < line.len ? b - 4.5 : b - 3); s += 1.3)
-        for (const side of [-1, 1]) {
-          if (rnd() < 0.25) continue;
-          const { x, z } = line.at(s, side * (road.w / 2 + road.walk + 1.1));
-          // in curva, o vicino a un'altra strada, potrebbe finire sul marciapiede
-          if (open(x, z) || keepClear(x, z) || !free(x, z, 1.5) || roadNet.fromEdge(x, z) < 0.9)
-            continue;
-          put('siepe', x, z);
-        }
-  });
+  // siepi, alberi dei viali, vialetti dei portoni, erbacce, cartacce
+  buildGreen(ctx, createEdges(roadNet), inBuilding, keepClear, open);
 }

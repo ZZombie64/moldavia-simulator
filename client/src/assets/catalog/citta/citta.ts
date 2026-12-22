@@ -12,13 +12,6 @@ const LIT_WINDOW: RGB = [1.0, 0.72, 0.38];
 const SODIUM: RGB = [1.0, 0.55, 0.15];
 /** le lampade dei cortili: più bianche e più deboli di quelle del viale */
 const COURT_LAMP: RGB = [1.0, 0.78, 0.5];
-const RED: RGB = [0.6, 0.2, 0.15];
-const BLUE: RGB = [0.2, 0.3, 0.55];
-const YELLOW: RGB = [0.75, 0.6, 0.2];
-const MELON: RGB = [0.2, 0.42, 0.2];
-const FENCE: RGB = [0.75, 0.72, 0.62];
-const RAIL: RGB = [0.25, 0.42, 0.3];
-const CHALK: RGB = [0.9, 0.9, 0.88];
 const BALCONY: RGB[] = [
   [0.55, 0.5, 0.45],
   [0.62, 0.6, 0.55],
@@ -26,6 +19,7 @@ const BALCONY: RGB[] = [
   [0.5, 0.36, 0.3],
 ];
 const laundry = (r: () => number): RGB => [0.5 + r() * 0.45, 0.4 + r() * 0.5, 0.35 + r() * 0.5];
+const CLOTHES = ['lenzuolo', 'camicia', 'pantaloni', 'canottiera'];
 
 export const CITTA = defineAssets([
   // ---------------- palazzo ----------------
@@ -338,15 +332,10 @@ export const CITTA = defineAssets([
     id: 'saracinesca',
     name: 'Saracinesca del box',
     cat: 'palazzo',
+    // in Blender (blender/citta/mercato_strada.py): a doghe, arrugginita in basso, col cartello, il gesso o la toppa
     build(k) {
-      const c: RGB = [0.3 + k.rnd() * 0.25, 0.25 + k.rnd() * 0.2, 0.2 + k.rnd() * 0.2];
-      k.box(0.04, 1.05, 0, 0.08, 2.1, 2.8, c);
-      // scritte col gesso e ruggine
-      if (k.rnd() < 0.3) {
-        const y = 0.5 + k.rnd(),
-          z = k.rnd() - 0.5;
-        k.box(0.09, y, z, 0.02, 0.25, 0.8, C.rust, { layer: 'decal' });
-      }
+      k.c.lamiera ??= [0.3 + k.rnd() * 0.25, 0.25 + k.rnd() * 0.2, 0.2 + k.rnd() * 0.2];
+      k.model('saracinesca', k.pick(['ruggine', 'ammaccata', 'ammaccata', 'scritta']));
     },
   },
   {
@@ -519,7 +508,7 @@ export const CITTA = defineAssets([
     id: 'siepe',
     name: 'Siepe',
     cat: 'strada',
-    // in Blender (blender/citta/citta.py), foglie del colore «foglie». "a-caso" prende dal generatore lo stesso
+    // in Blender (blender/citta/verde.py), foglie del colore «foglie». "a-caso" prende dal generatore lo stesso
     // numero di prima (il verde), e da quello sceglie anche se è potata o coi buchi
     slots: { foglie: LEAVES[0]! },
     variants: ['a-caso', 'potata', 'coi-buchi'],
@@ -567,112 +556,99 @@ export const CITTA = defineAssets([
     id: 'altalena',
     name: 'Altalena',
     cat: 'cortile',
-    build(k) {
-      for (const z of [-1.6, 1.6]) k.box(0, 1.25, z, 0.12, 2.5, 0.12, RED, { solid: true });
-      k.box(0, 2.5, 0, 0.12, 0.12, 3.4, RED);
-      k.box(0, 0.6, 0, 0.35, 0.06, 0.8, YELLOW);
-      for (const z of [-0.35, 0.35]) k.box(0, 1.55, z, 0.02, 1.9, 0.02, C.metal);
-    },
+    // in Blender, come tutto il cortile (blender/citta/cortili_giochi.py). Sbarra a 2,5 e sedile a 0,6: li usa
+    // npc/life.ts. Il pezzo `dondolo` (catene e sedile) ha il perno sulla sbarra e lo muove lei
+    build: (k) => k.model('altalena'),
   },
   {
     id: 'castello-scivolo',
     name: 'Castello con lo scivolo',
     cat: 'cortile',
-    build(k) {
-      k.box(0, 1, 0, 2.4, 2, 2.4, BLUE, { solid: true });
-      k.box(0, 2.1, 0, 2.6, 0.2, 2.6, YELLOW);
-      k.box(2.4, 1.0, 0, 2.6, 0.08, 0.9, RED, { rot: [0, 0, -0.65] });
-      for (let i = 0; i < 4; i++) k.box(-1.25, 0.4 + i * 0.45, 0, 0.06, 0.05, 0.6, RED);
-    },
+    build: (k) => k.model('castello-scivolo'),
   },
   {
     id: 'sabbiera',
     name: 'Sabbiera',
     cat: 'cortile',
-    build(k) {
-      k.box(0, 0.15, 0, 3, 0.3, 3, C.darkWood);
-      k.box(0, 0.25, 0, 2.6, 0.1, 2.6, [0.75, 0.66, 0.45]);
-      k.post(0.6, 0.3, -0.5, 0.08, 0.12, RED); // il secchiello dimenticato
-    },
+    build: (k) => k.model('sabbiera'),
   },
   {
     id: 'tavolo-domino',
     name: 'Tavolo del domino',
     cat: 'cortile',
-    build(k) {
-      k.box(0, 0.4, 0, 1.6, 0.8, 1.0, C.darkWood, { solid: true });
-      for (const z of [-0.9, 0.9]) k.box(0, 0.25, z, 1.6, 0.06, 0.35, C.darkWood);
-      for (let i = 0; i < 6; i++)
-        k.box(-0.5 + i * 0.2, 0.805, (i % 2) * 0.12 - 0.06, 0.05, 0.01, 0.1, [0.9, 0.88, 0.8], {
-          layer: 'decal',
-        });
-    },
+    // panche a 0,25 e piano a 0,8: ci si siede la gente di npc/life.ts
+    build: (k) => k.model('tavolo-domino'),
   },
   {
     id: 'battitappeti',
     name: 'Telaio per battere i tappeti',
     cat: 'cortile',
-    build(k) {
-      for (const z of [-1.5, 1.5]) k.box(0, 1.1, z, 0.1, 2.2, 0.1, C.metal, { solid: true });
-      k.box(0, 1.9, 0, 0.06, 0.06, 3.0, C.metal);
-    },
+    build: (k) => k.model('battitappeti'),
   },
   {
     id: 'stendipanni',
     name: 'Fili per i panni',
     cat: 'cortile',
     build(k) {
-      for (const z of [-4, 4]) k.box(0, 1.1, z, 0.1, 2.2, 0.1, C.metal, { solid: true });
-      k.box(0, 2.0, 0, 0.02, 0.02, 8, [0.8, 0.8, 0.8]);
+      k.model('stendipanni');
       for (let i = 0; i < 6; i++) {
         if (k.rnd() < 0.3) continue;
-        k.box(0, 1.65, -3 + i * 1.2, 0.03, 0.7, 0.8, laundry(k.rnd));
+        const z = -3 + i * 1.2;
+        const tessuto = laundry(k.rnd);
+        // che panno è si ricava dal colore: un numero a caso in più sposterebbe il resto della città
+        const variant = CLOTHES[Math.floor(tessuto[0] * 1000) % CLOTHES.length]!;
+        // il filo fa la pancia fra i pali e il bastone in mezzo (`sag` in cortili_giochi.py)
+        const y = 2 - 0.12 * (1 - ((Math.abs(z) - 2) / 2) ** 2);
+        k.include('panno-steso', 0, y, z, 0, { variant, colors: { tessuto } });
       }
     },
+  },
+  {
+    id: 'panno-steso',
+    name: 'Panno steso (lenzuolo, camicia, pantaloni, canottiera coi calzini)',
+    cat: 'cortile',
+    // origine sul filo: pende sotto lo zero
+    variants: CLOTHES,
+    slots: { tessuto: [0.8, 0.78, 0.72] },
+    build: (k) => k.model('panno-steso'),
   },
   {
     id: 'girasole',
     name: 'Girasole',
     cat: 'cortile',
-    // n = altezza
+    // n = altezza; il modello è alto due metri e si stira
     n: 2,
     build(k) {
-      const h = k.n;
-      k.post(0, 0, 0, 0.04, h, [0.3, 0.45, 0.2]);
-      k.blob(0.08, h, 0, 0.07, 0.26, 0.26, [0.9, 0.7, 0.1]);
-      k.blob(0.12, h, 0, 0.04, 0.13, 0.13, [0.3, 0.2, 0.1]);
+      k.model('girasole');
+      for (const p of k.parts) {
+        p.pos = [p.pos[0], (p.pos[1] * k.n) / 2, p.pos[2]];
+        p.size = [p.size[0], (p.size[1] * k.n) / 2, p.size[2]];
+      }
     },
   },
   {
     id: 'pianta-pomodori',
     name: 'Pianta di pomodori',
     cat: 'cortile',
-    build(k) {
-      k.post(0, 0, 0, 0.025, 1, [0.5, 0.4, 0.3]);
-      k.blob(0, 0.4, 0, 0.3, 0.35, 0.3, [0.25, 0.45, 0.2]);
-      for (let t = 0; t < 3; t++) {
-        const a = k.rnd(),
-          b = k.rnd();
-        k.blob(0.2, 0.3 + b * 0.3, (a - 0.5) * 0.4, 0.06, 0.06, 0.06, [0.85, 0.15, 0.1]);
-      }
-    },
+    build: (k) => k.model('pianta-pomodori'),
   },
   {
     id: 'orto',
     name: 'Orto con steccato',
     cat: 'cortile',
     build(k) {
-      k.box(0, 0.02, 0, 7, 0.02, 4, [0.33, 0.25, 0.17], { layer: 'decal' });
+      k.model('orto');
       for (let i = 0; i < 16; i++) {
         const x = -3 + (i % 8) * 0.85,
           z = -1 + Math.floor(i / 8) * 1.6;
-        // le piante guardano verso -z, il vialetto
+        // i girasoli guardano verso -z, il vialetto
         if (k.rnd() < 0.6) k.include('girasole', x, 0, z, Math.PI / 2, { n: 1.6 + k.rnd() * 0.8 });
-        else k.include('pianta-pomodori', x, 0, z, Math.PI / 2);
+        else {
+          k.include('pianta-pomodori', x, 0, z, k.rnd() * 6);
+          // cinque numeri a vuoto: tanti ne usava la pianta vecchia, e il resto della città resta dov'è
+          for (let j = 0; j < 5; j++) k.rnd();
+        }
       }
-      for (let i = 0; i <= 14; i++)
-        for (const s of [-1, 1]) k.box(-3.5 + i * 0.5, 0.45, s * 2.1, 0.08, 0.9, 0.04, FENCE);
-      for (const s of [-1, 1]) k.box(0, 0.6, s * 2.1, 7, 0.06, 0.04, FENCE);
     },
   },
   {
@@ -681,86 +657,54 @@ export const CITTA = defineAssets([
     cat: 'cortile',
     slots: { vernice: [0.85, 0.75, 0.25] },
     build(k) {
-      k.post(0, 0, 0, 0.45, 0.24, k.c.vernice!);
-      k.blob(0, 0.26, 0, 0.35, 0.2, 0.35, [0.25, 0.4, 0.18]);
       for (let f = 0; f < 4; f++) {
-        const x = (k.rnd() - 0.5) * 0.45,
-          z = (k.rnd() - 0.5) * 0.45;
-        k.blob(
-          x,
-          0.38,
-          z,
-          0.07,
-          0.05,
-          0.07,
-          k.pick<RGB>([
-            [0.9, 0.3, 0.4],
-            [0.95, 0.85, 0.3],
-            [0.9, 0.9, 0.9],
-            [0.6, 0.3, 0.7],
-          ]),
-        );
+        // due numeri a vuoto (erano il posto del fiore): il resto della città resta dov'è
+        k.rnd();
+        k.rnd();
+        k.c[`fiore${f}`] = k.pick<RGB>([
+          [0.9, 0.3, 0.4],
+          [0.95, 0.85, 0.3],
+          [0.9, 0.9, 0.9],
+          [0.6, 0.3, 0.7],
+        ]);
       }
+      k.model('copertone-fiori');
     },
   },
   {
     id: 'ringhiera',
     name: 'Ringhiera bassa (4 m)',
     cat: 'cortile',
-    build(k) {
-      k.box(0, 0.55, 2, 0.04, 0.04, 4, RAIL);
-      k.post(0, 0, 0, 0.03, 0.56, RAIL);
-    },
+    build: (k) => k.model('ringhiera'),
   },
   {
     id: 'campana',
     name: 'Campana disegnata col gesso',
     cat: 'cortile',
-    build(k) {
-      for (const [x, z] of [
-        [0, 0],
-        [0, 0.7],
-        [-0.35, 1.4],
-        [0.35, 1.4],
-        [0, 2.1],
-        [-0.35, 2.8],
-        [0.35, 2.8],
-        [0, 3.5],
-      ] as const) {
-        const o = { layer: 'decal' } as const;
-        k.box(x, 0.035, z - 0.33, 0.66, 0.005, 0.04, CHALK, o);
-        k.box(x, 0.035, z + 0.33, 0.66, 0.005, 0.04, CHALK, o);
-        k.box(x - 0.33, 0.035, z, 0.04, 0.005, 0.66, CHALK, o);
-        k.box(x + 0.33, 0.035, z, 0.04, 0.005, 0.66, CHALK, o);
-      }
-    },
+    build: (k) => k.model('campana'),
   },
   {
     id: 'sacco-spazzatura',
     name: 'Sacco della spazzatura',
     cat: 'cortile',
+    // in Blender (blender/citta/mercato_strada.py): uno su quattro l'hanno già aperto i cani
     build(k) {
-      const c = k.pick<RGB>([
-        [0.1, 0.1, 0.1],
-        [0.3, 0.3, 0.35],
-        [0.75, 0.74, 0.7],
+      const [sacco, shape] = k.pick<[RGB, string]>([
+        [[0.12, 0.12, 0.13], 'legato'],
+        [[0.3, 0.3, 0.35], 'legato'],
+        [[0.75, 0.74, 0.7], 'legato'],
+        [[0.2, 0.26, 0.4], 'strappato'],
       ]);
-      k.blob(0, 0.22, 0, 0.3, 0.25, 0.3, c);
-      k.blob(0, 0.48, 0, 0.06, 0.06, 0.06, c); // il nodo
+      k.c.sacco ??= sacco;
+      k.model('sacco-spazzatura', shape);
     },
   },
   {
     id: 'tv-rotta',
     name: 'Televisore rotto',
     cat: 'cortile',
-    build(k) {
-      k.box(0, 0.25, 0, 0.5, 0.5, 0.6, [0.35, 0.25, 0.18]);
-      k.box(0.26, 0.27, 0, 0.02, 0.34, 0.42, [0.15, 0.2, 0.2]);
-      k.box(0.272, 0.3, 0.05, 0.01, 0.2, 0.02, [0.5, 0.55, 0.55], {
-        layer: 'decal',
-        rot: [0.7, 0, 0],
-      });
-    },
+    // in Blender (blender/citta/mercato_strada.py): lo schermo sfondato con le schegge, le manopole, l'antenna storta
+    build: (k) => k.model('tv-rotta'),
   },
 
   // ---------------- mercato ----------------
@@ -768,56 +712,15 @@ export const CITTA = defineAssets([
     id: 'banco-mercato',
     name: 'Banco del mercato con tendone',
     cat: 'mercato',
+    // in Blender (blender/citta/mercato_strada.py): un file per merce; il tendone a strisce è più alto dalla parte di chi compra
     build(k) {
-      k.box(0, 0.45, 0, 1.0, 0.9, 2.4, C.darkWood, { solid: true });
-      for (const x of [-0.45, 0.45])
-        for (const z of [-1.1, 1.1]) k.post(x, 0, z, 0.04, 2.5, C.metal);
-      const tarp = k.pick<RGB>([
+      k.c.tendone ??= k.pick<RGB>([
         [0.7, 0.2, 0.18],
         [0.2, 0.35, 0.6],
         [0.25, 0.5, 0.3],
         [0.8, 0.6, 0.2],
       ]);
-      // tendone a strisce, più alto dalla parte di chi compra
-      for (let st = 0; st < 5; st++)
-        k.box(0, 2.5, -0.96 + st * 0.48, 1.3, 0.05, 0.48, st % 2 ? [0.9, 0.88, 0.8] : tarp, {
-          rot: [0, 0, 0.12],
-        });
-      // merce: angurie, pomodori, uva, peperoni in cassette
-      const goods = k.pick<RGB[]>([
-        [MELON, [0.25, 0.5, 0.22]],
-        [
-          [0.8, 0.15, 0.1],
-          [0.75, 0.2, 0.12],
-        ],
-        [
-          [0.35, 0.15, 0.35],
-          [0.55, 0.65, 0.25],
-        ],
-        [
-          [0.85, 0.65, 0.15],
-          [0.8, 0.2, 0.1],
-        ],
-      ]);
-      const big = goods[0] === MELON;
-      for (let c = 0; c < 3; c++) {
-        const z = -0.75 + c * 0.75;
-        k.box(0, 0.98, z, 0.7, 0.14, 0.62, [0.6, 0.45, 0.28]);
-        for (let i = 0; i < (big ? 3 : 9); i++) {
-          const r = big ? 0.17 : 0.07;
-          const a = k.rnd(),
-            b = k.rnd();
-          k.blob(
-            -(b - 0.5) * 0.45,
-            1.08 + r * 0.7,
-            z + (a - 0.5) * 0.4,
-            r,
-            r,
-            r * 1.15,
-            goods[i % 2]!,
-          );
-        }
-      }
+      k.model('banco-mercato', k.pick(['angurie', 'pomodori', 'uva', 'peperoni']));
       k.anchor('piano', 0, 0.9, 0);
     },
   },
@@ -825,36 +728,14 @@ export const CITTA = defineAssets([
     id: 'gabbia-angurie',
     name: 'Gabbia delle angurie',
     cat: 'mercato',
-    build(k) {
-      for (const [x, z, w, d] of [
-        [0, -1.3, 3, 0.05],
-        [0, 1.3, 3, 0.05],
-        [-1.5, 0, 0.05, 2.6],
-        [1.5, 0, 0.05, 2.6],
-      ] as const)
-        k.box(x, 0.6, z, w, 1.2, d, C.metal);
-      k.collider(0, 0.6, 0, 3, 1.2, 2.6);
-      for (let i = 0; i < 26; i++) {
-        const h = Math.floor(i / 10);
-        const x = (k.rnd() - 0.5) * (2.6 - h * 0.8),
-          z = (k.rnd() - 0.5) * (2.2 - h * 0.6);
-        k.blob(x, 0.25 + h * 0.35, z, 0.32, 0.25, 0.25, k.rnd() < 0.5 ? MELON : [0.28, 0.48, 0.22]);
-      }
-    },
+    // in Blender (blender/citta/mercato_strada.py): le sbarre, la montagna di angurie, quella aperta per far vedere il rosso
+    build: (k) => k.model('gabbia-angurie'),
   },
   {
     id: 'cisterna-kvas',
     name: 'Cisterna del kvas',
     cat: 'mercato',
-    build(k) {
-      const yellow: RGB = [0.85, 0.65, 0.15];
-      k.cyl(0, 1.1, 0, 0.75, 2.6, yellow, { rot: [Math.PI / 2, 0, 0] });
-      for (const x of [-0.7, 0.7])
-        for (const z of [-0.8, 0.8]) k.blob(x, 0.3, z, 0.1, 0.3, 0.3, [0.1, 0.1, 0.1]);
-      k.box(0.8, 1.0, 0, 0.08, 0.2, 0.08, C.metal); // rubinetto
-      k.box(0, 0.5, 1.7, 0.06, 0.06, 0.8, C.metal); // timone
-      k.box(1.4, 0.35, -0.2, 0.5, 0.7, 0.5, [0.75, 0.74, 0.7], { solid: true }); // sgabello della venditrice
-      k.collider(0, 1.1, 0, 1.6, 1.6, 2.6);
-    },
+    // in Blender (blender/citta/mercato_strada.py): il rubinetto e lo sgabello della venditrice con l'ombrellone a +x, il timone a +z
+    build: (k) => k.model('cisterna-kvas'),
   },
 ]);

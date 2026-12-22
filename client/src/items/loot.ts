@@ -166,6 +166,9 @@ export function createLoot(
   let world: WorldState | null = null;
   /** il modello della macchina della banda (origine a terra): la roba nel baule ci sta attaccata */
   let trunk: THREE.Object3D | null = null;
+  /** lega l'oggetto sul portapacchi del motorino (vehicles/moped.ts); null: non c'è più niente legato */
+  let rack: ((o: { kind: ItemKind; obj: THREE.Object3D } | null) => void) | null = null;
+  let racked: string | null = null;
 
   for (const apt of apartments) {
     const pivot = new THREE.Group();
@@ -187,7 +190,9 @@ export function createLoot(
 
   const show = (it: LootItem, state: ItemState | undefined) => {
     const visible = state
-      ? state.at === 'world' || (state.at === 'trunk' && !!trunk)
+      ? state.at === 'world' ||
+        (state.at === 'trunk' && !!trunk) ||
+        (state.at === 'moped' && !!rack)
       : !it.carried &&
         !!world &&
         (it.yard || world.openDoors.includes(it.apt)) &&
@@ -196,6 +201,10 @@ export function createLoot(
     if (it.obj) {
       it.obj.removeFromParent();
       it.obj = null;
+    }
+    if (racked === it.id && state?.at !== 'moped') {
+      racked = null;
+      rack!(null);
     }
     if (!visible) return;
     const inPlace = !state && it.home.inPlace;
@@ -206,9 +215,14 @@ export function createLoot(
     } else if (state?.at === 'trunk') {
       obj.position.set(...state.pos);
       obj.quaternion.set(...state.rot);
-    } else {
+    } else if (state?.at !== 'moped') {
       obj.position.copy(it.home.pos);
       obj.rotation.y = it.home.yaw;
+    }
+    // prima del luccichio: il portapacchi misura l'oggetto
+    if (state?.at === 'moped') {
+      racked = it.id;
+      rack!({ kind: it.kind, obj });
     }
     const glint = new THREE.Mesh(glintGeo, glintMat);
     glint.name = 'glint';
@@ -216,7 +230,7 @@ export function createLoot(
     glint.visible = false;
     obj.add(glint);
     if (state?.at === 'trunk') trunk!.add(obj);
-    else scene.add(obj);
+    else if (state?.at !== 'moped') scene.add(obj);
     it.obj = obj;
   };
 
@@ -286,6 +300,10 @@ export function createLoot(
     setTrunk(obj: THREE.Object3D) {
       trunk = obj;
     },
+    /** la roba legata sul motorino la mette al suo posto lui */
+    setRack(fn: NonNullable<typeof rack>) {
+      rack = fn;
+    },
     /** la roba posata per terra, con la posizione che tiene il server (l'ascensore la porta: world/elevator.ts) */
     *grounded(): Generator<{ id: string; obj: THREE.Object3D; pos: [number, number, number] }> {
       for (const it of items.values()) {
@@ -307,6 +325,8 @@ export function createLoot(
       for (const it of items.values()) it.obj?.removeFromParent();
       items.clear();
       byApt.clear();
+      if (racked) rack?.(null);
+      racked = null;
       for (const d of doors.values()) {
         const closed = d.apt.lock === 0 ? d.apt.side * 0.12 : 0;
         d.angle = d.target = closed;
