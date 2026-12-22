@@ -9,6 +9,7 @@ import { cellarRect, villaLocal } from '../apartments/villa';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
 import { buildOffice } from './ufficio';
+import { buildFurniture } from './arredo';
 import { HILL_ROADS } from './collina';
 import { PUBLIC, buildTown } from './citta';
 import { ASPHALT, DIRT, GRASS, HALF, SIDEWALK } from '../city/plan';
@@ -17,6 +18,7 @@ import {
   CELL,
   GROUND,
   LAKE_WATER,
+  LIFT_SHORE,
   LIFT_SPAN,
   bridgeHinges,
   NAVI_BUILDINGS,
@@ -34,6 +36,7 @@ import {
 
 const MUD: RGB = [0.26, 0.25, 0.19];
 const STONE: RGB = [0.5, 0.49, 0.45];
+const CONCRETE: RGB = [0.55, 0.53, 0.49];
 const PAVING: RGB = [0.56, 0.54, 0.5];
 /** quote come nel quartiere (pavement.ts): l'asfalto appena sopra il terreno, il marciapiede si sale coi piedi */
 const ASPHALT_Y = 0.04;
@@ -50,12 +53,14 @@ export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => num
   buildWater(ctx);
   buildBridge(ctx);
   buildPort(ctx, rnd);
-  buildStreets(ctx, rnd);
+  const trees = buildStreets(ctx, rnd);
   for (const b of NAVI_BUILDINGS) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
   buildOffice(ctx);
   buildHillRoads(ctx);
   // gli edifici della cartina, le vigne e l'arredo della collina, col loro generatore
   buildTown(ctx, mulberry32(0x71a0));
+  // la piazza, il lungolago, la merce del porto, i cortili e i giardini (Phil, 22 dicembre)
+  buildFurniture(ctx, mulberry32(0xa77e), trees);
   // i confini, col loro generatore: quello delle strade resta com'era
   buildBorders(ctx, mulberry32(0xc0f1));
 }
@@ -243,6 +248,14 @@ function buildBridge(ctx: BuildContext) {
   const [west, east] = bridgeHinges();
   stampAsset(ctx, 'ponte-levatoio', west!.x, 0, BRIDGE.z, west!.yaw, wide);
   const lift = stampAsset(ctx, 'ponte-levatoio', east!.x, 0, BRIDGE.z, east!.yaw, wide);
+  // sulle spalle dei levatoi cemento, asfalto e prato erano tutti a quota zero e sfarfallavano: ci si stende sopra lo
+  // strato che sta sempre davanti, un filo sotto quello delle strade
+  for (const h of [west!, east!]) {
+    const cx = h.x - Math.cos(h.yaw) * (LIFT_SHORE / 2);
+    const w = 2 * BRIDGE.half;
+    ctx.decal.box(cx, 0.005, BRIDGE.z, LIFT_SHORE, 0.02, w + 1.6 * (w / 7), CONCRETE);
+    ctx.decal.box(cx, 0.018, BRIDGE.z, LIFT_SHORE, 0.02, w, ASPHALT);
+  }
   // le campate fisse, tutte uguali, fra le due punte dei levatoi
   const a = west!.x + LIFT_SPAN,
     b = east!.x - LIFT_SPAN;
@@ -339,6 +352,8 @@ function cut(from: number, to: number, gaps: [number, number][]) {
 
 /** le strade, i marciapiedi, la piazza, i lampioni e gli alberi */
 function buildStreets(ctx: BuildContext, rnd: () => number) {
+  /** dove stanno gli alberi sparsi: chi arreda dopo li evita */
+  const trees: [number, number][] = [];
   for (const r of NAVI_ROADS) {
     const hw = r.w / 2;
     const walk = r.walk ?? 1.8;
@@ -403,13 +418,9 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
     stampAsset(ctx, 'albero', mx + sx * 24, 0, mz + sz * 15, rnd() * 6, { variant: 'tiglio', rnd });
     stampAsset(ctx, 'panchina', mx + sx * 14, 0, mz + sz * 12, facing(0, -sz));
   }
-  stampAsset(ctx, 'edicola', SQUARE.x0 + 4, 0, SQUARE.z0 + 5, facing(1, 0), { rnd });
+  stampAsset(ctx, 'edicola', SQUARE.x0 + 11, 0, SQUARE.z0 + 3, facing(0, 1), { rnd });
   stampAsset(ctx, 'cabina-telefono', SQUARE.x1 - 3, 0, SQUARE.z0 + 4, facing(-1, 0), { rnd });
   stampAsset(ctx, 'fermata-filobus', mx, 0, SQUARE.z0 + 1.5, facing(0, -1), { rnd });
-  for (let i = 0; i < 4; i++)
-    stampAsset(ctx, 'lampione', mx + (i - 1.5) * 14, 0, mz + 2, facing(0, 1), {
-      variant: 'acceso',
-    });
   // gli alberi sparsi sul prato fra le case e verso il lago
   for (let i = 0; i < 40; i++) {
     const x = TOWN.x0 + 22 + rnd() * (TOWN.x1 - TOWN.x0 - 30);
@@ -422,9 +433,11 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
       PUBLIC.some((b) => Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(z - b.z) < b.d / 2 + 4) ||
       (x > SQUARE.x0 - 3 && x < SQUARE.x1 + 3 && z > SQUARE.z0 - 3 && z < SQUARE.z1 + 3) ||
       (x < 350 && z < QUAY.z1 + 8);
-    if (!busy)
-      stampAsset(ctx, 'albero', x, ctx.heightAt(x, z), z, rnd() * 6, { variant: 'a-caso', rnd });
+    if (busy) continue;
+    stampAsset(ctx, 'albero', x, ctx.heightAt(x, z), z, rnd() * 6, { variant: 'a-caso', rnd });
+    trees.push([x, z]);
   }
+  return trees;
 }
 
 /**

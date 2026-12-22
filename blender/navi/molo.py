@@ -155,11 +155,11 @@ def ponte():
             g.box(-3.2, -0.8, 7.0, 7.3, s * (W + 0.3) - 0.55, s * (W + 0.3) + 0.55, (0.3, 0.3, 0.31))
             for k in range(6):  # le diagonali traforate
                 yy = 0.5 + k * 1.1
-                g.box(-3.02, -0.98, yy, yy + 0.08, s * (W + 0.3) - 0.42, s * (W + 0.3) + 0.42, RUST)
+                g.box(-3.05, -0.95, yy, yy + 0.08, s * (W + 0.3) - 0.42, s * (W + 0.3) + 0.42, RUST)
             g.tube((-1.0, 0.0, s * (W + 1.0)), (-1.0, 4.0, s * (W + 1.0)), 0.06, IRON, seg=6)  # il fanale
             g.box(-1.15, -0.85, 4.0, 4.35, s * (W + 1.0) - 0.15, s * (W + 1.0) + 0.15, (0.95, 0.75, 0.35))
             gcol(f'col_pilone_{"s" if s < 0 else "d"}', -3.0, -1.0, 0.0, 7.3, s * (W + 0.3) - 0.4, s * (W + 0.3) + 0.4, r, col)
-        g.box(-3.0, -1.0, 6.4, 7.0, -W - 0.7, W + 0.7, RUST)  # la trave in alto fra i piloni
+        g.box(-2.9, -1.1, 6.4, 6.97, -W - 0.6, W + 0.6, RUST)  # la trave in alto, infilata nei piloni
         gcol('col_spalla', -6.0, 0.0, -3.0, 0.0, -W - 0.8, W + 0.8, r, col)
         # la sbarra a strisce
         g.tube((-4.5, 0.0, -W - 0.5), (-4.5, 1.0, -W - 0.5), 0.07, STEEL, seg=6)
@@ -172,12 +172,7 @@ def ponte():
         gs = G(S)
         gs.box(0.0, L, -0.6, 0.0, -W, W, (0.3, 0.3, 0.31))
         gs.box(0.0, L, 0.0, 0.03, -W + 0.3, W - 0.3, ASPHALT)
-        for k in range(8):
-            x, z = rnd.uniform(1, L - 2), rnd.uniform(-W + 0.6, W - 1.2)
-            gs.box(x, x + rnd.uniform(0.6, 1.5), 0.03, 0.04, z, z + rnd.uniform(0.4, 1.0), (0.2, 0.2, 0.21))
-        for k in range(int(L / 1.5)):  # la riga di mezzo, a tratti
-            x = 0.5 + k * 1.5
-            gs.box(x, x + 0.8, 0.03, 0.045, -0.06, 0.06, (0.8, 0.78, 0.7))
+        # le toppe e la riga di mezzo le mette il gioco (catalog/citta/navi.ts), sullo strato che sta sempre davanti
         for s in (-1, 1):
             zz = s * (W - 0.15)
             gs.box(0.0, L, 0.0, 0.15, zz - 0.15, zz + 0.15, CONC)  # il marciapiede
@@ -189,7 +184,7 @@ def ponte():
                 gs.box(x - 0.05, x + 0.05, 0.0, 1.15, zz - 0.04, zz + 0.04, RUST)
                 if k < n:
                     gs.tube((x, 0.1, zz), (x + L / n, 1.1, zz), 0.025, RUST, seg=4)
-        gs.box(-3.5, 0.0, -2.2, -0.4, -W + 0.4, W - 0.4, (0.42, 0.42, 0.4))  # il contrappeso, sotto la riva
+        gs.box(-3.5, -0.05, -2.2, -0.4, -W + 0.4, W - 0.4, (0.42, 0.42, 0.4))  # il contrappeso, sotto la riva
         gs.tube((0.0, -0.3, -W - 0.5), (0.0, -0.3, W + 0.5), 0.25, IRON, seg=10)  # il perno
         ob = tagged(S, 'ponte', (0.0, -0.3, 0.0), r, col)
         ang = math.radians(72)

@@ -514,6 +514,30 @@ Davide, 18 dicembre: i pezzi che chiudono i bordi della città, perché chi gioc
 | Cartello rotondo dell'alt, «STOP»                                            | `cartello-alt`      | 🆕 18 dicembre |
 | Cumulo di terra e macerie di cantiere, 5 × 4, alto 1,6                       | `cumulo-macerie`    | 🆕 18 dicembre |
 
+## Navi, l'arredo (`catalog/navi/arredo.ts`)
+
+Phil, 22 dicembre: diciotto modelli in Blender (`blender/navi/arredo.py`) per riempire Navi. Li mette
+`client/src/world/navi/arredo.ts`. Davanti +x, origine a terra.
+
+| Modello                                                                           | Id                                 | Stato          |
+| --------------------------------------------------------------------------------- | ---------------------------------- | -------------- |
+| Monumento all'operaio del vino, sul piedistallo a gradini                         | `monumento-operaio`                | 🆕 22 dicembre |
+| Fontana a due coppe col grappolo in cima                                          | `fontana-navi`                     | 🆕 22 dicembre |
+| Lampione di ghisa a tre globi, acceso                                             | `lampione-piazza`                  | 🆕 22 dicembre |
+| Chiosco del vino dentro una botte, col banco e la tenda                           | `chiosco-botte`                    | 🆕 22 dicembre |
+| Tavolino con l'ombrellone e tre sgabelli                                          | `tavolino-ombrellone`              | 🆕 22 dicembre |
+| Aiuola di rose (4 × 1,6) e fioriera di cemento a coppa                            | `aiuola-rose`, `fioriera-cemento`  | 🆕 22 dicembre |
+| Balaustra del lungolago, tre metri lungo z                                        | `balaustra`                        | 🆕 22 dicembre |
+| Stele all'ingresso col nome della città e il 1957                                 | `stele-navi`                       | 🆕 22 dicembre |
+| Gru a portale, il braccio verso +x; ci si passa sotto                             | `gru-porto`                        | 🆕 22 dicembre |
+| Merce sulla banchina (varianti `casse`, `botti`, `sacchi`, `bancali`)             | `merce-porto`                      | 🆕 22 dicembre |
+| Reti da pesca stese fra tre pali, col cesto                                       | `reti-stese`                       | 🆕 22 dicembre |
+| Razzo dei giardinetti con lo scivolo (verso −x) e giostra girevole                | `razzo-giochi`, `giostra-girevole` | 🆕 22 dicembre |
+| Rastrelliera con quattro biciclette                                               | `biciclette`                       | 🆕 22 dicembre |
+| Bacheca coi manifesti, col tettuccio                                              | `bacheca-manifesti`                | 🆕 22 dicembre |
+| Staccionata bassa, due metri (varianti `dritta`, `cancelletto`; colore `vernice`) | `staccionata-bassa`                | 🆕 22 dicembre |
+| Pullmino del combinat, bianco con la fascia color vino                            | `pullmino-fabbrica`                | 🆕 22 dicembre |
+
 ## Navi, gli edifici della cartina (`catalog/navi/citta.ts`)
 
 Phil, 21 dicembre: gli edifici di `docs/mappa/navi/README.md` e i pezzi della collina, fatti in codice. Solo da fuori.

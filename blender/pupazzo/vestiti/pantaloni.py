@@ -68,7 +68,9 @@ def build():
             for i in range(28):
                 a = 2 * math.pi * i / 28
                 d = Vector((math.cos(a), math.sin(a), 0))
-                h = env.toward((cx, cy, zc), d, 0.25)
+                # il raggio parte da questa parte del cavallo: da più in là prenderebbe l'altra gamba, e il risvolto
+                # le legherebbe insieme (una striscia di stoffa tesa fra le caviglie a ogni passo)
+                h = env.toward((cx, cy, zc), d, min(0.25, abs(cx) / -(d.x * s)) if d.x * s < 0 else 0.25)
                 r = (Vector((h[0].x, h[0].y, 0)) - Vector((cx, cy, 0))).length if h else 0.06
                 ring.append(Vector((cx, cy, zc)) + d * (r + 0.003)); nrm.append(d)
             sweep(m, ring, 0.017, 0.004, shade(0.9), seg=8, closed=True, normals=nrm, shape=4.0)

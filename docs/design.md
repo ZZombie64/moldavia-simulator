@@ -960,6 +960,13 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   e la famiglia come quelle del quartiere; la V5, accanto alla chiesa, è la casa con la soffitta. Ogni notte se ne
   aprono **due su cinque** [deciso da Phil, 21 dicembre], oltre alle due del quartiere. Il portinaio ne parla solo se il ponte è pagato
   [proposta]. La festa e la moto col sidecar restano nel quartiere.
+- **L'arredo** [22 dicembre, Phil: «migliorala come ti pare», ramo `navi-piu-bella`; codice in `world/navi/arredo.ts`]:
+  in **piazza** il monumento all'operaio col grappolo alzato, la fontana, il chiosco del vino dentro una botte coi
+  tavolini, rose, siepi, tigli e lampioni a tre globi; all'ingresso la **stele**; a sud del ponte il **lungolago** con la
+  balaustra, le panchine e le canne; sulla **banchina** due gru sui binari, la merce e le reti stese; fra i **blocchi** i
+  giochi (il razzo, la giostra), il campetto, i panni e i vialetti fino ai portoni; attorno alle **case basse** i
+  giardini con la staccionata; davanti a mensa, scuola e milizia le biciclette, e il pullmino del combinat. Le strade
+  hanno mezzeria, strisce e alberi. È tutto fermo: le gru non si muovono e al chiosco non si compra [proposta].
 - **La milizia di Navi:** chi chiama da qui fa arrivare la volante dai posti di blocco a est, su per la collina. Il lago
   la ferma: chi passa il ponte la lascia sulla riva [proposta].
 - **La mappa:** passata la riva del lago, con M si tira fuori il **foglio di Navi**, con le lettere degli edifici.

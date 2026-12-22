@@ -66,9 +66,9 @@ def mul(c, f):
 
 
 # ---------------------------------------------------------------- pesi delle ossa
-def weights(region, p):
+def weights(region, p, side=None):
     x, y, z = p
-    side = 's' if x < 0 else 'd'
+    side = side or ('s' if x < 0 else 'd')
     if region == 'busto':
         # giù dal bacino la stoffa segue le gambe: gonne, falde e cavallo si piegano da soli quando ci si siede
         b = 0.04 * sstep(0.02, -0.08, y)      # dietro un po' prima, o da seduti la gonna penzola sotto la sedia
@@ -86,7 +86,8 @@ def weights(region, p):
         return {'busto': 1 - k, 'testa': k}
     if region == 'braccio':
         k = sstep(EL + 0.05, EL - 0.05, z)
-        s = sstep(SHX - 0.07, SHX - 0.005, abs(x)) if z > SH - 0.09 else 1
+        # verso il busto la spalla resta ferma; sotto l'ascella si passa piano al braccio, se no la manica si tira
+        s = 1 - (1 - sstep(SHX - 0.07, SHX - 0.005, abs(x))) * sstep(SH - 0.2, SH - 0.04, z)
         return {'busto': 1 - s, 'braccio-' + side: s * (1 - k), 'avambraccio-' + side: s * k}
     if region == 'gamba':
         k = sstep(KNEE + 0.05, KNEE - 0.05, z)
@@ -125,10 +126,13 @@ class Body:
                 vol += float(np.dot(a, np.cross(d, e)))
         if vol < 0:
             fs = [tuple(reversed(f)) for f in fs]
+        # di che lato è lo dice il pezzo intero: le cosce larghe passano il centro, e punto per punto un pezzo di
+        # pantalone finiva legato all'altra gamba
+        side = 's' if c[0] < 0 else 'd'
         for i, v in enumerate(vs):
             m[0].append(tuple(v))
             m[2].append(col(i) if callable(col) else col)
-            m[3].append(region(v) if callable(region) else weights(region, v))
+            m[3].append(region(v) if callable(region) else weights(region, v, side))
         m[1].extend(tuple(n + i for i in f) for f in fs)
 
     def rings(self, rs, col, region, slot=None, cap=(True, True), layer='pezzi'):
