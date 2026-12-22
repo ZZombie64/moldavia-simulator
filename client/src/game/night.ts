@@ -751,12 +751,25 @@ export function createNight(d: NightDeps) {
     exclude: () => (arrested ? undefined : player.collider),
     passable: (h) => villaGates.passable(h),
     extraDelay: lv('radio') * 10,
-    gangCar: () => ({
-      pos: car.position,
-      speed: car.speed,
-      body: car.collider.parent()?.handle,
-      occupants: car.seats.filter((x): x is string => !!x),
-    }),
+    rides: () => [
+      {
+        key: 'auto',
+        pos: car.position,
+        speed: car.speed,
+        body: car.collider.parent()?.handle,
+        top: 2.2,
+        occupants: car.seats.filter((x): x is string => !!x),
+      },
+      // il motorino di Fred: lo inseguono come la macchina (Phil, 22 dicembre)
+      {
+        key: 'motorino',
+        pos: d.moped.position,
+        speed: d.moped.speed,
+        body: d.moped.collider.parent()?.handle,
+        top: 1.5,
+        occupants: d.moped.rider ? [d.moped.rider] : [],
+      },
+    ],
     lifted: (id) => lift.isLifted(bodyKey('milite', id)),
     seeThrough: () => grab.colliderHandle,
   });
@@ -1601,6 +1614,10 @@ export function createNight(d: NightDeps) {
           $('closet').classList.remove('on');
           stealth.classList.remove('on');
           if (player.riding) player.setRide(null);
+          // preso in sella: qui non si scende più dopo (il corpo non c'è, e toccarlo ferma tutta la fisica)
+          onMoped = onSidecar = chase = false;
+          moped.showSelf = false;
+          moped.controls = false;
           player.dispose();
           inv.clear();
           grab.clear();
@@ -3052,13 +3069,15 @@ export function createNight(d: NightDeps) {
     arrestEl.classList.toggle('near', bar > 0.7);
   }
   function chaseHud() {
-    const p = player.riding && !arrested ? militia.pursuit() : null;
+    // chi è sul mio mezzo: la volante che insegue la macchina non è affare di Fred sul motorino, e viceversa
+    const aboard = onMoped ? [net.selfId] : car.seats.filter((x): x is string => !!x);
+    const p = player.riding && !arrested ? militia.pursuit(aboard) : null;
     if (p) {
       chased = true;
       chaseOff = performance.now();
       // la barra dell'arresto: vi stanno addosso e andate piano. Piena, siete tutti presi. Sta in basso al centro
-      arrestHud(militia.arrestBar());
-      return `<br><b class="hot">${p === 'chase' ? L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>`;
+      arrestHud(militia.arrestBar(aboard));
+      return `<br><b class="hot">${p === 'chase' ? (onMoped ? L('LA MILIZIA TI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU')) : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>`;
     }
     arrestHud(0);
     if (chased && performance.now() - chaseOff > 600) {
@@ -3128,6 +3147,11 @@ export function createNight(d: NightDeps) {
       return L(
         'W gas · S freno (fermo: indietro) · A/D sterzo · E scendi',
         'W throttle · S brake (stopped: back up) · A/D steer · E get off',
+      );
+    if (onMoped && moped.tuned)
+      return L(
+        'W gas · SHIFT + W impenna (molla prima di ribaltarti, S la rimette giù) · A/D piega · SPAZIO blocca dietro · H clacson · V visuale · E scendi',
+        'W throttle · SHIFT + W wheelie (let go before you flip, S brings it down) · A/D lean · SPACE locks the rear · H horn · V view · E get off',
       );
     if (onMoped)
       return L(

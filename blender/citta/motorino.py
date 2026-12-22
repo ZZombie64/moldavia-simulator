@@ -114,15 +114,18 @@ def motorino():
     gbox(P, 0.3, 0.36, 0.52, 0.74, -0.13, 0.13, PLASTIC, rot=(0, 0, -0.22), **n_)            # il cassettino dietro lo scudo
     tube(P, (0.315, 0.66, 0.0), (0.27, 0.655, 0.0), 0.012, CHROME, 6, **n_)                  # il gancio per la borsa
     # --- motore, marmitta da smanettone, pedivella, cavalletto
-    gbox(P, -0.66, -0.3, 0.19, 0.32, -0.14, -0.06, STEEL, taper=0.15, **n_)
-    tube(P, (-0.6, 0.22, -0.15), (-0.6, 0.22, -0.06), 0.09, STEEL, 12, **n_)
-    tube(P, (-0.36, 0.25, -0.15), (-0.36, 0.25, -0.06), 0.065, STEEL, 10, **n_)
-    line(P, [(-0.45, 0.22, -0.155), (-0.33, 0.13, -0.17), (-0.33, 0.13, -0.24)], 0.011, CHROME, 5, **n_)
-    gbox(P, -0.42, -0.24, 0.24, 0.42, -0.07, 0.09, (0.3, 0.3, 0.3), **n_)
+    # (il motore di serie è un pezzo a parte: col 70cc di Prigozhin il gioco lo nasconde e ci mette motore-70)
+    M = fk.Part(8)
+    gbox(M, -0.66, -0.3, 0.19, 0.32, -0.14, -0.06, STEEL, taper=0.15, **n_)
+    tube(M, (-0.6, 0.22, -0.15), (-0.6, 0.22, -0.06), 0.09, STEEL, 12, **n_)
+    tube(M, (-0.36, 0.25, -0.15), (-0.36, 0.25, -0.06), 0.065, STEEL, 10, **n_)
+    line(M, [(-0.45, 0.22, -0.155), (-0.33, 0.13, -0.17), (-0.33, 0.13, -0.24)], 0.011, CHROME, 5, **n_)
+    gbox(M, -0.42, -0.24, 0.24, 0.42, -0.07, 0.09, (0.3, 0.3, 0.3), **n_)
     for i in range(4):
-        gbox(P, -0.44, -0.22, 0.27 + i * 0.035, 0.28 + i * 0.035, -0.085, 0.105, STEEL, **n_)
+        gbox(M, -0.44, -0.22, 0.27 + i * 0.035, 0.28 + i * 0.035, -0.085, 0.105, STEEL, **n_)
     for a, b, r0, r1, c in (((-0.28, 0.2, 0.1), (-0.42, 0.17, 0.15), 0.022, 0.035, RUST), ((-0.42, 0.17, 0.15), (-0.55, 0.19, 0.16), 0.035, 0.055, RUST), ((-0.55, 0.19, 0.16), (-0.68, 0.23, 0.16), 0.055, 0.035, STEEL), ((-0.66, 0.225, 0.16), (-0.9, 0.31, 0.16), 0.047, 0.047, CHROME), ((-0.9, 0.31, 0.16), (-0.95, 0.327, 0.16), 0.022, 0.022, BLACK)):
-        tube(P, a, b, r0, c, 10, r1=r1, **n_)
+        tube(M, a, b, r0, c, 10, r1=r1, **n_)
+    hang(M, 'motore_serie', r, col, piece('motore', (-0.42, 0.13, 0), r, col))
     line(P, [(-0.2, 0.2, 0.1), (-0.3, 0.05, 0.13), (-0.3, 0.05, -0.13), (-0.2, 0.2, -0.1)], 0.013, STEEL, 5, **n_)
     for s in (-1, 1):                                       # ammortizzatori
         tube(P, (-0.62, 0.24, s * 0.1), (-0.7, 0.53, s * 0.11), 0.012, CHROME, 6, **n_)
@@ -221,7 +224,123 @@ def cinghia():
     P.make('elastico', r, col)
 
 
-ASSETS = {'motorino': motorino, 'cinghia-motorino': cinghia}
+RED = (0.72, 0.1, 0.09)
+RED_D = (0.52, 0.07, 0.07)
+ALU = (0.72, 0.73, 0.74)
+ALU_D = (0.52, 0.53, 0.54)
+COAL = (0.1, 0.1, 0.11)
+WHITE = (0.93, 0.93, 0.92)
+HEAT = (0.66, 0.5, 0.27)
+BURNT = (0.36, 0.36, 0.38)
+WELD = (0.62, 0.62, 0.62)
+CARBON = (0.09, 0.09, 0.1)
+CARBON_L = (0.15, 0.15, 0.17)
+
+
+def motore70():
+    """Il 70cc da corsa che vende Prigozhin (dalla foto di Phil): carter d'alluminio, coperchio della cinghia nero con la
+    scritta, presa d'aria e convogliatore rossi, testa rossa alettata, filtro rosso; e la sua marmitta a espansione. La marca è inventata.
+    Lo zero è (-0.42, 0.13) del motorino (MOPED.engine): qui sotto si scrive nelle coordinate del motorino."""
+    r, col, P, _ = start('motore-70', 9220)
+    ox, oy = 0.42, -0.13
+    at = lambda p: (p[0] + ox, p[1] + oy, p[2])
+    T = lambda a, b, r0, c, seg=10, r1=None: tube(P, at(a), at(b), r0, c, seg, r1=r1, **n_)
+    Ln = lambda pts, r0, c, seg=6: line(P, [at(p) for p in pts], r0, c, seg, **n_)
+    Bx = lambda x0, x1, y0, y1, z0, z1, c, **kw: gbox(P, x0 + ox, x1 + ox, y0 + oy, y1 + oy, z0, z1, c, **{**n_, **kw})
+
+    # --- il coperchio della cinghia: due pulegge e il contorno teso attorno
+    ca, ra, cb, rb = (-0.285, 0.245), 0.088, (-0.6, 0.215), 0.1
+    def outline(k, n=9):
+        th = math.atan2(cb[1] - ca[1], cb[0] - ca[0])
+        o = math.acos((ra - rb) / math.hypot(cb[0] - ca[0], cb[1] - ca[1]))
+        pts = [(cb[0] + (rb - k) * math.cos(th - o + 2 * o * i / n), cb[1] + (rb - k) * math.sin(th - o + 2 * o * i / n)) for i in range(n + 1)]
+        return pts + [(ca[0] + (ra - k) * math.cos(th + o + (TAU - 2 * o) * i / n), ca[1] + (ra - k) * math.sin(th + o + (TAU - 2 * o) * i / n)) for i in range(n + 1)]
+    skin = lambda secs, c: loft(P, [[at((x, y, z)) for x, y in outline(k)] for k, z in secs], c)
+    skin([(0.004, -0.066), (0.0, -0.075), (0.0, -0.108), (0.004, -0.112)], ALU)
+    skin([(-0.004, -0.11), (-0.006, -0.118), (-0.004, -0.158), (0.012, -0.17), (0.03, -0.174)], COAL)
+    for x, y in outline(-0.002, 5):                          # le viti sul bordo
+        T((x, y, -0.13), (x, y, -0.166), 0.011, COAL, 8)
+        T((x, y, -0.166), (x, y, -0.172), 0.007, ALU, 6)
+    T((*cb, -0.17), (*cb, -0.184), 0.05, COAL, 18)          # il fondello della frizione, con le nervature
+    T((*cb, -0.184), (*cb, -0.19), 0.02, ALU_D, 10)
+    for i in range(6):
+        a = TAU * i / 6
+        T((cb[0] + 0.024 * math.cos(a), cb[1] + 0.024 * math.sin(a), -0.185), (cb[0] + 0.045 * math.cos(a), cb[1] + 0.045 * math.sin(a), -0.185), 0.004, ALU_D, 4)
+    Ln([(-0.64, 0.19, -0.18), (-0.645, 0.19, -0.205), (-0.52, 0.135, -0.21)], 0.009, ALU_D)          # la leva d'avviamento
+    T((-0.52, 0.135, -0.2), (-0.52, 0.135, -0.262), 0.014, BLACK, 8)
+    S.text('scritta', 'GALOSSI', 0.05, r, col, WHITE, S.Matrix.Translation((-0.44 + ox, 0.215 + oy, -0.178)) @ S.Matrix.Rotation(math.pi, 4, 'Y') @ S.Matrix.Rotation(-0.06, 4, 'Z'))
+    # --- la presa d'aria rossa davanti
+    loft(P, [[at((x, y + v, z + w)) for v, w in ((-h, -d), (h, -d), (h, d), (-h, d))] for x, y, z, h, d in ((-0.33, 0.25, -0.186, 0.045, 0.016), (-0.29, 0.255, -0.19, 0.062, 0.022), (-0.22, 0.262, -0.186, 0.066, 0.028), (-0.16, 0.275, -0.178, 0.055, 0.034))], RED)
+    Bx(-0.166, -0.154, 0.235, 0.315, -0.203, -0.153, BLACK)
+    S.text('scritta', 'GALOSSI', 0.026, r, col, WHITE, S.Matrix.Translation((-0.245 + ox, 0.252 + oy, -0.2175)) @ S.Matrix.Rotation(math.pi, 4, 'Y'))
+    # --- il carter d'alluminio e le orecchie con le boccole
+    up = [(-0.38, 0.17, 0.3), (-0.35, 0.15, 0.335), (-0.27, 0.15, 0.345), (-0.235, 0.19, 0.32)]
+    loft(P, [oval(lambda u, v, x=x, m=(y0 + y1) / 2: at((x, m + v, u - 0.01)), 0.075, (y1 - y0) / 2, k=0.5) for x, y0, y1 in up], ALU)
+    for i in range(4):
+        Bx(-0.372 + i * 0.034, -0.364 + i * 0.034, 0.16, 0.342, -0.07, 0.072, ALU_D)
+    for x, z in ((-0.36, -0.055), (-0.25, 0.045)):
+        Bx(x - 0.02, x + 0.02, 0.31, 0.38, z - 0.014, z + 0.014, ALU, taper=0.15)
+        T((x, 0.39, z - 0.02), (x, 0.39, z + 0.02), 0.028, ALU, 12)
+        T((x, 0.39, z - 0.025), (x, 0.39, z + 0.025), 0.013, BLACK, 8)
+    # --- cilindro in avanti e testa rossa alettata, col raccordo dell'acqua e la candela
+    ax = lambda t, dy=0.0, dz=0.0: (-0.25 + t, 0.25 + t * 0.1 + dy, 0.02 + dz)
+    T(ax(0), ax(0.07), 0.066, ALU, 18)
+    for t in (0.012, 0.032, 0.052):
+        T(ax(t), ax(t + 0.008), 0.074, ALU_D, 18)
+    T(ax(0.07), ax(0.082), 0.08, RED_D, 18)
+    T(ax(0.082), ax(0.09), 0.078, ALU, 18)
+    T(ax(0.09), ax(0.102), 0.076, RED, 18)
+    for i in range(-3, 4):
+        w = math.sqrt(max(0, 0.07 ** 2 - (i * 0.02) ** 2))
+        if abs(i) < 1:
+            continue
+        T(ax(0.108, i * 0.02, -w), ax(0.108, i * 0.02, w), 0.0065, RED, 5)
+    for i in range(6):
+        a = TAU * (i + 0.5) / 6
+        T(ax(0.1, 0.064 * math.sin(a), 0.064 * math.cos(a)), ax(0.112, 0.064 * math.sin(a), 0.064 * math.cos(a)), 0.007, ALU, 6)
+    T(ax(0.1), ax(0.116), 0.022, ALU, 12)
+    T(ax(0.116), ax(0.14), 0.011, WHITE, 8)                  # la candela
+    T(ax(0.14), ax(0.155), 0.014, BLACK, 8)
+    Ln([ax(0.095, 0.03, 0.045), ax(0.12, 0.045, 0.06), ax(0.13, 0.055, 0.085)], 0.012, ALU, 8)
+    # --- carburatore e filtro rosso a cono, che spunta sotto il fianco
+    T((-0.33, 0.33, -0.04), (-0.385, 0.385, -0.1), 0.02, BLACK, 10)
+    Bx(-0.425, -0.37, 0.355, 0.42, -0.135, -0.085, ALU, rot=(0.3, 0, 0.2))
+    T((-0.398, 0.415, -0.11), (-0.398, 0.445, -0.112), 0.017, ALU_D, 10)
+    T((-0.41, 0.39, -0.13), (-0.425, 0.396, -0.16), 0.024, CHROME, 12)
+    T((-0.425, 0.396, -0.158), (-0.45, 0.406, -0.215), 0.046, RED, 16, 0.036)
+    T((-0.45, 0.406, -0.215), (-0.456, 0.4085, -0.229), 0.039, CHROME, 16, 0.03)
+    Ln([(-0.4, 0.44, -0.11), (-0.36, 0.45, -0.13), (-0.28, 0.38, -0.12), (-0.26, 0.33, -0.1)], 0.005, BLACK, 5)
+    # --- il convogliatore rosso, che segue la ruota come un mezzo parafango
+    arc = [math.radians(a) for a in range(62, 150, 11)]
+    loft(P, [[at((-X + q * math.cos(a), R + q * math.sin(a), z)) for q, z in ((0.225, -0.105), (0.25, -0.1), (0.262, -0.03), (0.25, 0.066), (0.225, 0.07), (0.238, -0.03))] for a in arc], RED)
+    loft(P, [[at((-0.52 + x, 0.3 + y, z)) for x, y in ((-0.11, 0.0), (0.1, 0.0), (0.07, 0.13), (-0.05, 0.15))] for z in (-0.112, -0.098)], RED)
+    # --- la marmitta (dalla seconda foto di Phil): espansione a coni saldati a mano, grigi e dorati dal calore, che gira
+    # indietro a U e porta il silenziatore di carbonio appoggiato sopra, con l'uscita cromata in avanti
+    pipe = [(-0.205, 0.2, 0.03, 0.026), (-0.18, 0.165, 0.045, 0.025), (-0.185, 0.13, 0.08, 0.026), (-0.23, 0.112, 0.12, 0.029), (-0.29, 0.115, 0.148, 0.034), (-0.345, 0.128, 0.162, 0.041), (-0.4, 0.143, 0.17, 0.049), (-0.455, 0.158, 0.174, 0.057), (-0.51, 0.172, 0.176, 0.063), (-0.565, 0.185, 0.176, 0.064), (-0.62, 0.197, 0.176, 0.057), (-0.675, 0.208, 0.176, 0.048), (-0.79, 0.23, 0.176, 0.022), (-0.84, 0.239, 0.176, 0.014)]
+    for i, (p, q) in enumerate(zip(pipe, pipe[1:])):
+        T(p[:3], q[:3], p[3], HEAT if i in (2, 4, 6, 8, 10) else BURNT if i < 11 else (0.6, 0.57, 0.5), 14, q[3])
+        if 0 < i < 12:                                       # il cordone di saldatura
+            k = [(q[j] - p[j]) * 0.12 for j in range(3)]
+            T([p[j] - k[j] * 0.5 for j in range(3)], [p[j] + k[j] * 0.5 for j in range(3)], p[3] + 0.003, WELD, 14)
+    T((-0.21, 0.207, 0.028), (-0.203, 0.196, 0.032), 0.036, ALU, 12)
+    u = [(-0.84 - 0.066 * math.sin(math.pi * i / 7), 0.305 - 0.066 * math.cos(math.pi * i / 7), 0.176 + 0.012 * i / 7) for i in range(8)]
+    Ln(u + [(-0.815, 0.371, 0.188)], 0.0145, (0.62, 0.58, 0.52), 10)
+    T((-0.825, 0.371, 0.188), (-0.805, 0.372, 0.188), 0.041, ALU, 16, 0.045)
+    T((-0.805, 0.372, 0.188), (-0.57, 0.384, 0.188), 0.043, CARBON, 16)
+    for i in range(9):                                       # la trama del carbonio
+        q = -0.79 + i * 0.026
+        T((q, 0.3728 + (q + 0.79) * 0.051, 0.188), (q + 0.008, 0.3732 + (q + 0.79) * 0.051, 0.188), 0.0436, CARBON_L, 16)
+    T((-0.57, 0.384, 0.188), (-0.55, 0.385, 0.188), 0.045, ALU, 16, 0.04)
+    Ln([(-0.555, 0.385, 0.188), (-0.52, 0.387, 0.19), (-0.49, 0.375, 0.2), (-0.475, 0.355, 0.215)], 0.016, CHROME, 10)
+    Bx(-0.6, -0.585, 0.24, 0.35, 0.176, 0.2, BLACK)          # la fascetta che lo regge, e la piastra d'attacco
+    Bx(-0.545, -0.47, 0.4, 0.408, 0.13, 0.2, CHROME, rot=(0, 0, 0.35))
+    S.text('scritta', 'GALOSSI R/T', 0.034, r, col, WHITE, S.Matrix.Translation((-0.69 + ox, 0.366 + oy, 0.2335)) @ S.Matrix.Rotation(0.05, 4, 'Z'))
+    for i in range(6):                                       # la molla che la tiene
+        T((-0.175 - i * 0.005, 0.19 - i * 0.012, 0.075), (-0.177 - i * 0.005, 0.185 - i * 0.012, 0.075), 0.009, CHROME, 6)
+    P.make('motore', r, col)
+
+
+ASSETS = {'motorino': motorino, 'motore-70': motore70, 'cinghia-motorino': cinghia}
 
 
 def run(base, only=None):

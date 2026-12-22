@@ -114,6 +114,10 @@ export interface VillaInfo {
   hatch: THREE.Vector3;
   hatchUp: THREE.Vector3;
   hatchDown: THREE.Vector3;
+  /** gli altri punti della cantina, in fila dalla botola: per la milizia che ci scende (world/nav.ts) */
+  cellarWalk: THREE.Vector3[];
+  /** il varco fra le cassette e la scala a pioli, prima della finestrella */
+  cellarLane: THREE.Vector3;
   /** il televisore del nonno, e il cane alla catena con la sua cuccia */
   tv: THREE.Vector3;
   dog: THREE.Vector3;
@@ -794,6 +798,22 @@ export function buildVilla(
     hatch: W(-1.8, F, -2.2),
     hatchUp: W(-1.0, F, -1.6),
     hatchDown: W(-1.8, VILLA.cellar, -1.3),
+    cellarLane: W(-1.8, VILLA.cellar, -2.85),
+    cellarWalk: (cellar === 'volta'
+      ? [
+          [-2.0, 1.0],
+          [-2.0, 2.8],
+        ]
+      : cellar === 'distilleria'
+        ? [
+            [-0.7, -1.45],
+            [-0.6, -1.9],
+            [-0.6, -2.45],
+            [0.9, -2.6],
+            [2.0, -2.4],
+          ]
+        : []
+    ).map(([x, z]) => W(x!, VILLA.cellar, z!)),
     tv: W(0.95, F + 0.8, rz(0.95, -3.0)),
     dog: W(-4.6, g(-4.6, 3.6), 3.6),
     dogYaw: turn + Math.PI / 2,

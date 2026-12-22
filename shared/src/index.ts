@@ -669,6 +669,8 @@ export interface NpcState {
   lost?: true;
   /** la barra dell'arresto in macchina (0..1), su chi guida la volante: la decide il capo */
   bar?: number;
+  /** chi sta inseguendo (id del giocatore): così ognuno sa se ce l'hanno con lui */
+  prey?: string;
 }
 
 export type ClientMessage =

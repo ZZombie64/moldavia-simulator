@@ -443,7 +443,7 @@ export const sfx = {
  * sotto-armonico e un'armonica, e un soffio di rumore che pulsa a tempo con gli scoppi; poi la distorsione, un filtro
  * passa-basso e una risonanza. Bucata: ruvida, sfiata e perde colpi. Di serie: cupa e ovattata. Sportiva: metallica e
  * aperta, scoppietta quando si molla il gas. Doppia: due tubi un filo stonati che battono fra loro, bassa e piena,
- * borbotta in rilascio. Il motorino di Fred: un due tempi che ronza. Il motore cambia la nota: rifatto più pulito,
+ * borbotta in rilascio. Il motorino di Fred: un due tempi sportivo, e più grosso col 70cc. Il motore cambia la nota: rifatto più pulito,
  * elaborato col minimo che zoppica, grosso più basso.
  */
 interface Voice {
@@ -557,25 +557,48 @@ const EXHAUSTS: Record<string, Voice> = {
     wobble: 1.2,
     pops: 'burble',
   },
+  // più sportivo dal 22 dicembre (Phil): prima ronzava come una zanzara. Ora ha corpo (il sotto-armonico), il soffio va
+  // a colpi secchi e la risonanza è quella di una marmitta a espansione; schiocca quando si molla il gas
   motorino: {
-    saw: 0.75,
-    sub: 0,
-    harm: 0.9,
-    hiss: 0.45,
-    pulse: 0.6,
-    hissHz: 3200,
-    drive: 4,
-    lp: 1600,
-    lpRpm: 4200,
-    peak: 2600,
-    peakQ: 3,
-    peakDb: 7,
+    saw: 0.8,
+    sub: 0.4,
+    harm: 0.55,
+    hiss: 0.3,
+    pulse: 0.9,
+    hissHz: 2300,
+    drive: 2.8,
+    lp: 1000,
+    lpRpm: 3400,
+    peak: 1500,
+    peakQ: 3.2,
+    peakDb: 8,
     twin: 0,
-    pitch: 2.7,
-    vol: 0.9,
-    misfire: 0.04,
-    wobble: 3,
-    pops: 'pop',
+    pitch: 2.05,
+    vol: 0.95,
+    misfire: 0.02,
+    wobble: 1.2,
+    pops: 'crackle',
+  },
+  // il 70cc da corsa: più basso e grosso, aperto agli alti, il minimo che zoppica (createEngine lo prende da ENGINES.corsa)
+  motorino70: {
+    saw: 0.85,
+    sub: 0.6,
+    harm: 0.65,
+    hiss: 0.36,
+    pulse: 1,
+    hissHz: 1900,
+    drive: 3.4,
+    lp: 850,
+    lpRpm: 4600,
+    peak: 1180,
+    peakQ: 3.6,
+    peakDb: 10,
+    twin: 0.006,
+    pitch: 1.85,
+    vol: 1.15,
+    misfire: 0.01,
+    wobble: 1,
+    pops: 'crackle',
   },
 };
 
@@ -584,6 +607,7 @@ const ENGINES: Record<string, Partial<Voice> & { lope?: number }> = {
   serie: {},
   rifatto: { wobble: 0.5, misfire: 0 },
   elaborato: { pitch: 1.06, harm: 0.2, lope: 1 },
+  corsa: { lope: 1.4 },
   grosso: { pitch: 0.84, sub: 0.4, vol: 0.15, lope: 0.5 },
 };
 

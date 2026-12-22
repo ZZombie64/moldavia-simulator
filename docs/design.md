@@ -113,6 +113,15 @@ samovar, server; il motocoltivatore no, è più grosso dello scooter [proposta].
 solo alla volta; per riprenderlo si guarda l'oggetto e si preme E. Pesa: si parte più piano, si impenna prima e in curva
 si va più larghi. Se Fred cade gli elastici saltano e la roba resta sull'asfalto. Riportato al garage col carico (dentro
 o al suo posto lì davanti), all'alba si vende come quello che sta nel baule [proposta].
+**Il 70cc di Prigozhin** [deciso da Phil, 22 dicembre; numeri: proposta]: Fred compra (600 lei) un motore da corsa con la
+sua marmitta a espansione, che si vedono montati sul motorino; il pezzo è in mostra su una cassa accanto a Prigozhin.
+Va un po' più forte (0–50 in 3 s, in cima ~106 km/h) e **impenna davvero**: SHIFT tenuto col gas aperto (RB sul
+controller) tira su il davanti, mollando ricade piano, S lo rimette giù subito; se si tira troppo ci si ribalta e Fred
+va per terra. La marca sul motore («Galossi») è inventata: il gioco è pubblico. Il suono del motorino è più sportivo
+per tutti e due i motori, più grosso col 70cc.
+**La milizia insegue anche il motorino** [deciso da Phil, 22 dicembre], come la macchina: sirena, barra dell'arresto se
+va piano con la volante addosso, e a piedi lo tirano giù dalla sella se è quasi fermo. In sella Fred non passa per un
+passante [proposta]: a piedi sì, come sempre.
 [aperto]: come lo ottiene (per ora c'è da subito), se un giorno porta un compagno.
 
 ### Base [deciso]
@@ -1247,13 +1256,19 @@ Nessuna azione è esclusiva di un ruolo, tranne guidare il motorino di Fred (ved
 **Potenziamenti da Prigozhin** [deciso da Phil, 16 dicembre; numeri: proposta]. Le abilità di base di Forte e
 Scassinatore sono peggiori di prima, e Prigozhin, nel garage aperto del palazzo 12, vende di giorno due livelli di
 potenziamento per ruolo: il secondo si compra solo dopo il primo. Si pagano con la cassa della banda, li compra solo chi
-fa quel ruolo, e restano. Autista e Fred non ne hanno.
+fa quel ruolo, e restano. Fred ha il motore 70cc per il motorino (vedi «Il motorino di Fred»); l'Autista non ne ha.
 
 | Ruolo        | Di base                                                                           | 1° livello                                                        | 2° livello                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Forte        | dopo un lancio riprende fiato in 40 s (prima 20)                                  | **Steroidi** (300 lei): 30 s                                      | **Steroidi da cavallo** (700 lei): 15 s                                                                        |
 | Scassinatore | serrature ×0,65 (prima ×0,45), cassetti 1,1 s, trappole ×0,85, porta più rumorosa | **Attrezzi da scasso dell'esercito** (300 lei): i numeri di prima | **Grimaldelli dei servizi segreti** (700 lei): serrature ×0,3, cassetti 0,6 s, trappole ×0,5, porta quasi muta |
 | Armato       | i colpi si ricaricano da soli ogni notte, come sempre                             | **Grilletto limato** (300 lei): spara e ricarica in metà tempo    | **Silenziatore fatto in casa** (500 lei): tutte le armi -20% di rumore                                         |
+
+**La milizia e le scale** [deciso da Phil, 22 dicembre]: gli agenti salgono e scendono per tutti i tipi di scala dei
+palazzi, per le case e per le villette, soffitta e cantina comprese (dalla botola). Se scappi per le scale correndo ti
+sentono dai passi, entro due piani, e ti stanno dietro anche senza vederti; piano o accovacciato no [proposta]. Quando
+cercano dentro un palazzo guardano anche il piano sopra e quello sotto. Restano le regole di prima: la barricata della
+scala crollata li ferma finché è in piedi, e le porte chiuse sono chiuse anche per loro.
 
 ### Inventario fisico [deciso da Phil: niente caselle precise, la roba ha la fisica]
 

@@ -2071,7 +2071,7 @@ export class Room {
       pos: m.pos,
       yaw: m.yaw,
       lean: clamp(m.lean, 1.2),
-      pitch: clamp(m.pitch, 1),
+      pitch: clamp(m.pitch, 1.4),
       speed: clamp(m.speed, 60),
       throttle: clamp(m.throttle, 1),
       steer: clamp(m.steer, 1),
