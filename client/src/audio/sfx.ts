@@ -276,8 +276,9 @@ const later = (s: number): Play => ({ at: (ctx?.currentTime ?? 0) + s });
  */
 export const sfx = {
   step(indoor: boolean, pos?: P3, run = false) {
+    // i propri sono piano; quelli degli altri di più: servono a capire dove sono, anche attraverso i muri
     at(indoor ? 'passo-dentro' : 'passo-fuori', pos, run ? 24 : 18, {
-      gain: (run ? 1.5 : 1) * (0.8 + Math.random() * 0.35),
+      gain: (pos ? 1.8 : 1) * (run ? 1.4 : 1) * (0.8 + Math.random() * 0.35),
       rate: (run ? 1.08 : 1) * (0.95 + Math.random() * 0.1),
     });
   },
@@ -944,9 +945,9 @@ export function createTyres() {
   };
 }
 
-/** i letti d'ambiente: volume a pieno */
+/** i letti d'ambiente: volume a pieno. Bassi: si devono notare solo quando tutto il resto tace */
 const BEDS = { notte: nightUrl, giorno: dayUrl, lago: lakeUrl };
-const BED_LEVEL = { notte: 0.09, giorno: 0.09, lago: 0.14 };
+const BED_LEVEL = { notte: 0.03, giorno: 0.032, lago: 0.06 };
 /** quanto sono lunghi i giri (suoni/effetti.py); il file ha un decimo in più davanti e dietro */
 const BED_SECS = { notte: 24, giorno: 24, lago: 16 };
 let beds: { gain: Record<keyof typeof BEDS, GainNode>; wall: BiquadFilterNode } | null = null;

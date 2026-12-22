@@ -9,8 +9,8 @@ R = np.random.default_rng(1996)
 
 
 def seed(n):
-    global R
-    R = np.random.default_rng(n)
+    # si riavvia lo stesso generatore: effetti.py ne tiene una copia (import *), uno nuovo non lo vedrebbe
+    R.bit_generator.state = np.random.default_rng(n).bit_generator.state
 
 
 def u(a, b):

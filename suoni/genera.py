@@ -17,6 +17,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', '
 GAP = 0.05
 #: gli anelli: si scrivono con un pezzo in più prima e dopo, così il giro non sente la compressione del file
 LOOPS = {'argano', 'fusa'}
+#: questi restano cupi: niente presenza aggiunta
+DARK = {'passo-dentro', 'passo-fuori'}
 #: la stanza in cui è registrato: durata, coda, quanto è buia
 ROOMS = {'stanza': (.35, .08, 5000), 'scale': (1.3, .38, 3200), 'cortile': (.9, .2, 2800)}
 
@@ -57,7 +59,9 @@ def make(job):
         pad = n_(.1)
         x = norm(x, .8)
         return np.concatenate([x[-pad:], x, x[:pad]]), pad, len(x), vol / loud(x)
-    x = presence(hp(x, 35))
+    x = hp(x, 35)
+    if name not in DARK:
+        x = presence(x)
     if room:
         r = ROOMS[room[0]]
         x = space(x, r[0], r[1], room[1], r[2])

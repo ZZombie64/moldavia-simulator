@@ -37,21 +37,27 @@ def metal(f, tau, n=9, sec=0.6, tilt=.5):
     return modal(sec, plate(f, n, tau, tilt, .8)) / 2.5
 
 
-# ---- passi
-@suono('passo-dentro', 7, .05, ('stanza', .16))
-def _():
-    s, f = .3, u(150, 215)
-    g = u(.045, .07)
-    return mix(s, (0, thump(u(85, 110), .16, .03), .75), (0, knock(f, .16, .35), .5), (0, lp(click(.004, 700), 3800), .5),
-               (g, knock(f * 1.35, .12, .25), .28), (g, rub(.12, 500, 3200, (0, 0), (.015, .8), (.12, 0)), .5))
+# ---- passi: suola di gomma, piano. Tacco e poi punta, due appoggi morbidi: niente schiocchi né acuti (Phil, 22
+# dicembre: quelli di prima erano secchi e troppo forti)
+def sole(f, sec, soft):
+    """un appoggio: la massa che affonda piano e l'aria schiacciata sotto la suola"""
+    return .55 * thump(f, sec, .024, .7) * np.minimum(1, T(sec) / .006) + 1.5 * lp(pink(sec) * dec(sec, .022, .007), soft)
 
 
-@suono('passo-fuori', 7, .042)
+@suono('passo-dentro', 8, .017, ('stanza', .07))
 def _():
-    s = .34
-    g = grains(.2, 210, u(2300, 3300), 1.6, .0022, [1, .7, .5, .8, .3, .05])
-    return mix(s, (0, thump(u(75, 95), .15, .026), .6), (0, lp(white(.05) * dec(.05, .012), 1500), .7), (0.008, g, .55),
-               (.07, rub(.16, 700, 4200, (0, 0), (.04, .6), (.16, 0)), .35))
+    g = u(.07, .1)
+    y = mix(.3, (0, sole(u(88, 112), .16, 620), 1), (g, sole(u(105, 135), .12, 900), .5),
+            (g * .6, rub(.12, 250, 1100, (0, 0), (.04, 1), (.12, 0)), .75))
+    return lp(y, 1500)
+
+
+@suono('passo-fuori', 8, .014)
+def _():
+    g = u(.07, .1)
+    grass = rub(.17, 500, 2200, (0, 0), (.05, 1), (.17, 0))
+    y = mix(.32, (0, sole(u(70, 90), .16, 480), 1), (g, sole(u(85, 105), .12, 700), .45), (.02, grass, .85))
+    return lp(y, 2400)
 
 
 @suono('atterra', 3, .11, ('stanza', .1))
@@ -793,10 +799,10 @@ def letto_notte(sec=24):
     t = np.arange(n) / SR
     out = np.zeros((n, 2))
     for ch in range(2):
-        out[:, ch] += .05 * norm(ring_filter(R.standard_normal(n), lambda f: band(f, 40, 160)), 1)
+        out[:, ch] += .02 * norm(ring_filter(R.standard_normal(n), lambda f: band(f, 40, 160)), 1)
         w = ring_filter(R.standard_normal(n), lambda f: band(f, 350, 2600, 1))
         g = .5 + .3 * np.sin(TAU * 2 * t / sec + ch) + .2 * np.sin(TAU * 5 * t / sec + 2 * ch)
-        out[:, ch] += .035 * norm(w, 1) * g
+        out[:, ch] += .013 * norm(w, 1) * g
     for c in range(9):
         f, dist, pan = u(3900, 5100), u(.12, 1) ** 1.6, u(.05, .95)
         per = sec / round(sec / u(.42, .95))
@@ -826,8 +832,8 @@ def letto_giorno(sec=24):
     out = np.zeros((n, 2))
     for ch in range(2):
         tr = ring_filter(R.standard_normal(n), lambda f: band(f, 60, 420, 1))
-        out[:, ch] += .09 * norm(tr, 1) * (.65 + .35 * np.sin(TAU * 3 * t / sec + ch * .8))
-        out[:, ch] += .022 * norm(ring_filter(R.standard_normal(n), lambda f: band(f, 500, 3600, 1)), 1) * (.6 + .4 * np.sin(TAU * 2 * t / sec + ch))
+        out[:, ch] += .04 * norm(tr, 1) * (.65 + .35 * np.sin(TAU * 3 * t / sec + ch * .8))
+        out[:, ch] += .01 * norm(ring_filter(R.standard_normal(n), lambda f: band(f, 500, 3600, 1)), 1) * (.6 + .4 * np.sin(TAU * 2 * t / sec + ch))
     def put(x, at, pan, g):
         i = int((at % sec) * SR)
         out[:, 0] += ring_place(n, x, i) * np.cos(pan * np.pi / 2) * g
