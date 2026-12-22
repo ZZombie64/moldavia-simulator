@@ -3812,7 +3812,7 @@ export function createNight(d: NightDeps) {
       const f = player.feet;
       walked += Math.hypot(f.x - lastFeet.x, f.z - lastFeet.z);
       lastFeet.copy(f);
-      if (walked > 0.75) {
+      if (walked > (player.running ? 1.75 : 1.2)) {
         walked = 0;
         if (!player.riding && !player.crouching)
           sfx.step(city.inBuilding(f.x, f.z), undefined, player.running);
