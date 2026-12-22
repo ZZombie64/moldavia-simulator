@@ -142,7 +142,22 @@ export const NAVI = defineAssets([
     cat: 'strada',
     variants: ['giu', 'su', 'fermo'],
     build(k) {
-      if (k.variant !== 'fermo') return k.model('ponte-levatoio');
+      if (k.variant !== 'fermo') {
+        k.model('ponte-levatoio');
+        // le toppe e la riga di mezzo della campata: qui e non nel modello, perché vogliono lo strato che sta sempre
+        // davanti (a un centimetro dall'asfalto sfarfallavano). Girano con la campata
+        const lay = { layer: 'decal', tag: 'ponte' } as const;
+        if (k.variant === 'giu') {
+          for (let i = 0; i < 8; i++) {
+            const [x, z] = [1 + k.rnd() * 15, -2.9 + k.rnd() * 5.2];
+            const [l, w] = [0.6 + k.rnd() * 0.9, 0.4 + k.rnd() * 0.6];
+            k.block(x, x + l, 0.03, 0.04, z, z + w, [0.2, 0.2, 0.21], lay);
+          }
+          for (let x = 0.5; x < 17.5; x += 1.5)
+            k.block(x, x + 0.8, 0.04, 0.05, -0.06, 0.06, [0.8, 0.78, 0.7], lay);
+        }
+        return;
+      }
       k.model('ponte-levatoio', 'giu');
       const still = k.parts.filter((p) => p.tag !== 'ponte' && !(p.solid && p.pos[0] > 0));
       k.parts.splice(0, k.parts.length, ...still);

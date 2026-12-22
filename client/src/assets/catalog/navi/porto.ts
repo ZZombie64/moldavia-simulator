@@ -45,17 +45,19 @@ export const PORTO = defineAssets([
     build(k) {
       const L = SPAN,
         W = SPAN_HALF;
-      k.block(0, L, -0.7, 0, -W, W, CONC);
-      k.block(0, L, -0.01, 0.01, -LANE_HALF, LANE_HALF, ASPHALT);
-      // la riga di mezzo a tratti
-      for (let x = 0.6; x < L - 0.8; x += 2) k.block(x, x + 1, 0.01, 0.02, -0.06, 0.06, WHITE);
+      // l'asfalto sta fra i cordoli, non sopra il cemento: a un centimetro uno dall'altro sfarfallavano
+      k.block(0, L, -0.7, -0.1, -W, W, CONC);
+      k.block(0, L, -0.1, 0.01, -LANE_HALF, LANE_HALF, ASPHALT);
+      // la riga di mezzo a tratti, sullo strato che sta sempre davanti
+      for (let x = 0.6; x < L - 0.8; x += 2)
+        k.block(x, x + 1, 0.01, 0.02, -0.06, 0.06, WHITE, { layer: 'decal' });
       // sotto, le travi
       for (const s of [-1, 1])
         for (const f of [0.25, 0.7])
           k.block(0, L, -1.4, -0.7, s * W * f - 0.4, s * W * f + 0.4, CONC_D);
       for (const s of [-1, 1]) {
         // il marciapiede col cordolo, fino alla ringhiera
-        k.block(0, L, 0, CURB, s * LANE_HALF, s * W, CONC);
+        k.block(0, L, -0.1, CURB, s * LANE_HALF, s * W, CONC);
         // la ringhiera: corrimano, ritti ogni metro e mezzo
         const zr = s * (W - 0.08);
         k.block(0, L, CURB + 0.95, CURB + 1.02, zr - 0.05, zr + 0.05, RUST);
