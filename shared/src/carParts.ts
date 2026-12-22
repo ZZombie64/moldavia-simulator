@@ -16,6 +16,7 @@ export type PartSlot =
   | 'spoiler'
   | 'minigonne'
   | 'paraurti'
+  | 'paraurti-dietro'
   | 'presa';
 
 export const PART_SLOTS: readonly PartSlot[] = [
@@ -26,6 +27,7 @@ export const PART_SLOTS: readonly PartSlot[] = [
   'spoiler',
   'minigonne',
   'paraurti',
+  'paraurti-dietro',
   'presa',
 ];
 /** quelli che hanno un pezzo di serie e tre livelli; gli altri sono pezzi della scocca, da soli */
@@ -322,12 +324,31 @@ export const CAR_PARTS: CarPart[] = [
       slot: 'paraurti',
       level: 1,
       name: 'Paraurti sportivo',
-      desc: 'Davanti, con lo spoiler sotto',
+      desc: 'Davanti, al posto della barra cromata: presa d’aria, fendinebbia e labbro sotto',
       price: 350,
       look: 'paraurti',
       effect: { drag: 0.98 },
     },
-    { name: 'Sports bumper', desc: 'At the front, with a lip underneath' },
+    {
+      name: 'Sports bumper',
+      desc: 'At the front, instead of the chrome bar: air intake, fog lamps and a lip',
+    },
+  ),
+  part(
+    {
+      id: 'paraurti-dietro',
+      slot: 'paraurti-dietro',
+      level: 1,
+      name: 'Paraurti sportivo dietro',
+      desc: 'Al posto della barra cromata: estrattore nero, e il buco per la marmitta. Tiene un filo giù il dietro',
+      price: 350,
+      look: 'paraurti-dietro',
+      effect: { downforce: 0.4 },
+    },
+    {
+      name: 'Rear sports bumper',
+      desc: 'Instead of the chrome bar: black diffuser, with a gap for the exhaust. Holds the rear down a touch',
+    },
   ),
   part(
     {
@@ -420,7 +441,10 @@ export function carStats(parts: CarParts): CarStats {
   }
   // al massimo 3 cm più bassa; con minigonne o paraurti sportivo (stanno a 18 cm da terra) solo 1, così non scendono
   // mai sotto i 17 cm e non grattano sui marciapiedi
-  s.lower = Math.min(s.looks.minigonne || s.looks.paraurti ? 0.01 : 0.03, s.lower);
+  s.lower = Math.min(
+    s.looks.minigonne || s.looks.paraurti || s.looks['paraurti-dietro'] ? 0.01 : 0.03,
+    s.lower,
+  );
   return s;
 }
 

@@ -3150,8 +3150,8 @@ export function createNight(d: NightDeps) {
       );
     if (onMoped && moped.tuned)
       return L(
-        'W gas · SHIFT + W impenna (molla prima di ribaltarti, S la rimette giù) · A/D piega · SPAZIO blocca dietro · H clacson · V visuale · E scendi',
-        'W throttle · SHIFT + W wheelie (let go before you flip, S brings it down) · A/D lean · SPACE locks the rear · H horn · V view · E get off',
+        'W gas · SHIFT + W impenna · SHIFT + S stoppino (molla prima di ribaltarti) · A/D piega · SPAZIO blocca dietro · H clacson · V visuale · E scendi',
+        'W throttle · SHIFT + W wheelie · SHIFT + S stoppie (let go before you flip) · A/D lean · SPACE locks the rear · H horn · V view · E get off',
       );
     if (onMoped)
       return L(

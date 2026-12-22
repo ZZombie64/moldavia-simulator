@@ -232,8 +232,11 @@ function buildBody() {
     setLooks(looks: Record<PartSlot, string>) {
       fit('motore', looks.motore || 'serie', 'motore', 'motore');
       fit('marmitta', looks.marmitta || 'bucata', 'marmitta', 'scarico');
-      for (const slot of ['spoiler', 'minigonne', 'paraurti', 'presa'] as const)
+      for (const slot of ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'] as const)
         fit(slot, looks[slot], 'pezzo-scocca');
+      // i paraurti sportivi prendono il posto delle barre cromate
+      t['paraurti-davanti']!.visible = !looks.paraurti;
+      t['paraurti-dietro']!.visible = !looks['paraurti-dietro'];
     },
     hood,
     lids,

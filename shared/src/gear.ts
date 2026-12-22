@@ -323,13 +323,13 @@ export const BOOSTS: Record<
     {
       role: 'fred' as Role,
       name: 'Motore 70cc da corsa',
-      desc: 'Solo per Fred: motore «Galossi» e marmitta a espansione per il motorino. Va un po’ più forte, e con SHIFT e il gas impenna. Il libretto dice ancora 50',
+      desc: 'Solo per Fred: motore «Galossi» e marmitta a espansione per il motorino. Va un po’ più forte, con SHIFT e il gas impenna, con SHIFT e il freno fa gli stoppini. Il libretto dice ancora 50',
       price: 600,
       rank: 0,
     },
     {
       name: '70cc racing engine',
-      desc: 'Fred only: “Galossi” engine and expansion exhaust for the scooter. A bit faster, and it wheelies with SHIFT and throttle. The papers still say 50',
+      desc: 'Fred only: “Galossi” engine and expansion exhaust for the scooter. A bit faster, SHIFT and throttle for wheelies, SHIFT and brake for stoppies. The papers still say 50',
     },
   ),
 };

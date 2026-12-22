@@ -117,7 +117,9 @@ o al suo posto lì davanti), all'alba si vende come quello che sta nel baule [pr
 sua marmitta a espansione, che si vedono montati sul motorino; il pezzo è in mostra su una cassa accanto a Prigozhin.
 Va un po' più forte (0–50 in 3 s, in cima ~106 km/h) e **impenna davvero**: SHIFT tenuto col gas aperto (RB sul
 controller) tira su il davanti, mollando ricade piano, S lo rimette giù subito; se si tira troppo ci si ribalta e Fred
-va per terra. La marca sul motore («Galossi») è inventata: il gioco è pubblico. Il suono del motorino è più sportivo
+va per terra. **Stoppino** [deciso da Phil, 23 dicembre; tasti e numeri: proposta]: sempre col 70cc, SHIFT tenuto con S
+oltre i ~18 km/h alza la coda e si frena sulla ruota davanti; mollando SHIFT ricade, tenendolo troppo si vola oltre il
+manubrio. Se il davanti è su in impennata, prima scende e poi si alza dietro. La marca sul motore («Galossi») è inventata: il gioco è pubblico. Il suono del motorino è più sportivo
 per tutti e due i motori, più grosso col 70cc.
 **La milizia insegue anche il motorino** [deciso da Phil, 22 dicembre], come la macchina: sirena, barra dell'arresto se
 va piano con la volante addosso, e a piedi lo tirano giù dalla sella se è quasi fermo. In sella Fred non passa per un
@@ -252,10 +254,16 @@ successivi.
 Rifatta da zero ispirandosi a una berlina sovietica di fine anni 70 [deciso da Phil: "basata su una Lada";
 forma e numeri: proposta]: tre volumi squadrati, cofano lungo e baule piatto, montanti sottili, quattro fari
 tondi nella calandra larga, paraurti cromati con i rostri, fanali orizzontali. Nessun marchio né nome reale.
-La stessa berlina è anche quella parcheggiata e quella che passa in strada. Fisica: 1050 kg, baricentro basso,
+La stessa forma hanno le auto parcheggiate e quelle che passano in strada. Fisica: 1050 kg, baricentro basso,
 motore con la sua curva di coppia, cambio a 4 marce automatico (S da fermi mette la retromarcia), sospensioni
 morbide che si siedono in frenata, barre antirollio, resistenza dell'aria e delle gomme, luci dei freni.
 La milizia insegue anche in macchina (vedi Rumore e allerta).
+
+**Carrozzeria rifatta** [deciso da Phil, 23 dicembre: modello migliore, stessa forma e stessa aria]: stesse misure e
+stesso abitacolo, lamiera nuova con spalla tonda, passaruota col bordo, fughe delle porte, gocciolatoio, calandra a
+lamelle, fanali con la cornice. Le auto del quartiere restano quelle di prima. In officina i **paraurti sportivi**
+sono due, davanti (rifatto: presa d'aria, fendinebbia, labbro) e **dietro** (nuovo, 350 lei, con l'estrattore)
+[deciso da Phil; prezzo ed effetto: proposta]: prendono il posto delle barre cromate.
 
 Rifatta una seconda volta su un'immagine di riferimento generata apposta (dicembre 2026), con quello che Phil ha
 chiesto [deciso: sospensioni indipendenti, posti dentro, interni decenti, radio, specchietti, finestrini a

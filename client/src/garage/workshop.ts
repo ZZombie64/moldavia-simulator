@@ -29,7 +29,7 @@ const ORBIT = 3.7;
 /** ogni quanto al massimo si chiede qualcosa al server (ms) */
 const RETRY_MS = 400;
 
-/** le categorie della scheda UPGRADE; la scocca raccoglie spoiler, minigonne, paraurti e presa d'aria */
+/** le categorie della scheda UPGRADE; la scocca raccoglie spoiler, minigonne, i due paraurti e presa d'aria */
 type Cat = 'motore' | 'marmitta' | 'ruote' | 'ammortizzatori' | 'scocca';
 const CATS: [Cat, () => string][] = [
   ['motore', () => L('MOTORE', 'ENGINE')],
@@ -38,7 +38,7 @@ const CATS: [Cat, () => string][] = [
   ['ammortizzatori', () => L('MOLLE', 'SPRINGS')],
   ['scocca', () => L('SCOCCA', 'BODY')],
 ];
-const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'presa'];
+const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'];
 /**
  * dove guarda la videocamera per ogni categoria: da che parte (0 = davanti, la macchina sul ponte guarda verso +z),
  * quanto lontano, quanto in alto e a che altezza punta. A e D continuano a girare attorno.
@@ -51,6 +51,8 @@ const VIEWS: Record<Cat | 'colore', { yaw: number; dist: number; up: number; loo
   ammortizzatori: { yaw: Math.PI / 2 + 0.25, dist: 2.7, up: 0.5, look: 0.4 },
   scocca: { yaw: 0.55, dist: 5, up: 2, look: 0.6 },
 };
+/** la coda si guarda da più vicino: dietro c'è lo scaffale */
+const TAIL_DIST = 3.9;
 const BARS: [keyof ReturnType<typeof carBars>, () => string][] = [
   ['speed', () => L('Velocità', 'Top speed')],
   ['accel', () => L('Ripresa', 'Pickup')],
@@ -106,6 +108,9 @@ export class Workshop {
     });
   }
 
+  /** si sta guardando un pezzo della coda */
+  private tail = false;
+
   get isOpen() {
     return this.opened;
   }
@@ -137,6 +142,7 @@ export class Workshop {
   /** la videocamera va sulla categoria (o torna attorno a tutta la macchina) */
   private aim() {
     const v = VIEWS[this.tab === 'colore' ? 'colore' : this.cat];
+    this.tail = false;
     if (!Number.isNaN(v.yaw)) this.yaw = v.yaw;
     this.d.car.hoodOpen = this.tab === 'upgrade' && this.cat === 'motore';
   }
@@ -156,7 +162,7 @@ export class Workshop {
     // si avvicina piano alla vista della categoria
     const v = VIEWS[this.tab === 'colore' ? 'colore' : this.cat];
     const k = 1 - Math.exp(-dt * 4);
-    this.dist += (v.dist - this.dist) * k;
+    this.dist += ((this.tail ? TAIL_DIST : v.dist) - this.dist) * k;
     this.up += (v.up - this.up) * k;
     this.look += (v.look - this.look) * k;
     const { x, z } = LIFT;
@@ -207,6 +213,12 @@ export class Workshop {
     this.trying = id;
     this.d.car.preview(this.withPart(id));
     if (p.slot === 'marmitta' || p.slot === 'motore') this.d.car.rev();
+    // i pezzi della coda si guardano da dietro
+    if (this.cat === 'scocca') {
+      const { yaw } = VIEWS.scocca;
+      this.tail = p.slot === 'spoiler' || p.slot === 'paraurti-dietro';
+      this.yaw = this.tail ? Math.PI + yaw : yaw;
+    }
     this.refresh();
   }
 
