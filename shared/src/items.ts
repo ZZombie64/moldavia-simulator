@@ -29,6 +29,11 @@ export type ItemKind =
   | 'mangianastri'
   | 'medaglie'
   | 'fisarmonica'
+  | 'binocolo'
+  | 'violino'
+  | 'videogioco'
+  | 'proiettore'
+  | 'matrioska'
   | 'trapano'
   | 'calzino'
   | 'cetriolini'
@@ -371,6 +376,62 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Accordion' },
   ),
+  // altri cinque (Phil, 22 dicembre; blender/bottino/bottino3.py) [proposta, prezzi e forme]
+  binocolo: tl(
+    {
+      name: 'Binocolo militare',
+      shape: ['XX'],
+      value: 95,
+      size: 0.25,
+      color: [0.27, 0.32, 0.2],
+      weight: 2,
+    },
+    { name: 'Army binoculars' },
+  ),
+  violino: tl(
+    {
+      name: 'Violino',
+      shape: ['XXXX', 'XX..'],
+      value: 230,
+      size: 0.57,
+      color: [0.62, 0.27, 0.1],
+      weight: 1,
+    },
+    { name: 'Violin' },
+  ),
+  videogioco: tl(
+    {
+      name: 'Videogioco tascabile',
+      shape: ['X'],
+      value: 65,
+      size: 0.15,
+      color: [0.86, 0.3, 0.12],
+      weight: 3,
+    },
+    { name: 'Pocket video game' },
+  ),
+  proiettore: tl(
+    {
+      name: 'Proiettore di filmini',
+      shape: ['XX', 'XX'],
+      value: 140,
+      size: 0.38,
+      color: [0.46, 0.52, 0.5],
+      weight: 2,
+    },
+    { name: 'Home-movie projector' },
+  ),
+  matrioska: tl(
+    {
+      name: 'Matrioske',
+      shape: ['XX'],
+      value: 45,
+      size: 0.23,
+      color: [0.8, 0.12, 0.1],
+      weight: 4,
+    },
+    { name: 'Nesting dolls' },
+  ),
   // la roba della cucina: sul piano, sul frigo, nei pensili; il caviale anche nel congelatore
   caviale: tl(
     {
@@ -598,6 +659,11 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   mangianastri: ['cameretta', 'soggiorno', 'camera'],
   medaglie: ['soggiorno', 'studio', 'camera'],
   fisarmonica: ['soggiorno', 'camera', 'cameretta'],
+  binocolo: ['studio', 'soggiorno', 'corridoio', 'officina'],
+  violino: ['cameretta', 'soggiorno', 'studio'],
+  videogioco: ['cameretta', 'soggiorno'],
+  proiettore: ['soggiorno', 'studio', 'camera'],
+  matrioska: ['soggiorno', 'cameretta', 'camera'],
   collana: ['camera', 'bagno'],
   rame: ['officina', 'bagno', 'cucina'],
   termosifone: ALL_ROOMS,
@@ -696,8 +762,17 @@ const SECRET_CHANCE: Record<SecretKind, readonly [number, number]> = {
 };
 const SECRET_LOOT: Record<SecretKind, readonly ItemKind[]> = {
   cassaforte: ['collana', 'collana', 'anello', 'banconote'],
-  baule: ['pelliccia', 'cognac', 'vodka', 'macchinaFoto', 'calzino', 'icona', 'medaglie'],
-  vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli'],
+  baule: [
+    'pelliccia',
+    'cognac',
+    'vodka',
+    'macchinaFoto',
+    'calzino',
+    'icona',
+    'medaglie',
+    'binocolo',
+  ],
+  vetrina: ['cristalli', 'servizio', 'orologio', 'cristalli', 'matrioska'],
   tubi: ['rame'],
 };
 
@@ -765,6 +840,7 @@ const DRAWER_LOOT: readonly ItemKind[] = [
   'calzino',
   'videocassetta',
   'walkman',
+  'videogioco',
   'collana',
   'icona',
   'cognac',

@@ -390,6 +390,10 @@ scrivere (120 lei), ferro da stiro (30, anche nelle case povere), mangianastri d
 rara, anche nel baule), fisarmonica (210, rara, nove caselle). I termosifoni sono due in metà delle case e
 uno nelle altre (uno e mezzo in media), tirati col seme della casa.
 
+**Altri cinque oggetti** [chiesti da Phil, 22 dicembre; quali, prezzi e posti: proposta]: binocolo militare (95 lei, anche
+nel baule), violino (230, raro), videogioco tascabile (65, anche nei cassetti e nelle case povere), proiettore di filmini
+(140), matrioske (45, anche nella vetrina e nelle case povere). Quanta roba c'è in una casa non cambia.
+
 **Il palazzo 7 si apre** [proposta di XVII, 16 dicembre; prova, ramo `palazzo-7`]: la torre 7 (`c5` in `pianta.json`,
 16×16 m, girata di 30°) diventa un palazzo di nove piani a una scala sola, dritto, 17×12 m, col portone a sud su una
 stradina nuova («Davanti al 7»). Due case per piano, diciotto in tutto (`a24-…`, coi soliti numeri sulle porte).

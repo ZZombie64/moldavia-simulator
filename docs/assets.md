@@ -582,6 +582,9 @@ col foglio scritto a metà (`bottino-macchinaScrivere`), ferro da stiro rosso co
 verso +x), mangianastri doppio con l'antenna (`bottino-mangianastri`), scatola di medaglie aperta col velluto
 (`bottino-medaglie`), fisarmonica in piedi con la tastiera e i bottoni dei bassi (`bottino-fisarmonica`). 🆕
 Macchina da scrivere e fisarmonica rimpicciolite del 20% (Phil, 17 dicembre; `blender/bottino/rimpicciolisci.py`). 🆕
+Altri cinque, in Blender (`blender/bottino/bottino3.py`): binocolo militare con la cinghia (`bottino-binocolo`), violino
+con l'archetto (`bottino-violino`), videogioco tascabile arancione col lupo e le uova (`bottino-videogioco`), proiettore
+di filmini con le due bobine (`bottino-proiettore`), tre matrioske in fila (`bottino-matrioska`). 🆕
 La roba della cucina, in Blender (`blender/cucina/cucina.py`): barattolo di caviale col coperchio blu e lo storione
 (`bottino-caviale`), tritacarne elettrico color crema col tubo d'acciaio (`bottino-tritacarne`), pentola a pressione
 d'alluminio coi manici neri e la valvola (`bottino-pentolaPressione`). 🆕

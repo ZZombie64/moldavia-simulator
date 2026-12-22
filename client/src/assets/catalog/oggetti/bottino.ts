@@ -237,6 +237,12 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'mangianastri':
     case 'medaglie':
     case 'fisarmonica':
+    // e blender/bottino/bottino3.py
+    case 'binocolo':
+    case 'violino':
+    case 'videogioco':
+    case 'proiettore':
+    case 'matrioska':
     // la roba della cucina: blender/cucina/cucina.py
     case 'caviale':
     case 'tritacarne':
@@ -326,6 +332,12 @@ const BLENDER = new Set<ItemKind>([
   'mangianastri',
   'medaglie',
   'fisarmonica',
+  // e da blender/bottino/bottino3.py (Phil, 22 dicembre)
+  'binocolo',
+  'violino',
+  'videogioco',
+  'proiettore',
+  'matrioska',
   // la cucina, da blender/cucina/cucina.py (Phil, 17 dicembre)
   'caviale',
   'tritacarne',
