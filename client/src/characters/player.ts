@@ -308,6 +308,14 @@ export function createPlayer(
       latch = false;
       vy = 0;
     },
+    /** ha i piedi per terra */
+    get grounded() {
+      return grounded;
+    },
+    /** vola col noclip della dev hour */
+    get flying() {
+      return noclip;
+    },
     get riding() {
       return !!ride;
     },

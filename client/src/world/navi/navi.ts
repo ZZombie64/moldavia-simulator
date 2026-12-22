@@ -98,18 +98,22 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
     return v;
   };
   // le villette: sotto la casa il prato che si vede scende un po' (lo copre la terra battuta), e sopra la cantina non
-  // c'è proprio, né da vedere né da calpestare (come nel quartiere, city/terrain.ts)
+  // c'è proprio, né da vedere né da calpestare (come nel quartiere, city/terrain.ts). Le celle qui sono da 4 m: toglierle
+  // intere faceva un buco fin oltre la terra battuta, e si cadeva sotto la mappa. Quelle che toccano una cantina si
+  // dividono in pezzetti da mezzo metro (FINE per lato), e si tolgono solo i pezzetti sopra la cantina
+  const FINE = 8;
   const under = (x: number, z: number) =>
     NAVI_VILLA_LOTS.some((b) => Math.abs(x - b.x) < 5 && Math.abs(z - b.z) < 5);
-  const cellar = (i: number, j: number) => {
-    const [x, z] = at(i + 0.5, j + 0.5);
+  /** il quadrato di lato `side` celle che comincia a (i, j) tocca una cantina */
+  const cellar = (i: number, j: number, side = 1) => {
+    const [x, z] = at(i + side / 2, j + side / 2);
     const lot = NAVI_VILLA_LOTS.find((b) => Math.abs(x - b.x) < 9 && Math.abs(z - b.z) < 9);
     if (!lot) return false;
-    // basta che un punto della cella stia sopra la cantina
+    // basta che un punto del quadrato stia sopra la cantina
     const [x0, x1, z0, z1] = cellarRect(lot);
     for (let a = 0; a <= 4; a++)
       for (let c = 0; c <= 4; c++) {
-        const [px, pz] = at(i + a / 4, j + c / 4);
+        const [px, pz] = at(i + (a * side) / 4, j + (c * side) / 4);
         const [lx, lz] = villaLocal(lot, px, pz);
         if (lx > x0 - 0.4 && lx < x1 + 0.4 && lz > z0 - 0.4 && lz < z1 + 0.4) return true;
       }
@@ -142,17 +146,53 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
       };
       for (let j = tj; j < Math.min(nz, tj + T); j++)
         for (let i = ti; i < Math.min(nx, ti + T); i++) {
-          if (inCity(i, j) || cellar(i, j)) continue;
+          if (inCity(i, j)) continue;
           const a = local(i, j),
             b = local(i + 1, j),
             c = local(i, j + 1),
             d = local(i + 1, j + 1);
-          idx.push(a, c, b, b, c, d);
           const A = vertex(i, j),
             B = vertex(i + 1, j),
             C = vertex(i, j + 1),
             D = vertex(i + 1, j + 1);
-          tris.push(A, C, B, B, C, D);
+          if (!cellar(i, j)) {
+            idx.push(a, c, b, b, c, d);
+            tris.push(A, C, B, B, C, D);
+            continue;
+          }
+          // sugli stessi due triangoli della cella intera: i bordi combaciano con le celle accanto
+          const mix = (s: number, t: number, q: (k: number) => number) =>
+            s + t <= 1
+              ? q(0) * (1 - s - t) + q(1) * s + q(2) * t
+              : q(3) * (s + t - 1) + q(2) * (1 - s) + q(1) * (1 - t);
+          const seen = [a, b, c, d],
+            walked = [A, B, C, D];
+          const corner = (p: number, r: number) => {
+            const [s, t] = [p / FINE, r / FINE];
+            const v = pos.length / 3;
+            for (let k = 0; k < 3; k++) {
+              pos.push(mix(s, t, (n) => pos[seen[n]! * 3 + k]!));
+              nor.push(mix(s, t, (n) => nor[seen[n]! * 3 + k]!));
+              col.push(mix(s, t, (n) => col[seen[n]! * 3 + k]!));
+            }
+            for (let k = 0; k < 2; k++) uv.push(mix(s, t, (n) => uv[seen[n]! * 2 + k]!));
+            const V = verts.length / 3;
+            for (let k = 0; k < 3; k++) verts.push(mix(s, t, (n) => verts[walked[n]! * 3 + k]!));
+            return [v, V] as const;
+          };
+          const grid = Array.from({ length: (FINE + 1) ** 2 }, (_, n) =>
+            corner(n % (FINE + 1), Math.floor(n / (FINE + 1))),
+          );
+          for (let r = 0; r < FINE; r++)
+            for (let p = 0; p < FINE; p++) {
+              if (cellar(i + p / FINE, j + r / FINE, 1 / FINE)) continue;
+              const n = r * (FINE + 1) + p;
+              const q = [grid[n]!, grid[n + FINE + 1]!, grid[n + 1]!, grid[n + FINE + 2]!];
+              for (const m of [0, 1, 2, 2, 1, 3]) {
+                idx.push(q[m]![0]);
+                tris.push(q[m]![1]);
+              }
+            }
         }
       if (!idx.length) continue;
       const g = new THREE.BufferGeometry();

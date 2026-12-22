@@ -7,14 +7,17 @@ import type { Physics } from '../world/physics';
 
 // La scala crollata (docs/design.md, «Tipi di scala»): una rampa a metà palazzo è venuta giù e al piede del mucchio
 // di macerie, larga quanto la rampa, c'è la barricata di rottami. Intera chiude tutto; il Forte la sfonda tenendo
-// premuto E (lungo e rumoroso, room.barricade) e da lì resta aperta per tutti fino alla notte dopo: dal buco in mezzo
+// premuto E (lungo, room.barricade) e da lì resta aperta per tutti fino alla notte dopo: dal buco in mezzo
 // si sale sulle macerie. Le macerie si scavalcano solo a mani vuote: con qualcosa in braccio o trascinato il
 // buco per te resta chiuso (un urto solo nella tua fisica), e la roba pesante va calata dal balcone. La rampa crollata e il cartello sono nella città (stairwell.ts), qui solo
 // quello che cambia nella notte.
 
-/** quanto ci mette il Forte a sfondarla, e quanto rumore fa al secondo [proposta] */
+/**
+ * quanto ci mette il Forte a sfondarla, e quanto rumore fa al secondo (Phil, 22 dicembre: a 8 era troppo)
+ * [proposta, i numeri]
+ */
 export const BARRICADE_TIME = 12;
-export const BARRICADE_NOISE = 8;
+export const BARRICADE_NOISE = 2;
 /** da quanto vicino alla faccia della barricata si può lavorarci */
 const REACH = 1.3;
 /**
@@ -134,8 +137,8 @@ export function createBarricades(d: BarricadeDeps) {
       if (facing(p))
         return strong
           ? L(
-              'TIENI E · sfonda la barricata (fa un gran baccano)',
-              'HOLD E · smash the barricade (very loud)',
+              'TIENI E · sfonda la barricata (fa un po’ di rumore)',
+              'HOLD E · smash the barricade (a bit noisy)',
             )
           : L(
               'Una barricata di rottami: la sfonda solo il Forte',

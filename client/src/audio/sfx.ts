@@ -432,6 +432,16 @@ export const sfx = {
       tone(d, tt, 0.13, 420, 250, 0.25, 'sawtooth');
     }
   },
+  /** il cane che ringhia, prima di scatenarsi */
+  growl(pos: [number, number, number]) {
+    const d = out(pos, 25);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let k = 0; k < 7; k++) {
+      noise(d, t + k * 0.13, 0.12, 260, 2, 0.35);
+      tone(d, t + k * 0.13, 0.12, 95, 70, 0.22, 'sawtooth');
+    }
+  },
   /** il cane preso: un guaito che scende */
   yelp(pos: [number, number, number]) {
     const d = out(pos, 90);

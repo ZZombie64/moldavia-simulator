@@ -1230,8 +1230,9 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
     const k = 1 + (rv() < 0.5 ? 1 : 0);
     for (let i = 0; i < k; i++) add(pick(STASH_LOOT), { drawer: 0, stash });
   }
-  // il cortile (il colpo con la macchina): il motocoltivatore davanti al capanno, e una casa su due una damigiana
-  add('motocoltivatore', { yard: true });
+  // il cortile (il colpo con la macchina): davanti al capanno in una casa su cinque il motocoltivatore (Phil, 22
+  // dicembre: prima era in tutte), e in una su due una damigiana
+  if (rv() < 0.2) add('motocoltivatore', { yard: true });
   if (rv() < 0.5) add('damigiana', { yard: true });
   // la cantina: le damigiane, il salame appeso, i barattoli delle conserve
   // la cantina a volta ha una damigiana in più, la distilleria il rame dell'alambicco
