@@ -28,7 +28,10 @@ class Part:
             try:
                 face = self.bm.faces.new([vs[i] for i in f])
             except ValueError:
-                continue
+                # la stessa faccia girata al contrario (un nastro da vedere da tutti e due i lati): punti suoi
+                if len(set(f)) < len(f):
+                    continue
+                face = self.bm.faces.new([self.bm.verts.new(vs[i].co) for i in f])
             k = 1 + r.uniform(-mottle, mottle)
             c = [min(1, x * k) for x in color]
             if dirt:

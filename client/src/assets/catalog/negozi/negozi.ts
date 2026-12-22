@@ -22,6 +22,9 @@ const GOODS: RGB[] = [
   [0.55, 0.22, 0.15],
   [0.75, 0.35, 0.55],
 ];
+/** etichette e tappi: carta chiara, o scura sulla merce già chiara */
+const labelOn = (c: RGB): RGB =>
+  c[0] + c[1] + c[2] > 2.2 ? [0.25, 0.4, 0.65] : [0.95, 0.93, 0.84];
 const pickGood = (k: Kit) => GOODS[Math.floor(k.rnd() * GOODS.length)]!;
 
 export const NEGOZI = defineAssets([
@@ -82,7 +85,7 @@ export const NEGOZI = defineAssets([
   },
   {
     id: 'banco-frigo',
-    name: 'Banco frigo col vetro curvo: zoccolo rosso, merce in vista, lungo 2 m',
+    name: 'Banco frigo con la cornice cromata: zoccolo rosso, merce in vista, lungo 2 m',
     cat: 'mercato',
     build(k) {
       // in Blender (blender/banco-frigo/): davanti (+x) i clienti, lungo z 2 m, profondo 0,9. La merce
@@ -92,8 +95,13 @@ export const NEGOZI = defineAssets([
         const z = -0.88 + (i % 9) * 0.22;
         const x = i < 9 ? 0.18 : -0.05;
         const c = pickGood(k);
-        if (k.rnd() < 0.5) k.block(x - 0.09, x + 0.09, 0.84, 0.9, z - 0.09, z + 0.09, c);
-        else for (let j = 0; j < 3; j++) k.blob(x, 0.88, z - 0.06 + j * 0.06, 0.04, 0.04, 0.035, c);
+        if (k.rnd() < 0.5) {
+          // un pezzo intero sulla vaschetta, con la fetta tagliata davanti
+          k.block(x - 0.085, x + 0.085, 0.845, 0.855, z - 0.085, z + 0.085, [0.9, 0.9, 0.88]);
+          k.block(x - 0.07, x + 0.05, 0.855, 0.92, z - 0.07, z + 0.07, c);
+          k.block(x + 0.055, x + 0.07, 0.855, 0.905, z - 0.065, z + 0.065, labelOn(c));
+        } else
+          for (let j = 0; j < 3; j++) k.blob(x, 0.88, z - 0.06 + j * 0.06, 0.04, 0.04, 0.035, c);
       }
     },
   },
@@ -119,20 +127,29 @@ export const NEGOZI = defineAssets([
             // barattoli
             k.post(0.02, y + 0.03, z + 0.05, 0.045, 0.13, c);
             k.post(0.02, y + 0.16, z + 0.05, 0.047, 0.02, [0.75, 0.6, 0.25]);
+            k.post(0.02, y + 0.06, z + 0.05, 0.053, 0.065, labelOn(c));
             z += 0.11;
           } else if (kind === 1) {
             // pacchi di pasta e biscotti
             const w = 0.12 + k.rnd() * 0.08;
             k.block(-0.08, 0.1, y + 0.03, y + 0.27, z, z + w, c);
+            // sul davanti l'etichetta e una riga col nome
+            k.block(0.1, 0.114, y + 0.09, y + 0.2, z + 0.02, z + w - 0.02, labelOn(c));
+            k.block(0.112, 0.126, y + 0.15, y + 0.175, z + 0.035, z + w - 0.035, c);
             z += w + 0.02;
           } else if (kind === 2) {
             // bottiglie
             k.post(0.02, y + 0.03, z + 0.04, 0.035, 0.24, c);
             k.post(0.02, y + 0.27, z + 0.04, 0.014, 0.06, c);
+            k.post(0.02, y + 0.33, z + 0.04, 0.017, 0.015, [0.8, 0.7, 0.35]);
+            k.post(0.02, y + 0.09, z + 0.04, 0.043, 0.09, labelOn(c));
             z += 0.09;
           } else {
             // sacchetti
             k.blob(0.02, y + 0.12, z + 0.08, 0.08, 0.1, 0.08, c);
+            // il collo legato e il cartellino
+            k.blob(0.02, y + 0.225, z + 0.08, 0.035, 0.025, 0.045, c);
+            k.block(0.096, 0.114, y + 0.09, y + 0.14, z + 0.05, z + 0.11, labelOn(c));
             z += 0.17;
           }
         }
