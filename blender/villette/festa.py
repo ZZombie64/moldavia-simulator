@@ -255,31 +255,165 @@ def strumenti():
 
 # ============================================================ cuscino-regalo
 def cuscino():
-    for i, v in enumerate(('pieno', 'vuoto')):
-        r, col = fk.root('cuscino-regalo-' + v, i * 0.8)
+    """rifatto il 22 dicembre (Phil): cuscino gonfio col volant di pizzo e il punto croce, la pila delle buste legata
+    col fiocco di raso, i lei che spuntano, le fedi. Stesso ingombro e stesso punto presa di prima"""
+    SATIN, SATIN_L, INK = (0.76, 0.1, 0.13), (0.9, 0.24, 0.25), (0.1, 0.09, 0.1)
+    PAPER, KRAFT, LEI_V, LEI_B = (0.95, 0.93, 0.87), (0.86, 0.78, 0.6), (0.45, 0.6, 0.45), (0.5, 0.55, 0.72)
+    K = dict(dirt=False, mottle=0.03)
+    HALF = 0.215
+    # la federa: gonfia al centro, stretta sui bordi, gli angoli un po' tirati in fuori
+    side = lambda u, v: (HALF * u * (1 - 0.07 * (1 - v * v)), HALF * v * (1 - 0.07 * (1 - u * u)))
+    puff = lambda u, v: ((1 - u ** 4) * (1 - v ** 4)) ** 0.5
+    MID, UP_, DOWN = 0.055, 0.068, 0.053
+    top = lambda u, v: MID + UP_ * puff(u, v)
+    for i, vv in enumerate(('pieno', 'vuoto')):
+        full = vv == 'pieno'
+        r, col = fk.root('cuscino-regalo-' + vv, i * 0.8)
         rnd = random.Random(3030)
         P = fk.Part(3030)
-        g = G(P)
-        g.box(-0.24, 0.24, 0.0, 0.09, -0.24, 0.24, WHITE)
-        g.blob(0.0, 0.09, 0.0, 0.23, 0.03, 0.23, WHITE, seg=12, rings=4)
-        # il ricamo: la croce rossa e nera dei motivi, i fiori agli angoli, le nappe
-        for k in range(5):
-            d = (k - 2) * 0.05
-            g.box(d - 0.015, d + 0.015, 0.115, 0.12, -0.015, 0.015, RED if k % 2 == 0 else (0.1, 0.1, 0.1))
-            g.box(-0.015, 0.015, 0.115, 0.12, d - 0.015, d + 0.015, RED if k % 2 == 0 else (0.1, 0.1, 0.1))
+        g = G(P, small=True)
+        add = lambda pts, faces, c: P._add([(p[0], -p[2], p[1]) for p in pts], faces, c, **K)
+        # al centro, sotto la pila, la federa cede
+        dip = lambda u, v: (0.022 if full else 0.0) * math.exp(-(u * u + v * v) * 3)
+        N = 16
+        for s, h in ((1, lambda u, v: top(u, v) - dip(u, v)), (-1, lambda u, v: MID - DOWN * puff(u, v))):
+            pts = []
+            for a in range(N + 1):
+                for b in range(N + 1):
+                    u, v = 2 * a / N - 1, 2 * b / N - 1
+                    x, z = side(u, v)
+                    pts.append((x, h(u, v), z))
+            faces = [(a * (N + 1) + b, a * (N + 1) + b + 1, (a + 1) * (N + 1) + b + 1, (a + 1) * (N + 1) + b) for a in range(N) for b in range(N)]
+            add(pts, [f if s > 0 else f[::-1] for f in faces], WHITE)
+        # il giro del bordo: cordoncino d'oro e volant di pizzo a onde, coi buchini rossi
+        edge = []
+        M = 22
+        for k in range(4 * M):
+            q, t = divmod(k, M)
+            e = 2 * t / M - 1
+            u, v = ((e, -1), (1, e), (-e, 1), (-1, -e))[q]
+            x, z = side(u, v)
+            edge.append((x, z, math.atan2(z, x)))
+        L = len(edge)
+        for k in range(L):
+            (x0, z0, _), (x1, z1, _) = edge[k], edge[(k + 1) % L]
+            g.tube((x0, MID, z0), (x1, MID, z1), 0.007, GOLD if k % 2 else (0.68, 0.5, 0.18), seg=6)
+        inn, out = [], []
+        for k, (x, z, a) in enumerate(edge):
+            w = 0.03 + 0.006 * abs(math.sin(k * math.pi / 4))
+            wave = 0.009 * math.sin(k * math.pi / 2)
+            d = math.hypot(x, z)
+            inn.append((x, MID, z))
+            out.append((x + x / d * w, MID - 0.012 + wave, z + z / d * w))
+        n0 = len(inn)
+        ring_f = [(k, (k + 1) % n0, n0 + (k + 1) % n0, n0 + k) for k in range(n0)]
+        add(inn + out, ring_f + [f[::-1] for f in ring_f], (0.97, 0.95, 0.9))
+        for k in range(2, L, 4):
+            p, q = inn[k], out[k]
+            g.blob(p[0] * .4 + q[0] * .6, p[1] * .4 + q[1] * .6 + .001, p[2] * .4 + q[2] * .6, .004, .003, .004, SATIN, seg=5, rings=3)
+        # le nappe agli angoli
         for sx in (-1, 1):
             for sz in (-1, 1):
-                g.blob(sx * 0.14, 0.1, sz * 0.14, 0.03, 0.01, 0.03, RED, seg=6, rings=3)
-                g.tube((sx * 0.24, 0.05, sz * 0.24), (sx * 0.27, 0.0, sz * 0.27), 0.012, GOLD, r1=0.022, seg=6)
-        # il nastro rosso legato in croce
-        g.box(-0.26, 0.26, 0.105, 0.125, 0.08, 0.11, RED)
-        if v == 'pieno':
-            for k in range(9):  # le buste infilate sotto il nastro, a ventaglio
-                a = (k - 4) * 0.18
-                c = WHITE if k % 3 else (0.85, 0.8, 0.65)
-                g.cbox(0.06 * math.sin(a), 0.13 + k * 0.004, 0.12 + 0.03 * math.cos(a), 0.16, 0.006, 0.11, c, rot=(0, a, 0))
-            for k in range(4):  # e quelle sotto, che spuntano dalla federa
-                g.cbox(-0.2 + k * 0.03, 0.04, -0.18 + k * 0.05, 0.15, 0.005, 0.1, WHITE, rot=(0, 0.3 + k * 0.2, 0))
+                x, z = sx * 0.222, sz * 0.222
+                g.blob(x, MID, z, 0.013, 0.013, 0.013, GOLD, seg=8, rings=5)
+                g.tube((x + sx * .004, MID - .006, z + sz * .004), (x + sx * .017, 0.004, z + sz * .017), 0.008, SATIN, seg=8, r1=0.016)
+                g.tube((x + sx * .006, MID - .016, z + sz * .006), (x + sx * .0075, MID - .021, z + sz * .0075), 0.0105, GOLD, seg=8)
+        # il punto croce: una cornice di rombi e la stella a otto punte moldava, quadratini cuciti sulla federa
+        q = 0.0135
+        def stitch(ix, iz, c):
+            x, z = ix * q, iz * q
+            ps = []
+            for dx, dz in ((-.46, -.46), (-.46, .46), (.46, .46), (.46, -.46)):
+                X, Z = x + dx * q, z + dz * q
+                u, v = X / HALF, Z / HALF
+                ps.append((X, top(u, v) - dip(u, v) + 0.0022, Z))
+            add(ps, [(0, 1, 2, 3)], c)
+        for ix in range(-12, 13):
+            for iz in range(-12, 13):
+                a, b = abs(ix), abs(iz)
+                m, l = max(a, b), min(a, b)
+                if m in (9, 10, 11) and l <= 11:
+                    k = l % 6
+                    ch = {9: k == 3, 10: k in (2, 4), 11: k == 3}[m] if l < 9 else m == l
+                    if ch: stitch(ix, iz, SATIN)
+                    elif m == 10 and k in (0, 3) and l < 9: stitch(ix, iz, INK)
+                elif m <= 6 and (a == b or (m >= 3 and l <= 6 - m) or m + l == 6):
+                    stitch(ix, iz, SATIN if (a + b) % 3 else INK)
+        # le fedi legate al nastrino, sull'angolo davanti
+        def ring_(c, R, rr, tilt):
+            M_ = Matrix.Translation(c) @ Matrix.Rotation(tilt[1], 4, 'Y') @ Matrix.Rotation(tilt[0], 4, 'X')
+            gg = g.sub(M_)
+            for k in range(16):
+                a0, a1 = math.tau * k / 16, math.tau * (k + 1) / 16
+                gg.tube((R * math.cos(a0), 0, R * math.sin(a0)), (R * math.cos(a1), 0, R * math.sin(a1)), rr, (0.92, 0.72, 0.24), seg=6)
+        hx, hz = 0.135, 0.13
+        hy = top(hx / HALF, hz / HALF)
+        ring_((hx, hy + .008, hz), 0.017, 0.0032, (0.12, 0))
+        ring_((hx + .017, hy + .009, hz - .012), 0.015, 0.003, (-0.5, 0.6))
+        for s in (-1, 1):
+            g.blob(hx - .016 + s * .014, hy + .006, hz + .012, .013, .004, .008, SATIN_L, seg=8, rings=4)
+        if full:
+            # la pila: ogni busta girata a modo suo, coi bordi, il lembo e la ceralacca su quella in cima
+            y = top(0, 0) - 0.022 + 0.003
+            env = [(PAPER, -.30), (KRAFT, .22), (PAPER, .07), ((0.93, 0.8, 0.78), -.16), (PAPER, .34), (KRAFT, -.07), (PAPER, .13)]
+            for k, (c, a) in enumerate(env):
+                th = 0.0085 + 0.0025 * (k % 3)
+                M_ = Matrix.Translation((rnd.uniform(-.01, .01), y, rnd.uniform(-.008, .008))) @ Matrix.Rotation(a, 4, 'Y')
+                e = g.sub(M_)
+                e.box(-0.098, 0.098, 0, th, -0.066, 0.066, c)
+                e.box(-0.0985, 0.0985, th * .42, th * .56, -0.0665, 0.0665, tuple(x * .78 for x in c))       # la fessura fra le due facce
+                if k in (1, 3, 5):    # i lei che spuntano
+                    for j, (lc, sh) in enumerate(((LEI_V, .03), (LEI_B, .018))):
+                        sx = 1 if k != 3 else -1
+                        e.box(min(sx * .06, sx * (.098 + sh)), max(sx * .06, sx * (.098 + sh)), th * .5 + j * .0016, th * .5 + j * .0016 + .0013, -.03 + j * .008, .03 + j * .008, lc)
+                        e.box(min(sx * (.09 + sh), sx * (.0945 + sh)), max(sx * (.09 + sh), sx * (.0945 + sh)), th * .5 + j * .0016 + .0011, th * .5 + j * .0016 + .0018, -.02 + j * .008, .02 + j * .008, PAPER)
+                y += th + 0.0012
+                last = (M_, th)
+            t = g.sub(last[0])
+            th = last[1]
+            # il lembo della busta in cima: due righe che scendono a punta, e la ceralacca col cuore
+            for s in (-1, 1):
+                t.cbox(s * .048, th + .0008, -.032, .1105, .0012, .0022, (0.7, 0.66, 0.58), rot=(0, s * .6, 0))
+            # il nastro di raso che stringe la pila, in croce
+            yb, yt = top(0, 0) - 0.022, y + 0.001
+            for ax in (0, 1):
+                W = 0.0125
+                hw = 0.103 if ax == 0 else 0.0715
+                bx = lambda a0, a1, y0, y1: t_.box(a0, a1, y0, y1, -W, W, SATIN) if ax == 0 else t_.box(-W, W, y0, y1, a0, a1, SATIN)
+                t_ = g.sub(Matrix.Rotation(.06, 4, 'Y'))
+                bx(-hw, hw, yt, yt + .0024)
+                bx(-hw - .0024, -hw, yb, yt + .0024)
+                bx(hw, hw + .0024, yb, yt + .0024)
+            # il fiocco: due orecchie piene, le pieghe, il nodo, due code con la punta tagliata
+            f = g.sub(Matrix.Translation((0, yt + .003, 0)) @ Matrix.Rotation(.5, 4, 'Y'))
+            for s in (-1, 1):
+                sect = 9
+                pts, wd = [], []
+                for k in range(sect + 1):
+                    a = math.pi * 2 * k / sect
+                    pts.append((s * (.036 - .036 * math.cos(a)), .014 + .02 * math.sin(a) * (1 - .25 * math.cos(a)) + .006 * (1 - math.cos(a)) / 2, 0))
+                    wd.append(.008 + .017 * (1 - math.cos(a)) / 2)
+                V, F = [], []
+                for (x, yy, z), w in zip(pts, wd):
+                    for zz in (-w, w): V.append(f.pt((x, yy, zz)))
+                for k in range(sect): F.append((2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2))
+                add(V, F + [q_[::-1] for q_ in F], SATIN_L if s > 0 else SATIN)
+                tail = [(s * .004, .012, .006), (s * .03, .006, .03), (s * .05, .001, .055), (s * .066, -.006, .078)]
+                V, F = [], []
+                for k, p in enumerate(tail):
+                    d = Vector((s * .8, 0, -.6)) * (.008 + .0025 * k)
+                    V += [f.pt((p[0] - d.x, p[1], p[2] - d.z)), f.pt((p[0] + d.x, p[1], p[2] + d.z))]
+                V.append(f.pt((s * .056, -.0045, .066)))
+                F = [(0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 8), (4, 8, 6), (5, 7, 8)]
+                add(V, F + [q_[::-1] for q_ in F], SATIN)
+            f.blob(0, .014, 0, .012, .011, .013, SATIN_L, seg=10, rings=6)
+            # due buste sciolte appoggiate davanti, una con la ceralacca
+            for (x, z, a, c) in ((-0.1, 0.118, .45, PAPER), (-0.128, -0.12, -.5, KRAFT)):
+                u, v = x / HALF, z / HALF
+                e = g.sub(Matrix.Translation((x, top(u, v) + .004, z)) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Rotation(.14 if z > 0 else -.14, 4, 'X') @ Matrix.Rotation(.12, 4, 'Z'))
+                e.box(-.055, .055, 0, .006, -.038, .038, c)
+                for s in (-1, 1): e.cbox(s * .027, .0066, -.018, .062, .001, .0018, tuple(q_ * .75 for q_ in c), rot=(0, s * .62, 0))
+                e.tube((0, .006, 0), (0, .0095, 0), .0095, SATIN, seg=10)
         P.make('cuscino', r, col)
         gempty('punto_presa', (0.0, 0.06, 0.0), r, col)
         gcol('col_cuscino', -0.25, 0.25, 0.0, 0.14, -0.25, 0.25, r, col)

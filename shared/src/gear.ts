@@ -358,8 +358,10 @@ type Choice = {
   color?: [number, number, number];
   price: number;
   /** giacca: la forma (pezzo Giacca_<forma> del pupazzo, «nessuna» = senza giacca); maglietta: la stampa */
-  shape?: 'tuta' | 'pelle' | 'bomber' | 'cappotto' | 'navi' | 'nessuna';
-  print?: 'stella' | 'scritta' | 'righe';
+  shape?: 'tuta' | 'pelle' | 'bomber' | 'cappotto' | 'navi' | 'nessuna' | 'bundita' | 'abito';
+  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta';
+  /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
+  piece?: 'righe' | 'gessato' | 'punta' | 'stivali';
 };
 /**
  * cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo. Gli indici non si
@@ -377,6 +379,9 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Basco', price: 70 }, { name: 'Beret' }),
     tl({ name: 'Cappello da pescatore', price: 50 }, { name: 'Bucket hat' }),
     tl({ name: 'Bandana moldava', price: 60 }, { name: 'Moldovan flag bandana' }),
+    // da qui, in ogni pezzo, i due capi delle nozze (Phil, 22 dicembre); prezzi [proposta]
+    tl({ name: 'Cușma di agnello', price: 160 }, { name: 'Lambskin cușma' }),
+    tl({ name: 'Cappello di paglia', price: 60 }, { name: 'Straw hat' }),
   ],
   jacket: [
     tl({ name: 'Colore del ruolo', price: 0 }, { name: 'Role colour' }),
@@ -414,6 +419,14 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'NAVI MOLDAVIA jacket' },
     ),
     tl({ name: 'Senza giacca', price: 0, shape: 'nessuna' }, { name: 'No jacket' }),
+    tl(
+      { name: 'Bundiță ricamata', color: [0.88, 0.81, 0.66], price: 280, shape: 'bundita' },
+      { name: 'Embroidered bundiță' },
+    ),
+    tl(
+      { name: 'Giacca dell’abito buono', color: [0.13, 0.15, 0.27], price: 450, shape: 'abito' },
+      { name: 'Best suit jacket' },
+    ),
   ],
   pants: [
     { name: 'Jeans', color: [0.22, 0.3, 0.48], price: 0 },
@@ -426,6 +439,14 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Brown corduroy' },
     ),
     tl({ name: 'Jeans chiari', color: [0.5, 0.6, 0.75], price: 40 }, { name: 'Light jeans' }),
+    tl(
+      { name: 'Tuta a tre righe', color: [0.1, 0.2, 0.5], price: 70, piece: 'righe' },
+      { name: 'Three-stripe tracksuit bottoms' },
+    ),
+    tl(
+      { name: 'Gessato con la piega', color: [0.15, 0.15, 0.2], price: 140, piece: 'gessato' },
+      { name: 'Pinstripe suit trousers' },
+    ),
   ],
   shoes: [
     tl(
@@ -434,6 +455,14 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     ),
     tl({ name: 'Nere', color: [0.12, 0.11, 0.1], price: 40 }, { name: 'Black' }),
     tl({ name: 'Rosse', color: [0.7, 0.15, 0.12], price: 70 }, { name: 'Red' }),
+    tl(
+      { name: 'A punta, di vernice', color: [0.07, 0.065, 0.075], price: 180, piece: 'punta' },
+      { name: 'Pointed patent shoes' },
+    ),
+    tl(
+      { name: 'Stivali di cuoio', color: [0.3, 0.17, 0.09], price: 150, piece: 'stivali' },
+      { name: 'Leather boots' },
+    ),
   ],
   extra: [
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
@@ -443,6 +472,8 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Sigaretta', price: 20 }, { name: 'Cigarette' }),
     tl({ name: 'Occhiali tondi', price: 60 }, { name: 'Round glasses' }),
     tl({ name: 'Occhiali a goccia dorati', price: 150 }, { name: 'Gold aviators' }),
+    tl({ name: 'Garofano all’occhiello', price: 30 }, { name: 'Buttonhole carnation' }),
+    tl({ name: 'Barbone da pope', price: 60 }, { name: 'Priest’s beard' }),
   ],
   // la maglietta sotto la giacca, al posto della canottiera
   shirt: [
@@ -466,12 +497,22 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'A righe da marinaio', color: [0.9, 0.9, 0.88], price: 60, print: 'righe' },
       { name: 'Sailor stripes' },
     ),
+    tl(
+      { name: 'Camicia ricamata', color: [0.94, 0.92, 0.86], price: 120, print: 'ricamo' },
+      { name: 'Embroidered shirt' },
+    ),
+    tl(
+      { name: 'Camicia con la cravatta', color: [0.9, 0.9, 0.88], price: 90, print: 'cravatta' },
+      { name: 'Shirt and tie' },
+    ),
   ],
   neck: [
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
     tl({ name: 'Cuffie del walkman', price: 90 }, { name: 'Walkman headphones' }),
     tl({ name: 'Sciarpa a righe', price: 50 }, { name: 'Striped scarf' }),
     tl({ name: 'Borsello a tracolla', price: 120 }, { name: 'Shoulder pouch' }),
+    tl({ name: 'Prosop dei testimoni', price: 60 }, { name: 'Best man’s prosop' }),
+    tl({ name: 'Collana di covrigi', price: 40 }, { name: 'Covrigi necklace' }),
   ],
   hands: [
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
@@ -479,6 +520,8 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Anelli d’oro', price: 200 }, { name: 'Gold rings' }),
     tl({ name: 'Guanti di pelle', price: 70 }, { name: 'Leather gloves' }),
     tl({ name: 'Orologio e anelli', price: 450 }, { name: 'Watch and rings' }),
+    tl({ name: 'Bracciale d’oro', price: 350 }, { name: 'Gold bracelet' }),
+    tl({ name: 'Manopole di lana', price: 50 }, { name: 'Woollen gloves' }),
   ],
 };
 /** i pezzi aggiunti dopo: nei dati vecchi mancano, e valgono 0 */

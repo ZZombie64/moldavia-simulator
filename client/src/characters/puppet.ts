@@ -18,6 +18,9 @@ export function suitColor(role: Role | null, outfit?: Partial<Outfit>): RGB {
 }
 
 /** i pezzi del pupazzo per accessorio, al viso, al collo e alle mani (stesso ordine di OUTFIT in shared) */
+/** i cappelli fatti in Blender: gli altri sono in codice (pupazzo-accessori), e lì 3 = niente */
+const ACC_HAT: Record<number, string> = { 10: 'Acc_Cusma', 11: 'Acc_Paglia' };
+const NO_HAT = 3;
 const ACC_EXTRA: string[][] = [
   [],
   ['Acc_Baffi'],
@@ -26,14 +29,25 @@ const ACC_EXTRA: string[][] = [
   ['Acc_Sigaretta'],
   ['Acc_Occhiali_Tondi'],
   ['Acc_Occhiali_Goccia'],
+  ['Acc_Garofano'],
+  ['Acc_Barba'],
 ];
-const ACC_NECK: string[][] = [[], ['Acc_Cuffie'], ['Acc_Sciarpa'], ['Acc_Borsello']];
+const ACC_NECK: string[][] = [
+  [],
+  ['Acc_Cuffie'],
+  ['Acc_Sciarpa'],
+  ['Acc_Borsello'],
+  ['Acc_Prosop'],
+  ['Acc_Covrigi'],
+];
 const ACC_HANDS: string[][] = [
   [],
   ['Acc_Orologio'],
   ['Acc_Anelli'],
   ['Acc_Guanti'],
   ['Acc_Orologio', 'Acc_Anelli'],
+  ['Acc_Bracciale'],
+  ['Acc_Manopole'],
 ];
 
 /** colori degli slot, pezzi da mostrare e n (cappello, accessorio, collo, mani) del pupazzo, per ruolo e vestiti */
@@ -42,8 +56,17 @@ export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
   const jacket = OUTFIT.jacket[outfit.jacket] ?? OUTFIT.jacket[0]!;
   const shirt = OUTFIT.shirt[outfit.shirt] ?? OUTFIT.shirt[0]!;
   const shape = jacket.shape ?? 'tuta';
+  const pants = OUTFIT.pants[outfit.pants] ?? OUTFIT.pants[0]!;
+  const shoes = OUTFIT.shoes[outfit.shoes] ?? OUTFIT.shoes[0]!;
+  const hat = ACC_HAT[outfit.hat];
+  const big = (s: string) => s[0]!.toUpperCase() + s.slice(1);
   const wear: string[] = [];
-  if (shape !== 'nessuna') wear.push(`Giacca_${shape[0]!.toUpperCase()}${shape.slice(1)}`);
+  if (shape !== 'nessuna') wear.push(`Giacca_${big(shape)}`);
+  if (pants.piece) wear.push(`Pantaloni_${big(pants.piece)}`);
+  if (shoes.piece) wear.push(`Scarpe_${big(shoes.piece)}`);
+  if (hat) wear.push(hat);
+  // sotto un cappello i capelli sono rasi in alto: non spuntano (blender/pupazzo/vestiti/capelli.py)
+  wear.push(outfit.hat === NO_HAT ? 'Acc_Capelli' : 'Acc_Capelli_Sotto');
   // il cappotto lungo: le falde che seguono le gambe, le tasche, i bottoni
   if (shape === 'cappotto')
     wear.push('Giacca_Cappotto_falde', 'Giacca_Cappotto_tasche', 'Giacca_Cappotto_bottoni');
@@ -62,18 +85,18 @@ export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
     ...(ACC_NECK[outfit.neck] ?? []),
     ...(ACC_HANDS[outfit.hands] ?? []),
   );
-  if (shirt.print) wear.push(`Stampa_${shirt.print[0]!.toUpperCase()}${shirt.print.slice(1)}`);
+  if (shirt.print) wear.push(`Stampa_${big(shirt.print)}`);
   const colors: Record<string, RGB> = {
     tuta: suitColor(role, outfit),
-    pantaloni: OUTFIT.pants[outfit.pants]?.color ?? OUTFIT.pants[0]!.color!,
-    scarpe: OUTFIT.shoes[outfit.shoes]?.color ?? OUTFIT.shoes[0]!.color!,
+    pantaloni: pants.color!,
+    scarpe: shoes.color!,
   };
   if (shirt.color) colors.maglietta = shirt.color;
   return {
     colors,
     wear,
     n:
-      (outfit.hat % 10) +
+      (hat ? NO_HAT : outfit.hat % 10) +
       (outfit.extra % 10) * 10 +
       (outfit.neck % 10) * 100 +
       (outfit.hands % 10) * 1000,

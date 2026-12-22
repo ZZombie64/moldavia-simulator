@@ -679,7 +679,7 @@ accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta
 
 **Nel gioco dal 17 dicembre** (ramo `villette-festa`). Il cortile davanti è stretto, quindi il tendone sta sul prato
 davanti al cancello, e la festa si fa solo nelle quattro villette sulla strada sterrata. Ci sono: i vestiti buoni
-(giacca di pelle, cappotto, quella della NAVI, nera o bianca, e scarpe non da ginnastica); le due occhiate prima
+(giacca di pelle, cappotto, quella della NAVI, bundiță, abito, nera o bianca, e scarpe non da ginnastica); le due occhiate prima
 della rissa; le buste sul cuscino dei padrini, che lo guardano a turno; la musica che copre il rumore; la hora ogni
 due minuti, mezzo minuto; la nonna coi piatti dalla cucina; la rissa con gli uomini che inseguono e menano; il
 miliziano invitato che chiama i colleghi dopo 45 secondi. Mancano ancora le casse di vino e il maiale da portare via.
@@ -688,7 +688,9 @@ miliziano invitato che chiama i colleghi dopo 45 secondi. Mancano ancora le cass
 
 - **Ognuno fa la sua cosa.** Ai tavoli chi mangia, chi chiacchiera col vicino, chi beve, chi ascolta, e cambia ogni
   tanto; due in piedi che parlano in un angolo; uno che ogni minuto e mezzo va a fumare dietro il tendone; un ubriaco
-  che barcolla nel passaggio fra le tavolate; la banda che suona davvero (ognuno il suo strumento, a tempo). Durante la
+  che barcolla nel passaggio fra le tavolate; la banda che suona davvero (ognuno il suo strumento, a tempo): dal 22
+  dicembre «Hora miresii», la hora della sposa, melodia popolare, lenta a tavola e al doppio durante il ballo
+  (`suoni/nozze.py`, `client/src/audio/wedding.ts`) [chiesta da Phil]. Durante la
   hora chi resta seduto guarda e batte le mani; il cerchio gira sempre più veloce e si stringe ogni quattro battute,
   con le braccia alzate. Tutto dal seme e dall'ora della notte, uguale per tutti.
 - **Si colpiscono come gli abitanti.** Invitati, sposi, padrini, banda e nonna: col colpo vero cadono morti e fanno da

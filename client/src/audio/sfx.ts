@@ -1,5 +1,5 @@
-// L'audio del gioco: gli effetti sono campioni (campioni.ts, generati da suoni/genera.py); motori, gomme, radio e la
-// banda della festa si sintetizzano qui con WebAudio.
+// L'audio del gioco: gli effetti sono campioni (campioni.ts, generati da suoni/genera.py); motori, gomme e
+// radio si sintetizzano qui con WebAudio.
 
 import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
 import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
@@ -121,31 +121,6 @@ function noise(
   src.connect(f).connect(g).connect(dest);
   src.start(t0, Math.random() * 1.5, dur + 0.05);
 }
-
-/** la banda della festa: quanto dura una battuta (s), la melodia (8 crome per battuta, 0 = pausa) e il basso */
-export const BAND_BAR = 1.6;
-const N = {
-  D: 293.7,
-  E: 329.6,
-  F: 349.2,
-  G: 392,
-  A: 440,
-  Bb: 466.2,
-  Cs: 554.4,
-  D5: 587.3,
-  E5: 659.3,
-};
-const BAND_TUNE: number[][] = [
-  [N.D, N.E, N.F, N.G, N.A, N.A, N.A, 0],
-  [N.Bb, N.A, N.G, N.F, N.E, N.F, N.E, N.D],
-  [N.Cs, N.D, N.E, N.F, N.G, N.F, N.E, N.D],
-  [N.Cs, N.E, N.A, N.Cs, N.D5, 0, N.D5, 0],
-  [N.D5, N.E5, N.D5, N.Cs, N.Bb, N.A, N.G, N.F],
-  [N.E, N.F, N.G, N.A, N.Bb, N.A, N.G, N.F],
-  [N.E, N.D, N.Cs, N.E, N.A, N.G, N.F, N.E],
-  [N.D, 0, N.A, 0, N.D, N.D, N.D, 0],
-];
-const BAND_BASS = [73.4, 73.4, 110, 110, 98, 98, 110, 73.4];
 
 function tone(
   dest: AudioNode,
@@ -428,34 +403,6 @@ export const sfx = {
   puff: (pos: P3) => at('sbuffo', pos, 30),
   /** pistola a piombini: un «pof» d'aria e uno scatto di plastica */
   bb: (pos?: P3) => at('piombini', pos, 18),
-  /**
-   * la banda della festa di nozze: una battuta (bar = quale, a giro) di una hora in re minore, fisarmonica, tromba e
-   * tamburo; dura BAND_BAR secondi, game/party.ts la chiama una dopo l'altra. Ballo: più veloce e con la tromba
-   */
-  band(pos: [number, number, number], bar: number, dance: boolean) {
-    const d = out(pos, 55);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    const beat = (dance ? BAND_BAR * 0.8 : BAND_BAR) / 4;
-    const tune = BAND_TUNE[bar % BAND_TUNE.length]!;
-    const bass = BAND_BASS[bar % BAND_BASS.length]!;
-    for (let k = 0; k < 4; k++) {
-      const at = t + k * beat;
-      // tamburo sull'uno e sul tre, il rullo sul quattro
-      if (k % 2 === 0) tone(d, at, 0.18, 110, 50, 0.22);
-      else noise(d, at, 0.06, 2400, 1.2, 0.08);
-      // la fisarmonica: il basso e l'accordo in levare
-      tone(d, at, beat * 0.9, bass, bass, 0.05, 'square');
-      tone(d, at + beat / 2, beat * 0.4, bass * 2.4, bass * 2.4, 0.03, 'sawtooth');
-      // la melodia, due note a battito
-      for (const h of [0, 1]) {
-        const f = tune[k * 2 + h]!;
-        if (!f) continue;
-        tone(d, at + (h * beat) / 2, beat * 0.48, f, f * 1.003, 0.05, 'sawtooth');
-        if (dance) tone(d, at + (h * beat) / 2, beat * 0.45, f * 2, f * 2, 0.025, 'square');
-      }
-    }
-  },
   /** qualcuno preso da un piombino: «AAH!» */
   scream: (pos: P3) => at('ahi', pos, 45),
   /** atterraggio dopo un salto o una caduta (k 0–1) */

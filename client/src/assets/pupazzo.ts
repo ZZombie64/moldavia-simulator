@@ -60,6 +60,7 @@ const SLOTS: Record<string, { slot: string; base: RGB }> = {
   Giacca_Cappotto_falde: { slot: 'tuta', base: JACKET },
   Giacca_Cappotto_tasche: { slot: 'tuta', base: JACKET },
   Giacca_Navi: { slot: 'tuta', base: JACKET },
+  Giacca_Abito: { slot: 'tuta', base: JACKET },
   Maglietta: { slot: 'maglietta', base: [0.9, 0.9, 0.88] },
   Pantaloni_Jeans: { slot: 'pantaloni', base: [0.22, 0.3, 0.48] },
   Scarpe_Ginnastica: { slot: 'scarpe', base: [0.86, 0.84, 0.78] },
@@ -190,11 +191,15 @@ function triangles(geo: THREE.BufferGeometry, keep: (vertex: number) => boolean)
 
 type Colors = Record<string, RGB>;
 /** pezzi del file che ci sono sempre; gli altri (giacche, maglietta, stampe) solo se si indossano */
-const ALWAYS = new Set(['Corpo', 'Pantaloni_Jeans', 'Scarpe_Ginnastica']);
-/** cosa ha addosso chi non dice niente: la giacca della tuta */
-const DEFAULT_WEAR = ['Giacca_Tuta'];
+const ALWAYS = new Set(['Corpo', 'Pantaloni_Jeans']);
+/** senza maniche: le braccia restano pelle, come senza giacca */
+const SLEEVELESS = 'Giacca_Bundita';
+/** cosa ha addosso chi non dice niente: la giacca della tuta, e il berretto (n = 0) coi capelli sotto */
+const DEFAULT_WEAR = ['Giacca_Tuta', 'Acc_Capelli_Sotto'];
 const visible = (wear: string[]) => {
   const on = new Set(wear);
+  // un paio di scarpe solo: quelle da ginnastica se non ce ne sono altre
+  if (!wear.some((w) => w.startsWith('Scarpe_'))) on.add('Scarpe_Ginnastica');
   return (piece: string) => ALWAYS.has(piece) || on.has(piece);
 };
 /** la stessa pelle con altri colori: si tiene da parte, gli aspetti possibili sono pochi */
@@ -211,7 +216,7 @@ function dye(colors: Colors, headless = false, wear = DEFAULT_WEAR) {
   if (headless) g.setAttribute('position', m.headless);
   const color = (m.geo.attributes.color as THREE.BufferAttribute).clone();
   // senza giacca le braccia restano pelle
-  const jacket = wear.some((w) => w.startsWith('Giacca_'));
+  const jacket = wear.some((w) => w.startsWith('Giacca_') && w !== SLEEVELESS);
   m.slots.forEach((slot, i) => {
     if (m.under[i] && !jacket) return;
     const c = slot && colors[slot];
