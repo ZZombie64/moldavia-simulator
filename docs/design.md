@@ -404,6 +404,11 @@ uno nelle altre (uno e mezzo in media), tirati col seme della casa.
 nel baule), violino (230, raro), videogioco tascabile (65, anche nei cassetti e nelle case povere), proiettore di filmini
 (140), matrioske (45, anche nella vetrina e nelle case povere). Quanta roba c'è in una casa non cambia.
 
+**La radio sovietica** [chiesta da Phil, 22 dicembre]: in casa ce n'è una accesa che suona sempre la stessa canzone finché
+qualcuno non la prende; poi tace, anche se la si posa. Al massimo una per palazzo o villetta [deciso da Phil]; c'è due volte su
+tre, vale 120 lei [proposta]. Dal pianerottolo si sente ovattata, da un paio di piani: si capisce in che casa sta. Non sveglia
+nessuno e non copre i rumori [aperto].
+
 **Il palazzo 7 si apre** [proposta di XVII, 16 dicembre; prova, ramo `palazzo-7`]: la torre 7 (`c5` in `pianta.json`,
 16×16 m, girata di 30°) diventa un palazzo di nove piani a una scala sola, dritto, 17×12 m, col portone a sud su una
 stradina nuova («Davanti al 7»). Due case per piano, diciotto in tutto (`a24-…`, coi soliti numeri sulle porte).

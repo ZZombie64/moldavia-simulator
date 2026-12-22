@@ -944,6 +944,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       }
       return new THREE.Vector3(0, 1.4, 0).applyQuaternion(rot).add(p);
     },
+    /** l'orologio del server (ms), quello su cui stanno a tempo le canzoni */
+    serverNow,
     /** lo snapshot del server: posti e, se non guido io, dove sta */
     apply(state: CarState, players: PlayerState[], now = Date.now()) {
       const skew = now - Date.now();

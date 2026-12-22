@@ -80,6 +80,7 @@ import {
 } from '@game/shared';
 import type { Net } from '../net/net';
 import { sfx, setIndoors, setListener } from '../audio/sfx';
+import { createHouseRadio } from '../audio/houseRadio';
 import { createResidents } from '../npc/residents';
 import { createTraps, TRAP_NAME } from '../items/traps';
 import { createSecrets } from '../items/secrets';
@@ -439,6 +440,14 @@ export function createNight(d: NightDeps) {
   // solo due villette aperte per notte (openVillas): nelle altre la famiglia è via, non si entra e non c'è nessuno
   const away = (apt: string) => !isDay && villaAway(net.world.lootSeed, apt);
   const homes = isDay ? [] : loot.apartments().filter((a) => !sealed[a.id] && !away(a.id));
+  const houseRadio = createHouseRadio();
+  const updateLoot = (dt: number) => {
+    loot.update(dt);
+    houseRadio.update(
+      loot.radios(homes, camera.getWorldPosition(new THREE.Vector3())),
+      car.serverNow,
+    );
+  };
   // chi abita negli appartamenti e le trappole: solo di notte (di giorno le porte sono chiuse)
   // gli abitanti vedono attraverso le porte aperte ma non i muri (né il mio corpo)
   const sightBlocked = (a: THREE.Vector3, b: THREE.Vector3) =>
@@ -3489,7 +3498,7 @@ export function createNight(d: NightDeps) {
         updateSpectator(dt);
         updateShots(dt);
         remotes.update(dt);
-        loot.update(dt);
+        updateLoot(dt);
         updateClock();
         return;
       }
@@ -3538,7 +3547,7 @@ export function createNight(d: NightDeps) {
         updateShots(dt);
         if (down.t > DOWN_TIME) getUp();
         remotes.update(dt);
-        loot.update(dt);
+        updateLoot(dt);
         updateClock();
         return;
       }
@@ -3878,7 +3887,7 @@ export function createNight(d: NightDeps) {
       }
       view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room);
       remotes.update(dt);
-      loot.update(dt);
+      updateLoot(dt);
       net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null, grab.heldPose, {
         crouch: player.crouching,
         torch: torchOn(),
@@ -4289,6 +4298,7 @@ export function createNight(d: NightDeps) {
       view.dispose();
     }
     remotes.dispose();
+    houseRadio.dispose();
     inv.clear();
     cross.classList.remove('on', 'hot');
     prompt.textContent = '';

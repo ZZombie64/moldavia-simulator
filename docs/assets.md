@@ -649,6 +649,9 @@ La roba della cucina, in Blender (`blender/cucina/cucina.py`): barattolo di cavi
 (`bottino-caviale`), tritacarne elettrico color crema col tubo d'acciaio (`bottino-tritacarne`), pentola a pressione
 d'alluminio coi manici neri e la valvola (`bottino-pentolaPressione`). 🆕
 
+Radio sovietica portatile «НИСТРУ» (`bottino-radioSovietica`, `blender/bottino/bottino4.py`): impiallacciata, scala accesa
+(`luce_scala`), tasti delle onde, antenna aperta. La fa suonare `client/src/audio/houseRadio.ts`. 🆕
+
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 
 I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.
