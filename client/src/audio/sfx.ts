@@ -1,10 +1,17 @@
-// Suoni sintetizzati con WebAudio: niente file, tutto generato (rumore filtrato, oscillatori).
-// Grilli d'estate, passi, grimaldello, porte, sacchetti, il bip della videocamera.
+// L'audio del gioco: gli effetti sono campioni (campioni.ts, generati da suoni/genera.py); motori, gomme, radio e la
+// banda della festa si sintetizzano qui con WebAudio.
 
 import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
 import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
 import krovi from './musica/gruppa-krovi-8bit.mp3?url';
 import chisinau96 from './musica/chisinau-96.mp3?url';
+import nightUrl from './suoni/letto-notte.mp3?url';
+import dayUrl from './suoni/letto-giorno.mp3?url';
+import lakeUrl from './suoni/letto-lago.mp3?url';
+import { loadSamples, play, type Play, type Sound } from './campioni';
+import { BRIDGE, LAKE_EDGE } from '../world/navi/layout';
+
+export type P3 = [number, number, number];
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -12,19 +19,15 @@ let noiseBuf: AudioBuffer;
 const listener = { x: 0, y: 0, z: 0, yaw: 0 };
 /** 1 = pieno giorno, 0 = notte: decide grilli o uccelli e quanto traffico si sente */
 let daylight = 0;
-let humGain: GainNode | null = null;
 /** volume generale scelto nelle impostazioni (0-1); il mix pieno è MIX */
 let volume = 1;
 const MIX = 0.6;
-/** il piede di adesso (i passi si alternano) */
-let foot = 1;
 /** quando chi gioca ha comprato qualcosa, e i soldi della banda di prima */
 let purchaseAt = 0;
 let lastMoney: number | null = null;
 
 export function setDaylight(d: number) {
   daylight = d;
-  if (humGain) humGain.gain.value = 0.04 + d * 0.07;
 }
 
 /** Va chiamato dopo un gesto dell'utente (clic): i browser non suonano prima. */
@@ -48,7 +51,12 @@ export function initAudio() {
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   makeRooms(ctx);
+  loadSamples(ctx);
   startAmbience();
+  // i bottoni di menu, negozi e pannelli
+  addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('button')) sfx.ui();
+  });
 }
 
 /** il volume generale (impostazioni): vale per tutti i suoni, le stazioni e la cassetta da file */
@@ -81,7 +89,11 @@ function out(pos?: [number, number, number] | null, range = 25): AudioNode | nul
   // destra della camera: (cos yaw, -sin yaw) con avanti = (-sin yaw, -cos yaw)
   const right = dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw);
   p.pan.value = Math.max(-1, Math.min(1, right / Math.max(dist, 1)));
-  g.connect(p).connect(master);
+  // di lontano l'aria si mangia gli acuti
+  const air = ctx.createBiquadFilter();
+  air.type = 'lowpass';
+  air.frequency.value = Math.max(900, 19000 * Math.exp(-dist / 32));
+  g.connect(air).connect(p).connect(master);
   return g;
 }
 
@@ -252,615 +264,169 @@ function blastBus(
   }
   return { bus, mech: d, t: c.currentTime + Math.min(0.5, dist / 340) };
 }
-/** rumore il cui filtro scende di colpo: lo schiocco che diventa tuono */
-function sweep(
-  dest: AudioNode,
-  t0: number,
-  dur: number,
-  f0: number,
-  f1: number,
-  q: number,
-  gain: number,
-) {
-  const c = ctx!;
-  const src = c.createBufferSource();
-  src.buffer = noiseBuf;
-  const f = c.createBiquadFilter();
-  f.type = 'lowpass';
-  f.Q.value = q;
-  f.frequency.setValueAtTime(f0, t0);
-  f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
-  const g = c.createGain();
-  g.gain.setValueAtTime(gain, t0);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(f).connect(g).connect(dest);
-  src.start(t0, Math.random() * 1.2, dur + 0.05);
-}
+type P3o = P3 | null | undefined;
+/** un campione da un punto del mondo (o addosso) */
+const at = (name: Sound, pos: P3o, range: number, o?: Play) => void play(name, out(pos, range), o);
+/** un campione fra `s` secondi */
+const later = (s: number): Play => ({ at: (ctx?.currentTime ?? 0) + s });
 
+/**
+ * Gli effetti: il suono sta nel campione (suoni/genera.py), qui c'è da quanto lontano si sente e quanto è forte
+ * secondo cosa succede.
+ */
 export const sfx = {
-  step(indoor: boolean, pos?: [number, number, number], run = false) {
-    const d = out(pos, run ? 24 : 18);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    // mai due passi uguali: tacco e punta, un piede un po' diverso dall'altro, la suola che gratta
-    foot = -foot;
-    const r = 0.88 + Math.random() * 0.24 + foot * 0.04;
-    const loud = run ? 1.5 : 1;
-    if (indoor) {
-      noise(d, t, 0.05, 900 * r, 1.4, 0.28 * loud);
-      noise(d, t + 0.045, 0.04, 1300 * r, 1.6, 0.16 * loud);
-      tone(d, t, 0.06, 130 * r, 60, 0.14 * loud);
-    } else {
-      noise(d, t, 0.09, 520 * r, 1.1, 0.22 * loud);
-      noise(d, t + 0.05, 0.07, 2400 * r, 2.5, 0.05 * loud); // la ghiaia sotto la suola
-      tone(d, t, 0.06, 110 * r, 55, 0.07 * loud);
-    }
-  },
-  /** chi sonnecchia russa: il respiro che raschia e lo sbuffo (la portinaia nella guardiola) */
-  snore(pos: [number, number, number]) {
-    const d = out(pos, 12);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    // dentro: il raschio basso del palato, poi fuori lo sbuffo
-    tone(d, t, 0.9, 62, 74, 0.16, 'sawtooth');
-    noise(d, t, 0.9, 380, 2.5, 0.22);
-    noise(d, t + 1.1, 0.6, 900, 1.2, 0.1);
-  },
-  /** l'asse del parquet sotto il piede: un gemito di legno */
-  creak(pos?: [number, number, number]) {
-    const d = out(pos, 14);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.32, 210 + Math.random() * 60, 130, 0.16, 'sawtooth');
-    noise(d, t, 0.3, 900, 6, 0.3);
-    noise(d, t + 0.12, 0.12, 1600, 8, 0.2);
-  },
-  /** cocci di vetro che scricchiolano */
-  glass(pos?: [number, number, number]) {
-    const d = out(pos, 16);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let i = 0; i < 4; i++)
-      noise(d, t + i * 0.05 + Math.random() * 0.03, 0.07, 4500 + Math.random() * 2500, 9, 0.4);
-  },
-  /** vetro grosso che va in pezzi (acquario, bottiglie, vasetti): il colpo, la lastra che cede, i cocci che cadono */
-  shatter(pos: [number, number, number], k: number) {
-    const d = out(pos, 35);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.06, 3000, 0.8, 0.7 * k);
-    tone(d, t, 0.1, 180, 70, 0.2 * k, 'triangle');
-    noise(d, t + 0.02, 0.25, 6000, 1.5, 0.35 * k);
-    for (let i = 0; i < 6 + Math.floor(10 * k); i++)
-      tone(
-        d,
-        t + 0.08 + Math.random() * (0.3 + 0.5 * k),
-        0.05 + Math.random() * 0.06,
-        3200 + Math.random() * 4000,
-        2600,
-        0.05 * k,
-        'sine',
-      );
-  },
-  /** acqua rovesciata per terra tutta in una volta */
-  splash(pos: [number, number, number]) {
-    const d = out(pos, 25);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.6, 900, 0.6, 0.45);
-    noise(d, t + 0.1, 0.9, 2200, 0.8, 0.18);
-    for (let i = 0; i < 6; i++)
-      tone(d, t + 0.3 + Math.random() * 0.8, 0.04, 600 + Math.random() * 500, 1100, 0.04, 'sine');
-  },
-  /** la scossa */
-  zap(pos?: [number, number, number]) {
-    const d = out(pos, 20);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.45, 110, 95, 0.35, 'sawtooth');
-    for (let i = 0; i < 6; i++) noise(d, t + i * 0.07, 0.05, 5000, 2, 0.4);
-  },
-  /** «eh?»: qualcuno ti ha intravisto (nota che sale); `sure`: ti ha visto */
-  notice(sure: boolean) {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    if (sure) {
-      tone(d, t, 0.1, 740, 740, 0.16, 'square');
-      tone(d, t + 0.11, 0.35, 988, 960, 0.18, 'square');
-    } else tone(d, t, 0.22, 330, 520, 0.12, 'triangle');
-  },
-  pickClick() {
-    const t = ctx?.currentTime ?? 0;
-    const d = out();
-    if (!d) return;
-    noise(d, t, 0.03, 3500 + Math.random() * 1500, 8, 0.25);
-    if (Math.random() < 0.3) tone(d, t, 0.04, 2400, 1800, 0.05, 'square');
-  },
-  doorOpen(pos?: [number, number, number]) {
-    const d = out(pos, 30);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.08, 1800, 4, 0.5); // scatto della serratura
-    tone(d, t + 0.05, 0.9, 320, 190, 0.09, 'sawtooth'); // cigolio
-    tone(d, t + 0.07, 0.8, 333, 205, 0.06, 'sawtooth');
-  },
-  pickup() {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.18, 2500, 0.8, 0.25, 'highpass'); // fruscio del sacchetto
-    tone(d, t, 0.1, 500, 900, 0.08);
-  },
-  drop(pos?: [number, number, number]) {
-    const d = out(pos, 25);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.25, 140, 50, 0.4);
-    noise(d, t, 0.15, 400, 1, 0.3);
-  },
-  stash() {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.12, 1320, 1320, 0.12, 'triangle');
-    tone(d, t + 0.1, 0.35, 1760, 1760, 0.12, 'triangle');
-    noise(d, t, 0.3, 3000, 0.7, 0.2, 'highpass');
-  },
-  /** un achievement della banda: una fanfara corta, tre note che salgono e un tintinnio */
-  trophy() {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    [523, 659, 784].forEach((f, i) => tone(d, t + i * 0.1, 0.22, f, f, 0.11, 'square'));
-    tone(d, t + 0.3, 0.7, 1047, 1047, 0.12, 'square');
-    tone(d, t + 0.3, 0.7, 1568, 1568, 0.05, 'triangle');
-    noise(d, t + 0.3, 0.5, 6000, 0.8, 0.06, 'highpass');
-  },
-  beep() {
-    const d = out();
-    if (!d) return;
-    tone(d, ctx!.currentTime, 0.12, 2000, 2000, 0.06, 'square');
-  },
-  bark(pos: [number, number, number]) {
-    const d = out(pos, 120);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) {
-      const tt = t + k * (0.28 + Math.random() * 0.1);
-      noise(d, tt, 0.14, 700, 3, 0.5);
-      tone(d, tt, 0.13, 420, 250, 0.25, 'sawtooth');
-    }
-  },
-  /** il cane che ringhia, prima di scatenarsi */
-  growl(pos: [number, number, number]) {
-    const d = out(pos, 25);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let k = 0; k < 7; k++) {
-      noise(d, t + k * 0.13, 0.12, 260, 2, 0.35);
-      tone(d, t + k * 0.13, 0.12, 95, 70, 0.22, 'sawtooth');
-    }
-  },
-  /** il cane preso: un guaito che scende */
-  yelp(pos: [number, number, number]) {
-    const d = out(pos, 90);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.16, 900, 1500, 0.3, 'triangle');
-    tone(d, t + 0.15, 0.4, 1300, 480, 0.28, 'triangle');
-    noise(d, t, 0.2, 1400, 4, 0.12);
-  },
-  /** un bambino della culla che piange: «uè… uèèè», sale, trema e ricade */
-  babyCry(pos: [number, number, number]) {
-    const d = out(pos, 35);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    const f = 430 + Math.random() * 80;
-    tone(d, t, 0.18, f, f * 1.35, 0.16, 'sawtooth');
-    tone(d, t + 0.2, 0.75, f * 1.4, f * 1.05, 0.2, 'sawtooth');
-    tone(d, t + 0.22, 0.7, f * 1.42, f * 1.08, 0.08, 'triangle');
-    noise(d, t + 0.2, 0.6, 1800, 2, 0.03);
-  },
-  /** un bambino lanciato che urla: un grido acuto che sale e poi cala tremando */
-  wail(pos: [number, number, number]) {
-    const d = out(pos, 60);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.35, 700, 1250, 0.22, 'sawtooth');
-    tone(d, t + 0.3, 0.9, 1250, 650, 0.24, 'sawtooth');
-    tone(d, t + 0.32, 0.85, 1260, 640, 0.1, 'triangle');
-    noise(d, t, 0.5, 2600, 3, 0.05);
-  },
-  /** un corpo contro il muro (o per terra): k 0–1 quanto forte */
-  thud(pos: [number, number, number], k: number) {
-    const d = out(pos, 40);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.22, 110, 38, 0.3 + 0.5 * k);
-    noise(d, t, 0.12, 300 + 500 * k, 1, 0.2 + 0.4 * k);
-  },
-  /** lo sforzo di chi solleva o lancia */
-  heave(pos?: [number, number, number]) {
-    const d = out(pos, 25);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.28, 150, 95, 0.22, 'sawtooth');
-    noise(d, t, 0.25, 600, 2, 0.14);
-  },
-  /** carne: il colpo che entra */
-  flesh(pos: [number, number, number]) {
-    const d = out(pos, 30);
-    if (!d) return;
-    const t = ctx!.currentTime + 0.03;
-    noise(d, t, 0.09, 420, 2, 0.6);
-    noise(d, t + 0.05, 0.16, 1500, 3, 0.18);
-  },
-  whistle(pos: [number, number, number]) {
-    const d = out(pos, 90);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let k = 0; k < 3; k++) {
-      const o = ctx!.createOscillator();
-      const g = ctx!.createGain();
-      o.frequency.value = 2900;
-      const lfo = ctx!.createOscillator();
-      const lg = ctx!.createGain();
-      lfo.frequency.value = 38;
-      lg.gain.value = 180;
-      lfo.connect(lg).connect(o.frequency);
-      g.gain.setValueAtTime(0, t + k * 0.45);
-      g.gain.linearRampToValueAtTime(0.12, t + k * 0.45 + 0.02);
-      g.gain.setValueAtTime(0.12, t + k * 0.45 + 0.3);
-      g.gain.linearRampToValueAtTime(0, t + k * 0.45 + 0.34);
-      o.connect(g).connect(d);
-      o.start(t + k * 0.45);
-      lfo.start(t + k * 0.45);
-      o.stop(t + k * 0.45 + 0.36);
-      lfo.stop(t + k * 0.45 + 0.36);
-    }
-  },
-  /** la sirena della fabbrica di Navi, lunga e bassa: si sente in tutto il quartiere */
-  factory() {
-    const d = out(undefined, 1);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (const k of [0, 3.6]) {
-      tone(d, t + k, 3.2, 180, 330, 0.07, 'sawtooth');
-      tone(d, t + k, 3.2, 183, 334, 0.06, 'triangle');
-    }
-  },
-  siren(pos: [number, number, number]) {
-    const d = out(pos, 200);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    const o = ctx!.createOscillator();
-    o.type = 'triangle';
-    const g = ctx!.createGain();
-    g.gain.value = 0.08;
-    for (let k = 0; k < 6; k++) {
-      o.frequency.setValueAtTime(650, t + k * 0.5);
-      o.frequency.linearRampToValueAtTime(900, t + k * 0.5 + 0.25);
-    }
-    g.gain.setValueAtTime(0.08, t + 2.8);
-    g.gain.linearRampToValueAtTime(0, t + 3);
-    o.connect(g).connect(d);
-    o.start(t);
-    o.stop(t + 3);
-  },
-  honk(pos: [number, number, number]) {
-    const d = out(pos, 60);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    // il clacson di una berlina vecchia: due trombe a una terza, un po' stonate, che partono gracchiando
-    for (const k of [0, 0.24]) {
-      tone(d, t + k, 0.2, 395, 410, 0.11, 'sawtooth');
-      tone(d, t + k, 0.2, 498, 515, 0.08, 'sawtooth');
-      tone(d, t + k, 0.2, 412, 400, 0.05, 'square');
-      noise(d, t + k, 0.05, 1200, 3, 0.12);
-    }
-  },
-  /** piccioni che tubano */
-  coo(pos: [number, number, number]) {
-    const d = out(pos, 14);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.35, 330, 250, 0.08);
-    tone(d, t + 0.4, 0.5, 300, 220, 0.07);
-  },
-  /** ali che sbattono: i piccioni scappano */
-  flap(pos: [number, number, number]) {
-    const d = out(pos, 20);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let k = 0; k < 7; k++) noise(d, t + k * 0.07, 0.06, 1400, 0.8, 0.18);
-  },
-  meow(pos: [number, number, number]) {
-    const d = out(pos, 18);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.5, 600, 900, 0.06, 'triangle');
-    tone(d, t + 0.25, 0.4, 900, 500, 0.06, 'triangle');
-  },
-  /** le fusa di un gatto: un ronzio basso che va e viene col respiro, per `dur` secondi */
-  purr(pos: [number, number, number], dur: number) {
-    const d = out(pos, 6);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let k = 0; k * 0.045 < dur; k++) {
-      const breath = 0.5 + 0.5 * Math.sin((k * 0.045 * Math.PI * 2) / 1.3);
-      noise(d, t + k * 0.045, 0.04, 140, 2, 0.05 + 0.08 * breath, 'lowpass');
-    }
-  },
-  /** un ubriaco che canta, stonato */
-  sing(pos: [number, number, number]) {
-    const d = out(pos, 40);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    const notes = [196, 220, 247, 220, 196, 165, 196];
-    notes.forEach((f, k) => {
-      const w = f * (0.94 + Math.random() * 0.12);
-      tone(d, t + k * 0.32, 0.36, w, w * 0.97, 0.06, 'sawtooth');
+  step(indoor: boolean, pos?: P3, run = false) {
+    at(indoor ? 'passo-dentro' : 'passo-fuori', pos, run ? 24 : 18, {
+      gain: (run ? 1.5 : 1) * (0.8 + Math.random() * 0.35),
+      rate: (run ? 1.08 : 1) * (0.95 + Math.random() * 0.1),
     });
   },
+  /** chi sonnecchia russa: il palato che raschia e lo sbuffo (la portinaia nella guardiola) */
+  snore: (pos: P3) => at('russa', pos, 12),
+  /** l'asse del parquet sotto il piede: un gemito di legno */
+  creak: (pos?: P3) => at('scricchiolio', pos, 14),
+  /** cocci di vetro che scricchiolano */
+  glass: (pos?: P3) => at('coccio', pos, 16),
+  /** vetro grosso che va in pezzi (acquario, bottiglie, vasetti): più è piccolo, più è acuto e corto */
+  shatter: (pos: P3, k: number) => at('vetro', pos, 35, { gain: k, rate: 1.35 - 0.35 * k }),
+  /** acqua rovesciata per terra tutta in una volta */
+  splash: (pos: P3) => at('acqua', pos, 25),
+  /** la scossa */
+  zap: (pos?: P3) => at('scossa', pos, 20),
+  /** «eh?»: qualcuno ti ha intravisto; `sure`: ti ha visto (l'attacco d'archi) */
+  notice: (sure: boolean) => at(sure ? 'visto' : 'eh', null, 1),
+  pickClick: () => at('scatto', null, 1),
+  doorOpen: (pos?: P3) => at('porta', pos, 30),
+  /** la porta blindata buttata giù a spallate dal Forte */
+  doorKick: (pos?: P3) => at('sfondata', pos, 45),
+  /** un cassetto o un'anta che si fruga */
+  drawer: (pos?: P3) => at('cassetto', pos, 22),
+  /** il nascondiglio: lo scatto e il pannello che si apre */
+  secret: (pos?: P3) => at('segreto', pos, 22),
+  pickup: () => at('presa', null, 1),
+  /** un corpo (o una cosa pesante) che cade */
+  drop: (pos?: P3) => at('caduta', pos, 25),
+  /** roba piccola posata o lasciata cadere */
+  place: (pos?: P3) => at('posata', pos, 18),
+  /** la cerniera della borsa; chiudendo va più svelta */
+  bag: (open: boolean) => at('borsa', null, 1, { rate: open ? 1 : 1.18, gain: open ? 1 : 0.8 }),
+  /** la cartina che si spiega o si ripiega */
+  map: (open: boolean) => at('mappa', null, 1, { rate: open ? 1 : 1.12 }),
+  /** l'interruttore della torcia */
+  torch: () => at('torcia', null, 1),
+  /** un tasto dei menu, come quelli di un registratore */
+  ui: () => at('tasto', null, 1),
+  /** la catena del cancello tagliata, che scende fra le sbarre */
+  chain: (pos?: P3) => at('catena', pos, 35),
+  /** la barricata della scala che viene giù: assi e chiodi */
+  barricade: (pos?: P3) => at('barricata', pos, 55),
+  /** il telefono fatto a pezzi, con la suoneria che dà l'ultimo colpo */
+  phone: (pos?: P3) => at('telefono', pos, 30),
+  /** le manette */
+  cuffs: (pos?: P3) => at('manette', pos, 20),
+  /** il fiatone di chi ha corso troppo */
+  breath: (k = 1) => at('fiato', null, 1, { gain: k }),
+  /** il cuore in gola, un battito */
+  heart: (k = 1) => at('cuore', null, 1, { gain: k }),
+  /** un pezzo di giro della manovella del finestrino */
+  crank: () => at('manovella', null, 1),
+  /** la radio addosso a un agente: si capisce dov'è, non cosa dicono */
+  chatter: (pos: P3) => at('ricetrasmittente', pos, 26),
+  /** il ponte di Navi che comincia ad alzarsi */
+  bridge: (pos: P3) => at('ponte', pos, 160),
+  /** la roba consegnata: il tonfo e i lei contati col pollice */
+  stash: () => at('consegna', null, 1),
+  /** un achievement della banda: quattro corde di țambal e le campanelle */
+  trophy: () => at('trofeo', null, 1),
+  /** comincia la notte: la videocamera parte */
+  beep: () => at('avvio-camera', null, 1),
+  bark: (pos: P3) => at('abbaio', pos, 120),
+  /** il cane che ringhia, prima di scatenarsi */
+  growl: (pos: P3) => at('ringhio', pos, 25),
+  /** il cane preso: un guaito che scende */
+  yelp: (pos: P3) => at('guaito', pos, 90),
+  /** un bambino della culla che piange */
+  babyCry: (pos: P3) => at('neonato', pos, 35),
+  /** un bambino lanciato che urla */
+  wail: (pos: P3) => at('strillo', pos, 60),
+  /** un corpo contro il muro (o per terra): k 0–1 quanto forte */
+  thud: (pos: P3, k: number) => at('muro', pos, 40, { gain: 0.4 + 0.9 * k, rate: 1.1 - 0.15 * k }),
+  /** lo sforzo di chi solleva o lancia */
+  heave: (pos?: P3) => at('sforzo', pos, 25),
+  /** carne: il colpo che entra */
+  flesh: (pos: P3) => at('carne', pos, 30, later(0.03)),
+  whistle: (pos: P3) => at('fischietto', pos, 90),
+  /** la sirena della fabbrica di Navi: si sente in tutto il quartiere */
+  factory: () => at('fabbrica', null, 1),
+  siren: (pos: P3) => at('sirena', pos, 200),
+  honk: (pos: P3) => at('clacson', pos, 60),
+  /** piccioni che tubano */
+  coo: (pos: P3) => at('tubare', pos, 14),
+  /** ali che sbattono: i piccioni scappano */
+  flap: (pos: P3) => at('ali', pos, 20),
+  meow: (pos: P3) => at('miagolio', pos, 18),
+  /** le fusa di un gatto, per `dur` secondi */
+  purr: (pos: P3, dur: number) => at('fusa', pos, 6, { loop: dur }),
+  /** un ubriaco che canta, stonato */
+  sing: (pos: P3) => at('canto', pos, 40),
   /** bambini che strillano giocando */
-  kids(pos: [number, number, number]) {
-    const d = out(pos, 45);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let k = 0; k < 3; k++) {
-      const f = 900 + Math.random() * 500;
-      tone(d, t + k * 0.18 + Math.random() * 0.1, 0.22, f, f * 1.4, 0.03, 'triangle');
-    }
-  },
+  kids: (pos: P3) => at('bambini', pos, 45),
   /** lamiera contro qualcosa */
-  crash(pos: [number, number, number], strength: number) {
-    const d = out(pos, 50);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    const k = Math.min(1, strength);
-    noise(d, t, 0.35, 700, 0.7, 0.5 * k);
-    noise(d, t + 0.05, 0.6, 2500, 2, 0.25 * k);
-    tone(d, t, 0.25, 90, 40, 0.3 * k, 'triangle');
-  },
-  /** cambiata: la leva che entra in marcia (clac di metallo) */
-  gearShift(pos?: [number, number, number]) {
-    const d = out(pos, 12);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.05, 2200, 5, 0.25);
-    tone(d, t + 0.03, 0.06, 420, 260, 0.08, 'square');
-  },
+  crash: (pos: P3, strength: number) =>
+    at('lamiera', pos, 50, { gain: 0.3 + Math.min(1, strength) }),
+  /** cambiata: la leva che entra in marcia */
+  gearShift: (pos?: P3) => at('marcia', pos, 12),
   /** marcia rifiutata: gli ingranaggi grattano */
-  gearGrind(pos?: [number, number, number]) {
-    const d = out(pos, 20);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.35, 3200, 3, 0.35);
-    tone(d, t, 0.3, 95, 80, 0.12, 'sawtooth');
+  gearGrind: (pos?: P3) => at('grattata', pos, 20),
+  /** accendino a benzina: il coperchio, due colpi di rotella, la boccata */
+  lighter: (pos?: P3) => at('accendino', pos, 9),
+  carDoor: (pos?: P3) => at('portiera', pos, 25),
+  gunshot(pos?: P3, indoor = false) {
+    const b = blastBus(pos, 220, indoor, 1.7);
+    if (b) play('sparo', b.bus, { at: b.t, gain: 0.6 });
   },
-  /** accendino a benzina: due colpi di rotella, la fiammella, la boccata */
-  lighter(pos?: [number, number, number]) {
-    const d = out(pos, 9);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (const k of [0, 0.22]) noise(d, t + k, 0.06, 4200, 2.5, 0.35);
-    noise(d, t + 0.3, 0.35, 900, 0.8, 0.12);
-    noise(d, t + 0.75, 0.6, 2600, 1.2, 0.07);
-  },
-  /** portiera */
-  carDoor(pos?: [number, number, number]) {
-    const d = out(pos, 25);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.03, 3200, 4, 0.15); // la maniglia
-    tone(d, t + 0.05, 0.16, 120, 48, 0.45, 'triangle'); // il tonfo
-    noise(d, t + 0.05, 0.1, 700, 1, 0.3);
-    noise(d, t + 0.07, 0.08, 2600, 5, 0.06); // il vetro che vibra nel telaio
-  },
-  /**
-   * Pistola: uno schiocco di un millesimo, il corpo che scende di tono, il pugno basso nello stomaco,
-   * il carrello che torna, e l'eco della stanza o della strada.
-   */
-  gunshot(pos?: [number, number, number], indoor = false) {
-    const b = blastBus(pos, 220, indoor, 3.2);
-    if (!b) return;
-    const { bus, mech, t } = b;
-    noise(bus, t, 0.012, 5200, 0.5, 2.4, 'highpass');
-    sweep(bus, t, 0.13, 9000, 420, 0.8, 1.5);
-    sweep(bus, t + 0.004, 0.3, 1500, 160, 0.6, 0.65);
-    tone(bus, t, 0.16, 190 + Math.random() * 20, 42, 1.1);
-    tone(bus, t, 0.035, 1150, 260, 0.5, 'triangle');
-    if (!pos) {
-      // carrello: indietro, avanti
-      for (const [dt, f, g] of [
-        [0.055, 3400, 0.3],
-        [0.1, 2500, 0.38],
-      ] as const) {
-        noise(mech, t + dt, 0.028, f, 4, g);
-        tone(mech, t + dt, 0.05, f * 0.62, f * 0.55, 0.035, 'triangle');
-      }
-    }
-  },
-  /** doppietta: due volte più grossa, più bassa e più lunga, coi pallini che grandinano in fondo */
-  shotgun(pos?: [number, number, number], indoor = false) {
-    const b = blastBus(pos, 340, indoor, 5.5);
-    if (!b) return;
-    const { bus, mech, t } = b;
-    noise(bus, t, 0.018, 3600, 0.4, 3, 'highpass');
-    sweep(bus, t, 0.24, 11000, 240, 0.7, 2.6);
-    sweep(bus, t + 0.006, 0.75, 1300, 70, 0.9, 1.7);
-    tone(bus, t, 0.42, 128, 25, 2.1);
-    tone(bus, t + 0.018, 0.3, 74, 30, 1.3, 'triangle');
-    tone(bus, t, 0.05, 820, 150, 0.8, 'triangle');
-    for (let i = 0; i < 7; i++)
-      noise(mech, t + 0.06 + Math.random() * 0.13, 0.03, 2200 + Math.random() * 3000, 3, 0.14);
+  shotgun(pos?: P3, indoor = false) {
+    const b = blastBus(pos, 340, indoor, 2.2);
+    if (b) play('doppietta', b.bus, { at: b.t, gain: 0.55 });
   },
   /** il colpo che arriva: intonaco che salta, o metallo che fischia */
-  impact(pos: [number, number, number], metal: boolean) {
-    const d = out(pos, 45);
-    if (!d) return;
-    const t = ctx!.currentTime + 0.02;
-    noise(d, t, 0.06, metal ? 4200 : 1700, 1.5, 0.8);
-    if (metal) tone(d, t, 0.5, 3100 + Math.random() * 900, 900, 0.12, 'triangle');
-    else
-      for (let i = 0; i < 5; i++)
-        noise(
-          d,
-          t + 0.08 + i * 0.06 + Math.random() * 0.04,
-          0.04,
-          1200 + Math.random() * 1800,
-          3,
-          0.16,
-        );
-  },
+  impact: (pos: P3, metal: boolean) =>
+    at(metal ? 'colpo-ferro' : 'colpo-muro', pos, 45, later(0.02)),
   /** un bossolo che tintinna per terra (quelli della doppietta sono di cartone: fanno toc) */
-  casing(pos: [number, number, number], card: boolean) {
-    const d = out(pos, 12);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    if (card) {
-      tone(d, t, 0.05, 420, 260, 0.16, 'triangle');
-      noise(d, t, 0.03, 1500, 2, 0.15);
-      return;
-    }
-    const f = 4100 + Math.random() * 900;
-    tone(d, t, 0.16, f, f * 0.98, 0.09);
-    tone(d, t, 0.1, f * 1.52, f * 1.5, 0.05);
-  },
+  casing: (pos: P3, card: boolean) => at(card ? 'cartuccia' : 'bossolo', pos, 12),
   /** l'arma in pugno: il carrello tirato, o i cani armati */
-  cock(shotgun: boolean) {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (const [dt, f, g] of shotgun
-      ? ([
-          [0, 1500, 0.35],
-          [0.16, 1300, 0.4],
-        ] as const)
-      : ([
-          [0.02, 2600, 0.35],
-          [0.15, 1900, 0.5],
-        ] as const)) {
-      noise(d, t + dt, 0.05, f, 3, g);
-      tone(d, t + dt, 0.05, f * 0.7, f * 0.5, 0.06, 'square');
-    }
-  },
+  cock: (shotgun: boolean) => at(shotgun ? 'cani' : 'carrello', null, 1),
   /** scatto a vuoto */
-  dry() {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.02, 3800, 4, 0.5);
-    tone(d, t, 0.03, 1500, 900, 0.1, 'square');
-  },
-  /** si apre la bascula, cadono i bossoli, due cartucce dentro, clac */
-  reload() {
-    const d = out();
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t + 0.08, 0.05, 1900, 3, 0.5);
-    tone(d, t + 0.08, 0.06, 900, 420, 0.1, 'square');
-    for (const k of [0.85, 1.12]) {
-      noise(d, t + k, 0.09, 700, 2, 0.35);
-      noise(d, t + k + 0.06, 0.03, 2400, 4, 0.3);
-    }
-    noise(d, t + 1.52, 0.05, 1500, 1.5, 0.9);
-    tone(d, t + 1.52, 0.09, 520, 180, 0.25, 'square');
-    noise(d, t + 1.56, 0.04, 3200, 5, 0.3);
-  },
+  dry: () => at('a-vuoto', null, 1),
+  /** si apre la bascula, cadono i bossoli, due cartucce dentro, clac (i tempi sono quelli delle mani in viewmodel) */
+  reload: () => at('ricarica', null, 1),
   /** la mina */
-  explosion(pos?: [number, number, number]) {
-    const d = out(pos, 400);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.15, 3000, 0.3, 2.2, 'highpass');
-    noise(d, t, 1.6, 260, 0.4, 3, 'lowpass');
-    tone(d, t, 0.9, 90, 18, 2.4, 'sine');
-    // i calcinacci che ricadono e i vetri
-    for (let i = 0; i < 9; i++) noise(d, t + 0.35 + i * 0.14, 0.1, 700 + (i % 4) * 900, 2, 0.35);
+  explosion(pos?: P3) {
+    const b = blastBus(pos, 400, false, 2.4);
+    if (b) play('esplosione', b.bus, { at: b.t, gain: 0.5 });
   },
-  mineBeep(pos: [number, number, number]) {
-    const d = out(pos, 7);
-    if (d) tone(d, ctx!.currentTime, 0.07, 2100, 2100, 0.35, 'square');
-  },
+  mineBeep: (pos: P3) => at('bip-mina', pos, 7, { gain: 2 }),
   /** la tagliola che si chiude */
-  snap(pos?: [number, number, number]) {
-    const d = out(pos, 60);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.08, 2600, 1, 1.2);
-    tone(d, t, 0.5, 900, 620, 0.35, 'triangle');
-    noise(d, t + 0.03, 0.2, 400, 1, 0.8);
-  },
+  snap: (pos?: P3) => at('tagliola', pos, 60),
   /** trappola per topi: la molla e il legno */
-  mouseTrap(pos?: [number, number, number]) {
-    const d = out(pos, 25);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.03, 3600, 1.5, 1.1);
-    tone(d, t, 0.07, 700, 240, 0.4, 'square');
-    noise(d, t + 0.02, 0.09, 900, 3, 0.5);
-    tone(d, t + 0.02, 0.28, 1900, 1750, 0.05, 'triangle');
+  mouseTrap: (pos?: P3) => at('topi', pos, 25),
+  /** motore elettrico che sforza per tanti secondi, poi il tonfo del fine corsa (ponte del garage, ascensore) */
+  winch(pos: P3, seconds: number) {
+    at('argano', pos, 22, { loop: seconds });
+    at('fine-corsa', pos, 22, later(seconds));
   },
-  /** il ponte del garage: motore idraulico che sforza, poi il tonfo del fine corsa */
-  winch(pos: [number, number, number], seconds: number) {
-    const d = out(pos, 22);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, seconds, 72, 88, 0.12, 'sawtooth');
-    noise(d, t, seconds, 420, 2, 0.14);
-    tone(d, t + seconds, 0.14, 120, 50, 0.4, 'triangle');
-  },
-  /** le porte di ferro dell'ascensore che sbattono, e il soffietto che scorre */
-  liftDoor(pos: [number, number, number]) {
-    const d = out(pos, 26);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.35, 700, 2, 0.35); // il soffietto
-    noise(d, t + 0.3, 0.12, 1400, 1, 0.9); // il colpo
-    tone(d, t + 0.3, 0.6, 210, 150, 0.22, 'square');
-    tone(d, t + 0.32, 0.5, 317, 290, 0.08, 'triangle');
-  },
-  /** saracinesca: le lamelle che sbattono una dopo l'altra */
-  shutter(pos: [number, number, number]) {
-    const d = out(pos, 40);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let i = 0; i < 14; i++) noise(d, t + i * 0.11, 0.06, 1500 + (i % 3) * 300, 3, 0.3);
-    tone(d, t + 1.55, 0.2, 150, 60, 0.4, 'triangle');
-  },
+  /** le porte di ferro dell'ascensore: il soffietto che scorre e il colpo */
+  liftDoor: (pos: P3) => at('ascensore-porta', pos, 26),
+  /** saracinesca: le lamelle una dopo l'altra */
+  shutter: (pos: P3) => at('saracinesca', pos, 40),
   /** pistola a spruzzo: tre passate */
-  spray(pos: [number, number, number]) {
-    const d = out(pos, 18);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let i = 0; i < 3; i++) noise(d, t + i * 0.45, 0.38, 5200, 0.8, 0.22);
-  },
+  spray: (pos: P3) => at('spruzzo', pos, 18),
   /** nastro adesivo tirato dal rotolo */
-  tape(pos?: [number, number, number]) {
-    const d = out(pos, 12);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    for (let i = 0; i < 8; i++) noise(d, t + i * 0.035, 0.05, 2600 + i * 160, 3, 0.3);
-  },
-  /** il bambino che sparisce nel fumo rosso: un soffio sordo che sale, «puff» */
-  puff(pos: [number, number, number]) {
-    const d = out(pos, 30);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.5, 380, 1.5, 0.45);
-    tone(d, t, 0.4, 90, 260, 0.12, 'sine');
-  },
-  /** pistola a piombini: un «pof» d'aria e uno scatto di plastica, niente botto */
-  bb(pos?: [number, number, number]) {
-    const d = out(pos, 18);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.05, 1600, 1.5, 0.35);
-    tone(d, t, 0.04, 520, 180, 0.12, 'triangle');
-    noise(d, t + 0.03, 0.02, 4200, 5, 0.12);
-  },
+  tape: (pos?: P3) => at('nastro', pos, 12),
+  /** il bambino che sparisce nel fumo rosso */
+  puff: (pos: P3) => at('sbuffo', pos, 30),
+  /** pistola a piombini: un «pof» d'aria e uno scatto di plastica */
+  bb: (pos?: P3) => at('piombini', pos, 18),
   /**
    * la banda della festa di nozze: una battuta (bar = quale, a giro) di una hora in re minore, fisarmonica, tromba e
    * tamburo; dura BAND_BAR secondi, game/party.ts la chiama una dopo l'altra. Ballo: più veloce e con la tromba
@@ -889,95 +455,23 @@ export const sfx = {
       }
     }
   },
-  /** qualcuno preso da un piombino: «AAH!», sale di colpo e ricade */
-  scream(pos: [number, number, number]) {
-    const d = out(pos, 45);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    const f = 260 + Math.random() * 120;
-    tone(d, t, 0.12, f, f * 2.1, 0.22, 'sawtooth');
-    tone(d, t + 0.1, 0.55, f * 2.1, f * 1.3, 0.24, 'sawtooth');
-    tone(d, t + 0.1, 0.5, f * 2.12, f * 1.32, 0.08, 'square');
-    noise(d, t, 0.4, 1600, 2, 0.06);
-  },
-  /** atterraggio dopo un salto o una caduta: le suole e le ginocchia (k 0–1) */
-  land(k: number, indoor: boolean) {
-    const d = out(null);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    noise(d, t, 0.09, indoor ? 800 : 450, 1, 0.25 + 0.35 * k);
-    tone(d, t, 0.12, 95, 45, 0.15 + 0.3 * k);
-    if (k > 0.5) noise(d, t + 0.04, 0.12, 1400, 1.5, 0.12 * k); // la ghiaia o la polvere che schizza
-  },
-  /** la sospensione che va a pacco su un cordolo o una buca: un tonfo di gomma e ferro */
-  clunk(pos: [number, number, number] | null, k: number) {
-    const d = out(pos, 30);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.14, 120, 55, 0.25 * k, 'triangle');
-    noise(d, t, 0.08, 500, 1.2, 0.3 * k);
-    noise(d, t + 0.02, 0.05, 2600, 4, 0.1 * k); // la lamiera che vibra
-  },
-  /**
-   * Botta della macchina: la lamiera che si accartoccia (rumore che scende), il tonfo, e da forte i vetri che
-   * cadono a pezzetti. strength 0–1+.
-   */
-  carCrash(pos: [number, number, number], strength: number) {
-    const d = out(pos, 60);
-    if (!d) return;
-    const c = ctx!;
-    const t = c.currentTime;
+  /** qualcuno preso da un piombino: «AAH!» */
+  scream: (pos: P3) => at('ahi', pos, 45),
+  /** atterraggio dopo un salto o una caduta (k 0–1) */
+  land: (k: number, indoor: boolean) =>
+    at('atterra', null, 1, { gain: 0.5 + k, rate: indoor ? 1.06 : 0.96 }),
+  /** la sospensione che va a pacco su un cordolo o una buca */
+  clunk: (pos: P3 | null, k: number) => at('sospensione', pos, 30, { gain: k }),
+  /** botta della macchina: piano è lamiera ammaccata, forte si accartoccia tutto e cadono i vetri */
+  carCrash(pos: P3, strength: number) {
     const k = Math.min(1, strength);
-    tone(d, t, 0.3, 80, 32, 0.45 * k, 'triangle');
-    noise(d, t, 0.18, 900, 0.7, 0.7 * k);
-    // l'accartocciarsi: tanti scricchiolii di metallo in fila, sempre più bassi
-    for (let i = 0; i < 4 + Math.floor(6 * k); i++) {
-      const at = t + 0.03 + i * (0.025 + Math.random() * 0.03);
-      const f = 2400 - i * 150 + Math.random() * 600;
-      noise(d, at, 0.05, f, 6, 0.25 * k);
-      tone(d, at, 0.08, f * 0.5, f * 0.3, 0.05 * k, 'square');
-    }
-    if (k > 0.55)
-      for (let i = 0; i < 10; i++)
-        tone(
-          d,
-          t + 0.12 + Math.random() * 0.5,
-          0.06,
-          3500 + Math.random() * 3000,
-          2800,
-          0.05 * k,
-          'sine',
-        );
+    if (k < 0.3) at('lamiera', pos, 60, { gain: 0.3 + k * 1.6 });
+    else at('schianto', pos, 60, { gain: 0.25 + k * 0.75, rate: 1.12 - k * 0.12 });
   },
-  /** il campanello dell'ascensore all'arrivo: un "din" di ottone */
-  ding(pos: [number, number, number]) {
-    const d = out(pos, 20);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 1.2, 1320, 1318, 0.12, 'sine');
-    tone(d, t, 0.9, 2640, 2636, 0.04, 'sine');
-    tone(d, t, 0.6, 3960, 3950, 0.015, 'sine');
-  },
+  /** il campanello dell'ascensore all'arrivo */
+  ding: (pos: P3) => at('campanello', pos, 20),
   /** il cassetto della cassa e le monete: chi ha appena comprato */
-  till() {
-    const d = out(null);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.25, 2100, 2090, 0.1, 'sine'); // il campanello
-    tone(d, t, 0.25, 3150, 3140, 0.04, 'sine');
-    noise(d, t + 0.12, 0.18, 1200, 1, 0.3); // il cassetto che scorre
-    tone(d, t + 0.28, 0.08, 200, 90, 0.2, 'triangle'); // e sbatte
-    for (let i = 0; i < 4; i++)
-      tone(
-        d,
-        t + 0.34 + i * 0.05 + Math.random() * 0.03,
-        0.1,
-        4200 + Math.random() * 1500,
-        3800,
-        0.05,
-        'sine',
-      );
-  },
+  till: () => at('cassa', null, 1),
   /** chi gioca ha mandato un acquisto: se la cassa scende fra poco, suona la cassa (solo per lui) */
   markPurchase() {
     purchaseAt = performance.now();
@@ -990,14 +484,8 @@ export const sfx = {
     }
     lastMoney = value;
   },
-  /** sveglia: un vicino che urla dalla finestra (un "Ehi!" sintetico) */
-  shout(pos: [number, number, number]) {
-    const d = out(pos, 60);
-    if (!d) return;
-    const t = ctx!.currentTime;
-    tone(d, t, 0.35, 300, 220, 0.25, 'sawtooth');
-    noise(d, t, 0.35, 1200, 2, 0.2);
-  },
+  /** sveglia: un vicino che urla dalla finestra («Ehi!») */
+  shout: (pos: P3) => at('ehi', pos, 60),
 };
 
 /**
@@ -1456,56 +944,73 @@ export function createTyres() {
   };
 }
 
-/** Grilli d'estate e un ronzio lontano di città, sempre sotto. */
+/** i letti d'ambiente: volume a pieno */
+const BEDS = { notte: nightUrl, giorno: dayUrl, lago: lakeUrl };
+const BED_LEVEL = { notte: 0.09, giorno: 0.09, lago: 0.14 };
+/** quanto sono lunghi i giri (suoni/effetti.py); il file ha un decimo in più davanti e dietro */
+const BED_SECS = { notte: 24, giorno: 24, lago: 16 };
+let beds: { gain: Record<keyof typeof BEDS, GainNode>; wall: BiquadFilterNode } | null = null;
+/** chi ascolta è fra quattro mura: fuori arriva ovattato */
+let indoors = false;
+
+export function setIndoors(on: boolean) {
+  if (on === indoors) return;
+  indoors = on;
+  mixBeds();
+}
+/** quanto è vicino il lago di Navi (0–1) */
+function lakeNear() {
+  const dx = Math.max(BRIDGE.x0 - listener.x, 0, listener.x - BRIDGE.x1);
+  const dz = Math.max(LAKE_EDGE.north - listener.z, 0, listener.z - LAKE_EDGE.south);
+  return Math.max(0, 1 - Math.hypot(dx, dz) / 35) ** 2;
+}
+function mixBeds() {
+  if (!ctx || !beds) return;
+  const t = ctx.currentTime;
+  const k = indoors ? 0.55 : 1;
+  const set = (id: keyof typeof BEDS, v: number) =>
+    beds!.gain[id].gain.setTargetAtTime(v * BED_LEVEL[id] * k, t, 0.4);
+  set('notte', Math.max(0, 1 - daylight * 1.5));
+  set('giorno', daylight);
+  set('lago', lakeNear());
+  beds.wall.frequency.setTargetAtTime(indoors ? 700 : 18000, t, 0.15);
+}
+
+/** Grilli, foglie e città lontana di notte; uccelli e viale di giorno; l'acqua vicino al lago. E ogni tanto un treno. */
 function startAmbience() {
   const c = ctx!;
-  const hum = c.createBufferSource();
-  hum.buffer = noiseBuf;
-  hum.loop = true;
-  const lp = c.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 180;
-  const hg = c.createGain();
-  hg.gain.value = 0.04 + daylight * 0.07;
-  humGain = hg;
-  hum.connect(lp).connect(hg).connect(master);
-  hum.start();
-  const chirp = () => {
-    if (!ctx) return;
-    const t = c.currentTime;
-    const f = 4200 + Math.random() * 600;
-    const n = 2 + Math.floor(Math.random() * 3);
-    const g = (0.012 + Math.random() * 0.01) * Math.max(0, 1 - daylight * 1.5);
-    if (g > 0.001)
-      for (let k = 0; k < n; k++) tone(master, t + k * 0.06, 0.035, f, f * 0.98, g, 'sine');
-    setTimeout(chirp, 120 + Math.random() * 500);
+  const wall = c.createBiquadFilter();
+  wall.type = 'lowpass';
+  wall.frequency.value = 18000;
+  wall.connect(master);
+  const bed = (id: keyof typeof BEDS) => {
+    const g = c.createGain();
+    g.gain.value = 0;
+    g.connect(wall);
+    void loadClip(c, BEDS[id]).then((b) => {
+      if (!b) return;
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.loop = true;
+      src.loopStart = 0.1;
+      src.loopEnd = 0.1 + BED_SECS[id];
+      src.connect(g);
+      src.start(0, 0.1 + Math.random() * BED_SECS[id]);
+    });
+    return g;
   };
-  chirp();
-  chirp();
-  // di giorno: passeri e merli, gorgheggi brevi
-  const bird = () => {
-    if (!ctx) return;
-    if (daylight > 0.3) {
-      const t = c.currentTime;
-      const base = 2200 + Math.random() * 1800;
-      const n = 2 + Math.floor(Math.random() * 5);
-      for (let k = 0; k < n; k++) {
-        const f = base * (0.85 + Math.random() * 0.3);
-        tone(
-          master,
-          t + k * 0.09,
-          0.07,
-          f,
-          f * (Math.random() < 0.5 ? 1.25 : 0.8),
-          0.012 * daylight,
-          'sine',
-        );
-      }
-    }
-    setTimeout(bird, 400 + Math.random() * 2200);
+  beds = { gain: { notte: bed('notte'), giorno: bed('giorno'), lago: bed('lago') }, wall };
+  setInterval(mixBeds, 500);
+  // di lontano: solo da sentire, non dicono niente della partita
+  const far = () => {
+    const lake = lakeNear() > 0.05;
+    const night = daylight < 0.4;
+    const name =
+      lake && Math.random() < 0.5 ? 'nave' : night && Math.random() < 0.6 ? 'civetta' : 'treno';
+    if (night || name !== 'treno' || Math.random() < 0.5) play(name, wall);
+    setTimeout(far, 45000 + Math.random() * 75000);
   };
-  bird();
-  bird();
+  setTimeout(far, 25000 + Math.random() * 30000);
 }
 
 const clips = new Map<string, Promise<AudioBuffer | null>>();

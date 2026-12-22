@@ -22,7 +22,7 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 | `world/`      | `city/` (pianta, palazzi, scale, strade, terreno), `apartments/` (piante, arredo), `garage/` (misure e arredo della base), fisica, navigazione |
 | `assets/`     | la libreria dei modelli; `catalog/` per argomento: `casa`, `citta`, `oggetti`, `persone`, `veicoli`                                            |
 | `render/`     | plastilina, luci, cielo, insetti, filtro VHS                                                                                                   |
-| `audio/`      | suoni sintetizzati, cassette dell'autoradio                                                                                                    |
+| `audio/`      | effetti a campioni, radio, cassette                                                                                                            |
 | `net/`        | connessione al server, sessione Discord o finta                                                                                                |
 | `ui/`         | menu, lobby, impostazioni                                                                                                                      |
 

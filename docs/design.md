@@ -276,6 +276,11 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   stazione 7: un altro file vero, la canzone «Chișinău, 1996», nella versione nuova, che gira in tondo come la 6
   [proposta, chiesta da XVII il 16 dicembre]),
   suoni sintetizzati e gracchianti, la lucina sul cruscotto; si sente anche da fuori, nello spazio.
+- **Effetti sonori:** campioni calcolati da noi (`suoni/`), da una a sette varianti l'uno, niente presi da fuori
+  [deciso, Phil, 22 dicembre: quelli di prima erano generici]. Cassetto, nascondiglio, catena, barricata, telefono,
+  manette, torcia, borsa, cartina, manovella e ponte di Navi hanno ognuno il suo. In più: il fiatone dopo una corsa
+  lunga, il cuore in gola con un agente a piedi alle calcagna, la radio degli agenti che gracchia (si sente dove
+  sono fino a 26 m), l'acqua del lago, e di notte ogni tanto un treno o una civetta [proposta].
 - **Specchietti veri:** retrovisore interno e i due laterali mostrano davvero cosa c'è dietro
   (uno aggiornato per fotogramma, solo per chi è seduto).
 - **Baule a mano:** da dietro la macchina E apre e chiude il coperchio. Con il baule aperto la roba pesante che
