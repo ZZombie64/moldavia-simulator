@@ -10,7 +10,8 @@ import { addLight, type BuildContext } from '../context';
 // cartelloni dipinti, la porta azzurra a destra con l'insegna rossa sopra, il pavimento rialzato con gli
 // scalini davanti alla porta e la ringhiera rossa sul resto. Dentro: muri bianchi, pavimento di
 // piastrelle cotto, banchi frigo col vetro, scaffali rossi pieni lungo i muri, le plafoniere, e la cassa
-// con la bilancia dove sta Filipp Rotonov. Guscio e pezzi sono fatti in Blender (blender/sputnik/ e
+// con la bilancia dove sta Filipp Rotonov. Il 22 dicembre rifatto con più dettagli, uguale nell'aspetto e
+// nella pianta (blender/sputnik/dettagli.py). Guscio e pezzi sono fatti in Blender (blender/sputnik/ e
 // vicini, dal catalogo catalog/negozi/negozi.ts): qui si mettono al loro posto. Misure qui sotto e in
 // blender/sputnik/sputnik.py: se cambiano, cambiano in tutti e due.
 

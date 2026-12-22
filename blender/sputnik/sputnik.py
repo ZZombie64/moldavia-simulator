@@ -1,9 +1,18 @@
 # Lo Sputnik, il minimarket sul viale, e i suoi pezzi (catalogo `negozi`), fatti con fredkit.
 # Misure e colori come in client/src/world/city/market.ts e catalog/negozi/negozi.ts.
 # In questo file si scrive in coordinate del gioco: x, y su, z (il gioco); in Blender z del gioco = -Y.
-import bpy, bmesh, math, builtins
+import bpy, bmesh, math, builtins, sys
 from mathutils import Matrix, Vector
 fk = builtins.fk
+
+
+def det():
+    """i dettagli del 22 dicembre (dettagli.py); importato qui perché altri script importano solo questo file"""
+    import dettagli
+    return dettagli
+
+
+S = sys.modules[__name__]
 
 # ---- colori (come si vedono) ----
 GREY = (0.6, 0.62, 0.64)
@@ -118,8 +127,12 @@ def sputnik():
     # muri di lamiera
     walls = [(-HW, HW, 0, H, HD - T, HD), (-HW, -HW + T, 0, H, FZ, HD), (HW - T, HW, 0, H, FZ, HD),
              (-HW, D0, 0, H, FZ, FZ + T), (D1, HW, 0, H, FZ, FZ + T), (D0, D1, FL + DOOR_H, H, FZ, FZ + T)]
+    # la plastilina gonfia le facce di un centimetro: il muro di fuori finisce 3 cm prima, il bianco di dentro ci entra
+    G3 = 0.03
+    seen = [(-HW, HW, 0, H, HD - T + G3, HD), (-HW, -HW + T - G3, 0, H, FZ, HD), (HW - T + G3, HW, 0, H, FZ, HD),
+            (-HW, D0, 0, H, FZ, FZ + T - G3), (D1, HW, 0, H, FZ, FZ + T - G3), (D0, D1, FL + DOOR_H, H, FZ, FZ + T - G3)]
     for i, w in enumerate(walls):
-        gbox(P, *w, GREY, **k)
+        gbox(P, *seen[i], GREY, **k)
         gcol(f'col_muro{i}', *w, r, col)
     # lamiera ondulata: costole in rilievo (davanti non sopra vetrine e porta)
     free = lambda x: not (D0 - 0.75 < x < D1 + 0.75) and all(abs(x - w) > WIN_W / 2 + 0.1 for w in WINDOWS)
@@ -146,7 +159,7 @@ def sputnik():
         h = rr.uniform(0.15, 0.6)
         dec.box(x - 0.05, x + 0.05, -FZ + 0.004, -FZ + 0.008, FL, FL + h, RUST, taper=0.6, **k)
     # tetto piatto col bordo
-    gbox(P, -HW, HW, H, H + 0.15, FZ, HD, ROOF, **k)
+    gbox(P, -HW, HW, H + G3, H + 0.15, FZ, HD, ROOF, **k)
     gcol('col_tetto', -HW, HW, H, H + 0.15, FZ, HD, r, col)
     # fascia blu dritta in alto, falda inclinata sotto, giro sui fianchi
     gbox(P, -HW - 0.1, HW + 0.1, B0, B1, FZ - 0.3, FZ, BLUE, **k)
@@ -167,6 +180,7 @@ def sputnik():
     # grondaia e pluviale all'angolo destro
     gtube(P, (-HW - 0.05, H + 0.1, HD - 0.1), (-HW - 0.05, 0.1, HD - 0.1), 0.05, (0.5, 0.5, 0.52), seg=8, **k)
     fuori_dettagli(P, dec, r, col)
+    det().fuori(S, P, dec, r, col)
     P.make('guscio', r, col)
     if dec.bm.faces:
         dec.make('piatto_ruggine', r, col)
@@ -186,20 +200,21 @@ def sputnik():
         gbox(G, -HW + T, HW - T, FL, FL + 0.006, z - 0.01, z + 0.01, GROUT, **k)
         z += 0.5
     # muri bianchi, zoccolo grigio, soffitto
-    lin = [(-HW + T, HW - T, FL, H, HD - T - 0.02, HD - T), (-HW + T, D0, FL, H, FZ + T, FZ + T + 0.02),
-           (D1, HW - T, FL, H, FZ + T, FZ + T + 0.02), (D0, D1, FL + DOOR_H, H, FZ + T, FZ + T + 0.02),
-           (-HW + T, -HW + T + 0.02, FL, H, FZ + T, HD - T), (HW - T - 0.02, HW - T, FL, H, FZ + T, HD - T)]
+    lin = [(-HW + T, HW - T, FL, H, HD - T - 0.02, HD - T + 0.03), (-HW + T, D0, FL, H, FZ + T - 0.03, FZ + T + 0.02),
+           (D1, HW - T, FL, H, FZ + T - 0.03, FZ + T + 0.02), (D0, D1, FL + DOOR_H, H, FZ + T - 0.03, FZ + T + 0.02),
+           (-HW + T - 0.03, -HW + T + 0.02, FL, H, FZ + T, HD - T), (HW - T - 0.02, HW - T + 0.03, FL, H, FZ + T, HD - T)]
     for w in lin:
         gbox(I, *w, INSIDE, **k)
     for w in [(-HW + T, HW - T, FL, FL + 0.15, HD - T - 0.035, HD - T - 0.02), (-HW + T + 0.02, -HW + T + 0.035, FL, FL + 0.15, FZ + T, HD - T),
               (HW - T - 0.035, HW - T - 0.02, FL, FL + 0.15, FZ + T, HD - T)]:
         gbox(I, *w, (0.45, 0.45, 0.47), **k)
-    gbox(I, -HW + T, HW - T, H - 0.02, H, FZ + T, HD - T, INSIDE, **k)
+    gbox(I, -HW + T, HW - T, H - 0.02, H + 0.03, FZ + T, HD - T, INSIDE, **k)
     # da dentro: il retro dei cartelloni, acceso dal negozio
     L = fk.Part(5)
     for wx in WINDOWS:
         gbox(L, wx - (WIN_W - 0.2) / 2, wx + (WIN_W - 0.2) / 2, FL + 0.8 + 0.08, FL + 0.8 + 1.48, FZ + T + 0.02, FZ + T + 0.04, (0.85, 0.8, 0.6), **k)
     dentro_dettagli(I, r2, col2)
+    det().dentro(S, I, r2, col2)
     I.make('dentro', r2, col2)
     G.make('piatto_fughe', r2, col2)
     L.make('luce_cartelloni', r2, col2)
@@ -212,9 +227,9 @@ def sputnik():
     for zz in (FL + 0.5, FL + 2.0):  # traverse
         gbox(C, DOOR_X - 0.62, DOOR_X + 0.62, zz - 0.05, zz + 0.05, DZ - 0.045, DZ - 0.03, (0.38, 0.6, 0.75), **k)
     gbox(C, DOOR_X - 0.45, DOOR_X + 0.45, FL + 1.1, FL + 2.0, DZ - 0.04, DZ - 0.03, GLASS_DARK, **k)
-    gbox(C, DOOR_X - 0.25, DOOR_X + 0.25, FL + 1.22, FL + 1.48, DZ - 0.055, DZ - 0.045, (0.92, 0.9, 0.82), **k)
+    gbox(C, DOOR_X - 0.25, DOOR_X + 0.25, FL + 1.22, FL + 1.48, DZ - 0.065, DZ - 0.04, (0.92, 0.9, 0.82), **k)
     text('scritta_chiuso', 'ЗАКРЫТО', 0.07, r3, col3, (0.7, 0.12, 0.1),
-         Matrix.Translation((DOOR_X, FL + 1.32, DZ - 0.058)) @ Matrix.Rotation(math.pi, 4, 'Y'), extrude=0.002)
+         Matrix.Translation((DOOR_X, FL + 1.32, DZ - 0.082)) @ Matrix.Rotation(math.pi, 4, 'Y'), extrude=0.002)
     gtube(C, (DOOR_X - 0.1, FL + 1.48, DZ - 0.05), (DOOR_X, FL + 1.62, DZ - 0.04), 0.004, (0.3, 0.3, 0.3), seg=4, **k)
     gtube(C, (DOOR_X + 0.1, FL + 1.48, DZ - 0.05), (DOOR_X, FL + 1.62, DZ - 0.04), 0.004, (0.3, 0.3, 0.3), seg=4, **k)
     gbox(C, DOOR_X - 0.53, DOOR_X - 0.47, FL + 0.95, FL + 1.05, DZ - 0.07, DZ - 0.03, (0.6, 0.6, 0.58), **k)
@@ -224,6 +239,7 @@ def sputnik():
     for x in (-4.5, -1.5, 1.5, 4.5):
         for z in (-0.8, 1.9):
             gbox(C, x - 0.3, x + 0.3, H - 0.05, H - 0.01, z - 0.3, z + 0.3, (0.55, 0.55, 0.52), **k)
+    det().chiuso(S, C, r3, col3)
     C.make('chiuso', r3, col3)
     return [r, r2, r3]
 
@@ -426,13 +442,14 @@ def insegna():
     P.blob(0.1, -sz, sy, 0.04, 0.075, 0.075, CHROME, seg=12, rings=6, **k)
     for dy, dz in ((0.13, 0.17), (0.05, 0.21), (-0.05, 0.21), (-0.13, 0.17)):
         gtube(P, (0.1, sy, sz), (0.09, sy + dy, sz + dz), 0.005, CHROME, seg=4, **k)
+    det().insegna(S, P, r, col)
     P.make('insegna', r, col)
     lp = fk.Part(12)
     for zz in (-0.9, 0.9):
         lp.blob(0.27, -zz, 0.52, 0.05, 0.05, 0.035, (1, 0.95, 0.8), **k)
     lp.make('luce_lampadine', r, col)
     # la scritta, un filo in rilievo, che sale verso destra come a pennello
-    text('scritta', 'СПУТНИК', 0.3, r, col, WHITE, face_x(0.07, 0.1, 0.0, 0.03), extrude=0.008)
+    text('scritta', 'СПУТНИК', 0.3, r, col, WHITE, face_x(0.092, 0.1, 0.0, 0.03), extrude=0.01)
     return [r]
 
 
@@ -450,14 +467,14 @@ def vetrina():
         gbox(P, 0, 0.07, 0.08, Hd * 0.82, -0.03, 0.03, WHITE, **k)
         gbox(P, 0.06, 0.12, -0.04, 0.02, -Wd / 2 - 0.05, Wd / 2 + 0.05, (0.8, 0.8, 0.78), **k)  # davanzale
         gbox(P, 0.01, 0.03, Hd * 0.82 + 0.08, Hd - 0.08, -Wd / 2 + 0.06, Wd / 2 - 0.06, GLASS_DARK, **k)
-        P.make('telaio', r, col)
         ph = Hd * 0.82 - 0.08
         bg = (0.8, 0.72, 0.6) if v == 'carne' else (0.55, 0.65, 0.85) if v == 'gelati' else (0.95, 0.82, 0.35)
         L = fk.Part(30 + i)
-        gbox(L, 0.01, 0.02, 0.08, ph, -Wd / 2 + 0.06, Wd / 2 - 0.06, bg, **k)
+        gbox(L, 0.01, 0.03, 0.08, ph, -Wd / 2 + 0.06, Wd / 2 - 0.06, bg, **k)
 
         def art(z, y, ry, rz, c, x=0.025):
-            L.blob(x, -z, y, 0.008, rz, ry, c, seg=10, rings=6, **k)
+            # staccati dal fondo più di quanto lo gonfia la plastilina, se no il cartellone se li mangia
+            L.blob(x + 0.022, -z, y, 0.008, rz, ry, c, seg=14, rings=6, **k)
         if v == 'carne':
             # salame affettato, prosciutto con l'osso, pagnotta, salsicce, pollo
             art(-0.8, 0.55, 0.22, 0.28, (0.7, 0.3, 0.25))
@@ -471,7 +488,7 @@ def vetrina():
                 art(0.3 + j * 0.15, 1.15, 0.05, 0.07, (0.65, 0.3, 0.22), x=0.03)
             art(0.85, 0.45, 0.14, 0.2, (0.95, 0.85, 0.6))
         else:
-            text('luce_scritta_' + v, 'ПРОДУКТЫ', 0.22, r, col, (0.12, 0.2, 0.55), face_x(0.03, 1.0, 0.0, 0.1), extrude=0.003)
+            text('luce_scritta_' + v, 'ПРОДУКТЫ', 0.22, r, col, (0.12, 0.2, 0.55), face_x(0.054, 1.0, 0.0, 0.1), extrude=0.003)
             if v == 'prodotti':
                 for z, y, rad, c in [(-0.7, 0.42, 0.2, (0.25, 0.6, 0.25)), (-0.3, 0.36, 0.18, (0.85, 0.2, 0.15)),
                                      (0.1, 0.46, 0.22, (0.3, 0.65, 0.3)), (0.55, 0.38, 0.17, (0.95, 0.6, 0.15)),
@@ -488,6 +505,8 @@ def vetrina():
                     art(z, 0.6, 0.16, 0.16, (0.95, 0.85, 0.9))
                     art(z, 0.75, 0.1, 0.1, (0.75, 0.45, 0.3), x=0.03)
                     art(z, 0.35, 0.08, 0.16, (0.85, 0.6, 0.3))
+        det().vetrina(S, P, L, v, Wd, Hd, ph, r, col)
+        P.make('telaio', r, col)
         L.make('luce_cartellone', r, col)
         roots.append(r)
     return roots
@@ -507,17 +526,18 @@ def porta():
         # pannelli bugnati
         for y0, y1 in ((0.15, 1.0), (1.15, 2.15)):
             a, b = sorted((s * (O + 0.08), s * (O + 0.54)))
-            gbox(P, 0.08, 0.095, y0, y1, a, b, (0.82, 0.82, 0.8), **k)
+            gbox(P, 0.08, 0.105, y0, y1, a, b, (0.82, 0.82, 0.8), **k)
     gbox(P, 0.085, 0.09, 1.35, 1.55, -O - 0.3, -O - 0.1, RED, **k)        # cartello degli orari
     gbox(P, 0.09, 0.095, 1.37, 1.53, -O - 0.28, -O - 0.12, (0.95, 0.93, 0.85), **k)
     gbox(P, -0.02, 0.09, 2.3, 2.75, -O - 0.68, O + 0.68, WHITE, **k)
     for z in (-1, 0, 1):
-        gbox(P, 0.06, 0.095, 2.36, 2.69, z * 0.45 - 0.2, z * 0.45 + 0.2, GLASS_DARK, **k)
+        gbox(P, 0.06, 0.13, 2.36, 2.69, z * 0.45 - 0.2, z * 0.45 + 0.2, GLASS_DARK, **k)
     # l'anta aperta contro il muro di dentro: telaio azzurro, vetro, maniglia, campanello sopra
     gbox(P, -0.33, -0.28, 0.02, 2.26, O + 0.04, O + 1.4, (0.3, 0.62, 0.8), **k)
-    gbox(P, -0.345, -0.33, 1.1, 2.0, O + 0.2, O + 1.24, (0.85, 0.9, 0.95), **k)
+    gbox(P, -0.36, -0.33, 1.1, 2.0, O + 0.2, O + 1.24, (0.85, 0.9, 0.95), **k)
     gbox(P, -0.36, -0.33, 0.95, 1.05, O + 1.25, O + 1.32, CHROME, **k)
     gcyl(P, -0.15, O + 0.05, 2.22, 2.26, 0.05, (0.85, 0.7, 0.25), seg=10, **k)  # campanello
+    det().porta(S, P, r, col)
     P.make('porta', r, col)
     return [r]
 
@@ -547,6 +567,7 @@ def ringhiera():
         for j in range(4):
             z = rr.uniform(-L / 2, L / 2)
             P.blob(0.0, -z, Hh + 0.005, 0.022, 0.03, 0.022, RUST, **k)
+        det().ringhiera(S, P, L, Hh)
         P.make('ringhiera', r, col)
         roots.append(r)
     return roots
@@ -570,10 +591,8 @@ def banco_frigo():
     # cartellini dei prezzi
     for z in (-0.7, -0.2, 0.3, 0.8):
         gbox(P, 0.43, 0.44, 0.8, 0.86, z - 0.06, z + 0.06, (0.95, 0.93, 0.85), **k)
+    det().banco(S, P)
     P.make('banco', r, col)
-    V = fk.Part(61)
-    gbox(V, 0.33 - 0.01, 0.33 + 0.01, 1.05 - 0.24, 1.05 + 0.24, -0.99, 0.99, (0.72, 0.84, 0.88), rot=(0, 0, 0.45), **k)
-    V.make('vetro_banco', r, col)
     Lp = fk.Part(62)
     gbox(Lp, -0.2, 0.2, 1.24, 1.26, -0.95, 0.95, (1, 0.98, 0.9), **k)
     Lp.make('luce_banco', r, col)
@@ -608,6 +627,7 @@ def scaffale():
             y = (0.06 + s * 0.42) if low else (0.45 + s * 0.42)
             gbox(P, -0.17, 0.17, y, y + 0.03, -1.2, 1.2, WOOD, **k)
             gbox(P, 0.17, 0.185, y - 0.02, y + 0.03, -1.2, 1.2, (0.92, 0.9, 0.82), **k)  # bordino coi prezzi
+        det().scaffale(S, P, low)
         P.make('scaffale', r, col)
         if low:
             gcol('col_scaffale', -0.18, 0.18, 0, 0.96, -1.22, 1.22, r, col)
@@ -659,6 +679,7 @@ def cassa():
         y = 1.0 - j * 0.03
         gtube(P, (-0.2 - 0.012 * (j % 2), y, -1.0), (-0.2 - 0.012 * ((j + 1) % 2), y - 0.03, -1.0), 0.006, (0.2, 0.2, 0.2),
               seg=4, **k)
+    det().cassa(S, P)
     P.make('cassa', r, col)
     gl = fk.Part(81)
     gbox(gl, 0.06, 0.065, 1.32, 1.4, -0.47, -0.33, (0.4, 0.95, 0.45), **k)
@@ -711,6 +732,7 @@ def aiuola():
     for z in (2.4, 2.9):
         gcyl(P, 0, z, 0, 0.22, 0.18, STONE, r1=0.14, seg=12, **k)
         P.blob(0, -z, 0.26, 0.14, 0.14, 0.08, GREEN, seg=8, rings=5, jitter=0.02)
+    det().aiuola(S, P)
     P.make('aiuola', r, col)
     gcol('col_aiuola', -0.4, 0.4, 0, 0.24, -2.5, 2.5, r, col)
     return [r]
