@@ -88,6 +88,18 @@ export function bindSettings(onChange: () => void) {
     }),
   );
   showLevel();
+  const guides = document.querySelectorAll<HTMLButtonElement>('#set-guide [data-guide]');
+  const showGuide = () =>
+    guides.forEach((b) => b.classList.toggle('on', !!b.dataset.guide === settings.guide));
+  guides.forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.guide = !!b.dataset.guide;
+      saveSettings();
+      showGuide();
+    }),
+  );
+  addEventListener('guidechange', showGuide);
+  showGuide();
   // la lingua: i testi fissi cambiano subito, quelli del gioco al prossimo aggiornamento
   const langs = document.querySelectorAll<HTMLButtonElement>('#set-lang [data-lang]');
   const showLang = () =>
