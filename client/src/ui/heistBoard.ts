@@ -54,6 +54,11 @@ function status(s: HeistSetup, lobby: LobbyState, seed: number): { text: string;
       text: L('Stanotte è ', 'Tonight it’s ') + pick(drillSpot(seed).name) + '.',
       hot: true,
     };
+  if (s === 'sacchi')
+    return {
+      text: L('Stanotte, sul retro della farmacia.', 'Tonight, behind the pharmacy.'),
+      hot: true,
+    };
   if (s === 'recon') {
     const left = HEIST_PHOTOS.filter((x) => !p.photos.includes(x));
     return {

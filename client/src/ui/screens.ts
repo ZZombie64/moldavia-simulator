@@ -313,8 +313,8 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
           )
         : L('Dentro e fuori, e nessuno si è svegliato.', 'In and out, and nobody woke up.')
       : L(
-          'Armi e auto della fuga sono perse: per riprovarci bisogna rubarle di nuovo. Il trapano, le foto e i silenziatori restano.',
-          'The weapons and the getaway car are gone: steal them again to have another go. The drill, the photos and the silencers stay.',
+          'Armi e auto della fuga sono perse: per riprovarci bisogna rubarle di nuovo. Il trapano, le foto, i silenziatori e i sacchi restano.',
+          'The weapons and the getaway car are gone: steal them again to have another go. The drill, the photos, the silencers and the body bags stay.',
         );
   }
   const heist = h?.won

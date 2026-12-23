@@ -50,7 +50,7 @@ function createMarks() {
         p.copy(a.pos).project(camera);
         const behind = p.z > 1;
         const x = Math.max(-0.93, Math.min(0.93, behind ? -p.x : p.x));
-        const y = Math.max(-0.5, Math.min(0.8, behind ? -0.5 : p.y));
+        const y = Math.max(-0.28, Math.min(0.8, behind ? -0.28 : p.y));
         e.style.display = far < 1.6 ? 'none' : '';
         e.className = a.cls;
         e.style.left = `${(x * 0.5 + 0.5) * 100}%`;
@@ -144,7 +144,8 @@ export function createHeistHud() {
       const l =
         `<p><b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><span>${Math.ceil(m.hp)}</span></p><div class="${k < 0.35 ? 'low' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
         `<p class="bag">${L('BORSONE', 'BAG')} ${'■'.repeat(m.bag)}${'□'.repeat(Math.max(0, loadsOf(m.role) - m.bag))}${m.samovar ? ` · ${L('SAMOVAR', 'SAMOVAR')}` : ''}</p>` +
-        (m.quiet > 0 ? `<p class="bag">${L('SILENZIATORE', 'SILENCER')} ${m.quiet}</p>` : '');
+        (m.quiet > 0 ? `<p class="bag">${L('SILENZIATORE', 'SILENCER')} ${m.quiet}</p>` : '') +
+        (m.sacks > 0 ? `<p class="bag">${L('SACCHI', 'BODY BAGS')} ${m.sacks}</p>` : '');
       if (l !== lastLife) {
         lastLife = l;
         life.innerHTML = l;

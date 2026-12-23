@@ -1,6 +1,6 @@
 import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
-import { DRILL_ITEM } from './heistJobs';
+import { BAGS_ITEM, DRILL_ITEM } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
@@ -58,6 +58,7 @@ export type ItemKind =
   | 'motoSidecar'
   // il trapano del colpo in banca, da un cantiere (heistJobs.ts): alla base non si vende, è un setup
   | 'trapanoCaveau'
+  | 'sacchiCadaveri'
   // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
   | 'ram'
   | 'server'
@@ -530,6 +531,17 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Motorbike with sidecar' },
   ),
+  sacchiCadaveri: tl(
+    {
+      name: 'Scatola di sacchi per cadaveri',
+      shape: ['X'],
+      value: 0,
+      hands: true,
+      color: [0.66, 0.49, 0.3],
+      weight: 0,
+    },
+    { name: 'Box of body bags' },
+  ),
   trapanoCaveau: tl(
     {
       name: 'Trapano da caveau',
@@ -709,6 +721,7 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   motocoltivatore: ['officina'],
   motoSidecar: ['officina'],
   trapanoCaveau: ['officina'],
+  sacchiCadaveri: ['officina'],
   // l'ufficio NAVI: hanno il loro posto (officeLoot), la stanza non conta
   ram: ['studio'],
   radioSovietica: ['cucina', 'soggiorno', 'camera'],
@@ -1386,6 +1399,8 @@ export function itemOf(citySeed: number, itemId: string) {
   }
   if (itemId === DRILL_ITEM)
     return { id: itemId, kind: 'trapanoCaveau' as const, spot: 0, yard: true };
+  if (itemId === BAGS_ITEM)
+    return { id: itemId, kind: 'sacchiCadaveri' as const, spot: 0, yard: true };
   if (!apt || n === undefined || !APT_ID.test(apt)) return null;
   return rollApartment(citySeed, apt).items[Number(n)] ?? null;
 }

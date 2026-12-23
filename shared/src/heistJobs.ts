@@ -174,6 +174,12 @@ export const drillSpot = (seed: number) =>
 export const JOB_APT = 'colpo';
 export const DRILL_ITEM = `${JOB_APT}:0`;
 
+/** lo scatolone dei sacchi per cadaveri: ogni notte sul retro della farmacia [proposta] */
+export const BAGS_SPOT: { at: P2; yaw: number } = { at: [47, 30.4], yaw: 0.2 };
+export const BAGS_ITEM = `${JOB_APT}:1`;
+/** quanti ne ha ognuno durante il colpo (Phil, 23 dicembre: massimo due) */
+export const SACKS_EACH = 2;
+
 // ------------------------------------------------------------ il tornitore
 
 /** fuori dal cancello della fabbrica di Navi */
@@ -293,6 +299,27 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
       L(
         'Il ponte va pagato. I termosifoni si staccano dai muri degli appartamenti, col Forte o con la chiave a tubo.',
         'You need to pay for the bridge. Radiators come off apartment walls, with the Muscle or a pipe wrench.',
+      ),
+    ),
+  },
+  sacchi: {
+    name: T(() => L('I sacchi per cadaveri', 'The body bags')),
+    what: T(() =>
+      L(
+        'Facoltativi. Due a testa: una guardia chiusa in un sacco non la nota più nessuno.',
+        'Optional. Two each: once a guard is in a bag, nobody notices them any more.',
+      ),
+    ),
+    steps: T(() =>
+      L(
+        'Di notte sul retro della farmacia c’è uno scatolone di sacchi neri. Prendetelo in braccio e portatelo alla base.',
+        'At night there’s a box of black bags behind the pharmacy. Pick it up and take it to the base.',
+      ),
+    ),
+    tip: T(() =>
+      L(
+        'Nel colpo stendete la guardia, poi tenete E sul corpo. Usateli per chi cade dove passano le altre guardie.',
+        'In the heist, knock the guard out, then hold E on the body. Use them where the other guards walk by.',
       ),
     ),
   },

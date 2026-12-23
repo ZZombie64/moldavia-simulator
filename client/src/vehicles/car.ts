@@ -562,6 +562,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let remoteShiftAt = 0;
   /** al volante ci sono io e sono l'Autista */
   let ace = false;
+  /** nel colpo in banca conta il ruolo del colpo, non quello di sempre */
+  let heistAce: boolean | null = null;
   /** 0..1: quanto fumo c'è dentro, e chi sta fumando (posto per posto) */
   let smoke = 0;
   const smoking: boolean[] = Array(CAR_SEATS).fill(false);
@@ -880,7 +882,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       roofCollider.setTranslationWrtParent({ x: -0.38, y: roofY(), z: 0 });
     },
     /** nel colpo in banca si guida l'auto della fuga: altra scocca, più svelta e più morbida */
-    setGetaway(on: boolean) {
+    setGetaway(on: boolean, driver = false) {
+      heistAce = on ? driver : null;
       if (on === !!shell.getaway) return;
       shell.setGetaway(on);
       this.setParts(ownParts);
@@ -997,7 +1000,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       song = state.tape ? { ...state.tape, at: performance.now() } : null;
       trunkOpen = !!state.trunk;
       if (state.susp) state.susp.forEach((l, i) => (remoteSusp[i] = l));
-      ace = seats[0] === selfId && players.find((x) => x.id === selfId)?.role === 'autista';
+      ace =
+        seats[0] === selfId &&
+        (heistAce ?? players.find((x) => x.id === selfId)?.role === 'autista');
       seats.forEach((id, i) => (smoking[i] = !!id && !!players.find((x) => x.id === id)?.smoke));
       const meDriving = seats[0] === selfId && !!selfId;
       setDriving(meDriving, state);

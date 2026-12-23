@@ -692,6 +692,61 @@ def trapano_caveau():
     tagged(B, 'punta', (0, y, 0), r, col)
 
 
+def sacco_cadavere():
+    """il sacco nero chiuso, con dentro qualcuno: lungo lungo x, testa verso +x; origine al centro in basso"""
+    r, col, P, _ = start('sacco-cadavere', 244)
+    TELO, PIEGA = (0.13, 0.135, 0.15), (0.2, 0.205, 0.225)
+    # il corpo sotto il telo: testa, spalle, pancia, ginocchia, piedi (x, mezza larghezza, altezza)
+    forma = ((-0.98, 0.1, 0.05), (-0.92, 0.22, 0.24), (-0.8, 0.23, 0.25), (-0.5, 0.21, 0.19), (-0.1, 0.25, 0.24), (0.25, 0.29, 0.31),
+             (0.5, 0.3, 0.29), (0.66, 0.21, 0.21), (0.8, 0.19, 0.25), (0.92, 0.15, 0.2), (0.99, 0.09, 0.05))
+    from strutture import loft
+    giri = []
+    for k in range(41):
+        x = -0.98 + 1.97 * k / 40
+        i = max(i for i, f in enumerate(forma[:-1]) if f[0] <= x + 1e-9)
+        (a, wa, ha), (b, wb, hb) = forma[i], forma[i + 1]
+        t = (x - a) / (b - a)
+        t = t * t * (3 - 2 * t)
+        w, h = wa + (wb - wa) * t, ha + (hb - ha) * t
+        # sotto è piatto; il telo fa qualche grinza
+        giri.append([(x, max(0.004, h * (0.45 + 0.55 * math.sin(q))) + 0.004 * math.sin(k * 2.1 + q * 3),
+                      w * math.cos(q) * (1 + 0.03 * math.sin(k * 1.3 + q * 5))) for q in (math.tau * n / 18 for n in range(18))])
+    loft(P, giri, TELO)
+    for x, w in ((-0.62, 0.22), (-0.2, 0.25), (0.12, 0.28), (0.58, 0.27)):  # le pieghe che tirano
+        line(P, [(x - 0.05, 0.05, -w), (x, 0.13, -w * 0.97), (x + 0.03, 0.2, -w * 0.72)], 0.011, PIEGA, 6, **n_)
+        line(P, [(x + 0.05, 0.05, w), (x, 0.13, w * 0.97), (x - 0.03, 0.2, w * 0.72)], 0.011, PIEGA, 6, **n_)
+    # la cerniera, dalla testa ai piedi, col cursore
+    zip_ = [(x, h * 1.0 + 0.006, 0.0) for x, w, h in forma[1:-1]]
+    line(P, zip_, 0.012, STEEL_D, 6, **n_)
+    ball(P, 0.86, 0.245, 0, 0.022, 0.014, 0.016, STEEL_L, 8, 5)
+    # le maniglie di fettuccia, due per lato
+    for s in (-1, 1):
+        for x in (-0.55, 0.35):
+            w = 0.24 if x < 0 else 0.31
+            line(P, [(x - 0.12, 0.1, s * w), (x - 0.08, 0.05, s * (w + 0.06)), (x + 0.08, 0.05, s * (w + 0.06)), (x + 0.12, 0.1, s * w)], 0.013, (0.3, 0.31, 0.33), 6, **n_)
+    P.make('sacco', r, col)
+
+
+def scatola_sacchi():
+    """lo scatolone dei sacchi dietro la farmacia: aperto, coi sacchi neri piegati dentro; origine al centro in basso"""
+    r, col, P, _ = start('scatola-sacchi', 246)
+    CART, CART_D = (0.66, 0.49, 0.3), (0.5, 0.36, 0.21)
+    gbox(P, -0.26, 0.26, 0, 0.02, -0.19, 0.19, CART_D, **n_)
+    for x in (-0.25, 0.25):
+        gbox(P, x - 0.01, x + 0.01, 0, 0.28, -0.19, 0.19, CART, **n_)
+    for z in (-0.18, 0.18):
+        gbox(P, -0.26, 0.26, 0, 0.28, z - 0.01, z + 0.01, CART, **n_)
+        gbox(P, -0.25, 0.25, 0.27, 0.28, z + (0 if z > 0 else -0.13), z + (0.13 if z > 0 else 0), CART, rot=(0.5 if z > 0 else -0.5, 0, 0), **n_)
+        gbox(P, -0.14, 0.14, 0.09, 0.19, z - 0.013, z + 0.013, WHITE, **n_)
+        gbox(P, -0.1, 0.02, 0.14, 0.155, z - 0.016, z + 0.016, BLACK, **n_)
+        gbox(P, -0.1, 0.09, 0.115, 0.125, z - 0.016, z + 0.016, (0.4, 0.4, 0.4), **n_)
+    for i in range(3):
+        y = 0.12 + i * 0.075
+        gbox(P, -0.22 + i * 0.01, 0.21, y, y + 0.06, -0.15, 0.15 - i * 0.01, (0.075, 0.08, 0.09), rot=(0, 0, 0.02 * (i - 1)), **n_)
+        tube(P, (-0.21, y + 0.062, -0.02), (0.2, y + 0.062, -0.02), 0.006, STEEL_D, 6, **n_)
+    P.make('scatola', r, col)
+
+
 def chiavi():
     r, col, P, _ = start('mazzo-chiavi', 250)
     ring(P, (0, 0.008, 0), 0.035, 0.004, STEEL_L, 'y', 16, 5, **n_)
@@ -746,9 +801,9 @@ def lavagna_colpo():
     gbox(P, 0.053, 0.06, 0.18, 0.68, -0.4, 0.4, (0.6, 0.72, 0.82), rot=(-0.02, 0, 0), **n_)
     for y0, y1, z0, z1 in ((0.24, 0.255, -0.32, 0.32), (0.6, 0.615, -0.32, 0.32), (0.24, 0.615, -0.32, -0.305), (0.24, 0.615, 0.305, 0.32), (0.42, 0.432, -0.32, 0.1), (0.24, 0.44, 0.09, 0.105)):
         gbox(P, 0.06, 0.064, y0, y1, z0, z1, WHITE, **n_)
-    for y, z in ((1.3, 0), (0.64, 0), (1.12, 0.86), (1.12, -0.86), (0.42, 0.86), (0.42, -0.86), (0.12, 0)):
+    for y, z in ((1.3, 0), (0.64, 0), (1.12, 0.86), (1.12, -0.86), (0.42, 0.86), (0.42, -0.86), (0.12, -0.27), (0.12, 0.27)):
         ball(P, 0.085, y, z, 0.018, 0.018, 0.018, RED, 8, 5)
-    for a, b in (((1.12, 0.86), (1.3, 0)), ((1.12, -0.86), (1.3, 0)), ((0.42, 0.86), (0.64, 0)), ((0.42, -0.86), (0.64, 0)), ((0.12, 0), (0.64, 0))):
+    for a, b in (((1.12, 0.86), (1.3, 0)), ((1.12, -0.86), (1.3, 0)), ((0.42, 0.86), (0.64, 0)), ((0.42, -0.86), (0.64, 0)), ((0.12, -0.27), (0.64, 0)), ((0.12, 0.27), (0.64, 0))):
         tube(P, (0.088, *a), (0.088, *b), 0.005, RED, 5, **n_)
     # la lampada sopra
     for z in (-0.5, 0.5):
@@ -758,14 +813,15 @@ def lavagna_colpo():
     L = fk.Part(281)
     tube(L, (0.27, 1.69, -0.55), (0.27, 1.69, 0.55), 0.025, (1, 0.9, 0.6), 8, **n_)
     L.make('luce_lampada', r, col)
-    # i cinque setup: il cartoncino vuoto resta, la foto col timbro arriva quando è fatto
+    # i setup: il cartoncino vuoto resta, la foto col timbro arriva quando è fatto
     places = {'van': (0.92, 0.86), 'auto': (0.92, -0.86), 'trapano': (0.24, 0.86), 'recon': (0.24, -0.86)}
     C = fk.Part(282)
     for y, z in places.values():
         gbox(C, 0.053, 0.058, y - 0.12, y + 0.2, z - 0.26, z + 0.26, (0.78, 0.74, 0.62), **n_)
         for i in range(3):
             gbox(C, 0.058, 0.06, y - 0.08 + i * 0.06, y - 0.07 + i * 0.06, z - 0.2, z + 0.2, (0.5, 0.48, 0.42), **n_)
-    gbox(C, 0.053, 0.058, 0.07, 0.17, -0.26, 0.26, (0.78, 0.74, 0.62), **n_)
+    for z in (-0.27, 0.27):
+        gbox(C, 0.053, 0.058, 0.07, 0.17, z - 0.24, z + 0.24, (0.78, 0.74, 0.62), **n_)
     C.make('cartoncini', r, col)
 
     def photo(name, y, z, draw, w=0.24, h=0.16):
@@ -805,7 +861,12 @@ def lavagna_colpo():
     photo('auto', *places['auto'], auto)
     photo('trapano', *places['trapano'], trap)
     photo('recon', *places['recon'], recon)
-    photo('silenziatori', 0.11, 0, sil, 0.24, 0.075)
+
+    def sacchi(F, y, z):
+        gbox(F, 0.074, 0.079, y - 0.025, y + 0.02, z - 0.15, z + 0.15, BLACK, **n_)
+        gbox(F, 0.079, 0.081, y - 0.004, y + 0.001, z - 0.13, z + 0.13, STEEL_L, **n_)
+    photo('silenziatori', 0.11, -0.27, sil, 0.22, 0.075)
+    photo('sacchi', 0.11, 0.27, sacchi, 0.22, 0.075)
 
 
 ASSETS = {
@@ -817,7 +878,8 @@ ASSETS = {
     'pila-lingotti': pila, 'samovar-oro': samovar_oro, 'teca-samovar': teca, 'borsone': borsone,
     'pistola9': pistola9, 'silenziatore9': silenziatore, 'mitraglietta9': mitraglietta9, 'munizioni9': munizioni,
     'trapano-caveau': trapano_caveau, 'mazzo-chiavi': chiavi, 'biglietto-codice': biglietto,
-    'medicazione': medicazione, 'lavagna-colpo': lavagna_colpo,
+    'medicazione': medicazione, 'lavagna-colpo': lavagna_colpo, 'sacco-cadavere': sacco_cadavere,
+    'scatola-sacchi': scatola_sacchi,
 }
 
 

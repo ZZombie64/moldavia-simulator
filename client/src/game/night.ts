@@ -158,6 +158,7 @@ import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar, type Sidecar } from '../vehicles/sidecar';
 import { createJobs } from '../heist/jobs';
+import { createHeistMusic } from '../audio/heistMusic';
 import {
   OTHER_FLOOR,
   ROOF_NOISE,
@@ -588,7 +589,7 @@ export function createNight(d: NightDeps) {
     sc.attach(net.selfId, net.send);
     return sc;
   })();
-  d.car.setGetaway(heist);
+  d.car.setGetaway(heist, net.lobby.heistRoles?.[net.selfId] === 'autista');
   /** i setup del colpo in banca: furgone, auto della fuga, trapano, tornitore (heist/jobs.ts) */
   const jobs = createJobs({
     scene: d.scene,
@@ -1900,6 +1901,7 @@ export function createNight(d: NightDeps) {
     },
   });
   const heistHud = heist ? createHeistHud() : null;
+  const heistMusic = heist ? createHeistMusic() : null;
   /** nelle notti normali e di giorno: il setup che si segue */
   const hintHud = heist ? null : createHintHud();
   /** il fuoco amico e le guardie: a terra finché un compagno non mi rialza */
@@ -2041,7 +2043,8 @@ export function createNight(d: NightDeps) {
     const shotgun = weapon === 'fucile';
     const indoor = city.inBuilding(from.x, from.z) || inBank([from.x, from.y, from.z]);
     const bb = weapon === 'piombini';
-    if (bb || quiet) sfx.bb(at);
+    if (quiet) sfx.silenced(at);
+    else if (bb) sfx.bb(at);
     else if (shotgun) sfx.shotgun(at, indoor);
     else sfx.gunshot(at, indoor);
     if (mine) {
@@ -4274,6 +4277,7 @@ export function createNight(d: NightDeps) {
       car,
       sidecar,
       jobs,
+      heistMusic,
       barricades,
       rescue,
       galleries,
@@ -4326,6 +4330,7 @@ export function createNight(d: NightDeps) {
       out: !!down || arrested,
       riding: player.riding,
     });
+    heistMusic?.update(!!bank.state?.loud);
     hintHud?.update(mapOn || invOpen || arrested ? null : jobs.hint(performance.now()), camera);
     if (!heistHud || !bank.state) return;
     heistHud.update({
@@ -4618,6 +4623,7 @@ export function createNight(d: NightDeps) {
     jobs.dispose();
     car.setGetaway(false);
     hintHud?.dispose();
+    heistMusic?.stop();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');

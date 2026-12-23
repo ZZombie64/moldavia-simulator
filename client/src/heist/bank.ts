@@ -117,6 +117,8 @@ export function createBank(d: BankDeps) {
   const men = new Map<string, Man>();
   const bodies = new Map<string, Ragdoll>();
   const pushes = new Map<string, THREE.Vector3>();
+  /** le guardie chiuse nei sacchi */
+  const sacks = new Map<string, THREE.Object3D>();
   /** l'oro caduto a terra, per posizione */
   const dropped = new Map<string, THREE.Object3D>();
   const camAware: number[] = [];
@@ -152,6 +154,8 @@ export function createBank(d: BankDeps) {
     bodies.clear();
     for (const o of dropped.values()) d.scene.remove(o);
     dropped.clear();
+    for (const o of sacks.values()) d.scene.remove(o);
+    sacks.clear();
   };
   const drop = () => {
     inside?.dispose();
@@ -207,10 +211,25 @@ export function createBank(d: BankDeps) {
         d.scene,
         m ? m.pos.clone() : V(f.at),
         m?.yaw ?? f.yaw,
-        { id: l.id, person: '', rnd: l.rnd() },
+        // i militi dei rinforzi cadono come quelli di pattuglia (npc/militia.ts)
+        l.id === 'milite' ? { person: 'milite' } : { id: l.id, person: '', rnd: l.rnd() },
         pushes.get(k) ?? new THREE.Vector3(0, 1, 0),
       ),
     );
+  };
+  /** il corpo sparisce lì dove si era fermato, e resta il sacco */
+  const sack = (k: string, f: { at: Vec3; yaw: number }) => {
+    if (sacks.has(k)) return;
+    const o = assetMesh('sacco-cadavere').group;
+    const body = bodies.get(k);
+    const at = body ? body.torso : V(f.at);
+    o.position.set(at.x, f.at[1], at.z);
+    o.rotation.y = f.yaw;
+    d.scene.add(o);
+    sacks.set(k, o);
+    body?.dispose();
+    bodies.delete(k);
+    sfx.tape(o.position.toArray() as Vec3);
   };
   const syncDrops = () => {
     if (!h) return;
@@ -242,7 +261,7 @@ export function createBank(d: BankDeps) {
     h = next;
     if (!d.isDay) build();
     inside?.apply(next);
-    if (inside) for (const [k, f] of Object.entries(next.fallen)) fall(k, f);
+    if (inside) for (const [k, f] of Object.entries(next.fallen)) f.sack ? sack(k, f) : fall(k, f);
     syncDrops();
     if (d.isDay || !was) return;
     if (next.loud && !was.loud) {
@@ -277,7 +296,7 @@ export function createBank(d: BankDeps) {
   };
   if (h) {
     build();
-    for (const [k, f] of Object.entries(h.fallen)) fall(k, f);
+    for (const [k, f] of Object.entries(h.fallen)) f.sack ? sack(k, f) : fall(k, f);
     syncDrops();
   }
 
@@ -669,6 +688,20 @@ export function createBank(d: BankDeps) {
         done: () => d.send({ a: 'revive', id: o.id }),
       });
     }
+    // con l'allarme partito non serve più nasconderli
+    if (m.sacks > 0 && !h.loud)
+      for (const [k, b] of bodies)
+        add({
+          key: `sacco:${k}`,
+          at: b.torso.clone(),
+          reach: 2.6,
+          time: heistTime('sack', m.role),
+          text:
+            L('TIENI E · chiudilo in un sacco', 'HOLD E · put them in a body bag') +
+            ` (${m.sacks})`,
+          sound: () => sfx.tape(),
+          done: () => d.send({ a: 'sack', k }),
+        });
     h.drops.forEach((x, i) =>
       add({
         key: `terra:${i}`,
@@ -716,11 +749,27 @@ export function createBank(d: BankDeps) {
       ),
       done: () => {
         d.glitch(0.3);
-        sfx.torch();
+        sfx.camera();
         d.send({ a: 'photo', what });
       },
     });
   }
+
+  /** la campana (fitta appena scatta l'allarme, poi ogni tanto) e il trapano che lavora */
+  let rung = 0;
+  let nextBell = 0;
+  let nextDrill = 0;
+  const noises = (dt: number) => {
+    if (!h || !inside || d.isDay) return;
+    if (h.loud && (nextBell -= dt) <= 0) {
+      nextBell = ++rung < 8 ? 1.55 : 9;
+      sfx.bell(bankWorld({ x: 0, y: 3, z: 0 }));
+    }
+    if (h.drill && !h.drill.jam && (nextDrill -= dt) <= 0) {
+      nextDrill = 1.1;
+      sfx.vaultDrill(bankWorld({ ...inside.plan.trapano, y: 1.1 }));
+    }
+  };
 
   let current: BankJob | null = null;
   const to = new THREE.Vector3();
@@ -942,6 +991,7 @@ export function createBank(d: BankDeps) {
         return;
       }
       inside.update(dt, d.now());
+      noises(dt);
       for (const m of men.values()) drawMan(m, dt);
       for (const b of bodies.values()) b.update(dt);
       watchCams(dt);

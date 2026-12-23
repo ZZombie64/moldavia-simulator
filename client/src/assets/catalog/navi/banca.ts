@@ -66,6 +66,8 @@ export const BANCA = defineAssets([
   gun('silenziatore9', 'Silenziatore del tornitore'),
   gun('mitraglietta9', 'Mitraglietta 9mm dell’Armato'),
   model('munizioni9', 'Scatola di 9mm', 'garage'),
+  model('sacco-cadavere', 'Sacco nero chiuso con dentro qualcuno', 'garage'),
+  model('scatola-sacchi', 'Scatolone dei sacchi neri, aperto', 'garage'),
   model('trapano-caveau', 'Trapano da caveau sul treppiede: la punta gira', 'garage'),
   model('mazzo-chiavi', 'Mazzo di chiavi', 'garage'),
   model('biglietto-codice', 'Biglietto col codice del caveau', 'garage'),

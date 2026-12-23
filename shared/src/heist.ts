@@ -81,7 +81,7 @@ export const HEIST_ROLE_INFO: Record<HeistRole, { name: Txt; does: Txt }> = {
 
 // ------------------------------------------------------------ i setup
 
-export const HEIST_SETUPS = ['van', 'auto', 'trapano', 'recon', 'silenziatori'] as const;
+export const HEIST_SETUPS = ['van', 'auto', 'trapano', 'recon', 'silenziatori', 'sacchi'] as const;
 export type HeistSetup = (typeof HEIST_SETUPS)[number];
 /** senza questi il colpo non parte */
 export const HEIST_NEEDS: HeistSetup[] = ['van', 'auto', 'trapano'];
@@ -721,6 +721,8 @@ export interface HeistMan {
   samovar?: boolean;
   /** colpi silenziati che restano */
   quiet: number;
+  /** sacchi per cadaveri che restano */
+  sacks: number;
 }
 export interface HeistState {
   seed: number;
@@ -751,7 +753,7 @@ export interface HeistState {
   drops: { pos: P3; n: number; samovar?: boolean }[];
   medkits: number[];
   /** guardie stese (o morte), dove sono finite */
-  fallen: Record<string, { at: P3; yaw: number }>;
+  fallen: Record<string, { at: P3; yaw: number; sack?: boolean }>;
   /** il ponte: da quando sale (0 = giù) */
   bridge: number;
   silencers: boolean;
@@ -800,6 +802,8 @@ export type HeistAct =
   | { a: 'revive'; id: string }
   | { a: 'self' }
   | { a: 'ko'; k: string }
+  /** una guardia stesa finisce in un sacco: le altre non la notano più */
+  | { a: 'sack'; k: string }
   | { a: 'aim'; k: string }
   | { a: 'cam'; i: number }
   | { a: 'break'; i: number }
@@ -824,6 +828,7 @@ export function heistTime(
     | 'glass'
     | 'revive'
     | 'ko'
+    | 'sack'
     | 'medkit'
     | 'bridge',
   role: HeistRole | undefined,
@@ -852,6 +857,8 @@ export function heistTime(
       return 1.2;
     case 'revive':
       return 4;
+    case 'sack':
+      return mine('forte', 1.8, 3.2);
     case 'ko':
       return mine('forte', 0.4, 0.8);
     case 'medkit':

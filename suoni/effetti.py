@@ -607,6 +607,51 @@ def _():
     return mix(.4, (0, k(1350), .9), (.15, k(1220), 1))
 
 
+# ---- il colpo in banca
+@suono('silenziato', 3, .16)
+def silenziato():
+    """la 9 mm col silenziatore: uno sbuffo corto, e il carrello che scorre"""
+    s = .32
+    y = mix(s, (0, bp(white(s), 260, 1500) * dec(s, .022), 1.7), (0, hp(white(s), 2500) * dec(s, .006), .5),
+            (0, np.sin(TAU * np.cumsum(120 + 150 * np.exp(-T(s) / .01)) / SR) * dec(s, .03), .5))
+    for t, g in ((u(.035, .042), .3), (u(.078, .09), .42)):
+        y += mix(s, (t, modal(.12, plate(u(1500, 1900), 10, .014, .2)), g * .3), (t, click(.004, 2600), g))
+    return y
+
+
+@suono('scatto-foto', 2, .1)
+def scatto_foto():
+    """la macchina fotografica: specchio, tendina, e la pellicola che avanza"""
+    y = mix(.85, (0, click(.006, 1800), 1), (.004, modal(.08, plate(900, 8, .012)), .2), (.07, click(.005, 2600), .8),
+            (.074, modal(.08, plate(1300, 8, .01)), .16))
+    for i in range(13):
+        y += mix(.85, (.24 + i * .034 + u(-.003, .003), click(.003, 3200), .28), (.24 + i * .034, modal(.03, bar(u(1700, 2000), .006)), .07))
+    return y
+
+
+@suono('campana', 1, .3)
+def campana():
+    """la campana dell'allarme della banca: il martelletto elettrico sul bronzo"""
+    y = np.zeros(n_(1.6))
+    for i in range(26):
+        t = i * .05
+        y += mix(1.6, (t, modal(.5, [(1480, .16, 1), (2110, .12, .7), (3260, .07, .5), (4420, .04, .35), (742, .2, .35)]), .3 * u(.8, 1)),
+                 (t, click(.003, 4000), .2))
+    return y
+
+
+@suono('trapano-gira', 3, .22)
+def trapano_gira():
+    """il trapano sull'acciaio del caveau: il motore sotto sforzo e il metallo che stride"""
+    s = 1.25
+    t = T(s)
+    f = 132 * (1 + .03 * np.sin(TAU * u(2, 4) * t) + .02 * np.sin(TAU * 11 * t))
+    ph = TAU * np.cumsum(f) / SR
+    y = sum(np.sin(k * ph + k) / k ** .7 for k in range(1, 22))
+    stride = bp(white(s), 1900, 4300) * (.6 + .4 * np.sin(ph / 2)) + .5 * np.sin(TAU * np.cumsum(u(2300, 2700) * (1 + .02 * np.sin(TAU * 7 * t))) / SR)
+    return fade(sat(.2 * y, 1.6) * .6 + stride * .5, .06, .12)
+
+
 @suono('a-vuoto', 2, .05)
 def _():
     return mix(.12, (0, modal(.08, bar(1750, .009, 4)), .6), (0, click(.002, 2300), 1.1), (0, knock(520, .05), .3))

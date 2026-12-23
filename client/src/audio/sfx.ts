@@ -403,6 +403,14 @@ export const sfx = {
   puff: (pos: P3) => at('sbuffo', pos, 30),
   /** pistola a piombini: un «pof» d'aria e uno scatto di plastica */
   bb: (pos?: P3) => at('piombini', pos, 18),
+  /** la 9 mm col silenziatore (colpo in banca) */
+  silenced: (pos?: P3) => at('silenziato', pos, 24),
+  /** una foto, con la pellicola che avanza */
+  camera: () => at('scatto-foto', null, 1),
+  /** la campana dell'allarme della banca */
+  bell: (pos: P3) => at('campana', pos, 70),
+  /** il trapano che morde la porta del caveau: un pezzo, da ripetere */
+  vaultDrill: (pos: P3) => at('trapano-gira', pos, 45),
   /** qualcuno preso da un piombino: «AAH!» */
   scream: (pos: P3) => at('ahi', pos, 45),
   /** atterraggio dopo un salto o una caduta (k 0–1) */
@@ -1013,6 +1021,60 @@ export function playClip(url: string, pos?: [number, number, number] | null, ran
     src.connect(dest);
     src.start();
   });
+}
+
+/**
+ * Una musica che gira in tondo senza buchi, fuori dal mondo (non viene da un punto). from: dove comincia il giro nel file,
+ * len: quanto dura (s). null finché l'audio non è partito (primo clic).
+ */
+export function loopTrack(url: string, from: number, len: number) {
+  if (!ctx) return null;
+  const c = ctx;
+  let buf: AudioBuffer | null = null;
+  let src: AudioBufferSourceNode | null = null;
+  let t0 = 0;
+  /** chiesta prima che il file fosse pronto */
+  let pending: number | null = null;
+  let dead = false;
+  const g = c.createGain();
+  g.connect(master);
+  const go = (wait: number, level: number) => {
+    src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.loopStart = from;
+    src.loopEnd = from + len;
+    src.connect(g);
+    g.gain.value = level;
+    t0 = c.currentTime + wait;
+    src.start(t0, from);
+  };
+  void loadClip(c, url).then((b) => {
+    buf = b;
+    if (b && pending !== null && !dead) go(0, pending);
+  });
+  return {
+    get started() {
+      return !!src || pending !== null;
+    },
+    /** da quanto suona (s) */
+    time: () => (src ? c.currentTime - t0 : 0),
+    /** parte fra wait secondi; false se il file non è ancora pronto (parte da sola appena lo è) */
+    start(wait: number, level: number) {
+      if (dead || src) return !!src;
+      if (buf) go(wait, level);
+      else pending = level;
+      return !!src;
+    },
+    stop(wait: number, fade: number) {
+      if (dead) return;
+      dead = true;
+      const t = c.currentTime + wait;
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + fade);
+      src?.stop(t + fade + 0.05);
+    },
+  };
 }
 
 /** un file audio che esce dall'altoparlante della macchina; null finché l'audio non è partito (primo clic) */

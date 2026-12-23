@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
   AUTO_TIME,
+  BAGS_ITEM,
+  BAGS_SPOT,
   BANK,
   BRIDGE_RANK,
   DRILL_ITEM,
@@ -69,19 +71,35 @@ export function createJobs(d: JobsDeps) {
   // ---- il trapano: roba pesante come le altre, ma sta in un cantiere
   const drill = drillSpot(d.seed);
   const drillOn = open() && !done('trapano');
-  d.loot.setExtra(JOB_APT, () =>
-    drillOn
+  const bagsOn = open() && !done('sacchi');
+  d.loot.setExtra(JOB_APT, () => [
+    ...(drillOn
       ? [
           {
             id: DRILL_ITEM,
-            kind: 'trapanoCaveau',
+            kind: 'trapanoCaveau' as const,
             pos: new THREE.Vector3(drill.at[0], d.heightAt(...drill.at) + 0.05, drill.at[1]),
             yaw: drill.yaw,
             yard: true,
           },
         ]
-      : [],
-  );
+      : []),
+    ...(bagsOn
+      ? [
+          {
+            id: BAGS_ITEM,
+            kind: 'sacchiCadaveri' as const,
+            pos: new THREE.Vector3(
+              BAGS_SPOT.at[0],
+              d.heightAt(...BAGS_SPOT.at) + 0.05,
+              BAGS_SPOT.at[1],
+            ),
+            yaw: BAGS_SPOT.yaw,
+            yard: true,
+          },
+        ]
+      : []),
+  ]);
 
   // ---- il furgone e l'auto
   const rides = new Map<JobRide, Sidecar>();
@@ -318,6 +336,8 @@ export function createJobs(d: JobsDeps) {
       );
     }
     if (what === 'trapano') return card(what, L('È ', 'It’s ') + pick(drill.name), at(...drill.at));
+    if (what === 'sacchi')
+      return card(what, L('Dietro la farmacia', 'Behind the pharmacy'), at(...BAGS_SPOT.at));
     const parts = g.heist.parts;
     return card(
       what,

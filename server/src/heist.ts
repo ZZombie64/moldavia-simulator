@@ -8,6 +8,7 @@ import {
   HEIST_REGEN_TO,
   NAVI_SHORE_X,
   PUBLIC_ROOMS,
+  SACKS_EACH,
   SILENT_SHOTS,
   WAVE_EVERY_MS,
   WAVE_FIRST_MS,
@@ -142,6 +143,7 @@ export class HeistRun {
       hp: role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP,
       bag: 0,
       quiet: this.prep.done.includes('silenziatori') ? SILENT_SHOTS : 0,
+      sacks: this.prep.done.includes('sacchi') ? SACKS_EACH : 0,
     };
   }
 
@@ -368,6 +370,15 @@ export class HeistRun {
         if (g.mode !== 'mani' && (s.loud || facing > 0.35)) return;
         this.fell(g);
         if (g.kind === 'vecchio') s.keys = true;
+        break;
+      }
+      case 'sack': {
+        const f = s.fallen[act.k];
+        // il corpo rotola un po' per conto suo su ogni schermo: si guarda largo
+        if (!f || f.sack || m.sacks <= 0) return;
+        if (Math.hypot(pos[0] - f.at[0], pos[2] - f.at[2]) > 5) return;
+        f.sack = true;
+        m.sacks--;
         break;
       }
       case 'aim': {
@@ -627,7 +638,7 @@ export class HeistRun {
     // un compagno a terra: lo capisce subito
     if (!this.day)
       for (const [k, f] of Object.entries(this.state.fallen)) {
-        if (this.seenBodies.has(k)) continue;
+        if (f.sack || this.seenBodies.has(k)) continue;
         const [x, , z] = bankLocal(f.at);
         if (this.sees(g, { x, z }, 0.4, 7) <= 0) continue;
         this.seenBodies.add(k);
@@ -800,6 +811,8 @@ export class HeistRun {
     }
   }
 
+  /** il guardiano ha già alzato il ponte: chi lo riabbassa non se lo vede rialzare */
+  private raised = false;
   /** fuori, con l'allarme: la milizia per strada, e il ponte che si alza quando ci si avvicina */
   private chaseTick(now: number) {
     const s = this.state;
@@ -816,8 +829,9 @@ export class HeistRun {
       this.policeCalls++;
       this.host.police(runner.pos);
     }
-    if (!s.bridge && far > 60 && this.policeCalls < 9) {
+    if (!this.raised && far > 60) {
       // il guardiano ha avuto l'ordine: una volta sola
+      this.raised = true;
       s.bridge = now;
       this.policeCalls = Math.max(this.policeCalls, 1);
       this.dirty = true;

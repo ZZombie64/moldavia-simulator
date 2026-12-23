@@ -67,6 +67,7 @@ import {
   upgradeLevel,
   inBase,
   itemKindOf,
+  BAGS_ITEM,
   DRILL_ITEM,
   silencersReady,
   TURNER,
@@ -525,7 +526,7 @@ export class Room {
     this.gang.nights++;
     const p = this.prep;
     if (ok) {
-      // armi, auto e silenziatori non ci sono più, e la banca riapre cambiata
+      // armi, auto, silenziatori e sacchi non ci sono più, e la banca riapre cambiata
       p.done = p.done.filter((s) => s === 'trapano');
       p.photos = [];
       p.seed = 1 + Math.floor(Math.random() * 1e6);
@@ -950,6 +951,7 @@ export class Room {
     if (!s && it.carried) return;
     // il trapano del caveau c'è solo quando serve (shared/src/heistJobs.ts)
     if (item === DRILL_ITEM && (!this.jobs || this.prep.done.includes('trapano'))) return;
+    if (item === BAGS_ITEM && (!this.jobs || this.prep.done.includes('sacchi'))) return;
     // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
     if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
     // dentro un cassetto: prima qualcuno deve aver frugato in un mobile di quella casa (quale mobile lo sa il
@@ -2593,6 +2595,10 @@ export class Room {
     if (kind === 'trapanoCaveau') {
       this.setItem(item, { at: 'stash' }, by);
       return this.setupDone('trapano', by);
+    }
+    if (kind === 'sacchiCadaveri') {
+      this.setItem(item, { at: 'stash' }, by);
+      return this.setupDone('sacchi', by);
     }
     // il ricettatore si stufa: ogni pezzo dello stesso tipo (stanotte e nelle notti appena passate) vale meno
     const seen = (this.gang.market?.[kind] ?? 0) + (this.soldTonight[kind] ?? 0);

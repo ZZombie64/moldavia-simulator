@@ -1648,9 +1648,14 @@ body.bags #crosshair {
   font-size: 21px;
   color: #ffe066;
 }
+@keyframes heist-loud {
+  to {
+    color: #ffc2b8;
+  }
+}
 #heist-goals h3.loud {
   color: #ff5a4a;
-  animation: ring 0.9s steps(2) infinite;
+  animation: heist-loud 0.8s steps(2, jump-none) infinite;
 }
 #heist-goals ul {
   list-style: none;
@@ -1758,6 +1763,9 @@ body.bags #crosshair {
 }
 
 /* la lavagna del colpo in banca (ui/heistBoard.ts) */
+#heist-screen #heist-setups {
+  grid-template-columns: repeat(6, 147px);
+}
 #heist-screen {
   justify-content: safe center;
   overflow-y: auto;
@@ -1843,7 +1851,7 @@ body.bags #crosshair {
   text-shadow: none;
 }
 @media (max-width: 960px) {
-  #heist-setups,
+  #heist-screen #heist-setups,
   #heist-roles {
     grid-template-columns: repeat(3, 170px);
   }
