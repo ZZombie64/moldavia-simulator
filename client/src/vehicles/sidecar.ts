@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ClientMessage, PlayerState, SidecarState } from '@game/shared';
 import { assetMesh } from '../assets';
-import { AXLE, STEERING, WHEEL_R } from '../assets/catalog/veicoli/veicoli';
+import { AXLE, DIAL, SEDAN_PARTS, STEERING, WHEEL_R } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { makeSeatedPuppet } from '../characters/puppet';
 import type { Physics } from '../world/physics';
@@ -100,14 +100,18 @@ const SPEC: Record<RideKind, Spec> = {
       const m = assetMesh('auto-fuga');
       if (m.tags.fari) m.tags.fari.visible = false;
       if (m.tags.stop) m.tags.stop.visible = false;
+      // quadro e radio spenti: sul cruscotto resta solo la N
+      for (const [name, o] of Object.entries(m.tags))
+        if (name === 'radio-luce' || (name.startsWith('marcia-') && name !== 'marcia-N'))
+          o.visible = false;
       for (const x of [AXLE.front, AXLE.rear])
         for (const z of [-AXLE.track, AXLE.track]) {
-          const w = assetMesh('ruota', { variant: 'serie' }).group;
+          const w = assetMesh('auto-fuga-ruota').group;
           w.position.set(x, WHEEL_R, z);
           if (z < 0) w.rotation.y = Math.PI;
           m.group.add(w);
         }
-      const ring = assetMesh('volante').group;
+      const ring = assetMesh('auto-fuga-volante').group;
       ring.position.set(STEERING.x, STEERING.y, -0.37);
       ring.rotation.z = STEERING.tilt;
       m.group.add(ring);
@@ -277,6 +281,11 @@ export function createSidecar(
 
   const place = () => {
     root.position.copy(pos);
+    // le lancette dell'auto della fuga (gli altri mezzi non ne hanno)
+    const needle = (tag: string, part: number) =>
+      m.tags[tag]?.rotation.set(DIAL.from + Math.min(1, part) * DIAL.span, 0, 0);
+    needle(SEDAN_PARTS.speedo, (Math.abs(speed) * 3.6) / DIAL.kmh);
+    needle(SEDAN_PARTS.tach, rider ? 0.13 + (Math.abs(speed) / spec.phys.top) * 0.6 : 0);
     root.rotation.y = yaw;
     pitchG.rotation.z = pitch;
     body.setNextKinematicTranslation({ x: pos.x, y: pos.y, z: pos.z });

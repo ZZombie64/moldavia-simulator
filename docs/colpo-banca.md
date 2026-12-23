@@ -82,6 +82,8 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 - **Niente marchio né nome vero** [proposta]: il gioco è pubblico, come per la berlina della banda.
 - **Le sospensioni ad aria** [proposta]: da ferma sta bassa, all'accensione si alza piano. In strada è morbidissima, tiene
   bene a forte velocità e assorbe il salto del ponte.
+- **Il modello** (rifatto il 23 dicembre): `blender/auto-fuga/carrozzeria.py`, con cerchi e volante a una razza suoi. Tiene
+  assi, posti, mozzo del volante, specchietti e nomi dei pezzi mossi (leva, pedali, lancette, vetri) della berlina.
 
 ## La banca
 
