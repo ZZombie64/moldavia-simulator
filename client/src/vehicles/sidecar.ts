@@ -2,7 +2,14 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ClientMessage, PlayerState, SidecarState } from '@game/shared';
 import { assetMesh } from '../assets';
-import { AXLE, DIAL, SEDAN_PARTS, STEERING, WHEEL_R } from '../assets/catalog/veicoli/veicoli';
+import {
+  AXLE,
+  DIAL,
+  GETAWAY_REAR,
+  SEDAN_PARTS,
+  STEERING,
+  WHEEL_R,
+} from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { makeSeatedPuppet } from '../characters/puppet';
 import type { Physics } from '../world/physics';
@@ -84,7 +91,7 @@ const SPEC: Record<RideKind, Spec> = {
       top: 30,
       reverse: 5,
       brake: 10,
-      wheelbase: 2.42,
+      wheelbase: AXLE.front - GETAWAY_REAR,
       steerMax: 0.62,
       pull: 0,
     },
@@ -104,7 +111,7 @@ const SPEC: Record<RideKind, Spec> = {
       for (const [name, o] of Object.entries(m.tags))
         if (name === 'radio-luce' || (name.startsWith('marcia-') && name !== 'marcia-N'))
           o.visible = false;
-      for (const x of [AXLE.front, AXLE.rear])
+      for (const x of [AXLE.front, GETAWAY_REAR])
         for (const z of [-AXLE.track, AXLE.track]) {
           const w = assetMesh('auto-fuga-ruota').group;
           w.position.set(x, WHEEL_R, z);

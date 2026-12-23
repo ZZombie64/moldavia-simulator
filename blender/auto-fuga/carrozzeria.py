@@ -1,5 +1,7 @@
 # L'auto della fuga del colpo in banca (docs/colpo-banca.md), rifatta il 23 dicembre: due volumi degli anni 80 tutta
 # spigoli, lamiera continua con le giunture scavate, abitacolo completo, e i suoi cerchi e il suo volante a una razza.
+# Fuori le misure vengono da foto di una Citroën BX della prima serie (Phil): passo 2,65 (la ruota dietro sta più indietro
+# della berlina: GETAWAY.rear in car.ts), lunotto quasi coricato, ruota dietro mezza coperta. Niente marchi.
 # Senza finestra: blender -b --factory-startup --python blender/auto-fuga/carrozzeria.py -- <cartella blender>
 # Assi, posti, mozzo del volante, specchietti e lancette stanno dove li ha la berlina della banda
 # (catalog/veicoli/berlina.ts): vehicles/car.ts cambia la scocca e il resto continua a funzionare.
@@ -31,33 +33,60 @@ for n, layer, c in (
     K.PAL[n] = (layer, c)
     K.NAMES.append(n)
 
-FA, RA, HUB, AR = 1.385, -1.035, 0.33, 0.4
-NOSE, TAIL = 2.06, -1.9
+FA, RA, HUB = 1.385, -1.27, 0.33
+NOSE, TAIL = 2.05, -2.0
 BELT = 0.885
 SEAT_Z = 0.37
 
 
 # ---------------------------------------------------------------- la forma
 def top(x):
-    """altezza della spalla: dritta sotto i vetri, poi giù verso il muso"""
-    if x < 0.78:
-        return BELT + 0.016 * smooth(-0.4, TAIL, x) if x > -0.4 else BELT + 0.016 * min(1, (-0.4 - x) / 1.5)
-    t = (x - 0.78) / (NOSE - 0.78)
-    return BELT - 0.205 * t - 0.018 * smooth(0, 0.25, t) + 0.01 * t * t
+    """altezza della spalla: dritta sotto i vetri, poi il cofano che scende sempre di più verso il muso"""
+    if x < 0.98:
+        return BELT + 0.016 * min(1, max(0, (-0.4 - x) / 1.5))
+    t = (x - 0.98) / (NOSE - 0.98)
+    return BELT - 0.105 * t - 0.085 * t ** 2.6
 
 
 def half(x):
     T = top(x)
-    ef, er = NOSE - x, x - TAIL
-    e = min(ef, er)
-    r = 1 - smooth(-0.004, 0.05, e)
-    d = 0.034 * r + 0.02 * smooth(1.45, NOSE, x) + 0.012 * smooth(-1.3, TAIL, x) if x > 0 else 0.03 * r + 0.014 * min(1, max(0, (-1.2 - x) / 0.7))
-    yc = 0.655 - 0.085 * smooth(0.6, NOSE, x)  # la piega del fianco scende col muso
-    rib = smooth(0.95, 1.1, x)  # il cofano ha il pannello di mezzo più alto
-    P = [(0.222, 0.0), (0.222, 0.62), (0.228, 0.735), (0.25, 0.768), (0.3, 0.782), (0.4, 0.795), (0.5, 0.802), (yc - 0.012, 0.8065), (yc, 0.8065), (yc + 0.012, 0.7985),
-         (T - 0.05, 0.789), (T - 0.022, 0.782), (T - 0.007, 0.768), (T, 0.75), (T + 0.007, 0.62), (T + 0.008, 0.565), (T + 0.008 + 0.012 * rib, 0.545), (T + 0.012 + 0.014 * rib, 0.3), (T + 0.013 + 0.015 * rib, 0.0)]
-    t = (0.035 if x > 0 else 0.022) * r
-    return [(y - t * smooth(T - 0.2, T, y), z - d * min(1, z / 0.5)) for y, z in P]
+    r = 1 - smooth(-0.004, 0.04, min(NOSE - x, x - TAIL))
+    d = 0.022 * r
+    yc = 0.505  # la fascia nera sta sulla piega, alla stessa altezza dei paraurti
+    P = [(0.222, 0.0), (0.222, 0.62), (0.228, 0.745), (0.25, 0.772), (0.3, 0.782), (0.38, 0.792), (0.46, 0.8), (yc - 0.012, 0.8045), (yc, 0.8065), (yc + 0.012, 0.8055),
+         (T - 0.06, 0.788), (T - 0.022, 0.782), (T - 0.007, 0.774), (T, 0.762), (T + 0.004, 0.72), (T + 0.007, 0.66), (T + 0.012, 0.5), (T + 0.019, 0.25), (T + 0.021, 0.0)]
+    t = 0.014 * r
+    return [(y - t * smooth(T - 0.1, T, y), z - d * min(1, z / 0.5)) for y, z in P]
+
+
+def piega(x, y, z):
+    """dal muso e dalla coda dritti a quelli veri: bombati in pianta, più stretti, la fronte dei fari inclinata indietro"""
+    k = smooth(1.35, 1.95, x)
+    q = (abs(z) / 0.8) ** 2.3
+    dx = -0.085 * k * q - 0.07 * smooth(1.925, 2.035, x) * max(0, min(1.15, (y - 0.515) / 0.18))
+    w = 1 - 0.055 * smooth(1.35, NOSE, x) - 0.035 * smooth(-1.3, TAIL, x) if x > 0 else 1 - 0.035 * min(1, max(0, (-1.3 - x) / 0.7)) ** 1.5
+    if x < 0:
+        dx = 0.045 * min(1, max(0, (-1.6 - x) / 0.35)) * q
+    # il tetto è appena arcuato: più alto a metà, scende davanti e soprattutto dietro
+    y -= 0.034 * max(0, min(1, (y - 0.93) / 0.42)) * min(1.6, ((x + 0.15) / 0.85) ** 2) * (1 if -1.95 < x < 1 else 0)
+    return x + dx, y, z * w
+
+
+def pronto(o, *a, **k):
+    """la piega, sulla mesh finita: prima si affettano le facce larghe, se no resterebbero piatte"""
+    bm = K.bmesh.new()
+    bm.from_mesh(o.data)
+    for i in range(-7, 8):
+        for near in (1.9, -1.9):
+            g = [f for f in bm.faces if (max(v.co.x for v in f.verts) * near > 1.9 * 1.9 * 0.98 if near > 0 else min(v.co.x for v in f.verts) < -1.8)]
+            geo = list({e for f in g for e in f.edges}) + list({v for f in g for v in f.verts}) + g
+            K.bmesh.ops.bisect_plane(bm, geom=geo, plane_co=(0, i * 0.1 + 0.013, 0), plane_no=(0, 1, 0), dist=1e-5)
+    for v in bm.verts:
+        x, y, z = piega(v.co.x, v.co.z, -v.co.y)
+        v.co = K.B((x, y, z))
+    bm.to_mesh(o.data)
+    bm.free()
+    finish(o, *a, **k)
 
 
 def ring(x):
@@ -84,15 +113,18 @@ def zside(x, y):
     return h[-1][1]
 
 
-xa = lambda y: 0.93 - (y - 0.885) * 1.5  # parabrezza
-xc = lambda y: -1.8 + (y - 0.9) * 1.174  # portellone
-wz = lambda y: 0.742 - (y - 0.885) * 0.21  # il fianco della serra stringe verso il tetto
-TILT = 0.21
-ROOF0 = 1.352
-WF = rpoly([(0.735, 0.915), (0.155, 1.318), (-0.285, 1.318), (-0.285, 0.915)], [0.015, 0.03, 0.02, 0.015], 4)
-WR = rpoly([(-0.36, 0.915), (-0.36, 1.318), (-0.925, 1.318), (-1.085, 0.915)], [0.015, 0.02, 0.03, 0.02], 4)
-CP = rpoly([(-1.125, 0.908), (-0.962, 1.322), (-1.205, 1.322), (-1.62, 0.908)], [0.02, 0.02, 0.04, 0.03], 4)
-STATIONS = sorted({TAIL + e for e in (0.0, 0.004, 0.012, 0.025, 0.045, 0.07, 0.14, 0.3, 0.6, 0.9)} | {-0.4, 0.0, 0.4, 0.6, 0.78, 0.86, 0.95, 1.02, 1.1, 1.25, 1.45, 1.65, 1.82} | {NOSE - e for e in (0.14, 0.09, 0.055, 0.03, 0.014, 0.004, 0.0)})
+xa = lambda y: 0.995 - (y - 0.885) * 1.4  # parabrezza
+xc = lambda y: -1.975 + (y - 0.93) * 1.98  # portellone: quasi coricato
+TILT = 0.25
+wz = lambda y: 0.742 - (y - 0.885) * TILT  # il fianco della serra stringe verso il tetto
+ROOF0 = 1.348
+WF = rpoly([(0.86, 0.912), (0.295, 1.315), (-0.235, 1.315), (-0.235, 0.912)], [0.015, 0.03, 0.02, 0.015], 4)
+WR = rpoly([(-0.31, 0.912), (-0.31, 1.315), (-0.76, 1.315), (-1.2, 1.0), (-1.2, 0.912)], [0.015, 0.02, 0.03, 0.025, 0.015], 4)
+BAR = (-0.88, -0.862)  # il montantino fra il vetro che scende e il triangolo fisso
+WD = [(-0.31, 0.912), (-0.31, 1.315), (-0.76, 1.315), (-0.866, 1.239), (-0.866, 0.912)]
+WQ = [(-0.876, 0.912), (-0.876, 1.232), (-1.2, 1.0), (-1.2, 0.912)]
+CP = rpoly([(-1.255, 1.0), (-1.255, 1.02), (-0.985, 1.213), (-1.29, 1.213), (-1.725, 1.0)], [0.004, 0.02, 0.012, 0.02, 0.012], 3)
+STATIONS = sorted({TAIL + e for e in (0.0, 0.004, 0.012, 0.025, 0.045, 0.07, 0.14, 0.3, 0.6, 0.9)} | {-0.4, 0.0, 0.4, 0.7, 0.9, 0.98, 1.05, 1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.74, 1.82, 1.88} | {NOSE - e for e in (0.14, 0.09, 0.055, 0.03, 0.014, 0.004, 0.0)})
 
 
 def slant(f, y0, y1, sgn):
@@ -104,9 +136,9 @@ def slant(f, y0, y1, sgn):
 
 
 FR, LA = slant(xa, 0.885, ROOF0, 1)
-RE, LC = slant(xc, 0.9, ROOF0, -1)
-PA = rpoly([(-0.672, 0.045), (0.672, 0.045), (0.592, LA - 0.026), (-0.592, LA - 0.026)], 0.035, 4)
-PC = rpoly([(-0.652, 0.06), (0.652, 0.06), (0.572, LC - 0.06), (-0.572, LC - 0.06)], 0.04, 4)
+RE, LC = slant(xc, 0.93, ROOF0, -1)
+PA = rpoly([(-0.672, 0.045), (0.672, 0.045), (0.572, LA - 0.026), (-0.572, LA - 0.026)], 0.035, 4)
+PC = rpoly([(-0.655, 0.05), (0.655, 0.05), (0.553, LC - 0.045), (-0.553, LC - 0.045)], 0.03, 4)
 side = lambda s: (lambda x, y, h: (x, y, s * (wz(y) + h)))
 
 
@@ -128,8 +160,11 @@ def groove_top(c, pts, g=0.0035, dp=0.012):
         c.prism([tuple(p) for p in (a + n, b + n, b - n, a - n)], lambda x, z: (x, ytop(x, z) - dp, z), lambda x, z: (x, 1.0, z), 'fessura')
 
 
-ARCH_F = [(FA + AR, 0.1), (FA + AR, HUB)] + [(FA + AR * math.copysign(abs(math.cos(math.pi * i / 26)) ** 0.86, math.cos(math.pi * i / 26)), HUB + (AR - 0.012) * math.sin(math.pi * i / 26) ** 0.9) for i in range(1, 26)] + [(FA - AR, HUB), (FA - AR, 0.1)]
-ARCH_R = [(RA + 0.415, 0.1)] + rpoly([(RA + 0.415, 0.24), (RA + 0.375, 0.545), (RA - 0.365, 0.565), (RA - 0.425, 0.24)], [0.02, 0.07, 0.07, 0.02], 6) + [(RA - 0.425, 0.1)]
+ARCH_F = rpoly([(FA + 0.41, 0.1), (FA + 0.41, 0.36), (FA + 0.25, 0.705), (FA - 0.25, 0.705), (FA - 0.42, 0.36), (FA - 0.42, 0.1)], [0.001, 0.2, 0.11, 0.11, 0.2, 0.001], 6)[5:-5]
+ARCH_R = rpoly([(RA + 0.4, 0.1), (RA + 0.36, 0.26), (RA + 0.21, 0.435), (RA - 0.385, 0.435), (RA - 0.385, 0.1)], [0.001, 0.1, 0.09, 0.003, 0.001], 6)[5:-5]
+
+
+FARO = lambda s: [(s * z, y) for z, y in rpoly([(0.355, 0.522), (0.655, 0.522), (0.655, 0.674), (0.385, 0.674)], [0.012, 0.01, 0.01, 0.016], 3)][::s]
 
 
 def corpo(root):
@@ -138,7 +173,7 @@ def corpo(root):
     o = m.obj()
     # l'abitacolo col baule, meno le scatole delle ruote dietro
     c = M()
-    c.box(-1.835, 0.82, 0.27, 0.84, -0.735, 0.735, 'moquette')
+    c.box(-1.93, 0.82, 0.27, 0.84, -0.735, 0.735, 'moquette')
     cab = c.obj()
     c = M()
     for s in (-1, 1):
@@ -146,7 +181,7 @@ def corpo(root):
     boolean(cab, c.obj())
     boolean(o, cab)
     c = M()
-    c.prism(rpoly([(-1.755, -0.675), (0.865, -0.675), (0.865, 0.675), (-1.755, 0.675)], 0.04, 3), lambda x, z: (x, 0.83, z), lambda x, z: (x, 1.0, z), 'pannello')
+    c.prism(rpoly([(-1.9, -0.67), (0.94, -0.67), (0.94, 0.67), (-1.9, 0.67)], 0.04, 3), lambda x, z: (x, 0.83, z), lambda x, z: (x, 1.0, z), 'pannello')
     boolean(o, c.obj())
     # vani delle ruote: davanti l'arco aperto, dietro la lamiera scende a coprire mezza ruota
     c = M()
@@ -156,33 +191,31 @@ def corpo(root):
     boolean(o, c.obj())
     c = M()
     for s in (-1, 1):
-        well = [(RA + 0.412, 0.1), (RA + 0.412, HUB)] + [(RA + 0.412 * math.cos(math.pi * i / 16), HUB + 0.395 * math.sin(math.pi * i / 16)) for i in range(1, 16)] + [(RA - 0.412, HUB), (RA - 0.412, 0.1)]
-        c.prism(well, lambda x, y: (x, y, s * 0.5), lambda x, y: (x, y, s * 0.779), 'dentro')
+        for ax, z0, h in ((RA, 0.5, 0.4), (FA, 0.37, 0.43)):  # sopra la gomma c'è il posto per la sospensione
+            well = [(ax + 0.4, 0.23), (ax + 0.4, HUB)] + [(ax + 0.4 * math.cos(math.pi * i / 16), HUB + h * math.sin(math.pi * i / 16)) for i in range(1, 16)] + [(ax - 0.4, HUB), (ax - 0.4, 0.23)]
+            c.prism(well, lambda x, y: (x, y, s * z0), lambda x, y: (x, y, s * 0.775), 'dentro')
     boolean(o, c.obj())
-    # incassi: la presa d'aria tutta da un lato, i fari, i fanali, la targa dietro
+    # incassi: la fessura nera fra i fari (niente griglia), i fari, la targa dietro
     c = M()
-    c.prism(rect(-0.31, 0.2, 0.545, 0.632, 0.01, 3), lambda z, y: (2.02, y, z), lambda z, y: (2.2, y, z), 'nero')
+    c.box(NOSE - 0.03, 2.2, 0.505, 0.537, -0.35, 0.35, 'nero')
     for s in (-1, 1):
-        c.prism(rect(*sorted((s * 0.345, s * 0.7)), 0.525, 0.645, 0.01, 3), lambda z, y: (2.028, y, z), lambda z, y: (2.2, y, z), 'nero')
-    c.prism(rect(-0.4, 0.4, 0.575, 0.765, 0.012, 3), lambda z, y: (TAIL + 0.022, y, z), lambda z, y: (TAIL - 0.1, y, z), 'plastica')
+        c.prism(FARO(s), lambda z, y: (NOSE - 0.024, y, z), lambda z, y: (2.2, y, z), 'nero')
+    c.prism(rect(-0.33, 0.33, 0.565, 0.725, 0.012, 3), lambda z, y: (TAIL + 0.016, y, z), lambda z, y: (TAIL - 0.1, y, z), 'vernice2')
     boolean(o, c.obj())
     # le giunture: portiere, portellone, cofano, sportellino
     c = M()
     for s in (-1, 1):
-        groove(c, [(0.79, 0.29), (0.79, 0.86)], s)
-        groove(c, [(-0.32, 0.29), (-0.32, 0.86)], s)
-        groove(c, [(-0.57, 0.29), (0.79, 0.29)], s)
-        groove(c, [(-0.57, 0.29), (-0.59, 0.5), (-0.72, 0.64), (-1.02, 0.7), (-1.11, 0.86)], s)
-        for x in (0.79, -0.32, -1.11):
-            c.box(x - 0.0035, x + 0.0035, 0.83, 0.93, s * 0.72, s * 0.8, 'fessura')
-        # il parafango davanti si stacca sotto la piega: è un pezzo di plastica
-        groove(c, [(0.985, 0.25), (0.985, 0.36)], s)
-        xs = [0.93, 1.1, 1.3, 1.5, 1.7, 1.9, 2.045]
-        groove_top(c, [(x, s * (0.722 - 0.02 * smooth(1.45, NOSE, x))) for x in xs])
-        groove(c, [(-1.79, 0.52), (-1.79, 0.87)], s)
-    groove_top(c, [(2.03, z) for z in (-0.7, -0.5, -0.25, 0, 0.25, 0.5, 0.7)])
-    c.prism(rect(-0.76, 0.76, 0.518, 0.525), lambda z, y: (TAIL + 0.012, y, z), lambda z, y: (TAIL - 0.1, y, z), 'fessura')
-    fuel = rect(-1.56, -1.43, 0.735, 0.835, 0.012, 3)
+        groove(c, [(0.945, 0.27), (0.945, 0.87)], s)
+        groove(c, [(-0.275, 0.27), (-0.275, 0.87)], s)
+        groove(c, [(-0.8, 0.27), (0.945, 0.27)], s)
+        groove(c, [(-0.8, 0.27), (-1.2, 0.535), (-1.225, 0.6), (-1.225, 0.87)], s)
+        for x in (0.945, -0.275, -1.225):
+            c.box(x - 0.0035, x + 0.0035, 0.84, 0.93, s * 0.735, s * 0.8, 'fessura')
+        groove(c, [(-1.13, 0.488), (-1.66, 0.488)], s)  # il pannello sopra la ruota si smonta
+        groove_top(c, [(x, s * 0.735) for x in (1.0, 1.15, 1.3, 1.45, 1.6, 1.75, 1.88, 1.96, 2.03)])
+        groove(c, [(-1.93, 0.52), (-1.93, 0.88)], s)
+    c.prism(rect(-0.76, 0.76, 0.518, 0.524), lambda z, y: (TAIL + 0.012, y, z), lambda z, y: (TAIL - 0.1, y, z), 'fessura')
+    fuel = rect(-1.76, -1.61, 0.63, 0.775, 0.014, 3)
     inn = offset(fuel, 0.005)
     c.loft([[(*fuel[i], 0.775), (*fuel[i], 0.9), (*inn[i], 0.9), (*inn[i], 0.775)] for i in range(len(fuel))], 'fessura', closed=True)
     boolean(o, c.obj())
@@ -196,62 +229,60 @@ def corpo(root):
     sotto(m)
     o2 = m.obj()
     join(o, o2)
-    finish(o, root)
+    pronto(o, root)
 
 
 def archi(m):
-    """il labbro degli archi"""
+    """il labbro degli archi: una fascia larga e piatta che sporge"""
     for s in (-1, 1):
-        for poly in (ARCH_F, ARCH_R):
+        for poly, w in ((ARCH_F, 0.05), (ARCH_R, 0.036)):
             p = [q for q in poly if q[1] > 0.235]
-            p = [(p[0][0], 0.236)] + p + [(p[-1][0], 0.236)]
+            p = [(p[0][0], 0.236)] + p + ([(p[-1][0], 0.236)] if poly is ARCH_F else [])
             rings = []
             for i, (x, y) in enumerate(p):
                 a, b = Vector(p[max(0, i - 1)]), Vector(p[min(len(p) - 1, i + 1)])
                 d = (b - a).normalized()
-                n = Vector((d.y, -d.x))
-                prof = [(-0.004, -0.03), (-0.004, 0.005), (0.004, 0.009), (0.017, 0.008), (0.024, 0.0), (0.024, -0.012)]
+                n = Vector((d.y, -d.x)) if poly is ARCH_F or i < len(p) - 1 else Vector((0, 1))
+                prof = [(-0.004, -0.03), (-0.004, 0.012), (0.004, 0.017), (w - 0.012, 0.012), (w, 0.0), (w, -0.012)]
                 rings.append([(x + n.x * k, y + n.y * k, s * (zside(min(NOSE, x + n.x * max(k, 0)), max(0.24, y + n.y * max(k, 0))) + h)) for k, h in prof])
-            m.loft(rings, 'vernice2')
+            m.loft(rings, 'vernice')
 
 
 def fianchi(m):
     for s in (-1, 1):
-        # zoccolo e fascia di plastica, col filo chiaro
-        xs = [-0.595, -0.3, 0.1, 0.5, 0.955]
-        m.loft([[(x, y, s * (zside(x, max(y, 0.24)) + h)) for y, h in ((0.212, -0.04), (0.216, 0.008), (0.25, 0.016), (0.335, 0.014), (0.345, 0.006), (0.345, -0.01))] for x in xs], 'plastica')
-        for x0, x1 in ((-0.6, 0.95),):
-            X = [x0, x0 + 0.02, 0, 0.5, x1 - 0.02, x1]
-            for mat, y0, y1, h in (('plastica', 0.435, 0.505, 0.019), ('argento', 0.467, 0.474, 0.021)):
-                m.loft([[(x, y, s * (zside(x, 0.47) + q * (0.3 if x in (x0, x1) else 1))) for y, q in ((y0, -0.008), (y0, h * 0.7), (y0 + (y1 - y0) * 0.15, h), (y1 - (y1 - y0) * 0.15, h), (y1, h * 0.7), (y1, -0.008))] for x in X], mat)
-        # maniglie a filo, nere, nella conca
-        for x in (-0.2, -0.985):
-            z, y = zside(x, 0.79), 0.79
-            m.prism(rect(x - 0.085, x + 0.085, y - 0.026, y + 0.026, 0.008, 3), lambda u, v: (u, v, s * (z - 0.006)), lambda u, v: (u, v, s * (z + 0.005)), 'plastica')
-            m.prism(rect(x - 0.078, x + 0.03, y - 0.019, y + 0.006, 0.006, 3), lambda u, v: (u, v, s * z), lambda u, v: (u, v, s * (z + 0.0062)), 'fessura')
-            m.box(x - 0.078, x + 0.03, y + 0.003, y + 0.019, s * z, s * (z + 0.014), 'plastica2', 0.004)
-            m.lathe((x + 0.057, y, s * z), [(0, 0.011), (s * 0.008, 0.011), (s * 0.0095, 0.007)], 'metallo', 'z', 10)
-        # freccia sul parafango
-        z = zside(0.9, 0.6)
-        m.box(0.865, 0.925, 0.585, 0.612, s * (z - 0.004), s * (z + 0.009), 'arancio', 0.005)
+        # zoccolo nero sottile
+        m.loft([[(x, y, s * (zside(x, max(y, 0.24)) + h)) for y, h in ((0.2, -0.05), (0.205, -0.004), (0.235, 0.004), (0.252, 0.002), (0.252, -0.012))] for x in (-0.86, -0.3, 0.3, 0.94)], 'plastica')
+        # la fascia nera sottile, dal paraurti davanti a quello dietro, interrotta dall'arco
+        for x0, x1 in ((-1.665, 0.985),):
+            X = [x0, -1.23, -1.22, -0.8, -0.28, -0.27, 0.3, 0.94, 0.95, x1]
+            m.loft([[(x, y, s * (zside(x, 0.505) + q)) for y, q in ((0.482, -0.008), (0.483, 0.006), (0.488, 0.0105), (0.5, 0.0105), (0.505, 0.006), (0.506, -0.008))] for x in X], 'plastica')
+        # maniglie: rettangolo nero sopra una conca
+        for x in (-0.13, -1.09):
+            z, y = zside(x, 0.755), 0.755
+            m.prism(rect(x - 0.075, x + 0.075, y - 0.045, y + 0.02, 0.006, 3), lambda u, v: (u, v, s * (z - 0.006)), lambda u, v: (u, v, s * (z + 0.002)), 'vernice2')
+            m.prism(rect(x - 0.066, x + 0.066, y - 0.038, y - 0.008, 0.01, 3), lambda u, v: (u, v, s * z), lambda u, v: (u, v, s * (z + 0.0032)), 'gomma')
+            m.box(x - 0.078, x + 0.078, y - 0.01, y + 0.026, s * z, s * (z + 0.017), 'plastica', 0.005)
+        m.lathe((-0.21, 0.67, s * zside(-0.21, 0.67)), [(0, 0.012), (s * 0.004, 0.012), (s * 0.005, 0.008)], 'metallo', 'z', 10)
+        # freccia quadrata sul parafango, serratura del tappo
+        z = zside(1.03, 0.66)
+        m.box(1.005, 1.06, 0.635, 0.685, s * (z - 0.004), s * (z + 0.009), 'arancio', 0.006)
+        m.lathe((-1.685, 0.7, s * zside(-1.685, 0.7)), [(0, 0.01), (s * 0.003, 0.01), (s * 0.004, 0.006)], 'metallo', 'z', 10)
         # raschiavetro sulla cintura e gocciolatoio
-        m.loft([[(x, y, s * (wz(BELT) + h)) for y, h in ((0.878, -0.02), (0.878, 0.014), (0.89, 0.016), (0.9, 0.006), (0.9, -0.02))] for x in (-1.62, 0.80)], 'gomma')
-        m.tube([(x, y, s * (wz(y) + 0.002)) for x, y in [(xa(0.93) - 0.035, 0.93), (xa(1.1) - 0.035, 1.1), (xa(1.3) - 0.035, 1.3), (xa(1.345) - 0.06, 1.345), (-0.4, 1.35), (xc(1.345) + 0.06, 1.345)]], 0.0065, 'plastica', 6)
+        m.loft([[(x, y, s * (wz(BELT) + h)) for y, h in ((0.878, -0.02), (0.878, 0.01), (0.888, 0.012), (0.898, 0.004), (0.898, -0.02))] for x in (-1.21, 0.87)], 'gomma')
         specchio(m, s)
-    # griglia sotto il parabrezza, spruzzini, tergicristalli
+    # feritoie sotto il parabrezza, spruzzini, l'unico tergicristallo
     for i in range(34):
         z = -0.62 + i * 1.24 / 33
-        m.obox((0.963, ytop(0.963, z) + 0.001, z), (0.017, 0.003, 0.0055), 'nero', rz=-0.17)
+        m.obox((1.03, ytop(1.03, z) + 0.001, z), (0.02, 0.003, 0.0055), 'nero', rz=-0.08)
     for z in (-0.3, 0.3):
-        m.obox((1.06, ytop(1.06, z) + 0.004, z), (0.014, 0.006, 0.011), 'nero', q=0.003, rz=-0.16)
-    for z0, z1 in ((-0.58, -0.02), (-0.02, 0.5)):
-        b = FR(z0 + 0.03, 0.02, 0.014)
-        m.lathe((b[0], b[1] - 0.02, b[2]), [(0, 0.016), (0.022, 0.013), (0.027, 0.006)], 'nero', 'y', 10)
-        m.tube([FR(z0 + 0.03, 0.022, 0.016), FR((z0 + z1) / 2 + 0.02, 0.068, 0.017)], 0.0048, 'nero', 5)
-        m.obox(FR((z0 + z1) / 2 + 0.03, 0.074, 0.009), (0.0055, 0.004, 0.245), 'nero', rx=0.02)
-    # antenna sul tetto, davanti
-    m.lathe((0.1, 1.383, -0.4), [(0, 0.02), (0.012, 0.016), (0.022, 0.006)], 'nero', 'y', 10)
-    m.tube([(0.1, 1.395, -0.4), (-0.12, 1.55, -0.4), (-0.3, 1.67, -0.4)], [0.0035, 0.0028, 0.002], 'nero', 5)
+        m.obox((1.12, ytop(1.12, z) + 0.004, z), (0.014, 0.006, 0.011), 'nero', q=0.003, rz=-0.1)
+    b = FR(0.1, 0.015, 0.016)
+    m.lathe((b[0], b[1] - 0.02, b[2]), [(0, 0.021), (0.024, 0.018), (0.031, 0.008)], 'nero', 'y', 12)
+    m.tube([FR(0.1, 0.018, 0.02), FR(-0.12, 0.05, 0.022), FR(-0.3, 0.085, 0.02)], [0.009, 0.0065, 0.005], 'nero', 6)
+    m.obox(FR(-0.27, 0.09, 0.011), (0.0055, 0.005, 0.3), 'nero', rx=0.03)
+    # antenna in mezzo al tetto, davanti
+    m.lathe((0.24, 1.378, 0), [(0, 0.02), (0.014, 0.016), (0.024, 0.006)], 'nero', 'y', 10)
+    m.tube([(0.24, 1.395, 0), (0.05, 1.53, 0), (-0.12, 1.65, 0)], [0.0035, 0.0028, 0.002], 'nero', 5)
 
 
 def specchio(m, s):
@@ -263,72 +294,65 @@ def specchio(m, s):
     m.loft(rings, 'plastica')
     m.prism(rect(s * cz - 0.066, s * cz + 0.066, cy - 0.046, cy + 0.046, 0.008, 3), lambda z, y: (0.697, y, z), lambda z, y: (0.6945, y, z), 'specchio')
     m.hull([(x, y, s * z) for x, y, z in ((0.70, 0.94, 0.83), (0.76, 0.94, 0.83), (0.70, 0.99, 0.83), (0.76, 0.99, 0.83), (0.69, 0.925, 0.725), (0.79, 0.925, 0.725), (0.69, 0.985, 0.715), (0.755, 0.985, 0.715))], 'plastica')
-    m.prism(offset([(0.795, 0.905), (0.61, 1.03), (0.61, 0.905)], 0.0), lambda x, y: side(s)(x, y, -0.02), lambda x, y: side(s)(x, y, 0.006), 'plastica')
+    m.prism(offset([(0.9, 0.9), (0.665, 1.068), (0.665, 0.9)], 0.0), lambda x, y: side(s)(x, y, -0.02), lambda x, y: side(s)(x, y, 0.006), 'plastica')
+
+
+def angolo(x0, x1, z0, y, g=0.0, sgn=1):
+    """in pianta, un vetro che parte sulla fronte da z0 e gira sul fianco fino a x1 (sgn -1: la coda)"""
+    E = NOSE if sgn > 0 else -TAIL
+    zf = lambda x: zside(sgn * x, y)
+    p = [(E + x0 + g, z0 - g), (E + x0 + g, zf(E) - 0.004)] + [(E - e + (x0 + g) * (1 - e / 0.055), zf(E - e) + 0.005 + g) for e in (0.004, 0.014, 0.03, 0.055)] + [(x1 - g, zf(x1) + 0.005 + g), (x1 - g, zf(x1) - 0.03), (E - 0.045, z0 - g)]
+    return [(sgn * x, z) for x, z in p]
 
 
 def muso(m):
-    F = lambda z, y, h: (NOSE + h - 0.0, y, z)
-    # presa d'aria a listelli
-    m.frame(rect(-0.314, 0.204, 0.541, 0.636, 0.012, 3), F, 0.006, -0.03, 0.002, 'plastica')
-    for i in range(4):
-        y = 0.556 + i * 0.0215
-        m.obox((NOSE - 0.012, y, -0.055), (0.013, 0.0035, 0.25), 'plastica2', q=0.002, rz=0.5)
-    for z in (-0.18, -0.055, 0.07):
-        m.box(NOSE - 0.03, NOSE - 0.012, 0.545, 0.632, z - 0.003, z + 0.003, 'plastica')
-    # un fregio senza nome dall'altra parte: due barrette cromate
-    for i in range(2):
-        m.box(NOSE - 0.004, NOSE + 0.005, 0.575 + i * 0.022, 0.585 + i * 0.022, 0.235, 0.31, 'cromo', 0.002)
+    F = lambda z, y, h: (NOSE + h, y, z)
     for s in (-1, 1):
-        z0, z1 = 0.347, 0.698
-        Z = lambda a, b: sorted((s * a, s * b))
-        # il faro: cornice, parabola chiara, due lampade dietro un vetro rigato
-        m.frame(rect(*Z(z0 - 0.004, z1 + 0.004), 0.521, 0.649, 0.012, 3), F, 0.007, -0.035, 0.005, 'plastica')
-        a, b = Z(z0 + 0.004, z1 - 0.004)
-        m.prism(rect(a, b, 0.529, 0.641, 0.008, 3), lambda z, y: F(z, y, -0.035), lambda z, y: F(z, y, -0.008), 'cromo')
-        m.prism(rect(a, b, 0.529, 0.641, 0.008, 3), lambda z, y: F(z, y, -0.008), lambda z, y: F(z, y, -0.0015), 'faro')
-        for i in range(1, 17):
-            z = a + (b - a) * i / 17
-            m.box(NOSE - 0.003, NOSE + 0.0002, 0.532, 0.638, z - 0.0011, z + 0.0011, 'specchio')
-        m.box(NOSE - 0.003, NOSE + 0.0006, 0.531, 0.639, *Z(0.528, 0.534), 'argento')
-        # la freccia che gira sul fianco
-        x1, x2 = NOSE + 0.003, 1.905
-        for mat, y0, y1, g in (('plastica', 0.519, 0.651, -0.002), ('arancio', 0.526, 0.644, 0.004)):
-            zf = lambda x: zside(x, 0.58)
-            plan = [(x1 + g, 0.708 - g), (x1 + g, zf(NOSE)), *[(NOSE - e + 0.004 * (1 - e / 0.055) + g, zf(NOSE - e) + 0.006 + g) for e in (0.004, 0.014, 0.03, 0.055)], (x2 + g, zf(x2) + 0.005 + g), (x2 + g, zf(x2) - 0.02), (NOSE - 0.04, 0.72)]
-            m.prism(plan, lambda x, z: (x, y0, s * z), lambda x, z: (x, y1, s * z), mat)
-        for i in range(4):
-            y = 0.545 + i * 0.024
-            m.box(x2 + 0.02, NOSE - 0.045, y - 0.0015, y + 0.0015, s * (zside(1.95, 0.58) + 0.002), s * (zside(1.95, 0.58) + 0.0115), 'arancio')
+        P = FARO(s)
+        # il faro alto e largo: cornice, parabola, il vetro a righe con la lente in mezzo
+        m.frame(offset(P, -0.003), F, 0.006, -0.02, 0.003, 'plastica')
+        m.prism(offset(P, 0.004), lambda z, y: F(z, y, -0.022), lambda z, y: F(z, y, -0.006), 'cromo')
+        m.prism(offset(P, 0.004), lambda z, y: F(z, y, -0.006), lambda z, y: F(z, y, 0.001), 'faro')
+        for i in range(1, 15):
+            z = 0.39 + 0.26 * i / 15
+            m.box(NOSE, NOSE + 0.0024, 0.53, 0.667, s * z - 0.001, s * z + 0.001, 'specchio')
+        m.box(NOSE, NOSE + 0.0028, 0.592, 0.597, *sorted((s * 0.375, s * 0.647)), 'argento')
+        # la freccia d'angolo, sulla stessa altezza
+        for mat, y0, y1, g in (('plastica', 0.519, 0.677, 0.0), ('arancio', 0.525, 0.671, 0.004)):
+            m.prism(angolo(0.0, 1.925, 0.665 if mat == 'plastica' else 0.669, 0.6, g), lambda x, z: (x, y0, s * z), lambda x, z: (x, y1, s * z), mat)
+        for i in range(5):
+            y = 0.545 + i * 0.026
+            m.box(NOSE + 0.001, NOSE + 0.0058, y - 0.0015, y + 0.0015, *sorted((s * 0.675, s * 0.755)), 'arancio')
+    # sul cofano, da un lato, una targhetta liscia senza nome
+    m.box(NOSE - 0.002, NOSE + 0.004, 0.6, 0.612, 0.2, 0.29, 'cromo', 0.002)
 
 
 def coda(m):
     F = lambda z, y, h: (TAIL - h, y, z)
     for s in (-1, 1):
-        a, b = sorted((s * 0.408, s * 0.777))
-        m.prism(rect(a, b, 0.57, 0.77, 0.014, 3), lambda z, y: F(z, y, -0.02), lambda z, y: F(z, y, 0.008), 'plastica')
-        # i fanali larghi: arancio fuori, rosso, retromarcia; tutti a costolette per lungo
-        for z0, z1, y0, y1, mat in ((0.672, 0.77, 0.578, 0.762, 'arancio'), (0.505, 0.666, 0.65, 0.762, 'rosso'), (0.505, 0.666, 0.578, 0.644, 'rosso'), (0.416, 0.499, 0.578, 0.762, 'bianco')):
-            a, b = sorted((s * z0, s * z1))
-            m.prism(rect(a, b, y0, y1, 0.006, 3), lambda z, y: F(z, y, 0), lambda z, y: F(z, y, 0.015), mat)
-            n = max(3, round((y1 - y0) / 0.02))
-            for i in range(n):
-                y = y0 + 0.006 + (y1 - y0 - 0.012) * (i + 0.5) / n
-                w = (y1 - y0 - 0.012) / n * 0.42
-                m.hull([F(z, y + p, h) for z in (a + 0.006, b - 0.006) for p, h in ((-w, 0.0145), (w, 0.0145), (0, 0.0195))], mat)
-    # targa nel pannello nero, luce della targa, serratura
-    K.targa(m, -1, TAIL + 0.016, 0.655)
-    m.box(TAIL - 0.012, TAIL + 0.03, 0.742, 0.76, -0.17, 0.17, 'plastica2', 0.004)
-    m.lathe((TAIL + 0.02, 0.735, 0.24), [(0, 0.014), (-0.018, 0.014), (-0.021, 0.009)], 'metallo', 'x', 12)
-    # l'alettone di gomma in fondo al portellone
-    xs = [(-0.7, 0.6), (-0.66, 1), (-0.3, 1), (0, 1), (0.3, 1), (0.66, 1), (0.7, 0.6)]
-    m.loft([[(-1.80, 0.9, z), (-1.815, 0.93, z), (-1.915 - 0.02 * k, 0.918 + 0.045 * k, z), (-1.93 - 0.02 * k, 0.914 + 0.04 * k, z), (-1.925, 0.9, z), (-1.88, 0.885, z)] for z, k in xs], 'plastica')
-    # un numero, nessuna marca: «19» in cromo
+        # i fanali a blocco negli angoli: sopra arancio fuori e bianco dentro, sotto tutto rosso
+        m.prism(angolo(0.004, 1.915, 0.49, 0.62, 0.0, -1), lambda x, z: (x, 0.528, s * z), lambda x, z: (x, 0.738, s * z), 'plastica')
+        m.prism(angolo(0.008, 1.92, 0.5, 0.62, 0.004, -1), lambda x, z: (x, 0.535, s * z), lambda x, z: (x, 0.63, s * z), 'rosso')
+        m.prism(angolo(0.008, 1.92, 0.638, 0.62, 0.004, -1), lambda x, z: (x, 0.637, s * z), lambda x, z: (x, 0.731, s * z), 'arancio')
+        m.prism(rect(*sorted((s * 0.497, s * 0.628)), 0.637, 0.731), lambda z, y: F(z, y, 0), lambda z, y: F(z, y, 0.012), 'bianco')
+        for y0, y1, z0, z1, mat in ((0.535, 0.63, 0.5, 0.75, 'rosso'), (0.637, 0.731, 0.64, 0.75, 'arancio'), (0.637, 0.731, 0.5, 0.626, 'bianco')):
+            for i in range(5):
+                y = y0 + (y1 - y0) * (i + 0.5) / 5
+                m.hull([F(s * z, y + p, h) for z in (z0, z1) for p, h in ((-0.0075, 0.0115), (0.0075, 0.0115), (0, 0.0165))], mat)
+        # due targhette nere lisce sopra i fanali
+        m.box(TAIL - 0.004, TAIL + 0.004, 0.79, 0.822, *sorted((s * 0.52, s * 0.7)), 'nero', 0.002)
+    K.targa(m, -1, TAIL + 0.01, 0.64)
+    m.box(TAIL - 0.01, TAIL + 0.02, 0.712, 0.728, -0.16, 0.16, 'plastica2', 0.004)
+    m.box(TAIL - 0.006, TAIL + 0.004, 0.785, 0.835, -0.024, 0.024, 'nero', 0.004)
+    # il labbro nero in fondo al lunotto
+    zs = [-0.735, -0.72, -0.5, -0.25, 0, 0.25, 0.5, 0.72, 0.735]
+    m.loft([[(-1.88, 0.94, z), (-1.96, 0.946, z), (-2.012, 0.93, z), (-2.014, 0.916, z), (-1.99, 0.9, z), (-1.9, 0.9, z)] for z in zs], 'plastica')
     seg = {'1': 'bc', '9': 'abcdfg'}
     for i, ch in enumerate('19'):
-        z, y, w, h, t = 0.56 + i * 0.03, 0.82, 0.009, 0.017, 0.0027
+        z, y, w, h, t = 0.6 + i * 0.024, 0.806, 0.007, 0.0105, 0.0018
         for q in seg[ch]:
             cz, cy, hz, hy = {'a': (0, h, w, t), 'g': (0, 0, w, t), 'd': (0, -h, w, t), 'b': (w, h / 2, t, h / 2 + t), 'c': (w, -h / 2, t, h / 2 + t), 'f': (-w, h / 2, t, h / 2 + t)}[q]
-            m.box(TAIL - 0.005, TAIL + 0.004, y + cy - hy, y + cy + hy, z + cz - hz, z + cz + hz, 'cromo')
+            m.box(TAIL - 0.0055, TAIL, y + cy - hy, y + cy + hy, z + cz - hz, z + cz + hz, 'cromo')
 
 
 def giro(xx, side_x, zz, r, n=6):
@@ -342,35 +366,25 @@ def giro(xx, side_x, zz, r, n=6):
 
 
 def paraurti(m):
-    """fascioni di plastica fino all'arco, col filo chiaro a metà e la presa d'aria di sotto"""
-    for sgn, xx, sx in ((1, NOSE, FA + AR + 0.028), (-1, -TAIL, -(RA - 0.425) + 0.028)):
-        path = [(sgn * x, z, sgn * nx, nz) for x, z, nx, nz in giro(xx, sx, 0.785, 0.055)]
-        m.sweep(path, [(-0.05, 0.22), (0.018, 0.205), (0.042, 0.235), (0.05, 0.3), (0.05, 0.445), (0.052, 0.45), (0.052, 0.487), (0.04, 0.503), (0.0, 0.51), (-0.05, 0.51)], 'plastica')
-        m.sweep(path[1:-1], [(0.045, 0.442), (0.0545, 0.443), (0.0545, 0.45), (0.045, 0.451)], 'argento')
+    """fascioni alti in tinta, con uno spigolo a metà e il fondo che rientra; sopra il filo di gomma nera"""
+    for sgn, xx, sx in ((1, NOSE, FA + 0.41 + 0.012), (-1, -TAIL, -(RA - 0.385) + 0.004)):
+        path = [(sgn * x, z, sgn * nx, nz) for x, z, nx, nz in giro(xx, sx, 0.79, 0.045)]
+        m.sweep(path, [(-0.07, 0.235), (-0.035, 0.23), (0.018, 0.315), (0.036, 0.36), (0.05, 0.43), (0.046, 0.4335), (0.046, 0.4365), (0.0505, 0.44), (0.049, 0.478), (0.04, 0.484), (0.036, 0.5), (0.024, 0.512), (-0.05, 0.512)], 'vernice')
+        m.sweep(path, [(0.03, 0.483), (0.046, 0.484), (0.047, 0.498), (0.034, 0.506), (0.03, 0.506)], 'plastica')
         X = lambda h: sgn * (xx + 0.05 + h)
         if sgn > 0:
-            m.prism(rect(-0.62, 0.62, 0.238, 0.29, 0.014, 3), lambda z, y: (X(-0.03), y, z), lambda z, y: (X(0.0012), y, z), 'fessura')
-            for i in range(25):
-                z = -0.6 + i * 0.05
-                m.box(X(-0.01), X(0.003), 0.24, 0.288, z - 0.004, z + 0.004, 'plastica2')
-            K.targa(m, 1, NOSE + 0.05, 0.365)
-            for s in (-1, 1):  # i fendinebbia
-                a, b = sorted((s * 0.4, s * 0.58))
-                m.prism(rect(a, b, 0.32, 0.41, 0.014, 3), lambda z, y: (X(-0.01), y, z), lambda z, y: (X(0.004), y, z), 'nero')
-                m.prism(rect(a + 0.008, b - 0.008, 0.328, 0.402, 0.01, 3), lambda z, y: (X(0), y, z), lambda z, y: (X(0.007), y, z), 'faro')
-                for i in range(1, 8):
-                    z = a + 0.008 + (b - a - 0.016) * i / 8
-                    m.box(X(0.005), X(0.0082), 0.332, 0.398, z - 0.001, z + 0.001, 'specchio')
-        else:
-            for s in (-1, 1):
-                a, b = sorted((s * 0.52, s * 0.7))
-                m.prism(rect(a, b, 0.33, 0.375, 0.008, 3), lambda z, y: (X(-0.01), y, z), lambda z, y: (X(0.005), y, z), 'rosso')
+            # la bocca nera di sotto, il labbro di plastica, la targa
+            m.hull([(X(h), y, z) for z in (-0.52, 0.52) for h, y in ((-0.012, 0.318 + 0.03), (-0.029, 0.318), (-0.07, 0.34), (-0.055, 0.262), (-0.09, 0.27))], 'nero')
+            for i in range(3):
+                m.box(X(-0.045 + i * 0.013), X(-0.04 + i * 0.014), 0.283 + i * 0.021, 0.287 + i * 0.021, -0.5, 0.5, 'plastica2')
+            m.hull([(X(h), y, z) for z in (-0.6, 0.6) for h, y in ((-0.1, 0.235), (-0.05, 0.228), (-0.06, 0.205), (-0.2, 0.205))], 'plastica')
+            K.targa(m, 1, NOSE + 0.049, 0.415)
 
 
 def sotto(m):
-    m.tube([(-1.1, 0.2, 0.3), (-1.6, 0.2, 0.36), (-1.85, 0.195, 0.42), (-1.975, 0.19, 0.42)], [0.024, 0.024, 0.024, 0.027], 'metallo', 10)
-    m.lathe((-1.977, 0.19, 0.42), [(0, 0.022), (-0.001, 0.0)], 'nero', 'x', 10)
-    m.obox((-1.5, 0.205, 0.35), (0.2, 0.05, 0.1), 'metallo', q=0.03)
+    m.tube([(-1.1, 0.2, 0.3), (-1.7, 0.2, 0.4), (-1.9, 0.205, 0.46), (-2.06, 0.2, 0.46)], [0.024, 0.024, 0.024, 0.027], 'metallo', 10)
+    m.lathe((-2.062, 0.2, 0.46), [(0, 0.022), (-0.001, 0.0)], 'nero', 'x', 10)
+    m.obox((-1.78, 0.215, 0.38), (0.12, 0.045, 0.12), 'metallo', q=0.03)
     m.box(1.15, 1.75, 0.17, 0.23, -0.3, 0.3, 'nero', 0.03)
 
 
@@ -395,13 +409,13 @@ def lastra(m, P, f, mat='vetro', h=-0.012, bow=0.008, w=0.66):
 def serra(root):
     def plan(y, ins, wide, r=0.05):
         q = min(y, ROOF0)
-        return [(x, y, z) for x, z in rpoly([(xc(q) + ins, -wide), (xa(q) - ins, -wide), (xa(q) - ins, wide), (xc(q) + ins, wide)], r, 4)]
+        return [(x, y, z) for x, z in rpoly([(xc(max(q, 0.93)) + ins, -wide), (xa(q) - ins, -wide), (xa(q) - ins, wide), (xc(max(q, 0.93)) + ins, wide)], r, 4)]
     W = wz(ROOF0)
     m = M()
-    m.loft([plan(0.86, 0, wz(0.86)), plan(1.1, 0, wz(1.1)), plan(ROOF0, 0, W), plan(1.366, 0.006, W - 0.005), plan(1.377, 0.02, W - 0.018), plan(1.384, 0.05, W - 0.05), plan(1.39, 0.12, W - 0.14), plan(1.394, 0.24, W - 0.3)], 'vernice')
+    m.loft([plan(0.86, 0, wz(0.86)), plan(1.1, 0, wz(1.1)), plan(ROOF0, 0, W), plan(1.36, 0.006, W - 0.004), plan(1.3685, 0.02, W - 0.016), plan(1.375, 0.06, W - 0.05), plan(1.383, 0.18, W - 0.14), plan(1.389, 0.36, W - 0.3)], 'vernice')
     o = m.obj()
     c = M()
-    c.loft([[(x, y, z) for x, z in rpoly([(xc(y) + 0.05, -wz(y) + 0.042), (xa(y) - 0.038, -wz(y) + 0.042), (xa(y) - 0.038, wz(y) - 0.042), (xc(y) + 0.05, wz(y) - 0.042)], 0.03, 3)] for y in (0.8, 1.343)], 'cielo')
+    c.loft([[(x, y, z) for x, z in rpoly([(xc(y) + 0.075, -wz(y) + 0.042), (xa(y) - 0.038, -wz(y) + 0.042), (xa(y) - 0.038, wz(y) - 0.042), (xc(y) + 0.075, wz(y) - 0.042)], 0.03, 3)] for y in (0.8, 1.343)], 'cielo')
     boolean(o, c.obj())
     c = M()
     for w in (WF, WR):
@@ -417,43 +431,44 @@ def serra(root):
         lastra(m, P, f, 'vetro' if f is FR else 'scuro')
     # i fili del lunotto termico
     for i in range(9):
-        t = 0.13 + i * (LC - 0.24) / 8
+        t = 0.16 + i * (LC - 0.28) / 8
         w = 0.6 - 0.09 * t / LC
         m.prism([(-w, t - 0.0012), (w, t - 0.0012), (w, t + 0.0012), (-w, t + 0.0012)], lambda z, q: RE(z, q, -0.0195), lambda z, q: RE(z, q, -0.0205), 'riga')
     # tergilunotto
-    b = RE(0.0, 0.035, 0.006)
-    m.lathe((b[0] + 0.01, b[1], 0), [(0, 0.022), (-0.03, 0.018), (-0.034, 0.008)], 'nero', 'x', 10)
-    m.tube([RE(0, 0.04, 0.018), RE(0.2, 0.085, 0.016)], 0.0045, 'nero', 5)
-    m.obox(RE(0.2, 0.09, 0.008), (0.005, 0.005, 0.19), 'nero', rx=-0.06)
+    b = RE(0.0, 0.07, 0.0)
+    m.lathe(b, [(-0.02, 0.026), (0.016, 0.022), (0.024, 0.01)], 'nero', 'y', 12)
+    m.tube([RE(0, 0.075, 0.018), RE(0.3, 0.13, 0.014)], [0.008, 0.005], 'nero', 6)
+    m.obox(RE(0.26, 0.135, 0.006), (0.006, 0.005, 0.24), 'nero', rx=0.03)
     for s in (-1, 1):
         f = side(s)
         for w in (WF, WR):
             m.frame(offset(w, -0.012), f, 0.02, -0.034, 0.004, 'gomma')
-        # montante di mezzo nero, vetrino fisso dietro
-        m.prism([(-0.276, 0.905), (-0.276, 1.33), (-0.369, 1.33), (-0.369, 0.905)], lambda x, y: f(x, y, -0.035), lambda x, y: f(x, y, 0.003), 'plastica')
-        # il montante dietro: pannello nero di plastica con le feritoie, il segno di quest'auto
-        m.prism(CP, lambda x, y: f(x, y, -0.01), lambda x, y: f(x, y, 0.007), 'plastica')
-        m.frame(offset(CP, 0.001), f, 0.012, 0, 0.0115, 'plastica2')
-        for i in range(8):
-            y = 0.95 + i * 0.042
-            lo = lambda v: -1.125 + (v - 0.908) * 0.394 - 0.03
-            hi = lambda v: -1.62 + (v - 0.908) * 1.002 + 0.04
-            m.prism([(lo(y), y), (hi(y), y), (hi(y + 0.02), y + 0.02), (lo(y + 0.02), y + 0.02)], lambda x, v: f(x, v, 0.005), lambda x, v: f(x, v, 0.0125 if v > y + 0.01 else 0.0072), 'plastica2')
+        # montante di mezzo nero, triangolo di vetro fisso col suo montantino
+        m.prism([(-0.226, 0.9), (-0.226, 1.327), (-0.319, 1.327), (-0.319, 0.9)], lambda x, y: f(x, y, -0.035), lambda x, y: f(x, y, 0.003), 'plastica')
+        m.prism([(BAR[1], 0.912), (BAR[1], 1.24), (BAR[0], 1.228), (BAR[0], 0.912)], lambda x, y: f(x, y, -0.03), lambda x, y: f(x, y, 0.001), 'plastica')
+        m.prism(WQ, lambda x, y: f(x, y, -0.02), lambda x, y: f(x, y, -0.0155), 'vetro')
+        # dietro: il triangolo nero lucido e, sotto, le feritoie in tinta
+        m.prism(CP, lambda x, y: f(x, y, -0.01), lambda x, y: f(x, y, 0.0045), 'nero')
+        lo, hi = -1.262, lambda v: -1.748 + (v - 0.912) * 0.45
+        m.prism([(lo, 0.906), (hi(0.906) - 0.006, 0.906), (hi(0.99) - 0.006, 0.99), (lo, 0.99)], lambda x, y: f(x, y, -0.01), lambda x, y: f(x, y, 0.0025), 'nero')
+        for i in range(5):
+            y = 0.9105 + i * 0.0162
+            m.hull([f(x, v, h) for v, h in ((y, 0.001), (y, 0.0085), (y + 0.0085, 0.0045), (y + 0.0085, 0.001)) for x in (lo, hi(v))], 'vernice')
         # maniglie di sostegno sopra le portiere
-        for x in (0.0, -0.72):
-            m.tube([(x + 0.09, 1.322, s * 0.59), (x + 0.07, 1.3, s * 0.575), (x - 0.07, 1.3, s * 0.575), (x - 0.09, 1.322, s * 0.59)], 0.008, 'cielo', 6)
+        for x in (0.02, -0.6):
+            m.tube([(x + 0.09, 1.322, s * 0.575), (x + 0.07, 1.3, s * 0.56), (x - 0.07, 1.3, s * 0.56), (x - 0.09, 1.322, s * 0.575)], 0.008, 'cielo', 6)
         # aletta parasole
-        m.obox((0.06, 1.33, s * 0.33), (0.075, 0.008, 0.18), 'stoffa2', q=0.006, rz=-0.04)
+        m.obox((0.1, 1.328, s * 0.33), (0.075, 0.008, 0.18), 'stoffa2', q=0.006, rz=-0.04)
         # cintura: dal montante alla fibbia
-        m.box(-0.35, -0.31, 1.16, 1.2, s * 0.628, s * 0.648, 'plastica2', 0.005)
-        m.prism([(0, 0), (0.045, 0), (0.045, 1), (0, 1)], lambda u, v: (-0.352 + u, 1.17 - 0.87 * v, s * (0.632 + 0.045 * v)), lambda u, v: (-0.352 + u, 1.17 - 0.87 * v, s * (0.6355 + 0.045 * v)), 'nero')
+        m.box(-0.3, -0.26, 1.16, 1.2, s * 0.61, s * 0.635, 'plastica2', 0.005)
+        m.prism([(0, 0), (0.045, 0), (0.045, 1), (0, 1)], lambda u, v: (-0.302 + u, 1.17 - 0.87 * v, s * (0.612 + 0.065 * v)), lambda u, v: (-0.302 + u, 1.17 - 0.87 * v, s * (0.6155 + 0.065 * v)), 'nero')
     # specchietto di dentro e plafoniera
     m.obox((0.297, 1.3, 0), (0.0105, 0.037, 0.107), 'plastica', q=0.006)
     m.tube([(0.297, 1.31, 0), (0.272, 1.342, 0)], 0.007, 'plastica', 6)
     m.box(-0.03, 0.08, 1.325, 1.346, -0.05, 0.05, 'plastica2', 0.006)
     m.box(-0.02, 0.07, 1.321, 1.33, -0.035, 0.035, 'faro', 0.004)
     join(o, m.obj())
-    finish(o, root)
+    pronto(o, root)
 
 
 # ---------------------------------------------------------------- dentro
@@ -521,12 +536,12 @@ def interni(root):
             m.obox((*P(0.12 + i * 0.1, 0.05), s * 0.32), (0.013, 0.046, 0.2), 'stoffa2', q=0.011, rz=R)
         m.obox((*P(0.515, 0.047), s * 0.32), (0.006, 0.006, 0.26), 'riga', q=0.003, rz=R)
         # passaruota foderato
-        m.box(RA - 0.13, RA + 0.44, 0.7, 0.768, s * 0.462, s * 0.72, 'moquette', 0.02)
+        m.box(RA + 0.1, RA + 0.455, 0.72, 0.768, s * 0.462, s * 0.72, 'moquette', 0.02)
         # le casse sul ripiano
         m.obox((-1.55, 0.905, s * 0.42), (0.1, 0.014, 0.14), 'plastica', q=0.008)
         for i in range(7):
             m.box(-1.625 + i * 0.025 - 0.004, -1.625 + i * 0.025 + 0.004, 0.917, 0.922, s * 0.42 - 0.12, s * 0.42 + 0.12, 'plastica2')
-    m.box(-1.74, -1.3, 0.872, 0.892, -0.655, 0.655, 'pannello', 0.004)
+    m.box(-1.86, -1.3, 0.872, 0.89, -0.655, 0.655, 'pannello', 0.004)
     for s in (-1, 1):
         porta(m, s)
     finish(m.obj(), root)
@@ -535,9 +550,9 @@ def interni(root):
 def porta(m, s):
     """i pannelli delle quattro portiere: stoffa, bracciolo, maniglia, tasca"""
     Z = lambda d: s * (0.737 - d)
-    for x0, x1, y0, tasca in ((-0.3, 0.775, 0.3, True), (-0.56, -0.335, 0.3, False), (-1.09, -0.56, 0.75, False)):
+    for x0, x1, y0, tasca in ((-0.26, 0.93, 0.3, True), (-0.81, -0.28, 0.3, False), (-1.24, -0.81, 0.76, False)):
         m.box(x0, x1, y0, 0.872, Z(0), Z(0.018), 'pannello', 0.005)
-        m.box(x0, x1, 0.845, 0.917, Z(0.0), Z(0.08), 'plastica', 0.012)
+        m.box(x0, x1, 0.845, 0.923, Z(-0.004), Z(0.08), 'plastica', 0.012)
     for x0, x1, xh in ((-0.24, 0.6, 0.38), (-1.05, -0.4, -0.5)):
         m.box(x0, x1, 0.655 if x0 > -0.5 else 0.78, 0.825, Z(0.012), Z(0.025), 'stoffa2', 0.004)
         if x0 > -0.5:
@@ -570,6 +585,7 @@ def plancia(m):
     up = [(0.87, 0.868), (0.72, 0.886), (0.6, 0.884), (0.578, 0.872), (0.572, 0.85), (0.585, 0.822), (0.64, 0.815), (0.8, 0.815)]
     lo = [(0.8, 0.82), (0.68, 0.82), (0.66, 0.765), (0.585, 0.755), (0.575, 0.735), (0.6, 0.64), (0.66, 0.56), (0.8, 0.54)]
     m.prism(up, lambda x, y: (x, y, -0.7), lambda x, y: (x, y, 0.7), 'plastica')
+    m.box(0.8, 0.945, 0.832, 0.876, -0.668, 0.668, 'plastica', 0.004)
     m.prism(lo, lambda x, y: (x, y, -0.72), lambda x, y: (x, y, 0.72), 'plastica2')
     # il quadro: palpebra squadrata, fondo nero acceso
     hood = [(0.84, 0.87), (0.80, 1.0), (0.72, 1.066), (0.54, 1.082), (0.532, 1.076), (0.532, 1.066), (0.61, 1.058), (0.615, 0.87)]
@@ -647,11 +663,11 @@ def plancia(m):
 
 def mossi(root):
     """i pezzi che muove vehicles/car.ts, coi nomi della berlina"""
-    def tag(name, at, build, layer=None):
+    def tag(name, at, build, layer=None, fine=finish):
         piv = K.pivot('pezzo_' + name, root, at)
         m = M()
         build(m)
-        finish(m.obj(), piv, 40, layer)
+        fine(m.obj(), piv, 40, layer)
     def leva(m):
         m.lathe((0.25, 0.418, 0), [(0, 0.055), (0.02, 0.045), (0.032, 0.046), (0.05, 0.034), (0.06, 0.035), (0.085, 0.02), (0.11, 0.012)], 'nero', 'y', 12)
         m.tube([(0.25, 0.47, 0), (0.243, 0.6, 0)], 0.0065, 'argento', 8)
@@ -682,10 +698,10 @@ def mossi(root):
     # i vetri che scendono: il perno sta sulla cintura, sul piano del vetro, così car.ts li accorcia lungo l'inclinazione
     for i in range(4):
         s = 1 if i % 2 else -1
-        w = offset(WF if i < 2 else WR, -0.004)
+        w = offset(WF, -0.004) if i < 2 else WD
         def vetro(m):
             m.prism(w, lambda x, y: (x, y, s * (wz(y) - 0.02)), lambda x, y: (x, y, s * (wz(y) - 0.0245)), 'vetro')
-        tag(f'vetro-{i}', (0, 0.9, s * (wz(0.9) - 0.022)), vetro, {'vetro': f'vetro_v{i}'})
+        tag(f'vetro-{i}', (0, 0.9, s * (wz(0.9) - 0.022)), vetro, {'vetro': f'vetro_v{i}'}, pronto)
         x, y = (0.18, 0.545) if i < 2 else (-0.45, 0.62)
         def man(m):
             z = s * 0.717
@@ -699,15 +715,14 @@ def luci(root):
     piv = K.pivot('pezzo_fari', root)
     m = M()
     for s in (-1, 1):
-        a, b = sorted((s * 0.353, s * 0.692))
-        m.prism(rect(a, b, 0.531, 0.639, 0.007, 3), lambda z, y: (NOSE - 0.004, y, z), lambda z, y: (NOSE + 0.002, y, z), 'acceso')
-    finish(m.obj(), piv, 60, {'luce': 'luce_fari'})
+        m.prism(offset(FARO(s), 0.006), lambda z, y: (NOSE - 0.002, y, z), lambda z, y: (NOSE + 0.0045, y, z), 'acceso')
+    pronto(m.obj(), piv, 60, {'luce': 'luce_fari'})
     piv = K.pivot('pezzo_stop', root)
     m = M()
     for s in (-1, 1):
-        a, b = sorted((s * 0.505, s * 0.666))
-        m.prism(rect(a, b, 0.65, 0.762, 0.006, 3), lambda z, y: (TAIL, y, z), lambda z, y: (TAIL - 0.0205, y, z), 'stop')
-    finish(m.obj(), piv, 60, {'luce': 'luce_stop'})
+        a, b = sorted((s * 0.503, s * 0.752))
+        m.prism(rect(a, b, 0.538, 0.627, 0.006, 3), lambda z, y: (TAIL, y, z), lambda z, y: (TAIL - 0.018, y, z), 'stop')
+    pronto(m.obj(), piv, 60, {'luce': 'luce_stop'})
 
 
 def urti(root):
@@ -737,15 +752,15 @@ def ruota(root):
     m.lathe((0, 0, 0), [(-H + 0.02, 0.2), (H - 0.02, 0.2)], 'fessura', 'z', 24)
     # la coppa: un piatto quasi pieno
     m.lathe((0, 0, 0), [(H - 0.024, 0.19), (H - 0.004, 0.19), (H + 0.004, 0.178), (H + 0.01, 0.12), (H + 0.012, 0.066), (H + 0.008, 0.06), (H + 0.008, 0.0)], 'argento', 'z', 36)
-    for i in range(16):
-        a = TAU * i / 16
+    for i in range(12):  # dodici fori ovali in giro, quattro dadi in mezzo
+        a = TAU * i / 12
         c, s = math.cos(a), math.sin(a)
-        q = [(0.092, -0.008), (0.168, -0.02), (0.168, 0.004), (0.092, 0.008)]
-        m.prism([(c * r - s * t, s * r + c * t) for r, t in q], lambda x, y: (x, y, H), lambda x, y: (x, y, H + 0.0125 - max(0, math.hypot(x, y) - 0.12) * 0.13), 'fessura')
-    m.lathe((0, 0, 0), [(H, 0.05), (H + 0.014, 0.05), (H + 0.018, 0.044), (H + 0.018, 0.0)], 'plastica2', 'z', 20)
-    for i in range(3):
-        a = TAU * i / 3 + 0.4
-        m.lathe((math.cos(a) * 0.03, math.sin(a) * 0.03, 0), [(H, 0.0075), (H + 0.0215, 0.0075), (H + 0.023, 0.005)], 'cromo', 'z', 6)
+        q = rpoly([(0.105, -0.017), (0.166, -0.021), (0.166, 0.021), (0.105, 0.017)], 0.0155, 4)
+        m.prism([(c * r - s * t, s * r + c * t) for r, t in q], lambda x, y: (x, y, H), lambda x, y: (x, y, H + 0.0125 - max(0, math.hypot(x, y) - 0.12) * 0.115), 'fessura')
+    m.lathe((0, 0, 0), [(H, 0.03), (H + 0.011, 0.03), (H + 0.014, 0.024), (H + 0.014, 0.0)], 'plastica2', 'z', 16)
+    for i in range(4):
+        a = TAU * i / 4 + 0.4
+        m.lathe((math.cos(a) * 0.047, math.sin(a) * 0.047, 0), [(H, 0.0085), (H + 0.0125, 0.0085), (H + 0.014, 0.006)], 'nero', 'z', 6)
     m.tube([(0.198, 0, H + 0.002), (0.206, 0, H + 0.014)], 0.004, 'nero', 5)
     finish(m.obj(), root)
 

@@ -23,6 +23,7 @@ import {
   AXLE,
   DIAL,
   GANG_SEATS,
+  GETAWAY_REAR,
   SEDAN,
   SEDAN_PARTS,
   STEERING,
@@ -358,6 +359,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let ownParts: CarParts = NO_PARTS;
   let previewing = false;
   const redline = () => REDLINE + stats.revs;
+  /** dove sta l'asse dietro: l'auto della fuga ha il passo più lungo */
+  const rearX = () => (shell.getaway ? GETAWAY_REAR : AXLE.rear);
+  const wheelX = (w: { x: number; front: boolean }) => (w.front ? w.x : rearX());
   /** attacco delle ruote: più su, la macchina si abbassa (pezzi dell'assetto) */
   const wheelY = () => WHEEL_Y + stats.lower;
   /**
@@ -372,7 +376,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const com = () => {
     const fx = (HALF.x + DECK) / 2;
     // relativo al collisore della scocca, che sta BELLY.lift / 2 più su
-    return { x: -fx + (AXLE.front + AXLE.rear) / 2, y: -0.07 - BELLY.lift / 2, z: 0 };
+    return { x: -fx + (AXLE.front + rearX()) / 2, y: -0.07 - BELLY.lift / 2, z: 0 };
   };
   const mass = () => MASS + stats.mass;
   const inertia = () => {
@@ -510,7 +514,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     vc.setIndexForwardAxis = 0;
     WHEELS.forEach((w, i) => {
       vc.addWheel(
-        { x: w.x, y: wheelY(), z: w.z },
+        { x: wheelX(w), y: wheelY(), z: w.z },
         { x: 0, y: -1, z: 0 },
         { x: 0, y: 0, z: 1 },
         REST,
@@ -908,7 +912,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       if (driving) {
         WHEELS.forEach((w, i) => {
           springs(i);
-          vc.setWheelChassisConnectionPointCs(i, { x: w.x, y: wheelY(), z: w.z });
+          vc.setWheelChassisConnectionPointCs(i, { x: wheelX(w), y: wheelY(), z: w.z });
         });
         collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
       }
@@ -1175,7 +1179,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
             [b, -1],
           ] as const) {
             const w = WHEELS[i]!;
-            const at = new THREE.Vector3(w.x, wheelY(), w.z)
+            const at = new THREE.Vector3(wheelX(w), wheelY(), w.z)
               .applyQuaternion(quat())
               .add(bp as THREE.Vector3);
             body.applyImpulseAtPoint(
@@ -1214,7 +1218,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           const dir = new THREE.Vector3(lv.x, lv.y, lv.z).divideScalar(v);
           const down3 = new THREE.Vector3(0, -1, 0).addScaledVector(dir, dir.y).normalize();
           const f = stats.downforce * v * v * dt;
-          const at = new THREE.Vector3(AXLE.rear, 0, 0)
+          const at = new THREE.Vector3(rearX(), 0, 0)
             .applyQuaternion(quat())
             .add(bp as THREE.Vector3);
           body.applyImpulseAtPoint(
@@ -1257,15 +1261,17 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const len = driving ? (vc.wheelSuspensionLength(i) ?? REST) : remoteSusp[i]!;
         // la ruota non sale mai oltre il cielo del suo vano
         const hubY = Math.min(HUB_Y + 0.12, wheelY() - len);
-        o.holder.position.set(w.x, hubY, w.z);
+        const x = wheelX(w);
+        o.holder.position.set(x, hubY, w.z);
+        o.arm.position.x = o.upper.position.x = x;
         // molla-ammortizzatore dal braccio di sotto all'attacco sulla scocca, inclinata verso dentro;
         // i due bracci dal telaio al montante della ruota (sotto e sopra il mozzo)
         if (w.front) {
-          o.spring.position.set(w.x, hubY - 0.02, o.side * 0.37);
+          o.spring.position.set(x, hubY - 0.02, o.side * 0.37);
           o.spring.scale.set(0.9, Math.max(0.05, HUB_Y + 0.43 - hubY), 0.9);
         } else {
           // dietro: sopra il mozzo, stretta fra il fianco della gomma e il passaruota del divano
-          o.spring.position.set(w.x, hubY - 0.05, o.side * 0.575);
+          o.spring.position.set(x, hubY - 0.05, o.side * 0.575);
           o.spring.scale.set(0.4, Math.max(0.05, HUB_Y + 0.43 - hubY), 0.4);
         }
         for (const [a, dy] of [
