@@ -15,7 +15,16 @@ export const CAR_COLORS: RGB[] = [
 ];
 
 // la berlina sta in un file suo (è il modello più grosso): misure e posti si prendono anche da qui
-export { AXLE, DIAL, GANG_SEATS, SEDAN, SEDAN_PARTS, STEERING, WHEEL_R } from './berlina';
+export {
+  AXLE,
+  DIAL,
+  GANG_SEATS,
+  GETAWAY_REAR,
+  SEDAN,
+  SEDAN_PARTS,
+  STEERING,
+  WHEEL_R,
+} from './berlina';
 
 const TYRE: RGB = [0.08, 0.08, 0.08];
 
