@@ -100,6 +100,8 @@ export function handleConnection(ws: GameSocket) {
         return room.heistAct(self.id, msg.act);
       case 'office':
         return room.officeAct(self.id, msg.act);
+      case 'place':
+        return room.place(self.id, msg.place, msg.act);
       case 'barricade':
         return room.barricade(self.id, msg.bi);
       case 'gate':

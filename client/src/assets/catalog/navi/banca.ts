@@ -35,6 +35,18 @@ const guard = (kind: string, name: string, capelli: RGB, maglia: RGB): AssetDef 
 });
 
 export const BANCA = defineAssets([
+  // municipio, chiesa e mercato (blender/navi/interni.py), messi da world/navi/interni.ts
+  model(
+    'iconostasi',
+    'Iconostasi: porte regali, tre file di santi, la porticina aperta',
+    'palazzo',
+  ),
+  model('candelabro-chiesa', 'Candelabro a sabbia con le candele accese', 'palazzo'),
+  model('leggio-chiesa', 'Leggio col drappo e l’icona della festa', 'palazzo'),
+  model('altare-chiesa', 'Altare col tabernacolo e il vangelo', 'palazzo'),
+  model('banco-candele', 'Banco delle candele con la cassetta delle offerte', 'palazzo'),
+  model('scrivania-sindaco', 'Scrivania del sindaco, con la lampada verde', 'soggiorno'),
+  model('ritratto-sindaco', 'Ritratto del sindaco con la fascia (a muro)', 'soggiorno'),
   model('porta-caveau', 'Porta tonda del caveau: anta, volante e perni si muovono', 'palazzo'),
   model('porta-blindata', 'Porta di ferro con lo spioncino, l’anta gira', 'palazzo'),
   model('cancello-sbarre', 'Cancello interno a sbarre, l’anta gira', 'palazzo'),

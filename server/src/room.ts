@@ -151,6 +151,10 @@ import {
   COLLAPSED_STAIRS,
   inOffice,
   type OfficeAction,
+  canPlace,
+  isPlace,
+  type PlaceAct,
+  type PlaceId,
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { HeistRun } from './heist.js';
@@ -2539,6 +2543,26 @@ export class Room {
     if (this.phase === 'night' && this.heist) return;
     const c = this.clients.get(userId);
     if (c) this.office.act(userId, c.state.pos, act);
+  }
+
+  /** municipio, chiesa e mercato di Navi: la porta o la cassaforte scassinata, da lì davanti (shared/src/places.ts) */
+  place(userId: string, place: PlaceId, act: PlaceAct) {
+    const c = this.clients.get(userId);
+    if (!c || c.state.arrested || this.phase !== 'night' || this.heist) return;
+    if (typeof place !== 'string' || !isPlace(place) || !canPlace(place, act, c.state.pos)) return;
+    const open = this.world.openDoors.includes(place);
+    if (act === 'porta') {
+      if (open) return;
+      this.world.openDoors.push(place);
+      this.broadcast({ t: 'door', door: place, by: userId });
+      return;
+    }
+    if (act !== 'cassa' || !open) return;
+    if (!canOpen(c.state.role, gearOf(this.gang, userId), 'cassaforte')) return;
+    const key = `${place}:cassaforte`;
+    if (this.world.opened.includes(key)) return;
+    this.world.opened.push(key);
+    this.broadcast({ t: 'opened', apt: place, secret: 'cassaforte', by: userId });
   }
 
   /** di giorno, nell'ufficio: preso dalla milizia o colpito da una guardia. Niente cella: alla base, e la banda paga */

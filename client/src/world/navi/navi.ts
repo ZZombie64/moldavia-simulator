@@ -12,6 +12,7 @@ import { buildOffice } from './ufficio';
 import { buildFurniture } from './arredo';
 import { HILL_ROADS } from './collina';
 import { PUBLIC, buildTown } from './citta';
+import { buildInteriors } from './interni';
 import { ASPHALT, DIRT, GRASS, HALF, SIDEWALK } from '../city/plan';
 import {
   BRIDGE,
@@ -59,6 +60,8 @@ export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => num
   buildHillRoads(ctx);
   // gli edifici della cartina, le vigne e l'arredo della collina, col loro generatore
   buildTown(ctx, mulberry32(0x71a0));
+  // dentro il municipio, la chiesa e la baracca del mercato
+  buildInteriors(ctx);
   // la piazza, il lungolago, la merce del porto, i cortili e i giardini (Phil, 22 dicembre)
   buildFurniture(ctx, mulberry32(0xa77e), trees);
   // i confini, col loro generatore: quello delle strade resta com'era

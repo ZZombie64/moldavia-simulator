@@ -20,7 +20,8 @@ e dove sta.
     - la **torre dell'acqua** di cemento con la scaletta;
     - il **distributore di benzina** con la pompa e il gabbiotto;
     - il **cantiere delle barche** con lo scivolo, le barche a secco sui cavalletti e il capanno.
-  - **dentro:**
+  - **dentro: fatti** municipio, mercato e chiesa il 23 dicembre (ramo `navi-aperta`, `world/navi/interni.ts`,
+    `blender/navi/interni.py`) e la banca col colpo; con loro la roba nuova e i custodi qui sotto:
     - nel municipio la scrivania del sindaco, gli schedari, il ritratto, i timbri;
     - nella banca il bancone, la cassaforte grande e le cassette di sicurezza;
     - nella chiesa l'iconostasi, le icone e i candelieri.

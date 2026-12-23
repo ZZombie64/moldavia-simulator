@@ -126,6 +126,16 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
   });
 }
 
+/** la roba di un posto senza appartamento (l'ufficio NAVI, municipio, chiesa, mercato) */
+interface ExtraItem {
+  id: string;
+  kind: ItemKind;
+  pos: THREE.Vector3;
+  yaw: number;
+  yard?: boolean;
+  secret?: SecretKind;
+}
+
 export function createLoot(
   scene: THREE.Scene,
   phys: Physics,
@@ -144,12 +154,7 @@ export function createLoot(
    * posti con la roba ma senza porta d'appartamento (l'ufficio NAVI): la porta la tiene chi li disegna, qui solo dove
    * sta la roba, dal seed della notte
    */
-  const extras = new Map<
-    string,
-    (
-      seed: number,
-    ) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number; yard?: boolean }[]
-  >();
+  const extras = new Map<string, (seed: number) => ExtraItem[]>();
   const buildExtra = (apt: string, w: WorldState) => {
     for (const it of byApt.get(apt) ?? []) {
       it.obj?.removeFromParent();
@@ -161,6 +166,7 @@ export function createLoot(
       apt,
       home: { pos: x.pos, yaw: x.yaw, inPlace: false },
       yard: x.yard,
+      secret: x.secret,
       obj: null,
     }));
     byApt.set(apt, list);
@@ -267,12 +273,7 @@ export function createLoot(
 
   return {
     /** un posto con la roba ma senza porta d'appartamento (l'ufficio NAVI): dove sta la roba, dal seed della notte */
-    setExtra(
-      apt: string,
-      make: (
-        seed: number,
-      ) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number; yard?: boolean }[],
-    ) {
+    setExtra(apt: string, make: (seed: number) => ExtraItem[]) {
       extras.set(apt, make);
       if (world) buildExtra(apt, world);
     },

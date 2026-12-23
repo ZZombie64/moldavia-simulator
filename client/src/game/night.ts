@@ -80,6 +80,12 @@ import {
   OFFICE_LOCK,
   inOffice,
   officeLoot,
+  PLACES,
+  PLACE_IDS,
+  placeAt,
+  placeLoot,
+  placeOfKeeper,
+  placeWorld,
   BRIDGE_RISE_MS,
   heistPace,
   inBank,
@@ -151,6 +157,8 @@ import { createRescue } from './rescue';
 import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
+import { createPlaces, keepers } from '../npc/places';
+import { secretSpot } from '../items/secrets';
 import { createOffice } from '../npc/office';
 import { createBridge } from './bridge';
 import { createBank } from '../heist/bank';
@@ -537,7 +545,8 @@ export function createNight(d: NightDeps) {
       : createPorters({
           scene: d.scene,
           phys: d.phys,
-          wells: city.stairwells,
+          // con le portinaie, i custodi di municipio, chiesa e mercato di Navi (npc/places.ts)
+          wells: [...city.stairwells, ...keepers(city.heightAt)],
           clock: () => (performance.now() - nightT0) / 1000,
           blocked: sightBlocked,
           isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
@@ -572,6 +581,27 @@ export function createNight(d: NightDeps) {
       })),
     );
   }
+  /** municipio, chiesa e mercato di Navi (npc/places.ts): porte, cassaforte, banchi, la gente di giorno */
+  const places = createPlaces({ scene: d.scene, phys: d.phys, isDay, heightAt: city.heightAt });
+  for (const id of PLACE_IDS) {
+    const p = PLACES[id];
+    const y0 = city.heightAt(p.x, p.z);
+    loot.setExtra(id, (seed) =>
+      placeLoot(seed, id).map((x) => {
+        const [wx, wz] = placeWorld(id, x.at[0], x.at[2]);
+        const pos = new THREE.Vector3(wx, y0 + x.at[1], wz);
+        return {
+          id: x.id,
+          kind: x.kind,
+          pos: x.secret ? secretSpot({ pos, yaw: p.yaw + p.safe!.yaw }, x.secret, x.spot) : pos,
+          yaw: p.yaw + x.yaw,
+          yard: x.yard && !isDay,
+          secret: x.secret,
+        };
+      }),
+    );
+  }
+  if (!isDay) places.apply(net.world.openDoors, net.world.opened);
   /** di giorno, colpito da una guardia o preso dalla milizia all'ufficio: quando si torna alla base */
   let officeHome = 0;
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
@@ -1306,7 +1336,7 @@ export function createNight(d: NightDeps) {
           );
         break;
       case 'opened': {
-        const at = secrets.open(msg.apt, msg.secret);
+        const at = secrets.open(msg.apt, msg.secret) ?? places.onSafe(msg.apt);
         loot.onOpened(msg.apt);
         if (at) sfx.secret(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
         break;
@@ -1579,11 +1609,14 @@ export function createNight(d: NightDeps) {
         // la portinaia alza la cornetta: lo vedono tutti, e fra poco arriva la chiamata (room.porter)
         if (!porters) break;
         porters.calling(msg.bi);
-        if (msg.by === net.selfId) toast(porters.lines.seen());
+        // il prete non telefona: suona la campana, e la sente mezza Navi
+        if (placeOfKeeper(msg.bi) === 'chiesa') sfx.bell(places.bell().toArray() as Vec3);
+        if (msg.by === net.selfId) toast(porters.lines.seen(msg.bi));
         else
           toast(
             porters.lines.other(
               others.find((p) => p.id === msg.by)?.name ?? L('qualcuno', 'someone'),
+              msg.bi,
             ),
           );
         break;
@@ -1725,6 +1758,8 @@ export function createNight(d: NightDeps) {
         // entrato in una villetta dalla finestrella: nessuna porta si è aperta
         if (msg.quiet) break;
         const apt = loot.apartments().find((a) => a.id === msg.door);
+        const place = places.onDoor(msg.door);
+        if (place) sfx.doorOpen(msg.by === net.selfId ? undefined : (place.toArray() as Vec3));
         if (msg.door === OFFICE_APT)
           sfx.doorOpen(
             msg.by === net.selfId
@@ -3165,6 +3200,36 @@ export function createNight(d: NightDeps) {
         why: 'porta',
         done: () => net.send({ t: 'office', act: { a: 'unlock' } }),
       };
+    // municipio, chiesa e baracca del mercato: la porta, e la cassaforte del sindaco
+    if (!isDay && !heist && !grab.held && !lift.held) {
+      const door = places.doorFacing(player.feet);
+      if (door)
+        return {
+          key: door,
+          time: () =>
+            lockTime(
+              PLACES[door].door.lock,
+              role,
+              lv('grimaldelli'),
+              gear.equip.includes('piede'),
+              gear,
+            ),
+          noise: role === 'scassinatore' ? picker(gear).noise : 3.5,
+          why: 'porta',
+          done: () => net.send({ t: 'place', place: door, act: 'porta' }),
+        };
+      const safe = focus?.type === 'item' ? null : places.safeFacing(player.feet);
+      if (safe && canOpen(role, gear, 'cassaforte')) {
+        const x = SECRETS.cassaforte;
+        return {
+          key: `${safe}:cassaforte`,
+          time: () => x.time * (role === x.role && gear.equip.includes(x.tool) ? 0.6 : 1),
+          noise: x.noise,
+          why: 'scasso',
+          done: () => net.send({ t: 'place', place: safe, act: 'cassa' }),
+        };
+      }
+    }
     const f = focus;
     if (f?.type === 'ride') {
       const r = jobs.rides.get(f.id);
@@ -3396,6 +3461,19 @@ export function createNight(d: NightDeps) {
         'TIENI E · scassina la porta a vetri dell’ufficio NAVI',
         'HOLD E · pick the lock on the NAVI office glass door',
       );
+    if (!isDay && !heist && !grab.held && !lift.held) {
+      const door = places.doorFacing(player.feet);
+      if (door)
+        return L('TIENI E · scassina ', 'HOLD E · pick the lock on ') + places.doorName(door);
+      const safe = focus?.type === 'item' ? null : places.safeFacing(player.feet);
+      if (safe)
+        return canOpen(role, gear, 'cassaforte')
+          ? L('TIENI E · apri la cassaforte del sindaco', 'HOLD E · crack the mayor’s safe')
+          : L(
+              'La cassaforte del sindaco: serve lo stetoscopio, o lo Scassinatore',
+              'The mayor’s safe: you need the stethoscope, or the Lockpick',
+            );
+    }
     const vg = isDay
       ? ''
       : villaGates.prompt(player.feet, role === 'scassinatore' || gear.equip.includes('pinze'));
@@ -3785,6 +3863,7 @@ export function createNight(d: NightDeps) {
       if (trigger && view.weapon === 'mitra9' && enabled && !invOpen && !player.riding) fire();
       view.silenced = heist && silent();
       // l'ufficio NAVI: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno
+      places.update(dt, t, player.feet);
       office.update(dt, {
         id: net.selfId,
         feet: player.feet,
@@ -4306,6 +4385,7 @@ export function createNight(d: NightDeps) {
       villas,
       party,
       porters,
+      places,
       office,
       bank,
       guards,
@@ -4351,7 +4431,9 @@ export function createNight(d: NightDeps) {
 
   /** al chiuso: nei palazzi, o nella banca sotto la mappa */
   function indoorsAt(f: THREE.Vector3) {
-    return f.y < -20 ? inBank([f.x, f.y, f.z]) : city.inBuilding(f.x, f.z);
+    if (f.y < -20) return inBank([f.x, f.y, f.z]);
+    const place = placeAt(f.x, f.z);
+    return place === 'municipio' || place === 'chiesa' || city.inBuilding(f.x, f.z);
   }
   /** la banca, e quello che si legge a schermo durante il colpo */
   function updateBank(dt: number) {
@@ -4666,6 +4748,7 @@ export function createNight(d: NightDeps) {
     party?.dispose();
     porters?.dispose();
     office.dispose();
+    places.dispose();
     bank.dispose();
     heistHud?.dispose();
     barricades.dispose();
@@ -4744,7 +4827,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     stray: 'Un guaito nel buio. Povero randagio.',
     guest: 'Un invitato a terra. La festa è finita.',
     banca: 'Giù.',
-    porter: 'La portinaia giù dalla sedia. La cornetta penzola.',
+    porter: 'Giù dalla sedia. Da lì non chiama più nessuno.',
     office: "Giù, all'ufficio NAVI. Gli altri urlano.",
     tanti: 'Giù tutti. Come birilli.',
   },
@@ -4759,7 +4842,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     stray: 'A yelp in the dark. Poor stray.',
     guest: 'A guest goes down. The party’s over.',
     banca: 'Down.',
-    porter: 'The concierge slumps off her chair. The receiver dangles.',
+    porter: 'Out of the chair. Nobody calls from there any more.',
     office: 'Down, at the NAVI office. The others scream.',
     tanti: 'Everybody down. Like skittles.',
   },
