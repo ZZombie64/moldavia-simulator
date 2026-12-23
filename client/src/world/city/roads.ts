@@ -33,6 +33,8 @@ export class Line {
   readonly len: number;
   private readonly from: number[] = [0];
   private readonly dir: P2[] = [];
+  /** gli stessi tratti in fila, per `nearest`: x, z, direzione x e z, lunghezza */
+  private readonly legs: Float64Array;
 
   constructor(readonly p: P2[]) {
     for (let i = 1; i < p.length; i++) {
@@ -43,6 +45,9 @@ export class Line {
       this.from.push(this.from[i - 1]! + l);
     }
     this.len = this.from[p.length - 1]!;
+    this.legs = new Float64Array(
+      this.dir.flatMap(([dx, dz], i) => [...p[i]!, dx, dz, this.from[i + 1]! - this.from[i]!]),
+    );
   }
 
   /** Il punto a `s` metri, `off` metri a destra di chi la percorre. Oltre i capi tira dritto. */
@@ -75,20 +80,27 @@ export class Line {
     let at = 0,
       along = 0,
       d2 = Infinity;
-    for (let i = 0; i < this.dir.length; i++) {
-      const [ax, az] = this.p[i]!;
-      const [dx, dz] = this.dir[i]!;
-      const l = this.from[i + 1]! - this.from[i]!;
-      const t = Math.max(0, Math.min(l, (x - ax) * dx + (z - az) * dz));
-      const ox = x - ax - dx * t,
-        oz = z - az - dz * t;
+    const { legs } = this;
+    for (let i = 0; i < legs.length; i += 5) {
+      const ax = x - legs[i]!,
+        az = z - legs[i + 1]!,
+        dx = legs[i + 2]!,
+        dz = legs[i + 3]!,
+        l = legs[i + 4]!;
+      let t = ax * dx + az * dz;
+      if (t > l) t = l;
+      if (!(t > 0)) t = 0;
+      const ox = ax - dx * t,
+        oz = az - dz * t;
       const d = ox * ox + oz * oz;
       if (d < d2) ((d2 = d), (at = i), (along = t));
     }
-    const [ax, az] = this.p[at]!;
-    const [dx, dz] = this.dir[at]!;
+    const ax = legs[at]!,
+      az = legs[at + 1]!,
+      dx = legs[at + 2]!,
+      dz = legs[at + 3]!;
     const side: 1 | -1 = (z - az) * dx - (x - ax) * dz < 0 ? -1 : 1;
-    return { s: this.from[at]! + along, d: Math.sqrt(d2), side };
+    return { s: this.from[at / 5]! + along, d: Math.sqrt(d2), side };
   }
 
   /** il pezzo fra due metri; con a > b è percorso al contrario */
@@ -220,17 +232,18 @@ export class RoadNet {
 
   /** La strada `i` può essere entro `r` metri da qui? Svelto: guarda solo il rettangolo che la contiene. */
   near(i: number, x: number, z: number, r: number) {
-    const [x0, x1, z0, z1] = this.boxes[i]!;
-    return x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r;
+    const b = this.boxes[i]!;
+    return x >= b[0] - r && x <= b[1] + r && z >= b[2] - r && z <= b[3] + r;
   }
 
   /** La strada più vicina. */
   nearest(x: number, z: number) {
     let best = { road: 0, s: 0, d: Infinity, side: 1 as 1 | -1 };
-    this.lines.forEach((l, road) => {
-      const n = l.nearest(x, z);
-      if (n.d < best.d) best = { road, ...n };
-    });
+    for (let road = 0; road < this.lines.length; road++) {
+      if (!this.near(road, x, z, best.d)) continue;
+      const n = this.lines[road]!.nearest(x, z);
+      if (n.d < best.d) best = { road, s: n.s, d: n.d, side: n.side };
+    }
     return best;
   }
 
@@ -240,12 +253,11 @@ export class RoadNet {
    */
   fromEdge(x: number, z: number, far = Infinity, verge = 0) {
     let best = far;
-    this.lines.forEach((l, i) => {
+    for (let i = 0; i < this.lines.length; i++) {
       const { w, walk } = this.roads[i]!;
       const r = w / 2 + walk + (walk ? verge : 0);
-      if (!this.near(i, x, z, best + r)) return;
-      best = Math.min(best, l.nearest(x, z).d - r);
-    });
+      if (this.near(i, x, z, best + r)) best = Math.min(best, this.lines[i]!.nearest(x, z).d - r);
+    }
     return best;
   }
 

@@ -305,7 +305,8 @@ export function buildTerrain(
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) up[i] = flat[j * N + i] ? up[i]! + 1 : 0;
       for (let i = 0; i < N; i++)
-        for (let k = i, h = up[i]!; k < N && (h = Math.min(h, up[k]!)) > 0; k++)
+        // si smette appena, anche arrivando in fondo alla riga, non si batte più la migliore
+        for (let k = i, h = up[i]!; k < N && (h = Math.min(h, up[k]!)) * (N - i) > best.area; k++)
           if (h * (k - i + 1) > best.area)
             best = { area: h * (k - i + 1), i, j: j - h + 1, w: k - i + 1, h };
     }

@@ -9,6 +9,8 @@ si costruisca.
 
 - `wrangler.toml`: il Worker `moldavia`. I file di `client/dist` li serve Cloudflare da solo (non contano nel limite
   gratuito); tutto quello che sta sotto `/api` va al Worker.
+- `client/public/_headers`: i file in `/assets/` hanno nel nome un codice che cambia col contenuto, quindi il browser li tiene
+  un anno senza richiederli. La pagina invece si chiede ogni volta, così un aggiornamento arriva subito.
 - `server/src/worker.ts`: il Worker manda `/api` a **un solo Durable Object** («main»), che fa quello che faceva il
   processo Node: tiene in memoria tutte le stanze (`game.ts`, `room.ts`) e i salvataggi delle bande nel suo spazio
   (chiave `gangs`, lo stesso JSON di `gangs.json`).

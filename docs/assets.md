@@ -75,6 +75,10 @@ Mobili da frugare, in Blender con le varianti `chiuso` e `aperto` (il comodino: 
 Come funziona: `client/src/assets/blender.ts` carica tutti i `.glb` all'avvio, `models.ts` li legge. Il pupazzo ha le ossa e il
 suo caricatore, `pupazzo.ts`.
 
+Nel gioco pubblicato i `.glb` non viaggiano uno per uno: `client/modelli.ts` (un plugin di Vite) li mette in 12 pacchetti
+compressi (`modelli-N.pak`, 21 MB invece di 92), e `assets/modelFiles.ts` li apre. In sviluppo restano file sciolti e, se ne
+cambia uno, la pagina si ricarica da sola. Non c'è niente da fare a mano: basta che il `.glb` stia in `blender/<cartella>/`.
+
 ## Soggiorno
 
 | Asset                                             | id                  | Stato                            |
