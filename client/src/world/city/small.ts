@@ -314,7 +314,7 @@ function cultureHouse(f: Frame, front: number) {
     f.put('colonna-cultura', front + 1.6, 0.48, z, i, {
       variant: i === 1 || i === 4 ? 'scrostata' : 'sana',
     });
-    f.ctx.phys.box(front + 1.6, 3.4, z, 0.4, 3.4, 0.4);
+    f.ctx.phys.still(front + 1.6, 3.4, z, 0.4, 3.4, 0.4);
   }
   f.on('front', 'portone-cultura', 0, 0.48);
   for (const s of [-1, 1]) {
@@ -511,7 +511,7 @@ function boilerHouse(f: Frame, front: number) {
   drain(f, 'left', f.deep / 2 - 0.85, h);
   // la ciminiera: tonda, ma l'urto resta una scatola
   f.put('ciminiera', -front - 1.6, 0, 3);
-  f.ctx.phys.box(-front - 1.6, 11, 3, 1.1, 11, 1.1);
+  f.ctx.phys.still(-front - 1.6, 11, 3, 1.1, 11, 1.1);
   f.put('mucchio-carbone', -front - 1.1, 0, -3.2, Math.PI);
   const roof = h + 0.26;
   f.put('sfiato-tetto', 0, roof, 0, Math.PI / 2, { variant: 'lucernario' });
@@ -577,7 +577,7 @@ function house(f: Frame, rnd: () => number) {
   f.ctx.clay.box(0, 0.3, 0, f.deep + 0.1, 0.6, f.long + 0.1, shade(look.wall, 0.6));
   mtx.makeScale(f.deep / 2 + 0.5, 2, f.long / 2 + 0.5).setPosition(0, h + 1, 0);
   f.ctx.clay.add(ROOF, mtx, look.roof);
-  f.ctx.phys.box(0, h + 0.7, 0, f.deep / 2, 0.7, f.long / 2);
+  f.ctx.phys.still(0, h + 0.7, 0, f.deep / 2, 0.7, f.long / 2);
   f.ctx.clay.box(-1, h + 2, 1.5, 0.7, 1.6, 0.7, [0.5, 0.34, 0.28]);
   windows(
     f,

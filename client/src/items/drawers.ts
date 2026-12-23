@@ -243,7 +243,7 @@ const drop = (g: THREE.Object3D) => {
   g.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
 };
 /** i collisori sono già cotti nella casa: qui non se ne fanno */
-const noPhys = { box: () => null } as unknown as Physics;
+const noPhys = { box: () => null, still: () => null } as unknown as Physics;
 
 export type Drawers = ReturnType<typeof createDrawers>;
 

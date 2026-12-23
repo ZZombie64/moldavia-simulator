@@ -42,7 +42,7 @@ const ctx: BuildContext = {
   clay: new StaticBatch(),
   glow: new StaticBatch(),
   decal: new StaticBatch(),
-  phys: { box: () => undefined } as unknown as Physics,
+  phys: { box: () => undefined, still: () => undefined } as unknown as Physics,
   lights,
   heightAt: () => 0,
 };

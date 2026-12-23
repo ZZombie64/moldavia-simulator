@@ -78,6 +78,8 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       made.push(c);
       return c;
     },
+    // la banca si smonta a fine colpo: si tengono tutti
+    still: (...a) => void track.box(...a),
   };
   const lights: PointLight[] = [];
   const ctx: BuildContext = {

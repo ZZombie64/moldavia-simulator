@@ -446,6 +446,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     );
   };
   return {
+    /** per saltare chi è nascosto o lontanissimo (render/quality.ts, lighten) */
+    root,
     /** per i test: i passanti visibili (posizione, tipo, se scansa o è a terra) */
     debug: () =>
       walkers.map((w) => ({

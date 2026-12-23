@@ -215,17 +215,17 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
     cz = (GROUND.z0 + GROUND.z1) / 2,
     hx = (GROUND.x1 - GROUND.x0) / 2,
     hz = (GROUND.z1 - GROUND.z0) / 2;
-  ctx.phys.box(cx, -7, cz, hx, 1, hz);
-  ctx.phys.box(GROUND.x1 + 0.5, 10, cz, 0.5, 14, hz);
-  for (const z of [GROUND.z0 - 0.5, GROUND.z1 + 0.5]) ctx.phys.box(cx, 10, z, hx, 14, 0.5);
+  ctx.phys.still(cx, -7, cz, hx, 1, hz);
+  ctx.phys.still(GROUND.x1 + 0.5, 10, cz, 0.5, 14, hz);
+  for (const z of [GROUND.z0 - 0.5, GROUND.z1 + 0.5]) ctx.phys.still(cx, 10, z, hx, 14, 0.5);
   // a ovest, solo fuori dagli angoli del quartiere (dentro c'è il suo muro)
   const north = (GROUND.z0 + -HALF) / 2,
     south = (HALF + GROUND.z1) / 2;
-  ctx.phys.box(GROUND.x0 - 0.5, 10, north, 0.5, 14, (-HALF - GROUND.z0) / 2);
-  ctx.phys.box(GROUND.x0 - 0.5, 10, south, 0.5, 14, (GROUND.z1 - HALF) / 2);
+  ctx.phys.still(GROUND.x0 - 0.5, 10, north, 0.5, 14, (-HALF - GROUND.z0) / 2);
+  ctx.phys.still(GROUND.x0 - 0.5, 10, south, 0.5, 14, (GROUND.z1 - HALF) / 2);
   // e lungo i fianchi del quartiere, dove le colline di fuori lo toccano
   for (const z of [-HALF - 0.5, HALF + 0.5])
-    ctx.phys.box((GROUND.x0 + HALF) / 2, 10, z, (HALF - GROUND.x0) / 2, 14, 0.5);
+    ctx.phys.still((GROUND.x0 + HALF) / 2, 10, z, (HALF - GROUND.x0) / 2, 14, 0.5);
 }
 
 /** l'acqua del lago: i pezzi da 20 m di fred, al pelo dell'acqua */
@@ -334,7 +334,7 @@ function kerb(ctx: BuildContext, x0: number, x1: number, z0: number, z1: number)
   if (x1 - x0 < 0.05 || z1 - z0 < 0.05) return;
   const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
   ctx.clay.box(cx, WALK_Y / 2, cz, w, WALK_Y, d, SIDEWALK);
-  ctx.phys.box(cx, WALK_Y / 2, cz, w / 2, WALK_Y / 2, d / 2);
+  ctx.phys.still(cx, WALK_Y / 2, cz, w / 2, WALK_Y / 2, d / 2);
 }
 
 /** toglie da [from, to] gli intervalli dati: quello che resta, a pezzi */

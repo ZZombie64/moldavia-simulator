@@ -277,7 +277,7 @@ export function stampAsset(
       );
       full.decompose(cpos, cq, cscale);
       ce.setFromQuaternion(cq, 'XYZ');
-      ctx.phys.box(cpos.x, cpos.y, cpos.z, hx * s * sx, hy * s * sy, hz * s * sz, [
+      ctx.phys.still(cpos.x, cpos.y, cpos.z, hx * s * sx, hy * s * sy, hz * s * sz, [
         ce.x,
         ce.y,
         ce.z,

@@ -1,3 +1,4 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { FLOOR_H } from './context';
 import type { City } from './city/city';
@@ -309,30 +310,7 @@ export function createNav(city: City, phys: Physics) {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const PAD = 0.45;
-    world.forEachCollider((c) => {
-      const parent = c.parent();
-      if (parent && !parent.isFixed()) return;
-      let h: [number, number, number];
-      switch (c.shapeType()) {
-        case R.ShapeType.Cuboid: {
-          const e = c.halfExtents()!;
-          h = [e.x, e.y, e.z];
-          break;
-        }
-        case R.ShapeType.Ball:
-          h = [c.radius(), c.radius(), c.radius()];
-          break;
-        case R.ShapeType.Cylinder:
-          h = [c.radius(), c.halfHeight(), c.radius()];
-          break;
-        case R.ShapeType.Capsule:
-          h = [c.radius(), c.halfHeight() + c.radius(), c.radius()];
-          break;
-        default:
-          return;
-      }
-      const t = c.translation();
-      const r = c.rotation();
+    const block = (h: [number, number, number], t: RAPIER.Vector, r: RAPIER.Rotation) => {
       m.makeRotationFromQuaternion(q.set(r.x, r.y, r.z, r.w));
       const el = m.elements;
       // mezza estensione del box ruotato su ogni asse
@@ -367,6 +345,39 @@ export function createNav(city: City, phys: Physics) {
       };
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++) if (touches(i, j)) blocked[j * nx + i] = 1;
+    };
+    world.forEachCollider((c) => {
+      const parent = c.parent();
+      if (parent && !parent.isFixed()) return;
+      let h: [number, number, number];
+      switch (c.shapeType()) {
+        case R.ShapeType.Cuboid: {
+          const e = c.halfExtents()!;
+          h = [e.x, e.y, e.z];
+          break;
+        }
+        case R.ShapeType.Ball:
+          h = [c.radius(), c.radius(), c.radius()];
+          break;
+        case R.ShapeType.Cylinder:
+          h = [c.radius(), c.halfHeight(), c.radius()];
+          break;
+        case R.ShapeType.Capsule:
+          h = [c.radius(), c.halfHeight() + c.radius(), c.radius()];
+          break;
+        case R.ShapeType.Compound: {
+          // le scatole ferme della città, raccolte a riquadri (physics.ts, settle)
+          const all = c.shape as RAPIER.Compound;
+          all.shapes.forEach((s, i) => {
+            const e = (s as RAPIER.Cuboid).halfExtents;
+            block([e.x, e.y, e.z], all.positions[i]!, all.rotations[i]!);
+          });
+          return;
+        }
+        default:
+          return;
+      }
+      block(h, c.translation(), c.rotation());
     });
     for (let j = 0; j < nz; j++)
       for (let i = 0; i < nx; i++) {

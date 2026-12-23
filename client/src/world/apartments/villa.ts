@@ -439,7 +439,7 @@ export function buildVilla(
   // la botola resta dov'è la cantina (sotto la stanza dietro a −z), qualunque stanza ci sia sopra
   put('botola', -1.8, F, -2.2, 0, { variant: 'chiusa' });
   // la botola chiusa regge: un'asse sopra il buco
-  ctx.phys.box(-1.8, F - 0.05, -2.2, 0.42, 0.05, 0.42);
+  ctx.phys.still(-1.8, F - 0.05, -2.2, 0.42, 0.05, 0.42);
 
   // ---- la cantina: la stanza delle cose di casa grosse è «officina» (in shared/items.ts lì vanno vino, salame e
   // conserve). Sotto la finestrella le cassette (x < −2,3, z −2,6…−1,9), la scala a pioli a x −1,6…−1,2
@@ -547,7 +547,7 @@ export function buildVilla(
   ];
   for (const [x0, x1, z0, z1] of ring) {
     out.clay.box((x0 + x1) / 2, -0.14, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, DIRT);
-    out.phys.box((x0 + x1) / 2, -0.25, (z0 + z1) / 2, (x1 - x0) / 2, 0.25, (z1 - z0) / 2);
+    out.phys.still((x0 + x1) / 2, -0.25, (z0 + z1) / 2, (x1 - x0) / 2, 0.25, (z1 - z0) / 2);
   }
 
   /** la terra battuta intorno alla casa sta appena sopra lo zero (il prato sotto è scavato per la cantina) */

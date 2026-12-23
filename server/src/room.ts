@@ -8,6 +8,7 @@ import {
   freshPrep,
   inBank,
   ALARM_CALL,
+  AWAY_MS,
   BRIDGE_PRICE,
   BRIDGE_RANK,
   NAVI_SHORE_X,
@@ -169,6 +170,8 @@ interface Client {
   ready: boolean;
   /** segreto fra lui e il server, per le richieste HTTP */
   key: string;
+  /** gli è caduta la linea: se non torna entro AWAY_MS esce davvero */
+  away?: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -318,7 +321,7 @@ export class Room {
       },
       people: () =>
         [...this.clients.values()]
-          .filter((c) => !c.state.arrested)
+          .filter((c) => !c.away && !c.state.arrested)
           .map((c) => ({ id: c.state.id, pos: c.state.pos })),
       broadcast: (msg) => this.broadcast(msg),
       out: (id, why, fine) => this.officeOut(id, why, fine),
@@ -364,7 +367,7 @@ export class Room {
             id: c.state.id,
             pos: c.state.pos,
             crouch: !!c.state.crouch,
-            out: c.state.arrested || !!c.state.hidden,
+            out: !!c.away || c.state.arrested || !!c.state.hidden,
           })),
         broadcast: (msg) => {
           if (msg.t === 'heistPhoto') {
@@ -445,7 +448,7 @@ export class Room {
           [...this.clients.values()].map((c) => ({
             id: c.state.id,
             pos: c.state.pos,
-            out: c.state.arrested,
+            out: !!c.away || c.state.arrested,
           })),
         blocks: () => [this.car.pos, this.moped.pos],
         done: (what, by) => this.setupDone(what, by),
@@ -598,8 +601,9 @@ export class Room {
     };
   }
 
-  join(ws: WebSocket, user: { id: string; name: string }): PlayerState {
+  join(ws: WebSocket, user: { id: string; name: string }, resume?: string): PlayerState {
     const previous = this.clients.get(user.id);
+    if (previous && resume === previous.key) return this.comeBack(ws, previous);
     if (!previous && this.clients.size >= MAX_PLAYERS)
       throw Object.assign(new Error(`La banda è al completo (${MAX_PLAYERS})`), {
         txt: T(() =>
@@ -607,7 +611,9 @@ export class Room {
         ),
       });
     // stesso utente da due schede: la vecchia connessione viene chiusa, ruolo conservato
-    previous?.ws.close(4000, 'replaced');
+    if (previous?.ws.readyState === previous?.ws.OPEN) previous?.ws.close(4000, 'replaced');
+    // la pagina nuova non ha più in mano niente: quello che portava cade a terra, come quando si esce
+    if (previous) this.letGo(user.id);
     const role = previous?.state.role ?? (this.phase === 'night' ? this.freeRole() : null);
     const state: PlayerState = previous?.state ?? {
       id: user.id,
@@ -636,27 +642,78 @@ export class Room {
     return state;
   }
 
+  /** la linea è tornata in tempo: stesso posto, stessa roba; il suo gioco si riallinea da solo (net.ts) */
+  private comeBack(ws: WebSocket, c: Client): PlayerState {
+    const was = c.away;
+    clearTimeout(c.away);
+    c.away = undefined;
+    // la vecchia connessione può essere morta senza che il server lo sappia ancora
+    if (c.ws.readyState === c.ws.OPEN) c.ws.close(4000, 'replaced');
+    c.ws = ws;
+    const { id, name } = c.state;
+    send(ws, { t: 'welcome', selfId: id, key: c.key, lobby: this.lobby(), world: this.world });
+    send(ws, { t: 'elevator', elevator: this.elevatorNow() });
+    if (was) this.toast(T(() => L(`${name} è rientrato.`, `${name} is back.`)));
+    this.broadcastLobby();
+    return c.state;
+  }
+
+  /** la connessione si è chiusa: di notte si aspetta un po', può essere solo la linea */
   leave(userId: string, ws: WebSocket) {
     const c = this.clients.get(userId);
-    if (c?.ws !== ws) return;
+    if (c?.ws !== ws || c.away) return;
+    if (this.phase !== 'night') return this.depart(userId);
+    c.away = setTimeout(() => this.depart(userId), AWAY_MS);
+    // chi guida lascia il volante, chi porta un compagno lo posa
     this.dropLift(userId);
-    if (this.phase === 'night') this.heist?.leave(userId);
-    this.clients.delete(userId);
-    delete this.heistRoles[userId];
     this.unseat(userId);
     this.offMoped(userId);
     this.offSidecar(userId);
-    // chi esce lascia cadere ciò che porta dov'era
+    if (this.hostId === userId) this.newHost();
+    const { name } = c.state;
+    this.toast(
+      T(() =>
+        L(
+          `${name} ha perso la connessione: gli teniamo il posto per un minuto.`,
+          `${name} lost the connection: we’ll keep their place for a minute.`,
+        ),
+      ),
+    );
+    this.broadcastLobby();
+  }
+
+  /** il capo è uscito: tocca a un altro, meglio se ha la linea */
+  private newHost() {
+    const all = [...this.clients];
+    this.hostId = (all.find(([, c]) => !c.away) ?? all[0])?.[0] ?? null;
+  }
+
+  /** non porta più niente e non sta più da nessuna parte: quello che aveva cade dov'era */
+  private letGo(userId: string) {
+    const c = this.clients.get(userId)!;
+    clearTimeout(c.away);
+    this.dropLift(userId);
+    if (this.phase === 'night') this.heist?.leave(userId);
+    this.unseat(userId);
+    this.offMoped(userId);
+    this.offSidecar(userId);
     for (const [id, s] of Object.entries(this.world.items)) {
       if (s.at === 'held' && s.by === userId)
         this.setItem(id, { at: 'world', pos: c.state.pos }, userId);
     }
+  }
+
+  private depart(userId: string) {
+    if (!this.clients.has(userId)) return;
+    this.letGo(userId);
+    this.clients.delete(userId);
+    delete this.heistRoles[userId];
     if (this.clients.size === 0) {
       clearInterval(this.timer);
       this.onEmpty();
       return;
     }
-    if (this.hostId === userId) this.hostId = this.clients.keys().next().value ?? null;
+    if (this.hostId === userId) this.newHost();
     this.endIfAllOut();
     this.broadcastLobby();
   }
@@ -2524,7 +2581,8 @@ export class Room {
   /** fuori gioco fino all'alba: preso dalla milizia, o morto su una mina */
   private takeOut(id: string, by: string, dead: boolean) {
     const c = this.clients.get(id);
-    if (!c || c.state.arrested) return;
+    // a chi è caduta la linea non si fa niente finché non torna
+    if (!c || c.away || c.state.arrested) return;
     this.dropLift(id);
     if (this.phase === 'night') this.heist?.lost(id);
     c.state.arrested = true;

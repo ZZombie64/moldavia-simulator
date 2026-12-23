@@ -58,7 +58,7 @@ export function handleConnection(ws: GameSocket) {
         if (ws.readyState !== ws.OPEN) return; // chiuso mentre verificavamo il token
         room =
           rooms.get(msg.room) ?? createRoom(msg.room, String(msg.gang || msg.room).slice(0, 64));
-        self = room.join(ws, user);
+        self = room.join(ws, user, typeof msg.resume === 'string' ? msg.resume : undefined);
       } catch (err) {
         // gli errori per chi gioca hanno il testo nelle due lingue (txt); gli altri restano com'erano
         send(ws, { t: 'error', message: (err as { txt?: Txt }).txt ?? (err as Error).message });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { settings } from '../ui/settings';
 import { clayShared } from './clay';
 
 // Ora del giorno → luce della plastilina: ambiente, sole o luna, nebbia e cielo, quanto brillano
@@ -47,6 +48,11 @@ export function createSky(scene: THREE.Scene) {
       // di giorno l'aria è limpida, di notte la foschia chiude la vista
       clayShared.uFogNear.value = 50 + (1 - night) * 70;
       clayShared.uFogFar.value = 160 + (1 - night) * 90;
+      // chi vede meno lontano (impostazioni): la foschia si chiude prima, e nasconde dove finisce la città
+      if (settings.view < clayShared.uFogFar.value) {
+        clayShared.uFogNear.value *= settings.view / clayShared.uFogFar.value;
+        clayShared.uFogFar.value = settings.view;
+      }
       // il sole gira da est a ovest; di notte la luna sta alta
       const sunA = ((h - 6) / 12) * Math.PI;
       if (night < 0.7)

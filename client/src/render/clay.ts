@@ -30,17 +30,20 @@ export const clayShared = {
   uFogFar: { value: 2000 },
   /** 0 giorno pieno, 1 notte: di giorno finestre accese e lampadine brillano poco */
   uNight: { value: 1 },
+  /** fin dove i vertici si deformano, e se le superfici hanno le ditate (render/quality.ts) */
+  uRough: { value: 45 },
+  uGrain: { value: 1 },
 };
 
 const vert = /* glsl */ `
 ${SNOISE}
 #include <skinning_pars_vertex>
-uniform float uSeed, uAmp, uFreq, uPull;
+uniform float uSeed, uAmp, uFreq, uPull, uRough;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
 #ifdef USE_MIRROR
 varying vec2 vUv;
 #endif
-float disp(vec3 p){ return snoise(p*uFreq + uSeed*7.13)*uAmp + snoise(p*uFreq*3.1 - uSeed*3.7)*uAmp*0.35; }
+float disp(vec3 p, float amp){ return snoise(p*uFreq + uSeed*7.13)*amp + snoise(p*uFreq*3.1 - uSeed*3.7)*amp*0.35; }
 void main(){
   vec4 local = vec4(position, 1.0);
   vec3 nrm = normal;
@@ -58,14 +61,20 @@ void main(){
   #endif
   vec3 wp = (modelMatrix*local).xyz;
   vec3 n = normalize(mat3(modelMatrix)*nrm);
-  vec3 t = normalize(abs(n.y) < 0.99 ? cross(n, vec3(0,1,0)) : cross(n, vec3(1,0,0)));
-  vec3 b = cross(n, t);
-  float e = 0.01;
-  vec3 p0 = wp + n*disp(wp);
-  vec3 pt = wp + t*e + n*disp(wp + t*e);
-  vec3 pb = wp + b*e + n*disp(wp + b*e);
-  vN = normalize(cross(pt - p0, pb - p0));
-  if (dot(vN, n) < 0.0) vN = -vN;
+  vec3 p0 = wp;
+  vN = n;
+  // sei rumori per vertice, la parte più cara del disegno: solo dove i bitorzoli si vedono (calano piano)
+  float amp = uAmp*(1.0 - smoothstep(uRough*0.6, uRough, distance(cameraPosition, wp)));
+  if (amp > 0.0) {
+    vec3 t = normalize(abs(n.y) < 0.99 ? cross(n, vec3(0,1,0)) : cross(n, vec3(1,0,0)));
+    vec3 b = cross(n, t);
+    float e = 0.01;
+    p0 = wp + n*disp(wp, amp);
+    vec3 pt = wp + t*e + n*disp(wp + t*e, amp);
+    vec3 pb = wp + b*e + n*disp(wp + b*e, amp);
+    vN = normalize(cross(pt - p0, pb - p0));
+    if (dot(vN, n) < 0.0) vN = -vN;
+  }
   vW = p0;
   // strati sottili (tappeti, poster): avanti verso la camera lungo la linea di vista, così a schermo
   // restano identici ma vincono sempre sulla superficie sotto, anche dove la plastilina la gonfia
@@ -91,7 +100,7 @@ uniform vec3 uPointPos[MAX_LIGHTS]; uniform vec3 uPointCol[MAX_LIGHTS]; uniform 
 uniform int uPointCount;
 uniform vec3 uSpotPos, uSpotDir, uSpotCol; uniform vec2 uSpotCos; uniform float uSpotRange;
 uniform vec3 uAmbient, uMoonDir, uMoonCol, uFogColor; uniform float uFogNear, uFogFar, uNight;
-uniform float uAlpha;
+uniform float uAlpha, uGrain;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
 #ifdef USE_MIRROR
 uniform sampler2D uMap;
@@ -108,10 +117,13 @@ void main(){
   if (uUnlit > 0.5) {
     col = uColor*vTint*(1.0 + 0.06*snoise(vW*9.0))*mix(0.45, 1.0, uNight);
   } else {
-    vec3 q = vW*30.0;
-    vec3 bump = vec3(snoise(q), snoise(q + 17.0), snoise(q + 41.0));
-    float thumb = sin(length(vW.xz*vec2(55.0, 40.0)) + snoise(vW*4.0)*6.0);
-    vec3 n = normalize(vN + 0.10*bump + 0.05*thumb*vec3(0.0, 1.0, 0.0));
+    vec3 n = normalize(vN);
+    if (uGrain > 0.5) {
+      vec3 q = vW*30.0;
+      vec3 bump = vec3(snoise(q), snoise(q + 17.0), snoise(q + 41.0));
+      float thumb = sin(length(vW.xz*vec2(55.0, 40.0)) + snoise(vW*4.0)*6.0);
+      n = normalize(vN + 0.10*bump + 0.05*thumb*vec3(0.0, 1.0, 0.0));
+    }
     vec3 V = normalize(cameraPosition - vW);
     vec3 diffuse = uAmbient + uMoonCol*max(dot(n, uMoonDir), 0.0);
     vec3 spec = vec3(0.0);

@@ -294,8 +294,15 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
       );
       stampAsset(ctx, 'balcone-agibile', X(bu), y, Z(fz), -Math.PI / 2, balconyLook(f.id));
       const rail = (u: number, v: number, du: number, dv: number) =>
-        ctx.phys.box(X(u), y + BALCONY.rail / 2, Z(v), du, BALCONY.rail / 2, dv);
-      ctx.phys.box(X(bu), y - 0.1, Z(fz + BALCONY.depth / 2), BALCONY.half, 0.1, BALCONY.depth / 2);
+        ctx.phys.still(X(u), y + BALCONY.rail / 2, Z(v), du, BALCONY.rail / 2, dv);
+      ctx.phys.still(
+        X(bu),
+        y - 0.1,
+        Z(fz + BALCONY.depth / 2),
+        BALCONY.half,
+        0.1,
+        BALCONY.depth / 2,
+      );
       rail(bu, fz + BALCONY.depth - 0.04, BALCONY.half, 0.04);
       for (const s of [-1, 1])
         rail(bu + s * (BALCONY.half - 0.04), fz + BALCONY.depth / 2, 0.04, BALCONY.depth / 2);

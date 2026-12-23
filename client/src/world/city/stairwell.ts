@@ -304,7 +304,7 @@ export function buildStairwellBuilding(
     const cy = Math.cos(RAMP_ANGLE) * 0.05;
     const cz = Math.sin(RAMP_ANGLE) * 0.05;
     if (!broken)
-      ctx.phys.box(
+      ctx.phys.still(
         X(ex - HALF_W / 2),
         y + FLOOR_H / 4 - cy,
         Z(2.7 - cz),
@@ -313,7 +313,7 @@ export function buildStairwellBuilding(
         RAMP_LEN / 2,
         [RAMP_ANGLE, 0, 0],
       );
-    ctx.phys.box(
+    ctx.phys.still(
       X(ex + HALF_W / 2),
       y + (3 * FLOOR_H) / 4 - cy,
       Z(2.7 + cz),
@@ -345,7 +345,7 @@ export function buildStairwellBuilding(
       [-RAMP_ANGLE, 0, 0],
     );
     // il muretto fra le rampe: anche accanto alla crollata, sennò la barricata si aggirava dall'altra rampa
-    ctx.phys.box(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
+    ctx.phys.still(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
   }
   return apartments;
 
@@ -421,7 +421,7 @@ export function buildStairwellBuilding(
       q.setFromEuler(e);
       const hm = (h0 + h1) / 2;
       // il centro della lastra sta 5 cm sotto la superficie
-      ctx.phys.box(
+      ctx.phys.still(
         X(ex + Math.sin(tm) * rm) - up.x * 0.05,
         y + hm - up.y * 0.05,
         Z(SPIRAL_Z + Math.cos(tm) * rm) - up.z * 0.05,
@@ -435,7 +435,7 @@ export function buildStairwellBuilding(
     for (let i = 0; i < 16; i++) {
       const th = ((i + 0.5) / 16) * Math.PI * 2;
       if (th < 0.62 || th > 2 * Math.PI - 0.62) continue;
-      ctx.phys.box(
+      ctx.phys.still(
         X(ex + Math.sin(th) * SPIRAL_IN),
         y + FLOOR_H / 2,
         Z(SPIRAL_Z + Math.cos(th) * SPIRAL_IN),
@@ -446,7 +446,7 @@ export function buildStairwellBuilding(
       );
     }
     // sopra la porta del piano la rete chiude
-    ctx.phys.box(
+    ctx.phys.still(
       X(ex),
       y + 2.0 + (FLOOR_H - 2.0) / 2,
       Z(SPIRAL_Z + SPIRAL_IN * 0.83),
@@ -479,7 +479,11 @@ export function buildStairwellBuilding(
       ] as const;
       // la lastra vista e quella su cui si cammina (il pezzo davanti l'ha già il giro di sotto: questa è sopra)
       ctx.clay.box(...args, [0, tm - Math.PI / 2, 0]);
-      ctx.phys.box(args[0], args[1], args[2], args[3] / 2, 0.1, arc / 2, [0, tm - Math.PI / 2, 0]);
+      ctx.phys.still(args[0], args[1], args[2], args[3] / 2, 0.1, arc / 2, [
+        0,
+        tm - Math.PI / 2,
+        0,
+      ]);
     }
     // la ringhiera sul bordo, dove sotto c'è la scala: sbarre e corrimano rosso come quello della scala
     const t = SPIRAL_TOP_TH;
@@ -491,6 +495,6 @@ export function buildStairwellBuilding(
       const [px, pz] = at(SPIRAL_IN + (i / 6) * len);
       ctx.clay.box(px, y + 0.47, pz, 0.025, 0.94, 0.025, [0.3, 0.3, 0.3]);
     }
-    ctx.phys.box(mx, y + 0.6, mz, len / 2, 0.6, 0.04, [0, t - Math.PI / 2, 0]);
+    ctx.phys.still(mx, y + 0.6, mz, len / 2, 0.6, 0.04, [0, t - Math.PI / 2, 0]);
   }
 }

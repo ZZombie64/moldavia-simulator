@@ -396,6 +396,9 @@ export interface LobbyPlayer {
   ready: boolean;
 }
 
+/** di notte, a chi cade la linea il server tiene posto, borsa e ruolo per questo tempo (ms) [proposta] */
+export const AWAY_MS = 60_000;
+
 /** Ciò che la banda si porta dietro di notte in notte. */
 export interface GangState {
   money: number;
@@ -706,6 +709,8 @@ export type ClientMessage =
       gang: string;
       accessToken?: string;
       mockUser?: { id: string; name: string };
+      /** la chiave di prima (welcome), se era caduta la linea: il posto è ancora suo */
+      resume?: string;
     }
   | { t: 'role'; role: Role | null }
   | { t: 'ready'; ready: boolean }

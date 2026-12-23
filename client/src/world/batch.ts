@@ -184,30 +184,6 @@ export class StaticBatch {
     this.chunks.clear();
     return group;
   }
-
-  /**
-   * Come build, ma ogni riquadro si vede solo con la camera entro `far` metri dal suo centro: per i dettagli
-   * piccoli che da lontano non si notano. Three.js sceglie da solo a ogni fotogramma (THREE.LOD)
-   */
-  buildNear(material: THREE.Material, far: number): THREE.Group {
-    const group = this.build(material);
-    for (const mesh of [...group.children] as THREE.Mesh[]) {
-      const c = mesh.geometry.boundingSphere!.center.clone();
-      const pos = mesh.geometry.attributes.position!.array;
-      for (let k = 0; k < pos.length; k += 3) {
-        pos[k]! -= c.x;
-        pos[k + 1]! -= c.y;
-        pos[k + 2]! -= c.z;
-      }
-      mesh.geometry.boundingSphere!.center.set(0, 0, 0);
-      const lod = new THREE.LOD();
-      lod.position.copy(c);
-      lod.addLevel(mesh, 0);
-      lod.addLevel(new THREE.Object3D(), far);
-      group.add(lod);
-    }
-    return group;
-  }
 }
 
 const moved = new THREE.Matrix4();

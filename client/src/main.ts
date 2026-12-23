@@ -18,6 +18,7 @@ import { startSession } from './net/session';
 import { connect, type Net } from './net/net';
 import { clayShared, tickClay } from './render/clay';
 import { updateLights, type PointLight } from './render/lights';
+import { lighten, quality } from './render/quality';
 import { createSky } from './render/sky';
 import { createHorizon } from './render/horizon';
 import { createLife } from './npc/life';
@@ -107,6 +108,8 @@ async function main() {
     camera.fov = settings.fov;
     camera.updateProjectionMatrix();
     setVolume(settings.volume);
+    clayShared.uRough.value = quality().rough;
+    clayShared.uGrain.value = quality().grain ? 1 : 0;
   };
   applySettings();
   bindSettings(applySettings);
@@ -140,6 +143,7 @@ async function main() {
   loot.setRack((o) => moped.setLoad(o));
   loot.setTrunk(car.ground);
   const garage = new Garage(scene, phys, camera, car);
+  phys.settle();
   // gli achievement della banda: la bacheca nel garage e il cartellino quando ne arriva uno
   const trophyBoard = new TrophyBoard(scene);
   const trophyCards = createTrophyCards();
@@ -449,7 +453,21 @@ async function main() {
         document.getElementById('heist-error')!.textContent = pick(msg.message);
       }
     });
+    const offLine = document.getElementById('line-off')!;
+    n.onLine((how) => {
+      offLine.classList.toggle('hidden', how !== 'off');
+      if (how !== 'new') return;
+      // intanto la partita è andata avanti (è finita la notte, o è cominciata): si riparte da lì
+      leaveGame();
+      toast(
+        L(
+          'Sei rientrato, ma intanto le cose sono cambiate.',
+          'You’re back, but things have moved on.',
+        ),
+      );
+    });
     n.onClose(() => {
+      offLine.classList.add('hidden');
       leaveGame();
       net = undefined; // così il pulsante del menu si ricollega, senza ricaricare (in Discord è scomodo)
       setMenuError(
@@ -592,6 +610,8 @@ async function main() {
     cribs.update(dt);
     car.update(dt, daylight);
     moped.update(dt);
+    // prima del fumo in macchina: quello copre, ma dietro la città resta
+    city.see(camera.position, clayShared.uFogFar.value, quality());
     // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente
     if (
       car.smoke > 0.02 &&
@@ -607,8 +627,10 @@ async function main() {
       camera.position,
       lightScale,
     );
+    const whole = lighten([scene, life.root], camera.position);
     car.renderMirrors(renderer, scene);
     vhs.render(scene, camera, t, game?.overlay);
+    whole();
     countFrame(now);
   };
   // il contatore dei fotogrammi nella sovrimpressione della videocamera, aggiornato due volte al secondo

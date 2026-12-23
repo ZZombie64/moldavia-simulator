@@ -39,7 +39,7 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   /** un muro invisibile da (ax, az) a (bx, bz), dritto lungo x o lungo z, dal fondo del lago in su */
   const wall = (ax: number, az: number, bx: number, bz: number, tall = WALL_H) => {
     const y0 = LAKE_BED - 1;
-    ctx.phys.box(
+    ctx.phys.still(
       (ax + bx) / 2,
       y0 + tall / 2 + 2,
       (az + bz) / 2,
