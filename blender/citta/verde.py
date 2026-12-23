@@ -1,4 +1,4 @@
-# Il verde e la roba per terra della città principale (Phil, 22 dicembre): siepe e cespuglio rifatti, il pioppo del viale
+# Il verde e la roba per terra della città principale (Phil, 22 dicembre; gli alberi dei prati il 23): siepe e cespuglio rifatti, il pioppo del viale
 # e il noce, le erbacce e i fiori di campo di fine estate, le foglie secche, le cartacce, i tombini.
 # Coordinate del gioco (x avanti, y su, z), davanti +x, origine a terra. Si lancia: verde.run(cartella blender/, [id...]).
 import math, random, builtins
@@ -53,9 +53,9 @@ def soft(P, name, r, col, y0=0.0, y1=1.0, lo=0.62, hi=1.12):
     return ob
 
 
-def shell(P, at, n, m, c, bump=0.0, freq=2.0, seed=0.0, leaves=0, leaf=0.16, rnd=None, tones=None):
+def shell(P, at, n, m, c, bump=0.0, freq=2.0, seed=0.0, leaves=0, leaf=0.16, rnd=None, tones=None, su=1.0):
     """una massa di foglie: `at(u, v)` dà il punto (u in giro 0..1, v da un capo all'altro 0..1), gonfiato dal rumore;
-    sopra ci stanno `leaves` ciuffi di foglie che sporgono"""
+    sopra ci stanno `leaves` ciuffi di foglie che sporgono (`su`: quanto si staccano, per il contorno frastagliato)"""
     rnd = rnd or random.Random(3)
     mid = Vector((0, 0, 0))
     pts = [[Vector(at(i / n, j / m)) for i in range(n)] for j in range(m + 1)]
@@ -94,17 +94,17 @@ def shell(P, at, n, m, c, bump=0.0, freq=2.0, seed=0.0, leaves=0, leaf=0.16, rnd
         w = out.cross(t)
         s = leaf * rnd.uniform(0.7, 1.4)
         # una foglia a rombo quasi coricata sulla massa, con la punta che si stacca
-        poly(P, [p - t * s * 0.6 - out * 0.02, p - w * s * 0.42 + out * s * 0.16, p + t * s * 0.75 + out * s * 0.34, p + w * s * 0.42 + out * s * 0.16], rnd.choice(tones), out=out, mottle=0.1)
+        poly(P, [p - t * s * 0.6 - out * 0.02, p - w * s * 0.42 + out * s * 0.16 * su, p + t * s * 0.75 + out * s * 0.34 * su, p + w * s * 0.42 + out * s * 0.16 * su], rnd.choice(tones), out=out, mottle=0.1)
 
 
-def lumps(P, spec, c, rnd, n=8, m=5, leaves=8, leaf=0.3, bump=0.35, tones=None):
+def lumps(P, spec, c, rnd, n=8, m=5, leaves=8, leaf=0.3, bump=0.35, tones=None, su=1.0):
     """una chioma di palle: [(x, y, z, raggio, schiacciata)]"""
     for k, (x, y, z, q, f) in enumerate(spec):
         def at(u, v, x=x, y=y, z=z, q=q, f=f):
             t = math.pi * (0.1 + 0.8 * v)
             a = TAU * u + v * 0.5
             return (x + q * math.sin(t) * math.cos(a), y - q * f * math.cos(t), z + q * math.sin(t) * math.sin(a))
-        shell(P, at, n, m, tuple(v * rnd.uniform(0.86, 1.14) for v in c), bump, 1.1, k * 3.1, leaves, leaf, rnd, tones)
+        shell(P, at, n, m, tuple(v * rnd.uniform(0.86, 1.14) for v in c), bump, 1.1, k * 3.1, leaves, leaf, rnd, tones, su)
 
 
 def start(aid, seed=7, x=0.0):
@@ -234,6 +234,119 @@ def noce():
         a, R = rnd.random() * TAU, rnd.uniform(0.8, 1.9)
         B.blob(R * math.cos(a), R * math.sin(a), rnd.uniform(3.45, 3.8), 0.06, 0.06, 0.07, (0.45, 0.52, 0.2), seg=4, rings=3, **n_)
     soft(F, 'foglie', r, col, 3.3, 6, 0.6, 1.14)
+    B.make('tronco', r, col)
+
+
+# ============================================================ gli alberi dei cortili e dei prati (asset `albero`)
+def ramo(P, a, b, r0, r1, c=BARK, seg=5):
+    tube(P, a, b, r0, c, seg, r1, mottle=0.12)
+
+
+def alberi():
+    """sei alberi, stesse misure di quelli a palle che c'erano: chiome di foglie che sporgono, rami che si vedono"""
+    P2 = lambda a, q, y, x=0.0, z=0.0: (x + q * math.cos(a), y, z + q * math.sin(a))
+    # --- tondo: l'acero dei cortili
+    r, col, F, rnd = start('albero-tondo', 7801, 0)
+    B = fk.Part(7802)
+    trunk(B, r, col, [(0, -0.1, 0), (0.06, 1.9, 0.03), (-0.04, 3.1, 0.0)], [0.2, 0.15, 0.1])
+    for a, q, y in ((0.3, 1.0, 3.7), (2.2, 1.05, 3.9), (4.1, 1.0, 3.6), (5.4, 0.6, 4.6)):
+        ramo(B, (0.03, 2.2, 0.02), P2(a, q, y), 0.08, 0.035)
+    lumps(F, [(0.0, 5.25, 0.0, 1.25, 0.86), (1.25, 4.2, 0.45, 1.15, 0.78), (-1.0, 4.35, 0.95, 1.15, 0.8), (-0.75, 4.05, -1.1, 1.2, 0.76), (0.75, 4.45, -1.15, 1.05, 0.8), (0.1, 3.75, 1.35, 0.85, 0.75)],
+          (0.27, 0.36, 0.15), rnd, 8, 5, 40, 0.34, 0.45, [(0.22, 0.31, 0.12), (0.3, 0.4, 0.15), (0.34, 0.43, 0.17), (0.41, 0.46, 0.18), (0.56, 0.47, 0.17)], 2.4)
+    soft(F, 'chioma', r, col, 2.8, 6.0, 0.58, 1.14)
+    B.make('tronco', r, col)
+
+    # --- pioppo: più storto e più magro di quello del viale
+    r, col, F, rnd = start('albero-pioppo', 7811, 8)
+    B = fk.Part(7812)
+    trunk(B, r, col, [(0, -0.1, 0), (0.05, 2.0, 0.02), (0.1, 5, 0.05)], [0.19, 0.15, 0.07], bark=BARK_G)
+    prof = [(0, 0.3), (0.12, 0.85), (0.3, 1.1), (0.5, 1.0), (0.7, 0.78), (0.87, 0.46), (1, 0.1)]
+
+    def at(u, v):
+        q = 0.1
+        for (a, p), (b, w) in zip(prof, prof[1:]):
+            if a <= v <= b:
+                q = p + (w - p) * (v - a) / (b - a)
+                break
+        a = TAU * u + v * 2.6
+        q *= 1 + 0.16 * math.cos(a * 3 - v * 4)
+        return (q * math.cos(a) + 0.2 * math.sin(v * 4), 1.3 + 8.2 * v, q * math.sin(a) + 0.12 * math.sin(v * 7))
+    shell(F, at, 10, 10, (0.31, 0.39, 0.15), 0.24, 0.9, 5.0, 150, 0.38, rnd, [(0.27, 0.35, 0.13), (0.36, 0.44, 0.17), (0.41, 0.46, 0.18), (0.44, 0.47, 0.19), (0.62, 0.54, 0.2)], 1.8)
+    soft(F, 'chioma', r, col, 1.2, 8.6, 0.64, 1.14)
+    B.make('tronco', r, col)
+
+    # --- tiglio: largo, scuro, l'ombra delle panchine
+    r, col, F, rnd = start('albero-tiglio', 7821, 14)
+    B = fk.Part(7822)
+    trunk(B, r, col, [(0, -0.1, 0), (-0.05, 1.8, 0.05), (0.05, 3.2, 0)], [0.26, 0.2, 0.14])
+    for a, q, y in ((0.2, 1.6, 4.0), (1.5, 1.5, 4.1), (2.7, 1.6, 3.9), (4.0, 1.5, 4.2), (5.2, 1.5, 4.0)):
+        ramo(B, (0, 2.1, 0.03), P2(a, q, y), 0.1, 0.04)
+    lumps(F, [(0.0, 5.9, 0.1, 1.55, 0.82), (1.75, 4.6, 0.5, 1.4, 0.72), (0.45, 4.5, 1.8, 1.35, 0.74), (-1.55, 4.7, 1.0, 1.4, 0.74), (-1.4, 4.4, -1.15, 1.4, 0.74), (0.75, 4.75, -1.6, 1.4, 0.76)],
+          (0.23, 0.32, 0.13), rnd, 8, 5, 46, 0.38, 0.45, [(0.18, 0.27, 0.1), (0.26, 0.35, 0.13), (0.3, 0.39, 0.15), (0.35, 0.42, 0.16), (0.52, 0.47, 0.18)], 2.4)
+    soft(F, 'chioma', r, col, 3.2, 6.8, 0.56, 1.14)
+    B.make('tronco', r, col)
+
+    # --- betulla: tre fusti bianchi con le tacche nere, la chioma rada che pende
+    r, col, F, rnd = start('albero-betulla', 7831, 21)
+    B = fk.Part(7832)
+    WHITE = (0.86, 0.85, 0.8)
+    for x, z, tx, tz, h, q in ((0, 0, 0.15, 0.05, 5.2, 0.12), (0.14, 0.1, 0.75, 0.6, 4.4, 0.085), (-0.12, 0.05, -0.65, -0.35, 4.2, 0.08)):
+        p = lambda t, x=x, z=z, tx=tx, tz=tz, h=h: (x + (tx - x) * t * t, -0.1 + (h + 0.1) * t, z + (tz - z) * t * t)
+        for k in range(4):
+            tube(B, p(k / 4), p((k + 1) / 4), q * (1 - k * 0.2), WHITE, 6, q * (0.8 - k * 0.2), mottle=0.05)
+        for k in range(9):                                               # le tacche
+            t = 0.06 + k * 0.085 + rnd.random() * 0.03
+            a, c = p(t), rnd.random() * TAU
+            w = q * (1 - t * 0.8) + 0.008
+            u = 0.5
+            poly(B, [(a[0] + w * math.cos(c + s), a[1] + y, a[2] + w * math.sin(c + s)) for s, y in ((-u, 0), (0, -0.03), (u, 0), (0, 0.035))], (0.13, 0.12, 0.11), out=(math.cos(c), 0, math.sin(c)))
+    gcol('col_tronco', -0.18, 0.2, 0, 2.5, -0.16, 0.18, r, col)
+    lumps(F, [(0.12, 5.35, 0.05, 0.78, 1.0), (0.75, 4.45, 0.55, 0.8, 0.95), (-0.65, 4.4, -0.4, 0.82, 0.95), (0.2, 4.2, -0.7, 0.7, 0.9), (-0.3, 4.1, 0.75, 0.7, 0.9)],
+          (0.38, 0.43, 0.17), rnd, 7, 5, 34, 0.26, 0.5, [(0.33, 0.4, 0.15), (0.45, 0.48, 0.18), (0.52, 0.51, 0.19), (0.64, 0.56, 0.2)], 2.4)
+    for k in range(26):                                                  # i rametti che pendono
+        a, q = TAU * k / 26 + rnd.random() * 0.2, rnd.uniform(0.75, 1.35)
+        y, L = rnd.uniform(3.7, 4.4), rnd.uniform(0.7, 1.3)
+        c = rnd.choice([(0.4, 0.45, 0.17), (0.5, 0.5, 0.19), (0.6, 0.54, 0.2)])
+        t = (-math.sin(a) * 0.09, math.cos(a) * 0.09)
+        o = P2(a, q, y)
+        poly(F, [(o[0] - t[0], y, o[2] - t[1]), (o[0] + t[0], y, o[2] + t[1]), P2(a, q * 1.08, y - L)], c, two=True)
+    soft(F, 'chioma', r, col, 2.8, 6.0, 0.68, 1.12)
+    B.make('tronco', r, col)
+
+    # --- salice: la cupola e le fronde fin quasi a terra
+    r, col, F, rnd = start('albero-salice', 7841, 28)
+    B = fk.Part(7842)
+    trunk(B, r, col, [(0, -0.1, 0), (0.12, 1.5, -0.05), (0.02, 2.8, 0.04)], [0.27, 0.22, 0.15])
+    for a in (0.5, 1.9, 3.3, 4.6):
+        ramo(B, (0.05, 2.0, 0), P2(a, 1.1, 3.9), 0.09, 0.04)
+    lumps(F, [(0, 4.35, 0, 1.45, 0.62), (0.95, 3.95, 0.4, 0.95, 0.62), (-0.7, 4.0, 0.85, 0.95, 0.62), (-0.35, 3.95, -1.0, 0.95, 0.62)],
+          (0.36, 0.42, 0.18), rnd, 8, 5, 22, 0.34, 0.3, [(0.32, 0.4, 0.16), (0.42, 0.47, 0.2), (0.48, 0.5, 0.21)])
+    for k in range(64):
+        a = TAU * k / 32 + rnd.uniform(-0.09, 0.09)
+        q = rnd.uniform(1.0, 1.35) if k < 32 else rnd.uniform(1.5, 1.8)
+        top, bot = (3.95, rnd.uniform(1.0, 2.0)) if k < 32 else (3.7, rnd.uniform(0.6, 1.5))
+        w = rnd.uniform(0.09, 0.15)
+        c = rnd.choice([(0.32, 0.4, 0.16), (0.4, 0.46, 0.19), (0.46, 0.49, 0.2), (0.54, 0.52, 0.21)])
+        t = (-math.sin(a) * w, math.cos(a) * w)
+        m0, m1, m2 = P2(a, q * 0.86, top), P2(a, q * 1.12, (top * 1.3 + bot) / 2.3), P2(a, q * 1.16, bot)
+        poly(F, [(m0[0] - t[0], m0[1], m0[2] - t[1]), (m0[0] + t[0], m0[1], m0[2] + t[1]), (m1[0] + t[0], m1[1], m1[2] + t[1]), (m1[0] - t[0], m1[1], m1[2] - t[1])], c, two=True)
+        poly(F, [(m1[0] - t[0], m1[1], m1[2] - t[1]), (m1[0] + t[0], m1[1], m1[2] + t[1]), m2], c, two=True)
+    soft(F, 'chioma', r, col, 0.8, 5.0, 0.7, 1.12)
+    B.make('tronco', r, col)
+
+    # --- spoglio: quello secco, coi rametti
+    r, col, B, rnd = start('albero-spoglio', 7851, 35)
+    trunk(B, r, col, [(0, -0.1, 0), (0.1, 1.7, 0.05), (0.0, 2.9, -0.06)], [0.2, 0.16, 0.11], bark=BARK_G)
+
+    def cresci(p, d, L, q, n):
+        e = tuple(p[i] + d[i] * L for i in range(3))
+        ramo(B, p, e, q, q * 0.6, BARK_G if n > 1 else (0.36, 0.31, 0.25), 5 if n > 1 else 3)
+        if n:
+            for s in range(3 if n > 1 else 2):
+                v = Vector(d) + Vector((rnd.uniform(-0.8, 0.8), rnd.uniform(-0.1, 0.55), rnd.uniform(-0.8, 0.8)))
+                cresci(e, tuple(v.normalized()), L * rnd.uniform(0.62, 0.82), q * 0.58, n - 1)
+    for a, y in ((0.4, 1.0), (1.9, 1.2), (3.3, 0.9), (4.8, 1.3)):
+        cresci((0.02, 2.6, -0.02), tuple(Vector((math.cos(a), y, math.sin(a))).normalized()), 1.25, 0.085, 2)
     B.make('tronco', r, col)
 
 
@@ -425,7 +538,7 @@ def tombino():
 
 
 ASSETS = {
-    'siepe': siepe, 'cespuglio': cespuglio, 'pioppo-viale': pioppo, 'noce': noce, 'ciuffo-erba': ciuffo,
+    'albero': alberi, 'siepe': siepe, 'cespuglio': cespuglio, 'pioppo-viale': pioppo, 'noce': noce, 'ciuffo-erba': ciuffo,
     'fiori-campo': fiori, 'foglie-secche': foglie, 'cartacce': cartacce, 'tombino': tombino,
 }
 

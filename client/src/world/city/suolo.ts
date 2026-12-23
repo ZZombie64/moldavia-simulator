@@ -35,7 +35,7 @@ import {
   faces,
   roadNet,
 } from './plan';
-import { KEPT_EST } from './quartiere-est';
+import { BARE_EST, KEPT_EST } from './quartiere-est';
 import { KEPT_OVEST } from './quartiere-ovest';
 import { Line, type P2 } from './roads';
 
@@ -573,7 +573,7 @@ function obstacles(ctx: BuildContext) {
     });
 }
 
-/** I vialetti dei portoni, gli alberi dei viali, le siepi, le erbacce, i fiori, le cartacce. */
+/** I vialetti dei portoni, gli alberi dei viali, le siepi, le erbacce, i fiori, le cartacce. Dice dove cresce l'erba. */
 export function buildGreen(
   ctx: BuildContext,
   edges: (x: number, z: number) => Edges,
@@ -662,24 +662,23 @@ export function buildGreen(
   const low: BuildContext = { ...ctx, clay: new Upright(ctx.detail ?? ctx.clay) };
   const weed = (id: string, x: number, y: number, z: number, variant: string, size = 1) =>
     stampAsset(low, id, x, y, z, rnd() * 6, { variant, scale: size * (0.8 + rnd() * 0.5) });
-  /** un posto sul prato dove l'erba cresce */
-  const meadow = (x: number, z: number) =>
+  /** un posto sul prato dove l'erba cresce, cose posate a parte */
+  const grows = (x: number, z: number) =>
     Math.max(Math.abs(x), Math.abs(z)) < HALF - 2 &&
     roadNet.fromEdge(x, z) > 0.3 &&
     !inBuilding(x, z) &&
     footwear(x, z) < 0.3 &&
-    !inYard(x, z, 0) &&
     DITCH.nearest(x, z).d > 3 &&
     // sui campetti e sulla piastra del basket (courtyards.ts) non cresce niente
     !(Math.abs(x + 70) < 9.5 && Math.abs(z - 82) < 6.5) &&
     !(Math.abs(x - 66) < 8.5 && Math.abs(z + 70) < 5.5) &&
-    lone(x, z, 0.25) &&
     !PLACES.some(
       (p) =>
         (p.kind === 'piazza' || p.kind === 'campo') &&
         Math.abs(x - p.x) < p.w / 2 &&
         Math.abs(z - p.z) < p.d / 2,
     );
+  const meadow = (x: number, z: number) => grows(x, z) && !inYard(x, z, 0) && lone(x, z, 0.25);
   const anywhere = () => (rnd() - 0.5) * 2 * (HALF - 3);
   // a macchie: un centro e quello che gli cresce attorno
   for (let i = 0, n = 0; i < 3000 && n < 620; i++) {
@@ -722,6 +721,9 @@ export function buildGreen(
       }
   });
   litter(ctx, edges, inBuilding, rnd);
+  const bare = [...KEPT_OVEST, ...BARE_EST];
+  return (x: number, z: number) =>
+    !bare.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1) && grows(x, z);
 }
 
 const LEAF: RGB[] = [
