@@ -607,6 +607,66 @@ def guardia_navi(B):
     B.box((0, -0.005 - B.S(math.pi, 0.76, 0.0)[1] * -1 - 0.02, 0.75), (0.035, 0.02, 0.03), (0.1, 0.09, 0.09), 'busto_')
 
 
+# ================================================================ la banca di Navi (docs/colpo-banca.md)
+BANCA_BLU = (0.09, 0.12, 0.24)
+
+
+def divisa_banca(B, off=0.012, fondo=0.27):
+    """la divisa della guardia della banca: camicia azzurra, cravatta, cinturone con fondina, radio, chiavi e manette"""
+    pantaloni(B, None, fondo=fondo, riga=((0.62, 0.12, 0.12), (0.0,)))  # la riga rossa sui fianchi
+    scarpe(B, 'stivali', (0.06, 0.06, 0.065))
+    camicia(B, z0=0.71, off=off, bottoni=GOLD)
+    B.plate(B.S, lambda t: (-0.055 - 0.05 * (1 - t), 0.055 + 0.05 * (1 - t)), (0.86, 1.21), lambda u, v: BANCA_BLU, 'busto', None, 2, 10, off + 0.012)
+    spalline(B, BANCA_BLU, GOLD, off=off + 0.014)
+    fascia(B, 0.76, off + 0.014, (0.13, 0.08, 0.05), 0.024, GOLD)
+    # il distintivo d'oro sul petto e lo stemma della banca sulla manica
+    x, y, z = B.S(-0.66, 1.1, off + 0.01)
+    B.ell((x, y, z), (0.026, 0.007, 0.03), GOLD, 'busto', seg=10, n=5, rot=(0, 0, 0.6))
+    B.ell((x, y + 0.005, z), (0.013, 0.005, 0.015), (0.62, 0.12, 0.12), 'busto', seg=8, n=5, rot=(0, 0, 0.6))
+    B.box((0.228, 0.03, 0.70), (0.03, 0.047, 0.075), (0.13, 0.08, 0.05), 'busto_')
+    B.box((0.232, 0.03, 0.765), (0.018, 0.03, 0.03), (0.05, 0.05, 0.055), 'busto_')
+    B.box((-0.228, 0.03, 0.74), (0.026, 0.032, 0.055), (0.12, 0.12, 0.13), 'busto_')
+    B.tube([(-0.228, 0.03, 0.79), (-0.228, 0.03, 0.89)], 0.006, (0.08, 0.08, 0.08), 'busto_', seg=6)
+
+
+@chi('guardia-banca-vecchio', pancia=0.85, largo=1.06, cappello='piatto', berretto=BANCA_BLU, fascia=(0.62, 0.12, 0.12), stella=GOLD, capelli='corona', baffi=((0.72, 0.7, 0.66), 'folti'), sopracciglia=(0.68, 0.66, 0.62), rughe=True, naso=1.3, naso_rosso=True, guance=True, palpebre=22, occhi=(0.35, 0.45, 0.5))
+def guardia_vecchio(B):
+    """il vecchio: lento, la pancia, e il mazzo di chiavi alla cintura"""
+    divisa_banca(B)
+    p = B.S(0.62, 0.74, 0.05)
+    B.tube([(p[0] + 0.03 * math.cos(TAU * j / 10), p[1] + 0.012, p[2] - 0.03 + 0.03 * math.sin(TAU * j / 10)) for j in range(11)], 0.005, STEEL, 'busto_', seg=5, cap=(False, False))
+    for j, c in enumerate((GOLD, STEEL, GOLD)):
+        B.box((p[0] - 0.02 + j * 0.02, p[1] + 0.016, p[2] - 0.085), (0.006, 0.004, 0.032), c, 'busto_', rot=(0, 0.2 * (j - 1), 0))
+
+
+@chi('guardia-banca-giovane', largo=0.95, cappello='piatto', berretto=BANCA_BLU, fascia=(0.62, 0.12, 0.12), stella=GOLD, capelli='corti', naso=0.95, sopr=0.007, guance=True, mascella=0.9, occhi=(0.2, 0.35, 0.25))
+def guardia_giovane(B):
+    """il giovane: magro, la divisa larga, la torcia in mano"""
+    divisa_banca(B, off=0.02)
+
+    def torcia(x, y, z):
+        B.tube([(x, y - 0.04, z), (x, y + 0.13, z)], 0.02, (0.1, 0.1, 0.11), 'avambraccio', seg=10)
+        B.tube([(x, y + 0.13, z), (x, y + 0.17, z)], [0.022, 0.034], (0.1, 0.1, 0.11), 'avambraccio', seg=12)
+        B.ell((x, y + 0.172, z), (0.028, 0.006, 0.028), (1.0, 0.95, 0.7), 'avambraccio', seg=10, n=5)
+    presa(B, torcia)
+
+
+@chi('guardia-banca-capo', pancia=0.3, largo=1.1, cappello='piatto', berretto=(0.09, 0.1, 0.14), fascia=GOLD, stella=(0.8, 0.12, 0.1), capelli='rasati', baffi=((0.12, 0.09, 0.07), 'manubrio'), sopracciglia=(0.12, 0.09, 0.07), naso=1.15, mascella=1.6, cipiglio=0.014, sopr=0.012, occhi=(0.16, 0.1, 0.06))
+def guardia_capo(B):
+    """il capo: la giacca doppia coi bottoni d'oro, i gradi, il fischietto"""
+    pantaloni(B, None, fondo=0.27)
+    scarpe(B, 'stivali', (0.06, 0.06, 0.065))
+    cappotto(B, z0=0.48, bottoni=GOLD)
+    spalline(B, (0.62, 0.12, 0.12), GOLD, off=0.04)
+    fascia(B, 0.78, 0.04, (0.13, 0.08, 0.05), 0.026, GOLD)
+    B.box((0.25, 0.03, 0.70), (0.03, 0.047, 0.075), (0.13, 0.08, 0.05), 'busto_')
+    B.box((-0.25, 0.03, 0.74), (0.026, 0.032, 0.055), (0.12, 0.12, 0.13), 'busto_')
+    B.tube([(-0.25, 0.03, 0.79), (-0.25, 0.03, 0.89)], 0.006, (0.08, 0.08, 0.08), 'busto_', seg=6)
+    for i in range(3):  # i nastrini
+        x, y, z = B.S(-0.62 + i * 0.09, 1.12, 0.045)
+        B.box((x, y, z), (0.014, 0.004, 0.009), ((0.75, 0.13, 0.1), GOLD, (0.2, 0.4, 0.65))[i], 'busto', rot=(0, 0, 0.6))
+
+
 # ================================================================ quelli col nome
 @chi('filipp-rotonov', largo=0.97, capelli='lunghi', lunghezza=0.94, orecchie_coperte=True, baffi=((0.3, 0.2, 0.12), 'spioventi'), sopracciglia=(0.3, 0.2, 0.12), naso=1.15, palpebre=28, sorriso=-0.004, occhi=(0.35, 0.3, 0.2))
 def filipp(B):
@@ -745,7 +805,7 @@ def main():
         line = f'GENTE {nome}: {tris} triangoli'
         if scrivi:
             pid = nome
-            for k in ('persona', 'abitante', 'invitato', 'musicista', 'impiegato-navi'):
+            for k in ('persona', 'abitante', 'invitato', 'musicista', 'impiegato-navi', 'guardia-banca'):
                 if nome.startswith(k + '-'):
                     pid = k
             os.makedirs(os.path.join(base, pid), exist_ok=True)
