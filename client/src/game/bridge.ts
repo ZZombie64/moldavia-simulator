@@ -82,14 +82,23 @@ export function createBridge(d: BridgeDeps) {
     }
   };
   pose(bridgeLift(d.night, d.paid, d.hour));
+  /** la garitta del guardiano, sulla testa di Navi */
+  const hut = (() => {
+    const at = assetMesh('ponte-levatoio', { variant: 'fermo', stretch: [1, 1, WIDE] }).anchors[
+      'garitta'
+    ]!.clone();
+    return at.applyAxisAngle(Y, Math.PI).add(new THREE.Vector3(BRIDGE.x1, 1.3, BRIDGE.z));
+  })();
 
   return {
+    hut,
     /** quanto è alzato: 0 giù, 1 su */
     get lift() {
       return lift;
     },
-    update(paid: boolean, hour: number, feet: THREE.Vector3) {
-      pose(bridgeLift(d.night, paid, hour));
+    /** forced: nel colpo in banca comanda la missione, non l'orologio */
+    update(paid: boolean, hour: number, feet: THREE.Vector3, forced?: number) {
+      pose(forced ?? bridgeLift(d.night, paid, hour));
       // la corrente ferma solo chi parte dal quartiere: chi torna da Navi passa
       current.setEnabled(lift > 0.5 && feet.x < CURRENT_X - 0.5);
     },

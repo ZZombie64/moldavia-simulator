@@ -77,6 +77,9 @@ import {
   OFFICE_LOCK,
   inOffice,
   officeLoot,
+  BRIDGE_RISE_MS,
+  heistPace,
+  inBank,
 } from '@game/shared';
 import type { Net } from '../net/net';
 import { sfx, setIndoors, setListener } from '../audio/sfx';
@@ -144,6 +147,8 @@ import { createGalleries } from './galleries';
 import { createPorters } from './porters';
 import { createOffice } from '../npc/office';
 import { createBridge } from './bridge';
+import { createBank } from '../heist/bank';
+import { createHeistHud } from '../heist/hud';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar } from '../vehicles/sidecar';
@@ -230,6 +235,8 @@ export function createNight(d: NightDeps) {
   const gear = gearOf(gang, net.selfId);
   const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
   const isDay = d.phase === 'day';
+  /** stanotte è il colpo in banca (client/src/heist/): niente vicini, case chiuse, orologio fermo */
+  const heist = !isDay && !!net.world.heist;
   // lo Sputnik apre di giorno; di notte è chiuso a chiave, senza Filipp e con le luci spente
   d.city.setMarketOpen(isDay);
   const isHost = () => net.lobby.hostId === net.selfId;
@@ -438,8 +445,8 @@ export function createNight(d: NightDeps) {
   const sealed = gang.sealed ?? {};
   loot.setSealed(Object.keys(sealed));
   // solo due villette aperte per notte (openVillas): nelle altre la famiglia è via, non si entra e non c'è nessuno
-  const away = (apt: string) => !isDay && villaAway(net.world.lootSeed, apt);
-  const homes = isDay ? [] : loot.apartments().filter((a) => !sealed[a.id] && !away(a.id));
+  const away = (apt: string) => !isDay && (heist || villaAway(net.world.lootSeed, apt));
+  const homes = isDay || heist ? [] : loot.apartments().filter((a) => !sealed[a.id] && !away(a.id));
   const houseRadio = createHouseRadio();
   const updateLoot = (dt: number) => {
     loot.update(dt);
@@ -501,7 +508,7 @@ export function createNight(d: NightDeps) {
   /** le villette: finestrella, botola, televisore, cane alla catena (game/villas.ts) */
   const villas = createVillas(city.villas);
   /** la festa di nozze di stanotte, se c'è (game/party.ts) */
-  const partyApt = isDay ? null : partyVilla(net.world.lootSeed);
+  const partyApt = isDay || heist ? null : partyVilla(net.world.lootSeed);
   const partyHome = city.villas.find((v) => v.apt === partyApt);
   const party = partyHome
     ? createParty({
@@ -515,18 +522,19 @@ export function createNight(d: NightDeps) {
       })
     : null;
   /** le portinaie delle scale che ce l'hanno (game/porters.ts) */
-  const porters = isDay
-    ? null
-    : createPorters({
-        scene: d.scene,
-        phys: d.phys,
-        wells: city.stairwells,
-        clock: () => (performance.now() - nightT0) / 1000,
-        blocked: sightBlocked,
-        isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
-        indoors: (x, z) => city.inBuilding(x, z),
-        snore: (at) => sfx.snore([at.x, at.y, at.z]),
-      });
+  const porters =
+    isDay || heist
+      ? null
+      : createPorters({
+          scene: d.scene,
+          phys: d.phys,
+          wells: city.stairwells,
+          clock: () => (performance.now() - nightT0) / 1000,
+          blocked: sightBlocked,
+          isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
+          indoors: (x, z) => city.inBuilding(x, z),
+          snore: (at) => sfx.snore([at.x, at.y, at.z]),
+        });
   /** l'ufficio NAVI (npc/office.ts): di giorno aperto, con gli impiegati e le guardie; di notte chiuso */
   const office = createOffice({
     scene: d.scene,
@@ -559,7 +567,7 @@ export function createNight(d: NightDeps) {
   let officeHome = 0;
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
   const sidecar = (() => {
-    const apt = isDay ? null : sidecarVilla(net.world.lootSeed);
+    const apt = isDay || heist ? null : sidecarVilla(net.world.lootSeed);
     const v = apt ? city.villas.find((x) => x.apt === apt) : undefined;
     if (!v) return null;
     // parcheggiata davanti al portichetto, il muso verso la casa e la coda al cancello: col cancello aperto si esce
@@ -575,22 +583,23 @@ export function createNight(d: NightDeps) {
     return sc;
   })();
   /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
-  const guards = isDay
-    ? null
-    : createShedGuards({
-        scene: d.scene,
-        // nelle villette chiuse stanotte la famiglia è via, nonno compreso
-        villas: city.villas.filter((v) => !away(v.apt)),
-        seed: net.world.lootSeed,
-        heightAt: city.heightAt,
-        blocked: sightBlocked,
-      });
+  const guards =
+    isDay || heist
+      ? null
+      : createShedGuards({
+          scene: d.scene,
+          // nelle villette chiuse stanotte la famiglia è via, nonno compreso
+          villas: city.villas.filter((v) => !away(v.apt)),
+          seed: net.world.lootSeed,
+          heightAt: city.heightAt,
+          blocked: sightBlocked,
+        });
   /** chi cade sotto la mappa torna su (game/rescue.ts) */
   const rescue = createRescue({
     phys: d.phys,
     city,
     player,
-    below: (p) => city.villas.some((v) => v.inCellar(p)),
+    below: (p) => inBank([p.x, p.y, p.z]) || city.villas.some((v) => v.inCellar(p)),
   });
   /** le barricate delle scale crollate (game/barricades.ts): sfondate o no, per tutti uguale dal server */
   const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
@@ -726,8 +735,9 @@ export function createNight(d: NightDeps) {
     isHost,
     send: (npcs) => net.send({ t: 'npcs', npcs }),
     arrest: (id, by) => net.send({ t: 'arrest', id, by }),
+    // chi è dentro la banca (sotto la mappa) la milizia per strada non lo vede: lì ci pensano le squadre del colpo
     players: () => [
-      ...others.filter((p) => p.id !== net.selfId),
+      ...others.filter((p) => p.id !== net.selfId && !inBank(p.pos)),
       {
         id: net.selfId,
         name: me?.name ?? '',
@@ -738,7 +748,7 @@ export function createNight(d: NightDeps) {
         arrested,
         crouch: player.crouching,
         torch: torchOn(),
-        hidden: !!hideout,
+        hidden: !!hideout || inBank(feetPos()),
         self: true,
       },
     ],
@@ -1246,6 +1256,7 @@ export function createNight(d: NightDeps) {
           new THREE.Vector3(...msg.to),
           msg.hits,
           msg.by,
+          msg.quiet,
         );
         break;
       case 'disarmed':
@@ -1390,8 +1401,21 @@ export function createNight(d: NightDeps) {
         militia.applySnapshot(msg.npcs);
         office.setClock(msg.now);
         office.apply(msg.office);
+        bank.snapshot(msg.bank);
         lift.applySnapshot(msg.players);
         alarm = msg.alarm;
+        break;
+      case 'heist':
+      case 'heistDoor':
+      case 'heistShot':
+      case 'heistWave':
+      case 'heistPhoto':
+      case 'heistOut':
+        bank.message(msg);
+        if (heistDown() && !down) {
+          player.setRide(null);
+          fallMe(new THREE.Vector3(Math.sin(player.yaw) * 2, 1.5, Math.cos(player.yaw) * 2), true);
+        }
         break;
       case 'partyCaos':
         sfx.scream(msg.at);
@@ -1759,7 +1783,10 @@ export function createNight(d: NightDeps) {
         refreshCarry();
         return;
       }
-      if (!grab.held && view.weapon) return fire();
+      if (!grab.held && view.weapon) {
+        trigger = true;
+        return fire();
+      }
       if (!grab.held) return;
       camera.getWorldDirection(holdDir);
       const force = role === 'forte' ? 17 : 6;
@@ -1779,7 +1806,24 @@ export function createNight(d: NightDeps) {
     pistola: WEAPONS.pistola.ammo,
     fucile: WEAPONS.fucile.ammo,
     piombini: WEAPONS.piombini.ammo,
+    pistola9: WEAPONS.pistola9.ammo,
+    mitra9: WEAPONS.mitra9.ammo,
   };
+  /** le 9mm del colpo: quanti colpi restano nel caricatore */
+  const magazine = { pistola9: WEAPONS.pistola9.clip, mitra9: WEAPONS.mitra9.clip };
+  const reload9 = () => {
+    const w = view.weapon;
+    if (w !== 'pistola9' && w !== 'mitra9') return;
+    const left = Math.min(WEAPONS[w].clip, ammo[w]);
+    if (magazine[w] >= left || performance.now() < readyAt) return;
+    readyAt = performance.now() + WEAPONS[w].reload * 1000;
+    magazine[w] = left;
+    view.reload(WEAPONS[w].reload);
+    sfx.reload();
+  };
+  /** il grilletto della mitraglietta tenuto giù */
+  let trigger = false;
+  addEventListener('mouseup', () => (trigger = false), opts);
   /** cartucce in canna alla doppietta, e quando l'arma è di nuovo pronta */
   let barrels = WEAPONS.fucile.clip;
   let readyAt = 0;
@@ -1791,6 +1835,39 @@ export function createNight(d: NightDeps) {
   const gunfx = createGunFx(d.scene, d.phys);
   /** quando cadono i bossoli della doppietta che si apre */
   let shellsIn = 0;
+  const bank = createBank({
+    scene: d.scene,
+    phys: d.phys,
+    isDay,
+    state: heist ? net.world.heist : undefined,
+    prep: () => net.lobby.gang.heist,
+    now: () => d.car.serverNow(),
+    heightAt: city.heightAt,
+    others: () => others,
+    car: () => car.position,
+    hut: bridge.hut,
+    gunfx,
+    blocked: sightBlocked,
+    send: (act) => {
+      // prima la posizione: il server controlla che si sia lì davanti
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: null });
+      net.send({ t: 'heist', act });
+    },
+    toast,
+    glitch: d.glitch,
+    teleport: (x, y, z, yaw) => player.teleport(x, y, z, yaw),
+    refill: () => {
+      const full = ammo.pistola9 >= WEAPONS.pistola9.ammo && ammo.mitra9 >= WEAPONS.mitra9.ammo;
+      if (full) return toast(L('Hai già tutte le munizioni.', 'You’re already fully stocked.'));
+      ammo.pistola9 = WEAPONS.pistola9.ammo;
+      ammo.mitra9 = WEAPONS.mitra9.ammo;
+      sfx.reload();
+      toast(L('Munizioni piene.', 'Ammo refilled.'));
+    },
+  });
+  const heistHud = heist ? createHeistHud() : null;
+  /** il fuoco amico e le guardie: a terra finché un compagno non mi rialza */
+  const heistDown = () => heist && !!bank.state?.men[net.selfId]?.down;
   const ammoText = (w: Weapon) =>
     w === 'fucile'
       ? L(
@@ -1799,7 +1876,7 @@ export function createNight(d: NightDeps) {
         )
       : w === 'piombini'
         ? L(`${ammo.piombini} piombini`, `${ammo.piombini} BBs`)
-        : L(`${ammo.pistola} colpi`, `${ammo.pistola} rounds`);
+        : L(`${ammo[w]} colpi`, `${ammo[w]} rounds`);
   /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
   const shotTargets = (bb = false): ShotTarget[] => [
     ...militia.shotTargets(),
@@ -1824,6 +1901,7 @@ export function createNight(d: NightDeps) {
     ...(party?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
     ...(porters?.targets((key) => !!net.world.bodies[key]?.dead) ?? []),
     ...office.targets(),
+    ...bank.targets(),
     ...d.cribs.targets(bb),
     ...others
       .filter(
@@ -1847,6 +1925,8 @@ export function createNight(d: NightDeps) {
     pools.add(key);
     gunfx.pool(new THREE.Vector3(...pos), quick);
   };
+  /** ho ancora colpi silenziati, e serve ancora stare zitti */
+  const silent = () => !!bank.me?.quiet && !bank.state?.loud;
   function fire() {
     const w = view.weapon;
     const now = performance.now();
@@ -1862,11 +1942,16 @@ export function createNight(d: NightDeps) {
       );
       return;
     }
+    if (w === 'pistola9' || w === 'mitra9') {
+      // caricatore vuoto: si cambia da solo
+      if (magazine[w] <= 0) return reload9();
+      magazine[w]--;
+    }
     ammo[w]--;
     reloading = false;
     // col grilletto limato di Prigozhin, metà tempo fra un colpo e l'altro e per ricaricare (Phil, 16 dicembre)
     const pace = gunPace(gearOf(net.lobby.gang, net.selfId));
-    readyAt = now + (w === 'fucile' ? 350 : 220) * pace;
+    readyAt = now + (w === 'fucile' ? 350 : w === 'mitra9' ? 85 : 220) * pace;
     if (w === 'fucile' && --barrels <= 0) {
       // due canne, poi si apre la bascula e si ricarica
       barrels = Math.min(WEAPONS.fucile.clip, ammo.fucile);
@@ -1885,7 +1970,11 @@ export function createNight(d: NightDeps) {
     const shotgun = w === 'fucile';
     view.recoil();
     const bb = w === 'piombini';
-    player.recoil(shotgun ? 0.19 : bb ? 0.02 : 0.065, shotgun ? 0.05 : bb ? 0.004 : 0.014);
+    const smg = w === 'mitra9';
+    player.recoil(
+      shotgun ? 0.19 : bb ? 0.02 : smg ? 0.022 : 0.065,
+      shotgun ? 0.05 : bb ? 0.004 : smg ? 0.006 : 0.014,
+    );
     const hits = pickHits(w, from, to, shotTargets(bb), (a, b, margin) =>
       d.phys.blocked(a, b, margin, player.collider),
     );
@@ -1897,7 +1986,10 @@ export function createNight(d: NightDeps) {
       hits,
       // a piombini: chi mi vede sparare capisce che è finta
       saw: bb ? residents.witnesses(player.feet, player.crouching) : undefined,
+      // il silenziatore resta avvitato finché non vi scoprono
+      quiet: heist && w === 'pistola9' && silent() ? true : undefined,
     });
+    bank.struck(from, to);
   }
   /** lampo e botto per tutti; chi è preso vola (stessa spinta su ogni schermo), gli agenti li stende il capo */
   function onShot(
@@ -1906,13 +1998,14 @@ export function createNight(d: NightDeps) {
     to: THREE.Vector3,
     hits: ShotHit[],
     by: string,
+    quiet = false,
   ) {
     const mine = by === net.selfId;
     const at = mine ? undefined : (from.toArray() as Vec3);
     const shotgun = weapon === 'fucile';
-    const indoor = city.inBuilding(from.x, from.z);
+    const indoor = city.inBuilding(from.x, from.z) || inBank([from.x, from.y, from.z]);
     const bb = weapon === 'piombini';
-    if (bb) sfx.bb(at);
+    if (bb || quiet) sfx.bb(at);
     else if (shotgun) sfx.shotgun(at, indoor);
     else sfx.gunshot(at, indoor);
     if (mine) {
@@ -1926,7 +2019,7 @@ export function createNight(d: NightDeps) {
       if (tank) net.send({ t: 'tank', apt: tank });
     }
     const near = from.distanceTo(camera.position);
-    if (mine) d.glitch(shotgun ? 0.9 : bb ? 0.08 : 0.4);
+    if (mine) d.glitch(shotgun ? 0.9 : bb || quiet || weapon === 'mitra9' ? 0.08 : 0.4);
     else if (!bb && near < (shotgun ? 15 : 6)) {
       d.glitch(shotgun ? 0.4 : 0.2);
       player.recoil(0, (shotgun ? 0.03 : 0.012) * (1 - near / 16));
@@ -1939,6 +2032,7 @@ export function createNight(d: NightDeps) {
       muzzle,
       mine ? view.window() : muzzle(),
       mine ? player.collider : undefined,
+      quiet,
     );
     const push = (p: THREE.Vector3) => shotPush(weapon, from, to, p);
     // il sangue esce dove il colpo è entrato: va guardato prima che il colpo li faccia volare
@@ -1987,6 +2081,9 @@ export function createNight(d: NightDeps) {
         d.street.vanishKid(h.i);
       } else if (h.who === 'lyingKid') {
         // anche quelli a terra: lo fa il messaggio body del server (gone), uguale per chi arriva dopo
+      } else if (h.who === 'banca') {
+        // va a terra quando lo dice il server: qui si tiene da parte la spinta
+        bank.push(h, push);
       } else if (h.who === 'office') {
         office.drop(h.k, push);
       } else {
@@ -2029,7 +2126,8 @@ export function createNight(d: NightDeps) {
         toast(
           L('Urla come un matto, ma non si è fatto niente.', 'Screams like mad, but no harm done.'),
         );
-    } else if (mine && hits.length) toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);
+    } else if (mine && hits.length && !heist)
+      toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);
   }
   function updateShots(dt: number) {
     updateSmokes(dt);
@@ -2170,6 +2268,20 @@ export function createNight(d: NightDeps) {
         if (seat === 0 || seat === 1) setAsk(true);
         return;
       }
+      if (heist && e.code === 'KeyQ' && !player.riding && !down) {
+        // la 9mm; l'Armato poi la mitraglietta; poi mani libere
+        const gunner = bank.me?.role === 'armato';
+        const w = !view.weapon
+          ? 'pistola9'
+          : view.weapon === 'pistola9' && gunner
+            ? 'mitra9'
+            : null;
+        view.weapon = w;
+        if (w) sfx.cock(false);
+        else sfx.pickup();
+        return;
+      }
+      if (heist && e.code === 'KeyR') return reload9();
       // di giorno l'arma si tira fuori solo dentro l'ufficio NAVI (Davide, 19 dicembre)
       if (
         e.code === 'KeyQ' &&
@@ -2567,6 +2679,8 @@ export function createNight(d: NightDeps) {
     if (onMoped) return leaveMoped();
     if (onSidecar) return leaveSidecar();
     if (player.riding) return exitCar();
+    // la banca: porte, chiavi, oro (heist/bank.ts); quello che si tiene premuto lo fa il giro
+    if (bank.job) return bank.job.time ? undefined : bank.job.done();
     if (lift.hurl()) return refreshCarry();
     // il baule si apre e si chiude a mano, anche con la roba in braccio
     if (focus?.type === 'trunk' && !(grab.held && car.trunkOpen)) {
@@ -2949,7 +3063,7 @@ export function createNight(d: NightDeps) {
         done: () => net.send({ t: 'gate', apt: gate }),
       };
     // la porta a vetri dell'ufficio NAVI, di notte: una serratura come le altre
-    if (!isDay && !grab.held && !lift.held && office.doorFacing(player.feet))
+    if (!isDay && !heist && !grab.held && !lift.held && office.doorFacing(player.feet))
       return {
         key: OFFICE_APT,
         time: () =>
@@ -3168,6 +3282,7 @@ export function createNight(d: NightDeps) {
             `E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`,
             `E get out · F window${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B cigarette`,
           );
+    if (bank.job) return bank.job.text;
     const bp = isDay
       ? ''
       : barricades.prompt(player.feet, role === 'forte', !!grab.held || !!lift.held);
@@ -3177,7 +3292,7 @@ export function createNight(d: NightDeps) {
         ? galleries.prompt(player.feet, player.yaw, !!grab.held)
         : '';
     if (gp) return gp;
-    if (!isDay && !grab.held && !lift.held && office.doorFacing(player.feet))
+    if (!isDay && !heist && !grab.held && !lift.held && office.doorFacing(player.feet))
       return L(
         'TIENI E · scassina la porta a vetri dell’ufficio NAVI',
         'HOLD E · pick the lock on the NAVI office glass door',
@@ -3358,6 +3473,10 @@ export function createNight(d: NightDeps) {
     }
   }
 
+  /** il colpo: quanto è alzato il ponte, e da quanto si tiene premuto per rialzarsi da soli */
+  let heistLift = 0;
+  let selfHelp = 0;
+
   // ---- orologio della notte ----
   const nightT0 = performance.now() - (isDay ? d.lobby.dayElapsed : d.lobby.nightElapsed);
   let hour = isDay ? DAY_START_HOUR : NIGHT_START_HOUR;
@@ -3376,7 +3495,14 @@ export function createNight(d: NightDeps) {
     }
   sfx.beep();
   d.glitch(isDay ? 0.5 : 0.9);
-  if (!isDay) toast(L('Si esce. Occhio ai vicini.', 'Out we go. Mind the neighbours.'));
+  if (heist)
+    toast(
+      L(
+        'Il colpo. Q tira fuori la 9mm, R ricarica. Gli obiettivi sono in alto a sinistra.',
+        'The heist. Q draws the 9mm, R reloads. Objectives are at the top left.',
+      ),
+    );
+  else if (!isDay) toast(L('Si esce. Occhio ai vicini.', 'Out we go. Mind the neighbours.'));
 
   // ---- HUD ----
   const prompt = $('prompt');
@@ -3431,6 +3557,7 @@ export function createNight(d: NightDeps) {
         ...residents.lights,
         ...gunfx.lights,
         ...(party?.lights ?? []),
+        ...bank.lights,
       ];
     },
     update(dt: number, t: number) {
@@ -3524,9 +3651,13 @@ export function createNight(d: NightDeps) {
         remotes.update(dt);
         updateLoot(dt);
         updateClock();
+        updateBank(dt);
         return;
       }
       carWatch.track(dt, car.position, car.quaternion);
+      updateBank(dt);
+      if (trigger && view.weapon === 'mitra9' && enabled && !invOpen && !player.riding) fire();
+      view.silenced = heist && silent();
       // l'ufficio NAVI: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno
       office.update(dt, {
         id: net.selfId,
@@ -3569,10 +3700,16 @@ export function createNight(d: NightDeps) {
         net.sendMove([b.x, b.y - 0.3, b.z], player.yaw, null, undefined, { down: true });
         setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
         updateShots(dt);
-        if (down.t > DOWN_TIME) getUp();
+        if (heistDown()) downTick(dt);
+        else if (down.t > (heist ? 0.5 : DOWN_TIME)) {
+          getUp();
+          prompt.textContent = '';
+          bar.classList.remove('on');
+        }
         remotes.update(dt);
         updateLoot(dt);
         updateClock();
+        updateBank(dt);
         return;
       }
       checkHits();
@@ -3838,11 +3975,10 @@ export function createNight(d: NightDeps) {
       lastFeet.copy(f);
       if (walked > (player.running ? 1.75 : 1.2)) {
         walked = 0;
-        if (!player.riding && !player.crouching)
-          sfx.step(city.inBuilding(f.x, f.z), undefined, player.running);
+        if (!player.riding && !player.crouching) sfx.step(indoorsAt(f), undefined, player.running);
       }
       updateMap(dt, t);
-      setIndoors(city.inBuilding(f.x, f.z));
+      setIndoors(indoorsAt(f));
       updateBody(dt);
       // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
       if (player.moving) {
@@ -3926,8 +4062,19 @@ export function createNight(d: NightDeps) {
       }
 
       updateFocus();
+      const bj = bank.job;
+      if (bj) focus = null;
       // si tiene premuto E: tagliola da aprire, porta, posto chiuso, trappola da disarmare
-      const job = holdE && !mapOn && !isDay ? holdJob() : null;
+      const job =
+        !holdE || mapOn || player.riding
+          ? null
+          : bj
+            ? bj.time
+              ? { ...bj, time: () => bj.time, noise: 0, why: 'scasso' as const }
+              : null
+            : isDay
+              ? null
+              : holdJob();
       if (job) {
         if (picking?.key !== job.key) picking = { key: job.key, time: job.time(), done: 0 };
         picking.done += dt * perks.pick;
@@ -3961,9 +4108,11 @@ export function createNight(d: NightDeps) {
 
       sfx.money(net.lobby.gang.money);
       if (isDay) arrestHud(0);
-      osd.innerHTML = isDay
-        ? `<span>${L('CASSA', 'CASH')}</span> ${net.lobby.gang.money} L`
-        : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
+      osd.innerHTML = heist
+        ? `${L('IN AUTO', 'IN THE CAR')} ${'■'.repeat(Math.min(15, bank.state?.car ?? 0)) || '—'}${bank.state?.samovar === 'auto' ? L(' + SAMOVAR', ' + SAMOVAR') : ''}`
+        : isDay
+          ? `<span>${L('CASSA', 'CASH')}</span> ${net.lobby.gang.money} L`
+          : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
       prompt.classList.toggle('low', player.riding && !hideout);
       hud.car(
         enabled && mySeat === 0 && player.riding && !mapOn
@@ -3995,8 +4144,18 @@ export function createNight(d: NightDeps) {
                 view.weapon && !player.riding
                   ? {
                       kind: view.weapon,
-                      loaded: view.weapon === 'fucile' ? barrels : ammo[view.weapon],
-                      spare: view.weapon === 'fucile' ? ammo.fucile - barrels : 0,
+                      loaded:
+                        view.weapon === 'fucile'
+                          ? barrels
+                          : view.weapon === 'pistola9' || view.weapon === 'mitra9'
+                            ? magazine[view.weapon]
+                            : ammo[view.weapon],
+                      spare:
+                        view.weapon === 'fucile'
+                          ? ammo.fucile - barrels
+                          : view.weapon === 'pistola9' || view.weapon === 'mitra9'
+                            ? ammo[view.weapon] - magazine[view.weapon]
+                            : 0,
                       clip: WEAPONS[view.weapon].clip,
                     }
                   : null,
@@ -4017,6 +4176,7 @@ export function createNight(d: NightDeps) {
       party,
       porters,
       office,
+      bank,
       guards,
       car,
       sidecar,
@@ -4056,6 +4216,59 @@ export function createNight(d: NightDeps) {
     },
   };
 
+  /** al chiuso: nei palazzi, o nella banca sotto la mappa */
+  function indoorsAt(f: THREE.Vector3) {
+    return f.y < -20 ? inBank([f.x, f.y, f.z]) : city.inBuilding(f.x, f.z);
+  }
+  /** la banca, e quello che si legge a schermo durante il colpo */
+  function updateBank(dt: number) {
+    bank.update(dt, {
+      id: net.selfId,
+      feet: player.feet,
+      eye: camera.getWorldPosition(new THREE.Vector3()),
+      look: camera.getWorldDirection(new THREE.Vector3()),
+      crouching: player.crouching,
+      gun: !!view.weapon,
+      out: !!down || arrested,
+      riding: player.riding,
+    });
+    if (!heistHud || !bank.state) return;
+    heistHud.update({
+      h: bank.state,
+      selfId: net.selfId,
+      players: others,
+      inside: bank.inside,
+      base: [TROPHY_POINT.x, TROPHY_POINT.y, TROPHY_POINT.z],
+      camera,
+      heightAt: city.heightAt,
+      now: car.serverNow(),
+      quiet: mapOn || invOpen || arrested,
+    });
+  }
+  /** a terra nel colpo: si aspetta un compagno; una volta sola ci si rialza da soli tenendo premuto E */
+  function downTick(dt: number) {
+    const m = bank.state!.men[net.selfId]!;
+    const left = Math.max(0, Math.ceil((m.down! - car.serverNow()) / 1000));
+    selfHelp = holdE && !m.self ? selfHelp + dt : 0;
+    bar.classList.toggle('on', selfHelp > 0);
+    barFill.style.width = `${Math.min(100, (selfHelp / 4) * 100)}%`;
+    if (selfHelp > 4) {
+      selfHelp = 0;
+      holdE = false;
+      net.send({ t: 'heist', act: { a: 'self' } });
+    }
+    prompt.innerHTML =
+      L(`A TERRA · ${left} s`, `DOWN · ${left} s`) +
+      '<br>' +
+      (m.self
+        ? L('Aspetta un compagno che ti rialzi', 'Wait for a friend to get you up')
+        : L(
+            'TIENI E · rialzati da solo (una volta sola)',
+            'HOLD E · get up on your own (only once)',
+          ));
+    cross.classList.remove('on');
+  }
+
   /** abitanti, cani e trappole quando non mi vedono e non ne faccio scattare: a terra, preso, in macchina */
   function idleHomes(dt: number, t: number) {
     if (isDay) return;
@@ -4072,7 +4285,7 @@ export function createNight(d: NightDeps) {
 
   /** il punto di domanda che si riempie mentre qualcuno si accorge di te, con la freccia verso di lui */
   function updateStealth() {
-    const w = isDay ? null : residents.watcher();
+    const w = bank.watcher() ?? (isDay ? null : residents.watcher());
     stealth.classList.toggle('on', !!w);
     if (!w) return;
     const sure = w.aware >= 1 || w.chasing;
@@ -4143,7 +4356,9 @@ export function createNight(d: NightDeps) {
     // con la mappa aperta si cammina piano
     limp = Math.max(0, limp - dt);
     perks.update(dt);
-    player.mods.walk = snared ? 0 : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk;
+    player.mods.walk = snared
+      ? 0
+      : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk * heistPace(bank.me);
     player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || role === 'forte');
     player.mods.jump = !snared && !party?.dancing;
     if (party?.dancing) player.mods.walk = 0;
@@ -4187,8 +4402,18 @@ export function createNight(d: NightDeps) {
   function updateBridge(dt: number) {
     const paid = !!net.lobby.gang.bridge;
     const was = bridge.lift;
-    bridge.update(paid, hour, player.feet);
-    if (isDay) return;
+    // nel colpo il ponte è giù; con l'allarme il guardiano lo alza, e dalla garitta lo si riabbassa piano
+    const up = bank.state?.bridge;
+    if (heist) {
+      const want = up ? Math.min(1, (car.serverNow() - up) / BRIDGE_RISE_MS) : 0;
+      heistLift += Math.max(-dt / 8, Math.min(dt, want - heistLift));
+    }
+    bridge.update(paid, hour, player.feet, heist ? heistLift : undefined);
+    if (heist && was === 0 && bridge.lift > 0) {
+      const at = bridge.noiseAt;
+      sfx.bridge([at.x, at.y, at.z]);
+    }
+    if (isDay || heist) return;
     if (paid && !sirened && hour >= BRIDGE_SIREN_HOUR) {
       sirened = true;
       if (hour < BRIDGE_UP_HOUR) {
@@ -4240,7 +4465,8 @@ export function createNight(d: NightDeps) {
   }
 
   function updateClock() {
-    const elapsed = performance.now() - nightT0;
+    // nel colpo il tempo è fermo
+    const elapsed = heist ? d.lobby.nightElapsed : performance.now() - nightT0;
     if (isDay) {
       // giorno: dalle 9 al tramonto, poi resta sera finché il capo non fa uscire la banda
       const fr = Math.min(1, elapsed / DAY_REAL_MS);
@@ -4287,6 +4513,8 @@ export function createNight(d: NightDeps) {
     party?.dispose();
     porters?.dispose();
     office.dispose();
+    bank.dispose();
+    heistHud?.dispose();
     barricades.dispose();
     villaGates.dispose();
     bridge.dispose();
@@ -4358,6 +4586,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     cop: 'Milizia a terra!',
     stray: 'Un guaito nel buio. Povero randagio.',
     guest: 'Un invitato a terra. La festa è finita.',
+    banca: 'Giù.',
     porter: 'La portinaia giù dalla sedia. La cornetta penzola.',
     office: "Giù, all'ufficio NAVI. Gli altri urlano.",
     tanti: 'Giù tutti. Come birilli.',
@@ -4372,6 +4601,7 @@ const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     cop: 'Officer down!',
     stray: 'A yelp in the dark. Poor stray.',
     guest: 'A guest goes down. The party’s over.',
+    banca: 'Down.',
     porter: 'The concierge slumps off her chair. The receiver dangles.',
     office: 'Down, at the NAVI office. The others scream.',
     tanti: 'Everybody down. Like skittles.',

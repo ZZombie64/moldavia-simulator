@@ -124,6 +124,9 @@ export function connect(session: Session): Promise<Net> {
           } else if (shut.includes(msg.door)) shut.splice(shut.indexOf(msg.door), 1);
           break;
         }
+        case 'heist':
+          if (net.world.heist) net.world.heist = msg.heist;
+          break;
         case 'partyCaos':
           net.world.partyCaos = msg.by;
           break;

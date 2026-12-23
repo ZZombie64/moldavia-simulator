@@ -699,7 +699,10 @@ export function canDisarm(role: Role | null, g: Gear, t: TrapKind) {
 
 // ---- armi ----
 
-export type Weapon = 'pistola' | 'fucile' | 'piombini';
+export type Weapon = 'pistola' | 'fucile' | 'piombini' | HeistWeapon;
+/** le 9mm del colpo in banca (heist.ts): fuori dalla missione non esistono */
+export type HeistWeapon = 'pistola9' | 'mitra9';
+export const isHeistWeapon = (w: unknown): w is HeistWeapon => w === 'pistola9' || w === 'mitra9';
 /** alarm: quanto sale la barra dei vicini a ogni colpo (a ALARM_CALL, 60, chiamano) */
 export const WEAPONS: Record<
   Weapon,
@@ -754,5 +757,32 @@ export const WEAPONS: Record<
       spread: 0,
     },
     { name: 'BB pistol' },
+  ),
+  // il colpo in banca: 9mm per tutti, la mitraglietta all'Armato. ammo è tutto quello che si ha addosso
+  pistola9: tl(
+    {
+      name: 'Pistola 9mm',
+      ammo: 75,
+      clip: 15,
+      reload: 1.5,
+      range: 45,
+      alarm: 0,
+      push: 5,
+      spread: 0,
+    },
+    { name: '9mm pistol' },
+  ),
+  mitra9: tl(
+    {
+      name: 'Mitraglietta 9mm',
+      ammo: 180,
+      clip: 30,
+      reload: 2,
+      range: 40,
+      alarm: 0,
+      push: 4,
+      spread: 0.004,
+    },
+    { name: '9mm submachine gun' },
   ),
 };

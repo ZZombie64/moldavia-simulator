@@ -103,15 +103,20 @@ export function createHud() {
     $('g-pistola').classList.toggle('on', kind === 'piombini');
     $('g-rivoltella').classList.toggle('on', kind === 'pistola');
     $('g-fucile').classList.toggle('on', kind === 'fucile');
+    $('g-pistola9').classList.toggle('on', kind === 'pistola9');
+    $('g-mitra9').classList.toggle('on', kind === 'mitra9');
     const shots = $('g-shots');
     shots.className = kind;
-    // i piombini sono tanti: solo il numero
+    // i piombini e le 9mm sono tanti: solo il numero
     shots.innerHTML =
       kind === 'piombini'
         ? `<em>${loaded}</em>`
-        : Array.from({ length: clip }, (_, i) => `<b${i < loaded ? '' : ' class="out"'}></b>`).join(
-            '',
-          ) + (kind === 'fucile' ? `<em>+${spare}</em>` : '');
+        : kind === 'pistola9' || kind === 'mitra9'
+          ? `<em>${loaded}<small> / ${spare}</small></em>`
+          : Array.from(
+              { length: clip },
+              (_, i) => `<b${i < loaded ? '' : ' class="out"'}></b>`,
+            ).join('') + (kind === 'fucile' ? `<em>+${spare}</em>` : '');
   };
   const updateCar = (c: CarHud | null) => {
     const key = JSON.stringify(

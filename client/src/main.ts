@@ -470,9 +470,11 @@ async function main() {
       // esposizione: dentro i palazzi di giorno la luce è più bassa (non ci sono ombre)
       const c = camera.getWorldPosition(camPos);
       const inside = city.inBuilding(c.x, c.z) && c.y < 30;
-      const want = inside ? 0.55 + 0.45 * sky.night : 1;
+      // nella banca sotto la mappa non arriva il cielo: ci sono solo le sue lampade, a qualunque ora
+      const buried = c.y < -20;
+      const want = inside && !buried ? 0.55 + 0.45 * sky.night : 1;
       exposure += (want - exposure) * Math.min(1, dt * 3);
-      sky.set(game.hour, settings.brightness * exposure);
+      sky.set(buried ? 1.5 : game.hour, settings.brightness * exposure);
     } else {
       // menu: la camera gira lenta sopra il cortile di partenza, al tramonto
       const a = t * 0.05;

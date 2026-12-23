@@ -4,12 +4,23 @@ import type { OfficeAction, OfficeState } from './office';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
+import type {
+  BankGate,
+  GuardNet,
+  HeistAct,
+  HeistPhoto,
+  HeistPrep,
+  HeistResult,
+  HeistRole,
+  HeistState,
+} from './heist';
 import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 import type { ElevatorState } from './elevator';
 export * from './bridge';
+export * from './heist';
 export * from './lang';
 export * from './rng';
 export * from './items';
@@ -412,6 +423,8 @@ export interface GangState {
   tally?: TrophyTally;
   /** pagato lo Zio Tolea: la prossima notte (o questa) il ponte di Navi è giù (bridge.ts) */
   bridge?: boolean;
+  /** il colpo alla banca di Navi: i setup fatti (heist.ts) */
+  heist?: HeistPrep;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -429,7 +442,9 @@ export type ShotHit =
   /** la portinaia nella guardiola, per palazzo (numero interno; client/src/game/porters.ts) */
   | { who: 'porter'; bi: number }
   /** nell'ufficio NAVI, di giorno: un impiegato («w3») o una guardia («g1») (shared/src/office.ts) */
-  | { who: 'office'; k: string };
+  | { who: 'office'; k: string }
+  /** nella banca, durante il colpo: una guardia o un milite (shared/src/heist.ts) */
+  | { who: 'banca'; k: string };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
 export interface Outfit {
@@ -477,6 +492,8 @@ export interface NightSummary {
   allOut: boolean;
   /** presi tutti e cauzione non pagabile: progressione azzerata */
   gameOver: boolean;
+  /** era il colpo in banca: com'è andata */
+  heist?: HeistResult;
 }
 
 export interface LobbyState {
@@ -490,6 +507,8 @@ export interface LobbyState {
   /** ms passati dall'inizio del giorno (fase lobby) */
   dayElapsed: number;
   lastNight: NightSummary | null;
+  /** ruoli scelti alla lavagna del colpo, per giocatore */
+  heistRoles?: Record<string, HeistRole>;
 }
 
 /** Dove si trova un oggetto. Assente dalla mappa = ancora al suo posto nell'appartamento. */
@@ -540,6 +559,8 @@ export interface WorldState {
   phones: string[];
   /** appartamenti con l'acquario spaccato (uno per casa al massimo) */
   tanks: string[];
+  /** stanotte non è una notte normale: è il colpo in banca (heist.ts) */
+  heist?: HeistState;
 }
 
 /**
@@ -728,6 +749,8 @@ export type ClientMessage =
   | { t: 'porter'; bi: number }
   /** nell'ufficio NAVI, di giorno: una guardia mi vede, punto l'arma a un impiegato, una guardia mi ha sparato */
   | { t: 'office'; act: OfficeAction }
+  /** il colpo in banca: ruoli, porte, allarme, trapano, oro (heist.ts) */
+  | { t: 'heist'; act: HeistAct }
   /** il Forte ha finito di sfondare la barricata della scala crollata */
   | { t: 'barricade'; bi: number }
   /** tagliato il lucchetto del cancello della villetta */
@@ -828,6 +851,8 @@ export type ClientMessage =
       hits: ShotHit[];
       /** pistola a piombini: gli abitanti che hanno visto sparare (capiscono che è finta) */
       saw?: string[];
+      /** nel colpo: col silenziatore */
+      quiet?: boolean;
     }
   /** un abitante in piedi mi ha intravisto: viene a controllare lì */
   | { t: 'suspect'; apt: string; at: Vec3 }
@@ -867,9 +892,21 @@ export type ServerMessage =
       garage: GarageState;
       /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
       office?: OfficeState;
+      /** le guardie della banca: nel colpo, o di giorno quando c'è qualcuno dentro */
+      bank?: GuardNet[];
       /** orologio del server (ms): la vita del quartiere va a tempo per tutti */
       now: number;
     }
+  /** il colpo in banca: lo stato intero, quando cambia (di giorno: la banca aperta ai clienti) */
+  | { t: 'heist'; heist: HeistState }
+  | { t: 'heistDoor'; d: string; how: string; by: string }
+  /** una guardia della banca ha sparato a target */
+  | { t: 'heistShot'; k: string; target: string; hit: boolean }
+  /** è arrivata un'altra squadra, da quella porta */
+  | { t: 'heistWave'; n: number; gate: BankGate }
+  | { t: 'heistPhoto'; what: HeistPhoto; by: string }
+  /** di giorno: la guardia ti accompagna fuori dalla banca */
+  | { t: 'heistOut'; id: string }
   /** nell'ufficio NAVI una guardia ha sparato a target */
   | { t: 'officeShot'; g: number; target: string; hit: boolean }
   /** di giorno, nell'ufficio: preso dalla milizia o colpito da una guardia. Si risveglia alla base, la banda paga */
@@ -881,7 +918,15 @@ export type ServerMessage =
   /** l'abitante di un appartamento cambia stato (si gira, si sveglia, si riaddormenta) */
   | { t: 'resident'; apt: string; level: ResidentLevel; by: string }
   | { t: 'trap'; apt: string; n: number; trap: TrapKind; by: string }
-  | { t: 'shot'; weapon: Weapon; from: Vec3; to: Vec3; by: string; hits: ShotHit[] }
+  | {
+      t: 'shot';
+      weapon: Weapon;
+      from: Vec3;
+      to: Vec3;
+      by: string;
+      hits: ShotHit[];
+      quiet?: boolean;
+    }
   | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
   | { t: 'phone'; apt: string; by: string }
   | { t: 'opened'; apt: string; secret: SecretKind; by: string }

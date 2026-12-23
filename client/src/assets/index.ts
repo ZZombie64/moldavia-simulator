@@ -37,6 +37,7 @@ import { NAVI } from './catalog/citta/navi';
 import { PORTO } from './catalog/navi/porto';
 import { CONFINI } from './catalog/navi/confini';
 import { ARREDO_NAVI } from './catalog/navi/arredo';
+import { BANCA } from './catalog/navi/banca';
 import { CITTA_NAVI } from './catalog/navi/citta';
 import { UFFICIO } from './catalog/navi/ufficio';
 import { PERSONE } from './catalog/persone/persone';
@@ -78,6 +79,7 @@ export const ASSETS: AssetDef[] = [
   ...PORTO,
   ...CONFINI,
   ...ARREDO_NAVI,
+  ...BANCA,
   ...CITTA_NAVI,
   ...UFFICIO,
   ...PERSONE,

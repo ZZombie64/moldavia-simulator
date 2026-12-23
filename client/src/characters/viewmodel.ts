@@ -42,7 +42,16 @@ export function createViewmodel(
     pistola: assetMesh('pistola', { fine: true }),
     fucile: assetMesh('doppietta', { fine: true }),
     piombini: assetMesh('pistola-piombini', { fine: true }),
+    pistola9: assetMesh('pistola9', { fine: true }),
+    mitra9: assetMesh('mitraglietta9', { fine: true }),
   };
+  // il silenziatore del tornitore: avvitato alla bocca della 9mm
+  const can = assetMesh('silenziatore9', { fine: true });
+  can.group.position.copy(guns.pistola9.anchors['bocca']!);
+  can.group.visible = false;
+  guns.pistola9.group.add(can.group);
+  const slides = [guns.pistola9.tags['carrello'], guns.mitra9.tags['otturatore']];
+  const clips = [guns.pistola9.tags['caricatore'], guns.mitra9.tags['caricatore']];
   for (const g of Object.values(guns)) {
     g.group.visible = false;
     gun.add(g.group);
@@ -109,6 +118,7 @@ export function createViewmodel(
       phase += moving ? 1 : 0.15;
       if (fresh) kick = 1;
       else kick *= weapon === 'fucile' ? 0.62 : 0.42;
+      for (const s of slides) if (s) s.position.z = fresh ? 0.028 : 0;
       drum.rotation.z = THREE.MathUtils.lerp(drum.rotation.z, (turns * Math.PI * 2) / 5, 0.6);
       hammer.rotation.x = fresh ? 0.1 : 0.55;
       trigger.rotation.x = fresh ? -0.35 : 0;
@@ -142,7 +152,18 @@ export function createViewmodel(
       } else if (weapon) {
         // pistola: la destra avanti al centro, il rinculo la tira su e indietro
         right.position.set(0.16, -0.22 + kick * 0.08, -0.48 + kick * 0.11);
-        right.rotation.set(0.15 + kick * 0.72, 0.12 - kick * 0.1, kick * 0.1);
+        const soft = weapon === 'mitra9' ? 0.35 : 1;
+        right.rotation.set(0.15 + kick * 0.72 * soft, 0.12 - kick * 0.1, kick * 0.1);
+        // le 9mm: il caricatore vuoto scende, la sinistra infila quello pieno
+        const p = reload > 0 ? 1 - reload / reloadFor : 1;
+        const out = p >= 1 ? 0 : Math.min(1, p / 0.15, Math.max(0, (0.92 - p) / 0.2));
+        for (const c of clips) if (c) c.position.y = -0.12 * out;
+        if (weapon === 'pistola9' || weapon === 'mitra9') {
+          right.rotation.x += out * 0.35;
+          right.rotation.z += out * 0.25;
+          if (weapon === 'mitra9' && !out) left.position.set(0.05, -0.3 + kick * 0.04, -0.6);
+          else left.position.set(-0.1 + out * 0.14, -0.42 + out * 0.1, -0.5);
+        }
       } else if (carried) {
         right.position.set(0.3, -0.33, -0.52);
         left.position.set(-0.3, -0.33, -0.52);
@@ -202,7 +223,11 @@ export function createViewmodel(
       fresh = true;
       if (weapon === 'pistola') turns++;
     },
-    /** la doppietta si apre e si ricarica in tot secondi */
+    /** il silenziatore sulla 9mm */
+    set silenced(on: boolean) {
+      can.group.visible = on;
+    },
+    /** la doppietta si apre (alle 9mm si cambia caricatore) e si ricarica in tot secondi */
     reload(seconds: number) {
       reload = reloadFor = seconds;
     },

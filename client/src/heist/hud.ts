@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import {
+  HEIST_HP,
+  HEIST_HP_ARMATO,
+  HEIST_ROLE_INFO,
+  L,
+  heistMission,
+  loadsOf,
+  pick,
+  type HeistState,
+  type PlayerState,
+  type Vec3,
+} from '@game/shared';
+
+// Quello che si legge durante il colpo: gli obiettivi (sempre sullo schermo), i segnali di dove andare con la distanza, la
+// barra della vita, il borsone, e come stanno i compagni. Fuori dal colpo non c'è niente.
+
+const $ = (id: string) => document.getElementById(id)!;
+const esc = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function createHeistHud() {
+  const goals = $('heist-goals'),
+    life = $('heist-life'),
+    crew = $('heist-crew'),
+    marks = $('heist-marks');
+  let last = '';
+  let lastLife = '';
+  const pool: HTMLElement[] = [];
+  const p = new THREE.Vector3();
+  const write = (el: HTMLElement, html: string) => {
+    if (el.innerHTML !== html) el.innerHTML = html;
+  };
+
+  function update(o: {
+    h: HeistState;
+    selfId: string;
+    players: PlayerState[];
+    inside: boolean;
+    base: Vec3;
+    camera: THREE.PerspectiveCamera;
+    heightAt(x: number, z: number): number;
+    now: number;
+    /** in un pannello o con la mappa: niente segnali */
+    quiet: boolean;
+  }) {
+    const { h } = o;
+    const m = h.men[o.selfId];
+    const ms = heistMission(h, { inside: o.inside, base: o.base });
+    for (const e of [goals, life, crew, marks]) e.classList.remove('hidden');
+    const html =
+      `<h3 class="${h.loud ? 'loud' : ''}">${pick(ms.title)}</h3><ul>` +
+      ms.goals
+        .map((g) => {
+          const mine = g.best && m?.role === g.best;
+          return `<li class="${g.done ? 'done' : ''}${g.optional ? ' opt' : ''}"><i>${g.done ? '✓' : g.optional ? '◇' : '◆'}</i><span>${esc(pick(g.text))}${
+            g.optional && !g.done ? ` <small>${L('facoltativo', 'optional')}</small>` : ''
+          }${
+            g.best && !g.done
+              ? ` <small class="${mine ? 'me' : ''}">${mine ? L('TOCCA A TE', 'YOUR JOB') : L(`meglio: ${pick(HEIST_ROLE_INFO[g.best].name)}`, `best: ${pick(HEIST_ROLE_INFO[g.best].name)}`)}</small>`
+              : ''
+          }</span></li>`;
+        })
+        .join('') +
+      '</ul>';
+    if (html !== last) {
+      last = html;
+      goals.innerHTML = html;
+    }
+    if (m) {
+      const full = m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+      const k = Math.max(0, m.hp / full);
+      const l =
+        `<p><b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><span>${Math.ceil(m.hp)}</span></p><div class="${k < 0.35 ? 'low' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
+        `<p class="bag">${L('BORSONE', 'BAG')} ${'■'.repeat(m.bag)}${'□'.repeat(Math.max(0, loadsOf(m.role) - m.bag))}${m.samovar ? ` · ${L('SAMOVAR', 'SAMOVAR')}` : ''}</p>` +
+        (m.quiet > 0 ? `<p class="bag">${L('SILENZIATORE', 'SILENCER')} ${m.quiet}</p>` : '');
+      if (l !== lastLife) {
+        lastLife = l;
+        life.innerHTML = l;
+      }
+    }
+    write(
+      crew,
+      o.players
+        .filter((q) => q.id !== o.selfId && h.men[q.id])
+        .map((q) => {
+          const c = h.men[q.id]!;
+          const full = c.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+          const st = q.arrested
+            ? L('FUORI', 'OUT')
+            : c.down
+              ? `${L('A TERRA', 'DOWN')} ${Math.max(0, Math.ceil((c.down - o.now) / 1000))} s`
+              : '';
+          return `<p class="${c.down || q.arrested ? 'down' : ''}"><b>${esc(q.name)}</b> ${pick(HEIST_ROLE_INFO[c.role].name)} ${st}<i style="width:${Math.round(Math.max(0, c.hp / full) * 60)}px"></i></p>`;
+        })
+        .join(''),
+    );
+    // i segnali: dove andare
+    const at: { pos: THREE.Vector3; cls: string; tag: string }[] = [];
+    if (!o.quiet) {
+      const here = o.camera.position;
+      for (const g of ms.goals)
+        if (!g.done)
+          for (const a of g.at ?? []) {
+            const y = Number.isNaN(a[1]) ? o.heightAt(a[0], a[2]) + 2.4 : a[1];
+            const pos = new THREE.Vector3(a[0], y, a[2]);
+            // da dentro si vedono solo quelli di dentro, da fuori solo quelli di fuori
+            if (y < -20 !== here.y < -20) continue;
+            at.push({ pos, cls: g.optional ? 'opt' : '', tag: '' });
+          }
+      for (const q of o.players)
+        if (q.id !== o.selfId && h.men[q.id]?.down && !q.arrested)
+          at.push({
+            pos: new THREE.Vector3(q.pos[0], q.pos[1] + 1, q.pos[2]),
+            cls: 'help',
+            tag: '+',
+          });
+    }
+    while (pool.length < at.length) {
+      const e = document.createElement('div');
+      marks.append(e);
+      pool.push(e);
+    }
+    pool.forEach((e, i) => {
+      const a = at[i];
+      if (!a) return void (e.style.display = 'none');
+      const far = a.pos.distanceTo(o.camera.position);
+      p.copy(a.pos).project(o.camera);
+      const behind = p.z > 1;
+      let x = behind ? -p.x : p.x,
+        y = behind ? -0.5 : p.y;
+      x = Math.max(-0.93, Math.min(0.93, x));
+      y = Math.max(-0.5, Math.min(0.8, y));
+      e.style.display = far < 1.6 ? 'none' : '';
+      e.className = a.cls;
+      e.style.left = `${(x * 0.5 + 0.5) * 100}%`;
+      e.style.top = `${(0.5 - y * 0.5) * 100}%`;
+      const t = `${a.tag || '◆'}<small>${Math.round(far)} m</small>`;
+      if (e.innerHTML !== t) e.innerHTML = t;
+    });
+  }
+  const hide = () => {
+    for (const e of [goals, life, crew, marks]) e.classList.add('hidden');
+  };
+  hide();
+  return {
+    update,
+    dispose() {
+      hide();
+      marks.innerHTML = '';
+      pool.length = 0;
+      last = lastLife = '';
+    },
+  };
+}
