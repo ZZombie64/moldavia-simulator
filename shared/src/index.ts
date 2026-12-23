@@ -1,7 +1,7 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
 import type { OfficeAction, OfficeState } from './office';
-import type { PlaceAct, PlaceId } from './places';
+import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
@@ -33,6 +33,7 @@ export * from './gear';
 export * from './garage';
 export * from './office';
 export * from './places';
+export * from './annexes';
 export * from './market';
 export * from './clothesShop';
 export * from './armsDealer';
@@ -762,7 +763,7 @@ export type ClientMessage =
   /** nell'ufficio NAVI, di giorno: una guardia mi vede, punto l'arma a un impiegato, una guardia mi ha sparato */
   | { t: 'office'; act: OfficeAction }
   /** municipio, chiesa e mercato di Navi, di notte: la porta o la cassaforte scassinata (places.ts) */
-  | { t: 'place'; place: PlaceId; act: PlaceAct }
+  | { t: 'place'; place: string; act: PlaceAct }
   /** il colpo in banca: ruoli, porte, allarme, trapano, oro (heist.ts) */
   | { t: 'heist'; act: HeistAct }
   /** il Forte ha finito di sfondare la barricata della scala crollata */
@@ -947,7 +948,7 @@ export type ServerMessage =
     }
   | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
   | { t: 'phone'; apt: string; by: string }
-  | { t: 'opened'; apt: string; secret: SecretKind; by: string }
+  | { t: 'opened'; apt: string; secret: SecretKind | 'combinazione'; by: string }
   | { t: 'rummaged'; apt: string; n: number; by: string }
   | { t: 'tank'; apt: string; by: string }
   /** un passante va a terra */

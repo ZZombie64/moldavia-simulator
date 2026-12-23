@@ -70,6 +70,10 @@ const thing = (id: string, name: string, cat: AssetDef['cat'], variants?: string
   variants,
   build: (k) => k.model(id),
 });
+const house = (id: string, name: string): AssetDef => ({
+  ...thing(id, name, 'cortile'),
+  slots: HOUSE,
+});
 const cellar = (id: string, name: string) => thing(id, name, 'cortile');
 
 /** gli invitati: uno per variante, vestiti a festa */
@@ -140,6 +144,25 @@ export const VILLETTE = defineAssets([
     slots: HOUSE,
     build: (k) => k.model('casa-portico'),
   },
+  // le quattro che mancavano (blender/villette/nuove.py): fuori diverse, dentro le stanze delle tre qui sopra
+  house('casa-funzionario', 'Casa del funzionario: mattoni rossi, colonne, balcone di cemento'),
+  house('casa-vignaiolo', 'Casa del vignaiolo: calce bianca, tetto di canne, la pergola'),
+  house('casa-meccanico', 'Casa del meccanico: mattoni silicati, tetto di eternit'),
+  house('casa-cantiere', 'Casa da finire: sopra il primo piano grezzo coi ferri'),
+  // attorno alle case nuove (blender/villette/annessi.py). Le rimesse: origine in mezzo alla porta, il dentro verso −x
+  thing('garage-villa', 'Garage del funzionario', 'cortile'),
+  thing('beci', 'Cantina del vignaiolo sotto il dosso di terra (beci)', 'cortile'),
+  thing('officina-villa', 'Officina del meccanico con la fossa', 'cortile'),
+  thing('anta-annesso', 'Porte delle rimesse (garage e officina: origine in alto)', 'cortile', [
+    'garage',
+    'beci',
+    'officina',
+  ]),
+  thing('muro-cinta', 'Muro di cinta coi cocci di vetro, 2 m', 'cortile'),
+  thing('cancello-ferro', 'Cancello di ferro del funzionario', 'cortile', ['chiuso', 'aperto']),
+  thing('ponteggio', 'Ponteggio di tubi con la scala, a due piani', 'cortile'),
+  thing('scala-appoggiata', 'Scala di legno appoggiata a un muro alto 2,4', 'cortile'),
+  thing('gazebo', 'Gazebo di legno col tavolo', 'cortile'),
   // le cantine (cantine.py), da mettere sotto una delle case: stessa origine
   cellar('cantina-terra', 'Cantina di pietra e terra battuta'),
   cellar('cantina-volta', 'Cantina del vino, con la volta di mattoni e le nicchie'),

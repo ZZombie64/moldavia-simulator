@@ -10,7 +10,12 @@ import {
   villaPlan,
   type RoomKind,
   type SecretKind,
+  annexId,
+  annexKind,
+  hasCombo,
+  type AnnexKind,
   type VillaCellar,
+  type VillaType,
 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
@@ -21,7 +26,8 @@ import type { ApartmentInfo, AptPoint, LootSpot } from './apartment';
 import type { Face } from './apartmentPlans';
 import { footprint, type Taken } from './furnish';
 
-// Le villette (docs/design.md, «Le villette»): tre tipi di casa (blender/villette/case.py) aperti, con dentro la famiglia,
+// Le villette (docs/design.md, «Le villette»): sette tipi di casa (blender/villette/case.py, nuove.py) aperti, con dentro la
+// famiglia, fatti dentro in tre modi (villaShape),
 // ognuno sopra una di tre cantine (cantine.py); chi ha cosa lo dice villaKind in shared/items.ts. Per il resto del gioco
 // è un appartamento con l'id «a<palazzo>-0-V»: porta, bottino, cassetti, posti chiusi, trappole, telefono, armadio e
 // milizia funzionano come nei palazzi. In cantina ci si entra strisciando dalla finestrella sul retro, e dalla botola si
@@ -60,6 +66,27 @@ const CEIL = 3.15;
 const UP = 3.3;
 const STAIRS = { x0: -2.9, x1: 0.3, z0: 3.7, z1: 4.7, z: 4.2 };
 const ROOF = 7.6;
+/** il modello di ogni tipo di casa */
+export const HOUSE_MODEL: Record<VillaType, string> = {
+  casetta: 'casetta',
+  soffitta: 'casa-soffitta',
+  portico: 'casa-portico',
+  funzionario: 'casa-funzionario',
+  vignaiolo: 'casa-vignaiolo',
+  meccanico: 'casa-meccanico',
+  cantiere: 'casa-cantiere',
+};
+/** com'è fatta dentro: la scala a due rampe, la scala dritta con le camere di sopra, la cucina grande a un piano solo */
+export const villaShape = (t: VillaType) =>
+  t === 'soffitta' || t === 'funzionario'
+    ? 'soffitta'
+    : t === 'portico' || t === 'vignaiolo'
+      ? 'portico'
+      : 'casetta';
+/** la rimessa delle case nuove (shared/src/annexes.ts): la porta, in fondo al passaggio della macchina a +z */
+const ANNEX = { x: -5.3, z: 6.8 };
+/** il muro di cinta del funzionario: fin dove arriva dietro, e dov'è appoggiata la scala */
+const WALL = { back: -11.4, ladder: -3 };
 /** la scala della casetta (SC in case.py): due rampe attorno a zm, dal piede x1 al pianerottolo oltre xm, e su */
 const TURN = { xm: -2.75, x1: -1.25, z0: -0.64, zm: 0.46, z1: 1.6, mid: 1.95 };
 /** il tramezzo della stanza dietro a +z della casetta, spostato dal vano della scala (per x < −1,15) */
@@ -132,6 +159,20 @@ export interface VillaInfo {
     pipe: THREE.Vector3;
     in: THREE.Vector3;
     window: THREE.Vector3;
+    /** da dove si sale: la grondaia, o la scala del ponteggio nella casa da finire */
+    via: 'grondaia' | 'ponteggio';
+  };
+  /** il muro di cinta del funzionario: fuori la scala appoggiata, dentro le cassette per riscavalcare */
+  wall?: { out: THREE.Vector3; ladder: THREE.Vector3; in: THREE.Vector3; top: THREE.Vector3 };
+  /** il calendario del funzionario in cucina, con la combinazione dietro */
+  calendar?: THREE.Vector3;
+  /** la rimessa (garage, cantina di terra, officina) o il cantiere: `at` porta nel mondo i punti di annexLoot */
+  annex?: {
+    id: string;
+    kind: AnnexKind;
+    turn: number;
+    at(x: number, y: number, z: number): THREE.Vector3;
+    inside(p: { x: number; z: number }): boolean;
   };
   /** sulla scala di legno, che scricchiola (mai nella casa col portico: non ce l'ha) */
   onStairs(p: THREE.Vector3): boolean;
@@ -159,6 +200,13 @@ const LOOKS: Look[] = [
   look([0.86, 0.68, 0.54], [0.48, 0.24, 0.18], [0.34, 0.24, 0.17], [0.64, 0.5, 0.42]),
   look([0.88, 0.78, 0.5], [0.42, 0.26, 0.2], [0.2, 0.42, 0.4], [0.58, 0.6, 0.44]),
 ];
+/** le case nuove hanno i loro colori: mattoni rossi, calce, mattoni silicati, intonaco fresco */
+const LOOK_OF: Partial<Record<VillaType, Look>> = {
+  funzionario: look([0.56, 0.27, 0.19], [0.24, 0.36, 0.3], [0.86, 0.85, 0.8], [0.4, 0.46, 0.36]),
+  vignaiolo: look([0.92, 0.91, 0.86], [0.6, 0.5, 0.3], [0.2, 0.42, 0.62], [0.5, 0.32, 0.4]),
+  meccanico: look([0.78, 0.77, 0.72], [0.5, 0.51, 0.5], [0.3, 0.42, 0.36], [0.4, 0.5, 0.56]),
+  cantiere: look([0.74, 0.68, 0.56], [0.5, 0.5, 0.5], [0.5, 0.36, 0.22], [0.6, 0.56, 0.44]),
+};
 const DIRT: RGB = [0.37, 0.3, 0.22];
 
 /** dove si poggiano i piedi sulla scala della casetta, dal piano di sotto a quello di sopra */
@@ -184,14 +232,17 @@ export function buildVilla(
   // sue due stanze. Vale solo dentro casa e solo dove `rooms` è acceso: muri, botola, cantina e cortile restano
   const plan = villaPlan(id);
   const { type, cellar } = villaKind(id);
-  const attic = type === 'soffitta';
-  const porch = type === 'portico';
+  const shape = villaShape(type);
+  const attic = shape === 'soffitta';
+  const porch = shape === 'portico';
   /** si va di sopra: nella casa con la soffitta abitata, e nella casetta fra le cianfrusaglie */
   const upper = !porch;
   // solo nella casetta le stanze dietro si scambiano: nelle altre la scala o la cucina grande hanno il loro posto
-  const back = plan.back && type === 'casetta';
+  const back = plan.back && shape === 'casetta';
+  // con le camere di sopra non si scambia niente: la scala, i tramezzi e i letti lassù hanno il loro posto
+  const front = plan.front && !attic;
   let rooms = false;
-  const flips = (x: number) => rooms && Math.abs(x) < VILLA.dx && (x > 0.5 ? plan.front : back);
+  const flips = (x: number) => rooms && Math.abs(x) < VILLA.dx && (x > 0.5 ? front : back);
   const rz = (x: number, z: number) => (flips(x) ? -z : z);
   const ryaw = (x: number, yaw: number) => (flips(x) ? -yaw : yaw);
   /** la quota di terra: qui sotto tutto è sopra o sotto di lei, W e i contesti spostati la aggiungono */
@@ -242,9 +293,8 @@ export function buildVilla(
   });
 
   // ---- la casa: la porta di casa la disegna loot.ts (si apre), qui si lascia fuori
-  const colors = LOOKS[b.bi % LOOKS.length]!;
-  const house = { casetta: 'casetta', soffitta: 'casa-soffitta', portico: 'casa-portico' }[type];
-  stampAsset(ctx, house, 0, 0, 0, 0, { rnd, colors, skip: ['porta'] });
+  const colors = LOOK_OF[type] ?? LOOKS[b.bi % LOOKS.length]!;
+  stampAsset(ctx, HOUSE_MODEL[type], 0, 0, 0, 0, { rnd, colors, skip: ['porta'] });
   stampAsset(ctx, `cantina-${cellar}`, 0, 0, 0, 0, { rnd });
 
   const drawers: ApartmentInfo['drawers'] = [];
@@ -277,7 +327,10 @@ export function buildVilla(
   function furnishAttic() {
     drawer('cassettiera', 0.16, 2.75, WW, wood);
     put('armadio', -2.55, F, 1.12, S, { ...wood, stretch: [1, 1, 0.8] });
-    put('dondolo', -3.2, F, 2.15, E);
+    if (type === 'funzionario') {
+      // lo studio: la scrivania sotto la finestra
+      put('scrivania', -3.34, F, 2.12, E, wood);
+    } else put('dondolo', -3.2, F, 2.15, E);
     put('tappeto-corsia', -1.4, F, 2.1, E, { stretch: [0.8, 1, 1.2] });
     spot(-1.6, F + 0.02, 2.4, 'floor', 'corridoio');
     spot(-3.3, F + 0.02, 2.2, 'floor', 'corridoio');
@@ -331,6 +384,19 @@ export function buildVilla(
     spot(2.2, UP + 0.02, 3.2, 'floor', 'studio');
     addLight(ctx, 0.4, UP + 1.9, -2.6, [0.32, 0.38, 0.6], 0.8, 5);
     addLight(ctx, 0.2, UP + 1.9, 2.8, [0.32, 0.38, 0.6], 0.8, 5);
+  }
+
+  /** il primo piano della casa da finire: i blocchi, il cemento, il materasso del figlio sotto il telo */
+  function furnishSite() {
+    put('pila-cantiere', -2.9, UP, -3.4, E, { variant: 'blocchi' });
+    put('pila-cantiere', 2.3, UP, -3.7, E, { variant: 'cemento' });
+    put('materasso', 2.5, UP, 3.7, N);
+    drawer('valigia', 0.9, 4.45, N, {}, UP);
+    put('sgabello', -2.6, UP, 3.2, E);
+    spot(-0.6, UP + 0.02, -1.6, 'floor', 'studio');
+    spot(1.4, UP + 0.02, -0.6, 'floor', 'studio');
+    spot(0.0, UP + 0.02, 3.2, 'floor', 'studio');
+    spot(-1.4, UP + 0.02, 3.9, 'floor', 'studio');
   }
 
   rooms = true;
@@ -428,7 +494,8 @@ export function buildVilla(
     spot(-0.5, F + 0.02, 3.4, 'floor', 'camera');
   }
   rooms = false;
-  if (type === 'casetta') furnishLoft();
+  if (type === 'cantiere') furnishSite();
+  else if (shape === 'casetta') furnishLoft();
 
   // ---- il corridoio (nella casa col portico l'ingresso): cappotti, specchio, la passatoia
   const hall = porch ? 1.0 : 0.65;
@@ -516,15 +583,34 @@ export function buildVilla(
   const g = (x: number, z: number) => ctx.heightAt(x, z);
   put('finestrella-cantina', -VILLA.dx, 0, -2.275, Math.PI, { variant: 'chiusa' });
   put('cuccia', -5.4, g(-5.4, 3.6), 3.6, Math.PI / 2);
-  put('pollaio', -6.0, g(-6, -6), -6.0, 0);
-  put('capanno', -6.2, g(-6.2, 5.96), 5.96, 0);
+  const annex = annexKind(annexId(b.bi));
+  if (type !== 'funzionario') put('pollaio', -6.0, g(-6, -6), -6.0, 0);
+  if (!annex || annex === 'cantiere') put('capanno', -6.2, g(-6.2, 5.96), 5.96, 0);
   // la roba del cortile: il lato a +z resta libero, ci passa la macchina per arrivare al capanno
   const yard = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
     put(id, x, Math.max(g(x, z), 0), z, yaw, o);
-  yard('catasta-legna', -1.6, -5.36, N);
-  yard('latrina', 2.6, -7.05, S, { colors: { legno: colors.legno } });
-  for (const z of [-2.7, 2.7]) yard('aiuola-fiori', porch ? 5.5 : 4.32, z);
-  if (porch) {
+  if (type !== 'cantiere') yard('catasta-legna', -1.6, -5.36, N);
+  if (type !== 'funzionario') yard('latrina', 2.6, -7.05, S, { colors: { legno: colors.legno } });
+  if (type !== 'cantiere')
+    for (const z of [-2.7, 2.7]) yard('aiuola-fiori', type === 'portico' ? 5.5 : 4.32, z);
+  if (type === 'funzionario') {
+    yard('gazebo', 6.0, -5.7, WW);
+  } else if (type === 'vignaiolo') {
+    yard('pergola', 6.0, -6.62, 0, { stretch: [0.72, 1, 0.8] });
+    yard('panchina', 7.35, -3.9, WW, { variant: 'sana' });
+  } else if (type === 'meccanico') {
+    yard('macchina-mattoni', 6.2, -5.4, N);
+    yard('gomme', 4.7, -4.4);
+    yard('gomme', 4.75, -6.6, 1.1);
+    yard('mucchio-rottami', 4.5, 4.6, E);
+  } else if (type === 'cantiere') {
+    // non è simmetrico (sta tutto a −z): `put` lo crederebbe dentro casa
+    const pz = -VILLA.dz - 0.07;
+    stampAsset(ctx, 'ponteggio', -0.7, g(-0.7, pz), pz, 0, { rnd });
+    yard('betoniera', 5.6, -3.4, 0.4);
+    yard('pila-cantiere', 6.9, 5.6, E, { variant: 'tavole' });
+    yard('pila-cantiere', 6.2, -6.9, E, { variant: 'cemento' });
+  } else if (porch) {
     // la pergola accanto al portico e il forno di terra
     yard('pergola', 6.0, -6.62, 0, { stretch: [0.72, 1, 0.8] });
     yard('forno-cortile', 7.1, -3.9, WW);
@@ -534,7 +620,59 @@ export function buildVilla(
     if (!attic) yard('bidone-pioggia', 4.42, -4.72);
   }
   // la serra coi pomodori, di fianco alla casa con la soffitta
-  if (attic) yard('serra', 1.2, 6.7, N);
+  if (type === 'soffitta') yard('serra', 1.2, 6.7, N);
+  // la rimessa in fondo al passaggio: il garage con la berlina nera, la cantina con le botti, l'officina
+  const ay = Math.max(g(ANNEX.x, ANNEX.z), g(ANNEX.x - 5, ANNEX.z), 0);
+  const inAnnex = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}, y = 0.03) =>
+    stampAsset(ctx, id, ANNEX.x + x, ay + y, ANNEX.z + z, yaw, { rnd, ...o });
+  const annexLight = (x: number, c: RGB, i: number, r: number) =>
+    addLight(ctx, ANNEX.x + x, ay + 1.95, ANNEX.z, c, i, r);
+  if (annex === 'garage') {
+    inAnnex('garage-villa', 0, 0, 0, {}, 0);
+    inAnnex('berlina', -2.55, 0.55, 0, {
+      variant: 'parcheggiata',
+      colors: { carrozzeria: [0.05, 0.05, 0.06] },
+    });
+    annexLight(-2.4, [0.9, 0.85, 0.7], 0.6, 5.5);
+  } else if (annex === 'beci') {
+    inAnnex('beci', 0, 0, 0, {}, 0);
+    for (const x of [-1.35, -2.55]) inAnnex('botte', x, -0.87, S);
+    for (const x of [-3.7, -4.4, -5.1]) inAnnex('botte', x, -1.1, S, { variant: 'piccola' });
+    inAnnex('letto-singolo', -5.05, 1.0, WW);
+    inAnnex('sgabello', -3.3, 1.05);
+    annexLight(-3.2, [1.0, 0.62, 0.3], 0.9, 6.5);
+  } else if (annex === 'officina') {
+    inAnnex('officina-villa', 0, 0, 0, {}, 0);
+    inAnnex('banco-garage', -4.52, 0, E);
+    inAnnex('carrello-attrezzi', -1.0, -1.28, S);
+    inAnnex('compressore', -0.95, 1.3, N);
+    inAnnex('gomme', -1.75, 1.25);
+    inAnnex('gomme', -2.45, 1.25, 0.9);
+    annexLight(-2.4, [0.95, 0.9, 0.75], 0.8, 6);
+  }
+  // il muro di cinta del funzionario, al posto dello steccato: tutto intorno, col buco del cancello davanti
+  if (type === 'funzionario') {
+    const wall = (x: number, z: number, yaw: number) =>
+      stampAsset(ctx, 'muro-cinta', x, g(x, z), z, yaw, { rnd });
+    // davanti lascia i pilastri del cancello (z ±2)
+    for (const s of [-1, 1]) for (const z of [3, 5, 7.1]) wall(8, s * z, s > 0 ? 0 : Math.PI);
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+      const x = WALL.back + ((i + 0.5) * (8 - WALL.back)) / n;
+      // il garage sporge di mezzo metro: a +z il muro gli gira dietro
+      for (const s of [-1, 1]) wall(x, s > 0 ? 8.9 : -8.2, N * s);
+    }
+    for (let z = -7.2; z < 8.9; z += 2) wall(WALL.back, z, 0);
+    wall(8, 8.0, 0);
+    // la scala dimenticata fuori, e dentro le cassette per tornare su
+    yard('scala-appoggiata', WALL.back - 0.14, WALL.ladder, WW);
+    for (const [y, dz] of [
+      [0, 0],
+      [0, 0.62],
+      [0.52, 0.3],
+    ] as const)
+      put('cassetta-patate', WALL.back + 0.42, g(-11, -3) + y, WALL.ladder + dz, E);
+  }
   // la terra battuta tutto intorno: copre il prato che sotto la casa scende per far posto alla cantina
   // (world/city/terrain.ts); il collisore regge chi ci cammina
   const out = movedContext(outside, b.x, b.z, turn, Y).ctx;
@@ -554,7 +692,7 @@ export function buildVilla(
   const yardY = (x: number, z: number) => Math.max(g(x, z), 0.01);
   // ---- per gli abitanti, la milizia e le trappole (le stanze secondo la pianta; il cane e la festa sono fuori)
   rooms = true;
-  const front: [number, number][] = [
+  const ahead: [number, number][] = [
     [3.2, 0],
     [1.85, 0],
     [1.85, -1.4],
@@ -567,7 +705,7 @@ export function buildVilla(
     [1.85, 0],
   ];
   const ground: [number, number][] = [
-    ...front,
+    ...ahead,
     ...((porch
       ? [
           [0.0, 0],
@@ -702,8 +840,10 @@ export function buildVilla(
     },
     // davanti al capanno, fuori dal giro del cane (la catena non arriva oltre z 4,9): il motocoltivatore, la damigiana
     yardSpots: [
-      at(-4.45, yardY(-4.45, 6.5), 6.5, Math.PI / 2),
-      at(-4.6, yardY(-4.6, 5.45), 5.45, 0),
+      // davanti al capanno; con la rimessa lungo il muro di casa, se no la porta resta sbarrata
+      ...(annex && annex !== 'cantiere'
+        ? [at(-2.6, yardY(-2.6, 5.6), 5.6, 0), at(-0.6, yardY(-0.6, 5.6), 5.6, 0)]
+        : [at(-4.45, yardY(-4.45, 6.5), 6.5, Math.PI / 2), at(-4.6, yardY(-4.6, 5.45), 5.45, 0)]),
     ],
     partySpot: at(PARTY.gift.x, g(PARTY.gift.x, PARTY.gift.z) + PARTY.top, PARTY.gift.z, 0),
     beds: [
@@ -777,7 +917,7 @@ export function buildVilla(
       const [lx, lz] = villaLocal(b, x, z);
       if (Math.abs(lx) > 3.76 || Math.abs(lz) > 4.76) return -1;
       if (upper && y - Y > UP - 0.6) return !attic ? 8 : lz < -0.3 ? 5 : lx > 1.4 ? 6 : 7;
-      if (type === 'casetta' && inStairs(lx, lz)) return 4;
+      if (shape === 'casetta' && inStairs(lx, lz)) return 4;
       if (porch && lx < 0.5) return lz < 0.96 ? 1 : 3;
       if (Math.abs(lz) < 0.7) return 4;
       // le stanze dove sono davvero: rooms è acceso, flips guarda la pianta
@@ -826,6 +966,46 @@ export function buildVilla(
           pipe: W(-3.75, 1.5, 5.1),
           in: W(-2.7, UP, 2.0),
           window: W(-3.8, UP + 1.5, 2.0),
+          via: 'grondaia',
+        }
+      : type === 'cantiere'
+        ? {
+            // la scala del ponteggio, e dentro dall'apertura del muro grezzo
+            out: W(2.75, g(2.75, -5.7), -5.7),
+            pipe: W(2.0, 1.6, -5.7),
+            in: W(1.0, UP, -4.05),
+            window: W(1.0, UP + 1.3, -5.3),
+            via: 'ponteggio',
+          }
+        : undefined,
+    wall:
+      type === 'funzionario'
+        ? {
+            out: W(WALL.back - 1.0, g(WALL.back - 1, WALL.ladder), WALL.ladder),
+            ladder: W(WALL.back, 1.6, WALL.ladder),
+            in: W(WALL.back + 1.1, g(WALL.back + 1, WALL.ladder), WALL.ladder),
+            top: W(WALL.back, 1.5, WALL.ladder),
+          }
+        : undefined,
+    calendar: hasCombo(id) ? W(0.44, F + 1.5, -2.15) : undefined,
+    annex: annex
+      ? {
+          id: annexId(b.bi),
+          kind: annex,
+          turn,
+          at: (x, y, z) =>
+            annex === 'cantiere'
+              ? W(x, y > 2 ? y : Math.max(g(x, z), 0) + y, z)
+              : W(ANNEX.x + x, ay + y, ANNEX.z + z),
+          inside(p) {
+            const [lx, lz] = villaLocal(b, p.x, p.z);
+            return (
+              annex !== 'cantiere' &&
+              lx < ANNEX.x &&
+              lx > ANNEX.x - 7 &&
+              Math.abs(lz - ANNEX.z) < 1.8
+            );
+          },
         }
       : undefined,
     onStairs,

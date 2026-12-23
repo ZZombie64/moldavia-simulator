@@ -604,14 +604,14 @@ i modelli nella todo di Filippo, `docs/filippo.md`.
 proposta): ogni villetta ha un tipo di casa e un tipo di cantina (`villaKind` in `shared/src/items.ts`), e tutti i tipi
 ci sono sia nel quartiere sia a Navi. La cantina è un modello a parte, da mettere sotto qualunque casa.
 
-| Villetta       | Casa     | Cantina     | Villetta | Casa     | Cantina     |
-| -------------- | -------- | ----------- | -------- | -------- | ----------- |
-| 136            | casetta  | distilleria | Navi V1  | portico  | terra       |
-| 137 (la festa) | portico  | volta       | Navi V2  | casetta  | volta       |
-| 138            | casetta  | terra       | Navi V3  | portico  | distilleria |
-| 139            | portico  | distilleria | Navi V4  | casetta  | distilleria |
-| 140            | soffitta | volta       | Navi V5  | soffitta | volta       |
-| 141            | casetta  | volta       |          |          |             |
+| Villetta       | Casa        | Cantina     | Villetta | Casa        | Cantina     |
+| -------------- | ----------- | ----------- | -------- | ----------- | ----------- |
+| 136            | meccanico   | distilleria | Navi V1  | portico     | terra       |
+| 137 (la festa) | portico     | volta       | Navi V2  | vignaiolo   | volta       |
+| 138            | cantiere    | terra       | Navi V3  | casetta     | distilleria |
+| 139            | vignaiolo   | distilleria | Navi V4  | funzionario | distilleria |
+| 140            | soffitta    | volta       | Navi V5  | soffitta    | volta       |
+| 141            | funzionario | volta       |          |             |             |
 
 - **La casetta** ha la veranda a vetri e, in fondo al corridoio, una **scala a due rampe**: quella vecchia era a 51
   gradi e non la saliva nessuno (il giocatore si ferma a 50). Adesso si va in **soffitta**, fra il telaio, gli scatoloni
@@ -623,6 +623,25 @@ ci sono sia nel quartiere sia a Navi. La cantina è un modello a parte, da mette
 - **La cantina di terra** è quella di prima. **Quella a volta** è lunga il doppio, con le botti, il torchio e le
   bottiglie nelle nicchie: una damigiana in più. **La distilleria** ha due stanze e l'alambicco: un pezzo di rame in più.
   Finestrella e botola restano allo stesso posto in tutte.
+  **Le quattro che mancavano** (23 dicembre, ramo `villette-quattro`, chiesto da Phil; numeri, prezzi e abbinamenti sono una
+  proposta). Fuori sono case nuove, dentro usano le stanze delle altre tre (`villaShape` in `world/apartments/villa.ts`);
+  le regole della roba attorno sono in `shared/src/annexes.ts`. Valgono solo le notti in cui la villetta è aperta.
+
+- **Il funzionario** (dentro come la casa con la soffitta, più la scrivania): mattoni rossi, **muro di cinta** coi cocci di
+  vetro, cancello di ferro, gazebo. Dietro qualcuno ha lasciato una **scala appoggiata al muro**: si scavalca nei due sensi
+  senza toccare il cancello. Il **garage** ha la serratura buona e dentro la berlina nera, caviale, cristalli e batteria. La
+  **cassaforte** c'è sempre: la apre lo Scassinatore come le altre, oppure chiunque in 2,5 s dopo che uno della banda ha
+  guardato **dietro il calendario in cucina**, dove c'è la combinazione.
+- **Il vignaiolo** (dentro come la casa col portico): calce bianca, tetto di canne. La cantina sotto il dosso di terra (il
+  **beci**) ha la porta sua, le botti e le **cassette di vino buono** (150). Lì dentro **dorme il vignaiolo**: ogni tanto si
+  sveglia, e se vede qualcuno fa chiamare la milizia, come le portinaie.
+- **La casa da finire** (sotto come la casetta): il primo piano è grezzo, all'aperto. Ci si sale dal **ponteggio** a mani
+  libere, e dalla scala si scende in casa senza toccare la porta. In cortile il **generatore** (280, a due mani), di sopra
+  rame e trapano.
+- **Il meccanico** (dentro come la casetta): mattoni silicati e l'**officina** con la fossa: **motore di macchina** (340, a
+  due mani), batterie (60), trapano, qualche volta l'incasso.
+- **Non fatto:** il cane sciolto, la luce che si accende alle 5 dal meccanico, l'asse che cede, la berlina da guidare.
+
 - `npm run piante` controlla anche le villette: mobili uno dentro l'altro o nei muri, porte, giri della famiglia,
   bottino sospeso o irraggiungibile.
 

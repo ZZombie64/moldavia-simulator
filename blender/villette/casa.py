@@ -405,7 +405,8 @@ import soffitta  # in fondo: usano i colori e le misure di qui
 import case
 import cantine
 import arredi
-for _m in (case, cantine, arredi):
+import annessi
+for _m in (case, cantine, arredi, annessi):
     ASSETS.update(_m.ASSETS)
 
 

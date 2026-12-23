@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { L } from '@game/shared';
+import { L, villaKind } from '@game/shared';
 import { assetMesh } from '../assets';
 import type { VillaInfo } from '../world/apartments/villa';
 import type { Physics } from '../world/physics';
@@ -43,7 +43,9 @@ export function createVillaGates(d: GateDeps) {
     const at = v.world(AT_X, 0);
     at.y = d.heightAt(at.x, at.z);
     const mesh = (variant: string) => {
-      const m = assetMesh('cancello-villetta', { variant });
+      // il funzionario ha il cancello di ferro coi pilastri del muro (stesse misure, stesso lucchetto)
+      const iron = villaKind(v.apt).type === 'funzionario';
+      const m = assetMesh(iron ? 'cancello-ferro' : 'cancello-villetta', { variant });
       m.group.position.copy(at);
       m.group.rotation.y = v.turn;
       d.scene.add(m.group);

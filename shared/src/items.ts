@@ -1,6 +1,7 @@
 import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
 import { isPlace, placeLoot } from './places';
+import { annexLoot, annexVilla } from './annexes';
 import { BAGS_ITEM, DRILL_ITEM } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
@@ -68,6 +69,11 @@ export type ItemKind =
   | 'calice'
   | 'timbri'
   | 'cassettaSoldi'
+  // attorno alle villette nuove (shared/src/annexes.ts) [valori proposti]
+  | 'batteria'
+  | 'vinoBuono'
+  | 'motoreAuto'
+  | 'generatore'
   // suona in casa finché non la si prende (Phil, 22 dicembre; client/src/audio/houseRadio.ts)
   | 'radioSovietica';
 
@@ -582,6 +588,50 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Server' },
   ),
+  batteria: tl(
+    {
+      name: 'Batteria di macchina',
+      shape: ['XX'],
+      value: 60,
+      size: 0.24,
+      color: [0.16, 0.17, 0.2],
+      weight: 0,
+    },
+    { name: 'Car battery' },
+  ),
+  vinoBuono: tl(
+    {
+      name: 'Cassetta di vino buono',
+      shape: ['XX', 'XX'],
+      value: 150,
+      size: 0.4,
+      color: [0.45, 0.32, 0.18],
+      weight: 0,
+    },
+    { name: 'Crate of good wine' },
+  ),
+  motoreAuto: tl(
+    {
+      name: 'Motore di macchina',
+      shape: ['X'],
+      value: 340,
+      hands: true,
+      color: [0.5, 0.5, 0.49],
+      weight: 0,
+    },
+    { name: 'Car engine' },
+  ),
+  generatore: tl(
+    {
+      name: 'Generatore',
+      shape: ['X'],
+      value: 280,
+      hands: true,
+      color: [0.62, 0.14, 0.1],
+      weight: 0,
+    },
+    { name: 'Generator' },
+  ),
   candeliere: tl(
     {
       name: "Candeliere d'argento",
@@ -780,6 +830,10 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   calice: ['studio'],
   timbri: ['studio'],
   cassettaSoldi: ['studio'],
+  batteria: ['officina'],
+  vinoBuono: ['officina'],
+  motoreAuto: ['officina'],
+  generatore: ['officina'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -1049,24 +1103,27 @@ export const isVilla = (apt: string) => apt.endsWith('-V');
 /**
  * I tipi di casa (docs/design.md, «Sei villette diverse»): la casetta con la veranda e la soffitta delle cianfrusaglie, la
  * casa con la soffitta abitata e l'abbaino, la casa di paese col portico. Sotto, una di tre cantine: di terra, a volta
- * con le botti, la distilleria a due stanze
+ * con le botti, la distilleria a due stanze.
+ * Le quattro del 23 dicembre: il funzionario (dentro è la casa con la soffitta), il vignaiolo (dentro è quella col
+ * portico), il meccanico e il cantiere (dentro la casetta; il cantiere di sopra è il primo piano grezzo)
  */
-export type VillaType = 'casetta' | 'soffitta' | 'portico';
+export type VillaType =
+  'casetta' | 'soffitta' | 'portico' | 'funzionario' | 'vignaiolo' | 'meccanico' | 'cantiere';
 export type VillaCellar = 'terra' | 'volta' | 'distilleria';
 /** quale casa e quale cantina ha ogni villetta: tutti i tipi ci sono sia nel quartiere sia a Navi [proposta] */
 const VILLA_KINDS: Record<string, { type: VillaType; cellar: VillaCellar }> = {
   // il quartiere (VILLA_BUILDINGS)
-  [villaId(136)]: { type: 'casetta', cellar: 'distilleria' },
+  [villaId(136)]: { type: 'meccanico', cellar: 'distilleria' },
   [villaId(137)]: { type: 'portico', cellar: 'volta' },
-  [villaId(138)]: { type: 'casetta', cellar: 'terra' },
-  [villaId(139)]: { type: 'portico', cellar: 'distilleria' },
+  [villaId(138)]: { type: 'cantiere', cellar: 'terra' },
+  [villaId(139)]: { type: 'vignaiolo', cellar: 'distilleria' },
   [villaId(140)]: { type: 'soffitta', cellar: 'volta' },
-  [villaId(141)]: { type: 'casetta', cellar: 'volta' },
+  [villaId(141)]: { type: 'funzionario', cellar: 'volta' },
   // Navi, V1–V5 (NAVI_VILLAS)
   [villaId(950)]: { type: 'portico', cellar: 'terra' },
-  [villaId(951)]: { type: 'casetta', cellar: 'volta' },
-  [villaId(952)]: { type: 'portico', cellar: 'distilleria' },
-  [villaId(953)]: { type: 'casetta', cellar: 'distilleria' },
+  [villaId(951)]: { type: 'vignaiolo', cellar: 'volta' },
+  [villaId(952)]: { type: 'casetta', cellar: 'distilleria' },
+  [villaId(953)]: { type: 'funzionario', cellar: 'distilleria' },
   [villaId(954)]: { type: 'soffitta', cellar: 'volta' },
 };
 export const villaKind = (apt: string) =>
@@ -1312,6 +1369,9 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
   }
   // i posti chiusi, e cosa c'è dentro
   const secrets = SECRET_KINDS.filter((k) => rnd() < SECRET_CHANCE[k][rich ? 1 : 0]);
+  // il funzionario la cassaforte ce l'ha sempre (la combinazione è dietro il calendario, annexes.ts)
+  if (villaKind(aptId).type === 'funzionario' && !secrets.includes('cassaforte'))
+    secrets.unshift('cassaforte');
   for (const secret of secrets) {
     const pool = SECRET_LOOT[secret];
     const n = secret === 'tubi' || rich ? 2 : 1;
@@ -1450,6 +1510,10 @@ export function itemOf(citySeed: number, itemId: string) {
   if (apt === OFFICE_APT && n !== undefined && /^\d{1,3}$/.test(n)) {
     const it = officeLoot(citySeed)[Number(n)];
     return it ? { id: it.id, kind: it.kind, spot: 0 } : null;
+  }
+  if (apt && annexVilla(apt)) {
+    const it = annexLoot(citySeed, apt)[Number(n)];
+    return it ? { id: it.id, kind: it.kind, spot: 0, yard: it.yard } : null;
   }
   if (isPlace(apt!) && n !== undefined && /^\d{1,2}$/.test(n)) {
     const it = placeLoot(citySeed, apt)[Number(n)];
