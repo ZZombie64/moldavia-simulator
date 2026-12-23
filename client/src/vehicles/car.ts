@@ -24,6 +24,7 @@ import {
   DIAL,
   GANG_SEATS,
   GETAWAY_REAR,
+  GETAWAY_SKY,
   SEDAN,
   SEDAN_PARTS,
   STEERING,
@@ -35,7 +36,7 @@ import { createTapeFile } from '../audio/tapeFile';
 import { clayMaterial, type RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
-import { makeSeatedPuppet } from '../characters/puppet';
+import { fitSeated, makeSeatedPuppet } from '../characters/puppet';
 import { pad } from '../ui/gamepad';
 
 // La macchina della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto.
@@ -1044,20 +1045,18 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         const id = seats[i];
         const p = id && (id !== selfId || showSelf) ? players.find((x) => x.id === id) : undefined;
         const role = p ? p.role : undefined;
-        const look = p ? `${p.role}:${JSON.stringify(p.outfit ?? null)}:${!!p.smoke}` : undefined;
+        const look = p
+          ? `${p.role}:${JSON.stringify(p.outfit ?? null)}:${!!p.smoke}:${shell.getaway}`
+          : undefined;
         if (seatRoles[i] === look) continue;
         if (seatPuppets[i]) root.remove(seatPuppets[i]!);
         seatPuppets[i] = null;
         seatRoles[i] = look;
         if (!p) continue;
-        // seduto sul cuscino (il sedere del pupazzo è a mezzo metro), piccolo da stare sotto il tetto
+        // seduto sul cuscino, piccolo da stare sotto il cielo (quello dell'auto della fuga è più basso)
         const { group: pup, tags, mouth } = makeSeatedPuppet(role ?? null, p.outfit);
-        // (con un cappello alto ancora di più: la testa non buca il cielo, a 7 cm dal tetto)
-        const tall = new THREE.Box3().setFromObject(pup).max.y - 0.5;
-        const fit = Math.min(0.65, (SEDAN.roof - 0.08 - BODY_Y - SEATS[i]!.y) / tall);
-        pup.scale.setScalar(fit);
-        pup.position.set(SEATS[i]!.x, SEATS[i]!.y - 0.5 * fit, SEATS[i]!.z);
-        pup.rotation.y = -Math.PI / 2;
+        const sky = shell.getaway ? GETAWAY_SKY : SEDAN.roof - 0.05;
+        fitSeated(pup, SEATS[i]!, sky - BODY_Y - SEATS[i]!.y, 0.65);
         if (p.smoke) {
           const cig = assetMesh('sigaretta', { fine: true }).group;
           cig.position.copy(mouth);

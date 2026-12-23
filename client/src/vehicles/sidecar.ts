@@ -6,12 +6,13 @@ import {
   AXLE,
   DIAL,
   GETAWAY_REAR,
+  GETAWAY_SKY,
   SEDAN_PARTS,
   STEERING,
   WHEEL_R,
 } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
-import { makeSeatedPuppet } from '../characters/puppet';
+import { fitSeated, makeSeatedPuppet } from '../characters/puppet';
 import type { Physics } from '../world/physics';
 import { pad } from '../ui/gamepad';
 
@@ -57,7 +58,26 @@ interface Spec {
   /** mezzo passo, per la pendenza; quanto di lato si scende */
   axle: number;
   out: number;
+  /** quant'è alto il cielo dentro (all'aperto non c'è) */
+  sky?: number;
+  /** la visuale da fuori: quanto indietro, a che altezza guarda, di quanto sta più su, dove punta */
+  view: { dist: number; look: number; up: number; aim: number };
   model(): ReturnType<typeof assetMesh>;
+}
+/** monta un volante sul piantone; gira col pezzo «sterzo» */
+function mountWheel(
+  m: ReturnType<typeof assetMesh>,
+  id: string,
+  at: [number, number, number],
+  tilt: number,
+) {
+  const holder = new THREE.Group();
+  holder.position.set(...at);
+  holder.rotation.z = tilt;
+  const ring = assetMesh(id).group;
+  holder.add(ring);
+  m.group.add(holder);
+  m.tags.sterzo = ring;
 }
 const SPEC: Record<RideKind, Spec> = {
   sidecar: {
@@ -70,6 +90,7 @@ const SPEC: Record<RideKind, Spec> = {
     sides: [0, 0.85],
     axle: 0.75,
     out: 1,
+    view: { dist: 3.7, look: 1.1, up: 1, aim: 0.8 },
     model: () => assetMesh('moto-sidecar'),
   },
   van: {
@@ -82,7 +103,19 @@ const SPEC: Record<RideKind, Spec> = {
     sides: [-0.8, 0, 0.8],
     axle: 1.45,
     out: 1.7,
-    model: () => assetMesh('van-armi'),
+    sky: 1.92,
+    view: { dist: 6.6, look: 1.9, up: 1.5, aim: 1.35 },
+    model() {
+      const m = assetMesh('van-armi');
+      m.group.add(assetMesh('van-armi-interni').group);
+      const dash = assetMesh('van-armi-quadro');
+      dash.group.position.set(1.36, 1.2, -0.47);
+      dash.group.rotation.z = -0.55;
+      m.group.add(dash.group);
+      Object.assign(m.tags, dash.tags);
+      mountWheel(m, 'van-armi-volante', [1.12, 1.2, -0.47], -0.9);
+      return m;
+    },
   },
   auto: {
     phys: {
@@ -103,6 +136,8 @@ const SPEC: Record<RideKind, Spec> = {
     sides: [-0.7, 0, 0.7],
     axle: 1.2,
     out: 1.5,
+    sky: GETAWAY_SKY,
+    view: { dist: 5.2, look: 1.55, up: 1.35, aim: 1.25 },
     model() {
       const m = assetMesh('auto-fuga');
       if (m.tags.fari) m.tags.fari.visible = false;
@@ -118,10 +153,7 @@ const SPEC: Record<RideKind, Spec> = {
           if (z < 0) w.rotation.y = Math.PI;
           m.group.add(w);
         }
-      const ring = assetMesh('auto-fuga-volante').group;
-      ring.position.set(STEERING.x, STEERING.y, -0.37);
-      ring.rotation.z = STEERING.tilt;
-      m.group.add(ring);
+      mountWheel(m, 'auto-fuga-volante', [STEERING.x, STEERING.y, -0.37], STEERING.tilt);
       return m;
     },
   },
@@ -279,9 +311,7 @@ export function createSidecar(
     riderPuppet = null;
     if (!p) return;
     const { group } = makeSeatedPuppet(p.role ?? null, p.outfit);
-    group.scale.setScalar(0.9);
-    group.position.set(seatAt.x, seatAt.y - 0.5 * 0.9, seatAt.z);
-    group.rotation.y = -Math.PI / 2;
+    fitSeated(group, seatAt, (spec.sky ?? 9) - seatAt.y, 0.9);
     pitchG.add(group);
     riderPuppet = group;
   };
@@ -293,6 +323,7 @@ export function createSidecar(
       m.tags[tag]?.rotation.set(DIAL.from + Math.min(1, part) * DIAL.span, 0, 0);
     needle(SEDAN_PARTS.speedo, (Math.abs(speed) * 3.6) / DIAL.kmh);
     needle(SEDAN_PARTS.tach, rider ? 0.13 + (Math.abs(speed) / spec.phys.top) * 0.6 : 0);
+    if (m.tags.sterzo) m.tags.sterzo.rotation.x = -steer * 2.5;
     root.rotation.y = yaw;
     pitchG.rotation.z = pitch;
     body.setNextKinematicTranslation({ x: pos.x, y: pos.y, z: pos.z });
@@ -320,6 +351,8 @@ export function createSidecar(
     get yaw() {
       return yaw;
     },
+    /** com'è la visuale da fuori di questo mezzo */
+    view: spec.view,
     get speed() {
       return speed;
     },
@@ -336,8 +369,7 @@ export function createSidecar(
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
     board(o: THREE.Object3D) {
-      o.position.set(seatAt.x, seatAt.y - 0.45, seatAt.z);
-      o.rotation.y = -Math.PI / 2;
+      fitSeated(o, seatAt, (spec.sky ?? 9) - seatAt.y, 0.9);
       pitchG.add(o);
     },
     attach(id: string, s: (msg: ClientMessage) => void) {
