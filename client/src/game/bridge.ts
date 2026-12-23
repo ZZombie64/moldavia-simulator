@@ -66,12 +66,14 @@ export function createBridge(d: BridgeDeps) {
   let lift = -1;
   const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
-  const pose = (next: number) => {
+  /** solo Navi: nel colpo il guardiano alza la campata sua, così salendoci sopra si salta */
+  const pose = (next: number, naviOnly = false) => {
     if (next === lift) return;
     lift = next;
     // parte e arriva piano
-    const angle = ANGLE * lift * lift * (3 - 2 * lift);
+    const full = ANGLE * lift * lift * (3 - 2 * lift);
     for (const s of spans) {
+      const angle = naviOnly && s.hinge.x < BRIDGE.x1 ? 0 : full;
       s.deck.rotation.z = angle;
       q.setFromAxisAngle(Z, angle).premultiply(s.turn);
       for (const c of s.solids) {
@@ -82,16 +84,26 @@ export function createBridge(d: BridgeDeps) {
     }
   };
   pose(bridgeLift(d.night, d.paid, d.hour));
+  /** la garitta del guardiano, sulla testa di Navi */
+  const hut = (() => {
+    const at = assetMesh('ponte-levatoio', { variant: 'fermo', stretch: [1, 1, WIDE] }).anchors[
+      'garitta'
+    ]!.clone();
+    return at.applyAxisAngle(Y, Math.PI).add(new THREE.Vector3(BRIDGE.x1, 1.3, BRIDGE.z));
+  })();
 
   return {
+    hut,
     /** quanto è alzato: 0 giù, 1 su */
     get lift() {
       return lift;
     },
-    update(paid: boolean, hour: number, feet: THREE.Vector3) {
-      pose(bridgeLift(d.night, paid, hour));
+    /** forced: nel colpo in banca comanda la missione, non l'orologio */
+    update(paid: boolean, hour: number, feet: THREE.Vector3, forced?: number) {
+      pose(forced ?? bridgeLift(d.night, paid, hour), forced !== undefined);
       // la corrente ferma solo chi parte dal quartiere: chi torna da Navi passa
-      current.setEnabled(lift > 0.5 && feet.x < CURRENT_X - 0.5);
+      // nel colpo niente corrente: si torna saltando, e non deve chiudersi addosso all'auto
+      current.setEnabled(forced === undefined && lift > 0.5 && feet.x < CURRENT_X - 0.5);
     },
     /** nell'acqua alta, col ponte su: si nuota, e la roba va a fondo */
     swimming: (feet: THREE.Vector3) =>

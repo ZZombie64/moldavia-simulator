@@ -45,6 +45,8 @@ import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
 import { pollPad } from './ui/gamepad';
 import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
+import { renderHeistBoard } from './ui/heistBoard';
+import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
 import {
   bindSettings,
@@ -131,6 +133,8 @@ async function main() {
   // gli achievement della banda: la bacheca nel garage e il cartellino quando ne arriva uno
   const trophyBoard = new TrophyBoard(scene);
   const trophyCards = createTrophyCards();
+  // la lavagna del colpo in banca: una foto per ogni setup fatto
+  const heistBoard = createHeistBoard(scene);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -198,14 +202,21 @@ async function main() {
   const isPanel = () =>
     currentScreen() === 'lobby' ||
     currentScreen() === 'shop-screen' ||
-    currentScreen() === 'trophy-screen';
-  function openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen') {
+    currentScreen() === 'trophy-screen' ||
+    currentScreen() === 'heist-screen';
+  function openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen' | 'heist-screen') {
     if (net) renderLobby(net.lobby, net.selfId, session.room, actions());
     if (net) renderTrophyBoard(net.lobby.gang);
+    if (net) showHeistBoard(net.lobby);
     showScreen(id);
     game?.setEnabled(false);
     document.exitPointerLock?.();
   }
+  const showHeistBoard = (lobby: LobbyState) =>
+    renderHeistBoard(lobby, net!.selfId, comingSeed(lobby), {
+      role: (role) => net!.send({ t: 'heist', act: { a: 'role', role } }),
+      start: () => net!.send({ t: 'heist', act: { a: 'start' } }),
+    });
   function closePanel() {
     showScreen('none');
     game?.setEnabled(true);
@@ -400,6 +411,8 @@ async function main() {
       renderLobby(lobby, n.selfId, session.room, actions());
       trophyBoard.sync(lobby.gang);
       renderTrophyBoard(lobby.gang);
+      heistBoard.sync(lobby.gang);
+      showHeistBoard(lobby);
       renderTips(lobby);
     };
     seenSummary = n.lobby.lastNight?.at ?? 0;
@@ -421,7 +434,10 @@ async function main() {
       if (msg.t === 'lobby') {
         setLobbyError('');
         onLobby(msg.lobby);
-      } else if (msg.t === 'error' && isPanel()) setLobbyError(pick(msg.message));
+      } else if (msg.t === 'error' && isPanel()) {
+        setLobbyError(pick(msg.message));
+        document.getElementById('heist-error')!.textContent = pick(msg.message);
+      }
     });
     n.onClose(() => {
       leaveGame();
@@ -470,9 +486,11 @@ async function main() {
       // esposizione: dentro i palazzi di giorno la luce è più bassa (non ci sono ombre)
       const c = camera.getWorldPosition(camPos);
       const inside = city.inBuilding(c.x, c.z) && c.y < 30;
-      const want = inside ? 0.55 + 0.45 * sky.night : 1;
+      // nella banca sotto la mappa non arriva il cielo: ci sono solo le sue lampade, a qualunque ora
+      const buried = c.y < -20;
+      const want = inside && !buried ? 0.55 + 0.45 * sky.night : 1;
       exposure += (want - exposure) * Math.min(1, dt * 3);
-      sky.set(game.hour, settings.brightness * exposure);
+      sky.set(buried ? 1.5 : game.hour, settings.brightness * exposure);
     } else {
       // menu: la camera gira lenta sopra il cortile di partenza, al tramonto
       const a = t * 0.05;
@@ -515,6 +533,7 @@ async function main() {
       (game?.players ?? [])
         .filter((p) => p.id !== net?.selfId && p.pos[1] > -50)
         .map((p) => new THREE.Vector3(...p.pos)),
+      game?.heistRides(),
     );
     if (net && car.seatOf(net.selfId) === 0)
       for (const w of life.standing()) {

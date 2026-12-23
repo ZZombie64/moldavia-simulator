@@ -63,7 +63,13 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     e.weapon = w;
     const gun = w
       ? assetMesh(
-          w === 'fucile' ? 'doppietta' : w === 'piombini' ? 'pistola-piombini' : 'pistola',
+          {
+            fucile: 'doppietta',
+            piombini: 'pistola-piombini',
+            pistola: 'pistola',
+            pistola9: 'pistola9',
+            mitra9: 'mitraglietta9',
+          }[w],
           { fine: true },
         )
       : null;
@@ -83,7 +89,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
   /** braccia tese in avanti: una per la pistola, tutt'e due (che si incontrano) per la doppietta */
   const aim = (e: Puppet) => {
     if (!e.weapon || !e.weaponObj) return;
-    const both = e.weapon === 'fucile';
+    const both = e.weapon === 'fucile' || e.weapon === 'mitra9';
     for (const b of e.elbows) b?.rotation.set(0, 0, 0);
     e.arms.d?.rotation.set(1.42, both ? 0.45 : 0.05, 0, 'YXZ');
     if (both) e.arms.s?.rotation.set(1.36, -0.6, 0, 'YXZ');

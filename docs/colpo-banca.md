@@ -1,0 +1,364 @@
+# Il colpo alla banca di Navi
+
+Costruito il 23 dicembre 2026 dal progetto pensato con Phil. **[deciso]** l'ha detto Phil, **[proposta]** è da
+confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: dove il gioco è diverso vale questa sezione.
+
+## Com'è venuto
+
+- **Setup:** van (circa due notti su cinque, gira e si ferma a consegnare), auto della fuga (un posto su cinque, ha
+  l'antifurto), trapano (un cantiere su tre), sopralluogo (cinque foto di giorno), silenziatori (un termosifone al
+  tornitore, pronti un'altra notte) e **sacchi per cadaveri** [deciso]. Van e auto si consegnano davanti al garage.
+- **Sacchi per cadaveri** [deciso: preparazione, al massimo due a testa durante il colpo]: lo scatolone sta ogni notte sul
+  retro della farmacia [proposta]. Nel colpo si tiene E su una guardia stesa: finisce nel sacco e le altre non la notano
+  più [proposta]. Facoltativi; dopo un colpo riuscito vanno ripresi.
+- **L'oro nell'auto conta solo se l'auto torna** davanti al garage. Se l'auto finisce nel lago, il bottino si ritrova sulla
+  riva del quartiere e si porta a mano.
+- **Il ponte** si alza solo dalla campata di Navi, che così fa da rampa. Si salta fin verso i 17 secondi dall'ordine; dopo
+  si riabbassa dalla garitta, e non si rialza più.
+- **Fallito:** si perdono armi e auto. **Riuscito:** resta solo il trapano, e la banca cambia.
+- **Oro:** 12 carichi da 900 lei e il samovar da 6000. Si portano 3 carichi a testa, il Forte 5.
+- **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.
+
+Non fatti, rispetto al progetto: posti di blocco, auto di riserva se quella rubata si distrugge, clienti e direttore di
+giorno, cassette di sicurezza da aprire, suggerimenti per radio, obiettivi sulla pianta (M), telo sulla lavagna, danni
+dell'auto rubata che restano nel colpo, passamontagna.
+
+## In breve
+
+- **Come i colpi di GTA 5** [deciso]: prima i setup, poi il colpo. I setup si fanno nelle notti normali.
+- **Il colpo è una missione** [deciso]: si sceglie prima che cominci la notte, quando si ha tutto. Il tempo è fermo, gli
+  appartamenti sono chiusi, il gioco dice dove andare. È più lineare e guidato di una notte normale.
+- **Comincia silenzioso, può diventare rumoroso** [deciso]. Rumoroso è più difficile: è la punizione per aver sbagliato.
+- **Fallisce solo se tutti sono morti o arrestati** [deciso]. Se ne esce anche uno solo, è riuscito con quello che porta.
+- **Mai alla cieca** [deciso]: la lavagna spiega come ottenere ogni cosa, e nel colpo gli obiettivi sono sempre a schermo.
+- **Mai bloccati** [deciso]: ogni ostacolo si supera anche senza il ruolo giusto, solo peggio.
+
+## La lavagna del colpo
+
+- È una **seconda lavagna** nel garage, separata da quella delle notti [deciso].
+- Una bacheca di sughero con la foto della banca, la pianta, biglietti e filo rosso [proposta]. A ogni setup finito
+  compaiono la foto e il timbro «FATTO».
+- Se stanotte gira il van, un biglietto dice in che zona l'hanno visto [proposta].
+- Da qui si scelgono i **ruoli** e si fa partire il colpo, solo con tutta la banda pronta.
+- Prima di sbloccarsi è coperta da un telo. Si sblocca dal grado «Pezzi da novanta», lo stesso del ponte, con una
+  telefonata di Prigozhin [proposta].
+
+### Le schede dei setup [deciso che ci siano; com'è fatta: proposta]
+
+Guardando un setup sulla lavagna si apre la sua scheda, con: **a cosa serve**, **dove si trova**, **come si prende** passo
+per passo, **un consiglio** e **a che punto siete**. Quello che si può fare stanotte è evidenziato.
+
+| Setup            | Dove                                                           | Come                                                       | Consiglio                                                      |
+| ---------------- | -------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| **Van armi**     | «Stanotte gira in zona…», o «Stanotte non c'è, riprova domani» | Fermarlo, far scendere l'autista, guidarlo al nascondiglio | Mettetevi di traverso: se sparate, l'autista chiama la milizia |
+| **Auto di fuga** | La zona dov'è parcheggiata stanotte                            | Forzarla, accenderla, portarla al nascondiglio             | Le botte che prende adesso le ha anche nel colpo               |
+| **Trapano**      | Il cantiere giusto, segnato sulla mappa                        | Entrare, trovarlo, caricarlo in macchina                   | Pesa: portate l'auto vicino                                    |
+| **Sopralluogo**  | La banca di Navi, di giorno                                    | Entrare da clienti e fotografare le cose della lista       | Non state fermi davanti alle guardie                           |
+| **Silenziatori** | Il tornitore, fuori dalla fabbrica di Navi                     | Portargli i pezzi, tornare la notte dopo                   | Facoltativi, ma senza ogni sparo fa scattare l'allarme         |
+
+- Dalla scheda si **segue** un setup: durante la notte il segnale appare sulla mappa e il passo da fare in un angolo dello
+  schermo. Si può smettere di seguirlo quando si vuole.
+
+## I setup
+
+| Setup            | Serve per forza?         | Come si fa                                                                                                |
+| ---------------- | ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| **Van armi**     | sì                       | Gira per strada a caso, **non tutte le notti** [deciso]. Si ferma, si prende e si porta al nascondiglio   |
+| **Auto di fuga** | sì                       | Un'auto veloce da rubare [deciso] e portare al garage                                                     |
+| **Trapano**      | sì                       | Da rubare [deciso] in un cantiere, ogni volta in un posto diverso                                         |
+| **Sopralluogo**  | no, ma si cerca di più   | Di giorno, da clienti: si fotografano caveau, telecamere, guardie, quadro dell'allarme e uscita sul retro |
+| **Silenziatori** | no, ma lo stealth è duro | Si portano i pezzi a un tornitore e si ritirano la notte dopo [setup deciso, come si fa: proposta]        |
+
+- I setup si fanno in qualsiasi ordine e restano fatti da una notte all'altra. L'auto della banda non si usa nel colpo.
+- **Il van** [proposta]: passa circa una notte su tre. Se si spara o si sperona, l'autista scappa e chiama la milizia; se
+  si ferma piano (di traverso, al semaforo, con l'arma puntata) scende e basta. Se sfugge, ripassa un'altra notte.
+- **Il tornitore** sta fuori dal cancello della fabbrica di Navi, perché dentro la fabbrica non si entra ancora
+  [proposta].
+
+### L'auto di fuga
+
+- **Simile a una Citroën BX** [deciso]: berlina a due volumi degli anni 80, tutta spigoli, muso basso e a cuneo, fari
+  rettangolari, vetri grandi, montante dietro largo, ruote dietro mezze coperte, fascioni di plastica scura.
+- **Niente marchio né nome vero** [proposta]: il gioco è pubblico, come per la berlina della banda.
+- **Le sospensioni ad aria** [proposta]: da ferma sta bassa, all'accensione si alza piano. In strada è morbidissima, tiene
+  bene a forte velocità e assorbe il salto del ponte.
+
+## La banca
+
+- **Fuori resta uguale** [deciso]: è l'edificio che c'è già (`banca-navi`).
+- **Dentro è un interno separato sotto la mappa** [deciso]. Si passa dalle porte con uno stacco breve. Le finestre sono
+  smerigliate, perché da lì la città non si vede [proposta].
+- **Non è sempre uguale** [deciso]. Cambia dopo un colpo riuscito e resta ferma finché non lo si fa [proposta]:
+  - tre piante, con il caveau in cantina, dietro gli uffici o in fondo al corridoio;
+  - da 2 a 5 guardie, con posti e giri diversi;
+  - posto delle telecamere, del quadro dell'allarme e del biglietto col codice;
+  - quali porte sono blindate e chi ha la chiave;
+  - uscita sul retro libera, chiusa o sorvegliata.
+- Quello che si è **fotografato** è segnato nel punto esatto. Quello che non si è fotografato ha comunque un obiettivo e
+  la zona dove cercarlo: si perde tempo, ma si sa sempre cosa fare [proposta].
+
+Stanze: atrio con gli sportelli, uffici, direzione, stanza delle guardie coi monitor, corridoio di servizio, cassette di
+sicurezza, anticamera e caveau, retro.
+
+### Il caveau
+
+- **Lingotti d'oro** [deciso]: pesano. Chi è più carico va più piano, quindi si sceglie fra un altro giro e scappare.
+- **Il samovar d'oro** [deciso]: uno solo, in una teca al centro. Vale più di tutto il resto, ma si porta a due mani e
+  senza sparare [proposta]. Dopo il colpo si vende o si mette in mostra nel garage [proposta].
+
+## La missione, passo per passo
+
+1. **Garage:** ruoli scelti, si caricano armi, trapano e silenziatori nell'auto rubata.
+2. **Viaggio:** si va a Navi. Per questa volta il ponte è giù, senza pagare.
+3. **Entrata:** dal retro o dal davanti.
+4. **Dentro:** telecamere, guardie, allarme, chiave o codice.
+5. **Caveau:** si apre col codice, o col trapano.
+6. **Bottino:** lingotti e samovar fino all'auto.
+7. **Fuga:** tutta in auto [deciso], da Navi al garage passando il ponte.
+8. **Conto:** cosa si è portato via, chi ce l'ha fatta, il ritaglio di giornale sulla lavagna.
+
+### Gli obiettivi a schermo [deciso che ci siano; come: proposta]
+
+- **In alto a sinistra**, sempre visibile: l'obiettivo di adesso, grande, e sotto i passi che mancano con la spunta.
+- **Un segnale nel mondo**, con la distanza, sul punto dove andare. Se due cose si possono fare insieme, sono due segnali.
+- **Il piano B è scritto:** «Apri il caveau: trova il codice in direzione, **oppure** usa il trapano». Se cade chi ha il
+  ruolo giusto, l'obiettivo si riscrive da solo con l'altra strada.
+- **Chi fa cosa:** accanto al passo c'è il ruolo che lo fa meglio, e il nome di chi lo sta già facendo.
+- **Se cambia qualcosa si vede:** scatta l'allarme, scritta grande «VI HANNO SCOPERTI» e obiettivi nuovi.
+- **Da vicino** compare il tasto e quanto ci vuole: «E: trapana (90 s)».
+- **Se state fermi troppo** sullo stesso passo arriva un suggerimento per radio.
+- **Tasto per rileggere:** la pianta (M) mostra tutti gli obiettivi, e quelli facoltativi segnati come tali.
+
+Esempio:
+
+> **ENTRATE NEL CAVEAU**
+> ☑ Spegnete le telecamere (Hacker)
+> ☐ Trovate il codice in direzione, oppure usate il trapano
+> ☐ Prendete l'oro
+> ☐ _Facoltativo:_ il samovar d'oro
+
+### Silenzioso e rumoroso
+
+|             | Silenzioso                              | Rumoroso                                           |
+| ----------- | --------------------------------------- | -------------------------------------------------- |
+| **Guardie** | fanno il giro, si evitano o si stendono | sparano, ne arrivano altre                         |
+| **Caveau**  | codice e chiave, veloce                 | la serratura si blocca: solo trapano, da difendere |
+| **Milizia** | non sa niente                           | arriva a ondate sempre più dure                    |
+| **Fuga**    | si esce tranquilli, vi scoprono dopo    | posti di blocco, inseguimento e ponte che si alza  |
+
+- **Fa scattare l'allarme:** guardia che chiama, telecamera, sparo sentito, corpo trovato, filo sbagliato.
+- **Si può rimediare** [proposta]: chi vi vede ci mette 2–3 secondi a chiamare. Se lo si ferma, resta tutto silenzioso.
+
+### La fuga [deciso: tutta in auto; il resto: proposta]
+
+- **Silenziosi:** il ponte è giù e la milizia non sa niente. Si torna guidando normale, senza dare nell'occhio.
+- **Rumorosi:** volanti dietro e posti di blocco per Navi. Il guardiano del ponte riceve l'ordine di alzarlo, e il ponte
+  comincia a salire mentre arrivate: **si salta con l'auto**.
+- **Se non si salta,** nessuno resta bloccato: uno scende e lo riabbassa dai comandi della garitta, mentre gli altri lo
+  coprono. Chi cade nel lago torna a riva dal lato di Navi, e lì trova un'altra auto, peggiore.
+- **Dall'altra parte** si seminano le ultime volanti e si entra in garage. Con la milizia addosso la saracinesca non si apre.
+
+### Vita e armi
+
+- **La barra della vita c'è solo nel colpo, e solo lì sono tutti armati** [deciso]. Le notti normali non cambiano.
+- **Tutte le armi sono 9mm** [deciso]: pistola per tutti, mitraglietta per l'Armato. Un solo tipo di munizioni, che si
+  raccoglie anche dalle guardie [proposta]. I nomi sono inventati.
+- **Silenziatore** [proposta]: solo sulle pistole, si sente lo sparo solo nella stessa stanza, dura circa 8 colpi.
+  Quello «fatto in casa» di Prigozhin è un'altra cosa e cambia nome.
+- **Vita** [proposta]: 100. Al riparo risale fino a metà; una medicazione la riempie. A zero si va a terra, e un compagno
+  ha 30 secondi per rialzarti. Da soli ci si rialza una volta.
+- **Chi muore** guarda dai compagni [proposta].
+
+## I ruoli del colpo
+
+Si scelgono prima di partire [deciso], uno per persona, solo per questa missione. Entrano tutti, anche l'Autista [deciso].
+
+| Ruolo            | Cosa fa meglio                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| **Autista**      | se guida lui, l'auto va più forte e tiene meglio [deciso]                                               |
+| **Hacker**       | telecamere, allarme, porte elettriche, codice del caveau: taglia fili e apre centraline, è il 1996      |
+| **Scassinatore** | serrature, cassette di sicurezza, trapano [proposta: Phil non l'ha nominato]                            |
+| **Armato**       | la mitraglietta, più colpi, più vita, ricarica veloce: serve quando va male [deciso il ruolo]           |
+| **Forte**        | sfonda cancelli e porte, blocca i passaggi coi mobili, porta più lingotti e il samovar senza rallentare |
+
+### Il piano B, per non restare bloccati [deciso che ci sia; come: proposta]
+
+| Ostacolo     | Col ruolo                    | Senza ruolo                                                |
+| ------------ | ---------------------------- | ---------------------------------------------------------- |
+| Telecamere   | l'Hacker le spegne           | si evitano o si spara alla telecamera (rumore)             |
+| Allarme      | l'Hacker lo stacca           | si tagliano i fili: lento, e se si sbaglia suona           |
+| Codice       | l'Hacker lo ricava           | si trova il biglietto in direzione, o si trapana           |
+| Trapano      | lo Scassinatore, veloce      | il doppio del tempo, si inceppa spesso                     |
+| Serrature    | lo Scassinatore, in silenzio | la chiave, o uno sparo alla serratura (rumore)             |
+| Cancelli     | il Forte da solo             | due persone insieme, o uno col piede di porco, molto lento |
+| Samovar      | il Forte cammina normale     | gli altri vanno piano                                      |
+| Auto di fuga | l'Autista                    | guida chiunque                                             |
+
+- Ogni ostacolo ha almeno una soluzione che può fare **chiunque, da solo**.
+- Chi cade lascia a terra trapano, chiavi e bottino. Se finiscono dove non si arriva, ricompaiono lì vicino.
+- Se l'auto si distrugge se ne trova un'altra, peggiore, lungo la strada.
+
+## Se va male, e dopo
+
+- **Fallito** [proposta]: si perdono armi e auto. Trapano, silenziatori e sopralluogo restano, e la banca è la stessa.
+- **Riuscito** [proposta]: armi, auto e silenziatori spariscono. La banca chiude per qualche giorno e riapre cambiata.
+
+## Lista degli asset
+
+**C'è:** si usa com'è. **Da adattare:** esiste, ma va cambiato. **Nuovo:** da fare in Blender, senza finestra, nello
+stile plastilina di `docs/assets.md`. Priorità: **1** serve per giocare, **2** serve per finirlo bene, **3** abbellimento.
+
+### Banca: struttura
+
+| Asset                                                              | Stato                 | Pr. |
+| ------------------------------------------------------------------ | --------------------- | --- |
+| Esterno della banca                                                | C'è (`banca-navi`)    | –   |
+| Muri, pavimenti di marmo, colonne, soffitti per le tre piante      | Nuovo                 | 1   |
+| Porta del caveau: tonda, d'acciaio, volante e perni che si muovono | Nuovo                 | 1   |
+| Interno del caveau: scaffali d'acciaio e grata                     | Nuovo                 | 1   |
+| Porta blindata, chiusa e sfondata                                  | Nuovo                 | 1   |
+| Cancello a sbarre interno, chiuso e sfondato                       | Nuovo                 | 1   |
+| Porta normale degli uffici                                         | C'è (`porta-interna`) | –   |
+| Parete di cassette di sicurezza, con cassette che si aprono        | Nuovo                 | 2   |
+| Finestra smerigliata con inferriata                                | Nuovo                 | 2   |
+
+### Banca: arredo e oggetti da usare
+
+| Asset                                                    | Stato                                                                         | Pr. |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- | --- |
+| Bancone degli sportelli col vetro                        | Nuovo                                                                         | 1   |
+| Telecamera che gira, intera, spenta e rotta              | Nuovo                                                                         | 1   |
+| Quadro dell'allarme coi fili da tagliare                 | Nuovo                                                                         | 1   |
+| Sirena dell'allarme col lampeggiante                     | Nuovo                                                                         | 1   |
+| Tastierino del codice                                    | Nuovo                                                                         | 1   |
+| Mazzo di chiavi e biglietto col codice                   | Nuovo                                                                         | 1   |
+| Parete di monitor delle guardie                          | Da adattare (`pc-anni90`)                                                     | 2   |
+| Scrivanie, sedie, schedari, telefoni                     | C'è (`scrivania-ufficio`, `sedia-ufficio`, `schedario`, `telefono-scrivania`) | –   |
+| Cassaforte della direzione                               | C'è (`cassaforte`)                                                            | –   |
+| Paletti col cordone, banco dei moduli                    | Nuovo                                                                         | 3   |
+| Insegna interna, tabellone dei cambi, orologio da parete | Nuovo                                                                         | 3   |
+| Luci                                                     | C'è (`neon`, `plafoniera`)                                                    | –   |
+
+### Bottino
+
+| Asset                                             | Stato                                      | Pr. |
+| ------------------------------------------------- | ------------------------------------------ | --- |
+| Lingotto d'oro, singolo                           | Nuovo                                      | 1   |
+| Pila di lingotti sul bancale, che cala            | Nuovo                                      | 1   |
+| Samovar d'oro                                     | Da adattare (`bottino-samovar`), più ricco | 1   |
+| Teca di vetro, intera e rotta                     | Nuovo                                      | 1   |
+| Borsone per i lingotti, vuoto e pieno             | Nuovo                                      | 1   |
+| Mobiletto da esposizione per il samovar in garage | Nuovo                                      | 3   |
+
+### Armi e attrezzi
+
+| Asset                                                | Stato                                                  | Pr. |
+| ---------------------------------------------------- | ------------------------------------------------------ | --- |
+| Pistola 9mm, in mano e a terra                       | Nuovo                                                  | 1   |
+| Mitraglietta 9mm, in mano e a terra                  | Nuovo                                                  | 1   |
+| Silenziatore per la pistola                          | Nuovo                                                  | 1   |
+| Caricatori delle due armi e scatola di munizioni 9mm | Nuovo                                                  | 1   |
+| Trapano da caveau col treppiede e la punta che gira  | Nuovo                                                  | 1   |
+| Tronchesi e tester dell'Hacker                       | Nuovo                                                  | 2   |
+| Medicazione                                          | Nuovo                                                  | 2   |
+| Macchina fotografica del sopralluogo                 | Da adattare (`bottino-macchinaFoto`)                   | 2   |
+| Lampo, bossoli, fori, sangue                         | C'è (`lampo-sparo`, `bossolo`, `foro-colpo`, `sangue`) | –   |
+
+### Veicoli
+
+| Asset                                                                | Stato                                                          | Pr. |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- | --- |
+| Van delle armi, guidabile, portelloni che si aprono e interno        | Nuovo                                                          | 1   |
+| Casse e rastrelliera dentro il van                                   | Da adattare (`cassa-munizioni`, `rastrelliera-fucili`)         | 2   |
+| Auto di fuga simile a una Citroën BX, guidabile, con interno e danni | Nuovo                                                          | 1   |
+| Volanti e posti di blocco                                            | C'è (`fuoristrada-milizia`, `transenna-milizia`, `new-jersey`) | –   |
+
+### Persone
+
+| Asset                                                           | Stato                          | Pr. |
+| --------------------------------------------------------------- | ------------------------------ | --- |
+| Guardia della banca, modello tutto suo [deciso], con 3 varianti | Nuovo                          | 1   |
+| Milite delle ultime ondate, con giubbotto ed elmetto            | Da adattare (`milite`)         | 2   |
+| Autista del van                                                 | Nuovo                          | 1   |
+| Direttore della banca                                           | Nuovo                          | 2   |
+| Impiegati e clienti, di giorno                                  | Da adattare (`impiegato-navi`) | 2   |
+| Tornitore                                                       | Nuovo                          | 2   |
+| Passamontagna e guanti per la banda                             | Nuovo                          | 2   |
+
+**La guardia della banca** [modello nuovo: deciso; aspetto: proposta]: divisa blu scuro con la cravatta, berretto rigido,
+cinturone con fondina, radio e mazzo di chiavi, stemma della banca sulla manica. Tre varianti, per riconoscerle da
+lontano: il **vecchio** con la pancia e i baffi (lento, ma ha le chiavi), il **giovane** magro (veloce, si accorge prima),
+il **capo** con la giacca e i gradi (dà l'allarme per primo). Lo stesso modello vale quando cammina, spara, è a terra o in
+ragdoll, come per gli altri personaggi.
+
+### Garage e luoghi dei setup
+
+| Asset                                                 | Stato                                        | Pr. |
+| ----------------------------------------------------- | -------------------------------------------- | --- |
+| Lavagna del colpo: sughero, cornice, lampada          | Nuovo                                        | 1   |
+| Telo che la copre                                     | Nuovo                                        | 3   |
+| Foto, biglietti, timbro «FATTO», ritaglio di giornale | Nuovo (disegni)                              | 1   |
+| Nascondiglio per van e auto                           | Da adattare (`box-lamiera`, `garage-aperto`) | 1   |
+| Cantiere del trapano                                  | C'è (`baracca-cantiere`, `betoniera`)        | –   |
+| Tornio e banco del tornitore                          | Nuovo                                        | 2   |
+
+### Animazioni
+
+Mirare e ricaricare le due armi; andare a terra, strisciare e rialzare un compagno; mettere il trapano; tagliare i fili;
+forzare un cancello; portare il samovar; guardie che cercano, chiamano e si riparano; mani alzate (c'è già).
+
+### Suoni e musica
+
+| Suono                                                         | Pr. |
+| ------------------------------------------------------------- | --- |
+| Pistola 9mm con e senza silenziatore, mitraglietta, ricariche | 1   |
+| Trapano: gira, si sforza, si inceppa                          | 1   |
+| Porta del caveau: volante, perni, apertura                    | 1   |
+| Allarme della banca                                           | 1   |
+| Telecamera che gira, tastierino, scintille, fili tagliati     | 2   |
+| Cancello sfondato, vetro della teca, lingotti che battono     | 2   |
+| Motori di van e auto di fuga, sospensioni che si alzano       | 1   |
+| Radio delle guardie e della milizia                           | 2   |
+| Musica del colpo, versione silenziosa [deciso]                | 1   |
+| Musica del colpo, versione rumorosa, tipo rave [deciso]       | 1   |
+| Finale del colpo riuscito e del colpo fallito                 | 3   |
+
+**La musica del colpo** [due versioni, silenziosa e rumorosa tipo rave: deciso; come: proposta]: è **lo stesso pezzo**
+in due versioni, con la stessa melodia, così il passaggio si sente come un'esplosione e non come un cambio di canzone.
+
+- **Silenziosa:** basso che pulsa piano, piatti leggeri, qualche nota di fisarmonica lontana. Lascia sentire i passi.
+- **Rumorosa:** rave anni 90 dell'est, cassa dritta sui 150 battiti, synth acido, pianoforte rave, la stessa melodia di
+  fisarmonica campionata e tagliata.
+- **Il passaggio:** scatta l'allarme, la musica si ferma un attimo, si sente solo la sirena, poi parte la cassa.
+- La versione rumorosa continua nella fuga in auto. Se si seminano tutti torna quella silenziosa.
+- Pezzo **originale**, fatto da noi: il gioco è pubblico. Ha il suo volume nelle impostazioni.
+
+### Schermo
+
+Barra della vita e munizioni; riquadro degli obiettivi con le spunte e segnali nel mondo; schede dei setup sulla lavagna;
+riquadro del setup seguito; barra del trapano e del rialzare; pianta della banca coi
+punti fotografati; scelta dei ruoli; schermata finale. Tutto in italiano e inglese.
+
+## Da sistemare nel codice
+
+- Una fase nuova oltre a giorno e notte, tenuta dal server: obiettivi, morti, bottino.
+- Il recupero di chi cade sotto la mappa non deve prendere chi è nella banca.
+- Chi entra a missione cominciata, e chi si scollega con in mano qualcosa che serve.
+- Oggi si guida solo la macchina della banda e il motorino: van e auto di fuga sono lavoro nuovo.
+- Il ponte che si alza mentre ci si passa sopra: rampa vera per il salto, e comandi della garitta da usare.
+- Salvare setup fatti e disposizione della banca.
+
+## Ordine di lavoro [proposta]
+
+1. Interno della banca (una pianta), porte, caveau, ingresso e uscita.
+2. Missione: fase, obiettivi a schermo, ruoli, vita, armi, fallimento.
+3. Guardie, telecamere, allarme, silenzioso e rumoroso, piani B.
+4. Fuga: auto, posti di blocco, ponte da saltare, milizia.
+5. Lavagna del colpo e setup, uno alla volta.
+6. Le altre due piante, suoni, musica, rifiniture.
+
+## Aperto
+
+- Cosa si perde se fallisce.
+- Quanto valgono lingotti e samovar.
+- Scassinatore come quinto ruolo, o un altro?

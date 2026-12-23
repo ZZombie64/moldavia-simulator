@@ -26,6 +26,7 @@ export type ScreenId =
   | 'lobby'
   | 'shop-screen'
   | 'trophy-screen'
+  | 'heist-screen'
   | 'settings'
   | 'controls'
   | 'pause'
@@ -267,6 +268,7 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
           'Not even a sock. The fence laughs at you.',
         );
   const rows = sum.stashed
+    .filter((s) => ITEMS[s.kind].value)
     .map(
       (s) =>
         `<tr><td>${esc(ITEMS[s.kind].name)}</td><td>${esc(s.by)}</td><td>${ITEMS[s.kind].value} lei</td></tr>`,
@@ -282,7 +284,7 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
     ? `<p class="lost">${L('Arrestati', 'Arrested')}: ${sum.arrested.map(esc).join(', ')}${sum.gameOver ? '' : ` · ${L('cauzione pagata', 'bail paid')}: ${sum.bail} lei${sum.bail < sum.arrested.length * BAIL ? L(' (tutta la cassa, non c’era altro)', ' (all the cash, there was nothing else)') : ''}`}</p>`
     : '';
   const dead = sum.dead.length
-    ? `<p class="lost">${L('Morti', 'Dead')}: ${sum.dead.map(esc).join(', ')}${sum.gameOver ? '' : ` · ${L('funerale', 'funeral')}: ${sum.funerals} lei`}</p>`
+    ? `<p class="lost">${L('Morti', 'Dead')}: ${sum.dead.map(esc).join(', ')}${sum.gameOver || sum.heist ? '' : ` · ${L('funerale', 'funeral')}: ${sum.funerals} lei`}</p>`
     : '';
   const up = sum.promoted
     ? `<p class="total">${L('ORA SIETE', 'NOW YOU ARE')}: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>`
@@ -298,7 +300,28 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         '<p class="total lost">NOBODY PAYS THE BAIL.<br>THE GANG BREAKS UP: BACK TO SQUARE ONE.</p><p class="lost">Everyone loses everything: money, rank, gang upgrades, tools, weapons, bags and clothes.</p>',
       )
     : `<p class="total${net < 0 ? ' minus' : ''}">${net >= 0 ? '+' : ''}${net} ${L('LEI ALLA BANDA', 'LEI FOR THE GANG')}</p>`;
-  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${jail}${dead}${tow}${total}${up}`;
+  const h = sum.heist;
+  if (h) {
+    $('sum-title').textContent = h.won
+      ? L('COLPO RIUSCITO', 'HEIST PULLED OFF')
+      : L('COLPO FALLITO', 'HEIST FAILED');
+    $('sum-sub').textContent = h.won
+      ? h.loud
+        ? L(
+            'Vi ha sentiti tutta Navi. Ma l’oro è a casa.',
+            'All of Navi heard you. But the gold is home.',
+          )
+        : L('Dentro e fuori, e nessuno si è svegliato.', 'In and out, and nobody woke up.')
+      : L(
+          'Armi e auto della fuga sono perse: per riprovarci bisogna rubarle di nuovo. Il trapano, le foto, i silenziatori e i sacchi restano.',
+          'The weapons and the getaway car are gone: steal them again to have another go. The drill, the photos, the silencers and the body bags stay.',
+        );
+  }
+  const heist = h?.won
+    ? `<p style="text-align:center">${L('Carichi d’oro', 'Loads of gold')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage') : ''}</p>`
+    : '';
+  $('sum-body').innerHTML =
+    `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}${total}${up}`;
   $('btn-sum-ok').onclick = onOk;
 }
 

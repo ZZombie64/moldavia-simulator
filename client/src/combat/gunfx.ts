@@ -92,7 +92,10 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
 
   /** bossolo: salta fuori, rimbalza tintinnando e resta per terra */
   const eject = (weapon: Weapon, at: THREE.Vector3, dir: THREE.Vector3) => {
-    const g = assetMesh('bossolo', { variant: weapon, fine: true }).group;
+    const g = assetMesh('bossolo', {
+      variant: weapon === 'fucile' ? 'fucile' : 'pistola',
+      fine: true,
+    }).group;
     g.scale.setScalar(1.5);
     g.position.copy(at);
     const side = dir.clone().cross(UP).normalize();
@@ -132,7 +135,11 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
     const { point, normal, fixed } = hit;
     const shotgun = weapon === 'fucile';
     if (fixed) {
-      const hole = assetMesh('foro-colpo', { variant: weapon, fine: true, rnd: Math.random }).group;
+      const hole = assetMesh('foro-colpo', {
+        variant: weapon === 'fucile' ? 'fucile' : 'pistola',
+        fine: true,
+        rnd: Math.random,
+      }).group;
       hole.position.copy(point).addScaledVector(normal, 0.006);
       hole.quaternion
         .setFromUnitVectors(X, normal)
@@ -269,8 +276,10 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       eye: THREE.Vector3,
       to: THREE.Vector3,
       muzzle: () => THREE.Vector3 | null,
-      _window: THREE.Vector3 | null, // la finestra dei bossoli: la rivoltella non ne butta fuori
+      window: THREE.Vector3 | null,
       exclude?: Parameters<Physics['ray']>[3],
+      /** col silenziatore: niente lampo, solo uno sbuffo */
+      quiet = false,
     ) {
       const shotgun = weapon === 'fucile';
       const dir = to.clone().sub(eye).normalize();
@@ -279,28 +288,30 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       if (weapon === 'piombini')
         return impact(weapon, eye, dir, WEAPONS.piombini.range, false, exclude);
 
-      // lampo, e la luce che riempie la stanza
-      const flash = assetMesh('lampo-sparo', {
-        variant: shotgun ? 'vampa' : 'lampo',
-        rnd: Math.random,
-      }).group;
-      flash.position.copy(at);
-      flash.quaternion
-        .setFromUnitVectors(Z, dir)
-        .multiply(new THREE.Quaternion().setFromAxisAngle(Z, rand(0, 6)));
-      flash.scale.setScalar(shotgun ? 1.15 : 0.85);
-      add(flash, { life: shotgun ? 0.1 : 0.07, grow: 3 });
-      const col = new THREE.Vector3(1, 0.72, 0.36).multiplyScalar(shotgun ? 4.2 : 2.4);
-      glows.push({
-        l: {
-          pos: at.clone().addScaledVector(dir, 0.25),
-          col: col.clone(),
-          range: shotgun ? 15 : 10,
-        },
-        col,
-        t: 0,
-        life: shotgun ? 0.2 : 0.13,
-      });
+      if (!quiet) {
+        // lampo, e la luce che riempie la stanza
+        const flash = assetMesh('lampo-sparo', {
+          variant: shotgun ? 'vampa' : 'lampo',
+          rnd: Math.random,
+        }).group;
+        flash.position.copy(at);
+        flash.quaternion
+          .setFromUnitVectors(Z, dir)
+          .multiply(new THREE.Quaternion().setFromAxisAngle(Z, rand(0, 6)));
+        flash.scale.setScalar(shotgun ? 1.15 : 0.85);
+        add(flash, { life: shotgun ? 0.1 : 0.07, grow: 3 });
+        const col = new THREE.Vector3(1, 0.72, 0.36).multiplyScalar(shotgun ? 4.2 : 2.4);
+        glows.push({
+          l: {
+            pos: at.clone().addScaledVector(dir, 0.25),
+            col: col.clone(),
+            range: shotgun ? 15 : 10,
+          },
+          col,
+          t: 0,
+          life: shotgun ? 0.2 : 0.13,
+        });
+      }
 
       // fumo: una nuvola davanti alla bocca, poi un filo che continua a uscire
       for (let i = 0; i < (shotgun ? 7 : 3); i++)
@@ -348,8 +359,9 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
           grow: 0,
           size: 1,
         });
-        impact(weapon, eye, dir, WEAPONS.pistola.range, true, exclude);
-        // la rivoltella tiene i bossoli nel tamburo: non salta fuori niente
+        impact(weapon, eye, dir, WEAPONS[weapon].range, true, exclude);
+        // le 9mm buttano fuori il bossolo; la rivoltella li tiene nel tamburo
+        if (weapon !== 'pistola' && window) eject(weapon, window, dir);
       }
     },
     /** la doppietta si apre: cadono i due bossoli */

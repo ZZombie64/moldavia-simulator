@@ -96,6 +96,8 @@ export function handleConnection(ws: GameSocket) {
         return room.partyCaos(self.id, msg.at);
       case 'porter':
         return room.porter(self.id, msg.bi);
+      case 'heist':
+        return room.heistAct(self.id, msg.act);
       case 'office':
         return room.officeAct(self.id, msg.act);
       case 'barricade':
@@ -121,7 +123,15 @@ export function handleConnection(ws: GameSocket) {
       case 'outfit':
         return room.outfit(self.id, msg.outfit);
       case 'shot':
-        return room.shot(self.id, msg.weapon, msg.from, msg.to, msg.hits, msg.saw);
+        return room.shot(
+          self.id,
+          msg.weapon,
+          msg.from,
+          msg.to,
+          msg.hits,
+          msg.saw,
+          msg.quiet === true,
+        );
       case 'spot':
         return room.spot(self.id, msg.apt, msg.at);
       case 'suspect':
@@ -185,7 +195,7 @@ export function handleConnection(ws: GameSocket) {
       case 'moped':
         return room.driveMoped(self.id, msg);
       case 'sidecarRide':
-        return room.rideSidecar(self.id, msg.on === true);
+        return room.rideSidecar(self.id, msg.on === true, msg.which);
       case 'sidecar':
         return room.driveSidecar(self.id, msg);
       case 'carCtl':

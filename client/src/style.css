@@ -894,6 +894,10 @@ body.bags #crosshair {
   border-color: #8ce99a;
   color: #8ce99a;
 }
+#sum-sub {
+  max-width: 640px;
+  text-align: center;
+}
 #sum-body {
   min-width: 560px;
   max-height: 50vh;
@@ -1633,4 +1637,229 @@ body.bags #crosshair {
 /* mentre c'è la barra, i comandi della macchina salgono sopra di lei */
 .arresting #prompt.low {
   bottom: 120px;
+}
+
+/* il colpo in banca: obiettivi in alto a sinistra, la vita in basso a sinistra, i segnali di dove andare */
+:is(#heist-goals, #heist-life, #heist-crew, #heist-marks).hidden {
+  display: none;
+}
+#heist-goals {
+  left: 34px;
+  top: 104px;
+  max-width: min(360px, 29vw);
+  font-size: 17px;
+  line-height: 1.25;
+}
+#heist-goals h3 {
+  margin: 0 0 8px;
+  font-size: 21px;
+  color: #ffe066;
+}
+@keyframes heist-loud {
+  to {
+    color: #ffc2b8;
+  }
+}
+#heist-goals h3.loud {
+  color: #ff5a4a;
+  animation: heist-loud 0.8s steps(2, jump-none) infinite;
+}
+#heist-goals ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#heist-goals li {
+  display: flex;
+  gap: 9px;
+  margin: 5px 0;
+}
+#heist-goals li > i {
+  font-style: normal;
+  color: #ffe066;
+}
+#heist-goals li.opt > i {
+  color: #a9d6ff;
+}
+#heist-goals li.done {
+  opacity: 0.5;
+}
+#heist-goals small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+#heist-goals small.me {
+  opacity: 1;
+  color: #8dff9a;
+}
+#heist-life {
+  left: 34px;
+  bottom: 150px;
+  width: 230px;
+  font-size: 17px;
+}
+#heist-life p {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+}
+#heist-life p.bag {
+  margin-top: 6px;
+  font-size: 15px;
+  justify-content: flex-start;
+  white-space: pre;
+}
+#heist-life div {
+  height: 12px;
+  margin-top: 4px;
+  background: rgb(0 0 0 / 0.55);
+  box-shadow: 2px 2px 0 #000;
+}
+#heist-life div i {
+  display: block;
+  height: 100%;
+  background: #8dff9a;
+  transition: width 0.2s;
+}
+#heist-life div.low i {
+  background: #ff5a4a;
+}
+#heist-crew {
+  right: 34px;
+  top: 190px;
+  font-size: 15px;
+  text-align: right;
+}
+#heist-crew p {
+  margin: 0 0 7px;
+}
+#heist-crew p.down {
+  color: #ff7a6b;
+}
+#heist-crew p i {
+  display: block;
+  height: 5px;
+  margin-left: auto;
+  background: #8dff9a;
+}
+#heist-marks > div {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffe066;
+  font-size: 24px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+#heist-marks > div.opt {
+  color: #a9d6ff;
+  font-size: 17px;
+}
+#heist-marks > div.help {
+  color: #ff5a4a;
+  font-size: 34px;
+}
+#heist-marks small {
+  font-size: 13px;
+}
+#g-shots small {
+  opacity: 0.6;
+}
+
+/* la lavagna del colpo in banca (ui/heistBoard.ts) */
+#heist-screen #heist-setups {
+  grid-template-columns: repeat(6, 147px);
+}
+#heist-screen {
+  justify-content: safe center;
+  overflow-y: auto;
+}
+#heist-setups,
+#heist-roles {
+  display: grid;
+  grid-template-columns: repeat(5, 178px);
+  gap: 10px;
+}
+#heist-setups button,
+#heist-roles button {
+  font-size: 14px;
+  padding: 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  letter-spacing: 1px;
+}
+#heist-roles button {
+  min-height: 104px;
+}
+#heist-setups small,
+#heist-roles small {
+  font-size: 12px;
+  font-weight: normal;
+  letter-spacing: 0;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+#heist-setups .can {
+  color: #ffd43b;
+  opacity: 1;
+}
+#heist-setups .done {
+  border-color: #8dff9a;
+}
+#heist-setups .mine,
+#heist-roles .mine {
+  background: #f4f4f4;
+  color: #0a1440;
+  text-shadow: none;
+}
+#heist-setups .mine .can {
+  color: #9a5b00;
+}
+#heist-roles .who {
+  color: #ffd43b;
+}
+#heist-card {
+  width: min(930px, 92vw);
+  box-sizing: border-box;
+  padding: 12px 18px 14px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+#heist-card h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #ffe066;
+}
+#heist-card p {
+  margin: 5px 0;
+}
+#heist-card b {
+  color: #a9d6ff;
+  margin-right: 6px;
+}
+#heist-card .now {
+  color: #ffd43b;
+}
+#heist-card button {
+  margin-top: 6px;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+#heist-card button.on {
+  background: #f4f4f4;
+  color: #0a1440;
+  text-shadow: none;
+}
+@media (max-width: 960px) {
+  #heist-screen #heist-setups,
+  #heist-roles {
+    grid-template-columns: repeat(3, 170px);
+  }
 }

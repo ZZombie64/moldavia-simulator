@@ -36,6 +36,9 @@ export const POINTS = {
   /** la bacheca dei trofei (client/src/garage/trophyBoard.ts): parete est, fra i cavi e il bancone dello Zio Tolea */
   trophyWall: [-21.32, 0, -2.4],
   trophies: [-21.4, 1.56, -2.4],
+  /** la lavagna del colpo in banca (garage/heistBoard.ts): parete est, verso il portone */
+  heistWall: [-21.33, 1.0, 4.2],
+  heist: [-21.45, 1.75, 4.2],
   /** Persian, il gatto dello Zio Tolea, sul bancone (garage/persian.ts) */
   persian: [-22.6, 1.045, -1.0],
 } satisfies Record<string, P3>;

@@ -107,6 +107,16 @@ const BRAKE = 38;
  * scende di marcia, col gas a fondo e senza.
  */
 const ACE = { torque: 1.55, grip: 1.12, up: [3400, 5100], down: [1450, 2500] } as const;
+/** l'auto della fuga rispetto alla berlina di serie [proposta]: assorbe il salto del ponte */
+const GETAWAY = {
+  torque: 1.5,
+  revs: 500,
+  grip: 1.18,
+  brake: 1.35,
+  stiff: 1.15,
+  damp: 1.5,
+  drag: 0.8,
+};
 /** fumo nell'abitacolo: secondi per riempirlo con una sigaretta, e per svuotarlo coi finestrini giù o su */
 const SMOKE = { fill: 13, clearOpen: 3, clearShut: 70 };
 const gearRatio = (g: number) => (g > 0 ? GEARS[g - 1]! : g < 0 ? REVERSE : 0) * FINAL;
@@ -210,6 +220,8 @@ function buildBody() {
     if (p.tags.baule) lids.push(p.tags.baule);
     fitted.set(slot, { look, piece: p, meshes: meshesOf(p.group) });
   };
+  /** nel colpo in banca al posto della berlina c'è l'auto rubata: stessi assi, posti e volante (blender/banca/mezzi.py) */
+  let getaway: Piece | null = null;
   fit('motore', 'serie', 'motore', 'motore');
   // di partenza è bucata (shared/src/carParts.ts)
   fit('marmitta', 'bucata', 'marmitta', 'scarico');
@@ -227,6 +239,18 @@ function buildBody() {
     },
     setMattress(on: boolean) {
       bed.group.visible = on;
+    },
+    setGetaway(on: boolean) {
+      if (on && !getaway) {
+        getaway = piece('auto-fuga');
+        getaway.group.position.y = -BODY_Y;
+        g.add(getaway.group);
+      }
+      if (getaway) getaway.group.visible = on;
+      m.group.visible = !on;
+    },
+    get getaway() {
+      return getaway?.group.visible ? getaway.tags : null;
     },
     /** come si vedono i pezzi nella carrozzeria: motore, marmitta, scocca (ruote e molle stanno fuori) */
     setLooks(looks: Record<PartSlot, string>) {
@@ -268,6 +292,7 @@ export type GangCar = ReturnType<typeof createGangCar>;
 export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const { RAPIER, world } = phys;
   const root = new THREE.Group();
+  const shell = buildBody();
   const {
     g: bodyObj,
     setPaint: paintBody,
@@ -288,7 +313,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     tach,
     speedo,
     gearSigns,
-  } = buildBody();
+  } = shell;
   root.add(bodyObj);
   const wheelObjs = WHEELS.map((w) => {
     const holder = new THREE.Group();
@@ -323,6 +348,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
 
   // ---- pezzi montati: numeri per la fisica e come si vedono (ruote e molle stanno fuori dalla carrozzeria)
   let stats: CarStats = carStats(NO_PARTS);
+  let ownParts: CarParts = NO_PARTS;
   let previewing = false;
   const redline = () => REDLINE + stats.revs;
   /** attacco delle ruote: più su, la macchina si abbassa (pezzi dell'assetto) */
@@ -536,6 +562,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let remoteShiftAt = 0;
   /** al volante ci sono io e sono l'Autista */
   let ace = false;
+  /** nel colpo in banca conta il ruolo del colpo, non quello di sempre */
+  let heistAce: boolean | null = null;
   /** 0..1: quanto fumo c'è dentro, e chi sta fumando (posto per posto) */
   let smoke = 0;
   const smoking: boolean[] = Array(CAR_SEATS).fill(false);
@@ -853,9 +881,17 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       showMattress(on);
       roofCollider.setTranslationWrtParent({ x: -0.38, y: roofY(), z: 0 });
     },
+    /** nel colpo in banca si guida l'auto della fuga: altra scocca, più svelta e più morbida */
+    setGetaway(on: boolean, driver = false) {
+      heistAce = on ? driver : null;
+      if (on === !!shell.getaway) return;
+      shell.setGetaway(on);
+      this.setParts(ownParts);
+    },
     /** i pezzi della banda: si vedono (se non c'è un'anteprima), si sentono, e cambiano come va */
     setParts(parts: CarParts) {
-      stats = carStats(parts);
+      ownParts = parts;
+      stats = shell.getaway ? { ...carStats(NO_PARTS), ...GETAWAY } : carStats(parts);
       if (!previewing) showLooks(stats.looks);
       engine.voice(stats.looks.marmitta, stats.looks.motore);
       if (driving) {
@@ -964,7 +1000,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       song = state.tape ? { ...state.tape, at: performance.now() } : null;
       trunkOpen = !!state.trunk;
       if (state.susp) state.susp.forEach((l, i) => (remoteSusp[i] = l));
-      ace = seats[0] === selfId && players.find((x) => x.id === selfId)?.role === 'autista';
+      ace =
+        seats[0] === selfId &&
+        (heistAce ?? players.find((x) => x.id === selfId)?.role === 'autista');
       seats.forEach((id, i) => (smoking[i] = !!id && !!players.find((x) => x.id === id)?.smoke));
       const meDriving = seats[0] === selfId && !!selfId;
       setDriving(meDriving, state);
@@ -1326,6 +1364,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const night = daylight < 0.55;
       lamps.visible = night && !!seats[0] && !(driving ? dark : remoteDark);
       stops.visible = !!seats[0] && (driving ? braking : remoteThrottle < 0);
+      const fuga = shell.getaway;
+      if (fuga) {
+        fuga.fari!.visible = lamps.visible;
+        fuga.stop!.visible = stops.visible;
+      }
       if (lamps.visible) {
         light.pos.set(3.5, 0.3, 0).applyQuaternion(r).add(p);
         light.col.set(1.4, 1.25, 0.9);
