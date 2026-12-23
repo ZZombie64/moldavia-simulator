@@ -106,7 +106,8 @@ export function atPlaceSafe(id: PlaceId, x: number, z: number, reach = PLACE_REA
   return Math.hypot(lx - safe.at[0], lz - safe.at[2]) < reach;
 }
 
-export type PlaceAct = 'porta' | 'cassa';
+/** la porta (anche delle rimesse delle villette, annexes.ts), la cassaforte, il calendario del funzionario */
+export type PlaceAct = 'porta' | 'cassa' | 'combinazione';
 
 export interface PlaceLoot {
   id: string;
@@ -195,4 +196,5 @@ export function placeLoot(seed: number, place: PlaceId): PlaceLoot[] {
 
 /** il punto del server: chi è lì può fare quella cosa */
 export const canPlace = (place: PlaceId, act: PlaceAct, pos: Vec3) =>
+  act !== 'combinazione' &&
   (act === 'porta' ? atPlaceDoor : atPlaceSafe)(place, pos[0], pos[2], PLACE_REACH + 0.4);

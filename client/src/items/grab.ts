@@ -19,6 +19,8 @@ const MASS: Partial<Record<ItemKind, number>> = {
   damigiana: 30,
   // il server dell'ufficio NAVI
   server: 25,
+  motoreAuto: 45,
+  generatore: 32,
 };
 /** rimasto indietro di tanto (m) con lo spazio libero davanti: si sfila dallo stipite e torna in mano */
 const UNSTUCK = 1.4;

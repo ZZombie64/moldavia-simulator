@@ -152,9 +152,12 @@ import {
   inOffice,
   type OfficeAction,
   canPlace,
+  annexVilla,
+  comboKey,
+  hasAnnexDoor,
+  hasCombo,
   isPlace,
   type PlaceAct,
-  type PlaceId,
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { HeistRun } from './heist.js';
@@ -2134,7 +2137,8 @@ export class Room {
     if (!c || c.state.arrested || this.phase !== 'night' || !APT_ID.test(apt)) return;
     if (!this.world.openDoors.includes(apt)) return;
     if (!rollApartment(this.world.lootSeed, apt).secrets.includes(secret)) return;
-    if (!canOpen(c.state.role, gearOf(this.gang, userId), secret)) return;
+    const combo = secret === 'cassaforte' && this.world.opened.includes(comboKey(apt));
+    if (!combo && !canOpen(c.state.role, gearOf(this.gang, userId), secret)) return;
     const key = `${apt}:${secret}`;
     if (this.world.opened.includes(key)) return;
     this.world.opened.push(key);
@@ -2546,10 +2550,26 @@ export class Room {
   }
 
   /** municipio, chiesa e mercato di Navi: la porta o la cassaforte scassinata, da lì davanti (shared/src/places.ts) */
-  place(userId: string, place: PlaceId, act: PlaceAct) {
+  place(userId: string, place: string, act: PlaceAct) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || this.heist) return;
-    if (typeof place !== 'string' || !isPlace(place) || !canPlace(place, act, c.state.pos)) return;
+    if (typeof place !== 'string') return;
+    const seed = this.world.lootSeed;
+    // le rimesse delle villette, e il calendario del funzionario (shared/src/annexes.ts)
+    if (act === 'porta' && hasAnnexDoor(place)) {
+      if (villaAway(seed, annexVilla(place)!) || this.world.openDoors.includes(place)) return;
+      this.world.openDoors.push(place);
+      this.broadcast({ t: 'door', door: place, by: userId });
+      return;
+    }
+    if (act === 'combinazione') {
+      if (!hasCombo(place) || !this.world.openDoors.includes(place)) return;
+      if (this.world.opened.includes(comboKey(place))) return;
+      this.world.opened.push(comboKey(place));
+      this.broadcast({ t: 'opened', apt: place, secret: 'combinazione', by: userId });
+      return;
+    }
+    if (!isPlace(place) || !canPlace(place, act, c.state.pos)) return;
     const open = this.world.openDoors.includes(place);
     if (act === 'porta') {
       if (open) return;

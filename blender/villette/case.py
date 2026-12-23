@@ -6,6 +6,10 @@
 #   casa-soffitta      tetto di lamiera e soffitta abitata (soffitta.py); angoli di mattoni, balconcino sul fianco.
 #   casa-portico       la casa di paese: tetto a quattro falde, portico di legno (la prispa) su tutto il davanti. Dentro
 #                      l'ingresso, la cucina grande dietro e la camera; niente soffitta.
+#   casa-funzionario   (nuove.py) mattoni rossi, colonne bianche, balcone di cemento; dentro è la casa con la soffitta.
+#   casa-vignaiolo     (nuove.py) casa bassa imbiancata col tetto di canne; dentro è la casa col portico.
+#   casa-meccanico     (nuove.py) mattoni silicati e tetto di eternit; dentro è la casetta.
+#   casa-cantiere      (nuove.py) sotto la casetta, sopra il primo piano grezzo: mattoni a vista, ferri, niente tetto.
 # Colori: colore_muro, colore_tetto, colore_legno (imposte, trafori, colonne), colore_dentro (la fascia dipinta alle pareti).
 import math, random, builtins
 from mathutils import Matrix
@@ -14,6 +18,7 @@ import vk
 from vk import gcol, cols_box, wall, slab
 import casa as C
 import soffitta
+import nuove
 fk = builtins.fk
 N, ND, NL, DX, DZ, T, FL, CEIL = C.N, C.ND, C.NL, C.DX, C.DZ, C.T, C.FL, C.CEIL
 IW = C.WHITE_IN
@@ -191,7 +196,7 @@ def prispa(g, gl, r, col):
             g.blob(DX + 0.25 + 0.13 * math.cos(a), FL + 0.45 + 0.05 * (k % 3), z + 0.13 * math.sin(a), 0.035, 0.035, 0.035, (0.85, 0.15, 0.18), seg=5, rings=3)
 
 
-def scala_doppia(g, r, col):
+def scala_doppia(g, r, col, grezza=False):
     """la scala della casetta: due rampe a 42° attorno a un divisorio, il pianerottolo contro il muro dietro"""
     x0, xm, x1, z0, zm, z1, ym = (SC[k] for k in ('x0', 'xm', 'x1', 'z0', 'zm', 'z1', 'ym'))
     d = 0.03
@@ -202,6 +207,9 @@ def scala_doppia(g, r, col):
             a, b = xa + (xb - xa) * k / n, xa + (xb - xa) * (k + 1) / n
             y = ya + (yb - ya) * (k + 1) / n
             p, q = sorted((a - s * 0.03, b))
+            if grezza:  # il getto di cemento, senza pedate
+                g.box(p, q, y - (yb - ya) / n - 0.12, y, za, zb, C.CONC if (k + rampa) % 3 else (0.52, 0.5, 0.46))
+                continue
             g.box(p, q, y - 0.04, y, za, zb, C.WOOD_L if (k + rampa) % 3 else C.WOOD)
             g.box(*sorted((a, a + s * 0.02)), y - (yb - ya) / n, y - 0.04, za, zb, C.WOOD_D)
         L, an = math.hypot(xb - xa, yb - ya), math.atan2(yb - ya, abs(xb - xa))
@@ -211,6 +219,8 @@ def scala_doppia(g, r, col):
         for k in range(1, 5):  # sotto è pieno
             p, q = sorted((xa + (xb - xa) * k / 5, xa + (xb - xa) * (k + 1) / 5))
             gcol(f'col_sotto{rampa}{k}', p, q, FL, ya + (yb - ya) * k / 5 - 0.12, za, zb, r, col)
+        if grezza:
+            continue
         zr = zm  # il corrimano sul divisorio
         g.tube((xa, ya + 0.9, zr), (xb, yb + 0.9, zr), 0.03, C.WOOD, seg=6)
         for k in range(5):
@@ -219,9 +229,13 @@ def scala_doppia(g, r, col):
     g.box(xm, x1, FL, FL + 0.35, zm - d, zm + d, C.WOOD_D)
     for k in range(10):  # il divisorio di assi, sotto la seconda rampa
         a, b = xm + (x1 - xm) * k / 10, xm + (x1 - xm) * (k + 1) / 10
-        g.box(a + 0.004, b - 0.004, FL, ym + (CEIL - ym) * (k + 1) / 10 - 0.02, zm - d, zm + d, C.WOOD if k % 2 else C.WOOD_L)
+        g.box(a + 0.004, b - 0.004, FL, ym + (CEIL - ym) * (k + 1) / 10 - 0.02, zm - d, zm + d, C.CONC if grezza else C.WOOD if k % 2 else C.WOOD_L)
         gcol(f'col_divisorio{k}', a, b, FL, max(ym + (CEIL - ym) * k / 10, FL + (ym - FL) * (10 - k) / 10) + 0.9, zm - d, zm + d, r, col)
-    g.box(x0, xm, ym - 0.12, ym, z0, z1, C.WOOD_L)
+    g.box(x0, xm, ym - 0.12, ym, z0, z1, C.CONC if grezza else C.WOOD_L)
+    gempty('punto_soffitta', (x1 + 0.4, CEIL, (zm + z1) / 2), r, col)
+    if grezza:  # niente ringhiera
+        gcol('col_pianerottolo', x0, xm, FL, ym, z0, z1, r, col)
+        return
     for k in range(5):
         g.box(x0 + k * 0.19, x0 + k * 0.19 + 0.008, ym, ym + 0.003, z0, z1, C.WOOD_D)
     gcol('col_pianerottolo', x0, xm, FL, ym, z0, z1, r, col)
@@ -234,7 +248,6 @@ def scala_doppia(g, r, col):
             x, z = a + (b - a) * k / m, c + (e - c) * k / m
             g.box(x - 0.018, x + 0.018, CEIL, CEIL + 0.86, z - 0.018, z + 0.018, C.WOOD_D)
         gcol(f'col_ringhiera{i}', a, b, CEIL, CEIL + 0.95, c, e, r, col)
-    gempty('punto_soffitta', (x1 + 0.4, CEIL, (zm + z1) / 2), r, col)
 
 
 def tetto_quattro(R, gr, gl, r, col):
@@ -267,7 +280,10 @@ def tetto_quattro(R, gr, gl, r, col):
 
 
 def casa(nome):
-    alta, casetta, portico = nome == 'casa-soffitta', nome == 'casetta', nome == 'casa-portico'
+    funz, vign, mecc, grezza = (nome == 'casa-' + x for x in ('funzionario', 'vignaiolo', 'meccanico', 'cantiere'))
+    # com'è fatta dentro: due piani con la scala dritta, la scala a due rampe, o la cucina grande senza piano di sopra
+    alta, casetta, portico = funz or nome == 'casa-soffitta', mecc or grezza or nome == 'casetta', vign or nome == 'casa-portico'
+    quattro = nome == 'casa-portico'  # il tetto a quattro falde col portico
     knee, pitch = (C.ALTA_KNEE, C.ALTA_PITCH) if alta else (C.KNEE, C.PITCH)
     r, col = fk.root(nome)
     P, M, R, V, L, I = (fk.Part(1001 + k) for k in (0, 1, 2, 3, 8, 9))
@@ -275,13 +291,17 @@ def casa(nome):
     gm.kw = dict(mottle=0.0)  # l'intonaco è tutto d'un colore: i pezzi del muro non si devono vedere
     C.LEGNO = gl
     ttop = CEIL if portico else CEIL + knee
+    if vign:
+        pitch = math.radians(43)
+    if grezza:
+        ttop = CEIL
     ridge = ttop + DX * math.tan(pitch)
     davanti = [(-0.45, 0.45, FL, FL + 2.1), (-3.3, -2.1, FL + 0.9, FL + 2.1), (2.1, 3.3, FL + 0.9, FL + 2.1)]
     dietro = [(-3.3, -2.3, FL + 1.0, FL + 2.0), (2.1, 3.3, FL + 0.9, FL + 2.1), C.WIN_C]
     lato_s = [(1.4, 2.6, FL + 0.9, FL + 2.1)]
     lato_d = [(1.4, 2.6, FL + 0.9, FL + 2.1)] + ([] if alta else [(-2.6, -1.4, FL + 0.9, FL + 2.1)])
     if casetta:
-        dietro.append((0.05, 0.75, 2.75, 3.45))  # la finestrella del pianerottolo
+        dietro.append((0.05, 0.75, 2.4, 3.0) if grezza else (0.05, 0.75, 2.75, 3.45))  # la finestrella del pianerottolo
     if alta:
         dietro.append((C.ABB[0] + 0.25, C.ABB[1] - 0.25, CEIL + 0.9, ttop))
     wall(gm, 'x', DX - T, DX, -DZ, DZ, 0.0, ttop, davanti, N, r=r, col=col, name='muro_davanti')
@@ -289,7 +309,7 @@ def casa(nome):
     wall(gm, 'z', -DZ, -DZ + T, -DX + T, DX - T, 0.0, CEIL, lato_s, N, r=r, col=col, name='muro_s')
     wall(gm, 'z', DZ - T, DZ, -DX + T, DX - T, 0.0, CEIL, lato_d, N, r=r, col=col, name='muro_d')
     # lo zoccolo: pietra, mattoni, o la fascia dipinta della casa di paese
-    gz, cz = (gl, ND) if portico else (g, C.BRICK if alta else C.STONE)
+    gz, cz = (gl, ND) if portico else (g, C.CONC if funz or mecc or grezza else C.BRICK if alta else C.STONE)
     for x0, x1 in ((DX, DX + 0.03), (-DX - 0.03, -DX)):
         for a, b, s0, s1 in vk.split_wall(-DZ, DZ, 0.0, FL, [C.WIN_C] if x0 < 0 else []):
             gz.box(x0, x1, s0, s1, a, b, cz)
@@ -304,24 +324,31 @@ def casa(nome):
                 g.box(-DX, DX, y, y + 0.015, z0, z1, C.STONE_D)
         for x in (-DX, DX):
             for z in (-DZ, DZ):
-                if alta:
+                if funz:
+                    lesena(g, x, z, FL, CEIL + 0.02, C.WHITE, 0.3, C.WHITE_D)
+                elif grezza or mecc:
+                    lesena(g, x, z, FL, CEIL - 0.02, C.CONC)
+                elif alta:
                     lesena(g, x, z, FL, CEIL + 0.02, C.BRICK, 0.22, (0.54, 0.25, 0.17))
                 else:
                     lesena(gl, x, z, FL, CEIL - 0.1, NL)
+    if funz or mecc:
+        nuove.corsi(g, davanti, dietro, lato_s, lato_d, 0.24 if mecc else 0.17, (0.6, 0.6, 0.57) if mecc else (0.66, 0.44, 0.34))
     # ---- i timpani, coi muri dentro
-    if not portico:
+    if not quattro and not grezza:
         top = lambda x: ttop + (DX - abs(x)) * math.tan(pitch) - 0.1
         for zs in (-DZ, DZ):
             s = 1 if zs > 0 else -1
             zz0, zz1 = (zs, zs + T) if zs < 0 else (zs - T, zs)
             zi = zz1 if zs < 0 else zz0 - 0.01
             holes = [(-0.4, 0.4, ttop + 0.1, ttop + 0.9)] + ([(1.9, 2.7, ttop + 0.1, ttop + 0.7)] if alta and zs > 0 else [])
-            if casetta:
+            if casetta or vign:
                 holes = [(-0.4, 0.4, ttop + 0.45, ttop + 1.2)]
             wall(gm, 'z', zz0, zz1, -DX + T, DX - T, CEIL, ttop, [], N, r=r, col=col, name=f'timpano{"d" if zs > 0 else "s"}_')
             dentro = G(P)
             dentro.kw = dict(dirt=False, mottle=0.0)
-            dentro.box(-DX + T, DX - T, CEIL, ttop, zi, zi + 0.01, IW)
+            if ttop > CEIL:
+                dentro.box(-DX + T, DX - T, CEIL, ttop, zi, zi + 0.01, IW)
             for m, urto in ((26, False), (10, True)):  # a gradini fini quello che si vede, più grossi gli urti
                 for k in range(m):
                     y0, y1 = ttop + (ridge - ttop) * k / m, ttop + (ridge - ttop) * (k + 1) / m
@@ -332,25 +359,27 @@ def casa(nome):
                         else:
                             gm.box(a, b, s0, s1, zz0, zz1, N)
                             dentro.box(a, b, s0, s1, zi, zi + 0.01, IW)
-            assi_timpano(gl, zs, CEIL + 0.1, top, holes)
+            if not funz and not mecc:
+                assi_timpano(gl, zs, CEIL + 0.1, top, holes)
             for h in holes:
                 C.window(g, V, 'z', zs + s * 0.03, *h, s, shutters=False)
-            if casetta:  # il rombo bianco sopra la finestrella
+            if nome == 'casetta':  # il rombo bianco sopra la finestrella
                 for a in range(4):
                     m = Matrix.Translation((0, ttop + 1.85, zs + s * 0.05)) @ Matrix.Rotation(math.pi / 4 + a * math.pi / 2, 4, 'Z')
                     g.sub(m).box(-0.27, 0.27, 0.23, 0.28, -0.02, 0.02, C.WHITE)
                 g.cbox(0, ttop + 1.85, zs + s * 0.05, 0.16, 0.16, 0.04, C.WHITE, rot=(0, 0, math.pi / 4))
     # ---- finestre e porta
+    imposte = not (funz or mecc or grezza)
     for a0, a1 in ((-3.3, -2.1), (2.1, 3.3)):
-        C.window(g, V, 'x', DX, a0, a1, FL + 0.9, FL + 2.1, 1)
-    C.window(g, V, 'x', -DX, -3.3, -2.3, FL + 1.0, FL + 2.0, -1)
-    C.window(g, V, 'x', -DX, 2.1, 3.3, FL + 0.9, FL + 2.1, -1)
+        C.window(g, V, 'x', DX, a0, a1, FL + 0.9, FL + 2.1, 1, shutters=imposte)
+    C.window(g, V, 'x', -DX, -3.3, -2.3, FL + 1.0, FL + 2.0, -1, shutters=imposte)
+    C.window(g, V, 'x', -DX, 2.1, 3.3, FL + 0.9, FL + 2.1, -1, shutters=imposte)
     if casetta:
         C.window(g, V, 'x', -DX, *dietro[-1], -1, shutters=False)
         gcol('col_vetro_scala', -DX + 0.05, -DX + 0.12, dietro[-1][2], dietro[-1][3], dietro[-1][0], dietro[-1][1], r, col)
     for zs, hh in ((-DZ, lato_s), (DZ, lato_d)):
         for h in hh:
-            C.window(g, V, 'z', zs, *h, 1 if zs > 0 else -1)
+            C.window(g, V, 'z', zs, *h, 1 if zs > 0 else -1, shutters=imposte)
     z0, z1, y0, y1 = C.WIN_C
     g.box(-DX - 0.04, -DX + T, y1, y1 + 0.06, z0 - 0.06, z1 + 0.06, C.CONC)
     for zz in (z0 - 0.06, z1):
@@ -361,7 +390,11 @@ def casa(nome):
     for zz in (-0.5, 0.45):
         g.box(DX - T, DX + 0.03, FL, FL + 2.15, zz, zz + 0.05, C.WHITE)
     g.box(DX - T, DX + 0.03, FL + 2.1, FL + 2.18, -0.5, 0.5, C.WHITE)
-    if casetta:
+    if funz or vign or mecc or grezza:
+        nuove.ingresso(nome, g, gl, R, r, col)
+        if funz:
+            nuove.inferriate(g, davanti, dietro, lato_s, lato_d)
+    elif casetta:
         veranda(g, gl, gv, gr, R, r, col)
     elif alta:
         tettoia(g, gl, R, r, col)
@@ -431,18 +464,22 @@ def casa(nome):
     if alta:
         soffitta.di_sopra(g, gm, r, col, ttop, ridge, pitch)
     if casetta:
-        scala_doppia(g, r, col)
-        for i in range(1, 14):
+        scala_doppia(g, r, col, grezza)
+        for i in range(0 if grezza else 1, 0 if grezza else 14):
             xx = X0 + i * 7.4 / 14
             for a, b, s0, s1 in vk.split_wall(xx, xx + 0.008, Z0, Z1, buchi):
                 g.box(a, b, CEIL, CEIL + 0.003, s0, s1, (0.4, 0.27, 0.16))
-        for x, s, holes in ((X1, -1, []), (X0, 1, dietro)):
+        for x, s, holes in () if grezza else ((X1, -1, []), (X0, 1, dietro)):
             for a, b, s0, s1 in vk.split_wall(Z0, Z1, hh, ttop, holes):
                 g.box(*sorted((x, x + s * 0.01)), s0, s1, a, b, IW)
-        g.box(0.95, 1.65, CEIL, ridge - 0.9, 1.9, 2.5, C.BRICK)  # la canna della stufa
-        gcol('col_canna', 0.95, 1.65, CEIL, ridge - 0.9, 1.9, 2.5, r, col)
+        yc = CEIL + 2.6 if grezza else ridge - 0.9
+        g.box(0.95, 1.65, CEIL, yc, 1.9, 2.5, C.BRICK)  # la canna della stufa
+        gcol('col_canna', 0.95, 1.65, CEIL, yc, 1.9, 2.5, r, col)
     # ---- il tetto
-    if portico:
+    if grezza:
+        nuove.piano_grezzo(g, r, col)
+        ridge, yb = CEIL + 2.0, CEIL + 2.5
+    elif quattro:
         quota = tetto_quattro(R, gr, gl, r, col)
         ridge = 6.1
         g.box(DX, DX + 1.4, 2.97, 3.0, -DZ, DZ, (0.62, 0.48, 0.32))  # il soffitto di assi del portico
@@ -459,6 +496,8 @@ def casa(nome):
         for s in (-1, 1):
             if alta:
                 soffitta.falda(R, gr, r, col, s, ttop, ridge, pitch)
+            elif vign or mecc:
+                nuove.falda(nome, R, gr, r, col, s, xe, ye, ridge, pitch)
             else:
                 slab(R, [(s * xe, ye, -DZ - C.OVER), (s * xe, ye, DZ + C.OVER), (0, ridge, DZ + C.OVER), (0, ridge, -DZ - C.OVER)], 0.12, N)
                 for k in range(15):  # le file di tegole
@@ -476,7 +515,7 @@ def casa(nome):
             for s in (-1, 1):
                 gl.sub(Matrix.Translation((s * xe / 2, (ye + ridge) / 2 - 0.15, zs)) @ Matrix.Rotation(-s * pitch, 4, 'Z')).box(
                     -math.hypot(xe, ridge - ye) / 2, math.hypot(xe, ridge - ye) / 2, -0.12, 0.0, -0.025, 0.025, NL)
-        if casetta:  # la grondaia davanti, giù per lo spigolo fino al bidone
+        if nome == 'casetta':  # la grondaia davanti, giù per lo spigolo fino al bidone
             xg = xe + 0.07
             g.tube((xg, ye - 0.05, -DZ - 0.4), (xg, ye - 0.05, DZ + 0.4), 0.055, C.METAL, seg=6)
             g.tube((xg, ye - 0.08, -DZ - 0.3), (DX + 0.1, ye - 0.6, -DZ + 0.2), 0.04, C.METAL, seg=6)
@@ -490,7 +529,7 @@ def casa(nome):
     for a in (-0.2, 0.2):
         g.box(cx + a - 0.03, cx + a + 0.03, ridge + 0.68, ridge + 0.85, cz - 0.2, cz + 0.2, C.BRICK)
     g.box(cx - 0.3, cx + 0.3, ridge + 0.85, ridge + 0.89, cz - 0.3, cz + 0.3, C.RUST)
-    ya = (quota(-1.5) if portico else ridge - 1.5 * math.tan(pitch)) - 0.1
+    ya = CEIL if grezza else (quota(-1.5) if quattro else ridge - 1.5 * math.tan(pitch)) - 0.1
     g.tube((-1.5, ya, -2.0), (-1.5, ridge + 1.8, -2.0), 0.02, C.METAL, seg=4)  # l'antenna
     for k in range(4):
         g.tube((-1.5, ridge + 1.0 + k * 0.2, -2.4 + k * 0.08), (-1.5, ridge + 1.0 + k * 0.2, -1.6 - k * 0.08), 0.008, C.METAL, seg=3)
@@ -504,4 +543,5 @@ def casa(nome):
     return [r]
 
 
-ASSETS = {n: (lambda n=n: casa(n)) for n in ('casetta', 'casa-soffitta', 'casa-portico')}
+ASSETS = {n: (lambda n=n: casa(n)) for n in ('casetta', 'casa-soffitta', 'casa-portico', 'casa-funzionario',
+                                                   'casa-vignaiolo', 'casa-meccanico', 'casa-cantiere')}

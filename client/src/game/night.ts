@@ -85,6 +85,10 @@ import {
   placeAt,
   placeLoot,
   placeOfKeeper,
+  ANNEX_LOCK,
+  COMBO,
+  annexLoot,
+  comboKey,
   placeWorld,
   BRIDGE_RISE_MS,
   heistPace,
@@ -157,6 +161,7 @@ import { createRescue } from './rescue';
 import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
 import { createGalleries } from './galleries';
 import { createPorters } from './porters';
+import { COMBO_TIME, createAnnexes, vintners } from './annexes';
 import { createPlaces, keepers } from '../npc/places';
 import { secretSpot } from '../items/secrets';
 import { createOffice } from '../npc/office';
@@ -546,7 +551,11 @@ export function createNight(d: NightDeps) {
           scene: d.scene,
           phys: d.phys,
           // con le portinaie, i custodi di municipio, chiesa e mercato di Navi (npc/places.ts)
-          wells: [...city.stairwells, ...keepers(city.heightAt)],
+          wells: [
+            ...city.stairwells,
+            ...keepers(city.heightAt),
+            ...vintners(city.villas, net.world.lootSeed),
+          ],
           clock: () => (performance.now() - nightT0) / 1000,
           blocked: sightBlocked,
           isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
@@ -602,6 +611,27 @@ export function createNight(d: NightDeps) {
     );
   }
   if (!isDay) places.apply(net.world.openDoors, net.world.opened);
+  /** le rimesse delle villette nuove (game/annexes.ts): garage, cantina di terra, officina, e la roba del cantiere */
+  const annexes = createAnnexes({
+    scene: d.scene,
+    phys: d.phys,
+    villas: city.villas,
+    away: (apt) => isDay || heist || away(apt),
+  });
+  for (const v of city.villas) {
+    const a = v.annex;
+    if (!a) continue;
+    loot.setExtra(a.id, (seed) =>
+      annexLoot(seed, a.id).map((x) => ({
+        id: x.id,
+        kind: x.kind,
+        pos: a.at(...x.at),
+        yaw: a.turn + x.yaw,
+        yard: x.yard && !isDay && !heist,
+      })),
+    );
+  }
+  if (!isDay) annexes.apply(net.world.openDoors);
   /** di giorno, colpito da una guardia o preso dalla milizia all'ufficio: quando si torna alla base */
   let officeHome = 0;
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
@@ -1336,6 +1366,16 @@ export function createNight(d: NightDeps) {
           );
         break;
       case 'opened': {
+        if (msg.secret === 'combinazione') {
+          sfx.secret(msg.by === net.selfId ? undefined : villas.of(msg.apt)?.calendar?.toArray());
+          toast(
+            L(
+              `Dietro il calendario c’è scritto a matita: ${COMBO}. È la combinazione della cassaforte.`,
+              `Pencilled behind the calendar: ${COMBO}. It’s the combination of the safe.`,
+            ),
+          );
+          break;
+        }
         const at = secrets.open(msg.apt, msg.secret) ?? places.onSafe(msg.apt);
         loot.onOpened(msg.apt);
         if (at) sfx.secret(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
@@ -1758,7 +1798,7 @@ export function createNight(d: NightDeps) {
         // entrato in una villetta dalla finestrella: nessuna porta si è aperta
         if (msg.quiet) break;
         const apt = loot.apartments().find((a) => a.id === msg.door);
-        const place = places.onDoor(msg.door);
+        const place = places.onDoor(msg.door) ?? annexes.onDoor(msg.door);
         if (place) sfx.doorOpen(msg.by === net.selfId ? undefined : (place.toArray() as Vec3));
         if (msg.door === OFFICE_APT)
           sfx.doorOpen(
@@ -2488,6 +2528,7 @@ export function createNight(d: NightDeps) {
   let focus: Focus | null = null;
   /** le villette: si striscia dalla finestrella, si scende e si sale dalla botola, si tira il chiavistello */
   const villaAct = (v: VillaInfo, what: VillaAct) => {
+    if (what === 'calendario') return net.send({ t: 'place', place: v.apt, act: 'combinazione' });
     if (what === 'chiavistello') {
       // il rumore della porta lo fa chi riceve il messaggio door (come per le altre porte)
       net.send({ t: 'open', door: v.apt });
@@ -2497,7 +2538,7 @@ export function createNight(d: NightDeps) {
     }
     const busy = !!grab.held || !!lift.held;
     if (isSneak(what) && (busy || (!isClimb(what) && !player.crouching)))
-      return toast(villas.prompt(what, player.crouching, busy));
+      return toast(villas.prompt(what, player.crouching, busy, v));
     const to = villas.landing(v, what);
     if (!to) return;
     const yaw = Math.atan2(-(to.face.x - to.at.x), -(to.face.z - to.at.z));
@@ -2523,6 +2564,8 @@ export function createNight(d: NightDeps) {
       what === 'giu' || what === 'su' ? 'porta' : 'passi',
     );
   };
+  /** qualcuno della banda ha già guardato dietro il calendario del funzionario */
+  const knowsCombo = (apt: string) => net.world.opened.includes(comboKey(apt));
   /** chi potrei sollevare (Forte) */
   let liftable: { key: string; pos: THREE.Vector3 } | null = null;
   /** quello che si fa tenendo premuto E (scasso, disarmo, cassaforte…) */
@@ -3021,7 +3064,7 @@ export function createNight(d: NightDeps) {
           focus = { type: 'villa', villa: v, what: 'chiavistello', point: focus.point };
       }
       if (!focus) {
-        const t = villas.target(player.feet, (p, reach) => lookingAt(p, reach, 0.7));
+        const t = villas.target(player.feet, (p, reach) => lookingAt(p, reach, 0.7), knowsCombo);
         if (t && !away(t.villa.apt)) focus = { type: 'villa', ...t };
       }
     }
@@ -3200,6 +3243,23 @@ export function createNight(d: NightDeps) {
         why: 'porta',
         done: () => net.send({ t: 'office', act: { a: 'unlock' } }),
       };
+    // le rimesse delle villette: garage, cantina del vignaiolo, officina
+    const shed = !isDay && !heist && !grab.held && !lift.held ? annexes.facing(player.feet) : null;
+    if (shed && !shed.away)
+      return {
+        key: shed.id,
+        time: () =>
+          lockTime(
+            ANNEX_LOCK[shed.kind],
+            role,
+            lv('grimaldelli'),
+            gear.equip.includes('piede'),
+            gear,
+          ),
+        noise: role === 'scassinatore' ? picker(gear).noise : 3.5,
+        why: 'porta',
+        done: () => net.send({ t: 'place', place: shed.id, act: 'porta' }),
+      };
     // municipio, chiesa e baracca del mercato: la porta, e la cassaforte del sindaco
     if (!isDay && !heist && !grab.held && !lift.held) {
       const door = places.doorFacing(player.feet);
@@ -3256,6 +3316,14 @@ export function createNight(d: NightDeps) {
               : 3.5,
         why: 'porta',
         done: () => net.send({ t: 'open', door: f.apt.id }),
+      };
+    if (f?.type === 'secret' && f.kind === 'cassaforte' && knowsCombo(f.apt))
+      return {
+        key: `${f.apt}:${f.kind}`,
+        time: () => COMBO_TIME,
+        noise: 0.3,
+        why: 'scasso',
+        done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
       };
     if (f?.type === 'secret' && canOpen(role, gear, f.kind)) {
       const x = SECRETS[f.kind];
@@ -3462,6 +3530,8 @@ export function createNight(d: NightDeps) {
         'HOLD E · pick the lock on the NAVI office glass door',
       );
     if (!isDay && !heist && !grab.held && !lift.held) {
+      const shed = annexes.facing(player.feet);
+      if (shed) return annexes.prompt(shed);
       const door = places.doorFacing(player.feet);
       if (door)
         return L('TIENI E · scassina ', 'HOLD E · pick the lock on ') + places.doorName(door);
@@ -3572,7 +3642,7 @@ export function createNight(d: NightDeps) {
       case 'hide':
         return L('E · nasconditi nell’armadio', 'E · hide in the wardrobe');
       case 'villa':
-        return villas.prompt(focus.what, player.crouching, !!grab.held || !!lift.held);
+        return villas.prompt(focus.what, player.crouching, !!grab.held || !!lift.held, focus.villa);
       case 'garage':
         return garage.prompt(focus.device);
       case 'elevator':
@@ -3616,6 +3686,8 @@ export function createNight(d: NightDeps) {
         );
       case 'secret': {
         const x = SECRETS[focus.kind];
+        if (focus.kind === 'cassaforte' && knowsCombo(focus.apt))
+          return L(`TIENI E · componi ${COMBO}`, `HOLD E · dial ${COMBO}`);
         return canOpen(role, gear, focus.kind)
           ? L(`TIENI E · ${x.verb}`, `HOLD E · ${x.verb}`)
           : L(
@@ -3864,6 +3936,7 @@ export function createNight(d: NightDeps) {
       view.silenced = heist && silent();
       // l'ufficio NAVI: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno
       places.update(dt, t, player.feet);
+      annexes.update(dt);
       office.update(dt, {
         id: net.selfId,
         feet: player.feet,
@@ -4433,7 +4506,12 @@ export function createNight(d: NightDeps) {
   function indoorsAt(f: THREE.Vector3) {
     if (f.y < -20) return inBank([f.x, f.y, f.z]);
     const place = placeAt(f.x, f.z);
-    return place === 'municipio' || place === 'chiesa' || city.inBuilding(f.x, f.z);
+    return (
+      place === 'municipio' ||
+      place === 'chiesa' ||
+      city.villas.some((v) => v.annex?.inside(f)) ||
+      city.inBuilding(f.x, f.z)
+    );
   }
   /** la banca, e quello che si legge a schermo durante il colpo */
   function updateBank(dt: number) {
@@ -4749,6 +4827,7 @@ export function createNight(d: NightDeps) {
     porters?.dispose();
     office.dispose();
     places.dispose();
+    annexes.dispose();
     bank.dispose();
     heistHud?.dispose();
     barricades.dispose();

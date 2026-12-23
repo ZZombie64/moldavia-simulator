@@ -10,7 +10,9 @@ import type { VillaInfo } from '../world/apartments/villa';
 // - la botola fra la cantina e la casa (in cucina, o in camera secondo la pianta): si scende e si sale con la scala a
 //   pioli, anche con la roba pesante in mano (la damigiana si porta su e fuori dalla porta);
 // - nella casa con la soffitta l'abbaino: su per la grondaia a mani libere, si arriva sul pianerottolo sopra la
-//   famiglia; la scala di legno per scendere scricchiola;
+//   famiglia; la scala di legno per scendere scricchiola. Nella casa da finire si sale dal ponteggio al piano grezzo;
+// - il muro di cinta del funzionario: si scavalca dalla scala appoggiata dietro, senza toccare il cancello; in cucina,
+//   dietro il calendario, la combinazione della sua cassaforte;
 // - il televisore del nonno, sempre acceso: copre il rumore nel soggiorno;
 // Il cane alla catena in cortile è la trappola «cane» degli appartamenti (items/traps.ts, apt.chain in villa.ts).
 
@@ -19,10 +21,24 @@ export const VILLA_CELLAR_HEARING = 0.15;
 /** quanto del rumore passa sopra il televisore acceso, vicino al televisore [proposta] */
 const TV_MASK = 0.5;
 const TV_REACH = 4.5;
-/** `tetto`: su per la grondaia e dentro dall'abbaino; `gronda`: fuori dall'abbaino e giù */
-export type VillaAct = 'dentro' | 'fuori' | 'giu' | 'su' | 'chiavistello' | 'tetto' | 'gronda';
+/**
+ * `tetto`: su per la grondaia (o il ponteggio) e dentro da sopra; `gronda`: fuori da lì e giù; `muro` e `muroFuori`: di là
+ * e di qua dal muro di cinta del funzionario; `calendario`: dietro c'è la combinazione della cassaforte
+ */
+export type VillaAct =
+  | 'dentro'
+  | 'fuori'
+  | 'giu'
+  | 'su'
+  | 'chiavistello'
+  | 'tetto'
+  | 'gronda'
+  | 'muro'
+  | 'muroFuori'
+  | 'calendario';
 /** i modi di entrare e uscire a mani libere, senza passare dalla porta */
-export const isClimb = (a: VillaAct) => a === 'tetto' || a === 'gronda';
+export const isClimb = (a: VillaAct) =>
+  a === 'tetto' || a === 'gronda' || a === 'muro' || a === 'muroFuori';
 export const isSneak = (a: VillaAct) => a === 'dentro' || a === 'fuori' || isClimb(a);
 /** quanto si fa sentire la lamiera del tetto, e la scala di legno (al secondo, in piedi e accucciati) [proposta] */
 export const ROOF_NOISE = 1.5;
@@ -51,8 +67,21 @@ export function createVillas(list: VillaInfo[]) {
      * Cosa posso fare lì dove sono: strisciare dentro o fuori dalla finestrella, scendere o salire dalla
      * botola. look(p, reach) dice se sto guardando quel punto
      */
-    target(feet: THREE.Vector3, look: (p: THREE.Vector3, reach: number) => boolean) {
+    target(
+      feet: THREE.Vector3,
+      look: (p: THREE.Vector3, reach: number) => boolean,
+      knows: (apt: string) => boolean = () => true,
+    ) {
       for (const v of list) {
+        const w = v.wall;
+        if (w) {
+          if (feet.distanceToSquared(w.out) < 2.6 && look(w.ladder, 2.4))
+            return { villa: v, what: 'muro' as VillaAct, point: w.ladder };
+          if (feet.distanceToSquared(w.in) < 2.2 && look(w.top, 2.4))
+            return { villa: v, what: 'muroFuori' as VillaAct, point: w.top };
+        }
+        if (v.calendar && !knows(v.apt) && v.inHouse(feet) && look(v.calendar, 1.9))
+          return { villa: v, what: 'calendario' as VillaAct, point: v.calendar };
         const up = v.dormer;
         if (up) {
           if (feet.distanceToSquared(up.out) < 2.6 && look(up.pipe, 2.4))
@@ -77,12 +106,9 @@ export function createVillas(list: VillaInfo[]) {
       return null;
     },
     /** la scritta per E */
-    prompt(what: VillaAct, crouching: boolean, busy: boolean) {
+    prompt(what: VillaAct, crouching: boolean, busy: boolean, v?: VillaInfo) {
       if (busy && isClimb(what))
-        return L(
-          'Con le mani piene sul tetto non ci si arrampica',
-          'You can’t climb the roof with your hands full',
-        );
+        return L('Con le mani piene non ci si arrampica', 'You can’t climb with your hands full');
       if (busy && (what === 'dentro' || what === 'fuori'))
         return L(
           'Con le mani piene dalla finestrella non si passa',
@@ -99,12 +125,25 @@ export function createVillas(list: VillaInfo[]) {
           return L('E · apri la botola e scendi in cantina', 'E · open the hatch, go down');
         case 'su':
           return L('E · sali in casa dalla botola', 'E · climb up through the hatch');
+        case 'muro':
+          return L('E · su per la scala, scavalca il muro', 'E · up the ladder and over the wall');
+        case 'muroFuori':
+          return L('E · scavalca il muro ed esci', 'E · climb back over the wall');
+        case 'calendario':
+          return L('E · guarda dietro il calendario', 'E · look behind the calendar');
         case 'tetto':
+          if (v?.dormer?.via === 'ponteggio')
+            return L(
+              'E · sali dal ponteggio al piano da finire',
+              'E · climb the scaffolding to the unfinished floor',
+            );
           return L(
             'E · arrampicati sulla grondaia ed entra dall’abbaino',
             'E · climb the drainpipe and in through the dormer',
           );
         case 'gronda':
+          if (v?.dormer?.via === 'ponteggio')
+            return L('E · scendi dal ponteggio', 'E · climb down the scaffolding');
           return L(
             'E · esci dall’abbaino e cala giù dalla grondaia',
             'E · out through the dormer and down the drainpipe',
@@ -129,6 +168,12 @@ export function createVillas(list: VillaInfo[]) {
           return { at: v.hatchUp, face: v.tv };
         case 'tetto':
           return v.dormer ? { at: v.dormer.in, face: v.tv } : null;
+        case 'muro':
+          return v.wall ? { at: v.wall.in, face: v.hatchUp } : null;
+        case 'muroFuori':
+          return v.wall
+            ? { at: v.wall.out, face: v.wall.out.clone().multiplyScalar(2).sub(v.wall.in) }
+            : null;
         case 'gronda':
           return v.dormer
             ? { at: v.dormer.out, face: v.dormer.out.clone().multiplyScalar(2).sub(v.tv) }

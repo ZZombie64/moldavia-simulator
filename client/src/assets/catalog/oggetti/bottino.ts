@@ -249,6 +249,10 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'calice':
     case 'timbri':
     case 'cassettaSoldi':
+    case 'batteria':
+    case 'vinoBuono':
+    case 'motoreAuto':
+    case 'generatore':
     // la roba della cucina: blender/cucina/cucina.py
     case 'caviale':
     case 'tritacarne':
@@ -357,6 +361,11 @@ const BLENDER = new Set<ItemKind>([
   'calice',
   'timbri',
   'cassettaSoldi',
+  // attorno alle villette nuove, da blender/villette/annessi.py
+  'batteria',
+  'vinoBuono',
+  'motoreAuto',
+  'generatore',
 ]);
 /**
  * fatti in Blender con un altro modello, e con quale variante: le buste del regalo sono il cuscino ricamato dei

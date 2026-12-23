@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, mulberry32, placeAt, placeOfKeeper, type PlaceId } from '@game/shared';
+import { L, mulberry32, placeAt, placeOfKeeper, vintnerAt, type PlaceId } from '@game/shared';
 import { assetMesh } from '../assets';
 import { raiseArm, shutEyes } from '../assets/gente';
 import type { Stairwell } from '../world/city/building';
@@ -17,7 +17,8 @@ import { SEATED, placed, type ShotTarget } from '../combat/shooting';
 // Si può colpire (ShotHit «porter», corpo «portinaia:<bi>»): giù dalla sedia, ragdoll come gli altri; a terra non vede
 // e non chiama più, e se stava facendo il numero la milizia non arriva (server/room.ts).
 
-// Lo stesso fanno i custodi di municipio, chiesa e mercato di Navi (npc/places.ts, keepers): cambia chi è e come chiama.
+// Lo stesso fanno i custodi di municipio, chiesa e mercato di Navi (npc/places.ts, keepers) e il vignaiolo che dorme nella
+// sua cantina (game/annexes.ts): cambia chi è e come chiama.
 
 /** un giro: sveglia per AWAKE secondi, poi sonnecchia fino a CYCLE [proposta] */
 const CYCLE = 75;
@@ -40,8 +41,8 @@ interface Porter {
   look: THREE.Vector3;
   eye: THREE.Vector3;
   phase: number;
-  /** un custode di Navi: dove, e che persona è */
-  place?: PlaceId;
+  /** un custode (di Navi, o il vignaiolo nella sua cantina): il posto che sorveglia, e che persona è */
+  within?: (x: number, z: number) => boolean;
   person: { id?: string; person: string; rnd?: () => number };
   obj: THREE.Object3D;
   tags: Record<string, THREE.Object3D>;
@@ -56,7 +57,11 @@ interface Porter {
 export interface PorterDeps {
   scene: THREE.Scene;
   phys: Physics;
-  wells: (Pick<Stairwell, 'bi' | 'porter'> & { place?: PlaceId; kind?: string })[];
+  wells: (Pick<Stairwell, 'bi' | 'porter'> & {
+    place?: PlaceId;
+    within?: (x: number, z: number) => boolean;
+    kind?: string;
+  })[];
   /** secondi dall'inizio della notte */
   clock(): number;
   /** c'è un muro fra due punti */
@@ -92,7 +97,7 @@ export function createPorters(d: PorterDeps) {
       eye: w.porter.eye.clone(),
       // ogni palazzo il suo giro
       phase: (w.bi * 37) % CYCLE,
-      place: w.place,
+      within: w.within ?? (w.place && ((x, z) => placeAt(x, z) === w.place)),
       person: w.kind ? { person: w.kind, rnd: seed() } : { id: 'portinaia', person: '' },
       obj: m.group,
       tags: m.tags,
@@ -122,7 +127,7 @@ export function createPorters(d: PorterDeps) {
       let seen: number | null = null;
       for (const p of list) {
         p.down?.update(1 / 60);
-        p.obj.visible = (!!p.place || d.isOpen(p.bi)) && !p.down;
+        p.obj.visible = (!!p.within || d.isOpen(p.bi)) && !p.down;
         if (!p.obj.visible) continue;
         const up = awake(p, t);
         // sveglia: dritta, gira un po' la testa verso le scale; sonnecchia: giù, a occhi chiusi, col respiro
@@ -141,7 +146,7 @@ export function createPorters(d: PorterDeps) {
         }
         if (!up || p.calling || p.down || gone || seen !== null) continue;
         // il portone aperto non è una finestra sulla strada: vede solo chi è già dentro
-        if (p.place ? placeAt(me.x, me.z) !== p.place : !d.indoors(me.x, me.z)) continue;
+        if (!(p.within ?? d.indoors)(me.x, me.z)) continue;
         tmp.copy(me).sub(p.eye);
         const dy = me.y - p.seat.y;
         if (dy < -0.5 || dy > SIGHT_UP) continue;
@@ -157,7 +162,7 @@ export function createPorters(d: PorterDeps) {
     /** chi si può colpire: seduta al banco, o a terra ma ancora viva */
     targets(dead: (key: string) => boolean): ShotTarget[] {
       return list.flatMap((p): ShotTarget[] => {
-        if (!p.place && !d.isOpen(p.bi)) return [];
+        if (!p.within && !d.isOpen(p.bi)) return [];
         if (p.down)
           return dead(`portinaia:${p.bi}`)
             ? []
@@ -192,6 +197,11 @@ export function createPorters(d: PorterDeps) {
     /** le scritte */
     lines: {
       seen: (bi: number) => {
+        if (vintnerAt(bi))
+          return L(
+            'Il vignaiolo ti ha visto: urla «Al ladro!», e mezza via corre al telefono!',
+            'The winemaker saw you: he yells “Thief!”, and half the street runs for the phone!',
+          );
         const place = placeOfKeeper(bi);
         if (place)
           return {
@@ -214,6 +224,11 @@ export function createPorters(d: PorterDeps) {
         );
       },
       other: (name: string, bi: number) => {
+        if (vintnerAt(bi))
+          return L(
+            `Il vignaiolo ha visto ${name}: sta chiamando la milizia.`,
+            `The winemaker spotted ${name}: he is calling the militia.`,
+          );
         if (placeOfKeeper(bi))
           return L(
             `Hanno visto ${name} a Navi: la milizia è avvertita.`,

@@ -3,7 +3,7 @@ import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
 import { DRIVES, HILL_ROADS, MEZZACOSTA, PADS, SALITA, nearestOn, type HillRoad } from './collina';
 import { villaTurn } from '../apartments/villa';
-import { PLACES } from '@game/shared';
+import { PLACES, villaId, villaKind } from '@game/shared';
 import { BOATYARD, LAKE_WATER, NAVI_ROADS, NAVI_VILLA_LOTS } from './layout';
 
 // La città di Navi dalla cartina di Davide (docs/mappa/navi/README.md): gli edifici pubblici attorno alla
@@ -149,9 +149,11 @@ function buildHill(ctx: BuildContext, put: Put, rnd: () => number) {
         { variant },
       );
     const look = () => ['intero', 'storto', 'assi-mancanti'][Math.floor(rnd() * 3)]!;
-    for (let z = -7; z <= 7; z += 2) if (Math.abs(z) !== 1) piece('steccato', 8, z, 0, look());
-    for (let x = -5; x <= 7; x += 2)
-      for (const s of [-1, 1]) piece('steccato', x, s * 8, Math.PI / 2, look());
+    if (villaKind(villaId(b.bi)).type !== 'funzionario') {
+      for (let z = -7; z <= 7; z += 2) if (Math.abs(z) !== 1) piece('steccato', 8, z, 0, look());
+      for (let x = -5; x <= 7; x += 2)
+        for (const s of [-1, 1]) piece('steccato', x, s * 8, Math.PI / 2, look());
+    }
     piece('orto', -7.2, 0, Math.PI / 2);
   }
   // i muretti a secco lungo il lato a valle, a tratti

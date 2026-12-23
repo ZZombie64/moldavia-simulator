@@ -36,7 +36,7 @@ e dove sta.
     le **vecchie del mercato**.
   - **per strada:** la **bandiera** e il **pennone**, la **bacheca dei manifesti**, i **cassonetti**.
 
-- [ ] **Le sei villette nuove, dentro e fuori [chiesto da Davide, 19 dicembre]** (le piante e la spiegazione sono in
+- [x] **Le sei villette nuove, dentro e fuori [chiesto da Davide, 19 dicembre]** (le piante e la spiegazione sono in
       `docs/mappa/villette/README.md`). Prendono il posto della casetta di oggi (`blender/villette/casa.py`).
       Tutte tengono gli stessi punti: porta col chiavistello, finestrella della cantina, botola, stufa, televisore,
       telefono, cuccia col cane.
@@ -53,26 +53,26 @@ e dove sta.
     - la **scala di legno** dentro;
     - la **grondaia** su cui ci si arrampica;
     - la **serra** di vetri e plastica.
-  - **3. La casa del funzionario:**
+  - **3. La casa del funzionario: fatta** il 23 dicembre da Phil (ramo `villette-quattro`), modelli e gioco:
     - la casa di mattoni rossi col balcone;
     - il **muro di cinta alto** coi cocci di vetro e il **cancello di ferro**;
     - il **garage** con la porta basculante e la **Volga** (una berlina nera da funzionario, nostra);
     - il **gazebo**;
     - dentro: la **cassaforte a combinazione**, la **scrivania**, il **servizio di cristallo**, il **televisore a
       colori**, il **calendario** con la combinazione dietro.
-  - **4. La casa del vignaiolo:**
+  - **4. La casa del vignaiolo: fatta** il 23 dicembre da Phil (ramo `villette-quattro`), modelli e gioco:
     - la casa piccola 11 × 8 sul pendio;
     - la **cantina scavata nel pendio** con la **porta a volta** di legno e il **lucchetto grosso**;
     - dentro la cantina: le **botti** grandi e piccole, le **nicchie con le bottiglie**, il **torchio**, il
       **letto del vignaiolo**.
-  - **5. La casa da finire:**
+  - **5. La casa da finire: fatta** il 23 dicembre da Phil (ramo `villette-quattro`), modelli e gioco:
     - il piano terra intonacato e il **primo piano grezzo**, coi mattoni a vista e i ferri dai pilastri;
     - il **ponteggio** con le tavole (una che cede);
     - la **scala di cemento** senza ringhiera;
     - in cortile i **bancali di mattoni**, i **sacchi di cemento**, la **betoniera**, il **generatore** e la
       **baracca degli attrezzi**;
     - di sopra il **materasso** fra i sacchi.
-  - **6. La casa del meccanico:**
+  - **6. La casa del meccanico: fatta** il 23 dicembre da Phil (ramo `villette-quattro`), modelli e gioco:
     - l'**officina** con la **saracinesca**, la **fossa**, il **ponte sollevatore** e il **banco degli attrezzi**;
     - in cortile i **rottami**, le **gomme**, una **macchina sui mattoni** e il **motore sul cavalletto**;
     - le **batterie**;

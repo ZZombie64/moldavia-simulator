@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { annexId, hasAnnexDoor } from '@game/shared';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import type { RGB } from '../../render/clay';
@@ -38,6 +39,8 @@ export type HeightAt = (x: number, z: number) => number;
 export function createHeight(buildings: Building[]): HeightAt {
   // attorno ai palazzi: oltre questo raggio dal centro non contano
   const around = buildings.map((b) => ({ b, r: Math.hypot(b.w, b.d) / 2 + 9 }));
+  // le rimesse delle villette (garage, cantina, officina) stanno in piano col cortile, se no la porta resta su un gradino
+  const sheds = buildings.filter((b) => b.small === 'casetta' && hasAnnexDoor(annexId(b.bi)));
   return (x, z) => {
     let flat = smooth((roadNet.fromEdge(x, z, LANESIDE + BLEND, VERGE) - LANESIDE) / BLEND);
     if (flat === 0) return 0;
@@ -46,6 +49,12 @@ export function createHeight(buildings: Building[]): HeightAt {
       // davanti alle facciate tre metri in piano: ingressi, panchine, aiuole
       const [lx, lz] = buildingLocal(b, x, z);
       flat *= smooth((away(lx, lz, 0, 0, b.w / 2 + 2.5, b.d / 2 + 2.5) - 0.2) / 5);
+      if (flat === 0) return 0;
+    }
+    for (const b of sheds) {
+      if (Math.abs(x - b.x) > 20 || Math.abs(z - b.z) > 20) continue;
+      const [lx, lz] = villaLocal(b, x, z);
+      flat *= smooth((away(lx, lz, -7.7, 6.9, 4.9, 2.2) - 0.3) / 5);
       if (flat === 0) return 0;
     }
     flat *= smooth(away(x, z, YARD.x, YARD.z, YARD.hx, YARD.hz) / BLEND);

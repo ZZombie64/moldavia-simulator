@@ -17,7 +17,7 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 
 ## 1. La casa lunga col portico
 
-> **Fatta il 21 dicembre** (ramo `ville-nuove`): i palazzi 137 e 139, e a Navi V1 e V3. Diversa dalla pianta in tre cose:
+> **Fatta il 21 dicembre** (ramo `ville-nuove`): il palazzo 137, e a Navi V1. Diversa dalla pianta in tre cose:
 > è 10 × 8 come le altre e non 16 × 7, non c'è la stanza buona chiusa a chiave (la dote è nella stanza della stufa), e
 > la cantina è una delle tre che possono stare sotto ogni casa. Com'è venuta: `docs/design.md`, «Sei villette diverse».
 
@@ -47,6 +47,9 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 
 ## 3. La casa del funzionario
 
+> **Fatta il 23 dicembre** (ramo `villette-quattro`): il palazzo 141 e Navi V4. È 10 × 8 come le altre e dentro ha le stanze di
+> una delle prime tre. Com'è venuta, e cosa manca: `docs/design.md`, «Sei villette diverse».
+
 - **Fuori:** mattoni rossi, il balcone col parapetto di cemento, il **muro di cinta alto** coi cocci di vetro in cima
   e il cancello di ferro (niente steccato), il **garage con la Volga**, il gazebo.
 - **Dentro:** il salotto col servizio di cristallo e il televisore a colori, lo **studio con la cassaforte**, la
@@ -57,6 +60,9 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 - **Cantina:** sotto la cucina.
 
 ## 4. La casa del vignaiolo
+
+> **Fatta il 23 dicembre** (ramo `villette-quattro`): il palazzo 139 e Navi V2. È 10 × 8 come le altre e dentro ha le stanze di
+> una delle prime tre. Com'è venuta, e cosa manca: `docs/design.md`, «Sei villette diverse».
 
 - **Fuori:** la casa è piccola (11 × 8) e sta in alto sul pendio; sotto, **scavata nel pendio**, una **cantina
   grande** con la porta a volta di legno che dà sulla vigna. Il torchio sotto la tettoia, i filari, le cassette
@@ -70,6 +76,9 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 
 ## 5. La casa da finire
 
+> **Fatta il 23 dicembre** (ramo `villette-quattro`): il palazzo 138. È 10 × 8 come le altre e dentro ha le stanze di
+> una delle prime tre. Com'è venuta, e cosa manca: `docs/design.md`, «Sei villette diverse».
+
 - **Fuori:** il piano terra intonacato e abitato, il **primo piano grezzo**: mattoni a vista, i ferri che spuntano dai
   pilastri, niente finestre, il **ponteggio** sul davanti. In cortile i bancali di mattoni, i sacchi di cemento, la
   **betoniera**, la baracca degli attrezzi.
@@ -81,6 +90,9 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 - **Cantina:** sotto il soggiorno.
 
 ## 6. La casa del meccanico
+
+> **Fatta il 23 dicembre** (ramo `villette-quattro`): il palazzo 136. È 10 × 8 come le altre e dentro ha le stanze di
+> una delle prime tre. Com'è venuta, e cosa manca: `docs/design.md`, «Sei villette diverse».
 
 - **Fuori:** sulla strada l'**officina** con la saracinesca, la **fossa** e il ponte sollevatore; la casa dietro,
   nel cortile pieno di **rottami e ricambi**, una macchina da sistemare sui mattoni.

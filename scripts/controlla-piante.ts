@@ -18,7 +18,12 @@ import {
   type P2,
   type Plan,
 } from '../client/src/world/apartments/apartmentPlans';
-import { buildVilla, type VillaInfo } from '../client/src/world/apartments/villa';
+import {
+  HOUSE_MODEL,
+  buildVilla,
+  villaShape,
+  type VillaInfo,
+} from '../client/src/world/apartments/villa';
 import type { BuildContext } from '../client/src/world/context';
 import type { Physics } from '../client/src/world/physics';
 import { StaticBatch } from '../client/src/world/batch';
@@ -490,8 +495,8 @@ function checkVilla(lot: Building) {
     phys: { box: solid, still: solid },
   } as unknown as BuildContext;
   // la casa vuota, per sapere quali collisori sono muri
-  const house = { casetta: 'casetta', soffitta: 'casa-soffitta', portico: 'casa-portico' }[type];
-  for (const a of [house, `cantina-${cellar}`])
+  const shape = villaShape(type);
+  for (const a of [HOUSE_MODEL[type], `cantina-${cellar}`])
     stampAsset(here, a, 0, 0, 0, 0, { skip: ['porta'] });
   const walls = boxes.splice(0);
   const apts: ApartmentInfo[] = [];
@@ -562,11 +567,11 @@ function checkVilla(lot: Building) {
     return (x: number, z: number, d: number) =>
       [...seen.values()].some((p) => Math.hypot(p[0] - x, p[1] - z) < d);
   };
-  const top: P2 = type === 'soffitta' ? [0.7, 3.1] : [-0.6, 1.0];
+  const top: P2 = shape === 'soffitta' ? [0.7, 3.1] : [-0.6, 1.0];
   const levels = [
     { y: F, near: flood(F, 3.2, 0) },
     { y: C, near: flood(C, v.windowIn.x, v.windowIn.z) },
-    ...(type === 'portico' ? [] : [{ y: UP, near: flood(UP, ...top) }]),
+    ...(shape === 'portico' ? [] : [{ y: UP, near: flood(UP, ...top) }]),
   ];
   const at = (y: number) =>
     levels.reduce((a, l) => (l.y <= y + 0.1 && l.y > a.y ? l : a), levels[1]!);
@@ -621,7 +626,7 @@ function checkVilla(lot: Building) {
   // il giro degli abitanti (sui gradini ci pensa levels)
   for (let i = 1; i < apt.route.length; i++) {
     const [a, b] = [apt.route[i - 1]!, apt.route[i]!];
-    if (Math.abs(a.y - b.y) > 0.1 || (type === 'casetta' && a.y > 1 && a.y < 3)) continue;
+    if (Math.abs(a.y - b.y) > 0.1 || (shape === 'casetta' && a.y > 1 && a.y < 3)) continue;
     const n = Math.ceil(a.distanceTo(b) / 0.1);
     for (let k = 0; k <= n; k++) {
       const p = a.clone().lerp(b, k / Math.max(n, 1));

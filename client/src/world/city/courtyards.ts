@@ -1,3 +1,4 @@
+import { villaId, villaKind } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
@@ -224,8 +225,11 @@ export function buildYards(
       if (roadNet.fromEdge(x, z) < 0.8 || inBuilding(x, z)) return;
       put('steccato', x, z, turn + yaw, { variant: pick(['intero', 'storto', 'assi-mancanti']) });
     };
-    for (let z = -7; z <= 7; z += 2) if (z !== 1 && z !== -1) piece(8, z, 0);
-    for (let x = -5; x <= 7; x += 2) for (const s of [-1, 1]) piece(x, s * 8, N);
+    // il funzionario ha il muro di cinta (world/apartments/villa.ts)
+    if (villaKind(villaId(b.bi)).type !== 'funzionario') {
+      for (let z = -7; z <= 7; z += 2) if (z !== 1 && z !== -1) piece(8, z, 0);
+      for (let x = -5; x <= 7; x += 2) for (const s of [-1, 1]) piece(x, s * 8, N);
+    }
     const [ox, oz] = world(-7.2, 0);
     if (roadNet.fromEdge(ox, oz) > 3 && !inBuilding(ox, oz)) put('orto', ox, oz, turn + N);
   }
