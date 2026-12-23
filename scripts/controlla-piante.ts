@@ -20,6 +20,7 @@ import {
 } from '../client/src/world/apartments/apartmentPlans';
 import { buildVilla, type VillaInfo } from '../client/src/world/apartments/villa';
 import type { BuildContext } from '../client/src/world/context';
+import type { Physics } from '../client/src/world/physics';
 import { StaticBatch } from '../client/src/world/batch';
 import { footprint, type Taken } from '../client/src/world/apartments/furnish';
 import { entrances, layout, type Building } from '../client/src/world/city/plan';
@@ -40,7 +41,7 @@ const ctx = {
   clay: new StaticBatch(),
   glow: new StaticBatch(),
   decal: new StaticBatch(),
-  phys: { box: () => undefined },
+  phys: { box: () => undefined, still: () => undefined },
   lights: [],
   heightAt: () => 0,
 } as unknown as BuildContext;
@@ -479,15 +480,14 @@ function checkVilla(lot: Building) {
   const { type, cellar } = villaKind(id);
   current = `villetta ${type}/${cellar}`;
   const boxes: Obb[] = [];
+  const solid = (...[x, y, z, hx, hy, hz, r]: Parameters<Physics['still']>) => {
+    const e = new THREE.Euler(r?.[0] ?? 0, r?.[1] ?? 0, r?.[2] ?? 0);
+    const q = new THREE.Quaternion().setFromEuler(e).invert();
+    boxes.push({ c: new THREE.Vector3(x, y, z), h: new THREE.Vector3(hx, hy, hz), q });
+  };
   const here = {
     ...ctx,
-    phys: {
-      box(x: number, y: number, z: number, hx: number, hy: number, hz: number, r?: number[]) {
-        const e = new THREE.Euler(r?.[0] ?? 0, r?.[1] ?? 0, r?.[2] ?? 0);
-        const q = new THREE.Quaternion().setFromEuler(e).invert();
-        boxes.push({ c: new THREE.Vector3(x, y, z), h: new THREE.Vector3(hx, hy, hz), q });
-      },
-    },
+    phys: { box: solid, still: solid },
   } as unknown as BuildContext;
   // la casa vuota, per sapere quali collisori sono muri
   const house = { casetta: 'casetta', soffitta: 'casa-soffitta', portico: 'casa-portico' }[type];

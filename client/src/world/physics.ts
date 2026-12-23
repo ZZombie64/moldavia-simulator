@@ -5,30 +5,65 @@ export type Physics = Awaited<ReturnType<typeof createPhysics>>;
 
 const q = new THREE.Quaternion();
 const e = new THREE.Euler();
+/** lato dei riquadri in cui si raccolgono le scatole ferme (m) */
+const CELL = 16;
+
+type BoxArgs = [
+  cx: number,
+  cy: number,
+  cz: number,
+  hx: number,
+  hy: number,
+  hz: number,
+  rot?: [number, number, number],
+];
 
 export async function createPhysics() {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
 
+  /** le scatole che non si toccheranno più, da raccogliere con settle */
+  let loose: RAPIER.Collider[] = [];
+  const box = (...[cx, cy, cz, hx, hy, hz, rot]: BoxArgs) => {
+    const desc = RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(cx, cy, cz);
+    if (rot) {
+      q.setFromEuler(e.set(rot[0], rot[1], rot[2]));
+      desc.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+    }
+    return world.createCollider(desc);
+  };
+
   return {
     RAPIER,
     world,
-    /** Collisore statico a forma di box (centro, mezze dimensioni, rotazione XYZ opzionale). */
-    box(
-      cx: number,
-      cy: number,
-      cz: number,
-      hx: number,
-      hy: number,
-      hz: number,
-      rot?: [number, number, number],
-    ) {
-      const desc = RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(cx, cy, cz);
-      if (rot) {
-        q.setFromEuler(e.set(rot[0], rot[1], rot[2]));
-        desc.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+    /**
+     * Collisore statico a forma di box (centro, mezze dimensioni, rotazione XYZ opzionale). Per quelli da spegnere,
+     * togliere o riconoscere dopo; per tutti gli altri c'è `still`
+     */
+    box,
+    /** come box, per muri e mobili che restano lì per sempre */
+    still(...a: BoxArgs) {
+      loose.push(box(...a));
+    },
+    /**
+     * Finita di costruire la città: le scatole di `still` si raccolgono in poche forme composte, una per riquadro.
+     * Rapier a ogni passo guarda tutti i pezzi che esistono, anche fermi: 18.000 costavano 2,5 ms a fotogramma, così
+     * 0,1, e gli urti sono gli stessi. Dopo, `forEachCollider` non le vede più una per una
+     */
+    settle() {
+      const cells = new Map<string, [RAPIER.Shape[], RAPIER.Vector[], RAPIER.Rotation[]]>();
+      for (const c of loose) {
+        const t = c.translation();
+        const key = `${Math.floor(t.x / CELL)},${Math.floor(t.z / CELL)}`;
+        let cell = cells.get(key);
+        if (!cell) cells.set(key, (cell = [[], [], []]));
+        cell[0].push(c.shape);
+        cell[1].push(t);
+        cell[2].push(c.rotation());
+        world.removeCollider(c, false);
       }
-      return world.createCollider(desc);
+      loose = [];
+      for (const c of cells.values()) world.createCollider(RAPIER.ColliderDesc.compound(...c));
     },
     /** true se fra due punti c'è un ostacolo (escluso un margine finale e un collider da ignorare). */
     blocked(

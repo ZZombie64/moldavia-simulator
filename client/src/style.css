@@ -1863,3 +1863,20 @@ body.bags #crosshair {
     grid-template-columns: repeat(3, 170px);
   }
 }
+
+/* la linea è caduta: resta scritto finché non si rientra (net/net.ts) */
+#line-off {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  z-index: 30;
+  margin: 0;
+  padding: 0.5em 1em;
+  transform: translateX(-50%);
+  background: #7a1410;
+  color: #fff;
+  font-weight: bold;
+}
+#line-off.hidden {
+  display: none;
+}

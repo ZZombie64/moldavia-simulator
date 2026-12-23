@@ -29,7 +29,7 @@ export interface BuildContext {
   glow: StaticBatch;
   /** strati sottili appoggiati sopra altro (strisce, macchie): disegnati sempre sopra, niente sfarfallio */
   decal: StaticBatch;
-  /** dettagli piccoli della facciata, che da lontano non si disegnano (StaticBatch.buildNear); se manca, in clay */
+  /** dettagli piccoli della facciata, che da lontano non si disegnano (city.see); se manca, in clay */
   detail?: StaticBatch;
   phys: Physics;
   lights: PointLight[];
@@ -49,7 +49,7 @@ export function solid(
   color: RGB,
 ) {
   ctx.clay.box(cx, cy, cz, sx, sy, sz, color);
-  ctx.phys.box(cx, cy, cz, sx / 2, sy / 2, sz / 2);
+  ctx.phys.still(cx, cy, cz, sx / 2, sy / 2, sz / 2);
 }
 
 export function addLight(
@@ -83,6 +83,14 @@ export function movedContext(ctx: BuildContext, x: number, z: number, angle: num
   const r = new THREE.Quaternion();
   const e = new THREE.Euler();
   const lights: PointLight[] = [];
+  /** centro e rotazione di una scatola, portati nel mondo */
+  const turned = (...[cx, cy, cz, rot]: [number, number, number, [number, number, number]?]) => {
+    p.set(cx, cy, cz).applyMatrix4(place);
+    // prima la rotazione del pezzo, poi quella di tutto il contesto
+    r.setFromEuler(e.set(rot?.[0] ?? 0, rot?.[1] ?? 0, rot?.[2] ?? 0));
+    e.setFromQuaternion(q.copy(turn).multiply(r), 'XYZ');
+    return [e.x, e.y, e.z] as [number, number, number];
+  };
   const moved: BuildContext = {
     clay: new MovedBatch(ctx.clay, place),
     glow: new MovedBatch(ctx.glow, place),
@@ -91,12 +99,12 @@ export function movedContext(ctx: BuildContext, x: number, z: number, angle: num
     phys: {
       ...ctx.phys,
       box(cx, cy, cz, hx, hy, hz, rot) {
-        p.set(cx, cy, cz).applyMatrix4(place);
-        // prima la rotazione del pezzo, poi quella di tutto il contesto
-        r.setFromEuler(e.set(rot?.[0] ?? 0, rot?.[1] ?? 0, rot?.[2] ?? 0));
-        q.copy(turn).multiply(r);
-        e.setFromQuaternion(q, 'XYZ');
-        return ctx.phys.box(p.x, p.y, p.z, hx, hy, hz, [e.x, e.y, e.z]);
+        const to = turned(cx, cy, cz, rot);
+        return ctx.phys.box(p.x, p.y, p.z, hx, hy, hz, to);
+      },
+      still(cx, cy, cz, hx, hy, hz, rot) {
+        const to = turned(cx, cy, cz, rot);
+        ctx.phys.still(p.x, p.y, p.z, hx, hy, hz, to);
       },
     },
     lights,

@@ -3,6 +3,7 @@ import { mulberry32 } from '@game/shared';
 import { stampAsset } from '../../assets';
 import { clayDecal, clayMaterial } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
+import type { Quality } from '../../render/quality';
 import { balconyLook, type ApartmentInfo } from '../apartments/apartment';
 import { buildGarage } from '../garage/interior';
 import { OPEN_GARAGE } from '../garage/open';
@@ -105,6 +106,8 @@ export interface City {
   setMarketOpen(open: boolean): void;
   /** l'orologio del server (ms), per le cose che lampeggiano uguali per tutti (life.now) */
   setClock(now: () => number): void;
+  /** a ogni fotogramma: cosa si disegna, da dove si guarda e fin dove si vede */
+  see(at: THREE.Vector3, view: number, q: Quality): void;
   /** luci dentro i palazzi chiusi: spente */
   darkLights: Set<PointLight>;
   /** porta della base, fuori e dentro */
@@ -284,8 +287,9 @@ export function buildCity(seed: number, phys: Physics): City {
   );
 
   const group = new THREE.Group();
-  group.add(ctx.clay.build(clayMaterial({ vertexColors: true, amp: 0.03, freq: 1.2 })));
-  group.add(ctx.detail!.buildNear(clayMaterial({ vertexColors: true, amp: 0.03, freq: 1.2 }), 60));
+  const outside = clayMaterial({ vertexColors: true, amp: 0.03, freq: 1.2 });
+  group.add(ctx.clay.build(outside));
+  const details = ctx.detail!.build(outside);
   // stessa deformazione dei muri: finestre e muri ondeggiano insieme e non si incrociano
   group.add(
     ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 })),
@@ -303,6 +307,8 @@ export function buildCity(seed: number, phys: Physics): City {
   group.add(blink);
   // fuori i muri e il prato si gonfiano fino a ~4 cm: asfalto, strisce e vialetti vengono avanti di 5
   group.add(ctx.decal.build(clayDecal({ vertexColors: true, amp: 0.03, freq: 1.2, pull: 0.05 })));
+  const outer = [...group.children].filter((g) => g !== blink).flatMap((g) => g.children);
+  group.add(details);
   const IN = { amp: 0.007, freq: 3 };
   const inMats = {
     clay: clayMaterial({ vertexColors: true, ...IN }),
@@ -317,7 +323,8 @@ export function buildCity(seed: number, phys: Physics): City {
   };
   // le luci dei negozi dove si entra (si spengono di notte con setMarketOpen)
   ctx.lights.push(...shopDay.lights);
-  indoor(inner);
+  // qui ci sono anche i muri delle villette: si vedono da lontano quanto i palazzi
+  outer.push(...indoor(inner).children.flatMap((g) => g.children));
   const shopOpen = indoor(shopDay);
   const shopShut = indoor(shopNight);
   let marketOpen = true;
@@ -362,8 +369,6 @@ export function buildCity(seed: number, phys: Physics): City {
     for (const [bi, w] of built) {
       const on = open.includes(bi);
       planBuildings.find((p) => p.bi === bi)!.open = on;
-      w.open.visible = on;
-      w.closed.visible = !on;
       for (const d of w.doors) d.setEnabled(!on);
       if (!on) w.inside.lights.forEach((l) => darkLights.add(l));
     }
@@ -371,6 +376,14 @@ export function buildCity(seed: number, phys: Physics): City {
   };
   setNight(seed);
   setMarketOpen(true);
+  // la città sta ferma: le sue mille mesh si mettono a posto una volta, non a ogni fotogramma
+  group.updateMatrixWorld(true);
+  group.updateMatrixWorld = (force?: boolean) => blink.updateMatrixWorld(force);
+
+  /** ogni riquadro con la sua sfera: quelli troppo lontani non si disegnano (see) */
+  const spheres = (list: THREE.Object3D[]) =>
+    (list as THREE.Mesh[]).map((mesh) => ({ mesh, s: mesh.geometry.boundingSphere! }));
+  const far = { outer: spheres(outer), details: spheres(details.children) };
 
   // si parte nella base della banda, nel palazzo del cortile di partenza
   const start = buildings.find((b) => b.base)!;
@@ -398,6 +411,19 @@ export function buildCity(seed: number, phys: Physics): City {
     stairwells,
     setNight,
     setMarketOpen,
+    see(at, view, q) {
+      for (const { mesh, s } of far.outer) mesh.visible = at.distanceTo(s.center) - s.radius < view;
+      // scale e appartamenti solo da vicino: da lontano basta la versione chiusa, un blocco pieno col portone
+      for (const b of planBuildings) {
+        const w = built.get(b.bi);
+        if (!w) continue;
+        const near = Math.hypot(at.x - b.x, at.z - b.z) - Math.max(b.w, b.d) / 2 < q.inside;
+        w.open.visible = b.open && near;
+        w.closed.visible = !w.open.visible;
+      }
+      // dal centro: i dettagli stanno in riquadri piccoli
+      for (const { mesh, s } of far.details) mesh.visible = at.distanceTo(s.center) < q.detail;
+    },
     setClock: (now) => {
       clock = now;
     },

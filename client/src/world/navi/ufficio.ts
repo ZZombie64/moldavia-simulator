@@ -193,7 +193,7 @@ export function buildOffice(ctx: BuildContext) {
   // le ringhiere attorno al buco della scala, ai piani di sopra
   const rail = (x0: number, x1: number, z0: number, z1: number, y: number) => {
     block(x0, x1, y + 0.95, y + 1.0, z0, z1, RAIL);
-    ctx.phys.box(X((x0 + x1) / 2), y + 0.5, Z((z0 + z1) / 2), (x1 - x0) / 2, 0.5, (z1 - z0) / 2);
+    ctx.phys.still(X((x0 + x1) / 2), y + 0.5, Z((z0 + z1) / 2), (x1 - x0) / 2, 0.5, (z1 - z0) / 2);
     const len = Math.max(x1 - x0, z1 - z0);
     for (let t = 0; t <= len; t += 0.5) {
       const px = x1 - x0 > z1 - z0 ? x0 + t : (x0 + x1) / 2;

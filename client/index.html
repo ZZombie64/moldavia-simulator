@@ -114,6 +114,18 @@
         ><span class="t" data-en="Volume">Volume</span>
         <input type="range" id="set-vol" min="0" max="1" step="0.05" /><span></span
       ></label>
+      <label
+        ><span class="t" data-en="View distance">Distanza visiva</span>
+        <input type="range" id="set-view" min="80" max="260" step="10" /><span></span
+      ></label>
+      <div class="setting">
+        <span class="t" data-en="Graphics">Grafica</span>
+        <div class="choice" id="set-quality">
+          <button type="button" data-quality="low" data-en="LOW">BASSA</button
+          ><button type="button" data-quality="medium" data-en="MEDIUM">MEDIA</button
+          ><button type="button" data-quality="high" data-en="HIGH">ALTA</button>
+        </div>
+      </div>
       <div class="setting">
         <span class="t" data-en="Language">Lingua</span>
         <div class="choice" id="set-lang">
@@ -224,6 +236,7 @@
     </div>
 
     <div id="hud"><div id="status"></div></div>
+    <p id="line-off" class="hidden" data-en="CONNECTION LOST · getting you back in…">CONNESSIONE PERSA · provo a rientrare…</p>
     <div id="crosshair"></div>
     <div id="prompt"></div>
     <div class="osd hidden" id="arrest-bar"><b></b><span></span><p></p></div>

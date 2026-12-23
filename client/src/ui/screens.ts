@@ -75,6 +75,19 @@ export function bindSettings(onChange: () => void) {
   bind('set-fov', 'fov', (v) => `${v}°`);
   bind('set-bright', 'brightness', (v) => `${Math.round(v * 100)}%`);
   bind('set-vol', 'volume', (v) => `${Math.round(v * 100)}%`);
+  bind('set-view', 'view', (v) => `${v}m`);
+  const levels = document.querySelectorAll<HTMLButtonElement>('#set-quality [data-quality]');
+  const showLevel = () =>
+    levels.forEach((b) => b.classList.toggle('on', b.dataset.quality === settings.quality));
+  levels.forEach((b) =>
+    b.addEventListener('click', () => {
+      settings.quality = b.dataset.quality as typeof settings.quality;
+      saveSettings();
+      showLevel();
+      onChange();
+    }),
+  );
+  showLevel();
   // la lingua: i testi fissi cambiano subito, quelli del gioco al prossimo aggiornamento
   const langs = document.querySelectorAll<HTMLButtonElement>('#set-lang [data-lang]');
   const showLang = () =>
