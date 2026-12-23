@@ -147,7 +147,7 @@ Deciso da Phil il 14 dicembre:
 - **Aspetto:** garage sporco, ponte povero e arrugginito. Il bancone è rifatto: una vecchia porta su assi inchiodate, con
   la roba in vista sui ripiani [forma: proposta]. Lo Zio Tolea resta quello di prima.
 - **Ponte dell'officina:** la macchina sta sul ponte; usandolo si solleva e si apre l'officina, dove si cambia
-  **colore**. La scheda **upgrade** c'è ma è vuota, per ora.
+  **colore**. La scheda **upgrade** vende i pezzi della macchina (`shared/src/carParts.ts`).
 - **Cose da usare**, uguali per tutti: saracinesca, interruttore della luce, radio.
 - **Più avanti:** non si compra tutto alla base; di giorno ci sono posti e negozi in città dove prendere le cose.
 

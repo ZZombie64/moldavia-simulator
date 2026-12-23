@@ -1,0 +1,228 @@
+import * as THREE from 'three';
+import { DISARM, type Gear } from '@game/shared';
+import type { Player } from '../../characters/player';
+import type { createJobs } from '../../heist/jobs';
+import type { createGrab } from '../../items/grab';
+import type { createLift } from '../../items/lift';
+import type { createPhones } from '../../items/phones';
+import type { createSecrets } from '../../items/secrets';
+import type { createTraps } from '../../items/traps';
+import type { createResidents } from '../../npc/residents';
+import type { Sidecar } from '../../vehicles/sidecar';
+import type { createElevator } from '../../world/elevator';
+import { POINTS, toWorld } from '../../world/garage/layout';
+import type { NightDeps } from '../night';
+import type { createParty } from '../party';
+import type { createVillas } from '../villas';
+import type { Focus } from './prompts';
+
+/** la bacheca dei trofei e la lavagna del colpo, nel garage: dove si guarda per aprirle */
+export const TROPHY_POINT = toWorld(...POINTS.trophies);
+const HEIST_POINT = toWorld(...POINTS.heist);
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** chi si potrebbe sollevare */
+export type Liftable = { key: string; pos: THREE.Vector3 };
+
+/** Quello che si ha davanti: la cosa da usare con E, e chi si può sollevare. L'ordine dei controlli è la precedenza. */
+export function createAim(n: {
+  d: NightDeps;
+  player: Player;
+  sidecar: Sidecar | null;
+  elevator: ReturnType<typeof createElevator>;
+  /** l'armadio c'è solo di giorno */
+  wardrobe: boolean;
+  dealer: THREE.Vector3;
+  isDay: boolean;
+  gear: Gear;
+  grab: ReturnType<typeof createGrab>;
+  lift: ReturnType<typeof createLift>;
+  party: ReturnType<typeof createParty> | null;
+  villas: ReturnType<typeof createVillas>;
+  residents: ReturnType<typeof createResidents>;
+  phones: ReturnType<typeof createPhones>;
+  traps: ReturnType<typeof createTraps>;
+  secrets: ReturnType<typeof createSecrets>;
+  jobs: ReturnType<typeof createJobs>;
+  away(apt: string): boolean;
+  knowsCombo(apt: string): boolean;
+  lookingAt(p: THREE.Vector3, reach: number, cone?: number): boolean;
+}) {
+  const {
+    d,
+    player,
+    sidecar,
+    elevator,
+    wardrobe,
+    dealer,
+    isDay,
+    gear,
+    grab,
+    lift,
+    party,
+    villas,
+    residents,
+    phones,
+    traps,
+    secrets,
+    jobs,
+    away,
+    knowsCombo,
+    lookingAt,
+  } = n;
+  const { net, city, camera, loot, car, moped, garage, drawers, aquariums } = d;
+  const v = new THREE.Vector3();
+  return function findFocus(): { focus: Focus | null; liftable: Liftable | null } {
+    let focus: Focus | null = null;
+    let liftable: Liftable | null = null;
+    // alla hora ti tengono per mano: non si fa altro
+    if (party?.dancing) {
+      return { focus: null, liftable };
+    }
+    // il Forte di notte solleva tutti; i bambini li prende in braccio chiunque (lift.targets)
+    if (!player.riding && !grab.held) {
+      let best = 2.1;
+      for (const x of lift.targets()) {
+        const far = Math.hypot(x.pos.x - player.feet.x, x.pos.z - player.feet.z);
+        if (far > best || Math.abs(x.pos.y - player.feet.y) > 2 || !lookingAt(x.pos, 2.8)) continue;
+        if (d.phys.blocked(camera.position, x.pos, 0.6, player.collider)) continue;
+        best = far;
+        liftable = x;
+      }
+    }
+    // con qualcuno in braccio si può solo lanciarlo o posarlo
+    if (lift.held) {
+      return { focus: null, liftable };
+    }
+    // la roba trascinata non copre quello che c'è dietro
+    const held = grab.colliderHandle;
+    focus = loot.target(
+      camera,
+      player.collider,
+      held === null ? undefined : (c) => c.handle === held,
+    );
+    // le villette: la porta chiusa vista da dentro si apre col chiavistello; finestrella e botola
+    if (!isDay && !player.riding) {
+      if (focus?.type === 'door') {
+        const v = villas.of(focus.apt.id);
+        if (v?.inHouse(player.feet))
+          focus = { type: 'villa', villa: v, what: 'chiavistello', point: focus.point };
+      }
+      if (!focus) {
+        const t = villas.target(player.feet, (p, reach) => lookingAt(p, reach, 0.7), knowsCombo);
+        if (t && !away(t.villa.apt)) focus = { type: 'villa', ...t };
+      }
+    }
+    // chi è a terra o ha le mani in alto viene prima della roba: lo si lega, o lo si stende da dietro
+    if (!isDay && !player.riding)
+      for (const c of residents.captives()) {
+        const dist = Math.hypot(c.pos.x - player.feet.x, c.pos.z - player.feet.z);
+        if (dist > 1.9 || !lookingAt(c.pos, 2.6)) continue;
+        // alle spalle: guarda da un'altra parte, verso chi gli punta l'arma
+        const to = Math.atan2(-(player.feet.x - c.pos.x), -(player.feet.z - c.pos.z));
+        const behind = Math.abs(wrapAngle(to - c.yaw)) > 1.7;
+        if (!c.down && behind && dist < 1.5 && c.aimer !== net.selfId)
+          focus = { type: 'ko', apt: c.apt, point: c.pos };
+        else if (gear.equip.includes('scotch')) focus = { type: 'tie', apt: c.apt, point: c.pos };
+      }
+    if (!focus && !isDay && !player.riding)
+      for (const p of phones.working())
+        if (p.point.distanceToSquared(player.feet) < 9 && lookingAt(p.point, 2.1))
+          focus = { type: 'phone', apt: p.apt, point: p.point };
+    if (!focus && !isDay && !player.riding)
+      for (const t of aquariums.intact())
+        if (t.point.distanceToSquared(player.feet) < 6 && lookingAt(t.point, 2.1))
+          focus = { type: 'tank', apt: t.apt, point: t.point };
+    // trappole da disarmare e posti chiusi
+    if (!focus && !isDay && !player.riding) {
+      for (const t of traps.near(player.feet, 1.9)) {
+        if (!DISARM[t.kind]) continue;
+        const point = t.pos.clone().setY(t.pos.y + (t.kind === 'cane' ? 0.35 : 0.1));
+        if (!lookingAt(point, 2.5)) continue;
+        focus = { type: 'disarm', apt: t.apt, n: t.n, kind: t.kind, point };
+        break;
+      }
+      if (!focus)
+        for (const x of secrets.closed())
+          if (x.point.distanceToSquared(player.feet) < 9 && lookingAt(x.point, 2.2)) {
+            focus = { type: 'secret', apt: x.apt.id, kind: x.kind, point: x.point };
+            break;
+          }
+      if (!focus)
+        for (const x of drawers.closed())
+          if (
+            loot.isOpen(x.apt) &&
+            x.point.distanceToSquared(player.feet) < 4 &&
+            lookingAt(x.point, 1.6)
+          ) {
+            focus = { type: 'drawer', apt: x.apt, n: x.n, kind: x.id, point: x.point };
+            break;
+          }
+    }
+    // i tasti dell'ascensore: si prende quello guardato più dritto, da vicino
+    if (!focus && elevator && !player.riding && d.city.isOpen(elevator.bi)) {
+      let best = 0.93;
+      const origin = camera.getWorldPosition(new THREE.Vector3());
+      const look = camera.getWorldDirection(new THREE.Vector3());
+      for (const b of elevator.buttons()) {
+        const to = b.point.clone().sub(origin);
+        const dist = to.length();
+        if (dist > (b.inCab ? 1.3 : 1.9)) continue;
+        const dot = to.normalize().dot(look);
+        if (dot > best) {
+          best = dot;
+          focus = { type: 'elevator', floor: b.floor, inCab: b.inCab, point: b.point };
+        }
+      }
+    }
+    if (!focus && !player.riding) {
+      const g = garage.target(camera);
+      if (g) focus = { type: 'garage', ...g };
+    }
+    if (!focus && lookingAt(city.stashPoint, 2.4))
+      focus = { type: 'stash', point: city.stashPoint };
+    if (!focus && lookingAt(city.boardCenter, 3))
+      focus = { type: 'board', point: city.boardCenter };
+    if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
+    if (!focus && wardrobe && lookingAt(city.wardrobePoint, 2.4))
+      focus = { type: 'wardrobe', point: city.wardrobePoint };
+    if (!focus && lookingAt(TROPHY_POINT, 2.4)) focus = { type: 'trophies', point: TROPHY_POINT };
+    if (!focus && lookingAt(HEIST_POINT, 2.6)) focus = { type: 'heistBoard', point: HEIST_POINT };
+    if (!focus && !player.riding && lookingAt(city.marketPoint, 3))
+      focus = { type: 'market', point: city.marketPoint };
+    if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
+      focus = { type: 'clothes', point: city.clothesPoint };
+    if (!focus && !player.riding && lookingAt(dealer, 3)) focus = { type: 'arms', point: dealer };
+    if (!focus && !isDay && !player.riding)
+      for (const apt of loot.apartments()) {
+        if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;
+        const point = apt.hide.eye.clone().setY(apt.hide.eye.y - 0.25);
+        if (lookingAt(point, 2)) focus = { type: 'hide', apt, point };
+      }
+    // sul ponte non si sale in macchina e non si apre il baule
+    if (car.raised > 0.02) return { focus, liftable };
+    // il baule si apre solo guardandolo bene e da vicino (prima bastava passarci accanto)
+    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2, 0.94))
+      focus = { type: 'trunk', point: car.trunkPoint() };
+    if (!focus && !player.riding && lookingAt(moped.point(), 2.4, 0.7))
+      focus = { type: 'moped', point: moped.point() };
+    if (!focus && !player.riding && sidecar && lookingAt(sidecar.point(), 2.6, 0.7))
+      focus = { type: 'sidecar', point: sidecar.point() };
+    if (!focus && !player.riding)
+      for (const [id, r] of jobs.rides)
+        if (r.position.distanceTo(player.feet) < 4.2 && lookingAt(r.point(), 5, 0.6))
+          focus = { type: 'ride', id, point: r.point() };
+    if (!focus && !player.riding && jobs.turnerPoint && lookingAt(jobs.turnerPoint, 2.8, 0.7))
+      focus = { type: 'turner', point: jobs.turnerPoint };
+    if (!focus && !player.riding) {
+      // la macchina è grossa: basta guardarla da vicino
+      const c = car.position;
+      const origin = camera.getWorldPosition(new THREE.Vector3());
+      v.set(c.x, c.y + 0.3, c.z).sub(origin);
+      const dist = Math.hypot(v.x, v.z);
+      if (dist < 3.6 && v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.45)
+        focus = { type: 'car', point: c.clone() };
+    }
+    return { focus, liftable };
+  };
+}

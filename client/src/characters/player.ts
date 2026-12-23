@@ -505,3 +505,5 @@ export function createPlayer(
     },
   };
 }
+
+export type Player = ReturnType<typeof createPlayer>;
