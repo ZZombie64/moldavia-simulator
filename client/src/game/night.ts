@@ -44,6 +44,7 @@ import {
   BRIDGE_UP_HOUR,
   NIGHT_REAL_MS,
   NIGHT_START_HOUR,
+  sinceShift,
   RADIO_NAMES,
   REUSABLE_TRAPS,
   inBase,
@@ -3591,6 +3592,7 @@ export function createNight(d: NightDeps) {
   // ---- orologio della notte ----
   const nightT0 = performance.now() - (isDay ? d.lobby.dayElapsed : d.lobby.nightElapsed);
   let hour = isDay ? DAY_START_HOUR : NIGHT_START_HOUR;
+  let lastShift = 0;
   let warned = 0;
   const two = (n: number) => String(n).padStart(2, '0');
 
@@ -3635,6 +3637,13 @@ export function createNight(d: NightDeps) {
     /** l'inventario aperto si disegna sopra il gioco, sotto il filtro VHS */
     overlay: (r: THREE.WebGLRenderer) => inv.render(r),
     /** ora del giorno sull'orologio della videocamera (decimale) */
+    /** secondi dalla sirena del cambio turno di Navi */
+    get sinceShift() {
+      return sinceShift(!isDay, hour);
+    },
+    get bridgeUp() {
+      return bridge.lift > 0.02;
+    },
     get hour() {
       return hour;
     },
@@ -4544,6 +4553,19 @@ export function createNight(d: NightDeps) {
       const at = bridge.noiseAt;
       sfx.bridge([at.x, at.y, at.z]);
     }
+    // la sirena del turno: si sente solo a Navi
+    const shift = sinceShift(!isDay, hour);
+    if (lastShift < 0 && shift >= 0 && player.feet.x > NAVI_SHORE_X) {
+      sfx.siren([468, 9, -58]);
+      if (!heist)
+        toast(
+          L(
+            'La sirena della fabbrica: cambio turno. Per un po’ le strade sono piene.',
+            'The factory siren: shift change. The streets will be busy for a while.',
+          ),
+        );
+    }
+    lastShift = shift;
     if (isDay || heist) return;
     if (paid && !sirened && hour >= BRIDGE_SIREN_HOUR) {
       sirened = true;
