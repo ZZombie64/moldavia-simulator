@@ -667,6 +667,24 @@ def guardia_capo(B):
         B.box((x, y, z), (0.014, 0.004, 0.009), ((0.75, 0.13, 0.1), GOLD, (0.2, 0.4, 0.65))[i], 'busto', rot=(0, 0, 0.6))
 
 
+@chi('tornitore', pancia=0.35, largo=1.08, cappello='lana', capelli='corti', occhiali='tondi', baffi=((0.42, 0.4, 0.38), 'folti'), sopracciglia=(0.4, 0.38, 0.36), rughe=True, naso=1.2, sorriso=0.006)
+def tornitore(B):
+    """il tornitore della fabbrica di Navi: giacca imbottita, grembiule di cuoio unto, un tubo appena tornito in mano"""
+    pantaloni(B, None, fondo=0.27)
+    scarpe(B, 'stivali', (0.16, 0.12, 0.09), (0.3, 0.24, 0.18))
+    F = fufaika(B)
+    ring = lambda z, o: [B.S(TAU * j / 24, z, o) for j in range(24)]
+    B.plate(B.S, lambda t: (-0.75 + 0.2 * t, 0.75 - 0.2 * t), (0.62, 1.14), lambda u, v: (0.34, 0.2, 0.11) if (int(u * 5) + int(v * 6)) % 5 else (0.22, 0.13, 0.08), 'busto', None, 6, 6, 0.05)
+    p = B.S(0.4, 1.06, 0.07)
+    for j, c in enumerate((STEEL, (0.9, 0.75, 0.2), (0.75, 0.13, 0.1))):  # calibro, matita e cacciavite nel taschino
+        B.tube([(p[0] - 0.03 + j * 0.022, p[1], p[2] - 0.03), (p[0] - 0.03 + j * 0.022, p[1], p[2] + 0.05)], 0.006, c, 'busto', seg=6)
+
+    def tubo(x, y, z):
+        B.tube([(x, y - 0.07, z), (x, y + 0.16, z)], 0.021, (0.12, 0.12, 0.13), 'avambraccio', seg=12)
+        B.tube([(x, y + 0.155, z), (x, y + 0.165, z)], 0.012, STEEL, 'avambraccio', seg=10)
+    presa(B, tubo)
+
+
 # ================================================================ quelli col nome
 @chi('filipp-rotonov', largo=0.97, capelli='lunghi', lunghezza=0.94, orecchie_coperte=True, baffi=((0.3, 0.2, 0.12), 'spioventi'), sopracciglia=(0.3, 0.2, 0.12), naso=1.15, palpebre=28, sorriso=-0.004, occhi=(0.35, 0.3, 0.2))
 def filipp(B):

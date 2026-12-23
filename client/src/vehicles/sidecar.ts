@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { ClientMessage, PlayerState, SidecarState } from '@game/shared';
 import { assetMesh } from '../assets';
+import { AXLE, STEERING, WHEEL_R } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { makeSeatedPuppet } from '../characters/puppet';
 import type { Physics } from '../world/physics';
@@ -12,6 +13,9 @@ import { pad } from '../ui/gamepad';
 // chi ci sta sopra (come il motorino), gli altri seguono gli snapshot; il server tiene chi la guida e dov'è e, se
 // all'alba è alla base, la vende. Tre ruote: non si piega in curva, e accelerando tira dalla parte della moto
 // (il sidecar sta a destra, +z, e frena da quella parte). Il motore è vecchio e fa un gran baccano.
+
+// Lo stesso codice muove i due mezzi da rubare per il colpo in banca (docs/colpo-banca.md): il furgone delle armi, che
+// finché non lo si ferma gira da solo (lo muove il server), e l'auto della fuga.
 
 const PHYS = {
   /** spinta (m/s²), velocità massima e in retro (m/s), freno, aria */
@@ -31,9 +35,86 @@ const PHYS = {
   step: 0.28,
 };
 const SEND_MS = 60;
-/** dove si siede e dove stanno gli occhi, nel sistema della moto (davanti +x) */
-const SEAT = new THREE.Vector3(-0.15, 0.78, 0);
-const EYE = 0.75;
+type RideKind = 'sidecar' | 'van' | 'auto';
+interface Spec {
+  phys: typeof PHYS;
+  /** dove si siede e quanto stanno sopra gli occhi, nel sistema del mezzo (davanti +x) */
+  seat: THREE.Vector3;
+  eye: number;
+  /** la scatola solida: mezze misure e centro */
+  half: [number, number, number];
+  at: [number, number, number];
+  /** da dove guarda se c'è un muro: quanto davanti al centro, e a che lati (z) */
+  reach: number;
+  sides: number[];
+  /** mezzo passo, per la pendenza; quanto di lato si scende */
+  axle: number;
+  out: number;
+  model(): ReturnType<typeof assetMesh>;
+}
+const SPEC: Record<RideKind, Spec> = {
+  sidecar: {
+    phys: PHYS,
+    seat: new THREE.Vector3(-0.15, 0.78, 0),
+    eye: 0.75,
+    half: [1.05, 0.45, 0.8],
+    at: [0, 0.5, 0.45],
+    reach: 1.1,
+    sides: [0, 0.85],
+    axle: 0.75,
+    out: 1,
+    model: () => assetMesh('moto-sidecar'),
+  },
+  van: {
+    phys: { ...PHYS, accel: 4, top: 21, reverse: 4, wheelbase: 2.9, steerMax: 0.62, pull: 0 },
+    seat: new THREE.Vector3(0.72, 0.95, -0.47),
+    eye: 0.78,
+    half: [2.45, 0.8, 0.95],
+    at: [0, 1.25, 0],
+    reach: 2.5,
+    sides: [-0.8, 0, 0.8],
+    axle: 1.45,
+    out: 1.7,
+    model: () => assetMesh('van-armi'),
+  },
+  auto: {
+    phys: {
+      ...PHYS,
+      accel: 6.5,
+      top: 30,
+      reverse: 5,
+      brake: 10,
+      wheelbase: 2.42,
+      steerMax: 0.62,
+      pull: 0,
+    },
+    seat: new THREE.Vector3(-0.15, 0.47, -0.37),
+    eye: 0.72,
+    half: [2.03, 0.45, 0.8],
+    at: [0, 0.75, 0],
+    reach: 2.1,
+    sides: [-0.7, 0, 0.7],
+    axle: 1.2,
+    out: 1.5,
+    model() {
+      const m = assetMesh('auto-fuga');
+      if (m.tags.fari) m.tags.fari.visible = false;
+      if (m.tags.stop) m.tags.stop.visible = false;
+      for (const x of [AXLE.front, AXLE.rear])
+        for (const z of [-AXLE.track, AXLE.track]) {
+          const w = assetMesh('ruota', { variant: 'serie' }).group;
+          w.position.set(x, WHEEL_R, z);
+          if (z < 0) w.rotation.y = Math.PI;
+          m.group.add(w);
+        }
+      const ring = assetMesh('volante').group;
+      ring.position.set(STEERING.x, STEERING.y, -0.37);
+      ring.rotation.z = STEERING.tilt;
+      m.group.add(ring);
+      return m;
+    },
+  },
+};
 
 export type Sidecar = ReturnType<typeof createSidecar>;
 
@@ -44,20 +125,22 @@ export function createSidecar(
   /** dove sta nel cortile prima che qualcuno la prenda */
   home: { pos: THREE.Vector3; yaw: number },
   apt: string,
+  kind: RideKind = 'sidecar',
 ) {
+  const spec = SPEC[kind];
   const { RAPIER: R, world } = phys;
   const root = new THREE.Group();
   const pitchG = new THREE.Group();
   root.add(pitchG);
-  const m = assetMesh('moto-sidecar');
+  const m = spec.model();
   pitchG.add(m.group);
   scene.add(root);
-  const seatAt = m.anchors.sella ? m.anchors.sella.clone() : SEAT.clone();
+  const seatAt = m.anchors.sella ? m.anchors.sella.clone() : spec.seat.clone();
 
   const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased());
   // la moto e il sidecar accanto (a +z): una scatola sola che li copre tutti e due
   const collider = world.createCollider(
-    R.ColliderDesc.cuboid(1.05, 0.45, 0.8).setTranslation(0, 0.5, 0.45),
+    R.ColliderDesc.cuboid(...spec.half).setTranslation(...spec.at),
     body,
   );
 
@@ -88,7 +171,7 @@ export function createSidecar(
   addEventListener('blur', clear);
 
   const engine = createEngine();
-  engine.voice('bucata', 'grosso');
+  engine.voice(kind === 'auto' ? 'serie' : 'bucata', kind === 'auto' ? 'serie' : 'grosso');
 
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -106,8 +189,8 @@ export function createSidecar(
     if (len < 1e-4) return false;
     const dir = d.clone().divideScalar(len);
     const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); // +z della moto: il sidecar
-    const reach = len + (speed >= 0 ? 1.1 : 1.1);
-    for (const off of [0, 0.85])
+    const reach = len + spec.reach;
+    for (const off of spec.sides)
       for (const h of [0.35, 0.8]) {
         tmp.set(pos.x, pos.y + h, pos.z).addScaledVector(side, off);
         if (phys.ray(tmp, dir, reach, collider) < reach) return true;
@@ -116,7 +199,7 @@ export function createSidecar(
   };
 
   const drive = (dt: number) => {
-    const P = PHYS;
+    const P = spec.phys;
     const gas = controls ? Math.max(keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0, pad.gas) : 0;
     const brk = controls
       ? Math.max(keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0, pad.brake)
@@ -156,8 +239,8 @@ export function createSidecar(
     const nx = pos.x + move.x;
     const nz = pos.z + move.z;
     const f = fwd();
-    const gf = groundAt(nx + f.x * 0.75, nz + f.z * 0.75, pos.y + P.step + 0.05);
-    const gr = groundAt(nx - f.x * 0.75, nz - f.z * 0.75, pos.y + P.step + 0.05);
+    const gf = groundAt(nx + f.x * spec.axle, nz + f.z * spec.axle, pos.y + P.step + 0.05);
+    const gr = groundAt(nx - f.x * spec.axle, nz - f.z * spec.axle, pos.y + P.step + 0.05);
     const g = Math.max(gf, gr);
     if (g > pos.y + P.step) {
       speed *= -0.1;
@@ -167,7 +250,7 @@ export function createSidecar(
     pos.z = nz;
     // giù dai gradini cade con un po' di gravità, su li sale
     pos.y = g >= pos.y - 0.05 ? g : Math.max(g, pos.y - 6 * dt);
-    pitch += (Math.atan2(gf - gr, 1.5) - pitch) * Math.min(1, dt * 8);
+    pitch += (Math.atan2(gf - gr, spec.axle * 2) - pitch) * Math.min(1, dt * 8);
   };
 
   // il pupazzo di chi guida, per gli altri (io sono la videocamera)
@@ -235,6 +318,12 @@ export function createSidecar(
       controls = on;
       if (!on) keys.clear();
     },
+    /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
+    board(o: THREE.Object3D) {
+      o.position.set(seatAt.x, seatAt.y - 0.45, seatAt.z);
+      o.rotation.y = -Math.PI / 2;
+      pitchG.add(o);
+    },
     attach(id: string, s: (msg: ClientMessage) => void) {
       selfId = id;
       send = s;
@@ -244,7 +333,13 @@ export function createSidecar(
       const wasMine = rider === selfId && !!selfId;
       rider = s.rider;
       if (rider !== selfId || !selfId) {
-        if (s.pos) target.set(...s.pos);
+        // il server non sa quanto è alto il terreno: il furgone che gira da solo ha y = 0
+        if (s.pos)
+          target.set(
+            s.pos[0],
+            kind === 'van' && !s.rider ? heightAt(s.pos[0], s.pos[2]) : s.pos[1],
+            s.pos[2],
+          );
         if (s.yaw !== undefined) targetYaw = s.yaw;
         targetAt = now;
         speed = s.speed;
@@ -253,7 +348,12 @@ export function createSidecar(
         if (wasMine) steerAngle = 0;
       } else if (!wasMine) {
         // appena salito: parte da fermo da dove l'ha lasciata il server
-        if (s.pos) pos.set(...s.pos);
+        if (s.pos)
+          pos.set(
+            s.pos[0],
+            kind === 'sidecar' ? s.pos[1] : groundAt(s.pos[0], s.pos[2], pos.y + 1),
+            s.pos[2],
+          );
         if (s.yaw !== undefined) yaw = s.yaw;
         speed = steerAngle = 0;
       }
@@ -268,7 +368,7 @@ export function createSidecar(
           lastSend = t;
           send({ t: 'sidecar', pos: [pos.x, pos.y, pos.z], yaw, speed, throttle, steer });
         }
-      } else if (rider) {
+      } else if (rider || kind === 'van') {
         const ahead = Math.min(0.25, (Date.now() - targetAt) / 1000);
         tmp.copy(target).addScaledVector(fwd(), speed * Math.max(0, ahead));
         pos.lerp(tmp, Math.min(1, dt * 12));
@@ -282,8 +382,11 @@ export function createSidecar(
       place();
     },
     update() {
-      const on = !!rider;
-      const rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, Math.abs(speed) / 17) * 0.45);
+      const on = !!rider || (kind === 'van' && Math.abs(speed) > 0.2);
+      const rpm = Math.min(
+        1,
+        0.15 + throttle * 0.4 + Math.min(1, Math.abs(speed) / spec.phys.top) * 0.45,
+      );
       engine.set(
         on,
         rpm,
@@ -296,7 +399,7 @@ export function createSidecar(
       const seat = seatAt.clone().applyMatrix4(m.group.matrixWorld);
       const eye = seatAt
         .clone()
-        .add(new THREE.Vector3(0.1, EYE, 0))
+        .add(new THREE.Vector3(0.1, spec.eye, 0))
         .applyMatrix4(m.group.matrixWorld);
       return { seat, eye };
     },
@@ -314,8 +417,13 @@ export function createSidecar(
     exitSpot(blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
       const from = pos.clone().setY(pos.y + 0.9);
       const left = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-      for (const d of [left, fwd().negate()]) {
-        const to = from.clone().addScaledVector(d, 1.0);
+      const sides: [THREE.Vector3, number][] = [
+        [left, spec.out],
+        [left.clone().negate(), spec.out],
+        [fwd().negate(), spec.reach + 0.6],
+      ];
+      for (const [d, k] of sides) {
+        const to = from.clone().addScaledVector(d, k);
         if (!blocked(from, to)) return to.setY(groundAt(to.x, to.z, pos.y + 1.2));
       }
       return pos.clone().setY(pos.y + 1);

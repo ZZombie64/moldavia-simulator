@@ -68,6 +68,8 @@ import {
   fitsMoped,
   fullOutfit,
   partyVilla,
+  type ItemKind,
+  type JobRide,
   sidecarVilla,
   villaAway,
   rollApartment,
@@ -95,7 +97,10 @@ import { createGunFx } from '../combat/gunfx';
 import { POINTS, toWorld } from '../world/garage/layout';
 
 /** la bacheca dei trofei nel garage (garage/trophyBoard.ts): dove si guarda per aprire la lista */
+/** quanto vale, se vale qualcosa: il trapano del caveau non si vende */
+const worth = (k: ItemKind) => (ITEMS[k].value ? ` (${ITEMS[k].value} lei)` : '');
 const TROPHY_POINT = toWorld(...POINTS.trophies);
+const HEIST_POINT = toWorld(...POINTS.heist);
 import { createHud, type Skill } from './hud';
 import { blameText, createNoiseCauses } from './blame';
 import { createLift } from '../items/lift';
@@ -148,10 +153,11 @@ import { createPorters } from './porters';
 import { createOffice } from '../npc/office';
 import { createBridge } from './bridge';
 import { createBank } from '../heist/bank';
-import { createHeistHud } from '../heist/hud';
+import { createHeistHud, createHintHud } from '../heist/hud';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
-import { createSidecar } from '../vehicles/sidecar';
+import { createSidecar, type Sidecar } from '../vehicles/sidecar';
+import { createJobs } from '../heist/jobs';
 import {
   OTHER_FLOOR,
   ROOF_NOISE,
@@ -206,7 +212,7 @@ export interface NightDeps {
   /** di giorno si gira senza rischi e ci si organizza nel garage; di notte si ruba */
   phase: 'day' | 'night';
   /** apre un pannello del garage (lavagna o ricettatore) */
-  openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen'): void;
+  openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen' | 'heist-screen'): void;
   /** la macchina della banda (vive fuori dalla sessione, come la città) */
   car: GangCar;
   /** il motorino di Fred (anche lui vive fuori dalla sessione) */
@@ -582,6 +588,22 @@ export function createNight(d: NightDeps) {
     sc.attach(net.selfId, net.send);
     return sc;
   })();
+  d.car.setGetaway(heist);
+  /** i setup del colpo in banca: furgone, auto della fuga, trapano, tornitore (heist/jobs.ts) */
+  const jobs = createJobs({
+    scene: d.scene,
+    phys: d.phys,
+    loot,
+    isDay,
+    heist,
+    seed: isDay ? gangSeed(CITY_SEED, net.lobby.gang) : net.world.lootSeed,
+    gang: () => net.lobby.gang,
+    selfId: net.selfId,
+    role,
+    heightAt: city.heightAt,
+    send: net.send,
+    ridden: () => ridden,
+  });
   /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
   const guards =
     isDay || heist
@@ -1393,17 +1415,29 @@ export function createNight(d: NightDeps) {
               !p.hidden &&
               !msg.car.seats.includes(p.id) &&
               msg.moped.rider !== p.id &&
-              msg.sidecar?.rider !== p.id,
+              msg.sidecar?.rider !== p.id &&
+              !msg.rides?.some((r) => r.rider === p.id),
           ),
         );
         if (sidecar && msg.sidecar?.apt === sidecar.apt)
           sidecar.apply(msg.sidecar, msg.players, msg.now);
+        jobs.snapshot(msg.rides, msg.players, msg.now);
         militia.applySnapshot(msg.npcs);
         office.setClock(msg.now);
         office.apply(msg.office);
         bank.snapshot(msg.bank);
         lift.applySnapshot(msg.players);
         alarm = msg.alarm;
+        break;
+      case 'heistSetup':
+        toast(
+          jobs.message(
+            msg,
+            msg.by === net.selfId
+              ? L('Tu', 'You')
+              : (others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone')),
+          ),
+        );
         break;
       case 'heist':
       case 'heistDoor':
@@ -1866,6 +1900,8 @@ export function createNight(d: NightDeps) {
     },
   });
   const heistHud = heist ? createHeistHud() : null;
+  /** nelle notti normali e di giorno: il setup che si segue */
+  const hintHud = heist ? null : createHintHud();
   /** il fuoco amico e le guardie: a terra finché un compagno non mi rialza */
   const heistDown = () => heist && !!bank.state?.men[net.selfId]?.down;
   const ammoText = (w: Weapon) =>
@@ -2375,6 +2411,7 @@ export function createNight(d: NightDeps) {
     | { type: 'shop'; point: THREE.Vector3 }
     | { type: 'wardrobe'; point: THREE.Vector3 }
     | { type: 'trophies'; point: THREE.Vector3 }
+    | { type: 'heistBoard'; point: THREE.Vector3 }
     | { type: 'market'; point: THREE.Vector3 }
     | { type: 'clothes'; point: THREE.Vector3 }
     | { type: 'arms'; point: THREE.Vector3 }
@@ -2387,6 +2424,8 @@ export function createNight(d: NightDeps) {
     | { type: 'car'; point: THREE.Vector3 }
     | { type: 'moped'; point: THREE.Vector3 }
     | { type: 'sidecar'; point: THREE.Vector3 }
+    | { type: 'ride'; point: THREE.Vector3; id: JobRide }
+    | { type: 'turner'; point: THREE.Vector3 }
     | { type: 'trunk'; point: THREE.Vector3 }
     /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
     | { type: 'elevator'; floor: number; inCab: boolean; point: THREE.Vector3 }
@@ -2576,11 +2615,12 @@ export function createNight(d: NightDeps) {
   }
   /** sono sulla moto col sidecar (lo dice il server: sidecar.rider) */
   let onSidecar = false;
+  /** quale: la moto col sidecar, il furgone delle armi o l'auto della fuga */
+  let ridden: Sidecar | null = null;
   let lastSidecarYaw = 0;
-  function startSidecar() {
-    const sc = sidecar;
-    if (!sc) return;
+  function startSidecar(sc: Sidecar) {
     onSidecar = true;
+    ridden = sc;
     chase = false;
     lastSidecarYaw = sc.yaw;
     player.setRide(() => {
@@ -2594,6 +2634,13 @@ export function createNight(d: NightDeps) {
     view.visible = false;
     holdE = false;
     sfx.carDoor();
+    if (sc !== sidecar)
+      return toast(
+        L(
+          'Portalo davanti al garage e fermati lì.',
+          'Drive it to the front of the garage and stop there.',
+        ),
+      );
     toast(
       L(
         'In sella. Il motore fa un baccano del diavolo: sveglia tutta la strada. Portala alla base.',
@@ -2602,9 +2649,10 @@ export function createNight(d: NightDeps) {
     );
   }
   function leaveSidecar(thrown = false) {
-    const sc = sidecar;
+    const sc = ridden;
     if (!onSidecar || !sc) return;
     onSidecar = false;
+    ridden = null;
     const spot = sc.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, sc.collider));
     player.setRide(null);
     if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
@@ -2746,6 +2794,13 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       return net.send({ t: 'sidecarRide', on: true });
     }
+    if (focus.type === 'ride') {
+      // la prima volta si ruba tenendo premuto (holdJob)
+      if (jobs.theft(focus.id) || jobs.rides.get(focus.id)?.rider) return;
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      return net.send({ t: 'sidecarRide', on: true, which: focus.id });
+    }
+    if (focus.type === 'turner') return jobs.turnerJob(grab.held)?.act?.();
     if (focus.type === 'car') {
       const seat = car.freeSeat();
       if (seat < 0)
@@ -2823,6 +2878,7 @@ export function createNight(d: NightDeps) {
     }
     if (focus.type === 'board' && isDay) return d.openPanel('lobby');
     if (focus.type === 'trophies' && isDay) return d.openPanel('trophy-screen');
+    if (focus.type === 'heistBoard' && isDay) return d.openPanel('heist-screen');
     if (focus.type === 'item') {
       if (grab.held && isHeavy(focus.kind))
         return toast(L('Hai già le mani occupate', 'Your hands are already full'));
@@ -2978,6 +3034,7 @@ export function createNight(d: NightDeps) {
     if (!focus && wardrobe && lookingAt(city.wardrobePoint, 2.4))
       focus = { type: 'wardrobe', point: city.wardrobePoint };
     if (!focus && lookingAt(TROPHY_POINT, 2.4)) focus = { type: 'trophies', point: TROPHY_POINT };
+    if (!focus && lookingAt(HEIST_POINT, 2.6)) focus = { type: 'heistBoard', point: HEIST_POINT };
     if (!focus && !player.riding && lookingAt(city.marketPoint, 3))
       focus = { type: 'market', point: city.marketPoint };
     if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
@@ -2999,6 +3056,12 @@ export function createNight(d: NightDeps) {
       focus = { type: 'moped', point: moped.point() };
     if (!focus && !player.riding && sidecar && lookingAt(sidecar.point(), 2.6, 0.7))
       focus = { type: 'sidecar', point: sidecar.point() };
+    if (!focus && !player.riding)
+      for (const [id, r] of jobs.rides)
+        if (r.position.distanceTo(player.feet) < 4.2 && lookingAt(r.point(), 5, 0.6))
+          focus = { type: 'ride', id, point: r.point() };
+    if (!focus && !player.riding && jobs.turnerPoint && lookingAt(jobs.turnerPoint, 2.8, 0.7))
+      focus = { type: 'turner', point: jobs.turnerPoint };
     if (!focus && !player.riding) {
       // la macchina è grossa: basta guardarla da vicino
       const c = car.position;
@@ -3073,6 +3136,12 @@ export function createNight(d: NightDeps) {
         done: () => net.send({ t: 'office', act: { a: 'unlock' } }),
       };
     const f = focus;
+    if (f?.type === 'ride') {
+      const r = jobs.rides.get(f.id);
+      const t = jobs.theft(f.id);
+      if (!t || !r || r.rider || Math.abs(r.speed) > 1.2) return null;
+      return { key: `ruba:${f.id}`, why: 'scasso', ...t };
+    }
     if (f?.type === 'door' && (sealed[f.apt.id] || away(f.apt.id))) return null;
     if (f?.type === 'door')
       return {
@@ -3308,6 +3377,12 @@ export function createNight(d: NightDeps) {
         return grab.held
           ? L('CLIC · butta nel baule · E molla', 'CLICK · throw in the boot · E let go')
           : L('E · chiudi il baule', 'E · close the boot');
+      case 'ride': {
+        const r = jobs.rides.get(focus.id);
+        return r ? jobs.ridePrompt(focus.id, r) : '';
+      }
+      case 'turner':
+        return jobs.turnerJob(grab.held)?.text ?? '';
       case 'sidecar':
         return sidecar?.rider
           ? ''
@@ -3366,8 +3441,8 @@ export function createNight(d: NightDeps) {
                 `${ITEMS[focus.kind].name}: needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
               );
         return L(
-          `E · prendi ${ITEMS[focus.kind].name} (${ITEMS[focus.kind].value} lei)`,
-          `E · take ${ITEMS[focus.kind].name} (${ITEMS[focus.kind].value} lei)`,
+          `E · prendi ${ITEMS[focus.kind].name}${worth(focus.kind)}`,
+          `E · take ${ITEMS[focus.kind].name}${worth(focus.kind)}`,
         );
       case 'stash':
         return inv.count()
@@ -3415,6 +3490,13 @@ export function createNight(d: NightDeps) {
         return isDay
           ? L(`E · ${DEALER_NAME}: compra le armi`, `E · ${DEALER_NAME}: buy weapons`)
           : L(`${DEALER_NAME} di notte non vende`, `${DEALER_NAME} doesn’t sell at night`);
+      case 'heistBoard':
+        return isDay
+          ? L('E · la lavagna del colpo in banca', 'E · the bank heist board')
+          : L(
+              'La lavagna del colpo: se ne parla di giorno',
+              'The heist board: talk about it by day',
+            );
       case 'trophies':
         return isDay
           ? L('E · la bacheca dei trofei della banda', 'E · the gang’s trophy board')
@@ -3532,6 +3614,8 @@ export function createNight(d: NightDeps) {
     get players() {
       return others;
     },
+    /** furgone e auto del colpo in giro: il traffico ci sta attento */
+    heistRides: () => jobs.onRoad,
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
       return invOpen || arrested || askOpen || atPanel();
@@ -3613,8 +3697,8 @@ export function createNight(d: NightDeps) {
       if (!mine && onMoped) leaveMoped(true);
       moped.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && onMoped;
       moped.preStep(dt, throwOff);
-      if (sidecar) {
-        const mineS = sidecar.mine;
+      {
+        const mineS = [sidecar, ...jobs.rides.values()].find((r) => r?.mine) ?? null;
         if (
           mineS &&
           !onSidecar &&
@@ -3624,11 +3708,15 @@ export function createNight(d: NightDeps) {
           !onMoped &&
           performance.now() > exitUntil
         )
-          startSidecar();
-        if (!mineS && onSidecar) leaveSidecar(true);
-        sidecar.controls = enabled && !askOpen && !invOpen && !mapOn && !arrested && onSidecar;
-        sidecar.preStep(dt);
-        sidecar.update();
+          startSidecar(mineS);
+        // il server l'ha preso in consegna davanti al garage, o mi ha fatto scendere
+        if (!mineS && onSidecar) leaveSidecar();
+        const ctl = enabled && !askOpen && !invOpen && !mapOn && !arrested && onSidecar;
+        for (const r of [sidecar, ...jobs.rides.values()]) if (r) r.controls = ctl && r === ridden;
+        sidecar?.preStep(dt);
+        sidecar?.update();
+        jobs.preStep(dt);
+        jobs.update(dt);
       }
       if (mySeat < 0 && player.riding && !hideout && !onMoped && !onSidecar) {
         player.setRide(null);
@@ -3951,8 +4039,13 @@ export function createNight(d: NightDeps) {
           );
         // il due tempi del motorino ronza forte, e il clacson sveglia come quello della macchina
         // la moto col sidecar: un vecchio motore senza marmitta, si sente da lontano
-        if (onSidecar && sidecar)
-          makeNoise(dt * (0.6 + Math.min(1, Math.abs(sidecar.speed) / 15) * 0.9), 'motorino');
+        if (onSidecar && ridden)
+          makeNoise(
+            dt *
+              (0.6 + Math.min(1, Math.abs(ridden.speed) / 15) * 0.9) *
+              (ridden === sidecar ? 1 : 0.4),
+            'motorino',
+          );
         if (onMoped)
           makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5), 'motorino');
       }
@@ -4180,6 +4273,7 @@ export function createNight(d: NightDeps) {
       guards,
       car,
       sidecar,
+      jobs,
       barricades,
       rescue,
       galleries,
@@ -4232,6 +4326,7 @@ export function createNight(d: NightDeps) {
       out: !!down || arrested,
       riding: player.riding,
     });
+    hintHud?.update(mapOn || invOpen || arrested ? null : jobs.hint(performance.now()), camera);
     if (!heistHud || !bank.state) return;
     heistHud.update({
       h: bank.state,
@@ -4520,6 +4615,9 @@ export function createNight(d: NightDeps) {
     bridge.dispose();
     guards?.dispose();
     sidecar?.dispose();
+    jobs.dispose();
+    car.setGetaway(false);
+    hintHud?.dispose();
     villas.dispose();
     elevator?.dispose();
     stealth.classList.remove('on');

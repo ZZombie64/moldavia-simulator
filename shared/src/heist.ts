@@ -804,7 +804,10 @@ export type HeistAct =
   | { a: 'cam'; i: number }
   | { a: 'break'; i: number }
   | { a: 'bridge' }
-  | { a: 'photo'; what: HeistPhoto };
+  | { a: 'photo'; what: HeistPhoto }
+  /** nelle notti normali, al tornitore: gli do il termosifone, ritiro i silenziatori */
+  | { a: 'parts'; item: string }
+  | { a: 'pickup' };
 
 /** quanto ci vuole (s) a fare una cosa tenendo premuto, col ruolo o senza */
 export function heistTime(

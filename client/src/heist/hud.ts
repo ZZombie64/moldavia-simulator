@@ -18,15 +18,87 @@ import {
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+export interface Mark {
+  pos: THREE.Vector3;
+  cls: string;
+  tag?: string;
+}
+/** nelle notti normali: il setup che si sta seguendo (heist/jobs.ts) */
+export interface HintView {
+  title: string;
+  text: string;
+  marks: Mark[];
+}
+
+/** i segnali sullo schermo: un rombo sul punto, o al bordo se è fuori vista, con la distanza */
+function createMarks() {
+  const el = $('heist-marks');
+  const pool: HTMLElement[] = [];
+  const p = new THREE.Vector3();
+  return {
+    el,
+    draw(at: Mark[], camera: THREE.PerspectiveCamera) {
+      while (pool.length < at.length) {
+        const e = document.createElement('div');
+        el.append(e);
+        pool.push(e);
+      }
+      pool.forEach((e, i) => {
+        const a = at[i];
+        if (!a) return void (e.style.display = 'none');
+        const far = a.pos.distanceTo(camera.position);
+        p.copy(a.pos).project(camera);
+        const behind = p.z > 1;
+        const x = Math.max(-0.93, Math.min(0.93, behind ? -p.x : p.x));
+        const y = Math.max(-0.5, Math.min(0.8, behind ? -0.5 : p.y));
+        e.style.display = far < 1.6 ? 'none' : '';
+        e.className = a.cls;
+        e.style.left = `${(x * 0.5 + 0.5) * 100}%`;
+        e.style.top = `${(0.5 - y * 0.5) * 100}%`;
+        const t = `${a.tag || '◆'}<small>${Math.round(far)} m</small>`;
+        if (e.innerHTML !== t) e.innerHTML = t;
+      });
+    },
+    clear() {
+      el.innerHTML = '';
+      pool.length = 0;
+    },
+  };
+}
+
+/** il promemoria delle notti normali: un titolo, una riga, un segnale */
+export function createHintHud() {
+  const goals = $('heist-goals');
+  const marks = createMarks();
+  let last = '';
+  const show = (on: boolean) => {
+    goals.classList.toggle('hidden', !on);
+    marks.el.classList.toggle('hidden', !on);
+  };
+  show(false);
+  return {
+    update(v: HintView | null, camera: THREE.PerspectiveCamera) {
+      show(!!v);
+      if (!v) return;
+      const html = `<h3>${esc(v.title)}</h3><ul><li><i>◆</i><span>${esc(v.text)}</span></li></ul>`;
+      if (html !== last) goals.innerHTML = last = html;
+      marks.draw(v.marks, camera);
+    },
+    dispose() {
+      show(false);
+      marks.clear();
+      last = '';
+    },
+  };
+}
+
 export function createHeistHud() {
   const goals = $('heist-goals'),
     life = $('heist-life'),
     crew = $('heist-crew'),
-    marks = $('heist-marks');
+    marks = createMarks();
   let last = '';
   let lastLife = '';
-  const pool: HTMLElement[] = [];
-  const p = new THREE.Vector3();
   const write = (el: HTMLElement, html: string) => {
     if (el.innerHTML !== html) el.innerHTML = html;
   };
@@ -46,7 +118,7 @@ export function createHeistHud() {
     const { h } = o;
     const m = h.men[o.selfId];
     const ms = heistMission(h, { inside: o.inside, base: o.base });
-    for (const e of [goals, life, crew, marks]) e.classList.remove('hidden');
+    for (const e of [goals, life, crew, marks.el]) e.classList.remove('hidden');
     const html =
       `<h3 class="${h.loud ? 'loud' : ''}">${pick(ms.title)}</h3><ul>` +
       ms.goals
@@ -95,7 +167,7 @@ export function createHeistHud() {
         .join(''),
     );
     // i segnali: dove andare
-    const at: { pos: THREE.Vector3; cls: string; tag: string }[] = [];
+    const at: Mark[] = [];
     if (!o.quiet) {
       const here = o.camera.position;
       for (const g of ms.goals)
@@ -115,39 +187,17 @@ export function createHeistHud() {
             tag: '+',
           });
     }
-    while (pool.length < at.length) {
-      const e = document.createElement('div');
-      marks.append(e);
-      pool.push(e);
-    }
-    pool.forEach((e, i) => {
-      const a = at[i];
-      if (!a) return void (e.style.display = 'none');
-      const far = a.pos.distanceTo(o.camera.position);
-      p.copy(a.pos).project(o.camera);
-      const behind = p.z > 1;
-      let x = behind ? -p.x : p.x,
-        y = behind ? -0.5 : p.y;
-      x = Math.max(-0.93, Math.min(0.93, x));
-      y = Math.max(-0.5, Math.min(0.8, y));
-      e.style.display = far < 1.6 ? 'none' : '';
-      e.className = a.cls;
-      e.style.left = `${(x * 0.5 + 0.5) * 100}%`;
-      e.style.top = `${(0.5 - y * 0.5) * 100}%`;
-      const t = `${a.tag || '◆'}<small>${Math.round(far)} m</small>`;
-      if (e.innerHTML !== t) e.innerHTML = t;
-    });
+    marks.draw(at, o.camera);
   }
   const hide = () => {
-    for (const e of [goals, life, crew, marks]) e.classList.add('hidden');
+    for (const e of [goals, life, crew, marks.el]) e.classList.add('hidden');
   };
   hide();
   return {
     update,
     dispose() {
       hide();
-      marks.innerHTML = '';
-      pool.length = 0;
+      marks.clear();
       last = lastLife = '';
     },
   };

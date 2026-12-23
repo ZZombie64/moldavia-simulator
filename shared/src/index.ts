@@ -12,8 +12,10 @@ import type {
   HeistPrep,
   HeistResult,
   HeistRole,
+  HeistSetup,
   HeistState,
 } from './heist';
+import type { JobRide } from './heistJobs';
 import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
@@ -21,6 +23,7 @@ import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 import type { ElevatorState } from './elevator';
 export * from './bridge';
 export * from './heist';
+export * from './heistJobs';
 export * from './lang';
 export * from './rng';
 export * from './items';
@@ -203,6 +206,7 @@ export const NOISE_CAUSES = [
   'lancio',
   'macchina',
   'motorino',
+  'antifurto',
   'clacson',
   'incidente',
   'botte',
@@ -812,7 +816,7 @@ export type ClientMessage =
   /** lega sul portapacchi del motorino la roba pesante che si ha in mano */
   | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
-  | { t: 'sidecarRide'; on: boolean }
+  | { t: 'sidecarRide'; on: boolean; which?: JobRide }
   /** solo da chi la guida: dove sta la moto col sidecar */
   | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
   /** solo da chi guida il motorino: dove sta e come va */
@@ -889,6 +893,8 @@ export type ServerMessage =
       moped: MopedState;
       /** la moto col sidecar di stanotte (se c'è) */
       sidecar?: SidecarState | null;
+      /** il furgone delle armi e l'auto della fuga da rubare (heistJobs.ts), con apt 'van' o 'auto' */
+      rides?: SidecarState[];
       garage: GarageState;
       /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
       office?: OfficeState;
@@ -907,6 +913,8 @@ export type ServerMessage =
   | { t: 'heistPhoto'; what: HeistPhoto; by: string }
   /** di giorno: la guardia ti accompagna fuori dalla banca */
   | { t: 'heistOut'; id: string }
+  /** un setup del colpo è fatto (o il tornitore ha avuto i pezzi) */
+  | { t: 'heistSetup'; what: HeistSetup | 'pezzi'; by: string }
   /** nell'ufficio NAVI una guardia ha sparato a target */
   | { t: 'officeShot'; g: number; target: string; hit: boolean }
   /** di giorno, nell'ufficio: preso dalla milizia o colpito da una guardia. Si risveglia alla base, la banda paga */

@@ -67,6 +67,10 @@ import {
   upgradeLevel,
   inBase,
   itemKindOf,
+  DRILL_ITEM,
+  silencersReady,
+  TURNER,
+  type HeistSetup,
   isOutfit,
   canUnbolt,
   fullOutfit,
@@ -147,6 +151,7 @@ import {
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { HeistRun } from './heist.js';
+import { HeistJobs } from './jobs.js';
 import { Office } from './office.js';
 import { Market } from './market.js';
 import { loadGang, resetGang, saveGangs } from './gangs.js';
@@ -249,6 +254,9 @@ export class Room {
   /** il colpo in banca di stanotte; di giorno, la stessa banca aperta ai clienti (heist.ts) */
   private heist: HeistRun | null = null;
   private heistRoles: Record<string, HeistRole> = {};
+  /** il furgone delle armi e l'auto della fuga da rubare stanotte (jobs.ts) */
+  private jobs: HeistJobs | null = null;
+  private jobsAt = 0;
   /** da quando sono tutti in garage col bottino */
   private heistHome = 0;
   private lastShout = 0;
@@ -392,7 +400,62 @@ export class Room {
       return this.broadcastLobby();
     }
     if (act.a === 'start') return this.startHeist(userId);
+    if (act.a === 'parts' || act.a === 'pickup') return this.turner(userId, act);
     this.heist?.act(userId, c.state.pos, act);
+  }
+
+  /** un setup è fatto: si salva subito, e lo sanno tutti */
+  private setupDone(what: HeistSetup, by: string) {
+    if (this.prep.done.includes(what)) return;
+    this.prep.done.push(what);
+    saveGangs();
+    this.broadcast({ t: 'heistSetup', what, by });
+    this.broadcastLobby();
+  }
+
+  /** il tornitore di Navi: un termosifone oggi, i silenziatori un'altra notte */
+  private turner(userId: string, act: { a: 'parts'; item: string } | { a: 'pickup' }) {
+    const c = this.clients.get(userId);
+    if (!c || this.phase !== 'night' || this.heist || c.state.arrested || c.state.down) return;
+    const [x, z] = TURNER.pos;
+    if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
+    const p = this.prep;
+    if (act.a === 'pickup') {
+      if (silencersReady(p, this.gang.nights)) this.setupDone('silenziatori', userId);
+      return;
+    }
+    const s = this.world.items[act.item];
+    if (p.done.includes('silenziatori') || p.parts !== undefined) return;
+    if (s?.at !== 'held' || s.by !== userId) return;
+    if (itemKindOf(this.world.lootSeed, act.item) !== 'termosifone') return;
+    p.parts = this.gang.nights;
+    saveGangs();
+    this.setItem(act.item, { at: 'stash' }, userId);
+    this.broadcast({ t: 'heistSetup', what: 'pezzi', by: userId });
+    this.broadcastLobby();
+  }
+
+  private newJobs() {
+    if (rankOf(this.gang) < BRIDGE_RANK) return null;
+    return new HeistJobs(
+      {
+        people: () =>
+          [...this.clients.values()].map((c) => ({
+            id: c.state.id,
+            pos: c.state.pos,
+            out: c.state.arrested,
+          })),
+        blocks: () => [this.car.pos, this.moped.pos],
+        done: (what, by) => this.setupDone(what, by),
+        police: (pos) => this.broadcast({ t: 'call', pos, id: `m${this.calls++}` }),
+        wail: (by) => {
+          this.alarm = Math.min(100, this.alarm + 30);
+          this.blame(by, 'antifurto', 30);
+        },
+      },
+      this.world.lootSeed,
+      this.prep,
+    );
   }
 
   private startHeist(userId: string) {
@@ -419,6 +482,7 @@ export class Room {
     this.heist = this.newRun(false);
     this.heistHome = 0;
     this.sidecar = null;
+    this.jobs = null;
     this.world.openDoors = [];
     this.world.heist = this.heist.state;
     this.broadcast({ t: 'world', world: this.world });
@@ -829,6 +893,8 @@ export class Room {
     this.world = this.freshWorld();
     const sc = sidecarVilla(this.world.lootSeed);
     this.sidecar = sc ? { apt: sc, speed: 0, throttle: 0, steer: 0, rider: null } : null;
+    this.jobs = this.newJobs();
+    this.jobsAt = this.nightStart;
     this.stashedBy = [];
     this.lastHolder.clear();
     for (const c of all) {
@@ -882,6 +948,8 @@ export class Room {
     const apt = item.split(':')[0]!;
     // l'arma dell'abitante: finché ce l'ha in mano, no
     if (!s && it.carried) return;
+    // il trapano del caveau c'è solo quando serve (shared/src/heistJobs.ts)
+    if (item === DRILL_ITEM && (!this.jobs || this.prep.done.includes('trapano'))) return;
     // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
     if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
     // dentro un cassetto: prima qualcuno deve aver frugato in un mobile di quella casa (quale mobile lo sa il
@@ -1069,6 +1137,7 @@ export class Room {
     const n = this.shots.get(key) ?? 0;
     if (n >= w.ammo) return;
     this.shots.set(key, n + 1);
+    if (!day && weapon !== 'piombini') this.jobs?.shot(from);
     if (day) {
       // nell'ufficio: niente vicini né allarme del quartiere, solo chi è lì dentro
       const good = this.office.shot(
@@ -2308,11 +2377,17 @@ export class Room {
   }
 
   /** sulla moto col sidecar: chiunque, di notte, vicino, se non è già su un altro mezzo */
-  rideSidecar(userId: string, on: boolean) {
+  rideSidecar(userId: string, on: boolean, which?: string) {
     const c = this.clients.get(userId);
     const s = this.sidecar;
-    if (!c || !s) return;
     if (!on) return this.offSidecar(userId);
+    if (which) {
+      if (this.phase !== 'night' || !c || c.state.arrested || c.state.down) return;
+      if (this.car.seats.includes(userId) || this.moped.rider === userId) return;
+      if (this.sidecar?.rider === userId) return;
+      return this.jobs?.ride(userId, c.state.pos, which);
+    }
+    if (!c || !s || this.jobs?.riders.includes(userId)) return;
     if (this.phase !== 'night' || s.rider || c.state.arrested || c.state.down) return;
     if (this.car.seats.includes(userId) || this.moped.rider === userId) return;
     if (s.pos && Math.hypot(c.state.pos[0] - s.pos[0], c.state.pos[2] - s.pos[2]) > 3.5) return;
@@ -2325,9 +2400,11 @@ export class Room {
     m: { pos: Vec3; yaw: number; speed: number; throttle: number; steer: number },
   ) {
     const s = this.sidecar;
-    if (!s || s.rider !== userId || !isVec(m.pos)) return;
+    if (!isVec(m.pos)) return;
     const nums = [m.yaw, m.speed, m.throttle, m.steer];
     if (!nums.every((n) => typeof n === 'number' && Number.isFinite(n))) return;
+    if (this.jobs?.drive(userId, m)) return;
+    if (!s || s.rider !== userId) return;
     const clamp = (n: number, a: number) => Math.max(-a, Math.min(a, n));
     Object.assign(s, {
       pos: m.pos,
@@ -2339,6 +2416,7 @@ export class Room {
   }
 
   private offSidecar(userId: string) {
+    this.jobs?.off(userId);
     if (this.sidecar?.rider !== userId) return;
     Object.assign(this.sidecar, { rider: null, speed: 0, throttle: 0, steer: 0 });
   }
@@ -2511,6 +2589,11 @@ export class Room {
 
   private stashItem(item: string, by: string) {
     const kind = itemKindOf(this.world.lootSeed, item)!;
+    // il trapano del colpo non si vende
+    if (kind === 'trapanoCaveau') {
+      this.setItem(item, { at: 'stash' }, by);
+      return this.setupDone('trapano', by);
+    }
     // il ricettatore si stufa: ogni pezzo dello stesso tipo (stanotte e nelle notti appena passate) vale meno
     const seen = (this.gang.market?.[kind] ?? 0) + (this.soldTonight[kind] ?? 0);
     this.world.stashValue += Math.round(ITEMS[kind].value / (1 + 0.2 * seen));
@@ -2574,6 +2657,7 @@ export class Room {
       this.stashedBy.push({ kind: 'motoSidecar', by: this.names.get(sc.rider ?? '') ?? '' });
     }
     this.sidecar = null;
+    this.jobs = null;
     // banda arrestata al completo: la milizia sequestra anche la base
     const earned = allOut ? 0 : Math.round(this.world.stashValue * FENCE_CUT);
     const out = [...this.clients.values()].filter((c) => c.state.arrested);
@@ -2833,6 +2917,10 @@ export class Room {
       this.lastShout = now;
       this.broadcast({ t: 'shout', pos: this.lastNoise });
     }
+    if (this.jobs) {
+      this.jobs.tick(now, Math.min(0.5, (now - this.jobsAt) / 1000));
+      this.jobsAt = now;
+    }
     if (this.alarm >= ALARM_CALL && now - this.lastCall > 60000 && this.calls < 3) {
       this.lastCall = now;
       this.alarm -= 25;
@@ -2848,6 +2936,7 @@ export class Room {
       car: this.car,
       moped: this.moped,
       sidecar: this.sidecar,
+      ...(this.jobs?.rides.length ? { rides: this.jobs.rides } : {}),
       garage: this.garage.state,
       office: this.office.state,
       now,

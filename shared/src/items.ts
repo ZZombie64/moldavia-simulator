@@ -1,5 +1,6 @@
 import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
+import { DRILL_ITEM } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
@@ -55,6 +56,8 @@ export type ItemKind =
   | 'motocoltivatore'
   // la moto col sidecar della villetta: non si porta, si guida fino alla base (vehicles/sidecar.ts)
   | 'motoSidecar'
+  // il trapano del colpo in banca, da un cantiere (heistJobs.ts): alla base non si vende, è un setup
+  | 'trapanoCaveau'
   // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
   | 'ram'
   | 'server'
@@ -527,6 +530,17 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Motorbike with sidecar' },
   ),
+  trapanoCaveau: tl(
+    {
+      name: 'Trapano da caveau',
+      shape: ['X'],
+      value: 0,
+      hands: true,
+      color: [0.92, 0.74, 0.16],
+      weight: 0,
+    },
+    { name: 'Vault drill' },
+  ),
   // l'ufficio NAVI (Davide, 19 dicembre): la RAM si sfila dai computer, il server si porta via a braccia
   ram: tl(
     {
@@ -694,6 +708,7 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   // sta fuori, davanti al capanno (yard): la stanza non conta
   motocoltivatore: ['officina'],
   motoSidecar: ['officina'],
+  trapanoCaveau: ['officina'],
   // l'ufficio NAVI: hanno il loro posto (officeLoot), la stanza non conta
   ram: ['studio'],
   radioSovietica: ['cucina', 'soggiorno', 'camera'],
@@ -1369,6 +1384,8 @@ export function itemOf(citySeed: number, itemId: string) {
     const it = officeLoot(citySeed)[Number(n)];
     return it ? { id: it.id, kind: it.kind, spot: 0 } : null;
   }
+  if (itemId === DRILL_ITEM)
+    return { id: itemId, kind: 'trapanoCaveau' as const, spot: 0, yard: true };
   if (!apt || n === undefined || !APT_ID.test(apt)) return null;
   return rollApartment(citySeed, apt).items[Number(n)] ?? null;
 }

@@ -70,6 +70,15 @@ export const BANCA = defineAssets([
   model('mazzo-chiavi', 'Mazzo di chiavi', 'garage'),
   model('biglietto-codice', 'Biglietto col codice del caveau', 'garage'),
   model('medicazione', 'Cassetta del pronto soccorso', 'garage'),
+  {
+    id: 'auto-fuga',
+    name: 'Auto della fuga: due volumi squadrata degli anni 80 (senza ruote né volante)',
+    cat: 'veicoli',
+    slots: { carrozzeria: [0.5, 0.1, 0.11] },
+    build: (k) => k.model('auto-fuga'),
+  },
+  model('van-armi', 'Furgone delle armi: FRIGO-SERVIS, con le casse dietro', 'veicoli'),
+  gun('tornitore', 'Il tornitore della fabbrica, coi silenziatori'),
   model('lavagna-colpo', 'Bacheca del colpo: una foto per ogni setup fatto', 'garage'),
   guard(
     'vecchio',

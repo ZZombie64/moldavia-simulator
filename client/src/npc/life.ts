@@ -551,6 +551,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       car?: { pos: THREE.Vector3; vel: THREE.Vector3; honk: boolean; quat: THREE.Quaternion },
       /** dove sono gli altri giocatori: passanti e macchine badano anche a loro */
       others: THREE.Vector3[] = [],
+      /** i mezzi del colpo in banca in giro (heist/jobs.ts) */
+      rides: { pos: THREE.Vector3; yaw: number; speed: number }[] = [],
     ) {
       const people = [me, ...others];
       const carSpeed = car ? Math.hypot(car.vel.x, car.vel.z) : 0;
@@ -680,6 +682,10 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       for (const p of PATROLS) {
         const [dx, dz] = [-Math.sin(p.yaw), -Math.cos(p.yaw)];
         addCar(p.pos, dx, dz, 1.35, dx * p.speed, dz * p.speed, true);
+      }
+      for (const r of rides) {
+        const [dx, dz] = [Math.cos(r.yaw), -Math.sin(r.yaw)];
+        addCar(r.pos, dx, dz, 1.6, dx * r.speed, dz * r.speed);
       }
       const now = (Date.now() + (clockOff ?? 0)) / 1000;
       for (const v of traffic.update(now, daylight, inTheWay)) {
