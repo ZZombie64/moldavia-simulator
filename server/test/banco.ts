@@ -1,0 +1,84 @@
+// Il banco di prova del server: stanze vere, giocatori finti, orologio finto (una notte intera passa in un attimo).
+import { mock } from 'node:test';
+import type { ClientMessage, GangState, ServerMessage, Vec3, WorldState } from '@game/shared';
+import { setGangStore } from '../src/gangs.js';
+import { handleConnection } from '../src/game.js';
+
+process.env.ALLOW_MOCK_AUTH = 'true';
+mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 1_000_000_000 });
+
+/** quello che c'è scritto su disco, com'è adesso */
+let disk = '{}';
+export const saved = (gang: string) => (JSON.parse(disk) as Record<string, GangState>)[gang]!;
+
+/** fa passare il tempo, un giro del server alla volta */
+export function pass(seconds: number) {
+  for (let t = 0; t < seconds * 1000; t += 50) mock.timers.tick(50);
+}
+/** fa passare il tempo finché non succede qualcosa (al massimo `max` secondi) */
+export function until(done: () => boolean, max: number) {
+  for (let t = 0; t < max * 20 && !done(); t++) mock.timers.tick(50);
+  return done();
+}
+
+type Of<K extends ServerMessage['t']> = Extract<ServerMessage, { t: K }>;
+
+export class Player {
+  readonly got: ServerMessage[] = [];
+  private link!: ReturnType<typeof handleConnection>;
+  private constructor(readonly id: string) {}
+
+  static async join(id: string, room: string, resume?: string) {
+    const p = new Player(id);
+    const ws = {
+      readyState: 1,
+      OPEN: 1,
+      send: (d: string) => void p.got.push(JSON.parse(d) as ServerMessage),
+      close() {
+        this.readyState = 3;
+      },
+    };
+    p.link = handleConnection(ws);
+    p.say({ t: 'join', room, gang: room, mockUser: { id, name: id }, resume });
+    // l'ingresso aspetta l'autenticazione
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    return p;
+  }
+
+  say(msg: ClientMessage) {
+    this.link.message(JSON.stringify(msg));
+  }
+  raw(text: string) {
+    this.link.message(text);
+  }
+  hangUp() {
+    this.link.close();
+  }
+  go(pos: readonly number[], crouch = false) {
+    this.say({ t: 'move', pos: [...pos] as Vec3, yaw: 0, carry: null, crouch });
+  }
+  all<K extends ServerMessage['t']>(t: K) {
+    return this.got.filter((m) => m.t === t) as Of<K>[];
+  }
+  last<K extends ServerMessage['t']>(t: K) {
+    return this.all(t).at(-1);
+  }
+  get lobby() {
+    return (this.last('lobby') ?? this.last('welcome'))!.lobby;
+  }
+  get key() {
+    return this.last('welcome')!.key;
+  }
+  get world(): WorldState {
+    return (this.last('world') ?? this.last('welcome'))!.world;
+  }
+}
+
+/** una stanza nuova, con la sua banda già scritta su disco */
+export async function band(room: string, names: string[], gang: Partial<GangState> = {}) {
+  disk = JSON.stringify({ [room]: { money: 0, nights: 0, upgrades: [], gear: {}, ...gang } });
+  setGangStore({ read: () => disk, write: (json) => void (disk = json), broken() {} });
+  const all: Player[] = [];
+  for (const n of names) all.push(await Player.join(n, room));
+  return all;
+}

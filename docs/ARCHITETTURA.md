@@ -165,7 +165,7 @@ e `items/itemModels`. Nello strato delle parti del gioco il verso è `items/` �
 
 In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.player.feet`, `__game.night`, `__game.loot`…
 `__game.step(60)` fa avanzare di 60 fotogrammi anche con la scheda nascosta. Non ci sono test automatici del gioco:
-solo `npm run piante`, i tipi e la prova con due schede.
+solo `npm run piante`, `npm run prove` (il server gioca da solo una notte e un colpo in banca, `server/test/`), i tipi e la prova con due schede.
 
 ## Restare fluidi
 
