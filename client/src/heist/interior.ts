@@ -17,6 +17,7 @@ import {
 import { assetMesh, stampAsset, type AssetOpts } from '../assets';
 import { clayDecal, clayMaterial, type RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
+import { bankDecor } from './arredo';
 import { StaticBatch } from '../world/batch';
 import { addLight, solid, type BuildContext } from '../world/context';
 import type { Physics } from '../world/physics';
@@ -47,7 +48,15 @@ const DADO: Partial<Record<RoomId, RGB>> = {
   direzione: [0.36, 0.2, 0.12],
   uffici: [0.3, 0.42, 0.36],
   corridoio: [0.3, 0.42, 0.36],
+  guardie: [0.3, 0.38, 0.46],
+  archivio: [0.42, 0.38, 0.3],
+  retro: [0.36, 0.4, 0.36],
+  cassette: [0.36, 0.4, 0.47],
+  anticamera: [0.33, 0.36, 0.41],
+  caveau: [0.42, 0.44, 0.47],
 };
+/** le stanze coi pannelli di legno e la cornice in alto */
+const ELEGANT: RoomId[] = ['atrio', 'sportelli', 'direzione'];
 const TILE: RGB = [0.58, 0.54, 0.47];
 const WALLC: RGB = [0.76, 0.73, 0.64];
 const CEIL: RGB = [0.7, 0.68, 0.62];
@@ -142,7 +151,46 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
         addLight(ctx, X(lx), Y(BANK_H - 0.6), Z(lz), cold ? COLD : WARM, cold ? 0.85 : 1.15, 8.5);
       }
   }
-  // la boiserie: una fascia bassa lungo i muri delle stanze eleganti
+  // la passatoia rossa dalla porta agli sportelli, e le strisce davanti al caveau
+  ctx.decal.box(X(0), Y(0.024), Z(11.2), 2.1, 0.008, 7, [0.72, 0.52, 0.2]);
+  ctx.decal.box(X(0), Y(0.034), Z(11.2), 1.86, 0.008, 6.76, [0.45, 0.08, 0.09]);
+  const vault = plan.doors.find((d) => d.id === 'caveau')!;
+  const out = Math.sign(plan.trapano.x - vault.x);
+  for (let i = 0; i < 12; i++)
+    ctx.decal.box(
+      X(vault.x + out * 2),
+      Y(0.014),
+      Z(vault.z - 1.65 + i * 0.3),
+      0.22,
+      0.008,
+      0.3,
+      i % 2 ? [0.08, 0.08, 0.08] : [0.82, 0.62, 0.1],
+    );
+  // lungo i muri di una stanza: una fascia alta h da y0, che sporge di t; di legno nelle stanze eleganti, dipinta altrove
+  const strip = (r: { a: number; b: number; at: number; s: number; alongX: boolean }) => {
+    return (y0: number, h: number, t: number, c: RGB, batch = ctx.clay) => {
+      const m = (r.a + r.b) / 2,
+        side = r.at + r.s * (0.15 + t / 2);
+      if (r.alongX) batch.box(X(m), Y(y0 + h / 2), Z(side), r.b - r.a, h, t, c);
+      else batch.box(X(side), Y(y0 + h / 2), Z(m), t, h, r.b - r.a, c);
+    };
+  };
+  const trim = (id: RoomId, r: Parameters<typeof strip>[0], c: RGB) => {
+    const put = strip(r);
+    const k = (f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
+    put(0, 0.13, 0.03, k(0.55));
+    if (!ELEGANT.includes(id)) return put(1, 0.035, 0.016, k(0.6));
+    put(0.98, 0.07, 0.045, k(1.25));
+    put(BANK_H - 0.16, 0.16, 0.1, [0.82, 0.78, 0.68]);
+    put(BANK_H - 0.24, 0.07, 0.05, [0.72, 0.56, 0.28]);
+    // i riquadri
+    const n = Math.floor((r.b - r.a) / 0.9);
+    for (let i = 0; i < n; i++) {
+      const w = (r.b - r.a) / n;
+      strip({ ...r, a: r.a + i * w + 0.1, b: r.a + (i + 1) * w - 0.1 })(0.22, 0.66, 0.022, k(1.3));
+    }
+  };
+  // la boiserie e la vernice: una fascia bassa lungo i muri
   for (const r of plan.rooms) {
     const c = DADO[r.id];
     if (!c) continue;
@@ -156,8 +204,10 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
           [r.z0, 1],
           [r.z1, -1],
         ] as const)
-          if (Math.abs((w.z0 + w.z1) / 2 - at) < 0.01)
+          if (Math.abs((w.z0 + w.z1) / 2 - at) < 0.01) {
             ctx.decal.box(X((a + b) / 2), Y(0.5), Z(at + s * 0.156), b - a, 1, 0.012, c);
+            trim(r.id, { a, b, at, s, alongX }, c);
+          }
       } else {
         const a = Math.max(w.z0, r.z0 + 0.15),
           b = Math.min(w.z1, r.z1 - 0.15);
@@ -166,8 +216,10 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
           [r.x0, 1],
           [r.x1, -1],
         ] as const)
-          if (Math.abs((w.x0 + w.x1) / 2 - at) < 0.01)
+          if (Math.abs((w.x0 + w.x1) / 2 - at) < 0.01) {
             ctx.decal.box(X(at + s * 0.156), Y(0.5), Z((a + b) / 2), 0.012, 1, b - a, c);
+            trim(r.id, { a, b, at, s, alongX }, c);
+          }
       }
     }
   }
@@ -182,8 +234,8 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     cassette: 'cassette-sicurezza',
   };
   for (const c of plan.covers) {
-    // la parete di cassette ha la schiena a −0,5: il davanti sta sull'origine
-    const back = c.kind === 'cassette' ? 0.24 : 0;
+    // cassette e schedari hanno l'origine sul davanti: si spostano perché il corpo stia al centro
+    const back = c.kind === 'cassette' ? 0.24 : c.kind === 'schedario' ? 0.3 : 0;
     put(MODEL[c.kind]!, c.x + Math.cos(c.yaw) * back, 0, c.z - Math.sin(c.yaw) * back, c.yaw);
     if (c.kind === 'scrivania') {
       const dx = Math.cos(c.yaw),
@@ -193,7 +245,20 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   }
   const desk = plan.doors.find((d) => d.id === 'bancone')!;
   for (let i = 0; i < 7; i++) put('sportello-banca', desk.x - 6 + i * 2, 0, desk.z, S);
-  put('tabellone-cambi', desk.x + 3, 2.45, desk.z + 0.1, S, { scale: 0.9 });
+  // sopra il vetro: il muro fino al soffitto, coi numeri, l'orologio e i cambi
+  block(
+    { x0: desk.x - 7, x1: desk.x + 7, z0: desk.z - 0.15, z1: desk.z + 0.15 },
+    2.34,
+    BANK_H,
+    WALLC,
+  );
+  ctx.clay.box(X(desk.x), Y(2.72), Z(desk.z + 0.17), 14, 0.06, 0.05, [0.72, 0.56, 0.28]);
+  put('insegne-sportelli', desk.x, 2.37, desk.z + 0.155, S);
+  put('tabellone-cambi', desk.x + 3, 2.78, desk.z + 0.155, S, { scale: 0.88 });
+  put('orologio-banca', desk.x - 1, 3.35, desk.z + 0.155, S);
+  for (const [id, x, y, z, yaw, scale] of bankDecor(plan)) put(id, x, y, z, yaw, { scale });
+  // il lampadario grande fa la sua luce
+  addLight(ctx, X(0), Y(2.9), Z(10.75), WARM, 0.9, 9);
   for (const z of [9.6, 11.4]) put('paletto-cordone', desk.x - 1.2, 0, z, E);
   for (const z of [9.6, 11.4]) put('paletto-cordone', desk.x + 1.2, 0, z, E);
   put('munizioni9', plan.munizioni.x, plan.munizioni.y, plan.munizioni.z, plan.munizioni.yaw);

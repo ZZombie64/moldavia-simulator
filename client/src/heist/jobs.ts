@@ -122,7 +122,6 @@ export function createJobs(d: JobsDeps) {
     rides.set(id, r);
     if (id === 'van' && !s.rider && !taken.has('van')) {
       driver = makeSeatedPuppet(null).group;
-      driver.scale.setScalar(0.9);
       r.board(driver);
     }
     return r;

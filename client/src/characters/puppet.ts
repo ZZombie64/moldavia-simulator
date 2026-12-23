@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { OUTFIT, fullOutfit, type Outfit, type Role } from '@game/shared';
 import { pupazzoArm, pupazzoMesh } from '../assets/pupazzo';
 import type { RGB } from '../render/clay';
@@ -117,6 +118,19 @@ export function makePuppetRig(role: Role | null, withHead = true, outfit?: Outfi
 /** Seduto (gambe piegate, mani in grembo): i compagni in macchina. */
 export function makeSeatedPuppet(role: Role | null, outfit?: Outfit) {
   return pupazzoMesh({ ...puppetLook(role, outfit), variant: 'seduto' });
+}
+
+/**
+ * Rimpicciolisce un pupazzo seduto quanto basta a stare sotto un tetto, cappello compreso, e lo posa sul cuscino:
+ * room è quanto c'è dal cuscino al cielo, most la grandezza che avrebbe se ci stesse
+ */
+export function fitSeated(pup: THREE.Object3D, seat: THREE.Vector3, room: number, most: number) {
+  const tall = new THREE.Box3().setFromObject(pup).max.y - 0.5;
+  const k = Math.min(most, (room - 0.03) / tall);
+  pup.scale.setScalar(k);
+  // il sedere del pupazzo è a mezzo metro
+  pup.position.set(seat.x, seat.y - 0.5 * k, seat.z);
+  pup.rotation.y = -Math.PI / 2;
 }
 
 /** Mano e manica in prima persona: side 1 destra, -1 sinistra. */

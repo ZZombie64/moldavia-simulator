@@ -17,8 +17,6 @@ LAMP = (0.95, 0.94, 0.82)
 AMBER = (0.95, 0.5, 0.1)
 RED = (0.7, 0.07, 0.06)
 GLASS = (0.55, 0.68, 0.72)
-SEAT = (0.3, 0.33, 0.4)
-SEAT_L = (0.42, 0.45, 0.52)
 
 
 def pane(P, pts, t, c):
@@ -37,17 +35,10 @@ def bar(P, a, b, w, h, c):
     loft(P, [f(a), f(b)], c, **n_)
 
 
-def seat(P, x, y, z, w=0.24, back=0.62, lean=0.14):
-    gbox(P, x - 0.24, x + 0.26, y - 0.14, y, z - w, z + w, SEAT, rot=(0, 0, 0.05), **n_)
-    gbox(P, x - 0.17, x + 0.2, y - 0.02, y + 0.012, z - w * 0.62, z + w * 0.62, SEAT_L, rot=(0, 0, 0.05), **n_)
-    gbox(P, x - 0.36, x - 0.24, y - 0.08, y + back, z - w, z + w, SEAT, rot=(0, 0, lean), **n_)
-    gbox(P, x - 0.25, x - 0.215, y + 0.04, y + back - 0.08, z - w * 0.62, z + w * 0.62, SEAT_L, rot=(0, 0, lean), **n_)
-
-
 # ============================================================ il furgone delle armi
 def van_armi():
-    """furgone panciuto col muso corto, bianco sporco, la scritta di una ditta di frigoriferi che non esiste. Dietro, dai
-    vetri, le casse. Si guida: cabina coi vetri veri, volante e cruscotto"""
+    """furgone panciuto col muso corto, bianco sporco, la scritta di una ditta di frigoriferi che non esiste. Qui solo la
+    scocca: gli interni, il quadro e il volante stanno in blender/van-armi/interni.py"""
     r, col, P, _ = start('van-armi', 9200)
     V = fk.Part(9202)
     C, D, BL = (0.83, 0.82, 0.76), (0.7, 0.68, 0.61), (0.2, 0.36, 0.52)
@@ -100,7 +91,7 @@ def van_armi():
         gbox(P, x + (0.05 if x > 0 else -0.06), x + (0.06 if x > 0 else -0.05), 0.42, 0.52, -0.25, 0.25, (0.85, 0.85, 0.8), **n_)
     # parabrezza e tergicristalli
     pane(V, [(1.7, 1.17, -0.87), (1.7, 1.17, 0.87), (1.23, 1.93, 0.79), (1.23, 1.93, -0.79)], 0.006, GLASS)
-    gbox(P, 1.62, 1.74, 1.13, 1.18, -0.88, 0.88, BLACK, **n_)
+    gbox(P, 1.6, 1.74, 1.13, 1.206, -0.88, 0.88, BLACK, **n_)
     for z in (-0.5, 0.15):
         bar(P, (1.72, 1.19, z), (1.52, 1.5, z + 0.3), 0.015, 0.02, BLACK)
     # dietro: due ante con gli oblò e la serratura
@@ -114,36 +105,6 @@ def van_armi():
             gbox(P, -2.45, -2.41, y - 0.04, y + 0.04, s * 0.82 - 0.05, s * 0.82 + 0.05, (0.4, 0.4, 0.38), **n_)
     tube(P, (-2.45, 0.6, 0.06), (-2.45, 1.9, 0.06), 0.014, (0.4, 0.4, 0.38), 6, **n_)
     gbox(P, -2.47, -2.43, 1.05, 1.12, 0.02, 0.22, BLACK, **n_)
-    # la paratia col finestrino, le casse, i fucili avvolti nella coperta
-    gbox(P, 0.3, 0.34, 0.5, 1.5, -0.88, 0.88, (0.5, 0.5, 0.46), **n_)
-    gbox(P, -2.3, 0.3, 0.5, 0.53, -0.86, 0.86, (0.42, 0.33, 0.24), **n_)
-    for x, y, z, l, h, w in ((-1.9, 0.53, -0.28, 0.38, 0.42, 0.27), (-1.9, 0.95, -0.28, 0.36, 0.36, 0.25), (-1.9, 0.53, 0.31, 0.38, 0.56, 0.25), (-1.0, 0.53, -0.28, 0.44, 0.5, 0.27), (-1.0, 0.53, 0.31, 0.44, 0.34, 0.25), (-0.1, 0.53, 0, 0.32, 0.5, 0.6)):
-        gbox(P, x - l, x + l, y, y + h, z - w, z + w, (0.3, 0.34, 0.2), **n_)
-        for d in (-0.6, 0.6):
-            gbox(P, x + d * l - 0.03, x + d * l + 0.03, y - 0.002, y + h + 0.012, z - w - 0.012, z + w + 0.012, (0.22, 0.25, 0.15), **n_)
-        gbox(P, x - l - 0.012, x - l, y + h * 0.35, y + h * 0.65, z - 0.14, z + 0.14, (0.86, 0.8, 0.5), **n_)
-    # dentro la cabina
-    gbox(P, 0.34, 1.66, 0.5, 0.54, -0.86, 0.86, (0.17, 0.15, 0.14), **n_)
-    gbox(P, 1.3, 1.66, 0.86, 1.14, -0.86, 0.86, (0.3, 0.33, 0.32), **n_)
-    gbox(P, 1.24, 1.34, 1.02, 1.2, -0.68, -0.26, BLACK, **n_)
-    for z in (-0.57, -0.38):
-        tube(P, (1.24, 1.11, z), (1.234, 1.11, z), 0.07, (0.85, 0.85, 0.78), 16, **n_)
-        bar(P, (1.231, 1.11, z), (1.231, 1.16, z + 0.03), 0.004, 0.008, RED)
-    gbox(P, 1.1, 1.6, 0.54, 0.95, -0.1, 0.28, (0.3, 0.33, 0.32), **n_)                # il cofano del motore in cabina
-    tube(P, (1.0, 0.54, -0.12), (0.98, 1.0, -0.1), 0.013, STEEL, 6, **n_)
-    ball(P, 0.98, 1.02, -0.1, 0.03, 0.034, 0.03, BLACK, 8, 5)
-    for z in (-0.47, 0.5):
-        seat(P, 0.72, 0.95, z, 0.25, 0.66)
-        gbox(P, 0.45, 0.95, 0.54, 0.82, z - 0.22, z + 0.22, BLACK, **n_)
-    line(P, [(1.35, 0.95, -0.47), (1.13, 1.19, -0.47)], 0.025, BLACK, 7, **n_)
-    W = fk.Part(9204)                                                            # il volante, quasi piatto
-    ax, ay, az, k = 1.12, 1.2, -0.47, 0.95
-    pt = lambda a, q=0.21: (ax + math.cos(a) * q * math.sin(k), ay + math.cos(a) * q * math.cos(k) * -1 * -1, az + math.sin(a) * q)
-    line(W, [pt(TAU * i / 20) for i in range(21)], 0.014, BLACK, 6, **n_)
-    for a in (1.2, -1.2, math.pi):
-        tube(W, (ax, ay, az), pt(a), 0.011, BLACK, 5, **n_)
-    ball(W, ax, ay, az, 0.04, 0.03, 0.045, (0.2, 0.2, 0.2), 8, 5)
-    W.make('volante', r, col)
     S.text('scritta', 'FRIGO-SERVIS', 0.26, r, col, BL, S.Matrix.Translation((-0.95, 1.5, HW - 0.012)) @ S.Matrix.Rotation(-0.108, 4, 'X'))
     S.text('scritta2', 'FRIGO-SERVIS', 0.26, r, col, BL, S.Matrix.Translation((-0.95, 1.5, -HW + 0.012)) @ S.Matrix.Rotation(math.pi, 4, 'Y') @ S.Matrix.Rotation(-0.108, 4, 'X'))
     P.make('furgone', r, col)

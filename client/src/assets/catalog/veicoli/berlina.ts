@@ -21,6 +21,8 @@ export const WHEEL_R = 0.33;
 export const AXLE = { front: 1.385, rear: -1.035, track: 0.68 };
 /** l'asse dietro dell'auto della fuga (blender/auto-fuga/): passo lungo, 2,65 */
 export const GETAWAY_REAR = -1.27;
+/** quanto è alto il suo cielo, sopra i posti dietro (davanti un paio di centimetri in più) */
+export const GETAWAY_SKY = 1.31;
 /** lunghezza, larghezza, tetto, cintura */
 export const SEDAN = { L: 4.07, W: 1.61, roof: 1.42, belt: 0.88 };
 /**

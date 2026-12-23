@@ -1676,6 +1676,7 @@ export function createNight(d: NightDeps) {
           // preso in sella: qui non si scende più dopo (il corpo non c'è, e toccarlo ferma tutta la fisica)
           onMoped = onSidecar = chase = false;
           moped.showSelf = false;
+          if (ridden) ridden.showSelf = false;
           moped.controls = false;
           player.dispose();
           inv.clear();
@@ -2367,11 +2368,12 @@ export function createNight(d: NightDeps) {
         holdE = true;
       }
       if (e.code === 'KeyB' && !e.repeat && !hideout && !down) light(smokeLeft <= 0);
-      if (e.code === 'KeyV' && player.riding && !hideout && !onSidecar) {
+      if (e.code === 'KeyV' && player.riding && !hideout) {
         chase = !chase;
         chaseCam.fresh = true;
-        // sul motorino il pupazzo da vedere è sul motorino, non in macchina
+        // il pupazzo da vedere sta sul mezzo dove sono: motorino, moto, furgone o auto da rubare, macchina
         if (onMoped) d.moped.showSelf = chase;
+        else if (onSidecar && ridden) ridden.showSelf = chase;
         else car.showSelf = chase;
       }
       if (e.code === 'KeyG' && (grab.held || lift.held)) {
@@ -2502,15 +2504,20 @@ export function createNight(d: NightDeps) {
    * dietro c'è qualcosa si avvicina fin davanti all'ostacolo.
    */
   function chaseCamera(dt: number) {
-    // sul motorino segue lui, più vicina e più bassa (è piccolo)
-    const bike = onMoped;
-    const c = bike ? d.moped.position : car.position;
+    // sul motorino segue lui, più vicina e più bassa (è piccolo); la moto, il furgone e l'auto da rubare hanno la loro
+    const bike = onMoped ? d.moped : onSidecar ? ridden : null;
+    const v = onMoped
+      ? { dist: 3.2, look: 1, up: 0.9, aim: 0.75 }
+      : bike && ridden
+        ? ridden.view
+        : { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 };
+    const c = bike ? bike.position : car.position;
     const fw = bike
-      ? new THREE.Vector3(Math.cos(d.moped.yaw), 0, -Math.sin(d.moped.yaw))
+      ? new THREE.Vector3(Math.cos(bike.yaw), 0, -Math.sin(bike.yaw))
       : new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
     const carYaw = Math.atan2(fw.z, fw.x);
-    const speed = Math.abs(bike ? d.moped.speed : car.speed);
-    const base = bike ? 3.2 : 5.2;
+    const speed = Math.abs(bike ? bike.speed : car.speed);
+    const base = v.dist;
     if (chaseCam.fresh) {
       chaseCam.fresh = false;
       chaseCam.yaw = carYaw;
@@ -2519,8 +2526,8 @@ export function createNight(d: NightDeps) {
     // più va forte, più la videocamera le sta dietro stretta; da ferma resta dov'è e si gira con calma
     chaseCam.yaw += wrapAngle(carYaw - chaseCam.yaw) * Math.min(1, dt * (1.6 + speed * 0.12));
     const want = base + Math.min(1.6, speed * 0.07);
-    chaseLook.set(c.x, c.y + (bike ? 1.0 : 1.05), c.z);
-    chaseDir.set(-Math.cos(chaseCam.yaw) * want, bike ? 0.9 : 1.35, -Math.sin(chaseCam.yaw) * want);
+    chaseLook.set(c.x, c.y + v.look, c.z);
+    chaseDir.set(-Math.cos(chaseCam.yaw) * want, v.up, -Math.sin(chaseCam.yaw) * want);
     const len = chaseDir.length();
     chaseDir.divideScalar(len);
     // solo le cose ferme: la macchina stessa, le persone e la roba che rotola non spingono la videocamera
@@ -2528,7 +2535,7 @@ export function createNight(d: NightDeps) {
       chaseLook,
       chaseDir,
       len + 0.3,
-      bike ? d.moped.collider : undefined,
+      bike ? bike.collider : undefined,
       true,
     );
     const free = hit ? Math.max(0.6, hit.point.distanceTo(chaseLook) - 0.3) : len;
@@ -2538,7 +2545,7 @@ export function createNight(d: NightDeps) {
     const close = goal < chaseCam.dist - 1.5 ? 1 : Math.min(1, dt * 12);
     chaseCam.dist += (goal - chaseCam.dist) * (goal < chaseCam.dist ? close : Math.min(1, dt * 3));
     camera.position.copy(chaseLook).addScaledVector(chaseDir, chaseCam.dist);
-    camera.lookAt(c.x + fw.x * 1.5, c.y + 0.75, c.z + fw.z * 1.5);
+    camera.lookAt(c.x + fw.x * 1.5, c.y + v.aim, c.z + fw.z * 1.5);
   }
   let lastCarYaw = 0;
   /** appena sceso: finché il server non se ne accorge non si risale da soli */
@@ -2625,6 +2632,7 @@ export function createNight(d: NightDeps) {
     onSidecar = true;
     ridden = sc;
     chase = false;
+    sc.showSelf = false;
     lastSidecarYaw = sc.yaw;
     player.setRide(() => {
       const w = sc.seatWorld();
@@ -2656,6 +2664,8 @@ export function createNight(d: NightDeps) {
     if (!onSidecar || !sc) return;
     onSidecar = false;
     ridden = null;
+    chase = false;
+    sc.showSelf = false;
     const spot = sc.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, sc.collider));
     player.setRide(null);
     if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
@@ -3334,8 +3344,8 @@ export function createNight(d: NightDeps) {
     if (player.riding && performance.now() - ridingSince > 8000) return '';
     if (onSidecar)
       return L(
-        'W gas · S freno (fermo: indietro) · A/D sterzo · E scendi',
-        'W throttle · S brake (stopped: back up) · A/D steer · E get off',
+        'W gas · S freno (fermo: indietro) · A/D sterzo · V visuale · E scendi',
+        'W throttle · S brake (stopped: back up) · A/D steer · V view · E get off',
       );
     if (onMoped && moped.tuned)
       return L(
