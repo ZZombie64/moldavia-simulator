@@ -139,33 +139,34 @@ e `items/itemModels`. Nello strato delle parti del gioco il verso è `items/` �
 
 1. garage (fatto: è il modello);
 2. `server/src/room.ts`: macchina, corpi e abitanti in classi come `Garage`;
-3. `game/night.ts`: radio e cassette, sigarette, armi, ognuna nella sua cartella;
+3. `game/night.ts`: cominciato il 24 dicembre, i pezzi stanno in `game/night/` (sotto, «File grossi»); restano i messaggi
+   del server, tasto E e lavori a tempo, moto e motorino;
 4. `npc/militia.ts`: intelligenza, macchina e animazioni in tre file;
 5. `world/batch` e `world/context` sotto `render/`, così `assets/` non guarda più in su.
 
 ## Dove metto…
 
-| Voglio aggiungere…              | Dove                                                                                                                         |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| un modello                      | `assets/catalog/<argomento>/`, poi la riga in `docs/assets.md`; si controlla in galleria                                     |
-| un oggetto da rubare            | `ITEMS` in `shared/src/items.ts` e il modello `bottino-<tipo>` in `catalog/oggetti/`                                         |
-| un attrezzo, una borsa, prezzi  | `shared/src/gear.ts`; il negozio è `items/wardrobe.ts`                                                                       |
-| un comando nel garage           | una classe `Device` in `garage/`, il posto in `world/garage/layout.ts`, la regola in `server/src/garage.ts`                  |
-| una vernice                     | `CAR_PAINTS` in `shared/src/garage.ts`, in fondo all'elenco                                                                  |
-| una trappola                    | `TrapKind` e probabilità in `items.ts`, effetto in `items/traps.ts`, regole in `room.ts`                                     |
-| una pianta di appartamento      | `world/apartments/apartmentPlans2.ts`, poi `npm run piante`                                                                  |
-| un mobile sparso nelle case     | modello in `catalog/casa/arredi.ts`, piazzamento in `world/apartments/furnish.ts`                                            |
-| un comportamento degli abitanti | `npc/residents.ts`, stati in `room.ts`                                                                                       |
-| un messaggio di rete            | tipo in `shared/src/index.ts`, controllo in `server/src/index.ts`, regola in `room.ts`, poi chi lo riceve in `game/night.ts` |
-| un suono                        | la forma in `suoni/effetti.py` (poi `python suoni/genera.py`), quando suona in `audio/sfx.ts`                                |
-| un tasto                        | `game/night.ts`, sezione «tasti», e la tabella dei comandi in `client/index.html`                                            |
-| una spia a schermo              | `game/hud.ts` e `client/index.html`                                                                                          |
+| Voglio aggiungere…              | Dove                                                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| un modello                      | `assets/catalog/<argomento>/`, poi la riga in `docs/assets.md`; si controlla in galleria                                    |
+| un oggetto da rubare            | `ITEMS` in `shared/src/items.ts` e il modello `bottino-<tipo>` in `catalog/oggetti/`                                        |
+| un attrezzo, una borsa, prezzi  | `shared/src/gear.ts`; il negozio è `items/wardrobe.ts`                                                                      |
+| un comando nel garage           | una classe `Device` in `garage/`, il posto in `world/garage/layout.ts`, la regola in `server/src/garage.ts`                 |
+| una vernice                     | `CAR_PAINTS` in `shared/src/garage.ts`, in fondo all'elenco                                                                 |
+| una trappola                    | `TrapKind` e probabilità in `items.ts`, effetto in `items/traps.ts`, regole in `room.ts`                                    |
+| una pianta di appartamento      | `world/apartments/apartmentPlans2.ts`, poi `npm run piante`                                                                 |
+| un mobile sparso nelle case     | modello in `catalog/casa/arredi.ts`, piazzamento in `world/apartments/furnish.ts`                                           |
+| un comportamento degli abitanti | `npc/residents.ts`, stati in `room.ts`                                                                                      |
+| un messaggio di rete            | tipo in `shared/src/index.ts`, controllo in `server/src/game.ts`, regola in `room.ts`, poi chi lo riceve in `game/night.ts` |
+| un suono                        | la forma in `suoni/effetti.py` (poi `python suoni/genera.py`), quando suona in `audio/sfx.ts`                               |
+| un tasto                        | `game/night.ts`, sezione «tasti», e la tabella dei comandi in `client/index.html`                                           |
+| una spia a schermo              | `game/hud.ts` e `client/index.html`                                                                                         |
 
 ## Provare senza guardare
 
 In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.player.feet`, `__game.night`, `__game.loot`…
-`__game.step(60)` fa avanzare di 60 fotogrammi anche con la scheda nascosta. Non ci sono test automatici del gioco:
-solo `npm run piante`, `npm run prove` (il server gioca da solo una notte e un colpo in banca, `server/test/`), i tipi e la prova con due schede.
+`__game.step(60)` fa avanzare di 60 fotogrammi anche con la scheda nascosta. Di automatico ci sono
+`npm run piante` e `npm run prove` (il server gioca da solo una notte e un colpo in banca, `server/test/`), i tipi e la prova con due schede.
 
 ## Restare fluidi
 
@@ -196,14 +197,14 @@ un terzo.
 
 ## File grossi e debiti noti
 
-| File                 | Righe | Nota                                                                                                                        |
-| -------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------- |
-| `game/night.ts`      | ~2400 | una funzione sola divisa in sezioni (`// ----`). Da spezzare una sezione per volta: prima radio e cassette, sigarette, armi |
-| `npc/militia.ts`     | ~1350 | intelligenza, macchina e animazioni della milizia insieme                                                                   |
-| `server/src/room.ts` | ~1350 | da separare: corpi, abitanti, macchina                                                                                      |
-| `vehicles/car.ts`    | ~1070 | fisica, abitacolo e specchietti insieme                                                                                     |
+| File                 | Righe | Nota                                                                                                                                                                                                             |
+| -------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game/night.ts`      | ~3800 | il direttore d'orchestra. Già fuori, in `game/night/`: `guns` (armi), `aim` (cosa si guarda), `prompts` (scritte dei tasti), `clock` (orologio e ponte), `paperMap`, `tapeAsk`, `smoking`, `headlights`, `lines` |
+| `npc/militia.ts`     | ~1700 | intelligenza, macchina e animazioni della milizia insieme                                                                                                                                                        |
+| `server/src/room.ts` | ~3100 | da separare: corpi, abitanti, macchina                                                                                                                                                                           |
+| `vehicles/car.ts`    | ~1600 | fisica, abitacolo e specchietti insieme                                                                                                                                                                          |
 
-- Il movimento lo decide il client: il server non controlla velocità né muri (TODO in `server/src/index.ts`).
+- Il movimento lo decide il client: il server non controlla velocità né muri (TODO in `server/src/game.ts`).
 - I salvataggi sono un file JSON solo: va bene finché gira un solo processo del server.
 - Spezzando un file: un commit di soli spostamenti, poi le modifiche. Se è solo spostamento, il nome del bundle stampato
   da `npm run build` (`index-XXXX.js`) di solito non cambia: è una buona prova di non aver rotto niente.
