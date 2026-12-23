@@ -75,7 +75,7 @@ void main(){
     vUv = uv;
   #endif
   #ifdef USE_COLOR
-    vTint *= color;
+    vTint *= color.rgb;
   #endif
   #ifdef USE_INSTANCING_COLOR
     vTint *= instanceColor;

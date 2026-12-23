@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clayMaterial, type RGB } from '../render/clay';
 import { LIMP_PIVOTS } from './gente';
 import { assetMesh } from './index';
-import url from '../../../blender/pupazzo/pupazzo-base.glb?url';
+import { pupazzoFile } from './modelFiles';
 
 // Il pupazzo della banda, fatto in Blender (blender/pupazzo/): una pelle sola, morbida alle giunture.
 // Il file si carica all'avvio (loadPupazzo); da lì ogni pupazzo si costruisce subito. Le ossa del file
@@ -87,7 +87,7 @@ const ready = () => {
 };
 
 export async function loadPupazzo() {
-  const { scene } = await new GLTFLoader().loadAsync(url);
+  const { scene } = await new GLTFLoader().parseAsync(await pupazzoFile(), '');
   scene.rotation.y = Math.PI;
   scene.updateMatrixWorld(true);
   const skins: THREE.SkinnedMesh[] = [];

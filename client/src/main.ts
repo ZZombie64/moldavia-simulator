@@ -31,6 +31,7 @@ import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { loadModels } from './assets/blender';
+import { watchModels } from './assets/modelFiles';
 import { loadPupazzo } from './assets/pupazzo';
 import { createDrawers } from './items/drawers';
 import { createAquariums } from './items/aquariums';
@@ -78,6 +79,15 @@ async function main() {
   setVolume(settings.volume);
   startTitleMusic();
   bindDevHour();
+  watchModels((part) => {
+    const n = Math.round(part * 100);
+    // finito di scaricare c'è ancora da costruire il quartiere: lo dice, se no il 100% sembra bloccato
+    setMenuFoot(
+      n < 100
+        ? L(`Caricamento… ${n}%`, `Loading… ${n}%`)
+        : L('Costruisco il quartiere…', 'Building the district…'),
+    );
+  });
   const [session, phys] = await Promise.all([
     startSession(),
     createPhysics(),

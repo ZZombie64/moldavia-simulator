@@ -162,21 +162,47 @@ export const HILL_ROADS = [SALITA, MEZZACOSTA, ...DRIVES];
 
 /** il punto più vicino di una strada di collina: distanza dall'asse e il punto */
 export function nearestOn(r: HillRoad, x: number, z: number) {
-  let best = { d: Infinity, x: 0, z: 0, s: 0 };
+  const best = { d: Infinity, x: 0, z: 0, s: 0 };
+  let d2 = Infinity;
   for (let i = 1; i < r.pts.length; i++) {
     const a = r.pts[i - 1]!,
       b = r.pts[i]!;
-    const [ux, uz] = [b.x - a.x, b.z - a.z];
+    const ux = b.x - a.x,
+      uz = b.z - a.z;
     const t = Math.max(
       0,
       Math.min(1, ((x - a.x) * ux + (z - a.z) * uz) / (ux * ux + uz * uz || 1)),
     );
-    const [qx, qz] = [a.x + ux * t, a.z + uz * t];
-    const d = Math.hypot(x - qx, z - qz);
-    if (d < best.d) best = { d, x: qx, z: qz, s: a.s + (b.s - a.s) * t };
+    const qx = a.x + ux * t,
+      qz = a.z + uz * t;
+    const q2 = (x - qx) ** 2 + (z - qz) ** 2;
+    if (q2 >= d2) continue;
+    d2 = q2;
+    best.x = qx;
+    best.z = qz;
+    best.s = a.s + (b.s - a.s) * t;
   }
+  best.d = Math.sqrt(d2);
   return best;
 }
+
+const boxes = new Map(
+  HILL_ROADS.map((r) => {
+    const [xs, zs] = [r.pts.map((p) => p.x), r.pts.map((p) => p.z)];
+    return [
+      r,
+      { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) },
+    ];
+  }),
+);
+/**
+ * più lontano di `reach` metri dalla strada, senza guardarne ogni pezzo: il terreno si chiede centinaia di migliaia di
+ * volte all'avvio, e quasi sempre lontano da qui
+ */
+const farFrom = (r: HillRoad, x: number, z: number, reach: number) => {
+  const b = boxes.get(r)!;
+  return x < b.x0 - reach || x > b.x1 + reach || z < b.z0 - reach || z > b.z1 + reach;
+};
 
 /** la rampa di ogni vialetto: da che metro a che metro, e da che quota a che quota */
 const ramps = DRIVES.map((r) => {
@@ -200,6 +226,7 @@ export function hillAt(x: number, z: number) {
   if (z < 0) return h;
   // i vialetti: in piano sulla terrazza, poi una rampa sola fino al bordo della strada
   DRIVES.forEach((r, i) => {
+    if (farFrom(r, x, z, r.w / 2 + 5)) return;
     const n = nearestOn(r, x, z);
     if (n.d >= r.w / 2 + 5) return;
     const { from, to, y0, y1 } = ramps[i]!;
@@ -208,8 +235,9 @@ export function hillAt(x: number, z: number) {
   });
   // le strade: in piano di traverso, alla quota del pendio sull'asse
   for (const r of [SALITA, MEZZACOSTA]) {
-    const n = nearestOn(r, x, z);
     const flat = r.w / 2 + 1.5;
+    if (farFrom(r, x, z, flat + 5)) continue;
+    const n = nearestOn(r, x, z);
     if (n.d < flat + 5) h += (slope(n.x, n.z) - h) * (1 - smooth((n.d - flat) / 5));
   }
   return h;

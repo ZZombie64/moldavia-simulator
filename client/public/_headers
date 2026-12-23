@@ -1,0 +1,3 @@
+# i file in assets/ hanno nel nome la loro impronta: se cambiano cambia il nome, quindi si tengono per sempre
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
