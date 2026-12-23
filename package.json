@@ -13,6 +13,7 @@
     "live": "node scripts/live.mjs",
     "start": "npm run start -w server",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "prove": "npx tsx --test \"server/test/*.test.ts\"",
     "piante": "npx tsx scripts/controlla-piante.ts",
     "controllo": "node scripts/prima-del-commit.mjs",
     "format": "prettier --write ."

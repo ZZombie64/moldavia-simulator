@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run prove
       - run: npm run build -w client
       - run: npx --yes wrangler@4 deploy --dry-run
   deploy:
