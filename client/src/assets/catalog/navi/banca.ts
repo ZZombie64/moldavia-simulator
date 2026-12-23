@@ -79,6 +79,8 @@ export const BANCA = defineAssets([
     slots: { carrozzeria: [0.5, 0.1, 0.11] },
     build: (k) => k.model('auto-fuga'),
   },
+  model('auto-fuga-ruota', "Ruota dell'auto della fuga, con la coppa di plastica", 'veicoli'),
+  model('auto-fuga-volante', "Volante a una razza dell'auto della fuga", 'veicoli'),
   model('van-armi', 'Furgone delle armi: FRIGO-SERVIS, con le casse dietro', 'veicoli'),
   gun('tornitore', 'Il tornitore della fabbrica, coi silenziatori'),
   model('lavagna-colpo', 'Bacheca del colpo: una foto per ogni setup fatto', 'garage'),

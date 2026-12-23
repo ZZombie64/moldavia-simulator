@@ -220,7 +220,7 @@ function buildBody() {
     if (p.tags.baule) lids.push(p.tags.baule);
     fitted.set(slot, { look, piece: p, meshes: meshesOf(p.group) });
   };
-  /** nel colpo in banca al posto della berlina c'è l'auto rubata: stessi assi, posti e volante (blender/banca/mezzi.py) */
+  /** nel colpo in banca al posto della berlina c'è l'auto rubata: stessi assi, posti e strumenti (blender/auto-fuga/) */
   let getaway: Piece | null = null;
   fit('motore', 'serie', 'motore', 'motore');
   // di partenza è bucata (shared/src/carParts.ts)
@@ -251,6 +251,10 @@ function buildBody() {
     },
     get getaway() {
       return getaway?.group.visible ? getaway.tags : null;
+    },
+    /** il modello che si vede adesso, con l'origine a terra */
+    get shown() {
+      return getaway?.group.visible ? getaway.group : m.group;
     },
     /** come si vedono i pezzi nella carrozzeria: motore, marmitta, scocca (ruote e molle stanno fuori) */
     setLooks(looks: Record<PartSlot, string>) {
@@ -339,6 +343,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   });
   // volante: gira con lo sterzo
   const wheelRing = piece('volante').group;
+  /** l'auto della fuga ha il suo, a una razza: gira insieme, si vede uno solo dei due */
+  const ownRing = [...wheelRing.children];
+  let fugaRing: THREE.Group | null = null;
   const steerHolder = new THREE.Group();
   steerHolder.position.set(STEERING.x, STEERING.y - BODY_Y, SEATS[0]!.z);
   steerHolder.rotation.z = STEERING.tilt;
@@ -390,11 +397,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const shown: Partial<Record<PartSlot, string>> = { ruote: 'serie', ammortizzatori: 'serie' };
   function showLooks(looks: Record<PartSlot, string>) {
     bodyLooks(looks);
-    const wheel = looks.ruote || 'serie';
+    const wheel = shell.getaway ? 'fuga' : looks.ruote || 'serie';
     if (shown.ruote !== wheel) {
       shown.ruote = wheel;
       for (const o of wheelObjs) {
-        const next = piece('ruota', wheel).group;
+        const next = (wheel === 'fuga' ? piece('auto-fuga-ruota') : piece('ruota', wheel)).group;
         next.rotation.copy(o.spin.rotation);
         o.holder.add(next);
         o.spin.removeFromParent();
@@ -886,6 +893,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       heistAce = on ? driver : null;
       if (on === !!shell.getaway) return;
       shell.setGetaway(on);
+      if (on && !fugaRing) wheelRing.add((fugaRing = piece('auto-fuga-volante').group));
+      if (fugaRing) fugaRing.visible = on;
+      for (const o of ownRing) o.visible = !on;
+      for (const x of MIRRORS) shell.shown.add(x.mesh);
       this.setParts(ownParts);
     },
     /** i pezzi della banda: si vedono (se non c'è un'anteprima), si sentono, e cambiano come va */
@@ -1305,6 +1316,19 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       speedo.rotation.x =
         DIAL.from + Math.min(1, (Math.abs(speed) * 3.6) / DIAL.kmh) * DIAL.span + wob;
       for (const s of gearSigns) s.obj.visible = !!seats[0] && s.name === (GEAR_NAMES[g] ?? 'N');
+      if (shell.getaway) {
+        // l'auto della fuga ha leva, pedali e strumenti suoi con gli stessi nomi: copiano questi
+        const own = shell.getaway;
+        for (const [name, o] of [
+          [SEDAN_PARTS.lever, lever],
+          [SEDAN_PARTS.handbrake, handbrake],
+          [SEDAN_PARTS.tach, tach],
+          [SEDAN_PARTS.speedo, speedo],
+          ...SEDAN_PARTS.pedals.map((p, i) => [p, pedals[i]!] as const),
+        ] as const)
+          own[name]!.rotation.copy(o.rotation);
+        for (const s of gearSigns) own[`marcia-${s.name}`]!.visible = s.obj.visible;
+      }
       // finestrini: la manovella del proprio va finché si tiene F
       const me = mySeat();
       if (cabin && cranking && me >= 0) {
@@ -1321,6 +1345,13 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         glass[i]!.visible = windows[i]! < 0.97;
         glass[i]!.scale.y = Math.max(0.03, 1 - windows[i]!);
         cranks[i]!.rotation.z = (i % 2 ? 1 : -1) * windows[i]! * CRANK_TURNS * Math.PI * 2;
+        const own = shell.getaway;
+        if (!own) continue;
+        // qui i vetri sono inclinati: accorciandosi rientrano anche di lato
+        const pane = own[`vetro-${i}`]!;
+        pane.visible = glass[i]!.visible;
+        pane.scale.set(1, glass[i]!.scale.y, glass[i]!.scale.y);
+        own[`manovella-${i}`]!.rotation.z = cranks[i]!.rotation.z;
       }
       // baule: il coperchio si alza sulla cerniera; aperto, il vano non ha più il tetto
       const lt = trunkOpen ? LID_OPEN : 0;
@@ -1332,6 +1363,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       for (const h of hood) h.rotation.z = hoodAngle;
       lidCollider.setEnabled(lidAngle < 0.3);
       radioLight.visible = radioStation > 0;
+      const display = shell.getaway?.['radio-luce'];
+      if (display) display.visible = radioLight.visible;
       const open = (windows[0]! + windows[1]! + windows[2]! + windows[3]!) / 4;
       // fumo: coi finestrini chiusi l'abitacolo si riempie; basta abbassarne uno e se ne va subito,
       // anche con la sigaretta accesa
