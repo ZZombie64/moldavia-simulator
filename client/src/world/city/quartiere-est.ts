@@ -25,31 +25,35 @@ const CULTURE = { x: 42, z: -42, yaw: 16 };
 const TURN = (-CULTURE.yaw * Math.PI) / 180;
 
 type Rect = [x0: number, x1: number, z0: number, z1: number];
-/** rettangoli occupati, [x0, x1, z0, z1]: lì non crescono alberi, cespugli ed erbacce a caso (courtyards.ts) */
-export const KEPT_EST: Rect[] = [
+/** fra gli occupati, quelli senza prato: lì non cresce neanche l'erba bassa (prato.ts) */
+export const BARE_EST: Rect[] = [
   [24, 56, -36, -21], // la piazzetta del poeta
   [59, 79, -50, -36], // il razzo
+  [36, 56, -92, -84], // il parcheggio dietro all'8
+  [84, 99, -131, -123], // l'orto del 6
+  [128, 168, -117, -84], // il cantiere
+  [86, 106, 9, 32], // il cinema del 15
+  [18, 46, 107, 130], // gli orti del 19
+  [124, 148, 88, 112], // i girasoli
+];
+/** rettangoli occupati, [x0, x1, z0, z1]: lì non crescono alberi, cespugli ed erbacce a caso (courtyards.ts) */
+export const KEPT_EST: Rect[] = [
+  ...BARE_EST,
   [36, 56, -73, -61], // davanti all'8
   [76, 96, -71, -60], // davanti al 9
   [2, 20, -77, -58], // il castello del 7
-  [36, 56, -92, -84], // il parcheggio dietro all'8
   [0, 58, -147, -130], // davanti al 5
   [76, 124, -152, -140], // davanti al 6
-  [84, 99, -131, -123], // l'orto del 6
-  [128, 168, -117, -84], // il cantiere
   [120, 147, -81, -64], // l'autobus del guardiano
-  [86, 106, 9, 32], // il cinema del 15
   [44, 100, 49, 55], // davanti al 16
   [30, 58, 58, 69], // i panni
   [64, 100, 58, 69], // la pergola del 18
   [30, 70, 87, 97], // davanti al 17
   [84, 100, 91, 95], // davanti al 18
-  [18, 46, 107, 130], // gli orti del 19
   [6, 50, 155, 160], // davanti al 19
   [60, 112, 134, 140], // davanti alla scuola
   [120, 128, 132, 150], // gli attrezzi
   [141, 151, 124, 131], // la tribunetta
-  [124, 148, 88, 112], // i girasoli
   [0, 7, 52, 62], // il tiglio dietro al 13
 ];
 

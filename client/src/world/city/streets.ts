@@ -185,5 +185,5 @@ export function buildDressing(
     PIPES.nearest(x, z).d < 1.5 ||
     DITCH.nearest(x, z).d < 6;
   // siepi, alberi dei viali, vialetti dei portoni, erbacce, cartacce
-  buildGreen(ctx, createEdges(roadNet), inBuilding, keepClear, open);
+  return buildGreen(ctx, createEdges(roadNet), inBuilding, keepClear, open);
 }

@@ -11,14 +11,16 @@ export interface Quality {
   rough: number;
   /** cose che si vedono piccole così (raggio diviso distanza) non si disegnano */
   tiny: number;
+  /** l'erba del prato attorno a chi guarda: fino a quanti metri (0: niente) */
+  grass: number;
   /** ditate, grana e riflessi sulle superfici */
   grain: boolean;
 }
 
 const QUALITY: Record<typeof settings.quality, Quality> = {
-  low: { detail: 30, inside: 40, rough: 10, tiny: 0.02, grain: false },
-  medium: { detail: 45, inside: 60, rough: 25, tiny: 0.012, grain: true },
-  high: { detail: 60, inside: 90, rough: 45, tiny: 0.008, grain: true },
+  low: { detail: 30, inside: 40, rough: 10, tiny: 0.02, grass: 0, grain: false },
+  medium: { detail: 45, inside: 60, rough: 25, tiny: 0.012, grass: 16, grain: true },
+  high: { detail: 60, inside: 90, rough: 45, tiny: 0.008, grass: 28, grain: true },
 };
 export const quality = () => QUALITY[settings.quality];
 

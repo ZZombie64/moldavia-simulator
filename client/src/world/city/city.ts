@@ -34,6 +34,7 @@ import {
 } from './plan';
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
+import { createTurf } from './prato';
 import { buildTerrain, createHeight } from './terrain';
 import { buildNavi } from '../navi/navi';
 import { NAVI_VILLA_LOTS, withNavi } from '../navi/layout';
@@ -278,7 +279,7 @@ export function buildCity(seed: number, phys: Physics): City {
   // Navi oltre il lago, col suo generatore: il quartiere resta com'era
   buildNavi(ctx, inner.clay, mulberry32(seed ^ 0x4a71));
   for (const b of NAVI_VILLA_LOTS) buildVilla(ctx, inner, b, apartments, villas);
-  buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
+  const grows = buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
     doorways.some((d) => {
       const out = (x - d.x) * d.nx + (z - d.z) * d.nz;
       const side = Math.abs((z - d.z) * d.nx - (x - d.x) * d.nz);
@@ -383,6 +384,8 @@ export function buildCity(seed: number, phys: Physics): City {
   /** ogni riquadro con la sua sfera: quelli troppo lontani non si disegnano (see) */
   const spheres = (list: THREE.Object3D[]) =>
     (list as THREE.Mesh[]).map((mesh) => ({ mesh, s: mesh.geometry.boundingSphere! }));
+  const turf = createTurf({ phys, heightAt, grows });
+  group.add(turf.mesh);
   const far = { outer: spheres(outer), details: spheres(details.children) };
 
   // si parte nella base della banda, nel palazzo del cortile di partenza
@@ -412,6 +415,7 @@ export function buildCity(seed: number, phys: Physics): City {
     setNight,
     setMarketOpen,
     see(at, view, q) {
+      turf.see(at, q.grass);
       for (const { mesh, s } of far.outer) mesh.visible = at.distanceTo(s.center) - s.radius < view;
       // scale e appartamenti solo da vicino: da lontano basta la versione chiusa, un blocco pieno col portone
       for (const b of planBuildings) {

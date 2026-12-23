@@ -15,6 +15,7 @@ import {
 } from './places';
 import { ASPHALT, DIRT, DITCH, HALF, PATHS, PIPES, PLACES, roadNet, type Building } from './plan';
 import { SIDE_YAW, buildSkeleton } from './small';
+import { villaLocal } from '../apartments/villa';
 import { KEPT_EST } from './quartiere-est';
 import { KEPT_OVEST } from './quartiere-ovest';
 import { car, tree } from './streets';
@@ -239,6 +240,12 @@ export function buildYards(
     Math.max(Math.abs(x), Math.abs(z)) > HALF - 3 ||
     roadNet.fromEdge(x, z) < r ||
     buildings.some((b) => Math.hypot(x - b.x, z - b.z) < Math.hypot(b.w, b.d) / 2 + r + 1) ||
+    // la rimessa e il muro in fondo alle villette (world/apartments/villa.ts)
+    buildings.some((b) => {
+      if (b.small !== 'casetta' || Math.hypot(x - b.x, z - b.z) > 20) return false;
+      const [lx, lz] = villaLocal(b, x, z);
+      return lx > -12.4 - r && lx < 8.4 + r && Math.abs(lz) < 9.2 + r;
+    }) ||
     PLACES.some((p) => Math.abs(x - p.x) < p.w / 2 + r && Math.abs(z - p.z) < p.d / 2 + r) ||
     PATHS.some((p) => p.nearest(x, z).d < r) ||
     PIPES.nearest(x, z).d < r + 0.5 ||
