@@ -2,8 +2,9 @@ import type { RGB } from '../../../render/clay';
 import { defineAssets, type Kit } from '../../kit';
 
 // Navi, gli edifici della cartina di Davide (docs/mappa/navi/README.md), visti da fuori e chiusi: municipio, banca,
-// milizia, posta, mensa, circolo, scuola, torre dell'acqua, chiesa. Il mercato è una tettoia aperta: ci si cammina
-// sotto. Poi la benzina, il cantiere delle barche e la collina: filari, muretto a secco, lampione, torchio.
+// milizia, posta, mensa, circolo, scuola, torre dell'acqua, chiesa. Municipio (il piano terra) e chiesa sono vuoti
+// dentro e ci si entra: l'arredo è in world/navi/interni.ts, le porte e la gente in npc/places.ts. Il mercato è una
+// tettoia aperta, con la baracca della cassa: ci si cammina sotto. Poi la benzina, il cantiere delle barche e la collina: filari, muretto a secco, lampione, torchio.
 // Davanti +x (dove c'è l'ingresso), origine a terra al centro. Fatti in codice (Phil, 21 dicembre).
 
 const CONC: RGB = [0.6, 0.59, 0.55];
@@ -129,12 +130,54 @@ function windows(
   }
 }
 /** il corpo di un edificio: muri, zoccolo, cornicione e tetto piatto, con la sua scatola d'urto */
-function body(k: Kit, hx: number, hz: number, H: number, c: RGB, trim: RGB) {
-  k.block(-hx, hx, 0, H, -hz, hz, c);
+function body(
+  k: Kit,
+  hx: number,
+  hz: number,
+  H: number,
+  c: RGB,
+  trim: RGB,
+  /** il piano terra vuoto: quota del pavimento e del soffitto, porta sulla faccia +x (larga, alta) */
+  hollow?: { floor: number; top: number; door: [number, number] },
+) {
+  if (hollow) {
+    const o = { solid: true };
+    const { floor, top } = hollow;
+    k.block(-hx, hx, 0, floor, -hz, hz, STONE, o);
+    k.block(-hx, hx, top, H, -hz, hz, c, o);
+    room(k, [-hx, hx], [-hz, hz], [floor, top], 0.3, hollow.door, c);
+  } else k.block(-hx, hx, 0, H, -hz, hz, c);
   k.block(-hx - 0.06, hx + 0.06, 0, 0.7, -hz - 0.06, hz + 0.06, STONE_D);
   k.block(-hx - 0.3, hx + 0.3, H, H + 0.25, -hz - 0.3, hz + 0.3, trim);
   k.block(-hx, hx, H + 0.25, H + 0.6, -hz, hz, trim);
-  k.collider(0, (H + 0.6) / 2, 0, hx * 2, H + 0.6, hz * 2);
+  if (!hollow) k.collider(0, (H + 0.6) / 2, 0, hx * 2, H + 0.6, hz * 2);
+}
+/** quattro muri attorno a una stanza, solidi, col buco della porta in mezzo alla faccia +x */
+function room(
+  k: Kit,
+  [x0, x1]: [number, number],
+  [z0, z1]: [number, number],
+  [y0, y1]: [number, number],
+  t: number,
+  [w, h]: [number, number],
+  c: RGB,
+  /** senza il muro di dietro (il campanile, che si apre sulla navata) */
+  open = false,
+) {
+  const o = { solid: true };
+  if (!open) k.block(x0, x0 + t, y0, y1, z0, z1, c, o);
+  const back = open ? x0 : x0 + t;
+  k.block(back, x1, y0, y1, z0, z0 + t, c, o);
+  k.block(back, x1, y0, y1, z1 - t, z1, c, o);
+  k.block(x1 - t, x1, y0, y1, z0 + t, -w / 2, c, o);
+  k.block(x1 - t, x1, y0, y1, w / 2, z1 - t, c, o);
+  k.block(x1 - t, x1, y0 + h, y1, -w / 2, w / 2, c, o);
+}
+/** la cornice di pietra attorno a una porta vera, sulla faccia +x */
+function frame(k: Kit, x: number, y: number, w: number, h: number) {
+  for (const s of [-1, 1])
+    k.block(x - 0.02, x + 0.1, y, y + h + 0.15, (s * w) / 2, s * (w / 2 + 0.15), STONE);
+  k.block(x - 0.02, x + 0.1, y + h, y + h + 0.15, -w / 2, w / 2, STONE);
 }
 /** la porta a due battenti sulla faccia +x */
 function door(k: Kit, x: number, y: number, z: number, w: number, h: number, c: RGB) {
@@ -177,7 +220,100 @@ function onion(k: Kit, x: number, y: number, r: number, c: RGB) {
   k.box(x, top + 0.42, 0, 0.08, 0.07, 0.42, GOLD, { rot: [0.35, 0, 0] });
 }
 
+/** i banchi del mercato, nel suo sistema: centro (lunghi 2,8 lungo z). Manca quello dov'è la baracca */
+export const STALLS: [number, number][] = [-5.4, 0, 5.2].flatMap((x) =>
+  [-8.6, -2.35, 2.35, 8.6].filter((z) => x > -5 || z < 8).map((z): [number, number] => [x, z]),
+);
+const TARP: RGB[] = [
+  [0.2, 0.32, 0.26],
+  [0.24, 0.3, 0.42],
+  [0.5, 0.42, 0.3],
+  [0.42, 0.2, 0.16],
+];
+
 export const CITTA_NAVI = defineAssets([
+  {
+    // un banco della piazza: di notte il telone a gobbe legato sopra, di giorno la merce. Origine a terra al centro
+    id: 'banco-piata',
+    name: 'Banco del mercato di Navi: chiuso dal telone, o con la merce',
+    cat: 'mercato',
+    variants: ['chiuso', 'uva', 'pomodori', 'peperoni', 'angurie', 'formaggi', 'calze'],
+    build(k) {
+      k.block(-0.7, 0.7, 0, 0.73, -1.32, 1.32, WOOD_L);
+      if (k.variant === 'chiuso') {
+        const c = k.pick(TARP);
+        k.block(-0.78, 0.78, 0.5, 0.88, -1.4, 1.4, c);
+        for (let i = 0; i < 3; i++)
+          k.blob((k.rnd() - 0.5) * 0.4, 0.86, -0.95 + i * 0.55, 0.5, 0.2 + k.rnd() * 0.25, 0.42, c);
+        for (const z of [-0.7, 0.62]) k.block(-0.8, 0.8, 0.6, 0.62, z, z + 0.03, WOOD);
+        return;
+      }
+      k.block(-0.76, 0.76, 0.73, 0.78, -1.38, 1.38, WOOD);
+      k.block(0.68, 0.77, 0.35, 0.78, -1.38, 1.38, k.pick(TARP));
+      if (k.variant === 'formaggi') {
+        // la tovaglia, le forme di brinza, il coltello, i barattoli
+        k.block(-0.6, 0.62, 0.78, 0.79, -1.25, 1.25, WHITE);
+        for (let i = 0; i < 9; i++)
+          k.post(
+            -0.3 + (i % 2) * 0.55,
+            0.79,
+            -1 + i * 0.24,
+            0.13,
+            0.1 + k.rnd() * 0.08,
+            [0.9, 0.86, 0.7],
+          );
+        for (let i = 0; i < 5; i++) k.post(-0.55, 0.79, -0.9 + i * 0.16, 0.05, 0.16, GLASS);
+        return;
+      }
+      if (k.variant === 'calze') {
+        for (let i = 0; i < 24; i++)
+          k.box(
+            -0.5 + (i % 4) * 0.32,
+            0.81 + k.rnd() * 0.04,
+            -1.15 + Math.floor(i / 4) * 0.45,
+            0.26,
+            0.05,
+            0.34,
+            k.pick([RED, BLUE, WHITE, IRON, YELLOW, [0.5, 0.35, 0.55]]),
+            { rot: [0, (k.rnd() - 0.5) * 0.7, 0] },
+          );
+        return;
+      }
+      for (const z of [-0.85, 0, 0.85])
+        k.include('cassetta-frutta', 0.05, 0.78, z, Math.PI / 2, { variant: k.variant });
+    },
+  },
+  {
+    // le ante delle porte vere: dal cardine (z 0) verso +z, la faccia di fuori verso +x. Le muove npc/places.ts
+    id: 'anta-navi',
+    name: 'Anta delle porte di Navi: municipio, chiesa, baracca del mercato',
+    cat: 'palazzo',
+    variants: ['municipio', 'chiesa', 'baracca'],
+    build(k) {
+      const [w, h, c] = (
+        {
+          municipio: [1.1, 2.7, DOOR],
+          chiesa: [0.7, 2.3, WOOD],
+          baracca: [0.95, 2, RUST],
+        } as Record<string, [number, number, RGB]>
+      )[k.variant]!;
+      k.block(-0.06, 0, 0, h, 0.01, w - 0.01, c);
+      if (k.variant === 'baracca') {
+        for (let z = 0.12; z < w - 0.1; z += 0.2)
+          k.block(0, 0.02, 0.03, h - 0.03, z, z + 0.08, TIN);
+        k.block(0, 0.07, 0.95, 1.12, w - 0.16, w - 0.06, IRON);
+        return;
+      }
+      const lite: RGB = [c[0] + 0.1, c[1] + 0.07, c[2] + 0.04];
+      for (const s of [-0.075, 0])
+        for (const [a, b] of [
+          [0.2, h * 0.42],
+          [h * 0.48, h - 0.2],
+        ] as const)
+          k.block(s, s + 0.015, a, b, 0.14, w - 0.16, lite);
+      for (const x of [-0.12, 0.02]) k.block(x, x + 0.04, 1, 1.14, w - 0.11, w - 0.06, GOLD);
+    },
+  },
   {
     // 14 × 36, tre piani: corpo giallo con le lesene, l'avancorpo di quattro colonne col timpano e l'orologio, la
     // gradinata, la bandiera sul tetto
@@ -186,7 +322,7 @@ export const CITTA_NAVI = defineAssets([
     cat: 'strada',
     build(k) {
       const [hx, hz, H] = [7, 18, 11.4];
-      body(k, hx, hz, H, PLASTER, WHITE);
+      body(k, hx, hz, H, PLASTER, WHITE, { floor: 0.9, top: 4.5, door: [2.2, 2.7] });
       for (let i = 0; i <= 8; i++) {
         const z = -hz + 0.4 + (i * (2 * hz - 0.8)) / 8;
         if (Math.abs(z) > 5.5) k.block(hx, hx + 0.18, 0.7, H, z - 0.3, z + 0.3, WHITE);
@@ -202,7 +338,7 @@ export const CITTA_NAVI = defineAssets([
       }
       // la gradinata, la porta, le colonne e il timpano
       steps(k, hx, 6, 5.2);
-      door(k, hx, 0.9, 0, 2.2, 2.7, DOOR);
+      frame(k, hx, 0.9, 2.2, 2.7);
       for (const z of [-4.6, -1.9, 1.9, 4.6]) {
         k.post(hx + 0.55, 0.9, z, 0.33, 8.6, WHITE);
         k.block(hx + 0.12, hx + 0.98, 0.9, 1.15, z - 0.43, z + 0.43, STONE);
@@ -301,33 +437,25 @@ export const CITTA_NAVI = defineAssets([
       k.collider(0, H + 0.8, 0, hx * 2 + 1, 1.4, hz * 2);
       k.block(hx - 0.1, hx + 0.1, H - 0.1, H + 0.7, -hz, hz, WHITE);
       sign(k, 'PIATA', hx + 0.1, H + 0.3, 0, 0.62, RED);
-      // i banchi: legno sotto, il telone a gobbe sopra
-      const TARP: RGB[] = [
-        [0.2, 0.32, 0.26],
-        [0.24, 0.3, 0.42],
-        [0.5, 0.42, 0.3],
-        [0.42, 0.2, 0.16],
-      ];
-      for (const x of [-5.4, 0, 5.2])
-        for (const z of [-8.6, -2.35, 2.35, 8.6]) {
-          const c = TARP[Math.floor(k.rnd() * TARP.length)]!;
-          k.block(x - 0.7, x + 0.7, 0.12, 0.85, z - 1.32, z + 1.32, WOOD_L);
-          k.block(x - 0.78, x + 0.78, 0.62, 1, z - 1.4, z + 1.4, c);
-          for (let i = 0; i < 3; i++)
-            k.blob(
-              x + (k.rnd() - 0.5) * 0.4,
-              1,
-              z - 0.8 + i * 0.8,
-              0.5,
-              0.2 + k.rnd() * 0.25,
-              0.55,
-              c,
-            );
-          k.collider(x, 0.65, z, 1.56, 1.1, 2.8);
-        }
+      // i banchi li mette npc/places.ts (aperti di giorno, coi teloni di notte); qui gli urti
+      for (const [x, z] of STALLS) k.collider(x, 0.55, z, 1.56, 0.9, 2.8);
+      // la baracca di lamiera con la cassa del mercato, nell'angolo in fondo: la porta guarda −z
+      const [bx0, bx1, bz0, bz1] = [-7.75, -4.6, 7.2, 10.4];
+      const sheet: RGB = [0.24, 0.36, 0.4];
+      const o = { solid: true };
+      const door = -5.6;
+      k.block(bx0, door - 0.475, 0.12, 2.6, bz0, bz0 + 0.1, sheet, o);
+      k.block(door + 0.475, bx1, 0.12, 2.6, bz0, bz0 + 0.1, sheet, o);
+      k.block(door - 0.475, door + 0.475, 2.12, 2.6, bz0, bz0 + 0.1, sheet, o);
+      k.block(bx0, bx1, 0.12, 2.6, bz1 - 0.1, bz1, sheet, o);
+      k.block(bx1 - 0.1, bx1, 0.12, 2.6, bz0 + 0.1, bz1 - 0.1, sheet, o);
+      k.block(bx0 - 0.1, bx1 + 0.12, 2.6, 2.7, bz0 - 0.15, bz1 + 0.1, RUST, o);
+      for (let z = bz0 + 0.25; z < bz1; z += 0.22)
+        k.block(bx1, bx1 + 0.025, 0.12, 2.6, z, z + 0.07, TIN);
+      k.block(-7.4, -6.4, 1.15, 1.9, bz0 - 0.03, bz0, [0.55, 0.45, 0.3]);
       const crates = [
         [-6.9, -5.6, 'uva'],
-        [-6.9, 5.8, 'pomodori'],
+        [-7.1, 4.7, 'pomodori'],
         [2.6, -5.4, 'peperoni'],
         [-2.4, 5.5, 'uva'],
       ] as const;
@@ -589,8 +717,17 @@ export const CITTA_NAVI = defineAssets([
     build(k) {
       const [hz, H] = [4.2, 5];
       const SKY: RGB = [0.24, 0.42, 0.58];
-      k.block(-7, 5, 0, H, -hz, hz, LIME);
-      k.block(-7.08, 5.08, -0.4, 0.6, -hz - 0.08, hz + 0.08, STONE);
+      const solid = { solid: true };
+      // la navata: pavimento, muri, soffitto; la porta verso il campanile
+      k.block(-7, 5, -0.4, 0.3, -hz, hz, STONE_D, solid);
+      room(k, [-7, 5], [-hz, hz], [0.3, H], 0.3, [1.6, 2.5], LIME);
+      k.block(-7, 5, H - 0.12, H, -hz + 0.01, hz - 0.01, SKY);
+      k.collider(-1, H + 1, 0, 12, 2, hz * 2);
+      for (const s of [-1, 1]) {
+        k.block(-7.08, 5.08, -0.4, 0.6, s * (hz - 0.05), s * (hz + 0.08), STONE);
+        k.block(4.95, 5.08, -0.4, 0.6, s * 1.85, s * hz, STONE);
+      }
+      k.block(-7.08, -6.95, -0.4, 0.6, -hz, hz, STONE);
       k.block(-7.1, 5.1, H - 0.3, H, -hz - 0.15, hz + 0.15, SKY);
       // il tetto a due falde e i timpani, a gradini sottili dietro le falde
       const rise = 2.9;
@@ -604,13 +741,20 @@ export const CITTA_NAVI = defineAssets([
         k.block(-7, 5, H + (i * rise) / 8, H + ((i + 1) * rise) / 8, -w, w, LIME);
       }
       // l'abside tonda col suo tetto a cono
-      k.post(-7, 0, 0, 2.7, 4.2, LIME);
-      k.cone(-7, 4.2, 0, 3, 1.7, SKY);
+      for (let i = 0; i < 8; i++) {
+        const a = Math.PI / 2 + ((i + 0.5) * Math.PI) / 8;
+        k.box(-7 + Math.cos(a) * 2.55, 2.4, Math.sin(a) * 2.55, 0.3, 5, 1.08, LIME, {
+          rot: [0, -a, 0],
+        });
+      }
+      k.cone(-7, 4.9, 0, 3, 1.7, SKY);
       // il tamburo e la cupola in mezzo alla navata
       k.post(-2.6, H + 1.6, 0, 1.5, 2.6, LIME);
       onion(k, -2.6, H + 4.2, 1.7, SKY);
       // il campanile sopra l'ingresso: quadrato, la cella aperta con la campana, la cupola piccola
-      k.block(5, 8.4, -0.4, 8.6, -1.9, 1.9, LIME);
+      k.block(5, 8.4, -0.4, 0.3, -1.9, 1.9, STONE_D, solid);
+      room(k, [4.98, 8.4], [-1.9, 1.9], [0.3, 3.4], 0.3, [1.4, 2.3], LIME, true);
+      k.block(5, 8.4, 3.4, 8.6, -1.9, 1.9, LIME, solid);
       k.block(4.9, 8.5, 8.4, 8.7, -2, 2, SKY);
       for (const x of [5.25, 8.15])
         for (const z of [-1.65, 1.65])
@@ -619,7 +763,7 @@ export const CITTA_NAVI = defineAssets([
       k.include('campana-bronzo', 6.7, 9.4, 0, 0, { scale: 1.1 });
       onion(k, 6.7, 11.3, 1.5, GOLD);
       steps(k, 8.4, 2, 1.4);
-      door(k, 8.4, 0.3, 0, 1.4, 2.3, WOOD);
+      frame(k, 8.4, 0.3, 1.4, 2.3);
       // l'icona sopra la porta, col lumino
       k.block(8.4, 8.48, 3, 4, -0.4, 0.4, GOLD);
       k.block(8.47, 8.5, 3.08, 3.92, -0.32, 0.32, [0.45, 0.16, 0.12]);
@@ -630,9 +774,7 @@ export const CITTA_NAVI = defineAssets([
           windowAt(k, s > 0 ? 'z+' : 'z-', hz, x, 1.9, 0.8, 2, SKY, { lit: 0.25 });
           k.block(x - 0.5, x + 0.5, 3.95, 4.1, s * hz, s * (hz + 0.12), SKY);
         }
-      k.collider(-1, 3.5, 0, 12, 7, hz * 2);
       k.collider(-8.2, 2.1, 0, 2.6, 4.2, 4.4);
-      k.collider(6.7, 5.5, 0, 3.4, 11, 3.8);
       k.lights.push({ pos: [9.6, 3, 0], color: [1, 0.7, 0.4], intensity: 3, range: 7 });
     },
   },

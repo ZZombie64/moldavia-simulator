@@ -5,6 +5,7 @@ import {
   pick,
   gangSeed,
   gearOf,
+  placeAt,
   hasBoost,
   type Vec3,
   type LobbyState,
@@ -515,7 +516,9 @@ async function main() {
       game.update(dt, t);
       // esposizione: dentro i palazzi di giorno la luce è più bassa (non ci sono ombre)
       const c = camera.getWorldPosition(camPos);
-      const inside = city.inBuilding(c.x, c.z) && c.y < 30;
+      const place = placeAt(c.x, c.z);
+      const inside =
+        (city.inBuilding(c.x, c.z) || place === 'municipio' || place === 'chiesa') && c.y < 30;
       // nella banca sotto la mappa non arriva il cielo: ci sono solo le sue lampade, a qualunque ora
       const buried = c.y < -20;
       const want = inside && !buried ? 0.55 + 0.45 * sky.night : 1;

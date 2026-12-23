@@ -973,6 +973,13 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   **ponte levatoio di fred** allargato, in mezzo tre campate fisse di cemento con la ringhiera; dal lato di Navi la
   garitta col guardiano. Ci passano a piedi e in macchina. Di
   notte è alzato, se non si è pagato lo Zio Tolea («Il ponte», sopra).
+- **Municipio, mercato e chiesa di Navi si aprono** [chiesto da Phil, 23 dicembre; valori e tempi proposti] (`shared/src/places.ts`):
+  di giorno la porta è aperta e dentro c'è gente; di notte si scassina, e ognuno ha il suo furto. Al **municipio** (piano
+  terra: atrio, anagrafe, ufficio del sindaco, sala del consiglio) la serratura è blindata e la **cassaforte del sindaco**
+  vuole lo Scassinatore o lo stetoscopio. In **chiesa** il calice e i candelieri d'argento stanno dietro l'iconostasi, si passa
+  dalla porticina a destra. Al **mercato** la cassetta dei soldi è nella baracca, e qualcosa resta sui banchi, sopra i teloni.
+  Un **custode** per posto sonnecchia e si sveglia a turni come la portinaia: se ti vede, il custode telefona, il prete suona
+  la campana, il guardiano fischia, e la milizia parte. A terra non chiama più. La milizia non entra in municipio e chiesa.
 - **Navi oggi** (`client/src/world/navi/`): la terraferma da x = 300 a 470; il cartello «NAVI» all'arrivo; a nord
   del ponte il **porto** (la banchina di pietra con le bitte, la lancia della guardia, la chiatta, il rimorchiatore, il
   battello, la nave da crociera e il pontone ormeggiati, sei magazzini del molo, la torre del capitano, l'argano, la
@@ -988,7 +995,7 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **La città della cartina** [21 dicembre, ramo `navi-cartina`; la cartina di Davide è in `docs/mappa/navi/`]: a sud la
   **collina delle vigne** (+18) con la salita a tornanti, la strada di mezza costa, i filari e la **chiesa** in cima; a
   nord il **dosso** (+12) con la **torre dell'acqua**; in città **municipio, banca, mercato coperto, milizia, posta,
-  mensa, circolo, scuola**, la **benzina** alla testa del ponte e il **cantiere delle barche**. Gli edifici sono chiusi;
+  mensa, circolo, scuola**, la **benzina** alla testa del ponte e il **cantiere delle barche**. Municipio, mercato, chiesa e banca si aprono, gli altri edifici sono chiusi;
   sotto la tettoia del mercato si cammina. Codice: `world/navi/collina.ts` (terreno e strade) e `citta.ts` (cosa ci sta).
 - **Le cinque villette della collina** [21 dicembre, ramo `navi-villette`]: V1–V5, col cancello, lo steccato, la cantina
   e la famiglia come quelle del quartiere; la V5, accanto alla chiesa, è la casa con la soffitta. Ogni notte se ne

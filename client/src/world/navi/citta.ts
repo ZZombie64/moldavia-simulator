@@ -3,9 +3,10 @@ import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
 import { DRIVES, HILL_ROADS, MEZZACOSTA, PADS, SALITA, nearestOn, type HillRoad } from './collina';
 import { villaTurn } from '../apartments/villa';
+import { PLACES } from '@game/shared';
 import { BOATYARD, LAKE_WATER, NAVI_ROADS, NAVI_VILLA_LOTS } from './layout';
 
-// La città di Navi dalla cartina di Davide (docs/mappa/navi/README.md): gli edifici pubblici, chiusi, attorno alla
+// La città di Navi dalla cartina di Davide (docs/mappa/navi/README.md): gli edifici pubblici attorno alla
 // piazza e lungo le strade; la torre dell'acqua sul dosso; il cantiere delle barche; sulla collina i filari, i
 // muretti, i pochi lampioni e la chiesa. I modelli sono in assets/catalog/navi/citta.ts, il terreno in collina.ts.
 
@@ -24,15 +25,17 @@ export interface PublicBuilding {
   d: number;
   yaw: number;
 }
+const at = (id: keyof typeof PLACES) => ({ x: PLACES[id].x, z: PLACES[id].z, yaw: PLACES[id].yaw });
 /**
  * Gli edifici pubblici. Rispetto alla cartina: banca e mercato stanno di là dalla strada del ponte, perché al loro
  * posto c'è l'ufficio NAVI; il municipio è un po' meno profondo, se no copriva le porte del blocco dietro; la posta
  * è sulla strada di mezzo e mensa e circolo qualche metro più a est, per non toccare i magazzini
  */
 export const PUBLIC: PublicBuilding[] = [
-  { id: 'municipio-navi', x: 372, z: -78.5, w: 36, d: 14, yaw: S },
+  // municipio, mercato e chiesa si aprono: il posto è in shared/src/places.ts, l'interno in interni.ts
+  { id: 'municipio-navi', ...at('municipio'), w: 36, d: 14 },
   { id: 'banca-navi', x: 428, z: -76.5, w: 20, d: 12, yaw: S },
-  { id: 'mercato-navi', x: 453, z: -78, w: 24, d: 16, yaw: S },
+  { id: 'mercato-navi', ...at('mercato'), w: 24, d: 16 },
   { id: 'milizia-navi', x: 396, z: 22, w: 10, d: 20, yaw: E },
   { id: 'posta-navi', x: 397, z: -120, w: 10, d: 12, yaw: E },
   { id: 'mensa-navi', x: 365, z: -173, w: 36, d: 16, yaw: S },
@@ -40,7 +43,7 @@ export const PUBLIC: PublicBuilding[] = [
   { id: 'scuola-navi', x: 444, z: -173, w: 38, d: 16, yaw: S },
   { id: 'benzina-navi', x: 334, z: -80, w: 12, d: 14, yaw: W },
   { id: 'torre-acqua', x: PADS.torre.x, z: PADS.torre.z, w: 11, d: 11, yaw: S },
-  { id: 'chiesa-navi', x: PADS.chiesa.x + 2, z: PADS.chiesa.z, w: 20, d: 9, yaw: W },
+  { id: 'chiesa-navi', ...at('chiesa'), w: 20, d: 9 },
 ];
 
 /** i campi di vigna: rettangoli, i filari corrono lungo x (di traverso al pendio) ogni 3.2 m */

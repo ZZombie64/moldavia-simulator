@@ -1,5 +1,6 @@
 import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
+import { isPlace, placeLoot } from './places';
 import { BAGS_ITEM, DRILL_ITEM } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
@@ -62,6 +63,11 @@ export type ItemKind =
   // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
   | 'ram'
   | 'server'
+  // municipio, chiesa e mercato di Navi (shared/src/places.ts) [valori proposti]
+  | 'candeliere'
+  | 'calice'
+  | 'timbri'
+  | 'cassettaSoldi'
   // suona in casa finché non la si prende (Phil, 22 dicembre; client/src/audio/houseRadio.ts)
   | 'radioSovietica';
 
@@ -576,6 +582,50 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Server' },
   ),
+  candeliere: tl(
+    {
+      name: "Candeliere d'argento",
+      shape: ['X', 'X'],
+      value: 170,
+      size: 0.34,
+      color: [0.7, 0.71, 0.74],
+      weight: 0,
+    },
+    { name: 'Silver candelabrum' },
+  ),
+  calice: tl(
+    {
+      name: 'Calice della messa',
+      shape: ['X'],
+      value: 260,
+      size: 0.26,
+      color: [0.8, 0.6, 0.2],
+      weight: 0,
+    },
+    { name: 'Communion chalice' },
+  ),
+  timbri: tl(
+    {
+      name: 'Timbri del municipio',
+      shape: ['XX'],
+      value: 140,
+      size: 0.3,
+      color: [0.45, 0.3, 0.18],
+      weight: 0,
+    },
+    { name: 'Town hall stamps' },
+  ),
+  cassettaSoldi: tl(
+    {
+      name: 'Cassetta dei soldi',
+      shape: ['XX', 'XX'],
+      value: 420,
+      size: 0.36,
+      color: [0.2, 0.34, 0.24],
+      weight: 0,
+    },
+    { name: 'Cash box' },
+  ),
   salameCasa: tl(
     {
       name: 'Salame di casa',
@@ -726,6 +776,10 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   ram: ['studio'],
   radioSovietica: ['cucina', 'soggiorno', 'camera'],
   server: ['studio'],
+  candeliere: ['studio'],
+  calice: ['studio'],
+  timbri: ['studio'],
+  cassettaSoldi: ['studio'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -1390,12 +1444,18 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
   for (let i = 0; i < jars; i++) add('cetriolini');
 }
 
-/** Ritrova un oggetto dal suo id ("aptId:n", o "navi:n" la roba dell'ufficio NAVI), o null se l'id non esiste. */
+/** Ritrova un oggetto dal suo id ("aptId:n", o "navi:n" la roba dell'ufficio NAVI, "chiesa:n" quella dei posti di places.ts), o null se l'id non esiste. */
 export function itemOf(citySeed: number, itemId: string) {
   const [apt, n] = itemId.split(':');
   if (apt === OFFICE_APT && n !== undefined && /^\d{1,3}$/.test(n)) {
     const it = officeLoot(citySeed)[Number(n)];
     return it ? { id: it.id, kind: it.kind, spot: 0 } : null;
+  }
+  if (isPlace(apt!) && n !== undefined && /^\d{1,2}$/.test(n)) {
+    const it = placeLoot(citySeed, apt)[Number(n)];
+    return it
+      ? { id: it.id, kind: it.kind, spot: it.spot, secret: it.secret, yard: it.yard }
+      : null;
   }
   if (itemId === DRILL_ITEM)
     return { id: itemId, kind: 'trapanoCaveau' as const, spot: 0, yard: true };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L } from '@game/shared';
+import { L, mulberry32, placeAt, placeOfKeeper, type PlaceId } from '@game/shared';
 import { assetMesh } from '../assets';
 import { raiseArm, shutEyes } from '../assets/gente';
 import type { Stairwell } from '../world/city/building';
@@ -16,6 +16,8 @@ import { SEATED, placed, type ShotTarget } from '../combat/shooting';
 // si sente: è il momento di entrare (Davide, 18 dicembre: prima ti vedeva già dal marciapiede, e non si capiva quando).
 // Si può colpire (ShotHit «porter», corpo «portinaia:<bi>»): giù dalla sedia, ragdoll come gli altri; a terra non vede
 // e non chiama più, e se stava facendo il numero la milizia non arriva (server/room.ts).
+
+// Lo stesso fanno i custodi di municipio, chiesa e mercato di Navi (npc/places.ts, keepers): cambia chi è e come chiama.
 
 /** un giro: sveglia per AWAKE secondi, poi sonnecchia fino a CYCLE [proposta] */
 const CYCLE = 75;
@@ -38,6 +40,9 @@ interface Porter {
   look: THREE.Vector3;
   eye: THREE.Vector3;
   phase: number;
+  /** un custode di Navi: dove, e che persona è */
+  place?: PlaceId;
+  person: { id?: string; person: string; rnd?: () => number };
   obj: THREE.Object3D;
   tags: Record<string, THREE.Object3D>;
   /** ha alzato la cornetta (per tutti, dal messaggio del server) */
@@ -51,7 +56,7 @@ interface Porter {
 export interface PorterDeps {
   scene: THREE.Scene;
   phys: Physics;
-  wells: Stairwell[];
+  wells: (Pick<Stairwell, 'bi' | 'porter'> & { place?: PlaceId; kind?: string })[];
   /** secondi dall'inizio della notte */
   clock(): number;
   /** c'è un muro fra due punti */
@@ -68,7 +73,10 @@ export function createPorters(d: PorterDeps) {
   const list: Porter[] = [];
   for (const w of d.wells) {
     if (!w.porter) continue;
-    const m = assetMesh('portinaia');
+    const seed = () => mulberry32(w.bi * 97);
+    const m = w.kind
+      ? assetMesh('persona', { variant: w.kind, rnd: seed(), n: 0.45 })
+      : assetMesh('portinaia');
     // seduta al banco, guarda fuori dal vetro: il davanti del modello è −z, il vetro della guardiola guarda −x
     m.group.position.copy(w.porter.seat);
     m.group.rotation.y = w.porter.yaw - Math.PI / 2;
@@ -84,6 +92,8 @@ export function createPorters(d: PorterDeps) {
       eye: w.porter.eye.clone(),
       // ogni palazzo il suo giro
       phase: (w.bi * 37) % CYCLE,
+      place: w.place,
+      person: w.kind ? { person: w.kind, rnd: seed() } : { id: 'portinaia', person: '' },
       obj: m.group,
       tags: m.tags,
       calling: false,
@@ -112,7 +122,7 @@ export function createPorters(d: PorterDeps) {
       let seen: number | null = null;
       for (const p of list) {
         p.down?.update(1 / 60);
-        p.obj.visible = d.isOpen(p.bi) && !p.down;
+        p.obj.visible = (!!p.place || d.isOpen(p.bi)) && !p.down;
         if (!p.obj.visible) continue;
         const up = awake(p, t);
         // sveglia: dritta, gira un po' la testa verso le scale; sonnecchia: giù, a occhi chiusi, col respiro
@@ -131,7 +141,7 @@ export function createPorters(d: PorterDeps) {
         }
         if (!up || p.calling || p.down || gone || seen !== null) continue;
         // il portone aperto non è una finestra sulla strada: vede solo chi è già dentro
-        if (!d.indoors(me.x, me.z)) continue;
+        if (p.place ? placeAt(me.x, me.z) !== p.place : !d.indoors(me.x, me.z)) continue;
         tmp.copy(me).sub(p.eye);
         const dy = me.y - p.seat.y;
         if (dy < -0.5 || dy > SIGHT_UP) continue;
@@ -147,7 +157,7 @@ export function createPorters(d: PorterDeps) {
     /** chi si può colpire: seduta al banco, o a terra ma ancora viva */
     targets(dead: (key: string) => boolean): ShotTarget[] {
       return list.flatMap((p): ShotTarget[] => {
-        if (!d.isOpen(p.bi)) return [];
+        if (!p.place && !d.isOpen(p.bi)) return [];
         if (p.down)
           return dead(`portinaia:${p.bi}`)
             ? []
@@ -168,14 +178,7 @@ export function createPorters(d: PorterDeps) {
       if (!p) return null;
       if (p.down) return p.down;
       const feet = p.seat.clone();
-      p.down = createRagdoll(
-        d.phys,
-        d.scene,
-        feet,
-        yawOf(p),
-        { id: 'portinaia', person: '' },
-        push(feet.clone()),
-      );
+      p.down = createRagdoll(d.phys, d.scene, feet, yawOf(p), p.person, push(feet.clone()));
       p.obj.visible = false;
       p.calling = false;
       return p.down;
@@ -188,16 +191,39 @@ export function createPorters(d: PorterDeps) {
     },
     /** le scritte */
     lines: {
-      seen: () =>
-        L(
+      seen: (bi: number) => {
+        const place = placeOfKeeper(bi);
+        if (place)
+          return {
+            municipio: L(
+              'Il custode ti ha visto: alza la cornetta e fa il numero della milizia!',
+              'The caretaker saw you: he picks up the phone and dials the militia!',
+            ),
+            chiesa: L(
+              'Il prete ti ha visto: si attacca alla corda della campana!',
+              'The priest saw you: he grabs the bell rope!',
+            ),
+            mercato: L(
+              'Il guardiano ti ha visto: fischia, la milizia arriva!',
+              'The watchman saw you: he whistles, the militia is coming!',
+            ),
+          }[place];
+        return L(
           'La portinaia ti ha visto dal vetro: alza la cornetta e fa il numero della milizia!',
           'The concierge spotted you through the glass: she picks up the phone and dials the militia!',
-        ),
-      other: (name: string) =>
-        L(
+        );
+      },
+      other: (name: string, bi: number) => {
+        if (placeOfKeeper(bi))
+          return L(
+            `Hanno visto ${name} a Navi: la milizia è avvertita.`,
+            `They spotted ${name} in Navi: the militia has been warned.`,
+          );
+        return L(
           `La portinaia ha visto ${name}: sta chiamando la milizia.`,
           `The concierge spotted ${name}: she is calling the militia.`,
-        ),
+        );
+      },
     },
     dispose() {
       for (const p of list) {
