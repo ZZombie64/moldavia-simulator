@@ -321,7 +321,7 @@ function blockYards(ctx: BuildContext, put: Put) {
   put('biciclette', 428, -161.5, N);
   for (const x of [436, 452]) put('aiuola-rose', x, -160, N);
   for (const x of [432, 456]) put('lampione-piazza', x, -159, N);
-  put('biciclette', 405, 27, W + 0.02);
+  put('biciclette', 404.4, 27, W + 0.02);
 }
 
 /** i giardini delle case basse: la staccionata del colore di casa, il vialetto, e dietro la roba di chi ci abita */

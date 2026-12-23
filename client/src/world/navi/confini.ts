@@ -78,7 +78,9 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
     // il cancello della fabbrica, in fondo alla strada del ponte
     (_, z) => Math.abs(z - gate) < 4.5,
   );
-  for (const s of [-1, 1]) put('cancello', EDGE.east, gate + s * 1.5, 0, { variant: 'carraio' });
+  // aperto verso dentro: ci passa il turno (npc/navi.ts); a chi gioca lo chiude il muro invisibile
+  for (const s of [-1, 1])
+    put('cancello', EDGE.east + 1.8, gate + s * 3, Math.PI / 2, { variant: 'carraio' });
   // i pilastri ai lati del cancello: due pezzi di muro di traverso
   for (const s of [-1, 1])
     put('muro-cemento', EDGE.east, gate + s * 3.75, 0, { stretch: [1, 1, 0.5] });
@@ -86,6 +88,8 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   // dietro il muro: i capannoni, i container, la cabina elettrica (si vedono da sopra il muro)
   const yard = (EDGE.east + GROUND.x1) / 2 + 1;
   for (const z of [-200, -150, -100, 0, 50, 95]) put('magazzino-molo', yard + 1, z, Math.PI / 2);
+  // questo si vede dal cancello aperto
+  put('magazzino-molo', yard + 3.5, gate, Math.PI / 2);
   put('cabina-elettrica', yard - 2, -30, Math.PI / 2);
   for (const z of [-82, -74]) put('container', yard, z, Math.PI / 2, { variant: 'ruggine' });
 

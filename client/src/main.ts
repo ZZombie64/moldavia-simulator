@@ -564,6 +564,7 @@ async function main() {
         .filter((p) => p.id !== net?.selfId && p.pos[1] > -50)
         .map((p) => new THREE.Vector3(...p.pos)),
       game?.heistRides(),
+      game && { shift: game.sinceShift, bridgeUp: game.bridgeUp },
     );
     if (net && car.seatOf(net.selfId) === 0)
       for (const w of life.standing()) {

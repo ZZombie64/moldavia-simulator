@@ -330,7 +330,6 @@ export interface Vehicle {
 export const RIDES: Vehicle[] = [];
 
 export function createTraffic(net: RoadNet, routes: P2[][], cars = 12, night = 3) {
-  const rnd = mulberry32(0x7aff1c);
   const back = (l: Line) => new Line([...l.p].reverse());
   const there = routes.map((t) => centred(net, net.route(...t)));
   const avenue = net.lines[net.roads.findIndex((r) => r.trolley)]!;
@@ -339,6 +338,24 @@ export function createTraffic(net: RoadNet, routes: P2[][], cars = 12, night = 3
     new Trip(avenue, BUS_SIZE),
     new Trip(back(avenue), BUS_SIZE),
   ];
+  return runTrips(trips, { seed: 0x7aff1c, buses: 2, cars, night });
+}
+
+/**
+ * Mette in strada `cars` macchine su questi giri; gli ultimi `buses` giri sono dei filobus, uno per giro. `meet`: le
+ * fasi da provare per prime (chi entra a Navi proprio quando un altro esce dal quartiere sembra lo stesso)
+ */
+export function runTrips(
+  trips: Trip[],
+  {
+    seed,
+    buses,
+    cars,
+    night,
+    meet = [],
+  }: { seed: number; buses: number; cars: number; night: number; meet?: number[] },
+) {
+  const rnd = mulberry32(seed);
   const zones = trips.map((a, i) => trips.map((b, j) => (i === j ? [] : crossings(a, b))));
 
   // ---- da che punto parte ognuno: in due, col giro che dura uguale, conta solo quanto sono sfasati
@@ -378,6 +395,10 @@ export function createTraffic(net: RoadNet, routes: P2[][], cars = 12, night = 3
     placed.every((o) => !clash(o.trip, trip, mod(k - o.k, turns)));
   const settle = (trip: number) => {
     const from = Math.floor(rnd() * turns);
+    for (const p of meet) {
+      const k = mod(Math.round(p / GRAIN), turns);
+      if (fits(trip, k)) return placed.push({ trip, k });
+    }
     for (let i = 0; i < turns; i++) {
       const k = (from + i) % turns;
       if (fits(trip, k)) return placed.push({ trip, k });
@@ -385,16 +406,15 @@ export function createTraffic(net: RoadNet, routes: P2[][], cars = 12, night = 3
     return 0;
   };
   // prima i filobus, poi una macchina per giro, poi le altre dove c'è posto
-  const lines = trips.length - 2;
-  settle(lines);
-  settle(lines + 1);
-  for (let i = 0; i < cars * 2 && placed.length < cars + 2; i++)
+  const lines = trips.length - buses;
+  for (let i = 0; i < buses; i++) settle(lines + i);
+  for (let i = 0; i < cars * 2 && placed.length < cars + buses; i++)
     settle(i < lines ? (i * 3) % lines : Math.floor(rnd() * lines));
 
   const vehicles: Vehicle[] = placed.map(({ trip, k }, i) => ({
     trip: trips[trip]!,
     bus: trip >= lines,
-    minDay: trip >= lines ? 0.35 : i < night + 2 ? -1 : rnd() * 0.8,
+    minDay: trip >= lines ? 0.35 : i < night + buses ? -1 : rnd() * 0.8,
     phase: k * GRAIN,
     u: 0,
     d: 0,
@@ -582,7 +602,7 @@ export function createTraffic(net: RoadNet, routes: P2[][], cars = 12, night = 3
     return true;
   }
 
-  RIDES.splice(0, RIDES.length, ...vehicles);
+  RIDES.push(...vehicles);
   return {
     trips,
     vehicles,

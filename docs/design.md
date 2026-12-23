@@ -1004,7 +1004,10 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **La milizia di Navi:** chi chiama da qui fa arrivare la volante dai posti di blocco a est, su per la collina. Il lago
   la ferma: chi passa il ponte la lascia sulla riva [proposta].
 - **La mappa:** passata la riva del lago, con M si tira fuori il **foglio di Navi**, con le lettere degli edifici.
-- **Da fare:** entrare nelle case, negli edifici e nelle navi, i turni e i passanti di là, gli altri tipi di villetta.
+- **La gente e il turno** [23 dicembre, ramo `navi-viva`]: passanti, macchine e il pullmino di giorno; alla sirena delle 14 e
+  delle 2 trenta operai entrano in fabbrica e altri tornano a casa (`shared/src/shifts.ts`, `client/src/npc/navi.ts`). Solo da
+  vedere: non chiamano la milizia [proposta].
+- **Da fare:** entrare nelle case, negli edifici e nelle navi, le case che si svuotano col turno, gli altri tipi di villetta.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

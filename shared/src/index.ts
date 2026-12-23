@@ -22,6 +22,7 @@ import { tl, type Txt } from './lang';
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 import type { ElevatorState } from './elevator';
 export * from './bridge';
+export * from './shifts';
 export * from './heist';
 export * from './heistJobs';
 export * from './lang';
