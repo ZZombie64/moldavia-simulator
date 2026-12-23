@@ -240,6 +240,13 @@ function blastBus(
   return { bus, mech: d, t: c.currentTime + Math.min(0.5, dist / 340) };
 }
 type P3o = P3 | null | undefined;
+/** le formanti delle vocali: a, e, o, u */
+const VOWELS: [number, number][] = [
+  [730, 1150],
+  [500, 1750],
+  [470, 880],
+  [330, 780],
+];
 /** un campione da un punto del mondo (o addosso) */
 const at = (name: Sound, pos: P3o, range: number, o?: Play) => void play(name, out(pos, range), o);
 /** un campione fra `s` secondi */
@@ -442,6 +449,44 @@ export const sfx = {
   },
   /** sveglia: un vicino che urla dalla finestra («Ehi!») */
   shout: (pos: P3) => at('ehi', pos, 60),
+  /** una guardia che borbotta (o grida, heat 1): sillabe senza parole, un'onda ricca passata per due formanti */
+  mumble(pos: P3, hz: number, letters: number, heat: number) {
+    const to = out(pos, 18 + heat * 14);
+    if (!to) return;
+    const c = ctx!;
+    let t = c.currentTime + 0.03;
+    const n = Math.max(2, Math.min(9, Math.round(letters / 5)));
+    for (let i = 0; i < n; i++) {
+      const dur = (0.15 - heat * 0.04) * (0.8 + Math.random() * 0.5);
+      const f = hz * (1 + heat * 0.7) * (1.08 - (i / n) * 0.2 + Math.random() * 0.12);
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.linearRampToValueAtTime(f * 0.92, t + dur);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.35 + heat * 0.45, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      // una vocale a caso
+      const [f1, f2] = VOWELS[Math.floor(Math.random() * VOWELS.length)]!;
+      for (const [ff, k] of [
+        [f1, 1],
+        [f2, 0.5],
+      ] as const) {
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = ff;
+        bp.Q.value = 6;
+        const a = c.createGain();
+        a.gain.value = k * 2;
+        o.connect(bp).connect(a).connect(g);
+      }
+      g.connect(to);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+      t += dur * (Math.random() < 0.25 ? 1.7 : 0.95);
+    }
+  },
 };
 
 /**

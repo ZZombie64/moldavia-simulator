@@ -37,6 +37,7 @@ import type { createGunFx } from '../combat/gunfx';
 import { STANDING, placed, type ShotTarget } from '../combat/shooting';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
+import { createGuardTalk } from './guardTalk';
 import { buildInterior, camSwing, type BankInterior } from './interior';
 
 // La banca di Navi viva (docs/colpo-banca.md): costruisce l'interno quando serve, ci mette le guardie che il server muove,
@@ -127,6 +128,7 @@ export function createBank(d: BankDeps) {
   let aimIn = 0;
   let me: BankMe | null = null;
   let taught = false;
+  const talk = createGuardTalk(d);
 
   // la porta sul retro, che da fuori la banca di prima non aveva
   const back = assetMesh('porta-blindata').group;
@@ -999,7 +1001,11 @@ export function createBank(d: BankDeps) {
       }
       inside.update(dt, d.now());
       noises(dt);
-      for (const m of men.values()) drawMan(m, dt);
+      for (const [k, m] of men) {
+        drawMan(m, dt);
+        if (me && inBank(me.feet.toArray())) talk.hear(k, m.net.kind, m.net.mode, m.pos, me.eye);
+      }
+      talk.update();
       for (const b of bodies.values()) b.update(dt);
       watchCams(dt);
       aimIn -= dt;
@@ -1018,6 +1024,7 @@ export function createBank(d: BankDeps) {
       choose();
     },
     dispose() {
+      talk.dispose();
       drop();
       d.scene.remove(back);
     },

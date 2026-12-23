@@ -16,6 +16,7 @@ import {
   WAVE_FIRST_QUIET_MS,
   bankLocal,
   bankPlan,
+  bankClear,
   bankRoute,
   bankSees,
   bankWorld,
@@ -455,12 +456,9 @@ export class HeistRun {
     near.mode = 'controlla';
     near.wait = 0;
   }
-  /** un punto dove si può stare in piedi vicino a un punto qualsiasi (dentro la stanza, lontano dai muri) */
+  /** un punto dove si può stare in piedi vicino a un punto qualsiasi */
   private clear(p: { x: number; z: number }) {
-    const r = roomAt(this.plan, p.x, p.z);
-    if (!r) return p;
-    const c = (v: number, a: number, b: number) => Math.max(a + 0.7, Math.min(b - 0.7, v));
-    return { x: c(p.x, r.x0, r.x1), z: c(p.z, r.z0, r.z1) };
+    return bankClear(this.plan, p);
   }
 
   private fell(g: Guard) {
@@ -716,17 +714,10 @@ export class HeistRun {
   /** un punto a caso nella stanza, fuori dai mobili */
   private freeSpot(id: RoomId) {
     const r = roomOf(this.plan, id);
-    for (let i = 0; i < 12; i++) {
-      const x = r.x0 + 1 + Math.random() * Math.max(0.1, r.x1 - r.x0 - 2);
-      const z = r.z0 + 1 + Math.random() * Math.max(0.1, r.z1 - r.z0 - 2);
-      if (
-        !this.plan.covers.some(
-          (c) => Math.abs(x - c.x) < c.hx + 0.45 && Math.abs(z - c.z) < c.hz + 0.45,
-        )
-      )
-        return { x, z };
-    }
-    return { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
+    return this.clear({
+      x: r.x0 + Math.random() * (r.x1 - r.x0),
+      z: r.z0 + Math.random() * (r.z1 - r.z0),
+    });
   }
 
   /** quanto lo vede: 0 niente, 1 in faccia */

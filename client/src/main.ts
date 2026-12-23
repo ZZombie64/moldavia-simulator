@@ -20,6 +20,7 @@ import { clayShared, tickClay } from './render/clay';
 import { updateLights, type PointLight } from './render/lights';
 import { lighten, quality } from './render/quality';
 import { createSky } from './render/sky';
+import { endGuide } from './game/guide';
 import { createHorizon } from './render/horizon';
 import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
@@ -409,6 +410,7 @@ async function main() {
       // appena finita una notte: il resoconto sopra al garage
       if (lobby.lastNight && lobby.lastNight.at > seenSummary) {
         seenSummary = lobby.lastNight.at;
+        if (lobby.lastNight.stashed.length) endGuide();
         renderSummary(lobby.lastNight, () => {
           showScreen('none');
           game?.setEnabled(true);

@@ -9,6 +9,7 @@ import {
   bankPlan,
   mulberry32,
   type BankDoorway,
+  type CoverKind,
   type DoorId,
   type HeistState,
   type RoomId,
@@ -28,7 +29,8 @@ import type { Physics } from '../world/physics';
 
 const N = Math.PI / 2,
   S = -Math.PI / 2,
-  E = 0;
+  E = 0,
+  PI = Math.PI;
 const FLOOR: Record<RoomId, RGB> = {
   atrio: [0.74, 0.7, 0.62],
   sportelli: [0.45, 0.36, 0.28],
@@ -235,7 +237,32 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     moduli: 'banco-moduli',
     cassette: 'cassette-sicurezza',
   };
+  /** in mezzo alle stanze: più pezzi attorno al centro (dx, dz, verso) */
+  const GROUP: Partial<Record<CoverKind, [id: string, dx: number, dz: number, yaw: number][]>> = {
+    panche: [
+      ['panca-banca', 0.37, 0, E],
+      ['panca-banca', -0.37, 0, PI],
+    ],
+    scaffali: [
+      ['scaffale-archivio', 0, 0, E],
+      ['scaffale-archivio', 0, 0, PI],
+    ],
+    banchi: [
+      ['tavolo-cassette', 0, 0, E],
+      ['tavolo-cassette', 0, 0, PI],
+    ],
+    tavolo: [
+      ['tavolo-cucina', 0, 0, E],
+      ['sedia', 0.58, 0.1, PI],
+      ['sedia', -0.58, -0.08, E],
+    ],
+    tavolino: [['tavolino', 0, 0, E]],
+  };
   for (const c of plan.covers) {
+    const [cos, sin] = [Math.cos(c.yaw), Math.sin(c.yaw)];
+    for (const [id, dx, dz, yaw] of GROUP[c.kind] ?? [])
+      put(id, c.x + cos * dx + sin * dz, 0, c.z - sin * dx + cos * dz, c.yaw + yaw);
+    if (GROUP[c.kind]) continue;
     // cassette e schedari hanno l'origine sul davanti: si spostano perché il corpo stia al centro
     const back = c.kind === 'cassette' ? 0.24 : c.kind === 'schedario' ? 0.3 : 0;
     put(MODEL[c.kind]!, c.x + Math.cos(c.yaw) * back, 0, c.z - Math.sin(c.yaw) * back, c.yaw);

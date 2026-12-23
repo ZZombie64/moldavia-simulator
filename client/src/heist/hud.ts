@@ -25,10 +25,12 @@ export interface Mark {
   cls: string;
   tag?: string;
 }
-/** nelle notti normali: il setup che si sta seguendo (heist/jobs.ts) */
+/** nelle notti normali: il setup che si sta seguendo (heist/jobs.ts), o la guida della prima notte (game/guide.ts) */
 export interface HintView {
   title: string;
   text: string;
+  /** i passi già fatti, con la spunta */
+  before?: string[];
   marks: Mark[];
 }
 
@@ -82,7 +84,7 @@ export function createHintHud() {
     update(v: HintView | null, camera: THREE.PerspectiveCamera) {
       show(!!v);
       if (!v) return;
-      const html = `<h3>${esc(v.title)}</h3><ul><li><i>◆</i><span>${esc(v.text)}</span></li></ul>`;
+      const html = `<h3>${esc(v.title)}</h3><ul>${(v.before ?? []).map((s) => `<li class="done"><i>✓</i><span>${esc(s)}</span></li>`).join('')}<li><i>◆</i><span>${esc(v.text)}</span></li></ul>`;
       if (html !== last) goals.innerHTML = last = html;
       marks.draw(v.marks, camera);
     },

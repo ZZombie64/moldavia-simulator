@@ -1880,3 +1880,31 @@ body.bags #crosshair {
 #line-off.hidden {
   display: none;
 }
+
+/* cosa dicono le guardie della banca (heist/guardTalk.ts) */
+#heist-say {
+  position: fixed;
+  left: 50%;
+  bottom: 21%;
+  transform: translateX(-50%);
+  max-width: 60vw;
+  margin: 0;
+  padding: 5px 12px;
+  background: rgb(0 0 0 / 55%);
+  color: #f4f4f4;
+  font-size: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+#heist-say.hidden {
+  display: none;
+}
+#heist-say b {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #ffe066;
+}
+#heist-say.hot b {
+  color: #ff8a7a;
+}

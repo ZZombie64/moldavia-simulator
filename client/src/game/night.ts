@@ -154,6 +154,7 @@ import { createOffice } from '../npc/office';
 import { createBridge } from './bridge';
 import { createBank } from '../heist/bank';
 import { createHeistHud, createHintHud } from '../heist/hud';
+import { createGuide } from './guide';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar, type Sidecar } from '../vehicles/sidecar';
@@ -1905,6 +1906,18 @@ export function createNight(d: NightDeps) {
   const heistMusic = heist ? createHeistMusic() : null;
   /** nelle notti normali e di giorno: il setup che si segue */
   const hintHud = heist ? null : createHintHud();
+  const guide = createGuide({
+    isDay,
+    selfId: net.selfId,
+    lobby: () => net.lobby,
+    world: net.world,
+    board: city.boardPoint,
+    stash: city.stashPoint,
+    car: () => car.position,
+    homes,
+    isOpen: city.isOpen,
+    canClose,
+  });
   /** il fuoco amico e le guardie: a terra finché un compagno non mi rialza */
   const heistDown = () => heist && !!bank.state?.men[net.selfId]?.down;
   const ammoText = (w: Weapon) =>
@@ -4344,7 +4357,10 @@ export function createNight(d: NightDeps) {
       riding: player.riding,
     });
     heistMusic?.update(!!bank.state?.loud);
-    hintHud?.update(mapOn || invOpen || arrested ? null : jobs.hint(performance.now()), camera);
+    hintHud?.update(
+      mapOn || invOpen || arrested ? null : (jobs.hint(performance.now()) ?? guide()),
+      camera,
+    );
     if (!heistHud || !bank.state) return;
     heistHud.update({
       h: bank.state,

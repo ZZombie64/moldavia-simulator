@@ -15,7 +15,8 @@ confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: d
   quanto basta per stare sotto il tetto, cappello compreso (`fitSeated` in `characters/puppet.ts`).
 - **Furgone:** l'interno sta a parte dal guscio (`blender/van-armi/interni.py`); volante e lancetta si muovono.
 - **Arredo della banca:** i modelli in `blender/banca/arredi.py`, le posizioni in `client/src/heist/arredo.ts`. Sta tutto
-  lungo le pareti e lontano dalle porte, perché le guardie camminano dritte e non lo scansano.
+  lungo le pareti e lontano dalle porte. In mezzo alle stanze ci sono solo ripari (panche, scaffali, banchi, tavoli): le
+  guardie li aggirano. Quando sentono o vedono qualcosa lo dicono, con la frase scritta in basso.
 - **L'oro nell'auto conta solo se l'auto torna** davanti al garage. Se l'auto finisce nel lago, il bottino si ritrova sulla
   riva del quartiere e si porta a mano.
 - **Il ponte** si alza solo dalla campata di Navi, che così fa da rampa. Si salta fin verso i 17 secondi dall'ordine; dopo
