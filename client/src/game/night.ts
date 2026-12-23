@@ -2775,6 +2775,9 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held.kind });
       return net.send({ t: 'mopedTie', item: grab.held.id });
     }
+    // al tornitore: il termosifone glielo si dà in mano (heist/jobs.ts)
+    const give = grab.held && focus?.type === 'turner' && jobs.turnerJob(grab.held)?.act;
+    if (give) return give();
     // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
     // aperto ci cade dentro
     if (grab.held && focus?.type !== 'stash') {
@@ -4339,6 +4342,8 @@ export function createNight(d: NightDeps) {
       players: others,
       inside: bank.inside,
       base: [TROPHY_POINT.x, TROPHY_POINT.y, TROPHY_POINT.z],
+      feet: player.feet,
+      car: car.position,
       camera,
       heightAt: city.heightAt,
       now: car.serverNow(),

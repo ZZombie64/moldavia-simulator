@@ -285,6 +285,13 @@ export function createBank(d: BankDeps) {
       d.toast(L('Avete il codice del caveau.', 'You have the vault code.'));
     if (next.drill?.jam && !was.drill?.jam)
       d.toast(L('Il trapano si è inceppato!', 'The drill has jammed!'));
+    if (!next.car && was.car)
+      d.toast(
+        L(
+          'L’auto è finita nel lago. Il bottino è sulla riva, dalla parte del quartiere: raccoglietelo.',
+          'The car is in the lake. The loot is on the shore, on the neighbourhood side: pick it up.',
+        ),
+      );
     if (next.bridge && !was.bridge)
       d.toast(
         L(

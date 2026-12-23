@@ -894,6 +894,10 @@ body.bags #crosshair {
   border-color: #8ce99a;
   color: #8ce99a;
 }
+#sum-sub {
+  max-width: 640px;
+  text-align: center;
+}
 #sum-body {
   min-width: 560px;
   max-height: 50vh;
@@ -1636,6 +1640,9 @@ body.bags #crosshair {
 }
 
 /* il colpo in banca: obiettivi in alto a sinistra, la vita in basso a sinistra, i segnali di dove andare */
+:is(#heist-goals, #heist-life, #heist-crew, #heist-marks).hidden {
+  display: none;
+}
 #heist-goals {
   left: 34px;
   top: 104px;

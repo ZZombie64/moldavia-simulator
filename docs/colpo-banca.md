@@ -1,7 +1,27 @@
 # Il colpo alla banca di Navi
 
-Progetto, non ancora costruito. Pensato con Phil il 23 dicembre 2026. **[deciso]** l'ha detto Phil, **[proposta]** è da
-confermare. Tutti i numeri sono proposte da tarare in gioco.
+Costruito il 23 dicembre 2026 dal progetto pensato con Phil. **[deciso]** l'ha detto Phil, **[proposta]** è da
+confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: dove il gioco è diverso vale questa sezione.
+
+## Com'è venuto
+
+- **Setup:** van (circa due notti su cinque, gira e si ferma a consegnare), auto della fuga (un posto su cinque, ha
+  l'antifurto), trapano (un cantiere su tre), sopralluogo (cinque foto di giorno), silenziatori (un termosifone al
+  tornitore, pronti un'altra notte) e **sacchi per cadaveri** [deciso]. Van e auto si consegnano davanti al garage.
+- **Sacchi per cadaveri** [deciso: preparazione, al massimo due a testa durante il colpo]: lo scatolone sta ogni notte sul
+  retro della farmacia [proposta]. Nel colpo si tiene E su una guardia stesa: finisce nel sacco e le altre non la notano
+  più [proposta]. Facoltativi; dopo un colpo riuscito vanno ripresi.
+- **L'oro nell'auto conta solo se l'auto torna** davanti al garage. Se l'auto finisce nel lago, il bottino si ritrova sulla
+  riva del quartiere e si porta a mano.
+- **Il ponte** si alza solo dalla campata di Navi, che così fa da rampa. Si salta fin verso i 17 secondi dall'ordine; dopo
+  si riabbassa dalla garitta, e non si rialza più.
+- **Fallito:** si perdono armi e auto. **Riuscito:** resta solo il trapano, e la banca cambia.
+- **Oro:** 12 carichi da 900 lei e il samovar da 6000. Si portano 3 carichi a testa, il Forte 5.
+- **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.
+
+Non fatti, rispetto al progetto: posti di blocco, auto di riserva se quella rubata si distrugge, clienti e direttore di
+giorno, cassette di sicurezza da aprire, suggerimenti per radio, obiettivi sulla pianta (M), telo sulla lavagna, danni
+dell'auto rubata che restano nel colpo, passamontagna.
 
 ## In breve
 
@@ -44,7 +64,7 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 | Setup            | Serve per forza?         | Come si fa                                                                                                |
 | ---------------- | ------------------------ | --------------------------------------------------------------------------------------------------------- |
 | **Van armi**     | sì                       | Gira per strada a caso, **non tutte le notti** [deciso]. Si ferma, si prende e si porta al nascondiglio   |
-| **Auto di fuga** | sì                       | Un'auto veloce da rubare [deciso] e portare intera: le botte prese restano anche nel colpo                |
+| **Auto di fuga** | sì                       | Un'auto veloce da rubare [deciso] e portare al garage                                                     |
 | **Trapano**      | sì                       | Da rubare [deciso] in un cantiere, ogni volta in un posto diverso                                         |
 | **Sopralluogo**  | no, ma si cerca di più   | Di giorno, da clienti: si fotografano caveau, telecamere, guardie, quadro dell'allarme e uscita sul retro |
 | **Silenziatori** | no, ma lo stealth è duro | Si portano i pezzi a un tornitore e si ritirano la notte dopo [setup deciso, come si fa: proposta]        |

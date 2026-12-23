@@ -284,7 +284,7 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
     ? `<p class="lost">${L('Arrestati', 'Arrested')}: ${sum.arrested.map(esc).join(', ')}${sum.gameOver ? '' : ` · ${L('cauzione pagata', 'bail paid')}: ${sum.bail} lei${sum.bail < sum.arrested.length * BAIL ? L(' (tutta la cassa, non c’era altro)', ' (all the cash, there was nothing else)') : ''}`}</p>`
     : '';
   const dead = sum.dead.length
-    ? `<p class="lost">${L('Morti', 'Dead')}: ${sum.dead.map(esc).join(', ')}${sum.gameOver ? '' : ` · ${L('funerale', 'funeral')}: ${sum.funerals} lei`}</p>`
+    ? `<p class="lost">${L('Morti', 'Dead')}: ${sum.dead.map(esc).join(', ')}${sum.gameOver || sum.heist ? '' : ` · ${L('funerale', 'funeral')}: ${sum.funerals} lei`}</p>`
     : '';
   const up = sum.promoted
     ? `<p class="total">${L('ORA SIETE', 'NOW YOU ARE')}: ${RANKS[sum.promoted]!.name.toUpperCase()}</p>`
@@ -318,7 +318,7 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         );
   }
   const heist = h?.won
-    ? `<p>${L('Carichi d’oro', 'Loads of gold')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage') : ''}</p>`
+    ? `<p style="text-align:center">${L('Carichi d’oro', 'Loads of gold')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage') : ''}</p>`
     : '';
   $('sum-body').innerHTML =
     `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}${total}${up}`;

@@ -895,7 +895,18 @@ export interface HeistMission {
   goals: HeistGoal[];
 }
 /** il garage: dove si torna (BASE_ZONE sta in index.ts, qui serve solo il segnale) */
-export function heistMission(h: HeistState, me: { inside: boolean; base: P3 }): HeistMission {
+export function heistMission(
+  h: HeistState,
+  me: {
+    inside: boolean;
+    base: P3;
+    /** già di qua dal lago, dalla parte del quartiere */
+    across: boolean;
+    /** l'auto: dov'è, e se è davanti al garage o dentro */
+    car: P3;
+    carHome: boolean;
+  },
+): HeistMission {
   const plan = bankPlan(h.seed);
   const up = (p: { x: number; y?: number; z: number }, dy = 0): P3 => {
     const w = bankWorld(p);
@@ -1038,6 +1049,39 @@ export function heistMission(h: HeistState, me: { inside: boolean; base: P3 }): 
         : T(() => L('ARRIVATE AL CAVEAU', 'REACH THE VAULT')),
       goals,
     };
+  }
+  // caduto fuori dalla banca (o ripescato dal lago)
+  const shore = h.drops.filter((d) => d.pos[1] > BANK_Y + 10);
+  if (shore.length && !me.inside)
+    goals.push({
+      id: 'riva',
+      text: T(() => L('Raccogliete il bottino rimasto a terra', 'Pick up the loot on the ground')),
+      done: false,
+      best: 'forte',
+      at: shore.map((d) => d.pos),
+    });
+  // di qua dal ponte resta solo da portare tutto a casa
+  if (
+    me.across &&
+    !me.inside &&
+    (taken > 0 || h.samovar === 'auto' || h.samovar === 'preso' || h.drops.length)
+  ) {
+    const full = h.car > 0 || h.samovar === 'auto';
+    goals.push({
+      id: 'garage',
+      text: T(() =>
+        full && !me.carHome
+          ? L(
+              'L’oro è nell’auto: portatela davanti al garage',
+              'The gold is in the car: bring it to the front of the garage',
+            )
+          : L('Tutti dentro il garage', 'Everyone inside the garage'),
+      ),
+      done: false,
+      best: full && !me.carHome ? 'autista' : undefined,
+      at: [me.base, ...(full && !me.carHome ? [me.car] : [])],
+    });
+    return { title: T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME')), goals };
   }
   goals.push({
     id: 'oro',

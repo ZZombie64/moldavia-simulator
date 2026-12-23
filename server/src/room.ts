@@ -69,6 +69,7 @@ import {
   itemKindOf,
   BAGS_ITEM,
   DRILL_ITEM,
+  heistCarHome,
   silencersReady,
   TURNER,
   type HeistSetup,
@@ -496,12 +497,14 @@ export class Room {
     h.tick(now);
     const alive = [...this.clients.values()].filter((c) => !c.state.arrested);
     const men = h.state.men;
-    const loot =
-      h.state.car > 0 ||
-      h.state.samovar === 'auto' ||
-      alive.some((c) => men[c.state.id]?.bag || men[c.state.id]?.samovar);
+    const inCar = h.state.car > 0 || h.state.samovar === 'auto';
+    const loot = inCar || alive.some((c) => men[c.state.id]?.bag || men[c.state.id]?.samovar);
     const home =
-      loot && alive.length > 0 && alive.every((c) => inBase(c.state.pos) && !men[c.state.id]?.down);
+      loot &&
+      // l'auto con l'oro deve essere tornata anche lei
+      (!inCar || heistCarHome(this.car.pos)) &&
+      alive.length > 0 &&
+      alive.every((c) => inBase(c.state.pos) && !men[c.state.id]?.down);
     if (!home) this.heistHome = 0;
     else if (!this.heistHome) this.heistHome = now;
     else if (now - this.heistHome > 2500) this.finishHeist(true);
@@ -1053,6 +1056,8 @@ export class Room {
   noise(userId: string, pos: Vec3, amount: number, why?: NoiseCause) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || this.phase !== 'night' || !(amount > 0) || !isVec(pos)) return;
+    // nel colpo in banca l'allarme è quello della banca (heist.ts): il quartiere dorme
+    if (this.heist) return;
     if (amount <= ALARM_DEAF) return;
     const up = this.raise(Math.min(amount - ALARM_DEAF, 30));
     this.blame(userId, isNoiseCause(why) ? why : 'rumore', up);

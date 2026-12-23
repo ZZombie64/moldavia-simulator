@@ -9,6 +9,7 @@ import {
   NAVI_SHORE_X,
   PUBLIC_ROOMS,
   SACKS_EACH,
+  SUNK_LOOT,
   SILENT_SHOTS,
   WAVE_EVERY_MS,
   WAVE_FIRST_MS,
@@ -554,6 +555,20 @@ export class HeistRun {
 
   // ---- il giro ----
 
+  /** l'auto col bottino sul fondo del lago: dopo un attimo l'oro è a riva, da portare a mano o col resto */
+  private sunkFor = 0;
+  private sinkTick(dt: number) {
+    const s = this.state;
+    const under = this.host.car()[1] < -1.5 && (s.car > 0 || s.samovar === 'auto');
+    this.sunkFor = under ? this.sunkFor + dt : 0;
+    if (this.sunkFor < 3) return;
+    const samovar = s.samovar === 'auto' || undefined;
+    s.drops.push({ pos: [...SUNK_LOOT], n: s.car, samovar });
+    if (samovar) s.samovar = 'terra';
+    s.car = 0;
+    this.dirty = true;
+  }
+
   tick(now: number) {
     const dt = Math.min(0.2, (now - this.last) / 1000);
     this.last = now;
@@ -566,6 +581,7 @@ export class HeistRun {
     // la banca vuota non si muove (di giorno quasi sempre)
     if (inside.length || s.loud) for (const g of [...this.guards]) this.think(g, inside, now, dt);
     if (!this.day) {
+      this.sinkTick(dt);
       this.runDrill(dt);
       this.heal(now, dt);
       this.waveTick(now, inside.length);

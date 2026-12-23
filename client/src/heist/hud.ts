@@ -4,6 +4,8 @@ import {
   HEIST_HP_ARMATO,
   HEIST_ROLE_INFO,
   L,
+  NAVI_SHORE_X,
+  heistCarHome,
   heistMission,
   loadsOf,
   pick,
@@ -97,6 +99,8 @@ export function createHeistHud() {
     life = $('heist-life'),
     crew = $('heist-crew'),
     marks = createMarks();
+  /** la missione è finita: chi disegna ancora un fotogramma della notte vecchia non riaccende niente */
+  let over = false;
   let last = '';
   let lastLife = '';
   const write = (el: HTMLElement, html: string) => {
@@ -109,15 +113,24 @@ export function createHeistHud() {
     players: PlayerState[];
     inside: boolean;
     base: Vec3;
+    feet: THREE.Vector3;
+    car: THREE.Vector3;
     camera: THREE.PerspectiveCamera;
     heightAt(x: number, z: number): number;
     now: number;
     /** in un pannello o con la mappa: niente segnali */
     quiet: boolean;
   }) {
+    if (over) return;
     const { h } = o;
     const m = h.men[o.selfId];
-    const ms = heistMission(h, { inside: o.inside, base: o.base });
+    const ms = heistMission(h, {
+      inside: o.inside,
+      base: o.base,
+      across: o.feet.x < NAVI_SHORE_X,
+      car: [o.car.x, o.car.y + 0.8, o.car.z],
+      carHome: heistCarHome([o.car.x, o.car.y, o.car.z]),
+    });
     for (const e of [goals, life, crew, marks.el]) e.classList.remove('hidden');
     const html =
       `<h3 class="${h.loud ? 'loud' : ''}">${pick(ms.title)}</h3><ul>` +
@@ -197,6 +210,7 @@ export function createHeistHud() {
   return {
     update,
     dispose() {
+      over = true;
       hide();
       marks.clear();
       last = lastLife = '';

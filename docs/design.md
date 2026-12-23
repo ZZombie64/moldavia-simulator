@@ -1027,6 +1027,11 @@ i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
 - **Una mappa sola, più grande:** Navi è un pezzo nuovo di `pianta.json` oltre il fiume a est, legato al quartiere
   dal ponte; il tier e la «Mappa: Chișinău a tier» non cambiano.
 
+## Il colpo in banca a Navi [deciso]
+
+Dal grado «Pezzi da novanta» la seconda lavagna del garage apre il colpo: setup nelle notti normali, poi una missione a
+tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-banca.md`.
+
 ## Meccaniche
 
 ### Piano del 12 dicembre 2026 [deciso da Phil: questi punti, in quest'ordine; i dettagli: proposta]

@@ -146,7 +146,9 @@ export function createLoot(
    */
   const extras = new Map<
     string,
-    (seed: number) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number; yard?: boolean }[]
+    (
+      seed: number,
+    ) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number; yard?: boolean }[]
   >();
   const buildExtra = (apt: string, w: WorldState) => {
     for (const it of byApt.get(apt) ?? []) {
@@ -267,7 +269,9 @@ export function createLoot(
     /** un posto con la roba ma senza porta d'appartamento (l'ufficio NAVI): dove sta la roba, dal seed della notte */
     setExtra(
       apt: string,
-      make: (seed: number) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number; yard?: boolean }[],
+      make: (
+        seed: number,
+      ) => { id: string; kind: ItemKind; pos: THREE.Vector3; yaw: number; yard?: boolean }[],
     ) {
       extras.set(apt, make);
       if (world) buildExtra(apt, world);

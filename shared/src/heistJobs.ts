@@ -13,6 +13,12 @@ export const JOB_RIDES: JobRide[] = ['van', 'auto'];
 
 /** davanti alla saracinesca del garage: un mezzo rubato fermato qui è consegnato */
 export const JOB_DROP = { x: -95.5, z: 33.5, r: 9 };
+/** nel colpo l'oro caricato conta solo se l'auto è tornata: davanti al garage o dentro */
+export const heistCarHome = (p: readonly number[]) =>
+  Math.hypot(p[0]! - JOB_DROP.x, p[2]! - JOB_DROP.z) < JOB_DROP.r ||
+  Math.hypot(p[0]! - JOB_DROP.x, p[2]! - 24) < JOB_DROP.r;
+/** l'auto è finita nel lago: il bottino si ritrova qui, sulla riva del quartiere [proposta] */
+export const SUNK_LOOT: [number, number, number] = [182, 0.05, -50];
 export const atDrop = (p: Vec3) =>
   Math.hypot(p[0] - JOB_DROP.x, p[2] - JOB_DROP.z) < JOB_DROP.r && p[1] < 3;
 
