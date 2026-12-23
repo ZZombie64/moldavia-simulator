@@ -171,7 +171,19 @@ export interface Spot {
   z: number;
   yaw: number;
 }
-export type CoverKind = 'scrivania' | 'schedario' | 'monitor' | 'colonna' | 'moduli' | 'cassette';
+export type CoverKind =
+  | 'scrivania'
+  | 'schedario'
+  | 'monitor'
+  | 'colonna'
+  | 'moduli'
+  | 'cassette'
+  /** in mezzo alle stanze: due panche schiena a schiena, due scaffali, due banchi, il tavolo delle guardie, il tavolino */
+  | 'panche'
+  | 'scaffali'
+  | 'banchi'
+  | 'tavolo'
+  | 'tavolino';
 export interface Cover extends Spot {
   kind: CoverKind;
   /** mezze misure in pianta (già girate) e altezza: chi sta dietro accovacciato non si vede */
@@ -251,6 +263,11 @@ const COVER_SIZE: Record<CoverKind, [number, number, number]> = {
   colonna: [0.32, 0.32, 4],
   moduli: [0.36, 0.75, 1.1],
   cassette: [0.26, 1, 2.4],
+  panche: [0.68, 0.96, 0.9],
+  scaffali: [0.46, 1, 2.45],
+  banchi: [0.68, 0.82, 1.1],
+  tavolo: [0.75, 0.65, 0.78],
+  tavolino: [0.35, 0.65, 0.47],
 };
 
 /** il caveau in fondo a destra, l'anticamera in mezzo */
@@ -306,6 +323,15 @@ const FONDO: RawPlan = {
     ['cassette', -12.6, -12, E],
     ['cassette', -8, -14.6, S],
     ['cassette', -4.4, -11, W],
+    ['panche', 2.5, 11.3, E],
+    ['scaffali', -10.5, 7.6, E],
+    ['scaffali', -10.5, 13, E],
+    ['scrivania', -1, 1.5, E],
+    ['scrivania', 2.4, 1.2, W],
+    ['tavolino', -10.4, 2.2, N],
+    ['tavolo', 10.5, 7.4, E],
+    ['banchi', -8.6, -10.6, E],
+    ['banchi', 7.6, -10.5, E],
   ],
   quadro: [
     [12.84, 7.6, W],
@@ -407,6 +433,15 @@ const LUNGO: RawPlan = {
     ['cassette', -9, -14.6, S],
     ['cassette', -6, -14.6, S],
     ['schedario', 6.6, -12, W],
+    ['panche', 2.5, 11.3, E],
+    ['scaffali', 10.5, 7.6, E],
+    ['scaffali', 10.5, 13, E],
+    ['scrivania', -8, 1.8, E],
+    ['scrivania', -5, 1.8, E],
+    ['tavolino', 5.4, 2.2, N],
+    ['tavolo', -10.5, 7.4, E],
+    ['banchi', -7.6, -9.3, E],
+    ['banchi', 10, -11.2, E],
   ],
   quadro: [
     [-12.84, 8, E],
@@ -650,7 +685,93 @@ export function bankSees(
   }
   return true;
 }
-/** la strada a piedi da un punto a un altro, di porta in porta; null se non ci si arriva */
+type XZ = { x: number; z: number };
+/** la fila davanti agli sportelli sta in mezzo al bancone */
+const queueX = (plan: BankPlan) => plan.doors.find((d) => d.id === 'bancone')!.x;
+/** quanto stanno larghe le guardie dai mobili (m) */
+const BERTH = 0.38;
+/** quello che si aggira camminando: mobili, pile d'oro, teca e i cordoni della fila, allargati di quanto è larga una guardia */
+const solids = (plan: BankPlan) =>
+  [
+    ...plan.covers,
+    ...[...plan.piles, plan.teca].map((p) => ({ x: p.x, z: p.z, hx: 0.5, hz: 0.5 })),
+    ...[-1.2, 1.2].map((x) => ({ x: queueX(plan) + x, z: 10.5, hx: 0.1, hz: 1 })),
+  ].map((c) => ({
+    x0: c.x - c.hx - BERTH,
+    x1: c.x + c.hx + BERTH,
+    z0: c.z - c.hz - BERTH,
+    z1: c.z + c.hz + BERTH,
+  }));
+const within = (p: XZ, r: { x0: number; x1: number; z0: number; z1: number }) =>
+  p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
+
+/** il punto libero più vicino a uno qualsiasi: dentro la stanza, lontano dai muri e fuori dai mobili */
+export function bankClear(plan: BankPlan, p: XZ): XZ {
+  const r = roomAt(plan, p.x, p.z);
+  if (!r) return p;
+  const wall = 0.55;
+  const fit = (q: XZ) => ({
+    x: Math.max(r.x0 + wall, Math.min(r.x1 - wall, q.x)),
+    z: Math.max(r.z0 + wall, Math.min(r.z1 - wall, q.z)),
+  });
+  const all = solids(plan);
+  const free = (q: XZ) => !all.some((s) => within(q, s));
+  const at = fit(p);
+  if (free(at)) return at;
+  for (let d = 0.25; d < 5; d += 0.25)
+    for (let k = 0; k < 16; k++) {
+      const q = {
+        x: at.x + Math.cos((k * Math.PI) / 8) * d,
+        z: at.z + Math.sin((k * Math.PI) / 8) * d,
+      };
+      const f = fit(q);
+      if (f.x === q.x && f.z === q.z && free(q)) return q;
+    }
+  return at;
+}
+
+/** da un punto a un altro della stessa stanza girando attorno ai mobili: la strada più corta fra i loro spigoli */
+function around(plan: BankPlan, a: XZ, b: XZ): XZ[] {
+  const room = roomAt(plan, a.x, a.z);
+  if (!room || roomAt(plan, b.x, b.z) !== room) return [b];
+  // un mobile che contiene già la partenza o l'arrivo non conta: se no non se ne esce
+  const all = solids(plan).filter((s) => !within(a, s) && !within(b, s));
+  const open = (p: XZ, q: XZ) => !all.some((s) => crosses(p.x, p.z, q.x, q.z, s));
+  if (open(a, b)) return [b];
+  const e = 0.03;
+  const nodes: XZ[] = [a, b];
+  for (const s of all)
+    for (const x of [s.x0 - e, s.x1 + e])
+      for (const z of [s.z0 - e, s.z1 + e]) {
+        const inside =
+          x > room.x0 + 0.4 && x < room.x1 - 0.4 && z > room.z0 + 0.4 && z < room.z1 - 0.4;
+        if (inside && !all.some((q) => within({ x, z }, q))) nodes.push({ x, z });
+      }
+  const best = nodes.map((_, i) => (i ? Infinity : 0));
+  const from = nodes.map(() => -1);
+  const done = new Set<number>();
+  for (;;) {
+    let i = -1;
+    best.forEach((v, k) => {
+      if (!done.has(k) && v < (i < 0 ? Infinity : best[i]!)) i = k;
+    });
+    if (i < 0) return [b];
+    if (i === 1) break;
+    done.add(i);
+    nodes.forEach((q, k) => {
+      const p = nodes[i]!;
+      const v = best[i]! + Math.hypot(q.x - p.x, q.z - p.z);
+      if (done.has(k) || v >= best[k]! || !open(p, q)) return;
+      best[k] = v;
+      from[k] = i;
+    });
+  }
+  const way: XZ[] = [];
+  for (let i = 1; i > 0; i = from[i]!) way.unshift(nodes[i]!);
+  return way;
+}
+
+/** la strada a piedi da un punto a un altro, di porta in porta e attorno ai mobili; null se non ci si arriva */
 export function bankRoute(
   plan: BankPlan,
   open: readonly string[],
@@ -684,7 +805,12 @@ export function bankRoute(
       d.axis === 'x' ? { x: d.x, z: d.z + s * 0.8 } : { x: d.x + s * 0.8, z: d.z };
     pts.unshift(step(side), step(-side));
   }
-  return pts;
+  let at: XZ = from;
+  return pts.flatMap((p) => {
+    const leg = around(plan, at, p);
+    at = p;
+    return leg;
+  });
 }
 
 // ------------------------------------------------------------ lo stato

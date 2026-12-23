@@ -1,8 +1,8 @@
 import type { BankPlan } from '@game/shared';
 
 // L'arredo della banca di Navi (docs/colpo-banca.md): quello che non ripara e non serve al colpo. Sta tutto lungo le
-// pareti, a meno di un metro: le guardie camminano dritte (server/src/heist.ts) e in mezzo alle stanze ci
-// passerebbero attraverso. Coordinate della banca, come le piante di shared/src/heist.ts; la terza pianta è la prima
+// pareti, a meno di un metro: quello che sta in mezzo alle stanze va fra i `covers` di shared/src/heist.ts, così le
+// guardie ci girano attorno. Coordinate della banca, come le piante di shared/src/heist.ts; la terza pianta è la prima
 // allo specchio. I muri sono spessi 0,3: la faccia sta a 0,155 dalla linea.
 
 /** modello, x, y, z, verso, grandezza */
