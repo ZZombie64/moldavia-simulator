@@ -374,6 +374,13 @@ da vedere, non dà allarmi. Suoni: uccelli e traffico di giorno, grilli di notte
 angurie, cisterna del kvas, fermate del filobus, orti di girasoli, copertoni dipinti a fiori, ringhiere,
 campana col gesso, siepi.
 
+**La gente e le ore** [ordine di Phil, 24 dicembre: meno gente davanti alla banca, e che cambi con l'orario; gli orari:
+proposta]. Nel quartiere e a Navi ognuno esce alle sue ore (`client/src/npc/hours.ts`): la spesa al mattino, i ragazzi dopo
+scuola, il passeggio e il domino la sera, gli ubriachi fino alle quattro, chi va al lavoro prima dell'alba. I percorsi li
+assegna una mappa di calore: ognuno prende la strada più scarica nelle sue ore. Nessuno compare o sparisce a meno di 45 m da chi
+gioca. Le mappe di prima e dopo sono in `docs/mappa/gente-quartiere.jpg` e `gente-navi.jpg`; i numeri per rifarle li dà
+`life.census`.
+
 **Mappa nuova** [deciso da Phil, 14 dicembre; pianta e dettagli: proposta; nel gioco]: quella di prima era troppo quadrata, simmetrica
 e povera di dettagli. Questa è irregolare e larga 380 m, con un viale che curva, quattro uscite, stradine fino ai portoni,
 negozi, scuola, casette, fosso con gli orti e un cantiere fermo. I negozi per ora sono chiusi. Pianta, modelli e
@@ -1043,7 +1050,7 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
   la ferma: chi passa il ponte la lascia sulla riva [proposta].
 - **La mappa:** passata la riva del lago, con M si tira fuori il **foglio di Navi**, con le lettere degli edifici.
 - **La gente e il turno** [23 dicembre, ramo `navi-viva`]: passanti, macchine e il pullmino di giorno; alla sirena delle 14 e
-  delle 2 trenta operai entrano in fabbrica e altri tornano a casa (`shared/src/shifts.ts`, `client/src/npc/navi.ts`). Solo da
+  delle 2 quattordici operai (sette di notte; erano trenta, e davanti alla banca c'era un corteo) entrano in fabbrica e altri tornano a casa (`shared/src/shifts.ts`, `client/src/npc/navi.ts`). Solo da
   vedere: non chiamano la milizia [proposta].
 - **La gente più viva** [24 dicembre, ordine di Phil, ramo `navi-naturale`]: coppie che chiacchierano, il chiosco coi bicchieri,
   tre pescatori sulla banchina, una donna che spazza la piazza, commissioni dai portoni [proposta]. Le corsie sono in
