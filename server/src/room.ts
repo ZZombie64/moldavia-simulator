@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { GameSocket as WebSocket } from './socket.js';
 import {
+  soleNoise,
   HEIST_NEEDS,
   HEIST_ROLES,
   LOAD_VALUE,
@@ -381,6 +382,8 @@ export class Room {
             id: c.state.id,
             pos: c.state.pos,
             crouch: !!c.state.crouch,
+            torch: !!c.state.torch,
+            hush: soleNoise(gearOf(this.gang, c.state.id).suole),
             out: !!c.away || c.state.arrested || !!c.state.hidden,
           })),
         broadcast: (msg) => {

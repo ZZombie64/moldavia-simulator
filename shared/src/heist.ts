@@ -959,6 +959,11 @@ export const WHY_LINE: Record<HeistWhy, Txt> = {
   ),
 };
 
+/** fin dove si sentono i passi nella banca (m), da accovacciati niente; attraverso un muro molto meno */
+export const STEP_RUN = 9;
+export const STEP_WALK = 2.6;
+export const WHISTLE = { reach: 11, ms: 5000 };
+
 /** una guardia nello snapshot: nome, che tipo è, dove sta (coordinate della banca), cosa fa */
 export type GuardMode =
   | 'giro'
@@ -972,7 +977,9 @@ export type GuardMode =
   /** giù dietro un riparo, fra una raffica e l'altra */
   | 'coperto'
   /** mette le mani sul trapano */
-  | 'sabota';
+  | 'sabota'
+  /** qualcuno la tiene ferma da dietro */
+  | 'preso';
 export interface GuardNet {
   k: string;
   kind: GuardKind;
@@ -980,6 +987,8 @@ export interface GuardNet {
   z: number;
   yaw: number;
   mode: GuardMode;
+  /** 0–1: quanto ha capito di chi vede; se chiama, a che punto è la chiamata */
+  n?: number;
 }
 
 /** quello che un giocatore chiede; il server controlla che sia lì e che si possa */
@@ -1004,6 +1013,10 @@ export type HeistAct =
   | { a: 'revive'; id: string }
   | { a: 'self' }
   | { a: 'ko'; k: string }
+  /** la sto tenendo ferma da dietro (si ripete finché si tiene premuto) */
+  | { a: 'hold'; k: string }
+  /** un fischio piano: la guardia più vicina viene a vedere */
+  | { a: 'whistle' }
   /** una guardia stesa finisce in un sacco: le altre non la notano più */
   | { a: 'sack'; k: string }
   | { a: 'aim'; k: string }
@@ -1178,8 +1191,8 @@ export function heistMission(
           h.photos.includes('quadro')
             ? L('Staccate il quadro dell’allarme', 'Disconnect the alarm panel')
             : L(
-                `Trovate e staccate il quadro dell’allarme: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id]}`,
-                `Find and disconnect the alarm panel: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id]}`,
+                `Trovate e staccate il quadro dell’allarme: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id].it}`,
+                `Find and disconnect the alarm panel: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id].en}`,
               ),
         ),
         done: h.alarmOff,

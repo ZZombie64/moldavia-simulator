@@ -9,6 +9,9 @@ import {
   PHOTO_NAME,
   WHY_LINE,
   bankLocal,
+  STEP_RUN,
+  STEP_WALK,
+  WHISTLE,
   bankSees,
   bankWorld,
   doorOf,
@@ -71,6 +74,8 @@ interface Man {
   hurt: number;
   head: boolean;
   pitch: number;
+  /** strada fatta dall'ultimo passo che si è sentito */
+  walked: number;
 }
 /** una cosa che si può fare qui: si guarda, si preme o si tiene premuto E */
 export interface BankJob {
@@ -97,6 +102,10 @@ export interface BankMe {
   /** ha in mano roba pesante (il samovar) */
   heavy: boolean;
   yaw: number;
+  running: boolean;
+  moving: boolean;
+  /** il lavoro che sta facendo tenendo premuto E */
+  doing: string | null;
 }
 export interface BankDeps {
   scene: THREE.Scene;
@@ -115,6 +124,8 @@ export interface BankDeps {
   hut: THREE.Vector3;
   gunfx: ReturnType<typeof createGunFx>;
   blocked(a: THREE.Vector3, b: THREE.Vector3): boolean;
+  /** quanta strada fa un raggio prima di un muro o di un mobile (m) */
+  reach(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
   send(act: HeistAct): void;
   toast(text: string): void;
   glitch(k: number): void;
@@ -229,6 +240,7 @@ export function createBank(d: BankDeps) {
       hurt: 0,
       head: false,
       pitch: 0,
+      walked: 0,
     };
   };
   const kinds = new Map<string, GuardNet['kind']>();
@@ -883,7 +895,7 @@ export function createBank(d: BankDeps) {
           dz = me.feet.z - g.pos.z;
         if (Math.hypot(dx, dz) > 1.9) continue;
         const behind = Math.cos(wrap(yawOf(dx, dz) - g.yaw)) < 0.2;
-        if (g.net.mode !== 'mani' && !behind) continue;
+        if (g.net.mode !== 'mani' && g.net.mode !== 'preso' && !behind) continue;
         add({
           key: `ko:${g.net.k}`,
           at: g.pos.clone().setY(g.pos.y + 1.2),
@@ -1055,7 +1067,15 @@ export function createBank(d: BankDeps) {
 
   // ---- guardie e telecamere ----
   function drawMan(m: Man, dt: number) {
+    to.copy(m.pos);
     m.pos.lerp(m.to, Math.min(1, dt * 11));
+    // i loro passi si sentono anche di là dal muro: si capisce dove sono
+    m.walked += to.distanceTo(m.pos);
+    if (m.walked > 0.72) {
+      m.walked = 0;
+      const fast = m.net.mode === 'corre' || m.net.mode === 'controlla';
+      if (me && inBank(me.feet.toArray())) sfx.step(true, m.pos.toArray() as Vec3, fast);
+    }
     m.yaw += wrap(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
     m.mesh.group.position.copy(m.pos);
     m.mesh.group.rotation.y = m.yaw;
@@ -1081,6 +1101,14 @@ export function createBank(d: BankDeps) {
     } else if (mode === 'sabota') {
       raiseArm(m.mesh.tags, 'd', 1.3 + Math.sin(performance.now() / 90) * 0.2, 0, true);
       raiseArm(m.mesh.tags, 's', 1.2, 0, true);
+    } else if (mode === 'preso') {
+      // si dimena, con le mani al collo
+      const s = Math.sin(performance.now() / 70);
+      raiseArm(m.mesh.tags, 'd', 2.1 + s * 0.15, -0.4, true);
+      raiseArm(m.mesh.tags, 's', 2.1 - s * 0.15, -0.4, true);
+      const { busto, testa } = m.mesh.tags;
+      if (busto) busto.rotation.set(0.22, s * 0.12, s * 0.06);
+      if (testa) testa.rotation.x = 0.35;
     } else if (mode === 'chiama') raiseArm(m.mesh.tags, 'd', 2.2);
     else if (mode === 'spara') {
       // l'arma sale fino alla mira, e a ogni colpo scatta in su
@@ -1092,6 +1120,67 @@ export function createBank(d: BankDeps) {
       raiseArm(m.mesh.tags, 'd', armed(m.net.kind) ? 1.25 : 0.7, 0, armed(m.net.kind));
     else if (mode === 'coperto') raiseArm(m.mesh.tags, 'd', 1);
   }
+  /** fin dove vede ogni telecamera: un ventaglio di luce per terra, che si ferma ai muri e diventa rosso se vi vede */
+  const RAYS = 18;
+  const fans: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
+  const ray = new THREE.Vector3();
+  let fanIn = 0;
+  const drawFans = (dt: number) => {
+    const live = !!h && !!inside && !d.isDay && !h.loud && !h.camsOff && !h.alarmOff;
+    const cams = live && me && inBank(me.feet.toArray()) ? inside!.cams : [];
+    fans.forEach((f, i) => (f.visible = i < cams.length && !h!.camsBroken.includes(i)));
+    if (!cams.length || (fanIn -= dt) > 0) return;
+    fanIn = 0.05;
+    cams.forEach(({ s }, i) => {
+      if (h!.camsBroken.includes(i)) return;
+      let f = fans[i];
+      if (!f) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((RAYS + 2) * 3), 3));
+        g.setIndex(Array.from({ length: RAYS }, (_, n) => [0, n + 1, n + 2]).flat());
+        f = new THREE.Mesh(
+          g,
+          new THREE.MeshBasicMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
+        f.frustumCulled = false;
+        fans[i] = f;
+        d.scene.add(f);
+      }
+      const from = V(bankWorld(s));
+      const floor = bankWorld({ x: 0, y: 0, z: 0 })[1] + 0.035;
+      const yaw = s.yaw + camSwing(d.now(), i);
+      from.x += Math.cos(yaw) * 0.45;
+      from.z -= Math.sin(yaw) * 0.45;
+      from.y = floor + 0.9;
+      const at = f.geometry.getAttribute('position') as THREE.BufferAttribute;
+      at.setXYZ(0, from.x, floor, from.z);
+      const half = Math.acos(CAM_COS);
+      for (let n = 0; n <= RAYS; n++) {
+        const a = yaw + half * ((n / RAYS) * 2 - 1);
+        ray.set(Math.cos(a), 0, -Math.sin(a));
+        const len = d.reach(from, ray, CAM_RANGE);
+        at.setXYZ(n + 1, from.x + ray.x * len, floor, from.z + ray.z * len);
+      }
+      at.needsUpdate = true;
+      const k = camAware[i] ?? 0;
+      f.material.color.setRGB(1, 0.85 - k * 0.75, 0.35 - k * 0.3);
+      f.material.opacity = 0.1 + k * 0.25;
+    });
+  };
+  /** chi mi nota: una nota tesa quando comincia, una più forte quando mi ha visto */
+  let tense = 0;
+  const listen = () => {
+    const w = !h || h.loud || d.isDay ? null : watcher();
+    const now = !w ? 0 : w.chasing || w.aware >= 1 ? 2 : w.aware > 0.15 ? 1 : 0;
+    if (now > tense) sfx.spotted(now === 2);
+    tense = now;
+  };
+  let whistled = 0;
+  let holdIn = 0;
   function watchCams(dt: number) {
     camWorst = 0;
     camAt = null;
@@ -1118,6 +1207,26 @@ export function createBank(d: BankDeps) {
     });
   }
 
+  function watcher(): {
+    pos: THREE.Vector3;
+    aware: number;
+    chasing: boolean;
+    /** quanto riempire il segno, se non è `aware` (la chiamata che va avanti) */
+    fill?: number;
+  } | null {
+    if (!me || !inBank(me.feet.toArray()) || (h?.loud && !d.isDay)) return null;
+    let best: ReturnType<typeof watcher> = null;
+    for (const m of men.values()) {
+      const calls = m.net.mode === 'chiama';
+      const aware = calls ? 1 : m.net.mode === 'preso' ? 0 : (m.net.n ?? 0);
+      if (aware > (best?.aware ?? 0.03))
+        best = { pos: m.pos, aware, chasing: calls, fill: calls ? m.net.n : undefined };
+    }
+    if (camAt && camWorst > (best?.aware ?? 0.05))
+      best = { pos: camAt, aware: camWorst, chasing: false };
+    return best;
+  }
+
   return {
     get state() {
       return h;
@@ -1140,16 +1249,39 @@ export function createBank(d: BankDeps) {
       return inside;
     },
     /** chi mi sta notando: una guardia o una telecamera, per il punto di domanda */
-    watcher(): { pos: THREE.Vector3; aware: number; chasing: boolean } | null {
-      if (!me || !inBank(me.feet.toArray()) || (h?.loud && !d.isDay)) return null;
-      let best: { pos: THREE.Vector3; aware: number; chasing: boolean } | null = null;
+    watcher,
+    /** quanto si sentono i miei passi, per la barra del rumore (0–1); null: fuori dal colpo in silenzio */
+    heard(sole: number) {
+      if (!me || !h || h.loud || d.isDay || !inBank(me.feet.toArray())) return null;
+      if (!me.moving || me.crouching) return 0;
+      return ((me.running ? STEP_RUN : STEP_WALK) / STEP_RUN) * (0.4 + 0.6 * sole);
+    },
+    /** le guardie che hanno visto o sentito qualcosa: un segno sopra la testa */
+    alerts() {
+      if (!me || !h || h.loud || d.isDay || !inBank(me.feet.toArray())) return [];
+      const out: { pos: THREE.Vector3; cls: string; tag: string }[] = [];
       for (const m of men.values()) {
-        const aware = m.net.mode === 'chiama' ? 1 : m.net.mode === 'sospetta' ? 0.6 : 0;
-        if (aware > (best?.aware ?? 0)) best = { pos: m.pos, aware, chasing: aware === 1 };
+        const { mode, n = 0 } = m.net;
+        if (m.pos.distanceTo(me.feet) > 16) continue;
+        const pos = m.pos.clone().setY(m.pos.y + 2.05);
+        if (mode === 'chiama')
+          out.push({
+            pos,
+            cls: 'eye call',
+            tag: `!<i style="--k:${n}"></i><em>${L('CHIAMA', 'CALLING')}</em>`,
+          });
+        else if (mode === 'controlla' || n > 0.08)
+          out.push({ pos, cls: 'eye', tag: `?<i style="--k:${n}"></i>` });
       }
-      if (camAt && camWorst > (best?.aware ?? 0.05))
-        best = { pos: camAt, aware: camWorst, chasing: false };
-      return best;
+      return out;
+    },
+    /** un fischio piano: la guardia più vicina viene a vedere */
+    whistle() {
+      if (!me || me.out || !h || h.loud || d.isDay || !inBank(me.feet.toArray())) return;
+      const now = performance.now();
+      if (now < whistled) return;
+      whistled = now + WHISTLE.ms;
+      d.send({ a: 'whistle' });
     },
     snapshot(list: GuardNet[] | undefined) {
       if (!inside || !list) return;
@@ -1260,6 +1392,8 @@ export function createBank(d: BankDeps) {
             d.toast(L('LACRIMOGENO! Spostati!', 'TEAR GAS! Move!'));
           return;
         }
+        case 'heistWhistle':
+          return sfx.psst(msg.pos);
         case 'heistPhoto': {
           const n = pick(PHOTO_NAME[msg.what]);
           return d.toast(
@@ -1348,6 +1482,13 @@ export function createBank(d: BankDeps) {
       talk.update();
       for (const b of bodies.values()) b.update(dt);
       watchCams(dt);
+      drawFans(dt);
+      listen();
+      holdIn -= dt;
+      if (me.doing?.startsWith('ko:') && holdIn <= 0) {
+        holdIn = 0.2;
+        d.send({ a: 'hold', k: me.doing.slice(3) });
+      }
       aimIn -= dt;
       if (me.gun && !me.out && h && !h.loud && !d.isDay && aimIn <= 0)
         for (const m of men.values()) {
@@ -1367,6 +1508,11 @@ export function createBank(d: BankDeps) {
       talk.dispose();
       feel?.dispose();
       boot.removeFromParent();
+      for (const f of fans) {
+        d.scene.remove(f);
+        f.geometry.dispose();
+        f.material.dispose();
+      }
       for (const p of packs.values()) d.scene.remove(p.obj);
       for (const g of gases) d.scene.remove(g.can, ...g.fog);
       drop();

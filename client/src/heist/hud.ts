@@ -122,6 +122,8 @@ export function createHeistHud() {
     now: number;
     /** in un pannello o con la mappa: niente segnali */
     quiet: boolean;
+    /** le guardie che hanno notato qualcosa */
+    alerts: Mark[];
   }) {
     if (over) return;
     const { h } = o;
@@ -217,6 +219,7 @@ export function createHeistHud() {
             tag: '+',
           });
     }
+    if (!o.quiet) at.push(...o.alerts);
     marks.draw(at, o.camera);
   }
   const hide = () => {

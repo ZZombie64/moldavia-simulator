@@ -11,6 +11,7 @@ import {
   liftRestMs,
   picker,
   gunPace,
+  soleNoise,
   TOOL_IDS,
   toolSlots,
   weaponOf,
@@ -1837,6 +1838,7 @@ export function createNight(d: NightDeps) {
     hut: bridge.hut,
     gunfx,
     blocked: sightBlocked,
+    reach: (from, dir, max) => d.phys.ray(from, dir, max, player.collider),
     send: (act) => {
       // prima la posizione: il server controlla che si sia lì davanti
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
@@ -1954,6 +1956,7 @@ export function createNight(d: NightDeps) {
         else sfx.pickup();
         return;
       }
+      if (heist && e.code === 'KeyC' && !e.repeat) return bank.whistle();
       if (heist && e.code === 'KeyR') return guns.reload();
       // di giorno l'arma si tira fuori solo dentro l'ufficio NAVI (Davide, 19 dicembre)
       if (
@@ -2899,8 +2902,8 @@ export function createNight(d: NightDeps) {
   if (heist)
     toast(
       L(
-        'Il colpo. Q tira fuori la 9mm, R ricarica. Gli obiettivi sono in alto a sinistra.',
-        'The heist. Q draws the 9mm, R reloads. Objectives are at the top left.',
+        'Il colpo. Q tira fuori la 9mm, R ricarica, C fischia per attirare una guardia. Accovacciati non vi sentono.',
+        'The heist. Q draws the 9mm, R reloads, C whistles to lure a guard. Crouched, they can’t hear you.',
       ),
     );
   else if (!isDay) toast(L('Si esce. Occhio ai vicini.', 'Out we go. Mind the neighbours.'));
@@ -3406,7 +3409,7 @@ export function createNight(d: NightDeps) {
       if (player.moving) {
         const indoor = city.inBuilding(f.x, f.z);
         const running = player.running;
-        const shoes = [1, 0.6, 0.4, 0.25][gear.suole] ?? 1;
+        const shoes = soleNoise(gear.suole);
         const sneak = player.crouching ? 0.15 : 1;
         makeNoise(
           dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0),
@@ -3515,7 +3518,7 @@ export function createNight(d: NightDeps) {
           holdE = false;
         }
       } else picking = null;
-      view.setPicking(!!picking);
+      view.setPicking(!!picking, picking?.key.startsWith('ko:'));
       bar.classList.toggle('on', !!picking);
       if (picking) barFill.style.width = `${Math.min(100, (picking.done / picking.time) * 100)}%`;
 
@@ -3558,7 +3561,8 @@ export function createNight(d: NightDeps) {
         isDay || !enabled
           ? null
           : {
-              noise: Math.min(1, loud / 5),
+              // in banca la barra dice fin dove arrivano i passi
+              noise: bank.heard(soleNoise(gear.suole)) ?? Math.min(1, loud / 5),
               alarm: alarm / ALARM_CALL,
               calling: residents.calling()
                 ? 'now'
@@ -3672,6 +3676,9 @@ export function createNight(d: NightDeps) {
       riding: player.riding,
       heavy: !!grab.held,
       yaw: player.yaw,
+      running: player.running,
+      moving: player.moving,
+      doing: picking?.key ?? null,
     });
     const jolt = heist && !player.riding && !down ? bank.shake() : null;
     if (jolt) {
@@ -3696,6 +3703,7 @@ export function createNight(d: NightDeps) {
       heightAt: city.heightAt,
       now: car.serverNow(),
       quiet: mapOn || invOpen || arrested,
+      alerts: bank.alerts(),
     });
   }
   /** a terra nel colpo: si aspetta un compagno; una volta sola ci si rialza da soli tenendo premuto E */
@@ -3744,7 +3752,7 @@ export function createNight(d: NightDeps) {
     const sure = w.aware >= 1 || w.chasing;
     stealth.classList.toggle('sure', sure);
     stealthMark.textContent = sure ? '!' : '?';
-    stealthFill.style.height = `${Math.round(w.aware * 100)}%`;
+    stealthFill.style.height = `${Math.round(((w as { fill?: number }).fill ?? w.aware) * 100)}%`;
     const a = Math.atan2(w.pos.x - player.feet.x, -(w.pos.z - player.feet.z)) + player.yaw;
     stealthArrow.style.transform = `rotate(${a}rad)`;
   }

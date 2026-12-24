@@ -47,6 +47,7 @@ const ON_FOOT: Record<number, string> = {
   [UP]: 'KeyM',
   [DOWN]: 'KeyB', // sigaretta
   [LEFT]: 'KeyZ', // buttati a terra
+  [RIGHT]: 'KeyC', // nel colpo: un fischio alle guardie
 };
 /** in macchina: gas, freno e sterzo sono analogici e non passano da qui */
 const IN_CAR: Record<number, string> = {

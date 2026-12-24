@@ -14,6 +14,9 @@ import {
   WAVE_MAX_MS,
   WAVE_REST_MS,
   GAS,
+  STEP_RUN,
+  STEP_WALK,
+  WHISTLE,
   DRILL_DOORS,
   foesMax,
   pileLoads,
@@ -57,7 +60,14 @@ import { Assault, HP, wrap, yawTo, type Foe, type Guard } from './assalto.js';
 // missione; di giorno gira la stessa banca coi clienti, e chi passa dietro gli sportelli viene accompagnato fuori.
 
 export interface HeistHost {
-  people(): { id: string; pos: Vec3; crouch: boolean; out: boolean }[];
+  people(): {
+    id: string;
+    pos: Vec3;
+    crouch: boolean;
+    torch?: boolean;
+    hush?: number;
+    out: boolean;
+  }[];
   broadcast(msg: ServerMessage): void;
   /** fuori gioco per davvero (nessuno l'ha rialzato) */
   dead(id: string): void;
@@ -80,7 +90,14 @@ const SIGHT = 10;
 const SIGHT_CROUCH = 5.5;
 const VIEW = Math.cos((62 * Math.PI) / 180);
 /** quanto ci mettono a capire (s), e poi a chiamare (ms): in quel tempo si possono fermare */
-const NOTICE_S = 0.8;
+const NOTICE_S = 1.05;
+/** il giovane si accorge prima, il vecchio dopo */
+const EYES: Partial<Record<GuardKind, number>> = { giovane: 1.2, vecchio: 0.7 };
+/** con la torcia accesa si è visti da più lontano; il cono dove vedono bene (fuori, metà) */
+const TORCH = 1.5;
+const SHARP = Math.cos((34 * Math.PI) / 180);
+/** dopo uno spavento restano sul chi vive (ms) */
+const ALERT_MS = 40000;
 const CALL_MS = 2800;
 const LOOK_MS = 5000;
 
@@ -167,6 +184,12 @@ export class HeistRun {
       by: '',
       callAt: 0,
       handsUntil: 0,
+      heldUntil: 0,
+      heardAt: 0,
+      pause: 0,
+      seen: null,
+      body: '',
+      alert: 0,
       job: 'fuoco',
       spot: null,
       doing: 'va',
@@ -202,6 +225,12 @@ export class HeistRun {
       z: r(g.z),
       yaw: r(g.yaw),
       mode: g.mode,
+      n:
+        g.mode === 'chiama'
+          ? r(Math.max(0, Math.min(1, 1 - (g.callAt - Date.now()) / CALL_MS)))
+          : g.notice > 0.02 && !this.state.loud
+            ? r(g.notice)
+            : undefined,
     }));
   }
 
@@ -218,7 +247,7 @@ export class HeistRun {
       .filter((p) => inBank(p.pos))
       .map((p) => {
         const [x, , z] = bankLocal(p.pos);
-        return { id: p.id, x, z, crouch: p.crouch };
+        return { id: p.id, x, z, crouch: p.crouch, torch: p.torch, hush: p.hush };
       });
   }
   /** tutte le porte per cui passano le guardie: hanno le chiavi, ma non delle due da trapanare */
@@ -380,15 +409,24 @@ export class HeistRun {
         break;
       }
       case 'ko': {
-        const g = this.guards.find((q) => q.k === act.k);
-        if (!g || !this.near(pos, g, 2.2)) return;
-        // da dietro, o con le mani in alto; una guardia che ti guarda no
-        const [x, , z] = bankLocal(pos);
-        const facing = Math.cos(wrap(yawTo(x - g.x, z - g.z) - g.yaw));
-        if (g.mode !== 'mani' && (s.loud || facing > 0.35)) return;
+        const g = this.grabbable(act.k, pos);
+        if (!g) return;
         this.fell(g);
         if (g.kind === 'vecchio') s.keys = true;
         break;
+      }
+      case 'hold': {
+        const g = this.grabbable(act.k, pos);
+        if (g && !s.loud) g.heldUntil = now + 700;
+        return;
+      }
+      case 'whistle': {
+        if (s.loud || !inBank(pos) || now < (this.whistled.get(id) ?? 0)) return;
+        this.whistled.set(id, now + WHISTLE.ms);
+        const [x, , z] = bankLocal(pos);
+        this.host.broadcast({ t: 'heistWhistle', pos, by: id });
+        this.noise({ x, z }, WHISTLE.reach);
+        return;
       }
       case 'sack': {
         const f = s.fallen[act.k];
@@ -479,15 +517,55 @@ export class HeistRun {
     this.dirty = true;
   }
 
-  /** un rumore dentro la banca: la guardia più vicina va a vedere */
-  private noise(at: { x: number; z: number }, reach: number) {
-    if (this.state.loud) return;
+  private whistled = new Map<string, number>();
+  /** la si prende da dietro, o con le mani in alto; una guardia che ti guarda no */
+  private grabbable(k: string, pos: Vec3) {
+    const g = this.guards.find((q) => q.k === k);
+    if (!g || !this.near(pos, g, 2.2)) return null;
+    const [x, , z] = bankLocal(pos);
+    const facing = Math.cos(wrap(yawTo(x - g.x, z - g.z) - g.yaw));
+    const free = g.mode === 'mani' || g.mode === 'preso';
+    return !free && (this.state.loud || facing > 0.35) ? null : g;
+  }
+
+  /** i passi: da accovacciati non si sentono, camminando solo lì accanto, correndo in mezza banca */
+  private steps = new Map<string, { x: number; z: number; at: number }>();
+  private footsteps(people: Foe[], now: number) {
+    for (const p of people) {
+      const was = this.steps.get(p.id);
+      if (was && now - was.at < 450) continue;
+      this.steps.set(p.id, { x: p.x, z: p.z, at: now });
+      if (!was || p.crouch) continue;
+      const speed = (Math.hypot(p.x - was.x, p.z - was.z) / (now - was.at)) * 1000;
+      // più svelto di così non è un passo: è uno che è appena entrato
+      if (speed < 1.2 || speed > 9) continue;
+      const hush = 0.4 + 0.6 * (p.hush ?? 1);
+      this.noise(p, (speed > 4 ? STEP_RUN : STEP_WALK) * hush, true);
+    }
+  }
+
+  /** un rumore dentro la banca: la guardia più vicina va a vedere; muffled: attraverso i muri si sente molto meno */
+  private noise(at: { x: number; z: number }, reach: number, muffled = false) {
+    if (this.state.loud || this.day) return;
+    const now = Date.now();
     const near = this.guards
-      .filter((g) => g.mode === 'giro' || g.mode === 'fermo')
+      .filter(
+        (g) =>
+          g.mode === 'giro' ||
+          g.mode === 'fermo' ||
+          (g.mode === 'controlla' && !g.body && now - g.heardAt > 1500),
+      )
       .map((g) => ({ g, d: Math.hypot(g.x - at.x, g.z - at.z) }))
-      .filter((q) => q.d < reach)
+      .filter(
+        (q) =>
+          q.d < reach * (muffled && !bankSees(this.plan, this.seeThrough(), q.g, at, 9) ? 0.45 : 1),
+      )
       .sort((a, b) => a.d - b.d)[0]?.g;
     if (!near) return;
+    // un attimo per capire da dove viene, poi va
+    if (near.mode !== 'controlla') near.pause = now + 800;
+    near.heardAt = now;
+    near.seen = { x: at.x, z: at.z };
     near.path = bankRoute(this.plan, this.ways(), near, this.clear(at)) ?? [];
     near.mode = 'controlla';
     near.wait = 0;
@@ -620,6 +698,7 @@ export class HeistRun {
     // la banca vuota non si muove (di giorno quasi sempre)
     if (s.loud) this.assault.tick(this.guards, inside, now, dt);
     else if (inside.length) {
+      if (!this.day) this.footsteps(inside, now);
       for (const g of [...this.guards]) this.think(g, inside, now, dt);
       if (!s.loud) this.assault.spread(this.guards);
     }
@@ -661,6 +740,17 @@ export class HeistRun {
   }
 
   private think(g: Guard, people: Foe[], now: number, dt: number) {
+    // presa da dietro: non si muove e non chiama; se la si lascia andare grida subito
+    if (now < g.heldUntil) {
+      g.mode = 'preso';
+      g.path = [];
+      return;
+    }
+    if (g.mode === 'preso') {
+      g.mode = 'chiama';
+      g.notice = 1;
+      g.callAt = now + CALL_MS;
+    }
     // con l'arma puntata addosso: mani in alto, e non chiama
     if (now < g.handsUntil) {
       g.mode = 'mani';
@@ -684,27 +774,34 @@ export class HeistRun {
     for (const p of people) {
       const room = roomAt(this.plan, p.x, p.z)?.id;
       if (this.day && (!room || PUBLIC_ROOMS.includes(room))) continue;
-      const v = this.sees(g, p, p.crouch ? 0.95 : 1.5, p.crouch ? SIGHT_CROUCH : SIGHT);
+      const lit = p.torch && !this.day ? TORCH : 0;
+      const v = this.sees(g, p, p.crouch ? 0.95 : 1.5, (p.crouch ? SIGHT_CROUCH : SIGHT) + lit);
       if (v > best) {
         best = v;
         who = p;
       }
     }
-    // un compagno a terra: lo capisce subito
-    if (!this.day)
+    // un compagno a terra: corre a vedere, e solo quando è lì chiama. Intanto lo si può fermare
+    if (!this.day && !g.body)
       for (const [k, f] of Object.entries(this.state.fallen)) {
         if (f.sack || this.seenBodies.has(k)) continue;
         const [x, , z] = bankLocal(f.at);
         if (this.sees(g, { x, z }, 0.4, 7) <= 0) continue;
-        this.seenBodies.add(k);
-        g.mode = 'chiama';
-        g.callAt = now + CALL_MS;
-        g.path = [];
-        this.state.why = 'corpo';
-        return;
+        g.body = k;
+        g.alert = now + ALERT_MS;
+        g.mode = 'controlla';
+        g.pause = now + 700;
+        g.wait = 0;
+        g.seen = { x, z };
+        g.path = bankRoute(this.plan, this.ways(), g, this.clear({ x, z })) ?? [];
+        break;
       }
     if (who) {
-      g.notice = Math.min(1, g.notice + (dt / NOTICE_S) * best);
+      g.notice = Math.min(
+        1,
+        g.notice + (dt / NOTICE_S) * best * (EYES[g.kind] ?? 1) * (now < g.alert ? 1.3 : 1),
+      );
+      g.seen = { x: who.x, z: who.z };
       g.by = who.id;
       g.yaw += wrap(yawTo(who.x - g.x, who.z - g.z) - g.yaw) * Math.min(1, dt * 5);
       if (g.notice >= 1) {
@@ -723,10 +820,36 @@ export class HeistRun {
     }
     g.notice = Math.max(0, g.notice - dt * 0.4);
     if (g.mode === 'sospetta') {
-      if (g.notice > 0.05) return;
+      // l'ha perso di vista: ci pensa un attimo, poi va dove l'ha visto
+      if (g.notice > 0.2) return;
       g.mode = 'giro';
+      if (g.seen && !this.day) {
+        g.mode = 'controlla';
+        g.wait = g.pause = 0;
+        g.alert = now + ALERT_MS;
+        g.path = bankRoute(this.plan, this.ways(), g, this.clear(g.seen)) ?? [];
+      }
     }
     if (g.mode === 'controlla') {
+      if (now < g.pause) {
+        if (g.seen)
+          g.yaw += wrap(yawTo(g.seen.x - g.x, g.seen.z - g.z) - g.yaw) * Math.min(1, dt * 5);
+        return;
+      }
+      if (g.body) {
+        const f = this.state.fallen[g.body];
+        const [x, , z] = f ? bankLocal(f.at) : [g.x, 0, g.z];
+        if (!f || f.sack) g.body = '';
+        else if (Math.hypot(x - g.x, z - g.z) < 1.8 || !g.path.length) {
+          this.seenBodies.add(g.body);
+          this.state.why = 'corpo';
+          g.body = '';
+          g.mode = 'chiama';
+          g.callAt = now + CALL_MS;
+          g.path = [];
+          return;
+        }
+      }
       if (!this.move(g, HURRY, dt)) return;
       if (!g.wait) g.wait = now + LOOK_MS;
       // si guarda attorno
@@ -768,9 +891,10 @@ export class HeistRun {
     const d = Math.hypot(dx, dz);
     if (d > range) return 0;
     const c = Math.cos(wrap(yawTo(dx, dz) - g.yaw));
-    if (c < VIEW && d > 1.1) return 0;
+    // alle spalle non vede niente: i passi li sente, chi è accovacciato no
+    if (c < VIEW) return 0;
     if (!bankSees(this.plan, this.seeThrough(), g, p, headY)) return 0;
-    return Math.min(1.6, 0.5 + (1 - d / range) * 1.4);
+    return Math.min(1.6, 0.4 + (1 - d / range) * 1.5) * (c < SHARP && d > 2 ? 0.5 : 1);
   }
 
   /** le ondate: una squadra alla volta, a gruppetti, da tutte e due le porte; sempre più dure */

@@ -173,6 +173,17 @@ Esempio:
 
 ### La fuga [deciso: tutta in auto; il resto: proposta]
 
+- **Lo stealth** [da migliorare: Phil, 24 dicembre; come: proposta]:
+  - **I passi si sentono:** correndo in mezza banca (9 m), camminando solo lì accanto (2,6 m), accovacciati mai. Attraverso un
+    muro meno della metà; le suole comprate aiutano. Le guardie alle spalle non vedono, sentono.
+  - **Si vede chi ha notato cosa:** un «?» sopra la guardia con la barra che si riempie, un «!» rosso con la chiamata che
+    avanza. Finché non è piena si può fermare.
+  - **Una guardia che perde di vista** va dove vi ha visti, e per 40 secondi resta sul chi vive. Il giovane si accorge prima,
+    il vecchio dopo; con la torcia accesa si è visti da un po' più lontano.
+  - **Il fischio** (C): la guardia più vicina entro 11 m viene a vedere.
+  - **La presa da dietro** la tiene ferma finché si tiene E; se la si lascia a metà, grida.
+  - **Un corpo:** chi lo vede corre a guardare, e chiama solo quando è lì.
+  - **Le telecamere** hanno un ventaglio di luce per terra che mostra dove guardano: diventa rosso se vi vedono.
 - **Silenziosi:** il ponte è giù e la milizia non sa niente. Si torna guidando normale, senza dare nell'occhio.
 - **Rumorosi:** volanti dietro e posti di blocco per Navi. Il guardiano del ponte riceve l'ordine di alzarlo, e il ponte
   comincia a salire mentre arrivate: **si salta con l'auto**.

@@ -26,6 +26,9 @@ export interface XZ {
 export interface Foe extends XZ {
   id: string;
   crouch: boolean;
+  torch?: boolean;
+  /** quanto si sentono i suoi passi (suole) */
+  hush?: number;
 }
 export interface Guard extends XZ {
   k: string;
@@ -43,6 +46,14 @@ export interface Guard extends XZ {
   by: string;
   callAt: number;
   handsUntil: number;
+  /** tenuta ferma da dietro fino a; quando ha sentito l'ultima cosa, e quando si muove per andare a vedere */
+  heldUntil: number;
+  heardAt: number;
+  pause: number;
+  /** l'ultimo posto dove ha visto qualcuno, il corpo che va a guardare, fino a quando resta sul chi vive */
+  seen: XZ | null;
+  body: string;
+  alert: number;
   /** in combattimento: il compito, dove va a mettersi, cosa sta facendo e fino a quando */
   job: 'fuoco' | 'avanti' | 'fianco';
   spot: (XZ & { cover: boolean }) | null;
