@@ -21,7 +21,8 @@ import {
   type OfficeState,
 } from '@game/shared';
 import { assetMesh } from '../assets';
-import { inHand, raiseArm } from '../assets/gente';
+import { raiseArm } from '../assets/gente';
+import { civilGun } from './civilGun';
 import { guardColors, staffColors } from '../assets/catalog/navi/ufficio';
 import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
@@ -82,7 +83,6 @@ const AIM_RANGE = 14;
 /** le braccia: in alto, all'orecchio col telefono, tese con la pistola */
 const ARMS_UP = 2.9;
 const ARM_PHONE = 2.2;
-const ARM_AIM = 1.5;
 
 type Mode = 'seat' | 'seatPhone' | 'stand' | 'walk' | 'phone' | 'hands' | 'gone';
 
@@ -108,6 +108,7 @@ interface Worker {
 interface Guard {
   g: number;
   mesh: ReturnType<typeof assetMesh>;
+  gun: ReturnType<typeof civilGun>;
   wobble: ReturnType<typeof createWobble>;
   pts: THREE.Vector3[];
   cum: number[];
@@ -250,13 +251,12 @@ export function createOffice(d: OfficeDeps) {
     const mesh = assetMesh('guardia-navi', { colors, rnd: mulberry32(9500 + g) });
     add(mesh.group);
     // la pistola in mano, la canna lungo il braccio (come gli abitanti armati)
-    const gun = assetMesh('bottino-pistolaVecchia').group;
-    gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-    inHand(mesh.tags, gun, [0, 0.02, 0.05]);
+    const gun = civilGun(mesh.tags, 'pistolaVecchia');
     const pts = l.pts.map(([x, z]) => W(x, officeLevel(l.f), z));
     return {
       g,
       mesh,
+      gun,
       wobble: createWobble(mesh.tags),
       pts,
       cum: cumulative(pts, true),
@@ -374,7 +374,9 @@ export function createOffice(d: OfficeDeps) {
     gd.mesh.group.position.copy(gd.pos);
     gd.mesh.group.rotation.y = gd.yaw;
     gd.wobble.update(dt, gd.pos, gd.yaw);
-    if (aim || state.hostile) raiseArm(gd.mesh.tags, 'd', aim ? ARM_AIM : 0.5, 0, !!aim);
+    if (aim) gd.gun?.aim(0, 0.5);
+    else if (state.hostile) gd.gun?.carry();
+    else gd.gun?.low();
   }
 
   /** a terra: al posto del modello, il ragdoll (spinta del colpo, o ferma per chi arriva dopo) */

@@ -653,9 +653,10 @@ Collana di perle e tubo di rame si trovano solo nei posti chiusi.
 Un asset per oggetto, `bottino-<tipo>` (catalogo `catalog/oggetti/bottino.ts`); tappeto e pelliccia hanno anche `in-posto`. 🔁
 Pelliccia della nonna, samovar, walkman (con le cuffie e il filo) e termosifone di ghisa sono fatti in Blender
 (`blender/bottino-<tipo>/`); ora anche tutto il resto del bottino da rubare (script `blender/bottino/bottino.py`, stesse
-misure e stesso davanti dei vecchi in codice). In codice restano solo le armi. Il termosifone sta sotto le finestre, sopra `attacchi-termosifone` (i tubi nel muro).
-Le armi degli abitanti armati, `bottino-pistolaVecchia` e `bottino-fucileCaccia`: fatte in codice, canna verso +x; in
-mano all'abitante (`npc/residents.ts`) e a terra quando gli cadono.
+misure e stesso davanti dei vecchi in codice). Anche le armi, dal 24 dicembre. Il termosifone sta sotto le finestre, sopra `attacchi-termosifone` (i tubi nel muro).
+Le armi dei civili armati, `bottino-pistolaVecchia` (compatta sovietica sul tipo della PMM, senza scritte) e
+`bottino-fucileCaccia` (doppietta): Blender, `blender/bottino/armi_civili.py`, canna verso +x, punto `bocca`. In mano le
+mette `npc/civilGun.ts` (presa, mira, luccichio); a terra quando gli cadono.
 Bottiglia di vodka, `bottino-vodka`: alta come il cognac (29 cm), vetro chiaro, tappo rosso, etichetta bianca senza
 marchi. Il vetro è plastilina chiara e non lo strato `glass`, che stampato in casa verrebbe scuro. 🆕
 Cinque oggetti nuovi, in Blender (`blender/bottino/bottino2.py`, davanti +z come gli altri): macchina da scrivere verde

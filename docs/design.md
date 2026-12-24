@@ -1112,6 +1112,9 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
   colpi, poi va a cercare). Il colpo uccide (morto con funerale, «SPARATO»); non prende chi è dietro un muro o un
   mobile, nell'armadio o troppo lontano (14 m). Lo sparo alza l'allarme di 30. Steso, preso in braccio o morto, l'arma gli cade e si
   ruba (pistola 90 lei, fucile 140).
+  - **Si vedono meglio** [deciso: Phil, 24 dicembre; come: proposta]: l'arma sta davanti al petto e non lungo la gamba, ogni
+    tanto luccica; quando mira va alla spalla e il luccichio diventa rosso. Il segnale in alto dice «ARMATO» e si riempie
+    fino allo sparo.
   - **Cambiato da Phil, 16 dicembre** [deciso]:
     - chi è armato non alza le mani se gli punti la pistola: ti punta anche lui. Se l'arma gli è già caduta, si
       arrende come tutti;

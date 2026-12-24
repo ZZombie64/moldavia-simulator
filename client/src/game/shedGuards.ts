@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { GUARD_AIM_MS, L, shedGuard } from '@game/shared';
 import { assetMesh } from '../assets';
-import { inHand, lieDown, raiseArm } from '../assets/gente';
+import { lieDown } from '../assets/gente';
+import { civilGun, type CivilGun } from '../npc/civilGun';
+import { yawTo } from '../npc/patrol';
 import type { VillaInfo } from '../world/apartments/villa';
 
 // Il nonno di guardia (docs/design.md, «Le villette», colpo 3): in qualche villetta, d'estate, il nonno dorme sulla
@@ -27,6 +29,7 @@ const RANGE = 18;
 interface Guard {
   apt: string;
   armed: boolean;
+  gun: CivilGun | null;
   sleeper: THREE.Object3D;
   standing: THREE.Object3D;
   tags: Record<string, THREE.Group>;
@@ -68,11 +71,7 @@ export function createShedGuards(d: ShedGuardDeps) {
     s.group.rotation.y = v.turn + Math.PI / 2;
     d.scene.add(s.group);
     const st = assetMesh('abitante', { variant: 'nonno' });
-    if (roll.armed) {
-      const gun = assetMesh('bottino-fucileCaccia').group;
-      gun.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      inHand(st.tags, gun, [0, 0.02, 0.05]);
-    }
+    const gun = roll.armed ? civilGun(st.tags, 'fucileCaccia') : null;
     const door = ground(v, DOOR.x, DOOR.z);
     st.group.position.copy(door);
     st.group.rotation.y = v.turn;
@@ -81,6 +80,7 @@ export function createShedGuards(d: ShedGuardDeps) {
     list.push({
       apt: v.apt,
       armed: roll.armed,
+      gun,
       sleeper: s.group,
       standing: st.group,
       tags: st.tags,
@@ -120,6 +120,7 @@ export function createShedGuards(d: ShedGuardDeps) {
     /** da dove parte il colpo */
     muzzle(apt: string) {
       const g = byApt.get(apt);
+      if (g?.gun) return g.gun.muzzle();
       return g ? g.door.clone().add(new THREE.Vector3(0, 1.4, 0)) : null;
     },
     /**
@@ -153,11 +154,15 @@ export function createShedGuards(d: ShedGuardDeps) {
         }
         // in piedi sulla porta: guarda chi mira, o verso la casa
         const target = g.aim ? where(g.aim) : null;
-        if (target) g.face = Math.atan2(-(target.z - g.door.z), target.x - g.door.x);
+        if (target) g.face = yawTo(g.door, target);
         g.standing.rotation.y = g.face;
         const aiming = !!g.aim && g.armed;
-        raiseArm(g.tags, 'd', aiming ? 1.5 : 0, aiming ? -0.2 : 0, aiming);
-        raiseArm(g.tags, 's', aiming ? 1.5 : 0, aiming ? -0.35 : 0, aiming);
+        if (aiming && target)
+          g.gun?.aim(
+            Math.atan2(target.y - g.door.y - 0.2, Math.max(1, target.distanceTo(g.door))),
+            Math.min(1, (performance.now() - g.aimAt) / GUARD_AIM_MS),
+          );
+        else g.gun?.carry();
         if (g.aim === me.id && !g.fired && performance.now() - g.aimAt >= GUARD_AIM_MS) {
           g.fired = true;
           eye.copy(g.door).setY(g.door.y + 1.5);

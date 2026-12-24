@@ -430,6 +430,23 @@ body {
 #stealth.sure i {
   background: #e03131;
 }
+#stealth em {
+  display: none;
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  background: #c92a2a;
+  color: #fff;
+  font:
+    bold 17px 'Courier New',
+    monospace;
+  box-shadow: 2px 2px 0 #000;
+}
+#stealth.armed em {
+  display: block;
+}
 /* dentro l'armadio: si guarda dalle ante socchiuse */
 #closet {
   position: fixed;
