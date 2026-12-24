@@ -104,7 +104,7 @@ export interface BankDeps {
   others(): PlayerState[];
   car(): THREE.Vector3;
   /** il baule dell'auto: dove si guarda, se è aperto, e il gruppo (origine a terra) a cui si attacca la roba */
-  trunk(): { at: THREE.Vector3; open: boolean; ground: THREE.Object3D };
+  trunk(): { at: THREE.Vector3; open: boolean; ground: THREE.Object3D; turn(): void };
   /** la garitta del ponte, di là */
   hut: THREE.Vector3;
   gunfx: ReturnType<typeof createGunFx>;
@@ -559,6 +559,17 @@ export function createBank(d: BankDeps) {
             .clone()
             .addScaledVector(side, z)
             .setY(boot.y + y - 0.25);
+        // si chiude dallo sportello alzato: sul fondo ci sono già la roba da prendere e il bottino da caricare
+        if (open)
+          add({
+            key: 'baule:chiudi',
+            at: ground.localToWorld(new THREE.Vector3(-1.9, 1.85, 0)),
+            reach: 3,
+            sharp: 0.8,
+            time: 0,
+            text: L('E · chiudi il baule', 'E · close the boot'),
+            done: () => d.trunk().turn(),
+          });
         if (open && h.tool === 'auto')
           add({
             key: 'attrezzo',
