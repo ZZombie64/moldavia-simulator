@@ -49,6 +49,8 @@ export const BANCA = defineAssets([
   model('ritratto-sindaco', 'Ritratto del sindaco con la fascia (a muro)', 'soggiorno'),
   model('porta-caveau', 'Porta tonda del caveau: anta, volante e perni si muovono', 'palazzo'),
   model('porta-blindata', 'Porta di ferro con lo spioncino, l’anta gira', 'palazzo'),
+  model('porta-corazzata', 'Porta corazzata del corridoio, da trapanare', 'palazzo'),
+  model('lacrimogeno', 'Bomboletta di lacrimogeno', 'garage'),
   model('cancello-sbarre', 'Cancello interno a sbarre, l’anta gira', 'palazzo'),
   model('sportello-banca', 'Sportello della banca col vetro, un modulo di 2 m', 'soggiorno'),
   model('colonna-banca', 'Colonna di marmo dell’atrio', 'soggiorno'),
@@ -134,4 +136,16 @@ export const BANCA = defineAssets([
     [0.42, 0.52, 0.68],
   ),
   guard('capo', 'Guardia della banca: il capo in giacca', [0.12, 0.09, 0.07], [0.14, 0.17, 0.27]),
+  guard(
+    'milite',
+    'Milizia: la truppa che arriva con l’allarme',
+    [0.18, 0.12, 0.08],
+    [0.22, 0.23, 0.34],
+  ),
+  guard(
+    'assalto',
+    'Milizia: la squadra d’assalto, elmetto e corpetto',
+    [0.18, 0.12, 0.08],
+    [0.17, 0.19, 0.18],
+  ),
 ]);

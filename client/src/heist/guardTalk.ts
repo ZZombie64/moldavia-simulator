@@ -39,6 +39,21 @@ const SAY: Record<string, Line[]> = {
     () => L('Non passano di qui!', 'They’re not getting through here!'),
     () => L('Chiudete le porte!', 'Shut the doors!'),
   ],
+  assalto: [
+    () => L('Aggirateli! Dall’altra porta!', 'Flank them! Through the other door!'),
+    () => L('Copritemi, vado avanti!', 'Cover me, I’m moving up!'),
+    () => L('Buttate giù le armi!', 'Drop your weapons!'),
+    () => L('Li abbiamo chiusi dentro!', 'We’ve got them boxed in!'),
+  ],
+  coperto: [
+    () => L('Ricarico!', 'Reloading!'),
+    () => L('Sono sotto tiro!', 'I’m pinned down!'),
+    () => L('Giù la testa!', 'Heads down!'),
+  ],
+  sabota: [
+    () => L('Fermate quel trapano!', 'Stop that drill!'),
+    () => L('Al trapano ci penso io!', 'I’ve got the drill!'),
+  ],
   noia: [
     () => L('Che freddo, ’sta banca.', 'It’s freezing in this bank.'),
     () => L('Altre quattro ore…', 'Four more hours…'),
@@ -61,14 +76,24 @@ const HEAT: Record<string, number> = {
   chiama: 1,
   mani: 0.7,
   corre: 0.9,
+  assalto: 0.9,
+  coperto: 0.8,
+  sabota: 1,
 };
 const NAME: Record<GuardKind, Line> = {
   vecchio: () => L('GUARDIA ANZIANA', 'OLD GUARD'),
   giovane: () => L('GUARDIA', 'GUARD'),
   capo: () => L('CAPOGUARDIA', 'HEAD GUARD'),
   milite: () => L('MILIZIA', 'MILITIA'),
+  assalto: () => L('SQUADRA D’ASSALTO', 'ASSAULT SQUAD'),
 };
-const TONE: Record<GuardKind, number> = { vecchio: 92, giovane: 128, capo: 104, milite: 112 };
+const TONE: Record<GuardKind, number> = {
+  vecchio: 92,
+  giovane: 128,
+  capo: 104,
+  milite: 112,
+  assalto: 84,
+};
 const HEARD = 14;
 const HEARD_THROUGH = 6;
 
@@ -82,6 +107,7 @@ export function createGuardTalk(d: {
   const turn = new Map<string, number>();
   let shown = 0;
   let heat = 0;
+  let shout = 0;
 
   function say(what: string, k: string, kind: GuardKind, at: THREE.Vector3, ear: THREE.Vector3) {
     const now = performance.now();
@@ -119,7 +145,13 @@ export function createGuardTalk(d: {
           if (mode === 'sospetta') say('giorno', k, kind, at, ear);
         } else if (quiet && (old === 'sospetta' || old === 'controlla'))
           say('calma', k, kind, at, ear);
-        else if (mode === 'corre' ? old !== 'spara' : SAY[mode]) say(mode, k, kind, at, ear);
+        else if (mode === 'corre' || mode === 'coperto') {
+          // nella sparatoria si gridano le cose, ma non a ogni passo
+          if (now < shout || Math.random() < 0.5) return;
+          shout = now + 3500;
+          const squad = kind === 'milite' || kind === 'assalto';
+          say(mode === 'corre' && squad ? 'assalto' : mode, k, kind, at, ear);
+        } else if (SAY[mode]) say(mode, k, kind, at, ear);
       }
       if (!quiet || d.isDay) next.set(k, now + 20000);
       else if (now > (next.get(k) ?? 0)) {

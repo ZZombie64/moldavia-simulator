@@ -167,6 +167,41 @@ ARCH_R = rpoly([(RA + 0.4, 0.1), (RA + 0.36, 0.26), (RA + 0.21, 0.435), (RA - 0.
 FARO = lambda s: [(s * z, y) for z, y in rpoly([(0.355, 0.522), (0.655, 0.522), (0.655, 0.674), (0.385, 0.674)], [0.012, 0.01, 0.01, 0.016], 3)][::s]
 
 
+# ---------------------------------------------------------------- il portellone
+#   lunotto e pannello di coda si alzano insieme (vehicles/car.ts, lidAngle); il ripiano con le casse sale con loro
+CARDINE = (-1.165, 1.335, 0)
+_porton = {}
+
+
+def portellone(root):
+    if not _porton:
+        _porton['baule'] = K.pivot('pezzo_baule', root, CARDINE)
+    return _porton['baule']
+
+
+def taglio(quale, g=0.0):
+    """il volume del portellone nella lamiera o nella serra; g: di quanto è più largo (la fessura)"""
+    c = M()
+    if quale == 'corpo':
+        a, b, y0, y1 = 0.488 + g, 0.742 + g, 0.521 - g, 0.762 - g
+        c.prism([(-a, y0), (a, y0), (a, y1), (b, y1), (b, 1.0), (-b, 1.0), (-b, y1), (-a, y1)], lambda z, y: (-1.885 + g, y, z), lambda z, y: (-2.3, y, z), 'plastica')
+    else:
+        w = lambda y: wz(y) - 0.047 + g
+        c.loft([[(xc(max(y, 0.93)) + 0.09 + g, y, -w(y)), (xc(max(y, 0.93)) + 0.09 + g, y, w(y)), (-2.4, y, w(y)), (-2.4, y, -w(y))] for y in (0.8, 0.93, 1.334 + g)], 'plastica')
+    return c.obj()
+
+
+def separa(o, quale, m, root):
+    """toglie il portellone da o e lo mette sul suo perno, insieme alle finiture m"""
+    p = o.copy()
+    p.data = o.data.copy()
+    o.users_collection[0].objects.link(p)
+    boolean(p, taglio(quale), 'INTERSECT')
+    boolean(o, taglio(quale, 0.0035))
+    join(p, m.obj())
+    pronto(p, portellone(root))
+
+
 def corpo(root):
     m = M()
     m.loft([ring(x) for x in STATIONS], 'vernice')
@@ -219,6 +254,9 @@ def corpo(root):
     inn = offset(fuel, 0.005)
     c.loft([[(*fuel[i], 0.775), (*fuel[i], 0.9), (*inn[i], 0.9), (*inn[i], 0.775)] for i in range(len(fuel))], 'fessura', closed=True)
     boolean(o, c.obj())
+    q = M()
+    coda_mobile(q)
+    separa(o, 'corpo', q, root)
 
     m = M()
     archi(m)
@@ -339,6 +377,11 @@ def coda(m):
             for i in range(5):
                 y = y0 + (y1 - y0) * (i + 0.5) / 5
                 m.hull([F(s * z, y + p, h) for z in (z0, z1) for p, h in ((-0.0075, 0.0115), (0.0075, 0.0115), (0, 0.0165))], mat)
+
+
+def coda_mobile(m):
+    """quello che sta sul portellone: targa, serratura, labbro del lunotto, la cifra"""
+    for s in (-1, 1):
         # due targhette nere lisce sopra i fanali
         m.box(TAIL - 0.004, TAIL + 0.004, 0.79, 0.822, *sorted((s * 0.52, s * 0.7)), 'nero', 0.002)
     K.targa(m, -1, TAIL + 0.01, 0.64)
@@ -426,9 +469,11 @@ def serra(root):
         c.prism(P, lambda z, t: f(z, t, -0.15), lambda z, t: f(z, t, 0.1), 'plastica')
     boolean(o, c.obj())
     m = M()
-    for P, f, w in ((PA, FR, 0.016), (PC, RE, 0.03)):
-        m.frame(offset(P, -0.014), f, w + 0.014, -0.03, 0.0035, 'gomma')
-        lastra(m, P, f, 'vetro' if f is FR else 'scuro')
+    m.frame(offset(PA, -0.014), FR, 0.03, -0.03, 0.0035, 'gomma')
+    lastra(m, PA, FR, 'vetro')
+    fisso, m = m, M()
+    m.frame(offset(PC, -0.014), RE, 0.044, -0.03, 0.0035, 'gomma')
+    lastra(m, PC, RE, 'scuro')
     # i fili del lunotto termico
     for i in range(9):
         t = 0.16 + i * (LC - 0.28) / 8
@@ -439,6 +484,8 @@ def serra(root):
     m.lathe(b, [(-0.02, 0.026), (0.016, 0.022), (0.024, 0.01)], 'nero', 'y', 12)
     m.tube([RE(0, 0.075, 0.018), RE(0.3, 0.13, 0.014)], [0.008, 0.005], 'nero', 6)
     m.obox(RE(0.26, 0.135, 0.006), (0.006, 0.005, 0.24), 'nero', rx=0.03)
+    separa(o, 'serra', m, root)
+    m = fisso
     for s in (-1, 1):
         f = side(s)
         for w in (WF, WR):
@@ -537,11 +584,6 @@ def interni(root):
         m.obox((*P(0.515, 0.047), s * 0.32), (0.006, 0.006, 0.26), 'riga', q=0.003, rz=R)
         # passaruota foderato
         m.box(RA + 0.1, RA + 0.455, 0.72, 0.768, s * 0.462, s * 0.72, 'moquette', 0.02)
-        # le casse sul ripiano
-        m.obox((-1.55, 0.905, s * 0.42), (0.1, 0.014, 0.14), 'plastica', q=0.008)
-        for i in range(7):
-            m.box(-1.625 + i * 0.025 - 0.004, -1.625 + i * 0.025 + 0.004, 0.917, 0.922, s * 0.42 - 0.12, s * 0.42 + 0.12, 'plastica2')
-    m.box(-1.86, -1.3, 0.872, 0.89, -0.655, 0.655, 'pannello', 0.004)
     for s in (-1, 1):
         porta(m, s)
     finish(m.obj(), root)
@@ -692,6 +734,13 @@ def mossi(root):
             m.hull([(x, y + dy, z + dz) for x in (QX - 0.013, QX - 0.011) for dy, dz in ((-0.016, -0.003), (-0.016, 0.003), (GR * 0.86, -0.001), (GR * 0.86, 0.001))], 'ago')
             m.lathe((QX - 0.0145, y, z), [(0.006, 0.011), (0, 0.011), (-0.002, 0.007)], 'fessura', 'x', 12)
         tag(name, (QX - 0.01, QY - 0.012, z), ago)
+    def ripiano(m):
+        m.box(-1.86, -1.3, 0.872, 0.89, -0.655, 0.655, 'pannello', 0.004)
+        for s in (-1, 1):
+            m.obox((-1.55, 0.905, s * 0.42), (0.1, 0.014, 0.14), 'plastica', q=0.008)
+            for i in range(7):
+                m.box(-1.625 + i * 0.025 - 0.004, -1.625 + i * 0.025 + 0.004, 0.917, 0.922, s * 0.42 - 0.12, s * 0.42 + 0.12, 'plastica2')
+    tag('ripiano', (-1.3, 0.881, 0), ripiano)
     tag('radio-luce', (0.555, 0.744, 0.02), lambda m: cifre(m, '98 4', 0.5495, 0.744, 0.03, 0.021, 'ambra', 0.001))
     for g in 'RN1234':
         tag('marcia-' + g, (QX, 0.99, QZ), lambda m: cifre(m, g, QX - 0.002, 0.992, QZ, 0.038, 'ambra', 0.001))
@@ -795,6 +844,7 @@ def radice(name):
 
 def run(base):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    _porton.clear()
     r = radice('auto-fuga-radice')
     for f in (corpo, serra, interni, mossi, luci, urti):
         f(r)

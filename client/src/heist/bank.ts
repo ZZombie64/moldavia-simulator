@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
   BANK_OUT,
+  DRILL_DOORS,
+  GAS,
   HEIST_HP,
   HEIST_HP_ARMATO,
   L,
@@ -34,9 +36,10 @@ import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import { createWobble } from '../characters/wobble';
 import type { createGunFx } from '../combat/gunfx';
-import { STANDING, placed, type ShotTarget } from '../combat/shooting';
+import { CROUCHED, STANDING, placed, type ShotTarget } from '../combat/shooting';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
+import { createFeel } from './feel';
 import { createGuardTalk } from './guardTalk';
 import { buildInterior, camSwing, type BankInterior } from './interior';
 
@@ -85,6 +88,9 @@ export interface BankMe {
   gun: boolean;
   out: boolean;
   riding: boolean;
+  /** ha in mano roba pesante (il samovar) */
+  heavy: boolean;
+  yaw: number;
 }
 export interface BankDeps {
   scene: THREE.Scene;
@@ -97,6 +103,8 @@ export interface BankDeps {
   heightAt(x: number, z: number): number;
   others(): PlayerState[];
   car(): THREE.Vector3;
+  /** il baule dell'auto: dove si guarda, se è aperto, e il gruppo (origine a terra) a cui si attacca la roba */
+  trunk(): { at: THREE.Vector3; open: boolean; ground: THREE.Object3D };
   /** la garitta del ponte, di là */
   hut: THREE.Vector3;
   gunfx: ReturnType<typeof createGunFx>;
@@ -129,6 +137,20 @@ export function createBank(d: BankDeps) {
   let me: BankMe | null = null;
   let taught = false;
   const talk = createGuardTalk(d);
+  const feel = d.isDay ? null : createFeel();
+  /** chi ho colpito per ultimo, e quando: se cade, l'ho steso io */
+  const struck = new Map<string, number>();
+  /** quello che si vede nel baule e addosso ai compagni */
+  const boot = new THREE.Group();
+  let bootLook = '';
+  const packs = new Map<string, { look: string; obj: THREE.Group; pos: THREE.Vector3 }>();
+  const gases: {
+    at: THREE.Vector3;
+    from: THREE.Vector3;
+    t: number;
+    can: THREE.Object3D;
+    fog: THREE.Object3D[];
+  }[] = [];
 
   // la porta sul retro, che da fuori la banca di prima non aveva
   const back = assetMesh('porta-blindata').group;
@@ -168,14 +190,15 @@ export function createBank(d: BankDeps) {
   const look = (k: string, kind: GuardNet['kind']) => {
     const n = [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     return {
-      id: kind === 'milite' ? 'milite' : `guardia-banca-${kind}`,
+      id: `guardia-banca-${kind}`,
       rnd: () => mulberry32(n),
     };
   };
+  const armed = (kind: GuardNet['kind']) => kind === 'milite' || kind === 'assalto';
   const spawn = (net: GuardNet): Man => {
     const l = look(net.k, net.kind);
     const mesh = assetMesh(l.id, { rnd: l.rnd() });
-    const gun = assetMesh(net.kind === 'milite' ? 'mitraglietta9' : 'pistola9');
+    const gun = assetMesh(armed(net.kind) ? 'mitraglietta9' : 'pistola9');
     // la canna lungo il braccio
     gun.group.rotation.set(-Math.PI / 2, 0, 0);
     inHand(mesh.tags, gun.group, [0, 0, 0]);
@@ -213,9 +236,11 @@ export function createBank(d: BankDeps) {
         d.scene,
         m ? m.pos.clone() : V(f.at),
         m?.yaw ?? f.yaw,
-        // i militi dei rinforzi cadono come quelli di pattuglia (npc/militia.ts)
-        l.id === 'milite' ? { person: 'milite' } : { id: l.id, person: '', rnd: l.rnd() },
+        { id: l.id, person: '', rnd: l.rnd() },
         pushes.get(k) ?? new THREE.Vector3(0, 1, 0),
+        undefined,
+        // ci si cammina attraverso: in un corridoio pieno di caduti non si resta incastrati
+        true,
       ),
     );
   };
@@ -233,6 +258,128 @@ export function createBank(d: BankDeps) {
     bodies.delete(k);
     sfx.tape(o.position.toArray() as Vec3);
   };
+  /** il trapano sdraiato: a terra, nel baule, sulla schiena */
+  const drillLying = (k = 1) => {
+    const g = new THREE.Group();
+    const m = assetMesh('trapano-caveau').group;
+    // le gambe del treppiede di lato: poggia sul motore
+    m.rotation.x = Math.PI / 2;
+    m.position.set(-0.3, 0.4, -0.6);
+    g.add(m);
+    g.scale.setScalar(k);
+    return g;
+  };
+  /** il baule: il trapano, le scatole, i borsoni caricati */
+  const syncBoot = () => {
+    if (!h || d.isDay) return;
+    const ground = d.trunk().ground;
+    if (boot.parent !== ground) ground.add(boot);
+    const bags = Math.min(4, Math.ceil(h.car / 4));
+    const key = [h.tool === 'auto', bags, h.stock.ammo > 0, h.stock.medkits > 0].join();
+    if (key === bootLook) return;
+    bootLook = key;
+    boot.clear();
+    const put = (o: THREE.Object3D, x: number, y: number, z: number, yaw = 0) => {
+      o.position.set(x, y, z);
+      o.rotation.y = yaw;
+      boot.add(o);
+    };
+    if (h.tool === 'auto') put(drillLying(0.62), -1.66, 0.34, 0.1);
+    if (h.stock.ammo) put(assetMesh('munizioni9').group, -1.8, 0.34, -0.52, 0.2);
+    if (h.stock.medkits) {
+      const m = assetMesh('medicazione').group;
+      put(m, -1.8, 0.45, 0.6, Math.PI);
+    }
+    for (let i = 0; i < bags; i++) {
+      const b = assetMesh('borsone', { variant: 'pieno' }).group;
+      put(b, -1.47 - (i % 2) * 0.03, 0.34 + (i >> 1) * 0.24, i % 2 ? 0.42 : -0.42);
+    }
+  };
+  /** il borsone o il trapano sulla schiena dei compagni: si vede chi ha cosa */
+  const drawPacks = (dt: number) => {
+    const seen = new Set<string>();
+    for (const o of d.others()) {
+      const m = h?.men[o.id];
+      const look =
+        !m || m.down || o.arrested || o.hidden ? '' : m.tool ? 'trapano' : m.bag ? 'borsone' : '';
+      if (!look || o.id === me?.id) continue;
+      seen.add(o.id);
+      let p = packs.get(o.id);
+      if (p?.look !== look) {
+        if (p) d.scene.remove(p.obj);
+        const obj = new THREE.Group();
+        const x =
+          look === 'trapano' ? drillLying(0.7) : assetMesh('borsone', { variant: 'pieno' }).group;
+        if (look === 'trapano') x.position.set(0, 0.75, 0.3);
+        else {
+          x.position.set(0, 0.72, 0.36);
+          x.rotation.set(0, Math.PI / 2, 0);
+        }
+        obj.add(x);
+        d.scene.add(obj);
+        packs.set(o.id, (p = { look, obj, pos: V(o.pos) }));
+      }
+      p.pos.distanceTo(V(o.pos)) > 3
+        ? p.pos.set(...o.pos)
+        : p.pos.lerp(V(o.pos), Math.min(1, dt * 11));
+      p.obj.position.copy(p.pos);
+      p.obj.rotation.y = o.yaw;
+    }
+    for (const [k, p] of packs)
+      if (!seen.has(k)) {
+        d.scene.remove(p.obj);
+        packs.delete(k);
+      }
+  };
+  /** le bombolette in volo e il fumo che si allarga */
+  const drawGas = (dt: number) => {
+    let inIt = false;
+    for (let i = gases.length - 1; i >= 0; i--) {
+      const g = gases[i]!;
+      const was = g.t;
+      g.t += dt;
+      const fly = Math.min(1, g.t / 1.1);
+      g.can.position
+        .lerpVectors(g.from, g.at, fly)
+        .setY(THREE.MathUtils.lerp(g.from.y, g.at.y, fly) + Math.sin(fly * Math.PI) * 1.1);
+      if (fly < 1) g.can.rotation.set(g.t * 9, 0, g.t * 7);
+      if (was < 1.1 && fly >= 1) sfx.crash(g.at.toArray() as Vec3, 0.1);
+      const life = g.t - 1.4;
+      if (life > 0 && was - 1.4 <= 0) sfx.hiss(g.at.toArray() as Vec3, GAS.ms / 1000);
+      const end = GAS.ms / 1000;
+      const k = Math.max(0, Math.min(1, life / 1.4, (end - life) / 1.2));
+      g.fog.forEach((f, n) => {
+        const a = (n / g.fog.length) * Math.PI * 2 + g.t * 0.25;
+        const far = n % 3 === 0 ? 0.5 : 1.45;
+        f.visible = k > 0;
+        f.position.set(
+          g.at.x + Math.cos(a) * far * k,
+          g.at.y + 0.5 + (n % 4) * 0.36,
+          g.at.z + Math.sin(a) * far * k,
+        );
+        f.rotation.set(n, a, n * 2);
+        f.scale.setScalar(0.01 + k * (6 + (n % 3) * 1.8));
+      });
+      if (
+        k > 0.3 &&
+        me &&
+        Math.hypot(me.feet.x - g.at.x, me.feet.z - g.at.z) < GAS.r &&
+        inBank(me.feet.toArray())
+      )
+        inIt = true;
+      if (life < end) continue;
+      d.scene.remove(g.can, ...g.fog);
+      gases.splice(i, 1);
+    }
+    feel?.choke(inIt && !me?.out, dt);
+  };
+  /** fumo che si attraversa con lo sguardo, più fitto dove gli sbuffi si sommano */
+  const haze = new THREE.MeshBasicMaterial({
+    color: 0xc9ceb4,
+    transparent: true,
+    opacity: 0.13,
+    depthWrite: false,
+  });
   const syncDrops = () => {
     if (!h) return;
     const seen = new Set<string>();
@@ -242,9 +389,9 @@ export function createBank(d: BankDeps) {
       if (dropped.has(k)) continue;
       const g = new THREE.Group();
       if (x.n) g.add(assetMesh('borsone', { variant: 'pieno' }).group);
-      if (x.samovar) {
-        const s = assetMesh('samovar-oro').group;
-        s.position.set(0.55, 0, 0);
+      if (x.tool) {
+        const s = drillLying();
+        s.position.set(0.5, 0, 0);
         g.add(s);
       }
       g.position.set(...x.pos);
@@ -264,8 +411,17 @@ export function createBank(d: BankDeps) {
     if (!d.isDay) build();
     inside?.apply(next);
     if (inside) for (const [k, f] of Object.entries(next.fallen)) f.sack ? sack(k, f) : fall(k, f);
+    // portati via dalla milizia: il pavimento si libera
+    for (const [k, b] of bodies)
+      if (!next.fallen[k]) {
+        b.dispose();
+        bodies.delete(k);
+      }
     syncDrops();
     if (d.isDay || !was) return;
+    for (const [k, t] of struck)
+      if (next.fallen[k] && !was.fallen[k] && performance.now() - t < 700) feel?.hit(true);
+
     if (next.loud && !was.loud) {
       sfx.siren(bankWorld({ x: 0, y: 3, z: 0 }));
       d.glitch(0.7);
@@ -393,13 +549,62 @@ export function createBank(d: BankDeps) {
       }
       if (h && !d.isDay) {
         const m = mine();
-        const c = d.car();
-        if (m && (m.bag || m.samovar) && me.feet.distanceTo(c) < 5)
+        const { at: boot, open: up, ground } = d.trunk();
+        if (!m) return out;
+        // con le mani piene (il samovar) E lo lascia cadere nel baule: qui niente altro
+        const open = up && !me.heavy && me.feet.distanceTo(boot) < 3.2;
+        const side = new THREE.Vector3(0, 0, 1).transformDirection(ground.matrixWorld);
+        const spot = (z: number, y = 0) =>
+          boot
+            .clone()
+            .addScaledVector(side, z)
+            .setY(boot.y + y - 0.25);
+        if (open && h.tool === 'auto')
+          add({
+            key: 'attrezzo',
+            at: spot(0.1),
+            reach: 3,
+            sharp: 0.75,
+            time: 0.8,
+            text: L('TIENI E · prendi il trapano', 'HOLD E · take the drill') + best('forte'),
+            done: () => {
+              sfx.heave();
+              d.send({ a: 'tool' });
+            },
+          });
+        if (open && h.stock.ammo)
+          add({
+            key: 'baule:colpi',
+            at: spot(-0.55),
+            reach: 3,
+            sharp: 0.8,
+            time: 0,
+            text: L(`E · munizioni (${h.stock.ammo})`, `E · ammo (${h.stock.ammo})`),
+            done: () => {
+              d.send({ a: 'stock', what: 'ammo' });
+              d.refill();
+            },
+          });
+        if (open && h.stock.medkits && m.hp < (m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP))
+          add({
+            key: 'baule:cura',
+            at: spot(0.6),
+            reach: 3,
+            sharp: 0.8,
+            time: heistTime('medkit', m.role),
+            text: L(
+              `TIENI E · medicati (${h.stock.medkits})`,
+              `HOLD E · patch yourself up (${h.stock.medkits})`,
+            ),
+            sound: () => sfx.tape(),
+            done: () => d.send({ a: 'stock', what: 'medkits' }),
+          });
+        if (m.bag && open)
           add({
             key: 'carica',
-            at: c.clone().setY(c.y + 0.5),
-            reach: 4,
-            sharp: 0.4,
+            at: spot(0, 0.1),
+            reach: 3,
+            sharp: 0.75,
             time: 1,
             text: L('TIENI E · carica il bottino in auto', 'HOLD E · load the loot into the car'),
             done: () => {
@@ -467,8 +672,7 @@ export function createBank(d: BankDeps) {
     const m = mine();
     if (!m) return out;
     const role = m.role;
-    for (const id of ['banco', 'sbarre'] as const)
-      if (!h.open.includes(id)) lock(add, id, at(doorOf(p, id), 1.2), 2.2);
+    if (!h.open.includes('banco')) lock(add, 'banco', at(doorOf(p, 'banco'), 1.2), 2.2);
     if (!h.camsOff && !h.loud)
       add({
         key: 'cams',
@@ -515,15 +719,68 @@ export function createBank(d: BankDeps) {
           d.send({ a: 'code' });
         },
       });
-    if (!h.open.includes('caveau')) {
-      if (!h.loud && !h.drill)
+    // il trapano: si monta sulla porta corazzata, poi si smonta e si porta al caveau
+    const next = DRILL_DOORS.find((x) => !h!.open.includes(x));
+    if (next) {
+      const pt = at(p.trapani[next], 1.1);
+      if (h.drill?.jam || (!h.drill && m.tool))
+        add({
+          key: 'trapano',
+          at: pt,
+          reach: 2.5,
+          time: heistTime('drill', role),
+          text:
+            (h.drill
+              ? L('TIENI E · sblocca il trapano', 'HOLD E · unjam the drill')
+              : L('TIENI E · monta il trapano', 'HOLD E · set up the drill')) +
+            best('scassinatore'),
+          sound: () => sfx.crank(),
+          done: () => d.send({ a: 'drill' }),
+        });
+      else if (!h.drill && (h.tool === 'auto' || h.tool === 'preso'))
+        add({
+          key: 'trapano:manca',
+          at: at(doorOf(p, next), 1.3),
+          time: 0,
+          text:
+            h.tool === 'auto'
+              ? L(
+                  'Qui ci vuole il trapano: è nel baule dell’auto',
+                  'You need the drill here: it’s in the boot of the car',
+                )
+              : L(
+                  'Qui ci vuole il trapano: ce l’ha un compagno',
+                  'You need the drill here: a friend has it',
+                ),
+          done: () => {},
+        });
+      if (!h.drill && (h.tool === 'blindata' || h.tool === 'caveau'))
+        add({
+          key: 'smonta',
+          at: at(p.trapani[h.tool], 1),
+          reach: 2.5,
+          time: 2,
+          text:
+            L(
+              'TIENI E · smonta il trapano e prendilo',
+              'HOLD E · take the drill down and carry it',
+            ) + best('forte'),
+          sound: () => sfx.crank(),
+          done: () => d.send({ a: 'tool' }),
+        });
+    }
+    if (next && h.open.includes('blindata')) {
+      if (!h.loud && !h.bolts)
         add(
           h.code
             ? {
                 key: 'codice',
                 at: at(p.tastierino),
                 time: heistTime('codice', role),
-                text: L('TIENI E · batti il codice', 'HOLD E · type in the code'),
+                text: L(
+                  'TIENI E · batti il codice (rientra metà dei perni)',
+                  'HOLD E · type in the code (half the bolts slide back)',
+                ),
                 sound: () => sfx.ui(),
                 done: () => d.send({ a: 'open', d: 'caveau', how: 'codice' }),
               }
@@ -540,23 +797,8 @@ export function createBank(d: BankDeps) {
                 done: () => d.send({ a: 'code' }),
               },
         );
-      if (!h.drill || h.drill.jam)
-        add({
-          key: 'trapano',
-          at: at(p.trapano, 1.1),
-          reach: 2.5,
-          time: heistTime('drill', role),
-          text:
-            (h.drill
-              ? L('TIENI E · sblocca il trapano', 'HOLD E · unjam the drill')
-              : L(
-                  'TIENI E · monta il trapano sul caveau',
-                  'HOLD E · set up the drill on the vault',
-                )) + best('scassinatore'),
-          sound: () => sfx.crank(),
-          done: () => d.send({ a: 'drill' }),
-        });
-    } else {
+    }
+    if (!next) {
       const room = loadsOf(role) - m.bag;
       h.piles.forEach((n, i) => {
         if (n)
@@ -588,17 +830,6 @@ export function createBank(d: BankDeps) {
           done: () => {
             sfx.shatter(bankWorld({ ...p.teca, y: 1.3 }), 1);
             d.send({ a: 'glass' });
-          },
-        });
-      else if (h.samovar === 'teca')
-        add({
-          key: 'samovar',
-          at: at(p.teca, 1.3),
-          time: 0,
-          text: L('E · prendi il samovar d’oro', 'E · take the golden samovar'),
-          done: () => {
-            sfx.trophy();
-            d.send({ a: 'samovar' });
           },
         });
     }
@@ -659,11 +890,7 @@ export function createBank(d: BankDeps) {
           ? 'forza'
           : 'scasso';
     const name =
-      id === 'sbarre'
-        ? L('il cancello', 'the gate')
-        : id === 'banco'
-          ? L('la porta di servizio', 'the staff door')
-          : L('la porta', 'the door');
+      id === 'banco' ? L('la porta di servizio', 'the staff door') : L('la porta', 'the door');
     add({
       key: `porta:${id}:${how}`,
       at,
@@ -717,7 +944,9 @@ export function createBank(d: BankDeps) {
         at: V(x.pos).setY(x.pos[1] + 0.3),
         reach: 2.6,
         time: 0,
-        text: L('E · raccogli il bottino caduto', 'E · pick up the dropped loot'),
+        text: x.tool
+          ? L('E · raccogli il trapano', 'E · pick up the drill')
+          : L('E · raccogli il bottino caduto', 'E · pick up the dropped loot'),
         done: () => {
           sfx.pickup();
           d.send({ a: 'drop', i });
@@ -776,7 +1005,7 @@ export function createBank(d: BankDeps) {
     }
     if (h.drill && !h.drill.jam && (nextDrill -= dt) <= 0) {
       nextDrill = 1.1;
-      sfx.vaultDrill(bankWorld({ ...inside.plan.trapano, y: 1.1 }));
+      sfx.vaultDrill(bankWorld({ ...inside.plan.trapani[h.drill.door], y: 1.1 }));
     }
   };
 
@@ -806,15 +1035,23 @@ export function createBank(d: BankDeps) {
     m.yaw += wrap(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
     m.mesh.group.position.copy(m.pos);
     m.mesh.group.rotation.y = m.yaw;
-    m.wobble.update(dt, m.pos, m.yaw);
     const mode = m.net.mode;
+    m.wobble.update(dt, m.pos, m.yaw, undefined, mode === 'coperto' || mode === 'sabota');
     m.gun.visible = mode === 'spara' || mode === 'corre' || !!h?.loud;
     if (mode === 'mani') {
       raiseArm(m.mesh.tags, 'd', 2.9);
       raiseArm(m.mesh.tags, 's', 2.9);
+    } else if (mode === 'sabota') {
+      raiseArm(m.mesh.tags, 'd', 1.3 + Math.sin(performance.now() / 90) * 0.2, 0, true);
+      raiseArm(m.mesh.tags, 's', 1.2, 0, true);
     } else if (mode === 'chiama') raiseArm(m.mesh.tags, 'd', 2.2);
-    else if (mode === 'spara') raiseArm(m.mesh.tags, 'd', 1.5, 0, true);
-    else if (mode === 'corre') raiseArm(m.mesh.tags, 'd', 0.7);
+    else if (mode === 'spara') {
+      raiseArm(m.mesh.tags, 'd', 1.5, 0, true);
+      // il mitra si tiene con due mani
+      if (armed(m.net.kind)) raiseArm(m.mesh.tags, 's', 1.4, -0.35, true);
+    } else if (mode === 'corre')
+      raiseArm(m.mesh.tags, 'd', armed(m.net.kind) ? 1.25 : 0.7, 0, armed(m.net.kind));
+    else if (mode === 'coperto') raiseArm(m.mesh.tags, 'd', 1);
   }
   function watchCams(dt: number) {
     camWorst = 0;
@@ -852,6 +1089,8 @@ export function createBank(d: BankDeps) {
     get job() {
       return current;
     },
+    /** di quanto trema la videocamera di chi è stato preso */
+    shake: () => feel?.shake() ?? null,
     get lights(): PointLight[] {
       return inside?.lights ?? [];
     },
@@ -899,7 +1138,15 @@ export function createBank(d: BankDeps) {
           if (!inside) return;
           const o = doorOf(inside.plan, msg.d as DoorId);
           const at = bankWorld({ x: o.x, y: 1.2, z: o.z });
-          if (msg.d === 'caveau') {
+          if (msg.d === 'blindata') {
+            sfx.shutter(at);
+            d.toast(
+              L(
+                'La porta corazzata è aperta. Smontate il trapano: serve anche per il caveau.',
+                'The armoured door is open. Take the drill down: you need it for the vault too.',
+              ),
+            );
+          } else if (msg.d === 'caveau') {
             sfx.shutter(at);
             d.toast(L('IL CAVEAU È APERTO.', 'THE VAULT IS OPEN.'));
           } else if (msg.how === 'forza') sfx.doorKick(at);
@@ -923,23 +1170,51 @@ export function createBank(d: BankDeps) {
             : from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(25));
           sfx.gunshot(from.toArray() as Vec3, true);
           d.gunfx.shot(
-            'pistola9',
+            armed(m.net.kind) ? 'mitra9' : 'pistola9',
             from,
             end,
             () => m.muzzle.getWorldPosition(new THREE.Vector3()),
             null,
           );
           if (msg.hit) d.gunfx.blood(aim, aim.clone().sub(from).normalize(), 0.7);
-          if (msg.target === me?.id) d.glitch(msg.hit ? 0.5 : 0.15);
+          if (msg.target !== me?.id) return;
+          if (msg.hit) {
+            sfx.flesh(me.feet.toArray() as Vec3);
+            feel?.hurt(from, 0.1);
+            d.glitch(0.35);
+          } else sfx.whizz(me.eye.clone().lerp(from, 0.12).toArray() as Vec3);
           return;
         }
         case 'heistWave':
           sfx.doorKick(bankWorld({ ...doorOf(inside!.plan, msg.gate), y: 1 }));
+          if (!msg.first) return;
+          sfx.whistle(bankWorld({ ...doorOf(inside!.plan, msg.gate), y: 1.5 }));
           return d.toast(
-            msg.gate === 'strada'
-              ? L('Arriva la milizia dall’atrio!', 'Police coming in through the lobby!')
-              : L('Arriva la milizia dal retro!', 'Police coming in from the back!'),
+            L(`Ondata ${msg.n}: `, `Wave ${msg.n}: `) +
+              (msg.gate === 'strada'
+                ? L('la milizia entra dall’atrio!', 'police coming in through the lobby!')
+                : L('la milizia entra dal retro!', 'police coming in from the back!')),
           );
+        case 'heistGas': {
+          const at = V(bankWorld({ x: msg.x, z: msg.z }));
+          const from =
+            men.get(msg.k)?.muzzle.getWorldPosition(new THREE.Vector3()) ??
+            at.clone().setY(at.y + 2);
+          const can = assetMesh('lacrimogeno').group;
+          const fog = Array.from({ length: 14 }, () => {
+            const f = assetMesh('lampo-sparo', { variant: 'fumo' }).group;
+            f.traverse((o) => {
+              if (o instanceof THREE.Mesh) o.material = haze;
+            });
+            f.visible = false;
+            return f;
+          });
+          d.scene.add(can, ...fog);
+          gases.push({ at, from, t: 0, can, fog });
+          if (me && Math.hypot(me.feet.x - at.x, me.feet.z - at.z) < GAS.r + 1)
+            d.toast(L('LACRIMOGENO! Spostati!', 'TEAR GAS! Move!'));
+          return;
+        }
         case 'heistPhoto': {
           const n = pick(PHOTO_NAME[msg.what]);
           return d.toast(
@@ -963,12 +1238,20 @@ export function createBank(d: BankDeps) {
     targets(): ShotTarget[] {
       return [...men.values()].map((m) => ({
         hit: { who: 'banca' as const, k: m.net.k },
-        parts: placed(STANDING, m.pos, m.yaw),
+        parts: placed(
+          m.net.mode === 'coperto' || m.net.mode === 'sabota' ? CROUCHED : STANDING,
+          m.pos,
+          m.yaw,
+        ),
       }));
     },
     /** la spinta del colpo: se va a terra vola di lì */
-    push(hit: ShotHit, push: (at: THREE.Vector3) => THREE.Vector3) {
+    push(hit: ShotHit, push: (at: THREE.Vector3) => THREE.Vector3, own = false) {
       if (hit.who !== 'banca') return;
+      if (own && men.has(hit.k)) {
+        struck.set(hit.k, performance.now());
+        feel?.hit(false);
+      }
       const m = men.get(hit.k);
       if (m) pushes.set(hit.k, push(m.pos.clone()));
     },
@@ -988,6 +1271,14 @@ export function createBank(d: BankDeps) {
     },
     update(dt: number, now: BankMe) {
       me = now;
+      if (feel && h) {
+        const m = mine();
+        const full = m?.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+        feel.update(dt, me.feet, me.yaw, m ? m.hp / full : 1, !me.out);
+        syncBoot();
+        drawPacks(dt);
+        drawGas(dt);
+      }
       if (d.isDay) {
         const far = Math.hypot(me.feet.x - BANK_OUT.strada.x, me.feet.z - BANK_OUT.strada.z);
         if (!inside && far < NEAR) {
@@ -1025,6 +1316,10 @@ export function createBank(d: BankDeps) {
     },
     dispose() {
       talk.dispose();
+      feel?.dispose();
+      boot.removeFromParent();
+      for (const p of packs.values()) d.scene.remove(p.obj);
+      for (const g of gases) d.scene.remove(g.can, ...g.fog);
       drop();
       d.scene.remove(back);
     },

@@ -440,7 +440,8 @@ export function createPlayer(
           collider,
           dir,
           undefined,
-          undefined,
+          // senza i gruppi qui il controller urta anche ciò che non dovrebbe (i caduti del colpo in banca)
+          PLAYER_GROUPS,
           (c) => !ignore.has(c.handle),
         );
         const mv = cc.computedMovement();
