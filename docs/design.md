@@ -1070,7 +1070,8 @@ i guardiani della fabbrica col cane. Il porto e le navi ci sono già.
 
 ## Il colpo in banca a Navi [deciso]
 
-Dal grado «Pezzi da novanta» la seconda lavagna del garage apre il colpo: setup nelle notti normali, poi una missione a
+Dal grado «Pezzi da novanta» la seconda lavagna del garage apre il colpo: setup nelle notti normali, ognuno con più
+strade e con voci da verificare invece di istruzioni (Phil, 24 dicembre), poi una missione a
 tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-banca.md`.
 
 ## Meccaniche

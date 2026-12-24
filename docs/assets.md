@@ -681,7 +681,7 @@ Radio sovietica portatile «НИСТРУ» (`bottino-radioSovietica`, `blender/b
 Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `catalog/oggetti/borse.ts`, varianti tasca, tasca-interna, sacco, borsone, sacchetto, carrello, zaino, astuccio; misure interne in `BAGS`). 🆕
 
 Il colpo in banca (`blender/banca/banca.py`, catalogo `catalog/navi/banca.ts`): caveau, sportelli, allarme, oro, armi
-9mm, trapano, lavagna del colpo, `sacco-cadavere` e `scatola-sacchi`. Van e auto della fuga in `blender/banca/mezzi.py`;
+9mm, trapano, lavagna del colpo, `sacco-cadavere`, `scatola-sacchi`, `trapano-vecchio` e `bottino-pianteBanca`. Van e auto della fuga in `blender/banca/mezzi.py`;
 guardie della banca e tornitore in `blender/gente/gente.py`. 🆕
 
 I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.

@@ -617,6 +617,10 @@ export function createNight(d: NightDeps) {
     heightAt: city.heightAt,
     send: net.send,
     ridden: () => ridden,
+    toast,
+    feet: () => player.feet,
+    item: (id) => net.world.items[id],
+    pliers: () => gear.equip.includes('pinze'),
   });
   /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
   const guards =
@@ -2687,6 +2691,10 @@ export function createNight(d: NightDeps) {
       const t = jobs.theft(f.id);
       if (!t || !r || r.rider || Math.abs(r.speed) > 1.2) return null;
       return { key: `ruba:${f.id}`, why: 'scasso', ...t };
+    }
+    if (f?.type === 'turner' && !grab.held) {
+      const t = jobs.turnerPay();
+      return t && { key: 'tornitore:paga', why: 'scasso', sound: () => {}, ...t };
     }
     if (f?.type === 'door' && (sealed[f.apt.id] || away(f.apt.id))) return null;
     if (f?.type === 'door')

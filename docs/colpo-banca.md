@@ -5,11 +5,26 @@ confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: d
 
 ## Com'è venuto
 
-- **Setup:** van (circa due notti su cinque, gira e si ferma a consegnare), auto della fuga (un posto su cinque, ha
-  l'antifurto), trapano (un cantiere su tre), sopralluogo (cinque foto di giorno), silenziatori (un termosifone al
-  tornitore, pronti un'altra notte) e **sacchi per cadaveri** [deciso]. Van e auto si consegnano davanti al garage.
-- **Sacchi per cadaveri** [deciso: preparazione, al massimo due a testa durante il colpo]: lo scatolone sta ogni notte sul
-  retro della farmacia [proposta]. Nel colpo si tiene E su una guardia stesa: finisce nel sacco e le altre non la notano
+- **Setup, più strade per ognuno** [deciso: Phil, 24 dicembre, «troppo lineari e guidati»; quali strade e i numeri:
+  proposta]. Ne basta una, in qualsiasi ordine:
+
+  | Setup        | Una strada                                                   | L'altra                                                          |
+  | ------------ | ------------------------------------------------------------ | ---------------------------------------------------------------- |
+  | Armi         | il furgone, circa due notti su cinque                        | la cassa dei contrabbandieri: nel colpo metà munizioni di scorta |
+  | Auto di fuga | di forza: veloce, ma suona l'antifurto                       | con le pinze addosso: 6 secondi in più, in silenzio              |
+  | Trapano      | quello nuovo, in un cantiere                                 | quello vecchio, in un altro: 35% più lento, s'inceppa prima      |
+  | Sopralluogo  | cinque foto di giorno                                        | di notte, le piante sul tavolo del consiglio in municipio        |
+  | Silenziatori | un termosifone al tornitore, pronti un'altra notte           | 800 lei, subito                                                  |
+  | Sacchi       | uno scatolone, dietro la farmacia o dietro la chiesa di Navi | —                                                                |
+
+  La cassa c'è sempre quando il furgone non gira: le armi si possono cercare ogni notte. Van e auto si consegnano davanti
+  al garage, il resto si porta alla base.
+
+- **Voci, non istruzioni** [proposta]: la lavagna dice le strade e le voci di stanotte («l'ha lasciata qua, o forse là»: un
+  posto è vero, l'altro no; dei due trapani non si sa quale sia quello buono). Non ci sono più i passi né il segnale sul
+  punto: il segnale compare solo su quello che si è già visto da vicino (20 m) o lasciato a terra. Il furgone si segna
+  entro 60 m, prima si sa solo per dove è passato. **Mai alla cieca** resta: una voce c'è sempre.
+- **Sacchi per cadaveri** [deciso: preparazione, al massimo due a testa durante il colpo]. Nel colpo si tiene E su una guardia stesa: finisce nel sacco e le altre non la notano
   più [proposta]. Facoltativi; dopo un colpo riuscito vanno ripresi.
 - **Visuale da fuori** (V) anche sui mezzi da rubare: moto, furgone e auto della fuga. Chi sta seduto viene rimpicciolito
   quanto basta per stare sotto il tetto, cappello compreso (`fitSeated` in `characters/puppet.ts`).
@@ -65,6 +80,8 @@ dell'auto rubata che restano nel colpo, passamontagna.
   telefonata di Prigozhin [proposta].
 
 ### Le schede dei setup [deciso che ci siano; com'è fatta: proposta]
+
+(Il progetto di partenza: dal 24 dicembre le schede danno strade e voci, vedi «Com'è venuto».)
 
 Guardando un setup sulla lavagna si apre la sua scheda, con: **a cosa serve**, **dove si trova**, **come si prende** passo
 per passo, **un consiglio** e **a che punto siete**. Quello che si può fare stanotte è evidenziato.

@@ -9,85 +9,63 @@ import {
   PHOTO_NAME,
   RANKS,
   SETUP_CARD,
-  autoSpot,
-  drillSpot,
   pick,
   rankOf,
+  setupRumor,
   silencersReady,
-  vanTonight,
   type HeistRole,
   type HeistSetup,
   type LobbyState,
 } from '@game/shared';
 import { tracking } from '../heist/jobs';
 
-// La lavagna del colpo in banca, aperta (docs/colpo-banca.md): le schede dei setup con dove, come e un consiglio, quello che si
-// può fare stanotte, il setup da seguire, i ruoli e il via. Mai alla cieca: ogni scheda dice cosa fare adesso.
+// La lavagna del colpo in banca, aperta (docs/colpo-banca.md): per ogni setup le strade possibili e le voci di stanotte, quello
+// da tenere a mente, i ruoli e il via. Dice cosa si può fare, non dove andare passo per passo: quello si scopre in giro.
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 let shown: HeistSetup | null = null;
 
-/** a che punto siamo e cosa si può fare la prossima notte */
+/** a che punto siamo, cosa si dice in giro, e se la prossima notte (o adesso) si può fare qualcosa */
 function status(s: HeistSetup, lobby: LobbyState, seed: number): { text: string; hot: boolean } {
   const g = lobby.gang;
   const p = g.heist!;
-  if (p.done.includes(s)) return { text: L('Fatto.', 'Done.'), hot: false };
-  if (s === 'van')
-    return vanTonight(seed)
-      ? {
-          text: L(
-            'Stanotte gira: lo hanno visto caricare sul viale.',
-            'It’s out tonight: it was seen loading on the avenue.',
-          ),
-          hot: true,
-        }
-      : {
-          text: L('Stanotte non c’è. Riprovate la prossima.', 'Not tonight. Try the next one.'),
-          hot: false,
-        };
-  if (s === 'auto')
-    return { text: L('Stanotte è ', 'Tonight it’s ') + pick(autoSpot(seed).name) + '.', hot: true };
-  if (s === 'trapano')
-    return {
-      text: L('Stanotte è ', 'Tonight it’s ') + pick(drillSpot(seed).name) + '.',
-      hot: true,
-    };
-  if (s === 'sacchi')
-    return {
-      text: L('Stanotte, sul retro della farmacia.', 'Tonight, behind the pharmacy.'),
-      hot: true,
-    };
+  if (p.done.includes(s)) {
+    const way =
+      s === 'van' && p.how?.includes('cassa')
+        ? L(' Dalla cassa: poche munizioni di scorta.', ' From the crate: little spare ammo.')
+        : s === 'trapano' && p.how?.includes('vecchio')
+          ? L(' Quello vecchio: mettete in conto più tempo.', ' The old one: allow more time.')
+          : '';
+    return { text: L('Fatto.', 'Done.') + way, hot: false };
+  }
   if (s === 'recon') {
     const left = HEIST_PHOTOS.filter((x) => !p.photos.includes(x));
     return {
       text:
-        L('Adesso, di giorno. Mancano: ', 'Now, by day. Still missing: ') +
+        L('Da fotografare restano: ', 'Still to photograph: ') +
         left.map((x) => pick(PHOTO_NAME[x])).join(', ') +
         '.',
       hot: true,
     };
   }
-  if (silencersReady(p, g.nights))
-    return {
-      text: L('Pronti: ritirateli stanotte.', 'Ready: pick them up tonight.'),
-      hot: true,
-    };
-  return p.parts !== undefined
-    ? { text: L('Il tornitore ci sta lavorando.', 'The turner is working on them.'), hot: false }
-    : {
-        text: g.bridge
-          ? L(
-              'Il ponte stanotte è pagato: si può andare.',
-              'The bridge is paid for tonight: you can go.',
-            )
-          : L(
-              'Prima pagate il ponte dallo Zio Tolea.',
-              'Pay for the bridge at Uncle Tolea’s first.',
-            ),
-        hot: !!g.bridge,
-      };
+  if (s === 'silenziatori') {
+    if (silencersReady(p, g.nights))
+      return { text: L('Il tornitore ha finito.', 'The turner is done.'), hot: true };
+    if (p.parts !== undefined)
+      return { text: L('Il tornitore ci sta lavorando.', 'The turner is on it.'), hot: false };
+    return g.bridge
+      ? { text: L('Il ponte stanotte è pagato.', 'The bridge is paid for tonight.'), hot: true }
+      : {
+          text: L(
+            'Sta di là dal lago, e il ponte non è pagato.',
+            'He’s across the lake, and the bridge isn’t paid for.',
+          ),
+          hot: false,
+        };
+  }
+  return { text: setupRumor(s, seed) ?? '', hot: true };
 }
 
 export interface HeistBoardActions {
@@ -123,8 +101,8 @@ export function renderHeistBoard(
   const missing = HEIST_NEEDS.filter((s) => !p.done.includes(s));
   $('heist-sub').textContent =
     L(
-      'La banca di Navi. Prima i setup, nelle notti normali. Poi il colpo.',
-      'The Navi bank. First the setups, on normal nights. Then the heist.',
+      'Armi, auto e trapano, nell’ordine e nel modo che volete. Poi il colpo.',
+      'Guns, car and drill, in any order and any way you like. Then the heist.',
     ) + (p.wins ? L(` Colpi riusciti: ${p.wins}.`, ` Heists pulled off: ${p.wins}.`) : '');
 
   shown ??= tracking.what ?? missing[0] ?? 'recon';
@@ -149,16 +127,24 @@ export function renderHeistBoard(
   const card = $('heist-card');
   card.innerHTML =
     `<h3>${esc(pick(c.name))}</h3><p>${esc(pick(c.what))}</p>` +
-    `<p><b>${L('COME', 'HOW')}</b> ${esc(pick(c.steps))}</p>` +
-    `<p><b>${L('CONSIGLIO', 'TIP')}</b> ${esc(pick(c.tip))}</p>` +
-    `<p class="now"><b>${L('ADESSO', 'NOW')}</b> ${esc(st.text)}</p>`;
+    c.ways
+      .map(
+        (w, i) =>
+          `<p>${i ? `<b>${L('OPPURE', 'OR')}</b> ` : c.ways.length > 1 ? `<b>${L('O COSÌ', 'EITHER')}</b> ` : ''}${esc(pick(w))}</p>`,
+      )
+      .join('') +
+    `<p class="now"><b>${
+      done || shown === 'recon' || shown === 'silenziatori'
+        ? L('A CHE PUNTO', 'STATUS')
+        : L('SI DICE', 'WORD IS')
+    }</b> ${esc(st.text)}</p>`;
   if (!done) {
     const follow = document.createElement('button');
     const on = tracking.what === shown;
     follow.className = on ? 'on' : '';
     follow.textContent = on
-      ? L('✔ LO STAI SEGUENDO', '✔ TRACKING')
-      : L('SEGUI: SEGNALO E PASSI A SCHERMO', 'TRACK: MARKER AND STEPS ON SCREEN');
+      ? L('✔ LO TIENI A MENTE', '✔ KEEPING IT IN MIND')
+      : L('TIENILO A MENTE: LE VOCI A SCHERMO', 'KEEP IT IN MIND: RUMOURS ON SCREEN');
     follow.onclick = () => {
       tracking.what = on ? null : shown;
       again();

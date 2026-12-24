@@ -34,6 +34,7 @@ import {
   bankWorld,
   doorOf,
   drillJamEvery,
+  OLD_DRILL,
   drillSeconds,
   type ItemState,
   freshHeist,
@@ -158,6 +159,11 @@ export class HeistRun {
       const r = roomOf(this.plan, g.loop[0]!);
       this.guards.push(this.guard(`g${i}`, g.kind, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, g.loop));
     });
+  }
+
+  /** in cantiere hanno preso quello arrugginito */
+  private get oldDrill() {
+    return !!this.prep.how?.includes('vecchio');
   }
 
   private man(role: HeistRole): HeistMan {
@@ -345,10 +351,11 @@ export class HeistRun {
           if (!m.tool) return;
           m.tool = undefined;
           s.tool = door;
-          const total = drillSeconds(m.role, door, s.bolts);
+          const total = drillSeconds(m.role, door, s.bolts) * (this.oldDrill ? OLD_DRILL.slow : 1);
           s.drill = { door, left: total, total, jam: false };
         }
-        this.jamLeft = drillJamEvery(m.role) * (0.7 + Math.random() * 0.6);
+        this.jamLeft =
+          drillJamEvery(m.role) * (0.7 + Math.random() * 0.6) * (this.oldDrill ? OLD_DRILL.jam : 1);
         break;
       }
       case 'tool': {

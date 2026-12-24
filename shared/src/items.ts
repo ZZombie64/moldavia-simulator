@@ -2,7 +2,7 @@ import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
 import { isPlace, placeLoot } from './places';
 import { annexLoot, annexVilla } from './annexes';
-import { BAGS_ITEM, DRILL_ITEM, SAMOVAR_ITEM } from './heistJobs';
+import { JOB_ITEMS, SAMOVAR_ITEM } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
@@ -60,6 +60,10 @@ export type ItemKind =
   | 'motoSidecar'
   // il trapano del colpo in banca, da un cantiere (heistJobs.ts): alla base non si vende, è un setup
   | 'trapanoCaveau'
+  // le altre strade dei setup: il trapano vecchio, la cassa dei contrabbandieri, le piante dal municipio
+  | 'trapanoVecchio'
+  | 'cassaArmi'
+  | 'pianteBanca'
   | 'sacchiCadaveri'
   // il samovar d'oro del caveau (heist.ts): si trascina fino all'auto, non passa dal ricettatore
   | 'samovarOro'
@@ -578,6 +582,39 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Vault drill' },
   ),
+  trapanoVecchio: tl(
+    {
+      name: 'Trapano vecchio',
+      shape: ['X'],
+      value: 0,
+      hands: true,
+      color: [0.45, 0.25, 0.15],
+      weight: 0,
+    },
+    { name: 'Old drill' },
+  ),
+  cassaArmi: tl(
+    {
+      name: 'Cassa di pistole',
+      shape: ['X'],
+      value: 0,
+      hands: true,
+      color: [0.25, 0.32, 0.2],
+      weight: 0,
+    },
+    { name: 'Crate of pistols' },
+  ),
+  pianteBanca: tl(
+    {
+      name: 'Piante della banca',
+      shape: ['XXX'],
+      value: 0,
+      size: 0.6,
+      color: [0.16, 0.3, 0.55],
+      weight: 0,
+    },
+    { name: 'Bank blueprints' },
+  ),
   // l'ufficio NAVI (Davide, 19 dicembre): la RAM si sfila dai computer, il server si porta via a braccia
   ram: tl(
     {
@@ -834,6 +871,9 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   motocoltivatore: ['officina'],
   motoSidecar: ['officina'],
   trapanoCaveau: ['officina'],
+  trapanoVecchio: ['officina'],
+  cassaArmi: ['officina'],
+  pianteBanca: ['studio'],
   sacchiCadaveri: ['officina'],
   samovarOro: ['officina'],
   // l'ufficio NAVI: hanno il loro posto (officeLoot), la stanza non conta
@@ -1535,10 +1575,8 @@ export function itemOf(citySeed: number, itemId: string) {
       ? { id: it.id, kind: it.kind, spot: it.spot, secret: it.secret, yard: it.yard }
       : null;
   }
-  if (itemId === DRILL_ITEM)
-    return { id: itemId, kind: 'trapanoCaveau' as const, spot: 0, yard: true };
-  if (itemId === BAGS_ITEM)
-    return { id: itemId, kind: 'sacchiCadaveri' as const, spot: 0, yard: true };
+  const job = Object.hasOwn(JOB_ITEMS, itemId) ? JOB_ITEMS[itemId] : undefined;
+  if (job) return { id: itemId, kind: job.kind, spot: 0, yard: true };
   if (itemId === SAMOVAR_ITEM)
     return { id: itemId, kind: 'samovarOro' as const, spot: 0, yard: true };
   if (!apt || n === undefined || !APT_ID.test(apt)) return null;

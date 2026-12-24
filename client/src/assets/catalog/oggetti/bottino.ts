@@ -249,6 +249,9 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'motocoltivatore':
     case 'motoSidecar':
     case 'trapanoCaveau':
+    case 'trapanoVecchio':
+    case 'cassaArmi':
+    case 'pianteBanca':
     case 'sacchiCadaveri':
     case 'samovarOro':
       return [];
@@ -352,6 +355,8 @@ const BLENDER = new Set<ItemKind>([
   'calice',
   'timbri',
   'cassettaSoldi',
+  // le piante della banca, da blender/banca/banca.py
+  'pianteBanca',
   // attorno alle villette nuove, da blender/villette/annessi.py
   'batteria',
   'vinoBuono',
@@ -369,6 +374,8 @@ const MODEL: Partial<Record<ItemKind, [string, string]>> = {
   motocoltivatore: ['motocoltivatore', 'fermo'],
   motoSidecar: ['moto-sidecar', 'ferma'],
   trapanoCaveau: ['trapano-caveau', 'intero'],
+  trapanoVecchio: ['trapano-vecchio', 'intero'],
+  cassaArmi: ['cassa-munizioni', 'chiusa'],
   sacchiCadaveri: ['scatola-sacchi', 'intero'],
   samovarOro: ['samovar-oro', 'intero'],
 };

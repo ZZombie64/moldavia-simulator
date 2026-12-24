@@ -26,6 +26,8 @@ export interface JobsHost {
   /** un setup è fatto */
   done(what: HeistSetup, by: string): void;
   police(pos: Vec3): void;
+  /** ha le pinze: taglia i fili dell'antifurto prima di partire */
+  cutter(id: string): boolean;
   /** baccano: l'antifurto */
   wail(by: string): void;
 }
@@ -85,7 +87,9 @@ export class HeistJobs {
     r.speed = 0;
     if (this.stolen.has(which)) return;
     this.stolen.add(which);
-    if (which === 'auto') this.host.wail(userId);
+    if (which !== 'auto') return;
+    if (this.host.cutter(userId)) r.hush = true;
+    else this.host.wail(userId);
   }
 
   drive(

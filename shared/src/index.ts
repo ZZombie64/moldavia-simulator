@@ -87,6 +87,8 @@ export interface SidecarState {
   throttle: number;
   steer: number;
   rider: string | null;
+  /** l'auto della fuga rubata coi fili tagliati: niente antifurto */
+  hush?: boolean;
 }
 
 /**
