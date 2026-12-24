@@ -7,13 +7,13 @@ import { loopTrack } from './sfx';
 
 /** quanto c'è in più davanti in tutti e due i file (s) */
 const PAD = 0.5;
-/** quanto durano i giri: lo stealth 48 battute a circa 109, il rave 32 da 1,6 s (suoni/colpo.py) */
+/** quanto durano i giri: lo stealth 48 battute a circa 109, il rave 48 da 1,6 s (suoni/colpo.py) */
 const CALM_LEN = 105.3;
-const RAVE_LEN = 51.2;
+const RAVE_LEN = 76.8;
 /** un battito dello stealth */
 const BEAT = CALM_LEN / 192;
 const CALM = 0.42;
-const RAVE = 0.5;
+const RAVE = 0.41;
 
 export function createHeistMusic() {
   let calm: ReturnType<typeof loopTrack> = null;
