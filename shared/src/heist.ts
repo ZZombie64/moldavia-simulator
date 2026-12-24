@@ -878,7 +878,12 @@ export const WAVE_MAX_MS = 60000;
 export const WAVE_REST_MS = 13000;
 /** quanti ne arrivano con l'ondata n (da 0), e quanti possono stare dentro insieme: conta quanti siete */
 export const waveSize = (n: number, crew: number) =>
-  Math.min(2 + crew + Math.floor(n * 0.8), 6 + 2 * crew);
+  Math.min(1 + 2 * crew + Math.floor(n * (0.5 + 0.3 * crew)), 5 + 3 * crew);
+/** più si è, più reggono e più fanno male: ogni persona oltre la prima aggiunge tanto (chiesto da Phil il 24/12/2026) */
+export const foeHp = (crew: number) => 1 + 0.25 * (crew - 1);
+export const foeDmg = (crew: number) => 1 + 0.08 * (crew - 1);
+/** ogni quanto entra il gruppo dopo della stessa squadra */
+export const squadMs = (crew: number) => Math.max(2500, 5000 - 500 * crew);
 export const foesMax = (crew: number) => 4 + 2 * crew;
 /** il lacrimogeno: quanto è largo (m), quanto dura, quanto fa male al secondo */
 export const GAS = { r: 2.4, ms: 8000, dmg: 6 };
@@ -1412,7 +1417,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     samovar: 'teca',
     car: 0,
     drops: [],
-    stock: { ammo: 3 + crew, medkits: 1 + Math.ceil(crew / 2) },
+    stock: { ammo: 2 + 2 * crew, medkits: 1 + Math.ceil(crew / 2) },
     medkits: plan.medicazioni.map((_, i) => i),
     fallen: {},
     bridge: 0,

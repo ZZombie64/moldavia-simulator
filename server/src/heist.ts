@@ -21,6 +21,9 @@ import {
   foesMax,
   pileLoads,
   waveSize,
+  foeDmg,
+  foeHp,
+  squadMs,
   WAVE_FIRST_MS,
   WAVE_FIRST_QUIET_MS,
   bankLocal,
@@ -135,7 +138,7 @@ export class HeistRun {
       ways: () => this.ways(),
       shoot: (g, target, hit, dmg) => {
         this.host.broadcast({ t: 'heistShot', k: g.k, target, hit });
-        if (hit) this.hurt(target, dmg);
+        if (hit) this.hurt(target, dmg * foeDmg(this.standing));
       },
       gas: (g, at) => {
         const now = Date.now();
@@ -200,6 +203,11 @@ export class HeistRun {
       target: '',
       lostAt: 0,
     };
+  }
+
+  /** quanti sono ancora in gioco, anche a terra: su questo si regola l'assalto */
+  private get standing() {
+    return Math.max(1, Object.values(this.state.men).filter((m) => m.hp > 0 || m.down).length);
   }
 
   /** chi entra a missione cominciata: con un ruolo libero */
@@ -276,6 +284,7 @@ export class HeistRun {
     if (!s.open.includes('banco')) s.open.push('banco');
     s.wave.next = now + (s.alarmOff ? WAVE_FIRST_QUIET_MS : WAVE_FIRST_MS);
     this.guards.forEach((g, i) => {
+      g.hp *= foeHp(this.standing);
       g.mode = 'corre';
       g.path = [];
       g.doing = 'va';
@@ -901,6 +910,7 @@ export class HeistRun {
   private waveTick(now: number, inside: Foe[]) {
     const s = this.state;
     if (!s.loud) return;
+    const crew = this.standing;
     const w = s.wave;
     const police = this.guards.filter((g) => g.kind === 'milite' || g.kind === 'assalto').length;
     const left = police + this.queue.length;
@@ -914,9 +924,9 @@ export class HeistRun {
       this.dirty = true;
     }
     if (inside.length && now >= w.next && !this.queue.length) {
-      const n = waveSize(w.n, s.crew);
-      // dalla terza arrivano quelli col giubbotto pesante: uno, poi sempre di più
-      const heavy = Math.min(Math.floor(n / 2), Math.max(0, w.n - 1));
+      const n = waveSize(w.n, crew);
+      // dalla terza arrivano quelli col giubbotto pesante: uno, poi sempre di più; in tre o più, dalla seconda
+      const heavy = Math.min(Math.floor(n / 2), Math.max(0, w.n - 1 + Math.floor((crew - 1) / 2)));
       this.queue = Array.from({ length: n }, (_, i) =>
         i % 2 && i < heavy * 2 ? 'assalto' : 'milite',
       );
@@ -928,9 +938,9 @@ export class HeistRun {
       this.dirty = true;
     }
     if (!this.queue.length || now < this.nextSquad || !inside.length) return;
-    const n = Math.min(3, this.queue.length, foesMax(s.crew) - this.guards.length);
+    const n = Math.min(3, this.queue.length, foesMax(crew) - this.guards.length);
     if (n <= 0) return;
-    this.nextSquad = now + 4500;
+    this.nextSquad = now + squadMs(crew);
     // un gruppo di qua e uno di là; la seconda ondata comincia dal retro
     const gate = (this.squads + w.n) % 2 ? 'strada' : 'retro';
     const d = doorOf(this.plan, gate);
@@ -938,6 +948,7 @@ export class HeistRun {
     this.queue.splice(0, n).forEach((kind, i) => {
       const at = Assault.doorway(this.plan, d, i, n);
       const g = this.guard(`m${w.n}-${this.squads}-${i}`, kind, at.x, at.z, [d.a]);
+      g.hp *= foeHp(crew);
       g.mode = 'corre';
       g.job = kind === 'assalto' ? 'avanti' : jobs[(i + this.squads) % 3]!;
       g.nextShot = now + 900;
