@@ -6,8 +6,8 @@ import type { RGB } from '../../render/clay';
 import { addLight, type BuildContext } from '../context';
 
 // Il negozio di vestiti sul viale, «Видишь туфли — видишь деньги» (posto in pianta.json e shared/src/clothesShop.ts).
-// Rifatto in Blender il 24 dicembre, dentro e fuori: qui si montano i pezzi (catalog/negozi/vestiti.ts). Il guscio coi
-// muri, i collisori, la boiserie, i camerini e la scarpa d'oro è `negozio-vestiti` (blender/negozio-vestiti/).
+// Rifatto povero in Blender il 24 dicembre, dentro e fuori: qui si montano i pezzi (catalog/negozi/vestiti.ts). Il guscio
+// coi muri, i collisori, i camerini, la stufa e la scarpa di cartapesta è `negozio-vestiti` (blender/negozio-vestiti/).
 // Come lo Sputnik: aperto di giorno (`day`), chiuso a chiave di notte (`night`); city.ts sceglie quale si vede.
 // Le misure qui sotto sono anche in negozio_vestiti.py: se cambiano, cambiano in tutti e due.
 
@@ -25,18 +25,27 @@ const DOOR_H = 2.4;
 const SILL = FL + 0.5;
 /** le due vetrine: centro lungo x, e chi c'è dentro */
 const WINDOWS = [
-  [-4.4, 'tuta', 'pelle'],
-  [4.4, 'vestito', 'completo'],
+  [-4.4, 'crepa', 'tuta', 'pelle'],
+  [4.4, 'toppa', 'vestito', 'completo'],
 ] as const;
 
 const PAVEMENT: RGB = [0.55, 0.54, 0.5];
-const LAMP: RGB = [1, 0.9, 0.72];
+/** neon vecchi, bianco sporco */
+const LAMP: RGB = [0.95, 0.95, 0.86];
+
+/** il neon guasto è acceso adesso? Due sussulti ogni sei secondi, dall'orologio del server */
+export const clothesFlicker = (now: number) => {
+  const t = now % 6100;
+  return !(t < 90 || (t > 170 && t < 420) || (t > 480 && t < 540) || (t > 3300 && t < 3380));
+};
 
 export function buildClothesShop(
   ctx: BuildContext,
   inner: BuildContext,
   day: BuildContext,
   night: BuildContext,
+  /** il tubo guasto da solo: city.ts lo accende e lo spegne (clothesFlicker) */
+  faulty: BuildContext,
 ) {
   const X = (lx: number) => CLOTHES_SHOP.x + lx;
   const Z = (lz: number) => CLOTHES_SHOP.z + lz;
@@ -54,14 +63,15 @@ export function buildClothesShop(
     [inner, 'dentro'],
     [day, 'aperto'],
     [night, 'chiuso'],
+    [faulty, 'guasto'],
   ] as const)
     stampAsset(c, 'negozio-vestiti', X(0), 0, Z(0), 0, { variant });
   ctx.decal.box(X(0), 0.015, Z(-hd - 2), CLOTHES_SHOP.w, 0.03, 4, PAVEMENT);
   stampAsset(ctx, 'insegna-vestiti', X(0), H + 0.1, Z(FZ - 0.2), OUT);
 
-  // ---- le vetrine, coi manichini sulla pedana di velluto ----
-  for (const [x, left, right] of WINDOWS) {
-    stampAsset(ctx, 'vetrata-vestiti', X(x), SILL, Z(FZ + T / 2), OUT);
+  // ---- le vetrine, coi manichini sui bancali ----
+  for (const [x, glass, left, right] of WINDOWS) {
+    stampAsset(ctx, 'vetrata-vestiti', X(x), SILL, Z(FZ + T / 2), OUT, { variant: glass });
     for (const [dx, variant] of [
       [-1.35, left],
       [1.35, right],
@@ -105,10 +115,15 @@ export function buildClothesShop(
   stampAsset(inner, 'specchio-negozio', X(4.3), FL, Z(hd - LINED), OUT);
 
   for (const x of [-4.2, 4]) addLight(day, X(x), H - 0.7, Z(0.7), LAMP, 1.15, 9);
+  // la lampadina nuda sulla porta, accesa a negozio chiuso
+  addLight(night, X(-0.98), 2.35, Z(FZ - 0.3), [1, 0.78, 0.45], 0.8, 6);
+  addLight(faulty, X(0), H - 0.8, Z(2.5), LAMP, 0.7, 6);
 
   return {
     /** la testa del commesso: lì si guarda per comprare */
     clerk: new THREE.Vector3(clerkX, FL + 1.5, clerkZ),
+    /** la luce del tubo che sfarfalla */
+    faulty: faulty.lights.at(-1)!,
     /** il collisore della porta chiusa: acceso solo di notte */
     door: ctx.phys.box(X(0), FL + DOOR_H / 2, Z(FZ), DOOR_W / 2, DOOR_H / 2, 0.12),
   };

@@ -1,24 +1,25 @@
 import { defineAssets, type Kit } from '../../kit';
 import type { RGB } from '../../../render/clay';
 
-// Il negozio di vestiti sul viale, «Видишь туфли — видишь деньги» («vedi le scarpe, vedi i soldi»): una botteguccia
-// che si dà arie, intonaco color crema con le lesene, tende a righe, l'insegna nera con le lettere d'oro. Dentro noce,
-// velluto rosso, stender coi vestiti appesi, scarpe in fila, camerini, la scarpa d'oro e il bancone di Franciscu.
-// Tutto fatto in Blender: guscio, mobili, vestiti e scarpe in blender/negozio-vestiti/ (negozio_vestiti.py, moda.py),
-// insegna e logo in blender/insegna-vestiti/. Il codice sceglie solo i colori delle stoffe.
+// Il negozio di vestiti sul viale, «Видишь туфли — видишь деньги» («vedi le scarpe, vedi i soldi»): un ex alimentari
+// sovietico riconvertito nel 1996 con quattro soldi (Phil, 24 dicembre: «troppo fancy, la Moldavia non è ricca»).
+// Intonaco che si scrosta, insegna di lamiera dipinta a mano, una vetrina crepata col nastro; dentro tubi dell'acqua
+// al posto degli stender, assi e mattoni, borsoni della merce turca e Franciscu dietro due banchi di scuola.
+// Tutto in Blender, script in blender/negozio-vestiti/ (negozio_vestiti.py il guscio, moda.py i mobili e la roba,
+// insegna.py insegna e logo). Il codice sceglie solo i colori delle stoffe.
 
 /** i colori dei vestiti appesi e piegati */
 const CLOTH: RGB[] = [
-  [0.09, 0.08, 0.08],
-  [0.36, 0.2, 0.11],
-  [0.26, 0.31, 0.18],
-  [0.15, 0.2, 0.45],
-  [0.7, 0.13, 0.12],
-  [0.9, 0.9, 0.88],
-  [0.62, 0.48, 0.3],
-  [0.35, 0.15, 0.45],
-  [0.3, 0.55, 0.75],
-  [0.36, 0.36, 0.38],
+  [0.1, 0.09, 0.09],
+  [0.34, 0.22, 0.14],
+  [0.28, 0.31, 0.2],
+  [0.17, 0.21, 0.36],
+  [0.55, 0.15, 0.13],
+  [0.74, 0.72, 0.65],
+  [0.55, 0.45, 0.31],
+  [0.36, 0.2, 0.36],
+  [0.34, 0.47, 0.55],
+  [0.36, 0.36, 0.36],
 ];
 const pickCloth = (k: Kit) => CLOTH[Math.floor(k.rnd() * CLOTH.length)]!;
 /** stoffe a caso: colore_<slot>0, 1, 2… */
@@ -29,38 +30,39 @@ const dye = (k: Kit, slot: string, n: number) => {
 export const VESTITI = defineAssets([
   {
     id: 'negozio-vestiti',
-    name: 'Il negozio di vestiti: guscio (fuori), dentro, porta e luci di giorno (aperto) e di notte (chiuso)',
+    name: 'Il negozio di vestiti, ex alimentari: guscio (fuori), dentro, porta e neon di giorno (aperto) e di notte (chiuso), il tubo che sfarfalla (guasto)',
     cat: 'mercato',
-    variants: ['fuori', 'dentro', 'aperto', 'chiuso'],
+    variants: ['fuori', 'dentro', 'aperto', 'chiuso', 'guasto'],
     // origine al centro della pianta (CLOTHES_SHOP in shared), facciata verso −z; lo monta world/city/clothesShop.ts
     build: (k) => k.model('negozio-vestiti'),
   },
   {
     id: 'insegna-vestiti',
-    name: 'Insegna del negozio di vestiti: tabella nera, «ВИДИШЬ ТУФЛИ / ВИДИШЬ ДЕНЬГИ» in oro e il logo',
+    name: 'Insegna del negozio di vestiti: tre lamiere dipinte a mano, «ВИДИШЬ ТУФЛИ / ВИДИШЬ ДЕНЬГИ» e il logo',
     cat: 'mercato',
-    // in Blender (blender/insegna-vestiti/, script negozio_vestiti.py): origine al centro del bordo basso,
-    // appoggiata al muro; davanti (+x) la strada. Larga 8,4, alta 1,25. Le righe d'oro sono CLOTHES_SIGN (shared)
+    // in Blender (script insegna.py): origine al centro del bordo basso, legata al telaio di ferro del guscio; davanti
+    // (+x) la strada. Larga 8,4, alta 1,25. Le due righe sono CLOTHES_SIGN (shared)
     build: (k) => k.model('insegna-vestiti'),
   },
   {
     id: 'logo-vestiti',
-    name: 'Logo del negozio di vestiti, da appendere in vetrina o sopra il bancone',
+    name: 'Logo del negozio di vestiti dipinto sul fondo di una botte, sopra il banco',
     cat: 'mercato',
-    // in Blender (blender/logo-vestiti/): origine al centro, sul muro; davanti +x
+    // in Blender (script insegna.py): origine al centro, sul muro; davanti +x
     build: (k) => k.model('logo-vestiti'),
   },
   {
     id: 'vetrata-vestiti',
-    name: 'Vetrata larga del negozio di vestiti, col telaio nero e ottone (4,4 × 2,2 m)',
+    name: 'Vetrata del negozio di vestiti: ferro arrugginito e grata, un vetro crepato col nastro o uno sostituito col compensato (4,4 × 2,2 m)',
     cat: 'mercato',
-    // origine al centro del davanzale, nel muro; davanti (+x) la strada. Al posto del vetro ci sono i riflessi: il
-    // vetro cotto nella città è nero e nasconderebbe i manichini. La chiude il collisore
+    variants: ['crepa', 'toppa'],
+    // origine al centro del davanzale, nel muro; davanti (+x) la strada. Il vetro non si disegna: cotto nella città è
+    // nero e nasconderebbe i manichini. La chiude il collisore
     build: (k) => k.model('vetrata-vestiti'),
   },
   {
     id: 'stender-vestiti',
-    name: 'Stender con undici capi appesi: cappotti, giacche, vestiti (lunghe), camicie, magliette, tute (corte)',
+    name: 'Stender di tubi dell’acqua coi capi appesi al fil di ferro: cappotti, giacche, vestiti (lunghe), camicie, magliette, tute (corte)',
     cat: 'mercato',
     variants: ['lunghe', 'corte'],
     // lungo z, 1,6 m; sei stoffe a caso
@@ -71,10 +73,10 @@ export const VESTITI = defineAssets([
   },
   {
     id: 'manichino',
-    name: 'Manichino da vetrina: completo, vestito da donna, tuta, giacca di pelle (colori con rnd)',
+    name: 'Manichini spaiati: senza testa e senza un braccio, busto da sarta, faccia a pennarello, testa di un altro (colori con rnd)',
     cat: 'mercato',
     variants: ['completo', 'vestito', 'tuta', 'pelle'],
-    // davanti +x, sul piedistallo tondo
+    // davanti +x, su un pezzo di tavola
     build(k) {
       k.c.giacca = pickCloth(k);
       k.c.pantaloni = pickCloth(k);
@@ -83,7 +85,7 @@ export const VESTITI = defineAssets([
   },
   {
     id: 'scaffale-scarpe',
-    name: 'Scaffale a muro di noce con venti paia di scarpe (uomo, donna)',
+    name: 'Scaffale di assi e mattoni con le scarpe, qualcuna spaiata (uomo, donna)',
     cat: 'mercato',
     variants: ['uomo', 'donna'],
     // origine al centro del fondo, contro il muro; davanti +x. Largo 1,8, alto 1,95; cinque pelli a caso
@@ -95,14 +97,14 @@ export const VESTITI = defineAssets([
   },
   {
     id: 'specchio-negozio',
-    name: 'Specchio alto ad arco, con la cornice dorata',
+    name: 'Specchio di un armadio sfasciato, macchiato e crepato, su due mattoni',
     cat: 'mercato',
     // davanti +x, appoggiato al muro
     build: (k) => k.model('specchio-negozio'),
   },
   {
     id: 'banco-vestiti',
-    name: 'Bancone di noce e marmo con la vetrinetta, il registratore e le maglie piegate',
+    name: 'Banco del negozio di vestiti: due banchi di scuola sui mattoni, tela cerata, pallottoliere e maglie piegate',
     cat: 'mercato',
     // davanti (+x) i clienti, dietro (−x) il commesso; lungo z, 2,4 m
     build(k) {
