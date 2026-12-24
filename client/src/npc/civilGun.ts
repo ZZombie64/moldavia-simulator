@@ -1,17 +1,20 @@
 import * as THREE from 'three';
 import { assetMesh } from '../assets';
-import { inHand, raiseArm } from '../assets/gente';
+import { HAND, inHand } from '../assets/gente';
 
-// L'arma in mano a un civile (abitanti armati, nonno del capanno, guardie dell'ufficio): più grande del vero e con un
+// L'arma in mano a un civile (abitanti armati, nonno del capanno, guardie dell'ufficio): a misura della mano, con un
 // luccichio sulla canna, perché si capisca da lontano e al buio che è armato. Fermo o in giro la tiene davanti al
 // petto; quando mira la porta alla spalla, la canna segue il bersaglio e il luccichio diventa rosso.
 
 export type CivilGunKind = 'pistolaVecchia' | 'fucileCaccia';
 type Tags = Record<string, THREE.Group>;
 
-const LOOK: Record<CivilGunKind, { scale: number; grip: [number, number] }> = {
-  pistolaVecchia: { scale: 2, grip: [-0.07, 0.062] },
-  fucileCaccia: { scale: 1.2, grip: [-0.21, 0.125] },
+const LOOK: Record<
+  CivilGunKind,
+  { scale: number; grip: [number, number]; left: [number, number, number] }
+> = {
+  pistolaVecchia: { scale: 0.95, grip: [-0.07, 0.066], left: [-0.066, 0.05, -0.022] },
+  fucileCaccia: { scale: 1, grip: [-0.24, 0.127], left: [0.06, 0.104, 0] },
 };
 
 let star: THREE.Texture | null = null;
@@ -49,10 +52,12 @@ const want = new THREE.Quaternion();
 const turn = new THREE.Euler();
 const at = new THREE.Vector3();
 const eye = new THREE.Vector3();
+const goal = new THREE.Vector3();
+const reach = new THREE.Vector3();
 
 /** mette l'arma in mano; null se il modello non ha le mani */
 export function civilGun(tags: Tags, kind: CivilGunKind) {
-  const { scale, grip } = LOOK[kind];
+  const { scale, grip, left } = LOOK[kind];
   const long = kind === 'fucileCaccia';
   const model = assetMesh(`bottino-${kind}`);
   model.group.position.set(-grip[0], -grip[1], 0);
@@ -80,6 +85,28 @@ export function civilGun(tags: Tags, kind: CivilGunKind) {
     want.setFromEuler(turn.set(0, Math.PI / 2 + side, up, 'YZX'));
     obj.quaternion.copy(arm.quaternion).multiply(elbow.quaternion).invert().multiply(want);
   };
+  const armS = tags['braccio-s'],
+    elbowS = tags['avambraccio-s'];
+  const hold = new THREE.Vector3(left[0] - grip[0], left[1] - grip[1], left[2]);
+  /** la sinistra va dove l'arma si tiene davvero: gomito e spalla si piegano quanto serve per arrivarci */
+  const support = () => {
+    if (!armS || !elbowS) return;
+    obj.updateMatrix();
+    elbow.updateMatrix();
+    arm.updateMatrix();
+    goal.copy(hold).applyMatrix4(obj.matrix).applyMatrix4(elbow.matrix).applyMatrix4(arm.matrix);
+    goal.sub(armS.position);
+    const a = elbowS.position.length();
+    const b = Math.hypot(...HAND);
+    const d = THREE.MathUtils.clamp(goal.length(), 0.12, a + b - 0.005);
+    elbowS.rotation.set(Math.acos((d * d - a * a - b * b) / (2 * a * b)), 0, 0);
+    reach
+      .set(...HAND)
+      .applyQuaternion(elbowS.quaternion)
+      .add(elbowS.position)
+      .normalize();
+    armS.quaternion.setFromUnitVectors(reach, goal.normalize());
+  };
   let bright = 0;
   // da vicino non copre la faccia, da lontano resta un puntino che si nota
   glint.onBeforeRender = (_r, _s, camera) => {
@@ -104,8 +131,8 @@ export function civilGun(tags: Tags, kind: CivilGunKind) {
       if (long) {
         arm.rotation.set(0.35, 0, 0.1);
         elbow.rotation.x = 1.15;
-        raiseArm(tags, 's', 1.35, -0.3);
         point(0.62, 0.95);
+        support();
       } else {
         arm.rotation.set(0.3, 0, 0.05);
         elbow.rotation.x = 1.2;
@@ -117,22 +144,17 @@ export function civilGun(tags: Tags, kind: CivilGunKind) {
     },
     /** punta: `up` = quanto in su o in giù (rad), `k` 0–1 quanto manca allo sparo */
     aim(up: number, k: number) {
-      const left = tags['braccio-s'],
-        fore = tags['avambraccio-s'];
       if (long) {
         // il calcio alla spalla: destra piegata sull'impugnatura, sinistra tesa sotto le canne
         arm.rotation.set(0.95 + up * 0.5, 0.35, 0, 'YXZ');
         elbow.rotation.set(1.15 + up * 0.5, 0, 0);
-        left?.rotation.set(1.6 + up, -0.55, 0, 'YXZ');
-        fore?.rotation.set(0.15, 0, 0);
       } else {
         // la pistola a due mani, davanti alla faccia
         arm.rotation.set(RAISE + up, 0.5, 0, 'YXZ');
         elbow.rotation.set(0, 0, 0);
-        left?.rotation.set(RAISE - 0.06 + up, -0.62, 0, 'YXZ');
-        fore?.rotation.set(0, 0, 0);
       }
       point(up, 0);
+      support();
       const blink = 0.75 + 0.25 * Math.sin((performance.now() / 1000) * (12 + 22 * k));
       shine((0.55 + 0.45 * k) * blink, k);
     },

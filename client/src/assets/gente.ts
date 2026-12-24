@@ -83,7 +83,7 @@ export function raiseArm(tags: Tags, side: 's' | 'd', a: number, out = 0, tense 
 }
 
 /** la mano chiusa, nel sistema dell'avambraccio: qui si attacca quello che si tiene in mano (canna o manico in giù) */
-const HAND: P3 = [0.003, -0.325, -0.03];
+export const HAND: P3 = [0.003, -0.325, -0.03];
 /** mette in mano un oggetto; `off`: spostamento dalla presa */
 export function inHand(tags: Tags, obj: THREE.Object3D, off: P3 = [0, 0, 0]) {
   const elbow = tags['avambraccio-d'];

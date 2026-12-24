@@ -12,9 +12,9 @@ export function makeItemModel(kind: ItemKind, inPlace = false) {
   }).group;
   // gli oggetti piccoli si gonfiano un po': più leggibili e più "pupazzo"
   // (Phil, 15 dicembre: «un pelo più grandi», da 1,8 a 2,1)
-  // (il fucile da caccia è già lungo un metro: solo un po')
-  if (kind === 'fucileCaccia') g.scale.setScalar(1.2);
-  else if (!ITEMS[kind].hands && kind !== 'pelliccia') g.scale.setScalar(2.1);
+  // (le armi restano a misura vera: Phil, 24 dicembre)
+  const gun = kind === 'fucileCaccia' || kind === 'pistolaVecchia';
+  if (!gun && !ITEMS[kind].hands && kind !== 'pelliccia') g.scale.setScalar(2.1);
   return g;
 }
 

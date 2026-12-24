@@ -28,7 +28,7 @@ nel suo codice la mira era girata di lato di un quarto, corretta.
 
 ## Scelte da confermare [proposta]
 
-- In mano le armi sono più grandi del vero (pistola il doppio, fucile un quinto in più).
+- In mano le armi erano più grandi del vero: tolto lo stesso giorno, vedi `2026-12-24-armi-misura.md`.
 - La scritta «ARMATO» compare già quando un armato comincia a notarvi.
 
 ## Provato
