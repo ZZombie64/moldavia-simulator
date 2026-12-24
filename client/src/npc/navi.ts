@@ -1,4 +1,5 @@
 import type { Act } from './acting';
+import type { Hours, SIT } from './hours';
 import type { Kind } from '../assets/catalog/persone/persone';
 import type { Spot } from '../world/city/places';
 import { Line, rounded, type P2 } from '../world/city/roads';
@@ -50,15 +51,27 @@ export const NAVI_KINDS: Kind[] = [
 ];
 
 /** chi sta in piedi a parlare: il centro del gruppo e chi c'è */
-export const NAVI_CHATS: { at: [number, number]; r: number; who: Kind[]; drink?: boolean }[] = [
+export const NAVI_CHATS: {
+  at: [number, number];
+  r: number;
+  who: Kind[];
+  drink?: boolean;
+  when: keyof typeof SIT;
+}[] = [
   // ai tavolini del chiosco, col bicchiere in mano
-  { at: [mx - 15.6, mz - 4.6], r: 1, who: ['operaio', 'nonno', 'uomo'], drink: true },
-  { at: [mx - 19.4, mz + 3.4], r: 1, who: ['tuta', 'operaio'], drink: true },
+  {
+    at: [mx - 15.6, mz - 4.6],
+    r: 1,
+    who: ['operaio', 'nonno', 'uomo'],
+    drink: true,
+    when: 'brindisi',
+  },
+  { at: [mx - 19.4, mz + 3.4], r: 1, who: ['tuta', 'operaio'], drink: true, when: 'brindisi' },
   // in piazza, davanti al municipio e davanti ai portoni
-  { at: [mx + 9, mz - 11], r: 0.62, who: ['fazzoletto', 'donna', 'nonna'] },
-  { at: [391, -66.6], r: 0.55, who: ['uomo', 'postina'] },
-  { at: [372, -90.6], r: 0.6, who: ['nonna', 'fazzoletto'] },
-  { at: [440, 11.4], r: 0.6, who: ['operaio', 'tuta', 'operaio'] },
+  { at: [mx + 9, mz - 11], r: 0.62, who: ['fazzoletto', 'donna', 'nonna'], when: 'chiacchiere' },
+  { at: [391, -66.6], r: 0.55, who: ['uomo', 'postina'], when: 'chiacchiere' },
+  { at: [372, -90.6], r: 0.6, who: ['nonna', 'fazzoletto'], when: 'chiacchiere' },
+  { at: [440, 11.4], r: 0.6, who: ['operaio', 'tuta', 'operaio'], when: 'smontati' },
 ];
 /** i pescatori sull'orlo della banchina, verso il lago */
 export const NAVI_FISHERS: Spot[] = [
@@ -140,7 +153,7 @@ const MW = 410 - 4.15,
   UP = BRIDGE.z - 7.9,
   DOWN = BRIDGE.z + 7.9;
 /** dal portone a un posto, e ritorno: si esce, si va, ci si ferma, si torna a casa */
-export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
+export const NAVI_ERRANDS: { line: Line; act: Act; secs: number; hours: Hours }[] = (
   [
     // al municipio, a leggere gli avvisi
     {
@@ -154,6 +167,7 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'guarda',
       secs: 14,
+      hours: [[9, 12]],
     },
     // al chiosco della piazza, attraversando sulle strisce
     {
@@ -167,6 +181,10 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'fuma',
       secs: 16,
+      hours: [
+        [12, 13.5],
+        [17, 21],
+      ],
     },
     // dalle case basse in piazza
     {
@@ -180,6 +198,7 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'guarda',
       secs: 14,
+      hours: [[16, 20]],
     },
     {
       p: [
@@ -190,6 +209,10 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'schiena',
       secs: 10,
+      hours: [
+        [9.5, 12],
+        [17, 19],
+      ],
     },
     // dai blocchi a sud e a nord al mercato
     {
@@ -203,6 +226,7 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'guarda',
       secs: 14,
+      hours: [[9, 11.5]],
     },
     {
       p: [
@@ -215,6 +239,7 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'orologio',
       secs: 12,
+      hours: [[16.5, 18.5]],
     },
     {
       p: [
@@ -226,9 +251,10 @@ export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
       ],
       act: 'gratta',
       secs: 8,
+      hours: [[13.5, 17]],
     },
-  ] as { p: P2[]; act: Act; secs: number }[]
-).map(({ p, act, secs }) => ({ line: new Line(rounded(p, 1.2)), act, secs }));
+  ] as { p: P2[]; act: Act; secs: number; hours: Hours }[]
+).map(({ p, ...o }) => ({ line: new Line(rounded(p, 1.2)), ...o }));
 
 // ---- il turno
 const MID = 410;
@@ -272,8 +298,16 @@ export const SHIFT_WAYS: Line[] = [
   toWork(340, 16.8, 1.7),
   toWork(380, 16.8, 1.7),
 ];
-/** quanti nel turno: gli stessi modelli entrano prima della sirena ed escono dopo */
-export const SHIFT_CREW = 30;
+/**
+ * quanti nel turno: gli stessi modelli entrano prima della sirena ed escono dopo. Passano tutti dalla strada della
+ * banca: erano trenta, e lì davanti c'era un corteo (Phil, 24-12-2026)
+ */
+export const SHIFT_CREW = 14;
+/** le ore in cui quella strada è occupata da loro */
+export const SHIFT_BUSY: Hours = [
+  [1, 4],
+  [10, 17],
+];
 
 // ---- il traffico: dal ponte un giro attorno alla piazza e via, sulla destra. Comincia e finisce sul ponte dove
 // finiscono le strade del quartiere (traffic.ts, BEYOND)

@@ -569,6 +569,7 @@ async function main() {
         .map((p) => new THREE.Vector3(...p.pos)),
       game?.heistRides(),
       game && { shift: game.sinceShift, bridgeUp: game.bridgeUp },
+      game?.hour,
     );
     if (net && car.seatOf(net.selfId) === 0)
       for (const w of life.standing()) {
