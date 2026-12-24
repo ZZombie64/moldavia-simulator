@@ -1816,7 +1816,12 @@ export function createNight(d: NightDeps) {
     heightAt: city.heightAt,
     others: () => others,
     car: () => car.position,
-    trunk: () => ({ at: car.trunkPoint(), open: car.trunkOpen, ground: car.ground }),
+    trunk: () => ({
+      at: car.trunkPoint(),
+      open: car.trunkOpen,
+      ground: car.ground,
+      turn: turnTrunk,
+    }),
     hut: bridge.hut,
     gunfx,
     blocked: sightBlocked,
@@ -2325,6 +2330,13 @@ export function createNight(d: NightDeps) {
     sfx.creak([out.x, out.y, out.z]);
   }
 
+  /** apre o chiude il baule; prima la posizione: il server controlla che si sia lì vicino */
+  function turnTrunk() {
+    net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+    net.send({ t: 'carCtl', trunk: !car.trunkOpen });
+    sfx.carDoor(feetPos());
+  }
+
   function pressE() {
     if (hideout) return leaveHide();
     if (snared) return;
@@ -2336,10 +2348,7 @@ export function createNight(d: NightDeps) {
     if (lift.hurl()) return refreshCarry();
     // il baule si apre e si chiude a mano, anche con la roba in braccio
     if (focus?.type === 'trunk' && !(grab.held && car.trunkOpen)) {
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      net.send({ t: 'carCtl', trunk: !car.trunkOpen });
-      sfx.carDoor(feetPos());
-      return;
+      return turnTrunk();
     }
     // con qualcosa di pesante in mano si sale e si scende dalla botola della villetta e si tira il chiavistello
     if (grab.held && focus?.type === 'villa' && !isSneak(focus.what))
