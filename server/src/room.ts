@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { GameSocket as WebSocket } from './socket.js';
+import { env } from './env.js';
 import {
+  CHASE_PHASES,
+  inDoorway,
+  isStreetMan,
+  type ChasePhase,
   soleNoise,
   HEIST_NEEDS,
   HEIST_ROLES,
@@ -403,6 +408,23 @@ export class Room {
         escort: (id) => this.broadcast({ t: 'heistOut', id }),
         trunk: () => this.car.trunk,
         sunk: () => this.setItem(SAMOVAR_ITEM, { at: 'world', pos: [...SUNK_LOOT] }, ''),
+        street: {
+          npcs: () => this.npcs,
+          car: () => this.car,
+          unseat: () => {
+            for (const id of this.car.seats) if (id) this.unseat(id);
+          },
+          swap: (pos, rot) =>
+            Object.assign(this.car, { pos, rot, vel: [0, 0, 0], throttle: 0, trunk: false }),
+          samovar: (pos) => this.setItem(SAMOVAR_ITEM, { at: 'world', pos }, ''),
+          shutter: (open) => {
+            // mai addosso a chi ci sta sotto
+            const under =
+              inDoorway(this.car.pos, 2.1) ||
+              [...this.clients.values()].some((c) => inDoorway(c.state.pos, 0.5));
+            if (open || !under) this.garage.state.open = open;
+          },
+        },
       },
       this.prep,
       day ? {} : this.heistRoles,
@@ -544,6 +566,8 @@ export class Room {
       // l'auto con l'oro deve essere tornata anche lei
       (!inCar || heistCarHome(this.car.pos)) &&
       alive.length > 0 &&
+      // con le volanti addosso non è ancora finita
+      !h.escape.locked &&
       alive.every((c) => inBase(c.state.pos) && !men[c.state.id]?.down);
     if (!home) this.heistHome = 0;
     else if (!this.heistHome) this.heistHome = now;
@@ -1219,7 +1243,15 @@ export class Room {
       return;
     const res = this.heist!.shot(userId, from, to, hits, auto, wantQuiet);
     if (!res) return;
-    const cops = hits.slice(0, 1).filter((h) => h?.who === 'cop');
+    const cops = hits
+      .slice(0, 1)
+      .filter((h) => h?.who === 'cop' && typeof h.id === 'string')
+      .filter(
+        (h) =>
+          h.who === 'cop' && (!isStreetMan(h.id) || this.heist!.escape.shot(h.id, auto ? 26 : 36)),
+      )
+      // una gomma non sanguina: con l'id cambiato i client non la cercano fra i corpi
+      .map((h) => (h.who === 'cop' && h.id.includes('#') ? { ...h, id: `${h.id}!` } : h));
     this.broadcast({
       t: 'shot',
       weapon,
@@ -1833,12 +1865,30 @@ export class Room {
     this.setItem(gun, { at: 'world', pos: [pos[0], pos[1] + 0.05, pos[2]] }, '');
   }
 
+  /** solo in sviluppo (night.debug.escape.jump): la fuga da una fase qualsiasi, con un po' d'oro già in auto */
+  private jumpChase(to: ChasePhase, pos: Vec3) {
+    if (!env.allowMockAuth || !this.heist) return;
+    const { state } = this.heist;
+    this.heist.alarm('sparo');
+    state.inside = true;
+    if (!state.open.includes('caveau')) state.open.push('caveau');
+    state.car ||= 6;
+    this.heist.escape.jump(to, pos);
+  }
+
   /**
    * lo sparo dell'abitante armato: lo dice chi era mirato (preso o no, da quello che vede: muri, mobili, armadio).
    * Qui si controlla che fosse davvero lui il bersaglio e che la mira sia durata abbastanza
    */
   resShot(userId: string, apt: string, hit: boolean) {
     const c = this.clients.get(userId);
+    // nel colpo, per strada: qui apt è il milite che ha sparato (fuga.ts)
+    if (this.phase === 'night' && this.heist) {
+      if (!c || c.state.arrested) return;
+      const to = CHASE_PHASES.find((p) => apt === `salta:${p}`);
+      if (to) return this.jumpChase(to, c.state.pos);
+      return this.heist.escape.answer(userId, apt, hit);
+    }
     const st = RESIDENT_KEY.test(apt) ? this.world.rmode[apt] : undefined;
     if (!c || this.phase !== 'night' || st?.mode !== 'mira' || st.target !== userId) return;
     const gun = residentRoll(this.world.lootSeed, apt)?.armed;
@@ -2205,7 +2255,8 @@ export class Room {
 
   setNpcs(userId: string, npcs: NpcState[]) {
     if (userId !== this.hostId || this.phase !== 'night' || !Array.isArray(npcs)) return;
-    this.npcs = npcs.slice(0, 6);
+    // nella fuga dalla banca le volanti sono di più, e chi è steso resta lì
+    this.npcs = npcs.slice(0, this.heist?.state.loud ? 24 : 6);
   }
 
   // ---- macchina ----
@@ -2216,6 +2267,16 @@ export class Room {
     if (!c) return;
     if (seat === null) return this.unseat(userId);
     if (!Number.isInteger(seat) || seat < 0 || seat >= CAR_SEATS || c.state.arrested) return;
+    if (this.phase === 'night' && this.heist?.state.chase?.car === 0)
+      return send(c.ws, {
+        t: 'error',
+        message: T(() =>
+          L(
+            'Quest’auto è andata: cercate quella di riserva',
+            'This car is done for: find the spare',
+          ),
+        ),
+      });
     if (this.garage.carRaised)
       return send(c.ws, {
         t: 'error',
@@ -2411,6 +2472,17 @@ export class Room {
   garageDo(userId: string, action: GarageAction) {
     const c = this.clients.get(userId);
     if (!c || c.state.arrested || !action) return;
+    // la saracinesca non si apre con la milizia alle calcagna
+    if (this.phase === 'night' && action.do === 'shutter' && this.heist?.escape.locked)
+      return send(c.ws, {
+        t: 'error',
+        message: T(() =>
+          L(
+            'Con le volanti addosso no: prima seminatele',
+            'Not with the police on you: lose them first',
+          ),
+        ),
+      });
     const no = this.garage.act(c.state, action);
     if (no) send(c.ws, { t: 'error', message: no });
   }

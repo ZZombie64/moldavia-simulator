@@ -708,6 +708,89 @@ def guardia_assalto(B):
     B.tube([(x, y, z + 0.04), (x, y - 0.01, z + 0.17)], 0.005, K, 'busto', seg=6)
 
 
+@chi('guardia-banca-scudo', largo=1.14, cappello='antisommossa', guanti=(0.1, 0.1, 0.11), berretto=MILIZIA, capelli='rasati', naso=1.15, mascella=1.7, cipiglio=0.016, sopr=0.012, palpebre=20, occhi=(0.2, 0.28, 0.35))
+def guardia_scudo(B):
+    """il milite pesante con lo scudo antisommossa: corazza imbottita blu, collare, paraspalle, parabraccia, schinieri"""
+    V, VD, K, KL = mul(MILIZIA, 0.8), mul(MILIZIA, 0.5), (0.08, 0.08, 0.09), (0.15, 0.15, 0.17)
+    pantaloni(B, None, fondo=0.27, largo=0.018)
+    scarpe(B, 'stivali', (0.05, 0.05, 0.055))
+    camicia(B, z0=0.71, off=0.014, bottoni=K)
+    gilet(B, V, z0=0.72, off=0.06, bottoni=K)
+    B.sew(-0.62, 0.62, 0.96, 1.15, VD, None, 0.078, 8, 4)          # la piastra del petto, sotto le costole a fasce
+    for i in range(3):
+        B.sew(-0.7, 0.7, 0.8 + i * 0.052, 0.842 + i * 0.052, VD, None, 0.074, 8, 1)
+    B.sew(math.pi - 0.7, math.pi + 0.7, 0.86, 1.15, VD, None, 0.074, 8, 4)
+    B.sew(-0.42, 0.42, 1.085, 1.125, (0.86, 0.86, 0.82), None, 0.084, 6, 1)  # la striscia chiara
+    fascia(B, 0.765, 0.068, K, 0.028, STEEL)
+    ring = lambda z, o: [B.S(TAU * j / 20, z, o) for j in range(20)]
+    B.rings([ring(1.21, 0.03), ring(1.225, 0.055), ring(1.3, 0.062), ring(1.31, 0.04)], K, 'busto')
+    for sx in (-1, 1):
+        B.ell((sx * 0.3, 0.0, 1.185), (0.09, 0.105, 0.062), VD, 'braccio', seg=14, n=8, p=2.6)
+        B.ell((sx * 0.322, 0.0, 1.11), (0.078, 0.092, 0.05), V, 'braccio', seg=14, n=7, p=2.6)
+        B.tube([(sx * 0.33, 0, 0.9), (sx * 0.337, 0, 0.8), (sx * 0.34, 0, 0.725)], [0.082, 0.078, 0.068], VD, 'avambraccio', seg=12)
+        B.tube([(sx * 0.34, 0.004, 0.7), (sx * 0.34, 0.004, 0.655)], [0.05, 0.042], K, 'avambraccio', seg=12)  # il polso del guanto
+        B.ell((sx * 0.326, -0.045, 0.93), (0.05, 0.035, 0.055), KL, 'avambraccio', seg=10, n=6)
+        B.ell((sx * 0.115, 0.07, 0.5), (0.075, 0.05, 0.085), VD, 'gamba+', seg=12, n=7, p=3)
+        B.ell((sx * 0.108, 0.088, 0.345), (0.06, 0.04, 0.058), K, 'stinco', seg=12, n=7)
+        B.ell((sx * 0.11, 0.075, 0.215), (0.056, 0.038, 0.09), VD, 'stinco', seg=12, n=7, p=3)
+    x, y, z = B.S(0.72, 1.14, 0.09)  # la radio sulla spalla
+    B.box((x, y, z), (0.022, 0.018, 0.04), K, 'busto')
+    B.tube([(x, y, z + 0.03), (x, y - 0.01, z + 0.15)], 0.005, K, 'busto', seg=6)
+    B.tube([(-0.262, 0.0, 0.8), (-0.285, -0.05, 0.47)], 0.014, K, 'busto_', seg=8)
+
+
+@chi('guardia-banca-tank', largo=1.3, cappello='corazzato', guanti=(0.12, 0.12, 0.12), berretto=(0.27, 0.29, 0.25), capelli='rasati', naso=1.3, mascella=2.0, cipiglio=0.018, sopr=0.014, palpebre=22, rughe=True, occhi=(0.15, 0.12, 0.1))
+def guardia_tank(B):
+    """il tank: corazza a piastre imbullonate, spallacci a tre lame, falde, collare alto, il serbatoio dei colpi dietro.
+    Largo da passare da una porta; i perni sono quelli di tutti, la piastra del viso è `visiera-tank`"""
+    V, VL, VD, K = (0.25, 0.27, 0.23), (0.35, 0.37, 0.31), (0.15, 0.16, 0.145), (0.08, 0.08, 0.09)
+    BU = (0.55, 0.56, 0.58)
+    pantaloni(B, None, fondo=0.27, largo=0.03)
+    scarpe(B, 'stivali', (0.05, 0.05, 0.055))
+    camicia(B, z0=0.71, off=0.014, bottoni=K)
+    gilet(B, VD, z0=0.72, off=0.07, bottoni=K)
+    bullone = lambda p, reg: B.ell(p, (0.01, 0.01, 0.01), BU, reg, seg=6, n=4)
+    # il petto: piastra grande, due lame sulla pancia che si coprono, la piastra dietro
+    B.sew(-0.78, 0.78, 0.955, 1.185, V, None, 0.118, 10, 5)
+    B.sew(-0.3, 0.3, 0.985, 1.15, VL, None, 0.132, 5, 3)
+    B.sew(-0.86, 0.86, 0.855, 0.965, VL, None, 0.105, 10, 2)
+    B.sew(-0.86, 0.86, 0.755, 0.865, V, None, 0.095, 10, 2)
+    B.sew(math.pi - 0.95, math.pi + 0.95, 0.8, 1.185, V, None, 0.1, 10, 6)
+    for sx in (-1, 1):
+        for a, z, o in ((0.68, 1.155, 0.12), (0.7, 0.985, 0.12), (0.78, 0.91, 0.107), (0.78, 0.81, 0.097)):
+            bullone(B.S(sx * a, z, o), 'busto')
+    B.sew(0.42, 0.72, 1.06, 1.1, (0.7, 0.13, 0.1), None, 0.124, 3, 1)                       # la tacca rossa del grado
+    # il collare alto attorno alla nuca, più basso davanti
+    n = 24
+    g = lambda j: 0.5 + 0.5 * math.cos(TAU * j / n)
+    col_ = lambda o, z0, z1: [(lambda p: (p[0], p[1], z0 + z1 * (1 - 0.75 * g(j))))(B.S(TAU * j / n, 1.2, o)) for j in range(n)]
+    B.rings([col_(0.02, 1.19, 0), col_(0.055, 1.19, 0), col_(0.06, 1.23, 0.1), col_(0.035, 1.235, 0.1), col_(0.02, 1.2, 0.0)], VD, 'busto')
+    fascia(B, 0.745, 0.1, K, 0.024)
+    for sx in (-1, 1):
+        # spallacci a tre lame, che scendono sul braccio
+        for (x, z), r, c in (((0.335, 1.05), (0.082, 0.11, 0.058), V), ((0.325, 1.115), (0.095, 0.125, 0.06), VL), ((0.302, 1.185), (0.112, 0.138, 0.062), V)):
+            B.ell((sx * x, 0.0, z), r, c, 'braccio', seg=14, n=8, p=2.8)
+        for y in (-0.085, 0.085):
+            bullone((sx * 0.372, y, 1.212), 'braccio')
+        # parabraccia e gomito
+        B.tube([(sx * 0.33, 0, 0.905), (sx * 0.336, 0, 0.82), (sx * 0.34, 0, 0.72)], [0.09, 0.087, 0.074], V, 'avambraccio', seg=12)
+        B.tube([(sx * 0.335, 0, 0.845), (sx * 0.337, 0, 0.815)], 0.092, VD, 'avambraccio', seg=12)
+        B.tube([(sx * 0.34, 0.004, 0.7), (sx * 0.34, 0.004, 0.655)], [0.05, 0.042], K, 'avambraccio', seg=12)
+        B.ell((sx * 0.328, -0.05, 0.93), (0.058, 0.045, 0.06), VL, 'avambraccio', seg=10, n=6)
+        # la falda e la piastra della coscia, il ginocchio, lo schiniere
+        B.ell((sx * 0.14, 0.055, 0.55), (0.1, 0.085, 0.09), V, 'gamba+', seg=14, n=7, p=3.4)
+        B.ell((sx * 0.128, 0.055, 0.45), (0.086, 0.075, 0.06), VL, 'gamba+', seg=14, n=7, p=3.4)
+        B.ell((sx * 0.112, 0.085, 0.345), (0.066, 0.05, 0.055), VD, 'stinco', seg=12, n=7)
+        B.ell((sx * 0.114, 0.045, 0.2), (0.078, 0.078, 0.105), V, 'stinco', seg=14, n=7, p=3.2)
+        bullone((sx * 0.112, 0.137, 0.35), 'stinco')
+    # il serbatoio dei colpi sulla schiena, con le cinghie
+    y = B.S(math.pi, 1.0, 0.1)[1]
+    B.box((0, y - 0.055, 1.0), (0.15, 0.065, 0.15), VD, 'busto_')
+    for z in (0.92, 1.08):
+        B.box((0, y - 0.057, z), (0.154, 0.068, 0.012), K, 'busto_')
+    B.tube([(-0.09, y - 0.055, 1.15), (-0.09, y - 0.055, 1.18)], 0.03, BU, 'busto_', seg=10)
+
+
 @chi('tornitore', pancia=0.35, largo=1.08, cappello='lana', capelli='corti', occhiali='tondi', baffi=((0.42, 0.4, 0.38), 'folti'), sopracciglia=(0.4, 0.38, 0.36), rughe=True, naso=1.2, sorriso=0.006)
 def tornitore(B):
     """il tornitore della fabbrica di Navi: giacca imbottita, grembiule di cuoio unto, un tubo appena tornito in mano"""

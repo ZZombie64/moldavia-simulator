@@ -19,6 +19,8 @@ export interface PersonLook {
   rnd?: () => number;
   /** colori degli slot della persona (invitati, impiegati e guardie dell'ufficio NAVI): se no i suoi */
   colors?: Record<string, RGB>;
+  /** più grosso del solito (il tank della banca) */
+  scale?: number;
 }
 
 // Ragdoll di plastilina: busto, testa, mani e piedi sono corpi rigidi di Rapier uniti da giunti
@@ -214,8 +216,9 @@ export function createRagdoll(
             })
   ).tags;
   const kid = 'person' in suit && suit.person === 'bimbo';
-  const size = kid ? KID_SCALE : 1;
-  const specs = isBaby ? BABY : isDog ? DOG : kid ? KID : PERSON;
+  const big = ('person' in suit && suit.scale) || 1;
+  const size = kid ? KID_SCALE : big;
+  const specs = isBaby ? BABY : isDog ? DOG : kid ? KID : big > 1 ? personSpecs(big) : PERSON;
   const pivots = isBaby ? BABY_PIVOTS : isDog ? DOG_PIVOTS : LIMP_PIVOTS;
   const rot = lie ?? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
@@ -223,6 +226,7 @@ export function createRagdoll(
     const mesh = doll[s.tag]!;
     mesh.removeFromParent();
     mesh.position.set(0, 0, 0);
+    if (big > 1) mesh.scale.setScalar(big);
     const at = new THREE.Vector3(...pivots[s.tag]!)
       .multiplyScalar(size)
       .applyQuaternion(rot)

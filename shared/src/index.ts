@@ -15,7 +15,7 @@ import type {
   HeistSetup,
   HeistState,
 } from './heist';
-import type { BankGate } from './heistPlan';
+import type { BankGate, GuardKind } from './heistPlan';
 import type { JobRide } from './heistJobs';
 import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
@@ -26,6 +26,7 @@ export * from './bridge';
 export * from './shifts';
 export * from './heist';
 export * from './heistPlan';
+export * from './heistEscape';
 export * from './heistJobs';
 export * from './lang';
 export * from './rng';
@@ -931,8 +932,17 @@ export type ServerMessage =
   | { t: 'heistDoor'; d: string; how: string; by: string }
   /** una guardia della banca ha sparato a target */
   | { t: 'heistShot'; k: string; target: string; hit: boolean }
+  /** un colpo di chi gioca si è fermato sullo scudo o sulla corazza; broke: scudo spaccato, o visiera saltata */
+  | {
+      t: 'heistBlock';
+      k: string;
+      what: 'scudo' | 'corazza';
+      left: number;
+      broke: boolean;
+      by: string;
+    }
   /** è arrivata un'altra squadra, da quella porta */
-  | { t: 'heistWave'; n: number; gate: BankGate; first: boolean }
+  | { t: 'heistWave'; n: number; gate: BankGate; first: boolean; kinds?: GuardKind[] }
   /** una guardia ha tirato un lacrimogeno (coordinate della banca) */
   | { t: 'heistGas'; k: string; x: number; z: number }
   /** qualcuno ha fischiato, nella banca */

@@ -2,7 +2,7 @@ import type { RGB } from '../../../render/clay';
 import { defineAssets, type AssetDef } from '../../kit';
 
 // Il colpo alla banca di Navi (docs/colpo-banca.md): quello che c'è dentro la banca, l'oro, le armi 9mm, gli attrezzi, la
-// lavagna del garage e le tre guardie. Tutto in Blender (blender/banca/banca.py, blender/gente/gente.py).
+// lavagna del garage, le guardie e l'assalto. Tutto in Blender (blender/banca/*.py, blender/gente/gente.py).
 // Davanti +x; armi e guardie −z.
 
 const model = (id: string, name: string, cat: AssetDef['cat'], variants?: string[]): AssetDef => ({
@@ -195,4 +195,33 @@ export const BANCA = defineAssets([
     [0.18, 0.12, 0.08],
     [0.17, 0.19, 0.18],
   ),
+  // l'assalto (blender/banca/assalto.py): le due guardie pesanti e le loro cose
+  guard(
+    'scudo',
+    'Milizia: il milite pesante, visiera abbassata e protezioni',
+    [0.18, 0.12, 0.08],
+    [0.17, 0.18, 0.27],
+  ),
+  // a viso scoperto: la piastra del viso è `visiera-tank`, appesa al tag "testa"
+  guard(
+    'tank',
+    'Milizia: il tank, corazza a piastre ed elmo integrale',
+    [0.12, 0.09, 0.07],
+    [0.13, 0.14, 0.13],
+  ),
+  // origine = il perno della testa: si aggiunge a tags.testa senza spostarla
+  gun('visiera-tank', 'La piastra del viso del tank, che salta via'),
+  // alto 1.15, largo 0.62; origine e punto "impugnatura" sulla maniglia, la faccia di fuori verso −z
+  gun('scudo-antisommossa', 'Scudo antisommossa: intero, crepato, spaccato, e il coccio che vola', [
+    'intero',
+    'crepato',
+    'rotto',
+    'scheggia',
+  ]),
+  // tag "canne" (gira attorno a z), punti "bocca", "finestra" (i bossoli) e "mano" (la maniglia di sopra)
+  gun('mitragliatrice-tank', 'Mitragliatrice a sei canne del tank'),
+  // di traverso: larghi lungo z, si arriva da ±x
+  model('blocco-pesante', 'Camion della milizia messo di traverso, 7 m', 'veicoli'),
+  model('blocco-leggero', 'Transenne e cavalletto da sfondare, 5.6 m', 'veicoli', ['', 'rotto']),
+  model('striscia-chiodata', 'Striscia chiodata, 5 m', 'veicoli'),
 ]);

@@ -686,6 +686,13 @@ Il colpo in banca (`blender/banca/banca.py`, catalogo `catalog/navi/banca.ts`): 
 9mm, trapano, lavagna del colpo, `sacco-cadavere`, `scatola-sacchi`, `cassone-banca`, `leva-raggi`, `emettitore-raggi`, `tessera-banca`, `cercapersone`, `armadio-elettrico`, `banco-conta`, `cassetta-banca` (chiusa e `aperta`), `trapano-vecchio` e `bottino-pianteBanca`. Van e auto della fuga in `blender/banca/mezzi.py`;
 guardie della banca e tornitore in `blender/gente/gente.py`. 🆕
 
+L'assalto (`blender/banca/assalto.py`, catalogo `catalog/navi/banca.ts`): `scudo-antisommossa` (`intero`, `crepato`,
+`rotto`, `scheggia`; l'origine è l'impugnatura), `mitragliatrice-tank` (tag `canne`, punti `bocca`, `finestra`, `mano`),
+`blocco-pesante` (camion di traverso, 7 m lungo z, tag `lampA` e `lampB`), `blocco-leggero` (5,6 m; `rotto` non ha
+collisioni) e `striscia-chiodata` (5 m, senza collisioni). Le guardie `guardia-banca-scudo` e `guardia-banca-tank` sono in
+`gente.py`. Il tank ha la faccia scoperta: una persona è una pelle sola e non può avere pezzi da nascondere, quindi la
+piastra del viso è un asset suo, `visiera-tank`, da aggiungere a `tags.testa` (l'origine è già il perno). 🆕
+
 L'esterno della banca è `banca-navi`, in Blender dal 24 dicembre (`blender/banca-navi/banca_navi.py`): bugnato, portico con
 frontone e leoni, finestre ad arco con le inferriate; dietro la porta di servizio, la serranda del furgone e la scala
 antincendio. Le due porte stanno dove dice `BANK_OUT` (`shared/src/heistPlan.ts`): se si spostano, in tutti e due. 🆕

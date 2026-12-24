@@ -55,13 +55,14 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
 - **Il samovar si trascina** [deciso] come la roba pesante, dalla teca al baule, e passa le porte con chi lo tiene.
 - **Assalto a ondate** [deciso] (`server/src/assalto.ts`): squadre dalle due porte, con ruoli (chi spara, chi avanza, chi
   aggira), ripari, lacrimogeni e chi va a fermare il trapano. Quanti sono dipende da ondata e giocatori (`waveSize`).
-- **Più siete, più è dura** [deciso: Phil, 24 dicembre; i numeri: proposta]: per ogni persona oltre la prima, guardie e
-  milizia hanno il 25% di vita in più e fanno l'8% di danno in più, e le squadre sono più grosse e più fitte. In tre o più
+- **Uguale per tutti, da uno a cinque** [deciso: Phil, 24 dicembre]: un gruppo medio arriva all'oro nel 75% dei casi,
+  in quanti si è. Per ogni persona oltre la prima guardie e milizia hanno il 25% di vita in più e le squadre sono più
+  grosse e più fitte; il danno dei loro colpi (0,8 · 1,11 · 1,07 · 1,01 · 0,95) è tarato con partite simulate. In tre o più
   i giubbotti pesanti arrivano dalla seconda ondata. Conta chi è ancora in gioco; da soli resta com'era. Le munizioni di
   scorta in auto crescono con voi (2 più 2 a testa).
 - **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 35 s [proposta].
 - **L'auto della fuga** ha il portellone che si apre: trapano, munizioni e medicazioni si prendono da lì, l'oro si carica lì.
-- **Munizioni** [deciso: Phil, 24 dicembre]: 90 colpi per la pistola e 210 per la mitraglietta (prima 75 e 180).
+- **Munizioni** [deciso: Phil, 24 dicembre]: 120 colpi per la pistola e 250 per la mitraglietta (prima 90 e 210).
 - **Il vetro degli sportelli** [deciso: Phil, 24 dicembre]: è trasparente, i colpi passano nei due sensi e la lastra presa
   va in pezzi, sette lastre in tutto. Resta rotta per tutti. Una lastra che si rompe si sente a 9 m, anche col
   silenziatore; dal buco non si passa: il bancone resta chiuso [proposta].
@@ -77,7 +78,7 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   per ora nella versione «da stadio»: melodia subito, pianoforte e cori, un giro di 102 secondi (`suoni/colpo_stadio.py`).
 - **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.
 
-Non fatti, rispetto al progetto: posti di blocco, auto di riserva se quella rubata si distrugge, clienti e direttore di
+Non fatti, rispetto al progetto: clienti e direttore di
 giorno, suggerimenti per radio, obiettivi sulla pianta (M), telo sulla lavagna, danni
 dell'auto rubata che restano nel colpo, passamontagna.
 
@@ -234,6 +235,33 @@ Esempio:
 - **Se non si salta,** nessuno resta bloccato: uno scende e lo riabbassa dai comandi della garitta, mentre gli altri lo
   coprono. Chi cade nel lago torna a riva dal lato di Navi, e lì trova un'altra auto, peggiore.
 - **Dall'altra parte** si seminano le ultime volanti e si entra in garage. Con la milizia addosso la saracinesca non si apre.
+
+### Il rumoroso rifatto [ordine di Phil, 24 dicembre; il disegno e i numeri: proposta]
+
+**L'assalto** dura di più e ha un ritmo: `calma` (25–30 s, si respira) → `arrivo` (12 s: sirene, ordini, luci dalle porte) →
+`assalto` (90 s la prima, fino a 150; entrano a squadre finché dura, con un tetto di quanti stanno dentro) → `ritirata`
+(20 s: chi resta indietreggia sparando e se ne va). Con pochi giocatori le squadre sono piccole.
+
+**Come combattono:** si coprono a vicenda (uno spara, uno avanza), ricaricano, chiamano, si ritirano se feriti, fanno
+irruzione da due porte insieme. Ognuno si riconosce da come si muove.
+
+| Chi   | Da quando                   | Come si affronta                                                                                                                                                                                            |
+| ----- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scudo | 2ª ondata                   | davanti i colpi si fermano sullo scudo, che si crepa e dopo circa 14 colpi di pistola si spacca: resta stordito 2,5 s. Di lato, da dietro o mentre spara è scoperto. I compagni gli stanno in coda          |
+| Tank  | 3ª ondata (2ª in due o più) | uno per volta (due in quattro o più, dalla terza). Lento, non si ripara mai, fa girare le canne prima di sparare. Sul corpo un terzo del danno; sei colpi in testa e salta la visiera, poi in testa fa male |
+
+**La fuga in loud** (prima: 60 metri di strada e tre volanti che non sparano). Fasi in `shared/src/heistEscape.ts`:
+
+1. **Piazza:** militi dietro le volanti davanti alla banca. Si carica l'auto sotto il fuoco, o si esce dal retro, più coperti.
+2. **Caccia:** la strada del ponte è chiusa da un blocco pesante. Si gira per Navi (molo, case, collina) con le volanti che
+   sparano e speronano, fra blocchi leggeri da sfondare, finché Prigozhin fa spostare il blocco: si accorcia passando dai
+   punti segnati. Chi non guida spara dai finestrini.
+3. **Ponte:** il blocco si apre e il ponte sale: si salta, o si riabbassa dalla garitta come prima.
+4. **Quartiere:** le ultime volanti da seminare. Con la milizia addosso la saracinesca non si apre.
+
+L'auto ha una sua vita: fuma, rallenta, e a zero si ferma. Mai bloccati: c'è sempre un'auto di riserva, peggiore. Le botte
+tolgono al massimo l'8% l'una, e i rimbalzi della stessa botta contano una volta. Le strisce chiodate hanno due torce rosse
+agli estremi. Quando l'auto è di qua con chi la guida si passa al quartiere: chi resta a Navi non tiene chiuso il garage.
 
 ### Vita e armi
 

@@ -368,6 +368,75 @@ export const sfx = {
     const b = blastBus(pos, 220, indoor, 1.7);
     if (b) play('sparo', b.bus, { at: b.t, gain: 0.6 });
   },
+  /** le armi del colpo: la 9mm è secca e piena, la mitraglietta più acuta e corta, la mitragliatrice del tank grave */
+  nine(kind: 'pistola' | 'mitra' | 'tank', pos?: P3, indoor = false) {
+    const [drive, rate, gain] = {
+      pistola: [1.8, 1.06, 0.62],
+      mitra: [1.5, 1.32, 0.46],
+      tank: [2.5, 0.74, 0.6],
+    }[kind] as [number, number, number];
+    const b = blastBus(pos, kind === 'tank' ? 260 : 220, indoor, drive);
+    if (!b) return;
+    play('sparo', b.bus, { at: b.t, gain, rate: rate * (0.97 + Math.random() * 0.06) });
+    // la botta nel petto, e il ferro che scorre
+    tone(b.bus, b.t, kind === 'mitra' ? 0.05 : 0.1, kind === 'tank' ? 120 : 170, 48, 0.35);
+    if (!pos) noise(b.mech, b.t + 0.035, 0.025, kind === 'mitra' ? 3600 : 2700, 3, 0.22);
+  },
+  /** gli ultimi colpi nel caricatore: lo scatto suona sempre più vuoto (k 0–1) */
+  hollow(k: number) {
+    const d = out(null);
+    if (!d) return;
+    const t = ctx!.currentTime + 0.03;
+    tone(d, t, 0.06, 1100 + 900 * k, 900 + 700 * k, 0.03 + 0.05 * k, 'triangle');
+    noise(d, t, 0.02, 4200, 5, 0.1 + 0.2 * k);
+  },
+  /** un colpo fermato: il policarbonato dello scudo fa «toc», la corazza canta */
+  block(pos: P3, on: 'scudo' | 'corazza') {
+    const d = out(pos, 45);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    const f = 0.94 + Math.random() * 0.12;
+    if (on === 'scudo') {
+      noise(d, t, 0.04, 1500 * f, 1.4, 0.9);
+      tone(d, t, 0.1, 430 * f, 210, 0.3, 'triangle');
+      tone(d, t, 0.05, 1250 * f, 900, 0.08);
+    } else {
+      noise(d, t, 0.02, 5200, 1, 0.6);
+      tone(d, t, 0.3, 1870 * f, 1810 * f, 0.1, 'triangle');
+      tone(d, t, 0.2, 2960 * f, 2890 * f, 0.06);
+    }
+  },
+  /** lo scudo che si spacca, o la visiera che salta */
+  burst(pos: P3, on: 'scudo' | 'corazza') {
+    at('vetro', pos, 55, { gain: 1, rate: on === 'scudo' ? 0.72 : 1.25 });
+    at('lamiera', pos, 50, { gain: on === 'scudo' ? 0.5 : 0.8, rate: 1.2 });
+  },
+  /** il passo del tank */
+  stomp(pos: P3) {
+    const d = out(pos, 32);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.2, 86, 34, 0.75);
+    noise(d, t, 0.06, 260, 1, 0.5);
+    noise(d, t + 0.05, 0.05, 2300, 3, 0.1);
+  },
+  /** le canne che prendono giri */
+  spin(pos: P3, secs: number) {
+    const d = out(pos, 40);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, secs, 70, 420, 0.16, 'sawtooth');
+    tone(d, t, secs, 140, 1250, 0.05, 'square');
+  },
+  /** legno e vetro presi da un colpo (muro e metallo: impact) */
+  chip(pos: P3, on: 'legno' | 'vetro') {
+    if (on === 'vetro') return at('coccio', pos, 40, { ...later(0.02), gain: 1.3 });
+    const d = out(pos, 45);
+    if (!d) return;
+    const t = ctx!.currentTime + 0.02;
+    noise(d, t, 0.06, 720, 1.6, 0.9);
+    tone(d, t, 0.07, 310, 140, 0.22, 'triangle');
+  },
   shotgun(pos?: P3, indoor = false) {
     const b = blastBus(pos, 340, indoor, 2.2);
     if (b) play('doppietta', b.bus, { at: b.t, gain: 0.55 });
@@ -435,12 +504,17 @@ export const sfx = {
     noise(d, t + 0.05, 0.05, into ? 850 : 1500, 1.6, into ? 0.9 : 0.35);
     if (into) tone(d, t + 0.05, 0.05, 230, 120, 0.14, 'triangle');
   },
-  /** il mio colpo è andato a segno (dead: l'ha steso; head: in testa) */
-  mark(dead: boolean, head = false) {
+  /** il mio colpo è andato a segno: ogni posto ha la sua nota (dead: l'ha steso) */
+  mark(on: 'corpo' | 'testa' | 'corazza' | 'scudo', dead: boolean) {
     const d = out(null);
     if (!d) return;
     const t = ctx!.currentTime;
-    if (head) {
+    if (!dead && (on === 'corazza' || on === 'scudo')) {
+      // non è entrato: sordo e basso
+      tone(d, t, 0.06, on === 'scudo' ? 520 : 760, on === 'scudo' ? 400 : 700, 0.08, 'triangle');
+      return;
+    }
+    if (on === 'testa') {
       tone(d, t, 0.16, 2350, 2200, 0.09);
       tone(d, t, 0.1, 3520, 3400, 0.05);
     }

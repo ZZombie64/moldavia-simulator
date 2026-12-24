@@ -125,6 +125,9 @@ export function createGuns(n: {
     if (changing.step === 0 && p > 0.1) {
       changing.step = 1;
       sfx.mag(false);
+      // quello vecchio cade per terra e ci resta
+      const old = view.dropClip();
+      if (old) gunfx.toss(old, new THREE.Vector3(0, -0.6, 0), (p) => sfx.casing(p, false));
     }
     if (changing.step === 1 && p > MAG_IN) {
       changing.step = 2;
@@ -301,7 +304,10 @@ export function createGuns(n: {
       return;
     }
     if (ammo[w] <= 0) {
-      if (nine(w)) readyAt = now + 400;
+      if (nine(w)) {
+        readyAt = now + 400;
+        view.click();
+      }
       sfx.dry();
       toast(
         w === 'fucile'
@@ -314,8 +320,15 @@ export function createGuns(n: {
     }
     if (w === 'pistola9' || w === 'mitra9') {
       // caricatore vuoto: si cambia da solo
-      if (magazine[w] <= 0) return reload9();
+      if (magazine[w] <= 0) {
+        sfx.dry();
+        view.click();
+        return reload9();
+      }
       magazine[w]--;
+      // gli ultimi colpi si sentono: lo scatto suona sempre più vuoto
+      const last = Math.ceil(WEAPONS[w].clip * 0.25);
+      if (magazine[w] < last) sfx.hollow(1 - magazine[w] / last);
     }
     ammo[w]--;
     reloading = false;
@@ -396,6 +409,8 @@ export function createGuns(n: {
     if (quiet) sfx.silenced(at);
     else if (bb) sfx.bb(at);
     else if (shotgun) sfx.shotgun(at, indoor);
+    else if (weapon === 'pistola9' || weapon === 'mitra9')
+      sfx.nine(weapon === 'mitra9' ? 'mitra' : 'pistola', at, indoor);
     else sfx.gunshot(at, indoor);
     if (mine) {
       // i piombini: il 30% di prima (Davide, 16 dicembre)
@@ -473,7 +488,7 @@ export function createGuns(n: {
         // anche quelli a terra: lo fa il messaggio body del server (gone), uguale per chi arriva dopo
       } else if (h.who === 'banca') {
         // va a terra quando lo dice il server: qui si tiene da parte la spinta
-        n.bank().push(h, push, mine);
+        n.bank().push(h, push, mine, { dir, at: mid });
       } else if (h.who === 'office') {
         office.drop(h.k, push);
       } else {

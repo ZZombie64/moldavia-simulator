@@ -183,8 +183,8 @@ export function createPrompts(n: {
             `${car.auto ? 'W/S and go: it shifts by itself' : 'SHIFT up · Z down a gear'} · SPACE handbrake · E get out<br>T radio · F window · L headlights · V view · B cigarette${car.fuga ? ' · K raise · J lower' : ''}`,
           )
         : L(
-            `E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`,
-            `E get out · F window${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B cigarette`,
+            `${bank.state?.loud ? 'Q pistola · clic spara dal finestrino · ' : ''}E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`,
+            `${bank.state?.loud ? 'Q gun · click to shoot out the window · ' : ''}E get out · F window${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B cigarette`,
           );
     if (bank.job) return bank.job.text;
     const bp = isDay

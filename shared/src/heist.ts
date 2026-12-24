@@ -19,6 +19,7 @@ import {
   type GuardKind,
   type P3,
 } from './heistPlan';
+import { BRIDGE_HEAD, CHASE_POINTS, SPARE_SPOTS, type HeistChase } from './heistEscape';
 
 // Il colpo alla banca di Navi (docs/colpo-banca.md). Qui c'è tutto quello che server e client devono vedere uguale:
 // le piante dell'interno (sotto la mappa), le porte, i posti delle cose, la vista attraverso i muri, le strade fra le
@@ -157,18 +158,25 @@ export const SAMOVAR_VALUE = 2000;
 /** da quando scatta l'allarme a quando arriva la prima squadra; senza la sirena, più tardi */
 export const WAVE_FIRST_MS = 25000;
 export const WAVE_FIRST_QUIET_MS = 75000;
-/** la squadra dopo arriva al più tardi dopo tanto; se quella di prima è finita, dopo un respiro */
-export const WAVE_MAX_MS = 60000;
-export const WAVE_REST_MS = 13000;
-/** quanti ne arrivano con l'ondata n (da 0), e quanti possono stare dentro insieme: conta quanti siete */
+/** un'ondata [proposta]: l'arrivo (sirene, luci alle porte), l'assalto sempre più lungo, la ritirata, e la calma */
+export const WAVE_ARRIVE_MS = 12000;
+export const waveHoldMs = (n: number) => Math.min(150000, 90000 + 20000 * n);
+export const WAVE_RETREAT_MS = 20000;
+export const WAVE_CALM_MS = 28000;
+/** quanti ne arrivano in tutto con l'ondata n (da 0), e quanti possono stare dentro insieme: conta quanti siete */
 export const waveSize = (n: number, crew: number) =>
-  Math.min(1 + 2 * crew + Math.floor(n * (0.5 + 0.3 * crew)), 5 + 3 * crew);
-/** più si è, più reggono e più fanno male: ogni persona oltre la prima aggiunge tanto (chiesto da Phil il 24/12/2026) */
+  Math.min(2 + 3 * crew + Math.floor(n * (0.5 + 0.5 * crew)), 4 + 6 * crew);
+export const foesMax = (crew: number) => 3 + 2 * crew;
+/** più si è, più reggono: ogni persona oltre la prima aggiunge tanto (chiesto da Phil il 24/12/2026) */
 export const foeHp = (crew: number) => 1 + 0.25 * (crew - 1);
-export const foeDmg = (crew: number) => 1 + 0.08 * (crew - 1);
-/** ogni quanto entra il gruppo dopo della stessa squadra */
-export const squadMs = (crew: number) => Math.max(2500, 5000 - 500 * crew);
-export const foesMax = (crew: number) => 4 + 2 * crew;
+/**
+ * quanto fa male ogni colpo, da uno a cinque: tarato perché un gruppo medio arrivi all'oro tre volte su quattro, qualunque
+ * sia il numero (deciso da Phil il 24/12/2026: niente curva)
+ */
+const FOE_DMG = [0.8, 1.11, 1.07, 1.01, 0.95];
+export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
+/** quanto passa almeno fra un gruppo e l'altro, anche se avete già steso quello di prima */
+export const squadMs = (crew: number) => Math.max(5000, 11000 - 1500 * crew);
 /** il lacrimogeno: quanto è largo (m), quanto dura, quanto fa male al secondo */
 export const GAS = { r: 2.4, ms: 8000, dmg: 6 };
 /** il guardiano alza il ponte: quanto ci mette ad arrivare in cima */
@@ -241,7 +249,9 @@ export interface HeistState {
   /** il trapano al lavoro: su quale porta, secondi che mancano, inceppato */
   drill?: { door: DrillDoor; left: number; total: number; jam: boolean };
   /** l'assalto: che ondata è, quanti ne restano da stendere, quando arriva la prossima (ora del server) */
-  wave: { n: number; left: number; next: number };
+  wave: { n: number; left: number; next: number; phase: WavePhase; until: number };
+  /** la fuga con l'allarme (shared/src/heistEscape.ts): c'è da quando qualcuno è fuori */
+  chase?: HeistChase;
   /** manciate rimaste in ogni pila */
   piles: number[];
   glass: boolean;
@@ -350,6 +360,9 @@ export const seenThrough = (h: Pick<HeistState, 'open' | 'shut'>) =>
 /** porte che si possono riaccostare dietro di sé */
 export const SHUT_DOORS: DoorId[] = ['banco', 'blindata'];
 
+/** a che punto è un'ondata: si preparano fuori, entrano, premono forte, si ritirano */
+export type WavePhase = 'calma' | 'arrivo' | 'assalto' | 'ritirata';
+
 /** una guardia nello snapshot: nome, che tipo è, dove sta (coordinate della banca), cosa fa */
 export type GuardMode =
   | 'giro'
@@ -365,7 +378,19 @@ export type GuardMode =
   /** mette le mani sul trapano */
   | 'sabota'
   /** qualcuno la tiene ferma da dietro */
-  | 'preso';
+  | 'preso'
+  /** cambia il caricatore, tira il lacrimogeno, dà un ordine ai compagni */
+  | 'ricarica'
+  | 'lancia'
+  | 'ordina'
+  /** avanza piano: dietro lo scudo, o il tank che marcia */
+  | 'avanza'
+  /** barcolla: scudo appena spaccato, o tank a cui è saltata la visiera */
+  | 'stordito'
+  /** il tank fa girare le canne prima di sparare: è l'avviso */
+  | 'scalda'
+  /** se ne va: la ritirata */
+  | 'scappa';
 export interface GuardNet {
   k: string;
   kind: GuardKind;
@@ -375,6 +400,10 @@ export interface GuardNet {
   mode: GuardMode;
   /** 0–1: quanto ha capito di chi vede; se chiama, a che punto è la chiamata */
   n?: number;
+  /** quanto regge ancora lo scudo (0–1); senza scudo, o spaccato, non c'è */
+  shield?: number;
+  /** il tank: la visiera è saltata, in testa adesso fa male */
+  bare?: boolean;
 }
 
 /** quello che un giocatore chiede; il server controlla che sia lì e che si possa */
@@ -521,6 +550,129 @@ export interface HeistMission {
   title: Txt;
   goals: HeistGoal[];
 }
+/** gli obiettivi della fuga in loud, fase per fase; null: per ora valgono quelli del colpo */
+function chaseMission(
+  h: HeistState,
+  me: { base: P3; across: boolean; car: P3; carHome: boolean },
+): HeistMission | null {
+  const c = h.chase;
+  if (!h.loud || !c) return null;
+  const goals: HeistGoal[] = [];
+  const on = (p: { x: number; z: number }): P3 => [p.x, Number.NaN, p.z];
+  const goal = (id: string, text: () => string, at?: P3[], more: Partial<HeistGoal> = {}) =>
+    goals.push({ id, text: T(text), done: false, at, ...more });
+  const loose = h.drops.filter((d) => d.n && d.pos[1] > BANK_Y + 10);
+  const bags = Object.values(h.men).some((m) => m.bag > 0);
+  const loot = h.car > 0 || h.samovar === 'auto' || h.samovar === 'preso' || bags || !!loose.length;
+  // senza ancora niente in mano, dalla piazza si torna dentro
+  if (c.phase === 'piazza' && !loot) return null;
+  if (c.spare !== undefined)
+    goal(
+      'riserva',
+      () =>
+        L(
+          'L’auto è andata: a piedi fino a quella di riserva',
+          'The car is done for: run to the spare one',
+        ),
+      [on(SPARE_SPOTS[c.spare]!)],
+      { best: 'autista' },
+    );
+  if (loose.length)
+    goal(
+      'riva',
+      () => L('Raccogliete il bottino rimasto a terra', 'Pick up the loot on the ground'),
+      loose.map((d) => d.pos),
+      { best: 'forte' },
+    );
+  if (c.phase === 'piazza') {
+    goal(
+      'fuga',
+      () =>
+        L(
+          'Caricate l’auto e via: sparano da dietro le volanti',
+          'Load the car and go: they’re shooting from behind the police cars',
+        ),
+      [me.car],
+      { best: 'autista' },
+    );
+    if (Object.values(c.men).some((m) => m.hp > 0))
+      goal(
+        'militi',
+        () => L('Stendete i militi in piazza', 'Take out the officers in the square'),
+        undefined,
+        { optional: true, best: 'armato' },
+      );
+    return { title: T(() => L('FUORI, SOTTO IL FUOCO', 'OUT, UNDER FIRE')), goals };
+  }
+  const full = h.car > 0 || h.samovar === 'auto';
+  if (me.across) {
+    if (c.phase === 'quartiere')
+      goal('semina', () =>
+        L(
+          'Seminate le volanti: finché vi vedono, il garage resta chiuso',
+          'Lose the police cars: while they see you, the garage stays shut',
+        ),
+      );
+    else if (c.phase !== 'seminati')
+      goal('semina', () =>
+        L('Qualcuno è ancora a Navi: aspettatelo', 'Someone is still in Navi: wait for them'),
+      );
+    else
+      goal(
+        'garage',
+        () =>
+          full && !me.carHome
+            ? L(
+                'Via libera: portate l’auto davanti al garage',
+                'All clear: bring the car to the front of the garage',
+              )
+            : L('Tutti dentro il garage', 'Everyone inside the garage'),
+        [me.base, ...(full && !me.carHome ? [me.car] : [])],
+      );
+    return {
+      title:
+        c.phase === 'seminati'
+          ? T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME'))
+          : T(() => L('SEMINATELI', 'LOSE THEM')),
+      goals,
+    };
+  }
+  if (c.phase === 'caccia') {
+    goal('blocco', () =>
+      L(
+        'Il ponte è bloccato: girate per Navi finché Prigozhin fa spostare il blocco',
+        'The bridge is blocked: keep driving around Navi until Prigozhin gets it moved',
+      ),
+    );
+    if (c.points.length < CHASE_POINTS.length)
+      goal(
+        'punti',
+        () =>
+          L(
+            `Passate dai punti segnati: il blocco si apre prima (${c.points.length} di ${CHASE_POINTS.length})`,
+            `Drive through the marked spots: the block opens sooner (${c.points.length} of ${CHASE_POINTS.length})`,
+          ),
+        CHASE_POINTS.flatMap((p, i) => (c.points.includes(i) ? [] : [on(p)])),
+        { optional: true, best: 'autista' },
+      );
+    return { title: T(() => L('LA CACCIA', 'THE CHASE')), goals };
+  }
+  // ponte (o la fase è già avanti, e qualcuno è rimasto di là)
+  goal(
+    'ponte',
+    () =>
+      h.bridge
+        ? L(
+            'Il ponte si alza: saltatelo con l’auto, oppure riabbassatelo dalla garitta',
+            'The bridge is rising: jump it with the car, or lower it from the guard hut',
+          )
+        : L('Il blocco è aperto: al ponte, adesso!', 'The block is open: to the bridge, now!'),
+    [on(BRIDGE_HEAD)],
+    { best: 'autista' },
+  );
+  return { title: T(() => L('AL PONTE!', 'TO THE BRIDGE!')), goals };
+}
+
 /** il garage: dove si torna (BASE_ZONE sta in index.ts, qui serve solo il segnale) */
 export function heistMission(
   h: HeistState,
@@ -592,6 +744,9 @@ export function heistMission(
         },
       ],
     };
+  // la fuga con l'allarme: per strada comanda lei (heistEscape.ts)
+  const run = me.inside ? null : chaseMission(h, me);
+  if (run) return run;
   const goals: HeistGoal[] = [];
   if (!h.loud) {
     const ringing = Object.keys(h.pagers);
@@ -928,7 +1083,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     bolts: false,
     crew,
     tool: 'auto',
-    wave: { n: 0, left: 0, next: 0 },
+    wave: { n: 0, left: 0, next: 0, phase: 'calma', until: 0 },
     piles: plan.piles.map(() => pileLoads(crew)),
     glass: false,
     samovar: 'teca',

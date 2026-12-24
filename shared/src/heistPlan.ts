@@ -171,7 +171,8 @@ export interface BankPlan {
   lintels: { x0: number; x1: number; z0: number; z1: number; y: number }[];
 }
 /** milite: la milizia che arriva; assalto: quelli col giubbotto pesante e l'elmetto */
-export type GuardKind = 'vecchio' | 'giovane' | 'capo' | 'milite' | 'assalto';
+/** scudo: avanza dietro lo scudo antisommossa, che a forza di colpi si spacca; tank: corazza e mitragliatrice, lento */
+export type GuardKind = 'vecchio' | 'giovane' | 'capo' | 'milite' | 'assalto' | 'scudo' | 'tank';
 
 type Rnd = () => number;
 type Rect = { x0: number; x1: number; z0: number; z1: number };

@@ -30,6 +30,7 @@ import {
   mulberry32,
   pick,
   type BankGate,
+  type CoverKind,
   type DoorId,
   type GuardNet,
   type HeistAct,
@@ -42,15 +43,15 @@ import {
   type Vec3,
 } from '@game/shared';
 import { assetMesh } from '../assets';
-import { inHand, raiseArm } from '../assets/gente';
+import { inHand } from '../assets/gente';
 import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
-import { createWobble } from '../characters/wobble';
-import type { createGunFx } from '../combat/gunfx';
+import type { createGunFx, Surface } from '../combat/gunfx';
 import { CROUCHED, STANDING, placed, type ShotTarget } from '../combat/shooting';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
 import { createFeel } from './feel';
+import { createGuardAnim, longGun, type GuardAnim } from './guardAnim';
 import { createGuardTalk } from './guardTalk';
 import { buildInterior, type BankInterior } from './interior';
 
@@ -58,6 +59,25 @@ import { buildInterior, type BankInterior } from './interior';
 // e dice a chi gioca cosa può fare lì davanti. Nel colpo tutto; di giorno si entra da clienti e si fotografa.
 // Le telecamere guardano ognuno per sé: chi si vede inquadrato lo dice al server.
 
+/** di che cosa sono i mobili dietro cui ci si ripara: come suonano e cosa salta quando li si colpisce */
+const MADE: Record<CoverKind, Surface> = {
+  scrivania: 'legno',
+  schedario: 'metallo',
+  monitor: 'metallo',
+  colonna: 'muro',
+  moduli: 'legno',
+  cassette: 'metallo',
+  panche: 'legno',
+  scaffali: 'metallo',
+  banchi: 'legno',
+  tavolo: 'legno',
+  tavolino: 'legno',
+  conta: 'legno',
+  cassone: 'metallo',
+  consulta: 'legno',
+};
+/** quanto è più grosso il tank */
+const BIG = 1.12;
 const AIM_COS = Math.cos((5 * Math.PI) / 180);
 /** di giorno l'interno si costruisce quando si arriva qui vicino */
 const NEAR = 45;
@@ -66,18 +86,20 @@ const FAR = 90;
 interface Man {
   net: GuardNet;
   mesh: ReturnType<typeof assetMesh>;
-  wobble: ReturnType<typeof createWobble>;
+  anim: GuardAnim;
+  /** la visiera del tank finché ce l'ha */
+  visor: THREE.Object3D | null;
   gun: THREE.Object3D;
   muzzle: THREE.Object3D;
+  /** da dove saltano i bossoli, nel sistema dell'arma */
+  window: THREE.Vector3;
   pos: THREE.Vector3;
   to: THREE.Vector3;
   yaw: number;
-  /** quanto ha già alzato l'arma, il rinculo, il colpo appena preso (−1…1: da che parte) e se in testa, dove punta (rad) */
-  up: number;
-  kick: number;
-  hurt: number;
-  head: boolean;
+  /** dove punta (rad) */
   pitch: number;
+  /** la botta che lo sposta un attimo (m) */
+  shove: THREE.Vector3;
   /** strada fatta dall'ultimo passo che si è sentito */
   walked: number;
 }
@@ -139,6 +161,7 @@ export interface BankDeps {
 
 const yawOf = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const UP = new THREE.Vector3(0, 1, 0);
 const V = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2]);
 
 export function createBank(d: BankDeps) {
@@ -213,11 +236,27 @@ export function createBank(d: BankDeps) {
       rnd: () => mulberry32(n),
     };
   };
-  const armed = (kind: GuardNet['kind']) => kind === 'milite' || kind === 'assalto';
+  const clang = (at: Vec3) => sfx.crash(at, 0.15);
+  /** qualcosa che gli cade di mano, da dov'è adesso */
+  const letGo = (o: THREE.Object3D, vel: THREE.Vector3) => {
+    if (!o.parent) return;
+    o.updateWorldMatrix(true, false);
+    o.matrixWorld.decompose(o.position, o.quaternion, o.scale);
+    o.removeFromParent();
+    d.gunfx.toss(o, vel, clang);
+  };
+  /** su e un po' da una parte */
+  const fling = (up: number) => new THREE.Vector3(Math.random() - 0.5, up, Math.random() - 0.5);
   const spawn = (net: GuardNet): Man => {
     const l = look(net.k, net.kind);
     const mesh = assetMesh(l.id, { rnd: l.rnd() });
-    const gun = assetMesh(armed(net.kind) ? 'mitraglietta9' : 'pistola9');
+    const tank = net.kind === 'tank';
+    const gun = assetMesh(
+      tank ? 'mitragliatrice-tank' : longGun(net.kind) ? 'mitraglietta9' : 'pistola9',
+    );
+    if (tank) mesh.group.scale.setScalar(BIG);
+    const visor = tank && !net.bare ? assetMesh('visiera-tank').group : null;
+    if (visor) mesh.tags['testa']!.add(visor);
     // la canna lungo il braccio
     gun.group.rotation.set(-Math.PI / 2, 0, 0);
     inHand(mesh.tags, gun.group, [0, 0, 0]);
@@ -227,22 +266,43 @@ export function createBank(d: BankDeps) {
     const at = V(bankWorld({ x: net.x, z: net.z }));
     mesh.group.position.copy(at);
     d.scene.add(mesh.group);
-    return {
+    const man: Man = {
       net,
       mesh,
-      wobble: createWobble(mesh.tags),
+      visor,
+      anim: createGuardAnim({
+        tags: mesh.tags,
+        kind: net.kind,
+        gun,
+        onBreak(p) {
+          d.gunfx.burst(p, 'scudo');
+          // quello che resta gli cade davanti ai piedi
+          const o = assetMesh('scudo-antisommossa', { variant: 'rotto' }).group;
+          o.position.copy(p);
+          d.gunfx.toss(o, fling(1.2), clang);
+        },
+        onBare() {
+          if (!man.visor) return;
+          d.gunfx.burst(
+            man.visor.getWorldPosition(new THREE.Vector3()).setY(man.pos.y + 1.75),
+            'corazza',
+          );
+          letGo(man.visor, fling(3.4));
+          man.visor = null;
+        },
+        onSpin: () => sfx.spin(man.pos.toArray() as Vec3, 1),
+      }),
       gun: gun.group,
       muzzle,
+      window: gun.anchors['finestra'] ?? new THREE.Vector3(),
       pos: at,
       to: at.clone(),
       yaw: net.yaw,
-      up: 0,
-      kick: 0,
-      hurt: 0,
-      head: false,
       pitch: 0,
+      shove: new THREE.Vector3(),
       walked: 0,
     };
+    return man;
   };
   const kinds = new Map<string, GuardNet['kind']>();
   /** a terra: dal modello al ragdoll, con la spinta del colpo */
@@ -251,6 +311,13 @@ export function createBank(d: BankDeps) {
     const m = men.get(k);
     const l = look(k, m?.net.kind ?? kinds.get(k) ?? 'giovane');
     if (m) {
+      // l'arma, lo scudo e la visiera cadono per conto loro
+      const away = (pushes.get(k)?.clone() ?? new THREE.Vector3()).clampLength(0, 2).setY(1.4);
+      if (m.gun.visible) letGo(m.gun, away.clone());
+      const shield = m.anim.dropShield();
+      if (shield) letGo(shield, away.clone());
+      if (m.visor) letGo(m.visor, away.clone().setY(2.6));
+      if (m.net.kind === 'tank' && me) feel?.quake(1 - m.pos.distanceTo(me.feet) / 14);
       d.scene.remove(m.mesh.group);
       men.delete(k);
     }
@@ -261,7 +328,7 @@ export function createBank(d: BankDeps) {
         d.scene,
         m ? m.pos.clone() : V(f.at),
         m?.yaw ?? f.yaw,
-        { id: l.id, person: '', rnd: l.rnd() },
+        { id: l.id, person: '', rnd: l.rnd(), scale: l.id.endsWith('-tank') ? BIG : undefined },
         pushes.get(k) ?? new THREE.Vector3(0, 1, 0),
         undefined,
         // ci si cammina attraverso: in un corridoio pieno di caduti non si resta incastrati
@@ -593,7 +660,7 @@ export function createBank(d: BankDeps) {
     news(was, next);
     for (const [k, t] of struck)
       if (next.fallen[k] && !was.fallen[k] && performance.now() - t < 700)
-        feel?.hit(true, heads.get(k));
+        feel?.hit(heads.get(k) ? 'testa' : 'corpo', true);
 
     if (next.loud && !was.loud) {
       sfx.siren(bankWorld({ x: 0, y: 3, z: 0 }));
@@ -616,7 +683,8 @@ export function createBank(d: BankDeps) {
       d.toast(L('Avete il codice del caveau.', 'You have the vault code.'));
     if (next.drill?.jam && !was.drill?.jam)
       d.toast(L('Il trapano si è inceppato!', 'The drill has jammed!'));
-    if (!next.car && was.car)
+    // (l'auto distrutta per strada ha il suo avviso: escape.ts)
+    if (!next.car && was.car && next.chase?.car !== 0 && next.chase?.old === was.chase?.old)
       d.toast(
         L(
           'L’auto è finita nel lago. Il bottino è sulla riva, dalla parte del quartiere: raccoglietelo.',
@@ -638,6 +706,24 @@ export function createBank(d: BankDeps) {
     placeSacks(null);
     syncDrops();
   }
+
+  // ---- di che cosa è fatto un punto della banca: lo chiedono gli spari
+  d.gunfx.surface = (at) => {
+    if (!inside || !inBank(at.toArray())) return null;
+    const p = inside.plan;
+    const [x, y, z] = bankLocal(at.toArray());
+    if (y < 0.03) return 'muro';
+    for (const c of p.covers)
+      if (Math.abs(x - c.x) < c.hx + 0.08 && Math.abs(z - c.z) < c.hz + 0.08 && y < c.h + 0.1)
+        return MADE[c.kind];
+    for (const o of p.doors) {
+      const [along, off] = o.axis === 'x' ? [x - o.x, z - o.z] : [z - o.z, x - o.x];
+      if (Math.abs(along) > o.w / 2 + 0.05 || Math.abs(off) > 0.3 || y > o.h) continue;
+      if (o.id === 'bancone') return y > 1.25 ? 'vetro' : 'legno';
+      return o.id === 'cancello' || o.id === 'blindata' || o.id === 'caveau' ? 'metallo' : 'legno';
+    }
+    return 'muro';
+  };
 
   // ---- entrare e uscire: la porta fa lo stacco fra fuori e sotto la mappa ----
   const goIn = (g: BankGate) => {
@@ -1372,6 +1458,21 @@ export function createBank(d: BankDeps) {
   };
 
   // ---- guardie e telecamere ----
+  /** la botta di un colpo: da che parte arriva (dir) e dove entra (at), visti da lui */
+  function jolt(m: Man, dir: THREE.Vector3, at: THREE.Vector3, head: boolean, stop: boolean) {
+    const side = at.clone().sub(m.pos).applyAxisAngle(UP, -m.yaw).x / 0.27;
+    m.anim.struck(
+      dir.clone().applyAxisAngle(UP, -m.yaw),
+      THREE.MathUtils.clamp(side, -1, 1),
+      head,
+      stop,
+    );
+    const k = m.net.kind === 'tank' ? 0.2 : stop ? 0.5 : 1;
+    m.shove
+      .addScaledVector(dir, 0.07 * k)
+      .setY(0)
+      .clampLength(0, 0.16);
+  }
   function drawMan(m: Man, dt: number) {
     to.copy(m.pos);
     m.pos.lerp(m.to, Math.min(1, dt * 11));
@@ -1379,52 +1480,28 @@ export function createBank(d: BankDeps) {
     m.walked += to.distanceTo(m.pos);
     if (m.walked > 0.72) {
       m.walked = 0;
-      const fast = m.net.mode === 'corre' || m.net.mode === 'controlla';
-      if (me && inBank(me.feet.toArray())) sfx.step(true, m.pos.toArray() as Vec3, fast);
+      const fast = ['corre', 'controlla', 'scappa'].includes(m.net.mode);
+      if (me && inBank(me.feet.toArray())) {
+        const at = m.pos.toArray() as Vec3;
+        sfx.step(true, at, fast);
+        if (m.net.kind === 'tank') {
+          // sotto il tank il pavimento trema, da vicino
+          sfx.stomp(at);
+          feel?.quake(0.75 * (1 - m.pos.distanceTo(me.feet) / 9));
+        }
+      }
     }
     m.yaw += wrap(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
-    m.mesh.group.position.copy(m.pos);
+    // chi è preso fa mezzo passo indietro e torna al suo posto
+    m.shove.multiplyScalar(Math.exp(-7 * dt));
+    m.mesh.group.position.copy(m.pos).add(m.shove);
     m.mesh.group.rotation.y = m.yaw;
-    const mode = m.net.mode;
-    m.wobble.update(dt, m.pos, m.yaw, undefined, mode === 'coperto' || mode === 'sabota');
-    m.up += ((mode === 'spara' ? 1 : 0) - m.up) * Math.min(1, dt * 12);
-    m.kick *= Math.exp(-14 * dt);
-    m.hurt *= Math.exp(-6 * dt);
-    if (Math.abs(m.hurt) > 0.02 || m.kick > 0.02) {
-      // chi è preso si piega e si torce; in testa gli scatta indietro il capo
-      const { busto, testa } = m.mesh.tags;
-      const k = Math.abs(m.hurt);
-      if (busto) {
-        busto.rotation.x += k * (m.head ? 0.14 : -0.38) + m.kick * 0.05;
-        busto.rotation.y = m.hurt * 0.45;
-      }
-      if (testa) testa.rotation.x += k * (m.head ? 0.75 : -0.3);
-    }
-    m.gun.visible = mode === 'spara' || mode === 'corre' || !!h?.loud;
-    if (mode === 'mani') {
-      raiseArm(m.mesh.tags, 'd', 2.9);
-      raiseArm(m.mesh.tags, 's', 2.9);
-    } else if (mode === 'sabota') {
-      raiseArm(m.mesh.tags, 'd', 1.3 + Math.sin(performance.now() / 90) * 0.2, 0, true);
-      raiseArm(m.mesh.tags, 's', 1.2, 0, true);
-    } else if (mode === 'preso') {
-      // si dimena, con le mani al collo
-      const s = Math.sin(performance.now() / 70);
-      raiseArm(m.mesh.tags, 'd', 2.1 + s * 0.15, -0.4, true);
-      raiseArm(m.mesh.tags, 's', 2.1 - s * 0.15, -0.4, true);
-      const { busto, testa } = m.mesh.tags;
-      if (busto) busto.rotation.set(0.22, s * 0.12, s * 0.06);
-      if (testa) testa.rotation.x = 0.35;
-    } else if (mode === 'chiama') raiseArm(m.mesh.tags, 'd', 2.2);
-    else if (mode === 'spara') {
-      // l'arma sale fino alla mira, e a ogni colpo scatta in su
-      const a = 0.5 + m.up * 1 + m.pitch + m.kick * (armed(m.net.kind) ? 0.12 : 0.3);
-      raiseArm(m.mesh.tags, 'd', a, 0, true);
-      // il mitra si tiene con due mani, e anche la pistola di chi mira fermo
-      raiseArm(m.mesh.tags, 's', a - 0.1, armed(m.net.kind) ? -0.35 : -0.5, true);
-    } else if (mode === 'corre')
-      raiseArm(m.mesh.tags, 'd', armed(m.net.kind) ? 1.25 : 0.7, 0, armed(m.net.kind));
-    else if (mode === 'coperto') raiseArm(m.mesh.tags, 'd', 1);
+    const { mode, kind } = m.net;
+    const loud = !!h?.loud;
+    m.anim.update(dt, m.net, m.pos, m.yaw, m.pitch, loud);
+    // chi ha le mani occupate l'arma ce l'ha nella fondina
+    const busy = mode === 'mani' || mode === 'preso' || mode === 'sabota';
+    m.gun.visible = !busy && (loud || mode === 'spara' || mode === 'corre' || kind === 'tank');
   }
   /** fin dove vede ogni telecamera: un ventaglio di luce per terra, che si ferma ai muri e diventa rosso se vi vede */
   const RAYS = 18;
@@ -1687,7 +1764,7 @@ export function createBank(d: BankDeps) {
           const aim = who instanceof THREE.Vector3 ? who.clone() : V(who);
           aim.y += 1.1;
           const from = m.muzzle.getWorldPosition(new THREE.Vector3());
-          m.kick = 1;
+          m.anim.fire();
           m.pitch = THREE.MathUtils.clamp(
             Math.atan2(aim.y - (m.pos.y + 1.25), Math.hypot(aim.x - m.pos.x, aim.z - m.pos.z)),
             -0.5,
@@ -1700,21 +1777,73 @@ export function createBank(d: BankDeps) {
           const end = msg.hit
             ? aim
             : from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(25));
-          sfx.gunshot(from.toArray() as Vec3, true);
+          sfx.nine(
+            m.net.kind === 'tank' ? 'tank' : longGun(m.net.kind) ? 'mitra' : 'pistola',
+            from.toArray() as Vec3,
+            true,
+          );
           d.gunfx.shot(
-            armed(m.net.kind) ? 'mitra9' : 'pistola9',
+            longGun(m.net.kind) ? 'mitra9' : 'pistola9',
             from,
             end,
             () => m.muzzle.getWorldPosition(new THREE.Vector3()),
-            null,
+            // i bossoli saltano fuori anche a loro
+            me && m.pos.distanceTo(me.feet) < 12 ? m.gun.localToWorld(m.window.clone()) : null,
           );
           if (msg.hit) d.gunfx.blood(aim, aim.clone().sub(from).normalize(), 0.7);
-          if (msg.target !== me?.id) return;
-          if (msg.hit) {
+          if (!me) return;
+          // quelli che passano vicino si sentono, anche se erano per un altro
+          const near = new THREE.Line3(from, end).closestPointToPoint(
+            me.eye,
+            true,
+            new THREE.Vector3(),
+          );
+          const took = msg.hit && msg.target === me.id;
+          if (!took && !me.out && near.distanceTo(me.eye) < 1.6) {
+            sfx.whizz(near.toArray() as Vec3);
+            near.sub(me.eye);
+            feel?.near(Math.sign(near.x * Math.cos(me.yaw) - near.z * Math.sin(me.yaw)) || 1);
+          }
+          if (took) {
             sfx.flesh(me.feet.toArray() as Vec3);
             feel?.hurt(from, 0.1);
             d.glitch(0.35);
-          } else sfx.whizz(me.eye.clone().lerp(from, 0.12).toArray() as Vec3);
+          }
+          return;
+        }
+        case 'heistBlock': {
+          // fermato dallo scudo o dalla corazza: il server dice chi ha sparato, il resto si ricava da dov'è
+          const m = men.get(msg.k);
+          if (!m) return;
+          const own = msg.by === me?.id;
+          const chest = m.pos.clone().setY(m.pos.y + 1.2);
+          const other = own ? null : d.others().find((p) => p.id === msg.by)?.pos;
+          const eye = own ? me!.eye : other ? V(other).setY(other[1] + 1.5) : null;
+          const dir = own
+            ? me!.look.clone()
+            : eye
+              ? chest.clone().sub(eye).normalize()
+              : new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw));
+          const at = chest.clone();
+          if (own) {
+            // dove il mirino passa più vicino a lui
+            const far = chest.clone().sub(me!.eye).dot(dir);
+            const aim = me!.eye.clone().addScaledVector(dir, far);
+            const off = aim.sub(chest);
+            off.y = THREE.MathUtils.clamp(off.y, -0.9, 0.65);
+            at.add(off.clampLength(0, 0.9));
+            const lateral = Math.hypot(at.x - chest.x, at.z - chest.z);
+            if (lateral > 0.28) at.lerp(chest.clone().setY(at.y), 1 - 0.28 / lateral);
+          }
+          const head = msg.what === 'corazza' && at.y > m.pos.y + 1.5;
+          at.addScaledVector(dir, msg.what === 'scudo' ? -0.45 : -0.27);
+          d.gunfx.blocked(at, dir, msg.what);
+          jolt(m, dir, at, head, true);
+          if (own) feel?.hit(msg.what);
+          // la crepa e lo spacco si vedono subito, senza aspettare la prossima fotografia
+          if (msg.what === 'scudo') m.net = { ...m.net, shield: msg.broke ? undefined : msg.left };
+          else if (msg.broke) m.net = { ...m.net, bare: true };
+          if (msg.broke && me && m.pos.distanceTo(me.feet) < 9) feel?.quake(0.45);
           return;
         }
         case 'heistWave':
@@ -1725,13 +1854,21 @@ export function createBank(d: BankDeps) {
             L(`Ondata ${msg.n}: `, `Wave ${msg.n}: `) +
               (msg.gate === 'strada'
                 ? L('la milizia entra dall’atrio!', 'police coming in through the lobby!')
-                : L('la milizia entra dal retro!', 'police coming in from the back!')),
+                : L('la milizia entra dal retro!', 'police coming in from the back!')) +
+              (msg.kinds?.includes('tank')
+                ? L(' C’è il TANK: mirate alla testa.', ' The TANK is here: aim for the head.')
+                : msg.kinds?.includes('scudo')
+                  ? L(
+                      ' Hanno gli scudi: prendeteli di lato.',
+                      ' They have shields: hit them from the side.',
+                    )
+                  : ''),
           );
         case 'heistGas': {
           const at = V(bankWorld({ x: msg.x, z: msg.z }));
-          const from =
-            men.get(msg.k)?.muzzle.getWorldPosition(new THREE.Vector3()) ??
-            at.clone().setY(at.y + 2);
+          const thrower = men.get(msg.k)?.anim;
+          thrower?.release();
+          const from = thrower?.hand(new THREE.Vector3()) ?? at.clone().setY(at.y + 2);
           const can = assetMesh('lacrimogeno').group;
           const fog = Array.from({ length: 14 }, () => {
             const f = assetMesh('lampo-sparo', { variant: 'fumo' }).group;
@@ -1772,25 +1909,33 @@ export function createBank(d: BankDeps) {
     targets(): ShotTarget[] {
       return [...men.values()].map((m) => ({
         hit: { who: 'banca' as const, k: m.net.k },
-        parts: placed(
-          m.net.mode === 'coperto' || m.net.mode === 'sabota' ? CROUCHED : STANDING,
-          m.pos,
-          m.yaw,
+        parts: placed(m.anim.low ? CROUCHED : STANDING, m.pos, m.yaw).map((c) =>
+          m.net.kind !== 'tank'
+            ? c
+            : {
+                a: c.a.sub(m.pos).multiplyScalar(BIG).add(m.pos),
+                b: c.b.sub(m.pos).multiplyScalar(BIG).add(m.pos),
+                r: c.r * BIG,
+              },
         ),
       }));
     },
     /** la spinta del colpo: se va a terra vola di lì */
-    push(hit: ShotHit, push: (at: THREE.Vector3) => THREE.Vector3, own = false) {
+    push(
+      hit: ShotHit,
+      push: (at: THREE.Vector3) => THREE.Vector3,
+      own = false,
+      how?: { dir: THREE.Vector3; at: THREE.Vector3 | null },
+    ) {
       if (hit.who !== 'banca') return;
       if (own && men.has(hit.k)) {
         struck.set(hit.k, performance.now());
         heads.set(hit.k, !!hit.head);
-        feel?.hit(false, hit.head);
+        feel?.hit(hit.head ? 'testa' : 'corpo');
       }
       const m = men.get(hit.k);
       if (!m) return;
-      m.hurt = Math.random() < 0.5 ? -1 : 1;
-      m.head = !!hit.head;
+      if (how) jolt(m, how.dir, how.at ?? m.pos, !!hit.head, false);
       pushes.set(hit.k, push(m.pos.clone()));
     },
     /** il mio colpo è passato per una telecamera */
@@ -1871,6 +2016,7 @@ export function createBank(d: BankDeps) {
     dispose() {
       talk.dispose();
       feel?.dispose();
+      d.gunfx.surface = null;
       boot.removeFromParent();
       for (const f of fans) {
         d.scene.remove(f);
