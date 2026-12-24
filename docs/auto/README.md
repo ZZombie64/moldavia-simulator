@@ -223,6 +223,8 @@ pezzi, kit sportivo, alzabile e abbassabile. Numeri, tasti e prezzi: proposta]
 - **Assetto:** K alza, J abbassa, solo chi guida: bassa -7 cm, normale, alta +10 cm, a 5,5 cm al secondo. Oltre 50 km/h da
   alta torna normale da sola. Viaggia in `CarState.ride`, quindi la vedono tutti; la leva fra i sedili e una spia nel
   quadro la seguono. Resta com'è quando si scende, a notte nuova torna normale.
+- **Trazione anteriore** [deciso da Phil, 24 dicembre], nel colpo e in quella che si sblocca: a gas pieno in curva allarga il
+  muso, a gas chiuso il dietro si alleggerisce e aiuta a girare (`FRONT` in `car.ts`; i numeri: proposta).
 - **Nel colpo in banca** si usa sempre quella rubata: di serie e del suo rosso, anche se la banda ne ha una sua.
 - **Misure:** ruote raggio 0,30 (la berlina 0,33), carreggiata ±0,715; stessi posti, volante e assale davanti.
 

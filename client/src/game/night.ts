@@ -51,6 +51,8 @@ import {
   fullOutfit,
   partyVilla,
   sidecarVilla,
+  HEIST_MOTO,
+  MOTO_HOME,
   villaAway,
   rollApartment,
   OFFICE,
@@ -588,6 +590,25 @@ export function createNight(d: NightDeps) {
   let officeHome = 0;
   /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
   const sidecar = (() => {
+    // nel colpo in cinque: la moto rubata, fuori dal garage
+    if (heist && net.world.heist?.moto !== undefined) {
+      const sc = createSidecar(
+        d.scene,
+        d.phys,
+        city.heightAt,
+        { pos: new THREE.Vector3(...MOTO_HOME.pos), yaw: MOTO_HOME.yaw },
+        HEIST_MOTO,
+      );
+      sc.attach(net.selfId, net.send);
+      sc.rescued = () =>
+        toast(
+          L(
+            'Ripescati dal lago: la moto riparte.',
+            'Fished out of the lake: the bike starts again.',
+          ),
+        );
+      return sc;
+    }
     const apt = isDay || heist ? null : sidecarVilla(net.world.lootSeed);
     const v = apt ? city.villas.find((x) => x.apt === apt) : undefined;
     if (!v) return null;
@@ -613,6 +634,7 @@ export function createNight(d: NightDeps) {
     heist,
     seed: isDay ? gangSeed(CITY_SEED, net.lobby.gang) : net.world.lootSeed,
     gang: () => net.lobby.gang,
+    crew: () => net.lobby.players.length,
     selfId: net.selfId,
     role,
     heightAt: city.heightAt,
@@ -1382,6 +1404,8 @@ export function createNight(d: NightDeps) {
       case 'heistOut':
         bank.message(msg);
         if (heistDown() && !down) {
+          // colpito in sella: la moto resta lì
+          if (onSidecar) leaveSidecar(true);
           player.setRide(null);
           fallMe(new THREE.Vector3(Math.sin(player.yaw) * 2, 1.5, Math.cos(player.yaw) * 2), true);
         }
@@ -1848,6 +1872,10 @@ export function createNight(d: NightDeps) {
     heightAt: city.heightAt,
     others: () => others,
     car: () => car.position,
+    moto: () =>
+      heist && sidecar && !sidecar.rider
+        ? { at: sidecar.loadPoint(), still: Math.abs(sidecar.speed) < 0.5 }
+        : null,
     trunk: () => ({
       at: car.trunkPoint(),
       open: car.trunkOpen,
@@ -1883,6 +1911,7 @@ export function createNight(d: NightDeps) {
         phys: d.phys,
         selfId: net.selfId,
         car: d.car,
+        moto: () => (sidecar?.mine ? sidecar : null),
         militia,
         gunfx: () => gunfx,
         heightAt: city.heightAt,
@@ -2318,6 +2347,13 @@ export function createNight(d: NightDeps) {
         L(
           'Portalo davanti al garage e fermati lì.',
           'Drive it to the front of the garage and stop there.',
+        ),
+      );
+    if (heist)
+      return toast(
+        L(
+          'In sella. Nel sidecar ci va l’oro: caricalo tu, e si scappa insieme.',
+          'In the saddle. The gold goes in the sidecar: load it yourself, then we run together.',
         ),
       );
     toast(
@@ -3104,6 +3140,7 @@ export function createNight(d: NightDeps) {
         if (!mineS && onSidecar) leaveSidecar();
         const ctl = enabled && !tapeAsk.open && !invOpen && !mapOn && !arrested && onSidecar;
         for (const r of [sidecar, ...jobs.rides.values()]) if (r) r.controls = ctl && r === ridden;
+        if (heist) sidecar?.setLoad(bank.state?.moto ?? 0, !!bank.state?.motoFlat);
         sidecar?.preStep(dt);
         sidecar?.update();
         jobs.preStep(dt);
@@ -3615,7 +3652,7 @@ export function createNight(d: NightDeps) {
       sfx.money(net.lobby.gang.money);
       if (isDay) arrestHud(0);
       osd.innerHTML = heist
-        ? `${L('IN AUTO', 'IN THE CAR')} ${'■'.repeat(Math.min(15, bank.state?.car ?? 0)) || '—'}${bank.state?.samovar === 'auto' ? L(' + SAMOVAR', ' + SAMOVAR') : ''}`
+        ? `${L('IN AUTO', 'IN THE CAR')} ${'■'.repeat(Math.min(15, bank.state?.car ?? 0)) || '—'}${bank.state?.samovar === 'auto' ? L(' + SAMOVAR', ' + SAMOVAR') : ''}${bank.state?.moto === undefined ? '' : `<br>${L('NEL SIDECAR', 'IN THE SIDECAR')} ${'■'.repeat(bank.state.moto) || '—'}`}`
         : isDay
           ? `<span>${L('CASSA', 'CASH')}</span> ${net.lobby.gang.money} L`
           : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
@@ -3775,6 +3812,7 @@ export function createNight(d: NightDeps) {
       base: [TROPHY_POINT.x, TROPHY_POINT.y, TROPHY_POINT.z],
       feet: player.feet,
       car: car.position,
+      moto: heist ? sidecar?.position : undefined,
       camera,
       heightAt: city.heightAt,
       now: car.serverNow(),

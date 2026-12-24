@@ -2371,7 +2371,7 @@ body:has(#heist-bar:not(.hidden) .loud) #stealth {
 
 /* la lavagna del colpo in banca (ui/heistBoard.ts) */
 #heist-screen #heist-setups {
-  grid-template-columns: repeat(6, 147px);
+  grid-template-columns: repeat(7, 128px);
 }
 #heist-screen {
   justify-content: safe center;

@@ -8,7 +8,10 @@ import {
   CHASE_POINTS,
   ESCAPE_PLANS,
   HEAVY_BLOCK,
+  MOTO_HOME,
+  MOTO_LOADS,
   HEIST_NEEDS,
+  heistNeeds,
   HEIST_ROLES,
   JOB_DROP,
   NAVI_SHORE_X,
@@ -59,7 +62,7 @@ const phase = (p: Player, want: ChasePhase, max: number) =>
 async function loud(room: string, n: number, gold = 6) {
   const all = await band(room, ['a', 'b', 'c', 'd', 'e'].slice(0, n), {
     earned: 1e6,
-    heist: { ...freshPrep(SEED), done: [...HEIST_NEEDS] },
+    heist: { ...freshPrep(SEED), done: [...heistNeeds(n)] },
   });
   all.forEach((p, i) => p.say({ t: 'heist', act: { a: 'role', role: HEIST_ROLES[i]! } }));
   all[0]!.say({ t: 'heist', act: { a: 'start' } });
@@ -204,6 +207,115 @@ test('in cinque: quattro in auto, il quinto resta indietro e il garage si apre l
   // il quinto è ancora a Navi
   phase(a, 'seminati', SHAKE.max / 1000 + 2);
   assert.equal(r.garage.state.open, true);
+});
+
+test('la moto del quinto: carica, apre i blocchi, buca e porta l’oro a casa', async () => {
+  const { all, a, r } = await loud('moto', 5, 4);
+  const e = all[4]!;
+  const state = () => a.last('heist')!.heist;
+  const at = (x: number, z: number, speed = 0) => {
+    e.go([x, 0, z]);
+    e.say({ t: 'sidecar', pos: [x, 0, z], yaw: 0, speed, throttle: 0, steer: 0 });
+    pass(0.1);
+  };
+  const men = (
+    rooms.get('moto') as unknown as { heist: { state: { men: Record<string, { bag: number }> } } }
+  ).heist.state.men;
+  assert.equal(state().moto, 0, 'in cinque c’è');
+  // in sella, fuori dal garage
+  e.go(MOTO_HOME.pos);
+  e.say({ t: 'sidecarRide', on: true });
+  pass(0.1);
+  assert.equal(a.last('snapshot')!.sidecar!.rider, 'e');
+  at(OUT[0], OUT[2]);
+  // da lontano non si carica; da vicino sì, e solo quello che ci sta
+  men.e!.bag = 3;
+  e.go([OUT[0] + 9, 0, OUT[2]]);
+  e.say({ t: 'heist', act: { a: 'load', on: 'moto' } });
+  pass(0.1);
+  assert.equal(state().moto, 0);
+  at(OUT[0], OUT[2]);
+  e.say({ t: 'heist', act: { a: 'load', on: 'moto' } });
+  men.e!.bag = MOTO_LOADS;
+  e.say({ t: 'heist', act: { a: 'load', on: 'moto' } });
+  pass(0.1);
+  assert.equal(state().moto, MOTO_LOADS);
+  assert.equal(men.e!.bag, 3, 'il resto rimane addosso');
+  men.e!.bag = 0;
+  // la caccia: passa un blocco leggero e poi una striscia
+  all.forEach((p) => p.go(OUT));
+  phase(a, 'piazza', 1);
+  board(all.slice(0, 4), r);
+  drive(all.slice(0, 4), { x: 360, z: -58 }, [-12, 0]);
+  phase(a, 'caccia', 1);
+  const p = escapePlan(SEED);
+  const car = chase(a).car;
+  if (p.lights[0]) {
+    at(p.lights[0].x, p.lights[0].z, 14);
+    assert.ok(chase(a).broken.includes(0));
+  }
+  const k = p.spikes[0]!;
+  for (let v = -k.w / 2; v <= k.w / 2 && !state().motoFlat; v += 0.5)
+    for (const [dx, dz] of [
+      [v, 0],
+      [0, v],
+    ] as const)
+      at(k.x + dx, k.z + dz, 10);
+  assert.ok(state().motoFlat, 'gomma a terra');
+  assert.equal(chase(a).car, car, 'l’auto non c’entra');
+  assert.ok(!chase(a).flat);
+  // a casa in quattro: finché il quinto è in giro con l’oro non è finita
+  phase(a, 'ponte', holdMs(5) / 1000 + 1);
+  drive(all.slice(0, 4), { x: 150, z: -52 }, [-14, 0]);
+  phase(a, 'seminati', (SHAKE.max + SHAKE.min) / 1000 + 3);
+  drive(all.slice(0, 4), JOB_DROP);
+  all.slice(0, 4).forEach((q) => (q.say({ t: 'seat', seat: null }), q.go(HOME)));
+  e.say({ t: 'sidecarRide', on: false });
+  e.go(HOME);
+  pass(4);
+  assert.equal(a.lobby.phase, 'night', 'la moto è ancora a Navi');
+  // la va a prendere e la porta davanti al garage
+  e.go([k.x, 0, k.z]);
+  const left = a.last('snapshot')!.sidecar!.pos!;
+  e.go(left);
+  e.say({ t: 'sidecarRide', on: true });
+  pass(0.1);
+  at(JOB_DROP.x + 4, JOB_DROP.z);
+  e.say({ t: 'sidecarRide', on: false });
+  e.go(HOME);
+  assert.ok(
+    until(() => a.lobby.phase !== 'night', 5),
+    'finita',
+  );
+  assert.equal(a.lobby.lastNight!.heist!.loads, 4 + MOTO_LOADS);
+});
+
+test('chi guidava la moto è fuori gioco: gli altri finiscono lo stesso, senza quell’oro', async () => {
+  const { all, a, r } = await loud('moto-persa', 5, 4);
+  const e = all[4]!;
+  e.go(MOTO_HOME.pos);
+  e.say({ t: 'sidecarRide', on: true });
+  e.say({ t: 'sidecar', pos: [360, 0, -58], yaw: 0, speed: 0, throttle: 0, steer: 0 });
+  (rooms.get('moto-persa') as unknown as { heist: { state: { moto: number } } }).heist.state.moto =
+    5;
+  (
+    rooms.get('moto-persa') as unknown as { takeOut(id: string, how: string, dead: boolean): void }
+  ).takeOut('e', 'banca', true);
+  pass(0.1);
+  assert.equal(a.last('snapshot')!.sidecar!.rider, null);
+  const four = all.slice(0, 4);
+  four.forEach((p) => p.go(OUT));
+  phase(a, 'piazza', 1);
+  board(four, r);
+  drive(four, { x: 150, z: -52 }, [-14, 0]);
+  phase(a, 'seminati', (SHAKE.max + SHAKE.min) / 1000 + 3);
+  drive(four, JOB_DROP);
+  four.forEach((p) => (p.say({ t: 'seat', seat: null }), p.go(HOME)));
+  assert.ok(
+    until(() => a.lobby.phase !== 'night', 5),
+    'finita',
+  );
+  assert.equal(a.lobby.lastNight!.heist!.loads, 4);
 });
 
 test('il quartiere finisce anche se non vi mollano mai, o se la milizia non arriva', async () => {

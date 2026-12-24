@@ -1026,6 +1026,15 @@ def lavagna_colpo():
     def sacchi(F, y, z):
         gbox(F, 0.074, 0.079, y - 0.025, y + 0.02, z - 0.15, z + 0.15, BLACK, **n_)
         gbox(F, 0.079, 0.081, y - 0.004, y + 0.001, z - 0.13, z + 0.13, STEEL_L, **n_)
+
+    def moto(F, y, z):  # la moto del quinto: sta fra le armi e il trapano, senza cartoncino (serve solo in cinque)
+        GREEN = (0.3, 0.42, 0.26)
+        gbox(F, 0.074, 0.079, y + 0.005, y + 0.03, z - 0.09, z + 0.1, GREEN, **n_)
+        gbox(F, 0.077, 0.081, y - 0.03, y + 0.012, z - 0.06, z + 0.07, GREEN, **n_)
+        gbox(F, 0.074, 0.079, y + 0.03, y + 0.055, z + 0.07, z + 0.085, STEEL_L, **n_)
+        for d in (-0.11, 0.11):
+            disc(F, 0.077, y - 0.028, z + d, 0.028, BLACK, 'x')
+    photo('moto', 0.585, 0.86, moto, 0.22, 0.12)
     photo('silenziatori', 0.11, -0.27, sil, 0.22, 0.075)
     photo('sacchi', 0.11, 0.27, sacchi, 0.22, 0.075)
 

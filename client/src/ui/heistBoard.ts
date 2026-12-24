@@ -1,6 +1,6 @@
 import {
   BRIDGE_RANK,
-  HEIST_NEEDS,
+  heistNeeds,
   HEIST_PHOTOS,
   HEIST_ROLES,
   HEIST_ROLE_INFO,
@@ -98,7 +98,8 @@ export function renderHeistBoard(
     $('heist-foot').textContent = '';
     return;
   }
-  const missing = HEIST_NEEDS.filter((s) => !p.done.includes(s));
+  const needs = heistNeeds(lobby.players.length);
+  const missing = needs.filter((s) => !p.done.includes(s));
   $('heist-sub').textContent =
     L(
       'Armi, auto e trapano, nell’ordine e nel modo che volete. Poi il colpo.',
@@ -112,7 +113,11 @@ export function renderHeistBoard(
       const done = p.done.includes(s);
       const st = status(s, lobby, seed);
       b.className = `${shown === s ? 'mine' : ''} ${done ? 'done' : ''}`;
-      const kind = HEIST_NEEDS.includes(s) ? L('serve', 'needed') : L('facoltativo', 'optional');
+      const kind = needs.includes(s)
+        ? L('serve', 'needed')
+        : s === 'moto'
+          ? L('solo in cinque', 'only for five')
+          : L('facoltativo', 'optional');
       b.innerHTML = `<span>${pick(SETUP_CARD[s].name).toUpperCase()}</span><small class="${st.hot && !done ? 'can' : ''}">${done ? L('✔ FATTO', '✔ DONE') : st.hot ? L('● SI PUÒ FARE', '● AVAILABLE') : L('○ NON STANOTTE', '○ NOT TONIGHT')}</small><small>${kind}</small>`;
       b.onclick = () => {
         shown = s;

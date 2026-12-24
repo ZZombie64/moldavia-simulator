@@ -8,6 +8,7 @@ import {
   HEIST_REGEN_TO,
   PUBLIC_ROOMS,
   SACKS_EACH,
+  MOTO_LOADS,
   SUNK_LOOT,
   SILENT_SHOTS,
   WAVE_ARRIVE_MS,
@@ -67,6 +68,7 @@ import {
   type HeistState,
   type HeistWhy,
   type RoomId,
+  type SidecarState,
   type ServerMessage,
   type ShotHit,
   type Vec3,
@@ -112,6 +114,8 @@ export interface HeistHost {
   escort(id: string): void;
   /** il baule è aperto */
   trunk(): boolean;
+  /** in cinque: la moto col sidecar del quinto */
+  moto?(): SidecarState | null;
   /** l'auto è nel lago col samovar dentro: a riva anche lui */
   sunk(): void;
   /** la fuga per strada (fuga.ts) */
@@ -540,6 +544,17 @@ export class HeistRun {
         break;
       case 'load':
         // l'oro va nel baule, e il baule dev'essere aperto
+        if (act.on === 'moto') {
+          // nella barchetta, da vicino e a moto ferma: quello che non ci sta resta addosso
+          const b = this.host.moto?.();
+          if (s.moto === undefined || !b?.pos || Math.abs(b.speed) > 1) return;
+          if (Math.hypot(pos[0] - b.pos[0], pos[2] - b.pos[2]) > 3.5) return;
+          const n = Math.min(m.bag, MOTO_LOADS - s.moto);
+          if (n <= 0) return;
+          s.moto += n;
+          m.bag -= n;
+          break;
+        }
         if (!m.bag || !this.atTrunk(pos)) return;
         s.car += m.bag;
         m.bag = 0;

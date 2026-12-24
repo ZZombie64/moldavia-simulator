@@ -43,7 +43,7 @@ import { fromPad, pad } from '../ui/gamepad';
 
 // La macchina della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto.
 // Fisica: veicolo a raggi di Rapier (quattro sospensioni indipendenti, attrito delle gomme, trazione
-// dietro) più quello che Rapier non fa: motore con la sua curva di coppia, cambio manuale a 4 marce
+// dietro; davanti sull'auto della fuga) più quello che Rapier non fa: motore con la sua curva di coppia, cambio manuale a 4 marce
 // con la frizione che fa da sola, barre antirollio, aria e rotolamento, luci dei freni.
 // Guida pesante, da berlinone: molle morbide e lunghe, baricentro alto (si piega in curva e si siede
 // in frenata), sterzo lento, gomme che mollano piano invece di attaccarsi.
@@ -154,6 +154,22 @@ const DAMPER = { compression: 1.2, relaxation: 1.25 };
  * all'ora è stabile), e niente andando dritti (serve lo sterzo girato almeno di `steer` radianti per averla tutta)
  */
 const LOOSE = { from: 0.04, gain: 3, max: 0.7, slow: 11, fast: 18, steer: 0.3, slipLoss: 0.45 };
+
+/**
+ * L'auto della fuga tira davanti (Phil, 24 dicembre): col gas giù in curva è il muso che si allarga, e a mollarlo di colpo
+ * il dietro si alleggerisce e aiuta a chiudere. Stessa misura di LOOSE, ma tolta alle ruote davanti; `lift` è quanto si
+ * toglie dietro a gas chiuso, da `liftFrom` m/s in su [proposta]
+ */
+const FRONT = {
+  from: 0.05,
+  gain: 2,
+  max: 0.42,
+  slow: 13,
+  fast: 24,
+  slipLoss: 0.3,
+  lift: 0.3,
+  liftFrom: 7,
+};
 /** quanta aria in più prende il materasso sul tetto (toglierlo costa: shared/src/garage.ts) */
 const MATTRESS_DRAG = 1.12;
 const SEND_MS = 50;
@@ -647,6 +663,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let clutch = 0;
   /** quanto il dietro ha mollato col gas in curva (0–LOOSE.max, vedi LOOSE) */
   let loose = 0;
+  let lift = 0;
   /** marcia e giri di chi guida, per chi è seduto accanto */
   let remoteGear = 0;
   let remoteRpm = IDLE;
@@ -1284,28 +1301,39 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         // tenuta di una ruota dietro a riposo (force è per ruota)
         const rearGrip = ((mass() * 9.81) / 4) * 1.6 * stats.grip;
         const use = gear > 0 && !hand ? Math.abs(force) / rearGrip : 0;
-        const fade = Math.min(
-          1,
-          Math.max(0, (LOOSE.fast - Math.abs(speed)) / (LOOSE.fast - LOOSE.slow)),
-        );
+        const front = shell.getaway;
+        const LS = front ? FRONT : LOOSE;
+        const fade = Math.min(1, Math.max(0, (LS.fast - Math.abs(speed)) / (LS.fast - LS.slow)));
         const wantLoose =
-          Math.min(LOOSE.max, Math.max(0, (use - LOOSE.from) * LOOSE.gain)) *
+          Math.min(LS.max, Math.max(0, (use - LS.from) * LS.gain)) *
           Math.min(1, Math.abs(steer) / LOOSE.steer) *
           fade;
         loose += (wantLoose - loose) * Math.min(1, dt * (wantLoose > loose ? 4 : 2.5));
+        // tira davanti: mollando il gas in curva il dietro si alleggerisce
+        const wantLift =
+          front && gas < 0.05 && !hand && gear > 0 && Math.abs(speed) > FRONT.liftFrom
+            ? FRONT.lift * Math.min(1, Math.abs(steer) / 0.25)
+            : 0;
+        lift += (wantLift - lift) * Math.min(1, dt * (wantLift > lift ? 6 : 3));
+        const looseF = front ? loose : 0;
+        const looseR = front ? lift : loose;
         WHEELS.forEach((w, i) => {
           vc.setWheelSteering(i, w.front ? steer : 0);
-          vc.setWheelEngineForce(i, w.front ? 0 : force);
+          vc.setWheelEngineForce(i, w.front === !!front ? force : 0);
           vc.setWheelBrake(i, hand && !w.front ? BRAKES * 1.5 : brake * (w.front ? 1.15 : 0.85));
           // freno a mano: il dietro scivola, si fa la derapata
           vc.setWheelFrictionSlip(
             i,
-            (w.front ? 1.75 : hand ? 0.6 : 1.6 * (1 - LOOSE.slipLoss * loose)) *
+            (w.front
+              ? 1.75 * (1 - FRONT.slipLoss * looseF)
+              : hand
+                ? 0.6
+                : 1.6 * (1 - LOOSE.slipLoss * looseR)) *
               (ace && !hand ? ACE.grip : 1) *
               (flat ? 0.72 : 1) *
               stats.grip,
           );
-          vc.setWheelSideFrictionStiffness(i, w.front ? 0.75 : 0.75 * (1 - loose));
+          vc.setWheelSideFrictionStiffness(i, 0.75 * (1 - (w.front ? looseF : looseR)));
         });
         vc.updateVehicle(dt);
         // barre antirollio: la sospensione più schiacciata spinge su, l'altra giù

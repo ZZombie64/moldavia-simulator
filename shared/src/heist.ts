@@ -80,10 +80,25 @@ export const HEIST_ROLE_INFO: Record<HeistRole, { name: Txt; does: Txt }> = {
 
 // ------------------------------------------------------------ i setup
 
-export const HEIST_SETUPS = ['van', 'auto', 'trapano', 'recon', 'silenziatori', 'sacchi'] as const;
+export const HEIST_SETUPS = [
+  'van',
+  'auto',
+  'trapano',
+  'recon',
+  'silenziatori',
+  'sacchi',
+  'moto',
+] as const;
 export type HeistSetup = (typeof HEIST_SETUPS)[number];
 /** senza questi il colpo non parte */
 export const HEIST_NEEDS: HeistSetup[] = ['van', 'auto', 'trapano'];
+/** i posti dell'auto (CAR_SEATS sta in index.ts, che importa questo file) */
+export const CAR_SEATS_HEIST = 4;
+/** in cinque in auto non ci si sta: serve anche la moto col sidecar (Phil, 24 dicembre) */
+export const heistNeeds = (crew: number): HeistSetup[] =>
+  crew > CAR_SEATS_HEIST ? [...HEIST_NEEDS, 'moto'] : HEIST_NEEDS;
+/** quanti carichi stanno nella barchetta [proposta] */
+export const MOTO_LOADS = 6;
 
 /** quello che la banda ha preparato (GangState.heist) */
 export interface HeistPrep {
@@ -259,6 +274,10 @@ export interface HeistState {
   samovar: 'teca' | 'preso' | 'auto' | 'terra' | 'casa';
   /** oro già nell'auto */
   car: number;
+  /** in cinque: l'oro nella barchetta della moto; se manca, la moto non c'è */
+  moto?: number;
+  /** la moto è passata su una striscia chiodata */
+  motoFlat?: boolean;
   /** oro lasciato a terra da chi è caduto */
   drops: { pos: P3; n: number; tool?: boolean }[];
   /** scatole di munizioni e medicazioni che restano nel baule dell'auto */
@@ -420,7 +439,7 @@ export type HeistAct =
   | { a: 'glass' }
   /** il trapano: preso dal baule, o smontato dalla porta già aperta */
   | { a: 'tool' }
-  | { a: 'load' }
+  | { a: 'load'; on?: 'moto' }
   /** dal baule aperto: munizioni o una medicazione */
   | { a: 'stock'; what: 'ammo' | 'medkits' }
   | { a: 'drop'; i: number }
@@ -553,7 +572,7 @@ export interface HeistMission {
 /** gli obiettivi della fuga in loud, fase per fase; null: per ora valgono quelli del colpo */
 function chaseMission(
   h: HeistState,
-  me: { base: P3; across: boolean; car: P3; carHome: boolean },
+  me: { base: P3; across: boolean; car: P3; carHome: boolean; moto?: P3; motoHome?: boolean },
 ): HeistMission | null {
   const c = h.chase;
   if (!h.loud || !c) return null;
@@ -563,7 +582,13 @@ function chaseMission(
     goals.push({ id, text: T(text), done: false, at, ...more });
   const loose = h.drops.filter((d) => d.n && d.pos[1] > BANK_Y + 10);
   const bags = Object.values(h.men).some((m) => m.bag > 0);
-  const loot = h.car > 0 || h.samovar === 'auto' || h.samovar === 'preso' || bags || !!loose.length;
+  const loot =
+    h.car > 0 ||
+    !!h.moto ||
+    h.samovar === 'auto' ||
+    h.samovar === 'preso' ||
+    bags ||
+    !!loose.length;
   // senza ancora niente in mano, dalla piazza si torna dentro
   if (c.phase === 'piazza' && !loot) return null;
   if (c.spare !== undefined)
@@ -592,7 +617,7 @@ function chaseMission(
           'Caricate l’auto e via: sparano da dietro le volanti',
           'Load the car and go: they’re shooting from behind the police cars',
         ),
-      [me.car],
+      [me.car, ...(me.moto ? [me.moto] : [])],
       { best: 'autista' },
     );
     if (Object.values(c.men).some((m) => m.hp > 0))
@@ -628,6 +653,16 @@ function chaseMission(
               )
             : L('Tutti dentro il garage', 'Everyone inside the garage'),
         [me.base, ...(full && !me.carHome ? [me.car] : [])],
+      );
+    if (c.phase === 'seminati' && h.moto && me.moto && !me.motoHome)
+      goal(
+        'moto',
+        () =>
+          L(
+            'Nella moto c’è l’oro: anche lei davanti al garage',
+            'There’s gold in the motorbike: bring it to the garage too',
+          ),
+        [me.moto],
       );
     return {
       title:
@@ -684,6 +719,9 @@ export function heistMission(
     /** l'auto: dov'è, e se è davanti al garage o dentro */
     car: P3;
     carHome: boolean;
+    /** in cinque: la moto col sidecar */
+    moto?: P3;
+    motoHome?: boolean;
   },
 ): HeistMission {
   const plan = bankPlan(h.seed);
@@ -712,7 +750,7 @@ export function heistMission(
   const has = (r: HeistRole) => alive.some((m) => m.role === r);
   const vault = h.open.includes('caveau');
   const armored = h.open.includes('blindata');
-  const taken = h.car + men.reduce((s, m) => s + m.bag, 0);
+  const taken = h.car + (h.moto ?? 0) + men.reduce((s, m) => s + m.bag, 0);
   const left = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
   if (!h.inside)
     return {
@@ -721,10 +759,15 @@ export function heistMission(
         {
           id: 'viaggio',
           text: T(() =>
-            L(
-              'Tutti in auto: oltre il ponte, stanotte è giù',
-              'Everyone in the car: across the bridge, it’s down tonight',
-            ),
+            h.moto !== undefined
+              ? L(
+                  'Quattro in auto e uno sulla moto: oltre il ponte, stanotte è giù',
+                  'Four in the car and one on the bike: across the bridge, it’s down tonight',
+                )
+              : L(
+                  'Tutti in auto: oltre il ponte, stanotte è giù',
+                  'Everyone in the car: across the bridge, it’s down tonight',
+                ),
           ),
           done: false,
           best: 'autista',
@@ -968,6 +1011,18 @@ export function heistMission(
       best: full && !me.carHome ? 'autista' : undefined,
       at: [me.base, ...(full && !me.carHome ? [me.car] : [])],
     });
+    if (h.moto && me.moto && !me.motoHome)
+      goals.push({
+        id: 'moto',
+        text: T(() =>
+          L(
+            'Nella moto c’è l’oro: anche lei davanti al garage',
+            'There’s gold in the motorbike: bring it to the garage too',
+          ),
+        ),
+        done: false,
+        at: [me.moto],
+      });
     return { title: T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME')), goals };
   }
   goals.push({
@@ -1088,6 +1143,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     glass: false,
     samovar: 'teca',
     car: 0,
+    ...(!day && crew > CAR_SEATS_HEIST ? { moto: 0 } : {}),
     drops: [],
     // dalla cassa dei contrabbandieri escono metà delle munizioni di scorta
     stock: {

@@ -262,6 +262,8 @@ export function createHeistHud() {
     base: Vec3;
     feet: THREE.Vector3;
     car: THREE.Vector3;
+    /** in cinque: la moto del quinto */
+    moto?: THREE.Vector3;
     camera: THREE.PerspectiveCamera;
     heightAt(x: number, z: number): number;
     now: number;
@@ -281,6 +283,12 @@ export function createHeistHud() {
       across: o.feet.x < NAVI_SHORE_X,
       car: [o.car.x, o.car.y + 0.8, o.car.z],
       carHome: heistCarHome([o.car.x, o.car.y, o.car.z]),
+      ...(o.moto
+        ? {
+            moto: [o.moto.x, o.moto.y + 0.9, o.moto.z] as [number, number, number],
+            motoHome: heistCarHome([o.moto.x, o.moto.y, o.moto.z]),
+          }
+        : {}),
     });
     for (const e of [goals, bar, life, crew, marks.el]) e.classList.remove('hidden');
     // in alto in mezzo: in silenzio quanto margine resta, scoperti l'ondata; sotto, il trapano
