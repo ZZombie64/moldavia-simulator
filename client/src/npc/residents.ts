@@ -16,6 +16,7 @@ import type { ApartmentInfo } from '../world/apartments/apartment';
 import { sfx } from '../audio/sfx';
 import { createPatrol, wrap, yawTo, type Patrol } from './patrol';
 import { placed, SEATED, STANDING, type Capsule } from '../combat/shooting';
+import { civilGun, type CivilGun } from './civilGun';
 import { createSightCone } from './sightCone';
 import type { PersonLook, Ragdoll } from '../characters/ragdoll';
 import { createWobble } from '../characters/wobble';
@@ -107,7 +108,7 @@ interface Resident {
   tied: THREE.Group | null;
   /** l'arma, se è armato (rollApartment: armed), quella che ha in mano, e da quanto prende la mira */
   gun: 'pistolaVecchia' | 'fucileCaccia' | null;
-  gunObj: THREE.Object3D | null;
+  gunObj: CivilGun | null;
   aimT: number;
   /** ho già detto al server com'è andato questo colpo */
   fired: boolean;
@@ -293,6 +294,7 @@ export function createResidents(
 ) {
   const list: Resident[] = [];
   const byApt = new Map<string, Resident>();
+  let myId = '';
   const bottles: Bottle[] = [];
   // la notte della festa la famiglia è fuori, fra gli invitati (game/party.ts): in casa non c'è nessuno
   const party = partyVilla(lootSeed);
@@ -327,13 +329,8 @@ export function createResidents(
     scene.add(s.group);
     const st = bodyMesh(kind);
     // in mano: la scopa al nonno, la bottiglia all'ubriaco; l'arma a chi è armato (chiunque sia)
-    let gunObj: THREE.Object3D | null = null;
-    if (armed) {
-      // canna in avanti (+x del modello) lungo il braccio: col braccio teso punta dritto
-      gunObj = assetMesh(`bottino-${armed}`).group;
-      gunObj.rotation.set(0, -Math.PI / 2, -Math.PI / 2);
-      inHand(st.tags, gunObj, [0, 0.02, armed === 'fucileCaccia' ? 0.05 : 0.03]);
-    } else if (kind === 'nonno' || kind === 'ubriaco') {
+    const gunObj = armed && civilGun(st.tags, armed);
+    if (!gunObj && (kind === 'nonno' || kind === 'ubriaco')) {
       const prop = assetMesh(kind === 'nonno' ? 'scopa' : 'bottiglia-vuota').group;
       prop.rotation.x = kind === 'nonno' ? -0.5 : 0;
       inHand(st.tags, prop);
@@ -598,6 +595,18 @@ export function createResidents(
     awakeIn: (apt: string) => !!byApt.get(apt)?.patrol,
     /** chi si è accorto di più di me, e da che parte sta (per il segnale a schermo) */
     watcher() {
+      // chi mi sta mirando viene prima di tutto: il segnale si riempie fino allo sparo
+      const aims = list.find(
+        (r) => r.gunObj && r.state?.mode === 'mira' && r.state.target === myId,
+      );
+      if (aims)
+        return {
+          aware: 1,
+          fill: Math.min(1, aims.aimT / ARMED_AIM_S),
+          pos: aims.pos,
+          chasing: true,
+          armed: true,
+        };
       const r = list.reduce<Resident | null>(
         (a, b) => (b.aware > (a?.aware ?? 0.02) ? b : a),
         null,
@@ -606,6 +615,7 @@ export function createResidents(
         r && {
           aware: r.aware,
           pos: r.pos,
+          armed: !!r.gunObj,
           chasing: r.state?.mode === 'insegue' || r.state?.mode === 'telefona',
         }
       );
@@ -653,15 +663,13 @@ export function createResidents(
     muzzle(apt: string) {
       const r = byApt.get(apt);
       if (!r?.gunObj || !r.up || r.rag) return null;
-      r.standing.updateMatrixWorld(true);
-      const len = r.gun === 'fucileCaccia' ? 0.8 : 0.14;
-      return r.gunObj.localToWorld(new THREE.Vector3(len, 0.08, 0));
+      return r.gunObj.muzzle();
     },
     /** dopo che è caduto steso: l'arma non ce l'ha più (sta a terra, fra il bottino) */
     disarm(apt: string) {
       const r = byApt.get(apt);
       if (r?.gunObj) {
-        r.gunObj.removeFromParent();
+        r.gunObj.drop();
         r.gunObj = null;
       }
     },
@@ -818,6 +826,7 @@ export function createResidents(
      * inseguire; clock: secondi di notte passati (uguale per tutti, per il giro); me: per i controlli che faccio io (null se sono in macchina o a terra).
      */
     update(dt: number, t: number, clock: number, people: Person[], me: Me | null): ResidentEvents {
+      myId = me?.id ?? '';
       const ev: ResidentEvents = {
         hit: null,
         shot: null,
@@ -1043,7 +1052,17 @@ export function createResidents(
         } else {
           r.standing.rotation.set(lean, r.yaw, 0, 'YXZ');
           r.wobble.update(dt, r.pos, r.yaw);
-          if (armsUp) {
+          if (r.gunObj && mode === 'mira') {
+            // la canna segue chi ha davanti, anche accucciato
+            const far = target ? Math.hypot(target.pos.x - r.pos.x, target.pos.z - r.pos.z) : 1;
+            const crouched = !!me && target?.id === me.id && me.crouching;
+            const rise = target ? target.pos.y + (crouched ? 0.95 : 1.55) - (r.pos.y + 1.45) : 0;
+            r.gunObj.aim(
+              THREE.MathUtils.clamp(Math.atan2(rise, Math.max(0.6, far)), -0.7, 0.7),
+              Math.min(1, r.aimT / ARMED_AIM_S),
+            );
+          } else if (r.gunObj && !swing && !lying && armsUp <= 1.2) r.gunObj.carry();
+          else if (armsUp) {
             const aiming = mode === 'mira';
             // al telefono la cornetta è all'orecchio: una mano sola
             const phone = mode === 'telefona';

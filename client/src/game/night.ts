@@ -3751,6 +3751,8 @@ export function createNight(d: NightDeps) {
     if (!w) return;
     const sure = w.aware >= 1 || w.chasing;
     stealth.classList.toggle('sure', sure);
+    // ha un'arma in mano: lo dice anche il segnale
+    stealth.classList.toggle('armed', 'armed' in w && !!w.armed);
     stealthMark.textContent = sure ? '!' : '?';
     stealthFill.style.height = `${Math.round(((w as { fill?: number }).fill ?? w.aware) * 100)}%`;
     const a = Math.atan2(w.pos.x - player.feet.x, -(w.pos.z - player.feet.z)) + player.yaw;
