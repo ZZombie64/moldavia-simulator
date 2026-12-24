@@ -115,7 +115,21 @@ export const BANCA = defineAssets([
     slots: { carrozzeria: [0.5, 0.1, 0.11] },
     build: (k) => k.model('auto-fuga'),
   },
-  model('auto-fuga-ruota', "Ruota dell'auto della fuga, con la coppa di plastica", 'veicoli'),
+  {
+    // sopra l'auto della fuga, stesso sistema: "presa" sta sul cofano (tag "cofano"), "spoiler" sul portellone ("baule")
+    id: 'auto-fuga-kit',
+    name: "Kit sportivo dell'auto della fuga",
+    cat: 'veicoli',
+    slots: { carrozzeria: [0.5, 0.1, 0.11] },
+    variants: ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'],
+    build: (k) => k.model('auto-fuga-kit'),
+  },
+  model(
+    'auto-fuga-ruota',
+    "Ruota dell'auto della fuga: coppa di plastica, o cerchi in lega",
+    'veicoli',
+    ['', 'sportive', 'lega', 'corsa'],
+  ),
   model('auto-fuga-volante', "Volante a una razza dell'auto della fuga", 'veicoli'),
   model('van-armi', 'Furgone delle armi: FRIGO-SERVIS, con le casse dietro', 'veicoli'),
   model('van-armi-interni', 'Interni del furgone: cabina, paratia e casse', 'veicoli'),

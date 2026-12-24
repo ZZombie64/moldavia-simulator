@@ -58,7 +58,7 @@ const IN_CAR: Record<number, string> = {
   [START]: 'Escape',
   [L3]: 'KeyR', // raddrizza
   [R3]: 'KeyF', // finestrino
-  [UP]: 'KeyM',
+  [UP]: 'KeyK', // sospensioni dell'auto della fuga: più alta, e da tutta alta torna bassa
   [DOWN]: 'KeyB',
   [LEFT]: 'KeyV', // visuale
   [RIGHT]: 'KeyT', // radio

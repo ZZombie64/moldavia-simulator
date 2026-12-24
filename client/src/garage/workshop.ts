@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {
   L,
   CAR_PAINTS,
+  GETAWAY_CAR,
+  GETAWAY_PAINT,
   MATTRESS_OFF_PRICE,
   PAINT_PRICE,
   LIFT,
@@ -11,6 +13,7 @@ import {
   mountedPart,
   ownsPart,
   partById,
+  partOn,
   partsOf,
   type CarParts,
   type GarageState,
@@ -19,10 +22,11 @@ import {
 import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
 
-type Tab = 'colore' | 'upgrade';
+type Tab = 'colore' | 'upgrade' | 'auto';
 const TABS: [Tab, () => string][] = [
   ['colore', () => L('COLORE', 'PAINT')],
   ['upgrade', () => 'UPGRADE'],
+  ['auto', () => L('AUTO', 'CARS')],
 ];
 /** distanza della videocamera dalla macchina mentre il pannello è aperto */
 const ORBIT = 3.7;
@@ -61,6 +65,12 @@ const BARS: [keyof ReturnType<typeof carBars>, () => string][] = [
   ['noise', () => L('Rumore', 'Noise')],
 ];
 
+/** l'auto della fuga: se si può comprare (un colpo in banca riuscito) e se è già della banda */
+export interface GetawayDeal {
+  unlocked: boolean;
+  owned: boolean;
+}
+
 interface WorkshopDeps {
   act: Act;
   state(): GarageState;
@@ -72,6 +82,7 @@ interface WorkshopDeps {
   parts(): CarParts;
   /** la cassa della banda */
   money(): number;
+  getaway(): GetawayDeal;
   /** la macchina: anteprima dei pezzi, cofano, sgasata */
   car: GangCar;
 }
@@ -141,7 +152,7 @@ export class Workshop {
 
   /** la videocamera va sulla categoria (o torna attorno a tutta la macchina) */
   private aim() {
-    const v = VIEWS[this.tab === 'colore' ? 'colore' : this.cat];
+    const v = VIEWS[this.tab === 'upgrade' ? this.cat : 'colore'];
     this.tail = false;
     if (!Number.isNaN(v.yaw)) this.yaw = v.yaw;
     this.d.car.hoodOpen = this.tab === 'upgrade' && this.cat === 'motore';
@@ -160,7 +171,7 @@ export class Workshop {
     if (!this.opened) return;
     this.yaw += this.spin * dt * 1.6;
     // si avvicina piano alla vista della categoria
-    const v = VIEWS[this.tab === 'colore' ? 'colore' : this.cat];
+    const v = VIEWS[this.tab === 'upgrade' ? this.cat : 'colore'];
     const k = 1 - Math.exp(-dt * 4);
     this.dist += ((this.tail ? TAIL_DIST : v.dist) - this.dist) * k;
     this.up += (v.up - this.up) * k;
@@ -179,7 +190,7 @@ export class Workshop {
   private onClick(e: MouseEvent) {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { tab, paint, lift, bed, cat, test, part, unpart } = b.dataset;
+    const { tab, paint, lift, bed, cat, test, part, unpart, buycar, usecar } = b.dataset;
     if (tab) {
       this.tab = tab as Tab;
       this.untry();
@@ -198,6 +209,8 @@ export class Workshop {
     if (paint !== undefined) this.d.act({ do: 'paint', paint: Number(paint) });
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
     if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
+    if (buycar) this.d.act({ do: 'getaway' });
+    if (usecar) this.d.act({ do: 'car', fuga: usecar === 'fuga' });
     if (part) {
       this.d.act({ do: 'part', id: part });
       this.trying = null;
@@ -226,7 +239,7 @@ export class Workshop {
   private withPart(id: string): CarParts {
     const now = this.d.parts();
     const p = partById(id)!;
-    return { owned: now.owned, on: { ...now.on, [p.slot]: id } };
+    return { ...now, on: { ...now.on, [p.slot]: id } };
   }
 
   private render() {
@@ -234,7 +247,12 @@ export class Workshop {
       ([id, name]) =>
         `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${name()}</button>`,
     ).join('');
-    const body = this.tab === 'colore' ? this.colors() : this.upgrades();
+    const body =
+      this.tab === 'colore'
+        ? this.colors()
+        : this.tab === 'upgrade'
+          ? this.upgrades()
+          : this.cars();
     const lift = this.d.state().up
       ? L('ABBASSA IL PONTE', 'LOWER THE LIFT')
       : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR');
@@ -251,18 +269,65 @@ export class Workshop {
       );
   }
 
+  /** le auto della banda: la berlina e, dopo un colpo in banca, quella della fuga */
+  private cars() {
+    const { unlocked, owned } = this.d.getaway();
+    const fuga = this.d.parts().car === 'fuga';
+    const inUse = L('<i class="have">IN USO</i>', '<i class="have">IN USE</i>');
+    const use = (car: string) =>
+      `<button class="buy" data-usecar="${car}">${L('USA', 'USE')}</button>`;
+    const card = (on: boolean, name: string, desc: string, right: string) =>
+      `<div class="card part ${on ? 'on' : ''}"><span class="look"><b>${name}</b>` +
+      `<small>${desc}</small></span>${right}</div>`;
+    let right = fuga ? inUse : use('fuga');
+    if (!unlocked && !owned)
+      right = L('<i class="have">DOPO IL COLPO</i>', '<i class="have">AFTER THE HEIST</i>');
+    else if (!owned)
+      right =
+        `<button class="buy" data-buycar="1" ${GETAWAY_CAR.price > this.d.money() ? 'disabled' : ''}>` +
+        `${L('COMPRA', 'BUY')} ${GETAWAY_CAR.price} LEI</button>`;
+    return (
+      `<p class="sub">${L(
+        `Cassa della banda: ${this.d.money()} lei. L’auto che non usate resta in rimessa coi suoi pezzi e la sua vernice.`,
+        `Gang cash: ${this.d.money()} lei. The car you don’t use stays in storage with its own parts and paint.`,
+      )}</p>` +
+      card(
+        !fuga,
+        L('Berlina', 'Saloon'),
+        L('Quella di sempre, baule grande e testa dura', 'The usual one, big boot and stubborn'),
+        fuga ? use('berlina') : inUse,
+      ) +
+      card(
+        fuga,
+        L('Auto della fuga', 'Getaway car'),
+        unlocked || owned
+          ? L(
+              'Più svelta, frena meglio, e dal posto di guida si alza e si abbassa (K e J)',
+              'Quicker, brakes better, and goes up and down from the driver’s seat (K and J)',
+            )
+          : L(
+              'Quella del colpo in banca: in vendita dopo il primo riuscito',
+              'The one from the bank heist: on sale after your first successful one',
+            ),
+        right,
+      )
+    );
+  }
+
   private colors() {
     const now = this.d.paint();
+    const fuga = this.d.parts().car === 'fuga';
     // la 0 è la macchina scassata: non si sceglie, si vede solo finché è così
     const wreck =
-      now === 0
+      now === 0 && !fuga
         ? `<p class="sub">${L(
             'Adesso è scassata: ruggine, botte e una portiera rossa. Verniciandola torna bella, tutta di un colore.',
             'Right now it’s a wreck: rust, dents and a red door. Paint it and it comes out nice, all one colour.',
           )}</p>`
         : '';
-    const paints = CAR_PAINTS.map(({ name, color }, i) => {
-      if (i === 0) return '';
+    const paints = CAR_PAINTS.map((p, i) => {
+      if (i === 0 && !fuga) return '';
+      const { name, color } = i === 0 ? GETAWAY_PAINT : p;
       const css = `rgb(${color.map((c) => Math.round(c * 255)).join(',')})`;
       const right =
         i === now
@@ -276,13 +341,14 @@ export class Workshop {
     }).join('');
     const on = this.d.mattress();
     // il materasso prende aria e la rallenta un filo: toglierlo costa, rimetterlo no
-    const bed =
-      `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof')}</b>` +
-      (on
-        ? `<button class="buy" data-bed="1" ${MATTRESS_OFF_PRICE > this.d.money() ? 'disabled' : ''}>` +
-          `${L('TOGLI', 'TAKE OFF')} ${MATTRESS_OFF_PRICE} LEI</button>`
-        : `<button class="buy" data-bed="1">${L('RIMETTI', 'PUT BACK')}</button>`) +
-      `</div>`;
+    const bed = fuga
+      ? ''
+      : `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof')}</b>` +
+        (on
+          ? `<button class="buy" data-bed="1" ${MATTRESS_OFF_PRICE > this.d.money() ? 'disabled' : ''}>` +
+            `${L('TOGLI', 'TAKE OFF')} ${MATTRESS_OFF_PRICE} LEI</button>`
+          : `<button class="buy" data-bed="1">${L('RIMETTI', 'PUT BACK')}</button>`) +
+        `</div>`;
     return wreck + paints + bed;
   }
 
@@ -295,7 +361,7 @@ export class Workshop {
     ).join('');
     const slots: PartSlot[] = this.cat === 'scocca' ? BODY_SLOTS : [this.cat];
     const cards = slots
-      .flatMap((slot) => partsOf(slot).map((p) => ({ p, slot })))
+      .flatMap((slot) => partsOf(slot).map((p) => ({ p: partOn(p, parts.car), slot })))
       .map(({ p, slot }) => {
         const on = mountedPart(parts, slot)?.id === p.id;
         const owned = ownsPart(parts, p.id);

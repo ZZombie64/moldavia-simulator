@@ -1,7 +1,8 @@
 # L'auto della fuga del colpo in banca (docs/colpo-banca.md), rifatta il 23 dicembre: due volumi degli anni 80 tutta
 # spigoli, lamiera continua con le giunture scavate, abitacolo completo, e i suoi cerchi e il suo volante a una razza.
-# Fuori le misure vengono da foto di una Citroën BX della prima serie (Phil): passo 2,65 (la ruota dietro sta più indietro
-# della berlina: GETAWAY.rear in car.ts), lunotto quasi coricato, ruota dietro mezza coperta. Niente marchi.
+# Fuori: misure e foto di profilo di una due volumi francese vera (Phil, 24 dicembre): lunga 4,24, larga 1,68, alta 1,36,
+# passo 2,65, ruote da 60 cm; lunotto quasi coricato, ruota dietro mezza coperta, fascia nera fra i fanali. Il cofano si
+# apre sul vano motore. Il kit (kit()) e i cerchi in lega sono quelli della versione sportiva. Niente marchi.
 # Senza finestra: blender -b --factory-startup --python blender/auto-fuga/carrozzeria.py -- <cartella blender>
 # Assi, posti, mozzo del volante, specchietti e lancette stanno dove li ha la berlina della banda
 # (catalog/veicoli/berlina.ts): vehicles/car.ts cambia la scocca e il resto continua a funzionare.
@@ -20,23 +21,40 @@ _spec = importlib.util.spec_from_file_location('lamiera', os.path.join(HERE, '..
 K = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(K)
 sys.argv = _argv
-M, rpoly, rect, offset, boolean, smooth, finish, join, TAU = K.M, K.rpoly, K.rect, K.offset, K.boolean, K.smooth, K.finish, K.join, K.TAU
+M, rpoly, rect, offset, boolean, smooth, join, TAU = K.M, K.rpoly, K.rect, K.offset, K.boolean, K.smooth, K.join, K.TAU
 
 for n, layer, c in (
     ('plastica', 'clay', (0.115, 0.12, 0.128)), ('plastica2', 'clay', (0.18, 0.185, 0.195)), ('plastica3', 'clay', (0.27, 0.275, 0.285)),
-    ('stoffa', 'clay', (0.33, 0.315, 0.3)), ('stoffa2', 'clay', (0.5, 0.46, 0.4)), ('riga', 'clay', (0.62, 0.24, 0.12)),
+    ('stoffa', 'clay', (0.19, 0.2, 0.245)), ('stoffa2', 'clay', (0.4, 0.4, 0.42)), ('riga', 'clay', (0.62, 0.12, 0.09)),
     ('pannello', 'clay', (0.24, 0.23, 0.225)), ('cielo', 'clay', (0.7, 0.68, 0.62)), ('moquette', 'clay', (0.17, 0.155, 0.145)),
     ('quadro', 'luce', (0.035, 0.05, 0.045)), ('verde', 'luce', (0.45, 0.95, 0.6)), ('ambra', 'luce', (1.0, 0.62, 0.15)),
     ('ago', 'luce', (1.0, 0.3, 0.08)), ('spia', 'luce', (0.5, 0.1, 0.06)), ('argento', 'clay', (0.6, 0.61, 0.62)),
-    ('gomma2', 'clay', (0.11, 0.11, 0.112)), ('scuro', 'vetro', (0.3, 0.36, 0.38)),
+    ('gomma2', 'clay', (0.11, 0.11, 0.112)), ('scuro', 'vetro', (0.3, 0.36, 0.38)), ('oro', 'clay', (0.72, 0.55, 0.22)), ('antracite', 'clay', (0.2, 0.205, 0.215)), ('sfera', 'clay', (0.2, 0.5, 0.24)), ('indicatore', 'clay', (0.82, 0.8, 0.74)),
 ):
     K.PAL[n] = (layer, c)
     K.NAMES.append(n)
 
-FA, RA, HUB = 1.385, -1.27, 0.33
+FA, RA, HUB = 1.385, -1.27, 0.30
 NOSE, TAIL = 2.05, -2.0
 BELT = 0.885
 SEAT_Z = 0.37
+WIDE = 0.036  # quanto è più largo ogni fianco rispetto alle misure scritte qui sotto (vedi largo)
+
+
+def largo(z):
+    """larga 1,68 come quella vera: i fianchi e quello che ci sta attaccato vanno in fuori, il mezzo (posti, plancia) no"""
+    return z + math.copysign(WIDE * smooth(0.42, 0.74, abs(z)), z)
+
+
+def finish(o, *a, **k):
+    for v in o.data.vertices:
+        v.co.y = -largo(-v.co.y)
+    return K.finish(o, *a, **k)
+
+
+def pivot(name, root, at=(0, 0, 0)):
+    return K.pivot(name, root, (at[0], at[1], largo(at[2])))
+
 
 
 # ---------------------------------------------------------------- la forma
@@ -68,7 +86,7 @@ def piega(x, y, z):
     if x < 0:
         dx = 0.045 * min(1, max(0, (-1.6 - x) / 0.35)) * q
     # il tetto è appena arcuato: più alto a metà, scende davanti e soprattutto dietro
-    y -= 0.034 * max(0, min(1, (y - 0.93) / 0.42)) * min(1.6, ((x + 0.15) / 0.85) ** 2) * (1 if -1.95 < x < 1 else 0)
+    y -= 0.03 * max(0, min(1, (y - 0.93) / 0.39)) * min(1.6, ((x + 0.15) / 0.85) ** 2) * (1 if -1.95 < x < 1 else 0)
     return x + dx, y, z * w
 
 
@@ -113,17 +131,16 @@ def zside(x, y):
     return h[-1][1]
 
 
-xa = lambda y: 0.995 - (y - 0.885) * 1.4  # parabrezza
-xc = lambda y: -1.975 + (y - 0.93) * 1.98  # portellone: quasi coricato
+xa = lambda y: 0.995 - (y - 0.885) * 1.5  # parabrezza
+xc = lambda y: -1.975 + (y - 0.93) * 2.33  # portellone: quasi coricato
 TILT = 0.25
 wz = lambda y: 0.742 - (y - 0.885) * TILT  # il fianco della serra stringe verso il tetto
-ROOF0 = 1.348
-WF = rpoly([(0.86, 0.912), (0.295, 1.315), (-0.235, 1.315), (-0.235, 0.912)], [0.015, 0.03, 0.02, 0.015], 4)
-WR = rpoly([(-0.31, 0.912), (-0.31, 1.315), (-0.76, 1.315), (-1.2, 1.0), (-1.2, 0.912)], [0.015, 0.02, 0.03, 0.025, 0.015], 4)
+ROOF0 = 1.318
+WF = rpoly([(0.86, 0.912), (0.292, 1.285), (-0.222, 1.285), (-0.165, 0.912)], [0.015, 0.03, 0.02, 0.015], 4)
+WR = rpoly([(-0.24, 0.912), (-0.297, 1.285), (-0.76, 1.285), (-1.2, 0.985), (-1.2, 0.912)], [0.015, 0.02, 0.03, 0.025, 0.015], 4)
 BAR = (-0.88, -0.862)  # il montantino fra il vetro che scende e il triangolo fisso
-WD = [(-0.31, 0.912), (-0.31, 1.315), (-0.76, 1.315), (-0.866, 1.239), (-0.866, 0.912)]
-WQ = [(-0.876, 0.912), (-0.876, 1.232), (-1.2, 1.0), (-1.2, 0.912)]
-CP = rpoly([(-1.255, 1.0), (-1.255, 1.02), (-0.985, 1.213), (-1.29, 1.213), (-1.725, 1.0)], [0.004, 0.02, 0.012, 0.02, 0.012], 3)
+WD = [(-0.24, 0.912), (-0.297, 1.285), (-0.76, 1.285), (-0.866, 1.2127), (-0.866, 0.912)]
+WQ = [(-0.876, 0.912), (-0.876, 1.2059), (-1.2, 0.985), (-1.2, 0.912)]
 STATIONS = sorted({TAIL + e for e in (0.0, 0.004, 0.012, 0.025, 0.045, 0.07, 0.14, 0.3, 0.6, 0.9)} | {-0.4, 0.0, 0.4, 0.7, 0.9, 0.98, 1.05, 1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.74, 1.82, 1.88} | {NOSE - e for e in (0.14, 0.09, 0.055, 0.03, 0.014, 0.004, 0.0)})
 
 
@@ -160,7 +177,7 @@ def groove_top(c, pts, g=0.0035, dp=0.012):
         c.prism([tuple(p) for p in (a + n, b + n, b - n, a - n)], lambda x, z: (x, ytop(x, z) - dp, z), lambda x, z: (x, 1.0, z), 'fessura')
 
 
-ARCH_F = rpoly([(FA + 0.41, 0.1), (FA + 0.41, 0.36), (FA + 0.25, 0.705), (FA - 0.25, 0.705), (FA - 0.42, 0.36), (FA - 0.42, 0.1)], [0.001, 0.2, 0.11, 0.11, 0.2, 0.001], 6)[5:-5]
+ARCH_F = rpoly([(FA + 0.385, 0.1), (FA + 0.385, 0.34), (FA + 0.235, 0.66), (FA - 0.235, 0.66), (FA - 0.4, 0.34), (FA - 0.4, 0.1)], [0.001, 0.2, 0.11, 0.11, 0.2, 0.001], 6)[5:-5]
 ARCH_R = rpoly([(RA + 0.4, 0.1), (RA + 0.36, 0.26), (RA + 0.21, 0.435), (RA - 0.385, 0.435), (RA - 0.385, 0.1)], [0.001, 0.1, 0.09, 0.003, 0.001], 6)[5:-5]
 
 
@@ -169,13 +186,13 @@ FARO = lambda s: [(s * z, y) for z, y in rpoly([(0.355, 0.522), (0.655, 0.522), 
 
 # ---------------------------------------------------------------- il portellone
 #   lunotto e pannello di coda si alzano insieme (vehicles/car.ts, lidAngle); il ripiano con le casse sale con loro
-CARDINE = (-1.165, 1.335, 0)
+CARDINE = (-1.085, 1.305, 0)
 _porton = {}
 
 
 def portellone(root):
     if not _porton:
-        _porton['baule'] = K.pivot('pezzo_baule', root, CARDINE)
+        _porton['baule'] = pivot('pezzo_baule', root, CARDINE)
     return _porton['baule']
 
 
@@ -187,7 +204,7 @@ def taglio(quale, g=0.0):
         c.prism([(-a, y0), (a, y0), (a, y1), (b, y1), (b, 1.0), (-b, 1.0), (-b, y1), (-a, y1)], lambda z, y: (-1.885 + g, y, z), lambda z, y: (-2.3, y, z), 'plastica')
     else:
         w = lambda y: wz(y) - 0.047 + g
-        c.loft([[(xc(max(y, 0.93)) + 0.09 + g, y, -w(y)), (xc(max(y, 0.93)) + 0.09 + g, y, w(y)), (-2.4, y, w(y)), (-2.4, y, -w(y))] for y in (0.8, 0.93, 1.334 + g)], 'plastica')
+        c.loft([[(xc(max(y, 0.93)) + 0.09 + g, y, -w(y)), (xc(max(y, 0.93)) + 0.09 + g, y, w(y)), (-2.4, y, w(y)), (-2.4, y, -w(y))] for y in (0.8, 0.93, 1.304 + g)], 'plastica')
     return c.obj()
 
 
@@ -232,19 +249,19 @@ def corpo(root):
     boolean(o, c.obj())
     # incassi: la fessura nera fra i fari (niente griglia), i fari, la targa dietro
     c = M()
-    c.box(NOSE - 0.03, 2.2, 0.505, 0.537, -0.35, 0.35, 'nero')
+    c.box(NOSE - 0.035, 2.2, 0.505, 0.556, -0.35, 0.35, 'nero')
     for s in (-1, 1):
         c.prism(FARO(s), lambda z, y: (NOSE - 0.024, y, z), lambda z, y: (2.2, y, z), 'nero')
-    c.prism(rect(-0.33, 0.33, 0.565, 0.725, 0.012, 3), lambda z, y: (TAIL + 0.016, y, z), lambda z, y: (TAIL - 0.1, y, z), 'vernice2')
+    c.prism(rect(-0.484, 0.484, 0.535, 0.742, 0.008, 3), lambda z, y: (TAIL + 0.01, y, z), lambda z, y: (TAIL - 0.1, y, z), 'plastica')
     boolean(o, c.obj())
     # le giunture: portiere, portellone, cofano, sportellino
     c = M()
     for s in (-1, 1):
         groove(c, [(0.945, 0.27), (0.945, 0.87)], s)
-        groove(c, [(-0.275, 0.27), (-0.275, 0.87)], s)
+        groove(c, [(-0.135, 0.27), (-0.2, 0.87)], s)
         groove(c, [(-0.8, 0.27), (0.945, 0.27)], s)
         groove(c, [(-0.8, 0.27), (-1.2, 0.535), (-1.225, 0.6), (-1.225, 0.87)], s)
-        for x in (0.945, -0.275, -1.225):
+        for x in (0.945, -0.2, -1.225):
             c.box(x - 0.0035, x + 0.0035, 0.84, 0.93, s * 0.735, s * 0.8, 'fessura')
         groove(c, [(-1.13, 0.488), (-1.66, 0.488)], s)  # il pannello sopra la ruota si smonta
         groove_top(c, [(x, s * 0.735) for x in (1.0, 1.15, 1.3, 1.45, 1.6, 1.75, 1.88, 1.96, 2.03)])
@@ -254,6 +271,7 @@ def corpo(root):
     inn = offset(fuel, 0.005)
     c.loft([[(*fuel[i], 0.775), (*fuel[i], 0.9), (*inn[i], 0.9), (*inn[i], 0.775)] for i in range(len(fuel))], 'fessura', closed=True)
     boolean(o, c.obj())
+    vano(o, root)
     q = M()
     coda_mobile(q)
     separa(o, 'corpo', q, root)
@@ -263,15 +281,69 @@ def corpo(root):
     fianchi(m)
     muso(m)
     coda(m)
-    paraurti(m)
     sotto(m)
     o2 = m.obj()
     join(o, o2)
     pronto(o, root)
+    # i paraurti a parte: quelli del kit prendono il loro posto; e il tubo di serie, che sparisce sotto le altre marmitte
+    for sgn, name in ((1, 'davanti'), (-1, 'dietro')):
+        m = M()
+        paraurti(m, sgn)
+        pronto(m.obj(), pivot('pezzo_paraurti-' + name, root))
+    m = M()
+    scarico(m)
+    finish(m.obj(), pivot('pezzo_scarico-serie', root))
+    e = pivot('punto_scarico', root, (-2.09, 0.2, 0.46))
+    e = pivot('punto_motore', root, (1.36, 0.245, 0))
 
 
-def archi(m):
-    """il labbro degli archi: una fascia larga e piatta che sporge"""
+COFANO = (1.075, 1.972, 0.715)  # da dove a dove, e mezza larghezza
+CERNIERA = (1.08, 0.875, 0)
+
+
+def vano(o, root):
+    """il cofano si stacca dalla lamiera e sotto si scava il vano motore"""
+    def vol(g):
+        c = M()
+        x0, x1, w = COFANO[0] - g, COFANO[1] + g, COFANO[2] + g
+        X = [x0] + [1.2 + i * 0.1 for i in range(8)] + [x1]
+        c.loft([[(x, ytop(x, 0.0) - 0.042, -w), (x, 1.1, -w), (x, 1.1, w), (x, ytop(x, 0.0) - 0.042, w)] for x in X], 'dentro')
+        return c.obj()
+    p = o.copy()
+    p.data = o.data.copy()
+    o.users_collection[0].objects.link(p)
+    boolean(p, vol(0), 'INTERSECT')
+    boolean(o, vol(0.0035))
+    c = M()
+    c.box(1.03, 1.95, 0.235, 1.0, -0.355, 0.355, 'dentro')
+    boolean(o, c.obj())
+    m = M()
+    for z in (-0.45, 0.0, 0.45):  # i rinforzi sotto il cofano
+        m.hull([(x, ytop(x, 0) - d, z + e) for x in (1.15, 1.6) for d in (0.04, 0.056) for e in (-0.03, 0.03)], 'dentro')
+    for z in (-0.3, 0.3):
+        m.obox((1.12, ytop(1.12, z) + 0.004, z), (0.014, 0.006, 0.011), 'nero', q=0.003, rz=-0.1)
+    join(p, m.obj())
+    pronto(p, pivot('pezzo_cofano', root, CERNIERA), 32, {'clay': 'cofano'})
+    # nel vano, attorno al motore: radiatore, batteria, serbatoio e le sfere verdi dell'impianto idraulico
+    m = M()
+    m.box(1.86, 1.93, 0.3, 0.68, -0.3, 0.3, 'nero', 0.01)
+    for i in range(12):
+        m.box(1.855, 1.861, 0.32 + i * 0.029, 0.332 + i * 0.029, -0.27, 0.27, 'metallo')
+    m.box(1.66, 1.82, 0.3, 0.5, 0.14, 0.33, 'plastica2', 0.01)
+    for z in (0.18, 0.29):
+        m.lathe((1.74, 0.5, z), [(0, 0.012), (0.014, 0.012)], 'metallo', 'y', 8)
+    m.box(1.7, 1.82, 0.3, 0.52, -0.33, -0.2, 'indicatore', 0.02)
+    m.lathe((1.76, 0.52, -0.265), [(0, 0.025), (0.02, 0.025), (0.022, 0.02)], 'sfera', 'y', 12)
+    for x, z in ((1.07, -0.28), (1.07, 0.28), (1.67, -0.1)):
+        m.lathe((x, 0.36, z), [(0.055 * math.sin(a), 0.055 * math.cos(a)) for a in (-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5)], 'sfera', 'y', 14)
+        m.lathe((x, 0.41, z), [(0, 0.018), (0.12, 0.018)], 'metallo', 'y', 8)
+    m.tube([(1.07, 0.52, -0.28), (1.06, 0.56, 0), (1.07, 0.52, 0.28)], 0.008, 'metallo', 6)
+    m.tube([(1.67, 0.52, -0.1), (1.72, 0.56, -0.2), (1.76, 0.5, -0.265)], 0.008, 'nero', 6)
+    finish(m.obj(), root)
+
+
+def archi(m, out=0.0):
+    """il labbro degli archi: una fascia larga e piatta che sporge (out: di quanto in più, i codolini del kit)"""
     for s in (-1, 1):
         for poly, w in ((ARCH_F, 0.05), (ARCH_R, 0.036)):
             p = [q for q in poly if q[1] > 0.235]
@@ -281,7 +353,7 @@ def archi(m):
                 a, b = Vector(p[max(0, i - 1)]), Vector(p[min(len(p) - 1, i + 1)])
                 d = (b - a).normalized()
                 n = Vector((d.y, -d.x)) if poly is ARCH_F or i < len(p) - 1 else Vector((0, 1))
-                prof = [(-0.004, -0.03), (-0.004, 0.012), (0.004, 0.017), (w - 0.012, 0.012), (w, 0.0), (w, -0.012)]
+                prof = [(-0.004, -0.03), (-0.004, 0.012 + out), (0.004, 0.017 + out), (w - 0.012 + out * 0.6, 0.012 + out * 0.7), (w + out, 0.0), (w + out, -0.012)]
                 rings.append([(x + n.x * k, y + n.y * k, s * (zside(min(NOSE, x + n.x * max(k, 0)), max(0.24, y + n.y * max(k, 0))) + h)) for k, h in prof])
             m.loft(rings, 'vernice')
 
@@ -295,12 +367,12 @@ def fianchi(m):
             X = [x0, -1.23, -1.22, -0.8, -0.28, -0.27, 0.3, 0.94, 0.95, x1]
             m.loft([[(x, y, s * (zside(x, 0.505) + q)) for y, q in ((0.482, -0.008), (0.483, 0.006), (0.488, 0.0105), (0.5, 0.0105), (0.505, 0.006), (0.506, -0.008))] for x in X], 'plastica')
         # maniglie: rettangolo nero sopra una conca
-        for x in (-0.13, -1.09):
-            z, y = zside(x, 0.755), 0.755
+        for x in (0.0, -1.04):
+            z, y = zside(x, 0.745), 0.745
             m.prism(rect(x - 0.075, x + 0.075, y - 0.045, y + 0.02, 0.006, 3), lambda u, v: (u, v, s * (z - 0.006)), lambda u, v: (u, v, s * (z + 0.002)), 'vernice2')
             m.prism(rect(x - 0.066, x + 0.066, y - 0.038, y - 0.008, 0.01, 3), lambda u, v: (u, v, s * z), lambda u, v: (u, v, s * (z + 0.0032)), 'gomma')
             m.box(x - 0.078, x + 0.078, y - 0.01, y + 0.026, s * z, s * (z + 0.017), 'plastica', 0.005)
-        m.lathe((-0.21, 0.67, s * zside(-0.21, 0.67)), [(0, 0.012), (s * 0.004, 0.012), (s * 0.005, 0.008)], 'metallo', 'z', 10)
+        m.lathe((-0.06, 0.655, s * zside(-0.06, 0.655)), [(0, 0.012), (s * 0.004, 0.012), (s * 0.005, 0.008)], 'metallo', 'z', 10)
         # freccia quadrata sul parafango, serratura del tappo
         z = zside(1.03, 0.66)
         m.box(1.005, 1.06, 0.635, 0.685, s * (z - 0.004), s * (z + 0.009), 'arancio', 0.006)
@@ -312,15 +384,13 @@ def fianchi(m):
     for i in range(34):
         z = -0.62 + i * 1.24 / 33
         m.obox((1.03, ytop(1.03, z) + 0.001, z), (0.02, 0.003, 0.0055), 'nero', rz=-0.08)
-    for z in (-0.3, 0.3):
-        m.obox((1.12, ytop(1.12, z) + 0.004, z), (0.014, 0.006, 0.011), 'nero', q=0.003, rz=-0.1)
     b = FR(0.1, 0.015, 0.016)
     m.lathe((b[0], b[1] - 0.02, b[2]), [(0, 0.021), (0.024, 0.018), (0.031, 0.008)], 'nero', 'y', 12)
     m.tube([FR(0.1, 0.018, 0.02), FR(-0.12, 0.05, 0.022), FR(-0.3, 0.085, 0.02)], [0.009, 0.0065, 0.005], 'nero', 6)
     m.obox(FR(-0.27, 0.09, 0.011), (0.0055, 0.005, 0.3), 'nero', rx=0.03)
     # antenna in mezzo al tetto, davanti
-    m.lathe((0.24, 1.378, 0), [(0, 0.02), (0.014, 0.016), (0.024, 0.006)], 'nero', 'y', 10)
-    m.tube([(0.24, 1.395, 0), (0.05, 1.53, 0), (-0.12, 1.65, 0)], [0.0035, 0.0028, 0.002], 'nero', 5)
+    m.lathe((0.24, 1.35, 0), [(0, 0.02), (0.014, 0.016), (0.024, 0.006)], 'nero', 'y', 10)
+    m.tube([(0.24, 1.367, 0), (0.05, 1.5, 0), (-0.12, 1.62, 0)], [0.0035, 0.0028, 0.002], 'nero', 5)
 
 
 def specchio(m, s):
@@ -356,11 +426,13 @@ def muso(m):
             m.box(NOSE, NOSE + 0.0024, 0.53, 0.667, s * z - 0.001, s * z + 0.001, 'specchio')
         m.box(NOSE, NOSE + 0.0028, 0.592, 0.597, *sorted((s * 0.375, s * 0.647)), 'argento')
         # la freccia d'angolo, sulla stessa altezza
-        for mat, y0, y1, g in (('plastica', 0.519, 0.677, 0.0), ('arancio', 0.525, 0.671, 0.004)):
+        for mat, y0, y1, g in (('plastica', 0.523, 0.677, 0.0), ('indicatore', 0.53, 0.671, 0.004)):
             m.prism(angolo(0.0, 1.925, 0.665 if mat == 'plastica' else 0.669, 0.6, g), lambda x, z: (x, y0, s * z), lambda x, z: (x, y1, s * z), mat)
         for i in range(5):
             y = 0.545 + i * 0.026
-            m.box(NOSE + 0.001, NOSE + 0.0058, y - 0.0015, y + 0.0015, *sorted((s * 0.675, s * 0.755)), 'arancio')
+            m.box(NOSE + 0.001, NOSE + 0.0058, y - 0.0015, y + 0.0015, *sorted((s * 0.675, s * 0.755)), 'faro')
+    for y in (0.522, 0.539):  # le due lamelle della calandra
+        m.box(NOSE - 0.02, NOSE - 0.002, y - 0.003, y + 0.003, -0.35, 0.35, 'plastica3')
     # sul cofano, da un lato, una targhetta liscia senza nome
     m.box(NOSE - 0.002, NOSE + 0.004, 0.6, 0.612, 0.2, 0.29, 'cromo', 0.002)
 
@@ -384,7 +456,7 @@ def coda_mobile(m):
     for s in (-1, 1):
         # due targhette nere lisce sopra i fanali
         m.box(TAIL - 0.004, TAIL + 0.004, 0.79, 0.822, *sorted((s * 0.52, s * 0.7)), 'nero', 0.002)
-    K.targa(m, -1, TAIL + 0.01, 0.64)
+    K.targa(m, -1, TAIL + 0.004, 0.64)
     m.box(TAIL - 0.01, TAIL + 0.02, 0.712, 0.728, -0.16, 0.16, 'plastica2', 0.004)
     m.box(TAIL - 0.006, TAIL + 0.004, 0.785, 0.835, -0.024, 0.024, 'nero', 0.004)
     # il labbro nero in fondo al lunotto
@@ -408,27 +480,111 @@ def giro(xx, side_x, zz, r, n=6):
     return p + [(x, -z, nx, -nz) for x, z, nx, nz in p[-2::-1]]
 
 
-def paraurti(m):
-    """fascioni alti in tinta, con uno spigolo a metà e il fondo che rientra; sopra il filo di gomma nera"""
-    for sgn, xx, sx in ((1, NOSE, FA + 0.41 + 0.012), (-1, -TAIL, -(RA - 0.385) + 0.004)):
-        path = [(sgn * x, z, sgn * nx, nz) for x, z, nx, nz in giro(xx, sx, 0.79, 0.045)]
-        m.sweep(path, [(-0.07, 0.235), (-0.035, 0.23), (0.018, 0.315), (0.036, 0.36), (0.05, 0.43), (0.046, 0.4335), (0.046, 0.4365), (0.0505, 0.44), (0.049, 0.478), (0.04, 0.484), (0.036, 0.5), (0.024, 0.512), (-0.05, 0.512)], 'vernice')
-        m.sweep(path, [(0.03, 0.483), (0.046, 0.484), (0.047, 0.498), (0.034, 0.506), (0.03, 0.506)], 'plastica')
-        X = lambda h: sgn * (xx + 0.05 + h)
-        if sgn > 0:
-            # la bocca nera di sotto, il labbro di plastica, la targa
-            m.hull([(X(h), y, z) for z in (-0.52, 0.52) for h, y in ((-0.012, 0.318 + 0.03), (-0.029, 0.318), (-0.07, 0.34), (-0.055, 0.262), (-0.09, 0.27))], 'nero')
-            for i in range(3):
-                m.box(X(-0.045 + i * 0.013), X(-0.04 + i * 0.014), 0.283 + i * 0.021, 0.287 + i * 0.021, -0.5, 0.5, 'plastica2')
-            m.hull([(X(h), y, z) for z in (-0.6, 0.6) for h, y in ((-0.1, 0.235), (-0.05, 0.228), (-0.06, 0.205), (-0.2, 0.205))], 'plastica')
-            K.targa(m, 1, NOSE + 0.049, 0.415)
+def paraurti(m, sgn):
+    """fascioni alti in tinta che sporgono come una mensola; il davanti rientra verso il basso. Sopra, il filo di gomma nera"""
+    xx, sx = (NOSE + 0.045, FA + 0.385 + 0.012) if sgn > 0 else (-TAIL + 0.04, -(RA - 0.385) + 0.004)
+    path = [(sgn * x, z, sgn * nx, nz) for x, z, nx, nz in giro(xx, sx, 0.79, 0.06)]
+    lip = [(-0.13, 0.25), (-0.075, 0.236), (-0.02, 0.3), (0.018, 0.352)] if sgn > 0 else [(-0.13, 0.26), (-0.06, 0.25), (0.012, 0.31), (0.034, 0.36)]
+    m.sweep(path, lip + [(0.05, 0.43), (0.046, 0.4335), (0.046, 0.4365), (0.0505, 0.44), (0.049, 0.478), (0.04, 0.484), (0.036, 0.5), (0.024, 0.512), (-0.13, 0.516)], 'vernice')
+    m.sweep(path, [(0.03, 0.483), (0.046, 0.484), (0.047, 0.498), (0.034, 0.506), (0.03, 0.506)], 'plastica')
+    X = lambda h: sgn * (xx + 0.05 + h)
+    if sgn > 0:
+        # la bocca nera di sotto e il labbro di plastica
+        m.hull([(X(h), y, z) for z in (-0.5, 0.5) for h, y in ((-0.028, 0.356), (-0.066, 0.303), (-0.1, 0.35), (-0.1, 0.3))], 'nero')
+        for i in range(2):
+            m.box(X(-0.055 + i * 0.016), X(-0.045 + i * 0.016), 0.315 + i * 0.02, 0.32 + i * 0.02, -0.49, 0.49, 'plastica2')
+        m.hull([(X(h), y, z) for z in (-0.62, 0.62) for h, y in ((-0.16, 0.25), (-0.1, 0.238), (-0.1, 0.212), (-0.24, 0.212))], 'plastica')
+        K.targa(m, 1, X(-0.001), 0.42)
+
+
+def scarico(m):
+    m.tube([(-1.1, 0.2, 0.3), (-1.7, 0.2, 0.4), (-1.9, 0.205, 0.46), (-2.09, 0.2, 0.46)], [0.022, 0.022, 0.022, 0.026], 'metallo', 10)
+    m.lathe((-2.092, 0.2, 0.46), [(0, 0.021), (-0.001, 0.0)], 'nero', 'x', 10)
+    m.obox((-1.78, 0.215, 0.38), (0.12, 0.045, 0.12), 'metallo', q=0.03)
 
 
 def sotto(m):
-    m.tube([(-1.1, 0.2, 0.3), (-1.7, 0.2, 0.4), (-1.9, 0.205, 0.46), (-2.06, 0.2, 0.46)], [0.024, 0.024, 0.024, 0.027], 'metallo', 10)
-    m.lathe((-2.062, 0.2, 0.46), [(0, 0.022), (-0.001, 0.0)], 'nero', 'x', 10)
-    m.obox((-1.78, 0.215, 0.38), (0.12, 0.045, 0.12), 'metallo', q=0.03)
     m.box(1.15, 1.75, 0.17, 0.23, -0.3, 0.3, 'nero', 0.03)
+
+
+# ---------------------------------------------------------------- il kit della versione sportiva
+def kit_paraurti(m, sgn):
+    """più bassi e squadrati, col filetto rosso; davanti presa d'aria larga e fendinebbia nelle nicchie, dietro il fondo che si allarga"""
+    xx, sx = (NOSE + 0.05, FA + 0.385 + 0.012) if sgn > 0 else (-TAIL + 0.05, -(RA - 0.385) + 0.004)
+    path = [(sgn * x, z, sgn * nx, nz) for x, z, nx, nz in giro(xx, sx, 0.795, 0.06)]
+    if sgn > 0:
+        prof = [(-0.13, 0.19), (0.028, 0.176), (0.044, 0.181), (0.046, 0.2), (0.02, 0.226), (0.026, 0.345), (0.05, 0.385), (0.0555, 0.44), (0.052, 0.486), (0.038, 0.505), (0.022, 0.514), (-0.13, 0.518)]
+    else:
+        prof = [(-0.13, 0.215), (0.03, 0.2), (0.052, 0.212), (0.036, 0.275), (0.036, 0.35), (0.05, 0.385), (0.0555, 0.44), (0.052, 0.486), (0.038, 0.505), (0.022, 0.514), (-0.13, 0.518)]
+    m.sweep(path, prof, 'vernice')
+    m.sweep(path, [(0.045, 0.4415), (0.0575, 0.442), (0.0575, 0.4485), (0.045, 0.449)], 'riga')
+    X = lambda h: sgn * (xx + h)
+    if sgn > 0:
+        for z0, z1 in ((-0.34, 0.34),):
+            m.box(X(0.0), X(0.0285), 0.236, 0.33, z0, z1, 'nero', 0.006)
+            for i in range(4):
+                m.box(X(0.026), X(0.032), 0.248 + i * 0.021, 0.254 + i * 0.021, z0 + 0.01, z1 - 0.01, 'plastica3')
+        for s in (-1, 1):
+            m.box(X(0.0), X(0.0285), 0.245, 0.33, *sorted((s * 0.4, s * 0.64)), 'nero', 0.006)
+            m.box(X(0.02), X(0.034), 0.256, 0.319, *sorted((s * 0.44, s * 0.6)), 'faro', 0.005)
+            for i in range(7):
+                z = 0.455 + i * 0.0215
+                m.box(X(0.034), X(0.0355), 0.262, 0.313, *sorted((s * z, s * (z + 0.003))), 'specchio')
+        K.targa(m, 1, X(0.052), 0.42)
+    else:
+        for s in (-1, 1):  # le due feritoie e il fondo nero con le alette
+            m.box(X(0.0), X(0.039), 0.292, 0.335, *sorted((s * 0.1, s * 0.6)), 'nero', 0.005)
+        m.box(X(-0.06), X(0.035), 0.186, 0.214, -0.33, 0.33, 'nero', 0.005)
+        for i in range(5):
+            z = -0.26 + i * 0.13
+            m.box(X(-0.05), X(0.045), 0.18, 0.226, z - 0.004, z + 0.004, 'nero')
+
+
+def kit_alettone(m):
+    """l'ala staccata dal lunotto: due spalle in tinta ai lati del portellone e la lama in mezzo, sopra il vetro"""
+    n = 18
+    W = 0.71
+    lama = [(-1.835, 1.052), (-1.86, 1.066), (-1.95, 1.07), (-2.055, 1.058), (-2.07, 1.045), (-2.05, 1.036), (-1.95, 1.04), (-1.86, 1.042)]
+    m.loft([[(x, y - 0.012 * (z / W) ** 2, z) for x, y in lama] for z in [-W + 2 * W * i / n for i in range(n + 1)]], 'vernice')
+    for s in (-1, 1):
+        a = [(-1.7, 1.02), (-1.835, 1.05), (-1.95, 1.066), (-2.065, 1.05), (-2.035, 0.95), (-1.98, 0.9), (-1.9, 0.93)]
+        m.loft([[(x, y - (0.02 if k == 2 else 0), s * z) for x, y in a] for k, z in enumerate((0.652, 0.7, 0.722))], 'vernice')
+    m.box(-2.066, -2.058, 1.044, 1.05, -0.5, 0.5, 'riga')
+
+
+def kit_minigonne(m):
+    """sottoporta bombati da arco ad arco e i codolini allargati"""
+    X = [-0.845, -0.8, -0.3, 0.3, 0.9, 0.955]
+    for s in (-1, 1):
+        rings = []
+        for i, x in enumerate(X):
+            k = 0.45 if i in (0, len(X) - 1) else 1
+            rings.append([(x, y, s * (zside(x, max(y, 0.24)) + h * k)) for y, h in ((0.18, -0.09), (0.172, 0.018), (0.186, 0.042), (0.235, 0.046), (0.292, 0.022), (0.318, 0.002), (0.318, -0.02))])
+        m.loft(rings, 'vernice')
+        m.loft([[(x, y, s * (zside(x, 0.24) + h)) for y, h in ((0.166, 0.012), (0.166, 0.036), (0.176, 0.036), (0.176, 0.012))] for x in X], 'plastica')
+    archi(m, 0.019)
+
+
+def kit_presa(m):
+    """la presa bassa sul cofano, dalla parte del motore"""
+    rings = []
+    for x, h, w in ((1.32, 0.002, 0.13), (1.36, 0.02, 0.15), (1.46, 0.042, 0.165), (1.55, 0.05, 0.17), (1.565, 0.048, 0.17)):
+        rings.append([(x, ytop(x, 0.18 + z * w) + v, 0.18 + z * w) for z, v in ((-1.12, -0.012), (-1.0, h * 0.35), (-0.82, h * 0.95), (0, h), (0.82, h * 0.95), (1.0, h * 0.35), (1.12, -0.012))])
+    m.loft(rings, 'vernice')
+    m.hull([(1.567, ytop(1.567, 0.18) + v, 0.18 + z) for z, v in ((-0.14, 0.007), (0.14, 0.007), (-0.135, 0.036), (0.135, 0.036))] + [(1.55, ytop(1.55, 0.18) + 0.02, 0.18)], 'nero')
+
+
+def kit(base):
+    for name, f, tag, at in (
+        ('paraurti', lambda m: kit_paraurti(m, 1), None, None), ('paraurti-dietro', lambda m: kit_paraurti(m, -1), None, None),
+        ('spoiler', kit_alettone, 'baule', CARDINE), ('minigonne', kit_minigonne, None, None), ('presa', kit_presa, 'cofano', CERNIERA),
+    ):
+        r = radice(f'kit-{name}-radice')
+        m = M()
+        f(m)
+        pronto(m.obj(), pivot('pezzo_' + tag, r, at) if tag else r)
+        K.export(r.name, os.path.join(base, 'auto-fuga-kit', f'auto-fuga-kit-{name}.glb'))
+        r.location = (0, 4, 0)
 
 
 # ---------------------------------------------------------------- la serra
@@ -455,10 +611,10 @@ def serra(root):
         return [(x, y, z) for x, z in rpoly([(xc(max(q, 0.93)) + ins, -wide), (xa(q) - ins, -wide), (xa(q) - ins, wide), (xc(max(q, 0.93)) + ins, wide)], r, 4)]
     W = wz(ROOF0)
     m = M()
-    m.loft([plan(0.86, 0, wz(0.86)), plan(1.1, 0, wz(1.1)), plan(ROOF0, 0, W), plan(1.36, 0.006, W - 0.004), plan(1.3685, 0.02, W - 0.016), plan(1.375, 0.06, W - 0.05), plan(1.383, 0.18, W - 0.14), plan(1.389, 0.36, W - 0.3)], 'vernice')
+    m.loft([plan(0.86, 0, wz(0.86)), plan(1.1, 0, wz(1.1)), plan(ROOF0, 0, W), plan(1.329, 0.006, W - 0.004), plan(1.337, 0.02, W - 0.016), plan(1.343, 0.06, W - 0.05), plan(1.35, 0.18, W - 0.14), plan(1.355, 0.36, W - 0.3)], 'vernice')
     o = m.obj()
     c = M()
-    c.loft([[(x, y, z) for x, z in rpoly([(xc(y) + 0.075, -wz(y) + 0.042), (xa(y) - 0.038, -wz(y) + 0.042), (xa(y) - 0.038, wz(y) - 0.042), (xc(y) + 0.075, wz(y) - 0.042)], 0.03, 3)] for y in (0.8, 1.343)], 'cielo')
+    c.loft([[(x, y, z) for x, z in rpoly([(xc(y) + 0.075, -wz(y) + 0.042), (xa(y) - 0.038, -wz(y) + 0.042), (xa(y) - 0.038, wz(y) - 0.042), (xc(y) + 0.075, wz(y) - 0.042)], 0.03, 3)] for y in (0.8, 1.313)], 'cielo')
     boolean(o, c.obj())
     c = M()
     for w in (WF, WR):
@@ -491,11 +647,10 @@ def serra(root):
         for w in (WF, WR):
             m.frame(offset(w, -0.012), f, 0.02, -0.034, 0.004, 'gomma')
         # montante di mezzo nero, triangolo di vetro fisso col suo montantino
-        m.prism([(-0.226, 0.9), (-0.226, 1.327), (-0.319, 1.327), (-0.319, 0.9)], lambda x, y: f(x, y, -0.035), lambda x, y: f(x, y, 0.003), 'plastica')
-        m.prism([(BAR[1], 0.912), (BAR[1], 1.24), (BAR[0], 1.228), (BAR[0], 0.912)], lambda x, y: f(x, y, -0.03), lambda x, y: f(x, y, 0.001), 'plastica')
+        m.prism([(-0.156, 0.9), (-0.215, 1.297), (-0.305, 1.297), (-0.248, 0.9)], lambda x, y: f(x, y, -0.035), lambda x, y: f(x, y, 0.003), 'plastica')
+        m.prism([(BAR[1], 0.912), (BAR[1], 1.21), (BAR[0], 1.198), (BAR[0], 0.912)], lambda x, y: f(x, y, -0.03), lambda x, y: f(x, y, 0.001), 'plastica')
         m.prism(WQ, lambda x, y: f(x, y, -0.02), lambda x, y: f(x, y, -0.0155), 'vetro')
-        # dietro: il triangolo nero lucido e, sotto, le feritoie in tinta
-        m.prism(CP, lambda x, y: f(x, y, -0.01), lambda x, y: f(x, y, 0.0045), 'nero')
+        # dietro le portiere, sotto il montante in tinta: le feritoie
         lo, hi = -1.262, lambda v: -1.748 + (v - 0.912) * 0.45
         m.prism([(lo, 0.906), (hi(0.906) - 0.006, 0.906), (hi(0.99) - 0.006, 0.99), (lo, 0.99)], lambda x, y: f(x, y, -0.01), lambda x, y: f(x, y, 0.0025), 'nero')
         for i in range(5):
@@ -503,17 +658,17 @@ def serra(root):
             m.hull([f(x, v, h) for v, h in ((y, 0.001), (y, 0.0085), (y + 0.0085, 0.0045), (y + 0.0085, 0.001)) for x in (lo, hi(v))], 'vernice')
         # maniglie di sostegno sopra le portiere
         for x in (0.02, -0.6):
-            m.tube([(x + 0.09, 1.322, s * 0.575), (x + 0.07, 1.3, s * 0.56), (x - 0.07, 1.3, s * 0.56), (x - 0.09, 1.322, s * 0.575)], 0.008, 'cielo', 6)
+            m.tube([(x + 0.09, 1.292, s * 0.575), (x + 0.07, 1.27, s * 0.56), (x - 0.07, 1.27, s * 0.56), (x - 0.09, 1.292, s * 0.575)], 0.008, 'cielo', 6)
         # aletta parasole
-        m.obox((0.1, 1.328, s * 0.33), (0.075, 0.008, 0.18), 'stoffa2', q=0.006, rz=-0.04)
+        m.obox((0.1, 1.299, s * 0.33), (0.075, 0.008, 0.18), 'stoffa2', q=0.006, rz=-0.04)
         # cintura: dal montante alla fibbia
-        m.box(-0.3, -0.26, 1.16, 1.2, s * 0.61, s * 0.635, 'plastica2', 0.005)
-        m.prism([(0, 0), (0.045, 0), (0.045, 1), (0, 1)], lambda u, v: (-0.302 + u, 1.17 - 0.87 * v, s * (0.612 + 0.065 * v)), lambda u, v: (-0.302 + u, 1.17 - 0.87 * v, s * (0.6155 + 0.065 * v)), 'nero')
+        m.box(-0.285, -0.245, 1.13, 1.17, s * 0.61, s * 0.635, 'plastica2', 0.005)
+        m.prism([(0, 0), (0.045, 0), (0.045, 1), (0, 1)], lambda u, v: (-0.287 + u, 1.14 - 0.84 * v, s * (0.612 + 0.065 * v)), lambda u, v: (-0.287 + u, 1.14 - 0.84 * v, s * (0.6155 + 0.065 * v)), 'nero')
     # specchietto di dentro e plafoniera
-    m.obox((0.297, 1.3, 0), (0.0105, 0.037, 0.107), 'plastica', q=0.006)
-    m.tube([(0.297, 1.31, 0), (0.272, 1.342, 0)], 0.007, 'plastica', 6)
-    m.box(-0.03, 0.08, 1.325, 1.346, -0.05, 0.05, 'plastica2', 0.006)
-    m.box(-0.02, 0.07, 1.321, 1.33, -0.035, 0.035, 'faro', 0.004)
+    m.obox((0.297, 1.27, 0), (0.0105, 0.037, 0.107), 'plastica', q=0.006)
+    m.tube([(0.297, 1.28, 0), (0.272, 1.312, 0)], 0.007, 'plastica', 6)
+    m.box(-0.03, 0.08, 1.295, 1.316, -0.05, 0.05, 'plastica2', 0.006)
+    m.box(-0.02, 0.07, 1.291, 1.3, -0.035, 0.035, 'faro', 0.004)
     join(o, m.obj())
     pronto(o, root)
 
@@ -679,12 +834,20 @@ def plancia(m):
         m.lathe((X - 0.004, 0.744, z), [(0, 0.012), (-0.014, 0.011), (-0.016, 0.007)], 'argento', 'x', 12)
     for i in range(6):
         m.box(X - 0.01, X, 0.702, 0.716, -0.055 + i * 0.026, -0.036 + i * 0.026, 'plastica3', 0.003)
-    for i in range(3):
-        y = 0.678 - i * 0.017
-        m.box(X - 0.0045, X, y - 0.002, y + 0.002, -0.08, 0.12, 'fessura')
-        z = (-0.03, 0.06, 0.01)[i]
-        m.box(X - 0.014, X, y - 0.006, y + 0.006, z - 0.008, z + 0.008, ('riga', 'plastica3', 'plastica3')[i], 0.002)
-    m.box(X - 0.007, X + 0.01, 0.603, 0.63, -0.05, 0.09, 'plastica2', 0.004)
+    m.box(X - 0.003, X + 0.01, 0.632, 0.687, -0.115, 0.155, 'plastica2', 0.004)
+    for i in range(3):  # aria e riscaldamento: tre manopole tonde col segno bianco
+        z = -0.07 + i * 0.09
+        m.lathe((X - 0.003, 0.66, z), [(0, 0.026), (-0.002, 0.025)], ('riga', 'bianco', 'bianco')[i], 'x', 24)
+        m.lathe((X - 0.004, 0.66, z), [(0, 0.022), (-0.004, 0.022), (-0.005, 0.02)], 'nero', 'x', 24)
+        m.obox((X - 0.015, 0.66, z), (0.008, 0.019, 0.005), 'plastica3', q=0.003, rx=(-0.7, 0.5, 0.9)[i])
+    for z0, z1 in ((-0.115, -0.03), (-0.025, 0.06)):
+        m.box(X - 0.004, X + 0.01, 0.6, 0.628, z0, z1, 'plastica2', 0.003)
+        m.box(X - 0.0055, X, 0.612, 0.617, (z0 + z1) / 2 - 0.008, (z0 + z1) / 2 + 0.008, 'argento')
+    m.box(X - 0.004, X + 0.01, 0.6, 0.628, 0.065, 0.155, 'nero', 0.003)  # porte e luci: l'auto vista da sopra
+    m.box(X - 0.005, X, 0.607, 0.621, 0.085, 0.135, 'argento', 0.002)
+    m.box(X - 0.0055, X, 0.609, 0.619, 0.098, 0.122, 'quadro')
+    for z in (0.094, 0.126):
+        m.box(X - 0.006, X, 0.606, 0.609, z - 0.004, z + 0.004, 'spia')
     # il lato del passeggero: bocchetta, cassetto, il filetto arancio
     m.box(0.576, 0.6, 0.642, 0.75, 0.25, 0.62, 'plastica3', 0.006)
     m.box(0.568, 0.585, 0.725, 0.739, 0.4, 0.47, 'nero', 0.004)
@@ -693,20 +856,26 @@ def plancia(m):
         for i in range(3):
             m.obox((0.566, 0.841 + i * 0.011, s * 0.6), (0.006, 0.0015, 0.05), 'plastica3', rz=0.4)
     m.box(0.57, 0.576, 0.848, 0.858, 0.2, 0.45, 'riga', 0.002)
+    m.box(0.5765, 0.6, 0.886, 0.94, 0.0, 0.26, 'plastica', 0.008)
+    m.box(0.573, 0.58, 0.895, 0.931, 0.018, 0.242, 'nero', 0.004)
+    m.prism([(0.6, 0.884), (0.6, 0.94), (0.8, 0.884)], lambda x, y: (x, y, 0.0), lambda x, y: (x, y, 0.26), 'plastica')
     # una cartina piegata lasciata sul ripiano
     m.obox((0.63, 0.829, 0.36), (0.045, 0.006, 0.1), 'bianco', q=0.002, ry=0.2)
     m.obox((0.63, 0.8365, 0.355), (0.043, 0.003, 0.05), 'stoffa2', q=0.001, ry=0.2)
     # consolle fra i sedili
-    m.hull([(x, y, z * k) for z in (-1, 1) for x, y, k in ((0.62, 0.28, 0.09), (0.62, 0.6, 0.08), (0.52, 0.6, 0.08), (0.42, 0.42, 0.08), (-0.42, 0.4, 0.075), (-0.44, 0.28, 0.085))], 'plastica2')
+    m.hull([(x, y, z * k) for z in (-1, 1) for x, y, k in ((0.66, 0.28, 0.09), (0.66, 0.6, 0.085), (0.56, 0.6, 0.085), (0.43, 0.41, 0.08), (0.43, 0.28, 0.09))], 'plastica2')
+    m.hull([(x, y, z * k) for z in (-1, 1) for x, y, k in ((0.44, 0.28, 0.09), (0.44, 0.41, 0.08), (-0.42, 0.4, 0.075), (-0.44, 0.28, 0.085))], 'plastica2')
     m.box(0.13, 0.37, 0.41, 0.421, -0.06, 0.06, 'plastica', 0.004)
     m.box(-0.2, 0.06, 0.402, 0.412, -0.045, 0.045, 'nero', 0.003)
-    m.lathe((0.0, 0.41, 0.015), [(0, 0.03), (0.03, 0.03), (0.032, 0.027), (0.018, 0.026), (0.018, 0)], 'plastica3', 'y', 14)
+    m.box(-0.09, 0.05, 0.41, 0.415, -0.0625, -0.0405, 'plastica3', 0.002)
+    m.box(-0.08, 0.04, 0.4145, 0.4165, -0.055, -0.048, 'fessura')
+    m.lathe((0.0, 0.41, 0.02), [(0, 0.03), (0.03, 0.03), (0.032, 0.027), (0.018, 0.026), (0.018, 0)], 'plastica3', 'y', 14)
 
 
 def mossi(root):
     """i pezzi che muove vehicles/car.ts, coi nomi della berlina"""
     def tag(name, at, build, layer=None, fine=finish):
-        piv = K.pivot('pezzo_' + name, root, at)
+        piv = pivot('pezzo_' + name, root, at)
         m = M()
         build(m)
         fine(m.obj(), piv, 40, layer)
@@ -721,6 +890,12 @@ def mossi(root):
         m.tube([(-0.2, 0.441, 0), (-0.09, 0.46, 0)], [0.017, 0.016], 'nero', 10)
         m.lathe((-0.09, 0.46, 0), [(0, 0.008), (0.012, 0.007)], 'argento', 'x', 8)
     tag('freno-mano', (-0.36, 0.41, 0), mano)
+    def assetto(m):
+        m.tube([(-0.02, 0.385, -0.0515), (-0.02, 0.455, -0.0515)], 0.0045, 'argento', 8)
+        m.lathe((-0.02, 0.45, -0.0515), [(0, 0.006), (0.004, 0.011), (0.022, 0.012), (0.03, 0.007)], 'riga', 'y', 12)
+    tag('leva-assetto', (-0.02, 0.385, -0.0515), assetto)
+    for name, k in (('assetto-su', 1), ('assetto-giu', -1)):  # nel quadro: la freccia accesa quando non è ad altezza normale
+        tag(name, (QX, 1.036, QZ), lambda m: m.hull([(x, 1.036 + y * k, QZ + z) for x in (QX - 0.003, QX) for y, z in ((0.009, 0), (-0.006, -0.011), (-0.006, 0.011))], 'ambra'))
     for name, z, w in (('pedale-frizione', -0.48, 0.03), ('pedale-freno', -0.375, 0.034), ('pedale-gas', -0.275, 0.022)):
         def ped(m):
             m.tube([(0.69, 0.6, z), (0.675, 0.48, z), (0.655, 0.41, z)], 0.007, 'metallo', 6)
@@ -761,12 +936,12 @@ def mossi(root):
 
 
 def luci(root):
-    piv = K.pivot('pezzo_fari', root)
+    piv = pivot('pezzo_fari', root)
     m = M()
     for s in (-1, 1):
         m.prism(offset(FARO(s), 0.006), lambda z, y: (NOSE - 0.002, y, z), lambda z, y: (NOSE + 0.0045, y, z), 'acceso')
     pronto(m.obj(), piv, 60, {'luce': 'luce_fari'})
-    piv = K.pivot('pezzo_stop', root)
+    piv = pivot('pezzo_stop', root)
     m = M()
     for s in (-1, 1):
         a, b = sorted((s * 0.503, s * 0.752))
@@ -787,31 +962,64 @@ def urti(root):
 
 
 # ---------------------------------------------------------------- cerchi e volante
-def ruota(root):
-    """gomma larga e coppa di plastica grigia piatta, a feritoie inclinate; il lato +z è quello fuori"""
+def ruota(root, tipo='serie'):
+    """raggio 0,30, il lato +z è quello fuori. serie: coppa di plastica grigia a tre settori; sportive: lega scura a cinque
+    finestre col bordo tornito; lega: otto razze larghe argento; corsa: a rete dorata, canale lucido"""
     m = M()
-    R, H = 0.326, 0.085
-    m.lathe((0, 0, 0), [(-H + 0.01, 0.205), (-H, 0.225), (-H - 0.004, 0.265), (-H + 0.012, 0.308), (-H + 0.028, R), (H - 0.028, R), (H - 0.012, 0.308), (H + 0.004, 0.265), (H, 0.225), (H - 0.01, 0.205)], 'gomma', 'z', 36)
+    R, H = 0.3, 0.0925
+    spalla = {'serie': 0.262, 'sportive': 0.268, 'lega': 0.272, 'corsa': 0.276}[tipo]
+    r0 = {'serie': 0.196, 'sportive': 0.2, 'lega': 0.206, 'corsa': 0.214}[tipo]
+    m.lathe((0, 0, 0), [(-H + 0.01, r0), (-H, r0 + 0.015), (-H - 0.004, (r0 + spalla) / 2 + 0.01), (-H + 0.008, spalla + 0.016), (-H + 0.024, R), (H - 0.024, R), (H - 0.008, spalla + 0.016), (H + 0.004, (r0 + spalla) / 2 + 0.01), (H, r0 + 0.015), (H - 0.01, r0)], 'gomma', 'z', 40)
     for i in range(36):  # il battistrada
         a = TAU * i / 36
         for k in (-1, 1):
             b = a + k * 0.03
-            m.obox((math.cos(b) * R, math.sin(b) * R, k * 0.034), (0.004, 0.022, 0.026), 'gomma2', rz=b)
-    m.lathe((0, 0, 0), [(H - 0.03, 0.212), (H - 0.004, 0.212), (H + 0.002, 0.204), (H + 0.001, 0.19), (H - 0.012, 0.182)], 'metallo', 'z', 36)
-    m.lathe((0, 0, 0), [(-H + 0.02, 0.2), (H - 0.02, 0.2)], 'fessura', 'z', 24)
-    # la coppa: un piatto quasi pieno
-    m.lathe((0, 0, 0), [(H - 0.024, 0.19), (H - 0.004, 0.19), (H + 0.004, 0.178), (H + 0.01, 0.12), (H + 0.012, 0.066), (H + 0.008, 0.06), (H + 0.008, 0.0)], 'argento', 'z', 36)
-    for i in range(12):  # dodici fori ovali in giro, quattro dadi in mezzo
-        a = TAU * i / 12
+            m.obox((math.cos(b) * R, math.sin(b) * R, k * 0.036), (0.0035, 0.02, 0.03), 'gomma2', rz=b)
+    bordo = {'serie': 'metallo', 'sportive': 'cromo', 'lega': 'argento', 'corsa': 'cromo'}[tipo]
+    m.lathe((0, 0, 0), [(H - 0.05, r0 + 0.006), (H - 0.004, r0 + 0.006), (H + 0.003, r0 - 0.002), (H + 0.001, r0 - 0.014), (H - 0.03, r0 - 0.02), (H - 0.05, r0 - 0.02)], bordo, 'z', 40)
+    m.lathe((0, 0, 0), [(-H + 0.02, r0 + 0.004), (H - 0.045, r0 + 0.004)], 'fessura', 'z', 24)
+    def giro_(poly, a, z0, z1, mat, cava=0.0):
         c, s = math.cos(a), math.sin(a)
-        q = rpoly([(0.105, -0.017), (0.166, -0.021), (0.166, 0.021), (0.105, 0.017)], 0.0155, 4)
-        m.prism([(c * r - s * t, s * r + c * t) for r, t in q], lambda x, y: (x, y, H), lambda x, y: (x, y, H + 0.0125 - max(0, math.hypot(x, y) - 0.12) * 0.115), 'fessura')
-    m.lathe((0, 0, 0), [(H, 0.03), (H + 0.011, 0.03), (H + 0.014, 0.024), (H + 0.014, 0.0)], 'plastica2', 'z', 16)
-    for i in range(4):
-        a = TAU * i / 4 + 0.4
-        m.lathe((math.cos(a) * 0.047, math.sin(a) * 0.047, 0), [(H, 0.0085), (H + 0.0125, 0.0085), (H + 0.014, 0.006)], 'nero', 'z', 6)
-    m.tube([(0.198, 0, H + 0.002), (0.206, 0, H + 0.014)], 0.004, 'nero', 5)
-    finish(m.obj(), root)
+        f = lambda z: (lambda x, y: (c * x - s * y, s * x + c * y, z - cava * max(0, 1 - math.hypot(x, y) / r0)))
+        m.prism(poly, f(z0), f(z1), mat)
+    if tipo == 'serie':
+        # un piatto bombato, tre settori svasati con due aperture ciascuno
+        m.lathe((0, 0, 0), [(H - 0.03, 0.186), (H - 0.002, 0.186), (H + 0.005, 0.176), (H + 0.01, 0.12), (H + 0.011, 0.05), (H + 0.004, 0.042), (H + 0.004, 0.0)], 'argento', 'z', 40)
+        for i in range(3):
+            a = TAU * i / 3
+            for s in (-1, 1):
+                q = rpoly([(0.085, s * 0.012), (0.168, s * 0.012), (0.142, s * 0.09), (0.082, s * 0.05)][::s], [0.006, 0.01, 0.012, 0.01][::s], 4)
+                giro_(q, a, H, H + 0.0122, 'fessura')
+            m.lathe((math.cos(a + 0.5) * 0.06, math.sin(a + 0.5) * 0.06, 0), [(H, 0.009), (H + 0.0125, 0.009)], 'nero', 'z', 10)
+    elif tipo == 'sportive':
+        m.lathe((0, 0, 0), [(H - 0.05, 0.186), (H - 0.014, 0.186), (H - 0.01, 0.18), (H - 0.002, 0.1), (H + 0.002, 0.06), (H - 0.001, 0.0)], 'antracite', 'z', 40)
+        for i in range(5):
+            a = TAU * i / 5
+            q = rpoly([(0.088, -0.026), (0.165, -0.062), (0.176, 0.0), (0.165, 0.062), (0.088, 0.026)], [0.01, 0.012, 0.05, 0.012, 0.01], 4)
+            giro_(q, a, H - 0.02, H - 0.0045, 'fessura')
+            giro_([(0.075, -0.0035), (0.18, -0.0035), (0.18, 0.0035), (0.075, 0.0035)], a + TAU / 10, H - 0.02, H + 0.0015, 'metallo')
+    elif tipo == 'lega':
+        m.lathe((0, 0, 0), [(H - 0.05, 0.19), (H - 0.045, 0.19), (H - 0.045, 0.0)], 'nero', 'z', 32)
+        for i in range(8):
+            q = [(0.04, -0.021), (0.12, -0.0225), (0.198, -0.034), (0.198, 0.034), (0.12, 0.0225), (0.04, 0.021)]
+            giro_(q, TAU * i / 8, H - 0.045, H - 0.004, 'argento')
+        m.lathe((0, 0, 0), [(H - 0.045, 0.062), (H - 0.002, 0.058), (H, 0.05), (H, 0.0)], 'argento', 'z', 24)
+    else:
+        m.lathe((0, 0, 0), [(H - 0.05, 0.196), (H - 0.046, 0.196), (H - 0.046, 0.0)], 'nero', 'z', 32)
+        n = 16
+        for i in range(n):
+            for s in (-1, 1):
+                a0, a1 = TAU * i / n, TAU * i / n + s * 0.42
+                p0, p1 = (math.cos(a0) * 0.05, math.sin(a0) * 0.05), (math.cos(a1) * 0.196, math.sin(a1) * 0.196)
+                m.tube([(*p0, H - 0.012), ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, H - 0.014), (*p1, H - 0.018)], 0.0055, 'oro', 6)
+        m.lathe((0, 0, 0), [(H - 0.046, 0.064), (H - 0.01, 0.06), (H - 0.004, 0.05), (H - 0.004, 0.0)], 'oro', 'z', 24)
+    m.lathe((0, 0, 0), [(H - 0.01, 0.028), (H + 0.007, 0.028), (H + 0.01, 0.022), (H + 0.01, 0.0)], 'plastica2', 'z', 16)
+    if tipo != 'serie':
+        for i in range(4):
+            a = TAU * i / 4 + 0.4
+            m.lathe((math.cos(a) * 0.044, math.sin(a) * 0.044, 0), [(H - 0.01, 0.0075), (H + 0.006, 0.0075), (H + 0.008, 0.005)], 'cromo', 'z', 6)
+    m.tube([(0.188, 0, H - 0.004), (0.2, 0, H + 0.012)], 0.004, 'nero', 5)
+    K.finish(m.obj(), root)
 
 
 def volante(root):
@@ -820,19 +1028,20 @@ def volante(root):
     R = 0.187
     n = 40
     m.tube([(0, math.cos(TAU * i / n) * R, math.sin(TAU * i / n) * R) for i in range(n)], 0.0135, 'nero', 10, closed=True)
-    # la razza: dal mozzo in giù, si allarga verso la corona
+    # la razza sola, larga, e il cuscino grande che la copre fin quasi alla corona
     rings = []
-    for y, w, x, t in ((0.04, 0.05, 0.018, 0.016), (-0.03, 0.052, 0.014, 0.016), (-0.09, 0.04, 0.008, 0.012), (-0.14, 0.036, 0.003, 0.01), (-0.186, 0.044, 0.0, 0.009)):
+    for y, w, x, t in ((0.06, 0.062, 0.02, 0.014), (-0.03, 0.066, 0.016, 0.014), (-0.1, 0.058, 0.01, 0.012), (-0.15, 0.05, 0.003, 0.01), (-0.186, 0.058, 0.0, 0.009)):
         rings.append([(x + a * t, y, b * w) for a, b in ((-1, -0.8), (-1, 0.8), (-0.4, 1), (0.6, 1), (1, 0.8), (1, -0.8), (0.6, -1), (-0.4, -1))])
     m.loft(rings, 'plastica')
-    m.obox((0.0, 0.0, 0), (0.024, 0.052, 0.062), 'plastica2', q=0.014)
-    m.box(-0.0265, -0.022, -0.012, 0.012, -0.03, 0.03, 'argento', 0.002)
-    for i in range(2):
-        m.box(-0.0275, -0.024, -0.006 + i * 0.008, -0.002 + i * 0.008, -0.022, 0.022, 'riga')
+    m.hull([(x, y, z) for x, k in ((0.02, 1.0), (-0.012, 1.0), (-0.026, 0.86)) for y, z in rect(-0.112 * k - 0.004, 0.066 * k, -0.084 * k, 0.084 * k, 0.018, 3)], 'plastica2')
+    m.box(-0.0275, -0.02, -0.036, -0.033, -0.07, 0.012, 'fessura')
+    m.box(-0.0275, -0.02, -0.098, -0.033, 0.0095, 0.0125, 'fessura')
+    m.box(-0.0285, -0.02, -0.068, -0.05, 0.03, 0.056, 'riga', 0.002)
     m.tube([(0.02, 0, 0), (0.075, 0, 0)], 0.026, 'plastica', 12)
-    for a in (0.55, -0.55):  # le impronte dei pollici
-        m.tube([(-0.004, math.cos(a + k * 0.12) * R, math.sin(a + k * 0.12) * R) for k in (-1, -0.5, 0, 0.5, 1)], 0.0158, 'plastica3', 8)
-    finish(m.obj(), root)
+    for i in range(24):  # la corona cucita, dalla parte di dietro
+        a = TAU * i / 24
+        m.obox((0.012, math.cos(a) * R, math.sin(a) * R), (0.002, 0.0025, 0.007), 'plastica3', rx=a)
+    K.finish(m.obj(), root)
 
 
 def radice(name):
@@ -850,11 +1059,17 @@ def run(base):
         f(r)
     a = radice('auto-fuga-ruota-radice')
     ruota(a)
+    for i, tipo in enumerate(('sportive', 'lega', 'corsa')):
+        w = radice(f'auto-fuga-ruota-{tipo}-radice')
+        ruota(w, tipo)
+        K.export(w.name, os.path.join(base, 'auto-fuga', f'auto-fuga-ruota-{tipo}.glb'))
+        w.location = (3 + (i + 1) * 0.7, 0, 0.3)
+    kit(base)
     v = radice('auto-fuga-volante-radice')
     volante(v)
     for name in ('auto-fuga', 'auto-fuga-ruota', 'auto-fuga-volante'):
         K.export(name + '-radice', os.path.join(base, 'auto-fuga', name + '.glb'))
-    a.location, v.location = (3, 0, 0.33), (3, 1, 0.95)
+    a.location, v.location = (3, 0, 0.3), (3, 1, 0.95)
     bpy.ops.outliner.orphans_purge(do_recursive=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'auto-fuga.blend'))

@@ -1,4 +1,5 @@
 import { tl } from './lang';
+import { usesGetaway, type OwnedGetaway } from './carParts';
 import type { CarState, Vec3 } from './index';
 
 // Il garage della banda: dove sta, il ponte che solleva la macchina, la saracinesca, la luce, la radio e le
@@ -48,7 +49,10 @@ export type GarageAction =
   | { do: 'shutter'; open: boolean }
   | { do: 'light'; on: boolean }
   | { do: 'radio'; station: number }
-  /** vernice nuova: indice in CAR_PAINTS (mai la 0: è la macchina scassata, non si sceglie) */
+  /** compra l'auto della fuga (dopo un colpo in banca riuscito), e poi quale delle due usare */
+  | { do: 'getaway' }
+  | { do: 'car'; fuga: boolean }
+  /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */
   | { do: 'mattress'; on: boolean }
@@ -75,15 +79,22 @@ export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
   tl({ name: 'Nero funerale', color: [0.1, 0.1, 0.11] }, { name: 'Funeral black' }),
   tl({ name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] }, { name: 'Factory beige' }),
 ];
-export const paintOf = (gang: { carPaint?: number }) =>
-  CAR_PAINTS[gang.carPaint ?? 0] ? (gang.carPaint ?? 0) : 0;
-/** ancora com'era all'inizio: ruggine, ammaccature, portiera spaiata */
-export const isWrecked = (gang: { carPaint?: number }) => paintOf(gang) === 0;
+type Painted = { carPaint?: number; carMattress?: boolean; getaway?: OwnedGetaway };
+/** il colore di fabbrica dell'auto della fuga: per lei la vernice 0 è questa */
+export const GETAWAY_PAINT: { name: string; color: [number, number, number] } = tl(
+  { name: 'Rosso di fabbrica', color: [0.5, 0.1, 0.11] },
+  { name: 'Factory red' },
+);
+/** la vernice dell'auto che la banda sta usando */
+export const paintOf = (gang: Painted) => {
+  const paint = (usesGetaway(gang) ? gang.getaway?.paint : gang.carPaint) ?? 0;
+  return CAR_PAINTS[paint] ? paint : 0;
+};
 /** prezzi dell'officina, dalla cassa della banda: una vernice nuova, e togliere il materasso (rimetterlo è gratis) */
 export const PAINT_PRICE = 100;
 export const MATTRESS_OFF_PRICE = 50;
-/** il materasso è sul tetto (le bande salvate prima non hanno il campo: ce l'hanno) */
-export const hasMattress = (gang: { carMattress?: boolean }) => gang.carMattress !== false;
+/** il materasso è sul tetto della berlina (le bande salvate prima non hanno il campo: ce l'hanno) */
+export const hasMattress = (gang: Painted) => !usesGetaway(gang) && gang.carMattress !== false;
 
 /** quaternione della macchina sul ponte: muso verso il portone (sud) o verso il fondo (nord) */
 export function liftRotation(rot: CarState['rot']): CarState['rot'] {
