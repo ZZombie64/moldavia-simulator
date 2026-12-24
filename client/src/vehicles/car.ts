@@ -703,7 +703,14 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let lastClunk = 0;
   /** fine della sgasata dell'officina (ms) */
   let revUntil = 0;
-  const light: PointLight = { pos: new THREE.Vector3(), col: new THREE.Vector3(), range: 16 };
+  /** i fari: un cono solo, largo, che parte dal muso */
+  const light: PointLight = {
+    pos: new THREE.Vector3(),
+    col: new THREE.Vector3(),
+    range: 34,
+    dir: new THREE.Vector3(1, 0, 0),
+    cone: 0.78,
+  };
   const seatPuppets: (THREE.Object3D | null)[] = Array(CAR_SEATS).fill(null);
   /** ruolo e vestiti di chi è seduto, per rifare il pupazzo solo quando cambia */
   const seatRoles: (string | undefined)[] = Array(CAR_SEATS).fill(undefined);
@@ -952,6 +959,13 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     });
   }
 
+  /** le lampadine del cruscotto: rischiarano appena l'abitacolo, a fari accesi */
+  const dash: PointLight = {
+    pos: new THREE.Vector3(),
+    col: new THREE.Vector3(),
+    range: 1.7,
+    loose: true,
+  };
   const seatPos = new THREE.Vector3();
   const eyePos = new THREE.Vector3();
 
@@ -960,6 +974,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       return collider;
     },
     light,
+    dash,
     /** i fari sono accesi (di notte, con qualcuno al volante, non spenti con L) */
     get lampsOn() {
       return lamps.visible;
@@ -1593,9 +1608,15 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         fuga.stop!.visible = stops.visible;
       }
       if (lamps.visible) {
-        light.pos.set(3.5, 0.3, 0).applyQuaternion(r).add(p);
-        light.col.set(1.4, 1.25, 0.9);
-      } else light.col.set(0, 0, 0);
+        light.pos.set(1.7, 0.15, 0).applyQuaternion(r).add(p);
+        light.dir!.set(1, -0.1, 0).normalize().applyQuaternion(r);
+        light.col.set(3.0, 2.65, 1.85);
+        dash.pos.set(0.42, 0.42, 0).applyQuaternion(r).add(p);
+        dash.col.set(0.5, 0.48, 0.26);
+      } else {
+        light.col.set(0, 0, 0);
+        dash.col.set(0, 0, 0);
+      }
       // motore acceso se c'è qualcuno al volante
       const inside = seats.includes(selfId);
       // giri veri: di chi guida (anche per gli altri, dallo snapshot)

@@ -23,6 +23,7 @@ import { connect, type Net } from './net/net';
 import { clayShared, tickClay } from './render/clay';
 import { updateLights, type PointLight } from './render/lights';
 import { lighten, quality } from './render/quality';
+import { createShadows } from './render/shadows';
 import { createSky } from './render/sky';
 import { endGuide } from './game/guide';
 import { createHorizon } from './render/horizon';
@@ -43,6 +44,7 @@ import { createDrawers } from './items/drawers';
 import { createAquariums } from './items/aquariums';
 import { createCribs } from './items/cribs';
 import { createCritters } from './render/critters';
+import { createDust } from './render/dust';
 import { initAudio } from './audio/sfx';
 import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
 import { createPhysics } from './world/physics';
@@ -147,11 +149,12 @@ async function main() {
     camera.updateProjectionMatrix();
     applyVolumes();
     applyPage();
-    vhs.apply();
+    shadows.fit();
     clayShared.uRough.value = quality().rough;
     clayShared.uGrain.value = quality().grain ? 1 : 0;
   };
   const vhs = createVhs(renderer);
+  const shadows = createShadows(renderer, scene);
   applySettings();
   const city = buildCity(CITY_SEED, phys);
   scene.add(city.group);
@@ -165,6 +168,7 @@ async function main() {
   const cribs = createCribs(scene, phys, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
   const critters = createCritters(scene, city.lights, city.inBuilding);
+  const dust = createDust(scene);
   const life = createLife(scene, city, phys);
   // i semafori lampeggiano con l'orologio del server, come i passanti
   city.setClock(life.now);
@@ -570,16 +574,19 @@ async function main() {
         if (currentScreen() === 'pause') document.getElementById('btn-resume')?.click();
       },
     });
+    let indoors = false;
     if (game) {
       game.update(dt, t);
-      // esposizione: dentro i palazzi di giorno la luce è più bassa (non ci sono ombre)
+      // esposizione: dentro i palazzi di giorno la luce è più bassa; con le ombre il sole si ferma già ai muri
       const c = camera.getWorldPosition(camPos);
       const place = placeAt(c.x, c.z);
       const inside =
         (city.inBuilding(c.x, c.z) || place === 'municipio' || place === 'chiesa') && c.y < 30;
       // nella banca sotto la mappa non arriva il cielo: ci sono solo le sue lampade, a qualunque ora
       const buried = c.y < -20;
-      const want = inside && !buried ? 0.55 + 0.45 * sky.night : 1;
+      indoors = inside || buried;
+      const want =
+        inside && !buried ? THREE.MathUtils.lerp(quality().sunMap ? 0.75 : 0.55, 1, sky.night) : 1;
       exposure += (want - exposure) * Math.min(1, dt * 3);
       sky.set(buried ? 1.5 : game.hour, settings.brightness * exposure);
     } else {
@@ -612,6 +619,7 @@ async function main() {
         t,
       );
     critters.update(t, camera.position);
+    dust.update(t, camera.position, indoors ? 1 : 0.3);
     const daylight = 1 - sky.night;
     setDaylight(daylight);
     // i passanti sotto la macchina: a terra come sacchi, poi via (prima, chi può, si butta di lato)
@@ -686,15 +694,20 @@ async function main() {
     )
       sky.smoke(car.smoke);
     const fixed = [...city.lights, ...garage.lights.filter((l) => l.col.x > 0)];
-    const lights = game ? [...fixed, ...game.lights, car.light] : fixed;
-    updateLights(
+    const lights = game ? [...fixed, ...game.lights, car.light, car.dash] : fixed;
+    const near = updateLights(
       lights.filter((l) => lightScale(l) > 0.02),
-      camera.position,
+      camera,
       lightScale,
     );
-    const whole = lighten([scene, life.root], camera.position);
+    const roots = [scene, life.root];
+    const whole = lighten(roots, camera.position);
+    // le posizioni le calcola una volta shadows.update: rifarle per ogni ombra e specchietto costava più dei disegni
+    scene.matrixWorldAutoUpdate = false;
+    shadows.update(near, camera, dt, roots);
     car.renderMirrors(renderer, scene);
     vhs.render(scene, camera, t, game?.overlay);
+    scene.matrixWorldAutoUpdate = true;
     whole();
     countFrame(now);
   };
@@ -717,6 +730,7 @@ async function main() {
     camera,
     scene,
     vhs,
+    shadows,
     loot,
     drawers,
     aquariums,

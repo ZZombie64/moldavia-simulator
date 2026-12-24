@@ -176,9 +176,13 @@ prezzi di prima (`OUTFIT` in `gear.ts`); il server li vende solo a chi è al ban
 i vestiti già comprati** (e quelli gratis): lì ci si cambia, non si compra. Borse, scarpe da colpo, attrezzi e armi
 restano all'armadio. Di notte il negozio è chiuso. Sulla mappa è il quadratino rosa.
 
-**Rifatto in Blender** [24 dicembre, ordine di Phil, ramo `negozio-vestiti`]: fuori lesene, cornicione, tende a righe e vetrine da
-cui si vede dentro; dentro noce e velluto rosso, camerini, cappelli e cinture, la **scarpa d'oro** sul piedistallo. Nome, insegna,
-posto di Franciscu e orari sono quelli di prima. L'arredo è una [proposta]; codice in `world/city/clothesShop.ts`.
+**Rifatto povero** [ordine di Phil, 24 dicembre: troppo elegante, rifatto povero]: è l'alimentari sovietico di prima,
+riaperto nel 1996 con quattro soldi. Fuori intonaco scrostato con sotto il vecchio turchese, l'ombra delle lettere
+ПРОДУКТЫ sopra la vetrina, l'insegna di lamiera dipinta a mano su un telaio di ferro, una vetrina crepata col nastro e una
+col compensato. Dentro linoleum consumato, tubi dell'acqua al posto degli stender, scarpe su assi e mattoni, borsoni a quadri
+della merce turca, un camerino con la tenda su un filo, la stufetta, un neon che sfarfalla, il banco fatto con due banchi
+di scuola. Niente ottone, velluto o cornici. Nome, logo, posto di Franciscu e orari sono quelli di prima. L'arredo è una
+[proposta]; codice in `world/city/clothesShop.ts`.
 
 ### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
 
@@ -1547,6 +1551,21 @@ sempre** [deciso da Phil]. Quanto spesso e quali gesti: [proposta]. Codice: `cli
 L'immagine è la registrazione della videocamera: bassa risoluzione, sbavature di colore, rumore, disturbi di
 traccia, data e ora **199x** in sovrimpressione, REC lampeggiante. I disturbi possono reagire al gioco (urti,
 cadute, milizia vicina) [proposta].
+
+**240 righe per tutti, e non si scelgono** [deciso: Phil, 24 dicembre]. Resta l'opzione «Disturbo negli urti», per chi è
+infastidito dagli strappi dell'immagine.
+
+### Luci e ombre [ordine di Phil, 24 dicembre; il come: proposta]
+
+- **Le ombre sono vere:** il sole e la luna, la torcia, i fari, le lampade ferme più vicine (quattro con la grafica alta,
+  due con la media, nessuna con la bassa). Prima la luce passava attraverso muri e pavimenti. Dove una lampada non arriva
+  resta un po' del suo rimbalzo, mai nero pieno. Si aggiornano una dozzina di volte al secondo: a passo uno, come tutto.
+- **La torcia parte dalla mano**, così le cose fanno ombra anche per chi la tiene, e rischiara un poco la stanza attorno.
+- **I fari sono un cono** e si fermano ai muri; a fari accesi il cruscotto fa un filo di luce.
+- **Il cielo:** sole, luna, stelle che tremano, nuvole di plastilina; la foschia si accende dalla parte del sole.
+- **La videocamera:** angoli e sotto le cose più scuri, chiari che non si bruciano, diaframma che si apre e si chiude da solo
+  (di notte pochissimo: il buio resta buio). Sempre niente bloom e niente aloni.
+- **La polvere** si vede dove la luce la prende: in casa tanta, fuori qualche granello.
 
 Idea [aperto]: a fine notte un breve **"nastro dei momenti migliori"** (cadute, fughe) da rivedere tutti insieme.
 

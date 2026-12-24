@@ -208,6 +208,7 @@ export function createHorizonTower(scene: THREE.Scene, like: THREE.ShaderMateria
     material,
   );
   mesh.frustumCulled = false;
+  mesh.userData.backdrop = true;
   const middle = BASE + HEIGHT * (1 - (TOP + H / 2) / 375);
   mesh.onBeforeRender = (_r, _s, camera) => {
     const m = camera.matrixWorld.elements;

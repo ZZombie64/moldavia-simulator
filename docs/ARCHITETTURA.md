@@ -174,6 +174,10 @@ In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.p
   `box` serve solo a chi poi spegne, toglie o riconosce quel pezzo.
 - **Cose nella scena**: aggiunte a `scene` una per una, col loro punto in `position`. `render/quality.ts` (`lighten`) salta
   da solo le nascoste e quelle più piccole di un pixel; un gruppo fermo nell'origine invece si disegna sempre.
+- **Ombre** (`render/shadows.ts`): si disegnano con gli stessi materiali (`uPass`), prima della scena. Una luce ferma
+  prende l'ombra da sola se è fra le più vicine; una che sta su una cosa che si muove va segnata `loose` (o col cono, `dir`).
+  Un oggetto che non deve fare ombra (cielo, fondale, polvere) ha `userData.backdrop`. Le posizioni di tutta la scena si
+  calcolano una volta per fotogramma lì dentro: dopo, `matrixWorldAutoUpdate` è spento fino alla fine del disegno.
 - **Qualità**: i tre livelli stanno in `render/quality.ts`. Cosa si vede da lontano della città lo decide `city.see`.
 - **Se cade la linea** `net.ts` rientra da solo e rimanda al gioco solo le differenze (`missed`): un pezzo nuovo di
   `WorldState` che cambia di notte va aggiunto lì.

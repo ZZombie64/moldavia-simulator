@@ -182,25 +182,9 @@ const VIDEO = (): Row[] => [
     () => L('Grafica', 'Graphics', 'Gráficos'),
     () =>
       L(
-        'Dettagli lontani, erba e grana della plastilina. Se va a scatti, comincia da qui.',
-        'Far details, grass and clay grain. If it stutters, start here.',
-        'Detalles lejanos, hierba y grano de la plastilina. Si va a tirones, empieza por aquí.',
-      ),
-  ),
-  choice(
-    'lines',
-    [
-      [240, word('240')],
-      [360, word('360')],
-      [480, word('480')],
-      [720, word('720')],
-    ],
-    () => L('Risoluzione (righe)', 'Resolution (lines)', 'Resolución (líneas)'),
-    () =>
-      L(
-        '240 è quella della videocamera. Più righe, immagine più nitida e computer più sotto sforzo.',
-        '240 is the camcorder’s own. More lines, a sharper picture and a harder-working computer.',
-        '240 es la de la videocámara. Más líneas, imagen más nítida y más trabajo para el ordenador.',
+        'Ombre, dettagli lontani, erba e grana della plastilina. Se va a scatti, comincia da qui.',
+        'Shadows, far details, grass and clay grain. If it stutters, start here.',
+        'Sombras, detalles lejanos, hierba y grano de la plastilina. Si va a tirones, empieza por aquí.',
       ),
   ),
   range(

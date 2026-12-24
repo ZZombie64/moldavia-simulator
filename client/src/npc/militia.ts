@@ -549,8 +549,10 @@ export function createMilitia(d: MilitiaDeps) {
       scene.add(obj);
       const light: PointLight = {
         pos: new THREE.Vector3(),
-        col: new THREE.Vector3(1.4, 1.35, 1.2),
-        range: 9,
+        col: new THREE.Vector3(1.9, 1.8, 1.55),
+        range: 17,
+        dir: new THREE.Vector3(0, -0.1, -1),
+        cone: 0.8,
       };
       lights.push(light);
       v = {
@@ -1617,10 +1619,12 @@ export function createMilitia(d: MilitiaDeps) {
           v.obj.position.copy(c.obj.position);
           // i fari al posto della torcia di chi guida
           v.light.pos.set(
-            c.obj.position.x - Math.sin(c.yaw) * 4,
-            v.seat === 0 ? c.obj.position.y + 1 : -50,
-            c.obj.position.z - Math.cos(c.yaw) * 4,
+            c.obj.position.x - Math.sin(c.yaw) * 2.2,
+            v.seat === 0 ? c.obj.position.y + 0.8 : -50,
+            c.obj.position.z - Math.cos(c.yaw) * 2.2,
           );
+          v.light.dir!.set(-Math.sin(c.yaw), -0.06, -Math.cos(c.yaw)).normalize();
+          v.light.range = 30;
           // la sirena suona mentre arrivano e mentre vi stanno dietro
           if (v.seat === 0 && (v.mode === 'arrive' || (v.mode === 'chase' && !v.lost))) {
             c.sirenIn -= dt;
@@ -1643,6 +1647,7 @@ export function createMilitia(d: MilitiaDeps) {
         if (v.rag) {
           // la torcia è finita per terra
           v.light.pos.copy(v.rag.head.position).y += 0.3;
+          v.light.range = 9;
           continue;
         }
         if (stepNow) {
@@ -1651,10 +1656,12 @@ export function createMilitia(d: MilitiaDeps) {
           v.wobble.update(1 / 12, v.obj.position, v.yaw);
         }
         v.light.pos.set(
-          v.obj.position.x - Math.sin(v.yaw) * 2.5,
-          v.obj.position.y + 1.2,
-          v.obj.position.z - Math.cos(v.yaw) * 2.5,
+          v.obj.position.x - Math.sin(v.yaw) * 0.45,
+          v.obj.position.y + 1.15,
+          v.obj.position.z - Math.cos(v.yaw) * 0.45,
         );
+        v.light.dir!.set(-Math.sin(v.yaw), -0.16, -Math.cos(v.yaw)).normalize();
+        v.light.range = 17;
       }
       // lampeggianti
       const on = Math.floor(clock * 3) % 2 === 0;

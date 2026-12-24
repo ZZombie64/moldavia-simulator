@@ -385,23 +385,24 @@ script in `blender/sputnik/sputnik.py`); la merce di scaffali e banchi la mette 
 
 ### Il negozio di vestiti (`catalog/negozi/vestiti.ts`)
 
-«Видишь туфли — видишь деньги» sul viale, rifatto in Blender dentro e fuori il 24 dicembre. Lo monta
-`world/city/clothesShop.ts`; guscio, mobili, vestiti e scarpe sono in `blender/negozio-vestiti/` (`negozio_vestiti.py`,
-`moda.py`), insegna e logo in `blender/insegna-vestiti/`. Il codice sceglie solo le stoffe (`colore_v0`…, con `rnd`).
-Le vetrine non hanno il pezzo `vetro_`: cotto nella città diventa nero e coprirebbe i manichini; ci sono i riflessi e il collisore.
+«Видишь туфли — видишь деньги» sul viale: l'alimentari di prima riaperto con quattro soldi (ordine di Phil, 24 dicembre: troppo
+elegante, rifatto povero). Lo monta `world/city/clothesShop.ts`; gli script sono in `blender/negozio-vestiti/`:
+`negozio_vestiti.py` (guscio), `moda.py` (mobili, vestiti, scarpe), `insegna.py` (insegna e logo). Il codice sceglie solo le
+stoffe (`colore_v0`…, con `rnd`) e fa sfarfallare il tubo `guasto` (`clothesFlicker`, dall'orologio del server).
+Il vetro delle vetrine non si disegna: cotto nella città diventa nero e coprirebbe i manichini; lo chiude il collisore.
 
-| Asset                                                                                   | id                  | Stato |
-| --------------------------------------------------------------------------------------- | ------------------- | ----- |
-| Il negozio intero: guscio, interno, porta e luci (fuori, dentro, aperto, chiuso)        | `negozio-vestiti`   | 🆕    |
-| Insegna nera con le due righe d'oro in cirillico e il logo                              | `insegna-vestiti`   | 🆕    |
-| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro                       | `logo-vestiti`      | 🆕    |
-| Vetrata larga col telaio nero e ottone                                                  | `vetrata-vestiti`   | 🔁    |
-| Stender con undici capi veri: cappotti, giacche, vestiti, camicie, tute (lunghe, corte) | `stender-vestiti`   | 🔁    |
-| Manichino (completo, vestito, tuta, pelle)                                              | `manichino`         | 🔁    |
-| Scaffale di noce con venti paia di scarpe (uomo, donna)                                 | `scaffale-scarpe`   | 🔁    |
-| Specchio ad arco con la cornice dorata                                                  | `specchio-negozio`  | 🔁    |
-| Bancone di noce e marmo con la vetrinetta                                               | `banco-vestiti`     | 🔁    |
-| Franciscu Conturv, il commesso (Blender, `blender/persona/persone.py`)                  | `franciscu-conturv` | ✅    |
+| Asset                                                                                                     | id                  | Stato |
+| --------------------------------------------------------------------------------------------------------- | ------------------- | ----- |
+| Il negozio intero: guscio, interno, porta e neon (fuori, dentro, aperto, chiuso, guasto)                  | `negozio-vestiti`   | 🔁    |
+| Insegna di tre lamiere dipinte a mano, le due righe in cirillico e il logo                                | `insegna-vestiti`   | 🔁    |
+| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro, dipinto sul fondo di una botte         | `logo-vestiti`      | 🔁    |
+| Vetrata di ferro con la grata: vetro crepato col nastro o sostituito dal compensato (crepa, toppa)        | `vetrata-vestiti`   | 🔁    |
+| Stender di tubi dell'acqua con nove capi al fil di ferro (lunghe, corte)                                  | `stender-vestiti`   | 🔁    |
+| Manichini spaiati: senza testa e senza un braccio, busto da sarta, faccia a pennarello, testa di un altro | `manichino`         | 🔁    |
+| Scaffale di assi e mattoni con le scarpe, qualcuna spaiata (uomo, donna)                                  | `scaffale-scarpe`   | 🔁    |
+| Specchio di un armadio sfasciato, macchiato e crepato                                                     | `specchio-negozio`  | 🔁    |
+| Banco: due banchi di scuola sui mattoni, tela cerata, pallottoliere                                       | `banco-vestiti`     | 🔁    |
+| Franciscu Conturv, il commesso (Blender, `blender/persona/persone.py`)                                    | `franciscu-conturv` | ✅    |
 
 ## Palazzo
 

@@ -15,12 +15,52 @@ export interface Quality {
   grass: number;
   /** ditate, grana e riflessi sulle superfici */
   grain: boolean;
+  /** ombre del sole e della luna: lato della mappa in punti (0: niente) */
+  sunMap: number;
+  /** le cose fanno ombra nella luce della torcia */
+  torchShade: boolean;
+  /** quante lampade hanno la loro ombra, e quante facce se ne ridisegnano a ogni fotogramma */
+  lampShades: number;
+  lampFaces: number;
 }
 
 const QUALITY: Record<typeof settings.quality, Quality> = {
-  low: { detail: 30, inside: 40, rough: 10, tiny: 0.02, grass: 0, grain: false },
-  medium: { detail: 45, inside: 60, rough: 25, tiny: 0.012, grass: 16, grain: true },
-  high: { detail: 60, inside: 90, rough: 45, tiny: 0.008, grass: 28, grain: true },
+  low: {
+    detail: 30,
+    inside: 40,
+    rough: 10,
+    tiny: 0.02,
+    grass: 0,
+    grain: false,
+    sunMap: 0,
+    torchShade: false,
+    lampShades: 0,
+    lampFaces: 0,
+  },
+  medium: {
+    detail: 45,
+    inside: 60,
+    rough: 25,
+    tiny: 0.012,
+    grass: 16,
+    grain: true,
+    sunMap: 1024,
+    torchShade: true,
+    lampShades: 2,
+    lampFaces: 1,
+  },
+  high: {
+    detail: 60,
+    inside: 90,
+    rough: 45,
+    tiny: 0.008,
+    grass: 28,
+    grain: true,
+    sunMap: 1536,
+    torchShade: true,
+    lampShades: 4,
+    lampFaces: 1,
+  },
 };
 export const quality = () => QUALITY[settings.quality];
 
@@ -59,13 +99,22 @@ function sizeOf(o: THREE.Object3D) {
  */
 export function lighten(roots: THREE.Object3D[], at: THREE.Vector3) {
   const { tiny } = quality();
+  return only(
+    roots,
+    (c) =>
+      c.visible && (c.position.distanceTo(at) < 15 || sizeOf(c) > c.position.distanceTo(at) * tiny),
+  );
+}
+
+/** lascia sotto le radici solo le cose a meno di `reach` metri da `at` (per l'ombra di una luce); poi rimette tutto */
+export function within(roots: THREE.Object3D[], at: THREE.Vector3, reach: number) {
+  return only(roots, (c) => c.position.distanceTo(at) < reach + sizeOf(c));
+}
+
+function only(roots: THREE.Object3D[], keep: (c: THREE.Object3D) => boolean) {
   const all = roots.map((o) => o.children);
   roots.forEach((o, i) => {
-    o.children = all[i]!.filter(
-      (c) =>
-        c.visible &&
-        (c.position.distanceTo(at) < 15 || sizeOf(c) > c.position.distanceTo(at) * tiny),
-    );
+    o.children = all[i]!.filter((c) => roots.includes(c) || keep(c));
   });
   return () => roots.forEach((o, i) => (o.children = all[i]!));
 }

@@ -44,6 +44,8 @@ const MAX_TOSSED = 14;
 const MAX_BITS = 240;
 /** i pezzi dello scudo */
 const PLASTIC: [string, string] = ['scudo-antisommossa', 'scheggia'];
+/** il colore delle scintille */
+const SPARK = new THREE.Vector3(1.3, 0.75, 0.3);
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -99,6 +101,10 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
   const glows: { l: PointLight; col: THREE.Vector3; t: number; life: number }[] = [];
   /** canne che fumano ancora: da dove, per quanto */
   const smoking: { muzzle: () => THREE.Vector3 | null; t: number; next: number }[] = [];
+
+  /** un lampo di luce che si spegne da solo */
+  const glow = (pos: THREE.Vector3, col: THREE.Vector3, range: number, life: number) =>
+    glows.push({ l: { pos, col: col.clone(), range }, col, t: 0, life });
 
   const add = (obj: THREE.Object3D, o: Partial<Bit> & { life: number }) => {
     scene.add(obj);
@@ -245,14 +251,16 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
     if (made) {
       const p = point.clone().addScaledVector(normal, 0.03);
       const n = shotgun ? 2 : 6;
-      if (made === 'metallo')
+      if (made === 'metallo') {
         chips(p, normal, n + 3, ['scheggia', 'scintilla'], {
           speed: 4,
           spread: 2.2,
           life: 0.4,
           spark: true,
         });
-      else if (made === 'legno') chips(p, normal, n + 2, ['scheggia', 'legno'], { size: 1.2 });
+        // le scintille rischiarano il ferro attorno (della rosa dei pallini, uno solo)
+        if (loud) glow(p.clone().addScaledVector(normal, 0.15), SPARK.clone(), 2.6, 0.16);
+      } else if (made === 'legno') chips(p, normal, n + 2, ['scheggia', 'legno'], { size: 1.2 });
       else if (made === 'vetro')
         chips(p, normal, n, ['vetro-sportello', 'scheggia'], { speed: 1.8, size: 0.35, life: 0.7 });
       else chips(p, normal, n, ['scheggia', 'intonaco'], { life: 0.9 });
@@ -346,7 +354,8 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
         life: 0.38,
         spark: true,
       });
-      if (!hard) chips(at, back, 4, PLASTIC, { speed: 2.2, size: 0.25, life: 0.6 });
+      if (hard) glow(at.clone().addScaledVector(back, 0.2), SPARK.clone(), 2.6, 0.16);
+      else chips(at, back, 4, PLASTIC, { speed: 2.2, size: 0.25, life: 0.6 });
       puff(at, hard ? 0.18 : 0.28, 0.3, back.multiplyScalar(0.5));
       sfx.block(arr(at), on);
     },
@@ -473,16 +482,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
         flash.scale.setScalar(big);
         add(flash, { from: pile, life: shotgun ? 0.1 : smg ? 0.05 : 0.07, grow: 3 });
         const col = new THREE.Vector3(1, 0.72, 0.36).multiplyScalar(shotgun ? 4.2 : 2.4);
-        glows.push({
-          l: {
-            pos: at.clone().addScaledVector(dir, 0.25),
-            col: col.clone(),
-            range: shotgun ? 15 : 10,
-          },
-          col,
-          t: 0,
-          life: shotgun ? 0.2 : 0.13,
-        });
+        glow(at.clone().addScaledVector(dir, 0.25), col, shotgun ? 15 : 10, shotgun ? 0.2 : 0.13);
       }
 
       // fumo: una nuvola davanti alla bocca, poi un filo che continua a uscire
