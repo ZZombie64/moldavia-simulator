@@ -405,24 +405,30 @@ Le vetrine non hanno il pezzo `vetro_`: cotto nella città diventa nero e coprir
 
 ## Palazzo
 
-| Asset                                                                                                       | id                   | Stato |
-| ----------------------------------------------------------------------------------------------------------- | -------------------- | ----- |
-| Mosaico sul fianco cieco, 8×10 m (varianti `sole`, `onde`, `vite`)                                          | `mosaico`            | 🆕    |
-| Balcone (vuoto, roba, veranda, veranda-legno, panni; Blender, `blender/citta/palazzo.py`)                   | `balcone`            | 🔁    |
-| Balcone in cui si esce davvero: ringhiera coi pannelli, anta, barattoli o bacinella, panni (aperto, chiuso) | `balcone-agibile`    | 🆕    |
-| Sigilli della milizia: nastri in croce e foglio col timbro                                                  | `sigilli`            | 🆕    |
-| Stemma moldavo dipinto sulla facciata della banda                                                           | `stemma-moldavo`     | 🆕    |
-| Portone con pensilina, gradini, citofono e avvisi (Blender)                                                 | `portone`            | 🔁    |
-| Saracinesca del box                                                                                         | `saracinesca`        | 🔁    |
-| Antenna (Blender)                                                                                           | `antenna`            | 🔁    |
-| Cornice della finestra: cornice, tende, vasi, cartone, grata (Blender; il vetro lo fa `building.ts`)        | `finestra-palazzo`   | 🆕    |
-| Grondaia, un pezzo per piano: tratto, fondo, cima (Blender)                                                 | `pluviale`           | 🆕    |
-| Tubo giallo del gas, un metro: tratto, salita col contatore (Blender)                                       | `tubo-gas`           | 🆕    |
-| Lampadina nuda                                                                                              | `lampadina`          | 🔁    |
-| Porta d'appartamento (legno, imbottita, blindata)                                                           | `porta-appartamento` | 🔁    |
-| Targa col numero del palazzo (n = numero)                                                                   | `numero-palazzo`     | 🆕    |
-| Insegna accesa sul tetto col numero (n = numero)                                                            | `insegna-tetto`      | 🆕    |
-| Numero dell'interno sopra la porta (n = numero)                                                             | `numero-interno`     | 🆕    |
+| Asset                                                                                                           | id                    | Stato |
+| --------------------------------------------------------------------------------------------------------------- | --------------------- | ----- |
+| Mosaico sul fianco cieco, 8×10 m (varianti `sole`, `onde`, `vite`)                                              | `mosaico`             | 🆕    |
+| Balcone (vuoto, roba, veranda, veranda-legno, panni; Blender, `blender/citta/palazzo.py`)                       | `balcone`             | 🔁    |
+| Balcone in cui si esce davvero: ringhiera coi pannelli, anta, barattoli o bacinella, panni (aperto, chiuso)     | `balcone-agibile`     | 🆕    |
+| Sigilli della milizia: nastri in croce e foglio col timbro                                                      | `sigilli`             | 🆕    |
+| Stemma moldavo dipinto sulla facciata della banda, coi due faretti (Blender, `blender/palazzo-11/stemma.py`)    | `stemma-moldavo`      | 🆕    |
+| Palazzo 11: muri, fianchi e tetto (cortile, viale, fianchi, tetto; Blender, `blender/palazzo-11/palazzo_11.py`) | `palazzo-11`          | 🆕    |
+| Palazzo 11: telaio di una finestra, nove varianti (Blender; il vetro lo fa `base.ts`)                           | `palazzo-11-finestra` | 🆕    |
+| Palazzo 11: balcone chiuso a modo suo, otto varianti (Blender)                                                  | `palazzo-11-balcone`  | 🆕    |
+| Palazzo 11: portone con la tettoia storta e il citofono rotto (Blender)                                         | `palazzo-11-portone`  | 🆕    |
+| Palazzo 11: il numero su una lamiera (Blender)                                                                  | `palazzo-11-targa`    | 🆕    |
+| Palazzo 11: il numero sul tetto, coi neon recuperati (Blender)                                                  | `palazzo-11-insegna`  | 🆕    |
+| Portone con pensilina, gradini, citofono e avvisi (Blender)                                                     | `portone`             | 🔁    |
+| Saracinesca del box                                                                                             | `saracinesca`         | 🔁    |
+| Antenna (Blender)                                                                                               | `antenna`             | 🔁    |
+| Cornice della finestra: cornice, tende, vasi, cartone, grata (Blender; il vetro lo fa `building.ts`)            | `finestra-palazzo`    | 🆕    |
+| Grondaia, un pezzo per piano: tratto, fondo, cima (Blender)                                                     | `pluviale`            | 🆕    |
+| Tubo giallo del gas, un metro: tratto, salita col contatore (Blender)                                           | `tubo-gas`            | 🆕    |
+| Lampadina nuda                                                                                                  | `lampadina`           | 🔁    |
+| Porta d'appartamento (legno, imbottita, blindata)                                                               | `porta-appartamento`  | 🔁    |
+| Targa col numero del palazzo (n = numero)                                                                       | `numero-palazzo`      | 🆕    |
+| Insegna accesa sul tetto col numero (n = numero)                                                                | `insegna-tetto`       | 🆕    |
+| Numero dell'interno sopra la porta (n = numero)                                                                 | `numero-interno`      | 🆕    |
 
 Le cifre a blocchetti (anche quelle del quadro della macchina) stanno in `client/src/assets/digits.ts`.
 
