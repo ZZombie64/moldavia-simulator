@@ -1322,10 +1322,10 @@ const MAX_ITEMS = 7;
  */
 const ARMED_ODDS = 1 / 70;
 /**
- * La radio sovietica accesa: al massimo una per palazzo o villetta [deciso da Phil, 22 dicembre], due volte su tre
- * [proposta]. Nei palazzi alti sta nei primi cinque piani, quelli che hanno tutti.
+ * La radio sovietica accesa: al massimo una per palazzo o villetta [deciso da Phil, 22 dicembre], e di rado
+ * [deciso da Phil, 24 dicembre: prima era due volte su tre e sembrava esserci sempre]: una su dodici [proposta]. Nei palazzi alti sta nei primi cinque piani, quelli che hanno tutti.
  */
-const RADIO_ODDS = 2 / 3;
+const RADIO_ODDS = 1 / 12;
 const RADIO_FLOORS = 5;
 /** la casa di quel palazzo dove stanotte c'è la radio */
 function radioHome(citySeed: number, building: number) {

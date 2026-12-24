@@ -73,7 +73,8 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   a che punto si è, gli obiettivi, i facoltativi a parte e le scorte; in alto in mezzo se si è ancora in silenzio, con le
   risposte al cercapersone e il sospetto, oppure l'ondata, e il trapano; in basso a sinistra vita, borsone, silenziatore e
   sacchi; a destra i compagni. I segnali hanno un disegno e la distanza; fuori vista diventano frecce.
-- **La musica** [deciso: Phil, 24 dicembre]: in silenzio suona «Wet Concrete Steps»; quando scatta l'allarme entra il rave.
+- **La musica** [deciso: Phil, 24 dicembre]: in silenzio suona «Wet Concrete Steps»; quando scatta l'allarme entra il rave,
+  per ora nella versione «da stadio»: melodia subito, pianoforte e cori, un giro di 102 secondi (`suoni/colpo_stadio.py`).
 - **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.
 
 Non fatti, rispetto al progetto: posti di blocco, auto di riserva se quella rubata si distrugge, clienti e direttore di
