@@ -6,10 +6,12 @@ import {
   atPlaceDoor,
   atPlaceSafe,
   mulberry32,
+  placeLocal,
   placeWorld,
   type PlaceId,
 } from '@game/shared';
 import { assetMesh } from '../assets';
+import { createIdler, type Talk } from './acting';
 import { STALLS } from '../assets/catalog/navi/citta';
 import type { Kind } from '../assets/catalog/persone/persone';
 import type { Physics } from '../world/physics';
@@ -115,17 +117,25 @@ export function createPlaces(d: PlacesDeps) {
       root.add(obj);
       safe = { obj, open: false };
     }
+    const talks: Talk[] = [];
+    const people: { m: THREE.Group; talk: Talk; idle: ReturnType<typeof createIdler> }[] = [];
     if (d.isDay)
       DAY[id].forEach(([kind, x, z, [dx, dz], seat], i) => {
         const rnd = mulberry32(0x51a + i * 77 + p.keeper.bi);
-        const m = assetMesh('persona', { variant: kind, rnd, n: seat ?? -1 }).group;
+        const rig = assetMesh('persona', { variant: kind, rnd, n: seat ?? -1 });
+        const m = rig.group;
         m.position.set(x, p.floor, z);
         // le persone guardano −z
         m.rotation.y = Math.atan2(-dx, -dz);
-        m.userData.yaw = m.rotation.y;
         crowd.add(m);
+        // chi è vicino chiacchiera: la fila, chi compra e chi vende
+        let talk = talks.find((k) =>
+          k.members.some((o) => o.position.distanceTo(m.position) < 2.7),
+        );
+        if (!talk) talks.push((talk = { members: [], seed: p.keeper.bi * 3.7 + i }));
+        talk.members.push(m);
+        people.push({ m, talk, idle: createIdler(rig.tags) });
       });
-    const people = [...crowd.children];
     if (id === 'mercato')
       STALLS.forEach(([x, z], i) => {
         const variant = d.isDay ? GOODS[i % GOODS.length]! : 'chiuso';
@@ -199,10 +209,17 @@ export function createPlaces(d: PlacesDeps) {
           leaf.rotation.y += ((x.open ? -s * 1.5 : 0) - leaf.rotation.y) * Math.min(1, dt * 3);
         x.crowd.visible = Math.hypot(eye.x - x.p.x, eye.z - x.p.z) < FAR;
         if (!x.crowd.visible) continue;
-        // si guardano attorno, ognuno col suo passo
-        x.people.forEach((m, i) => {
-          m.rotation.y = (m.userData.yaw as number) + Math.sin(t * 0.5 + i * 2.1) * 0.14;
-        });
+        const [ex, ez] = placeLocal(x.id, eye.x, eye.z);
+        x.people.forEach(({ m, talk, idle }, i) =>
+          idle(dt, t, i * 2.1, {
+            x: m.position.x,
+            z: m.position.z,
+            yaw: m.rotation.y,
+            talk,
+            me: m,
+            near: [{ x: ex, z: ez }],
+          }),
+        );
       }
     },
     dispose() {

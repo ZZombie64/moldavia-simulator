@@ -1,3 +1,4 @@
+import type { Act } from './acting';
 import type { Kind } from '../assets/catalog/persone/persone';
 import type { Spot } from '../world/city/places';
 import { Line, rounded, type P2 } from '../world/city/roads';
@@ -48,6 +49,30 @@ export const NAVI_KINDS: Kind[] = [
   'postina',
 ];
 
+/** chi sta in piedi a parlare: il centro del gruppo e chi c'è */
+export const NAVI_CHATS: { at: [number, number]; r: number; who: Kind[]; drink?: boolean }[] = [
+  // ai tavolini del chiosco, col bicchiere in mano
+  { at: [mx - 15.6, mz - 4.6], r: 1, who: ['operaio', 'nonno', 'uomo'], drink: true },
+  { at: [mx - 19.4, mz + 3.4], r: 1, who: ['tuta', 'operaio'], drink: true },
+  // in piazza, davanti al municipio e davanti ai portoni
+  { at: [mx + 9, mz - 11], r: 0.62, who: ['fazzoletto', 'donna', 'nonna'] },
+  { at: [391, -66.6], r: 0.55, who: ['uomo', 'postina'] },
+  { at: [372, -90.6], r: 0.6, who: ['nonna', 'fazzoletto'] },
+  { at: [440, 11.4], r: 0.6, who: ['operaio', 'tuta', 'operaio'] },
+];
+/** i pescatori sull'orlo della banchina, verso il lago */
+export const NAVI_FISHERS: Spot[] = [
+  // nei buchi fra una nave ormeggiata e l'altra (world/navi/navi.ts)
+  [300.9, -106.4, N],
+  [300.9, -108.8, N],
+  [300.9, -126.2, N],
+];
+/** la donna delle pulizie, su e giù per il viale della piazza */
+export const NAVI_SWEEP = new Line([
+  [SQUARE.x0 + 10, mz + 13.4],
+  [SQUARE.x1 - 10, mz + 13.4],
+]);
+
 /** un tratto di marciapiede, o un vialetto della piazza */
 export interface Stroll {
   line: Line;
@@ -64,7 +89,7 @@ export const NAVI_STROLLS: Stroll[] = NAVI_ROADS.flatMap((r) => {
   const cuts = cross.filter((c) => c.at > from && c.at < to).sort((a, b) => a.at - b.at);
   const ends = [from, ...cuts.flatMap((c) => [c.at - c.m, c.at + c.m]), to];
   // i lampioni stanno a un metro dal bordo: sui marciapiedi larghi si passa dietro, sugli altri davanti
-  const off = r.w / 2 + (r.walk ? 1.9 : 0.42);
+  const off = r.w / 2 + (r.walk ? 1.9 : 0.3);
   const out: Stroll[] = [];
   for (let i = 0; i < ends.length; i += 2)
     if (ends[i + 1]! - ends[i]! > 22)
@@ -90,6 +115,120 @@ export const NAVI_STROLLS: Stroll[] = NAVI_ROADS.flatMap((r) => {
     y: 0.05,
   },
 ]);
+
+// ---- giri e commissioni
+const RING = {
+  x0: 322 + 3.5 + 0.3,
+  x1: 410 - 4 - 0.3,
+  z0: BRIDGE.z + 7.9,
+  z1: -2 - 3.5 - 0.3,
+};
+const ring: P2[] = [
+  [366, RING.z0],
+  [RING.x1, RING.z0],
+  [RING.x1, RING.z1],
+  [RING.x0, RING.z1],
+  [RING.x0, RING.z0],
+  [366, RING.z0],
+];
+/** il giro dell'isolato della piazza, nei due versi */
+export const NAVI_RING = [ring, [...ring].reverse()].map((p) => new Line(rounded(p, 1.2)));
+
+const MW = 410 - 4.15,
+  ME = 410 + 4.15,
+  /** i marciapiedi della strada del ponte */
+  UP = BRIDGE.z - 7.9,
+  DOWN = BRIDGE.z + 7.9;
+/** dal portone a un posto, e ritorno: si esce, si va, ci si ferma, si torna a casa */
+export const NAVI_ERRANDS: { line: Line; act: Act; secs: number }[] = (
+  [
+    // al municipio, a leggere gli avvisi
+    {
+      p: [
+        [363, -94.4],
+        [363, -91.6],
+        [MW, -91.6],
+        [MW, UP],
+        [376, UP],
+        [376, -68],
+      ],
+      act: 'guarda',
+      secs: 14,
+    },
+    // al chiosco della piazza, attraversando sulle strisce
+    {
+      p: [
+        [381, -94.4],
+        [381, -91.6],
+        [MW, -91.6],
+        [MW, DOWN],
+        [mx + 14.5, DOWN],
+        [mx + 14.5, mz - 9.5],
+      ],
+      act: 'fuma',
+      secs: 16,
+    },
+    // dalle case basse in piazza
+    {
+      p: [
+        [340, 16.8],
+        [340, 1.7],
+        [MW, 1.7],
+        [MW, RING.z1],
+        [mx, RING.z1],
+        [mx, mz + 9.5],
+      ],
+      act: 'guarda',
+      secs: 14,
+    },
+    {
+      p: [
+        [380, 16.8],
+        [380, 1.7],
+        [326.2, 1.7],
+        [326.2, -20],
+      ],
+      act: 'schiena',
+      secs: 10,
+    },
+    // dai blocchi a sud e a nord al mercato
+    {
+      p: [
+        [435, 16.4],
+        [435, 13.6],
+        [ME, 13.6],
+        [ME, UP],
+        [440, UP],
+        [440, -68.4],
+      ],
+      act: 'guarda',
+      secs: 14,
+    },
+    {
+      p: [
+        [449, -134.4],
+        [449, -131.6],
+        [ME, -131.6],
+        [ME, UP],
+        [446, UP],
+        [446, -68.4],
+      ],
+      act: 'orologio',
+      secs: 12,
+    },
+    {
+      p: [
+        [431, -94.4],
+        [431, -91.6],
+        [ME, -91.6],
+        [ME, 1.4],
+        [ME, 30],
+      ],
+      act: 'gratta',
+      secs: 8,
+    },
+  ] as { p: P2[]; act: Act; secs: number }[]
+).map(({ p, act, secs }) => ({ line: new Line(rounded(p, 1.2)), act, secs }));
 
 // ---- il turno
 const MID = 410;

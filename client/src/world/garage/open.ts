@@ -1,5 +1,6 @@
 import { ARMS_DEALER, mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
+import { FIGURES } from '../../npc/acting';
 import type { RGB } from '../../render/clay';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
 import { faces, type Building } from '../city/plan';
@@ -144,7 +145,7 @@ export function buildOpenGarage(ctx: BuildContext, b: Building) {
     throw new Error(
       `il venditore d'armi è a ${vx}, ${vz}: aggiorna ARMS_DEALER in shared/src/armsDealer.ts`,
     );
-  stampAsset(ctx, 'venditore-armi', vx, 0, vz, yawOf('out') - Math.PI / 2);
+  FIGURES.push({ id: 'venditore-armi', x: vx, y: 0, z: vz, yaw: yawOf('out') - Math.PI / 2 });
   // la bandiera russa sul muro di fondo, alla sua destra (lui guarda il portone: la sua destra è +u)
   put('bandiera-russa', 1.9, iv1 - 0.03, 'out', {}, 1.45);
   // sporco: macchie e cartacce dove si cammina

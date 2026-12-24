@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MARKET, MARKET_CASHIER, mulberry32, hashSeed, CITY_SEED } from '@game/shared';
 import { stampAsset } from '../../assets';
+import { FIGURES } from '../../npc/acting';
 import type { RGB } from '../../render/clay';
 import { addLight, type BuildContext } from '../context';
 
@@ -83,7 +84,7 @@ export function buildMarket(
   const [cashX, , cashZ] = MARKET_CASHIER;
   // le persone guardano verso -z: girato di un quarto, Filipp guarda i clienti (+x)
   stampAsset(inner, 'cassa-bilancia', cashX + 1, FL, cashZ, 0);
-  stampAsset(day, 'filipp-rotonov', cashX, FL, cashZ, -Math.PI / 2);
+  FIGURES.push({ id: 'filipp-rotonov', x: cashX, y: FL, z: cashZ, yaw: -Math.PI / 2, shop: true });
   const SHELF = T + 0.18;
   for (const x of [5.4, 3, 0.6, -1.8])
     stampAsset(inner, 'scaffale-alimentari', X(x), FL, Z(hd - SHELF), OUT, { rnd });

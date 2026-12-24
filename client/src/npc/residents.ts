@@ -20,6 +20,7 @@ import { civilGun, type CivilGun } from './civilGun';
 import { createSightCone } from './sightCone';
 import type { PersonLook, Ragdoll } from '../characters/ragdoll';
 import { createWobble } from '../characters/wobble';
+import { gaitOf } from './acting';
 
 // Chi abita negli appartamenti, di notte. Chi c'è lo decide il bottino della notte (rollApartment).
 // Quanto dorme e cosa fa da sveglio lo decide il server (uguale per tutti):
@@ -360,7 +361,7 @@ export function createResidents(
       rise: 0,
       standing: st.group,
       up: false,
-      wobble: createWobble(st.tags),
+      wobble: createWobble(st.tags, undefined, gaitOf(kind)),
       tags: st.tags,
       home,
       pos: home.clone(),

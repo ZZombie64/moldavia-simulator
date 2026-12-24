@@ -27,6 +27,7 @@ import { guardColors, staffColors } from '../assets/catalog/navi/ufficio';
 import { sfx } from '../audio/sfx';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import { createWobble } from '../characters/wobble';
+import { createIdler, gaitOf } from './acting';
 import { SEATED, STANDING, placed, type ShotTarget } from '../combat/shooting';
 import type { Physics } from '../world/physics';
 
@@ -91,6 +92,7 @@ interface Worker {
   seatPos: THREE.Vector3;
   seated: THREE.Group;
   seatedTags: Record<string, THREE.Group>;
+  idle: ReturnType<typeof createIdler>;
   standing: ReturnType<typeof assetMesh> | null;
   wobble: ReturnType<typeof createWobble> | null;
   colors: Record<string, [number, number, number]>;
@@ -218,6 +220,7 @@ export function createOffice(d: OfficeDeps) {
           seatPos,
           seated: m.group,
           seatedTags: m.tags,
+          idle: createIdler(m.tags),
           standing: null,
           wobble: null,
           colors,
@@ -237,7 +240,7 @@ export function createOffice(d: OfficeDeps) {
     const m = assetMesh('impiegato-navi', { n: -1, colors: w.colors, rnd: mulberry32(9000 + w.i) });
     add(m.group);
     w.standing = m;
-    w.wobble = createWobble(m.tags);
+    w.wobble = createWobble(m.tags, undefined, gaitOf('uomo'));
     return m;
   };
 
@@ -257,7 +260,7 @@ export function createOffice(d: OfficeDeps) {
       g,
       mesh,
       gun,
-      wobble: createWobble(mesh.tags),
+      wobble: createWobble(mesh.tags, undefined, gaitOf('uomo')),
       pts,
       cum: cumulative(pts, true),
       pos: pts[0]!.clone(),
@@ -296,6 +299,8 @@ export function createOffice(d: OfficeDeps) {
 
   const dead = (k: string) => state.dead.includes(k);
   const tmp = new THREE.Vector3();
+  /** dove sono io: gli impiegati guardano chi passa */
+  const eye = new THREE.Vector3();
 
   /** dove sta l'impiegato i e cosa fa, all'ora del server `now` */
   function pose(w: Worker, now: number) {
@@ -334,13 +339,21 @@ export function createOffice(d: OfficeDeps) {
     }
   }
 
-  function drawWorker(w: Worker, dt: number) {
+  function drawWorker(w: Worker, dt: number, now: number) {
     if (w.rag) {
       w.rag.update(dt);
       return;
     }
     const seated = w.mode === 'seat' || w.mode === 'seatPhone';
     w.seated.visible = seated;
+    if (seated && eye.distanceTo(w.seatPos) < 22)
+      w.idle(dt, now / 1000, w.i * 1.7, {
+        x: w.seatPos.x,
+        z: w.seatPos.z,
+        yaw: w.yaw,
+        act: w.mode === 'seat' ? 'scrive' : undefined,
+        near: Math.abs(eye.y - w.seatPos.y) < 2 ? [eye] : [],
+      });
     if (w.mode === 'seatPhone') raiseArm(w.seatedTags, 'd', ARM_PHONE);
     if (seated || w.mode === 'gone') {
       if (w.standing) w.standing.group.visible = false;
@@ -563,13 +576,14 @@ export function createOffice(d: OfficeDeps) {
     },
     update(dt: number, me: OfficeMe) {
       const now = serverNow();
+      eye.copy(me.feet);
       // le ante della porta scassinata girano piano verso dentro
       if (doorOpen && !d.isDay)
         for (const { leaf } of leaves)
           leaf.rotation.y += (0 - leaf.rotation.y) * Math.min(1, dt * 3);
       for (const w of workers) {
         if (!w.rag) pose(w, now);
-        drawWorker(w, dt);
+        drawWorker(w, dt, now);
       }
       for (const gd of guards) drawGuard(gd, now, dt);
       raid.visible = state.raided;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { stampAsset } from '../../assets';
+import { FIGURES } from '../../npc/acting';
 import { QUAY_PIECE, SPAN } from '../../assets/catalog/navi/porto';
 import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
@@ -270,7 +271,8 @@ function buildBridge(ctx: BuildContext) {
   if (g) {
     const hut = stampAsset(ctx, 'garitta-ponte', g.x, 0, g.z, Math.PI / 2);
     // il guardiano davanti alla garitta, verso la strada
-    if (hut.porta) stampAsset(ctx, 'guardiano-ponte', hut.porta.x, 0, hut.porta.z + 1, 0);
+    if (hut.porta)
+      FIGURES.push({ id: 'guardiano-ponte', x: hut.porta.x, y: 0, z: hut.porta.z + 1, yaw: 0 });
   }
   // il cartello col nome, per chi arriva dal ponte
   stampAsset(ctx, 'cartello-navi', BRIDGE.x1 + 9, 0, BRIDGE.z - BRIDGE.half - 2.5, Math.PI);
@@ -306,8 +308,8 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
   );
   stampAsset(ctx, 'torre-capitano', SHORE_E + 9, 0, QUAY.z0 + 6, 0, { variant: 'acceso' });
   // la gente del porto: il pescatore sulla banchina, la guardia sotto la torre
-  stampAsset(ctx, 'pescatore', SHORE_E + 1.5, 0, -150, Math.PI / 2);
-  stampAsset(ctx, 'guardia-porto', SHORE_E + 13, 0, QUAY.z0 + 10, 0);
+  FIGURES.push({ id: 'pescatore', x: SHORE_E + 1.5, y: 0, z: -150, yaw: Math.PI / 2 });
+  FIGURES.push({ id: 'guardia-porto', x: SHORE_E + 13, y: 0, z: QUAY.z0 + 10, yaw: 0 });
   stampAsset(ctx, 'argano', SHORE_E + 3, 0, -92);
   stampAsset(ctx, 'sirena', SHORE_E + 2, 0, -140);
   // a sud del ponte la riva coi pontili e le barche

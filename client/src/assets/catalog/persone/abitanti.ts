@@ -122,6 +122,44 @@ export const ABITANTI = defineAssets([
     },
   },
   {
+    id: 'borsa-spesa',
+    name: 'Borsa della spesa a rete, con dentro pane e mele (in mano: origine ai manici)',
+    cat: 'persone',
+    build(k) {
+      const net = k.pick<RGB>([
+        [0.62, 0.2, 0.16],
+        [0.2, 0.34, 0.5],
+        [0.66, 0.58, 0.36],
+      ]);
+      for (const s of [-1, 1])
+        k.cyl(0, -0.07, s * 0.045, 0.008, 0.16, net, { rot: [s * 0.45, 0, 0] });
+      k.blob(0, -0.25, 0, 0.07, 0.13, 0.12, net);
+      k.cyl(0.01, -0.15, 0.03, 0.035, 0.26, [0.78, 0.55, 0.28], { rot: [0.35, 0, 0] });
+      k.blob(0.02, -0.16, -0.06, 0.04, 0.04, 0.04, [0.7, 0.16, 0.12]);
+    },
+  },
+  {
+    id: 'bicchiere-vino',
+    name: 'Bicchiere di vino rosso (in mano: origine alla presa)',
+    cat: 'persone',
+    build(k) {
+      k.cyl(0, 0.0, 0, 0.034, 0.1, [0.8, 0.84, 0.84]);
+      k.cyl(0, 0.045, 0, 0.03, 0.022, [0.4, 0.05, 0.1]);
+    },
+  },
+  {
+    id: 'canna-da-pesca',
+    name: 'Canna da pesca con la lenza in acqua (in mano: origine all’impugnatura, la punta verso −y e −z)',
+    cat: 'persone',
+    build(k) {
+      const a = -Math.atan2(1.4, 2.3);
+      k.cyl(0, 0.12, 0.07, 0.018, 0.34, [0.5, 0.36, 0.2], { rot: [-a, 0, 0] });
+      k.cyl(0, -1.15, -0.7, 0.009, 2.7, [0.72, 0.6, 0.34], { rot: [-a, 0, 0] });
+      k.cyl(0, -2.3, 0.4, 0.004, 3.6, [0.85, 0.85, 0.8], { rot: [Math.PI / 2, 0, 0] });
+      k.blob(0, -2.3, 2.2, 0.04, 0.04, 0.05, [0.8, 0.16, 0.1]);
+    },
+  },
+  {
     id: 'bottiglia-vuota',
     name: 'Bottiglia vuota (in mano: origine al collo)',
     cat: 'cucina',
