@@ -163,7 +163,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       const price = u.prices[lv];
       const max = price === undefined;
       const b = document.createElement('button');
-      b.className = lv ? 'owned' : '';
+      b.className = max ? 'max' : g.money < price ? 'poor' : '';
       b.disabled = max || g.money < price;
       const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
       b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : `${price} lei`}</small>`;
@@ -199,7 +199,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
 function bridgeButton(g: GangState, act: LobbyActions) {
   const b = document.createElement('button');
   const known = rankOf(g) >= BRIDGE_RANK;
-  b.className = g.bridge ? 'owned' : '';
+  b.className = g.bridge ? 'max' : !known || g.money < BRIDGE_PRICE ? 'poor' : '';
   b.disabled = !!g.bridge || !known || g.money < BRIDGE_PRICE;
   const what = L(
     'Stanotte il ponte resta giù fino alle 4:30. Dopo si torna solo a nuoto, senza la roba',
@@ -327,8 +327,9 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         ? `<p style="text-align:center">${L('Bonus dalle cassette', 'Bonus from the deposit boxes', 'Extra de las cajas de seguridad')}: ${h.bonus}</p>`
         : '')
     : '';
-  $('sum-body').innerHTML =
-    `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}${total}${up}`;
+  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}`;
+  // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
+  $('sum-total').innerHTML = total + up;
   $('btn-sum-ok').onclick = onOk;
 }
 

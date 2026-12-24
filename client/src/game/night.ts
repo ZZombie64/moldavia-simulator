@@ -141,6 +141,7 @@ import { createBank } from '../heist/bank';
 import { createEscape } from '../heist/escape';
 import { createHeistHud, createHintHud } from '../heist/hud';
 import { createGuide } from './guide';
+import { withKeys } from '../ui/keys';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
 import { createShedGuards } from './shedGuards';
 import { createSidecar, type Sidecar } from '../vehicles/sidecar';
@@ -3928,7 +3929,7 @@ export function createNight(d: NightDeps) {
       prompt.innerHTML =
         invOpen || mapOn || !enabled || atPanel()
           ? ''
-          : [promptText(), hint].filter(Boolean).join('<br>');
+          : withKeys([promptText(), hint].filter(Boolean).join('<br>'));
 
       sfx.money(net.lobby.gang.money);
       if (isDay) arrestHud(0);
@@ -4117,17 +4118,19 @@ export function createNight(d: NightDeps) {
     prompt.innerHTML =
       L(`A TERRA · ${left} s`, `DOWN · ${left} s`, `EN EL SUELO · ${left} s`) +
       '<br>' +
-      (m.self
-        ? L(
-            'Aspetta un compagno che ti rialzi',
-            'Wait for a friend to get you up',
-            'Espera a que te levante alguien de la banda',
-          )
-        : L(
-            'TIENI E · rialzati da solo (una volta sola)',
-            'HOLD E · get up on your own (only once)',
-            'MANTÉN E · levántate por tu cuenta (una sola vez)',
-          ));
+      withKeys(
+        m.self
+          ? L(
+              'Aspetta un compagno che ti rialzi',
+              'Wait for a friend to get you up',
+              'Espera a que te levante alguien de la banda',
+            )
+          : L(
+              'TIENI E · rialzati da solo (una volta sola)',
+              'HOLD E · get up on your own (only once)',
+              'MANTÉN E · levántate por tu cuenta (una sola vez)',
+            ),
+      );
     cross.classList.remove('on');
   }
 

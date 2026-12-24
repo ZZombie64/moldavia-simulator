@@ -32,7 +32,7 @@ export class Market {
     signal: AbortSignal,
   ) {
     this.panel.id = 'market';
-    this.panel.className = 'hidden';
+    this.panel.className = 'foglio hidden';
     document.body.appendChild(this.panel);
     signal.addEventListener('abort', () => this.panel.remove());
     this.panel.addEventListener(
@@ -94,7 +94,7 @@ export class Market {
     this.panel.innerHTML =
       `<h2>${MARKET_NAME}</h2>` +
       `<p class="sub">${L(`Minimarket · alla cassa ${CASHIER_NAME}`, `Minimarket · ${CASHIER_NAME} at the till`, `Minimercado · en la caja, ${CASHIER_NAME}`)}</p>` +
-      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
+      `<p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       `<div class="body">${cards}${tools}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
   }
