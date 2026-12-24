@@ -36,6 +36,8 @@ import type { Physics } from '../world/physics';
 // quella di riserva. Qui si guarda anche se un colpo partito verso di me mi arriva: lo sa solo chi è mirato.
 
 export interface EscapeDeps {
+  /** la moto del quinto, se la guido io */
+  moto(): { position: THREE.Vector3; speed: number; collider: RAPIER.Collider } | null;
   scene: THREE.Scene;
   phys: Physics;
   selfId: string;
@@ -164,7 +166,11 @@ export function createEscape(d: EscapeDeps) {
     const mesh = assetMesh('milite');
     const gun = assetMesh('mitraglietta9');
     gun.group.rotation.set(-Math.PI / 2, 0, 0);
-    if (!inHand(mesh.tags, gun.group)) (mesh.tags['mano-d'] ?? mesh.group).add(gun.group);
+    if (!inHand(mesh.tags, gun.group)) {
+      // il milite è a pezzi e non ha il gomito: la mano sta in fondo al braccio intero
+      gun.group.position.set(0, -0.56, -0.03);
+      mesh.tags['braccio-d']!.add(gun.group);
+    }
     const muzzle = new THREE.Object3D();
     if (gun.anchors['bocca']) muzzle.position.copy(gun.anchors['bocca']);
     gun.group.add(muzzle);
@@ -299,11 +305,12 @@ export function createEscape(d: EscapeDeps) {
   function stepRoads(c: HeistChase, dt: number) {
     if (!heavy) buildRoads();
     // chi guida lo apre un attimo prima di toccarlo: il server conferma (broken) appena l'auto ci passa
-    if (d.car.driving && Math.abs(d.car.speed) > SMASH_SPEED + 0.5)
+    const m = d.car.driving ? d.car : d.moto();
+    if (m && Math.abs(m.speed) > SMASH_SPEED + 0.5)
       lights!.forEach((b, i) => {
-        const p = d.car.position;
+        const p = m.position;
         const { u, v: side } = onSpot(b.spot, p.x, p.z);
-        if (Math.abs(u) < 3.2 && Math.abs(side) < b.spot.w / 2 + 1) smash(i);
+        if (Math.abs(u) < 3.4 && Math.abs(side) < b.spot.w / 2 + 1) smash(i);
       });
     for (const i of c.broken) smash(i);
     // aperto: i camion si fanno da parte, uno per lato
@@ -370,16 +377,30 @@ export function createEscape(d: EscapeDeps) {
     return isStreetMan(k) ? null : d.militia.gunOf(k);
   }
   /** un muro, un'auto o una volante in mezzo? La mia auto non conta se ci sono dentro; la sua non ripara me */
+  /** dove mirano a me: il petto. In auto e in moto si parte dal sedile, perché la visuale può stare fuori (V) */
+  function chest() {
+    const seat = d.car.seatOf(d.selfId);
+    const m = d.moto();
+    if (seat >= 0)
+      return d.car
+        .seatWorld(seat)
+        .eye.clone()
+        .setY(d.car.seatWorld(seat).eye.y - 0.25);
+    if (m) return m.position.clone().setY(m.position.y + 1.25);
+    const { eye } = d.me();
+    return eye.clone().setY(eye.y - 0.25);
+  }
   function covered(k: string, gun: THREE.Vector3) {
-    const { eye, body } = d.me();
+    const { body } = d.me();
     const inCar = d.car.seatOf(d.selfId) >= 0;
     const own = d.militia.bodyOf(k);
-    const mine = inCar ? d.car.collider.parent()?.handle : undefined;
+    // il mezzo su cui sto non mi fa da muro
+    const mine = (inCar ? d.car.collider : d.moto()?.collider)?.parent()?.handle;
     const skip = (c: RAPIER.Collider) => {
       const p = c.parent()?.handle;
       return p !== undefined && (p === own || p === mine);
     };
-    const to = eye.clone().setY(eye.y - 0.25);
+    const to = chest();
     const at = isStreetMan(k) ? gun.clone().setY(gun.y + 0.1) : gun;
     return d.phys.blocked(at, to, 0.3, body, skip);
   }
@@ -393,7 +414,7 @@ export function createEscape(d: EscapeDeps) {
     const other = d.others().find((p) => p.id === msg.target);
     const seat = d.car.seatOf(msg.target);
     const aim = mine
-      ? me.eye.clone().setY(me.eye.y - 0.25)
+      ? chest()
       : seat >= 0
         ? d.car.seatWorld(seat).eye.clone()
         : other

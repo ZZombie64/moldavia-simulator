@@ -249,7 +249,7 @@ Com'è oggi:
 
 Una berlina scassata (portiera di un altro colore, materasso legato sul tetto) sul ponte dentro al garage,
 per ora disponibile da subito: è il livello 1 dei mezzi, anticipato. Quattro posti: chi sale per primo guida.
-Fisica a raggi di Rapier: sospensioni, trazione dietro, freno a mano che fa derapare, si sbatte e ci si ribalta
+Fisica a raggi di Rapier: sospensioni, trazione dietro (davanti sull'auto della fuga), freno a mano che fa derapare, si sbatte e ci si ribalta
 (R raddrizza). La simula il client di chi guida, il server tiene i posti; per gli altri è un corpo che segue gli
 snapshot, ci si sbatte contro lo stesso. Di notte motore, clacson e botte fanno rumore; i fari si accendono.
 Visuale dal sedile o da dietro (V). Mancano: bagagliaio per il bottino, chi non entra va nel bagagliaio, mezzi

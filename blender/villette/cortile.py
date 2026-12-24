@@ -20,7 +20,7 @@
 #                      la testa in su).
 #   motocoltivatore    il motocoltivatore a due ruote col motore davanti (+x) e le stegole lunghe dietro (-x);
 #                      colore colore_motore. Punto stegole (dove si spinge).
-#   moto-sidecar       la vecchia moto col sidecar a destra (+z): colore colore_moto. Punti sella, sidecar, manubrio.
+# La moto col sidecar sta per conto suo: blender/moto-sidecar/moto.py.
 import math, random, builtins
 import bpy
 from mathutils import Matrix, Vector
@@ -565,75 +565,8 @@ def motocoltivatore():
     return [r]
 
 
-# ============================================================ moto-sidecar
-def sidecar():
-    r, col = fk.root('moto-sidecar', 0.0)
-    P = fk.Part(2080)
-    g = G(P)
-    O = fk.Part(2081)
-    go = G(O)
-    TIRE, RIM = (0.1, 0.1, 0.1), (0.55, 0.56, 0.58)
-    # la moto: ruote a x ±0,72, z 0
-    vk.wheel(g, (0.72, 0.32, 0.0), 0.32, 0.1, tire=TIRE, rim=RIM)
-    vk.wheel(g, (-0.72, 0.32, 0.0), 0.32, 0.11, tire=TIRE, rim=RIM)
-    # parafanghi colorati
-    for xc in (0.72, -0.72):
-        for k in range(7):
-            a0 = math.pi * (0.1 + k * 0.12)
-            a1 = a0 + math.pi * 0.12
-            p = (xc + 0.38 * math.cos(a0), 0.32 + 0.38 * math.sin(a0), 0.0)
-            q = (xc + 0.38 * math.cos(a1), 0.32 + 0.38 * math.sin(a1), 0.0)
-            go.box(min(p[0], q[0]) - 0.01, max(p[0], q[0]) + 0.01, min(p[1], q[1]) - 0.01, max(p[1], q[1]) + 0.01, -0.07, 0.07, (0.25, 0.32, 0.22))
-    # la forcella e il manubrio largo
-    for s in (-1, 1):
-        g.tube((0.72, 0.32, s * 0.08), (0.5, 0.95, s * 0.09), 0.025, METAL, seg=6)
-    g.tube((0.45, 1.02, -0.38), (0.45, 1.02, 0.38), 0.016, METAL, seg=6)
-    for s in (-1, 1):
-        g.tube((0.45, 1.02, s * 0.33), (0.45, 1.02, s * 0.42), 0.022, (0.1, 0.1, 0.1), seg=6)
-    g.tube((0.52, 0.93, 0.0), (0.6, 0.93, 0.0), 0.08, (0.85, 0.85, 0.75), seg=10)  # il faro
-    g.tube((0.6, 0.93, 0.0), (0.61, 0.93, 0.0), 0.07, (0.95, 0.92, 0.7), seg=10)
-    # il serbatoio, il motore a cilindri contrapposti, la sella
-    go.blob(0.18, 0.88, 0.0, 0.3, 0.12, 0.15, (0.25, 0.32, 0.22), seg=10, rings=5)
-    g.box(-0.15, 0.3, 0.3, 0.6, -0.14, 0.14, (0.35, 0.35, 0.37))
-    for s in (-1, 1):
-        g.tube((0.15, 0.45, s * 0.1), (0.15, 0.45, s * 0.36), 0.08, (0.45, 0.45, 0.47), seg=10)
-        for k in range(4):
-            g.tube((0.15, 0.45, s * (0.18 + k * 0.05)), (0.15, 0.45, s * (0.2 + k * 0.05)), 0.1, (0.4, 0.4, 0.42), seg=10)
-        g.tube((0.15, 0.4, s * 0.3), (-0.9, 0.3, s * 0.22), 0.03, METAL, seg=6)  # gli scarichi
-    g.box(-0.5, 0.0, 0.78, 0.86, -0.13, 0.13, (0.15, 0.1, 0.08))  # la sella
-    g.box(-0.75, -0.5, 0.75, 0.82, -0.12, 0.12, (0.15, 0.1, 0.08))  # il sellino dietro
-    g.tube((-0.9, 0.32, 0.0), (-0.2, 0.72, 0.0), 0.03, IRON, seg=6)  # il telaio
-    g.tube((-0.2, 0.72, 0.0), (0.45, 0.85, 0.0), 0.03, IRON, seg=6)
-    # il sidecar a destra (+z): la barchetta, la ruota, il parabrezza, la coperta
-    SZ = 0.75
-    vk.wheel(g, (-0.3, 0.27, SZ + 0.15), 0.27, 0.1, tire=TIRE, rim=RIM)
-    go.blob(-0.1, 0.62, SZ, 0.85, 0.24, 0.3, (0.25, 0.32, 0.22), seg=12, rings=6)
-    g.blob(-0.25, 0.8, SZ, 0.35, 0.05, 0.22, (0.05, 0.05, 0.05), seg=10, rings=3)  # il buco per sedersi
-    g.box(-0.4, -0.15, 0.78, 0.83, SZ - 0.2, SZ + 0.2, (0.35, 0.28, 0.2))  # la coperta piegata
-    g.tube((-0.5, 0.86, SZ), (-0.48, 1.05, SZ), 0.2, (0.15, 0.1, 0.08), r1=0.18, seg=10)  # lo schienale
-    for zz in (SZ - 0.2, SZ + 0.2):
-        g.tube((0.2, 0.84, zz), (0.15, 1.05, zz), 0.008, METAL, seg=4)
-    V = fk.Part(2082)
-    G(V).box(0.13, 0.16, 0.84, 1.06, SZ - 0.22, SZ + 0.22, (0.5, 0.55, 0.55), rot=(0, 0, 0.3))
-    V.make('vetro_parabrezza', r, col)
-    for xx in (0.3, -0.6):  # i bracci che lo tengono alla moto
-        g.tube((xx, 0.4, 0.05), (xx, 0.45, SZ - 0.25), 0.025, IRON, seg=5)
-    g.box(0.5, 0.75, 0.5, 0.56, SZ - 0.1, SZ + 0.1, (0.6, 0.6, 0.55))  # la ruota di scorta sul muso
-    g.box(-1.05, -0.95, 0.5, 0.6, -0.1, 0.1, (0.7, 0.1, 0.1))  # il fanalino
-    g.box(-1.0, -0.98, 0.35, 0.5, -0.1, 0.1, (0.85, 0.85, 0.8))  # la targa
-    P.make('moto', r, col)
-    O.make('colore_moto', r, col)
-    gempty('punto_sella', (-0.25, 0.86, 0.0), r, col)
-    gempty('punto_sidecar', (-0.25, 0.75, SZ), r, col)
-    gempty('punto_manubrio', (0.45, 1.02, 0.0), r, col)
-    gcol('col_moto', -1.05, 1.05, 0.0, 1.0, -0.22, 0.22, r, col)
-    gcol('col_sidecar', -0.95, 0.75, 0.0, 0.86, 0.22, SZ + 0.3, r, col)
-    return [r]
-
-
 ASSETS = {'steccato-villetta': steccato, 'cancello-villetta': cancello, 'capanno': capanno, 'pollaio': pollaio,
-          'gallina': gallina, 'cuccia': cuccia, 'cane-cortile': cane, 'motocoltivatore': motocoltivatore,
-          'moto-sidecar': sidecar}
+          'gallina': gallina, 'cuccia': cuccia, 'cane-cortile': cane, 'motocoltivatore': motocoltivatore}
 
 
 def run(base, only=None):

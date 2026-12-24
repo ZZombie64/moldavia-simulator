@@ -33,6 +33,7 @@ import {
   type HeistChase,
   type HeistState,
   type NpcState,
+  type SidecarState,
   type ServerMessage,
   type Vec3,
 } from '@game/shared';
@@ -47,6 +48,8 @@ export interface StreetHost {
   /** la milizia che gira, come la manda il capo */
   npcs(): NpcState[];
   car(): CarState;
+  /** la moto del quinto, se siete in cinque */
+  moto?(): SidecarState | null;
   /** tutti giù dall'auto che non va più */
   unseat(): void;
   /** l'auto della banda adesso è quella di riserva, qui */
@@ -136,7 +139,10 @@ export class Escape {
     switch (c.phase) {
       case 'piazza': {
         const loot =
-          s.car > 0 || s.samovar === 'auto' || out.some((p) => (s.men[p.id]?.bag ?? 0) > 0);
+          s.car > 0 ||
+          !!s.moto ||
+          s.samovar === 'auto' ||
+          out.some((p) => (s.men[p.id]?.bag ?? 0) > 0);
         const gone = navi.find((p) => flat(p.pos, BANK_OUT.strada) > PIAZZA_R);
         if (gone && (loot || !inside)) this.caccia(now, gone.pos);
         break;
@@ -310,6 +316,10 @@ export class Escape {
     }
     this.vel = [...car.vel];
     if (driven && (c.phase === 'caccia' || c.phase === 'ponte')) this.road(c, car.pos, speed);
+    // la moto del quinto: anche lei apre i blocchi leggeri, e sui chiodi buca
+    const b = this.host.moto?.();
+    if (b?.rider && b.pos && (c.phase === 'caccia' || c.phase === 'ponte'))
+      this.road(c, b.pos, Math.abs(b.speed), true);
     // sul fondo del lago non serve più a niente (l'oro lo riporta a riva heist.ts)
     this.sunk = car.pos[1] < -1.5 ? this.sunk + dt : 0;
     if (c.spare === undefined && (c.car <= 0 || this.sunk > 4)) this.wrecked(now, out);
@@ -317,14 +327,14 @@ export class Escape {
   }
 
   /** blocchi leggeri e strisce chiodate */
-  private road(c: HeistChase, pos: Vec3, speed: number) {
+  private road(c: HeistChase, pos: Vec3, speed: number, moto = false) {
     const plan = escapePlan(this.run.state.seed);
     plan.lights.forEach((l, i) => {
       if (c.broken.includes(i) || speed < SMASH_SPEED) return;
       const { u, v } = onSpot(l, pos[0], pos[2]);
       if (Math.abs(u) > 3.4 || Math.abs(v) > l.w / 2 + 1.5) return;
       c.broken.push(i);
-      this.hurtCar(CAR_HURT.light);
+      if (!moto) this.hurtCar(CAR_HURT.light);
       this.run.changed();
     });
     plan.spikes.forEach((k, i) => {
@@ -333,6 +343,11 @@ export class Escape {
       const strip = spikeV(k);
       // mezza carreggiata dell'auto: basta una ruota
       if (Math.abs(u) > 1.8 || Math.abs(v - strip.at) > strip.half + 0.7) return;
+      if (moto) {
+        if (this.run.state.motoFlat) return;
+        this.run.state.motoFlat = true;
+        return this.run.changed();
+      }
       this.spiked.add(i);
       c.flat = true;
       this.hurtCar(CAR_HURT.spikes);

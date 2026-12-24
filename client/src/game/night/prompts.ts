@@ -161,6 +161,11 @@ export function createPrompts(n: {
     else if (!ridingSince) ridingSince = performance.now();
     // i comandi si leggono appena saliti, poi spariscono: coprivano il quadro (restano in COMANDI)
     if (player.riding && performance.now() - ridingSince > 8000) return '';
+    if (onSidecar && (heist || !jobs.driving))
+      return L(
+        'W gas · S freno (fermo: indietro) · A/D sterzo · SPAZIO freno a mano, si va di traverso · V visuale · E scendi',
+        'W throttle · S brake (stopped: back up) · A/D steer · SPACE handbrake, slide · V view · E get off',
+      );
     if (onSidecar)
       return L(
         'W gas · S freno (fermo: indietro) · A/D sterzo · V visuale · E scendi',

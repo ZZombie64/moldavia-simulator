@@ -1,6 +1,7 @@
 import {
   atDrop,
   autoSpot,
+  motoSpot,
   JOB_RIDES,
   VAN_FLEE,
   VAN_PATH,
@@ -68,6 +69,10 @@ export class HeistJobs {
     if (!prep.done.includes('auto')) {
       const a = autoSpot(seed);
       add('auto', [a.at[0], 0, a.at[1]], a.yaw);
+    }
+    if (!prep.done.includes('moto')) {
+      const a = motoSpot(seed);
+      add('moto', [a.at[0], 0, a.at[1]], a.yaw);
     }
   }
 

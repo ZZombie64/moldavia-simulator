@@ -5,7 +5,8 @@ import {
   bankPlan,
   bankWorld,
   BRIDGE_RANK,
-  HEIST_NEEDS,
+  heistNeeds,
+  MOTO_TIME,
   JOB_APT,
   JOB_DROP,
   JOB_ITEMS,
@@ -63,6 +64,8 @@ export interface JobsDeps {
   heist: boolean;
   seed: number;
   gang(): GangState;
+  /** quanti siete */
+  crew(): number;
   selfId: string;
   role: Role | null;
   heightAt(x: number, z: number): number;
@@ -134,7 +137,7 @@ export function createJobs(d: JobsDeps) {
       d.heightAt,
       { pos: new THREE.Vector3(x, 0, z), yaw: s.yaw ?? 0 },
       id,
-      id,
+      id === 'moto' ? 'sidecar' : id,
     );
     r.attach(d.selfId, (m) => d.send(m));
     rides.set(id, r);
@@ -168,7 +171,7 @@ export function createJobs(d: JobsDeps) {
       if (s.rider && !taken.has(id)) {
         taken.add(id);
         if (id === 'van') throwDriver(r);
-        else if (!s.hush) wail = WAIL;
+        else if (id === 'auto' && !s.hush) wail = WAIL;
       }
       r.apply(s, players, now);
     }
@@ -215,9 +218,11 @@ export function createJobs(d: JobsDeps) {
       time: () =>
         id === 'van'
           ? 1.4
-          : (d.role === 'scassinatore' ? AUTO_TIME.scassinatore : AUTO_TIME.chiunque) +
-            (d.pliers() ? AUTO_TIME.fili : 0),
-      noise: id === 'van' || d.pliers() ? 1 : 2.5,
+          : id === 'moto'
+            ? MOTO_TIME[d.role === 'scassinatore' ? 'scassinatore' : 'chiunque']
+            : (d.role === 'scassinatore' ? AUTO_TIME.scassinatore : AUTO_TIME.chiunque) +
+              (d.pliers() ? AUTO_TIME.fili : 0),
+      noise: id !== 'auto' || d.pliers() ? 1 : 2.5,
       done: () => d.send({ t: 'sidecarRide', on: true, which: id }),
     };
   }
@@ -228,12 +233,14 @@ export function createJobs(d: JobsDeps) {
     if (!taken.has(id))
       return id === 'van'
         ? L('TIENI E · tira giù l’autista', 'HOLD E · pull the driver out')
-        : d.pliers()
-          ? L(
-              'TIENI E · taglia i fili dell’antifurto e forzala',
-              'HOLD E · cut the alarm wires and break in',
-            )
-          : L('TIENI E · forzala (ha l’antifurto)', 'HOLD E · break in (it has an alarm)');
+        : id === 'moto'
+          ? L('TIENI E · collega i fili della moto', 'HOLD E · hot-wire the bike')
+          : d.pliers()
+            ? L(
+                'TIENI E · taglia i fili dell’antifurto e forzala',
+                'HOLD E · cut the alarm wires and break in',
+              )
+            : L('TIENI E · forzala (ha l’antifurto)', 'HOLD E · break in (it has an alarm)');
     return L('E · guida', 'E · drive');
   }
 
@@ -284,7 +291,7 @@ export function createJobs(d: JobsDeps) {
         `${who} gave the radiator to the turner: the silencers will be ready another night.`,
       );
     if (tracking.what === m.what) tracking.what = null;
-    const left = HEIST_NEEDS.filter((s) => !done(s) && s !== m.what).length;
+    const left = heistNeeds(d.crew()).filter((s) => !done(s) && s !== m.what).length;
     return (
       L(
         `SETUP FATTO: ${pick(SETUP_CARD[m.what].name)}. `,
@@ -324,6 +331,10 @@ export function createJobs(d: JobsDeps) {
         near(`${d.seed}:${x.id}`, x.pos, x.id === PLANS_ITEM ? 6 : SEEN, x.what);
     const auto = rides.get('auto');
     if (auto && !taken.has('auto')) near(`${d.seed}:auto`, auto.position, SEEN, 'auto');
+    const moto = rides.get('moto');
+    // in meno di cinque non serve: non se ne parla
+    if (moto && !taken.has('moto'))
+      near(`${d.seed}:moto`, moto.position, SEEN, d.crew() > 4 ? 'moto' : undefined);
     if (turner) near('tornitore', turnerAt, SEEN);
   }
 
@@ -409,9 +420,9 @@ export function createJobs(d: JobsDeps) {
         marks,
       );
     }
-    if (what === 'auto') {
-      const r = rides.get('auto');
-      if (r && (taken.has('auto') || found.has(`${d.seed}:auto`)))
+    if (what === 'auto' || what === 'moto') {
+      const r = rides.get(what);
+      if (r && (taken.has(what) || found.has(`${d.seed}:${what}`)))
         return card(what, L('Eccola', 'There it is'), [mark(r.position)]);
       return card(what, rumor);
     }
@@ -444,6 +455,10 @@ export function createJobs(d: JobsDeps) {
 
   return {
     rides,
+    /** guido il furgone o l'auto (non la moto) */
+    get driving() {
+      return [...rides].some(([id, r]) => id !== 'moto' && r.mine);
+    },
     tracking,
     turnerPoint: turner ? turnerPoint : null,
     turnerJob,

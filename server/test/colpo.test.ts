@@ -36,6 +36,8 @@ import {
   pick,
   placeWorld,
   AUTO_SPOTS,
+  heistNeeds,
+  motoSpot,
   BAGS_SPOTS,
   CRATE_ITEM,
   CRATE_SPOTS,
@@ -419,6 +421,31 @@ test('l’auto della fuga: con le pinze l’antifurto tace', async () => {
     pass(0.2);
     assert.ok(a.lobby.gang.heist!.done.includes('auto'), 'consegnata');
   }
+});
+
+test('in cinque serve anche la moto: si ruba di notte e si porta al garage', async () => {
+  assert.deepEqual(heistNeeds(4), HEIST_NEEDS);
+  const five = await band('cinque-senza', ['a', 'b', 'c', 'd', 'e'], ready());
+  five.forEach((p, i) => p.say({ t: 'heist', act: { a: 'role', role: HEIST_ROLES[i]! } }));
+  five[0]!.say({ t: 'heist', act: { a: 'start' } });
+  assert.equal(five[0]!.lobby.phase, 'lobby', 'senza la moto non si parte');
+  const four = await band('quattro-senza', ['a', 'b', 'c', 'd'], ready());
+  start(four);
+  assert.equal(heist(four[0]!).moto, undefined, 'in quattro non c’è');
+  const a = await setupNight('moto-furto');
+  const { at } = motoSpot(a.world.lootSeed);
+  a.go([at[0], 0, at[1]]);
+  a.say({ t: 'sidecarRide', on: true, which: 'moto' });
+  a.say({
+    t: 'sidecar',
+    pos: [JOB_DROP.x, 0, JOB_DROP.z],
+    yaw: 0,
+    speed: 0,
+    throttle: 0,
+    steer: 0,
+  });
+  pass(0.2);
+  assert.ok(a.lobby.gang.heist!.done.includes('moto'), 'consegnata');
 });
 
 test('di giorno: cinque foto e il sopralluogo è fatto', async () => {

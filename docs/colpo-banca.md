@@ -19,6 +19,7 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   | Sopralluogo  | cinque foto di giorno                                        | di notte, le piante sul tavolo del consiglio in municipio        |
   | Silenziatori | un termosifone al tornitore, pronti un'altra notte           | 800 lei, subito                                                  |
   | Sacchi       | uno scatolone, dietro la farmacia o dietro la chiesa di Navi | —                                                                |
+  | Moto         | solo in cinque: parcheggiata in città, si accende coi fili   | —                                                                |
 
   La cassa c'è sempre quando il furgone non gira: le armi si possono cercare ogni notte. Van e auto si consegnano davanti
   al garage, il resto si porta alla base.
@@ -215,6 +216,21 @@ Esempio:
 
 - **Fa scattare l'allarme:** guardia che chiama, telecamera, sparo sentito, corpo trovato, filo sbagliato.
 - **Si può rimediare** [proposta]: chi vi vede ci mette 2–3 secondi a chiamare. Se lo si ferma, resta tutto silenzioso.
+
+### La moto del quinto [deciso: Phil, 24 dicembre; i numeri: proposta]
+
+L'auto della fuga ha quattro posti. In cinque serve un setup in più: rubare la **moto col sidecar**. In quattro o meno non
+serve e nel colpo non c'è.
+
+- **Il furto:** ogni notte è in uno di quattro posti della città. Si accende coi fili (6 secondi, 3 lo scassinatore) e si
+  porta davanti al garage. Senza, in cinque il colpo non parte e la lavagna dice perché.
+- **Nel colpo** aspetta fuori dal garage. La guida uno qualsiasi, da solo; la barchetta è per l'oro: fino a 6 carichi, che si
+  vedono dentro. Si carica da vicino e da fermi.
+- **La fuga:** sfonda i blocchi leggeri, salta il ponte alzato, buca sui chiodi per conto suo. Chi cade nel lago torna a riva
+  con la moto. Chi viene steso in sella cade, la moto resta lì e la può riprendere chiunque.
+- **L'oro della moto conta solo se la moto torna.** Finché chi la guidava è in gioco gli altri lo aspettano; se è fuori, il
+  colpo finisce senza quell'oro.
+- **Guida:** 0–70 km/h in circa 6 secondi, punta circa 100. Con SPAZIO scivola di dietro; contro un muro striscia.
 
 ### La fuga [deciso: tutta in auto; il resto: proposta]
 

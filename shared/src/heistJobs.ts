@@ -12,8 +12,8 @@ import type { ItemKind } from './items';
 // costa qualcosa nel colpo. La lavagna dice le voci che girano (setupRumor), non il punto: il punto si segna da vicino.
 
 type P2 = [number, number];
-export type JobRide = 'van' | 'auto';
-export const JOB_RIDES: JobRide[] = ['van', 'auto'];
+export type JobRide = 'van' | 'auto' | 'moto';
+export const JOB_RIDES: JobRide[] = ['van', 'auto', 'moto'];
 
 /** davanti alla saracinesca del garage: un mezzo rubato fermato qui è consegnato */
 export const JOB_DROP = { x: -95.5, z: 33.5, r: 9 };
@@ -151,6 +151,46 @@ export const autoSpot = (seed: number) =>
   AUTO_SPOTS[Math.floor(mulberry32(hashSeed(seed, 'colpo/auto'))() * AUTO_SPOTS.length)]!;
 /** quanto ci vuole a forzarla (s); con le pinze prima si tagliano i fili dell'antifurto: più lento, ma non suona [proposta] */
 export const AUTO_TIME = { scassinatore: 4, chiunque: 9, fili: 6 };
+
+// ------------------------------------------------------------ la moto del quinto
+
+/** una vecchia moto col sidecar, dove la lascia il padrone: serve solo se si è in cinque [proposta] */
+export const MOTO_SPOTS: JobSpot[] = [
+  {
+    at: [-51.7, -95.7],
+    yaw: 0,
+    name: T(() =>
+      L('sotto un albero accanto al palazzo 3, a nord', 'under a tree by block 3, up north'),
+    ),
+  },
+  {
+    at: [88.3, 70.5],
+    yaw: 0,
+    name: T(() =>
+      L(
+        'sul sentiero dietro i palazzi, a est del mercato',
+        'on the path behind the blocks, east of the market',
+      ),
+    ),
+  },
+  {
+    at: [-75.5, -30.6],
+    yaw: 0,
+    name: T(() => L('sul prato dietro il palazzo 4', 'on the grass behind block 4')),
+  },
+  {
+    at: [-28.5, 51.5],
+    yaw: 0,
+    name: T(() => L('nel cortile del palazzo 11', 'in the yard of block 11')),
+  },
+];
+export const motoSpot = (seed: number) =>
+  MOTO_SPOTS[Math.floor(mulberry32(hashSeed(seed, 'colpo/moto'))() * MOTO_SPOTS.length)]!;
+/** quanto ci vuole a collegare i fili (s); poi il motore sveglia i vicini lo stesso [proposta] */
+export const MOTO_TIME = { scassinatore: 3, chiunque: 6 };
+/** nel colpo aspetta qui, fuori dal garage; `apt` finto della moto del colpo */
+export const HEIST_MOTO = 'moto';
+export const MOTO_HOME: { pos: Vec3; yaw: number } = { pos: [-99.6, 0, 32.4], yaw: -Math.PI / 2 };
 
 // ------------------------------------------------------------ il trapano
 
@@ -336,6 +376,23 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
       ),
     ],
   },
+  moto: {
+    name: T(() => L('La moto del quinto', 'The fifth one’s bike')),
+    what: T(() =>
+      L(
+        'Serve solo se siete in cinque: in auto ci si sta in quattro. Il quinto carica l’oro nel sidecar e scappa con quella.',
+        'Only needed if there are five of you: the car seats four. The fifth loads gold into the sidecar and escapes on it.',
+      ),
+    ),
+    ways: [
+      T(() =>
+        L(
+          'Una vecchia moto verde col sidecar, lasciata fuori la notte. Si collegano i fili in un attimo, ma il motore lo sentono tutti.',
+          'An old green motorbike with a sidecar, left outside at night. Hot-wiring it is quick, but everyone hears the engine.',
+        ),
+      ),
+    ],
+  },
   trapano: {
     name: T(() => L('Il trapano', 'The drill')),
     what: T(() =>
@@ -447,6 +504,13 @@ export function setupRumor(what: HeistSetup, seed: number): string | null {
     return L(
       `Il padrone la lascia ${a}, o forse ${b}.`,
       `The owner leaves it ${a}, or maybe ${b}.`,
+    );
+  }
+  if (what === 'moto') {
+    const [a, b] = twoSpots(seed, 'moto', MOTO_SPOTS, motoSpot(seed));
+    return L(
+      `Una moto col sidecar l’hanno sentita ${a}; o forse ${b}.`,
+      `Someone heard a sidecar motorbike ${a}; or maybe ${b}.`,
     );
   }
   if (what === 'trapano') {

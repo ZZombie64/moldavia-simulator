@@ -12,6 +12,7 @@ import {
   GAS,
   HEIST_HP,
   HEIST_HP_ARMATO,
+  MOTO_LOADS,
   L,
   PHOTO_NAME,
   WHY_LINE,
@@ -144,6 +145,8 @@ export interface BankDeps {
   heightAt(x: number, z: number): number;
   others(): PlayerState[];
   car(): THREE.Vector3;
+  /** in cinque: dove si carica l'oro sulla moto, e se è ferma */
+  moto(): { at: THREE.Vector3; still: boolean } | null;
   /** il baule dell'auto: dove si guarda, se è aperto, e il gruppo (origine a terra) a cui si attacca la roba */
   trunk(): { at: THREE.Vector3; open: boolean; ground: THREE.Object3D; turn(): void };
   /** la garitta del ponte, di là */
@@ -884,6 +887,27 @@ export function createBank(d: BankDeps) {
             text: L('TIENI E · carica il bottino in auto', 'HOLD E · load the loot into the car'),
             done: () => {
               d.send({ a: 'load' });
+              sfx.stash();
+            },
+          });
+        const moto = m.bag && h.moto !== undefined && !me.heavy ? d.moto() : null;
+        if (moto?.still)
+          add({
+            key: 'moto',
+            at: moto.at,
+            reach: 2.6,
+            sharp: 0.7,
+            time: h.moto! < MOTO_LOADS ? 1 : 0,
+            text:
+              h.moto! < MOTO_LOADS
+                ? L(
+                    `TIENI E · carica il bottino nel sidecar (${h.moto} di ${MOTO_LOADS})`,
+                    `HOLD E · load the loot into the sidecar (${h.moto} of ${MOTO_LOADS})`,
+                  )
+                : L('Il sidecar è pieno', 'The sidecar is full'),
+            done: () => {
+              if (h!.moto! >= MOTO_LOADS) return;
+              d.send({ a: 'load', on: 'moto' });
               sfx.stash();
             },
           });

@@ -7,7 +7,9 @@ import {
   isStreetMan,
   type ChasePhase,
   soleNoise,
-  HEIST_NEEDS,
+  heistNeeds,
+  HEIST_MOTO,
+  MOTO_HOME,
   HEIST_ROLES,
   LOAD_VALUE,
   SAMOVAR_VALUE,
@@ -214,6 +216,8 @@ export class Room {
   private nightStart = 0;
   private dayStart = Date.now();
   private lastNight: NightSummary | null = null;
+  /** nel colpo in cinque: chi ha guidato la moto per ultimo */
+  private motoBy: string | null = null;
   private world: WorldState;
   private stashedBy: { kind: ItemKind; by: string }[] = [];
   /** la roba finita in fondo al lago, e chi la portava (per il resoconto dell'alba) */
@@ -407,10 +411,12 @@ export class Room {
         car: () => this.car.pos,
         escort: (id) => this.broadcast({ t: 'heistOut', id }),
         trunk: () => this.car.trunk,
+        moto: () => this.sidecar,
         sunk: () => this.setItem(SAMOVAR_ITEM, { at: 'world', pos: [...SUNK_LOOT] }, ''),
         street: {
           npcs: () => this.npcs,
           car: () => this.car,
+          moto: () => (this.heist?.state.moto === undefined ? null : this.sidecar),
           unseat: () => {
             for (const id of this.car.seats) if (id) this.unseat(id);
           },
@@ -526,7 +532,12 @@ export class Room {
     const no = (it: string, en: string) => send(c.ws, { t: 'error', message: T(() => L(it, en)) });
     if (rankOf(this.gang) < BRIDGE_RANK)
       return no('Il colpo non è ancora sbloccato', 'The heist isn’t unlocked yet');
-    const missing = HEIST_NEEDS.filter((s) => !this.prep.done.includes(s));
+    const missing = heistNeeds(this.clients.size).filter((s) => !this.prep.done.includes(s));
+    if (missing.length === 1 && missing[0] === 'moto')
+      return no(
+        'In cinque in auto non ci state: prima rubate la moto col sidecar',
+        'Five won’t fit in the car: steal the sidecar motorbike first',
+      );
     if (missing.length)
       return no(
         'Mancano dei setup: guardate la lavagna del colpo',
@@ -545,7 +556,20 @@ export class Room {
     if (!this.gang.getaway?.on) this.car.pos = lower(this.car.pos, GETAWAY_CAR.sink);
     this.heist = this.newRun(false);
     this.heistHome = 0;
-    this.sidecar = null;
+    // in cinque: la moto aspetta fuori dal garage
+    this.sidecar =
+      this.heist.state.moto === undefined
+        ? null
+        : {
+            apt: HEIST_MOTO,
+            pos: [...MOTO_HOME.pos],
+            yaw: MOTO_HOME.yaw,
+            speed: 0,
+            throttle: 0,
+            steer: 0,
+            rider: null,
+          };
+    this.motoBy = null;
     this.jobs = null;
     this.world.openDoors = [];
     this.world.heist = this.heist.state;
@@ -560,11 +584,15 @@ export class Room {
     const alive = [...this.clients.values()].filter((c) => !c.state.arrested);
     const men = h.state.men;
     const inCar = h.state.car > 0 || h.state.samovar === 'auto';
-    const loot = inCar || this.samovarHome() || alive.some((c) => men[c.state.id]?.bag);
+    // la moto con l'oro si aspetta finché chi la guidava è ancora in gioco
+    const onMoto = !!h.state.moto && alive.some((c) => c.state.id === this.motoBy);
+    const loot =
+      inCar || !!h.state.moto || this.samovarHome() || alive.some((c) => men[c.state.id]?.bag);
     const home =
       loot &&
       // l'auto con l'oro deve essere tornata anche lei
       (!inCar || heistCarHome(this.car.pos)) &&
+      (!onMoto || this.motoHome()) &&
       alive.length > 0 &&
       // con le volanti addosso non è ancora finita
       !h.escape.locked &&
@@ -572,6 +600,11 @@ export class Room {
     if (!home) this.heistHome = 0;
     else if (!this.heistHome) this.heistHome = now;
     else if (now - this.heistHome > 2500) this.finishHeist(true);
+  }
+
+  /** la moto del quinto è tornata davanti al garage, o dentro */
+  private motoHome() {
+    return !!this.sidecar?.pos && heistCarHome(this.sidecar.pos);
   }
 
   /** il samovar è in garage: posato dentro, o in braccio a chi c'è */
@@ -588,7 +621,9 @@ export class Room {
     const alive = [...this.clients.values()].filter((c) => !c.state.arrested);
     const mine = alive.map((c) => h.men[c.state.id]).filter((m) => !!m);
     const samovar = won && (h.samovar === 'auto' || this.samovarHome());
-    const loads = won ? h.car + mine.reduce((s, m) => s + m.bag, 0) : 0;
+    const loads = won
+      ? h.car + (this.motoHome() ? (h.moto ?? 0) : 0) + mine.reduce((s, m) => s + m.bag, 0)
+      : 0;
     const ok = won && (loads > 0 || samovar);
     // le cassette sono un di più: senza oro del caveau né samovar il colpo non è riuscito e non si pagano
     const bonus = ok ? h.bonus : 0;
@@ -613,7 +648,7 @@ export class Room {
       delete p.how;
     } else if (h.inside) {
       // andata male: armi, auto e trapano sono rimasti là, il resto resta
-      p.done = p.done.filter((s) => !HEIST_NEEDS.includes(s));
+      p.done = p.done.filter((s) => !heistNeeds(h.crew).includes(s));
       delete p.how;
     }
     saveGangs();
@@ -2585,6 +2620,7 @@ export class Room {
     if (this.car.seats.includes(userId) || this.moped.rider === userId) return;
     if (s.pos && Math.hypot(c.state.pos[0] - s.pos[0], c.state.pos[2] - s.pos[2]) > 3.5) return;
     s.rider = userId;
+    this.motoBy = userId;
   }
 
   /** chi la guida manda dove sta la moto col sidecar */
@@ -3071,6 +3107,7 @@ export class Room {
         alarm: 0,
         car: this.car,
         moped: this.moped,
+        sidecar: this.sidecar,
         garage: this.garage.state,
         office: this.office.state,
         bank: this.heist.net,
