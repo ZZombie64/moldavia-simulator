@@ -1038,6 +1038,9 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **La gente e il turno** [23 dicembre, ramo `navi-viva`]: passanti, macchine e il pullmino di giorno; alla sirena delle 14 e
   delle 2 trenta operai entrano in fabbrica e altri tornano a casa (`shared/src/shifts.ts`, `client/src/npc/navi.ts`). Solo da
   vedere: non chiamano la milizia [proposta].
+- **La gente più viva** [24 dicembre, ordine di Phil, ramo `navi-naturale`]: coppie che chiacchierano, il chiosco coi bicchieri,
+  tre pescatori sulla banchina, una donna che spazza la piazza, commissioni dai portoni [proposta]. Le corsie sono in
+  `client/src/npc/navi.ts`.
 - **Da fare:** entrare nelle case, negli edifici e nelle navi, le case che si svuotano col turno, gli altri tipi di villetta.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
@@ -1507,6 +1510,10 @@ e per i passanti (sotto la macchina). La spinta del colpo decide dove si vola.
 (piedi che fanno i passi, mani o braccia che dondolano, busto che si piega in avanti accelerando e di lato in
 curva, testa che arriva in ritardo, schiacciata quando ci si ferma). Non è fisica vera, ma si legge come
 plastilina che si muove.
+
+**I civili si muovono come persone** [24 dicembre, ordine di Phil: tutti, non solo quelli di Navi]: passo con ginocchia e
+bacino, soste, saluti, sguardi; chi sta fermo respira, parla a turno e gesticola. Anche lo Zio Tolea, **col modello di
+sempre** [deciso da Phil]. Quanto spesso e quali gesti: [proposta]. Codice: `client/src/npc/acting.ts`.
 
 ### Filtro VHS diegetico [deciso]
 

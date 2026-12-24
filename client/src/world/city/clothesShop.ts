@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLOTHES_CLERK, CLOTHES_SHOP, CITY_SEED, hashSeed, mulberry32 } from '@game/shared';
 import { stampAsset } from '../../assets';
+import { FIGURES } from '../../npc/acting';
 import type { RGB } from '../../render/clay';
 import { addLight, solid, type BuildContext } from '../context';
 
@@ -184,7 +185,14 @@ export function buildClothesShop(
   const [clerkX, , clerkZ] = CLOTHES_CLERK;
   // le persone guardano verso −z: girato di un quarto, Franciscu guarda i clienti (−x)
   stampAsset(inner, 'banco-vestiti', clerkX - 0.9, FL, clerkZ, Math.PI);
-  stampAsset(day, 'franciscu-conturv', clerkX, FL, clerkZ, Math.PI / 2);
+  FIGURES.push({
+    id: 'franciscu-conturv',
+    x: clerkX,
+    y: FL,
+    z: clerkZ,
+    yaw: Math.PI / 2,
+    shop: true,
+  });
   stampAsset(inner, 'logo-vestiti', X(hw - T - 0.02), FL + 2.4, clerkZ, Math.PI);
   // gli stender in due file nel mezzo, e lungo il muro di fondo
   for (const x of [-5.6, -3, -0.4, 2.2])

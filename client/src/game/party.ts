@@ -5,6 +5,7 @@ import { raiseArm, sitDrop, sitLegs } from '../assets/gente';
 import { sfx } from '../audio/sfx';
 import { BAND_BAR, createWeddingBand } from '../audio/wedding';
 import { createWobble } from '../characters/wobble';
+import { gaitOf } from '../npc/acting';
 import type { RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
@@ -208,7 +209,11 @@ export function createParty(o: {
     const g: Guest = {
       g: m.group,
       tags: m.tags,
-      wobble: createWobble(m.tags),
+      wobble: createWobble(
+        m.tags,
+        undefined,
+        gaitOf(old ? (variant ?? 'nonno') : man ? 'uomo' : 'donna'),
+      ),
       role,
       seat: null,
       stand: new THREE.Vector3(),
@@ -400,6 +405,13 @@ export function createParty(o: {
     if (seated) g.g.position.y += sitDrop(BENCH_HIP);
     g.seated = seated;
     g.g.rotation.y = g.yaw;
+    // si guardano attorno; seduti respirano e si muovono un po' sulla panca
+    const u = clock() + g.phase * 7;
+    const look = Math.sin(u * 0.31) * Math.sin(u * 0.17) * 0.8;
+    if (seated) {
+      g.tags.testa?.rotation.set(Math.sin(u * 1.3) * 0.05, look, 0);
+      g.tags.busto?.rotation.set(Math.sin(u * 0.6) * 0.03, 0, Math.sin(u * 0.4) * 0.04);
+    } else if (g.tags.testa) g.tags.testa.rotation.y = look * 0.5;
   };
   /** quanto si alzano le braccia (0 giù, 1,5 in avanti, 2,9 in alto) e quanto si aprono */
   const arms = (g: Guest, l: number, r: number, side = 0) => {

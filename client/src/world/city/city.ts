@@ -105,6 +105,8 @@ export interface City {
   isOpen(bi: number): boolean;
   /** lo Sputnik aperto (di giorno: Filipp, luci accese) o chiuso a chiave (di notte) */
   setMarketOpen(open: boolean): void;
+  /** i negozi sono aperti adesso (per i commessi, npc/life.ts) */
+  marketOpen(): boolean;
   /** l'orologio del server (ms), per le cose che lampeggiano uguali per tutti (life.now) */
   setClock(now: () => number): void;
   /** a ogni fotogramma: cosa si disegna, da dove si guarda e fin dove si vede */
@@ -414,6 +416,7 @@ export function buildCity(seed: number, phys: Physics): City {
     stairwells,
     setNight,
     setMarketOpen,
+    marketOpen: () => marketOpen,
     see(at, view, q) {
       turf.see(at, q.grass);
       for (const { mesh, s } of far.outer) mesh.visible = at.distanceTo(s.center) - s.radius < view;

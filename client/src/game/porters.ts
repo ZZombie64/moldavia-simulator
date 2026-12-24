@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createIdler } from '../npc/acting';
 import { L, mulberry32, placeAt, placeOfKeeper, vintnerAt, type PlaceId } from '@game/shared';
 import { assetMesh } from '../assets';
 import { raiseArm, shutEyes } from '../assets/gente';
@@ -46,6 +47,7 @@ interface Porter {
   person: { id?: string; person: string; rnd?: () => number };
   obj: THREE.Object3D;
   tags: Record<string, THREE.Object3D>;
+  idle: ReturnType<typeof createIdler>;
   /** ha alzato la cornetta (per tutti, dal messaggio del server) */
   calling: boolean;
   /** l'ultima volta che ha russato (secondi della notte) */
@@ -101,6 +103,7 @@ export function createPorters(d: PorterDeps) {
       person: w.kind ? { person: w.kind, rnd: seed() } : { id: 'portinaia', person: '' },
       obj: m.group,
       tags: m.tags,
+      idle: createIdler(m.tags),
       calling: false,
       snored: 0,
       down: null,
@@ -130,6 +133,7 @@ export function createPorters(d: PorterDeps) {
         p.obj.visible = (!!p.within || d.isOpen(p.bi)) && !p.down;
         if (!p.obj.visible) continue;
         const up = awake(p, t);
+        p.idle(1 / 60, t, p.bi, { x: p.seat.x, z: p.seat.z, yaw: p.obj.rotation.y, asleep: !up });
         // sveglia: dritta, gira un po' la testa verso le scale; sonnecchia: giù, a occhi chiusi, col respiro
         p.tags.testa?.rotation.set(
           up ? 0 : -0.5 - Math.sin(t * 0.8 + p.bi) * 0.06,

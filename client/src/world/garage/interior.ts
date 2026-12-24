@@ -1,5 +1,6 @@
 import { mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
+import { FIGURES } from '../../npc/acting';
 import type { BuildContext } from '../context';
 import { POINTS, toWorld } from './layout';
 
@@ -21,7 +22,7 @@ export function buildGarage(ctx: BuildContext) {
     stampAsset(ctx, id, p.x, y, p.z, yaw, { rnd, ...o });
   };
   workshop(put);
-  shop(put);
+  shop(ctx, put);
   den(put);
   walls(put);
   dirt(put);
@@ -40,9 +41,12 @@ function workshop(put: Put) {
 }
 
 /** parete est: lo Zio Tolea e la sua roba. Il suo modello non si tocca (lo vuole così Phil) */
-function shop(put: Put) {
+function shop(ctx: BuildContext, put: Put) {
   put('bancone-negozio', -22.6, 0, WEST);
-  put('zio-tolea', -21.8, 0, NORTH); // guarda verso il bancone
+  // guarda verso il bancone; lo fa muovere npc/life.ts, qui resta l'ingombro dello sgabello
+  const t = toWorld(-21.8, 0, 0);
+  FIGURES.push({ id: 'zio-tolea', x: t.x, y: 0, z: t.z, yaw: NORTH });
+  ctx.phys.box(t.x + 0.05, 0.25, t.z, 0.3, 0.25, 0.3);
   put('merce', -21.55, 0);
   put('gomme', -21.75, 2.2, 0, { rnd: mulberry32(11) });
   put('calendario', -21.31, 2.4, WEST);

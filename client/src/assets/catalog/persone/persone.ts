@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
 import { LIMP_PIVOTS, PERSON_LIMP } from '../../gente';
-import { defineAssets, type Kit, type PartOpts, type Shape } from '../../kit';
+import { defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
 
 // Persone, animali e pupazzi. Al contrario dei mobili guardano verso -z (come il giocatore):
 // front: '-z'. Origine ai piedi.
@@ -267,6 +267,25 @@ const MILITE: Record<string, RGB> = {
   capelli: [0.18, 0.12, 0.08],
   berretto: [0.22, 0.23, 0.34],
 };
+
+/** un pezzo di Blender diviso per posto: ogni triangolo va nel gruppo che gli tocca */
+function splitPart(p: Part, tagAt: (x: number, y: number) => string): Part[] {
+  const pos = p.geo!.attributes.position!;
+  const groups = new Map<string, number[]>();
+  const index = p.geo!.index!.array;
+  for (let i = 0; i < index.length; i += 3) {
+    const v = index[i]!;
+    const tag = tagAt(p.pos[0] + pos.getX(v) * p.size[0], p.pos[1] + pos.getY(v) * p.size[1]);
+    let list = groups.get(tag);
+    if (!list) groups.set(tag, (list = []));
+    list.push(index[i]!, index[i + 1]!, index[i + 2]!);
+  }
+  return [...groups].map(([tag, list]) => {
+    const geo = p.geo!.clone();
+    geo.setIndex(list);
+    return { ...p, geo, tag };
+  });
+}
 
 /** l'anca del milite, il solo a pezzi staccati (blender/persona/milite.py) */
 const HIP = 0.62;
@@ -582,7 +601,26 @@ export const PERSONE = defineAssets([
     cat: 'persone',
     front: '-z',
     // fatto in Blender (blender/garage/garage.py): stessa faccia, vestiti nuovi
-    build: (k) => k.model('zio-tolea'),
+    // il modello non si tocca (Phil): qui si dà solo un nome ai suoi pezzi, perché npc/acting.ts li muova
+    build(k) {
+      k.model('zio-tolea');
+      const own = k.parts.splice(0);
+      for (const p of own) {
+        const [, y] = p.pos;
+        const [w, h] = p.size;
+        const arm = (x: number) => (x < 0 ? 'braccio-s' : 'braccio-d');
+        if (p.layer === 'hidden' || y < 0.6) k.parts.push(p);
+        else if (w > 1) k.parts.push(...splitPart(p, (x) => arm(x)));
+        // le mani nel file stanno con la testa
+        else if (y > 1.3) k.parts.push(...splitPart(p, (x, v) => (v < 1.25 ? arm(x) : 'testa')));
+        else if (h > 0.8) k.parts.push({ ...p, tag: 'busto' });
+        else k.parts.push(p);
+      }
+      k.anchor('busto', 0, 0.55, 0);
+      k.anchor('testa', 0, 1.36, 0);
+      k.anchor('braccio-s', -0.34, 1.24, -0.02);
+      k.anchor('braccio-d', 0.34, 1.24, -0.02);
+    },
   },
   {
     id: 'cane',

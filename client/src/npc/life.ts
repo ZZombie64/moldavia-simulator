@@ -3,6 +3,7 @@ import { mulberry32, NAVI_SHORE_X } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
 import { assetMesh } from '../assets';
+import { inHand } from '../assets/gente';
 import type { Kind } from '../assets/catalog/persone/persone';
 import type { DogLook, PersonLook } from '../characters/ragdoll';
 import type { City } from '../world/city/city';
@@ -38,16 +39,36 @@ import {
   type Vehicle,
 } from './traffic';
 import {
+  atTime,
+  createIdler,
+  createTolea,
+  FIGURES,
+  gaitOf,
+  gesture,
+  headTo,
+  inTalk,
+  makePlan,
+  speak,
+  type Act,
+  type Plan,
+  type Talk,
+} from './acting';
+import {
   NAVI_BENCHES,
   NAVI_CASTLE,
   NAVI_CAT,
+  NAVI_CHATS,
   NAVI_DOMINO,
+  NAVI_ERRANDS,
+  NAVI_FISHERS,
   NAVI_FLOCKS,
   NAVI_KINDS,
   NAVI_LAPS,
+  NAVI_RING,
   NAVI_SANDBOX,
   NAVI_STRAY,
   NAVI_STROLLS,
+  NAVI_SWEEP,
   SHIFT_CREW,
   SHIFT_WAYS,
 } from './navi';
@@ -60,7 +81,10 @@ import { createWobble, type Wobble } from '../characters/wobble';
 
 /** Una persona di plastilina (libreria: persona), piedi a y = 0 e faccia verso -z. Con seatY è seduta. */
 function person(kind: Kind, rnd: () => number, seatY?: number) {
-  return personRig(kind, rnd, seatY).group;
+  const m = personRig(kind, rnd, seatY);
+  // chi sta seduto o fermo muove testa e braccia (sit)
+  m.group.userData.tags = m.tags;
+  return m.group;
 }
 /** con le gambe e le braccia che si muovono (tags), per chi cammina */
 function personRig(kind: Kind, rnd: () => number, seatY?: number) {
@@ -96,8 +120,6 @@ function trolleybus(laneZ: number) {
   return assetMesh('filobus', { n: laneZ }).group;
 }
 
-const wrap = (v: number, a: number, b: number) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
-
 /** mezza macchina della banda, per sapere se una del traffico ci è finita dentro */
 const POINT = { hl: 0.01, hw: 0.01 };
 const GANG_SIZE = { hl: SEDAN.L / 2, hw: SEDAN.W / 2 };
@@ -107,6 +129,26 @@ const FAR = 230;
 /** il pullmino del combinat di Navi */
 const SHUTTLE_SIZE = { hl: 2.6, hw: 1.15 };
 
+/** più lontano di così la gente ferma non muove testa e mani (m) */
+const DETAIL = 60;
+/** quanto si tiene a destra chi cammina: chi si incrocia non si passa attraverso (m) */
+const LANE_OFF = 0.2;
+
+const MAN: Act[] = ['guarda', 'orologio', 'fuma', 'gratta', 'fuma'];
+const OLD: Act[] = ['guarda', 'schiena', 'schiena'];
+/** cosa fa ognuno quando si ferma */
+const ACTS: Partial<Record<Kind, Act[]>> = {
+  uomo: MAN,
+  operaio: MAN,
+  tuta: MAN,
+  nonna: OLD,
+  nonno: OLD,
+  fazzoletto: OLD,
+  studente: ['guarda', 'orologio', 'gratta'],
+  bimbo: ['guarda', 'gratta'],
+  donna: ['guarda', 'orologio'],
+  postina: ['guarda', 'orologio'],
+};
 /** un pezzo di marciapiede o di vialetto che qualcuno percorre */
 interface Beat {
   line: Line;
@@ -131,6 +173,25 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     path: Beat;
     speed: number;
     phase: number;
+    /** quando cammina e quando si ferma (npc/acting.ts) */
+    plan: Plan;
+    /** a che punto del suo giro parte (s) */
+    start: number;
+    tags: Record<string, THREE.Group>;
+    /** con chi passeggia */
+    talk?: Talk;
+    /** quello che ha in mano: la borsa e la scopa pendono dritte, la sigaretta si vede solo mentre fuma */
+    bag?: THREE.Object3D;
+    broom?: boolean;
+    cig?: THREE.Object3D;
+    /** com'è voltato, di quanto sta di lato e dove guarda, un po' alla volta; `fresh`: appena comparso */
+    yaw: number;
+    side: number;
+    look: number;
+    /** quanto è alto dove mette i piedi: marciapiede, strada, scalini */
+    step: number;
+    last: THREE.Vector3;
+    fresh: boolean;
     minDay: number;
     maxDay: number;
     drunk: boolean;
@@ -197,7 +258,16 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     const seed = Math.floor(r() * 1e9);
     const rig = personRig(kind, mulberry32(seed));
     const w: Walker = {
-      wobble: createWobble(rig.tags),
+      wobble: createWobble(rig.tags, undefined, gaitOf(kind)),
+      plan: { legs: [], period: 1 },
+      start: 0,
+      tags: rig.tags,
+      yaw: 0,
+      side: 0,
+      look: 0,
+      step: path.y,
+      last: new THREE.Vector3(),
+      fresh: true,
       downUntil: 0,
       kind,
       dodgeTo: new THREE.Vector3(),
@@ -221,8 +291,26 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       singIn: 5 + r() * 20,
     };
     walkers.push(w);
+    replan(w);
+    // qualcuna torna con la spesa
+    if ((kind === 'donna' || kind === 'nonna' || kind === 'fazzoletto') && seed % 5 < 3) {
+      w.bag = assetMesh('borsa-spesa', { rnd: mulberry32(seed) }).group;
+      inHand(rig.tags, w.bag);
+    }
     return w;
   };
+  /** il suo orario: dove si ferma, a fare cosa, per quanto */
+  function replan(w: Walker, extra: Partial<Parameters<typeof makePlan>[0]> = {}) {
+    const acts = w.drunk ? (['guarda', 'gratta'] as Act[]) : (ACTS[w.kind] ?? ['guarda']);
+    w.plan = makePlan({ len: w.path.len, speed: w.speed, seed: w.seed, acts, ...extra });
+    w.start = (w.phase / 2) * w.plan.period;
+    if (!w.cig && w.plan.legs.some((l) => l.act === 'fuma')) {
+      w.cig = assetMesh('sigaretta').group;
+      w.cig.rotation.y = Math.PI;
+      w.cig.visible = false;
+      inHand(w.tags, w.cig, [0, -0.02, 0]);
+    }
+  }
   for (let i = 0; i < 38; i++) addWalker(someBeat(), kinds[Math.floor(rnd() * kinds.length)]!);
   for (let i = 0; i < 3; i++) addWalker(someBeat(), 'uomo', true);
   // di notte: chi torna dal turno in fabbrica, chi va al forno a prendere il pane all'alba
@@ -236,8 +324,54 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     const { line, y } = NAVI_STROLLS[Math.floor(naviRnd() * NAVI_STROLLS.length)]!;
     return { line, y, s0: 0, len: line.len, off: 0 };
   };
-  for (let i = 0; i < 30; i++)
-    addWalker(someStroll(), NAVI_KINDS[i % NAVI_KINDS.length]!, false, false, naviRnd);
+  const whole = (line: Line, y = 0.12): Beat => ({ line, y, s0: 0, len: line.len, off: 0 });
+  /** a braccetto: chi va insieme ha lo stesso orario e chiacchiera */
+  const together = (a: Walker, b: Walker) => {
+    a.speed = b.speed = Math.min(a.speed, b.speed);
+    a.path = { ...a.path, off: -0.3 };
+    b.path = { ...a.path, off: 0.3 };
+    b.phase = a.phase;
+    a.minDay = b.minDay = Math.min(a.minDay, b.minDay);
+    a.talk = b.talk = { members: [a.o, b.o], seed: a.seed };
+  };
+  for (let i = 0; i < 34; i++) {
+    const errand = NAVI_ERRANDS[i];
+    const round = i >= 7 && i < 15;
+    const path = errand
+      ? whole(errand.line)
+      : round
+        ? whole(NAVI_RING[Math.floor(i / 2) % 2]!)
+        : someStroll();
+    const w = addWalker(path, NAVI_KINDS[i % NAVI_KINDS.length]!, false, false, naviRnd);
+    // due a due: 8 e 9, 10 e 11, e qualcuno per le strade
+    const pair = (i >= 8 && i < 12) || (i >= 16 && i < 24);
+    const mate = pair && i % 2 ? walkers[walkers.length - 2]! : null;
+    if (mate) together(mate, w);
+    for (const p of mate ? [mate, w] : [w])
+      replan(p, {
+        loop: round,
+        seed: mate?.seed ?? w.seed,
+        ...(mate && { acts: ['chiacchiera'], rest: 10 }),
+        ...(errand && {
+          every: 40,
+          ends: [
+            { act: 'dentro', secs: 22 },
+            { act: errand.act, secs: errand.secs },
+          ],
+        }),
+      });
+  }
+  {
+    const w = addWalker(whole(NAVI_SWEEP, 0.07), 'fazzoletto', false, false, naviRnd);
+    w.bag?.removeFromParent();
+    w.bag = assetMesh('scopa').group;
+    w.bag.scale.y = 0.86;
+    w.broom = true;
+    inHand(w.tags, w.bag);
+    w.speed = 0.55;
+    w.minDay = 0.3;
+    replan(w, { acts: ['spazza'], every: 3, rest: 9 });
+  }
   addWalker(someStroll(), 'operaio', true, false, naviRnd);
   addWalker(someStroll(), 'uomo', false, true, naviRnd);
   for (let i = 0; i < SHIFT_CREW; i++) {
@@ -259,6 +393,15 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     phase: number;
     swing?: boolean;
     run?: { cx: number; cz: number; r: number };
+    wobble?: Wobble;
+    tags?: Record<string, THREE.Group>;
+    legs?: [THREE.Object3D, number][];
+    talk?: Talk;
+    act?: Act;
+    prop?: THREE.Object3D;
+    idler?: ReturnType<typeof createIdler>;
+    /** un commesso: c'è solo a negozi aperti */
+    shop?: boolean;
     /** un bambino sparito nel fumo rosso: fino al giorno o alla notte nuova */
     gone?: boolean;
     kid?: boolean;
@@ -276,8 +419,21 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     o.position.set(x, y, z);
     o.rotation.y = yaw;
     add(o);
-    sitters.push({ o, baseY: y, yaw, minDay, phase: (extra.phase ?? rnd()) * 10, ...extra });
+    const tags = (extra.swing ? o.children[0]! : o).userData.tags as Sitter['tags'];
+    /** le gambe di chi dondola: la spinta parte dalla posa */
+    const legs = (extra.swing ? ['stinco-s', 'stinco-d'] : []).flatMap(
+      (n): [THREE.Object3D, number][] => (tags?.[n] ? [[tags[n], tags[n].rotation.x]] : []),
+    );
+    const idler = tags && createIdler(tags);
+    const phase = (extra.phase ?? rnd()) * 10;
+    extra.talk?.members.push(o);
+    sitters.push({ o, baseY: y, yaw, minDay, tags, legs, idler, ...extra, phase });
   };
+  /** un gruppo che chiacchiera (il seme viene dal posto: niente numeri a caso in più) */
+  const talkAt = (x: number, z: number): Talk => ({
+    members: [],
+    seed: Math.abs(x * 31.7 + z * 17.3) + 1,
+  });
   const playAt: THREE.Vector3[] = [];
   const dominoAt: THREE.Vector3[] = [];
   /** quota a cui ci si siede o si sta in piedi lì */
@@ -285,7 +441,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
   /** i modelli guardano verso +x, le persone verso -z */
   const facing = (yaw: number) => yaw - Math.PI / 2;
   // nonne sulle panchine, a spettegolare
-  for (const [x, z, yaw] of BENCHES)
+  for (const [x, z, yaw] of BENCHES) {
+    const talk = talkAt(x, z);
     for (const k of [-0.45, 0.45])
       if (rnd() < 0.8)
         sit(
@@ -295,9 +452,12 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
           z + Math.cos(yaw) * k,
           facing(yaw),
           0.45,
+          { talk },
         );
+  }
   // e sotto le tettoie dei portoni, sulla panca col tappeto (blender/citta/quartiere_ovest.py)
-  for (const [x, z, yaw] of SHELTERS)
+  for (const [x, z, yaw] of SHELTERS) {
+    const talk = talkAt(x, z);
     for (const k of [-0.75, -0.1])
       if (rnd() < 0.55)
         sit(
@@ -307,9 +467,12 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
           z + 0.55 * Math.sin(yaw) + Math.cos(yaw) * k,
           facing(yaw),
           0.45,
+          { talk },
         );
+  }
   // domino: quattro pensionati attorno al tavolo
   for (const [x, z] of DOMINOS) {
+    const talk = talkAt(x, z);
     for (const s of [-1, 1])
       for (const dx of [-0.4, 0.4])
         sit(
@@ -319,6 +482,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
           z + s * 0.9,
           s < 0 ? Math.PI : 0,
           0.35,
+          { talk, act: 'domino' },
         );
     dominoAt.push(new THREE.Vector3(x, 0.8, z));
   }
@@ -373,7 +537,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
   // Navi: le panchine della piazza e dei cortili, il domino, i bambini fra i blocchi
   {
     const r = naviRnd;
-    for (const [x, z, yaw] of NAVI_BENCHES)
+    for (const [x, z, yaw] of NAVI_BENCHES) {
+      const talk = talkAt(x, z);
       for (const k of [-0.45, 0.45])
         if (r() < 0.7)
           sit(
@@ -383,9 +548,34 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             z + Math.cos(yaw) * k,
             facing(yaw),
             0.45,
-            { phase: r() },
+            { phase: r(), talk },
           );
+    }
+    // in piedi a parlare: al chiosco, in piazza, davanti ai portoni
+    for (const { at, r: far, who, drink } of NAVI_CHATS) {
+      const talk = talkAt(...at);
+      who.forEach((kind, i) => {
+        const a = (i / who.length) * Math.PI * 2 + talk.seed;
+        const [x, z] = [at[0] + Math.sin(a) * far, at[1] + Math.cos(a) * far];
+        const o = person(kind, r);
+        const prop = drink ? assetMesh('bicchiere-vino').group : undefined;
+        if (prop) inHand(o.userData.tags as Record<string, THREE.Group>, prop);
+        sit(o, x, ground(x, z) + 0.06, z, a, 0.35 + r() * 0.2, {
+          phase: r(),
+          talk,
+          act: drink ? 'beve' : undefined,
+          prop,
+        });
+      });
+    }
+    // i pescatori
+    for (const [x, z, yaw] of NAVI_FISHERS) {
+      const o = person(r() < 0.5 ? 'nonno' : 'uomo', r);
+      inHand(o.userData.tags as Record<string, THREE.Group>, assetMesh('canna-da-pesca').group);
+      sit(o, x, ground(x, z), z, yaw, 0.2, { phase: r(), act: 'pesca' });
+    }
     const [dx0, dz0] = NAVI_DOMINO;
+    const talk = talkAt(dx0, dz0);
     for (const s of [-1, 1])
       for (const dx of [-0.4, 0.4])
         sit(
@@ -395,7 +585,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
           dz0 + s * 0.9,
           s < 0 ? Math.PI : 0,
           0.35,
-          { phase: r() },
+          { phase: r(), talk, act: 'domino' },
         );
     dominoAt.push(new THREE.Vector3(dx0, 0.8, dz0));
     const [bx, bz] = NAVI_SANDBOX;
@@ -408,6 +598,14 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         phase: r(),
       });
     playAt.push(new THREE.Vector3(cx - 3, 1, cz));
+  }
+
+  // i commessi, il pescatore, i guardiani: li mette la città (acting.ts, FIGURES)
+  for (const f of FIGURES.splice(0)) {
+    const m = assetMesh(f.id);
+    m.group.userData.tags = m.tags;
+    sit(m.group, f.x, f.y, f.z, f.yaw, -1, { phase: (f.x * 0.37 + f.z * 0.11) % 1, shop: f.shop });
+    if (f.id === 'zio-tolea') sitters[sitters.length - 1]!.idler = createTolea(m.tags);
   }
 
   // ---- macchine e filobus
@@ -566,8 +764,18 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       o.position.copy(home);
       pigeons.push({ o, home, vel: new THREE.Vector3(), flying: 0, away: 0, phase: rnd() * 10 });
     }
+  const down = new phys.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  /** quanto sta sopra il terreno quello su cui si cammina lì (un marciapiede: 12 cm) */
+  const stepAt = (x: number, z: number) => {
+    const y = city.heightAt(x, z);
+    down.origin = { x, y: y + 0.45, z };
+    const hit = phys.world.castRay(down, 0.45, false, STILL_ONLY);
+    return hit ? 0.45 - hit.timeOfImpact : 0;
+  };
   const front = new THREE.Vector3();
+  const crowd: THREE.Object3D[] = [];
   let clockOff: number | null = null;
+  let lastT = 0;
   let cooIn = 3,
     kidsIn = 4,
     clackIn = 3;
@@ -595,6 +803,9 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         on: w.o.visible,
         dodge: w.dodge.length(),
         down: w.downUntil > performance.now(),
+        line: w.path,
+        talk: !!w.talk,
+        shift: !!w.shift,
       })),
     /** l'ora del server in ms (come la vedono gli altri): serve anche ai semafori */
     now: () => Date.now() + (clockOff ?? 0),
@@ -700,31 +911,49 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       const people = [me, ...others];
       const carSpeed = car ? Math.hypot(car.vel.x, car.vel.z) : 0;
       const t = ((Date.now() + (clockOff ?? 0)) / 1000) % 100000;
+      // quanto è passato davvero sull'orologio del server (dt ha un tetto)
+      const beat = THREE.MathUtils.clamp(t - lastT, 1e-3, 0.5);
+      lastT = t;
+      // chi c'è attorno, per guardarsi e salutarsi
+      crowd.length = 0;
+      for (const w of walkers)
+        if (w.o.visible && Math.hypot(w.o.position.x - me.x, w.o.position.z - me.z) < DETAIL)
+          crowd.push(w.o);
       // passanti
       for (const w of walkers) {
         const on =
           !w.gone && daylight > w.minDay && daylight < w.maxDay && performance.now() > w.downUntil;
         const { path } = w;
-        let u = wrap((t * w.speed) / path.len + w.phase, 0, 2);
-        let there = on;
+        const now = atTime(w.plan, t + w.start);
+        let { s, dir, act } = now;
+        const { turn, since, left } = now;
+        let there = on && act !== 'dentro';
         if (w.shift) {
           // chi entra arriva prima della sirena, chi esce parte dopo: dietro il muro e in casa non c'è
-          const s = navi.shift ?? NaN;
-          const gone = ((s < 0 ? s + w.shift.early : s - w.shift.late) * w.speed) / path.len;
-          u = 1 + gone;
-          there = on && (s < 0 ? gone > -1 && gone < 0 : gone > 0 && gone < 1);
+          const q = navi.shift ?? NaN;
+          const gone = ((q < 0 ? q + w.shift.early : q - w.shift.late) * w.speed) / path.len;
+          there = on && (q < 0 ? gone > -1 && gone < 0 : gone > 0 && gone < 1);
+          s = path.len * (q < 0 ? 1 + gone : 1 - gone);
+          dir = q < 0 ? 1 : -1;
+          act = undefined;
         }
         w.o.visible = there;
-        if (!there) continue;
-        const fw = w.shift ? navi.shift! < 0 : u < 1;
-        const at = path.line.at(path.s0 + path.len * (fw ? u : 2 - u), path.off);
+        if (!there) {
+          w.fresh = true;
+          continue;
+        }
+        // si tiene a destra (chi va in due sta già di fianco); quando si gira cambia lato un po' alla volta
+        const lane = w.shift || w.talk ? 0 : dir * LANE_OFF;
+        w.side = w.fresh ? lane : w.side + (lane - w.side) * Math.min(1, dt * 1.6);
+        const at = path.line.at(path.s0 + s, path.off + w.side);
         if (Math.abs(at.x - me.x) + Math.abs(at.z - me.z) > FAR) {
           w.o.visible = false;
+          w.fresh = true;
           continue;
         }
         let { x, z } = at;
-        const dx = fw ? at.dx : -at.dx,
-          dz = fw ? at.dz : -at.dz;
+        const dx = at.dx * dir,
+          dz = at.dz * dir;
         if (w.drunk) {
           // barcolla
           const sway = Math.sin(t * 0.9 + w.phase) * 0.9;
@@ -775,33 +1004,100 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             z += (oz / dd) * (1.2 - dd);
           }
         }
-        w.o.position.set(x, w.path.y + city.heightAt(x, z), z);
-        w.o.rotation.y = Math.atan2(-dx, -dz);
-        w.wobble.update(dt, w.o.position, w.o.rotation.y);
+        const near = Math.hypot(x - me.x, z - me.z) < DETAIL;
+        const floor = near ? stepAt(x, z) : w.path.y;
+        w.step = w.fresh ? floor : w.step + (floor - w.step) * Math.min(1, dt * 12);
+        w.o.position.set(x, w.step + city.heightAt(x, z), z);
+        // si volta con calma; fermo in due si guardano in faccia
+        let want = Math.atan2(-dx, -dz) + (act ? turn : 0);
+        const mate = w.talk?.members.find((m) => m !== w.o && m.visible);
+        if (act && mate && left > 1.1)
+          want += (headTo(w.o.position, want, mate.position) ?? 0) * 0.95 - turn;
+        const off = Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw));
+        w.yaw = w.fresh ? want : w.yaw + off * (1 - Math.exp(-dt * (act ? 3 : 6)));
+        if (w.fresh) w.last.copy(w.o.position);
+        w.fresh = false;
+        w.o.rotation.y = w.yaw;
+        // la strada fatta davvero in questo tempo: a pochi fotogrammi al secondo non devono sembrare di corsa
+        const moved = Math.hypot(w.o.position.x - w.last.x, w.o.position.z - w.last.z);
+        w.wobble.update(beat, w.o.position, w.yaw, Math.min(4, moved / beat));
+        w.last.copy(w.o.position);
+        if (!near) continue;
+        const k = act ? Math.min(1, since * 2, left * 1.6) : 0;
+        if (w.cig) w.cig.visible = act === 'fuma';
+        gesture(w.tags, act, k, since);
+        // chi ha davanti: il compagno di passeggiata, chi incrocia (e magari lo saluta), chi gli viene vicino
+        let see: number | null = null;
+        if (w.talk) {
+          const { speaking, to } = inTalk(w.talk, w.o, t);
+          speak(w.tags, speaking * (w.bag ? 0.4 : 0.9), t + w.phase);
+          if (to) see = headTo(w.o.position, w.yaw, to.position);
+        } else {
+          let best = 3.2;
+          for (const o of crowd) {
+            if (o === w.o || !o.visible) continue;
+            const d = Math.hypot(o.position.x - x, o.position.z - z);
+            if (d >= best || d < 0.2) continue;
+            const a = headTo(w.o.position, w.yaw, o.position);
+            if (a === null) continue;
+            best = d;
+            see = a;
+          }
+          if (see !== null && w.seed % 3 === 0 && !w.broom && !act)
+            gesture(w.tags, 'saluta', Math.min(1, (3.2 - best) * 1.5), t);
+        }
+        for (const p of people)
+          if (Math.hypot(p.x - x, p.z - z) < 3 && Math.abs(p.y - w.o.position.y) < 2)
+            see = headTo(w.o.position, w.yaw, p) ?? see;
+        if (see === null && act === 'guarda') see = Math.sin(since * 0.9 + w.phase) * 0.8;
+        w.look += ((see ?? 0) - w.look) * Math.min(1, dt * 5);
+        if (w.tags.testa) w.tags.testa.rotation.y = w.look;
+        // quello che pende resta dritto
+        if (w.bag)
+          w.bag.rotation.x =
+            (w.broom ? 0.3 : 0) -
+            w.tags['braccio-d']!.rotation.x -
+            w.tags['avambraccio-d']!.rotation.x;
       }
       // le altalene vuote cigolano appena, col vento
       for (const s of seats) if (!s.pivot.visible) s.o.rotation.x = Math.sin(t * 1.3) * 0.05;
       // seduti
       for (const s of sitters) {
-        const on = !s.gone && daylight > s.minDay;
+        const on = !s.gone && daylight > s.minDay && (!s.shop || city.marketOpen());
         s.o.visible = on;
         if (!on) continue;
         if (s.swing) {
           s.o.rotation.x = Math.sin(t * 2.1 + s.phase) * 0.55;
           const seat = seats.find((q) => q.pivot === s.o);
           if (seat) seat.o.rotation.x = s.o.rotation.x;
+          // si dà la spinta con le gambe
+          for (const [o, x] of s.legs ?? [])
+            o.rotation.x = x + 0.55 + Math.cos(t * 2.1 + s.phase) * 0.6;
         } else if (s.run) {
           const a = t * (1.6 / s.run.r) * 1.6 + s.phase;
           s.o.position.set(
             s.run.cx + Math.cos(a) * s.run.r,
-            Math.abs(Math.sin(t * 9 + s.phase)) * 0.12,
+            s.baseY,
             s.run.cz + Math.sin(a) * s.run.r,
           );
-          s.o.rotation.y = -a;
-        } else {
-          // chiacchiere: la testa e il busto si muovono un po'
-          s.o.rotation.y = s.yaw + Math.sin(t * 0.7 + s.phase) * 0.25;
-          s.o.position.y = s.baseY + Math.max(0, Math.sin(t * 1.9 + s.phase)) * 0.02;
+          // guarda dove corre
+          s.o.rotation.y = Math.PI - a;
+          s.wobble ??= createWobble(s.tags ?? {}, undefined, gaitOf('bimbo'));
+          s.wobble.update(dt, s.o.position, s.o.rotation.y);
+        } else if (s.tags && Math.hypot(s.o.position.x - me.x, s.o.position.z - me.z) < DETAIL) {
+          s.idler!(dt, t, s.phase, {
+            x: s.o.position.x,
+            z: s.o.position.z,
+            yaw: s.yaw,
+            act: s.act,
+            talk: s.talk,
+            me: s.o,
+            busy: !!s.prop,
+            near: people,
+          });
+          if (s.prop)
+            s.prop.rotation.x =
+              -s.tags['braccio-d']!.rotation.x - s.tags['avambraccio-d']!.rotation.x;
         }
       }
       // macchine e filobus: frenano davanti a chi sta in mezzo, e suonano
