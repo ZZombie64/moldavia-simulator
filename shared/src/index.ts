@@ -3,7 +3,7 @@ import type { GarageAction, GarageState } from './garage';
 import type { OfficeAction, OfficeState } from './office';
 import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
-import type { CarParts } from './carParts';
+import type { CarParts, OwnedGetaway } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
 import type {
   BankGate,
@@ -140,6 +140,8 @@ export interface CarState {
   /** cambio manuale: -1 retromarcia, 0 folle, 1–4; e giri del motore (leva, contagiri, suono) */
   gear?: number;
   rpm?: number;
+  /** solo l'auto della fuga: sospensioni -1 basse, 1 alte (niente: normali); restano come le lascia chi guida */
+  ride?: number;
 }
 
 /** marce avanti del cambio della macchina della banda */
@@ -428,6 +430,8 @@ export interface GangState {
   carMattress?: boolean;
   /** pezzi della macchina comprati e montati (niente: tutto di serie) */
   carParts?: CarParts;
+  /** l'auto della fuga comprata dopo un colpo in banca (niente: non ce l'ha) */
+  getaway?: OwnedGetaway;
   /** gli achievement presi dalla banda (shared/src/trophies.ts): quando e chi */
   trophies?: Partial<Record<TrophyId, TrophyGot>>;
   /** quello che conta per gli achievement «in tutto» */
@@ -846,6 +850,7 @@ export type ClientMessage =
       susp?: number[];
       gear?: number;
       rpm?: number;
+      ride?: number;
     }
   /** comandi dentro e attorno alla macchina: il proprio finestrino (0–1), la radio (dai posti
    * davanti; tape: id del video di YouTube da far partire), il baule (da fuori, vicino) */

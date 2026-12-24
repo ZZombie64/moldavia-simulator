@@ -265,6 +265,11 @@ lamelle, fanali con la cornice. Le auto del quartiere restano quelle di prima. I
 sono due, davanti (rifatto: presa d'aria, fendinebbia, labbro) e **dietro** (nuovo, 350 lei, con l'estrattore)
 [deciso da Phil; prezzo ed effetto: proposta]: prendono il posto delle barre cromate.
 
+**L'auto della fuga si compra** [deciso da Phil, 24 dicembre; numeri: proposta]: dopo il primo colpo in banca riuscito
+è in vendita in officina (scheda **auto**, 3500 lei) e si usa al posto della berlina, che resta della banda: si
+scambiano quando si vuole, di giorno, con l'auto sul ponte. Ha cambio manuale, vernice, pezzi e kit sportivo suoi, e
+dal posto di guida si alza e si abbassa: **K** e **J** (-7 / 0 / +10 cm). I dettagli in `docs/auto/README.md`, sezione 8.
+
 Rifatta una seconda volta su un'immagine di riferimento generata apposta (dicembre 2026), con quello che Phil ha
 chiesto [deciso: sospensioni indipendenti, posti dentro, interni decenti, radio, specchietti, finestrini a
 manovella, baule che si apre a mano; come sono fatti: proposta]:
@@ -1456,21 +1461,21 @@ Gamepad API del browser, niente librerie: `client/src/ui/gamepad.ts` legge il co
 tasti della tastiera, così il resto del gioco non cambia. Nomi dei tasti come sul controller Xbox (su quello
 PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
 
-| Controller               | A piedi                                                     | In macchina                                                    |
-| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------- |
-| levetta sinistra         | camminare (piegata poco si va piano)                        | sterzo                                                         |
-| levetta sinistra premuta | correre, finché non la lasci tornare in mezzo               | raddrizza la macchina (R)                                      |
-| levetta destra           | guardarsi intorno (sensibilità come il mouse)               | guardarsi intorno                                              |
-| levetta destra premuta   | torcia (F)                                                  | finestrino (F)                                                 |
-| grilletto destro (RT)    | sparare, lanciare (il clic)                                 | gas, quanto lo premi                                           |
-| grilletto sinistro (LT)  | prendere e usare (E; tenuto: scassinare, aprire, disarmare) | freno, quanto lo premi                                         |
-| A                        | saltare                                                     | freno a mano                                                   |
-| B                        | accucciarsi (un colpo e ci resti, oppure tienilo)           | clacson                                                        |
-| X                        | posare ciò che hai in mano (G)                              | scendere (E)                                                   |
-| Y                        | inventario                                                  | una canzone (Y, posti davanti)                                 |
-| LB / RB                  | il Forte solleva (R) / l'Armato tira fuori l'arma (Q)       | marcia giù / marcia su                                         |
-| croce                    | su: mappa · giù: sigaretta                                  | su: mappa · giù: sigaretta · sinistra: visuale · destra: radio |
-| Back / Start             | mappa / pausa (in pausa, A o Start rientrano)               | uguale                                                         |
+| Controller               | A piedi                                                     | In macchina                                                                               |
+| ------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| levetta sinistra         | camminare (piegata poco si va piano)                        | sterzo                                                                                    |
+| levetta sinistra premuta | correre, finché non la lasci tornare in mezzo               | raddrizza la macchina (R)                                                                 |
+| levetta destra           | guardarsi intorno (sensibilità come il mouse)               | guardarsi intorno                                                                         |
+| levetta destra premuta   | torcia (F)                                                  | finestrino (F)                                                                            |
+| grilletto destro (RT)    | sparare, lanciare (il clic)                                 | gas, quanto lo premi                                                                      |
+| grilletto sinistro (LT)  | prendere e usare (E; tenuto: scassinare, aprire, disarmare) | freno, quanto lo premi                                                                    |
+| A                        | saltare                                                     | freno a mano                                                                              |
+| B                        | accucciarsi (un colpo e ci resti, oppure tienilo)           | clacson                                                                                   |
+| X                        | posare ciò che hai in mano (G)                              | scendere (E)                                                                              |
+| Y                        | inventario                                                  | una canzone (Y, posti davanti)                                                            |
+| LB / RB                  | il Forte solleva (R) / l'Armato tira fuori l'arma (Q)       | marcia giù / marcia su                                                                    |
+| croce                    | su: mappa · giù: sigaretta                                  | su: sospensioni dell'auto della fuga · giù: sigaretta · sinistra: visuale · destra: radio |
+| Back / Start             | mappa / pausa (in pausa, A o Start rientrano)               | uguale                                                                                    |
 
 Restano col mouse: trascinare la roba nelle borse dell'inventario, i bottoni di armadio, Sputnik, officina e lavagna
 (E o Start li chiudono). Le scritte a schermo dicono ancora «E». Dentro Discord il controller funziona solo se la

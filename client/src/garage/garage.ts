@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   carPartsOf,
+  getawayUnlocked,
   hasMattress,
   NO_PARTS,
   type CarParts,
@@ -18,7 +19,7 @@ import type { Act, Device } from './device';
 import { GarageRadio } from './garageRadio';
 import { Persian } from './persian';
 import { Shutter } from './shutter';
-import { Workshop } from './workshop';
+import { Workshop, type GetawayDeal } from './workshop';
 
 /** da quanto lontano si arriva ai comandi (m) */
 const REACH = 1.9;
@@ -42,6 +43,7 @@ export class Garage {
   private parts: CarParts = NO_PARTS;
   private partsKey = '';
   private money = 0;
+  private getaway: GetawayDeal = { unlocked: false, owned: false };
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
   private readonly lift: CarLift;
@@ -71,6 +73,7 @@ export class Garage {
       mattress: () => this.mattress,
       parts: () => this.parts,
       money: () => this.money,
+      getaway: () => this.getaway,
       car: this.car,
     });
   }
@@ -95,6 +98,11 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.money = gang.money;
+    const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
+    if (deal.unlocked !== this.getaway.unlocked || deal.owned !== this.getaway.owned) {
+      this.getaway = deal;
+      this.workshop.refresh();
+    }
     const bed = hasMattress(gang);
     if (bed !== this.mattress) {
       this.mattress = bed;
@@ -104,6 +112,7 @@ export class Garage {
     // i pezzi: si confrontano per contenuto, lo stato arriva nuovo a ogni cambio
     const parts = carPartsOf(gang);
     const key = JSON.stringify(parts);
+    const swapped = parts.car !== this.parts.car;
     if (key !== this.partsKey) {
       this.partsKey = key;
       this.parts = parts;
@@ -113,7 +122,7 @@ export class Garage {
     const paint = paintOf(gang);
     if (paint === this.paint) return;
     // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo
-    if (this.paint !== null) sfx.spray(this.car.position.toArray());
+    if (this.paint !== null && !swapped) sfx.spray(this.car.position.toArray());
     this.paint = paint;
     this.car.setPaint(paint);
     this.workshop.refresh();

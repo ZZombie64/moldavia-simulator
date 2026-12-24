@@ -179,8 +179,8 @@ export function createPrompts(n: {
     if (player.riding)
       return car.seatOf(net.selfId) === 0
         ? L(
-            `${car.auto ? 'W/S e vai: cambia da solo' : 'SHIFT su · Z giù di marcia'} · SPAZIO freno a mano · E scendi<br>T radio · F finestrino · L fari · V visuale · B sigaretta`,
-            `${car.auto ? 'W/S and go: it shifts by itself' : 'SHIFT up · Z down a gear'} · SPACE handbrake · E get out<br>T radio · F window · L headlights · V view · B cigarette`,
+            `${car.auto ? 'W/S e vai: cambia da solo' : 'SHIFT su · Z giù di marcia'} · SPAZIO freno a mano · E scendi<br>T radio · F finestrino · L fari · V visuale · B sigaretta${car.fuga ? ' · K alza · J abbassa' : ''}`,
+            `${car.auto ? 'W/S and go: it shifts by itself' : 'SHIFT up · Z down a gear'} · SPACE handbrake · E get out<br>T radio · F window · L headlights · V view · B cigarette${car.fuga ? ' · K raise · J lower' : ''}`,
           )
         : L(
             `E scendi · F finestrino${car.seatOf(net.selfId) === 1 ? ' · T radio' : ''} · B sigaretta`,

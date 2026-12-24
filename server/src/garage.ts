@@ -2,11 +2,18 @@ import {
   CAR_PAINTS,
   MATTRESS_OFF_PRICE,
   PAINT_PRICE,
+  paintOf,
   GARAGE_DOOR,
   LIFT,
   RADIO_STATIONS,
   carOnLift,
   carPartsOf,
+  getawayUnlocked,
+  GETAWAY_CAR,
+  GETAWAY_PAINT,
+  keepCarParts,
+  partOn,
+  usesGetaway,
   hasMattress,
   ownsPart,
   partById,
@@ -56,6 +63,10 @@ export class Garage {
         return this.lift(who.pos, a.up === true);
       case 'paint':
         return this.paint(who, a.paint);
+      case 'getaway':
+        return this.buyGetaway(who);
+      case 'car':
+        return this.useCar(who, a.fuga === true);
       case 'mattress':
         return this.mattress(who, a.on === true);
       case 'part':
@@ -120,20 +131,25 @@ export class Garage {
 
   private paint(who: { name: string; pos: Vec3 }, paint: number) {
     const { car, gang } = this.host;
-    // la 0 è la macchina scassata: non si torna indietro
-    if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length) || paint === 0) return null;
+    const fuga = usesGetaway(gang);
+    // la 0 è la berlina scassata: non si torna indietro; per l'auto della fuga è il suo rosso, e si può
+    if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length) || (paint === 0 && !fuga))
+      return null;
     if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
     if (!carOnLift(car))
       return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
-    if ((gang.carPaint ?? 0) === paint) return null;
+    if (paintOf(gang) === paint) return null;
     if (gang.money < PAINT_PRICE) return T(() => L('Non bastano i soldi', 'Not enough money'));
     gang.money -= PAINT_PRICE;
-    gang.carPaint = paint;
+    if (fuga) gang.getaway!.paint = paint;
+    else gang.carPaint = paint;
+    const color = () =>
+      (fuga && paint === 0 ? GETAWAY_PAINT : CAR_PAINTS[paint]!).name.toLowerCase();
     this.host.toast(
       T(() =>
         L(
-          `${who.name} ha ridipinto la macchina: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
-          `${who.name} repainted the car: ${CAR_PAINTS[paint]!.name.toLowerCase()}`,
+          `${who.name} ha ridipinto la macchina: ${color()}`,
+          `${who.name} repainted the car: ${color()}`,
         ),
       ),
     );
@@ -152,12 +168,13 @@ export class Garage {
 
   /** un pezzo: se non è della banda si paga dalla cassa, poi si monta (rimontare quelli già comprati è gratis) */
   private part(who: { name: string; pos: Vec3 }, id: string) {
-    const p = typeof id === 'string' ? partById(id) : undefined;
-    if (!p) return null;
+    const raw = typeof id === 'string' ? partById(id) : undefined;
+    if (!raw) return null;
     const no = this.workshopNo(who);
     if (no !== false) return no;
     const { gang } = this.host;
     const parts = carPartsOf(gang);
+    const p = partOn(raw, parts.car);
     if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     const buying = !ownsPart(parts, p.id);
     if (buying && gang.money < p.price)
@@ -168,15 +185,18 @@ export class Garage {
     }
     if (p.level === 0) delete parts.on[p.slot];
     else parts.on[p.slot] = p.id;
-    gang.carParts = parts;
+    keepCarParts(gang, parts);
     this.host.toast(
       T(() =>
         buying
           ? L(
-              `${who.name} ha comprato e montato: ${p.name}`,
-              `${who.name} bought and fitted: ${p.name}`,
+              `${who.name} ha comprato e montato: ${partOn(raw, parts.car).name}`,
+              `${who.name} bought and fitted: ${partOn(raw, parts.car).name}`,
             )
-          : L(`${who.name} ha montato: ${p.name}`, `${who.name} fitted: ${p.name}`),
+          : L(
+              `${who.name} ha montato: ${partOn(raw, parts.car).name}`,
+              `${who.name} fitted: ${partOn(raw, parts.car).name}`,
+            ),
       ),
     );
     this.host.gangChanged();
@@ -193,18 +213,92 @@ export class Garage {
     const was = partById(parts.on[slot as PartSlot] ?? '');
     if (!was) return null;
     delete parts.on[slot as PartSlot];
-    gang.carParts = parts;
+    keepCarParts(gang, parts);
     this.host.toast(
-      T(() => L(`${who.name} ha smontato: ${was.name}`, `${who.name} took off: ${was.name}`)),
+      T(() =>
+        L(
+          `${who.name} ha smontato: ${partOn(was, parts.car).name}`,
+          `${who.name} took off: ${partOn(was, parts.car).name}`,
+        ),
+      ),
     );
     this.host.gangChanged();
     return null;
   }
 
+  /** l'auto della fuga: si compra dopo un colpo in banca riuscito, e la si trova subito sul ponte */
+  private buyGetaway(who: { name: string; pos: Vec3 }): Txt | null {
+    const no = this.workshopNo(who);
+    if (no !== false) return no;
+    const { gang } = this.host;
+    if (gang.getaway) return null;
+    if (!getawayUnlocked(gang))
+      return T(() => L('Prima fate un colpo in banca come si deve', 'Pull off a bank heist first'));
+    const busy = this.swapNo();
+    if (busy) return busy;
+    if (gang.money < GETAWAY_CAR.price)
+      return T(() => L('Non bastano i soldi', 'Not enough money'));
+    gang.money -= GETAWAY_CAR.price;
+    gang.getaway = { on: false };
+    this.swap(true);
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha comprato l’auto della fuga, coi documenti nuovi`,
+          `${who.name} bought the getaway car, with fresh papers`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** quale delle due auto usa la banda: si scambiano sul ponte, l'altra resta in rimessa */
+  private useCar(who: { name: string; pos: Vec3 }, fuga: boolean): Txt | null {
+    const no = this.workshopNo(who);
+    if (no !== false) return no;
+    const { gang } = this.host;
+    if (!gang.getaway || gang.getaway.on === fuga) return null;
+    const busy = this.swapNo();
+    if (busy) return busy;
+    this.swap(fuga);
+    this.host.toast(
+      T(() =>
+        fuga
+          ? L(
+              `${who.name} ha tirato fuori l’auto della fuga`,
+              `${who.name} brought out the getaway car`,
+            )
+          : L(`${who.name} ha tirato fuori la berlina`, `${who.name} brought out the saloon`),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  private swapNo() {
+    return this.host.car.seats.some(Boolean)
+      ? T(() => L('C’è ancora qualcuno in macchina', 'Someone is still in the car'))
+      : null;
+  }
+
+  /** l'altra auto al posto di questa, alla sua altezza da terra */
+  private swap(fuga: boolean) {
+    const { car, gang } = this.host;
+    const level = (own: boolean) =>
+      own ? GETAWAY_CAR.ride[(car.ride ?? 0) + 1]! - GETAWAY_CAR.sink : 0;
+    const was = level(gang.getaway!.on);
+    gang.getaway!.on = fuga;
+    car.ride = undefined;
+    car.gear = undefined;
+    car.trunk = false;
+    car.pos = [car.pos[0], car.pos[1] + level(fuga) - was, car.pos[2]];
+  }
+
   /** il materasso: si toglie o si rimette, di giorno, con la macchina nel garage */
   private mattress(who: { name: string; pos: Vec3 }, on: boolean) {
     const { car, gang } = this.host;
-    if (!inBase(who.pos) || hasMattress(gang) === on) return null;
+    if (!inBase(who.pos) || usesGetaway(gang) || hasMattress(gang) === on) return null;
     if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
     if (!inBase(car.pos))
       return T(() =>

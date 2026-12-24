@@ -1200,9 +1200,9 @@ body.bags #crosshair {
   max-width: 120px;
 }
 
-/* officina: due schede, campioni di vernice, il bottone del ponte */
+/* officina: tre schede, campioni di vernice, il bottone del ponte */
 #workshop .tabs {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
 }
 #workshop .card b {
   flex: 1;

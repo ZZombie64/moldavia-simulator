@@ -1,4 +1,4 @@
-import { tl } from './lang';
+import { L, tl } from './lang';
 
 // I pezzi della macchina della banda (docs/auto/README.md): si comprano in officina con la cassa della banda,
 // si vedono montati e cambiano come va. Descritti qui una volta sola, per client e server; carStats() dà i
@@ -370,22 +370,119 @@ export const partsOf = (slot: PartSlot) => CAR_PARTS.filter((p) => p.slot === sl
 
 /** i pezzi della banda: comprati, e montato per posto (niente = di serie, o niente scocca) */
 export interface CarParts {
+  /** l'auto su cui stanno: niente = la berlina di sempre */
+  car?: 'fuga';
   owned: string[];
   on: Partial<Record<PartSlot, string>>;
 }
 export const NO_PARTS: CarParts = { owned: [], on: {} };
-export const carPartsOf = (gang: { carParts?: CarParts }): CarParts => ({
-  owned: gang.carParts?.owned ?? [],
-  on: gang.carParts?.on ?? {},
-});
+
+/**
+ * L'auto della fuga della banda (docs/auto/README.md, sezione 8): dopo un colpo in banca riuscito si compra in officina
+ * e prende il posto della berlina, che resta sua: si cambia quando si vuole. Vernice e pezzi sono a parte, per ognuna.
+ */
+export interface OwnedGetaway {
+  /** si usa questa al posto della berlina */
+  on: boolean;
+  /** vernice (0 o niente: il rosso di fabbrica) */
+  paint?: number;
+  parts?: CarParts;
+}
+type Cars = { carParts?: CarParts; getaway?: OwnedGetaway };
+/** [proposta]: prezzo; altezze da terra rispetto a quella normale (bassa, normale, alta); quanto sta più giù della berlina
+ * (ruote da 60 cm invece di 66); velocità oltre cui, da alta, torna normale da sola (m/s) */
+export const GETAWAY_CAR = { price: 3500, ride: [-0.07, 0, 0.1], sink: 0.03, rideMax: 14 } as const;
+export const usesGetaway = (gang: Cars) => !!gang.getaway?.on;
+/** si può comprare dopo il primo colpo in banca riuscito */
+export const getawayUnlocked = (gang: { heist?: { wins: number } }) => (gang.heist?.wins ?? 0) > 0;
+
+/** i pezzi dell'auto che la banda sta usando */
+export const carPartsOf = (gang: Cars): CarParts => {
+  const own = usesGetaway(gang) ? gang.getaway!.parts : gang.carParts;
+  const parts: CarParts = { owned: own?.owned ?? [], on: own?.on ?? {} };
+  if (usesGetaway(gang)) parts.car = 'fuga';
+  return parts;
+};
+/** li rimette nella banda, sull'auto a cui appartengono */
+export function keepCarParts(gang: Cars, parts: CarParts) {
+  if (parts.car === 'fuga') gang.getaway!.parts = parts;
+  else gang.carParts = parts;
+}
+
+/** gli stessi posti, livelli e prezzi montati sull'auto della fuga: cambiano nome, aspetto o effetto dove è scritto */
+const ON_GETAWAY: Record<string, () => Partial<CarPart>> = {
+  'motore-0': () => ({ desc: L('Un 1.9 in piena forma', 'A 1.9 in fine shape') }),
+  'motore-3': () => ({
+    name: L('Motore a sedici valvole', 'Sixteen-valve engine'),
+    desc: L('Testa lucida, canta in alto. Pesa', 'Shiny head, sings up high. It’s heavy'),
+  }),
+  'marmitta-0': () => ({
+    name: L('Marmitta di serie', 'Stock exhaust'),
+    desc: L('Un tubo discreto, non sveglia nessuno', 'A quiet pipe, wakes nobody'),
+    look: '',
+    effect: {},
+  }),
+  'marmitta-1': () => ({
+    name: L('Marmitta libera', 'Free-flow exhaust'),
+    desc: L(
+      'Un silenziatore in meno: respira un filo meglio',
+      'One silencer less: breathes a bit better',
+    ),
+    effect: { torque: 1.05, noise: 1.12 },
+  }),
+  'ruote-0': () => ({ desc: L('Coppe di plastica grigia', 'Grey plastic wheel covers') }),
+  'ruote-1': () => ({
+    name: L('Cerchi scuri', 'Dark alloys'),
+    desc: L('In lega, bordo lucido, gomme nuove', 'Alloys with a polished rim, new tyres'),
+  }),
+  'ruote-2': () => ({
+    desc: L('Otto razze larghe, gomme morbide', 'Eight wide spokes, soft tyres'),
+  }),
+  'ruote-3': () => ({
+    desc: L('A rete dorata, canale lucido, gomme da pista', 'Gold mesh, polished lip, track tyres'),
+  }),
+  'ammortizzatori-0': () => ({
+    name: L('Sospensioni idrauliche', 'Hydraulic suspension'),
+    desc: L(
+      'Un divano. Si alza e si abbassa dal posto di guida (K e J)',
+      'Like a sofa. Goes up and down from the driver’s seat (K and J)',
+    ),
+    effect: { antiroll: 0.5 },
+  }),
+  spoiler: () => ({
+    name: L('Alettone', 'Rear wing'),
+    desc: L(
+      'Staccato dal lunotto, da parte a parte: tiene giù il dietro',
+      'Raised off the rear window, side to side: keeps the rear down',
+    ),
+  }),
+  minigonne: () => ({
+    desc: L('Sottoporta bombati e archi allargati', 'Bulging sills and flared arches'),
+  }),
+  paraurti: () => ({
+    desc: L(
+      'Più basso, col filetto rosso: presa d’aria larga e fendinebbia',
+      'Lower, with a red pinstripe: wide air intake and fog lamps',
+    ),
+  }),
+  'paraurti-dietro': () => ({
+    desc: L(
+      'Avvolgente, col filetto rosso e l’estrattore nero. Tiene un filo giù il dietro',
+      'Wraparound, red pinstripe and black diffuser. Holds the rear down a touch',
+    ),
+  }),
+};
+/** un pezzo com'è sull'auto a cui lo si monta */
+export const partOn = (p: CarPart, car: CarParts['car']): CarPart =>
+  car === 'fuga' && ON_GETAWAY[p.id] ? { ...p, ...ON_GETAWAY[p.id]!() } : p;
 /** suo: comprato, o di serie */
 export const ownsPart = (parts: CarParts, id: string) =>
   partById(id)?.level === 0 || parts.owned.includes(id);
 /** il pezzo montato in un posto (di serie se non c'è niente); null per la scocca senza pezzo */
 export function mountedPart(parts: CarParts, slot: PartSlot): CarPart | null {
   const p = partById(parts.on[slot] ?? '');
-  if (p && p.slot === slot) return p;
-  return LEVEL_SLOTS.includes(slot) ? partById(`${slot}-0`)! : null;
+  if (p && p.slot === slot) return partOn(p, parts.car);
+  return LEVEL_SLOTS.includes(slot) ? partOn(partById(`${slot}-0`)!, parts.car) : null;
 }
 
 /** I numeri finali della macchina coi pezzi montati (1 = di serie). */
@@ -406,7 +503,22 @@ export interface CarStats {
   looks: Record<PartSlot, string>;
 }
 
+/** l'auto della fuga rispetto alla berlina di serie [proposta]: assorbe il salto del ponte */
+const GETAWAY_BASE = {
+  torque: 1.5,
+  revs: 500,
+  grip: 1.18,
+  brake: 1.35,
+  stiff: 1.15,
+  damp: 1.5,
+  drag: 0.8,
+};
+/** parte già più avanti: gli stessi pezzi su di lei contano meno (esponente), così al massimo resta appena davanti */
+const GETAWAY_GAIN = 0.6;
+
 export function carStats(parts: CarParts): CarStats {
+  const fuga = parts.car === 'fuga';
+  const k = (v = 1) => (fuga ? v ** GETAWAY_GAIN : v);
   const s: CarStats = {
     torque: 1,
     revs: 0,
@@ -420,24 +532,25 @@ export function carStats(parts: CarParts): CarStats {
     noise: 1,
     mass: 0,
     damp: 1,
+    ...(fuga ? GETAWAY_BASE : {}),
     looks: {} as Record<PartSlot, string>,
   };
   for (const slot of PART_SLOTS) {
     const p = mountedPart(parts, slot);
     s.looks[slot] = p?.look ?? '';
     const e = p?.effect ?? {};
-    s.torque *= e.torque ?? 1;
-    s.grip *= e.grip ?? 1;
-    s.brake *= e.brake ?? 1;
-    s.stiff *= e.stiff ?? 1;
-    s.antiroll *= e.antiroll ?? 1;
+    s.torque *= k(e.torque);
+    s.grip *= k(e.grip);
+    s.brake *= k(e.brake);
+    s.stiff *= k(e.stiff);
+    s.antiroll *= k(e.antiroll);
     s.drag *= e.drag ?? 1;
     s.noise *= e.noise ?? 1;
     s.revs += e.revs ?? 0;
     s.lower += e.lower ?? 0;
     s.downforce += e.downforce ?? 0;
     s.mass += e.mass ?? 0;
-    s.damp *= e.damp ?? 1;
+    s.damp *= k(e.damp);
   }
   // al massimo 3 cm più bassa; con minigonne o paraurti sportivo (stanno a 18 cm da terra) solo 1, così non scendono
   // mai sotto i 17 cm e non grattano sui marciapiedi
@@ -457,8 +570,10 @@ export function carStats(parts: CarParts): CarStats {
  */
 export function carBars(s: CarStats) {
   const c = (v: number) => Math.max(0.04, Math.min(1, v));
+  // l'auto della fuga taglia l'aria di suo: conta poco nella barra, se no sarebbe sempre piena
+  const air = s.drag < 0.9 ? (s.drag / GETAWAY_BASE.drag - 1) * 2 - 0.06 : (s.drag - 1) * 2;
   return {
-    speed: c(0.39 + (s.torque - 1) * 0.38 + s.revs / 6000 - (s.drag - 1) * 2),
+    speed: c(0.39 + (s.torque - 1) * 0.38 + s.revs / 6000 - air),
     accel: c(0.37 + (s.torque - 1) * 0.7 - s.mass / 600),
     grip: c(0.38 + (s.grip - 1) * 0.92 + (s.antiroll - 1) * 0.1 + s.downforce * 0.025),
     brakes: c(0.33 + (s.brake - 1) * 1.1 + (s.grip - 1) * 0.2),

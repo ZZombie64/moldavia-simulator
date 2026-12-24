@@ -284,7 +284,7 @@ export function createBank(d: BankDeps) {
       o.rotation.y = yaw;
       boot.add(o);
     };
-    if (h.tool === 'auto') put(drillLying(0.62), -1.66, 0.34, 0.1);
+    if (h.tool === 'auto') put(drillLying(0.52), -1.58, 0.34, 0.06);
     if (h.stock.ammo) put(assetMesh('munizioni9').group, -1.8, 0.34, -0.52, 0.2);
     if (h.stock.medkits) {
       const m = assetMesh('medicazione').group;

@@ -97,9 +97,11 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 - **Simile a una Citroën BX** [deciso]: berlina a due volumi degli anni 80, tutta spigoli, muso basso e a cuneo, fari
   rettangolari, vetri grandi, montante dietro largo, ruote dietro mezze coperte, fascioni di plastica scura.
 - **Niente marchio né nome vero** [proposta]: il gioco è pubblico, come per la berlina della banda.
-- **Le sospensioni ad aria** [proposta]: da ferma sta bassa, all'accensione si alza piano. In strada è morbidissima, tiene
+- **Dopo il colpo** [deciso, 24 dicembre]: riuscito il primo, si compra in officina e si usa al posto della berlina
+  (`docs/auto/README.md`, sezione 8).
+- **Le sospensioni ad aria** [proposta]: chi guida la alza (K) e la abbassa (J). L'idea di partenza: da ferma sta bassa, all'accensione si alza piano. In strada è morbidissima, tiene
   bene a forte velocità e assorbe il salto del ponte.
-- **Il modello** (rifatto il 23 dicembre): `blender/auto-fuga/carrozzeria.py`, con cerchi e volante a una razza suoi. Fuori
+- **Il modello** (rifatto il 23 dicembre, proporzioni e interni di nuovo il 24): `blender/auto-fuga/carrozzeria.py`, con cerchi e volante a una razza suoi. Fuori
   le proporzioni vengono da foto di una BX della prima serie: passo 2,65 (asse dietro a −1,27, solo per quest'auto),
   lunotto quasi coricato, ruota dietro mezza coperta, paraurti in tinta. Tiene asse davanti, posti, mozzo del volante, specchietti e nomi dei pezzi mossi (leva, pedali, lancette, vetri) della berlina.
 

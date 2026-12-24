@@ -207,6 +207,25 @@ Cosa deve reggere il modello:
 - Le misure che la fisica legge dal modello (`SEDAN`, `AXLE`, `WHEEL_R`, `GANG_SEATS`) restano quelle. Se una deve cambiare,
   prima se ne parla.
 
+## 8. L'auto della fuga in officina
+
+[deciso da Phil, 24 dicembre: comprabile dopo il colpo, sostituibile alla berlina, stessa qualità, cambio manuale,
+pezzi, kit sportivo, alzabile e abbassabile. Numeri, tasti e prezzi: proposta]
+
+- **Quando:** dopo un colpo in banca riuscito (`gang.heist.wins`). Prima la scheda **auto** la mostra bloccata. Costa 3500
+  lei (`GETAWAY_CAR` in `shared/src/carParts.ts`). Comprata, si usa subito; la berlina resta e si torna indietro gratis.
+- **Dove sta scritto:** `gang.getaway` = `{ on, paint, parts }`. Vernice e pezzi sono **suoi**: quelli della berlina non
+  passano. `carPartsOf(gang)` dà i pezzi dell'auto in uso (con `car: 'fuga'`), `keepCarParts` li rimette al loro posto.
+- **Pezzi:** stessi posti, livelli e prezzi. Nomi, testi ed effetti che cambiano stanno in `ON_GETAWAY`. Parte già più
+  avanti della berlina di serie, quindi ogni pezzo conta meno (`GETAWAY_GAIN`): al massimo resta appena davanti.
+- **Kit:** `blender/auto-fuga-kit/` (paraurti davanti e dietro, minigonne con gli archi, alettone, presa sul cofano) e i
+  cerchi `auto-fuga-ruota-{sportive,lega,corsa}`. Tutto esce da `blender/auto-fuga/carrozzeria.py`. Niente marchi.
+- **Assetto:** K alza, J abbassa, solo chi guida: bassa -7 cm, normale, alta +10 cm, a 5,5 cm al secondo. Oltre 50 km/h da
+  alta torna normale da sola. Viaggia in `CarState.ride`, quindi la vedono tutti; la leva fra i sedili e una spia nel
+  quadro la seguono. Resta com'è quando si scende, a notte nuova torna normale.
+- **Nel colpo in banca** si usa sempre quella rubata: di serie e del suo rosso, anche se la banda ne ha una sua.
+- **Misure:** ruote raggio 0,30 (la berlina 0,33), carreggiata ±0,715; stessi posti, volante e assale davanti.
+
 ## In che ordine
 
 Un ramo e una pull request per riga, così si prova un pezzo alla volta. `car.ts` è di tutti: ci lavora una persona alla

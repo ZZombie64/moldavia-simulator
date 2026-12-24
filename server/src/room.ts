@@ -37,6 +37,7 @@ import {
   BAIL,
   CAR_GEARS,
   CAR_HOME,
+  GETAWAY_CAR,
   MOPED_HOME,
   fitsMoped,
   type MopedState,
@@ -191,6 +192,9 @@ interface Client {
 /** chi «tiene» la roba affondata: nessun giocatore, così sparisce per tutti e all'alba è persa */
 const LAKE = 'lago';
 
+/** un punto più in basso di `by` metri */
+const lower = (p: Vec3, by: number): Vec3 => [p[0], p[1] - by, p[2]];
+
 export class Room {
   private clients = new Map<string, Client>();
   private timer: NodeJS.Timeout;
@@ -335,6 +339,7 @@ export class Room {
       broadcast: (msg) => this.broadcast(msg),
       out: (id, why, fine) => this.officeOut(id, why, fine),
     });
+    if (this.gang.getaway?.on) this.car.pos = lower(CAR_HOME.pos, GETAWAY_CAR.sink);
     this.garage = new Garage({
       car: this.car,
       gang: this.gang,
@@ -495,6 +500,8 @@ export class Room {
     // nel resto del gioco ognuno ha il suo ruolo di sempre: chi non l'ha scelto ne prende uno libero
     for (const o of all) o.state.role ??= this.freeRole();
     this.startNight();
+    // al posto della berlina c'è l'auto rubata, che sta un filo più bassa
+    if (!this.gang.getaway?.on) this.car.pos = lower(this.car.pos, GETAWAY_CAR.sink);
     this.heist = this.newRun(false);
     this.heistHome = 0;
     this.sidecar = null;
@@ -2218,6 +2225,7 @@ export class Room {
       | 'susp'
       | 'gear'
       | 'rpm'
+      | 'ride'
     >,
   ) {
     if (this.car.seats[0] !== userId) return;
@@ -2244,6 +2252,7 @@ export class Room {
         typeof m.rpm === 'number' && Number.isFinite(m.rpm)
           ? Math.max(0, Math.min(9000, m.rpm))
           : undefined,
+      ride: m.ride === 1 || m.ride === -1 ? m.ride : undefined,
     });
   }
 
@@ -2537,6 +2546,9 @@ export class Room {
     this.car.windows = [0, 0, 0, 0];
     this.car.radio = 0;
     this.car.trunk = false;
+    // le sospensioni idrauliche tornano ad altezza normale
+    if (this.car.ride) this.car.pos = lower(this.car.pos, GETAWAY_CAR.ride[this.car.ride + 1]!);
+    this.car.ride = undefined;
     Object.assign(this.car, { vel: [0, 0, 0], throttle: 0, horn: false });
   }
 
@@ -2863,7 +2875,7 @@ export class Room {
     this.office.reset();
     this.dayStart = Date.now();
     this.emptyCar();
-    this.car.pos = [...CAR_HOME.pos];
+    this.car.pos = lower(CAR_HOME.pos, this.gang.getaway?.on ? GETAWAY_CAR.sink : 0);
     this.car.rot = [...CAR_HOME.rot];
     this.moped = Room.mopedHome();
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage

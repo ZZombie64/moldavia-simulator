@@ -9,7 +9,6 @@ import {
   GETAWAY_SKY,
   SEDAN_PARTS,
   STEERING,
-  WHEEL_R,
 } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { fitSeated, makeSeatedPuppet } from '../characters/puppet';
@@ -144,12 +143,16 @@ const SPEC: Record<RideKind, Spec> = {
       if (m.tags.stop) m.tags.stop.visible = false;
       // quadro e radio spenti: sul cruscotto resta solo la N
       for (const [name, o] of Object.entries(m.tags))
-        if (name === 'radio-luce' || (name.startsWith('marcia-') && name !== 'marcia-N'))
+        if (
+          name === 'radio-luce' ||
+          (name.startsWith('marcia-') && name !== 'marcia-N') ||
+          name.startsWith('assetto-')
+        )
           o.visible = false;
       for (const x of [AXLE.front, GETAWAY_REAR])
-        for (const z of [-AXLE.track, AXLE.track]) {
+        for (const z of [-0.715, 0.715]) {
           const w = assetMesh('auto-fuga-ruota').group;
-          w.position.set(x, WHEEL_R, z);
+          w.position.set(x, 0.3, z);
           if (z < 0) w.rotation.y = Math.PI;
           m.group.add(w);
         }
