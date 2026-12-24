@@ -384,6 +384,31 @@ export const sfx = {
     noise(d, t + 0.01, 0.22, 2600, 5, 0.5);
     tone(d, t + 0.01, 0.2, 2900, 900, 0.05);
   },
+  /** un fischio piano fra i denti, per chiamare una guardia */
+  psst(pos: P3) {
+    const d = out(pos, 22);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.16, 1500, 2150, 0.12);
+    tone(d, t + 0.2, 0.24, 2150, 1350, 0.12);
+    noise(d, t, 0.4, 2600, 3, 0.05);
+  },
+  /** qualcuno mi sta notando (sure: mi ha visto): una nota tesa, bassa */
+  spotted(sure: boolean) {
+    const d = out(null);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(
+      d,
+      t,
+      sure ? 0.7 : 0.35,
+      sure ? 392 : 262,
+      sure ? 370 : 255,
+      sure ? 0.1 : 0.06,
+      'triangle',
+    );
+    if (sure) tone(d, t, 0.7, 554, 523, 0.07, 'triangle');
+  },
   /** il caricatore delle 9mm: esce, o entra e batte in fondo */
   mag(into: boolean) {
     const d = out(null);

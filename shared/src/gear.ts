@@ -336,6 +336,8 @@ export const BOOSTS: Record<
 /** il rumore delle armi dell'Armato: -20% col silenziatore fatto in casa (Phil, 16 dicembre) */
 export const gunLoud = (g: Gear) => (hasBoost(g, 'silenziatore') ? 0.8 : 1);
 /** quanto aspetta l'Armato fra un colpo e l'altro, e per ricaricare: metà col grilletto limato */
+/** quanto si sentono i passi con le suole comprate */
+export const soleNoise = (level: number) => [1, 0.6, 0.4, 0.25][level] ?? 1;
 export const gunPace = (g: Gear) => (hasBoost(g, 'grilletto') ? 0.5 : 1);
 export const hasBoost = (g: Gear, id: BoostId) => !!g.boosts?.includes(id);
 /** dopo un lancio il Forte riprende fiato: 40 s (Phil, 16 dicembre; prima 60), 30 con gli steroidi, 15 con quelli da cavallo (ms) */

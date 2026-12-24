@@ -336,6 +336,98 @@ test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdo
   assert.deepEqual(saved('rumore').heist!.done, []);
 });
 
+test('in silenzio: correndo ti sentono, accovacciati no, col fischio vengono', async () => {
+  const [a] = await band('passi', ['a'], ready());
+  start([a!]);
+  const guards = () => a!.last('snapshot')!.bank!;
+  const back = (k: string, far: number) => {
+    const g = guards().find((q) => q.k === k)!;
+    return { x: g.x + Math.sin(g.yaw) * far, z: g.z + Math.cos(g.yaw) * far };
+  };
+  // alle spalle della prima guardia che ha posto dietro
+  at(a!, doorOf(plan, 'strada'));
+  pass(0.2);
+  const k = guards()[0]!.k;
+  const step = (len: number, crouch: boolean) => {
+    for (let i = 0; i < 16; i++) {
+      const p = back(k, 1.6 + (i % 2) * len);
+      a!.go(bankWorld(p), crouch);
+      pass(0.1);
+      if (guards().find((g) => g.k === k)!.mode === 'controlla') return true;
+    }
+    return false;
+  };
+  assert.equal(step(0.14, true), false, 'accovacciati non ti sente');
+  // avanti e indietro alle sue spalle, a cinque metri e mezzo al secondo
+  let heard = false;
+  for (let i = 0; i < 24 && !heard; i++) {
+    a!.go(bankWorld(back(k, 1.5 + Math.abs(((i * 0.55) % 6) - 3))));
+    pass(0.1);
+    heard = guards().some((g) => g.mode === 'controlla');
+  }
+  assert.ok(heard, 'correndo ti sente');
+  const [b] = await band('fischio', ['a'], ready());
+  start([b!]);
+  at(b!, doorOf(plan, 'strada'), { a: 'whistle' });
+  pass(0.2);
+  assert.ok(
+    b!.last('snapshot')!.bank!.some((g) => g.mode === 'controlla'),
+    'il fischio ne chiama una',
+  );
+  assert.ok(b!.last('heistWhistle'));
+});
+
+test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async () => {
+  const [a] = await band('corpo', ['a'], ready({ done: [...HEIST_NEEDS, 'silenziatori'] }));
+  start([a!]);
+  // chiuso nel caveau: da lì non lo vede nessuno
+  at(a!, plan.teca);
+  pass(0.2);
+  const from = bankWorld(plan.teca);
+  // una guardia ferma in una stanza dove passa anche un'altra
+  const shared = plan.guards.findIndex((g, i) =>
+    plan.guards.some((o, j) => j !== i && o.loop.includes(g.loop[0]!)),
+  );
+  assert.ok(shared >= 0);
+  const k = `g${shared}`;
+  a!.say({
+    t: 'shot',
+    weapon: 'pistola9',
+    from,
+    to: from,
+    hits: [{ who: 'banca', k }],
+    quiet: true,
+  });
+  assert.ok(heist(a!).fallen[k]);
+  let looked = false;
+  assert.ok(
+    until(() => {
+      looked ||= a!.last('snapshot')!.bank!.some((g) => g.mode === 'controlla');
+      return !!a!.last('heist')!.heist.loud;
+    }, 600),
+  );
+  assert.ok(looked, 'prima va a vedere');
+});
+
+test('presa da dietro sta ferma; se la lasci andare chiama', async () => {
+  const [a] = await band('presa', ['a'], ready());
+  start([a!]);
+  at(a!, doorOf(plan, 'strada'));
+  pass(0.2);
+  const one = () => a!.last('snapshot')!.bank![0]!;
+  const g = one();
+  const p = { x: g.x + Math.sin(g.yaw) * 1, z: g.z + Math.cos(g.yaw) * 1 };
+  a!.go(bankWorld(p), true);
+  for (let i = 0; i < 6; i++) {
+    a!.say({ t: 'heist', act: { a: 'hold', k: g.k } });
+    pass(0.3);
+    assert.equal(one().mode, 'preso');
+  }
+  pass(1);
+  assert.equal(one().mode, 'chiama');
+  assert.ok(until(() => !!a!.last('heist')?.heist.loud, 5));
+});
+
 test('una guardia che ti vede chiama; di giorno ti accompagna fuori', async () => {
   const g = plan.guards[0]!;
   const room = plan.rooms.find((r) => r.id === g.loop[0])!;

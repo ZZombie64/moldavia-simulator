@@ -174,6 +174,8 @@ export function createViewmodel(
   let phase = 0;
   let carried: THREE.Object3D | null = null;
   let picking = false;
+  let grabbing = false;
+  let grabbed = false;
 
   return {
     /** room: quanto spazio c'è davanti (m); con un'arma in mano vicino a un muro la si ritrae e si alza */
@@ -239,7 +241,15 @@ export function createViewmodel(
       right.position.y = -0.26 + swing;
       left.position.y = -0.3 - swing;
       right.position.z = -0.5 + Math.abs(swing) * 0.5;
-      if (picking) {
+      if (picking && grabbing) {
+        // la guardia presa da dietro: le due mani strette davanti, che tremano dallo sforzo
+        const s = Math.sin(phase * 40) * 0.008;
+        right.position.set(0.13 + s, -0.17, -0.52);
+        left.position.set(-0.13 + s, -0.19, -0.5);
+        right.rotation.set(0.35, 0.55, 0);
+        left.rotation.set(0.35, -0.55, 0);
+        grabbed = true;
+      } else if (picking) {
         // grimaldello: la destra avanti, piccoli scatti
         right.position.set(0.12 + Math.sin(phase * 3) * 0.015, -0.2, -0.42);
       } else if (nine) poseNine(nine, aim, swing);
@@ -351,8 +361,14 @@ export function createViewmodel(
     /** la bocca dell'arma e la finestra dei bossoli, nel mondo (null se non si vedono) */
     muzzle: () => point('bocca'),
     window: () => point('finestra'),
-    setPicking(on: boolean) {
+    setPicking(on: boolean, grab = false) {
       picking = on;
+      grabbing = on && grab;
+      if (grabbed && !grabbing) {
+        grabbed = false;
+        right.rotation.set(0.15, 0.12, 0);
+        left.rotation.set(0.15, -0.12, 0);
+      }
     },
     /** oggetto grosso tenuto davanti, fra le mani */
     setCarry(kind: ItemKind | null) {

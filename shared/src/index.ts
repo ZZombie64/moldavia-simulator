@@ -932,6 +932,8 @@ export type ServerMessage =
   | { t: 'heistWave'; n: number; gate: BankGate; first: boolean }
   /** una guardia ha tirato un lacrimogeno (coordinate della banca) */
   | { t: 'heistGas'; k: string; x: number; z: number }
+  /** qualcuno ha fischiato, nella banca */
+  | { t: 'heistWhistle'; pos: Vec3; by: string }
   | { t: 'heistPhoto'; what: HeistPhoto; by: string }
   /** di giorno: la guardia ti accompagna fuori dalla banca */
   | { t: 'heistOut'; id: string }
