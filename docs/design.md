@@ -1548,6 +1548,21 @@ L'immagine è la registrazione della videocamera: bassa risoluzione, sbavature d
 traccia, data e ora **199x** in sovrimpressione, REC lampeggiante. I disturbi possono reagire al gioco (urti,
 cadute, milizia vicina) [proposta].
 
+**240 righe per tutti, e non si scelgono** [deciso: Phil, 24 dicembre]. Resta l'opzione «Disturbo negli urti», per chi è
+infastidito dagli strappi dell'immagine.
+
+### Luci e ombre [ordine di Phil, 24 dicembre; il come: proposta]
+
+- **Le ombre sono vere:** il sole e la luna, la torcia, i fari, le lampade ferme più vicine (quattro con la grafica alta,
+  due con la media, nessuna con la bassa). Prima la luce passava attraverso muri e pavimenti. Dove una lampada non arriva
+  resta un po' del suo rimbalzo, mai nero pieno. Si aggiornano una dozzina di volte al secondo: a passo uno, come tutto.
+- **La torcia parte dalla mano**, così le cose fanno ombra anche per chi la tiene, e rischiara un poco la stanza attorno.
+- **I fari sono un cono** e si fermano ai muri; a fari accesi il cruscotto fa un filo di luce.
+- **Il cielo:** sole, luna, stelle che tremano, nuvole di plastilina; la foschia si accende dalla parte del sole.
+- **La videocamera:** angoli e sotto le cose più scuri, chiari che non si bruciano, diaframma che si apre e si chiude da solo
+  (di notte pochissimo: il buio resta buio). Sempre niente bloom e niente aloni.
+- **La polvere** si vede dove la luce la prende: in casa tanta, fuori qualche granello.
+
 Idea [aperto]: a fine notte un breve **"nastro dei momenti migliori"** (cadute, fughe) da rivedere tutti insieme.
 
 ## Libreria degli asset [deciso: gli asset si salvano per riusarli; forma della libreria: proposta]

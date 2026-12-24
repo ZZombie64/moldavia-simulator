@@ -43,7 +43,7 @@ const KEYS: { h: number; amb: C; sun: C; fog: C; night: number; zen: C; glow: C 
   {
     h: 7.5,
     amb: [0.42, 0.42, 0.44],
-    sun: [0.75, 0.66, 0.5],
+    sun: [0.95, 0.8, 0.58],
     fog: [0.55, 0.62, 0.72],
     night: 0.1,
     zen: [0.27, 0.41, 0.66],
@@ -52,7 +52,7 @@ const KEYS: { h: number; amb: C; sun: C; fog: C; night: number; zen: C; glow: C 
   {
     h: 12,
     amb: [0.48, 0.5, 0.52],
-    sun: [0.85, 0.8, 0.66],
+    sun: [1.05, 0.98, 0.8],
     fog: [0.6, 0.7, 0.82],
     night: 0,
     zen: [0.24, 0.44, 0.76],
@@ -61,7 +61,7 @@ const KEYS: { h: number; amb: C; sun: C; fog: C; night: number; zen: C; glow: C 
   {
     h: 17.5,
     amb: [0.45, 0.44, 0.44],
-    sun: [0.85, 0.7, 0.5],
+    sun: [1.12, 0.86, 0.56],
     fog: [0.62, 0.64, 0.7],
     night: 0,
     zen: [0.29, 0.41, 0.65],
@@ -70,7 +70,7 @@ const KEYS: { h: number; amb: C; sun: C; fog: C; night: number; zen: C; glow: C 
   {
     h: 20,
     amb: [0.3, 0.22, 0.25],
-    sun: [0.75, 0.42, 0.28],
+    sun: [0.92, 0.5, 0.31],
     fog: [0.6, 0.38, 0.32],
     night: 0.45,
     zen: [0.2, 0.2, 0.38],
