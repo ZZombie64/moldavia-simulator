@@ -1511,6 +1511,7 @@ finestra di Discord lo lascia leggere: se non lo vede, il gioco va avanti con ta
   se no l'inglese. Ognuno ha la sua, anche nella stessa stanza.
 - **Impostazioni** in quattro schede (gioco, comandi, video, audio), uguali dal menu e dalla pausa; valgono subito e restano
   salvate nel browser. Con tutto com'è all'inizio il gioco si vede e si sente come prima.
+- L'effetto VHS non si regola e non si toglie [deciso: Phil, 24 dicembre].
 - I tasti per ora non si cambiano: le scritte a schermo li citano per nome.
 
 ### Dev hour [proposta di XVII, 17 dicembre]

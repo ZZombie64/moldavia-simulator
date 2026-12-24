@@ -255,18 +255,6 @@ const VIDEO = (): Row[] => [
         'Las noches son oscuras a propósito, pero las escaleras deberían verse.',
       ),
   ),
-  range(
-    'vhs',
-    [0, 1, 0.05],
-    pct,
-    () => L('Effetto VHS', 'VHS effect', 'Efecto VHS'),
-    () =>
-      L(
-        'Righe, grana e colori sbavati del nastro. A zero l’immagine è pulita.',
-        'Scan lines, grain and smeared tape colours. At zero the picture is clean.',
-        'Líneas, grano y colores corridos de la cinta. A cero, la imagen es limpia.',
-      ),
-  ),
   toggle(
     'glitch',
     () => L('Disturbo negli urti', 'Glitch on impact', 'Interferencias en los golpes'),
