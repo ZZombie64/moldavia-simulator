@@ -3,6 +3,7 @@
 
 import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
 import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
+import estrada from './musica/estrada.mp3?url';
 import krovi from './musica/gruppa-krovi-8bit.mp3?url';
 import chisinau96 from './musica/chisinau-96.mp3?url';
 import nightUrl from './suoni/letto-notte.mp3?url';
@@ -1312,8 +1313,8 @@ export function speaker(el: HTMLAudioElement) {
 }
 
 /**
- * Autoradio della macchina: sette stazioni, col fruscio fra l'una e l'altra; le prime cinque sintetizzate.
- * 1 estrada (pop da balera: cassa, rullante, basso, melodia), 2 musica popolare (fisarmonica
+ * Autoradio della macchina: sette stazioni, col fruscio fra l'una e l'altra; dalla 2 alla 5 suonate al volo.
+ * 1 estrada: una canzone intera composta per il gioco, da file (la genera musica/estrada.py), 2 musica popolare (fisarmonica
  * veloce col tremolo), 3 una canzone hardbass, «Semințe pe asfalt»: sta in hardbass.ts, a tempo per tutti
  * (fino al 15 dicembre era uno che parlava).
  * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
@@ -1334,7 +1335,7 @@ export function createRadio() {
   /** la canzone della stazione 3, viva solo mentre è accesa */
   let hardbass: ReturnType<typeof createHardbass> | null = null;
   /** le stazioni che suonano un file: gira in tondo sull'orologio di tutti, così ognuno è allo stesso punto */
-  const RECORDS: Record<number, string> = { 6: krovi, 7: chisinau96 };
+  const RECORDS: Record<number, string> = { 1: estrada, 6: krovi, 7: chisinau96 };
   let record: AudioBufferSourceNode | null = null;
   const stopRecord = () => {
     record?.stop();
@@ -1360,7 +1361,6 @@ export function createRadio() {
     });
   };
   // scale e frasi: la melodia cambia un po' a ogni giro
-  const MINOR = [0, 2, 3, 5, 7, 8, 10, 12];
   const HARM = [0, 1, 4, 5, 7, 8, 10, 12]; // modo "orientale" della musica popolare
   const hz = (root: number, semi: number) => root * Math.pow(2, semi / 12);
   // ---- la «Hora de la Botanica»: semitoni sopra il re, un valore per sedicesimo (- tiene, . tace), quattro
@@ -1531,25 +1531,10 @@ export function createRadio() {
   };
   const kick = (t: number) => tone(nodes!.bus, t, 0.18, 120, 45, 0.5, 'sine');
   const snare = (t: number) => noise(nodes!.bus, t, 0.12, 1800, 0.8, 0.25);
-  const hat = (t: number) => noise(nodes!.bus, t, 0.04, 7000, 1.5, 0.08);
 
   /** un passo del sequencer (sedicesimi) della stazione accesa */
   const play = (t: number) => {
     const s = step++;
-    if (station === 1) {
-      // estrada: 120 bpm, la minore
-      const beat = 0.125;
-      if (s % 4 === 0) kick(t);
-      if (s % 8 === 4) snare(t);
-      if (s % 2 === 1) hat(t);
-      const bar = Math.floor(s / 16) % 4;
-      const roots = [0, -4, 3, -2];
-      if (s % 4 === 0) note(t, hz(110, roots[bar]!), beat * 3, 0.22, 'triangle');
-      if (s % 64 === 0) newPhrase(MINOR, 16);
-      const m = phrase[(s >> 1) % 16]!;
-      if (s % 2 === 0 && m >= 0) note(t, hz(440, m + roots[bar]! * 0), beat * 1.8, 0.09, 'square');
-      return beat;
-    }
     if (station === 2) {
       // musica popolare: veloce, basso e accordo alternati, fisarmonica che corre
       const beat = 0.09;
