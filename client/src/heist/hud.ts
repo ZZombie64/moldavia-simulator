@@ -4,19 +4,24 @@ import {
   HEIST_HP_ARMATO,
   HEIST_ROLE_INFO,
   L,
+  T,
   NAVI_SHORE_X,
   PAGER,
   heistCarHome,
   heistMission,
+  heistSupplies,
   loadsOf,
   pick,
   type HeistState,
   type PlayerState,
   type Vec3,
 } from '@game/shared';
+import { goalIcon, icon, type HeistIcon } from './icons';
 
-// Quello che si legge durante il colpo: gli obiettivi (sempre sullo schermo), i segnali di dove andare con la distanza, la
-// barra della vita, il borsone, e come stanno i compagni. Fuori dal colpo non c'è niente.
+// La grafica del colpo (Phil, 24 dicembre: «fatta apposta»). A sinistra a che punto si è e cosa resta da fare; in alto in
+// mezzo se si è ancora in silenzio (cercapersone, sospetto) o l'ondata in corso, e il trapano; in basso a sinistra come si
+// sta e cosa si ha addosso; a destra i compagni; sul posto i segnali, che fuori vista girano attorno al centro con la freccia.
+// Le notti normali usano lo stesso riquadro per il setup seguito, la guida e la lista del sopralluogo.
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -24,7 +29,11 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 export interface Mark {
   pos: THREE.Vector3;
   cls: string;
+  /** il disegno; tag lo sostituisce con dell'html suo */
+  icon?: HeistIcon;
   tag?: string;
+  /** solo se è davanti agli occhi: niente freccia al bordo */
+  shy?: boolean;
 }
 /** nelle notti normali: il setup che si sta seguendo (heist/jobs.ts), o la guida della prima notte (game/guide.ts) */
 export interface HintView {
@@ -32,10 +41,12 @@ export interface HintView {
   text: string;
   /** i passi già fatti, con la spunta */
   before?: string[];
+  /** la lista del sopralluogo: cosa c'è già e cosa manca, e dove cercarlo */
+  list?: { text: string; tip: string; done: boolean }[];
   marks: Mark[];
 }
 
-/** i segnali sullo schermo: un rombo sul punto, o al bordo se è fuori vista, con la distanza */
+/** i segnali sullo schermo: sul punto, o se è fuori vista su un'ellisse attorno al centro con la freccia; e la distanza */
 function createMarks() {
   const el = $('heist-marks');
   const pool: HTMLElement[] = [];
@@ -48,20 +59,60 @@ function createMarks() {
         el.append(e);
         pool.push(e);
       }
+      // fuori vista, di ogni cosa si segna solo la più vicina: se no le frecce si accavallano
+      const seen = new Set<string>();
+      const edge: [number, number, HeistIcon?][] = [];
+      const dist = (m: Mark) => m.pos.distanceToSquared(camera.position);
+      at = [...at].sort((a, b) => dist(a) - dist(b));
+      // il riquadro degli obiettivi, a sinistra: le frecce gli stanno accanto
+      const panel = ((34 + Math.min(330, innerWidth * 0.31) + 30) / innerWidth) * 2 - 1;
+      const floor = 1 - ((86 + ($('heist-goals').offsetHeight || 0) + 26) / innerHeight) * 2;
       pool.forEach((e, i) => {
         const a = at[i];
         if (!a) return void (e.style.display = 'none');
         const far = a.pos.distanceTo(camera.position);
         p.copy(a.pos).project(camera);
         const behind = p.z > 1;
-        const x = Math.max(-0.93, Math.min(0.93, behind ? -p.x : p.x));
-        const y = Math.max(-0.28, Math.min(0.8, behind ? -0.28 : p.y));
-        e.style.display = far < 1.6 ? 'none' : '';
-        e.className = a.cls;
+        // davanti, ma coperto dal riquadro: si segna lì accanto, con la freccia
+        const under = !behind && p.x < panel && p.x > -0.93 && p.y > floor && p.y < 0.86;
+        const off = behind || Math.abs(p.x) > 0.93 || p.y > 0.86 || p.y < -0.62;
+        let { x, y } = p;
+        let turn = 0;
+        if (under) {
+          x = panel;
+          turn = -Math.PI / 2;
+        }
+        if (off) {
+          if (behind) [x, y] = [-x, Math.min(-y, -0.15)];
+          const w = Math.atan2(y, x);
+          [x, y] = [Math.cos(w) * 0.6, Math.sin(w) * 0.56];
+          turn = Math.PI / 2 - w;
+          if (y > -0.3) x = Math.max(x, panel);
+        }
+        // i compagni a terra e gli avvisi delle guardie (tag) si segnano sempre tutti
+        const one = off && !a.tag && a.cls !== 'help' ? (a.icon ?? 'goal') : '';
+        const near = (u: number, v: number, dx: number, dy: number) =>
+          Math.abs(u - x) < dx && Math.abs(v - y) < dy;
+        // davanti agli occhi, uguali e quasi sovrapposti (la fila delle cassette): basta il più vicino
+        const twin =
+          !off &&
+          !a.tag &&
+          a.cls !== 'help' &&
+          edge.some(([u, v, s]) => s === a.icon && near(u, v, 0.07, 0.1));
+        const same = (!!one && seen.has(one)) || twin;
+        if (one) seen.add(one);
+        if (!same && !((off || under) && a.shy)) {
+          // due frecce dalla stessa parte: una sotto l'altra
+          if (off || under) while (edge.some(([u, v]) => near(u, v, 0.09, 0.16))) y -= 0.17;
+          edge.push([x, y, a.icon]);
+        }
+        e.style.display = far < 1.6 || ((off || under) && a.shy) || same ? 'none' : '';
+        e.className = `${a.cls}${off || under ? ' off' : ''}`;
         e.style.left = `${(x * 0.5 + 0.5) * 100}%`;
         e.style.top = `${(0.5 - y * 0.5) * 100}%`;
-        const t = `${a.tag || '◆'}<small>${Math.round(far)} m</small>`;
-        if (e.innerHTML !== t) e.innerHTML = t;
+        e.style.setProperty('--turn', `${turn.toFixed(2)}rad`);
+        const t = `${a.tag || `<b>${icon(a.icon ?? 'goal')}</b>`}<small>${Math.round(far)} m</small>`;
+        if (e.dataset.t !== t) e.innerHTML = e.dataset.t = t;
       });
     },
     clear() {
@@ -85,7 +136,25 @@ export function createHintHud() {
     update(v: HintView | null, camera: THREE.PerspectiveCamera) {
       show(!!v);
       if (!v) return;
-      const html = `<h3>${esc(v.title)}</h3><ul>${(v.before ?? []).map((s) => `<li class="done"><i>✓</i><span>${esc(s)}</span></li>`).join('')}<li><i>◆</i><span>${esc(v.text)}</span></li></ul>`;
+      const li = (cls: string, i: string, text: string, tip = '') =>
+        `<li class="${cls}"><i>${i}</i><span>${esc(text)}${tip ? `<small>${esc(tip)}</small>` : ''}</span></li>`;
+      const list = v.list;
+      const html =
+        `<h3>${esc(v.title)}${list ? `<em>${list.filter((x) => x.done).length}/${list.length}</em>` : ''}</h3><ul>` +
+        (v.before ?? []).map((s) => li('done', '✓', s)).join('') +
+        (list
+          ? list
+              .map((x) =>
+                li(
+                  x.done ? 'done' : 'todo',
+                  x.done ? '✓' : icon('photo'),
+                  x.text,
+                  x.done ? '' : x.tip,
+                ),
+              )
+              .join('')
+          : li('', icon('goal'), v.text)) +
+        `</ul>${list ? `<p class="note">${esc(v.text)}</p>` : ''}`;
       if (html !== last) goals.innerHTML = last = html;
       marks.draw(v.marks, camera);
     },
@@ -97,8 +166,30 @@ export function createHintHud() {
   };
 }
 
+/** a che punto è il colpo: cinque tappe */
+const STAGES = [
+  T(() => L('La banca', 'The bank')),
+  T(() => L('Il cancello', 'The gate')),
+  T(() => L('La porta corazzata', 'The armoured door')),
+  T(() => L('Il caveau', 'The vault')),
+  T(() => L('L’oro e la fuga', 'Gold and getaway')),
+];
+const stageOf = (h: HeistState) =>
+  h.open.includes('caveau')
+    ? 4
+    : h.open.includes('blindata')
+      ? 3
+      : h.open.includes('cancello')
+        ? 2
+        : h.inside
+          ? 1
+          : 0;
+const pips = (on: number, max: number, one: string) =>
+  Array.from({ length: max }, (_, i) => `<i class="${i < on ? 'on' : ''}">${one}</i>`).join('');
+
 export function createHeistHud() {
   const goals = $('heist-goals'),
+    bar = $('heist-bar'),
     life = $('heist-life'),
     crew = $('heist-crew'),
     marks = createMarks();
@@ -107,7 +198,7 @@ export function createHeistHud() {
   let last = '';
   let lastLife = '';
   const write = (el: HTMLElement, html: string) => {
-    if (el.innerHTML !== html) el.innerHTML = html;
+    if (el.dataset.t !== html) el.innerHTML = el.dataset.t = html;
   };
 
   function update(o: {
@@ -136,40 +227,62 @@ export function createHeistHud() {
       car: [o.car.x, o.car.y + 0.8, o.car.z],
       carHome: heistCarHome([o.car.x, o.car.y, o.car.z]),
     });
-    for (const e of [goals, life, crew, marks.el]) e.classList.remove('hidden');
+    for (const e of [goals, bar, life, crew, marks.el]) e.classList.remove('hidden');
+    // in alto in mezzo: in silenzio quanto margine resta, scoperti l'ondata; sotto, il trapano
     const soon = Math.ceil((h.wave.next - o.now) / 1000);
-    const wave = !h.loud
-      ? ''
-      : `<p class="wave">${
+    const state = h.loud
+      ? `<div class="loud"><b>${L('ALLARME', 'ALARM')}</b><span>${
           h.wave.left > 0
             ? L(
-                `ONDATA ${h.wave.n} · ne restano ${h.wave.left}`,
-                `WAVE ${h.wave.n} · ${h.wave.left} left`,
+                `Ondata ${h.wave.n} · ne restano <u>${h.wave.left}</u>`,
+                `Wave ${h.wave.n} · <u>${h.wave.left}</u> left`,
               )
             : soon > 0
-              ? L(`ONDATA ${h.wave.n + 1} fra ${soon} s`, `WAVE ${h.wave.n + 1} in ${soon} s`)
-              : L(`ONDATA ${h.wave.n + 1} alle porte`, `WAVE ${h.wave.n + 1} at the doors`)
-        }</p>`;
-    // in silenzio: quante volte si può ancora rispondere, e quanto sono sul chi vive
-    const calm =
-      h.loud || !h.inside
-        ? ''
-        : `<p class="calm"><span>${L('CERCAPERSONE', 'PAGERS')} ${'■'.repeat(h.answered)}${'□'.repeat(PAGER.max - h.answered)}</span><span class="${h.wary ? 'hot' : ''}">${L('SOSPETTO', 'SUSPICION')} ${'▲'.repeat(h.wary)}${'△'.repeat(3 - h.wary)}</span></p>`;
+              ? L(
+                  `Ondata ${h.wave.n + 1} fra <u>${soon} s</u>`,
+                  `Wave ${h.wave.n + 1} in <u>${soon} s</u>`,
+                )
+              : L(`Ondata ${h.wave.n + 1} alle porte`, `Wave ${h.wave.n + 1} at the doors`)
+        }</span></div>`
+      : h.inside
+        ? `<div class="calm"><b>${L('IN SILENZIO', 'UNDETECTED')}</b><span class="pagers">${L('Risposte', 'Answers')} ${pips(PAGER.max - h.answered, PAGER.max, icon('pager'))}</span><span class="wary w${h.wary}">${L('Sospetto', 'Suspicion')} ${pips(h.wary, 3, '')}</span></div>`
+        : '';
+    const dr = h.drill;
+    const drill = dr
+      ? `<div class="drill${dr.jam ? ' jam' : ''}">${icon('drill')}<p><span>${
+          dr.jam
+            ? L('Trapano inceppato', 'Drill jammed')
+            : dr.door === 'caveau'
+              ? L('Caveau', 'Vault')
+              : L('Porta corazzata', 'Armoured door')
+        }</span><b>${Math.ceil(dr.left)} s</b></p><div><i style="width:${Math.round((1 - dr.left / Math.max(1, dr.total)) * 100)}%"></i></div></div>`
+      : '';
+    write(bar, state + drill);
+
+    const stage = stageOf(h);
+    const row = (g: (typeof ms.goals)[number]) => {
+      const mine = g.best && m?.role === g.best;
+      const who =
+        g.best && !g.done
+          ? `<small class="${mine ? 'me' : ''}">${icon(g.best)}${mine ? L('Tocca a te', 'Your job') : pick(HEIST_ROLE_INFO[g.best].name)}</small>`
+          : '';
+      return `<li class="${g.done ? 'done' : ''}${g.id === 'cercapersone' ? ' now' : ''}"><i>${g.done ? '✓' : icon(goalIcon(g.id))}</i><span>${esc(pick(g.text))}${who}</span></li>`;
+    };
+    const must = ms.goals.filter((g) => !g.optional),
+      extra = ms.goals.filter((g) => g.optional);
+    // fatto il sopralluogo: quante medicazioni restano in banca, e che le munizioni sono segnate
+    const stores = o.inside ? heistSupplies(h) : [];
+    const kits = stores.filter((s) => s.what === 'medkit').length;
     const html =
-      `<h3 class="${h.loud ? 'loud' : ''}">${pick(ms.title)}</h3>${wave}${calm}<ul>` +
-      ms.goals
-        .map((g) => {
-          const mine = g.best && m?.role === g.best;
-          return `<li class="${g.done ? 'done' : ''}${g.optional ? ' opt' : ''}"><i>${g.done ? '✓' : g.optional ? '◇' : '◆'}</i><span>${esc(pick(g.text))}${
-            g.optional && !g.done ? ` <small>${L('facoltativo', 'optional')}</small>` : ''
-          }${
-            g.best && !g.done
-              ? ` <small class="${mine ? 'me' : ''}">${mine ? L('TOCCA A TE', 'YOUR JOB') : L(`meglio: ${pick(HEIST_ROLE_INFO[g.best].name)}`, `best: ${pick(HEIST_ROLE_INFO[g.best].name)}`)}</small>`
-              : ''
-          }</span></li>`;
-        })
-        .join('') +
-      '</ul>';
+      `<p class="stage">${STAGES.map((_, i) => `<i class="${i < stage ? 'past' : i === stage ? 'on' : ''}"></i>`).join('')}<span>${pick(STAGES[stage]!)}</span></p>` +
+      `<h3>${esc(pick(ms.title))}</h3><ul>${must.map(row).join('')}</ul>` +
+      (extra.length
+        ? `<h4>${L('Facoltativi', 'Optional')}</h4><ul class="opt">${extra.map(row).join('')}</ul>`
+        : '') +
+      (stores.length
+        ? `<p class="stores"><span class="med">${icon('medkit')}${kits}</span><span class="ammo">${icon('ammo')}</span>${L('segnati in banca', 'marked in the bank')}</p>`
+        : '');
+    goals.classList.toggle('loud', !!h.loud);
     if (html !== last) {
       last = html;
       goals.innerHTML = html;
@@ -177,13 +290,21 @@ export function createHeistHud() {
     if (m) {
       const full = m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
       const k = Math.max(0, m.hp / full);
+      const chip = (cls: string, i: HeistIcon, text: string) =>
+        `<span class="${cls}">${icon(i)}${text}</span>`;
+      const floor = !!m.down || m.hp <= 0;
+      life.classList.toggle('low', !floor && k < 0.35);
+      life.classList.toggle('down', floor);
       const l =
-        `<p><b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><span>${Math.ceil(m.hp)}</span></p><div class="${k < 0.35 ? 'low' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
-        `<p class="bag">${L('BORSONE', 'BAG')} ${'■'.repeat(m.bag)}${'□'.repeat(Math.max(0, loadsOf(m.role) - m.bag))}</p>` +
-        (m.tool ? `<p class="bag tool">${L('TRAPANO IN SPALLA', 'CARRYING THE DRILL')}</p>` : '') +
-        (m.body ? `<p class="bag tool">${L('SACCO IN SPALLA', 'CARRYING A BAG')}</p>` : '') +
-        (m.quiet > 0 ? `<p class="bag">${L('SILENZIATORE', 'SILENCER')} ${m.quiet}</p>` : '') +
-        (m.sacks > 0 ? `<p class="bag">${L('SACCHI', 'BODY BAGS')} ${m.sacks}</p>` : '');
+        `<div class="who">${icon(m.role)}<b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><em>${floor ? L('A TERRA', 'DOWN') : Math.ceil(m.hp)}</em></div>` +
+        `<div class="hp${k < 0.35 ? ' low' : ''}" style="--n:${full / 25}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
+        `<div class="kit"><span class="bag">${pips(m.bag, Math.max(m.bag, loadsOf(m.role)), icon('gold'))}</span>` +
+        (m.quiet > 0 ? chip('', 'silencer', `${m.quiet}`) : '') +
+        (m.sacks > 0 ? chip('', 'sack', `${m.sacks}`) : '') +
+        '</div>' +
+        (m.tool || m.body
+          ? `<div class="load">${m.tool ? chip('', 'drill', L('Trapano in spalla', 'Carrying the drill')) : ''}${m.body ? chip('', 'sack', L('Sacco in spalla', 'Carrying a bag')) : ''}</div>`
+          : '');
       if (l !== lastLife) {
         lastLife = l;
         life.innerHTML = l;
@@ -196,12 +317,13 @@ export function createHeistHud() {
         .map((q) => {
           const c = h.men[q.id]!;
           const full = c.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+          const k = Math.max(0, c.hp / full);
           const st = q.arrested
-            ? L('FUORI', 'OUT')
+            ? L('Fuori', 'Out')
             : c.down
-              ? `${L('A TERRA', 'DOWN')} ${Math.max(0, Math.ceil((c.down - o.now) / 1000))} s`
-              : '';
-          return `<p class="${c.down || q.arrested ? 'down' : ''}"><b>${esc(q.name)}</b> ${pick(HEIST_ROLE_INFO[c.role].name)} ${st}<i style="width:${Math.round(Math.max(0, c.hp / full) * 60)}px"></i></p>`;
+              ? `${L('A terra', 'Down')} ${Math.max(0, Math.ceil((c.down - o.now) / 1000))} s`
+              : pick(HEIST_ROLE_INFO[c.role].name);
+          return `<div class="${q.arrested ? 'out' : c.down ? 'down' : ''}">${icon(c.role)}<p><b>${esc(q.name)}</b><span>${st}</span></p><div class="hp${k < 0.35 ? ' low' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div></div>`;
         })
         .join(''),
     );
@@ -216,21 +338,30 @@ export function createHeistHud() {
             const pos = new THREE.Vector3(a[0], y, a[2]);
             // da dentro si vedono solo quelli di dentro, da fuori solo quelli di fuori
             if (y < -20 !== here.y < -20) continue;
-            at.push({ pos, cls: g.optional ? 'opt' : '', tag: '' });
+            at.push({ pos, cls: g.optional ? 'opt' : '', icon: goalIcon(g.id) });
           }
       for (const q of o.players)
         if (q.id !== o.selfId && h.men[q.id]?.down && !q.arrested)
           at.push({
             pos: new THREE.Vector3(q.pos[0], q.pos[1] + 1, q.pos[2]),
             cls: 'help',
-            tag: '+',
+            icon: 'help',
           });
     }
-    if (!o.quiet) at.push(...o.alerts);
+    if (!o.quiet) {
+      for (const s of stores)
+        at.push({
+          pos: new THREE.Vector3(s.at[0], s.at[1] + 0.35, s.at[2]),
+          cls: s.what,
+          icon: s.what,
+          shy: true,
+        });
+      at.push(...o.alerts);
+    }
     marks.draw(at, o.camera);
   }
   const hide = () => {
-    for (const e of [goals, life, crew, marks.el]) e.classList.add('hidden');
+    for (const e of [goals, bar, life, crew, marks.el]) e.classList.add('hidden');
   };
   hide();
   return {

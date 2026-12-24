@@ -372,35 +372,15 @@ export const CITTA_NAVI = defineAssets([
     },
   },
   {
-    // 12 × 20, due piani: pietra grigia, due colonne, le finestre con le inferriate, la porta di ferro, la scatola
-    // dell'allarme
+    // 12 × 20, due piani, in Blender (blender/banca-navi/banca_navi.py): bugnato, portico a quattro colonne coi leoni,
+    // finestre ad arco con le inferriate; dietro la porta di servizio e la serranda del furgone
     id: 'banca-navi',
-    name: 'Banca di Navi: pietra, inferriate, porta di ferro e scatola dell’allarme',
+    name: 'Banca di Navi: portico, leoni, inferriate; dietro la porta di servizio',
     cat: 'strada',
     build(k) {
-      const [hx, hz, H] = [6, 10, 7.6];
-      body(k, hx, hz, H, STONE, STONE_D);
-      // le fasce della pietra al piano terra
-      for (let y = 0.9; y < 3.6; y += 0.55)
-        k.block(-hx - 0.04, hx + 0.04, y, y + 0.06, -hz - 0.04, hz + 0.04, STONE_D);
-      for (const s of [-1, 1]) {
-        const side = s > 0 ? 'z+' : 'z-';
-        windows(k, 'x+', hx, [s * 3.2, s * hz], 2, 1.6, 1.3, 1.7, STONE_D, { bars: true, lit: 0 });
-        windows(k, 'x+', hx, [s * 3.2, s * hz], 2, 4.7, 1.3, 1.6, STONE_D, { bars: true });
-        windows(k, side, hz, [-hx, hx], 3, 1.9, 1.1, 1.3, STONE_D, { bars: true, lit: 0 });
-        windows(k, side, hz, [-hx, hx], 3, 4.7, 1.1, 1.6, STONE_D, { bars: true });
-        k.post(hx + 0.7, 0.45, s * 2.3, 0.4, 5.2, WHITE);
-        k.collider(hx + 0.7, 2.5, s * 2.3, 0.8, 5, 0.8);
-      }
-      windowAt(k, 'x+', hx, 0, 4.7, 2.2, 0.8, STONE_D, { bars: true });
-      steps(k, hx, 3, 3);
-      door(k, hx, 0.45, 0, 1.9, 2.5, MILITIA_D);
-      for (const y of [1, 1.8, 2.6]) k.block(hx + 0.13, hx + 0.18, y, y + 0.08, -0.9, 0.9, IRON);
-      k.block(hx - 0.1, hx + 1.25, 5.65, 6.6, -3, 3, WHITE);
-      sign(k, 'BANCA', hx + 1.25, 6.12, 0, 0.62, BLUE);
-      // l'allarme, con la lucina rossa: va dritto alla milizia
-      k.block(hx, hx + 0.25, 3.9, 4.5, 2.95, 3.5, WHITE);
-      k.blob(hx + 0.28, 4.2, 3.22, 0.07, 0.07, 0.07, [0.95, 0.12, 0.08], { layer: 'glow' });
+      k.model('banca-navi');
+      k.lights.push({ pos: [7.3, 4.2, 0], color: [1, 0.8, 0.5], intensity: 6, range: 11 });
+      k.lights.push({ pos: [-6.8, 3, -5], color: [1, 0.88, 0.62], intensity: 4, range: 8 });
     },
   },
   {

@@ -121,6 +121,24 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
     bits.splice(bits.indexOf(b), 1);
   };
 
+  /** una lastra larga w e alta h va in pezzi: i cocci cadono dalle due parti (il muro di vetro sta lungo x) */
+  const glass = (at: THREE.Vector3, w: number, h: number) => {
+    for (let i = 0; i < 26; i++) {
+      const g = assetMesh('vetro-sportello', { variant: 'scheggia', fine: true }).group;
+      g.position.set(at.x + rand(-w, w) / 2, at.y + rand(-h, h) / 2, at.z);
+      g.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+      const size = rand(0.5, 1.7);
+      g.scale.setScalar(size);
+      add(g, {
+        life: rand(0.5, 0.75),
+        vel: new THREE.Vector3(rand(-0.7, 0.7), rand(-0.5, 1.2), rand(-1.6, 1.6)),
+        gravity: 9.8,
+        size,
+        spin: new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-9, 9)),
+      });
+    }
+  };
+
   /** dove arriva: buco (solo su cose ferme), schegge, polvere */
   const impact = (
     weapon: Weapon,
@@ -214,6 +232,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
   };
 
   return {
+    glass,
     /** un colpo che prende qualcuno in `at`, andando verso dir: spruzzo, gocce, e schizzi su quello che c'è dietro */
     blood(at: THREE.Vector3, dir: THREE.Vector3, k = 1) {
       // lo spruzzo che esce dietro, veloce, e le gocce che cadono davanti (dal foro d'entrata)

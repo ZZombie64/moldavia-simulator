@@ -42,11 +42,16 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
 - **Dopo il colpo si rifà tutto** [deciso per il trapano]: riuscito, si azzerano tutti i setup e la banca cambia; fallito, si
   perdono armi, auto e trapano [proposta].
 - **Oro** [deciso: da soli meno, guadagni bassi, samovar 2.000]: 4 pile da due carichi a persona, 300 lei a carico
-  [proposta]. In tutto 4.400 lei da soli, 6.800 in due, 9.200 in tre, 11.600 in quattro, 14.000 in cinque. Si portano 3
-  carichi a testa, il Forte 5.
+  [proposta]. In tutto 4.400 lei da soli, 6.800 in due, 9.200 in tre, 11.600 in quattro, 14.000 in cinque, più quello che c'è
+  nelle cassette di sicurezza. Si portano 3 carichi a testa, il Forte 5.
 - **Due porte da trapanare** [deciso]: la porta corazzata del corridoio, poi il caveau. Il trapano si prende dal baule, si
   monta, si smonta e si riporta in spalla. Battere il codice prima dell'allarme fa rientrare metà dei perni del caveau: il
   trapano ci mette il 40% del tempo [proposta].
+- **La stanza delle cassette** [deciso: Phil, 24 dicembre; il disegno è proposta]: pareti piene di cassette numerate, le sei
+  da forzare sono d'ottone col sigillo rosso, una cancellata col varco aperto, il tavolo di consultazione. Le sbarre fermano
+  chi cammina, non gli sguardi né i colpi.
+- **L'oro delle cassette di sicurezza è un extra** [deciso: Phil, 24 dicembre]: non occupa posto nel borsone e non toglie
+  lingotti al caveau, si aggiunge al resto.
 - **Il samovar si trascina** [deciso] come la roba pesante, dalla teca al baule, e passa le porte con chi lo tiene.
 - **Assalto a ondate** [deciso] (`server/src/assalto.ts`): squadre dalle due porte, con ruoli (chi spara, chi avanza, chi
   aggira), ripari, lacrimogeni e chi va a fermare il trapano. Quanti sono dipende da ondata e giocatori (`waveSize`).
@@ -56,10 +61,23 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   scorta in auto crescono con voi (2 più 2 a testa).
 - **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 35 s [proposta].
 - **L'auto della fuga** ha il portellone che si apre: trapano, munizioni e medicazioni si prendono da lì, l'oro si carica lì.
+- **Munizioni** [deciso: Phil, 24 dicembre]: 90 colpi per la pistola e 210 per la mitraglietta (prima 75 e 180).
+- **Il vetro degli sportelli** [deciso: Phil, 24 dicembre]: è trasparente, i colpi passano nei due sensi e la lastra presa
+  va in pezzi, sette lastre in tutto. Resta rotta per tutti. Una lastra che si rompe si sente a 9 m, anche col
+  silenziatore; dal buco non si passa: il bancone resta chiuso [proposta].
+- **Il sopralluogo ha la lista** [deciso: Phil, 24 dicembre]: di giorno, vicino alla banca o se lo si segue, lo schermo dice
+  quali foto ci sono, quali mancano e dove cercarle. L'uscita sul retro si fotografa anche da fuori, da dietro la banca.
+- **Medicazioni e munizioni segnate** [deciso: Phil, 24 dicembre]: a sopralluogo finito, foto o piante, nel colpo si vede dove sono
+  quelle rimaste in banca.
+- **La grafica del colpo** [ordine di Phil, 24 dicembre: fatta apposta; com'è: proposta] (`client/src/heist/hud.ts`): a sinistra
+  a che punto si è, gli obiettivi, i facoltativi a parte e le scorte; in alto in mezzo se si è ancora in silenzio, con le
+  risposte al cercapersone e il sospetto, oppure l'ondata, e il trapano; in basso a sinistra vita, borsone, silenziatore e
+  sacchi; a destra i compagni. I segnali hanno un disegno e la distanza; fuori vista diventano frecce.
+- **La musica** [deciso: Phil, 24 dicembre]: in silenzio suona «Wet Concrete Steps»; quando scatta l'allarme entra il rave.
 - **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.
 
 Non fatti, rispetto al progetto: posti di blocco, auto di riserva se quella rubata si distrugge, clienti e direttore di
-giorno, cassette di sicurezza da aprire, suggerimenti per radio, obiettivi sulla pianta (M), telo sulla lavagna, danni
+giorno, suggerimenti per radio, obiettivi sulla pianta (M), telo sulla lavagna, danni
 dell'auto rubata che restano nel colpo, passamontagna.
 
 ## In breve
@@ -131,7 +149,8 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 
 ## La banca
 
-- **Fuori resta uguale** [deciso]: è l'edificio che c'è già (`banca-navi`).
+- **Fuori è stata rifatta** [deciso: Phil, 24 dicembre; prima restava l'edificio che c'era]: portico a quattro colonne coi
+  leoni, inferriate, e dietro la porta di servizio che prima non si vedeva (`banca-navi`, `blender/banca-navi/banca_navi.py`).
 - **Dentro è un interno separato sotto la mappa** [deciso]. Si passa dalle porte con uno stacco breve. Le finestre sono
   smerigliate, perché da lì la città non si vede [proposta].
 - **Non è sempre uguale** [deciso]. Cambia dopo un colpo riuscito e resta ferma finché non lo si fa [proposta]:
@@ -275,17 +294,17 @@ stile plastilina di `docs/assets.md`. Priorità: **1** serve per giocare, **2** 
 
 ### Banca: struttura
 
-| Asset                                                              | Stato                 | Pr. |
-| ------------------------------------------------------------------ | --------------------- | --- |
-| Esterno della banca                                                | C'è (`banca-navi`)    | –   |
-| Muri, pavimenti di marmo, colonne, soffitti per le tre piante      | Nuovo                 | 1   |
-| Porta del caveau: tonda, d'acciaio, volante e perni che si muovono | Nuovo                 | 1   |
-| Interno del caveau: scaffali d'acciaio e grata                     | Nuovo                 | 1   |
-| Porta blindata, chiusa e sfondata                                  | Nuovo                 | 1   |
-| Cancello a sbarre interno, chiuso e sfondato                       | Nuovo                 | 1   |
-| Porta normale degli uffici                                         | C'è (`porta-interna`) | –   |
-| Parete di cassette di sicurezza, con cassette che si aprono        | Nuovo                 | 2   |
-| Finestra smerigliata con inferriata                                | Nuovo                 | 2   |
+| Asset                                                              | Stato                  | Pr. |
+| ------------------------------------------------------------------ | ---------------------- | --- |
+| Esterno della banca                                                | Rifatto (`banca-navi`) | –   |
+| Muri, pavimenti di marmo, colonne, soffitti per le tre piante      | Nuovo                  | 1   |
+| Porta del caveau: tonda, d'acciaio, volante e perni che si muovono | Nuovo                  | 1   |
+| Interno del caveau: scaffali d'acciaio e grata                     | Nuovo                  | 1   |
+| Porta blindata, chiusa e sfondata                                  | Nuovo                  | 1   |
+| Cancello a sbarre interno, chiuso e sfondato                       | Nuovo                  | 1   |
+| Porta normale degli uffici                                         | C'è (`porta-interna`)  | –   |
+| Parete di cassette di sicurezza, con cassette che si aprono        | Nuovo                  | 2   |
+| Finestra smerigliata con inferriata                                | Nuovo                  | 2   |
 
 ### Banca: arredo e oggetti da usare
 

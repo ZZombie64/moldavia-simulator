@@ -1,15 +1,17 @@
-import calmUrl from './musica/colpo-piano.mp3?url';
+import calmUrl from './musica/colpo-stealth.mp3?url';
 import raveUrl from './musica/colpo-rave.mp3?url';
 import { loopTrack } from './sfx';
 
-// La musica del colpo in banca (la fa suoni/colpo.py): bassa e nervosa finché nessuno vi ha visti, poi lo stesso giro diventa
-// un rave. Il passaggio aspetta la battuta, così la cassa entra a tempo.
+// La musica del colpo in banca. Finché nessuno vi ha visti: «Wet Concrete Steps» di fredxvii (scelta da Phil il 24 dicembre
+// 2026), tagliata in un giro di 48 battute. Poi il rave di suoni/colpo.py, che entra sul primo battito che capita.
 
-/** una battuta del rave (s): quella lenta ne dura due */
-const BAR = 1.6;
-/** quanto dura il giro, e quanto c'è in più davanti nel file (suoni/colpo.py: LEN e PAD) */
-const LEN = 32 * BAR;
+/** quanto c'è in più davanti in tutti e due i file (s) */
 const PAD = 0.5;
+/** quanto durano i giri: lo stealth 48 battute a circa 109, il rave 32 da 1,6 s (suoni/colpo.py) */
+const CALM_LEN = 105.3;
+const RAVE_LEN = 51.2;
+/** un battito dello stealth */
+const BEAT = CALM_LEN / 192;
 const CALM = 0.42;
 const RAVE = 0.5;
 
@@ -20,13 +22,13 @@ export function createHeistMusic() {
     /** va chiamata di continuo: l'audio parte solo dopo il primo clic */
     update(loud: boolean) {
       if (!calm) {
-        calm = loopTrack(calmUrl, PAD, LEN);
+        calm = loopTrack(calmUrl, PAD, CALM_LEN);
         // il rave si scarica subito, così è pronto quando serve
-        rave = loopTrack(raveUrl, PAD, LEN);
+        rave = loopTrack(raveUrl, PAD, RAVE_LEN);
         if (!loud) calm?.start(0, CALM);
       }
       if (loud && calm && rave && !rave.started) {
-        const wait = calm.started ? BAR - (calm.time() % BAR) : 0;
+        const wait = calm.started ? BEAT - (calm.time() % BEAT) : 0;
         rave.start(wait, RAVE);
         calm.stop(wait, 0.15);
       }

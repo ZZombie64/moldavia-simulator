@@ -343,7 +343,10 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         );
   }
   const heist = h?.won
-    ? `<p style="text-align:center">${L('Carichi d’oro', 'Loads of gold')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage') : ''}</p>`
+    ? `<p style="text-align:center">${L('Carichi d’oro', 'Loads of gold')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage') : ''}</p>` +
+      (h.bonus
+        ? `<p style="text-align:center">${L('Bonus dalle cassette', 'Bonus from the deposit boxes')}: ${h.bonus}</p>`
+        : '')
     : '';
   $('sum-body').innerHTML =
     `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}${total}${up}`;

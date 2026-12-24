@@ -119,7 +119,9 @@ export type CoverKind =
   | 'tavolino'
   /** il banco dove si contano i soldi, e il cassone dove si chiude un sacco */
   | 'conta'
-  | 'cassone';
+  | 'cassone'
+  /** il tavolo della camera delle cassette, coi divisori */
+  | 'consulta';
 export interface Cover extends Spot {
   kind: CoverKind;
   /** mezze misure in pianta (già girate) e altezza: chi sta dietro accovacciato non si vede */
@@ -196,7 +198,7 @@ const COVER_SIZE: Record<CoverKind, [number, number, number]> = {
   monitor: [0.45, 1.3, 2.1],
   colonna: [0.32, 0.32, 4],
   moduli: [0.36, 0.75, 1.1],
-  cassette: [0.26, 1, 2.4],
+  cassette: [0.26, 1, 2.6],
   panche: [0.68, 0.96, 0.9],
   scaffali: [0.46, 1, 2.45],
   banchi: [0.68, 0.82, 1.1],
@@ -204,6 +206,7 @@ const COVER_SIZE: Record<CoverKind, [number, number, number]> = {
   tavolo: [0.75, 0.65, 0.78],
   tavolino: [0.35, 0.65, 0.47],
   cassone: [0.36, 0.95, 0.95],
+  consulta: [0.69, 1.3, 1.05],
 };
 /** quello che sta contro un muro: larghezza, profondità, quota (per quello appeso), e l'origine se non è sul muro */
 const ALONG: Record<string, [w: number, d: number, y?: number, off?: number]> = {
@@ -215,32 +218,33 @@ const ALONG: Record<string, [w: number, d: number, y?: number, off?: number]> = 
   'rastrelliera-fucili': [1.5, 0.33],
   'tavolo-guardie': [1.8, 0.68],
   'tavolo-cassette': [1.64, 0.66],
+  'banco-registro': [1.24, 0.6],
   'armadio-elettrico': [1.3, 0.5],
-  fotocopiatrice: [1.3, 0.66],
+  fotocopiatrice: [1.46, 0.66],
   'distributore-bibite': [1, 0.85, 0, 0.45],
   frigo: [0.7, 0.75, 0, 0.35],
-  divano: [2, 0.95, 0, 0.45],
-  cassaforte: [0.8, 0.7, 0, 0.35],
+  divano: [2.45, 0.85, 0, 0.42],
+  cassaforte: [0.8, 0.6, 0, 0.25],
   'panca-banca': [1.95, 0.66, 0, 0.37],
-  'carrello-valori': [1.2, 0.7, 0, 0.42],
-  'sacchi-monete': [1.25, 0.95, 0, 0.45],
-  'palma-banca': [1.3, 1.2, 0, 0.65],
-  scatoloni: [1.1, 0.9, 0, 0.55],
-  cestino: [0.7, 0.68, 0, 0.38],
-  attaccapanni: [0.6, 0.6, 0, 0.35],
-  'lampada-stelo': [0.5, 0.5, 0, 0.35],
-  mappamondo: [0.7, 0.7, 0, 0.45],
-  ventilatore: [0.5, 0.5, 0, 0.35],
+  'carrello-valori': [1.2, 0.7, 0, 0.35],
+  'sacchi-monete': [1.25, 0.97, 0, 0.42],
+  'palma-banca': [1.3, 1.25, 0, 0.54],
+  scatoloni: [0.7, 0.5, 0, 0.24],
+  cestino: [0.5, 0.47, 0, 0.23],
+  attaccapanni: [0.5, 0.42, 0, 0.2],
+  'lampada-stelo': [0.5, 0.5, 0, 0.26],
+  mappamondo: [0.6, 0.6, 0, 0.3],
+  ventilatore: [0.5, 0.4, 0, 0.2],
   lavello: [1, 0.65, 0, 0.32],
-  water: [0.75, 0.8, 0, 0.42],
-  'pila-roba': [1.1, 0.95, 0, 0.55],
+  water: [0.75, 0.6, 0, 0.28],
+  'pila-roba': [1.1, 0.62, 0, 0.31],
   // appesi
-  'orologio-banca': [0.8, 0.1, 2.85],
+  'orologio-banca': [0.8, 0.1, 2.55],
   calendario: [0.5, 0.05, 0],
   'manifesti-banca': [2.7, 0.08, 1.25],
   'antincendio-banca': [1, 0.22, 0],
   'ritratto-fondatore': [1.1, 0.08, 2.05],
-  contatori: [0.9, 0.25, 0],
+  contatori: [0.9, 0.25, 0, 0.085],
 };
 
 /** cosa sta in ogni stanza: in mezzo (ripara, e ci si gira attorno) e contro i muri; ? = non sempre */
@@ -379,16 +383,9 @@ const KIT: Record<RoomId, { mid: [CoverKind, number][]; wall: string[] }> = {
     ],
   },
   cassette: {
-    mid: [['banchi', 2]],
-    wall: [
-      'cassette',
-      'cassette',
-      'cassette',
-      'cassette',
-      'cassette',
-      'tavolo-cassette',
-      'orologio-banca',
-    ],
+    // la camera la fa boxRoom; qui quello che sta nell'ingresso, di qua dalla cancellata
+    mid: [],
+    wall: ['banco-registro', 'panca-banca', 'orologio-banca', 'lampada-stelo', 'calendario'],
   },
   conta: {
     mid: [['conta', 2]],
@@ -653,7 +650,8 @@ function furnisher(rooms: BankRoom[], doors: BankDoorway[], rnd: Rnd) {
     const [a, b] = COVER_SIZE[kind];
     // chi sta contro il muro è già fra i `covers`: niente doppione fra i blocchi
     const had = blocks.length;
-    const s = along(id, b * 2, a * 2, a);
+    // lo schedario ha un cassetto aperto che sporge
+    const s = along(id, b * 2, a * 2 + (kind === 'schedario' ? 0.3 : 0), a);
     blocks.length = had;
     return s && cover(kind, s);
   };
@@ -697,7 +695,57 @@ function furnisher(rooms: BankRoom[], doors: BankDoorway[], rnd: Rnd) {
       if (s) decor.push([what, s.x, s.y, s.z, s.yaw]);
     }
   };
-  return { covers, decor, blocks, taken, along, cover, wallCover, middle, dress, roomOf };
+  return { covers, decor, blocks, taken, free, along, cover, wallCover, middle, dress, roomOf };
+}
+
+/** la cancellata della camera delle cassette: mezza larghezza, e mezza larghezza del varco */
+export const GRILLE = { half: 4.35, gap: 1.1 };
+/**
+ * la camera delle cassette: tre pareti piene, dal fondo fino alla cancellata, e il tavolo in mezzo. Di qua dalla
+ * cancellata resta l'ingresso. Restituisce le sei cassette da forzare: due per parete, nelle nicchie
+ */
+function boxRoom(f: ReturnType<typeof furnisher>, rnd: Rnd): Spot[] {
+  const r = f.roomOf('cassette');
+  const [deep, half] = [COVER_SIZE.cassette[0] * 2, COVER_SIZE.cassette[1]];
+  const cx = (r.x0 + r.x1) / 2,
+    back = r.z0 + WALL / 2 + 0.005,
+    front = back + deep;
+  // quante pareti da due metri stanno su un fianco, lasciando almeno due metri d'ingresso
+  const n = Math.floor((r.z1 - 2.3 - front) / (half * 2));
+  const line = front + n * half * 2 + 0.16;
+  const side = [r.x0 + WALL / 2 + 0.005 + deep / 2, r.x1 - WALL / 2 - 0.005 - deep / 2];
+  const walls = [
+    [-3, -1, 1, 3].map((x) => f.cover('cassette', { x: cx + x, z: back + deep / 2, yaw: S })),
+    ...side.map((x, k) =>
+      Array.from({ length: n }, (_, i) =>
+        f.cover('cassette', { x, z: front + half + i * half * 2, yaw: k ? W : E }),
+      ),
+    ),
+  ];
+  // il tavolo di traverso nella camera corta, per il lungo in quella lunga; due se ci stanno
+  const mid = (front + line) / 2;
+  const tables = n > 3 ? [mid - 1.95, mid + 1.95] : [mid];
+  for (const z of tables) {
+    const c = f.cover('consulta', { x: cx, z, yaw: n > 2 ? E : N });
+    f.decor.push(['lampada-consulta', c.x, BANK_H, c.z, c.yaw]);
+  }
+  f.decor.push(['cancellata-cassette', cx, 0, line, S]);
+  for (const s of [-1, 1]) {
+    const [a, b] = [cx + s * GRILLE.gap, cx + s * GRILLE.half];
+    f.blocks.push({ x0: Math.min(a, b), x1: Math.max(a, b), z0: line - 0.18, z1: line + 0.12 });
+  }
+  f.taken.push({ x0: r.x0, x1: r.x1, z0: r.z0, z1: line + 0.15 });
+  // davanti al varco si passa
+  f.taken.push({ x0: cx - GRILLE.gap, x1: cx + GRILLE.gap, z0: line, z1: r.z1 - 0.8 });
+  return walls.flatMap((w, k) => {
+    // in fondo una delle due di mezzo; sui fianchi una qualsiasi
+    const c = k ? w[Math.floor(rnd() * w.length)]! : w[rnd() < 0.5 ? 1 : 2]!;
+    return [-0.5, 0.5].map((q): Spot => ({
+      ...edge(c, COVER_SIZE.cassette[0] - 0.02, q),
+      y: 1.25,
+      yaw: c.yaw,
+    }));
+  });
 }
 
 /** una banca possibile per questo seme: può venire male, e allora si butta (bankPlan) */
@@ -718,18 +766,25 @@ function compose(rnd: Rnd): BankPlan | null {
     f.decor.push([id, x, y, z, yaw, scale]);
   for (const x of [-5.3, -2.3, 2.3, 5.3]) fixed('finestra-banca', x, 0, BANK_HZ - 0.155, N);
   f.taken.push({ x0: -8, x1: 8, z0: BANK_HZ - 0.6, z1: BANK_HZ });
+  // sul bancone c'è il vetro: niente appeso, e davanti e dietro si sta in piedi
+  const glass = door('bancone');
+  f.taken.push({ x0: glass.x - 7, x1: glass.x + 7, z0: glass.z - 1.05, z1: glass.z + 0.8 });
   for (const [x, yaw] of [
     [7.05, E],
     [-7.05, 1],
-  ] as const)
+  ] as const) {
+    const pot = inflate({ x0: x, x1: x, z0: BANK_HZ - 0.95, z1: BANK_HZ - 0.95 }, 0.72);
+    if (!f.free({ ...pot, z1: BANK_HZ - 0.61 })) continue;
     fixed('palma-banca', x, 0, BANK_HZ - 0.95, yaw);
+    f.taken.push(pot);
+  }
   fixed('lampadario-banca', 0, BANK_H, 15.75, E, 1.5);
   for (let i = 0; i < 7; i++) fixed('sgabello-cassa', -flip - 6 + i * 2, 0, 10.8, i);
   for (const [kind, x, z, yaw] of [
     ['colonna', -4.5, 15.5, E],
     ['colonna', 4.5, 15.5, E],
     ['moduli', -4.5, 18, N],
-    ['panche', 2.6, 16.6, E],
+    ['panche', 3.3, 16.8, E],
   ] as const) {
     const c = f.cover(kind, { x, z, yaw });
     f.taken.push({ x0: x - c.hx, x1: x + c.hx, z0: z - c.hz, z1: z + c.hz });
@@ -810,6 +865,7 @@ function compose(rnd: Rnd): BankPlan | null {
       .slice(0, 3)
       .map((id) => must(f.wallCover(id, 'cassone')));
 
+    const forzare = boxRoom(f, rnd);
     for (const r of rooms) f.dress(r.id);
     for (const c of ['corridoio', 'zona'] as RoomId[]) {
       const r = f.roomOf(c);
@@ -821,10 +877,10 @@ function compose(rnd: Rnd): BankPlan | null {
       f.covers.filter(
         (c) => c.kind === 'scrivania' && ids.includes(roomAt({ rooms }, c.x, c.z)!.id),
       );
-    const top = (c: Cover, k: number, y = 0.77): Spot => ({
-      x: c.x + Math.sin(c.yaw) * k,
+    /** su un mobile, k lungo il fianco e far verso il davanti; sulle scrivanie libero c'è solo il bordo di chi ci siede */
+    const top = (c: Cover, k: number, y = 0.752, far = 0.29): Spot => ({
+      ...edge(c, far, k),
       y,
-      z: c.z + Math.cos(c.yaw) * k,
       yaw: c.yaw,
     });
     const office = shuffle(desks(['uffici']), rnd);
@@ -835,26 +891,22 @@ function compose(rnd: Rnd): BankPlan | null {
     const count = f.covers.filter((c) => c.kind === 'conta');
     // un mezzo biglietto di qua dal cancello, uno di là o dal direttore
     const note = [
-      top(office[0]!, 0.5),
-      count[0] && rnd() < 0.5 ? top(count[0], 0.6, 1) : top(boss, 0.5),
+      top(office[0]!, 0.25),
+      count[0] && rnd() < 0.5 ? top(count[0], 0.45, 0.905, 0.3) : top(boss, 0.25),
     ];
     const files = f.covers.filter(
       (c) => c.kind === 'schedario' && roomAt({ rooms }, c.x, c.z)!.id !== 'zona',
     );
     if (files.length < 2) return null;
-    const medicazioni = [top(must(files[0]), 0, 1.35), top(office[1]!, -0.5)];
-
-    // le cassette da forzare: sei sportelli sui mobili della stanza
-    const racks = f.covers.filter((c) => c.kind === 'cassette');
-    if (racks.length < 3) return null;
-    const forzare = racks
-      .slice(0, 3)
-      .flatMap((c) => [-0.5, 0.5].map((k): Spot => ({ ...top(c, k, 1.25), ...edge(c, 0.27, k) })));
+    const medicazioni = [top(must(files[0]), 0, 1.325, 0), top(office[1]!, 0.23)];
 
     // telecamere negli angoli: i due corridoi sempre, poi quattro o cinque altre
     const corner = (id: RoomId): Spot => {
       const r = f.roomOf(id);
-      const [e, s] = [rnd() < 0.5, rnd() < 0.5];
+      let [e, s] = [rnd() < 0.5, rnd() < 0.5];
+      // non addosso a una sirena: si va nell'angolo opposto
+      const [cx, cz] = [e ? r.x1 : r.x0, r.x1 - r.x0 > 20 ? (r.z0 + r.z1) / 2 : s ? r.z1 : r.z0];
+      if (sirene.some((q) => Math.hypot(q.x - cx, q.z - cz) < 1.1)) [e, s] = [!e, !s];
       const dx = e ? -1 : 1,
         dz = s ? -1 : 1;
       const long = r.x1 - r.x0 > 20;
@@ -905,9 +957,9 @@ function compose(rnd: Rnd): BankPlan | null {
       blocks: f.blocks,
       quadro,
       note,
-      chiavi: top(guard, -0.45),
-      tessera: top(boss, -0.5),
-      telefono: top(office[2]!, 0.45, 0.8),
+      chiavi: top(guard, 0.25),
+      tessera: { ...top(boss, -0.3, 0.752, 0.35), yaw: boss.yaw + N },
+      telefono: top(office[2]!, 0.28),
       leve,
       raggi,
       cassoni: cassoni.map((c) => ({ x: c.x, y: 0, z: c.z, yaw: c.yaw })),
@@ -919,7 +971,7 @@ function compose(rnd: Rnd): BankPlan | null {
       piles,
       teca,
       medicazioni,
-      munizioni: top(booth, 0.45),
+      munizioni: top(booth, 0.22),
       sirene,
       guards,
       ...buildWalls(rooms, doors),
@@ -1100,6 +1152,22 @@ export function bankSees(
     if (crosses(a.x, a.z, b.x, b.z, r)) return false;
   }
   return true;
+}
+/** le lastre di vetro degli sportelli, una per sportello: 2 m l'una, da 1,25 a 2,24 m da terra */
+export const PANES = 7;
+export const paneX = (plan: BankPlan, i: number) => queueX(plan) - PANES + 1 + i * 2;
+/**
+ * la lastra che un colpo da a a b attraversa (coordinate della banca), o -1. low: non si guarda l'altezza (le guardie
+ * mirano a persone, non a un punto)
+ */
+export function paneHit(plan: BankPlan, a: P3, b: P3, low = false) {
+  const { z } = plan.doors.find((d) => d.id === 'bancone')!;
+  const t = (z - a[2]) / (b[2] - a[2]);
+  if (!(t > 0 && t < 1)) return -1;
+  const y = a[1] + (b[1] - a[1]) * t;
+  if (!low && (y < 1.25 || y > 2.24)) return -1;
+  const i = Math.floor((a[0] + (b[0] - a[0]) * t - queueX(plan) + PANES) / 2);
+  return i >= 0 && i < PANES ? i : -1;
 }
 type XZ = { x: number; z: number };
 /** la fila davanti agli sportelli sta in mezzo al bancone */

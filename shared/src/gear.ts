@@ -761,10 +761,11 @@ export const WEAPONS: Record<
     { name: 'BB pistol' },
   ),
   // il colpo in banca: 9mm per tutti, la mitraglietta all'Armato. ammo è tutto quello che si ha addosso
+  // (Phil, 24 dicembre: 90 e 210; prima 75 e 180)
   pistola9: tl(
     {
       name: 'Pistola 9mm',
-      ammo: 75,
+      ammo: 90,
       clip: 15,
       reload: 1.5,
       range: 45,
@@ -777,7 +778,7 @@ export const WEAPONS: Record<
   mitra9: tl(
     {
       name: 'Mitraglietta 9mm',
-      ammo: 180,
+      ammo: 210,
       clip: 30,
       reload: 2,
       range: 40,

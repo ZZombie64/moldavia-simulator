@@ -10,6 +10,10 @@ import {
   JOB_DROP,
   JOB_ITEMS,
   PLACES,
+  BANK,
+  HEIST_PHOTOS,
+  PHOTO_NAME,
+  PHOTO_TIP,
   PLANS_ITEM,
   SILENCERS_PRICE,
   jobItemsTonight,
@@ -328,7 +332,26 @@ export function createJobs(d: JobsDeps) {
   /** il promemoria di quello che si è scelto di seguire: le voci che girano, e il segnale solo su ciò che si è già visto */
   function hint(now: number): HintView | null {
     const g = d.gang();
-    if (!g.heist || rankOf(g) < BRIDGE_RANK || d.heist) return null;
+    if (!g.heist || d.heist) return null;
+    // il sopralluogo di giorno: la lista di quello che manca, dentro la banca e lì attorno, o se lo si segue
+    if (d.isDay && !done('recon')) {
+      const f = d.feet();
+      if (tracking.what === 'recon' || Math.hypot(f.x - BANK.x, f.z - BANK.z) < 45)
+        return {
+          title: pick(SETUP_CARD.recon.name),
+          text: L(
+            'Guardate la cosa da vicino (12 m) e tenete premuto E',
+            'Look at it from close by (12 m) and hold E',
+          ),
+          list: HEIST_PHOTOS.map((x) => ({
+            text: pick(PHOTO_NAME[x]),
+            tip: pick(PHOTO_TIP[x]),
+            done: g.heist!.photos.includes(x),
+          })),
+          marks: [],
+        };
+    }
+    if (rankOf(g) < BRIDGE_RANK) return null;
     look(now);
     const card = (what: HeistSetup, text: string, marks: Mark[] = []) => ({
       title: pick(SETUP_CARD[what].name),

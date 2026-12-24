@@ -63,7 +63,7 @@ server e giocatori. Più del doppio di prima (34 × 40 metri, sedici stanze). Fu
    fa in tempo. Oppure si passa quando ogni raggio si spegne per un attimo. Toccarli è allarme.
 5. **Il caveau**, col trapano. Il codice, che accorcia il lavoro, ora sta su **due mezzi biglietti** [proposta].
 6. **L'oro, il samovar**, e le **cassette di sicurezza** [proposta]: sei da forzare, facoltative. Dentro c'è in tutto un carico
-   in più a testa; alcune sono vuote.
+   in più a testa; alcune sono vuote. È un extra: non occupa il borsone [deciso: Phil, 24 dicembre].
 7. **Fuori**, come prima.
 
 Ogni ostacolo si supera anche da soli e senza il ruolo giusto: ci vuole solo più tempo [deciso].
