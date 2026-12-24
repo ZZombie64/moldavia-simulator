@@ -25,6 +25,7 @@ export const CLOTHES_SIGN = ['ВИДИШЬ ТУФЛИ', 'ВИДИШЬ ДЕНЬГ
 export const clothesShopName = () =>
   L(
     '«Видишь туфли — видишь деньги» (vedi le scarpe, vedi i soldi)',
-    '«Видишь туфли — видишь деньги» (see the shoes, see the money)',
+    '“Видишь туфли — видишь деньги” (see the shoes, see the money)',
+    '«Видишь туфли — видишь деньги» (ves los zapatos, ves el dinero)',
   );
 export const CLERK_NAME = 'Franciscu Conturv';

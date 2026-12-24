@@ -53,15 +53,28 @@ export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: num
       const r = atRail(p, yaw);
       if (!r) return '';
       if (dragging && r.rail.shaft)
-        return L('E · cala la roba nella tromba', 'E · lower the loot down the stairwell');
+        return L(
+          'E · cala la roba nella tromba',
+          'E · lower the loot down the stairwell',
+          'E · baja el botín por el hueco de la escalera',
+        );
       return dragging
-        ? L('E · cala la roba in strada', 'E · lower the loot to the street')
+        ? L(
+            'E · cala la roba in strada',
+            'E · lower the loot to the street',
+            'E · baja el botín a la calle',
+          )
         : r.rail.floor > 1
           ? L(
               'E · scavalca e salta giù (da qui ti fai male)',
               'E · climb over and jump (you’ll get hurt from here)',
+              'E · salta la barandilla (desde aquí te harás daño)',
             )
-          : L('E · scavalca e salta giù', 'E · climb over and jump down');
+          : L(
+              'E · scavalca e salta giù',
+              'E · climb over and jump down',
+              'E · salta la barandilla',
+            );
     },
     /**
      * dove va chi scavalca (appena fuori dalla ringhiera, alla quota del ballatoio: poi cade da solo) o la roba calata

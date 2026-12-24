@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { settings } from '../ui/settings';
 import { sfx } from '../audio/sfx';
 
 // Quello che si sente addosso in una sparatoria del colpo: il bordo rosso e la freccia verso chi ti ha preso, lo scossone,
@@ -62,11 +63,13 @@ export function createFeel() {
     },
     /** di quanto trema la videocamera adesso (rad) */
     shake() {
-      const k = pain * pain * 0.03;
-      const q = quake * quake * 0.014 * Math.sin(performance.now() / 24);
+      const hand = settings.shake;
+      const k = pain * pain * 0.03 * hand;
+      const q = quake * quake * 0.014 * hand * Math.sin(performance.now() / 24);
+      const whiz = near * near * hand;
       return shake.set(
-        (Math.random() - 0.5) * k + q - near * near * 0.004,
-        (Math.random() - 0.5) * k - near * near * 0.006 * nearSide,
+        (Math.random() - 0.5) * k + q - whiz * 0.004,
+        (Math.random() - 0.5) * k - whiz * 0.006 * nearSide,
         0,
       );
     },

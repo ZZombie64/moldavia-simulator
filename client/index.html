@@ -15,15 +15,23 @@
     <div class="osd" id="clock"></div>
 
     <div class="screen" id="menu">
-      <h1>MOLDAVIA SIMULATOR</h1>
-      <p class="sub" data-en="Chișinău · late summer 1996">Chișinău · fine estate 1996</p>
-      <div class="buttons">
-        <button id="btn-join" data-en="▶ JOIN THE GANG">▶ ENTRA NELLA BANDA</button>
-        <button data-goto="settings" data-en="SETTINGS">IMPOSTAZIONI</button>
-        <button data-goto="controls" data-en="CONTROLS">COMANDI</button>
+      <div id="menu-lang" role="group" aria-label="Lingua · Language · Idioma">
+        <button type="button" data-lang="it" title="Italiano" lang="it">IT</button>
+        <button type="button" data-lang="en" title="English" lang="en">EN</button>
+        <button type="button" data-lang="es" title="Español" lang="es">ES</button>
       </div>
-      <p class="error" id="menu-error"></p>
-      <p class="foot" id="menu-foot">Caricamento…</p>
+      <div class="menu-col">
+        <h1>MOLDAVIA<br />SIMULATOR</h1>
+        <p class="sub" data-en="Chișinău · late summer 1996" data-es="Chișinău · finales del verano de 1996">Chișinău · fine estate 1996</p>
+        <nav class="list">
+          <button id="btn-join" data-first disabled data-en="JOIN THE GANG" data-es="ENTRA EN LA BANDA">ENTRA NELLA BANDA</button>
+          <button data-goto="settings" data-en="SETTINGS" data-es="AJUSTES">IMPOSTAZIONI</button>
+          <button data-goto="controls" data-en="CONTROLS" data-es="CONTROLES">COMANDI</button>
+        </nav>
+        <div id="menu-load"><i></i></div>
+        <p class="error" id="menu-error" role="alert"></p>
+        <p class="foot" id="menu-foot"></p>
+      </div>
       <!-- in basso a destra: la dev hour (ui/devHour.ts) -->
       <div id="dev-hour">
         <form id="dev-form" class="hidden">
@@ -40,240 +48,122 @@
       <p class="sub" id="sum-sub"></p>
       <div id="sum-body"></div>
       <div class="buttons">
-        <button id="btn-sum-ok" data-en="▶ OFF TO BED (AND A NEW DAY STARTS)">▶ SI VA A DORMIRE (E RIPARTE IL GIORNO)</button>
+        <button id="btn-sum-ok" data-en="▶ OFF TO BED (AND A NEW DAY STARTS)" data-es="▶ A DORMIR (Y EMPIEZA OTRO DÍA)">▶ SI VA A DORMIRE (E RIPARTE IL GIORNO)</button>
       </div>
     </div>
 
     <div class="screen hidden panel" id="lobby">
-      <h2 data-en="THE BLACKBOARD">LA LAVAGNA</h2>
+      <h2 data-en="THE BLACKBOARD" data-es="LA PIZARRA">LA LAVAGNA</h2>
       <p class="sub" id="lobby-sub"></p>
       <ul id="lobby-players"></ul>
-      <p class="label" data-en="WHO DOES WHAT TONIGHT">CHI FA COSA STANOTTE</p>
+      <p class="label" data-en="WHO DOES WHAT TONIGHT" data-es="QUIÉN HACE QUÉ ESTA NOCHE">CHI FA COSA STANOTTE</p>
       <div id="roles"></div>
       <div class="label" id="tips-line"></div>
       <div class="buttons row">
         <button id="btn-ready">PRONTO</button>
-        <button id="btn-start" data-en="WE GO OUT TONIGHT">USCIAMO STANOTTE</button>
-        <button class="panel-close" data-en="CLOSE (E)">CHIUDI (E)</button>
+        <button id="btn-start" data-en="WE GO OUT TONIGHT" data-es="SALIMOS ESTA NOCHE">USCIAMO STANOTTE</button>
+        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
       </div>
       <p class="error" id="lobby-error"></p>
       <p class="foot" id="lobby-hint"></p>
     </div>
 
     <div class="screen hidden panel" id="shop-screen">
-      <h2 data-en="THE FENCE">IL RICETTATORE</h2>
-      <p class="sub" data-en="«Good stuff, friendly prices. Almost.»">«Roba buona, prezzi d'amico. Quasi.»</p>
+      <h2 data-en="THE FENCE" data-es="EL PERISTA">IL RICETTATORE</h2>
+      <p class="sub" data-en="“Good stuff, friendly prices. Almost.”" data-es="«Buen género, precio de amigo. Casi.»">«Roba buona, prezzi d'amico. Quasi.»</p>
       <p class="label" id="gang-line"></p>
       <div id="shop"></div>
       <div class="buttons row">
-        <button class="panel-close" data-en="CLOSE (E)">CHIUDI (E)</button>
+        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
       </div>
       <p class="error" id="shop-error"></p>
     </div>
 
     <div class="screen hidden panel" id="trophy-screen">
-      <h2 data-en="GANG TROPHIES">TROFEI DELLA BANDA</h2>
-      <p class="sub" data-en="«One gets it, everybody gets it.»">«Uno lo prende, lo prendono tutti.»</p>
+      <h2 data-en="GANG TROPHIES" data-es="TROFEOS DE LA BANDA">TROFEI DELLA BANDA</h2>
+      <p class="sub" data-en="“One gets it, everybody gets it.”" data-es="«Lo gana uno, lo ganan todos.»">«Uno lo prende, lo prendono tutti.»</p>
       <p class="label" id="trophy-count"></p>
       <div id="trophy-list"></div>
       <div class="buttons row">
-        <button class="panel-close" data-en="CLOSE (E)">CHIUDI (E)</button>
+        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
       </div>
     </div>
 
     <div class="screen hidden panel" id="heist-screen">
-      <h2 data-en="THE HEIST BOARD">LA LAVAGNA DEL COLPO</h2>
+      <h2 data-en="THE HEIST BOARD" data-es="LA PIZARRA DEL GOLPE">LA LAVAGNA DEL COLPO</h2>
       <p class="sub" id="heist-sub"></p>
       <div id="heist-setups"></div>
       <div id="heist-card"></div>
-      <p class="label" id="heist-roles-label" data-en="WHO DOES WHAT IN THE HEIST">CHI FA COSA NEL COLPO</p>
+      <p class="label" id="heist-roles-label" data-en="WHO DOES WHAT IN THE HEIST" data-es="QUIÉN HACE QUÉ EN EL GOLPE">CHI FA COSA NEL COLPO</p>
       <div id="heist-roles"></div>
       <div class="buttons row">
-        <button id="btn-heist" data-en="START THE HEIST">SI FA IL COLPO</button>
-        <button class="panel-close" data-en="CLOSE (E)">CHIUDI (E)</button>
+        <button id="btn-heist" data-en="START THE HEIST" data-es="A POR EL GOLPE">SI FA IL COLPO</button>
+        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
       </div>
       <p class="error" id="heist-error"></p>
       <p class="foot" id="heist-foot"></p>
     </div>
 
-    <div class="screen hidden" id="settings">
-      <h2 data-en="SETTINGS">IMPOSTAZIONI</h2>
-      <label
-        ><span class="t" data-en="Mouse sensitivity">Sensibilità mouse</span>
-        <input type="range" id="set-sens" min="0.3" max="3" step="0.1" /><span></span
-      ></label>
-      <label
-        ><span class="t" data-en="Field of view">Campo visivo</span>
-        <input type="range" id="set-fov" min="60" max="100" step="1" /><span></span
-      ></label>
-      <label
-        ><span class="t" data-en="Brightness">Luminosità</span>
-        <input type="range" id="set-bright" min="0.6" max="1.8" step="0.05" /><span></span
-      ></label>
-      <label
-        ><span class="t" data-en="Volume">Volume</span>
-        <input type="range" id="set-vol" min="0" max="1" step="0.05" /><span></span
-      ></label>
-      <label
-        ><span class="t" data-en="View distance">Distanza visiva</span>
-        <input type="range" id="set-view" min="80" max="260" step="10" /><span></span
-      ></label>
-      <div class="setting">
-        <span class="t" data-en="Graphics">Grafica</span>
-        <div class="choice" id="set-quality">
-          <button type="button" data-quality="low" data-en="LOW">BASSA</button
-          ><button type="button" data-quality="medium" data-en="MEDIUM">MEDIA</button
-          ><button type="button" data-quality="high" data-en="HIGH">ALTA</button>
-        </div>
+    <!-- le voci le scrivono ui/settingsScreen.ts e ui/controlsScreen.ts -->
+    <div class="screen hidden sheet" id="settings">
+      <h2 data-en="SETTINGS" data-es="AJUSTES">IMPOSTAZIONI</h2>
+      <div class="tabs" id="set-tabs"></div>
+      <div class="page" id="set-page"></div>
+      <p class="help" id="set-help"></p>
+      <div class="buttons row">
+        <button data-back data-en="◀ BACK" data-es="◀ VOLVER">◀ INDIETRO</button>
+        <button id="btn-reset" data-en="RESTORE DEFAULTS" data-es="VALORES INICIALES">COME ALL’INIZIO</button>
       </div>
-      <div class="setting">
-        <span class="t" data-en="First night guide">Guida della prima notte</span>
-        <div class="choice" id="set-guide">
-          <button type="button" data-guide="1" data-en="ON">SÌ</button
-          ><button type="button" data-guide="" data-en="OFF">NO</button>
-        </div>
-      </div>
-      <div class="setting">
-        <span class="t" data-en="Language">Lingua</span>
-        <div class="choice" id="set-lang">
-          <button type="button" data-lang="it">ITALIANO</button
-          ><button type="button" data-lang="en">ENGLISH</button>
-        </div>
-      </div>
-      <div class="buttons"><button data-back data-en="BACK">INDIETRO</button></div>
     </div>
 
-    <div class="screen hidden" id="controls">
-      <h2 data-en="CONTROLS">COMANDI</h2>
-      <table>
-        <tr>
-          <td>WASD</td>
-          <td data-en="move">muoversi</td>
-        </tr>
-        <tr>
-          <td>MOUSE</td>
-          <td data-en="look around (click to lock it)">guardarsi intorno (clic per bloccarlo)</td>
-        </tr>
-        <tr>
-          <td>SHIFT</td>
-          <td data-en="run">correre</td>
-        </tr>
-        <tr>
-          <td data-en="SPACE">SPAZIO</td>
-          <td data-en="jump (also over wires, broken glass and puddles)">saltare (anche sopra fili, cocci e pozzanghere)</td>
-        </tr>
-        <tr>
-          <td>CTRL</td>
-          <td data-en="crouch: tap it and you stay down (tap again, SHIFT or SPACE to stand up), or hold it. Slow, quiet, and harder to spot from afar">accucciati: un colpetto e ci resti (un altro, SHIFT o SPAZIO e ti alzi), oppure tienilo. Piano, zitti, e ti vedono da meno lontano</td>
-        </tr>
-        <tr>
-          <td>F</td>
-          <td data-en="torch (when it’s on you can be seen from further away)">torcia (accesa ti fa vedere da più lontano)</td>
-        </tr>
-        <tr>
-          <td>E</td>
-          <td data-en="interact; hold it to pick locks, open safes and chests, disarm traps, free yourself from a bear trap, smash the phone, tie people up with tape; behind someone with their hands up, knocks them out">interagire; tieni premuto per scassinare porte, aprire casseforti e bauli, disarmare trappole, liberarti da una tagliola, spaccare il telefono, legare con lo scotch; alle spalle di chi ha le mani in alto, lo stende</td>
-        </tr>
-        <tr>
-          <td data-en="I or TAB">I o TAB</td>
-          <td data-en="inventory: bags (drag the stuff in, R rotates it), tools, weapon and skill">inventario: borse (trascina dentro la roba presa, R la gira), attrezzi, arma e abilità</td>
-        </tr>
-        <tr>
-          <td data-en="IN THE CAR">IN MACCHINA</td>
-          <td data-en="W/S throttle and brake · SHIFT/X gear up · Z gear down (the Driver has an automatic: S when stopped is reverse) · A/D steer · SPACE handbrake · H horn · L headlights · K and J raise and lower the getaway car · R flip back over · V view · E get out · T radio · Y puts on a song from a file or YouTube (front seats) · U opens the YouTube one in the browser">
-            W/S gas e freno · SHIFT/X marcia su · Z marcia giù (l'Autista ha il cambio automatico: S da fermi è la retro) · A/D sterzo · SPAZIO freno a mano · H clacson · L fari · K e J alzano e abbassano l'auto della fuga · R raddrizza · V visuale
-            · E scendi · T radio · Y mette una canzone da file o da YouTube (posti davanti) · U apre quella di YouTube nel browser
-          </td>
-        </tr>
-        <tr>
-          <td>Q</td>
-          <td data-en="Gunman: draw or put away tonight’s weapon, chosen at the wardrobe (click to shoot; keep someone covered and they put their hands up)">Armato: tira fuori o mette via l'arma di stanotte, scelta all'armadio (clic per sparare; tieni qualcuno sotto tiro e alza le mani)</td>
-        </tr>
-        <tr>
-          <td data-en="HEIST">COLPO</td>
-          <td data-en="Q takes out the 9mm (then the Gunman’s submachine gun) · hold RIGHT CLICK to aim: tighter shots, slower steps · CLICK to shoot · R to reload · C whistles softly: the nearest guard comes to look · crouched, your steps make no sound · headshots hurt far more · crouching and standing still tighten the sights">Q tira fuori la 9mm (poi la mitraglietta dell'Armato) · CLIC DESTRO tenuto mira: colpi più precisi, passi più lenti · CLIC spara · R ricarica · C fischia piano: la guardia più vicina viene a vedere · accovacciati i passi non si sentono · in testa fa molto più male · accovacciati e fermi il mirino si stringe</td>
-        </tr>
-        <tr>
-          <td>R</td>
-          <td data-en="Muscle: lift whoever is in front of you (people, dogs, officers and downed mates); click to throw, R to put down. Then catch your breath for 20 seconds">Forte: solleva chi hai davanti (gente, cani, agenti e compagni a terra); clic per lanciarlo, R per posarlo. Poi riprendi fiato per 20 secondi</td>
-        </tr>
-        <tr>
-          <td>B</td>
-          <td data-en="light (or toss) a cigarette; in the car, with the windows up, it fills with smoke">accendi (o butta) una sigaretta; in macchina, coi finestrini chiusi, l'abitacolo si riempie di fumo</td>
-        </tr>
-        <tr>
-          <td>M</td>
-          <td data-en="paper map">mappa di carta</td>
-        </tr>
-        <tr>
-          <td>Z</td>
-          <td data-en="throw yourself on the ground (you get up by yourself after a moment)">buttati a terra (ti rialzi da solo dopo un attimo)</td>
-        </tr>
-        <tr>
-          <td>1–5</td>
-          <td data-en="eat or drink your Sputnik groceries (the list is in the inventory)">mangia o bevi la spesa dello Sputnik (l'elenco è nell'inventario)</td>
-        </tr>
-        <tr>
-          <td>G</td>
-          <td data-en="put down what you’re holding">posare ciò che hai in mano</td>
-        </tr>
-        <tr>
-          <td>N</td>
-          <td data-en="dev hour only (from the main menu): noclip, fly through walls and floors · SPACE up, CTRL down, SHIFT faster">solo con la dev hour (dal menu iniziale): noclip, si vola attraverso muri e pavimenti · SPAZIO su, CTRL giù, SHIFT più veloce</td>
-        </tr>
-        <tr>
-          <td>ESC</td>
-          <td data-en="pause">pausa</td>
-        </tr>
-        <tr>
-          <td>CONTROLLER</td>
-          <td data-en="left stick move (click it to run) · right stick look · RT shoot, throw · LT take and use (hold it like E; in the heist, with a gun out and nothing to take, it aims) · A jump · B crouch · X put down · Y inventory · LB lift · RB weapon · Back map · d-pad right whistle (in the heist) · Start pause. In the car: RT throttle, LT brake, left stick steer, A handbrake, B horn, X get out, LB/RB gears">
-            levetta sinistra muoversi (premuta: correre) · levetta destra guardare · RT sparare, lanciare · LT prendere e usare (tienilo come E; nel colpo, con l'arma in mano e niente da prendere, mira) · A saltare · B accucciarsi · X posare · Y inventario · LB sollevare · RB arma · Back mappa · croce a destra fischio (nel colpo) · Start pausa. In macchina: RT gas, LT freno, levetta sinistra sterzo, A freno a mano, B clacson, X scendi, LB/RB marce
-          </td>
-        </tr>
-      </table>
-      <div class="buttons"><button data-back data-en="BACK">INDIETRO</button></div>
+    <div class="screen hidden sheet" id="controls">
+      <h2 data-en="CONTROLS" data-es="CONTROLES">COMANDI</h2>
+      <div class="tabs" id="ctl-tabs"></div>
+      <div class="page" id="ctl-page"></div>
+      <div class="buttons row"><button data-back data-en="◀ BACK" data-es="◀ VOLVER">◀ INDIETRO</button></div>
     </div>
 
     <div class="screen hidden" id="pause">
-      <h2 id="pause-title">PAUSA</h2>
-      <p class="sub" id="pause-sub"></p>
-      <div class="buttons">
-        <button id="btn-resume">▶ RIPRENDI</button>
-        <button data-goto="settings" data-en="SETTINGS">IMPOSTAZIONI</button>
-        <button data-goto="controls" data-en="CONTROLS">COMANDI</button>
-        <button id="btn-quit" data-en="QUIT">ESCI</button>
+      <div class="menu-col">
+        <h2 id="pause-title">PAUSA</h2>
+        <p class="sub" id="pause-sub"></p>
+        <nav class="list">
+          <button id="btn-resume" data-first>▶ RIPRENDI</button>
+          <button data-goto="settings" data-en="SETTINGS" data-es="AJUSTES">IMPOSTAZIONI</button>
+          <button data-goto="controls" data-en="CONTROLS" data-es="CONTROLES">COMANDI</button>
+          <button id="btn-quit" data-en="LEAVE THE GAME" data-es="SALIR DE LA PARTIDA">ESCI DALLA PARTITA</button>
+        </nav>
       </div>
     </div>
 
     <div id="hud"><div id="status"></div></div>
-    <p id="line-off" class="hidden" data-en="CONNECTION LOST · getting you back in…">CONNESSIONE PERSA · provo a rientrare…</p>
+    <p id="line-off" class="hidden" data-en="CONNECTION LOST · getting you back in…" data-es="CONEXIÓN PERDIDA · intentando volver a entrar…">CONNESSIONE PERSA · provo a rientrare…</p>
     <div id="crosshair"><i style="--a: 0deg"></i><i style="--a: 90deg"></i><i style="--a: 180deg"></i><i style="--a: 270deg"></i></div>
     <div id="prompt"></div>
     <div class="osd hidden" id="arrest-bar"><b></b><span></span><p></p></div>
     <div id="progress"><div></div></div>
-    <div id="stealth"><span>▲</span><div><i></i><b>?</b></div><em data-en="ARMED">ARMATO</em></div>
+    <div id="stealth"><span>▲</span><div><i></i><b>?</b></div><em data-en="ARMED" data-es="ARMADO">ARMATO</em></div>
     <div id="map-notes" class="hidden">
-      <h3 data-en="TIPS">SOFFIATE</h3>
+      <h3 data-en="TIPS" data-es="CHIVATAZOS">SOFFIATE</h3>
       <div></div>
-      <h3 data-en="KEY">LEGENDA</h3>
+      <h3 data-en="KEY" data-es="LEYENDA">LEGENDA</h3>
       <ul class="key">
-        <li><i class="arrow"></i><span data-en="you">tu</span></li>
-        <li><i class="dot" style="background: #8a7a5c"></i><span data-en="mates">compagni</span></li>
-        <li><i style="background: #eb7a14"></i><span data-en="open">si entra</span></li>
-        <li><i style="background: #66615c"></i><span data-en="closed">chiusi</span></li>
-        <li><i class="tip">A</i><span data-en="tip">soffiata</span></li>
-        <li><i style="background: #c71f1a"></i><span data-en="base">base</span></li>
-        <li><i style="background: #8c33a6"></i><span data-en="car">macchina</span></li>
-        <li><i style="background: #1f8047"></i><span data-en="kiosk">chiosco</span></li>
-        <li><i style="background: #5c999e"></i><span data-en="shops (the Sputnik too)">negozi (anche lo Sputnik)</span></li>
-        <li><i style="background: #eb599e"></i><span data-en="clothes shop">negozio di vestiti</span></li>
-        <li class="wide"><i style="background: #eb7a14; outline: 3px solid #80592f"></i><span data-en="cottages with their garden: orange, open tonight">villette col giardino: arancioni, aperte stanotte</span></li>
-        <li><i style="background: #6b9edb"></i><span data-en="ditch">fosso</span></li>
-        <li><i style="background: #529e47"></i><span data-en="orchard, vegetable plots">frutteto, orti</span></li>
-        <li class="wide"><i class="dot" style="background: #1a40d9"></i><span data-en="police (with the radio)">milizia (con la radio)</span></li>
+        <li><i class="arrow"></i><span data-en="you" data-es="tú">tu</span></li>
+        <li><i class="dot" style="background: #8a7a5c"></i><span data-en="mates" data-es="tu banda">compagni</span></li>
+        <li><i style="background: #eb7a14"></i><span data-en="open" data-es="se entra">si entra</span></li>
+        <li><i style="background: #66615c"></i><span data-en="closed" data-es="cerrados">chiusi</span></li>
+        <li><i class="tip">A</i><span data-en="tip" data-es="chivatazo">soffiata</span></li>
+        <li><i style="background: #c71f1a"></i><span data-en="base" data-es="base">base</span></li>
+        <li><i style="background: #8c33a6"></i><span data-en="car" data-es="coche">macchina</span></li>
+        <li><i style="background: #1f8047"></i><span data-en="kiosk" data-es="quiosco">chiosco</span></li>
+        <li><i style="background: #5c999e"></i><span data-en="shops (the Sputnik too)" data-es="tiendas (también el Sputnik)">negozi (anche lo Sputnik)</span></li>
+        <li><i style="background: #eb599e"></i><span data-en="clothes shop" data-es="tienda de ropa">negozio di vestiti</span></li>
+        <li class="wide"><i style="background: #eb7a14; outline: 3px solid #80592f"></i><span data-en="cottages with their garden: orange, open tonight" data-es="chalés con jardín: naranja, abiertos esta noche">villette col giardino: arancioni, aperte stanotte</span></li>
+        <li><i style="background: #6b9edb"></i><span data-en="ditch" data-es="zanja">fosso</span></li>
+        <li><i style="background: #529e47"></i><span data-en="orchard, vegetable plots" data-es="frutales, huertos">frutteto, orti</span></li>
+        <li class="wide"><i class="dot" style="background: #1a40d9"></i><span data-en="police (with the radio)" data-es="milicia (con la radio)">milizia (con la radio)</span></li>
       </ul>
-      <p data-en="The tip of the arrow is where you look. Mates have their role's colour; the numbers are the ones painted on the buildings.">La punta della freccia è dove guardi. I compagni hanno il colore del ruolo; i numeri sono quelli scritti sui palazzi.</p>
+      <p data-en="The tip of the arrow is where you look. Mates have their role’s colour; the numbers are the ones painted on the buildings." data-es="La punta de la flecha es hacia donde miras. Tu banda lleva el color de su papel; los números son los pintados en los bloques.">La punta della freccia è dove guardi. I compagni hanno il colore del ruolo; i numeri sono quelli scritti sui palazzi.</p>
     </div>
     <div id="closet"></div>
     <div id="toasts"></div>
@@ -335,29 +225,29 @@
     </div>
 
     <form id="tape-ask" class="hidden">
-      <h2 data-en="PUT ON A TAPE">METTI UNA CASSETTA</h2>
-      <p data-en="Everyone hears it, from the same spot. An audio file from your computer (MP3, OGG, M4A, WAV, FLAC, up to 20 MB):">La sentite tutti, dallo stesso punto. Un file audio dal tuo computer (MP3, OGG, M4A, WAV, FLAC, fino a 20 MB):</p>
+      <h2 data-en="PUT ON A TAPE" data-es="PON UNA CINTA">METTI UNA CASSETTA</h2>
+      <p data-en="Everyone hears it, from the same spot. An audio file from your computer (MP3, OGG, M4A, WAV, FLAC, up to 20 MB):" data-es="La oís todos, desde el mismo punto. Un archivo de audio de tu ordenador (MP3, OGG, M4A, WAV, FLAC, hasta 20 MB):">La sentite tutti, dallo stesso punto. Un file audio dal tuo computer (MP3, OGG, M4A, WAV, FLAC, fino a 20 MB):</p>
       <input id="tape-file" type="file" accept="audio/*,.mp3,.ogg,.m4a,.wav,.flac" hidden />
-      <button type="button" id="tape-pick" data-en="♫ PICK A FILE">♫ SCEGLI UN FILE</button>
-      <p class="or" data-en="Or a YouTube link (inside Discord it only opens in the browser):">Oppure un link di YouTube (dentro Discord si apre solo nel browser):</p>
+      <button type="button" id="tape-pick" data-en="♫ PICK A FILE" data-es="♫ ELIGE UN ARCHIVO">♫ SCEGLI UN FILE</button>
+      <p class="or" data-en="Or a YouTube link (inside Discord it only opens in the browser):" data-es="O un enlace de YouTube (en Discord solo se abre en el navegador):">Oppure un link di YouTube (dentro Discord si apre solo nel browser):</p>
       <input id="tape-link" type="text" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…" />
       <p class="error" id="tape-error"></p>
-      <div><button type="submit" data-en="▶ PLAY THE LINK">▶ SUONA IL LINK</button><button type="button" id="tape-no" data-en="NEVER MIND">LASCIA STARE</button></div>
+      <div><button type="submit" data-en="▶ PLAY THE LINK" data-es="▶ PON EL ENLACE">▶ SUONA IL LINK</button><button type="button" id="tape-no" data-en="NEVER MIND" data-es="DÉJALO">LASCIA STARE</button></div>
     </form>
 
     <div id="inv" class="hidden">
       <div id="inv-panel">
-        <h2 data-en="ON YOU">ADDOSSO</h2>
+        <h2 data-en="ON YOU" data-es="ENCIMA">ADDOSSO</h2>
         <p class="sub" id="inv-value"></p>
         <p
           class="foot"
-          data-en="Drag the stuff into a bag and let go · R or right click rotates it · whatever stays outside falls on the floor · I or TAB closes"
+          data-en="Drag the stuff into a bag and let go · R or right click rotates it · whatever stays outside falls on the floor · I or TAB closes" data-es="Arrastra las cosas a una bolsa y suéltalas · R o clic derecho las gira · lo que quede fuera cae al suelo · I o TAB cierra"
         >
           Trascina la roba dentro una borsa e mollala · R o tasto destro la gira · quello che resta
           fuori cade a terra · I o TAB chiude
         </p>
       </div>
-      <div class="inv-col left"><h3 data-en="STUFF">ROBA</h3><ul id="inv-loot"></ul><div id="inv-skill"></div></div>
+      <div class="inv-col left"><h3 data-en="STUFF" data-es="BOTÍN">ROBA</h3><ul id="inv-loot"></ul><div id="inv-skill"></div></div>
       <div class="inv-col right" id="inv-notes"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>

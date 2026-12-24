@@ -172,6 +172,7 @@ export const RADIO_NAMES = tl(
     'cassetta',
   ],
   { 0: 'off', [RADIO_TAPE]: 'tape' },
+  { 0: 'apagada', [RADIO_TAPE]: 'cinta' },
 );
 /** quanto può pesare un file audio */
 export const TAPE_MAX_MB = 20;
@@ -274,6 +275,11 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
       bonus:
         'Automatic gearbox at the wheel and the car goes faster; runs faster; strips copper pipes bare-handed',
     },
+    {
+      name: 'Conductor',
+      bonus:
+        'Al volante el cambio es automático y el coche corre más; corre más rápido a pie; desmonta las tuberías de cobre sin herramientas',
+    },
   ),
   scassinatore: tl(
     {
@@ -284,7 +290,12 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
     {
       name: 'Lockpicker',
       bonus:
-        'Faster locks; sniffs out and disarms traps; opens safes. Prigozhin’s army kit makes him faster still',
+        'Faster locks; sniffs out and disarms traps; opens safes. Prigozhin’s army kit speeds things up even more',
+    },
+    {
+      name: 'Cerrajero',
+      bonus:
+        'Cerraduras más rápidas; huele y desarma las trampas; abre las cajas fuertes. Las herramientas del ejército de Prigozhin aceleran aún más el trabajo',
     },
   ),
   armato: tl(
@@ -298,6 +309,11 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
       bonus:
         'BB pistol (Q, then click), 4 shots a night; Prigozhin sells a revolver, a sawn-off, a filed trigger and a silencer, and you pick what to carry at the wardrobe',
     },
+    {
+      name: 'Pistolero',
+      bonus:
+        'Pistola de perdigones (Q y luego clic), 4 tiros por noche; Prigozhin vende revólver, recortada, gatillo limado y silenciador, y en el armario eliges qué llevar',
+    },
   ),
   forte: tl(
     {
@@ -308,7 +324,12 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
     {
       name: 'Muscle',
       bonus:
-        'Carries big stuff without slowing down, breaks doors and chests; R lifts people (and dogs) and throws them, then needs 40 seconds to catch his breath (less on Prigozhin’s steroids)',
+        'Carries big stuff without slowing down, breaks doors and chests; R lifts people (and dogs) and throws them, then needs 40 seconds to recover (less on Prigozhin’s steroids)',
+    },
+    {
+      name: 'Forzudo',
+      bonus:
+        'Lleva cosas grandes sin ir más lento, revienta puertas y baúles; con R levanta a la gente (y a los perros) y la lanza, y luego recupera el aliento durante 40 segundos (menos con los esteroides de Prigozhin)',
     },
   ),
   fred: tl(
@@ -319,6 +340,7 @@ export const ROLE_INFO: Record<Role, { name: string; bonus: string }> = {
     {
       bonus: 'Bad at everything. But dogs love him and he knows where the display cabinet key is',
     },
+    { bonus: 'Malo en todo. Pero los perros lo adoran y sabe dónde está la llave de la vitrina' },
   ),
 };
 
@@ -334,6 +356,10 @@ export const UPGRADES = {
       prices: [440, 810, 1400],
     },
     { name: 'Lockpicks', levels: ['Pick locks 20% faster', '35% faster', 'Half the time'] },
+    {
+      name: 'Ganzúas',
+      levels: ['Forzáis cerraduras un 20% más rápido', 'Un 35% más rápido', 'La mitad de tiempo'],
+    },
   ),
   pile: tl(
     {
@@ -344,6 +370,10 @@ export const UPGRADES = {
     {
       name: 'Batteries and torches',
       levels: ['Brighter torch', 'Brighter and wider', 'Police-issue torch'],
+    },
+    {
+      name: 'Pilas y linternas',
+      levels: ['Linterna más potente', 'Más potente y más ancha', 'Linterna de miliciano'],
     },
   ),
   radio: tl(
@@ -364,6 +394,10 @@ export const UPGRADES = {
         '30 s longer',
       ],
     },
+    {
+      name: 'Radio en la frecuencia de la milicia',
+      levels: ['La milicia tarda 10 s más', '20 s más, y la ves en el mapa', '30 s más'],
+    },
   ),
   soffiate: tl(
     {
@@ -381,6 +415,14 @@ export const UPGRADES = {
         'Three rich flats marked on the map',
         'Five flats, with what’s inside',
         'Eight flats',
+      ],
+    },
+    {
+      name: 'Chivatazos del portero',
+      levels: [
+        'Tres casas ricas marcadas en el mapa',
+        'Cinco casas, con lo que hay dentro',
+        'Ocho casas',
       ],
     },
   ),

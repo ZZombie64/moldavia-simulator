@@ -235,6 +235,7 @@ export function createNight(d: NightDeps) {
       L(
         'Discord si tiene W e A finché CTRL è giù: lascia CTRL e ripremi il tasto, resti accovacciato. Un altro CTRL e ti alzi.',
         'Discord keeps W and A while CTRL is down: let go of CTRL and press the key again, you stay crouched. Another CTRL and you stand up.',
+        'Discord se queda con W y A mientras CTRL está pulsado: suelta CTRL y vuelve a pulsar la tecla, sigues agachado. Otro CTRL y te levantas.',
       ),
     );
   };
@@ -605,6 +606,7 @@ export function createNight(d: NightDeps) {
           L(
             'Ripescati dal lago: la moto riparte.',
             'Fished out of the lake: the bike starts again.',
+            'Os han sacado del lago: la moto vuelve a arrancar.',
           ),
         );
       return sc;
@@ -733,11 +735,18 @@ export function createNight(d: NightDeps) {
       madre: ['La madre si sveglia: «Ion! Ion, svegliati, ci sono i ladri!»'],
     },
     {
-      nonna: ['Granny woke up: «Thieves! Call the police!»'],
+      nonna: ['Granny woke up: “Thieves! Call the police!”'],
       nonno: ['Grandpa gets up, broom in hand. Run!'],
-      ubriaco: ['The drunk wakes up: «Who’s that? I’ll smash your face in!»'],
-      padre: ['The father jumps out of bed: «Who’s in the house?!»'],
-      madre: ['The mother wakes up: «Ion! Ion, wake up, there are thieves!»'],
+      ubriaco: ['The drunk wakes up: “Who’s that? I’ll smash your face in!”'],
+      padre: ['The father jumps out of bed: “Who’s in the house?!”'],
+      madre: ['The mother wakes up: “Ion! Ion, wake up, there are thieves!”'],
+    },
+    {
+      nonna: ['La abuela se ha despertado: «¡Ladrones! ¡Llamad a la milicia!»'],
+      nonno: ['El abuelo se levanta con la escoba en la mano. ¡Corre!'],
+      ubriaco: ['El borracho se despierta: «¿Quién es? ¡Te parto la cara!»'],
+      padre: ['El padre salta de la cama: «¡¿Quién hay en casa?!»'],
+      madre: ['La madre se despierta: «¡Ion! ¡Ion, despierta, hay ladrones!»'],
     },
   );
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
@@ -803,7 +812,7 @@ export function createNight(d: NightDeps) {
     say: (text: string, at: THREE.Vector3) => {
       const me = feetPos();
       if (Math.hypot(at.x - me[0], at.z - me[2]) < 28 && Math.abs(at.y - me[1]) < 6)
-        toast(L(`Milizia: «${text}»`, `Police: «${text}»`));
+        toast(L(`Milizia: «${text}»`, `Police: “${text}”`, `Milicia: «${text}»`));
     },
     exclude: () => (arrested ? undefined : player.collider),
     passable: (h) => villaGates.passable(h),
@@ -892,7 +901,13 @@ export function createNight(d: NightDeps) {
     const dist = player.feet.distanceTo(at);
     d.glitch(dist < 12 ? 1 : 0.3);
     if (by === net.selfId || arrested) return;
-    toast(L('BOOM. Qualcuno ha pestato una mina.', 'BOOM. Someone stepped on a mine.'));
+    toast(
+      L(
+        'BOOM. Qualcuno ha pestato una mina.',
+        'BOOM. Someone stepped on a mine.',
+        'BUM. Alguien ha pisado una mina.',
+      ),
+    );
     if (dist > 3.8 || Math.abs(player.feet.y - at.y) > 1.5) return;
     fallMe(
       player.feet
@@ -961,6 +976,12 @@ export function createNight(d: NightDeps) {
       'On the floor. With style.',
       'You stepped on something.',
     ],
+    [
+      'Has tropezado.',
+      'La esquina del mueble ha ganado.',
+      'Al suelo. Con estilo.',
+      'Has pisado algo.',
+    ],
   );
   const trip = (why: string, chance: number) => {
     if (tripCool > 0 || down || player.riding) return;
@@ -971,7 +992,15 @@ export function createNight(d: NightDeps) {
     tripCool = 4;
     const fw = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     const spilled = fallMe(fw.multiplyScalar(2 + player.speed * 0.6).setY(1.5));
-    toast(spilled ? L(`${why} Ti è caduta della roba.`, `${why} You dropped some stuff.`) : why);
+    toast(
+      spilled
+        ? L(
+            `${why} Ti è caduta della roba.`,
+            `${why} You dropped some stuff.`,
+            `${why} Se te han caído cosas.`,
+          )
+        : why,
+    );
   };
   const checkTrips = (dt: number) => {
     tripCool = Math.max(0, tripCool - dt);
@@ -981,10 +1010,20 @@ export function createNight(d: NightDeps) {
     if (player.running && player.speed > 3) {
       const under = loot.underfoot(player.feet);
       if (under)
-        trip(L('Hai pestato la roba per terra.', 'You stepped on the stuff on the floor.'), dt * 6);
+        trip(
+          L(
+            'Hai pestato la roba per terra.',
+            'You stepped on the stuff on the floor.',
+            'Has pisado las cosas del suelo.',
+          ),
+          dt * 6,
+        );
       // di corsa giù per le scale: con qualcosa in mano è facile volare
       if (player.descending > 1.2)
-        trip(L('Le scale, di corsa.', 'Running down the stairs.'), dt * (grab.held ? 0.9 : 0.12));
+        trip(
+          L('Le scale, di corsa.', 'Running down the stairs.', 'Corriendo por las escaleras.'),
+          dt * (grab.held ? 0.9 : 0.12),
+        );
     }
   };
   const getUp = () => {
@@ -1063,10 +1102,10 @@ export function createNight(d: NightDeps) {
         weapon: armed,
         heavy: grab.held?.kind ?? null,
         notes:
-          `<h3>${L('ALLA CINTURA', 'ON YOUR BELT')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name, TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe')}</li>`}` +
+          `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name, TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
           `${armed ? li(`${WEAPONS[armed].name} · Q`, guns.text(armed)) : ''}</ul>` +
           (home.length
-            ? `<h3>${L('A CASA', 'AT HOME')}</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
+            ? `<h3>${L('A CASA', 'AT HOME', 'EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
             : '') +
           pantryNotes(),
         skill: role
@@ -1100,7 +1139,13 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'drop', item: id, pos: [pos.x, pos.y, pos.z] });
     },
     lost() {
-      toast(L('Ti è scivolato di mano', 'It slipped out of your hands'));
+      toast(
+        L(
+          'Ti è scivolato di mano',
+          'It slipped out of your hands',
+          'Se te ha resbalado de las manos',
+        ),
+      );
       refreshCarry();
     },
   });
@@ -1121,7 +1166,9 @@ export function createNight(d: NightDeps) {
     if (role === 'forte')
       return {
         key: 'R',
-        name: lift.held ? L('IN BRACCIO', 'HOLDING') : L('SOLLEVA', 'LIFT'),
+        name: lift.held
+          ? L('IN BRACCIO', 'HOLDING', 'EN BRAZOS')
+          : L('SOLLEVA', 'LIFT', 'LEVANTAR'),
         left: (lift.wait * 1000) / liftRestMs(gearOf(net.lobby.gang, net.selfId)),
         secs: lift.wait,
       };
@@ -1129,7 +1176,7 @@ export function createNight(d: NightDeps) {
     if (view.weapon === 'fucile' && secs > 0)
       return {
         key: '',
-        name: L('RICARICA', 'RELOAD'),
+        name: L('RICARICA', 'RELOAD', 'RECARGA'),
         left: secs / (WEAPONS.fucile.reload * gunPace(gearOf(net.lobby.gang, net.selfId))),
         secs,
       };
@@ -1147,10 +1194,10 @@ export function createNight(d: NightDeps) {
     const on = perks.notes();
     return (
       (have
-        ? `<h3>${L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5')}</h3><ul>${have}</ul>`
+        ? `<h3>${L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5', 'LA COMPRA · TECLAS 1–5')}</h3><ul>${have}</ul>`
         : '') +
       (on.length
-        ? `<h3>${L('FA EFFETTO', 'ACTIVE')}</h3><p class="home">${on.join('<br>')}</p>`
+        ? `<h3>${L('FA EFFETTO', 'ACTIVE', 'HACIENDO EFECTO')}</h3><p class="home">${on.join('<br>')}</p>`
         : '')
     );
   };
@@ -1200,18 +1247,24 @@ export function createNight(d: NightDeps) {
               ? L(
                   'I passi si fermano. Ha sentito qualcosa…',
                   'The footsteps stop. They heard something…',
+                  'Los pasos se detienen. Ha oído algo…',
                 )
               : L(
                   'Qualcuno si gira nel letto. Si accende una luce…',
                   'Someone turns over in bed. A light comes on…',
+                  'Alguien se da la vuelta en la cama. Se enciende una luz…',
                 ),
           );
         else if (msg.level === 2) toast(pickLine(RESIDENT_LINES[kind]!));
         else
           toast(
             awake
-              ? L('Ricomincia a girare per casa.', 'They start wandering around the flat again.')
-              : L('Si è riaddormentato.', 'They fell back asleep.'),
+              ? L(
+                  'Ricomincia a girare per casa.',
+                  'They start wandering around the flat again.',
+                  'Vuelve a dar vueltas por la casa.',
+                )
+              : L('Si è riaddormentato.', 'They fell back asleep.', 'Se ha vuelto a dormir.'),
           );
         break;
       }
@@ -1231,8 +1284,16 @@ export function createNight(d: NightDeps) {
           sfx.pickup();
           toast(
             msg.trap === 'cane'
-              ? L('Scodinzola. Siete amici per la vita.', 'It wags its tail. Friends for life.')
-              : L(`Disarmata: ${TRAP_NAME[msg.trap]}.`, `Disarmed: ${TRAP_NAME[msg.trap]}.`),
+              ? L(
+                  'Scodinzola. Siete amici per la vita.',
+                  'It wags its tail. Friends for life.',
+                  'Mueve la cola. Amigos para siempre.',
+                )
+              : L(
+                  `Disarmata: ${TRAP_NAME[msg.trap]}.`,
+                  `Disarmed: ${TRAP_NAME[msg.trap]}.`,
+                  `Desarmada: ${TRAP_NAME[msg.trap]}.`,
+                ),
           );
         }
         break;
@@ -1243,6 +1304,7 @@ export function createNight(d: NightDeps) {
             L(
               'Il telefono è in mille pezzi. Da qui non chiama più nessuno.',
               'The phone is in a thousand pieces. Nobody’s calling from here any more.',
+              'El teléfono está hecho añicos. Desde aquí ya no llama nadie.',
             ),
           );
         break;
@@ -1253,6 +1315,7 @@ export function createNight(d: NightDeps) {
             L(
               `Dietro il calendario c’è scritto a matita: ${COMBO}. È la combinazione della cassaforte.`,
               `Pencilled behind the calendar: ${COMBO}. It’s the combination of the safe.`,
+              `Detrás del calendario pone a lápiz: ${COMBO}. Es la combinación de la caja fuerte.`,
             ),
           );
           break;
@@ -1271,6 +1334,7 @@ export function createNight(d: NightDeps) {
             L(
               'L’acquario è andato. Acqua dappertutto, e i pesci che saltano sul pavimento.',
               'The aquarium’s gone. Water everywhere, fish flapping on the floor.',
+              'Adiós al acuario. Agua por todas partes y los peces dando saltos en el suelo.',
             ),
           );
         }
@@ -1295,6 +1359,7 @@ export function createNight(d: NightDeps) {
             L(
               'Legato come un salame. Questo non chiama nessuno.',
               'Trussed up like a salami. This one won’t call anybody.',
+              'Atado como un salchichón. Este no llama a nadie.',
             ),
           );
         break;
@@ -1313,7 +1378,13 @@ export function createNight(d: NightDeps) {
         const at = d.cribs.where(msg.key);
         // secs 0: ha smesso (piombini)
         if (msg.secs > 0 && at && at.distanceTo(player.feet) < 12)
-          toast(L('Un bambino si mette a piangere. Forte.', 'A baby starts crying. Loudly.'));
+          toast(
+            L(
+              'Un bambino si mette a piangere. Forte.',
+              'A baby starts crying. Loudly.',
+              'Un niño se pone a llorar. Muy fuerte.',
+            ),
+          );
         break;
       }
       case 'body':
@@ -1346,8 +1417,9 @@ export function createNight(d: NightDeps) {
                 ? L(
                     'CRIC CROC. Vetri per terra: i vicini hanno sentito.',
                     'CRUNCH. Glass on the floor: the neighbours heard.',
+                    'CRIC CRAC. Cristales en el suelo: los vecinos lo han oído.',
                   )
-                : L('L’asse scricchiola.', 'The floorboard creaks.'),
+                : L('L’asse scricchiola.', 'The floorboard creaks.', 'La tabla cruje.'),
             );
           break;
         }
@@ -1356,6 +1428,7 @@ export function createNight(d: NightDeps) {
             L(
               `Hai fatto scattare ${TRAP_NAME[msg.trap]}! L’ha sentito tutto il palazzo.`,
               `You set off ${TRAP_NAME[msg.trap]}! The whole block heard it.`,
+              `¡Has hecho saltar ${TRAP_NAME[msg.trap]}! Lo ha oído todo el bloque.`,
             ),
           );
         break;
@@ -1388,8 +1461,8 @@ export function createNight(d: NightDeps) {
           jobs.message(
             msg,
             msg.by === net.selfId
-              ? L('Tu', 'You')
-              : (others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone')),
+              ? L('Tu', 'You', 'Tú')
+              : (others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone', 'Alguien')),
           ),
         );
         break;
@@ -1417,6 +1490,7 @@ export function createNight(d: NightDeps) {
             L(
               'Rissa alla festa di nozze! La musica tace.',
               'A brawl at the wedding! The music stops.',
+              '¡Pelea en la boda! La música se calla.',
             ),
           );
         break;
@@ -1435,6 +1509,7 @@ export function createNight(d: NightDeps) {
             L(
               'La catena cade. Il cancello è aperto: si entra anche in macchina.',
               'The chain drops. The gate is open: the car can get in too.',
+              'La cadena cae. La verja está abierta: también se entra en coche.',
             ),
           );
         break;
@@ -1450,6 +1525,7 @@ export function createNight(d: NightDeps) {
             L(
               'La barricata viene giù. Su per le macerie, a mani vuote.',
               'The barricade comes down. Up the rubble, empty-handed.',
+              'La barricada se viene abajo. Escombros arriba, con las manos vacías.',
             ),
           );
         else if (at && at.distanceTo(player.feet) < 30)
@@ -1457,6 +1533,7 @@ export function createNight(d: NightDeps) {
             L(
               'Da qualche parte sulle scale viene giù una barricata.',
               'Somewhere up the stairs a barricade comes crashing down.',
+              'En algún punto de la escalera se viene abajo una barricada.',
             ),
           );
         break;
@@ -1468,7 +1545,8 @@ export function createNight(d: NightDeps) {
           toast(
             L(
               'Nel capanno dormiva il nonno: ora grida «Hoţii!» e la casa si sveglia.',
-              'Grandpa was sleeping in the shed: now he yells «Thieves!» and the house wakes up.',
+              'Grandpa was sleeping in the shed: now he yells “Thieves!” and the house wakes up.',
+              'En el cobertizo dormía el abuelo: ahora grita «¡Hoţii!» y la casa se despierta.',
             ),
           );
         break;
@@ -1494,7 +1572,13 @@ export function createNight(d: NightDeps) {
           if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
         }
         if (msg.target === net.selfId && !msg.hit)
-          toast(L('La guardia ti ha mancato! Via, via!', 'The guard missed you! Move, move!'));
+          toast(
+            L(
+              'La guardia ti ha mancato! Via, via!',
+              'The guard missed you! Move, move!',
+              '¡El guardia ha fallado! ¡Corre, corre!',
+            ),
+          );
         break;
       }
       case 'officeOut': {
@@ -1528,7 +1612,9 @@ export function createNight(d: NightDeps) {
           if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
         }
         if (msg.target === net.selfId && !msg.hit)
-          toast(L('Ti ha mancato! Via, via!', 'Missed you! Move, move!'));
+          toast(
+            L('Ti ha mancato! Via, via!', 'Missed you! Move, move!', '¡Ha fallado! ¡Corre, corre!'),
+          );
         break;
       }
       case 'porter': {
@@ -1541,7 +1627,7 @@ export function createNight(d: NightDeps) {
         else
           toast(
             porters.lines.other(
-              others.find((p) => p.id === msg.by)?.name ?? L('qualcuno', 'someone'),
+              others.find((p) => p.id === msg.by)?.name ?? L('qualcuno', 'someone', 'alguien'),
               msg.bi,
             ),
           );
@@ -1549,14 +1635,21 @@ export function createNight(d: NightDeps) {
       }
       case 'blame': {
         // di chi è la colpa: lo leggono tutti, col nome di chi è stato
-        const name = others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone');
+        const name =
+          others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone', 'Alguien');
         toast(blameText(name, msg.what, msg.who));
         break;
       }
       case 'call':
         militia.onCall(msg.id, msg.pos);
         if (heist && bank.state?.loud) {
-          toast(L('Arriva un’altra volante!', 'Another police car is coming!'));
+          toast(
+            L(
+              'Arriva un’altra volante!',
+              'Another police car is coming!',
+              '¡Viene otro coche patrulla!',
+            ),
+          );
           break;
         }
         calledUntil = performance.now() + 12000;
@@ -1564,6 +1657,7 @@ export function createNight(d: NightDeps) {
           L(
             'Qualcuno ha chiamato la milizia! Arriva tra poco.',
             'Someone called the police! They’ll be here soon.',
+            '¡Alguien ha llamado a la milicia! Llegará pronto.',
           ),
         );
         d.glitch(0.3);
@@ -1614,7 +1708,14 @@ export function createNight(d: NightDeps) {
           if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
         }
         if (msg.target === net.selfId) {
-          if (!msg.hit) toast(L('Ti ha mancato! Via, via!', 'Missed you! Move, move!'));
+          if (!msg.hit)
+            toast(
+              L(
+                'Ti ha mancato! Via, via!',
+                'Missed you! Move, move!',
+                '¡Ha fallado! ¡Corre, corre!',
+              ),
+            );
         }
         break;
       }
@@ -1657,30 +1758,34 @@ export function createNight(d: NightDeps) {
           // rimasto a terra durante il colpo in banca
           const fell = deadMe && heist;
           arrestTitle.textContent = fell
-            ? L('SEI FUORI', 'YOU’RE OUT')
+            ? L('SEI FUORI', 'YOU’RE OUT', 'ESTÁS FUERA')
             : shot
-              ? L('SPARATO', 'SHOT')
+              ? L('SPARATO', 'SHOT', 'TIROTEADO')
               : deadMe
-                ? L('SALTATO IN ARIA', 'BLOWN UP')
-                : L('ARRESTATO', 'ARRESTED');
+                ? L('SALTATO IN ARIA', 'BLOWN UP', 'POR LOS AIRES')
+                : L('ARRESTATO', 'ARRESTED', 'DETENIDO');
           $('arrest-sub').textContent = fell
             ? L(
                 'Nessuno ti ha rialzato in tempo. Ora tocca agli altri.',
                 'Nobody got you up in time. It’s down to the others now.',
+                'Nadie te ha levantado a tiempo. Ahora les toca a los demás.',
               )
             : shot
               ? L(
                   'Chi abitava lì aveva un’arma, e la mira buona. Aspetta l’alba.',
                   'Whoever lived there had a gun, and good aim. Wait for dawn.',
+                  'Quien vivía ahí tenía un arma, y buena puntería. Espera al amanecer.',
                 )
               : deadMe
                 ? L(
                     'Di te resta una scarpa. Aspetta l’alba.',
                     'All that’s left of you is a shoe. Wait for dawn.',
+                    'De ti queda un zapato. Espera al amanecer.',
                   )
                 : L(
                     'La milizia ti ha preso. Aspetta l’alba.',
                     'The police got you. Wait for dawn.',
+                    'La milicia te ha pillado. Espera al amanecer.',
                   );
           d.glitch(1);
           sfx.drop();
@@ -1740,6 +1845,7 @@ export function createNight(d: NightDeps) {
               L(
                 `${ITEMS[kind].name}: trascinalo · E molla · click lo lancia`,
                 `${ITEMS[kind].name}: drag it · E let go · click throws it`,
+                `${ITEMS[kind].name}: arrástralo · E suelta · clic lo lanza`,
               ),
             );
           } else {
@@ -1755,6 +1861,7 @@ export function createNight(d: NightDeps) {
               L(
                 `${ITEMS[kind].name}: legato con gli elastici. Se Fred cade, vola via.`,
                 `${ITEMS[kind].name}: strapped down. If Fred crashes, it flies off.`,
+                `${ITEMS[kind].name}: atado con pulpos. Si Fred se cae, sale volando.`,
               ),
             );
           }
@@ -1775,7 +1882,13 @@ export function createNight(d: NightDeps) {
         break;
       case 'stashValue':
         sfx.stash();
-        toast(L(`Nella base: ${msg.value} lei di roba`, `At the base: ${msg.value} lei of stuff`));
+        toast(
+          L(
+            `Nella base: ${msg.value} lei di roba`,
+            `At the base: ${msg.value} lei of stuff`,
+            `En la base: ${msg.value} lei de botín`,
+          ),
+        );
         break;
       case 'toast':
         toast(pick(msg.text));
@@ -2018,7 +2131,14 @@ export function createNight(d: NightDeps) {
       const eat = e.code.startsWith('Digit') ? GROCERY_IDS[Number(e.code.slice(5)) - 1] : undefined;
       if (eat && !e.repeat) {
         if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) net.send({ t: 'eat', what: eat });
-        else toast(L(`Non hai ${GROCERIES[eat].name}`, `You have no ${GROCERIES[eat].name}`));
+        else
+          toast(
+            L(
+              `Non hai ${GROCERIES[eat].name}`,
+              `You have no ${GROCERIES[eat].name}`,
+              `No tienes ${GROCERIES[eat].name}`,
+            ),
+          );
         return;
       }
       if (e.code === 'KeyY' && player.riding && !hideout) {
@@ -2058,14 +2178,16 @@ export function createNight(d: NightDeps) {
           w === 'piombini'
             ? L(
                 `${WEAPONS[w].name}: ${guns.text(w)}. Fa solo «pof»: uccide i cani, le persone urlano.`,
-                `${WEAPONS[w].name}: ${guns.text(w)}. Just a «pop»: kills dogs, people only scream.`,
+                `${WEAPONS[w].name}: ${guns.text(w)}. Just a “pop”: kills dogs, people only scream.`,
+                `${WEAPONS[w].name}: ${guns.text(w)}. Solo hace «pof»: mata perros, la gente solo grita.`,
               )
             : w
               ? L(
                   `${WEAPONS[w].name}: ${guns.text(w)}. Fa un casino tremendo.`,
                   `${WEAPONS[w].name}: ${guns.text(w)}. It makes a terrible racket.`,
+                  `${WEAPONS[w].name}: ${guns.text(w)}. Arma un escándalo tremendo.`,
                 )
-              : L('Mani libere.', 'Hands free.'),
+              : L('Mani libere.', 'Hands free.', 'Manos libres.'),
         );
         return;
       }
@@ -2102,12 +2224,20 @@ export function createNight(d: NightDeps) {
       if (e.code === 'KeyR' && !e.repeat && !mapOn && !player.riding && !hideout && !down) {
         if (lift.hurl()) refreshCarry();
         else if (liftable) {
-          if (grab.held) toast(L('Hai già le mani occupate', 'Your hands are already full'));
+          if (grab.held)
+            toast(
+              L(
+                'Hai già le mani occupate',
+                'Your hands are already full',
+                'Ya tienes las manos ocupadas',
+              ),
+            );
           else if (lift.wait > 0)
             toast(
               L(
                 `Hai il fiatone: ancora ${Math.ceil(lift.wait)} secondi.`,
                 `You’re out of breath: ${Math.ceil(lift.wait)} more seconds.`,
+                `Te falta el aliento: ${Math.ceil(lift.wait)} segundos más.`,
               ),
             );
           else {
@@ -2136,7 +2266,11 @@ export function createNight(d: NightDeps) {
       // il rumore della porta lo fa chi riceve il messaggio door (come per le altre porte)
       net.send({ t: 'open', door: v.apt });
       return toast(
-        L('Il chiavistello stride. La porta cigola.', 'The bolt screeches. The door creaks.'),
+        L(
+          'Il chiavistello stride. La porta cigola.',
+          'The bolt screeches. The door creaks.',
+          'El cerrojo chirría. La puerta rechina.',
+        ),
       );
     }
     const busy = !!grab.held || !!lift.held;
@@ -2271,8 +2405,8 @@ export function createNight(d: NightDeps) {
     sfx.carDoor();
     toast(
       car.seatOf(net.selfId) === 0
-        ? L('Al volante!', 'At the wheel!')
-        : L('Passeggero.', 'Passenger.'),
+        ? L('Al volante!', 'At the wheel!', '¡Al volante!')
+        : L('Passeggero.', 'Passenger.', 'De pasajero.'),
     );
   }
   function exitCar() {
@@ -2318,7 +2452,7 @@ export function createNight(d: NightDeps) {
     view.visible = false;
     holdE = false;
     sfx.carDoor();
-    toast(L('In sella. Vai, Fred.', 'In the saddle. Go, Fred.'));
+    toast(L('In sella. Vai, Fred.', 'In the saddle. Go, Fred.', 'En marcha. Dale, Fred.'));
   }
   /** sono sulla moto col sidecar (lo dice il server: sidecar.rider) */
   let onSidecar = false;
@@ -2347,6 +2481,7 @@ export function createNight(d: NightDeps) {
         L(
           'Portalo davanti al garage e fermati lì.',
           'Drive it to the front of the garage and stop there.',
+          'Llévalo delante del garaje y párate ahí.',
         ),
       );
     if (heist)
@@ -2354,12 +2489,14 @@ export function createNight(d: NightDeps) {
         L(
           'In sella. Nel sidecar ci va l’oro: caricalo tu, e si scappa insieme.',
           'In the saddle. The gold goes in the sidecar: load it yourself, then we run together.',
+          'En marcha. En el sidecar va el oro: cárgalo tú y huimos juntos.',
         ),
       );
     toast(
       L(
         'In sella. Il motore fa un baccano del diavolo: sveglia tutta la strada. Portala alla base.',
         'In the saddle. The engine makes a hell of a racket: it wakes the whole street. Get it to the base.',
+        'En marcha. El motor arma un ruido de mil demonios: despierta a toda la calle. Llévala a la base.',
       ),
     );
   }
@@ -2397,7 +2534,11 @@ export function createNight(d: NightDeps) {
     player.teleport(w.seat.x, w.seat.y + 0.2, w.seat.z, player.yaw, 0);
     fallMe(push);
     toast(
-      L('Per terra. Il motorino striscia ancora.', 'On the ground. The scooter is still sliding.'),
+      L(
+        'Per terra. Il motorino striscia ancora.',
+        'On the ground. The scooter is still sliding.',
+        'Al suelo. El ciclomotor sigue resbalando.',
+      ),
     );
   };
 
@@ -2406,13 +2547,18 @@ export function createNight(d: NightDeps) {
   function enterHide(apt: ApartmentInfo) {
     if (grab.held)
       return toast(
-        L('Con questa roba in braccio non ci entri.', 'You won’t fit in there carrying that.'),
+        L(
+          'Con questa roba in braccio non ci entri.',
+          'You won’t fit in there carrying that.',
+          'Con eso en brazos no cabes.',
+        ),
       );
     if (residents.sees(player.feet))
       return toast(
         L(
           'Ti sta guardando: lì dentro ti trova subito!',
           'They’re watching you: they’d find you in there right away!',
+          'Te está mirando: ¡ahí dentro te encuentra enseguida!',
         ),
       );
     hideout = apt;
@@ -2425,7 +2571,13 @@ export function createNight(d: NightDeps) {
     holdE = false;
     $('closet').classList.add('on');
     sfx.creak(feetPos());
-    toast(L('Chiuso nell’armadio. Non respirare.', 'Shut in the wardrobe. Don’t breathe.'));
+    toast(
+      L(
+        'Chiuso nell’armadio. Non respirare.',
+        'Shut in the wardrobe. Don’t breathe.',
+        'Dentro del armario. No respires.',
+      ),
+    );
   }
   function leaveHide() {
     if (!hideout) return;
@@ -2477,10 +2629,12 @@ export function createNight(d: NightDeps) {
             ? L(
                 'Giù per la corda, piano piano: la roba è in fondo alla tromba delle scale.',
                 'Down on the rope, nice and slow: the loot is at the bottom of the stairwell.',
+                'Por la cuerda, despacito: el botín está al fondo del hueco de la escalera.',
               )
             : L(
                 'Giù per la corda, piano piano: la roba è in strada.',
                 'Down on the rope, nice and slow: the loot is in the street.',
+                'Por la cuerda, despacito: el botín está en la calle.',
               ),
         );
         return;
@@ -2507,14 +2661,24 @@ export function createNight(d: NightDeps) {
     if (focus.type === 'moped') {
       if (!isFred())
         return toast(
-          L('È il motorino di Fred. Solo lui ci sale.', 'It’s Fred’s scooter. Only he gets on it.'),
+          L(
+            'È il motorino di Fred. Solo lui ci sale.',
+            'It’s Fred’s scooter. Only he gets on it.',
+            'Es el ciclomotor de Fred. Solo se sube él.',
+          ),
         );
-      if (moped.rider) return toast(L('C’è già qualcuno sopra.', 'Someone is already on it.'));
+      if (moped.rider)
+        return toast(
+          L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
+        );
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       return net.send({ t: 'mopedRide', on: true });
     }
     if (focus.type === 'sidecar') {
-      if (sidecar?.rider) return toast(L('C’è già qualcuno sopra.', 'Someone is already on it.'));
+      if (sidecar?.rider)
+        return toast(
+          L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
+        );
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       return net.send({ t: 'sidecarRide', on: true });
     }
@@ -2532,6 +2696,7 @@ export function createNight(d: NightDeps) {
           L(
             'La macchina è piena. Il bagagliaio non si apre.',
             'The car is full. The boot doesn’t open.',
+            'El coche está lleno. El maletero no se abre.',
           ),
         );
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
@@ -2544,7 +2709,13 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'ko', apt: focus.apt });
       view.recoil();
       sfx.drop();
-      return toast(L('Una botta in testa. Dorme.', 'A knock on the head. Out cold.'));
+      return toast(
+        L(
+          'Una botta in testa. Dorme.',
+          'A knock on the head. Out cold.',
+          'Un golpe en la cabeza. Duerme.',
+        ),
+      );
     }
     if (focus.type === 'wardrobe') return setWardrobe(true);
     if (focus.type === 'market') {
@@ -2553,6 +2724,7 @@ export function createNight(d: NightDeps) {
           L(
             'Lo Sputnik è chiuso. Filipp riapre di giorno.',
             'The Sputnik is shut. Filipp opens again by day.',
+            'El Sputnik está cerrado. Filipp vuelve a abrir de día.',
           ),
         );
       return setMarket(true);
@@ -2563,6 +2735,7 @@ export function createNight(d: NightDeps) {
           L(
             'Il negozio di vestiti è chiuso. Franciscu riapre di giorno.',
             'The clothes shop is shut. Franciscu opens again by day.',
+            'La tienda de ropa está cerrada. Franciscu vuelve a abrir de día.',
           ),
         );
       return setClothes(true);
@@ -2573,13 +2746,20 @@ export function createNight(d: NightDeps) {
           L(
             `${DEALER_NAME} di notte non vende: torna di giorno.`,
             `${DEALER_NAME} doesn’t sell at night: come back by day.`,
+            `${DEALER_NAME} no vende de noche: vuelve de día.`,
           ),
         );
       return setArms(true);
     }
     if (focus.type === 'elevator') {
       if (!elevator?.idle)
-        return toast(L('L’ascensore è già in viaggio', 'The lift is already on its way'));
+        return toast(
+          L(
+            'L’ascensore è già in viaggio',
+            'The lift is already on its way',
+            'El ascensor ya está en marcha',
+          ),
+        );
       net.send({ t: 'elevator', floor: focus.floor, items: elevator.cargo(loot.grounded()) });
       return;
     }
@@ -2596,6 +2776,7 @@ export function createNight(d: NightDeps) {
           L(
             'Lo Zio Tolea russa. Si compra di giorno.',
             'Uncle Tolea is snoring. You buy during the day.',
+            'El tío Tolea ronca. Se compra de día.',
           ),
         );
       return d.openPanel('shop-screen');
@@ -2605,11 +2786,23 @@ export function createNight(d: NightDeps) {
     if (focus.type === 'heistBoard' && isDay) return d.openPanel('heist-screen');
     if (focus.type === 'item') {
       if (grab.held && isHeavy(focus.kind))
-        return toast(L('Hai già le mani occupate', 'Your hands are already full'));
+        return toast(
+          L(
+            'Hai già le mani occupate',
+            'Your hands are already full',
+            'Ya tienes las manos ocupadas',
+          ),
+        );
       // rovistando, una trappola per topi può prenderti le dita
       const apt = focus.id.split(':')[0]!;
       if (!net.world.items[focus.id] && !isDay && traps.snapOnPick(apt, focus.point)) {
-        toast(L('Una trappola per topi! Ahia, le dita.', 'A mousetrap! Ouch, your fingers.'));
+        toast(
+          L(
+            'Una trappola per topi! Ahia, le dita.',
+            'A mousetrap! Ouch, your fingers.',
+            '¡Una ratonera! Ay, los dedos.',
+          ),
+        );
         d.glitch(0.4);
         return;
       }
@@ -2620,6 +2813,7 @@ export function createNight(d: NightDeps) {
             L(
               `Serve ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o ${ROLE_INFO[RADIATOR.role].name})`,
               `Needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
+              `Hace falta ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o el ${ROLE_INFO[RADIATOR.role].name})`,
             ),
           );
         return;
@@ -2630,13 +2824,25 @@ export function createNight(d: NightDeps) {
     } else if (focus.type === 'stash') {
       const ids = [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
       if (!ids.length)
-        return toast(L('Non hai niente da depositare', 'You have nothing to drop off'));
+        return toast(
+          L(
+            'Non hai niente da depositare',
+            'You have nothing to drop off',
+            'No tienes nada que dejar',
+          ),
+        );
       // la posizione prima del deposito: il server controlla che si sia davvero alla base
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       net.send({ t: 'stash', items: ids });
     } else if (focus.type === 'board') {
       if (!canClose())
-        return toast(L('Solo il capo può chiudere la notte', 'Only the boss can end the night'));
+        return toast(
+          L(
+            'Solo il capo può chiudere la notte',
+            'Only the boss can end the night',
+            'Solo el jefe puede cerrar la noche',
+          ),
+        );
       net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       net.send({ t: 'endNight' });
     }
@@ -2690,7 +2896,13 @@ export function createNight(d: NightDeps) {
           snared = false;
           limp = 18;
           sfx.snap();
-          toast(L('Libero. Ma la gamba fa un male cane.', 'Free. But your leg hurts like hell.'));
+          toast(
+            L(
+              'Libero. Ma la gamba fa un male cane.',
+              'Free. But your leg hurts like hell.',
+              'Libre. Pero la pierna duele horrores.',
+            ),
+          );
         },
       };
     // la barricata della scala crollata: la sfonda solo il Forte, a mani vuote
@@ -2791,7 +3003,13 @@ export function createNight(d: NightDeps) {
         key: f.apt.id,
         time() {
           if (role === 'fred' && f.apt.lock === 1 && Math.random() < 0.12) {
-            toast(L('Fred spinge la porta. Era aperta.', 'Fred pushes the door. It was open.'));
+            toast(
+              L(
+                'Fred spinge la porta. Era aperta.',
+                'Fred pushes the door. It was open.',
+                'Fred empuja la puerta. Estaba abierta.',
+              ),
+            );
             return 0.3;
           }
           return lockTime(f.apt.lock, role, lv('grimaldelli'), gear.equip.includes('piede'), gear);
@@ -2897,9 +3115,9 @@ export function createNight(d: NightDeps) {
     document.body.classList.toggle('arresting', on);
     if (!on) return;
     const fill = Math.round(Math.min(1, bar) * 10);
-    arrestEl.querySelector('b')!.textContent = L('ARRESTO', 'ARREST');
+    arrestEl.querySelector('b')!.textContent = L('ARRESTO', 'ARREST', 'DETENCIÓN');
     arrestEl.querySelector('span')!.textContent = '▮'.repeat(fill) + '▯'.repeat(10 - fill);
-    arrestEl.querySelector('p')!.textContent = L('ACCELERA!', 'FLOOR IT!');
+    arrestEl.querySelector('p')!.textContent = L('ACCELERA!', 'FLOOR IT!', '¡ACELERA!');
     arrestEl.classList.toggle('near', bar > 0.7);
   }
   function chaseHud() {
@@ -2911,7 +3129,7 @@ export function createNight(d: NightDeps) {
       chaseOff = performance.now();
       // la barra dell'arresto: vi stanno addosso e andate piano. Piena, siete tutti presi. Sta in basso al centro
       arrestHud(militia.arrestBar(aboard));
-      return `<br><b class="hot">${p === 'chase' ? (onMoped ? L('LA MILIZIA TI INSEGUE', 'THE POLICE ARE AFTER YOU') : L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU')) : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!')}</b>`;
+      return `<br><b class="hot">${p === 'chase' ? (onMoped ? L('LA MILIZIA TI INSEGUE', 'THE POLICE ARE AFTER YOU', 'LA MILICIA TE PERSIGUE') : L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU', 'LA MILICIA OS PERSIGUE')) : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!', 'YA NO OS VEN: ¡DESAPARECED!')}</b>`;
     }
     arrestHud(0);
     if (chased && performance.now() - chaseOff > 600) {
@@ -2921,6 +3139,7 @@ export function createNight(d: NightDeps) {
           L(
             'Seminati! Ma girano ancora qui intorno: occhio ai fari.',
             'Lost them! But they’re still around: watch out for headlights.',
+            '¡Despistados! Pero siguen rondando por aquí: ojo con los faros.',
           ),
         );
     }
@@ -3001,9 +3220,17 @@ export function createNight(d: NightDeps) {
       L(
         'Il colpo. Q tira fuori la 9mm, R ricarica, C fischia per attirare una guardia. Accovacciati non vi sentono.',
         'The heist. Q draws the 9mm, R reloads, C whistles to lure a guard. Crouched, they can’t hear you.',
+        'El golpe. Q saca la 9 mm, R recarga, C silba para atraer a un guardia. Agachados no os oyen.',
       ),
     );
-  else if (!isDay) toast(L('Si esce. Occhio ai vicini.', 'Out we go. Mind the neighbours.'));
+  else if (!isDay)
+    toast(
+      L(
+        'Si esce. Occhio ai vicini.',
+        'Out we go. Mind the neighbours.',
+        'Salimos. Ojo con los vecinos.',
+      ),
+    );
 
   // ---- HUD ----
   const prompt = $('prompt');
@@ -3206,6 +3433,7 @@ export function createNight(d: NightDeps) {
           L(
             'Di giorno, in strada, l’arma resta in tasca.',
             'By day, out on the street, the gun stays in your pocket.',
+            'De día, en la calle, el arma se queda en el bolsillo.',
           ),
         );
       }
@@ -3282,14 +3510,34 @@ export function createNight(d: NightDeps) {
         for (const l of ev.lines) toast(l);
         if (ev.hit) {
           if (ev.hit.kind === 'nonno')
-            toast(L('Il nonno ti ha preso a scopate!', 'Grandpa whacked you with his broom!'));
+            toast(
+              L(
+                'Il nonno ti ha preso a scopate!',
+                'Grandpa whacked you with his broom!',
+                '¡El abuelo te ha dado de escobazos!',
+              ),
+            );
           else if (ev.hit.kind === 'padre')
-            toast(L('Il padre ti ha steso con un pugno.', 'The father knocked you down.'));
+            toast(
+              L(
+                'Il padre ti ha steso con un pugno.',
+                'The father knocked you down.',
+                'El padre te ha tumbado de un puñetazo.',
+              ),
+            );
           else
             toast(
               ev.hit.fall
-                ? L('L’ubriaco ti ha steso.', 'The drunk knocked you down.')
-                : L('L’ubriaco ti ha centrato. Barcolli.', 'The drunk landed one. You stagger.'),
+                ? L(
+                    'L’ubriaco ti ha steso.',
+                    'The drunk knocked you down.',
+                    'El borracho te ha tumbado.',
+                  )
+                : L(
+                    'L’ubriaco ti ha centrato. Barcolli.',
+                    'The drunk landed one. You stagger.',
+                    'El borracho te ha dado. Te tambaleas.',
+                  ),
             );
           if (ev.hit.fall) fallMe(ev.hit.push);
           makeNoise(8, 'botte');
@@ -3314,7 +3562,11 @@ export function createNight(d: NightDeps) {
           sfx.zap(feetPos());
           d.glitch(0.9);
           toast(
-            L('LA SCOSSA! Un filo scoperto nella pozzanghera.', 'ZAP! A bare wire in the puddle.'),
+            L(
+              'LA SCOSSA! Un filo scoperto nella pozzanghera.',
+              'ZAP! A bare wire in the puddle.',
+              '¡CALAMBRAZO! Un cable pelado en el charco.',
+            ),
           );
           fallMe(
             new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw))
@@ -3329,6 +3581,7 @@ export function createNight(d: NightDeps) {
             L(
               'SNAP! Una tagliola per orsi. Tieni E per aprirla.',
               'SNAP! A bear trap. Hold E to open it.',
+              '¡ZAS! Un cepo para osos. Mantén E para abrirlo.',
             ),
           );
           makeNoise(7, 'tagliola');
@@ -3340,6 +3593,7 @@ export function createNight(d: NightDeps) {
             L(
               'SNAP! Una trappola per topi. Zoppichi, e ti hanno sentito.',
               'SNAP! A mousetrap. You’re limping, and they heard you.',
+              '¡ZAS! Una ratonera. Cojeas, y te han oído.',
             ),
           );
         }
@@ -3348,13 +3602,25 @@ export function createNight(d: NightDeps) {
             L(
               'Il cane ti ha sentito e ringhia: allontanati, o si scatena.',
               'The dog heard you and growls: back off, or it goes wild.',
+              'El perro te ha oído y gruñe: aléjate o se lanza.',
             ),
           );
         if (tr.bitten) {
           toast(
-            L('Il cane ti azzanna i pantaloni!', 'The dog sinks its teeth into your trousers!'),
+            L(
+              'Il cane ti azzanna i pantaloni!',
+              'The dog sinks its teeth into your trousers!',
+              '¡El perro te muerde los pantalones!',
+            ),
           );
-          if (inv.spill(1.4)) toast(L('E ti è caduta della roba.', 'And you dropped some stuff.'));
+          if (inv.spill(1.4))
+            toast(
+              L(
+                'E ti è caduta della roba.',
+                'And you dropped some stuff.',
+                'Y se te han caído cosas.',
+              ),
+            );
           makeNoise(6, 'cane');
         }
         // le macerie della scala crollata non si scavalcano con le mani piene
@@ -3407,7 +3673,13 @@ export function createNight(d: NightDeps) {
           for (const l of pv.lines) toast(l);
           if (pv.caught) net.send({ t: 'partyCaos', at: pv.caught.toArray() as Vec3 });
           if (pv.hit) {
-            toast(L('Gli invitati ti prendono a pugni!', 'The wedding guests start punching you!'));
+            toast(
+              L(
+                'Gli invitati ti prendono a pugni!',
+                'The wedding guests start punching you!',
+                '¡Los invitados te están dando puñetazos!',
+              ),
+            );
             fallMe(pv.hit);
           }
           if (pv.danceTo) {
@@ -3440,6 +3712,7 @@ export function createNight(d: NightDeps) {
                 L(
                   `Occhio, trappole: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
                   `Watch out, traps: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
+                  `Ojo, trampas: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
                 ),
               );
           }
@@ -3637,11 +3910,19 @@ export function createNight(d: NightDeps) {
       cross.classList.toggle('on', enabled && !mapOn && !atPanel());
       const hint = lift.held
         ? isStrong()
-          ? L('CLIC · lancia · R posa', 'CLICK · throw · R put down')
-          : L('R · posalo', 'R · put them down')
+          ? L(
+              'CLIC · lancia · R posa',
+              'CLICK · throw · R put down',
+              'CLIC · lanza · R deja en el suelo',
+            )
+          : L('R · posalo', 'R · put them down', 'R · déjalo en el suelo')
         : liftable
           ? lift.wait > 0
-            ? L(`Fiatone: ${Math.ceil(lift.wait)} s`, `Out of breath: ${Math.ceil(lift.wait)} s`)
+            ? L(
+                `Fiatone: ${Math.ceil(lift.wait)} s`,
+                `Out of breath: ${Math.ceil(lift.wait)} s`,
+                `Sin aliento: ${Math.ceil(lift.wait)} s`,
+              )
             : `R · ${liftLine(liftable.key)}`
           : '';
       prompt.innerHTML =
@@ -3652,10 +3933,10 @@ export function createNight(d: NightDeps) {
       sfx.money(net.lobby.gang.money);
       if (isDay) arrestHud(0);
       osd.innerHTML = heist
-        ? `${L('IN AUTO', 'IN THE CAR')} ${'■'.repeat(Math.min(15, bank.state?.car ?? 0)) || '—'}${bank.state?.samovar === 'auto' ? L(' + SAMOVAR', ' + SAMOVAR') : ''}${bank.state?.moto === undefined ? '' : `<br>${L('NEL SIDECAR', 'IN THE SIDECAR')} ${'■'.repeat(bank.state.moto) || '—'}`}`
+        ? `${L('IN AUTO', 'IN THE CAR', 'EN EL COCHE')} ${'■'.repeat(Math.min(15, bank.state?.car ?? 0)) || '—'}${bank.state?.samovar === 'auto' ? L(' + SAMOVAR', ' + SAMOVAR', ' + SAMOVAR') : ''}${bank.state?.moto === undefined ? '' : `<br>${L('NEL SIDECAR', 'IN THE SIDECAR', 'EN EL SIDECAR')} ${'■'.repeat(bank.state.moto) || '—'}`}`
         : isDay
-          ? `<span>${L('CASSA', 'CASH')}</span> ${net.lobby.gang.money} L`
-          : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
+          ? `<span>${L('CASSA', 'CASH', 'CAJA')}</span> ${net.lobby.gang.money} L`
+          : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU', 'ENCIMA')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
       prompt.classList.toggle('low', player.riding && !hideout);
       hud.car(
         enabled && mySeat === 0 && player.riding && !mapOn
@@ -3834,13 +4115,18 @@ export function createNight(d: NightDeps) {
       net.send({ t: 'heist', act: { a: 'self' } });
     }
     prompt.innerHTML =
-      L(`A TERRA · ${left} s`, `DOWN · ${left} s`) +
+      L(`A TERRA · ${left} s`, `DOWN · ${left} s`, `EN EL SUELO · ${left} s`) +
       '<br>' +
       (m.self
-        ? L('Aspetta un compagno che ti rialzi', 'Wait for a friend to get you up')
+        ? L(
+            'Aspetta un compagno che ti rialzi',
+            'Wait for a friend to get you up',
+            'Espera a que te levante alguien de la banda',
+          )
         : L(
             'TIENI E · rialzati da solo (una volta sola)',
             'HOLD E · get up on your own (only once)',
+            'MANTÉN E · levántate por tu cuenta (una sola vez)',
           ));
     cross.classList.remove('on');
   }
@@ -3900,6 +4186,7 @@ export function createNight(d: NightDeps) {
       $('arrest-sub').textContent = L(
         `Guardi ${p.name} · SPAZIO cambia · all'alba: ${deadMe ? `funerale, ${FUNERAL}` : `cauzione, ${BAIL}`} lei`,
         `Watching ${p.name} · SPACE switches · at dawn: ${deadMe ? `funeral, ${FUNERAL}` : `bail, ${BAIL}`} lei`,
+        `Miras a ${p.name} · ESPACIO cambia · al amanecer: ${deadMe ? `funeral, ${FUNERAL}` : `fianza, ${BAIL}`} lei`,
       );
     }
     setListener(camera.position.x, camera.position.y, camera.position.z, 0);

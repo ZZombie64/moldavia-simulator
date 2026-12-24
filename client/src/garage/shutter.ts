@@ -38,8 +38,8 @@ export class Shutter implements Device {
 
   prompt(s: GarageState) {
     return s.open
-      ? L('E · abbassa la saracinesca', 'E · lower the shutter')
-      : L('E · alza la saracinesca', 'E · raise the shutter');
+      ? L('E · abbassa la saracinesca', 'E · lower the shutter', 'E · baja la persiana')
+      : L('E · alza la saracinesca', 'E · raise the shutter', 'E · sube la persiana');
   }
 
   use(s: GarageState) {

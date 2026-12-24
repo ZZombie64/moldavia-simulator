@@ -511,10 +511,12 @@ export function createOffice(d: OfficeDeps) {
             ? L(
                 "Le guardie dell'ufficio NAVI tirano fuori la pistola: hanno visto il morto.",
                 'The NAVI office guards draw their guns: they saw the body.',
+                'Los guardias de la oficina NAVI sacan la pistola: han visto el cadáver.',
               )
             : L(
                 "Le guardie dell'ufficio NAVI vi hanno scoperti: sparano a vista!",
                 'The NAVI office guards have spotted you: they shoot on sight!',
+                'Los guardias de la oficina NAVI os han descubierto: ¡disparan nada más veros!',
               ),
         );
     }
@@ -525,6 +527,7 @@ export function createOffice(d: OfficeDeps) {
           L(
             "Allarme all'ufficio NAVI! Urla, sedie che cadono: c'è chi scappa e chi corre al telefono.",
             'Alarm at the NAVI office! Screams, chairs falling: some run, some go for the phone.',
+            '¡Alarma en la oficina NAVI! Gritos, sillas por el suelo: unos huyen y otros corren al teléfono.',
           ),
         );
     }
@@ -534,6 +537,7 @@ export function createOffice(d: OfficeDeps) {
         L(
           `Un impiegato ha chiamato la milizia: arriva fra ${Math.max(0, Math.round((state.police - now) / 1000))} secondi. Fuori di lì!`,
           `An employee called the police: they’ll be here in ${Math.max(0, Math.round((state.police - now) / 1000))} seconds. Get out!`,
+          `Un empleado ha llamado a la milicia: llega en ${Math.max(0, Math.round((state.police - now) / 1000))} segundos. ¡Fuera de ahí!`,
         ),
       );
     }
@@ -548,6 +552,7 @@ export function createOffice(d: OfficeDeps) {
           L(
             "La milizia è all'ufficio NAVI: chi è dentro è preso. Fino a stasera lì non si entra.",
             'The police are at the NAVI office: anyone inside gets caught. No going in there until tonight.',
+            'La milicia está en la oficina NAVI: quien esté dentro, cae. Hasta la noche no se puede entrar.',
           ),
         );
     }

@@ -84,10 +84,23 @@ export const VAN_PATH: VanPose[] = (() => {
 
 /** le fermate: l'autista scarica un po' e riparte. È lì che è facile prenderlo */
 const STOPS: { at: P2; name: Txt }[] = [
-  { at: [-20, -4], name: T(() => L('sul viale, in centro', 'on the avenue, downtown')) },
-  { at: [112, 10], name: T(() => L('sulla strada a est', 'on the east road')) },
-  { at: [5, 118], name: T(() => L('dietro il mercato, a sud', 'behind the market, south')) },
-  { at: [-128, 80], name: T(() => L('vicino al garage', 'near the garage')) },
+  {
+    at: [-20, -4],
+    name: T(() =>
+      L('sul viale, in centro', 'on the avenue, downtown', 'por la avenida, en el centro'),
+    ),
+  },
+  {
+    at: [112, 10],
+    name: T(() => L('sulla strada a est', 'on the east road', 'por la carretera del este')),
+  },
+  {
+    at: [5, 118],
+    name: T(() =>
+      L('dietro il mercato, a sud', 'behind the market, south', 'detrás del mercado, al sur'),
+    ),
+  },
+  { at: [-128, 80], name: T(() => L('vicino al garage', 'near the garage', 'cerca del garaje')) },
 ];
 const nearest = ([x, z]: P2) =>
   VAN_PATH.reduce(
@@ -124,27 +137,47 @@ export const AUTO_SPOTS: JobSpot[] = [
   {
     at: [-87.5, -30.6],
     yaw: 0,
-    name: T(() => L('nel cortile a nord del viale', 'in the yard north of the avenue')),
+    name: T(() =>
+      L(
+        'nel cortile a nord del viale',
+        'in the yard north of the avenue',
+        'en el patio al norte de la avenida',
+      ),
+    ),
   },
   {
     at: [-63, -84.4],
     yaw: 0,
-    name: T(() => L('fra i palazzi a nord', 'between the buildings up north')),
+    name: T(() =>
+      L('fra i palazzi a nord', 'between the buildings up north', 'entre los bloques del norte'),
+    ),
   },
   {
     at: [47, -142.6],
     yaw: 0,
-    name: T(() => L('dietro le torri, a nord-est', 'behind the towers, north-east')),
+    name: T(() =>
+      L(
+        'dietro le torri, a nord-est',
+        'behind the towers, north-east',
+        'detrás de las torres, al noreste',
+      ),
+    ),
   },
   {
     at: [77, 59.2],
     yaw: 0,
-    name: T(() => L('nei cortili a est del mercato', 'in the yards east of the market')),
+    name: T(() =>
+      L(
+        'nei cortili a est del mercato',
+        'in the yards east of the market',
+        'en los patios al este del mercado',
+      ),
+    ),
   },
   {
     at: [73, 135.8],
     yaw: 0,
-    name: T(() => L('nell’angolo a sud-est', 'in the south-east corner')),
+    name: T(() => L('nell’angolo a sud-est', 'in the south-east corner', 'en la esquina sureste')),
   },
 ];
 export const autoSpot = (seed: number) =>
@@ -160,7 +193,11 @@ export const MOTO_SPOTS: JobSpot[] = [
     at: [-51.7, -95.7],
     yaw: 0,
     name: T(() =>
-      L('sotto un albero accanto al palazzo 3, a nord', 'under a tree by block 3, up north'),
+      L(
+        'sotto un albero accanto al palazzo 3, a nord',
+        'under a tree by block 3, up north',
+        'bajo un árbol junto al bloque 3, al norte',
+      ),
     ),
   },
   {
@@ -170,18 +207,27 @@ export const MOTO_SPOTS: JobSpot[] = [
       L(
         'sul sentiero dietro i palazzi, a est del mercato',
         'on the path behind the blocks, east of the market',
+        'en el sendero detrás de los bloques, al este del mercado',
       ),
     ),
   },
   {
     at: [-75.5, -30.6],
     yaw: 0,
-    name: T(() => L('sul prato dietro il palazzo 4', 'on the grass behind block 4')),
+    name: T(() =>
+      L(
+        'sul prato dietro il palazzo 4',
+        'on the grass behind block 4',
+        'en el césped detrás del bloque 4',
+      ),
+    ),
   },
   {
     at: [-28.5, 51.5],
     yaw: 0,
-    name: T(() => L('nel cortile del palazzo 11', 'in the yard of block 11')),
+    name: T(() =>
+      L('nel cortile del palazzo 11', 'in the yard of block 11', 'en el patio del bloque 11'),
+    ),
   },
 ];
 export const motoSpot = (seed: number) =>
@@ -199,7 +245,11 @@ export const DRILL_SPOTS: JobSpot[] = [
     at: [135.6, -98.8],
     yaw: 0.6,
     name: T(() =>
-      L('nel cantiere fermo a est, accanto alla baracca', 'at the dead building site, by the hut'),
+      L(
+        'nel cantiere fermo a est, accanto alla baracca',
+        'at the dead building site, by the hut',
+        'en la obra parada del este, junto a la caseta',
+      ),
     ),
   },
   {
@@ -209,13 +259,20 @@ export const DRILL_SPOTS: JobSpot[] = [
       L(
         'ai lavori dietro il viale, fra le bobine',
         'at the roadworks behind the avenue, by the reels',
+        'en las obras detrás de la avenida, entre las bobinas',
       ),
     ),
   },
   {
     at: [52.3, -132.2],
     yaw: -1,
-    name: T(() => L('allo scavo vicino alle torri', 'at the dig near the towers')),
+    name: T(() =>
+      L(
+        'allo scavo vicino alle torri',
+        'at the dig near the towers',
+        'en la zanja cerca de las torres',
+      ),
+    ),
   },
 ];
 export const drillSpot = (seed: number) =>
@@ -235,17 +292,35 @@ export const CRATE_SPOTS: JobSpot[] = [
   {
     at: [309.9, -127.4],
     yaw: 0.3,
-    name: T(() => L('al porto di Navi, sotto un telone', 'at the Navi docks, by a tarpaulin')),
+    name: T(() =>
+      L(
+        'al porto di Navi, sotto un telone',
+        'at the Navi docks, by a tarpaulin',
+        'en el puerto de Navi, bajo una lona',
+      ),
+    ),
   },
   {
     at: [311, -172.6],
     yaw: 1.2,
-    name: T(() => L('in fondo alla banchina di Navi', 'at the far end of the Navi quay')),
+    name: T(() =>
+      L(
+        'in fondo alla banchina di Navi',
+        'at the far end of the Navi quay',
+        'al final del muelle de Navi',
+      ),
+    ),
   },
   {
     at: [129.6, -71.5],
     yaw: 0.4,
-    name: T(() => L('all’autobus abbandonato, a est', 'at the abandoned bus, out east')),
+    name: T(() =>
+      L(
+        'all’autobus abbandonato, a est',
+        'at the abandoned bus, out east',
+        'junto al autobús abandonado, al este',
+      ),
+    ),
   },
 ];
 export const crateSpot = (seed: number) =>
@@ -256,11 +331,17 @@ export const crateTonight = (seed: number) =>
 
 /** lo scatolone dei sacchi per cadaveri: dietro la farmacia, o dietro la chiesa di Navi per i funerali [proposta] */
 export const BAGS_SPOTS: JobSpot[] = [
-  { at: [47, 30.4], yaw: 0.2, name: T(() => L('dietro la farmacia', 'behind the pharmacy')) },
+  {
+    at: [47, 30.4],
+    yaw: 0.2,
+    name: T(() => L('dietro la farmacia', 'behind the pharmacy', 'detrás de la farmacia')),
+  },
   {
     at: [469.5, 241],
     yaw: 1.4,
-    name: T(() => L('dietro la chiesa di Navi', 'behind the church in Navi')),
+    name: T(() =>
+      L('dietro la chiesa di Navi', 'behind the church in Navi', 'detrás de la iglesia de Navi'),
+    ),
   },
 ];
 export const bagsSpot = (seed: number) =>
@@ -331,11 +412,12 @@ export interface SetupCard {
 }
 export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
   van: {
-    name: T(() => L('Le armi', 'The guns')),
+    name: T(() => L('Le armi', 'The guns', 'Las armas')),
     what: T(() =>
       L(
         'Pistole 9mm per tutti e la mitraglietta dell’Armato.',
-        '9mm pistols for everyone, and the Gunner’s submachine gun.',
+        '9mm pistols for everyone, and the Gunman’s submachine gun.',
+        'Pistolas de 9 mm para todos y el subfusil del Pistolero.',
       ),
     ),
     ways: [
@@ -343,45 +425,51 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         L(
           'Il furgone FRIGO-SERVIS, quando gira: sotto le cassette ha armi e munizioni a volontà. L’autista ha paura degli spari e il telefono facile.',
           'The FRIGO-SERVIS van, when it’s out: guns and plenty of ammo under the crates. The driver fears gunfire and is quick to call.',
+          'La furgoneta FRIGO-SERVIS, cuando circula: bajo las cajas lleva armas y munición de sobra. Al conductor le asustan los tiros y llama enseguida.',
         ),
       ),
       T(() =>
         L(
           'Una cassa verde dei contrabbandieri, da portare via a braccia. Le armi ci sono, ma con metà delle munizioni di scorta.',
           'A smugglers’ green crate, carried off by hand. The guns are there, but with half the spare ammo.',
+          'Una caja verde de los contrabandistas, que se lleva a pulso. Las armas están, pero con la mitad de munición de reserva.',
         ),
       ),
     ],
   },
   auto: {
-    name: T(() => L('L’auto della fuga', 'The getaway car')),
+    name: T(() => L('L’auto della fuga', 'The getaway car', 'El coche de la fuga')),
     what: T(() =>
       L(
         'Una berlina bassa e squadrata, più veloce e più morbida della vostra. Nel colpo si usa solo questa.',
-        'A low, boxy hatchback, faster and smoother than yours. It’s the only car you use in the heist.',
+        'A low, boxy saloon, faster and smoother than yours. It’s the only car you use in the heist.',
+        'Una berlina baja y cuadrada, más rápida y más suave que la vuestra. En el golpe solo se usa esta.',
       ),
     ),
     ways: [
       T(() =>
         L(
           'Di forza: si fa in fretta, lo Scassinatore ancora di più. Ma l’antifurto sveglia i vicini.',
-          'By force: it’s quick, quicker for the Lockpick. But the alarm wakes the neighbours.',
+          'By force: it’s quick, quicker still for the Lockpicker. But the alarm wakes the neighbours.',
+          'Por la fuerza: es rápido, y con el Cerrajero aún más. Pero la alarma despierta a los vecinos.',
         ),
       ),
       T(() =>
         L(
           'Con le pinze addosso: prima si tagliano i fili. Ci vuole di più, e non se ne accorge nessuno.',
           'With the pliers on you: cut the wires first. It takes longer, and nobody notices.',
+          'Con los alicates encima: primero se cortan los cables. Se tarda más y nadie se entera.',
         ),
       ),
     ],
   },
   moto: {
-    name: T(() => L('La moto del quinto', 'The fifth one’s bike')),
+    name: T(() => L('La moto del quinto', 'The fifth one’s bike', 'La moto del quinto')),
     what: T(() =>
       L(
         'Serve solo se siete in cinque: in auto ci si sta in quattro. Il quinto carica l’oro nel sidecar e scappa con quella.',
         'Only needed if there are five of you: the car seats four. The fifth loads gold into the sidecar and escapes on it.',
+        'Solo hace falta si sois cinco: en el coche caben cuatro. El quinto carga el oro en el sidecar y huye con ella.',
       ),
     ),
     ways: [
@@ -389,34 +477,44 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         L(
           'Una vecchia moto verde col sidecar, lasciata fuori la notte. Si collegano i fili in un attimo, ma il motore lo sentono tutti.',
           'An old green motorbike with a sidecar, left outside at night. Hot-wiring it is quick, but everyone hears the engine.',
+          'Una vieja moto verde con sidecar, que pasa la noche en la calle. Se le hace el puente en un momento, pero el motor lo oye todo el mundo.',
         ),
       ),
     ],
   },
   trapano: {
-    name: T(() => L('Il trapano', 'The drill')),
+    name: T(() => L('Il trapano', 'The drill', 'El taladro')),
     what: T(() =>
       L(
         'Apre la porta corazzata, e il caveau. Rubato una volta, resta vostro finché non lo usate.',
         'It opens the armoured door, and the vault. Steal it once and it’s yours until you use it.',
+        'Abre la puerta acorazada y la cámara. Una vez robado, es vuestro hasta que lo uséis.',
       ),
     ),
     ways: [
-      T(() => L('Quello nuovo, coi piedi gialli.', 'The new one, with yellow legs.')),
+      T(() =>
+        L(
+          'Quello nuovo, coi piedi gialli.',
+          'The new one, with yellow legs.',
+          'El nuevo, con los pies amarillos.',
+        ),
+      ),
       T(() =>
         L(
           'Quello vecchio, tutto ruggine: buca lo stesso, ma ci mette un terzo in più e s’inceppa spesso.',
           'The old one, all rust: it still drills, but takes a third longer and jams a lot.',
+          'El viejo, todo óxido: perfora igual, pero tarda un tercio más y se atasca mucho.',
         ),
       ),
     ],
   },
   recon: {
-    name: T(() => L('Il sopralluogo', 'The recon')),
+    name: T(() => L('Il sopralluogo', 'The recon', 'El reconocimiento')),
     what: T(() =>
       L(
         'Facoltativo. Quello che conoscete della banca è segnato nel punto esatto durante il colpo.',
         'Optional. What you know about the bank is marked in its exact spot during the heist.',
+        'Opcional. Lo que sepáis del banco sale marcado en su sitio exacto durante el golpe.',
       ),
     ),
     ways: [
@@ -424,22 +522,25 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         L(
           'Di giorno, da clienti: cinque foto. Dove il pubblico non va, le guardie vi sbattono fuori.',
           'By day, as customers: five photos. In the staff area the guards throw you out.',
+          'De día, como clientes: cinco fotos. Donde no entra el público, los guardias os echan.',
         ),
       ),
       T(() =>
         L(
           'Di notte, in municipio: sul tavolo del consiglio ci sono le piante della banca, con tutto segnato. Il custode ha il sonno leggero.',
           'By night, in the town hall: the bank’s plans are on the council table, with everything on them. The caretaker is a light sleeper.',
+          'De noche, en el ayuntamiento: en la mesa del pleno están los planos del banco, con todo marcado. El conserje tiene el sueño ligero.',
         ),
       ),
     ],
   },
   silenziatori: {
-    name: T(() => L('I silenziatori', 'The silencers')),
+    name: T(() => L('I silenziatori', 'The silencers', 'Los silenciadores')),
     what: T(() =>
       L(
         'Facoltativi. Otto colpi a testa che non fanno scattare l’allarme.',
         'Optional. Eight shots each that don’t set off the alarm.',
+        'Opcionales. Ocho disparos por cabeza que no hacen saltar la alarma.',
       ),
     ),
     ways: [
@@ -447,22 +548,25 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         L(
           'Il tornitore, fuori dalla fabbrica di Navi, li fa con un termosifone di ghisa. Gratis, ma ci lavora fino a un’altra notte.',
           'The turner, outside the Navi factory, makes them from a cast-iron radiator. Free, but it takes him until another night.',
+          'El tornero, fuera de la fábrica de Navi, los hace con un radiador de hierro fundido. Gratis, pero tarda hasta otra noche.',
         ),
       ),
       T(() =>
         L(
           'Ne ha già un paio pronti per un altro cliente: con 800 lei ha cambiato cliente.',
           'He already has a few ready for another client: for 800 lei, he has a new client.',
+          'Ya tiene un par listos para otro cliente: por 800 lei, cambia de cliente.',
         ),
       ),
     ],
   },
   sacchi: {
-    name: T(() => L('I sacchi per cadaveri', 'The body bags')),
+    name: T(() => L('I sacchi per cadaveri', 'The body bags', 'Las bolsas para cadáveres')),
     what: T(() =>
       L(
         'Facoltativi. Due a testa: una guardia chiusa in un sacco non la nota più nessuno.',
         'Optional. Two each: once a guard is in a bag, nobody notices them any more.',
+        'Opcionales. Dos por cabeza: a un guardia metido en una bolsa ya no lo ve nadie.',
       ),
     ),
     ways: [
@@ -470,6 +574,7 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         L(
           'Uno scatolone di sacchi neri, lasciato fuori di notte da chi ne usa tanti.',
           'A box of black bags, left outside at night by people who use a lot of them.',
+          'Un cajón de bolsas negras, que deja fuera de noche quien gasta muchas.',
         ),
       ),
     ],
@@ -487,13 +592,21 @@ function twoSpots(seed: number, key: string, all: JobSpot[], real: JobSpot) {
 export function setupRumor(what: HeistSetup, seed: number): string | null {
   if (what === 'van') {
     const out: string[] = [];
-    if (vanTonight(seed)) out.push(L('Il furgone stanotte lavora.', 'The van is working tonight.'));
+    if (vanTonight(seed))
+      out.push(
+        L(
+          'Il furgone stanotte lavora.',
+          'The van is working tonight.',
+          'La furgoneta trabaja esta noche.',
+        ),
+      );
     if (crateTonight(seed)) {
       const [a, b] = twoSpots(seed, 'cassa', CRATE_SPOTS, crateSpot(seed));
       out.push(
         L(
           `Una cassa verde l’hanno vista ${a}; c’è chi dice ${b}.`,
           `A green crate was seen ${a}; some say ${b}.`,
+          `Han visto una caja verde ${a}; hay quien dice ${b}.`,
         ),
       );
     }
@@ -504,6 +617,7 @@ export function setupRumor(what: HeistSetup, seed: number): string | null {
     return L(
       `Il padrone la lascia ${a}, o forse ${b}.`,
       `The owner leaves it ${a}, or maybe ${b}.`,
+      `El dueño lo deja ${a}, o quizá ${b}.`,
     );
   }
   if (what === 'moto') {
@@ -511,6 +625,7 @@ export function setupRumor(what: HeistSetup, seed: number): string | null {
     return L(
       `Una moto col sidecar l’hanno sentita ${a}; o forse ${b}.`,
       `Someone heard a sidecar motorbike ${a}; or maybe ${b}.`,
+      `Han oído una moto con sidecar ${a}; o quizá ${b}.`,
     );
   }
   if (what === 'trapano') {
@@ -518,12 +633,14 @@ export function setupRumor(what: HeistSetup, seed: number): string | null {
     return L(
       `Ce n’è uno ${pick(two[0]!.name)}, e uno ${pick(two[1]!.name)}. Quale sia quello buono non lo sa nessuno.`,
       `There’s one ${pick(two[0]!.name)}, and one ${pick(two[1]!.name)}. Nobody knows which is the good one.`,
+      `Hay uno ${pick(two[0]!.name)}, y otro ${pick(two[1]!.name)}. Cuál es el bueno no lo sabe nadie.`,
     );
   }
   if (what === 'sacchi')
     return L(
       `Stanotte lo scatolone è ${pick(BAGS_SPOTS[0]!.name)}, oppure ${pick(BAGS_SPOTS[1]!.name)}.`,
       `Tonight the box is ${pick(BAGS_SPOTS[0]!.name)}, or ${pick(BAGS_SPOTS[1]!.name)}.`,
+      `Esta noche el cajón está ${pick(BAGS_SPOTS[0]!.name)}, o ${pick(BAGS_SPOTS[1]!.name)}.`,
     );
   return null;
 }

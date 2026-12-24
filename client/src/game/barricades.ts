@@ -139,15 +139,18 @@ export function createBarricades(d: BarricadeDeps) {
           ? L(
               'TIENI E · sfonda la barricata (fa un po’ di rumore)',
               'HOLD E · smash the barricade (a bit noisy)',
+              'MANTÉN E · revienta la barricada (hace algo de ruido)',
             )
           : L(
               'Una barricata di rottami: la sfonda solo il Forte',
               'A junk barricade: only the Muscle can smash it',
+              'Una barricada de trastos: solo la revienta el Forzudo',
             );
       if (handsFull && atHole(p))
         return L(
           'Con le mani piene dalle macerie non si passa: la roba va calata dal balcone',
           'You can’t climb the rubble with your hands full: lower the loot from a balcony',
+          'Con las manos llenas no se pasa por los escombros: baja el botín por un balcón',
         );
       return '';
     },

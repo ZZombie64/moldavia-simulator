@@ -4,45 +4,86 @@ import { L, type BlameWhat, type NoiseCause, type ResidentKind } from '@game/sha
 // ha fatto («Phil ha rotto un acquario»). Lo decide il server (messaggio blame, room.ts); qui ci sono le frasi.
 
 const WHO: Record<ResidentKind, () => string> = {
-  nonna: () => L('la nonna', 'granny'),
-  nonno: () => L('il nonno', 'grandpa'),
-  ubriaco: () => L('l’ubriaco', 'the drunk'),
-  padre: () => L('il padre', 'the father'),
-  madre: () => L('la madre', 'the mother'),
+  nonna: () => L('la nonna', 'granny', 'la abuela'),
+  nonno: () => L('il nonno', 'grandpa', 'el abuelo'),
+  ubriaco: () => L('l’ubriaco', 'the drunk', 'el borracho'),
+  padre: () => L('il padre', 'the father', 'el padre'),
+  madre: () => L('la madre', 'the mother', 'la madre'),
 };
 
 const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia' | 'festa'>, () => string> = {
-  rumore: () => L('ha fatto troppo rumore', 'made too much noise'),
-  passi: () => L('ha corso in casa', 'ran around indoors'),
-  porta: () => L('ha forzato una porta', 'forced a door'),
-  scasso: () => L('ha scassinato un posto chiuso', 'cracked something locked'),
-  termosifone: () => L('ha staccato un termosifone', 'ripped a radiator off the wall'),
-  cassetti: () => L('ha frugato nei cassetti', 'rummaged through the drawers'),
-  telefono: () => L('ha spaccato un telefono', 'smashed a phone'),
-  acquario: () => L('ha rotto un acquario', 'broke a fish tank'),
-  sparo: () => L('ha sparato', 'fired a gun'),
-  roba: () => L('ha sbattuto la roba in giro', 'banged the loot around'),
-  caduta: () => L('è caduto con un gran botto', 'fell with a crash'),
-  lancio: () => L('ha lanciato qualcuno', 'threw someone'),
-  macchina: () => L('ha fatto rombare la macchina', 'revved the car'),
-  motorino: () => L('ha fatto ronzare il motorino', 'buzzed around on the moped'),
-  antifurto: () => L('ha fatto partire un antifurto', 'set off a car alarm'),
-  ascensore: () => L('ha chiamato l’ascensore', 'called the lift'),
-  barricata: () => L('ha sfondato una barricata', 'smashed through a barricade'),
-  clacson: () => L('ha suonato il clacson', 'honked the horn'),
-  incidente: () => L('si è schiantato', 'crashed'),
-  botte: () => L('si è preso le botte dell’ubriaco', 'got beaten up by the drunk'),
-  disarmo: () => L('ha armeggiato con una trappola', 'fiddled with a trap'),
-  scotch: () => L('ha srotolato lo scotch', 'ripped off a strip of tape'),
-  bottiglie: () => L('ha fatto cadere le bottiglie', 'knocked over the bottles'),
-  barattoli: () => L('ha fatto rotolare i barattoli', 'sent the tin cans rolling'),
-  parquet: () => L('ha fatto scricchiolare il parquet', 'made the floorboards creak'),
-  topi: () => L('ha pestato una trappola per topi', 'stepped on a mousetrap'),
-  cane: () => L('ha allertato un cane', 'set a dog off'),
-  vetri: () => L('ha camminato sui vetri', 'walked on broken glass'),
-  corrente: () => L('ha preso la scossa', 'got an electric shock'),
-  tagliola: () => L('ha messo il piede in una tagliola', 'stepped in a bear trap'),
-  mina: () => L('è saltato su una mina', 'stepped on a mine'),
+  rumore: () => L('ha fatto troppo rumore', 'made too much noise', 'ha hecho demasiado ruido'),
+  passi: () => L('ha corso in casa', 'ran around indoors', 'ha corrido por la casa'),
+  porta: () => L('ha forzato una porta', 'forced a door', 'ha forzado una puerta'),
+  scasso: () =>
+    L(
+      'ha scassinato un posto chiuso',
+      'cracked something locked',
+      'ha reventado algo cerrado con llave',
+    ),
+  termosifone: () =>
+    L('ha staccato un termosifone', 'ripped a radiator off the wall', 'ha arrancado un radiador'),
+  cassetti: () =>
+    L('ha frugato nei cassetti', 'rummaged through the drawers', 'ha rebuscado en los cajones'),
+  telefono: () => L('ha spaccato un telefono', 'smashed a phone', 'ha destrozado un teléfono'),
+  acquario: () => L('ha rotto un acquario', 'broke a fish tank', 'ha roto un acuario'),
+  sparo: () => L('ha sparato', 'fired a gun', 'ha disparado'),
+  roba: () =>
+    L('ha sbattuto la roba in giro', 'banged the loot around', 'ha ido golpeando el botín por ahí'),
+  caduta: () =>
+    L('è caduto con un gran botto', 'fell with a crash', 'se ha caído con gran estruendo'),
+  lancio: () => L('ha lanciato qualcuno', 'threw someone', 'ha lanzado a alguien'),
+  macchina: () =>
+    L('ha fatto rombare la macchina', 'revved the car', 'ha dado acelerones con el coche'),
+  motorino: () =>
+    L(
+      'ha fatto ronzare il motorino',
+      'buzzed around on the scooter',
+      'ha hecho zumbar el ciclomotor',
+    ),
+  antifurto: () =>
+    L(
+      'ha fatto partire un antifurto',
+      'set off a car alarm',
+      'ha hecho saltar la alarma de un coche',
+    ),
+  ascensore: () => L('ha chiamato l’ascensore', 'called the lift', 'ha llamado el ascensor'),
+  barricata: () =>
+    L('ha sfondato una barricata', 'smashed through a barricade', 'ha reventado una barricada'),
+  clacson: () => L('ha suonato il clacson', 'honked the horn', 'ha tocado el claxon'),
+  incidente: () => L('si è schiantato', 'crashed', 'se ha estrellado'),
+  botte: () =>
+    L(
+      'si è preso le botte dell’ubriaco',
+      'got beaten up by the drunk',
+      'se ha llevado una paliza del borracho',
+    ),
+  disarmo: () =>
+    L('ha armeggiato con una trappola', 'fiddled with a trap', 'ha toqueteado una trampa'),
+  scotch: () =>
+    L(
+      'ha srotolato lo scotch',
+      'ripped off a strip of tape',
+      'ha desenrollado la cinta de embalar',
+    ),
+  bottiglie: () =>
+    L('ha fatto cadere le bottiglie', 'knocked over the bottles', 'ha tirado las botellas'),
+  barattoli: () =>
+    L('ha fatto rotolare i barattoli', 'sent the tin cans rolling', 'ha hecho rodar las latas'),
+  parquet: () =>
+    L(
+      'ha fatto scricchiolare il parquet',
+      'made the floorboards creak',
+      'ha hecho crujir el parqué',
+    ),
+  topi: () =>
+    L('ha pestato una trappola per topi', 'stepped on a mousetrap', 'ha pisado una ratonera'),
+  cane: () => L('ha allertato un cane', 'set a dog off', 'ha alertado a un perro'),
+  vetri: () => L('ha camminato sui vetri', 'walked on broken glass', 'ha andado sobre cristales'),
+  corrente: () => L('ha preso la scossa', 'got an electric shock', 'se ha llevado un calambrazo'),
+  tagliola: () =>
+    L('ha messo il piede in una tagliola', 'stepped in a bear trap', 'ha metido el pie en un cepo'),
+  mina: () => L('è saltato su una mina', 'stepped on a mine', 'ha pisado una mina'),
 };
 
 /** la frase da scrivere a tutti: name è chi è stato */
@@ -50,20 +91,27 @@ export function blameText(name: string, what: BlameWhat, who?: ResidentKind) {
   if (what === 'milizia')
     return L(
       `Per colpa di ${name} i vicini hanno chiamato la milizia!`,
-      `Thanks to ${name}, the neighbours called the militia!`,
+      `Thanks to ${name}, the neighbours called the police!`,
+      `¡Por culpa de ${name} los vecinos han llamado a la milicia!`,
     );
   if (what === 'festa')
     return L(
       `${name} ha fatto scoppiare la rissa alla festa di nozze!`,
       `${name} started a brawl at the wedding!`,
+      `¡${name} ha montado una pelea en la boda!`,
     );
   if (what === 'sveglia') {
-    const w = who ? WHO[who]() : L('un vicino', 'a neighbour');
-    return L(`${name} ha svegliato ${w}.`, `${name} woke up ${w}.`);
+    const w = who ? WHO[who]() : L('un vicino', 'a neighbour', 'un vecino');
+    return L(
+      `${name} ha svegliato ${w}.`,
+      `${name} woke up ${w}.`,
+      `${name} ha despertado a ${w}.`,
+    );
   }
   return L(
     `${name} ${DID[what]()}: i vicini sentono.`,
     `${name} ${DID[what]()}: the neighbours hear it.`,
+    `${name} ${DID[what]()}: los vecinos lo oyen.`,
   );
 }
 

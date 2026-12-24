@@ -1,3 +1,6 @@
+import type { Nav } from './menuNav';
+import { settings } from './settings';
+
 // Il controller (Gamepad API del browser, niente librerie). Ogni fotogramma main.ts chiama `poll`:
 // i tasti diventano gli stessi eventi della tastiera e del mouse (così il resto del gioco non sa niente
 // del controller), le levette e i grilletti restano numeri che leggono il giocatore (camminare,
@@ -5,8 +8,6 @@
 // Layout «standard» del browser: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start,
 // 10 levetta sinistra premuta, 11 destra premuta, 12–15 croce su, giù, sinistra, destra.
 
-/** sotto questo la levetta è ferma (le levette usate non tornano mai a zero) */
-const DEAD = 0.18;
 /** un grilletto conta come premuto da qui */
 const TRIGGER = 0.35;
 
@@ -67,15 +68,28 @@ const IN_CAR: Record<number, string> = {
   [RIGHT]: 'KeyT', // radio
 };
 
+/** nei menu */
+const IN_MENU: [number, Nav][] = [
+  [UP, 'up'],
+  [DOWN, 'down'],
+  [LEFT, 'left'],
+  [RIGHT, 'right'],
+  [A, 'ok'],
+  [B, 'back'],
+  [LB, 'prev'],
+  [RB, 'next'],
+];
+
 /** Gli eventi finti mandati dal controller: chi vuole il mouse catturato li lascia passare lo stesso. */
 const fake = new WeakSet<Event>();
 export const fromPad = (e: Event) => fake.has(e);
 
 const stick = (x: number, y: number) => {
   const m = Math.hypot(x, y);
-  if (m < DEAD) return { x: 0, y: 0 };
+  const dead = settings.deadzone;
+  if (m < dead) return { x: 0, y: 0 };
   // fuori dalla zona morta si riparte da zero, fino a 1
-  const k = Math.min(1, (m - DEAD) / (1 - DEAD)) / m;
+  const k = Math.min(1, (m - dead) / (1 - dead)) / m;
   return { x: x * k, y: y * k };
 };
 
@@ -141,14 +155,15 @@ function firstPad(): Gamepad | null {
 }
 
 /**
- * Legge il controller e manda i tasti. `inCar`: si sta in macchina (cambiano i tasti); `onPause`: si è
- * sulla schermata di pausa, dove A o Start rientrano nel gioco.
+ * Legge il controller e manda i tasti. `inCar`: si sta in macchina (cambiano i tasti); `inMenu`: si è
+ * in un menu, dove croce, A e B muovono, scelgono e tornano indietro e Start rientra nel gioco.
  */
 export function pollPad(opts: {
   inCar: boolean;
   /** con la 9mm in mano e niente da prendere davanti, LT mira */
   canAim?: () => boolean;
-  onPause: () => boolean;
+  inMenu: () => boolean;
+  navigate: (n: Nav) => void;
   resume: () => void;
 }) {
   const g = firstPad();
@@ -168,9 +183,10 @@ export function pollPad(opts: {
   pad.brake = g.buttons[LT]?.value ?? 0;
   pad.active ||= now.some(Boolean) || !!(pad.move.x || pad.move.y || pad.look.x || pad.look.y);
 
-  if (opts.onPause()) {
-    // in pausa niente tasti al gioco: A o Start rientrano
-    if (pressed(A) || pressed(START)) opts.resume();
+  if (opts.inMenu()) {
+    // qui niente tasti al gioco
+    if (pressed(START)) opts.resume();
+    else for (const [i, n] of IN_MENU) if (pressed(i)) opts.navigate(n);
     was = now;
     return;
   }

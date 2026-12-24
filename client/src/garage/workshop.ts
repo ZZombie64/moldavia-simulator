@@ -24,9 +24,9 @@ import type { Act } from './device';
 
 type Tab = 'colore' | 'upgrade' | 'auto';
 const TABS: [Tab, () => string][] = [
-  ['colore', () => L('COLORE', 'PAINT')],
+  ['colore', () => L('COLORE', 'PAINT', 'COLOR')],
   ['upgrade', () => 'UPGRADE'],
-  ['auto', () => L('AUTO', 'CARS')],
+  ['auto', () => L('AUTO', 'CARS', 'COCHES')],
 ];
 /** distanza della videocamera dalla macchina mentre il pannello è aperto */
 const ORBIT = 3.7;
@@ -36,11 +36,11 @@ const RETRY_MS = 400;
 /** le categorie della scheda UPGRADE; la scocca raccoglie spoiler, minigonne, i due paraurti e presa d'aria */
 type Cat = 'motore' | 'marmitta' | 'ruote' | 'ammortizzatori' | 'scocca';
 const CATS: [Cat, () => string][] = [
-  ['motore', () => L('MOTORE', 'ENGINE')],
-  ['marmitta', () => L('MARMITTA', 'EXHAUST')],
-  ['ruote', () => L('RUOTE', 'WHEELS')],
-  ['ammortizzatori', () => L('MOLLE', 'SPRINGS')],
-  ['scocca', () => L('SCOCCA', 'BODY')],
+  ['motore', () => L('MOTORE', 'ENGINE', 'MOTOR')],
+  ['marmitta', () => L('MARMITTA', 'EXHAUST', 'ESCAPE')],
+  ['ruote', () => L('RUOTE', 'WHEELS', 'RUEDAS')],
+  ['ammortizzatori', () => L('MOLLE', 'SPRINGS', 'MUELLES')],
+  ['scocca', () => L('SCOCCA', 'BODY', 'CARROCERÍA')],
 ];
 const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'];
 /**
@@ -58,11 +58,11 @@ const VIEWS: Record<Cat | 'colore', { yaw: number; dist: number; up: number; loo
 /** la coda si guarda da più vicino: dietro c'è lo scaffale */
 const TAIL_DIST = 3.9;
 const BARS: [keyof ReturnType<typeof carBars>, () => string][] = [
-  ['speed', () => L('Velocità', 'Top speed')],
-  ['accel', () => L('Ripresa', 'Pickup')],
-  ['grip', () => L('Tenuta', 'Grip')],
-  ['brakes', () => L('Freni', 'Brakes')],
-  ['noise', () => L('Rumore', 'Noise')],
+  ['speed', () => L('Velocità', 'Top speed', 'Velocidad')],
+  ['accel', () => L('Ripresa', 'Pickup', 'Aceleración')],
+  ['grip', () => L('Tenuta', 'Grip', 'Agarre')],
+  ['brakes', () => L('Freni', 'Brakes', 'Frenos')],
+  ['noise', () => L('Rumore', 'Noise', 'Ruido')],
 ];
 
 /** l'auto della fuga: se si può comprare (un colpo in banca riuscito) e se è già della banda */
@@ -254,18 +254,20 @@ export class Workshop {
           ? this.upgrades()
           : this.cars();
     const lift = this.d.state().up
-      ? L('ABBASSA IL PONTE', 'LOWER THE LIFT')
-      : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR');
+      ? L('ABBASSA IL PONTE', 'LOWER THE LIFT', 'BAJA EL ELEVADOR')
+      : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR', 'SUBE EL COCHE');
     this.panel.innerHTML =
       L(
         '<h2>OFFICINA</h2><p class="sub">La macchina è di tutta la banda.</p>',
         '<h2>WORKSHOP</h2><p class="sub">The car belongs to the whole gang.</p>',
+        '<h2>TALLER</h2><p class="sub">El coche es de toda la banda.</p>',
       ) +
       `<div class="tabs">${tabs}</div><div class="body">${body}</div>` +
       `<button class="buy wide" data-lift="1">${lift}</button>` +
       L(
         '<p class="foot">A/D gira · E o ESC chiude</p>',
         '<p class="foot">A/D rotates · E or ESC closes</p>',
+        '<p class="foot">A/D gira · E o ESC cierra</p>',
       );
   }
 
@@ -273,41 +275,56 @@ export class Workshop {
   private cars() {
     const { unlocked, owned } = this.d.getaway();
     const fuga = this.d.parts().car === 'fuga';
-    const inUse = L('<i class="have">IN USO</i>', '<i class="have">IN USE</i>');
+    const inUse = L(
+      '<i class="have">IN USO</i>',
+      '<i class="have">IN USE</i>',
+      '<i class="have">EN USO</i>',
+    );
     const use = (car: string) =>
-      `<button class="buy" data-usecar="${car}">${L('USA', 'USE')}</button>`;
+      `<button class="buy" data-usecar="${car}">${L('USA', 'USE', 'USAR')}</button>`;
     const card = (on: boolean, name: string, desc: string, right: string) =>
       `<div class="card part ${on ? 'on' : ''}"><span class="look"><b>${name}</b>` +
       `<small>${desc}</small></span>${right}</div>`;
     let right = fuga ? inUse : use('fuga');
     if (!unlocked && !owned)
-      right = L('<i class="have">DOPO IL COLPO</i>', '<i class="have">AFTER THE HEIST</i>');
+      right = L(
+        '<i class="have">DOPO IL COLPO</i>',
+        '<i class="have">AFTER THE HEIST</i>',
+        '<i class="have">TRAS EL GOLPE</i>',
+      );
     else if (!owned)
       right =
         `<button class="buy" data-buycar="1" ${GETAWAY_CAR.price > this.d.money() ? 'disabled' : ''}>` +
-        `${L('COMPRA', 'BUY')} ${GETAWAY_CAR.price} LEI</button>`;
+        `${L('COMPRA', 'BUY', 'COMPRAR')} ${GETAWAY_CAR.price} LEI</button>`;
     return (
       `<p class="sub">${L(
         `Cassa della banda: ${this.d.money()} lei. L’auto che non usate resta in rimessa coi suoi pezzi e la sua vernice.`,
         `Gang cash: ${this.d.money()} lei. The car you don’t use stays in storage with its own parts and paint.`,
+        `Caja de la banda: ${this.d.money()} lei. El coche que no usáis se queda guardado con sus piezas y su pintura.`,
       )}</p>` +
       card(
         !fuga,
-        L('Berlina', 'Saloon'),
-        L('Quella di sempre, baule grande e testa dura', 'The usual one, big boot and stubborn'),
+        L('Berlina', 'Saloon', 'Berlina'),
+        L(
+          'Quella di sempre, baule grande e testa dura',
+          'The usual one, big boot and stubborn',
+          'La de siempre: maletero grande y muy terca',
+        ),
         fuga ? use('berlina') : inUse,
       ) +
       card(
         fuga,
-        L('Auto della fuga', 'Getaway car'),
+        L('Auto della fuga', 'Getaway car', 'Coche de la fuga'),
         unlocked || owned
           ? L(
               'Più svelta, frena meglio, e dal posto di guida si alza e si abbassa (K e J)',
               'Quicker, brakes better, and goes up and down from the driver’s seat (K and J)',
+              'Más ágil, frena mejor, y sube y baja desde el asiento del conductor (K y J)',
             )
           : L(
               'Quella del colpo in banca: in vendita dopo il primo riuscito',
               'The one from the bank heist: on sale after your first successful one',
+              'El del golpe al banco: a la venta tras el primero que salga bien',
             ),
         right,
       )
@@ -323,6 +340,7 @@ export class Workshop {
         ? `<p class="sub">${L(
             'Adesso è scassata: ruggine, botte e una portiera rossa. Verniciandola torna bella, tutta di un colore.',
             'Right now it’s a wreck: rust, dents and a red door. Paint it and it comes out nice, all one colour.',
+            'Ahora está hecho polvo: óxido, golpes y una puerta roja. Si lo pintáis queda bonito, todo de un color.',
           )}</p>`
         : '';
     const paints = CAR_PAINTS.map((p, i) => {
@@ -331,9 +349,13 @@ export class Workshop {
       const css = `rgb(${color.map((c) => Math.round(c * 255)).join(',')})`;
       const right =
         i === now
-          ? L('<i class="have">È QUESTO</i>', '<i class="have">THIS ONE</i>')
+          ? L(
+              '<i class="have">È QUESTO</i>',
+              '<i class="have">THIS ONE</i>',
+              '<i class="have">ES ESTE</i>',
+            )
           : `<button class="buy" data-paint="${i}" ${PAINT_PRICE > this.d.money() ? 'disabled' : ''}>` +
-            `${L('VERNICIA', 'PAINT IT')} ${PAINT_PRICE} LEI</button>`;
+            `${L('VERNICIA', 'PAINT IT', 'PINTAR')} ${PAINT_PRICE} LEI</button>`;
       return (
         `<div class="card ${i === now ? 'on' : ''}">` +
         `<span class="swatch" style="background:${css}"></span><b>${name}</b>${right}</div>`
@@ -343,11 +365,11 @@ export class Workshop {
     // il materasso prende aria e la rallenta un filo: toglierlo costa, rimetterlo no
     const bed = fuga
       ? ''
-      : `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof')}</b>` +
+      : `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof', 'Colchón en el techo')}</b>` +
         (on
           ? `<button class="buy" data-bed="1" ${MATTRESS_OFF_PRICE > this.d.money() ? 'disabled' : ''}>` +
-            `${L('TOGLI', 'TAKE OFF')} ${MATTRESS_OFF_PRICE} LEI</button>`
-          : `<button class="buy" data-bed="1">${L('RIMETTI', 'PUT BACK')}</button>`) +
+            `${L('TOGLI', 'TAKE OFF', 'QUITAR')} ${MATTRESS_OFF_PRICE} LEI</button>`
+          : `<button class="buy" data-bed="1">${L('RIMETTI', 'PUT BACK', 'PONER')}</button>`) +
         `</div>`;
     return wreck + paints + bed;
   }
@@ -368,14 +390,19 @@ export class Workshop {
         const levelled = LEVEL_SLOTS.includes(slot);
         let right: string;
         if (on && !levelled)
-          right = `<button class="buy" data-unpart="${slot}">${L('SMONTA', 'REMOVE')}</button>`;
-        else if (on) right = L('<i class="have">MONTATO</i>', '<i class="have">FITTED</i>');
+          right = `<button class="buy" data-unpart="${slot}">${L('SMONTA', 'REMOVE', 'DESMONTAR')}</button>`;
+        else if (on)
+          right = L(
+            '<i class="have">MONTATO</i>',
+            '<i class="have">FITTED</i>',
+            '<i class="have">MONTADO</i>',
+          );
         else if (owned)
-          right = `<button class="buy" data-part="${p.id}">${L('MONTA', 'FIT')}</button>`;
+          right = `<button class="buy" data-part="${p.id}">${L('MONTA', 'FIT', 'MONTAR')}</button>`;
         else
           right =
             `<button class="buy" data-part="${p.id}" ${p.price > this.d.money() ? 'disabled' : ''}>` +
-            `${L('COMPRA', 'BUY')} ${p.price} LEI</button>`;
+            `${L('COMPRA', 'BUY', 'COMPRAR')} ${p.price} LEI</button>`;
         const tried = this.trying === p.id ? 'try' : '';
         return (
           `<div class="card part ${on ? 'on' : ''} ${tried}">` +
@@ -402,6 +429,7 @@ export class Workshop {
       `<p class="sub">${L(
         `Cassa della banda: ${this.d.money()} lei. Clicca un pezzo per provarlo; si monta di giorno, con la macchina sul ponte.`,
         `Gang cash: ${this.d.money()} lei. Click a part to try it on; fitting is by day, with the car on the lift.`,
+        `Caja de la banda: ${this.d.money()} lei. Haz clic en una pieza para probarla; se monta de día, con el coche en el elevador.`,
       )}</p>` +
       `<div class="bars">${bars}</div>` +
       cards

@@ -57,6 +57,7 @@ export function createHeadlights({
         L(
           'I fari sulle finestre: in casa si accende la luce. Il padre si è svegliato.',
           'Headlights on the windows: a light goes on inside. The father is awake.',
+          'Los faros en las ventanas: se enciende una luz en la casa. El padre se ha despertado.',
         ),
       );
     }

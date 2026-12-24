@@ -13,7 +13,10 @@ import {
   type UpgradeId,
 } from '@game/shared';
 // prima di tutto: la lingua scelta deve valere già per i testi che si preparano caricando
+import { bindControls } from './ui/controlsScreen';
+import { bindMenuNav, inMenu, navigate, setTabs } from './ui/menuNav';
 import { settings } from './ui/settings';
+import { bindSettings } from './ui/settingsScreen';
 import './style.css';
 import { startSession } from './net/session';
 import { connect, type Net } from './net/net';
@@ -53,7 +56,6 @@ import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
 import {
-  bindSettings,
   currentScreen,
   onJoinClick,
   renderLobby,
@@ -62,6 +64,7 @@ import {
   setLobbyError,
   setMenuError,
   setMenuFoot,
+  setMenuLoad,
   setupPause,
   showScreen,
   toast,
@@ -77,18 +80,51 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 // sviluppo: ?auto=<ruolo> entra, sceglie il ruolo, è pronto; il capo avvia quando tutti lo sono
 const AUTO = new URLSearchParams(location.search).get('auto') as Role | null;
 
+/** i volumi delle impostazioni; in secondo piano, se così vuole chi gioca, zitto */
+function applyVolumes() {
+  const away = settings.muteAway && !document.hasFocus();
+  setVolume(away ? 0 : settings.volume, settings);
+}
+addEventListener('focus', applyVolumes);
+addEventListener('blur', applyVolumes);
+
+const CROSS = { white: '#ffffff', green: '#7dff6a', yellow: '#ffd43b', red: '#ff5a4d' };
+/** quello che delle impostazioni sta nella pagina: grandezza delle scritte, mirino, sovrimpressioni */
+function applyPage() {
+  const { style, classList } = document.body;
+  style.setProperty('--hud', String(settings.hud));
+  style.setProperty('--cross', CROSS[settings.crosshairColor]);
+  classList.toggle('cross-off', settings.crosshair === 'off');
+  classList.toggle('cross-big', settings.crosshair === 'big');
+  classList.toggle('no-osd', !settings.osd);
+  classList.toggle('no-fps', !settings.fps);
+}
+
 async function main() {
   // la musica del titolo parte subito, mentre si carica (sfuma entrando nella banda)
-  setVolume(settings.volume);
+  applyVolumes();
   startTitleMusic();
   bindDevHour();
+  // le schermate si possono girare già mentre si carica
+  let applySettings = () => {
+    applyVolumes();
+    applyPage();
+  };
+  applyPage();
+  setTabs(
+    'settings',
+    bindSettings(() => applySettings()),
+  );
+  setTabs('controls', bindControls());
+  bindMenuNav();
   watchModels((part) => {
     const n = Math.round(part * 100);
+    setMenuLoad(part);
     // finito di scaricare c'è ancora da costruire il quartiere: lo dice, se no il 100% sembra bloccato
     setMenuFoot(
       n < 100
-        ? L(`Caricamento… ${n}%`, `Loading… ${n}%`)
-        : L('Costruisco il quartiere…', 'Building the district…'),
+        ? L(`Caricamento… ${n}%`, `Loading… ${n}%`, `Cargando… ${n}%`)
+        : L('Costruisco il quartiere…', 'Building the district…', 'Construyendo el barrio…'),
     );
   });
   const [session, phys] = await Promise.all([
@@ -106,15 +142,17 @@ async function main() {
   const sky = createSky(scene);
   createHorizon(scene);
   const camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.1, 260);
-  const applySettings = () => {
+  applySettings = () => {
     camera.fov = settings.fov;
     camera.updateProjectionMatrix();
-    setVolume(settings.volume);
+    applyVolumes();
+    applyPage();
+    vhs.apply();
     clayShared.uRough.value = quality().rough;
     clayShared.uGrain.value = quality().grain ? 1 : 0;
   };
+  const vhs = createVhs(renderer);
   applySettings();
-  bindSettings(applySettings);
   const city = buildCity(CITY_SEED, phys);
   scene.add(city.group);
   const loot = createLoot(scene, phys, city.apartments, city.isOpen);
@@ -155,7 +193,6 @@ async function main() {
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
 
-  const vhs = createVhs(renderer);
   const resize = () => {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
@@ -199,6 +236,7 @@ async function main() {
       L(
         `${session.user.name} · ${session.mode === 'mock' ? 'prova nel browser' : 'Discord'} · stanza ${session.room}`,
         `${session.user.name} · ${session.mode === 'mock' ? 'browser test' : 'Discord'} · room ${session.room}`,
+        `${session.user.name} · ${session.mode === 'mock' ? 'prueba en el navegador' : 'Discord'} · sala ${session.room}`,
       ),
     );
   menuFoot();
@@ -207,7 +245,6 @@ async function main() {
     if (!net) menuFoot();
     else renderTips(net.lobby);
   });
-  showScreen('menu');
 
   const lock = () => canvas.requestPointerLock?.()?.catch?.(() => {});
   const pause = (on: boolean) => {
@@ -269,27 +306,37 @@ async function main() {
     critters.visible = phase === 'night';
     if (document.pointerLockElement) return;
     // serve un clic per catturare il mouse: si entra dalla schermata di pausa
-    const [title, sub] =
-      phase === 'day'
+    const welcome = (): [string, string, string] => [
+      ...((phase === 'day'
         ? [
-            L('IL GARAGE', 'THE GARAGE'),
+            L('IL GARAGE', 'THE GARAGE', 'EL GARAJE'),
             L(
               'Fine estate, mattina. Alla lavagna si decide chi fa cosa; dallo Zio Tolea si compra.',
               'Late summer, morning. At the blackboard you decide who does what; Uncle Tolea sells the gear.',
+              'Final del verano, por la mañana. En la pizarra se decide quién hace qué; el tío Tolea vende el material.',
             ),
           ]
         : [
-            L('LA NOTTE COMINCIA', 'THE NIGHT BEGINS'),
+            L('LA NOTTE COMINCIA', 'THE NIGHT BEGINS', 'EMPIEZA LA NOCHE'),
             L(
               'Siete nel garage. Fuori è una notte calda.',
               'You’re in the garage. It’s a warm night outside.',
+              'Estáis en el garaje. Fuera hace una noche cálida.',
             ),
-          ];
-    setupPause(title, sub, L('▶ ENTRA', '▶ GO IN'), () => {
+          ]) as [string, string]),
+      L('▶ ENTRA', '▶ GO IN', '▶ ENTRAR'),
+    ];
+    setupPause(welcome, () => {
       setupPause(
-        L('PAUSA', 'PAUSE'),
-        L('Il mondo va avanti anche senza di te.', 'The world goes on without you.'),
-        L('▶ RIPRENDI', '▶ RESUME'),
+        () => [
+          L('PAUSA', 'PAUSE', 'PAUSA'),
+          L(
+            'Il mondo va avanti anche senza di te.',
+            'The world goes on without you.',
+            'El mundo sigue también sin ti.',
+          ),
+          L('▶ RIPRENDI', '▶ RESUME', '▶ SEGUIR'),
+        ],
         () => pause(false),
       );
       pause(false);
@@ -327,7 +374,13 @@ async function main() {
       // Esc non conta come gesto: il browser non riprende il mouse da solo
       setTimeout(() => {
         if (!document.pointerLockElement && currentScreen() === 'none')
-          toast(L('Clic per riprendere il mouse', 'Click to get the mouse back'));
+          toast(
+            L(
+              'Clic per riprendere il mouse',
+              'Click to get the mouse back',
+              'Haz clic para recuperar el ratón',
+            ),
+          );
       }, 150);
       return;
     }
@@ -361,7 +414,7 @@ async function main() {
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
     document.getElementById('tips-line')!.innerHTML =
-      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)')}${tipsHtml(boardTips, lobby.gang)}`;
+      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}`;
   }
 
   let joining = false;
@@ -370,18 +423,15 @@ async function main() {
     if (joining) return; // due clic di fila: una connessione sola
     if (net) return showScreen(game ? 'pause' : 'menu');
     setMenuError('');
-    setMenuFoot(L('Connessione alla banda…', 'Connecting to the gang…'));
+    setMenuFoot(
+      L('Connessione alla banda…', 'Connecting to the gang…', 'Conectando con la banda…'),
+    );
     joining = true;
     try {
       net = await connect(session);
     } catch (err) {
       setMenuError((err as Error).message);
       menuFoot();
-      // cambiata la lingua dalle impostazioni: si riscrive quello che resta a schermo
-      addEventListener('langchange', () => {
-        if (!net) menuFoot();
-        else renderTips(net.lobby);
-      });
       return;
     } finally {
       joining = false;
@@ -466,6 +516,7 @@ async function main() {
         L(
           'Sei rientrato, ma intanto le cose sono cambiate.',
           'You’re back, but things have moved on.',
+          'Has vuelto, pero entretanto han cambiado cosas.',
         ),
       );
     });
@@ -477,14 +528,10 @@ async function main() {
         L(
           'Connessione persa. Premi il pulsante per rientrare.',
           'Connection lost. Press the button to get back in.',
+          'Conexión perdida. Pulsa el botón para volver a entrar.',
         ),
       );
       menuFoot();
-      // cambiata la lingua dalle impostazioni: si riscrive quello che resta a schermo
-      addEventListener('langchange', () => {
-        if (!net) menuFoot();
-        else renderTips(net.lobby);
-      });
       showScreen('menu');
     });
     onLobby(n.lobby);
@@ -499,7 +546,14 @@ async function main() {
   const camPos = new THREE.Vector3();
   let exposure = 1;
   let last = performance.now();
+  /** quando tocca al prossimo fotogramma, se le impostazioni mettono un limite */
+  let due = 0;
   const frame = (now: number) => {
+    if (settings.fpsLimit) {
+      if (now < due - 2) return;
+      const step = 1000 / settings.fpsLimit;
+      due = Math.max(due + step, now);
+    }
     document.body.classList.toggle('playing', !!game && currentScreen() === 'none');
     const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.1));
     last = now;
@@ -510,8 +564,11 @@ async function main() {
     pollPad({
       inCar: !!game?.player.riding,
       canAim: () => !!game?.canAim(),
-      onPause: () => currentScreen() === 'pause',
-      resume: () => document.getElementById('btn-resume')?.click(),
+      inMenu,
+      navigate,
+      resume: () => {
+        if (currentScreen() === 'pause') document.getElementById('btn-resume')?.click();
+      },
     });
     if (game) {
       game.update(dt, t);
@@ -694,5 +751,5 @@ async function main() {
 
 main().catch((err: unknown) => {
   console.error(err);
-  status.textContent = `${L('Errore', 'Error')}: ${(err as Error).message}`;
+  status.textContent = `${L('Errore', 'Error', 'Error')}: ${(err as Error).message}`;
 });

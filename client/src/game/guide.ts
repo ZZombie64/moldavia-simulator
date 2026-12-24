@@ -48,6 +48,7 @@ export function createGuide(d: {
         text: L(
           'Vai alla lavagna (WASD), premi E e scegli il tuo ruolo',
           'Go to the blackboard (WASD), press E and pick your role',
+          'Ve a la pizarra (WASD), pulsa E y elige tu papel',
         ),
         at: d.board,
         done: !!me?.role,
@@ -57,8 +58,13 @@ export function createGuide(d: {
           ? L(
               'Quando siete pronti: lavagna, USCIAMO STANOTTE',
               'When you’re all ready: blackboard, WE GO OUT TONIGHT',
+              'Cuando estéis listos: pizarra, SALIMOS ESTA NOCHE',
             )
-          : L('Alla lavagna segna che sei PRONTO', 'At the blackboard, mark yourself READY'),
+          : L(
+              'Alla lavagna segna che sei PRONTO',
+              'At the blackboard, mark yourself READY',
+              'En la pizarra, marca que estás LISTO',
+            ),
         at: d.board,
         done: !boss && !!me?.ready,
       },
@@ -81,6 +87,7 @@ export function createGuide(d: {
         text: L(
           'Entra in una casa: tieni premuto E sulla porta. Piano: CTRL e niente rumore',
           'Get into a flat: hold E on the door. Easy: CTRL to crouch, and no noise',
+          'Entra en una casa: mantén E en la puerta. Con calma: CTRL y nada de ruido',
         ),
         at: first?.doorCenter,
         done: taken || d.world.openDoors.some((id) => !id.endsWith('-V')),
@@ -89,6 +96,7 @@ export function createGuide(d: {
         text: L(
           'Arraffa qualcosa: E la prende, I apre le tasche',
           'Grab something: E picks it up, I opens your pockets',
+          'Pilla algo: E lo coge, I abre los bolsillos',
         ),
         done: taken,
       },
@@ -96,6 +104,7 @@ export function createGuide(d: {
         text: L(
           'Portala alla base e lasciala nel deposito (E)',
           'Take it back to the base and drop it in the stash (E)',
+          'Llévalo a la base y déjalo en el depósito (E)',
         ),
         at: d.stash,
         done: home,
@@ -105,10 +114,12 @@ export function createGuide(d: {
           ? L(
               'C’è tempo per un altro giro. Se no, chiudi la notte alla lavagna',
               'There’s time for another round. If not, end the night at the blackboard',
+              'Da tiempo a otra ronda. Si no, cierra la noche en la pizarra',
             )
           : L(
               'C’è tempo per un altro giro. Alla fine il capo chiude la notte alla lavagna',
               'There’s time for another round. Then the boss ends the night at the blackboard',
+              'Da tiempo a otra ronda. Al final, el jefe cierra la noche en la pizarra',
             ),
         at: d.board,
         done: false,
@@ -124,8 +135,8 @@ export function createGuide(d: {
     const { text, at } = steps[now]!;
     return {
       title: d.isDay
-        ? L('PRIMA DI USCIRE', 'BEFORE YOU GO OUT')
-        : L('LA PRIMA NOTTE', 'FIRST NIGHT'),
+        ? L('PRIMA DI USCIRE', 'BEFORE YOU GO OUT', 'ANTES DE SALIR')
+        : L('LA PRIMA NOTTE', 'FIRST NIGHT', 'LA PRIMERA NOCHE'),
       text,
       before: steps.slice(0, now).map((s) => s.text),
       marks: at ? [{ pos: at, cls: '' }] : [],

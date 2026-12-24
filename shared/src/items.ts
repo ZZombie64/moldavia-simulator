@@ -113,6 +113,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 6,
     },
     { name: 'Wristwatch' },
+    { name: 'Reloj de pulsera' },
   ),
   anello: tl(
     {
@@ -124,6 +125,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Gold ring' },
+    { name: 'Anillo de oro' },
   ),
   banconote: tl(
     {
@@ -135,6 +137,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Wad of banknotes' },
+    { name: 'Fajo de billetes' },
   ),
   calzino: tl(
     {
@@ -146,6 +149,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Sock full of savings' },
+    { name: 'Calcetín con los ahorros' },
   ),
   videocassetta: tl(
     {
@@ -157,6 +161,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 7,
     },
     { name: 'Videotape' },
+    { name: 'Cinta de vídeo' },
   ),
   walkman: {
     name: 'Walkman',
@@ -177,6 +182,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Camera' },
+    { name: 'Cámara de fotos' },
   ),
   cognac: tl(
     {
@@ -188,6 +194,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 6,
     },
     { name: 'Bottle of cognac' },
+    { name: 'Botella de coñac' },
   ),
   vodka: tl(
     {
@@ -200,6 +207,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 6,
     },
     { name: 'Bottle of vodka' },
+    { name: 'Botella de vodka' },
   ),
   cetriolini: tl(
     {
@@ -211,6 +219,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 6,
     },
     { name: 'Jar of pickles' },
+    { name: 'Tarro de pepinillos' },
   ),
   telefono: tl(
     {
@@ -222,6 +231,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Rotary phone' },
+    { name: 'Teléfono de disco' },
   ),
   // il telefonino a mattone: nel 1996, a Chișinău, ce l'ha solo chi ha i soldi (case ricche) [proposta]
   cellulare: tl(
@@ -234,6 +244,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 2,
     },
     { name: 'Brick phone' },
+    { name: 'Móvil ladrillo' },
   ),
   cristalli: tl(
     {
@@ -245,6 +256,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Crystal vase' },
+    { name: 'Jarrón de cristal' },
   ),
   icona: tl(
     {
@@ -256,6 +268,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 1,
     },
     { name: 'Old icon' },
+    { name: 'Icono antiguo' },
   ),
   trapano: tl(
     {
@@ -267,6 +280,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Power drill' },
+    { name: 'Taladro' },
   ),
   radio: tl(
     {
@@ -278,6 +292,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Cassette radio' },
+    { name: 'Radiocasete' },
   ),
   videoregistratore: tl(
     {
@@ -289,6 +304,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'VCR' },
+    { name: 'Aparato de vídeo' },
   ),
   servizio: tl(
     {
@@ -300,6 +316,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'The good dinner set' },
+    { name: 'La vajilla buena' },
   ),
   pelliccia: tl(
     {
@@ -311,6 +328,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 2,
     },
     { name: 'Granny’s fur coat' },
+    { name: 'Abrigo de piel de la abuela' },
   ),
   samovar: {
     name: 'Samovar',
@@ -330,6 +348,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Television' },
+    { name: 'Televisor' },
   ),
   tappeto: tl(
     {
@@ -341,6 +360,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Wall carpet' },
+    { name: 'Alfombra de pared' },
   ),
   // i cinque nuovi della lista di fred (blender/bottino/bottino2.py) [proposta]
   macchinaScrivere: tl(
@@ -354,6 +374,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 2,
     },
     { name: 'Typewriter' },
+    { name: 'Máquina de escribir' },
   ),
   ferroStiro: tl(
     {
@@ -365,6 +386,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Clothes iron' },
+    { name: 'Plancha' },
   ),
   mangianastri: tl(
     {
@@ -376,6 +398,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 2,
     },
     { name: 'Twin-deck boombox' },
+    { name: 'Radiocasete de doble pletina' },
   ),
   medaglie: tl(
     {
@@ -387,6 +410,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 1,
     },
     { name: 'Box of medals' },
+    { name: 'Caja de medallas' },
   ),
   fisarmonica: tl(
     {
@@ -399,6 +423,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 1,
     },
     { name: 'Accordion' },
+    { name: 'Acordeón' },
   ),
   // altri cinque (Phil, 22 dicembre; blender/bottino/bottino3.py) [proposta, prezzi e forme]
   binocolo: tl(
@@ -411,6 +436,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 2,
     },
     { name: 'Army binoculars' },
+    { name: 'Prismáticos militares' },
   ),
   violino: tl(
     {
@@ -422,6 +448,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 1,
     },
     { name: 'Violin' },
+    { name: 'Violín' },
   ),
   videogioco: tl(
     {
@@ -433,6 +460,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Pocket video game' },
+    { name: 'Videojuego de bolsillo' },
   ),
   proiettore: tl(
     {
@@ -444,6 +472,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 2,
     },
     { name: 'Home-movie projector' },
+    { name: 'Proyector de cine casero' },
   ),
   matrioska: tl(
     {
@@ -455,6 +484,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 4,
     },
     { name: 'Nesting dolls' },
+    { name: 'Matrioskas' },
   ),
   // la roba della cucina: sul piano, sul frigo, nei pensili; il caviale anche nel congelatore
   caviale: tl(
@@ -467,6 +497,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Tin of black caviar' },
+    { name: 'Lata de caviar negro' },
   ),
   tritacarne: tl(
     {
@@ -478,6 +509,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Electric meat grinder' },
+    { name: 'Picadora eléctrica' },
   ),
   pentolaPressione: tl(
     {
@@ -489,6 +521,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 3,
     },
     { name: 'Pressure cooker' },
+    { name: 'Olla a presión' },
   ),
   // solo nei posti chiusi (vedi SECRETS): peso 0, in giro per casa non si trovano
   collana: tl(
@@ -501,6 +534,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Pearl necklace' },
+    { name: 'Collar de perlas' },
   ),
   // alla festa di nozze (docs/design.md, «Le villette», colpo 2): le buste degli invitati sul cuscino dei padrini
   // [proposta]
@@ -514,6 +548,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Wedding gift envelopes' },
+    { name: 'Sobres del regalo de boda' },
   ),
   damigiana: tl(
     {
@@ -525,6 +560,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Demijohn of home-made wine' },
+    { name: 'Garrafa de vino casero' },
   ),
   // il motocoltivatore del capanno delle villette: pesa, lo spinge bene solo il Forte (items/grab.ts)
   motocoltivatore: tl(
@@ -537,6 +573,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Two-wheel tractor' },
+    { name: 'Motocultor' },
   ),
   motoSidecar: tl(
     {
@@ -548,6 +585,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Motorbike with sidecar' },
+    { name: 'Moto con sidecar' },
   ),
   sacchiCadaveri: tl(
     {
@@ -559,6 +597,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Box of body bags' },
+    { name: 'Caja de bolsas para cadáveres' },
   ),
   samovarOro: tl(
     {
@@ -570,6 +609,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Golden samovar' },
+    { name: 'Samovar de oro' },
   ),
   trapanoCaveau: tl(
     {
@@ -581,6 +621,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Vault drill' },
+    { name: 'Taladro para cámaras' },
   ),
   trapanoVecchio: tl(
     {
@@ -592,6 +633,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Old drill' },
+    { name: 'Taladro viejo' },
   ),
   cassaArmi: tl(
     {
@@ -603,6 +645,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Crate of pistols' },
+    { name: 'Caja de pistolas' },
   ),
   pianteBanca: tl(
     {
@@ -614,6 +657,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Bank blueprints' },
+    { name: 'Planos del banco' },
   ),
   // l'ufficio NAVI (Davide, 19 dicembre): la RAM si sfila dai computer, il server si porta via a braccia
   ram: tl(
@@ -626,6 +670,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'RAM stick' },
+    { name: 'Módulo de RAM' },
   ),
   server: tl(
     {
@@ -637,6 +682,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Server' },
+    { name: 'Servidor' },
   ),
   batteria: tl(
     {
@@ -648,6 +694,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Car battery' },
+    { name: 'Batería de coche' },
   ),
   vinoBuono: tl(
     {
@@ -659,6 +706,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Crate of good wine' },
+    { name: 'Caja de vino bueno' },
   ),
   motoreAuto: tl(
     {
@@ -670,6 +718,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Car engine' },
+    { name: 'Motor de coche' },
   ),
   generatore: tl(
     {
@@ -681,6 +730,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Generator' },
+    { name: 'Generador' },
   ),
   candeliere: tl(
     {
@@ -692,6 +742,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Silver candelabrum' },
+    { name: 'Candelabro de plata' },
   ),
   calice: tl(
     {
@@ -703,6 +754,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Communion chalice' },
+    { name: 'Cáliz de misa' },
   ),
   timbri: tl(
     {
@@ -714,6 +766,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Town hall stamps' },
+    { name: 'Sellos del ayuntamiento' },
   ),
   cassettaSoldi: tl(
     {
@@ -725,6 +778,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Cash box' },
+    { name: 'Caja del dinero' },
   ),
   salameCasa: tl(
     {
@@ -736,6 +790,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Home-made salami' },
+    { name: 'Salchichón casero' },
   ),
   rame: tl(
     {
@@ -747,6 +802,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Copper pipes' },
+    { name: 'Tuberías de cobre' },
   ),
   // va da sola con la sua canzone finché non la si prende: la tira rollApartment, a parte (RADIO_ODDS)
   // [prezzo e forma: proposta]
@@ -760,6 +816,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Soviet radio' },
+    { name: 'Radio soviética' },
   ),
   // sotto le finestre di ogni casa (rollApartment ne tira uno o due, il client ne mostra quanti ci stanno): ghisa da
   // rottamaio, pesante, solo a braccia [proposta]
@@ -773,6 +830,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Cast-iron radiator' },
+    { name: 'Radiador de hierro fundido' },
   ),
   // l'arma dell'abitante armato (rollApartment: armed): non sta in casa, ce l'ha in mano lui; steso, gli cade e si
   // ruba [proposta]
@@ -786,6 +844,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Old pistol' },
+    { name: 'Pistola vieja' },
   ),
   fucileCaccia: tl(
     {
@@ -797,6 +856,7 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
       weight: 0,
     },
     { name: 'Hunting rifle' },
+    { name: 'Escopeta de caza' },
   ),
 };
 

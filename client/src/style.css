@@ -248,52 +248,295 @@ body {
 #roles button .who {
   color: #ffd43b;
 }
-.screen label {
+
+/* ---- menu e pausa: una colonna a sinistra, la città che si vede a destra ---- */
+#menu,
+#pause {
+  align-items: flex-start;
+  background: linear-gradient(
+    90deg,
+    rgba(8, 14, 60, 0.88),
+    rgba(8, 14, 60, 0.6) 45%,
+    transparent 85%
+  );
+}
+.menu-col {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 520px;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 24px 0 clamp(34px, 8vw, 130px);
 }
-.screen label input {
-  flex: 1;
+.menu-col h1 {
+  font-size: clamp(38px, min(8vw, 13vh), 104px);
+  line-height: 0.95;
+  text-align: left;
+  letter-spacing: 0.05em;
 }
-.screen label span {
-  width: 50px;
-  text-align: right;
+.menu-col .sub {
+  max-width: 44em;
+  margin: 14px 0 clamp(14px, 4vh, 38px);
 }
-/* il nome dell'impostazione (tradotto): largo quanto serve */
-.screen label span.t,
-.screen .setting span.t {
-  width: auto;
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.screen .list button {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 7px 18px 7px 34px;
+  margin-left: -34px;
+  font-size: clamp(18px, 3.6vh, 26px);
   text-align: left;
 }
-.screen .setting {
+.screen .list button:hover:not(:disabled),
+.screen .list button:focus-visible {
+  outline: none;
+  background: #f4f4f4;
+  color: #0a1440;
+}
+/* il triangolino del videoregistratore su quello scelto */
+.screen .list button:hover:not(:disabled)::before,
+.screen .list button:focus-visible::before {
+  content: '▶';
+  position: absolute;
+  left: 9px;
+  letter-spacing: 0;
+}
+/* entrare è la cosa che si fa quasi sempre: il triangolino ce l'ha già acceso */
+.screen #btn-join:not(:disabled)::before {
+  content: '▶';
+  position: absolute;
+  left: 9px;
+  letter-spacing: 0;
+}
+/* il testo del gioco ha già il suo ▶ davanti: non si raddoppia */
+.screen #btn-resume::before {
+  display: none;
+}
+.screen #btn-resume {
+  margin-left: -18px;
+  padding-left: 18px;
+}
+.screen .menu-col .foot {
+  margin-top: 6px;
+}
+#menu-load {
+  width: min(320px, 70vw);
+  height: 6px;
+  margin-top: 18px;
+  background: rgba(255, 255, 255, 0.2);
+}
+#menu-load.hidden {
+  display: none;
+}
+#menu-load i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #f4f4f4;
+}
+#menu-lang {
+  position: absolute;
+  top: 66px;
+  right: 34px;
+  display: flex;
+  gap: 6px;
+}
+.screen #menu-lang button {
+  font-size: 16px;
+  padding: 5px 10px;
+  letter-spacing: 1px;
+}
+
+/* chi va coi tasti vede dov'è */
+.screen button:focus-visible,
+.screen input[type='range']:focus-visible {
+  outline: 3px solid #ffd43b;
+  outline-offset: 2px;
+}
+
+/* ---- impostazioni e comandi: titolo, schede, la pagina che scorre, i bottoni ---- */
+.screen.sheet {
+  box-sizing: border-box;
+  padding: 24px 20px;
+  background: rgba(8, 14, 60, 0.94);
+}
+.sheet > * {
+  width: min(860px, 100%);
+}
+.sheet .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sheet .tabs button {
+  font-size: 16px;
+  padding: 8px 16px;
+  letter-spacing: 2px;
+}
+.screen .tabs button.on,
+.screen .choice button.on,
+.screen #menu-lang button.on {
+  background: #f4f4f4;
+  border-color: #f4f4f4;
+  color: #0a1440;
+  text-shadow: none;
+}
+/* alta sempre uguale: cambiando scheda non salta niente */
+.sheet .page {
+  box-sizing: border-box;
+  flex: 0 1 540px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 14px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  scrollbar-color: rgba(255, 255, 255, 0.5) transparent;
+}
+.sheet .help {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0.5px;
+  color: #ffd43b;
+}
+.sheet .buttons.row {
+  margin: 0;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sheet .buttons button {
+  font-size: 16px;
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  min-height: 46px;
+  padding: 2px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+}
+.setting:last-child {
+  border-bottom: 0;
+}
+.setting .t {
+  letter-spacing: 1px;
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.screen .choice button {
+  font-size: 14px;
+  padding: 6px 12px;
+  letter-spacing: 1px;
+}
+.slide {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-width: 520px;
-  justify-content: space-between;
 }
-.screen .choice {
-  display: flex;
-  gap: 8px;
+.slide span {
+  width: 62px;
+  text-align: right;
 }
-.screen .choice button {
+.slide input {
+  appearance: none;
+  width: 250px;
+  height: 22px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.slide input::-webkit-slider-runnable-track {
+  height: 8px;
+  background: linear-gradient(90deg, #f4f4f4 var(--at), rgba(255, 255, 255, 0.25) var(--at));
+}
+.slide input::-moz-range-track {
+  height: 8px;
+  background: linear-gradient(90deg, #f4f4f4 var(--at), rgba(255, 255, 255, 0.25) var(--at));
+}
+.slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 22px;
+  margin-top: -7px;
+  background: #ffd43b;
+  border: 2px solid #0a1440;
+}
+.slide input::-moz-range-thumb {
+  width: 10px;
+  height: 18px;
+  border-radius: 0;
+  background: #ffd43b;
+  border: 2px solid #0a1440;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 15px;
-  padding: 6px 14px;
+  letter-spacing: 0.5px;
 }
-.screen .choice button.on {
+.sheet th {
+  padding: 4px 10px 8px 0;
+  font-size: 12px;
+  text-align: left;
+  opacity: 0.7;
+}
+.sheet tbody tr {
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+}
+.sheet td {
+  padding: 7px 14px 7px 0;
+  line-height: 1.3;
+}
+.sheet td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+.sheet td.pad,
+.sheet th:last-child {
+  width: 1%;
+  padding-right: 0;
+  white-space: nowrap;
+  text-align: right;
+}
+.sheet td.pad {
+  color: #ffd43b;
+}
+.sheet kbd {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 2px 8px;
+  font: inherit;
   background: #f4f4f4;
   color: #0a1440;
   text-shadow: none;
 }
-.screen table td {
-  padding: 4px 18px;
-}
-.screen table td:first-child {
-  color: #ffd43b;
-  text-align: right;
+@media (max-height: 620px) {
+  /* finestra bassa: la data finirebbe sotto le voci del menu */
+  body:not(.playing) #clock {
+    display: none;
+  }
+  .screen.sheet {
+    padding: 12px 16px;
+    gap: 6px;
+  }
+  .sheet h2 {
+    font-size: 26px;
+  }
+  .setting {
+    min-height: 38px;
+  }
 }
 
 /* ---- HUD di gioco ---- */
@@ -305,7 +548,8 @@ body {
   height: 6px;
   margin: -3px 0 0 -3px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--cross, #fff);
+  opacity: 0.75;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   display: none;
@@ -321,7 +565,7 @@ body {
   width: 11px;
   height: 2px;
   margin: -1px 0 0 0;
-  background: #fff;
+  background: var(--cross, #fff);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
   transform-origin: 0 50%;
   opacity: 0;
@@ -340,6 +584,38 @@ body {
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
+}
+/* in pausa, nelle impostazioni e nei comandi le scritte della partita non stanno sopra alle voci */
+body:has(:is(.sheet, #pause):not(.hidden))
+  :is(
+    #heist-goals,
+    #heist-marks,
+    #heist-bar,
+    #heist-life,
+    #heist-crew,
+    #crosshair,
+    #prompt,
+    #stealth
+  ) {
+  visibility: hidden;
+}
+/* scelte delle impostazioni (main.ts, applyPage) */
+.cross-big #crosshair:not(.gun) {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+}
+.cross-off #crosshair:not(.gun) {
+  visibility: hidden;
+}
+.no-osd #rec,
+.no-osd #clock,
+.no-osd #sp,
+.no-fps #fps {
+  display: none;
+}
+.playing :is(.osd, #prompt, #progress, #toasts, #stealth, #trophy-cards) {
+  zoom: var(--hud, 1);
 }
 #prompt {
   position: fixed;
@@ -2002,16 +2278,16 @@ body.bags #crosshair {
 }
 /* finestre basse: il riquadro non arriva sopra la scheda della vita */
 @media (max-height: 750px) {
-  #heist-goals {
-    zoom: 0.84;
+  .playing #heist-goals {
+    zoom: calc(var(--hud, 1) * 0.84);
   }
-  #heist-life {
-    zoom: 0.88;
+  .playing #heist-life {
+    zoom: calc(var(--hud, 1) * 0.88);
   }
 }
 @media (max-height: 680px) {
-  #heist-goals {
-    zoom: 0.78;
+  .playing #heist-goals {
+    zoom: calc(var(--hud, 1) * 0.78);
   }
 }
 /* l'occhio delle guardie sta sotto la barra del colpo; suonato l'allarme non serve più */

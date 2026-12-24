@@ -32,47 +32,52 @@ export const HEIST_ROLES = ['autista', 'hacker', 'scassinatore', 'armato', 'fort
 export type HeistRole = (typeof HEIST_ROLES)[number];
 export const HEIST_ROLE_INFO: Record<HeistRole, { name: Txt; does: Txt }> = {
   autista: {
-    name: T(() => L('Autista', 'Driver')),
+    name: T(() => L('Autista', 'Driver', 'Conductor')),
     does: T(() =>
       L(
         'Entra con gli altri. Se guida lui, l’auto va più forte e tiene meglio.',
         'Goes in with the others. When they drive, the car is faster and holds better.',
+        'Entra con los demás. Si conduce él, el coche corre más y agarra mejor.',
       ),
     ),
   },
   hacker: {
-    name: T(() => L('Hacker', 'Hacker')),
+    name: T(() => L('Hacker', 'Hacker', 'Hacker')),
     does: T(() =>
       L(
         'Spegne telecamere e allarme in un attimo, e ricava il codice del caveau.',
         'Kills cameras and alarm in a moment, and works out the vault code.',
+        'Apaga cámaras y alarma en un momento, y saca el código de la cámara acorazada.',
       ),
     ),
   },
   scassinatore: {
-    name: T(() => L('Scassinatore', 'Lockpick')),
+    name: T(() => L('Scassinatore', 'Lockpicker', 'Cerrajero')),
     does: T(() =>
       L(
         'Apre le serrature in silenzio, e col trapano ci mette la metà.',
         'Opens locks quietly, and drills in half the time.',
+        'Abre las cerraduras en silencio, y con el taladro tarda la mitad.',
       ),
     ),
   },
   armato: {
-    name: T(() => L('Armato', 'Gunner')),
+    name: T(() => L('Armato', 'Gunman', 'Pistolero')),
     does: T(() =>
       L(
         'La mitraglietta e più vita: serve quando va male.',
         'The submachine gun and more health: for when it goes wrong.',
+        'El subfusil y más vida: para cuando las cosas van mal.',
       ),
     ),
   },
   forte: {
-    name: T(() => L('Forte', 'Muscle')),
+    name: T(() => L('Forte', 'Muscle', 'Forzudo')),
     does: T(() =>
       L(
         'Sfonda porte e cancelli, porta più oro e il samovar senza rallentare.',
         'Breaks doors and gates, carries more gold and the samovar without slowing down.',
+        'Revienta puertas y rejas, y carga más oro y el samovar sin ir más lento.',
       ),
     ),
   },
@@ -120,27 +125,46 @@ export const freshPrep = (seed: number): HeistPrep => ({ seed, done: [], photos:
 export const HEIST_PHOTOS = ['telecamere', 'guardie', 'quadro', 'caveau', 'retro'] as const;
 export type HeistPhoto = (typeof HEIST_PHOTOS)[number];
 export const PHOTO_NAME: Record<HeistPhoto, Txt> = {
-  telecamere: T(() => L('una telecamera', 'a camera')),
-  guardie: T(() => L('una guardia', 'a guard')),
-  quadro: T(() => L('il quadro dell’allarme', 'the alarm panel')),
-  caveau: T(() => L('la porta del caveau', 'the vault door')),
-  retro: T(() => L('l’uscita sul retro', 'the back exit')),
+  telecamere: T(() => L('una telecamera', 'a camera', 'una cámara')),
+  guardie: T(() => L('una guardia', 'a guard', 'un guardia')),
+  quadro: T(() => L('il quadro dell’allarme', 'the alarm panel', 'el cuadro de la alarma')),
+  caveau: T(() => L('la porta del caveau', 'the vault door', 'la puerta de la cámara acorazada')),
+  retro: T(() => L('l’uscita sul retro', 'the back exit', 'la salida trasera')),
 };
 
 /** dove cercarla, sulla lista del sopralluogo */
 export const PHOTO_TIP: Record<HeistPhoto, Txt> = {
-  telecamere: T(() => L('in alto, negli angoli', 'high up, in the corners')),
-  guardie: T(() => L('qualcuna gira anche nell’atrio', 'some of them walk the lobby too')),
+  telecamere: T(() =>
+    L('in alto, negli angoli', 'high up, in the corners', 'en alto, en las esquinas'),
+  ),
+  guardie: T(() =>
+    L(
+      'qualcuna gira anche nell’atrio',
+      'some of them walk the lobby too',
+      'alguno ronda también por el vestíbulo',
+    ),
+  ),
   quadro: T(() =>
-    L('una cassetta a muro, dove il pubblico non va', 'a box on a wall, in the staff area'),
+    L(
+      'una cassetta a muro, dove il pubblico non va',
+      'a box on a wall, in the staff area',
+      'una caja en la pared, donde no entra el público',
+    ),
   ),
   caveau: T(() =>
     L(
       'in fondo: oltre il cancello e l’anticamera',
       'at the far end: past the gate and antechamber',
+      'al fondo: más allá de la reja y la antecámara',
     ),
   ),
-  retro: T(() => L('anche da fuori, dietro la banca', 'from outside too, behind the bank')),
+  retro: T(() =>
+    L(
+      'anche da fuori, dietro la banca',
+      'from outside too, behind the bank',
+      'también desde fuera, detrás del banco',
+    ),
+  ),
 };
 
 // ------------------------------------------------------------ lo stato
@@ -315,22 +339,56 @@ export type HeistWhy =
   | 'trapano'
   | 'raggi';
 export const WHY_LINE: Record<HeistWhy, Txt> = {
-  guardia: T(() => L('Una guardia ha dato l’allarme', 'A guard raised the alarm')),
-  telecamera: T(() => L('Vi ha visti una telecamera', 'A camera saw you')),
-  sparo: T(() => L('Hanno sentito lo sparo', 'They heard the shot')),
-  corpo: T(() => L('Hanno trovato una guardia a terra', 'They found a guard on the floor')),
-  sacco: T(() => L('Hanno trovato un sacco con dentro una guardia', 'They found a body bag')),
+  guardia: T(() =>
+    L('Una guardia ha dato l’allarme', 'A guard raised the alarm', 'Un guardia ha dado la alarma'),
+  ),
+  telecamera: T(() =>
+    L('Vi ha visti una telecamera', 'A camera saw you', 'Os ha visto una cámara'),
+  ),
+  sparo: T(() => L('Hanno sentito lo sparo', 'They heard the shot', 'Han oído el disparo')),
+  corpo: T(() =>
+    L(
+      'Hanno trovato una guardia a terra',
+      'They found a guard on the floor',
+      'Han encontrado a un guardia en el suelo',
+    ),
+  ),
+  sacco: T(() =>
+    L(
+      'Hanno trovato un sacco con dentro una guardia',
+      'They found a body bag',
+      'Han encontrado una bolsa con un guardia dentro',
+    ),
+  ),
   centrale: T(() =>
-    L('La centrale non ha avuto risposta al cercapersone', 'Control got no answer on the pager'),
+    L(
+      'La centrale non ha avuto risposta al cercapersone',
+      'Control got no answer on the pager',
+      'La central no ha recibido respuesta por el busca',
+    ),
   ),
-  rotta: T(() => L('Due telecamere rotte sono troppe', 'Two broken cameras were one too many')),
+  rotta: T(() =>
+    L(
+      'Due telecamere rotte sono troppe',
+      'Two broken cameras were one too many',
+      'Dos cámaras rotas son demasiadas',
+    ),
+  ),
   trapano: T(() =>
-    L('Hanno visto il trapano o la porta aperta', 'They saw the drill or the open door'),
+    L(
+      'Hanno visto il trapano o la porta aperta',
+      'They saw the drill or the open door',
+      'Han visto el taladro o la puerta abierta',
+    ),
   ),
-  raggi: T(() => L('Avete toccato un raggio', 'You touched a beam')),
-  fili: T(() => L('Filo sbagliato', 'Wrong wire')),
+  raggi: T(() => L('Avete toccato un raggio', 'You touched a beam', 'Habéis tocado un rayo')),
+  fili: T(() => L('Filo sbagliato', 'Wrong wire', 'Cable equivocado')),
   teca: T(() =>
-    L('La teca del samovar aveva il suo allarme', 'The samovar case had its own alarm'),
+    L(
+      'La teca del samovar aveva il suo allarme',
+      'The samovar case had its own alarm',
+      'La vitrina del samovar tenía su propia alarma',
+    ),
   ),
 };
 
@@ -598,6 +656,7 @@ function chaseMission(
         L(
           'L’auto è andata: a piedi fino a quella di riserva',
           'The car is done for: run to the spare one',
+          'El coche está para el desguace: a pie hasta el de reserva',
         ),
       [on(SPARE_SPOTS[c.spare]!)],
       { best: 'autista' },
@@ -605,7 +664,12 @@ function chaseMission(
   if (loose.length)
     goal(
       'riva',
-      () => L('Raccogliete il bottino rimasto a terra', 'Pick up the loot on the ground'),
+      () =>
+        L(
+          'Raccogliete il bottino rimasto a terra',
+          'Pick up the loot on the ground',
+          'Recoged el botín que ha quedado en el suelo',
+        ),
       loose.map((d) => d.pos),
       { best: 'forte' },
     );
@@ -616,6 +680,7 @@ function chaseMission(
         L(
           'Caricate l’auto e via: sparano da dietro le volanti',
           'Load the car and go: they’re shooting from behind the police cars',
+          'Cargad el coche y vámonos: disparan desde detrás de las patrullas',
         ),
       [me.car, ...(me.moto ? [me.moto] : [])],
       { best: 'autista' },
@@ -623,11 +688,19 @@ function chaseMission(
     if (Object.values(c.men).some((m) => m.hp > 0))
       goal(
         'militi',
-        () => L('Stendete i militi in piazza', 'Take out the officers in the square'),
+        () =>
+          L(
+            'Stendete i militi in piazza',
+            'Take out the officers in the square',
+            'Tumbad a los milicianos de la plaza',
+          ),
         undefined,
         { optional: true, best: 'armato' },
       );
-    return { title: T(() => L('FUORI, SOTTO IL FUOCO', 'OUT, UNDER FIRE')), goals };
+    return {
+      title: T(() => L('FUORI, SOTTO IL FUOCO', 'OUT, UNDER FIRE', 'FUERA, BAJO EL FUEGO')),
+      goals,
+    };
   }
   const full = h.car > 0 || h.samovar === 'auto';
   if (me.across) {
@@ -636,11 +709,16 @@ function chaseMission(
         L(
           'Seminate le volanti: finché vi vedono, il garage resta chiuso',
           'Lose the police cars: while they see you, the garage stays shut',
+          'Despistad a las patrullas: mientras os vean, el garaje sigue cerrado',
         ),
       );
     else if (c.phase !== 'seminati')
       goal('semina', () =>
-        L('Qualcuno è ancora a Navi: aspettatelo', 'Someone is still in Navi: wait for them'),
+        L(
+          'Qualcuno è ancora a Navi: aspettatelo',
+          'Someone is still in Navi: wait for them',
+          'Alguien sigue en Navi: esperadle',
+        ),
       );
     else
       goal(
@@ -650,8 +728,9 @@ function chaseMission(
             ? L(
                 'Via libera: portate l’auto davanti al garage',
                 'All clear: bring the car to the front of the garage',
+                'Vía libre: llevad el coche delante del garaje',
               )
-            : L('Tutti dentro il garage', 'Everyone inside the garage'),
+            : L('Tutti dentro il garage', 'Everyone inside the garage', 'Todos dentro del garaje'),
         [me.base, ...(full && !me.carHome ? [me.car] : [])],
       );
     if (c.phase === 'seminati' && h.moto && me.moto && !me.motoHome)
@@ -661,14 +740,15 @@ function chaseMission(
           L(
             'Nella moto c’è l’oro: anche lei davanti al garage',
             'There’s gold in the motorbike: bring it to the garage too',
+            'En la moto va oro: también ella delante del garaje',
           ),
         [me.moto],
       );
     return {
       title:
         c.phase === 'seminati'
-          ? T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME'))
-          : T(() => L('SEMINATELI', 'LOSE THEM')),
+          ? T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME', 'LLEVAD EL ORO A CASA'))
+          : T(() => L('SEMINATELI', 'LOSE THEM', 'DESPISTADLOS')),
       goals,
     };
   }
@@ -677,6 +757,7 @@ function chaseMission(
       L(
         'Il ponte è bloccato: girate per Navi finché Prigozhin fa spostare il blocco',
         'The bridge is blocked: keep driving around Navi until Prigozhin gets it moved',
+        'El puente está cortado: dad vueltas por Navi hasta que Prigozhin haga quitar el bloqueo',
       ),
     );
     if (c.points.length < CHASE_POINTS.length)
@@ -686,11 +767,12 @@ function chaseMission(
           L(
             `Passate dai punti segnati: il blocco si apre prima (${c.points.length} di ${CHASE_POINTS.length})`,
             `Drive through the marked spots: the block opens sooner (${c.points.length} of ${CHASE_POINTS.length})`,
+            `Pasad por los puntos marcados: el bloqueo se abre antes (${c.points.length} de ${CHASE_POINTS.length})`,
           ),
         CHASE_POINTS.flatMap((p, i) => (c.points.includes(i) ? [] : [on(p)])),
         { optional: true, best: 'autista' },
       );
-    return { title: T(() => L('LA CACCIA', 'THE CHASE')), goals };
+    return { title: T(() => L('LA CACCIA', 'THE CHASE', 'LA PERSECUCIÓN')), goals };
   }
   // ponte (o la fase è già avanti, e qualcuno è rimasto di là)
   goal(
@@ -700,12 +782,17 @@ function chaseMission(
         ? L(
             'Il ponte si alza: saltatelo con l’auto, oppure riabbassatelo dalla garitta',
             'The bridge is rising: jump it with the car, or lower it from the guard hut',
+            'El puente se levanta: saltadlo con el coche, o volved a bajarlo desde la garita',
           )
-        : L('Il blocco è aperto: al ponte, adesso!', 'The block is open: to the bridge, now!'),
+        : L(
+            'Il blocco è aperto: al ponte, adesso!',
+            'The block is open: to the bridge, now!',
+            'El bloqueo está abierto: ¡al puente, ya!',
+          ),
     [on(BRIDGE_HEAD)],
     { best: 'autista' },
   );
-  return { title: T(() => L('AL PONTE!', 'TO THE BRIDGE!')), goals };
+  return { title: T(() => L('AL PONTE!', 'TO THE BRIDGE!', '¡AL PUENTE!')), goals };
 }
 
 /** il garage: dove si torna (BASE_ZONE sta in index.ts, qui serve solo il segnale) */
@@ -736,6 +823,7 @@ export function heistMission(
       L(
         `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro in più`,
         `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold extra gold`,
+        `Forzad las cajas de seguridad (${h.boxes.length} de ${plan.cassette.length}): en algunas hay más oro`,
       ),
     ),
     done: h.boxes.length === plan.cassette.length,
@@ -754,7 +842,7 @@ export function heistMission(
   const left = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
   if (!h.inside)
     return {
-      title: T(() => L('ANDATE ALLA BANCA DI NAVI', 'GO TO THE NAVI BANK')),
+      title: T(() => L('ANDATE ALLA BANCA DI NAVI', 'GO TO THE NAVI BANK', 'ID AL BANCO DE NAVI')),
       goals: [
         {
           id: 'viaggio',
@@ -763,10 +851,12 @@ export function heistMission(
               ? L(
                   'Quattro in auto e uno sulla moto: oltre il ponte, stanotte è giù',
                   'Four in the car and one on the bike: across the bridge, it’s down tonight',
+                  'Cuatro en el coche y uno en la moto: al otro lado del puente, esta noche está bajado',
                 )
               : L(
                   'Tutti in auto: oltre il ponte, stanotte è giù',
                   'Everyone in the car: across the bridge, it’s down tonight',
+                  'Todos al coche: al otro lado del puente, esta noche está bajado',
                 ),
           ),
           done: false,
@@ -779,6 +869,7 @@ export function heistMission(
             L(
               'Entrate dalla porta davanti, oppure da quella sul retro',
               'Go in through the front door, or through the back one',
+              'Entrad por la puerta principal, o por la de atrás',
             ),
           ),
           done: false,
@@ -801,10 +892,12 @@ export function heistMission(
             ? L(
                 `Suona un cercapersone: rispondete! (risposta ${h.answered + 1} di ${PAGER.max})`,
                 `A pager is ringing: answer it! (answer ${h.answered + 1} of ${PAGER.max})`,
+                `Suena un busca: ¡contestad! (respuesta ${h.answered + 1} de ${PAGER.max})`,
               )
             : L(
                 'La centrale non ci crede più: sta per partire l’allarme',
                 'Control won’t buy it again: the alarm is coming',
+                'La central ya no se lo cree: está a punto de saltar la alarma',
               ),
         ),
         done: false,
@@ -818,6 +911,7 @@ export function heistMission(
           L(
             'Squilla un telefono: alzatelo, o verrà qualcuno',
             'A phone is ringing: pick it up, or someone will come',
+            'Suena un teléfono: cogedlo, o vendrá alguien',
           ),
         ),
         done: false,
@@ -833,6 +927,7 @@ export function heistMission(
           L(
             'Spegnete le telecamere dalla sala monitor',
             'Switch off the cameras from the monitor room',
+            'Apagad las cámaras desde la sala de monitores',
           ),
         ),
         done: h.camsOff,
@@ -844,10 +939,15 @@ export function heistMission(
         id: 'allarme',
         text: T(() =>
           h.photos.includes('quadro')
-            ? L('Staccate il quadro dell’allarme', 'Disconnect the alarm panel')
+            ? L(
+                'Staccate il quadro dell’allarme',
+                'Disconnect the alarm panel',
+                'Desconectad el cuadro de la alarma',
+              )
             : L(
                 `Trovate e staccate il quadro dell’allarme: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id].it}`,
                 `Find and disconnect the alarm panel: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id].en}`,
+                `Encontrad y desconectad el cuadro de la alarma: ${ROOM_NAME[roomAt(plan, plan.quadro.x, plan.quadro.z)!.id].es}`,
               ),
         ),
         done: h.alarmOff,
@@ -861,10 +961,15 @@ export function heistMission(
         id: 'cancello',
         text: T(() =>
           h.card
-            ? L('Aprite il cancello a sbarre con la tessera', 'Open the barred gate with the card')
+            ? L(
+                'Aprite il cancello a sbarre con la tessera',
+                'Open the barred gate with the card',
+                'Abrid la reja con la tarjeta',
+              )
             : L(
                 'Aprite il cancello: la tessera è addosso al capoguardia o in direzione, o si scassina',
                 'Open the gate: the head guard has the card, or the manager’s office; or pick it',
+                'Abrid la reja: la tarjeta la lleva el jefe de guardias o está en dirección, o se fuerza',
               ),
         ),
         done: false,
@@ -880,10 +985,12 @@ export function heistMission(
             ? L(
                 'Una leva è giù: tirate l’altra prima che risalga',
                 'One lever is down: pull the other before it springs back',
+                'Una palanca está bajada: tirad de la otra antes de que suba',
               )
             : L(
                 'Spegnete i raggi: due leve entro 45 secondi. O passate quando si spengono',
                 'Kill the beams: two levers within 45 seconds. Or slip through when they blink off',
+                'Apagad los rayos: dos palancas en 45 segundos. O pasad cuando se apagan',
               ),
         ),
         done: false,
@@ -894,8 +1001,8 @@ export function heistMission(
     const door: DrillDoor = armored ? 'caveau' : 'blindata';
     const name = () =>
       door === 'caveau'
-        ? L('sul caveau', 'on the vault')
-        : L('sulla porta corazzata', 'on the armoured door');
+        ? L('sul caveau', 'on the vault', 'en la cámara acorazada')
+        : L('sulla porta corazzata', 'on the armoured door', 'en la puerta acorazada');
     // il trapano: prima bisogna averlo. Finché c'è il cancello non se ne parla: un passo alla volta
     const drilling = gate || !!h.drill || h.tool !== 'auto';
     if (drilling && !h.drill && h.tool !== 'preso')
@@ -903,12 +1010,21 @@ export function heistMission(
         id: 'attrezzo',
         text: T(() =>
           h.tool === 'auto'
-            ? L('Prendete il trapano dal baule dell’auto', 'Take the drill out of the car’s boot')
+            ? L(
+                'Prendete il trapano dal baule dell’auto',
+                'Take the drill out of the car’s boot',
+                'Coged el taladro del maletero del coche',
+              )
             : h.tool === 'terra'
-              ? L('Raccogliete il trapano da terra', 'Pick the drill up off the floor')
+              ? L(
+                  'Raccogliete il trapano da terra',
+                  'Pick the drill up off the floor',
+                  'Recoged el taladro del suelo',
+                )
               : L(
                   'Smontate il trapano: serve per il caveau',
                   'Take the drill down: you need it for the vault',
+                  'Desmontad el taladro: hace falta para la cámara acorazada',
                 ),
         ),
         done: false,
@@ -929,14 +1045,17 @@ export function heistMission(
               ? L(
                   'Il trapano si è fermato: fatelo ripartire',
                   'The drill has stopped: get it going again',
+                  'El taladro se ha parado: ponedlo en marcha otra vez',
                 )
               : L(
                   `Difendete il trapano ${name()}: ${Math.ceil(h.drill.left)} s`,
                   `Protect the drill ${name()}: ${Math.ceil(h.drill.left)} s`,
+                  `Defended el taladro ${name()}: ${Math.ceil(h.drill.left)} s`,
                 )
             : L(
                 `Montate il trapano ${name()} (${armored ? 2 : 1} di 2)`,
                 `Set up the drill ${name()} (${armored ? 2 : 1} of 2)`,
+                `Montad el taladro ${name()} (${armored ? 2 : 1} de 2)`,
               ),
         ),
         done: false,
@@ -952,15 +1071,18 @@ export function heistMission(
             ? L(
                 'Battete il codice al caveau: il trapano ci mette meno di metà',
                 'Type the code at the vault: the drill takes less than half the time',
+                'Teclead el código en la cámara acorazada: el taladro tarda menos de la mitad',
               )
             : has('hacker')
               ? L(
                   `Il codice del caveau: due mezzi biglietti (${h.notes.length} di 2), oppure l’Hacker dal tastierino`,
                   `The vault code: two half notes (${h.notes.length} of 2), or the Hacker at the keypad`,
+                  `El código de la cámara acorazada: dos medias notas (${h.notes.length} de 2), o el Hacker desde el teclado`,
                 )
               : L(
                   `Trovate i due mezzi biglietti col codice del caveau (${h.notes.length} di 2)`,
                   `Find the two half notes with the vault code (${h.notes.length} of 2)`,
+                  `Encontrad las dos medias notas con el código de la cámara acorazada (${h.notes.length} de 2)`,
                 ),
         ),
         done: false,
@@ -973,10 +1095,16 @@ export function heistMission(
     if (gate) goals.push(boxesGoal());
     return {
       title: h.loud
-        ? T(() => L('VI HANNO SCOPERTI: ARRIVATE AL CAVEAU', 'THEY FOUND YOU: REACH THE VAULT'))
+        ? T(() =>
+            L(
+              'VI HANNO SCOPERTI: ARRIVATE AL CAVEAU',
+              'THEY FOUND YOU: REACH THE VAULT',
+              'OS HAN DESCUBIERTO: LLEGAD A LA CÁMARA ACORAZADA',
+            ),
+          )
         : !gate
-          ? T(() => L('SUPERATE IL CANCELLO', 'GET PAST THE GATE'))
-          : T(() => L('ARRIVATE AL CAVEAU', 'REACH THE VAULT')),
+          ? T(() => L('SUPERATE IL CANCELLO', 'GET PAST THE GATE', 'PASAD LA REJA'))
+          : T(() => L('ARRIVATE AL CAVEAU', 'REACH THE VAULT', 'LLEGAD A LA CÁMARA ACORAZADA')),
       goals,
     };
   }
@@ -985,7 +1113,13 @@ export function heistMission(
   if (shore.length && !me.inside)
     goals.push({
       id: 'riva',
-      text: T(() => L('Raccogliete il bottino rimasto a terra', 'Pick up the loot on the ground')),
+      text: T(() =>
+        L(
+          'Raccogliete il bottino rimasto a terra',
+          'Pick up the loot on the ground',
+          'Recoged el botín que ha quedado en el suelo',
+        ),
+      ),
       done: false,
       best: 'forte',
       at: shore.map((d) => d.pos),
@@ -1004,8 +1138,9 @@ export function heistMission(
           ? L(
               'L’oro è nell’auto: portatela davanti al garage',
               'The gold is in the car: bring it to the front of the garage',
+              'El oro está en el coche: llevadlo delante del garaje',
             )
-          : L('Tutti dentro il garage', 'Everyone inside the garage'),
+          : L('Tutti dentro il garage', 'Everyone inside the garage', 'Todos dentro del garaje'),
       ),
       done: false,
       best: full && !me.carHome ? 'autista' : undefined,
@@ -1018,12 +1153,16 @@ export function heistMission(
           L(
             'Nella moto c’è l’oro: anche lei davanti al garage',
             'There’s gold in the motorbike: bring it to the garage too',
+            'En la moto va oro: también ella delante del garaje',
           ),
         ),
         done: false,
         at: [me.moto],
       });
-    return { title: T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME')), goals };
+    return {
+      title: T(() => L('PORTATE L’ORO A CASA', 'BRING THE GOLD HOME', 'LLEVAD EL ORO A CASA')),
+      goals,
+    };
   }
   goals.push({
     id: 'oro',
@@ -1032,8 +1171,9 @@ export function heistMission(
         ? L(
             `Riempite i borsoni d’oro (${taken} presi, ne restano ${left})`,
             `Fill your bags with gold (${taken} taken, ${left} left)`,
+            `Llenad las bolsas de oro (${taken} cogidas, quedan ${left})`,
           )
-        : L('L’oro è tutto vostro', 'All the gold is yours'),
+        : L('L’oro è tutto vostro', 'All the gold is yours', 'Todo el oro es vuestro'),
     ),
     done: left === 0,
     best: 'forte',
@@ -1044,16 +1184,22 @@ export function heistMission(
     text: T(() =>
       h.samovar === 'teca'
         ? h.alarmOff || h.loud
-          ? L('Il samovar d’oro', 'The golden samovar')
+          ? L('Il samovar d’oro', 'The golden samovar', 'El samovar de oro')
           : L(
               'Il samovar d’oro (la teca ha l’allarme: prima staccate il quadro)',
               'The golden samovar (the case is alarmed: disconnect the panel first)',
+              'El samovar de oro (la vitrina tiene alarma: desconectad antes el cuadro)',
             )
         : h.samovar === 'auto' || h.samovar === 'casa'
-          ? L('Il samovar d’oro è al sicuro', 'The golden samovar is safe')
+          ? L(
+              'Il samovar d’oro è al sicuro',
+              'The golden samovar is safe',
+              'El samovar de oro está a salvo',
+            )
           : L(
               'Trascinate il samovar fino al baule dell’auto',
               'Drag the samovar to the boot of the car',
+              'Arrastrad el samovar hasta el maletero del coche',
             ),
     ),
     done: h.samovar === 'auto' || h.samovar === 'casa',
@@ -1076,14 +1222,17 @@ export function heistMission(
             ? L(
                 'Il ponte si alza: saltatelo con l’auto, oppure riabbassatelo dalla garitta',
                 'The bridge is rising: jump it with the car, or lower it from the guard hut',
+                'El puente se levanta: saltadlo con el coche, o volved a bajarlo desde la garita',
               )
             : L(
                 'Fuori, in auto, e via da Navi: la milizia vi sta dietro',
                 'Out, into the car, away from Navi: the police are after you',
+                'Fuera, al coche y lejos de Navi: la milicia os pisa los talones',
               )
           : L(
               'Uscite e tornate al garage con calma: nessuno sa niente',
               'Leave and drive back to the garage calmly: nobody knows a thing',
+              'Salid y volved al garaje con calma: nadie sabe nada',
             ),
       ),
       done: false,
@@ -1093,8 +1242,8 @@ export function heistMission(
   }
   return {
     title: h.loud
-      ? T(() => L('PRENDETE L’ORO E SCAPPATE', 'GRAB THE GOLD AND RUN'))
-      : T(() => L('PRENDETE L’ORO E USCITE', 'TAKE THE GOLD AND LEAVE')),
+      ? T(() => L('PRENDETE L’ORO E SCAPPATE', 'GRAB THE GOLD AND RUN', 'COGED EL ORO Y HUID'))
+      : T(() => L('PRENDETE L’ORO E USCITE', 'TAKE THE GOLD AND LEAVE', 'COGED EL ORO Y SALID')),
     goals,
   };
 }

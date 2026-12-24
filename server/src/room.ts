@@ -529,25 +529,33 @@ export class Room {
   private startHeist(userId: string) {
     if (userId !== this.hostId || this.phase !== 'lobby') return;
     const c = this.clients.get(userId)!;
-    const no = (it: string, en: string) => send(c.ws, { t: 'error', message: T(() => L(it, en)) });
+    const no = (it: string, en: string, es: string) =>
+      send(c.ws, { t: 'error', message: T(() => L(it, en, es)) });
     if (rankOf(this.gang) < BRIDGE_RANK)
-      return no('Il colpo non è ancora sbloccato', 'The heist isn’t unlocked yet');
+      return no(
+        'Il colpo non è ancora sbloccato',
+        'The heist isn’t unlocked yet',
+        'El golpe aún no está desbloqueado',
+      );
     const missing = heistNeeds(this.clients.size).filter((s) => !this.prep.done.includes(s));
     if (missing.length === 1 && missing[0] === 'moto')
       return no(
         'In cinque in auto non ci state: prima rubate la moto col sidecar',
         'Five won’t fit in the car: steal the sidecar motorbike first',
+        'Cinco no cabéis en el coche: antes robad la moto con sidecar',
       );
     if (missing.length)
       return no(
         'Mancano dei setup: guardate la lavagna del colpo',
         'Some setups are missing: check the heist board',
+        'Faltan preparativos: mirad la pizarra del golpe',
       );
     const all = [...this.clients.values()];
     if (!all.every((o) => this.heistRoles[o.state.id]))
       return no(
         'Tutti devono scegliere un ruolo per il colpo',
         'Everyone has to pick a heist role',
+        'Todos tienen que elegir un papel para el golpe',
       );
     // nel resto del gioco ognuno ha il suo ruolo di sempre: chi non l'ha scelto ne prende uno libero
     for (const o of all) o.state.role ??= this.freeRole();
@@ -715,7 +723,11 @@ export class Room {
     if (!previous && this.clients.size >= MAX_PLAYERS)
       throw Object.assign(new Error(`La banda è al completo (${MAX_PLAYERS})`), {
         txt: T(() =>
-          L(`La banda è al completo (${MAX_PLAYERS})`, `The gang is full (${MAX_PLAYERS})`),
+          L(
+            `La banda è al completo (${MAX_PLAYERS})`,
+            `The gang is full (${MAX_PLAYERS})`,
+            `La banda está al completo (${MAX_PLAYERS})`,
+          ),
         ),
       });
     // stesso utente da due schede: la vecchia connessione viene chiusa, ruolo conservato
@@ -761,7 +773,8 @@ export class Room {
     const { id, name } = c.state;
     send(ws, { t: 'welcome', selfId: id, key: c.key, lobby: this.lobby(), world: this.world });
     send(ws, { t: 'elevator', elevator: this.elevatorNow() });
-    if (was) this.toast(T(() => L(`${name} è rientrato.`, `${name} is back.`)));
+    if (was)
+      this.toast(T(() => L(`${name} è rientrato.`, `${name} is back.`, `${name} ha vuelto.`)));
     this.broadcastLobby();
     return c.state;
   }
@@ -783,7 +796,8 @@ export class Room {
       T(() =>
         L(
           `${name} ha perso la connessione: gli teniamo il posto per un minuto.`,
-          `${name} lost the connection: we’ll keep their place for a minute.`,
+          `${name} lost connection: we’ll keep their place for a minute.`,
+          `${name} ha perdido la conexión: le guardamos el sitio un minuto.`,
         ),
       ),
     );
@@ -836,7 +850,7 @@ export class Room {
     if (role && [...this.clients.values()].some((o) => o !== c && o.state.role === role)) {
       return send(c.ws, {
         t: 'error',
-        message: T(() => L('Ruolo già preso', 'Role already taken')),
+        message: T(() => L('Ruolo già preso', 'Role already taken', 'Papel ya ocupado')),
       });
     }
     c.state.role = role;
@@ -858,17 +872,22 @@ export class Room {
     if (!c || this.phase !== 'lobby') return;
     const no = this.gang.bridge
       ? T(() =>
-          L('Già pagato: stanotte il ponte è giù', 'Already paid: the bridge is down tonight'),
+          L(
+            'Già pagato: stanotte il ponte è giù',
+            'Already paid: the bridge is down tonight',
+            'Ya está pagado: esta noche el puente está bajado',
+          ),
         )
       : rankOf(this.gang) < BRIDGE_RANK
         ? T(() =>
             L(
               `Il guardiano parla solo coi «${RANKS[BRIDGE_RANK].name}»`,
               `The bridge keeper only talks to “${RANKS[BRIDGE_RANK].name}”`,
+              `El guarda solo habla con «${RANKS[BRIDGE_RANK].name}»`,
             ),
           )
         : this.gang.money < BRIDGE_PRICE
-          ? T(() => L('Non bastano i soldi', 'Not enough money'))
+          ? T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'))
           : null;
     if (no) return send(c.ws, { t: 'error', message: no });
     this.gang.money -= BRIDGE_PRICE;
@@ -879,6 +898,7 @@ export class Room {
         L(
           `${c.state.name} ha pagato il guardiano: stanotte il ponte di Navi è giù fino alle 4:30`,
           `${c.state.name} paid the keeper: tonight the Navi bridge is down until 4:30`,
+          `${c.state.name} ha pagado al guarda: esta noche el puente de Navi está bajado hasta las 4:30`,
         ),
       ),
     );
@@ -905,11 +925,14 @@ export class Room {
     const level = upgradeLevel(this.gang, upgrade);
     const price = def.prices[level];
     if (price === undefined)
-      return send(c.ws, { t: 'error', message: T(() => L('Già al massimo', 'Already maxed out')) });
+      return send(c.ws, {
+        t: 'error',
+        message: T(() => L('Già al massimo', 'Already maxed out', 'Ya está al máximo')),
+      });
     if (this.gang.money < price)
       return send(c.ws, {
         t: 'error',
-        message: T(() => L('Non bastano i soldi', 'Not enough money')),
+        message: T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero')),
       });
     this.gang.money -= price;
     this.gang.upgrades.push(upgrade);
@@ -919,6 +942,7 @@ export class Room {
         L(
           `${c.state.name} ha comprato: ${def.name} (livello ${level + 1})`,
           `${c.state.name} bought: ${def.name} (level ${level + 1})`,
+          `${c.state.name} ha comprado: ${def.name} (nivel ${level + 1})`,
         ),
       ),
     );
@@ -934,7 +958,15 @@ export class Room {
     const no = (message: Txt) => send(c.ws, { t: 'error', message });
     // il salame lo vende Filipp allo Sputnik, non l'armadio
     if (isMarketTool(id.split(':')[1]) && !o?.owned)
-      return no(T(() => L('Questo si compra allo Sputnik', 'You buy this at the Sputnik')));
+      return no(
+        T(() =>
+          L(
+            'Questo si compra allo Sputnik',
+            'You buy this at the Sputnik',
+            'Esto se compra en el Sputnik',
+          ),
+        ),
+      );
     // i vestiti li vende Franciscu, al bancone del negozio di vestiti (deciso da Phil, 15 dicembre)
     if (id.startsWith('vest:') && !o?.owned && !nearClerk(c.state.pos))
       return no(
@@ -942,6 +974,7 @@ export class Room {
           L(
             `I vestiti si comprano da ${CLERK_NAME}, al negozio di vestiti sul viale`,
             `Clothes are sold by ${CLERK_NAME}, at the clothes shop on the avenue`,
+            `La ropa la vende ${CLERK_NAME}, en la tienda de ropa de la avenida`,
           ),
         ),
       );
@@ -952,6 +985,7 @@ export class Room {
           L(
             `Le armi si comprano da ${DEALER_NAME}, nel garage aperto del palazzo 12`,
             `Weapons are sold by ${DEALER_NAME}, in the open garage of block 12`,
+            `Las armas las vende ${DEALER_NAME}, en el garaje abierto del bloque 12`,
           ),
         ),
       );
@@ -963,6 +997,7 @@ export class Room {
           L(
             `Questo è solo per il ruolo ${ROLE_INFO[boost.role].name}`,
             `Only for the ${ROLE_INFO[boost.role].name} role`,
+            `Esto es solo para el papel ${ROLE_INFO[boost.role].name}`,
           ),
         ),
       );
@@ -973,22 +1008,33 @@ export class Room {
           L(
             `Prima ci vuole: ${BOOSTS[boost.needs!].name}`,
             `First you need: ${BOOSTS[boost.needs!].name}`,
+            `Antes hace falta: ${BOOSTS[boost.needs!].name}`,
           ),
         ),
       );
     if (isDealerStock(id) && !boost && c.state.role !== 'armato')
-      return no(T(() => L('Le armi le compra solo l’Armato', 'Only the Gunman buys weapons')));
-    if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it')));
+      return no(
+        T(() =>
+          L(
+            'Le armi le compra solo l’Armato',
+            'Only the Gunman buys weapons',
+            'Las armas solo las compra el Pistolero',
+          ),
+        ),
+      );
+    if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it', 'Ya lo tienes')));
     if (rankOf(this.gang) < o.rank)
       return no(
         T(() =>
           L(
             `Serve il grado «${RANKS[o.rank]!.name}»`,
-            `You need the rank «${RANKS[o.rank]!.name}»`,
+            `You need the rank “${RANKS[o.rank]!.name}”`,
+            `Hace falta el rango «${RANKS[o.rank]!.name}»`,
           ),
         ),
       );
-    if (this.gang.money < o.price) return no(T(() => L('Non bastano i soldi', 'Not enough money')));
+    if (this.gang.money < o.price)
+      return no(T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero')));
     this.gang.money -= o.price;
     (this.gang.gear ??= {})[userId] = withOffer(gear, id);
     saveGangs();
@@ -1002,6 +1048,7 @@ export class Room {
         L(
           `${c.state.name} ha comprato: ${offerOf(gear, id)!.name}`,
           `${c.state.name} bought: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ha comprado: ${offerOf(gear, id)!.name}`,
         ),
       ),
     );
@@ -1043,6 +1090,7 @@ export class Room {
           L(
             'Tutti devono scegliere un ruolo ed essere pronti',
             'Everyone has to pick a role and be ready',
+            'Todos tienen que elegir un papel y estar listos',
           ),
         ),
       });
@@ -1553,6 +1601,7 @@ export class Room {
           L(
             `In quella casa c’è scappato il morto: da domani la milizia ci mette i sigilli, per ${SEAL_NIGHTS} notti.`,
             `Someone died in that flat: from tomorrow the police seal it off, for ${SEAL_NIGHTS} nights.`,
+            `En esa casa ha habido un muerto: desde mañana la milicia la precinta durante ${SEAL_NIGHTS} noches.`,
           ),
         ),
       );
@@ -2309,18 +2358,25 @@ export class Room {
           L(
             'Quest’auto è andata: cercate quella di riserva',
             'This car is done for: find the spare',
+            'Este coche está para el desguace: buscad el de reserva',
           ),
         ),
       });
     if (this.garage.carRaised)
       return send(c.ws, {
         t: 'error',
-        message: T(() => L('È sul ponte: prima va abbassata', 'It’s on the lift: lower it first')),
+        message: T(() =>
+          L(
+            'È sul ponte: prima va abbassata',
+            'It’s on the lift: lower it first',
+            'Está en el elevador: antes hay que bajarlo',
+          ),
+        ),
       });
     if (this.car.seats[seat])
       return send(c.ws, {
         t: 'error',
-        message: T(() => L('Quel posto è preso', 'That seat is taken')),
+        message: T(() => L('Quel posto è preso', 'That seat is taken', 'Ese sitio está ocupado')),
       });
     const [x, , z] = this.car.pos;
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
@@ -2428,7 +2484,13 @@ export class Room {
       this.tapeAt = Date.now();
       this.car.radio = RADIO_TAPE;
       this.toast(
-        T(() => L(`${c.state.name} ha messo su una canzone`, `${c.state.name} put on a song`)),
+        T(() =>
+          L(
+            `${c.state.name} ha messo su una canzone`,
+            `${c.state.name} put on a song`,
+            `${c.state.name} ha puesto una canción`,
+          ),
+        ),
       );
       this.trophy('mixtape', userId);
     }
@@ -2460,9 +2522,16 @@ export class Room {
     this.car.radio = RADIO_TAPE;
     const who = this.clients.get(userId)!.state.name;
     this.trophy('mixtape', userId);
-    const title = (en: boolean) => (en && name === 'senza titolo' ? 'untitled' : name);
+    const title = () =>
+      name === 'senza titolo' ? L('senza titolo', 'untitled', 'sin título') : name;
     this.toast(
-      T(() => L(`${who} ha messo su «${title(false)}»`, `${who} put on «${title(true)}»`)),
+      T(() =>
+        L(
+          `${who} ha messo su «${title()}»`,
+          `${who} put on “${title()}”`,
+          `${who} ha puesto «${title()}»`,
+        ),
+      ),
     );
     return true;
   }
@@ -2515,6 +2584,7 @@ export class Room {
           L(
             'Con le volanti addosso no: prima seminatele',
             'Not with the police on you: lose them first',
+            'Con las patrullas encima no: antes despistadlas',
           ),
         ),
       });
@@ -2533,7 +2603,11 @@ export class Room {
       return send(c.ws, {
         t: 'error',
         message: T(() =>
-          L('È il motorino di Fred: lo guida solo lui', 'It’s Fred’s scooter: only he rides it'),
+          L(
+            'È il motorino di Fred: lo guida solo lui',
+            'It’s Fred’s scooter: only he rides it',
+            'Es el ciclomotor de Fred: solo lo lleva él',
+          ),
         ),
       });
     if (this.moped.rider || c.state.arrested || c.state.down || this.car.seats.includes(userId))
@@ -2766,10 +2840,12 @@ export class Room {
           ? L(
               `${c.state.name}: preso dalla milizia all'ufficio NAVI. ${paid ? `Multa e avvocato: ${paid} L.` : 'La cassa è vuota: niente avvocato, solo botte.'}`,
               `${c.state.name}: caught by the police at the NAVI office. ${paid ? `Fine and lawyer: ${paid} L.` : 'The cash box is empty: no lawyer, just a beating.'}`,
+              `La milicia ha pillado a ${c.state.name} en la oficina NAVI. ${paid ? `Multa y abogado: ${paid} L.` : 'La caja está vacía: nada de abogado, solo palos.'}`,
             )
           : L(
               `${c.state.name}: colpito da una guardia dell'ufficio NAVI. ${paid ? `L'ospedale costa ${paid} L.` : 'La cassa è vuota: ricucito alla buona.'}`,
               `${c.state.name}: shot by a NAVI office guard. ${paid ? `The hospital costs ${paid} L.` : 'The cash box is empty: patched up on the cheap.'}`,
+              `Un guardia de la oficina NAVI ha disparado a ${c.state.name}. ${paid ? `El hospital cuesta ${paid} L.` : 'La caja está vacía: un remiendo y a correr.'}`,
             ),
       ),
     );
@@ -2803,22 +2879,33 @@ export class Room {
     this.toast(
       T(() =>
         dead && by === 'banca'
-          ? L(`${c.state.name} non ce l’ha fatta.`, `${c.state.name} didn’t make it.`)
+          ? L(
+              `${c.state.name} non ce l’ha fatta.`,
+              `${c.state.name} didn’t make it.`,
+              `${c.state.name} no lo ha conseguido.`,
+            )
           : dead && by.startsWith('guardia:')
             ? L(
                 `${c.state.name}: sparato da una guardia dell'ufficio NAVI.`,
                 `${c.state.name}: shot by a NAVI office guard.`,
+                `Un guardia de la oficina NAVI ha matado a ${c.state.name}.`,
               )
             : dead && by.startsWith('abitante:')
               ? L(
                   `${c.state.name}: sparato da chi abitava lì.`,
                   `${c.state.name}: shot by whoever lived there.`,
+                  `A ${c.state.name} le ha disparado quien vivía ahí.`,
                 )
               : dead
-                ? L(`${c.state.name} è saltato in aria.`, `${c.state.name} got blown up.`)
+                ? L(
+                    `${c.state.name} è saltato in aria.`,
+                    `${c.state.name} got blown up.`,
+                    `${c.state.name} ha volado por los aires.`,
+                  )
                 : L(
                     `${c.state.name}: preso dalla milizia!`,
                     `${c.state.name}: caught by the police!`,
+                    `¡La milicia ha pillado a ${c.state.name}!`,
                   ),
       ),
     );
@@ -2849,6 +2936,7 @@ export class Room {
           L(
             `Manca qualcuno alla base: ${out.map((o) => o.state.name).join(', ')}`,
             `Someone is missing from the base: ${out.map((o) => o.state.name).join(', ')}`,
+            `Falta alguien en la base: ${out.map((o) => o.state.name).join(', ')}`,
           ),
         ),
       });

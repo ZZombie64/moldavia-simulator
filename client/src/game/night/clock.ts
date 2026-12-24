@@ -75,6 +75,7 @@ export function createNightClock(n: {
           L(
             'La sirena della fabbrica: cambio turno. Per un po’ le strade sono piene.',
             'The factory siren: shift change. The streets will be busy for a while.',
+            'La sirena de la fábrica: cambio de turno. Durante un rato habrá mucha gente en la calle.',
           ),
         );
     }
@@ -88,6 +89,7 @@ export function createNightClock(n: {
           L(
             'La sirena di Navi: fra poco il ponte si alza. Chi è di là torni adesso!',
             'The Navi siren: the bridge is about to go up. Anyone over there, come back now!',
+            'La sirena de Navi: el puente está a punto de levantarse. ¡Quien esté al otro lado, que vuelva ya!',
           ),
         );
       }
@@ -95,7 +97,13 @@ export function createNightClock(n: {
     if (was === 0 && bridge.lift > 0) {
       const at = bridge.noiseAt;
       sfx.bridge([at.x, at.y, at.z]);
-      toast(L('Il ponte di Navi si alza.', 'The Navi bridge is going up.'));
+      toast(
+        L(
+          'Il ponte di Navi si alza.',
+          'The Navi bridge is going up.',
+          'El puente de Navi se levanta.',
+        ),
+      );
     }
     bridgeHintIn -= dt;
     if (bridgeHintIn <= 0 && bridge.waiting(player.feet)) {
@@ -105,10 +113,12 @@ export function createNightClock(n: {
           ? L(
               'Il ponte ormai è alzato: fino a domani di là non si va.',
               'The bridge is up by now: no crossing until tomorrow.',
+              'El puente ya está levantado: hasta mañana no se cruza.',
             )
           : L(
               'Di notte il ponte è alzato, e la corrente è troppo forte. Lo fa abbassare lo Zio Tolea: si paga di giorno.',
               'At night the bridge is up, and the current is too strong. Uncle Tolea can have it lowered: pay him during the day.',
+              'De noche el puente está levantado y la corriente es demasiado fuerte. El tío Tolea hace que lo bajen: se paga de día.',
             ),
       );
     }
@@ -126,6 +136,7 @@ export function createNightClock(n: {
       L(
         'Si nuota: quello che avevi in mano e nelle borse è andato a fondo. Le tasche tengono.',
         'You have to swim: what you had in your hands and bags went under. The pockets hold.',
+        'Toca nadar: lo que llevabas en las manos y en las bolsas se ha hundido. Los bolsillos aguantan.',
       ),
     );
   }
@@ -150,7 +161,11 @@ export function createNightClock(n: {
     if (frac > 0.75 && warned < 1) {
       warned = 1;
       toast(
-        L('Il cielo schiarisce: tra poco è l’alba', 'The sky is getting lighter: dawn is near'),
+        L(
+          'Il cielo schiarisce: tra poco è l’alba',
+          'The sky is getting lighter: dawn is near',
+          'El cielo clarea: pronto amanecerá',
+        ),
       );
     }
     if (frac > 0.92 && warned < 2) {
@@ -159,6 +174,7 @@ export function createNightClock(n: {
         L(
           'ALBA IMMINENTE: chi non è alla base perde quello che porta!',
           'DAWN IS COMING: whoever isn’t at the base loses what they carry!',
+          '¡AMANECE YA: quien no esté en la base pierde lo que lleva!',
         ),
       );
     }

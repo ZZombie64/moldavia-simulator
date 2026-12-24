@@ -7,11 +7,19 @@ import { tl } from './lang';
 
 /** gradi della banda: si sale col totale rubato, non coi soldi in cassa */
 export const RANKS = [
-  tl({ name: 'Ladruncoli', at: 0 }, { name: 'Petty thieves' }),
-  tl({ name: 'Topi d’appartamento', at: 500 }, { name: 'Flat rats' }),
-  tl({ name: 'Banda di quartiere', at: 1800 }, { name: 'Neighbourhood gang' }),
-  tl({ name: 'Pezzi da novanta', at: 4500 }, { name: 'Big shots' }),
-  tl({ name: 'Leggende di Ciocana', at: 10000 }, { name: 'Legends of Ciocana' }),
+  tl({ name: 'Ladruncoli', at: 0 }, { name: 'Petty thieves' }, { name: 'Raterillos' }),
+  tl({ name: 'Topi d’appartamento', at: 500 }, { name: 'Flat rats' }, { name: 'Ratas de piso' }),
+  tl(
+    { name: 'Banda di quartiere', at: 1800 },
+    { name: 'Neighbourhood gang' },
+    { name: 'Banda de barrio' },
+  ),
+  tl({ name: 'Pezzi da novanta', at: 4500 }, { name: 'Big shots' }, { name: 'Peces gordos' }),
+  tl(
+    { name: 'Leggende di Ciocana', at: 10000 },
+    { name: 'Legends of Ciocana' },
+    { name: 'Leyendas de Ciocana' },
+  ),
 ] as const;
 export function rankOf(gang: { earned?: number }) {
   const e = gang.earned ?? 0;
@@ -32,6 +40,7 @@ export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; 
   pinze: tl(
     { name: 'Pinze', desc: 'Disarmi fili, corrente, tagliole e mine', price: 75, rank: 0 },
     { name: 'Pliers', desc: 'Disarm wires, live current, bear traps and mines' },
+    { name: 'Alicates', desc: 'Desarmas hilos, corriente, cepos y minas' },
   ),
   piede: tl(
     {
@@ -41,14 +50,17 @@ export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; 
       rank: 0,
     },
     { name: 'Crowbar', desc: 'Force chests open; armoured doors go faster' },
+    { name: 'Palanca', desc: 'Fuerzas baúles; puertas blindadas más rápido' },
   ),
   chiave: tl(
     { name: 'Chiave a tubo', desc: 'Smonti i tubi di rame', price: 90, rank: 0 },
     { name: 'Pipe wrench', desc: 'Strip copper pipes' },
+    { name: 'Llave de tubo', desc: 'Desmontas las tuberías de cobre' },
   ),
   salame: tl(
     { name: 'Salame', desc: 'I cani smettono di odiarti, quasi subito', price: 60, rank: 0 },
     { name: 'Salami', desc: 'Dogs stop hating you, almost at once' },
+    { name: 'Salchichón', desc: 'Los perros dejan de odiarte casi al momento' },
   ),
   scotch: tl(
     {
@@ -58,14 +70,17 @@ export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; 
       rank: 0,
     },
     { name: 'Packing tape', desc: 'Tie up whoever is on the floor or has their hands up' },
+    { name: 'Cinta de embalar', desc: 'Atas a quien esté en el suelo o con las manos en alto' },
   ),
   tagliavetro: tl(
     { name: 'Tagliavetro', desc: 'Apri le vetrine in silenzio', price: 225, rank: 1 },
     { name: 'Glass cutter', desc: 'Open display cabinets quietly' },
+    { name: 'Cortavidrios', desc: 'Abres las vitrinas en silencio' },
   ),
   stetoscopio: tl(
     { name: 'Stetoscopio', desc: 'Apri le casseforti', price: 525, rank: 2 },
     { name: 'Stethoscope', desc: 'Open safes' },
+    { name: 'Estetoscopio', desc: 'Abres las cajas fuertes' },
   ),
 };
 export const TOOL_IDS = Object.keys(TOOLS) as ToolId[];
@@ -135,14 +150,17 @@ export const GEAR_LEVELS: Record<GearLine, Level[]> = {
     tl(
       { name: 'Sacco di plastica', desc: 'La prima borsa, oltre alle tasche', price: 100, rank: 0 },
       { name: 'Plastic bag', desc: 'Your first bag, on top of your pockets' },
+      { name: 'Bolsa de plástico', desc: 'La primera bolsa, además de los bolsillos' },
     ),
     tl(
       { name: 'Borsone a quadri', desc: 'Enorme, al posto del sacco', price: 400, rank: 1 },
       { name: 'Checked holdall', desc: 'Huge, replaces the plastic bag' },
+      { name: 'Bolsón de cuadros', desc: 'Enorme, en lugar de la bolsa de plástico' },
     ),
     tl(
       { name: 'Secondo sacchetto', desc: 'In più, nell’altra mano', price: 750, rank: 2 },
       { name: 'Second bag', desc: 'Extra, in the other hand' },
+      { name: 'Segunda bolsa', desc: 'Una más, en la otra mano' },
     ),
     tl(
       {
@@ -152,30 +170,36 @@ export const GEAR_LEVELS: Record<GearLine, Level[]> = {
         rank: 3,
       },
       { name: 'Shopping trolley', desc: 'Extra. It squeaks, but it holds everything' },
+      { name: 'Carrito de la compra', desc: 'Uno más. Chirría, pero cabe todo' },
     ),
   ],
   cintura: [
     tl(
       { name: 'Marsupio', desc: 'Un attrezzo in più (3)', price: 160, rank: 0 },
       { name: 'Bum bag', desc: 'One more tool (3)' },
+      { name: 'Riñonera', desc: 'Una herramienta más (3)' },
     ),
     tl(
       { name: 'Cintura da idraulico', desc: 'Un altro ancora (4)', price: 560, rank: 2 },
       { name: 'Plumber’s belt', desc: 'Yet another one (4)' },
+      { name: 'Cinturón de fontanero', desc: 'Otra más todavía (4)' },
     ),
   ],
   suole: [
     tl(
       { name: 'Suole di gomma', desc: 'Passi più silenziosi', price: 190, rank: 0 },
       { name: 'Rubber soles', desc: 'Quieter steps' },
+      { name: 'Suelas de goma', desc: 'Pasos más silenciosos' },
     ),
     tl(
       { name: 'Suole di feltro', desc: 'Ancora più silenziosi', price: 475, rank: 1 },
       { name: 'Felt soles', desc: 'Even quieter' },
+      { name: 'Suelas de fieltro', desc: 'Aún más silenciosos' },
     ),
     tl(
       { name: 'Pantofole della nonna', desc: 'Come un gatto', price: 1000, rank: 3 },
       { name: 'Granny’s slippers', desc: 'Like a cat' },
+      { name: 'Zapatillas de la abuela', desc: 'Como un gato' },
     ),
   ],
 };
@@ -189,6 +213,10 @@ export const SHOTGUN = tl(
   {
     name: 'Sawn-off shotgun',
     desc: 'Gunman only: 6 shells, whoever gets hit goes flying',
+  },
+  {
+    name: 'Escopeta recortada',
+    desc: 'Solo para el Pistolero: 6 cartuchos, a quien le da sale volando',
   },
 );
 
@@ -207,6 +235,7 @@ export const PISTOL = tl(
     name: 'Revolver',
     desc: 'Gunman only: 5 rounds a night, and it’s real',
   },
+  { name: 'Revólver', desc: 'Solo para el Pistolero: 5 balas por noche, y es de verdad' },
 );
 
 /** la pistola a piombini (Davide, 16 dicembre): l'arma di base dell'Armato, gratis; si ricompra da Prigozhin */
@@ -248,7 +277,11 @@ export const BOOSTS: Record<
     },
     {
       name: 'Steroids',
-      desc: 'Muscle only: after a throw he gets his breath back in 30 seconds instead of 40',
+      desc: 'Muscle only: after a throw you get your breath back in 30 seconds instead of 40',
+    },
+    {
+      name: 'Esteroides',
+      desc: 'Solo para el Forzudo: tras un lanzamiento recuperas el aliento en 30 segundos en vez de 40',
     },
   ),
   steroidi2: tl(
@@ -262,7 +295,11 @@ export const BOOSTS: Record<
     },
     {
       name: 'Horse steroids',
-      desc: 'Muscle only, after the steroids: he gets his breath back in 15 seconds',
+      desc: 'Muscle only, after the steroids: you get your breath back in 15 seconds',
+    },
+    {
+      name: 'Esteroides para caballos',
+      desc: 'Solo para el Forzudo, después de los esteroides: recuperas el aliento en 15 segundos',
     },
   ),
   kitScasso: tl(
@@ -276,6 +313,10 @@ export const BOOSTS: Record<
     {
       name: 'Army breaking-in kit',
       desc: 'Lockpicker only: locks, drawers and traps as fast and quiet as they used to be',
+    },
+    {
+      name: 'Herramientas del ejército',
+      desc: 'Solo para el Cerrajero: cerraduras, cajones y trampas tan rápido y tan en silencio como antes',
     },
   ),
   kitScasso2: tl(
@@ -291,6 +332,10 @@ export const BOOSTS: Record<
       name: 'Secret-service picks',
       desc: 'Lockpicker only, after the army kit: locks, drawers and traps even faster and almost silent',
     },
+    {
+      name: 'Ganzúas del servicio secreto',
+      desc: 'Solo para el Cerrajero, después de las herramientas del ejército: cerraduras, cajones y trampas aún más rápido y casi sin ruido',
+    },
   ),
   grilletto: tl(
     {
@@ -302,7 +347,11 @@ export const BOOSTS: Record<
     },
     {
       name: 'Filed trigger',
-      desc: 'Gunman only: all his weapons fire and reload in half the time',
+      desc: 'Gunman only: all your weapons fire and reload in half the time',
+    },
+    {
+      name: 'Gatillo limado',
+      desc: 'Solo para el Pistolero: todas tus armas disparan y se recargan en la mitad de tiempo',
     },
   ),
   silenziatore: tl(
@@ -316,7 +365,11 @@ export const BOOSTS: Record<
     },
     {
       name: 'Homemade silencer',
-      desc: 'Gunman only, after the filed trigger: all his weapons make 20% less noise',
+      desc: 'Gunman only, after the filed trigger: all your weapons make 20% less noise',
+    },
+    {
+      name: 'Silenciador casero',
+      desc: 'Solo para el Pistolero, después del gatillo limado: todas tus armas hacen un 20% menos de ruido',
     },
   ),
   motore70: tl(
@@ -330,6 +383,10 @@ export const BOOSTS: Record<
     {
       name: '70cc racing engine',
       desc: 'Fred only: “Galossi” engine and expansion exhaust for the scooter. A bit faster, SHIFT and throttle for wheelies, SHIFT and brake for stoppies. The papers still say 50',
+    },
+    {
+      name: 'Motor 70cc de carreras',
+      desc: 'Solo para Fred: motor «Galossi» y escape de expansión para el ciclomotor. Corre un poco más, SHIFT y gas para el caballito, SHIFT y freno para el invertido. Los papeles siguen diciendo 50',
     },
   ),
 };
@@ -365,6 +422,10 @@ export const BB_GUN = tl(
     name: 'BB pistol',
     desc: 'Always yours: 4 rounds, kills only dogs, people just scream. Whoever sees you shoot knows it’s fake',
   },
+  {
+    name: 'Pistola de perdigones',
+    desc: 'La tienes siempre: 4 tiros, solo mata perros, la gente grita. Quien te ve disparar sabe que es de mentira',
+  },
 );
 
 // ---- vestiti ----
@@ -385,63 +446,124 @@ type Choice = {
  */
 export const OUTFIT: Record<keyof Outfit, Choice[]> = {
   hat: [
-    tl({ name: 'Berretto di lana', price: 0 }, { name: 'Wool beanie' }),
-    tl({ name: 'Coppola', price: 60 }, { name: 'Flat cap' }),
-    tl({ name: 'Colbacco', price: 140 }, { name: 'Fur hat' }),
-    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
-    tl({ name: 'Cappellino con la visiera', price: 50 }, { name: 'Baseball cap' }),
-    tl({ name: 'Cappello di feltro', price: 180 }, { name: 'Felt hat' }),
-    tl({ name: 'Bandana a pois', price: 40 }, { name: 'Polka-dot bandana' }),
-    tl({ name: 'Basco', price: 70 }, { name: 'Beret' }),
-    tl({ name: 'Cappello da pescatore', price: 50 }, { name: 'Bucket hat' }),
-    tl({ name: 'Bandana moldava', price: 60 }, { name: 'Moldovan flag bandana' }),
+    tl({ name: 'Berretto di lana', price: 0 }, { name: 'Wool beanie' }, { name: 'Gorro de lana' }),
+    tl({ name: 'Coppola', price: 60 }, { name: 'Flat cap' }, { name: 'Gorra plana' }),
+    tl({ name: 'Colbacco', price: 140 }, { name: 'Fur hat' }, { name: 'Gorro de piel' }),
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),
+    tl(
+      { name: 'Cappellino con la visiera', price: 50 },
+      { name: 'Baseball cap' },
+      { name: 'Gorra de visera' },
+    ),
+    tl(
+      { name: 'Cappello di feltro', price: 180 },
+      { name: 'Felt hat' },
+      { name: 'Sombrero de fieltro' },
+    ),
+    tl(
+      { name: 'Bandana a pois', price: 40 },
+      { name: 'Polka-dot bandana' },
+      { name: 'Pañuelo de lunares' },
+    ),
+    tl({ name: 'Basco', price: 70 }, { name: 'Beret' }, { name: 'Boina' }),
+    tl(
+      { name: 'Cappello da pescatore', price: 50 },
+      { name: 'Bucket hat' },
+      { name: 'Gorro de pescador' },
+    ),
+    tl(
+      { name: 'Bandana moldava', price: 60 },
+      { name: 'Moldovan flag bandana' },
+      { name: 'Pañuelo moldavo' },
+    ),
     // da qui, in ogni pezzo, i due capi delle nozze (Phil, 22 dicembre); prezzi [proposta]
-    tl({ name: 'Cușma di agnello', price: 160 }, { name: 'Lambskin cușma' }),
-    tl({ name: 'Cappello di paglia', price: 60 }, { name: 'Straw hat' }),
+    tl(
+      { name: 'Cușma di agnello', price: 160 },
+      { name: 'Lambskin cușma' },
+      { name: 'Cușma de cordero' },
+    ),
+    tl(
+      { name: 'Cappello di paglia', price: 60 },
+      { name: 'Straw hat' },
+      { name: 'Sombrero de paja' },
+    ),
   ],
   jacket: [
-    tl({ name: 'Colore del ruolo', price: 0 }, { name: 'Role colour' }),
-    tl({ name: 'Bianca', color: [0.85, 0.85, 0.82], price: 50 }, { name: 'White' }),
-    tl({ name: 'Nera', color: [0.1, 0.1, 0.12], price: 50 }, { name: 'Black' }),
-    tl({ name: 'Viola', color: [0.35, 0.15, 0.45], price: 90 }, { name: 'Purple' }),
-    tl({ name: 'Azzurra', color: [0.3, 0.55, 0.75], price: 50 }, { name: 'Light blue' }),
-    tl({ name: 'Verde acido', color: [0.45, 0.65, 0.15], price: 90 }, { name: 'Acid green' }),
+    tl(
+      { name: 'Colore del ruolo', price: 0 },
+      { name: 'Role colour' },
+      { name: 'Color del papel' },
+    ),
+    tl(
+      { name: 'Bianca', color: [0.85, 0.85, 0.82], price: 50 },
+      { name: 'White' },
+      { name: 'Blanca' },
+    ),
+    tl({ name: 'Nera', color: [0.1, 0.1, 0.12], price: 50 }, { name: 'Black' }, { name: 'Negra' }),
+    tl(
+      { name: 'Viola', color: [0.35, 0.15, 0.45], price: 90 },
+      { name: 'Purple' },
+      { name: 'Morada' },
+    ),
+    tl(
+      { name: 'Azzurra', color: [0.3, 0.55, 0.75], price: 50 },
+      { name: 'Light blue' },
+      { name: 'Celeste' },
+    ),
+    tl(
+      { name: 'Verde acido', color: [0.45, 0.65, 0.15], price: 90 },
+      { name: 'Acid green' },
+      { name: 'Verde ácido' },
+    ),
     tl(
       { name: 'Giacca di pelle nera', color: [0.09, 0.08, 0.08], price: 320, shape: 'pelle' },
       { name: 'Black leather jacket' },
+      { name: 'Chaqueta de cuero negra' },
     ),
     tl(
       { name: 'Giacca di pelle marrone', color: [0.36, 0.2, 0.11], price: 320, shape: 'pelle' },
       { name: 'Brown leather jacket' },
+      { name: 'Chaqueta de cuero marrón' },
     ),
     tl(
       { name: 'Bomber verde', color: [0.26, 0.31, 0.18], price: 220, shape: 'bomber' },
       { name: 'Green bomber' },
+      { name: 'Bomber verde' },
     ),
     tl(
       { name: 'Bomber nero', color: [0.11, 0.11, 0.13], price: 220, shape: 'bomber' },
       { name: 'Black bomber' },
+      { name: 'Bomber negra' },
     ),
     tl(
       { name: 'Cappotto lungo grigio', color: [0.36, 0.36, 0.38], price: 380, shape: 'cappotto' },
       { name: 'Long grey coat' },
+      { name: 'Abrigo largo gris' },
     ),
     tl(
       { name: 'Cappotto color cammello', color: [0.62, 0.48, 0.3], price: 420, shape: 'cappotto' },
       { name: 'Camel coat' },
+      { name: 'Abrigo color camello' },
     ),
     tl(
       { name: 'Giacca NAVI MOLDAVIA', color: [0.08, 0.12, 0.35], price: 1500, shape: 'navi' },
       { name: 'NAVI MOLDAVIA jacket' },
+      { name: 'Chaqueta NAVI MOLDAVIA' },
     ),
-    tl({ name: 'Senza giacca', price: 0, shape: 'nessuna' }, { name: 'No jacket' }),
+    tl(
+      { name: 'Senza giacca', price: 0, shape: 'nessuna' },
+      { name: 'No jacket' },
+      { name: 'Sin chaqueta' },
+    ),
     tl(
       { name: 'Bundiță ricamata', color: [0.88, 0.81, 0.66], price: 280, shape: 'bundita' },
       { name: 'Embroidered bundiță' },
+      { name: 'Bundiță bordada' },
     ),
     tl(
       { name: 'Giacca dell’abito buono', color: [0.13, 0.15, 0.27], price: 450, shape: 'abito' },
       { name: 'Best suit jacket' },
+      { name: 'Chaqueta del traje bueno' },
     ),
   ],
   pants: [
@@ -449,95 +571,184 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl(
       { name: 'Pantaloni della tuta', color: [0.13, 0.13, 0.16], price: 30 },
       { name: 'Tracksuit bottoms' },
+      { name: 'Pantalón de chándal' },
     ),
     tl(
       { name: 'Velluto marrone', color: [0.42, 0.3, 0.18], price: 45 },
       { name: 'Brown corduroy' },
+      { name: 'Pana marrón' },
     ),
-    tl({ name: 'Jeans chiari', color: [0.5, 0.6, 0.75], price: 40 }, { name: 'Light jeans' }),
+    tl(
+      { name: 'Jeans chiari', color: [0.5, 0.6, 0.75], price: 40 },
+      { name: 'Light jeans' },
+      { name: 'Vaqueros claros' },
+    ),
     tl(
       { name: 'Tuta a tre righe', color: [0.1, 0.2, 0.5], price: 70, piece: 'righe' },
       { name: 'Three-stripe tracksuit bottoms' },
+      { name: 'Chándal de tres rayas' },
     ),
     tl(
       { name: 'Gessato con la piega', color: [0.15, 0.15, 0.2], price: 140, piece: 'gessato' },
       { name: 'Pinstripe suit trousers' },
+      { name: 'Raya diplomática con pliegue' },
     ),
   ],
   shoes: [
     tl(
       { name: 'Da ginnastica bianche', color: [0.86, 0.84, 0.78], price: 0 },
       { name: 'White trainers' },
+      { name: 'Deportivas blancas' },
     ),
-    tl({ name: 'Nere', color: [0.12, 0.11, 0.1], price: 40 }, { name: 'Black' }),
-    tl({ name: 'Rosse', color: [0.7, 0.15, 0.12], price: 70 }, { name: 'Red' }),
+    tl(
+      { name: 'Nere', color: [0.12, 0.11, 0.1], price: 40 },
+      { name: 'Black' },
+      { name: 'Negros' },
+    ),
+    tl({ name: 'Rosse', color: [0.7, 0.15, 0.12], price: 70 }, { name: 'Red' }, { name: 'Rojos' }),
     tl(
       { name: 'A punta, di vernice', color: [0.07, 0.065, 0.075], price: 180, piece: 'punta' },
       { name: 'Pointed patent shoes' },
+      { name: 'De charol, en punta' },
     ),
     tl(
       { name: 'Stivali di cuoio', color: [0.3, 0.17, 0.09], price: 150, piece: 'stivali' },
       { name: 'Leather boots' },
+      { name: 'Botas de cuero' },
     ),
   ],
   extra: [
-    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
-    tl({ name: 'Baffoni', price: 40 }, { name: 'Big moustache' }),
-    tl({ name: 'Occhiali da sole', price: 80 }, { name: 'Sunglasses' }),
-    tl({ name: 'Catena d’oro', price: 250 }, { name: 'Gold chain' }),
-    tl({ name: 'Sigaretta', price: 20 }, { name: 'Cigarette' }),
-    tl({ name: 'Occhiali tondi', price: 60 }, { name: 'Round glasses' }),
-    tl({ name: 'Occhiali a goccia dorati', price: 150 }, { name: 'Gold aviators' }),
-    tl({ name: 'Garofano all’occhiello', price: 30 }, { name: 'Buttonhole carnation' }),
-    tl({ name: 'Barbone da pope', price: 60 }, { name: 'Priest’s beard' }),
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),
+    tl({ name: 'Baffoni', price: 40 }, { name: 'Big moustache' }, { name: 'Bigotazo' }),
+    tl({ name: 'Occhiali da sole', price: 80 }, { name: 'Sunglasses' }, { name: 'Gafas de sol' }),
+    tl({ name: 'Catena d’oro', price: 250 }, { name: 'Gold chain' }, { name: 'Cadena de oro' }),
+    tl({ name: 'Sigaretta', price: 20 }, { name: 'Cigarette' }, { name: 'Cigarrillo' }),
+    tl(
+      { name: 'Occhiali tondi', price: 60 },
+      { name: 'Round glasses' },
+      { name: 'Gafas redondas' },
+    ),
+    tl(
+      { name: 'Occhiali a goccia dorati', price: 150 },
+      { name: 'Gold aviators' },
+      { name: 'Gafas de aviador doradas' },
+    ),
+    tl(
+      { name: 'Garofano all’occhiello', price: 30 },
+      { name: 'Buttonhole carnation' },
+      { name: 'Clavel en el ojal' },
+    ),
+    tl(
+      { name: 'Barbone da pope', price: 60 },
+      { name: 'Priest’s beard' },
+      { name: 'Barba de pope' },
+    ),
   ],
   // la maglietta sotto la giacca, al posto della canottiera
   shirt: [
-    tl({ name: 'Canottiera a righe', price: 0 }, { name: 'Striped vest' }),
-    tl({ name: 'Maglietta bianca', color: [0.9, 0.9, 0.88], price: 30 }, { name: 'White T-shirt' }),
-    tl({ name: 'Maglietta nera', color: [0.12, 0.12, 0.13], price: 30 }, { name: 'Black T-shirt' }),
-    tl({ name: 'Maglietta rossa', color: [0.7, 0.13, 0.12], price: 40 }, { name: 'Red T-shirt' }),
+    tl(
+      { name: 'Canottiera a righe', price: 0 },
+      { name: 'Striped vest' },
+      { name: 'Camiseta de tirantes a rayas' },
+    ),
+    tl(
+      { name: 'Maglietta bianca', color: [0.9, 0.9, 0.88], price: 30 },
+      { name: 'White T-shirt' },
+      { name: 'Camiseta blanca' },
+    ),
+    tl(
+      { name: 'Maglietta nera', color: [0.12, 0.12, 0.13], price: 30 },
+      { name: 'Black T-shirt' },
+      { name: 'Camiseta negra' },
+    ),
+    tl(
+      { name: 'Maglietta rossa', color: [0.7, 0.13, 0.12], price: 40 },
+      { name: 'Red T-shirt' },
+      { name: 'Camiseta roja' },
+    ),
     tl(
       { name: 'Bianca con la stella', color: [0.9, 0.9, 0.88], price: 70, print: 'stella' },
       { name: 'White, with a star' },
+      { name: 'Blanca con la estrella' },
     ),
     tl(
       { name: 'Rossa con la stella', color: [0.7, 0.13, 0.12], price: 70, print: 'stella' },
       { name: 'Red, with a star' },
+      { name: 'Roja con la estrella' },
     ),
     tl(
       { name: 'Bianca «CHISINAU 96»', color: [0.9, 0.9, 0.88], price: 90, print: 'scritta' },
-      { name: 'White «CHISINAU 96»' },
+      { name: 'White “CHISINAU 96”' },
+      { name: 'Blanca «CHISINAU 96»' },
     ),
     tl(
       { name: 'A righe da marinaio', color: [0.9, 0.9, 0.88], price: 60, print: 'righe' },
       { name: 'Sailor stripes' },
+      { name: 'A rayas, de marinero' },
     ),
     tl(
       { name: 'Camicia ricamata', color: [0.94, 0.92, 0.86], price: 120, print: 'ricamo' },
       { name: 'Embroidered shirt' },
+      { name: 'Camisa bordada' },
     ),
     tl(
       { name: 'Camicia con la cravatta', color: [0.9, 0.9, 0.88], price: 90, print: 'cravatta' },
       { name: 'Shirt and tie' },
+      { name: 'Camisa con corbata' },
     ),
   ],
   neck: [
-    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
-    tl({ name: 'Cuffie del walkman', price: 90 }, { name: 'Walkman headphones' }),
-    tl({ name: 'Sciarpa a righe', price: 50 }, { name: 'Striped scarf' }),
-    tl({ name: 'Borsello a tracolla', price: 120 }, { name: 'Shoulder pouch' }),
-    tl({ name: 'Prosop dei testimoni', price: 60 }, { name: 'Best man’s prosop' }),
-    tl({ name: 'Collana di covrigi', price: 40 }, { name: 'Covrigi necklace' }),
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),
+    tl(
+      { name: 'Cuffie del walkman', price: 90 },
+      { name: 'Walkman headphones' },
+      { name: 'Auriculares del walkman' },
+    ),
+    tl(
+      { name: 'Sciarpa a righe', price: 50 },
+      { name: 'Striped scarf' },
+      { name: 'Bufanda a rayas' },
+    ),
+    tl(
+      { name: 'Borsello a tracolla', price: 120 },
+      { name: 'Shoulder pouch' },
+      { name: 'Bandolera' },
+    ),
+    tl(
+      { name: 'Prosop dei testimoni', price: 60 },
+      { name: 'Best man’s prosop' },
+      { name: 'Prosop de los testigos' },
+    ),
+    tl(
+      { name: 'Collana di covrigi', price: 40 },
+      { name: 'Covrigi necklace' },
+      { name: 'Collar de covrigi' },
+    ),
   ],
   hands: [
-    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }),
-    tl({ name: 'Orologio d’oro', price: 300 }, { name: 'Gold watch' }),
-    tl({ name: 'Anelli d’oro', price: 200 }, { name: 'Gold rings' }),
-    tl({ name: 'Guanti di pelle', price: 70 }, { name: 'Leather gloves' }),
-    tl({ name: 'Orologio e anelli', price: 450 }, { name: 'Watch and rings' }),
-    tl({ name: 'Bracciale d’oro', price: 350 }, { name: 'Gold bracelet' }),
-    tl({ name: 'Manopole di lana', price: 50 }, { name: 'Woollen gloves' }),
+    tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),
+    tl({ name: 'Orologio d’oro', price: 300 }, { name: 'Gold watch' }, { name: 'Reloj de oro' }),
+    tl({ name: 'Anelli d’oro', price: 200 }, { name: 'Gold rings' }, { name: 'Anillos de oro' }),
+    tl(
+      { name: 'Guanti di pelle', price: 70 },
+      { name: 'Leather gloves' },
+      { name: 'Guantes de piel' },
+    ),
+    tl(
+      { name: 'Orologio e anelli', price: 450 },
+      { name: 'Watch and rings' },
+      { name: 'Reloj y anillos' },
+    ),
+    tl(
+      { name: 'Bracciale d’oro', price: 350 },
+      { name: 'Gold bracelet' },
+      { name: 'Pulsera de oro' },
+    ),
+    tl(
+      { name: 'Manopole di lana', price: 50 },
+      { name: 'Woollen gloves' },
+      { name: 'Guantes de lana' },
+    ),
   ],
 };
 /** i pezzi aggiunti dopo: nei dati vecchi mancano, e valgono 0 */
@@ -631,6 +842,7 @@ export const SECRETS: Record<
       noise: 0.5,
     },
     { name: 'Safe', verb: 'open the safe' },
+    { name: 'Caja fuerte', verb: 'abre la caja fuerte' },
   ),
   baule: tl(
     {
@@ -642,6 +854,7 @@ export const SECRETS: Record<
       noise: 3.5,
     },
     { name: 'Padlocked chest', verb: 'force the chest' },
+    { name: 'Baúl con candado', verb: 'fuerza el baúl' },
   ),
   vetrina: tl(
     {
@@ -653,6 +866,7 @@ export const SECRETS: Record<
       noise: 0.6,
     },
     { name: 'Locked display cabinet', verb: 'open the cabinet' },
+    { name: 'Vitrina cerrada', verb: 'abre la vitrina' },
   ),
   tubi: tl(
     {
@@ -664,6 +878,7 @@ export const SECRETS: Record<
       noise: 1.8,
     },
     { name: 'Copper pipes', verb: 'strip the pipes' },
+    { name: 'Tuberías de cobre', verb: 'desmonta las tuberías' },
   ),
 };
 /**
@@ -731,6 +946,7 @@ export const WEAPONS: Record<
       spread: 0,
     },
     { name: 'Revolver' },
+    { name: 'Revólver' },
   ),
   // due canne, poi si ricarica; i pallini si aprono: da vicino prende tutto, da lontano niente
   fucile: tl(
@@ -745,6 +961,7 @@ export const WEAPONS: Record<
       spread: 0.13,
     },
     { name: 'Sawn-off' },
+    { name: 'Recortada' },
   ),
   // la pistola a piombini (Davide, 16 dicembre): fa «pof», uccide solo i cani; le persone urlano e basta
   piombini: tl(
@@ -759,6 +976,7 @@ export const WEAPONS: Record<
       spread: 0,
     },
     { name: 'BB pistol' },
+    { name: 'Pistola de perdigones' },
   ),
   // il colpo in banca: 9mm per tutti, la mitraglietta all'Armato. ammo è tutto quello che si ha addosso
   // (Phil, 24 dicembre: 120 e 250; prima 90 e 210)
@@ -774,6 +992,7 @@ export const WEAPONS: Record<
       spread: 0,
     },
     { name: '9mm pistol' },
+    { name: 'Pistola 9 mm' },
   ),
   mitra9: tl(
     {
@@ -787,5 +1006,6 @@ export const WEAPONS: Record<
       spread: 0.004,
     },
     { name: '9mm submachine gun' },
+    { name: 'Subfusil 9 mm' },
   ),
 };

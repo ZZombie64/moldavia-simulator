@@ -22,7 +22,7 @@ const unhook = () => {
   removeEventListener('keydown', tryPlay);
 };
 
-const target = () => Math.min(1, LEVEL * getVolume());
+const target = () => Math.min(1, LEVEL * getVolume('music'));
 
 /** Fa partire la musica del titolo (una volta sola). */
 export function startTitleMusic() {

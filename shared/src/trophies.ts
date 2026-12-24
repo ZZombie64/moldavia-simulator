@@ -65,7 +65,7 @@ export const ICON_COLORS: Record<string, string> = {
 };
 
 interface TrophyDef {
-  /** il nome (uguale nelle due lingue, se l'ha scelto Phil in inglese) */
+  /** il nome (uguale in tutte le lingue, se l'ha scelto Phil in inglese) */
   name: string;
   /** come si prende */
   desc: string;
@@ -351,7 +351,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     nonnoFucile: it('Grandpa will be back in 30 seconds', 'Kill the grandpa with the shotgun'),
     dogMan: it('What happen to dog man?', 'Shoot 10 dogs, strays or guard dogs (in total)'),
     shoes: it('See the shoes, now see the money', 'Buy a pair of shoes at the clothes shop'),
-    nonnaVolo: it('Granny Airlines', 'The Strongman throws the granny off a balcony'),
+    nonnaVolo: it('Granny Airlines', 'The Muscle throws the granny off a balcony'),
     sputnik: it('One Small Step for Shopping', 'Buy something at the Sputnik'),
     vestiti: it('Dressed by Franciscu', 'Buy any piece of clothing from Franciscu'),
     pirata: it('Road Hog', 'Run over 10 people (in total)'),
@@ -364,7 +364,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi3: it('Moldovan Dream', 'Bring home 10000 lei in one night'),
     acquario: it('Something Fishy', 'Smash an aquarium in a flat'),
     primoColpo: it('First Job', 'The first night you bring something home'),
-    pieno: it('Packed Like Sardines', 'All four seats of the sedan taken'),
+    pieno: it('Packed Like Sardines', 'All four seats of the saloon taken'),
     nessunoVisto: it(
       'Nobody Saw a Thing',
       'End a night with at least 500 lei and the alarm never past half',
@@ -372,12 +372,49 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     mixtape: it('Neighbourhood Mixtape', 'Put one of your own tapes in the car radio'),
     termosifone: it('Radiator on the Shoulder', 'Unbolt a radiator from the wall and take it'),
     cliente: it('Loyal Customer', 'Sell 50 items to Uncle Tolea (in total)'),
-    cookies: it('Gimme some damn cookies', 'Buy the cookies at the Sputnik'),
+    cookies: it('Gimme some damn cookies', 'Buy the biscuits at the Sputnik'),
     phone: it('Pick up the phone baby', 'Steal a brick phone'),
     homerun: it('Homerun', 'Throw a baby off a balcony and land it at least 50 m away'),
     homerunRaro: it('Rare Homerun', 'The same, with a rare baby from a cot'),
   };
-  const txt = tl(it_, en);
+  const es: typeof en = {
+    tvNonna: it(
+      'Grandma I need to sell your television',
+      'Roba el televisor en una casa donde viva la abuela',
+    ),
+    nonnoFucile: it('Grandpa will be back in 30 seconds', 'Mata al abuelo con la escopeta'),
+    dogMan: it(
+      'What happen to dog man?',
+      'Dispara a 10 perros, callejeros o guardianes (en total)',
+    ),
+    shoes: it('See the shoes, now see the money', 'Compra un par de zapatos en la tienda de ropa'),
+    nonnaVolo: it('Granny Airlines', 'El Forzudo lanza a la abuela por un balcón'),
+    sputnik: it('One Small Step for Shopping', 'Compra algo en el Sputnik'),
+    vestiti: it('Dressed by Franciscu', 'Compra cualquier prenda a Franciscu'),
+    pirata: it('Road Hog', 'Atropella a 10 personas (en total)'),
+    unoScappa: it(
+      'Every Man for Himself',
+      'Acaba una noche con una sola persona a salvo y al menos otra detenida',
+    ),
+    soldi1: it('Pocket Money', 'Lleva a casa 1000 lei en una noche'),
+    soldi2: it('Payday', 'Lleva a casa 5000 lei en una noche'),
+    soldi3: it('Moldovan Dream', 'Lleva a casa 10000 lei en una noche'),
+    acquario: it('Something Fishy', 'Rompe un acuario en una casa'),
+    primoColpo: it('Primer golpe', 'La primera noche que se lleva algo a casa'),
+    pieno: it('Como sardinas en lata', 'Las cuatro plazas de la berlina ocupadas'),
+    nessunoVisto: it(
+      'Nadie ha visto nada',
+      'Acaba una noche con al menos 500 lei y la alarma siempre por debajo de la mitad',
+    ),
+    mixtape: it('Mixtape de barrio', 'Pon una cinta vuestra en la radio del coche'),
+    termosifone: it('Radiador al hombro', 'Arranca un radiador de la pared y llévatelo'),
+    cliente: it('Cliente fiel', 'Vende 50 objetos al tío Tolea (en total)'),
+    cookies: it('Gimme some damn cookies', 'Compra las galletas en el Sputnik'),
+    phone: it('Pick up the phone baby', 'Roba un móvil ladrillo'),
+    homerun: it('Homerun', 'Lanza a un bebé por un balcón y que caiga al menos a 50 m'),
+    homerunRaro: it('Homerun raro', 'Lo mismo, con un bebé raro de una cuna'),
+  };
+  const txt = tl(it_, en, es);
   const out = {} as Record<TrophyId, TrophyDef>;
   for (const id of Object.keys(ICONS) as TrophyId[])
     out[id] = {

@@ -108,10 +108,15 @@ export function createVillaGates(d: GateDeps) {
     prompt(p: THREE.Vector3, can: boolean) {
       if (!facing(p)) return '';
       return can
-        ? L('TIENI E · taglia il lucchetto del cancello', 'HOLD E · cut the padlock on the gate')
+        ? L(
+            'TIENI E · taglia il lucchetto del cancello',
+            'HOLD E · cut the padlock on the gate',
+            'MANTÉN E · corta el candado de la verja',
+          )
         : L(
             'Il cancello è chiuso col lucchetto: servono le pinze, o lo Scassinatore',
             'The gate is padlocked: you need pliers, or the Lockpicker',
+            'La verja tiene candado: hacen falta los alicates, o el Cerrajero',
           );
     },
     dispose() {

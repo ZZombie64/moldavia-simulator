@@ -21,11 +21,18 @@ export const SHOUTS = tl(
     'Una nonna: «Ladri! Ladri! ...o è il gatto?»',
   ],
   [
-    'A neighbour: «Who’s there?!»',
-    'A window lights up. «Vasea, is that you?»',
-    'From the third floor: «I’m calling the police, you know!»',
-    'A dog barks, then a man: «Quiet, Bobik!»',
-    'A granny: «Thieves! Thieves! ...or is it the cat?»',
+    'A neighbour: “Who’s there?!”',
+    'A window lights up. “Vasea, is that you?”',
+    'From the third floor: “I’m calling the police, you know!”',
+    'A dog barks, then a man: “Quiet, Bobik!”',
+    'A granny: “Thieves! Thieves! ...or is it the cat?”',
+  ],
+  [
+    'Un vecino: «¡¿Quién anda ahí?!»',
+    'Se enciende una ventana. «Vasea, ¿eres tú?»',
+    'Desde el tercer piso: «¡Que llamo a la milicia!»',
+    'Ladra un perro y luego un hombre: «¡Calla, Bobik!»',
+    'Una abuela: «¡Ladrones! ¡Ladrones! ...¿o es el gato?»',
   ],
 );
 export const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
@@ -59,6 +66,21 @@ export const SHOT_LINES: Record<ShotHit['who'] | 'tanti', string> = tl(
     office: 'Down, at the NAVI office. The others scream.',
     tanti: 'Everybody down. Like skittles.',
   },
+  {
+    dog: 'Un gañido y luego silencio.',
+    resident: 'Muerto. Mañana la milicia pone los precintos.',
+    walker: 'Solo pasaba por ahí. Pasaba.',
+    kid: 'Puf. Desaparecido en una nube de humo rojo.',
+    lyingKid: 'Puf. Desaparecido en una nube de humo rojo.',
+    player: '¡Era de los nuestros!',
+    cop: '¡Miliciano al suelo!',
+    stray: 'Un gañido en la oscuridad. Pobre perro callejero.',
+    guest: 'Un invitado al suelo. Se acabó la fiesta.',
+    banca: 'Al suelo.',
+    porter: 'Fuera de la silla. Desde ahí ya no llama nadie.',
+    office: 'Al suelo, en la oficina NAVI. Los demás gritan.',
+    tanti: 'Todos al suelo. Como bolos.',
+  },
 );
 const LIFT_LINES: Record<string, string> = tl(
   {
@@ -81,9 +103,19 @@ const LIFT_LINES: Record<string, string> = tl(
     bimbo: 'pick up the kid',
     neonato: 'take the baby from the cot',
   },
+  {
+    casa: 'levántalo',
+    cane: 'levanta al perro',
+    randagio: 'levanta al perro callejero',
+    passante: 'levanta al peatón',
+    milite: 'levanta al miliciano',
+    compagno: 'levanta a tu colega',
+    bimbo: 'coge en brazos al niño',
+    neonato: 'coge al bebé de la cuna',
+  },
 );
 export const liftLine = (key: string) =>
-  LIFT_LINES[bodyOfKey(key).kind] ?? L('sollevalo', 'lift them');
+  LIFT_LINES[bodyOfKey(key).kind] ?? L('sollevalo', 'lift them', 'levántalo');
 export const DAY_DOORS = tl(
   [
     'Di giorno no: la signora del terzo piano vede tutto.',
@@ -94,6 +126,11 @@ export const DAY_DOORS = tl(
     'Not by day: the lady on the third floor sees everything.',
     'Someone’s home: you can hear the radio.',
     'A kid is staring at you from the stairs. Better tonight.',
+  ],
+  [
+    'De día no: la señora del tercero lo ve todo.',
+    'Hay alguien en casa: se oye la radio.',
+    'Un niño te mira fijamente desde la escalera. Mejor esta noche.',
   ],
 );
 export const pickLine = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;

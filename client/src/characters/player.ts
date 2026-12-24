@@ -120,6 +120,8 @@ export function createPlayer(
   // pagina non si può impedire. Rimedi: un colpetto a CTRL tiene accovacciati, e se ci si accorge che un tasto è
   // stato mangiato (swallowed) si resta giù anche lasciando CTRL: da lì W torna ad arrivare.
   let latch = false;
+  /** SHIFT col colpetto (impostazioni): si corre finché non ci si ferma */
+  let sprint = false;
   let ctrlAt = 0;
   /**
    * Tenendo un tasto Windows lo ripete finché non se ne preme un altro: se CTRL è giù da solo e le ripetizioni
@@ -170,6 +172,7 @@ export function createPlayer(
       lastKey = performance.now();
       // correre o saltare rimette in piedi
       if ((code === 'ShiftLeft' || code === 'Space') && !e.repeat) latch = false;
+      if (code === 'ShiftLeft' && !e.repeat) sprint = !sprint;
       // in macchina F gira la manovella: la torcia resta com'era per quando si scende
       if (code === 'KeyF' && !e.repeat && !ride) {
         torch = !torch;
@@ -180,7 +183,11 @@ export function createPlayer(
         noclip = !noclip;
         vy = 0;
         grounded = false;
-        toast(noclip ? L('Noclip acceso', 'Noclip on') : L('Noclip spento', 'Noclip off'));
+        toast(
+          noclip
+            ? L('Noclip acceso', 'Noclip on', 'Noclip activado')
+            : L('Noclip spento', 'Noclip off', 'Noclip desactivado'),
+        );
       }
     },
     opts,
@@ -192,7 +199,8 @@ export function createPlayer(
       keys.delete(code);
       alone = false;
       if (!isCtrl(code)) return;
-      if (enabled && !ride && !held) latch = performance.now() - ctrlAt < TAP ? !latch : false;
+      if (enabled && !ride && !held)
+        latch = settings.crouch === 'tap' && performance.now() - ctrlAt < TAP ? !latch : false;
       held = false;
     },
     opts,
@@ -221,9 +229,10 @@ export function createPlayer(
       checkCtrl(e);
       if (!enabled || (document.pointerLockElement !== canvas && !dragging)) return;
       const k = LOOK * settings.sensitivity * mods.look;
+      const dy = settings.invertY ? -e.movementY : e.movementY;
       yaw -= e.movementX * k;
-      pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * k));
-      climb = Math.max(0, climb - Math.max(0, e.movementY * k));
+      pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * k));
+      climb = Math.max(0, climb - Math.max(0, dy * k));
     },
     opts,
   );
@@ -366,10 +375,11 @@ export function createPlayer(
       if (gone) return;
       // la levetta destra del controller gira la testa come il mouse
       if (enabled && (pad.look.x || pad.look.y)) {
-        const k = PAD_LOOK * dt * settings.sensitivity * mods.look;
+        const k = PAD_LOOK * dt * settings.padSensitivity * mods.look;
+        const dy = settings.padInvertY ? -pad.look.y : pad.look.y;
         yaw -= pad.look.x * k;
-        pitch = Math.max(-1.5, Math.min(1.5, pitch - pad.look.y * k));
-        climb = Math.max(0, climb - Math.max(0, pad.look.y * k));
+        pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * k));
+        climb = Math.max(0, climb - Math.max(0, dy * k));
       }
       if (ride) {
         const r = ride();
@@ -436,7 +446,9 @@ export function createPlayer(
         }
         if (enabled) swallowed();
         crouching = latch || on('ControlLeft') || on('ControlRight');
-        running = on('ShiftLeft') && mods.canRun && !crouching;
+        if (!dir.lengthSq() || crouching || !enabled) sprint = false;
+        const fast = settings.run === 'toggle' ? sprint : on('ShiftLeft');
+        running = fast && mods.canRun && !crouching;
         const speed = (running ? RUN * mods.run : WALK) * mods.walk * (crouching ? CROUCH : 1);
         if (dir.lengthSq() > 0) dir.normalize().multiplyScalar(speed * dt * tilt);
 
@@ -502,7 +514,8 @@ export function createPlayer(
       feet.set(n.x, n.y - foot, n.z);
       // camera a mano: leggero ondeggiare, più forte mentre si cammina
       moving = dir.x !== 0 || dir.z !== 0;
-      const bob = moving ? 1 : 0.3;
+      const sway = settings.shake;
+      const bob = (moving ? 1 : 0.3) * sway;
       eye = THREE.MathUtils.lerp(eye, crouching ? CROUCH_EYE : EYE, Math.min(1, dt * 10));
       camera.position.set(n.x, feet.y + eye + Math.sin(t * 9) * 0.025 * bob, n.z);
       // ubriachi la vista ondeggia lenta, come sul mare
@@ -512,15 +525,15 @@ export function createPlayer(
           1.55,
           pitch +
             kick +
-            Math.sin(t * 1.3) * 0.004 +
-            Math.sin(t * 83) * shake * 0.5 +
+            Math.sin(t * 1.3) * 0.004 * sway +
+            Math.sin(t * 83) * shake * sway * 0.5 +
             Math.sin(t * 0.9) * 0.06 * sea,
         ),
         yaw +
-          Math.sin(t * 0.7) * 0.004 +
-          Math.sin(t * 71) * shake * 0.5 +
+          Math.sin(t * 0.7) * 0.004 * sway +
+          Math.sin(t * 71) * shake * sway * 0.5 +
           Math.sin(t * 0.55 + 1) * 0.07 * sea,
-        Math.sin(t * 59) * shake + Math.sin(t * 0.75) * 0.14 * sea,
+        Math.sin(t * 59) * shake * sway + Math.sin(t * 0.75) * 0.14 * sea,
         'YXZ',
       );
 

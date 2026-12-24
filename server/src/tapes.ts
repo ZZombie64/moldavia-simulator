@@ -7,6 +7,7 @@ export const FRONT_ONLY = T(() =>
   L(
     'La cassetta la mette chi sta davanti.',
     'Only the people in the front seats can put on a tape.',
+    'La cinta la pone quien va delante.',
   ),
 );
 
@@ -42,7 +43,11 @@ export function dropTapes(room: Room, keep = 0) {
 }
 
 export const TOO_BIG = T(() =>
-  L(`Troppo grande: al massimo ${TAPE_MAX_MB} MB.`, `Too big: ${TAPE_MAX_MB} MB at most.`),
+  L(
+    `Troppo grande: al massimo ${TAPE_MAX_MB} MB.`,
+    `Too big: ${TAPE_MAX_MB} MB at most.`,
+    `Demasiado grande: ${TAPE_MAX_MB} MB como mucho.`,
+  ),
 );
 
 /** chi carica, dalla chiave che arriva col benvenuto: solo chi è in partita, e solo dai posti davanti */
@@ -68,6 +73,7 @@ export function addTape(
           L(
             'Non sembra una canzone: prova con un MP3.',
             'That doesn’t look like a song: try an MP3.',
+            'No parece una canción: prueba con un MP3.',
           ),
         ),
       },

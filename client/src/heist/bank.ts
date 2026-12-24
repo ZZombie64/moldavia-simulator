@@ -550,10 +550,12 @@ export function createBank(d: BankDeps) {
             ? L(
                 `Fra poco le suona il cercapersone: tieni E lì accanto per rispondere (${next.answered + 1} di ${PAGER.max}).`,
                 `Their pager is about to ring: hold E next to them to answer (${next.answered + 1} of ${PAGER.max}).`,
+                `Pronto le sonará el busca: mantén E a su lado para contestar (${next.answered + 1} de ${PAGER.max}).`,
               )
             : L(
                 'Il terzo cercapersone: la centrale non ci crede più. L’allarme sta per partire!',
                 'The third pager: control won’t buy it anymore. The alarm is about to go off!',
+                'El tercer busca: la central ya no se lo cree. ¡La alarma está a punto de saltar!',
               ),
         );
     if (next.answered > was.answered)
@@ -562,10 +564,12 @@ export function createBank(d: BankDeps) {
           ? L(
               '«Tutto a posto.» La centrale ci ha creduto. Ne resta una sola.',
               '“All clear.” Control bought it. Only one answer left.',
+              '«Todo en orden.» La central se lo ha creído. Solo queda una.',
             )
           : L(
               '«Tutto a posto…» Hanno esitato. Un’altra guardia a terra, e suona tutto.',
               '“All clear…” They hesitated. One more guard down and the alarm goes off.',
+              '«Todo en orden…» Han dudado. Un guardia más en el suelo y salta la alarma.',
             ),
       );
     if (next.wary > was.wary)
@@ -573,6 +577,7 @@ export function createBank(d: BankDeps) {
         L(
           'Hanno trovato qualcosa che non torna: adesso stanno tutte più attente.',
           'They found something odd: they’re all more alert now.',
+          'Han encontrado algo raro: ahora están todos más atentos.',
         ),
       );
     for (const i of next.panes)
@@ -587,23 +592,44 @@ export function createBank(d: BankDeps) {
         L(
           'Telecamera rotta: all’operatore va via lo schermo, e manderà qualcuno a vedere.',
           'Camera broken: the operator’s screen goes black, and they’ll send someone to look.',
+          'Cámara rota: al operador se le va la imagen y mandará a alguien a mirar.',
         ),
       );
     if (was.camsOff && !next.camsOff)
-      d.toast(L('Le telecamere sono ripartite!', 'The cameras are back on!'));
+      d.toast(
+        L(
+          'Le telecamere sono ripartite!',
+          'The cameras are back on!',
+          '¡Las cámaras vuelven a funcionar!',
+        ),
+      );
     if (next.card && !was.card)
-      d.toast(L('Avete la tessera del cancello.', 'You have the gate card.'));
+      d.toast(
+        L(
+          'Avete la tessera del cancello.',
+          'You have the gate card.',
+          'Tenéis la tarjeta de la reja.',
+        ),
+      );
     if (next.notes.length > was.notes.length && !next.code)
-      d.toast(L('Mezzo codice: manca l’altro biglietto.', 'Half the code: one more note to find.'));
+      d.toast(
+        L(
+          'Mezzo codice: manca l’altro biglietto.',
+          'Half the code: one more note to find.',
+          'Medio código: falta la otra nota.',
+        ),
+      );
     next.levers.forEach((t, i) => {
       if (!!t !== !!was.levers[i] && inside) sfx.lever(bankWorld(inside.plan.leve[i]!));
     });
-    if (next.beamsOff && !was.beamsOff) d.toast(L('I raggi sono spenti.', 'The beams are off.'));
+    if (next.beamsOff && !was.beamsOff)
+      d.toast(L('I raggi sono spenti.', 'The beams are off.', 'Los rayos están apagados.'));
     else if (next.levers.some((t, i) => t && !was.levers[i]))
       d.toast(
         L(
           'Leva giù. L’altra entro 45 secondi, o risale.',
           'Lever down. The other one within 45 seconds, or it springs back.',
+          'Palanca bajada. La otra en 45 segundos, o vuelve a subir.',
         ),
       );
     if (next.boxes.length > was.boxes.length)
@@ -612,8 +638,9 @@ export function createBank(d: BankDeps) {
           ? L(
               'C’era dell’oro: è un bonus, non occupa il borsone.',
               'There was gold in it: a bonus, it takes no room in your bag.',
+              'Había oro: es un extra, no ocupa sitio en la bolsa.',
             )
-          : L('Vuota: solo carte.', 'Empty: just papers.'),
+          : L('Vuota: solo carte.', 'Empty: just papers.', 'Vacía: solo papeles.'),
       );
     if (next.event && next.event.what !== was.event?.what) {
       const what = next.event.what;
@@ -622,13 +649,15 @@ export function createBank(d: BankDeps) {
           L(
             'Squilla un telefono negli uffici: se nessuno alza, verranno a vedere.',
             'A phone is ringing in the offices: if nobody picks up, they’ll come and check.',
+            'Suena un teléfono en las oficinas: si nadie lo coge, vendrán a mirar.',
           ),
         );
       else if (what === 'ronda')
         d.toast(
           L(
             'La ronda: un milite entra dalla porta davanti. Nascondetevi finché non se ne va.',
-            'The patrol: a militiaman is coming in through the front. Hide until he leaves.',
+            'The patrol: an officer is coming in through the front. Hide until they leave.',
+            'La ronda: un miliciano entra por la puerta principal. Escondeos hasta que se vaya.',
           ),
         );
       else {
@@ -637,12 +666,13 @@ export function createBank(d: BankDeps) {
           L(
             'È andata via la luce! Telecamere cieche per quaranta secondi: adesso.',
             'The power is out! Cameras blind for forty seconds: now’s the time.',
+            '¡Se ha ido la luz! Cámaras ciegas durante cuarenta segundos: ahora.',
           ),
         );
       }
     }
     if (was.event?.what === 'buio' && !next.event)
-      d.toast(L('È tornata la luce.', 'The power is back.'));
+      d.toast(L('È tornata la luce.', 'The power is back.', 'Ha vuelto la luz.'));
   };
   const set = (next: HeistState) => {
     const was = h;
@@ -669,7 +699,7 @@ export function createBank(d: BankDeps) {
       sfx.siren(bankWorld({ x: 0, y: 3, z: 0 }));
       d.glitch(0.7);
       d.toast(
-        `${next.why ? pick(WHY_LINE[next.why]) : ''}. ${L('L’allarme è partito!', 'The alarm is off!')}`,
+        `${next.why ? pick(WHY_LINE[next.why]) : ''}. ${L('L’allarme è partito!', 'The alarm is off!', '¡Ha saltado la alarma!')}`,
       );
     }
     if (next.alarmOff && !was.alarmOff)
@@ -677,21 +707,38 @@ export function createBank(d: BankDeps) {
         L(
           'Allarme staccato: niente sirena, e la teca si può rompere.',
           'Alarm disconnected: no siren, and the case can be broken.',
+          'Alarma desconectada: sin sirena, y ya se puede romper la vitrina.',
         ),
       );
-    if (next.camsOff && !was.camsOff) d.toast(L('Telecamere spente.', 'Cameras off.'));
+    if (next.camsOff && !was.camsOff)
+      d.toast(L('Telecamere spente.', 'Cameras off.', 'Cámaras apagadas.'));
     if (next.keys && !was.keys)
-      d.toast(L('Avete le chiavi della banca.', 'You have the bank keys.'));
+      d.toast(
+        L(
+          'Avete le chiavi della banca.',
+          'You have the bank keys.',
+          'Tenéis las llaves del banco.',
+        ),
+      );
     if (next.code && !was.code)
-      d.toast(L('Avete il codice del caveau.', 'You have the vault code.'));
+      d.toast(
+        L(
+          'Avete il codice del caveau.',
+          'You have the vault code.',
+          'Tenéis el código de la cámara acorazada.',
+        ),
+      );
     if (next.drill?.jam && !was.drill?.jam)
-      d.toast(L('Il trapano si è inceppato!', 'The drill has jammed!'));
+      d.toast(
+        L('Il trapano si è inceppato!', 'The drill has jammed!', '¡El taladro se ha atascado!'),
+      );
     // (l'auto distrutta per strada ha il suo avviso: escape.ts)
     if (!next.car && was.car && next.chase?.car !== 0 && next.chase?.old === was.chase?.old)
       d.toast(
         L(
           'L’auto è finita nel lago. Il bottino è sulla riva, dalla parte del quartiere: raccoglietelo.',
           'The car is in the lake. The loot is on the shore, on the neighbourhood side: pick it up.',
+          'El coche ha acabado en el lago. El botín está en la orilla, del lado del barrio: recogedlo.',
         ),
       );
     if (next.bridge && !was.bridge)
@@ -699,9 +746,11 @@ export function createBank(d: BankDeps) {
         L(
           'Il guardiano sta alzando il ponte! Saltatelo, oppure riabbassatelo dalla garitta.',
           'The keeper is raising the bridge! Jump it, or lower it again from the hut.',
+          '¡El guarda está subiendo el puente! Saltadlo, o volved a bajarlo desde la garita.',
         ),
       );
-    if (!next.bridge && was.bridge) d.toast(L('Il ponte scende.', 'The bridge is coming down.'));
+    if (!next.bridge && was.bridge)
+      d.toast(L('Il ponte scende.', 'The bridge is coming down.', 'El puente baja.'));
   };
   if (h) {
     build();
@@ -747,6 +796,7 @@ export function createBank(d: BankDeps) {
         L(
           'La banca, da clienti. Guarda quello che serve e tieni premuto E per fotografarlo; dietro gli sportelli non si può stare.',
           'The bank, as customers. Look at what you need and hold E to photograph it; you can’t be behind the counters.',
+          'El banco, como clientes. Mira lo que haga falta y mantén E para fotografiarlo; detrás de las ventanillas no se puede estar.',
         ),
       );
     }
@@ -782,7 +832,7 @@ export function createBank(d: BankDeps) {
               at,
               reach: 2.8,
               time: 0,
-              text: L('E · entra in banca', 'E · go into the bank'),
+              text: L('E · entra in banca', 'E · go into the bank', 'E · entra en el banco'),
               done: () => goIn(g),
             });
           // solo da dietro: di fianco c'è lo spigolo della banca
@@ -798,6 +848,7 @@ export function createBank(d: BankDeps) {
             text: L(
               'La banca di notte è chiusa: per il colpo c’è la lavagna in garage',
               'The bank is closed at night: for the heist there’s the board in the garage',
+              'El banco cierra de noche: para el golpe está la pizarra del garaje',
             ),
             done: () => {},
           });
@@ -809,7 +860,7 @@ export function createBank(d: BankDeps) {
             at,
             reach: 2.8,
             time: 0,
-            text: L('E · entra', 'E · go in'),
+            text: L('E · entra', 'E · go in', 'E · entra'),
             done: () => goIn(g),
           });
         else lock(add, g, at, 2.8);
@@ -834,7 +885,7 @@ export function createBank(d: BankDeps) {
             reach: 3,
             sharp: 0.8,
             time: 0,
-            text: L('E · chiudi il baule', 'E · close the boot'),
+            text: L('E · chiudi il baule', 'E · close the boot', 'E · cierra el maletero'),
             done: () => d.trunk().turn(),
           });
         if (open && h.tool === 'auto')
@@ -844,7 +895,12 @@ export function createBank(d: BankDeps) {
             reach: 3,
             sharp: 0.75,
             time: 0.8,
-            text: L('TIENI E · prendi il trapano', 'HOLD E · take the drill') + best('forte'),
+            text:
+              L(
+                'TIENI E · prendi il trapano',
+                'HOLD E · take the drill',
+                'MANTÉN E · coge el taladro',
+              ) + best('forte'),
             done: () => {
               sfx.heave();
               d.send({ a: 'tool' });
@@ -857,7 +913,11 @@ export function createBank(d: BankDeps) {
             reach: 3,
             sharp: 0.8,
             time: 0,
-            text: L(`E · munizioni (${h.stock.ammo})`, `E · ammo (${h.stock.ammo})`),
+            text: L(
+              `E · munizioni (${h.stock.ammo})`,
+              `E · ammo (${h.stock.ammo})`,
+              `E · munición (${h.stock.ammo})`,
+            ),
             done: () => {
               d.send({ a: 'stock', what: 'ammo' });
               d.refill();
@@ -873,6 +933,7 @@ export function createBank(d: BankDeps) {
             text: L(
               `TIENI E · medicati (${h.stock.medkits})`,
               `HOLD E · patch yourself up (${h.stock.medkits})`,
+              `MANTÉN E · cúrate (${h.stock.medkits})`,
             ),
             sound: () => sfx.tape(),
             done: () => d.send({ a: 'stock', what: 'medkits' }),
@@ -884,7 +945,11 @@ export function createBank(d: BankDeps) {
             reach: 3,
             sharp: 0.75,
             time: 1,
-            text: L('TIENI E · carica il bottino in auto', 'HOLD E · load the loot into the car'),
+            text: L(
+              'TIENI E · carica il bottino in auto',
+              'HOLD E · load the loot into the car',
+              'MANTÉN E · carga el botín en el coche',
+            ),
             done: () => {
               d.send({ a: 'load' });
               sfx.stash();
@@ -903,8 +968,9 @@ export function createBank(d: BankDeps) {
                 ? L(
                     `TIENI E · carica il bottino nel sidecar (${h.moto} di ${MOTO_LOADS})`,
                     `HOLD E · load the loot into the sidecar (${h.moto} of ${MOTO_LOADS})`,
+                    `MANTÉN E · carga el botín en el sidecar (${h.moto} de ${MOTO_LOADS})`,
                   )
-                : L('Il sidecar è pieno', 'The sidecar is full'),
+                : L('Il sidecar è pieno', 'The sidecar is full', 'El sidecar está lleno'),
             done: () => {
               if (h!.moto! >= MOTO_LOADS) return;
               d.send({ a: 'load', on: 'moto' });
@@ -918,7 +984,11 @@ export function createBank(d: BankDeps) {
             reach: 3.5,
             sharp: 0.3,
             time: heistTime('bridge', m?.role),
-            text: L('TIENI E · riabbassa il ponte', 'HOLD E · lower the bridge again'),
+            text: L(
+              'TIENI E · riabbassa il ponte',
+              'HOLD E · lower the bridge again',
+              'MANTÉN E · vuelve a bajar el puente',
+            ),
             sound: () => sfx.crank(),
             done: () => d.send({ a: 'bridge' }),
           });
@@ -938,7 +1008,7 @@ export function createBank(d: BankDeps) {
           key: `esci:${g}`,
           at: pt,
           time: 0,
-          text: L('E · esci', 'E · go out'),
+          text: L('E · esci', 'E · go out', 'E · sal'),
           done: () => goOut(g),
         });
       else
@@ -946,7 +1016,11 @@ export function createBank(d: BankDeps) {
           key: `esci:${g}`,
           at: pt,
           time: 1.6,
-          text: L('TIENI E · tira i catenacci da dentro', 'HOLD E · draw the bolts from inside'),
+          text: L(
+            'TIENI E · tira i catenacci da dentro',
+            'HOLD E · draw the bolts from inside',
+            'MANTÉN E · descorre los cerrojos desde dentro',
+          ),
           done: () => d.send({ a: 'open', d: g, how: 'scasso' }),
         });
     }
@@ -991,10 +1065,11 @@ export function createBank(d: BankDeps) {
           sharp: 0.9,
           time: id === 'blindata' ? 0.8 : 0,
           text: shut
-            ? L('E · riapri la porta', 'E · open the door again')
+            ? L('E · riapri la porta', 'E · open the door again', 'E · vuelve a abrir la puerta')
             : L(
                 'E · accosta la porta, così non la vedono',
                 'E · pull the door to, so they don’t see it',
+                'E · entorna la puerta, así no la ven',
               ),
           done: () => {
             sfx.doorOpen(bankWorld({ x: o.x, y: 1.2, z: o.z }));
@@ -1007,7 +1082,11 @@ export function createBank(d: BankDeps) {
         key: 'tessera',
         at: at(p.tessera),
         time: 0,
-        text: L('E · prendi la tessera del cancello', 'E · take the gate card'),
+        text: L(
+          'E · prendi la tessera del cancello',
+          'E · take the gate card',
+          'E · coge la tarjeta de la reja',
+        ),
         done: () => {
           sfx.pickup();
           d.send({ a: 'card' });
@@ -1018,7 +1097,11 @@ export function createBank(d: BankDeps) {
         key: 'telefono',
         at: at(p.telefono, 0.1),
         time: 1.5,
-        text: L('TIENI E · rispondi al telefono', 'HOLD E · answer the phone'),
+        text: L(
+          'TIENI E · rispondi al telefono',
+          'HOLD E · answer the phone',
+          'MANTÉN E · contesta al teléfono',
+        ),
         done: () => d.send({ a: 'phone' }),
       });
     if (!h.beamsOff)
@@ -1028,7 +1111,11 @@ export function createBank(d: BankDeps) {
             key: `leva:${i}`,
             at: at(s),
             time: heistTime('lever', role),
-            text: L('TIENI E · tira giù la leva dei raggi', 'HOLD E · pull the beam lever down'),
+            text: L(
+              'TIENI E · tira giù la leva dei raggi',
+              'HOLD E · pull the beam lever down',
+              'MANTÉN E · baja la palanca de los rayos',
+            ),
             done: () => d.send({ a: 'lever', i }),
           });
       });
@@ -1040,8 +1127,11 @@ export function createBank(d: BankDeps) {
           sharp: 0.92,
           time: heistTime('box', role),
           text:
-            L('TIENI E · forza la cassetta', 'HOLD E · force the deposit box') +
-            best('scassinatore'),
+            L(
+              'TIENI E · forza la cassetta',
+              'HOLD E · force the deposit box',
+              'MANTÉN E · fuerza la caja de seguridad',
+            ) + best('scassinatore'),
           sound: () => sfx.crank(),
           done: () => d.send({ a: 'box', i }),
         });
@@ -1055,8 +1145,16 @@ export function createBank(d: BankDeps) {
           reach: 2.6,
           time: full ? 0 : 1.4,
           text: full
-            ? L('Questo cassone è già pieno', 'This chest is already full')
-            : L('TIENI E · chiudi il sacco nel cassone', 'HOLD E · hide the bag in the chest'),
+            ? L(
+                'Questo cassone è già pieno',
+                'This chest is already full',
+                'Este arcón ya está lleno',
+              )
+            : L(
+                'TIENI E · chiudi il sacco nel cassone',
+                'HOLD E · hide the bag in the chest',
+                'MANTÉN E · mete la bolsa en el arcón',
+              ),
           done: () => {
             if (full) return;
             sfx.stash();
@@ -1071,7 +1169,7 @@ export function createBank(d: BankDeps) {
         reach: 3,
         sharp: 0.35,
         time: 0,
-        text: L('E · posa il sacco', 'E · put the bag down'),
+        text: L('E · posa il sacco', 'E · put the bag down', 'E · deja la bolsa'),
         done: () => d.send({ a: 'lay' }),
       });
     }
@@ -1082,7 +1180,11 @@ export function createBank(d: BankDeps) {
         reach: 2.4,
         time: heistTime('cams', role),
         text:
-          L('TIENI E · spegni le telecamere', 'HOLD E · switch off the cameras') + best('hacker'),
+          L(
+            'TIENI E · spegni le telecamere',
+            'HOLD E · switch off the cameras',
+            'MANTÉN E · apaga las cámaras',
+          ) + best('hacker'),
         sound: () => sfx.ui(),
         done: () => d.send({ a: 'cams' }),
       });
@@ -1092,10 +1194,18 @@ export function createBank(d: BankDeps) {
         at: at(p.quadro),
         time: heistTime('alarm', role),
         text:
-          L('TIENI E · stacca l’allarme', 'HOLD E · disconnect the alarm') +
+          L(
+            'TIENI E · stacca l’allarme',
+            'HOLD E · disconnect the alarm',
+            'MANTÉN E · desconecta la alarma',
+          ) +
           (role === 'hacker'
             ? ''
-            : L(' (piano: puoi sbagliare filo)', ' (slow: you might cut the wrong wire)')) +
+            : L(
+                ' (piano: puoi sbagliare filo)',
+                ' (slow: you might cut the wrong wire)',
+                ' (con calma: puedes cortar el cable que no es)',
+              )) +
           best('hacker'),
         done: () => d.send({ a: 'alarm' }),
       });
@@ -1104,7 +1214,7 @@ export function createBank(d: BankDeps) {
         key: 'chiavi',
         at: at(p.chiavi),
         time: 0,
-        text: L('E · prendi le chiavi', 'E · take the keys'),
+        text: L('E · prendi le chiavi', 'E · take the keys', 'E · coge las llaves'),
         done: () => {
           sfx.pickup();
           d.send({ a: 'keys' });
@@ -1120,6 +1230,7 @@ export function createBank(d: BankDeps) {
             text: L(
               'E · prendi il mezzo biglietto col codice',
               'E · take the half note with the code',
+              'E · coge la media nota con el código',
             ),
             done: () => {
               sfx.map(true);
@@ -1139,9 +1250,16 @@ export function createBank(d: BankDeps) {
           time: heistTime('drill', role),
           text:
             (h.drill
-              ? L('TIENI E · sblocca il trapano', 'HOLD E · unjam the drill')
-              : L('TIENI E · monta il trapano', 'HOLD E · set up the drill')) +
-            best('scassinatore'),
+              ? L(
+                  'TIENI E · sblocca il trapano',
+                  'HOLD E · unjam the drill',
+                  'MANTÉN E · desatasca el taladro',
+                )
+              : L(
+                  'TIENI E · monta il trapano',
+                  'HOLD E · set up the drill',
+                  'MANTÉN E · monta el taladro',
+                )) + best('scassinatore'),
           sound: () => sfx.crank(),
           done: () => d.send({ a: 'drill' }),
         });
@@ -1155,10 +1273,12 @@ export function createBank(d: BankDeps) {
               ? L(
                   'Qui ci vuole il trapano: è nel baule dell’auto',
                   'You need the drill here: it’s in the boot of the car',
+                  'Aquí hace falta el taladro: está en el maletero del coche',
                 )
               : L(
                   'Qui ci vuole il trapano: ce l’ha un compagno',
                   'You need the drill here: a friend has it',
+                  'Aquí hace falta el taladro: lo lleva alguien de la banda',
                 ),
           done: () => {},
         });
@@ -1172,6 +1292,7 @@ export function createBank(d: BankDeps) {
             L(
               'TIENI E · smonta il trapano e prendilo',
               'HOLD E · take the drill down and carry it',
+              'MANTÉN E · desmonta el taladro y cógelo',
             ) + best('forte'),
           sound: () => sfx.crank(),
           done: () => d.send({ a: 'tool' }),
@@ -1188,6 +1309,7 @@ export function createBank(d: BankDeps) {
                 text: L(
                   'TIENI E · batti il codice (rientra metà dei perni)',
                   'HOLD E · type in the code (half the bolts slide back)',
+                  'MANTÉN E · teclea el código (entran la mitad de los pernos)',
                 ),
                 sound: () => sfx.ui(),
                 done: () => d.send({ a: 'open', d: 'caveau', how: 'codice' }),
@@ -1200,6 +1322,7 @@ export function createBank(d: BankDeps) {
                   L(
                     'TIENI E · ricava il codice dal tastierino',
                     'HOLD E · work out the code from the keypad',
+                    'MANTÉN E · saca el código del teclado',
                   ) + best('hacker'),
                 sound: () => sfx.ui(),
                 done: () => d.send({ a: 'code' }),
@@ -1219,8 +1342,13 @@ export function createBank(d: BankDeps) {
                 ? L(
                     `TIENI E · riempi il borsone (${m.bag}/${loadsOf(role)})`,
                     `HOLD E · fill your bag (${m.bag}/${loadsOf(role)})`,
+                    `MANTÉN E · llena la bolsa (${m.bag}/${loadsOf(role)})`,
                   )
-                : L('Il borsone è pieno: portalo in auto', 'Your bag is full: take it to the car'),
+                : L(
+                    'Il borsone è pieno: portalo in auto',
+                    'Your bag is full: take it to the car',
+                    'La bolsa está llena: llévala al coche',
+                  ),
             sound: () => sfx.clunk(null, 0.5),
             done: () => {
               if (room > 0) d.send({ a: 'gold', i });
@@ -1233,8 +1361,14 @@ export function createBank(d: BankDeps) {
           at: at(p.teca, 1.3),
           time: heistTime('glass', role),
           text:
-            L('TIENI E · rompi la teca del samovar', 'HOLD E · smash the samovar case') +
-            (h.alarmOff || h.loud ? '' : L(' (ha l’allarme!)', ' (it’s alarmed!)')),
+            L(
+              'TIENI E · rompi la teca del samovar',
+              'HOLD E · smash the samovar case',
+              'MANTÉN E · rompe la vitrina del samovar',
+            ) +
+            (h.alarmOff || h.loud
+              ? ''
+              : L(' (ha l’allarme!)', ' (it’s alarmed!)', ' (¡tiene alarma!)')),
           done: () => {
             sfx.shatter(bankWorld({ ...p.teca, y: 1.3 }), 1);
             d.send({ a: 'glass' });
@@ -1248,7 +1382,7 @@ export function createBank(d: BankDeps) {
           key: `cura:${i}`,
           at: at(s),
           time: heistTime('medkit', role),
-          text: L('TIENI E · medicati', 'HOLD E · patch yourself up'),
+          text: L('TIENI E · medicati', 'HOLD E · patch yourself up', 'MANTÉN E · cúrate'),
           sound: () => sfx.tape(),
           done: () => d.send({ a: 'medkit', i }),
         });
@@ -1257,7 +1391,7 @@ export function createBank(d: BankDeps) {
       key: 'munizioni',
       at: at(p.munizioni),
       time: 0,
-      text: L('E · prendi le munizioni', 'E · take the ammo'),
+      text: L('E · prendi le munizioni', 'E · take the ammo', 'E · coge la munición'),
       done: () => d.refill(),
     });
     // le guardie: da dietro, o tenute a bada con l'arma
@@ -1272,7 +1406,11 @@ export function createBank(d: BankDeps) {
           key: `ko:${g.net.k}`,
           at: g.pos.clone().setY(g.pos.y + 1.2),
           time: heistTime('ko', role),
-          text: L('TIENI E · mettila a dormire', 'HOLD E · put them to sleep'),
+          text: L(
+            'TIENI E · mettila a dormire',
+            'HOLD E · put them to sleep',
+            'MANTÉN E · déjalo dormido',
+          ),
           done: () => {
             sfx.thud(g.pos.toArray() as Vec3, 0.5);
             d.send({ a: 'ko', k: g.net.k });
@@ -1300,10 +1438,10 @@ export function createBank(d: BankDeps) {
           : 'scasso';
     const name =
       id === 'banco'
-        ? L('la porta di servizio', 'the staff door')
+        ? L('la porta di servizio', 'the staff door', 'la puerta de servicio')
         : card
-          ? L('il cancello', 'the gate')
-          : L('la porta', 'the door');
+          ? L('il cancello', 'the gate', 'la reja')
+          : L('la porta', 'the door', 'la puerta');
     add({
       key: `porta:${id}:${how}`,
       at,
@@ -1312,12 +1450,27 @@ export function createBank(d: BankDeps) {
       text:
         how === 'chiave'
           ? card
-            ? L(`TIENI E · apri ${name} con la tessera`, `HOLD E · open ${name} with the card`)
-            : L(`TIENI E · apri ${name} con le chiavi`, `HOLD E · open ${name} with the keys`)
+            ? L(
+                `TIENI E · apri ${name} con la tessera`,
+                `HOLD E · open ${name} with the card`,
+                `MANTÉN E · abre ${name} con la tarjeta`,
+              )
+            : L(
+                `TIENI E · apri ${name} con le chiavi`,
+                `HOLD E · open ${name} with the keys`,
+                `MANTÉN E · abre ${name} con las llaves`,
+              )
           : how === 'scasso'
-            ? L(`TIENI E · scassina ${name}`, `HOLD E · pick ${name}`) + best('scassinatore')
-            : L(`TIENI E · sfonda ${name} (fa rumore)`, `HOLD E · break ${name} (noisy)`) +
-              best('forte'),
+            ? L(
+                `TIENI E · scassina ${name}`,
+                `HOLD E · pick ${name}`,
+                `MANTÉN E · fuerza la cerradura de ${name}`,
+              ) + best('scassinatore')
+            : L(
+                `TIENI E · sfonda ${name} (fa rumore)`,
+                `HOLD E · break ${name} (noisy)`,
+                `MANTÉN E · revienta ${name} (hace ruido)`,
+              ) + best('forte'),
       sound: how === 'forza' ? () => sfx.thud(at.toArray() as Vec3, 0.5) : undefined,
       done: () => d.send({ a: 'open', d: id, how }),
     });
@@ -1334,7 +1487,11 @@ export function createBank(d: BankDeps) {
         reach: 2.8,
         sharp: 0.5,
         time: heistTime('revive', m.role),
-        text: L(`TIENI E · rialza ${o.name}`, `HOLD E · get ${o.name} back up`),
+        text: L(
+          `TIENI E · rialza ${o.name}`,
+          `HOLD E · get ${o.name} back up`,
+          `MANTÉN E · levanta a ${o.name}`,
+        ),
         sound: () => sfx.tape(),
         done: () => d.send({ a: 'revive', id: o.id }),
       });
@@ -1350,7 +1507,11 @@ export function createBank(d: BankDeps) {
         sharp: 0.6,
         time: heistTime('pager', m.role),
         text:
-          L('TIENI E · rispondi al cercapersone', 'HOLD E · answer the pager') +
+          L(
+            'TIENI E · rispondi al cercapersone',
+            'HOLD E · answer the pager',
+            'MANTÉN E · contesta al busca',
+          ) +
           ` (${Math.min(h.answered + 1, PAGER.max + 1)}/${PAGER.max})` +
           best('hacker'),
         done: () => d.send({ a: 'pager', k, at: lies(k)?.toArray() as Vec3 }),
@@ -1365,7 +1526,12 @@ export function createBank(d: BankDeps) {
           at: o.position.clone().setY(floorY + 0.25),
           reach: 2.6,
           time: 0.9,
-          text: L('TIENI E · carica il sacco in spalla', 'HOLD E · carry the bag') + best('forte'),
+          text:
+            L(
+              'TIENI E · carica il sacco in spalla',
+              'HOLD E · carry the bag',
+              'MANTÉN E · échate la bolsa al hombro',
+            ) + best('forte'),
           sound: () => sfx.heave(),
           done: () => d.send({ a: 'carry', k }),
         });
@@ -1380,8 +1546,11 @@ export function createBank(d: BankDeps) {
             reach: 2.6,
             time: heistTime('sack', m.role),
             text:
-              L('TIENI E · chiudilo in un sacco', 'HOLD E · put them in a body bag') +
-              ` (${m.sacks})`,
+              L(
+                'TIENI E · chiudilo in un sacco',
+                'HOLD E · put them in a body bag',
+                'MANTÉN E · mételo en una bolsa',
+              ) + ` (${m.sacks})`,
             sound: () => sfx.tape(),
             done: () => d.send({ a: 'sack', k, at: lies(k)?.toArray() as Vec3 }),
           });
@@ -1392,8 +1561,12 @@ export function createBank(d: BankDeps) {
         reach: 2.6,
         time: 0,
         text: x.tool
-          ? L('E · raccogli il trapano', 'E · pick up the drill')
-          : L('E · raccogli il bottino caduto', 'E · pick up the dropped loot'),
+          ? L('E · raccogli il trapano', 'E · pick up the drill', 'E · recoge el taladro')
+          : L(
+              'E · raccogli il bottino caduto',
+              'E · pick up the dropped loot',
+              'E · recoge el botín caído',
+            ),
         done: () => {
           sfx.pickup();
           d.send({ a: 'drop', i });
@@ -1422,6 +1595,7 @@ export function createBank(d: BankDeps) {
       text: L(
         `TIENI E · fotografa ${pick(PHOTO_NAME[what])}`,
         `HOLD E · photograph ${pick(PHOTO_NAME[what])}`,
+        `MANTÉN E · fotografía ${pick(PHOTO_NAME[what])}`,
       ),
       done: () => {
         d.glitch(0.3);
@@ -1723,7 +1897,7 @@ export function createBank(d: BankDeps) {
           out.push({
             pos,
             cls: 'eye call',
-            tag: `!<i style="--k:${n}"></i><em>${L('CHIAMA', 'CALLING')}</em>`,
+            tag: `!<i style="--k:${n}"></i><em>${L('CHIAMA', 'CALLING', 'LLAMANDO')}</em>`,
           });
         else if (mode === 'controlla' || n > 0.08)
           out.push({ pos, cls: 'eye', tag: `?<i style="--k:${n}"></i>` });
@@ -1770,11 +1944,14 @@ export function createBank(d: BankDeps) {
               L(
                 'La porta corazzata è aperta. Smontate il trapano: serve anche per il caveau.',
                 'The armoured door is open. Take the drill down: you need it for the vault too.',
+                'La puerta acorazada está abierta. Desmontad el taladro: también hace falta para la cámara.',
               ),
             );
           } else if (msg.d === 'caveau') {
             sfx.shutter(at);
-            d.toast(L('IL CAVEAU È APERTO.', 'THE VAULT IS OPEN.'));
+            d.toast(
+              L('IL CAVEAU È APERTO.', 'THE VAULT IS OPEN.', 'LA CÁMARA ACORAZADA ESTÁ ABIERTA.'),
+            );
           } else if (msg.how === 'forza') sfx.doorKick(at);
           else if (msg.d === 'cancello') sfx.shutter(at);
           else sfx.doorOpen(at);
@@ -1875,16 +2052,29 @@ export function createBank(d: BankDeps) {
           if (!msg.first) return;
           sfx.whistle(bankWorld({ ...doorOf(inside!.plan, msg.gate), y: 1.5 }));
           return d.toast(
-            L(`Ondata ${msg.n}: `, `Wave ${msg.n}: `) +
+            L(`Ondata ${msg.n}: `, `Wave ${msg.n}: `, `Oleada ${msg.n}: `) +
               (msg.gate === 'strada'
-                ? L('la milizia entra dall’atrio!', 'police coming in through the lobby!')
-                : L('la milizia entra dal retro!', 'police coming in from the back!')) +
+                ? L(
+                    'la milizia entra dall’atrio!',
+                    'police coming in through the lobby!',
+                    '¡la milicia entra por el vestíbulo!',
+                  )
+                : L(
+                    'la milizia entra dal retro!',
+                    'police coming in from the back!',
+                    '¡la milicia entra por detrás!',
+                  )) +
               (msg.kinds?.includes('tank')
-                ? L(' C’è il TANK: mirate alla testa.', ' The TANK is here: aim for the head.')
+                ? L(
+                    ' C’è il TANK: mirate alla testa.',
+                    ' The TANK is here: aim for the head.',
+                    ' Viene el TANQUE: apuntad a la cabeza.',
+                  )
                 : msg.kinds?.includes('scudo')
                   ? L(
                       ' Hanno gli scudi: prendeteli di lato.',
                       ' They have shields: hit them from the side.',
+                      ' Llevan escudos: dadles de lado.',
                     )
                   : ''),
           );
@@ -1905,7 +2095,7 @@ export function createBank(d: BankDeps) {
           d.scene.add(can, ...fog);
           gases.push({ at, from, t: 0, can, fog });
           if (me && Math.hypot(me.feet.x - at.x, me.feet.z - at.z) < GAS.r + 1)
-            d.toast(L('LACRIMOGENO! Spostati!', 'TEAR GAS! Move!'));
+            d.toast(L('LACRIMOGENO! Spostati!', 'TEAR GAS! Move!', '¡GAS LACRIMÓGENO! ¡Muévete!'));
           return;
         }
         case 'heistWhistle':
@@ -1916,6 +2106,7 @@ export function createBank(d: BankDeps) {
             L(
               `Fotografata: ${n}. È sulla lavagna del colpo.`,
               `Photographed: ${n}. It’s on the heist board.`,
+              `Fotografiado: ${n}. Está en la pizarra del golpe.`,
             ),
           );
         }
@@ -1926,6 +2117,7 @@ export function createBank(d: BankDeps) {
             L(
               '«Lì non si può stare.» La guardia ti accompagna fuori.',
               '“You can’t be back there.” The guard walks you out.',
+              '«Ahí no se puede estar.» El guardia te acompaña a la salida.',
             ),
           );
       }

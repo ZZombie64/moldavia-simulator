@@ -106,18 +106,32 @@ export class Garage {
         L(
           'Di notte niente officina: il ponte sveglia il palazzo',
           'No workshop at night: the lift wakes up the whole block',
+          'De noche no hay taller: el elevador despierta a todo el bloque',
         ),
       );
     if (this.host.people().some(nearLift))
-      return T(() => L('Via dal ponte, prima che si muova!', 'Off the lift before it moves!'));
+      return T(() =>
+        L(
+          'Via dal ponte, prima che si muova!',
+          'Off the lift before it moves!',
+          '¡Fuera del elevador, antes de que se mueva!',
+        ),
+      );
     if (up) {
       if (car.seats.some(Boolean))
-        return T(() => L('C’è ancora qualcuno in macchina', 'Someone is still in the car'));
+        return T(() =>
+          L(
+            'C’è ancora qualcuno in macchina',
+            'Someone is still in the car',
+            'Aún hay alguien en el coche',
+          ),
+        );
       if (!carOnLift(car))
         return T(() =>
           L(
             'Prima porta la macchina sul ponte, ben dritta',
             'First park the car on the lift, nice and straight',
+            'Primero pon el coche en el elevador, bien recto',
           ),
         );
       // si sistema in mezzo alla pedana
@@ -135,11 +149,21 @@ export class Garage {
     // la 0 è la berlina scassata: non si torna indietro; per l'auto della fuga è il suo rosso, e si può
     if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length) || (paint === 0 && !fuga))
       return null;
-    if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
+    if (!this.host.isDay())
+      return T(() =>
+        L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),
+      );
     if (!carOnLift(car))
-      return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
+      return T(() =>
+        L(
+          'Prima porta la macchina sul ponte',
+          'First park the car on the lift',
+          'Primero pon el coche en el elevador',
+        ),
+      );
     if (paintOf(gang) === paint) return null;
-    if (gang.money < PAINT_PRICE) return T(() => L('Non bastano i soldi', 'Not enough money'));
+    if (gang.money < PAINT_PRICE)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     gang.money -= PAINT_PRICE;
     if (fuga) gang.getaway!.paint = paint;
     else gang.carPaint = paint;
@@ -150,6 +174,7 @@ export class Garage {
         L(
           `${who.name} ha ridipinto la macchina: ${color()}`,
           `${who.name} repainted the car: ${color()}`,
+          `${who.name} ha repintado el coche: ${color()}`,
         ),
       ),
     );
@@ -160,9 +185,18 @@ export class Garage {
   /** controlli comuni dei pezzi: di giorno, alla base, macchina sul ponte */
   private workshopNo(who: { pos: Vec3 }): Txt | null | false {
     if (!inBase(who.pos)) return null;
-    if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
+    if (!this.host.isDay())
+      return T(() =>
+        L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),
+      );
     if (!carOnLift(this.host.car))
-      return T(() => L('Prima porta la macchina sul ponte', 'First park the car on the lift'));
+      return T(() =>
+        L(
+          'Prima porta la macchina sul ponte',
+          'First park the car on the lift',
+          'Primero pon el coche en el elevador',
+        ),
+      );
     return false;
   }
 
@@ -178,7 +212,7 @@ export class Garage {
     if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     const buying = !ownsPart(parts, p.id);
     if (buying && gang.money < p.price)
-      return T(() => L('Non bastano i soldi', 'Not enough money'));
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     if (buying) {
       gang.money -= p.price;
       parts.owned.push(p.id);
@@ -192,10 +226,12 @@ export class Garage {
           ? L(
               `${who.name} ha comprato e montato: ${partOn(raw, parts.car).name}`,
               `${who.name} bought and fitted: ${partOn(raw, parts.car).name}`,
+              `${who.name} ha comprado y montado: ${partOn(raw, parts.car).name}`,
             )
           : L(
               `${who.name} ha montato: ${partOn(raw, parts.car).name}`,
               `${who.name} fitted: ${partOn(raw, parts.car).name}`,
+              `${who.name} ha montado: ${partOn(raw, parts.car).name}`,
             ),
       ),
     );
@@ -219,6 +255,7 @@ export class Garage {
         L(
           `${who.name} ha smontato: ${partOn(was, parts.car).name}`,
           `${who.name} took off: ${partOn(was, parts.car).name}`,
+          `${who.name} ha desmontado: ${partOn(was, parts.car).name}`,
         ),
       ),
     );
@@ -233,11 +270,17 @@ export class Garage {
     const { gang } = this.host;
     if (gang.getaway) return null;
     if (!getawayUnlocked(gang))
-      return T(() => L('Prima fate un colpo in banca come si deve', 'Pull off a bank heist first'));
+      return T(() =>
+        L(
+          'Prima fate un colpo in banca come si deve',
+          'Pull off a bank heist first',
+          'Antes, dad un buen golpe al banco',
+        ),
+      );
     const busy = this.swapNo();
     if (busy) return busy;
     if (gang.money < GETAWAY_CAR.price)
-      return T(() => L('Non bastano i soldi', 'Not enough money'));
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     gang.money -= GETAWAY_CAR.price;
     gang.getaway = { on: false };
     this.swap(true);
@@ -246,6 +289,7 @@ export class Garage {
         L(
           `${who.name} ha comprato l’auto della fuga, coi documenti nuovi`,
           `${who.name} bought the getaway car, with fresh papers`,
+          `${who.name} ha comprado el coche de la fuga, con papeles nuevos`,
         ),
       ),
     );
@@ -268,8 +312,13 @@ export class Garage {
           ? L(
               `${who.name} ha tirato fuori l’auto della fuga`,
               `${who.name} brought out the getaway car`,
+              `${who.name} ha sacado el coche de la fuga`,
             )
-          : L(`${who.name} ha tirato fuori la berlina`, `${who.name} brought out the saloon`),
+          : L(
+              `${who.name} ha tirato fuori la berlina`,
+              `${who.name} brought out the saloon`,
+              `${who.name} ha sacado la berlina`,
+            ),
       ),
     );
     this.host.gangChanged();
@@ -278,7 +327,13 @@ export class Garage {
 
   private swapNo() {
     return this.host.car.seats.some(Boolean)
-      ? T(() => L('C’è ancora qualcuno in macchina', 'Someone is still in the car'))
+      ? T(() =>
+          L(
+            'C’è ancora qualcuno in macchina',
+            'Someone is still in the car',
+            'Aún hay alguien en el coche',
+          ),
+        )
       : null;
   }
 
@@ -299,13 +354,20 @@ export class Garage {
   private mattress(who: { name: string; pos: Vec3 }, on: boolean) {
     const { car, gang } = this.host;
     if (!inBase(who.pos) || usesGetaway(gang) || hasMattress(gang) === on) return null;
-    if (!this.host.isDay()) return T(() => L('Di notte niente officina', 'No workshop at night'));
+    if (!this.host.isDay())
+      return T(() =>
+        L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),
+      );
     if (!inBase(car.pos))
       return T(() =>
-        L('Prima porta la macchina nel garage', 'First bring the car into the garage'),
+        L(
+          'Prima porta la macchina nel garage',
+          'First bring the car into the garage',
+          'Primero mete el coche en el garaje',
+        ),
       );
     if (!on && gang.money < MATTRESS_OFF_PRICE)
-      return T(() => L('Non bastano i soldi', 'Not enough money'));
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     if (!on) gang.money -= MATTRESS_OFF_PRICE;
     gang.carMattress = on;
     this.host.toast(
@@ -314,10 +376,12 @@ export class Garage {
           ? L(
               `${who.name} ha rimesso il materasso sul tetto`,
               `${who.name} put the mattress back on the roof`,
+              `${who.name} ha vuelto a poner el colchón en el techo`,
             )
           : L(
               `${who.name} ha tolto il materasso dal tetto`,
               `${who.name} took the mattress off the roof`,
+              `${who.name} ha quitado el colchón del techo`,
             ),
       ),
     );
@@ -331,7 +395,13 @@ export class Garage {
     // si chiude anche di notte (Davide, 15 dicembre): la milizia nel garage non entra comunque
     if (!open) {
       if (this.host.people().some((p) => inDoorway(p, 0.5)) || inDoorway(this.host.car.pos, 2.1))
-        return T(() => L('C’è qualcosa sotto la saracinesca', 'Something is under the shutter'));
+        return T(() =>
+          L(
+            'C’è qualcosa sotto la saracinesca',
+            'Something is under the shutter',
+            'Hay algo debajo de la persiana',
+          ),
+        );
     }
     this.state.open = open;
     return null;

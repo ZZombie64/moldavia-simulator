@@ -522,6 +522,7 @@ export function createParty(o: {
           L(
             'Ti prendono per mano: si balla la hora! Mezzo minuto e ti lasciano.',
             'They grab your hands: everyone dances the hora! Half a minute and they let go.',
+            'Te cogen de la mano: ¡a bailar la hora! Medio minuto y te sueltan.',
           ),
         );
       }
@@ -531,11 +532,18 @@ export function createParty(o: {
           L(
             'Anche il padrino e la madrina si buttano nella hora: il cuscino delle buste resta solo.',
             'The best man and the matron of honour join the hora too: the envelope cushion is left alone.',
+            'El padrino y la madrina también se lanzan a la hora: el cojín de los sobres se queda solo.',
           ),
         );
       if (!dance && mine) {
         mine = null;
-        ev.lines.push(L('La hora finisce: ti lasciano andare.', 'The hora ends: they let you go.'));
+        ev.lines.push(
+          L(
+            'La hora finisce: ti lasciano andare.',
+            'The hora ends: they let you go.',
+            'Acaba la hora: te sueltan.',
+          ),
+        );
       }
       wasDance = dance;
       const toasting = toastOn(t, caos);
@@ -543,7 +551,8 @@ export function createParty(o: {
         ev.lines.push(
           L(
             'Il padre della sposa si alza col bicchiere: «Agli sposi!» Tutti in piedi a guardare lui.',
-            'The bride’s father stands with his glass: «To the newlyweds!» Everyone up, eyes on him.',
+            'The bride’s father stands with his glass: “To the newlyweds!” Everyone up, eyes on him.',
+            'El padre de la novia se levanta con la copa: «¡Por los novios!» Todos en pie, mirándolo a él.',
           ),
         );
       wasToast = toasting;
@@ -799,13 +808,18 @@ export function createParty(o: {
           ev.caught = me.feet.clone();
           ev.lines.push(
             seen.some((g) => g.role === onDuty)
-              ? L('«Al ladro! Le buste!»', '«Thief! The envelopes!»')
+              ? L('«Al ladro! Le buste!»', '“Thief! The envelopes!”', '«¡Al ladrón! ¡Los sobres!»')
               : seen.some((g) => g.role === 'nonna')
                 ? L(
                     'La nonna lascia cadere i piatti: «Ladri!»',
-                    'Granny drops the plates: «Thieves!»',
+                    'Granny drops the plates: “Thieves!”',
+                    'A la abuela se le caen los platos: «¡Ladrones!»',
                   )
-                : L('«Ehi! Al ladro! Fermatelo!»', '«Hey! Thief! Stop him!»'),
+                : L(
+                    '«Ehi! Al ladro! Fermatelo!»',
+                    '“Hey! Thief! Stop him!”',
+                    '«¡Eh! ¡Al ladrón! ¡Que no se escape!»',
+                  ),
           );
         } else if (!me.dressed && inArea(me.feet, 3) && seen.length && t - stared > STARE_GAP) {
           stare += 0.2;
@@ -817,7 +831,8 @@ export function createParty(o: {
               ev.lines.push(
                 L(
                   'Un invitato ti squadra dalla testa ai piedi: «E tu, di chi sei parente?»',
-                  'A guest looks you up and down: «And whose relative are you?»',
+                  'A guest looks you up and down: “And whose relative are you?”',
+                  'Un invitado te mira de arriba abajo: «¿Y tú de quién eres pariente?»',
                 ),
               );
             } else {
@@ -825,7 +840,8 @@ export function createParty(o: {
               ev.lines.push(
                 L(
                   '«Questo qui non lo conosce nessuno! Chiamate il padre della sposa!»',
-                  '«Nobody knows this one! Call the bride’s father!»',
+                  '“Nobody knows this one! Call the bride’s father!”',
+                  '«¡A este no lo conoce nadie! ¡Llamad al padre de la novia!»',
                 ),
               );
             }
