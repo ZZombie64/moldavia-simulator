@@ -32,6 +32,10 @@ confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: d
 - **Il samovar si trascina** [deciso] come la roba pesante, dalla teca al baule, e passa le porte con chi lo tiene.
 - **Assalto a ondate** [deciso] (`server/src/assalto.ts`): squadre dalle due porte, con ruoli (chi spara, chi avanza, chi
   aggira), ripari, lacrimogeni e chi va a fermare il trapano. Quanti sono dipende da ondata e giocatori (`waveSize`).
+- **Più siete, più è dura** [deciso: Phil, 24 dicembre; i numeri: proposta]: per ogni persona oltre la prima, guardie e
+  milizia hanno il 25% di vita in più e fanno l'8% di danno in più, e le squadre sono più grosse e più fitte. In tre o più
+  i giubbotti pesanti arrivano dalla seconda ondata. Conta chi è ancora in gioco; da soli resta com'era. Le munizioni di
+  scorta in auto crescono con voi (2 più 2 a testa).
 - **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 35 s [proposta].
 - **L'auto della fuga** ha il portellone che si apre: trapano, munizioni e medicazioni si prendono da lì, l'oro si carica lì.
 - **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.

@@ -298,6 +298,30 @@ test('in testa fa più male, e l’arma dei compagni si vede', async () => {
   assert.equal(me.reload, true);
 });
 
+test('più si è, più è dura: le guardie reggono di più', async () => {
+  // quanti colpi al busto per stendere una guardia che da sola ne regge due
+  const shots = async (names: string[]) => {
+    const all = await band(`dura${names.length}`, names, ready());
+    start(all);
+    const a = all[0]!;
+    at(a, plan.trapani.blindata);
+    const from = bankWorld(plan.trapani.blindata);
+    const shoot = (hits: { who: 'banca'; k: string }[]) =>
+      a.say({ t: 'shot', weapon: 'pistola9', from, to: from, hits });
+    shoot([]);
+    pass(0.1);
+    const { k } = a.last('snapshot')!.bank!.find((g) => g.kind === 'giovane')!;
+    let n = 0;
+    while (!heist(a).fallen[k] && n < 10) {
+      shoot([{ who: 'banca', k }]);
+      n++;
+    }
+    return n;
+  };
+  assert.equal(await shots(['a']), 2);
+  assert.equal(await shots(['a', 'b', 'c', 'd']), 3);
+});
+
 test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdono furgone e auto', async () => {
   const [a, b] = await band('rumore', ['a', 'b'], ready());
   start([a!, b!]);
