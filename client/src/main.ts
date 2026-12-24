@@ -694,7 +694,7 @@ async function main() {
     )
       sky.smoke(car.smoke);
     const fixed = [...city.lights, ...garage.lights.filter((l) => l.col.x > 0)];
-    const lights = game ? [...fixed, ...game.lights, car.light] : fixed;
+    const lights = game ? [...fixed, ...game.lights, car.light, car.dash] : fixed;
     const near = updateLights(
       lights.filter((l) => lightScale(l) > 0.02),
       camera,

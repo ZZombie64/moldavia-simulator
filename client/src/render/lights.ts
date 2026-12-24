@@ -9,6 +9,8 @@ export interface PointLight {
   /** un faro o una torcia: dove punta, e il coseno del bordo del cono. Senza, illumina tutto attorno */
   dir?: THREE.Vector3;
   cone?: number;
+  /** sta su una cosa che si muove: non prende mai il posto di una lampada nel foglio delle ombre */
+  loose?: boolean;
 }
 
 const at = new THREE.Vector3();

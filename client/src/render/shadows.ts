@@ -88,7 +88,7 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
     at: [-1, -1, -1, -1, -1, -1],
     fade: 0,
   }));
-  /** da quanti fotogrammi una luce sta ferma: quelle che si muovono (torce, fari) non hanno ombra */
+  /** da quanti fotogrammi una luce sta ferma: quelle che si muovono, e i lampi, non hanno ombra */
   const still = new WeakMap<PointLight, { x: number; y: number; z: number; n: number }>();
   let clock = 0;
   let sunAt = -1;
@@ -215,7 +215,7 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
         const p = still.get(l);
         if (!p || (p.x - l.pos.x) ** 2 + (p.y - l.pos.y) ** 2 + (p.z - l.pos.z) ** 2 > 1e-4)
           still.set(l, { x: l.pos.x, y: l.pos.y, z: l.pos.z, n: 0 });
-        else if (++p.n > 3 && good.length < q.lampShades) good.push(l);
+        else if (++p.n > 15 && !l.loose && good.length < q.lampShades) good.push(l);
       }
       for (const s of slots)
         if (s.light && (!good.includes(s.light) || s.pos.distanceToSquared(s.light.pos) > 1e-4))

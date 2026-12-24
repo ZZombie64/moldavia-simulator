@@ -235,6 +235,9 @@ void main(){
     float atts = clamp(1.0 - ds/uSpotRange, 0.0, 1.0); atts *= atts*cone;
     if (atts > 0.0) atts *= mix(0.06, 1.0, torchShade(out1));
     diffuse += uSpotCol*max(0.0, (dot(n, Ls) + 0.45)/1.45)*atts;
+    // quello che la torcia rimbalza in giro: attorno a chi la tiene la stanza non resta nera
+    float room = clamp(1.0 - ds/7.0, 0.0, 1.0);
+    diffuse += uSpotCol*0.13*room*room*(0.7 + 0.3*dot(n, Ls));
     spec += uSpotCol*pow(max(dot(reflect(-Ls, n), V), 0.0), 14.0)*atts*0.06;
     vec3 base = uColor*vTint*(1.0 + 0.08*snoise(vW*5.0));
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
