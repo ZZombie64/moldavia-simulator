@@ -566,7 +566,9 @@ export class Room {
     const samovar = won && (h.samovar === 'auto' || this.samovarHome());
     const loads = won ? h.car + mine.reduce((s, m) => s + m.bag, 0) : 0;
     const ok = won && (loads > 0 || samovar);
-    const earned = loads * LOAD_VALUE + (samovar ? SAMOVAR_VALUE : 0);
+    // le cassette sono un di più: senza oro del caveau né samovar il colpo non è riuscito e non si pagano
+    const bonus = ok ? h.bonus : 0;
+    const earned = (loads + bonus) * LOAD_VALUE + (samovar ? SAMOVAR_VALUE : 0);
     const out = [...this.clients.values()].filter((c) => c.state.arrested);
     const dead = out.filter((c) => c.state.dead).map((c) => c.state.name);
     const arrested = out.filter((c) => !c.state.dead).map((c) => c.state.name);
@@ -604,7 +606,7 @@ export class Room {
       bail,
       allOut: !won,
       gameOver: false,
-      heist: { won: ok, loads, samovar, loud: !!h.loud, crew: h.crew },
+      heist: { won: ok, loads, bonus, samovar, loud: !!h.loud, crew: h.crew },
     };
     this.backToDay();
   }
@@ -1215,7 +1217,7 @@ export class Room {
     const auto = weapon === 'mitra9';
     if (weapon !== 'pistola9' && !(auto && this.heist!.state.men[userId]?.role === 'armato'))
       return;
-    const res = this.heist!.shot(userId, from, hits, auto, wantQuiet);
+    const res = this.heist!.shot(userId, from, to, hits, auto, wantQuiet);
     if (!res) return;
     const cops = hits.slice(0, 1).filter((h) => h?.who === 'cop');
     this.broadcast({

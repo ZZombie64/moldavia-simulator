@@ -111,6 +111,22 @@ export const PHOTO_NAME: Record<HeistPhoto, Txt> = {
   retro: T(() => L('l’uscita sul retro', 'the back exit')),
 };
 
+/** dove cercarla, sulla lista del sopralluogo */
+export const PHOTO_TIP: Record<HeistPhoto, Txt> = {
+  telecamere: T(() => L('in alto, negli angoli', 'high up, in the corners')),
+  guardie: T(() => L('qualcuna gira anche nell’atrio', 'some of them walk the lobby too')),
+  quadro: T(() =>
+    L('una cassetta a muro, dove il pubblico non va', 'a box on a wall, in the staff area'),
+  ),
+  caveau: T(() =>
+    L(
+      'in fondo: oltre il cancello e l’anticamera',
+      'at the far end: past the gate and antechamber',
+    ),
+  ),
+  retro: T(() => L('anche da fuori, dietro la banca', 'from outside too, behind the bank')),
+};
+
 // ------------------------------------------------------------ lo stato
 
 export const HEIST_HP = 100;
@@ -126,7 +142,10 @@ export const SILENT_SHOTS = 8;
 export const pileLoads = (crew: number) => 2 * Math.max(1, crew);
 export const loadsOf = (role: HeistRole | undefined) => (role === 'forte' ? 5 : 3);
 export const LOAD_VALUE = 300;
-/** le cassette di sicurezza: quanti carichi ci sono in ognuna; in tutto uno a testa, alcune sono vuote */
+/**
+ * le cassette di sicurezza: quanti carichi ci sono in ognuna; in tutto uno a testa, alcune sono vuote. È un extra (Phil, 24
+ * dicembre): non occupa il borsone e non toglie niente al caveau, si aggiunge alla paga se il colpo riesce
+ */
 export function boxLoads(seed: number, crew: number, n: number): number[] {
   const rnd = mulberry32(hashSeed(seed, 'cassette'));
   const out = Array<number>(n).fill(0);
@@ -186,6 +205,8 @@ export interface HeistState {
   /** telecamere spente tutte (dalla stanza delle guardie) o rotte, per numero */
   camsOff: boolean;
   camsBroken: number[];
+  /** lastre degli sportelli rotte dagli spari, per numero (paneHit) */
+  panes: number[];
   /** spente da chi non è Hacker: a quest'ora ripartono */
   camsBack?: number;
   /** il quadro dell'allarme è staccato */
@@ -208,8 +229,9 @@ export interface HeistState {
   /** le leve dei raggi: fino a quando resta giù ognuna (0: su); giù tutte e due, i raggi si spengono per sempre */
   levers: number[];
   beamsOff: boolean;
-  /** cassette di sicurezza già aperte */
+  /** cassette di sicurezza già aperte, e i carichi trovati dentro: fuori dal borsone, pagati alla fine */
   boxes: number[];
+  bonus: number;
   /** porte aperte ma riaccostate: non ci si vede attraverso */
   shut: string[];
   /** l'imprevisto in corso, e fino a quando */
@@ -522,8 +544,8 @@ export function heistMission(
     id: 'cassette',
     text: T(() =>
       L(
-        `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro`,
-        `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold gold`,
+        `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro in più`,
+        `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold extra gold`,
       ),
     ),
     done: h.boxes.length === plan.cassette.length,
@@ -867,6 +889,16 @@ export function heistMission(
   };
 }
 
+/** fatto il sopralluogo si sa dove sono le medicazioni (quelle rimaste) e le munizioni (Phil, 24 dicembre) */
+export function heistSupplies(h: HeistState): { what: 'medkit' | 'ammo'; at: P3 }[] {
+  if (HEIST_PHOTOS.some((p) => !h.photos.includes(p))) return [];
+  const plan = bankPlan(h.seed);
+  return [
+    ...h.medkits.map((i) => ({ what: 'medkit' as const, at: bankWorld(plan.medicazioni[i]!) })),
+    { what: 'ammo' as const, at: bankWorld(plan.munizioni) },
+  ];
+}
+
 /** la banca all'inizio: del colpo, o di un giorno qualsiasi coi clienti */
 export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState {
   const plan = bankPlan(prep.seed);
@@ -879,6 +911,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     inside: false,
     camsOff: false,
     camsBroken: [],
+    panes: [],
     alarmOff: false,
     keys: false,
     card: false,
@@ -889,6 +922,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     levers: plan.leve.map(() => 0),
     beamsOff: day,
     boxes: [],
+    bonus: 0,
     shut: [],
     code: false,
     bolts: false,
@@ -917,6 +951,8 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
 export interface HeistResult {
   won: boolean;
   loads: number;
+  /** carichi trovati nelle cassette di sicurezza */
+  bonus: number;
   samovar: boolean;
   loud: boolean;
   /** quanti erano: da qui quanto valeva il samovar */

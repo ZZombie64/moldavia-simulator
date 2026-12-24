@@ -293,7 +293,8 @@ function blockYards(ctx: BuildContext, put: Put) {
   put('lampione-cortile', 446, -125.5, N, { variant: 'cappello' });
   put('battitappeti', 451, -121, 0);
   put('stendipanni', 456, -119, 0);
-  put('box-lamiera', 425.5, -86.5 + 1, 0);
+  // non davanti alla serranda della banca
+  put('box-lamiera', 419.5, -88.5, 0);
   // fra i blocchi 5 e 6: il campetto della fabbrica
   flat(ctx, 430, 458, 35, 49, RUBBER);
   for (const [a, b, c, d] of [

@@ -21,6 +21,7 @@ import {
   WHISTLE,
   bankSees,
   bankWorld,
+  paneX,
   doorOf,
   freshHeist,
   heistTime,
@@ -178,15 +179,6 @@ export function createBank(d: BankDeps) {
     can: THREE.Object3D;
     fog: THREE.Object3D[];
   }[] = [];
-
-  // la porta sul retro, che da fuori la banca di prima non aveva
-  const back = assetMesh('porta-blindata').group;
-  {
-    const o = BANK_OUT.retro;
-    back.position.set(o.x, d.heightAt(o.x, o.z - 0.12), o.z - 0.12);
-    back.rotation.y = Math.PI / 2;
-    d.scene.add(back);
-  }
 
   const mine = () => (h && me ? h.men[me.id] : undefined);
   const day = () => {
@@ -513,6 +505,13 @@ export function createBank(d: BankDeps) {
           'They found something odd: they’re all more alert now.',
         ),
       );
+    for (const i of next.panes)
+      if (!was.panes.includes(i) && inside) {
+        const p = inside.plan;
+        const at = { x: paneX(p, i), y: 1.745, z: p.doors.find((q) => q.id === 'bancone')!.z };
+        sfx.shatter(bankWorld(at), 0.9);
+        d.gunfx.glass(V(bankWorld(at)), 1.88, 0.99);
+      }
     if (next.camsBroken.length > was.camsBroken.length)
       d.toast(
         L(
@@ -537,15 +536,15 @@ export function createBank(d: BankDeps) {
           'Lever down. The other one within 45 seconds, or it springs back.',
         ),
       );
-    if (next.boxes.length > was.boxes.length) {
-      const bag = (s: HeistState) =>
-        Object.values(s.men).reduce((n, m) => n + m.bag, 0) + s.drops.reduce((n, x) => n + x.n, 0);
+    if (next.boxes.length > was.boxes.length)
       d.toast(
-        bag(next) > bag(was)
-          ? L('C’era un lingotto.', 'There was gold in it.')
+        next.bonus > was.bonus
+          ? L(
+              'C’era dell’oro: è un bonus, non occupa il borsone.',
+              'There was gold in it: a bonus, it takes no room in your bag.',
+            )
           : L('Vuota: solo carte.', 'Empty: just papers.'),
       );
-    }
     if (next.event && next.event.what !== was.event?.what) {
       const what = next.event.what;
       if (what === 'telefono')
@@ -668,7 +667,9 @@ export function createBank(d: BankDeps) {
     const z = o.z + o.nz * 1.6;
     sfx.doorOpen();
     d.glitch(0.45);
-    d.teleport(o.x, d.heightAt(o.x, z) + 0.05, z, yawOf(0, o.nz));
+    // davanti si esce sul piano del portico, dietro sulla soglia (blender/banca-navi)
+    const step = g === 'strada' ? 0.5 : 0.2;
+    d.teleport(o.x, d.heightAt(o.x, z) + step, z, yawOf(0, o.nz));
   };
 
   /** quello che si può fare adesso, qui intorno */
@@ -682,7 +683,8 @@ export function createBank(d: BankDeps) {
       for (const g of ['strada', 'retro'] as const) {
         const o = BANK_OUT[g];
         const at = new THREE.Vector3(o.x, d.heightAt(o.x, o.z) + 1.3, o.z);
-        if (me.feet.distanceTo(at) > 4) continue;
+        // l'uscita sul retro si fotografa anche da qualche metro
+        if (me.feet.distanceTo(at) > (d.isDay && g === 'retro' ? 10 : 4)) continue;
         const key = `banca:${g}`;
         if (d.isDay) {
           if (g === 'strada' && (h ?? day()))
@@ -694,7 +696,8 @@ export function createBank(d: BankDeps) {
               text: L('E · entra in banca', 'E · go into the bank'),
               done: () => goIn(g),
             });
-          else if (g === 'retro') photo(add, 'retro', at);
+          // solo da dietro: di fianco c'è lo spigolo della banca
+          else if (g === 'retro' && me.feet.z < o.z) photo(add, 'retro', at);
           continue;
         }
         if (!h) {
@@ -838,9 +841,14 @@ export function createBank(d: BankDeps) {
         });
     }
     if (d.isDay) {
-      p.telecamere.forEach((s) => photo(add, 'telecamere', at(s)));
+      // quello che sta sul muro si guarda da un palmo più avanti: dal di qua del muro giusto
+      const fore = (s: { x: number; z: number; yaw: number }) => ({
+        x: s.x + Math.cos(s.yaw) * 0.4,
+        z: s.z - Math.sin(s.yaw) * 0.4,
+      });
+      p.telecamere.forEach((s) => photo(add, 'telecamere', at(s), fore(s)));
       for (const m of men.values()) photo(add, 'guardie', m.pos.clone().setY(m.pos.y + 1.3));
-      photo(add, 'quadro', at(p.quadro));
+      photo(add, 'quadro', at(p.quadro), fore(p.quadro));
       const c = doorOf(p, 'caveau');
       photo(
         add,
@@ -1284,31 +1292,22 @@ export function createBank(d: BankDeps) {
     );
   }
   /** di giorno: la foto per la lavagna */
-  function photo(add: Add, what: HeistPhoto, at: THREE.Vector3) {
+  function photo(add: Add, what: HeistPhoto, at: THREE.Vector3, seen?: { x: number; z: number }) {
     const p = d.prep();
     if (!p || p.photos.includes(what) || !me) return;
     if (inBank(at.toArray())) {
       if (!inside || !h) return;
       const [ax, , az] = bankLocal(me.feet.toArray()),
         [bx, , bz] = bankLocal(at.toArray());
-      // il punto sul muro sta dentro il muro: ci si ferma un po' prima
-      const k = 1 - 0.35 / Math.max(0.5, Math.hypot(bx - ax, bz - az));
-      if (
-        !bankSees(
-          inside.plan,
-          seenThrough(h),
-          { x: ax, z: az },
-          { x: ax + (bx - ax) * k, z: az + (bz - az) * k },
-          1.6,
-        )
-      )
+      if (!bankSees(inside.plan, seenThrough(h), { x: ax, z: az }, seen ?? { x: bx, z: bz }, 1.6))
         return;
     }
     add({
       key: `foto:${what}`,
       at,
       reach: 12,
-      sharp: 0.985,
+      // le guardie camminano: basta tenerle più o meno in mezzo
+      sharp: what === 'guardie' ? 0.95 : 0.985,
       time: 1.4,
       text: L(
         `TIENI E · fotografa ${pick(PHOTO_NAME[what])}`,
@@ -1364,7 +1363,8 @@ export function createBank(d: BankDeps) {
         continue;
       const c = to.divideScalar(Math.max(0.01, far)).dot(me.look);
       if (c < (j.sharp ?? 0.86)) continue;
-      const s = c + 0.15 / (1 + far);
+      // la foto prima di «esci»: sul retro stanno nello stesso punto
+      const s = c + 0.15 / (1 + far) + (j.key.startsWith('foto:') ? 0.25 : 0);
       if (s <= score) continue;
       score = s;
       current = j;
@@ -1881,7 +1881,6 @@ export function createBank(d: BankDeps) {
       for (const o of pagers.values()) d.scene.remove(o);
       for (const g of gases) d.scene.remove(g.can, ...g.fog);
       drop();
-      d.scene.remove(back);
     },
     /** per le prove */
     men,

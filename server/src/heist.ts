@@ -42,6 +42,8 @@ import {
   bankRoute,
   bankSees,
   bankWorld,
+  paneHit,
+  paneX,
   doorOf,
   drillJamEvery,
   OLD_DRILL,
@@ -166,6 +168,13 @@ export class HeistRun {
       shoot: (g, target, hit, dmg) => {
         this.host.broadcast({ t: 'heistShot', k: g.k, target, hit });
         if (hit) this.hurt(target, dmg * foeDmg(this.standing));
+        const pos = this.host.people().find((q) => q.id === target)?.pos;
+        if (!pos) return;
+        // chi manca il bersaglio può prendere il vetro lì dietro
+        const [x, y, z] = bankLocal(pos);
+        const k = hit ? 1 : 1 + 2.5 / Math.max(1, Math.hypot(x - g.x, z - g.z));
+        const end: Vec3 = [g.x + (x - g.x) * k, y, g.z + (z - g.z) * k];
+        this.breakPane(paneHit(this.plan, [g.x, y, g.z], end, true));
       },
       gas: (g, at) => {
         const now = Date.now();
@@ -408,10 +417,8 @@ export class HeistRun {
         const at = this.plan.cassette[act.i];
         if (!at || s.boxes.includes(act.i) || !this.near(pos, at, 2.6)) return;
         s.boxes.push(act.i);
-        const n = boxLoads(s.seed, s.crew, this.plan.cassette.length)[act.i]!;
-        const fits = Math.min(n, loadsOf(m.role) - m.bag);
-        m.bag += fits;
-        if (n > fits) s.drops.push({ pos: [...pos], n: n - fits });
+        // un extra: non passa dal borsone, che resta per i lingotti del caveau
+        s.bonus += boxLoads(s.seed, s.crew, this.plan.cassette.length)[act.i]!;
         break;
       }
       case 'shut': {
@@ -751,7 +758,7 @@ export class HeistRun {
   }
 
   /** uno sparo di chi gioca. Restituisce chi è stato preso davvero */
-  shot(id: string, from: Vec3, hits: ShotHit[], auto: boolean, wantQuiet: boolean) {
+  shot(id: string, from: Vec3, to: Vec3, hits: ShotHit[], auto: boolean, wantQuiet: boolean) {
     const s = this.state;
     const m = s.men[id];
     if (!m || m.down || m.hp <= 0) return null;
@@ -764,6 +771,7 @@ export class HeistRun {
       const [x, , z] = bankLocal(from);
       if (!quiet) this.alarm('sparo');
       else this.noise({ x, z }, 6);
+      this.breakPane(paneHit(this.plan, bankLocal(from), bankLocal(to)));
     }
     const good: ShotHit[] = [];
     for (const h of hits.slice(0, 1)) {
@@ -780,6 +788,15 @@ export class HeistRun {
     }
     return { good, quiet };
   }
+  /** un colpo ha preso il vetro degli sportelli: la lastra va in pezzi, e si sente anche se la pistola è silenziata */
+  private breakPane(i: number) {
+    const s = this.state;
+    if (i < 0 || this.day || s.panes.includes(i)) return;
+    s.panes.push(i);
+    this.dirty = true;
+    const { z } = this.plan.doors.find((d) => d.id === 'bancone')!;
+    this.noise({ x: paneX(this.plan, i), z }, 9);
+  }
   private breakCam(i: number) {
     const s = this.state;
     if (!this.plan.telecamere[i] || s.camsBroken.includes(i) || this.day) return;
@@ -790,7 +807,11 @@ export class HeistRun {
 
   private photo(id: string, pos: Vec3, what: HeistPhoto) {
     const s = this.state;
-    if (!HEIST_PHOTOS.includes(what) || s.photos.includes(what) || !inBank(pos)) return;
+    if (!HEIST_PHOTOS.includes(what) || s.photos.includes(what)) return;
+    // l'uscita sul retro si fotografa anche da fuori, da dietro la banca
+    const { x, z } = BANK_OUT.retro;
+    const behind = pos[2] < z + 0.5 && Math.hypot(pos[0] - x, pos[2] - z) < 11;
+    if (!inBank(pos) && !(what === 'retro' && behind)) return;
     s.photos.push(what);
     this.prep.photos = [...s.photos];
     if (s.photos.length === HEIST_PHOTOS.length && !this.prep.done.includes('recon'))

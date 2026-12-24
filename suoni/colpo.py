@@ -1,10 +1,8 @@
-# La musica del colpo in banca: python suoni/colpo.py  -> client/src/audio/musica/colpo-piano.mp3 e colpo-rave.mp3
-# Due versioni dello stesso giro (la minore armonica: la, fa, re, mi), scritte per il gioco. Finché nessuno vi ha visti:
-# battito basso, orologio, corde pizzicate che accennano la melodia. Quando scatta l'allarme: la stessa melodia diventa un
-# rave a 150 battute, con cassa dritta, basso in levare, linea acida e synth a sirena. Una battuta lenta dura come due veloci
-# (client/src/audio/heistMusic.ts), così il passaggio cade a tempo. I file girano in tondo: PAD secondi in più per parte.
+# Il rave del colpo in banca: python suoni/colpo.py  -> client/src/audio/musica/colpo-rave.mp3
+# Un giro in la minore armonica (la, fa, re, mi) a 150 battute, scritto per il gioco: cassa dritta, basso in levare, linea acida
+# e synth a sirena. Suona quando scatta l'allarme; prima c'è colpo-stealth.mp3, un file vero (client/src/audio/heistMusic.ts).
+# Il file gira in tondo: PAD secondi in più per parte.
 import os
-import sys
 import zlib
 
 import soundfile as sf
@@ -76,57 +74,6 @@ class Bus:
             ir = np.pad(ir, (0, m - len(ir))) / np.sqrt(np.sum(ir ** 2))
             self.x[:, c] += np.fft.irfft(np.fft.rfft(self.x[:, c]) * np.fft.rfft(ir), m) * wet
         return self
-
-
-# ---------------------------------------------------------------- piano: nessuno vi ha visti
-def pluck(f, sec=1.3):
-    t = T(sec)
-    y = sum(np.sin(TAU * f * k * np.sqrt(1 + .0005 * k * k) * t) * np.exp(-t * (3.5 + 2.2 * k)) / k for k in range(1, 9))
-    return (y + .25 * bp(white(sec), 800, 3500) * np.exp(-t / .006)) * np.minimum(1, t / .001)
-
-
-def piano():
-    low, tick, pl, pad = Bus(), Bus(), Bus(), Bus()
-    for b in range(16):  # battute lente da 3,2 s
-        t = b * 2 * BAR
-        c = b // 2 % 4 if b < 8 else b % 4
-        root = ROOT[c]
-        # il cuore: due colpi, sordi
-        for q, g in ((0, 1), (.32, .55), (4 * .4, .85), (4 * .4 + .32, .45)):
-            s = .5
-            low.put(t + q, np.sin(TAU * np.cumsum(46 + 38 * np.exp(-T(s) / .025)) / SR) * np.exp(-T(s) / .13), g * .62)
-        # il basso: una nota che pulsa in ottavi, col filtro che respira
-        for i in range(16):
-            if i in (3, 6, 11, 14) and b % 2 == 0 or i % 2 == 0 and b % 4 != 3:
-                y = lp(saw(hz(root), .17, (0, 7)), 260 + 240 * (1 + np.sin(TAU * (b + i / 16) / 8)))
-                low.put(t + i * 2 * S16, y * gate(.17, .006, .06), .34)
-        # l'orologio
-        for i in range(8):
-            y = mix(.09, (0, modal(.09, bar(2900 if i % 2 else 2350, .012)), 1), (0, click(.004, 5000), .3))
-            tick.put(t + i * .4, norm(y), .1 if i % 2 else .15, .35 if i % 2 else -.35)
-        for i in range(32):
-            if i % 4 and b >= 4:
-                tick.put(t + i * S16, hp(white(.03), 8000) * np.exp(-T(.03) / .006), .05 if i % 2 else .09, .15)
-        # la melodia, accennata: metà velocità, qualche nota e poi silenzio
-        if b % 4 in (0, 1, 3) and b >= 2:
-            for i, m in enumerate(TUNE[c]):
-                if m and (i < 9 or b >= 8):
-                    pl.put(t + i * 2 * S16 + u(-.006, .006), pluck(hz(m)), .2 * u(.8, 1) * (1.15 if i == 0 else 1), .45 * (-1) ** i)
-        # l'accordo tenuto, lontano
-        sec = 2 * BAR + .8
-        for m in CHORD[c]:
-            y = lp(saw(hz(m), sec, (-9, 0, 8)), 900) * np.clip(T(sec) / 1.2, 0, 1) * np.clip((sec - T(sec)) / .9, 0, 1)
-            pad.put(t, y, .055, u(-.5, .5))
-        # ogni quattro battute qualcosa di metallo, in fondo a un corridoio
-        if b % 4 == 2:
-            pad.put(t + 3 * .4, norm(modal(2.5, plate(310, 9, .7))), .11, u(-.8, .8))
-        if b % 8 == 7:  # un soffio che sale e rimette in moto il giro
-            y = white(2 * BAR) * (T(2 * BAR) / (2 * BAR)) ** 3
-            pad.put(t, bp(y, 500, 2600), .12)
-    pl.echo(3 * S16 * 2, .45, .4).hall(.5, .3)
-    pad.hall(1.1, .6, 2600)
-    tick.hall(.35, .2)
-    return low.x + tick.x + pl.x + pad.x
 
 
 # ---------------------------------------------------------------- rave: vi hanno visti
@@ -257,7 +204,5 @@ def save(name, x, loud):
 
 
 if __name__ == '__main__':
-    for name, f, loud in (('colpo-piano', piano, .72), ('colpo-rave', rave, .86)):
-        if len(sys.argv) < 2 or sys.argv[1] in name:
-            seed(zlib.crc32(name.encode()))
-            save(name, f(), loud)
+    seed(zlib.crc32(b'colpo-rave'))
+    save('colpo-rave', rave(), .86)

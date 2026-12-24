@@ -246,7 +246,6 @@ def sportello_banca():
         gbox(P, -0.04, 0.04, 1.1, 2.3, z - 0.03, z + 0.03, BRASS, **n_)
     gbox(P, -0.05, 0.05, 2.24, 2.34, -1, 1, WOOD_D, **n_)
     gbox(P, -0.03, 0.03, 1.22, 1.25, -0.95, 0.95, BRASS, **n_)
-    ring(P, (0, 1.62, 0), 0.13, 0.014, BRASS, 'x', 16, 5, **n_)
     # dalla parte dell'impiegato: timbri, un mazzetto, la lampada
     gbox(P, -0.4, -0.1, 1.1, 1.115, 0.3, 0.75, WHITE, rot=(0, 0.1, 0), **n_)
     for i in range(3):
@@ -259,9 +258,97 @@ def sportello_banca():
     L.make('luce_lampada', r, col)
     V = fk.Part(42)
     gbox(V, -0.008, 0.008, 1.25, 2.24, -0.94, 0.94, (0.6, 0.75, 0.75), **n_)
-    V.make('vetro_sportello', r, col)
+    vuoto = gempty('pezzo_vetro', (0, 0, 0), r, col)
+    O = fk.Part(43)
+    ring(O, (0, 1.62, 0), 0.13, 0.014, BRASS, 'x', 16, 5, **n_)
+    O.make('oblo', vuoto, col)
+    # il vetro nel gioco lo mette heist/interior.ts, trasparente e che lascia passare i colpi: qui serve alla galleria
+    V.make('vetro_sportello', vuoto, col)
     gcol('col_banco', -0.34, 0.34, 0, 1.1, -1, 1, r, col)
-    gcol('col_vetro', -0.04, 0.04, 1.1, 2.34, -1, 1, r, col)
+
+
+def _coccio(V, B, at, pts, col=(0.62, 0.8, 0.8), edge=0.0028, open_=None):
+    """un pezzo di vetro: pts (u, v) sul piano dato da at(u, v) -> (x, y, z), col filo chiaro lungo i bordi rotti"""
+    p = [at(u, v) for u, v in pts]
+    g = [(q[0], -q[2], q[1]) for q in p]
+    n = tuple(range(len(g)))
+    V._add(g, [n], col, **n_)
+    V._add(g, [n[::-1]], col, **n_)
+    for i in range(len(p)):
+        if open_ and i not in open_:
+            continue
+        tube(B, p[i], p[(i + 1) % len(p)], edge, (0.86, 0.96, 0.95), 4, **n_)
+
+
+def _sparso(V, B, rnd, x, y, z, s):
+    """un coccio caduto, piatto e un po' storto"""
+    a, m = rnd.uniform(0, TAU), rnd.choice((3, 3, 4))
+    tx, tz = rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1)
+    pts = []
+    for i in range(m):
+        b, r = a + TAU * i / m + rnd.uniform(-0.45, 0.45), s * rnd.uniform(0.5, 1.2)
+        pts.append((r * math.cos(b), r * math.sin(b)))
+    lift = 0.004 + max(abs(tx * u + tz * v) for u, v in pts)
+    _coccio(V, B, lambda u, v: (x + u, y + lift + tx * u + tz * v, z + v), pts, edge=0.0022)
+
+
+def _vetro_rotto(k):
+    """la lastra di uno sportello dopo uno sparo (1,88 × 0,99, stessa origine di sportello-banca): le punte rimaste nella
+    cornice, i cocci sul bancone e per terra dalle due parti"""
+    r, col, _, rnd = start('vetro-sportello-rotto' + 'abc'[k], 420 + k, 3.0 * k)
+    V, B = fk.Part(421), fk.Part(422)
+    y0, y1, w = 1.25, 2.24, 0.94
+    cy, cz = ((1.72, 0.15), (1.6, -0.35), (1.86, 0.4))[k]
+
+    def rim(a):
+        c, s = math.cos(a), math.sin(a)
+        t = min((w - cz if c > 0 else w + cz) / max(abs(c), 1e-6), (y1 - cy if s > 0 else cy - y0) / max(abs(s), 1e-6))
+        return (cy + s * t, cz + c * t)
+    corners = [math.atan2(y - cy, z - cz) % TAU for y in (y0, y1) for z in (-w, w)]
+    n = 17
+    angs = sorted([(TAU * (i + rnd.uniform(-0.3, 0.3)) / n) % TAU for i in range(n)])
+    for i, a0 in enumerate(angs):
+        a1 = angs[(i + 1) % n] + (TAU if i == n - 1 else 0)
+        inner = sorted(q for c in corners for q in (c, c + TAU) if a0 < q < a1)
+        out = [rim(a) for a in [a0] + inner + [a1]]
+        # le punte in alto sono più corte: quelle pesanti vengono giù
+        up = math.sin((a0 + a1) / 2)
+        keep = rnd.uniform(0.12, 0.5) if up > 0.35 else rnd.uniform(0.2, 0.78)
+        ty, tz = rim(a0 + (a1 - a0) * rnd.uniform(0.2, 0.8))
+        tip = (ty + (cy - ty) * keep, tz + (cz - tz) * keep)
+        pts = out + [tip]
+        m = len(out)
+        _coccio(V, B, lambda u, v: (0, u, v), pts, open_=(m - 1, m))
+        if keep > 0.45:  # una crepa dentro alle punte più lunghe
+            g = rim(a0 + (a1 - a0) * 0.5)
+            q = (tip[0] + (g[0] - tip[0]) * 0.25, tip[1] + (g[1] - tip[1]) * 0.25)
+            tube(B, (0.002, *q), (0.002, *out[0 if rnd.random() < 0.5 else -1]), 0.0018, (0.8, 0.92, 0.91), 4, **n_)
+    for s in (-1, 1):
+        for _ in range(13):
+            _sparso(V, B, rnd, s * rnd.uniform(0.06, 0.38), 1.107, cz * 0.6 + rnd.uniform(-0.6, 0.6), rnd.uniform(0.015, 0.06))
+        for _ in range(16):
+            _sparso(V, B, rnd, s * rnd.uniform(0.5, 1.25), 0.02, cz * 0.6 + rnd.uniform(-0.7, 0.7), rnd.uniform(0.018, 0.075))
+    # l'anello d'ottone dell'oblò, caduto sul bancone
+    ring(B, (0.2, 1.12, cz + 0.42), 0.13, 0.014, BRASS, 'y', 16, 5, **n_)
+    V.make('vetro_cocci', r, col)
+    B.make('bordi', r, col)
+
+
+def _oblo():
+    """l'anello d'ottone in mezzo alla lastra intera (il vetro lo mette il gioco)"""
+    r, col, _, _ = start('vetro-sportello-oblo', 433, 12.0)
+    B = fk.Part(434)
+    ring(B, (0, 1.62, 0), 0.13, 0.014, BRASS, 'x', 16, 5, **n_)
+    B.make('oblo', r, col)
+
+
+def _scheggia():
+    """un coccio solo, quello che vola quando la lastra si rompe"""
+    r, col, _, _ = start('vetro-sportello-scheggia', 430, 9.0)
+    V, B = fk.Part(431), fk.Part(432)
+    _coccio(V, B, lambda u, v: (u, v, 0), [(-0.05, -0.03), (0.06, -0.04), (0.02, 0.07)])
+    V.make('vetro_scheggia', r, col)
+    B.make('bordi', r, col)
 
 
 def colonna_banca():
@@ -441,25 +528,6 @@ def monitor_guardie():
 
 
 # ============================================================ il caveau
-def cassette_sicurezza():
-    """parete di cassette di sicurezza, 2 × 2,4 (guarda +x)"""
-    r, col, P, rnd = start('cassette-sicurezza', 140)
-    gbox(P, -0.5, 0, 0, 2.4, -1, 1, STEEL_D, **n_)
-    for i in range(9):
-        for j in range(7):
-            y, z = 0.12 + i * 0.25, -0.98 + j * 0.28
-            if (i, j) in ((3, 2), (5, 5)):
-                gbox(P, 0.0, 0.004, y, y + 0.23, z, z + 0.26, BLACK, **n_)
-                gbox(P, 0.01, 0.25, y + 0.01, y + 0.21, z + 0.25, z + 0.265, BRASS, **n_)
-                continue
-            c = BRASS if (i + j) % 2 else (0.72, 0.55, 0.24)
-            gbox(P, 0, 0.018, y, y + 0.23, z, z + 0.26, c, **n_)
-            tube(P, (0.018, y + 0.12, z + 0.08), (0.026, y + 0.12, z + 0.08), 0.013, BLACK, 7, **n_)
-            tube(P, (0.018, y + 0.12, z + 0.18), (0.026, y + 0.12, z + 0.18), 0.013, STEEL_L, 7, **n_)
-    P.make('cassette', r, col)
-    gcol('col_cassette', -0.5, 0.02, 0, 2.4, -1, 1, r, col)
-
-
 def ingot(P, x, y, z, along='z', c=GOLD, s=1.0):
     """un lingotto con la base in y: 24 cm, bordi inclinati, il punzone"""
     l, w, h = 0.125 * s, 0.05 * s, 0.045 * s
@@ -1156,31 +1224,12 @@ def banco_conta():
     gcol('col_banco', -0.42, 0.42, 0, 0.9, -0.92, 0.92, r, col)
 
 
-def _cassetta(aperta):
-    """lo sportello di una cassetta di sicurezza da forzare (guarda +x, 0,42 × 0,3), chiuso o forzato"""
-    r, col, P, _ = start('cassetta-banca' + ('-aperta' if aperta else ''), 370, 0.8 if aperta else 0)
-    gbox(P, 0, 0.018, -0.16, 0.16, -0.22, 0.22, STEEL_D, **n_)
-    if aperta:
-        gbox(P, 0.018, 0.02, -0.13, 0.13, -0.19, 0.19, (0.03, 0.03, 0.035), **n_)
-        gbox(P, 0.02, 0.38, -0.125, 0.125, -0.21, -0.196, STEEL_L, rot=(0, 0.25, 0), **n_)
-        gbox(P, 0.02, 0.17, -0.12, -0.1, -0.16, 0.17, STEEL, rot=(0, 0, -0.12), **n_)
-        line(P, [(0.03, -0.14, 0.1), (0.07, -0.2, 0.12), (0.06, -0.26, 0.09)], 0.005, BRASS, 6, **n_)
-    else:
-        gbox(P, 0.018, 0.034, -0.13, 0.13, -0.19, 0.19, STEEL_L, **n_)
-        for z in (-0.06, 0.06):
-            tube(P, (0.034, 0, z), (0.05, 0, z), 0.026, BRASS, 14, **n_)
-            gbox(P, 0.05, 0.052, -0.012, 0.012, z - 0.003, z + 0.003, BLACK, **n_)
-        gbox(P, 0.034, 0.037, 0.06, 0.105, -0.06, 0.06, WHITE, **n_)
-        gbox(P, 0.037, 0.038, 0.072, 0.092, -0.035, 0.03, BLACK, **n_)
-    P.make('sportello', r, col)
-
-
 ASSETS = {
     'porta-caveau': porta_caveau, 'porta-blindata': porta_blindata, 'porta-corazzata': porta_corazzata, 'lacrimogeno': lacrimogeno, 'cancello-sbarre': cancello_sbarre,
     'sportello-banca': sportello_banca, 'colonna-banca': colonna_banca, 'paletto-cordone': paletto_cordone,
     'banco-moduli': banco_moduli, 'tabellone-cambi': tabellone_cambi, 'telecamera-banca': telecamera,
     'quadro-allarme': quadro_allarme, 'sirena-allarme': sirena_allarme, 'tastierino': tastierino,
-    'monitor-guardie': monitor_guardie, 'cassette-sicurezza': cassette_sicurezza, 'lingotto-oro': lingotto,
+    'monitor-guardie': monitor_guardie, 'lingotto-oro': lingotto,
     'pila-lingotti': pila, 'samovar-oro': samovar_oro, 'teca-samovar': teca, 'borsone': borsone,
     'pistola9': pistola9, 'silenziatore9': silenziatore, 'mitraglietta9': mitraglietta9, 'munizioni9': munizioni,
     'trapano-caveau': trapano_caveau, 'mazzo-chiavi': chiavi, 'biglietto-codice': biglietto,
@@ -1188,7 +1237,7 @@ ASSETS = {
     'scatola-sacchi': scatola_sacchi, 'trapano-vecchio': trapano_vecchio, 'bottino-pianteBanca': piante_banca,
     'cassone-banca': cassone_banca, 'leva-raggi': leva_raggi, 'emettitore-raggi': emettitore_raggi, 'tessera-banca': tessera_banca,
     'cercapersone': cercapersone, 'armadio-elettrico': armadio_elettrico, 'banco-conta': banco_conta,
-    'cassetta-banca': lambda: [_cassetta(a) for a in (False, True)],
+    'vetro-sportello': lambda: [_vetro_rotto(i) for i in range(3)] + [_scheggia(), _oblo()],
 }
 
 

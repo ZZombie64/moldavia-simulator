@@ -19,8 +19,13 @@ import {
   bankRoute,
   bankTrouble,
   boxLoads,
+  heistSupplies,
+  paneHit,
+  paneX,
+  type Vec3,
   roomAt,
   type HeistEvent,
+  type HeistRole,
   type HeistState,
   bankWorld,
   doorOf,
@@ -71,7 +76,7 @@ function at(p: Player, spot: { x: number; z: number }, ...acts: HeistAct[]) {
   p.go(bankWorld({ x: spot.x, z: spot.z }));
   for (const act of acts) p.say({ t: 'heist', act });
 }
-function start(all: Player[], roles = HEIST_ROLES) {
+function start(all: Player[], roles: readonly HeistRole[] = HEIST_ROLES) {
   all.forEach((p, i) => p.say({ t: 'heist', act: { a: 'role', role: roles[i]! } }));
   all[0]!.say({ t: 'heist', act: { a: 'start' } });
   assert.equal(all[0]!.lobby.phase, 'night');
@@ -425,6 +430,87 @@ test('di giorno: cinque foto e il sopralluogo è fatto', async () => {
   assert.deepEqual(saved('foto').heist!.done, ['recon']);
 });
 
+test('l’uscita sul retro si fotografa anche da fuori, da dietro la banca', async () => {
+  const [a] = await band('retro', ['a'], ready({ done: [] }));
+  a!.go([BANK_OUT.retro.x, 0, BANK_OUT.retro.z - 6]);
+  a!.say({ t: 'heist', act: { a: 'photo', what: 'quadro' } });
+  a!.go([BANK_OUT.retro.x + 6, 0, BANK_OUT.retro.z + 4]);
+  a!.say({ t: 'heist', act: { a: 'photo', what: 'retro' } });
+  assert.equal(a!.last('heistPhoto'), undefined, 'di fianco non si vede');
+  a!.go([BANK_OUT.retro.x, 0, BANK_OUT.retro.z - 6]);
+  a!.say({ t: 'heist', act: { a: 'photo', what: 'retro' } });
+  assert.deepEqual(saved('retro').heist!.photos, ['retro'], 'il resto solo da dentro');
+});
+
+test('medicazioni e munizioni si segnano solo a sopralluogo completo', () => {
+  const prep = freshPrep(SEED);
+  prep.photos = HEIST_PHOTOS.slice(1);
+  assert.deepEqual(heistSupplies(freshHeist(prep, false)), []);
+  prep.photos = [...HEIST_PHOTOS];
+  const all = heistSupplies(freshHeist(prep, false));
+  assert.equal(all.filter((s) => s.what === 'medkit').length, plan.medicazioni.length);
+  assert.equal(all.filter((s) => s.what === 'ammo').length, 1);
+});
+
+test('il vetro degli sportelli: un colpo all’altezza giusta rompe quella lastra, una volta sola', async () => {
+  const { z } = doorOf(plan, 'bancone' as 'banco');
+  const x = paneX(plan, 2);
+  const line = (y: number): [Vec3, Vec3] => [
+    [x, y, z + 2],
+    [x, y, z - 2],
+  ];
+  assert.equal(paneHit(plan, ...line(1.7)), 2);
+  assert.equal(paneHit(plan, ...line(0.8)), -1, 'nel bancone');
+  assert.equal(paneHit(plan, ...line(2.6)), -1, 'nel muro sopra');
+  assert.equal(paneHit(plan, [x, 1.7, z + 2], [x, 1.7, z + 1]), -1, 'non ci arriva');
+  const [a] = await band('vetro', ['a'], ready());
+  start([a!], ['armato']);
+  at(a!, { x, z: z + 2 });
+  pass(0.2);
+  only('vetro', 0);
+  const shoot = (y: number) => {
+    const [from, to] = line(y).map((p) => bankWorld({ x: p[0], y: p[1], z: p[2] })) as [Vec3, Vec3];
+    a!.say({ t: 'shot', weapon: 'pistola9', from, to, hits: [] });
+  };
+  shoot(0.8);
+  assert.deepEqual(heist(a!).panes, []);
+  shoot(1.7);
+  shoot(1.7);
+  assert.deepEqual(heist(a!).panes, [2]);
+});
+
+test('le cassette sono un bonus: non occupano il borsone e si pagano a parte', async () => {
+  for (const gold of [true, false]) {
+    const room = `cassette${gold}`;
+    const [a] = await band(room, ['a'], ready());
+    start([a!], ['scassinatore']);
+    at(a!, plan.teca);
+    pass(0.2);
+    only(room, 0);
+    const piles = heist(a!).piles;
+    plan.cassette.forEach((s, i) => at(a!, s, { a: 'box', i }, { a: 'box', i }));
+    let h = heist(a!);
+    assert.equal(h.bonus, 1, 'uno a testa, e una volta sola');
+    assert.equal(h.men.a!.bag, 0);
+    assert.deepEqual([h.piles, h.drops], [piles, []]);
+    if (gold) {
+      const inner = run(room) as unknown as { state: HeistState };
+      inner.state.open.push('caveau');
+      at(a!, plan.piles[0]!, ...Array<HeistAct>(2).fill({ a: 'gold', i: 0 }));
+      at(a!, plan.piles[1]!, ...Array<HeistAct>(2).fill({ a: 'gold', i: 1 }));
+      h = heist(a!);
+      assert.equal(h.men.a!.bag, loadsOf('scassinatore'), 'il borsone si riempie coi lingotti');
+    }
+    a!.go(HOME);
+    pass(4);
+    // solo il bonus non basta a chiudere il colpo
+    assert.equal(a!.lobby.phase, gold ? 'lobby' : 'night');
+    if (!gold) continue;
+    assert.equal(a!.lobby.lastNight!.heist!.bonus, 1);
+    assert.equal(saved(room).money, (loadsOf('scassinatore') + 1) * LOAD_VALUE);
+  }
+});
+
 /** al baule dell'auto, aperto */
 function trunk(p: Player, ...acts: HeistAct[]) {
   pass(0.2);
@@ -510,6 +596,7 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
   assert.deepEqual(a!.lobby.lastNight!.heist, {
     won: true,
     loads,
+    bonus: 0,
     samovar: true,
     loud: false,
     crew: 2,

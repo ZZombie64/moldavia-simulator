@@ -53,6 +53,12 @@ export const BANCA = defineAssets([
   model('lacrimogeno', 'Bomboletta di lacrimogeno', 'garage'),
   model('cancello-sbarre', 'Cancello interno a sbarre, l’anta gira', 'palazzo'),
   model('sportello-banca', 'Sportello della banca col vetro, un modulo di 2 m', 'soggiorno'),
+  model(
+    'vetro-sportello',
+    'Vetro dello sportello rotto da uno sparo, e la scheggia che vola',
+    'soggiorno',
+    ['rottoa', 'rottob', 'rottoc', 'scheggia', 'oblo'],
+  ),
   model('colonna-banca', 'Colonna di marmo dell’atrio', 'soggiorno'),
   model('paletto-cordone', 'Paletti d’ottone col cordone rosso', 'soggiorno'),
   model('banco-moduli', 'Tavolo alto dei moduli, con le penne', 'soggiorno'),
@@ -87,7 +93,17 @@ export const BANCA = defineAssets([
   model('sirena-allarme', 'Campana dell’allarme col lampeggiante (a muro)', 'palazzo'),
   model('tastierino', 'Tastierino del codice (a muro)', 'palazzo'),
   model('monitor-guardie', 'Parete di monitor delle guardie', 'soggiorno'),
-  model('cassette-sicurezza', 'Parete di cassette di sicurezza', 'soggiorno'),
+  // la camera delle cassette (blender/banca/cassette.py)
+  model(
+    'cassette-sicurezza',
+    'Parete di cassette numerate; «forzare» ha due nicchie',
+    'soggiorno',
+    ['a', 'b', 'c', 'forzare'],
+  ),
+  model('cancellata-cassette', 'Cancellata d’ottone e ferro, 8,7 m col varco', 'palazzo'),
+  model('tavolo-consulta', 'Tavolo di consultazione delle cassette, con gli sgabelli', 'soggiorno'),
+  model('lampada-consulta', 'Lampada a tre campane verdi (dal soffitto)', 'soggiorno'),
+  model('banco-registro', 'Banco del registro, con la bacheca delle chiavi', 'soggiorno'),
   model('lingotto-oro', 'Lingotto d’oro', 'garage'),
   model('pila-lingotti', 'Carrello coi lingotti: pieno, a metà, pochi, vuoto', 'garage', [
     'piena',

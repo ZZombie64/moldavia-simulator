@@ -7,6 +7,9 @@ const q = new THREE.Quaternion();
 const e = new THREE.Euler();
 /** lato dei riquadri in cui si raccolgono le scatole ferme (m) */
 const CELL = 16;
+/** i vetri: chi cammina ci sbatte, sguardi e colpi passano (il gruppo 0x10 non è fra quelli che i raggi vedono) */
+const PANE = 0x0010_ffff;
+const THROUGH = 0xffff_ffef;
 
 type BoxArgs = [
   cx: number,
@@ -41,6 +44,12 @@ export async function createPhysics() {
      * togliere o riconoscere dopo; per tutti gli altri c'è `still`
      */
     box,
+    /** come box, ma di vetro: ferma chi cammina e non gli sguardi né i colpi */
+    pane(...a: BoxArgs) {
+      const c = box(...a);
+      c.setCollisionGroups(PANE);
+      return c;
+    },
     /** come box, per muri e mobili che restano lì per sempre */
     still(...a: BoxArgs) {
       loose.push(box(...a));
@@ -84,7 +93,7 @@ export async function createPhysics() {
         len,
         true,
         undefined,
-        undefined,
+        THROUGH,
         exclude,
         undefined,
         skip ? (c: RAPIER.Collider) => !skip(c) : undefined,
@@ -93,14 +102,7 @@ export async function createPhysics() {
     },
     /** distanza del primo ostacolo lungo dir (normalizzata), o max se non c'è niente */
     ray(from: THREE.Vector3, dir: THREE.Vector3, max: number, exclude?: RAPIER.Collider) {
-      const hit = world.castRay(
-        new RAPIER.Ray(from, dir),
-        max,
-        true,
-        undefined,
-        undefined,
-        exclude,
-      );
+      const hit = world.castRay(new RAPIER.Ray(from, dir), max, true, undefined, THROUGH, exclude);
       return hit ? hit.timeOfImpact : max;
     },
     /** dove arriva un colpo: punto, verso della superficie, e se è una cosa ferma (muri e mobili; still: solo quelle) */
@@ -118,7 +120,7 @@ export async function createPhysics() {
         max,
         true,
         undefined,
-        undefined,
+        THROUGH,
         exclude,
         undefined,
         still ? fixed : undefined,
