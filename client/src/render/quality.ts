@@ -59,7 +59,7 @@ const QUALITY: Record<typeof settings.quality, Quality> = {
     sunMap: 1536,
     torchShade: true,
     lampShades: 4,
-    lampFaces: 2,
+    lampFaces: 1,
   },
 };
 export const quality = () => QUALITY[settings.quality];
@@ -99,13 +99,22 @@ function sizeOf(o: THREE.Object3D) {
  */
 export function lighten(roots: THREE.Object3D[], at: THREE.Vector3) {
   const { tiny } = quality();
+  return only(
+    roots,
+    (c) =>
+      c.visible && (c.position.distanceTo(at) < 15 || sizeOf(c) > c.position.distanceTo(at) * tiny),
+  );
+}
+
+/** lascia sotto le radici solo le cose a meno di `reach` metri da `at` (per l'ombra di una luce); poi rimette tutto */
+export function within(roots: THREE.Object3D[], at: THREE.Vector3, reach: number) {
+  return only(roots, (c) => c.position.distanceTo(at) < reach + sizeOf(c));
+}
+
+function only(roots: THREE.Object3D[], keep: (c: THREE.Object3D) => boolean) {
   const all = roots.map((o) => o.children);
   roots.forEach((o, i) => {
-    o.children = all[i]!.filter(
-      (c) =>
-        c.visible &&
-        (c.position.distanceTo(at) < 15 || sizeOf(c) > c.position.distanceTo(at) * tiny),
-    );
+    o.children = all[i]!.filter((c) => roots.includes(c) || keep(c));
   });
   return () => roots.forEach((o, i) => (o.children = all[i]!));
 }

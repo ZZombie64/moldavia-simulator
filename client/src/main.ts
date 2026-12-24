@@ -700,10 +700,14 @@ async function main() {
       camera,
       lightScale,
     );
-    const whole = lighten([scene, life.root], camera.position);
-    shadows.update(near, camera, dt);
+    const roots = [scene, life.root];
+    const whole = lighten(roots, camera.position);
+    // le posizioni le calcola una volta shadows.update: rifarle per ogni ombra e specchietto costava più dei disegni
+    scene.matrixWorldAutoUpdate = false;
+    shadows.update(near, camera, dt, roots);
     car.renderMirrors(renderer, scene);
     vhs.render(scene, camera, t, game?.overlay);
+    scene.matrixWorldAutoUpdate = true;
     whole();
     countFrame(now);
   };

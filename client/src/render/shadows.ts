@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SHADED_LAMPS, clayShared } from './clay';
 import type { PointLight } from './lights';
-import { quality } from './quality';
+import { quality, within } from './quality';
 
 // Le ombre. Tre mappe di profondità, disegnate con gli stessi materiali di plastilina (uPass: solo la sagoma, senza
 // bitorzoli; vetri e cose accese non fanno ombra):
@@ -62,6 +62,8 @@ interface Slot {
 }
 
 export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+  /** i gruppi pieni di cose sparse: la scena e i passanti */
+  let roots: THREE.Object3D[] = [scene];
   const u = clayShared;
   let sun: THREE.WebGLRenderTarget | null = null;
   let torch: THREE.WebGLRenderTarget | null = null;
@@ -120,9 +122,17 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
     }
   };
 
-  const draw = (target: THREE.WebGLRenderTarget, camera: THREE.Camera) => {
+  /** solo le cose che stanno entro la portata della luce: scorrerle tutte costava più che disegnarle */
+  const draw = (
+    target: THREE.WebGLRenderTarget,
+    camera: THREE.Camera,
+    at: THREE.Vector3,
+    reach: number,
+  ) => {
+    const whole = within(roots, at, reach);
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+    whole();
   };
 
   const drawSun = (at: THREE.Vector3, look: THREE.Vector3) => {
@@ -145,7 +155,7 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
     sunCam.position.copy(snap).addScaledVector(dir, SUN_DEEP * 0.6);
     sunCam.quaternion.setFromRotationMatrix(rot);
     sunCam.updateMatrixWorld();
-    draw(sun!, sunCam);
+    draw(sun!, sunCam, snap, SUN_HALF * 1.5);
     u.uSunMatrix.value
       .copy(toUv)
       .multiply(sunCam.projectionMatrix)
@@ -166,7 +176,7 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
     torchCam.up.copy(Math.abs(to.y) > 0.98 ? Z : Y);
     torchCam.lookAt(v.copy(from).add(to));
     torchCam.updateMatrixWorld();
-    draw(torch!, torchCam);
+    draw(torch!, torchCam, from, torchCam.far);
     u.uTorchMatrix.value
       .copy(toUv)
       .multiply(torchCam.projectionMatrix)
@@ -184,7 +194,7 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
     faceCam.updateMatrixWorld();
     lamps!.viewport.set(f * FACE, row * FACE, FACE, FACE);
     lamps!.scissor.copy(lamps!.viewport);
-    draw(lamps!, faceCam);
+    draw(lamps!, faceCam, s.pos, faceCam.far);
     s.at[f] = clock;
   };
 
@@ -202,10 +212,13 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene)
     fit,
     /**
      * Le lampade ferme fra quelle accese ora (`near`, dalla più vicina), poi le mappe. Va chiamata prima di
-     * disegnare la scena, con le luci del fotogramma già passate allo shader (lights.ts)
+     * disegnare la scena, con le luci del fotogramma già passate allo shader (lights.ts). Qui si mettono a posto anche
+     * le posizioni di tutta la scena, una volta sola: chi disegna dopo non le rifà (main.ts)
      */
-    update(near: PointLight[], camera: THREE.Camera, dt: number) {
+    update(near: PointLight[], camera: THREE.Camera, dt: number, groups: THREE.Object3D[]) {
+      roots = groups;
       clock += dt;
+      scene.updateMatrixWorld();
       const q = quality();
       const cam = v.setFromMatrixPosition(camera.matrixWorld).clone();
       const look = camera.getWorldDirection(new THREE.Vector3());
