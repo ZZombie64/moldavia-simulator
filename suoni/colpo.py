@@ -1,4 +1,6 @@
 # Il rave del colpo in banca: python suoni/colpo.py  -> client/src/audio/musica/colpo-rave.mp3
+# Dal 24 dicembre 2026 nel gioco c'è la versione di colpo_stadio.py, che usa i pezzi di questo file. Lanciando questo si rimette
+# quella di prima: allora in heistMusic.ts RAVE_LEN torna 76.8 e RAVE 0.41.
 # Un giro in la minore armonica (la, fa, re, mi) a 150 battute, scritto per il gioco: cassa dritta, basso in levare, linea acida
 # e synth a sirena. Suona quando scatta l'allarme; prima c'è colpo-stealth.mp3, un file vero (client/src/audio/heistMusic.ts).
 # Il file gira in tondo: PAD secondi in più per parte.
