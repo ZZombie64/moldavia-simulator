@@ -962,6 +962,219 @@ def lavagna_colpo():
     photo('sacchi', 0.11, 0.27, sacchi, 0.22, 0.075)
 
 
+# ============================================================ il colpo in silenzio (docs/colpo-silenzioso.md)
+def cassone_banca():
+    """il cassone dei registri vecchi, dove sta un sacco: 0,72 × 1,9, alto 0,95; il coperchio si alza sul perno dietro (x −)"""
+    r, col, P, _ = start('cassone-banca', 300)
+    LEGNO, LEGNO_D, FERRO = (0.33, 0.37, 0.28), (0.24, 0.27, 0.2), (0.2, 0.21, 0.2)
+    gbox(P, -0.33, 0.33, 0.06, 0.12, -0.9, 0.9, LEGNO_D, **n_)
+    for x0, x1, z0, z1 in ((-0.34, -0.3, -0.92, 0.92), (0.3, 0.34, -0.92, 0.92), (-0.34, 0.34, -0.92, -0.88), (-0.34, 0.34, 0.88, 0.92)):
+        gbox(P, x0, x1, 0.06, 0.86, z0, z1, LEGNO, **n_)
+    for y in (0.33, 0.6):  # le assi
+        gbox(P, 0.34, 0.346, y - 0.006, y + 0.006, -0.9, 0.9, LEGNO_D, **n_)
+    for z in (-0.84, -0.3, 0.3, 0.84):  # i montanti coi bulloni
+        gbox(P, 0.34, 0.36, 0.06, 0.86, z - 0.045, z + 0.045, LEGNO_D, **n_)
+        for y in (0.16, 0.46, 0.76):
+            ball(P, 0.362, y, z, 0.008, 0.014, 0.014, STEEL, 7, 4)
+    for s in (-1, 1):
+        for a in (-1, 1):
+            gbox(P, s * 0.27 - 0.05, s * 0.27 + 0.05, 0, 0.06, a * 0.8 - 0.05, a * 0.8 + 0.05, WOOD_D, **n_)
+        line(P, [(-0.12, 0.62, s * 0.93), (-0.1, 0.54, s * 0.98), (0.1, 0.54, s * 0.98), (0.12, 0.62, s * 0.93)], 0.014, FERRO, 8, **n_)
+        for x in (-0.31, 0.31):
+            gbox(P, x - 0.045, x + 0.045, 0.06, 0.14, s * 0.89 - 0.045, s * 0.89 + 0.045, FERRO, **n_)
+    gbox(P, 0.36, 0.366, 0.42, 0.58, -0.2, 0.2, CREAM, **n_)
+    for i, w in enumerate((0.15, 0.11, 0.13)):
+        gbox(P, 0.366, 0.369, 0.545 - i * 0.045, 0.557 - i * 0.045, -w, w, BLACK if i == 0 else (0.45, 0.43, 0.38), **n_)
+    P.make('cassone', r, col)
+    A = fk.Part(301)
+    gbox(A, -0.36, 0.36, 0.86, 0.93, -0.95, 0.95, LEGNO, **n_)
+    for z in (-0.6, 0.6):
+        gbox(A, -0.365, 0.365, 0.925, 0.945, z - 0.05, z + 0.05, FERRO, **n_)
+        gbox(A, 0.355, 0.372, 0.8, 0.93, z - 0.05, z + 0.05, FERRO, **n_)
+    gbox(A, 0.36, 0.385, 0.74, 0.88, -0.05, 0.05, BRASS, **n_)
+    tube(A, (0.385, 0.79, 0), (0.392, 0.79, 0), 0.014, BLACK, 10, **n_)
+    tagged(A, 'coperchio', (-0.34, 0.86, 0), r, col)
+    gcol('col_cassone', -0.36, 0.36, 0, 0.94, -0.95, 0.95, r, col)
+
+
+def leva_raggi():
+    """la leva a coltello dei raggi, a muro (guarda +x): su è accesa, giù spenta. Origine al centro; perno in basso"""
+    r, col, P, _ = start('leva-raggi', 310)
+    gbox(P, 0, 0.03, -0.34, 0.34, -0.22, 0.22, (0.3, 0.32, 0.33), **n_)
+    gbox(P, 0.03, 0.05, -0.27, 0.27, -0.16, 0.16, (0.16, 0.13, 0.12), **n_)
+    for y in (-0.29, 0.29):
+        for z in (-0.17, 0.17):
+            ball(P, 0.032, y, z, 0.01, 0.016, 0.016, CHROME, 8, 4)
+    for s in (-1, 1):  # i morsetti di rame, sopra e sotto
+        gbox(P, 0.05, 0.075, 0.1, 0.22, s * 0.08 - 0.022, s * 0.08 + 0.022, (0.75, 0.42, 0.24), **n_)
+        for e in (-1, 1):
+            gbox(P, 0.075, 0.115, 0.12, 0.19, s * 0.08 + e * 0.014 - 0.004, s * 0.08 + e * 0.014 + 0.004, (0.85, 0.5, 0.3), **n_)
+        gbox(P, 0.05, 0.11, -0.16, -0.09, s * 0.08 - 0.024, s * 0.08 + 0.024, (0.75, 0.42, 0.24), **n_)
+        line(P, [(0.06, 0.22, s * 0.08), (0.06, 0.32, s * 0.09), (0.03, 0.42, s * 0.05), (0.02, 0.6, s * 0.03)], 0.013, BLACK if s > 0 else RED, 8, **n_)
+    gbox(P, 0.05, 0.054, -0.25, -0.19, -0.13, 0.13, YELLOW, **n_)
+    for i in range(5):
+        gbox(P, 0.054, 0.056, -0.25, -0.19, -0.12 + i * 0.055, -0.1 + i * 0.055, BLACK, rot=(0.45, 0, 0), **n_)
+    P.make('quadretto', r, col)
+    A = fk.Part(311)
+    for s in (-1, 1):
+        gbox(A, 0.085, 0.098, -0.13, 0.18, s * 0.08 - 0.009, s * 0.08 + 0.009, (0.85, 0.5, 0.3), **n_)
+    gbox(A, 0.08, 0.108, 0.17, 0.205, -0.11, 0.11, BAKELITE, **n_)
+    tube(A, (0.095, 0.19, 0), (0.24, 0.22, 0), 0.017, BLACK, 12, **n_)
+    ball(A, 0.27, 0.226, 0, 0.042, 0.036, 0.036, RED, 14, 9)
+    tagged(A, 'leva', (0.09, -0.125, 0), r, col)
+    L = fk.Part(312)
+    ball(L, 0.055, 0.0, 0.0, 0.022, 0.026, 0.026, (1, 0.25, 0.12), 12, 7)
+    L.make('luce_spia', r, col)
+
+
+def emettitore_raggi():
+    """la colonnina dei raggi, contro il muro (guarda +x): tre occhi rossi a 0,45, 0,95 e 1,45"""
+    r, col, P, _ = start('emettitore-raggi', 320)
+    gbox(P, 0, 0.13, 0, 0.05, -0.11, 0.11, IRON, **n_)
+    gbox(P, 0, 0.09, 0.05, 1.68, -0.07, 0.07, STEEL_D, **n_)
+    gbox(P, 0.09, 0.096, 0.08, 1.65, -0.045, 0.045, (0.2, 0.21, 0.24), **n_)
+    gbox(P, 0, 0.1, 1.68, 1.72, -0.08, 0.08, STEEL_L, **n_)
+    line(P, [(0.03, 1.72, 0), (0.03, 1.95, 0.0), (0.0, 2.05, 0)], 0.014, BLACK, 8, **n_)
+    L = fk.Part(321)
+    for y in (0.45, 0.95, 1.45):
+        ring(P, (0.1, y, 0), 0.034, 0.009, CHROME, 'x', 18, 7, **n_)
+        tube(P, (0.09, y, 0), (0.102, y, 0), 0.032, BLACK, 16, **n_)
+        ball(L, 0.104, y, 0, 0.012, 0.02, 0.02, (1, 0.14, 0.08), 12, 7)
+        gbox(P, 0.096, 0.1, y + 0.13, y + 0.17, -0.035, 0.035, YELLOW, **n_)
+    P.make('colonnina', r, col)
+    L.make('luce_occhi', r, col)
+
+
+def tessera_banca():
+    """la tessera del cancello, col laccetto; piatta su un tavolo"""
+    r, col, P, _ = start('tessera-banca', 330)
+    gbox(P, -0.043, 0.043, 0, 0.005, -0.028, 0.028, WHITE, **n_)
+    gbox(P, -0.043, 0.043, 0.005, 0.0062, 0.012, 0.028, GREEN, **n_)
+    gbox(P, -0.034, -0.012, 0.005, 0.0064, -0.02, 0.006, (0.62, 0.55, 0.48), **n_)
+    ball(P, -0.023, 0.0066, -0.003, 0.006, 0.0012, 0.007, (0.3, 0.2, 0.14), 8, 4)
+    for i, w in enumerate((0.03, 0.022, 0.026)):
+        gbox(P, -0.004, -0.004 + w, 0.005, 0.0062, 0.002 - i * 0.008, 0.005 - i * 0.008, BLACK, **n_)
+    gbox(P, 0.028, 0.04, 0.005, 0.0066, -0.006, 0.006, GOLD, **n_)
+    line(P, [(-0.043, 0.004, 0), (-0.08, 0.004, 0.02), (-0.14, 0.004, 0.05), (-0.2, 0.004, 0.02), (-0.19, 0.004, -0.04), (-0.12, 0.004, -0.05), (-0.07, 0.004, -0.015), (-0.043, 0.004, 0)], 0.004, RED, 6, **n_)
+    P.make('tessera', r, col)
+
+
+def cercapersone():
+    """il cercapersone delle guardie: grande come in tasca, lo schermo verso l'alto, la clip sotto"""
+    r, col, P, _ = start('cercapersone', 340)
+    gbox(P, -0.026, 0.026, 0.004, 0.021, -0.036, 0.036, BLACK, **n_)
+    gbox(P, -0.022, 0.022, 0.021, 0.024, -0.032, 0.032, IRON, **n_)
+    gbox(P, -0.02, 0.02, 0, 0.004, -0.014, 0.014, STEEL, **n_)
+    for i, c in enumerate((RED, STEEL_L, STEEL_L)):
+        ball(P, 0.013, 0.025, -0.02 + i * 0.019, 0.0055, 0.003, 0.007, c, 10, 5)
+    for i in range(4):
+        gbox(P, -0.02 + i * 0.005, -0.0175 + i * 0.005, 0.021, 0.0245, 0.033, 0.036, STEEL_D, **n_)
+    P.make('cercapersone', r, col)
+    L = fk.Part(341)
+    gbox(L, -0.018, 0.003, 0.024, 0.0252, -0.028, 0.028, (0.55, 0.9, 0.45), **n_)
+    L.make('luce_schermo', r, col)
+
+
+def armadio_elettrico():
+    """l'armadio dei quadri elettrici, contro il muro (guarda +x): file di interruttori, strumenti, cavi in alto; 1,3 × 2,1"""
+    r, col, P, rnd = start('armadio-elettrico', 350)
+    GR, GR_D = (0.52, 0.56, 0.52), (0.4, 0.44, 0.41)
+    gbox(P, 0, 0.42, 0, 0.1, -0.63, 0.63, IRON, **n_)
+    gbox(P, 0, 0.4, 0.1, 2.06, -0.64, 0.64, GR, **n_)
+    gbox(P, 0, 0.42, 2.06, 2.1, -0.65, 0.65, GR_D, **n_)
+    # a sinistra l'anta chiusa col cartello, a destra i pannelli in vista
+    gbox(P, 0.4, 0.43, 0.14, 2.02, 0.03, 0.61, GR, **n_)
+    for y in (0.3, 0.38, 0.46):
+        gbox(P, 0.43, 0.434, y, y + 0.03, 0.12, 0.52, GR_D, **n_)
+    tube(P, (0.43, 1.05, 0.08), (0.47, 1.05, 0.08), 0.022, BLACK, 12, **n_)
+    gbox(P, 0.43, 0.436, 1.35, 1.65, 0.18, 0.46, YELLOW, **n_)
+    line(P, [(0.44, 1.61, 0.34), (0.44, 1.51, 0.285), (0.44, 1.5, 0.35), (0.44, 1.39, 0.3)], 0.013, BLACK, 6, **n_)
+    gbox(P, 0.4, 0.412, 0.14, 2.02, -0.61, 0.01, (0.17, 0.18, 0.19), **n_)
+    L = fk.Part(351)
+    for z in (-0.46, -0.3, -0.14):  # gli strumenti ad ago
+        tube(P, (0.41, 1.84, z), (0.43, 1.84, z), 0.062, STEEL_D, 18, **n_)
+        tube(P, (0.43, 1.84, z), (0.433, 1.84, z), 0.052, WHITE, 18, **n_)
+        a = 0.7 + rnd.random() * 1.6
+        line(P, [(0.436, 1.81, z), (0.436, 1.81 + 0.055 * math.sin(a), z + 0.055 * math.cos(a))], 0.003, RED, 5, **n_)
+    for k in range(4):
+        y = 0.42 + k * 0.31
+        gbox(P, 0.41, 0.42, y - 0.07, y + 0.1, -0.57, -0.03, STEEL_L, **n_)
+        for i in range(8):
+            z = -0.535 + i * 0.067
+            on = rnd.random() > 0.25
+            gbox(P, 0.42, 0.445, y - 0.05, y + 0.05, z - 0.026, z + 0.026, BLACK, **n_)
+            gbox(P, 0.445, 0.468, y + (0.004 if on else -0.03), y + (0.03 if on else -0.004), z - 0.013, z + 0.013, (0.86, 0.86, 0.82) if i % 4 else RED, **n_)
+            if (i + k) % 3 == 0:
+                ball(L, 0.424, y + 0.078, z, 0.008, 0.011, 0.011, (0.3, 1, 0.35) if on else (1, 0.35, 0.15), 8, 5)
+    for i, z in enumerate((-0.45, -0.2, 0.05, 0.32)):
+        tube(P, (0.18, 2.1, z), (0.18, 2.9, z), 0.03 + 0.008 * (i % 2), (BLACK, STEEL_L, BLACK, STEEL)[i], 10, **n_)
+        ring(P, (0.18, 2.12, z), 0.045, 0.012, STEEL_D, 'y', 14, 6, **n_)
+    P.make('armadio', r, col)
+    L.make('luce_spie', r, col)
+    gcol('col_armadio', 0, 0.42, 0, 2.1, -0.64, 0.64, r, col)
+
+
+def banco_conta():
+    """il banco dove si contano i soldi: contabanconote, mazzette, bilancia delle monete, vassoi; 0,84 × 1,8, piano a 0,9"""
+    r, col, P, rnd = start('banco-conta', 360)
+    gbox(P, -0.4, 0.4, 0.86, 0.9, -0.9, 0.9, (0.24, 0.42, 0.33), **n_)
+    gbox(P, -0.42, 0.42, 0.83, 0.87, -0.92, 0.92, STEEL_L, **n_)
+    for x in (-0.36, 0.36):
+        for z in (-0.84, 0.84):
+            gbox(P, x - 0.03, x + 0.03, 0, 0.83, z - 0.03, z + 0.03, STEEL_D, **n_)
+    gbox(P, -0.36, 0.36, 0.2, 0.24, -0.86, 0.86, STEEL, **n_)
+    NOTE = ((0.45, 0.62, 0.46), (0.66, 0.5, 0.42), (0.45, 0.52, 0.68))
+    for i in range(3):  # le scatole sul ripiano
+        z = -0.55 + i * 0.52
+        gbox(P, -0.25, 0.25, 0.24, 0.5, z - 0.19, z + 0.19, (0.62, 0.47, 0.3), **n_)
+        gbox(P, 0.25, 0.254, 0.33, 0.42, z - 0.09, z + 0.09, WHITE, **n_)
+    # la contabanconote
+    gbox(P, -0.17, 0.15, 0.9, 1.02, -0.2, 0.16, CREAM, **n_)
+    gbox(P, -0.17, 0.02, 1.02, 1.13, -0.18, 0.14, (0.78, 0.74, 0.62), rot=(0, 0, -0.22), **n_)
+    gbox(P, 0.15, 0.19, 0.91, 0.93, -0.12, 0.08, STEEL_D, **n_)
+    gbox(P, -0.12, -0.04, 1.12, 1.19, -0.11, 0.07, NOTE[0], rot=(0, 0, -0.3), **n_)
+    for i in range(6):
+        ball(P, 0.1, 1.025, -0.15 + i * 0.03, 0.009, 0.006, 0.009, RED if i == 5 else BLACK, 8, 4)
+    # le mazzette, con la fascetta
+    for i in range(14):
+        x, z, k = -0.24 + (i % 3) * 0.12, 0.36 + (i // 3 % 3) * 0.17, i // 9
+        y = 0.9 + k * 0.032
+        c = NOTE[(i * 5) % 3]
+        gbox(P, x - 0.045, x + 0.045, y, y + 0.03, z - 0.075, z + 0.075, c, rot=(0, (rnd.random() - 0.5) * 0.16, 0), **n_)
+        gbox(P, x - 0.047, x + 0.047, y - 0.001, y + 0.031, z - 0.014, z + 0.014, WHITE, **n_)
+    # la bilancia e le colonnine di monete
+    gbox(P, -0.12, 0.12, 0.9, 0.94, -0.74, -0.46, STEEL_D, **n_)
+    gcyl(P, 0, -0.6, 0.94, 0.955, 0.1, CHROME, seg=20, **n_)
+    for i in range(9):
+        x, z = 0.2 + (i % 3) * 0.05, -0.72 + (i // 3) * 0.055
+        h = 0.03 + rnd.random() * 0.06
+        tube(P, (x, 0.9, z), (x, 0.9 + h, z), 0.018, BRASS if i % 2 else STEEL_L, 12, **n_)
+    P.make('banco', r, col)
+    L = fk.Part(361)
+    gbox(L, 0.02, 0.09, 1.021, 1.026, -0.05, 0.12, (1, 0.3, 0.15), **n_)
+    L.make('luce_cifre', r, col)
+    gcol('col_banco', -0.42, 0.42, 0, 0.9, -0.92, 0.92, r, col)
+
+
+def _cassetta(aperta):
+    """lo sportello di una cassetta di sicurezza da forzare (guarda +x, 0,42 × 0,3), chiuso o forzato"""
+    r, col, P, _ = start('cassetta-banca' + ('-aperta' if aperta else ''), 370, 0.8 if aperta else 0)
+    gbox(P, 0, 0.018, -0.16, 0.16, -0.22, 0.22, STEEL_D, **n_)
+    if aperta:
+        gbox(P, 0.018, 0.02, -0.13, 0.13, -0.19, 0.19, (0.03, 0.03, 0.035), **n_)
+        gbox(P, 0.02, 0.38, -0.125, 0.125, -0.21, -0.196, STEEL_L, rot=(0, 0.25, 0), **n_)
+        gbox(P, 0.02, 0.17, -0.12, -0.1, -0.16, 0.17, STEEL, rot=(0, 0, -0.12), **n_)
+        line(P, [(0.03, -0.14, 0.1), (0.07, -0.2, 0.12), (0.06, -0.26, 0.09)], 0.005, BRASS, 6, **n_)
+    else:
+        gbox(P, 0.018, 0.034, -0.13, 0.13, -0.19, 0.19, STEEL_L, **n_)
+        for z in (-0.06, 0.06):
+            tube(P, (0.034, 0, z), (0.05, 0, z), 0.026, BRASS, 14, **n_)
+            gbox(P, 0.05, 0.052, -0.012, 0.012, z - 0.003, z + 0.003, BLACK, **n_)
+        gbox(P, 0.034, 0.037, 0.06, 0.105, -0.06, 0.06, WHITE, **n_)
+        gbox(P, 0.037, 0.038, 0.072, 0.092, -0.035, 0.03, BLACK, **n_)
+    P.make('sportello', r, col)
+
+
 ASSETS = {
     'porta-caveau': porta_caveau, 'porta-blindata': porta_blindata, 'porta-corazzata': porta_corazzata, 'lacrimogeno': lacrimogeno, 'cancello-sbarre': cancello_sbarre,
     'sportello-banca': sportello_banca, 'colonna-banca': colonna_banca, 'paletto-cordone': paletto_cordone,
@@ -973,6 +1186,9 @@ ASSETS = {
     'trapano-caveau': trapano_caveau, 'mazzo-chiavi': chiavi, 'biglietto-codice': biglietto,
     'medicazione': medicazione, 'lavagna-colpo': lavagna_colpo, 'sacco-cadavere': sacco_cadavere,
     'scatola-sacchi': scatola_sacchi, 'trapano-vecchio': trapano_vecchio, 'bottino-pianteBanca': piante_banca,
+    'cassone-banca': cassone_banca, 'leva-raggi': leva_raggi, 'emettitore-raggi': emettitore_raggi, 'tessera-banca': tessera_banca,
+    'cercapersone': cercapersone, 'armadio-elettrico': armadio_elettrico, 'banco-conta': banco_conta,
+    'cassetta-banca': lambda: [_cassetta(a) for a in (False, True)],
 }
 
 

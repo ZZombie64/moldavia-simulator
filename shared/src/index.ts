@@ -6,7 +6,6 @@ import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
 import type {
-  BankGate,
   GuardNet,
   HeistAct,
   HeistPhoto,
@@ -16,6 +15,7 @@ import type {
   HeistSetup,
   HeistState,
 } from './heist';
+import type { BankGate } from './heistPlan';
 import type { JobRide } from './heistJobs';
 import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
@@ -25,6 +25,7 @@ import type { ElevatorState } from './elevator';
 export * from './bridge';
 export * from './shifts';
 export * from './heist';
+export * from './heistPlan';
 export * from './heistJobs';
 export * from './lang';
 export * from './rng';

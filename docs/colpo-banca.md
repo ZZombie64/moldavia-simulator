@@ -3,6 +3,9 @@
 Costruito il 23 dicembre 2026 dal progetto pensato con Phil. **[deciso]** l'ha detto Phil, **[proposta]** è da
 confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: dove il gioco è diverso vale questa sezione.
 
+**Dal 24 dicembre 2026 la parte in silenzio, la pianta della banca e i passi del colpo sono in `docs/colpo-silenzioso.md`**,
+che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nascondono più da soli).
+
 ## Com'è venuto
 
 - **Setup, più strade per ognuno** [deciso: Phil, 24 dicembre, «troppo lineari e guidati»; quali strade e i numeri:

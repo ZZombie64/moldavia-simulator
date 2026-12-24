@@ -109,6 +109,22 @@ export const BANCA = defineAssets([
   model('mazzo-chiavi', 'Mazzo di chiavi', 'garage'),
   model('biglietto-codice', 'Biglietto col codice del caveau', 'garage'),
   model('medicazione', 'Cassetta del pronto soccorso', 'garage'),
+  // il colpo in silenzio (docs/colpo-silenzioso.md)
+  model(
+    'cassone-banca',
+    'Cassone dei registri vecchi: ci sta un sacco, il coperchio si alza',
+    'garage',
+  ),
+  model('leva-raggi', 'Leva a coltello dei raggi (a muro)', 'palazzo'),
+  model('emettitore-raggi', 'Colonnina dei raggi, tre occhi rossi', 'palazzo'),
+  model('tessera-banca', 'Tessera del cancello, col laccetto', 'garage'),
+  model('cercapersone', 'Cercapersone delle guardie', 'garage'),
+  model('armadio-elettrico', 'Armadio dei quadri elettrici', 'palazzo'),
+  model('cassetta-banca', 'Sportello di una cassetta di sicurezza, chiuso o forzato', 'palazzo', [
+    '',
+    'aperta',
+  ]),
+  model('banco-conta', 'Banco dove si contano i soldi', 'soggiorno'),
   {
     id: 'auto-fuga',
     name: 'Auto della fuga: due volumi squadrata degli anni 80 (senza ruote né volante)',

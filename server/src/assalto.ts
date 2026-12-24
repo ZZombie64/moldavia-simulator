@@ -11,6 +11,7 @@ import {
   type DrillDoor,
   type GuardKind,
   type GuardMode,
+  type HeistWhy,
   type RoomId,
 } from '@game/shared';
 
@@ -65,6 +66,13 @@ export interface Guard extends XZ {
   nextShot: number;
   target: string;
   lostAt: number;
+  /** in silenzio: il posto fisso (l'operatore), la telecamera rotta che va a guardare, dove si volta mentre sta fermo */
+  post?: XZ & { yaw: number };
+  cam?: number;
+  turn?: number;
+  /** perché sta chiamando, e quando la ronda se ne va */
+  why?: HeistWhy;
+  leaves?: number;
 }
 
 export interface Battle {

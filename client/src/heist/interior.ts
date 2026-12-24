@@ -6,7 +6,10 @@ import {
   BANK_HX,
   BANK_HZ,
   BANK_Y,
+  BEAM_Y,
   bankPlan,
+  beamOn,
+  camSwing,
   mulberry32,
   type BankDoorway,
   type CoverKind,
@@ -20,7 +23,6 @@ import {
 import { assetMesh, stampAsset, type AssetOpts } from '../assets';
 import { clayDecal, clayMaterial, type RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
-import { bankDecor } from './arredo';
 import { StaticBatch } from '../world/batch';
 import { addLight, solid, type BuildContext } from '../world/context';
 import type { Physics } from '../world/physics';
@@ -42,6 +44,12 @@ const FLOOR: Record<RoomId, RGB> = {
   archivio: [0.46, 0.42, 0.36],
   corridoio: [0.5, 0.5, 0.48],
   cassette: [0.36, 0.37, 0.4],
+  sicurezza: [0.36, 0.38, 0.42],
+  tecnico: [0.4, 0.4, 0.38],
+  bagni: [0.62, 0.68, 0.68],
+  disimpegno: [0.48, 0.49, 0.47],
+  zona: [0.38, 0.4, 0.43],
+  conta: [0.3, 0.36, 0.33],
   anticamera: [0.4, 0.41, 0.44],
   caveau: [0.3, 0.31, 0.34],
   retro: [0.44, 0.43, 0.41],
@@ -56,6 +64,12 @@ const DADO: Partial<Record<RoomId, RGB>> = {
   archivio: [0.42, 0.38, 0.3],
   retro: [0.36, 0.4, 0.36],
   cassette: [0.36, 0.4, 0.47],
+  sicurezza: [0.3, 0.36, 0.44],
+  tecnico: [0.42, 0.4, 0.28],
+  bagni: [0.34, 0.52, 0.54],
+  disimpegno: [0.3, 0.42, 0.36],
+  zona: [0.44, 0.3, 0.27],
+  conta: [0.26, 0.4, 0.32],
   anticamera: [0.33, 0.36, 0.41],
   caveau: [0.42, 0.44, 0.47],
 };
@@ -128,7 +142,22 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       d = r.z1 - r.z0,
       cx = (r.x0 + r.x1) / 2,
       cz = (r.z0 + r.z1) / 2;
-    ctx.decal.box(X(cx), Y(0.004), Z(cz), w, 0.008, d, FLOOR[r.id]);
+    {
+      // a pezzi da tre metri: un piano solo, su una stanza lunga, affonda a metà nel pavimento
+      const nx = Math.ceil(w / 3),
+        nz = Math.ceil(d / 3);
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < nz; j++)
+          ctx.decal.box(
+            X(r.x0 + ((i + 0.5) * w) / nx),
+            Y(0.012),
+            Z(r.z0 + ((j + 0.5) * d) / nz),
+            w / nx,
+            0.012,
+            d / nz,
+            FLOOR[r.id],
+          );
+    }
     // l'atrio: marmo a scacchi, col bordo
     if (r.id === 'atrio')
       for (let i = 0; i < 8; i++)
@@ -136,7 +165,7 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
           if ((i + j) % 2)
             ctx.decal.box(
               X(r.x0 + 1 + i * 2),
-              Y(0.014),
+              Y(0.024),
               Z(r.z0 + 1.1 + j * 2.1),
               1.94,
               0.008,
@@ -144,7 +173,7 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
               TILE,
             );
     if (r.id === 'direzione')
-      ctx.decal.box(X(cx), Y(0.014), Z(cz), w - 1.4, 0.008, d - 2, [0.55, 0.22, 0.18]);
+      ctx.decal.box(X(cx), Y(0.024), Z(cz), w - 1.4, 0.008, d - 2, [0.55, 0.22, 0.18]);
     // le luci: una ogni cinque metri circa
     const cold = !['atrio', 'direzione', 'sportelli'].includes(r.id);
     const nx = Math.max(1, Math.round(w / 6.5)),
@@ -158,14 +187,14 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       }
   }
   // la passatoia rossa dalla porta agli sportelli, e le strisce davanti al caveau
-  ctx.decal.box(X(0), Y(0.024), Z(11.2), 2.1, 0.008, 7, [0.72, 0.52, 0.2]);
-  ctx.decal.box(X(0), Y(0.034), Z(11.2), 1.86, 0.008, 6.76, [0.45, 0.08, 0.09]);
+  ctx.decal.box(X(0), Y(0.034), Z(16.2), 2.1, 0.008, 7, [0.72, 0.52, 0.2]);
+  ctx.decal.box(X(0), Y(0.044), Z(16.2), 1.86, 0.008, 6.76, [0.45, 0.08, 0.09]);
   const vault = plan.doors.find((d) => d.id === 'caveau')!;
   const out = Math.sign(plan.trapani.caveau.x - vault.x);
   for (let i = 0; i < 12; i++)
     ctx.decal.box(
       X(vault.x + out * 2),
-      Y(0.014),
+      Y(0.026),
       Z(vault.z - 1.65 + i * 0.3),
       0.22,
       0.008,
@@ -238,6 +267,7 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     colonna: 'colonna-banca',
     moduli: 'banco-moduli',
     cassette: 'cassette-sicurezza',
+    conta: 'banco-conta',
   };
   /** in mezzo alle stanze: più pezzi attorno al centro (dx, dz, verso) */
   const GROUP: Partial<Record<CoverKind, [id: string, dx: number, dz: number, yaw: number][]>> = {
@@ -261,6 +291,8 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     tavolino: [['tavolino', 0, 0, E]],
   };
   for (const c of plan.covers) {
+    // il cassone si apre: sta fra le cose che cambiano
+    if (c.kind === 'cassone') continue;
     const [cos, sin] = [Math.cos(c.yaw), Math.sin(c.yaw)];
     for (const [id, dx, dz, yaw] of GROUP[c.kind] ?? [])
       put(id, c.x + cos * dx + sin * dz, 0, c.z - sin * dx + cos * dz, c.yaw + yaw);
@@ -287,18 +319,25 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   put('insegne-sportelli', desk.x, 2.37, desk.z + 0.155, S);
   put('tabellone-cambi', desk.x + 3, 2.78, desk.z + 0.155, S, { scale: 0.88 });
   put('orologio-banca', desk.x - 1, 3.35, desk.z + 0.155, S);
-  for (const [id, x, y, z, yaw, scale] of bankDecor(plan)) put(id, x, y, z, yaw, { scale });
+  for (const [id, x, y, z, yaw, scale] of plan.decor) put(id, x, y, z, yaw, { scale });
+  put('telefono-scrivania', plan.telefono.x, plan.telefono.y, plan.telefono.z, plan.telefono.yaw);
+  // le colonnine dei raggi, da muro a muro
+  for (const b of plan.raggi) {
+    put('emettitore-raggi', b.x0, 0, b.z, E);
+    put('emettitore-raggi', b.x1, 0, b.z, PI);
+  }
   // il lampadario grande fa la sua luce
-  addLight(ctx, X(0), Y(2.9), Z(10.75), WARM, 0.9, 9);
-  for (const z of [9.6, 11.4]) put('paletto-cordone', desk.x - 1.2, 0, z, E);
-  for (const z of [9.6, 11.4]) put('paletto-cordone', desk.x + 1.2, 0, z, E);
+  addLight(ctx, X(0), Y(2.9), Z(15.75), WARM, 0.9, 9);
+  for (const z of [14.6, 16.4])
+    for (const s of [-1.2, 1.2]) put('paletto-cordone', desk.x + s, 0, z, E);
   put('munizioni9', plan.munizioni.x, plan.munizioni.y, plan.munizioni.z, plan.munizioni.yaw);
   put('tastierino', plan.tastierino.x, plan.tastierino.y, plan.tastierino.z, plan.tastierino.yaw);
 
   const IN = { amp: 0.006, freq: 3 };
+  const glow = ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, ...IN }));
   root.add(
     ctx.clay.build(clayMaterial({ vertexColors: true, ...IN })),
-    ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, ...IN })),
+    glow,
     ctx.decal.build(clayDecal({ vertexColors: true, ...IN })),
   );
 
@@ -321,7 +360,9 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
         ? 'porta-caveau'
         : d.id === 'blindata'
           ? 'porta-corazzata'
-          : 'porta-blindata',
+          : d.id === 'cancello'
+            ? 'cancello-sbarre'
+            : 'porta-blindata',
       { x: d.x, y: 0, z: d.z, yaw: d.yaw },
     );
     // volante e perni vanno con l'anta
@@ -366,8 +407,34 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     col: new THREE.Vector3(),
     range: 11,
   }));
-  lights.push(...alarmLights);
-  const note = thing('biglietto-codice', plan.nota);
+  /** le luci della stanza, col loro colore: quando va via la corrente si abbassano */
+  const full = lights.map((l) => l.col.clone());
+  const notes = plan.note.map((s) => thing('biglietto-codice', s));
+  const card = thing('tessera-banca', plan.tessera);
+  const levers = plan.leve.map((s) => thing('leva-raggi', s));
+  const chests = plan.cassoni.map((s) => ({ m: thing('cassone-banca', s), t: 0 }));
+  const boxes = plan.cassette.map((s) =>
+    ['', 'aperta'].map((variant) => thing('cassetta-banca', s, { variant })),
+  );
+  const red = new THREE.MeshBasicMaterial({
+    color: 0xff2a18,
+    transparent: true,
+    opacity: 0.75,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const beams = plan.raggi.map((b) => {
+    const g = new THREE.Group();
+    const line = new THREE.CylinderGeometry(0.012, 0.012, b.x1 - b.x0 - 0.2, 5);
+    for (const y of BEAM_Y) {
+      const m = new THREE.Mesh(line, red);
+      m.rotation.z = Math.PI / 2;
+      m.position.set(X((b.x0 + b.x1) / 2), Y(y), Z(b.z));
+      g.add(m);
+    }
+    root.add(g);
+    return g;
+  });
   const keys = thing('mazzo-chiavi', plan.chiavi);
   const kits = plan.medicazioni.map((s) => thing('medicazione', s));
   const piles = plan.piles.map((s) => {
@@ -394,18 +461,26 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   };
 
   let shown: HeistState | null = null;
+  let dim = 1;
+  /** il cassone col coperchio alzato */
+  let chest = -1;
   return {
+    lift(i: number) {
+      chest = i;
+    },
     plan,
     seed,
     root,
-    lights,
+    get lights() {
+      return shown?.loud ? [...lights, ...alarmLights] : lights;
+    },
     doors,
     cams,
     apply(h: HeistState) {
       const first = !shown;
       shown = h;
       for (const [id, d] of doors) {
-        const open = h.open.includes(id);
+        const open = h.open.includes(id) && !h.shut.includes(id);
         // le porte di strada non si attraversano: si preme E e si esce (lo stacco)
         d.block.setEnabled(!open || id === 'strada' || id === 'retro');
         if (first && open && id !== 'strada' && id !== 'retro') d.t = 1;
@@ -415,7 +490,12 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
         c.whole.group.visible = !broken;
         c.broken.group.visible = broken;
       });
-      note.group.visible = !h.code;
+      notes.forEach((n, i) => (n.group.visible = !h.code && !h.notes.includes(i)));
+      card.group.visible = !h.card;
+      boxes.forEach(([shut, forced], i) => {
+        shut!.group.visible = !h.boxes.includes(i);
+        forced!.group.visible = h.boxes.includes(i);
+      });
       keys.group.visible = !h.keys;
       kits.forEach((k, i) => (k.group.visible = h.medkits.includes(i)));
       piles.forEach((v, i) =>
@@ -440,7 +520,8 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       const h = shown;
       if (!h) return;
       for (const [id, d] of doors) {
-        const open = h.open.includes(id) && id !== 'strada' && id !== 'retro';
+        const open =
+          h.open.includes(id) && !h.shut.includes(id) && id !== 'strada' && id !== 'retro';
         d.t = Math.max(
           0,
           Math.min(
@@ -463,11 +544,32 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
           leaf.rotation.y = ease(0.42, 1) * 1.75;
         } else leaf.rotation.y = ease(0, 1) * 1.7;
       }
+      const dark = h.event?.what === 'buio';
+      // al ritorno i neon sfarfallano
+      dim += ((dark ? 0.07 : 1) - dim) * Math.min(1, dt * (dark ? 20 : 5));
+      const flick = !dark && dim < 0.96 && Math.floor(ms / 70) % 3 === 0 ? 0.3 : 1;
+      full.forEach((c, i) => lights[i]!.col.copy(c).multiplyScalar(dim * flick));
+      glow.visible = dim * flick > 0.4;
+      beams.forEach((g, i) => (g.visible = !h.beamsOff && !dark && beamOn(ms, i)));
+      const mine = (t: number, up: boolean, secs: number) =>
+        Math.max(0, Math.min(1, t + (up ? dt : -dt) / secs));
+      levers.forEach((l, i) => {
+        const down = h.beamsOff || (h.levers[i] ?? 0) > ms;
+        const leaf = l.tags.leva;
+        if (leaf) leaf.rotation.z += ((down ? -2.2 : 0) - leaf.rotation.z) * Math.min(1, dt * 14);
+      });
+      chests.forEach((c, i) => {
+        // si apre a chi ci porta un sacco, poi si richiude
+        c.t = mine(c.t, i === chest, 0.5);
+        const lid = c.m.tags.coperchio;
+        if (lid) lid.rotation.z = c.t * 1.25;
+      });
       cams.forEach((c, i) => {
         const head = c.whole.tags.testa;
         if (head) {
-          head.rotation.y = h.camsOff || h.alarmOff ? 0 : camSwing(ms, i);
-          head.rotation.z = h.camsOff ? -0.5 : -0.28;
+          const off = h.camsOff || dark;
+          head.rotation.y = off ? 0 : camSwing(ms, i);
+          head.rotation.z = off ? -0.5 : -0.28;
         }
       });
       const blink = h.loud && Math.floor(ms / 260) % 2 === 0 ? 1 : 0;
@@ -491,5 +593,3 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     },
   };
 }
-/** di quanto è girata la telecamera i a quest'ora (uguale per tutti) */
-export const camSwing = (ms: number, i: number) => Math.sin(ms / 2600 + i * 1.7) * 0.75;
