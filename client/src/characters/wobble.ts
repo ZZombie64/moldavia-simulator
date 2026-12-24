@@ -6,11 +6,11 @@ import { shutEyes } from '../assets/gente';
 // quando accelera e di lato quando gira, testa che arriva in ritardo, schiacciata quando si ferma.
 // Niente fisica vera: costa poco e sotto il VHS si legge come plastilina che si muove.
 
-interface Spring {
+export interface Spring {
   x: number;
   v: number;
 }
-const spring = (s: Spring, target: number, dt: number, k = 90, damp = 9) => {
+export const spring = (s: Spring, target: number, dt: number, k = 90, damp = 9) => {
   // a passi corti: con pochi fotogrammi al secondo la molla scapperebbe via
   const n = Math.ceil(dt / 0.034);
   for (let i = 0; i < n; i++) {

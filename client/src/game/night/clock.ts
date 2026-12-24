@@ -58,7 +58,7 @@ export function createNightClock(n: {
     // nel colpo il ponte è giù; con l'allarme il guardiano lo alza, e dalla garitta lo si riabbassa piano
     const up = n.raisedAt();
     if (heist) {
-      const want = up ? Math.min(1, (n.serverNow() - up) / BRIDGE_RISE_MS) : 0;
+      const want = up ? Math.max(0, Math.min(1, (n.serverNow() - up) / BRIDGE_RISE_MS)) : 0;
       heistLift += Math.max(-dt / 8, Math.min(dt, want - heistLift));
     }
     bridge.update(paid, hour, player.feet, heist ? heistLift : undefined);

@@ -424,7 +424,46 @@ def c_elmetto(B):
     B.ell((x, y + 0.001, z), (0.009, 0.004, 0.009), (0.75, 0.12, 0.1), 'testa', seg=8, n=4)
 
 
-CAPPELLI = {'elmetto': c_elmetto, 'coppola': c_coppola, 'lana': c_lana, 'fazzoletto': c_fazzoletto, 'piatto': c_piatto, 'cuffia': c_cuffia, 'notte': c_notte,
+def c_antisommossa(B):
+    """il casco antisommossa del milite con lo scudo: guscio tondo, paranuca, visiera scura abbassata fino al naso"""
+    c, K = B.s.get('berretto', (0.2, 0.22, 0.34)), (0.07, 0.07, 0.08)
+    n = 28
+    B.rings([[B.H(TAU * j / n, rad(e if math.cos(TAU * j / n) > 0.1 else e - 26 * k), o) for j in range(n)]
+             for e, o, k in ((20, 0.004, 1), (18, 0.046, 1), (21, 0.052, 0.9), (34, 0.056, 0.5), (50, 0.058, 0), (64, 0.058, 0), (77, 0.057, 0), (87, 0.056, 0))],
+            lambda i, j: mul(c, 0.7 if i < 2 else 1.0), 'testa')
+    B.on_head((rad(-9), rad(9)), (rad(36), rad(88)), (0.86, 0.86, 0.82), nu=2, nv=6, off=0.0625, base=0.04)  # la riga bianca
+    # il paranuca imbottito
+    B.on_head((rad(112), rad(248)), (rad(-52), rad(-4)), K, nu=10, nv=4, off=0.04)
+    # la visiera: bordo nero, plexiglas scuro, due riflessi
+    B.on_head((rad(-84), rad(84)), (rad(-24), rad(33)), K, nu=16, nv=4, off=0.07, base=0.05)
+    B.on_head((rad(-79), rad(79)), (rad(-19), rad(27)), lambda u, v: mul((0.2, 0.27, 0.33), 0.75 + 0.6 * v), nu=16, nv=5, off=0.077, base=0.06)
+    for a, w in ((-46, 9), (-32, 3.5)):
+        B.on_head(lambda t, a=a, w=w: (rad(a + 12 * t), rad(a + w + 12 * t)), (rad(-13), rad(22)), (0.5, 0.6, 0.66), nu=2, nv=4, off=0.0795, base=0.07)
+    for sx in (-1, 1):
+        B.ell(B.H(sx * rad(86), rad(16), 0.07), (0.014, 0.03, 0.03), (0.5, 0.52, 0.55), 'testa', seg=10, n=5)
+        B.tube([B.H(sx * 1.45, rad(-10), 0.03), B.H(sx * 1.2, rad(-34), 0.014), (sx * 0.05, 0.1, 1.3)], 0.009, K, 'testa', seg=6)
+
+
+def c_corazzato(B):
+    """l'elmo integrale del tank, aperto davanti: la piastra del viso è un oggetto a parte (`visiera-tank`,
+    blender/banca/assalto.py), sotto c'è la faccia vera"""
+    c, K = B.s.get('berretto', (0.2, 0.22, 0.2)), (0.07, 0.07, 0.08)
+    n = 28
+    B.rings([[B.H(TAU * j / n, rad(e), o) for j in range(n)] for e, o in ((27, 0.004), (26, 0.05), (28, 0.064), (40, 0.068), (54, 0.069), (68, 0.068), (80, 0.066), (88, 0.065))],
+            lambda i, j: mul(c, 0.7 if i < 2 else 1.0), 'testa')
+    B.on_head((rad(64), rad(296)), (rad(-58), rad(29)), c, nu=20, nv=6, off=0.064)          # lati e nuca
+    B.on_head((rad(-66), rad(66)), (rad(-68), rad(-47)), mul(c, 0.85), nu=12, nv=2, off=0.062)  # la mentoniera
+    B.on_head((rad(-13), rad(13)), (rad(30), rad(88)), mul(c, 0.75), nu=2, nv=7, off=0.08, base=0.05)  # la cresta
+    B.on_head((rad(167), rad(193)), (rad(-20), rad(88)), mul(c, 0.75), nu=2, nv=9, off=0.08, base=0.05)
+    for sx in (-1, 1):
+        a = sx * rad(82)
+        B.ell(B.H(a, rad(8), 0.066), (0.02, 0.045, 0.045), mul(c, 0.7), 'testa', seg=12, n=5)
+        B.ell(B.H(a, rad(8), 0.082), (0.012, 0.018, 0.018), (0.55, 0.56, 0.58), 'testa', seg=8, n=5)
+        for e in (-46, 60):
+            B.ell(B.H(sx * rad(80), rad(e), 0.067), (0.009, 0.009, 0.009), (0.55, 0.56, 0.58), 'testa', seg=6, n=4)
+
+
+CAPPELLI = {'antisommossa': c_antisommossa, 'corazzato': c_corazzato, 'elmetto': c_elmetto, 'coppola': c_coppola, 'lana': c_lana, 'fazzoletto': c_fazzoletto, 'piatto': c_piatto, 'cuffia': c_cuffia, 'notte': c_notte,
             'kamilavka': c_kamilavka, 'cerata': c_cerata}
 
 
@@ -477,6 +516,7 @@ def braccia(B, slot='maglia', col=None, off=0.0, corte=False, polsino=None, guan
 
 def mano(B, sx, guanti=None):
     """palmo, quattro dita un po' chiuse, pollice: il palmo guarda la coscia"""
+    guanti = guanti or B.s.get('guanti')
     c, sl = (guanti, None) if guanti else (N, 'pelle')
     x = sx * (WRX + 0.002)
     z = WR - 0.055

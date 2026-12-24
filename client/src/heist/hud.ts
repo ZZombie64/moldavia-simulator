@@ -5,6 +5,7 @@ import {
   HEIST_ROLE_INFO,
   L,
   T,
+  holdMs,
   NAVI_SHORE_X,
   PAGER,
   heistCarHome,
@@ -17,6 +18,16 @@ import {
   type Vec3,
 } from '@game/shared';
 import { goalIcon, icon, type HeistIcon } from './icons';
+
+/** gli obiettivi della fuga (shared/src/heist.ts, chaseMission) coi disegni che ci sono già */
+const ESCAPE_ICONS: Record<string, HeistIcon> = {
+  riserva: 'car',
+  semina: 'car',
+  ponte: 'car',
+  blocco: 'gate',
+  militi: 'armato',
+};
+const goalOf = (id: string) => ESCAPE_ICONS[id] ?? goalIcon(id);
 
 // La grafica del colpo (Phil, 24 dicembre: «fatta apposta»). A sinistra a che punto si è e cosa resta da fare; in alto in
 // mezzo se si è ancora in silenzio (cercapersone, sospetto) o l'ondata in corso, e il trapano; in basso a sinistra come si
@@ -184,6 +195,48 @@ const stageOf = (h: HeistState) =>
         : h.inside
           ? 1
           : 0;
+type Secs = (at: number) => number;
+/** l'assalto in banca, momento per momento */
+const waveLine = (w: HeistState['wave'], secs: Secs) => {
+  const left = L(`ne restano <u>${w.left}</u>`, `<u>${w.left}</u> left`);
+  switch (w.phase) {
+    case 'arrivo':
+      return L(
+        `Ondata ${w.n} alle porte: <u>${secs(w.until)} s</u>`,
+        `Wave ${w.n} at the doors: <u>${secs(w.until)} s</u>`,
+      );
+    case 'assalto':
+      return L(`Ondata ${w.n} · ${left}`, `Wave ${w.n} · ${left}`);
+    case 'ritirata':
+      return L(`Si ritirano · ${left}`, `Falling back · ${left}`);
+    default:
+      return L(
+        `Calma: ondata ${w.n + 1} fra <u>${secs(w.next)} s</u>`,
+        `Quiet: wave ${w.n + 1} in <u>${secs(w.next)} s</u>`,
+      );
+  }
+};
+/** la fuga per strada, fase per fase */
+const chaseLine = (c: NonNullable<HeistState['chase']>, secs: Secs) => {
+  const up = Object.values(c.men).filter((m) => m.hp > 0).length;
+  switch (c.phase) {
+    case 'piazza':
+      return up
+        ? L(`Militi in piazza: <u>${up}</u>`, `Officers in the square: <u>${up}</u>`)
+        : L('Piazza libera: via!', 'The square is clear: go!');
+    case 'caccia':
+      return L(
+        `Il blocco si apre fra <u>${secs(c.opens)} s</u>`,
+        `The block opens in <u>${secs(c.opens)} s</u>`,
+      );
+    case 'ponte':
+      return L('Al ponte!', 'To the bridge!');
+    case 'quartiere':
+      return L('Seminate le volanti', 'Lose the police cars');
+    default:
+      return L('Seminati: tutti in garage', 'You lost them: into the garage');
+  }
+};
 const pips = (on: number, max: number, one: string) =>
   Array.from({ length: max }, (_, i) => `<i class="${i < on ? 'on' : ''}">${one}</i>`).join('');
 
@@ -212,6 +265,8 @@ export function createHeistHud() {
     camera: THREE.PerspectiveCamera;
     heightAt(x: number, z: number): number;
     now: number;
+    /** seduti nell'auto della fuga */
+    driving: boolean;
     /** in un pannello o con la mappa: niente segnali */
     quiet: boolean;
     /** le guardie che hanno notato qualcosa */
@@ -229,20 +284,12 @@ export function createHeistHud() {
     });
     for (const e of [goals, bar, life, crew, marks.el]) e.classList.remove('hidden');
     // in alto in mezzo: in silenzio quanto margine resta, scoperti l'ondata; sotto, il trapano
-    const soon = Math.ceil((h.wave.next - o.now) / 1000);
+    const secs = (at: number) => Math.max(0, Math.ceil((at - o.now) / 1000));
+    const chase = h.loud ? h.chase : undefined;
+    const street = !!chase && !o.inside;
     const state = h.loud
-      ? `<div class="loud"><b>${L('ALLARME', 'ALARM')}</b><span>${
-          h.wave.left > 0
-            ? L(
-                `Ondata ${h.wave.n} · ne restano <u>${h.wave.left}</u>`,
-                `Wave ${h.wave.n} · <u>${h.wave.left}</u> left`,
-              )
-            : soon > 0
-              ? L(
-                  `Ondata ${h.wave.n + 1} fra <u>${soon} s</u>`,
-                  `Wave ${h.wave.n + 1} in <u>${soon} s</u>`,
-                )
-              : L(`Ondata ${h.wave.n + 1} alle porte`, `Wave ${h.wave.n + 1} at the doors`)
+      ? `<div class="loud"><b>${street ? L('IN FUGA', 'GETAWAY') : L('ALLARME', 'ALARM')}</b><span>${
+          street ? chaseLine(chase, secs) : waveLine(h.wave, secs)
         }</span></div>`
       : h.inside
         ? `<div class="calm"><b>${L('IN SILENZIO', 'UNDETECTED')}</b><span class="pagers">${L('Risposte', 'Answers')} ${pips(PAGER.max - h.answered, PAGER.max, icon('pager'))}</span><span class="wary w${h.wary}">${L('Sospetto', 'Suspicion')} ${pips(h.wary, 3, '')}</span></div>`
@@ -257,7 +304,27 @@ export function createHeistHud() {
               : L('Porta corazzata', 'Armoured door')
         }</span><b>${Math.ceil(dr.left)} s</b></p><div><i style="width:${Math.round((1 - dr.left / Math.max(1, dr.total)) * 100)}%"></i></div></div>`
       : '';
-    write(bar, state + drill);
+    // l'auto della fuga: quanto regge ancora
+    const car =
+      street && (o.driving || chase.car < 1)
+        ? `<div class="car${chase.car < 0.35 ? ' low' : ''}">${icon('car')}<p><span>${
+            chase.car <= 0
+              ? L('Auto distrutta', 'Car wrecked')
+              : chase.flat
+                ? L('Gomme a terra', 'Flat tyres')
+                : chase.old
+                  ? L('Auto di riserva', 'Spare car')
+                  : L('Auto', 'Car')
+          }</span><b>${Math.ceil(chase.car * 100)}%</b></p><div><i style="width:${Math.round(chase.car * 100)}%"></i></div></div>`
+        : '';
+    // la caccia: quanto manca perché il blocco si apra
+    const hold =
+      street && chase.phase === 'caccia'
+        ? `<div class="hold"><div><i style="width:${Math.round(
+            100 * Math.max(0, Math.min(1, 1 - (chase.opens - o.now) / holdMs(h.crew))),
+          )}%"></i></div></div>`
+        : '';
+    write(bar, state + hold + car + drill);
 
     const stage = stageOf(h);
     const row = (g: (typeof ms.goals)[number]) => {
@@ -266,7 +333,7 @@ export function createHeistHud() {
         g.best && !g.done
           ? `<small class="${mine ? 'me' : ''}">${icon(g.best)}${mine ? L('Tocca a te', 'Your job') : pick(HEIST_ROLE_INFO[g.best].name)}</small>`
           : '';
-      return `<li class="${g.done ? 'done' : ''}${g.id === 'cercapersone' ? ' now' : ''}"><i>${g.done ? '✓' : icon(goalIcon(g.id))}</i><span>${esc(pick(g.text))}${who}</span></li>`;
+      return `<li class="${g.done ? 'done' : ''}${g.id === 'cercapersone' ? ' now' : ''}"><i>${g.done ? '✓' : icon(goalOf(g.id))}</i><span>${esc(pick(g.text))}${who}</span></li>`;
     };
     const must = ms.goals.filter((g) => !g.optional),
       extra = ms.goals.filter((g) => g.optional);
@@ -338,7 +405,7 @@ export function createHeistHud() {
             const pos = new THREE.Vector3(a[0], y, a[2]);
             // da dentro si vedono solo quelli di dentro, da fuori solo quelli di fuori
             if (y < -20 !== here.y < -20) continue;
-            at.push({ pos, cls: g.optional ? 'opt' : '', icon: goalIcon(g.id) });
+            at.push({ pos, cls: g.optional ? 'opt' : '', icon: goalOf(g.id) });
           }
       for (const q of o.players)
         if (q.id !== o.selfId && h.men[q.id]?.down && !q.arrested)

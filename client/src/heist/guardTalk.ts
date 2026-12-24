@@ -54,6 +54,40 @@ const SAY: Record<string, Line[]> = {
     () => L('Fermate quel trapano!', 'Stop that drill!'),
     () => L('Al trapano ci penso io!', 'I’ve got the drill!'),
   ],
+  ricarica: [
+    () => L('Cambio caricatore!', 'Changing mags!'),
+    () => L('Coprimi, ricarico!', 'Cover me, reloading!'),
+  ],
+  lancia: [
+    () => L('Gas! Fateli uscire!', 'Gas! Smoke them out!'),
+    () => L('Occhio, lancio!', 'Heads up, throwing!'),
+  ],
+  ordina: [
+    () => L('Voi due, di là! Muoversi!', 'You two, that way! Move!'),
+    () => L('Dietro allo scudo!', 'Get behind the shield!'),
+    () => L('Tutti insieme, adesso!', 'All together, now!'),
+  ],
+  avanza: [
+    () => L('State dietro di me!', 'Stay behind me!'),
+    () => L('Un passo alla volta!', 'One step at a time!'),
+  ],
+  pesante: [
+    () => L('ADESSO TOCCA A ME.', 'MY TURN NOW.'),
+    () => L('NON CORRETE. TANTO È UGUALE.', 'DON’T RUN. IT WON’T MATTER.'),
+  ],
+  scalda: [
+    () => L('GIRA… GIRA…', 'SPINNING UP…'),
+    () => L('SALUTATE LA MAMMA!', 'SAY BYE TO MOM!'),
+  ],
+  stordito: [
+    () => L('Lo scudo! È andato!', 'My shield! It’s gone!'),
+    () => L('Non ci vedo niente!', 'I can’t see a thing!'),
+  ],
+  scappa: [
+    () => L('Indietro! Tutti indietro!', 'Fall back! Everybody back!'),
+    () => L('Non mi pagano abbastanza!', 'They don’t pay me enough!'),
+    () => L('Torniamo con gli altri!', 'We’ll be back with more!'),
+  ],
   noia: [
     () => L('Che freddo, ’sta banca.', 'It’s freezing in this bank.'),
     () => L('Altre quattro ore…', 'Four more hours…'),
@@ -79,6 +113,14 @@ const HEAT: Record<string, number> = {
   assalto: 0.9,
   coperto: 0.8,
   sabota: 1,
+  ricarica: 0.8,
+  lancia: 0.9,
+  ordina: 0.9,
+  avanza: 0.8,
+  pesante: 1,
+  scalda: 1,
+  stordito: 0.9,
+  scappa: 0.9,
 };
 const NAME: Record<GuardKind, Line> = {
   vecchio: () => L('GUARDIA ANZIANA', 'OLD GUARD'),
@@ -86,6 +128,8 @@ const NAME: Record<GuardKind, Line> = {
   capo: () => L('CAPOGUARDIA', 'HEAD GUARD'),
   milite: () => L('MILIZIA', 'MILITIA'),
   assalto: () => L('SQUADRA D’ASSALTO', 'ASSAULT SQUAD'),
+  scudo: () => L('SCUDO', 'SHIELD'),
+  tank: () => L('IL TANK', 'THE TANK'),
 };
 const TONE: Record<GuardKind, number> = {
   vecchio: 92,
@@ -93,6 +137,8 @@ const TONE: Record<GuardKind, number> = {
   capo: 104,
   milite: 112,
   assalto: 84,
+  scudo: 96,
+  tank: 62,
 };
 const HEARD = 14;
 const HEARD_THROUGH = 6;
@@ -145,12 +191,20 @@ export function createGuardTalk(d: {
           if (mode === 'sospetta') say('giorno', k, kind, at, ear);
         } else if (quiet && (old === 'sospetta' || old === 'controlla'))
           say('calma', k, kind, at, ear);
-        else if (mode === 'corre' || mode === 'coperto') {
+        else if (mode === 'spara' || mode === 'fermo') {
+          // qui non c'è niente da dire
+        } else if (
+          mode === 'corre' ||
+          mode === 'coperto' ||
+          mode === 'avanza' ||
+          mode === 'ricarica'
+        ) {
           // nella sparatoria si gridano le cose, ma non a ogni passo
           if (now < shout || Math.random() < 0.5) return;
           shout = now + 3500;
-          const squad = kind === 'milite' || kind === 'assalto';
-          say(mode === 'corre' && squad ? 'assalto' : mode, k, kind, at, ear);
+          const squad = kind !== 'vecchio' && kind !== 'giovane' && kind !== 'capo';
+          const heavy = kind === 'tank' && mode === 'avanza';
+          say(heavy ? 'pesante' : mode === 'corre' && squad ? 'assalto' : mode, k, kind, at, ear);
         } else if (SAY[mode]) say(mode, k, kind, at, ear);
       }
       if (!quiet || d.isDay) next.set(k, now + 20000);

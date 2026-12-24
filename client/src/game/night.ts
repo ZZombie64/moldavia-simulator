@@ -136,6 +136,7 @@ import { secretSpot } from '../items/secrets';
 import { createOffice } from '../npc/office';
 import { createBridge } from './bridge';
 import { createBank } from '../heist/bank';
+import { createEscape } from '../heist/escape';
 import { createHeistHud, createHintHud } from '../heist/hud';
 import { createGuide } from './guide';
 import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
@@ -784,6 +785,8 @@ export function createNight(d: NightDeps) {
     },
     exclude: () => (arrested ? undefined : player.collider),
     passable: (h) => villaGates.passable(h),
+    raid: () => heist && !!bank.state?.loud,
+    street: () => escape?.targets() ?? [],
     extraDelay: lv('radio') * 10,
     rides: () => [
       {
@@ -1371,6 +1374,8 @@ export function createNight(d: NightDeps) {
       case 'heist':
       case 'heistDoor':
       case 'heistShot':
+        // per strada: i militi in piazza e quelli delle volanti
+        if (msg.t === 'heistShot' && escape?.shot(msg)) break;
       case 'heistWave':
       case 'heistGas':
       case 'heistPhoto':
@@ -1526,6 +1531,10 @@ export function createNight(d: NightDeps) {
       }
       case 'call':
         militia.onCall(msg.id, msg.pos);
+        if (heist && bank.state?.loud) {
+          toast(L('Arriva un’altra volante!', 'Another police car is coming!'));
+          break;
+        }
         calledUntil = performance.now() + 12000;
         toast(
           L(
@@ -1768,6 +1777,8 @@ export function createNight(d: NightDeps) {
         refreshCarry();
         return;
       }
+      // al volante non si spara
+      if (heist && bank.state?.loud && player.riding && !atWindow()) return;
       if (!grab.held && view.weapon) {
         guns.trigger = true;
         return guns.fire();
@@ -1786,10 +1797,14 @@ export function createNight(d: NightDeps) {
     opts,
   );
 
+  /** chi spara dal finestrino: il suo colpo non deve fermarsi sulla portiera dell'auto in cui è seduto */
+  const gunner = Object.create(player, {
+    collider: { get: () => (atWindow() ? car.collider : player.collider) },
+  }) as typeof player;
   // ---- armi: Q le cambia, clic spara (night/guns.ts) ----
   const guns = createGuns({
     d,
-    player,
+    player: gunner,
     view,
     remotes,
     militia,
@@ -1811,7 +1826,7 @@ export function createNight(d: NightDeps) {
       !!picking ||
       !!lift.held ||
       !!grab.held ||
-      player.riding ||
+      (player.riding && !atWindow()) ||
       atPanel(),
     signal: abort.signal,
     bank: () => bank,
@@ -1861,6 +1876,30 @@ export function createNight(d: NightDeps) {
     },
     refill: guns.refill,
   });
+  /** la fuga con l'allarme, per strada (heist/escape.ts) */
+  const escape = heist
+    ? createEscape({
+        scene: d.scene,
+        phys: d.phys,
+        selfId: net.selfId,
+        car: d.car,
+        militia,
+        gunfx: () => gunfx,
+        heightAt: city.heightAt,
+        now: () => d.car.serverNow(),
+        state: () => bank.state ?? undefined,
+        me: () => ({
+          feet: player.feet,
+          eye: camera.getWorldPosition(new THREE.Vector3()),
+          body: player.collider,
+          out: arrested || !!down,
+        }),
+        others: () => others.filter((p) => p.id !== net.selfId && !p.arrested),
+        answer: (k, hit) => net.send({ t: 'resShot', apt: k, hit }),
+        toast,
+        glitch: d.glitch,
+      })
+    : null;
   const heistHud = heist ? createHeistHud() : null;
   const heistMusic = heist ? createHeistMusic() : null;
   /** nelle notti normali e di giorno: il setup che si segue */
@@ -1877,6 +1916,17 @@ export function createNight(d: NightDeps) {
     isOpen: city.isOpen,
     canClose,
   });
+  /** nella fuga con l'allarme chi non guida spara dal finestrino */
+  function atWindow() {
+    return (
+      heist &&
+      !!bank.state?.loud &&
+      player.riding &&
+      !hideout &&
+      !chase &&
+      car.seatOf(net.selfId) > 0
+    );
+  }
   /** il fuoco amico e le guardie: a terra finché un compagno non mi rialza */
   const heistDown = () => heist && !!bank.state?.men[net.selfId]?.down;
 
@@ -1947,7 +1997,7 @@ export function createNight(d: NightDeps) {
         if (seat === 0 || seat === 1) tapeAsk.set(true);
         return;
       }
-      if (heist && e.code === 'KeyQ' && !player.riding && !down) {
+      if (heist && e.code === 'KeyQ' && (!player.riding || atWindow()) && !down) {
         // la 9mm; l'Armato poi la mitraglietta; poi mani libere
         const gunner = bank.me?.role === 'armato';
         const w = !view.weapon
@@ -1956,6 +2006,7 @@ export function createNight(d: NightDeps) {
             ? 'mitra9'
             : null;
         view.weapon = w;
+        if (player.riding) view.visible = !!w;
         if (w) sfx.cock(false);
         else sfx.pickup();
         return;
@@ -2169,6 +2220,8 @@ export function createNight(d: NightDeps) {
   let seenMopedHonks = d.moped.honks;
   let seenCrashes = car.crashes;
   const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  /** l'ultimo posto dove sono stato seduto */
+  let rideSeat = 0;
   function startRide() {
     // si sale sempre dal posto, con gli occhi: il pupazzo proprio si vede solo con la visuale da fuori
     chase = false;
@@ -3026,6 +3079,7 @@ export function createNight(d: NightDeps) {
       d.phys.world.timestep = dt / subs;
       // in macchina o no: lo decide il server (i posti)
       const mySeat = car.seatOf(net.selfId);
+      if (mySeat >= 0) rideSeat = mySeat;
       if (mySeat >= 0 && !arrested && !player.riding && performance.now() > exitUntil) startRide();
       // sul motorino: lo decide il server (moped.rider)
       const mine = moped.mine;
@@ -3057,6 +3111,12 @@ export function createNight(d: NightDeps) {
       }
       if (mySeat < 0 && player.riding && !hideout && !onMoped && !onSidecar) {
         player.setRide(null);
+        if (escape?.dead) {
+          // l'auto è andata: il server ha fatto scendere tutti, ognuno dalla sua parte
+          const at = car.exitSpot(rideSeat, (a, b) => d.phys.blocked(a, b, 0.1, car.collider));
+          player.teleport(at.x, at.y, at.z, player.yaw, 0);
+          exitUntil = performance.now() + 1500;
+        }
         view.visible = true;
       }
       car.controls = enabled && !tapeAsk.open && !invOpen && !mapOn && !arrested && mySeat === 0;
@@ -3081,7 +3141,13 @@ export function createNight(d: NightDeps) {
       }
       carWatch.track(dt, car.position, car.quaternion);
       updateBank(dt);
-      if (guns.trigger && view.weapon === 'mitra9' && enabled && !invOpen && !player.riding)
+      if (
+        guns.trigger &&
+        view.weapon === 'mitra9' &&
+        enabled &&
+        !invOpen &&
+        (!player.riding || atWindow())
+      )
         guns.fire();
       view.silenced = heist && guns.silent();
       // l'ufficio NAVI: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno
@@ -3582,7 +3648,7 @@ export function createNight(d: NightDeps) {
               torch: torchOn(),
               limp: limp > 0 || snared,
               gun:
-                view.weapon && !player.riding
+                view.weapon && (!player.riding || atWindow())
                   ? {
                       kind: view.weapon,
                       loaded: guns.loaded(view.weapon),
@@ -3619,6 +3685,7 @@ export function createNight(d: NightDeps) {
       places,
       office,
       bank,
+      escape,
       guards,
       car,
       sidecar,
@@ -3693,6 +3760,7 @@ export function createNight(d: NightDeps) {
       camera.rotation.x += jolt.x;
       camera.rotation.z += jolt.y;
     }
+    escape?.update(dt);
     heistMusic?.update(!!bank.state?.loud);
     hintHud?.update(
       mapOn || invOpen || arrested ? null : (jobs.hint(performance.now()) ?? guide()),
@@ -3711,6 +3779,7 @@ export function createNight(d: NightDeps) {
       heightAt: city.heightAt,
       now: car.serverNow(),
       quiet: mapOn || invOpen || arrested,
+      driving: car.seatOf(net.selfId) >= 0,
       alerts: bank.alerts(),
     });
   }
@@ -3869,6 +3938,7 @@ export function createNight(d: NightDeps) {
     annexes.dispose();
     bank.dispose();
     heistHud?.dispose();
+    escape?.dispose();
     barricades.dispose();
     villaGates.dispose();
     bridge.dispose();

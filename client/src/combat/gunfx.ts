@@ -27,11 +27,23 @@ interface Bit {
   rest?: boolean;
   /** goccia di sangue: si allunga nel verso in cui vola, e dove tocca terra lascia una macchiolina */
   drip?: boolean;
+  /** cosa si sente quando batte per terra (se no è un bossolo) */
+  clank?: (at: P3) => void;
+  /** da che mucchio viene: finito, ci torna e si riusa */
+  from?: string;
 }
+/** di che cosa è fatto quello che si colpisce */
+export type Surface = 'muro' | 'legno' | 'metallo' | 'vetro';
 
 const MAX_HOLES = 48;
 const MAX_STAINS = 140;
 const MAX_SHELLS = 16;
+/** armi, scudi e caricatori lasciati per terra */
+const MAX_TOSSED = 14;
+/** pezzetti in volo tutti insieme: oltre, spariscono i più vecchi */
+const MAX_BITS = 240;
+/** i pezzi dello scudo */
+const PLASTIC: [string, string] = ['scudo-antisommossa', 'scheggia'];
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -41,7 +53,28 @@ const arr = (v: THREE.Vector3): P3 => [v.x, v.y, v.z];
 
 export function createGunFx(scene: THREE.Scene, phys: Physics) {
   const bits: Bit[] = [];
-  const holes: THREE.Object3D[] = [];
+  const holes: { obj: THREE.Object3D; from: string }[] = [];
+  /** i pezzetti finiti, pronti per il prossimo sparo: a raffica non se ne costruiscono di nuovi */
+  const spare = new Map<string, THREE.Object3D[]>();
+  /** many: quante forme diverse tenere prima di cominciare a riusarle */
+  const take = (id: string, variant?: string, fine = false, many = 1) => {
+    const from = `${id}|${variant}|${fine}`;
+    const pile = spare.get(from) ?? [];
+    spare.set(from, pile);
+    const obj =
+      pile.length >= many
+        ? pile.shift()!
+        : assetMesh(id, { variant, fine, rnd: many > 1 ? Math.random : undefined }).group;
+    obj.rotation.set(0, 0, 0);
+    obj.scale.setScalar(1);
+    return { obj, from };
+  };
+  const give = (obj: THREE.Object3D, from?: string) => {
+    scene.remove(obj);
+    if (from) spare.get(from)?.push(obj);
+  };
+  /** di che cosa è fatto un punto (la banca lo sa); null: non si sa */
+  let surface: ((at: THREE.Vector3) => Surface | null) | null = null;
   /** schizzi e pozze di sangue: restano lì per la notte, i più vecchi spariscono */
   const stains: { obj: THREE.Object3D; size: number; grow: number }[] = [];
   const stain = (
@@ -80,22 +113,23 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       ...o,
     };
     bits.push(b);
+    if (bits.length > MAX_BITS) {
+      const old = bits.find((x) => !x.shell && !x.clank);
+      if (old) kill(old);
+    }
     return b;
   };
   const puff = (at: THREE.Vector3, size: number, life: number, vel: THREE.Vector3) => {
-    const g = assetMesh('lampo-sparo', { variant: 'fumo' }).group;
+    const { obj: g, from } = take('lampo-sparo', 'fumo');
     g.position.copy(at);
     g.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
     g.scale.setScalar(size);
-    add(g, { life, vel, grow: size * 1.6, size, spin: new THREE.Vector3(0, rand(-1, 1), 0) });
+    add(g, { from, life, vel, grow: size * 1.6, size, spin: new THREE.Vector3(0, rand(-1, 1), 0) });
   };
 
   /** bossolo: salta fuori, rimbalza tintinnando e resta per terra */
   const eject = (weapon: Weapon, at: THREE.Vector3, dir: THREE.Vector3) => {
-    const g = assetMesh('bossolo', {
-      variant: weapon === 'fucile' ? 'fucile' : 'pistola',
-      fine: true,
-    }).group;
+    const { obj: g, from } = take('bossolo', weapon === 'fucile' ? 'fucile' : 'pistola', true);
     g.scale.setScalar(1.5);
     g.position.copy(at);
     const side = dir.clone().cross(UP).normalize();
@@ -104,6 +138,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       .addScaledVector(dir, weapon === 'fucile' ? -1.1 : -0.4);
     vel.y = weapon === 'fucile' ? 1.4 : rand(1.6, 2.3);
     add(g, {
+      from,
       life: 30,
       vel,
       gravity: 9.8,
@@ -117,19 +152,53 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
   };
 
   const kill = (b: Bit) => {
-    scene.remove(b.obj);
+    give(b.obj, b.from);
     bits.splice(bits.indexOf(b), 1);
+  };
+  /** n pezzetti che saltano da at: verso out, sparpagliati */
+  const chips = (
+    at: THREE.Vector3,
+    out: THREE.Vector3,
+    n: number,
+    what: [id: string, variant: string],
+    o: { speed?: number; spread?: number; size?: number; life?: number; spark?: boolean } = {},
+  ) => {
+    const { speed = 2.4, spread = 1.4, size = 1, life = 0.8, spark = false } = o;
+    for (let i = 0; i < n; i++) {
+      const { obj: g, from } = take(...what);
+      g.position.copy(at);
+      const vel = out
+        .clone()
+        .multiplyScalar(speed * rand(0.5, 1.4))
+        .add(
+          new THREE.Vector3(rand(-spread, spread), rand(0.1, spread * 1.5), rand(-spread, spread)),
+        );
+      // le scintille volano di punta
+      if (spark) g.quaternion.setFromUnitVectors(Z, vel.clone().normalize());
+      const s = size * rand(0.7, 1.3);
+      g.scale.setScalar(s);
+      add(g, {
+        from,
+        life: life * rand(0.6, 1.2),
+        vel,
+        gravity: 9.8,
+        size: s,
+        spin: spark ? new THREE.Vector3() : new THREE.Vector3(rand(-15, 15), rand(-15, 15), 0),
+        grow: -0.5 * s,
+      });
+    }
   };
 
   /** una lastra larga w e alta h va in pezzi: i cocci cadono dalle due parti (il muro di vetro sta lungo x) */
   const glass = (at: THREE.Vector3, w: number, h: number) => {
     for (let i = 0; i < 26; i++) {
-      const g = assetMesh('vetro-sportello', { variant: 'scheggia', fine: true }).group;
+      const { obj: g, from } = take('vetro-sportello', 'scheggia', true);
       g.position.set(at.x + rand(-w, w) / 2, at.y + rand(-h, h) / 2, at.z);
       g.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
       const size = rand(0.5, 1.7);
       g.scale.setScalar(size);
       add(g, {
+        from,
         life: rand(0.5, 0.75),
         vel: new THREE.Vector3(rand(-0.7, 0.7), rand(-0.5, 1.2), rand(-1.6, 1.6)),
         gravity: 9.8,
@@ -152,30 +221,60 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
     if (!hit) return;
     const { point, normal, fixed } = hit;
     const shotgun = weapon === 'fucile';
-    if (fixed) {
-      const hole = assetMesh('foro-colpo', {
-        variant: weapon === 'fucile' ? 'fucile' : 'pistola',
-        fine: true,
-        rnd: Math.random,
-      }).group;
+    const made = fixed ? (surface?.(point) ?? null) : null;
+    if (fixed && made !== 'vetro') {
+      const { obj: hole, from: pile } = take(
+        'foro-colpo',
+        shotgun ? 'fucile' : 'pistola',
+        true,
+        12,
+      );
+      // sul ferro resta un'ammaccatura piccola
+      if (made === 'metallo') hole.scale.setScalar(0.55);
       hole.position.copy(point).addScaledVector(normal, 0.006);
       hole.quaternion
         .setFromUnitVectors(X, normal)
         .multiply(new THREE.Quaternion().setFromAxisAngle(X, rand(0, 6)));
       scene.add(hole);
-      holes.push(hole);
-      if (holes.length > MAX_HOLES) scene.remove(holes.shift()!);
+      holes.push({ obj: hole, from: pile });
+      if (holes.length > MAX_HOLES) {
+        const old = holes.shift()!;
+        give(old.obj, old.from);
+      }
+    }
+    if (made) {
+      const p = point.clone().addScaledVector(normal, 0.03);
+      const n = shotgun ? 2 : 6;
+      if (made === 'metallo')
+        chips(p, normal, n + 3, ['scheggia', 'scintilla'], {
+          speed: 4,
+          spread: 2.2,
+          life: 0.4,
+          spark: true,
+        });
+      else if (made === 'legno') chips(p, normal, n + 2, ['scheggia', 'legno'], { size: 1.2 });
+      else if (made === 'vetro')
+        chips(p, normal, n, ['vetro-sportello', 'scheggia'], { speed: 1.8, size: 0.35, life: 0.7 });
+      else chips(p, normal, n, ['scheggia', 'intonaco'], { life: 0.9 });
+      // la polvere: tanta dal muro, poca dal legno
+      if (made === 'legno' || made === 'muro')
+        puff(p, made === 'muro' ? 0.8 : 0.4, 0.55, normal.clone().multiplyScalar(0.8).setY(0.35));
+      if (!loud) return;
+      if (made === 'legno' || made === 'vetro') sfx.chip(arr(point), made);
+      else sfx.impact(arr(point), made === 'metallo');
+      return;
     }
     const n = shotgun ? 3 : 6;
     for (let i = 0; i < n; i++) {
       const kind = !fixed || i === 0 ? 'scintilla' : i % 3 === 1 ? 'legno' : 'intonaco';
-      const g = assetMesh('scheggia', { variant: kind }).group;
+      const { obj: g, from: pile } = take('scheggia', kind);
       g.position.copy(point).addScaledVector(normal, 0.03);
       const vel = normal
         .clone()
         .multiplyScalar(rand(1.2, 3.4))
         .add(new THREE.Vector3(rand(-1.4, 1.4), rand(0.2, 2.4), rand(-1.4, 1.4)));
       add(g, {
+        from: pile,
         life: rand(0.5, 1),
         vel,
         gravity: 9.8,
@@ -199,7 +298,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
   const drops = (at: THREE.Vector3, n: number, base: THREE.Vector3, spread: number, up: number) => {
     const floor = at.y - phys.ray(at, DOWN, 4);
     for (let i = 0; i < n; i++) {
-      const g = assetMesh('sangue', { variant: 'goccia' }).group;
+      const { obj: g, from } = take('sangue', 'goccia');
       g.position
         .copy(at)
         .add(new THREE.Vector3(rand(-0.08, 0.08), rand(-0.08, 0.08), rand(-0.08, 0.08)));
@@ -210,7 +309,7 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       // tante piccole e qualcuna grossa
       const s = Math.random() < 0.2 ? rand(1.6, 2.4) : rand(0.5, 1.3);
       g.scale.setScalar(s);
-      add(g, { life: 2.5, vel, gravity: 9.8, size: s, floor, drip: true });
+      add(g, { from, life: 2.5, vel, gravity: 9.8, size: s, floor, drip: true });
     }
   };
   /** schizzi su quello che c'è intorno a at, lungo dir (muri dietro e pavimento sotto) */
@@ -233,6 +332,54 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
 
   return {
     glass,
+    /** la banca dice di che cosa sono fatti i suoi mobili (null: si torna a non saperlo) */
+    set surface(f: ((at: THREE.Vector3) => Surface | null) | null) {
+      surface = f;
+    },
+    /** un colpo fermato in `at` che andava verso dir: scintille sulla corazza, schegge di plastica sullo scudo */
+    blocked(at: THREE.Vector3, dir: THREE.Vector3, on: 'scudo' | 'corazza') {
+      const back = dir.clone().negate();
+      const hard = on === 'corazza';
+      chips(at, back, hard ? 11 : 4, ['scheggia', 'scintilla'], {
+        speed: hard ? 4.5 : 3,
+        spread: hard ? 2.6 : 1.6,
+        life: 0.38,
+        spark: true,
+      });
+      if (!hard) chips(at, back, 4, PLASTIC, { speed: 2.2, size: 0.25, life: 0.6 });
+      puff(at, hard ? 0.18 : 0.28, 0.3, back.multiplyScalar(0.5));
+      sfx.block(arr(at), on);
+    },
+    /** lo scudo che si spacca, o la visiera che salta: pezzi dappertutto */
+    burst(at: THREE.Vector3, on: 'scudo' | 'corazza') {
+      const shield = on === 'scudo';
+      for (let i = 0; i < (shield ? 20 : 14); i++) {
+        const p = at.clone();
+        if (shield) p.add(new THREE.Vector3(rand(-0.3, 0.3), rand(-0.5, 0.5), rand(-0.3, 0.3)));
+        chips(p, UP, 1, shield ? PLASTIC : ['scheggia', 'scintilla'], {
+          speed: 1.4,
+          spread: 2.8,
+          size: shield ? 0.8 : 1.3,
+          life: 1,
+          spark: !shield,
+        });
+      }
+      puff(at, 0.7, 0.5, new THREE.Vector3(0, 0.4, 0));
+      sfx.burst(arr(at), on);
+    },
+    /** qualcosa che cade di mano (un'arma, uno scudo, un caricatore) e resta per terra; posto e verso li ha già obj */
+    toss(obj: THREE.Object3D, vel: THREE.Vector3, clank: (at: P3) => void) {
+      add(obj, {
+        life: 40,
+        vel,
+        gravity: 9.8,
+        spin: new THREE.Vector3(rand(-6, 6), rand(-4, 4), rand(-6, 6)),
+        floor: obj.position.y - phys.ray(obj.position, DOWN, 4) + 0.03,
+        clank,
+      });
+      const down = bits.filter((b) => b.clank);
+      if (down.length > MAX_TOSSED) kill(down[0]!);
+    },
     /** un colpo che prende qualcuno in `at`, andando verso dir: spruzzo, gocce, e schizzi su quello che c'è dietro */
     blood(at: THREE.Vector3, dir: THREE.Vector3, k = 1) {
       // lo spruzzo che esce dietro, veloce, e le gocce che cadono davanti (dal foro d'entrata)
@@ -240,11 +387,12 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       drops(at, Math.round(8 * k), dir.clone().multiplyScalar(-1.2), 0.6, 1);
       // la nuvoletta: tante goccioline minuscole che durano un attimo
       for (let i = 0; i < 10 * k; i++) {
-        const g = assetMesh('sangue', { variant: 'goccia' }).group;
+        const { obj: g, from } = take('sangue', 'goccia');
         g.position.copy(at);
         const s = rand(0.3, 0.6);
         g.scale.setScalar(s);
         add(g, {
+          from,
           life: rand(0.15, 0.3),
           vel: dir
             .clone()
@@ -309,16 +457,21 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
 
       if (!quiet) {
         // lampo, e la luce che riempie la stanza
-        const flash = assetMesh('lampo-sparo', {
-          variant: shotgun ? 'vampa' : 'lampo',
-          rnd: Math.random,
-        }).group;
+        const { obj: flash, from: pile } = take(
+          'lampo-sparo',
+          shotgun ? 'vampa' : 'lampo',
+          false,
+          6,
+        );
+        const smg = weapon === 'mitra9';
+        // la mitraglietta fa vampe corte, le pistole una piena
+        const big = shotgun ? 1.15 : smg ? rand(0.5, 0.75) : 0.9;
         flash.position.copy(at);
         flash.quaternion
           .setFromUnitVectors(Z, dir)
           .multiply(new THREE.Quaternion().setFromAxisAngle(Z, rand(0, 6)));
-        flash.scale.setScalar(shotgun ? 1.15 : 0.85);
-        add(flash, { life: shotgun ? 0.1 : 0.07, grow: 3 });
+        flash.scale.setScalar(big);
+        add(flash, { from: pile, life: shotgun ? 0.1 : smg ? 0.05 : 0.07, grow: 3 });
         const col = new THREE.Vector3(1, 0.72, 0.36).multiplyScalar(shotgun ? 4.2 : 2.4);
         glows.push({
           l: {
@@ -369,12 +522,13 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
           impact(weapon, eye, d, WEAPONS.fucile.range, i === 0, exclude);
         }
       } else {
-        const trail = assetMesh('scia-colpo').group;
+        const { obj: trail, from: pile } = take('scia-colpo');
         trail.position.copy(at);
         trail.quaternion.setFromUnitVectors(Z, dir.clone().negate());
         trail.scale.set(1, 1, Math.max(0.5, at.distanceTo(to)));
         scene.add(trail);
         bits.push({
+          from: pile,
           obj: trail,
           vel: new THREE.Vector3(),
           spin: new THREE.Vector3(),
@@ -461,12 +615,16 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
         }
         if (b.floor !== undefined && b.obj.position.y < b.floor + 0.01 && b.vel.y < 0) {
           b.obj.position.y = b.floor + 0.01;
-          if (b.vel.y < -0.7) sfx.casing(arr(b.obj.position), b.shell === 'fucile');
+          if (b.vel.y < -0.7) {
+            if (b.clank) b.clank(arr(b.obj.position));
+            else sfx.casing(arr(b.obj.position), b.shell === 'fucile');
+          }
           b.vel.set(b.vel.x * 0.5, -b.vel.y * 0.4, b.vel.z * 0.5);
           b.spin.multiplyScalar(0.5);
           if (b.vel.y < 0.35) {
             b.rest = true;
-            b.obj.rotation.set(0, b.obj.rotation.y, 0);
+            // un'arma si corica sul fianco, un bossolo è già steso
+            b.obj.rotation.set(0, b.obj.rotation.y, b.clank ? Math.PI / 2 : 0);
           }
         }
       }
@@ -477,7 +635,8 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
     },
     dispose() {
       for (const b of bits) scene.remove(b.obj);
-      for (const h of holes) scene.remove(h);
+      for (const h of holes) scene.remove(h.obj);
+      spare.clear();
       for (const s of stains) scene.remove(s.obj);
       stains.length = 0;
       bits.length = holes.length = glows.length = smoking.length = 0;

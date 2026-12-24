@@ -748,7 +748,10 @@ test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdo
   assert.equal(a!.all('heistWave').length, 0);
   a!.go(bankWorld(spot));
   pass(1);
-  assert.equal(a!.all('heistWave').length, 1, 'la squadra arriva');
+  // la prima squadra fa irruzione da tutte e due le porte: un avviso per porta, ma una squadra sola
+  const came = a!.all('heistWave');
+  assert.equal(came.filter((m) => m.first).length, 1, 'la squadra arriva');
+  assert.deepEqual(came.map((m) => m.gate).sort(), ['retro', 'strada']);
   assert.ok(
     until(() => !!a!.last('heist')!.heist.men.a!.down, 120),
     'chi resta lì cade',

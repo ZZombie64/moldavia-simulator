@@ -87,6 +87,8 @@ interface Drive {
   repath: number;
   /** da quanto la macchina della banda è ferma lì davanti */
   reverseT: number;
+  /** fra quanto può speronare di nuovo (s) */
+  ramIn: number;
   /** aspetta il collega che sta salendo */
   hold: number;
   stillT: number;
@@ -103,9 +105,23 @@ interface Crew {
   drive: Drive | null;
   /** la macchina se n'è andata dal quartiere */
   gone: boolean;
+  /** gomme bucate */
+  flats: number;
+  /** da quanto sono tutti fuori combattimento */
+  deadT: number;
 }
 /** come si parcheggia: lungo la strada (davanti = -z), un po' storta */
 const CAR_YAW = 0.15;
+/**
+ * La fuga dalla banca con l'allarme (client/src/heist/escape.ts): qui non arrestano, sparano (i colpi li decide il server,
+ * server/src/fuga.ts) e speronano. Quanto vanno, di quanto superano la preda per darle addosso, ogni quanto ci riprovano,
+ * quanto tardano ad arrivare e quanto cercano chi hanno perso; a piedi si fermano a tiro invece di acchiappare.
+ */
+const RAID = { max: 19, push: 5, touch: 4.7, rest: 3.6, delay: 2500, hunt: 16, stand: 10 };
+/** gomme bucate: con una va piano, con due si ferma */
+const FLAT = { slow: 7, stop: 2 };
+/** la gomma di una volante, fra i colpi: l'id dell'equipaggio e questo */
+export const TYRE = '#gomma';
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const SIGHT = 14;
 /** il fascio della torcia degli agenti (mezzo angolo) */
@@ -276,6 +292,10 @@ export interface MilitiaDeps {
   lifted: (id: string) => boolean;
   /** un agente dice qualcosa ad alta voce (chi è vicino lo sente) */
   say: (text: string, at: THREE.Vector3) => void;
+  /** la fuga dalla banca con l'allarme: sparano e speronano invece di arrestare */
+  raid?: () => boolean;
+  /** altri bersagli per strada: i militi in piazza (heist/escape.ts) */
+  street?: () => ShotTarget[];
   /** collider che gli agenti attraversano (i cancelli delle villette, che scavalcano) */
   passable?: (handle: number) => boolean;
 }
@@ -321,9 +341,11 @@ const pickLine = (k: keyof typeof LINES) => {
 };
 /** il collega: stesso equipaggio, id con il suffisso (scende dall'altra parte) */
 const PARTNER = '~b';
+const UP = new THREE.Vector3(0, 1, 0);
 const crewOf = (id: string) => id.split('~')[0]!;
 
 export function createMilitia(d: MilitiaDeps) {
+  const raid = () => !!d.raid?.();
   const { scene, phys, nav } = d;
   const sims = new Map<string, Sim>();
   const visuals = new Map<string, Visual>();
@@ -664,6 +686,7 @@ export function createMilitia(d: MilitiaDeps) {
       path: [],
       repath: 0,
       reverseT: 0,
+      ramIn: 1.5,
       hold: 0,
       stillT: 0,
       stillAt: c.pos.clone(),
@@ -799,8 +822,16 @@ export function createMilitia(d: MilitiaDeps) {
     c.yaw += THREE.MathUtils.clamp(dy, -turn * dt, turn * dt) * (dv.speed < 0 ? -1 : 1);
     let sp = Math.abs(dy) > 0.9 ? 5 : max;
     // vicino: tiene il passo e la tampona, ma non la spinge come una ruspa
-    if (gap < 14) sp = Math.min(sp, preySpeed * 0.95 + 3);
-    if (gap < 6.5) sp = Math.min(sp, gap < 5 ? -1 : 0);
+    dv.ramIn -= dt;
+    if (raid() && dv.ramIn <= 0 && gap < Infinity) {
+      // nella fuga dalla banca: addosso, poi si stacca e prende la rincorsa
+      if (gap < 14) sp = Math.min(sp, preySpeed + RAID.push);
+      if (gap < RAID.touch) dv.ramIn = RAID.rest;
+    } else {
+      if (gap < 14) sp = Math.min(sp, preySpeed * 0.95 + 3);
+      if (gap < 6.5) sp = Math.min(sp, gap < 5 ? -1 : 0);
+    }
+    if (c.flats) sp = Math.min(sp, FLAT.slow);
     // chi deve fermarsi frena in tempo
     if (dv.why === 'arrive') sp = Math.min(sp, 2 + c.pos.distanceTo(goal) * 0.7);
     sp = Math.min(sp, slow);
@@ -823,6 +854,7 @@ export function createMilitia(d: MilitiaDeps) {
 
   /** la barra dell'arresto, una per mezzo: piena, tutti giù e in arresto */
   function stepBar(dt: number) {
+    if (raid()) return;
     for (const key of ['auto', 'motorino'] as const) {
       const t = trail(key);
       const r = rides.find((q) => q.key === key);
@@ -857,6 +889,8 @@ export function createMilitia(d: MilitiaDeps) {
       c.drive = null;
       return;
     }
+    // tutte e due le gomme a terra: si scende
+    if (c.flats >= FLAT.stop) return unload(c, 'chase', dv.goal);
     dv.t += dt;
     let seen: ReturnType<typeof lookFor> = null;
     for (const s of aboard) {
@@ -941,7 +975,8 @@ export function createMilitia(d: MilitiaDeps) {
       }
       const gap = gc ? c.pos.distanceTo(gc.pos) : Infinity; // non si passa attraverso, vista o no
       // arrivato dove li aveva visti e non c'è nessuno: rallenta e si guarda intorno
-      const max = dv.lost > 1 && dist < 8 ? 3 : DRIVE_MAX + (seen && gap > 30 ? 2 : 0);
+      const top = raid() ? RAID.max : DRIVE_MAX;
+      const max = dv.lost > 1 && dist < 8 ? 3 : top + (seen && gap > 30 ? 2 : 0);
       return steer(c, dt, max, gap, Math.abs(gc?.speed ?? 0));
     }
     if (dv.why === 'hunt') {
@@ -950,7 +985,7 @@ export function createMilitia(d: MilitiaDeps) {
         setDrive(dv, 'hunt', nextCorner(c, dv.vel.multiplyScalar(0.5)));
         dv.t = t;
       }
-      if (dv.t > HUNT_TIME) {
+      if (dv.t > (raid() ? RAID.hunt : HUNT_TIME)) {
         setDrive(dv, 'leave', wayOut(c.pos));
         dv.limit = timeTo(c.pos, dv.goal, 'leave');
       }
@@ -1115,7 +1150,7 @@ export function createMilitia(d: MilitiaDeps) {
     const gc = rideOf(s.chasing);
     const c = s.crew;
     const toCar = Math.hypot(c.pos.x - s.pos.x, c.pos.z - s.pos.z);
-    const waiting = !c.gone && (!c.drive || c.drive.hold > 0);
+    const waiting = !c.gone && c.flats < FLAT.stop && (!c.drive || c.drive.hold > 0);
     if (
       s.mode === 'chase' &&
       s.chasing &&
@@ -1144,8 +1179,9 @@ export function createMilitia(d: MilitiaDeps) {
       s.goal.copy(c.pos);
       s.lostFor = Math.min(s.lostFor, 4); // finché non è in macchina non molla
     }
-    // arresto
-    if (s.mode === 'chase' && s.chasing) {
+    // arresto (nella fuga dalla banca no: si fermano a tiro e sparano)
+    const shooting = raid() && !!seen && s.pos.distanceTo(s.goal) < RAID.stand;
+    if (s.mode === 'chase' && s.chasing && !raid()) {
       const p = players.find((q) => q.id === s.chasing);
       if (p && !p.arrested) {
         const dx = p.pos[0] - s.pos.x,
@@ -1248,7 +1284,10 @@ export function createMilitia(d: MilitiaDeps) {
       return;
     }
     const move = new THREE.Vector3();
-    if (next) {
+    if (shooting) {
+      const want = Math.atan2(-(s.goal.x - s.pos.x), -(s.goal.z - s.pos.z));
+      s.yaw += wrapAngle(want - s.yaw) * Math.min(1, dt * 8);
+    } else if (next) {
       move.set(next.x - s.pos.x, 0, next.z - s.pos.z);
       const len = move.length();
       if (len > 0.01) {
@@ -1271,7 +1310,7 @@ export function createMilitia(d: MilitiaDeps) {
     // incastrato? ricalcola e fai un passo di lato
     s.stuckT += dt;
     if (s.stuckT > 1.2) {
-      if (next && s.pos.distanceTo(s.stuckAt) < 0.3) {
+      if (next && !shooting && s.pos.distanceTo(s.stuckAt) < 0.3) {
         s.repath = 0;
         const side = new THREE.Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw)).multiplyScalar(
           Math.random() < 0.5 ? -1.2 : 1.2,
@@ -1281,6 +1320,19 @@ export function createMilitia(d: MilitiaDeps) {
       }
       s.stuckT = 0;
       s.stuckAt.copy(s.pos);
+    }
+  }
+
+  /** nella fuga dalla banca ne arrivano tante: chi è fuori combattimento, lontano dagli occhi, si porta via (e la strada si libera) */
+  function sweep(dt: number) {
+    for (const c of [...crews.values()]) {
+      const men = crewSims(c);
+      if (c.gone || men.some((s) => !s.out)) continue;
+      c.deadT += dt;
+      const near = d.players().some((p) => Math.hypot(p.pos[0] - c.pos.x, p.pos[2] - c.pos.z) < 30);
+      if (c.deadT < 10 || (near && c.deadT < 45)) continue;
+      c.gone = true;
+      for (const s of men) removeSim(s);
     }
   }
 
@@ -1309,6 +1361,8 @@ export function createMilitia(d: MilitiaDeps) {
           call: s.call,
           drive: null,
           gone: !n.car,
+          flats: 0,
+          deadT: 0,
         };
         crews.set(cid, c);
       }
@@ -1329,6 +1383,35 @@ export function createMilitia(d: MilitiaDeps) {
       else newDrive(c, 'hunt', nextCorner(c, new THREE.Vector3()));
     }
   }
+
+  /** gli agenti: in piedi, al volante, o a terra */
+  const officers = (): ShotTarget[] =>
+    [...visuals.entries()]
+      .filter(([, v]) => !v.out)
+      .map(([id, v]) => {
+        const hit = { who: 'cop' as const, id };
+        const c = cars.get(crewOf(id));
+        if (v.seat !== null && c) {
+          const side = v.seat ? 0.5 : -0.5;
+          const at = c.obj.position;
+          // in macchina: busto e testa dietro al vetro (la carrozzeria ferma il raggio, non la pallottola)
+          const x = at.x + Math.cos(c.yaw) * side,
+            z = at.z - Math.sin(c.yaw) * side;
+          return {
+            hit,
+            parts: [
+              {
+                a: new THREE.Vector3(x, at.y + 0.8, z),
+                b: new THREE.Vector3(x, at.y + 1.35, z),
+                r: 0.42,
+              },
+            ],
+            slack: 2.4,
+          };
+        }
+        if (v.rag) return { hit, parts: v.rag.capsules(), slack: 0.25 };
+        return { hit, parts: placed(STANDING, v.obj.position, v.obj.rotation.y), slack: 0.25 };
+      });
 
   return {
     lights,
@@ -1354,13 +1437,23 @@ export function createMilitia(d: MilitiaDeps) {
                 return { ...end, k: len + (watched ? 500 : 0) + (len < 70 ? 250 : 0) };
               })
               .sort((a, b) => a.k - b.k)[0]!;
-            const c: Crew = { id, pos: at, yaw, spot, call, drive: null, gone: false };
+            const c: Crew = {
+              id,
+              pos: at,
+              yaw,
+              spot,
+              call,
+              drive: null,
+              gone: false,
+              flats: 0,
+              deadT: 0,
+            };
             crews.set(id, c);
             newDrive(c, 'arrive', spot).speed = ARRIVE_SPEED;
             board(spawnSim(id, at, call, c, 'arrive', yaw));
             board(spawnSim(id + PARTNER, at, call, c, 'arrive', yaw));
           },
-          (MILITIA_DELAY + d.extraDelay - lead) * 1000,
+          raid() ? RAID.delay : (MILITIA_DELAY + d.extraDelay - lead) * 1000,
         ),
       );
     },
@@ -1429,6 +1522,7 @@ export function createMilitia(d: MilitiaDeps) {
         stepBar(dt);
         noteHiding();
         for (const s of [...sims.values()]) stepSim(s, dt);
+        if (raid()) sweep(dt);
         for (const c of crews.values())
           if (c.gone) removeCar(c.id);
           else placeCar(c.id, c.pos, c.yaw);
@@ -1581,6 +1675,11 @@ export function createMilitia(d: MilitiaDeps) {
      * chi è già a terra. Due di pistola o uno di doppietta e per stanotte è fuori.
      */
     shoot(id: string, weapon: Weapon, push: (at: THREE.Vector3) => THREE.Vector3) {
+      if (id.includes(TYRE)) {
+        const c = crews.get(id.split(TYRE)[0]!);
+        if (d.isHost() && c && !c.gone) c.flats++;
+        return;
+      }
       const s = sims.get(id);
       if (!d.isHost() || !s || s.out) return;
       s.hp -= SHOT_HURT[weapon];
@@ -1607,33 +1706,34 @@ export function createMilitia(d: MilitiaDeps) {
     },
     /** dove mirare agli agenti: in piedi, al volante, o a terra se possono ancora rialzarsi */
     shotTargets(): ShotTarget[] {
-      return [...visuals.entries()]
-        .filter(([, v]) => !v.out)
-        .map(([id, v]) => {
-          const hit = { who: 'cop' as const, id };
-          const c = cars.get(crewOf(id));
-          if (v.seat !== null && c) {
-            const side = v.seat ? 0.5 : -0.5;
-            const at = c.obj.position;
-            // in macchina: busto e testa dietro al vetro (la carrozzeria ferma il raggio, non la pallottola)
-            const x = at.x + Math.cos(c.yaw) * side,
-              z = at.z - Math.sin(c.yaw) * side;
+      const tyres = raid()
+        ? [...cars.entries()].map(([id, c]): ShotTarget => {
+            const at = (side: number, along: number) =>
+              new THREE.Vector3(side, 0.38, along).applyAxisAngle(UP, c.yaw).add(c.obj.position);
             return {
-              hit,
-              parts: [
-                {
-                  a: new THREE.Vector3(x, at.y + 0.8, z),
-                  b: new THREE.Vector3(x, at.y + 1.35, z),
-                  r: 0.42,
-                },
-              ],
-              slack: 2.4,
+              hit: { who: 'cop', id: id + TYRE },
+              parts: [-1.35, 1.35].flatMap((z) =>
+                [-0.95, 0.95].map((x) => ({ a: at(x, z), b: at(x * 0.85, z), r: 0.4 })),
+              ),
+              // la carrozzeria ferma il raggio appena prima della ruota
+              slack: 0.6,
             };
-          }
-          if (v.rag) return { hit, parts: v.rag.capsules(), slack: 0.25 };
-          return { hit, parts: placed(STANDING, v.obj.position, v.obj.rotation.y), slack: 0.25 };
-        });
+          })
+        : [];
+      return [...tyres, ...(d.street?.() ?? []), ...officers()];
     },
+    /** dov'è (occhi) l'agente con questo id: da lì partono i suoi colpi */
+    gunOf(id: string) {
+      const v = visuals.get(id);
+      // seduto spara sopra il tetto: dentro, il colpo si fermerebbe sulla sua lamiera
+      return v && !v.rag
+        ? v.obj.position.clone().setY(v.obj.position.y + (v.seat === null ? 1.45 : 1.8))
+        : null;
+    },
+    /** il corpo della sua volante: non lo ripara dai propri colpi */
+    bodyOf: (id: string) => cars.get(crewOf(id))?.body.handle,
+    /** per i test da console */
+    crews: () => [...crews.values()].map((c) => ({ id: c.id, flats: c.flats, gone: c.gone })),
     /** gli agenti in piedi, per vedere chi viene investito o centrato dalla roba */
     targets() {
       return [...visuals.entries()]

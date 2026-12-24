@@ -672,6 +672,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let remoteHand = false;
   let handPos = 0;
   let crashes = 0;
+  /** la fuga dalla banca: quanto tira ancora (1: sana, 0: ferma) e se ha le gomme forate */
+  let pull = 1;
+  let flat = false;
+  /** si è sull'auto di riserva: la berlina scassata, di serie */
+  let spareOn = false;
   let lastCrash = 0;
   const lastVel = new THREE.Vector3();
   const engine = createEngine();
@@ -1003,16 +1008,29 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** nel colpo in banca si guida l'auto della fuga rubata, anche se la banda usa la berlina */
     setGetaway(on: boolean, driver = false) {
       heistAce = on ? driver : null;
+      if (!on) {
+        pull = 1;
+        flat = spareOn = false;
+      }
       if (on === heistOn) return;
       heistOn = on;
+      this.setParts(ownParts);
+    },
+    /** la fuga dalla banca: com'è ridotta (k: quanto tira, 0–1), gomme forate, e se è quella di riserva */
+    setDamage(k: number, tyres: boolean, spare: boolean) {
+      if (!heistOn) return;
+      pull = k;
+      flat = tyres;
+      if (spare === spareOn) return;
+      spareOn = spare;
       this.setParts(ownParts);
     },
     /** i pezzi della banda: si vedono (se non c'è un'anteprima), si sentono, e cambiano come va */
     setParts(parts: CarParts) {
       ownParts = parts;
-      changeCar(heistOn || parts.car === 'fuga');
+      changeCar(heistOn ? !spareOn : parts.car === 'fuga');
       paintBody(heistOn ? 0 : ownPaint);
-      stats = carStats(heistOn ? HEIST_CAR : parts);
+      stats = carStats(heistOn ? (spareOn ? NO_PARTS : HEIST_CAR) : parts);
       if (!previewing) showLooks(stats.looks);
       engine.voice(stats.looks.marmitta, stats.looks.motore);
       if (driving) {
@@ -1232,7 +1250,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         // limitatore: sopra la zona rossa il motore taglia
         let torque =
           !clutchIn && rpm < redline()
-            ? torqueAt(rpm) * gas * (ace ? ACE.torque : 1) * stats.torque
+            ? torqueAt(rpm) * gas * (ace ? ACE.torque : 1) * stats.torque * pull * (flat ? 0.75 : 1)
             : 0;
         // S frena e basta (la retro è una marcia); senza gas, in marcia, il motore trattiene
         const BRAKES = BRAKE * stats.brake;
@@ -1245,6 +1263,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         // nel lago il motore si allaga: col ponte su la macchina non torna sul fondo
         const at = body.translation();
         if (at.x > NAVI_SHORE_X && at.y < -1) torque = 0;
+        // è andata: non tira più, e rotola fino a fermarsi
+        if (pull <= 0) {
+          torque = 0;
+          brake = Math.max(brake, BRAKES * 0.35);
+        }
         // un filo di spinta basta perché Rapier ignori i freni: a pedale lasciato dev'essere zero, se no a marcia
         // inserita non tengono né il freno a mano né il motore
         if (brake >= BRAKES || gas < 0.05) torque = 0;
@@ -1279,6 +1302,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
             i,
             (w.front ? 1.75 : hand ? 0.6 : 1.6 * (1 - LOOSE.slipLoss * loose)) *
               (ace && !hand ? ACE.grip : 1) *
+              (flat ? 0.72 : 1) *
               stats.grip,
           );
           vc.setWheelSideFrictionStiffness(i, w.front ? 0.75 : 0.75 * (1 - loose));
