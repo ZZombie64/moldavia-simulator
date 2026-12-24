@@ -13,7 +13,7 @@ import { buildSmall } from './small';
 import { buildVilla, type VillaInfo } from '../apartments/villa';
 import { buildMarket } from './market';
 import { buildStreetFurniture } from './arredo';
-import { buildClothesShop } from './clothesShop';
+import { buildClothesShop, clothesFlicker } from './clothesShop';
 import { CLOTHES_ID, MARKET_ID } from '@game/shared';
 import { backDoor, buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, movedContext, type BuildContext } from '../context';
@@ -170,6 +170,9 @@ export function buildCity(seed: number, phys: Physics): City {
   // l'arredo di strada nuovo (arredo.ts): le edicole aperte e chiuse vanno con lo Sputnik
   const street = buildStreetFurniture(ctx, shopDay, shopNight);
   let clothesPoint: THREE.Vector3 | null = null;
+  let clothesLight: PointLight | null = null;
+  /** il neon guasto del negozio di vestiti, per conto suo: sfarfalla (clothesFlicker) */
+  const faulty: BuildContext = { ...batches(), phys, lights: shopDay.lights, heightAt };
   /** le porte dei negozi dove si entra (Sputnik, vestiti): chiuse di notte */
   const shopDoors: ReturnType<Physics['box']>[] = [];
   // le versioni aperte e chiuse si tengono per numero interno (bi), non per posto nell'elenco
@@ -183,8 +186,9 @@ export function buildCity(seed: number, phys: Physics): City {
     }
     // il negozio di vestiti, come lo Sputnik: guscio, bancone e commesso suoi
     if (b.id === CLOTHES_ID) {
-      const m = buildClothesShop(ctx, inner, shopDay, shopNight);
+      const m = buildClothesShop(ctx, inner, shopDay, shopNight, faulty);
       clothesPoint = m.clerk;
+      clothesLight = m.faulty;
       shopDoors.push(m.door);
       return;
     }
@@ -324,12 +328,15 @@ export function buildCity(seed: number, phys: Physics): City {
     group.add(g);
     return g;
   };
-  // le luci dei negozi dove si entra (si spengono di notte con setMarketOpen)
-  ctx.lights.push(...shopDay.lights);
+  // le luci dei negozi dove si entra: quelle di giorno e la lampadina della porta di notte (setMarketOpen)
+  ctx.lights.push(...shopDay.lights, ...shopNight.lights);
   // qui ci sono anche i muri delle villette: si vedono da lontano quanto i palazzi
   outer.push(...indoor(inner).children.flatMap((g) => g.children));
   const shopOpen = indoor(shopDay);
   const shopShut = indoor(shopNight);
+  const faultyTube = indoor(faulty);
+  const faultyLight = clothesLight!;
+  const faultyCol = faultyLight.col.clone();
   let marketOpen = true;
   let clock = () => Date.now();
   const setMarketOpen = (open: boolean) => {
@@ -337,10 +344,8 @@ export function buildCity(seed: number, phys: Physics): City {
     shopOpen.visible = open;
     shopShut.visible = !open;
     for (const d of shopDoors) d.setEnabled(!open);
-    for (const l of shopDay.lights) {
-      if (open) darkLights.delete(l);
-      else darkLights.add(l);
-    }
+    for (const l of (open ? shopDay : shopNight).lights) darkLights.delete(l);
+    for (const l of (open ? shopNight : shopDay).lights) darkLights.add(l);
   };
   const built = new Map(
     [...wings].map(([i, w]) => [i, { ...w, open: indoor(w.inside), closed: indoor(w.shut) }]),
@@ -368,7 +373,7 @@ export function buildCity(seed: number, phys: Physics): City {
     if (open.join() === tonight) return false;
     tonight = open.join();
     darkLights.clear();
-    if (!marketOpen) shopDay.lights.forEach((l) => darkLights.add(l));
+    (marketOpen ? shopNight : shopDay).lights.forEach((l) => darkLights.add(l));
     for (const [bi, w] of built) {
       const on = open.includes(bi);
       planBuildings.find((p) => p.bi === bi)!.open = on;
@@ -381,7 +386,12 @@ export function buildCity(seed: number, phys: Physics): City {
   setMarketOpen(true);
   // la città sta ferma: le sue mille mesh si mettono a posto una volta, non a ogni fotogramma
   group.updateMatrixWorld(true);
-  group.updateMatrixWorld = (force?: boolean) => blink.updateMatrixWorld(force);
+  group.updateMatrixWorld = (force?: boolean) => {
+    blink.updateMatrixWorld(force);
+    const on = clothesFlicker(clock());
+    faultyTube.visible = marketOpen && on;
+    faultyLight.col.copy(faultyCol).multiplyScalar(on ? 1 : 0.12);
+  };
 
   /** ogni riquadro con la sua sfera: quelli troppo lontani non si disegnano (see) */
   const spheres = (list: THREE.Object3D[]) =>

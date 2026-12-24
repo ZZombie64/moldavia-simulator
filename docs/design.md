@@ -176,9 +176,13 @@ prezzi di prima (`OUTFIT` in `gear.ts`); il server li vende solo a chi è al ban
 i vestiti già comprati** (e quelli gratis): lì ci si cambia, non si compra. Borse, scarpe da colpo, attrezzi e armi
 restano all'armadio. Di notte il negozio è chiuso. Sulla mappa è il quadratino rosa.
 
-**Rifatto in Blender** [24 dicembre, ordine di Phil, ramo `negozio-vestiti`]: fuori lesene, cornicione, tende a righe e vetrine da
-cui si vede dentro; dentro noce e velluto rosso, camerini, cappelli e cinture, la **scarpa d'oro** sul piedistallo. Nome, insegna,
-posto di Franciscu e orari sono quelli di prima. L'arredo è una [proposta]; codice in `world/city/clothesShop.ts`.
+**Rifatto povero** [ordine di Phil, 24 dicembre: troppo elegante, rifatto povero]: è l'alimentari sovietico di prima,
+riaperto nel 1996 con quattro soldi. Fuori intonaco scrostato con sotto il vecchio turchese, l'ombra delle lettere
+ПРОДУКТЫ sopra la vetrina, l'insegna di lamiera dipinta a mano su un telaio di ferro, una vetrina crepata col nastro e una
+col compensato. Dentro linoleum consumato, tubi dell'acqua al posto degli stender, scarpe su assi e mattoni, borsoni a quadri
+della merce turca, un camerino con la tenda su un filo, la stufetta, un neon che sfarfalla, il banco fatto con due banchi
+di scuola. Niente ottone, velluto o cornici. Nome, logo, posto di Franciscu e orari sono quelli di prima. L'arredo è una
+[proposta]; codice in `world/city/clothesShop.ts`.
 
 ### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
 
