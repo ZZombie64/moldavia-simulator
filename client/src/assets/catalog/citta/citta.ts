@@ -380,29 +380,9 @@ export const CITTA = defineAssets([
     variants: ['legno', 'imbottita', 'blindata'],
     // origine sul cardine a terra, l'anta va da z 0 a z 0.9; n: lato dell'appartamento, la faccia verso la scala è -n
     n: 1,
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      const W = 0.9,
-        H = 2.05,
-        z = W / 2;
-      const v = k.variant;
-      const leaf: RGB =
-        v === 'blindata'
-          ? [0.42, 0.43, 0.42]
-          : v === 'imbottita'
-            ? [0.38, 0.19, 0.12]
-            : [0.5, 0.35, 0.2];
-      k.box(0, H / 2, z, 0.07, H - 0.02, W - 0.02, leaf);
-      const face = -k.n * 0.045;
-      if (v === 'imbottita')
-        for (let r = 0; r < 5; r++)
-          for (let c = 0; c < 3; c++)
-            k.box(face, 0.3 + r * 0.38, 0.17 + c * 0.28, 0.02, 0.05, 0.05, [0.55, 0.45, 0.25]);
-      if (v === 'blindata') {
-        for (const y of [0.25, 1.0, 1.75]) k.box(face, y, z, 0.02, 0.06, W - 0.1, [0.3, 0.3, 0.3]);
-        k.box(face * 1.2, 1.15, W - 0.15, 0.03, 0.12, 0.08, [0.75, 0.65, 0.3]);
-      }
-      k.box(face * 1.5, 1.0, W - 0.12, 0.1, 0.04, 0.14, [0.7, 0.7, 0.65]); // maniglia
-      k.box(face * 1.1, 1.55, z, 0.02, 0.03, 0.03, [0.1, 0.1, 0.1]); // spioncino
+      k.model('porta-appartamento', `${k.variant}-${k.n > 0 ? 'dx' : 'sx'}`);
     },
   },
   {

@@ -84,25 +84,10 @@ export const ARREDI = defineAssets([
     name: 'Stufa di maiolica fino al soffitto',
     cat: 'soggiorno',
     slots: { a: [0.86, 0.83, 0.74], b: [0.22, 0.4, 0.55] },
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      const a = k.c.a!,
-        b = k.c.b!;
-      k.block(-0.3, 0.3, 0, 0.16, -0.42, 0.42, dim(a, 0.6));
-      k.block(-0.27, 0.27, 0.16, 2.05, -0.38, 0.38, a, { solid: true });
-      for (const y of [0.16, 0.98, 1.98]) k.block(-0.3, 0.31, y, y + 0.07, -0.42, 0.42, b);
-      k.block(-0.2, 0.2, 2.05, 2.5, -0.26, 0.26, dim(a, 0.9));
-      // piastrelle: fughe e fiorellini
-      for (const y of [0.62, 1.36, 1.68])
-        k.block(0.27, 0.276, y, y + 0.012, -0.37, 0.37, dim(a, 0.65), { layer: 'decal' });
-      for (const z of [-0.13, 0.13])
-        k.block(0.27, 0.276, 1.06, 1.96, z - 0.006, z + 0.006, dim(a, 0.65), { layer: 'decal' });
-      for (const y of [1.21, 1.52, 1.83])
-        for (const z of [-0.25, 0, 0.25])
-          k.box(0.278, y, z, 0.008, 0.09, 0.09, b, { layer: 'decal', rot: [Math.PI / 4, 0, 0] });
-      // sportello di ghisa con la brace
-      k.block(0.27, 0.3, 0.32, 0.62, -0.17, 0.17, C.black);
-      k.block(0.3, 0.306, 0.38, 0.42, -0.1, 0.1, [0.9, 0.35, 0.1], { layer: 'glow' });
-      k.box(0.32, 0.5, 0.13, 0.03, 0.02, 0.06, C.chrome);
+      k.model('stufa-ceramica');
+      k.collider(0, 1.105, 0, 0.54, 1.89, 0.76);
     },
   },
   {
@@ -110,24 +95,10 @@ export const ARREDI = defineAssets([
     name: 'Radiogrammofono a gambe alte, col disco su',
     cat: 'soggiorno',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      for (const x of [-0.15, 0.15])
-        for (const z of [-0.42, 0.42])
-          k.cyl(x, 0.17, z, 0.018, 0.36, C.black, { rot: [z * 0.3, 0, -x * 0.7] });
-      k.block(-0.2, 0.2, 0.34, 0.8, -0.5, 0.5, w, { solid: true });
-      k.block(0.2, 0.212, 0.4, 0.75, -0.46, 0.08, [0.72, 0.62, 0.42]); // tela dell'altoparlante
-      for (let i = 0; i < 4; i++)
-        k.block(0.212, 0.216, 0.45 + i * 0.08, 0.457 + i * 0.08, -0.45, 0.07, dim(w, 0.6), {
-          layer: 'decal',
-        });
-      k.block(0.2, 0.212, 0.58, 0.74, 0.12, 0.46, [0.95, 0.8, 0.45], { layer: 'glow' }); // scala delle stazioni
-      k.block(0.212, 0.216, 0.6, 0.72, 0.27, 0.277, [0.75, 0.15, 0.1], { layer: 'glow' });
-      for (const z of [0.16, 0.29, 0.42])
-        k.cyl(0.22, 0.48, z, 0.032, 0.03, C.enamel, { rot: [0, 0, Math.PI / 2] });
-      k.cyl(0, 0.815, -0.2, 0.15, 0.02, C.black);
-      k.cyl(0, 0.828, -0.2, 0.05, 0.01, [0.75, 0.2, 0.15]);
-      k.box(0.05, 0.84, -0.01, 0.16, 0.012, 0.014, C.chrome, { rot: [0, 0.5, 0] });
+      k.model('radiogrammofono');
+      k.collider(0, 0.57, 0, 0.4, 0.46, 1);
       k.anchor('piano', 0, 0.81, 0.28);
     },
   },
@@ -170,82 +141,11 @@ export const ARREDI = defineAssets([
     slots: { legno: C.wood },
     // si spacca con una botta o uno sparo (items/aquariums.ts)
     variants: ['intero', 'rotto'],
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.18, 0.18, 0, 0.65, -0.42, 0.42, w, { solid: true });
-      for (const z of [-0.2, 0.2]) k.block(0.18, 0.19, 0.06, 0.6, z - 0.18, z + 0.18, dim(w, 1.25));
-      if (k.variant === 'rotto') {
-        // la vasca vuota: ghiaia bagnata, le alghe afflosciate, il coperchio caduto di traverso
-        const WATER: RGB = [0.16, 0.3, 0.36];
-        const GLASS: RGB = [0.62, 0.78, 0.8];
-        k.block(-0.165, 0.165, 0.65, 0.69, -0.395, 0.395, [0.5, 0.42, 0.28]);
-        for (const z of [-0.39, 0.39])
-          k.block(0.15, 0.17, 0.66, 1.04, z - 0.012, z + 0.012, C.chrome);
-        k.block(-0.17, -0.15, 0.66, 1.04, -0.405, 0.405, C.chrome);
-        k.box(-0.02, 1.0, 0.05, 0.32, 0.05, 0.8, C.black, { rot: [0.32, 0, -0.5] });
-        for (const z of [-0.3, -0.24, 0.3])
-          k.box(0.05, 0.71, z, 0.2, 0.012, 0.02, [0.12, 0.36, 0.16], { rot: [0, z * 2, 0] });
-        // denti di vetro rimasti nel telaio
-        for (const [z, h, lean] of [
-          [-0.32, 0.14, 0.2],
-          [-0.12, 0.07, -0.1],
-          [0.05, 0.2, 0.15],
-          [0.24, 0.1, -0.25],
-          [0.34, 0.16, 0.1],
-        ] as const)
-          k.box(0.16, 0.69 + h / 2, z, 0.008, h, 0.09, GLASS, { rot: [lean, 0, 0] });
-        k.box(-0.16, 0.93, 0.2, 0.008, 0.2, 0.24, GLASS);
-        // l'acqua per terra, davanti e sotto il mobiletto, che cola giù dalle ante
-        k.blob(0.55, 0.004, 0.05, 0.42, 0.004, 0.55, WATER, { layer: 'decal' });
-        k.blob(0.95, 0.004, -0.3, 0.18, 0.004, 0.22, WATER, { layer: 'decal' });
-        k.block(0.19, 0.195, 0.02, 0.6, -0.15, 0.1, dim(WATER, 1.2), { layer: 'decal' });
-        // vetri per terra
-        for (const [x, z, r] of [
-          [0.32, -0.25, 0.3],
-          [0.45, 0.12, 1.2],
-          [0.6, -0.05, 2.1],
-          [0.38, 0.3, 0.7],
-          [0.72, 0.2, 2.6],
-          [0.55, -0.38, 1.7],
-          [0.85, -0.12, 0.4],
-        ] as const)
-          k.box(x, 0.012, z, 0.09, 0.008, 0.06, GLASS, { rot: [0, r, 0.05] });
-        // i pesci, rimasti senz'acqua
-        for (const [x, z, r, c] of [
-          [0.5, -0.12, 0.4, [1, 0.5, 0.1]],
-          [0.78, 0.15, 2, [0.95, 0.85, 0.3]],
-          [0.36, 0.22, -0.9, [1, 0.5, 0.1]],
-          [0.66, -0.3, 1.2, [0.95, 0.85, 0.3]],
-        ] as const) {
-          k.blob(x, 0.024, z, 0.065, 0.024, 0.02, [...c], { rot: [0.3, r, 1.3] });
-          k.box(x - Math.cos(r) * 0.07, 0.024, z + Math.sin(r) * 0.07, 0.035, 0.03, 0.005, [...c], {
-            rot: [0, r, 0.4],
-          });
-        }
-        return;
-      }
-      k.block(-0.16, 0.16, 0.67, 1.03, -0.39, 0.39, [0.12, 0.42, 0.5], { layer: 'glow' });
-      k.block(-0.165, 0.165, 0.65, 0.71, -0.395, 0.395, [0.7, 0.6, 0.4]); // ghiaia
-      k.block(-0.17, 0.17, 1.03, 1.09, -0.41, 0.41, C.black);
-      for (const z of [-0.39, 0.39])
-        k.block(0.15, 0.17, 0.66, 1.04, z - 0.012, z + 0.012, C.chrome);
-      for (let i = 0; i < 4; i++)
-        k.blob(
-          0.163,
-          0.78 + (i % 3) * 0.08,
-          -0.28 + i * 0.18,
-          0.012,
-          0.022,
-          0.045,
-          i % 2 ? [1, 0.5, 0.1] : [0.95, 0.85, 0.3],
-          { layer: 'glow' },
-        );
-      for (const z of [-0.33, -0.27, 0.31])
-        k.box(0.163, 0.82, z, 0.01, 0.24, 0.02, [0.1, 0.5, 0.2], {
-          layer: 'glow',
-          rot: [0.15, 0, 0],
-        });
-      k.light(0.3, 0.9, 0, [0.3, 0.75, 0.85], 0.45, 2.6);
+      k.model('acquario');
+      k.collider(0, 0.325, 0, 0.36, 0.65, 0.84);
+      if (k.variant === 'intero') k.light(0.3, 0.9, 0, [0.3, 0.75, 0.85], 0.45, 2.6);
     },
   },
   {
