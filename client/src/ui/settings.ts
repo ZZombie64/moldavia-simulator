@@ -40,8 +40,6 @@ const DEFAULTS = {
   // ---- video
   /** quanto si disegna: per i computer meno potenti (render/quality.ts) */
   quality: 'high' as 'low' | 'medium' | 'high',
-  /** righe dell'immagine: 240 è quella della videocamera */
-  lines: 240 as 240 | 360 | 480 | 720,
   /** fin dove si vede, in metri: oltre c'è solo la foschia */
   view: 260,
   /** fotogrammi al secondo al massimo (0 = quanti ne regge lo schermo) */
@@ -71,7 +69,6 @@ const ALLOWED: Partial<Record<keyof Settings, readonly unknown[]>> = {
   crouch: ['tap', 'hold'],
   run: ['hold', 'toggle'],
   quality: ['low', 'medium', 'high'],
-  lines: [240, 360, 480, 720],
   fpsLimit: [0, 30, 60, 120],
 };
 

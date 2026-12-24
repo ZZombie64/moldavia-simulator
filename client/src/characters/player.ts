@@ -537,8 +537,11 @@ export function createPlayer(
         'YXZ',
       );
 
-      // torcia legata alla videocamera
-      clayShared.uSpotPos.value.copy(camera.position);
+      // parte dalla mano, un po' sotto e di lato all'occhio: così le cose fanno ombra anche per chi la tiene
+      clayShared.uSpotPos.value
+        .set(0.2, -0.16, 0)
+        .applyQuaternion(camera.quaternion)
+        .add(camera.position);
       camera.getWorldDirection(clayShared.uSpotDir.value);
       clayShared.uSpotCol.value.set(1, 0.95, 0.8).multiplyScalar(torch ? 1.2 * mods.torch : 0);
     },

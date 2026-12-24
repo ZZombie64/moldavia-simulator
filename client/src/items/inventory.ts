@@ -458,6 +458,11 @@ export function createInventory(
     fogNear: 0,
     fogFar: 0,
     night: 0,
+    sun: 0,
+    torch: 0,
+    dir: [new THREE.Vector4(), new THREE.Vector4()],
+    shade: [0, 0],
+    glow: new THREE.Vector3(),
   };
   const lightOn = () => {
     saved.count = u.uPointCount.value;
@@ -465,6 +470,10 @@ export function createInventory(
       saved.pos[i]!.copy(u.uPointPos.value[i]!);
       saved.col[i]!.copy(u.uPointCol.value[i]!);
       saved.range[i] = u.uPointRange.value[i]!;
+      saved.dir[i]!.copy(u.uPointDir.value[i]!);
+      saved.shade[i] = u.uPointShade.value[i]!;
+      u.uPointDir.value[i]!.w = -2;
+      u.uPointShade.value[i] = 0;
     }
     saved.amb.copy(u.uAmbient.value);
     saved.moon.copy(u.uMoonCol.value);
@@ -473,6 +482,12 @@ export function createInventory(
     saved.fogNear = u.uFogNear.value;
     saved.fogFar = u.uFogFar.value;
     saved.night = u.uNight.value;
+    saved.sun = u.uSunShade.value;
+    saved.glow.copy(u.uGlow.value);
+    saved.torch = u.uTorchShade.value;
+    u.uSunShade.value = 0;
+    u.uTorchShade.value = 0;
+    u.uGlow.value.set(0, 0, 0);
     // una lampadina calda sopra, un riflesso freddo dal fondo
     u.uPointCount.value = 2;
     u.uPointPos.value[0]!.set(CX - 0.2, 1.6, 0.9);
@@ -495,6 +510,8 @@ export function createInventory(
       u.uPointPos.value[i]!.copy(saved.pos[i]!);
       u.uPointCol.value[i]!.copy(saved.col[i]!);
       u.uPointRange.value[i] = saved.range[i]!;
+      u.uPointDir.value[i]!.copy(saved.dir[i]!);
+      u.uPointShade.value[i] = saved.shade[i]!;
     }
     u.uAmbient.value.copy(saved.amb);
     u.uMoonCol.value.copy(saved.moon);
@@ -503,6 +520,9 @@ export function createInventory(
     u.uFogNear.value = saved.fogNear;
     u.uFogFar.value = saved.fogFar;
     u.uNight.value = saved.night;
+    u.uSunShade.value = saved.sun;
+    u.uTorchShade.value = saved.torch;
+    u.uGlow.value.copy(saved.glow);
   };
 
   const place = (r: THREE.WebGLRenderer) => {

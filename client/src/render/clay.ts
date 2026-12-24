@@ -5,9 +5,12 @@ import { SNOISE } from './noise';
 // - superficie deformata dal rumore che "ribolle" a 12 fps (uSeed)
 // - impronte e ditate in superficie, luce avvolgente morbida, bordo chiaro
 // - funziona con mesh normali, istanziate e con colori per vertice/istanza
-// - più luci puntiformi (lampioni, lampadine), torcia, luna, nebbia
+// - più luci puntiformi (lampioni, lampadine, fari), torcia, sole o luna, nebbia
+// - ombre vere (render/shadows.ts): dove una luce non arriva resta un po' del suo rimbalzo, mai nero pieno
 
-export const MAX_LIGHTS = 8;
+export const MAX_LIGHTS = 12;
+/** quante lampade possono avere la loro ombra: le righe del foglio delle ombre */
+export const SHADED_LAMPS = 4;
 export type RGB = [number, number, number];
 
 /** Uniform condivisi da tutti i materiali plastilina: si aggiornano una volta per frame. */
@@ -16,6 +19,11 @@ export const clayShared = {
   uPointPos: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
   uPointCol: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
   uPointRange: { value: new Array<number>(MAX_LIGHTS).fill(1) },
+  /** dove punta un faro e quanto è largo (coseno del bordo); w = -2: lampada, illumina tutto attorno */
+  uPointDir: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, 0, 0, -2)) },
+  /** quanto conta la sua ombra (0: non ne ha) e in che riga del foglio sta */
+  uPointShade: { value: new Array<number>(MAX_LIGHTS).fill(0) },
+  uPointRow: { value: new Array<number>(MAX_LIGHTS).fill(0) },
   uPointCount: { value: 0 },
   uSpotPos: { value: new THREE.Vector3() },
   uSpotDir: { value: new THREE.Vector3(0, 0, -1) },
@@ -30,15 +38,37 @@ export const clayShared = {
   uFogFar: { value: 2000 },
   /** 0 giorno pieno, 1 notte: di giorno finestre accese e lampadine brillano poco */
   uNight: { value: 1 },
+  /** il chiarore del sole (o della luna) nella foschia, dalla sua parte */
+  uGlow: { value: new THREE.Vector3() },
+  // le ombre (render/shadows.ts); senza mappe la luce passa ovunque, come nella galleria e nell'inventario
+  uSunMap: { value: null as THREE.Texture | null },
+  uSunMatrix: { value: new THREE.Matrix4() },
+  uSunShade: { value: 0 },
+  uTorchMap: { value: null as THREE.Texture | null },
+  uTorchMatrix: { value: new THREE.Matrix4() },
+  uTorchShade: { value: 0 },
+  /** con la torcia spenta la sua mappa serve a un faro: quale fra le luci puntiformi (-1: nessuno) */
+  uBeam: { value: -1 },
+  uLampMap: { value: null as THREE.Texture | null },
+  /** 1 mentre si disegnano le mappe delle ombre: conta solo la sagoma */
+  uPass: { value: 0 },
   /** fin dove i vertici si deformano, e se le superfici hanno le ditate (render/quality.ts) */
   uRough: { value: 45 },
   uGrain: { value: 1 },
 };
 
+/** il colore della foschia guardando da una parte: lo stesso per la plastilina, l'orizzonte e il cielo */
+export const HAZE = /* glsl */ `
+uniform vec3 uFogColor, uGlow, uMoonDir;
+vec3 haze(vec3 dir){
+  float s = max(dot(dir, uMoonDir), 0.0);
+  return uFogColor + uGlow*(0.4*s*s*s + 0.6*pow(s, 20.0));
+}`;
+
 const vert = /* glsl */ `
 ${SNOISE}
 #include <skinning_pars_vertex>
-uniform float uSeed, uAmp, uFreq, uPull, uRough;
+uniform float uSeed, uAmp, uFreq, uPull, uRough, uPass;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
 #ifdef USE_MIRROR
 varying vec2 vUv;
@@ -65,7 +95,7 @@ void main(){
   vN = n;
   // sei rumori per vertice, la parte più cara del disegno: solo dove i bitorzoli si vedono (calano piano)
   float amp = uAmp*(1.0 - smoothstep(uRough*0.6, uRough, distance(cameraPosition, wp)));
-  if (amp > 0.0) {
+  if (amp > 0.0 && uPass < 0.5) {
     vec3 t = normalize(abs(n.y) < 0.99 ? cross(n, vec3(0,1,0)) : cross(n, vec3(1,0,0)));
     vec3 b = cross(n, t);
     float e = 0.01;
@@ -78,7 +108,7 @@ void main(){
   vW = p0;
   // strati sottili (tappeti, poster): avanti verso la camera lungo la linea di vista, così a schermo
   // restano identici ma vincono sempre sulla superficie sotto, anche dove la plastilina la gonfia
-  p0 += normalize(cameraPosition - p0) * uPull;
+  if (uPass < 0.5) p0 += normalize(cameraPosition - p0) * uPull;
   vTint = vec3(1.0);
   #ifdef USE_MIRROR
     vUv = uv;
@@ -94,19 +124,69 @@ void main(){
 
 const frag = /* glsl */ `
 ${SNOISE}
+${HAZE}
 #define MAX_LIGHTS ${MAX_LIGHTS}
 uniform vec3 uColor; uniform float uUnlit;
 uniform vec3 uPointPos[MAX_LIGHTS]; uniform vec3 uPointCol[MAX_LIGHTS]; uniform float uPointRange[MAX_LIGHTS];
 uniform int uPointCount;
 uniform vec3 uSpotPos, uSpotDir, uSpotCol; uniform vec2 uSpotCos; uniform float uSpotRange;
-uniform vec3 uAmbient, uMoonDir, uMoonCol, uFogColor; uniform float uFogNear, uFogFar, uNight;
+uniform vec4 uPointDir[MAX_LIGHTS]; uniform float uPointShade[MAX_LIGHTS]; uniform float uPointRow[MAX_LIGHTS];
+uniform sampler2DShadow uSunMap, uTorchMap, uLampMap;
+uniform mat4 uSunMatrix, uTorchMatrix; uniform float uSunShade, uTorchShade, uPass; uniform int uBeam;
+uniform vec3 uAmbient, uMoonCol; uniform float uFogNear, uFogFar, uNight;
 uniform float uAlpha, uGrain;
 varying vec3 vN; varying vec3 vW; varying vec3 vTint;
 #ifdef USE_MIRROR
 uniform sampler2D uMap;
 varying vec2 vUv;
 #endif
+
+/** quattro letture attorno al punto: con quelle della scheda video l'ombra ha il bordo morbido */
+float tap4(sampler2DShadow map, vec3 c, vec2 r){
+  return 0.25*(texture(map, c + vec3(r.x, r.y*0.4, 0.0)) + texture(map, c + vec3(-r.x*0.4, r.y, 0.0))
+    + texture(map, c + vec3(-r.x, -r.y*0.4, 0.0)) + texture(map, c + vec3(r.x*0.4, -r.y, 0.0)));
+}
+/** quanto sole arriva: oltre il riquadro della mappa, tutto */
+float sunShade(vec3 p){
+  if (uSunShade < 0.5) return 1.0;
+  vec3 c = (uSunMatrix*vec4(p, 1.0)).xyz;
+  vec2 e = abs(c.xy - 0.5);
+  float edge = smoothstep(0.42, 0.49, max(e.x, e.y));
+  if (edge >= 1.0) return 1.0;
+  c.z -= 0.0002;
+  return mix(tap4(uSunMap, c, 1.1/vec2(textureSize(uSunMap, 0))), 1.0, edge);
+}
+float torchShade(vec3 p){
+  if (uTorchShade < 0.5) return 1.0;
+  vec4 c = uTorchMatrix*vec4(p, 1.0);
+  if (c.w < 0.4) return 1.0;
+  c.xyz /= c.w;
+  if (any(greaterThan(abs(c.xy - 0.5), vec2(0.5)))) return 1.0;
+  c.z -= 0.0008/c.w;
+  return tap4(uTorchMap, c.xyz, vec2(1.2/512.0));
+}
+/** la faccia del foglio che guarda verso il punto (gli stessi versi di shadows.ts, FACES) */
+float lampShade(int i, vec3 p){
+  vec3 d = p - uPointPos[i], a = abs(d);
+  float m, f; vec2 st;
+  if (a.x >= a.y && a.x >= a.z) { m = a.x; f = d.x > 0.0 ? 0.0 : 1.0; st = vec2(d.x > 0.0 ? d.z : -d.z, d.y); }
+  else if (a.y >= a.z) { m = a.y; f = d.y > 0.0 ? 2.0 : 3.0; st = vec2(d.y > 0.0 ? d.x : -d.x, d.z); }
+  else { m = a.z; f = d.z > 0.0 ? 4.0 : 5.0; st = vec2(d.z > 0.0 ? -d.x : d.x, d.y); }
+  if (m < 0.32) return 1.0;
+  vec2 q = st/m*0.485 + 0.5;
+  float n = 0.3, r = uPointRange[i];
+  float k = m - 0.02 - 0.012*m;
+  float z = 0.5 + 0.5*((r + n)/(r - n) - 2.0*r*n/((r - n)*k));
+  vec2 cell = vec2(6.0, ${SHADED_LAMPS}.0);
+  return tap4(uLampMap, vec3((vec2(f, uPointRow[i]) + q)/cell, z), 1.1/(256.0*cell));
+}
+
 void main(){
+  if (uPass > 0.5) {
+    if (uUnlit > 0.5 || uAlpha < 0.99) discard;
+    gl_FragColor = vec4(1.0);
+    return;
+  }
   vec3 col;
   #ifdef USE_MIRROR
     // specchietto: l'immagine ripresa da dietro, capovolta, un po' opaca e bitorzoluta
@@ -125,24 +205,44 @@ void main(){
       n = normalize(vN + 0.10*bump + 0.05*thumb*vec3(0.0, 1.0, 0.0));
     }
     vec3 V = normalize(cameraPosition - vW);
-    vec3 diffuse = uAmbient + uMoonCol*max(dot(n, uMoonDir), 0.0);
+    // il punto un filo fuori dalla superficie: se no si farebbe ombra da sola
+    vec3 g = normalize(vN);
+    vec3 out1 = vW + g*0.045;
+    // il cielo da sopra, il rimbalzo tiepido da terra
+    vec3 diffuse = uAmbient*mix(vec3(0.78, 0.72, 0.66), vec3(1.14, 1.18, 1.26), n.y*0.5 + 0.5);
     vec3 spec = vec3(0.0);
+    float sun = max(dot(n, uMoonDir), 0.0);
+    if (sun > 0.0) {
+      float lit = sunShade(out1 + g*0.05);
+      diffuse += uMoonCol*sun*lit;
+      // la plastilina è un po' unta: un lustro largo e fiacco
+      spec += uMoonCol*pow(max(dot(reflect(-uMoonDir, n), V), 0.0), 12.0)*lit*0.06;
+    }
     for (int i = 0; i < MAX_LIGHTS; i++) {
       if (i >= uPointCount) break;
       vec3 L = uPointPos[i] - vW; float d = length(L); L /= d;
       float att = clamp(1.0 - d/uPointRange[i], 0.0, 1.0); att *= att;
+      if (att <= 0.0) continue;
+      vec4 to = uPointDir[i];
+      if (to.w > -1.5) att *= smoothstep(to.w, mix(to.w, 1.0, 0.6), dot(-L, to.xyz));
+      if (i == uBeam) att *= mix(0.05, 1.0, torchShade(out1 + g*0.006*d));
+      else if (uPointShade[i] > 0.0) att *= mix(1.0, mix(0.13, 1.0, lampShade(i, out1)), uPointShade[i]);
       diffuse += uPointCol[i]*max(0.0, (dot(n, L) + 0.45)/1.45)*att;
       spec += uPointCol[i]*pow(max(dot(reflect(-L, n), V), 0.0), 10.0)*att*0.075;
     }
     vec3 Ls = uSpotPos - vW; float ds = length(Ls); Ls /= ds;
     float cone = smoothstep(uSpotCos.y, uSpotCos.x, dot(-Ls, uSpotDir));
-    float atts = clamp(1.0 - ds/uSpotRange, 0.0, 1.0); atts *= atts;
-    diffuse += uSpotCol*max(0.0, (dot(n, Ls) + 0.45)/1.45)*atts*cone;
+    float atts = clamp(1.0 - ds/uSpotRange, 0.0, 1.0); atts *= atts*cone;
+    if (atts > 0.0) atts *= mix(0.06, 1.0, torchShade(out1));
+    diffuse += uSpotCol*max(0.0, (dot(n, Ls) + 0.45)/1.45)*atts;
+    spec += uSpotCol*pow(max(dot(reflect(-Ls, n), V), 0.0), 14.0)*atts*0.06;
     vec3 base = uColor*vTint*(1.0 + 0.08*snoise(vW*5.0));
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
     col = base*diffuse + spec + base*rim*0.25*min(length(diffuse), 1.0);
   }
-  col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW)));
+  vec3 far = vW - cameraPosition;
+  float gone = length(far);
+  col = mix(col, haze(far/gone), smoothstep(uFogNear, uFogFar, gone));
   gl_FragColor = vec4(col, uAlpha);
 }`;
 

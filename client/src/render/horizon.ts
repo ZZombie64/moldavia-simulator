@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clayShared } from './clay';
+import { HAZE, clayShared } from './clay';
 import { createHorizonTower } from './horizonTower';
 
 // L'orizzonte: oltre la scarpata, gli altri quartieri, le colline e la torre della TV. È una fascia dipinta in
@@ -18,17 +18,19 @@ export const HEIGHT = ((2 * Math.PI * RADIUS) / 4096) * 375;
 export const BASE = -10;
 
 export const vertex = /* glsl */ `
-varying vec2 vUv;
+varying vec2 vUv; varying vec3 vDir;
 void main() {
   vUv = uv;
+  vDir = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
 export const fragment = /* glsl */ `
+${HAZE}
 uniform sampler2D uDay, uDark;
-uniform vec3 uAmbient, uMoonCol, uFogColor;
+uniform vec3 uAmbient, uMoonCol;
 uniform float uNight;
-varying vec2 vUv;
+varying vec2 vUv; varying vec3 vDir;
 void main() {
   // da dentro l'anello la veduta si legge al contrario: si gira
   vec2 uv = vec2(1.0 - vUv.x, vUv.y);
@@ -37,11 +39,12 @@ void main() {
   // al tramonto è ancora quella di giorno; quando si fa buio si accendono le finestre
   float k = smoothstep(0.35, 0.9, uNight);
   if (mix(d.a, n.a, k) < 0.5) discard;
+  vec3 fog = haze(normalize(vDir));
   // di giorno: la luce della plastilina e la foschia della lontananza, che sale verso sera
   vec3 day = d.rgb * clamp(uAmbient * 1.15 + uMoonCol * 0.55, 0.0, 1.2);
-  day = mix(day, uFogColor, 0.25 + 0.6 * uNight);
+  day = mix(day, fog, 0.25 + 0.6 * uNight);
   // di notte la veduta ha già le sue luci: solo un velo di foschia
-  vec3 dark = mix(n.rgb, uFogColor, 0.25);
+  vec3 dark = mix(n.rgb, fog, 0.25);
   gl_FragColor = vec4(mix(day, dark, k), 1.0);
 }`;
 
@@ -65,6 +68,8 @@ export function createHorizon(scene: THREE.Scene) {
       uAmbient: clayShared.uAmbient,
       uMoonCol: clayShared.uMoonCol,
       uFogColor: clayShared.uFogColor,
+      uGlow: clayShared.uGlow,
+      uMoonDir: clayShared.uMoonDir,
       uNight: clayShared.uNight,
     },
   });
@@ -73,6 +78,7 @@ export function createHorizon(scene: THREE.Scene) {
     material,
   );
   mesh.frustumCulled = false;
+  mesh.userData.backdrop = true;
   // prima di ogni disegno si mette attorno a chi guarda (vale anche per gli specchi)
   mesh.onBeforeRender = (_r, _s, camera) => {
     const m = camera.matrixWorld.elements;

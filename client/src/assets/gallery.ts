@@ -216,7 +216,7 @@ renderer.setAnimationLoop(() => {
   const t = (performance.now() - t0) / 1000;
   controls.update();
   tickClay(t);
-  updateLights(lights, camera.position);
+  updateLights(lights, camera);
   if (vhsOn) vhs.render(scene, camera, t);
   else renderer.render(scene, camera);
   for (const l of labels) {
