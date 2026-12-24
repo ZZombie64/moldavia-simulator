@@ -12,7 +12,7 @@ from kit import *
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'audio', 'musica')
 BAR = 1.6
 S16 = BAR / 16
-LEN = 32 * BAR
+LEN = 48 * BAR
 PAD = 0.5
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 
@@ -106,8 +106,23 @@ def acid(m, sec, cut, accent):
     return sat(out * 1.3, 2) * gate(sec, .002, .02) * (1.2 if accent else .85)
 
 
+def reese(m, sec, cut, g=1.0):
+    """il basso grosso: seghe scordate che si battono fra loro, col filtro che si apre e si chiude (cut: un valore per campione)"""
+    y = saw(hz(m), sec, (-17, -6, 6, 17)) + .6 * saw(hz(m + 12), sec, (-11, 11))
+    lo, hi = lp(y, 240), lp(y, 1500)
+    return sat((lo * (1 - cut) + hi * cut) * 1.3, 2) * gate(sec, .004, .03) * g
+
+
+def piano90(m, sec):
+    """il pianoforte dei rave: secco, brillante, un po' scordato"""
+    t = T(sec)
+    y = sum(np.sin(TAU * hz(m) * k * (1 + d) * t) * np.exp(-t * (3 + 1.6 * k)) / k ** .8 for k in range(1, 8) for d in (0, .003))
+    return sat(y * .7, 1.5) * gate(sec, .001, .04)
+
+
 def rave():
-    drums, bass, lead, air = Bus(), Bus(), Bus(), Bus()
+    # low: il sotto, a parte e al centro, così si alza senza impastare il resto
+    drums, bass, lead, air, low = Bus(), Bus(), Bus(), Bus(), Bus()
     K = kick()
     clap = sum(np.roll(bp(white(.22), 900, 5200) * np.exp(-T(.22) / .045), n_(d)) for d in (0, .011, .021))
     hat = hp(white(.05), 8500) * np.exp(-T(.05) / .012)
@@ -116,13 +131,17 @@ def rave():
     crash = hp(white(2.2), 3500) * np.exp(-T(2.2) / .55)
     duck = np.ones(n_(LEN))
     LINE = [0, 0, 12, 0, 0, 10, 0, 12, 0, 3, 0, 12, 1, 0, 13, 12]
-    for b in range(32):
+    for b in range(48):
         t, c = b * BAR, b % 4
         root = ROOT[c]
         stop = 16 <= b < 20  # lo stacco: via la cassa, sale tutto
+        drop = 32 <= b < 40  # tace la melodia, comanda il basso
+        end = b >= 40  # il finale: melodia, controcanto e pianoforte
         last = b % 8 == 7
         if b % 8 == 0:
             air.put(t, crash, .5)
+        if b % 8 == 7:  # il piatto al contrario tira dentro la parte dopo
+            air.put(t + BAR - 1.2, crash[:n_(1.2)][::-1] * gate(1.2, .01, .01), .4)
         if not stop:
             for q in range(4):
                 at = t + q * .4
@@ -150,12 +169,19 @@ def rave():
                     y = lp(saw(hz(root - 12 + 12 + o), .1, (0, 6)), 1100) + .8 * np.sin(TAU * hz(root) * T(.1))
                     bass.put(t + (q * 4 + i) * S16, sat(y, 1.6) * gate(.1, .003, .02), .24 * g)
                 # il sotto riempie il buco fra una cassa e l'altra, e rimbalza sull'ultimo sedicesimo
-                bass.put(t + (q * 4 + 1) * S16, sub(hz(root - 12), S16 * 1.95), .27)
-                bass.put(t + (q * 4 + 3) * S16, sub(hz(root - 12), S16 * .95), .32)
+                low.put(t + (q * 4 + 1) * S16, sub(hz(root - 12), S16 * 1.95), .43)
+                low.put(t + (q * 4 + 3) * S16, sub(hz(root - 12), S16 * .95), .5)
+            if drop:  # il basso grosso: note lunghe che ringhiano, ogni battuta con un passo diverso
+                for i, k, o, rate in (((0, 6, 0, 2), (6, 4, 0, 4), (10, 6, 3, 4)), ((0, 6, 0, 2), (6, 6, 12, 3), (12, 4, 1, 4)))[b % 2]:
+                    s = k * S16 * .96
+                    bass.put(t + i * S16, reese(root + o, s, .5 - .5 * np.cos(TAU * rate * T(s) / (4 * S16))), .3)
+            elif b >= 8:
+                for i in (2, 6, 10, 14):
+                    bass.put(t + i * S16, reese(root, S16 * 1.8, np.full(n_(S16 * 1.8), .25)), .13)
         else:
             y = lp(saw(hz(root), BAR, (-8, 8)), 700) * gate(BAR, .02, .1)
             bass.put(t, y, .3)
-            bass.put(t, sub(hz(root - 12), BAR), .3)
+            low.put(t, sub(hz(root - 12), BAR), .46)
             n = [4, 4, 8, 16][b - 16]
             for i in range(n):
                 drums.put(t + i * BAR / n, snare, .1 + .09 * (b - 16) + .1 * i / n)
@@ -165,19 +191,29 @@ def rave():
                 if i in (4, 10) and b % 2:
                     continue
                 cut = 420 + 1900 * (.5 - .5 * np.cos(TAU * (b * 16 + i) / 256))
-                bass.put(t + i * S16, acid(root + 12 + d, S16 * .95, cut, i in (2, 7, 14)), .2, .3)
+                bass.put(t + i * S16, acid(root + 12 + d, S16 * .95, cut, i in (2, 7, 14)), .13 if drop else .2, .3)
         # il synth: colpi d'accordo, poi la melodia intera
         if 4 <= b < 8 or 12 <= b < 16:
             for i in (0, 3, 6, 10, 12):
                 for m in CHORD[c]:
                     lead.put(t + i * S16, hoover(m, S16 * 1.6), .2, u(-.7, .7))
-        if b >= 8 and b < 12 or b >= 16:
+        if drop and b % 4 == 3:  # nel vuoto, solo la coda della melodia
+            for i in range(8, 16):
+                if TUNE[c][i]:
+                    lead.put(t + i * S16, hoover(TUNE[c][i], S16 * 1.6), .3, .4 * (-1) ** i)
+        if end:
+            for i in (0, 3, 6, 8, 11, 14):
+                for m in CHORD[c]:
+                    lead.put(t + i * S16, piano90(m + 12, S16 * 2.4), .15, u(-.6, .6))
+            for i in (4, 12):  # il controcanto, lungo, fra una frase e l'altra
+                lead.put(t + i * S16, hoover(CHORD[c][1 if i == 4 else 2], S16 * 3.8), .2, .5 if i == 4 else -.5)
+        if b >= 8 and b < 12 or b >= 16 and not drop:
             for i, m in enumerate(TUNE[c]):
                 if m:
                     lead.put(t + i * S16, hoover(m, S16 * 1.75), .4 if not stop else .32, .3 * (-1) ** i)
                     if b >= 24:
                         lead.put(t + i * S16, hoover(m + 12, S16 * 1.5), .18, -.6 * (-1) ** i)
-        if b in (3, 11, 23, 27):  # la banda che grida
+        if b in (3, 11, 23, 27, 31, 35, 43):  # la banda che grida
             y = sum(voice(.34, [(0, f), (.08, f * 1.3), (.34, f * .9)], [(0, 'e'), (.22, 'i')], rough=.4, tense=.8) for f in (150, 178, 205))
             air.put(t + 12 * S16, norm(y), .3)
         if b % 16 in (0, 8):  # la sirena, lunga, dietro a tutto
@@ -190,14 +226,22 @@ def rave():
     lead.echo(3 * S16, .4, .28, 5000).hall(.3, .16)
     air.hall(.7, .25)
     d = duck[:, None]
-    return drums.x + bass.x * d + lead.x * (.35 + .65 * d) + air.x * (.5 + .5 * d)
+    # synth e rumori lasciano libero il fondo; il sotto si satura da solo, così esce anche dalle casse piccole
+    for q in (lead, air):
+        q.x = np.stack([hp(q.x[:, c], 190) for c in (0, 1)], 1)
+    deep = np.tanh(low.x * 1.35) * d
+    return drums.x + bass.x * d + deep + lead.x * (.35 + .65 * d) + air.x * (.5 + .5 * d)
 
 
 def save(name, x, loud):
     # in tondo: un pezzo della fine davanti e uno dell'inizio in coda, così il giro si chiude dovunque lo si tagli
     p = n_(PAD)
     x = np.stack([hp(np.concatenate([x[-p:, c], x[:, c], x[:p, c]]), 28) for c in (0, 1)], 1)
-    x = np.tanh(x / np.percentile(np.abs(x), 99.7) * 1.05) * loud
+    # i bassi più su di un bel gradino, frenati da soli prima di rientrare: spingono senza far abbassare il resto
+    deep = np.stack([lp(x[:, c], 115) for c in (0, 1)], 1)
+    ref = np.percentile(np.abs(x), 99.7)
+    x = (x - deep) / ref * 1.12 + np.tanh(deep / ref * 1.9) * .92
+    x = np.tanh(x * 1.12) * loud
     path = os.path.join(OUT, name + '.mp3')
     sf.write(path, x, SR, format='MP3', subtype='MPEG_LAYER_III', compression_level=.55)
     print(name, f'{len(x) / SR:.2f} s', os.path.getsize(path) // 1024, 'KB', f'rms {np.sqrt(np.mean(x ** 2)):.3f}')
@@ -205,4 +249,4 @@ def save(name, x, loud):
 
 if __name__ == '__main__':
     seed(zlib.crc32(b'colpo-rave'))
-    save('colpo-rave', rave(), .86)
+    save('colpo-rave', rave(), .84)
