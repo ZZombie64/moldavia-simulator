@@ -524,9 +524,11 @@ export class HeistRun {
       if (h?.who !== 'banca') continue;
       const g = this.guards.find((q) => q.k === h.k);
       if (!g) continue;
-      good.push(h);
-      // chi non se l'aspetta va giù con un colpo solo
-      g.hp -= !s.loud ? 200 : auto ? 26 : 36;
+      const head = h.head === true;
+      good.push(head ? { who: 'banca', k: g.k, head } : { who: 'banca', k: g.k });
+      // chi non se l'aspetta va giù con un colpo solo; in testa fa molto più male, ma l'elmetto dell'assalto para
+      const body = auto ? 26 : 36;
+      g.hp -= !s.loud ? 200 : head ? body * (g.kind === 'assalto' ? 1.5 : 2.5) : body;
       if (g.hp <= 0) this.fell(g);
       else this.assault.hurt(g, Date.now());
     }

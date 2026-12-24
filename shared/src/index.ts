@@ -458,8 +458,8 @@ export type ShotHit =
   | { who: 'porter'; bi: number }
   /** nell'ufficio NAVI, di giorno: un impiegato («w3») o una guardia («g1») (shared/src/office.ts) */
   | { who: 'office'; k: string }
-  /** nella banca, durante il colpo: una guardia o un milite (shared/src/heist.ts) */
-  | { who: 'banca'; k: string };
+  /** nella banca, durante il colpo: una guardia o un milite (shared/src/heist.ts); head: preso in testa */
+  | { who: 'banca'; k: string; head?: true };
 
 /** Vestiti scelti nell'armadio: un indice per pezzo in OUTFIT. */
 export interface Outfit {
@@ -667,8 +667,10 @@ export interface PlayerState {
   dead?: boolean;
   /** a terra (ragdoll): pos è dove sta il suo busto */
   down?: boolean;
-  /** arma in mano */
+  /** arma in mano; nel colpo in banca anche quanto punta in su (rad), e se sta ricaricando */
   weapon?: Weapon;
+  pitch?: number;
+  reload?: boolean;
   /** accovacciato e torcia accesa: la milizia ci vede meno o di più */
   crouch?: boolean;
   torch?: boolean;
@@ -749,6 +751,8 @@ export type ClientMessage =
       hidden?: boolean;
       down?: boolean;
       weapon?: Weapon;
+      pitch?: number;
+      reload?: boolean;
       smoke?: boolean;
       /** dov'è il busto di chi tengo sollevato */
       lift?: Vec3;

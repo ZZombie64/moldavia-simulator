@@ -65,6 +65,12 @@ interface Man {
   pos: THREE.Vector3;
   to: THREE.Vector3;
   yaw: number;
+  /** quanto ha già alzato l'arma, il rinculo, il colpo appena preso (−1…1: da che parte) e se in testa, dove punta (rad) */
+  up: number;
+  kick: number;
+  hurt: number;
+  head: boolean;
+  pitch: number;
 }
 /** una cosa che si può fare qui: si guarda, si preme o si tiene premuto E */
 export interface BankJob {
@@ -140,6 +146,7 @@ export function createBank(d: BankDeps) {
   const feel = d.isDay ? null : createFeel();
   /** chi ho colpito per ultimo, e quando: se cade, l'ho steso io */
   const struck = new Map<string, number>();
+  const heads = new Map<string, boolean>();
   /** quello che si vede nel baule e addosso ai compagni */
   const boot = new THREE.Group();
   let bootLook = '';
@@ -217,6 +224,11 @@ export function createBank(d: BankDeps) {
       pos: at,
       to: at.clone(),
       yaw: net.yaw,
+      up: 0,
+      kick: 0,
+      hurt: 0,
+      head: false,
+      pitch: 0,
     };
   };
   const kinds = new Map<string, GuardNet['kind']>();
@@ -420,7 +432,8 @@ export function createBank(d: BankDeps) {
     syncDrops();
     if (d.isDay || !was) return;
     for (const [k, t] of struck)
-      if (next.fallen[k] && !was.fallen[k] && performance.now() - t < 700) feel?.hit(true);
+      if (next.fallen[k] && !was.fallen[k] && performance.now() - t < 700)
+        feel?.hit(true, heads.get(k));
 
     if (next.loud && !was.loud) {
       sfx.siren(bankWorld({ x: 0, y: 3, z: 0 }));
@@ -1048,6 +1061,19 @@ export function createBank(d: BankDeps) {
     m.mesh.group.rotation.y = m.yaw;
     const mode = m.net.mode;
     m.wobble.update(dt, m.pos, m.yaw, undefined, mode === 'coperto' || mode === 'sabota');
+    m.up += ((mode === 'spara' ? 1 : 0) - m.up) * Math.min(1, dt * 12);
+    m.kick *= Math.exp(-14 * dt);
+    m.hurt *= Math.exp(-6 * dt);
+    if (Math.abs(m.hurt) > 0.02 || m.kick > 0.02) {
+      // chi è preso si piega e si torce; in testa gli scatta indietro il capo
+      const { busto, testa } = m.mesh.tags;
+      const k = Math.abs(m.hurt);
+      if (busto) {
+        busto.rotation.x += k * (m.head ? 0.14 : -0.38) + m.kick * 0.05;
+        busto.rotation.y = m.hurt * 0.45;
+      }
+      if (testa) testa.rotation.x += k * (m.head ? 0.75 : -0.3);
+    }
     m.gun.visible = mode === 'spara' || mode === 'corre' || !!h?.loud;
     if (mode === 'mani') {
       raiseArm(m.mesh.tags, 'd', 2.9);
@@ -1057,9 +1083,11 @@ export function createBank(d: BankDeps) {
       raiseArm(m.mesh.tags, 's', 1.2, 0, true);
     } else if (mode === 'chiama') raiseArm(m.mesh.tags, 'd', 2.2);
     else if (mode === 'spara') {
-      raiseArm(m.mesh.tags, 'd', 1.5, 0, true);
-      // il mitra si tiene con due mani
-      if (armed(m.net.kind)) raiseArm(m.mesh.tags, 's', 1.4, -0.35, true);
+      // l'arma sale fino alla mira, e a ogni colpo scatta in su
+      const a = 0.5 + m.up * 1 + m.pitch + m.kick * (armed(m.net.kind) ? 0.12 : 0.3);
+      raiseArm(m.mesh.tags, 'd', a, 0, true);
+      // il mitra si tiene con due mani, e anche la pistola di chi mira fermo
+      raiseArm(m.mesh.tags, 's', a - 0.1, armed(m.net.kind) ? -0.35 : -0.5, true);
     } else if (mode === 'corre')
       raiseArm(m.mesh.tags, 'd', armed(m.net.kind) ? 1.25 : 0.7, 0, armed(m.net.kind));
     else if (mode === 'coperto') raiseArm(m.mesh.tags, 'd', 1);
@@ -1172,6 +1200,12 @@ export function createBank(d: BankDeps) {
           const aim = who instanceof THREE.Vector3 ? who.clone() : V(who);
           aim.y += 1.1;
           const from = m.muzzle.getWorldPosition(new THREE.Vector3());
+          m.kick = 1;
+          m.pitch = THREE.MathUtils.clamp(
+            Math.atan2(aim.y - (m.pos.y + 1.25), Math.hypot(aim.x - m.pos.x, aim.z - m.pos.z)),
+            -0.5,
+            0.5,
+          );
           if (!msg.hit)
             aim.add(
               new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5),
@@ -1261,10 +1295,14 @@ export function createBank(d: BankDeps) {
       if (hit.who !== 'banca') return;
       if (own && men.has(hit.k)) {
         struck.set(hit.k, performance.now());
-        feel?.hit(false);
+        heads.set(hit.k, !!hit.head);
+        feel?.hit(false, hit.head);
       }
       const m = men.get(hit.k);
-      if (m) pushes.set(hit.k, push(m.pos.clone()));
+      if (!m) return;
+      m.hurt = Math.random() < 0.5 ? -1 : 1;
+      m.head = !!hit.head;
+      pushes.set(hit.k, push(m.pos.clone()));
     },
     /** il mio colpo è passato per una telecamera */
     struck(from: THREE.Vector3, end: THREE.Vector3) {

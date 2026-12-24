@@ -73,7 +73,7 @@ const ray = new THREE.Ray();
 const onRay = new THREE.Vector3();
 const onSeg = new THREE.Vector3();
 
-/** distanza a cui il colpo entra nel bersaglio, altrimenti null */
+/** distanza a cui il colpo entra nel bersaglio, e in che pezzo; altrimenti null */
 function entry(
   weapon: Weapon,
   from: THREE.Vector3,
@@ -82,16 +82,16 @@ function entry(
   t: ShotTarget,
 ) {
   const w = WEAPONS[weapon];
-  let best: number | null = null;
+  let best: { a: number; part: number } | null = null;
   ray.set(from, dir);
-  for (const p of t.parts) {
+  for (const [part, p] of t.parts.entries()) {
     const off = Math.sqrt(ray.distanceSqToSegment(p.a, p.b, onRay, onSeg));
     const along = onRay.sub(from).dot(dir);
     // i pallini si aprono: più lontano, più largo
     if (along <= 0 || off > p.r + along * w.spread) continue;
     const at = along - Math.sqrt(Math.max(0, p.r * p.r - off * off));
     if (at > Math.min(len, w.range) + (t.slack ?? 0.08)) continue;
-    if (best === null || at < best) best = at;
+    if (!best || at < best.a) best = { a: at, part };
   }
   return best;
 }
@@ -115,14 +115,17 @@ export function pickHits(
   // i pallini si aprono: contano fino in fondo, anche se quello in mezzo si è fermato su uno stipite
   const len = weapon === 'fucile' ? WEAPONS.fucile.range : line;
   const got = targets
-    .map((t) => ({ t, a: entry(weapon, from, dir, len, t) }))
+    .map((t) => ({ t, ...(entry(weapon, from, dir, len, t) ?? { a: null, part: -1 }) }))
     .filter(
       (x) =>
         x.a !== null &&
         (weapon !== 'fucile' || !blocked(from, centre(x.t), (x.t.slack ?? 0.2) + 0.25)),
     )
     .sort((x, y) => x.a! - y.a!)
-    .map((x) => x.t.hit);
+    // le guardie della banca: la testa è sempre il primo pezzo
+    .map((x) =>
+      x.t.hit.who === 'banca' && x.part === 0 ? { ...x.t.hit, head: true as const } : x.t.hit,
+    );
   return got.slice(0, weapon === 'fucile' ? 6 : 1);
 }
 

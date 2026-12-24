@@ -274,6 +274,30 @@ test('l’assalto: ondate che crescono, nessuno addosso all’altro, nessuno fer
   assert.ok(bankLocal(bankWorld({ x: 1, z: 1 }))[0] === 1);
 });
 
+test('in testa fa più male, e l’arma dei compagni si vede', async () => {
+  const [a] = await band('testa', ['a'], ready());
+  start([a!], ['armato'] as never);
+  at(a!, plan.trapani.blindata);
+  const from = bankWorld(plan.trapani.blindata);
+  const shoot = (k: string, head?: true) =>
+    a!.say({ t: 'shot', weapon: 'pistola9', from, to: from, hits: [{ who: 'banca', k, head }] });
+  // il primo sparo dà l'allarme: da qui le guardie reggono più di un colpo
+  a!.say({ t: 'shot', weapon: 'pistola9', from, to: from, hits: [] });
+  pass(0.1);
+  const [one, two] = a!.last('snapshot')!.bank!.filter((g) => g.kind !== 'assalto');
+  shoot(one!.k);
+  assert.ok(!heist(a!).fallen[one!.k], 'un colpo al busto non basta');
+  shoot(two!.k, true);
+  assert.ok(heist(a!).fallen[two!.k], 'uno in testa sì');
+  assert.deepEqual(a!.last('shot')!.hits, [{ who: 'banca', k: two!.k, head: true }]);
+  a!.say({ t: 'move', pos: from, yaw: 0, carry: null, weapon: 'mitra9', pitch: 9, reload: true });
+  pass(0.2);
+  const me = a!.last('snapshot')!.players[0]!;
+  assert.equal(me.weapon, 'mitra9');
+  assert.equal(me.pitch, 1.5);
+  assert.equal(me.reload, true);
+});
+
 test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdono furgone e auto', async () => {
   const [a, b] = await band('rumore', ['a', 'b'], ready());
   start([a!, b!]);

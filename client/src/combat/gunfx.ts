@@ -314,17 +314,23 @@ export function createGunFx(scene: THREE.Scene, phys: Physics) {
       }
 
       // fumo: una nuvola davanti alla bocca, poi un filo che continua a uscire
-      for (let i = 0; i < (shotgun ? 7 : 3); i++)
+      // le 9mm del colpo ne fanno poco e di lato: sparando a raffica il mirino non deve sparire
+      const nine = weapon === 'pistola9' || weapon === 'mitra9';
+      const off = nine
+        ? dir.clone().cross(UP).normalize().multiplyScalar(0.8).setY(0.25)
+        : new THREE.Vector3();
+      for (let i = 0; i < (shotgun ? 7 : nine ? 1 : 3); i++)
         puff(
           at.clone().addScaledVector(dir, 0.12 + i * (shotgun ? 0.13 : 0.08)),
-          shotgun ? rand(0.5, 1) : rand(0.25, 0.4),
-          rand(0.6, shotgun ? 1.5 : 0.9),
+          shotgun ? rand(0.5, 1) : nine ? rand(0.12, 0.2) : rand(0.25, 0.4),
+          nine ? rand(0.25, 0.4) : rand(0.6, shotgun ? 1.5 : 0.9),
           dir
             .clone()
             .multiplyScalar(rand(0.4, shotgun ? 1.8 : 0.9))
-            .add(new THREE.Vector3(rand(-0.2, 0.2), rand(0.15, 0.4), rand(-0.2, 0.2))),
+            .add(new THREE.Vector3(rand(-0.2, 0.2), rand(0.15, 0.4), rand(-0.2, 0.2)))
+            .add(off),
         );
-      smoking.push({ muzzle, t: shotgun ? 2.2 : 1.1, next: 0.12 });
+      if (!nine) smoking.push({ muzzle, t: shotgun ? 2.2 : 1.1, next: 0.12 });
 
       if (shotgun) {
         // la rosa dei pallini: la stessa su ogni schermo

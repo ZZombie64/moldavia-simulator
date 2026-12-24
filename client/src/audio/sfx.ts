@@ -384,11 +384,24 @@ export const sfx = {
     noise(d, t + 0.01, 0.22, 2600, 5, 0.5);
     tone(d, t + 0.01, 0.2, 2900, 900, 0.05);
   },
-  /** il mio colpo è andato a segno (dead: l'ha steso) */
-  mark(dead: boolean) {
+  /** il caricatore delle 9mm: esce, o entra e batte in fondo */
+  mag(into: boolean) {
     const d = out(null);
     if (!d) return;
     const t = ctx!.currentTime;
+    noise(d, t, 0.03, into ? 1900 : 3100, 2.5, 0.5);
+    noise(d, t + 0.05, 0.05, into ? 850 : 1500, 1.6, into ? 0.9 : 0.35);
+    if (into) tone(d, t + 0.05, 0.05, 230, 120, 0.14, 'triangle');
+  },
+  /** il mio colpo è andato a segno (dead: l'ha steso; head: in testa) */
+  mark(dead: boolean, head = false) {
+    const d = out(null);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    if (head) {
+      tone(d, t, 0.16, 2350, 2200, 0.09);
+      tone(d, t, 0.1, 3520, 3400, 0.05);
+    }
     tone(d, t, 0.05, dead ? 900 : 1500, dead ? 500 : 1300, 0.09, 'square');
     if (dead) tone(d, t + 0.07, 0.09, 620, 300, 0.1, 'square');
   },

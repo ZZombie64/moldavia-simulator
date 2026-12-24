@@ -131,9 +131,17 @@ def piano():
 
 # ---------------------------------------------------------------- rave: vi hanno visti
 def kick():
+    # la coda scende a 52 Hz e dura: è lei che si sente nella pancia
     t = T(.34)
-    y = np.sin(TAU * np.cumsum(50 + 190 * np.exp(-t / .012) + 70 * np.exp(-t / .05)) / SR) * np.exp(-t / .13)
-    return sat(y * 1.6 + .4 * hp(white(.34), 3000) * np.exp(-t / .003), 2.4) * gate(.34, .0005, .06)
+    y = np.sin(TAU * np.cumsum(52 + 190 * np.exp(-t / .012) + 80 * np.exp(-t / .055)) / SR) * np.exp(-t / .17)
+    return sat(y * 1.8 + .4 * hp(white(.34), 3000) * np.exp(-t / .003), 2.4) * gate(.34, .0005, .08)
+
+
+def sub(f, sec, g=1.0):
+    """il sotto: una nota tonda un'ottava sotto al basso, un po' sporca perché si senta anche dalle casse piccole"""
+    t = T(sec)
+    y = np.sin(TAU * f * t) + .55 * np.sin(TAU * f * 2 * t)
+    return (sat(y * 1.3, 1.8) * .8 + .16 * lp(sat(y * 3, 3), 420)) * gate(sec, .008, .035) * g
 
 
 def hoover(m, sec, g=1.0):
@@ -194,9 +202,13 @@ def rave():
                 for i, o, g in ((2, 0, 1), (3, 12, .55)):
                     y = lp(saw(hz(root - 12 + 12 + o), .1, (0, 6)), 1100) + .8 * np.sin(TAU * hz(root) * T(.1))
                     bass.put(t + (q * 4 + i) * S16, sat(y, 1.6) * gate(.1, .003, .02), .24 * g)
+                # il sotto riempie il buco fra una cassa e l'altra, e rimbalza sull'ultimo sedicesimo
+                bass.put(t + (q * 4 + 1) * S16, sub(hz(root - 12), S16 * 1.95), .27)
+                bass.put(t + (q * 4 + 3) * S16, sub(hz(root - 12), S16 * .95), .32)
         else:
             y = lp(saw(hz(root), BAR, (-8, 8)), 700) * gate(BAR, .02, .1)
             bass.put(t, y, .3)
+            bass.put(t, sub(hz(root - 12), BAR), .3)
             n = [4, 4, 8, 16][b - 16]
             for i in range(n):
                 drums.put(t + i * BAR / n, snare, .1 + .09 * (b - 16) + .1 * i / n)

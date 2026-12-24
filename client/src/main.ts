@@ -509,6 +509,7 @@ async function main() {
     // il controller prima del gioco: i suoi tasti arrivano come quelli della tastiera
     pollPad({
       inCar: !!game?.player.riding,
+      canAim: () => !!game?.canAim(),
       onPause: () => currentScreen() === 'pause',
       resume: () => document.getElementById('btn-resume')?.click(),
     });

@@ -34,11 +34,19 @@ import type { createTraps } from '../../items/traps';
 import type { createMilitia } from '../../npc/militia';
 import type { createOffice } from '../../npc/office';
 import type { createResidents } from '../../npc/residents';
+import { fromPad } from '../../ui/gamepad';
 import { toast } from '../../ui/screens';
+import { settings } from '../../ui/settings';
 import type { NightDeps } from '../night';
 import type { createParty } from '../party';
 import type { createPorters } from '../porters';
 import { SHOT_LINES } from './lines';
+
+/** le armi del colpo in banca */
+type Nine = 'pistola9' | 'mitra9';
+/** quanto ci vuole a tirarle fuori (ms), e a che punto della ricarica il caricatore pieno è dentro (viewmodel.ts) */
+const DRAW_MS = 320;
+const MAG_IN = 0.68;
 
 /** Le armi: munizioni, ricarica, chi si può prendere, lo sparo mio e quello degli altri. I colpi li conta anche il server. */
 export function createGuns(n: {
@@ -55,6 +63,8 @@ export function createGuns(n: {
   aquariums: Aquariums;
   lift: ReturnType<typeof createLift>;
   heist: boolean;
+  /** pannelli, macchina, a terra, mani occupate: niente mira */
+  busy(): boolean;
   signal: AbortSignal;
   /** la banca nasce dopo le armi (le servono lampi e munizioni) */
   bank(): ReturnType<typeof createBank>;
@@ -95,21 +105,121 @@ export function createGuns(n: {
     const w = view.weapon;
     if (w !== 'pistola9' && w !== 'mitra9') return;
     const left = Math.min(WEAPONS[w].clip, ammo[w]);
-    if (magazine[w] >= left || performance.now() < readyAt) return;
-    readyAt = performance.now() + WEAPONS[w].reload * 1000;
-    magazine[w] = left;
-    view.reload(WEAPONS[w].reload);
-    sfx.reload();
+    const now = performance.now();
+    if (magazine[w] >= left || changing || now < readyAt) return;
+    // l'Armato è il più svelto; con un colpo ancora in canna non serve tirare il carrello
+    const empty = magazine[w] <= 0;
+    const secs =
+      WEAPONS[w].reload * (empty ? 1 : 0.8) * (n.bank().me?.role === 'armato' ? 0.75 : 1);
+    readyAt = now + secs * 1000;
+    changing = { w, from: now, ms: secs * 1000, step: 0, empty };
+    queued = false;
+    view.reload(secs, empty);
   };
-  /** il grilletto della mitraglietta tenuto giù */
+  /** il cambio del caricatore: conta quando il pieno è entrato; se si mette via l'arma a metà, va rifatto */
+  let changing: { w: Nine; from: number; ms: number; step: number; empty: boolean } | null = null;
+  const change = (now: number) => {
+    if (!changing) return;
+    const p = (now - changing.from) / changing.ms;
+    const { w, empty } = changing;
+    if (changing.step === 0 && p > 0.1) {
+      changing.step = 1;
+      sfx.mag(false);
+    }
+    if (changing.step === 1 && p > MAG_IN) {
+      changing.step = 2;
+      sfx.mag(true);
+      magazine[w] = Math.min(WEAPONS[w].clip, ammo[w]);
+    }
+    if (changing.step === 2 && p > 0.86) {
+      changing.step = 3;
+      if (empty) sfx.cock(false);
+    }
+    if (p >= 1) changing = null;
+  };
+  /** il grilletto della mitraglietta tenuto giù; il clic destro tenuto */
   let trigger = false;
-  addEventListener('mouseup', () => (trigger = false), { signal: n.signal });
+  let aimHeld = false;
+  /** un clic arrivato appena prima che l'arma sia pronta: parte da solo */
+  let queued = false;
+  /** 0–1: quanto si è già in mira; e quanto la raffica ha aperto i colpi (rad) */
+  let aimK = 0;
+  let heat = 0;
+  let held: Weapon | null = null;
+  addEventListener(
+    'mousedown',
+    (e) => {
+      if (heist && e.button === 2 && (document.pointerLockElement === d.canvas || fromPad(e)))
+        aimHeld = true;
+    },
+    { signal: n.signal },
+  );
+  addEventListener(
+    'mouseup',
+    (e) => {
+      if (e.button === 0) trigger = false;
+      if (e.button === 2) aimHeld = false;
+    },
+    { signal: n.signal },
+  );
+  addEventListener('blur', () => (trigger = aimHeld = false), { signal: n.signal });
+  addEventListener('contextmenu', (e) => heist && e.preventDefault(), { signal: n.signal });
+  const nine = (w = view.weapon): w is Nine => heist && (w === 'pistola9' || w === 'mitra9');
+  const aiming = () => aimHeld && nine() && !changing && !n.busy();
+  /** di quanto si aprono i colpi adesso (rad): lo stesso numero apre le tacche del mirino */
+  const spread = () => {
+    const smg = view.weapon === 'mitra9';
+    const pace = player.running ? 0.045 : player.moving ? 0.014 : 0;
+    const hip = (smg ? 0.024 : 0.015) + pace + heat;
+    const sight = (smg ? 0.004 : 0.0015) + pace * 0.3 + heat * 0.45;
+    return THREE.MathUtils.lerp(hip, sight, aimK) * (player.crouching ? 0.7 : 1);
+  };
+  const cross = document.getElementById('crosshair')!;
+  /** mira, rinculo che si calma, cambio d'arma: ogni fotogramma, in tutti gli stati */
+  const steady = (dt: number) => {
+    if (!heist) return;
+    const now = performance.now();
+    if (view.weapon !== held) {
+      held = view.weapon;
+      changing = null;
+      queued = false;
+      heat = 0;
+      readyAt = held ? now + DRAW_MS : 0;
+      view.empty = nine(held) && magazine[held] <= 0;
+    }
+    change(now);
+    if (queued && now >= readyAt) {
+      queued = false;
+      if (!n.busy()) fire();
+    }
+    heat *= Math.exp(-(now - firedAt > 160 ? 7 : 1.5) * dt);
+    const on = aiming();
+    aimK += ((on ? 1 : 0) - aimK) * (1 - Math.exp(-(on ? 14 : 18) * dt));
+    if (aimK < 0.002) aimK = 0;
+    else if (aimK > 0.998) aimK = 1;
+    player.mods.look = 1 - 0.4 * aimK;
+    const fov = settings.fov * (1 - 0.24 * aimK);
+    if (Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    const show = nine() && !n.busy();
+    cross.classList.toggle('gun', show);
+    if (!show) return;
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const gap = (Math.tan(spread()) / half) * (innerHeight / 2);
+    cross.style.setProperty('--gap', `${(4 + gap).toFixed(1)}px`);
+    cross.style.setProperty('--see', changing ? '0.25' : (1 - aimK * 0.85).toFixed(2));
+  };
   /** cartucce in canna alla doppietta, e quando l'arma è di nuovo pronta */
   let barrels = WEAPONS.fucile.clip;
   let readyAt = 0;
+  let firedAt = 0;
   /** la doppietta è aperta: readyAt è la fine della ricarica */
   let reloading = false;
   const gunDir = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
   const gunfx = createGunFx(d.scene, d.phys);
   /** quando cadono i bossoli della doppietta che si apre */
   let shellsIn = 0;
@@ -185,8 +295,13 @@ export function createGuns(n: {
   function fire() {
     const w = view.weapon;
     const now = performance.now();
-    if (!w || now < readyAt) return;
+    if (!w) return;
+    if (now < readyAt) {
+      if (w === 'pistola9' && !changing && readyAt - now < 140) queued = true;
+      return;
+    }
     if (ammo[w] <= 0) {
+      if (nine(w)) readyAt = now + 400;
       sfx.dry();
       toast(
         w === 'fucile'
@@ -220,15 +335,33 @@ export function createGuns(n: {
     }
     const from = camera.getWorldPosition(new THREE.Vector3());
     camera.getWorldDirection(gunDir);
+    if (nine(w)) {
+      // un punto a caso nel cerchio del mirino
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * Math.tan(spread());
+      gunDir
+        .add(
+          side
+            .set(Math.cos(a) * r, Math.sin(a) * r, 0)
+            .applyQuaternion(camera.getWorldQuaternion(turn)),
+        )
+        .normalize();
+      heat = Math.min(0.05, heat + (w === 'mitra9' ? 0.0065 : 0.013));
+      firedAt = now;
+      view.empty = magazine[w] <= 0;
+    }
     const dist = d.phys.ray(from, gunDir, WEAPONS[w].range, player.collider);
     const to = from.clone().addScaledVector(gunDir, dist);
     const shotgun = w === 'fucile';
     view.recoil();
     const bb = w === 'piombini';
     const smg = w === 'mitra9';
+    // la raffica spinge sempre più in su; mirando, accovacciati, si tiene meglio
+    const hold = nine(w) ? (1 - 0.4 * aimK) * (player.crouching ? 0.8 : 1) * (0.8 + heat * 10) : 1;
     player.recoil(
-      shotgun ? 0.19 : bb ? 0.02 : smg ? 0.022 : 0.065,
-      shotgun ? 0.05 : bb ? 0.004 : smg ? 0.006 : 0.014,
+      (shotgun ? 0.19 : bb ? 0.02 : smg ? 0.022 : 0.065) * hold,
+      (shotgun ? 0.05 : bb ? 0.004 : smg ? 0.006 : 0.014) * hold,
+      nine(w),
     );
     const hits = pickHits(w, from, to, shotTargets(bb), (a, b, margin) =>
       d.phys.blocked(a, b, margin, player.collider),
@@ -275,7 +408,8 @@ export function createGuns(n: {
       if (tank) net.send({ t: 'tank', apt: tank });
     }
     const near = from.distanceTo(camera.position);
-    if (mine) d.glitch(shotgun ? 0.9 : bb || quiet || weapon === 'mitra9' ? 0.08 : 0.4);
+    if (!mine) remotes.shot(by);
+    if (mine) d.glitch(shotgun ? 0.9 : bb || quiet || heist ? 0.08 : 0.4);
     else if (!bb && near < (shotgun ? 15 : 6)) {
       d.glitch(shotgun ? 0.4 : 0.2);
       player.recoil(0, (shotgun ? 0.03 : 0.012) * (1 - near / 16));
@@ -295,10 +429,10 @@ export function createGuns(n: {
     const dir = to.clone().sub(from).normalize();
     const all = shotTargets(bb);
     for (const h of hits) {
-      const same = JSON.stringify(h);
-      const body = all
-        .find((x) => JSON.stringify(x.hit) === same)
-        ?.parts.reduce((a, b) => (b.r > a.r ? b : a));
+      const head = h.who === 'banca' && h.head;
+      const same = JSON.stringify(head ? { ...h, head: undefined } : h);
+      const parts = all.find((x) => JSON.stringify(x.hit) === same)?.parts;
+      const body = head ? parts?.[0] : parts?.reduce((a, b) => (b.r > a.r ? b : a));
       const mid = body
         ? body.a.clone().lerp(body.b, 0.5)
         : h.who === 'player' && h.id === net.selfId
@@ -387,6 +521,7 @@ export function createGuns(n: {
   }
   function updateShots(dt: number) {
     gunfx.update(dt);
+    steady(dt);
     if (shellsIn > 0 && (shellsIn -= dt) <= 0) {
       const at = view.window();
       if (at) gunfx.shells(at, gunDir);
@@ -403,6 +538,22 @@ export function createGuns(n: {
     text: ammoText,
     reload: reload9,
     update: updateShots,
+    /** 0–1: quanto si sta mirando (rallenta il passo) */
+    get aim() {
+      return aimK;
+    },
+    get aiming() {
+      return aiming();
+    },
+    get changing() {
+      return !!changing;
+    },
+    /** la notte finisce: la visuale torna com'era */
+    dispose() {
+      cross.classList.remove('gun');
+      camera.fov = settings.fov;
+      camera.updateProjectionMatrix();
+    },
     /** il grilletto della mitraglietta: tenuto giù, spara da sola */
     get trigger() {
       return trigger;

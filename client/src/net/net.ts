@@ -50,6 +50,8 @@ export interface MoveLook {
   hidden?: boolean;
   down?: boolean;
   weapon?: Weapon;
+  pitch?: number;
+  reload?: boolean;
   smoke?: boolean;
   lift?: Vec3;
 }
