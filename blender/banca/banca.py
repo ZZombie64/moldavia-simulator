@@ -722,17 +722,17 @@ def munizioni():
 
 
 # ============================================================ attrezzi
-def trapano_caveau():
+def trapano_caveau(aid='trapano-caveau', GAMBE=YELLOW, MOTORE=(0.2, 0.42, 0.5), ANELLI=(0.14, 0.3, 0.36), vecchio=False):
     """il trapano da caveau sul treppiede con la calamita: buca verso −x (davanti alla porta); pezzo_punta gira"""
-    r, col, P, _ = start('trapano-caveau', 240)
+    r, col, P, _ = start(aid, 240)
     y = 1.0
     for a in (0.5, 2.6, 4.7):
-        tube(P, (0.3, y - 0.12, 0), (0.3 + 0.42 * math.cos(a), 0.02, 0.42 * math.sin(a)), 0.022, YELLOW, 8, **n_)
+        tube(P, (0.3, y - 0.12, 0), (0.3 + 0.42 * math.cos(a), 0.02, 0.42 * math.sin(a)), 0.022, GAMBE, 8, **n_)
         ball(P, 0.3 + 0.42 * math.cos(a), 0.02, 0.42 * math.sin(a), 0.04, 0.02, 0.04, BLACK, 8, 4)
     gbox(P, 0.12, 0.5, y - 0.16, y - 0.1, -0.1, 0.1, STEEL_D, **n_)
-    tube(P, (0.12, y, 0), (0.5, y, 0), 0.115, (0.2, 0.42, 0.5), 18, **n_)
+    tube(P, (0.12, y, 0), (0.5, y, 0), 0.115, MOTORE, 18, **n_)
     for i in range(5):
-        ring(P, (0.2 + i * 0.06, y, 0), 0.117, 0.008, (0.14, 0.3, 0.36), 'x', 18, 5, **n_)
+        ring(P, (0.2 + i * 0.06, y, 0), 0.117, 0.008, ANELLI, 'x', 18, 5, **n_)
     tube(P, (0.5, y, 0), (0.56, y, 0), 0.1, BLACK, 18, 0.07, **n_)
     tube(P, (-0.02, y, 0), (0.12, y, 0), 0.06, STEEL_L, 14, 0.09, **n_)
     for s in (-1, 1):
@@ -740,6 +740,13 @@ def trapano_caveau():
         tube(P, (0.36, y + 0.02, s * 0.22), (0.36, y + 0.02, s * 0.36), 0.026, BLACK, 9, **n_)
     gbox(P, 0.24, 0.42, y + 0.1, y + 0.17, -0.06, 0.06, BLACK, **n_)
     line(P, [(0.55, y, 0), (0.7, y - 0.3, 0.05), (0.66, 0.1, 0.2), (0.8, 0.02, 0.4)], 0.014, BLACK, 7, **n_)
+    if vecchio:
+        # il filo rattoppato col nastro, una pezza di lamiera sul motore, le macchie di grasso
+        tube(P, (0.2, y, 0), (0.29, y, 0), 0.122, STEEL_L, 18, **n_)
+        for x, h in ((0.7, y - 0.3), (0.69, y - 0.5)):
+            tube(P, (x, h - 0.05, 0.05), (x, h + 0.03, 0.06), 0.024, (0.75, 0.13, 0.1), 8, **n_)
+        for q, w in ((0.4, 0.05), (0.46, 0.035), (0.34, 0.03)):
+            ball(P, q, y + 0.06, 0.1, w, w * 0.7, 0.014, (0.12, 0.08, 0.06), 9, 5)
     P.make('trapano', r, col)
     L = fk.Part(241)
     ball(L, 0.42, y + 0.16, 0.03, 0.014, 0.014, 0.014, (0.3, 1, 0.3), 7, 4)
@@ -751,6 +758,31 @@ def trapano_caveau():
         a = i * 0.9
         ball(B, -0.36 + i * 0.015, y + 0.02 * math.sin(a), 0.02 * math.cos(a), 0.012, 0.009, 0.009, STEEL_L, 5, 4)
     tagged(B, 'punta', (0, y, 0), r, col)
+
+
+def trapano_vecchio():
+    """lo stesso trapano dopo vent'anni di cantiere: ruggine, una pezza sul motore, il filo rattoppato"""
+    trapano_caveau('trapano-vecchio', (0.45, 0.25, 0.15), (0.42, 0.3, 0.22), (0.3, 0.19, 0.13), True)
+
+
+def piante_banca():
+    """le piante della banca dal municipio: tre fogli azzurri arrotolati con l'elastico, uno mezzo aperto; lungo z, 0,6"""
+    r, col, P, _ = start('bottino-pianteBanca', 252)
+    BLU, BLU_L, CARTA = (0.16, 0.3, 0.55), (0.6, 0.74, 0.9), (0.9, 0.88, 0.8)
+    for x, y, s in ((-0.036, 0.034, 0.29), (0.036, 0.034, 0.27), (0, 0.094, 0.28)):
+        tube(P, (x, y, -s), (x, y, s), 0.033, CARTA, 14, **n_)
+        for e in (-1, 1):
+            tube(P, (x, y, e * s), (x, y, e * (s + 0.002)), 0.026, BLU, 12, **n_)
+            tube(P, (x, y, e * (s + 0.002)), (x, y, e * (s + 0.004)), 0.012, BLACK, 10, **n_)
+    for z in (-0.16, 0.16):
+        line(P, [(-0.07, 0.03, z), (-0.03, 0.115, z), (0, 0.129, z), (0.03, 0.115, z), (0.07, 0.03, z)], 0.004, RED, 6, **n_)
+    # il lembo aperto, col disegno in bianco: i muri, il caveau
+    gbox(P, 0.068, 0.24, 0.002, 0.007, -0.25, 0.25, BLU, **n_)
+    for x0, x1, z0, z1 in ((0.09, 0.225, -0.225, -0.219), (0.09, 0.225, 0.219, 0.225), (0.09, 0.096, -0.225, 0.225), (0.219, 0.225, -0.225, 0.225),
+                           (0.09, 0.17, -0.06, -0.054), (0.165, 0.171, -0.225, -0.1), (0.13, 0.225, 0.08, 0.086)):
+        gbox(P, x0, x1, 0.007, 0.0095, z0, z1, BLU_L, **n_)
+    ring(P, (0.178, 0.008, 0.155), 0.022, 0.003, BLU_L, 'y', 16, 5, **n_)
+    P.make('piante', r, col)
 
 
 def sacco_cadavere():
@@ -940,7 +972,7 @@ ASSETS = {
     'pistola9': pistola9, 'silenziatore9': silenziatore, 'mitraglietta9': mitraglietta9, 'munizioni9': munizioni,
     'trapano-caveau': trapano_caveau, 'mazzo-chiavi': chiavi, 'biglietto-codice': biglietto,
     'medicazione': medicazione, 'lavagna-colpo': lavagna_colpo, 'sacco-cadavere': sacco_cadavere,
-    'scatola-sacchi': scatola_sacchi,
+    'scatola-sacchi': scatola_sacchi, 'trapano-vecchio': trapano_vecchio, 'bottino-pianteBanca': piante_banca,
 }
 
 

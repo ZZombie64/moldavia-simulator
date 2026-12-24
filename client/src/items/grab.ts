@@ -22,6 +22,7 @@ const MASS: Partial<Record<ItemKind, number>> = {
   motoreAuto: 45,
   generatore: 32,
   samovarOro: 26,
+  cassaArmi: 24,
 };
 /** rimasto indietro di tanto (m) con lo spazio libero davanti: si sfila dallo stipite e torna in mano */
 const UNSTUCK = 1.4;

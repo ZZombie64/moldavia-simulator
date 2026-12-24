@@ -70,9 +70,13 @@ import {
   upgradeLevel,
   inBase,
   itemKindOf,
-  BAGS_ITEM,
-  DRILL_ITEM,
+  HEIST_PHOTOS,
+  JOB_ITEMS,
+  PLANS_ITEM,
   SAMOVAR_ITEM,
+  SILENCERS_PRICE,
+  jobItemsTonight,
+  type SetupWay,
   SUNK_LOOT,
   heistCarHome,
   silencersReady,
@@ -424,13 +428,16 @@ export class Room {
       return this.broadcastLobby();
     }
     if (act.a === 'start') return this.startHeist(userId);
-    if (act.a === 'parts' || act.a === 'pickup') return this.turner(userId, act);
+    if (act.a === 'parts' || act.a === 'pickup' || act.a === 'pay') return this.turner(userId, act);
     this.heist?.act(userId, c.state.pos, act);
   }
 
   /** un setup è fatto: si salva subito, e lo sanno tutti */
-  private setupDone(what: HeistSetup, by: string) {
+  private setupDone(what: HeistSetup, by: string, way?: SetupWay) {
     if (this.prep.done.includes(what)) return;
+    if (way) (this.prep.how ??= []).push(way);
+    // le piante del municipio dicono tutto quello che si poteva fotografare
+    if (what === 'recon') this.prep.photos = [...HEIST_PHOTOS];
     this.prep.done.push(what);
     saveGangs();
     this.broadcast({ t: 'heistSetup', what, by });
@@ -438,7 +445,10 @@ export class Room {
   }
 
   /** il tornitore di Navi: un termosifone oggi, i silenziatori un'altra notte */
-  private turner(userId: string, act: { a: 'parts'; item: string } | { a: 'pickup' }) {
+  private turner(
+    userId: string,
+    act: { a: 'parts'; item: string } | { a: 'pickup' } | { a: 'pay' },
+  ) {
     const c = this.clients.get(userId);
     if (!c || this.phase !== 'night' || this.heist || c.state.arrested || c.state.down) return;
     const [x, z] = TURNER.pos;
@@ -448,8 +458,13 @@ export class Room {
       if (silencersReady(p, this.gang.nights)) this.setupDone('silenziatori', userId);
       return;
     }
-    const s = this.world.items[act.item];
     if (p.done.includes('silenziatori') || p.parts !== undefined) return;
+    if (act.a === 'pay') {
+      if (this.gang.money < SILENCERS_PRICE) return;
+      this.gang.money -= SILENCERS_PRICE;
+      return this.setupDone('silenziatori', userId);
+    }
+    const s = this.world.items[act.item];
     if (s?.at !== 'held' || s.by !== userId) return;
     if (itemKindOf(this.world.lootSeed, act.item) !== 'termosifone') return;
     p.parts = this.gang.nights;
@@ -472,6 +487,7 @@ export class Room {
         blocks: () => [this.car.pos, this.moped.pos],
         done: (what, by) => this.setupDone(what, by),
         police: (pos) => this.broadcast({ t: 'call', pos, id: `m${this.calls++}` }),
+        cutter: (id) => gearOf(this.gang, id).equip.includes('pinze'),
         wail: (by) => {
           this.alarm = Math.min(100, this.alarm + 30);
           this.blame(by, 'antifurto', 30);
@@ -568,9 +584,11 @@ export class Room {
       p.wins++;
       if (samovar) p.samovar = true;
       delete p.parts;
+      delete p.how;
     } else if (h.inside) {
       // andata male: armi, auto e trapano sono rimasti là, il resto resta
       p.done = p.done.filter((s) => !HEIST_NEEDS.includes(s));
+      delete p.how;
     }
     saveGangs();
     this.lastNight = {
@@ -1038,11 +1056,14 @@ export class Room {
     const apt = item.split(':')[0]!;
     // l'arma dell'abitante: finché ce l'ha in mano, no
     if (!s && it.carried) return;
-    // il trapano del caveau c'è solo quando serve (shared/src/heistJobs.ts)
-    if (item === DRILL_ITEM && (!this.jobs || this.prep.done.includes('trapano'))) return;
+    // la roba dei setup c'è solo quando serve, e solo se stanotte c'è (shared/src/heistJobs.ts)
+    const job = Object.hasOwn(JOB_ITEMS, item) ? JOB_ITEMS[item] : undefined;
+    if (job && (!this.jobs || this.prep.done.includes(job.what))) return;
+    if (job && !jobItemsTonight(this.world.lootSeed).some((j) => j.id === item)) return;
+    // le piante sono chiuse in municipio
+    if (item === PLANS_ITEM && !this.world.openDoors.includes('municipio')) return;
     // il samovar d'oro: solo nel colpo, e solo a teca rotta
     if (item === SAMOVAR_ITEM && !this.world.heist?.glass) return;
-    if (item === BAGS_ITEM && (!this.jobs || this.prep.done.includes('sacchi'))) return;
     // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
     if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
     // dentro un cassetto: prima qualcuno deve aver frugato in un mobile di quella casa (quale mobile lo sa il
@@ -2727,15 +2748,12 @@ export class Room {
 
   private stashItem(item: string, by: string) {
     const kind = itemKindOf(this.world.lootSeed, item)!;
-    // il trapano del colpo non si vende, e il samovar si conta a parte (finishHeist)
+    // la roba dei setup non si vende, e il samovar si conta a parte (finishHeist)
     if (kind === 'samovarOro') return this.setItem(item, { at: 'stash' }, by);
-    if (kind === 'trapanoCaveau') {
+    const job = Object.hasOwn(JOB_ITEMS, item) ? JOB_ITEMS[item] : undefined;
+    if (job) {
       this.setItem(item, { at: 'stash' }, by);
-      return this.setupDone('trapano', by);
-    }
-    if (kind === 'sacchiCadaveri') {
-      this.setItem(item, { at: 'stash' }, by);
-      return this.setupDone('sacchi', by);
+      return this.setupDone(job.what, by, job.way);
     }
     // il ricettatore si stufa: ogni pezzo dello stesso tipo (stanotte e nelle notti appena passate) vale meno
     const seen = (this.gang.market?.[kind] ?? 0) + (this.soldTonight[kind] ?? 0);

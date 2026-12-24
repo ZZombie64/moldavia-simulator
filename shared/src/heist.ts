@@ -1,5 +1,6 @@
 import type { Txt } from './lang';
 import { L, T } from './lang';
+import type { SetupWay } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
 // Il colpo alla banca di Navi (docs/colpo-banca.md). Qui c'è tutto quello che server e client devono vedere uguale:
@@ -95,6 +96,8 @@ export interface HeistPrep {
   photos: HeistPhoto[];
   /** i pezzi dati al tornitore: la notte (GangState.nights) in cui li ha avuti */
   parts?: number;
+  /** i setup presi per la strada comoda, che nel colpo si paga (heistJobs.ts) */
+  how?: SetupWay[];
   wins: number;
   /** il samovar d'oro è in garage */
   samovar?: boolean;
@@ -1031,7 +1034,9 @@ export type HeistAct =
   | { a: 'photo'; what: HeistPhoto }
   /** nelle notti normali, al tornitore: gli do il termosifone, ritiro i silenziatori */
   | { a: 'parts'; item: string }
-  | { a: 'pickup' };
+  | { a: 'pickup' }
+  /** o i silenziatori già pronti, pagandoli */
+  | { a: 'pay' };
 
 /** quanto ci vuole (s) a fare una cosa tenendo premuto, col ruolo o senza */
 export function heistTime(
@@ -1417,7 +1422,11 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     samovar: 'teca',
     car: 0,
     drops: [],
-    stock: { ammo: 2 + 2 * crew, medkits: 1 + Math.ceil(crew / 2) },
+    // dalla cassa dei contrabbandieri escono metà delle munizioni di scorta
+    stock: {
+      ammo: (2 + 2 * crew) / (prep.how?.includes('cassa') ? 2 : 1),
+      medkits: 1 + Math.ceil(crew / 2),
+    },
     medkits: plan.medicazioni.map((_, i) => i),
     fallen: {},
     bridge: 0,

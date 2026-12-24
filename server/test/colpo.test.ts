@@ -21,6 +21,28 @@ import {
   doorOf,
   freshPrep,
   loadsOf,
+  ROLES,
+  gearOf,
+  pick,
+  placeWorld,
+  AUTO_SPOTS,
+  BAGS_SPOTS,
+  CRATE_ITEM,
+  CRATE_SPOTS,
+  DRILL_ITEM,
+  JOB_DROP,
+  OLD_DRILL_ITEM,
+  PLANS_ITEM,
+  SILENCERS_PRICE,
+  TURNER,
+  autoSpot,
+  crateTonight,
+  drillSpot,
+  freshHeist,
+  jobItemsTonight,
+  oldDrillSpot,
+  setupRumor,
+  vanTonight,
   type HeistAct,
   type HeistPrep,
 } from '@game/shared';
@@ -89,6 +111,104 @@ test('senza i setup il colpo non parte', async () => {
     a!.say({ t: 'heist', act: { a: 'start' } });
     assert.equal(a!.lobby.phase, 'lobby');
     assert.ok(a!.last('error'));
+  }
+});
+
+/** una notte normale, da soli, con quello che manca ancora */
+async function setupNight(room: string, more: Partial<HeistPrep> = {}, gang = {}) {
+  const [a] = await band(room, ['a'], { ...ready({ done: [], ...more }), ...gang });
+  a!.say({ t: 'role', role: ROLES[0]! });
+  a!.say({ t: 'ready', ready: true });
+  a!.say({ t: 'start' });
+  assert.equal(a!.lobby.phase, 'night');
+  return a!;
+}
+const grabHome = (p: Player, id: string) => {
+  p.say({ t: 'pick', item: id });
+  p.go(HOME);
+  p.say({ t: 'stash', items: [id] });
+};
+
+test('i setup hanno più strade, e ogni notte qualcosa si può fare', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    assert.ok(vanTonight(seed) || crateTonight(seed), 'le armi si possono cercare ogni notte');
+    assert.notEqual(drillSpot(seed), oldDrillSpot(seed));
+    for (const what of ['van', 'auto', 'trapano', 'sacchi'] as const)
+      assert.ok(setupRumor(what, seed), `${what}: una voce c’è sempre`);
+    // la voce dell'auto nomina il posto vero, ma non solo quello
+    const named = AUTO_SPOTS.filter((s) => setupRumor('auto', seed)!.includes(pick(s.name)));
+    assert.ok(named.includes(autoSpot(seed)) && named.length === 2);
+  }
+  assert.ok(CRATE_SPOTS.length > 1 && BAGS_SPOTS.length > 1);
+});
+
+test('la strada comoda si paga: trapano vecchio e cassa dei contrabbandieri', async () => {
+  let a = await setupNight('vecchio');
+  grabHome(a, OLD_DRILL_ITEM);
+  assert.deepEqual(saved('vecchio').heist!.done, ['trapano']);
+  assert.deepEqual(saved('vecchio').heist!.how, ['vecchio']);
+  a.say({ t: 'pick', item: DRILL_ITEM });
+  assert.equal(a.world.items[DRILL_ITEM], undefined, 'fatto uno, l’altro non serve più');
+
+  a = await setupNight('cassa');
+  const there = jobItemsTonight(a.world.lootSeed).some((x) => x.id === CRATE_ITEM);
+  grabHome(a, CRATE_ITEM);
+  assert.deepEqual(saved('cassa').heist!.done, there ? ['van'] : []);
+  const full = freshHeist(freshPrep(SEED), false, 2).stock.ammo;
+  assert.equal(freshHeist({ ...freshPrep(SEED), how: ['cassa'] }, false, 2).stock.ammo, full / 2);
+});
+
+test('le piante del municipio valgono il sopralluogo, ma prima si apre la porta', async () => {
+  const a = await setupNight('piante');
+  a.say({ t: 'pick', item: PLANS_ITEM });
+  assert.equal(a.world.items[PLANS_ITEM], undefined, 'il municipio è chiuso');
+  a.go([...placeWorld('municipio', 8, 0)].flatMap((v, i) => (i ? [0, v] : [v])));
+  a.say({ t: 'place', place: 'municipio', act: 'porta' });
+  grabHome(a, PLANS_ITEM);
+  assert.deepEqual(saved('piante').heist!.done, ['recon']);
+  assert.deepEqual(saved('piante').heist!.photos, [...HEIST_PHOTOS]);
+});
+
+test('i silenziatori: pagati si hanno subito, senza soldi no', async () => {
+  for (const [room, money] of [
+    ['paga', SILENCERS_PRICE + 10],
+    ['povero', SILENCERS_PRICE - 1],
+  ] as const) {
+    const a = await setupNight(room, {}, { money });
+    a.go([TURNER.pos[0], 0, TURNER.pos[1]]);
+    a.say({ t: 'heist', act: { a: 'pay' } });
+    const rich = room === 'paga';
+    assert.deepEqual(a.lobby.gang.heist!.done, rich ? ['silenziatori'] : []);
+    assert.equal(a.lobby.gang.money, rich ? 10 : money);
+  }
+});
+
+test('l’auto della fuga: con le pinze l’antifurto tace', async () => {
+  for (const tools of [['pinze'], []] as const) {
+    const a = await setupNight(
+      `auto${tools.length}`,
+      {},
+      {
+        gear: { a: { ...gearOf({}, 'a'), tools: [...tools], equip: [...tools] } },
+      },
+    );
+    const { at } = autoSpot(a.world.lootSeed);
+    a.go([at[0], 0, at[1]]);
+    a.say({ t: 'sidecarRide', on: true, which: 'auto' });
+    pass(0.2);
+    const ride = a.last('snapshot')!.rides!.find((r) => r.apt === 'auto')!;
+    assert.equal(ride.rider, 'a');
+    assert.equal(!!ride.hush, tools.length > 0);
+    a.say({
+      t: 'sidecar',
+      pos: [JOB_DROP.x, 0, JOB_DROP.z],
+      yaw: 0,
+      speed: 0,
+      throttle: 0,
+      steer: 0,
+    });
+    pass(0.2);
+    assert.ok(a.lobby.gang.heist!.done.includes('auto'), 'consegnata');
   }
 });
 

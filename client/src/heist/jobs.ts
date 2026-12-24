@@ -1,26 +1,25 @@
 import * as THREE from 'three';
 import {
   AUTO_TIME,
-  BAGS_ITEM,
-  BAGS_SPOT,
-  BANK,
   SAMOVAR_ITEM,
   bankPlan,
   bankWorld,
   BRIDGE_RANK,
-  DRILL_ITEM,
   HEIST_NEEDS,
   JOB_APT,
   JOB_DROP,
+  JOB_ITEMS,
+  PLACES,
+  PLANS_ITEM,
+  SILENCERS_PRICE,
+  jobItemsTonight,
+  setupRumor,
   L,
   SETUP_CARD,
   TURNER,
-  autoSpot,
-  drillSpot,
   pick,
   rankOf,
   silencersReady,
-  vanTonight,
   vanZone,
   type ClientMessage,
   type GangState,
@@ -30,6 +29,7 @@ import {
   type Role,
   type ServerMessage,
   type SidecarState,
+  type Vec3,
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
@@ -46,6 +46,10 @@ import type { HintView, Mark } from './hud';
 
 /** il setup seguito: lo sceglie la lavagna del colpo (ui/heistBoard.ts) e resta fra una notte e l'altra */
 export const tracking: { what: HeistSetup | null } = { what: null };
+/** da quanto vicino una cosa si riconosce (m) */
+const SEEN = 20;
+/** quello che si è già visto: «seme della notte:cosa»; il tornitore sta sempre lì */
+const found = new Set<string>();
 
 export interface JobsDeps {
   scene: THREE.Scene;
@@ -59,6 +63,12 @@ export interface JobsDeps {
   role: Role | null;
   heightAt(x: number, z: number): number;
   send(m: ClientMessage): void;
+  toast(text: string): void;
+  feet(): THREE.Vector3;
+  /** dov'è finito un oggetto: niente se nessuno l'ha toccato stanotte */
+  item(id: string): { at: string; pos?: Vec3 } | undefined;
+  /** ho addosso le pinze */
+  pliers(): boolean;
   /** il mezzo su cui sto ancora seduto: non si toglie da sotto */
   ridden(): Sidecar | null;
 }
@@ -71,38 +81,26 @@ export function createJobs(d: JobsDeps) {
   const open = () => night && rankOf(d.gang()) >= BRIDGE_RANK;
   const done = (s: HeistSetup) => !!d.gang().heist?.done.includes(s);
 
-  // ---- il trapano: roba pesante come le altre, ma sta in un cantiere
-  const drill = drillSpot(d.seed);
-  const drillOn = open() && !done('trapano');
-  const bagsOn = open() && !done('sacchi');
+  // ---- la roba da portare alla base: i trapani, la cassa di pistole, i sacchi, le piante del municipio
+  const tonight = open()
+    ? jobItemsTonight(d.seed)
+        .filter((x) => !done(JOB_ITEMS[x.id]!.what))
+        .map((x) => ({
+          ...x,
+          ...JOB_ITEMS[x.id]!,
+          pos: new THREE.Vector3(
+            x.at[0],
+            // le piante stanno su un tavolo: conta il pavimento del municipio, non il terreno lì sotto
+            (x.id === PLANS_ITEM
+              ? d.heightAt(PLACES.municipio.x, PLACES.municipio.z)
+              : d.heightAt(...x.at)) + x.y,
+            x.at[1],
+          ),
+        }))
+    : [];
   const teca = bankPlan(d.gang().heist?.seed ?? 1).teca;
   d.loot.setExtra(JOB_APT, () => [
-    ...(drillOn
-      ? [
-          {
-            id: DRILL_ITEM,
-            kind: 'trapanoCaveau' as const,
-            pos: new THREE.Vector3(drill.at[0], d.heightAt(...drill.at) + 0.05, drill.at[1]),
-            yaw: drill.yaw,
-            yard: true,
-          },
-        ]
-      : []),
-    ...(bagsOn
-      ? [
-          {
-            id: BAGS_ITEM,
-            kind: 'sacchiCadaveri' as const,
-            pos: new THREE.Vector3(
-              BAGS_SPOT.at[0],
-              d.heightAt(...BAGS_SPOT.at) + 0.05,
-              BAGS_SPOT.at[1],
-            ),
-            yaw: BAGS_SPOT.yaw,
-            yard: true,
-          },
-        ]
-      : []),
+    ...tonight.map((x) => ({ id: x.id, kind: x.kind, pos: x.pos, yaw: x.yaw, yard: true })),
     // nel colpo: il samovar d'oro, nella sua teca; si trascina come tutta la roba pesante
     ...(d.heist
       ? [
@@ -166,7 +164,7 @@ export function createJobs(d: JobsDeps) {
       if (s.rider && !taken.has(id)) {
         taken.add(id);
         if (id === 'van') throwDriver(r);
-        else wail = WAIL;
+        else if (!s.hush) wail = WAIL;
       }
       r.apply(s, players, now);
     }
@@ -213,10 +211,9 @@ export function createJobs(d: JobsDeps) {
       time: () =>
         id === 'van'
           ? 1.4
-          : d.role === 'scassinatore'
-            ? AUTO_TIME.scassinatore
-            : AUTO_TIME.chiunque,
-      noise: id === 'van' ? 1 : 2.5,
+          : (d.role === 'scassinatore' ? AUTO_TIME.scassinatore : AUTO_TIME.chiunque) +
+            (d.pliers() ? AUTO_TIME.fili : 0),
+      noise: id === 'van' || d.pliers() ? 1 : 2.5,
       done: () => d.send({ t: 'sidecarRide', on: true, which: id }),
     };
   }
@@ -227,7 +224,12 @@ export function createJobs(d: JobsDeps) {
     if (!taken.has(id))
       return id === 'van'
         ? L('TIENI E · tira giù l’autista', 'HOLD E · pull the driver out')
-        : L('TIENI E · forza l’auto della fuga', 'HOLD E · break into the getaway car');
+        : d.pliers()
+          ? L(
+              'TIENI E · taglia i fili dell’antifurto e forzala',
+              'HOLD E · cut the alarm wires and break in',
+            )
+          : L('TIENI E · forzala (ha l’antifurto)', 'HOLD E · break in (it has an alarm)');
     return L('E · guida', 'E · drive');
   }
 
@@ -251,9 +253,21 @@ export function createJobs(d: JobsDeps) {
       };
     return {
       text: L(
-        'Il tornitore: «Mi serve ghisa buona. Portami un termosifone»',
-        'The turner: “I need good cast iron. Bring me a radiator”',
+        `Il tornitore: «Un termosifone di ghisa, e torni un’altra notte. O ${SILENCERS_PRICE} lei e te li do adesso» · TIENI E, paga`,
+        `The turner: “A cast-iron radiator, and come back another night. Or ${SILENCERS_PRICE} lei and they’re yours now” · HOLD E, pay`,
       ),
+    };
+  }
+  /** tenendo premuto E dal tornitore, a mani vuote: si paga e si hanno subito */
+  function turnerPay() {
+    const g = d.gang();
+    const p = g.heist;
+    if (!turner || !p || p.parts !== undefined || done('silenziatori')) return null;
+    if (g.money < SILENCERS_PRICE) return null;
+    return {
+      time: () => 1.5,
+      noise: 0,
+      done: () => d.send({ t: 'heist', act: { a: 'pay' } }),
     };
   }
 
@@ -282,96 +296,127 @@ export function createJobs(d: JobsDeps) {
   }
 
   const held = () => [...rides].find(([, r]) => r === d.ridden())?.[0];
-  let vanMark = new THREE.Vector3();
-  let vanSeen = 0;
-  /** il promemoria: cosa seguire adesso, col segnale di dove andare */
+
+  // ---- quello che si è già visto coi propri occhi: solo da lì in poi c'è il segnale
+  let lookAt = 0;
+  function look(now: number) {
+    if (!open() || now < lookAt) return;
+    lookAt = now + 400;
+    const me = d.feet();
+    const near = (key: string, p: THREE.Vector3, r: number, what?: HeistSetup) => {
+      if (found.has(key) || me.distanceTo(p) > r) return;
+      found.add(key);
+      if (what)
+        d.toast(
+          L(
+            `Trovato qualcosa per il colpo: ${pick(SETUP_CARD[what].name).toLowerCase()}.`,
+            `Found something for the heist: ${pick(SETUP_CARD[what].name).toLowerCase()}.`,
+          ),
+        );
+    };
+    for (const x of tonight)
+      if (!done(x.what) && !d.item(x.id))
+        // le piante si vedono solo da dentro la sala
+        near(`${d.seed}:${x.id}`, x.pos, x.id === PLANS_ITEM ? 6 : SEEN, x.what);
+    const auto = rides.get('auto');
+    if (auto && !taken.has('auto')) near(`${d.seed}:auto`, auto.position, SEEN, 'auto');
+    if (turner) near('tornitore', turnerAt, SEEN);
+  }
+
+  let zone = '';
+  let zoneAt = 0;
+  /** il promemoria di quello che si è scelto di seguire: le voci che girano, e il segnale solo su ciò che si è già visto */
   function hint(now: number): HintView | null {
     const g = d.gang();
     if (!g.heist || rankOf(g) < BRIDGE_RANK || d.heist) return null;
-    const card = (what: HeistSetup, text: string, mark?: Mark) => ({
+    look(now);
+    const card = (what: HeistSetup, text: string, marks: Mark[] = []) => ({
       title: pick(SETUP_CARD[what].name),
       text,
-      marks: mark ? [mark] : [],
+      marks,
     });
-    const at = (x: number, z: number, up = 2): Mark => ({
-      pos: new THREE.Vector3(x, d.heightAt(x, z) + up, z),
+    const mark = (p: THREE.Vector3, up = 2): Mark => ({
+      pos: new THREE.Vector3(p.x, p.y + up, p.z),
       cls: '',
     });
-    // chi guida un mezzo rubato sa sempre dove portarlo
+    // chi guida un mezzo rubato: la strada di casa la sa, il punto si vede arrivando
     for (const [id, r] of rides)
-      if (r.mine)
+      if (r.mine) {
+        const drop = new THREE.Vector3(JOB_DROP.x, d.heightAt(JOB_DROP.x, JOB_DROP.z), JOB_DROP.z);
         return card(
           id,
-          L('Portalo davanti al garage e fermati', 'Drive it to the front of the garage and stop'),
-          at(JOB_DROP.x, JOB_DROP.z),
+          L('Davanti al garage, e fermo', 'To the front of the garage, and stop'),
+          drop.distanceTo(r.position) < 70 ? [mark(drop)] : [],
         );
+      }
     const what = tracking.what;
     if (!what || done(what)) return null;
-    if (what === 'recon')
+    if (what === 'recon' && d.isDay)
       return card(
         what,
-        d.isDay
-          ? L(
-              'Entrate nella banca di Navi e fotografate la lista',
-              'Enter the Navi bank and photograph the list',
-            )
-          : L('Si fa di giorno', 'Do it by day'),
-        d.isDay ? at(BANK.x, BANK.z + BANK.d / 2, 3) : undefined,
+        L(
+          'La banca di Navi è aperta. O di notte, le piante in municipio',
+          'The bank in Navi is open. Or by night, the plans in the town hall',
+        ),
       );
     if (d.isDay) return card(what, L('Si fa di notte', 'Do it at night'));
+    // qualcuno l'ha già preso stanotte: resta da portarlo a casa
+    const mine = tonight.filter((x) => x.what === what);
+    if (mine.some((x) => ['held', 'trunk', 'moped'].includes(d.item(x.id)?.at ?? '')))
+      return card(what, L('Ce l’avete: portatelo alla base', 'You have it: take it to the base'));
+    // al suo posto e già visto, o lasciato a terra da uno di noi
+    const marks = mine.flatMap((x) => {
+      const s = d.item(x.id);
+      if (s) return s.at === 'world' && s.pos ? [mark(new THREE.Vector3(...s.pos), 1.6)] : [];
+      return found.has(`${d.seed}:${x.id}`) ? [mark(x.pos, x.id === PLANS_ITEM ? 0.4 : 1.6)] : [];
+    });
+    const rumor = setupRumor(what, d.seed) ?? '';
     if (what === 'van') {
       const r = rides.get('van');
-      if (!r)
-        return card(
-          what,
-          vanTonight(d.seed)
-            ? L('Il furgone è in giro', 'The van is around')
-            : L(
-                'Stanotte il furgone non gira: riprovate domani',
-                'No van tonight: try again tomorrow',
-              ),
-        );
-      // segnalato: ogni tanto, non in diretta
-      if (now > vanSeen) {
-        vanSeen = now + 6000;
-        vanMark = r.position.clone().setY(r.position.y + 2.6);
+      if (!r) return card(what, rumor, marks);
+      // qualcuno lo vede passare: ogni tanto, e solo la zona
+      if (now > zoneAt) {
+        zoneAt = now + 40_000;
+        zone = pick(vanZone(r.position.x, r.position.z));
       }
-      return card(what, L('Fermatelo: ', 'Stop it: ') + pick(vanZone(vanMark.x, vanMark.z)), {
-        pos: vanMark,
-        cls: '',
-      });
+      if (r.position.distanceTo(d.feet()) < 60) marks.push(mark(r.position, 2.6));
+      return card(
+        what,
+        `${rumor} ${L(`Il furgone è passato ${zone}.`, `The van went by ${zone}.`)}`,
+        marks,
+      );
     }
     if (what === 'auto') {
       const r = rides.get('auto');
-      const s = autoSpot(d.seed);
+      if (r && (taken.has('auto') || found.has(`${d.seed}:auto`)))
+        return card(what, L('Eccola', 'There it is'), [mark(r.position)]);
+      return card(what, rumor);
+    }
+    if (what === 'recon')
       return card(
         what,
-        L('È ', 'It’s ') + pick(s.name),
-        r ? at(r.position.x, r.position.z) : at(...s.at),
+        L(
+          'Le piante della banca sono in municipio, a Navi. Le foto si fanno di giorno',
+          'The bank’s plans are in the town hall, in Navi. Photos are for the daytime',
+        ),
+        marks,
+      );
+    if (what === 'silenziatori') {
+      const parts = g.heist.parts;
+      return card(
+        what,
+        silencersReady(g.heist, g.nights)
+          ? L('Il tornitore ha finito', 'The turner is done')
+          : parts !== undefined
+            ? L('Il tornitore ci lavora: un’altra notte', 'The turner is on it: another night')
+            : L(
+                `Il tornitore, a Navi: ghisa, oppure ${SILENCERS_PRICE} lei`,
+                `The turner, in Navi: cast iron, or ${SILENCERS_PRICE} lei`,
+              ),
+        found.has('tornitore') ? [mark(turnerAt, 2.2)] : [],
       );
     }
-    if (what === 'trapano') return card(what, L('È ', 'It’s ') + pick(drill.name), at(...drill.at));
-    if (what === 'sacchi')
-      return card(what, L('Dietro la farmacia', 'Behind the pharmacy'), at(...BAGS_SPOT.at));
-    const parts = g.heist.parts;
-    return card(
-      what,
-      silencersReady(g.heist, g.nights)
-        ? L(
-            'Sono pronti: ritirateli dal tornitore, a Navi',
-            'They’re ready: pick them up from the turner in Navi',
-          )
-        : parts !== undefined
-          ? L(
-              'Il tornitore ci lavora: pronti un’altra notte',
-              'The turner is on it: ready another night',
-            )
-          : L(
-              'Portate un termosifone al tornitore, a Navi',
-              'Take a radiator to the turner in Navi',
-            ),
-      parts === undefined || silencersReady(g.heist, g.nights) ? at(...TURNER.pos, 2.2) : undefined,
-    );
+    return card(what, rumor, marks);
   }
 
   return {
@@ -379,6 +424,7 @@ export function createJobs(d: JobsDeps) {
     tracking,
     turnerPoint: turner ? turnerPoint : null,
     turnerJob,
+    turnerPay,
     theft,
     ridePrompt,
     snapshot,

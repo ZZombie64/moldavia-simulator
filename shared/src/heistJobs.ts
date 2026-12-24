@@ -1,11 +1,15 @@
 import { hashSeed, mulberry32 } from './rng';
 import type { Vec3 } from './index';
 import type { HeistPrep, HeistSetup } from './heist';
-import { L, T, type Txt } from './lang';
+import { L, T, pick, type Txt } from './lang';
+import { PLACES } from './places';
+import type { ItemKind } from './items';
 
 // I setup del colpo in banca nelle notti normali (docs/colpo-banca.md): il furgone delle armi che gira per la città, l'auto
 // della fuga parcheggiata ogni notte in un posto diverso, il trapano nei cantieri, il tornitore a Navi. Dove sta ogni
 // cosa lo decide il seme della notte: lo sanno il server, i client e la lavagna del colpo.
+// Ogni setup ha più strade (Phil, 24 dicembre: «troppo lineari e guidati»): ne basta una, e quella più comoda di solito
+// costa qualcosa nel colpo. La lavagna dice le voci che girano (setupRumor), non il punto: il punto si segna da vicino.
 
 type P2 = [number, number];
 export type JobRide = 'van' | 'auto';
@@ -145,8 +149,8 @@ export const AUTO_SPOTS: JobSpot[] = [
 ];
 export const autoSpot = (seed: number) =>
   AUTO_SPOTS[Math.floor(mulberry32(hashSeed(seed, 'colpo/auto'))() * AUTO_SPOTS.length)]!;
-/** quanto ci vuole a forzarla (s) */
-export const AUTO_TIME = { scassinatore: 4, chiunque: 9 };
+/** quanto ci vuole a forzarla (s); con le pinze prima si tagliano i fili dell'antifurto: più lento, ma non suona [proposta] */
+export const AUTO_TIME = { scassinatore: 4, chiunque: 9, fili: 6 };
 
 // ------------------------------------------------------------ il trapano
 
@@ -176,22 +180,103 @@ export const DRILL_SPOTS: JobSpot[] = [
 ];
 export const drillSpot = (seed: number) =>
   DRILL_SPOTS[Math.floor(mulberry32(hashSeed(seed, 'colpo/trapano'))() * DRILL_SPOTS.length)]!;
-/** «appartamento» finto del trapano, come OFFICE_APT per l'ufficio */
+/** in un altro cantiere ce n'è uno vecchio: buca, ma piano e s'inceppa [proposta] */
+export const oldDrillSpot = (seed: number) => {
+  const rest = DRILL_SPOTS.filter((s) => s !== drillSpot(seed));
+  return rest[Math.floor(mulberry32(hashSeed(seed, 'colpo/vecchio'))() * rest.length)]!;
+};
+/** col trapano vecchio: quanto ci mette in più, e quanto prima s'inceppa */
+export const OLD_DRILL = { slow: 1.35, jam: 0.7 };
+
+// ------------------------------------------------------------ le altre strade
+
+/** la cassa di pistole dei contrabbandieri: al posto del furgone, ma con meno munizioni di scorta [proposta] */
+export const CRATE_SPOTS: JobSpot[] = [
+  {
+    at: [309.9, -127.4],
+    yaw: 0.3,
+    name: T(() => L('al porto di Navi, sotto un telone', 'at the Navi docks, by a tarpaulin')),
+  },
+  {
+    at: [311, -172.6],
+    yaw: 1.2,
+    name: T(() => L('in fondo alla banchina di Navi', 'at the far end of the Navi quay')),
+  },
+  {
+    at: [129.6, -71.5],
+    yaw: 0.4,
+    name: T(() => L('all’autobus abbandonato, a est', 'at the abandoned bus, out east')),
+  },
+];
+export const crateSpot = (seed: number) =>
+  CRATE_SPOTS[Math.floor(mulberry32(hashSeed(seed, 'colpo/cassa'))() * CRATE_SPOTS.length)]!;
+/** c'è sempre quando il furgone non gira, e a volte anche insieme: le armi si possono cercare ogni notte */
+export const crateTonight = (seed: number) =>
+  !vanTonight(seed) || mulberry32(hashSeed(seed, 'colpo/cassa-notte'))() < 0.35;
+
+/** lo scatolone dei sacchi per cadaveri: dietro la farmacia, o dietro la chiesa di Navi per i funerali [proposta] */
+export const BAGS_SPOTS: JobSpot[] = [
+  { at: [47, 30.4], yaw: 0.2, name: T(() => L('dietro la farmacia', 'behind the pharmacy')) },
+  {
+    at: [469.5, 241],
+    yaw: 1.4,
+    name: T(() => L('dietro la chiesa di Navi', 'behind the church in Navi')),
+  },
+];
+export const bagsSpot = (seed: number) =>
+  BAGS_SPOTS[Math.floor(mulberry32(hashSeed(seed, 'colpo/sacchi'))() * BAGS_SPOTS.length)]!;
+
+// ------------------------------------------------------------ la roba dei setup, da portare alla base
+
+/** «appartamento» finto della roba dei setup, come OFFICE_APT per l'ufficio */
 export const JOB_APT = 'colpo';
 export const DRILL_ITEM = `${JOB_APT}:0`;
-
-/** lo scatolone dei sacchi per cadaveri: ogni notte sul retro della farmacia [proposta] */
-export const BAGS_SPOT: { at: P2; yaw: number } = { at: [47, 30.4], yaw: 0.2 };
 export const BAGS_ITEM = `${JOB_APT}:1`;
 /** il samovar d'oro del caveau: si trascina, come un televisore */
 export const SAMOVAR_ITEM = `${JOB_APT}:2`;
+export const CRATE_ITEM = `${JOB_APT}:3`;
+/** le piante della banca, sul tavolo del consiglio in municipio: valgono tutte e cinque le foto [proposta] */
+export const PLANS_ITEM = `${JOB_APT}:4`;
+export const OLD_DRILL_ITEM = `${JOB_APT}:5`;
 /** quanti ne ha ognuno durante il colpo (Phil, 23 dicembre: massimo due) */
 export const SACKS_EACH = 2;
+
+/** la strada più comoda, che nel colpo si paga (HeistPrep.how) */
+export type SetupWay = 'cassa' | 'vecchio';
+export interface JobItem {
+  kind: ItemKind;
+  /** quale setup chiude quando arriva alla base */
+  what: HeistSetup;
+  way?: SetupWay;
+}
+export const JOB_ITEMS: Record<string, JobItem> = {
+  [DRILL_ITEM]: { kind: 'trapanoCaveau', what: 'trapano' },
+  [OLD_DRILL_ITEM]: { kind: 'trapanoVecchio', what: 'trapano', way: 'vecchio' },
+  [BAGS_ITEM]: { kind: 'sacchiCadaveri', what: 'sacchi' },
+  [CRATE_ITEM]: { kind: 'cassaArmi', what: 'van', way: 'cassa' },
+  [PLANS_ITEM]: { kind: 'pianteBanca', what: 'recon' },
+};
+/** dove sta stanotte ogni pezzo, e a quanto da terra; chi non c'è stanotte manca */
+export function jobItemsTonight(seed: number) {
+  const m = PLACES.municipio;
+  const [c, s] = [Math.cos(m.yaw), Math.sin(m.yaw)];
+  const [lx, lz] = [-0.1, -12.4];
+  const out: { id: string; at: P2; y: number; yaw: number }[] = [
+    { id: DRILL_ITEM, ...drillSpot(seed), y: 0.05 },
+    { id: OLD_DRILL_ITEM, ...oldDrillSpot(seed), y: 0.05 },
+    { id: BAGS_ITEM, ...bagsSpot(seed), y: 0.05 },
+    { id: PLANS_ITEM, at: [m.x + lx * c + lz * s, m.z - lx * s + lz * c], y: 1.66, yaw: m.yaw },
+  ];
+  if (crateTonight(seed)) out.push({ id: CRATE_ITEM, ...crateSpot(seed), y: 0.05 });
+  return out;
+}
 
 // ------------------------------------------------------------ il tornitore
 
 /** fuori dal cancello della fabbrica di Navi */
 export const TURNER: { pos: P2; yaw: number } = { pos: [465.8, -52.6], yaw: Math.PI };
+/** senza aspettare: li ha già fatti per un altro, e si fa pagare [valore proposto] */
+export const SILENCERS_PRICE = 800;
 /** i silenziatori sono pronti? (la notte dopo che ha avuto il termosifone) */
 export const silencersReady = (p: HeistPrep, nights: number) =>
   p.parts !== undefined && nights > p.parts && !p.done.includes('silenziatori');
@@ -201,30 +286,32 @@ export const silencersReady = (p: HeistPrep, nights: number) =>
 export interface SetupCard {
   name: Txt;
   what: Txt;
-  steps: Txt;
-  tip: Txt;
+  /** le strade: ne basta una */
+  ways: Txt[];
 }
 export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
   van: {
-    name: T(() => L('Il furgone delle armi', 'The weapons van')),
+    name: T(() => L('Le armi', 'The guns')),
     what: T(() =>
       L(
         'Pistole 9mm per tutti e la mitraglietta dell’Armato.',
         '9mm pistols for everyone, and the Gunner’s submachine gun.',
       ),
     ),
-    steps: T(() =>
-      L(
-        'Un furgone bianco con la scritta FRIGO-SERVIS gira per la città. Fermatelo, tenete E per tirare giù l’autista e portatelo davanti al garage.',
-        'A white van marked FRIGO-SERVIS drives around town. Stop it, hold E to pull the driver out, and bring it to the front of the garage.',
+    ways: [
+      T(() =>
+        L(
+          'Il furgone FRIGO-SERVIS, quando gira: sotto le cassette ha armi e munizioni a volontà. L’autista ha paura degli spari e il telefono facile.',
+          'The FRIGO-SERVIS van, when it’s out: guns and plenty of ammo under the crates. The driver fears gunfire and is quick to call.',
+        ),
       ),
-    ),
-    tip: T(() =>
-      L(
-        'Si ferma alle consegne. Oppure mettetevi davanti, a piedi o di traverso con la macchina. Se sparate, scappa e chiama la milizia.',
-        'It stops for deliveries. Or stand in its way, on foot or with your car across the road. If you shoot, it flees and calls the police.',
+      T(() =>
+        L(
+          'Una cassa verde dei contrabbandieri, da portare via a braccia. Le armi ci sono, ma con metà delle munizioni di scorta.',
+          'A smugglers’ green crate, carried off by hand. The guns are there, but with half the spare ammo.',
+        ),
       ),
-    ),
+    ],
   },
   auto: {
     name: T(() => L('L’auto della fuga', 'The getaway car')),
@@ -234,60 +321,61 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         'A low, boxy hatchback, faster and smoother than yours. It’s the only car you use in the heist.',
       ),
     ),
-    steps: T(() =>
-      L(
-        'È parcheggiata ogni notte in un posto diverso. Tenete E per forzarla, poi guidatela fin davanti al garage.',
-        'It’s parked somewhere different every night. Hold E to break in, then drive it to the front of the garage.',
+    ways: [
+      T(() =>
+        L(
+          'Di forza: si fa in fretta, lo Scassinatore ancora di più. Ma l’antifurto sveglia i vicini.',
+          'By force: it’s quick, quicker for the Lockpick. But the alarm wakes the neighbours.',
+        ),
       ),
-    ),
-    tip: T(() =>
-      L(
-        'Ha l’antifurto: appena parte suona e sveglia i vicini. Lo Scassinatore ci mette la metà.',
-        'It has an alarm: once it starts, it wails and wakes the neighbours. The Lockpick takes half the time.',
+      T(() =>
+        L(
+          'Con le pinze addosso: prima si tagliano i fili. Ci vuole di più, e non se ne accorge nessuno.',
+          'With the pliers on you: cut the wires first. It takes longer, and nobody notices.',
+        ),
       ),
-    ),
+    ],
   },
   trapano: {
     name: T(() => L('Il trapano', 'The drill')),
     what: T(() =>
       L(
-        'Apre il caveau quando il codice non si può usare. Rubato una volta, resta vostro.',
-        'It opens the vault when the code can’t be used. Steal it once and it’s yours to keep.',
+        'Apre la porta corazzata, e il caveau. Rubato una volta, resta vostro finché non lo usate.',
+        'It opens the armoured door, and the vault. Steal it once and it’s yours until you use it.',
       ),
     ),
-    steps: T(() =>
-      L(
-        'Sta in un cantiere, giallo, sul treppiede. Prendetelo in braccio e portatelo alla base.',
-        'It’s on a building site, yellow, on its tripod. Pick it up and take it to the base.',
+    ways: [
+      T(() => L('Quello nuovo, coi piedi gialli.', 'The new one, with yellow legs.')),
+      T(() =>
+        L(
+          'Quello vecchio, tutto ruggine: buca lo stesso, ma ci mette un terzo in più e s’inceppa spesso.',
+          'The old one, all rust: it still drills, but takes a third longer and jams a lot.',
+        ),
       ),
-    ),
-    tip: T(() =>
-      L(
-        'Pesa come un termosifone: portate la macchina vicino, nel baule ci sta.',
-        'It’s as heavy as a radiator: park close, it fits in the trunk.',
-      ),
-    ),
+    ],
   },
   recon: {
     name: T(() => L('Il sopralluogo', 'The recon')),
     what: T(() =>
       L(
-        'Facoltativo. Quello che fotografate è segnato nel punto esatto durante il colpo.',
-        'Optional. What you photograph is marked in its exact spot during the heist.',
+        'Facoltativo. Quello che conoscete della banca è segnato nel punto esatto durante il colpo.',
+        'Optional. What you know about the bank is marked in its exact spot during the heist.',
       ),
     ),
-    steps: T(() =>
-      L(
-        'Di giorno la banca di Navi è aperta: entrate da clienti e tenete E davanti alle cinque cose della lista.',
-        'By day the bank in Navi is open: walk in as customers and hold E in front of the five things on the list.',
+    ways: [
+      T(() =>
+        L(
+          'Di giorno, da clienti: cinque foto. Dove il pubblico non va, le guardie vi sbattono fuori.',
+          'By day, as customers: five photos. In the staff area the guards throw you out.',
+        ),
       ),
-    ),
-    tip: T(() =>
-      L(
-        'Dove il pubblico non va le guardie vi sbattono fuori: aspettate che si girino.',
-        'In the staff area the guards throw you out: wait until they look away.',
+      T(() =>
+        L(
+          'Di notte, in municipio: sul tavolo del consiglio ci sono le piante della banca, con tutto segnato. Il custode ha il sonno leggero.',
+          'By night, in the town hall: the bank’s plans are on the council table, with everything on them. The caretaker is a light sleeper.',
+        ),
       ),
-    ),
+    ],
   },
   silenziatori: {
     name: T(() => L('I silenziatori', 'The silencers')),
@@ -297,18 +385,20 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         'Optional. Eight shots each that don’t set off the alarm.',
       ),
     ),
-    steps: T(() =>
-      L(
-        'Di notte il tornitore aspetta fuori dal cancello della fabbrica di Navi. Portategli un termosifone di ghisa e tornate da lui un’altra notte.',
-        'At night the turner waits outside the Navi factory gate. Bring him a cast-iron radiator and come back to him another night.',
+    ways: [
+      T(() =>
+        L(
+          'Il tornitore, fuori dalla fabbrica di Navi, li fa con un termosifone di ghisa. Gratis, ma ci lavora fino a un’altra notte.',
+          'The turner, outside the Navi factory, makes them from a cast-iron radiator. Free, but it takes him until another night.',
+        ),
       ),
-    ),
-    tip: T(() =>
-      L(
-        'Il ponte va pagato. I termosifoni si staccano dai muri degli appartamenti, col Forte o con la chiave a tubo.',
-        'You need to pay for the bridge. Radiators come off apartment walls, with the Muscle or a pipe wrench.',
+      T(() =>
+        L(
+          'Ne ha già un paio pronti per un altro cliente: con 800 lei ha cambiato cliente.',
+          'He already has a few ready for another client: for 800 lei, he has a new client.',
+        ),
       ),
-    ),
+    ],
   },
   sacchi: {
     name: T(() => L('I sacchi per cadaveri', 'The body bags')),
@@ -318,17 +408,58 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
         'Optional. Two each: once a guard is in a bag, nobody notices them any more.',
       ),
     ),
-    steps: T(() =>
-      L(
-        'Di notte sul retro della farmacia c’è uno scatolone di sacchi neri. Prendetelo in braccio e portatelo alla base.',
-        'At night there’s a box of black bags behind the pharmacy. Pick it up and take it to the base.',
+    ways: [
+      T(() =>
+        L(
+          'Uno scatolone di sacchi neri, lasciato fuori di notte da chi ne usa tanti.',
+          'A box of black bags, left outside at night by people who use a lot of them.',
+        ),
       ),
-    ),
-    tip: T(() =>
-      L(
-        'Nel colpo stendete la guardia, poi tenete E sul corpo. Usateli per chi cade dove passano le altre guardie.',
-        'In the heist, knock the guard out, then hold E on the body. Use them where the other guards walk by.',
-      ),
-    ),
+    ],
   },
 };
+
+/** due posti, uno vero e uno no, in ordine a caso: «qua, o forse là» */
+function twoSpots(seed: number, key: string, all: JobSpot[], real: JobSpot) {
+  const r = mulberry32(hashSeed(seed, `colpo/voce-${key}`));
+  const rest = all.filter((s) => s !== real);
+  const two = [real, rest[Math.floor(r() * rest.length)]!];
+  return (r() < 0.5 ? two : two.reverse()).map((s) => pick(s.name)) as [string, string];
+}
+/** le voci di stanotte su un setup (lingua di chi legge); null se non se ne sa niente di nuovo */
+export function setupRumor(what: HeistSetup, seed: number): string | null {
+  if (what === 'van') {
+    const out: string[] = [];
+    if (vanTonight(seed)) out.push(L('Il furgone stanotte lavora.', 'The van is working tonight.'));
+    if (crateTonight(seed)) {
+      const [a, b] = twoSpots(seed, 'cassa', CRATE_SPOTS, crateSpot(seed));
+      out.push(
+        L(
+          `Una cassa verde l’hanno vista ${a}; c’è chi dice ${b}.`,
+          `A green crate was seen ${a}; some say ${b}.`,
+        ),
+      );
+    }
+    return out.join(' ');
+  }
+  if (what === 'auto') {
+    const [a, b] = twoSpots(seed, 'auto', AUTO_SPOTS, autoSpot(seed));
+    return L(
+      `Il padrone la lascia ${a}, o forse ${b}.`,
+      `The owner leaves it ${a}, or maybe ${b}.`,
+    );
+  }
+  if (what === 'trapano') {
+    const two = DRILL_SPOTS.filter((s) => s === drillSpot(seed) || s === oldDrillSpot(seed));
+    return L(
+      `Ce n’è uno ${pick(two[0]!.name)}, e uno ${pick(two[1]!.name)}. Quale sia quello buono non lo sa nessuno.`,
+      `There’s one ${pick(two[0]!.name)}, and one ${pick(two[1]!.name)}. Nobody knows which is the good one.`,
+    );
+  }
+  if (what === 'sacchi')
+    return L(
+      `Stanotte lo scatolone è ${pick(BAGS_SPOTS[0]!.name)}, oppure ${pick(BAGS_SPOTS[1]!.name)}.`,
+      `Tonight the box is ${pick(BAGS_SPOTS[0]!.name)}, or ${pick(BAGS_SPOTS[1]!.name)}.`,
+    );
+  return null;
+}

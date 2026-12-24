@@ -105,6 +105,7 @@ export const BANCA = defineAssets([
   model('sacco-cadavere', 'Sacco nero chiuso con dentro qualcuno', 'garage'),
   model('scatola-sacchi', 'Scatolone dei sacchi neri, aperto', 'garage'),
   model('trapano-caveau', 'Trapano da caveau sul treppiede: la punta gira', 'garage'),
+  model('trapano-vecchio', 'Trapano da caveau vecchio e arrugginito', 'garage'),
   model('mazzo-chiavi', 'Mazzo di chiavi', 'garage'),
   model('biglietto-codice', 'Biglietto col codice del caveau', 'garage'),
   model('medicazione', 'Cassetta del pronto soccorso', 'garage'),
