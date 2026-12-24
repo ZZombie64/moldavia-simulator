@@ -48,8 +48,6 @@ const DEFAULTS = {
   fpsLimit: 0 as 0 | 30 | 60 | 120,
   fov: 75,
   brightness: 1,
-  /** quanto è rovinato il nastro: 0 immagine pulita, 1 come è nato */
-  vhs: 1,
   /** l'immagine che si strappa negli urti */
   glitch: true,
   /** quanto trema e ondeggia la videocamera a mano */
