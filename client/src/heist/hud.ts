@@ -5,6 +5,7 @@ import {
   HEIST_ROLE_INFO,
   L,
   NAVI_SHORE_X,
+  PAGER,
   heistCarHome,
   heistMission,
   loadsOf,
@@ -149,8 +150,13 @@ export function createHeistHud() {
               ? L(`ONDATA ${h.wave.n + 1} fra ${soon} s`, `WAVE ${h.wave.n + 1} in ${soon} s`)
               : L(`ONDATA ${h.wave.n + 1} alle porte`, `WAVE ${h.wave.n + 1} at the doors`)
         }</p>`;
+    // in silenzio: quante volte si può ancora rispondere, e quanto sono sul chi vive
+    const calm =
+      h.loud || !h.inside
+        ? ''
+        : `<p class="calm"><span>${L('CERCAPERSONE', 'PAGERS')} ${'■'.repeat(h.answered)}${'□'.repeat(PAGER.max - h.answered)}</span><span class="${h.wary ? 'hot' : ''}">${L('SOSPETTO', 'SUSPICION')} ${'▲'.repeat(h.wary)}${'△'.repeat(3 - h.wary)}</span></p>`;
     const html =
-      `<h3 class="${h.loud ? 'loud' : ''}">${pick(ms.title)}</h3>${wave}<ul>` +
+      `<h3 class="${h.loud ? 'loud' : ''}">${pick(ms.title)}</h3>${wave}${calm}<ul>` +
       ms.goals
         .map((g) => {
           const mine = g.best && m?.role === g.best;
@@ -175,6 +181,7 @@ export function createHeistHud() {
         `<p><b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><span>${Math.ceil(m.hp)}</span></p><div class="${k < 0.35 ? 'low' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
         `<p class="bag">${L('BORSONE', 'BAG')} ${'■'.repeat(m.bag)}${'□'.repeat(Math.max(0, loadsOf(m.role) - m.bag))}</p>` +
         (m.tool ? `<p class="bag tool">${L('TRAPANO IN SPALLA', 'CARRYING THE DRILL')}</p>` : '') +
+        (m.body ? `<p class="bag tool">${L('SACCO IN SPALLA', 'CARRYING A BAG')}</p>` : '') +
         (m.quiet > 0 ? `<p class="bag">${L('SILENZIATORE', 'SILENCER')} ${m.quiet}</p>` : '') +
         (m.sacks > 0 ? `<p class="bag">${L('SACCHI', 'BODY BAGS')} ${m.sacks}</p>` : '');
       if (l !== lastLife) {

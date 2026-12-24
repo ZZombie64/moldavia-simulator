@@ -393,6 +393,23 @@ export const sfx = {
     tone(d, t + 0.2, 0.24, 2150, 1350, 0.12);
     noise(d, t, 0.4, 2600, 3, 0.05);
   },
+  /** il cercapersone di una guardia: due trilli secchi */
+  pager(pos: P3) {
+    const d = out(pos, 34);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (const k of [0, 0.11, 0.22, 0.45, 0.56, 0.67])
+      tone(d, t + k, 0.07, 2640, 2640, 0.09, 'square');
+  },
+  /** una leva grossa della corrente: lo scatto e il ronzio che cala */
+  lever(pos: P3) {
+    const d = out(pos, 24);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.05, 1300, 1.5, 0.9);
+    tone(d, t, 0.12, 160, 70, 0.3, 'square');
+    tone(d, t + 0.05, 0.7, 118, 42, 0.12, 'sawtooth');
+  },
   /** qualcuno mi sta notando (sure: mi ha visto): una nota tesa, bassa */
   spotted(sure: boolean) {
     const d = out(null);

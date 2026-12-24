@@ -1,6 +1,6 @@
 // Il colpo in banca: i setup, il giro in silenzio fino all'oro in garage, e come può andare male.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import {
   BANK_OUT,
   BASE_ZONE,
@@ -17,6 +17,11 @@ import {
   bankClear,
   bankPlan,
   bankRoute,
+  bankTrouble,
+  boxLoads,
+  roomAt,
+  type HeistEvent,
+  type HeistState,
   bankWorld,
   doorOf,
   freshPrep,
@@ -46,7 +51,10 @@ import {
   type HeistAct,
   type HeistPrep,
 } from '@game/shared';
-import { Player, band, pass, saved, until } from './banco.js';
+import { rooms } from '../src/game.js';
+import { Player, band, closeAll, pass, saved, until } from './banco.js';
+
+afterEach(closeAll);
 
 const HOME = [(BASE_ZONE.x0 + BASE_ZONE.x1) / 2, 0, (BASE_ZONE.z0 + BASE_ZONE.z1) / 2];
 // l'interno della banca sta a parte, sotto la mappa: la strada è a quota zero
@@ -70,38 +78,234 @@ function start(all: Player[], roles = HEIST_ROLES) {
 }
 const heist = (p: Player) => (pass(0.2), p.last('heist')!.heist);
 
-test('in ogni banca si arriva a piedi dappertutto', () => {
-  const doors = ['banco', 'blindata', 'caveau'];
+/** la missione dentro la stanza: qui serve per mettere le guardie dove si vuole */
+interface Inner {
+  heist: {
+    guards: {
+      k: string;
+      kind: string;
+      x: number;
+      z: number;
+      yaw: number;
+      mode: string;
+      path: unknown[];
+      wait: number;
+      loop: string[];
+      post?: unknown;
+    }[];
+    events: { what: HeistEvent; at: number }[];
+    breakCam(i: number): void;
+  };
+}
+const run = (room: string) => (rooms.get(room) as unknown as Inner).heist;
+/** solo queste guardie, e niente imprevisti */
+function only(room: string, n: number) {
+  const r = run(room);
+  r.guards = r.guards.filter((g) => !g.post).slice(0, n);
+  r.events = [];
+  return r;
+}
+
+test('ogni banca è diversa, e a tutto si arriva', () => {
+  const seen = new Set<string>();
   for (let seed = 1; seed <= 150; seed++) {
     const b = bankPlan(seed);
+    assert.equal(bankTrouble(b), null, `banca ${seed}`);
+    seen.add(b.rooms.map((r) => `${r.id}${r.x0},${r.z0}`).join());
+    // senza le due porte trapanate al caveau non si arriva, e senza il cancello nemmeno alla corazzata
     const from = bankClear(b, doorOf(b, 'strada'));
-    // le due porte da trapanare: senza la prima non si arriva al caveau, e davanti c'è posto per il trapano
-    for (const d of ['blindata', 'caveau'] as const)
-      assert.ok(
-        bankRoute(b, ['banco', 'blindata'].slice(0, d === 'caveau' ? 2 : 1), from, b.trapani[d]),
-        `banca ${seed}: al trapano (${d}) non si arriva`,
-      );
-    assert.equal(bankRoute(b, ['banco'], from, b.trapani.caveau), null);
-    const spots = {
-      quadro: b.quadro,
-      nota: b.nota,
-      chiavi: b.chiavi,
-      monitor: b.monitor,
-      tastierino: b.tastierino,
-      blindata: b.trapani.blindata,
-      caveau: b.trapani.caveau,
-      teca: b.teca,
-      retro: doorOf(b, 'retro'),
-    };
-    for (const [name, s] of [
-      ...Object.entries(spots),
-      ...b.piles.map((q, i) => [`pila ${i}`, q] as const),
-    ])
-      assert.ok(
-        bankRoute(b, doors, from, bankClear(b, s)),
-        `banca ${seed}: non si arriva a ${name}`,
-      );
+    assert.equal(bankRoute(b, ['banco', 'cancello'], from, b.trapani.caveau), null);
+    assert.equal(bankRoute(b, ['banco'], from, b.trapani.blindata), null);
+    assert.ok(b.guards.length >= 5 && b.guards.filter((g) => g.post).length === 1);
+    assert.equal(b.guards.filter((g) => g.kind === 'capo').length, 1, 'uno solo ha la tessera');
+    assert.equal(
+      boxLoads(seed, 3, b.cassette.length).reduce((s, n) => s + n, 0),
+      3,
+    );
   }
+  assert.ok(seen.size > 140, `solo ${seen.size} piante diverse`);
+});
+
+test('cercapersone: due risposte, alla terza guardia suona l’allarme', async () => {
+  const [a] = await band('pager', ['a'], ready());
+  start([a!]);
+  at(a!, plan.teca);
+  pass(0.2);
+  const r = only('pager', 3);
+  const from = bankWorld(plan.teca);
+  const drop = (k: string) => {
+    a!.say({
+      t: 'shot',
+      weapon: 'pistola9',
+      from,
+      to: from,
+      hits: [{ who: 'banca', k }],
+      quiet: true,
+    });
+    const h = heist(a!);
+    assert.ok(h.pagers[k], 'il cercapersone suona');
+    return h.fallen[k]!.at;
+  };
+  // i colpi silenziati servono: qui la banda non li ha, si danno a mano
+  (rooms.get('pager') as unknown as { heist: { state: HeistState } }).heist.state.men.a!.quiet = 3;
+  const keys = r.guards.map((g) => g.k);
+  const away = plan.piles[0]!;
+  // lontano dalle telecamere: nel caveau non ce n'è
+  for (const g of r.guards) Object.assign(g, { ...away, path: [], wait: Infinity, yaw: 0 });
+  r.guards.forEach((g, i) => (g.x += i * 0.8));
+  for (const n of [1, 2]) {
+    const k = keys[n - 1]!;
+    a!.go(drop(k), true);
+    a!.say({ t: 'heist', act: { a: 'pager', k } });
+    assert.equal(heist(a!).answered, n);
+    assert.ok(!heist(a!).pagers[k] && !heist(a!).loud);
+    a!.go(from, true);
+  }
+  a!.go(drop(keys[2]!), true);
+  a!.say({ t: 'heist', act: { a: 'pager', k: keys[2]! } });
+  assert.equal(heist(a!).why, 'centrale');
+});
+
+test('un cercapersone lasciato suonare è allarme', async () => {
+  const [a] = await band('muto', ['a'], ready({ done: [...HEIST_NEEDS, 'silenziatori'] }));
+  start([a!]);
+  at(a!, plan.teca);
+  pass(0.2);
+  const r = only('muto', 1);
+  Object.assign(r.guards[0]!, plan.piles[0]!);
+  const from = bankWorld(plan.teca);
+  a!.say({
+    t: 'shot',
+    weapon: 'pistola9',
+    from,
+    to: from,
+    hits: [{ who: 'banca', k: r.guards[0]!.k }],
+    quiet: true,
+  });
+  pass(5);
+  assert.equal(heist(a!).loud, 0);
+  assert.ok(until(() => !!a!.last('heist')!.heist.loud, 15));
+  assert.equal(heist(a!).why, 'centrale');
+});
+
+test('i sacchi si vedono, da guardie e telecamere; nel cassone no', async () => {
+  for (const how of ['guardia', 'telecamera', 'cassone'] as const) {
+    const [a] = await band(
+      `sacco-${how}`,
+      ['a'],
+      ready({ done: [...HEIST_NEEDS, 'silenziatori', 'sacchi'] }),
+    );
+    start([a!]);
+    at(a!, plan.teca);
+    pass(0.2);
+    const r = only(`sacco-${how}`, 2);
+    const [one, two] = r.guards;
+    const from = bankWorld(plan.teca);
+    Object.assign(one!, { ...plan.piles[0]!, path: [], wait: Infinity });
+    Object.assign(two!, { ...plan.piles[1]!, path: [], wait: Infinity, yaw: 0 });
+    // la seconda dorme in piedi, fuori dal giro, finché non serve
+    r.guards = [one!];
+    a!.say({
+      t: 'shot',
+      weapon: 'pistola9',
+      from,
+      to: from,
+      hits: [{ who: 'banca', k: one!.k }],
+      quiet: true,
+    });
+    a!.go(heist(a!).fallen[one!.k]!.at, true);
+    for (const act of ['pager', 'sack', 'carry'] as const)
+      a!.say({ t: 'heist', act: { a: act, k: one!.k } });
+    let h = heist(a!);
+    assert.equal(h.men.a!.body, one!.k, 'il sacco è in spalla');
+    if (how === 'cassone') {
+      at(a!, plan.cassoni[0]!, { a: 'lay', i: 0 });
+      h = heist(a!);
+      assert.equal(h.fallen[one!.k]!.hid, 0);
+    } else {
+      const cam = plan.telecamere[0]!;
+      // in mezzo al corridoio, tre metri davanti alla telecamera
+      const spot = { x: cam.x + Math.cos(cam.yaw) * 3.5, z: cam.z - Math.sin(cam.yaw) * 3.5 };
+      const wall = how === 'guardia' ? { x: cam.x - Math.cos(cam.yaw) * -14, z: cam.z } : spot;
+      at(a!, wall, { a: 'lay' });
+    }
+    assert.ok(!heist(a!).men.a!.body);
+    a!.go(from, true);
+    if (how !== 'telecamera') {
+      const f = bankLocal(heist(a!).fallen[one!.k]!.at);
+      const to = bankClear(plan, { x: f[0] + (f[0] > 0 ? -3 : 3), z: f[2] });
+      Object.assign(two!, { ...to, path: [], wait: 0, mode: 'giro' });
+      two!.yaw = Math.atan2(-(f[0] - to.x), -(f[2] - to.z));
+      two!.loop = [roomAt(plan, to.x, to.z)!.id];
+      r.guards = [two!];
+    }
+    const found = until(() => !!a!.last('heist')!.heist.loud, 25);
+    assert.equal(found, how !== 'cassone', how);
+    if (found) assert.equal(heist(a!).why, how === 'guardia' ? 'sacco' : 'telecamera');
+  }
+});
+
+test('una telecamera rotta si nota: vanno a vedere; due sono allarme', async () => {
+  const [a] = await band('rotta', ['a'], ready());
+  start([a!]);
+  at(a!, plan.teca);
+  pass(0.2);
+  const r = run('rotta');
+  r.events = [];
+  r.breakCam(0);
+  let went = false;
+  until(() => {
+    went ||= a!.last('snapshot')!.bank!.some((g) => g.mode === 'controlla');
+    return a!.last('heist')!.heist.wary > 0;
+  }, 90);
+  assert.ok(went, 'qualcuno va a guardare');
+  assert.equal(heist(a!).wary, 1);
+  assert.equal(heist(a!).loud, 0, 'una sola non basta');
+  r.breakCam(1);
+  assert.ok(until(() => !!a!.last('heist')!.heist.loud, 90));
+  assert.equal(heist(a!).why, 'rotta');
+});
+
+test('le leve dei raggi: tutte e due entro il tempo, se no risalgono', async () => {
+  const [a] = await band('leve', ['a'], ready());
+  start([a!]);
+  at(a!, plan.teca);
+  pass(0.2);
+  only('leve', 0);
+  at(a!, plan.leve[0]!, { a: 'lever', i: 0 });
+  assert.ok(heist(a!).levers[0]);
+  pass(46);
+  assert.equal(heist(a!).levers[0], 0, 'è risalita');
+  at(a!, plan.leve[0]!, { a: 'lever', i: 0 });
+  at(a!, plan.leve[1]!, { a: 'lever', i: 1 });
+  assert.ok(heist(a!).beamsOff);
+  a!.say({ t: 'heist', act: { a: 'beam' } });
+  assert.equal(heist(a!).loud, 0, 'spenti non suonano');
+});
+
+test('gli imprevisti: il telefono si alza, la ronda se ne va', async () => {
+  const [a] = await band('caso', ['a'], ready());
+  start([a!]);
+  at(a!, plan.teca);
+  pass(0.2);
+  const r = only('caso', 1);
+  r.events = [{ what: 'telefono', at: 0 }];
+  assert.equal(heist(a!).event?.what, 'telefono');
+  at(a!, plan.telefono, { a: 'phone' });
+  assert.equal(heist(a!).event, undefined);
+  a!.go(bankWorld(plan.teca), true);
+  r.events = [{ what: 'telefono', at: 0 }];
+  pass(22);
+  assert.equal(heist(a!).wary, 1, 'nessuno ha alzato');
+  r.events = [{ what: 'ronda', at: 0 }];
+  pass(0.5);
+  const round = () => a!.last('snapshot')!.bank!.some((g) => g.kind === 'milite');
+  assert.ok(round());
+  assert.ok(
+    until(() => !round(), 200),
+    'dopo il giro esce',
+  );
+  assert.equal(heist(a!).loud, 0);
 });
 
 test('senza i setup il colpo non parte', async () => {
@@ -251,20 +455,12 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
     ready({ done: [...HEIST_NEEDS, 'sacchi', 'silenziatori'] }),
   );
   start([a!, b!], ['hacker', 'forte'] as never);
-  // le guardie subito a terra, col silenziatore: qui interessa il resto del giro
-  at(b!, plan.trapani.blindata);
+  // senza guardie: qui interessa il resto del giro
   pass(0.1);
-  const from = bankWorld(plan.trapani.blindata);
-  for (const g of b!.last('snapshot')!.bank!)
-    b!.say({
-      t: 'shot',
-      weapon: 'pistola9',
-      from,
-      to: from,
-      hits: [{ who: 'banca', k: g.k }],
-      quiet: true,
-    });
-  assert.equal(Object.keys(heist(b!).fallen).length, plan.guards.length);
+  only('liscio', 0);
+  at(a!, plan.tessera, { a: 'card' });
+  at(a!, doorOf(plan, 'cancello'), { a: 'open', d: 'cancello', how: 'chiave' });
+  assert.ok(heist(a!).open.includes('cancello'));
   at(a!, plan.trapani.caveau, { a: 'gold', i: 0 });
   at(a!, plan.quadro, { a: 'alarm' });
   at(a!, plan.trapani.blindata, { a: 'drill' });
@@ -281,7 +477,9 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
   assert.ok(!heist(b!).drill, 'il trapano è rimasto davanti alla prima porta');
   at(b!, plan.trapani.blindata, { a: 'tool' });
   // il codice accorcia il secondo giro
-  at(a!, plan.nota, { a: 'code' });
+  at(a!, plan.note[0]!, { a: 'code' });
+  assert.ok(!heist(a!).code, 'un biglietto solo è mezzo codice');
+  at(a!, plan.note[1]!, { a: 'code' });
   at(a!, plan.tastierino, { a: 'open', d: 'caveau', how: 'codice' });
   a!.go(STREET);
   h = heist(a!);
@@ -336,7 +534,7 @@ test('l’assalto: ondate che crescono, nessuno addosso all’altro, nessuno fer
       heist: { ...freshPrep(seed), done: [...HEIST_NEEDS] },
     });
     start(all);
-    const spots = [b.quadro, b.nota, b.chiavi, doorOf(b, 'strada')].map((s) => bankClear(b, s));
+    const spots = [b.quadro, b.note[0]!, b.chiavi, doorOf(b, 'strada')].map((s) => bankClear(b, s));
     all.forEach((p, i) => p.go(bankWorld(spots[i]!)));
     all[0]!.say({
       t: 'shot',
@@ -543,6 +741,8 @@ test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async ()
     quiet: true,
   });
   assert.ok(heist(a!).fallen[k]);
+  // qualcuno ha già risposto al suo cercapersone: qui conta solo chi trova il corpo
+  (run('corpo') as unknown as { state: HeistState }).state.pagers = {};
   let looked = false;
   assert.ok(
     until(() => {
@@ -551,6 +751,27 @@ test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async ()
     }, 600),
   );
   assert.ok(looked, 'prima va a vedere');
+  assert.notEqual(heist(a!).why, 'centrale');
+});
+
+test('il corpo rotolato vale dov’è finito, ma non dall’altra parte della banca', async () => {
+  const [a] = await band('rotola', ['a'], ready({ done: [...HEIST_NEEDS, 'sacchi'] }));
+  start([a!]);
+  only('rotola', 0);
+  const r = run('rotola') as unknown as { state: HeistState };
+  const spot = bankWorld(plan.teca);
+  r.state.fallen.g9 = { at: spot, yaw: 0 };
+  at(a!, plan.teca);
+  const near: [number, number, number] = [spot[0] + 1.5, spot[1], spot[2]];
+  r.state.pagers.g9 = Date.now() + 5000;
+  a!.say({ t: 'heist', act: { a: 'pager', k: 'g9', at: near } });
+  assert.deepEqual(r.state.fallen.g9.at, near);
+  a!.say({
+    t: 'heist',
+    act: { a: 'sack', k: 'g9', at: [spot[0] - 9, spot[1], spot[2]] },
+  });
+  assert.ok(r.state.fallen.g9.sack);
+  assert.deepEqual(r.state.fallen.g9.at, near);
 });
 
 test('presa da dietro sta ferma; se la lasci andare chiama', async () => {

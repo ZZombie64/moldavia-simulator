@@ -23,6 +23,10 @@ export function until(done: () => boolean, max: number) {
 
 type Of<K extends ServerMessage['t']> = Extract<ServerMessage, { t: K }>;
 
+/** chi è collegato: a fine prova si stacca, se no le stanze vecchie girano sotto a quelle nuove */
+const online: Player[] = [];
+export const closeAll = () => online.splice(0).forEach((p) => p.hangUp());
+
 export class Player {
   readonly got: ServerMessage[] = [];
   private link!: ReturnType<typeof handleConnection>;
@@ -80,5 +84,6 @@ export async function band(room: string, names: string[], gang: Partial<GangStat
   setGangStore({ read: () => disk, write: (json) => void (disk = json), broken() {} });
   const all: Player[] = [];
   for (const n of names) all.push(await Player.join(n, room));
+  online.push(...all);
   return all;
 }

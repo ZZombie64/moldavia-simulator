@@ -1731,6 +1731,17 @@ body.bags #crosshair {
   opacity: 1;
   color: #8dff9a;
 }
+#heist-goals .calm {
+  display: flex;
+  gap: 14px;
+  margin: 2px 0 6px;
+  font-size: 0.78em;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+}
+#heist-goals .calm .hot {
+  color: #ffb347;
+}
 #heist-goals .wave {
   margin: -4px 0 8px;
   font-size: 16px;

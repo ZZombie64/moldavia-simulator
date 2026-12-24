@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import {
   BANK_OUT,
+  CAM,
   DRILL_DOORS,
+  PAGER,
+  SHUT_DOORS,
+  beamOn,
+  camSees,
+  camSwing,
+  seenThrough,
   GAS,
   HEIST_HP,
   HEIST_HP_ARMATO,
@@ -44,16 +51,12 @@ import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
 import { createFeel } from './feel';
 import { createGuardTalk } from './guardTalk';
-import { buildInterior, camSwing, type BankInterior } from './interior';
+import { buildInterior, type BankInterior } from './interior';
 
 // La banca di Navi viva (docs/colpo-banca.md): costruisce l'interno quando serve, ci mette le guardie che il server muove,
 // e dice a chi gioca cosa può fare lì davanti. Nel colpo tutto; di giorno si entra da clienti e si fotografa.
 // Le telecamere guardano ognuno per sé: chi si vede inquadrato lo dice al server.
 
-/** quanto ci mette una telecamera a capire (s), fin dove vede, quanto è largo quello che vede */
-const CAM_NOTICE = 1.3;
-const CAM_RANGE = 9;
-const CAM_COS = Math.cos((30 * Math.PI) / 180);
 const AIM_COS = Math.cos((5 * Math.PI) / 180);
 /** di giorno l'interno si costruisce quando si arriva qui vicino */
 const NEAR = 45;
@@ -145,9 +148,15 @@ export function createBank(d: BankDeps) {
   const pushes = new Map<string, THREE.Vector3>();
   /** le guardie chiuse nei sacchi */
   const sacks = new Map<string, THREE.Object3D>();
+  const floorY = bankWorld({ x: 0, z: 0 })[1];
   /** l'oro caduto a terra, per posizione */
   const dropped = new Map<string, THREE.Object3D>();
   const camAware: number[] = [];
+  /** quanto ogni telecamera ha capito di un corpo o di un sacco che inquadra (decide il server) */
+  const camBody: number[] = [];
+  /** il cercapersone che lampeggia accanto a chi è a terra */
+  const pagers = new Map<string, THREE.Object3D>();
+  let beamIn = 0;
   let camWorst = 0;
   let camAt: THREE.Vector3 | null = null;
   let aimIn = 0;
@@ -273,14 +282,41 @@ export function createBank(d: BankDeps) {
     if (sacks.has(k)) return;
     const o = assetMesh('sacco-cadavere').group;
     const body = bodies.get(k);
-    const at = body ? body.torso : V(f.at);
-    o.position.set(at.x, f.at[1], at.z);
+    // dove dice il server: lì lo cercano anche guardie e telecamere
+    o.position.set(f.at[0], floorY, f.at[2]);
     o.rotation.y = f.yaw;
     d.scene.add(o);
     sacks.set(k, o);
     body?.dispose();
     bodies.delete(k);
     sfx.tape(o.position.toArray() as Vec3);
+  };
+  /** i sacchi si spostano: in spalla e nei cassoni non si vedono, posati stanno dove li hanno lasciati */
+  const placeSacks = (was: HeistState | null) => {
+    for (const [k, o] of sacks) {
+      const f = h?.fallen[k];
+      if (!f) continue;
+      o.visible = !f.by && f.hid === undefined;
+      if (was?.fallen[k]?.by && !f.by) {
+        o.position.set(f.at[0], floorY, f.at[2]);
+        sfx.thud(o.position.toArray() as Vec3, 0.4);
+      }
+    }
+  };
+  /** dov'è una guardia a terra, corpo o sacco */
+  const lies = (k: string) => {
+    const by = h?.fallen[k]?.by;
+    if (by) {
+      const o = by === me?.id ? null : d.others().find((q) => q.id === by);
+      return o ? V(o.pos).setY(o.pos[1] + 1) : (me?.feet.clone().setY(me.feet.y + 1) ?? null);
+    }
+    return (
+      bodies.get(k)?.torso.clone() ??
+      sacks
+        .get(k)
+        ?.position.clone()
+        .setY(floorY + 0.25)
+    );
   };
   /** il trapano sdraiato: a terra, nel baule, sulla schiena */
   const drillLying = (k = 1) => {
@@ -325,7 +361,15 @@ export function createBank(d: BankDeps) {
     for (const o of d.others()) {
       const m = h?.men[o.id];
       const look =
-        !m || m.down || o.arrested || o.hidden ? '' : m.tool ? 'trapano' : m.bag ? 'borsone' : '';
+        !m || m.down || o.arrested || o.hidden
+          ? ''
+          : m.body
+            ? 'sacco'
+            : m.tool
+              ? 'trapano'
+              : m.bag
+                ? 'borsone'
+                : '';
       if (!look || o.id === me?.id) continue;
       seen.add(o.id);
       let p = packs.get(o.id);
@@ -333,8 +377,14 @@ export function createBank(d: BankDeps) {
         if (p) d.scene.remove(p.obj);
         const obj = new THREE.Group();
         const x =
-          look === 'trapano' ? drillLying(0.7) : assetMesh('borsone', { variant: 'pieno' }).group;
+          look === 'trapano'
+            ? drillLying(0.7)
+            : look === 'sacco'
+              ? assetMesh('sacco-cadavere').group
+              : assetMesh('borsone', { variant: 'pieno' }).group;
         if (look === 'trapano') x.position.set(0, 0.75, 0.3);
+        // il sacco di traverso sulle spalle
+        else if (look === 'sacco') x.position.set(0, 1.35, 0.1);
         else {
           x.position.set(0, 0.72, 0.36);
           x.rotation.set(0, Math.PI / 2, 0);
@@ -428,6 +478,103 @@ export function createBank(d: BankDeps) {
         dropped.delete(k);
       }
   };
+  /** quello che è cambiato, detto in una riga */
+  const news = (was: HeistState, next: HeistState) => {
+    if (next.loud) return;
+    for (const k of Object.keys(next.pagers))
+      if (!was.pagers[k])
+        d.toast(
+          next.answered < PAGER.max
+            ? L(
+                `Fra poco le suona il cercapersone: tieni E lì accanto per rispondere (${next.answered + 1} di ${PAGER.max}).`,
+                `Their pager is about to ring: hold E next to them to answer (${next.answered + 1} of ${PAGER.max}).`,
+              )
+            : L(
+                'Il terzo cercapersone: la centrale non ci crede più. L’allarme sta per partire!',
+                'The third pager: control won’t buy it anymore. The alarm is about to go off!',
+              ),
+        );
+    if (next.answered > was.answered)
+      d.toast(
+        next.answered < PAGER.max
+          ? L(
+              '«Tutto a posto.» La centrale ci ha creduto. Ne resta una sola.',
+              '“All clear.” Control bought it. Only one answer left.',
+            )
+          : L(
+              '«Tutto a posto…» Hanno esitato. Un’altra guardia a terra, e suona tutto.',
+              '“All clear…” They hesitated. One more guard down and the alarm goes off.',
+            ),
+      );
+    if (next.wary > was.wary)
+      d.toast(
+        L(
+          'Hanno trovato qualcosa che non torna: adesso stanno tutte più attente.',
+          'They found something odd: they’re all more alert now.',
+        ),
+      );
+    if (next.camsBroken.length > was.camsBroken.length)
+      d.toast(
+        L(
+          'Telecamera rotta: all’operatore va via lo schermo, e manderà qualcuno a vedere.',
+          'Camera broken: the operator’s screen goes black, and they’ll send someone to look.',
+        ),
+      );
+    if (was.camsOff && !next.camsOff)
+      d.toast(L('Le telecamere sono ripartite!', 'The cameras are back on!'));
+    if (next.card && !was.card)
+      d.toast(L('Avete la tessera del cancello.', 'You have the gate card.'));
+    if (next.notes.length > was.notes.length && !next.code)
+      d.toast(L('Mezzo codice: manca l’altro biglietto.', 'Half the code: one more note to find.'));
+    next.levers.forEach((t, i) => {
+      if (!!t !== !!was.levers[i] && inside) sfx.lever(bankWorld(inside.plan.leve[i]!));
+    });
+    if (next.beamsOff && !was.beamsOff) d.toast(L('I raggi sono spenti.', 'The beams are off.'));
+    else if (next.levers.some((t, i) => t && !was.levers[i]))
+      d.toast(
+        L(
+          'Leva giù. L’altra entro 45 secondi, o risale.',
+          'Lever down. The other one within 45 seconds, or it springs back.',
+        ),
+      );
+    if (next.boxes.length > was.boxes.length) {
+      const bag = (s: HeistState) =>
+        Object.values(s.men).reduce((n, m) => n + m.bag, 0) + s.drops.reduce((n, x) => n + x.n, 0);
+      d.toast(
+        bag(next) > bag(was)
+          ? L('C’era un lingotto.', 'There was gold in it.')
+          : L('Vuota: solo carte.', 'Empty: just papers.'),
+      );
+    }
+    if (next.event && next.event.what !== was.event?.what) {
+      const what = next.event.what;
+      if (what === 'telefono')
+        d.toast(
+          L(
+            'Squilla un telefono negli uffici: se nessuno alza, verranno a vedere.',
+            'A phone is ringing in the offices: if nobody picks up, they’ll come and check.',
+          ),
+        );
+      else if (what === 'ronda')
+        d.toast(
+          L(
+            'La ronda: un milite entra dalla porta davanti. Nascondetevi finché non se ne va.',
+            'The patrol: a militiaman is coming in through the front. Hide until he leaves.',
+          ),
+        );
+      else {
+        sfx.lever(bankWorld({ x: 0, y: 2, z: 0 }));
+        d.toast(
+          L(
+            'È andata via la luce! Telecamere cieche per quaranta secondi: adesso.',
+            'The power is out! Cameras blind for forty seconds: now’s the time.',
+          ),
+        );
+      }
+    }
+    if (was.event?.what === 'buio' && !next.event)
+      d.toast(L('È tornata la luce.', 'The power is back.'));
+  };
   const set = (next: HeistState) => {
     const was = h;
     if (inside && inside.seed !== next.seed) drop();
@@ -442,7 +589,9 @@ export function createBank(d: BankDeps) {
         bodies.delete(k);
       }
     syncDrops();
+    placeSacks(was);
     if (d.isDay || !was) return;
+    news(was, next);
     for (const [k, t] of struck)
       if (next.fallen[k] && !was.fallen[k] && performance.now() - t < 700)
         feel?.hit(true, heads.get(k));
@@ -487,6 +636,7 @@ export function createBank(d: BankDeps) {
   if (h) {
     build();
     for (const [k, f] of Object.entries(h.fallen)) f.sack ? sack(k, f) : fall(k, f);
+    placeSacks(null);
     syncDrops();
   }
 
@@ -708,7 +858,105 @@ export function createBank(d: BankDeps) {
     const m = mine();
     if (!m) return out;
     const role = m.role;
-    if (!h.open.includes('banco')) lock(add, 'banco', at(doorOf(p, 'banco'), 1.2), 2.2);
+    for (const id of ['banco', 'cancello'] as const)
+      if (!h.open.includes(id)) lock(add, id, at(doorOf(p, id), 1.2), 2.2);
+    if (!h.loud)
+      for (const id of SHUT_DOORS) {
+        if (!h.open.includes(id)) continue;
+        const o = doorOf(p, id);
+        const shut = h.shut.includes(id);
+        // aperta, l'anta sta di lato: si guarda lo stipite
+        const side = shut ? 0 : -o.w / 2;
+        add({
+          key: `accosta:${id}:${shut}`,
+          at: at(o.axis === 'x' ? { x: o.x + side, z: o.z } : { x: o.x, z: o.z + side }, 1.2),
+          sharp: 0.9,
+          time: id === 'blindata' ? 0.8 : 0,
+          text: shut
+            ? L('E · riapri la porta', 'E · open the door again')
+            : L(
+                'E · accosta la porta, così non la vedono',
+                'E · pull the door to, so they don’t see it',
+              ),
+          done: () => {
+            sfx.doorOpen(bankWorld({ x: o.x, y: 1.2, z: o.z }));
+            d.send({ a: 'shut', d: id });
+          },
+        });
+      }
+    if (!h.card && !h.open.includes('cancello'))
+      add({
+        key: 'tessera',
+        at: at(p.tessera),
+        time: 0,
+        text: L('E · prendi la tessera del cancello', 'E · take the gate card'),
+        done: () => {
+          sfx.pickup();
+          d.send({ a: 'card' });
+        },
+      });
+    if (h.event?.what === 'telefono')
+      add({
+        key: 'telefono',
+        at: at(p.telefono, 0.1),
+        time: 1.5,
+        text: L('TIENI E · rispondi al telefono', 'HOLD E · answer the phone'),
+        done: () => d.send({ a: 'phone' }),
+      });
+    if (!h.beamsOff)
+      p.leve.forEach((s, i) => {
+        if (!h!.levers[i])
+          add({
+            key: `leva:${i}`,
+            at: at(s),
+            time: heistTime('lever', role),
+            text: L('TIENI E · tira giù la leva dei raggi', 'HOLD E · pull the beam lever down'),
+            done: () => d.send({ a: 'lever', i }),
+          });
+      });
+    p.cassette.forEach((s, i) => {
+      if (!h!.boxes.includes(i))
+        add({
+          key: `cassetta:${i}`,
+          at: at(s),
+          sharp: 0.92,
+          time: heistTime('box', role),
+          text:
+            L('TIENI E · forza la cassetta', 'HOLD E · force the deposit box') +
+            best('scassinatore'),
+          sound: () => sfx.crank(),
+          done: () => d.send({ a: 'box', i }),
+        });
+    });
+    if (m.body) {
+      p.cassoni.forEach((s, i) => {
+        const full = Object.values(h!.fallen).some((f) => f.hid === i);
+        add({
+          key: `cassone:${i}`,
+          at: at(s, 0.7),
+          reach: 2.6,
+          time: full ? 0 : 1.4,
+          text: full
+            ? L('Questo cassone è già pieno', 'This chest is already full')
+            : L('TIENI E · chiudi il sacco nel cassone', 'HOLD E · hide the bag in the chest'),
+          done: () => {
+            if (full) return;
+            sfx.stash();
+            d.send({ a: 'lay', i });
+          },
+        });
+      });
+      // posarlo: guardando per terra, dove si è
+      add({
+        key: 'posa',
+        at: me.feet.clone().add(new THREE.Vector3(me.look.x, 0, me.look.z).setLength(1.2)),
+        reach: 3,
+        sharp: 0.35,
+        time: 0,
+        text: L('E · posa il sacco', 'E · put the bag down'),
+        done: () => d.send({ a: 'lay' }),
+      });
+    }
     if (!h.camsOff && !h.loud)
       add({
         key: 'cams',
@@ -745,15 +993,21 @@ export function createBank(d: BankDeps) {
         },
       });
     if (!h.code)
-      add({
-        key: 'nota',
-        at: at(p.nota),
-        time: 0,
-        text: L('E · prendi il biglietto col codice', 'E · take the note with the code'),
-        done: () => {
-          sfx.map(true);
-          d.send({ a: 'code' });
-        },
+      p.note.forEach((s, i) => {
+        if (!h!.notes.includes(i))
+          add({
+            key: `nota:${i}`,
+            at: at(s),
+            time: 0,
+            text: L(
+              'E · prendi il mezzo biglietto col codice',
+              'E · take the half note with the code',
+            ),
+            done: () => {
+              sfx.map(true);
+              d.send({ a: 'code' });
+            },
+          });
       });
     // il trapano: si monta sulla porta corazzata, poi si smonta e si porta al caveau
     const next = DRILL_DOORS.find((x) => !h!.open.includes(x));
@@ -918,7 +1172,8 @@ export function createBank(d: BankDeps) {
   /** una porta chiusa: con le chiavi, scassinata, o a spallate (il Forte, o tutti quando non c'è più da stare zitti) */
   function lock(add: Add, id: DoorId, at: THREE.Vector3, reach: number) {
     const role = mine()?.role;
-    const how = h!.keys
+    const card = id === 'cancello';
+    const how = (card ? h!.card : h!.keys)
       ? 'chiave'
       : role === 'scassinatore'
         ? 'scasso'
@@ -926,7 +1181,11 @@ export function createBank(d: BankDeps) {
           ? 'forza'
           : 'scasso';
     const name =
-      id === 'banco' ? L('la porta di servizio', 'the staff door') : L('la porta', 'the door');
+      id === 'banco'
+        ? L('la porta di servizio', 'the staff door')
+        : card
+          ? L('il cancello', 'the gate')
+          : L('la porta', 'the door');
     add({
       key: `porta:${id}:${how}`,
       at,
@@ -934,7 +1193,9 @@ export function createBank(d: BankDeps) {
       time: heistTime(how, role),
       text:
         how === 'chiave'
-          ? L(`TIENI E · apri ${name} con le chiavi`, `HOLD E · open ${name} with the keys`)
+          ? card
+            ? L(`TIENI E · apri ${name} con la tessera`, `HOLD E · open ${name} with the card`)
+            : L(`TIENI E · apri ${name} con le chiavi`, `HOLD E · open ${name} with the keys`)
           : how === 'scasso'
             ? L(`TIENI E · scassina ${name}`, `HOLD E · pick ${name}`) + best('scassinatore')
             : L(`TIENI E · sfonda ${name} (fa rumore)`, `HOLD E · break ${name} (noisy)`) +
@@ -960,20 +1221,52 @@ export function createBank(d: BankDeps) {
         done: () => d.send({ a: 'revive', id: o.id }),
       });
     }
+    // il cercapersone prima di tutto il resto
+    for (const [k, t] of Object.entries(h.pagers)) {
+      const at = lies(k);
+      if (!at || t - d.now() > PAGER.ms) continue;
+      add({
+        key: `cerca:${k}`,
+        at: at.setY(at.y + 0.1),
+        reach: 2.8,
+        sharp: 0.6,
+        time: heistTime('pager', m.role),
+        text:
+          L('TIENI E · rispondi al cercapersone', 'HOLD E · answer the pager') +
+          ` (${Math.min(h.answered + 1, PAGER.max + 1)}/${PAGER.max})` +
+          best('hacker'),
+        done: () => d.send({ a: 'pager', k, at: lies(k)?.toArray() as Vec3 }),
+      });
+    }
+    if (!h.loud && !m.body && !m.tool)
+      for (const [k, o] of sacks) {
+        const f = h.fallen[k];
+        if (!f || f.by || f.hid !== undefined || h.pagers[k]) continue;
+        add({
+          key: `spalla:${k}`,
+          at: o.position.clone().setY(floorY + 0.25),
+          reach: 2.6,
+          time: 0.9,
+          text: L('TIENI E · carica il sacco in spalla', 'HOLD E · carry the bag') + best('forte'),
+          sound: () => sfx.heave(),
+          done: () => d.send({ a: 'carry', k }),
+        });
+      }
     // con l'allarme partito non serve più nasconderli
     if (m.sacks > 0 && !h.loud)
       for (const [k, b] of bodies)
-        add({
-          key: `sacco:${k}`,
-          at: b.torso.clone(),
-          reach: 2.6,
-          time: heistTime('sack', m.role),
-          text:
-            L('TIENI E · chiudilo in un sacco', 'HOLD E · put them in a body bag') +
-            ` (${m.sacks})`,
-          sound: () => sfx.tape(),
-          done: () => d.send({ a: 'sack', k }),
-        });
+        if (!h.pagers[k])
+          add({
+            key: `sacco:${k}`,
+            at: b.torso.clone(),
+            reach: 2.6,
+            time: heistTime('sack', m.role),
+            text:
+              L('TIENI E · chiudilo in un sacco', 'HOLD E · put them in a body bag') +
+              ` (${m.sacks})`,
+            sound: () => sfx.tape(),
+            done: () => d.send({ a: 'sack', k, at: lies(k)?.toArray() as Vec3 }),
+          });
     h.drops.forEach((x, i) =>
       add({
         key: `terra:${i}`,
@@ -1003,7 +1296,7 @@ export function createBank(d: BankDeps) {
       if (
         !bankSees(
           inside.plan,
-          h.open,
+          seenThrough(h),
           { x: ax, z: az },
           { x: ax + (bx - ax) * k, z: az + (bz - az) * k },
           1.6,
@@ -1033,11 +1326,24 @@ export function createBank(d: BankDeps) {
   let rung = 0;
   let nextBell = 0;
   let nextDrill = 0;
+  let nextRing = 0;
+  let nextPhone = 0;
   const noises = (dt: number) => {
     if (!h || !inside || d.isDay) return;
     if (h.loud && (nextBell -= dt) <= 0) {
       nextBell = ++rung < 8 ? 1.55 : 9;
       sfx.bell(bankWorld({ x: 0, y: 3, z: 0 }));
+    }
+    if ((nextRing -= dt) <= 0) {
+      nextRing = 1.5;
+      for (const [k, t] of Object.entries(h.pagers)) {
+        const at = t - d.now() < PAGER.ms && lies(k);
+        if (at) sfx.pager(at.toArray() as Vec3);
+      }
+    }
+    if (h.event?.what === 'telefono' && (nextPhone -= dt) <= 0) {
+      nextPhone = 3;
+      sfx.phone(bankWorld(inside.plan.telefono));
     }
     if (h.drill && !h.drill.jam && (nextDrill -= dt) <= 0) {
       nextDrill = 1.1;
@@ -1126,7 +1432,7 @@ export function createBank(d: BankDeps) {
   const ray = new THREE.Vector3();
   let fanIn = 0;
   const drawFans = (dt: number) => {
-    const live = !!h && !!inside && !d.isDay && !h.loud && !h.camsOff && !h.alarmOff;
+    const live = !!h && !!inside && !d.isDay && !h.loud && !h.camsOff && h.event?.what !== 'buio';
     const cams = live && me && inBank(me.feet.toArray()) ? inside!.cams : [];
     fans.forEach((f, i) => (f.visible = i < cams.length && !h!.camsBroken.includes(i)));
     if (!cams.length || (fanIn -= dt) > 0) return;
@@ -1151,22 +1457,22 @@ export function createBank(d: BankDeps) {
         d.scene.add(f);
       }
       const from = V(bankWorld(s));
-      const floor = bankWorld({ x: 0, y: 0, z: 0 })[1] + 0.035;
+      const floor = floorY + 0.06;
       const yaw = s.yaw + camSwing(d.now(), i);
       from.x += Math.cos(yaw) * 0.45;
       from.z -= Math.sin(yaw) * 0.45;
       from.y = floor + 0.9;
       const at = f.geometry.getAttribute('position') as THREE.BufferAttribute;
       at.setXYZ(0, from.x, floor, from.z);
-      const half = Math.acos(CAM_COS);
+      const half = Math.acos(CAM.cos);
       for (let n = 0; n <= RAYS; n++) {
         const a = yaw + half * ((n / RAYS) * 2 - 1);
         ray.set(Math.cos(a), 0, -Math.sin(a));
-        const len = d.reach(from, ray, CAM_RANGE);
+        const len = d.reach(from, ray, CAM.range);
         at.setXYZ(n + 1, from.x + ray.x * len, floor, from.z + ray.z * len);
       }
       at.needsUpdate = true;
-      const k = camAware[i] ?? 0;
+      const k = Math.max(camAware[i] ?? 0, camBody[i] ?? 0);
       f.material.color.setRGB(1, 0.85 - k * 0.75, 0.35 - k * 0.3);
       f.material.opacity = 0.1 + k * 0.25;
     });
@@ -1184,7 +1490,8 @@ export function createBank(d: BankDeps) {
   function watchCams(dt: number) {
     camWorst = 0;
     camAt = null;
-    if (!h || !inside || d.isDay || h.loud || h.camsOff || h.alarmOff || !me) return;
+    if (!h || !inside || d.isDay || h.loud || h.camsOff || h.event?.what === 'buio' || !me) return;
+    const lying = Object.values(h.fallen).filter((f) => !f.by && f.hid === undefined);
     const seen = !me.out && inBank(me.feet.toArray());
     const head = me.feet.clone().setY(me.feet.y + (me.crouching ? 0.9 : 1.4));
     inside.cams.forEach(({ s }, i) => {
@@ -1197,14 +1504,61 @@ export function createBank(d: BankDeps) {
         const c = (v.x * Math.cos(yaw) - v.z * Math.sin(yaw)) / Math.max(0.01, far);
         from.x += Math.cos(yaw) * 0.45;
         from.z -= Math.sin(yaw) * 0.45;
-        hit = far < CAM_RANGE && c > CAM_COS && !d.blocked(from, head);
+        hit = far < CAM.range && c > CAM.cos && !d.blocked(from, head);
         if (hit && (camAware[i] ?? 0) >= camWorst) camAt = from;
       }
+      const sees =
+        !h!.camsBroken.includes(i) &&
+        lying.some((f) => {
+          const [x, , z] = bankLocal(f.at);
+          return camSees(inside!.plan, h!, i, d.now(), { x, z }, 0.35);
+        });
+      camBody[i] = Math.max(0, Math.min(1, (camBody[i] ?? 0) + (sees ? dt / CAM.body : -dt * 0.3)));
       const was = camAware[i] ?? 0;
-      const k = (camAware[i] = Math.max(0, Math.min(1, was + (hit ? dt / CAM_NOTICE : -dt * 0.5))));
+      const k = (camAware[i] = Math.max(0, Math.min(1, was + (hit ? dt / CAM.notice : -dt * 0.5))));
       camWorst = Math.max(camWorst, k);
       if (k >= 1 && was < 1) d.send({ a: 'cam', i });
     });
+  }
+
+  /** i raggi dell'anticamera: chi li attraversa accesi fa suonare tutto */
+  function watchBeams(dt: number) {
+    beamIn -= dt;
+    if (!h || !inside || !me || me.out || d.isDay || h.loud || h.beamsOff || beamIn > 0) return;
+    if (h.event?.what === 'buio' || !inBank(me.feet.toArray())) return;
+    const [x, , z] = bankLocal(me.feet.toArray());
+    const now = d.now();
+    inside.plan.raggi.forEach((b, i) => {
+      if (x < b.x0 || x > b.x1 || Math.abs(z - b.z) > 0.24) return;
+      // un attimo di grazia quando si riaccende
+      if (!beamOn(now, i) || !beamOn(now - 180, i)) return;
+      beamIn = 1;
+      d.send({ a: 'beam' });
+    });
+  }
+  /** il cercapersone per terra accanto al corpo, finché suona */
+  function drawPagers() {
+    const on = h?.loud ? {} : (h?.pagers ?? {});
+    for (const [k, t] of Object.entries(on)) {
+      const at = lies(k);
+      if (!at) continue;
+      let o = pagers.get(k);
+      if (!o) {
+        o = assetMesh('cercapersone').group;
+        o.scale.setScalar(1.6);
+        d.scene.add(o);
+        pagers.set(k, o);
+      }
+      const ring = t - d.now() < PAGER.ms;
+      const hop = ring ? Math.abs(Math.sin(performance.now() / 55)) * 0.02 : 0;
+      o.position.set(at.x + 0.35, Math.max(floorY + 0.01, at.y - 0.25) + hop, at.z + 0.3);
+      o.rotation.y = ring ? Math.sin(performance.now() / 40) * 0.2 : 0;
+    }
+    for (const [k, o] of pagers)
+      if (!on[k]) {
+        d.scene.remove(o);
+        pagers.delete(k);
+      }
   }
 
   function watcher(): {
@@ -1321,6 +1675,7 @@ export function createBank(d: BankDeps) {
             sfx.shutter(at);
             d.toast(L('IL CAVEAU È APERTO.', 'THE VAULT IS OPEN.'));
           } else if (msg.how === 'forza') sfx.doorKick(at);
+          else if (msg.d === 'cancello') sfx.shutter(at);
           else sfx.doorOpen(at);
           return;
         }
@@ -1482,6 +1837,15 @@ export function createBank(d: BankDeps) {
       talk.update();
       for (const b of bodies.values()) b.update(dt);
       watchCams(dt);
+      watchBeams(dt);
+      drawPagers();
+      // il coperchio si alza a chi arriva col sacco in spalla
+      const [mx, , mz] = bankLocal(me.feet.toArray());
+      inside.lift(
+        mine()?.body
+          ? inside.plan.cassoni.findIndex((s) => Math.hypot(s.x - mx, s.z - mz) < 2.4)
+          : -1,
+      );
       drawFans(dt);
       listen();
       holdIn -= dt;
@@ -1514,12 +1878,15 @@ export function createBank(d: BankDeps) {
         f.material.dispose();
       }
       for (const p of packs.values()) d.scene.remove(p.obj);
+      for (const o of pagers.values()) d.scene.remove(o);
       for (const g of gases) d.scene.remove(g.can, ...g.fog);
       drop();
       d.scene.remove(back);
     },
     /** per le prove */
     men,
+    bodies,
+    sacks,
     goIn,
     goOut,
   };
