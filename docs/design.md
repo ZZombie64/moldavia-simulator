@@ -176,6 +176,10 @@ prezzi di prima (`OUTFIT` in `gear.ts`); il server li vende solo a chi è al ban
 i vestiti già comprati** (e quelli gratis): lì ci si cambia, non si compra. Borse, scarpe da colpo, attrezzi e armi
 restano all'armadio. Di notte il negozio è chiuso. Sulla mappa è il quadratino rosa.
 
+**Rifatto in Blender** [24 dicembre, ordine di Phil, ramo `negozio-vestiti`]: fuori lesene, cornicione, tende a righe e vetrine da
+cui si vede dentro; dentro noce e velluto rosso, camerini, cappelli e cinture, la **scarpa d'oro** sul piedistallo. Nome, insegna,
+posto di Franciscu e orari sono quelli di prima. L'arredo è una [proposta]; codice in `world/city/clothesShop.ts`.
+
 ### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
 
 Sul viale, accanto al palazzo della banda (l'11), con la porta sul marciapiede e la fermata del filobus di fianco. Alla

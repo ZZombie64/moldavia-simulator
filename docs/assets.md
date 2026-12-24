@@ -385,20 +385,23 @@ script in `blender/sputnik/sputnik.py`); la merce di scaffali e banchi la mette 
 
 ### Il negozio di vestiti (`catalog/negozi/vestiti.ts`)
 
-«Видишь туфли — видишь деньги» sul viale (`world/city/clothesShop.ts`): il guscio (intonaco crema, zoccolo scuro,
-scalini, pavimento a scacchi) si costruisce lì; il resto viene da `catalog/negozi/vestiti.ts`, più `plafoniera`.
+«Видишь туфли — видишь деньги» sul viale, rifatto in Blender dentro e fuori il 24 dicembre. Lo monta
+`world/city/clothesShop.ts`; guscio, mobili, vestiti e scarpe sono in `blender/negozio-vestiti/` (`negozio_vestiti.py`,
+`moda.py`), insegna e logo in `blender/insegna-vestiti/`. Il codice sceglie solo le stoffe (`colore_v0`…, con `rnd`).
+Le vetrine non hanno il pezzo `vetro_`: cotto nella città diventa nero e coprirebbe i manichini; ci sono i riflessi e il collisore.
 
-| Asset                                                                       | id                  | Stato |
-| --------------------------------------------------------------------------- | ------------------- | ----- |
-| Insegna nera con le due righe d'oro in cirillico e il logo                  | `insegna-vestiti`   | 🆕    |
-| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro           | `logo-vestiti`      | 🆕    |
-| Vetrata larga col telaio nero e la scritta dei saldi                        | `vetrata-vestiti`   | 🆕    |
-| Stender cromato coi vestiti appesi (lunghe, corte)                          | `stender-vestiti`   | 🆕    |
-| Manichino da vetrina vestito                                                | `manichino`         | 🆕    |
-| Scaffale a muro con le scarpe in fila                                       | `scaffale-scarpe`   | 🆕    |
-| Specchio alto con la cornice dorata                                         | `specchio-negozio`  | 🆕    |
-| Bancone di legno col registratore e le magliette piegate                    | `banco-vestiti`     | 🆕    |
-| Franciscu Conturv, il commesso (in codice: da rifare in Blender, vedi fred) | `franciscu-conturv` | 🆕    |
+| Asset                                                                                   | id                  | Stato |
+| --------------------------------------------------------------------------------------- | ------------------- | ----- |
+| Il negozio intero: guscio, interno, porta e luci (fuori, dentro, aperto, chiuso)        | `negozio-vestiti`   | 🆕    |
+| Insegna nera con le due righe d'oro in cirillico e il logo                              | `insegna-vestiti`   | 🆕    |
+| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro                       | `logo-vestiti`      | 🆕    |
+| Vetrata larga col telaio nero e ottone                                                  | `vetrata-vestiti`   | 🔁    |
+| Stender con undici capi veri: cappotti, giacche, vestiti, camicie, tute (lunghe, corte) | `stender-vestiti`   | 🔁    |
+| Manichino (completo, vestito, tuta, pelle)                                              | `manichino`         | 🔁    |
+| Scaffale di noce con venti paia di scarpe (uomo, donna)                                 | `scaffale-scarpe`   | 🔁    |
+| Specchio ad arco con la cornice dorata                                                  | `specchio-negozio`  | 🔁    |
+| Bancone di noce e marmo con la vetrinetta                                               | `banco-vestiti`     | 🔁    |
+| Franciscu Conturv, il commesso (Blender, `blender/persona/persone.py`)                  | `franciscu-conturv` | ✅    |
 
 ## Palazzo
 
