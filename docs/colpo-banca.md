@@ -189,6 +189,14 @@ Esempio:
   Quello «fatto in casa» di Prigozhin è un'altra cosa e cambia nome.
 - **Vita** [proposta]: 100. Al riparo risale fino a metà; una medicazione la riempie. A zero si va a terra, e un compagno
   ha 30 secondi per rialzarti. Da soli ci si rialza una volta.
+- **Mirare** [da migliorare: Phil, 24 dicembre; come: proposta]: clic destro tenuto (LT col controller, se davanti non c'è
+  niente da prendere). L'arma va alle tacche, la visuale si stringe, si cammina più piano e non si corre.
+- **I colpi si aprono** [proposta]: poco da fermi, di più camminando, correndo e a raffica; meno accovacciati, quasi niente
+  mirando. Le quattro tacche del mirino mostrano quanto. Il rinculo rientra da solo quando si smette.
+- **In testa** [proposta]: due volte e mezzo il danno (una volta e mezzo all'assalto, che ha l'elmetto), con segno e suono
+  diversi. Lo decide il server.
+- **Ricarica** [proposta]: i colpi contano quando il caricatore è entrato, e se si mette via l'arma a metà va rifatta. Con
+  colpi ancora dentro è più corta; l'Armato è il più svelto.
 - **Chi muore** guarda dai compagni [proposta].
 
 ## I ruoli del colpo
@@ -352,6 +360,7 @@ in due versioni, con la stessa melodia, così il passaggio si sente come un'espl
 - **Rumorosa:** rave anni 90 dell'est, cassa dritta sui 150 battiti, synth acido, pianoforte rave, la stessa melodia di
   fisarmonica campionata e tagliata.
 - **Il passaggio:** scatta l'allarme, la musica si ferma un attimo, si sente solo la sirena, poi parte la cassa.
+- **I bassi del rave** [più forti: Phil, 24 dicembre]: cassa più lunga e una nota sotto al basso, un'ottava più giù.
 - La versione rumorosa continua nella fuga in auto. Se si seminano tutti torna quella silenziosa.
 - Pezzo **originale**, fatto da noi: il gioco è pubblico. Ha il suo volume nelle impostazioni.
 

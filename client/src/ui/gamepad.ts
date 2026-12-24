@@ -29,6 +29,8 @@ const A = 0,
 
 /** il clic sinistro del mouse: spara, lancia */
 const CLICK = 'click';
+/** il clic destro: mira, durante il colpo in banca */
+const AIM = 'aim';
 /** a piedi: tasto del controller → tasto della tastiera (o il clic) */
 const ON_FOOT: Record<number, string> = {
   [A]: 'Space', // salta
@@ -103,14 +105,19 @@ let was: boolean[] = [];
 let mode: 'foot' | 'car' = 'foot';
 /** di corsa finché la levetta non torna in mezzo (levetta sinistra premuta, come SHIFT tenuto) */
 let sprint = false;
+/** il grilletto sinistro premuto adesso serve a mirare, non a prendere: si decide quando lo si preme */
+let aimPull = false;
 
 function send(code: string, on: boolean) {
   if (on === down.has(code)) return;
   if (on) down.add(code);
   else down.delete(code);
   const e =
-    code === CLICK
-      ? new MouseEvent(on ? 'mousedown' : 'mouseup', { button: 0, bubbles: true })
+    code === CLICK || code === AIM
+      ? new MouseEvent(on ? 'mousedown' : 'mouseup', {
+          button: code === AIM ? 2 : 0,
+          bubbles: true,
+        })
       : new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code, bubbles: true });
   fake.add(e);
   dispatchEvent(e);
@@ -136,7 +143,13 @@ function firstPad(): Gamepad | null {
  * Legge il controller e manda i tasti. `inCar`: si sta in macchina (cambiano i tasti); `onPause`: si è
  * sulla schermata di pausa, dove A o Start rientrano nel gioco.
  */
-export function pollPad(opts: { inCar: boolean; onPause: () => boolean; resume: () => void }) {
+export function pollPad(opts: {
+  inCar: boolean;
+  /** con la 9mm in mano e niente da prendere davanti, LT mira */
+  canAim?: () => boolean;
+  onPause: () => boolean;
+  resume: () => void;
+}) {
   const g = firstPad();
   if (!g) {
     if (pad.active) releaseAll();
@@ -169,6 +182,11 @@ export function pollPad(opts: { inCar: boolean; onPause: () => boolean; resume: 
   // più tasti possono fare la stessa cosa (Back e croce su: mappa): giù se ce n'è almeno uno
   const codes = new Map<string, boolean>();
   for (const [i, code] of Object.entries(map)) codes.set(code, !!codes.get(code) || !!now[+i]);
+  if (mode === 'foot') {
+    if (pressed(LT)) aimPull = !!opts.canAim?.();
+    codes.set(AIM, aimPull && !!now[LT]);
+    if (aimPull) codes.set('KeyE', false);
+  }
   for (const [code, on] of codes) send(code, on);
   if (mode === 'foot') {
     if (pressed(L3)) sprint = true;

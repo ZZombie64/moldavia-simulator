@@ -1796,6 +1796,18 @@ export function createNight(d: NightDeps) {
     aquariums,
     lift,
     heist,
+    busy: () =>
+      !enabled ||
+      invOpen ||
+      mapOn ||
+      arrested ||
+      !!down ||
+      !!hideout ||
+      !!picking ||
+      !!lift.held ||
+      !!grab.held ||
+      player.riding ||
+      atPanel(),
     signal: abort.signal,
     bank: () => bank,
     others: () => others,
@@ -3455,7 +3467,12 @@ export function createNight(d: NightDeps) {
           .add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
         room = d.phys.ray(gunAt, camera.getWorldDirection(gunSide), 1.3, player.collider);
       }
-      view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room);
+      view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room, {
+        nine: heist,
+        aim: guns.aim,
+        run: player.running,
+        pitch: player.pitch,
+      });
       remotes.update(dt);
       updateLoot(dt);
       net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null, grab.heldPose, {
@@ -3463,6 +3480,8 @@ export function createNight(d: NightDeps) {
         torch: torchOn(),
         hidden: !!hideout,
         weapon: view.weapon ?? undefined,
+        pitch: heist && view.weapon ? player.pitch : undefined,
+        reload: guns.changing || undefined,
         smoke: smoking.lit,
         lift: lift.heldPos,
       });
@@ -3570,6 +3589,16 @@ export function createNight(d: NightDeps) {
       disposeAll();
     },
     isLifted: lift.isLifted,
+    /** col controller: LT adesso mira (niente davanti da prendere o da usare) */
+    canAim: () =>
+      heist &&
+      !!view.weapon &&
+      !focus &&
+      !bank.job &&
+      !player.riding &&
+      enabled &&
+      !invOpen &&
+      !mapOn,
     /** per i test da console */
     debug: {
       villas,
@@ -3760,8 +3789,14 @@ export function createNight(d: NightDeps) {
     perks.update(dt);
     player.mods.walk = snared
       ? 0
-      : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk * heistPace(bank.me);
-    player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || sturdyHands());
+      : carryWalk *
+        (mapOn ? 0.6 : 1) *
+        (limp ? 0.6 : 1) *
+        perks.walk *
+        heistPace(bank.me) *
+        (1 - 0.45 * guns.aim);
+    player.mods.canRun =
+      !guns.aiming && !limp && !snared && !lift.held && (!grab.held || sturdyHands());
     player.mods.jump = !snared && !party?.dancing;
     if (party?.dancing) player.mods.walk = 0;
     if (!paperMap.visible) return;
@@ -3852,6 +3887,7 @@ export function createNight(d: NightDeps) {
       player.dispose();
       view.dispose();
     }
+    guns.dispose();
     remotes.dispose();
     houseRadio.dispose();
     inv.clear();

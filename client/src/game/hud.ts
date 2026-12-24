@@ -112,7 +112,7 @@ export function createHud() {
       kind === 'piombini'
         ? `<em>${loaded}</em>`
         : kind === 'pistola9' || kind === 'mitra9'
-          ? `<em>${loaded}<small> / ${spare}</small></em>`
+          ? `<em class="${loaded <= clip / 4 ? 'low' : ''}">${loaded}<small> / ${spare}</small></em>`
           : Array.from(
               { length: clip },
               (_, i) => `<b${i < loaded ? '' : ' class="out"'}></b>`,

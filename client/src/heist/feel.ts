@@ -35,10 +35,10 @@ export function createFeel() {
       if (arrows.length > 5) arrows.shift()!.e.remove();
     },
     /** il mio colpo ha preso qualcuno */
-    hit(dead: boolean) {
-      sfx.mark(dead);
+    hit(dead: boolean, head = false) {
+      sfx.mark(dead, head);
       marked = dead ? MARK * 1.8 : MARK;
-      mark!.className = dead ? 'mark dead' : 'mark';
+      mark!.className = `mark${dead ? ' dead' : ''}${head ? ' head' : ''}`;
     },
     /** nel fumo del lacrimogeno */
     choke(on: boolean, dt: number) {

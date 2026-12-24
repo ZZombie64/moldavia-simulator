@@ -5,6 +5,8 @@ import { assetMesh } from '../assets';
 import { makePuppetRig } from './puppet';
 import { createWobble, type Wobble } from './wobble';
 
+const X = new THREE.Vector3(1, 0, 0);
+const tilt = new THREE.Quaternion();
 const STEP = 1 / 12; // i pupazzi si muovono a passo uno, come lo stop-motion
 
 interface Puppet {
@@ -32,6 +34,10 @@ interface Puppet {
   weaponObj: THREE.Object3D | null;
   /** bocca dell'arma, nel suo sistema */
   muzzle: THREE.Vector3;
+  /** dove punta (rad in su), rinculo, sta ricaricando */
+  pitch: number;
+  kick: number;
+  reload: boolean;
   crouch: boolean;
   /** il Forte che tiene qualcuno: braccia in avanti */
   lifting: boolean;
@@ -90,10 +96,21 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
   const aim = (e: Puppet) => {
     if (!e.weapon || !e.weaponObj) return;
     const both = e.weapon === 'fucile' || e.weapon === 'mitra9';
+    // l'arma segue lo sguardo e scatta in su a ogni colpo; ricaricando si abbassa e la sinistra lavora sotto
+    const up = e.reload
+      ? -0.35
+      : THREE.MathUtils.clamp(e.pitch, -1.1, 1.1) +
+        e.kick * (e.weapon === 'fucile' ? 0.6 : e.weapon === 'mitra9' ? 0.12 : 0.35);
     for (const b of e.elbows) b?.rotation.set(0, 0, 0);
-    e.arms.d?.rotation.set(1.42, both ? 0.45 : 0.05, 0, 'YXZ');
-    if (both) e.arms.s?.rotation.set(1.36, -0.6, 0, 'YXZ');
-    if (e.arms.d) e.weaponObj.quaternion.copy(e.arms.d.quaternion).invert();
+    e.arms.d?.rotation.set(1.42 + up, both ? 0.45 : 0.05, 0, 'YXZ');
+    if (e.reload)
+      e.arms.s?.rotation.set(0.85 + Math.sin(performance.now() / 130) * 0.3, -0.6, 0, 'YXZ');
+    else if (both) e.arms.s?.rotation.set(1.36 + up, -0.6, 0, 'YXZ');
+    if (e.arms.d)
+      e.weaponObj.quaternion
+        .copy(e.arms.d.quaternion)
+        .invert()
+        .multiply(tilt.setFromAxisAngle(X, up));
   };
 
   /** con la posa la roba va nel mondo e la si insegue piano; senza, torna in mano al pupazzo */
@@ -160,6 +177,9 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             weapon: null,
             weaponObj: null,
             muzzle: new THREE.Vector3(),
+            pitch: 0,
+            kick: 0,
+            reload: false,
             crouch: false,
             lifting: false,
             downUntil: 0,
@@ -169,6 +189,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         e.target.set(...p.pos);
         e.yaw = p.yaw;
         e.crouch = !!p.crouch;
+        e.pitch = p.pitch ?? 0;
+        e.reload = !!p.reload;
         if (e.lifting && !p.lift) for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
         e.lifting = !!p.lift;
         setCarry(e, p.carry);
@@ -215,6 +237,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         e.wobble.update(STEP, e.obj.position, e.yaw, undefined, e.crouch);
         if (e.carryObj && !e.held) e.carryObj.position.y = e.crouch ? 0.48 : 0.75;
         aim(e);
+        if (e.weapon && e.head) e.head.rotation.x += e.pitch * 0.5;
+        e.kick *= 0.45;
         if (e.lifting) {
           for (const b of e.elbows) b?.rotation.set(0, 0, 0);
           e.arms.s?.rotation.set(1.7, -0.3, 0, 'YXZ');
@@ -224,6 +248,13 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     },
     /** i compagni in piedi (piedi) */
     standing: () => [...puppets.values()].filter((e) => e.obj.visible).map((e) => e.obj.position),
+    /** ha sparato: l'arma gli scatta in su */
+    shot(id: string) {
+      const e = puppets.get(id);
+      if (!e) return;
+      e.kick = 1;
+      aim(e);
+    },
     /** la bocca dell'arma di un compagno, nel mondo (null se non si vede) */
     muzzle(id: string) {
       const e = puppets.get(id);

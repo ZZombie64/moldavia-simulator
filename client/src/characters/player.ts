@@ -47,8 +47,18 @@ export function createPlayer(
   const opts = { signal };
   /** modificatori di velocità: ruolo, oggetti in mano */
   /** modificatori dal ruolo, dagli acquisti e da cosa si porta; torch = forza della torcia */
+  /** look: quanto è svelta la visuale (mirando è più lenta) */
   /** drunk: 0..1, quanto ondeggia la vista; invert: comandi di movimento al contrario (il vino, market/perks.ts) */
-  const mods = { walk: 1, run: 1, canRun: true, torch: 1, jump: true, drunk: 0, invert: false };
+  const mods = {
+    walk: 1,
+    run: 1,
+    canRun: true,
+    torch: 1,
+    jump: true,
+    drunk: 0,
+    invert: false,
+    look: 1,
+  };
   const { RAPIER, world } = phys;
   const foot = HALF_HEIGHT + RADIUS;
   const body = world.createRigidBody(
@@ -88,6 +98,9 @@ export function createPlayer(
   /** rinculo che torna giù da solo, e tremolio della videocamera */
   let kick = 0;
   let shake = 0;
+  /** quanto la raffica ha alzato la mira: rientra da sola appena si smette, meno quello già ripreso a mano */
+  let climb = 0;
+  let climbAt = 0;
   let vy = 0;
   let grounded = false;
   let dragging = false;
@@ -207,8 +220,10 @@ export function createPlayer(
     (e) => {
       checkCtrl(e);
       if (!enabled || (document.pointerLockElement !== canvas && !dragging)) return;
-      yaw -= e.movementX * LOOK * settings.sensitivity;
-      pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * LOOK * settings.sensitivity));
+      const k = LOOK * settings.sensitivity * mods.look;
+      yaw -= e.movementX * k;
+      pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * k));
+      climb = Math.max(0, climb - Math.max(0, e.movementY * k));
     },
     opts,
   );
@@ -259,9 +274,13 @@ export function createPlayer(
       world.propagateModifiedBodyPositionsToColliders();
       feet.set(to.x, to.y - foot, to.z);
     },
-    /** rinculo: la videocamera salta in su (rad) e trema; un po' resta da riprendere a mano */
-    recoil(up: number, tremble: number) {
+    /** rinculo: la videocamera salta in su (rad) e trema; un po' resta da riprendere a mano (settle: rientra da solo) */
+    recoil(up: number, tremble: number, settle = false) {
       kick += up;
+      if (settle) {
+        climb += up * 0.2;
+        climbAt = performance.now();
+      }
       pitch = Math.min(1.5, pitch + up * 0.2);
       yaw += (Math.random() - 0.5) * up * 0.35;
       shake = Math.max(shake, tremble);
@@ -347,9 +366,10 @@ export function createPlayer(
       if (gone) return;
       // la levetta destra del controller gira la testa come il mouse
       if (enabled && (pad.look.x || pad.look.y)) {
-        const k = PAD_LOOK * dt * settings.sensitivity;
+        const k = PAD_LOOK * dt * settings.sensitivity * mods.look;
         yaw -= pad.look.x * k;
         pitch = Math.max(-1.5, Math.min(1.5, pitch - pad.look.y * k));
+        climb = Math.max(0, climb - Math.max(0, pad.look.y * k));
       }
       if (ride) {
         const r = ride();
@@ -472,6 +492,11 @@ export function createPlayer(
       }
 
       kick *= Math.exp(-9 * dt);
+      if (climb && performance.now() - climbAt > 130) {
+        const back = climb < 1e-4 ? climb : climb * (1 - Math.exp(-7 * dt));
+        climb -= back;
+        pitch -= back;
+      }
       shake *= Math.exp(-8 * dt);
       const n = body.translation();
       feet.set(n.x, n.y - foot, n.z);

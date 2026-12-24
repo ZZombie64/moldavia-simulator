@@ -1,4 +1,5 @@
 import {
+  WEAPONS,
   SECRET_KINDS,
   type ClientMessage,
   type Held,
@@ -228,9 +229,14 @@ export function handleConnection(ws: GameSocket) {
         self.smoke = msg.smoke === true;
         if (self.lift && isVec(msg.lift)) self.lift.pos = msg.lift;
         self.weapon =
-          msg.weapon === 'pistola' || msg.weapon === 'fucile' || msg.weapon === 'piombini'
+          typeof msg.weapon === 'string' && Object.hasOwn(WEAPONS, msg.weapon)
             ? msg.weapon
             : undefined;
+        self.pitch =
+          self.weapon && Number.isFinite(msg.pitch)
+            ? Math.max(-1.5, Math.min(1.5, msg.pitch!))
+            : undefined;
+        self.reload = (self.weapon && msg.reload === true) || undefined;
     }
   };
   return {
