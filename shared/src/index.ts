@@ -920,7 +920,9 @@ export type ServerMessage =
   /** una guardia della banca ha sparato a target */
   | { t: 'heistShot'; k: string; target: string; hit: boolean }
   /** è arrivata un'altra squadra, da quella porta */
-  | { t: 'heistWave'; n: number; gate: BankGate }
+  | { t: 'heistWave'; n: number; gate: BankGate; first: boolean }
+  /** una guardia ha tirato un lacrimogeno (coordinate della banca) */
+  | { t: 'heistGas'; k: string; x: number; z: number }
   | { t: 'heistPhoto'; what: HeistPhoto; by: string }
   /** di giorno: la guardia ti accompagna fuori dalla banca */
   | { t: 'heistOut'; id: string }

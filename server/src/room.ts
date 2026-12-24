@@ -70,6 +70,8 @@ import {
   itemKindOf,
   BAGS_ITEM,
   DRILL_ITEM,
+  SAMOVAR_ITEM,
+  SUNK_LOOT,
   heistCarHome,
   silencersReady,
   TURNER,
@@ -387,6 +389,8 @@ export class Room {
         police: (pos) => this.broadcast({ t: 'call', pos, id: `m${this.calls++}` }),
         car: () => this.car.pos,
         escort: (id) => this.broadcast({ t: 'heistOut', id }),
+        trunk: () => this.car.trunk,
+        sunk: () => this.setItem(SAMOVAR_ITEM, { at: 'world', pos: [...SUNK_LOOT] }, ''),
       },
       this.prep,
       day ? {} : this.heistRoles,
@@ -508,7 +512,7 @@ export class Room {
     const alive = [...this.clients.values()].filter((c) => !c.state.arrested);
     const men = h.state.men;
     const inCar = h.state.car > 0 || h.state.samovar === 'auto';
-    const loot = inCar || alive.some((c) => men[c.state.id]?.bag || men[c.state.id]?.samovar);
+    const loot = inCar || this.samovarHome() || alive.some((c) => men[c.state.id]?.bag);
     const home =
       loot &&
       // l'auto con l'oro deve essere tornata anche lei
@@ -520,12 +524,20 @@ export class Room {
     else if (now - this.heistHome > 2500) this.finishHeist(true);
   }
 
+  /** il samovar è in garage: posato dentro, o in braccio a chi c'è */
+  private samovarHome() {
+    const s = this.world.items[SAMOVAR_ITEM];
+    if (s?.at === 'world') return inBase(s.pos);
+    const by = s?.at === 'held' ? this.clients.get(s.by) : null;
+    return s?.at === 'stash' || (!!by && inBase(by.state.pos));
+  }
+
   /** com'è andata: i soldi, e cosa si perde per la prossima volta */
   private finishHeist(won: boolean) {
     const h = this.heist!.state;
     const alive = [...this.clients.values()].filter((c) => !c.state.arrested);
     const mine = alive.map((c) => h.men[c.state.id]).filter((m) => !!m);
-    const samovar = won && (h.samovar === 'auto' || mine.some((m) => m.samovar));
+    const samovar = won && (h.samovar === 'auto' || this.samovarHome());
     const loads = won ? h.car + mine.reduce((s, m) => s + m.bag, 0) : 0;
     const ok = won && (loads > 0 || samovar);
     const earned = loads * LOAD_VALUE + (samovar ? SAMOVAR_VALUE : 0);
@@ -539,16 +551,16 @@ export class Room {
     this.gang.nights++;
     const p = this.prep;
     if (ok) {
-      // armi, auto, silenziatori e sacchi non ci sono più, e la banca riapre cambiata
-      p.done = p.done.filter((s) => s === 'trapano');
+      // la roba usata non c'è più, trapano compreso: per il prossimo si ricomincia, e la banca riapre cambiata
+      p.done = [];
       p.photos = [];
       p.seed = 1 + Math.floor(Math.random() * 1e6);
       p.wins++;
       if (samovar) p.samovar = true;
       delete p.parts;
     } else if (h.inside) {
-      // andata male: si perdono armi e auto, il resto resta
-      p.done = p.done.filter((s) => s !== 'van' && s !== 'auto');
+      // andata male: armi, auto e trapano sono rimasti là, il resto resta
+      p.done = p.done.filter((s) => !HEIST_NEEDS.includes(s));
     }
     saveGangs();
     this.lastNight = {
@@ -564,7 +576,7 @@ export class Room {
       bail,
       allOut: !won,
       gameOver: false,
-      heist: { won: ok, loads, samovar, loud: !!h.loud },
+      heist: { won: ok, loads, samovar, loud: !!h.loud, crew: h.crew },
     };
     this.backToDay();
   }
@@ -1018,6 +1030,8 @@ export class Room {
     if (!s && it.carried) return;
     // il trapano del caveau c'è solo quando serve (shared/src/heistJobs.ts)
     if (item === DRILL_ITEM && (!this.jobs || this.prep.done.includes('trapano'))) return;
+    // il samovar d'oro: solo nel colpo, e solo a teca rotta
+    if (item === SAMOVAR_ITEM && !this.world.heist?.glass) return;
     if (item === BAGS_ITEM && (!this.jobs || this.prep.done.includes('sacchi'))) return;
     // chiuso in cassaforte (o nel baule, o ancora attaccato al muro): prima bisogna aprire
     if (!s && it.secret && !this.world.opened.includes(`${apt}:${it.secret}`)) return;
@@ -2698,7 +2712,8 @@ export class Room {
 
   private stashItem(item: string, by: string) {
     const kind = itemKindOf(this.world.lootSeed, item)!;
-    // il trapano del colpo non si vende
+    // il trapano del colpo non si vende, e il samovar si conta a parte (finishHeist)
+    if (kind === 'samovarOro') return this.setItem(item, { at: 'stash' }, by);
     if (kind === 'trapanoCaveau') {
       this.setItem(item, { at: 'stash' }, by);
       return this.setupDone('trapano', by);
@@ -2865,6 +2880,8 @@ export class Room {
     this.world.items[item] = state;
     if (state.at === 'held') this.lastHolder.set(item, state.by);
     this.broadcast({ t: 'item', item, state, by });
+    if (item === SAMOVAR_ITEM)
+      this.heist?.samovarAt(state.at, state.at === 'world' && inBase(state.pos));
   }
 
   private freeRole(): Role | null {

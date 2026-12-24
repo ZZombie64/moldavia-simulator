@@ -1077,11 +1077,13 @@ export function createNight(d: NightDeps) {
   /** dove si vede l'oggetto che si vuole prendere, finché il server non risponde */
   const reaching = new Map<string, THREE.Vector3>();
   let carryWalk = 1;
+  /** porta i pesi senza fatica: il Forte (nel colpo conta il ruolo scelto per il colpo) */
+  const sturdyHands = () => (net.world?.heist?.men[net.selfId]?.role ?? role) === 'forte';
   const refreshCarry = () => {
     const h = grab.held;
     view.setCarry(null);
     const big = !!h;
-    carryWalk = lift.held ? 0.85 : big ? (role === 'forte' ? 0.92 : 0.6) : 1;
+    carryWalk = lift.held ? 0.85 : big ? (sturdyHands() ? 0.92 : 0.6) : 1;
   };
 
   /** l'abilità che si ricarica: il fiato del Forte, le cartucce dell'Armato */
@@ -1365,6 +1367,7 @@ export function createNight(d: NightDeps) {
       case 'heistDoor':
       case 'heistShot':
       case 'heistWave':
+      case 'heistGas':
       case 'heistPhoto':
       case 'heistOut':
         bank.message(msg);
@@ -1537,6 +1540,9 @@ export function createNight(d: NightDeps) {
           msg.yaw,
           lookOf(msg.id, who?.role ?? null),
           new THREE.Vector3(...msg.push),
+          undefined,
+          // nel colpo i compagni a terra non bloccano la porta
+          heist,
         );
         ragdolls.push({ r: rag, t: 0, id: msg.id, life: DOWN_TIME + 0.2 });
         remotes.knockDown(msg.id, DOWN_TIME);
@@ -1610,22 +1616,34 @@ export function createNight(d: NightDeps) {
           ragdollFor(msg.id, feetPos(), player.yaw, role, msg.dead);
           deadMe = !!msg.dead;
           const shot = deadMe && msg.by.startsWith('abitante:');
-          arrestTitle.textContent = shot
-            ? L('SPARATO', 'SHOT')
-            : deadMe
-              ? L('SALTATO IN ARIA', 'BLOWN UP')
-              : L('ARRESTATO', 'ARRESTED');
-          $('arrest-sub').textContent = shot
+          // rimasto a terra durante il colpo in banca
+          const fell = deadMe && heist;
+          arrestTitle.textContent = fell
+            ? L('SEI FUORI', 'YOU’RE OUT')
+            : shot
+              ? L('SPARATO', 'SHOT')
+              : deadMe
+                ? L('SALTATO IN ARIA', 'BLOWN UP')
+                : L('ARRESTATO', 'ARRESTED');
+          $('arrest-sub').textContent = fell
             ? L(
-                'Chi abitava lì aveva un’arma, e la mira buona. Aspetta l’alba.',
-                'Whoever lived there had a gun, and good aim. Wait for dawn.',
+                'Nessuno ti ha rialzato in tempo. Ora tocca agli altri.',
+                'Nobody got you up in time. It’s down to the others now.',
               )
-            : deadMe
+            : shot
               ? L(
-                  'Di te resta una scarpa. Aspetta l’alba.',
-                  'All that’s left of you is a shoe. Wait for dawn.',
+                  'Chi abitava lì aveva un’arma, e la mira buona. Aspetta l’alba.',
+                  'Whoever lived there had a gun, and good aim. Wait for dawn.',
                 )
-              : L('La milizia ti ha preso. Aspetta l’alba.', 'The police got you. Wait for dawn.');
+              : deadMe
+                ? L(
+                    'Di te resta una scarpa. Aspetta l’alba.',
+                    'All that’s left of you is a shoe. Wait for dawn.',
+                  )
+                : L(
+                    'La milizia ti ha preso. Aspetta l’alba.',
+                    'The police got you. Wait for dawn.',
+                  );
           d.glitch(1);
           sfx.drop();
           if (!msg.dead) sfx.cuffs();
@@ -1751,7 +1769,7 @@ export function createNight(d: NightDeps) {
       }
       if (!grab.held) return;
       camera.getWorldDirection(holdDir);
-      const force = role === 'forte' ? 17 : 6;
+      const force = sturdyHands() ? 17 : 6;
       grab.release(
         holdDir
           .clone()
@@ -1798,17 +1816,26 @@ export function createNight(d: NightDeps) {
     heightAt: city.heightAt,
     others: () => others,
     car: () => car.position,
+    trunk: () => ({ at: car.trunkPoint(), open: car.trunkOpen, ground: car.ground }),
     hut: bridge.hut,
     gunfx,
     blocked: sightBlocked,
     send: (act) => {
       // prima la posizione: il server controlla che si sia lì davanti
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: null });
+      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
       net.send({ t: 'heist', act });
     },
     toast,
     glitch: d.glitch,
-    teleport: (x, y, z, yaw) => player.teleport(x, y, z, yaw),
+    teleport: (x, y, z, yaw) => {
+      player.teleport(x, y, z, yaw);
+      // quello che si trascina (il samovar) passa la porta con me
+      if (!grab.held) return;
+      grab.carryTo(new THREE.Vector3(x - Math.sin(yaw) * 0.8, y + 0.9, z - Math.cos(yaw) * 0.8));
+      // la mano si misura dalla videocamera: rimasta dietro la porta, la presa si strapperebbe
+      camera.position.set(x, y + 1.6, z);
+      camera.rotation.set(0, yaw, 0);
+    },
     refill: guns.refill,
   });
   const heistHud = heist ? createHeistHud() : null;
@@ -3293,7 +3320,7 @@ export function createNight(d: NightDeps) {
       grab.update(
         dt,
         holdAt,
-        role === 'forte' ? 1.5 : 1,
+        sturdyHands() ? 1.5 : 1,
         () => !sightBlocked(camera.position, holdAt),
       );
       player.crowd.length = 0;
@@ -3605,7 +3632,14 @@ export function createNight(d: NightDeps) {
       gun: !!view.weapon,
       out: !!down || arrested,
       riding: player.riding,
+      heavy: !!grab.held,
+      yaw: player.yaw,
     });
+    const jolt = heist && !player.riding && !down ? bank.shake() : null;
+    if (jolt) {
+      camera.rotation.x += jolt.x;
+      camera.rotation.z += jolt.y;
+    }
     heistMusic?.update(!!bank.state?.loud);
     hintHud?.update(
       mapOn || invOpen || arrested ? null : (jobs.hint(performance.now()) ?? guide()),
@@ -3718,7 +3752,7 @@ export function createNight(d: NightDeps) {
     player.mods.walk = snared
       ? 0
       : carryWalk * (mapOn ? 0.6 : 1) * (limp ? 0.6 : 1) * perks.walk * heistPace(bank.me);
-    player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || role === 'forte');
+    player.mods.canRun = !limp && !snared && !lift.held && (!grab.held || sturdyHands());
     player.mods.jump = !snared && !party?.dancing;
     if (party?.dancing) player.mods.walk = 0;
     if (!paperMap.visible) return;

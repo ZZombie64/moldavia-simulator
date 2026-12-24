@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { ITEMS, type ItemKind } from '@game/shared';
+import { ITEMS, inBank, type ItemKind } from '@game/shared';
 import type { Physics } from '../world/physics';
 import { makeItemModel } from './itemModels';
 
@@ -21,6 +21,7 @@ const MASS: Partial<Record<ItemKind, number>> = {
   server: 25,
   motoreAuto: 45,
   generatore: 32,
+  samovarOro: 26,
 };
 /** rimasto indietro di tanto (m) con lo spazio libero davanti: si sfila dallo stipite e torna in mano */
 const UNSTUCK = 1.4;
@@ -280,10 +281,12 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
         b.loose += dt;
         const v = b.body.linvel();
         const still = Math.hypot(v.x, v.y, v.z) < 0.05;
-        if ((still && b.loose > 0.4) || b.loose > 5 || b.mesh.position.y < -5) {
+        // l'interno della banca sta sotto la mappa: lì non è caduta nel vuoto
+        const lost = b.mesh.position.y < -5 && !inBank(b.mesh.position.toArray());
+        if ((still && b.loose > 0.4) || b.loose > 5 || lost) {
           loose.splice(i, 1);
           const pos = b.mesh.position.clone();
-          if (pos.y < -5) pos.y = 0;
+          if (lost) pos.y = 0;
           const rot = b.mesh.quaternion.clone();
           remove(b);
           ev.settled(b.id, pos, rot);

@@ -339,7 +339,7 @@ export function createGuns(n: {
         // anche quelli a terra: lo fa il messaggio body del server (gone), uguale per chi arriva dopo
       } else if (h.who === 'banca') {
         // va a terra quando lo dice il server: qui si tiene da parte la spinta
-        n.bank().push(h, push);
+        n.bank().push(h, push, mine);
       } else if (h.who === 'office') {
         office.drop(h.k, push);
       } else {

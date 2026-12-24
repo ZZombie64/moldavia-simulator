@@ -4,6 +4,9 @@ import {
   BAGS_ITEM,
   BAGS_SPOT,
   BANK,
+  SAMOVAR_ITEM,
+  bankPlan,
+  bankWorld,
   BRIDGE_RANK,
   DRILL_ITEM,
   HEIST_NEEDS,
@@ -72,6 +75,7 @@ export function createJobs(d: JobsDeps) {
   const drill = drillSpot(d.seed);
   const drillOn = open() && !done('trapano');
   const bagsOn = open() && !done('sacchi');
+  const teca = bankPlan(d.gang().heist?.seed ?? 1).teca;
   d.loot.setExtra(JOB_APT, () => [
     ...(drillOn
       ? [
@@ -95,6 +99,18 @@ export function createJobs(d: JobsDeps) {
               BAGS_SPOT.at[1],
             ),
             yaw: BAGS_SPOT.yaw,
+            yard: true,
+          },
+        ]
+      : []),
+    // nel colpo: il samovar d'oro, nella sua teca; si trascina come tutta la roba pesante
+    ...(d.heist
+      ? [
+          {
+            id: SAMOVAR_ITEM,
+            kind: 'samovarOro' as const,
+            pos: new THREE.Vector3(...bankWorld({ ...teca, y: 1 })),
+            yaw: teca.yaw,
             yard: true,
           },
         ]

@@ -375,6 +375,31 @@ export const sfx = {
   /** il colpo che arriva: intonaco che salta, o metallo che fischia */
   impact: (pos: P3, metal: boolean) =>
     at(metal ? 'colpo-ferro' : 'colpo-muro', pos, 45, later(0.02)),
+  /** un colpo che passa vicino all'orecchio: uno schiocco e il fischio che scende */
+  whizz(pos: P3) {
+    const d = out(pos, 20);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.035, 5200, 0.8, 0.9);
+    noise(d, t + 0.01, 0.22, 2600, 5, 0.5);
+    tone(d, t + 0.01, 0.2, 2900, 900, 0.05);
+  },
+  /** il mio colpo è andato a segno (dead: l'ha steso) */
+  mark(dead: boolean) {
+    const d = out(null);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.05, dead ? 900 : 1500, dead ? 500 : 1300, 0.09, 'square');
+    if (dead) tone(d, t + 0.07, 0.09, 620, 300, 0.1, 'square');
+  },
+  /** il lacrimogeno che sfiata */
+  hiss(pos: P3, secs: number) {
+    const d = out(pos, 28);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let i = 0; i < secs; i++)
+      noise(d, t + i, 1.3, 3400, 0.6, 0.28 * (1 - i / secs / 2), 'highpass');
+  },
   /** un bossolo che tintinna per terra (quelli della doppietta sono di cartone: fanno toc) */
   casing: (pos: P3, card: boolean) => at(card ? 'cartuccia' : 'bossolo', pos, 12),
   /** l'arma in pugno: il carrello tirato, o i cani armati */

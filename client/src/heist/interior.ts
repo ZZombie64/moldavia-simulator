@@ -10,7 +10,9 @@ import {
   mulberry32,
   type BankDoorway,
   type CoverKind,
+  pileLoads,
   type DoorId,
+  type DrillDoor,
   type HeistState,
   type RoomId,
   type Spot,
@@ -159,7 +161,7 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   ctx.decal.box(X(0), Y(0.024), Z(11.2), 2.1, 0.008, 7, [0.72, 0.52, 0.2]);
   ctx.decal.box(X(0), Y(0.034), Z(11.2), 1.86, 0.008, 6.76, [0.45, 0.08, 0.09]);
   const vault = plan.doors.find((d) => d.id === 'caveau')!;
-  const out = Math.sign(plan.trapano.x - vault.x);
+  const out = Math.sign(plan.trapani.caveau.x - vault.x);
   for (let i = 0; i < 12; i++)
     ctx.decal.box(
       X(vault.x + out * 2),
@@ -315,7 +317,11 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   for (const d of plan.doors) {
     if (d.id === 'passaggio' || d.id === 'bancone') continue;
     const mesh = thing(
-      d.id === 'caveau' ? 'porta-caveau' : d.id === 'sbarre' ? 'cancello-sbarre' : 'porta-blindata',
+      d.id === 'caveau'
+        ? 'porta-caveau'
+        : d.id === 'blindata'
+          ? 'porta-corazzata'
+          : 'porta-blindata',
       { x: d.x, y: 0, z: d.z, yaw: d.yaw },
     );
     // volante e perni vanno con l'anta
@@ -324,7 +330,7 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
         root.updateMatrixWorld(true);
         mesh.tags.anta!.attach(mesh.tags[t]!);
       }
-    const deep = d.id === 'caveau' ? 0.3 : 0.08;
+    const deep = d.id === 'caveau' ? 0.3 : d.id === 'blindata' ? 0.13 : 0.08;
     const half = d.w / 2;
     const block = track.box(
       X(d.x),
@@ -373,9 +379,19 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   });
   const caseWhole = thing('teca-samovar', plan.teca, { variant: 'intera' });
   const caseBroken = thing('teca-samovar', plan.teca, { variant: 'rotta' });
-  track.box(X(plan.teca.x), Y(0.9), Z(plan.teca.z), 0.42, 0.9, 0.42);
-  const samovar = thing('samovar-oro', { ...plan.teca, y: 1 });
-  const drill = thing('trapano-caveau', plan.trapano);
+  // rotto il vetro resta il piedistallo: il samovar ci passa sopra
+  track.box(X(plan.teca.x), Y(0.48), Z(plan.teca.z), 0.42, 0.48, 0.42);
+  const glassBox = track.box(X(plan.teca.x), Y(1.4), Z(plan.teca.z), 0.42, 0.42, 0.42);
+  // il trapano sta contro la porta: la punta la tocca
+  const drill = thing('trapano-caveau', plan.trapani.blindata);
+  const drillAt = (id: DrillDoor) => {
+    const d = plan.doors.find((x) => x.id === id)!,
+      s = plan.trapani[id];
+    const far = Math.hypot(s.x - d.x, s.z - d.z) || 1;
+    const k = (id === 'caveau' ? 0.98 : 0.56) / far;
+    drill.group.position.set(X(d.x + (s.x - d.x) * k), Y(0), Z(d.z + (s.z - d.z) * k));
+    drill.group.rotation.y = s.yaw;
+  };
 
   let shown: HeistState | null = null;
   return {
@@ -385,7 +401,6 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     lights,
     doors,
     cams,
-    samovar: samovar.group,
     apply(h: HeistState) {
       const first = !shown;
       shown = h;
@@ -403,11 +418,18 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       note.group.visible = !h.code;
       keys.group.visible = !h.keys;
       kits.forEach((k, i) => (k.group.visible = h.medkits.includes(i)));
-      piles.forEach((v, i) => v.forEach((m, k) => (m.group.visible = k === (h.piles[i] ?? 0))));
+      piles.forEach((v, i) =>
+        v.forEach(
+          (m, k) =>
+            (m.group.visible = k === Math.ceil((3 * (h.piles[i] ?? 0)) / pileLoads(h.crew))),
+        ),
+      );
       caseWhole.group.visible = !h.glass;
       caseBroken.group.visible = h.glass;
-      samovar.group.visible = h.samovar === 'teca';
-      drill.group.visible = !!h.drill;
+      glassBox.setEnabled(!h.glass);
+      const on = h.drill?.door ?? h.tool;
+      drill.group.visible = on === 'blindata' || on === 'caveau';
+      if (on === 'blindata' || on === 'caveau') drillAt(on);
       for (let i = 0; i < 4; i++) {
         const w = panel.tags[`filo-${i}`];
         if (w) w.scale.y = h.alarmOff && i % 2 ? 0.35 : 1;
@@ -419,7 +441,13 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       if (!h) return;
       for (const [id, d] of doors) {
         const open = h.open.includes(id) && id !== 'strada' && id !== 'retro';
-        d.t = Math.max(0, Math.min(1, d.t + (open ? dt : -dt) / (id === 'caveau' ? 4.5 : 0.7)));
+        d.t = Math.max(
+          0,
+          Math.min(
+            1,
+            d.t + (open ? dt : -dt) / (id === 'caveau' ? 4.5 : id === 'blindata' ? 2.2 : 0.7),
+          ),
+        );
         const leaf = d.mesh.tags.anta;
         if (!leaf) continue;
         const ease = (a: number, b: number) => {

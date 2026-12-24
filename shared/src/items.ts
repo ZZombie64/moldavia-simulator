@@ -2,7 +2,7 @@ import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
 import { isPlace, placeLoot } from './places';
 import { annexLoot, annexVilla } from './annexes';
-import { BAGS_ITEM, DRILL_ITEM } from './heistJobs';
+import { BAGS_ITEM, DRILL_ITEM, SAMOVAR_ITEM } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
@@ -61,6 +61,8 @@ export type ItemKind =
   // il trapano del colpo in banca, da un cantiere (heistJobs.ts): alla base non si vende, è un setup
   | 'trapanoCaveau'
   | 'sacchiCadaveri'
+  // il samovar d'oro del caveau (heist.ts): si trascina fino all'auto, non passa dal ricettatore
+  | 'samovarOro'
   // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
   | 'ram'
   | 'server'
@@ -554,6 +556,17 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     },
     { name: 'Box of body bags' },
   ),
+  samovarOro: tl(
+    {
+      name: 'Samovar d’oro',
+      shape: ['X'],
+      value: 0,
+      hands: true,
+      color: [0.95, 0.72, 0.16],
+      weight: 0,
+    },
+    { name: 'Golden samovar' },
+  ),
   trapanoCaveau: tl(
     {
       name: 'Trapano da caveau',
@@ -822,6 +835,7 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   motoSidecar: ['officina'],
   trapanoCaveau: ['officina'],
   sacchiCadaveri: ['officina'],
+  samovarOro: ['officina'],
   // l'ufficio NAVI: hanno il loro posto (officeLoot), la stanza non conta
   ram: ['studio'],
   radioSovietica: ['cucina', 'soggiorno', 'camera'],
@@ -1525,6 +1539,8 @@ export function itemOf(citySeed: number, itemId: string) {
     return { id: itemId, kind: 'trapanoCaveau' as const, spot: 0, yard: true };
   if (itemId === BAGS_ITEM)
     return { id: itemId, kind: 'sacchiCadaveri' as const, spot: 0, yard: true };
+  if (itemId === SAMOVAR_ITEM)
+    return { id: itemId, kind: 'samovarOro' as const, spot: 0, yard: true };
   if (!apt || n === undefined || !APT_ID.test(apt)) return null;
   return rollApartment(citySeed, apt).items[Number(n)] ?? null;
 }

@@ -21,8 +21,19 @@ confermare. I numeri sono da tarare in gioco. Quello che segue è il progetto: d
   riva del quartiere e si porta a mano.
 - **Il ponte** si alza solo dalla campata di Navi, che così fa da rampa. Si salta fin verso i 17 secondi dall'ordine; dopo
   si riabbassa dalla garitta, e non si rialza più.
-- **Fallito:** si perdono armi e auto. **Riuscito:** resta solo il trapano, e la banca cambia.
-- **Oro:** 12 carichi da 900 lei e il samovar da 6000. Si portano 3 carichi a testa, il Forte 5.
+- **Dopo il colpo si rifà tutto** [deciso per il trapano]: riuscito, si azzerano tutti i setup e la banca cambia; fallito, si
+  perdono armi, auto e trapano [proposta].
+- **Oro** [deciso: da soli meno, guadagni bassi, samovar 2.000]: 4 pile da due carichi a persona, 300 lei a carico
+  [proposta]. In tutto 4.400 lei da soli, 6.800 in due, 9.200 in tre, 11.600 in quattro, 14.000 in cinque. Si portano 3
+  carichi a testa, il Forte 5.
+- **Due porte da trapanare** [deciso]: la porta corazzata del corridoio, poi il caveau. Il trapano si prende dal baule, si
+  monta, si smonta e si riporta in spalla. Battere il codice prima dell'allarme fa rientrare metà dei perni del caveau: il
+  trapano ci mette il 40% del tempo [proposta].
+- **Il samovar si trascina** [deciso] come la roba pesante, dalla teca al baule, e passa le porte con chi lo tiene.
+- **Assalto a ondate** [deciso] (`server/src/assalto.ts`): squadre dalle due porte, con ruoli (chi spara, chi avanza, chi
+  aggira), ripari, lacrimogeni e chi va a fermare il trapano. Quanti sono dipende da ondata e giocatori (`waveSize`).
+- **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 35 s [proposta].
+- **L'auto della fuga** ha il portellone che si apre: trapano, munizioni e medicazioni si prendono da lì, l'oro si carica lì.
 - **Rumore:** nel colpo conta solo l'allarme della banca, il quartiere dorme.
 
 Non fatti, rispetto al progetto: posti di blocco, auto di riserva se quella rubata si distrugge, clienti e direttore di

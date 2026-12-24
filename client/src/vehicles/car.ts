@@ -199,6 +199,10 @@ function buildBody() {
   /** cofano e coperchio del baule: girano insieme alle parti degli altri pezzi che ci stanno sopra */
   const hood = [t.cofano!, rust.tags.cofano!];
   const lids = [t.baule!, rust.tags.baule!];
+  /** qui si attacca la roba nel baule: si vede con tutte e due le scocche */
+  const ground = new THREE.Group();
+  ground.position.y = -BODY_Y;
+  g.add(ground);
   /** i pezzi montati adesso, per posto: il modello e il nome di com'è */
   const fitted = new Map<string, { look: string; piece: Piece; meshes: THREE.Mesh[] }>();
   /** monta (o toglie, con look '') un pezzo del file su un punto della berlina */
@@ -247,6 +251,8 @@ function buildBody() {
         getaway = piece('auto-fuga');
         getaway.group.position.y = -BODY_Y;
         g.add(getaway.group);
+        // il portellone (lunotto compreso) si alza come il coperchio della berlina
+        lids.push(getaway.tags.baule!);
       }
       if (getaway) getaway.group.visible = on;
       m.group.visible = !on;
@@ -271,7 +277,7 @@ function buildBody() {
     hood,
     lids,
     /** il modello, con l'origine a terra: ci si attacca la roba nel baule */
-    ground: m.group,
+    ground,
     anchors: m.anchors,
     lamps: t.fari!,
     stops: t.stop!,
@@ -1362,6 +1368,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const lt = trunkOpen ? LID_OPEN : 0;
       lidAngle += Math.sign(lt - lidAngle) * Math.min(Math.abs(lt - lidAngle), dt * 2.5);
       for (const l of lids) l.rotation.z = -lidAngle;
+      const shelf = shell.getaway?.ripiano;
+      if (shelf) shelf.rotation.z = -lidAngle * 0.95;
       // cofano: si alza sulla cerniera davanti al parabrezza
       const ht = hoodOpen ? HOOD_OPEN : 0;
       hoodAngle += Math.sign(ht - hoodAngle) * Math.min(Math.abs(ht - hoodAngle), dt * 1.8);

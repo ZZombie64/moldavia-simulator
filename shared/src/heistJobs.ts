@@ -183,6 +183,8 @@ export const DRILL_ITEM = `${JOB_APT}:0`;
 /** lo scatolone dei sacchi per cadaveri: ogni notte sul retro della farmacia [proposta] */
 export const BAGS_SPOT: { at: P2; yaw: number } = { at: [47, 30.4], yaw: 0.2 };
 export const BAGS_ITEM = `${JOB_APT}:1`;
+/** il samovar d'oro del caveau: si trascina, come un televisore */
+export const SAMOVAR_ITEM = `${JOB_APT}:2`;
 /** quanti ne ha ognuno durante il colpo (Phil, 23 dicembre: massimo due) */
 export const SACKS_EACH = 2;
 

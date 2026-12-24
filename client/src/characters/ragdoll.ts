@@ -32,6 +32,8 @@ export interface PersonLook {
  */
 const GROUPS = (0x0002 << 16) | 0x000f;
 /** in braccio al Forte: non urta chi lo porta */
+/** né chi gioca né la roba trascinata */
+const GHOST = (0x0002 << 16) | 0x0003;
 const HELD = (0x0002 << 16) | 0x0005;
 
 type P3 = [number, number, number];
@@ -178,7 +180,10 @@ export function createRagdoll(
   impulse: THREE.Vector3,
   /** era sdraiato (a letto, sul divano): parte così invece che in piedi; `feet` è dove stanno i piedi */
   lie?: THREE.Quaternion,
+  /** ci si passa attraverso (i caduti del colpo in banca): urta solo il mondo e gli altri corpi */
+  ghost = false,
 ) {
+  const base = ghost ? GHOST : GROUPS;
   const { world } = phys;
   const parts: {
     body: RAPIER.RigidBody;
@@ -232,7 +237,7 @@ export function createRagdoll(
         .setCcdEnabled(true),
     );
     const collider = world.createCollider(
-      s.shape.setCollisionGroups(GROUPS).setDensity(s.density).setFriction(0.9),
+      s.shape.setCollisionGroups(base).setDensity(s.density).setFriction(0.9),
       body,
     );
     scene.add(mesh);
@@ -372,7 +377,7 @@ export function createRagdoll(
       speed = vel.length();
     },
     update(dt = 1 / 60) {
-      if (letGo > 0 && (letGo -= dt) <= 0) groups(GROUPS);
+      if (letGo > 0 && (letGo -= dt) <= 0) groups(base);
       if (torso.isSleeping()) return;
       const v = torso.linvel();
       const s = Math.hypot(v.x, v.y, v.z);

@@ -147,9 +147,12 @@ export interface BankRoom {
 }
 /**
  * passaggio: aperto; banco: la porta di servizio accanto agli sportelli; bancone: gli sportelli, ci si vede e basta;
- * sbarre: il cancello; strada e retro: si esce fuori
+ * blindata: la porta corazzata del corridoio, da trapanare come quella del caveau; strada e retro: si esce fuori
  */
-export type DoorId = 'banco' | 'sbarre' | 'caveau' | BankGate;
+/** le due porte che apre solo il trapano, nell'ordine */
+export const DRILL_DOORS = ['blindata', 'caveau'] as const;
+export type DrillDoor = (typeof DRILL_DOORS)[number];
+export type DoorId = 'banco' | DrillDoor | BankGate;
 export interface BankDoorway {
   id: DoorId | 'passaggio' | 'bancone';
   /** le stanze che unisce (null: fuori) */
@@ -202,8 +205,8 @@ export interface BankPlan {
   chiavi: Spot;
   monitor: Spot;
   tastierino: Spot;
-  /** dove si monta il trapano, girato verso la porta del caveau */
-  trapano: Spot;
+  /** dove si monta il trapano, porta per porta */
+  trapani: Record<DrillDoor, Spot>;
   telecamere: Spot[];
   piles: Spot[];
   teca: Spot;
@@ -217,7 +220,8 @@ export interface BankPlan {
   /** gli architravi sopra le porte */
   lintels: { x0: number; x1: number; z0: number; z1: number; y: number }[];
 }
-export type GuardKind = 'vecchio' | 'giovane' | 'capo' | 'milite';
+/** milite: la milizia che arriva; assalto: quelli col giubbotto pesante e l'elmetto */
+export type GuardKind = 'vecchio' | 'giovane' | 'capo' | 'milite' | 'assalto';
 
 const WALL = 0.3;
 const PI = Math.PI;
@@ -251,7 +255,7 @@ const DOOR_SIZE: Record<BankDoorway['id'], [number, number]> = {
   passaggio: [1.3, 2.25],
   bancone: [14, 4],
   banco: [1.32, 2.32],
-  sbarre: [1.82, 2.52],
+  blindata: [1.82, 2.52],
   caveau: [3, 3],
   strada: [1.32, 2.32],
   retro: [1.32, 2.32],
@@ -297,7 +301,7 @@ const FONDO: RawPlan = {
     ['passaggio', 'retro', 'corridoio', 10.5, -3, 'x', S],
     ['retro', 'retro', null, 13, 0.5, 'z', W],
     ['passaggio', 'corridoio', 'cassette', -9, -6, 'x', S],
-    ['sbarre', 'corridoio', 'anticamera', -0.5, -6, 'x', N],
+    ['blindata', 'corridoio', 'anticamera', -0.5, -6, 'x', S],
     ['caveau', 'anticamera', 'caveau', 3, -10.5, 'z', W],
   ],
   covers: [
@@ -405,7 +409,7 @@ const LUNGO: RawPlan = {
     ['passaggio', 'corridoio', 'uffici', -2, 1, 'z', E],
     ['passaggio', 'corridoio', 'direzione', 2, 1.5, 'z', W],
     ['passaggio', 'corridoio', 'cassette', -2, -8, 'z', E],
-    ['sbarre', 'corridoio', 'anticamera', 2, -6, 'z', W],
+    ['blindata', 'corridoio', 'anticamera', 2, -6, 'z', W],
     ['passaggio', 'corridoio', 'retro', 0, -11, 'x', S],
     ['retro', 'retro', null, 3, -15, 'x', N],
     ['caveau', 'anticamera', 'caveau', 7, -7, 'z', W],
@@ -578,6 +582,7 @@ export function bankPlan(seed: number): BankPlan {
     const [w, h] = DOOR_SIZE[id];
     return { id, a, b, x, z, axis, w, h, yaw };
   });
+  const armored = doors.find((d) => d.id === 'blindata')!;
   const covers = raw.covers.map(([kind, x, z, yaw]): Cover => {
     const [a, b, h] = COVER_SIZE[kind];
     const turned = Math.abs(Math.sin(yaw)) > 0.5;
@@ -598,7 +603,15 @@ export function bankPlan(seed: number): BankPlan {
     chiavi: spot(raw.chiavi),
     monitor: wall(0.9, raw.monitor),
     tastierino: wall(1.35, raw.tastierino),
-    trapano: wall(0, raw.trapano),
+    trapani: {
+      // davanti alla porta corazzata, dalla parte del corridoio
+      blindata: wall(0, [
+        armored.x + Math.cos(armored.yaw) * 1.1,
+        armored.z - Math.sin(armored.yaw) * 1.1,
+        armored.yaw,
+      ]),
+      caveau: wall(0, raw.trapano),
+    },
     telecamere: [raw.telecamere[0]!, ...cams].map((c) => wall(3.3, c)),
     piles: raw.piles.map(([x, z]) => ({ x, y: 0, z, yaw: 0 })),
     teca: wall(0, raw.teca),
@@ -656,7 +669,7 @@ function crosses(
   return true;
 }
 /**
- * si vede da un punto all'altro: muri, porte chiuse (il cancello a sbarre e il vetro degli sportelli no) e, se chi è
+ * si vede da un punto all'altro: muri, porte chiuse (il vetro degli sportelli no) e, se chi è
  * guardato sta più basso, i mobili
  */
 export function bankSees(
@@ -668,7 +681,7 @@ export function bankSees(
 ) {
   for (const w of plan.walls) if (crosses(a.x, a.z, b.x, b.z, w)) return false;
   for (const d of plan.doors) {
-    if (d.id === 'passaggio' || d.id === 'sbarre' || open.includes(d.id)) continue;
+    if (d.id === 'passaggio' || open.includes(d.id)) continue;
     if (d.id === 'bancone' && headY > 1.1) continue;
     const half = d.w / 2;
     const r =
@@ -714,7 +727,7 @@ export function bankClear(plan: BankPlan, p: XZ): XZ {
     x: Math.max(r.x0 + wall, Math.min(r.x1 - wall, q.x)),
     z: Math.max(r.z0 + wall, Math.min(r.z1 - wall, q.z)),
   });
-  const all = solids(plan);
+  const all = solidsOf(plan);
   const free = (q: XZ) => !all.some((s) => within(q, s));
   const at = fit(p);
   if (free(at)) return at;
@@ -730,12 +743,31 @@ export function bankClear(plan: BankPlan, p: XZ): XZ {
   return at;
 }
 
+/** ci si può stare in piedi: né nei muri, né nelle porte chiuse, né nei mobili */
+export function bankFree(plan: BankPlan, open: readonly string[], p: XZ, r = 0.3) {
+  if (Math.abs(p.x) > BANK_HX || Math.abs(p.z) > BANK_HZ) return false;
+  for (const w of plan.walls)
+    if (p.x > w.x0 - r && p.x < w.x1 + r && p.z > w.z0 - r && p.z < w.z1 + r) return false;
+  for (const d of plan.doors) {
+    if (d.id === 'passaggio' || (d.id !== 'bancone' && open.includes(d.id))) continue;
+    const [hx, hz] = d.axis === 'x' ? [d.w / 2, 0.15] : [0.15, d.w / 2];
+    if (Math.abs(p.x - d.x) < hx + r && Math.abs(p.z - d.z) < hz + r) return false;
+  }
+  return !solidsOf(plan).some((s) => within(p, s));
+}
+const solidCache = new Map<BankPlan, ReturnType<typeof solids>>();
+const solidsOf = (plan: BankPlan) => {
+  let s = solidCache.get(plan);
+  if (!s) solidCache.set(plan, (s = solids(plan)));
+  return s;
+};
+
 /** da un punto a un altro della stessa stanza girando attorno ai mobili: la strada più corta fra i loro spigoli */
 function around(plan: BankPlan, a: XZ, b: XZ): XZ[] {
   const room = roomAt(plan, a.x, a.z);
   if (!room || roomAt(plan, b.x, b.z) !== room) return [b];
   // un mobile che contiene già la partenza o l'arrivo non conta: se no non se ne esce
-  const all = solids(plan).filter((s) => !within(a, s) && !within(b, s));
+  const all = solidsOf(plan).filter((s) => !within(a, s) && !within(b, s));
   const open = (p: XZ, q: XZ) => !all.some((s) => crosses(p.x, p.z, q.x, q.z, s));
   if (open(a, b)) return [b];
   const e = 0.03;
@@ -777,6 +809,8 @@ export function bankRoute(
   open: readonly string[],
   from: { x: number; z: number },
   to: { x: number; z: number },
+  /** la porta da cui non passare: chi aggira cerca un'altra strada */
+  avoid?: BankDoorway,
 ): { x: number; z: number }[] | null {
   const a = roomAt(plan, from.x, from.z)?.id,
     b = roomAt(plan, to.x, to.z)?.id;
@@ -786,7 +820,13 @@ export function bankRoute(
   while (queue.length && !came.has(b)) {
     const r = queue.shift()!;
     for (const d of plan.doors) {
-      if (!d.b || d.id === 'bancone' || (d.id !== 'passaggio' && !open.includes(d.id))) continue;
+      if (
+        !d.b ||
+        d === avoid ||
+        d.id === 'bancone' ||
+        (d.id !== 'passaggio' && !open.includes(d.id))
+      )
+        continue;
       const next = d.a === r ? d.b : d.b === r ? d.a : null;
       if (!next || came.has(next)) continue;
       came.set(next, { room: r, door: d });
@@ -824,14 +864,24 @@ export const HEIST_DOWN_MS = 30000;
 /** colpi silenziati a testa */
 export const SILENT_SHOTS = 8;
 /** quante manciate di lingotti ci sono in ogni pila, quante se ne portano, quanto valgono */
-export const PILE_LOADS = 3;
+/** due carichi per pila a testa: da soli si porta via poco, in tanti c'è più oro (deciso da Phil il 24/12/2026) */
+export const pileLoads = (crew: number) => 2 * Math.max(1, crew);
 export const loadsOf = (role: HeistRole | undefined) => (role === 'forte' ? 5 : 3);
-export const LOAD_VALUE = 900;
-export const SAMOVAR_VALUE = 6000;
+export const LOAD_VALUE = 300;
+/** quanti che siate */
+export const SAMOVAR_VALUE = 2000;
 /** da quando scatta l'allarme a quando arriva la prima squadra; senza la sirena, più tardi */
 export const WAVE_FIRST_MS = 25000;
 export const WAVE_FIRST_QUIET_MS = 75000;
-export const WAVE_EVERY_MS = 38000;
+/** la squadra dopo arriva al più tardi dopo tanto; se quella di prima è finita, dopo un respiro */
+export const WAVE_MAX_MS = 60000;
+export const WAVE_REST_MS = 13000;
+/** quanti ne arrivano con l'ondata n (da 0), e quanti possono stare dentro insieme: conta quanti siete */
+export const waveSize = (n: number, crew: number) =>
+  Math.min(2 + crew + Math.floor(n * 0.8), 6 + 2 * crew);
+export const foesMax = (crew: number) => 4 + 2 * crew;
+/** il lacrimogeno: quanto è largo (m), quanto dura, quanto fa male al secondo */
+export const GAS = { r: 2.4, ms: 8000, dmg: 6 };
 /** il guardiano alza il ponte: quanto ci mette ad arrivare in cima */
 export const BRIDGE_RISE_MS = 26000;
 
@@ -844,7 +894,8 @@ export interface HeistMan {
   self?: boolean;
   /** manciate di lingotti nel borsone */
   bag: number;
-  samovar?: boolean;
+  /** ha il trapano in spalla */
+  tool?: boolean;
   /** colpi silenziati che restano */
   quiet: number;
   /** sacchi per cadaveri che restano */
@@ -867,16 +918,27 @@ export interface HeistState {
   alarmOff: boolean;
   keys: boolean;
   code: boolean;
-  /** il trapano montato: secondi che mancano, inceppato, chi l'ha montato */
-  drill?: { left: number; total: number; jam: boolean };
+  /** battuto il codice: metà dei perni del caveau è rientrata, e il trapano ci mette molto meno */
+  bolts: boolean;
+  /** quanti eravate alla partenza: quanto oro c'è, quanto vale il samovar, quanti ne arrivano */
+  crew: number;
+  /** il trapano: nel baule all'inizio, poi in spalla a qualcuno, a terra, o montato davanti a una porta */
+  tool: 'auto' | 'preso' | 'terra' | DrillDoor;
+  /** il trapano al lavoro: su quale porta, secondi che mancano, inceppato */
+  drill?: { door: DrillDoor; left: number; total: number; jam: boolean };
+  /** l'assalto: che ondata è, quanti ne restano da stendere, quando arriva la prossima (ora del server) */
+  wave: { n: number; left: number; next: number };
   /** manciate rimaste in ogni pila */
   piles: number[];
   glass: boolean;
-  samovar: 'teca' | 'preso' | 'auto' | 'terra';
+  /** è roba pesante come le altre (SAMOVAR_ITEM): qui solo dove sta */
+  samovar: 'teca' | 'preso' | 'auto' | 'terra' | 'casa';
   /** oro già nell'auto */
   car: number;
   /** oro lasciato a terra da chi è caduto */
-  drops: { pos: P3; n: number; samovar?: boolean }[];
+  drops: { pos: P3; n: number; tool?: boolean }[];
+  /** scatole di munizioni e medicazioni che restano nel baule dell'auto */
+  stock: { ammo: number; medkits: number };
   medkits: number[];
   /** guardie stese (o morte), dove sono finite */
   fallen: Record<string, { at: P3; yaw: number; sack?: boolean }>;
@@ -899,7 +961,18 @@ export const WHY_LINE: Record<HeistWhy, Txt> = {
 
 /** una guardia nello snapshot: nome, che tipo è, dove sta (coordinate della banca), cosa fa */
 export type GuardMode =
-  'giro' | 'controlla' | 'sospetta' | 'chiama' | 'mani' | 'spara' | 'corre' | 'fermo';
+  | 'giro'
+  | 'controlla'
+  | 'sospetta'
+  | 'chiama'
+  | 'mani'
+  | 'spara'
+  | 'corre'
+  | 'fermo'
+  /** giù dietro un riparo, fra una raffica e l'altra */
+  | 'coperto'
+  /** mette le mani sul trapano */
+  | 'sabota';
 export interface GuardNet {
   k: string;
   kind: GuardKind;
@@ -921,8 +994,11 @@ export type HeistAct =
   | { a: 'drill' }
   | { a: 'gold'; i: number }
   | { a: 'glass' }
-  | { a: 'samovar' }
+  /** il trapano: preso dal baule, o smontato dalla porta già aperta */
+  | { a: 'tool' }
   | { a: 'load' }
+  /** dal baule aperto: munizioni o una medicazione */
+  | { a: 'stock'; what: 'ammo' | 'medkits' }
   | { a: 'drop'; i: number }
   | { a: 'medkit'; i: number }
   | { a: 'revive'; id: string }
@@ -994,14 +1070,17 @@ export function heistTime(
   }
 }
 /** secondi di trapano, e quanti pezzi di lavoro fra un inceppamento e l'altro */
-export const drillSeconds = (role: HeistRole | undefined) => (role === 'scassinatore' ? 45 : 90);
+export const drillSeconds = (role: HeistRole | undefined, door: DrillDoor, bolts = false) =>
+  (role === 'scassinatore' ? 45 : 85) *
+  (door === 'blindata' ? 0.8 : 1) *
+  (door === 'caveau' && bolts ? 0.4 : 1);
 export const drillJamEvery = (role: HeistRole | undefined) => (role === 'scassinatore' ? 30 : 18);
 
 /** quanto si cammina piano con quello che si ha addosso */
 export function heistPace(m: HeistMan | undefined) {
   if (!m) return 1;
   const strong = m.role === 'forte';
-  return Math.max(0.5, 1 - m.bag * (strong ? 0.03 : 0.07) - (m.samovar && !strong ? 0.25 : 0));
+  return Math.max(0.5, 1 - m.bag * (strong ? 0.03 : 0.07) - (m.tool ? (strong ? 0.08 : 0.2) : 0));
 }
 
 // ------------------------------------------------------------ gli obiettivi a schermo
@@ -1038,12 +1117,13 @@ export function heistMission(
     const w = bankWorld(p);
     return [w[0], w[1] + dy, w[2]];
   };
-  const door = (id: DoorId) => up({ ...doorOf(plan, id), y: 1.3 });
+  const doorAt = (id: DoorId) => up({ ...doorOf(plan, id), y: 1.3 });
   const out = (g: BankGate): P3 => [BANK_OUT[g].x, Number.NaN, BANK_OUT[g].z];
   const men = Object.values(h.men);
   const alive = men.filter((m) => m.hp > 0 || m.down);
   const has = (r: HeistRole) => alive.some((m) => m.role === r);
   const vault = h.open.includes('caveau');
+  const armored = h.open.includes('blindata');
   const taken = h.car + men.reduce((s, m) => s + m.bag, 0);
   const left = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
   if (!h.inside)
@@ -1108,67 +1188,81 @@ export function heistMission(
         at: h.photos.includes('quadro') ? [up(plan.quadro)] : undefined,
       });
     }
-    const gate = h.open.includes('sbarre');
-    goals.push({
-      id: 'cancello',
-      text: T(() =>
-        h.keys
-          ? L('Aprite il cancello a sbarre con le chiavi', 'Open the barred gate with the keys')
-          : L(
-              'Aprite il cancello a sbarre: chiavi delle guardie, scasso, oppure a spallate',
-              'Open the barred gate: the guards’ keys, a lockpick, or brute force',
-            ),
-      ),
-      done: gate,
-      best: 'forte',
-      at: h.keys ? [door('sbarre')] : [door('sbarre'), up(plan.chiavi)],
-    });
-    if (!h.loud && !h.drill)
+    const door: DrillDoor = armored ? 'caveau' : 'blindata';
+    const name = () =>
+      door === 'caveau'
+        ? L('sul caveau', 'on the vault')
+        : L('sulla porta corazzata', 'on the armoured door');
+    // il trapano: prima bisogna averlo
+    if (!h.drill && h.tool !== 'preso')
       goals.push({
-        id: 'codice',
+        id: 'attrezzo',
         text: T(() =>
-          h.code
-            ? L('Avete il codice', 'You have the code')
-            : has('hacker')
-              ? L(
-                  'Trovate il biglietto col codice, oppure l’Hacker lo ricava dal tastierino',
-                  'Find the note with the code, or have the Hacker work it out on the keypad',
-                )
+          h.tool === 'auto'
+            ? L('Prendete il trapano dal baule dell’auto', 'Take the drill out of the car’s boot')
+            : h.tool === 'terra'
+              ? L('Raccogliete il trapano da terra', 'Pick the drill up off the floor')
               : L(
-                  'Trovate il biglietto col codice, oppure usate il trapano',
-                  'Find the note with the code, or use the drill',
+                  'Smontate il trapano: serve per il caveau',
+                  'Take the drill down: you need it for the vault',
                 ),
         ),
-        done: h.code,
-        best: 'hacker',
-        at: [up(plan.nota)],
+        done: false,
+        best: 'forte',
+        at:
+          h.tool === 'auto'
+            ? [me.inside ? doorAt('strada') : me.car]
+            : h.tool === 'terra'
+              ? h.drops.filter((d) => d.tool).map((d) => d.pos)
+              : [up(plan.trapani[h.tool as DrillDoor], 1.1)],
       });
     goals.push({
-      id: 'caveau',
+      id: 'blindata',
       text: T(() =>
         h.drill
           ? h.drill.jam
             ? L(
-                'Il trapano si è inceppato: fatelo ripartire',
-                'The drill is jammed: get it going again',
+                'Il trapano si è fermato: fatelo ripartire',
+                'The drill has stopped: get it going again',
               )
             : L(
-                `Difendete il trapano: ${Math.ceil(h.drill.left)} s`,
-                `Protect the drill: ${Math.ceil(h.drill.left)} s`,
+                `Difendete il trapano ${name()}: ${Math.ceil(h.drill.left)} s`,
+                `Protect the drill ${name()}: ${Math.ceil(h.drill.left)} s`,
               )
-          : h.loud
-            ? L(
-                'La serratura si è bloccata: montate il trapano sul caveau',
-                'The lock has frozen: set up the drill on the vault',
-              )
-            : h.code
-              ? L('Aprite il caveau col codice', 'Open the vault with the code')
-              : L('Aprite il caveau', 'Open the vault'),
+          : L(
+              `Montate il trapano ${name()} (${armored ? 2 : 1} di 2)`,
+              `Set up the drill ${name()} (${armored ? 2 : 1} of 2)`,
+            ),
       ),
       done: false,
-      best: h.loud || h.drill ? 'scassinatore' : undefined,
-      at: gate ? [h.loud || h.drill ? up(plan.trapano, 1.1) : up(plan.tastierino)] : undefined,
+      best: 'scassinatore',
+      at: [up(plan.trapani[door], 1.1)],
     });
+    // il codice accorcia il secondo giro di trapano, finché nessuno ha dato l'allarme
+    if (!h.loud && !h.bolts)
+      goals.push({
+        id: 'codice',
+        text: T(() =>
+          h.code
+            ? L(
+                'Battete il codice al caveau: il trapano ci mette meno di metà',
+                'Type the code at the vault: the drill takes less than half the time',
+              )
+            : has('hacker')
+              ? L(
+                  'Il codice del caveau: il biglietto, oppure l’Hacker dal tastierino',
+                  'The vault code: the note, or the Hacker at the keypad',
+                )
+              : L(
+                  'Trovate il biglietto col codice del caveau',
+                  'Find the note with the vault code',
+                ),
+        ),
+        done: false,
+        optional: true,
+        best: 'hacker',
+        at: [h.code ? up(plan.tastierino) : up(plan.nota)],
+      });
     return {
       title: h.loud
         ? T(() => L('VI HANNO SCOPERTI: ARRIVATE AL CAVEAU', 'THEY FOUND YOU: REACH THE VAULT'))
@@ -1177,7 +1271,7 @@ export function heistMission(
     };
   }
   // caduto fuori dalla banca (o ripescato dal lago)
-  const shore = h.drops.filter((d) => d.pos[1] > BANK_Y + 10);
+  const shore = h.drops.filter((d) => d.n && d.pos[1] > BANK_Y + 10);
   if (shore.length && !me.inside)
     goals.push({
       id: 'riva',
@@ -1190,7 +1284,7 @@ export function heistMission(
   if (
     me.across &&
     !me.inside &&
-    (taken > 0 || h.samovar === 'auto' || h.samovar === 'preso' || h.drops.length)
+    (taken > 0 || h.samovar === 'auto' || h.samovar === 'preso' || h.drops.some((d) => d.n))
   ) {
     const full = h.car > 0 || h.samovar === 'auto';
     goals.push({
@@ -1233,12 +1327,22 @@ export function heistMission(
               'Il samovar d’oro (la teca ha l’allarme: prima staccate il quadro)',
               'The golden samovar (the case is alarmed: disconnect the panel first)',
             )
-        : L('Il samovar d’oro è vostro', 'The golden samovar is yours'),
+        : h.samovar === 'auto' || h.samovar === 'casa'
+          ? L('Il samovar d’oro è al sicuro', 'The golden samovar is safe')
+          : L(
+              'Trascinate il samovar fino al baule dell’auto',
+              'Drag the samovar to the boot of the car',
+            ),
     ),
-    done: h.samovar === 'preso' || h.samovar === 'auto',
+    done: h.samovar === 'auto' || h.samovar === 'casa',
     optional: true,
     best: 'forte',
-    at: h.samovar === 'teca' ? [up(plan.teca, 1.3)] : undefined,
+    at:
+      h.samovar === 'teca'
+        ? [up(plan.teca, 1.3)]
+        : h.samovar === 'preso' && !me.inside
+          ? [me.car]
+          : undefined,
   });
   if (taken > 0 || h.samovar === 'preso' || h.samovar === 'auto') {
     goals.push({
@@ -1261,7 +1365,7 @@ export function heistMission(
       ),
       done: false,
       best: 'autista',
-      at: me.inside ? [door('strada'), door('retro')] : [me.base],
+      at: me.inside ? [doorAt('strada'), doorAt('retro')] : [me.base],
     });
   }
   return {
@@ -1273,7 +1377,7 @@ export function heistMission(
 }
 
 /** la banca all'inizio: del colpo, o di un giorno qualsiasi coi clienti */
-export function freshHeist(prep: HeistPrep, day: boolean): HeistState {
+export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState {
   const plan = bankPlan(prep.seed);
   return {
     seed: prep.seed,
@@ -1286,11 +1390,16 @@ export function freshHeist(prep: HeistPrep, day: boolean): HeistState {
     alarmOff: false,
     keys: false,
     code: false,
-    piles: plan.piles.map(() => PILE_LOADS),
+    bolts: false,
+    crew,
+    tool: 'auto',
+    wave: { n: 0, left: 0, next: 0 },
+    piles: plan.piles.map(() => pileLoads(crew)),
     glass: false,
     samovar: 'teca',
     car: 0,
     drops: [],
+    stock: { ammo: 3 + crew, medkits: 1 + Math.ceil(crew / 2) },
     medkits: plan.medicazioni.map((_, i) => i),
     fallen: {},
     bridge: 0,
@@ -1305,4 +1414,6 @@ export interface HeistResult {
   loads: number;
   samovar: boolean;
   loud: boolean;
+  /** quanti erano: da qui quanto valeva il samovar */
+  crew: number;
 }

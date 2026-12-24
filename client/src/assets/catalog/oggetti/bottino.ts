@@ -263,6 +263,7 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'motoSidecar':
     case 'trapanoCaveau':
     case 'sacchiCadaveri':
+    case 'samovarOro':
       return [];
     // il salame di casa, appeso con lo spago: in codice (attrezzo è fatto in codice, k.model prende solo Blender)
     case 'salameCasa':
@@ -379,6 +380,7 @@ const MODEL: Partial<Record<ItemKind, [string, string]>> = {
   motoSidecar: ['moto-sidecar', 'ferma'],
   trapanoCaveau: ['trapano-caveau', 'intero'],
   sacchiCadaveri: ['scatola-sacchi', 'intero'],
+  samovarOro: ['samovar-oro', 'intero'],
 };
 
 export const BOTTINO = defineAssets(

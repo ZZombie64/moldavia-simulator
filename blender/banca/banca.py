@@ -149,6 +149,67 @@ def porta_blindata():
     tagged(A, 'anta', (0, 0, -0.53), r, col)
 
 
+def porta_corazzata():
+    """la porta corazzata del corridoio (1,82 × 2,52): lastra d'acciaio a strati, volantino e sei perni; i due lati sono uguali"""
+    r, col, P, _ = start('porta-corazzata', 25)
+    for s in (-1, 1):
+        gbox(P, -0.2, 0.2, 0, 2.52, *sorted((s * 0.8, s * 0.91)), STEEL_D, **n_)
+        gcol(f'col_stipite{s}', -0.2, 0.2, 0, 2.52, *sorted((s * 0.8, s * 0.91)), r, col)
+        for x in (-0.205, 0.205):
+            for i in range(9):
+                ball(P, x, 0.16 + i * 0.28, s * 0.855, 0.012, 0.022, 0.022, STEEL_L, 6, 4)
+    gbox(P, -0.2, 0.2, 2.4, 2.52, -0.91, 0.91, STEEL_D, **n_)
+    for x0, x1 in ((-0.215, -0.2), (0.2, 0.215)):  # la fascia a righe gialle e nere sull'architrave
+        for i in range(14):
+            gbox(P, x0, x1, 2.42, 2.5, -0.91 + i * 0.13, -0.78 + i * 0.13, YELLOW if i % 2 else BLACK, **n_)
+    gbox(P, -0.2, 0.2, 0, 0.02, -0.8, 0.8, STEEL, **n_)
+    for y in (0.42, 1.2, 1.98):
+        tube(P, (0.0, y - 0.13, -0.8), (0.0, y + 0.13, -0.8), 0.05, STEEL_L, 12, **n_)
+    P.make('telaio', r, col)
+    A = fk.Part(26)
+    gbox(A, -0.09, 0.09, 0.025, 2.39, -0.77, 0.79, (0.34, 0.37, 0.4), **n_)
+    for s in (-1, 1):
+        f = lambda a, b: sorted((s * a, s * b))
+        gbox(A, *f(0.085, 0.115), 0.12, 2.3, -0.68, 0.7, (0.42, 0.45, 0.48), **n_)
+        gbox(A, *f(0.11, 0.128), 0.24, 0.62, -0.55, 0.57, (0.34, 0.37, 0.4), **n_)
+        gbox(A, *f(0.11, 0.128), 1.86, 2.2, -0.55, 0.57, (0.34, 0.37, 0.4), **n_)
+        for i in range(8):
+            for z in (-0.63, 0.65):
+                ball(A, s * 0.115, 0.18 + i * 0.29, z, 0.014, 0.024, 0.024, STEEL_L, 7, 4)
+        for i in range(5):
+            for y in (0.17, 2.25):
+                ball(A, s * 0.115, y, -0.42 + i * 0.21, 0.014, 0.022, 0.022, STEEL_L, 7, 4)
+        # la piastra della serratura, il volantino, le sbarre dei perni
+        tube(A, (s * 0.11, 1.22, 0), (s * 0.15, 1.22, 0), 0.3, STEEL_D, 24, **n_)
+        ring(A, (s * 0.15, 1.22, 0), 0.3, 0.014, BRASS, 'x', 24, 6, **n_)
+        tube(A, (s * 0.15, 1.22, 0), (s * 0.25, 1.22, 0), 0.035, STEEL_L, 12, **n_)
+        ring(A, (s * 0.24, 1.22, 0), 0.19, 0.018, CHROME, 'x', 22, 7, **n_)
+        for i in range(3):
+            a = TAU * i / 3 + 0.5
+            tube(A, (s * 0.24, 1.22, 0), (s * 0.24, 1.22 + 0.19 * math.sin(a), 0.19 * math.cos(a)), 0.013, CHROME, 7, **n_)
+        for y in (0.82, 1.22, 1.62):
+            for z0, z1 in ((0.32, 0.76), (-0.72, -0.32)):
+                tube(A, (s * 0.14, y, z0), (s * 0.14, y, z1), 0.026, CHROME, 9, **n_)
+                gbox(A, *f(0.11, 0.165), y - 0.05, y + 0.05, (z0 + z1) / 2 - 0.035, (z0 + z1) / 2 + 0.035, STEEL_D, **n_)
+        gbox(A, *f(0.128, 0.134), 1.94, 2.12, -0.3, 0.32, YELLOW, **n_)  # il cartello col fulmine
+        gbox(A, *f(0.134, 0.138), 1.965, 2.095, -0.275, 0.295, BLACK, **n_)
+        for i in range(3):
+            gbox(A, *f(0.138, 0.141), 1.985 + i * 0.036, 2.005 + i * 0.036, -0.2, 0.22 - i * 0.09, YELLOW, **n_)
+    tagged(A, 'anta', (0, 0, -0.8), r, col)
+
+
+def lacrimogeno():
+    """la bomboletta del lacrimogeno, sdraiata lungo x"""
+    r, col, P, _ = start('lacrimogeno', 26)
+    G = (0.27, 0.32, 0.24)
+    tube(P, (-0.08, 0.035, 0), (0.06, 0.035, 0), 0.034, G, 16, **n_)
+    tube(P, (-0.02, 0.035, 0), (0.005, 0.035, 0), 0.0355, (0.8, 0.2, 0.15), 16, **n_)
+    tube(P, (0.06, 0.035, 0), (0.09, 0.035, 0), 0.026, STEEL_L, 14, 0.018, **n_)
+    line(P, [(0.09, 0.05, 0), (0.05, 0.085, 0.004), (-0.03, 0.08, 0.01)], 0.006, STEEL, 6, **n_)
+    ring(P, (0.1, 0.035, 0.03), 0.016, 0.003, STEEL, 'x', 12, 5, **n_)
+    P.make('bomboletta', r, col)
+
+
 def cancello_sbarre():
     """il cancello interno a sbarre, 1,6 × 2,4, col lucchettone; l'anta gira sul perno"""
     r, col, P, _ = start('cancello-sbarre', 30)
@@ -870,7 +931,7 @@ def lavagna_colpo():
 
 
 ASSETS = {
-    'porta-caveau': porta_caveau, 'porta-blindata': porta_blindata, 'cancello-sbarre': cancello_sbarre,
+    'porta-caveau': porta_caveau, 'porta-blindata': porta_blindata, 'porta-corazzata': porta_corazzata, 'lacrimogeno': lacrimogeno, 'cancello-sbarre': cancello_sbarre,
     'sportello-banca': sportello_banca, 'colonna-banca': colonna_banca, 'paletto-cordone': paletto_cordone,
     'banco-moduli': banco_moduli, 'tabellone-cambi': tabellone_cambi, 'telecamera-banca': telecamera,
     'quadro-allarme': quadro_allarme, 'sirena-allarme': sirena_allarme, 'tastierino': tastierino,

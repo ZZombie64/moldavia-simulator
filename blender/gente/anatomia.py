@@ -401,7 +401,30 @@ def c_cerata(B):
              disco(0, -0.004, z + 0.13, 0.05, 0.055)], lambda i, j: mul(N, 0.85 if i in (1, 2) else 1.0), 'testa', 'berretto')
 
 
-CAPPELLI = {'coppola': c_coppola, 'lana': c_lana, 'fazzoletto': c_fazzoletto, 'piatto': c_piatto, 'cuffia': c_cuffia, 'notte': c_notte,
+def c_elmetto(B):
+    """l'elmetto d'acciaio della squadra d'assalto, col sottogola e la visiera di plexiglas alzata sulla fronte"""
+    c = B.s.get('berretto', (0.2, 0.24, 0.2))
+    n = 32
+    orlo_ = lambda o, dz: [(lambda p: (p[0], p[1], p[2] + dz))(B.H(TAU * j / n, rad(13 - 17 * sstep(0.2, -0.7, math.cos(TAU * j / n))), o)) for j in range(n)]
+    B.rings([orlo_(0.004, 0), orlo_(0.05, -0.004), orlo_(0.054, 0.012), orlo_(0.043, 0.02)] + [[B.H(TAU * j / n, rad(e), o) for j in range(n)] for e, o in ((34, 0.046), (48, 0.05), (62, 0.052), (75, 0.053), (86, 0.053))],
+            lambda i, j: mul(c, 0.7 if i < 2 else 1.0), 'testa')
+    top = B.H(0, rad(90), 0.05)
+    B.ell(top, (0.03, 0.03, 0.006), c, 'testa', seg=12, n=5)
+    # la visiera alzata, col bordo nero e i due perni
+    vis = lambda e, o: [B.H(rad(-72 + 9 * i), rad(e), o) for i in range(17)]
+    B.rings([vis(30, 0.066), vis(44, 0.078), vis(58, 0.078), vis(58, 0.072), vis(44, 0.072), vis(30, 0.06)], (0.45, 0.55, 0.58), 'testa')
+    B.tube(vis(29, 0.066), 0.007, (0.06, 0.06, 0.07), 'testa', seg=6)
+    for sx in (-1, 1):
+        B.ell(B.H(sx * rad(80), rad(34), 0.056), (0.012, 0.022, 0.022), (0.08, 0.08, 0.09), 'testa', seg=10, n=5)
+        B.tube([B.H(sx * 1.45, rad(6), 0.03), B.H(sx * 1.25, rad(-28), 0.012), (sx * 0.05, 0.1, 1.3)], 0.007, (0.07, 0.07, 0.075), 'testa', seg=6)
+    x, y, z = B.H(0, rad(24), 0.056)
+    for i in range(5):  # la stella rossa davanti
+        a = math.pi / 2 + TAU * i / 5
+        B.ell((x + 0.012 * math.cos(a), y, z + 0.012 * math.sin(a)), (0.006, 0.004, 0.006), (0.75, 0.12, 0.1), 'testa', seg=6, n=4)
+    B.ell((x, y + 0.001, z), (0.009, 0.004, 0.009), (0.75, 0.12, 0.1), 'testa', seg=8, n=4)
+
+
+CAPPELLI = {'elmetto': c_elmetto, 'coppola': c_coppola, 'lana': c_lana, 'fazzoletto': c_fazzoletto, 'piatto': c_piatto, 'cuffia': c_cuffia, 'notte': c_notte,
             'kamilavka': c_kamilavka, 'cerata': c_cerata}
 
 

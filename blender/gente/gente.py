@@ -667,6 +667,47 @@ def guardia_capo(B):
         B.box((x, y, z), (0.014, 0.004, 0.009), ((0.75, 0.13, 0.1), GOLD, (0.2, 0.4, 0.65))[i], 'busto', rot=(0, 0, 0.6))
 
 
+# la milizia che arriva quando suona l'allarme: la truppa col berretto e, dalla terza ondata, la squadra d'assalto
+MILIZIA = (0.22, 0.23, 0.34)
+
+
+@chi('guardia-banca-milite', largo=1.03, cappello='piatto', berretto=MILIZIA, fascia=(0.62, 0.12, 0.12), stella=(0.8, 0.12, 0.1), capelli='rasati', naso=1.1, mascella=1.35, cipiglio=0.012, sopr=0.0105, palpebre=16, occhi=(0.2, 0.28, 0.35))
+def guardia_milite(B):
+    """la truppa: divisa grigio-blu, bandoliera di cuoio, caricatori e manganello"""
+    pantaloni(B, None, fondo=0.27, riga=((0.62, 0.12, 0.12), (0.0,)))
+    scarpe(B, 'stivali', (0.06, 0.06, 0.065))
+    camicia(B, z0=0.71, off=0.016, bottoni=GOLD)
+    spalline(B, (0.62, 0.12, 0.12), GOLD, off=0.03)
+    fascia(B, 0.76, 0.03, (0.13, 0.08, 0.05), 0.026, GOLD)
+    tracolla(B, (0.13, 0.08, 0.05), off=0.03)
+    for i in range(3):
+        x, y, z = B.S(-0.75 + i * 0.36, 0.735, 0.055)
+        B.box((x, y, z), (0.026, 0.016, 0.042), (0.16, 0.11, 0.07), 'busto_', rot=(0, 0, 0.75 - i * 0.36))
+    B.tube([(-0.245, 0.02, 0.79), (-0.262, -0.03, 0.5)], 0.013, (0.07, 0.07, 0.08), 'busto_', seg=8)
+
+
+@chi('guardia-banca-assalto', largo=1.16, cappello='elmetto', berretto=(0.19, 0.23, 0.19), capelli='rasati', naso=1.1, mascella=1.6, cipiglio=0.016, sopr=0.012, palpebre=20, occhi=(0.15, 0.12, 0.1))
+def guardia_assalto(B):
+    """la squadra d'assalto: elmetto con la visiera, corpetto imbottito verde, tasche, ginocchiere"""
+    V, VD, K = (0.24, 0.29, 0.22), (0.15, 0.18, 0.14), (0.08, 0.08, 0.09)
+    pantaloni(B, None, fondo=0.27, largo=0.014)
+    scarpe(B, 'stivali', (0.05, 0.05, 0.055))
+    camicia(B, z0=0.71, off=0.014, bottoni=K)
+    gilet(B, V, z0=0.72, off=0.055, bottoni=K)
+    for z in (0.86, 0.98, 1.1):  # le cuciture della piastra
+        B.sew(-0.5, 0.5, z, z + 0.006, VD, None, 0.06, 8, 1)
+    fascia(B, 0.77, 0.062, K, 0.026, STEEL)
+    for i in range(4):
+        x, y, z = B.S(-0.72 + i * 0.48, 0.83, 0.085)
+        B.box((x, y, z), (0.032, 0.02, 0.048), VD, 'busto', rot=(0, 0, 0.72 - i * 0.48))
+    for sx in (-1, 1):
+        B.ell((sx * 0.29, 0.0, 1.19), (0.075, 0.09, 0.05), V, 'braccio', seg=14, n=8)
+        B.ell((sx * 0.108, 0.085, 0.345), (0.055, 0.035, 0.062), K, 'stinco', seg=12, n=7)
+    x, y, z = B.S(0.75, 1.1, 0.075)  # la radio sulla spalla
+    B.box((x, y, z), (0.022, 0.018, 0.04), K, 'busto')
+    B.tube([(x, y, z + 0.04), (x, y - 0.01, z + 0.17)], 0.005, K, 'busto', seg=6)
+
+
 @chi('tornitore', pancia=0.35, largo=1.08, cappello='lana', capelli='corti', occhiali='tondi', baffi=((0.42, 0.4, 0.38), 'folti'), sopracciglia=(0.4, 0.38, 0.36), rughe=True, naso=1.2, sorriso=0.006)
 def tornitore(B):
     """il tornitore della fabbrica di Navi: giacca imbottita, grembiule di cuoio unto, un tubo appena tornito in mano"""
