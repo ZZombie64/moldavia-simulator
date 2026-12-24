@@ -200,7 +200,7 @@ export function createGuns(n: {
     aimK += ((on ? 1 : 0) - aimK) * (1 - Math.exp(-(on ? 14 : 18) * dt));
     if (aimK < 0.002) aimK = 0;
     else if (aimK > 0.998) aimK = 1;
-    player.mods.look = 1 - 0.4 * aimK;
+    player.mods.look = 1 + (0.6 * settings.aimSensitivity - 1) * aimK;
     const fov = settings.fov * (1 - 0.24 * aimK);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
@@ -229,21 +229,29 @@ export function createGuns(n: {
   /** le casse di munizioni della banca */
   const refill = () => {
     const full = ammo.pistola9 >= WEAPONS.pistola9.ammo && ammo.mitra9 >= WEAPONS.mitra9.ammo;
-    if (full) return toast(L('Hai già tutte le munizioni.', 'You’re already fully stocked.'));
+    if (full)
+      return toast(
+        L(
+          'Hai già tutte le munizioni.',
+          'You’re already fully stocked.',
+          'Ya tienes toda la munición.',
+        ),
+      );
     ammo.pistola9 = WEAPONS.pistola9.ammo;
     ammo.mitra9 = WEAPONS.mitra9.ammo;
     sfx.reload();
-    toast(L('Munizioni piene.', 'Ammo refilled.'));
+    toast(L('Munizioni piene.', 'Ammo refilled.', 'Munición a tope.'));
   };
   const ammoText = (w: Weapon) =>
     w === 'fucile'
       ? L(
           `${barrels} in canna, ${ammo.fucile - barrels} in tasca`,
           `${barrels} loaded, ${ammo.fucile - barrels} in your pocket`,
+          `${barrels} en el cañón, ${ammo.fucile - barrels} en el bolsillo`,
         )
       : w === 'piombini'
-        ? L(`${ammo.piombini} piombini`, `${ammo.piombini} BBs`)
-        : L(`${ammo[w]} colpi`, `${ammo[w]} rounds`);
+        ? L(`${ammo.piombini} piombini`, `${ammo.piombini} BBs`, `${ammo.piombini} perdigones`)
+        : L(`${ammo[w]} colpi`, `${ammo[w]} rounds`, `${ammo[w]} balas`);
   /** tutti quelli che potrei prendere: agenti, abitanti, cani, passanti, compagni */
   const shotTargets = (bb = false): ShotTarget[] => [
     ...militia.shotTargets(),
@@ -311,10 +319,10 @@ export function createGuns(n: {
       sfx.dry();
       toast(
         w === 'fucile'
-          ? L('Cartucce finite.', 'Out of shells.')
+          ? L('Cartucce finite.', 'Out of shells.', 'Sin cartuchos.')
           : w === 'piombini'
-            ? L('Piombini finiti.', 'Out of BBs.')
-            : L('Caricatore vuoto.', 'Magazine empty.'),
+            ? L('Piombini finiti.', 'Out of BBs.', 'Sin perdigones.')
+            : L('Caricatore vuoto.', 'Magazine empty.', 'Cargador vacío.'),
       );
       return;
     }
@@ -466,7 +474,13 @@ export function createGuns(n: {
           // il bambino va giù e si riaddormenta: niente sangue (il pianto lo ferma il server, con cry)
           lift.shot(h.key, push, mine);
         else if (h.who === 'player' && h.id === net.selfId)
-          toast(L('Ahia! Un piombino nel sedere.', 'Ouch! A BB in the backside.'));
+          toast(
+            L(
+              'Ahia! Un piombino nel sedere.',
+              'Ouch! A BB in the backside.',
+              '¡Ay! Un perdigón en el culo.',
+            ),
+          );
         else if (mid && h.who !== 'kid') sfx.scream(mid.toArray() as Vec3);
         continue;
       }
@@ -477,7 +491,13 @@ export function createGuns(n: {
       }
       if (h.who === 'player') {
         if (h.id !== net.selfId) continue;
-        toast(L('Ti hanno impallinato. Fuoco amico.', 'You got peppered. Friendly fire.'));
+        toast(
+          L(
+            'Ti hanno impallinato. Fuoco amico.',
+            'You got peppered. Friendly fire.',
+            'Te han acribillado. Fuego amigo.',
+          ),
+        );
         fallMe(push(player.feet));
       } else if (h.who === 'cop') {
         if (isHost()) militia.shoot(h.id, weapon, push);
@@ -518,6 +538,7 @@ export function createGuns(n: {
           L(
             'Ninna nanna: il bambino è tornato a dormire.',
             'Lullaby: the baby’s gone back to sleep.',
+            'Nana, nanita: el bebé ha vuelto a dormirse.',
           ),
         );
       else if (dog)
@@ -525,11 +546,16 @@ export function createGuns(n: {
           L(
             'Un piombino in testa: il cane non si rialza.',
             'A BB to the head: the dog stays down.',
+            'Un perdigón en la cabeza: el perro no se levanta.',
           ),
         );
       else if (person)
         toast(
-          L('Urla come un matto, ma non si è fatto niente.', 'Screams like mad, but no harm done.'),
+          L(
+            'Urla come un matto, ma non si è fatto niente.',
+            'Screams like mad, but no harm done.',
+            'Grita como loco, pero no se ha hecho nada.',
+          ),
         );
     } else if (mine && hits.length && !heist)
       toast(SHOT_LINES[hits.length > 1 ? 'tanti' : hits[0]!.who]);

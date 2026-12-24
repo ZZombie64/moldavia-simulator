@@ -15,8 +15,9 @@ export class GarageRadio implements Device {
       ? L(
           `E · cambia stazione (${RADIO_NAMES[s.radio]})`,
           `E · change station (${RADIO_NAMES[s.radio]})`,
+          `E · cambia de emisora (${RADIO_NAMES[s.radio]})`,
         )
-      : L('E · accendi la radio', 'E · turn on the radio');
+      : L('E · accendi la radio', 'E · turn on the radio', 'E · enciende la radio');
   }
 
   use(s: GarageState) {

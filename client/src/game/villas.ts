@@ -108,50 +108,95 @@ export function createVillas(list: VillaInfo[]) {
     /** la scritta per E */
     prompt(what: VillaAct, crouching: boolean, busy: boolean, v?: VillaInfo) {
       if (busy && isClimb(what))
-        return L('Con le mani piene non ci si arrampica', 'You can’t climb with your hands full');
+        return L(
+          'Con le mani piene non ci si arrampica',
+          'You can’t climb with your hands full',
+          'Con las manos llenas no se puede trepar',
+        );
       if (busy && (what === 'dentro' || what === 'fuori'))
         return L(
           'Con le mani piene dalla finestrella non si passa',
           'You can’t get through the little window with your hands full',
+          'Con las manos llenas no pasas por el ventanuco',
         );
       switch (what) {
         case 'dentro':
           return crouching
-            ? L('E · striscia dentro dalla finestrella', 'E · crawl in through the cellar window')
-            : L('Accucciati per passare dalla finestrella', 'Crouch to get through the window');
+            ? L(
+                'E · striscia dentro dalla finestrella',
+                'E · crawl in through the cellar window',
+                'E · cuélate por el ventanuco',
+              )
+            : L(
+                'Accucciati per passare dalla finestrella',
+                'Crouch to get through the window',
+                'Agáchate para pasar por el ventanuco',
+              );
         case 'fuori':
-          return L('E · striscia fuori dalla finestrella', 'E · crawl out through the window');
+          return L(
+            'E · striscia fuori dalla finestrella',
+            'E · crawl out through the window',
+            'E · sal por el ventanuco',
+          );
         case 'giu':
-          return L('E · apri la botola e scendi in cantina', 'E · open the hatch, go down');
+          return L(
+            'E · apri la botola e scendi in cantina',
+            'E · open the hatch and go down to the cellar',
+            'E · abre la trampilla y baja al sótano',
+          );
         case 'su':
-          return L('E · sali in casa dalla botola', 'E · climb up through the hatch');
+          return L(
+            'E · sali in casa dalla botola',
+            'E · climb up through the hatch',
+            'E · sube a la casa por la trampilla',
+          );
         case 'muro':
-          return L('E · su per la scala, scavalca il muro', 'E · up the ladder and over the wall');
+          return L(
+            'E · su per la scala, scavalca il muro',
+            'E · up the ladder and over the wall',
+            'E · sube la escalera y salta el muro',
+          );
         case 'muroFuori':
-          return L('E · scavalca il muro ed esci', 'E · climb back over the wall');
+          return L(
+            'E · scavalca il muro ed esci',
+            'E · climb back over the wall',
+            'E · salta el muro y sal',
+          );
         case 'calendario':
-          return L('E · guarda dietro il calendario', 'E · look behind the calendar');
+          return L(
+            'E · guarda dietro il calendario',
+            'E · look behind the calendar',
+            'E · mira detrás del calendario',
+          );
         case 'tetto':
           if (v?.dormer?.via === 'ponteggio')
             return L(
               'E · sali dal ponteggio al piano da finire',
               'E · climb the scaffolding to the unfinished floor',
+              'E · sube por el andamio a la planta sin terminar',
             );
           return L(
             'E · arrampicati sulla grondaia ed entra dall’abbaino',
-            'E · climb the drainpipe and in through the dormer',
+            'E · climb the drainpipe and get in through the dormer',
+            'E · trepa por el canalón y entra por la buhardilla',
           );
         case 'gronda':
           if (v?.dormer?.via === 'ponteggio')
-            return L('E · scendi dal ponteggio', 'E · climb down the scaffolding');
+            return L(
+              'E · scendi dal ponteggio',
+              'E · climb down the scaffolding',
+              'E · baja por el andamio',
+            );
           return L(
             'E · esci dall’abbaino e cala giù dalla grondaia',
             'E · out through the dormer and down the drainpipe',
+            'E · sal por la buhardilla y baja por el canalón',
           );
         case 'chiavistello':
           return L(
             'E · tira il chiavistello e apri la porta',
             'E · slide the bolt and open the door',
+            'E · descorre el cerrojo y abre la puerta',
           );
       }
     },

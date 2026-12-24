@@ -38,6 +38,10 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
       name: 'Chicken wings',
       desc: 'Fried, in greasy paper. 40% faster on your feet for 8 minutes',
     },
+    {
+      name: 'Alitas de pollo',
+      desc: 'Fritas, en papel grasiento. Andas un 40% más rápido durante 8 minutos',
+    },
   ),
   acqua: tl(
     {
@@ -48,6 +52,10 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
     {
       name: 'Water',
       desc: 'A bottle, almost cold. Sobers you up and gives you a second wind: +20% pace for 2 minutes',
+    },
+    {
+      name: 'Agua',
+      desc: 'Una botella, casi fresca. Quita la borrachera y da aliento: paso +20% durante 2 minutos',
     },
   ),
   acquamelone: tl(
@@ -60,6 +68,10 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
       name: 'Watermelon',
       desc: 'From the crate by the door. You break in 50% faster for 8 minutes',
     },
+    {
+      name: 'Sandía',
+      desc: 'De la jaula de delante de la puerta. Fuerzas cerraduras un 50% más rápido durante 8 minutos',
+    },
   ),
   vino: tl(
     {
@@ -68,6 +80,7 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
       price: 15,
     },
     { name: 'Wine', desc: 'House red, no label. Drunk for 40 seconds' },
+    { name: 'Vino', desc: 'Tinto de la casa, sin etiqueta. Borrachera de 40 segundos' },
   ),
   biscotti: tl(
     {
@@ -78,6 +91,10 @@ export const GROCERIES: Record<GroceryId, { name: string; desc: string; price: n
     {
       name: 'Biscuits',
       desc: 'A packet of dry biscuits. You disarm traps 50% faster for 8 minutes',
+    },
+    {
+      name: 'Galletas',
+      desc: 'Un paquete de galletas secas. Desarmas trampas un 50% más rápido durante 8 minutos',
     },
   ),
 };

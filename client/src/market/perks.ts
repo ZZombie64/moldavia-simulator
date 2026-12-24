@@ -50,6 +50,7 @@ function createPerks() {
             L(
               `${name}: gambe leggere per ${mins} minuti.`,
               `${name}: light on your feet for ${mins} minutes.`,
+              `${name}: piernas ligeras durante ${mins} minutos.`,
             ),
           );
           break;
@@ -59,6 +60,7 @@ function createPerks() {
             L(
               `${name}: dita svelte per ${mins} minuti.`,
               `${name}: nimble fingers for ${mins} minutes.`,
+              `${name}: dedos ágiles durante ${mins} minutos.`,
             ),
           );
           break;
@@ -68,10 +70,12 @@ function createPerks() {
               ? L(
                   'Acqua: la testa smette di girare, e torna il fiato.',
                   'Water: your head stops spinning, and your breath comes back.',
+                  'Agua: la cabeza deja de dar vueltas y vuelve el aliento.',
                 )
               : L(
                   'Acqua: fresca, quasi. Torna il fiato.',
                   'Water: almost cold. Your breath comes back.',
+                  'Agua: casi fresca. Vuelve el aliento.',
                 ),
           );
           drunk = 0;
@@ -80,7 +84,9 @@ function createPerks() {
         case 'vino':
           drunk = GROCERY_PERK.drunkSecs;
           flip = 4 + Math.random() * 4;
-          d.toast(L('Vino: ti gira tutto.', 'Wine: everything is spinning.'));
+          d.toast(
+            L('Vino: ti gira tutto.', 'Wine: everything is spinning.', 'Vino: todo te da vueltas.'),
+          );
           break;
         case 'biscotti':
           disarm = GROCERY_PERK.secs;
@@ -89,6 +95,7 @@ function createPerks() {
             L(
               `${name}: mani ferme sulle trappole per ${mins} minuti.`,
               `${name}: steady hands on traps for ${mins} minutes.`,
+              `${name}: pulso firme con las trampas durante ${mins} minutos.`,
             ),
           );
       }
@@ -105,11 +112,43 @@ function createPerks() {
       disarm = Math.max(0, disarm - dt);
       fresh = Math.max(0, fresh - dt);
       drunk = Math.max(0, drunk - dt);
-      ended(f, fast, L('Le alette non fanno più effetto.', 'The wings wear off.'));
-      ended(p, pick, L('L’anguria non fa più effetto.', 'The watermelon wears off.'));
-      ended(x, disarm, L('I biscotti non fanno più effetto.', 'The biscuits wear off.'));
-      ended(a, fresh, L('L’acqua non fa più effetto.', 'The water wears off.'));
-      ended(w, drunk, L('La sbronza è passata.', 'You’ve sobered up.'));
+      ended(
+        f,
+        fast,
+        L(
+          'Le alette non fanno più effetto.',
+          'The wings wear off.',
+          'Las alitas dejan de hacer efecto.',
+        ),
+      );
+      ended(
+        p,
+        pick,
+        L(
+          'L’anguria non fa più effetto.',
+          'The watermelon wears off.',
+          'La sandía deja de hacer efecto.',
+        ),
+      );
+      ended(
+        x,
+        disarm,
+        L(
+          'I biscotti non fanno più effetto.',
+          'The biscuits wear off.',
+          'Las galletas dejan de hacer efecto.',
+        ),
+      );
+      ended(
+        a,
+        fresh,
+        L('L’acqua non fa più effetto.', 'The water wears off.', 'El agua deja de hacer efecto.'),
+      );
+      ended(
+        w,
+        drunk,
+        L('La sbronza è passata.', 'You’ve sobered up.', 'Se te ha pasado la borrachera.'),
+      );
       sway += ((drunk > 0 ? 1 : 0) - sway) * Math.min(1, dt * 0.8);
       if (sway < 0.002) sway = 0;
       d.mods.drunk = sway;
@@ -149,7 +188,7 @@ function createPerks() {
       if (pick > 0) on.push(`${GROCERIES.acquamelone.name} · ${mmss(pick)}`);
       if (disarm > 0) on.push(`${GROCERIES.biscotti.name} · ${mmss(disarm)}`);
       if (fresh > 0) on.push(`${GROCERIES.acqua.name} · ${mmss(fresh)}`);
-      if (drunk > 0) on.push(`${L('Ubriaco', 'Drunk')} · ${mmss(drunk)}`);
+      if (drunk > 0) on.push(`${L('Ubriaco', 'Drunk', 'Borrachera')} · ${mmss(drunk)}`);
       return on;
     },
 

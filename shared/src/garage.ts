@@ -67,23 +67,64 @@ export type GarageAction =
  * è la posizione nella lista: quelli nuovi vanno in fondo, o le bande che esistono già cambiano colore.
  */
 export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
-  tl({ name: 'Scassata', color: [0.74, 0.7, 0.6] }, { name: 'Wrecked' }),
-  tl({ name: 'Bianco latte', color: [0.88, 0.88, 0.85] }, { name: 'Milk white' }),
-  tl({ name: 'Rosso ciliegia', color: [0.55, 0.1, 0.1] }, { name: 'Cherry red' }),
-  tl({ name: 'Arancio cantiere', color: [0.85, 0.42, 0.1] }, { name: 'Roadworks orange' }),
-  tl({ name: 'Giallo taxi', color: [0.88, 0.7, 0.14] }, { name: 'Taxi yellow' }),
-  tl({ name: 'Verde bottiglia', color: [0.12, 0.34, 0.2] }, { name: 'Bottle green' }),
-  tl({ name: 'Azzurro cucina', color: [0.42, 0.63, 0.72] }, { name: 'Kitchen blue' }),
-  tl({ name: 'Blu notte', color: [0.1, 0.15, 0.36] }, { name: 'Midnight blue' }),
-  tl({ name: 'Viola vinaccia', color: [0.32, 0.12, 0.3] }, { name: 'Wine purple' }),
-  tl({ name: 'Nero funerale', color: [0.1, 0.1, 0.11] }, { name: 'Funeral black' }),
-  tl({ name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] }, { name: 'Factory beige' }),
+  tl({ name: 'Scassata', color: [0.74, 0.7, 0.6] }, { name: 'Wrecked' }, { name: 'Hecha polvo' }),
+  tl(
+    { name: 'Bianco latte', color: [0.88, 0.88, 0.85] },
+    { name: 'Milk white' },
+    { name: 'Blanco leche' },
+  ),
+  tl(
+    { name: 'Rosso ciliegia', color: [0.55, 0.1, 0.1] },
+    { name: 'Cherry red' },
+    { name: 'Rojo cereza' },
+  ),
+  tl(
+    { name: 'Arancio cantiere', color: [0.85, 0.42, 0.1] },
+    { name: 'Roadworks orange' },
+    { name: 'Naranja obra' },
+  ),
+  tl(
+    { name: 'Giallo taxi', color: [0.88, 0.7, 0.14] },
+    { name: 'Taxi yellow' },
+    { name: 'Amarillo taxi' },
+  ),
+  tl(
+    { name: 'Verde bottiglia', color: [0.12, 0.34, 0.2] },
+    { name: 'Bottle green' },
+    { name: 'Verde botella' },
+  ),
+  tl(
+    { name: 'Azzurro cucina', color: [0.42, 0.63, 0.72] },
+    { name: 'Kitchen blue' },
+    { name: 'Azul cocina' },
+  ),
+  tl(
+    { name: 'Blu notte', color: [0.1, 0.15, 0.36] },
+    { name: 'Midnight blue' },
+    { name: 'Azul noche' },
+  ),
+  tl(
+    { name: 'Viola vinaccia', color: [0.32, 0.12, 0.3] },
+    { name: 'Wine purple' },
+    { name: 'Morado vino' },
+  ),
+  tl(
+    { name: 'Nero funerale', color: [0.1, 0.1, 0.11] },
+    { name: 'Funeral black' },
+    { name: 'Negro funeral' },
+  ),
+  tl(
+    { name: 'Beige di fabbrica', color: [0.82, 0.78, 0.66] },
+    { name: 'Factory beige' },
+    { name: 'Beige de fábrica' },
+  ),
 ];
 type Painted = { carPaint?: number; carMattress?: boolean; getaway?: OwnedGetaway };
 /** il colore di fabbrica dell'auto della fuga: per lei la vernice 0 è questa */
 export const GETAWAY_PAINT: { name: string; color: [number, number, number] } = tl(
   { name: 'Rosso di fabbrica', color: [0.5, 0.1, 0.11] },
   { name: 'Factory red' },
+  { name: 'Rojo de fábrica' },
 );
 /** la vernice dell'auto che la banda sta usando */
 export const paintOf = (gang: Painted) => {

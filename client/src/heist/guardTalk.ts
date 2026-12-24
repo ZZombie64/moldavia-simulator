@@ -9,98 +9,160 @@ import { sfx } from '../audio/sfx';
 type Line = () => string;
 const SAY: Record<string, Line[]> = {
   sospetta: [
-    () => L('Chi c’è?', 'Who’s there?'),
-    () => L('Mi pareva di aver visto qualcuno…', 'I could swear I saw someone…'),
-    () => L('Petru, sei tu?', 'Petru, is that you?'),
-    () => L('Boh. Quell’ombra prima non c’era.', 'Huh. That shadow wasn’t there before.'),
+    () => L('Chi c’è?', 'Who’s there?', '¿Quién anda ahí?'),
+    () =>
+      L(
+        'Mi pareva di aver visto qualcuno…',
+        'I could swear I saw someone…',
+        'Me ha parecido ver a alguien…',
+      ),
+    () => L('Petru, sei tu?', 'Petru, is that you?', 'Petru, ¿eres tú?'),
+    () =>
+      L(
+        'Boh. Quell’ombra prima non c’era.',
+        'Huh. That shadow wasn’t there before.',
+        'Bah. Esa sombra antes no estaba.',
+      ),
   ],
   controlla: [
-    () => L('Cos’è stato?', 'What was that?'),
-    () => L('Ho sentito un rumore. Vado a vedere.', 'I heard something. Going to check.'),
-    () => L('Ancora i topi?', 'Rats again?'),
+    () => L('Cos’è stato?', 'What was that?', '¿Qué ha sido eso?'),
+    () =>
+      L(
+        'Ho sentito un rumore. Vado a vedere.',
+        'I heard something. Going to check.',
+        'He oído un ruido. Voy a mirar.',
+      ),
+    () => L('Ancora i topi?', 'Rats again?', '¿Otra vez las ratas?'),
   ],
   calma: [
-    () => L('Niente. Sarà il termosifone.', 'Nothing. Must be the radiator.'),
-    () => L('Sto diventando vecchio.', 'I’m getting old.'),
-    () => L('Era il gatto della direttrice.', 'It was the manager’s cat.'),
+    () =>
+      L(
+        'Niente. Sarà il termosifone.',
+        'Nothing. Must be the radiator.',
+        'Nada. Será el radiador.',
+      ),
+    () => L('Sto diventando vecchio.', 'I’m getting old.', 'Me estoy haciendo viejo.'),
+    () =>
+      L(
+        'Era il gatto della direttrice.',
+        'It was the manager’s cat.',
+        'Era el gato de la directora.',
+      ),
   ],
   chiama: [
-    () => L('EHI! C’È GENTE QUI DENTRO!', 'HEY! THERE’S SOMEONE IN HERE!'),
-    () => L('FERMO LÌ! ORA CHIAMO!', 'STOP RIGHT THERE! I’M CALLING IT IN!'),
-    () => L('LADRI! LADRI!', 'THIEVES! THIEVES!'),
+    () =>
+      L(
+        'EHI! C’È GENTE QUI DENTRO!',
+        'HEY! THERE’S SOMEONE IN HERE!',
+        '¡EH! ¡HAY GENTE AQUÍ DENTRO!',
+      ),
+    () =>
+      L(
+        'FERMO LÌ! ORA CHIAMO!',
+        'STOP RIGHT THERE! I’M CALLING IT IN!',
+        '¡QUIETO AHÍ! ¡VOY A DAR EL AVISO!',
+      ),
+    () => L('LADRI! LADRI!', 'THIEVES! THIEVES!', '¡LADRONES! ¡LADRONES!'),
   ],
   mani: [
-    () => L('Calma, calma! Non sparare!', 'Easy, easy! Don’t shoot!'),
-    () => L('Mi pagano pure in ritardo…', 'They don’t even pay me on time…'),
-    () => L('Ho moglie e tre maiali!', 'I’ve got a wife and three pigs!'),
+    () =>
+      L('Calma, calma! Non sparare!', 'Easy, easy! Don’t shoot!', '¡Calma, calma! ¡No dispares!'),
+    () =>
+      L('Mi pagano pure in ritardo…', 'They don’t even pay me on time…', 'Encima me pagan tarde…'),
+    () =>
+      L(
+        'Ho moglie e tre maiali!',
+        'I’ve got a wife and three pigs!',
+        '¡Tengo mujer y tres cerdos!',
+      ),
   ],
   corre: [
-    () => L('Di là! Prendeteli!', 'Over there! Get them!'),
-    () => L('Non passano di qui!', 'They’re not getting through here!'),
-    () => L('Chiudete le porte!', 'Shut the doors!'),
+    () => L('Di là! Prendeteli!', 'Over there! Get them!', '¡Por allí! ¡A por ellos!'),
+    () => L('Non passano di qui!', 'They’re not getting through here!', '¡Por aquí no pasan!'),
+    () => L('Chiudete le porte!', 'Shut the doors!', '¡Cerrad las puertas!'),
   ],
   assalto: [
-    () => L('Aggirateli! Dall’altra porta!', 'Flank them! Through the other door!'),
-    () => L('Copritemi, vado avanti!', 'Cover me, I’m moving up!'),
-    () => L('Buttate giù le armi!', 'Drop your weapons!'),
-    () => L('Li abbiamo chiusi dentro!', 'We’ve got them boxed in!'),
+    () =>
+      L(
+        'Aggirateli! Dall’altra porta!',
+        'Flank them! Through the other door!',
+        '¡Rodeadlos! ¡Por la otra puerta!',
+      ),
+    () => L('Copritemi, vado avanti!', 'Cover me, I’m moving up!', '¡Cubridme, avanzo!'),
+    () => L('Buttate giù le armi!', 'Drop your weapons!', '¡Tirad las armas!'),
+    () => L('Li abbiamo chiusi dentro!', 'We’ve got them boxed in!', '¡Los tenemos encerrados!'),
   ],
   coperto: [
-    () => L('Ricarico!', 'Reloading!'),
-    () => L('Sono sotto tiro!', 'I’m pinned down!'),
-    () => L('Giù la testa!', 'Heads down!'),
+    () => L('Ricarico!', 'Reloading!', '¡Recargo!'),
+    () => L('Sono sotto tiro!', 'I’m pinned down!', '¡Me tienen a tiro!'),
+    () => L('Giù la testa!', 'Heads down!', '¡Agachad la cabeza!'),
   ],
   sabota: [
-    () => L('Fermate quel trapano!', 'Stop that drill!'),
-    () => L('Al trapano ci penso io!', 'I’ve got the drill!'),
+    () => L('Fermate quel trapano!', 'Stop that drill!', '¡Parad ese taladro!'),
+    () => L('Al trapano ci penso io!', 'I’ve got the drill!', '¡Yo me encargo del taladro!'),
   ],
   ricarica: [
-    () => L('Cambio caricatore!', 'Changing mags!'),
-    () => L('Coprimi, ricarico!', 'Cover me, reloading!'),
+    () => L('Cambio caricatore!', 'Changing mags!', '¡Cambio de cargador!'),
+    () => L('Coprimi, ricarico!', 'Cover me, reloading!', '¡Cúbreme, recargo!'),
   ],
   lancia: [
-    () => L('Gas! Fateli uscire!', 'Gas! Smoke them out!'),
-    () => L('Occhio, lancio!', 'Heads up, throwing!'),
+    () => L('Gas! Fateli uscire!', 'Gas! Smoke them out!', '¡Gas! ¡Que salgan!'),
+    () => L('Occhio, lancio!', 'Heads up, throwing!', '¡Ojo, lanzo!'),
   ],
   ordina: [
-    () => L('Voi due, di là! Muoversi!', 'You two, that way! Move!'),
-    () => L('Dietro allo scudo!', 'Get behind the shield!'),
-    () => L('Tutti insieme, adesso!', 'All together, now!'),
+    () =>
+      L(
+        'Voi due, di là! Muoversi!',
+        'You two, that way! Move!',
+        '¡Vosotros dos, por allí! ¡Vamos!',
+      ),
+    () => L('Dietro allo scudo!', 'Get behind the shield!', '¡Detrás del escudo!'),
+    () => L('Tutti insieme, adesso!', 'All together, now!', '¡Todos a una, ahora!'),
   ],
   avanza: [
-    () => L('State dietro di me!', 'Stay behind me!'),
-    () => L('Un passo alla volta!', 'One step at a time!'),
+    () => L('State dietro di me!', 'Stay behind me!', '¡Quedaos detrás de mí!'),
+    () => L('Un passo alla volta!', 'One step at a time!', '¡Paso a paso!'),
   ],
   pesante: [
-    () => L('ADESSO TOCCA A ME.', 'MY TURN NOW.'),
-    () => L('NON CORRETE. TANTO È UGUALE.', 'DON’T RUN. IT WON’T MATTER.'),
+    () => L('ADESSO TOCCA A ME.', 'MY TURN NOW.', 'AHORA ME TOCA A MÍ.'),
+    () =>
+      L('NON CORRETE. TANTO È UGUALE.', 'DON’T RUN. IT WON’T MATTER.', 'NO CORRÁIS. DA LO MISMO.'),
   ],
   scalda: [
-    () => L('GIRA… GIRA…', 'SPINNING UP…'),
-    () => L('SALUTATE LA MAMMA!', 'SAY BYE TO MOM!'),
+    () => L('GIRA… GIRA…', 'SPINNING UP…', 'GIRA… GIRA…'),
+    () => L('SALUTATE LA MAMMA!', 'SAY GOODBYE TO YOUR MUM!', '¡DESPEDÍOS DE VUESTRA MADRE!'),
   ],
   stordito: [
-    () => L('Lo scudo! È andato!', 'My shield! It’s gone!'),
-    () => L('Non ci vedo niente!', 'I can’t see a thing!'),
+    () => L('Lo scudo! È andato!', 'My shield! It’s gone!', '¡El escudo! ¡Se ha roto!'),
+    () => L('Non ci vedo niente!', 'I can’t see a thing!', '¡No veo nada!'),
   ],
   scappa: [
-    () => L('Indietro! Tutti indietro!', 'Fall back! Everybody back!'),
-    () => L('Non mi pagano abbastanza!', 'They don’t pay me enough!'),
-    () => L('Torniamo con gli altri!', 'We’ll be back with more!'),
+    () => L('Indietro! Tutti indietro!', 'Fall back! Everybody back!', '¡Atrás! ¡Todos atrás!'),
+    () =>
+      L('Non mi pagano abbastanza!', 'They don’t pay me enough!', '¡No me pagan lo suficiente!'),
+    () => L('Torniamo con gli altri!', 'We’ll be back with more!', '¡Volveremos con más gente!'),
   ],
   noia: [
-    () => L('Che freddo, ’sta banca.', 'It’s freezing in this bank.'),
-    () => L('Altre quattro ore…', 'Four more hours…'),
-    () => L('Il tè è finito di nuovo.', 'We’re out of tea again.'),
+    () =>
+      L('Che freddo, ’sta banca.', 'It’s freezing in this bank.', 'Qué frío hace en este banco.'),
+    () => L('Altre quattro ore…', 'Four more hours…', 'Otras cuatro horas…'),
+    () => L('Il tè è finito di nuovo.', 'We’re out of tea again.', 'Se ha vuelto a acabar el té.'),
     () =>
       L(
         'Dicono che il samovar vale più di casa mia.',
         'They say that samovar’s worth more than my house.',
+        'Dicen que el samovar vale más que mi casa.',
       ),
   ],
   giorno: [
-    () => L('Ehi, di lì non si passa.', 'Hey, you can’t go through there.'),
-    () => L('Gli sportelli sono dall’altra parte.', 'The counters are the other way.'),
+    () =>
+      L('Ehi, di lì non si passa.', 'Hey, you can’t go through there.', 'Eh, por ahí no se pasa.'),
+    () =>
+      L(
+        'Gli sportelli sono dall’altra parte.',
+        'The counters are the other way.',
+        'Las ventanillas están al otro lado.',
+      ),
   ],
 };
 /** quanto è agitata la voce (0–1) */
@@ -123,13 +185,13 @@ const HEAT: Record<string, number> = {
   scappa: 0.9,
 };
 const NAME: Record<GuardKind, Line> = {
-  vecchio: () => L('GUARDIA ANZIANA', 'OLD GUARD'),
-  giovane: () => L('GUARDIA', 'GUARD'),
-  capo: () => L('CAPOGUARDIA', 'HEAD GUARD'),
-  milite: () => L('MILIZIA', 'MILITIA'),
-  assalto: () => L('SQUADRA D’ASSALTO', 'ASSAULT SQUAD'),
-  scudo: () => L('SCUDO', 'SHIELD'),
-  tank: () => L('IL TANK', 'THE TANK'),
+  vecchio: () => L('GUARDIA ANZIANA', 'OLD GUARD', 'GUARDIA VETERANO'),
+  giovane: () => L('GUARDIA', 'GUARD', 'GUARDIA'),
+  capo: () => L('CAPOGUARDIA', 'HEAD GUARD', 'JEFE DE GUARDIAS'),
+  milite: () => L('MILIZIA', 'POLICE', 'MILICIA'),
+  assalto: () => L('SQUADRA D’ASSALTO', 'ASSAULT SQUAD', 'GRUPO DE ASALTO'),
+  scudo: () => L('SCUDO', 'SHIELD', 'ESCUDO'),
+  tank: () => L('IL TANK', 'THE TANK', 'EL TANQUE'),
 };
 const TONE: Record<GuardKind, number> = {
   vecchio: 92,

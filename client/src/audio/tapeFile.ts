@@ -33,7 +33,11 @@ export function createTapeFile() {
     } catch {
       if (loaded === id)
         toast(
-          L('La cassetta si è inceppata: rimettetela.', 'The tape got jammed: put it back in.'),
+          L(
+            'La cassetta si è inceppata: rimettetela.',
+            'The tape got jammed: put it back in.',
+            'La cinta se ha atascado: volved a ponerla.',
+          ),
         );
     }
   };
@@ -62,6 +66,7 @@ export function createTapeFile() {
             L(
               'Questo file non si riesce a suonare: prova con un MP3.',
               'This file can’t be played: try an MP3.',
+              'Este archivo no se puede reproducir: prueba con un MP3.',
             ),
           );
       }

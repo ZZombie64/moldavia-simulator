@@ -19,7 +19,7 @@ export function createWeddingBand() {
     let tr = tracks.get(url);
     if (!tr) {
       const el = new Audio(url);
-      const out = speaker(el);
+      const out = speaker(el, 'music');
       if (!out) return null; // l'audio parte col primo clic
       el.volume = LEVEL;
       tracks.set(url, (tr = { el, out }));

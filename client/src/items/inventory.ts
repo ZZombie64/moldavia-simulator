@@ -51,28 +51,52 @@ export interface Kitted {
 export function containersFor(role: Role | null, gear: Gear): Container[] {
   const bag = gear.borse;
   const list: Container[] = [
-    { id: 'tasca-sx', name: L('Tasca sinistra', 'Left pocket'), look: 'tasca' },
-    { id: 'tasca-dx', name: L('Tasca destra', 'Right pocket'), look: 'tasca' },
-    { id: 'giubbotto', name: L('Tasca interna', 'Inside pocket'), look: 'tasca-interna' },
+    {
+      id: 'tasca-sx',
+      name: L('Tasca sinistra', 'Left pocket', 'Bolsillo izquierdo'),
+      look: 'tasca',
+    },
+    { id: 'tasca-dx', name: L('Tasca destra', 'Right pocket', 'Bolsillo derecho'), look: 'tasca' },
+    {
+      id: 'giubbotto',
+      name: L('Tasca interna', 'Inside pocket', 'Bolsillo interior'),
+      look: 'tasca-interna',
+    },
   ];
   if (bag === 1)
-    list.push({ id: 'sacco', name: L('Sacco di plastica', 'Plastic bag'), look: 'sacco' });
+    list.push({
+      id: 'sacco',
+      name: L('Sacco di plastica', 'Plastic bag', 'Bolsa de plástico'),
+      look: 'sacco',
+    });
   if (bag >= 2)
-    list.push({ id: 'sacco', name: L('Borsone a quadri', 'Checked holdall'), look: 'borsone' });
+    list.push({
+      id: 'sacco',
+      name: L('Borsone a quadri', 'Checked holdall', 'Bolsón de cuadros'),
+      look: 'borsone',
+    });
   if (bag >= 3)
-    list.push({ id: 'sacco2', name: L('Secondo sacchetto', 'Second bag'), look: 'sacchetto' });
+    list.push({
+      id: 'sacco2',
+      name: L('Secondo sacchetto', 'Second bag', 'Segunda bolsa'),
+      look: 'sacchetto',
+    });
   if (bag >= 4)
     list.push({
       id: 'carrello',
-      name: L('Carrello della spesa', 'Shopping trolley'),
+      name: L('Carrello della spesa', 'Shopping trolley', 'Carrito de la compra'),
       look: 'carrello',
     });
   if (bag >= 1 && role === 'forte')
-    list.push({ id: 'zaino', name: L('Zaino militare', 'Army backpack'), look: 'zaino' });
+    list.push({
+      id: 'zaino',
+      name: L('Zaino militare', 'Army backpack', 'Mochila militar'),
+      look: 'zaino',
+    });
   if (bag >= 1 && role === 'scassinatore')
     list.push({
       id: 'astuccio',
-      name: L('Astuccio degli attrezzi', 'Tool pouch'),
+      name: L('Astuccio degli attrezzi', 'Tool pouch', 'Estuche de herramientas'),
       look: 'astuccio',
     });
   return list;
@@ -223,7 +247,7 @@ export function createInventory(
       put(
         i,
         t ? assetMesh('attrezzo', { variant: t }).group : null,
-        t ? TOOLS[t].name : L('vuoto', 'empty'),
+        t ? TOOLS[t].name : L('vuoto', 'empty', 'vacío'),
         !t,
       );
     }
@@ -528,11 +552,15 @@ export function createInventory(
       );
     if (k.heavy)
       list.unshift(
-        `<li class="heavy"><span>${L('In braccio', 'Carrying')}: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`,
+        `<li class="heavy"><span>${L('In braccio', 'Carrying', 'En brazos')}: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`,
       );
     const loot = list.length
       ? list.join('')
-      : L('<li class="none">Niente. Per ora.</li>', '<li class="none">Nothing. For now.</li>');
+      : L(
+          '<li class="none">Niente. Per ora.</li>',
+          '<li class="none">Nothing. For now.</li>',
+          '<li class="none">Nada. De momento.</li>',
+        );
     if (loot !== shown.loot) lootEl.innerHTML = shown.loot = loot;
     if (k.notes !== shown.notes) notesEl.innerHTML = shown.notes = k.notes;
     if (k.skill !== shown.skill) skillEl.innerHTML = shown.skill = k.skill;
@@ -542,9 +570,13 @@ export function createInventory(
       tip.style.display = 'block';
       tip.classList.toggle('out', outside);
       tip.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -170%)`;
-      tip.textContent = `${ITEMS[hover.kind].name} · ${ITEMS[hover.kind].value} lei${outside ? L(' · CADE!', ' · FALLS!') : ''}`;
+      tip.textContent = `${ITEMS[hover.kind].name} · ${ITEMS[hover.kind].value} lei${outside ? L(' · CADE!', ' · FALLS!', ' · ¡SE CAE!') : ''}`;
     } else tip.style.display = 'none';
-    valueEl.textContent = L(`${inv.value()} lei addosso`, `${inv.value()} lei on you`);
+    valueEl.textContent = L(
+      `${inv.value()} lei addosso`,
+      `${inv.value()} lei on you`,
+      `${inv.value()} lei encima`,
+    );
   };
 
   let last = 0;

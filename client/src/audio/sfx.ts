@@ -16,6 +16,15 @@ export type P3 = [number, number, number];
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
+/** i gruppi con un volume loro nelle impostazioni; tutti finiscono in master */
+export interface Volumes {
+  effects: number;
+  ambience: number;
+  music: number;
+  radio: number;
+}
+let volumes: Volumes = { effects: 1, ambience: 1, music: 1, radio: 1 };
+let mixer: Record<keyof Volumes, GainNode>;
 let noiseBuf: AudioBuffer;
 const listener = { x: 0, y: 0, z: 0, yaw: 0 };
 /** 1 = pieno giorno, 0 = notte: decide grilli o uccelli e quanto traffico si sente */
@@ -40,6 +49,18 @@ export function initAudio() {
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = MIX * volume;
+  const group = (id: keyof Volumes) => {
+    const g = ctx!.createGain();
+    g.gain.value = volumes[id];
+    g.connect(master);
+    return g;
+  };
+  mixer = {
+    effects: group('effects'),
+    ambience: group('ambience'),
+    music: group('music'),
+    radio: group('radio'),
+  };
   // i botti superano il volume pieno: un compressore li schiaccia invece di farli gracchiare
   const limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -10;
@@ -60,13 +81,17 @@ export function initAudio() {
   });
 }
 
-/** il volume generale (impostazioni): vale per tutti i suoni, le stazioni e la cassetta da file */
-export function setVolume(v: number) {
+/** i volumi delle impostazioni: quello generale e quello di ogni gruppo */
+export function setVolume(v: number, of: Volumes = volumes) {
   volume = v;
-  if (ctx) master.gain.setTargetAtTime(MIX * v, ctx.currentTime, 0.05);
+  volumes = { ...of };
+  if (!ctx) return;
+  master.gain.setTargetAtTime(MIX * v, ctx.currentTime, 0.05);
+  for (const id of Object.keys(mixer) as (keyof Volumes)[])
+    mixer[id].gain.setTargetAtTime(volumes[id], ctx.currentTime, 0.05);
 }
-/** per chi suona fuori dal mixer (YouTube) */
-export const getVolume = () => volume;
+/** per chi suona fuori dal mixer (YouTube, la musica del titolo) */
+export const getVolume = (of: keyof Volumes) => volume * volumes[of];
 
 /** dove sono le orecchie */
 export const listenerPos = () => listener;
@@ -78,7 +103,7 @@ export function setListener(x: number, y: number, z: number, yaw: number) {
 /** Uscita con volume e panorama in base alla distanza da chi ascolta (null = suono "addosso"). */
 function out(pos?: [number, number, number] | null, range = 25): AudioNode | null {
   if (!ctx) return null;
-  if (!pos) return master;
+  if (!pos) return mixer.effects;
   const dx = pos[0] - listener.x,
     dz = pos[2] - listener.z,
     dy = pos[1] - listener.y;
@@ -94,7 +119,7 @@ function out(pos?: [number, number, number] | null, range = 25): AudioNode | nul
   const air = ctx.createBiquadFilter();
   air.type = 'lowpass';
   air.frequency.value = Math.max(900, 19000 * Math.exp(-dist / 32));
-  g.connect(air).connect(p).connect(master);
+  g.connect(air).connect(p).connect(mixer.effects);
   return g;
 }
 
@@ -170,7 +195,7 @@ function makeRooms(c: AudioContext) {
     }
     const conv = c.createConvolver();
     conv.buffer = buf;
-    conv.connect(master);
+    conv.connect(mixer.effects);
     return conv;
   };
   rooms = {
@@ -895,7 +920,14 @@ export function createEngine() {
     sub.connect(gSub).connect(mix);
     harm.connect(gHarm).connect(mix);
     hiss.connect(hissBand).connect(gHiss).connect(mix);
-    mix.connect(shape).connect(lp).connect(peak).connect(hp).connect(g).connect(p).connect(master);
+    mix
+      .connect(shape)
+      .connect(lp)
+      .connect(peak)
+      .connect(hp)
+      .connect(g)
+      .connect(p)
+      .connect(mixer.effects);
     n = {
       saw,
       twin,
@@ -1058,7 +1090,7 @@ export function createTyres() {
       return s;
     };
     const p = c.createStereoPanner();
-    p.connect(master);
+    p.connect(mixer.effects);
     // il rombo: rumore filtrato basso
     const a = src();
     const roadLp = c.createBiquadFilter();
@@ -1162,7 +1194,7 @@ function startAmbience() {
   const wall = c.createBiquadFilter();
   wall.type = 'lowpass';
   wall.frequency.value = 18000;
-  wall.connect(master);
+  wall.connect(mixer.ambience);
   const bed = (id: keyof typeof BEDS) => {
     const g = c.createGain();
     g.gain.value = 0;
@@ -1237,7 +1269,7 @@ export function loopTrack(url: string, from: number, len: number) {
   let pending: number | null = null;
   let dead = false;
   const g = c.createGain();
-  g.connect(master);
+  g.connect(mixer.music);
   const go = (wait: number, level: number) => {
     src = c.createBufferSource();
     src.buffer = buf;
@@ -1278,7 +1310,7 @@ export function loopTrack(url: string, from: number, len: number) {
 }
 
 /** un file audio che esce dall'altoparlante della macchina; null finché l'audio non è partito (primo clic) */
-export function speaker(el: HTMLAudioElement) {
+export function speaker(el: HTMLAudioElement, group: 'radio' | 'music' = 'radio') {
   if (!ctx) return null;
   const c = ctx;
   const lp = c.createBiquadFilter();
@@ -1286,7 +1318,7 @@ export function speaker(el: HTMLAudioElement) {
   const g = c.createGain();
   g.gain.value = 0;
   const pan = c.createStereoPanner();
-  c.createMediaElementSource(el).connect(lp).connect(g).connect(pan).connect(master);
+  c.createMediaElementSource(el).connect(lp).connect(g).connect(pan).connect(mixer[group]);
   return {
     /** pos null = seduti dentro; open = finestrini giù (0..1): chiusi, da fuori arrivano solo i bassi */
     set(pos: [number, number, number] | null, range: number, open: number) {
@@ -1446,7 +1478,7 @@ export function createRadio() {
     const out = c.createGain();
     out.gain.value = 0;
     const pan = c.createStereoPanner();
-    bus.connect(hp).connect(lp).connect(sat).connect(out).connect(pan).connect(master);
+    bus.connect(hp).connect(lp).connect(sat).connect(out).connect(pan).connect(mixer.radio);
     // fruscio sempre sotto, forte quando si cambia stazione
     const n = c.createBufferSource();
     n.buffer = noiseBuf;

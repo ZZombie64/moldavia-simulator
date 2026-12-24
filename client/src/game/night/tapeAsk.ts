@@ -42,6 +42,7 @@ export function createTapeAsk(n: {
         $('tape-error').textContent = L(
           'Non sembra un link di YouTube.',
           'That doesn’t look like a YouTube link.',
+          'No parece un enlace de YouTube.',
         );
         return;
       }
@@ -63,11 +64,19 @@ export function createTapeAsk(n: {
       const say = (t: string) => ($('tape-error').textContent = t);
       if (f.size > TAPE_MAX_MB * 1024 * 1024)
         return say(
-          L(`Troppo grande: al massimo ${TAPE_MAX_MB} MB.`, `Too big: ${TAPE_MAX_MB} MB at most.`),
+          L(
+            `Troppo grande: al massimo ${TAPE_MAX_MB} MB.`,
+            `Too big: ${TAPE_MAX_MB} MB at most.`,
+            `Demasiado grande: ${TAPE_MAX_MB} MB como mucho.`,
+          ),
         );
       say('');
       pickBtn.disabled = true;
-      pickBtn.textContent = L('RIAVVOLGO IL NASTRO…', 'REWINDING THE TAPE…');
+      pickBtn.textContent = L(
+        'RIAVVOLGO IL NASTRO…',
+        'REWINDING THE TAPE…',
+        'REBOBINANDO LA CINTA…',
+      );
       try {
         const r = await fetch('/api/tape', {
           method: 'POST',
@@ -84,14 +93,24 @@ export function createTapeAsk(n: {
           say(
             pick(
               ((await r.json().catch(() => null)) as { error?: Txt | string } | null)?.error ??
-                L('Il file non è arrivato: riprova.', 'The file didn’t arrive: try again.'),
+                L(
+                  'Il file non è arrivato: riprova.',
+                  'The file didn’t arrive: try again.',
+                  'El archivo no ha llegado: vuelve a probar.',
+                ),
             ),
           );
       } catch {
-        say(L('Il file non è arrivato: riprova.', 'The file didn’t arrive: try again.'));
+        say(
+          L(
+            'Il file non è arrivato: riprova.',
+            'The file didn’t arrive: try again.',
+            'El archivo no ha llegado: vuelve a probar.',
+          ),
+        );
       }
       pickBtn.disabled = false;
-      pickBtn.textContent = L('♫ SCEGLI UN FILE', '♫ PICK A FILE');
+      pickBtn.textContent = L('♫ SCEGLI UN FILE', '♫ PICK A FILE', '♫ ELIGE UN ARCHIVO');
     },
     opts,
   );

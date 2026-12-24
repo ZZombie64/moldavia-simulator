@@ -73,10 +73,10 @@ export function createAnnexes(d: {
   };
   const name = (k: AnnexKind) =>
     k === 'garage'
-      ? L('il garage', 'the garage')
+      ? L('il garage', 'the garage', 'el garaje')
       : k === 'beci'
-        ? L('la porta della cantina', 'the cellar door')
-        : L('la saracinesca dell’officina', 'the workshop shutter');
+        ? L('la porta della cantina', 'the cellar door', 'la puerta del sótano')
+        : L('la saracinesca dell’officina', 'the workshop shutter', 'la persiana del taller');
 
   return {
     list,
@@ -117,10 +117,17 @@ export function createAnnexes(d: {
         ? L(
             'Stanotte la famiglia è via: è tutto sbarrato',
             'The family is away tonight: everything is boarded up',
+            'Esta noche la familia está fuera: todo está atrancado',
           )
-        : L('TIENI E · scassina ', 'HOLD E · pick the lock on ') +
+        : L(
+            'TIENI E · scassina ',
+            'HOLD E · pick the lock on ',
+            'MANTÉN E · fuerza la cerradura de ',
+          ) +
           name(s.kind) +
-          (ANNEX_LOCK[s.kind] === 2 ? L(' (serratura buona)', ' (good lock)') : ''),
+          (ANNEX_LOCK[s.kind] === 2
+            ? L(' (serratura buona)', ' (good lock)', ' (cerradura buena)')
+            : ''),
     update(dt: number) {
       for (const s of list) {
         if (!s.open || s.k === 1) continue;

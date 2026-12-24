@@ -57,8 +57,8 @@ export class CeilingLights implements Device {
 
   prompt(s: GarageState) {
     return s.light
-      ? L('E · spegni la luce', 'E · turn off the light')
-      : L('E · accendi la luce', 'E · turn on the light');
+      ? L('E · spegni la luce', 'E · turn off the light', 'E · apaga la luz')
+      : L('E · accendi la luce', 'E · turn on the light', 'E · enciende la luz');
   }
 
   use(s: GarageState) {

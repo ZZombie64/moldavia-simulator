@@ -22,19 +22,19 @@ export function bindDevHour() {
     form.classList.toggle('hidden');
     msg.textContent = '';
     input.value = '';
-    input.placeholder = L('password', 'password');
+    input.placeholder = L('password', 'password', 'contraseña');
     if (!form.classList.contains('hidden')) input.focus();
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (input.value !== PASSWORD) {
-      msg.textContent = L('Password sbagliata', 'Wrong password');
+      msg.textContent = L('Password sbagliata', 'Wrong password', 'Contraseña incorrecta');
       input.select();
       return;
     }
     devHour.on = true;
     form.classList.add('hidden');
     btn.classList.add('on');
-    btn.textContent = L('dev hour · N noclip', 'dev hour · N noclip');
+    btn.textContent = L('dev hour · N noclip', 'dev hour · N noclip', 'dev hour · N noclip');
   });
 }

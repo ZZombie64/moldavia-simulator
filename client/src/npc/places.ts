@@ -197,9 +197,9 @@ export function createPlaces(d: PlacesDeps) {
     /** la porta, detta a parole */
     doorName: (id: PlaceId) =>
       ({
-        municipio: L('la porta del municipio', 'the town hall door'),
-        chiesa: L('la porta della chiesa', 'the church door'),
-        mercato: L('la baracca della cassa', 'the cash shack'),
+        municipio: L('la porta del municipio', 'the town hall door', 'la puerta del ayuntamiento'),
+        chiesa: L('la porta della chiesa', 'the church door', 'la puerta de la iglesia'),
+        mercato: L('la baracca della cassa', 'the cash shack', 'la caseta de la caja'),
       })[id],
     /** la campana del campanile */
     bell: () => point(get('chiesa')!, 6.7, 9.8, 0),

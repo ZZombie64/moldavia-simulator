@@ -74,7 +74,8 @@ export interface CarPart {
   effect: PartEffect;
 }
 
-const part = (p: CarPart, en: { name: string; desc: string }) => tl(p, en);
+type PartText = { name: string; desc: string };
+const part = (p: CarPart, en: PartText, es: PartText) => tl(p, en, es);
 
 export const CAR_PARTS: CarPart[] = [
   // ---- motore: si vede a cofano aperto
@@ -90,6 +91,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: {},
     },
     { name: 'Stock engine', desc: 'A tired 1.2, covered in oil' },
+    { name: 'Motor de serie', desc: 'Un 1.2 cansado, lleno de aceite' },
   ),
   part(
     {
@@ -103,6 +105,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 1.2 },
     },
     { name: 'Rebuilt engine', desc: 'New rings and gaskets: it pulls again' },
+    { name: 'Motor reconstruido', desc: 'Segmentos y juntas nuevos: vuelve a tirar' },
   ),
   part(
     {
@@ -116,6 +119,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 1.4, revs: 300, noise: 1.1 },
     },
     { name: 'Tuned engine', desc: 'Big carburettor and a sports filter' },
+    { name: 'Motor preparado', desc: 'Carburador grande y filtro deportivo' },
   ),
   part(
     {
@@ -129,6 +133,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 1.66, revs: 500, noise: 1.2, mass: 60 },
     },
     { name: 'Big engine', desc: 'A shiny 1.6, twin carburettors. It’s heavy' },
+    { name: 'Motor grande', desc: 'Un 1.6 reluciente, dos carburadores. Pesa' },
   ),
   // ---- marmitta: terminale e tubo sotto la coda; cambia il suono e il rumore di notte. Di partenza è bucata
   // (rumorosa e fiacca): quella di serie, nuova, è il primo acquisto
@@ -144,6 +149,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 0.94, revs: -250, noise: 1.5 },
     },
     { name: 'Holed exhaust', desc: 'Raspy and coughing: loud, and the engine pulls less' },
+    { name: 'Escape agujereado', desc: 'Ronco y con tos: hace mucho ruido y el motor tira menos' },
   ),
   part(
     {
@@ -157,6 +163,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: {},
     },
     { name: 'Stock exhaust', desc: 'A new black pipe, quiet enough: the engine pulls again' },
+    { name: 'Escape de serie', desc: 'Un tubo negro nuevo, discreto: el motor vuelve a tirar' },
   ),
   part(
     {
@@ -170,6 +177,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 1.1, revs: 150, noise: 1.3 },
     },
     { name: 'Sports exhaust', desc: 'Deep and full, burbles when you lift off' },
+    { name: 'Escape deportivo', desc: 'Grave y lleno, borbotea al soltar gas' },
   ),
   part(
     {
@@ -183,6 +191,10 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 1.18, revs: 300, noise: 1.6 },
     },
     { name: 'Twin chrome tailpipes', desc: 'Deep, pops on lift-off. Wakes the whole block' },
+    {
+      name: 'Doble salida cromada',
+      desc: 'Grave, petardea al soltar gas. Despierta a todo el barrio',
+    },
   ),
   // ---- ruote: stesso raggio, cerchi e gomme diverse
   part(
@@ -197,6 +209,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: {},
     },
     { name: 'Stock wheels', desc: 'Chrome hubcaps and bald tyres' },
+    { name: 'Ruedas de serie', desc: 'Tapacubos cromados y neumáticos lisos' },
   ),
   part(
     {
@@ -210,6 +223,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { grip: 1.15, brake: 1.15 },
     },
     { name: 'New tyres', desc: 'Black steel rims, tyres that grip' },
+    { name: 'Neumáticos nuevos', desc: 'Llantas negras de chapa, neumáticos que agarran' },
   ),
   part(
     {
@@ -223,6 +237,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { grip: 1.3, brake: 1.3 },
     },
     { name: 'Alloy wheels', desc: 'Spoked, with soft tyres' },
+    { name: 'Llantas de aleación', desc: 'De radios, con neumáticos blandos' },
   ),
   part(
     {
@@ -236,6 +251,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { grip: 1.5, brake: 1.5 },
     },
     { name: 'Racing wheels', desc: 'Deep gold rims, track tyres' },
+    { name: 'Ruedas de carreras', desc: 'Llantas doradas y hondas, neumáticos de circuito' },
   ),
   // ---- ammortizzatori: più duri e più bassi (al massimo 3 cm): meno rollio, meno tuffo
   part(
@@ -251,6 +267,10 @@ export const CAR_PARTS: CarPart[] = [
       effect: { stiff: 0.75, antiroll: 0.5, damp: 0.6 },
     },
     { name: 'Stock suspension', desc: 'Tired and soft: it leans a lot, dives and sways' },
+    {
+      name: 'Amortiguadores de serie',
+      desc: 'Blandos y cansados: se inclina mucho, cabecea y se balancea',
+    },
   ),
   part(
     {
@@ -264,6 +284,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { stiff: 1.1, antiroll: 1.3, lower: 0.01, damp: 1.4 },
     },
     { name: 'Uprated suspension', desc: 'Yellow springs, a centimetre lower' },
+    { name: 'Amortiguadores reforzados', desc: 'Muelles amarillos, un centímetro más bajo' },
   ),
   part(
     {
@@ -277,6 +298,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { stiff: 1.2, antiroll: 1.6, lower: 0.02, damp: 2 },
     },
     { name: 'Sports suspension', desc: 'White springs, two centimetres lower' },
+    { name: 'Suspensión deportiva', desc: 'Muelles blancos, dos centímetros más bajo' },
   ),
   part(
     {
@@ -290,6 +312,10 @@ export const CAR_PARTS: CarPart[] = [
       effect: { stiff: 1.3, antiroll: 1.9, lower: 0.03, damp: 2.8 },
     },
     { name: 'Racing suspension', desc: 'Blue springs, three centimetres: almost flat in corners' },
+    {
+      name: 'Suspensión de carreras',
+      desc: 'Muelles azules, tres centímetros: casi plano en las curvas',
+    },
   ),
   // ---- scocca: pezzi singoli, del colore della carrozzeria
   part(
@@ -304,6 +330,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { downforce: 1.6, drag: 1.01 },
     },
     { name: 'Spoiler', desc: 'On the boot: keeps the rear down at speed' },
+    { name: 'Spoiler', desc: 'En el maletero: sujeta la parte de atrás cuando corres' },
   ),
   part(
     {
@@ -317,6 +344,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { drag: 0.98 },
     },
     { name: 'Side skirts', desc: 'Along the sides. They’re there to look good' },
+    { name: 'Faldones laterales', desc: 'A los lados. Están para que quede bonito' },
   ),
   part(
     {
@@ -332,6 +360,10 @@ export const CAR_PARTS: CarPart[] = [
     {
       name: 'Sports bumper',
       desc: 'At the front, instead of the chrome bar: air intake, fog lamps and a lip',
+    },
+    {
+      name: 'Parachoques deportivo',
+      desc: 'Delante, en lugar de la barra cromada: toma de aire, antiniebla y labio inferior',
     },
   ),
   part(
@@ -349,6 +381,10 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Rear sports bumper',
       desc: 'Instead of the chrome bar: black diffuser, with a gap for the exhaust. Holds the rear down a touch',
     },
+    {
+      name: 'Parachoques deportivo trasero',
+      desc: 'En lugar de la barra cromada: difusor negro y hueco para el escape. Sujeta un pelín la parte de atrás',
+    },
   ),
   part(
     {
@@ -362,6 +398,7 @@ export const CAR_PARTS: CarPart[] = [
       effect: { torque: 1.02 },
     },
     { name: 'Bonnet scoop', desc: 'On the bonnet. A breath of air for the engine' },
+    { name: 'Toma de aire', desc: 'En el capó. Un poco de aliento para el motor' },
   ),
 ];
 
@@ -411,64 +448,97 @@ export function keepCarParts(gang: Cars, parts: CarParts) {
 
 /** gli stessi posti, livelli e prezzi montati sull'auto della fuga: cambiano nome, aspetto o effetto dove è scritto */
 const ON_GETAWAY: Record<string, () => Partial<CarPart>> = {
-  'motore-0': () => ({ desc: L('Un 1.9 in piena forma', 'A 1.9 in fine shape') }),
+  'motore-0': () => ({
+    desc: L('Un 1.9 in piena forma', 'A 1.9 in fine shape', 'Un 1.9 en plena forma'),
+  }),
   'motore-3': () => ({
-    name: L('Motore a sedici valvole', 'Sixteen-valve engine'),
-    desc: L('Testa lucida, canta in alto. Pesa', 'Shiny head, sings up high. It’s heavy'),
+    name: L('Motore a sedici valvole', 'Sixteen-valve engine', 'Motor de dieciséis válvulas'),
+    desc: L(
+      'Testa lucida, canta in alto. Pesa',
+      'Shiny head, sings up high. It’s heavy',
+      'Culata reluciente, canta arriba. Pesa',
+    ),
   }),
   'marmitta-0': () => ({
-    name: L('Marmitta di serie', 'Stock exhaust'),
-    desc: L('Un tubo discreto, non sveglia nessuno', 'A quiet pipe, wakes nobody'),
+    name: L('Marmitta di serie', 'Stock exhaust', 'Escape de serie'),
+    desc: L(
+      'Un tubo discreto, non sveglia nessuno',
+      'A quiet pipe, wakes nobody',
+      'Un tubo discreto, no despierta a nadie',
+    ),
     look: '',
     effect: {},
   }),
   'marmitta-1': () => ({
-    name: L('Marmitta libera', 'Free-flow exhaust'),
+    name: L('Marmitta libera', 'Free-flow exhaust', 'Escape libre'),
     desc: L(
       'Un silenziatore in meno: respira un filo meglio',
       'One silencer less: breathes a bit better',
+      'Un silenciador menos: respira algo mejor',
     ),
     effect: { torque: 1.05, noise: 1.12 },
   }),
-  'ruote-0': () => ({ desc: L('Coppe di plastica grigia', 'Grey plastic wheel covers') }),
+  'ruote-0': () => ({
+    desc: L('Coppe di plastica grigia', 'Grey plastic wheel covers', 'Tapacubos de plástico gris'),
+  }),
   'ruote-1': () => ({
-    name: L('Cerchi scuri', 'Dark alloys'),
-    desc: L('In lega, bordo lucido, gomme nuove', 'Alloys with a polished rim, new tyres'),
+    name: L('Cerchi scuri', 'Dark alloys', 'Llantas oscuras'),
+    desc: L(
+      'In lega, bordo lucido, gomme nuove',
+      'Alloys with a polished rim, new tyres',
+      'De aleación, borde pulido, neumáticos nuevos',
+    ),
   }),
   'ruote-2': () => ({
-    desc: L('Otto razze larghe, gomme morbide', 'Eight wide spokes, soft tyres'),
+    desc: L(
+      'Otto razze larghe, gomme morbide',
+      'Eight wide spokes, soft tyres',
+      'Ocho radios anchos, neumáticos blandos',
+    ),
   }),
   'ruote-3': () => ({
-    desc: L('A rete dorata, canale lucido, gomme da pista', 'Gold mesh, polished lip, track tyres'),
+    desc: L(
+      'A rete dorata, canale lucido, gomme da pista',
+      'Gold mesh, polished lip, track tyres',
+      'De malla dorada, borde pulido, neumáticos de circuito',
+    ),
   }),
   'ammortizzatori-0': () => ({
-    name: L('Sospensioni idrauliche', 'Hydraulic suspension'),
+    name: L('Sospensioni idrauliche', 'Hydraulic suspension', 'Suspensión hidráulica'),
     desc: L(
       'Un divano. Si alza e si abbassa dal posto di guida (K e J)',
       'Like a sofa. Goes up and down from the driver’s seat (K and J)',
+      'Un sofá. Sube y baja desde el asiento del conductor (K y J)',
     ),
     effect: { antiroll: 0.5 },
   }),
   spoiler: () => ({
-    name: L('Alettone', 'Rear wing'),
+    name: L('Alettone', 'Rear wing', 'Alerón'),
     desc: L(
       'Staccato dal lunotto, da parte a parte: tiene giù il dietro',
       'Raised off the rear window, side to side: keeps the rear down',
+      'Separado de la luneta, de lado a lado: sujeta la parte de atrás',
     ),
   }),
   minigonne: () => ({
-    desc: L('Sottoporta bombati e archi allargati', 'Bulging sills and flared arches'),
+    desc: L(
+      'Sottoporta bombati e archi allargati',
+      'Bulging sills and flared arches',
+      'Taloneras abombadas y aletas ensanchadas',
+    ),
   }),
   paraurti: () => ({
     desc: L(
       'Più basso, col filetto rosso: presa d’aria larga e fendinebbia',
       'Lower, with a red pinstripe: wide air intake and fog lamps',
+      'Más bajo, con el filete rojo: toma de aire ancha y antiniebla',
     ),
   }),
   'paraurti-dietro': () => ({
     desc: L(
       'Avvolgente, col filetto rosso e l’estrattore nero. Tiene un filo giù il dietro',
       'Wraparound, red pinstripe and black diffuser. Holds the rear down a touch',
+      'Envolvente, con el filete rojo y el difusor negro. Sujeta un pelín la parte de atrás',
     ),
   }),
 };

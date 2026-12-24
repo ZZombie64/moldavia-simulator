@@ -76,7 +76,11 @@ export function createRescue(d: {
       if (!to) return;
       player.teleport(to.x, to.y, to.z, player.yaw, player.pitch);
       toast(
-        L('Eri finito sotto la mappa: rieccoti su.', 'You fell under the map: back up you go.'),
+        L(
+          'Eri finito sotto la mappa: rieccoti su.',
+          'You fell under the map: back up you go.',
+          'Te habías caído debajo del mapa: ya estás arriba otra vez.',
+        ),
       );
     },
   };

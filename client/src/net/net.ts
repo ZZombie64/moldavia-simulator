@@ -140,8 +140,16 @@ export function connect(session: Session): Promise<Net> {
           return reject(
             new Error(
               e.reason
-                ? L(`connessione rifiutata (${e.reason})`, `connection refused (${e.reason})`)
-                : L(`connessione chiusa (${e.code})`, `connection closed (${e.code})`),
+                ? L(
+                    `connessione rifiutata (${e.reason})`,
+                    `connection refused (${e.reason})`,
+                    `conexión rechazada (${e.reason})`,
+                  )
+                : L(
+                    `connessione chiusa (${e.code})`,
+                    `connection closed (${e.code})`,
+                    `conexión cerrada (${e.code})`,
+                  ),
             ),
           );
         if (ON_PURPOSE.includes(e.code)) end();

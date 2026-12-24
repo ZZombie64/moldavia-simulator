@@ -83,7 +83,7 @@ export function createHud() {
       skill.querySelector('kbd')!.textContent = k.key;
       skill.querySelector('span')!.textContent = k.name;
       skill.querySelector('b')!.textContent =
-        k.secs > 0 ? `${Math.ceil(k.secs)} s` : L('PRONTO', 'READY');
+        k.secs > 0 ? `${Math.ceil(k.secs)} s` : L('PRONTO', 'READY', 'LISTO');
       skill.querySelector('i')!.style.width = `${Math.round((1 - k.left) * 100)}%`;
     }
     if (!s) return;
@@ -91,9 +91,11 @@ export function createHud() {
     bar('m-alarm', s.alarm, 0.5, 0.8);
     $('m-call').classList.toggle('on', !!s.calling);
     $('m-call').querySelector('span')!.textContent =
-      s.calling === 'now' ? L('CHIAMANO!', 'CALLING!') : L('ARRIVANO', 'ON THEIR WAY');
+      s.calling === 'now'
+        ? L('CHIAMANO!', 'CALLING!', '¡LLAMANDO!')
+        : L('ARRIVANO', 'ON THEIR WAY', 'YA VIENEN');
     $('m-cops').classList.toggle('on', s.cops > 0);
-    $('m-cops').textContent = L(`MILIZIA ×${s.cops}`, `POLICE ×${s.cops}`);
+    $('m-cops').textContent = L(`MILIZIA ×${s.cops}`, `POLICE ×${s.cops}`, `MILICIA ×${s.cops}`);
     $('b-crouch').classList.toggle('on', s.stance === 'crouch');
     $('b-torch').classList.toggle('on', s.torch);
     $('b-limp').classList.toggle('on', s.limp);
@@ -128,7 +130,9 @@ export function createHud() {
     box.classList.toggle('hidden', !c);
     if (!c) return;
     $('c-gear').textContent = c.gear;
-    $('c-auto').textContent = c.auto ? L('AUTOMATICO', 'AUTOMATIC') : L('MANUALE', 'MANUAL');
+    $('c-auto').textContent = c.auto
+      ? L('AUTOMATICO', 'AUTOMATIC', 'AUTOMÁTICO')
+      : L('MANUALE', 'MANUAL', 'MANUAL');
     $('c-auto').classList.toggle('on', c.auto);
     $('c-kmh').textContent = String(Math.round(c.kmh));
     const rev = $('c-revs');

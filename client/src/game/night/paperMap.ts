@@ -68,7 +68,9 @@ export function createPaperMap({
           mapNotes.querySelector('div')!.innerHTML = inNavi
             ? naviHtml(tips)
             : tipsHtml(tips, isDay ? net.lobby.gang : gang);
-        mapNotes.querySelector('h3')!.textContent = inNavi ? 'NAVI' : L('SOFFIATE', 'TIPS');
+        mapNotes.querySelector('h3')!.textContent = inNavi
+          ? 'NAVI'
+          : L('SOFFIATE', 'TIPS', 'CHIVATAZOS');
         mapNotes.classList.toggle('hidden', !notes);
         // con tante soffiate il foglietto si stringe, per stare tutto nello schermo
         mapNotes.classList.remove('many');

@@ -76,10 +76,22 @@ export class CarLift implements Device {
 
   prompt(s: GarageState, day: boolean) {
     if (!day)
-      return L('Ponte dell’officina: si usa di giorno', 'Workshop lift: used during the day');
+      return L(
+        'Ponte dell’officina: si usa di giorno',
+        'Workshop lift: used during the day',
+        'Elevador del taller: se usa de día',
+      );
     return s.up
-      ? L('E · officina (la macchina è sul ponte)', 'E · workshop (the car is on the lift)')
-      : L('E · solleva la macchina e apri l’officina', 'E · raise the car and open the workshop');
+      ? L(
+          'E · officina (la macchina è sul ponte)',
+          'E · workshop (the car is on the lift)',
+          'E · taller (el coche está en el elevador)',
+        )
+      : L(
+          'E · solleva la macchina e apri l’officina',
+          'E · raise the car and open the workshop',
+          'E · sube el coche y abre el taller',
+        );
   }
 
   use(s: GarageState, day: boolean): DeviceResult {

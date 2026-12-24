@@ -1486,7 +1486,7 @@ PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
 | ------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | levetta sinistra         | camminare (piegata poco si va piano)                        | sterzo                                                                                    |
 | levetta sinistra premuta | correre, finché non la lasci tornare in mezzo               | raddrizza la macchina (R)                                                                 |
-| levetta destra           | guardarsi intorno (sensibilità come il mouse)               | guardarsi intorno                                                                         |
+| levetta destra           | guardarsi intorno (sensibilità sua)                         | guardarsi intorno                                                                         |
 | levetta destra premuta   | torcia (F)                                                  | finestrino (F)                                                                            |
 | grilletto destro (RT)    | sparare, lanciare (il clic)                                 | gas, quanto lo premi                                                                      |
 | grilletto sinistro (LT)  | prendere e usare (E; tenuto: scassinare, aprire, disarmare) | freno, quanto lo premi                                                                    |
@@ -1496,11 +1496,22 @@ PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
 | Y                        | inventario                                                  | una canzone (Y, posti davanti)                                                            |
 | LB / RB                  | il Forte solleva (R) / l'Armato tira fuori l'arma (Q)       | marcia giù / marcia su                                                                    |
 | croce                    | su: mappa · giù: sigaretta                                  | su: sospensioni dell'auto della fuga · giù: sigaretta · sinistra: visuale · destra: radio |
-| Back / Start             | mappa / pausa (in pausa, A o Start rientrano)               | uguale                                                                                    |
+| Back / Start             | mappa / pausa (in pausa Start rientra)                      | uguale                                                                                    |
 
 Restano col mouse: trascinare la roba nelle borse dell'inventario, i bottoni di armadio, Sputnik, officina e lavagna
-(E o Start li chiudono). Le scritte a schermo dicono ancora «E». Dentro Discord il controller funziona solo se la
+(E o Start li chiudono). Menu, impostazioni, comandi e pausa si usano
+anche senza mouse: croce, A e B, LB e RB per cambiare scheda; dalla tastiera frecce, INVIO ed ESC. Le scritte a schermo
+dicono ancora «E». Dentro Discord il controller funziona solo se la
 finestra di Discord lo lascia leggere: se non lo vede, il gioco va avanti con tastiera e mouse.
+
+### Menu, impostazioni e lingue [voluti da Phil, 24 dicembre; come: proposta]
+
+- **Menu:** titolo e voci a sinistra, il quartiere che gira a destra. La lingua si cambia dall'angolo in alto.
+- **Lingue:** italiano, inglese, spagnolo di Spagna. Chi apre il gioco la prima volta trova quella del suo browser, se c'è,
+  se no l'inglese. Ognuno ha la sua, anche nella stessa stanza.
+- **Impostazioni** in quattro schede (gioco, comandi, video, audio), uguali dal menu e dalla pausa; valgono subito e restano
+  salvate nel browser. Con tutto com'è all'inizio il gioco si vede e si sente come prima.
+- I tasti per ora non si cambiano: le scritte a schermo li citano per nome.
 
 ### Dev hour [proposta di XVII, 17 dicembre]
 

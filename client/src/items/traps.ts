@@ -130,6 +130,17 @@ export const TRAP_NAME: Record<TrapKind, string> = tl(
     tagliola: 'a bear trap',
     mina: 'A MINE',
   },
+  {
+    bottiglie: 'botellas detrás de la puerta',
+    barattoli: 'un hilo con latas',
+    parquet: 'tablas que crujen',
+    topi: 'una ratonera',
+    cane: 'un perro',
+    vetri: 'cristales rotos en el suelo',
+    corrente: 'un cable pelado',
+    tagliola: 'un cepo para osos',
+    mina: 'UNA MINA',
+  },
 );
 
 interface Trap {

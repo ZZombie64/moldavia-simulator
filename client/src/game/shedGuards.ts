@@ -181,6 +181,7 @@ export function createShedGuards(d: ShedGuardDeps) {
       return L(
         'Il nonno del capanno ti punta la doppietta: via dalla sua vista!',
         'The grandpa in the shed is aiming his shotgun at you: get out of sight!',
+        'El abuelo del cobertizo te apunta con la escopeta: ¡fuera de su vista!',
       );
     },
     dispose() {

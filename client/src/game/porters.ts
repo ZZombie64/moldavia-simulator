@@ -205,42 +205,50 @@ export function createPorters(d: PorterDeps) {
           return L(
             'Il vignaiolo ti ha visto: urla «Al ladro!», e mezza via corre al telefono!',
             'The winemaker saw you: he yells “Thief!”, and half the street runs for the phone!',
+            'El viticultor te ha visto: grita «¡Al ladrón!», ¡y media calle corre al teléfono!',
           );
         const place = placeOfKeeper(bi);
         if (place)
           return {
             municipio: L(
               'Il custode ti ha visto: alza la cornetta e fa il numero della milizia!',
-              'The caretaker saw you: he picks up the phone and dials the militia!',
+              'The caretaker saw you: he picks up the phone and dials the police!',
+              'El conserje te ha visto: ¡coge el teléfono y marca el número de la milicia!',
             ),
             chiesa: L(
               'Il prete ti ha visto: si attacca alla corda della campana!',
               'The priest saw you: he grabs the bell rope!',
+              'El cura te ha visto: ¡se cuelga de la cuerda de la campana!',
             ),
             mercato: L(
               'Il guardiano ti ha visto: fischia, la milizia arriva!',
-              'The watchman saw you: he whistles, the militia is coming!',
+              'The watchman saw you: he whistles, the police are coming!',
+              'El vigilante te ha visto: silba, ¡viene la milicia!',
             ),
           }[place];
         return L(
           'La portinaia ti ha visto dal vetro: alza la cornetta e fa il numero della milizia!',
-          'The concierge spotted you through the glass: she picks up the phone and dials the militia!',
+          'The concierge spotted you through the glass: she picks up the phone and dials the police!',
+          'La portera te ha visto por el cristal: ¡coge el teléfono y marca el número de la milicia!',
         );
       },
       other: (name: string, bi: number) => {
         if (vintnerAt(bi))
           return L(
             `Il vignaiolo ha visto ${name}: sta chiamando la milizia.`,
-            `The winemaker spotted ${name}: he is calling the militia.`,
+            `The winemaker spotted ${name}: he is calling the police.`,
+            `El viticultor ha visto a ${name}: está llamando a la milicia.`,
           );
         if (placeOfKeeper(bi))
           return L(
             `Hanno visto ${name} a Navi: la milizia è avvertita.`,
-            `They spotted ${name} in Navi: the militia has been warned.`,
+            `They spotted ${name} in Navi: the police have been warned.`,
+            `Han visto a ${name} en Navi: la milicia está avisada.`,
           );
         return L(
           `La portinaia ha visto ${name}: sta chiamando la milizia.`,
-          `The concierge spotted ${name}: she is calling the militia.`,
+          `The concierge spotted ${name}: she is calling the police.`,
+          `La portera ha visto a ${name}: está llamando a la milicia.`,
         );
       },
     },

@@ -451,20 +451,23 @@ export function createEscape(d: EscapeDeps) {
           L(
             'La milizia è già qui fuori: state al riparo!',
             'The police are already outside: stay in cover!',
+            'La milicia ya está fuera: ¡poneos a cubierto!',
           ),
         );
       if (c.phase === 'caccia')
         d.toast(
           L(
             'Prigozhin: «Hanno chiuso il ponte coi camion! Girate per Navi, ci penso io.»',
-            'Prigozhin: «They’ve shut the bridge with trucks! Drive around Navi, I’ll sort it out.»',
+            'Prigozhin: “They’ve shut the bridge with trucks! Drive around Navi, I’ll sort it out.”',
+            'Prigozhin: «¡Han cerrado el puente con camiones! Dad vueltas por Navi, yo me encargo.»',
           ),
         );
       if (c.phase === 'ponte')
         d.toast(
           L(
             'Prigozhin: «Il blocco è aperto! Al ponte, prima che lo alzino!»',
-            'Prigozhin: «The block is open! Get to the bridge before they raise it!»',
+            'Prigozhin: “The block is open! Get to the bridge before they raise it!”',
+            'Prigozhin: «¡El bloqueo está abierto! ¡Al puente, antes de que lo suban!»',
           ),
         );
       if (c.phase === 'quartiere')
@@ -472,22 +475,40 @@ export function createEscape(d: EscapeDeps) {
           L(
             'Di qua! Prima di rientrare seminate le ultime volanti.',
             'You’re across! Lose the last police cars before heading home.',
+            '¡Habéis cruzado! Antes de volver, despistad a las últimas patrullas.',
           ),
         );
       if (c.phase === 'seminati')
-        d.toast(L('Seminati! Il garage è aperto.', 'You lost them! The garage is open.'));
+        d.toast(
+          L(
+            'Seminati! Il garage è aperto.',
+            'You lost them! The garage is open.',
+            '¡Despistados! El garaje está abierto.',
+          ),
+        );
     }
     if (c.points.length > seen.points)
       d.toast(
-        L('Punto preso: il blocco si apre prima.', 'Spot reached: the block will open sooner.'),
+        L(
+          'Punto preso: il blocco si apre prima.',
+          'Spot reached: the block will open sooner.',
+          'Punto alcanzado: el bloqueo se abrirá antes.',
+        ),
       );
     if (c.flat && !seen.flat)
-      d.toast(L('Gomme a terra: tiene poco e va piano.', 'Flat tyres: less grip, less speed.'));
+      d.toast(
+        L(
+          'Gomme a terra: tiene poco e va piano.',
+          'Flat tyres: less grip, less speed.',
+          'Ruedas pinchadas: agarra poco y va despacio.',
+        ),
+      );
     if (c.spare !== undefined && seen.spare === undefined)
       d.toast(
         L(
           'L’auto è andata. Prendete il bottino e correte a quella di riserva.',
           'The car is done for. Grab the loot and run to the spare one.',
+          'El coche está para el desguace. Coged el botín y corred al de reserva.',
         ),
       );
     if (c.old && !seen.old)
@@ -495,6 +516,7 @@ export function createEscape(d: EscapeDeps) {
         L(
           'Parte! Va piano, ma va. Il bottino è rimasto alla carcassa.',
           'It starts! It’s slow, but it goes. The loot is still by the wreck.',
+          '¡Arranca! Va lento, pero va. El botín se ha quedado junto al otro.',
         ),
       );
     seen = { flat: c.flat, spare: c.spare, old: c.old, points: c.points.length };

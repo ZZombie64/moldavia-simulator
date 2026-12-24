@@ -97,7 +97,7 @@ nelle altre i mobili nuovi li mette il riempimento delle stanze. `npm run piante
 
 ### 4. Cinque oggetti nuovi da rubare, meno termosifoni (ramo `bottino-nuovo`)
 
-- **Cinque oggetti nuovi** in `shared/src/items.ts` (nome nelle due lingue, valore, peso, misura) e il modello in
+- **Cinque oggetti nuovi** in `shared/src/items.ts` (nome in ogni lingua, valore, peso, misura) e il modello in
   Blender (`blender/bottino-<oggetto>/`, aggiunto a `BLENDER` in `catalog/oggetti/bottino.ts`). Li scegli tu, del
   1996: per esempio una macchina da scrivere, un ferro da stiro, un mangianastri doppio, una scatola di medaglie, una
   fisarmonica. Scrivi qui quali.

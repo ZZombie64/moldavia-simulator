@@ -90,11 +90,11 @@ export class ArmsShop {
         const locked = rank < o.rank;
         // le armi comprate restano tue: quale portare si sceglie all'armadio (Phil, 16 dicembre)
         const btn = o.owned
-          ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS')}</button>`
+          ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS', 'LO TIENES')}</button>`
           : role !== who
-            ? `<i class="lock">${L(`SOLO ${ROLE_INFO[who].name.toUpperCase()}`, `${ROLE_INFO[who].name.toUpperCase()} ONLY`)}</i>`
+            ? `<i class="lock">${L(`SOLO ${ROLE_INFO[who].name.toUpperCase()}`, `${ROLE_INFO[who].name.toUpperCase()} ONLY`, `SOLO ${ROLE_INFO[who].name.toUpperCase()}`)}</i>`
             : needs && !hasBoost(gear, needs)
-              ? `<i class="lock">${L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`)}</i>`
+              ? `<i class="lock">${L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`, `ANTES: ${BOOSTS[needs].name}`)}</i>`
               : locked
                 ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
                 : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
@@ -102,10 +102,10 @@ export class ArmsShop {
       })
       .join('');
     this.panel.innerHTML =
-      `<h2>${L('ARMI E ALTRO', 'WEAPONS AND MORE')}</h2>` +
-      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · armi per l’Armato (restano tue, all’armadio scegli quale portare) e roba per Forte, Scassinatore, Armato e Fred`, `${DEALER_NAME}, in the open garage of block 12 · weapons for the Gunman (they stay yours, pick one at the wardrobe) and gear for the Muscle, the Lockpicker, the Gunman and Fred`)}</p>` +
-      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
+      `<h2>${L('ARMI E ALTRO', 'WEAPONS AND MORE', 'ARMAS Y OTRAS COSAS')}</h2>` +
+      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · armi per l’Armato (restano tue, all’armadio scegli quale portare) e roba per Forte, Scassinatore, Armato e Fred`, `${DEALER_NAME}, in the open garage of block 12 · weapons for the Gunman (they stay yours, pick one at the wardrobe) and gear for the Muscle, the Lockpicker, the Gunman and Fred`, `${DEALER_NAME}, en el garaje abierto del bloque 12 · armas para el Pistolero (se quedan para ti, en el armario eliges cuál llevar) y material para el Forzudo, el Cerrajero, el Pistolero y Fred`)}</p>` +
+      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       `<div class="body">${cards}</div>` +
-      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;
+      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
   }
 }

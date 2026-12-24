@@ -24,14 +24,14 @@ export interface ClothesDeps {
 
 /** il nome di ogni scheda; un pezzo nuovo senza nome qui si vede col suo nome nel codice */
 const PART_NAME: Record<string, () => string> = {
-  hat: () => L('CAPPELLI', 'HATS'),
-  jacket: () => L('GIACCHE', 'JACKETS'),
-  shirt: () => L('MAGLIETTE', 'T-SHIRTS'),
-  pants: () => L('PANTALONI', 'TROUSERS'),
-  shoes: () => L('SCARPE', 'SHOES'),
-  extra: () => L('TOCCO FINALE', 'FINISHING TOUCH'),
-  neck: () => L('AL COLLO', 'NECK'),
-  hands: () => L('MANI', 'HANDS'),
+  hat: () => L('CAPPELLI', 'HATS', 'GORROS'),
+  jacket: () => L('GIACCHE', 'JACKETS', 'CHAQUETAS'),
+  shirt: () => L('MAGLIETTE', 'T-SHIRTS', 'CAMISETAS'),
+  pants: () => L('PANTALONI', 'TROUSERS', 'PANTALONES'),
+  shoes: () => L('SCARPE', 'SHOES', 'ZAPATOS'),
+  extra: () => L('TOCCO FINALE', 'FINISHING TOUCH', 'TOQUE FINAL'),
+  neck: () => L('AL COLLO', 'NECK', 'AL CUELLO'),
+  hands: () => L('MANI', 'HANDS', 'MANOS'),
 };
 const hex = (c: [number, number, number]) =>
   `#${c
@@ -111,18 +111,18 @@ export class ClothesShop {
           ? `<i class="swatch" style="background:${hex(o.color)}"></i>`
           : '<i class="swatch none"></i>';
         const btn = mine
-          ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED')}</button>`
+          ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED', 'LO TIENES')}</button>`
           : `<button class="buy" data-buy="vest:${this.part}:${i}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
         return `<div class="card${mine ? ' off' : ''}">${swatch}<div><b>${o.name}</b></div>${btn}</div>`;
       })
       .join('');
     this.panel.innerHTML =
-      `<h2>${L('VESTITI', 'CLOTHES')}</h2>` +
+      `<h2>${L('VESTITI', 'CLOTHES', 'ROPA')}</h2>` +
       `<p class="sub">${clothesShopName()}</p>` +
-      `<p class="sub">${L(`Al bancone ${CLERK_NAME} · quello che compri va nell’armadio del garage`, `${CLERK_NAME} at the counter · what you buy goes in the garage wardrobe`)}</p>` +
-      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
+      `<p class="sub">${L(`Al bancone ${CLERK_NAME} · quello che compri va nell’armadio del garage`, `${CLERK_NAME} at the counter · what you buy goes in the garage wardrobe`, `En el mostrador, ${CLERK_NAME} · lo que compras va al armario del garaje`)}</p>` +
+      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       `<div class="tabs">${tabs}</div>` +
       `<div class="body">${cards}</div>` +
-      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;
+      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
   }
 }

@@ -334,6 +334,26 @@ const LINES: Partial<Record<NpcState['mode'] | 'lost' | 'partner', string[]>> = 
     down: ['Ow! My back…', 'Damn them!'],
     leave: ['Nothing. Back to the car.', 'Nobody here. Let’s go.'],
   },
+  {
+    chase: [
+      '¡Stoj! ¡Milicia!',
+      '¡Quieto! ¡Manos arriba!',
+      '¡Ahí está! ¡Cogedlo!',
+      '¡Párate o será peor para ti!',
+    ],
+    lost: [
+      '¿Dónde se ha metido?',
+      'Estaba aquí hace un momento…',
+      'Habrá subido por la escalera. Mira a ver.',
+    ],
+    arrive: [
+      '¿Quién ha llamado? ¡Milicia!',
+      'A ver, ¿quién arma jaleo a estas horas?',
+      'Tú por allí, yo por aquí.',
+    ],
+    down: ['¡Ay! Mi espalda…', '¡Malditos!'],
+    leave: ['Nada. Volvamos al coche.', 'Aquí no hay nadie. Vámonos.'],
+  },
 );
 const pickLine = (k: keyof typeof LINES) => {
   const l = LINES[k]!;

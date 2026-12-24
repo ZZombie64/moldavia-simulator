@@ -75,7 +75,7 @@ export class Market {
     const cards = GROCERY_IDS.map((id) => {
       const it = GROCERIES[id];
       const n = mine[id] ?? 0;
-      const have = n ? ` · ${L(`ne hai ${n}`, `you have ${n}`)}` : '';
+      const have = n ? ` · ${L(`ne hai ${n}`, `you have ${n}`, `tienes ${n}`)}` : '';
       return (
         `<div class="card"><div><b>${it.name}</b><small>${it.desc}${have}</small></div>` +
         `<button class="buy" data-buy="${id}" ${g.money < it.price ? 'disabled' : ''}>${it.price} lei</button></div>`
@@ -87,15 +87,15 @@ export class Market {
       const it = TOOLS[id];
       const has = gear.tools.includes(id);
       const btn = has
-        ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED')}</button>`
+        ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED', 'LO TIENES')}</button>`
         : `<button class="buy" data-buy="${id}" ${g.money < it.price ? 'disabled' : ''}>${it.price} lei</button>`;
       return `<div class="card"><div><b>${it.name}</b><small>${it.desc}</small></div>${btn}</div>`;
     }).join('');
     this.panel.innerHTML =
       `<h2>${MARKET_NAME}</h2>` +
-      `<p class="sub">${L(`Minimarket · alla cassa ${CASHIER_NAME}`, `Minimarket · ${CASHIER_NAME} at the till`)}</p>` +
-      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH')} ${g.money} LEI</p>` +
+      `<p class="sub">${L(`Minimarket · alla cassa ${CASHIER_NAME}`, `Minimarket · ${CASHIER_NAME} at the till`, `Minimercado · en la caja, ${CASHIER_NAME}`)}</p>` +
+      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       `<div class="body">${cards}${tools}</div>` +
-      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes')}</p>`;
+      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
   }
 }

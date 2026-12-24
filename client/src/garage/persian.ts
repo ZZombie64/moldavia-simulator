@@ -33,7 +33,7 @@ export class Persian implements Device {
   }
 
   prompt() {
-    return L('E · accarezza Persian', 'E · pet Persian');
+    return L('E · accarezza Persian', 'E · pet Persian', 'E · acaricia a Persian');
   }
 
   use() {

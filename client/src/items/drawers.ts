@@ -166,28 +166,35 @@ const HANDLE: Record<DrawerFurniture, [number, number, number]> = {
 };
 /** il nome nel suggerimento: «fruga nel comodino» */
 export const DRAWER_NAME: Record<DrawerFurniture, () => string> = {
-  comodino: () => L('nel comodino', 'the bedside table'),
-  scrivania: () => L('nella scrivania', 'the desk'),
-  valigia: () => L('nella valigia', 'the suitcase'),
-  toeletta: () => L('nella toeletta', 'the dressing table'),
-  cassapanca: () => L('nella cassapanca', 'the chest'),
-  cassettiera: () => L('nella cassettiera', 'the chest of drawers'),
-  secretaire: () => L('nel secrétaire', 'the writing desk'),
-  credenza: () => L('nella credenza', 'the sideboard'),
-  'mobile-tv': () => L('nel mobile della TV', 'the TV cabinet'),
-  scarpiera: () => L('nella scarpiera', 'the shoe cabinet'),
-  pensile: () => L('nel pensile', 'the kitchen cupboard'),
-  'mensola-spezie': () => L('sulla mensola delle spezie', 'the spice shelf'),
-  'scrivania-bambino': () => L('nella scrivania del bambino', 'the child’s desk'),
-  'specchiera-ingresso': () => L('nella specchiera', 'the hall mirror cabinet'),
-  'mobile-bar': () => L('nel mobile bar', 'the drinks cabinet'),
-  congelatore: () => L('nel congelatore', 'the chest freezer'),
-  'banco-sgabuzzino': () => L('nel banco da lavoro', 'the workbench'),
-  'base-cucina': () => L('nel mobile della cucina', 'the kitchen cabinet'),
-  'stufa-mattoni': () => L('nella cenere della stufa', 'the stove’s ash drawer'),
-  'materasso-nonna': () => L('nel materasso della nonna', 'granny’s mattress'),
-  'scatola-bottoni': () => L('nella scatola dei bottoni', 'the button tin'),
-  'icona-nascondiglio': () => L('dietro l’icona', 'behind the icon'),
+  comodino: () => L('nel comodino', 'the bedside table', 'la mesilla'),
+  scrivania: () => L('nella scrivania', 'the desk', 'el escritorio'),
+  valigia: () => L('nella valigia', 'the suitcase', 'la maleta'),
+  toeletta: () => L('nella toeletta', 'the dressing table', 'el tocador'),
+  cassapanca: () => L('nella cassapanca', 'the chest', 'el arcón'),
+  cassettiera: () => L('nella cassettiera', 'the chest of drawers', 'la cómoda'),
+  secretaire: () => L('nel secrétaire', 'the writing desk', 'el secreter'),
+  credenza: () => L('nella credenza', 'the sideboard', 'el aparador'),
+  'mobile-tv': () => L('nel mobile della TV', 'the TV cabinet', 'el mueble de la tele'),
+  scarpiera: () => L('nella scarpiera', 'the shoe cabinet', 'el zapatero'),
+  pensile: () => L('nel pensile', 'the kitchen cupboard', 'el armario de cocina'),
+  'mensola-spezie': () =>
+    L('sulla mensola delle spezie', 'the spice shelf', 'el estante de las especias'),
+  'scrivania-bambino': () =>
+    L('nella scrivania del bambino', 'the child’s desk', 'el escritorio del niño'),
+  'specchiera-ingresso': () =>
+    L('nella specchiera', 'the hall mirror cabinet', 'el mueble del espejo'),
+  'mobile-bar': () => L('nel mobile bar', 'the drinks cabinet', 'el mueble bar'),
+  congelatore: () => L('nel congelatore', 'the chest freezer', 'el congelador'),
+  'banco-sgabuzzino': () => L('nel banco da lavoro', 'the workbench', 'el banco de trabajo'),
+  'base-cucina': () =>
+    L('nel mobile della cucina', 'the kitchen cabinet', 'el mueble de la cocina'),
+  'stufa-mattoni': () =>
+    L('nella cenere della stufa', 'the stove’s ash drawer', 'la ceniza de la estufa'),
+  'materasso-nonna': () =>
+    L('nel materasso della nonna', 'granny’s mattress', 'el colchón de la abuela'),
+  'scatola-bottoni': () =>
+    L('nella scatola dei bottoni', 'the button tin', 'la caja de los botones'),
+  'icona-nascondiglio': () => L('dietro l’icona', 'behind the icon', 'detrás del icono'),
 };
 
 const UP = new THREE.Vector3(0, 1, 0);

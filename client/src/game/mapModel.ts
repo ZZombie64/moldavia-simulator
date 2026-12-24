@@ -125,15 +125,21 @@ export function aptName(id: string) {
   const bn = buildingNumber(Number(b));
   if (s === 'V') {
     const navi = NAVI_VILLAS.findIndex((n) => n === Number(b)) + 1;
-    if (navi) return L(`la villetta V${navi} di Navi`, `cottage V${navi} in Navi`);
+    if (navi)
+      return L(
+        `la villetta V${navi} di Navi`,
+        `cottage V${navi} in Navi`,
+        `el chalé V${navi} de Navi`,
+      );
     // le villette non hanno un numero sul muro: si chiamano col loro numero nella pianta (k1…k6)
     const k = BUILDINGS.find((x) => x.bi === Number(b))?.id.slice(1) ?? '';
-    return L(`la villetta ${k}`, `cottage ${k}`);
+    return L(`la villetta ${k}`, `cottage ${k}`, `el chalé ${k}`);
   }
   const dn = doorNumber(floor, s === 'L' ? -1 : 1);
   return L(
     `palazzo ${bn}, int. ${dn} (${floor ? `${floor}° piano` : 'piano terra'}, a ${s === 'L' ? 'sinistra' : 'destra'})`,
     `building ${bn}, flat ${dn} (${floor ? `floor ${floor}` : 'ground floor'}, on the ${s === 'L' ? 'left' : 'right'})`,
+    `bloque ${bn}, piso ${dn} (${floor ? `planta ${floor}` : 'planta baja'}, a la ${s === 'L' ? 'izquierda' : 'derecha'})`,
   );
 }
 
@@ -152,6 +158,13 @@ const RESIDENT_NAME = tl(
     padre: 'the whole family',
     madre: 'the mother',
   },
+  {
+    nonna: 'la abuela',
+    nonno: 'el abuelo',
+    ubriaco: 'un borracho',
+    padre: 'toda la familia',
+    madre: 'la madre',
+  },
 );
 /** L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla mappa di carta. */
 export function tipsHtml(tips: Tip[], gang: GangState) {
@@ -164,15 +177,18 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
       ? L(
           `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`,
           `${RESIDENT_NAME[t.resident]} at home${full ? (t.awake ? ', awake' : ', asleep') : ''}`,
+          `en casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', sin dormir' : ', durmiendo') : ''}`,
         )
-      : L('vuoto, sono in dacia', 'empty, they’re at the dacha');
+      : L('vuoto, sono in dacia', 'empty, they’re at the dacha', 'vacío, están en la dacha');
     const gun = t.armed
-      ? L(' · <em>ARMATO</em>', ' · <em>ARMED</em>')
+      ? L(' · <em>ARMATO</em>', ' · <em>ARMED</em>', ' · <em>ARMADO</em>')
       : t.resident
-        ? L(' · disarmato', ' · unarmed')
+        ? L(' · disarmato', ' · unarmed', ' · sin armas')
         : '';
-    const dog = t.dog ? L(' · <em>c’è il cane</em>', ' · <em>there’s a dog</em>') : '';
-    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${gun}${dog}${t.apt.balcony ? L(' · col balcone', ' · with a balcony') : ''}</small></span></li>`;
+    const dog = t.dog
+      ? L(' · <em>c’è il cane</em>', ' · <em>there’s a dog</em>', ' · <em>hay perro</em>')
+      : '';
+    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${gun}${dog}${t.apt.balcony ? L(' · col balcone', ' · with a balcony', ' · con balcón') : ''}</small></span></li>`;
   });
   const hot = Object.entries(gang.hot ?? {})
     .filter(([, n]) => n > 0)
@@ -180,15 +196,15 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
     .sort((a, b) => a - b);
   const sealed = Object.entries(gang.sealed ?? {}).map(
     ([a, n]) =>
-      `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? L('ancora 1 notte', '1 more night') : L(`ancora ${n} notti`, `${n} more nights`)})`,
+      `${aptName(a).replace(/ \(.*/, '')} (${n === 1 ? L('ancora 1 notte', '1 more night', 'queda 1 noche') : L(`ancora ${n} notti`, `${n} more nights`, `quedan ${n} noches`)})`,
   );
   return (
     `<ul class="tips">${li.join('')}</ul>` +
     (hot.length
-      ? `<p class="hot">${L('Vicini ancora svegli: palazzo', 'Neighbours still awake: building')} ${hot.join(', ')}</p>`
+      ? `<p class="hot">${L('Vicini ancora svegli: palazzo', 'Neighbours still awake: building', 'Vecinos aún despiertos: bloque')} ${hot.join(', ')}</p>`
       : '') +
     (sealed.length
-      ? `<p class="hot">${L('Sigilli della milizia', 'Police seals')}: ${sealed.join('; ')}</p>`
+      ? `<p class="hot">${L('Sigilli della milizia', 'Police seals', 'Precintos de la milicia')}: ${sealed.join('; ')}</p>`
       : '')
   );
 }
@@ -532,12 +548,23 @@ const NAVI_NAMES = tl(
     'town hall',
     'bank',
     'market',
-    'militia',
+    'police',
     'post office',
     'canteen',
     'club',
     'school',
     'NAVI office',
+  ],
+  [
+    'ayuntamiento',
+    'banco',
+    'mercado',
+    'milicia',
+    'correos',
+    'comedor',
+    'club',
+    'escuela',
+    'oficina NAVI',
   ],
 );
 /** L'elenco accanto al foglio di Navi, in HTML. */
@@ -548,12 +575,13 @@ export const naviHtml = (tips: Tip[]) =>
   ).join('')}${tips
     .map((t, i) =>
       inNavi(t.apt.id)
-        ? `<li><b>${tipLetter(i)}</b><span>${L('soffiata', 'tip')}: ${aptName(t.apt.id)}<small>≈ ${t.value} lei</small></span></li>`
+        ? `<li><b>${tipLetter(i)}</b><span>${L('soffiata', 'tip', 'chivatazo')}: ${aptName(t.apt.id)}<small>≈ ${t.value} lei</small></span></li>`
         : '',
     )
     .join('')}</ul><p>${L(
     'Croce: la chiesa. Tondo blu: la torre dell’acqua. Rosso alla testa del ponte: la benzina.',
     'Cross: the church. Blue dot: the water tower. Red by the bridge: the petrol station.',
+    'Cruz: la iglesia. Punto azul: el depósito de agua. Rojo junto al puente: la gasolinera.',
   )}</p>`;
 
 /**

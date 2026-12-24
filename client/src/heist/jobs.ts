@@ -229,19 +229,36 @@ export function createJobs(d: JobsDeps) {
   function ridePrompt(id: JobRide, r: Sidecar) {
     if (r.rider) return '';
     if (id === 'van' && Math.abs(r.speed) > 1.2 && !taken.has('van'))
-      return L('Mettiti davanti: si deve fermare', 'Stand in front of it: it has to stop');
+      return L(
+        'Mettiti davanti: si deve fermare',
+        'Stand in front of it: it has to stop',
+        'Ponte delante: tiene que parar',
+      );
     if (!taken.has(id))
       return id === 'van'
-        ? L('TIENI E · tira giù l’autista', 'HOLD E · pull the driver out')
+        ? L(
+            'TIENI E · tira giù l’autista',
+            'HOLD E · pull the driver out',
+            'MANTÉN E · saca al conductor',
+          )
         : id === 'moto'
-          ? L('TIENI E · collega i fili della moto', 'HOLD E · hot-wire the bike')
+          ? L(
+              'TIENI E · collega i fili della moto',
+              'HOLD E · hot-wire the bike',
+              'MANTÉN E · haz el puente a la moto',
+            )
           : d.pliers()
             ? L(
                 'TIENI E · taglia i fili dell’antifurto e forzala',
                 'HOLD E · cut the alarm wires and break in',
+                'MANTÉN E · corta los cables de la alarma y fuérzalo',
               )
-            : L('TIENI E · forzala (ha l’antifurto)', 'HOLD E · break in (it has an alarm)');
-    return L('E · guida', 'E · drive');
+            : L(
+                'TIENI E · forzala (ha l’antifurto)',
+                'HOLD E · break in (it has an alarm)',
+                'MANTÉN E · fuérzalo (tiene alarma)',
+              );
+    return L('E · guida', 'E · drive', 'E · conduce');
   }
 
   /** cosa si può fare col tornitore, con quello che si ha in mano */
@@ -250,22 +267,31 @@ export function createJobs(d: JobsDeps) {
     if (!turner || !p) return null;
     if (silencersReady(p, d.gang().nights))
       return {
-        text: L('E · ritira i silenziatori', 'E · pick up the silencers'),
+        text: L(
+          'E · ritira i silenziatori',
+          'E · pick up the silencers',
+          'E · recoge los silenciadores',
+        ),
         act: () => d.send({ t: 'heist', act: { a: 'pickup' } }),
       };
     if (p.done.includes('silenziatori') || p.parts !== undefined)
       return {
-        text: L('Il tornitore: «Torna un’altra notte»', 'The turner: “Come back another night”'),
+        text: L(
+          'Il tornitore: «Torna un’altra notte»',
+          'The turner: “Come back another night”',
+          'El tornero: «Vuelve otra noche»',
+        ),
       };
     if (held?.kind === 'termosifone')
       return {
-        text: L('E · dagli il termosifone', 'E · give him the radiator'),
+        text: L('E · dagli il termosifone', 'E · give him the radiator', 'E · dale el radiador'),
         act: () => d.send({ t: 'heist', act: { a: 'parts', item: held.id } }),
       };
     return {
       text: L(
         `Il tornitore: «Un termosifone di ghisa, e torni un’altra notte. O ${SILENCERS_PRICE} lei e te li do adesso» · TIENI E, paga`,
         `The turner: “A cast-iron radiator, and come back another night. Or ${SILENCERS_PRICE} lei and they’re yours now” · HOLD E, pay`,
+        `El tornero: «Un radiador de hierro fundido y vuelve otra noche. O ${SILENCERS_PRICE} lei y te los doy ya» · MANTÉN E, paga`,
       ),
     };
   }
@@ -289,6 +315,7 @@ export function createJobs(d: JobsDeps) {
       return L(
         `${who} ha dato il termosifone al tornitore: i silenziatori sono pronti un’altra notte.`,
         `${who} gave the radiator to the turner: the silencers will be ready another night.`,
+        `${who} le ha dado el radiador al tornero: los silenciadores estarán listos otra noche.`,
       );
     if (tracking.what === m.what) tracking.what = null;
     const left = heistNeeds(d.crew()).filter((s) => !done(s) && s !== m.what).length;
@@ -296,12 +323,18 @@ export function createJobs(d: JobsDeps) {
       L(
         `SETUP FATTO: ${pick(SETUP_CARD[m.what].name)}. `,
         `SETUP DONE: ${pick(SETUP_CARD[m.what].name)}. `,
+        `PREPARATIVO HECHO: ${pick(SETUP_CARD[m.what].name)}. `,
       ) +
       (left
-        ? L(`Per il colpo ne mancano ${left}.`, `${left} to go before the heist.`)
+        ? L(
+            `Per il colpo ne mancano ${left}.`,
+            `${left} to go before the heist.`,
+            `Para el golpe faltan ${left}.`,
+          )
         : L(
             'C’è tutto: di giorno, dalla lavagna del colpo, si parte.',
             'You have it all: by day, start from the heist board.',
+            'Está todo: de día, desde la pizarra del golpe, se sale.',
           ))
     );
   }
@@ -322,6 +355,7 @@ export function createJobs(d: JobsDeps) {
           L(
             `Trovato qualcosa per il colpo: ${pick(SETUP_CARD[what].name).toLowerCase()}.`,
             `Found something for the heist: ${pick(SETUP_CARD[what].name).toLowerCase()}.`,
+            `Encontrado algo para el golpe: ${pick(SETUP_CARD[what].name).toLowerCase()}.`,
           ),
         );
     };
@@ -353,6 +387,7 @@ export function createJobs(d: JobsDeps) {
           text: L(
             'Guardate la cosa da vicino (12 m) e tenete premuto E',
             'Look at it from close by (12 m) and hold E',
+            'Mirad la cosa de cerca (12 m) y mantened E',
           ),
           list: HEIST_PHOTOS.map((x) => ({
             text: pick(PHOTO_NAME[x]),
@@ -379,7 +414,11 @@ export function createJobs(d: JobsDeps) {
         const drop = new THREE.Vector3(JOB_DROP.x, d.heightAt(JOB_DROP.x, JOB_DROP.z), JOB_DROP.z);
         return card(
           id,
-          L('Davanti al garage, e fermo', 'To the front of the garage, and stop'),
+          L(
+            'Davanti al garage, e fermo',
+            'To the front of the garage, and stop',
+            'Delante del garaje, y parados',
+          ),
           drop.distanceTo(r.position) < 70 ? [mark(drop)] : [],
         );
       }
@@ -391,13 +430,21 @@ export function createJobs(d: JobsDeps) {
         L(
           'La banca di Navi è aperta. O di notte, le piante in municipio',
           'The bank in Navi is open. Or by night, the plans in the town hall',
+          'El banco de Navi está abierto. O de noche, los planos en el ayuntamiento',
         ),
       );
-    if (d.isDay) return card(what, L('Si fa di notte', 'Do it at night'));
+    if (d.isDay) return card(what, L('Si fa di notte', 'Do it at night', 'Se hace de noche'));
     // qualcuno l'ha già preso stanotte: resta da portarlo a casa
     const mine = tonight.filter((x) => x.what === what);
     if (mine.some((x) => ['held', 'trunk', 'moped'].includes(d.item(x.id)?.at ?? '')))
-      return card(what, L('Ce l’avete: portatelo alla base', 'You have it: take it to the base'));
+      return card(
+        what,
+        L(
+          'Ce l’avete: portatelo alla base',
+          'You have it: take it to the base',
+          'Ya lo tenéis: llevadlo a la base',
+        ),
+      );
     // al suo posto e già visto, o lasciato a terra da uno di noi
     const marks = mine.flatMap((x) => {
       const s = d.item(x.id);
@@ -416,14 +463,14 @@ export function createJobs(d: JobsDeps) {
       if (r.position.distanceTo(d.feet()) < 60) marks.push(mark(r.position, 2.6));
       return card(
         what,
-        `${rumor} ${L(`Il furgone è passato ${zone}.`, `The van went by ${zone}.`)}`,
+        `${rumor} ${L(`Il furgone è passato ${zone}.`, `The van went by ${zone}.`, `La furgoneta ha pasado ${zone}.`)}`,
         marks,
       );
     }
     if (what === 'auto' || what === 'moto') {
       const r = rides.get(what);
       if (r && (taken.has(what) || found.has(`${d.seed}:${what}`)))
-        return card(what, L('Eccola', 'There it is'), [mark(r.position)]);
+        return card(what, L('Eccola', 'There it is', 'Ahí está'), [mark(r.position)]);
       return card(what, rumor);
     }
     if (what === 'recon')
@@ -432,6 +479,7 @@ export function createJobs(d: JobsDeps) {
         L(
           'Le piante della banca sono in municipio, a Navi. Le foto si fanno di giorno',
           'The bank’s plans are in the town hall, in Navi. Photos are for the daytime',
+          'Los planos del banco están en el ayuntamiento, en Navi. Las fotos se hacen de día',
         ),
         marks,
       );
@@ -440,12 +488,17 @@ export function createJobs(d: JobsDeps) {
       return card(
         what,
         silencersReady(g.heist, g.nights)
-          ? L('Il tornitore ha finito', 'The turner is done')
+          ? L('Il tornitore ha finito', 'The turner is done', 'El tornero ha terminado')
           : parts !== undefined
-            ? L('Il tornitore ci lavora: un’altra notte', 'The turner is on it: another night')
+            ? L(
+                'Il tornitore ci lavora: un’altra notte',
+                'The turner is on it: another night',
+                'El tornero está en ello: otra noche',
+              )
             : L(
                 `Il tornitore, a Navi: ghisa, oppure ${SILENCERS_PRICE} lei`,
                 `The turner, in Navi: cast iron, or ${SILENCERS_PRICE} lei`,
+                `El tornero, en Navi: hierro fundido, o ${SILENCERS_PRICE} lei`,
               ),
         found.has('tornitore') ? [mark(turnerAt, 2.2)] : [],
       );

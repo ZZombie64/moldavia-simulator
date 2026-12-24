@@ -40,7 +40,7 @@ export function createTrophyCards() {
     card.className = 'trophy-card';
     const text = document.createElement('div');
     const head = document.createElement('small');
-    head.textContent = L('ACHIEVEMENT DELLA BANDA', 'GANG ACHIEVEMENT');
+    head.textContent = L('ACHIEVEMENT DELLA BANDA', 'GANG ACHIEVEMENT', 'LOGRO DE LA BANDA');
     const name = document.createElement('b');
     name.textContent = TROPHIES[t.id].name;
     // cosa si è fatto per prenderlo, sotto il nome (Phil, 16 dicembre)
@@ -48,7 +48,9 @@ export function createTrophyCards() {
     desc.className = 'desc';
     desc.textContent = TROPHIES[t.id].desc;
     const by = document.createElement('small');
-    by.textContent = t.by ? L(`sbloccato da ${t.by}`, `unlocked by ${t.by}`) : '';
+    by.textContent = t.by
+      ? L(`sbloccato da ${t.by}`, `unlocked by ${t.by}`, `desbloqueado por ${t.by}`)
+      : '';
     text.append(head, name, desc, by);
     card.append(trophyIcon(t.id, 5), text);
     box.append(card);
@@ -75,6 +77,7 @@ export function renderTrophyBoard(gang: GangState) {
   document.getElementById('trophy-count')!.textContent = L(
     `${n} su ${TROPHY_IDS.length}`,
     `${n} of ${TROPHY_IDS.length}`,
+    `${n} de ${TROPHY_IDS.length}`,
   );
   list.replaceChildren(
     ...TROPHY_IDS.map((id) => {
@@ -92,8 +95,8 @@ export function renderTrophyBoard(gang: GangState) {
       when.textContent = g
         ? `${new Date(g.at).toLocaleDateString()} · ${g.by}`
         : t.soon
-          ? L('non ancora nel gioco', 'not in the game yet')
-          : L('da prendere', 'still to get');
+          ? L('non ancora nel gioco', 'not in the game yet', 'aún no está en el juego')
+          : L('da prendere', 'still to get', 'por conseguir');
       text.append(name, desc, when);
       row.append(trophyIcon(id, 4, !g), text);
       return row;

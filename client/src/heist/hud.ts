@@ -76,8 +76,9 @@ function createMarks() {
       const dist = (m: Mark) => m.pos.distanceToSquared(camera.position);
       at = [...at].sort((a, b) => dist(a) - dist(b));
       // il riquadro degli obiettivi, a sinistra: le frecce gli stanno accanto
-      const panel = ((34 + Math.min(330, innerWidth * 0.31) + 30) / innerWidth) * 2 - 1;
-      const floor = 1 - ((86 + ($('heist-goals').offsetHeight || 0) + 26) / innerHeight) * 2;
+      const goals = $('heist-goals').getBoundingClientRect();
+      const panel = ((goals.right + 30) / innerWidth) * 2 - 1;
+      const floor = 1 - ((goals.bottom + 26) / innerHeight) * 2;
       pool.forEach((e, i) => {
         const a = at[i];
         if (!a) return void (e.style.display = 'none');
@@ -179,11 +180,11 @@ export function createHintHud() {
 
 /** a che punto è il colpo: cinque tappe */
 const STAGES = [
-  T(() => L('La banca', 'The bank')),
-  T(() => L('Il cancello', 'The gate')),
-  T(() => L('La porta corazzata', 'The armoured door')),
-  T(() => L('Il caveau', 'The vault')),
-  T(() => L('L’oro e la fuga', 'Gold and getaway')),
+  T(() => L('La banca', 'The bank', 'El banco')),
+  T(() => L('Il cancello', 'The gate', 'La reja')),
+  T(() => L('La porta corazzata', 'The armoured door', 'La puerta acorazada')),
+  T(() => L('Il caveau', 'The vault', 'La cámara acorazada')),
+  T(() => L('L’oro e la fuga', 'Gold and getaway', 'El oro y la fuga')),
 ];
 const stageOf = (h: HeistState) =>
   h.open.includes('caveau')
@@ -198,21 +199,23 @@ const stageOf = (h: HeistState) =>
 type Secs = (at: number) => number;
 /** l'assalto in banca, momento per momento */
 const waveLine = (w: HeistState['wave'], secs: Secs) => {
-  const left = L(`ne restano <u>${w.left}</u>`, `<u>${w.left}</u> left`);
+  const left = L(`ne restano <u>${w.left}</u>`, `<u>${w.left}</u> left`, `quedan <u>${w.left}</u>`);
   switch (w.phase) {
     case 'arrivo':
       return L(
         `Ondata ${w.n} alle porte: <u>${secs(w.until)} s</u>`,
         `Wave ${w.n} at the doors: <u>${secs(w.until)} s</u>`,
+        `Oleada ${w.n} a las puertas: <u>${secs(w.until)} s</u>`,
       );
     case 'assalto':
-      return L(`Ondata ${w.n} · ${left}`, `Wave ${w.n} · ${left}`);
+      return L(`Ondata ${w.n} · ${left}`, `Wave ${w.n} · ${left}`, `Oleada ${w.n} · ${left}`);
     case 'ritirata':
-      return L(`Si ritirano · ${left}`, `Falling back · ${left}`);
+      return L(`Si ritirano · ${left}`, `Falling back · ${left}`, `Se retiran · ${left}`);
     default:
       return L(
         `Calma: ondata ${w.n + 1} fra <u>${secs(w.next)} s</u>`,
         `Quiet: wave ${w.n + 1} in <u>${secs(w.next)} s</u>`,
+        `Calma: oleada ${w.n + 1} en <u>${secs(w.next)} s</u>`,
       );
   }
 };
@@ -222,19 +225,28 @@ const chaseLine = (c: NonNullable<HeistState['chase']>, secs: Secs) => {
   switch (c.phase) {
     case 'piazza':
       return up
-        ? L(`Militi in piazza: <u>${up}</u>`, `Officers in the square: <u>${up}</u>`)
-        : L('Piazza libera: via!', 'The square is clear: go!');
+        ? L(
+            `Militi in piazza: <u>${up}</u>`,
+            `Officers in the square: <u>${up}</u>`,
+            `Milicianos en la plaza: <u>${up}</u>`,
+          )
+        : L('Piazza libera: via!', 'The square is clear: go!', 'Plaza despejada: ¡vamos!');
     case 'caccia':
       return L(
         `Il blocco si apre fra <u>${secs(c.opens)} s</u>`,
         `The block opens in <u>${secs(c.opens)} s</u>`,
+        `El bloqueo se abre en <u>${secs(c.opens)} s</u>`,
       );
     case 'ponte':
-      return L('Al ponte!', 'To the bridge!');
+      return L('Al ponte!', 'To the bridge!', '¡Al puente!');
     case 'quartiere':
-      return L('Seminate le volanti', 'Lose the police cars');
+      return L('Seminate le volanti', 'Lose the police cars', 'Despistad a las patrullas');
     default:
-      return L('Seminati: tutti in garage', 'You lost them: into the garage');
+      return L(
+        'Seminati: tutti in garage',
+        'You lost them: into the garage',
+        'Despistados: todos al garaje',
+      );
   }
 };
 const pips = (on: number, max: number, one: string) =>
@@ -296,20 +308,20 @@ export function createHeistHud() {
     const chase = h.loud ? h.chase : undefined;
     const street = !!chase && !o.inside;
     const state = h.loud
-      ? `<div class="loud"><b>${street ? L('IN FUGA', 'GETAWAY') : L('ALLARME', 'ALARM')}</b><span>${
+      ? `<div class="loud"><b>${street ? L('IN FUGA', 'GETAWAY', 'EN FUGA') : L('ALLARME', 'ALARM', 'ALARMA')}</b><span>${
           street ? chaseLine(chase, secs) : waveLine(h.wave, secs)
         }</span></div>`
       : h.inside
-        ? `<div class="calm"><b>${L('IN SILENZIO', 'UNDETECTED')}</b><span class="pagers">${L('Risposte', 'Answers')} ${pips(PAGER.max - h.answered, PAGER.max, icon('pager'))}</span><span class="wary w${h.wary}">${L('Sospetto', 'Suspicion')} ${pips(h.wary, 3, '')}</span></div>`
+        ? `<div class="calm"><b>${L('IN SILENZIO', 'UNDETECTED', 'EN SILENCIO')}</b><span class="pagers">${L('Risposte', 'Answers', 'Respuestas')} ${pips(PAGER.max - h.answered, PAGER.max, icon('pager'))}</span><span class="wary w${h.wary}">${L('Sospetto', 'Suspicion', 'Sospecha')} ${pips(h.wary, 3, '')}</span></div>`
         : '';
     const dr = h.drill;
     const drill = dr
       ? `<div class="drill${dr.jam ? ' jam' : ''}">${icon('drill')}<p><span>${
           dr.jam
-            ? L('Trapano inceppato', 'Drill jammed')
+            ? L('Trapano inceppato', 'Drill jammed', 'Taladro atascado')
             : dr.door === 'caveau'
-              ? L('Caveau', 'Vault')
-              : L('Porta corazzata', 'Armoured door')
+              ? L('Caveau', 'Vault', 'Cámara acorazada')
+              : L('Porta corazzata', 'Armoured door', 'Puerta acorazada')
         }</span><b>${Math.ceil(dr.left)} s</b></p><div><i style="width:${Math.round((1 - dr.left / Math.max(1, dr.total)) * 100)}%"></i></div></div>`
       : '';
     // l'auto della fuga: quanto regge ancora
@@ -317,12 +329,12 @@ export function createHeistHud() {
       street && (o.driving || chase.car < 1)
         ? `<div class="car${chase.car < 0.35 ? ' low' : ''}">${icon('car')}<p><span>${
             chase.car <= 0
-              ? L('Auto distrutta', 'Car wrecked')
+              ? L('Auto distrutta', 'Car wrecked', 'Coche destrozado')
               : chase.flat
-                ? L('Gomme a terra', 'Flat tyres')
+                ? L('Gomme a terra', 'Flat tyres', 'Ruedas pinchadas')
                 : chase.old
-                  ? L('Auto di riserva', 'Spare car')
-                  : L('Auto', 'Car')
+                  ? L('Auto di riserva', 'Spare car', 'Coche de reserva')
+                  : L('Auto', 'Car', 'Coche')
           }</span><b>${Math.ceil(chase.car * 100)}%</b></p><div><i style="width:${Math.round(chase.car * 100)}%"></i></div></div>`
         : '';
     // la caccia: quanto manca perché il blocco si apra
@@ -339,7 +351,7 @@ export function createHeistHud() {
       const mine = g.best && m?.role === g.best;
       const who =
         g.best && !g.done
-          ? `<small class="${mine ? 'me' : ''}">${icon(g.best)}${mine ? L('Tocca a te', 'Your job') : pick(HEIST_ROLE_INFO[g.best].name)}</small>`
+          ? `<small class="${mine ? 'me' : ''}">${icon(g.best)}${mine ? L('Tocca a te', 'Your job', 'Te toca a ti') : pick(HEIST_ROLE_INFO[g.best].name)}</small>`
           : '';
       return `<li class="${g.done ? 'done' : ''}${g.id === 'cercapersone' ? ' now' : ''}"><i>${g.done ? '✓' : icon(goalOf(g.id))}</i><span>${esc(pick(g.text))}${who}</span></li>`;
     };
@@ -352,10 +364,10 @@ export function createHeistHud() {
       `<p class="stage">${STAGES.map((_, i) => `<i class="${i < stage ? 'past' : i === stage ? 'on' : ''}"></i>`).join('')}<span>${pick(STAGES[stage]!)}</span></p>` +
       `<h3>${esc(pick(ms.title))}</h3><ul>${must.map(row).join('')}</ul>` +
       (extra.length
-        ? `<h4>${L('Facoltativi', 'Optional')}</h4><ul class="opt">${extra.map(row).join('')}</ul>`
+        ? `<h4>${L('Facoltativi', 'Optional', 'Opcionales')}</h4><ul class="opt">${extra.map(row).join('')}</ul>`
         : '') +
       (stores.length
-        ? `<p class="stores"><span class="med">${icon('medkit')}${kits}</span><span class="ammo">${icon('ammo')}</span>${L('segnati in banca', 'marked in the bank')}</p>`
+        ? `<p class="stores"><span class="med">${icon('medkit')}${kits}</span><span class="ammo">${icon('ammo')}</span>${L('segnati in banca', 'marked in the bank', 'marcados en el banco')}</p>`
         : '');
     goals.classList.toggle('loud', !!h.loud);
     if (html !== last) {
@@ -371,14 +383,14 @@ export function createHeistHud() {
       life.classList.toggle('low', !floor && k < 0.35);
       life.classList.toggle('down', floor);
       const l =
-        `<div class="who">${icon(m.role)}<b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><em>${floor ? L('A TERRA', 'DOWN') : Math.ceil(m.hp)}</em></div>` +
+        `<div class="who">${icon(m.role)}<b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><em>${floor ? L('A TERRA', 'DOWN', 'EN EL SUELO') : Math.ceil(m.hp)}</em></div>` +
         `<div class="hp${k < 0.35 ? ' low' : ''}" style="--n:${full / 25}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
         `<div class="kit"><span class="bag">${pips(m.bag, Math.max(m.bag, loadsOf(m.role)), icon('gold'))}</span>` +
         (m.quiet > 0 ? chip('', 'silencer', `${m.quiet}`) : '') +
         (m.sacks > 0 ? chip('', 'sack', `${m.sacks}`) : '') +
         '</div>' +
         (m.tool || m.body
-          ? `<div class="load">${m.tool ? chip('', 'drill', L('Trapano in spalla', 'Carrying the drill')) : ''}${m.body ? chip('', 'sack', L('Sacco in spalla', 'Carrying a bag')) : ''}</div>`
+          ? `<div class="load">${m.tool ? chip('', 'drill', L('Trapano in spalla', 'Carrying the drill', 'Taladro al hombro')) : ''}${m.body ? chip('', 'sack', L('Sacco in spalla', 'Carrying a bag', 'Bolsa al hombro')) : ''}</div>`
           : '');
       if (l !== lastLife) {
         lastLife = l;
@@ -394,9 +406,9 @@ export function createHeistHud() {
           const full = c.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
           const k = Math.max(0, c.hp / full);
           const st = q.arrested
-            ? L('Fuori', 'Out')
+            ? L('Fuori', 'Out', 'Fuera')
             : c.down
-              ? `${L('A terra', 'Down')} ${Math.max(0, Math.ceil((c.down - o.now) / 1000))} s`
+              ? `${L('A terra', 'Down', 'En el suelo')} ${Math.max(0, Math.ceil((c.down - o.now) / 1000))} s`
               : pick(HEIST_ROLE_INFO[c.role].name);
           return `<div class="${q.arrested ? 'out' : c.down ? 'down' : ''}">${icon(c.role)}<p><b>${esc(q.name)}</b><span>${st}</span></p><div class="hp${k < 0.35 ? ' low' : ''}"><i style="width:${Math.round(k * 100)}%"></i></div></div>`;
         })
