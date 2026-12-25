@@ -98,6 +98,9 @@ import { createHud, type Skill } from './hud';
 import { blameText, createNoiseCauses } from './blame';
 import { createLift } from '../items/lift';
 import type { StreetBodies } from '../npc/streetBodies';
+import type { Smoke } from '../render/smoke';
+import { createWake } from '../vehicles/wake';
+import { groundKind } from '../world/city/ground';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import type { City } from '../world/city/city';
 import type { Physics } from '../world/physics';
@@ -123,7 +126,6 @@ import { ClothesShop } from '../market/clothes';
 import { ArmsShop } from '../market/arms';
 import { perks } from '../market/perks';
 import type { Garage } from '../garage/garage';
-import { assetMesh } from '../assets';
 import { ROLE_COLOR } from '../characters/puppet';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
@@ -192,6 +194,8 @@ export interface NightDeps {
   garage: Garage;
   /** passanti e randagi a terra (la vita del quartiere vive fuori dalla sessione) */
   street: StreetBodies;
+  /** tutto il fumo e la polvere (render/smoke.ts) */
+  smoke: Smoke;
 }
 
 export function createNight(d: NightDeps) {
@@ -879,26 +883,13 @@ export function createNight(d: NightDeps) {
   });
   const arrestTitle = $('arrest').querySelector('h2')!;
   let deadMe = false;
-  /** lampi e fumo che svaniscono da soli */
-  const flashes: { obj: THREE.Object3D; t: number }[] = [];
   /** dov'è saltata l'ultima mina: chi ci è sopra vola via da lì */
   let lastBlast: THREE.Vector3 | null = null;
   /** la mina: botto, fiammata, e chi è lì vicino va a gambe all'aria (chi l'ha pestata lo toglie il server) */
   const blast = (at: THREE.Vector3 | null, by: string) => {
     if (!at) return;
     lastBlast = at;
-    for (const [variant, size, t] of [
-      ['lampo', 6, 0.14],
-      ['fumo', 7, 1.6],
-      ['fumo', 4.5, 2.4],
-    ] as const) {
-      const g = assetMesh('lampo-sparo', { variant }).group;
-      g.position.copy(at).setY(at.y + (t > 2 ? 1.3 : 0.5));
-      g.rotation.x = variant === 'lampo' ? -Math.PI / 2 : 0;
-      g.scale.setScalar(size);
-      d.scene.add(g);
-      flashes.push({ obj: g, t });
-    }
+    gunfx.boom(at);
     const dist = player.feet.distanceTo(at);
     d.glitch(dist < 12 ? 1 : 0.3);
     if (by === net.selfId || arrested) return;
@@ -1327,7 +1318,8 @@ export function createNight(d: NightDeps) {
         break;
       }
       case 'tank': {
-        aquariums.smash(msg.apt);
+        const tank = aquariums.smash(msg.apt);
+        if (tank) gunfx.water(tank);
         if (msg.by === net.selfId) {
           // vetri e acqua: più di una bottiglia, meno di uno sparo
           makeNoise(12, 'acquario');
@@ -2087,17 +2079,56 @@ export function createNight(d: NightDeps) {
     covered: () => !!down || !!hideout || chase || atPanel() || mapOn,
   });
 
+  const wake = createWake({
+    smoke: d.smoke,
+    heightAt: city.heightAt,
+    ground: (x, z) => groundKind(x, z, city.inBuilding),
+  });
+  /** marmitte, polvere e sgommate di tutto quello che guida la banda */
+  function updateWakes(dt: number) {
+    if (car.position.y > -20)
+      // «auto» è già il nome dell'auto da rubare per il colpo (jobs.rides)
+      wake.ride('berlina', dt, {
+        pos: car.position,
+        turn: car.quaternion,
+        on: !!car.seats[0],
+        revs: car.revs,
+        pipe: [-2.2, -0.34, 0.45],
+        wheels: [
+          [-1.3, -0.5, -0.68],
+          [-1.3, -0.5, 0.68],
+        ],
+      });
+    wake.ride('motorino', dt, {
+      pos: moped.position,
+      turn: moped.yaw,
+      on: !!moped.rider,
+      revs: Math.min(1, Math.abs(moped.speed) / 14),
+      pipe: [-0.75, 0.2, 0.1],
+      wheels: [[-0.6, 0.05, 0]],
+      oily: true,
+    });
+    for (const [id, r] of [['moto', sidecar] as const, ...jobs.rides])
+      if (r)
+        wake.ride(id, dt, {
+          pos: r.position,
+          turn: r.yaw,
+          on: !!r.rider,
+          revs: Math.min(1, Math.abs(r.speed) / 18),
+          pipe:
+            id === 'van'
+              ? [-2.4, 0.3, 0.5]
+              : id === 'auto'
+                ? [-2.1, 0.25, 0.45]
+                : [-1.1, 0.3, -0.25],
+          wheels: [[id === 'van' ? -1.5 : id === 'auto' ? -1.2 : -0.72, 0.1, 0]],
+        });
+  }
+
   /** ogni fotogramma, in tutti gli stati: fumo, lampi, bossoli */
   function updateShots(dt: number) {
     smoking.update(dt);
     guns.update(dt);
-    for (const f of [...flashes]) {
-      f.t -= dt;
-      f.obj.scale.multiplyScalar(1 + dt * 2);
-      if (f.t > 0) continue;
-      d.scene.remove(f.obj);
-      flashes.splice(flashes.indexOf(f), 1);
-    }
   }
 
   // ---- tasti ----
@@ -3374,6 +3405,7 @@ export function createNight(d: NightDeps) {
         jobs.preStep(dt);
         jobs.update(dt);
       }
+      updateWakes(dt);
       if (mySeat < 0 && player.riding && !hideout && !onMoped && !onSidecar) {
         player.setRide(null);
         if (escape?.dead) {
@@ -3785,7 +3817,10 @@ export function createNight(d: NightDeps) {
       lastFeet.copy(f);
       if (walked > (player.running ? 1.75 : 1.2)) {
         walked = 0;
-        if (!player.riding && !player.crouching) sfx.step(indoorsAt(f), undefined, player.running);
+        if (!player.riding && !player.crouching) {
+          sfx.step(indoorsAt(f), undefined, player.running);
+          if (player.running) wake.step(f);
+        }
       }
       updateMap(dt, t);
       setIndoors(indoorsAt(f));
@@ -4285,7 +4320,6 @@ export function createNight(d: NightDeps) {
     phones.dispose();
     gunfx.dispose();
     hud.dispose();
-    for (const f of flashes) d.scene.remove(f.obj);
     for (const g of ragdolls) g.r.dispose();
     down?.rag.dispose();
     ragdolls.length = 0;

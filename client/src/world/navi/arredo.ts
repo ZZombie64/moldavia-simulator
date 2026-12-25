@@ -1,8 +1,8 @@
-import * as THREE from 'three';
 import { OFFICE } from '@game/shared';
 import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
+import { lot, round, type Ground } from '../spiazzo';
 import { PUBLIC } from './citta';
 import {
   BOATYARD,
@@ -73,14 +73,21 @@ const KEPT: [number, number, number, number][] = [
   [423, 466, -222, -210],
 ];
 
+/** di cosa è fatto ogni colore: il resto sono righe dipinte */
+const MADE = new Map<RGB, Ground>([
+  [PAVING, 'cemento'],
+  [SLAB, 'lastre'],
+  [BRICK, 'cemento'],
+  [GRAVEL, 'terra'],
+  [SAND, 'terra'],
+  [RUBBER, 'asfalto'],
+  [PATCH, 'asfalto'],
+]);
 const flat = (ctx: BuildContext, x0: number, x1: number, z0: number, z1: number, c: RGB, y = LOW) =>
-  ctx.decal.box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.01, z1 - z0, c);
+  lot(ctx.decal, [x0, x1, z0, z1], y + 0.005, c, MADE.get(c) ?? 'riga');
 
-function disc(ctx: BuildContext, x: number, z: number, r: number, c: RGB, y: number) {
-  const g = new THREE.CylinderGeometry(r, r, 0.01, 28);
-  ctx.decal.add(g, new THREE.Matrix4().setPosition(x, y, z), c);
-  g.dispose();
-}
+const disc = (ctx: BuildContext, x: number, z: number, r: number, c: RGB, y: number) =>
+  round(ctx.decal, x, z, r, y + 0.005, c, MADE.get(c));
 
 export function buildFurniture(ctx: BuildContext, rnd: () => number, trees: [number, number][]) {
   const put: Put = (id, x, z, yaw = 0, o = {}) =>

@@ -22,8 +22,10 @@ import {
   type SpotKind,
 } from './apartmentPlans';
 import { doorsOf, footprint, furnishMore, routeSamples, type Taken } from './furnish';
-import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
+import { FLOOR_H, PALETTE, addLight, type BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
+import { shade } from '../grime';
+import { finishRooms } from './stanze';
 
 export type { SpotKind } from './apartmentPlans';
 
@@ -145,20 +147,16 @@ export interface AptFrame {
   noBalcony?: boolean;
 }
 
-const TRIM: RGB = [0.78, 0.74, 0.64];
-const WALLPAPER: RGB[] = [
-  [0.62, 0.55, 0.38],
-  [0.5, 0.56, 0.5],
-  [0.6, 0.48, 0.42],
-  [0.5, 0.52, 0.6],
-  [0.64, 0.6, 0.5],
+/** stipiti e telai: la vernice a olio che c'era, sempre chiara perché le porte si vedano al buio */
+const TRIMS: RGB[] = [
+  [0.68, 0.64, 0.53],
+  [0.62, 0.62, 0.56],
+  [0.66, 0.56, 0.4],
+  [0.52, 0.58, 0.58],
 ];
-const FLOORS: RGB[] = [
-  [0.42, 0.26, 0.15], // parquet
-  [0.5, 0.33, 0.2],
-  [0.55, 0.22, 0.17], // linoleum rossiccio
-  [0.4, 0.38, 0.32],
-];
+/** quello che si vede nelle fessure del pavimento e nel taglio dei tramezzi */
+const GAP_DARK: RGB = [0.13, 0.1, 0.075];
+const PLASTER: RGB = [0.5, 0.46, 0.38];
 const FABRIC: RGB[] = [
   [0.45, 0.2, 0.18],
   [0.25, 0.32, 0.45],
@@ -205,22 +203,19 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     v1: number,
     color: RGB,
     isSolid = false,
+    /** i muri di dentro si disegnano 2 cm più magri per parte in questo verso: davanti c'è il foglio di stanze.ts */
+    thin: '' | 'u' | 'v' | 'uv' = '',
   ) => {
     const xa = X(u0),
       xb = X(u1);
-    const args = [
-      (xa + xb) / 2,
-      y + (y0 + y1) / 2,
-      Z((v0 + v1) / 2),
-      Math.abs(xb - xa),
-      y1 - y0,
-      v1 - v0,
-      color,
-    ] as const;
+    const at = [(xa + xb) / 2, y + (y0 + y1) / 2, Z((v0 + v1) / 2)] as const;
+    const [sx, sy, sz] = [Math.abs(xb - xa), y1 - y0, v1 - v0];
     if (isSolid) {
-      solid(ctx, ...args);
+      ctx.phys.still(...at, sx / 2, sy / 2, sz / 2);
       taken.push({ u0, u1, v0, v1, y0, y1, wall: true });
-    } else ctx.clay.box(...args);
+      const [du, dv] = [thin.includes('u') ? 0.04 : 0, thin.includes('v') ? 0.04 : 0];
+      ctx.clay.box(...at, sx - du, sy, sz - dv, color);
+    } else ctx.clay.box(...at, sx, sy, sz, color);
   };
 
   const CEIL = FLOOR_H - SLAB;
@@ -228,9 +223,11 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     I1 = APT_W - WALL; // interno lungo u
   const V0 = -fz + WALL,
     V1 = fz - WALL;
-  const wallpaper = pick(WALLPAPER);
-  const wallpaper2 = pick(WALLPAPER);
-  const floorCol = pick(FLOORS);
+  // qui si sceglievano carta e pavimento (ora stanze.ts): i tre numeri si tirano lo stesso, se no cambiano i mobili
+  rnd();
+  rnd();
+  rnd();
+  const TRIM = TRIMS[hashSeed(CITY_SEED, f.id + '/stipiti') % TRIMS.length]!;
 
   // ---- guscio: solaio, muri esterni, muro della scala con la porta ----
   const isTop = f.top - (y + FLOOR_H) < 1;
@@ -252,23 +249,43 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   box(0, WALL, 0, CEIL, DOOR_V1, V1, f.outer, true);
   box(0, WALL, DOOR_H, CEIL, DOOR_V0, DOOR_V1, f.outer, true);
 
-  // pavimento, carta da parati, battiscopa
-  box(I0, I1, 0, 0.02, V0, V1, floorCol);
-  const paper = (u0: number, u1: number, v0: number, v1: number, c: RGB) =>
-    box(u0, u1, 0.02, CEIL, v0, v1, c);
-  paper(I1 - 0.02, I1, V0, V1, wallpaper); // muro di fondo lato esterno
-  paper(I0, I0 + 0.02, V0, DOOR_V0, wallpaper);
-  paper(I0, I0 + 0.02, DOOR_V1, V1, wallpaper);
-  box(I0, I0 + 0.02, DOOR_H, CEIL, DOOR_V0, DOOR_V1, wallpaper);
-  for (const [u0, u1, y0] of facade)
-    box(Math.max(I0, u0), Math.min(I1, u1), Math.max(0.02, y0), CEIL, V1 - 0.02, V1, wallpaper);
-  paper(I0, I1, V0, V0 + 0.02, wallpaper2); // retro (camera)
-  box(I0, I1, CEIL - 0.02, CEIL, V0, V1, [0.82, 0.8, 0.74]); // soffitto imbiancato
-
+  // sotto le assi e i linoleum è nero; pareti, pavimenti e soffitti li stende stanze.ts, sugli stessi piani di prima
+  box(I0, I1, 0, 0.004, V0, V1, GAP_DARK);
   const plan = planOf(f.id);
-  // finestre: vetri scuri con un filo di luna, davanti e dietro
-  for (const wu of plan.windows.back)
+  const T = 0.06;
+  const rooms = finishRooms(ctx, {
+    id: f.id,
+    plan,
+    X,
+    Z,
+    y,
+    side,
+    u0: I0,
+    u1: I1,
+    v0: V0,
+    v1: V1,
+    ceil: CEIL,
+    door: [DOOR_V0, DOOR_V1, -1, DOOR_H],
+    balcony: bu === null ? null : [bu - BALCONY.door, bu + BALCONY.door, -1, GAP_H],
+    half: T,
+    gap: GAP,
+    gapH: GAP_H,
+  });
+  // finestre: vetri scuri con un filo di luna, davanti e dietro, e il telaio di legno con lo sportellino in alto
+  const sash = (u: number, v: number) => {
+    const bar = (u0: number, u1: number, y0: number, y1: number, t = 0.03) =>
+      box(u + u0, u + u1, y0, y1, v - t, v + t, TRIM);
+    bar(-0.64, 0.64, 0.82, 0.9);
+    bar(-0.64, 0.64, 2.1, 2.18);
+    for (const s of [-0.6, 0.6]) bar(s - 0.04, s + 0.04, 0.9, 2.1);
+    const s = hashSeed(CITY_SEED, `${f.id}/${u}`) % 2 ? 1 : -1;
+    bar(-0.035, 0.035, 0.9, 2.1, 0.022);
+    bar(Math.min(0, s * 0.57), Math.max(0, s * 0.57), 1.72, 1.78, 0.022);
+  };
+  for (const wu of plan.windows.back) {
     ctx.glow.box(X(wu), y + 1.5, Z(V0 + 0.05), 1.2, 1.3, 0.02, [0.07, 0.09, 0.16]);
+    sash(wu, V0 + 0.055);
+  }
   for (const wu of plan.windows.front) {
     if (wu === bu) {
       // portafinestra spalancata: soglia e stipiti, poi il balcone
@@ -309,7 +326,8 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
       continue;
     }
     ctx.glow.box(X(wu), y + 1.5, Z(V1 - 0.05), 1.2, 1.3, 0.02, [0.07, 0.09, 0.16]);
-    box(wu - 0.62, wu + 0.62, 0.82, 0.86, V1 - 0.2, V1, [0.85, 0.85, 0.8]); // davanzale
+    sash(wu, V1 - 0.055);
+    box(wu - 0.62, wu + 0.62, 0.82, 0.86, V1 - 0.2, V1, shade(TRIM, 0.92)); // davanzale
     // tende
     const curtain = pick(FABRIC);
     box(wu - 0.85, wu - 0.6, 0.6, CEIL - 0.1, V1 - 0.12, V1 - 0.06, curtain);
@@ -317,24 +335,23 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   }
 
   // muri interni con le loro porte (senza anta), stipiti chiari perché si vedano al buio
-  const T = 0.06;
   for (const w of plan.walls) {
     const seg = (a: number, b: number, y0: number, y1: number, isSolid: boolean, c: RGB, t = T) =>
       w.axis === 'u'
-        ? box(a, b, y0, y1, w.at - t, w.at + t, c, isSolid)
-        : box(w.at - t, w.at + t, y0, y1, a, b, c, isSolid);
+        ? box(a, b, y0, y1, w.at - t, w.at + t, c, isSolid, 'v')
+        : box(w.at - t, w.at + t, y0, y1, a, b, c, isSolid, 'u');
     let from = Math.max(w.a, w.axis === 'u' ? I0 : V0);
     const to = Math.min(w.b, w.axis === 'u' ? I1 : V1);
     for (const g of [...(w.gaps ?? [])].sort((a, b) => a - b)) {
       const g0 = g - GAP / 2,
         g1 = g + GAP / 2;
-      if (g0 > from) seg(from, g0, 0, CEIL, true, wallpaper2);
-      seg(g0, g1, GAP_H, CEIL, false, wallpaper2);
+      if (g0 > from) seg(from, g0, 0, CEIL, true, PLASTER);
+      seg(g0, g1, GAP_H, CEIL, false, PLASTER, T - 0.02);
       for (const e of [g0, g1]) seg(e - 0.04, e + 0.04, 0, GAP_H + 0.04, false, TRIM, T + 0.015);
       seg(g0, g1, GAP_H - 0.02, GAP_H + 0.06, false, TRIM, T + 0.015);
       from = g1;
     }
-    if (to > from) seg(from, to, 0, CEIL, true, wallpaper2);
+    if (to > from) seg(from, to, 0, CEIL, true, PLASTER);
   }
 
   const wood: RGB = pick([PALETTE.darkWood, [0.4, 0.25, 0.14], [0.35, 0.22, 0.12]]);
@@ -381,7 +398,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   /** dove finisce la geometria dei mobili da frugare: da nessuna parte */
   const sink = { add() {}, box() {} } as unknown as StaticBatch;
   for (const s of plan.solids ?? []) {
-    box(s.box[0], s.box[1], 0, CEIL, s.box[2], s.box[3], wallpaper2, true);
+    box(s.box[0], s.box[1], 0, CEIL, s.box[2], s.box[3], PLASTER, true, 'uv');
     if (s.door) put('porta-interna', ...s.door);
   }
 
@@ -500,9 +517,22 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     back: V0,
   });
 
-  // luce: un po' di luna dalle finestre, così si vede anche senza torcia
-  addLight(ctx, X(3.5), y + 1.8, Z(V1 - 1.5), [0.32, 0.38, 0.6], 0.9, 6);
-  addLight(ctx, X(3.5), y + 1.8, Z(V0 + 1.5), [0.32, 0.38, 0.6], 0.8, 6);
+  rooms.stains(taken);
+
+  // luce: un po' di luna dalle finestre, così si vede anche senza torcia. Sta davanti alla finestra della stanza più
+  // grande (in mezzo, se ne ha due): al centro della casa, con le ombre, finiva dentro un tramezzo o nel corridoio
+  const moonlit = (windows: number[], v: number) => {
+    const size = (u: number) => {
+      const r = plan.rooms.find((q) => u >= q.u0 && u <= q.u1 && v >= q.v0 && v <= q.v1);
+      return r ? (r.u1 - r.u0) * (r.v1 - r.v0) : 0;
+    };
+    const best = Math.max(...windows.map(size));
+    const same = windows.filter((u) => size(u) > best - 0.01);
+    return same.reduce((a, u) => a + u, 0) / same.length;
+  };
+  const { front, back } = plan.windows;
+  addLight(ctx, X(moonlit(front, V1 - 1.2)), y + 1.8, Z(V1 - 1.2), [0.32, 0.38, 0.6], 0.95, 6.5);
+  addLight(ctx, X(moonlit(back, V0 + 1.2)), y + 1.8, Z(V0 + 1.2), [0.32, 0.38, 0.6], 0.9, 6.5);
 
   const at = (p: P2, yy = 0) => new THREE.Vector3(X(p[0]), y + yy, Z(p[1]));
   const mark = (m: Mark): AptPoint => ({ pos: at(m.at, m.y), yaw: yawOf(m.face) });

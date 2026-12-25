@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '@game/shared';
 import { stampAsset } from '../../assets';
-import { clayDecal, clayMaterial } from '../../render/clay';
+import { clayDecal, clayMaterial, clayShared } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
 import type { Quality } from '../../render/quality';
 import { balconyLook, type ApartmentInfo } from '../apartments/apartment';
@@ -121,17 +121,22 @@ export interface City {
   heightAt(x: number, z: number): number;
 }
 
+/** lato dei riquadri della città (m): con 64 ogni mappa d'ombra si portava dietro mezzo quartiere */
+const OUT = 48;
+
 export function buildCity(seed: number, phys: Physics): City {
   const rnd = mulberry32(seed);
   const buildings = layout();
   // il terreno del quartiere e, fuori, quello del lago e di Navi (world/navi/)
   const heightAt = withNavi(createHeight(buildings));
   const ctx: BuildContext = {
-    clay: new StaticBatch(),
-    glow: new StaticBatch(),
-    decal: new StaticBatch(),
+    clay: new StaticBatch(OUT),
+    glow: new StaticBatch(OUT),
+    decal: new StaticBatch(OUT),
     // riquadri piccoli: si spengono un pezzo di strada alla volta, non mezzo quartiere
     detail: new StaticBatch(24),
+    wall: new StaticBatch(OUT),
+    skin: new StaticBatch(OUT),
     phys,
     lights: [],
     heightAt,
@@ -139,9 +144,9 @@ export function buildCity(seed: number, phys: Physics): City {
   // dentro i palazzi (scale, appartamenti, base): plastilina più ferma. Coi muri grandi che si
   // gonfiano di 4 cm tappeti, poster e carta da parati ci sfarfallavano dentro
   const inner: BuildContext = {
-    clay: new StaticBatch(),
-    glow: new StaticBatch(),
-    decal: new StaticBatch(),
+    clay: new StaticBatch(OUT),
+    glow: new StaticBatch(OUT),
+    decal: new StaticBatch(OUT),
     phys,
     lights: ctx.lights,
     heightAt,
@@ -154,10 +159,10 @@ export function buildCity(seed: number, phys: Physics): City {
   const stairwells: Stairwell[] = [];
   // i palazzi che si possono aprire stanno ognuno per conto suo, in due versioni: aperto (scala e
   // appartamenti) e chiuso (un blocco pieno col portone). setNight sceglie quale si vede
-  const batches = () => ({
-    clay: new StaticBatch(),
-    glow: new StaticBatch(),
-    decal: new StaticBatch(),
+  const batches = (size = 32, tall?: number) => ({
+    clay: new StaticBatch(size, tall),
+    glow: new StaticBatch(size, tall),
+    decal: new StaticBatch(size, tall),
   });
   const wings = new Map<
     number,
@@ -204,7 +209,9 @@ export function buildCity(seed: number, phys: Physics): City {
     }
     if (b.open === undefined)
       return buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inner);
-    const inside: BuildContext = { ...batches(), phys, lights: [], heightAt };
+    // dentro si taglia per piano e per casa: tutti i piani insieme erano 390.000 triangoli in una mesh sola, ridisegnata
+    // per ogni faccia d'ombra di ogni lampadina
+    const inside: BuildContext = { ...batches(12, FLOOR_H), phys, lights: [], heightAt };
     const shut: BuildContext = { ...batches(), phys, lights: [], heightAt };
     buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inside);
     const H = b.floors * FLOOR_H + 0.4;
@@ -298,9 +305,10 @@ export function buildCity(seed: number, phys: Physics): City {
   group.add(ctx.clay.build(outside));
   const details = ctx.detail!.build(outside);
   // stessa deformazione dei muri: finestre e muri ondeggiano insieme e non si incrociano
-  group.add(
-    ctx.glow.build(clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 })),
+  const lit = ctx.glow.build(
+    clayMaterial({ vertexColors: true, unlit: true, amp: 0.03, freq: 1.2 }),
   );
+  group.add(lit);
   // il giallo dei semafori: di giorno acceso fisso, di notte lampeggia piano (si accende e si spegne).
   // Lo decide l'orologio del server (setClock), uguale per tutti senza messaggi
   const blink = street.blink.build(
@@ -313,10 +321,21 @@ export function buildCity(seed: number, phys: Physics): City {
   };
   group.add(blink);
   // fuori i muri e il prato si gonfiano fino a ~4 cm: asfalto, strisce e vialetti vengono avanti di 5
-  group.add(ctx.decal.build(clayDecal({ vertexColors: true, amp: 0.03, freq: 1.2, pull: 0.05 })));
+  const flats = ctx.decal.build(
+    clayDecal({ vertexColors: true, amp: 0.03, freq: 1.2, pull: 0.05 }),
+  );
+  group.add(flats);
+  /** quello che non fa ombra (luci e strati sottili): nei giri delle mappe d'ombra non si disegna */
+  const shadeless: THREE.Object3D[] = [lit, flats, blink];
+  const IN = { amp: 0.007, freq: 3 };
+  group.add(ctx.wall!.build(clayMaterial({ vertexColors: true, ...IN })));
+  // la crosta delle facciate è piana e un centimetro davanti ai muri fermi: basta tirarla avanti di 3, sotto agli altri
+  // strati (che vengono avanti di 5)
+  const crust = ctx.skin!.build(clayDecal({ vertexColors: true, pull: 0.03 }));
+  group.add(crust);
+  shadeless.push(crust);
   const outer = [...group.children].filter((g) => g !== blink).flatMap((g) => g.children);
   group.add(details);
-  const IN = { amp: 0.007, freq: 3 };
   const inMats = {
     clay: clayMaterial({ vertexColors: true, ...IN }),
     glow: clayMaterial({ vertexColors: true, unlit: true, ...IN }),
@@ -324,7 +343,9 @@ export function buildCity(seed: number, phys: Physics): City {
   };
   const indoor = (c: BuildContext) => {
     const g = new THREE.Group();
-    g.add(c.clay.build(inMats.clay), c.glow.build(inMats.glow), c.decal.build(inMats.decal));
+    const [glow, decal] = [c.glow.build(inMats.glow), c.decal.build(inMats.decal)];
+    g.add(c.clay.build(inMats.clay), glow, decal);
+    shadeless.push(glow, decal);
     group.add(g);
     return g;
   };
@@ -388,6 +409,9 @@ export function buildCity(seed: number, phys: Physics): City {
   group.updateMatrixWorld(true);
   group.updateMatrixWorld = (force?: boolean) => {
     blink.updateMatrixWorld(force);
+    // Three.js passa di qui prima di ogni disegno, anche delle mappe d'ombra (render/shadows.ts)
+    const seen = clayShared.uPass.value < 0.5;
+    for (const o of shadeless) o.visible = seen;
     const on = clothesFlicker(clock());
     faultyTube.visible = marketOpen && on;
     faultyLight.col.copy(faultyCol).multiplyScalar(on ? 1 : 0.12);

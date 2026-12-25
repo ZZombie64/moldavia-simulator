@@ -18,6 +18,7 @@ import type { Player } from '../../characters/player';
 import type { createRemotePlayers } from '../../characters/remotePlayers';
 import type { createViewmodel } from '../../characters/viewmodel';
 import { createGunFx } from '../../combat/gunfx';
+import { groundKind } from '../../world/city/ground';
 import {
   CROUCHED,
   DOG_UP,
@@ -223,7 +224,14 @@ export function createGuns(n: {
   const gunDir = new THREE.Vector3();
   const side = new THREE.Vector3();
   const turn = new THREE.Quaternion();
-  const gunfx = createGunFx(d.scene, d.phys);
+  const gunfx = createGunFx(
+    d.scene,
+    d.phys,
+    d.smoke,
+    (at) =>
+      at.y < d.city.heightAt(at.x, at.z) + 0.3 &&
+      groundKind(at.x, at.z, d.city.inBuilding) === 'terra',
+  );
   /** quando cadono i bossoli della doppietta che si apre */
   let shellsIn = 0;
   /** le casse di munizioni della banca */

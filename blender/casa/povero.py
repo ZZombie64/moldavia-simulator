@@ -107,8 +107,12 @@ class Pezzo:
                 continue
             try:
                 face = self.bm.faces.new([vs[i] for i in f])
-            except ValueError:
-                continue
+            except ValueError:  # stessi punti, giro contrario: è il rovescio di un foglio, un millimetro dietro
+                q = [fin[i] for i in f]
+                w = (q[1] - q[0]).cross(q[2] - q[0])
+                if w.length < 1e-12:
+                    continue
+                face = self.bm.faces.new([self.bm.verts.new(p + w.normalized() * 0.001) for p in q])
             for loop, i in zip(face.loops, f):
                 k = c(base[i]) if callable(c) else c
                 if self.tinta:
@@ -258,6 +262,21 @@ class Pezzo:
         f = [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(n - 1) for j in range(seg)]
         if tappi:
             f += [tuple(reversed(range(seg))), tuple((n - 1) * seg + j for j in range(seg))]
+        self.facce(vs, f, c, at, **kw)
+
+    def cerchio(self, centro, raggio, r, c, asse='x', seg=4, n=12, da=0.0, a=None, schiaccia=1.0, at=None, **kw):
+        """cerchione, manico, gabbia: un tubo che gira attorno a un asse (tutto il giro, o da un angolo a un altro)"""
+        o = Vector(centro)
+        u, v = {'x': ((0, 1, 0), (0, 0, 1)), 'y': ((0, 0, 1), (1, 0, 0)), 'z': ((1, 0, 0), (0, 1, 0))}[asse]
+        u, v, w = Vector(u), Vector(v), Vector(u).cross(Vector(v))
+        tutto = a is None
+        m = n if tutto else n + 1
+        vs = []
+        for i in range(m):
+            t = da + ((2 * math.pi) if tutto else (a - da)) * i / n
+            d = u * math.cos(t) + v * math.sin(t) * schiaccia
+            vs += [o + d * raggio + (d * math.cos(q) + w * math.sin(q)) * r for q in (2 * math.pi * j / seg for j in range(seg))]
+        f = [(i * seg + j, ((i + 1) % m) * seg + j, ((i + 1) % m) * seg + (j + 1) % seg, i * seg + (j + 1) % seg) for i in range(n) for j in range(seg)]
         self.facce(vs, f, c, at, **kw)
 
     def filo(self, a, b, r=0.006, c=FERRO_S, cala=0.06, n=5, seg=3, **kw):
@@ -447,6 +466,16 @@ def specchia(ob):
 def vuoto(nome, r, col, at=(0, 0, 0)):
     """un oggetto vuoto: `piatto_x` sopra un `colore_y`, un perno, un punto"""
     return fk.empty(nome, (at[0], -at[2], at[1]), r, col)
+
+
+def mobile(tag, perno, r, col, pezzi):
+    """un pezzo che si muove: `pezzo_<tag>` col perno dove gira, e dentro le mesh [(Pezzo, nome[, liscio])]"""
+    v = vuoto('pezzo_' + tag, r, col, perno)
+    for P, nome, *l in pezzi:
+        ob = P.fai(nome, v, col, *l)
+        for q in ob.data.vertices:
+            q.co -= Vector((perno[0], -perno[2], perno[1]))
+    return v
 
 
 def misura(r, b):
