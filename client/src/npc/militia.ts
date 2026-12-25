@@ -1833,6 +1833,14 @@ export function createMilitia(d: MilitiaDeps) {
         ? v.obj.position.clone().setY(v.obj.position.y + (v.seat === null ? 1.45 : 1.8))
         : null;
     },
+    /** un agente o una volante: chi è accerchiato in macchina non ci si ripara dietro */
+    isTheirs: (c: RAPIER.Collider) => {
+      const h = c.parent()?.handle;
+      return (
+        [...sims.values()].some((o) => o.collider.handle === c.handle) ||
+        [...cars.values()].some((o) => o.body.handle === h)
+      );
+    },
     /** il corpo della sua volante: non lo ripara dai propri colpi */
     bodyOf: (id: string) => cars.get(crewOf(id))?.body.handle,
     /** per i test da console */

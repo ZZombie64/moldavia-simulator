@@ -275,6 +275,10 @@ irruzione da due porte insieme. Ognuno si riconosce da come si muove.
 3. **Ponte:** il blocco si apre e il ponte sale: si salta, o si riabbassa dalla garitta come prima.
 4. **Quartiere:** le ultime volanti da seminare. Con la milizia addosso la saracinesca non si apre.
 
+**Più dura dal 25 dicembre** [deciso da Phil; numeri: proposta]: volanti addosso da 3 (da soli) a 6, più militi in piazza, nel
+quartiere da 2 a 4. Per seminarle servono almeno 30 s e 10 s senza che vi vedano. Se la macchina si ferma la chiudono,
+scendono e sparano: fermarsi, o finire su un fianco, non ripara più.
+
 L'auto ha una sua vita: fuma, rallenta, e a zero si ferma. Mai bloccati: c'è sempre un'auto di riserva, peggiore. Le botte
 tolgono al massimo l'8% l'una, e i rimbalzi della stessa botta contano una volta. Le strisce chiodate hanno due torce rosse
 agli estremi. Quando l'auto è di qua con chi la guida si passa al quartiere: chi resta a Navi non tiene chiuso il garage.
