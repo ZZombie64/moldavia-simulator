@@ -131,17 +131,17 @@ export interface HeistHost {
 
 const WALK = 1.15;
 const HURRY = 2.1;
-/** fin dove vedono le guardie, e quanto è largo quello che vedono */
-const SIGHT = 12.5;
-const SIGHT_CROUCH = 7;
+/** fin dove vedono le guardie (m), e quanto è largo quello che vedono [erano 12,5 e 7; Phil, 25 dicembre] */
+const SIGHT = 6.5;
+const SIGHT_CROUCH = 3.5;
 const VIEW = Math.cos((64 * Math.PI) / 180);
 /** fin dove notano un corpo, un sacco, una telecamera rotta, il trapano (m) */
-const FIND = 9;
+const FIND = 5.5;
 /**
- * quanto ci mettono a capire (s), e poi a chiamare (ms): in quel tempo si possono fermare [era 0,8: da vicino bastava
- * mezzo secondo, e in silenzio non si passava; Phil, 25 dicembre]
+ * quanto ci mettono a capire (s), e poi a chiamare (ms): in quel tempo si possono fermare [era 0,8 e poi 1,4: in silenzio
+ * non si passava; Phil, 25 dicembre]
  */
-const NOTICE_S = 1.4;
+const NOTICE_S = 4;
 /** chi è appena entrato non sa chi c'è di là dalla porta: per un attimo (ms) lo notano molto più piano */
 const ENTER_MS = 3000;
 const ENTER_EASE = 0.3;
@@ -686,7 +686,7 @@ export class HeistRun {
         if (!g || s.loud || !inBank(pos) || g.mode === 'chiama' || now < g.heldUntil) return;
         // non si arrendono (Phil, 25 dicembre): chi si vede puntare un'arma chiama subito. Da dietro non se ne accorge
         const [x, , z] = bankLocal(pos);
-        if (this.sees(g, { x, z }, 1.5, 9) <= 0) return;
+        if (this.sees(g, { x, z }, 1.5, SIGHT) <= 0) return;
         g.mode = 'chiama';
         g.notice = 1;
         g.callAt = now + CALL_MS;
@@ -1229,7 +1229,7 @@ export class HeistRun {
       const lit = p.torch && !this.day ? TORCH : 0;
       // al buio vedono poco, ma chi ha la torcia si vede benissimo
       const eyes = (p.crouch ? SIGHT_CROUCH : SIGHT) * (this.dark ? DARK : 1);
-      const far = eyes + this.state.wary + lit * (this.dark ? 4 : 1);
+      const far = eyes + this.state.wary * 0.5 + lit * (this.dark ? 3 : 1);
       const v = this.sees(g, p, p.crouch ? 0.95 : 1.5, far);
       if (v > best) {
         best = v;
