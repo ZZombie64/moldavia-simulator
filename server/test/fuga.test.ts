@@ -185,7 +185,7 @@ for (const n of [1, 4])
     assert.equal(r.garage.state.open, false, 'la saracinesca non si apre');
     assert.equal(a.lobby.phase, 'night', 'con le volanti addosso non si vince');
     a.say({ t: 'npcs', npcs: [cop('a', [-80, 0, 40], { lost: true })] });
-    phase(a, 'seminati', 9);
+    phase(a, 'seminati', SHAKE.lost / 1000 + 2);
     assert.equal(r.garage.state.open, true);
     assert.ok(
       until(() => a.lobby.phase === 'lobby', 5),

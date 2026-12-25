@@ -82,8 +82,8 @@ const PATROL_REACH = 36;
 /** quanto si aspetta la risposta di chi è mirato */
 const ANSWER_MS = 1500;
 /** le volanti chiamate in tutto, e ogni quanto al massimo */
-const CALLS = 12;
-const CALL_MS = 15000;
+const CALLS = 30;
+const CALL_MS = 6000;
 
 export class Escape {
   private last = 0;
@@ -196,10 +196,8 @@ export class Escape {
     const free = STREET_CARS.map((p, i) => ({ p, i })).filter(
       ({ p }) => flat(car, p) > 5.5 && near.every((q) => flat(q.pos, p) > 3.5),
     );
-    // una per parte, se si può
-    const cars = [free[0], free.length > 1 ? free[free.length - 1] : undefined]
-      .filter((x) => !!x)
-      .map((x) => x.i);
+    // una per parte e una in mezzo, se si può: resta sempre un varco
+    const cars = [...new Set([free[0], free.at(-1), free[1]].filter((x) => !!x).map((x) => x.i))];
     const c: HeistChase = {
       phase: 'piazza',
       since: now,
@@ -263,7 +261,7 @@ export class Escape {
     if (on.size >= chaseCars(this.run.crew())) return;
     this.calls++;
     // le prime arrivano una dietro l'altra
-    this.callAt = now + (on.size ? CALL_MS : CALL_MS / 2);
+    this.callAt = now + (on.size > 1 ? CALL_MS : CALL_MS / 3);
     this.run.police(pos);
   }
 
