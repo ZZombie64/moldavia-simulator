@@ -498,56 +498,56 @@ l'origine al pelo dell'acqua e la prua a +x. Dal 18 dicembre il porto, il ponte 
 Davide, 18 dicembre: quello che mancava per montare Navi sul lago (`client/src/world/navi/`). Origine a filo della
 strada.
 
-| Asset                                                                                              | id              | Stato          |
-| -------------------------------------------------------------------------------------------------- | --------------- | -------------- |
-| Campata di cemento del ponte sul lago, 23,5 × 17, con la ringhiera e la pila che scende nell'acqua | `ponte-campata` | 🆕 18 dicembre |
-| Banchina di pietra del porto, un pezzo da 10 m: muro nell'acqua, bordo di pietre, copertoni appesi | `banchina`      | 🆕 18 dicembre |
-| Bitta di ghisa del molo                                                                            | `bitta`         | 🆕 18 dicembre |
-| Cartello blu all'ingresso col nome della città, «NAVI»                                             | `cartello-navi` | 🆕 18 dicembre |
+| Asset                                                                                              | id              | Stato                |
+| -------------------------------------------------------------------------------------------------- | --------------- | -------------------- |
+| Campata di cemento del ponte sul lago, 23,5 × 17, con la ringhiera e la pila che scende nell'acqua | `ponte-campata` | Blender, 26 dicembre |
+| Banchina di pietra del porto, un pezzo da 10 m: muro nell'acqua, bordo di pietre, copertoni appesi | `banchina`      | Blender, 26 dicembre |
+| Bitta di ghisa del molo                                                                            | `bitta`         | Blender, 26 dicembre |
+| Cartello blu all'ingresso col nome della città, «NAVI»                                             | `cartello-navi` | Blender, 26 dicembre |
 
 ## Navi, l'ufficio NAVI (`catalog/navi/ufficio.ts`)
 
 La sede della squadra di videogiocatori a Navi (`world/navi/ufficio.ts`), fatta in codice. Logo e manifesti sono
 nostri: niente marchi, colori o caratteri di squadre o giochi veri.
 
-| Cosa                                                                                                                       | id                              | Stato          |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------- |
-| Insegna dell'ufficio: tabella blu scuro col bordo arancio, l'ancora e NAVI a lettere accese                                | `insegna-ufficio-navi`          | 🆕 19 dicembre |
-| Computer degli anni 90: torre beige col dischetto, il CD e la spia del turbo                                               | `pc-anni90`                     | 🆕 19 dicembre |
-| Postazione degli anni 90: scrivania grigia, monitor a tubo col desktop acceso, tastiera beige, mouse a pallina, posacenere | `postazione-computer`           | 🆕 19 dicembre |
-| Sedia da ufficio di stoffa con le rotelle (slot `stoffa`)                                                                  | `sedia-ufficio`                 | 🆕 19 dicembre |
-| Manifesto da sparatutto tattico (mirino, bomba, squadra, pianta, classifica)                                               | `manifesto-tattico`             | 🆕 19 dicembre |
-| Scrivania dell'ufficio col monitor a tubo, fogli, telefono, raccoglitori                                                   | `scrivania-ufficio`             | 🆕 19 dicembre |
-| Schedario di metallo a quattro cassetti                                                                                    | `schedario`                     | 🆕 19 dicembre |
-| Distributore di bibite col frontale acceso                                                                                 | `distributore-bibite`           | 🆕 19 dicembre |
-| Bancone della sala break: lavello con le tazze, macchinetta del caffè, microonde                                           | `bancone-break`                 | 🆕 19 dicembre |
-| Cartoni della pizza (pila, aperto)                                                                                         | `cartoni-pizza`                 | 🆕 19 dicembre |
-| Lattine e cartacce sparse per terra                                                                                        | `lattine-sparse`                | 🆕 19 dicembre |
-| Groviglio di cavi e ciabatte per terra                                                                                     | `groviglio-cavi`                | 🆕 19 dicembre |
-| Armadio dei server con le lucine                                                                                           | `armadio-server`                | 🆕 19 dicembre |
-| Lavagna bianca con la tattica scarabocchiata                                                                               | `lavagna-tattica`               | 🆕 19 dicembre |
-| Mensola con le coppe dei tornei                                                                                            | `mensola-coppe`                 | 🆕 19 dicembre |
-| Impiegato con le cuffie e il microfono, coi baffi o senza (`blender/gente/`; n = altezza del sedile, −1 in piedi)          | `impiegato-navi`                | 🆕 19 dicembre |
-| Guardia dell'ufficio in divisa blu, berretto con la visiera, distintivo e fondina                                          | `guardia-navi`                  | 🆕 19 dicembre |
-| Bancone della reception: pannello blu con l'ancora, ripiano alto, monitor, telefono, campanello, registro                  | `bancone-reception`             | 🆕 19 dicembre |
-| Telefono da scrivania beige coi tasti e il filo a ricciolo                                                                 | `telefono-scrivania`            | 🆕 19 dicembre |
-| Anta della porta a vetri dell'ingresso, telaio scuro e maniglione (si apre e si chiude da `npc/office.ts`)                 | `porta-vetri`                   | 🆕 19 dicembre |
-| Bottino dell'ufficio NAVI: banco di RAM verde coi chip, server da armadio con le lucine                                    | `bottino-ram`, `bottino-server` | 🆕 19 dicembre |
+| Cosa                                                                                                                       | id                              | Stato                |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------- |
+| Insegna dell'ufficio: tabella blu scuro col bordo arancio, l'ancora e NAVI a lettere accese                                | `insegna-ufficio-navi`          | Blender, 26 dicembre |
+| Computer degli anni 90: torre beige col dischetto, il CD e la spia del turbo                                               | `pc-anni90`                     | Blender, 26 dicembre |
+| Postazione degli anni 90: scrivania grigia, monitor a tubo col desktop acceso, tastiera beige, mouse a pallina, posacenere | `postazione-computer`           | Blender, 26 dicembre |
+| Sedia da ufficio di stoffa con le rotelle (slot `stoffa`)                                                                  | `sedia-ufficio`                 | Blender, 26 dicembre |
+| Manifesto da sparatutto tattico (mirino, bomba, squadra, pianta, classifica)                                               | `manifesto-tattico`             | Blender, 26 dicembre |
+| Scrivania dell'ufficio col monitor a tubo, fogli, telefono, raccoglitori                                                   | `scrivania-ufficio`             | Blender, 26 dicembre |
+| Schedario di metallo a quattro cassetti                                                                                    | `schedario`                     | Blender, 26 dicembre |
+| Distributore di bibite col frontale acceso                                                                                 | `distributore-bibite`           | Blender, 26 dicembre |
+| Bancone della sala break: lavello con le tazze, macchinetta del caffè, microonde                                           | `bancone-break`                 | Blender, 26 dicembre |
+| Cartoni della pizza (pila, aperto)                                                                                         | `cartoni-pizza`                 | Blender, 26 dicembre |
+| Lattine e cartacce sparse per terra                                                                                        | `lattine-sparse`                | Blender, 26 dicembre |
+| Groviglio di cavi e ciabatte per terra                                                                                     | `groviglio-cavi`                | Blender, 26 dicembre |
+| Armadio dei server con le lucine                                                                                           | `armadio-server`                | Blender, 26 dicembre |
+| Lavagna bianca con la tattica scarabocchiata                                                                               | `lavagna-tattica`               | Blender, 26 dicembre |
+| Mensola con le coppe dei tornei                                                                                            | `mensola-coppe`                 | Blender, 26 dicembre |
+| Impiegato con le cuffie e il microfono, coi baffi o senza (`blender/gente/`; n = altezza del sedile, −1 in piedi)          | `impiegato-navi`                | 🆕 19 dicembre       |
+| Guardia dell'ufficio in divisa blu, berretto con la visiera, distintivo e fondina                                          | `guardia-navi`                  | 🆕 19 dicembre       |
+| Bancone della reception: pannello blu con l'ancora, ripiano alto, monitor, telefono, campanello, registro                  | `bancone-reception`             | Blender, 26 dicembre |
+| Telefono da scrivania beige coi tasti e il filo a ricciolo                                                                 | `telefono-scrivania`            | Blender, 26 dicembre |
+| Anta della porta a vetri dell'ingresso, telaio scuro e maniglione (si apre e si chiude da `npc/office.ts`)                 | `porta-vetri`                   | Blender, 26 dicembre |
+| Bottino dell'ufficio NAVI: banco di RAM verde coi chip, server da armadio con le lucine                                    | `bottino-ram`, `bottino-server` | 🆕 19 dicembre       |
 
 ## Navi, i confini (`catalog/navi/confini.ts`)
 
 Davide, 18 dicembre: i pezzi che chiudono i bordi della città, perché chi gioca non salga sulle colline intorno.
 
-| Asset                                                                        | id                  | Stato          |
-| ---------------------------------------------------------------------------- | ------------------- | -------------- |
-| Transenna della milizia a strisce bianche e rosse, 2,4 m                     | `transenna-milizia` | 🆕 18 dicembre |
-| Barriera di cemento tipo jersey, 3 m, sbeccata                               | `new-jersey`        | 🆕 18 dicembre |
-| Sbarra abbassata del posto di blocco, 6,5 m, col contrappeso e il cavalletto | `sbarra-blocco`     | 🆕 18 dicembre |
-| Garitta della milizia, 2,4 × 2,4, finestre su tre lati e lampeggiante spento | `garitta-milizia`   | 🆕 18 dicembre |
-| Recinzione di rete col filo spinato, un pezzo da 4 m (palo a z = -2)         | `recinzione-rete`   | 🆕 18 dicembre |
-| Container da nave 6,1 × 2,44 × 2,6: `rosso`, `blu`, `verde`, `ruggine`       | `container`         | 🆕 18 dicembre |
-| Cartello rotondo dell'alt, «STOP»                                            | `cartello-alt`      | 🆕 18 dicembre |
-| Cumulo di terra e macerie di cantiere, 5 × 4, alto 1,6                       | `cumulo-macerie`    | 🆕 18 dicembre |
+| Asset                                                                        | id                  | Stato                |
+| ---------------------------------------------------------------------------- | ------------------- | -------------------- |
+| Transenna della milizia a strisce bianche e rosse, 2,4 m                     | `transenna-milizia` | Blender, 26 dicembre |
+| Barriera di cemento tipo jersey, 3 m, sbeccata                               | `new-jersey`        | Blender, 26 dicembre |
+| Sbarra abbassata del posto di blocco, 6,5 m, col contrappeso e il cavalletto | `sbarra-blocco`     | Blender, 26 dicembre |
+| Garitta della milizia, 2,4 × 2,4, finestre su tre lati e lampeggiante spento | `garitta-milizia`   | Blender, 26 dicembre |
+| Recinzione di rete col filo spinato, un pezzo da 4 m (palo a z = -2)         | `recinzione-rete`   | Blender, 26 dicembre |
+| Container da nave 6,1 × 2,44 × 2,6: `rosso`, `blu`, `verde`, `ruggine`       | `container`         | Blender, 26 dicembre |
+| Cartello rotondo dell'alt, «STOP»                                            | `cartello-alt`      | Blender, 26 dicembre |
+| Cumulo di terra e macerie di cantiere, 5 × 4, alto 1,6                       | `cumulo-macerie`    | Blender, 26 dicembre |
 
 ## La città principale, rifatta (22 dicembre)
 

@@ -390,7 +390,7 @@ type WallX = (f: number, z: number, x0: number, x1: number, doors?: number[]) =>
 /** sporco per terra e per i muri di un piano: chiazze, cartacce, lattine */
 function mess(put: Put, y: number, spots: [number, number][]) {
   spots.forEach(([x, z], i) => {
-    put('lattine-sparse', x, y, z, 0, { n: 0.7 + (i % 3) * 0.3 });
+    put('lattine-sparse', x, y, z, i * 1.9, { n: 0.7 + (i % 3) * 0.3 });
     if (i % 2) put('sporco-pavimento', x + 0.8, y, z - 0.6, 0, { variant: 'chiazze', n: 0.9 });
     else put('sporco-pavimento', x - 0.5, y, z + 0.5, 0, { variant: 'cartacce', n: 0.8 });
   });
@@ -408,7 +408,7 @@ function groundFloor(
 ) {
   // la sala break, dietro un tramezzo a x = −6 con due porte
   wallZ(0, -6, iz0, iz1, [-5, 4]);
-  put('bancone-break', ix0 + 0.02, y, -2.5, E);
+  put('bancone-break', ix0 + 0.62, y, -2.5, E);
   put('frigo', ix0 + 0.35, y, 0.4, E);
   put('distributore-bibite', ix0 + 0.82, y, 2.4, E);
   put('divano-sfondato', -8.6, y, 6.8, S, { colors: { stoffa: [0.3, 0.2, 0.35] } });
@@ -427,7 +427,7 @@ function groundFloor(
   put('sacco-spazzatura', -14.7, y, 8.1, 0.6);
   put('cestino', -7, y, -7.8, 0);
   put('manifesto-tattico', -6.07, y + 1.6, 1.5, W, { variant: 'classifica' });
-  put('manifesto-tattico', ix0 + 0.01, y + 1.6, 5.5, E, { variant: 'squadra' });
+  put('manifesto-tattico', ix0 + 0.01, y + 1.6, 6, E, { variant: 'squadra' });
   // reception: il bancone grande davanti a chi entra (chi ci lavora guarda la porta), le coppe dietro, il divanetto
   // per chi aspetta. L'impiegato lo mette npc/office.ts
   const rec = OFFICE_SEATS[0]!;
@@ -435,15 +435,16 @@ function groundFloor(
   put('sedia-ufficio', rec.x, y, rec.z, rec.yaw + Math.PI / 2, {
     colors: { stoffa: [0.15, 0.2, 0.35] },
   });
-  put('mensola-coppe', 0, y + 1.5, iz1 - 0.01, S);
-  put('mensola-coppe', 3, y + 1.9, iz1 - 0.01, S);
-  put('manifesto-tattico', -3, y + 1.6, iz1 - 0.01, S, { variant: 'mirino' });
+  // sui pilastri fra una finestra e l'altra (ogni 3 m), girate verso la stanza
+  put('mensola-coppe', 1.5, y + 1.35, iz1 - 0.01, N);
+  put('mensola-coppe', 1.5, y + 1.95, iz1 - 0.01, N);
+  put('manifesto-tattico', -1.5, y + 1.6, iz1 - 0.01, N, { variant: 'mirino' });
   put('divano-sfondato', -4.6, y, -6.5, E, { colors: { stoffa: [0.15, 0.2, 0.35] } });
   put('pianta', -4.8, y, -8.1, 0);
   // i server, dietro un tramezzo, a est (prima della scala)
   wallX(0, 4, 4.5, 16.2, [6]);
   wallZ(0, 4.5, 4, iz1);
-  for (const lx of [6.2, 7.6, 9]) put('armadio-server', lx, y, iz1 - 0.02, S);
+  for (const lx of [6.2, 7.6, 9]) put('armadio-server', lx, y, iz1 - 0.82, N);
   put('groviglio-cavi', 7.5, y, 6.5, N, { n: 3 });
   put('scatoloni', 5.6, y, 5, 0);
   put('scatoloni', 9.6, y, 5, 0.4);
@@ -485,10 +486,10 @@ function gamingFloor(y: number, put: Put, ix0: number, iz1: number) {
   put('lavagna-tattica', 9.8, y, 3, W);
   const posters = ['mirino', 'bomba', 'squadra', 'pianta', 'classifica'];
   for (let i = 0; i < 8; i++)
-    put('manifesto-tattico', -14 + i * 3, y + 1.7, iz1 - 0.01, S, {
+    put('manifesto-tattico', -13.5 + i * 3, y + 1.7, iz1 - 0.01, N, {
       variant: posters[i % posters.length],
     });
-  [-6, 0, 5.5].forEach((lz, i) =>
+  [-6, 0, 6].forEach((lz, i) =>
     put('manifesto-tattico', ix0 + 0.01, y + 1.7, lz, E, {
       variant: posters[(i + 3) % posters.length],
     }),
@@ -534,8 +535,8 @@ function adminFloor(
   put('scrivania-ufficio', -13, y, -5.6, S);
   put('sedia-ufficio', -13, y, -4.9, N, { colors: { stoffa: [0.4, 0.15, 0.12] } });
   put('cassaforte', ix0 + 0.4, y, -7.6, E);
-  put('schedario', -10.5, y, -7.6, W);
-  put('mensola-coppe', -13, y + 1.6, iz0 + 0.01, N);
+  put('schedario', -10.7, y, -7.6, W);
+  put('mensola-coppe', -13.5, y + 1.6, iz0 + 0.01, S);
   put('manifesto-tattico', ix0 + 0.01, y + 1.6, -3, E, { variant: 'classifica' });
   // la contabilità: due scrivanie e gli schedari
   put('scrivania-ufficio', -8.6, y, -6.4, E);
@@ -547,11 +548,11 @@ function adminFloor(
     [-1, -5.7, N],
   ] as const)
     put('sedia-ufficio', x, y, z, yaw, { colors: { stoffa: [0.3, 0.3, 0.32] } });
-  for (const z of [-2, -3]) put('schedario', -4.45, y, z, W);
+  for (const z of [-2, -3]) put('schedario', -4.7, y, z, W);
   // l'amministrazione
   put('scrivania-ufficio', -1, y, -6.4, S);
-  put('schedario', 1.55, y, -7.6, W);
-  put('schedario', 1.55, y, -6.9, W);
+  put('schedario', 1.3, y, -7.6, W);
+  put('schedario', 1.3, y, -6.9, W);
   put('scatoloni', -3, y, -2, 0.3);
   // la stanza delle fotocopie e della roba, verso la scala
   put('scatoloni', 4, y, -7.5, 0);
@@ -572,9 +573,9 @@ function adminFloor(
   put('telefono-scrivania', -10.4, y + 0.76, 5, W);
   put('lavagna-tattica', ix0 + 0.6, y, 5, E);
   put('cartoni-pizza', -10.6, y + 0.75, 5, 0.6, { variant: 'aperto' });
-  put('manifesto-tattico', -8, y + 1.6, iz1 - 0.01, S, { variant: 'pianta' });
+  put('manifesto-tattico', -7.5, y + 1.6, iz1 - 0.01, N, { variant: 'pianta' });
   // l'archivio
-  for (let i = 0; i < 6; i++) put('schedario', -5.3 + i * 0.75, y, iz1 - 0.65, S);
+  for (let i = 0; i < 6; i++) put('schedario', -5.3 + i * 0.75, y, iz1 - 0.65, N);
   put('scatoloni', -1, y, 3, 0.2);
   put('scatoloni', -3, y, 2.6, -0.3);
   // la stanza in fondo: scrivania vuota, roba ammucchiata

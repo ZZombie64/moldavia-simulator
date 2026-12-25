@@ -100,14 +100,16 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
     [LAKE_EDGE.south, EDGE.south],
   ] as const) {
     const out = Math.sign(far);
-    row('recinzione-rete', [SHORE_E - 2, near], [BANK_X, near], 4);
+    // ogni tanto la rete è tagliata in basso: ci passa un cane, non una persona
+    const net = (i: number) => ({ variant: i % 7 === 3 ? 'bucata' : 'intera' });
+    row('recinzione-rete', [SHORE_E - 2, near], [BANK_X, near], 4, net);
     wall(SHORE_E - 4, near + out * 0.6, BANK_X, near + out * 0.6);
-    row('recinzione-rete', [BANK_X, near], [BANK_X, far], 4);
+    row('recinzione-rete', [BANK_X, near], [BANK_X, far], 4, net);
     wall(BANK_X - 0.6, near, BANK_X - 0.6, far, HILL_WALL_H);
-    row('recinzione-rete', [BANK_X, far], [EDGE.east, far], 4);
+    row('recinzione-rete', [BANK_X, far], [EDGE.east, far], 4, net);
     wall(BANK_X, far + out * 0.6, GROUND.x1, far + out * 0.6, HILL_WALL_H);
     // verso la fabbrica, dove finisce il suo muro
-    row('recinzione-rete', [EDGE.east, near], [EDGE.east, far], 4);
+    row('recinzione-rete', [EDGE.east, near], [EDGE.east, far], 4, net);
   }
   const COLORS = ['rosso', 'blu', 'verde', 'ruggine'];
   for (let i = 0; i < 6; i++) {
@@ -155,7 +157,8 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
           put('new-jersey', r.at + k * 3, s + out * 2 + (k === 0 ? out * 1.2 : 0), Math.PI / 2);
         for (const sd of [-1, 1]) put('transenna-milizia', r.at + sd * 2, s - out * 2, Math.PI / 2);
         put('milite', r.at + hw + 1, s - out * 1, yaw);
-        put('cartello-alt', r.at - hw - 1, s - out * 6, out < 0 ? Math.PI / 2 : -Math.PI / 2);
+        // guarda la città: chi ci arriva viene da lì
+        put('cartello-alt', r.at - hw - 1, s - out * 6, out < 0 ? -Math.PI / 2 : Math.PI / 2);
       }
     }
   }
