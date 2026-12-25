@@ -107,8 +107,12 @@ class Pezzo:
                 continue
             try:
                 face = self.bm.faces.new([vs[i] for i in f])
-            except ValueError:
-                continue
+            except ValueError:  # stessi punti, giro contrario: è il rovescio di un foglio, un millimetro dietro
+                q = [fin[i] for i in f]
+                w = (q[1] - q[0]).cross(q[2] - q[0])
+                if w.length < 1e-12:
+                    continue
+                face = self.bm.faces.new([self.bm.verts.new(p + w.normalized() * 0.001) for p in q])
             for loop, i in zip(face.loops, f):
                 k = c(base[i]) if callable(c) else c
                 if self.tinta:
@@ -447,6 +451,16 @@ def specchia(ob):
 def vuoto(nome, r, col, at=(0, 0, 0)):
     """un oggetto vuoto: `piatto_x` sopra un `colore_y`, un perno, un punto"""
     return fk.empty(nome, (at[0], -at[2], at[1]), r, col)
+
+
+def mobile(tag, perno, r, col, pezzi):
+    """un pezzo che si muove: `pezzo_<tag>` col perno dove gira, e dentro le mesh [(Pezzo, nome[, liscio])]"""
+    v = vuoto('pezzo_' + tag, r, col, perno)
+    for P, nome, *l in pezzi:
+        ob = P.fai(nome, v, col, *l)
+        for q in ob.data.vertices:
+            q.co -= Vector((perno[0], -perno[2], perno[1]))
+    return v
 
 
 def misura(r, b):

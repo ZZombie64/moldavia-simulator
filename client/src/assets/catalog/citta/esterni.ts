@@ -16,19 +16,10 @@ export const ESTERNI = defineAssets([
     id: 'banco-lavoro',
     name: 'Banco da lavoro con morsa',
     cat: 'garage',
+    // fatto in Blender (blender/casa/officina.py)
     build(k) {
-      const w = C.darkWood;
-      k.block(-0.35, 0.35, 0.85, 0.92, -0.9, 0.9, w, { solid: true });
-      for (const x of [-0.3, 0.3])
-        for (const z of [-0.85, 0.85]) k.block(x - 0.04, x + 0.04, 0, 0.85, z - 0.04, z + 0.04, w);
-      k.block(-0.3, 0.3, 0.2, 0.24, -0.85, 0.85, w);
-      // morsa, cassetta degli attrezzi, chiave inglese, barattolo di viti
-      k.block(0.2, 0.36, 0.92, 1.05, 0.55, 0.75, C.metal);
-      k.cyl(0.4, 1.0, 0.65, 0.012, 0.2, C.chrome, { rot: [0, 0, Math.PI / 2] });
-      k.block(-0.2, 0.05, 0.92, 1.08, -0.7, -0.25, [0.7, 0.2, 0.15]);
-      k.block(-0.05, 0.02, 1.08, 1.15, -0.5, -0.45, C.black);
-      k.block(0.0, 0.25, 0.92, 0.94, 0.0, 0.05, C.chrome, { rot: [0, 0.4, 0] });
-      k.post(-0.15, 0.92, 0.3, 0.06, 0.12, [0.75, 0.8, 0.8]);
+      k.model('banco-lavoro');
+      k.collider(0, 0.885, 0, 0.7, 0.07, 1.8);
       k.anchor('piano', 0, 0.92, 0.1);
     },
   },
@@ -36,20 +27,10 @@ export const ESTERNI = defineAssets([
     id: 'scaffale',
     name: 'Scaffale di metallo',
     cat: 'garage',
+    // fatto in Blender (blender/casa/officina.py)
     build(k) {
-      for (const x of [-0.2, 0.2])
-        for (const z of [-0.5, 0.5])
-          k.block(x - 0.02, x + 0.02, 0, 1.9, z - 0.02, z + 0.02, C.metal);
-      for (let s = 0; s < 4; s++)
-        k.block(-0.22, 0.22, 0.2 + s * 0.55, 0.23 + s * 0.55, -0.52, 0.52, C.metal, {
-          solid: s === 0,
-        });
-      // roba sopra: barattoli, scatole, un faro di ricambio
-      k.block(-0.15, 0.15, 0.23, 0.45, -0.4, -0.05, [0.62, 0.5, 0.32]);
-      k.post(0, 0.78, 0.25, 0.08, 0.18, [0.6, 0.25, 0.15]);
-      k.post(0, 0.78, 0.0, 0.08, 0.18, [0.3, 0.45, 0.3]);
-      k.block(-0.12, 0.12, 1.33, 1.5, -0.3, 0.3, [0.55, 0.45, 0.3]);
-      k.blob(0, 1.92, 0.2, 0.1, 0.1, 0.06, C.chrome);
+      k.model('scaffale');
+      k.collider(0, 0.215, 0, 0.44, 0.03, 1.04);
     },
   },
   {
@@ -98,12 +79,9 @@ export const ESTERNI = defineAssets([
     name: 'Radio',
     cat: 'garage',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/officina.py)
     build(k) {
-      k.block(-0.1, 0.1, 0, 0.22, -0.18, 0.18, k.c.legno!);
-      k.block(0.1, 0.105, 0.04, 0.18, -0.15, 0.02, [0.75, 0.68, 0.5], { layer: 'decal' });
-      k.block(0.1, 0.106, 0.13, 0.17, 0.05, 0.15, [0.9, 0.8, 0.5], { layer: 'glow' });
-      for (const z of [0.07, 0.13]) k.blob(0.11, 0.07, z, 0.02, 0.025, 0.025, C.black);
-      k.cyl(-0.05, 0.4, 0.1, 0.006, 0.4, C.chrome, { rot: [0.3, 0, 0] });
+      k.model('radio');
     },
   },
 

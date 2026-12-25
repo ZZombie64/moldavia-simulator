@@ -11,19 +11,9 @@ export const CASA = defineAssets([
     id: 'attacchi-termosifone',
     name: 'Attacchi del termosifone: i due tubi che escono dal muro, con le valvole (restano quando lo rubano)',
     cat: 'soggiorno',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      // origine a terra sul muro, davanti (+x) la stanza; i tubi ai due capi del termosifone (lungo 0,85)
-      const PIPE: [number, number, number] = [0.85, 0.82, 0.74];
-      for (const [z, y] of [
-        [-0.47, 0.62],
-        [0.47, 0.14],
-      ] as const) {
-        k.cyl(0.05, y, z, 0.016, 0.1, PIPE, { rot: [0, 0, Math.PI / 2] });
-        k.cyl(0.1, y, z, 0.024, 0.03, [0.6, 0.55, 0.4], { rot: [0, 0, Math.PI / 2] }); // raccordo
-        k.cyl(0.03, y / 2, z, 0.014, y, PIPE); // giù fino al pavimento, lungo il muro
-      }
-      k.cyl(0.1, 0.62, -0.47, 0.035, 0.012, [0.7, 0.12, 0.1], { rot: [0, 0, 0] }); // il volantino rosso
-      for (const z of [-0.3, 0.3]) k.box(0.02, 0.66, z, 0.04, 0.03, 0.04, [0.4, 0.4, 0.42]); // staffe
+      k.model('attacchi-termosifone');
     },
   },
   // ---------------- soggiorno ----------------
@@ -168,14 +158,10 @@ export const CASA = defineAssets([
     name: 'Orologio a pendolo',
     cat: 'soggiorno',
     slots: { legno: C.darkWood },
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.15, 0.15, 0, 1.9, -0.25, 0.25, w, { solid: true });
-      k.blob(0.0, 1.95, 0, 0.15, 0.1, 0.25, w);
-      k.post(0.155, 1.55, 0, 0.15, 0.01, C.enamel, { rot: [0, 0, Math.PI / 2] });
-      k.block(0.15, 0.16, 0.4, 1.3, -0.15, 0.15, C.glass, { layer: 'glow' });
-      k.blob(0.17, 0.65, 0, 0.01, 0.08, 0.08, [0.85, 0.66, 0.2]);
-      k.block(0.165, 0.17, 0.7, 1.3, -0.006, 0.006, [0.85, 0.66, 0.2]);
+      k.model('orologio-pendolo');
+      k.collider(0, 0.95, 0, 0.3, 1.9, 0.5);
     },
   },
   {
@@ -243,10 +229,9 @@ export const CASA = defineAssets([
     id: 'bombola',
     name: 'Bombola del gas',
     cat: 'cucina',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      k.post(0, 0, 0, 0.15, 0.55, [0.75, 0.2, 0.15]);
-      k.blob(0, 0.55, 0, 0.15, 0.08, 0.15, [0.75, 0.2, 0.15]);
-      k.post(0, 0.6, 0, 0.03, 0.08, C.chrome);
+      k.model('bombola');
     },
   },
   {
@@ -465,17 +450,9 @@ export const CASA = defineAssets([
     name: 'Attaccapanni col cappotto',
     cat: 'ingresso',
     slots: { legno: C.wood, cappotto: FABRIC },
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      k.post(0, 0, 0, 0.03, 1.8, k.c.legno!);
-      k.post(0, 0, 0, 0.18, 0.04, k.c.legno!);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
-        k.cyl(Math.cos(a) * 0.08, 1.7, Math.sin(a) * 0.08, 0.012, 0.18, k.c.legno!, {
-          rot: [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9],
-        });
-      }
-      k.blob(0.05, 1.4, 0, 0.15, 0.4, 0.2, k.c.cappotto!);
-      k.blob(-0.05, 1.82, 0.05, 0.12, 0.06, 0.12, [0.25, 0.22, 0.2]);
+      k.model('attaccapanni');
     },
   },
   {

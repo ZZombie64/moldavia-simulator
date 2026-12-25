@@ -474,16 +474,9 @@ export const ARREDI = defineAssets([
     id: 'portaombrelli',
     name: 'Portaombrelli di latta',
     cat: 'ingresso',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      k.post(0, 0, 0, 0.11, 0.48, [0.28, 0.4, 0.36]);
-      for (const y of [0.08, 0.4]) k.cyl(0, y, 0, 0.115, 0.02, GOLD);
-      const cols: RGB[] = [C.black, [0.5, 0.15, 0.15], C.wood];
-      cols.forEach((c, i) => {
-        const x = [0.03, -0.04, 0.01][i]!,
-          z = [0.03, 0.01, -0.05][i]!;
-        k.cyl(x * 1.6, 0.55, z * 1.6, 0.025, 0.6, c, { rot: [z * 2, 0, -x * 2] });
-        k.torus(x * 2.6, 0.87, z * 2.6 + 0.03, 0.035, C.darkWood, { rot: [0, Math.PI / 2, 0] });
-      });
+      k.model('portaombrelli');
     },
   },
 
