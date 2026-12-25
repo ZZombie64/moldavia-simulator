@@ -780,8 +780,8 @@ test('in testa fa più male, e l’arma dei compagni si vede', async () => {
   assert.equal(me.reload, true);
 });
 
-test('più si è, più è dura: le guardie reggono di più', async () => {
-  // quanti colpi al busto per stendere una guardia che da sola ne regge quattro
+test('le guardie reggono uguale da soli e in quattro', async () => {
+  // quanti colpi al busto per stendere una guardia
   const shots = async (names: string[]) => {
     const all = await band(`dura${names.length}`, names, ready());
     start(all);
@@ -801,7 +801,7 @@ test('più si è, più è dura: le guardie reggono di più', async () => {
     return n;
   };
   assert.equal(await shots(['a']), 4);
-  assert.equal(await shots(['a', 'b', 'c', 'd']), 6);
+  assert.equal(await shots(['a', 'b', 'c', 'd']), 4);
 });
 
 test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdono furgone e auto', async () => {

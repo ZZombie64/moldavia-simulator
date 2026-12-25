@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type NpcState, STREET_HP, foeHp } from '@game/shared';
+import { type NpcState, STREET_HP } from '@game/shared';
 import { type Crew, DOWN_TIME, type MilitiaDeps, type Ride, SEARCH_TIME, type Sim } from './kit';
 
 /** Chi c’è in giro: agenti, equipaggi, chi scappa e i suoi mezzi. Agenti che nascono, salgono, scendono, se ne vanno. */
@@ -90,7 +90,7 @@ export function createSquad(d: MilitiaDeps) {
       stuckT: 0,
       stuckAt: at.clone(),
       downT: mode === 'down' ? DOWN_TIME : 0,
-      hp: raid() ? STREET_HP * foeHp(d.players().length) : 2,
+      hp: raid() ? STREET_HP : 2,
       out: false,
       earT: 0,
       climb: null,

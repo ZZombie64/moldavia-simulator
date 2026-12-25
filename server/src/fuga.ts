@@ -20,8 +20,7 @@ import {
   STREET_HURT,
   chaseCars,
   escapePlan,
-  foeDmg,
-  foeHp,
+  FOE_DMG,
   holdMs,
   isStreetMan,
   onSpot,
@@ -223,7 +222,7 @@ export class Escape {
       c.men[`via${i}`] = {
         car: c.cars[i % c.cars.length]!,
         side: i < c.cars.length ? -1 : 1,
-        hp: STREET_HP * foeHp(crew),
+        hp: STREET_HP,
       };
   }
   /** se tornate dentro per un po', fuori danno il cambio ai caduti */
@@ -452,7 +451,7 @@ export class Escape {
     if (!p || p.target !== id || !this.run.state.chase) return;
     this.pending.delete(k);
     if (!hit || Date.now() > p.until) return;
-    const dmg = foeDmg(this.run.crew());
+    const dmg = FOE_DMG;
     if (!p.car) return this.run.hurt(id, (isStreetMan(k) ? 11 : 9) * dmg * STREET_HURT);
     this.hurtCar(CAR_HURT.shot * dmg);
     if (Math.random() < 0.25) this.run.hurt(id, 7 * dmg * STREET_HURT);

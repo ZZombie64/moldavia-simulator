@@ -32,8 +32,7 @@ import {
   foesMax,
   pileLoads,
   waveSize,
-  bankDmg,
-  foeHp,
+  BANK_DMG,
   BREACH_WARN_MS,
   KICK_MS,
   ROPE_MS,
@@ -234,7 +233,7 @@ export class HeistRun {
         this.plan.breaches.filter((b, i) => b.kind === 'varco' && this.state.breaches[i]),
       shoot: (g, target, hit, dmg) => {
         this.host.broadcast({ t: 'heistShot', k: g.k, target, hit });
-        if (hit) this.hurt(target, dmg * bankDmg(this.standing));
+        if (hit) this.hurt(target, dmg * BANK_DMG);
         const pos = this.host.people().find((q) => q.id === target)?.pos;
         if (!pos) return;
         // chi manca il bersaglio può prendere il vetro lì dietro
@@ -436,7 +435,6 @@ export class HeistRun {
     s.wave.next = now + (s.alarmOff ? WAVE_FIRST_QUIET_MS : WAVE_FIRST_MS);
     s.wave.until = s.wave.next - WAVE_ARRIVE_MS;
     this.guards.forEach((g, i) => {
-      g.hp *= foeHp(this.standing);
       g.full = g.hp;
       g.mode = 'corre';
       g.path = [];
@@ -923,7 +921,7 @@ export class HeistRun {
       // di lato, da dietro o mentre si scopre per sparare passa
       const [x, , z] = from;
       if (g.mode === 'spara' || facing(g, { x, z }) < SHIELD_COS) return false;
-      g.shield = Math.max(0, g.shield - body / foeHp(this.standing));
+      g.shield = Math.max(0, g.shield - body);
       return tell('scudo', g.shield / SHIELD_HP, !g.shield);
     }
     if (g.kind !== 'tank') return false;
@@ -1543,7 +1541,7 @@ export class HeistRun {
   }
 
   private enter(now: number, crew: number, inside: Foe[]) {
-    for (const c of this.coming.filter((q) => now >= q.at)) this.arrive(c, now, crew);
+    for (const c of this.coming.filter((q) => now >= q.at)) this.arrive(c, now);
     this.coming = this.coming.filter((q) => now < q.at);
     if (!this.queue.length || now < this.nextPush || !inside.length) return;
     // le guardie della banca ancora in piedi contano mezze: se no all'inizio non entrerebbe nessuno
@@ -1619,7 +1617,7 @@ export class HeistRun {
     }
   }
   /** uno di loro si affaccia: da fuori della porta, da dietro il muro saltato, o in cima alla corda */
-  private arrive(c: (typeof this.coming)[number], now: number, crew: number) {
+  private arrive(c: (typeof this.coming)[number], now: number) {
     const { plan } = this;
     const gate = 'gate' in c.entry ? doorOf(plan, c.entry.gate) : null;
     const at = gate
@@ -1644,7 +1642,6 @@ export class HeistRun {
     // oltre l'anta spalancata, prima di allargarsi
     g.path = rope ? [at] : [step(gate ? 1.2 : 0.7), at];
     g.enter = { rope: rope ? now + ROPE_MS : 0, run: Assault.runOf(c.kind) * 1.1 };
-    g.hp *= foeHp(crew);
     g.full = g.hp;
     g.mode = rope ? 'cala' : 'entra';
     const jobs = ['avanti', 'fuoco', 'fianco'] as const;
