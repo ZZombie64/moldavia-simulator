@@ -173,7 +173,8 @@ export const PHOTO_TIP: Record<HeistPhoto, Txt> = {
 
 // ------------------------------------------------------------ lo stato
 
-export const HEIST_HP = 100;
+/** la vita di tutti, tranne l'armato (era 100; Phil, 25 dicembre) */
+export const HEIST_HP = 120;
 export const HEIST_HP_ARMATO = 150;
 /** la vita piena di uno: conta il ruolo e il giubbotto pagato, se ce l'ha; i vestiti no (Phil, 25 dicembre) */
 export const heistHp = (m: Pick<HeistMan, 'role' | 'vest'>) =>

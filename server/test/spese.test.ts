@@ -46,14 +46,10 @@ test('la mazzetta si paga una volta, e all’alba è finita', async () => {
   assert.ok(!saved('mazzetta').bribe);
 });
 
-test('giubbotti: uno a testa, e nel colpo si vedono', async () => {
+test('giubbotti: si pagano una volta per tutti, e nel colpo si vedono', async () => {
   const [a, b] = await band('giubbotti', ['a', 'b'], rich(2000));
   for (let i = 0; i < 4; i++) a!.say({ t: 'extra', buy: 'giubbotti' });
-  assert.equal(
-    saved('giubbotti').money,
-    2000 - 2 * EXTRAS.giubbotti.price,
-    'mai più di uno a testa',
-  );
+  assert.equal(saved('giubbotti').money, 2000 - EXTRAS.giubbotti.price, 'una volta sola');
   a!.say({ t: 'heist', act: { a: 'role', role: 'armato' } });
   b!.say({ t: 'heist', act: { a: 'role', role: 'forte' } });
   a!.say({ t: 'heist', act: { a: 'start' } });
@@ -66,7 +62,7 @@ test('giubbotti: uno a testa, e nel colpo si vedono', async () => {
     heist: { state: { inside: boolean } };
   };
   r.job.finish(false);
-  assert.equal(saved('giubbotti').heist!.extras!.giubbotti, 2);
+  assert.equal(saved('giubbotti').heist!.extras!.giubbotti, 1);
 });
 
 test('i vestiti sono solo da vedere: corpetto ed elmetto non danno vita', async () => {

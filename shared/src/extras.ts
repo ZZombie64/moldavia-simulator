@@ -47,12 +47,15 @@ export const EXTRAS: Record<ExtraId, { name: string; desc: string; price: number
   ),
   giubbotti: tl(
     {
-      name: 'Giubbotto antiproiettile',
-      desc: `Uno a testa: ${VEST_HP} di vita in più`,
-      price: 300,
+      name: 'Giubbotti antiproiettile',
+      desc: `Per tutta la banda: ${VEST_HP} di vita in più a testa`,
+      price: 250,
     },
-    { name: 'Bulletproof vest', desc: `One each: ${VEST_HP} extra health` },
-    { name: 'Chaleco antibalas', desc: `Uno por cabeza: ${VEST_HP} de vida más` },
+    { name: 'Bulletproof vests', desc: `For the whole gang: ${VEST_HP} extra health each` },
+    {
+      name: 'Chalecos antibalas',
+      desc: `Para toda la banda: ${VEST_HP} de vida más por cabeza`,
+    },
   ),
   riserva: tl(
     {
@@ -71,11 +74,10 @@ export const EXTRAS: Record<ExtraId, { name: string; desc: string; price: number
   ),
 };
 
-/** quello che è già pagato per il prossimo colpo (HeistPrep.extras); i giubbotti si contano */
+/** quello che è già pagato per il prossimo colpo (HeistPrep.extras) */
 export type HeistExtras = Partial<Record<HeistExtra, number>>;
 
-/** si può ancora comprare? I giubbotti uno a testa, il resto una volta */
-export const extraLeft = (have: HeistExtras | undefined, id: HeistExtra, players: number) =>
-  (have?.[id] ?? 0) < (id === 'giubbotti' ? players : 1);
+/** si può ancora comprare? Ognuna una volta, per tutta la banda (i giubbotti erano uno a testa; Phil, 25 dicembre) */
+export const extraLeft = (have: HeistExtras | undefined, id: HeistExtra) => !have?.[id];
 
 export const extraPaid = () => L('✔ PAGATO', '✔ PAID', '✔ PAGADO');

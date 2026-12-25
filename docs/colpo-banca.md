@@ -158,7 +158,7 @@ Sulla lavagna del colpo, di giorno e coi soldi della cassa. Nessuna è obbligato
 no; se in banca non ci si è mai entrati restano pagate. Niente debiti né rate.
 
 - **Basista** (600 lei): la missione segna solo le cassette di sicurezza con dentro l'oro.
-- **Giubbotti** (300 a testa): 50 di vita in più per tutti.
+- **Giubbotti** (250, una volta per tutta la banda [deciso: Phil, 25 dicembre; prima 300 a testa]): 50 di vita in più a testa.
 - **Riserva come si deve** (800): se l'auto della fuga è andata, ne aspetta una uguale e intera.
 
 ## I setup
@@ -338,7 +338,7 @@ agli estremi. Quando l'auto è di qua con chi la guida si passa al quartiere: ch
   raccoglie anche dalle guardie [proposta]. I nomi sono inventati.
 - **Silenziatore** [proposta]: solo sulle pistole, si sente lo sparo solo nella stessa stanza, dura circa 8 colpi.
   Quello «fatto in casa» di Prigozhin è un'altra cosa e cambia nome.
-- **Vita** [proposta]: 100. Al riparo risale fino a metà; una medicazione la riempie. A zero si va a terra, e un compagno
+- **Vita** [deciso: Phil, 25 dicembre]: 120, l'armato 150. Al riparo risale fino a 50; una medicazione la riempie. A zero si va a terra, e un compagno
   ha 30 secondi per rialzarti. Da soli ci si rialza una volta.
 - **Mirare** [da migliorare: Phil, 24 dicembre; come: proposta]: clic destro tenuto (LT col controller, se davanti non c'è
   niente da prendere). L'arma va alle tacche, la visuale si stringe, si cammina più piano e non si corre.
