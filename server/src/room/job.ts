@@ -50,8 +50,6 @@ export class BankJob {
   /** da quando sono tutti in garage col bottino */
   private homeSince = 0;
 
-  // ---- il colpo in banca ----
-
   /** quello che la banda ha preparato (la banca c'è sempre, anche prima di sbloccare il colpo) */
   get prep(): HeistPrep {
     return (this.room.gang.heist ??= freshPrep(1 + Math.floor(Math.random() * 1e6)));
@@ -76,7 +74,7 @@ export class BankJob {
           this.room.broadcast(msg);
         },
         dead: (id) => this.room.takeOut(id, 'banca', true),
-        police: (pos) => this.room.broadcast({ t: 'call', pos, id: `m${this.room.alarm.calls++}` }),
+        police: (pos) => this.room.alarm.police(pos),
         car: () => this.room.car.pos,
         escort: (id) => this.room.broadcast({ t: 'heistOut', id }),
         trunk: () => this.room.car.trunk,
@@ -183,10 +181,10 @@ export class BankJob {
           })),
         blocks: () => [this.room.car.pos, this.room.bikes.moped.pos],
         done: (what, by) => this.setupDone(what, by),
-        police: (pos) => this.room.broadcast({ t: 'call', pos, id: `m${this.room.alarm.calls++}` }),
+        police: (pos) => this.room.alarm.police(pos),
         cutter: (id) => gearOf(this.room.gang, id).equip.includes('pinze'),
         wail: (by) => {
-          this.room.alarm.level = Math.min(100, this.room.alarm.level + 30);
+          this.room.alarm.add(30);
           this.room.alarm.blame(by, 'antifurto', 30);
         },
       },
@@ -353,5 +351,12 @@ export class BankJob {
     if (!state.open.includes('caveau')) state.open.push('caveau');
     state.car ||= 6;
     this.room.heist.escape.jump(to, pos);
+  }
+
+  /** le auto da rubare per il colpo, nelle notti normali */
+  tickSetups(now: number) {
+    if (!this.setups) return;
+    this.setups.tick(now, Math.min(0.5, (now - this.setupsAt) / 1000));
+    this.setupsAt = now;
   }
 }

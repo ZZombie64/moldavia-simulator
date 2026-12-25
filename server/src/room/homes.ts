@@ -30,8 +30,6 @@ export class Homes {
   /** ultima asse o coccio calpestato da ognuno (ms) */
   private stepped = new Map<string, number>();
 
-  // ---- notte ----
-
   openDoor(userId: string, door: string, quiet = false) {
     if (this.room.heist) return;
     if (this.room.phase !== 'night' || !APT_ID.test(door)) return;
@@ -72,8 +70,8 @@ export class Homes {
 
   /** la barricata della scala crollata: la sfonda solo il Forte, una volta per notte */
   barricade(userId: string, bi: number) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || c.state.role !== 'forte') return;
+    const c = this.room.free(userId);
+    if (!c || c.state.role !== 'forte') return;
     if (COLLAPSED_STAIRS[bi] === undefined || this.room.world.barricades?.includes(bi)) return;
     (this.room.world.barricades ??= []).push(bi);
     this.room.alarm.lastNoise = c.state.pos;
@@ -82,16 +80,16 @@ export class Homes {
 
   /** il lucchetto del cancello di una villetta: una volta tagliato resta aperto fino alla notte dopo */
   gate(userId: string, apt: string) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || typeof apt !== 'string') return;
+    const c = this.room.free(userId);
+    if (!c || typeof apt !== 'string') return;
     if (!/^a\d+-0-V$/.test(apt) || this.room.world.gates?.includes(apt)) return;
     (this.room.world.gates ??= []).push(apt);
     this.room.broadcast({ t: 'gate', apt, by: userId });
   }
 
   trap(userId: string, apt: string, n: number) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || !APT_ID.test(apt)) return;
+    const c = this.room.free(userId);
+    if (!c || !APT_ID.test(apt)) return;
     const trap = rollApartment(this.room.world.lootSeed, apt).traps[n];
     const key = trapKey(apt, n);
     if (!trap || this.room.world.disarmed.includes(key)) return;
@@ -106,7 +104,7 @@ export class Homes {
     this.room.broadcast({ t: 'trap', apt, n, trap, by: userId });
     // in punta di piedi i cocci scricchiolano la metà
     const loud = TRAP_LOUD[trap] * (trap === 'vetri' && c.state.crouch ? 0.5 : 1);
-    this.room.alarm.level = Math.min(100, this.room.alarm.level + loud);
+    this.room.alarm.add(loud);
     this.room.alarm.lastNoise = c.state.pos;
     this.room.alarm.blame(userId, trap, Math.max(BLAME_MIN, loud));
     // chi dorme lì sente tutto
@@ -117,8 +115,8 @@ export class Homes {
 
   /** qualcuno ha finito di disarmare una trappola */
   disarm(userId: string, apt: string, n: number) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || !APT_ID.test(apt)) return;
+    const c = this.room.free(userId);
+    if (!c || !APT_ID.test(apt)) return;
     const trap = rollApartment(this.room.world.lootSeed, apt).traps[n];
     if (!trap || !canDisarm(c.state.role, gearOf(this.room.gang, userId), trap)) return;
     const key = trapKey(apt, n);
@@ -135,8 +133,8 @@ export class Homes {
 
   /** un posto chiuso aperto con l'attrezzo (o l'abilità) giusto */
   unlock(userId: string, apt: string, secret: SecretKind) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || !APT_ID.test(apt)) return;
+    const c = this.room.free(userId);
+    if (!c || !APT_ID.test(apt)) return;
     if (!this.room.world.openDoors.includes(apt)) return;
     if (!rollApartment(this.room.world.lootSeed, apt).secrets.includes(secret)) return;
     const combo = secret === 'cassaforte' && this.room.world.opened.includes(comboKey(apt));
@@ -149,8 +147,8 @@ export class Homes {
 
   /** un mobile frugato (cassetti, ante): lo fa chiunque, a mano */
   rummage(userId: string, apt: string, n: number) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || !APT_ID.test(apt)) return;
+    const c = this.room.free(userId);
+    if (!c || !APT_ID.test(apt)) return;
     if (!this.room.world.openDoors.includes(apt) || n < 0 || n > 63) return;
     const key = `${apt}:m${n}`;
     if (this.room.world.opened.includes(key)) return;
@@ -160,8 +158,8 @@ export class Homes {
 
   /** municipio, chiesa e mercato di Navi: la porta o la cassaforte scassinata, da lì davanti (shared/src/places.ts) */
   place(userId: string, place: string, act: PlaceAct) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || this.room.heist) return;
+    const c = this.room.free(userId);
+    if (!c || this.room.heist) return;
     if (typeof place !== 'string') return;
     const seed = this.room.world.lootSeed;
     // le rimesse delle villette, e il calendario del funzionario (shared/src/annexes.ts)

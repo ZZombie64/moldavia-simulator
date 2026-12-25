@@ -2,14 +2,13 @@ import {
   type MopedState,
   type SidecarState,
   heistCarHome,
-  T,
   L,
   type Vec3,
   itemKindOf,
   fitsMoped,
   MOPED_HOME,
 } from '@game/shared';
-import { send, isVec } from './kit.js';
+import { isVec, within } from './kit.js';
 import type { Room } from '../room.js';
 
 /** il motorino al suo posto, davanti al garage */
@@ -44,24 +43,19 @@ export class Bikes {
     return !!this.sidecar?.pos && heistCarHome(this.sidecar.pos);
   }
 
-  // ---- motorino di Fred ----
-
   /** sale solo chi ha il ruolo Fred, da vicino, se non è già in macchina o a terra */
   rideMoped(userId: string, on: boolean) {
     const c = this.room.clients.get(userId);
     if (!c) return;
     if (!on) return this.offMoped(userId);
     if (c.state.role !== 'fred')
-      return send(c.ws, {
-        t: 'error',
-        message: T(() =>
-          L(
-            'È il motorino di Fred: lo guida solo lui',
-            'It’s Fred’s scooter: only he rides it',
-            'Es el ciclomotor de Fred: solo lo lleva él',
-          ),
+      return this.room.refuse(c, () =>
+        L(
+          'È il motorino di Fred: lo guida solo lui',
+          'It’s Fred’s scooter: only he rides it',
+          'Es el ciclomotor de Fred: solo lo lleva él',
         ),
-      });
+      );
     if (
       this.moped.rider ||
       c.state.arrested ||
@@ -116,15 +110,14 @@ export class Bikes {
     ];
     if (nums.length !== 9 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
       return;
-    const clamp = (n: number, a: number) => Math.max(-a, Math.min(a, n));
     Object.assign(this.moped, {
       pos: m.pos,
       yaw: m.yaw,
-      lean: clamp(m.lean, 1.2),
-      pitch: clamp(m.pitch, 1.4),
-      speed: clamp(m.speed, 60),
-      throttle: clamp(m.throttle, 1),
-      steer: clamp(m.steer, 1),
+      lean: within(m.lean, 1.2),
+      pitch: within(m.pitch, 1.4),
+      speed: within(m.speed, 60),
+      throttle: within(m.throttle, 1),
+      steer: within(m.steer, 1),
       horn: !!m.horn,
       fallen: !!m.fallen,
     });
@@ -167,13 +160,12 @@ export class Bikes {
     if (!nums.every((n) => typeof n === 'number' && Number.isFinite(n))) return;
     if (this.room.job.setups?.drive(userId, m)) return;
     if (!s || s.rider !== userId) return;
-    const clamp = (n: number, a: number) => Math.max(-a, Math.min(a, n));
     Object.assign(s, {
       pos: m.pos,
       yaw: m.yaw,
-      speed: clamp(m.speed, 40),
-      throttle: clamp(m.throttle, 1),
-      steer: clamp(m.steer, 1),
+      speed: within(m.speed, 40),
+      throttle: within(m.throttle, 1),
+      steer: within(m.steer, 1),
     });
   }
 

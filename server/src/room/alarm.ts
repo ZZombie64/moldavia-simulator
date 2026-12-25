@@ -10,6 +10,10 @@ import {
   type NoiseCause,
   ALARM_DEAF,
   isNoiseCause,
+  SHOT_ECHO_MS,
+  ALARM_DECAY,
+  ALARM_SHOUT,
+  ALARM_CALL,
 } from '@game/shared';
 import { isVec } from './kit.js';
 import type { Room } from '../room.js';
@@ -23,18 +27,18 @@ export class Alarm {
   // rischio: allarme del vicinato, chiamate alla milizia, agenti (simulati dal capo)
   level = 0;
   /** fino a quando il rumore che arriva è l'eco di uno sparo (vedi raise) */
-  shotUntil = 0;
+  private shotUntil = 0;
   /** di chi è la colpa: barra dell'allarme alzata per giocatore e causa (cala col tempo), e l'ultima scritta */
-  blames = new Map<string, { n: number; at: number; last: number }>();
+  private blames = new Map<string, { n: number; at: number; last: number }>();
   /** quanto ognuno ha alzato la barra di recente (cala come lei): chi ne ha di più ha fatto chiamare la milizia */
-  guilt = new Map<string, { n: number; at: number }>();
+  private guilt = new Map<string, { n: number; at: number }>();
   lastNoise: Vec3 = [0, 0, 0];
   lastShout = 0;
   lastCall = 0;
-  calls = 0;
+  private calls = 0;
   /** quante di quelle erano rinforzi, quante in questo inseguimento, e quando c'è stato l'ultimo e si inseguiva */
-  backups = 0;
-  chase = { sent: 0, at: 0, seen: 0 };
+  private backups = 0;
+  private chase = { sent: 0, at: 0, seen: 0 };
 
   /**
    * Alza l'allarme dei vicini. Nei secondi dopo uno sparo il resto del baccano non conta (SHOT_ECHO_MS):
@@ -42,8 +46,70 @@ export class Alarm {
    */
   raise(amount: number) {
     if (Date.now() < this.shotUntil) return 0;
-    this.level = Math.min(100, this.level + amount);
+    this.add(amount);
     return amount;
+  }
+
+  /** alza la barra e basta, anche durante l'eco di uno sparo */
+  add(amount: number) {
+    this.level = Math.min(100, this.level + amount);
+  }
+
+  /** uno sparo vero: alza la barra, copre il resto del baccano per un po', e la milizia sa dove venire */
+  gunshot(pos: Vec3, amount: number) {
+    this.add(amount);
+    this.shotUntil = Date.now() + SHOT_ECHO_MS;
+    this.lastNoise = pos;
+  }
+
+  /** parte una volante */
+  police(pos: Vec3, backup = false) {
+    this.room.broadcast({
+      t: 'call',
+      pos,
+      id: `m${this.calls++}`,
+      ...(backup ? { backup } : {}),
+    });
+  }
+
+  /** qualcuno ha chiamato la milizia, per colpa di by: non più di tre volte a notte (i rinforzi non contano) */
+  report(now: number, pos: Vec3, by: string | undefined) {
+    if (this.tired) return;
+    this.lastCall = now;
+    this.police(pos);
+    if (by && this.room.clients.has(by)) this.room.broadcast({ t: 'blame', by, what: 'milizia' });
+  }
+  private get tired() {
+    return this.calls - this.backups >= 3;
+  }
+
+  /** la notte ricomincia da zero */
+  reset() {
+    this.level = this.peak = this.shotUntil = 0;
+    this.blames.clear();
+    this.guilt.clear();
+    this.calls = this.backups = this.lastCall = this.lastShout = 0;
+    this.chase = { sent: 0, at: 0, seen: 0 };
+  }
+
+  /** la barra cala da sola col silenzio */
+  decay(dt: number) {
+    this.level = Math.max(0, this.level - ALARM_DECAY * dt);
+    this.peak = Math.max(this.peak, this.level);
+  }
+
+  /** troppo baccano: qualcuno grida dalla finestra */
+  shout(now: number) {
+    if (this.level < ALARM_SHOUT || now - this.lastShout <= 12000) return;
+    this.lastShout = now;
+    this.room.broadcast({ t: 'shout', pos: this.lastNoise });
+  }
+
+  /** ancora di più: chiamano la milizia */
+  callPolice(now: number) {
+    if (this.level < ALARM_CALL || now - this.lastCall <= 60000 || this.tired) return;
+    this.level -= 25;
+    this.report(now, this.lastNoise, this.guiltiest());
   }
 
   /**
@@ -69,7 +135,6 @@ export class Alarm {
     this.blames.set(key, b);
   }
 
-  /** chi ha alzato di più la barra di recente (per dire di chi è la colpa della milizia) */
   /** una volante insegue un mezzo: per radio ne arrivano altre, una ogni tanto (nel colpo ci pensa fuga.ts) */
   backup(now: number) {
     if (this.room.heist) return;
@@ -93,9 +158,11 @@ export class Alarm {
     c.sent++;
     this.backups++;
     const pos = this.room.clients.get(lead.prey!)?.state.pos ?? lead.pos;
-    this.room.broadcast({ t: 'call', pos, id: `m${this.calls++}`, backup: true });
+    this.police(pos, true);
   }
-  guiltiest() {
+
+  /** chi ha alzato di più la barra di recente (per dire di chi è la colpa della milizia) */
+  private guiltiest() {
     const now = Date.now();
     let best = '';
     let most = 0;
@@ -107,9 +174,8 @@ export class Alarm {
   }
 
   noise(userId: string, pos: Vec3, amount: number, why?: NoiseCause) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || !(amount > 0) || !isVec(pos))
-      return;
+    const c = this.room.free(userId);
+    if (!c || !(amount > 0) || !isVec(pos)) return;
     // nel colpo in banca l'allarme è quello della banca (heist.ts): il quartiere dorme
     if (this.room.heist) return;
     if (amount <= ALARM_DEAF) return;

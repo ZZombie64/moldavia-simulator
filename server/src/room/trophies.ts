@@ -6,8 +6,6 @@ import type { Room } from '../room.js';
 export class Trophies {
   constructor(private readonly room: Room) {}
 
-  // ---- achievement della banda (shared/src/trophies.ts): uno sblocca, sbloccano tutti ----
-
   /** la banda prende un achievement (se non ce l'ha già): salvato e annunciato a tutti */
   give(id: TrophyId, userId: string) {
     if (TROPHIES[id].soon || this.room.gang.trophies?.[id]) return;

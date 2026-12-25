@@ -8,7 +8,7 @@ import {
   RADIO_TAPE,
   RADIO_STATIONS,
 } from '@game/shared';
-import { isVec, send } from './kit.js';
+import { isVec } from './kit.js';
 import type { Room } from '../room.js';
 
 /** La macchina della banda: posti, guida, comandi, baule, cassette. */
@@ -38,8 +38,6 @@ export class Driving {
     this.room.broadcast({ t: 'kid', i, by: userId });
   }
 
-  // ---- macchina ----
-
   /** salire (posto libero, vicino alla macchina) o scendere (null) */
   seat(userId: string, seat: number | null) {
     const c = this.room.clients.get(userId);
@@ -47,32 +45,25 @@ export class Driving {
     if (seat === null) return this.unseat(userId);
     if (!Number.isInteger(seat) || seat < 0 || seat >= CAR_SEATS || c.state.arrested) return;
     if (this.room.phase === 'night' && this.room.heist?.state.chase?.car === 0)
-      return send(c.ws, {
-        t: 'error',
-        message: T(() =>
-          L(
-            'Quest’auto è andata: cercate quella di riserva',
-            'This car is done for: find the spare',
-            'Este coche está para el desguace: buscad el de reserva',
-          ),
+      return this.room.refuse(c, () =>
+        L(
+          'Quest’auto è andata: cercate quella di riserva',
+          'This car is done for: find the spare',
+          'Este coche está para el desguace: buscad el de reserva',
         ),
-      });
+      );
     if (this.room.garage.carRaised)
-      return send(c.ws, {
-        t: 'error',
-        message: T(() =>
-          L(
-            'È sul ponte: prima va abbassata',
-            'It’s on the lift: lower it first',
-            'Está en el elevador: antes hay que bajarlo',
-          ),
+      return this.room.refuse(c, () =>
+        L(
+          'È sul ponte: prima va abbassata',
+          'It’s on the lift: lower it first',
+          'Está en el elevador: antes hay que bajarlo',
         ),
-      });
+      );
     if (this.room.car.seats[seat])
-      return send(c.ws, {
-        t: 'error',
-        message: T(() => L('Quel posto è preso', 'That seat is taken', 'Ese sitio está ocupado')),
-      });
+      return this.room.refuse(c, () =>
+        L('Quel posto è preso', 'That seat is taken', 'Ese sitio está ocupado'),
+      );
     const [x, , z] = this.room.car.pos;
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
     this.unseat(userId);

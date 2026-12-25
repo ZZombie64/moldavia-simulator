@@ -1,4 +1,4 @@
-import { type Client, lower, send, isVec, RES_SHOT_ALARM, TRAP_LOUD } from './room/kit.js';
+import { type Client, lower, send, isVec, RES_SHOT_ALARM } from './room/kit.js';
 import {
   type Phase,
   type GangState,
@@ -26,18 +26,11 @@ import {
   type Vec3,
   type ServerMessage,
   type OfficeAction,
-  SHOT_ECHO_MS,
   inBase,
   type LobbyState,
   NIGHT_REAL_MS,
   type Txt,
   inBank,
-  ALARM_DECAY,
-  ALARM_DEAF,
-  WAKE_DECAY,
-  WAKE_STIR,
-  ALARM_SHOUT,
-  ALARM_CALL,
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { Office } from './office.js';
@@ -62,16 +55,15 @@ import { Shops } from './room/shops.js';
 import { Trophies } from './room/trophies.js';
 import { Dawn } from './room/dawn.js';
 
-const CRY_NOISE = 2.4;
-const CRY_WAKE = 1.2;
+/** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
+const NPCS_MAX = 40;
+
 /**
  * Una stanza per istanza dell'Activity (discordSdk.instanceId), legata alla banda del server Discord.
  * Fase "lobby": ruoli (unici), pronti, acquisti; l'host avvia la notte.
  * Fase "night": il server tiene porte aperte e posizione del bottino; all'alba vende e torna alla lobby.
+ * Qui ci sono chi è collegato, le fasi e il giro del server; le regole stanno nei pezzi di room/, uno per argomento.
  */
-/** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
-const NPCS_MAX = 40;
-
 export class Room {
   readonly driving = new Driving(this);
   readonly bikes = new Bikes(this);
@@ -172,21 +164,6 @@ export class Room {
   }
 
   private freshWorld(): WorldState {
-    this.residents.wake.clear();
-    this.residents.chain.clear();
-    this.quarter.partyCall = 0;
-    this.loot.sunk.clear();
-    this.quarter.porters.clear();
-    this.quarter.guards.clear();
-    this.guns.shots.clear();
-    this.residents.fakeGun.clear();
-    this.quarter.naps.clear();
-    this.quarter.cries.clear();
-    this.residents.rUntil.clear();
-    this.bodies.bUntil.clear();
-    this.bodies.authors.clear();
-    this.bodies.liftAt.clear();
-    this.loot.soldTonight = {};
     const hot = Object.entries(this.gang.hot ?? {})
       .filter(([, n]) => n > 0)
       .map(([b]) => Number(b));
@@ -280,9 +257,7 @@ export class Room {
     c.away = setTimeout(() => this.depart(userId), AWAY_MS);
     // chi guida lascia il volante, chi porta un compagno lo posa
     this.bodies.dropLift(userId);
-    this.driving.unseat(userId);
-    this.bikes.offMoped(userId);
-    this.bikes.offSidecar(userId);
+    this.offRides(userId);
     if (this.hostId === userId) this.newHost();
     const { name } = c.state;
     this.toast(
@@ -309,13 +284,15 @@ export class Room {
     clearTimeout(c.away);
     this.bodies.dropLift(userId);
     if (this.phase === 'night') this.heist?.leave(userId);
+    this.offRides(userId);
+    this.loot.dropAll(userId, c.state.pos);
+  }
+
+  /** giù da qualunque mezzo */
+  private offRides(userId: string) {
     this.driving.unseat(userId);
     this.bikes.offMoped(userId);
     this.bikes.offSidecar(userId);
-    for (const [id, s] of Object.entries(this.world.items)) {
-      if (s.at === 'held' && s.by === userId)
-        this.loot.set(id, { at: 'world', pos: c.state.pos }, userId);
-    }
   }
 
   private depart(userId: string) {
@@ -341,10 +318,7 @@ export class Room {
     // un ruolo che non esiste (client vecchio o messaggio inventato) rompe la lobby di tutti
     if (role !== null && !(ROLES as readonly string[]).includes(role)) return;
     if (role && [...this.clients.values()].some((o) => o !== c && o.state.role === role)) {
-      return send(c.ws, {
-        t: 'error',
-        message: T(() => L('Ruolo già preso', 'Role already taken', 'Papel ya ocupado')),
-      });
+      return this.refuse(c, () => L('Ruolo già preso', 'Role already taken', 'Papel ya ocupado'));
     }
     c.state.role = role;
     if (role !== 'fred') this.bikes.offMoped(userId);
@@ -364,16 +338,13 @@ export class Room {
     const all = [...this.clients.values()];
     const ok = all.every((c) => c.state.role && (c.ready || c.state.id === userId));
     if (!ok)
-      return send(this.clients.get(userId)!.ws, {
-        t: 'error',
-        message: T(() =>
-          L(
-            'Tutti devono scegliere un ruolo ed essere pronti',
-            'Everyone has to pick a role and be ready',
-            'Todos tienen que elegir un papel y estar listos',
-          ),
+      return this.refuse(this.clients.get(userId)!, () =>
+        L(
+          'Tutti devono scegliere un ruolo ed essere pronti',
+          'Everyone has to pick a role and be ready',
+          'Todos tienen que elegir un papel y estar listos',
         ),
-      });
+      );
     this.startNight();
     this.broadcast({ t: 'world', world: this.world });
     this.broadcastLobby();
@@ -381,40 +352,28 @@ export class Room {
 
   /** la notte comincia: tutto azzerato */
   startNight() {
-    const all = [...this.clients.values()];
     this.heist = null;
     this.phase = 'night';
     this.nightStart = Date.now();
     this.office.reset();
     this.emptyCar();
+    for (const part of [
+      this.residents,
+      this.quarter,
+      this.bodies,
+      this.loot,
+      this.guns,
+      this.alarm,
+    ])
+      part.reset();
     this.world = this.freshWorld();
     const sc = sidecarVilla(this.world.lootSeed);
     this.bikes.sidecar = sc ? { apt: sc, speed: 0, throttle: 0, steer: 0, rider: null } : null;
     this.job.setups = this.job.newSetups();
     this.job.setupsAt = this.nightStart;
-    this.loot.stashedBy = [];
-    this.loot.lastHolder.clear();
-    for (const c of all) {
-      c.ready = false;
-      c.state.carry = null;
-      c.state.lift = undefined;
-      c.state.held = undefined;
-      c.state.arrested = c.state.dead = c.state.down = false;
-    }
-    this.alarm.level = 0;
-    this.alarm.peak = 0;
-    this.alarm.blames.clear();
-    this.alarm.guilt.clear();
-    this.bodies.kidFrom.clear();
-    this.bodies.dogFrom.clear();
-    this.residents.aimStart.clear();
-    this.residents.resShots.clear();
-    this.alarm.shotUntil = 0;
-    this.alarm.calls = 0;
-    this.alarm.backups = 0;
-    this.alarm.chase = { sent: 0, at: 0, seen: 0 };
+    for (const c of this.clients.values()) c.ready = false;
+    this.freshPlayers();
     this.npcs = [];
-    this.alarm.lastCall = this.alarm.lastShout = 0;
   }
 
   setNpcs(userId: string, npcs: NpcState[]) {
@@ -472,9 +431,7 @@ export class Room {
     if (!c) return;
     // di notte una guardia ti ha sparato: come l'abitante armato, sei fuori per stanotte e lo sparo si sente
     if (this.phase === 'night') {
-      this.alarm.level = Math.min(100, this.alarm.level + RES_SHOT_ALARM);
-      this.alarm.shotUntil = Date.now() + SHOT_ECHO_MS;
-      this.alarm.lastNoise = c.state.pos;
+      this.alarm.gunshot(c.state.pos, RES_SHOT_ALARM);
       this.takeOut(id, 'guardia:navi', true);
       return;
     }
@@ -516,13 +473,9 @@ export class Room {
     c.state.dead = dead;
     c.state.carry = null;
     c.state.held = undefined;
-    this.driving.unseat(id);
-    this.bikes.offMoped(id);
-    this.bikes.offSidecar(id);
+    this.offRides(id);
     // la refurtiva cade a terra dove l'hanno preso
-    for (const [item, s] of Object.entries(this.world.items))
-      if (s.at === 'held' && s.by === id)
-        this.loot.set(item, { at: 'world', pos: c.state.pos }, id);
+    this.loot.dropAll(id, c.state.pos);
     this.broadcast({ t: 'arrested', id, pos: c.state.pos, by, dead });
     this.toast(
       T(() =>
@@ -578,16 +531,13 @@ export class Room {
     const out = [...this.clients.values()].filter((c) => !c.state.arrested && !inBase(c.state.pos));
     if (out.length) {
       const c = this.clients.get(userId)!;
-      return send(c.ws, {
-        t: 'error',
-        message: T(() =>
-          L(
-            `Manca qualcuno alla base: ${out.map((o) => o.state.name).join(', ')}`,
-            `Someone is missing from the base: ${out.map((o) => o.state.name).join(', ')}`,
-            `Falta alguien en la base: ${out.map((o) => o.state.name).join(', ')}`,
-          ),
+      return this.refuse(c, () =>
+        L(
+          `Manca qualcuno alla base: ${out.map((o) => o.state.name).join(', ')}`,
+          `Someone is missing from the base: ${out.map((o) => o.state.name).join(', ')}`,
+          `Falta alguien en la base: ${out.map((o) => o.state.name).join(', ')}`,
         ),
-      });
+      );
     }
     this.dawn.finish();
   }
@@ -605,15 +555,21 @@ export class Room {
     this.car.rot = [...CAR_HOME.rot];
     this.bikes.moped = mopedHome();
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
+    this.freshPlayers();
+    this.broadcastLobby();
+  }
+
+  /** tutti in piedi, a mani vuote e fuori di cella */
+  private freshPlayers() {
     for (const c of this.clients.values()) {
       c.state.carry = null;
       c.state.lift = undefined;
       c.state.held = undefined;
       c.state.arrested = c.state.dead = c.state.down = false;
     }
-    this.broadcastLobby();
   }
 
+  /** il primo ruolo che nessuno ha preso */
   freeRole(): Role | null {
     const taken = new Set([...this.clients.values()].map((c) => c.state.role));
     return ROLES.find((r) => !taken.has(r)) ?? null;
@@ -644,6 +600,17 @@ export class Room {
     };
   }
 
+  /** chi gioca, se è notte e non è stato preso: solo lui può fare qualcosa in giro */
+  free(userId: string) {
+    const c = this.clients.get(userId);
+    return c && !c.state.arrested && this.phase === 'night' ? c : undefined;
+  }
+
+  /** di no, a uno solo: il perché esce a schermo nella sua lingua */
+  refuse(c: Client, why: () => string) {
+    send(c.ws, { t: 'error', message: T(why) });
+  }
+
   toast(text: Txt) {
     this.broadcast({ t: 'toast', text });
   }
@@ -665,148 +632,48 @@ export class Room {
     this.garage.tick(dt);
     this.office.tick(now);
     if (this.phase !== 'night') {
-      // di giorno la banca si muove solo se c'è qualcuno dentro
+      // di giorno si gira insieme: servono solo le posizioni. La banca si muove solo se c'è qualcuno dentro
       const bank = [...this.clients.values()].some((c) => inBank(c.state.pos));
       if (bank) this.heist?.tick(now);
-      // di giorno si gira insieme: servono solo le posizioni
-      this.broadcast({
-        t: 'snapshot',
-        players: [...this.clients.values()].map((c) => c.state),
-        npcs: [],
-        alarm: 0,
-        car: this.car,
-        moped: this.bikes.moped,
-        garage: this.garage.state,
-        office: this.office.state,
-        bank: bank ? this.heist?.net : undefined,
-        now,
-      });
-      return;
+      return this.snapshot(now, { npcs: [], bank: bank ? this.heist?.net : undefined });
     }
     if (this.heist) {
       this.job.tick(now);
       // può essere appena finito
       if (!this.heist || this.world.heist !== this.heist.state) return;
-      this.broadcast({
-        t: 'snapshot',
-        players: [...this.clients.values()].map((c) => c.state),
-        npcs: this.npcs,
-        alarm: 0,
-        car: this.car,
-        moped: this.bikes.moped,
-        sidecar: this.bikes.sidecar,
-        garage: this.garage.state,
-        office: this.office.state,
-        bank: this.heist.net,
-        now,
-      });
-      return;
+      return this.snapshot(now, { sidecar: this.bikes.sidecar, bank: this.heist.net });
     }
     if (now - this.nightStart >= NIGHT_REAL_MS) return this.dawn.finish();
-    this.alarm.level = Math.max(0, this.alarm.level - ALARM_DECAY * dt);
-    if (this.phase === 'night') this.alarm.peak = Math.max(this.alarm.peak, this.alarm.level);
-    // chi si era girato nel letto, se torna il silenzio, si riaddormenta
-    for (const [apt, t] of this.residents.rUntil)
-      if (now >= t.until) this.residents.modeTimeout(apt, now);
-    // i bambini che piangono fanno rumore, ogni mezzo secondo come i giocatori
-    for (const [key, k] of this.quarter.cries) {
-      if (now >= k.until || this.world.bodies[key]?.gone) {
-        this.quarter.cries.delete(key);
-        continue;
-      }
-      k.acc += dt;
-      if (k.acc < 0.5) continue;
-      k.acc -= 0.5;
-      if (CRY_NOISE / 2 > ALARM_DEAF) this.alarm.raise(CRY_NOISE / 2 - ALARM_DEAF);
-      this.alarm.lastNoise = k.pos;
-      if (this.clients.has(k.by)) this.residents.disturb(k.by, k.apt, CRY_WAKE / 2);
-    }
-    for (const [key, until] of this.bodies.bUntil)
-      if (now >= until) {
-        // si rialza; il cane, offeso, ricomincia ad abbaiare
-        this.bodies.bUntil.delete(key);
-        const at = this.world.bodies[key]?.pos;
-        this.bodies.set(key, null, '');
-        if (key.startsWith('cane:')) {
-          this.alarm.raise(TRAP_LOUD.cane * 0.5);
-          if (at) this.alarm.lastNoise = at;
-        }
-      }
-    // un compagno non si tiene in braccio per sempre
-    for (const c of this.clients.values())
-      if (
-        c.state.lift?.body.startsWith('compagno:') &&
-        now - (this.bodies.liftAt.get(c.state.id) ?? now) > 12000
-      )
-        this.bodies.dropLift(c.state.id);
-    // villette: quelli chiamati dagli altri si svegliano
-    for (const [k, at] of this.residents.chain)
-      if (now >= at) {
-        this.residents.chain.delete(k);
-        if (['a-terra', 'morto', 'in-braccio', 'legato'].includes(this.world.rmode[k]?.mode ?? ''))
-          continue;
-        this.residents.wake.set(k, 1);
-        this.residents.setLevel(k, 2, '', this.alarm.lastNoise, true);
-      }
-    for (const [apt, w] of this.residents.wake) {
-      if (this.world.residents[apt] === 2) continue;
-      if (this.world.rmode[apt]) continue; // in giro per casa: non si riaddormenta finché non torna a letto
-      const n = Math.max(0, w - WAKE_DECAY * dt);
-      this.residents.wake.set(apt, n);
-      if (this.world.residents[apt] === 1 && n < WAKE_STIR * 0.5)
-        this.residents.setLevel(apt, 0, '', this.alarm.lastNoise);
-    }
-    // la portinaia ha finito di comporre il numero
-    for (const p of this.quarter.porters.values()) {
-      if (!p.at || now < p.at) continue;
-      p.at = 0;
-      if (this.alarm.calls - this.alarm.backups >= 3) continue;
-      this.alarm.lastCall = now;
-      this.broadcast({ t: 'call', pos: p.pos, id: `m${this.alarm.calls++}` });
-      if (this.clients.has(p.by)) this.broadcast({ t: 'blame', by: p.by, what: 'milizia' });
-    }
-    // il miliziano della festa, finalmente, chiama i colleghi
-    if (this.quarter.partyCall && now >= this.quarter.partyCall) {
-      this.quarter.partyCall = 0;
-      if (this.alarm.calls - this.alarm.backups < 3) {
-        this.alarm.lastCall = now;
-        this.broadcast({ t: 'call', pos: this.alarm.lastNoise, id: `m${this.alarm.calls++}` });
-        const by = this.world.partyCaos;
-        if (by && this.clients.has(by)) this.broadcast({ t: 'blame', by, what: 'milizia' });
-      }
-    }
-    if (this.alarm.level >= ALARM_SHOUT && now - this.alarm.lastShout > 12000) {
-      this.alarm.lastShout = now;
-      this.broadcast({ t: 'shout', pos: this.alarm.lastNoise });
-    }
-    if (this.job.setups) {
-      this.job.setups.tick(now, Math.min(0.5, (now - this.job.setupsAt) / 1000));
-      this.job.setupsAt = now;
-    }
+    this.alarm.decay(dt);
+    this.residents.tickModes(now);
+    this.quarter.tickCries(now, dt);
+    this.bodies.tick(now);
+    this.residents.tickSleep(now, dt);
+    this.quarter.tickCalls(now);
+    this.alarm.shout(now);
+    this.job.tickSetups(now);
     this.alarm.backup(now);
-    if (
-      this.alarm.level >= ALARM_CALL &&
-      now - this.alarm.lastCall > 60000 &&
-      this.alarm.calls - this.alarm.backups < 3
-    ) {
-      this.alarm.lastCall = now;
-      this.alarm.level -= 25;
-      this.broadcast({ t: 'call', pos: this.alarm.lastNoise, id: `m${this.alarm.calls++}` });
-      const guilty = this.alarm.guiltiest();
-      if (guilty) this.broadcast({ t: 'blame', by: guilty, what: 'milizia' });
-    }
+    this.alarm.callPolice(now);
+    this.snapshot(now, {
+      alarm: Math.round(this.alarm.level),
+      sidecar: this.bikes.sidecar,
+      ...(this.job.setups?.rides.length ? { rides: this.job.setups.rides } : {}),
+    });
+  }
+
+  /** com'è adesso la partita, a tutti: quello che c'è sempre, più il resto di questo momento */
+  private snapshot(now: number, more: Partial<Extract<ServerMessage, { t: 'snapshot' }>>) {
     this.broadcast({
       t: 'snapshot',
       players: [...this.clients.values()].map((c) => c.state),
       npcs: this.npcs,
-      alarm: Math.round(this.alarm.level),
+      alarm: 0,
       car: this.car,
       moped: this.bikes.moped,
-      sidecar: this.bikes.sidecar,
-      ...(this.job.setups?.rides.length ? { rides: this.job.setups.rides } : {}),
       garage: this.garage.state,
       office: this.office.state,
       now,
+      ...more,
     });
   }
 }

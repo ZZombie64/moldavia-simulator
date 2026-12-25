@@ -32,6 +32,14 @@ export class Loot {
   /** stanotte quanti pezzi per tipo sono già andati al ricettatore */
   soldTonight: Partial<Record<ItemKind, number>> = {};
 
+  /** la notte ricomincia da zero */
+  reset() {
+    this.stashedBy = [];
+    this.sunk.clear();
+    this.lastHolder.clear();
+    this.soldTonight = {};
+  }
+
   /** a nuoto nel lago: quello che aveva in mano e nelle borse va a fondo, non lo ripesca nessuno */
   sink(userId: string, items: unknown) {
     if (this.room.phase !== 'night' || !Array.isArray(items)) return;
@@ -110,6 +118,12 @@ export class Loot {
     const s = this.room.world.items[item];
     if (this.room.phase !== 'night' || s?.at !== 'held' || s.by !== userId || !isVec(pos)) return;
     this.set(item, { at: 'world', pos }, userId);
+  }
+
+  /** quello che userId aveva addosso cade a terra lì */
+  dropAll(userId: string, pos: Vec3) {
+    for (const [item, s] of Object.entries(this.room.world.items))
+      if (s.at === 'held' && s.by === userId) this.set(item, { at: 'world', pos }, userId);
   }
 
   stash(userId: string, items: string[]) {

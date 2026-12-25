@@ -8,9 +8,9 @@ import {
   weaponOf,
   gearOf,
   gunLoud,
-  SHOT_ECHO_MS,
   BLAME_MIN,
   bodyKey,
+  bodyOfHit,
   residentRoll,
   RESIDENT_KEY,
   APT_ID,
@@ -28,9 +28,13 @@ export class Guns {
   constructor(private readonly room: Room) {}
 
   /** colpi sparati stanotte, "giocatore:arma" */
-  shots = new Map<string, number>();
+  private shots = new Map<string, number>();
 
-  /** l'Armato spara: botto che sveglia mezzo quartiere; i colpi sono contati, arma per arma */
+  /** la notte ricomincia da zero */
+  reset() {
+    this.shots.clear();
+  }
+
   /** nel colpo spara chiunque, con le 9mm */
   private heistShot(
     userId: string,
@@ -68,6 +72,7 @@ export class Guns {
     });
   }
 
+  /** l'Armato spara: botto che sveglia mezzo quartiere; i colpi sono contati, arma per arma */
   shot(
     userId: string,
     weapon: Weapon,
@@ -109,11 +114,10 @@ export class Guns {
     }
     // col silenziatore fatto in casa di Prigozhin, il 20% in meno (Phil, 16 dicembre)
     const loud = w.alarm * gunLoud(gearOf(this.room.gang, userId));
-    this.room.alarm.level = Math.min(100, this.room.alarm.level + loud);
     // i piombini fanno solo «pof»: niente eco dello sparo e niente «X ha sparato» (Davide, 16 dicembre)
-    if (weapon !== 'piombini') {
-      this.room.alarm.shotUntil = Date.now() + SHOT_ECHO_MS;
-      this.room.alarm.lastNoise = from;
+    if (weapon === 'piombini') this.room.alarm.add(loud);
+    else {
+      this.room.alarm.gunshot(from, loud);
       this.room.alarm.blame(userId, 'sparo', Math.max(BLAME_MIN, loud));
     }
     // chi spara dice chi ha preso (abitanti e cani non hanno corpi), qui si controlla che regga
@@ -144,18 +148,9 @@ export class Guns {
         this.room.bodies.set(h.key, { ...this.room.world.bodies[h.key], gone: true }, userId);
         continue;
       }
-      if (h.who === 'player' || h.who === 'cop' || h.who === 'kid' || h.who === 'office') continue;
       // un colpo d'arma uccide: abitanti, cani, passanti, randagi. Da solo non chiama la milizia
-      const key =
-        h.who === 'resident'
-          ? bodyKey('casa', h.apt)
-          : h.who === 'dog'
-            ? bodyKey('cane', h.apt)
-            : h.who === 'guest'
-              ? bodyKey('invitato', h.i)
-              : h.who === 'porter'
-                ? bodyKey('portinaia', h.bi)
-                : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
+      const key = bodyOfHit(h);
+      if (!key) continue;
       this.room.bodies.authors.set(key, userId);
       // la portinaia a terra non finisce il numero: la milizia non arriva (se l'ha già chiamata, è già chiamata), e non
       // richiama più (porter guarda il suo corpo)
@@ -200,9 +195,8 @@ export class Guns {
       }
       // un invitato impallinato urla: alla festa scoppia il finimondo lo stesso
       if (h.who === 'guest') this.room.quarter.partyCaos(userId, c.state.pos);
-      if (h.who !== 'dog' && h.who !== 'stray') continue;
-      const key =
-        h.who === 'dog' ? bodyKey('cane', h.apt) : bodyKey('randagio', (h as { i: number }).i);
+      const key = h.who === 'dog' || h.who === 'stray' ? bodyOfHit(h) : null;
+      if (!key) continue;
       this.room.bodies.authors.set(key, userId);
       this.room.trophies.tally('dogs', 10, 'dogMan', userId);
       this.room.bodies.kill(key, userId);

@@ -647,6 +647,25 @@ export const bodyOfKey = (key: string) => {
   const cut = key.indexOf(':');
   return { kind: key.slice(0, cut) as BodyKind, id: key.slice(cut + 1) };
 };
+/** il corpo di chi è stato colpito da uno sparo: null per chi non ne lascia uno (giocatori, agenti, bambini…) */
+export function bodyOfHit(h: ShotHit): string | null {
+  switch (h.who) {
+    case 'resident':
+      return bodyKey('casa', h.apt);
+    case 'dog':
+      return bodyKey('cane', h.apt);
+    case 'guest':
+      return bodyKey('invitato', h.i);
+    case 'porter':
+      return bodyKey('portinaia', h.bi);
+    case 'walker':
+      return bodyKey('passante', h.i);
+    case 'stray':
+      return bodyKey('randagio', h.i);
+    default:
+      return null;
+  }
+}
 export interface BodyState {
   dead?: boolean;
   /** un bambino a terra colpito: sparito nel fumo rosso, fino al giorno o alla notte dopo */

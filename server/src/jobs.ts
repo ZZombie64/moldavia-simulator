@@ -16,6 +16,7 @@ import {
   type SidecarState,
   type Vec3,
 } from '@game/shared';
+import { within } from './room/kit.js';
 
 // I setup del colpo nelle notti normali (shared/src/heistJobs.ts): il furgone delle armi, che gira da solo finché non lo si
 // ferma, e l'auto della fuga parcheggiata. Chi li guida li muove dal suo client, come la moto col sidecar.
@@ -103,13 +104,12 @@ export class HeistJobs {
   ) {
     const r = this.rides.find((x) => x.rider === userId);
     if (!r) return false;
-    const clamp = (n: number, a: number) => Math.max(-a, Math.min(a, n));
     Object.assign(r, {
       pos: m.pos,
       yaw: m.yaw,
-      speed: clamp(m.speed, 40),
-      throttle: clamp(m.throttle, 1),
-      steer: clamp(m.steer, 1),
+      speed: within(m.speed, 40),
+      throttle: within(m.throttle, 1),
+      steer: within(m.steer, 1),
     });
     return true;
   }

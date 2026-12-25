@@ -7,7 +7,6 @@ import {
   aptOfKey,
   bodyKey,
   CHASE_PHASES,
-  SHOT_ECHO_MS,
   gearOf,
   WAKE_STIR,
   partyVilla,
@@ -19,6 +18,7 @@ import {
   type ResidentLevel,
   residentKeys,
   BLAME_MIN,
+  WAKE_DECAY,
 } from '@game/shared';
 import { isVec, RES_SHOT_ALARM } from './kit.js';
 import type { Room } from '../room.js';
@@ -46,28 +46,31 @@ export class Residents {
   constructor(private readonly room: Room) {}
 
   /** l'abitante armato: quando ha cominciato a prendere la mira, e quanti colpi ha già sparato stanotte */
-  aimStart = new Map<string, number>();
-  resShots = new Map<string, number>();
+  private aimStart = new Map<string, number>();
+  private resShots = new Map<string, number>();
   /** sonno perso da ogni abitante (1 = sveglio), solo per gli appartamenti disturbati */
   wake = new Map<string, number>();
   /** villette: chi si sveglierà perché lo chiama un altro della famiglia, e quando (ms) */
-  chain = new Map<string, number>();
+  private chain = new Map<string, number>();
   /** quando scade lo stato di ogni abitante sveglio (ms), e cosa faceva prima di alzare le mani */
   rUntil = new Map<string, { until: number; prev?: ResidentState }>();
   /** gli abitanti che hanno visto sparare la pistola a piombini: sanno che è finta e non alzano più le mani */
   fakeGun = new Set<string>();
 
+  /** la notte ricomincia da zero */
+  reset() {
+    this.wake.clear();
+    this.chain.clear();
+    this.rUntil.clear();
+    this.fakeGun.clear();
+    this.aimStart.clear();
+    this.resShots.clear();
+  }
+
   /** un abitante in piedi ha intravisto qualcosa: lascia quel che fa e va a guardare lì */
   suspect(userId: string, apt: string, at: Vec3) {
-    const c = this.room.clients.get(userId);
-    if (
-      !c ||
-      c.state.arrested ||
-      this.room.phase !== 'night' ||
-      !RESIDENT_KEY.test(apt) ||
-      !isVec(at)
-    )
-      return;
+    const c = this.room.free(userId);
+    if (!c || !RESIDENT_KEY.test(apt) || !isVec(at)) return;
     if (this.atParty(apt)) return;
     const who = residentRoll(this.room.world.lootSeed, apt);
     const now = this.room.world.rmode[apt];
@@ -78,15 +81,8 @@ export class Residents {
 
   /** un abitante sveglio vede un giocatore: si arrabbia, a seconda di chi è */
   spot(userId: string, apt: string, at: Vec3) {
-    const c = this.room.clients.get(userId);
-    if (
-      !c ||
-      c.state.arrested ||
-      this.room.phase !== 'night' ||
-      !RESIDENT_KEY.test(apt) ||
-      !isVec(at)
-    )
-      return;
+    const c = this.room.free(userId);
+    if (!c || !RESIDENT_KEY.test(apt) || !isVec(at)) return;
     if (this.atParty(apt)) return;
     const roll = residentRoll(this.room.world.lootSeed, apt);
     const who = roll?.kind;
@@ -123,15 +119,8 @@ export class Residents {
 
   /** gli puntano la pistola: mani in alto finché la vede (poi torna a fare quel che faceva) */
   aim(userId: string, apt: string) {
-    const c = this.room.clients.get(userId);
-    if (
-      !c ||
-      c.state.arrested ||
-      this.room.phase !== 'night' ||
-      c.state.role !== 'armato' ||
-      !RESIDENT_KEY.test(apt)
-    )
-      return;
+    const c = this.room.free(userId);
+    if (!c || c.state.role !== 'armato' || !RESIDENT_KEY.test(apt)) return;
     // ha visto che la pistola è a piombini: non ci casca più
     if (this.fakeGun.has(apt)) return;
     const roll = residentRoll(this.room.world.lootSeed, apt);
@@ -207,9 +196,7 @@ export class Residents {
     const ok = hit && !c.state.arrested;
     this.room.broadcast({ t: 'resShot', apt, target: userId, hit: ok });
     // fa rumore come uno sparo della banda: sale l'allarme e la milizia sa dove venire
-    this.room.alarm.level = Math.min(100, this.room.alarm.level + RES_SHOT_ALARM);
-    this.room.alarm.shotUntil = Date.now() + SHOT_ECHO_MS;
-    this.room.alarm.lastNoise = c.state.pos;
+    this.room.alarm.gunshot(c.state.pos, RES_SHOT_ALARM);
     if (ok) this.room.takeOut(userId, `abitante:${apt}`, true);
     // un altro colpo, se ce n'è e se non ha preso nessuno; se no va a cercare
     if (!ok && shots < RES_SHOTS && !c.state.arrested) this.aimAt(apt, userId, c.state.pos);
@@ -229,15 +216,8 @@ export class Residents {
 
   /** chi può fare qualcosa in questo appartamento: libero, di notte, e lì dentro davvero */
   insider(userId: string, apt: string) {
-    const c = this.room.clients.get(userId);
-    if (
-      !c ||
-      c.state.arrested ||
-      c.state.down ||
-      this.room.phase !== 'night' ||
-      !RESIDENT_KEY.test(apt)
-    )
-      return null;
+    const c = this.room.free(userId);
+    if (!c || c.state.down || !RESIDENT_KEY.test(apt)) return null;
     return this.room.world.openDoors.includes(aptOfKey(apt)) ? c : null;
   }
 
@@ -279,7 +259,7 @@ export class Residents {
   }
 
   /** quando scade lo stato di un abitante, cosa fa dopo */
-  modeTimeout(apt: string, now: number) {
+  private modeTimeout(apt: string, now: number) {
     const st = this.room.world.rmode[apt]!;
     const t = this.rUntil.get(apt)!;
     switch (st.mode) {
@@ -316,9 +296,6 @@ export class Residents {
     }
   }
 
-  // ---- abitanti e trappole ----
-
-  /** rumore arrivato all'abitante di un appartamento: perde il sonno, si gira, si sveglia */
   /** la famiglia della festa è fuori, fra gli invitati (client/src/game/party.ts): in casa non c'è nessuno */
   private atParty(key: string) {
     return aptOfKey(key) === partyVilla(this.room.world.lootSeed);
@@ -326,30 +303,20 @@ export class Residents {
 
   /** i fari della macchina in faccia alla villetta: il padre si sveglia (e chiama gli altri). Solo chi guida */
   headlights(userId: string, apt: string) {
-    const c = this.room.clients.get(userId);
-    if (!c || c.state.arrested || this.room.phase !== 'night' || typeof apt !== 'string') return;
+    const c = this.room.free(userId);
+    if (!c || typeof apt !== 'string') return;
     if (!isVilla(apt) || !APT_ID.test(apt) || this.atParty(apt)) return;
     if (this.room.car.seats[0] !== userId || this.room.car.dark) return;
     if (!residentRoll(this.room.world.lootSeed, apt) || this.room.world.residents[apt] === 2)
       return;
-    if (
-      ['a-terra', 'morto', 'in-braccio', 'legato'].includes(this.room.world.rmode[apt]?.mode ?? '')
-    )
-      return;
+    if (this.helpless(apt)) return;
     this.setLevel(apt, 2, userId, this.room.car.pos);
   }
 
+  /** rumore arrivato all'abitante di un appartamento: perde il sonno, si gira, si sveglia */
   disturb(userId: string, apt: string, amount: number) {
-    const c = this.room.clients.get(userId);
-    if (
-      !c ||
-      c.state.arrested ||
-      this.room.phase !== 'night' ||
-      !RESIDENT_KEY.test(apt) ||
-      !(amount > 0) ||
-      this.atParty(apt)
-    )
-      return;
+    const c = this.room.free(userId);
+    if (!c || !RESIDENT_KEY.test(apt) || !(amount > 0) || this.atParty(apt)) return;
     const who = residentRoll(this.room.world.lootSeed, apt)?.kind;
     if (
       !who ||
@@ -388,9 +355,7 @@ export class Residents {
           k !== apt &&
           this.room.world.residents[k] !== 2 &&
           !this.chain.has(k) &&
-          !['a-terra', 'morto', 'in-braccio', 'legato'].includes(
-            this.room.world.rmode[k]?.mode ?? '',
-          )
+          !this.helpless(k)
         )
           this.chain.set(k, Date.now() + CHAIN_MS + CHAIN_STEP_MS * n++);
     }
@@ -406,5 +371,38 @@ export class Residents {
     this.room.alarm.lastNoise = pos;
     this.room.alarm.lastShout = Date.now();
     this.room.broadcast({ t: 'shout', pos });
+  }
+
+  /** chi ha finito quello che faceva passa ad altro */
+  tickModes(now: number) {
+    for (const [apt, t] of this.rUntil) if (now >= t.until) this.modeTimeout(apt, now);
+  }
+
+  /** il sonno: chi è chiamato dagli altri si sveglia, chi si era girato nel letto si riaddormenta */
+  tickSleep(now: number, dt: number) {
+    // villette: quelli chiamati dagli altri si svegliano
+    for (const [k, at] of this.chain)
+      if (now >= at) {
+        this.chain.delete(k);
+        if (this.helpless(k)) continue;
+        this.wake.set(k, 1);
+        this.setLevel(k, 2, '', this.room.alarm.lastNoise, true);
+      }
+    // se torna il silenzio, si riaddormenta
+    for (const [apt, w] of this.wake) {
+      if (this.room.world.residents[apt] === 2) continue;
+      if (this.room.world.rmode[apt]) continue; // in giro per casa: non si riaddormenta finché non torna a letto
+      const n = Math.max(0, w - WAKE_DECAY * dt);
+      this.wake.set(apt, n);
+      if (this.room.world.residents[apt] === 1 && n < WAKE_STIR * 0.5)
+        this.setLevel(apt, 0, '', this.room.alarm.lastNoise);
+    }
+  }
+
+  /** a terra, morto, in braccio a qualcuno o legato */
+  private helpless(key: string) {
+    return ['a-terra', 'morto', 'in-braccio', 'legato'].includes(
+      this.room.world.rmode[key]?.mode ?? '',
+    );
   }
 }

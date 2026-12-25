@@ -31,3 +31,6 @@ export const isVec = (v: unknown): v is Vec3 =>
 export function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
 }
+
+/** fra -a e a */
+export const within = (n: number, a: number) => Math.max(-a, Math.min(a, n));

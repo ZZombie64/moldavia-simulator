@@ -21,7 +21,7 @@ import {
   DOG_LETHAL_THROW,
   LETHAL_FALL,
 } from '@game/shared';
-import { isVec } from './kit.js';
+import { isVec, TRAP_LOUD } from './kit.js';
 import type { Room } from '../room.js';
 
 /** I corpi: chi muore, chi viene sollevato e lanciato dal Forte. */
@@ -29,17 +29,24 @@ export class Bodies {
   constructor(private readonly room: Room) {}
 
   /** da dove è partito un bambino lanciato dal Forte (per Homerun) */
-  kidFrom = new Map<string, Vec3>();
+  private kidFrom = new Map<string, Vec3>();
   /** da dove è partito un cane lanciato dal Forte: oltre DOG_LETHAL_THROW metri muore */
-  dogFrom = new Map<string, Vec3>();
+  private dogFrom = new Map<string, Vec3>();
   /** quando si rialza chi è steso (ms): cani, passanti, randagi (gli abitanti stanno in rUntil) */
-  bUntil = new Map<string, number>();
+  private bUntil = new Map<string, number>();
   /** chi ha steso o lanciato ognuno: dice lui dove si è fermato */
   authors = new Map<string, string>();
   /** da quando ognuno tiene sollevato qualcuno (ms) */
-  liftAt = new Map<string, number>();
+  private liftAt = new Map<string, number>();
 
-  // ---- corpi: chi muore, chi viene sollevato e lanciato dal Forte ----
+  /** la notte ricomincia da zero */
+  reset() {
+    this.kidFrom.clear();
+    this.dogFrom.clear();
+    this.bUntil.clear();
+    this.authors.clear();
+    this.liftAt.clear();
+  }
 
   /**
    * Un bambino già fuori (lanciato, posato, a terra) finito sotto la macchina, o lanciato a più di 5 m che ha
@@ -210,7 +217,6 @@ export class Bodies {
       if (c.state.lift?.body === bodyKey('compagno', userId)) c.state.lift = undefined;
   }
 
-  /** si è fermato. fall: quanto è caduto giù da un balcone (0 se no): da troppo in alto muore, sennò resta stordito STUN_MS da adesso */
   /** Homerun: un bambino dal balcone (almeno 3 m più in alto) ad almeno 50 m in orizzontale */
   private kidHomerun(key: string, pos: Vec3, userId: string) {
     const { kind, id } = bodyOfKey(key);
@@ -223,6 +229,7 @@ export class Bodies {
     }
   }
 
+  /** si è fermato. fall: quanto è caduto giù da un balcone (0 se no): da troppo in alto muore, sennò resta stordito STUN_MS da adesso */
   landed(userId: string, key: string, pos: Vec3, fall: number) {
     if (
       typeof key !== 'string' ||
@@ -265,5 +272,27 @@ export class Bodies {
     if (this.room.world.bodies[key]!.dead) return;
     if (kind === 'casa') this.room.residents.rUntil.get(id)!.until = Date.now() + STUN_MS;
     else if (this.bUntil.has(key)) this.bUntil.set(key, Date.now() + STUN_MS);
+  }
+
+  /** chi era steso si rialza, e un compagno non si tiene in braccio per sempre */
+  tick(now: number) {
+    for (const [key, until] of this.bUntil)
+      if (now >= until) {
+        // si rialza; il cane, offeso, ricomincia ad abbaiare
+        this.bUntil.delete(key);
+        const at = this.room.world.bodies[key]?.pos;
+        this.set(key, null, '');
+        if (key.startsWith('cane:')) {
+          this.room.alarm.raise(TRAP_LOUD.cane * 0.5);
+          if (at) this.room.alarm.lastNoise = at;
+        }
+      }
+    // un compagno non si tiene in braccio per sempre
+    for (const c of this.room.clients.values())
+      if (
+        c.state.lift?.body.startsWith('compagno:') &&
+        now - (this.liftAt.get(c.state.id) ?? now) > 12000
+      )
+        this.dropLift(c.state.id);
   }
 }

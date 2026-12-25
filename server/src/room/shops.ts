@@ -88,15 +88,13 @@ export class Shops {
     const level = upgradeLevel(this.room.gang, upgrade);
     const price = def.prices[level];
     if (price === undefined)
-      return send(c.ws, {
-        t: 'error',
-        message: T(() => L('Già al massimo', 'Already maxed out', 'Ya está al máximo')),
-      });
+      return this.room.refuse(c, () =>
+        L('Già al massimo', 'Already maxed out', 'Ya está al máximo'),
+      );
     if (this.room.gang.money < price)
-      return send(c.ws, {
-        t: 'error',
-        message: T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero')),
-      });
+      return this.room.refuse(c, () =>
+        L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'),
+      );
     this.room.gang.money -= price;
     this.room.gang.upgrades.push(upgrade);
     saveGangs();
@@ -247,8 +245,6 @@ export class Shops {
     this.room.broadcastLobby();
   }
 
-  // ---- armadio e pistola ----
-
   /** vestiti nuovi: si cambiano nel garage, di giorno; restano nei dati della banda */
   outfit(userId: string, o: Outfit) {
     const c = this.room.clients.get(userId);
@@ -301,16 +297,13 @@ export class Shops {
     if (!c || c.state.arrested || !action) return;
     // la saracinesca non si apre con la milizia alle calcagna
     if (this.room.phase === 'night' && action.do === 'shutter' && this.room.heist?.escape.locked)
-      return send(c.ws, {
-        t: 'error',
-        message: T(() =>
-          L(
-            'Con le volanti addosso no: prima seminatele',
-            'Not with the police on you: lose them first',
-            'Con las patrullas encima no: antes despistadlas',
-          ),
+      return this.room.refuse(c, () =>
+        L(
+          'Con le volanti addosso no: prima seminatele',
+          'Not with the police on you: lose them first',
+          'Con las patrullas encima no: antes despistadlas',
         ),
-      });
+      );
     const no = this.room.garage.act(c.state, action);
     if (no) send(c.ws, { t: 'error', message: no });
   }

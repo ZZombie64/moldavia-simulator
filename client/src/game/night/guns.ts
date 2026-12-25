@@ -3,6 +3,7 @@ import {
   L,
   WEAPONS,
   bodyKey,
+  bodyOfHit,
   gearOf,
   gunLoud,
   gunPace,
@@ -473,11 +474,7 @@ export function createGuns(n: {
         // a piombini: i cani vanno giù e restano giù; le persone urlano e basta; i bambini tornano a dormire
         if (h.who === 'dog' || h.who === 'stray') {
           if (mid) gunfx.blood(mid, dir, 0.5);
-          lift.shot(
-            h.who === 'dog' ? bodyKey('cane', h.apt) : bodyKey('randagio', (h as { i: number }).i),
-            push,
-            mine,
-          );
+          lift.shot(bodyOfHit(h)!, push, mine);
         } else if (h.who === 'lyingKid')
           // il bambino va giù e si riaddormenta: niente sangue (il pianto lo ferma il server, con cry)
           lift.shot(h.key, push, mine);
@@ -520,17 +517,8 @@ export function createGuns(n: {
       } else if (h.who === 'office') {
         office.drop(h.k, push);
       } else {
-        const key =
-          h.who === 'resident'
-            ? bodyKey('casa', h.apt)
-            : h.who === 'dog'
-              ? bodyKey('cane', h.apt)
-              : h.who === 'guest'
-                ? bodyKey('invitato', h.i)
-                : h.who === 'porter'
-                  ? bodyKey('portinaia', h.bi)
-                  : bodyKey(h.who === 'walker' ? 'passante' : 'randagio', (h as { i: number }).i);
-        lift.shot(key, push, mine);
+        const key = bodyOfHit(h);
+        if (key) lift.shot(key, push, mine);
       }
     }
     // alla festa uno sparo vicino (vero, non a piombini) fa scoppiare la rissa: lo dice chi ha sparato
