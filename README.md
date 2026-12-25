@@ -79,6 +79,7 @@ i file audio caricati con Y.
 | `npm start`         | server di produzione, che serve anche il client buildato |
 | `npm run prove`     | una notte e un colpo in banca giocati dal server da soli |
 | `npm run piante`    | controlla le piante e i mobili degli appartamenti        |
+| `npm run garage`    | cerca mobili incastrati nei tre garage                   |
 | `npm run controllo` | prima di un commit: lavoro di altri e voce nel diario    |
 | `npm run format`    | Prettier                                                 |
 

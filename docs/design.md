@@ -185,7 +185,11 @@ il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. 
 di Natale 200, orologio a cucù 350. Dall’officina: ventilatore 400, acquario 900. Nel capannone: pendolo 1.200, mobile bar
 1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000. **Il biliardo si gioca** [chiesto da Phil]: piramide
 russa a turni, vince chi arriva a 8 palle; si mira, si tiene premuto per la forza, e il tiro lo calcola il server
-(`shared/src/billiards.ts`).
+(`shared/src/billiards.ts`). **Gli altri abbellimenti si muovono e si usano con E** [chiesto da Phil, 25 dicembre; cosa fa ognuno:
+proposta], anche di notte, e quello che si vede è uguale per tutta la banda: ai pesci si dà da mangiare e salgono tutti, il
+cucù e la pendola segnano l’ora vera (il cucù venti minuti avanti) e suonano, il televisore ha cinque canali, le lucine tre
+giochi di luce, l’insegna tre modi, il ventilatore due velocità, il quadro tre stampe; al mobile bar ci si versa un cognac,
+e al terzo di fila gira la testa per 25 secondi. I modi stanno in `LUXURY_MODES` (`shared/src/garage.ts`).
 
 **Cosa si sblocca e come** [chiesto da Phil, 25 dicembre; cosa sta dove: proposta]: una regola sola, `lockOf` in
 `shared/src/locks.ts`, letta da server e negozi. La roba può chiedere un grado, un garage o un achievement, e il negozio

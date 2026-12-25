@@ -101,6 +101,12 @@ function createPerks() {
       }
     },
 
+    /** il terzo bicchierino al mobile bar del garage */
+    tipsy(secs: number) {
+      drunk = Math.max(drunk, secs);
+      flip = 5 + Math.random() * 4;
+    },
+
     update(dt: number) {
       const f = fast,
         p = pick,

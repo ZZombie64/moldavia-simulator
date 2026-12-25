@@ -31,7 +31,7 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 
 - Commenti e documenti in italiano, nomi nel codice in inglese. Con chi ti scrive parla la sua lingua.
 - Prima di dire che una modifica è fatta: `npm run typecheck`, `npm run build` e, se tocca il server o le regole, `npm run prove`; per il gameplay, prova in modalità mock
-  con due schede. Se tocca le piante o l'arredo delle case, anche `npm run piante`. Prima del commit `npm run format`.
+  con due schede. Se tocca le piante o l'arredo delle case, anche `npm run piante`; se tocca quello del garage, `npm run garage`. Prima del commit `npm run format`.
 - Si lavora su un ramo proprio e si apre una pull request verso `main`.
 - **Davide** (GitHub `Davidoooog`) fa tutto da solo, senza chiedere il permesso a Phil (deciso da Phil, 15 dicembre):
   unisce le sue pull request in `main`, decide le cose di gioco su cui lavora e le segna in `docs/design.md`. Valgono lo

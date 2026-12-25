@@ -471,6 +471,57 @@ export const sfx = {
     noise(d, t, 0.018, 3400, 2, 0.5 * k);
     tone(d, t, 0.035, 2300, 1500, 0.28 * k, 'triangle');
   },
+  /** il cucù: due note, tante volte quante ne deve cantare */
+  cuckoo(pos: P3, times: number) {
+    const d = out(pos, 16);
+    if (!d) return;
+    for (let i = 0; i < times; i++) {
+      const t = ctx!.currentTime + 0.25 + i * 1.1;
+      for (const [at0, f] of [
+        [0, 784],
+        [0.34, 622],
+      ] as const) {
+        tone(d, t + at0, 0.3, f, f * 0.985, 0.22);
+        tone(d, t + at0, 0.16, f * 2, f * 1.97, 0.04);
+        noise(d, t + at0, 0.05, f * 2, 3, 0.05);
+      }
+    }
+  },
+  /** il rintocco della pendola */
+  chime(pos: P3, times: number) {
+    const d = out(pos, 26);
+    if (!d) return;
+    for (let i = 0; i < times; i++) {
+      const t = ctx!.currentTime + 0.1 + i * 1.5;
+      for (const [k, g] of [
+        [1, 0.3],
+        [2.41, 0.12],
+        [3.93, 0.06],
+        [5.6, 0.03],
+      ] as const)
+        tone(d, t, 2.6 / Math.sqrt(k), 196 * k, 195 * k, g);
+      noise(d, t, 0.02, 1800, 2, 0.12);
+    }
+  },
+  /** il cognac nel bicchierino: il collo della bottiglia che fa glu glu */
+  pour(pos: P3) {
+    const d = out(pos, 9);
+    if (!d) return;
+    for (let i = 0; i < 7; i++) {
+      const t = ctx!.currentTime + 0.5 + i * 0.13;
+      tone(d, t, 0.09, 330 + i * 38, 520 + i * 45, 0.12);
+      noise(d, t, 0.1, 1500 + i * 120, 2, 0.05);
+    }
+  },
+  /** bollicine */
+  blub(pos: P3) {
+    const d = out(pos, 8);
+    if (!d) return;
+    for (let i = 0; i < 6; i++) {
+      const f = 420 + Math.random() * 500;
+      tone(d, ctx!.currentTime + i * 0.09 + Math.random() * 0.05, 0.06, f, f * 1.7, 0.07);
+    }
+  },
   pocket(pos: P3) {
     const d = out(pos, 14);
     if (!d) return;
