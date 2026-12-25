@@ -44,6 +44,22 @@ export const clayShared = {
   uSunMap: { value: null as THREE.Texture | null },
   uSunMatrix: { value: new THREE.Matrix4() },
   uSunShade: { value: 0 },
+  /** la stessa cosa più larga e più grossa, per quello che sta lontano */
+  uFarMap: { value: null as THREE.Texture | null },
+  uFarMatrix: { value: new THREE.Matrix4() },
+  /** i mezzi hanno una mappa loro, rifatta a ogni fotogramma: quella grande resta indietro e a 70 all'ora si vedeva */
+  uCarMap: { value: null as THREE.Texture | null },
+  uCarMatrix: { value: new THREE.Matrix4() },
+  uCarShade: { value: 0 },
+  /**
+   * il mezzo della banda: dal mondo ai suoi assi, il centro del suo ingombro e mezza misura (0: nessuno). Lì dentro
+   * bitorzoli e ditate stanno attaccati al mezzo e non al mondo: se no in corsa il cruscotto trema tutto
+   */
+  uRide: { value: new THREE.Matrix4() },
+  uRideMid: { value: new THREE.Vector3() },
+  uRideHalf: { value: new THREE.Vector3() },
+  /** da dove a dove è la sua ombra a terra, sotto la pancia: conta solo la pianta (mezze misure) e a che altezza sta la terra */
+  uRideFoot: { value: new THREE.Vector4() },
   uTorchMap: { value: null as THREE.Texture | null },
   uTorchMatrix: { value: new THREE.Matrix4() },
   uTorchShade: { value: 0 },
@@ -69,7 +85,8 @@ const vert = /* glsl */ `
 ${SNOISE}
 #include <skinning_pars_vertex>
 uniform float uSeed, uAmp, uFreq, uPull, uRough, uPass;
-varying vec3 vN; varying vec3 vW; varying vec3 vTint;
+uniform mat4 uRide; uniform vec3 uRideMid, uRideHalf;
+varying vec3 vN; varying vec3 vW; varying vec3 vQ; varying vec3 vTint;
 #ifdef USE_MIRROR
 varying vec2 vUv;
 #endif
@@ -93,15 +110,24 @@ void main(){
   vec3 n = normalize(mat3(modelMatrix)*nrm);
   vec3 p0 = wp;
   vN = n;
+  // dove si legge il rumore: nel mondo per le cose ferme, sulla pelle per le persone, sul mezzo per il mezzo
+  vec3 q = wp; mat3 turn = mat3(1.0);
+  #ifdef USE_SKINNING
+    q = position;
+  #else
+    vec3 on = (uRide*vec4(wp, 1.0)).xyz;
+    if (all(lessThan(abs(on - uRideMid), uRideHalf))) { q = on; turn = mat3(uRide); }
+  #endif
+  vQ = q;
   // sei rumori per vertice, la parte più cara del disegno: solo dove i bitorzoli si vedono (calano piano)
   float amp = uAmp*(1.0 - smoothstep(uRough*0.6, uRough, distance(cameraPosition, wp)));
   if (amp > 0.0 && uPass < 0.5) {
     vec3 t = normalize(abs(n.y) < 0.99 ? cross(n, vec3(0,1,0)) : cross(n, vec3(1,0,0)));
     vec3 b = cross(n, t);
     float e = 0.01;
-    p0 = wp + n*disp(wp, amp);
-    vec3 pt = wp + t*e + n*disp(wp + t*e, amp);
-    vec3 pb = wp + b*e + n*disp(wp + b*e, amp);
+    p0 = wp + n*disp(q, amp);
+    vec3 pt = wp + t*e + n*disp(q + turn*t*e, amp);
+    vec3 pb = wp + b*e + n*disp(q + turn*b*e, amp);
     vN = normalize(cross(pt - p0, pb - p0));
     if (dot(vN, n) < 0.0) vN = -vN;
   }
@@ -131,11 +157,12 @@ uniform vec3 uPointPos[MAX_LIGHTS]; uniform vec3 uPointCol[MAX_LIGHTS]; uniform 
 uniform int uPointCount;
 uniform vec3 uSpotPos, uSpotDir, uSpotCol; uniform vec2 uSpotCos; uniform float uSpotRange;
 uniform vec4 uPointDir[MAX_LIGHTS]; uniform float uPointShade[MAX_LIGHTS]; uniform float uPointRow[MAX_LIGHTS];
-uniform sampler2DShadow uSunMap, uTorchMap, uLampMap;
+uniform sampler2DShadow uSunMap, uTorchMap, uLampMap, uCarMap, uFarMap;
+uniform mat4 uFarMatrix, uCarMatrix, uRide; uniform float uCarShade; uniform vec4 uRideFoot;
 uniform mat4 uSunMatrix, uTorchMatrix; uniform float uSunShade, uTorchShade, uPass; uniform int uBeam;
 uniform vec3 uAmbient, uMoonCol; uniform float uFogNear, uFogFar, uNight;
 uniform float uAlpha, uGrain;
-varying vec3 vN; varying vec3 vW; varying vec3 vTint;
+varying vec3 vN; varying vec3 vW; varying vec3 vQ; varying vec3 vTint;
 #ifdef USE_MIRROR
 uniform sampler2D uMap;
 varying vec2 vUv;
@@ -146,15 +173,42 @@ float tap4(sampler2DShadow map, vec3 c, vec2 r){
   return 0.25*(texture(map, c + vec3(r.x, r.y*0.4, 0.0)) + texture(map, c + vec3(-r.x*0.4, r.y, 0.0))
     + texture(map, c + vec3(-r.x, -r.y*0.4, 0.0)) + texture(map, c + vec3(r.x*0.4, -r.y, 0.0)));
 }
-/** quanto sole arriva: oltre il riquadro della mappa, tutto */
+/** lontano: una mappa larga, che ai bordi lascia passare tutto */
+float farShade(vec3 p){
+  vec3 c = (uFarMatrix*vec4(p, 1.0)).xyz;
+  vec2 e = abs(c.xy - 0.5);
+  float edge = smoothstep(0.42, 0.49, max(e.x, e.y));
+  if (edge >= 1.0) return 1.0;
+  c.z -= 0.0012;
+  return mix(tap4(uFarMap, c, 1.1/vec2(textureSize(uFarMap, 0))), 1.0, edge);
+}
+/** quanto sole arriva: oltre il riquadro della mappa vicina, quella lontana */
 float sunShade(vec3 p){
   if (uSunShade < 0.5) return 1.0;
   vec3 c = (uSunMatrix*vec4(p, 1.0)).xyz;
   vec2 e = abs(c.xy - 0.5);
   float edge = smoothstep(0.42, 0.49, max(e.x, e.y));
-  if (edge >= 1.0) return 1.0;
+  float far = edge > 0.0 ? farShade(p) : 1.0;
+  if (edge >= 1.0) return far;
   c.z -= 0.0002;
-  return mix(tap4(uSunMap, c, 1.1/vec2(textureSize(uSunMap, 0))), 1.0, edge);
+  return mix(tap4(uSunMap, c, 1.1/vec2(textureSize(uSunMap, 0))), far, edge);
+}
+/** l'ombra dei mezzi, dalla mappa che li segue */
+float carShade(vec3 p){
+  if (uCarShade < 0.5) return 1.0;
+  vec3 c = (uCarMatrix*vec4(p, 1.0)).xyz;
+  if (any(greaterThan(abs(c - 0.5), vec3(0.495)))) return 1.0;
+  c.z -= 0.0006;
+  return tap4(uCarMap, c, vec2(1.6/1024.0));
+}
+/** sotto la pancia del mezzo il cielo e le lampade non arrivano: la terra lì è scura, e la macchina non galleggia */
+float belly(vec3 p, float up){
+  if (uRideFoot.x <= 0.0 || up < 0.5) return 1.0;
+  vec3 c = (uRide*vec4(p, 1.0)).xyz;
+  if (abs(c.y - uRideFoot.z) > 0.5) return 1.0;
+  vec2 d = max(abs(c.xz) - uRideFoot.xy, 0.0);
+  float k = 1.0 - smoothstep(0.0, 0.4, length(d));
+  return 1.0 - 0.62*k*(1.0 - smoothstep(0.12, 0.5, abs(c.y - uRideFoot.z)));
 }
 float torchShade(vec3 p){
   if (uTorchShade < 0.5) return 1.0;
@@ -190,18 +244,18 @@ void main(){
   vec3 col;
   #ifdef USE_MIRROR
     // specchietto: l'immagine ripresa da dietro, capovolta, un po' opaca e bitorzoluta
-    vec2 wob = vec2(snoise(vW*12.0), snoise(vW*12.0 + 5.0))*0.006;
+    vec2 wob = vec2(snoise(vQ*12.0), snoise(vQ*12.0 + 5.0))*0.006;
     gl_FragColor = vec4(texture2D(uMap, vec2(1.0 - vUv.x, vUv.y) + wob).rgb*0.85*uColor, 1.0);
     return;
   #endif
   if (uUnlit > 0.5) {
-    col = uColor*vTint*(1.0 + 0.06*snoise(vW*9.0))*mix(0.45, 1.0, uNight);
+    col = uColor*vTint*(1.0 + 0.06*snoise(vQ*9.0))*mix(0.45, 1.0, uNight);
   } else {
     vec3 n = normalize(vN);
     if (uGrain > 0.5) {
-      vec3 q = vW*30.0;
+      vec3 q = vQ*30.0;
       vec3 bump = vec3(snoise(q), snoise(q + 17.0), snoise(q + 41.0));
-      float thumb = sin(length(vW.xz*vec2(55.0, 40.0)) + snoise(vW*4.0)*6.0);
+      float thumb = sin(length(vQ.xz*vec2(55.0, 40.0)) + snoise(vQ*4.0)*6.0);
       n = normalize(vN + 0.10*bump + 0.05*thumb*vec3(0.0, 1.0, 0.0));
     }
     vec3 V = normalize(cameraPosition - vW);
@@ -213,7 +267,7 @@ void main(){
     vec3 spec = vec3(0.0);
     float sun = max(dot(n, uMoonDir), 0.0);
     if (sun > 0.0) {
-      float lit = sunShade(out1 + g*0.05);
+      float lit = min(sunShade(out1 + g*0.05), carShade(vW + g*0.03));
       diffuse += uMoonCol*sun*lit;
       // la plastilina è un po' unta: un lustro largo e fiacco
       spec += uMoonCol*pow(max(dot(reflect(-uMoonDir, n), V), 0.0), 12.0)*lit*0.06;
@@ -239,7 +293,8 @@ void main(){
     float room = clamp(1.0 - ds/7.0, 0.0, 1.0);
     diffuse += uSpotCol*0.13*room*room*(0.7 + 0.3*dot(n, Ls));
     spec += uSpotCol*pow(max(dot(reflect(-Ls, n), V), 0.0), 14.0)*atts*0.06;
-    vec3 base = uColor*vTint*(1.0 + 0.08*snoise(vW*5.0));
+    diffuse *= belly(vW, g.y);
+    vec3 base = uColor*vTint*(1.0 + 0.08*snoise(vQ*5.0));
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
     col = base*diffuse + spec + base*rim*0.25*min(length(diffuse), 1.0);
   }

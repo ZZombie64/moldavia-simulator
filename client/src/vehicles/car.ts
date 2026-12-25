@@ -404,6 +404,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   steerHolder.rotation.z = STEERING.tilt;
   steerHolder.add(wheelRing);
   root.add(steerHolder);
+  // l'ombra segue il mezzo a ogni fotogramma (render/shadows.ts)
+  root.userData.vehicle = true;
   scene.add(root);
 
   // ---- pezzi montati: numeri per la fisica e come si vedono (ruote e molle stanno fuori dalla carrozzeria)

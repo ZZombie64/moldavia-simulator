@@ -716,6 +716,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     );
     collider.setEnabled(false);
     g.visible = false;
+    // l'ombra la segue a ogni fotogramma (render/shadows.ts); il filobus nella mappa dei mezzi non ci sta
+    g.userData.vehicle = !v.bus;
     return { v, o: add(g), lamps, body, collider, y: tall + (v.bus ? 0.4 : 0.2), solid: false };
   });
   const carOf = new Map<Vehicle, (typeof cars)[number]>(cars.map((c) => [c.v, c]));
