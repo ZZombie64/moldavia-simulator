@@ -1,0 +1,65 @@
+import type { ClientMessage } from '@game/shared';
+import { sfx } from '../../audio/sfx';
+import { ArmsShop } from '../../market/arms';
+import { ClothesShop } from '../../market/clothes';
+import { Market } from '../../market/market';
+import type { NightDeps } from '../night';
+import type { Kit } from './kit';
+
+/** I pannelli che si aprono in mezzo al gioco (armadio, officina, i tre negozi): mentre uno è aperto si sta fermi. */
+export function createPanels({
+  d,
+  kit,
+  sendPlace,
+  signal,
+}: {
+  d: NightDeps;
+  kit: Kit;
+  sendPlace(): void;
+  signal: AbortSignal;
+}) {
+  const { net, garage } = d;
+  const { isDay, player, view, wardrobe } = kit;
+  /** la cassa dei negozi, che vendono solo di giorno: l'armadio del covo ha solo la roba già comprata */
+  const till = (t: 'grocery' | 'gear') => ({
+    selfId: net.selfId,
+    gang: () => net.lobby.gang,
+    buy(id: string) {
+      sendPlace();
+      sfx.markPurchase();
+      net.send({ t, buy: id } as ClientMessage);
+    },
+  });
+  // lo Sputnik (il minimarket sul viale), i vestiti di Franciscu, le armi del garage aperto nel palazzo 12 (Davide)
+  const market = isDay ? new Market(till('grocery'), signal) : null;
+  const clothes = isDay ? new ClothesShop(till('gear'), signal) : null;
+  const arms = isDay
+    ? new ArmsShop(
+        {
+          ...till('gear'),
+          role: () => net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null,
+        },
+        signal,
+      )
+    : null;
+  /** i pannelli che tengono la videocamera e il mouse: mentre uno è aperto, chi gioca sta fermo */
+  const panels = [wardrobe, garage.workshop, market, clothes, arms];
+  const atPanel = () => panels.some((p) => p?.isOpen);
+  const openPanel = (p: { isOpen: boolean } | null, show: () => void) => {
+    if (!p || p.isOpen) return;
+    show();
+    player.setEnabled(false);
+    view.visible = false;
+  };
+  const closePanels = () => {
+    for (const p of panels) {
+      if (!p?.isOpen) continue;
+      p.close();
+      d.canvas.requestPointerLock?.()?.catch?.(() => {});
+      player.setEnabled(true);
+      view.visible = true;
+    }
+  };
+
+  return { market, clothes, arms, atPanel, openPanel, closePanels };
+}

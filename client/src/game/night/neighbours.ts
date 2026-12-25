@@ -1,0 +1,310 @@
+import * as THREE from 'three';
+import { L, type Vec3, fullOutfit } from '@game/shared';
+import { sfx } from '../../audio/sfx';
+import { TRAP_NAME } from '../../items/traps';
+import { toast } from '../../ui/screens';
+import { dressedForWedding } from '../party';
+import type { Body } from './body';
+import type { NightParts } from './parts';
+
+/** Di notte, ogni fotogramma: chi abita le case, trappole, cani, il nonno del capanno, le portinaie e la festa. */
+export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt: number): void }) {
+  const {
+    d,
+    st,
+    net,
+    loot,
+    camera,
+    makeNoise,
+    lift,
+    feetPos,
+    inv,
+    grab,
+    car,
+    clock,
+    residents,
+    traps,
+    partyHome,
+    party,
+    porters,
+    guards,
+    barricades,
+    role,
+    isDay,
+    player,
+    torchOn,
+    view,
+  } = n;
+  /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
+  const sniffed = new Set<string>();
+  type People = { id: string; pos: THREE.Vector3 }[];
+  const mates = (): People =>
+    st.others
+      .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
+      .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
+
+  /** gli abitanti in piedi: chi mi vede, chi mi colpisce, chi spara */
+  function residentsStep(dt: number, t: number, people: People) {
+    const eyePos = camera.getWorldPosition(new THREE.Vector3());
+    const ev = residents.update(
+      dt,
+      t,
+      clock.seconds,
+      people,
+      st.down
+        ? null
+        : {
+            id: net.selfId,
+            feet: player.feet,
+            eye: eyePos,
+            look: camera.getWorldDirection(new THREE.Vector3()),
+            crouching: player.crouching,
+            torch: torchOn(),
+            moving: player.moving,
+            running: player.running,
+            hidden: !!st.hideout,
+            gun: !!view.weapon && !st.hideout,
+          },
+    );
+    for (const apt of ev.spotted) net.send({ t: 'spot', apt, at: feetPos() });
+    for (const apt of ev.suspected) net.send({ t: 'suspect', apt, at: feetPos() });
+    for (const apt of ev.aimed) net.send({ t: 'aim', apt });
+    if (ev.shot) net.send({ t: 'resShot', apt: ev.shot.apt, hit: ev.shot.hit });
+    for (const l of ev.lines) toast(l);
+    if (ev.hit) {
+      if (ev.hit.kind === 'nonno')
+        toast(
+          L(
+            'Il nonno ti ha preso a scopate!',
+            'Grandpa whacked you with his broom!',
+            '¡El abuelo te ha dado de escobazos!',
+          ),
+        );
+      else if (ev.hit.kind === 'padre')
+        toast(
+          L(
+            'Il padre ti ha steso con un pugno.',
+            'The father knocked you down.',
+            'El padre te ha tumbado de un puñetazo.',
+          ),
+        );
+      else
+        toast(
+          ev.hit.fall
+            ? L(
+                'L’ubriaco ti ha steso.',
+                'The drunk knocked you down.',
+                'El borracho te ha tumbado.',
+              )
+            : L(
+                'L’ubriaco ti ha centrato. Barcolli.',
+                'The drunk landed one. You stagger.',
+                'El borracho te ha dado. Te tambaleas.',
+              ),
+        );
+      if (ev.hit.fall) body.fall(ev.hit.push);
+      makeNoise(8, 'botte');
+    }
+  }
+  /** trappole sotto i miei piedi, e i cani */
+  function trapsStep(dt: number, people: People) {
+    const tr = traps.update(
+      dt,
+      st.down || st.hideout
+        ? null
+        : { pos: player.feet, crouching: player.crouching, running: player.running },
+      people.map((p) => (p.id === net.selfId ? player.feet : p.pos)),
+    );
+    if (tr.tripped) {
+      body.trap();
+      body.fall(
+        new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw))
+          .multiplyScalar(4)
+          .setY(1.5),
+      );
+    }
+    if (tr.shocked) {
+      sfx.zap(feetPos());
+      d.glitch(0.9);
+      toast(
+        L(
+          'LA SCOSSA! Un filo scoperto nella pozzanghera.',
+          'ZAP! A bare wire in the puddle.',
+          '¡CALAMBRAZO! Un cable pelado en el charco.',
+        ),
+      );
+      body.fall(
+        new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(3).setY(2),
+      );
+    }
+    if (tr.snared) {
+      st.snared = true;
+      d.glitch(0.9);
+      toast(
+        L(
+          'SNAP! Una tagliola per orsi. Tieni E per aprirla.',
+          'SNAP! A bear trap. Hold E to open it.',
+          '¡ZAS! Un cepo para osos. Mantén E para abrirlo.',
+        ),
+      );
+      makeNoise(7, 'tagliola');
+    }
+    if (tr.pinched) {
+      st.limp = Math.max(st.limp, 6);
+      d.glitch(0.5);
+      toast(
+        L(
+          'SNAP! Una trappola per topi. Zoppichi, e ti hanno sentito.',
+          'SNAP! A mousetrap. You’re limping, and they heard you.',
+          '¡ZAS! Una ratonera. Cojeas, y te han oído.',
+        ),
+      );
+    }
+    if (tr.growled)
+      toast(
+        L(
+          'Il cane ti ha sentito e ringhia: allontanati, o si scatena.',
+          'The dog heard you and growls: back off, or it goes wild.',
+          'El perro te ha oído y gruñe: aléjate o se lanza.',
+        ),
+      );
+    if (tr.bitten) {
+      toast(
+        L(
+          'Il cane ti azzanna i pantaloni!',
+          'The dog sinks its teeth into your trousers!',
+          '¡El perro te muerde los pantalones!',
+        ),
+      );
+      if (inv.spill(1.4))
+        toast(
+          L('E ti è caduta della roba.', 'And you dropped some stuff.', 'Y se te han caído cosas.'),
+        );
+      makeNoise(6, 'cane');
+    }
+  }
+  /** il nonno del capanno: chi gli gira attorno lo sveglia, e col fucile mira */
+  function guardsStep(dt: number) {
+    if (guards) {
+      const gv = guards.update(
+        dt,
+        {
+          id: net.selfId,
+          feet: player.feet,
+          crouching: player.crouching,
+          out: !!st.down || !!st.hideout || st.arrested,
+        },
+        { pos: car.position, speed: car.speed },
+        (id) =>
+          id === net.selfId
+            ? player.feet
+            : (() => {
+                const o = st.others.find((p) => p.id === id);
+                return o ? new THREE.Vector3(...o.pos) : null;
+              })(),
+      );
+      if (gv.woke) net.send({ t: 'guard', apt: gv.woke });
+      if (gv.fire) net.send({ t: 'guardShot', apt: gv.fire.apt, hit: gv.fire.hit });
+    }
+  }
+  /** la portinaia sveglia che mi vede dal vetro */
+  function portersStep() {
+    if (porters) {
+      const bi = porters.update(
+        player.feet,
+        player.crouching,
+        !!st.down || !!st.hideout || st.arrested,
+      );
+      if (bi !== null) net.send({ t: 'porter', bi });
+    }
+  }
+  /** la festa di nozze: chi mi vede, la hora, la rissa */
+  function partyStep(dt: number, people: People) {
+    if (party) {
+      const pv = party.update(
+        dt,
+        {
+          feet: player.feet,
+          dressed: dressedForWedding(fullOutfit(net.lobby.gang.outfits?.[net.selfId])),
+          strange:
+            st.strangeT > 0 ||
+            !!view.weapon ||
+            !!grab.held ||
+            !!lift.held ||
+            !!partyHome?.inHouse(player.feet),
+          gone: !!st.down || !!st.hideout,
+        },
+        [player.feet, ...people.filter((p) => p.id !== net.selfId).map((p) => p.pos)],
+        !!net.world.partyCaos,
+      );
+      for (const l of pv.lines) toast(l);
+      if (pv.caught) net.send({ t: 'partyCaos', at: pv.caught.toArray() as Vec3 });
+      if (pv.hit) {
+        toast(
+          L(
+            'Gli invitati ti prendono a pugni!',
+            'The wedding guests start punching you!',
+            '¡Los invitados te están dando puñetazos!',
+          ),
+        );
+        body.fall(pv.hit);
+      }
+      if (pv.danceTo) {
+        const f = player.feet;
+        player.shift(pv.danceTo.x - f.x, 0, pv.danceTo.z - f.z);
+      }
+    }
+  }
+  /** lo Scassinatore fiuta le trappole appena entra */
+  function sniff() {
+    if (role === 'scassinatore')
+      for (const a of loot.apartments()) {
+        if (
+          sniffed.has(a.id) ||
+          !a.bounds.containsPoint(player.feet.clone().setY(player.feet.y + 0.5))
+        )
+          continue;
+        sniffed.add(a.id);
+        const found = traps.inApt(a.id);
+        if (found.length)
+          toast(
+            L(
+              `Occhio, trappole: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
+              `Watch out, traps: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
+              `Ojo, trampas: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
+            ),
+          );
+      }
+  }
+  return {
+    update(dt: number, t: number) {
+      const people = [
+        ...mates(),
+        ...(st.down || st.hideout ? [] : [{ id: net.selfId, pos: player.feet.clone() }]),
+      ];
+      residentsStep(dt, t, people);
+      trapsStep(dt, people);
+      // le macerie della scala crollata non si scavalcano con le mani piene
+      barricades.update(!!grab.held || !!lift.held);
+      guardsStep(dt);
+      portersStep();
+      partyStep(dt, people);
+      st.strangeT = Math.max(0, st.strangeT - dt);
+      hearing.glare(dt);
+      sniff();
+    },
+    /** quando non mi vedono e non ne faccio scattare: a terra, preso, in macchina */
+    idle(dt: number, t: number) {
+      if (isDay) return;
+      const people = st.others
+        .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
+        .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
+      residents.update(dt, t, clock.seconds, people, null);
+      traps.update(
+        dt,
+        null,
+        people.map((p) => p.pos),
+      );
+    },
+  };
+}

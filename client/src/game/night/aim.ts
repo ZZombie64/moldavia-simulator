@@ -1,59 +1,70 @@
 import * as THREE from 'three';
-import { DISARM, type Gear, wrapAngle } from '@game/shared';
-import type { Player } from '../../characters/player';
-import type { createJobs } from '../../heist/jobs';
-import type { createGrab } from '../../items/grab';
-import type { createLift } from '../../items/lift';
-import type { createPhones } from '../../items/phones';
-import type { createSecrets } from '../../items/secrets';
-import type { createTraps } from '../../items/traps';
-import type { createResidents } from '../../npc/residents';
-import type { Sidecar } from '../../vehicles/sidecar';
-import type { createElevator } from '../../world/elevator';
+import {
+  ARMS_DEALER,
+  DISARM,
+  type DrawerFurniture,
+  type JobRide,
+  type SecretKind,
+  type TrapKind,
+  wrapAngle,
+} from '@game/shared';
+import type { DeviceTarget } from '../../garage/garage';
+import type { Target } from '../../items/loot';
+import type { ApartmentInfo } from '../../world/apartments/apartment';
+import type { VillaInfo } from '../../world/apartments/villa';
 import { POINTS, toWorld } from '../../world/garage/layout';
-import type { NightDeps } from '../night';
-import type { createParty } from '../party';
-import type { createVillas } from '../villas';
-import type { Focus } from './prompts';
+import type { VillaAct } from '../villas';
+import type { NightParts } from './parts';
 
 /** la bacheca dei trofei e la lavagna del colpo, nel garage: dove si guarda per aprirle */
 export const TROPHY_POINT = toWorld(...POINTS.trophies);
 const HEIST_POINT = toWorld(...POINTS.heist);
+/** il venditore d'armi: la sua testa */
+const DEALER_POINT = new THREE.Vector3(ARMS_DEALER[0], 1.5, ARMS_DEALER[2]);
+
+/** quello che si ha davanti e si può usare */
+export type Focus =
+  | Target
+  | { type: 'stash'; point: THREE.Vector3 }
+  | { type: 'board'; point: THREE.Vector3 }
+  | { type: 'shop'; point: THREE.Vector3 }
+  | { type: 'wardrobe'; point: THREE.Vector3 }
+  | { type: 'trophies'; point: THREE.Vector3 }
+  | { type: 'heistBoard'; point: THREE.Vector3 }
+  | { type: 'market'; point: THREE.Vector3 }
+  | { type: 'clothes'; point: THREE.Vector3 }
+  | { type: 'arms'; point: THREE.Vector3 }
+  | ({ type: 'garage' } & DeviceTarget)
+  | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
+  | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
+  | { type: 'drawer'; apt: string; n: number; kind: DrawerFurniture; point: THREE.Vector3 }
+  | { type: 'disarm'; apt: string; n: number; kind: TrapKind; point: THREE.Vector3 }
+  | { type: 'phone'; apt: string; point: THREE.Vector3 }
+  | { type: 'tie'; apt: string; point: THREE.Vector3 }
+  | { type: 'ko'; apt: string; point: THREE.Vector3 }
+  | { type: 'tank'; apt: string; point: THREE.Vector3 }
+  | { type: 'car'; point: THREE.Vector3 }
+  | { type: 'moped'; point: THREE.Vector3 }
+  | { type: 'sidecar'; point: THREE.Vector3 }
+  | { type: 'ride'; point: THREE.Vector3; id: JobRide }
+  | { type: 'turner'; point: THREE.Vector3 }
+  | { type: 'trunk'; point: THREE.Vector3 }
+  /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
+  | { type: 'elevator'; floor: number; inCab: boolean; point: THREE.Vector3 }
+  /** le villette: la finestrella, la botola, il chiavistello della porta di casa */
+  | { type: 'villa'; villa: VillaInfo; what: VillaAct; point: THREE.Vector3 };
 
 /** chi si potrebbe sollevare */
 export type Liftable = { key: string; pos: THREE.Vector3 };
 
 /** Quello che si ha davanti: la cosa da usare con E, e chi si può sollevare. L'ordine dei controlli è la precedenza. */
-export function createAim(n: {
-  d: NightDeps;
-  player: Player;
-  sidecar: Sidecar | null;
-  elevator: ReturnType<typeof createElevator>;
-  /** l'armadio c'è solo di giorno */
-  wardrobe: boolean;
-  dealer: THREE.Vector3;
-  isDay: boolean;
-  gear: Gear;
-  grab: ReturnType<typeof createGrab>;
-  lift: ReturnType<typeof createLift>;
-  party: ReturnType<typeof createParty> | null;
-  villas: ReturnType<typeof createVillas>;
-  residents: ReturnType<typeof createResidents>;
-  phones: ReturnType<typeof createPhones>;
-  traps: ReturnType<typeof createTraps>;
-  secrets: ReturnType<typeof createSecrets>;
-  jobs: ReturnType<typeof createJobs>;
-  away(apt: string): boolean;
-  knowsCombo(apt: string): boolean;
-  lookingAt(p: THREE.Vector3, reach: number, cone?: number): boolean;
-}) {
+export function createAim(n: NightParts) {
   const {
     d,
     player,
     sidecar,
     elevator,
     wardrobe,
-    dealer,
     isDay,
     gear,
     grab,
@@ -68,8 +79,16 @@ export function createAim(n: {
     away,
     knowsCombo,
     lookingAt,
+    net,
+    city,
+    camera,
+    loot,
+    car,
+    moped,
+    garage,
+    drawers,
+    aquariums,
   } = n;
-  const { net, city, camera, loot, car, moped, garage, drawers, aquariums } = d;
   const v = new THREE.Vector3();
   return function findFocus(): { focus: Focus | null; liftable: Liftable | null } {
     let focus: Focus | null = null;
@@ -191,7 +210,8 @@ export function createAim(n: {
       focus = { type: 'market', point: city.marketPoint };
     if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
       focus = { type: 'clothes', point: city.clothesPoint };
-    if (!focus && !player.riding && lookingAt(dealer, 3)) focus = { type: 'arms', point: dealer };
+    if (!focus && !player.riding && lookingAt(DEALER_POINT, 3))
+      focus = { type: 'arms', point: DEALER_POINT };
     if (!focus && !isDay && !player.riding)
       for (const apt of loot.apartments()) {
         if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;

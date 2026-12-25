@@ -1,0 +1,132 @@
+import { L } from '@game/shared';
+import { sfx } from '../../../audio/sfx';
+import { toast } from '../../../ui/screens';
+import type { Focus } from '../aim';
+import type { NightParts } from '../parts';
+import type { Rides } from '../rides';
+import { baseActions } from './base';
+import { createHide } from './hide';
+import { homeActions } from './homes';
+import { createRidingPrompt } from './riding';
+import { createSpots } from './spots';
+import type { Action, Actions, Hold } from './types';
+import { vehicleActions } from './vehicles';
+
+/** Il tasto E: cosa si legge, cosa succede premendolo e cosa tenendolo premuto. L'ordine dei controlli è la precedenza. */
+export function createActions(n: NightParts, rides: Rides) {
+  const { st, lift, feetPos, grab, refreshCarry, bank, galleries, role, gear, isDay, player } = n;
+  const hide = createHide(n);
+  const actions: Actions = { ...baseActions(n), ...vehicleActions(n), ...homeActions(n, hide) };
+  const actionOf = (f: Focus) => actions[f.type] as Action<Focus>;
+  const spots = createSpots(n);
+  const riding = createRidingPrompt(n);
+
+  /** alla ringhiera del ballatoio: la roba che si trascina si cala in strada, a mani vuote si scavalca e si salta */
+  const atRail = () => !isDay && !lift.held && (!!grab.held || !st.focus);
+  function useRail() {
+    const rail = atRail() ? galleries.over(player.feet, player.yaw) : null;
+    if (!rail) return false;
+    if (!grab.held) {
+      player.teleport(rail.jump.x, rail.jump.y, rail.jump.z, player.yaw, player.pitch);
+      return true;
+    }
+    grab.carryTo(rail.ground.clone().setY(rail.ground.y + 0.5));
+    grab.release();
+    refreshCarry();
+    sfx.heave(feetPos());
+    toast(
+      rail.shaft
+        ? L(
+            'Giù per la corda, piano piano: la roba è in fondo alla tromba delle scale.',
+            'Down on the rope, nice and slow: the loot is at the bottom of the stairwell.',
+            'Por la cuerda, despacito: el botín está al fondo del hueco de la escalera.',
+          )
+        : L(
+            'Giù per la corda, piano piano: la roba è in strada.',
+            'Down on the rope, nice and slow: the loot is in the street.',
+            'Por la cuerda, despacito: el botín está en la calle.',
+          ),
+    );
+    return true;
+  }
+
+  return {
+    hide,
+    /** la scritta sotto il mirino: che tasto premere, su che cosa, e perché magari non si può */
+    prompt(): string {
+      if (st.hideout)
+        return L('E · esci dall’armadio', 'E · get out of the wardrobe', 'E · sal del armario');
+      if (st.snared)
+        return L(
+          'TIENI E · apri la tagliola',
+          'HOLD E · open the bear trap',
+          'MANTÉN E · abre el cepo',
+        );
+      if (player.riding) return riding.text();
+      riding.off();
+      if (bank.job) return bank.job.text;
+      return (
+        spots.barricade.prompt() ||
+        (atRail() ? galleries.prompt(player.feet, player.yaw, !!grab.held) : '') ||
+        spots.officeDoor.prompt() ||
+        spots.shed.prompt() ||
+        spots.place.prompt() ||
+        spots.gate.prompt() ||
+        (st.focus ? actionOf(st.focus).prompt(st.focus) : '')
+      );
+    },
+    press() {
+      if (st.hideout) return hide.leave();
+      if (st.snared) return;
+      if (st.ride.moped) return rides.leaveMoped();
+      if (st.ride.sidecar) return rides.leaveSidecar();
+      if (player.riding) return rides.exitCar();
+      // la banca: porte, chiavi, oro (heist/bank.ts); quello che si tiene premuto lo fa il giro
+      if (bank.job) return bank.job.time ? undefined : bank.job.done();
+      if (lift.hurl()) return refreshCarry();
+      const f = st.focus;
+      const act = f && actionOf(f);
+      if (f && act?.early?.(f)) return;
+      if (useRail()) return;
+      if (f && act?.hands?.(f)) return;
+      // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
+      // aperto ci cade dentro
+      if (grab.held && f?.type !== 'stash') {
+        grab.release();
+        return refreshCarry();
+      }
+      if (f && !st.mapOn) act?.press?.(f);
+    },
+    /** cosa si sta facendo tenendo E premuto */
+    hold(): Hold | null {
+      if (st.snared)
+        return {
+          key: 'tagliola',
+          time: () => (role === 'forte' || gear.equip.includes('pinze') ? 1.8 : 4.5),
+          noise: 2.5,
+          why: 'tagliola',
+          done() {
+            st.snared = false;
+            st.limp = 18;
+            sfx.snap();
+            toast(
+              L(
+                'Libero. Ma la gamba fa un male cane.',
+                'Free. But your leg hurts like hell.',
+                'Libre. Pero la pierna duele horrores.',
+              ),
+            );
+          },
+        };
+      const f = st.focus;
+      return (
+        spots.barricade.hold() ??
+        spots.gate.hold() ??
+        spots.officeDoor.hold() ??
+        spots.shed.hold() ??
+        spots.place.hold() ??
+        (f ? (actionOf(f).hold?.(f) ?? null) : null)
+      );
+    },
+  };
+}
