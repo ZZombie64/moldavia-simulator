@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
-import { apartmentId } from '@game/shared';
+import { CITY_SEED, apartmentId, hashSeed } from '@game/shared';
+import { shade, cellHash } from '../grime';
 import { doorNumber } from './plan';
+import { stairPaint, type Run } from './tromba';
 import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
 import {
   APT_W,
@@ -168,45 +170,80 @@ export function buildStairwellBuilding(
   // pavimento d'ingresso
   box(L, R, 0, 0.03, rear, front, PALETTE.concrete, false);
   if (shaft) stampAsset(ctx, 'scala-pozzo', X(ex), 0, Z(0), 0, { variant: 'fondo' });
+  const seed = hashSeed(CITY_SEED, `scala/${bi}`);
+  const paint = stairPaint(ctx, seed, b.x, b.z, b.floors);
+  /** dove finisce la scala e comincia il pianerottolo, da pavimentare */
+  const lobby = spiral ? SPIRAL_Z + SPIRAL_OUT : shaft ? SHAFT.front : gallery ? LANDING_Z : rear;
+  paint.slab(L, R, lobby, front, 0.03, 0);
 
   for (let k = 0; k < b.floors; k++) {
     const y = k * FLOOR_H;
-    // pareti interne: verde sotto, calce sopra (tipico delle scale)
-    for (const [x0, x1] of [
-      [L, L + 0.03],
-      [R - 0.03, R],
-    ] as const) {
-      // intorno alla porta dell'appartamento
-      for (const [z0, z1] of [
-        [gallery ? LANDING_Z : rear, DOOR_V0],
-        [DOOR_V1, front],
-      ] as const) {
-        box(x0, x1, y, y + 1.5, z0, z1, PALETTE.wallGreen, false);
-        box(x0, x1, y + 1.5, y + FLOOR_H, z0, z1, PALETTE.whitewash, false);
-      }
-      box(x0, x1, y + DOOR_H, y + FLOOR_H, DOOR_V0, DOOR_V1, PALETTE.whitewash, false);
-    }
+    // pareti interne: vernice sotto, calce sopra (tipico delle scale), bucate attorno alle porte di casa
     const back = gallery ? LANDING_Z : rear;
-    if (through && k === 0) {
-      // attorno all'uscita sul retro
-      const d0 = ex + THROUGH.exit - THROUGH.exitHalf;
-      box(L, d0, y, y + 1.5, back, back + 0.03, PALETTE.wallGreen, false);
-      box(L, d0, y + 1.5, y + THROUGH.exitH, back, back + 0.03, PALETTE.whitewash, false);
-      box(L, R, y + THROUGH.exitH, y + FLOOR_H, back, back + 0.03, PALETTE.whitewash, false);
-    } else {
-      box(L, R, y, y + 1.5, back, back + 0.03, PALETTE.wallGreen, false);
-      box(L, R, y + 1.5, y + FLOOR_H, back, back + 0.03, PALETTE.whitewash, false);
-    }
+    const home: Run['holes'] = [[DOOR_V0, DOOR_V1, -1, DOOR_H]];
+    const [left, right]: Run[] = [
+      {
+        axis: 'z',
+        at: L + 0.03,
+        n: 1,
+        a: back,
+        b: front,
+        holes: home,
+        number: gallery || spiral ? undefined : LANDING_Z - 0.4,
+      },
+      { axis: 'z', at: R - 0.03, n: -1, a: back, b: front, holes: home },
+    ];
+    const exit = through && k === 0;
+    paint.walls(k, [
+      left!,
+      right!,
+      {
+        axis: 'x',
+        at: back + 0.03,
+        n: 1,
+        a: L,
+        b: R,
+        holes: exit
+          ? [
+              [
+                ex + THROUGH.exit - THROUGH.exitHalf,
+                ex + THROUGH.exit + THROUGH.exitHalf,
+                -1,
+                THROUGH.exitH,
+              ],
+            ]
+          : [],
+      },
+      ...(gallery
+        ? []
+        : [
+            {
+              axis: 'x',
+              at: front - 0.03,
+              n: -1,
+              a: L,
+              b: R,
+              holes: k ? [] : [[ex - 0.6, ex + 0.6, -1, 2.3]],
+            } as Run,
+          ]),
+    ]);
+    paint.mark(k, left!);
 
     if (spiral) {
       buildSpiralFloor(k);
     } else if (shaft) {
-      if (k > 0) box(L, R, y - 0.2, y, SHAFT.front, front, PALETTE.concrete);
+      if (k > 0) {
+        box(L, R, y - 0.2, y, SHAFT.front, front, PALETTE.concrete);
+        paint.slab(L, R, SHAFT.front, front, y, 0.2);
+      }
     } else if (through) {
       if (k > 0) {
         box(L, R, y - 0.2, y, THROUGH.front, front, PALETTE.concrete);
         box(ex, R, y - 0.2, y, rear, THROUGH.front, PALETTE.concrete);
         box(L, ex, y - 0.2, y, rear, THROUGH.back, PALETTE.concrete);
+        paint.slab(L, R, THROUGH.front, front, y, 0.2);
+        paint.slab(ex, R, rear, THROUGH.front, y, 0.2);
+        paint.slab(L, ex, rear, THROUGH.back, y, 0.2);
       }
       // la finestra in fondo al corridoio, sopra l'uscita
       if (k > 0)
@@ -225,6 +262,7 @@ export function buildStairwellBuilding(
     } else if (k > 0) {
       // pianerottolo del piano (il piano terra è il pavimento)
       box(L, R, y - 0.2, y, LANDING_Z, front, PALETTE.concrete);
+      paint.slab(L, R, LANDING_Z, front, y, 0.2);
     }
 
     // due appartamenti per pianerottolo
@@ -276,6 +314,7 @@ export function buildStairwellBuilding(
 
     // pianerottolo intermedio verso il fondo
     box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, PALETTE.concrete);
+    paint.slab(L, R, 0, 1.2, y + FLOOR_H / 2, 0.2);
 
     const broken = k === collapse;
     if (broken) {
@@ -295,10 +334,11 @@ export function buildStairwellBuilding(
     for (let j = 0; j < STEPS; j++) {
       const top = y + RISE * (j + 1);
       const zA = LANDING_Z - RUN * (j + 0.5);
-      if (!broken) box(L, ex, top - 0.3, top, zA - RUN / 2, zA + RUN / 2, PALETTE.concrete, false);
+      const worn = (n: number) => shade(PALETTE.concrete, 0.74 + 0.24 * cellHash(k, n, seed));
+      if (!broken) box(L, ex, top - 0.3, top, zA - RUN / 2, zA + RUN / 2, worn(j), false);
       const topB = y + FLOOR_H / 2 + RISE * (j + 1);
       const zB = 1.2 + RUN * (j + 0.5);
-      box(ex, R, topB - 0.3, topB, zB - RUN / 2, zB + RUN / 2, PALETTE.concrete, false);
+      box(ex, R, topB - 0.3, topB, zB - RUN / 2, zB + RUN / 2, worn(j + 20), false);
     }
     // collisioni: rampe lisce sotto i gradini (i gradini da 17 cm farebbero inciampare il controller)
     const cy = Math.cos(RAMP_ANGLE) * 0.05;
@@ -355,6 +395,7 @@ export function buildStairwellBuilding(
     const front = SPIRAL_Z + SPIRAL_OUT; // dove il cerchio tocca il pianerottolo
     if (k > 0) {
       box(L, R, y - 0.2, y, front, fz - WALL, PALETTE.concrete);
+      paint.slab(L, R, front, fz - WALL, y, 0.2);
       // fra il bordo tondo del pezzo piano e il pianerottolo dritto: senza, due spicchi vuoti ai lati
       const edge = SPIRAL_Z + SPIRAL_OUT * Math.cos(SPIRAL_PHI);
       // (un po' più largo e più dentro: si infila nei muri d'angolo e sotto il primo gradino, niente fessure)
@@ -379,7 +420,8 @@ export function buildStairwellBuilding(
         for (const s of [-1, 1]) {
           const a = ex + s * hx;
           const c = s > 0 ? R : L;
-          box(Math.min(a, c), Math.max(a, c), 0, top, z0, z1, PALETTE.whitewash);
+          const lime = shade([0.7, 0.66, 0.55], 0.84 + 0.2 * cellHash(i, s, seed));
+          box(Math.min(a, c), Math.max(a, c), 0, top, z0, z1, lime);
         }
       }
     }

@@ -12,7 +12,10 @@ import {
 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
-import { addLight, solid, type BuildContext } from '../context';
+import { addLight, type BuildContext } from '../context';
+import { Skin, cellHash, onWall, shade, type Hole } from '../grime';
+import { wornCeiling, wornFloor, wornWall } from '../pareti';
+import { wearFront, wearRoof } from '../city/facciata';
 
 // L'ufficio NAVI (Davide, 19 dicembre): la sede di una squadra di videogiocatori, piena di impiegati con le cuffie, all'angolo fra la strada del ponte
 // e la strada di mezzo, guarda la strada del ponte (−z). Tre piani, sporco e in disordine:
@@ -34,15 +37,38 @@ const STEPS = 8;
 const RISE = FH / 2 / STEPS;
 const RUN = (STAIR.z1 - STAIR.z0) / STEPS;
 
-const PLASTER: RGB = [0.7, 0.68, 0.6];
-const PLINTH: RGB = [0.34, 0.33, 0.31];
-const INSIDE: RGB = [0.78, 0.76, 0.68];
+const PLASTER: RGB = [0.64, 0.61, 0.52];
+const INSIDE: RGB = [0.66, 0.63, 0.53];
 const CONCRETE: RGB = [0.52, 0.5, 0.47];
-const LINO: RGB = [0.55, 0.5, 0.4];
-const CARPET: RGB = [0.22, 0.24, 0.29];
+/** il linoleum a scacchi, e nella sala da gioco la moquette a quadrotti, stinta */
+const LINO = [
+  [0.47, 0.41, 0.31],
+  [0.38, 0.32, 0.24],
+] as const satisfies readonly [RGB, RGB];
+const CARPET = [
+  [0.21, 0.23, 0.28],
+  [0.26, 0.26, 0.28],
+] as const satisfies readonly [RGB, RGB];
+/** la vernice a mezza parete di ogni piano, e quella di prima */
+const OIL = [
+  [
+    [0.33, 0.42, 0.38],
+    [0.5, 0.5, 0.4],
+  ],
+  [
+    [0.3, 0.36, 0.46],
+    [0.44, 0.5, 0.42],
+  ],
+  [
+    [0.46, 0.37, 0.25],
+    [0.36, 0.45, 0.42],
+  ],
+] as const satisfies readonly (readonly [RGB, RGB])[];
 const GLASS: RGB = [0.1, 0.12, 0.15];
 const RAIL: RGB = [0.3, 0.3, 0.32];
-const NEON: RGB = [0.9, 0.95, 1];
+/** i telai di legno, e i vetri visti da dentro: sporchi, prendono la luce della stanza */
+const FRAME: RGB = [0.5, 0.47, 0.4];
+const PANE: RGB = [0.26, 0.32, 0.36];
 
 const N = Math.PI / 2,
   S = -Math.PI / 2,
@@ -62,7 +88,55 @@ export function buildOffice(ctx: BuildContext) {
     iz1 = hz - T;
   /** un blocco solido dai limiti, in coordinate dell'ufficio */
   const block = (x0: number, x1: number, ya: number, yb: number, z0: number, z1: number, c: RGB) =>
-    solid(ctx, X((x0 + x1) / 2), (ya + yb) / 2, Z((z0 + z1) / 2), x1 - x0, yb - ya, z1 - z0, c);
+    solid(X((x0 + x1) / 2), (ya + yb) / 2, Z((z0 + z1) / 2), x1 - x0, yb - ya, z1 - z0, c);
+  // i muri sono fermi (BuildContext.wall): ci stanno sopra i fogli sporchi di pareti.ts e facciata.ts
+  const solid = (
+    cx: number,
+    cy: number,
+    cz: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    c: RGB,
+  ) => {
+    (ctx.wall ?? ctx.clay).box(cx, cy, cz, sx, sy, sz, c);
+    ctx.phys.still(cx, cy, cz, sx / 2, sy / 2, sz / 2);
+  };
+  const crust = ctx.skin ?? ctx.decal;
+  let wearSeed = 9500;
+  /** una parete dentro, dal pavimento del piano f: lungo x (o z) alla coordinata `at`, guarda verso `n` */
+  const paint = (
+    f: number,
+    axis: 'x' | 'z',
+    at: number,
+    n: 1 | -1,
+    a: number,
+    b: number,
+    holes: Hole[] = [],
+    outer = false,
+  ) =>
+    wornWall({
+      sheet: crust,
+      marks: ctx.decal,
+      place:
+        axis === 'x'
+          ? onWall([X(0), level(f), Z(at)], [1, 0], [0, n])
+          : onWall([X(at), level(f), Z(0)], [0, 1], [n, 0]),
+      a,
+      b,
+      top: FH - SLAB,
+      holes,
+      out: 0.012,
+      oil: OIL[f]![0],
+      old: OIL[f]![1],
+      lime: INSIDE,
+      line: 1.2,
+      seed: wearSeed++,
+      rise: outer && f === 0 ? 0.9 : 0,
+      fall: f === FLOORS - 1 ? 0.8 : 0.15,
+      peel: 0.45,
+      leak: 0.3,
+    });
   let seed = 9100;
   const put = (id: string, lx: number, y: number, lz: number, yaw = 0, o: AssetOpts = {}) =>
     stampAsset(ctx, id, X(lx), y, Z(lz), yaw, { rnd: mulberry32(seed++), ...o });
@@ -82,14 +156,20 @@ export function buildOffice(ctx: BuildContext) {
   }
   // i pavimenti: linoleum, la moquette blu nella sala da gioco
   for (let f = 0; f < FLOORS; f++) {
-    const y = level(f) + 0.004;
-    const col = f === 1 ? CARPET : LINO;
-    ctx.decal.box(X((ix0 + STAIR.x0) / 2), y, Z(0), STAIR.x0 - ix0, 0.008, iz1 - iz0, col);
-    for (const [a, b] of [
-      [iz0, STAIR.z0],
-      [STAIR.land, iz1],
-    ] as const)
-      ctx.decal.box(X((STAIR.x0 + ix1) / 2), y, Z((a + b) / 2), ix1 - STAIR.x0, 0.008, b - a, col);
+    const pair = f === 1 ? CARPET : LINO;
+    const at = { batch: ctx.decal, x: X(0), z: Z(0), y: level(f) + 0.006 };
+    const under = { ...at, batch: crust, y: level(f + 1) - SLAB - 0.01 };
+    for (const [i, [x0, x1, z0, z1]] of (
+      [
+        [ix0, STAIR.x0, iz0, iz1],
+        [STAIR.x0, ix1, iz0, STAIR.z0],
+        [STAIR.x0, ix1, STAIR.land, iz1],
+      ] as const
+    ).entries()) {
+      const slab = { x0, x1, z0, z1, seed: 9300 + f * 10 + i };
+      wornFloor({ ...at, ...slab }, pair, CONCRETE, f === 1 ? 0.62 : 0.5);
+      wornCeiling({ ...under, ...slab }, INSIDE);
+    }
   }
 
   // ---- i muri di fuori, a finestre: ogni 3 m un pilastro da 1,2 e una finestra da 1,8 ----
@@ -98,6 +178,67 @@ export function buildOffice(ctx: BuildContext) {
   /** una facciata: lungo x (z fisso) o lungo z (x fisso); `door` = centro della porta al piano terra */
   const facade = (axis: 'x' | 'z', at: number, half: number, door?: number) => {
     const n = Math.round((2 * half) / 3);
+    const s = Math.sign(at) as 1 | -1;
+    /** finestre e porta, dal pavimento del piano */
+    const holes = (f: number, d = 0): Hole[] =>
+      Array.from({ length: n }, (_, i): Hole => {
+        const c = -half + 1.5 + i * 3;
+        const isDoor = f === 0 && door !== undefined && Math.abs(c - door) < 0.1;
+        return [c - 0.9, c + 0.9, isDoor ? -1 : SILL + d, (isDoor ? 2.5 : HEAD) + d];
+      });
+    for (let f = 0; f < FLOORS; f++)
+      paint(f, axis, at - (s * T) / 2, s > 0 ? -1 : 1, -half + T, half - T, holes(f), true);
+    // fuori: la crosta di tutta la facciata, dal marciapiede al parapetto
+    const from = y0;
+    const windows = Array.from({ length: FLOORS }, (_, f) => holes(f, level(f) - from)).flat();
+    wearFront(
+      ctx,
+      {
+        len: 2 * half,
+        top: level(FLOORS) + 0.9 - from,
+        at: (t) => (axis === 'x' ? [X(t), Z(at + (s * T) / 2)] : [X(at + (s * T) / 2), Z(t)]),
+        nx: axis === 'x' ? 0 : s,
+        nz: axis === 'x' ? s : 0,
+      },
+      {
+        color: PLASTER,
+        seed: 9400 + Math.round(at * 10) + (axis === 'x' ? 0 : 7),
+        holes: windows,
+        sills: windows.map((h) => ({ t: (h[0] + h[1]) / 2, y: h[2], half: 0.9 })),
+        doors: door === undefined ? [] : [door],
+        joints: Array.from({ length: n - 1 }, (_, i) => -half + 3 * (i + 1)),
+        wear: 0.75,
+      },
+    );
+    // i telai, fuori e dentro; dentro anche il vetro sporco, più scuro in alto
+    const along = axis === 'x' ? ([1, 0] as const) : ([0, 1] as const);
+    for (const side of [1, -1] as const) {
+      const q = at + side * s * (T / 2);
+      const skin = new Skin(
+        ctx.decal,
+        onWall(axis === 'x' ? [X(0), y0, Z(q)] : [X(q), y0, Z(0)], along, [
+          axis === 'x' ? 0 : side * s,
+          axis === 'x' ? side * s : 0,
+        ]),
+      );
+      for (const [i, [a, b, c, d]] of windows.entries()) {
+        if (c < 0) continue;
+        const wood = shade(FRAME, 0.75 + 0.4 * cellHash(i, side, 9460));
+        const mid = (a + b) / 2;
+        if (side < 0)
+          skin.rect(a, b, c, d, 0.004, (_, v) => shade(PANE, v > (c + d) / 2 ? 0.75 : 1.25));
+        for (const [u0, u1, v0, v1] of [
+          [a - 0.05, b + 0.05, c - 0.07, c + 0.03],
+          [a - 0.05, b + 0.05, d - 0.05, d + 0.05],
+          [a - 0.05, a + 0.05, c, d],
+          [b - 0.05, b + 0.05, c, d],
+          [mid - 0.035, mid + 0.035, c, d],
+          [a, mid, d - 0.45, d - 0.39],
+        ] as const)
+          skin.rect(u0, u1, v0, v1, 0.014, wood);
+      }
+      skin.done();
+    }
     for (let f = 0; f < FLOORS; f++) {
       const base = level(f) - (f ? SLAB : 0.15);
       const top = level(f + 1) - SLAB;
@@ -119,32 +260,6 @@ export function buildOffice(ctx: BuildContext) {
         seg(c - 0.9, c + 0.9, level(f) + SILL, level(f) + HEAD, GLASS);
       }
     }
-    // la fascia scura in basso (interrotta dalla porta)
-    const band = (a: number, b: number, y: number, h: number, col: RGB) =>
-      axis === 'x'
-        ? ctx.decal.box(
-            X((a + b) / 2),
-            y,
-            Z(at + Math.sign(at) * (T / 2 + 0.004)),
-            b - a,
-            h,
-            0.008,
-            col,
-          )
-        : ctx.decal.box(
-            X(at + Math.sign(at) * (T / 2 + 0.004)),
-            y,
-            Z((a + b) / 2),
-            0.008,
-            h,
-            b - a,
-            col,
-          );
-    if (door === undefined) band(-half, half, y0 + 0.35, 0.7, PLINTH);
-    else {
-      band(-half, door - 0.9, y0 + 0.35, 0.7, PLINTH);
-      band(door + 0.9, half, y0 + 0.35, 0.7, PLINTH);
-    }
   };
   facade('x', -hz, hx, 0);
   facade('x', hz, hx);
@@ -152,6 +267,7 @@ export function buildOffice(ctx: BuildContext) {
   facade('z', hx, hz);
   // il tetto: il parapetto
   const roof = level(FLOORS);
+  wearRoof(ctx, X(0), Z(0), 2 * hx - T, 2 * hz - T, roof, 9450);
   for (const s of [-1, 1]) {
     block(-hx, hx, roof, roof + 0.9, s * hz - T / 2, s * hz + T / 2, PLASTER);
     block(s * hx - T / 2, s * hx + T / 2, roof, roof + 0.9, -hz, hz, PLASTER);
@@ -220,6 +336,8 @@ export function buildOffice(ctx: BuildContext) {
       a = d + 0.5;
     }
     block(x - 0.06, x + 0.06, ya, yb, a, z1, INSIDE);
+    const holes = doors.map((d): Hole => [d - 0.5, d + 0.5, -1, 2.1]);
+    for (const n of [-1, 1] as const) paint(f, 'z', x + n * 0.06, n, z0, z1, holes);
   };
   const wallX = (f: number, z: number, x0: number, x1: number, doors: number[] = []) => {
     const ya = level(f),
@@ -231,6 +349,8 @@ export function buildOffice(ctx: BuildContext) {
       a = d + 0.5;
     }
     block(a, x1, ya, yb, z - 0.06, z + 0.06, INSIDE);
+    const holes = doors.map((d): Hole => [d - 0.5, d + 0.5, -1, 2.1]);
+    for (const n of [-1, 1] as const) paint(f, 'x', z + n * 0.06, n, x0, x1, holes);
   };
 
   // ---- le luci: i neon al soffitto, qualche lampadina colorata nella sala da gioco ----
@@ -239,37 +359,21 @@ export function buildOffice(ctx: BuildContext) {
     for (const lx of [-12, -4, 4])
       for (const lz of [-5, 4]) {
         put('neon', lx, ceil, lz, 0);
-        ctx.glow.box(X(lx), ceil - 0.04, Z(lz), 1.2, 0.02, 0.12, NEON);
       }
-    for (const lx of [-10, 2]) addLight(ctx, X(lx), ceil - 0.4, Z(0), [0.85, 0.9, 1], 1.1, 11);
+    // una luce per ogni coppia di neon: in giornata le stanze in fondo restavano nere
+    for (const lx of [-12, -4, 4])
+      addLight(ctx, X(lx), ceil - 0.45, Z(-0.5), [0.9, 0.92, 0.88], 1.7, 13);
   }
   addLight(ctx, X(13.4), level(1) + 1.5, Z(-4), [0.85, 0.9, 1], 0.9, 9);
 
   // ---- sporco fuori ----
-  for (const [lx, lz, yaw, w] of [
-    [-12, -hz - 0.16, N, 2.2],
-    [7, -hz - 0.16, N, 1.8],
-    [-hx - 0.16, -4, W, 2],
-    [-hx - 0.16, 5, W, 1.6],
-    [4, hz + 0.16, S, 2.4],
-  ] as const)
-    put('sporco-muro', lx, y0, lz, yaw, { variant: 'colature', n: w });
+  // (qui c'erano 5 colature, e più sotto 33 macchie: i numeri degli altri modelli restano quelli)
+  seed += 5;
   put('sacco-spazzatura', 2.6, y0, -hz - 1.2, N);
   put('sacco-spazzatura', 3.3, y0, -hz - 0.9, N);
   put('cassonetto', 6, y0, -hz - 1.6, N);
 
-  // ---- sporco dentro: muffa in basso, colature, l'intonaco caduto ----
-  for (let f = 0; f < FLOORS; f++) {
-    const y = level(f);
-    for (const lx of [-14, -8, -2, 4])
-      put('sporco-muro', lx, y, iz1 - 0.01, S, { variant: f % 2 ? 'colature' : 'muffa', n: 1.8 });
-    for (const lx of [-11, -5, 7])
-      put('sporco-muro', lx, y, iz0 + 0.01, N, { variant: 'muffa', n: 1.4 });
-    for (const lz of [-6, 3])
-      put('sporco-muro', ix0 + 0.01, y, lz, E, { variant: 'colature', n: 1.6 });
-    put('intonaco-scrostato', ix0 + 0.01, y, -1 + f * 2, E);
-    put('intonaco-scrostato', 1 - f * 4, y, iz1 - 0.01, S);
-  }
+  seed += 33;
 
   // i telefoni a muro (quelli sulle scrivanie sono nei modelli): li usano gli impiegati per chiamare la milizia
   for (const p of OFFICE_PHONES) put('telefono-muro', p.x, level(p.f) - 0.1, p.z, p.yaw);
