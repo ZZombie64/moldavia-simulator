@@ -152,11 +152,18 @@ class Chunk {
 export class StaticBatch {
   private chunks = new Map<string, Chunk>();
 
-  constructor(private chunkSize = 64) {}
+  /** chunkSize: lato dei riquadri (m); tall: se c'è, si taglia anche in altezza, un pezzo ogni tanti metri */
+  constructor(
+    private chunkSize = 64,
+    private tall = Infinity,
+  ) {}
 
   /** color: uno per tutta la geometria, o tre numeri per vertice (Float32Array) */
   add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB | Float32Array) {
-    const key = `${Math.floor(matrix.elements[12]! / this.chunkSize)},${Math.floor(matrix.elements[14]! / this.chunkSize)}`;
+    const e = matrix.elements;
+    // il piano: chi sta a filo del pavimento (o un po' sotto: il solaio) va con quello che ci sta sopra
+    const up = this.tall < Infinity ? Math.floor((e[13]! + 0.3) / this.tall) : 0;
+    const key = `${Math.floor(e[12]! / this.chunkSize)},${Math.floor(e[14]! / this.chunkSize)},${up}`;
     let c = this.chunks.get(key);
     if (!c) this.chunks.set(key, (c = new Chunk()));
     c.add(geo, matrix, color);

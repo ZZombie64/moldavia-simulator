@@ -29,6 +29,10 @@ export interface BuildContext {
   glow: StaticBatch;
   /** strati sottili appoggiati sopra altro (strisce, macchie): disegnati sempre sopra, niente sfarfallio */
   decal: StaticBatch;
+  /** i corpi dei palazzi: plastilina ferma, perché la crosta (skin) ci sta sopra di un centimetro; se manca, in clay */
+  wall?: StaticBatch;
+  /** la crosta delle facciate (city/facciata.ts): fogli coi colori sui vertici, fra il muro e tutto il resto */
+  skin?: StaticBatch;
   /** dettagli piccoli della facciata, che da lontano non si disegnano (city.see); se manca, in clay */
   detail?: StaticBatch;
   phys: Physics;
@@ -96,6 +100,8 @@ export function movedContext(ctx: BuildContext, x: number, z: number, angle: num
     glow: new MovedBatch(ctx.glow, place),
     decal: new MovedBatch(ctx.decal, place),
     detail: ctx.detail && new MovedBatch(ctx.detail, place),
+    wall: ctx.wall && new MovedBatch(ctx.wall, place),
+    skin: ctx.skin && new MovedBatch(ctx.skin, place),
     phys: {
       ...ctx.phys,
       box(cx, cy, cz, hx, hy, hz, rot) {

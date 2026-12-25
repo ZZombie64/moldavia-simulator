@@ -12,7 +12,9 @@ import {
 import type { ApartmentInfo } from '../apartments/apartment';
 import { balconyOf } from '../apartments/apartmentPlans';
 import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
-import { buildingNumber, entrances, faces, type Building } from './plan';
+import { Skin, blur, cuts, onWall, shade as darker, type Hole } from '../grime';
+import { HALF, buildingNumber, entrances, faces, type Building } from './plan';
+import { wearFront, wearRoof, type FrontWear } from './facciata';
 import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
 import { SHAFT, THROUGH, buildStairwellBuilding, stairHalfW } from './stairwell';
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
@@ -194,24 +196,29 @@ export function backDoor(b: Building): { x: number; z: number } | null {
 function trim(
   ctx: BuildContext,
   b: Building,
+  bi: number,
   f: ReturnType<typeof faces>[number],
   along: (t: number) => [number, number],
   gap: number | null,
   /** portefinestre aperte, per piano: lì niente fasce */
   holes: { fl: number; t: number }[] = [],
 ) {
-  const strip = (t0: number, t1: number, y0: number, y1: number, c: RGB, out = 0.02) => {
-    const [px, pz] = along((t0 + t1) / 2);
-    const len = t1 - t0;
-    ctx.decal.box(
-      px + f.nx * out,
-      (y0 + y1) / 2,
-      pz + f.nz * out,
-      f.nx === 0 ? len : 0.02,
-      y1 - y0,
-      f.nx === 0 ? 0.02 : len,
-      c,
-    );
+  // a pezzi corti: lo strato viene avanti verso chi guarda vertice per vertice, e una fascia di sessanta metri in un
+  // pezzo solo in mezzo restava indietro, sotto la crosta della facciata
+  const [ox, oz] = along(0);
+  const paint = new Skin(
+    ctx.decal,
+    onWall([ox, 0, oz], f.nx === 0 ? [1, 0] : [0, 1], [f.nx, f.nz]),
+    12,
+  );
+  const strip = (t0: number, t1: number, y0: number, y1: number, c: RGB, out = 0.03) => {
+    const tall = y1 - y0 > t1 - t0;
+    // la vernice è sbiadita a tratti, e qua e là se n'è andata
+    const worn = (t: number, y: number) => {
+      const k = blur(t / 2.3 + b.x, y / 2.3 + b.z, bi);
+      return darker(c, 0.78 + 0.34 * k);
+    };
+    paint.sheet(cuts(t0, t1, tall ? 9 : 1.6), cuts(y0, y1, tall ? 1.6 : 9), out, worn);
   };
   const half = f.len / 2;
   const row = (fl: number, y0: number, y1: number, c: RGB, out?: number) => {
@@ -241,7 +248,7 @@ function trim(
         0,
         top,
         [0.78, 0.74, 0.66],
-        0.03,
+        0.034,
       );
   } else if (b.style !== 'fasce') {
     const cols = Math.floor(f.len / 3.2);
@@ -256,6 +263,7 @@ function trim(
             strip(t - 0.035, t + 0.035, fl * FLOOR_H, (fl + 1) * FLOOR_H, shade(0.72));
     }
   }
+  paint.done();
 }
 
 export function buildBuilding(
@@ -268,7 +276,8 @@ export function buildBuilding(
   inner: BuildContext,
 ) {
   if (b.garage) {
-    solid(ctx, b.x, 1.25, b.z, b.w, 2.5, b.d, b.color);
+    (ctx.wall ?? ctx.clay).box(b.x, 1.25, b.z, b.w, 2.5, b.d, b.color);
+    ctx.phys.still(b.x, 1.25, b.z, b.w / 2, 1.25, b.d / 2);
     const f = faces(b).find((q) => q.side === b.side)!;
     const yaw = Math.atan2(-f.nz, f.nx);
     const n = Math.floor(f.len / 3.5);
@@ -277,6 +286,31 @@ export function buildBuilding(
       const [x, z] = f.nx ? [b.x + (f.nx * b.w) / 2, b.z + t] : [b.x + t, b.z + (f.nz * b.d) / 2];
       stampAsset(ctx, 'saracinesca', x, 0, z, yaw, { rnd });
     }
+    for (const q of faces(b))
+      wearFront(
+        ctx,
+        {
+          len: q.len,
+          top: 2.5,
+          at: (t) => (q.nx ? [b.x + (q.nx * b.w) / 2, b.z + t] : [b.x + t, b.z + (q.nz * b.d) / 2]),
+          nx: q.nx,
+          nz: q.nz,
+        },
+        {
+          color: b.color,
+          seed: hashSeed(CITY_SEED, `box:${bi}:${q.side}`),
+          wear: 0.9,
+          joints: Array.from({ length: n - 1 }, (_, i) => -q.len / 2 + ((i + 1) * q.len) / n),
+          holes:
+            q.side === b.side
+              ? Array.from({ length: n }, (_, i): Hole => {
+                  const t = -q.len / 2 + ((i + 0.5) * q.len) / n;
+                  return [t - 1.46, t + 1.46, 0, 2.13];
+                })
+              : [],
+        },
+      );
+    wearRoof(ctx, b.x, b.z, b.w - 0.2, b.d - 0.2, 2.5, hashSeed(CITY_SEED, `box:${bi}`));
     return;
   }
 
@@ -347,7 +381,10 @@ export function buildBuilding(
   } else if (b.base) buildBaseBuilding(inner, b);
   // il garage aperto del vicino, al piano terra (world/garage/open.ts)
   else if (b.id === OPEN_GARAGE.building) buildOpenGarage(inner, b);
-  else solid(ctx, b.x, H / 2, b.z, b.w, H, b.d, b.color);
+  else {
+    (ctx.wall ?? ctx.clay).box(b.x, H / 2, b.z, b.w, H, b.d, b.color);
+    ctx.phys.still(b.x, H / 2, b.z, b.w / 2, H / 2, b.d / 2);
+  }
 
   const rear = backDoor(b);
   const real = openBalconies(b, bi);
@@ -366,6 +403,8 @@ export function buildBuilding(
     for (const t of [-0.3, 0, 0.3])
       ctx.clay.box(b.x + b.w * t, H + 3.1, b.z + 1, 1, 1.4, 0.8, b.color);
   }
+  if (!hip && !b.base)
+    wearRoof(ctx, b.x, b.z, b.w - 0.5, b.d - 0.5, H + 0.3, hashSeed(CITY_SEED, `tetto:${bi}`));
   for (let i = 0; i < Math.floor(b.w / 8); i++) {
     const ax = b.x - b.w / 2 + 3 + rnd() * (b.w - 6);
     const az = b.z + (rnd() - 0.5) * (b.d - 3);
@@ -381,6 +420,41 @@ export function buildBuilding(
         number,
       ];
     const cols = Math.floor(f.len / 3.2);
+    /** da dove scende l'acqua (davanzali, balconi) e dove il muro non c'è: per la crosta (facciata.ts) */
+    const sills: NonNullable<FrontWear['sills']> = [];
+    const wear = () => {
+      if (b.base) return; // il palazzo della banda ha i suoi muri (base.ts)
+      const holes: Hole[] = [];
+      if (f.side === b.side) {
+        doors.forEach((t, i) => {
+          if (i === b.open && b.stair === 'ballatoio') holes.push([t - 1.42, t + 1.42, 0, H]);
+          else if (!inOpenGarage(b, t, 2)) holes.push([t - 0.74, t + 0.74, 0, 2.4]);
+        });
+        for (const r of real)
+          holes.push([r.t - 0.62, r.t + 0.62, r.fl * FLOOR_H, r.fl * FLOOR_H + 2.14]);
+        if (b.id === OPEN_GARAGE.building)
+          holes.push([OPEN_GARAGE.t - 1.85, OPEN_GARAGE.t + 1.85, 0, 2.5]);
+      }
+      if (rear && f.side === 'n') holes.push([rear.x - b.x - 0.74, rear.x - b.x + 0.74, 0, 2.3]);
+      wearFront(
+        ctx,
+        { len: f.len, top: H, at: along, nx: f.nx, nz: f.nz },
+        {
+          color: b.color,
+          seed: hashSeed(CITY_SEED, `facciata:${bi}:${f.side}`),
+          style: b.style,
+          holes,
+          sills,
+          doors: f.side === b.side ? doors : [],
+          joints:
+            b.style === 'fasce' || b.style === 'mattoni'
+              ? []
+              : Array.from({ length: cols - 1 }, (_, c) => -f.len / 2 + ((c + 1) * f.len) / cols),
+          // di là dal lago i palazzi li hanno ridipinti più di recente
+          wear: (b.x > HALF ? 0.35 : 0.6) + 0.35 * spotHash(bi, f.nx, f.nz),
+        },
+      );
+    };
     const isEntrance = f.side === b.side;
     const longSide = f.len > 20;
     // il numero del palazzo: sopra ogni portone, ai due capi dei lati lunghi, in mezzo ai fianchi
@@ -421,6 +495,7 @@ export function buildBuilding(
       stampAsset(ctx, 'mosaico', px, b.floors >= 9 ? 9 : 2.6, pz, Math.atan2(-f.nz, f.nx), {
         variant: MOSAICS[bi % MOSAICS.length]!,
       });
+      wear();
       continue;
     }
     // la facciata del palazzo della banda: dipinta, senza balconi né fasce
@@ -430,6 +505,7 @@ export function buildBuilding(
       trim(
         ctx,
         b,
+        bi,
         f,
         along,
         isEntrance && b.open !== undefined ? doors[b.open]! : null,
@@ -457,6 +533,7 @@ export function buildBuilding(
           sz = f.nx === 0 ? 0.1 : 1.3;
         if (!emblem) {
           ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
+          sills.push({ t, y: fl * FLOOR_H + 0.78, half: 0.62 });
           const h = spotHash(px, pz, fl);
           // da lontano la cornice non si vede: va fra i dettagli, che si spengono oltre i 60 metri
           stampAsset(
@@ -494,8 +571,12 @@ export function buildBuilding(
           // col ballatoio i balconi finti ci starebbero in mezzo
           if (flag || near < 2.8 || (isEntrance && b.stair === 'ballatoio'))
             buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
-          else stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
+          else {
+            stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
+            sills.push({ t, y: fl * FLOOR_H - 0.12, half: 1.35, rust: true });
+          }
       }
+    wear();
 
     const yaw = Math.atan2(-f.nz, f.nx);
     // le grondaie ai due capi dei lati lunghi, un pezzo per piano

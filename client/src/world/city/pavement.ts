@@ -228,7 +228,7 @@ export function buildPavement(ctx: BuildContext, net: RoadNet) {
       dirt.into(ctx.decal, dirtColor);
       asphalt.into(ctx.decal, (x, z) => asphaltColor(x, z, edges(x, z).asphalt));
       // anche il marciapiede nello strato piatto, alla stessa quota: gonfiandosi copriva le fughe e le cartacce
-      walk.into(ctx.decal, walkColor);
+      walk.into(ctx.decal, (x, z, wall) => walkColor(x, z, wall, edges(x, z)));
       walk.collide(ctx);
     }
 }

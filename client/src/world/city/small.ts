@@ -3,6 +3,7 @@ import { CITY_SEED, hashSeed, mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { PALETTE, movedContext, solid, type BuildContext } from '../context';
+import { wearFront } from './facciata';
 import type { Building, Side } from './plan';
 
 // Gli edifici che non sono palazzi: negozi, edifici speciali (scuola, casa della cultura…), casette. Per
@@ -161,7 +162,7 @@ function bricks(f: Frame, h: number, wall: RGB, n: number) {
     for (let i = 0; i < (n * len) / 20; i++) {
       const y = 0.9 + Math.floor((f.rnd() * (h - 1.6)) / 0.22) * 0.22;
       const t = (f.rnd() - 0.5) * (len - 1.6);
-      trim(f, w, t, 0.4 + f.rnd() * 0.5, y, y + 0.2, 0.05, shade(wall, 0.8 + f.rnd() * 0.45), true);
+      trim(f, w, t, 0.4 + f.rnd() * 0.5, y, y + 0.2, 0.09, shade(wall, 0.8 + f.rnd() * 0.45), true);
     }
     // i dentelli sotto il cornicione
     const m = Math.floor(len / 0.8);
@@ -195,9 +196,33 @@ function parapet(f: Frame, h: number, c: RGB, tall = 0.5, gap = 0) {
 }
 
 /** corpo pieno, zoccolo sporco e cornicione */
-function body(f: Frame, h: number, wall: RGB) {
-  solid(f.ctx, 0, h / 2, 0, f.deep, h, f.long, wall);
-  f.ctx.clay.box(0, 0.35, 0, f.deep + 0.12, 0.7, f.long + 0.12, shade(wall, 0.62));
+function body(f: Frame, h: number, wall: RGB, brick = false) {
+  // muro e zoccolo fermi, con la crosta davanti (facciata.ts)
+  const still = f.ctx.wall ?? f.ctx.clay;
+  const base = shade(wall, 0.62);
+  still.box(0, h / 2, 0, f.deep, h, f.long, wall);
+  f.ctx.phys.still(0, h / 2, 0, f.deep / 2, h / 2, f.long / 2);
+  still.box(0, 0.35, 0, f.deep + 0.12, 0.7, f.long + 0.12, base);
+  const seed = Math.floor(mulberry32(hashSeed(CITY_SEED, `muro:${wall.join()}:${f.long}`))() * 1e9);
+  const sides: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  sides.forEach(([nx, nz], i) => {
+    const front = (top: number, out: number) => ({
+      len: nx ? f.long : f.deep,
+      top,
+      at: (t: number): [number, number] =>
+        nx ? [nx * (f.deep / 2 + out), t] : [t, nz * (f.long / 2 + out)],
+      nx,
+      nz,
+    });
+    const o = { seed: seed + i, wear: 0.75, style: brick ? ('mattoni' as const) : undefined };
+    wearFront(f.ctx, front(h, 0), { ...o, color: wall });
+    wearFront(f.ctx, front(0.7, 0.06), { ...o, color: base, plain: true });
+  });
   f.ctx.clay.box(0, h + 0.12, 0, f.deep + 0.5, 0.28, f.long + 0.5, shade(wall, 0.75));
   // il catrame del tetto
   f.ctx.clay.box(0, h + 0.24, 0, f.deep - 0.1, 0.16, f.long - 0.1, [0.3, 0.29, 0.28]);
@@ -427,7 +452,7 @@ function school(f: Frame, front: number) {
 function warehouse(f: Frame, front: number) {
   const wall: RGB = [0.55, 0.36, 0.28];
   const h = 5.5;
-  body(f, h, wall);
+  body(f, h, wall, true);
   bricks(f, h, wall, 26);
   const step = 4.5;
   // il davanti alza la testa a gradoni, come le fabbriche vecchie
@@ -487,7 +512,7 @@ function warehouse(f: Frame, front: number) {
 function boilerHouse(f: Frame, front: number) {
   const wall: RGB = [0.52, 0.4, 0.34];
   const h = 6.5;
-  body(f, h, wall);
+  body(f, h, wall, true);
   parapet(f, h, shade(wall, 0.9), 0.4);
   bricks(f, h, wall, 26);
   sashes(f, 'front', 3.75, 3.4, ['fabbrica', 'fabbrica-rotta', 'fabbrica']);
