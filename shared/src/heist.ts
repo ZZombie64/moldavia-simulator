@@ -20,7 +20,7 @@ import {
   type GuardKind,
   type P3,
 } from './heistPlan';
-import { VEST_HP, type HeistExtras } from './extras';
+import { HELMET_HP, VEST_HP, type HeistExtras } from './extras';
 import { BRIDGE_HEAD, CHASE_POINTS, SPARE_SPOTS, type HeistChase } from './heistEscape';
 
 // Il colpo alla banca di Navi (docs/colpo-banca.md). Qui c'è tutto quello che server e client devono vedere uguale:
@@ -175,9 +175,11 @@ export const PHOTO_TIP: Record<HeistPhoto, Txt> = {
 
 export const HEIST_HP = 100;
 export const HEIST_HP_ARMATO = 150;
-/** la vita piena di uno: conta il ruolo, e il giubbotto se ce l'ha */
-export const heistHp = (m: Pick<HeistMan, 'role' | 'vest'>) =>
-  (m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP) + (m.vest ? VEST_HP : 0);
+/** la vita piena di uno: conta il ruolo, il giubbotto e l'elmetto se ce li ha */
+export const heistHp = (m: Pick<HeistMan, 'role' | 'vest' | 'helmet'>) =>
+  (m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP) +
+  (m.vest ? VEST_HP : 0) +
+  (m.helmet ? HELMET_HP : 0);
 /** al riparo la vita risale fin qui */
 export const HEIST_REGEN_TO = 50;
 /** quanto si resta a terra prima di essere fuori, e quanto ci mette un compagno a rialzarti */
@@ -262,6 +264,7 @@ export interface HeistMan {
   hp: number;
   /** ha il giubbotto (extras.ts) */
   vest?: boolean;
+  helmet?: boolean;
   /** a terra: fino a quando può essere rialzato (ora del server) */
   down?: number;
   /** si è già rialzato da solo una volta */

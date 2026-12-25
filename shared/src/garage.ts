@@ -1,4 +1,4 @@
-import { L, tl } from './lang';
+import { tl } from './lang';
 import { usesGetaway, type OwnedGetaway } from './carParts';
 import type { CarState, Vec3 } from './index';
 
@@ -16,13 +16,13 @@ export const GARAGE_AT = { x: -70, z: 24 };
 export type GarageLevel = 1 | 2 | 3;
 export const GARAGE_LEVELS: readonly GarageLevel[] = [1, 2, 3];
 export const garageOf = (gang: { garage?: GarageLevel }): GarageLevel => gang.garage ?? 2;
-/** quanto costa, da che grado (RANKS), e quante soffiate in più porta */
+/** quanto costa, da che grado (RANKS), quante soffiate in più porta, e cosa si comincia a vendere (locks.ts) */
 export const GARAGE_INFO: Record<
   GarageLevel,
-  { name: string; desc: string; price: number; rank: number; tips: number }
+  { name: string; desc: string; opens: string; price: number; rank: number; tips: number }
 > = {
   1: tl(
-    { name: 'Box', desc: 'Basso, stretto e umido', price: 0, rank: 0, tips: 0 },
+    { name: 'Box', desc: 'Basso, stretto e umido', opens: '', price: 0, rank: 0, tips: 0 },
     { name: 'Lock-up', desc: 'Low, narrow and damp' },
     { name: 'Cochera', desc: 'Baja, estrecha y húmeda' },
   ),
@@ -30,6 +30,8 @@ export const GARAGE_INFO: Record<
     {
       name: 'Officina',
       desc: 'Più larga e più alta, con un angolo per stare. Una soffiata in più ogni notte',
+      opens:
+        'Apre: i secondi livelli di tutto, doppietta, pelle e gessato, motorino da 70, auto della fuga',
       price: 4000,
       rank: 2,
       tips: 1,
@@ -37,16 +39,22 @@ export const GARAGE_INFO: Record<
     {
       name: 'Workshop',
       desc: 'Wider and taller, with a corner to sit in. One more tip-off every night',
+      opens:
+        'Opens: second levels of everything, shotgun, leather and pinstripes, 70cc scooter, getaway car',
     },
     {
       name: 'Taller',
       desc: 'Más ancho y más alto, con un rincón para estar. Un soplo más cada noche',
+      opens:
+        'Abre: los segundos niveles de todo, escopeta, cuero y raya diplomática, ciclomotor de 70, coche de la fuga',
     },
   ),
   3: tl(
     {
       name: 'Capannone',
       desc: 'Si butta giù il muro: posto per tre mezzi e un salotto. Tre soffiate in più ogni notte',
+      opens:
+        'Apre: i terzi livelli di tutto, pezzi da corsa, cappotti e oro, il furgone, il biliardo',
       price: 18000,
       rank: 5,
       tips: 3,
@@ -54,27 +62,16 @@ export const GARAGE_INFO: Record<
     {
       name: 'Warehouse',
       desc: 'The wall comes down: room for three vehicles and a lounge. Three more tip-offs every night',
+      opens:
+        'Opens: third levels of everything, racing parts, long coats and gold, the van, the billiard table',
     },
     {
       name: 'Nave',
       desc: 'Se tira el muro: sitio para tres vehículos y un salón. Tres soplos más cada noche',
+      opens:
+        'Abre: los terceros niveles de todo, piezas de carreras, abrigos y oro, la furgoneta, el billar',
     },
   ),
-};
-
-/**
- * Roba che si vende solo da un certo garage in su [chiesto da Phil, 25 dicembre; cosa e dove: proposta]: è scritto accanto
- * al prezzo (`garage`), qui c'è solo la regola. Quello già comprato resta di chi ce l'ha.
- */
-export const garageLocked = (gang: { garage?: GarageLevel }, o: { garage?: GarageLevel }) =>
-  garageOf(gang) < (o.garage ?? 1);
-export const garageNeeded = (o: { garage?: GarageLevel }) => {
-  const { name } = GARAGE_INFO[o.garage ?? 1];
-  return L(
-    `serve il garage «${name}»`,
-    `needs the garage “${name}”`,
-    `hace falta el garaje «${name}»`,
-  );
 };
 
 /**

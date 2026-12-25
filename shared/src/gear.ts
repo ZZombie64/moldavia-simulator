@@ -1,6 +1,9 @@
+import { HELMET_HP, VEST_HP } from './extras';
 import { nightSeed, type SecretKind, type TrapKind } from './items';
 import type { GangState, Outfit, Role } from './index';
 import type { GarageLevel } from './garage';
+import type { Lock } from './locks';
+import type { TrophyId } from './trophies';
 import { tl } from './lang';
 
 // La progressione: il grado della banda (quanto ha rubato in tutto) e la roba di ognuno, comprata
@@ -186,13 +189,11 @@ export const weaponOf = (g: Gear): Weapon =>
 /** posti alla cintura */
 export const toolSlots = (g: Gear) => 2 + g.cintura;
 
-interface Level {
+interface Level extends Lock {
   name: string;
   desc: string;
   price: number;
   rank: number;
-  /** da che garage in su si vende (garageLocked) */
-  garage?: GarageLevel;
 }
 export type GearLine = 'borse' | 'cintura' | 'suole';
 export const GEAR_LEVELS: Record<GearLine, Level[]> = {
@@ -208,7 +209,13 @@ export const GEAR_LEVELS: Record<GearLine, Level[]> = {
       { name: 'Bolsón de cuadros', desc: 'Enorme, en lugar de la bolsa de plástico' },
     ),
     tl(
-      { name: 'Secondo sacchetto', desc: 'In più, nell’altra mano', price: 750, rank: 2 },
+      {
+        name: 'Secondo sacchetto',
+        desc: 'In più, nell’altra mano',
+        price: 750,
+        garage: 2 as GarageLevel,
+        rank: 2,
+      },
       { name: 'Second bag', desc: 'Extra, in the other hand' },
       { name: 'Segunda bolsa', desc: 'Una más, en la otra mano' },
     ),
@@ -217,7 +224,7 @@ export const GEAR_LEVELS: Record<GearLine, Level[]> = {
         name: 'Carrello della spesa',
         desc: 'In più. Cigola, ma tiene tutto',
         price: 1400,
-        garage: 2 as GarageLevel,
+        garage: 3 as GarageLevel,
         rank: 3,
       },
       { name: 'Shopping trolley', desc: 'Extra. It squeaks, but it holds everything' },
@@ -249,7 +256,13 @@ export const GEAR_LEVELS: Record<GearLine, Level[]> = {
       { name: 'Suelas de goma', desc: 'Pasos más silenciosos' },
     ),
     tl(
-      { name: 'Suole di feltro', desc: 'Ancora più silenziosi', price: 475, rank: 1 },
+      {
+        name: 'Suole di feltro',
+        desc: 'Ancora più silenziosi',
+        price: 475,
+        garage: 2 as GarageLevel,
+        rank: 1,
+      },
       { name: 'Felt soles', desc: 'Even quieter' },
       { name: 'Suelas de fieltro', desc: 'Aún más silenciosos' },
     ),
@@ -499,17 +512,30 @@ export const BB_GUN = tl(
 
 // ---- vestiti ----
 
-type Choice = {
+type Choice = Lock & {
   name: string;
-  /** da che garage in su si vende (garageLocked) */
-  garage?: GarageLevel;
+  /** cosa fa, se fa qualcosa */
+  desc?: string;
   color?: [number, number, number];
   price: number;
   /** giacca: la forma (pezzo Giacca_<forma> del pupazzo, «nessuna» = senza giacca); maglietta: la stampa */
-  shape?: 'tuta' | 'pelle' | 'bomber' | 'cappotto' | 'navi' | 'nessuna' | 'bundita' | 'abito';
+  shape?:
+    | 'tuta'
+    | 'pelle'
+    | 'bomber'
+    | 'cappotto'
+    | 'navi'
+    | 'nessuna'
+    | 'bundita'
+    | 'abito'
+    | 'montone'
+    | 'chiodo'
+    | 'drago'
+    | 'pelliccia'
+    | 'tattica';
   print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta';
   /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
-  piece?: 'righe' | 'gessato' | 'punta' | 'stivali';
+  piece?: 'righe' | 'gessato' | 'tattici' | 'punta' | 'stivali' | 'anfibi';
 };
 /**
  * cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo. Gli indici non si
@@ -520,7 +546,7 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl({ name: 'Berretto di lana', price: 0 }, { name: 'Wool beanie' }, { name: 'Gorro de lana' }),
     tl({ name: 'Coppola', price: 60 }, { name: 'Flat cap' }, { name: 'Gorra plana' }),
     tl(
-      { name: 'Colbacco', price: 140, garage: 3 as GarageLevel },
+      { name: 'Colbacco', price: 140, garage: 2 as GarageLevel },
       { name: 'Fur hat' },
       { name: 'Gorro de piel' },
     ),
@@ -561,6 +587,17 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Cappello di paglia', price: 60 },
       { name: 'Straw hat' },
       { name: 'Sombrero de paja' },
+    ),
+    // la tenuta tattica, un pezzo per posto (Phil, 25 dicembre): si vende dopo il primo colpo riuscito; prezzi [proposta]
+    tl(
+      {
+        name: 'Elmetto tattico',
+        desc: `Nel colpo in banca: ${HELMET_HP} di vita in più`,
+        price: 900,
+        trophy: 'colpo' as TrophyId,
+      },
+      { name: 'Tactical helmet', desc: `In the bank heist: ${HELMET_HP} extra health` },
+      { name: 'Casco táctico', desc: `En el golpe: ${HELMET_HP} de vida más` },
     ),
   ],
   jacket: [
@@ -655,7 +692,7 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
         name: 'Giacca NAVI MOLDAVIA',
         color: [0.08, 0.12, 0.35],
         price: 1500,
-        garage: 3 as GarageLevel,
+        trophy: 'colpo' as TrophyId,
         shape: 'navi',
       },
       { name: 'NAVI MOLDAVIA jacket' },
@@ -676,11 +713,112 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
         name: 'Giacca dell’abito buono',
         color: [0.13, 0.15, 0.27],
         price: 450,
-        garage: 3 as GarageLevel,
+        garage: 2 as GarageLevel,
         shape: 'abito',
       },
       { name: 'Best suit jacket' },
       { name: 'Chaqueta del traje bueno' },
+    ),
+    // le giacche di chi ha fatto strada (Phil, 25 dicembre): ognuna vuole un achievement; quali e i prezzi: [proposta]
+    tl(
+      {
+        name: 'Montone da aviatore',
+        color: [0.4, 0.23, 0.12],
+        price: 900,
+        trophy: 'leggende' as TrophyId,
+        shape: 'montone',
+      },
+      { name: 'Sheepskin flying jacket' },
+      { name: 'Zamarra de aviador' },
+    ),
+    tl(
+      {
+        name: 'Chiodo con le borchie',
+        color: [0.08, 0.075, 0.08],
+        price: 800,
+        trophy: 'pirata' as TrophyId,
+        shape: 'chiodo',
+      },
+      { name: 'Studded biker jacket' },
+      { name: 'Chupa con tachuelas' },
+    ),
+    tl(
+      {
+        name: 'Completo bianco da boss',
+        color: [0.88, 0.86, 0.79],
+        price: 1200,
+        trophy: 'soldi3' as TrophyId,
+        shape: 'abito',
+      },
+      { name: 'White boss suit' },
+      { name: 'Traje blanco de jefe' },
+    ),
+    tl(
+      {
+        name: 'Velluto bordeaux da biliardo',
+        color: [0.34, 0.06, 0.1],
+        price: 800,
+        trophy: 'biliardo' as TrophyId,
+        shape: 'abito',
+      },
+      { name: 'Burgundy velvet billiards jacket' },
+      { name: 'Terciopelo burdeos de billar' },
+    ),
+    tl(
+      {
+        name: 'Bomber dorato',
+        color: [0.78, 0.57, 0.16],
+        price: 1000,
+        trophy: 'soldi2' as TrophyId,
+        shape: 'bomber',
+      },
+      { name: 'Gold bomber' },
+      { name: 'Bomber dorada' },
+    ),
+    tl(
+      {
+        name: 'Bomber di seta col drago',
+        color: [0.3, 0.05, 0.08],
+        price: 2200,
+        trophy: 'bolide' as TrophyId,
+        shape: 'drago',
+      },
+      { name: 'Silk dragon bomber' },
+      { name: 'Bomber de seda con dragón' },
+    ),
+    tl(
+      {
+        name: 'Cappotto di pelle lungo',
+        color: [0.07, 0.065, 0.07],
+        price: 1800,
+        trophy: 'colpoMuto' as TrophyId,
+        shape: 'cappotto',
+      },
+      { name: 'Long leather coat' },
+      { name: 'Abrigo largo de cuero' },
+    ),
+    tl(
+      {
+        name: 'Pelliccia lunga',
+        color: [0.36, 0.25, 0.17],
+        price: 3500,
+        trophy: 'padroni' as TrophyId,
+        shape: 'pelliccia',
+      },
+      { name: 'Long fur coat' },
+      { name: 'Abrigo largo de pieles' },
+    ),
+    tl(
+      {
+        name: 'Corpetto tattico',
+        desc: `Nel colpo in banca: ${VEST_HP} di vita in più`,
+        color: [0.17, 0.18, 0.15],
+        price: 2500,
+        trophy: 'colpo' as TrophyId,
+        shape: 'tattica',
+      },
+      { name: 'Tactical plate carrier', desc: `In the bank heist: ${VEST_HP} extra health` },
+      { name: 'Chaleco táctico', desc: `En el golpe: ${VEST_HP} de vida más` },
     ),
   ],
   pants: [
@@ -716,6 +854,17 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Pinstripe suit trousers' },
       { name: 'Raya diplomática con pliegue' },
     ),
+    tl(
+      {
+        name: 'Pantaloni tattici con ginocchiere',
+        color: [0.16, 0.17, 0.14],
+        price: 500,
+        piece: 'tattici',
+        trophy: 'colpo' as TrophyId,
+      },
+      { name: 'Tactical trousers with knee pads' },
+      { name: 'Pantalón táctico con rodilleras' },
+    ),
   ],
   shoes: [
     tl(
@@ -744,6 +893,17 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Stivali di cuoio', color: [0.3, 0.17, 0.09], price: 150, piece: 'stivali' },
       { name: 'Leather boots' },
       { name: 'Botas de cuero' },
+    ),
+    tl(
+      {
+        name: 'Anfibi',
+        color: [0.07, 0.07, 0.07],
+        price: 400,
+        piece: 'anfibi',
+        trophy: 'colpo' as TrophyId,
+      },
+      { name: 'Combat boots' },
+      { name: 'Botas militares' },
     ),
   ],
   extra: [
@@ -775,6 +935,15 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Barbone da pope', price: 60 },
       { name: 'Priest’s beard' },
       { name: 'Barba de pope' },
+    ),
+    tl(
+      {
+        name: 'Passamontagna',
+        price: 300,
+        trophy: 'colpo' as TrophyId,
+      },
+      { name: 'Balaclava' },
+      { name: 'Pasamontañas' },
     ),
   ],
   // la maglietta sotto la giacca, al posto della canottiera
@@ -857,6 +1026,15 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Covrigi necklace' },
       { name: 'Collar de covrigi' },
     ),
+    tl(
+      {
+        name: 'Radio con auricolare',
+        price: 350,
+        trophy: 'colpo' as TrophyId,
+      },
+      { name: 'Radio with earpiece' },
+      { name: 'Radio con auricular' },
+    ),
   ],
   hands: [
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),
@@ -890,8 +1068,19 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Woollen gloves' },
       { name: 'Guantes de lana' },
     ),
+    tl(
+      {
+        name: 'Guanti tattici',
+        price: 250,
+        trophy: 'colpo' as TrophyId,
+      },
+      { name: 'Tactical gloves' },
+      { name: 'Guantes tácticos' },
+    ),
   ],
 };
+/** l'elmetto fra i cappelli */
+export const HELMET = 12;
 /** i pezzi aggiunti dopo: nei dati vecchi mancano, e valgono 0 */
 const OPTIONAL = { shirt: 1, neck: 1, hands: 1 };
 export const isOutfit = (o: unknown): o is Outfit =>
@@ -903,6 +1092,12 @@ export const isOutfit = (o: unknown): o is Outfit =>
   });
 export const ownsCloth = (g: Gear, part: keyof Outfit, i: number) =>
   OUTFIT[part][i]?.price === 0 || g.clothes.includes(`${part}:${i}`);
+
+/** cosa para nel colpo in banca quello che si ha addosso (heist.ts) */
+export const armorOf = (o?: Partial<Outfit> | null) => ({
+  vest: OUTFIT.jacket[o?.jacket ?? 0]?.shape === 'tattica',
+  helmet: o?.hat === HELMET,
+});
 
 // ---- comprare ----
 
@@ -928,14 +1123,7 @@ export function offerOf(g: Gear, id: string): Offer | null {
   if (kind === 'piombini') return { ...BB_GUN, owned: true };
   if (kind === 'boost' && (BOOST_IDS as readonly string[]).includes(a!)) {
     const b = BOOSTS[a as BoostId];
-    return {
-      name: b.name,
-      desc: b.desc,
-      price: b.price,
-      rank: b.rank,
-      garage: b.garage,
-      owned: hasBoost(g, a as BoostId),
-    };
+    return { ...b, owned: hasBoost(g, a as BoostId) };
   }
   if (kind === 'tool') {
     const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
@@ -948,11 +1136,9 @@ export function offerOf(g: Gear, id: string): Offer | null {
     const c = OUTFIT[part][Number(b)];
     return c
       ? {
-          name: c.name,
-          desc: '',
-          price: c.price,
           rank: 0,
-          garage: c.garage,
+          ...c,
+          desc: c.desc ?? '',
           owned: ownsCloth(g, part, Number(b)),
         }
       : null;

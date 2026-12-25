@@ -28,7 +28,7 @@ export class Driving {
       !isVec(push)
     )
       return;
-    if (!stray) this.room.trophies.tally('runs', 10, 'pirata', userId);
+    if (!stray) this.room.trophies.tally('runs', userId);
     this.room.broadcast({ t: 'walker', i, push, by: userId, ...(stray ? { stray } : {}) });
   }
 

@@ -18,8 +18,7 @@ import {
   GARAGE_INFO,
   GARAGE_LEVELS,
   garageOf,
-  garageLocked,
-  garageNeeded,
+  lockOf,
   upgradeGarage,
   VAN,
   VAN_PARTS,
@@ -187,13 +186,12 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       const lv = upgradeLevel(g, id);
       const price = u.prices[lv];
       const max = price === undefined;
-      const need = { garage: upgradeGarage(lv) };
-      const locked = !max && garageLocked(g, need);
+      const locked = max ? null : lockOf(g, { garage: upgradeGarage(lv) });
       const b = document.createElement('button');
       b.className = max ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
-      b.disabled = max || locked || g.money < price;
+      b.disabled = max || !!locked || g.money < price;
       const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
-      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : locked ? garageNeeded(need) : `${price} lei`}</small>`;
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : (locked ?? `${price} lei`)}</small>`;
       b.onclick = () => act.buy(id);
       return b;
     }),
@@ -266,20 +264,14 @@ function bribeButton(g: GangState, act: LobbyActions) {
 function garageButton(g: GangState, act: LobbyActions) {
   const b = document.createElement('button');
   const next = GARAGE_LEVELS[garageOf(g)];
-  const { name, desc, price, rank } = GARAGE_INFO[next ?? garageOf(g)];
-  const locked = rankOf(g) < rank;
+  const { name, desc, opens, price, rank } = GARAGE_INFO[next ?? garageOf(g)];
+  const locked = next && lockOf(g, { rank });
   b.className = !next ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
-  b.disabled = !next || locked || g.money < price;
+  b.disabled = !next || !!locked || g.money < price;
   const cost = !next
     ? L('✔ PIÙ GRANDE DI COSÌ NON SI PUÒ', '✔ AS BIG AS IT GETS', '✔ MÁS GRANDE NO SE PUEDE')
-    : locked
-      ? L(
-          `serve il grado «${RANKS[rank]!.name}»`,
-          `needs the rank “${RANKS[rank]!.name}”`,
-          `hace falta el rango «${RANKS[rank]!.name}»`,
-        )
-      : `${price} lei`;
-  b.innerHTML = `<span>${L('GARAGE', 'GARAGE', 'GARAJE')}: ${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
+    : (locked ?? `${price} lei`);
+  b.innerHTML = `<span>${L('GARAGE', 'GARAGE', 'GARAJE')}: ${name.toUpperCase()}</span><small>${desc}</small>${next ? `<small>${opens}</small>` : ''}<small>${cost}</small>`;
   b.onclick = () => act.grow();
   return b;
 }
@@ -299,15 +291,11 @@ function luxuryButtons(g: GangState, act: LobbyActions) {
   return LUXURY_IDS.map((id) => {
     const { name, desc, price } = LUXURY[id];
     const got = !!g.luxury?.includes(id);
-    const locked = !got && garageLocked(g, LUXURY[id]);
+    const locked = got ? null : lockOf(g, LUXURY[id]);
     return card(
       name,
       desc,
-      got
-        ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA')
-        : locked
-          ? garageNeeded(LUXURY[id])
-          : `${price} lei`,
+      got ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA') : (locked ?? `${price} lei`),
       got ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '',
       () => act.luxury(id),
     );

@@ -2,6 +2,7 @@ import {
   type HeistRole,
   type HeistPrep,
   freshPrep,
+  armorOf,
   soleNoise,
   gearOf,
   SAMOVAR_ITEM,
@@ -64,6 +65,7 @@ export class BankJob {
             pos: c.state.pos,
             crouch: !!c.state.crouch,
             torch: !!c.state.torch,
+            armor: armorOf(c.state.outfit),
             hush: soleNoise(gearOf(this.room.gang, c.state.id).suole),
             out: !!c.away || c.state.arrested || !!c.state.hidden,
           })),
@@ -352,6 +354,13 @@ export class BankJob {
         crew: h.crew,
       },
     };
+    if (ok) {
+      const who = alive[0]?.state.id ?? '';
+      this.room.dawn.money(earned, who);
+      this.room.trophies.check(who);
+      if (!h.loud) this.room.trophies.give('colpoMuto', who);
+      if (h.crew >= 3 && !out.length) this.room.trophies.give('nessunoIndietro', who);
+    }
     this.room.backToDay();
   }
 

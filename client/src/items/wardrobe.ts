@@ -11,8 +11,7 @@ import {
   isMarketTool,
   gearOf,
   offerOf,
-  garageLocked,
-  garageNeeded,
+  lockOf,
   ownsCloth,
   rankOf,
   toolSlots,
@@ -103,9 +102,8 @@ export function createWardrobe(
     const o = offerOf(gear(), id);
     if (!o) return '';
     if (o.owned) return HAVE();
-    const locked = rankOf(d.gang()) < o.rank;
-    if (locked) return `<i class="lock">${L('grado', 'rank', 'rango')}: ${RANKS[o.rank]!.name}</i>`;
-    if (garageLocked(d.gang(), o)) return `<i class="lock">${garageNeeded(o)}</i>`;
+    const lock = o.refill ? null : lockOf(d.gang(), o);
+    if (lock) return `<i class="lock">${lock}</i>`;
     return `<button class="buy" data-buy="${id}" ${d.gang().money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
   };
   const card = (name: string, desc: string, right: string, cls = '') =>

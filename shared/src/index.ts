@@ -39,6 +39,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './locks';
 export * from './billiards';
 export * from './van';
 export * from './office';
@@ -440,8 +441,8 @@ export const UPGRADES = {
   ),
 } as const;
 export type UpgradeId = keyof typeof UPGRADES;
-/** il terzo livello di ogni potenziamento si vende dall'officina in su (garageLocked) */
-export const upgradeGarage = (level: number): GarageLevel => (level < 2 ? 1 : 2);
+/** il primo livello di ogni potenziamento si vende nel box, il secondo dall'officina, il terzo dal capannone (locks.ts) */
+export const upgradeGarage = (level: number) => Math.min(3, level + 1) as GarageLevel;
 /** Livello comprato (0 = niente). */
 export const upgradeLevel = (gang: { upgrades: readonly string[] }, id: UpgradeId) =>
   gang.upgrades.filter((u) => u === id).length;

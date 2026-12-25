@@ -8,8 +8,7 @@ import {
   GARAGE_LEVELS,
   RANKS,
   garageOf,
-  garageLocked,
-  garageNeeded,
+  lockOf,
   rankOf,
   LIFT,
   RADIO_STATIONS,
@@ -285,8 +284,8 @@ export class Garage {
     const { gang } = this.host;
     if (!inBase(who.pos) || !this.host.isDay()) return null;
     if (!Object.hasOwn(LUXURY, id) || gang.luxury?.includes(id as LuxuryId)) return null;
-    if (garageLocked(gang, LUXURY[id as LuxuryId]))
-      return T(() => garageNeeded(LUXURY[id as LuxuryId]));
+    const luxury = LUXURY[id as LuxuryId];
+    if (lockOf(gang, luxury)) return T(() => lockOf(gang, luxury)!);
     return this.pay(who, LUXURY[id as LuxuryId], () => {
       gang.luxury = [...(gang.luxury ?? []), id as LuxuryId];
     });
@@ -341,7 +340,7 @@ export class Garage {
     const p = partOn(raw, parts.car);
     if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     const buying = !ownsPart(parts, p.id);
-    if (buying && garageLocked(gang, p)) return T(() => garageNeeded(p));
+    if (buying && lockOf(gang, p)) return T(() => lockOf(gang, p)!);
     if (buying && gang.money < p.price)
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     if (buying) {
@@ -408,7 +407,7 @@ export class Garage {
           'Antes, dad un buen golpe al banco',
         ),
       );
-    if (garageLocked(gang, GETAWAY_CAR)) return T(() => garageNeeded(GETAWAY_CAR));
+    if (lockOf(gang, GETAWAY_CAR)) return T(() => lockOf(gang, GETAWAY_CAR)!);
     const busy = this.swapNo();
     if (busy) return busy;
     if (gang.money < GETAWAY_CAR.price)

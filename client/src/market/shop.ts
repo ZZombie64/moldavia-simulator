@@ -1,4 +1,4 @@
-import { L, garageLocked, garageNeeded, type GangState, type GarageLevel } from '@game/shared';
+import { L, lockOf, type GangState, type Lock } from '@game/shared';
 import { sfx } from '../audio/sfx';
 
 // Un bancone dove si compra coi soldi della cassa: il foglio che si apre, si chiude e si riscrive quando la banda
@@ -86,12 +86,10 @@ export abstract class Shop<D extends ShopDeps = ShopDeps> {
   }
 }
 
-/** il bottone col prezzo: spento se la cassa non basta; o che garage ci vuole */
-export const buyButton = (
-  id: string,
-  o: { price: number; garage?: GarageLevel },
-  gang: GangState,
-) =>
-  garageLocked(gang, o)
-    ? `<i class="lock">${garageNeeded(o)}</i>`
+/** il bottone col prezzo: spento se la cassa non basta; o cosa ci vuole prima */
+export const buyButton = (id: string, o: Lock & { price: number }, gang: GangState) => {
+  const lock = lockOf(gang, o);
+  return lock
+    ? `<i class="lock">${lock}</i>`
     : `<button class="buy" data-buy="${id}" ${gang.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
+};

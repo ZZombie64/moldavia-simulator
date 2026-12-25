@@ -153,7 +153,7 @@ export class Room {
         who: (id) => this.clients.get(id)?.state,
         tell: (m) => this.broadcast(m),
         toast: (text) => this.toast(text),
-        won: () => {},
+        won: (id) => this.trophies.give('biliardo', id),
       },
     });
     this.market = new Market({
@@ -635,6 +635,7 @@ export class Room {
   }
 
   broadcastLobby() {
+    this.trophies.check();
     this.broadcast({ t: 'lobby', lobby: this.lobby() });
   }
 

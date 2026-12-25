@@ -16,8 +16,7 @@ import {
   partOn,
   partsOf,
   type CarParts,
-  garageLocked,
-  garageNeeded,
+  lockOf,
   type GarageLevel,
   type GarageState,
   type PartSlot,
@@ -297,8 +296,8 @@ export class Workshop {
         '<i class="have">AFTER THE HEIST</i>',
         '<i class="have">TRAS EL GOLPE</i>',
       );
-    else if (!owned && garageLocked({ garage: this.d.level() }, GETAWAY_CAR))
-      right = `<i class="lock">${garageNeeded(GETAWAY_CAR)}</i>`;
+    else if (!owned && lockOf({ garage: this.d.level() }, GETAWAY_CAR))
+      right = `<i class="lock">${lockOf({ garage: this.d.level() }, GETAWAY_CAR)}</i>`;
     else if (!owned)
       right =
         `<button class="buy" data-buycar="1" ${GETAWAY_CAR.price > this.d.money() ? 'disabled' : ''}>` +
@@ -406,8 +405,8 @@ export class Workshop {
           );
         else if (owned)
           right = `<button class="buy" data-part="${p.id}">${L('MONTA', 'FIT', 'MONTAR')}</button>`;
-        else if (garageLocked({ garage: this.d.level() }, p))
-          right = `<i class="lock">${garageNeeded(p)}</i>`;
+        else if (lockOf({ garage: this.d.level() }, p))
+          right = `<i class="lock">${lockOf({ garage: this.d.level() }, p)}</i>`;
         else
           right =
             `<button class="buy" data-part="${p.id}" ${p.price > this.d.money() ? 'disabled' : ''}>` +

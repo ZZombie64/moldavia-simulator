@@ -22,8 +22,7 @@ import {
   ROLE_INFO,
   hasBoost,
   withOffer,
-  garageLocked,
-  garageNeeded,
+  lockOf,
   upgradeGarage,
   EXTRAS,
   extraLeft,
@@ -133,7 +132,8 @@ export class Shops {
         L('Già al massimo', 'Already maxed out', 'Ya está al máximo'),
       );
     const need = { garage: upgradeGarage(level) };
-    if (garageLocked(this.room.gang, need)) return this.room.refuse(c, () => garageNeeded(need));
+    if (lockOf(this.room.gang, need))
+      return this.room.refuse(c, () => lockOf(this.room.gang, need)!);
     if (this.room.gang.money < price)
       return this.room.refuse(c, () =>
         L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'),
@@ -227,23 +227,14 @@ export class Shops {
         ),
       );
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it', 'Ya lo tienes')));
-    if (rankOf(this.room.gang) < o.rank)
-      return no(
-        T(() =>
-          L(
-            `Serve il grado «${RANKS[o.rank]!.name}»`,
-            `You need the rank “${RANKS[o.rank]!.name}”`,
-            `Hace falta el rango «${RANKS[o.rank]!.name}»`,
-          ),
-        ),
-      );
     // rimettere a nuovo quello che si ha già si può sempre
-    if (!o.refill && garageLocked(this.room.gang, o)) return no(T(() => garageNeeded(o)));
+    if (!o.refill && lockOf(this.room.gang, o)) return no(T(() => lockOf(this.room.gang, o)!));
     if (this.room.gang.money < o.price)
       return no(T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero')));
     this.room.gang.money -= o.price;
     (this.room.gang.gear ??= {})[userId] = withOffer(gear, id);
     saveGangs();
+    this.room.trophies.check(userId);
     if (id.startsWith('vest:')) {
       this.room.trophies.give('vestiti', userId);
       if (id.startsWith('vest:shoes:')) this.room.trophies.give('shoes', userId);

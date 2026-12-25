@@ -2406,6 +2406,23 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .trophy-row .when {
   color: var(--rosso);
 }
+/* un filo del metallo della medaglia, e cosa sblocca */
+.trophy-row {
+  border-left: 5px solid var(--metallo, #9c5c2c);
+}
+.trophy-row.argento {
+  --metallo: #a9abb3;
+}
+.trophy-row.oro {
+  --metallo: #dbad38;
+}
+#trophy-list h3 {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
+:is(.trophy-row, .trophy-card) .prize {
+  color: var(--penna);
+}
 .trophy-row.locked {
   background: var(--grana), #b99a6a;
   box-shadow: none;

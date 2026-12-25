@@ -70,7 +70,7 @@ export interface CarPart {
   name: string;
   desc: string;
   price: number;
-  /** da che garage in su si monta (garageLocked): i livelli 2 dall'officina, i 3 dal capannone */
+  /** da che garage in su si monta (locks.ts): i livelli 2 dall'officina, i 3 dal capannone */
   garage?: GarageLevel;
   /** come si vede: la variante del modello (motore, marmitta, ruota, molla) */
   look: string;

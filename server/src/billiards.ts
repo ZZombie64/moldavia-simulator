@@ -112,7 +112,8 @@ export class Billiards {
         ),
       ),
     );
-    this.host.won(best);
+    // da soli si vince sempre: non conta
+    if (Object.keys(score).length > 1) this.host.won(best);
     const still = Object.keys(score).filter((p) => this.here(p));
     this.table = {
       ...newTable(),

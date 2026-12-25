@@ -31,7 +31,7 @@ export class TrophyBoard {
   /** i presi, un bit per achievement nell'ordine di TROPHY_IDS (k.n del modello) */
   sync(gang: GangState) {
     const got = gang.trophies ?? {};
-    const mask = TROPHY_IDS.reduce((m, id, i) => (got[id] ? m | (1 << i) : m), 0);
+    const mask = TROPHY_IDS.reduce((m, id, i) => (got[id] ? m + 2 ** i : m), 0);
     if (mask === this.mask) return;
     this.mask = mask;
     if (this.obj) {

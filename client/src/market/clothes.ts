@@ -67,7 +67,7 @@ export class ClothesShop extends Shop {
         const btn = mine
           ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED', 'LO TIENES')}</button>`
           : buyButton(`vest:${this.part}:${i}`, o, g);
-        return `<div class="card${mine ? ' off' : ''}">${swatch}<div><b>${o.name}</b></div>${btn}</div>`;
+        return `<div class="card${mine ? ' off' : ''}">${swatch}<div><b>${o.name}</b>${o.desc ? `<small>${o.desc}</small>` : ''}</div>${btn}</div>`;
       })
       .join('');
     return {

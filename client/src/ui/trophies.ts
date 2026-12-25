@@ -1,4 +1,15 @@
-import { ICON_COLORS, L, TROPHIES, TROPHY_IDS, type GangState, type TrophyId } from '@game/shared';
+import {
+  ICON_COLORS,
+  L,
+  OUTFIT,
+  TROPHIES,
+  TROPHY_GROUPS,
+  TROPHY_IDS,
+  pick,
+  type GangState,
+  type TrophyGroup,
+  type TrophyId,
+} from '@game/shared';
 import { sfx } from '../audio/sfx';
 
 // Gli achievement della banda a schermo (shared/src/trophies.ts): il cartellino in basso a destra quando ne arriva
@@ -21,6 +32,23 @@ export function trophyIcon(id: TrophyId, px = 5, grey = false) {
   );
   return c;
 }
+
+/** i vestiti che si cominciano a vendere (locks.ts); se sono tanti, i primi e quanti altri */
+function unlocks(id: TrophyId) {
+  const all = Object.values(OUTFIT)
+    .flat()
+    .filter((c) => c.trophy === id)
+    .map((c) => c.name);
+  if (!all.length) return '';
+  const list = all.slice(0, 2).join(', ') + (all.length > 2 ? ` +${all.length - 2}` : '');
+  return L(`Da Franciscu: ${list}`, `At Franciscu’s: ${list}`, `Con Franciscu: ${list}`);
+}
+const small = (text: string, cls = '') => {
+  const el = document.createElement('small');
+  el.className = cls;
+  el.textContent = text;
+  return el;
+};
 
 /** quanto resta a schermo un cartellino (ms) */
 const SHOW_MS = 7000;
@@ -51,7 +79,8 @@ export function createTrophyCards() {
     by.textContent = t.by
       ? L(`sbloccato da ${t.by}`, `unlocked by ${t.by}`, `desbloqueado por ${t.by}`)
       : '';
-    text.append(head, name, desc, by);
+    const prize = unlocks(t.id);
+    text.append(head, name, desc, ...(prize ? [small(prize, 'prize')] : []), by);
     card.append(trophyIcon(t.id, 5), text);
     box.append(card);
     sfx.trophy();
@@ -79,27 +108,36 @@ export function renderTrophyBoard(gang: GangState) {
     `${n} of ${TROPHY_IDS.length}`,
     `${n} de ${TROPHY_IDS.length}`,
   );
+  const row = (id: TrophyId) => {
+    const t = TROPHIES[id];
+    const g = got[id];
+    const el = document.createElement('div');
+    el.className = `trophy-row ${t.medal}${g ? '' : ' locked'}`;
+    const text = document.createElement('div');
+    const name = document.createElement('b');
+    name.textContent = t.name;
+    const now = t.goal && Math.min(t.goal.now(gang), t.goal.need);
+    const todo =
+      L('da prendere', 'still to get', 'por conseguir') +
+      (t.goal && t.goal.need > 1 ? ` · ${now}/${t.goal.need}` : '');
+    const when =
+      g && [new Date(g.at).toLocaleDateString(), g.by].filter((part) => part !== '').join(' · ');
+    const prize = unlocks(id);
+    text.append(
+      name,
+      small(t.desc),
+      ...(prize ? [small(prize, 'prize')] : []),
+      small(when ?? todo, 'when'),
+    );
+    el.append(trophyIcon(id, 4, !g), text);
+    return el;
+  };
   list.replaceChildren(
-    ...TROPHY_IDS.map((id) => {
-      const t = TROPHIES[id];
-      const g = got[id];
-      const row = document.createElement('div');
-      row.className = 'trophy-row' + (g ? '' : ' locked');
-      const text = document.createElement('div');
-      const name = document.createElement('b');
-      name.textContent = t.name;
-      const desc = document.createElement('small');
-      desc.textContent = t.desc;
-      const when = document.createElement('small');
-      when.className = 'when';
-      when.textContent = g
-        ? `${new Date(g.at).toLocaleDateString()} · ${g.by}`
-        : t.soon
-          ? L('non ancora nel gioco', 'not in the game yet', 'aún no está en el juego')
-          : L('da prendere', 'still to get', 'por conseguir');
-      text.append(name, desc, when);
-      row.append(trophyIcon(id, 4, !g), text);
-      return row;
+    ...(Object.keys(TROPHY_GROUPS) as TrophyGroup[]).flatMap((group) => {
+      const ids = TROPHY_IDS.filter((id) => TROPHIES[id].group === group);
+      const title = document.createElement('h3');
+      title.textContent = `${pick(TROPHY_GROUPS[group])} · ${ids.filter((id) => got[id]).length}/${ids.length}`;
+      return [title, ...ids.map(row)];
     }),
   );
 }

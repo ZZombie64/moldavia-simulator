@@ -30,13 +30,18 @@ export class Dawn {
     // chi ha portato a casa (il primo che ha depositato), se no chiunque
     const first = this.room.loot.stashedBy[0]?.by;
     const who = [...this.room.clients].find(([, c]) => c.state.name === first)?.[0] ?? by;
-    if (earned > 0) this.room.trophies.give('primoColpo', who);
-    for (const [id, need] of MONEY_STEPS) if (earned >= need) this.room.trophies.give(id, who);
+    this.money(earned, who);
     if (earned >= 500 && this.room.alarm.peak < 50) this.room.trophies.give('nessunoVisto', who);
     const free = [...this.room.clients].filter(([, c]) => !c.state.arrested);
     if (free.length === 1 && arrested >= 1) this.room.trophies.give('unoScappa', free[0]![0]);
     if (this.room.loot.stashedBy.length)
-      this.room.trophies.tally('sold', 50, 'cliente', who, this.room.loot.stashedBy.length);
+      this.room.trophies.tally('sold', who, this.room.loot.stashedBy.length);
+  }
+
+  /** quanto si è portato a casa in una volta: vale anche il colpo in banca (job.ts) */
+  money(earned: number, who: string) {
+    if (earned > 0) this.room.trophies.give('primoColpo', who);
+    for (const [id, need] of MONEY_STEPS) if (earned >= need) this.room.trophies.give(id, who);
   }
 
   /** All'alba: si vende ciò che è nella base, si perde ciò che è rimasto fuori. */
