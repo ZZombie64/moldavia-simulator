@@ -1,5 +1,5 @@
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets } from '../../kit';
+import { defineAssets } from '../../kit';
 
 // Le armi dell'Armato e tutto quello che succede quando spara (combat/gunfx.ts).
 // Armi: canna verso -z, origine all'impugnatura, pezzi mobili con etichetta e perno:
@@ -45,12 +45,7 @@ export const ARMI = defineAssets([
     name: 'Sigaretta accesa (origine al filtro, punta verso -z)',
     cat: 'garage',
     front: '-z',
-    build(k) {
-      k.cyl(0, 0, -0.015, 0.0115, 0.035, [0.82, 0.56, 0.28], { rot: ALONG });
-      k.cyl(0, 0, -0.07, 0.011, 0.078, [0.95, 0.94, 0.9], { rot: ALONG });
-      k.cyl(0, 0, -0.114, 0.0105, 0.014, [0.45, 0.44, 0.42], { rot: ALONG }); // cenere
-      k.blob(0, 0, -0.121, 0.01, 0.01, 0.008, [1, 0.42, 0.1], { layer: 'glow', tag: 'brace' });
-    },
+    build: (k) => k.model('sigaretta'),
   },
   {
     id: 'fumo-abitacolo',
@@ -73,69 +68,13 @@ export const ARMI = defineAssets([
   },
   {
     id: 'lampo-sparo',
-    name: 'Lampo alla bocca (guarda verso +z): pistola, vampa della doppietta, fumo',
+    name: 'Lampo alla bocca (guarda verso +z): pistola, vampa della doppietta, lo sbuffo di fumo',
     cat: 'garage',
     variants: ['lampo', 'vampa', 'fumo'],
+    // in Blender (blender/spari/spari.py): lampo e vampa in tre forme; il fumo lo disegna render/smoke.ts
     build(k) {
-      const g = { layer: 'glow' as const };
-      if (k.variant === 'fumo') {
-        for (let i = 0; i < 4; i++)
-          k.blob(
-            (i % 2) * 0.08 - 0.04,
-            0.05 * i,
-            (i >> 1) * 0.08 - 0.04,
-            0.09,
-            0.09,
-            0.09,
-            [0.75, 0.73, 0.7],
-          );
-        return;
-      }
-      if (k.variant === 'vampa') {
-        // una palla di fuoco a strati e lingue storte: più larga che lunga
-        k.blob(0, 0, 0.1, 0.1, 0.1, 0.16, [1, 0.97, 0.8], g);
-        k.blob(0, 0, 0.26, 0.17, 0.16, 0.2, [1, 0.8, 0.3], g);
-        k.blob(0.03, 0.02, 0.46, 0.13, 0.12, 0.2, [1, 0.5, 0.12], g);
-        for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * Math.PI * 2 + k.rnd() * 0.4;
-          const l = 0.16 + k.rnd() * 0.16;
-          k.box(
-            Math.cos(a) * 0.15,
-            Math.sin(a) * 0.15,
-            0.24 + k.rnd() * 0.14,
-            l,
-            0.045,
-            0.07,
-            i % 2 ? [1, 0.62, 0.15] : [1, 0.85, 0.4],
-            { ...g, rot: [0, -0.6, a] },
-          );
-        }
-        for (let i = 0; i < 6; i++) {
-          const a = i * 2.4;
-          k.blob(
-            Math.cos(a) * 0.2,
-            Math.sin(a) * 0.2,
-            0.5 + i * 0.05,
-            0.016,
-            0.016,
-            0.03,
-            [1, 0.75, 0.3],
-            g,
-          ); // scintille
-        }
-        return;
-      }
-      // stella storta a cinque punte con il cuore bianco
-      k.blob(0, 0, 0.07, 0.05, 0.05, 0.09, [1, 0.98, 0.85], g);
-      k.blob(0, 0, 0.16, 0.06, 0.06, 0.13, [1, 0.8, 0.3], g);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + 0.3;
-        const l = 0.1 + (i % 3) * 0.035;
-        k.box(Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0.07, l, 0.026, 0.035, [1, 0.62, 0.16], {
-          ...g,
-          rot: [0, -0.35, a],
-        });
-      }
+      if (k.variant === 'fumo') k.model('lampo-sparo', 'fumo');
+      else k.model('lampo-sparo', `${k.variant}${k.pick([1, 2, 3])}`);
     },
   },
   {
@@ -156,41 +95,13 @@ export const ARMI = defineAssets([
   },
   {
     id: 'foro-colpo',
-    name: 'Segno sul muro: buco della pallottola o di un pallino (schiena al muro a x = 0)',
+    name: 'Segno del colpo (schiena a x = 0): nell’intonaco la pallottola e il pallino, nel legno, nel ferro',
     cat: 'garage',
-    variants: ['pistola', 'fucile'],
+    variants: ['pistola', 'fucile', 'legno', 'ferro'],
+    // in Blender (blender/spari/spari.py); la vena del legno è in verticale
     build(k) {
-      const r = k.variant === 'fucile' ? 0.034 : 0.05;
-      const P: RGB = [0.78, 0.75, 0.68];
-      // intonaco saltato a scaglie, il bordo in rilievo, il buco
-      for (let i = 0; i < 5; i++) {
-        const a = i * 1.26 + k.rnd();
-        k.blob(
-          0.001,
-          Math.cos(a) * r * 0.55,
-          Math.sin(a) * r * 0.55,
-          0.004,
-          r * (0.6 + k.rnd() * 0.5),
-          r * (0.5 + k.rnd() * 0.5),
-          P,
-        );
-      }
-      k.cyl(0.005, 0, 0, r * 0.62, 0.004, [0.42, 0.39, 0.35], { rot: ACROSS });
-      k.cyl(0.0075, 0, 0, r * 0.36, 0.004, HOLE, { rot: ACROSS });
-      if (k.variant === 'pistola')
-        for (let i = 0; i < 4; i++) {
-          const a = i * 1.7 + k.rnd();
-          k.box(
-            0.003,
-            Math.cos(a) * r * 1.6,
-            Math.sin(a) * r * 1.6,
-            0.003,
-            r * 1.7,
-            0.005,
-            [0.3, 0.28, 0.26],
-            { rot: [a, 0, 0] },
-          ); // crepe
-        }
+      const shapes = { pistola: [1, 2, 3, 4], ferro: [1, 2] }[k.variant] ?? [1, 2, 3];
+      k.model('foro-colpo', `${k.variant}${k.pick(shapes)}`);
     },
   },
   {
@@ -199,77 +110,32 @@ export const ARMI = defineAssets([
     cat: 'garage',
     variants: ['goccia', 'schizzo', 'pozza'],
     build(k) {
-      const RED: RGB = [0.5, 0.03, 0.03];
-      const DEEP: RGB = [0.34, 0.015, 0.02];
-      const WET: RGB = [0.72, 0.12, 0.1];
-      if (k.variant === 'goccia') {
-        // allungata lungo z (gunfx la gira nel verso in cui vola), con un puntino lucido
-        k.blob(0, 0, 0, 0.022, 0.022, 0.034, RED);
-        k.blob(0.008, 0.012, 0.008, 0.008, 0.007, 0.01, WET);
-        return;
-      }
-      const pool = k.variant === 'pozza';
-      const R = pool ? 0.42 : 0.1;
-      // una macchia in mezzo, lobi attorno, gocce staccate
-      k.blob(0.002, 0, 0, pool ? 0.012 : 0.007, R * 0.75, R * 0.8, DEEP);
-      for (let i = 0; i < (pool ? 8 : 6); i++) {
-        const a = (i / (pool ? 8 : 6)) * Math.PI * 2 + k.rnd();
-        const d = R * (0.5 + k.rnd() * 0.35);
-        const s = R * (0.3 + k.rnd() * 0.25);
-        k.blob(
-          0.001,
-          Math.cos(a) * d,
-          Math.sin(a) * d,
-          pool ? 0.011 : 0.006,
-          s,
-          s * (0.7 + k.rnd() * 0.5),
-          i % 3 ? DEEP : RED,
-        );
-      }
-      for (let i = 0; i < (pool ? 5 : 7); i++) {
-        const a = k.rnd() * Math.PI * 2;
-        const d = R * (1.2 + k.rnd() * 1.1);
-        const s = R * (0.07 + k.rnd() * 0.1);
-        k.blob(0.002, Math.cos(a) * d, Math.sin(a) * d, 0.005, s, s, RED);
-      }
-      // le code a raggiera: le gocce partite di lato, sottili e lunghe
-      if (!pool)
-        for (let i = 0; i < 5; i++) {
-          const a = k.rnd() * Math.PI * 2;
-          const d = R * (1 + k.rnd() * 0.5);
-          k.blob(0.0015, Math.cos(a) * d, Math.sin(a) * d, 0.004, R * 0.06, R * 0.35, DEEP, {
-            rot: [a - Math.PI / 2, 0, 0],
-          });
-        }
-      // la pozza ha il riflesso bagnato
-      if (pool)
-        k.blob(0.006, R * 0.15, -R * 0.1, 0.004, R * 0.25, R * 0.12, WET, { rot: [0.5, 0, 0] });
-      // sul muro cola
-      if (!pool)
-        for (let i = 0; i < 2; i++)
-          k.blob(
-            0.003,
-            -R * (0.8 + k.rnd() * 0.9),
-            (k.rnd() - 0.5) * R,
-            0.005,
-            R * 0.6,
-            R * 0.09,
-            DEEP,
-          );
+      // schizzo e pozza in Blender (blender/spari/spari.py); la goccia è un chicco che dura un attimo
+      if (k.variant === 'schizzo') return k.model('sangue', `schizzo${k.pick([1, 2, 3, 4, 5])}`);
+      if (k.variant === 'pozza') return k.model('sangue', `pozza${k.pick([1, 2, 3])}`);
+      // allungata lungo z (gunfx la gira nel verso in cui vola), con un puntino lucido
+      k.blob(0, 0, 0, 0.022, 0.022, 0.034, [0.5, 0.03, 0.03]);
+      k.blob(0.008, 0.012, 0.008, 0.008, 0.007, 0.01, [0.72, 0.12, 0.1]);
     },
   },
   {
     id: 'scheggia',
-    name: 'Scheggia che salta: intonaco, legno, scintilla',
+    name: 'Scheggia che salta: intonaco, legno, scintilla, goccia d’acqua',
     cat: 'garage',
-    variants: ['intonaco', 'legno', 'scintilla'],
+    variants: ['intonaco', 'legno', 'scintilla', 'acqua'],
     build(k) {
+      // scintilla e goccia sono un paio di pixel lunghi z, che gunfx stira; i pezzi veri sono in Blender
       if (k.variant === 'scintilla')
-        k.box(0, 0, 0, 0.012, 0.012, 0.05, [1, 0.8, 0.35], { layer: 'glow' });
-      else if (k.variant === 'legno')
-        k.box(0, 0, 0, 0.014, 0.012, 0.07, C.lightWood, { rot: [0, 0.3, 0.2] });
-      else k.box(0, 0, 0, 0.034, 0.016, 0.028, [0.82, 0.79, 0.72], { rot: [0.3, 0.2, 0.5] });
+        k.box(0, 0, 0, 0.006, 0.006, 0.06, [1, 0.8, 0.35], { layer: 'glow' });
+      else if (k.variant === 'acqua') k.blob(0, 0, 0, 0.016, 0.016, 0.03, [0.66, 0.8, 0.82]);
+      else k.model('scheggia', `${k.variant}${k.pick([1, 2, 3])}`);
     },
+  },
+  {
+    id: 'foglia-vento',
+    name: 'Foglia secca (o cartaccia, tinta di grigio) che gira nel vento (render/litter.ts)',
+    cat: 'cortile',
+    build: (k) => k.model('foglia-vento'),
   },
   {
     id: 'scia-colpo',
@@ -277,7 +143,7 @@ export const ARMI = defineAssets([
     cat: 'garage',
     front: '-z',
     build(k) {
-      k.box(0, 0, -0.5, 0.008, 0.008, 1, [1, 0.88, 0.55], { layer: 'glow' });
+      k.box(0, 0, -0.5, 0.005, 0.005, 1, [1, 0.88, 0.55], { layer: 'glow' });
     },
   },
 ]);

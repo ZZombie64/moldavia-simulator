@@ -37,6 +37,7 @@ import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
+import { assetMesh } from './assets';
 import { loadModels } from './assets/blender';
 import { watchModels } from './assets/modelFiles';
 import { loadPupazzo } from './assets/pupazzo';
@@ -45,6 +46,9 @@ import { createAquariums } from './items/aquariums';
 import { createCribs } from './items/cribs';
 import { createCritters } from './render/critters';
 import { createDust } from './render/dust';
+import { createLitter } from './render/litter';
+import { createSmoke } from './render/smoke';
+import { litterLift } from './world/city/ground';
 import { initAudio } from './audio/sfx';
 import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
 import { createPhysics } from './world/physics';
@@ -167,13 +171,23 @@ async function main() {
   // le culle: i bambini dentro si prendono in braccio (items/cribs.ts)
   const cribs = createCribs(scene, phys, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
-  const critters = createCritters(scene, city.lights, city.inBuilding);
+  const critters = createCritters(scene, city.lights, city.inBuilding, (l) =>
+    city.darkLights.has(l),
+  );
   const dust = createDust(scene);
+  // fumo e foglie sono disegni a istanze: del modello serve solo la forma
+  const shapeOf = (id: string, variant?: string) =>
+    (assetMesh(id, { variant }).group.children[0] as THREE.Mesh).geometry;
+  const smoke = createSmoke(scene, shapeOf('lampo-sparo', 'fumo'));
+  const litter = createLitter(scene, shapeOf('foglia-vento'), {
+    heightAt: (x, z) => city.heightAt(x, z),
+    lift: (x, z) => litterLift(x, z, city.inBuilding),
+  });
   const life = createLife(scene, city, phys);
   // i semafori lampeggiano con l'orologio del server, come i passanti
   city.setClock(life.now);
   const lifeCar = createCarWatch();
-  const street = createStreetBodies(life, phys, scene);
+  const street = createStreetBodies(life, phys, scene, smoke);
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
   const toldWalker = new Map<number, number>();
   const toldStray = new Map<number, number>();
@@ -306,6 +320,7 @@ async function main() {
       moped,
       garage,
       street,
+      smoke,
     });
     critters.visible = phase === 'night';
     if (document.pointerLockElement) return;
@@ -620,6 +635,10 @@ async function main() {
       );
     critters.update(t, camera.position);
     dust.update(t, camera.position, indoors ? 1 : 0.3);
+    litter.update(dt, t, camera.position);
+    // fuori un filo d'aria si porta via il fumo, in casa no
+    smoke.wind.set(0.28, 0, 0.14).multiplyScalar(indoors ? 0 : 0.7 + 0.5 * Math.sin(t * 0.3));
+    smoke.update(dt);
     const daylight = 1 - sky.night;
     setDaylight(daylight);
     // i passanti sotto la macchina: a terra come sacchi, poi via (prima, chi può, si butta di lato)
