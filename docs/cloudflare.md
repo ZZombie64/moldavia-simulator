@@ -39,7 +39,9 @@ si costruisca.
 2. Prima pubblicazione (fatta da Claude il 2026-12-15) con i salvataggi di Fly passati come `GANGS_SEED`: il Durable
    Object li scrive nel suo spazio al primo avvio.
 3. Il secret, da qualsiasi cartella: `npx wrangler@4 secret put DISCORD_CLIENT_SECRET --name moldavia` (lo chiede
-   senza mostrarlo).
+   senza mostrarlo). Allo stesso modo `DISCORD_BOT_TOKEN` (Developer Portal → Bot → Reset Token): serve al server per
+   chiedere a Discord da quale server arriva una partita. Finché manca, vale la banda che dice il client, e chi conosce
+   l'id di un altro server può entrare nella sua cassa.
 4. Token per l'azione: dashboard → My Profile → API Tokens → Create Token → modello «Edit Cloudflare Workers»; poi
    `gh secret set CLOUDFLARE_API_TOKEN --repo ZZombie64/moldavia-simulator`.
 5. Developer Portal → Activities → URL Mappings: `/` → `moldavia.moldavia-sim.workers.dev`.

@@ -81,6 +81,22 @@ vec3 haze(vec3 dir){
   return uFogColor + uGlow*(0.4*s*s*s + 0.6*pow(s, 20.0));
 }`;
 
+/** il colore più acceso che sta in quattro byte (le lampadine passano 1) */
+const TINT_MAX = 16;
+/**
+ * Un colore in quattro byte invece di tre numeri interi: la tinta portata al massimo, e nel quarto quanto è accesa
+ * (al quadrato, così anche i colori quasi neri restano precisi). Lo rilegge il vertex shader qui sotto.
+ */
+export function packTint(out: Uint8Array, at: number, r: number, g: number, b: number) {
+  const top = Math.max(r, g, b);
+  const a = top > 0 ? Math.min(255, Math.ceil(255 * Math.sqrt(top / TINT_MAX))) : 0;
+  const k = a ? 255 / ((a / 255) ** 2 * TINT_MAX) : 0;
+  out[at] = Math.min(255, Math.round(r * k));
+  out[at + 1] = Math.min(255, Math.round(g * k));
+  out[at + 2] = Math.min(255, Math.round(b * k));
+  out[at + 3] = a;
+}
+
 const vert = /* glsl */ `
 ${SNOISE}
 #include <skinning_pars_vertex>
@@ -139,8 +155,11 @@ void main(){
   #ifdef USE_MIRROR
     vUv = uv;
   #endif
-  #ifdef USE_COLOR
-    vTint *= color.rgb;
+  #ifdef USE_COLOR_ALPHA
+    // quattro byte: tinta e quanto è accesa (packTint)
+    vTint *= color.rgb * (color.a*color.a*${TINT_MAX.toFixed(1)});
+  #elif defined(USE_COLOR)
+    vTint *= color;
   #endif
   #ifdef USE_INSTANCING_COLOR
     vTint *= instanceColor;

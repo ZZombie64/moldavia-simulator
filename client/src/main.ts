@@ -42,6 +42,7 @@ import { assetMesh } from './assets';
 import { loadModels } from './assets/blender';
 import { watchModels } from './assets/modelFiles';
 import { loadPupazzo } from './assets/pupazzo';
+import { freeSkeletons } from './assets/skeletons';
 import { createDrawers } from './items/drawers';
 import { createAquariums } from './items/aquariums';
 import { createCribs } from './items/cribs';
@@ -309,6 +310,7 @@ async function main() {
     if (!net) return;
     if (game) game.dispose();
     street.clear();
+    freeSkeletons(scene);
     if (isPanel()) showScreen('none');
     game = createNight({
       scene,
@@ -380,6 +382,7 @@ async function main() {
     if (!game) return;
     game.dispose();
     game = undefined;
+    freeSkeletons(scene);
     document.exitPointerLock?.();
   }
 

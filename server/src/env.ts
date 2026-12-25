@@ -10,6 +10,10 @@ export const env = {
   get clientSecret() {
     return process.env.DISCORD_CLIENT_SECRET ?? '';
   },
+  /** il token del bot dell'app: serve a chiedere a Discord da quale server arriva una partita (instanceGang) */
+  get botToken() {
+    return process.env.DISCORD_BOT_TOKEN ?? '';
+  },
   get allowMockAuth() {
     return process.env.ALLOW_MOCK_AUTH === 'true';
   },

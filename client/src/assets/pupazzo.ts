@@ -5,6 +5,7 @@ import { clayMaterial, type RGB } from '../render/clay';
 import { LIMP_PIVOTS } from './gente';
 import { assetMesh } from './index';
 import { pupazzoFile } from './modelFiles';
+import { bindSkeleton } from './skeletons';
 
 // Il pupazzo della banda, fatto in Blender (blender/pupazzo/): una pelle sola, morbida alle giunture.
 // Il file si carica all'avvio (loadPupazzo); da lì ogni pupazzo si costruisce subito. Le ossa del file
@@ -276,7 +277,7 @@ export function pupazzoMesh(o: PupazzoOpts) {
   }
   skinMat ??= clay(0.01, 4);
   const skin = new THREE.SkinnedMesh(dye(o.colors, variant === 'senza-testa', o.wear), skinMat);
-  skin.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4());
+  bindSkeleton(skin, new THREE.Skeleton(bones, inverses));
   // la pelle segue le ossa ovunque siano: a terra sta col busto, così si scarta quando non si vede
   skin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, limp ? 0 : 0.9, 0), 1.7);
   (limp ? tags.busto! : group).add(skin);
