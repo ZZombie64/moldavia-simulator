@@ -2,6 +2,7 @@ import { villaId, villaKind } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
+import { lot, type Ground } from '../spiazzo';
 import {
   BENCHES,
   BRIDGES,
@@ -44,8 +45,15 @@ export function buildYards(
   const put = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}) =>
     stampAsset(ctx, id, x, ctx.heightAt(x, z), z, yaw, { rnd, ...o });
   const all = (id: string, spots: Spot[]) => spots.forEach(([x, z, yaw]) => put(id, x, z, yaw));
-  const flat = (x: number, y: number, z: number, w: number, d: number, c: RGB) =>
-    ctx.decal.box(x, y, z, w, 0.01, d, c);
+  const flat = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    d: number,
+    c: RGB,
+    kind: Ground = 'riga',
+  ) => lot(ctx.decal, [x - w / 2, x + w / 2, z - d / 2, z + d / 2], y + 0.005, c, kind);
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
   /** una fila di pezzi lunghi `step` da a a b; `skip` dice quali non mettere */
   const fence = (
@@ -117,7 +125,7 @@ export function buildYards(
   put('tv-rotta', -139.5, -76.2);
 
   // --- piazzale delle torri: la piastra del basket fra le due torri
-  flat(66, 0.02, -70, 15, 9, ASPHALT);
+  flat(66, 0.02, -70, 15, 9, ASPHALT, 'asfalto');
   for (const s of [-1, 1]) {
     put('canestro', 66 + s * 6.6, -70, s < 0 ? E : W);
     flat(66 + s * 4.9, 0.035, -70, 0.1, 3.4, LINE);
@@ -273,7 +281,7 @@ export function buildYards(
 
   /** campetto di terra: due porte, righe di gesso */
   function pitch(x: number, z: number, w: number, d: number, c: RGB) {
-    flat(x, 0.02, z, w, d, c);
+    flat(x, 0.02, z, w, d, c, 'terra');
     for (const s of [-1, 1]) {
       put('porta-calcio', x + s * (w / 2 - 0.7), z, s < 0 ? E : W);
       flat(x, 0.035, z + s * (d / 2 - 0.3), w - 1, 0.1, LINE);

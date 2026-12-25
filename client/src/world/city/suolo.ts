@@ -4,6 +4,8 @@ import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
+import { Skin, onFloor } from '../grime';
+import { wearLane } from '../spiazzo';
 import type { Edges } from './pavement';
 import {
   BENCHES,
@@ -24,7 +26,6 @@ import {
   BUILDINGS,
   DIRT,
   DITCH,
-  GRASS,
   HALF,
   PATHS,
   PLACES,
@@ -86,8 +87,8 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
 ];
 const shade = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
-const FRESH: RGB = [0.29, 0.37, 0.16];
-const STRAW: RGB = [0.57, 0.5, 0.28];
+const FRESH: RGB = [0.29, 0.335, 0.165];
+const STRAW: RGB = [0.53, 0.465, 0.275];
 const WEEDS: RGB = [0.24, 0.31, 0.14];
 const DUST: RGB = [0.52, 0.44, 0.32];
 
@@ -96,42 +97,49 @@ export function groundColor(x: number, z: number, bare: number, high: number): R
   const wide = noise(x / 34 + 9, z / 34),
     mid = noise(x / 9, z / 9 + 40),
     fine = noise(x / 2.6 + 70, z / 2.6);
-  const dry = clamp(wide * 0.75 + (mid - 0.5) * 0.7 + (fine - 0.5) * 0.4 + high * 0.35);
-  let c = mix(FRESH, STRAW, dry * 0.85);
+  const dry = clamp(wide * 0.9 + (mid - 0.5) * 0.95 + (fine - 0.5) * 0.5 + high * 0.35);
+  let c = shade(mix(FRESH, STRAW, dry * 0.9), 0.86 + fine * 0.26);
   c = mix(c, WEEDS, smooth((noise(x / 6 + 20, z / 6 + 90) - 0.68) / 0.15) * 0.55);
-  // al confine con Navi il prato torna quello di là (navi.ts)
-  c = mix(c, GRASS, smooth((x - HALF + 14) / 12));
-  return mix(c, mix(DIRT, DUST, fine * 0.7), bare);
+  // dove l'erba non attacca più: chiazze di terra
+  const bald = smooth((noise(x / 5.5 + 50, z / 5.5 + 17) - 0.7) / 0.12) * (0.35 + 0.55 * fine);
+  return mix(c, mix(shade(DIRT, 0.8), DUST, fine * 0.8), Math.max(bare, bald));
 }
 
 /** quanto è vecchio l'asfalto di ogni strada: più chiaro = più vecchio */
-const AGE = roadNet.roads.map((r, i) => (r.trolley ? 0.95 : 0.98 + hash(i, 5) * 0.32));
+const AGE = roadNet.roads.map((r, i) => (r.trolley ? 1.12 : 1.05 + hash(i, 5) * 0.5));
 /** Il colore della carreggiata, a `edge` metri dal bordo dell'asfalto (negativo: dentro). */
 export function asphaltColor(x: number, z: number, edge: number): RGB {
   const n = roadNet.nearest(x, z);
   const lane = roadNet.roads[n.road]!.lane;
   const m = noise(x / 5, z / 5),
     f = noise(x / 1.7 + 30, z / 1.7);
-  let c = shade(ASPHALT, AGE[n.road]! * (0.8 + m * 0.3 + f * 0.14));
+  let c = shade(ASPHALT, AGE[n.road]! * (0.68 + m * 0.46 + f * 0.26));
   // dove passano le ruote è più liscio e più scuro, ai bordi si ammucchia la polvere
-  if (!lane) c = shade(c, 1 - 0.12 * smooth(1 - Math.abs(Math.abs(n.d) - 2) / 0.9));
-  const dust = smooth(1 + edge / (lane ? 0.9 : 1.3)) * (0.25 + 0.5 * m);
-  return mix(c, DUST, Math.min(0.6, dust * (lane ? 0.8 : 0.55)));
+  if (!lane) c = shade(c, 1 - 0.2 * smooth(1 - Math.abs(Math.abs(n.d) - 2) / 0.9));
+  const dust = smooth(1 + edge / (lane ? 0.9 : 1.3)) * (0.3 + 0.7 * m);
+  return mix(c, DUST, Math.min(0.7, dust * (lane ? 0.85 : 0.62)));
 }
 /** la terra delle stradine: due solchi chiari, l'erba in mezzo */
 export function dirtColor(x: number, z: number): RGB {
   const n = roadNet.nearest(x, z);
   const m = noise(x / 4 + 11, z / 4);
   const rut = smooth(1 - Math.abs(n.d - 0.95) / 0.7);
-  const c = mix(shade(DIRT, 0.86 + m * 0.24), DUST, rut * 0.45);
+  const f = noise(x / 1.3, z / 1.3 + 50);
+  let c = mix(shade(DIRT, 0.66 + m * 0.34 + f * 0.2), DUST, rut * 0.5);
+  c = mix(c, [0.27, 0.22, 0.16], smooth((noise(x / 2.4 + 7, z / 2.4) - 0.66) / 0.18) * 0.6);
   return mix(c, STRAW, smooth(1 - n.d / 0.55) * smooth((m - 0.35) / 0.3) * 0.5);
 }
 /** il marciapiede: chiazze, e il cordolo bianco e nero vicino agli incroci; `wall` = il fianco */
-export function walkColor(x: number, z: number, wall: boolean): RGB {
-  const c = shade(
+export function walkColor(x: number, z: number, wall: boolean, e?: Edges): RGB {
+  let c = shade(
     SIDEWALK,
-    0.86 + noise(x / 3.2, z / 3.2 + 8) * 0.18 + noise(x / 1.3, z / 1.3) * 0.1,
+    0.64 + noise(x / 3.2, z / 3.2 + 8) * 0.34 + noise(x / 1.3, z / 1.3) * 0.18,
   );
+  // la terra che entra dal prato, e il nero lungo il cordolo
+  if (e && !wall) {
+    c = mix(c, DIRT, smooth(1 + e.walk / 0.8) * (0.3 + 0.6 * noise(x / 2.1, z / 2.1 + 33)));
+    c = shade(c, 1 - 0.3 * smooth(1 - e.road / 0.7) * noise(x / 2.6 + 12, z / 2.6));
+  }
   if (!wall) return c;
   const near = roadNet.junctions.some((j) => Math.hypot(j.x - x, j.z - z) < 19);
   // la calce è rimasta solo a chiazze
@@ -337,10 +345,10 @@ export function wornBand(b: StaticBatch, a: P2, z: P2, w: number, c: RGB, rnd: (
 
 // ---------------------------------------------------------------- le strade
 const TARRED: RGB = [0.12, 0.12, 0.125];
-const GRAVEL: RGB = [0.36, 0.33, 0.29];
+const GRAVEL: RGB = [0.29, 0.27, 0.24];
 const HOLE: RGB = [0.13, 0.125, 0.12];
-const DAMP: RGB = [0.13, 0.13, 0.135];
-const WATER: RGB = [0.33, 0.4, 0.46];
+const DAMP: RGB = [0.15, 0.145, 0.14];
+const WATER: RGB = [0.215, 0.225, 0.23];
 const MUD: RGB = [0.29, 0.23, 0.165];
 const MUDDY: RGB = [0.42, 0.4, 0.36];
 const FADED: RGB = [0.8, 0.78, 0.7];
@@ -431,7 +439,7 @@ export function wearRoads(
         const z = turn();
         // la crepa resta sull'asfalto
         if (line.nearest(...z).d > half - 0.15) break;
-        band(d, p, z, 0.055 - (0.03 * k) / n, CRACK, TARRED);
+        band(d, p, z, 0.085 - (0.04 * k) / n, CRACK, TARRED);
         p = z;
       }
     }
@@ -511,10 +519,62 @@ export function wearRoads(
         }
     }
   });
+  oldRepairs(ctx, edges, room);
   // il tombino che si sono venduti: chi l'ha trovato ci ha messo un ramo con lo straccio
   const hole = roadNet.lines[roadNet.roads.findIndex((r) => r.id === 'garage')]!;
   const q = hole.at(46, 3);
   if (room(q.x, q.z, 0.5)) put('tombino', q.x, LID, q.z, 1, 'aperto');
+}
+
+/** Toppe grandi, ragnatele di crepe, bordi rotti, lastre che mancano: col loro generatore, dopo tutto il resto. */
+function oldRepairs(
+  ctx: BuildContext,
+  edges: (x: number, z: number) => Edges,
+  room: (x: number, z: number, r: number) => boolean,
+) {
+  const rnd = mulberry32(CITY_SEED ^ 0x5a03);
+  const d = ctx.decal;
+  const tone = (x: number, z: number) => asphaltColor(x, z, edges(x, z).asphalt);
+  roadNet.roads.forEach((road, i) => {
+    if (road.dirt) return;
+    const line = roadNet.lines[i]!;
+    const parts = roadNet.stretches(i);
+    wearLane(
+      d,
+      {
+        len: line.len,
+        half: road.w / 2,
+        at: (s, t) => {
+          const q = line.at(s, t);
+          return [q.x, q.z];
+        },
+        clear: (s, m) => parts.some(([a, b]) => s - m >= a && s + m <= b),
+        room,
+        tone,
+        open: !road.walk,
+      },
+      { tar: TAR, patch: PATCH, stain: CRACK - 0.001, crack: CRACK + 0.005 },
+      rnd,
+    );
+    if (!road.walk) return;
+    // sul marciapiede: buchi di terra dove mancano le lastre, spigoli del cordolo mangiati
+    const floor = new Skin(d, onFloor(0, 0, 0), 16);
+    const slab = (x: number, z: number) => walkColor(x, z, false, edges(x, z));
+    for (const [a, b] of parts)
+      for (const side of [-1, 1])
+        for (let s = a + 3 + rnd() * 5; s < b - 3; s += 3.4 + rnd() * 7) {
+          const hole = rnd() < 0.45;
+          const r = 0.25 + rnd() * 0.5;
+          const k = hole ? road.walk * (0.25 + rnd() * 0.6) : 0.06;
+          const q = line.at(s, side * (road.w / 2 + k));
+          const e = edges(q.x, q.z);
+          if (e.road < 0 || e.walk > -0.1) continue;
+          const c = shade(DIRT, 0.55 + rnd() * 0.3);
+          if (hole) floor.blob(q.x, q.z, r, r * 0.8, JOINT + 0.007, c, shade(c, 1.2), rnd, 8);
+          else floor.blob(q.x, q.z, r * 0.8, r * 0.8, JOINT + 0.007, shade(c, 0.9), slab, rnd, 8);
+        }
+    floor.done();
+  });
 }
 
 // ---------------------------------------------------------------- il verde

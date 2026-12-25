@@ -1,6 +1,7 @@
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
+import { lot } from '../spiazzo';
 import type { Spot } from './places';
 
 // L'arredo del quartiere, metà ovest (x < 0): cortili, davanti ai portoni, prati fra i palazzi (Phil, 22 dicembre).
@@ -106,7 +107,7 @@ export function buildOvest(ctx: BuildContext, rnd: () => number) {
     put('auto-telo', x, z, yaw + (rnd() - 0.5) * 0.1, { colors: { telo: TARPS[color]! } });
   /** una chiazza piatta per terra: solo dove il prato è in piano */
   const patch = (x: number, z: number, w: number, d: number, c: RGB) =>
-    ctx.decal.box(x, 0.02, z, w, 0.01, d, c);
+    lot(ctx.decal, [x - w / 2, x + w / 2, z - d / 2, z + d / 2], 0.025, c, 'terra');
 
   for (const [x, z, yaw] of SHELTERS) put('tettoia-nonne', x, z, yaw);
 

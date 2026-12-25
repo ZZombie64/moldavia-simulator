@@ -14,7 +14,10 @@ import { buildFurniture } from './arredo';
 import { HILL_ROADS } from './collina';
 import { PUBLIC, buildTown } from './citta';
 import { buildInteriors } from './interni';
-import { ASPHALT, DIRT, GRASS, HALF, SIDEWALK } from '../city/plan';
+import { ASPHALT, DIRT, HALF } from '../city/plan';
+import { groundColor, walkColor } from '../city/suolo';
+import { Skin, blur, cuts, mix, onFloor, onWall, shade, type Hole } from '../grime';
+import { groundTone, lot, wearLane, type Ground } from '../spiazzo';
 import {
   BRIDGE,
   CELL,
@@ -25,6 +28,7 @@ import {
   bridgeHinges,
   NAVI_BUILDINGS,
   NAVI_ROADS,
+  type NaviRoad,
   NAVI_VILLA_LOTS,
   QUAY,
   SHORE_E,
@@ -88,7 +92,7 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
     const e = 0.6;
     const slope = Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e);
     const bare = Math.max(smooth((slope - 0.12) / 0.3), smooth((LAKE_WATER + 1.2 - y) / 1.2)) * 0.8;
-    return [0, 1, 2].map((c) => GRASS[c]! * (1 - bare) + DIRT[c]! * bare) as RGB;
+    return groundColor(x, z, bare, Math.min(0.6, Math.max(0, y / 8)));
   };
   // a pezzi di 16 × 16 celle, come il prato del quartiere
   const T = 16;
@@ -137,6 +141,9 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
         col: number[] = [],
         idx: number[] = [];
       const base = new Map<number, number>();
+      // il pezzo parte dal suo centro: così StaticBatch lo mette nel riquadro giusto (partiva da zero, e tutto il prato
+      // di Navi finiva nel riquadro in mezzo al quartiere)
+      const [ox, oz] = at(Math.min(nx, ti + T / 2), Math.min(nz, tj + T / 2));
       const local = (i: number, j: number) => {
         const key = j * (nx + 1) + i;
         let v = base.get(key);
@@ -145,7 +152,7 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
         base.set(key, v);
         const [x, z] = at(i, j);
         const y = h(x, z);
-        pos.push(x, under(x, z) ? y - 0.4 : y, z);
+        pos.push(x - ox, under(x, z) ? y - 0.4 : y, z - oz);
         const e = 0.5;
         up.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize();
         nor.push(up.x, up.y, up.z);
@@ -209,7 +216,7 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(idx);
-      batch.add(g, new THREE.Matrix4(), new Float32Array(col));
+      batch.add(g, new THREE.Matrix4().setPosition(ox, 0, oz), new Float32Array(col));
       g.dispose();
     }
   const { RAPIER, world } = ctx.phys;
@@ -330,15 +337,94 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
  * Un riquadro piatto a ASPHALT_Y sullo strato «decal», che sta sempre davanti al terreno: come l'asfalto del
  * quartiere (pavement.ts). Appoggiato sul prato a un centimetro, la plastilina che ribolle lo faceva sfarfallare
  */
-function flat(ctx: BuildContext, x0: number, x1: number, z0: number, z1: number, c: RGB) {
-  ctx.decal.box((x0 + x1) / 2, ASPHALT_Y - 0.01, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, c);
+const flat = (
+  ctx: BuildContext,
+  x0: number,
+  x1: number,
+  z0: number,
+  z1: number,
+  c: RGB,
+  kind: Ground = 'lastre',
+) => lot(ctx.decal, [x0, x1, z0, z1], ASPHALT_Y, c, kind);
+
+/** L'asfalto di una strada: a maglie, più scuro dove passano le ruote, e tutto quello che gli è successo. */
+function carriageway(ctx: BuildContext, r: NaviRoad, rnd: () => number) {
+  const hw = r.w / 2;
+  const x = r.axis === 'x';
+  const tone = (px: number, pz: number): RGB => {
+    const t = Math.abs((x ? pz : px) - r.at);
+    const c = shade(groundTone('asfalto', ASPHALT, px, pz), 1.18);
+    const track = Math.max(0, 1 - Math.abs(t - hw * 0.45) / 0.8);
+    const edge = Math.max(0, 1 - (hw - t) / 1.2) * (0.25 + 0.6 * blur(px / 4, pz / 4, 61));
+    return mix(shade(c, 1 - 0.2 * track), [0.45, 0.4, 0.32], edge * 0.6);
+  };
+  const cross = NAVI_ROADS.filter(
+    (o) =>
+      o.axis !== r.axis &&
+      o.at > r.from - 1 &&
+      o.at < r.to + 1 &&
+      r.at > o.from - 1 &&
+      r.at < o.to + 1,
+  );
+  // agli incroci l'asfalto è uno solo: lo stende la strada lungo x
+  const holes = x
+    ? []
+    : cross.map((o): Hole => [r.at - hw, r.at + hw, o.at - o.w / 2, o.at + o.w / 2]);
+  const s = new Skin(ctx.decal, onFloor(0, ASPHALT_Y, 0), 16);
+  const long = cuts(
+    r.from,
+    r.to,
+    1.5,
+    holes.flatMap((h) => [h[2], h[3]]),
+  );
+  const wide = cuts(r.at - hw, r.at + hw, 1.1);
+  s.sheet(x ? long : wide, x ? wide : long, 0, tone, holes);
+  s.done();
+  const taken: [number, number, number][] = [];
+  wearLane(
+    ctx.decal,
+    {
+      len: r.to - r.from,
+      half: hw,
+      at: (q, t) => (x ? [r.from + q, r.at + t] : [r.at + t, r.from + q]),
+      clear: (q, m) => cross.every((o) => Math.abs(r.from + q - o.at) > o.w / 2 + 3.5 + m),
+      room: (px, pz, q) =>
+        taken.every(([a, b, k]) => Math.hypot(a - px, b - pz) > q + k) && !!taken.push([px, pz, q]),
+      tone,
+      open: false,
+    },
+    { tar: 0.046, patch: 0.0515, stain: 0.0635, crack: 0.0675 },
+    rnd,
+  );
 }
 
 /** un pezzo di marciapiede: un gradino vero alto WALK_Y, col cordolo, da calpestare (come nel quartiere) */
 function kerb(ctx: BuildContext, x0: number, x1: number, z0: number, z1: number) {
   if (x1 - x0 < 0.05 || z1 - z0 < 0.05) return;
   const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
-  ctx.clay.box(cx, WALK_Y / 2, cz, w, WALK_Y, d, SIDEWALK);
+  // nello strato piatto e a maglie, come il marciapiede del quartiere: di sopra le lastre, attorno il cordolo
+  const top = new Skin(ctx.decal, onFloor(0, WALK_Y, 0), 16);
+  const [us, vs] = [cuts(x0, x1, 1.4), cuts(z0, z1, 1.4)];
+  top.sheet(us, vs, 0, (x, z, u, v) =>
+    shade(
+      walkColor(x, z, false),
+      0.86 + 0.24 * blur(Math.round(u * 2) * 0.7, Math.round(v * 2) * 0.7, 62),
+    ),
+  );
+  top.done();
+  const side = (x: number, z: number, nx: number, nz: number, len: number) => {
+    const s = new Skin(ctx.decal, onWall([x, 0, z], nx ? [0, 1] : [1, 0], [nx, nz]), 16);
+    s.sheet(cuts(-len / 2, len / 2, 1.4), [0, WALK_Y], 0, (u) => {
+      const [px, pz] = nx ? [x, z + u] : [x + u, z];
+      const c = walkColor(px, pz, true);
+      return blur(px / 3, pz / 3, 63) > 0.62 ? mix(c, [0.76, 0.75, 0.7], 0.6) : shade(c, 0.8);
+    });
+    s.done();
+  };
+  side(x0, cz, -1, 0, d);
+  side(x1, cz, 1, 0, d);
+  side(cx, z0, 0, -1, w);
+  side(cx, z1, 0, 1, w);
   ctx.phys.still(cx, WALK_Y / 2, cz, w / 2, WALK_Y / 2, d / 2);
 }
 
@@ -359,6 +445,8 @@ function cut(from: number, to: number, gaps: [number, number][]) {
 function buildStreets(ctx: BuildContext, rnd: () => number) {
   /** dove stanno gli alberi sparsi: chi arreda dopo li evita */
   const trees: [number, number][] = [];
+  // le toppe hanno un generatore loro: lampioni e alberi restano dov'erano
+  const worn = mulberry32(0x5a04);
   for (const r of NAVI_ROADS) {
     const hw = r.w / 2;
     const walk = r.walk ?? 1.8;
@@ -376,7 +464,7 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
       return [o.at - band, o.at + band];
     });
     if (r.axis === 'x') {
-      flat(ctx, r.from, r.to, r.at - hw, r.at + hw, ASPHALT);
+      carriageway(ctx, r, worn);
       for (const [a, b] of cut(r.from, r.to, gaps))
         for (const sd of [-1, 1]) {
           const [z0, z1] = [r.at + sd * hw, r.at + sd * (hw + walk)].sort((p, q) => p - q) as [
@@ -386,7 +474,7 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
           kerb(ctx, a, b, z0, z1);
         }
     } else {
-      flat(ctx, r.at - hw, r.at + hw, r.from, r.to, ASPHALT);
+      carriageway(ctx, r, worn);
       for (const [a, b] of cut(r.from, r.to, gaps))
         for (const sd of [-1, 1]) {
           const [x0, x1] = [r.at + sd * hw, r.at + sd * (hw + walk)].sort((p, q) => p - q) as [
@@ -484,7 +572,11 @@ function buildHillRoads(ctx: BuildContext) {
           nor.push(0, 1, 0);
           // le due carreggiate consumate dalle ruote, più chiare
           const rut = Math.abs(Math.abs(j / n - 0.5) * r.w - 1) < 0.6 ? 1.12 : 0.95;
-          for (let c = 0; c < 3; c++) col.push(ASPHALT[c]! * (1 - dirt) + DIRT[c]! * rut * dirt);
+          const [tar, soil] = [
+            shade(groundTone('asfalto', ASPHALT, x, z), 1.15),
+            groundTone('terra', DIRT, x, z),
+          ];
+          for (let c = 0; c < 3; c++) col.push(tar[c]! * (1 - dirt) + soil[c]! * rut * dirt);
         });
       }
       for (let i = 0; i < to - from; i++)
