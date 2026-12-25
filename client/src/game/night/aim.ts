@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DISARM, type Gear } from '@game/shared';
+import { DISARM, type Gear, wrapAngle } from '@game/shared';
 import type { Player } from '../../characters/player';
 import type { createJobs } from '../../heist/jobs';
 import type { createGrab } from '../../items/grab';
@@ -19,7 +19,6 @@ import type { Focus } from './prompts';
 /** la bacheca dei trofei e la lavagna del colpo, nel garage: dove si guarda per aprirle */
 export const TROPHY_POINT = toWorld(...POINTS.trophies);
 const HEIST_POINT = toWorld(...POINTS.heist);
-const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** chi si potrebbe sollevare */
 export type Liftable = { key: string; pos: THREE.Vector3 };

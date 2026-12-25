@@ -5,6 +5,7 @@ import {
   type ClientMessage,
   type PlayerState,
   type SidecarState,
+  wrapAngle,
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { AXLE, DIAL, GETAWAY_REAR, SEDAN_PARTS, STEERING } from '../assets/catalog/veicoli/veicoli';
@@ -297,7 +298,6 @@ export function createSidecar(
   engine.voice(kind === 'auto' ? 'serie' : 'bucata', kind === 'auto' ? 'serie' : 'grosso');
 
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const tmp = new THREE.Vector3();
   const down = new THREE.Vector3(0, -1, 0);
   const groundAt = (x: number, z: number, from: number) => {
@@ -345,7 +345,7 @@ export function createSidecar(
     }
     speed -= Math.sign(speed) * Math.min(Math.abs(speed), P.drag * dt + speed * speed * 0.002 * dt);
     // gira come una macchina; accelerando tira verso la moto (a sinistra), frenando verso il sidecar
-    yaw = wrap(
+    yaw = wrapAngle(
       yaw +
         ((speed * Math.tan(steerAngle)) / P.wheelbase) * dt +
         (gas - brk * 0.6) * P.pull * Math.min(1, Math.abs(speed) / 4) * dt,
@@ -458,7 +458,7 @@ export function createSidecar(
     }
     const lat = spin * vf;
     vel.copy(f).multiplyScalar(vf).addScaledVector(side, vs);
-    yaw = wrap(yaw + spin * dt);
+    yaw = wrapAngle(yaw + spin * dt);
 
     // i muri: ci si striscia lungo, e si perde solo quello che ci andava contro
     for (let k = 0; k < 2; k++) {
@@ -477,9 +477,9 @@ export function createSidecar(
       vel.addScaledVector(w.n, into * 1.18);
       vel.multiplyScalar(1 - Math.min(0.35, into * 0.02));
       // il muso si raddrizza lungo il muro
-      const along = wrap(Math.atan2(-vel.z, vel.x) - yaw);
+      const along = wrapAngle(Math.atan2(-vel.z, vel.x) - yaw);
       if (Math.abs(along) < 1.2 && vel.length() > 1.5)
-        yaw = wrap(yaw + along * Math.min(1, dt * 6));
+        yaw = wrapAngle(yaw + along * Math.min(1, dt * 6));
       spin *= 0.6;
       if (k) vel.set(0, 0, 0);
     }
@@ -713,14 +713,14 @@ export function createSidecar(
         const ahead = Math.min(0.25, (Date.now() - targetAt) / 1000);
         tmp.copy(target).addScaledVector(fwd(), speed * Math.max(0, ahead));
         pos.lerp(tmp, Math.min(1, dt * 12));
-        const turned = wrap(targetYaw - yaw) * Math.min(1, dt * 12);
-        yaw = wrap(yaw + turned);
+        const turned = wrapAngle(targetYaw - yaw) * Math.min(1, dt * 12);
+        yaw = wrapAngle(yaw + turned);
         // a guardarla da fuori si corica come per chi la guida
         sway.side += ((turned / Math.max(dt, 1e-3)) * speed - sway.side) * Math.min(1, dt * 6);
         sway.push = 0;
       } else {
         pos.lerp(target, Math.min(1, dt * 6));
-        yaw = wrap(yaw + wrap(targetYaw - yaw) * Math.min(1, dt * 6));
+        yaw = wrapAngle(yaw + wrapAngle(targetYaw - yaw) * Math.min(1, dt * 6));
         pitch += (0 - pitch) * Math.min(1, dt * 4);
         speed = throttle = steer = slip = sway.side = sway.push = 0;
         hand = false;

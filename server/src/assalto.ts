@@ -16,6 +16,7 @@ import {
   type GuardMode,
   type HeistWhy,
   type RoomId,
+  wrapAngle,
 } from '@game/shared';
 
 // Come combattono le guardie e la milizia quando è scattato l'allarme (il resto del colpo sta in heist.ts). Ognuno ha un
@@ -130,7 +131,6 @@ export interface Battle {
 }
 
 const TAU = Math.PI * 2;
-export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** la gente guarda verso −z girata di yaw */
 export const yawTo = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 const gap = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -284,7 +284,7 @@ export class Assault {
       .map((p) => {
         const cover = !bankSees(plan, this.b.open(), t, p, LOW);
         const a = Math.atan2(p.z - t.z, p.x - t.x);
-        const near = Math.min(Math.PI, ...angles.map((o) => Math.abs(wrap(o - a))));
+        const near = Math.min(Math.PI, ...angles.map((o) => Math.abs(wrapAngle(o - a))));
         const v =
           Math.abs(gap(p, t) - want) * 0.8 +
           gap(p, g) * (g.job === 'fianco' ? 0.12 : 0.3) +
@@ -512,7 +512,7 @@ export class Assault {
     const there = this.b.move(g, arm.run * 0.85, dt);
     const t = seen[0];
     if (t && gap(g, t) < 12) {
-      g.yaw = yaw + wrap(yawTo(t.x - g.x, t.z - g.z) - yaw) * Math.min(1, dt * 6);
+      g.yaw = yaw + wrapAngle(yawTo(t.x - g.x, t.z - g.z) - yaw) * Math.min(1, dt * 6);
       if (now >= g.nextShot && g.kind !== 'tank') {
         g.burst = 1;
         this.fire(g, t, arm, now, 0.45);
@@ -603,7 +603,7 @@ export class Assault {
     if (g.kind === 'tank') return this.tank(g, t, eye, now, dt);
     if (g.kind === 'scudo' && g.shield) return this.shieldMan(g, t, eye, now, dt);
     const face = (k: number) => {
-      g.yaw += wrap(yawTo(t.x - g.x, t.z - g.z) - g.yaw) * Math.min(1, dt * k);
+      g.yaw += wrapAngle(yawTo(t.x - g.x, t.z - g.z) - g.yaw) * Math.min(1, dt * k);
     };
     if (g.doing === 'lancia') {
       g.mode = 'lancia';
@@ -650,7 +650,7 @@ export class Assault {
           return;
         }
         g.mode = 'sabota';
-        g.yaw += wrap(yawTo(at.x - g.x, at.z - g.z) - g.yaw) * Math.min(1, dt * 7);
+        g.yaw += wrapAngle(yawTo(at.x - g.x, at.z - g.z) - g.yaw) * Math.min(1, dt * 7);
         if (now < g.until) return;
         this.b.jam();
         return void this.go(g, t, all, now);
@@ -734,9 +734,9 @@ export class Assault {
 
   /** gira piano verso un punto: chi gli va di lato lo coglie scoperto */
   private turn(g: Guard, from: number, to: XZ, speed: number, dt: number) {
-    const want = wrap(yawTo(to.x - g.x, to.z - g.z) - from);
+    const want = wrapAngle(yawTo(to.x - g.x, to.z - g.z) - from);
     g.yaw = from + Math.max(-speed * dt, Math.min(speed * dt, want));
-    return Math.abs(wrap(yawTo(to.x - g.x, to.z - g.z) - g.yaw));
+    return Math.abs(wrapAngle(yawTo(to.x - g.x, to.z - g.z) - g.yaw));
   }
   /** verso il bersaglio, fermandosi a tanti metri se lo vede; la strada si rifà ogni tanto */
   private press(

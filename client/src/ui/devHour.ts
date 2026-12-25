@@ -1,3 +1,4 @@
+import { $ } from './dom';
 import { L } from '@game/shared';
 
 /**
@@ -9,8 +10,6 @@ import { L } from '@game/shared';
 const PASSWORD = '1996_dev';
 
 export const devHour = { on: false };
-
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function bindDevHour() {
   const btn = $<HTMLButtonElement>('btn-dev');

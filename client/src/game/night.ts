@@ -1,5 +1,7 @@
+import { $ } from '../ui/dom';
 import * as THREE from 'three';
 import {
+  type ClientMessage,
   ALARM_CALL,
   DEALER_NAME,
   ARMS_DEALER,
@@ -74,6 +76,7 @@ import {
   placeWorld,
   heistPace,
   inBank,
+  wrapAngle,
 } from '@game/shared';
 import type { Net } from '../net/net';
 import { sfx, setIndoors, setListener } from '../audio/sfx';
@@ -163,8 +166,6 @@ import {
 } from './villas';
 import { createParty, dressedForWedding } from './party';
 import { type VillaInfo } from '../world/apartments/villa';
-
-const $ = (id: string) => document.getElementById(id)!;
 
 export interface NightDeps {
   scene: THREE.Scene;
@@ -284,130 +285,52 @@ export function createNight(d: NightDeps) {
         abort.signal,
       )
     : null;
-  const setWardrobe = (on: boolean) => {
-    if (!wardrobe || on === wardrobe.isOpen) return;
-    if (on) wardrobe.open(player.feet, player.yaw);
-    else {
-      wardrobe.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
   const { garage } = d;
-  const setWorkshop = (on: boolean) => {
-    if (on === garage.workshop.isOpen) return;
-    if (on) garage.workshop.open(player.feet);
-    else {
-      garage.workshop.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  // lo Sputnik, il minimarket sul viale: si compra solo di giorno, come all'armadio
-  const market = isDay
-    ? new Market(
-        {
-          selfId: net.selfId,
-          gang: () => net.lobby.gang,
-          buy(id) {
-            // prima la posizione: il server controlla che si sia al bancone
-            net.send({
-              t: 'move',
-              pos: feetPos(),
-              yaw: player.yaw,
-              carry: grab.held?.kind ?? null,
-            });
-            sfx.markPurchase();
-            net.send({ t: 'grocery', buy: id });
-          },
-        },
-        abort.signal,
-      )
-    : null;
-  const setMarket = (on: boolean) => {
-    if (!market || on === market.isOpen) return;
-    if (on) market.show();
-    else {
-      market.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  // il negozio di vestiti sul viale: Franciscu vende i vestiti, di giorno (l'armadio ha solo quelli comprati)
-  const clothes = isDay
-    ? new ClothesShop(
-        {
-          selfId: net.selfId,
-          gang: () => net.lobby.gang,
-          buy(id) {
-            // prima la posizione: il server controlla che si sia al bancone
-            net.send({
-              t: 'move',
-              pos: feetPos(),
-              yaw: player.yaw,
-              carry: grab.held?.kind ?? null,
-            });
-            sfx.markPurchase();
-            net.send({ t: 'gear', buy: id });
-          },
-        },
-        abort.signal,
-      )
-    : null;
-  const setClothes = (on: boolean) => {
-    if (!clothes || on === clothes.isOpen) return;
-    if (on) clothes.show();
-    else {
-      clothes.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  // il venditore d'armi del garage aperto nel palazzo 12: le armi si comprano solo da lui, di giorno (Davide)
+  /** dove sono, prima di chiedere qualcosa al server: lui controlla che si sia davvero lì */
+  const sendPlace = () =>
+    net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+  /** la cassa dei negozi, che vendono solo di giorno: l'armadio del covo ha solo la roba già comprata */
+  const till = (t: 'grocery' | 'gear') => ({
+    selfId: net.selfId,
+    gang: () => net.lobby.gang,
+    buy(id: string) {
+      sendPlace();
+      sfx.markPurchase();
+      net.send({ t, buy: id } as ClientMessage);
+    },
+  });
+  // lo Sputnik (il minimarket sul viale), i vestiti di Franciscu, le armi del garage aperto nel palazzo 12 (Davide)
+  const market = isDay ? new Market(till('grocery'), abort.signal) : null;
+  const clothes = isDay ? new ClothesShop(till('gear'), abort.signal) : null;
   const arms = isDay
     ? new ArmsShop(
         {
-          selfId: net.selfId,
-          gang: () => net.lobby.gang,
+          ...till('gear'),
           role: () => net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null,
-          buy(id) {
-            // prima la posizione: il server controlla che si sia vicino a lui
-            net.send({
-              t: 'move',
-              pos: feetPos(),
-              yaw: player.yaw,
-              carry: grab.held?.kind ?? null,
-            });
-            sfx.markPurchase();
-            net.send({ t: 'gear', buy: id });
-          },
         },
         abort.signal,
       )
     : null;
-  const setArms = (on: boolean) => {
-    if (!arms || on === arms.isOpen) return;
-    if (on) arms.show();
-    else {
-      arms.close();
+  /** i pannelli che tengono la videocamera e il mouse: mentre uno è aperto, chi gioca sta fermo */
+  const panels = [wardrobe, garage.workshop, market, clothes, arms];
+  const atPanel = () => panels.some((p) => p?.isOpen);
+  const openPanel = (p: { isOpen: boolean } | null, show: () => void) => {
+    if (!p || p.isOpen) return;
+    show();
+    player.setEnabled(false);
+    view.visible = false;
+  };
+  const closePanels = () => {
+    for (const p of panels) {
+      if (!p?.isOpen) continue;
+      p.close();
       d.canvas.requestPointerLock?.()?.catch?.(() => {});
+      player.setEnabled(true);
+      view.visible = true;
     }
-    player.setEnabled(!on);
-    view.visible = !on;
   };
   /** dove si guarda per parlare col venditore d'armi: la sua testa */
   const DEALER_POINT = new THREE.Vector3(ARMS_DEALER[0], 1.5, ARMS_DEALER[2]);
-  /** un pannello (garage, armadio, Sputnik, vestiti, armi) tiene la videocamera e il mouse */
-  const atPanel = () =>
-    !!wardrobe?.isOpen ||
-    garage.workshop.isOpen ||
-    !!market?.isOpen ||
-    !!clothes?.isOpen ||
-    !!arms?.isOpen;
   const remotes = createRemotePlayers(d.scene, net.selfId);
   // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
   loot.applyWorld(
@@ -2018,7 +1941,7 @@ export function createNight(d: NightDeps) {
     reach: (from, dir, max) => d.phys.ray(from, dir, max, player.collider),
     send: (act) => {
       // prima la posizione: il server controlla che si sia lì davanti
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       net.send({ t: 'heist', act });
     },
     toast,
@@ -2220,11 +2143,7 @@ export function createNight(d: NightDeps) {
         // tenendo premuto E non deve chiudersi e riaprirsi
         if (e.code === 'KeyE' && !holdE) {
           holdE = true;
-          setWardrobe(false);
-          setWorkshop(false);
-          setMarket(false);
-          setClothes(false);
-          setArms(false);
+          closePanels();
         }
         return;
       }
@@ -2484,7 +2403,6 @@ export function createNight(d: NightDeps) {
   let seenHonks = car.honks;
   let seenMopedHonks = d.moped.honks;
   let seenCrashes = car.crashes;
-  const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   /** l'ultimo posto dove sono stato seduto */
   let rideSeat = 0;
   function startRide() {
@@ -2694,7 +2612,7 @@ export function createNight(d: NightDeps) {
 
   /** apre o chiude il baule; prima la posizione: il server controlla che si sia lì vicino */
   function turnTrunk() {
-    net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+    sendPlace();
     net.send({ t: 'carCtl', trunk: !car.trunkOpen });
     sfx.carDoor(feetPos());
   }
@@ -2746,7 +2664,7 @@ export function createNight(d: NightDeps) {
     }
     // al motorino di Fred: si lega dietro, sul portapacchi (una cosa sola)
     if (grab.held && focus?.type === 'moped' && fitsMoped(grab.held.kind) && canTie()) {
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held.kind });
+      sendPlace();
       return net.send({ t: 'mopedTie', item: grab.held.id });
     }
     // al tornitore: il termosifone glielo si dà in mano (heist/jobs.ts)
@@ -2773,7 +2691,7 @@ export function createNight(d: NightDeps) {
         return toast(
           L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
         );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       return net.send({ t: 'mopedRide', on: true });
     }
     if (focus.type === 'sidecar') {
@@ -2781,13 +2699,13 @@ export function createNight(d: NightDeps) {
         return toast(
           L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
         );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       return net.send({ t: 'sidecarRide', on: true });
     }
     if (focus.type === 'ride') {
       // la prima volta si ruba tenendo premuto (holdJob)
       if (jobs.theft(focus.id) || jobs.rides.get(focus.id)?.rider) return;
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       return net.send({ t: 'sidecarRide', on: true, which: focus.id });
     }
     if (focus.type === 'turner') return jobs.turnerJob(grab.held)?.act?.();
@@ -2801,7 +2719,7 @@ export function createNight(d: NightDeps) {
             'El coche está lleno. El maletero no se abre.',
           ),
         );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       return net.send({ t: 'seat', seat });
     }
     if (focus.type === 'villa') return villaAct(focus.villa, focus.what);
@@ -2819,7 +2737,8 @@ export function createNight(d: NightDeps) {
         ),
       );
     }
-    if (focus.type === 'wardrobe') return setWardrobe(true);
+    if (focus.type === 'wardrobe')
+      return openPanel(wardrobe, () => wardrobe?.open(player.feet, player.yaw));
     if (focus.type === 'market') {
       if (!isDay)
         return toast(
@@ -2829,7 +2748,7 @@ export function createNight(d: NightDeps) {
             'El Sputnik está cerrado. Filipp vuelve a abrir de día.',
           ),
         );
-      return setMarket(true);
+      return openPanel(market, () => market?.show());
     }
     if (focus.type === 'clothes') {
       if (!isDay)
@@ -2840,7 +2759,7 @@ export function createNight(d: NightDeps) {
             'La tienda de ropa está cerrada. Franciscu vuelve a abrir de día.',
           ),
         );
-      return setClothes(true);
+      return openPanel(clothes, () => clothes?.show());
     }
     if (focus.type === 'arms') {
       if (!isDay)
@@ -2851,7 +2770,7 @@ export function createNight(d: NightDeps) {
             `${DEALER_NAME} no vende de noche: vuelve de día.`,
           ),
         );
-      return setArms(true);
+      return openPanel(arms, () => arms?.show());
     }
     if (focus.type === 'elevator') {
       if (!elevator?.idle)
@@ -2867,8 +2786,9 @@ export function createNight(d: NightDeps) {
     }
     if (focus.type === 'garage') {
       // prima la posizione: il server controlla che si sia davvero lì
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      if (garage.use(focus.device) === 'workshop') setWorkshop(true);
+      sendPlace();
+      if (garage.use(focus.device) === 'workshop')
+        openPanel(garage.workshop, () => garage.workshop.open(player.feet));
       return;
     }
     if (focus.type === 'hide') return enterHide(focus.apt);
@@ -2934,7 +2854,7 @@ export function createNight(d: NightDeps) {
           ),
         );
       // la posizione prima del deposito: il server controlla che si sia davvero alla base
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       net.send({ t: 'stash', items: ids });
     } else if (focus.type === 'board') {
       if (!canClose())
@@ -2945,7 +2865,7 @@ export function createNight(d: NightDeps) {
             'Solo el jefe puede cerrar la noche',
           ),
         );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
+      sendPlace();
       net.send({ t: 'endNight' });
     }
   }
@@ -3382,11 +3302,7 @@ export function createNight(d: NightDeps) {
     closeUi() {
       if (invOpen) setInv(false);
       tapeAsk.set(false);
-      setWardrobe(false);
-      setWorkshop(false);
-      setMarket(false);
-      setClothes(false);
-      setArms(false);
+      closePanels();
     },
     setEnabled(on: boolean) {
       enabled = on;

@@ -44,6 +44,7 @@ import {
   type ServerMessage,
   type ShotHit,
   type Vec3,
+  wrapAngle,
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { inHand } from '../assets/gente';
@@ -168,7 +169,6 @@ export interface BankDeps {
 }
 
 const yawOf = (dx: number, dz: number) => Math.atan2(-dx, -dz);
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const UP = new THREE.Vector3(0, 1, 0);
 const V = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2]);
 
@@ -1447,7 +1447,7 @@ export function createBank(d: BankDeps) {
         const dx = me.feet.x - g.pos.x,
           dz = me.feet.z - g.pos.z;
         if (Math.hypot(dx, dz) > 1.9) continue;
-        const behind = Math.cos(wrap(yawOf(dx, dz) - g.yaw)) < 0.2;
+        const behind = Math.cos(wrapAngle(yawOf(dx, dz) - g.yaw)) < 0.2;
         if (g.net.mode !== 'preso' && !behind) continue;
         add({
           key: `ko:${g.net.k}`,
@@ -1745,7 +1745,7 @@ export function createBank(d: BankDeps) {
         }
       }
     }
-    m.yaw += wrap(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
+    m.yaw += wrapAngle(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
     // chi è preso fa mezzo passo indietro e torna al suo posto
     m.shove.multiplyScalar(Math.exp(-7 * dt));
     if (m.drop > 0) {

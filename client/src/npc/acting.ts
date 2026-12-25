@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mulberry32 } from '@game/shared';
+import { mulberry32, wrapAngle } from '@game/shared';
 import type { Gait } from '../characters/wobble';
 
 // Come si comporta la gente per strada (npc/life.ts): l'orario di chi passeggia (cammina, si ferma, riparte), le
@@ -303,7 +303,7 @@ export function speak(tags: Tags, k: number, t: number) {
 /** testa verso un punto (nel mondo), quanto basta e senza torcersi il collo; torna l'angolo voluto o null se è dietro */
 export function headTo(from: { x: number; z: number }, yaw: number, to: { x: number; z: number }) {
   const want = Math.atan2(from.x - to.x, from.z - to.z) - yaw;
-  const a = Math.atan2(Math.sin(want), Math.cos(want));
+  const a = wrapAngle(want);
   return Math.abs(a) > 1.9 ? null : THREE.MathUtils.clamp(a, -1, 1);
 }
 

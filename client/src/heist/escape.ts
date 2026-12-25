@@ -19,6 +19,7 @@ import {
   type HeistState,
   type RoadSpot,
   type Vec3,
+  wrapAngle,
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { inHand, raiseArm } from '../assets/gente';
@@ -233,7 +234,7 @@ export function createEscape(d: EscapeDeps) {
       if (to) {
         const want = Math.atan2(-(to[0] - m.at.x), -(to[2] - m.at.z));
         const dy = want - m.yaw;
-        m.yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 6);
+        m.yaw += wrapAngle(dy) * Math.min(1, dt * 6);
       }
       m.up = streetUp(k, d.now()) && c.phase === 'piazza';
       const post = streetPost(c.men[k]!, m.up);

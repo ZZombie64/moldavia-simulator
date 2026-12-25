@@ -6,6 +6,7 @@ import {
   type ItemKind,
   type MopedState,
   type PlayerState,
+  wrapAngle,
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { MOPED } from '../assets/catalog/veicoli/veicoli';
@@ -313,7 +314,6 @@ export function createMoped(
 
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const left = () => new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const tmp = new THREE.Vector3();
   const down = new THREE.Vector3(0, -1, 0);
 
@@ -508,7 +508,7 @@ export function createMoped(
     }
 
     // spostamento
-    yaw = wrap(yaw + yawRate * dt);
+    yaw = wrapAngle(yaw + yawRate * dt);
     const f = fwd();
     const lf = left();
     const move = f
@@ -610,7 +610,7 @@ export function createMoped(
       slideVel.set(0, 0, 0);
       sliding = false;
     } else slideVel.multiplyScalar((sp - dec) / sp);
-    yaw = wrap(yaw + slideSpin * dt);
+    yaw = wrapAngle(yaw + slideSpin * dt);
     slideSpin *= Math.max(0, 1 - dt * 1.5);
     const move = slideVel.clone().multiplyScalar(dt);
     if (hitAhead(move)) {
@@ -813,13 +813,13 @@ export function createMoped(
         const ahead = Math.min(0.25, (Date.now() - targetAt) / 1000);
         tmp.copy(target).addScaledVector(fwd(), speed * Math.max(0, ahead));
         pos.lerp(tmp, Math.min(1, dt * 12));
-        yaw = wrap(yaw + wrap(targetYaw - yaw) * Math.min(1, dt * 12));
+        yaw = wrapAngle(yaw + wrapAngle(targetYaw - yaw) * Math.min(1, dt * 12));
       } else {
         // parcheggiato: dov'è, dritto e fermo (all'alba il server lo riporta al garage)
         pos.lerp(target, Math.min(1, dt * 6));
         // (da poco sopra: da più in alto saliva sulla roba che qualcuno gli porta vicino)
         pos.y = groundAt(pos.x, pos.z, Math.max(pos.y, heightAt(pos.x, pos.z)) + PHYS.step);
-        yaw = wrap(yaw + wrap(targetYaw - yaw) * Math.min(1, dt * 6));
+        yaw = wrapAngle(yaw + wrapAngle(targetYaw - yaw) * Math.min(1, dt * 6));
         // (per terra resta sdraiato com'è caduto)
         lean += (restLean - lean) * Math.min(1, dt * 6);
         pitch += (0 - pitch) * Math.min(1, dt * 4);

@@ -29,6 +29,7 @@ export * from './heistPlan';
 export * from './heistEscape';
 export * from './heistJobs';
 export * from './lang';
+export * from './angles';
 export * from './rng';
 export * from './items';
 export * from './gear';

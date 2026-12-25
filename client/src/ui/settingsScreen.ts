@@ -1,3 +1,4 @@
+import { $ } from './dom';
 import { L, setLang, type Lang } from '@game/shared';
 import { applyPageLang } from './lang';
 import { resetSettings, saveSettings, settings, type Settings } from './settings';
@@ -419,8 +420,6 @@ const CONTROLS = (): Row[] => [
       ),
   ),
 ];
-
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Disegna la schermata e avvisa chi deve applicare le modifiche. */
 export function bindSettings(onChange: () => void) {

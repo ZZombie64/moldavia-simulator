@@ -1,3 +1,4 @@
+import { $ } from './dom';
 import { L } from '@game/shared';
 import { createTabs } from './tabs';
 
@@ -296,7 +297,6 @@ const fill = (lines: () => Line[]) => (page: HTMLElement) => {
 };
 
 export function bindControls() {
-  const $ = (id: string) => document.getElementById(id)!;
   const tabs = createTabs($('ctl-tabs'), $('ctl-page'), [
     { id: 'piedi', name: () => L('A PIEDI', 'ON FOOT', 'A PIE'), fill: fill(FOOT) },
     { id: 'ruoli', name: () => L('RUOLI', 'ROLES', 'PAPELES'), fill: fill(ROLES) },

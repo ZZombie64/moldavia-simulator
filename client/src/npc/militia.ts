@@ -4,7 +4,7 @@ import { createWobble, type Wobble } from '../characters/wobble';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { NpcState, PlayerState, Vec3, Weapon } from '@game/shared';
-import { tl, MILITIA_DELAY, NAVI_SHORE_X } from '@game/shared';
+import { tl, MILITIA_DELAY, NAVI_SHORE_X, wrapAngle } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { PointLight } from '../render/lights';
 import { roadNet } from '../world/city/plan';
@@ -142,7 +142,6 @@ const PLAN_EVERY = 0.35;
 const FLAT = { slow: 7, stop: 2 };
 /** la gomma di una volante, fra i colpi: l'id dell'equipaggio e questo */
 export const TYRE = '#gomma';
-const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const SIGHT = 14;
 /** il fascio della torcia degli agenti (mezzo angolo) */
 const BEAM_COS = Math.cos((18 * Math.PI) / 180);
@@ -1363,7 +1362,7 @@ export function createMilitia(d: MilitiaDeps) {
         move.multiplyScalar(Math.min(len, SPEED[s.mode] * dt) / len);
         const want = Math.atan2(-move.x, -move.z);
         let dy = want - s.yaw;
-        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        dy = wrapAngle(dy);
         s.yaw += dy * Math.min(1, dt * 8);
       }
     } else if (s.mode === 'search') {

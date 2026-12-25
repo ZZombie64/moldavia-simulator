@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mulberry32, NAVI_SHORE_X } from '@game/shared';
+import { mulberry32, NAVI_SHORE_X, wrapAngle } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
 import { assetMesh } from '../assets';
@@ -1131,7 +1131,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         const mate = w.talk?.members.find((m) => m !== w.o && m.visible);
         if (act && mate && left > 1.1)
           want += (headTo(w.o.position, want, mate.position) ?? 0) * 0.95 - turn;
-        const off = Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw));
+        const off = wrapAngle(want - w.yaw);
         w.yaw = w.fresh ? want : w.yaw + off * (1 - Math.exp(-dt * (act ? 3 : 6)));
         if (w.fresh) w.last.copy(w.o.position);
         w.fresh = false;
