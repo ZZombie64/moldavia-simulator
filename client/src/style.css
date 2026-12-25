@@ -2245,6 +2245,30 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   letter-spacing: -0.3px;
   color: var(--inchiostro-2);
 }
+/* il palazzo con più di una soffiata: il suo nome, poi le porte */
+.tips .house {
+  margin: 0 0 3px;
+  border-bottom: 1px solid var(--inchiostro-2);
+  text-transform: uppercase;
+}
+/* da solo dopo un gruppo: una riga lo stacca, se no sembra dello stesso palazzo */
+#map-notes .tips li:not(.house, .solo) + .solo {
+  padding-top: 3px;
+  border-top: 1px solid var(--inchiostro-2);
+}
+.tips li > span {
+  flex: 1;
+}
+/* quanto vale sta a destra, in colonna */
+.tips .flat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tips u {
+  flex: none;
+  text-decoration: none;
+}
 .tips em {
   font-style: normal;
   color: var(--rosso);
@@ -2252,6 +2276,35 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .note .hot,
 #map-notes .hot {
   color: var(--rosso);
+}
+#lobby .tips .house {
+  grid-column: 1 / -1;
+}
+/* sulla lavagna in poco posto: cosa c'è dentro lo dice la mappa in mano */
+#lobby .tips .stuff {
+  display: none;
+}
+#lobby .tips {
+  margin-top: 4px;
+  font-size: 14px;
+  letter-spacing: -0.3px;
+}
+#lobby .tips li {
+  gap: 7px;
+  margin-bottom: 3px;
+}
+#lobby .tips b {
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+}
+#lobby .tips .flat {
+  font-size: 13px;
+  letter-spacing: -0.6px;
+}
+#lobby .tips small {
+  font-size: 12px;
+  line-height: 1.15;
 }
 #lobby .tips {
   display: grid;
@@ -2927,8 +2980,8 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   left: calc(3vw / var(--z));
   top: 50%;
   box-sizing: border-box;
-  width: min(420px, 31vw);
-  max-height: calc(94vh / var(--z));
+  width: min(460px, 33vw);
+  max-height: calc(96vh / var(--z));
   padding: 20px 18px 14px;
   font: 700 16px/1.25 var(--macchina);
   transform: translateY(-50%) rotate(-0.6deg);
@@ -3014,6 +3067,19 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 }
 #map-notes.many .key {
   gap: 2px 8px;
+}
+#map-notes.low :is(.key, h3:not(:first-child)) {
+  display: none;
+}
+/* quello che si capisce da solo guardando la carta */
+#map-notes.many .extra {
+  display: none;
+}
+#map-notes.many .tips .house {
+  margin-bottom: 2px;
+}
+#map-notes.many .tips small {
+  line-height: 1.12;
 }
 #map-notes.many .tips {
   margin-bottom: 6px;
@@ -3106,7 +3172,7 @@ body.bags
   position: absolute;
   top: max(8vh, 56px);
   width: 25vw;
-  max-height: 58vh;
+  max-height: 50vh;
   box-sizing: border-box;
   padding: 18px 16px 12px;
   font-size: clamp(13px, 1.15vw, 26px);
@@ -3120,6 +3186,7 @@ body.bags
   right: 2.5vw;
   /* sotto a rumore e vicini, che di notte si devono vedere anche frugando */
   top: max(8vh, 116px);
+  max-height: calc(58vh - max(8vh, 116px));
   transform: rotate(0.7deg);
 }
 .inv-col h3 {
@@ -3170,6 +3237,14 @@ body.bags
   box-shadow: 2px 2px 0 rgb(0 0 0 / 0.45);
   pointer-events: none;
 }
+/* gli attrezzi stanno stretti: il nome va a capo */
+.inv-label.peg {
+  padding: 2px 6px 3px;
+  font-size: clamp(11px, 0.9vw, 22px);
+  line-height: 1.05;
+  text-align: center;
+  white-space: normal;
+}
 .inv-label.empty {
   background: rgb(150 135 95 / 0.75);
 }
@@ -3181,6 +3256,7 @@ body.bags
 }
 .inv-tip {
   position: absolute;
+  z-index: 2;
   left: 0;
   top: 0;
   display: none;
