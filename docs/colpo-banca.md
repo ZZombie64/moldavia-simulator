@@ -95,6 +95,8 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   quali foto ci sono, quali mancano e dove cercarle. L'uscita sul retro si fotografa anche da fuori, da dietro la banca.
 - **Medicazioni e munizioni segnate** [deciso: Phil, 24 dicembre]: a sopralluogo finito, foto o piante, nel colpo si vede dove sono
   quelle rimaste in banca.
+- **Telecamere segnate** [deciso: Phil, 25 dicembre]: fotografata una telecamera, o prese le piante, nel colpo si vede sempre
+  dove sono quelle accese, anche attraverso i muri. Spariscono se si rompono, se si spengono o quando scatta l'allarme.
 - **La grafica del colpo** [ordine di Phil, 24 dicembre: fatta apposta; com'è: proposta] (`client/src/heist/hud.ts`): a sinistra
   a che punto si è, gli obiettivi, i facoltativi a parte e le scorte; in alto in mezzo se si è ancora in silenzio, con le
   risposte al cercapersone e il sospetto, oppure l'ondata, e il trapano; in basso a sinistra vita, borsone, silenziatore e
@@ -191,7 +193,7 @@ no; se in banca non ci si è mai entrati restano pagate. Niente debiti né rate.
   smerigliate, perché da lì la città non si vede [proposta].
 - **Non è sempre uguale** [deciso]. Cambia dopo un colpo riuscito e resta ferma finché non lo si fa [proposta]:
   - tre piante, con il caveau in cantina, dietro gli uffici o in fondo al corridoio;
-  - da 2 a 5 guardie, con posti e giri diversi;
+  - da 4 a 6 guardie, operatore compreso, con posti e giri diversi [una in meno: Phil, 25 dicembre];
   - posto delle telecamere, del quadro dell'allarme e del biglietto col codice;
   - quali porte sono blindate e chi ha la chiave;
   - uscita sul retro libera, chiusa o sorvegliata.
@@ -275,6 +277,9 @@ serve e nel colpo non c'è.
     avanza. Finché non è piena si può fermare.
   - **Una guardia che perde di vista** va dove vi ha visti, e per 40 secondi resta sul chi vive. Il giovane si accorge prima,
     il vecchio dopo; con la torcia accesa si è visti da un po' più lontano.
+  - **Entrando non c'è nessuno ad aspettarvi** [deciso: Phil, 25 dicembre; i numeri: proposta]: le guardie partono da stanze che
+    dalle due porte non si vedono, quando si può, e cominciano il giro da 5 a 15 secondi dopo. Per 3 secondi chi entra si
+    nota molto più piano, e in generale ci mettono quasi il doppio a riconoscere qualcuno (1,4 secondi di base, era 0,8).
   - **Il fischio** (C): la guardia più vicina entro 11 m viene a vedere.
   - **La presa da dietro** la tiene ferma finché si tiene E; se la si lascia a metà, grida.
   - **Un corpo:** chi lo vede corre a guardare, e chiama solo quando è lì.

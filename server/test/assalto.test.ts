@@ -122,7 +122,8 @@ test('il ritmo: calma, arrivo, assalto, ritirata, e poi da capo più lungo', () 
     if (seen.at(-1)?.phase !== w.phase) seen.push({ phase: w.phase, at: (Date.now() - t0) / 1000 });
     const alive = b.inner.guards.filter((g) => POLICE.includes(g.kind)).length;
     if (w.phase === 'calma') assert.equal(w.left, alive, 'nella calma non c’è nessuno in coda');
-    if (w.phase === 'calma' && w.n) after = Math.max(after, alive);
+    // alla fine della calma: quando comincia, chi si ritira sta ancora camminando verso la porta
+    if (w.phase === 'calma' && w.n && w.until - Date.now() < 1000) after = Math.max(after, alive);
     assert.ok(w.left >= alive - 3);
   });
   assert.deepEqual(

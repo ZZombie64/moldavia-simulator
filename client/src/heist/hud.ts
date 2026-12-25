@@ -10,6 +10,7 @@ import {
   PAGER,
   heistCarHome,
   heistMission,
+  heistCams,
   heistSupplies,
   loadsOf,
   pick,
@@ -107,6 +108,7 @@ function createMarks() {
           !off &&
           !a.tag &&
           a.cls !== 'help' &&
+          a.cls !== 'cam' &&
           edge.some(([u, v, s]) => s === a.icon && near(u, v, 0.07, 0.1));
         const same = (!!one && seen.has(one)) || twin;
         if (one) seen.add(one);
@@ -451,6 +453,9 @@ export function createHeistHud() {
           icon: s.what,
           shy: true,
         });
+      if (o.inside)
+        for (const c of heistCams(h))
+          at.push({ pos: new THREE.Vector3(...c), cls: 'cam', icon: 'camera', shy: true });
       at.push(...o.alerts);
     }
     marks.draw(at, o.camera);

@@ -138,8 +138,14 @@ const SIGHT_CROUCH = 7;
 const VIEW = Math.cos((64 * Math.PI) / 180);
 /** fin dove notano un corpo, un sacco, una telecamera rotta, il trapano (m) */
 const FIND = 9;
-/** quanto ci mettono a capire (s), e poi a chiamare (ms): in quel tempo si possono fermare */
-const NOTICE_S = 0.8;
+/**
+ * quanto ci mettono a capire (s), e poi a chiamare (ms): in quel tempo si possono fermare [era 0,8: da vicino bastava
+ * mezzo secondo, e in silenzio non si passava; Phil, 25 dicembre]
+ */
+const NOTICE_S = 1.4;
+/** chi è appena entrato non sa chi c'è di là dalla porta: per un attimo (ms) lo notano molto più piano */
+const ENTER_MS = 3000;
+const ENTER_EASE = 0.3;
 /** il giovane si accorge prima, il vecchio dopo */
 const EYES: Partial<Record<GuardKind, number>> = { giovane: 1.2, vecchio: 0.7 };
 /** con la torcia accesa si è visti da più lontano; il cono dove vedono bene (fuori, metà) */
@@ -184,6 +190,8 @@ export class HeistRun {
   private gases: { x: number; z: number; from: number; until: number }[] = [];
   private readonly assault: Assault;
   private hurtAt = new Map<string, number>();
+  /** da quando è dentro ognuno (ENTER_MS) */
+  private cameAt = new Map<string, number>();
   private jamLeft = 0;
   readonly escape: Escape;
   private seenBodies = new Set<string>();
@@ -250,12 +258,33 @@ export class HeistRun {
     });
     for (const [id, role] of Object.entries(roles)) this.state.men[id] = this.man(role);
     this.plan.guards.forEach((g, i) => {
-      const r = roomOf(this.plan, g.loop[0]!);
-      const at = g.post ?? this.clear({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
+      const { at, step } = g.post ? { at: g.post, step: 0 } : this.startOf(g.loop);
       const man = this.guard(`g${i}`, g.kind, at.x, at.z, g.loop);
+      man.step = step;
       man.post = g.post;
       this.guards.push(man);
     });
+  }
+
+  /**
+   * dove comincia il giro: finché nessuno entra la banca sta ferma, quindi chi parte in vista di una porta sarebbe sempre lì
+   * ad aspettarvi. Una stanza della sua zona che dalle due porte non si vede, senza un altro dentro se si può
+   */
+  private startOf(loop: RoomId[]) {
+    const doors = (['strada', 'retro'] as const).map((id) => {
+      const d = doorOf(this.plan, id);
+      return { room: d.a, at: this.clear(d) };
+    });
+    const [best] = loop
+      .map((id, step) => {
+        const r = roomOf(this.plan, id);
+        const at = this.clear({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
+        const seen = doors.some((d) => d.room === id || bankSees(this.plan, [], d.at, at, 1.5));
+        const taken = this.guards.some((g) => Math.hypot(g.x - at.x, g.z - at.z) < 2);
+        return { at, step, v: (seen ? 2 : 0) + (taken ? 1 : 0) };
+      })
+      .sort((a, b) => a.v - b.v);
+    return best!;
   }
 
   /** in cantiere hanno preso quello arrugginito */
@@ -1000,8 +1029,13 @@ export class HeistRun {
     this.last = now;
     const s = this.state;
     const inside = this.insiders();
+    for (const id of this.cameAt.keys())
+      if (!inside.some((p) => p.id === id)) this.cameAt.delete(id);
+    for (const p of inside) if (!this.cameAt.has(p.id)) this.cameAt.set(p.id, now);
     if (inside.length && !s.inside) {
       s.inside = true;
+      // il giro non comincia tutto insieme quando si apre la porta
+      for (const g of this.guards) if (!g.post) g.wait = now + 5000 + Math.random() * 10000;
       // due imprevisti su tre, in momenti a caso
       const all = [...HEIST_EVENTS].sort(() => Math.random() - 0.5);
       this.events = [
@@ -1226,6 +1260,7 @@ export class HeistRun {
         g.notice +
           (dt / NOTICE_S) *
             best *
+            (now - (this.cameAt.get(who.id) ?? 0) < ENTER_MS ? ENTER_EASE : 1) *
             (EYES[g.kind] ?? 1) *
             (now < g.alert ? 1.3 : 1) *
             (1 + 0.15 * this.state.wary),

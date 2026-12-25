@@ -1329,6 +1329,14 @@ export function heistSupplies(h: HeistState): { what: 'medkit' | 'ammo'; at: P3 
   ];
 }
 
+/** fotografata una telecamera, nel colpo si vede sempre dove sono quelle accese, anche attraverso i muri (Phil, 25 dicembre) */
+export function heistCams(h: HeistState): P3[] {
+  if (!h.photos.includes('telecamere') || h.loud || h.camsOff) return [];
+  return bankPlan(h.seed).telecamere.flatMap((s, i) =>
+    h.camsBroken.includes(i) ? [] : [bankWorld(s)],
+  );
+}
+
 /** la banca all'inizio: del colpo, o di un giorno qualsiasi coi clienti */
 export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState {
   const plan = bankPlan(prep.seed);

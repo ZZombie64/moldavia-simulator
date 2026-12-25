@@ -21,6 +21,7 @@ import {
   bankTrouble,
   boxLoads,
   heistPay,
+  heistCams,
   heistSupplies,
   paneHit,
   paneX,
@@ -61,6 +62,7 @@ import {
   type HeistPrep,
 } from '@game/shared';
 import { rooms } from '../src/game.js';
+import { HeistRun } from '../src/heist.js';
 import { Player, band, closeAll, pass, saved, until } from './banco.js';
 
 afterEach(closeAll);
@@ -125,7 +127,9 @@ test('ogni banca è diversa, e a tutto si arriva', () => {
     const from = bankClear(b, doorOf(b, 'strada'));
     assert.equal(bankRoute(b, ['banco', 'cancello'], from, b.trapani.caveau), null);
     assert.equal(bankRoute(b, ['banco'], from, b.trapani.blindata), null);
-    assert.ok(b.guards.length >= 5 && b.guards.filter((g) => g.post).length === 1);
+    assert.ok(
+      b.guards.length >= 4 && b.guards.length <= 6 && b.guards.filter((g) => g.post).length === 1,
+    );
     assert.equal(b.guards.filter((g) => g.kind === 'capo').length, 1, 'uno solo ha la tessera');
     assert.equal(
       boxLoads(seed, 3, b.cassette.length).reduce((s, n) => s + n, 0),
@@ -141,6 +145,8 @@ test('cercapersone: tre risposte, alla quarta guardia suona l’allarme', async 
   at(a!, plan.teca);
   pass(0.2);
   const r = only('pager', 4);
+  // questa banca ne ha tre in giro: la quarta si aggiunge
+  while (r.guards.length < 4) r.guards.push({ ...r.guards[0]!, k: 'g9' });
   const from = bankWorld(plan.teca);
   const drop = (k: string) => {
     a!.say({
@@ -840,6 +846,44 @@ test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdo
   assert.deepEqual(saved('rumore').heist!.done, []);
 });
 
+test('entrando non c’è nessuno ad aspettarvi, e chi sta un attimo sulla porta non viene chiamato', () => {
+  let caught = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const b = bankPlan(seed);
+    const door = bankClear(b, doorOf(b, 'strada'));
+    const people = [
+      { id: 'a', pos: bankWorld(door) as [number, number, number], crouch: false, out: false },
+    ];
+    const r = new HeistRun(
+      {
+        people: () => people,
+        broadcast() {},
+        dead() {},
+        police() {},
+        car: () => [0, 0, 0],
+        escort() {},
+        trunk: () => false,
+        sunk() {},
+      },
+      { ...freshPrep(seed), done: [...HEIST_NEEDS] },
+      { a: HEIST_ROLES[0]! },
+      false,
+    );
+    const t0 = Date.now();
+    for (let t = 50; t <= 3000; t += 50) r.tick(t0 + t);
+    if (r.net.some((g) => g.mode === 'chiama')) caught++;
+  }
+  assert.ok(caught <= 1, `beccati ${caught} su 60`);
+});
+
+test('le telecamere fotografate restano segnate finché sono accese', () => {
+  const h = freshHeist({ ...freshPrep(SEED), photos: ['telecamere'] }, false);
+  assert.equal(heistCams(h).length, plan.telecamere.length);
+  assert.equal(heistCams({ ...h, camsBroken: [0] }).length, plan.telecamere.length - 1);
+  assert.equal(heistCams({ ...h, camsOff: true }).length, 0);
+  assert.equal(heistCams({ ...h, photos: [] }).length, 0);
+});
+
 test('in silenzio: correndo ti sentono, accovacciati no, col fischio vengono', async () => {
   const [a] = await band('passi', ['a'], ready());
   start([a!]);
@@ -872,7 +916,9 @@ test('in silenzio: correndo ti sentono, accovacciati no, col fischio vengono', a
   assert.ok(heard, 'correndo ti sente');
   const [b] = await band('fischio', ['a'], ready());
   start([b!]);
-  at(b!, doorOf(plan, 'strada'), { a: 'whistle' });
+  // a pochi passi da una che gira
+  const by = run('fischio').guards.find((g) => !g.post)!;
+  at(b!, { x: by.x + Math.sin(by.yaw) * 3, z: by.z + Math.cos(by.yaw) * 3 }, { a: 'whistle' });
   pass(0.2);
   assert.ok(
     b!.last('snapshot')!.bank!.some((g) => g.mode === 'controlla'),
@@ -889,11 +935,13 @@ test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async ()
   pass(0.2);
   const from = bankWorld(plan.teca);
   // una guardia ferma in una stanza dove passa anche un'altra
-  const shared = plan.guards.findIndex((g, i) =>
-    plan.guards.some((o, j) => j !== i && o.loop.includes(g.loop[0]!)),
-  );
-  assert.ok(shared >= 0);
-  const k = `g${shared}`;
+  const men = run('corpo').guards;
+  const shared = men.find((g) => {
+    const id = roomAt(plan, g.x, g.z)?.id;
+    return !g.post && !!id && men.some((o) => o !== g && !o.post && o.loop.includes(id));
+  });
+  assert.ok(shared);
+  const { k } = shared;
   a!.say({
     t: 'shot',
     weapon: 'pistola9',
