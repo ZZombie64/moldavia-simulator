@@ -149,7 +149,7 @@ for (const cat of ORDER) {
 
 // il pupazzo della banda è fatto in Blender e ha le ossa: non si cuoce, sta davanti alla fila delle persone
 await loadPupazzo();
-(['intero', 'senza-testa', 'seduto'] as const).forEach((variant: PupazzoOpts['variant'], i) => {
+(['intero', 'senza-testa'] as const).forEach((variant: PupazzoOpts['variant'], i) => {
   const { group } = pupazzoMesh({ colors: { tuta: [0.13, 0.2, 0.52] }, n: i, variant });
   const center = new THREE.Vector3(1 + i * 1.5, 0.9, rowZ.get('persone')! + 3);
   group.position.set(center.x, 0, center.z);
