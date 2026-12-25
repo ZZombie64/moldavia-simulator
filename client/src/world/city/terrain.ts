@@ -2,11 +2,10 @@ import * as THREE from 'three';
 import { annexId, hasAnnexDoor } from '@game/shared';
 import type { BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
-import type { RGB } from '../../render/clay';
 import { VILLA, cellarRect, villaLocal } from '../apartments/villa';
 import { BRIDGES } from './places';
 import { DITCH, HALF, PIPES, PLACES, buildingLocal, roadNet, type Building } from './plan';
-import { footwear, groundColor } from './suolo';
+import { ditchWater, footwear, groundColor } from './suolo';
 
 // Il terreno: piatto dove serve (strade, marciapiedi, palazzi, piazze e cortili), mosso dappertutto
 // altrove. A sud c'è il fosso, e attorno al quartiere una scarpata mai uguale. Solo una formula: la stessa
@@ -90,7 +89,7 @@ export function createHeight(buildings: Building[]): HeightAt {
 }
 
 /** Quanto è consumata l'erba, da 0 (prato) a 1 (terra nuda): sentieri, cortili, campi, portoni. */
-function createWear(buildings: Building[]) {
+export function createWear(buildings: Building[]) {
   return (x: number, z: number) => {
     let k = 0;
     // sentieri, scorciatoie, attorno a panchine e giochi, davanti ai portoni
@@ -262,13 +261,7 @@ export function buildTerrain(
       g.dispose();
     }
   // --- l'acqua del fosso: una striscia piana sul fondo, interrotta dove passa la strada
-  const WATER_COLOR: RGB = [0.2, 0.27, 0.24];
-  for (let s = 0; s < DITCH.len; s += 3) {
-    const q = DITCH.at(s + 1.5);
-    if (heightAt(q.x, q.z) > WATER) continue;
-    const yaw = Math.atan2(-q.dz, q.dx);
-    batch.box(q.x, WATER - 0.02, q.z, 3.4, 0.04, 4.6, WATER_COLOR, [0, yaw, 0]);
-  }
+  ditchWater(batch, WATER, heightAt);
   // --- quello che si calpesta: lastre spesse dove è piano, la rete dei triangoli dove è mosso
   const index = new Map<number, number>();
   const verts: number[] = [],

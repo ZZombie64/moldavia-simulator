@@ -1,6 +1,7 @@
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
+import { flag } from '../spiazzo';
 import { buildingWorld, roadNet } from './plan';
 
 // L'arredo del quartiere, metà est (x >= 0): cortili, davanti ai portoni, prati fra i palazzi (Phil, 22 dicembre). Ogni
@@ -100,12 +101,12 @@ export function buildEst(ctx: BuildContext, rnd: () => number) {
         const slope = (dx: number, dz: number) =>
           (ctx.heightAt(x + dx, z + dz) - ctx.heightAt(x - dx, z - dz)) / 2;
         const g = 0.94 + rnd() * 0.12;
-        ctx.decal.box(
+        flag(
+          ctx.decal,
           x,
-          ctx.heightAt(x, z) + 0.03,
+          ctx.heightAt(x, z) + 0.04,
           z,
           w - 0.03,
-          0.02,
           d - 0.03,
           [c[0] * g, c[1] * g, c[2] * g],
           [-Math.atan(slope(0, 1)), o.yaw ?? 0, Math.atan(slope(1, 0))],
