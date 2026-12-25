@@ -8,13 +8,13 @@ import {
   type Held,
   type ItemKind,
   type LobbyState,
-  type SecretKind,
   type ServerMessage,
   type Vec3,
   type ElevatorState,
   type WorldState,
 } from '@game/shared';
 import type { Weapon } from '@game/shared';
+import { missed } from './missed';
 import type { Session } from './session';
 
 type Handler = (msg: ServerMessage) => void;
@@ -54,41 +54,6 @@ export interface MoveLook {
   reload?: boolean;
   smoke?: boolean;
   lift?: Vec3;
-}
-
-const without = <T>(now: T[] | undefined, before: T[] | undefined) =>
-  (now ?? []).filter((x) => !before?.includes(x));
-const changed = <T>(now: Record<string, T>, before: Record<string, T>) =>
-  [...new Set([...Object.keys(now), ...Object.keys(before)])].filter(
-    (k) => JSON.stringify(now[k]) !== JSON.stringify(before[k]),
-  );
-/** quello che è successo mentre la linea era giù, come se i messaggi arrivassero adesso */
-function* missed(now: WorldState, was: WorldState, me: string): Generator<ServerMessage> {
-  const by = '';
-  for (const door of without(now.openDoors, was.openDoors))
-    yield { t: 'door', door, by, quiet: now.shut?.includes(door) };
-  for (const apt of without(now.gates, was.gates)) yield { t: 'gate', apt, by };
-  for (const bi of without(now.barricades, was.barricades)) yield { t: 'barricade', bi, by };
-  for (const item of changed(now.items, was.items)) {
-    const [a, b] = [now.items[item], was.items[item]];
-    const mine = [a, b].some((s) => s?.at === 'held' && s.by === me);
-    yield { t: 'item', item, state: a ?? null, by: mine ? me : by };
-  }
-  for (const apt of changed(now.residents, was.residents))
-    yield { t: 'resident', apt, level: now.residents[apt] ?? 0, by };
-  for (const apt of changed(now.rmode, was.rmode))
-    yield { t: 'rmode', apt, state: now.rmode[apt] ?? null, by };
-  for (const body of changed(now.bodies, was.bodies))
-    yield { t: 'body', body, state: now.bodies[body] ?? null, by };
-  for (const apt of without(now.phones, was.phones)) yield { t: 'phone', apt, by };
-  for (const apt of without(now.tanks, was.tanks)) yield { t: 'tank', apt, by };
-  for (const key of without(now.opened, was.opened)) {
-    const cut = key.lastIndexOf(':');
-    const [apt, what] = [key.slice(0, cut), key.slice(cut + 1)];
-    if (/^m\d+$/.test(what)) yield { t: 'rummaged', apt, n: Number(what.slice(1)), by };
-    else yield { t: 'opened', apt, secret: what as SecretKind, by };
-  }
-  if (now.heist) yield { t: 'heist', heist: now.heist };
 }
 
 /** Si collega alla stanza e risolve al benvenuto del server (o fallisce con il suo messaggio). */
