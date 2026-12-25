@@ -133,12 +133,12 @@ test('ogni banca è diversa, e a tutto si arriva', () => {
   assert.ok(seen.size > 140, `solo ${seen.size} piante diverse`);
 });
 
-test('cercapersone: due risposte, alla terza guardia suona l’allarme', async () => {
+test('cercapersone: tre risposte, alla quarta guardia suona l’allarme', async () => {
   const [a] = await band('pager', ['a'], ready());
   start([a!]);
   at(a!, plan.teca);
   pass(0.2);
-  const r = only('pager', 3);
+  const r = only('pager', 4);
   const from = bankWorld(plan.teca);
   const drop = (k: string) => {
     a!.say({
@@ -154,13 +154,13 @@ test('cercapersone: due risposte, alla terza guardia suona l’allarme', async (
     return h.fallen[k]!.at;
   };
   // i colpi silenziati servono: qui la banda non li ha, si danno a mano
-  (rooms.get('pager') as unknown as { heist: { state: HeistState } }).heist.state.men.a!.quiet = 3;
+  (rooms.get('pager') as unknown as { heist: { state: HeistState } }).heist.state.men.a!.quiet = 4;
   const keys = r.guards.map((g) => g.k);
   const away = plan.piles[0]!;
   // lontano dalle telecamere: nel caveau non ce n'è
   for (const g of r.guards) Object.assign(g, { ...away, path: [], wait: Infinity, yaw: 0 });
   r.guards.forEach((g, i) => (g.x += i * 0.8));
-  for (const n of [1, 2]) {
+  for (const n of [1, 2, 3]) {
     const k = keys[n - 1]!;
     a!.go(drop(k), true);
     a!.say({ t: 'heist', act: { a: 'pager', k } });
@@ -168,8 +168,8 @@ test('cercapersone: due risposte, alla terza guardia suona l’allarme', async (
     assert.ok(!heist(a!).pagers[k] && !heist(a!).loud);
     a!.go(from, true);
   }
-  a!.go(drop(keys[2]!), true);
-  a!.say({ t: 'heist', act: { a: 'pager', k: keys[2]! } });
+  a!.go(drop(keys[3]!), true);
+  a!.say({ t: 'heist', act: { a: 'pager', k: keys[3]! } });
   assert.equal(heist(a!).why, 'centrale');
 });
 
@@ -907,6 +907,25 @@ test('presa da dietro sta ferma; se la lasci andare chiama', async () => {
   }
   pass(1);
   assert.equal(one().mode, 'chiama');
+  assert.ok(until(() => !!a!.last('heist')?.heist.loud, 5));
+});
+
+test('puntate non si arrendono: chi vede l’arma chiama, di spalle no', async () => {
+  const [a] = await band('arma', ['a'], ready());
+  start([a!]);
+  at(a!, plan.trapani.blindata);
+  pass(0.1);
+  const g = only('arma', 1).guards[0]!;
+  const me = bankClear(plan, plan.trapani.blindata);
+  const see = (yaw: number) => {
+    Object.assign(g, { x: me.x + 2, z: me.z, yaw, path: [], mode: 'giro', wait: Infinity });
+    a!.go(bankWorld(me), true);
+    a!.say({ t: 'heist', act: { a: 'aim', k: g.k } });
+    return (g as unknown as { mode: string }).mode;
+  };
+  // chi guarda verso +x dà le spalle a chi sta a -x
+  assert.equal(see(-Math.PI / 2), 'giro', 'di spalle non se ne accorge');
+  assert.equal(see(Math.PI / 2), 'chiama');
   assert.ok(until(() => !!a!.last('heist')?.heist.loud, 5));
 });
 

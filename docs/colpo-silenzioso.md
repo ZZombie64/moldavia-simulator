@@ -14,14 +14,13 @@ stanno in `shared/src/heist.ts` e `server/src/heist.ts`, e sono tutti da tarare 
 
 ## L'idea
 
-**Stendere una guardia costa, evitarla no.** Ogni guardia ha il cercapersone, e la centrale crede a due risposte sole. Con
-cinque, sei o sette guardie in giro si decide _chi_ togliere di mezzo, e le altre si aggirano, si attirano col fischio o si
-tengono sotto tiro. Quello che si lascia in giro (corpi, sacchi, telecamere rotte, il trapano) parla da solo.
+**Stendere una guardia costa, evitarla no.** Ogni guardia ha il cercapersone, e la centrale crede a tre risposte sole. Con
+cinque, sei o sette guardie in giro si decide _chi_ togliere di mezzo, e le altre si aggirano o si attirano col fischio. Quello che si lascia in giro (corpi, sacchi, telecamere rotte, il trapano) parla da solo.
 
 ## Le regole del silenzio
 
-- **Cercapersone** [deciso: 2 al massimo, poi allarme]. Suona poco dopo che una guardia è a terra. Si tiene premuto E sul
-  corpo per rispondere. Se scade, allarme. Le risposte valgono per tutta la banda, non a testa [proposta]. Al terzo la
+- **Cercapersone** [deciso: 3 al massimo, poi allarme; Phil, 25 dicembre, prima 2]. Suona poco dopo che una guardia è a terra. Si tiene premuto E sul
+  corpo per rispondere. Se scade, allarme. Le risposte valgono per tutta la banda, non a testa [proposta]. Al quarto la
   centrale non ci crede più: suona l'allarme, qualunque cosa si faccia.
 - **I sacchi si vedono** [deciso], da guardie e telecamere, come i corpi. Il sacco serve a **spostarlo** [proposta]: in
   spalla si va piano e non si porta il trapano. Si posa dove nessuno passa, o si chiude in un **cassone** (tre per banca, uno
@@ -34,7 +33,9 @@ tengono sotto tiro. Quello che si lascia in giro (corpi, sacchi, telecamere rott
   attirarlo fuori. Spente dall'Hacker restano spente; dagli altri ripartono dopo due minuti e mezzo.
 - **Il trapano e le porte aperte si vedono** [proposta]: chi li trova chiama. La porta corazzata si può riaccostare dietro
   di sé.
-- **Una guardia presa si vede** [proposta]: se una collega la vede con le mani in alto o tenuta ferma, chiama.
+- **Le guardie non si arrendono** [deciso: Phil, 25 dicembre]: se vedono un'arma puntata addosso chiamano, e poi sparano. Di
+  spalle non se ne accorgono: prenderle da dietro resta.
+- **Una guardia presa si vede** [proposta]: se una collega la vede tenuta ferma, chiama.
 - **Occhi migliori** [proposta]: vedono più lontano, capiscono prima, si voltano mentre camminano. I giri non sono più un
   anello fisso: ognuna ha la sua zona e sceglie ogni volta la stanza dopo. Staccare l'allarme non spegne più le telecamere.
 - **Il sospetto** [proposta]: ogni cosa strana trovata (una telecamera rotta, un telefono che nessuno alza) rende tutti più

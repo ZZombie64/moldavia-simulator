@@ -397,8 +397,8 @@ export const STEP_RUN = 9;
 export const STEP_WALK = 2.6;
 export const WHISTLE = { reach: 11, ms: 5000 };
 
-/** il cercapersone: suona poco dopo la caduta, si ha tanto per rispondere, e la centrale ci crede due volte (Phil) */
-export const PAGER = { after: 2200, ms: 13000, max: 2 };
+/** il cercapersone: suona poco dopo la caduta, si ha tanto per rispondere, e la centrale ci crede tre volte (Phil, 25 dicembre) */
+export const PAGER = { after: 2200, ms: 13000, max: 3 };
 /** le telecamere: fin dove vedono, mezzo angolo, quanto ci mettono a riconoscere una persona e un corpo (s) */
 export const CAM = { range: 10, cos: Math.cos((30 * Math.PI) / 180), notice: 1.1, body: 1.6 };
 /** dopo quanto ripartono, se non le ha spente l'Hacker */
@@ -446,7 +446,6 @@ export type GuardMode =
   | 'controlla'
   | 'sospetta'
   | 'chiama'
-  | 'mani'
   | 'spara'
   | 'corre'
   | 'fermo'

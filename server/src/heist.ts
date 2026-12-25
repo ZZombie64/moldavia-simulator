@@ -259,7 +259,6 @@ export class HeistRun {
       notice: 0,
       by: '',
       callAt: 0,
-      handsUntil: 0,
       heldUntil: 0,
       heardAt: 0,
       pause: 0,
@@ -467,7 +466,7 @@ export class HeistRun {
         break;
       case 'pager': {
         if (!s.pagers[act.k] || !this.atBody(act.k, pos)) return;
-        // due volte ci credono, la terza no
+        // tre volte ci credono, la quarta no
         if (s.answered >= PAGER.max) return this.alarm('centrale');
         this.settle(s.fallen[act.k]!, pos, act.at);
         s.answered++;
@@ -622,11 +621,15 @@ export class HeistRun {
       }
       case 'aim': {
         const g = this.guards.find((q) => q.k === act.k);
-        if (!g || s.loud || g.kind === 'milite' || g.kind === 'assalto') return;
+        if (!g || s.loud || !inBank(pos) || g.mode === 'chiama' || now < g.heldUntil) return;
+        // non si arrendono (Phil, 25 dicembre): chi si vede puntare un'arma chiama subito. Da dietro non se ne accorge
         const [x, , z] = bankLocal(pos);
-        if (Math.hypot(x - g.x, z - g.z) > 9) return;
-        g.handsUntil = now + 900;
-        g.by = id;
+        if (this.sees(g, { x, z }, 1.5, 9) <= 0) return;
+        g.mode = 'chiama';
+        g.notice = 1;
+        g.callAt = now + CALL_MS;
+        g.path = [];
+        g.yaw = yawTo(x - g.x, z - g.z);
         return;
       }
       case 'cam':
@@ -702,14 +705,13 @@ export class HeistRun {
   }
 
   private whistled = new Map<string, number>();
-  /** la si prende da dietro, o con le mani in alto; una guardia che ti guarda no */
+  /** la si prende da dietro; una guardia che ti guarda no */
   private grabbable(k: string, pos: Vec3) {
     const g = this.guards.find((q) => q.k === k);
     if (!g || !this.near(pos, g, 2.2)) return null;
     const [x, , z] = bankLocal(pos);
     const facing = Math.cos(wrap(yawTo(x - g.x, z - g.z) - g.yaw));
-    const free = g.mode === 'mani' || g.mode === 'preso';
-    return !free && (this.state.loud || facing > 0.35) ? null : g;
+    return g.mode !== 'preso' && (this.state.loud || facing > 0.35) ? null : g;
   }
 
   /** i passi: da accovacciati non si sentono, camminando solo lì accanto, correndo in mezza banca */
@@ -766,7 +768,7 @@ export class HeistRun {
     const s = this.state;
     s.fallen[g.k] = { at: w, yaw: g.yaw };
     this.kinds.set(g.k, g.kind);
-    // la centrale chiama: due volte si può rispondere, poi non c'è più niente da fare
+    // la centrale chiama: tre volte si può rispondere, poi non c'è più niente da fare
     if (!s.loud && !this.day)
       s.pagers[g.k] = Date.now() + PAGER.after + (s.answered < PAGER.max ? PAGER.ms : 6000);
     this.dirty = true;
@@ -1039,7 +1041,7 @@ export class HeistRun {
       if (this.camAware.some((k) => k >= 1)) return this.alarm('telecamera');
     }
     const op = this.guards.find((g) => g.post);
-    if (!op || s.camsOff || op.mode === 'preso' || op.mode === 'mani') return;
+    if (!op || s.camsOff || op.mode === 'preso') return;
     for (const [i, at] of this.brokenAt) {
       if (now - at < BLACK_MS || this.knownCams.has(i)) continue;
       if (this.guards.some((g) => g.cam === i)) continue;
@@ -1136,19 +1138,6 @@ export class HeistRun {
     if (g.mode === 'preso') {
       g.mode = 'chiama';
       g.notice = 1;
-      g.callAt = now + CALL_MS;
-    }
-    // con l'arma puntata addosso: mani in alto, e non chiama
-    if (now < g.handsUntil) {
-      g.mode = 'mani';
-      g.callAt = 0;
-      const p = people.find((q) => q.id === g.by);
-      if (p) g.yaw += wrap(yawTo(p.x - g.x, p.z - g.z) - g.yaw) * Math.min(1, dt * 6);
-      return;
-    }
-    if (g.mode === 'mani') {
-      // non è più tenuto a bada: corre a chiamare
-      g.mode = 'chiama';
       g.callAt = now + CALL_MS;
     }
     if (g.mode === 'chiama') {
@@ -1318,8 +1307,7 @@ export class HeistRun {
       return true;
     };
     for (const o of this.guards)
-      if (o !== g && (o.mode === 'preso' || o.mode === 'mani') && this.sees(g, o, 1.4, range) > 0)
-        return call();
+      if (o !== g && o.mode === 'preso' && this.sees(g, o, 1.4, range) > 0) return call();
     const odd: { x: number; z: number }[] = [];
     if (s.tool === 'blindata' || s.tool === 'caveau') odd.push(this.plan.trapani[s.tool]);
     for (const d of DRILL_DOORS)

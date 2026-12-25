@@ -49,7 +49,6 @@ export interface Guard extends XZ {
   notice: number;
   by: string;
   callAt: number;
-  handsUntil: number;
   /** tenuta ferma da dietro fino a; quando ha sentito l'ultima cosa, e quando si muove per andare a vedere */
   heldUntil: number;
   heardAt: number;

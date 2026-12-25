@@ -565,18 +565,18 @@ export function createBank(d: BankDeps) {
                 `Pronto le sonará el busca: mantén E a su lado para contestar (${next.answered + 1} de ${PAGER.max}).`,
               )
             : L(
-                'Il terzo cercapersone: la centrale non ci crede più. L’allarme sta per partire!',
-                'The third pager: control won’t buy it anymore. The alarm is about to go off!',
-                'El tercer busca: la central ya no se lo cree. ¡La alarma está a punto de saltar!',
+                'Il quarto cercapersone: la centrale non ci crede più. L’allarme sta per partire!',
+                'The fourth pager: control won’t buy it anymore. The alarm is about to go off!',
+                'El cuarto busca: la central ya no se lo cree. ¡La alarma está a punto de saltar!',
               ),
         );
     if (next.answered > was.answered)
       d.toast(
         next.answered < PAGER.max
           ? L(
-              '«Tutto a posto.» La centrale ci ha creduto. Ne resta una sola.',
-              '“All clear.” Control bought it. Only one answer left.',
-              '«Todo en orden.» La central se lo ha creído. Solo queda una.',
+              `«Tutto a posto.» La centrale ci ha creduto. Risposte rimaste: ${PAGER.max - next.answered}.`,
+              `“All clear.” Control bought it. Answers left: ${PAGER.max - next.answered}.`,
+              `«Todo en orden.» La central se lo ha creído. Respuestas que quedan: ${PAGER.max - next.answered}.`,
             )
           : L(
               '«Tutto a posto…» Hanno esitato. Un’altra guardia a terra, e suona tutto.',
@@ -1406,14 +1406,14 @@ export function createBank(d: BankDeps) {
       text: L('E · prendi le munizioni', 'E · take the ammo', 'E · coge la munición'),
       done: () => d.refill(),
     });
-    // le guardie: da dietro, o tenute a bada con l'arma
+    // le guardie: solo da dietro (puntate, non si arrendono: chiamano)
     if (!h.loud)
       for (const g of men.values()) {
         const dx = me.feet.x - g.pos.x,
           dz = me.feet.z - g.pos.z;
         if (Math.hypot(dx, dz) > 1.9) continue;
         const behind = Math.cos(wrap(yawOf(dx, dz) - g.yaw)) < 0.2;
-        if (g.net.mode !== 'mani' && g.net.mode !== 'preso' && !behind) continue;
+        if (g.net.mode !== 'preso' && !behind) continue;
         add({
           key: `ko:${g.net.k}`,
           at: g.pos.clone().setY(g.pos.y + 1.2),
@@ -1710,7 +1710,7 @@ export function createBank(d: BankDeps) {
     const loud = !!h?.loud;
     m.anim.update(dt, m.net, m.pos, m.yaw, m.pitch, loud);
     // chi ha le mani occupate l'arma ce l'ha nella fondina
-    const busy = mode === 'mani' || mode === 'preso' || mode === 'sabota';
+    const busy = mode === 'preso' || mode === 'sabota';
     m.gun.visible = !busy && (loud || mode === 'spara' || mode === 'corre' || kind === 'tank');
   }
   /** fin dove vede ogni telecamera: un ventaglio di luce per terra, che si ferma ai muri e diventa rosso se vi vede */
