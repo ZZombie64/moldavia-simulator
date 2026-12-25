@@ -232,22 +232,13 @@ export const WAVE_CALM_MS = 7000;
 export const waveSize = (n: number, crew: number) =>
   Math.min(8 + 6 * crew + n * (2 + 2 * crew), 14 + 12 * crew);
 export const foesMax = (crew: number) => 4 + 3 * crew;
-/** più si è, più reggono: ogni persona oltre la prima aggiunge tanto (chiesto da Phil il 24/12/2026) */
-export const foeHp = (crew: number) => 1 + 0.25 * (crew - 1);
 /**
- * in strada, durante la fuga: quanto fa male ogni colpo, da uno a cinque (uguale per tutti, deciso da Phil il 24/12/2026:
- * niente curva)
+ * quanto fa male ogni loro colpo, in strada durante la fuga e dentro la banca (lì sono tanti, quindi ognuno meno). Uguale in
+ * quanti si è, come la loro vita: in più persone ne arrivano di più, e basta [deciso da Phil, 25 dicembre; prima vita e
+ * danno crescevano con la banda]. Valgono i numeri di chi gioca da solo
  */
-const FOE_DMG = [0.8, 1.11, 1.07, 1.01, 0.95];
-export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
-/**
- * dentro la banca: sono tanti, quindi ognuno fa meno male. Tarato con le partite simulate (scripts/partite.ts) perché un
- * gruppo medio arrivi all'oro una volta su due, uguale da uno a cinque [deciso da Phil, 25 dicembre; sostituisce le tre su
- * quattro del 24]. Poi raddoppiato, insieme alla vita delle guardie, e infine sceso di un quarto: in cambio mirano meglio,
- * sparano più in fretta e vengono avanti (PACE, SHARP e CLOSER in assalto.ts) [chiesti da Phil, 25 dicembre]
- */
-export const BANK_DMG = [0.5, 0.72, 0.87, 0.93, 0.9];
-export const bankDmg = (crew: number) => BANK_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
+export const FOE_DMG = 0.8;
+export const BANK_DMG = 0.5;
 /** quanto passa fra una spinta e l'altra: a ogni spinta entrano più squadre insieme, ognuna da un lato suo */
 export const pushMs = (crew: number) => Math.max(4500, 9000 - 900 * crew);
 export const PUSH_SIDES = 3;
