@@ -1,9 +1,14 @@
-import { mulberry32 } from '@game/shared';
-import { stampAsset } from '../../assets';
+import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
-import { FLOOR_H, PALETTE, addLight, solid, type BuildContext } from '../context';
-import type { Building } from './plan';
+import { FLOOR_H, PALETTE, addLight, type BuildContext } from '../context';
+import { entrances, type Building } from './plan';
 import { LIFT_WELL } from '../garage/layout';
+
+// Il palazzo 11, la base della banda. Quello che si vede da fuori è in Blender (blender/palazzo-11/palazzo_11.py): muri
+// con la bandiera, stemma, tetto, balconi, portoni. Qui ci sono il garage, gli urti e dove va messo ogni pezzo.
+
+/** quanto il corpo del palazzo sta più in dentro dei muri di Blender: lo spazio per i vetri incassati */
+const RECESS = 0.13;
 
 /**
  * Il palazzo del garage: pieno (niente scala né appartamenti: le case da svaligiare stanno negli
@@ -25,17 +30,26 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
     color: RGB,
     isSolid = true,
   ) => {
-    const args = [
-      X((lx0 + lx1) / 2),
-      (y0 + y1) / 2,
-      Z((lz0 + lz1) / 2),
-      lx1 - lx0,
-      y1 - y0,
-      lz1 - lz0,
+    const put = (a: number, c: number, d: number, e: number, f: number, g: number) =>
+      [X((a + c) / 2), (d + e) / 2, Z((f + g) / 2), c - a, e - d, g - f] as const;
+    if (!isSolid) return ctx.clay.box(...put(lx0, lx1, y0, y1, lz0, lz1), color);
+    // l'urto resta sul filo dei muri; quello che si vede sta un po' più in dentro, dietro il guscio di Blender
+    const [x, y, z, sx, sy, sz] = put(lx0, lx1, y0, y1, lz0, lz1);
+    ctx.phys.still(x, y, z, sx / 2, sy / 2, sz / 2);
+    const w = b.w / 2 - RECESS;
+    const d = fz - RECESS;
+    const roof = H - 0.3;
+    ctx.clay.box(
+      ...put(
+        Math.max(lx0, -w),
+        Math.min(lx1, w),
+        y0,
+        Math.min(y1, roof),
+        Math.max(lz0, -d),
+        Math.min(lz1, d),
+      ),
       color,
-    ] as const;
-    if (isSolid) solid(ctx, ...args);
-    else ctx.clay.box(...args);
+    );
   };
   if (base.x0 > -b.w / 2) box(-b.w / 2, base.x0, 0, H, -fz, fz, b.color);
   box(base.x1, b.w / 2, 0, H, -fz, fz, b.color);
@@ -80,58 +94,171 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
     box(a, c, 1.2, CEIL, iz1 - 0.03, iz1, [0.54, 0.5, 0.42], false);
   }
   for (const pz of [-5.0, -4.65]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
-  // saracinesca arrotolata sopra l'apertura, lampadina fuori
-  ctx.clay.box(X(door), 2.42, Z(fz + 0.2), 3.4, 0.28, 0.32, PALETTE.metal);
+  // la lampadina fuori (la cassa della saracinesca arrotolata è nel modello del palazzo)
   stampAsset(ctx, 'lampadina', X(door + 1.9), 2.3, Z(fz + 0.12), 0, { n: 0 });
   addLight(ctx, X(door + 1.9), 2.25, Z(fz + 0.4), PALETTE.bulb, 1.4, 7);
 }
 
 /** fino a dove arriva lo stemma, dal centro della facciata: lì niente finestre */
 export const EMBLEM_HALF = 5.9;
-/** blu, giallo, rosso: da sinistra a destra per chi guarda il palazzo dal cortile */
-const FLAG: RGB[] = [
-  [0.05, 0.16, 0.55],
-  [0.96, 0.78, 0.08],
-  [0.74, 0.07, 0.11],
+
+const SOUTH = -Math.PI / 2;
+const NORTH = Math.PI / 2;
+
+/** Il guscio: i quattro pezzi del palazzo, lo stemma, le targhe e le due insegne sul tetto. */
+export function dressBase(ctx: BuildContext, inner: BuildContext, b: Building) {
+  const front = b.z + b.d / 2;
+  const back = b.z - b.d / 2;
+  for (const variant of ['cortile', 'viale', 'fianchi', 'tetto'])
+    stampAsset(inner, 'palazzo-11', b.x, 0, b.z, SOUTH, { variant });
+  stampAsset(ctx, 'stemma-moldavo', b.x, 8.6, front + 0.045, SOUTH);
+  // il numero: una targa di lamiera accanto alla saracinesca e a ogni portone, una per fianco e ai due capi del retro
+  const plate = (x: number, y: number, z: number, yaw: number) =>
+    stampAsset(inner, 'palazzo-11-targa', x, y, z, yaw);
+  plate(b.x + b.base!.door + 2.75, 1.95, front, SOUTH);
+  for (const t of entrances(b.w)) if (t > b.base!.x1) plate(b.x + t + 1.45, 2.05, front, SOUTH);
+  for (const t of [-b.w / 2 + 1.67, b.w / 2 - 1.67]) plate(b.x + t, 2.72, back, NORTH);
+  plate(b.x + b.w / 2, 2.72, b.z, 0);
+  plate(b.x - b.w / 2, 2.72, b.z, Math.PI);
+  // sul tetto, acceso: si vede da tutto il quartiere, dal cortile e dal viale
+  const roof = b.floors * FLOOR_H + 0.43;
+  stampAsset(inner, 'palazzo-11-insegna', b.x, roof, front - 0.55, SOUTH);
+  stampAsset(inner, 'palazzo-11-insegna', b.x, roof, back + 0.55, NORTH);
+}
+
+/** che telaio ha una finestra: grate al pianterreno, sopra ognuno la sua */
+function frame(h: number, fl: number) {
+  if (fl === 0) return h < 0.45 ? 'grata' : h < 0.8 ? 'raggi' : 'cartone';
+  if (h < 0.3) return 'tende';
+  if (h < 0.38) return 'cartone';
+  if (h < 0.46) return 'plastica';
+  if (h < 0.51) return 'cassetta';
+  return h < 0.57 ? 'barattoli' : 'legno';
+}
+const CURTAINS: RGB[] = [
+  [0.72, 0.68, 0.56],
+  [0.62, 0.42, 0.34],
+  [0.5, 0.56, 0.45],
+  [0.7, 0.62, 0.42],
+];
+/** dove sta un pezzo di facciata: punto sul filo del muro, normale, angolo del modello */
+interface Spot {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number;
+  yaw: number;
+}
+
+/** Una finestra: il vetro incassato (acceso o spento, col televisore) e il suo telaio. `h`: 0–1, fisso per posto. */
+export function baseWindow(
+  ctx: BuildContext,
+  inner: BuildContext,
+  b: Building,
+  s: Spot,
+  fl: number,
+  h: number,
+  lit: boolean,
+) {
+  const y = fl * FLOOR_H + 1.5;
+  inner.glow.box(
+    s.x - s.nx * 0.1,
+    y,
+    s.z - s.nz * 0.1,
+    s.nx ? 0.04 : 1.32,
+    1.42,
+    s.nx ? 1.32 : 0.04,
+    lit ? PALETTE.litWindow : PALETTE.darkWindow,
+  );
+  // l'unico condizionatore del palazzo: accanto al garage, al primo piano
+  const cold = s.nz > 0 && fl === 1 && Math.abs(s.x - b.x + 21.67) < 0.1;
+  // da lontano il telaio non si vede: va fra i dettagli
+  stampAsset(
+    ctx.detail ? { ...ctx, clay: ctx.detail } : ctx,
+    'palazzo-11-finestra',
+    s.x,
+    fl * FLOOR_H,
+    s.z,
+    s.yaw,
+    {
+      variant: cold ? 'condizionatore' : frame(h, fl),
+      colors: { tenda: CURTAINS[Math.floor(h * 97) % CURTAINS.length]! },
+    },
+  );
+}
+
+/** la luce blu del televisore, dietro il vetro di una finestra accesa */
+export function baseTv(inner: BuildContext, s: Spot, fl: number) {
+  inner.glow.box(
+    s.x - s.nx * 0.075,
+    fl * FLOOR_H + 1.5,
+    s.z - s.nz * 0.075,
+    s.nx ? 0.02 : 0.65,
+    0.6,
+    s.nx ? 0.65 : 0.02,
+    [0.45, 0.6, 1],
+  );
+}
+
+/** i balconi sul viale, ognuno chiuso a modo suo: dal primo piano in su, da ovest a est */
+const BALCONIES = [
+  ['assi', 'panni', 'lamiera', 'vetri', 'sfondato', 'roba'],
+  ['vetri', 'roba', 'mezzo', 'panni', 'lamiera', 'parabola'],
+  ['panni', 'lamiera', 'vetri', 'assi', 'roba', 'mezzo'],
+  ['parabola', 'mezzo', 'assi', 'panni', 'vetri', 'lamiera'],
+];
+/**
+ * i balconi sul cortile: una colonna nella fascia blu, accanto al garage, e una in quella rossa, col parapetto preso
+ * dentro la mano di vernice. Di più no: la bandiera si deve leggere
+ */
+const FRONT: Record<number, string[]> = {
+  2: ['roba', 'vetri', 'panni', 'mezzo'],
+  14: ['panni', 'parabola', 'mezzo', 'assi'],
+};
+const ROLLED: RGB[] = [
+  [0.2, 0.28, 0.44],
+  [0.55, 0.2, 0.17],
+];
+const PANELS: RGB[] = [
+  [0.72, 0.67, 0.55],
+  [0.45, 0.58, 0.58],
+  [0.66, 0.45, 0.32],
+  [0.55, 0.6, 0.42],
+  [0.74, 0.62, 0.38],
+];
+const LAUNDRY: RGB[] = [
+  [0.78, 0.75, 0.66],
+  [0.45, 0.22, 0.2],
+  [0.34, 0.42, 0.54],
+  [0.62, 0.56, 0.3],
+  [0.55, 0.5, 0.47],
 ];
 
 /**
- * La facciata sul cortile (lato sud) è una bandiera moldava dipinta dalla banda: tre fasce larghe quanto
- * un terzo del palazzo, da terra al tetto, con lo stemma in mezzo. A pannelli, ognuno con la sua mano di
- * vernice; si ferma attorno alla saracinesca.
+ * Un balcone, se lì c'è: `col` la colonna di finestre, da ovest. I vetri delle verande si accendono con la stanza
+ * dietro.
  */
-export function paintFlag(ctx: BuildContext, b: Building) {
-  const base = b.base!;
-  const rnd = mulberry32(2708);
-  const H = b.floors * FLOOR_H + 0.4;
-  const z = b.z + b.d / 2 + 0.02;
-  const third = b.w / 3;
-  const gap = [base.door - 1.6, base.door + 1.6] as const;
-  const paint = (x0: number, x1: number, y0: number, y1: number, c: RGB) => {
-    const k = 0.93 + rnd() * 0.12;
-    ctx.decal.box(b.x + (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, 0.02, [
-      c[0] * k,
-      c[1] * k,
-      c[2] * k,
-    ]);
+export function baseBalcony(
+  inner: BuildContext,
+  s: Spot,
+  fl: number,
+  col: number,
+  h: number,
+  lit: boolean,
+) {
+  const court = s.nz > 0;
+  const variant = court ? FRONT[col]?.[fl - 1] : BALCONIES[fl - 1]?.[Math.floor(col / 3)];
+  if (!variant) return;
+  const pick = (list: RGB[], k: number) => list[Math.floor(h * 1000 + k * 7) % list.length]!;
+  const o: AssetOpts = {
+    variant,
+    colors: {
+      pannello: court ? ROLLED[col < 9 ? 0 : 1]! : pick(PANELS, 0),
+      vetri: lit ? PALETTE.litWindow : PALETTE.darkWindow,
+      panno1: pick(LAUNDRY, 1),
+      panno2: pick(LAUNDRY, 2),
+      panno3: pick(LAUNDRY, 3),
+    },
   };
-  FLAG.forEach((c, i) => {
-    const a = -b.w / 2 + i * third;
-    for (let p = 0; p < 6; p++)
-      for (let fl = 0; fl < b.floors; fl++) {
-        const x0 = a + (p * third) / 6,
-          x1 = a + ((p + 1) * third) / 6;
-        const y0 = fl * FLOOR_H,
-          y1 = fl === b.floors - 1 ? H : y0 + FLOOR_H;
-        if (fl || x1 <= gap[0] || x0 >= gap[1]) {
-          paint(x0, x1, y0, y1, c);
-          continue;
-        }
-        // attorno all'apertura del garage
-        paint(x0, x1, 2.3, y1, c);
-        if (x0 < gap[0]) paint(x0, gap[0], y0, 2.3, c);
-        if (x1 > gap[1]) paint(gap[1], x1, y0, 2.3, c);
-      }
-  });
-  stampAsset(ctx, 'stemma-moldavo', b.x, 8.6, z + 0.01, -Math.PI / 2, { scale: 1.18 });
+  stampAsset(inner, 'palazzo-11-balcone', s.x, fl * FLOOR_H, s.z, s.yaw, o);
 }
