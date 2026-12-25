@@ -21,8 +21,8 @@ colpo in banca, la prima notte guidata, le quattro villette, prati e alberi, le 
   riprovato.
 - Lo Zio Tolea sta nel garage ma è una persona: il modello lo cambia chi rifà il personaggio, il posto chi fa il garage.
 
-**Grafica rimasta da finire** [Phil, 25 dicembre: «metti il resto nella todo»]: effetti del colpo in banca, modelli del
-confine, del porto e dell'ufficio. Fatti il 26 dicembre: ville e Navi, cocci e danni delle auto.
+**Grafica rimasta da finire** [Phil, 25 dicembre: «metti il resto nella todo»]: modelli del
+confine, del porto e dell'ufficio. Fatti il 26 dicembre: ville e Navi, cocci e danni delle auto, effetti del colpo.
 
 ## Poi
 
