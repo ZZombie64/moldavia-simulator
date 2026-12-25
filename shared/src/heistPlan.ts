@@ -1127,7 +1127,7 @@ function compose(rnd: Rnd): BankPlan | null {
     ).slice(0, 4 + Math.floor(rnd() * 2));
     const telecamere = (['corridoio', 'zona', ...watched] as RoomId[]).map(corner);
 
-    // le guardie: l'operatore ai monitor, il capo, una dietro il cancello, e da due a quattro in giro
+    // le guardie: l'operatore ai monitor, il capo, una dietro il cancello, e da una a tre in giro [una in meno: Phil, 25 dicembre]
     const open = shuffle<RoomId>(
       ['archivio', 'retro', 'bagni', 'direzione', 'uffici', 'guardie'],
       rnd,
@@ -1141,8 +1141,8 @@ function compose(rnd: Rnd): BankPlan | null {
       { kind: 'giovane', loop: ['corridoio', open[2]!, open[3]!, 'sportelli'] },
       { kind: 'giovane', loop: ['corridoio', 'uffici', 'zona', 'direzione'] },
     ];
-    guards.length = 5 + Math.floor(rnd() * 3);
     if (rooms.some((q) => q.id === 'galleria')) guards[4]!.loop.push('galleria');
+    guards.length = 4 + Math.floor(rnd() * 3);
 
     const plan: BankPlan = {
       shape,

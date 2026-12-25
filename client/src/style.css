@@ -1852,6 +1852,18 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #heist-marks > div.ammo {
   color: #ffab59;
 }
+/* le telecamere accese, se il sopralluogo le ha trovate */
+#heist-marks > div.cam {
+  color: #ff7a6b;
+}
+#heist-marks > div.cam > b {
+  width: 26px;
+  height: 26px;
+}
+#heist-marks > div.cam > b svg {
+  width: 16px;
+  height: 16px;
+}
 #heist-marks > div.help {
   color: var(--osd-rosso);
 }
