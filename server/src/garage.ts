@@ -23,6 +23,7 @@ import {
   VAN,
   VAN_PARTS,
   LUXURY,
+  LUXURY_MODES,
   type LuxuryId,
   type VanPart,
   hasMattress,
@@ -60,7 +61,14 @@ export interface GarageHost {
 
 /** Le regole del garage: ponte, vernice, saracinesca, luce e radio. */
 export class Garage {
-  readonly state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
+  readonly state: GarageState = {
+    up: false,
+    height: 0,
+    open: true,
+    light: true,
+    radio: 0,
+    deco: {},
+  };
 
   readonly billiards: Billiards;
 
@@ -94,6 +102,8 @@ export class Garage {
         return this.fixVan(who);
       case 'luxury':
         return this.luxury(who, a.id);
+      case 'deco':
+        return this.deco(who.pos, a.id);
       case 'vanPart':
         return this.vanPart(who, a.id);
       case 'mattress':
@@ -289,6 +299,16 @@ export class Garage {
     return this.pay(who, LUXURY[id as LuxuryId], () => {
       gang.luxury = [...(gang.luxury ?? []), id as LuxuryId];
     });
+  }
+
+  /** un abbellimento usato: il modo dopo, o una volta in più. Anche di notte */
+  private deco(from: Vec3, id: string) {
+    if (!inBase(from) || !Object.hasOwn(LUXURY_MODES, id)) return null;
+    const what = id as LuxuryId;
+    if (!this.host.gang.luxury?.includes(what)) return null;
+    const { deco } = this.state;
+    deco[what] = ((deco[what] ?? 0) + 1) % (LUXURY_MODES[what] || 1000);
+    return null;
   }
 
   /** paga dalla cassa, prende e lo dice a tutti; o dice che i soldi non bastano */

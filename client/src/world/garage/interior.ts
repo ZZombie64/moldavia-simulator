@@ -10,8 +10,18 @@ import { buildShell } from './shell';
 // che si muovono o si accendono (ponte, saracinesca, lampade, bacheche) stanno in client/src/garage/.
 
 type Put = (id: string, x: number, z: number, yaw?: number, o?: AssetOpts, y?: number) => void;
+/** un mobile posato, in coordinate di layout.ts (lo guarda scripts/controlla-garage.ts) */
+export interface Placed {
+  id: string;
+  at: [number, number, number];
+  yaw: number;
+  o: AssetOpts;
+}
 
-export function buildGarages(ctxOf: (level: GarageLevel) => BuildContext) {
+export function buildGarages(
+  ctxOf: (level: GarageLevel) => BuildContext,
+  seen?: (level: GarageLevel, p: Placed) => void,
+) {
   const t = toWorld(...GARAGES[1].at.tolea);
   // si sposta lui quando il garage cambia (npc/life.ts)
   FIGURES.push({ id: 'zio-tolea', x: t.x, y: 0, z: t.z, yaw: 0 });
@@ -22,6 +32,7 @@ export function buildGarages(ctxOf: (level: GarageLevel) => BuildContext) {
     const put: Put = (id, x, z, yaw = 0, o = {}, y = 0) => {
       const p = toWorld(x, y, z);
       stampAsset(ctx, id, p.x, y, p.z, yaw, { rnd, ...o });
+      seen?.(level, { id, at: [x, y, z], yaw, o });
     };
     buildShell(ctx, level);
     put('strisce-officina', -25.5, -1.6, SOUTH);
@@ -50,7 +61,7 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('carrello-attrezzi', -25.6, -4.95, SOUTH);
     put('gomme', -24.3, -4.9, 0, { rnd: mulberry32(4) });
     put('gomme', -22.75, -4.85, 0.6, { rnd: mulberry32(9), scale: 0.9 });
-    put('mucchio-rottami', -22.6, -3.75, WEST);
+    put('mucchio-rottami', -22.76, -3.75, WEST);
     put('scatoloni', -22.6, -2.65, WEST);
     put('tanica', -22.55, -1.75, WEST, { colors: { colore: [0.25, 0.4, 0.2] } });
     put('tanica', -22.6, -1.35, WEST, { colors: { colore: [0.4, 0.2, 0.15] } });
@@ -78,7 +89,7 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     // lo Zio Tolea, con la sua roba alle spalle
     put('merce', -21.55, 0, WEST);
     put('calendario', -21.31, 2.2, WEST);
-    put('cavi-parete', -21.32, -4.1, WEST);
+    put('cavi-parete', -21.32, -4.1, WEST, {}, -0.1);
     put('bombola', -21.55, -3.6);
     // aspettando la notte: divano, tappeti, frigo con la radio, la lampada a stelo
     put('tappeto', -28.45, 3.4, EAST, { scale: 0.72 });
@@ -90,15 +101,14 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('lampada-stelo', -29.35, 2.1, 0, { variant: 'spenta' });
     put('sgabello', -27.55, 4.5);
     // vicino al portone: la bici del nonno appesa e le taniche in fila
-    put('bici-appesa', -22.4, 5.66, NORTH);
-    put('schedario', -21.35, 5.4, WEST);
+    put('bici-appesa', -22.45, 5.66, NORTH);
     for (let i = 0; i < 3; i++)
-      put('tanica', -23.0 + i * 0.3, 5.45, NORTH, {
+      put('tanica', -23.0 + i * 0.4, 5.45, NORTH, {
         colors: { colore: [0.25 + i * 0.1, 0.4 - i * 0.1, 0.2] },
       });
     put('manifesto-garage', -26.1, -5.67, SOUTH, { variant: 'macchina' });
     put('manifesto-garage', -24.65, -5.67, SOUTH, { variant: 'sole' });
-    put('manifesto-garage', -28.35, 5.67, NORTH, { variant: 'lotta' });
+    put('schedario', -28.35, 5.06, NORTH);
   },
   /** il capannone: a ovest l'officina, in mezzo i posti per i mezzi e il banco, a est il salotto */
   3(put, ctx) {
@@ -114,7 +124,7 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('scaffale', -29.45, 4.75, EAST);
     put('bici-appesa', -29.68, 3.0, EAST);
     put('gomme', -28.3, 5.25, 0, { rnd: mulberry32(11) });
-    put('bombola', -28.75, 5.3);
+    put('bombola', -28.95, 5.42);
     put('manifesto-garage', -26.1, -5.67, SOUTH, { variant: 'macchina' });
     // i posti dei mezzi, segnati per terra
     const line = (x: number, z: number, sx: number, sz: number) => {
@@ -123,12 +133,11 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     };
     for (const x of [-20.9, -17.8, -14.6]) line(x, -2.75, 0.09, 5.5);
     line(-17.75, -5.45, 6.3, 0.09);
-    put('cavi-parete', -20.3, -5.67, SOUTH, {}, 0.3);
-    put('tubi-banca', -17.6, -5.3, NORTH, {}, 3.35);
+    put('cavi-parete', -20.1, -5.67, SOUTH, {}, 0.3);
     // il banco dello Zio Tolea: adesso è un negozio
     put('merce', -17.9, 5.45, NORTH);
     put('calendario', -15.75, 5.67, NORTH);
-    put('schedario', -19.95, 5.65, NORTH);
+    put('schedario', -20.05, 5.06, NORTH);
     // il salotto: divano e poltrona, tappeto, frigo con la radio
     put('tappeto', -12.6, 2.6, EAST);
     put('tappeto', -12.3, -2.9, NORTH, { scale: 1.1 });

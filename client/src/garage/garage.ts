@@ -43,7 +43,14 @@ export interface DeviceTarget {
 export class Garage {
   readonly workshop: Workshop;
   readonly billiards: Billiards;
-  private state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
+  private state: GarageState = {
+    up: false,
+    height: 0,
+    open: true,
+    light: true,
+    radio: 0,
+    deco: {},
+  };
   private day = true;
   private paint: number | null = null;
   private mattress = true;
@@ -66,7 +73,7 @@ export class Garage {
   constructor(
     scene: THREE.Scene,
     phys: Physics,
-    camera: THREE.PerspectiveCamera,
+    private readonly camera: THREE.PerspectiveCamera,
     private readonly car: GangCar,
   ) {
     const act: Act = (action) => this.send({ t: 'garage', action });
@@ -76,7 +83,7 @@ export class Garage {
     this.radio = new GarageRadio(act);
     this.persian = new Persian(scene);
     this.parked = new Parked(scene, phys);
-    this.luxury = new Luxury(scene, phys);
+    this.luxury = new Luxury(scene, phys, act);
     this.billiards = new Billiards(scene, camera, act);
     this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian, this.billiards];
     this.workshop = new Workshop(camera, {
@@ -160,7 +167,7 @@ export class Garage {
     const to = new THREE.Vector3();
     let best = 0.9;
     let found: DeviceTarget | null = null;
-    for (const device of this.devices)
+    for (const device of [...this.devices, ...this.luxury.devices])
       for (const point of device.points) {
         const dist = to.copy(point).sub(eye).length();
         const dot = to.divideScalar(dist).dot(dir);
@@ -188,6 +195,7 @@ export class Garage {
     this.radio.update(this.state, () => Date.now() + this.clockSkew);
     this.persian.update(dt);
     this.billiards.update(dt);
+    this.luxury.update(dt, this.state, this.camera);
   }
 
   /** dopo il giocatore: se l'officina è aperta la videocamera è sua */

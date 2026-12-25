@@ -114,15 +114,16 @@ base/  shared/                    impostazioni e controller; tipi, misure e rego
 
 **Codice nuovo: una cartella per argomento, una classe per cosa che ha uno stato.** L'esempio da copiare è `garage/`:
 
-| File                                                             | Compito                                                                       |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `shared/src/garage.ts`                                           | stato, azioni, misure e condizioni, uguali dai due lati                       |
-| `server/src/garage.ts`                                           | classe `Garage`: le regole. Chiede alla stanza solo ciò che è in `GarageHost` |
-| `client/src/garage/garage.ts`                                    | classe `Garage`: l'unica porta, la usano `main.ts` e `night.ts`               |
-| `garage/device.ts`                                               | `Device`: un comando che si guarda e si usa con E                             |
-| `garage/{carLift,shutter,ceilingLights,garageRadio,workshop}.ts` | una classe a testa; non si conoscono fra loro                                 |
-| `world/garage/layout.ts`                                         | dove sta ogni cosa: le misure si scrivono solo qui                            |
-| `world/garage/interior.ts`                                       | l'arredo fermo, una funzione per zona                                         |
+| File                                                             | Compito                                                                          |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `shared/src/garage.ts`                                           | stato, azioni, misure e condizioni, uguali dai due lati                          |
+| `server/src/garage.ts`                                           | classe `Garage`: le regole. Chiede alla stanza solo ciò che è in `GarageHost`    |
+| `client/src/garage/garage.ts`                                    | classe `Garage`: l'unica porta, la usano `main.ts` e `night.ts`                  |
+| `garage/device.ts`                                               | `Device`: un comando che si guarda e si usa con E                                |
+| `garage/{carLift,shutter,ceilingLights,garageRadio,workshop}.ts` | una classe a testa; non si conoscono fra loro                                    |
+| `garage/luxury.ts`, `garage/decor/`                              | gli abbellimenti comprati: dove stanno (`spots.ts`), come si muovono e cosa fa E |
+| `world/garage/layout.ts`                                         | dove sta ogni cosa: le misure si scrivono solo qui                               |
+| `world/garage/interior.ts`                                       | l'arredo fermo, una funzione per zona                                            |
 
 Le regole che rende visibili:
 

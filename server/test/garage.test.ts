@@ -6,12 +6,14 @@ import {
   GARAGE_LEVELS,
   LUXURY,
   LUXURY_IDS,
+  LUXURY_MODES,
   RANKS,
   garageOf,
   inBase,
   type GangState,
 } from '@game/shared';
 import { loadGang, resetGang } from '../src/gangs.js';
+import { rooms } from '../src/game.js';
 import { band, closeAll, saved } from './banco.js';
 
 afterEach(closeAll);
@@ -83,4 +85,21 @@ test('gli abbellimenti: ognuno dal suo garage in su, una volta sola, coi soldi',
     assert.deepEqual(a!.lobby.gang.luxury, open.slice(0, -1));
     assert.equal(a!.lobby.gang.money, LUXURY[open.at(-1)!].price - 1);
   }
+});
+
+test('gli abbellimenti si usano solo se comprati e da dentro; i modi girano, le volte si contano', async () => {
+  const [a] = await band('arredo', ['a'], { garage: 3, luxury: ['tv', 'acquario', 'biliardo'] });
+  const deco = () => rooms.get('arredo')!.garage.state.deco;
+  const use = (id: string) => a!.say({ t: 'garage', action: { do: 'deco', id } });
+  a!.go([0, 0, 0]);
+  use('tv');
+  assert.deepEqual(deco(), {}, 'da fuori no');
+  a!.go(HOME);
+  use('neon');
+  use('biliardo');
+  use('toString');
+  assert.deepEqual(deco(), {}, 'niente da usare');
+  for (let i = 0; i < LUXURY_MODES.tv! + 1; i++) use('tv');
+  for (let i = 0; i < 7; i++) use('acquario');
+  assert.deepEqual(deco(), { tv: 1, acquario: 7 });
 });

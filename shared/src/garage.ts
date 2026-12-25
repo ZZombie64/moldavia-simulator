@@ -117,12 +117,12 @@ export const LUXURY: Record<
   cucu: tl(
     {
       name: 'Orologio a cucù',
-      desc: 'Va avanti di venti minuti, e nessuno lo tocca',
+      desc: 'Va avanti di venti minuti. Tirate la catenella e canta',
       price: 350,
       garage: 1 as GarageLevel,
     },
-    { name: 'Cuckoo clock', desc: 'Twenty minutes fast, and nobody touches it' },
-    { name: 'Reloj de cuco', desc: 'Va veinte minutos adelantado y nadie lo toca' },
+    { name: 'Cuckoo clock', desc: 'Twenty minutes fast. Pull the chain and it sings' },
+    { name: 'Reloj de cuco', desc: 'Va veinte minutos adelantado. Tirad de la cadena y canta' },
   ),
   ventilatore: tl(
     {
@@ -137,12 +137,12 @@ export const LUXURY: Record<
   acquario: tl(
     {
       name: 'Acquario',
-      desc: 'Acceso giorno e notte. I pesci non parlano',
+      desc: 'Acceso giorno e notte. I pesci hanno sempre fame',
       price: 900,
       garage: 2 as GarageLevel,
     },
-    { name: 'Aquarium', desc: 'Lit day and night. Fish don’t talk' },
-    { name: 'Acuario', desc: 'Encendido día y noche. Los peces no hablan' },
+    { name: 'Aquarium', desc: 'Lit day and night. The fish are always hungry' },
+    { name: 'Acuario', desc: 'Encendido día y noche. Los peces siempre tienen hambre' },
   ),
   pendolo: tl(
     {
@@ -200,6 +200,22 @@ export const LUXURY: Record<
 };
 export const LUXURY_IDS = Object.keys(LUXURY) as LuxuryId[];
 
+/**
+ * Cosa fa E su un abbellimento: gira fra tanti modi (stampe, giochi di luce, canali: l'ultimo di quelli elettrici è
+ * spento), oppure conta e basta le volte (0: una manciata ai pesci, un canto del cucù). Il biliardo fa da sé.
+ */
+export const LUXURY_MODES: Partial<Record<LuxuryId, number>> = {
+  quadro: 3,
+  lucine: 4,
+  cucu: 0,
+  ventilatore: 3,
+  acquario: 0,
+  pendolo: 0,
+  bar: 0,
+  neon: 4,
+  tv: 6,
+};
+
 /** Il ponte: una pedana in fila col portone. Misure: mezza larghezza (x) e mezza lunghezza (z). */
 export const LIFT = {
   x: GARAGE_AT.x - 25.5,
@@ -232,6 +248,8 @@ export interface GarageState {
   light: boolean;
   /** radio sul frigo: 0 spenta, poi le stazioni dell'autoradio */
   radio: number;
+  /** gli abbellimenti: in che modo sono, o quante volte li si è usati (LUXURY_MODES) */
+  deco: Partial<Record<LuxuryId, number>>;
 }
 
 /** Quello che si può fare nel garage. */
@@ -253,6 +271,8 @@ export type GarageAction =
   | { do: 'shot'; dx: number; dz: number; power: number }
   /** roba di lusso da mettere in mostra (LUXURY) */
   | { do: 'luxury'; id: string }
+  /** usare un abbellimento già comprato */
+  | { do: 'deco'; id: string }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */
