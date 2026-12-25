@@ -880,7 +880,7 @@ test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async ()
       return !!a!.last('heist')!.heist.loud;
     }, 600),
   );
-  assert.ok(looked, "prima va a vedere");
+  assert.ok(looked, 'prima va a vedere');
   assert.notEqual(heist(a!).why, 'centrale');
 });
 

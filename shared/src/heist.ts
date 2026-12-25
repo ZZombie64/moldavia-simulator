@@ -226,7 +226,7 @@ export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.rou
  * gruppo medio arrivi all'oro una volta su due, uguale da uno a cinque [deciso da Phil, 25 dicembre; sostituisce le tre su
  * quattro del 24]
  */
-export const BANK_DMG = [0.35, 0.4, 0.4, 0.4, 0.4];
+export const BANK_DMG = [0.33, 0.48, 0.58, 0.62, 0.6];
 export const bankDmg = (crew: number) => BANK_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
 /** quanto passa fra una spinta e l'altra: a ogni spinta entrano più squadre insieme, ognuna da un lato suo */
 export const pushMs = (crew: number) => Math.max(4500, 9000 - 900 * crew);
