@@ -42,12 +42,12 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   si riabbassa dalla garitta, e non si rialza più.
 - **Dopo il colpo si rifà tutto** [deciso per il trapano]: riuscito, si azzerano tutti i setup e la banca cambia; fallito, si
   perdono armi, auto e trapano [proposta].
-- **Oro** [deciso: da soli meno, guadagni bassi, samovar 2.000]: 4 pile da due carichi a persona, 300 lei a carico
-  [proposta]. In tutto 4.400 lei da soli, 6.800 in due, 9.200 in tre, 11.600 in quattro, 14.000 in cinque, più quello che c'è
+- **Oro** [deciso: da soli meno, guadagni bassi, samovar 2.000]: 4 pile da due carichi a persona, 200 lei a carico
+  [deciso: Phil, 25 dicembre; prima 300]. In tutto 3.600 lei da soli, 5.200 in due, 6.800 in tre, 8.400 in quattro, 10.000 in cinque, più quello che c'è
   nelle cassette di sicurezza. Si portano 3 carichi a testa, il Forte 5.
 - **Si paga chi torna** [deciso: Phil, 25 dicembre; numeri: proposta]: si può fare avanti e indietro quanto si vuole, ma
   ogni giocatore che rientra in garage fa pagare al massimo 8 carichi, più uno delle cassette (`heistPay`). In due rimasti di
-  cinque si prende quello che si prende in due: 4.800 lei d'oro e non 12.000. Il samovar vale sempre 2.000. Per confronto,
+  cinque si prende quello che si prende in due: 3.200 lei d'oro e non 8.000. Il samovar vale sempre 2.000. Per confronto,
   dal ricettatore una casa ricca svuotata rende in media 700 lei, una villetta 1.160, una casa normale 260.
 - **Due porte da trapanare** [deciso]: la porta corazzata del corridoio, poi il caveau. Il trapano si prende dal baule, si
   monta, si smonta e si riporta in spalla. Battere il codice prima dell'allarme fa rientrare metà dei perni del caveau: il

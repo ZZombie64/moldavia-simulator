@@ -53,7 +53,8 @@ Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, 
 
 ### Gradi della banda [proposta]
 
-Contano i lei **rubati in tutto**, non quelli in cassa: 0 · 500 · 1800 · 4500 · 10000. A ogni grado le case hanno
+Contano i lei **rubati in tutto**, non quelli in cassa: 0 · 500 · 1800 · 4500 · 10000 · 25000 · 60000 (gli
+ultimi due dal 25 dicembre [deciso; nomi: proposta]). A ogni grado le case hanno
 un po' più roba, ma anche più mine, tagliole, cani e fili scoperti; dal secondo si sbloccano canne mozze e tagliavetro,
 dal terzo lo stetoscopio.
 

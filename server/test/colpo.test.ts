@@ -678,7 +678,7 @@ test('si paga chi torna: in due rimasti di cinque, quello che si prende in due',
 
 test('più si è, più si porta via: da soli si guadagna meno di tutti', () => {
   const all = (n: number) => 4 * pileLoads(n) * LOAD_VALUE + SAMOVAR_VALUE;
-  for (let n = 2; n <= 5; n++) assert.ok(all(n) > all(n - 1) * 1.2, `in ${n}`);
+  for (let n = 2; n <= 5; n++) assert.ok(all(n) > all(n - 1) * 1.15, `in ${n}`);
 });
 
 test('l’assalto: ondate che crescono, nessuno addosso all’altro, nessuno fermo a guardare', async () => {

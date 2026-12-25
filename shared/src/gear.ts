@@ -20,6 +20,17 @@ export const RANKS = [
     { name: 'Legends of Ciocana' },
     { name: 'Leyendas de Ciocana' },
   ),
+  // gli ultimi due, per chi ha già fatto qualche colpo in banca (Phil, 25 dicembre): ci si arriva piano
+  tl(
+    { name: 'Terrore di Chișinău', at: 25000 },
+    { name: 'Terror of Chișinău' },
+    { name: 'Terror de Chișinău' },
+  ),
+  tl(
+    { name: 'Padroni della Moldavia', at: 60000 },
+    { name: 'Kings of Moldova' },
+    { name: 'Amos de Moldavia' },
+  ),
 ] as const;
 export function rankOf(gang: { earned?: number }) {
   const e = gang.earned ?? 0;

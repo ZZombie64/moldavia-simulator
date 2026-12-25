@@ -182,7 +182,8 @@ export const SILENT_SHOTS = 8;
 /** due carichi per pila a testa: da soli si porta via poco, in tanti c'è più oro (deciso da Phil il 24/12/2026) */
 export const pileLoads = (crew: number) => 2 * Math.max(1, crew);
 export const loadsOf = (role: HeistRole | undefined) => (role === 'forte' ? 5 : 3);
-export const LOAD_VALUE = 300;
+/** 200 lei (Phil, 25 dicembre; prima 300): un colpo in cinque paga una cosa grossa, non mezzo negozio */
+export const LOAD_VALUE = 200;
 /** i carichi del caveau che toccano a ognuno: le quattro pile divise per quanti siete */
 export const LOADS_EACH = 4 * pileLoads(1);
 /**
@@ -1210,9 +1211,9 @@ export function heistMission(
           )
         : lying
           ? L(
-              `Avete la vostra parte d’oro: ${LOADS_EACH} carichi a testa, di più non ve ne pagano`,
-              `You’ve got your share of the gold: ${LOADS_EACH} loads each, nobody pays for more`,
-              `Ya tenéis vuestra parte del oro: ${LOADS_EACH} cargas por cabeza, más no os pagan`,
+              `La vostra parte è presa: vi pagano ${LOADS_EACH} carichi a testa`,
+              `You’ve got your share: they pay for ${LOADS_EACH} loads each`,
+              `Ya tenéis vuestra parte: os pagan ${LOADS_EACH} cargas por cabeza`,
             )
           : L('L’oro è tutto vostro', 'All the gold is yours', 'Todo el oro es vuestro'),
     ),
