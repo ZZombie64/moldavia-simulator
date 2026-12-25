@@ -3,7 +3,7 @@ import type { Vec3 } from './index';
 // Il venditore d'armi del garage aperto del vicino, nel palazzo 12 (Davide, 16 dicembre): le armi si comprano solo
 // da lui, di giorno, coi soldi della cassa della banda, e solo l'Armato. L'Armato ne porta una sola: la pistola a
 // piombini ce l'hanno tutti; quelle comprate restano sue e all'armadio sceglie quale portare (Phil, 16 dicembre). Il garage di notte
-// è chiuso. Le regole stanno in `buyGear` (server/src/room.ts).
+// è chiuso. Le regole stanno in `buyGear` (server/src/room/shops.ts).
 
 export const DEALER_NAME = 'Yevgeny Prigozhin';
 /**

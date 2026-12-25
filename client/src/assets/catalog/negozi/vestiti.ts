@@ -41,7 +41,7 @@ export const VESTITI = defineAssets([
     name: 'Insegna del negozio di vestiti: tre lamiere dipinte a mano, «ВИДИШЬ ТУФЛИ / ВИДИШЬ ДЕНЬГИ» e il logo',
     cat: 'mercato',
     // in Blender (script insegna.py): origine al centro del bordo basso, legata al telaio di ferro del guscio; davanti
-    // (+x) la strada. Larga 8,4, alta 1,25. Le due righe sono CLOTHES_SIGN (shared)
+    // (+x) la strada. Larga 8,4, alta 1,25.
     build: (k) => k.model('insegna-vestiti'),
   },
   {

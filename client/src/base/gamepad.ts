@@ -1,4 +1,3 @@
-import type { Nav } from './menuNav';
 import { settings } from './settings';
 
 // Il controller (Gamepad API del browser, niente librerie). Ogni fotogramma main.ts chiama `poll`:
@@ -7,6 +6,9 @@ import { settings } from './settings';
 // guardare) e la macchina (gas, freno, sterzo). Tasti scelti: docs/design.md, «Controller».
 // Layout «standard» del browser: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start,
 // 10 levetta sinistra premuta, 11 destra premuta, 12–15 croce su, giù, sinistra, destra.
+
+/** i passi nei menu, da tastiera o da controller (ui/menuNav.ts li esegue) */
+export type Nav = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'prev' | 'next';
 
 /** un grilletto conta come premuto da qui */
 const TRIGGER = 0.35;

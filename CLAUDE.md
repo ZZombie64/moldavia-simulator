@@ -12,7 +12,7 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 | `client/src/` | Cosa c'è                                                                                                                                       |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `main.ts`     | avvio, ciclo dei fotogrammi, passaggio fra menu, giorno e notte                                                                                |
-| `game/`       | la partita che tiene insieme tutto (`night.ts`, vale anche di giorno), spie a schermo, mappa                                                   |
+| `game/`       | la partita che tiene insieme tutto (`night.ts` e i pezzi in `night/`, vale anche di giorno), spie a schermo, mappa                             |
 | `characters/` | il giocatore e il suo corpo: movimento, mani in vista, compagni, pupazzi, ragdoll                                                              |
 | `npc/`        | abitanti, milizia, coni di vista, passanti e randagi                                                                                           |
 | `items/`      | bottino, inventario, trascinare e sollevare, posti chiusi, trappole, telefoni, armadio-negozio                                                 |
@@ -24,7 +24,8 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 | `render/`     | plastilina, luci, cielo, insetti, filtro VHS                                                                                                   |
 | `audio/`      | effetti a campioni, radio, cassette                                                                                                            |
 | `net/`        | connessione al server, sessione Discord o finta                                                                                                |
-| `ui/`         | menu, lobby, impostazioni                                                                                                                      |
+| `base/`       | impostazioni e controller, che leggono tutti                                                                                                   |
+| `ui/`         | menu, lobby, schermate                                                                                                                         |
 
 ## Regole
 
@@ -58,7 +59,7 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
   scrive nelle tre lingue, in quest'ordine: `L('…', '…', '…')` nel codice, `tl(…)` nelle tabelle, `T(() => …)` per i
   messaggi del server, `data-en` e `data-es` in `client/index.html`. Se ne manca una non compila, o non passa
   `server/test/lingue.test.ts`. Come funziona, e le parole fisse di ogni lingua: `shared/src/lang.ts`.
-- Un'opzione nuova: un campo in `client/src/ui/settings.ts` e una riga in `ui/settingsScreen.ts`. Un tasto nuovo: una riga
+- Un'opzione nuova: un campo in `client/src/base/settings.ts` e una riga in `client/src/ui/settingsScreen.ts`. Un tasto nuovo: una riga
   in `ui/controlsScreen.ts`.
 - Il server decide fasi, ruoli, porte, oggetti, allarme, chiamate e arresti; la milizia la simula il client del capo.
   Tutto quello che si vede deve essere uguale per tutti i giocatori. Bottino, serrature e trappole sono deterministici
@@ -86,13 +87,13 @@ Monorepo npm workspaces: `client/` (Vite + Three.js + Rapier + Embedded App SDK)
 - Il gioco su Discord gira su Cloudflare (`docs/cloudflare.md`): **ogni merge su `main` va online da solo** (appena le stanze
   sono vuote). Prima del merge si prova (typecheck, build, gioco in locale); se è tutto a posto il merge si fa senza
   chiedere a Phil di rimettere online niente.
-- Il server ha due ingressi con la stessa logica (`game.ts`, `room.ts`): `index.ts` con Node (in locale, `npm run
+- Il server ha due ingressi con la stessa logica (`game.ts`, `room.ts` coi pezzi in `room/`): `index.ts` con Node (in locale, `npm run
 live`) e `worker.ts` su Cloudflare (un Durable Object con tutte le stanze). Niente `fs` o pacchetti solo-Node in
-  `game.ts`, `room.ts`, `garage.ts`, `gangs.ts`, `tapes.ts`; le rotte nuove sotto `/api` vanno in tutti e due.
+  `game.ts`, `room.ts`, `room/`, `garage.ts`, `gangs.ts`, `tapes.ts`; le rotte nuove sotto `/api` vanno in tutti e due.
 - La fase `lobby` del server è il giorno, vissuto nel mondo 3D; `night` la notte.
 - Il garage: le misure stanno solo in `world/garage/layout.ts` e `shared/src/garage.ts`; la macchina parte sul ponte
   (`CAR_HOME`), e col ponte alzato il server non fa salire né aprire il baule.
-- La macchina della banda (`vehicles/car.ts`): la simula solo il client di chi guida (corpo dinamico ricreato, non
+- La macchina della banda (`vehicles/car.ts`, i pezzi in `vehicles/car/`): la simula solo il client di chi guida (corpo dinamico ricreato, non
   cambiato di tipo); il server tiene posti e ultima posizione.
 - Corpi (morti, storditi, sollevati, lanciati): stato in `world.bodies` sul server, ragdoll su ogni client; chi spara o
   lancia manda `landed` e gli altri si allineano (`items/lift.ts`, `npc/streetBodies.ts`).

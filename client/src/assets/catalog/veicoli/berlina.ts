@@ -26,7 +26,7 @@ export const GETAWAY_SKY = 1.275;
 /** lunghezza, larghezza, tetto, cintura */
 export const SEDAN = { L: 4.07, W: 1.61, roof: 1.42, belt: 0.88 };
 /**
- * Pezzi che vehicles/car.ts muove (tag con perno): leva del cambio, pedali, lancette.
+ * Pezzi che vehicles/car/looks.ts muove (tag con perno): leva del cambio, pedali, lancette.
  * Leva: rotation.z < 0 la porta avanti, rotation.x > 0 a destra. Pedali: rotation.z > 0 premuti.
  * Lancette: rotation.x, 0 = in alto, positivo verso destra di chi guarda.
  */
@@ -397,7 +397,7 @@ export function sedan(k: Kit, body: RGB, variant: string) {
       if (cx < -0.99) k.block(cx, -0.99, y0, y1, s * GH - 0.003, s * GH + 0.003, GLASS, gl);
     }
   }
-  // finestrini delle portiere: perno alla cintura, vehicles/car.ts li accorcia (vetro-N). Così il vetro
+  // finestrini delle portiere: perno alla cintura, vehicles/car/cabin.ts li accorcia (vetro-N). Così il vetro
   // abbassato sparisce nella portiera invece di spuntare nell'abitacolo o nella ruota
   const doors = [0, 1, 2, 3].map((seat) => ({ seat, s: seat % 2 ? 1 : -1 }));
   for (const d of doors) {
@@ -409,7 +409,7 @@ export function sedan(k: Kit, body: RGB, variant: string) {
       tag,
     });
   }
-  // specchietti: retrovisore interno e due sulle portiere (la superficie la mette vehicles/car.ts)
+  // specchietti: retrovisore interno e due sulle portiere (la superficie la mette vehicles/car/looks.ts)
   k.box(0.3, ROOF - 0.12, 0, 0.03, 0.07, 0.22, [0.1, 0.1, 0.1]);
   k.cyl(0.272, ROOF - 0.095, 0, 0.008, 0.08, [0.1, 0.1, 0.1], { rot: [0, 0, 0.83] });
   k.anchor('specchio-c', 0.283, ROOF - 0.12, 0);

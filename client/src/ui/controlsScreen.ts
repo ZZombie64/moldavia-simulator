@@ -3,7 +3,7 @@ import { L } from '@game/shared';
 import { createTabs } from './tabs';
 
 // La schermata dei comandi: una scheda per situazione, una riga per tasto. Un tasto nuovo nel gioco va aggiunto qui
-// (e, se c'è, il suo pulsante del controller: ui/gamepad.ts).
+// (e, se c'è, il suo pulsante del controller: base/gamepad.ts).
 
 /** i tasti (separati da uno spazio: uno per riquadro) e cosa fanno; pad: il pulsante del controller */
 type Line = [keys: string, what: string, pad?: string];

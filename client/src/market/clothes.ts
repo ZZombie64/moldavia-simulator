@@ -12,7 +12,7 @@ import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
 
 // Il bancone del negozio di vestiti: di giorno Franciscu Conturv vende i vestiti coi soldi della cassa della
 // banda (deciso da Phil, 15 dicembre: l'armadio del garage mostra solo quelli già comprati). Le regole stanno
-// nel server (`buyGear` in server/src/room.ts: di giorno, al bancone); qui c'è solo il catalogo coi prezzi.
+// nel server (`buyGear` in server/src/room/shops.ts: di giorno, al bancone); qui c'è solo il catalogo coi prezzi.
 // I pezzi si leggono da OUTFIT in shared: se se ne aggiungono, compaiono da soli.
 
 /** il nome di ogni scheda; un pezzo nuovo senza nome qui si vede col suo nome nel codice */

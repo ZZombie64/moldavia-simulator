@@ -10,7 +10,7 @@ from povero import Pezzo, fk, scala, misto, FERRO_S, RUGGINE, RUGGINE_C, LEGNO_C
 FONDO = (0.13, 0.15, 0.17)
 GIALLO = (0.82, 0.64, 0.27)
 GIALLO_S = (0.5, 0.36, 0.13)
-SCRITTA = ('ВИДИШЬ ТУФЛИ', 'ВИДИШЬ ДЕНЬГИ')  # CLOTHES_SIGN in shared
+SCRITTA = ('ВИДИШЬ ТУФЛИ', 'ВИДИШЬ ДЕНЬГИ')
 
 
 def logo(F, x, y, z, r):

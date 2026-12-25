@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { settings } from '../ui/settings';
+import { settings } from '../base/settings';
 import { clayShared } from './clay';
 
 // La scena viene resa a 240 righe, uguali per tutti [deciso: Phil], in tre tempi:

@@ -19,8 +19,6 @@ export const CLOTHES_REACH = 4;
 export const nearClerk = (p: Vec3) =>
   Math.hypot(p[0] - CLOTHES_CLERK[0], p[2] - CLOTHES_CLERK[2]) < CLOTHES_REACH && p[1] < 2.5;
 
-/** l'insegna, in cirillico (due righe) */
-export const CLOTHES_SIGN = ['ВИДИШЬ ТУФЛИ', 'ВИДИШЬ ДЕНЬГИ'] as const;
 /** il nome come lo legge chi gioca: in cirillico e tradotto */
 export const clothesShopName = () =>
   L(

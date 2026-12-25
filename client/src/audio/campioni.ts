@@ -41,13 +41,9 @@ export interface Play {
   loop?: number;
 }
 
-/** quante volte ha suonato ognuno (per le prove) */
-const played: Partial<Record<Sound, number>> = {};
-
 /** Suona un campione in dest. Finché il file non è arrivato, silenzio. */
 export function play(name: Sound, dest: AudioNode | null, o: Play = {}) {
   if (!ctx || !buffer || !dest) return;
-  played[name] = (played[name] ?? 0) + 1;
   const takes = INDEX[name];
   let k = Math.floor(Math.random() * takes.length);
   if (takes.length > 1 && k === last.get(name)) k = (k + 1) % takes.length;
@@ -75,6 +71,3 @@ export function play(name: Sound, dest: AudioNode | null, o: Play = {}) {
   src.start(t, shift + start);
   src.stop(t + Math.max(0.27, o.loop) + 0.05);
 }
-
-/** per le prove */
-export const samplesDebug = () => ({ ready: !!buffer, shift, played });

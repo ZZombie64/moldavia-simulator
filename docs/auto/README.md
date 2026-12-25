@@ -40,13 +40,13 @@ Per vederla dal vivo: `npm run dev`, poi `/assets.html`, «veicoli». Dentro ci 
 | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Modello e misure (`SEDAN`, `AXLE`, `WHEEL_R`) | `client/src/assets/catalog/veicoli/berlina.ts`                                              |
 | Ruota, volante, molla, braccetto              | `client/src/assets/catalog/veicoli/veicoli.ts`                                              |
-| Fisica, montaggio dei pezzi, strumenti        | `client/src/vehicles/car.ts`                                                                |
+| Fisica, montaggio dei pezzi, strumenti        | `client/src/vehicles/car/` (`chassis`, `driving`, `looks`; i numeri in `data`)              |
 | Pannello dell'officina e videocamera          | `client/src/garage/workshop.ts` (la scheda UPGRADE c'è già, vuota)                          |
 | Vernice e pezzi dal server all'auto           | `client/src/garage/garage.ts`, `setGang`                                                    |
 | Regole (giorno, ponte, soldi)                 | `server/src/garage.ts`, accanto a `paint`                                                   |
 | Tipi, colori, stato salvato                   | `shared/src/garage.ts` (`CAR_PAINTS`, `GarageAction`), `GangState` in `shared/src/index.ts` |
 | Suono del motore                              | `createEngine` in `client/src/audio/sfx.ts`                                                 |
-| Rumore che sveglia il palazzo                 | `client/src/game/night.ts`, «il motore si sente»                                            |
+| Rumore che sveglia il palazzo                 | `client/src/game/night/rides.ts`, «il motore si sente»                                      |
 
 Il modello si fa **in Blender o in codice**, come preferisce chi lo fa [deciso]. Per Blender valgono le regole di
 [`docs/assets.md`](../assets.md#modelli-fatti-in-blender): i pezzi che si muovono o si cambiano restano oggetti separati.

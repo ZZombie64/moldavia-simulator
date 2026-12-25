@@ -250,8 +250,6 @@ export const FUNERAL = 100;
 
 /** Chi muore in casa sua: per quante notti la milizia lascia i sigilli alla porta */
 export const SEAL_NIGHTS = 3;
-/** dopo aver lanciato (o posato) qualcuno, il Forte riprende fiato: non ne solleva un altro per tanto (ms) */
-export const LIFT_COOLDOWN_MS = 20000;
 /** Chi viene lanciato dal Forte resta stordito per tanto (ms); solo giù da un balcone, da più di LETHAL_FALL (m), muore */
 export const STUN_MS = 20000;
 export const LETHAL_FALL = 3.2;

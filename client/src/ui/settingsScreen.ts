@@ -1,11 +1,11 @@
 import { $ } from './dom';
 import { L, setLang, type Lang } from '@game/shared';
 import { applyPageLang } from './lang';
-import { resetSettings, saveSettings, settings, type Settings } from './settings';
+import { resetSettings, saveSettings, settings, type Settings } from '../base/settings';
 import { createTabs } from './tabs';
 
 // La schermata delle impostazioni, uguale dal menu e dalla pausa. Le voci sono un elenco: per aggiungerne una basta una
-// riga qui e il suo campo in ui/settings.ts. Tutto vale subito e resta salvato.
+// riga qui e il suo campo in base/settings.ts. Tutto vale subito e resta salvato.
 
 type Keys<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
 interface Base {

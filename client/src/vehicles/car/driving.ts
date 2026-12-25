@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CAR_GEARS, type CarState, GETAWAY_CAR, NAVI_SHORE_X } from '@game/shared';
 import { sfx } from '../../audio/sfx';
-import { fromPad, pad } from '../../ui/gamepad';
+import { fromPad, pad } from '../../base/gamepad';
 import type { Physics } from '../../world/physics';
 import type { Chassis } from './chassis';
 import {

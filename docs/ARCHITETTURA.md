@@ -84,8 +84,9 @@ server. Mai da `Math.random`.
 ## Come si incastra il client
 
 `main.ts` crea quello che dura sempre (città, case, cielo, vita del quartiere, macchina) e il ciclo dei fotogrammi. Per
-ogni giorno e ogni notte crea una sessione con `createNight` (`game/night.ts`): è il direttore d'orchestra, riceve i
-messaggi del server, i tasti e l'interazione con E, e chiama i pezzi.
+ogni giorno e ogni notte crea una sessione con `createNight` (`game/night.ts`): mette insieme i pezzi di `game/night/`, riceve
+i messaggi del server e fa andare avanti il fotogramma. Ogni pezzo ha il suo argomento e prende gli altri da fuori
+(`parts.ts` li crea, `state.ts` tiene lo stato di chi gioca); quello che si fa con E sta in `game/night/actions/`.
 
 Quasi ogni file esporta una funzione `createQualcosa(dipendenze)` che restituisce un oggetto con `update(dt)` e qualche
 azione. Le dipendenze si passano da fuori; niente stato globale. In testa a quasi ogni file c'è un commento che spiega
@@ -108,7 +109,7 @@ world/  audio/                    luoghi, fisica, suoni
    ↓
 assets/ → render/                 modelli, poi come si disegnano
    ↓
-shared/                           tipi, misure e regole comuni
+base/  shared/                    impostazioni e controller; tipi, misure e regole comuni
 ```
 
 **Codice nuovo: una cartella per argomento, una classe per cosa che ha uno stato.** L'esempio da copiare è `garage/`:
@@ -132,35 +133,43 @@ Le regole che rende visibili:
 
 Le funzioni `create…` che ci sono già vanno bene così: si convertono solo quando si spezza quel file per altri motivi.
 Oggi questi import vanno ancora contro il verso, e non ne vanno aggiunti altri: `assets/` usa `world/batch`,
-`world/context` e `world/physics`; `audio/tape.ts` e `tapeFile.ts` usano `ui/` e `net/`; `characters/` prende `ui/settings`
-e `items/itemModels`. Nello strato delle parti del gioco il verso è `items/` → `npc/` → `combat/`.
+`world/context` e `world/physics`; `world/` usa `npc/acting` (chi sta dietro ai banconi); `characters/` e `vehicles/moped.ts`
+prendono qualcosa da `items/`; gli avvisi a schermo (`ui/screens`, `ui/dom`) li chiamano un po' tutti. Nello strato delle parti
+del gioco il verso è `items/` → `npc/` → `combat/`.
 
-**Come ci si arriva**, un ramo per riga e mai mentre un altro lavora su quel file:
+### I file grandi divisi in pezzi
 
-1. garage (fatto: è il modello);
-2. `server/src/room.ts`: macchina, corpi e abitanti in classi come `Garage`;
-3. `game/night.ts`: cominciato il 24 dicembre, i pezzi stanno in `game/night/` (sotto, «File grossi»); restano i messaggi
-   del server, tasto E e lavori a tempo, moto e motorino;
-4. `npc/militia.ts`: intelligenza, macchina e animazioni in tre file;
-5. `world/batch` e `world/context` sotto `render/`, così `assets/` non guarda più in su.
+Dal 25 dicembre i cinque file dove si finiva sempre per lavorare in due sono divisi così. Il file col nome di prima resta la
+porta: chi sta fuori importa solo quello.
+
+| Porta                | Pezzi in           | Cosa c'è                                                                                                                                                                    |
+| -------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game/night.ts`      | `game/night/`      | `parts` e `state`; un file per argomento (`body`, `homes`, `rides`, `guns`, `noise`…); `actions/`: il tasto E                                                               |
+| `npc/militia.ts`     | `npc/militia/`     | `squad` (chi c'è), `eyes` (cosa vedono), `driving` (al volante), `walking` (a piedi), `patrols` e `puppets` (come si vedono), `lines` (battute), `kit` (tipi e misure)      |
+| `vehicles/car.ts`    | `vehicles/car/`    | `chassis` (corpo fisico), `driving` (guida), `looks` (come si vede), `cabin` (finestrini, radio, fumo), `sound`, `shell` (scocche), `state`, `data` (tutti i numeri)        |
+| `heist/bank.ts`      | `heist/bank/`      | `stage` (cosa c'è), `guards`, `tasks` (cosa si può fare con E, un pezzo per posto), `watch` (chi mi vede), `shots`, `effects`, `loads` (roba che si porta), `news` (avvisi) |
+| `server/src/room.ts` | `server/src/room/` | una classe per argomento, che riceve la stanza: `driving`, `bikes`, `bodies`, `residents`, `alarm`, `guns`, `shops`, `loot`, `homes`, `job`, `dawn`…                        |
+
+Un pezzo nuovo fa così: riceve i pezzi che gli servono, restituisce solo quello che gli altri usano, e non importa la sua porta.
+Restano `world/batch` e `world/context` da portare sotto `render/`, così `assets/` non guarda più in su.
 
 ## Dove metto…
 
-| Voglio aggiungere…              | Dove                                                                                                                        |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| un modello                      | `assets/catalog/<argomento>/`, poi la riga in `docs/assets.md`; si controlla in galleria                                    |
-| un oggetto da rubare            | `ITEMS` in `shared/src/items.ts` e il modello `bottino-<tipo>` in `catalog/oggetti/`                                        |
-| un attrezzo, una borsa, prezzi  | `shared/src/gear.ts`; il negozio è `items/wardrobe.ts`                                                                      |
-| un comando nel garage           | una classe `Device` in `garage/`, il posto in `world/garage/layout.ts`, la regola in `server/src/garage.ts`                 |
-| una vernice                     | `CAR_PAINTS` in `shared/src/garage.ts`, in fondo all'elenco                                                                 |
-| una trappola                    | `TrapKind` e probabilità in `items.ts`, effetto in `items/traps.ts`, regole in `room.ts`                                    |
-| una pianta di appartamento      | `world/apartments/apartmentPlans2.ts`, poi `npm run piante`                                                                 |
-| un mobile sparso nelle case     | modello in `catalog/casa/arredi.ts`, piazzamento in `world/apartments/furnish.ts`                                           |
-| un comportamento degli abitanti | `npc/residents.ts`, stati in `room.ts`                                                                                      |
-| un messaggio di rete            | tipo in `shared/src/index.ts`, controllo in `server/src/game.ts`, regola in `room.ts`, poi chi lo riceve in `game/night.ts` |
-| un suono                        | la forma in `suoni/effetti.py` (poi `python suoni/genera.py`), quando suona in `audio/sfx.ts`                               |
-| un tasto                        | `game/night.ts`, sezione «tasti», e la tabella dei comandi in `client/index.html`                                           |
-| una spia a schermo              | `game/hud.ts` e `client/index.html`                                                                                         |
+| Voglio aggiungere…              | Dove                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| un modello                      | `assets/catalog/<argomento>/`, poi la riga in `docs/assets.md`; si controlla in galleria                                                           |
+| un oggetto da rubare            | `ITEMS` in `shared/src/items.ts` e il modello `bottino-<tipo>` in `catalog/oggetti/`                                                               |
+| un attrezzo, una borsa, prezzi  | `shared/src/gear.ts`; il negozio è `items/wardrobe.ts`                                                                                             |
+| un comando nel garage           | una classe `Device` in `garage/`, il posto in `world/garage/layout.ts`, la regola in `server/src/garage.ts`                                        |
+| una vernice                     | `CAR_PAINTS` in `shared/src/garage.ts`, in fondo all'elenco                                                                                        |
+| una trappola                    | `TrapKind` e probabilità in `items.ts`, effetto in `items/traps.ts`, regole in `room/residents.ts`                                                 |
+| una pianta di appartamento      | `world/apartments/apartmentPlans2.ts`, poi `npm run piante`                                                                                        |
+| un mobile sparso nelle case     | modello in `catalog/casa/arredi.ts`, piazzamento in `world/apartments/furnish.ts`                                                                  |
+| un comportamento degli abitanti | `npc/residents.ts`, stati in `server/src/room/residents.ts`                                                                                        |
+| un messaggio di rete            | tipo in `shared/src/index.ts`, controllo in `server/src/game.ts`, regola nel suo pezzo in `server/src/room/`, poi chi lo riceve in `game/night.ts` |
+| un suono                        | la forma in `suoni/effetti.py` (poi `python suoni/genera.py`), quando suona in `audio/sfx.ts`                                                      |
+| un tasto                        | `game/night/keys.ts`, e la tabella dei comandi in `client/index.html`                                                                              |
+| una spia a schermo              | `game/hud.ts` e `client/index.html`                                                                                                                |
 
 ## Provare senza guardare
 
@@ -189,27 +198,27 @@ In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.p
 
 Quanti file usano direttamente ogni pezzo (misurato con Graphify e dagli import, 14 dicembre). Più sono, più va provato.
 
-| File                  | Lo usano | Quindi                                                                      |
-| --------------------- | -------- | --------------------------------------------------------------------------- |
-| `render/clay.ts`      | 47       | tocca tutto ciò che si vede: guardare gioco, galleria e test di stile       |
-| `shared/src/index.ts` | circa 40 | cambia client e server insieme: typecheck e due schede                      |
-| `assets/index.ts`     | 26       | tutti i modelli: guardare la galleria                                       |
-| `world/physics.ts`    | 15       | giocatore, macchina, ragdoll, roba trascinata                               |
-| `npc/militia.ts`      | 2        | solo `night.ts` e `lift.ts`: si può spezzare dentro senza toccare gli altri |
-| `vehicles/car.ts`     | 2        | solo `main.ts` e `night.ts`: come sopra                                     |
-| `game/night.ts`       | 1        | solo `main.ts`, ma lui usa quasi tutto: è qui che si scontrano i lavori     |
+| File                    | Lo usano                     | Quindi                                                                                   |
+| ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `render/clay.ts`        | 47                           | tocca tutto ciò che si vede: guardare gioco, galleria e test di stile                    |
+| `shared/src/index.ts`   | circa 40                     | cambia client e server insieme: typecheck e due schede                                   |
+| `assets/index.ts`       | 26                           | tutti i modelli: guardare la galleria                                                    |
+| `world/physics.ts`      | 15                           | giocatore, macchina, ragdoll, roba trascinata                                            |
+| `game/night/parts.ts`   | tutti i pezzi della notte    | crea i pezzi e li passa agli altri: un nome cambiato qui si sente in tutta `game/night/` |
+| `vehicles/car/state.ts` | tutti i pezzi della macchina | è quello che si leggono a vicenda                                                        |
 
-Fra i file non ci sono dipendenze in cerchio: teniamola così. Se due file si servono a vicenda, la parte in comune va in
+Fra i file non ci sono dipendenze in cerchio (una sola, piccola: `render/horizon.ts` e `horizonTower.ts`): teniamola così. Se due file si servono a vicenda, la parte in comune va in
 un terzo.
 
 ## File grossi e debiti noti
 
-| File                 | Righe | Nota                                                                                                                                                                                                             |
-| -------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `game/night.ts`      | ~3800 | il direttore d'orchestra. Già fuori, in `game/night/`: `guns` (armi), `aim` (cosa si guarda), `prompts` (scritte dei tasti), `clock` (orologio e ponte), `paperMap`, `tapeAsk`, `smoking`, `headlights`, `lines` |
-| `npc/militia.ts`     | ~1700 | intelligenza, macchina e animazioni della milizia insieme                                                                                                                                                        |
-| `server/src/room.ts` | ~3100 | da separare: corpi, abitanti, macchina                                                                                                                                                                           |
-| `vehicles/car.ts`    | ~1600 | fisica, abitacolo e specchietti insieme                                                                                                                                                                          |
+| File                      | Righe | Nota                                                                                     |
+| ------------------------- | ----- | ---------------------------------------------------------------------------------------- |
+| `audio/sfx.ts`            | ~1700 | un suono dopo l'altro: lungo ma piatto                                                   |
+| `shared/src/heistPlan.ts` | ~1650 | le piante della banca: dati                                                              |
+| `server/src/heist.ts`     | ~1650 | le regole del colpo, una classe sola con le sue prove: se si allarga, le guardie da sole |
+| `npc/life.ts`             | ~1400 | la gente per strada                                                                      |
+| `npc/residents.ts`        | ~1200 | gli abitanti: cosa fanno e come si vedono insieme                                        |
 
 - Il movimento lo decide il client: il server non controlla velocità né muri (TODO in `server/src/game.ts`).
 - I salvataggi sono un file JSON solo: va bene finché gira un solo processo del server.

@@ -3,7 +3,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { PlayerState } from '@game/shared';
 import { makePuppetRig } from '../characters/puppet';
 import { sitOn, type SeatKind } from '../characters/sit';
-import { pad } from '../ui/gamepad';
+import { pad } from '../base/gamepad';
 import type { Physics } from '../world/physics';
 
 // Quello che il motorino di Fred e i mezzi del colpo (moto col sidecar, furgone, auto) hanno in comune: i tasti, chi

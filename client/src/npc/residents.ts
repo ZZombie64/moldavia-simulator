@@ -49,7 +49,7 @@ import { gaitOf } from './acting';
 // chiama e non insegue, ti punta e prende la mira (ARMED_AIM_S, braccia tese e una frase), poi spara. Chi è mirato
 // guarda se il colpo lo prende (muri, mobili, armadio) e lo dice al server, che lo toglie di gioco.
 
-/** quanto prende la mira prima di sparare (il server conta lo stesso: RES_AIM_MS in server/src/room.ts) */
+/** quanto prende la mira prima di sparare (il server conta lo stesso: RES_AIM_MS in server/src/room/residents.ts) */
 const ARMED_AIM_S = 1.6;
 /** oltre questa distanza non ci prende */
 const ARMED_RANGE = 14;

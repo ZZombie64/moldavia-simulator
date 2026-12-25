@@ -199,7 +199,7 @@ export function createNav(city: City, phys: Physics) {
   }
 
   // la botola delle villette: dal pavimento della cucina giù per la scala a pioli, e la cantina. Il tratto è quasi
-  // verticale: gli agenti lo fanno a parte (npc/militia.ts, climb)
+  // verticale: gli agenti lo fanno a parte (npc/militia/walking.ts, climb)
   for (const v of city.villas) {
     const up = add(v.hatchUp.x, v.hatchUp.y, v.hatchUp.z);
     nodes

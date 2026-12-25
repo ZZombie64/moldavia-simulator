@@ -18,7 +18,7 @@ import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
 
 // Il venditore d'armi del garage aperto nel palazzo 12 (Davide, 16 dicembre): di giorno vende le armi coi soldi
 // della cassa della banda; l'armadio del covo mostra solo quelle già comprate. Le regole stanno nel server
-// (`buyGear` in server/src/room.ts: di giorno, vicino a lui); qui c'è solo il listino. Come il negozio di vestiti.
+// (`buyGear` in server/src/room/shops.ts: di giorno, vicino a lui); qui c'è solo il listino. Come il negozio di vestiti.
 
 export interface ArmsDeps extends ShopDeps {
   /** il mio ruolo: le armi le compra solo l'Armato */

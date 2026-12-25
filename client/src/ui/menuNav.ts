@@ -1,9 +1,8 @@
+import type { Nav } from '../base/gamepad';
 import { currentScreen, goBack } from './screens';
 
 // Menu, impostazioni, comandi e pausa senza mouse: frecce (o WASD) e INVIO dalla tastiera, croce e A dal controller
-// (ui/gamepad.ts). Si muove il fuoco del browser: chi si accende lo decide il CSS.
-
-export type Nav = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'prev' | 'next';
+// (base/gamepad.ts). Si muove il fuoco del browser: chi si accende lo decide il CSS.
 
 const SCREENS = ['menu', 'pause', 'settings', 'controls'];
 export const inMenu = () => SCREENS.includes(currentScreen());

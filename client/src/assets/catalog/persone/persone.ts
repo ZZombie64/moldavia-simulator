@@ -11,7 +11,6 @@ const SKINS: RGB[] = [
   [0.8, 0.58, 0.45],
   [0.92, 0.72, 0.6],
 ];
-export const PUPPET_SKIN: RGB = [0.88, 0.66, 0.52];
 
 /** il cane a pezzi staccati per il ragdoll (stesso k.n della gente, PERSON_LIMP) */
 export const DOG_PIVOTS: Record<string, [number, number, number]> = {

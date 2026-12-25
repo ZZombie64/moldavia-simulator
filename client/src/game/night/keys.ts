@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GROCERIES, GROCERY_IDS, L, WEAPONS, inOffice, weaponOf } from '@game/shared';
 import { sfx } from '../../audio/sfx';
-import { fromPad } from '../../ui/gamepad';
+import { fromPad } from '../../base/gamepad';
 import { toast } from '../../ui/screens';
 import type { Body } from './body';
 import type { NightParts } from './parts';
