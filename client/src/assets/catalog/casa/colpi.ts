@@ -5,7 +5,6 @@ import { C, defineAssets } from '../../kit';
 // trappole cattive (mina e tagliola: items/traps.ts) e la doppietta a canne mozze.
 // Posti chiusi: origine a terra al centro, dietro (-x) c'è il muro.
 
-const IRON: RGB = [0.24, 0.3, 0.28];
 const RUST: RGB = [0.42, 0.27, 0.18];
 const COPPER: RGB = [0.78, 0.42, 0.22];
 const OLIVE: RGB = [0.3, 0.34, 0.18];
@@ -24,48 +23,9 @@ export const COLPI = defineAssets([
     name: 'Cassaforte col quadrante (variante: aperta)',
     cat: 'soggiorno',
     variants: ['chiusa', 'aperta'],
+    // fatto in Blender (blender/casa/officina.py)
     build(k) {
-      const open = k.variant === 'aperta';
-      // scocca: fondo, cielo, fianchi, schiena; dentro un ripiano
-      k.block(-0.23, 0.2, 0.04, 0.08, -0.26, 0.26, IRON);
-      k.block(-0.23, 0.2, 0.58, 0.62, -0.26, 0.26, IRON);
-      k.block(-0.23, 0.2, 0.08, 0.58, -0.26, -0.21, IRON);
-      k.block(-0.23, 0.2, 0.08, 0.58, 0.21, 0.26, IRON);
-      k.block(-0.23, -0.19, 0.08, 0.58, -0.21, 0.21, [0.14, 0.17, 0.16]);
-      k.block(-0.19, 0.12, 0.31, 0.33, -0.21, 0.21, [0.4, 0.32, 0.24]);
-      for (const x of [-0.18, 0.14])
-        for (const z of [-0.2, 0.2]) k.post(x, 0, z, 0.035, 0.05, C.black);
-      // sportello: chiuso davanti, aperto di lato sul cardine
-      const D = (x: number, y: number, z: number) =>
-        open ? ([0.21 + (z + 0.24), y, 0.27 + (x - 0.215)] as const) : ([x, y, z] as const);
-      const door = (
-        x: number,
-        y: number,
-        z: number,
-        sx: number,
-        sy: number,
-        sz: number,
-        c: RGB,
-      ) => {
-        const p = D(x, y, z);
-        k.box(p[0], p[1], p[2], open ? sz : sx, sy, open ? sx : sz, c);
-      };
-      door(0.215, 0.33, 0, 0.05, 0.5, 0.46, [0.3, 0.37, 0.34]);
-      door(0.245, 0.33, 0, 0.012, 0.4, 0.36, [0.26, 0.32, 0.3]);
-      const dial = D(0.265, 0.4, 0);
-      const r: [number, number, number] = open ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2];
-      k.cyl(dial[0], dial[1], dial[2], 0.062, 0.03, C.chrome, { rot: r });
-      k.cyl(
-        dial[0] + (open ? 0 : 0.02),
-        dial[1],
-        dial[2] + (open ? 0.02 : 0),
-        0.035,
-        0.03,
-        C.black,
-        { rot: r },
-      );
-      door(0.272, 0.25, 0, 0.03, 0.03, 0.14, C.chrome);
-      door(0.272, 0.25, 0, 0.03, 0.14, 0.03, C.chrome);
+      k.model('cassaforte');
     },
   },
   {

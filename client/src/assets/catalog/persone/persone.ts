@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
 import { LIMP_PIVOTS, PERSON_LIMP } from '../../gente';
-import { defineAssets, type Kit, type Part, type PartOpts, type Shape } from '../../kit';
+import { defineAssets, type Kit, type Part, type PartOpts } from '../../kit';
 
 // Persone, animali e pupazzi. Al contrario dei mobili guardano verso -z (come il giocatore):
 // front: '-z'. Origine ai piedi.
@@ -11,30 +11,7 @@ const SKINS: RGB[] = [
   [0.8, 0.58, 0.45],
   [0.92, 0.72, 0.6],
 ];
-const DARK: RGB = [0.06, 0.05, 0.05];
 export const PUPPET_SKIN: RGB = [0.88, 0.66, 0.52];
-
-/** pezzo con rotazione facoltativa, tutto moltiplicato per sc */
-function maker(k: Kit, sc = 1) {
-  return (
-    shape: Shape,
-    x: number,
-    y: number,
-    z: number,
-    sx: number,
-    sy: number,
-    sz: number,
-    c: RGB,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    o: PartOpts = {},
-  ) =>
-    k.part(shape, x * sc, y * sc, z * sc, sx * sc, sy * sc, sz * sc, c, {
-      ...o,
-      rot: rx || ry || rz ? [rx, ry, rz] : undefined,
-    });
-}
 
 /** il cane a pezzi staccati per il ragdoll (stesso k.n della gente, PERSON_LIMP) */
 export const DOG_PIVOTS: Record<string, [number, number, number]> = {
@@ -627,63 +604,15 @@ export const PERSONE = defineAssets([
     name: 'Cane randagio',
     cat: 'persone',
     front: '-z',
+    // fatto in Blender (blender/casa/animali.py); steso (characters/ragdoll.ts): a pezzi staccati
     build(k) {
-      const P = maker(k);
-      const coat = k.pick<RGB>([
-        [0.55, 0.4, 0.25],
+      k.c.pelo = k.pick<RGB>([
+        [0.46, 0.34, 0.22],
         [0.2, 0.17, 0.15],
-        [0.75, 0.68, 0.55],
-        [0.45, 0.3, 0.2],
+        [0.6, 0.53, 0.42],
+        [0.38, 0.26, 0.18],
       ]);
-      const dark: RGB = [coat[0] * 0.5, coat[1] * 0.5, coat[2] * 0.5];
-      // steso (characters/ragdoll.ts): a pezzi staccati, con gli occhi chiusi
-      const limp = k.n === PERSON_LIMP;
-      P('sphere', 0, 0.42, 0, 0.16, 0.16, 0.34, coat);
-      P('sphere', 0, 0.6, -0.36, 0.13, 0.13, 0.13, coat);
-      P('sphere', 0, 0.56, -0.48, 0.07, 0.06, 0.09, coat);
-      P('sphere', 0, 0.58, -0.57, 0.03, 0.03, 0.03, DARK);
-      for (const s of [-1, 1]) {
-        P('sphere', s * 0.09, 0.72, -0.33, 0.04, 0.08, 0.03, dark, 0, 0, s * 0.4);
-        P('sphere', s * 0.05, 0.64, -0.46, 0.02, limp ? 0.007 : 0.02, 0.02, DARK);
-        for (const z of [-0.2, 0.2])
-          P(
-            'cyl',
-            s * 0.09,
-            0.17,
-            z,
-            0.04,
-            0.34,
-            0.04,
-            coat,
-            0,
-            0,
-            0,
-            limp ? { tag: `zampa-${z < 0 ? 'a' : 'p'}${s < 0 ? 's' : 'd'}` } : {},
-          );
-      }
-      // la coda scodinzola attorno al suo perno (tags.coda in assetMesh)
-      k.anchor('coda', 0, 0.5, 0.3);
-      const a = 0.7;
-      P(
-        'cyl',
-        0,
-        0.5 + 0.13 * Math.cos(a),
-        0.3 + 0.13 * Math.sin(a),
-        0.03,
-        0.26,
-        0.03,
-        coat,
-        a,
-        0,
-        0,
-        {
-          tag: limp ? 'busto' : 'coda',
-        },
-      );
-      if (limp) {
-        for (const p of k.parts) p.tag ??= p.pos[2] < -0.3 ? 'testa' : 'busto';
-        for (const [name, at] of Object.entries(DOG_PIVOTS)) k.anchor(name, ...at);
-      }
+      k.model('cane', k.n === PERSON_LIMP ? 'steso' : '');
     },
   },
   {
@@ -691,21 +620,15 @@ export const PERSONE = defineAssets([
     name: 'Gatto',
     cat: 'persone',
     front: '-z',
+    // fatto in Blender (blender/casa/animali.py)
     build(k) {
-      const P = maker(k);
-      const fur = k.pick<RGB>([
+      k.c.pelo = k.pick<RGB>([
         [0.2, 0.19, 0.18],
-        [0.8, 0.5, 0.25],
-        [0.6, 0.58, 0.55],
-        [0.9, 0.88, 0.82],
+        [0.62, 0.39, 0.21],
+        [0.47, 0.45, 0.42],
+        [0.68, 0.65, 0.57],
       ]);
-      P('sphere', 0, 0.15, 0, 0.12, 0.16, 0.13, fur);
-      P('sphere', 0, 0.36, -0.04, 0.09, 0.085, 0.085, fur);
-      for (const s of [-1, 1]) {
-        P('box', s * 0.05, 0.45, -0.04, 0.04, 0.06, 0.02, fur, 0, 0, s * 0.3);
-        P('sphere', s * 0.035, 0.38, -0.12, 0.018, 0.022, 0.01, [0.6, 0.7, 0.2]);
-      }
-      P('cyl', 0.1, 0.03, 0.1, 0.025, 0.3, 0.025, fur, Math.PI / 2, 0.8, 0);
+      k.model('gatto');
     },
   },
   {
@@ -713,11 +636,9 @@ export const PERSONE = defineAssets([
     name: 'Piccione',
     cat: 'persone',
     front: '-z',
+    // fatto in Blender (blender/casa/animali.py)
     build(k) {
-      k.blob(0, 0.1, 0, 0.07, 0.07, 0.11, [0.5, 0.52, 0.56]);
-      k.blob(0, 0.18, -0.08, 0.045, 0.045, 0.045, [0.35, 0.42, 0.42]);
-      k.blob(0, 0.18, -0.125, 0.012, 0.012, 0.02, [0.3, 0.25, 0.2]);
-      for (const s of [-1, 1]) k.blob(s * 0.06, 0.11, 0.02, 0.02, 0.045, 0.09, [0.42, 0.44, 0.48]);
+      k.model('piccione');
     },
   },
 ]);
