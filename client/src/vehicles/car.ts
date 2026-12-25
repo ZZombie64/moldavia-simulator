@@ -11,15 +11,15 @@ import { sfx } from '../audio/sfx';
 import type { Physics } from '../world/physics';
 import { createCabin } from './car/cabin';
 import { createChassis } from './car/chassis';
-import { DECK, EYE, GEAR_NAMES, HALF, IDLE, SEATS, WHEELS } from './car/data';
+import { DECK, EYE, GEAR_NAMES, HALF, IDLE, SEATS } from './car/data';
 import { createDriving } from './car/driving';
 import { createLooks } from './car/looks';
 import { createCarSound } from './car/sound';
 
 // La macchina della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto.
-// Fisica: veicolo a raggi di Rapier (quattro sospensioni indipendenti, attrito delle gomme, trazione
-// dietro; davanti sull'auto della fuga) più quello che Rapier non fa: motore con la sua curva di coppia, cambio manuale a 4 marce
-// con la frizione che fa da sola, barre antirollio, aria e rotolamento, luci dei freni.
+// Fisica: un corpo di Rapier su quattro ruote nostre (car/wheels.ts: molle, tamponi, gomme), trazione dietro, davanti
+// sull'auto della fuga; motore con la sua curva di coppia, cambio manuale a 4 marce con la frizione che fa da sola, barre
+// antirollio, aria e rotolamento (car/driving.ts).
 // Guida pesante, da berlinone: molle morbide e lunghe, baricentro alto (si piega in curva e si siede
 // in frenata), sterzo lento, gomme che mollano piano invece di attaccarsi.
 // La simula solo il client di chi guida; per gli altri è un corpo cinematico che segue gli snapshot,
@@ -202,7 +202,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       st.pull = k;
       if (st.flat !== tyres) {
         st.flat = tyres;
-        if (st.driving) WHEELS.forEach((_, i) => st.vc.setWheelRadius(i, tyre()));
+        for (const w of st.wheels.list) w.radius = tyre();
       }
       if (spare === spareOn) return;
       spareOn = spare;
@@ -216,12 +216,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       st.stats = carStats(heistOn ? (spareOn ? NO_PARTS : HEIST_CAR) : parts);
       if (!previewing) showLooks(st.stats.looks);
       engine.voice(st.stats.looks.marmitta, st.stats.looks.motore);
+      springs();
+      hangWheels();
       if (st.driving) {
-        WHEELS.forEach((_, i) => {
-          springs(i);
-          st.vc.setWheelRadius(i, tyre());
-        });
-        hangWheels();
         st.collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
       }
     },
@@ -487,8 +484,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     },
     /** debug e test */
     debug: {
-      get vc() {
-        return st.vc;
+      get wheels() {
+        return st.wheels;
       },
       get body() {
         return st.body;

@@ -1526,6 +1526,23 @@ La berlina della banda si guida come una macchina vera e pesante [proposta, 12 d
   scansarsi (i bambini sempre, gli ubriachi quasi mai), col clacson quasi tutti; chi non si scansa resta
   impietrito. Colpire qualcuno dà un colpo alla macchina.
 
+**La guida rifatta** [chiesta da Phil, 25 dicembre: «riscrivi per ogni veicolo il sistema di guida… con lo stesso stile
+attuale»; numeri: proposta]. Lo stile e i pezzi contano come prima; cambia quello che c'è sotto:
+
+- **Auto della banda e auto di fuga** (`vehicles/car/wheels.ts`): molle, tamponi, ammortizzatori e gomme sono nostri, non più
+  il veicolo di Rapier. Prima le molle avevano 5 cm di corsa e nessun tampone: coi pezzi al massimo il dietro si sedeva, la
+  pancia toccava e l'auto si piantava o girava da sola. Adesso il gas non si mangia mai tutta la tenuta di lato, e una
+  sbandata non voluta si riprende; col freno a mano ci si gira come prima. La berlina tira dietro, l'auto di fuga davanti.
+- **Moto col sidecar, furgone, auto da rubare** (`vehicles/glide.ts`): una guida sola, numeri diversi. Moto e furgone tirano
+  dietro, l'auto davanti. Il furgone si corica, e carico riprende peggio. Punta: 46 km/h di serie, 78 col motore rifatto.
+- **Lo scooter** tiene la guida sua (impennate, cadute).
+- **Contro i muri** (`vehicles/probe.ts`) scooter, moto, furgone e auto da rubare strisciano: si prova la scatola intera, e
+  una posa dentro a un muro non si accetta mai. Da dove si è entrati si può sempre uscire.
+
+**Il traffico sul ponte di Navi:** chi va a Navi fa una corsa sola (quartiere, ponte, piazza e ritorno), filobus e pullmino
+compresi, e poggia sull'impalcato. Prima le corse finivano in mezzo al ponte e lì ne cominciavano altre. Col ponte alzato non
+partono. I fili del filobus finiscono ancora al bordo del quartiere [da fare].
+
 I mezzi si guadagnano con la progressione (vedi sotto). Il mezzo della banda è la "nave": tutto ciò che non
 torna col mezzo (o in braccio) alla base è perso.
 

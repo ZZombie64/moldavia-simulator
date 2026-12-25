@@ -71,7 +71,7 @@ export function createCarSound(chassis: Chassis) {
     const side = Math.abs(-fwd.z * lv.x + fwd.x * lv.z);
     const along = fwd.x * lv.x + fwd.z * lv.z;
     const grounded = WHEELS.some((_, i) =>
-      st.driving ? st.vc.wheelIsInContact(i) : far.susp[i]! < REST + 0.3,
+      st.driving ? st.wheels.list[i]!.touching : far.susp[i]! < REST + 0.3,
     );
     let slip = Math.max(0, side - 1.6) / 4;
     if ((st.driving ? st.handPulled : far.hand) && Math.abs(along) > 4) slip = Math.max(slip, 0.6);
@@ -89,7 +89,7 @@ export function createCarSound(chassis: Chassis) {
     const inside = aboard();
     const now = performance.now();
     WHEELS.forEach((_, i) => {
-      const len = st.driving ? (st.vc.wheelSuspensionLength(i) ?? REST) : far.susp[i]!;
+      const len = st.driving ? st.wheels.list[i]!.len : far.susp[i]!;
       const rate = lastSusp[i]! >= 0 && dt > 0 ? (lastSusp[i]! - len) / dt : 0;
       lastSusp[i] = len;
       if (rate > 1.1 && now - lastClunk > 250) {

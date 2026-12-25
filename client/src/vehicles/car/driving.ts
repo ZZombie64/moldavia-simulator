@@ -9,14 +9,16 @@ import {
   ANTIROLL,
   BODY_Y,
   BRAKE,
+  BRAKE_FORCE,
+  CATCH,
   DRAG,
   EFF,
   FRONT,
+  GRIP,
   HUB,
   IDLE,
   LOOSE,
   MATTRESS_DRAG,
-  REST,
   RIDE,
   ROLL,
   ROLL_STOP,
@@ -48,6 +50,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     wheelZ,
     rollSoft,
     rearX,
+    inertia,
     far,
   } = chassis;
   const { world, RAPIER } = phys;
@@ -105,7 +108,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
    */
   function shift(dir: 1 | -1) {
     if (!st.driving || st.ace) return;
-    const speed = st.vc.currentVehicleSpeed();
+    const speed = st.wheels.speed;
     const next = st.gear + dir;
     if (next > CAR_GEARS || next < -1) return;
     const p: [number, number, number] = [pos().x, pos().y, pos().z];
@@ -156,7 +159,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     const now = performance.now();
     if (!st.driving || now - unflipAt < 2500) return;
     const tipped = new THREE.Vector3(0, 1, 0).applyQuaternion(quat()).y < 0.6;
-    if (!tipped && st.body.linvel().y ** 2 + st.vc.currentVehicleSpeed() ** 2 > 1) return;
+    if (!tipped && st.body.linvel().y ** 2 + st.wheels.speed ** 2 > 1) return;
     unflipAt = now;
     const yaw = yawOf(quat());
     const p = pos();
@@ -182,7 +185,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     next = Math.max(-1, Math.min(1, next));
     if (!shell.getaway || !st.driving || next === st.ride) return;
     // in corsa non si alza: andrebbe in giro sui trampoli
-    if (next > 0 && Math.abs(st.vc.currentVehicleSpeed()) > GETAWAY_CAR.rideMax) return;
+    if (next > 0 && Math.abs(st.wheels.speed) > GETAWAY_CAR.rideMax) return;
     st.ride = next;
     const p = pos();
     sfx.hiss([p.x, p.y, p.z], 1);
@@ -206,7 +209,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       horn: keys.has('KeyH'),
       hand: st.handPulled,
       dark: st.dark || undefined,
-      susp: WHEELS.map((_, i) => st.vc.wheelSuspensionLength(i) ?? REST),
+      susp: st.wheels.list.map((w) => w.len),
       gear: st.gear,
       rpm: Math.round(st.rpm),
       ride: st.ride || undefined,
@@ -231,7 +234,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
 
   /** un passo di guida: pedali, motore e cambio, sterzo, gomme; poi quello che Rapier non fa */
   function drive(dt: number) {
-    const speed = st.vc.currentVehicleSpeed();
+    const speed = st.wheels.speed;
     if (st.ride > 0 && Math.abs(speed) > GETAWAY_CAR.rideMax) setRide(0);
     // col controller: grilletto destro gas, sinistro freno, levetta sinistra sterzo (tutti a metà se piegati a metà)
     const padUp = pad.gas > 0.05 ? pad.gas : 0;
@@ -328,27 +331,27 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     lift += (wantLift - lift) * Math.min(1, dt * (wantLift > lift ? 6 : 3));
     const looseF = front ? loose : 0;
     const looseR = front ? lift : loose;
-    WHEELS.forEach((w, i) => {
-      st.vc.setWheelSteering(i, w.front ? st.steer : 0);
-      st.vc.setWheelEngineForce(i, w.front === !!front ? force : 0);
-      st.vc.setWheelBrake(i, hand && !w.front ? BRAKES * 1.5 : brake * (w.front ? 1.15 : 0.85));
+    for (const w of st.wheels.list) {
+      w.steer = w.front ? st.steer : 0;
+      w.drive = w.front === !!front ? force : 0;
+      w.locked = hand && !w.front;
+      w.brake = (w.locked ? BRAKES * 1.5 : brake * (w.front ? 1.15 : 0.85)) * BRAKE_FORCE;
       // freno a mano: il dietro scivola, si fa la derapata
-      st.vc.setWheelFrictionSlip(
-        i,
+      w.grip =
         (w.front
-          ? 1.75 * (1 - FRONT.slipLoss * looseF)
+          ? GRIP.front * (1 - FRONT.slipLoss * looseF)
           : hand
-            ? 0.6
-            : 1.6 * (1 - LOOSE.slipLoss * looseR)) *
-          (st.ace && !hand ? ACE.grip : 1) *
-          (st.flat ? 0.72 : 1) *
-          st.stats.grip,
-      );
-      st.vc.setWheelSideFrictionStiffness(i, 0.75 * (1 - (w.front ? looseF : looseR)));
-    });
-    st.vc.updateVehicle(dt);
+            ? GRIP.hand
+            : GRIP.rear * (1 - LOOSE.slipLoss * looseR)) *
+        (st.ace && !hand ? ACE.grip : 1) *
+        (st.flat ? 0.72 : 1) *
+        st.stats.grip;
+      w.bite = 1 - LOOSE.soft * (w.front ? looseF : looseR);
+    }
+    st.wheels.step(dt);
     antiroll(dt);
     rollStop(dt);
+    if (!hand) catchSlide(dt);
     drag(dt);
   }
 
@@ -360,11 +363,9 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       [0, 1, ANTIROLL[0]! * st.stats.antiroll],
       [2, 3, ANTIROLL[1]! * st.stats.antiroll],
     ] as const) {
-      if (!st.vc.wheelIsInContact(a) || !st.vc.wheelIsInContact(b)) continue;
-      const f =
-        ((st.vc.wheelSuspensionLength(b) ?? REST) - (st.vc.wheelSuspensionLength(a) ?? REST)) *
-        k *
-        dt;
+      const [wa, wb] = [st.wheels.list[a]!, st.wheels.list[b]!];
+      if (!wa.touching || !wb.touching) continue;
+      const f = (wb.len - wa.len) * k * dt;
       for (const [i, sign] of [
         [a, 1],
         [b, -1],
@@ -386,7 +387,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
   function rollStop(dt: number) {
     const side3 = new THREE.Vector3(0, 0, 1).applyQuaternion(quat());
     const rollAng = Math.asin(Math.max(-1, Math.min(1, side3.y)));
-    const touching = WHEELS.filter((_, i) => st.vc.wheelIsInContact(i)).length;
+    const touching = st.wheels.list.filter((w) => w.touching).length;
     const over = Math.abs(rollAng) - rollSoft();
     if (over > 0 && touching >= 2 && Math.abs(rollAng) < 0.6) {
       const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(quat());
@@ -397,6 +398,22 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       const tq = (Math.sign(rollAng) * ROLL_STOP.k * over - ROLL_STOP.damp * rate) * dt;
       st.body.applyTorqueImpulse({ x: ax.x * tq, y: ax.y * tq, z: ax.z * tq }, true);
     }
+  }
+
+  /** di traverso senza averlo voluto: il muso torna verso dove si va, piano (CATCH) */
+  function catchSlide(dt: number) {
+    if (!st.wheels.list.some((w) => w.touching)) return;
+    const v = st.body.linvel();
+    const f = new THREE.Vector3(1, 0, 0).applyQuaternion(quat());
+    const along = f.x * v.x + f.z * v.z;
+    if (along < CATCH.minSpeed) return;
+    // + a destra del muso
+    const beta = Math.atan2(f.x * v.z - f.z * v.x, along);
+    const over = Math.abs(beta) - CATCH.from;
+    if (over <= 0) return;
+    const w = st.body.angvel().y;
+    const turn = -Math.sign(beta) * CATCH.k * over - CATCH.damp * w;
+    st.body.applyTorqueImpulse({ x: 0, y: turn * inertia().y * dt, z: 0 }, true);
   }
 
   /** aria e gomme che frenano, e lo spoiler che schiaccia */

@@ -13,7 +13,8 @@ import { MOPED } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { heavyMass } from '../items/grab';
 import type { Physics } from '../world/physics';
-import { RideKeys, SeatedRider, createProbe } from './rideKit';
+import { createProbe } from './probe';
+import { RideKeys, SeatedRider } from './rideKit';
 
 // Il motorino di Fred [deciso da Phil]: lo guida solo chi ha il ruolo Fred, un posto solo. La fisica la fa il
 // client di chi ci sta sopra (come la macchina), gli altri seguono gli snapshot. Niente veicolo di Rapier: un
@@ -28,6 +29,7 @@ import { RideKeys, SeatedRider, createProbe } from './rideKit';
 // - impenna partendo a gas pieno; frenando affonda il davanti;
 // - col televisore legato dietro (setLoad) il peso passa sulla ruota dietro: parte più piano, impenna prima e il
 //   davanti, scarico, gira più largo;
+// - contro un muro di striscio ci si struscia e si va avanti (Phil, 25 dicembre); di petto, forte, Fred vola;
 // - col 70cc di Prigozhin (tuned, BOOSTS.motore70) va un po' più forte (~106 km/h) e impenna davvero: SHIFT tenuto col
 //   gas tira su il davanti, si dosa mollando e riprendendo; oltre `WHEELIE.flip` ci si ribalta all'indietro;
 // - sempre col 70cc, SHIFT col freno (S) è lo stoppino: il peso va tutto davanti e si alza la coda. Si dosa allo stesso
@@ -218,8 +220,12 @@ export function createMoped(
 
   // un corpo cinematico: la macchina e la gente ci sbattono contro, lui si muove da solo
   const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased());
+  const solid: { half: [number, number, number]; at: [number, number, number] } = {
+    half: [0.85, 0.45, 0.22],
+    at: [0, 0.5, 0],
+  };
   const collider = world.createCollider(
-    R.ColliderDesc.cuboid(0.85, 0.45, 0.22).setTranslation(0, 0.5, 0),
+    R.ColliderDesc.cuboid(...solid.half).setTranslation(...solid.at),
     body,
   );
 
@@ -284,8 +290,7 @@ export function createMoped(
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const left = () => new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const tmp = new THREE.Vector3();
-  const { groundAt, blockedAhead, exitSpot } = createProbe(phys, collider, heightAt);
-  const hitAhead = (d: THREE.Vector3) => blockedAhead(pos, yaw, d, 0.95, [0.45, 0.95]);
+  const { groundAt, sweep, footing, exitSpot } = createProbe(phys, collider, heightAt);
 
   /** il passo di fisica di chi guida */
   const drive = (dt: number, onThrow?: (push: THREE.Vector3) => void) => {
@@ -449,29 +454,30 @@ export function createMoped(
     }
 
     // spostamento
-    yaw = wrapAngle(yaw + yawRate * dt);
     const f = fwd();
-    const lf = left();
-    const move = f
-      .clone()
-      .multiplyScalar(vx * dt)
-      .addScaledVector(lf, vy * dt);
+    const wv = f.clone().multiplyScalar(vx).addScaledVector(left(), vy);
+    const next = wrapAngle(yaw + yawRate * dt);
     // di traverso troppo (la coda è partita e non l'hai ripresa): si scivola giù, Fred e motorino per terra
     const slip = Math.atan2(Math.abs(vy), Math.abs(vx));
     if (onThrow && !airborne && Math.hypot(vx, vy) > P.lowsideSpeed && slip > P.lowsideSlip) {
-      const wv = f.clone().multiplyScalar(vx).addScaledVector(lf, vy);
       sfx.carCrash([pos.x, pos.y + 0.3, pos.z], Math.min(1, wv.length() / 15) * 0.7);
       crashes++;
       crashOut(onThrow, wv.multiplyScalar(0.9).setY(1.2));
       return;
     }
-    if (hitAhead(move)) {
-      // contro un muro: piano rimbalza, forte Fred va giù
-      const v = Math.hypot(vx, vy);
-      sfx.carCrash([pos.x, pos.y + 0.5, pos.z], Math.min(1, v / 15) * 0.7);
-      crashes++;
-      if (v > P.throwSpeed && onThrow) {
-        // forte: Fred va giù e rotola, il motorino rimbalza indietro e cade di lato strisciando
+    // i muri: ci si struscia lungo e si perde solo quello che ci andava contro; di petto e forte Fred va giù
+    const v = wv.length();
+    const before = { x: pos.x, z: pos.z, yaw };
+    const wall = sweep(pos, { from: yaw, to: next, pitch: 0 }, wv, dt, solid);
+    yaw = wall.yaw;
+    if (wall.blocked) yawRate = 0;
+    if (wall.into) {
+      if (wall.into > 1.5) {
+        sfx.carCrash([pos.x, pos.y + 0.5, pos.z], Math.min(1, wall.into / 15) * 0.7);
+        crashes++;
+      }
+      if (wall.into > P.throwSpeed && onThrow) {
+        // Fred va giù e rotola, il motorino rimbalza indietro e cade di lato strisciando
         vx *= -0.25;
         vy *= 0.3;
         yawRate = (vy >= 0 ? 1 : -1) * 2.5;
@@ -484,24 +490,26 @@ export function createMoped(
         );
         return;
       }
-      vx *= -0.2;
-      vy *= 0.2;
-      yawRate *= 0.3;
-      move.set(0, 0, 0);
+      vx = wv.dot(fwd());
+      vy = wv.dot(left());
+      // il muso si raddrizza lungo il muro
+      const along = wrapAngle(Math.atan2(-wv.z, wv.x) - yaw);
+      if (Math.abs(along) < 1.2 && wv.length() > 1.5) yawRate += along * Math.min(1, dt * 40);
     }
-    const nx = pos.x + move.x;
-    const nz = pos.z + move.z;
     // terreno sotto le due ruote
-    const gf = groundAt(nx + f.x * MOPED.axle, nz + f.z * MOPED.axle, pos.y + P.step + 0.05);
-    const gr = groundAt(nx - f.x * MOPED.axle, nz - f.z * MOPED.axle, pos.y + P.step + 0.05);
-    const g = Math.max(gf, gr);
-    if (g > pos.y + P.step) {
+    const at = footing(before, pos.x, pos.z, yaw, MOPED.axle, pos.y, P.step);
+    let [gf, gr] = [pos.y, pos.y];
+    if (!at) {
       // gradino troppo alto: fermo lì
+      pos.x = before.x;
+      pos.z = before.z;
+      yaw = before.yaw;
+      yawRate = 0;
       vx *= -0.1;
       vy = 0;
     } else {
-      pos.x = nx;
-      pos.z = nz;
+      [gf, gr] = [at.front, at.rear];
+      const g = Math.max(gf, gr);
       if (g >= pos.y - 0.04) {
         // a terra (anche salendo un marciapiede, che costa un po' di velocità)
         if (g > pos.y + 0.06) vx *= 0.9;
@@ -551,16 +559,15 @@ export function createMoped(
       slideVel.set(0, 0, 0);
       sliding = false;
     } else slideVel.multiplyScalar((sp - dec) / sp);
+    const was = yaw;
     yaw = wrapAngle(yaw + slideSpin * dt);
     slideSpin *= Math.max(0, 1 - dt * 1.5);
-    const move = slideVel.clone().multiplyScalar(dt);
-    if (hitAhead(move)) {
-      sfx.crash([pos.x, pos.y + 0.3, pos.z], Math.min(0.5, sp / 20));
-      slideVel.multiplyScalar(-0.2);
+    // contro un muro striscia di fianco
+    const wall = sweep(pos, { from: was, to: yaw, pitch: 0 }, slideVel, dt, solid);
+    yaw = wall.yaw;
+    if (wall.into) {
+      sfx.crash([pos.x, pos.y + 0.3, pos.z], Math.min(0.5, wall.into / 20));
       slideSpin *= 0.5;
-    } else {
-      pos.x += move.x;
-      pos.z += move.z;
     }
     pos.y = groundAt(pos.x, pos.z, pos.y + PHYS.step);
     lean += (fallSide * 1.42 - lean) * Math.min(1, dt * 10);

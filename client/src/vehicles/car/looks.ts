@@ -15,7 +15,6 @@ import {
   HUB_Y,
   LEVER,
   LID_OPEN,
-  REST,
   RIDE,
   SEATS,
   WHEELS,
@@ -208,7 +207,7 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     const arm = new THREE.Vector3();
     WHEELS.forEach((w, i) => {
       const o = wheelObjs[i]!;
-      const len = st.driving ? (st.vc.wheelSuspensionLength(i) ?? REST) : far.susp[i]!;
+      const len = st.driving ? st.wheels.list[i]!.len : far.susp[i]!;
       // la ruota non sale mai oltre il cielo del suo vano
       const hubY = Math.min(HUB_Y + 0.12, wheelY() - len);
       const x = wheelX(w);
@@ -238,7 +237,7 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
       o.holder.scale.set(1, st.flat ? FLAT : 1, st.flat ? 1.22 : 1);
       // le ruote di sinistra sono girate: la coppa guarda fuori
       o.holder.rotation.y = (o.side < 0 ? Math.PI : 0) + (w.front ? st.steer : 0);
-      if (st.driving) o.spin.rotation.z = -o.side * (st.vc.wheelRotation(i) ?? 0);
+      if (st.driving) o.spin.rotation.z = -o.side * st.wheels.list[i]!.spin;
       else o.spin.rotation.z -= o.side * (speed / radius()) * dt;
     });
   }

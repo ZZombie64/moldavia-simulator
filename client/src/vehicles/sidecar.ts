@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import {
-  NAVI_SHORE_X,
   type ClientMessage,
   type PlayerState,
   type SidecarState,
@@ -15,67 +14,19 @@ import type { makePuppetRig } from '../characters/puppet';
 import { sitOn, type SeatKind } from '../characters/sit';
 import type { RGB } from '../render/clay';
 import type { Physics } from '../world/physics';
-import { RideKeys, SeatedRider, createProbe } from './rideKit';
+import { AUTO_TUNE, Glide, MOTO, VAN_TUNE, type GlideTune } from './glide';
+import { createProbe } from './probe';
+import { RideKeys, SeatedRider } from './rideKit';
 
 // La moto col sidecar delle villette (docs/design.md, «Le villette», colpo 3): certe notti sta nel cortile di una
 // villetta (sidecarVilla in shared/items.ts), troppo grossa per il baule. La guida chiunque; la muove il client di
 // chi ci sta sopra (come il motorino), gli altri seguono gli snapshot; il server tiene chi la guida e dov'è e, se
 // all'alba è alla base, la vende. Il motore è vecchio e fa un gran baccano. È anche la moto del quinto nel colpo in
-// banca, e lì ci si deve scappare (Phil, 24 dicembre: «rendi la fisica di guida decente»): vedi MOTO e driveMoto.
+// banca, e lì ci si deve scappare (Phil, 24 dicembre: «rendi la fisica di guida decente»). Come si guidano sta in glide.ts.
 
 // Lo stesso codice muove i due mezzi da rubare per il colpo in banca (docs/colpo-banca.md): il furgone delle armi, che
 // finché non lo si ferma gira da solo (lo muove il server), e l'auto della fuga.
 
-const PHYS = {
-  /** spinta (m/s²), velocità massima e in retro (m/s), freno, aria */
-  accel: 3.4,
-  top: 17,
-  reverse: 2.5,
-  brake: 7,
-  drag: 0.6,
-  /** sterzo massimo da fermo e quanto si stringe con la velocità; passo (m) */
-  steerMax: 0.8,
-  steerFade: 0.16,
-  steerRate: 2.4,
-  wheelbase: 1.5,
-  /** quanto tira verso la moto accelerando (rad/s a gas pieno) */
-  pull: 0.12,
-  /** gradino che sale da sola (m) */
-  step: 0.28,
-};
-/**
- * La guida della moto [proposta]. La velocità è un vettore: il muso gira con lo sterzo e le gomme lo inseguono finché
- * tengono, poi si va di traverso. Col freno a mano (SPAZIO) il dietro scivola; col gas a fondo nelle curve strette si
- * allarga un po'. Tre ruote: non si piega, si corica in fuori, e curvando a destra la ruota del sidecar si alza.
- */
-const MOTO = {
-  accel: 7.2,
-  top: 28,
-  reverse: 4.5,
-  brake: 11,
-  roll: 0.7,
-  /** freno motore a gas chiuso, a tutta velocità (m/s²) */
-  engine: 1.6,
-  /** sterzo da fermi (rad), quanto si stringe con la velocità, quanto è svelto (rad/s) */
-  steerMax: 0.62,
-  steerFade: 0.055,
-  steerRate: 3.2,
-  wheelbase: 1.5,
-  /** quanta curva regge (m/s²), quanto in fretta le gomme fermano lo scivolare di lato, col freno a mano, a gas pieno */
-  corner: 11,
-  grip: 15,
-  handGrip: 3.4,
-  powerLoss: 0.4,
-  /** quanto è pronta a girare (1/s) */
-  turn: 9,
-  /** quanto tira verso la moto partendo a gas aperto (rad/s): in velocità va dritta */
-  pull: 0.03,
-  step: 0.3,
-  gravity: 13,
-  /** ogni carico d'oro toglie un po' di spinta; una gomma a terra toglie punta e tenuta */
-  load: 0.025,
-  flat: 0.72,
-};
 /** l'asse della forcella, nel sistema della moto (blender/moto-sidecar/moto.py) */
 const FORK = new THREE.Vector3(-0.31, 0.65, 0).normalize();
 /** a che velocità si cambia (m/s): il motore sale e ricade a ogni marcia */
@@ -85,21 +36,20 @@ type RideKind = 'sidecar' | 'van' | 'auto';
 /** come ci si siede (characters/sit.ts) */
 const POSE: Record<RideKind, SeatKind> = { sidecar: 'moto', van: 'van', auto: 'fuga' };
 interface Spec {
-  phys: typeof PHYS;
+  tune: GlideTune;
   /** dove si siede e quanto stanno sopra gli occhi, nel sistema del mezzo (davanti +x) */
   seat: THREE.Vector3;
   eye: number;
   /** la scatola solida: mezze misure e centro */
   half: [number, number, number];
   at: [number, number, number];
-  /** da dove guarda se c'è un muro: quanto davanti al centro, e a che lati (z) */
-  reach: number;
-  sides: number[];
   /** mezzo passo, per la pendenza; quanto di lato si scende */
   axle: number;
   out: number;
-  /** la guida della moto (driveMoto) invece di quella semplice dei mezzi da rubare */
+  /** la moto: la forcella, le ruote che girano, le gomme che si sentono */
   moto?: boolean;
+  /** quanto si corica in curva (rad per m/s²), girando a sinistra e a destra, e al massimo */
+  roll: { left: number; right: number; max: [number, number] };
   /** la visuale da fuori: quanto indietro, a che altezza guarda, di quanto sta più su, dove punta */
   view: { dist: number; look: number; up: number; aim: number };
   model(paint?: RGB): ReturnType<typeof assetMesh>;
@@ -127,14 +77,14 @@ function mountWheel(
 }
 const SPEC: Record<RideKind, Spec> = {
   sidecar: {
-    phys: { ...PHYS, top: MOTO.top },
+    tune: MOTO,
     moto: true,
     seat: new THREE.Vector3(-0.15, 0.78, 0),
     eye: 0.75,
     half: [1.05, 0.45, 0.8],
     at: [0, 0.5, 0.45],
-    reach: 1.1,
-    sides: [0, 0.85],
+    // girando a sinistra la spinta va a destra, sul sidecar: poco; a destra la sua ruota si alza
+    roll: { left: 0.0045, right: 0.0125, max: [-0.16, 0.06] },
     axle: 0.75,
     out: 1,
     view: { dist: 4.4, look: 1.15, up: 1.1, aim: 0.8 },
@@ -147,13 +97,12 @@ const SPEC: Record<RideKind, Spec> = {
     },
   },
   van: {
-    phys: { ...PHYS, accel: 4, top: 21, reverse: 4, wheelbase: 2.9, steerMax: 0.62, pull: 0 },
+    tune: VAN_TUNE,
     seat: new THREE.Vector3(0.72, 0.95, -0.47),
     eye: 0.78,
     half: [2.45, 0.8, 0.95],
     at: [0, 1.25, 0],
-    reach: 2.5,
-    sides: [-0.8, 0, 0.8],
+    roll: { left: 0.011, right: 0.011, max: [-0.075, 0.075] },
     axle: 1.45,
     out: 1.7,
     view: { dist: 6.6, look: 1.9, up: 1.5, aim: 1.35 },
@@ -170,22 +119,12 @@ const SPEC: Record<RideKind, Spec> = {
     },
   },
   auto: {
-    phys: {
-      ...PHYS,
-      accel: 6.5,
-      top: 30,
-      reverse: 5,
-      brake: 10,
-      wheelbase: AXLE.front - GETAWAY_REAR,
-      steerMax: 0.62,
-      pull: 0,
-    },
+    tune: AUTO_TUNE,
     seat: new THREE.Vector3(-0.15, 0.47, -0.37),
     eye: 0.72,
     half: [2.03, 0.45, 0.8],
     at: [0, 0.75, 0],
-    reach: 2.1,
-    sides: [-0.7, 0, 0.7],
+    roll: { left: 0.007, right: 0.007, max: [-0.06, 0.06] },
     axle: 1.2,
     out: 1.5,
     view: { dist: 5.2, look: 1.55, up: 1.35, aim: 1.25 },
@@ -248,38 +187,15 @@ export function createSidecar(
   );
 
   const tyres = spec.moto ? createTyres() : null;
-  /** la moto: velocità sul piano (m/s), quanto gira (rad/s), quanto sale o cade, se è per aria */
-  const vel = new THREE.Vector3();
-  let spin = 0;
-  let vy = 0;
-  let air = false;
-  let slip = 0;
-  let hand = false;
   /** il corpo che si corica e molleggia: rollio e beccheggio con la loro velocità */
-  const sway = { roll: 0, rollV: 0, dive: 0, diveV: 0, bump: 0, bumpV: 0, side: 0, push: 0 };
+  const sway = { roll: 0, rollV: 0, dive: 0, diveV: 0, bump: 0, bumpV: 0 };
   let rolled = 0;
   /** i borsoni nella barchetta, e la gomma a terra */
   let loads = 0;
-  let flat = false;
   const bags: THREE.Object3D[] = [];
-  /** l'ultimo punto all'asciutto: chi finisce nel lago si ritrova lì, dalla parte da cui veniva */
-  const dry = {
-    pos: home.pos.clone(),
-    yaw: home.yaw,
-    t: 0,
-    next: home.pos.clone(),
-    nextYaw: home.yaw,
-  };
-  let wet = 0;
   let onRescue: (() => void) | null = null;
 
-  const pos = home.pos.clone();
-  let yaw = home.yaw;
-  let pitch = 0;
-  let speed = 0;
   let throttle = 0;
-  let steer = 0;
-  let steerAngle = 0;
   let rider: string | null = null;
   /** gli altri a bordo: il primo accanto a chi guida, gli altri dietro, al chiuso */
   let mates: (string | null)[] = [];
@@ -287,9 +203,8 @@ export function createSidecar(
   let pulled: { pos: Vec3; yaw: number } | null = null;
   /** rotto: una gomma a terra */
   let wreck = false;
-  const own = { ...spec.phys };
-  const target = pos.clone();
-  let targetYaw = yaw;
+  const target = home.pos.clone();
+  let targetYaw = home.yaw;
   let targetAt = 0;
   let selfId = '';
   let send: (msg: ClientMessage) => void = () => {};
@@ -300,258 +215,58 @@ export function createSidecar(
   const engine = createEngine();
   engine.voice(kind === 'auto' ? 'serie' : 'bucata', kind === 'auto' ? 'serie' : 'grosso');
 
-  const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const probe = createProbe(phys, collider, heightAt);
+  const { groundAt, exitSpot } = probe;
+  const go = new Glide(home.pos.clone(), home.yaw, { ...spec.tune }, spec, probe, {
+    hit(into) {
+      sfx.carCrash([pos.x, pos.y + 0.5, pos.z], Math.min(1, into / 15) * 0.7);
+      crashes++;
+      sway.diveV -= Math.min(2.2, into * 0.16);
+    },
+    land(v) {
+      sfx.carCrash([pos.x, pos.y, pos.z], Math.min(1, v / 14) * 0.5);
+      sway.bumpV -= Math.min(3, v * 0.35);
+    },
+    rescued: () => onRescue?.(),
+  });
+  const { pos } = go;
   const tmp = new THREE.Vector3();
-  const { groundAt, blockedAhead, exitSpot } = createProbe(phys, collider, heightAt);
-  /** davanti c'è un muro lungo lo spostamento d (dal muso, e dal muso del sidecar) */
-  const hitAhead = (d: THREE.Vector3) =>
-    blockedAhead(pos, yaw, d, spec.reach, [0.35, 0.8], spec.sides);
 
   const drive = (dt: number) => {
-    const P = own;
-    const { gas, brk, steer: steerIn } = keys.drive();
-    const max = P.steerMax / (1 + Math.abs(speed) * P.steerFade);
-    steerAngle += Math.max(
-      -P.steerRate * dt,
-      Math.min(P.steerRate * dt, steerIn * max - steerAngle),
-    );
-    steer = steerAngle / P.steerMax;
-    throttle = gas;
-    // gas, freno, retro da fermi
-    if (gas > 0) speed += P.accel * gas * (1 - Math.max(0, speed) / P.top) * dt;
-    if (brk > 0) {
-      if (speed > 0.3) speed = Math.max(0, speed - P.brake * brk * dt);
-      else speed = Math.max(-P.reverse, speed - P.accel * 0.6 * brk * dt);
-    }
-    speed -= Math.sign(speed) * Math.min(Math.abs(speed), P.drag * dt + speed * speed * 0.002 * dt);
-    // gira come una macchina; accelerando tira verso la moto (a sinistra), frenando verso il sidecar
-    yaw = wrapAngle(
-      yaw +
-        ((speed * Math.tan(steerAngle)) / P.wheelbase) * dt +
-        (gas - brk * 0.6) * P.pull * Math.min(1, Math.abs(speed) / 4) * dt,
-    );
-    const move = fwd().multiplyScalar(speed * dt);
-    if (hitAhead(move)) {
-      if (Math.abs(speed) > 2) {
-        sfx.carCrash([pos.x, pos.y + 0.5, pos.z], Math.min(1, Math.abs(speed) / 15) * 0.6);
-        crashes++;
-      }
-      speed *= -0.2;
-      return;
-    }
-    const nx = pos.x + move.x;
-    const nz = pos.z + move.z;
-    const f = fwd();
-    const gf = groundAt(nx + f.x * spec.axle, nz + f.z * spec.axle, pos.y + P.step + 0.05);
-    const gr = groundAt(nx - f.x * spec.axle, nz - f.z * spec.axle, pos.y + P.step + 0.05);
-    const g = Math.max(gf, gr);
-    if (g > pos.y + P.step) {
-      speed *= -0.1;
-      return;
-    }
-    pos.x = nx;
-    pos.z = nz;
-    // giù dai gradini cade con un po' di gravità, su li sale
-    pos.y = g >= pos.y - 0.05 ? g : Math.max(g, pos.y - 6 * dt);
-    pitch += (Math.atan2(gf - gr, spec.axle * 2) - pitch) * Math.min(1, dt * 8);
+    const pedals = keys.drive();
+    throttle = pedals.gas;
+    go.step(dt, { ...pedals, hand: keys.is('Space') });
   };
 
-  /** cosa c'è davanti andando verso dir: quanto è lontano e da che parte guarda (le rampe non contano) */
-  const wallAhead = (dir: THREE.Vector3, len: number) => {
-    const f = fwd();
-    const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const [a, b] = [Math.abs(dir.dot(f)), Math.abs(dir.dot(side))];
-    const [hx, , hz] = spec.half;
-    // dal centro della scatola, su tutta la larghezza che si sposta
-    const c = pos.clone().addScaledVector(side, spec.at[2]);
-    const across = new THREE.Vector3(-dir.z, 0, dir.x);
-    const wide = (a * hz + b * hx) * 0.92;
-    const reach = a * hx + b * hz + len;
-    let best: { d: number; n: THREE.Vector3 } | null = null;
-    for (const w of [-1, -0.5, 0, 0.5, 1])
-      for (const h of [0.38, 0.85]) {
-        tmp.set(c.x, pos.y + h, c.z).addScaledVector(across, w * wide);
-        const hit = phys.rayHit(tmp, dir, reach, collider);
-        if (!hit || Math.abs(hit.normal.y) > 0.6) continue;
-        const n = hit.normal.clone().setY(0);
-        // già dentro a qualcosa: da lì si deve poter uscire
-        if (n.lengthSq() < 0.1) continue;
-        const d = hit.point.distanceTo(tmp) - (reach - len);
-        if (!best || d < best.d) best = { d, n: n.normalize() };
-      }
-    return best;
-  };
-
-  const driveMoto = (dt: number) => {
-    const M = MOTO;
-    const { gas, brk, steer: steerIn } = keys.drive();
-    hand = keys.is('Space');
-    const f = fwd();
-    const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    let vf = vel.dot(f);
-    let vs = vel.dot(side);
-    const v = Math.abs(vf);
-    const hold = flat ? M.flat : 1;
-    const top = M.top * (flat ? 0.8 : 1);
-    const max = M.steerMax / (1 + v * M.steerFade);
-    // torna dritto un po' più in fretta di quanto gira
-    const rate = M.steerRate * (steerIn ? 1 : 1.5) * dt;
-    steerAngle += Math.max(-rate, Math.min(rate, steerIn * max - steerAngle));
-    steer = steerAngle / M.steerMax;
-    throttle = gas;
-    const was = vf;
-    if (!air) {
-      const heavy = 1 - loads * M.load;
-      const drowned = pos.x > NAVI_SHORE_X && pos.y < -1;
-      if (gas > 0 && !hand && !drowned)
-        vf += M.accel * heavy * gas * (vf < 0 ? 1.6 : 1 - Math.pow(Math.max(0, vf) / top, 2)) * dt;
-      if (brk > 0) {
-        if (vf > 0.4) vf = Math.max(0, vf - M.brake * hold * brk * dt);
-        else if (!drowned) vf = Math.max(-M.reverse, vf - M.accel * 0.6 * brk * dt);
-      }
-      const drag = M.roll + (gas > 0 ? 0 : M.engine * Math.min(1, v / 12)) + (hand ? 2.6 : 0);
-      vf -= Math.sign(vf) * Math.min(Math.abs(vf), drag * dt);
-      if (drowned) vf *= Math.exp(-3 * dt);
-      // in salita si fatica, in discesa si prende velocità (da ferma sta: è in marcia)
-      if (v > 0.5 || gas > 0) vf -= 8.5 * Math.sin(pitch) * dt;
-      // il muso gira come vuole lo sterzo, finché le gomme tengono; di traverso col freno a mano gira di più
-      const most = (M.corner * hold * (hand ? 1.7 : 1)) / Math.max(3, v);
-      const want =
-        Math.max(-most, Math.min(most, (vf * Math.tan(steerAngle)) / M.wheelbase)) +
-        (gas - brk) * M.pull * Math.min(1, v / 3) * Math.max(0, 1 - v / 9);
-      spin += (want - spin) * Math.min(1, dt * M.turn);
-      // le gomme fermano lo scivolare di lato, fino a quanto tengono
-      const power = 1 - M.powerLoss * gas * Math.min(1, Math.abs(steer) * 1.6) * (v < 16 ? 1 : 0.4);
-      const grip = (hand ? M.handGrip : M.grip * power) * hold;
-      const bite = Math.min(Math.abs(vs), grip * dt);
-      vs -= Math.sign(vs) * bite;
-      // uscendo dalla scivolata col gas, un po' di quella velocità torna in avanti
-      if (!hand && gas > 0 && vf > 1) vf += bite * 0.45 * gas;
-      slip = Math.min(1, Math.max(0, (Math.abs(vs) - 0.7) / 4) + (hand && v > 3 ? 0.35 : 0));
-    } else {
-      slip = 0;
-      spin *= Math.exp(-0.6 * dt);
-    }
-    const lat = spin * vf;
-    vel.copy(f).multiplyScalar(vf).addScaledVector(side, vs);
-    yaw = wrapAngle(yaw + spin * dt);
-
-    // i muri: ci si striscia lungo, e si perde solo quello che ci andava contro
-    for (let k = 0; k < 2; k++) {
-      const len = vel.length() * dt;
-      if (len < 1e-4) break;
-      const dir = vel.clone().normalize();
-      const w = wallAhead(dir, len);
-      if (!w) break;
-      const into = -vel.dot(w.n);
-      if (into <= 0) break;
-      if (into > 2.5) {
-        sfx.carCrash([pos.x, pos.y + 0.5, pos.z], Math.min(1, into / 15) * 0.7);
-        crashes++;
-        sway.diveV -= Math.min(2.2, into * 0.16);
-      }
-      vel.addScaledVector(w.n, into * 1.18);
-      vel.multiplyScalar(1 - Math.min(0.35, into * 0.02));
-      // il muso si raddrizza lungo il muro
-      const along = wrapAngle(Math.atan2(-vel.z, vel.x) - yaw);
-      if (Math.abs(along) < 1.2 && vel.length() > 1.5)
-        yaw = wrapAngle(yaw + along * Math.min(1, dt * 6));
-      spin *= 0.6;
-      if (k) vel.set(0, 0, 0);
-    }
-    speed = vel.dot(fwd());
-
-    const flatten = air ? 1 : Math.cos(pitch);
-    const nx = pos.x + vel.x * flatten * dt;
-    const nz = pos.z + vel.z * flatten * dt;
-    const g2 = fwd();
-    const gf = groundAt(nx + g2.x * spec.axle, nz + g2.z * spec.axle, pos.y + M.step + 0.05);
-    const gr = groundAt(nx - g2.x * spec.axle, nz - g2.z * spec.axle, pos.y + M.step + 0.05);
-    const g = Math.max(gf, gr);
-    if (g > pos.y + M.step + 0.04) {
-      // un gradino troppo alto è un muro
-      vel.multiplyScalar(-0.15);
-      speed = vel.dot(fwd());
-      return;
-    }
-    pos.x = nx;
-    pos.z = nz;
-    const fall = vy - M.gravity * dt;
-    if (pos.y + fall * dt > g + 0.03) {
-      // il terreno se ne va da sotto: si vola
-      air = pos.y - g > 0.12 || air;
-      vy = fall;
-      pos.y += vy * dt;
-    } else {
-      if (air && vy < -2.5) {
-        sfx.carCrash([pos.x, pos.y, pos.z], Math.min(1, -vy / 14) * 0.5);
-        sway.bumpV += Math.max(-3, vy * 0.35);
-      }
-      air = false;
-      // la spinta in su di una rampa resta addosso quando finisce
-      const up = (g - pos.y) / Math.max(dt, 1e-3);
-      vy = Math.max(-4, Math.min(9, vy + (up - vy) * Math.min(1, dt * 14)));
-      if (Math.abs(vy) < 0.05) vy = 0;
-      pos.y = g;
-    }
-    const slope = air ? pitch * (1 - dt * 0.5) : Math.atan2(gf - gr, spec.axle * 2);
-    pitch += (slope - pitch) * Math.min(1, dt * 9);
-    sway.side = air ? 0 : lat;
-    sway.push = air ? 0 : (vf - was) / Math.max(dt, 1e-3);
-
-    // nel lago il motore si spegne: dopo un attimo ci si ritrova dove si era ancora all'asciutto
-    if (pos.y < -0.5 && pos.x > NAVI_SHORE_X - 6) {
-      wet += dt;
-      if (wet > 2.2) {
-        pos.copy(dry.pos);
-        yaw = dry.yaw;
-        vel.set(0, 0, 0);
-        speed = spin = steerAngle = vy = wet = 0;
-        air = false;
-        onRescue?.();
-      }
-    } else {
-      wet = 0;
-      dry.t += dt;
-      if (!air && dry.t > 1.5) {
-        // si tiene quello di prima: l'ultimo può essere già sull'orlo
-        dry.t = 0;
-        dry.pos.copy(dry.next);
-        dry.yaw = dry.nextYaw;
-        dry.next.copy(pos);
-        dry.nextYaw = yaw;
-      }
-    }
-  };
-
-  /** il corpo della moto si corica in fuori, affonda in frenata, saltella; le ruote girano */
+  /** il corpo si corica in fuori, affonda in frenata, saltella; le ruote della moto girano */
   const settle = (dt: number) => {
     const spring = (x: number, xv: number, to: number, k: number, c: number): [number, number] => {
       const nv = xv + ((to - x) * k - xv * c) * dt;
       return [x + nv * dt, nv];
     };
-    // girando a sinistra la spinta va a destra, sul sidecar: poco; a destra la sua ruota si alza
-    const lean = sway.side > 0 ? sway.side * 0.0045 : sway.side * 0.0125;
+    const { left, right, max } = spec.roll;
+    const lean = go.side * (go.side > 0 ? left : right);
     [sway.roll, sway.rollV] = spring(
       sway.roll,
       sway.rollV,
-      Math.max(-0.16, Math.min(0.06, lean)),
+      Math.max(max[0], Math.min(max[1], lean)),
       90,
       11,
     );
-    const nod = Math.max(-0.055, Math.min(0.04, sway.push * 0.0055));
+    const nod = Math.max(-0.055, Math.min(0.04, go.push * 0.0055));
     [sway.dive, sway.diveV] = spring(sway.dive, sway.diveV, nod, 120, 12);
-    const rough = Math.min(1, Math.abs(speed) / 20) * (air ? 0 : 0.35);
+    const rough = Math.min(1, Math.abs(go.speed) / 20) * (go.air ? 0 : 0.35);
     sway.bumpV += (Math.random() - 0.5) * rough * Math.sqrt(dt * 60);
     [sway.bump, sway.bumpV] = spring(sway.bump, sway.bumpV, 0, 260, 16);
     sway.bump = Math.max(-0.07, Math.min(0.04, sway.bump));
-    rolled += speed * dt;
-    const lock = hand && rider === selfId;
+    if (!spec.moto) return;
+    rolled += go.speed * dt;
+    const lock = go.hand && rider === selfId;
     for (const [tag, r] of WHEEL_R) {
       const w = m.tags[tag];
       if (w && !(lock && tag === 'ruota-post')) w.rotation.z = -(rolled / r) % (Math.PI * 2);
     }
-    m.tags.sterzo?.quaternion.setFromAxisAngle(FORK, steer * MOTO.steerMax);
+    m.tags.sterzo?.quaternion.setFromAxisAngle(FORK, go.steer * MOTO.steerMax);
   };
 
   const seated = new SeatedRider(pitchG, POSE[kind]);
@@ -564,19 +279,17 @@ export function createSidecar(
     // le lancette dell'auto della fuga (gli altri mezzi non ne hanno)
     const needle = (tag: string, part: number) =>
       m.tags[tag]?.rotation.set(DIAL.from + Math.min(1, part) * DIAL.span, 0, 0);
-    needle(SEDAN_PARTS.speedo, (Math.abs(speed) * 3.6) / DIAL.kmh);
-    needle(SEDAN_PARTS.tach, rider ? 0.13 + (Math.abs(speed) / own.top) * 0.6 : 0);
-    if (m.tags.sterzo && !spec.moto) m.tags.sterzo.rotation.x = -steer * 2.5;
-    root.rotation.y = yaw;
-    pitchG.rotation.z = pitch + sway.dive + (wreck ? -0.02 : 0);
-    if (spec.moto) {
-      // ci si corica attorno alla linea fra le ruote della moto: è la ruota del sidecar che sale
-      pitchG.rotation.x = sway.roll;
-      pitchG.position.y = Math.max(0, sway.bump * 0.6) + Math.min(0, sway.bump) * 0.3;
-    } else if (kind === 'van') pitchG.rotation.x = wreck ? 0.035 : 0;
+    needle(SEDAN_PARTS.speedo, (Math.abs(go.speed) * 3.6) / DIAL.kmh);
+    needle(SEDAN_PARTS.tach, rider ? 0.13 + (Math.abs(go.speed) / go.tune.top) * 0.6 : 0);
+    if (m.tags.sterzo && !spec.moto) m.tags.sterzo.rotation.x = -go.steer * 2.5;
+    root.rotation.y = go.yaw;
+    pitchG.rotation.z = go.pitch + sway.dive + (wreck ? -0.02 : 0);
+    // la moto ci si corica attorno alla linea fra le sue ruote: è quella del sidecar che sale
+    pitchG.rotation.x = sway.roll + (kind === 'van' && wreck ? 0.035 : 0);
+    pitchG.position.y = Math.max(0, sway.bump * 0.6) + Math.min(0, sway.bump) * 0.3;
     body.setNextKinematicTranslation({ x: pos.x, y: pos.y, z: pos.z });
     body.setNextKinematicRotation(
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), go.yaw),
     );
   };
   pos.y = groundAt(pos.x, pos.z, heightAt(pos.x, pos.z) + 1.5);
@@ -610,7 +323,11 @@ export function createSidecar(
     },
     /** quanto tira e quanto corre, coi pezzi comprati */
     set tune(t: { accel: number; top: number }) {
-      Object.assign(own, t);
+      Object.assign(go.tune, t);
+    },
+    /** quanto toglie il carico alla ripresa (0–1) */
+    set burden(k: number) {
+      go.burden = k;
     },
     set wreck(on: boolean) {
       wreck = on;
@@ -623,12 +340,12 @@ export function createSidecar(
       return pos;
     },
     get yaw() {
-      return yaw;
+      return go.yaw;
     },
     /** com'è la visuale da fuori di questo mezzo */
     view: spec.view,
     get speed() {
-      return speed;
+      return go.speed;
     },
     get crashes() {
       return crashes;
@@ -664,10 +381,10 @@ export function createSidecar(
           );
         if (s.yaw !== undefined) targetYaw = s.yaw;
         targetAt = now;
-        speed = s.speed;
+        if (wasMine) go.stop();
+        go.speed = s.speed;
         throttle = s.throttle;
-        steer = s.steer;
-        if (wasMine) steerAngle = 0;
+        go.steer = s.steer;
       } else if (!wasMine) {
         // appena salito: parte da fermo da dove l'ha lasciata il server
         if (s.pos)
@@ -676,59 +393,69 @@ export function createSidecar(
             kind === 'sidecar' && s.pos[1] ? s.pos[1] : groundAt(s.pos[0], s.pos[2], pos.y + 1),
             s.pos[2],
           );
-        if (s.yaw !== undefined) yaw = s.yaw;
-        speed = steerAngle = 0;
-        vel.set(0, 0, 0);
-        spin = vy = wet = 0;
-        air = false;
-        for (const p of [dry.pos, dry.next]) p.copy(pos);
-        dry.yaw = dry.nextYaw = yaw;
+        if (s.yaw !== undefined) go.yaw = s.yaw;
+        go.stop();
       }
       seated.update(rider, selfId, players);
       beside?.update(mates[0] ?? null, selfId, players);
     },
     preStep(dt: number) {
       if (rider && rider === selfId) {
-        if (spec.moto) driveMoto(Math.min(dt, 1 / 20));
-        else drive(Math.min(dt, 1 / 20));
+        drive(Math.min(dt, 1 / 20));
         const t = performance.now();
         if (t - lastSend > SEND_MS) {
           lastSend = t;
+          const { yaw, speed, steer } = go;
           send({ t: 'sidecar', pos: [pos.x, pos.y, pos.z], yaw, speed, throttle, steer });
         }
       } else if (pulled) {
-        yaw = pulled.yaw;
+        go.yaw = pulled.yaw;
         const [x, , z] = pulled.pos;
-        const f = fwd();
+        const f = go.forward;
         // il ponte di Navi sta più alto del terreno: conta quello che c'è sotto le ruote
         const top = Math.max(pos.y, pulled.pos[1]) + 0.6;
         const gf = groundAt(x + f.x * spec.axle, z + f.z * spec.axle, top);
         const gr = groundAt(x - f.x * spec.axle, z - f.z * spec.axle, top);
         pos.set(x, pos.y + ((gf + gr) / 2 - pos.y) * Math.min(1, dt * 14), z);
-        pitch += (Math.atan2(gf - gr, spec.axle * 2) - pitch) * Math.min(1, dt * 8);
+        go.pitch += (Math.atan2(gf - gr, spec.axle * 2) - go.pitch) * Math.min(1, dt * 8);
+        go.side = go.push = 0;
       } else if (rider || kind === 'van') {
         const ahead = Math.min(0.25, (Date.now() - targetAt) / 1000);
-        tmp.copy(target).addScaledVector(fwd(), speed * Math.max(0, ahead));
+        tmp.copy(target).addScaledVector(go.forward, go.speed * Math.max(0, ahead));
         pos.lerp(tmp, Math.min(1, dt * 12));
-        const turned = wrapAngle(targetYaw - yaw) * Math.min(1, dt * 12);
-        yaw = wrapAngle(yaw + turned);
+        const turned = wrapAngle(targetYaw - go.yaw) * Math.min(1, dt * 12);
+        go.yaw = wrapAngle(go.yaw + turned);
+        // in salita pende come per chi la guida
+        const at = probe.footing(
+          { ...pos, yaw: go.yaw },
+          pos.x,
+          pos.z,
+          go.yaw,
+          spec.axle,
+          pos.y,
+          0.5,
+        );
+        if (at && Math.max(at.front, at.rear) > pos.y - 0.4)
+          go.pitch +=
+            (Math.atan2(at.front - at.rear, spec.axle * 2) - go.pitch) * Math.min(1, dt * 8);
         // a guardarla da fuori si corica come per chi la guida
-        sway.side += ((turned / Math.max(dt, 1e-3)) * speed - sway.side) * Math.min(1, dt * 6);
-        sway.push = 0;
+        go.side += ((turned / Math.max(dt, 1e-3)) * go.speed - go.side) * Math.min(1, dt * 6);
+        go.push = 0;
       } else {
         pos.lerp(target, Math.min(1, dt * 6));
-        yaw = wrapAngle(yaw + wrapAngle(targetYaw - yaw) * Math.min(1, dt * 6));
-        pitch += (0 - pitch) * Math.min(1, dt * 4);
-        speed = throttle = steer = slip = sway.side = sway.push = 0;
-        hand = false;
+        go.yaw = wrapAngle(go.yaw + wrapAngle(targetYaw - go.yaw) * Math.min(1, dt * 6));
+        go.pitch += (0 - go.pitch) * Math.min(1, dt * 4);
+        throttle = 0;
+        go.stop();
+        go.hand = false;
       }
-      if (spec.moto) settle(Math.min(dt, 1 / 20));
+      settle(Math.min(dt, 1 / 20));
       place();
     },
     update() {
-      const on = !!rider || (kind === 'van' && !pulled && !wreck && Math.abs(speed) > 0.2);
-      const v = Math.abs(speed);
-      let rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, v / own.top) * 0.45);
+      const on = !!rider || (kind === 'van' && !pulled && !wreck && Math.abs(go.speed) > 0.2);
+      const v = Math.abs(go.speed);
+      let rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, v / go.tune.top) * 0.45);
       if (spec.moto) {
         const i = Math.max(
           1,
@@ -741,7 +468,7 @@ export function createSidecar(
       }
       const from: [number, number, number] | null =
         seatOf(selfId) >= 0 ? null : [pos.x, pos.y + 0.4, pos.z];
-      tyres?.set(on ? slip : 0, on ? speed : 0, from);
+      tyres?.set(on ? go.slip : 0, on ? go.speed : 0, from);
       engine.set(on, rpm, from, throttle);
     },
     seatWorld() {
@@ -760,15 +487,15 @@ export function createSidecar(
     /** per le prove: ferma in un punto, col muso verso y (vale per chi la guida) */
     teleport(x: number, z: number, y: number) {
       pos.set(x, groundAt(x, z, heightAt(x, z) + 2), z);
-      yaw = y;
-      speed = steerAngle = spin = vy = 0;
-      vel.set(0, 0, 0);
-      air = false;
+      go.yaw = y;
+      go.stop();
       place();
     },
     /** l'oro nella barchetta (borsoni che si vedono) e la gomma bucata */
     setLoad(n: number, tyre: boolean) {
-      flat = tyre;
+      go.flat = tyre;
+      // ogni carico d'oro toglie un po' di spinta
+      go.burden = n * 0.025;
       if (n === loads) return;
       loads = n;
       const base = m.anchors.carico ?? new THREE.Vector3(-0.12, 0.36, 0.75);
@@ -801,21 +528,21 @@ export function createSidecar(
       onRescue = f;
     },
     get slip() {
-      return slip;
+      return go.slip;
     },
     get flying() {
-      return air;
+      return go.air;
     },
     point() {
       return pos.clone().setY(pos.y + 0.6);
     },
     /** dove scendere: a sinistra (il sidecar è a destra), o dietro */
     exitSpot(blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
-      const left = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const left = new THREE.Vector3(-Math.sin(go.yaw), 0, -Math.cos(go.yaw));
       const sides = [
         [left, spec.out],
         [left.clone().negate(), spec.out],
-        [fwd().negate(), spec.reach + 0.6],
+        [go.forward.negate(), spec.half[0] + 0.7],
       ] as const;
       return exitSpot(pos, sides, blocked);
     },

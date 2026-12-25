@@ -169,6 +169,8 @@ ondeggia una volta e si ferma. Si sente la massa, ma resta guidabile e non si ri
 | Frenata da 79 km/h           | 34 m                | 36–42 m       |
 | 0–50 km/h, tutto di serie    | 5,6 s               | 6–7 s         |
 
+Dal 25 dicembre le ruote sono in `client/src/vehicles/car/wheels.ts` («La guida rifatta» in `docs/design.md`).
+
 Trappole nella fisica:
 
 - `ANTIROLL` è in newton, non segue la massa: se la massa cambia va rifatto. Anche l'inerzia in `setMassProperties`.

@@ -21,6 +21,7 @@ import {
 } from './data';
 import { buildBody } from './shell';
 import { CarNow, FarDriver } from './state';
+import { Wheels } from './wheels';
 
 /** Il corpo fisico: scocca, baule, tetto, ruote e molle, coi pezzi montati; e le misure che dipendono da che auto è. */
 export function createChassis(phys: Physics) {
@@ -75,25 +76,22 @@ export function createChassis(phys: Physics) {
    * dondolio a ogni rigidezza) e in più con gli ammortizzatori (stats.damp): quelli di serie, stanchi (0,6),
    * la lasciano ondeggiare due o tre volte dopo una buca, quelli da corsa (2,8) la fermano quasi subito
    */
-  const springs = (i: number) => {
-    st.vc.setWheelSuspensionRestLength(i, REST + extraSag());
-    st.vc.setWheelMaxSuspensionTravel(i, 0.32 + extraSag());
-    st.vc.setWheelSuspensionStiffness(i, STIFF * st.stats.stiff);
+  const springs = () => {
     // in compressione cambiano poco (se no quelli stanchi andrebbero a pacco a ogni buca e la scocca toccherebbe
     // terra), in rilascio tanto: è il rilascio che la fa dondolare o fermare
     const root = Math.sqrt(st.stats.stiff);
-    st.vc.setWheelSuspensionCompression(
-      i,
-      DAMPER.compression * root * Math.max(1, st.stats.damp * 0.6),
-    );
-    st.vc.setWheelSuspensionRelaxation(i, DAMPER.relaxation * root * st.stats.damp);
+    for (const w of st.wheels.list) {
+      w.radius = tyre();
+      w.rest = REST + extraSag();
+      w.stiff = STIFF * st.stats.stiff;
+      w.bump = DAMPER.compression * root * Math.max(1, st.stats.damp * 0.6);
+      w.rebound = DAMPER.relaxation * root * st.stats.damp;
+    }
   };
 
   /** gli attacchi delle quattro ruote alla scocca, dopo un cambio d'auto o d'altezza */
   const hangWheels = () =>
-    WHEELS.forEach((w, i) =>
-      st.vc.setWheelChassisConnectionPointCs(i, { x: wheelX(w), y: wheelY(), z: wheelZ(w) }),
-    );
+    WHEELS.forEach((w, i) => st.wheels.list[i]!.at.set(wheelX(w), wheelY(), wheelZ(w)));
 
   const roofY = () => (shell.getaway ? FUGA.roof : st.mattress ? 0.92 : 0.76);
 
@@ -103,10 +101,7 @@ export function createChassis(phys: Physics) {
     r: { x: number; y: number; z: number; w: number },
     vel?: Vec3,
   ) {
-    if (st.body) {
-      world.removeVehicleController(st.vc);
-      world.removeRigidBody(st.body);
-    }
+    if (st.body) world.removeRigidBody(st.body);
     const desc = (
       dynamic ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.kinematicPositionBased()
     )
@@ -165,24 +160,29 @@ export function createChassis(phys: Physics) {
     for (const sz of [-1, 1]) part(0.08, 0.2, 0.11, DECK - 0.08, 0.55 - BODY_Y, sz * 0.67);
     st.lidCollider = part(th, 0.03, HALF.z - 0.02, tx, 0.9 - BODY_Y, 0);
     st.lidCollider.setEnabled(st.lidAngle < 0.3);
-    st.vc = world.createVehicleController(st.body);
-    st.vc.indexUpAxis = 1;
-    st.vc.setIndexForwardAxis = 0;
-    WHEELS.forEach((w, i) => {
-      st.vc.addWheel(
-        { x: wheelX(w), y: wheelY(), z: wheelZ(w) },
-        { x: 0, y: -1, z: 0 },
-        { x: 0, y: 0, z: 1 },
-        REST,
-        tyre(),
+    // la pelle di fuori del baule, un dito più in là delle sue pareti: tonda e liscia, contro muri e cordoli scivola. Dentro
+    // la roba deve restare ferma, e lì le pareti fanno attrito
+    const skin = (hx: number, hy: number, hz: number, x: number, y: number, z: number) =>
+      world.createCollider(
+        RAPIER.ColliderDesc.roundCuboid(hx, hy, hz, 0.02)
+          .setTranslation(x, y, z)
+          .setMass(0)
+          .setFriction(BELLY.friction)
+          .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min),
+        st.body,
       );
-      // morbida e poco smorzata, da berlinone: si siede in frenata, si piega in curva, ondeggia una
-      // volta e si ferma
-      springs(i);
-      st.vc.setWheelMaxSuspensionForce(i, 1e5);
-      st.vc.setWheelFrictionSlip(i, (w.front ? 1.75 : 1.6) * st.stats.grip);
-      st.vc.setWheelSideFrictionStiffness(i, 0.75);
-    });
+    skin(th - 0.04, 0.001, HALF.z - 0.06, tx, 0.28 - BODY_Y, 0);
+    skin(0.001, 0.24, HALF.z - 0.03, -HALF.x - 0.01, 0.64 - BODY_Y, 0);
+    for (const sz of [-1, 1]) skin(th - 0.02, 0.24, 0.001, tx, 0.64 - BODY_Y, sz * (HALF.z - 0.01));
+    st.wheels = new Wheels(phys, st.body);
+    for (const w of WHEELS)
+      st.wheels.add({
+        at: new THREE.Vector3(wheelX(w), wheelY(), wheelZ(w)),
+        front: w.front,
+        radius: tyre(),
+        rest: REST,
+      });
+    springs();
   }
 
   const [hx, hy, hz] = CAR_HOME.pos;
@@ -212,7 +212,7 @@ export function createChassis(phys: Physics) {
   /** velocità in avanti (m/s, negativa in retromarcia) */
   function speedNow() {
     if (!st.driving) return target.vel.length();
-    return st.body.isSleeping() ? 0 : st.vc.currentVehicleSpeed();
+    return st.body.isSleeping() ? 0 : st.wheels.speed;
   }
 
   /** marcia e giri di chi guida, io o un altro */

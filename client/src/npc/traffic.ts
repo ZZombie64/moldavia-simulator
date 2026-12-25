@@ -3,13 +3,17 @@ import { Line, type P2, type RoadNet } from '../world/city/roads';
 
 // Il traffico di passaggio: macchine e filobus che fanno sempre lo stesso giro, da un'uscita all'altra. Solo
 // numeri, niente modelli (quelli in npc/life.ts). Tutti i giri durano uguale (PERIOD), quindi la scena si
-// ripete precisa: basta scegliere una volta da che punto parte ognuno perché nessuno si tocchi mai. Dove
+// ripete precisa: basta scegliere una volta da che punto parte ognuno perché nessuno si tocchi mai. Chi va a Navi
+// fa una corsa sola: quartiere, ponte, giro della piazza, ponte, quartiere. Dura più PERIOD, e la fanno altrettanti
+// mezzi a un PERIOD uno dall'altro: così la scena si ripete lo stesso, e sul ponte nessuno appare o sparisce. Dove
 // sta un mezzo lo dice l'ora del server; chi trova qualcuno davanti frena, resta indietro e poi recupera,
 // così dopo un po' è di nuovo dove lo vedono gli altri.
 
 /** quanto dura un giro, e quanto di quel tempo si passa fuori dal quartiere, dove non si vede (s) */
 const PERIOD = 62;
 const AWAY = 5;
+/** quanti PERIOD ci mette chi va a Navi e torna: così va piano come gli altri */
+const ACROSS = 3;
 /** a quanti metri dal centro della strada si tiene la destra */
 export const LANE = 1.8;
 /** entra ed esce venti metri oltre il bordo */
@@ -39,6 +43,10 @@ const HOPELESS = 8;
 /** coseno sotto cui due mezzi si stanno incrociando, e sopra cui uno segue l'altro */
 const CROSSING = 0.9;
 const FOLLOWING = 0.7;
+/** una corsa si incrocia da sola se ci ripassa dopo almeno tanti metri (meno: è una svolta) */
+const LOOP = 40;
+/** sul ponte si va da questa luce in su: di notte è alzato, e quando si rialza (4:30) non ci deve essere nessuno */
+const BRIDGE_LIGHT = 0.15;
 
 const mod = (v: number, m: number) => ((v % m) + m) % m;
 
@@ -48,7 +56,7 @@ interface Pose {
   dx: number;
   dz: number;
 }
-interface Size {
+export interface Size {
   /** mezza lunghezza e mezza larghezza */
   hl: number;
   hw: number;
@@ -82,6 +90,10 @@ export class Trip {
   constructor(
     line: Line,
     readonly size: Size,
+    /** quanti PERIOD dura */
+    readonly periods = 1,
+    /** passa sul ponte di Navi: solo di giorno, e solo col ponte giù */
+    readonly bridge = false,
   ) {
     // la corsia, con gli spigoli ammorbiditi: nessuno sterza di colpo
     const fine = STEP / 2;
@@ -141,7 +153,7 @@ export class Trip {
     let [lo, hi] = [3, 30];
     for (let k = 0; k < 40; k++) {
       const m = (lo + hi) / 2;
-      if (total(speeds(m)) > PERIOD - AWAY) lo = m;
+      if (total(speeds(m)) > this.cycle - AWAY) lo = m;
       else hi = m;
     }
     this.pace.push(...speeds(hi));
@@ -149,6 +161,10 @@ export class Trip {
       this.time.push(this.time[i - 1]! + (2 * STEP) / (this.pace[i]! + this.pace[i - 1]!));
   }
 
+  /** ogni quanto si ricomincia, sosta fuori compresa (s) */
+  get cycle() {
+    return this.periods * PERIOD;
+  }
   /** il secondo in cui esce dal quartiere */
   get out() {
     return this.time[this.time.length - 1]!;
@@ -219,6 +235,8 @@ function crossings(a: Trip, b: Trip): Zone[] {
       for (let w = -1; w <= 1; w++)
         for (const j of grid.get(key(p.x + u * cell, p.z + w * cell)) ?? []) {
           const q = b.poses[j]!;
+          // due mezzi sulla stessa corsa: conta solo dove la strada torna sui suoi passi
+          if (a === b && Math.abs(i - j) * STEP < LOOP) continue;
           if (p.dx * q.dx + p.dz * q.dz > CROSSING || !overlap(p, a.size, q, b.size, 0.25))
             continue;
           const [da, db] = [i * STEP, j * STEP];
@@ -322,43 +340,62 @@ export interface Vehicle {
   waited: number;
 }
 
-/**
- * Crea il traffico: `cars` macchine sui giri `routes` (andata e ritorno) e un filobus per verso sul viale.
- * `night`: quante girano anche di notte.
- */
 /** i mezzi in giro adesso: la pattuglia (npc/militia.ts) ci frena davanti */
 export const RIDES: Vehicle[] = [];
 
-export function createTraffic(net: RoadNet, routes: P2[][], cars = 12, night = 3) {
-  const back = (l: Line) => new Line([...l.p].reverse());
-  const there = routes.map((t) => centred(net, net.route(...t)));
-  const avenue = net.lines[net.roads.findIndex((r) => r.trolley)]!;
-  const trips = [
-    ...[...there, ...there.map(back)].map((l) => new Trip(l, CAR_SIZE)),
-    new Trip(avenue, BUS_SIZE),
-    new Trip(back(avenue), BUS_SIZE),
-  ];
-  return runTrips(trips, { seed: 0x7aff1c, buses: 2, cars, night });
+/** I giri di Navi, dalla testa del ponte alla testa del ponte (npc/navi.ts), e com'è grande il pullmino. */
+export interface NaviLaps {
+  cars: P2[];
+  shuttle: P2[];
+  bus: P2[];
+  shuttleSize: Size;
 }
 
 /**
- * Mette in strada `cars` macchine su questi giri; gli ultimi `buses` giri sono dei filobus, uno per giro. `meet`: le
- * fasi da provare per prime (chi entra a Navi proprio quando un altro esce dal quartiere sembra lo stesso)
+ * Crea il traffico: `cars` macchine che restano nel quartiere sui giri `routes` (andata e ritorno), quelle che vanno a
+ * Navi e tornano, il pullmino della fabbrica e il filobus. `night`: quante girano anche di notte.
  */
-export function runTrips(
+export function createTraffic(
+  net: RoadNet,
+  routes: P2[][],
+  navi: NaviLaps,
+  { cars = 6, night = 3 } = {},
+) {
+  const back = (l: Line) => new Line([...l.p].reverse());
+  const there = routes.map((t) => centred(net, net.route(...t)));
+  const lines = [...there, ...there.map(back)];
+  const avenue = net.lines[net.roads.findIndex((r) => r.trolley)]!;
+  // chi arriva alla testa del ponte prosegue: il giro di Navi, e poi una delle strade che da lì rientrano
+  const [hx, hz] = navi.cars[0]!;
+  const head = ([x, z]: P2) => Math.hypot(x - hx, z - hz) < 1;
+  const inward = lines.filter((l) => head(l.p[l.p.length - 1]!));
+  const outward = lines.filter((l) => head(l.p[0]!));
+  const across = (a: Line, b: Line, lap: P2[], size: Size) =>
+    new Trip(new Line([...a.p.slice(0, -1), ...lap, ...b.p.slice(1)]), size, ACROSS, true);
+  // le due liste girano al contrario l'una dell'altra (prima gli andata, poi i ritorno): chi viene da nord torna a sud
+  const round = inward.map((l, i) => [l, outward[i]!] as const);
+  return runTrips(
+    [
+      across(avenue, back(avenue), navi.bus, BUS_SIZE),
+      across(...round[0]!, navi.shuttle, navi.shuttleSize),
+      ...round.map(([a, b]) => across(a, b, navi.cars, CAR_SIZE)),
+      ...lines
+        .filter((l) => !inward.includes(l) && !outward.includes(l))
+        .map((l) => new Trip(l, CAR_SIZE)),
+    ],
+    { seed: 0x7aff1c, cars, night },
+  );
+}
+
+/** Mette in strada questi giri: uno per ogni giro del ponte, e `cars` macchine su quelli del quartiere. */
+function runTrips(
   trips: Trip[],
-  {
-    seed,
-    buses,
-    cars,
-    night,
-    meet = [],
-  }: { seed: number; buses: number; cars: number; night: number; meet?: number[] },
+  { seed, cars, night }: { seed: number; cars: number; night: number },
 ) {
   const rnd = mulberry32(seed);
-  const zones = trips.map((a, i) => trips.map((b, j) => (i === j ? [] : crossings(a, b))));
+  const zones = trips.map((a) => trips.map((b) => crossings(a, b)));
 
-  // ---- da che punto parte ognuno: in due, col giro che dura uguale, conta solo quanto sono sfasati
+  // ---- da che punto parte ognuno: in due, con la scena che si ripete ogni PERIOD, conta solo quanto sono sfasati
   const GRAIN = 0.5;
   const turns = Math.round(PERIOD / GRAIN);
   const known = new Map<number, boolean>();
@@ -377,15 +414,17 @@ export function runTrips(
       const wide = tb.when(z.b1) - tb.when(z.b0);
       return mod(b0 - a0, PERIOD) < a1 - a0 || mod(a0 - b0, PERIOD) < wide;
     });
-    for (let t = 0; !bad && t < PERIOD; t += 0.5) {
-      const u = mod(t + shift, PERIOD);
-      if (t > ta.out || u > tb.out) continue;
-      const [p, q] = [ta.at(ta.dist(t)), tb.at(tb.dist(u))];
-      if (p.dx * q.dx + p.dz * q.dz < FOLLOWING) continue;
-      const [x, z] = [q.x - p.x, q.z - p.z];
-      bad =
-        Math.abs(x * p.dx + z * p.dz) < ta.size.hl + tb.size.hl + 9 &&
-        Math.abs(x * p.dz - z * p.dx) < 3;
+    for (let t = 0; !bad && t <= ta.out; t += 0.5) {
+      const p = ta.at(ta.dist(t));
+      // chi fa una corsa lunga c'è più volte, un PERIOD dopo l'altro
+      for (let u = mod(t + shift, PERIOD); !bad && u <= tb.out; u += PERIOD) {
+        const q = tb.at(tb.dist(u));
+        if (p.dx * q.dx + p.dz * q.dz < FOLLOWING) continue;
+        const [x, z] = [q.x - p.x, q.z - p.z];
+        bad =
+          Math.abs(x * p.dx + z * p.dz) < ta.size.hl + tb.size.hl + 9 &&
+          Math.abs(x * p.dz - z * p.dx) < 3;
+      }
     }
     known.set(id, bad);
     return bad;
@@ -395,41 +434,64 @@ export function runTrips(
     placed.every((o) => !clash(o.trip, trip, mod(k - o.k, turns)));
   const settle = (trip: number) => {
     const from = Math.floor(rnd() * turns);
-    for (const p of meet) {
-      const k = mod(Math.round(p / GRAIN), turns);
-      if (fits(trip, k)) return placed.push({ trip, k });
-    }
     for (let i = 0; i < turns; i++) {
       const k = (from + i) % turns;
       if (fits(trip, k)) return placed.push({ trip, k });
     }
     return 0;
   };
-  // prima i filobus, poi una macchina per giro, poi le altre dove c'è posto
-  const lines = trips.length - buses;
-  for (let i = 0; i < buses; i++) settle(lines + i);
-  for (let i = 0; i < cars * 2 && placed.length < cars + buses; i++)
-    settle(i < lines ? (i * 3) % lines : Math.floor(rnd() * lines));
+  // prima chi passa il ponte (sono i giri più lunghi), poi una macchina per giro, poi le altre dove c'è posto
+  const local = trips.flatMap((t, i) => (t.bridge ? [] : [i]));
+  trips.forEach((t, i) => t.bridge && settle(i));
+  const full = placed.length + cars;
+  for (let i = 0; i < cars * 2 && placed.length < full; i++)
+    settle(local[i < local.length ? i : Math.floor(rnd() * local.length)]!);
 
-  const vehicles: Vehicle[] = placed.map(({ trip, k }, i) => ({
-    trip: trips[trip]!,
-    bus: trip >= lines,
-    minDay: trip >= lines ? 0.35 : i < night + buses ? -1 : rnd() * 0.8,
-    phase: k * GRAIN,
-    u: 0,
-    d: 0,
-    rate: 1,
-    side: 0,
-    on: false,
-    shown: false,
-    pose: trips[trip]!.at(0),
-    waits: null,
-    forceUntil: 0,
-    honkIn: 0,
-    waited: 0,
-  }));
-  const pair = placed.map((a) => placed.map((b) => zones[a.trip]![b.trip]!));
+  let nights = night;
+  const vehicles: Vehicle[] = placed.flatMap(({ trip: n, k }) => {
+    const trip = trips[n]!;
+    const bus = trip.size === BUS_SIZE;
+    return Array.from({ length: trip.periods }, (_, lap) => ({
+      trip,
+      bus,
+      minDay: bus
+        ? 0.35
+        : trip.bridge
+          ? BRIDGE_LIGHT + rnd() * (0.8 - BRIDGE_LIGHT)
+          : nights-- > 0
+            ? -1
+            : rnd() * 0.8,
+      phase: k * GRAIN + lap * PERIOD,
+      u: 0,
+      d: 0,
+      rate: 1,
+      side: 0,
+      on: false,
+      shown: false,
+      pose: trip.at(0),
+      waits: null,
+      forceUntil: 0,
+      honkIn: 0,
+      waited: 0,
+    }));
+  });
+  const zonesOf = new Map(
+    trips.map((t, i) => [t, new Map(trips.map((o, j) => [o, zones[i]![j]!]))]),
+  );
+  const pair = vehicles.map((a) => vehicles.map((b) => zonesOf.get(a.trip)!.get(b.trip)!));
   let last: number | null = null;
+  /** il ponte è alzato? chi ci deve passare non parte */
+  let closed = false;
+  const goes = (v: Vehicle, daylight: number) => daylight > v.minDay && !(closed && v.trip.bridge);
+  /** al suo posto d'orario */
+  const place = (v: Vehicle, now: number) => {
+    v.u = mod(now + v.phase, v.trip.cycle);
+    v.d = v.trip.dist(v.u);
+    v.pose = v.trip.at(v.d);
+    v.shown = v.on && v.u < v.trip.out;
+    v.rate = 1;
+    v.side = 0;
+  };
 
   /** Dove lungo la strada di `v` c'è questo punto, se ci finisce sopra: metri dal suo centro. */
   function onPath(v: Vehicle, x: number, z: number, wide: number, side: number): number | null {
@@ -458,10 +520,10 @@ export function runTrips(
   function drive(i: number, dt: number, now: number, obstacles: Obstacle[], daylight: number) {
     const v = vehicles[i]!;
     const { trip } = v;
-    const due = mod(now + v.phase, PERIOD);
-    let late = mod(due - v.u, PERIOD);
+    const due = mod(now + v.phase, trip.cycle);
+    let late = mod(due - v.u, trip.cycle);
     // orologio corretto all'indietro: è in anticipo, rallenta un filo
-    const early = late > PERIOD - EARLY ? PERIOD - late : 0;
+    const early = late > trip.cycle - EARLY ? trip.cycle - late : 0;
     if (early) late = 0;
     v.honkIn -= dt;
     if (v.u >= trip.out) {
@@ -471,18 +533,18 @@ export function runTrips(
       v.rate = 1;
       v.waits = null;
       v.waited = 0;
-      v.u += late > dt ? Math.min(late, PERIOD - v.u) : dt;
-      if (v.u < PERIOD - 1e-6) return;
+      v.u += late > dt ? Math.min(late, trip.cycle - v.u) : dt;
+      if (v.u < trip.cycle - 1e-6) return;
       const p = trip.at(0);
       const taken = (q: Pose, hl: number) =>
         Math.hypot(q.x - p.x, q.z - p.z) < hl + trip.size.hl + 7 && q.dx * p.dx + q.dz * p.dz > 0;
       if (vehicles.some((o) => o !== v && o.shown && taken(o.pose, o.trip.size.hl))) {
-        v.u = PERIOD - 1e-5;
+        v.u = trip.cycle - 1e-5;
         return;
       }
       v.u = 0;
       v.d = 0;
-      v.on = daylight > v.minDay && late < HOPELESS;
+      v.on = goes(v, daylight) && late < HOPELESS;
       v.shown = v.on;
       v.pose = p;
       return;
@@ -609,22 +671,26 @@ export function runTrips(
     period: PERIOD,
     /** quanti secondi è in ritardo */
     late: (v: Vehicle, now: number) => {
-      const l = mod(now + v.phase - v.u, PERIOD);
-      return l > PERIOD - EARLY ? 0 : l;
+      const l = mod(now + v.phase - v.u, v.trip.cycle);
+      return l > v.trip.cycle - EARLY ? 0 : l;
     },
-    /** `now` in secondi, l'ora del server. Dice chi sta suonando il clacson. */
-    update(now: number, daylight: number, obstacles: Obstacle[]): Vehicle[] {
+    /** `now` in secondi, l'ora del server; `up`: il ponte è alzato. Dice chi sta suonando il clacson. */
+    update(now: number, daylight: number, obstacles: Obstacle[], up = false): Vehicle[] {
+      if (up !== closed) {
+        // si alza di notte, quando sul ponte non c'è nessuno, e si riabbassa col giorno nuovo: lì si ricomincia da capo
+        closed = up;
+        for (const v of vehicles)
+          if (v.trip.bridge) {
+            v.on = goes(v, daylight);
+            place(v, last ?? now);
+          }
+      }
       const gone = last === null ? Infinity : now - last;
       if (gone < -EARLY || gone > 2) {
         // appena arrivati, orologio rimesso, scheda nascosta: tutti al loro posto d'orario
         for (const v of vehicles) {
-          if (last === null) v.on = daylight > v.minDay;
-          v.u = mod(now + v.phase, PERIOD);
-          v.d = v.trip.dist(v.u);
-          v.pose = v.trip.at(v.d);
-          v.shown = v.on && v.u < v.trip.out;
-          v.rate = 1;
-          v.side = 0;
+          if (last === null) v.on = goes(v, daylight);
+          place(v, now);
         }
         last = now;
         return [];

@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { CAR_SEATS, type CarStats, type ClientMessage, NO_PARTS, carStats } from '@game/shared';
 import type { Hit } from '../wreck';
 import { IDLE, REST } from './data';
+import type { Wheels } from './wheels';
 
 /** La macchina com'è adesso: quello che i suoi pezzi (corpo, guida, aspetto, abitacolo, suoni) leggono e cambiano. */
 export class CarNow {
@@ -9,7 +10,7 @@ export class CarNow {
   // perché cambiare il tipo a un corpo già nel mondo lo lasciava fermo
   body!: RAPIER.RigidBody;
   collider!: RAPIER.Collider;
-  vc!: RAPIER.DynamicRayCastVehicleController;
+  wheels!: Wheels;
   lidCollider!: RAPIER.Collider;
   roofCollider!: RAPIER.Collider;
 

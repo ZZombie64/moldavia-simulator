@@ -1,10 +1,8 @@
 import * as THREE from 'three';
-import type RAPIER from '@dimforge/rapier3d-compat';
 import type { PlayerState } from '@game/shared';
 import { makePuppetRig } from '../characters/puppet';
 import { sitOn, type SeatKind } from '../characters/sit';
 import { pad } from '../base/gamepad';
-import type { Physics } from '../world/physics';
 
 // Quello che il motorino di Fred e i mezzi del colpo (moto col sidecar, furgone, auto) hanno in comune: i tasti, chi
 // si vede seduto sopra, il terreno sotto e i muri davanti. Come si guida ognuno resta nel suo file.
@@ -115,58 +113,4 @@ export class SeatedRider {
     this.puppet?.removeFromParent();
     this.puppet = null;
   }
-}
-
-/** cosa c'è attorno a un mezzo: il terreno sotto e i muri davanti */
-export function createProbe(
-  phys: Physics,
-  collider: RAPIER.Collider,
-  heightAt: (x: number, z: number) => number,
-) {
-  const tmp = new THREE.Vector3();
-  const down = new THREE.Vector3(0, -1, 0);
-  /** quota del terreno sotto un punto (marciapiedi e scale compresi), cercata da `from` in giù */
-  const groundAt = (x: number, z: number, from: number) => {
-    tmp.set(x, from, z);
-    const max = 3;
-    const toi = phys.ray(tmp, down, max, collider);
-    return toi < max ? from - toi : heightAt(x, z);
-  };
-  /**
-   * C'è un muro lungo lo spostamento `d`? `reach`: quanto sporge il muso · `heights`: a che altezze si guarda ·
-   * `sides`: da quali punti di fianco (+ a destra del mezzo girato verso `yaw`)
-   */
-  const blockedAhead = (
-    pos: THREE.Vector3,
-    yaw: number,
-    d: THREE.Vector3,
-    reach: number,
-    heights: readonly number[],
-    sides: readonly number[] = [0],
-  ) => {
-    const len = d.length();
-    if (len < 1e-4) return false;
-    const dir = d.clone().divideScalar(len);
-    const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    for (const off of sides)
-      for (const h of heights) {
-        tmp.set(pos.x, pos.y + h, pos.z).addScaledVector(side, off);
-        if (phys.ray(tmp, dir, len + reach, collider) < len + reach) return true;
-      }
-    return false;
-  };
-  /** dove scendere: il primo lato libero (verso, e quanto lontano), se no in piedi sul mezzo */
-  const exitSpot = (
-    pos: THREE.Vector3,
-    sides: readonly (readonly [THREE.Vector3, number])[],
-    blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean,
-  ) => {
-    const from = pos.clone().setY(pos.y + 0.9);
-    for (const [dir, far] of sides) {
-      const to = from.clone().addScaledVector(dir, far);
-      if (!blocked(from, to)) return to.setY(groundAt(to.x, to.z, pos.y + 1.2));
-    }
-    return pos.clone().setY(pos.y + 1);
-  };
-  return { groundAt, blockedAhead, exitSpot };
 }
