@@ -46,25 +46,6 @@ export const ARMI = defineAssets([
     build: (k) => k.model('sigaretta'),
   },
   {
-    id: 'fumo-abitacolo',
-    name: 'Fumo dentro la macchina, visto da fuori',
-    cat: 'veicoli',
-    build(k) {
-      const g = { layer: 'glass' as const };
-      for (const [x, y, z, r] of [
-        [0.5, 0.95, -0.3, 0.3],
-        [0.45, 1.0, 0.32, 0.28],
-        [0, 1.02, 0, 0.36],
-        [-0.45, 0.98, -0.32, 0.3],
-        [-0.5, 1.02, 0.3, 0.29],
-        [-0.1, 0.86, -0.36, 0.27],
-        [0.05, 0.88, 0.37, 0.26],
-        [-0.85, 0.94, 0, 0.27],
-      ] as const)
-        k.blob(x, y, z, r, r * 0.8, r, [0.78, 0.77, 0.73], g);
-    },
-  },
-  {
     id: 'lampo-sparo',
     name: 'Lampo alla bocca (guarda verso +z): pistola, vampa della doppietta, lo sbuffo di fumo',
     cat: 'garage',
@@ -134,6 +115,16 @@ export const ARMI = defineAssets([
     name: 'Foglia secca (o cartaccia, tinta di grigio) che gira nel vento (render/litter.ts)',
     cat: 'cortile',
     build: (k) => k.model('foglia-vento'),
+  },
+  {
+    id: 'coccio-mezzo',
+    name: 'Cocci di una botta in macchina: vetro dei fari, frecce, stop, scaglie di vernice, coppa (vehicles/wreck.ts)',
+    cat: 'cortile',
+    variants: [
+      ...['faro', 'freccia', 'stop', 'scaglia'].flatMap((v) => [`${v}1`, `${v}2`, `${v}3`]),
+      'coppa',
+    ],
+    build: (k) => k.model(`coccio-mezzo-${k.variant}`),
   },
   {
     id: 'scia-colpo',

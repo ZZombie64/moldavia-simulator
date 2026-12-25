@@ -1,5 +1,6 @@
-import { HALF, roadNet } from './plan';
-import { BRIDGE, naviRoads, SHORE_E, SQUARE } from '../navi/layout';
+import { DITCH, HALF, roadNet } from './plan';
+import { WATER } from './terrain';
+import { BRIDGE, LAKE_WATER, naviRoads, SHORE_E, SHORE_W, SQUARE } from '../navi/layout';
 
 /**
  * Che cosa si ha sotto, per gli effetti: 'terra' alza la polvere (prato, stradine, argini), 'duro' no (asfalto,
@@ -20,6 +21,12 @@ export function groundKind(
   if (!on) return 'terra';
   // le stradine sono quasi tutte asfaltate: solo qualcuna è di terra battuta
   return on !== 'walk' && roadNet.roads[roadNet.nearest(x, z).road]!.dirt ? 'terra' : 'duro';
+}
+
+/** Dove c'è acqua, a che altezza sta il pelo: il fosso del quartiere e il lago (anche sotto il ponte); null: asciutto. */
+export function waterAt(x: number, z: number): number | null {
+  if (x > SHORE_W && x < SHORE_E) return LAKE_WATER;
+  return x < HALF && DITCH.nearest(x, z).d < 5 ? WATER : null;
 }
 
 /** Quanto la strada e il marciapiede stanno sopra la terra, per posarci una foglia; null: qui non ce ne vanno. */
