@@ -107,7 +107,7 @@ interface Pianta {
   luoghi: { nome: string; x: number; z: number; w: number; d: number; tipo: PlaceKind }[];
   linee: { nome: string; tipo: 'acqua' | 'tubi' | 'sentiero'; w: number; p: P2[] }[];
 }
-export type PlaceKind = 'piazza' | 'cortile' | 'alberi' | 'campo' | 'cantiere';
+export type PlaceKind = 'piazza' | 'cortile' | 'alberi' | 'campo' | 'cantiere' | 'spiaggia';
 const PIANTA = raw as unknown as Pianta;
 
 /** mezzo lato del quartiere */

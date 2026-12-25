@@ -82,6 +82,20 @@ export const NAVI_ROADS: NaviRoad[] = [
 ];
 /** il cantiere delle barche, sulla riva sud */
 export const BOATYARD = { x: 309, z: 79, hx: 7, hz: 17 };
+/** i pontili della riva sud (z): partono da SHORE_E + 4 verso il largo */
+export const PIERS = [-28, 2, 32];
+/** le navi lungo la banchina, la prua a nord: modello, larghezza, lunghezza, z. Le disegna anche la cartina */
+export const SHIPS: readonly [id: string, beam: number, len: number, z: number][] = [
+  ['lancia-guardia', 3, 7, -76],
+  ['chiatta', 7, 26, -92],
+  ['rimorchiatore', 5, 14, -117],
+  ['battello', 6, 28, -142],
+  ['nave-crociera', 10, 50, -187],
+  ['pontone', 8, 12, -224],
+];
+/** i magazzini del molo (z), con x del centro in WAREHOUSE_X */
+export const WAREHOUSES = [-143, -104, -126, -160, -186, -212];
+export const WAREHOUSE_X = 338;
 /** la piazza: fra la strada del ponte e quella delle case */
 export const SQUARE = { x0: 336, x1: 396, z0: -46, z1: -8 };
 
@@ -326,6 +340,16 @@ const inCity = (x: number, z: number) => Math.abs(x) <= HALF && Math.abs(z) <= H
 const hills = (x: number, z: number) =>
   2.2 + 0.9 * Math.sin(x * 0.04 + 1.1) * Math.cos(z * 0.035 + 0.4) + 0.4 * Math.sin(z * 0.09);
 
+/** in quanti metri dal limite del quartiere il terreno passa dalla sua quota a quella delle colline */
+const SETTLE = 30;
+/** fuori dal quartiere, ma non a Navi: sul limite la quota del quartiere, poi piano piano quella delle colline */
+const beyond = (city: HeightAt, x: number, z: number) => {
+  const cx = Math.max(-HALF, Math.min(HALF, x)),
+    cz = Math.max(-HALF, Math.min(HALF, z));
+  const edge = city(cx, cz);
+  return edge + (hills(x, z) - edge) * smooth(Math.hypot(x - cx, z - cz) / SETTLE);
+};
+
 /**
  * Il terreno con Navi: nel quartiere la sua formula, fuori il lago, le sponde e la terraferma di Navi. Una formula
  * sola, uguale per tutti, come quella del quartiere.
@@ -363,11 +387,11 @@ function shape(city: HeightAt): HeightAt {
     LAKE_BED + 0.25 * Math.sin(x * 0.07 + z * 0.05) * Math.cos(z * 0.04);
   return (x, z) => {
     if (inCity(x, z)) return city(x, z);
-    // a ovest del lago, oltre gli angoli del quartiere: colline
-    if (x <= SHORE_W) return hills(x, z);
+    // a ovest del lago, oltre i lati del quartiere: colline, che cominciano alla quota del suo bordo
+    if (x <= SHORE_W) return beyond(city, x, z);
     if (x < SHORE_E) {
       // la sponda del quartiere scende nel lago
-      const edge = Math.abs(z) <= HALF ? city(HALF, z) : hills(HALF, z);
+      const edge = beyond(city, HALF, z);
       let h = edge + (lakeBed(x, z) - edge) * smooth((x - SHORE_W) / 16);
       // dove non c'è la banchina la sponda di Navi sale piano dall'acqua
       if (z > SOUTH_BANK || z < QUAY.z0) h += (0 - LAKE_BED) * smooth((x - (SHORE_E - 8)) / 22);

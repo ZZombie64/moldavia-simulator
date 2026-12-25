@@ -20,7 +20,8 @@ import { StaticBatch } from '../world/batch';
 import type { City } from '../world/city/city';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import { HILL, HILL_ROADS, KNOLL } from '../world/navi/collina';
-import { PUBLIC } from '../world/navi/citta';
+import { ALLOTMENTS, SUNFLOWERS, TOWER_PATH, VINES_V4, WALNUTS, YARD_6 } from '../world/navi/prati';
+import { PUBLIC, VINEYARDS } from '../world/navi/citta';
 import {
   BRIDGE,
   EDGE as NAVI_EDGE,
@@ -28,6 +29,12 @@ import {
   NAVI_BUILDINGS,
   NAVI_ROADS,
   NAVI_VILLA_LOTS,
+  BOATYARD,
+  PIERS,
+  QUAY,
+  SHIPS,
+  WAREHOUSES,
+  WAREHOUSE_X,
   SHORE_E,
   SHORE_W,
   SQUARE,
@@ -63,6 +70,7 @@ const PLACE: Record<string, RGB> = {
   alberi: [0.6, 0.72, 0.48],
   campo: [0.66, 0.82, 0.52],
   cantiere: [0.74, 0.62, 0.46],
+  spiaggia: [0.93, 0.83, 0.58],
 };
 const TREE: RGB = [0.32, 0.48, 0.28];
 const WATER: RGB = [0.42, 0.62, 0.86];
@@ -306,31 +314,19 @@ export function createMapModel(
         rect(p.x, p.z, 1.2, p.d - 6, ROAD, 2.6);
       }
       if (p.kind === 'cantiere')
-        for (let x = p.x - p.w / 2 + 5; x < p.x + p.w / 2; x += 9)
+        // il tratteggio resta dentro al posto: le righe sono storte e uscivano dal bordo
+        for (let m = p.d * 0.28 + 2, x = p.x - p.w / 2 + m; x <= p.x + p.w / 2 - m; x += 9)
           rect(x, p.z, 2, p.d - 6, EDGE, 2.6, 0.6);
     }
+    // il recinto sul limite (fuori.ts): le strade che escono gli passano sopra, a est c'è il lago
+    const rim = plan.half - 1.5;
+    rect(0, -rim, full, 3, FENCE, 2.7);
+    rect(0, rim, full, 3, FENCE, 2.7);
+    rect(-rim, 0, 3, full, FENCE, 2.7);
+    rect(rim, 0, 3, full, WATER, 2.75);
     // il fosso e le scorciatoie a piedi
-    const strip = (pts: { x: number; z: number }[], w: number, c: RGB, lay: number, dash = 0) => {
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1]!,
-          b = pts[i]!;
-        const len = Math.hypot(b.x - a.x, b.z - a.z);
-        const rot = Math.atan2(a.z - b.z, b.x - a.x);
-        if (!dash) {
-          rect((a.x + b.x) / 2, (a.z + b.z) / 2, len + w, w, c, lay, rot);
-          continue;
-        }
-        for (let t = 0; t < len; t += dash * 2) {
-          const m = Math.min(dash, len - t);
-          const c0 = (t + m / 2) / len;
-          rect(a.x + (b.x - a.x) * c0, a.z + (b.z - a.z) * c0, m, w, c, lay, rot);
-        }
-      }
-    };
-    const pts = (l: { p: readonly (readonly [number, number])[] }) =>
-      l.p.map(([x, z]) => ({ x, z }));
-    strip(pts(DITCH), 9, WATER, 2.8);
-    for (const p of PATHS) strip(pts(p), 2.2, PATH, 2.8, 4);
+    strip(rect, DITCH.p, 9, WATER, 2.8);
+    for (const p of PATHS) strip(rect, p.p, 2.2, PATH, 2.8, 4);
     // strade un po' più larghe del vero: si devono leggere a colpo d'occhio
     const roads = (extra: number, c: RGB, lay: number) =>
       plan.roads.lines.forEach(({ p }, i) => {
@@ -622,6 +618,32 @@ export function createMapModel(
 type Rect = (x: number, z: number, w: number, d: number, c: RGB, lay: number, rot?: number) => void;
 type Text = (x: number, z: number, n: number | string, h: number, c: RGB, lay: number) => void;
 
+/** una linea sulla carta; `dash`: tratteggiata, coi pezzi lunghi così */
+function strip(
+  rect: Rect,
+  p: readonly (readonly [number, number])[],
+  w: number,
+  c: RGB,
+  lay: number,
+  dash = 0,
+) {
+  for (let i = 1; i < p.length; i++) {
+    const [ax, az] = p[i - 1]!;
+    const [bx, bz] = p[i]!;
+    const len = Math.hypot(bx - ax, bz - az);
+    const rot = Math.atan2(az - bz, bx - ax);
+    if (!dash) {
+      rect((ax + bx) / 2, (az + bz) / 2, len + w, w, c, lay, rot);
+      continue;
+    }
+    for (let t = 0; t < len; t += dash * 2) {
+      const m = Math.min(dash, len - t);
+      const k = (t + m / 2) / len;
+      rect(ax + (bx - ax) * k, az + (bz - az) * k, m, w, c, lay, rot);
+    }
+  }
+}
+
 /** il foglio di Navi: dal bordo del quartiere alla fabbrica, dal dosso alla collina */
 const NAVI_PAGE = { x: 385, z: -15, half: 283 };
 /** gli edifici con la lettera sulla carta, nell'ordine delle lettere */
@@ -682,9 +704,9 @@ export const naviHtml = (tips: Tip[]) =>
         : '',
     )
     .join('')}</ul><p>${L(
-    'Croce: la chiesa. Tondo blu: la torre dell’acqua. Rosso alla testa del ponte: la benzina.',
-    'Cross: the church. Blue dot: the water tower. Red by the bridge: the petrol station.',
-    'Cruz: la iglesia. Punto azul: el depósito de agua. Rojo junto al puente: la gasolinera.',
+    'Croce: la chiesa. Tondo blu: la torre dell’acqua, ci si sale dal tratteggio. Rosso alla testa del ponte: la benzina. Bianche sull’acqua: le navi del porto.',
+    'Cross: the church. Blue dot: the water tower, up the dotted path. Red by the bridge: the petrol station. White on the water: the ships in the port.',
+    'Cruz: la iglesia. Punto azul: el depósito de agua, se sube por el sendero de puntos. Rojo junto al puente: la gasolinera. Blancos en el agua: los barcos del puerto.',
   )}</p>`;
 
 /**
@@ -727,6 +749,36 @@ function drawNavi(rect: Rect, text: Text, isOpen: (bi: number) => boolean) {
             area(a, b, y - 2, y + 2, [0.68 * g, 0.78 * g, 0.5 * g], 2.4 + i * 0.05);
         }
       });
+  // il verde: i noceti e gli orti coi puntini, i filari a righe, i girasoli, il cortile dietro al 6
+  type Area = { x0: number; x1: number; z0: number; z1: number };
+  const green = (a: Area, c: RGB, dot?: RGB, step = 7) => {
+    area(a.x0, a.x1, a.z0, a.z1, c, 2.75);
+    if (dot)
+      for (let q = a.x0 + step / 2; q < a.x1 - 1; q += step)
+        for (let r = a.z0 + step / 2; r < a.z1 - 1; r += step)
+          rect(q, r, step * 0.45, step * 0.45, dot, 2.8);
+  };
+  green(WALNUTS, PLACE.alberi!, TREE);
+  green(ALLOTMENTS, PLACE.alberi!, TREE, 4);
+  green(SUNFLOWERS, PLACE.alberi!, [0.93, 0.74, 0.16], 5);
+  green(YARD_6, PLACE.spiaggia!);
+  for (const v of [...VINEYARDS, VINES_V4])
+    for (let q = v.z0; q <= v.z1 + 0.1; q += 5) area(v.x0, v.x1, q - 0.9, q + 0.9, TREE, 2.8);
+  // il sentiero che sale alla torre dell'acqua
+  strip(rect, TOWER_PATH.p, 3.2, EDGE, 2.85, 4);
+  // il porto: la banchina, le navi, i magazzini; a sud i pontili e il cantiere delle barche
+  area(SHORE_E, SHORE_E + 18.5, QUAY.z0, QUAY.z1, SHED, 2.75);
+  for (const [, beam, len, q] of SHIPS) {
+    const sx = SHORE_E - 1 - beam / 2;
+    rect(sx, q, beam + 3, len + 3, INK, 2.8);
+    rect(sx, q, beam, len, PAPER, 2.9);
+  }
+  for (const q of PIERS) area(SHORE_E - 7, SHORE_E + 5, q - 1.6, q + 1.6, FENCE, 2.8);
+  rect(BOATYARD.x, BOATYARD.z, BOATYARD.hx * 2, BOATYARD.hz * 2, PLACE.cantiere!, 2.8);
+  for (const q of WAREHOUSES) {
+    rect(WAREHOUSE_X, q, 12, 18, INK, 5);
+    rect(WAREHOUSE_X, q, 9.5, 15.5, SHED, 6);
+  }
   // la fabbrica dietro il muro
   area(NAVI_EDGE.east, x1, z0, z1, SHED, 2.6);
   area(NAVI_EDGE.east - 1.5, NAVI_EDGE.east + 1.5, z0, z1, INK, 2.7);

@@ -792,7 +792,13 @@
     { "nome": "Piazzale delle torri", "x": 64, "z": -62, "w": 18, "d": 18, "tipo": "cortile" },
     { "nome": "Campo della scuola", "x": 146, "z": 140, "w": 44, "d": 28, "tipo": "campo" },
     { "nome": "Orti", "x": -120, "z": 168, "w": 70, "d": 14, "tipo": "alberi" },
-    { "nome": "Cantiere fermo", "x": 148, "z": -100, "w": 42, "d": 36, "tipo": "cantiere" }
+    { "nome": "Cantiere fermo", "x": 148, "z": -100, "w": 42, "d": 36, "tipo": "cantiere" },
+    { "nome": "Sfasciacarrozze", "x": -150, "z": -172, "w": 60, "d": 22, "tipo": "cantiere" },
+    { "nome": "Luna park chiuso", "x": 156, "z": -160, "w": 46, "d": 40, "tipo": "cortile" },
+    { "nome": "Cortile del 5", "x": 22, "z": -176, "w": 64, "d": 14, "tipo": "cortile" },
+    { "nome": "Spiaggetta", "x": 180, "z": 100, "w": 20, "d": 44, "tipo": "spiaggia" },
+    { "nome": "Orti di sotto", "x": -52, "z": 180, "w": 44, "d": 12, "tipo": "alberi" },
+    { "nome": "Noceto", "x": -176, "z": -112, "w": 20, "d": 36, "tipo": "alberi" }
   ],
   "linee": [
     {

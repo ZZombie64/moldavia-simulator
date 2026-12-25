@@ -9,6 +9,7 @@ import {
   LAKE_WATER,
   NAVI_BUILDINGS,
   NAVI_ROADS,
+  PIERS,
   QUAY,
   SHORE_E,
   SOUTH_BANK,
@@ -71,6 +72,11 @@ const KEPT: [number, number, number, number][] = [
   [424, 460, -166, -157],
   [348, 374, -200, -190],
   [423, 466, -222, -210],
+  // i posti di prati.ts
+  [424, 465, 70, 94],
+  [424, 465, -189, -182],
+  [420, 463, -17, -8],
+  [334, 376, -232, -223],
 ];
 
 /** di cosa è fatto ogni colore: il resto sono righe dipinte */
@@ -214,7 +220,6 @@ function lakeside(ctx: BuildContext, put: Put, rnd: () => number) {
   // oltre la strada del molo: più vicino al ponte la copriva il pilone del levatoio
   put('stele-navi', STELE[0], STELE[1], W);
   put('fioriera-cemento', STELE[0], STELE[1] + 4.2);
-  const PIERS = [-28, 2, 32];
   const from = SOUTH_BANK + 9.5,
     to = BOATYARD.z - BOATYARD.hz - 3;
   const X = 311.4;
@@ -263,7 +268,7 @@ function harbour(ctx: BuildContext, put: Put, rnd: () => number) {
   put('merce-porto', X - 0.2, -84.5, 0.2, { variant: 'botti' });
   put('merce-porto', X + 0.4, -193, -0.2, { variant: 'casse' });
   put('telone-contrabbando', X, -126, 0.3);
-  put('telone-contrabbando', X + 1, -171, 1.2);
+  put('telone-contrabbando', X + 1, -171, 1.2, { variant: 'scoperto' });
   for (const z of [-153.5, -158.5]) put('reti-stese', SHORE_E + 5.5, z, 0);
   put('rete-pesca', SHORE_E + 2.6, -147.6, 0.6);
   put('ancora', SHORE_E + 5, -134, 0.7);

@@ -13,6 +13,8 @@ import { buildSmall } from './small';
 import { buildVilla, type VillaInfo } from '../apartments/villa';
 import { buildMarket } from './market';
 import { buildStreetFurniture } from './arredo';
+import { buildAngoli } from './angoli';
+import { buildOutskirts } from './fuori';
 import { buildClothesShop, clothesFlicker } from './clothesShop';
 import { CLOTHES_ID, MARKET_ID } from '@game/shared';
 import { backDoor, buildBuilding, openBalconies, type Stairwell } from './building';
@@ -246,6 +248,9 @@ export function buildCity(seed: number, phys: Physics): City {
   // semi loro: il resto della città non si sposta
   buildOvest(ctx, mulberry32(seed ^ 0x0e57));
   buildEst(ctx, mulberry32(seed ^ 0xe57));
+  // gli angoli che erano solo prato, e la terra oltre il limite
+  buildAngoli(ctx, mulberry32(seed ^ 0xa901));
+  buildOutskirts(ctx, inner.clay, mulberry32(seed ^ 0xf0a1));
   // davanti ai negozi, agli edifici speciali e a ogni portone niente siepi
   const doorways = buildings.flatMap((b) => {
     if (b.garage) return [];

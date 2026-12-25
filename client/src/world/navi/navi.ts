@@ -13,6 +13,7 @@ import { buildOffice } from './ufficio';
 import { buildFurniture } from './arredo';
 import { HILL_ROADS } from './collina';
 import { PUBLIC, buildTown } from './citta';
+import { buildPrati } from './prati';
 import { buildInteriors } from './interni';
 import { ASPHALT, DIRT, HALF } from '../city/plan';
 import { Paving } from '../city/prato';
@@ -32,7 +33,11 @@ import {
   NAVI_ROADS,
   type NaviRoad,
   NAVI_VILLA_LOTS,
+  PIERS,
   QUAY,
+  SHIPS,
+  WAREHOUSES,
+  WAREHOUSE_X,
   SHORE_E,
   SQUARE,
   TOWN,
@@ -74,6 +79,8 @@ export function buildNavi(city: BuildContext, ground: StaticBatch, rnd: () => nu
   buildInteriors(ctx);
   // la piazza, il lungolago, la merce del porto, i cortili e i giardini (Phil, 22 dicembre)
   buildFurniture(ctx, mulberry32(0xa77e), trees);
+  // i posti che erano rimasti prato nudo, e la roba di bordo sul molo
+  buildPrati(ctx, mulberry32(0x9a71));
   // i confini, col loro generatore: quello delle strade resta com'era
   buildBorders(ctx, mulberry32(0xc0f1));
   const houses = [
@@ -313,23 +320,15 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
     stampAsset(ctx, 'bitta', SHORE_E + 0.7, 0, z + 2.5);
   }
   flat(ctx, SHORE_E, SHORE_E + 18.5, QUAY.z0, QUAY.z1, STONE);
-  // le navi lungo la banchina, la prua a nord; x è il fianco a mezzo metro dal muro
-  const ships: [string, number, number][] = [
-    ['lancia-guardia', 3, -76],
-    ['chiatta', 7, -92],
-    ['rimorchiatore', 5, -117],
-    ['battello', 6, -142],
-    ['nave-crociera', 10, -187],
-    ['pontone', 8, -224],
-  ];
-  for (const [id, beam, z] of ships)
+  // le navi, col fianco a mezzo metro dal muro
+  for (const [id, beam, , z] of SHIPS)
     stampAsset(ctx, id, SHORE_E - 0.6 - beam / 2, LAKE_WATER, z, Math.PI / 2, {
       variant: id === 'lancia-guardia' ? 'faro-spento' : undefined,
       rnd,
     });
   // i magazzini di mattoni dietro la strada del molo, la serranda verso l'acqua (alla testa del ponte c'è la benzina)
-  [-143, -104, -126, -160, -186, -212].forEach((z, i) =>
-    stampAsset(ctx, 'magazzino-molo', 338, 0, z, Math.PI, {
+  WAREHOUSES.forEach((z, i) =>
+    stampAsset(ctx, 'magazzino-molo', WAREHOUSE_X, 0, z, Math.PI, {
       variant: i === 2 ? 'aperto' : 'chiuso',
     }),
   );
@@ -340,7 +339,7 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
   stampAsset(ctx, 'argano', SHORE_E + 3, 0, -92);
   stampAsset(ctx, 'sirena', SHORE_E + 2, 0, -140);
   // a sud del ponte la riva coi pontili e le barche
-  for (const z of [-28, 2, 32]) {
+  for (const z of PIERS) {
     const p = stampAsset(ctx, 'pontile', SHORE_E + 4, LAKE_WATER, z, Math.PI);
     const boats = ['barca-remi', 'barca-motore'];
     [p.barca_s, p.barca_d].forEach((q, i) => {

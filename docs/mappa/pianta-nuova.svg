@@ -7,6 +7,12 @@
 <rect x="124" y="126" width="44" height="28" rx="5" fill="#a5bf78"/>
 <rect x="-155" y="161" width="70" height="14" rx="5" fill="#93ad6b"/>
 <rect x="127" y="-118" width="42" height="36" rx="5" fill="#cdb993"/>
+<rect x="-180" y="-183" width="60" height="22" rx="5" fill="#cdb993"/>
+<rect x="133" y="-180" width="46" height="40" rx="5" fill="#b9c98f"/>
+<rect x="-10" y="-183" width="64" height="14" rx="5" fill="#b9c98f"/>
+<rect x="170" y="78" width="20" height="44" rx="5" fill="#e3d29a"/>
+<rect x="-74" y="174" width="44" height="12" rx="5" fill="#93ad6b"/>
+<rect x="-186" y="-130" width="20" height="36" rx="5" fill="#93ad6b"/>
 <path d="M-190 122L-130 146L-70 156L-11 172L60 178L190 182" fill="none" stroke="#7fb0bd" stroke-width="9" stroke-linejoin="round" />
 <path d="M-175 116L-130 134L-70 145L-18 156" fill="none" stroke="#a88d63" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 2"/>
 <path d="M-104 -80L-96 -62L-81.5 -52.5L-72 -8" fill="none" stroke="#a88d63" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="4 2"/>
@@ -165,6 +171,12 @@
 <text x="146" y="140" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Campo della scuola</text>
 <text x="-120" y="168" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Orti</text>
 <text x="148" y="-100" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Cantiere fermo</text>
+<text x="-150" y="-172" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Sfasciacarrozze</text>
+<text x="156" y="-160" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Luna park chiuso</text>
+<text x="22" y="-176" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Cortile del 5</text>
+<text x="180" y="100" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Spiaggetta</text>
+<text x="-52" y="180" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Orti di sotto</text>
+<text x="-176" y="-112" font-size="5" fill="#3d4a22" text-anchor="middle" dominant-baseline="central" font-style="italic" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round">Noceto</text>
 <text x="35" y="-11" font-size="4.6" fill="#fff" text-anchor="middle" dominant-baseline="central" transform="rotate(-15.642246457208728 35 -11)">Viale del filobus</text>
 <text x="5" y="117.5" font-size="4.6" fill="#fff" text-anchor="middle" dominant-baseline="central" transform="rotate(296.053495310491 5 117.5)">Via del mercato</text>
 <text x="-47" y="-85" font-size="4.6" fill="#fff" text-anchor="middle" dominant-baseline="central" transform="rotate(-66.25050550713325 -47 -85)">Via dei frutteti</text>
