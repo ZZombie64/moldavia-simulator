@@ -425,7 +425,7 @@ class Pezzo:
                         else:
                             bordo[e] = 1
                 self.facce([posa(p, spess) for p in vs], fs, c, **kw)
-                self.facce([posa(p) for p in vs] + [posa(p, spess) for p in vs], [(a0, b0, b0 + n, a0 + n) for a0, b0 in bordo], scala(c, 0.6), **kw)
+                self.facce([posa(p) for p in vs] + [posa(p, spess) for p in vs], [(a0, b0, b0 + n, a0 + n) for a0, b0 in bordo], (lambda p: scala(c(p), 0.6)) if callable(c) else scala(c, 0.6), **kw)
             else:
                 self.facce([posa(p) for p in vs], fs, c, **kw)
         return centri
