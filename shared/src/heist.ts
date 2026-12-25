@@ -439,8 +439,9 @@ export const WHISTLE = { reach: 11, ms: 5000 };
 
 /** il cercapersone: suona poco dopo la caduta, si ha tanto per rispondere, e la centrale ci crede tre volte (Phil, 25 dicembre) */
 export const PAGER = { after: 2200, ms: 13000, max: 3 };
-/** le telecamere: fin dove vedono, mezzo angolo, quanto ci mettono a riconoscere una persona e un corpo (s) */
-export const CAM = { range: 10, cos: Math.cos((30 * Math.PI) / 180), notice: 1.1, body: 1.6 };
+/** le telecamere: fin dove vedono, mezzo angolo, quanto ci mettono a riconoscere una persona e un corpo (s) [erano 10 m,
+ * 1,1 e 1,6; Phil, 25 dicembre] */
+export const CAM = { range: 5.5, cos: Math.cos((30 * Math.PI) / 180), notice: 3.5, body: 4 };
 /** dopo quanto ripartono, se non le ha spente l'Hacker */
 export const CAMS_BACK_MS = 150000;
 /** quanto resta giù una leva dei raggi in attesa dell'altra */

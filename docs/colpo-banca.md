@@ -284,7 +284,11 @@ serve e nel colpo non c'è.
     il vecchio dopo; con la torcia accesa si è visti da un po' più lontano.
   - **Entrando non c'è nessuno ad aspettarvi** [deciso: Phil, 25 dicembre; i numeri: proposta]: le guardie partono da stanze che
     dalle due porte non si vedono, quando si può, e cominciano il giro da 5 a 15 secondi dopo. Per 3 secondi chi entra si
-    nota molto più piano, e in generale ci mettono quasi il doppio a riconoscere qualcuno (1,4 secondi di base, era 0,8).
+    nota molto più piano.
+  - **Vedono poco lontano e ci mettono tanto** [deciso: Phil, 25 dicembre; i numeri: proposta]: le guardie fino a 6,5 m, 3,5 se si
+    è accovacciati (erano 12,5 e 7), e 4 secondi di base per riconoscere qualcuno (erano 1,4); corpi, sacchi, trapano e
+    telecamere rotte li notano a 5,5 m (erano 9). Le telecamere arrivano a 5,5 m (erano 10) e ci mettono 3,5 secondi (era 1,1),
+    4 per un corpo.
   - **Il fischio** (C): la guardia più vicina entro 11 m viene a vedere.
   - **La presa da dietro** la tiene ferma finché si tiene E; se la si lascia a metà, grida.
   - **Un corpo:** chi lo vede corre a guardare, e chiama solo quando è lì.
