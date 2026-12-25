@@ -49,6 +49,7 @@ import { createCritters } from './render/critters';
 import { createDust } from './render/dust';
 import { createLitter } from './render/litter';
 import { createSmoke } from './render/smoke';
+import { createWreck } from './vehicles/wreck';
 import { litterLift } from './world/city/ground';
 import { initAudio } from './audio/sfx';
 import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
@@ -180,6 +181,14 @@ async function main() {
   const shapeOf = (id: string, variant?: string) =>
     (assetMesh(id, { variant }).group.children[0] as THREE.Mesh).geometry;
   const smoke = createSmoke(scene, shapeOf('lampo-sparo', 'fumo'));
+  // cocci, strisciate e schizzi dei mezzi
+  const wreck = createWreck({
+    scene,
+    smoke,
+    heightAt: (x, z) => city.heightAt(x, z),
+    lift: (x, z) => Math.min(0.12, litterLift(x, z, city.inBuilding) ?? 0.045),
+    shape: (v) => shapeOf('coccio-mezzo', v),
+  });
   const litter = createLitter(scene, shapeOf('foglia-vento'), {
     heightAt: (x, z) => city.heightAt(x, z),
     lift: (x, z) => litterLift(x, z, city.inBuilding),
@@ -322,6 +331,8 @@ async function main() {
       garage,
       street,
       smoke,
+      wreck,
+      traffic: life.nearCars,
     });
     critters.visible = phase === 'night';
     if (document.pointerLockElement) return;
@@ -651,6 +662,7 @@ async function main() {
     // fuori un filo d'aria si porta via il fumo, in casa no
     smoke.wind.set(0.28, 0, 0.14).multiplyScalar(indoors ? 0 : 0.7 + 0.5 * Math.sin(t * 0.3));
     smoke.update(dt);
+    wreck.update(dt);
     const daylight = 1 - sky.night;
     setDaylight(daylight);
     // i passanti sotto la macchina: a terra come sacchi, poi via (prima, chi può, si butta di lato)
@@ -774,6 +786,7 @@ async function main() {
     sky,
     car,
     moped,
+    wreck,
     garage,
     phys,
     /**

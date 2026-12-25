@@ -1,3 +1,4 @@
+import type { Hit } from './wreck';
 import * as THREE from 'three';
 import {
   CAR_GEARS,
@@ -420,6 +421,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const rearX = () => (shell.getaway ? GETAWAY_REAR : AXLE.rear);
   /** ruote: raggio, e quanto stanno in fuori */
   const radius = () => (shell.getaway ? FUGA.radius : RADIUS);
+  /** le gomme forate, nella fuga dalla banca */
+  let flat = false;
+  /** la ruota com'è adesso: a terra si schiaccia, e la macchina si abbassa di quel tanto */
+  const FLAT = 0.86;
+  const tyre = () => radius() * (flat ? FLAT : 1);
   const wheelZ = (w: { z: number }) => (shell.getaway ? Math.sign(w.z) * FUGA.track : w.z);
   const wheelX = (w: { x: number; front: boolean }) => (w.front ? w.x : rearX());
   /** l'altezza scelta con K e J (solo l'auto della fuga): -1 bassa, 0 normale, 1 alta; e dove è arrivata, in metri */
@@ -616,7 +622,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         { x: 0, y: -1, z: 0 },
         { x: 0, y: 0, z: 1 },
         REST,
-        radius(),
+        tyre(),
       );
       // morbida e poco smorzata, da berlinone: si siede in frenata, si piega in curva, ondeggia una
       // volta e si ferma
@@ -677,10 +683,6 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   /** 0..1: quanto fumo c'è dentro, e chi sta fumando (posto per posto) */
   let smoke = 0;
   const smoking: boolean[] = Array(CAR_SEATS).fill(false);
-  const haze = assetMesh('fumo-abitacolo').group;
-  haze.position.y = -BODY_Y;
-  haze.visible = false;
-  root.add(haze);
   /** leva: dove sta ora nello schema ad H (destra, avanti); i tre pedali */
   let leverS = 0;
   let leverF = 0;
@@ -691,9 +693,36 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let remoteHand = false;
   let handPos = 0;
   let crashes = 0;
-  /** la fuga dalla banca: quanto tira ancora (1: sana, 0: ferma) e se ha le gomme forate */
+  /** le botte appena prese, da far vedere (vehicles/wreck.ts): le raccoglie game/night.ts */
+  let hits: Hit[] = [];
+  /** la velocità cambia di colpo da `was` a `is`: dove ha preso, e quanto forte. I tonfi in verticale non contano */
+  const struck = (
+    at: THREE.Vector3,
+    rot: THREE.Quaternion,
+    was: THREE.Vector3,
+    is: THREE.Vector3,
+  ) => {
+    const out = was.clone().sub(is).setY(0);
+    const strength = out.length();
+    if (strength < 3.2) return;
+    out.normalize();
+    const l = out.clone().applyQuaternion(rot.clone().invert());
+    const long = Math.abs(l.x) * 0.8 > Math.abs(l.z) * 2;
+    const edge = long
+      ? new THREE.Vector3(Math.sign(l.x) * 2.05, 0, THREE.MathUtils.clamp(l.z * 2, -0.6, 0.6))
+      : new THREE.Vector3(THREE.MathUtils.clamp(l.x * 2, -1.4, 1.4), 0, Math.sign(l.z) * 0.85);
+    hits.push({
+      at: edge.applyQuaternion(rot).add(at),
+      out,
+      strength,
+      vel: is.clone(),
+      side: !long ? 'fianco' : l.x > 0 ? 'davanti' : 'dietro',
+    });
+  };
+  /** quanto strisciano le gomme adesso (0: niente) */
+  let skidding = 0;
+  /** la fuga dalla banca: quanto tira ancora (1: sana, 0: ferma) */
   let pull = 1;
-  let flat = false;
   /** si è sull'auto di riserva: la berlina scassata, di serie */
   let spareOn = false;
   let lastCrash = 0;
@@ -1000,6 +1029,20 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     get yaw() {
       return yawOf(quat());
     },
+    /** le botte prese dall'ultima volta che si è chiesto */
+    takeHits() {
+      const h = hits;
+      hits = [];
+      return h;
+    },
+    /** quanto strisciano le gomme (freno a mano, sbandata): per chi guida e per chi guarda */
+    get skidding() {
+      return skidding;
+    },
+    /** gomme a terra, nella fuga */
+    get flat() {
+      return flat;
+    },
     /** velocità in avanti (m/s, negativa in retromarcia) */
     get speed() {
       if (!driving) return target.vel.length();
@@ -1054,7 +1097,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     setDamage(k: number, tyres: boolean, spare: boolean) {
       if (!heistOn) return;
       pull = k;
-      flat = tyres;
+      if (flat !== tyres) {
+        flat = tyres;
+        if (driving) WHEELS.forEach((_, i) => vc.setWheelRadius(i, tyre()));
+      }
       if (spare === spareOn) return;
       spareOn = spare;
       this.setParts(ownParts);
@@ -1070,7 +1116,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       if (driving) {
         WHEELS.forEach((_, i) => {
           springs(i);
-          vc.setWheelRadius(i, radius());
+          vc.setWheelRadius(i, tyre());
         });
         hangWheels();
         collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
@@ -1183,10 +1229,19 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       const meDriving = seats[0] === selfId && !!selfId;
       setDriving(meDriving, state);
       if (!meDriving) {
+        // una botta degli altri si riconosce dalla velocità che crolla fra uno stato e l'altro
+        const was = target.vel.clone();
+        const gap = performance.now() - target.t;
         target.pos.set(...state.pos);
         target.rot.set(...state.rot);
         target.vel.set(...state.vel);
         target.t = performance.now();
+        const lost = Math.hypot(was.x - target.vel.x, was.z - target.vel.z);
+        if (gap < 260 && lost > 4 + gap * 0.012 && target.t - lastCrash > 400) {
+          lastCrash = target.t;
+          sfx.carCrash(state.pos, lost / 8);
+          struck(target.pos, target.rot, was, target.vel);
+        }
         remoteThrottle = state.throttle;
         remoteHand = !!state.hand;
         remoteDark = !!state.dark;
@@ -1477,6 +1532,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           a.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), arm.normalize());
           a.scale.set(1, 1, l);
         }
+        // a terra: schiacciata e spanciata
+        o.holder.scale.set(1, flat ? FLAT : 1, flat ? 1.22 : 1);
         // le ruote di sinistra sono girate: la coppa guarda fuori
         o.holder.rotation.y = (o.side < 0 ? Math.PI : 0) + (w.front ? steer : 0);
         if (driving) o.spin.rotation.z = -o.side * (vc.wheelRotation(i) ?? 0);
@@ -1585,8 +1642,6 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
               full,
               smoke - dt / (SMOKE.clearShut + (SMOKE.clearOpen - SMOKE.clearShut) * air),
             );
-      haze.visible = smoke > 0.12 && !seats.includes(selfId);
-      if (haze.visible) haze.scale.set(1, Math.min(1, 0.35 + smoke * 0.65), 1);
       const insideMe = seats.includes(selfId);
       const tapeOn = radioStation === RADIO_TAPE && !!song;
       const playing = tapeOn
@@ -1638,7 +1693,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           driving ? vc.wheelIsInContact(i) : remoteSusp[i]! < REST + 0.3,
         );
         let slip = Math.max(0, side - 1.6) / 4;
-        if (driving && handPulled && Math.abs(along) > 4) slip = Math.max(slip, 0.6);
+        if ((driving ? handPulled : remoteHand) && Math.abs(along) > 4) slip = Math.max(slip, 0.6);
+        skidding = grounded ? slip : 0;
         tyres.set(
           grounded ? slip : 0,
           grounded ? Math.hypot(lv.x, lv.z) : 0,
@@ -1673,6 +1729,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
           lastCrash = now;
           crashes++;
           sfx.carCrash([p.x, p.y, p.z], dv / 8);
+          struck(pos(), quat(), lastVel, new THREE.Vector3(v.x, v.y, v.z));
         }
         lastVel.set(v.x, v.y, v.z);
         sendState();

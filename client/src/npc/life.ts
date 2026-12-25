@@ -950,6 +950,13 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       for (const s of sitters) s.gone = false;
     },
     /** i cani randagi in piedi: si possono colpire, e il Forte li solleva */
+    /** le macchine del traffico a meno di 45 m, per marmitte e polvere (vehicles/wake.ts); il filobus non fuma */
+    nearCars: (me: THREE.Vector3) =>
+      cars.flatMap((c, i) =>
+        c.o.visible && !c.v.bus && c.o.position.distanceToSquared(me) < 45 * 45
+          ? [{ i, pos: c.o.position, yaw: c.o.rotation.y }]
+          : [],
+      ),
     strays: () =>
       dogs.flatMap((g, i) => (g.down ? [] : [{ i, feet: g.g.position, yaw: g.g.rotation.y }])),
     /** un randagio va a terra: null se c'è già */
@@ -1321,8 +1328,11 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
           sfx.meow([c.o.position.x, 1, c.o.position.z]);
         }
       }
-      // piccioni: beccano per terra e scappano in volo se arrivi
-      let fled = false;
+      // piccioni: beccano per terra e scappano in volo da chi arriva, a piedi o in macchina
+      const scary = [me, ...others, ...(car ? [car.pos] : []), ...rides.map((r) => r.pos)].filter(
+        (q) => q.y < 2 && q.y > -3,
+      );
+      let fled: THREE.Vector3 | null = null;
       for (const p of pigeons) {
         if (daylight < 0.3) {
           p.o.visible = false;
@@ -1346,10 +1356,14 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         }
         p.o.visible = true;
         p.o.rotation.z = 0;
-        const dx = p.o.position.x - me.x,
-          dz = p.o.position.z - me.z;
-        const dd = Math.hypot(dx, dz);
-        if (dd < 3.5 && me.y < 2) {
+        const from = scary.find(
+          (q) =>
+            Math.hypot(p.o.position.x - q.x, p.o.position.z - q.z) < (q === car?.pos ? 6 : 3.5),
+        );
+        if (from) {
+          const dx = p.o.position.x - from.x,
+            dz = p.o.position.z - from.z;
+          const dd = Math.hypot(dx, dz) || 1;
           p.flying = 3 + Math.random();
           p.vel.set(
             (dx / dd) * 5 + (Math.random() - 0.5) * 3,
@@ -1357,7 +1371,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             (dz / dd) * 5 + (Math.random() - 0.5) * 3,
           );
           p.o.rotation.y = Math.atan2(-p.vel.x, -p.vel.z);
-          fled = true;
+          fled = p.o.position;
           continue;
         }
         // becca: la testa (tutto il piccione) va su e giù; ogni tanto si gira
@@ -1365,7 +1379,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         p.o.rotation.x = peck > 0.6 ? 0.5 : 0;
         if (Math.sin(t * 0.7 + p.phase * 3) > 0.98) p.o.rotation.y += dt * 4;
       }
-      if (fled) sfx.flap([me.x, 1, me.z]);
+      if (fled) sfx.flap([fled.x, 1, fled.z]);
       // suoni sparsi
       cooIn -= dt;
       if (cooIn < 0 && daylight > 0.3) {

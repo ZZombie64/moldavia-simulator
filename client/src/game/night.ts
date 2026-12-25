@@ -100,7 +100,8 @@ import { createLift } from '../items/lift';
 import type { StreetBodies } from '../npc/streetBodies';
 import type { Smoke } from '../render/smoke';
 import { createWake } from '../vehicles/wake';
-import { groundKind } from '../world/city/ground';
+import type { Wreck } from '../vehicles/wreck';
+import { groundKind, waterAt } from '../world/city/ground';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import type { City } from '../world/city/city';
 import type { Physics } from '../world/physics';
@@ -108,7 +109,7 @@ import { toast } from '../ui/screens';
 import { createInventory, containersFor } from '../items/inventory';
 import { createGrab, isHeavy } from '../items/grab';
 import type { Loot } from '../items/loot';
-import { createMilitia } from '../npc/militia';
+import { createMilitia, PATROLS } from '../npc/militia';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import { createCarWatch, createCooldown } from '../combat/knock';
 import { puppetLook } from '../characters/puppet';
@@ -196,6 +197,10 @@ export interface NightDeps {
   street: StreetBodies;
   /** tutto il fumo e la polvere (render/smoke.ts) */
   smoke: Smoke;
+  /** cocci, strisciate e schizzi (vehicles/wreck.ts) */
+  wreck: Wreck;
+  /** le macchine del traffico lì attorno (npc/life.ts) */
+  traffic(me: THREE.Vector3): { i: number; pos: THREE.Vector3; yaw: number }[];
 }
 
 export function createNight(d: NightDeps) {
@@ -2094,11 +2099,48 @@ export function createNight(d: NightDeps) {
 
   const wake = createWake({
     smoke: d.smoke,
+    wreck: d.wreck,
     heightAt: city.heightAt,
     ground: (x, z) => groundKind(x, z, city.inBuilding),
+    water: waterAt,
   });
   /** marmitte, polvere e sgommate di tutto quello che guida la banda */
   function updateWakes(dt: number) {
+    for (const h of car.takeHits()) d.wreck.hit('berlina', h);
+    d.wreck.steam('berlina', dt, () =>
+      new THREE.Vector3(1.6, 0.35, (Math.random() - 0.5) * 0.8)
+        .applyQuaternion(car.quaternion)
+        .add(car.position),
+    );
+    if (car.smoke > 0.12 && !car.seats.includes(net.selfId) && Math.abs(car.speed) < 3)
+      wake.cabin(dt, car.smoke, car.position, car.quaternion);
+    for (const c of d.traffic(player.feet))
+      wake.ride(`traffico${c.i}`, dt, {
+        pos: c.pos,
+        turn: c.yaw,
+        on: true,
+        revs: 0.3,
+        pipe: [-2.1, 0.25, 0.45],
+        wheels: [
+          [-1.25, 0.07, -0.65],
+          [-1.25, 0.07, 0.65],
+        ],
+      });
+    let k = 0;
+    // le volanti in giro: anche loro fumano, alzano polvere e schizzano
+    for (const c of PATROLS)
+      wake.ride(`volante${k++}`, dt, {
+        pos: c.pos,
+        // le volanti hanno il muso verso -z
+        turn: c.yaw + Math.PI / 2,
+        on: Math.abs(c.speed) > 0.3,
+        revs: Math.min(1, Math.abs(c.speed) / 18),
+        pipe: [-2.2, 0.22, 0.45],
+        wheels: [
+          [-1.3, 0.07, -0.68],
+          [-1.3, 0.07, 0.68],
+        ],
+      });
     if (car.position.y > -20)
       // «auto» è già il nome dell'auto da rubare per il colpo (jobs.rides)
       wake.ride('berlina', dt, {
@@ -2106,6 +2148,8 @@ export function createNight(d: NightDeps) {
         turn: car.quaternion,
         on: !!car.seats[0],
         revs: car.revs,
+        slip: car.skidding,
+        flat: car.flat,
         pipe: [-2.2, -0.34, 0.45],
         wheels: [
           [-1.3, -0.5, -0.68],
@@ -2134,7 +2178,14 @@ export function createNight(d: NightDeps) {
               : id === 'auto'
                 ? [-2.1, 0.25, 0.45]
                 : [-1.1, 0.3, -0.25],
-          wheels: [[id === 'van' ? -1.5 : id === 'auto' ? -1.2 : -0.72, 0.1, 0]],
+          wheels:
+            id === 'van' || id === 'auto'
+              ? [-0.68, 0.68].map((z): [number, number, number] => [
+                  id === 'van' ? -1.5 : -1.2,
+                  0.1,
+                  z,
+                ])
+              : [[-0.72, 0.1, 0]],
         });
   }
 
