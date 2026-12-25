@@ -203,9 +203,9 @@ const waveLine = (w: HeistState['wave'], secs: Secs) => {
   switch (w.phase) {
     case 'arrivo':
       return L(
-        `Ondata ${w.n} alle porte: <u>${secs(w.until)} s</u>`,
-        `Wave ${w.n} at the doors: <u>${secs(w.until)} s</u>`,
-        `Oleada ${w.n} a las puertas: <u>${secs(w.until)} s</u>`,
+        `Ondata ${w.n} in arrivo: <u>${secs(w.until)} s</u>`,
+        `Wave ${w.n} coming: <u>${secs(w.until)} s</u>`,
+        `Oleada ${w.n} en camino: <u>${secs(w.until)} s</u>`,
       );
     case 'assalto':
       return L(`Ondata ${w.n} · ${left}`, `Wave ${w.n} · ${left}`, `Oleada ${w.n} · ${left}`);

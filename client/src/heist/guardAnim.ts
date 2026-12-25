@@ -247,12 +247,6 @@ export function createGuardAnim(o: GuardAnimOpts) {
         leftHand([-0.3, -0.12 + Math.sin(clock * 4) * 0.07, -0.26]);
         return set({ tx: -0.12, ty: -0.12, tz: -0.12 });
       }
-      case 'mani': {
-        const s = Math.sin(clock * 13) * 0.012;
-        right([0.34, 0.46 + s, -0.06], 1.4);
-        leftHand([-0.34, 0.46 - s, -0.06]);
-        return set({ bx: 0.06, tx: 0.1 });
-      }
       case 'preso': {
         // si dimena con le mani al collo
         const s = Math.sin(clock * 14);
@@ -561,7 +555,7 @@ export function createGuardAnim(o: GuardAnimOpts) {
         want.by = -0.4 * k;
       }
       // svelto a mirare e a lanciare, più lento a rilassarsi
-      const rate = threw < 0.5 ? 26 : m === 'spara' || m === 'mani' || m === 'ricarica' ? 13 : 9;
+      const rate = threw < 0.5 ? 26 : m === 'spara' || m === 'ricarica' ? 13 : 9;
       const k = first ? 1 : 1 - Math.exp(-rate * dt);
       for (const key of KEYS) now[key] += (want[key] - now[key]) * k;
       first = false;

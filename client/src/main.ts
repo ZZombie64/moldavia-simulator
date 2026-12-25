@@ -31,12 +31,14 @@ import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
 import { createGangCar } from './vehicles/car';
+import { BIKE_ROOM, CAR_ROOM } from './vehicles/room';
 import { createMoped } from './vehicles/moped';
 import { Garage } from './garage/garage';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
+import { assetMesh } from './assets';
 import { loadModels } from './assets/blender';
 import { watchModels } from './assets/modelFiles';
 import { loadPupazzo } from './assets/pupazzo';
@@ -45,6 +47,9 @@ import { createAquariums } from './items/aquariums';
 import { createCribs } from './items/cribs';
 import { createCritters } from './render/critters';
 import { createDust } from './render/dust';
+import { createLitter } from './render/litter';
+import { createSmoke } from './render/smoke';
+import { litterLift } from './world/city/ground';
 import { initAudio } from './audio/sfx';
 import { fadeOutTitleMusic, startTitleMusic } from './audio/music';
 import { createPhysics } from './world/physics';
@@ -167,13 +172,23 @@ async function main() {
   // le culle: i bambini dentro si prendono in braccio (items/cribs.ts)
   const cribs = createCribs(scene, phys, city.apartments, city.isOpen);
   const nav = createNav(city, phys);
-  const critters = createCritters(scene, city.lights, city.inBuilding);
+  const critters = createCritters(scene, city.lights, city.inBuilding, (l) =>
+    city.darkLights.has(l),
+  );
   const dust = createDust(scene);
+  // fumo e foglie sono disegni a istanze: del modello serve solo la forma
+  const shapeOf = (id: string, variant?: string) =>
+    (assetMesh(id, { variant }).group.children[0] as THREE.Mesh).geometry;
+  const smoke = createSmoke(scene, shapeOf('lampo-sparo', 'fumo'));
+  const litter = createLitter(scene, shapeOf('foglia-vento'), {
+    heightAt: (x, z) => city.heightAt(x, z),
+    lift: (x, z) => litterLift(x, z, city.inBuilding),
+  });
   const life = createLife(scene, city, phys);
   // i semafori lampeggiano con l'orologio del server, come i passanti
   city.setClock(life.now);
   const lifeCar = createCarWatch();
-  const street = createStreetBodies(life, phys, scene);
+  const street = createStreetBodies(life, phys, scene, smoke);
   /** passanti che ho già segnalato al server come investiti: fino a quando non ripetersi */
   const toldWalker = new Map<number, number>();
   const toldStray = new Map<number, number>();
@@ -306,6 +321,7 @@ async function main() {
       moped,
       garage,
       street,
+      smoke,
     });
     critters.visible = phase === 'night';
     if (document.pointerLockElement) return;
@@ -547,6 +563,17 @@ async function main() {
   const lightScale = (l: PointLight) =>
     city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lights.includes(l) ? 1 : sky.night;
 
+  /** la plastilina del mezzo su cui si sta (o della macchina, da fuori) è attaccata a lui, e lui ha la sua chiazza a terra */
+  const one = new THREE.Vector3(1, 1, 1);
+  const heading = new THREE.Quaternion();
+  const rideGrain = (bike: { position: THREE.Vector3; yaw: number } | null) => {
+    const turn = bike ? heading.setFromAxisAngle(camera.up, bike.yaw) : car.quaternion;
+    clayShared.uRide.value.compose((bike ?? car).position, turn, one).invert();
+    const { box, foot } = bike ? BIKE_ROOM : CAR_ROOM;
+    clayShared.uRideMid.value.copy(box.mid);
+    clayShared.uRideHalf.value.copy(box.half);
+    clayShared.uRideFoot.value.copy(foot);
+  };
   const camPos = new THREE.Vector3();
   let exposure = 1;
   let last = performance.now();
@@ -620,6 +647,10 @@ async function main() {
       );
     critters.update(t, camera.position);
     dust.update(t, camera.position, indoors ? 1 : 0.3);
+    litter.update(dt, t, camera.position);
+    // fuori un filo d'aria si porta via il fumo, in casa no
+    smoke.wind.set(0.28, 0, 0.14).multiplyScalar(indoors ? 0 : 0.7 + 0.5 * Math.sin(t * 0.3));
+    smoke.update(dt);
     const daylight = 1 - sky.night;
     setDaylight(daylight);
     // i passanti sotto la macchina: a terra come sacchi, poi via (prima, chi può, si butta di lato)
@@ -683,6 +714,7 @@ async function main() {
     cribs.update(dt);
     car.update(dt, daylight);
     moped.update(dt);
+    rideGrain(game?.ridden ?? null);
     // prima del fumo in macchina: quello copre, ma dietro la città resta
     city.see(camera.position, clayShared.uFogFar.value, quality());
     // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente

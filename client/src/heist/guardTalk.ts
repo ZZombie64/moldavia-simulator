@@ -64,18 +64,6 @@ const SAY: Record<string, Line[]> = {
       ),
     () => L('LADRI! LADRI!', 'THIEVES! THIEVES!', '¡LADRONES! ¡LADRONES!'),
   ],
-  mani: [
-    () =>
-      L('Calma, calma! Non sparare!', 'Easy, easy! Don’t shoot!', '¡Calma, calma! ¡No dispares!'),
-    () =>
-      L('Mi pagano pure in ritardo…', 'They don’t even pay me on time…', 'Encima me pagan tarde…'),
-    () =>
-      L(
-        'Ho moglie e tre maiali!',
-        'I’ve got a wife and three pigs!',
-        '¡Tengo mujer y tres cerdos!',
-      ),
-  ],
   corre: [
     () => L('Di là! Prendeteli!', 'Over there! Get them!', '¡Por allí! ¡A por ellos!'),
     () => L('Non passano di qui!', 'They’re not getting through here!', '¡Por aquí no pasan!'),
@@ -170,7 +158,6 @@ const HEAT: Record<string, number> = {
   sospetta: 0.3,
   controlla: 0.4,
   chiama: 1,
-  mani: 0.7,
   corre: 0.9,
   assalto: 0.9,
   coperto: 0.8,

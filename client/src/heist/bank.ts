@@ -16,6 +16,7 @@ import {
   L,
   PHOTO_NAME,
   WHY_LINE,
+  BANK_H,
   bankLocal,
   STEP_RUN,
   STEP_WALK,
@@ -24,6 +25,7 @@ import {
   bankWorld,
   paneX,
   doorOf,
+  doorsOf,
   freshHeist,
   heistTime,
   inBank,
@@ -103,6 +105,9 @@ interface Man {
   shove: THREE.Vector3;
   /** strada fatta dall'ultimo passo che si è sentito */
   walked: number;
+  /** si sta calando dal soffitto: a che altezza è, e quanto va veloce */
+  drop: number;
+  fallV: number;
 }
 /** una cosa che si può fare qui: si guarda, si preme o si tiene premuto E */
 export interface BankJob {
@@ -203,7 +208,9 @@ export function createBank(d: BankDeps) {
     from: THREE.Vector3;
     t: number;
     can: THREE.Object3D;
-    fog: THREE.Object3D[];
+    /** sbuffi già usciti, e fra quanto il prossimo */
+    n: number;
+    next: number;
   }[] = [];
 
   const mine = () => (h && me ? h.men[me.id] : undefined);
@@ -304,9 +311,19 @@ export function createBank(d: BankDeps) {
       pitch: 0,
       shove: new THREE.Vector3(),
       walked: 0,
+      drop: fromAbove(net) ? BANK_H - 1.6 : 0,
+      fallV: 0,
     };
     return man;
   };
+  /** è appena comparso sotto una grata aperta da poco: si è calato da lì */
+  const fromAbove = (n: GuardNet) =>
+    !!inside?.holes.some(
+      (o) =>
+        o.vent &&
+        d.now() - Math.max(o.warn, h?.breaches[inside!.holes.indexOf(o)] ?? 0) < 5000 &&
+        Math.hypot(o.b.x - n.x, o.b.z - n.z) < 1.3,
+    );
   const kinds = new Map<string, GuardNet['kind']>();
   /** a terra: dal modello al ragdoll, con la spinta del colpo */
   const fall = (k: string, f: { at: Vec3; yaw: number }) => {
@@ -484,18 +501,35 @@ export function createBank(d: BankDeps) {
       if (life > 0 && was - 1.4 <= 0) sfx.hiss(g.at.toArray() as Vec3, GAS.ms / 1000);
       const end = GAS.ms / 1000;
       const k = Math.max(0, Math.min(1, life / 1.4, (end - life) / 1.2));
-      g.fog.forEach((f, n) => {
-        const a = (n / g.fog.length) * Math.PI * 2 + g.t * 0.25;
-        const far = n % 3 === 0 ? 0.5 : 1.45;
-        f.visible = k > 0;
-        f.position.set(
-          g.at.x + Math.cos(a) * far * k,
-          g.at.y + 0.5 + (n % 4) * 0.36,
-          g.at.z + Math.sin(a) * far * k,
+      // il fumo copre giusto il cerchio che fa male (GAS.r): sbuffi larghi a girasole, dal basso fino agli occhi.
+      // Smette di uscire un po' prima, così finisce quando finisce il gas
+      g.next -= dt;
+      if (life > 0 && life < end - 1.1 && g.next <= 0) {
+        g.next = 0.07;
+        const i = g.n++;
+        const far = Math.sqrt(((i * 7) % 24) / 24) * (GAS.r - 0.6) * Math.max(0.2, k);
+        const a = i * 2.4;
+        d.gunfx.smoke.puff(
+          new THREE.Vector3(
+            g.at.x + Math.cos(a) * far,
+            g.at.y + 0.3 + (i % 4) * 0.42,
+            g.at.z + Math.sin(a) * far,
+          ),
+          {
+            from: 0.9,
+            to: 2,
+            life: 2.4,
+            vel: new THREE.Vector3(Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15),
+            color: [0.8, 0.82, 0.72],
+            thick: 0.62,
+            whole: 0.75,
+            lift: 0,
+            floor: g.at.y,
+            flat: 0.8,
+            must: true,
+          },
         );
-        f.rotation.set(n, a, n * 2);
-        f.scale.setScalar(0.01 + k * (6 + (n % 3) * 1.8));
-      });
+      }
       if (
         k > 0.3 &&
         me &&
@@ -504,18 +538,11 @@ export function createBank(d: BankDeps) {
       )
         inIt = true;
       if (life < end) continue;
-      d.scene.remove(g.can, ...g.fog);
+      d.scene.remove(g.can);
       gases.splice(i, 1);
     }
     feel?.choke(inIt && !me?.out, dt);
   };
-  /** fumo che si attraversa con lo sguardo, più fitto dove gli sbuffi si sommano */
-  const haze = new THREE.MeshBasicMaterial({
-    color: 0xc9ceb4,
-    transparent: true,
-    opacity: 0.13,
-    depthWrite: false,
-  });
   const syncDrops = () => {
     if (!h) return;
     const seen = new Set<string>();
@@ -553,18 +580,18 @@ export function createBank(d: BankDeps) {
                 `Pronto le sonará el busca: mantén E a su lado para contestar (${next.answered + 1} de ${PAGER.max}).`,
               )
             : L(
-                'Il terzo cercapersone: la centrale non ci crede più. L’allarme sta per partire!',
-                'The third pager: control won’t buy it anymore. The alarm is about to go off!',
-                'El tercer busca: la central ya no se lo cree. ¡La alarma está a punto de saltar!',
+                'Il quarto cercapersone: la centrale non ci crede più. L’allarme sta per partire!',
+                'The fourth pager: control won’t buy it anymore. The alarm is about to go off!',
+                'El cuarto busca: la central ya no se lo cree. ¡La alarma está a punto de saltar!',
               ),
         );
     if (next.answered > was.answered)
       d.toast(
         next.answered < PAGER.max
           ? L(
-              '«Tutto a posto.» La centrale ci ha creduto. Ne resta una sola.',
-              '“All clear.” Control bought it. Only one answer left.',
-              '«Todo en orden.» La central se lo ha creído. Solo queda una.',
+              `«Tutto a posto.» La centrale ci ha creduto. Risposte rimaste: ${PAGER.max - next.answered}.`,
+              `“All clear.” Control bought it. Answers left: ${PAGER.max - next.answered}.`,
+              `«Todo en orden.» La central se lo ha creído. Respuestas que quedan: ${PAGER.max - next.answered}.`,
             )
           : L(
               '«Tutto a posto…» Hanno esitato. Un’altra guardia a terra, e suona tutto.',
@@ -1051,7 +1078,7 @@ export function createBank(d: BankDeps) {
     if (!m) return out;
     const role = m.role;
     for (const id of ['banco', 'cancello'] as const)
-      if (!h.open.includes(id)) lock(add, id, at(doorOf(p, id), 1.2), 2.2);
+      if (!h.open.includes(id)) doorsOf(p, id).forEach((o, i) => lock(add, id, at(o, 1.2), 2.2, i));
     if (!h.loud)
       for (const id of SHUT_DOORS) {
         if (!h.open.includes(id)) continue;
@@ -1394,14 +1421,14 @@ export function createBank(d: BankDeps) {
       text: L('E · prendi le munizioni', 'E · take the ammo', 'E · coge la munición'),
       done: () => d.refill(),
     });
-    // le guardie: da dietro, o tenute a bada con l'arma
+    // le guardie: solo da dietro (puntate, non si arrendono: chiamano)
     if (!h.loud)
       for (const g of men.values()) {
         const dx = me.feet.x - g.pos.x,
           dz = me.feet.z - g.pos.z;
         if (Math.hypot(dx, dz) > 1.9) continue;
         const behind = Math.cos(wrap(yawOf(dx, dz) - g.yaw)) < 0.2;
-        if (g.net.mode !== 'mani' && g.net.mode !== 'preso' && !behind) continue;
+        if (g.net.mode !== 'preso' && !behind) continue;
         add({
           key: `ko:${g.net.k}`,
           at: g.pos.clone().setY(g.pos.y + 1.2),
@@ -1426,7 +1453,7 @@ export function createBank(d: BankDeps) {
     return m && m.role === role ? ' ★' : '';
   };
   /** una porta chiusa: con le chiavi, scassinata, o a spallate (il Forte, o tutti quando non c'è più da stare zitti) */
-  function lock(add: Add, id: DoorId, at: THREE.Vector3, reach: number) {
+  function lock(add: Add, id: DoorId, at: THREE.Vector3, reach: number, n = 0) {
     const role = mine()?.role;
     const card = id === 'cancello';
     const how = (card ? h!.card : h!.keys)
@@ -1443,7 +1470,7 @@ export function createBank(d: BankDeps) {
           ? L('il cancello', 'the gate', 'la reja')
           : L('la porta', 'the door', 'la puerta');
     add({
-      key: `porta:${id}:${how}`,
+      key: `porta:${id}:${n}:${how}`,
       at,
       reach,
       time: heistTime(how, role),
@@ -1692,13 +1719,19 @@ export function createBank(d: BankDeps) {
     m.yaw += wrap(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
     // chi è preso fa mezzo passo indietro e torna al suo posto
     m.shove.multiplyScalar(Math.exp(-7 * dt));
+    if (m.drop > 0) {
+      m.fallV += 14 * dt;
+      m.drop = Math.max(0, m.drop - m.fallV * dt);
+      if (!m.drop) sfx.thud(m.pos.toArray() as Vec3, 0.7);
+    }
     m.mesh.group.position.copy(m.pos).add(m.shove);
+    m.mesh.group.position.y += m.drop;
     m.mesh.group.rotation.y = m.yaw;
     const { mode, kind } = m.net;
     const loud = !!h?.loud;
     m.anim.update(dt, m.net, m.pos, m.yaw, m.pitch, loud);
     // chi ha le mani occupate l'arma ce l'ha nella fondina
-    const busy = mode === 'mani' || mode === 'preso' || mode === 'sabota';
+    const busy = mode === 'preso' || mode === 'sabota';
     m.gun.visible = !busy && (loud || mode === 'spara' || mode === 'corre' || kind === 'tank');
   }
   /** fin dove vede ogni telecamera: un ventaglio di luce per terra, che si ferma ai muri e diventa rosso se vi vede */
@@ -1810,6 +1843,80 @@ export function createBank(d: BankDeps) {
       beamIn = 1;
       d.send({ a: 'beam' });
     });
+  }
+  /** grate che tremano e muri che stanno per saltare: rumore e polvere prima, poi i pezzi */
+  const breaking: { o: BankInterior['holes'][number]; at: number; next: number; fresh: boolean }[] =
+    [];
+  function drawBreaches(dt: number) {
+    for (let i = breaking.length - 1; i >= 0; i--) {
+      const q = breaking[i]!;
+      const { o } = q;
+      const out = new THREE.Vector3(Math.cos(o.b.yaw), 0, -Math.sin(o.b.yaw));
+      const mid = o.home.clone();
+      if (!o.vent) mid.y += 1.2;
+      const dust = (n: number, wide: number, to: number, speed: number) => {
+        for (let k = 0; k < n; k++)
+          d.gunfx.smoke.puff(
+            mid
+              .clone()
+              .add(
+                new THREE.Vector3(
+                  (Math.random() - 0.5) * wide * (o.vent ? 1 : Math.abs(out.z) + 0.1),
+                  o.vent ? -0.1 : (Math.random() - 0.5) * wide,
+                  (Math.random() - 0.5) * wide * (o.vent ? 1 : Math.abs(out.x) + 0.1),
+                ),
+              )
+              .addScaledVector(out, o.vent ? 0 : 0.15),
+            {
+              from: 0.15,
+              to,
+              life: 1.4,
+              vel: o.vent
+                ? new THREE.Vector3(0, -speed, 0)
+                : out.clone().multiplyScalar(speed * (0.5 + Math.random())),
+              color: [0.7, 0.67, 0.6],
+              thick: 0.45,
+            },
+          );
+      };
+      if (d.now() < q.at) {
+        if ((q.next -= dt) > 0) continue;
+        q.next = 0.28;
+        dust(2, o.vent ? 0.8 : 1.6, 0.6, 0.7);
+        const p = mid.toArray() as Vec3;
+        if (o.vent) sfx.crash(p, 0.12);
+        else sfx.thud(p, 0.8);
+        continue;
+      }
+      breaking.splice(i, 1);
+      dust(o.vent ? 6 : 14, o.vent ? 0.9 : 1.9, o.vent ? 1 : 1.9, o.vent ? 1.6 : 2.6);
+      if (!q.fresh) continue;
+      const near = me ? 1 - mid.distanceTo(me.feet) / 16 : 0;
+      if (o.vent) {
+        sfx.crash(mid.toArray() as Vec3, 0.5);
+        const g = assetMesh('grata-soffitto', { variant: 'grata' }).group;
+        g.position.copy(mid).setY(mid.y - 0.1);
+        d.gunfx.toss(g, new THREE.Vector3(Math.random() - 0.5, -1, Math.random() - 0.5), clang);
+      } else {
+        sfx.explosion(mid.toArray() as Vec3);
+        if (near > 0) feel?.quake(near);
+        for (let k = 0; k < 6; k++) {
+          const g = assetMesh('varco-muro', { variant: 'coccio' }).group;
+          g.position
+            .copy(mid)
+            .addScaledVector(out, 0.4)
+            .add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5));
+          d.gunfx.toss(
+            g,
+            out
+              .clone()
+              .multiplyScalar(2 + Math.random() * 3)
+              .add(new THREE.Vector3(Math.random() - 0.5, 1 + Math.random() * 2, 0)),
+            (at) => sfx.thud(at, 0.3),
+          );
+        }
+      }
+    }
   }
   /** il cercapersone per terra accanto al corpo, finché suona */
   function drawPagers() {
@@ -2047,6 +2154,30 @@ export function createBank(d: BankDeps) {
           if (msg.broke && me && m.pos.distanceTo(me.feet) < 9) feel?.quake(0.45);
           return;
         }
+        case 'heistBreach': {
+          if (!inside) return;
+          const o = inside.holes[msg.i];
+          if (!o) return;
+          o.warn = msg.at;
+          breaking.push({ o, at: msg.at, next: 0, fresh: !o.gone });
+          if (msg.first) sfx.whistle(o.shut.position.toArray() as Vec3);
+          const close = !!me && o.home.distanceTo(me.feet) < 14;
+          if (!msg.first && !close) return;
+          return d.toast(
+            (msg.first ? L(`Ondata ${msg.n}: `, `Wave ${msg.n}: `, `Oleada ${msg.n}: `) : '') +
+              (o.vent
+                ? L(
+                    'si calano dalle grate del soffitto!',
+                    'they’re dropping from the ceiling vents!',
+                    '¡bajan por las rejillas del techo!',
+                  )
+                : L(
+                    'stanno facendo saltare il muro!',
+                    'they’re blowing the wall!',
+                    '¡están volando la pared!',
+                  )),
+          );
+        }
         case 'heistWave':
           sfx.doorKick(bankWorld({ ...doorOf(inside!.plan, msg.gate), y: 1 }));
           if (!msg.first) return;
@@ -2084,16 +2215,8 @@ export function createBank(d: BankDeps) {
           thrower?.release();
           const from = thrower?.hand(new THREE.Vector3()) ?? at.clone().setY(at.y + 2);
           const can = assetMesh('lacrimogeno').group;
-          const fog = Array.from({ length: 14 }, () => {
-            const f = assetMesh('lampo-sparo', { variant: 'fumo' }).group;
-            f.traverse((o) => {
-              if (o instanceof THREE.Mesh) o.material = haze;
-            });
-            f.visible = false;
-            return f;
-          });
-          d.scene.add(can, ...fog);
-          gases.push({ at, from, t: 0, can, fog });
+          d.scene.add(can);
+          gases.push({ at, from, t: 0, can, n: 0, next: 0 });
           if (me && Math.hypot(me.feet.x - at.x, me.feet.z - at.z) < GAS.r + 1)
             d.toast(L('LACRIMOGENO! Spostati!', 'TEAR GAS! Move!', '¡GAS LACRIMÓGENO! ¡Muévete!'));
           return;
@@ -2190,6 +2313,7 @@ export function createBank(d: BankDeps) {
         return;
       }
       inside.update(dt, d.now());
+      drawBreaches(dt);
       noises(dt);
       for (const [k, m] of men) {
         drawMan(m, dt);
@@ -2241,7 +2365,7 @@ export function createBank(d: BankDeps) {
       }
       for (const p of packs.values()) d.scene.remove(p.obj);
       for (const o of pagers.values()) d.scene.remove(o);
-      for (const g of gases) d.scene.remove(g.can, ...g.fog);
+      for (const g of gases) d.scene.remove(g.can);
       drop();
     },
     /** per le prove */

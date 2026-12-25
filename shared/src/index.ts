@@ -985,6 +985,8 @@ export type ServerMessage =
     }
   /** è arrivata un'altra squadra, da quella porta */
   | { t: 'heistWave'; n: number; gate: BankGate; first: boolean; kinds?: GuardKind[] }
+  /** fra un attimo (all'ora at del server) entrano da quella grata o da quel muro (BankPlan.breaches) */
+  | { t: 'heistBreach'; n: number; i: number; at: number; first: boolean; kinds: GuardKind[] }
   /** una guardia ha tirato un lacrimogeno (coordinate della banca) */
   | { t: 'heistGas'; k: string; x: number; z: number }
   /** qualcuno ha fischiato, nella banca */
@@ -1035,7 +1037,7 @@ export type ServerMessage =
   /** il Forte (by) l'ha lanciato: da dove, e quanto forte */
   | { t: 'hurl'; body: string; pos: Vec3; vel: Vec3; by: string }
   /** qualcuno ha chiamato la milizia: arriva fra MILITIA_DELAY secondi */
-  | { t: 'call'; pos: Vec3; id: string }
+  | { t: 'call'; pos: Vec3; id: string; backup?: true }
   /** la portinaia del palazzo bi ha visto by: alza la cornetta (la milizia arriva dopo PORTER_PHONE_MS) */
   | { t: 'porter'; bi: number; by: string }
   /** la barricata della scala crollata del palazzo bi è sfondata, da `by` */

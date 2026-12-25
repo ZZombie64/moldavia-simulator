@@ -36,6 +36,8 @@ export type RoomId =
   | 'guardie'
   | 'archivio'
   | 'corridoio'
+  /** il secondo corridoio, nella pianta ad anello */
+  | 'galleria'
   /** le stanze nuove: sala monitor, quadri elettrici, e il passaggio che porta al cancello */
   | 'sicurezza'
   | 'tecnico'
@@ -56,6 +58,7 @@ export const ROOM_NAME: Record<RoomId, Txt> = {
   guardie: T(() => L('stanza delle guardie', 'guard room', 'sala de guardias')),
   archivio: T(() => L('archivio', 'archive', 'archivo')),
   corridoio: T(() => L('corridoio di servizio', 'service corridor', 'pasillo de servicio')),
+  galleria: T(() => L('corridoio sul fianco', 'side corridor', 'pasillo lateral')),
   sicurezza: T(() => L('sala monitor', 'monitor room', 'sala de monitores')),
   tecnico: T(() => L('locale tecnico', 'utility room', 'cuarto técnico')),
   bagni: T(() => L('bagni', 'washrooms', 'baños')),
@@ -75,14 +78,16 @@ export interface BankRoom {
   z1: number;
 }
 /**
- * passaggio: aperto; banco: la porta di servizio accanto agli sportelli; bancone: gli sportelli, ci si vede e basta;
+ * (cancello e fuoco possono essere più di uno: si aprono tutti insieme)
+ * passaggio: aperto; fuoco: l'uscita di sicurezza verso la zona del caveau, si sblocca da sola quando scatta l'allarme;
+ * banco: la porta di servizio accanto agli sportelli; bancone: gli sportelli, ci si vede e basta;
  * cancello: le sbarre davanti al corridoio di sicurezza, ci si vede attraverso;
  * blindata: la porta corazzata dell'anticamera, da trapanare come quella del caveau; strada e retro: si esce fuori
  */
 /** le due porte che apre solo il trapano, nell'ordine */
 export const DRILL_DOORS = ['blindata', 'caveau'] as const;
 export type DrillDoor = (typeof DRILL_DOORS)[number];
-export type DoorId = 'banco' | 'cancello' | DrillDoor | BankGate;
+export type DoorId = 'banco' | 'cancello' | 'fuoco' | DrillDoor | BankGate;
 export interface BankDoorway {
   id: DoorId | 'passaggio' | 'bancone';
   /** le stanze che unisce (null: fuori) */
@@ -131,7 +136,23 @@ export interface Cover extends Spot {
 }
 /** modello, x, y, z, verso, grandezza */
 export type BankDecor = [id: string, x: number, y: number, z: number, yaw: number, scale?: number];
+/** le quattro piante: si riconoscono da dove sta il caveau e da come ci si gira attorno */
+export type BankShape = 'fascia' | 'anello' | 'navata' | 'elle';
+/**
+ * da dove la milizia fa irruzione oltre alle due porte: la grata di ventilazione nel soffitto, da cui ci si cala, e il
+ * muro verso fuori fatto saltare. Chi gioca non ci passa
+ */
+export interface BankBreach {
+  kind: 'grata' | 'varco';
+  room: RoomId;
+  x: number;
+  z: number;
+  /** varco: da che parte si entra */
+  yaw: number;
+}
 export interface BankPlan {
+  shape: BankShape;
+  breaches: BankBreach[];
   rooms: BankRoom[];
   doors: BankDoorway[];
   covers: Cover[];
@@ -188,6 +209,7 @@ const DOOR_SIZE: Record<BankDoorway['id'], [number, number]> = {
   bancone: [14, 4],
   banco: [1.32, 2.32],
   cancello: [1.82, 2.52],
+  fuoco: [1.32, 2.32],
   blindata: [1.82, 2.52],
   caveau: [3, 3],
   strada: [1.32, 2.32],
@@ -370,9 +392,18 @@ const KIT: Record<RoomId, { mid: [CoverKind, number][]; wall: string[] }> = {
       'calendario',
     ],
   },
-  disimpegno: { mid: [], wall: ['antincendio-banca', 'schedario', 'calendario'] },
-  zona: {
+  galleria: {
     mid: [],
+    wall: ['panca-banca', 'antincendio-banca', 'schedario', 'cestino', 'schedario', 'calendario'],
+  },
+  disimpegno: { mid: [], wall: ['antincendio-banca', 'schedario', 'calendario'] },
+  // davanti alla corazzata ci si difende: ripari bassi in mezzo, lontani dalle porte
+  zona: {
+    mid: [
+      ['banchi', 2],
+      ['panche', 1],
+      ['colonna', 1],
+    ],
     wall: [
       'schedario',
       'carrello-valori',
@@ -400,7 +431,10 @@ const KIT: Record<RoomId, { mid: [CoverKind, number][]; wall: string[] }> = {
     ],
   },
   anticamera: {
-    mid: [],
+    mid: [
+      ['banchi', 1],
+      ['panche', 1],
+    ],
     wall: ['carrello-valori', 'panca-banca', 'antincendio-banca', 'orologio-banca'],
   },
   caveau: {
@@ -443,10 +477,16 @@ const shuffle = <V>(a: V[], rnd: Rnd) => {
   return o;
 };
 
-/** le stanze e le porte: chi sta dove lo decide il seme */
+type Link = [a: RoomId, b: RoomId, id?: BankDoorway['id'], maybe?: number];
+/**
+ * le stanze e le porte. Davanti è sempre uguale (atrio e sportelli, due stanze per parte); dietro ci sono quattro disegni,
+ * girati a specchio una volta su due e con misure e stanze piccole sorteggiate. In tutti, davanti alla corazzata c'è una
+ * sala larga coi ripari, e con l'allarme ci si arriva da più lati: il cancello, le uscite di sicurezza, grate e varchi
+ */
 function layout(rnd: Rnd) {
   const between = (a: number, b: number) => a + rnd() * (b - a);
   const half = (v: number) => Math.round(v * 2) / 2;
+  const some = (a: number, b: number) => half(between(a, b));
   const rooms: BankRoom[] = [];
   const doors: BankDoorway[] = [];
   const room = (id: RoomId, x0: number, x1: number, z0: number, z1: number) => {
@@ -466,122 +506,258 @@ function layout(rnd: Rnd) {
     const [w, h] = DOOR_SIZE[id];
     doors.push({ id, a, b, x, z, axis, w, h, yaw });
   };
-  /** un passaggio in un punto a caso del muro in comune */
-  const pass = (a: BankRoom, b: BankRoom, id: BankDoorway['id'] = 'passaggio') => {
+  /** un passaggio in un punto a caso del muro in comune; dice se ci stava */
+  const pass = (one: RoomId, two: RoomId, id: BankDoorway['id'] = 'passaggio') => {
+    const a = rooms.find((r) => r.id === one)!,
+      b = rooms.find((r) => r.id === two)!;
     const edge = DOOR_SIZE[id][0] / 2 + 0.5;
     const onX = a.z0 === b.z1 || a.z1 === b.z0;
-    const [lo, hi] = onX
+    if (!onX && a.x0 !== b.x1 && a.x1 !== b.x0) return false;
+    let [lo, hi] = onX
       ? [Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)]
       : [Math.max(a.z0, b.z0), Math.min(a.z1, b.z1)];
-    if (hi - lo < edge * 2) return;
-    const at = half(between(lo + edge, hi - edge));
-    if (onX) door(id, a.id, b.id, at, a.z0 === b.z1 ? a.z0 : a.z1, 'x', a.z0 === b.z1 ? N : S);
-    else door(id, a.id, b.id, a.x0 === b.x1 ? a.x0 : a.x1, at, 'z', a.x0 === b.x1 ? E : W);
+    // di fianco alle cassette di sicurezza si entra solo dall'ingresso, di qua dalla cancellata
+    if (!onX) for (const r of [a, b]) if (r.id === 'cassette') lo = Math.max(lo, r.z1 - 2.3);
+    if (hi - lo < edge * 2 - 0.01) return false;
+    const at = Math.min(hi - edge, Math.max(lo + edge, half(between(lo + edge, hi - edge))));
+    // non una porta addosso all'altra
+    const line = onX ? (a.z0 === b.z1 ? a.z0 : a.z1) : a.x0 === b.x1 ? a.x0 : a.x1;
+    if (
+      doors.some(
+        (d) =>
+          d.axis === (onX ? 'x' : 'z') &&
+          (onX ? d.z : d.x) === line &&
+          Math.abs((onX ? d.x : d.z) - at) < d.w / 2 + edge,
+      )
+    )
+      return false;
+    if (onX) door(id, a.id, b.id, at, line, 'x', a.z0 === b.z1 ? N : S);
+    else door(id, a.id, b.id, line, at, 'z', a.x0 === b.x1 ? E : W);
+    return true;
   };
   const X = BANK_HX,
     Z = BANK_HZ;
 
   // davanti: l'atrio e gli sportelli in mezzo, due stanze per parte
-  const atrio = room('atrio', -8, 8, 11.5, Z);
-  const sportelli = room('sportelli', -8, 8, 9, 11.5);
-  const corridoio = room('corridoio', -X, X, 6, 9);
+  room('atrio', -8, 8, 11.5, Z);
+  room('sportelli', -8, 8, 9, 11.5);
   const flip = rnd() < 0.5 ? 1 : -1;
   door('strada', 'atrio', null, 0, Z, 'x', S);
   door('bancone', 'atrio', 'sportelli', -flip, 11.5, 'x', S);
   door('banco', 'atrio', 'sportelli', 7.1 * flip, 11.5, 'x', S);
-  pass(sportelli, corridoio);
-  // il retro dà fuori: sta su un fianco. Le altre dove capita
   const small = shuffle<RoomId>(['archivio', 'guardie', 'sicurezza', 'bagni', 'tecnico'], rnd);
   const backLeft = rnd() < 0.5;
-  for (const left of [true, false]) {
-    const [x0, x1] = left ? [-X, -8] : [8, X];
-    const cut = half(between(14, 15.5));
-    const front = room(small.shift()!, x0, x1, cut, Z);
-    const isBack = left === backLeft;
-    const rear = room(isBack ? 'retro' : small.shift()!, x0, x1, 9, cut);
-    pass(atrio, front);
-    pass(rear, corridoio);
-    if (rnd() < 0.45) pass(front, rear);
-    if (isBack)
-      door(
-        'retro',
-        'retro',
-        null,
-        left ? -X : X,
-        half(between(10.2, cut - 1.2)),
-        'z',
-        left ? E : W,
-      );
-  }
+  const [frontL, frontR] = [small.shift()!, small.shift()!];
+  const side = small.shift()!;
+  const [rearL, rearR]: RoomId[] = backLeft ? ['retro', side] : [side, 'retro'];
+  const [cutL, cutR] = [some(14, 15), some(14, 15)];
+  room(frontL, -X, -8, cutL, Z);
+  room(rearL!, -X, -8, 9, cutL);
+  room(frontR, 8, X, cutR, Z);
+  room(rearR!, 8, X, 9, cutR);
+  const [cut, xBack] = backLeft ? [cutL, -X] : [cutR, X];
+  door('retro', 'retro', null, xBack, some(10.2, cut - 1.2), 'z', backLeft ? E : W);
+  // le due stanze piccole che restano vanno dietro
+  const [s1, s2] = small as [RoomId, RoomId];
 
-  // in mezzo: uffici, direzione, due stanze piccole una sull'altra, e il disimpegno che porta al cancello
-  type Slot = { w: number; ids: RoomId[] };
-  const mids = shuffle<Slot>(
-    [
-      { w: 13, ids: ['uffici'] },
-      { w: 9, ids: ['direzione'] },
-      { w: 9, ids: [small.shift()!, small.shift()!] },
-    ],
-    rnd,
-  );
-  mids.splice(rnd() < 0.5 ? 1 : 2, 0, { w: 3, ids: ['disimpegno'] });
-  const row: BankRoom[][] = [];
-  let x = -X;
-  for (const s of mids) {
-    row.push(
-      s.ids.length === 1
-        ? [room(s.ids[0]!, x, x + s.w, -4, 6)]
-        : [room(s.ids[0]!, x, x + s.w, 1, 6), room(s.ids[1]!, x, x + s.w, -4, 1)],
-    );
-    x += s.w;
-  }
-  const zona = room('zona', -X, X, -7, -4);
-  row.forEach((slot, i) => {
-    const [top, low] = slot;
-    pass(top!, corridoio);
-    if (top!.id === 'uffici' && rnd() < 0.5) pass(top!, corridoio);
-    if (top!.id === 'disimpegno') pass(top!, zona, 'cancello');
-    // quella di sotto si apre nel disimpegno se ce l'ha accanto, se no dietro il cancello
-    if (low) {
-      const neck = [row[i - 1], row[i + 1]].find((s) => s?.[0]!.id === 'disimpegno');
-      pass(low, neck && rnd() < 0.6 ? neck[0]! : zona);
-    }
-    const next = row[i + 1]?.[0];
-    if (next && next.id !== 'disimpegno' && top!.id !== 'disimpegno' && rnd() < 0.6)
-      pass(top!, next);
-  });
-
-  // in fondo: cassette, sala conta, e l'anticamera accanto al caveau
-  const deep = (a: number, b: number) => -7 - half(between(a, b));
-  const pair: { id: RoomId; w: number; z0: number }[] = [
-    { id: 'anticamera', w: 7, z0: deep(10, 12) },
-    { id: 'caveau', w: 11, z0: deep(11.5, 13) },
+  const shape = (['fascia', 'anello', 'navata', 'elle'] as const)[Math.floor(rnd() * 4)]!;
+  const links: Link[] = [
+    ['atrio', frontL],
+    ['atrio', frontR],
+    ['sportelli', 'corridoio'],
+    [rearL!, 'corridoio'],
+    [frontL, rearL!, 'passaggio', 0.7],
   ];
-  if (rnd() < 0.5) pair.reverse();
-  const ends = shuffle(
-    [
-      pair,
-      [{ id: 'cassette' as RoomId, w: 9, z0: deep(8, 11) }],
-      [{ id: 'conta' as RoomId, w: 7, z0: deep(7, 9.5) }],
-    ],
-    rnd,
-  );
-  x = -X;
-  const at: Partial<Record<RoomId, BankRoom>> = {};
-  for (const s of ends.flat()) {
-    at[s.id] = room(s.id, x, x + s.w, s.z0, -7);
-    x += s.w;
+  if (shape !== 'elle') links.push([rearR!, 'corridoio'], [frontR, rearR!, 'passaggio', 0.7]);
+
+  if (shape === 'fascia') {
+    // il corridoio di sicurezza attraversa tutta la banca; da ogni ufficio ci si sbuca dentro
+    room('corridoio', -X, X, 6, 9);
+    const line = some(-3, -2.5),
+      deep = line - 5;
+    type Slot = { w: number; ids: RoomId[] };
+    const mids = shuffle<Slot>(
+      [
+        { w: 13, ids: ['uffici'] },
+        { w: 9, ids: ['direzione'] },
+        { w: 9, ids: [s1, s2] },
+      ],
+      rnd,
+    );
+    mids.splice(rnd() < 0.5 ? 1 : 2, 0, { w: 3, ids: ['disimpegno'] });
+    let x = -X;
+    const row = mids.map(({ w, ids }) => {
+      const mid = half((line + 6) / 2);
+      if (ids.length === 1) room(ids[0]!, x, x + w, line, 6);
+      else {
+        room(ids[0]!, x, x + w, mid, 6);
+        room(ids[1]!, x, x + w, line, mid);
+      }
+      x += w;
+      return ids;
+    });
+    room('zona', -X, X, deep, line);
+    row.forEach((ids, i) => {
+      links.push([ids[0]!, 'corridoio']);
+      if (ids[1]) links.push([ids[0]!, ids[1]]);
+      if (ids[0] === 'uffici') links.push(['uffici', 'corridoio', 'passaggio', 0.6]);
+      links.push([ids.at(-1)!, 'zona', ids[0] === 'disimpegno' ? 'cancello' : 'fuoco']);
+      const next = row[i + 1];
+      if (next) links.push([ids[0]!, next[0]!, 'passaggio', 0.8]);
+    });
+    const down = (a: number, b: number) => Math.max(-Z, deep - some(a, b));
+    const pair: [RoomId, number, number][] = [
+      ['anticamera', 8, down(10.5, 12)],
+      ['caveau', 10, down(10.5, 12)],
+    ];
+    if (rnd() < 0.5) pair.reverse();
+    const ends = shuffle(
+      [pair, [['cassette', 9, down(8, 11)] as const], [['conta', 7, down(7, 9.5)] as const]],
+      rnd,
+    );
+    x = -X;
+    const flat = ends.flat();
+    for (const [id, w, z0] of flat) {
+      room(id, x, x + w, z0, deep);
+      x += w;
+    }
+    links.push(['cassette', 'zona'], ['conta', 'zona'], ['conta', 'cassette', 'passaggio', 1]);
+  } else if (shape === 'anello') {
+    // il caveau sta in mezzo alla banca, e tutto gli gira attorno
+    room('corridoio', -X, X, 6, 9);
+    const back = some(-10.5, -9.5);
+    room('galleria', -X, -14, back, 6);
+    room('disimpegno', 14, X, back, 6);
+    room('conta', -14, -7.5, 1, 6);
+    room('zona', -7.5, 14, 1, 6);
+    room('cassette', -14, -5, back, 1);
+    room('anticamera', -5, 3, back, 1);
+    room('caveau', 3, 14, back, 1);
+    const row = shuffle<{ id: RoomId; w: number }>(
+      [
+        { id: 'direzione', w: 9 },
+        { id: 'uffici', w: 13 },
+        { id: s1, w: 6 },
+        { id: s2, w: 6 },
+      ],
+      rnd,
+    );
+    let x = -X;
+    row.forEach(({ id, w }, i) => {
+      room(id, x, x + w, some(-19.5, -18.5), back);
+      x += w;
+      if (i) links.push([row[i - 1]!.id, id]);
+    });
+    links.push(
+      ['corridoio', 'galleria'],
+      ['corridoio', 'disimpegno'],
+      ['galleria', row[0]!.id],
+      ['disimpegno', row[3]!.id],
+      ['corridoio', 'zona', 'cancello'],
+      ['corridoio', 'zona', 'fuoco'],
+      ['disimpegno', 'zona', 'fuoco'],
+      ['galleria', 'conta', 'fuoco'],
+      ['conta', 'zona'],
+      ['cassette', 'zona'],
+      ['cassette', 'conta', 'passaggio', 0.6],
+    );
+  } else if (shape === 'navata') {
+    // una sala alta e lunga in mezzo, con la corazzata in fondo; ai lati si gira per gli uffici
+    room('corridoio', -X, X, 6, 9);
+    const end = some(-9, -8);
+    const west = some(-1, 0),
+      east = some(-4, -3);
+    room('disimpegno', -5, 5, 3, 6);
+    room('zona', -5, 5, end, 3);
+    room('direzione', -X, -5, west, 6);
+    room('conta', -14, -5, end, west);
+    room('cassette', -14, -5, -Z + some(0, 1), end);
+    room('uffici', 5, X, east, 6);
+    room(s1, 5, 11, end, east);
+    room(s2, 11, X, end, east);
+    room('anticamera', -4.5, 4, -Z + some(0, 0.5), end);
+    room('caveau', 4, 15, -Z + some(0, 0.5), end);
+    links.push(
+      ['corridoio', 'disimpegno'],
+      ['corridoio', 'direzione'],
+      ['corridoio', 'uffici'],
+      ['disimpegno', 'direzione', 'passaggio', 0.8],
+      ['disimpegno', 'uffici', 'passaggio', 0.8],
+      ['uffici', s1],
+      ['uffici', s2],
+      [s1, s2, 'passaggio', 0.7],
+      ['disimpegno', 'zona', 'cancello'],
+      ['uffici', 'zona', 'fuoco'],
+      [s1, 'zona', 'fuoco'],
+      ['direzione', 'conta', 'fuoco'],
+      ['conta', 'zona'],
+      ['conta', 'cassette'],
+    );
+  } else {
+    // il caveau in un angolo davanti, sotto agli sportelli; dietro, uffici e la sala conta col suo cancello
+    const top = some(2.5, 3);
+    room('corridoio', -X, 0, 6, 9);
+    room('zona', 0, X, top, 9);
+    room('disimpegno', -3, 0, -9, 6);
+    room('anticamera', 0, 7, -9, top);
+    room('caveau', 7, X, some(-9, -8.5), top);
+    const low = some(-3.5, -2.5);
+    room('uffici', -X, -3, low, 6);
+    room('direzione', -X, -8, -12, low);
+    room(s1, -8, -3, -9, low);
+    room(s2, -14, -5, some(-19, -18), -12);
+    room('conta', -5, 5, some(-19, -17.5), -9);
+    room('cassette', 5, 14, some(-20, -19), -9);
+    links.push(
+      [frontR, rearR!],
+      ['corridoio', 'uffici'],
+      ['corridoio', 'uffici', 'passaggio', 0.5],
+      ['corridoio', 'disimpegno'],
+      ['uffici', 'disimpegno'],
+      ['uffici', 'direzione'],
+      ['uffici', s1, 'passaggio', 0.6],
+      [s1, 'disimpegno'],
+      [s1, 'direzione', 'passaggio', 0.6],
+      ['direzione', s2],
+      ['corridoio', 'zona', 'cancello'],
+      ['disimpegno', 'conta', 'cancello'],
+      ['sportelli', 'zona', 'fuoco'],
+      [rearR!, 'zona', 'fuoco'],
+      ['disimpegno', 'zona', 'fuoco'],
+      [s2, 'conta', 'fuoco'],
+      ['conta', 'cassette'],
+    );
   }
-  pass(at.cassette!, zona);
-  pass(at.conta!, zona);
-  const ante = at.anticamera!,
-    vault = at.caveau!;
+  for (const [a, b, id, maybe] of links) {
+    if (maybe !== undefined && rnd() > maybe) continue;
+    if (!pass(a, b, id) && maybe === undefined) return null;
+  }
+
+  const at = (id: RoomId) => rooms.find((r) => r.id === id)!;
+  // a specchio, una volta su due
+  if (rnd() < 0.5) {
+    for (const r of rooms) [r.x0, r.x1] = [-r.x1, -r.x0];
+    for (const d of doors) {
+      d.x = -d.x;
+      if (d.axis === 'z') d.yaw = d.yaw === E ? W : E;
+    }
+  }
+  const ante = at('anticamera'),
+    vault = at('caveau');
   // la corazzata sta lontano dalla parete del caveau: in mezzo ci sono i raggi
   const right = vault.x0 === ante.x1;
-  door('blindata', 'zona', 'anticamera', (ante.x0 + ante.x1) / 2 + (right ? -1 : 1), -7, 'x', S);
+  door(
+    'blindata',
+    'zona',
+    'anticamera',
+    (ante.x0 + ante.x1) / 2 + (right ? -1 : 1),
+    ante.z1,
+    'x',
+    S,
+  );
   const low = Math.max(ante.z0, vault.z0);
   door('caveau', 'anticamera', 'caveau', right ? ante.x1 : ante.x0, low + 2.4, 'z', right ? W : E);
-  return { rooms, doors, right };
+  return { rooms, doors, right, shape };
 }
 
 /** mette le cose nelle stanze senza che si tocchino, lontano dalle porte */
@@ -752,7 +928,9 @@ function boxRoom(f: ReturnType<typeof furnisher>, rnd: Rnd): Spot[] {
 /** una banca possibile per questo seme: può venire male, e allora si butta (bankPlan) */
 function compose(rnd: Rnd): BankPlan | null {
   const pick = <V>(a: V[]) => a[Math.floor(rnd() * a.length)]!;
-  const { rooms, doors, right } = layout(rnd);
+  const made = layout(rnd);
+  if (!made) return null;
+  const { rooms, doors, right, shape } = made;
   const f = furnisher(rooms, doors, rnd);
   const { along } = f;
   const door = (id: BankDoorway['id']) => doors.find((d) => d.id === id)!;
@@ -868,6 +1046,11 @@ function compose(rnd: Rnd): BankPlan | null {
 
     const forzare = boxRoom(f, rnd);
     for (const r of rooms) f.dress(r.id);
+    // davanti alla corazzata e al caveau ci si deve poter riparare
+    const shelter = (id: RoomId) =>
+      f.covers.filter((c) => c.kind !== 'schedario' && roomAt({ rooms }, c.x, c.z)!.id === id)
+        .length;
+    if (shelter('zona') < 2 || shelter('anticamera') < 1) return null;
     for (const c of ['corridoio', 'zona'] as RoomId[]) {
       const r = f.roomOf(c);
       for (let x = r.x0 + 2.5; x < r.x1 - 2; x += 4) fixed('tubi-banca', x, BANK_H, r.z1 - 0.7, N);
@@ -904,13 +1087,21 @@ function compose(rnd: Rnd): BankPlan | null {
     // telecamere negli angoli: i due corridoi sempre, poi quattro o cinque altre
     const corner = (id: RoomId): Spot => {
       const r = f.roomOf(id);
+      const long = r.x1 - r.x0 > 2.5 * (r.z1 - r.z0);
       let [e, s] = [rnd() < 0.5, rnd() < 0.5];
       // non addosso a una sirena: si va nell'angolo opposto
-      const [cx, cz] = [e ? r.x1 : r.x0, r.x1 - r.x0 > 20 ? (r.z0 + r.z1) / 2 : s ? r.z1 : r.z0];
+      const [cx, cz] = [e ? r.x1 : r.x0, long ? (r.z0 + r.z1) / 2 : s ? r.z1 : r.z0];
       if (sirene.some((q) => Math.hypot(q.x - cx, q.z - cz) < 1.1)) [e, s] = [!e, !s];
       const dx = e ? -1 : 1,
         dz = s ? -1 : 1;
-      const long = r.x1 - r.x0 > 20;
+      // i corridoi stretti e lunghi verso il fondo: da un capo, guardando l'altro
+      if (r.x1 - r.x0 < 4)
+        return {
+          x: (r.x0 + r.x1) / 2,
+          y: 3.3,
+          z: s ? r.z1 - 0.18 : r.z0 + 0.18,
+          yaw: s ? N : S,
+        };
       return {
         x: e ? r.x1 - 0.18 : r.x0 + 0.18,
         y: 3.3,
@@ -949,8 +1140,11 @@ function compose(rnd: Rnd): BankPlan | null {
       { kind: 'giovane', loop: ['corridoio', 'uffici', 'zona', 'direzione'] },
     ];
     guards.length = 5 + Math.floor(rnd() * 3);
+    if (rooms.some((q) => q.id === 'galleria')) guards[4]!.loop.push('galleria');
 
-    return {
+    const plan: BankPlan = {
+      shape,
+      breaches: [],
       rooms,
       doors,
       covers: f.covers,
@@ -977,6 +1171,8 @@ function compose(rnd: Rnd): BankPlan | null {
       guards,
       ...buildWalls(rooms, doors),
     };
+    plan.breaches = breaches(plan, f, rnd);
+    return plan;
   } catch {
     return null;
   }
@@ -986,6 +1182,137 @@ const edge = (c: Cover, far: number, k: number) => ({
   x: c.x + Math.cos(c.yaw) * far + Math.sin(c.yaw) * k,
   z: c.z - Math.sin(c.yaw) * far + Math.cos(c.yaw) * k,
 });
+
+/** con l'allarme le porte che si aprono da sole */
+export const LOUD_DOORS = ['banco', 'cancello', 'fuoco'] as const;
+
+/** dove la milizia può calarsi dal soffitto o far saltare un muro: attorno a dove ci si difende, più qualcuno in giro */
+function breaches(plan: BankPlan, f: ReturnType<typeof furnisher>, rnd: Rnd): BankBreach[] {
+  const out: BankBreach[] = [];
+  const far = (p: { x: number; z: number }, q: { x: number; z: number }) =>
+    Math.hypot(p.x - q.x, p.z - q.z);
+  const drills = Object.values(plan.trapani);
+  const pushed = (p: { x: number; z: number }) => {
+    const c = bankClear(plan, p);
+    return far(c, p) < 0.01;
+  };
+  // ---- i muri che danno fuori: nessuna stanza dall'altra parte
+  const outer = (id: RoomId) => {
+    const r = f.roomOf(id);
+    const list: (BankBreach & { rect: Rect })[] = [];
+    const w = 1.1;
+    for (const yaw of [S, N, E, W]) {
+      const onX = yaw === S || yaw === N;
+      const [lo, hi] = onX ? [r.x0, r.x1] : [r.z0, r.z1];
+      const line = yaw === S ? r.z0 : yaw === N ? r.z1 : yaw === E ? r.x0 : r.x1;
+      const s = yaw === S || yaw === E ? 1 : -1;
+      for (let a = lo + w + 0.4; a <= hi - w - 0.4; a += 0.5) {
+        const at = (deep: number) =>
+          onX ? { x: a, z: line + s * deep } : { x: line + s * deep, z: a };
+        const beyond = [-w, 0, w].some((k) => {
+          const p = onX ? { x: a + k, z: line - s * 0.6 } : { x: line - s * 0.6, z: a + k };
+          return roomAt(plan, p.x, p.z);
+        });
+        if (beyond || !pushed(at(1.2)) || !pushed(at(0.9))) continue;
+        const [p, q] = [at(0.15), at(0.6)];
+        const rect = onX
+          ? { x0: a - w, x1: a + w, z0: Math.min(p.z, q.z), z1: Math.max(p.z, q.z) }
+          : { x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), z0: a - w, z1: a + w };
+        if (!f.free(rect)) continue;
+        list.push({ kind: 'varco', room: id, ...at(0), yaw, rect });
+      }
+    }
+    return list;
+  };
+  const wall = (id: RoomId) => {
+    const all = outer(id).filter((b) => !out.some((o) => o.kind === 'varco' && far(o, b) < 6));
+    const b = all[Math.floor(rnd() * all.length)];
+    if (!b) return false;
+    const { rect, ...rest } = b;
+    f.taken.push(rect);
+    out.push(rest);
+    return true;
+  };
+  // ---- le grate: dal soffitto, dove sotto c'è posto e sopra non ci sono lampade né tubi
+  const vent = (id: RoomId, near = 2.6) => {
+    const r = f.roomOf(id);
+    if (!r) return false;
+    const list: { x: number; z: number }[] = [];
+    for (let x = r.x0 + 1.1; x <= r.x1 - 1.1; x += 0.5)
+      for (let z = r.z0 + 1.1; z <= r.z1 - 1.3; z += 0.5) {
+        const p = { x, z };
+        if (!pushed(p) || drills.some((d) => far(d, p) < near)) continue;
+        if (out.some((o) => far(o, p) < 3.4) || lampsOf(r).some((l) => far(l, p) < 1.5)) continue;
+        if (plan.telecamere.some((c) => far(c, p) < 1.2)) continue;
+        if (plan.doors.some((d) => far(d, p) < 1.5)) continue;
+        list.push(p);
+      }
+    if (!list.length) return false;
+    const p = list[Math.floor(rnd() * list.length)]!;
+    out.push({ kind: 'grata', room: id, ...p, yaw: rnd() < 0.5 ? E : N });
+    return true;
+  };
+  // davanti alla corazzata: un muro se dà fuori, e una o due grate
+  if (!wall('zona')) vent('zona');
+  if (f.roomOf('zona').x1 - f.roomOf('zona').x0 > 20) wall('zona');
+  vent('zona', 3.5);
+  // davanti al caveau: di qua dalla corazzata non ci arrivano, quindi muro e soffitto
+  wall('anticamera');
+  vent('anticamera', 2);
+  if (out.filter((o) => o.room === 'anticamera').length < 2) vent('anticamera', 1.6);
+  if (rnd() < 0.5) wall('caveau') || vent('caveau');
+  else vent('caveau');
+  // lungo la strada per uscire
+  vent('conta');
+  vent('corridoio');
+  vent('uffici');
+  wall('corridoio');
+  return out;
+}
+/** le lampade di una stanza (il client le mette lì) */
+export function lampsOf(r: BankRoom) {
+  const w = r.x1 - r.x0,
+    d = r.z1 - r.z0;
+  const nx = Math.max(1, Math.round(w / 6.5)),
+    nz = Math.max(1, Math.round(d / 6.5));
+  const out: XZ[] = [];
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++)
+      out.push({
+        x: r.x0 + ((i + 0.5) * w) / nx,
+        // nell'atrio i capitelli sono a metà: le lampade stanno più verso la porta
+        z: r.z0 + ((j + 0.5) * d) / nz + (r.id === 'atrio' ? 1.6 : 0),
+      });
+  return out;
+}
+/** dove mette i piedi chi entra da lì */
+export const breachFoot = (b: BankBreach): XZ =>
+  b.kind === 'grata'
+    ? { x: b.x, z: b.z }
+    : { x: b.x + Math.cos(b.yaw) * 1.1, z: b.z - Math.sin(b.yaw) * 1.1 };
+
+/**
+ * da quante parti si può essere presi stando davanti a quella porta: le porte della stanza da cui arriva chi viene da
+ * fuori, e ogni grata o varco che c'è dentro
+ */
+export function assaultSides(plan: BankPlan, drill: DrillDoor): string[] {
+  const at = bankClear(plan, plan.trapani[drill]);
+  const here = roomAt(plan, at.x, at.z)!.id;
+  const ways = [...LOUD_DOORS, ...(drill === 'caveau' ? ['blindata'] : [])];
+  const start = bankClear(plan, doorOf(plan, 'strada'));
+  const doors = plan.doors.filter(
+    (d) => (d.a === here || d.b === here) && (d.id === 'passaggio' || ways.includes(d.id)),
+  );
+  const out = doors
+    .filter((d) =>
+      bankRoute(plan, ways, start, at, (o) => (o !== d && doors.includes(o) ? Infinity : 0)),
+    )
+    .map((d) => `${d.id}:${d.x},${d.z}`);
+  plan.breaches.forEach((b, i) => {
+    if (b.room === here && bankRoute(plan, ways, breachFoot(b), at)) out.push(`${b.kind}:${i}`);
+  });
+  return out;
+}
 
 /** a tutto quello che serve si arriva a piedi, e da lì lo si tocca */
 export function bankTrouble(plan: BankPlan): string | null {
@@ -1019,6 +1346,9 @@ export function bankTrouble(plan: BankPlan): string | null {
       !bankRoute(plan, doors, from, bankClear(plan, { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }))
     )
       return `${r.id}: chiusa`;
+  // l'assalto: davanti a ogni porta da trapanare devono poter arrivare da almeno tre parti
+  for (const d of DRILL_DOORS)
+    if (assaultSides(plan, d).length < 3) return `${d}: si difende da una parte sola`;
   return null;
 }
 
@@ -1095,6 +1425,8 @@ export const roomAt = (plan: { rooms: BankRoom[] }, x: number, z: number) =>
   plan.rooms.find((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) ?? null;
 export const roomOf = (plan: BankPlan, id: RoomId) => plan.rooms.find((r) => r.id === id)!;
 export const doorOf = (plan: BankPlan, id: DoorId) => plan.doors.find((d) => d.id === id)!;
+/** i cancelli e le uscite di sicurezza possono essere più di uno */
+export const doorsOf = (plan: BankPlan, id: DoorId) => plan.doors.filter((d) => d.id === id);
 /** le stanze dove i clienti possono stare, di giorno */
 export const PUBLIC_ROOMS: RoomId[] = ['atrio'];
 
@@ -1287,28 +1619,34 @@ export function bankRoute(
   open: readonly string[],
   from: { x: number; z: number },
   to: { x: number; z: number },
-  /** la porta da cui non passare: chi aggira cerca un'altra strada */
-  avoid?: BankDoorway,
+  /** metri in più per passare da una porta (Infinity: da lì no): chi aggira cerca un'altra strada */
+  toll?: (d: BankDoorway) => number,
 ): { x: number; z: number }[] | null {
   const a = roomAt(plan, from.x, from.z)?.id,
     b = roomAt(plan, to.x, to.z)?.id;
   if (!a || !b) return null;
+  // la più corta fra le porte, non quella che ne passa di meno: le stanze sono di misure molto diverse
   const came = new Map<RoomId, { room: RoomId; door: BankDoorway } | null>([[a, null]]);
-  const queue: RoomId[] = [a];
-  while (queue.length && !came.has(b)) {
-    const r = queue.shift()!;
+  const at0 = new Map<RoomId, { p: XZ; d: number }>([[a, { p: from, d: 0 }]]);
+  const done = new Set<RoomId>();
+  for (;;) {
+    let r: RoomId | null = null;
+    for (const [id, v] of at0) if (!done.has(id) && (!r || v.d < at0.get(r)!.d)) r = id;
+    if (!r || r === b) break;
+    done.add(r);
+    const here = at0.get(r)!;
     for (const d of plan.doors) {
-      if (
-        !d.b ||
-        d === avoid ||
-        d.id === 'bancone' ||
-        (d.id !== 'passaggio' && !open.includes(d.id))
-      )
-        continue;
+      if (!d.b || d.id === 'bancone' || (d.id !== 'passaggio' && !open.includes(d.id))) continue;
       const next = d.a === r ? d.b : d.b === r ? d.a : null;
-      if (!next || came.has(next)) continue;
+      if (!next || done.has(next)) continue;
+      const more = toll?.(d) ?? 0;
+      if (more === Infinity) continue;
+      const end = next === b ? Math.hypot(to.x - d.x, to.z - d.z) : 0;
+      const was = at0.get(next);
+      const v = here.d + Math.hypot(d.x - here.p.x, d.z - here.p.z) + end + more;
+      if (was && was.d <= v) continue;
+      at0.set(next, { p: d, d: v });
       came.set(next, { room: r, door: d });
-      queue.push(next);
     }
   }
   if (!came.has(b)) return null;

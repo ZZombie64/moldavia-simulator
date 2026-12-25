@@ -1,5 +1,5 @@
 import type { RGB } from '../../../render/clay';
-import { C, defineAssets } from '../../kit';
+import { C, defineAssets, type Kit } from '../../kit';
 
 // Le cose appese ai muri delle case (world/apartments/furnish.ts le sparge dove il muro è libero), il telefono
 // dell'ingresso (items/phones.ts) e i giri di scotch (npc/residents.ts).
@@ -10,70 +10,39 @@ const GOLD: RGB = [0.8, 0.62, 0.25];
 /** cilindro coricato col piatto verso la stanza */
 const FLAT: [number, number, number] = [0, 0, Math.PI / 2];
 
+/** gira tutto quello che c'è già attorno a un chiodo ad altezza y, sul piano del muro */
+function tilt(k: Kit, y: number, a: number) {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  for (const p of k.parts) {
+    const [px, py, pz] = p.pos;
+    p.pos = [px, y + (py - y) * c - pz * s, (py - y) * s + pz * c];
+    p.rot = [a, 0, 0];
+  }
+}
+
 export const APPESI = defineAssets([
   {
     id: 'quadro',
-    name: 'Quadro in cornice d’oro, un po’ storto',
+    name: 'Quadro da mercatino, un po’ storto',
     cat: 'soggiorno',
     variants: ['paesaggio', 'ritratto', 'natura-morta'],
+    // fatto in Blender (blender/casa/muri.py): due stampe per variante
     build(k) {
-      const tilt: [number, number, number] = [(k.rnd() - 0.5) * 0.14, 0, 0];
-      const big = k.variant !== 'ritratto';
-      const w = big ? 0.8 : 0.5,
-        h = big ? 0.55 : 0.68;
-      k.box(0.02, 1.62, 0, 0.035, h, w, GOLD, { rot: tilt });
-      const P = (y: number, z: number, sy: number, sz: number, c: RGB, x = 0.041) =>
-        k.box(x, 1.62 + y, z, 0.008, sy, sz, c, { layer: 'decal', rot: tilt });
-      if (k.variant === 'paesaggio') {
-        P(0, 0, h - 0.1, w - 0.1, [0.5, 0.66, 0.78]);
-        P(-0.12, 0, 0.2, w - 0.1, [0.3, 0.46, 0.22], 0.044);
-        P(-0.05, 0.12, 0.1, 0.3, [0.42, 0.55, 0.28], 0.046);
-        for (const z of [-0.22, -0.12]) P(0.02, z, 0.26, 0.05, [0.14, 0.3, 0.16], 0.049);
-        k.blob(0.047, 1.75, 0.2, 0.006, 0.05, 0.05, [0.95, 0.75, 0.35]);
-      } else if (k.variant === 'ritratto') {
-        // un antenato severo coi baffi
-        P(0, 0, h - 0.1, w - 0.1, [0.2, 0.15, 0.12]);
-        k.blob(0.045, 1.46, 0, 0.008, 0.14, 0.16, [0.12, 0.14, 0.22]);
-        k.blob(0.048, 1.68, 0, 0.012, 0.12, 0.09, C.skin);
-        k.blob(0.054, 1.64, 0, 0.012, 0.022, 0.07, [0.2, 0.14, 0.1]);
-        k.blob(0.05, 1.77, 0, 0.012, 0.045, 0.09, [0.2, 0.14, 0.1]);
-        for (const s of [-1, 1]) k.blob(0.06, 1.7, s * 0.035, 0.005, 0.01, 0.014, C.black);
-      } else {
-        P(0, 0, h - 0.1, w - 0.1, [0.36, 0.24, 0.2]);
-        P(-0.15, 0, 0.14, w - 0.1, [0.75, 0.68, 0.5], 0.044);
-        k.blob(0.05, 1.58, -0.12, 0.008, 0.1, 0.1, [0.75, 0.3, 0.15]);
-        for (let i = 0; i < 4; i++)
-          k.blob(
-            0.052,
-            1.54 + (i % 2) * 0.05,
-            0.02 + i * 0.05,
-            0.008,
-            0.035,
-            0.035,
-            [0.4, 0.15, 0.4],
-          );
-        P(0.02, 0.26, 0.26, 0.07, [0.15, 0.3, 0.2], 0.05);
-      }
+      const r = k.rnd();
+      k.model('quadro', `${k.variant}${Math.floor(r * 1000) % 2 ? '-b' : ''}`);
+      tilt(k, 1.62, (r - 0.5) * 0.14);
     },
   },
   {
     id: 'foto-famiglia',
     name: 'Foto di famiglia: matrimoni, militare, scuola',
     cat: 'soggiorno',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      for (const [y, z, h, w] of [
-        [1.7, -0.22, 0.3, 0.22],
-        [1.55, 0.06, 0.22, 0.28],
-        [1.82, 0.1, 0.2, 0.16],
-        [1.72, 0.32, 0.26, 0.2],
-        [1.4, -0.24, 0.16, 0.2],
-      ] as const) {
-        const rot: [number, number, number] = [(k.rnd() - 0.5) * 0.12, 0, 0];
-        k.box(0.012, y, z, 0.022, h, w, C.darkWood, { rot });
-        k.box(0.025, y, z, 0.006, h - 0.04, w - 0.04, [0.74, 0.68, 0.55], { layer: 'decal', rot });
-        k.blob(0.029, y + h * 0.08, z, 0.005, h * 0.16, h * 0.13, [0.4, 0.34, 0.28]);
-        k.blob(0.029, y - h * 0.22, z, 0.005, h * 0.16, h * 0.24, [0.28, 0.24, 0.2]);
-      }
+      // cinque numeri a caso, come quando ogni foto aveva il suo: la casa intorno resta uguale
+      const r = Array.from({ length: 5 }, () => k.rnd());
+      k.model('foto-famiglia', r[0]! < 0.5 ? 'a' : 'b');
     },
   },
   {
@@ -81,50 +50,18 @@ export const APPESI = defineAssets([
     name: 'Mensola coi ricordi delle vacanze',
     cat: 'soggiorno',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(0, 0.2, 1.5, 1.53, -0.45, 0.45, w);
-      for (const z of [-0.36, 0.36]) k.block(0, 0.15, 1.42, 1.5, z - 0.012, z + 0.012, dim(w, 0.8));
-      // bamboline in fila, la barca nella bottiglia, la coppa
-      for (let i = 0; i < 3; i++) {
-        const s = 1 - i * 0.22;
-        k.blob(
-          0.1,
-          1.53 + 0.07 * s,
-          -0.36 + i * 0.1,
-          0.042 * s,
-          0.075 * s,
-          0.042 * s,
-          [0.75, 0.18, 0.15],
-        );
-        k.blob(0.105, 1.53 + 0.15 * s, -0.36 + i * 0.1, 0.032 * s, 0.035 * s, 0.032 * s, C.skin);
-      }
-      k.capsule(0.1, 1.575, 0.06, 0.042, 0.12, [0.35, 0.5, 0.45], { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0.1, 1.575, 0.18, 0.015, 0.06, [0.6, 0.42, 0.25], { rot: [Math.PI / 2, 0, 0] });
-      k.post(0.1, 1.53, 0.34, 0.035, 0.03, C.black);
-      k.cone(0.1, 1.55, 0.34, 0.05, 0.16, GOLD, { rot: [Math.PI, 0, 0] });
+      k.model('mensola-ricordi');
     },
   },
   {
     id: 'specchio-parete',
     name: 'Specchio con la cornice a raggi',
     cat: 'ingresso',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        k.box(
-          0.012,
-          1.6 + Math.sin(a) * 0.27,
-          Math.cos(a) * 0.27,
-          0.015,
-          0.035,
-          i % 2 ? 0.2 : 0.14,
-          GOLD,
-          { rot: [-a, 0, 0] },
-        );
-      }
-      k.cyl(0.02, 1.6, 0, 0.21, 0.025, GOLD, { rot: FLAT });
-      k.cyl(0.034, 1.6, 0, 0.18, 0.01, C.mirror, { rot: FLAT, layer: 'glow' });
+      k.model('specchio-parete');
     },
   },
   {
@@ -132,43 +69,18 @@ export const APPESI = defineAssets([
     name: 'Orologio a cucù',
     cat: 'soggiorno',
     slots: { legno: C.darkWood },
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(0, 0.13, 1.6, 1.86, -0.11, 0.11, w);
-      for (const s of [-1, 1])
-        k.box(0.075, 1.91, s * 0.075, 0.17, 0.025, 0.2, dim(w, 1.35), { rot: [s * 0.75, 0, 0] });
-      k.cyl(0.135, 1.7, 0, 0.07, 0.012, C.enamel, { rot: FLAT });
-      for (const r of [0.4, 2.2])
-        k.box(0.146, 1.7 + Math.cos(r) * 0.02, Math.sin(r) * 0.02, 0.005, 0.055, 0.01, C.black, {
-          rot: [r, 0, 0],
-        });
-      k.block(0.13, 0.14, 1.8, 1.86, -0.028, 0.028, C.black);
-      k.blob(0.15, 1.83, 0, 0.03, 0.018, 0.018, [0.8, 0.65, 0.2]);
-      for (const z of [-0.05, 0.05]) {
-        k.post(0.06, 1.2 + z * 1.5, z, 0.004, 0.4 - z * 1.5, GOLD);
-        k.capsule(0.06, 1.17 + z * 1.5, z, 0.022, 0.06, [0.36, 0.22, 0.12]);
-      }
+      k.model('cucu');
     },
   },
   {
     id: 'piatti-dipinti',
     name: 'Piatti dipinti appesi',
     cat: 'cucina',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      const cols: RGB[] = [
-        [0.2, 0.35, 0.62],
-        [0.7, 0.24, 0.18],
-        [0.2, 0.48, 0.3],
-      ];
-      for (const [i, y, z, r] of [
-        [0, 1.75, 0, 0.14],
-        [1, 1.5, -0.2, 0.11],
-        [2, 1.5, 0.2, 0.11],
-      ] as const) {
-        k.cyl(0.015, y, z, r, 0.02, C.enamel, { rot: FLAT });
-        k.cyl(0.022, y, z, r * 0.72, 0.016, cols[i]!, { rot: FLAT });
-        k.cyl(0.028, y, z, r * 0.4, 0.014, [0.92, 0.84, 0.6], { rot: FLAT });
-      }
+      k.model('piatti-dipinti');
     },
   },
   {
@@ -185,21 +97,9 @@ export const APPESI = defineAssets([
     id: 'icona-parete',
     name: 'Icona col lumino e l’asciugamano ricamato',
     cat: 'camera',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      k.box(0.02, 1.78, 0, 0.035, 0.42, 0.32, GOLD);
-      k.box(0.041, 1.78, 0, 0.008, 0.34, 0.24, [0.45, 0.14, 0.1], { layer: 'decal' });
-      k.cyl(0.046, 1.85, 0, 0.075, 0.008, [0.9, 0.72, 0.3], { rot: FLAT });
-      k.blob(0.05, 1.84, 0, 0.01, 0.055, 0.042, [0.72, 0.5, 0.36]);
-      k.blob(0.048, 1.69, 0, 0.01, 0.09, 0.085, [0.16, 0.22, 0.42]);
-      for (const s of [-1, 1]) {
-        k.box(0.03, 1.72, s * 0.22, 0.02, 0.6, 0.09, C.linen);
-        for (const y of [1.46, 1.52])
-          k.box(0.042, y, s * 0.22, 0.006, 0.025, 0.09, [0.75, 0.12, 0.1], { layer: 'decal' });
-      }
-      k.box(0.03, 2.03, 0, 0.025, 0.06, 0.52, C.linen);
-      k.block(0, 0.12, 1.5, 1.52, -0.1, 0.1, C.darkWood);
-      k.post(0.07, 1.52, 0, 0.025, 0.04, [0.75, 0.15, 0.12]);
-      k.blob(0.07, 1.58, 0, 0.01, 0.022, 0.01, [1, 0.75, 0.3], { layer: 'glow' });
+      k.model('icona-parete');
       k.light(0.2, 1.65, 0, [1, 0.6, 0.25], 0.35, 1.8);
     },
   },
@@ -207,20 +107,9 @@ export const APPESI = defineAssets([
     id: 'calendario-casa',
     name: 'Calendario coi gattini, fermo a marzo',
     cat: 'cucina',
+    // fatto in Blender (blender/casa/muri.py)
     build(k) {
-      k.box(0.01, 1.6, 0, 0.012, 0.46, 0.3, [0.9, 0.88, 0.8]);
-      k.box(0.018, 1.7, 0, 0.006, 0.2, 0.26, [0.45, 0.6, 0.45], { layer: 'decal' });
-      const cats: [number, RGB][] = [
-        [-0.055, [0.8, 0.5, 0.22]],
-        [0.06, [0.32, 0.32, 0.34]],
-      ];
-      for (const [z, c] of cats) {
-        k.blob(0.024, 1.68, z, 0.006, 0.05, 0.04, c);
-        k.blob(0.026, 1.74, z, 0.006, 0.03, 0.033, dim(c, 1.1));
-      }
-      for (let r = 0; r < 4; r++)
-        k.box(0.018, 1.54 - r * 0.04, 0, 0.005, 0.008, 0.24, [0.35, 0.33, 0.3], { layer: 'decal' });
-      k.box(0.019, 1.46, 0.07, 0.006, 0.03, 0.03, [0.8, 0.15, 0.1], { layer: 'decal' });
+      k.model('calendario-casa');
     },
   },
   {
@@ -228,27 +117,9 @@ export const APPESI = defineAssets([
     name: 'Bicicletta appesa al muro',
     cat: 'ingresso',
     slots: { telaio: [0.2, 0.42, 0.5] },
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      const f = k.c.telaio!;
-      const y = 1.5;
-      const bar = (y0: number, z0: number, y1: number, z1: number, r = 0.016) =>
-        k.cyl(0.12, (y0 + y1) / 2, (z0 + z1) / 2, r, Math.hypot(y1 - y0, z1 - z0), f, {
-          rot: [Math.atan2(z1 - z0, y1 - y0), 0, 0],
-        });
-      for (const z of [-0.5, 0.5]) {
-        k.torus(0.12, y, z, 0.29, C.black, { rot: [0, Math.PI / 2, 0] });
-        for (const a of [0, 0.8, 1.6, 2.4])
-          k.cyl(0.12, y, z, 0.004, 0.56, C.chrome, { rot: [a, 0, 0] });
-        k.block(0, 0.12, y + 0.26, y + 0.29, z - 0.015, z + 0.015, C.metal);
-      }
-      bar(y, -0.5, y + 0.42, -0.36);
-      bar(y + 0.36, -0.37, y - 0.03, 0.02);
-      bar(y + 0.38, -0.36, y + 0.36, 0.14);
-      bar(y - 0.03, 0.02, y + 0.46, 0.18);
-      bar(y, 0.5, y + 0.36, 0.14, 0.012);
-      bar(y, 0.5, y - 0.03, 0.02, 0.012);
-      k.box(0.12, y + 0.48, 0.19, 0.11, 0.05, 0.24, C.black);
-      k.cyl(0.12, y + 0.46, -0.35, 0.014, 0.4, C.chrome, { rot: FLAT });
+      k.model('bici-appesa');
     },
   },
 

@@ -273,7 +273,7 @@ lamelle, fanali con la cornice. Le auto del quartiere restano quelle di prima. I
 sono due, davanti (rifatto: presa d'aria, fendinebbia, labbro) e **dietro** (nuovo, 350 lei, con l'estrattore)
 [deciso da Phil; prezzo ed effetto: proposta]: prendono il posto delle barre cromate.
 
-**Il colpo in silenzio, più lungo** [deciso da Phil, 24 dicembre: cercapersone 2 al massimo, sacchi e telecamere rotte
+**Il colpo in silenzio, più lungo** [deciso da Phil, 24 dicembre: cercapersone 2 al massimo (3 dal 25), sacchi e telecamere rotte
 che si vedono, banca più casuale; il resto: proposta]: regole, stanze e imprevisti in `docs/colpo-silenzioso.md`.
 
 **L'auto della fuga si compra** [deciso da Phil, 24 dicembre; numeri: proposta]: dopo il primo colpo in banca riuscito
@@ -1263,7 +1263,8 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
   I bambini (anche nella culla) vanno giù in ragdoll, smettono di piangere e tornano a dormire fino a domani: niente sangue, non muoiono (Davide, 16 dicembre). Così servono a far tacere chi piange.
 - **Ricariche a schermo** [deciso]: in basso a destra una barra col tempo che manca: il fiato del Forte (sempre visibile) e la ricarica
   della doppietta. Gli altri ruoli non hanno abilità a tempo.
-- **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma.
+- **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma. Dal 24 dicembre la bandiera è
+  vernice a rullo stinta sui pannelli di cemento, coi balconi chiusi alla buona [ordine di Phil; il come: proposta].
 - **Schermo più pulito:** in macchina solo marcia, velocità e avvisi; gli aiuti spariscono.
 
 #### Stealth in casa [deciso da Phil il 12 dicembre: cono visivo, più stealth, più pericoli; numeri: proposta]
@@ -1430,12 +1431,17 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
 - **Arriva in macchina** [deciso da Phil; come: proposta]: il fuoristrada entra dal bordo della città, guida per
   le strade fino al punto della chiamata, e i due agenti scendono. Finito di cercare risalgono e se ne vanno
   guidando. È un corpo solido: ci si sbatte contro.
-- **Inseguimento in macchina, ma la si può seminare** [deciso da Phil; numeri: proposta]: se vedono la banda in
-  macchina risalgono e inseguono per le strade (fino a 17 m/s, 19 se vi vedono e siete oltre i 30 m; voi sui
-  rettilinei ne fate 20-25). Inseguono **l'ultimo punto in cui vi hanno visto**, non dove siete: vi vedono fino a
-  65 m e solo se niente copre la vista. In alto a destra si legge «LA MILIZIA VI INSEGUE» o «NON VI VEDONO PIÙ:
-  SPARITE!»; dopo 6 s senza vedervi siete seminati. Poi girano 28 s per gli incroci vicini e se ne vanno; se
-  vi rivedono si ricomincia.
+- **Inseguimento in macchina, ma la si può seminare** [deciso da Phil; rifatto da zero il 25 dicembre, numeri: proposta]:
+  - **Guidano davvero**: frenano prima delle curve, usano il freno a mano, fanno manovra se restano incastrati, spingono
+    piano chi blocca la strada. Fino a 22 m/s (24 nella fuga dalla banca).
+  - **Lavorano in squadra**: una resta dietro, una si affianca, una va a tagliare la strada all'incrocio dove pensa che
+    andrete, un'altra cerca. Si passano per radio quello che vedono, e sanno **solo** quello: mai dove siete se nessuno vi vede.
+  - **Rinforzi**: finché vi tengono d'occhio ne arriva un'altra ogni 9 s, fino a 6 in tutto. 30 s senza inseguimento e si
+    smette. Entrano da strade diverse, se possono.
+  - Dopo 9 s senza vedervi siete seminati; girano ancora 38 s per gli incroci vicini. In alto a destra si legge «LA MILIZIA
+    VI INSEGUE» o «NON VI VEDONO PIÙ: SPARITE!».
+  - **A piedi** corrono un po' di più (4,9 m/s), si dividono le strade e vi accerchiano.
+  - La guida sta in `client/src/npc/pursuit.ts` (senza grafica, con le sue prove), il resto in `militia.ts`.
 - **La barra dell'arresto** [deciso da Phil; numeri: proposta di Davide, 17 dicembre] (prima bastava stare fermi
   accanto a loro 2 secondi): quando una volante che vi insegue vi sta addosso (entro 7 m) e andate sotto i 4 m/s,
   a schermo sale la barra «ARRESTO … ACCELERA!». Con una volante si riempie in 3 s, ogni volante in più la fa
@@ -1559,7 +1565,10 @@ infastidito dagli strappi dell'immagine.
 
 - **Le ombre sono vere:** il sole e la luna, la torcia, i fari, le lampade ferme più vicine (quattro con la grafica alta,
   due con la media, nessuna con la bassa). Prima la luce passava attraverso muri e pavimenti. Dove una lampada non arriva
-  resta un po' del suo rimbalzo, mai nero pieno. Si aggiornano una dozzina di volte al secondo: a passo uno, come tutto.
+  resta un po' del suo rimbalzo, mai nero pieno. Quelle dei mezzi si rifanno a ogni
+  fotogramma, il resto venti volte al secondo; oltre i 50 metri ce n'è una mappa più grossa, così non spuntano dal nulla.
+- **La plastilina di un mezzo è attaccata al mezzo:** la grana viaggia con la macchina e con la moto, e l'occhio di chi
+  sta seduto segue l'abitacolo a pochi millimetri. Prima, in corsa, il cruscotto tremava.
 - **La torcia parte dalla mano**, così le cose fanno ombra anche per chi la tiene, e rischiara un poco la stanza attorno.
 - **I fari sono un cono** e si fermano ai muri; a fari accesi il cruscotto fa un filo di luce.
 - **Il cielo:** sole, luna, stelle che tremano, nuvole di plastilina; la foschia si accende dalla parte del sole.
@@ -1583,6 +1592,8 @@ fa. (Prima valeva solo per i personaggi.) Lo stile non cambia, plastilina sotto 
 
 Riferimento: `docs/stile/1-plastilina.jpg` e la pagina `client/style-test.html` (tasto 1).
 
+- **Tono crudo** [deciso: Phil, 24 dicembre]: la Moldavia degli anni '90 non è ricca. Tutto è usato, rattoppato, sporco,
+  arrangiato con quello che c'era; niente negozi eleganti, niente cose nuove e lucide se non per un motivo preciso.
 - **Modelli:** pupazzi e set di plastilina, tozzi, mai perfettamente dritti. Le forme base vengono
   deformate dallo shader (rumore) così sembrano modellate a mano.
 - **Shading:** shader nostro (`client/src/styletest/clay.ts`): luce avvolgente morbida, bordo chiaro,
@@ -1595,6 +1606,12 @@ Riferimento: `docs/stile/1-plastilina.jpg` e la pagina `client/style-test.html` 
   la luce a tempo, tappeti alle pareti, televisori a tubo. Palette arancio sodio, blu notte, verde scale,
   marrone tappeti, slavata dal VHS. Quartieri e monumenti reali di Chișinău, stilizzati; marche, auto,
   negozi e persone inventati.
+
+### Interfaccia [ordine di Phil, 24 dicembre: rifatta; il come: proposta]
+
+Due mani sole. Ciò che sta sopra alla partita, il menu e le impostazioni li scrive la **videocamera** (carattere a puntini
+nostro, riquadri neri, la scelta al negativo). Ciò che si apre o si prende in mano è **carta da garage**: lavagna, sughero,
+cartone, quaderno, nastro adesivo. I tasti nei suggerimenti sono cappucci (`ui/keys.ts`).
 
 ## Vincoli tecnici
 

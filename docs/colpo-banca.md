@@ -54,14 +54,19 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
 - **L'oro delle cassette di sicurezza è un extra** [deciso: Phil, 24 dicembre]: non occupa posto nel borsone e non toglie
   lingotti al caveau, si aggiunge al resto.
 - **Il samovar si trascina** [deciso] come la roba pesante, dalla teca al baule, e passa le porte con chi lo tiene.
-- **Assalto a ondate** [deciso] (`server/src/assalto.ts`): squadre dalle due porte, con ruoli (chi spara, chi avanza, chi
-  aggira), ripari, lacrimogeni e chi va a fermare il trapano. Quanti sono dipende da ondata e giocatori (`waveSize`).
-- **Uguale per tutti, da uno a cinque** [deciso: Phil, 24 dicembre]: un gruppo medio arriva all'oro nel 75% dei casi,
-  in quanti si è. Per ogni persona oltre la prima guardie e milizia hanno il 25% di vita in più e le squadre sono più
-  grosse e più fitte; il danno dei loro colpi (0,8 · 1,11 · 1,07 · 1,01 · 0,95) è tarato con partite simulate. In tre o più
-  i giubbotti pesanti arrivano dalla seconda ondata. Conta chi è ancora in gioco; da soli resta com'era. Le munizioni di
-  scorta in auto crescono con voi (2 più 2 a testa).
-- **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 35 s [proposta].
+- **Assalto a ondate** [deciso] (`server/src/assalto.ts`): squadre con ruoli (chi spara, chi avanza, chi aggira), ripari,
+  lacrimogeni e chi va a fermare il trapano. Quanti sono dipende da ondata e giocatori (`waveSize`).
+- **Vi sommergono** [deciso: Phil, 25 dicembre; numeri: proposta]: la prima ondata è di 14 da soli e 38 in cinque, dentro
+  insieme da 7 a 19. A ogni spinta entrano fino a quattro squadre, ognuna da un lato diverso.
+- **Entrano da più parti** [deciso: Phil, 25 dicembre; il disegno: proposta]: le due porte, le **grate del soffitto** (ci si
+  calano) e i **muri che fanno saltare**. Due secondi prima la grata trema o il muro sputa polvere. Scudi e tank dal soffitto
+  non scendono. Con l'allarme si sbloccano le uscite di sicurezza: caveau e porta corazzata si raggiungono da più lati.
+- **Quattro piante nuove** (navata, anello, elle, fascia), fatte per difendersi da più lati, con una sala larga e i ripari.
+- **Uguale per tutti, da uno a cinque** [deciso: Phil, 25 dicembre; prima era il 75%]: un gruppo medio arriva all'oro **una
+  volta su due**, in quanti si è. I militi hanno più vita per ogni persona oltre la prima; il danno dei loro colpi in banca
+  (`BANK_DMG`: 0,33 · 0,48 · 0,58 · 0,62 · 0,60) è tarato con partite simulate (`npx tsx scripts/partite.ts`). Conta chi è
+  ancora in gioco. Le munizioni di scorta in auto crescono con voi (2 più 2 a testa).
+- **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 14 s, e ne restano al massimo 12 [proposta].
 - **L'auto della fuga** ha il portellone che si apre: trapano, munizioni e medicazioni si prendono da lì, l'oro si carica lì.
 - **Munizioni** [deciso: Phil, 24 dicembre]: 120 colpi per la pistola e 250 per la mitraglietta (prima 90 e 210).
 - **Il vetro degli sportelli** [deciso: Phil, 24 dicembre]: è trasparente, i colpi passano nei due sensi e la lastra presa
@@ -254,17 +259,17 @@ serve e nel colpo non c'è.
 
 ### Il rumoroso rifatto [ordine di Phil, 24 dicembre; il disegno e i numeri: proposta]
 
-**L'assalto** dura di più e ha un ritmo: `calma` (25–30 s, si respira) → `arrivo` (12 s: sirene, ordini, luci dalle porte) →
+**L'assalto** dura di più e ha un ritmo: `calma` (7 s, si ricarica) → `arrivo` (5 s: sirene, ordini, luci dalle porte) →
 `assalto` (90 s la prima, fino a 150; entrano a squadre finché dura, con un tetto di quanti stanno dentro) → `ritirata`
-(20 s: chi resta indietreggia sparando e se ne va). Con pochi giocatori le squadre sono piccole.
+(7 s: chi resta indietreggia sparando e se ne va). Le pause sono corte apposta [deciso: Phil, 25 dicembre].
 
 **Come combattono:** si coprono a vicenda (uno spara, uno avanza), ricaricano, chiamano, si ritirano se feriti, fanno
-irruzione da due porte insieme. Ognuno si riconosce da come si muove.
+irruzione da più lati insieme. Ognuno si riconosce da come si muove.
 
-| Chi   | Da quando                   | Come si affronta                                                                                                                                                                                            |
-| ----- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scudo | 2ª ondata                   | davanti i colpi si fermano sullo scudo, che si crepa e dopo circa 14 colpi di pistola si spacca: resta stordito 2,5 s. Di lato, da dietro o mentre spara è scoperto. I compagni gli stanno in coda          |
-| Tank  | 3ª ondata (2ª in due o più) | uno per volta (due in quattro o più, dalla terza). Lento, non si ripara mai, fa girare le canne prima di sparare. Sul corpo un terzo del danno; sei colpi in testa e salta la visiera, poi in testa fa male |
+| Chi   | Da quando                   | Come si affronta                                                                                                                                                                                                     |
+| ----- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scudo | 2ª ondata                   | davanti i colpi si fermano sullo scudo, che si crepa e dopo circa 34 colpi di pistola si spacca: resta stordito 1,3 s. Di lato, da dietro o mentre spara è scoperto. I compagni gli stanno in coda                   |
+| Tank  | 3ª ondata (2ª in due o più) | uno per volta (due in quattro o più, dalla terza). Lento, non si ripara mai, fa girare le canne prima di sparare. Sul corpo un quinto del danno; quattordici colpi in testa e salta la visiera, poi in testa fa male |
 
 **La fuga in loud** (prima: 60 metri di strada e tre volanti che non sparano). Fasi in `shared/src/heistEscape.ts`:
 
@@ -274,6 +279,10 @@ irruzione da due porte insieme. Ognuno si riconosce da come si muove.
    punti segnati. Chi non guida spara dai finestrini.
 3. **Ponte:** il blocco si apre e il ponte sale: si salta, o si riabbassa dalla garitta come prima.
 4. **Quartiere:** le ultime volanti da seminare. Con la milizia addosso la saracinesca non si apre.
+
+**Più dura dal 25 dicembre** [deciso da Phil; numeri: proposta]: volanti addosso da 3 (da soli) a 6, più militi in piazza, nel
+quartiere da 2 a 4. Per seminarle servono almeno 30 s e 10 s senza che vi vedano. Se la macchina si ferma la chiudono,
+scendono e sparano: fermarsi, o finire su un fianco, non ripara più.
 
 L'auto ha una sua vita: fuma, rallenta, e a zero si ferma. Mai bloccati: c'è sempre un'auto di riserva, peggiore. Le botte
 tolgono al massimo l'8% l'una, e i rimbalzi della stessa botta contano una volta. Le strisce chiodate hanno due torce rosse

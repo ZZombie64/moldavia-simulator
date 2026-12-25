@@ -337,12 +337,19 @@ export function createEscape(d: EscapeDeps) {
         smokeIn = c.car <= 0 ? 0.12 : 0.12 + c.car * 0.7;
         v.set(1.75, 0.35, (Math.random() - 0.5) * 0.7).applyQuaternion(d.car.quaternion);
         v.add(d.car.position);
-        d.gunfx().puff(
-          v.clone(),
-          1.4 - c.car,
-          1.1 + Math.random(),
-          new THREE.Vector3(Math.random() - 0.5, 1.8, Math.random() - 0.5),
-        );
+        const bad = 1 - c.car;
+        const dark = 0.62 - 0.42 * bad;
+        d.gunfx().smoke.puff(v, {
+          from: 0.3,
+          to: 0.8 + 1.4 * bad,
+          life: 1.2 + 1.4 * bad * Math.random(),
+          vel: new THREE.Vector3(Math.random() - 0.5, 1.6, Math.random() - 0.5),
+          color: [dark, dark * 0.98, dark * 0.96],
+          thick: 0.45 + 0.35 * bad,
+          whole: 0.5 * bad,
+          drag: 1.2,
+          lift: 0.7,
+        });
       }
     }
     if (c.spare !== undefined && spare?.i !== c.spare) {
@@ -402,7 +409,14 @@ export function createEscape(d: EscapeDeps) {
     };
     const to = chest();
     const at = isStreetMan(k) ? gun.clone().setY(gun.y + 0.1) : gun;
-    return d.phys.blocked(at, to, 0.3, body, skip);
+    if (!inCar) return d.phys.blocked(at, to, 0.3, body, skip);
+    // in macchina mirano alla macchina: su un fianco il petto sta a filo d'asfalto e parrebbe sempre al
+    // riparo, e i colleghi e le volanti che la accerchiano non le fanno da scudo
+    const { x, y, z } = d.car.position;
+    const men = (c: RAPIER.Collider) => skip(c) || d.militia.isTheirs(c);
+    return [to, new THREE.Vector3(x, y + 0.7, z)].every((p) =>
+      d.phys.blocked(at, p, 0.3, body, men),
+    );
   }
   /** «heistShot»: se è uno per strada lo disegna, risponde se tocca a me, e dice di sì */
   function shot(msg: { k: string; target: string; hit: boolean }) {
