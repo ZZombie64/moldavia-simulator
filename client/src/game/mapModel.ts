@@ -13,6 +13,8 @@ import {
   isVilla,
   villaAway,
   villaId,
+  GARAGE_INFO,
+  garageOf,
 } from '@game/shared';
 import { digitRects, digitsWidth } from '../assets/digits';
 import { clayMaterial, type RGB } from '../render/clay';
@@ -94,7 +96,7 @@ export interface MapMarks {
  * fra le soffiate, e nessuna se la soffiata è una sola
  */
 export function tipsFor(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
-  const n = [1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1;
+  const n = ([1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1) + GARAGE_INFO[garageOf(gang)].tips;
   let villas = n > 1 ? 1 : 0;
   const best = apartments
     .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
@@ -129,7 +131,7 @@ const houseOf = (id: string) => Number(/^a(\d+)/.exec(id)?.[1] ?? -1);
 export type Tip = ReturnType<typeof tipsFor>[number];
 
 /** la lettera della soffiata, uguale sulla mappa e nell'elenco */
-export const tipLetter = (i: number) => 'ABCDEFGH'[i] ?? '';
+export const tipLetter = (i: number) => 'ABCDEFGHIJKL'[i] ?? '';
 
 const flatOf = (id: string) => {
   const [, f, s] = /^a\d+-(\d+)-([LRV])$/.exec(id) ?? [];

@@ -9,6 +9,59 @@ import type { CarState, Vec3 } from './index';
 /** centro del palazzo del garage nel mondo: le misure «locali» partono da qui (x est, z sud) */
 export const GARAGE_AT = { x: -70, z: 24 };
 
+/**
+ * I tre garage [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: il box da cui si parte, l'officina, il
+ * capannone. Le bande di prima hanno già l'officina. Muri e arredo stanno in client/src/world/garage/.
+ */
+export type GarageLevel = 1 | 2 | 3;
+export const GARAGE_LEVELS: readonly GarageLevel[] = [1, 2, 3];
+export const garageOf = (gang: { garage?: GarageLevel }): GarageLevel => gang.garage ?? 2;
+/** quanto costa, da che grado (RANKS), e quante soffiate in più porta */
+export const GARAGE_INFO: Record<
+  GarageLevel,
+  { name: string; desc: string; price: number; rank: number; tips: number }
+> = {
+  1: tl(
+    { name: 'Box', desc: 'Basso, stretto e umido', price: 0, rank: 0, tips: 0 },
+    { name: 'Lock-up', desc: 'Low, narrow and damp' },
+    { name: 'Cochera', desc: 'Baja, estrecha y húmeda' },
+  ),
+  2: tl(
+    {
+      name: 'Officina',
+      desc: 'Più larga e più alta, con un angolo per stare. Una soffiata in più ogni notte',
+      price: 4000,
+      rank: 2,
+      tips: 1,
+    },
+    {
+      name: 'Workshop',
+      desc: 'Wider and taller, with a corner to sit in. One more tip-off every night',
+    },
+    {
+      name: 'Taller',
+      desc: 'Más ancho y más alto, con un rincón para estar. Un soplo más cada noche',
+    },
+  ),
+  3: tl(
+    {
+      name: 'Capannone',
+      desc: 'Si butta giù il muro: posto per tre mezzi e un salotto. Tre soffiate in più ogni notte',
+      price: 18000,
+      rank: 5,
+      tips: 3,
+    },
+    {
+      name: 'Warehouse',
+      desc: 'The wall comes down: room for three vehicles and a lounge. Three more tip-offs every night',
+    },
+    {
+      name: 'Nave',
+      desc: 'Se tira el muro: sitio para tres vehículos y un salón. Tres soplos más cada noche',
+    },
+  ),
+};
+
 /** Il ponte: una pedana in fila col portone. Misure: mezza larghezza (x) e mezza lunghezza (z). */
 export const LIFT = {
   x: GARAGE_AT.x - 25.5,
@@ -52,6 +105,8 @@ export type GarageAction =
   /** compra l'auto della fuga (dopo un colpo in banca riuscito), e poi quale delle due usare */
   | { do: 'getaway' }
   | { do: 'car'; fuga: boolean }
+  /** il garage più grande, uno alla volta */
+  | { do: 'grow' }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */

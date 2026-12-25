@@ -17,6 +17,7 @@ import { CarLift } from './carLift';
 import { CeilingLights } from './ceilingLights';
 import type { Act, Device } from './device';
 import { GarageRadio } from './garageRadio';
+import { Parked } from './parked';
 import { Persian } from './persian';
 import { Shutter } from './shutter';
 import { Workshop, type GetawayDeal } from './workshop';
@@ -51,6 +52,7 @@ export class Garage {
   private readonly lamps: CeilingLights;
   private readonly radio: GarageRadio;
   private readonly persian: Persian;
+  private readonly parked: Parked;
   private readonly devices: Device[];
 
   constructor(
@@ -65,6 +67,7 @@ export class Garage {
     this.lamps = new CeilingLights(scene, act);
     this.radio = new GarageRadio(act);
     this.persian = new Persian(scene);
+    this.parked = new Parked(scene, phys);
     this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian];
     this.workshop = new Workshop(camera, {
       act,
@@ -98,6 +101,7 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.money = gang.money;
+    this.parked.sync(gang);
     const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
     if (deal.unlocked !== this.getaway.unlocked || deal.owned !== this.getaway.owned) {
       this.getaway = deal;

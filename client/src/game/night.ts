@@ -282,10 +282,15 @@ export function createNight(d: NightDeps) {
     // tornato alla base, dopo un giro all'ospedale o in caserma
     if (st.officeHome && performance.now() > st.officeHome && !st.down) {
       st.officeHome = 0;
-      const home = city.spawns[0]!;
-      player.teleport(home.x, home.y, home.z, city.spawnYaw);
-      d.glitch(0.6);
+      moveHome();
     }
+  }
+  /** davanti al ponte, dovunque si fosse (di giorno a piedi) */
+  function moveHome() {
+    if (player.riding || st.down) return;
+    const home = city.spawns[0]!;
+    player.teleport(home.x, home.y, home.z, city.spawnYaw);
+    d.glitch(0.6);
   }
   /** a terra: guardo il mio pupazzo, poi mi rialzo dove sono finito */
   function lieDown(dt: number, t: number, down: NonNullable<NightState['down']>) {
@@ -412,6 +417,7 @@ export function createNight(d: NightDeps) {
   }
 
   return {
+    moveHome,
     player,
     /** l'inventario aperto si disegna sopra il gioco, sotto il filtro VHS */
     overlay: (r: THREE.WebGLRenderer) => inv.render(r),

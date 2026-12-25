@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { mulberry32 } from '@game/shared';
+import { mulberry32, GARAGE_LEVELS, type GarageLevel } from '@game/shared';
 import { stampAsset } from '../../assets';
 import { clayDecal, clayMaterial, clayShared } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
 import type { Quality } from '../../render/quality';
 import { balconyLook, type ApartmentInfo } from '../apartments/apartment';
-import { buildGarage } from '../garage/interior';
+import { buildGarages } from '../garage/interior';
 import { OPEN_GARAGE } from '../garage/open';
-import { POINTS, SPAWNS, toWorld } from '../garage/layout';
+import { SPAWNS, SPOT, setGaragePlan, toWorld } from '../garage/layout';
 import { StaticBatch } from '../batch';
 import { buildSmall } from './small';
 import { buildVilla, type VillaInfo } from '../apartments/villa';
@@ -107,6 +107,8 @@ export interface City {
   isOpen(bi: number): boolean;
   /** lo Sputnik aperto (di giorno: Filipp, luci accese) o chiuso a chiave (di notte) */
   setMarketOpen(open: boolean): void;
+  /** quale dei tre garage della banda si vede; true se è cambiato */
+  setGarage(level: GarageLevel): boolean;
   /** i negozi sono aperti adesso (per i commessi, npc/life.ts) */
   marketOpen(): boolean;
   /** l'orologio del server (ms), per le cose che lampeggiano uguali per tutti (life.now) */
@@ -236,7 +238,23 @@ export function buildCity(seed: number, phys: Physics): City {
     wings.set(b.bi, { inside, shut, doors: shutDoors });
     ctx.lights.push(...inside.lights);
   });
-  buildGarage(inner);
+  // i tre garage della banda, uno acceso per volta (setGarage): urti e luci loro
+  const garages = GARAGE_LEVELS.map((level) => {
+    const solids: ReturnType<Physics['box']>[] = [];
+    const box: Physics['box'] = (...a) => {
+      const c = phys.box(...a);
+      solids.push(c);
+      return c;
+    };
+    const own: BuildContext = {
+      ...batches(),
+      phys: { ...phys, box, still: (...a) => void box(...a) },
+      lights: [],
+      heightAt,
+    };
+    return { level, solids, own };
+  });
+  buildGarages((level) => garages[level - 1]!.own);
   /** le villette sulla collina di Navi (world/navi/layout.ts): fuori dalla pianta del quartiere */
   const solid = [...buildings, ...NAVI_VILLA_LOTS];
   const inBuilding = (x: number, z: number) =>
@@ -355,7 +373,8 @@ export function buildCity(seed: number, phys: Physics): City {
     return g;
   };
   // le luci dei negozi dove si entra: quelle di giorno e la lampadina della porta di notte (setMarketOpen)
-  ctx.lights.push(...shopDay.lights, ...shopNight.lights);
+  ctx.lights.push(...shopDay.lights, ...shopNight.lights, ...garages.flatMap((g) => g.own.lights));
+  const halls = garages.map((g) => ({ ...g, group: indoor(g.own) }));
   // qui ci sono anche i muri delle villette: si vedono da lontano quanto i palazzi
   outer.push(...indoor(inner).children.flatMap((g) => g.children));
   const shopOpen = indoor(shopDay);
@@ -406,10 +425,28 @@ export function buildCity(seed: number, phys: Physics): City {
       for (const d of w.doors) d.setEnabled(!on);
       if (!on) w.inside.lights.forEach((l) => darkLights.add(l));
     }
+    lightHalls();
     return true;
+  };
+  let hall: GarageLevel = 1;
+  const lightHalls = () => {
+    for (const h of halls)
+      for (const l of h.own.lights)
+        if (h.level === hall) darkLights.delete(l);
+        else darkLights.add(l);
+  };
+  const setGarage = (level: GarageLevel) => {
+    hall = level;
+    for (const h of halls) {
+      h.group.visible = h.level === level;
+      for (const c of h.solids) c.setEnabled(h.level === level);
+    }
+    lightHalls();
+    return setGaragePlan(level);
   };
   setNight(seed);
   setMarketOpen(true);
+  setGarage(1);
   // la città sta ferma: le sue mille mesh si mettono a posto una volta, non a ogni fotogramma
   group.updateMatrixWorld(true);
   group.updateMatrixWorld = (force?: boolean) => {
@@ -446,11 +483,11 @@ export function buildCity(seed: number, phys: Physics): City {
     spawns: SPAWNS.map(([x, z]) => toWorld(x, 0, z)),
     spawnYaw: Math.PI,
     focus: new THREE.Vector3(start.x - 15, 6, start.z + start.d / 2),
-    stashPoint: toWorld(...POINTS.stash),
-    boardPoint: toWorld(...POINTS.board),
-    shopPoint: toWorld(...POINTS.shop),
-    boardCenter: toWorld(...POINTS.boardCenter),
-    wardrobePoint: toWorld(...POINTS.wardrobe),
+    stashPoint: SPOT.stash,
+    boardPoint: SPOT.board,
+    shopPoint: SPOT.shop,
+    boardCenter: SPOT.boardCenter,
+    wardrobePoint: SPOT.wardrobe,
     marketPoint: marketPoint!,
     clothesPoint: clothesPoint!,
     plan: {
@@ -462,6 +499,7 @@ export function buildCity(seed: number, phys: Physics): City {
     stairwells,
     setNight,
     setMarketOpen,
+    setGarage,
     marketOpen: () => marketOpen,
     see(at, view, q) {
       turf.see(at, q.grass);

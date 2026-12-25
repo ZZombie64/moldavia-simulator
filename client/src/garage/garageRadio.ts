@@ -1,11 +1,11 @@
 import { L, RADIO_NAMES, RADIO_STATIONS, type GarageState } from '@game/shared';
 import { createRadio, sfx } from '../audio/sfx';
-import { POINTS, toWorld } from '../world/garage/layout';
+import { SPOT } from '../world/garage/layout';
 import type { Act, Device } from './device';
 
 /** La radio sul frigo: le stesse stazioni dell'autoradio, a tempo per tutti. */
 export class GarageRadio implements Device {
-  readonly points = [toWorld(...POINTS.radio)];
+  readonly points = [SPOT.radio];
   private readonly radio = createRadio();
 
   constructor(private readonly act: Act) {}

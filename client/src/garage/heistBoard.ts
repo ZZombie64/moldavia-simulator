@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BRIDGE_RANK, HEIST_SETUPS, rankOf, type GangState } from '@game/shared';
 import { assetMesh } from '../assets';
-import { POINTS, toWorld } from '../world/garage/layout';
+import { SPOT, onGarage } from '../world/garage/layout';
 
 /**
  * La lavagna del colpo in banca nel garage (docs/colpo-banca.md): una foto col timbro per ogni setup fatto. Con E, di giorno, si
@@ -9,10 +9,14 @@ import { POINTS, toWorld } from '../world/garage/layout';
  */
 export function createHeistBoard(scene: THREE.Scene) {
   const m = assetMesh('lavagna-colpo');
-  m.group.position.copy(toWorld(...POINTS.heistWall));
-  m.group.rotation.y = Math.PI; // guarda verso ovest, dentro il garage
   scene.add(m.group);
   let samovar: THREE.Group | null = null;
+  const place = () => samovar?.position.copy(SPOT.samovar);
+  onGarage(({ yaw }) => {
+    m.group.position.copy(SPOT.heistWall);
+    m.group.rotation.y = yaw.heist;
+    place();
+  });
   return {
     sync(gang: GangState) {
       const p = gang.heist;
@@ -23,7 +27,7 @@ export function createHeistBoard(scene: THREE.Scene) {
       }
       if (p?.samovar && !samovar) {
         samovar = assetMesh('samovar-oro').group;
-        samovar.position.copy(toWorld(POINTS.persian[0], POINTS.persian[1], 0.95));
+        place();
         samovar.rotation.y = Math.PI;
         scene.add(samovar);
       }

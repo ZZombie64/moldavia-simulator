@@ -4,6 +4,11 @@ import {
   PAINT_PRICE,
   paintOf,
   GARAGE_DOOR,
+  GARAGE_INFO,
+  GARAGE_LEVELS,
+  RANKS,
+  garageOf,
+  rankOf,
   LIFT,
   RADIO_STATIONS,
   carOnLift,
@@ -67,6 +72,8 @@ export class Garage {
         return this.buyGetaway(who);
       case 'car':
         return this.useCar(who, a.fuga === true);
+      case 'grow':
+        return this.grow(who);
       case 'mattress':
         return this.mattress(who, a.on === true);
       case 'part':
@@ -175,6 +182,37 @@ export class Garage {
           `${who.name} ha ridipinto la macchina: ${color()}`,
           `${who.name} repainted the car: ${color()}`,
           `${who.name} ha repintado el coche: ${color()}`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** il garage più grande, dalla cassa: uno alla volta, di giorno */
+  private grow(who: { name: string; pos: Vec3 }) {
+    const { gang } = this.host;
+    const next = GARAGE_LEVELS[garageOf(gang)];
+    if (!next || !inBase(who.pos) || !this.host.isDay()) return null;
+    const { price, rank } = GARAGE_INFO[next];
+    if (rankOf(gang) < rank)
+      return T(() =>
+        L(
+          `Serve il grado «${RANKS[rank]!.name}»`,
+          `You need the rank “${RANKS[rank]!.name}”`,
+          `Hace falta el rango «${RANKS[rank]!.name}»`,
+        ),
+      );
+    if (gang.money < price)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+    gang.money -= price;
+    gang.garage = next;
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha pagato i muratori. Garage nuovo: ${GARAGE_INFO[next].name}`,
+          `${who.name} paid the builders. New garage: ${GARAGE_INFO[next].name}`,
+          `${who.name} ha pagado a los albañiles. Garaje nuevo: ${GARAGE_INFO[next].name}`,
         ),
       ),
     );

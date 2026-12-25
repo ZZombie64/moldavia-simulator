@@ -11,6 +11,7 @@ import {
   type LobbyState,
   type Role,
   type UpgradeId,
+  garageOf,
 } from '@game/shared';
 // prima di tutto: la lingua scelta deve valere già per i testi che si preparano caricando
 import { bindControls } from './ui/controlsScreen';
@@ -254,6 +255,12 @@ async function main() {
     drawers.syncOpen();
     aquariums.syncOpen();
     cribs.syncOpen();
+    hangAgain(seed);
+  }
+  let mapSeed: number | undefined;
+  /** la mappa sulla lavagna: ridisegnata, o solo spostata col garage */
+  function hangAgain(seed = mapSeed) {
+    mapSeed = seed;
     scene.remove(boardMap.group);
     boardMap.dispose();
     boardMap = hangMap(seed);
@@ -449,6 +456,10 @@ async function main() {
         sfx.markPurchase();
         n.send({ t: 'extra', buy });
       },
+      grow: () => {
+        sfx.markPurchase();
+        n.send({ t: 'garage', action: { do: 'grow' } });
+      },
       close: closePanel,
     };
   };
@@ -496,6 +507,11 @@ async function main() {
           setTimeout(() => n.send({ t: 'start' }), 300);
       }
       const want = lobby.phase === 'night' ? 'night' : 'day';
+      // il garage nuovo: chi era dentro si ritrova davanti al ponte, se no resterebbe nei mobili
+      if (city.setGarage(garageOf(lobby.gang))) {
+        hangAgain();
+        if (game?.phase === want) game.moveHome();
+      }
       garage.setGang(lobby.gang, want === 'day');
       // il 70cc di Prigozhin: ce l'ha montato se chi fa Fred l'ha comprato
       const fred = lobby.players.find((p) => p.role === 'fred');

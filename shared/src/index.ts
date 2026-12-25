@@ -5,6 +5,7 @@ import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
+import type { GarageLevel } from './garage';
 import type { ExtraId } from './extras';
 import type {
   GuardNet,
@@ -57,12 +58,15 @@ export const NIGHT_START_HOUR = 1;
 export const NIGHT_HOURS = 5;
 /** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city/city.ts). */
 export const BASE_ZONE = { x0: -100, x1: -91, z0: 18, z1: 30 };
+/** la parte in più del garage grande: solo dentro, davanti c'è il cortile di tutti */
+const BASE_EAST = BASE_ZONE.x1 + 11;
 export const inBase = (p: Vec3) =>
   p[0] > BASE_ZONE.x0 - 0.5 &&
-  p[0] < BASE_ZONE.x1 + 0.5 &&
   p[2] > BASE_ZONE.z0 - 0.5 &&
-  p[2] < BASE_ZONE.z1 + 1.5 &&
-  p[1] < 2.5;
+  p[1] < 2.5 &&
+  (p[0] < BASE_ZONE.x1 + 0.5
+    ? p[2] < BASE_ZONE.z1 + 1.5
+    : p[0] < BASE_EAST && p[2] < BASE_ZONE.z1 - 0.1);
 
 /** La macchina della banda: posti (0 = chi guida) e dove la si trova: sul ponte del garage, muso fuori. */
 export const CAR_SEATS = 4;
@@ -471,6 +475,8 @@ export interface GangState {
   gear?: Record<string, Gear>;
   /** vernice della macchina: indice in CAR_PAINTS (0 o niente: scassata) */
   carPaint?: number;
+  /** quale dei tre garage (garage.ts); niente: l'officina, per le bande di prima */
+  garage?: GarageLevel;
   /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */
   pantry?: Record<string, Pantry>;
   /** false: il materasso è stato tolto dal tetto (niente: c'è) */

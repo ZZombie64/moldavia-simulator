@@ -12,6 +12,7 @@ import { AXLE, DIAL, GETAWAY_REAR, SEDAN_PARTS, STEERING } from '../assets/catal
 import { createEngine, createTyres, sfx } from '../audio/sfx';
 import type { makePuppetRig } from '../characters/puppet';
 import { sitOn, type SeatKind } from '../characters/sit';
+import type { RGB } from '../render/clay';
 import type { Physics } from '../world/physics';
 import { RideKeys, SeatedRider, createProbe } from './rideKit';
 
@@ -100,7 +101,7 @@ interface Spec {
   moto?: boolean;
   /** la visuale da fuori: quanto indietro, a che altezza guarda, di quanto sta più su, dove punta */
   view: { dist: number; look: number; up: number; aim: number };
-  model(): ReturnType<typeof assetMesh>;
+  model(paint?: RGB): ReturnType<typeof assetMesh>;
 }
 /** i raggi delle ruote della moto */
 const WHEEL_R: [string, number][] = [
@@ -187,8 +188,8 @@ const SPEC: Record<RideKind, Spec> = {
     axle: 1.2,
     out: 1.5,
     view: { dist: 5.2, look: 1.55, up: 1.35, aim: 1.25 },
-    model() {
-      const m = assetMesh('auto-fuga');
+    model(paint) {
+      const m = assetMesh('auto-fuga', { colors: paint && { carrozzeria: paint } });
       if (m.tags.fari) m.tags.fari.visible = false;
       if (m.tags.stop) m.tags.stop.visible = false;
       // quadro e radio spenti: sul cruscotto resta solo la N
@@ -211,6 +212,9 @@ const SPEC: Record<RideKind, Spec> = {
     },
   },
 };
+
+/** il mezzo intero ma fermo, con ruote e volante: per chi lo vuole solo vedere (la riserva del colpo, il garage) */
+export const stillRide = (kind: RideKind, paint?: RGB) => SPEC[kind].model(paint);
 
 export type Sidecar = ReturnType<typeof createSidecar>;
 

@@ -15,6 +15,9 @@ import {
   type UpgradeId,
   RANKS,
   EXTRAS,
+  GARAGE_INFO,
+  GARAGE_LEVELS,
+  garageOf,
   type ExtraId,
   TOOL_USES,
   usesLeft,
@@ -87,6 +90,8 @@ export interface LobbyActions {
   buy(id: UpgradeId): void;
   bridge(): void;
   extra(id: ExtraId): void;
+  /** il garage più grande */
+  grow(): void;
   close(): void;
 }
 
@@ -179,6 +184,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
     }),
     bridgeButton(g, act),
     bribeButton(g, act),
+    garageButton(g, act),
   );
   document
     .querySelectorAll<HTMLElement>('.panel-close')
@@ -236,6 +242,28 @@ function bribeButton(g: GangState, act: LobbyActions) {
   b.disabled = !!g.bribe || g.money < price;
   b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${g.bribe ? L('✔ PAGATA PER STANOTTE', '✔ PAID FOR TONIGHT', '✔ PAGADA POR ESTA NOCHE') : `${price} lei`}</small>`;
   b.onclick = () => act.extra('mazzetta');
+  return b;
+}
+
+/** il garage più grande (shared/src/garage.ts): i muratori li conosce lo Zio Tolea */
+function garageButton(g: GangState, act: LobbyActions) {
+  const b = document.createElement('button');
+  const next = GARAGE_LEVELS[garageOf(g)];
+  const { name, desc, price, rank } = GARAGE_INFO[next ?? garageOf(g)];
+  const locked = rankOf(g) < rank;
+  b.className = !next ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
+  b.disabled = !next || locked || g.money < price;
+  const cost = !next
+    ? L('✔ PIÙ GRANDE DI COSÌ NON SI PUÒ', '✔ AS BIG AS IT GETS', '✔ MÁS GRANDE NO SE PUEDE')
+    : locked
+      ? L(
+          `serve il grado «${RANKS[rank]!.name}»`,
+          `needs the rank “${RANKS[rank]!.name}”`,
+          `hace falta el rango «${RANKS[rank]!.name}»`,
+        )
+      : `${price} lei`;
+  b.innerHTML = `<span>${L('GARAGE', 'GARAGE', 'GARAJE')}: ${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
+  b.onclick = () => act.grow();
   return b;
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stillRide } from '../vehicles/sidecar';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import {
   CHASE_PHASES,
@@ -118,8 +119,8 @@ export function createEscape(d: EscapeDeps) {
     z: number,
     yaw: number,
     o: Parameters<typeof assetMesh>[1] = {},
+    m = assetMesh(id, o),
   ) => {
-    const m = assetMesh(id, o);
     m.group.position.set(x, d.heightAt(x, z), z);
     m.group.rotation.y = yaw;
     d.scene.add(m.group);
@@ -358,7 +359,7 @@ export function createEscape(d: EscapeDeps) {
       const y = d.heightAt(p.x, p.z);
       spare = {
         i: c.spare,
-        obj: put(d.state()?.spare ? 'auto-fuga' : 'berlina', p.x, p.z, p.yaw),
+        obj: put('berlina', p.x, p.z, p.yaw, {}, d.state()?.spare ? stillRide('auto') : undefined),
         body: solid(p.x, y + 0.7, p.z, 2.05, 0.6, 0.8, p.yaw),
       };
     } else if (c.spare === undefined && spare) {

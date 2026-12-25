@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SPOT, onGarage } from '../world/garage/layout';
 import { mulberry32, NAVI_SHORE_X, wrapAngle } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
@@ -671,7 +672,14 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       phase: (f.x * 0.37 + f.z * 0.11) % 1,
       shop: f.shop,
     });
-    if (f.id === 'zio-tolea') sitters[sitters.length - 1]!.idler = createTolea(m.tags);
+    if (f.id !== 'zio-tolea') continue;
+    const s = sitters[sitters.length - 1]!;
+    s.idler = createTolea(m.tags);
+    // sta dietro al suo bancone anche quando il garage cambia; il modello guarda verso -z, il bancone verso +x
+    onGarage(({ yaw }) => {
+      s.o.position.set(SPOT.tolea.x, 0, SPOT.tolea.z);
+      s.yaw = s.o.rotation.y = yaw.counter - Math.PI / 2;
+    });
   }
 
   // ---- macchine e filobus

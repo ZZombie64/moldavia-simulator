@@ -1,0 +1,62 @@
+// I tre garage (shared/src/garage.ts): si parte dal box, si cresce uno alla volta, e le bande di prima non perdono niente.
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+import { GARAGE_INFO, RANKS, garageOf, inBase, type GangState } from '@game/shared';
+import { loadGang, resetGang } from '../src/gangs.js';
+import { band, closeAll, saved } from './banco.js';
+
+afterEach(closeAll);
+
+const HOME = [-97, 0, 27];
+const TOP = 1e6;
+
+test('chi comincia ha il box; chi giocava già tiene l’officina', async () => {
+  await band('vecchia', []);
+  assert.equal(garageOf(loadGang('vecchia')), 2);
+  assert.equal(garageOf(loadGang('nuova')), 1);
+  const g = loadGang('vecchia');
+  resetGang(g);
+  assert.equal(garageOf(g), 1, 'la banda sciolta ricomincia dal box');
+});
+
+test('uno alla volta, coi soldi e il grado giusti', async () => {
+  const cash = GARAGE_INFO[2].price + GARAGE_INFO[3].price;
+  const start: Partial<GangState> = { garage: 1, money: cash, earned: 0 };
+  const [a] = await band('cresce', ['a'], start);
+  const grow = () => a!.say({ t: 'garage', action: { do: 'grow' } });
+  a!.go(HOME);
+  grow();
+  assert.equal(saved('cresce').money, cash, 'senza grado niente');
+  loadGang('cresce').earned = RANKS[GARAGE_INFO[2].rank]!.at;
+  grow();
+  assert.deepEqual([saved('cresce').garage, saved('cresce').money], [2, GARAGE_INFO[3].price]);
+  grow();
+  assert.equal(saved('cresce').garage, 2, 'per il capannone il grado non basta');
+  loadGang('cresce').earned = TOP;
+  loadGang('cresce').money--;
+  grow();
+  assert.equal(saved('cresce').garage, 2, 'manca un leu');
+  loadGang('cresce').money++;
+  a!.go([0, 0, 0]);
+  grow();
+  assert.equal(saved('cresce').garage, 2, 'da fuori no');
+  a!.go(HOME);
+  grow();
+  grow();
+  assert.deepEqual([saved('cresce').garage, saved('cresce').money], [3, 0]);
+});
+
+test('di notte i muratori non lavorano', async () => {
+  const [a] = await band('notturna', ['a'], { garage: 1, money: 9999, earned: TOP });
+  a!.go(HOME);
+  a!.say({ t: 'role', role: 'forte' });
+  a!.say({ t: 'start' });
+  a!.say({ t: 'garage', action: { do: 'grow' } });
+  assert.equal(garageOf(a!.lobby.gang), 1);
+});
+
+test('il salotto del capannone è base, il cortile lì davanti no', () => {
+  assert.ok(inBase([-82, 0, 24]));
+  assert.ok(!inBase([-82, 0, 31]));
+  assert.ok(inBase([-95.5, 0, 31]));
+});

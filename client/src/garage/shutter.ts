@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { L, GARAGE_DOOR, type GarageState } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
-import { POINTS, toWorld } from '../world/garage/layout';
+import { SPOT, onGarage } from '../world/garage/layout';
 import type { Physics } from '../world/physics';
 import type { Act, Device } from './device';
 
@@ -10,7 +10,7 @@ const SECONDS = 1.6;
 
 /** La saracinesca: scorre in su dentro il muro, coi comandi dentro e fuori. */
 export class Shutter implements Device {
-  readonly points = [toWorld(...POINTS.shutterIn), toWorld(...POINTS.shutterOut)];
+  readonly points = [SPOT.shutterIn, SPOT.shutterOut];
   private readonly mesh = assetMesh('serranda-garage').group;
   private readonly wall: ReturnType<Physics['box']>;
   /** 0 giù, 1 su */
@@ -30,7 +30,7 @@ export class Shutter implements Device {
     this.wall.setEnabled(false);
     this.points.forEach((p, i) => {
       const b = assetMesh('pulsantiera').group;
-      b.position.copy(p);
+      onGarage(() => b.position.copy(p));
       b.rotation.y = i ? -Math.PI / 2 : Math.PI / 2;
       scene.add(b);
     });

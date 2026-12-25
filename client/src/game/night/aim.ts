@@ -12,13 +12,13 @@ import type { DeviceTarget } from '../../garage/garage';
 import type { Target } from '../../items/loot';
 import type { ApartmentInfo } from '../../world/apartments/apartment';
 import type { VillaInfo } from '../../world/apartments/villa';
-import { POINTS, toWorld } from '../../world/garage/layout';
+import { SPOT } from '../../world/garage/layout';
 import type { VillaAct } from '../villas';
 import type { NightParts } from './parts';
 
 /** la bacheca dei trofei e la lavagna del colpo, nel garage: dove si guarda per aprirle */
-export const TROPHY_POINT = toWorld(...POINTS.trophies);
-const HEIST_POINT = toWorld(...POINTS.heist);
+export const TROPHY_POINT = SPOT.trophies;
+const HEIST_POINT = SPOT.heist;
 /** il venditore d'armi: la sua testa */
 const DEALER_POINT = new THREE.Vector3(ARMS_DEALER[0], 1.5, ARMS_DEALER[2]);
 
