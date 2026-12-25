@@ -179,7 +179,7 @@ In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.p
   Un oggetto che non deve fare ombra (cielo, fondale, polvere) ha `userData.backdrop`. Le posizioni di tutta la scena si
   calcolano una volta per fotogramma lì dentro: dopo, `matrixWorldAutoUpdate` è spento fino alla fine del disegno.
 - **Qualità**: i tre livelli stanno in `render/quality.ts`. Cosa si vede da lontano della città lo decide `city.see`.
-- **Se cade la linea** `net.ts` rientra da solo e rimanda al gioco solo le differenze (`missed`): un pezzo nuovo di
+- **Se cade la linea** `net.ts` rientra da solo e rimanda al gioco solo le differenze (`net/missed.ts`): un pezzo nuovo di
   `WorldState` che cambia di notte va aggiunto lì.
 
 ## Cosa si tira dietro una modifica

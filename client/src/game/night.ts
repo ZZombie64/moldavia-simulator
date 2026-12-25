@@ -7,6 +7,7 @@ import {
   GROCERY_IDS,
   bodyKey,
   bodyOfKey,
+  trapKey,
   STUN_MS,
   liftRestMs,
   picker,
@@ -1415,6 +1416,11 @@ export function createNight(d: NightDeps) {
         if (msg.body.startsWith('milite:')) militia.stun(bodyOfKey(msg.body).id, STUN_MS / 1000);
         break;
       case 'trap': {
+        // scattata mentre la linea era giù (net/missed.ts): è già successo, niente botto né voli
+        if (!msg.by) {
+          traps.apply([trapKey(msg.apt, msg.n)]);
+          break;
+        }
         const who = others.find((p) => p.id === msg.by);
         traps.spring(msg.apt, msg.n, msg.by === net.selfId ? feetPos() : who?.pos);
         if (msg.trap === 'mina') {
