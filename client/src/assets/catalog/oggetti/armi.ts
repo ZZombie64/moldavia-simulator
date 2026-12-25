@@ -11,8 +11,6 @@ const BRASS: RGB = [0.82, 0.62, 0.24];
 const SHELL: RGB = [0.72, 0.13, 0.1];
 /** cilindro coricato lungo z */
 const ALONG: [number, number, number] = [Math.PI / 2, 0, 0];
-/** cilindro coricato lungo x */
-const ACROSS: [number, number, number] = [0, 0, Math.PI / 2];
 
 export const ARMI = defineAssets([
   {
