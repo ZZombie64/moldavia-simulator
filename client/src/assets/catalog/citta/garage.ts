@@ -1,10 +1,8 @@
 import { LIFT } from '@game/shared';
-import type { RGB } from '../../../render/clay';
 import { C, defineAssets, type Kit } from '../../kit';
 
 // Il garage della banda (world/garage/interior.ts lo arreda con questi, garage/ muove quelli mobili) e la lampadina nuda di garage e scale.
 
-const BULB_GLASS: RGB = [1, 0.95, 0.75];
 /** lunghezza dei bracci del ponte: a tutta altezza stanno a circa 27 gradi */
 export const LIFT_BAR = 2.4;
 
@@ -20,8 +18,9 @@ export const GARAGE = defineAssets([
     cat: 'palazzo',
     // origine al centro della lampadina; n = intensità della luce (0: fa solo da sé)
     n: 1.2,
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.box(0, 0, 0, 0.09, 0.12, 0.09, BULB_GLASS, { layer: 'glow' });
+      k.model('lampadina');
       if (k.n > 0) k.light(0, -0.1, 0, C.bulb, k.n, 7);
     },
   },

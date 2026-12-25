@@ -15,7 +15,7 @@ import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
 import { Skin, blur, cuts, onWall, shade as darker, type Hole } from '../grime';
 import { HALF, buildingNumber, entrances, faces, type Building } from './plan';
 import { wearFront, wearRoof, type FrontWear } from './facciata';
-import { EMBLEM_HALF, buildBaseBuilding, paintFlag } from './base';
+import { EMBLEM_HALF, baseBalcony, baseTv, baseWindow, buildBaseBuilding, dressBase } from './base';
 import { SHAFT, THROUGH, buildStairwellBuilding, stairHalfW } from './stairwell';
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
 
@@ -389,11 +389,14 @@ export function buildBuilding(
   const rear = backDoor(b);
   const real = openBalconies(b, bi);
   // tetto: bordo, casotti degli ascensori, antenne
-  ctx.clay.box(b.x, H + 0.15, b.z, b.w + 0.2, 0.3, b.d + 0.2, [
-    b.color[0] * 0.8,
-    b.color[1] * 0.8,
-    b.color[2] * 0.8,
-  ]);
+  // (il palazzo della banda ha muri e tetto suoi, in Blender)
+  if (b.base) dressBase(ctx, inner, b);
+  else
+    ctx.clay.box(b.x, H + 0.15, b.z, b.w + 0.2, 0.3, b.d + 0.2, [
+      b.color[0] * 0.8,
+      b.color[1] * 0.8,
+      b.color[2] * 0.8,
+    ]);
   if (b.floors >= 9) ctx.clay.box(b.x, H + 1.5, b.z, 4, 2.4, 4, b.color);
   const hip = b.style === 'mattoni' && b.floors < 9;
   if (hip) {
@@ -473,9 +476,9 @@ export function buildBuilding(
         : [...doors, ...ends.filter((t) => doors.every((q) => Math.abs(q - t) > 4))]
       : ends;
     const low = b.style === 'mosaico' && !longSide && b.floors < 9;
-    for (const t of signs) plate(t, low ? 1.7 : 3.9, low ? 1.5 : longSide ? 1.9 : 2.4);
+    if (!b.base) for (const t of signs) plate(t, low ? 1.7 : 3.9, low ? 1.5 : longSide ? 1.9 : 2.4);
     // e sul tetto, grande e acceso: si vede da tutto il quartiere
-    if (longSide) {
+    if (longSide && !b.base) {
       const [px, pz] = along(0);
       stampAsset(
         ctx,
@@ -498,10 +501,9 @@ export function buildBuilding(
       wear();
       continue;
     }
-    // la facciata del palazzo della banda: dipinta, senza balconi né fasce
+    // la facciata del palazzo della banda: dipinta, senza balconi
     const flag = !!b.base && isEntrance;
-    if (flag) paintFlag(ctx, b);
-    else
+    if (!b.base)
       trim(
         ctx,
         b,
@@ -531,7 +533,12 @@ export function buildBuilding(
         const winColor = lit ? PALETTE.litWindow : PALETTE.darkWindow;
         const sx = f.nx === 0 ? 1.3 : 0.1,
           sz = f.nx === 0 ? 0.1 : 1.3;
-        if (!emblem) {
+        const spot = { x: px, z: pz, nx: f.nx, nz: f.nz, yaw: Math.atan2(-f.nz, f.nx) };
+        if (b.base) {
+          const h = spotHash(px, pz, fl);
+          if (!emblem) baseWindow(ctx, inner, b, spot, fl, h, lit);
+          if (flag) baseBalcony(inner, spot, fl, c, h, lit);
+        } else if (!emblem) {
           ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
           sills.push({ t, y: fl * FLOOR_H + 0.78, half: 0.62 });
           const h = spotHash(px, pz, fl);
@@ -550,16 +557,19 @@ export function buildBuilding(
           );
         }
         // d'estate le finestre accese hanno la luce blu del televisore, a volte
-        if (lit && rnd() < 0.3 && !emblem)
-          ctx.glow.box(
-            px + ox * 1.2,
-            fl * FLOOR_H + 1.5,
-            pz + oz * 1.2,
-            sx * 0.5,
-            0.6,
-            sz * 0.5,
-            [0.45, 0.6, 1],
-          );
+        if (lit && rnd() < 0.3 && !emblem) {
+          if (b.base) baseTv(inner, spot, fl);
+          else
+            ctx.glow.box(
+              px + ox * 1.2,
+              fl * FLOOR_H + 1.5,
+              pz + oz * 1.2,
+              sx * 0.5,
+              0.6,
+              sz * 0.5,
+              [0.45, 0.6, 1],
+            );
+        }
         // balconi sui lati lunghi, alcuni chiusi a veranda, altri coi panni stesi
         // al primo piano niente balconi dove c'è la targa col numero
         if (
@@ -569,9 +579,12 @@ export function buildBuilding(
           !(fl === 1 && signs.some((q) => Math.abs(q - t) < 2.6))
         )
           // col ballatoio i balconi finti ci starebbero in mezzo
-          if (flag || near < 2.8 || (isEntrance && b.stair === 'ballatoio'))
+          if (b.base || near < 2.8 || (isEntrance && b.stair === 'ballatoio')) {
             buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
-          else {
+            // sul viale il palazzo della banda ha i suoi, chiusi ognuno a modo suo
+            if (b.base && f.side === 'n')
+              baseBalcony(inner, spot, fl, c, spotHash(px, pz, fl), lit);
+          } else {
             stampAsset(ctx, 'balcone', px, fl * FLOOR_H, pz, Math.atan2(-f.nz, f.nx), { rnd });
             sills.push({ t, y: fl * FLOOR_H - 0.12, half: 1.35, rust: true });
           }
@@ -580,7 +593,7 @@ export function buildBuilding(
 
     const yaw = Math.atan2(-f.nz, f.nx);
     // le grondaie ai due capi dei lati lunghi, un pezzo per piano
-    if (longSide)
+    if (longSide && !b.base)
       for (const t of [-f.len / 2 + 0.22, f.len / 2 - 0.22]) {
         const [px, pz] = along(t);
         for (let fl = 0; fl < b.floors; fl++)
@@ -591,7 +604,7 @@ export function buildBuilding(
 
     if (!isEntrance) continue;
     // il tubo giallo del gas sopra le finestre del pianterreno, che a un capo scende al contatore
-    if (!flag) {
+    if (!b.base) {
       // la salita va al capo da cui nel modello arriva il tubo (il suo -z), fra la grondaia e la prima finestra
       const low = (f.nx === 0 ? Math.sin(yaw) : Math.cos(yaw)) < 0;
       const end = low ? -f.len / 2 + 0.6 : f.len / 2 - 0.6;
@@ -608,7 +621,10 @@ export function buildBuilding(
       const thin = f.nx === 0;
       const yaw = Math.atan2(-f.nz, f.nx);
       const lit = rnd() < 0.5;
-      stampAsset(ctx, 'portone', px, 0, pz, yaw, { variant: lit ? 'luce-accesa' : 'luce-spenta' });
+      const id = b.base ? 'palazzo-11-portone' : 'portone';
+      stampAsset(b.base ? inner : ctx, id, px, 0, pz, yaw, {
+        variant: lit ? 'luce-accesa' : 'luce-spenta',
+      });
       // panchina accanto al portone
       if (rnd() < 0.6)
         stampAsset(
@@ -618,6 +634,7 @@ export function buildBuilding(
           0,
           pz + f.nz * 1.5 + (thin ? 0 : 2),
           yaw,
+          { variant: b.base ? 'asse-mancante' : 'sana' },
         );
     });
   }

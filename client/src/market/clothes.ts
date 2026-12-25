@@ -52,7 +52,7 @@ export class ClothesShop {
     signal: AbortSignal,
   ) {
     this.panel.id = 'clothes';
-    this.panel.className = 'hidden';
+    this.panel.className = 'foglio hidden';
     document.body.appendChild(this.panel);
     signal.addEventListener('abort', () => this.panel.remove());
     this.panel.addEventListener(
@@ -120,7 +120,7 @@ export class ClothesShop {
       `<h2>${L('VESTITI', 'CLOTHES', 'ROPA')}</h2>` +
       `<p class="sub">${clothesShopName()}</p>` +
       `<p class="sub">${L(`Al bancone ${CLERK_NAME} · quello che compri va nell’armadio del garage`, `${CLERK_NAME} at the counter · what you buy goes in the garage wardrobe`, `En el mostrador, ${CLERK_NAME} · lo que compras va al armario del garaje`)}</p>` +
-      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
+      `<p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       `<div class="tabs">${tabs}</div>` +
       `<div class="body">${cards}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;

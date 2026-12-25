@@ -38,7 +38,7 @@ export class ArmsShop {
     signal: AbortSignal,
   ) {
     this.panel.id = 'arms';
-    this.panel.className = 'hidden';
+    this.panel.className = 'foglio hidden';
     document.body.appendChild(this.panel);
     signal.addEventListener('abort', () => this.panel.remove());
     this.panel.addEventListener(
@@ -104,7 +104,7 @@ export class ArmsShop {
     this.panel.innerHTML =
       `<h2>${L('ARMI E ALTRO', 'WEAPONS AND MORE', 'ARMAS Y OTRAS COSAS')}</h2>` +
       `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · armi per l’Armato (restano tue, all’armadio scegli quale portare) e roba per Forte, Scassinatore, Armato e Fred`, `${DEALER_NAME}, in the open garage of block 12 · weapons for the Gunman (they stay yours, pick one at the wardrobe) and gear for the Muscle, the Lockpicker, the Gunman and Fred`, `${DEALER_NAME}, en el garaje abierto del bloque 12 · armas para el Pistolero (se quedan para ti, en el armario eliges cuál llevar) y material para el Forzudo, el Cerrajero, el Pistolero y Fred`)}</p>` +
-      `<p class="sub">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
+      `<p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       `<div class="body">${cards}</div>` +
       `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
   }

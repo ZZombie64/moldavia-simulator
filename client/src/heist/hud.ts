@@ -262,6 +262,15 @@ export function createHeistHud() {
   let over = false;
   let last = '';
   let lastLife = '';
+  /** finestra bassa o scritte grandi: se il riquadro arriva sopra alla vita si accorcia (style.css, .corto e .solo) */
+  const fit = () => {
+    goals.classList.remove('corto', 'solo');
+    for (const c of ['corto', 'solo']) {
+      const top = life.getBoundingClientRect().top;
+      if (!top || goals.getBoundingClientRect().bottom + 6 <= top) return;
+      goals.classList.add(c);
+    }
+  };
   const write = (el: HTMLElement, html: string) => {
     if (el.dataset.t !== html) el.innerHTML = el.dataset.t = html;
   };
@@ -373,6 +382,7 @@ export function createHeistHud() {
     if (html !== last) {
       last = html;
       goals.innerHTML = html;
+      fit();
     }
     if (m) {
       const full = m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
@@ -395,6 +405,7 @@ export function createHeistHud() {
       if (l !== lastLife) {
         lastLife = l;
         life.innerHTML = l;
+        fit();
       }
     }
     write(
@@ -456,6 +467,8 @@ export function createHeistHud() {
     dispose() {
       over = true;
       hide();
+      // il riquadro serve anche al promemoria delle notti normali: non resta rosso
+      goals.classList.remove('loud', 'corto', 'solo');
       marks.clear();
       last = lastLife = '';
     },

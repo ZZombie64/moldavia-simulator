@@ -79,7 +79,7 @@ export function createWardrobe(
 
   const panel = document.createElement('div');
   panel.id = 'wardrobe';
-  panel.className = 'hidden';
+  panel.className = 'foglio hidden';
   document.body.appendChild(panel);
   signal.addEventListener('abort', () => {
     panel.remove();
@@ -191,7 +191,7 @@ export function createWardrobe(
     const r = rankOf(g);
     const next = RANKS[r + 1];
     panel.innerHTML =
-      `<h2>${L('ARMADIO', 'WARDROBE', 'ARMARIO')}</h2><p class="sub">${L('CASSA', 'CASH', 'CAJA')} ${g.money} LEI · ${RANKS[r]!.name}` +
+      `<h2>${L('ARMADIO', 'WARDROBE', 'ARMARIO')}</h2><p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p><p class="sub">${RANKS[r]!.name}` +
       `${next ? L(` (altri ${next.at - (g.earned ?? 0)} lei rubati e siete «${next.name}»)`, ` (steal ${next.at - (g.earned ?? 0)} more lei and you’re “${next.name}”)`, ` (robad otros ${next.at - (g.earned ?? 0)} lei y seréis «${next.name}»)`) : ''}</p>` +
       `<div class="tabs">${TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${name()}</button>`).join('')}</div>` +
       `<div class="body">${body[tab]()}</div><p class="foot">${L('A/D gira · E o ESC chiude', 'A/D rotates · E or ESC closes', 'A/D gira · E o ESC cierra')}</p>`;

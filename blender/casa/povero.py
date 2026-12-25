@@ -49,6 +49,11 @@ def scala(c, f):
     return tuple(min(1, v * f) for v in c)
 
 
+def ruggine(c, y0, y1, forza=0.9, r=RUGGINE):
+    """una tinta che arrugginisce verso y0 (e resta sana verso y1)"""
+    return lambda p: misto(c, r, forza * max(0, min(1, (y1 - p.y) / (y1 - y0))) + 0.12 * math.sin(p.z * 9 + p.y * 13 + p.x * 5))
+
+
 def misto(a, b, t):
     t = max(0, min(1, t))
     return tuple(x + (y - x) * t for x, y in zip(a, b))
@@ -158,7 +163,9 @@ class Pezzo:
                 return p
             return at @ p if isinstance(at, Matrix) else Vector(at(p))
         if smusso:
-            return self._smussata(h, smusso, c, spigolo or misto(c, (0.8, 0.72, 0.58), 0.35), posa, **kw)
+            chiaro = (0.8, 0.72, 0.58)
+            sp = spigolo or ((lambda q: misto(c(posa(q)), chiaro, 0.35)) if callable(c) else misto(c, chiaro, 0.35))
+            return self._smussata(h, smusso, c, sp, posa, **kw)
         pts, faces = self._cubo(n)
         cc = (lambda q: c(posa(q))) if callable(c) else c
         return self.facce(pts, faces, cc, posa, **kw)
@@ -430,9 +437,39 @@ def urto(nome, x0, x1, y0, y1, z0, z1, r, col):
     return fk.collider('col_' + nome, x0, x1, -z1, -z0, y0, y1, r, col)
 
 
+def specchia(ob):
+    """lo stesso pezzo visto allo specchio (−x)"""
+    for v in ob.data.vertices:
+        v.co.x = -v.co.x
+    ob.data.flip_normals()
+
+
 def vuoto(nome, r, col, at=(0, 0, 0)):
     """un oggetto vuoto: `piatto_x` sopra un `colore_y`, un perno, un punto"""
     return fk.empty(nome, (at[0], -at[2], at[1]), r, col)
+
+
+def misura(r, b):
+    """porta l'ingombro della variante a quello di quando era in codice (x0, x1, y0, y1, z0, z1): da lì furnish.ts
+    sistema la casa, e un millimetro in più sposta tutto il resto"""
+    bpy.context.view_layer.update()
+    obs = [o for o in r.children_recursive if o.type == 'MESH' and not o.name.startswith('col_')]
+    inv = r.matrix_world.inverted()
+    pts = [inv @ o.matrix_world @ v.co for o in obs for v in o.data.vertices]
+    want = ((b[0], b[1]), (-b[5], -b[4]), (b[2], b[3]))
+    f = []
+    for i in range(3):
+        lo, hi = min(p[i] for p in pts), max(p[i] for p in pts)
+        k = (want[i][1] - want[i][0]) / (hi - lo)
+        if abs(k - 1) > 0.12:
+            print('ATTENZIONE', r.name, 'xzy'[i], 'da', round(lo, 3), round(hi, 3), 'a', want[i])
+        f.append((k, want[i][0] - lo * k))
+    for o in obs:
+        m = inv @ o.matrix_world
+        n = m.inverted()
+        for v in o.data.vertices:
+            p = m @ v.co
+            v.co = n @ Vector([p[i] * f[i][0] + f[i][1] for i in range(3)])
 
 
 def radici(aid, varianti):
