@@ -22,6 +22,9 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
     van,
     jobs,
     player,
+    view,
+    car,
+    city,
     remotes,
   } = n;
   const onHeist = (msg: Parameters<typeof bank.message>[0]) => {
@@ -99,6 +102,16 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
             : (st.others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone', 'Alguien')),
         ),
       );
+    },
+    devTp({ x, z, yaw }) {
+      if (car.seatOf(net.selfId) >= 0) rides.exitCar();
+      rides.leaveMoped(true);
+      rides.leaveSidecar(true);
+      player.setRide(null);
+      view.visible = true;
+      // il server ha già fatto scendere: lo snapshot che lo dice arriva fra un attimo
+      st.ride.exitUntil = performance.now() + 1500;
+      player.teleport(x, city.heightAt(x, z) + 0.05, z, yaw);
     },
     toast(msg) {
       toast(pick(msg.text));

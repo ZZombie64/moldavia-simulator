@@ -194,7 +194,7 @@ export class BankJob {
     );
   }
 
-  private start(userId: string) {
+  start(userId: string) {
     if (userId !== this.room.hostId || this.room.phase !== 'lobby') return;
     const c = this.room.clients.get(userId)!;
     const no = (it: string, en: string, es: string) =>

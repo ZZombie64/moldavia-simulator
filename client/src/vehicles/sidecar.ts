@@ -442,6 +442,11 @@ export function createSidecar(
         go.side += ((turned / Math.max(dt, 1e-3)) * go.speed - go.side) * Math.min(1, dt * 6);
         go.push = 0;
       } else {
+        // spostata di colpo (dev): ci compare
+        if (pos.distanceTo(target) > 10) {
+          pos.copy(target);
+          go.yaw = targetYaw;
+        }
         pos.lerp(target, Math.min(1, dt * 6));
         go.yaw = wrapAngle(go.yaw + wrapAngle(targetYaw - go.yaw) * Math.min(1, dt * 6));
         go.pitch += (0 - go.pitch) * Math.min(1, dt * 4);

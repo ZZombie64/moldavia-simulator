@@ -1111,5 +1111,7 @@ export type ServerMessage =
   | { t: 'arrested'; id: string; pos: Vec3; by: string; dead?: boolean }
   /** id ha consumato un pezzo della sua spesa (lì dov'è, pos): il suo client ne applica l'effetto */
   | { t: 'ate'; id: string; what: GroceryId; pos: Vec3 }
+  /** dev: chi lo riceve si ritrova lì, a terra, sceso da qualunque mezzo (server/src/room/dev.ts) */
+  | { t: 'devTp'; x: number; z: number; yaw: number }
   | { t: 'toast'; text: Txt | string }
   | { t: 'error'; message: Txt | string };
