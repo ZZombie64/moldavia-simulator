@@ -22,6 +22,7 @@ import {
   boxLoads,
   heistPay,
   heistCams,
+  heistHp,
   heistSupplies,
   paneHit,
   paneX,
@@ -493,6 +494,27 @@ test('medicazioni e munizioni si segnano solo a sopralluogo completo', () => {
   const all = heistSupplies(freshHeist(prep, false));
   assert.equal(all.filter((s) => s.what === 'medkit').length, plan.medicazioni.length);
   assert.equal(all.filter((s) => s.what === 'ammo').length, 1);
+});
+
+test('ogni medicazione della banca si usa due volte, e resta segnata finché ne ha', async () => {
+  const [a] = await band('cura', ['a'], ready({ photos: [...HEIST_PHOTOS] }));
+  start([a!], ['armato']);
+  const { state } = rooms.get('cura')!.heist!;
+  const m = Object.values(state.men)[0]!;
+  const marks = () => heistSupplies(state).filter((s) => s.what === 'medkit').length;
+  const cure = (hp: number) => {
+    m.hp = hp;
+    at(a!, plan.medicazioni[0]!, { a: 'medkit', i: 0 });
+    return m.hp > hp;
+  };
+  const all = plan.medicazioni.length;
+  assert.equal(cure(heistHp(m)), false, 'chi sta bene non la spreca');
+  assert.equal(cure(10), true);
+  assert.equal(marks(), all);
+  assert.equal(cure(10), true);
+  assert.equal(marks(), all - 1, 'finita: sparisce');
+  assert.equal(cure(10), false);
+  assert.ok(state.medkits.includes(1), 'le altre non si toccano');
 });
 
 test('il vetro degli sportelli: un colpo all’altezza giusta rompe quella lastra, una volta sola', async () => {

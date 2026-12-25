@@ -877,12 +877,17 @@ export function createTasks(d: BankDeps, stage: Stage, guards: Guards) {
     const role = m.role;
     const full = heistHp(m);
     p.medicazioni.forEach((s, i) => {
-      if (st.h!.medkits.includes(i) && m.hp < full)
+      const uses = st.h!.medkits.filter((k) => k === i).length;
+      if (uses && m.hp < full)
         add({
           key: `cura:${i}`,
           at: inBankAt(s),
           time: heistTime('medkit', role),
-          text: L('TIENI E · medicati', 'HOLD E · patch yourself up', 'MANTÉN E · cúrate'),
+          text: L(
+            `TIENI E · medicati (${uses})`,
+            `HOLD E · patch yourself up (${uses})`,
+            `MANTÉN E · cúrate (${uses})`,
+          ),
           sound: () => sfx.tape(),
           done: () => d.send({ a: 'medkit', i }),
         });

@@ -345,6 +345,7 @@ export interface HeistState {
   drops: { pos: P3; n: number; tool?: boolean }[];
   /** scatole di munizioni e medicazioni che restano nel baule dell'auto */
   stock: { ammo: number; medkits: number };
+  /** le medicazioni in banca: il numero di ognuna, una volta per ogni uso che le resta (MEDKIT_USES) */
   medkits: number[];
   /** guardie stese (o morte), dove sono finite */
   fallen: Record<string, Fallen>;
@@ -1310,12 +1311,18 @@ export function heistMission(
   };
 }
 
+/** quante volte si usa ogni medicazione della banca (Phil, 25 dicembre) */
+export const MEDKIT_USES = 2;
+
 /** fatto il sopralluogo si sa dove sono le medicazioni (quelle rimaste) e le munizioni (Phil, 24 dicembre) */
 export function heistSupplies(h: HeistState): { what: 'medkit' | 'ammo'; at: P3 }[] {
   if (HEIST_PHOTOS.some((p) => !h.photos.includes(p))) return [];
   const plan = bankPlan(h.seed);
   return [
-    ...h.medkits.map((i) => ({ what: 'medkit' as const, at: bankWorld(plan.medicazioni[i]!) })),
+    ...[...new Set(h.medkits)].map((i) => ({
+      what: 'medkit' as const,
+      at: bankWorld(plan.medicazioni[i]!),
+    })),
     { what: 'ammo' as const, at: bankWorld(plan.munizioni) },
   ];
 }
@@ -1372,7 +1379,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
       ammo: (2 + 2 * crew) / (prep.how?.includes('cassa') ? 2 : 1),
       medkits: 1 + Math.ceil(crew / 2),
     },
-    medkits: plan.medicazioni.map((_, i) => i),
+    medkits: plan.medicazioni.flatMap((_, i) => Array<number>(MEDKIT_USES).fill(i)),
     fallen: {},
     bridge: 0,
     silencers: prep.done.includes('silenziatori'),

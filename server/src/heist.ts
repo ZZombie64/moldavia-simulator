@@ -639,7 +639,7 @@ export class HeistRun {
         const at = this.plan.medicazioni[act.i];
         if (!at || !s.medkits.includes(act.i) || !this.near(pos, at, 2.4)) return;
         if (m.hp >= this.full(m)) return;
-        s.medkits = s.medkits.filter((i) => i !== act.i);
+        s.medkits.splice(s.medkits.indexOf(act.i), 1);
         m.hp = this.full(m);
         break;
       }
