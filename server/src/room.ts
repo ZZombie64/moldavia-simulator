@@ -55,6 +55,7 @@ import { BankJob } from './room/job.js';
 import { Shops } from './room/shops.js';
 import { Trophies } from './room/trophies.js';
 import { Dawn } from './room/dawn.js';
+import { Dev } from './room/dev.js';
 
 /** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
 const NPCS_MAX = 40;
@@ -81,6 +82,7 @@ export class Room {
   readonly shops = new Shops(this);
   readonly trophies = new Trophies(this);
   readonly dawn = new Dawn(this);
+  readonly dev = new Dev(this);
   clients = new Map<string, Client>();
   private timer: NodeJS.Timeout;
   phase: Phase = 'lobby';
@@ -357,6 +359,11 @@ export class Room {
           'Todos tienen que elegir un papel y estar listos',
         ),
       );
+    this.beginNight();
+  }
+
+  /** comincia una notte normale, e lo sanno tutti */
+  beginNight() {
     this.startNight();
     this.broadcast({ t: 'world', world: this.world });
     this.broadcastLobby();

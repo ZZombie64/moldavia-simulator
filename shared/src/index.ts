@@ -26,6 +26,7 @@ import { tl, type Txt } from './lang';
 
 import type { TrophyGot, TrophyId, TrophyTally } from './trophies';
 import type { ElevatorState } from './elevator';
+import type { DevAct } from './dev';
 export * from './bridge';
 export * from './shifts';
 export * from './heist';
@@ -51,6 +52,7 @@ export * from './armsDealer';
 export * from './carParts';
 export * from './trophies';
 export * from './elevator';
+export * from './dev';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';
@@ -880,6 +882,8 @@ export type ClientMessage =
   | { t: 'drop'; item: string; pos: Vec3 }
   | { t: 'stash'; items: string[] }
   | { t: 'endNight' }
+  /** un aiuto della dev hour (dev.ts): il server controlla la password */
+  | { t: 'dev'; pass: string; act: DevAct }
   /** rumore fatto dal giocatore (somma dell'ultimo mezzo secondo) */
   | { t: 'noise'; pos: Vec3; amount: number; why?: NoiseCause }
   /** quanto rumore è arrivato all'abitante di un appartamento (già pesato da muri e distanza),

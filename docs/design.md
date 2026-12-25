@@ -1569,8 +1569,16 @@ finestra di Discord lo lascia leggere: se non lo vede, il gioco va avanti con ta
 ### Dev hour [proposta di XVII, 17 dicembre]
 
 In basso a destra del menu iniziale (solo lì) c'è il tasto «dev hour»: chiede una password e, se è giusta, accende
-gli aiuti per chi sviluppa fino a che non si ricarica la pagina. Per ora uno solo: il **noclip**, che si accende e si
-spegne con N; si vola dove si guarda attraverso muri e pavimenti, SPAZIO sale, CTRL scende, SHIFT va più veloce.
+gli aiuti per chi sviluppa fino a che non si ricarica la pagina:
+
+- **N, noclip:** si vola dove si guarda attraverso muri e pavimenti, SPAZIO sale, CTRL scende, SHIFT va più veloce;
+- **F8, giorno/notte** [chiesto da Phil, 25 dicembre]: da qualunque punto della mappa, per tutta la banda. Di giorno parte
+  la notte senza «pronti» (chi non ha un ruolo ne prende uno libero); di notte arriva l'alba coi conti di sempre. A metà
+  del colpo si torna di giorno e basta: niente premi né perdite, e le preparazioni restano;
+- **F9, colpo pronto** [chiesto da Phil, 25 dicembre]: tutte le preparazioni fatte, facoltative comprese. Se alla banda
+  manca il grado per il colpo, glielo dà. Resta nel salvataggio della banda.
+
+F8 e F9 li fa il server (`server/src/room/dev.ts`), che controlla la password.
 La password sta nel codice del client, quindi chiunque apra il gioco la può leggere: è un cancello leggero, non una
 protezione. Il movimento lo decide il client: il noclip lo usa solo chi l'ha acceso, ma gli altri lo vedono passare nei
 muri. Codice: `client/src/ui/devHour.ts` e `characters/player.ts`.
