@@ -3313,6 +3313,10 @@ export function createNight(d: NightDeps) {
       return others;
     },
     /** furgone e auto del colpo in giro: il traffico ci sta attento */
+    /** la moto o il motorino su cui si sta */
+    get ridden() {
+      return onMoped ? moped : onSidecar ? ridden : null;
+    },
     heistRides: () => jobs.onRoad,
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {

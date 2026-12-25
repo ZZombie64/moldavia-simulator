@@ -31,6 +31,7 @@ import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
 import { createGangCar } from './vehicles/car';
+import { BIKE_ROOM, CAR_ROOM } from './vehicles/room';
 import { createMoped } from './vehicles/moped';
 import { Garage } from './garage/garage';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
@@ -562,6 +563,17 @@ async function main() {
   const lightScale = (l: PointLight) =>
     city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lights.includes(l) ? 1 : sky.night;
 
+  /** la plastilina del mezzo su cui si sta (o della macchina, da fuori) è attaccata a lui, e lui ha la sua chiazza a terra */
+  const one = new THREE.Vector3(1, 1, 1);
+  const heading = new THREE.Quaternion();
+  const rideGrain = (bike: { position: THREE.Vector3; yaw: number } | null) => {
+    const turn = bike ? heading.setFromAxisAngle(camera.up, bike.yaw) : car.quaternion;
+    clayShared.uRide.value.compose((bike ?? car).position, turn, one).invert();
+    const { box, foot } = bike ? BIKE_ROOM : CAR_ROOM;
+    clayShared.uRideMid.value.copy(box.mid);
+    clayShared.uRideHalf.value.copy(box.half);
+    clayShared.uRideFoot.value.copy(foot);
+  };
   const camPos = new THREE.Vector3();
   let exposure = 1;
   let last = performance.now();
@@ -702,6 +714,7 @@ async function main() {
     cribs.update(dt);
     car.update(dt, daylight);
     moped.update(dt);
+    rideGrain(game?.ridden ?? null);
     // prima del fumo in macchina: quello copre, ma dietro la città resta
     city.see(camera.position, clayShared.uFogFar.value, quality());
     // abitacolo pieno di fumo: una nebbia che arriva fino al parabrezza, e fuori non si vede più niente

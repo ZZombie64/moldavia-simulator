@@ -54,7 +54,7 @@ const swap = (src: string, from: string, to: string) => {
 
 function smokeMaterial() {
   const m = clayMaterial({ amp: 0.022, freq: 7, opacity: 0.5 });
-  const vary = 'varying vec3 vN; varying vec3 vW; varying vec3 vTint;';
+  const vary = 'varying vec3 vN; varying vec3 vW; varying vec3 vQ; varying vec3 vTint;';
   m.vertexShader = swap(
     swap(
       m.vertexShader,

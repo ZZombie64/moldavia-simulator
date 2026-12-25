@@ -237,6 +237,8 @@ export function createSidecar(
   root.add(pitchG);
   const m = spec.model();
   pitchG.add(m.group);
+  // l'ombra segue il mezzo a ogni fotogramma (render/shadows.ts)
+  root.userData.vehicle = true;
   scene.add(root);
   const seatAt = m.anchors.sella ? m.anchors.sella.clone() : spec.seat.clone();
 

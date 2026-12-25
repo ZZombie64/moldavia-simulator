@@ -203,6 +203,8 @@ export function createMoped(
   const { group: model, tags } = assetMesh('motorino');
   model.position.x = MOPED.axle;
   pitchG.add(model);
+  // l'ombra segue il mezzo a ogni fotogramma (render/shadows.ts)
+  root.userData.vehicle = true;
   scene.add(root);
   // il motore da corsa sta al posto di quello di serie (stesso zero, MOPED.engine), e si vede solo se comprato
   const stock = tags['motore'];

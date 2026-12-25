@@ -107,8 +107,13 @@ export function lighten(roots: THREE.Object3D[], at: THREE.Vector3) {
 }
 
 /** lascia sotto le radici solo le cose a meno di `reach` metri da `at` (per l'ombra di una luce); poi rimette tutto */
-export function within(roots: THREE.Object3D[], at: THREE.Vector3, reach: number) {
-  return only(roots, (c) => c.position.distanceTo(at) < reach + sizeOf(c));
+export function within(
+  roots: THREE.Object3D[],
+  at: THREE.Vector3,
+  reach: number,
+  skip: THREE.Object3D[] = [],
+) {
+  return only(roots, (c) => !skip.includes(c) && c.position.distanceTo(at) < reach + sizeOf(c));
 }
 
 function only(roots: THREE.Object3D[], keep: (c: THREE.Object3D) => boolean) {

@@ -463,6 +463,7 @@ export function createMilitia(d: MilitiaDeps) {
     const c = makeCar();
     c.g.position.copy(at);
     c.g.rotation.y = yaw;
+    c.g.userData.vehicle = true;
     scene.add(c.g);
     const body = phys.world.createRigidBody(
       RAPIER.RigidBodyDesc.kinematicPositionBased()

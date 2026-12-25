@@ -388,12 +388,11 @@ export function createPlayer(
         world.step();
         feet.copy(r.seat);
         moving = false;
-        // gli occhi seguono la macchina in pianta subito, in altezza con un po' di ritardo: i sobbalzi delle
-        // molle e dei marciapiedi arrivano attutiti, come a un collo che li assorbe (al massimo 12 cm sotto e 4 sopra)
+        // gli occhi seguono la macchina in pianta subito, in altezza con un filo di ritardo: un sobbalzo arriva
+        // attutito, ma di poco. Con più agio (erano 12 cm) si vedeva l'abitacolo ballare attorno alla testa
         if (!rideEyeOk || Math.abs(r.eye.y - rideEyeY) > 0.6) rideEyeY = r.eye.y;
-        rideEyeY += (r.eye.y - rideEyeY) * Math.min(1, dt * 7);
-        // sotto può restare 12 cm, sopra solo 4: il tetto è vicino
-        rideEyeY = Math.max(r.eye.y - 0.12, Math.min(r.eye.y + 0.04, rideEyeY));
+        rideEyeY += (r.eye.y - rideEyeY) * Math.min(1, dt * 16);
+        rideEyeY = Math.max(r.eye.y - 0.02, Math.min(r.eye.y + 0.02, rideEyeY));
         rideEyeOk = true;
         camera.position.set(r.eye.x, rideEyeY, r.eye.z);
         camera.rotation.set(pitch, yaw, r.roll ?? 0, 'YXZ');
