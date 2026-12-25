@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
   carPartsOf,
+  garageOf,
+  type GarageLevel,
   getawayUnlocked,
   hasMattress,
   NO_PARTS,
@@ -46,6 +48,7 @@ export class Garage {
   private parts: CarParts = NO_PARTS;
   private partsKey = '';
   private money = 0;
+  private level: GarageLevel = 1;
   private getaway: GetawayDeal = { unlocked: false, owned: false };
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
@@ -80,6 +83,7 @@ export class Garage {
       mattress: () => this.mattress,
       parts: () => this.parts,
       money: () => this.money,
+      level: () => this.level,
       getaway: () => this.getaway,
       car: this.car,
     });
@@ -109,6 +113,10 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.money = gang.money;
+    if (this.level !== garageOf(gang)) {
+      this.level = garageOf(gang);
+      this.workshop.refresh();
+    }
     this.parked.sync(gang, day);
     this.luxury.sync(gang);
     const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };

@@ -1,4 +1,4 @@
-import { tl } from './lang';
+import { L, tl } from './lang';
 import { usesGetaway, type OwnedGetaway } from './carParts';
 import type { CarState, Vec3 } from './index';
 
@@ -60,6 +60,21 @@ export const GARAGE_INFO: Record<
       desc: 'Se tira el muro: sitio para tres vehículos y un salón. Tres soplos más cada noche',
     },
   ),
+};
+
+/**
+ * Roba che si vende solo da un certo garage in su [chiesto da Phil, 25 dicembre; cosa e dove: proposta]: è scritto accanto
+ * al prezzo (`garage`), qui c'è solo la regola. Quello già comprato resta di chi ce l'ha.
+ */
+export const garageLocked = (gang: { garage?: GarageLevel }, o: { garage?: GarageLevel }) =>
+  garageOf(gang) < (o.garage ?? 1);
+export const garageNeeded = (o: { garage?: GarageLevel }) => {
+  const { name } = GARAGE_INFO[o.garage ?? 1];
+  return L(
+    `serve il garage «${name}»`,
+    `needs the garage “${name}”`,
+    `hace falta el garaje «${name}»`,
+  );
 };
 
 /**

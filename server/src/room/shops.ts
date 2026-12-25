@@ -22,6 +22,9 @@ import {
   ROLE_INFO,
   hasBoost,
   withOffer,
+  garageLocked,
+  garageNeeded,
+  upgradeGarage,
   EXTRAS,
   extraLeft,
   type ExtraId,
@@ -129,6 +132,8 @@ export class Shops {
       return this.room.refuse(c, () =>
         L('Già al massimo', 'Already maxed out', 'Ya está al máximo'),
       );
+    const need = { garage: upgradeGarage(level) };
+    if (garageLocked(this.room.gang, need)) return this.room.refuse(c, () => garageNeeded(need));
     if (this.room.gang.money < price)
       return this.room.refuse(c, () =>
         L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'),
@@ -232,6 +237,8 @@ export class Shops {
           ),
         ),
       );
+    // rimettere a nuovo quello che si ha già si può sempre
+    if (!o.refill && garageLocked(this.room.gang, o)) return no(T(() => garageNeeded(o)));
     if (this.room.gang.money < o.price)
       return no(T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero')));
     this.room.gang.money -= o.price;

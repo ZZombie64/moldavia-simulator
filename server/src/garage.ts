@@ -8,6 +8,8 @@ import {
   GARAGE_LEVELS,
   RANKS,
   garageOf,
+  garageLocked,
+  garageNeeded,
   rankOf,
   LIFT,
   RADIO_STATIONS,
@@ -327,6 +329,7 @@ export class Garage {
     const p = partOn(raw, parts.car);
     if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     const buying = !ownsPart(parts, p.id);
+    if (buying && garageLocked(gang, p)) return T(() => garageNeeded(p));
     if (buying && gang.money < p.price)
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     if (buying) {
@@ -393,6 +396,7 @@ export class Garage {
           'Antes, dad un buen golpe al banco',
         ),
       );
+    if (garageLocked(gang, GETAWAY_CAR)) return T(() => garageNeeded(GETAWAY_CAR));
     const busy = this.swapNo();
     if (busy) return busy;
     if (gang.money < GETAWAY_CAR.price)

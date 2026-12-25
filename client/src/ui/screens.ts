@@ -18,6 +18,9 @@ import {
   GARAGE_INFO,
   GARAGE_LEVELS,
   garageOf,
+  garageLocked,
+  garageNeeded,
+  upgradeGarage,
   VAN,
   VAN_PARTS,
   VAN_PART_IDS,
@@ -184,11 +187,13 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       const lv = upgradeLevel(g, id);
       const price = u.prices[lv];
       const max = price === undefined;
+      const need = { garage: upgradeGarage(lv) };
+      const locked = !max && garageLocked(g, need);
       const b = document.createElement('button');
-      b.className = max ? 'max' : g.money < price ? 'poor' : '';
-      b.disabled = max || g.money < price;
+      b.className = max ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
+      b.disabled = max || locked || g.money < price;
       const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
-      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : `${price} lei`}</small>`;
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : locked ? garageNeeded(need) : `${price} lei`}</small>`;
       b.onclick = () => act.buy(id);
       return b;
     }),

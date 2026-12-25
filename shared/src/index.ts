@@ -438,6 +438,8 @@ export const UPGRADES = {
   ),
 } as const;
 export type UpgradeId = keyof typeof UPGRADES;
+/** il terzo livello di ogni potenziamento si vende dall'officina in su (garageLocked) */
+export const upgradeGarage = (level: number): GarageLevel => (level < 2 ? 1 : 2);
 /** Livello comprato (0 = niente). */
 export const upgradeLevel = (gang: { upgrades: readonly string[] }, id: UpgradeId) =>
   gang.upgrades.filter((u) => u === id).length;

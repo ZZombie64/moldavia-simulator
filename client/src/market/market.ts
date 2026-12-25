@@ -30,7 +30,7 @@ export class Market extends Shop {
       const have = n ? ` · ${L(`ne hai ${n}`, `you have ${n}`, `tienes ${n}`)}` : '';
       return (
         `<div class="card"><div><b>${it.name}</b><small>${it.desc}${have}</small></div>` +
-        buyButton(id, it.price, g) +
+        buyButton(id, it, g) +
         '</div>'
       );
     }).join('');
@@ -42,7 +42,7 @@ export class Market extends Shop {
       const o = offerOf(gear, `tool:${id}`)!;
       const btn = o.owned
         ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED', 'LO TIENES')}</button>`
-        : buyButton(id, o.price, g);
+        : buyButton(id, o, g);
       return `<div class="card"><div><b>${it.name}</b><small>${it.desc}${wearBar(id, has ? gear : undefined)}</small></div>${btn}</div>`;
     }).join('');
     return {

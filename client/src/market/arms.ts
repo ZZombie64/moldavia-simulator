@@ -52,7 +52,7 @@ export class ArmsShop extends Shop<ArmsDeps> {
               ? `<i class="lock">${L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`, `ANTES: ${BOOSTS[needs].name}`)}</i>`
               : locked
                 ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
-                : buyButton(id, o.price, g);
+                : buyButton(id, o, g);
         return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
       })
       .join('');
