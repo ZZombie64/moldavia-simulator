@@ -3,7 +3,7 @@ import type { Hours, SIT } from './hours';
 import type { Kind } from '../assets/catalog/persone/persone';
 import type { Spot } from '../world/city/places';
 import { Line, rounded, type P2 } from '../world/city/roads';
-import { BRIDGE, EDGE, NAVI_ROADS, SQUARE } from '../world/navi/layout';
+import { BRIDGE, EDGE, LIFT_SHORE, LIFT_SPAN, NAVI_ROADS, SQUARE } from '../world/navi/layout';
 
 // Chi c'è a Navi (docs/design.md): solo posti e strade, come world/city/places.ts per il quartiere; a farli muovere ci
 // pensa npc/life.ts. Al cambio turno (shared/src/shifts.ts) gli operai vanno dai portoni al cancello della fabbrica, in
@@ -309,13 +309,26 @@ export const SHIFT_BUSY: Hours = [
   [10, 17],
 ];
 
-// ---- il traffico: dal ponte un giro attorno alla piazza e via, sulla destra. Comincia e finisce sul ponte dove
-// finiscono le strade del quartiere (traffic.ts, BEYOND)
-const FROM = BRIDGE.x0 + 1 + 40;
-const lap = (...p: P2[]) => new Line(rounded([[FROM, BRIDGE.z], ...p, [FROM, BRIDGE.z]], 6));
+// ---- il traffico: dalla testa del ponte un giro attorno alla piazza e indietro, sulla destra. Non è una corsa a sé: è
+// il pezzo in mezzo di chi arriva dal quartiere e ci torna (traffic.ts, createTraffic)
+const HEAD: P2 = [BRIDGE.x0 + 1, BRIDGE.z];
+const lap = (radius: number, ...p: P2[]) => rounded([HEAD, ...p, HEAD], radius);
 export const NAVI_LAPS = {
   /** il giro largo: giù per la strada del molo, davanti alle case, su per quella di mezzo */
-  cars: lap([322, BRIDGE.z], [322, -2], [MID, -2], [MID, BRIDGE.z]),
-  /** il pullmino del combinat, al contrario */
-  shuttle: lap([MID, BRIDGE.z], [MID, -2], [322, -2], [322, BRIDGE.z]),
+  cars: lap(6, [322, BRIDGE.z], [322, -2], [MID, -2], [MID, BRIDGE.z]),
+  /** il pullmino del combinat, al contrario: svolta stretto, sempre a destra */
+  shuttle: lap(4, [MID, BRIDGE.z], [MID, -2], [322, -2], [322, BRIDGE.z]),
+  /** il filobus, come le macchine: è lungo, e per non salire sul marciapiede si allarga prima di svoltare */
+  bus: lap(10, [322.6, BRIDGE.z], [322.6, -2.6], [MID - 0.6, -2.6], [MID - 0.6, BRIDGE.z]),
 };
+
+/**
+ * A che quota poggiano le ruote del traffico in x: sull'asfalto, sulle spalle dei levatoi, sulle loro campate, su quelle
+ * fisse (misurate sui modelli). `city.heightAt` sul ponte dà il fondo del lago
+ */
+export function rideHeight(x: number) {
+  const west = BRIDGE.x0 + LIFT_SHORE;
+  if (x < BRIDGE.x0 + 1 || x > BRIDGE.x1) return 0.04;
+  if (x < west) return 0.028;
+  return x < west + LIFT_SPAN || x > BRIDGE.x1 - LIFT_SPAN ? 0.03 : 0.01;
+}
