@@ -43,65 +43,101 @@
       </div>
     </div>
 
+    <!-- roba di carta (style.css, «Carta e garage»): testata, il mezzo che scorre, i bottoni sempre in vista -->
     <div class="screen hidden" id="summary">
-      <h2 id="sum-title">ALBA</h2>
-      <p class="sub" id="sum-sub"></p>
-      <div id="sum-body"></div>
-      <div class="buttons">
-        <button id="btn-sum-ok" data-en="▶ OFF TO BED (AND A NEW DAY STARTS)" data-es="▶ A DORMIR (Y EMPIEZA OTRO DÍA)">▶ SI VA A DORMIRE (E RIPARTE IL GIORNO)</button>
+      <div class="board conto">
+        <header>
+          <h2 id="sum-title">ALBA</h2>
+          <p class="sub" id="sum-sub"></p>
+        </header>
+        <div class="mid" id="sum-body"></div>
+        <div id="sum-total"></div>
+        <footer>
+          <div class="buttons">
+            <button id="btn-sum-ok" class="main" data-en="▶ OFF TO BED (AND A NEW DAY STARTS)" data-es="▶ A DORMIR (Y EMPIEZA OTRO DÍA)">▶ SI VA A DORMIRE (E RIPARTE IL GIORNO)</button>
+          </div>
+        </footer>
       </div>
     </div>
 
     <div class="screen hidden panel" id="lobby">
-      <h2 data-en="THE BLACKBOARD" data-es="LA PIZARRA">LA LAVAGNA</h2>
-      <p class="sub" id="lobby-sub"></p>
-      <ul id="lobby-players"></ul>
-      <p class="label" data-en="WHO DOES WHAT TONIGHT" data-es="QUIÉN HACE QUÉ ESTA NOCHE">CHI FA COSA STANOTTE</p>
-      <div id="roles"></div>
-      <div class="label" id="tips-line"></div>
-      <div class="buttons row">
-        <button id="btn-ready">PRONTO</button>
-        <button id="btn-start" data-en="WE GO OUT TONIGHT" data-es="SALIMOS ESTA NOCHE">USCIAMO STANOTTE</button>
-        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+      <div class="board ardesia">
+        <header>
+          <h2 data-en="THE BLACKBOARD" data-es="LA PIZARRA">LA LAVAGNA</h2>
+          <p class="sub" id="lobby-sub"></p>
+        </header>
+        <div class="mid">
+          <div class="note"><ul id="lobby-players"></ul></div>
+          <div class="note" id="tips-line"></div>
+          <p class="label" data-en="WHO DOES WHAT TONIGHT" data-es="QUIÉN HACE QUÉ ESTA NOCHE">CHI FA COSA STANOTTE</p>
+          <div id="roles"></div>
+        </div>
+        <footer>
+          <p class="foot" id="lobby-hint"></p>
+          <p class="error" id="lobby-error"></p>
+          <div class="buttons row">
+            <button id="btn-ready" class="main">PRONTO</button>
+            <button id="btn-start" class="main" data-en="WE GO OUT TONIGHT" data-es="SALIMOS ESTA NOCHE">USCIAMO STANOTTE</button>
+            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+          </div>
+        </footer>
       </div>
-      <p class="error" id="lobby-error"></p>
-      <p class="foot" id="lobby-hint"></p>
     </div>
 
     <div class="screen hidden panel" id="shop-screen">
-      <h2 data-en="THE FENCE" data-es="EL PERISTA">IL RICETTATORE</h2>
-      <p class="sub" data-en="“Good stuff, friendly prices. Almost.”" data-es="«Buen género, precio de amigo. Casi.»">«Roba buona, prezzi d'amico. Quasi.»</p>
-      <p class="label" id="gang-line"></p>
-      <div id="shop"></div>
-      <div class="buttons row">
-        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+      <div class="board cartone">
+        <header>
+          <h2 data-en="THE FENCE" data-es="EL PERISTA">IL RICETTATORE</h2>
+          <p class="sub" data-en="“Good stuff, friendly prices. Almost.”" data-es="«Buen género, precio de amigo. Casi.»">«Roba buona, prezzi d'amico. Quasi.»</p>
+        </header>
+        <p class="label" id="gang-line"></p>
+        <div class="mid" id="shop"></div>
+        <footer>
+          <p class="error" id="shop-error"></p>
+          <div class="buttons row">
+            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+          </div>
+        </footer>
       </div>
-      <p class="error" id="shop-error"></p>
     </div>
 
     <div class="screen hidden panel" id="trophy-screen">
-      <h2 data-en="GANG TROPHIES" data-es="TROFEOS DE LA BANDA">TROFEI DELLA BANDA</h2>
-      <p class="sub" data-en="“One gets it, everybody gets it.”" data-es="«Lo gana uno, lo ganan todos.»">«Uno lo prende, lo prendono tutti.»</p>
-      <p class="label" id="trophy-count"></p>
-      <div id="trophy-list"></div>
-      <div class="buttons row">
-        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+      <div class="board sughero">
+        <header>
+          <h2 data-en="GANG TROPHIES" data-es="TROFEOS DE LA BANDA">TROFEI DELLA BANDA</h2>
+          <p class="sub" data-en="“One gets it, everybody gets it.”" data-es="«Lo gana uno, lo ganan todos.»">«Uno lo prende, lo prendono tutti.»</p>
+          <p class="label" id="trophy-count"></p>
+        </header>
+        <div class="mid" id="trophy-list"></div>
+        <footer>
+          <div class="buttons row">
+            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+          </div>
+        </footer>
       </div>
     </div>
 
     <div class="screen hidden panel" id="heist-screen">
-      <h2 data-en="THE HEIST BOARD" data-es="LA PIZARRA DEL GOLPE">LA LAVAGNA DEL COLPO</h2>
-      <p class="sub" id="heist-sub"></p>
-      <div id="heist-setups"></div>
-      <div id="heist-card"></div>
-      <p class="label" id="heist-roles-label" data-en="WHO DOES WHAT IN THE HEIST" data-es="QUIÉN HACE QUÉ EN EL GOLPE">CHI FA COSA NEL COLPO</p>
-      <div id="heist-roles"></div>
-      <div class="buttons row">
-        <button id="btn-heist" data-en="START THE HEIST" data-es="A POR EL GOLPE">SI FA IL COLPO</button>
-        <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+      <div class="board sughero">
+        <header>
+          <h2 data-en="THE HEIST BOARD" data-es="LA PIZARRA DEL GOLPE">LA LAVAGNA DEL COLPO</h2>
+          <p class="sub" id="heist-sub"></p>
+        </header>
+        <div class="mid">
+          <div id="heist-setups"></div>
+          <div class="note" id="heist-card"></div>
+          <p class="label" id="heist-roles-label" data-en="WHO DOES WHAT IN THE HEIST" data-es="QUIÉN HACE QUÉ EN EL GOLPE">CHI FA COSA NEL COLPO</p>
+          <div id="heist-roles"></div>
+        </div>
+        <footer>
+          <p class="foot" id="heist-foot"></p>
+          <p class="error" id="heist-error"></p>
+          <div class="buttons row">
+            <button id="btn-heist" class="main" data-en="START THE HEIST" data-es="A POR EL GOLPE">SI FA IL COLPO</button>
+            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+          </div>
+        </footer>
       </div>
-      <p class="error" id="heist-error"></p>
-      <p class="foot" id="heist-foot"></p>
     </div>
 
     <!-- le voci le scrivono ui/settingsScreen.ts e ui/controlsScreen.ts -->

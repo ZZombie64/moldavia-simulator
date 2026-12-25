@@ -107,7 +107,7 @@ export class Workshop {
     private readonly d: WorkshopDeps,
   ) {
     this.panel.id = 'workshop';
-    this.panel.className = 'hidden';
+    this.panel.className = 'foglio hidden';
     document.body.appendChild(this.panel);
     this.panel.addEventListener('click', (e) => this.onClick(e));
     addEventListener('keydown', (e) => {

@@ -1,6 +1,7 @@
 # Lancia gli script dei modelli senza aprire Blender:
 #   blender -b --factory-startup --python blender/casa/rifai.py -- <modulo> [id ...]
-# Il modulo ha ASSETS = {id: funzione che disegna le varianti e restituisce le radici}; i file vanno in blender/<id>/.
+# Il modulo ha ASSETS = {id: funzione che disegna le varianti}, e se serve MISURE = {id o id-variante: ingombro preciso}; i
+# file vanno in blender/<id>/.
 import builtins, importlib, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,6 +14,7 @@ import fredkit as fk  # noqa: E402
 builtins.fk = fk
 builtins.fk_new = fk.new_file
 import bpy  # noqa: E402
+import povero  # noqa: E402
 
 bpy.context.preferences.filepaths.save_version = 0
 import logging  # noqa: E402
@@ -24,6 +26,10 @@ for aid in args[1:] or mod.ASSETS:
     fk.new_file()
     mod.ASSETS[aid]()
     fk.lay_out()
+    for r in [o for o in bpy.data.objects if o.parent is None and 'riga_x' in o]:
+        b = getattr(mod, 'MISURE', {}).get(r.name) or getattr(mod, 'MISURE', {}).get(aid)
+        if b:
+            povero.misura(r, b)
     fk.export_all(os.path.join(BASE, aid), aid)
     for r in [o for o in bpy.data.objects if o.parent is None and 'riga_x' in o]:
         ms = [o for o in r.children_recursive if o.type == 'MESH' and not o.name.startswith('col_')]

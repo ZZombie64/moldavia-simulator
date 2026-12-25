@@ -5,7 +5,6 @@ import { C, defineAssets } from '../../kit';
 // Davanti = +x, schiena (quella contro il muro) verso -x, larghezza lungo z.
 
 const FABRIC: RGB = [0.45, 0.2, 0.18];
-const CHAIN = 0.012;
 
 export const CASA = defineAssets([
   {
@@ -33,45 +32,12 @@ export const CASA = defineAssets([
     name: 'Parete attrezzata',
     cat: 'soggiorno',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      const dark: RGB = [w[0] * 0.7, w[1] * 0.7, w[2] * 0.7];
-      // mobile basso, due colonne ai lati, ripiani in mezzo con la vetrinetta
-      k.block(-0.25, 0.25, 0, 0.8, -1.6, 1.6, w, { solid: true });
-      k.block(-0.25, 0.2, 0.8, 2.1, -1.6, -0.7, w, { solid: true });
-      k.block(-0.25, 0.2, 0.8, 2.1, 0.7, 1.6, w, { solid: true });
-      for (const [y0, y1] of [
-        [0.8, 0.84],
-        [1.45, 1.49],
-        [2.05, 2.1],
-      ] as const)
-        k.block(-0.25, 0.15, y0, y1, -0.7, 0.7, w);
-      k.box(0, 1.15, 0, 0.3, 0.02, 1.3, C.glass, { layer: 'glow' });
-      // ante: fessure scure e pomelli
-      for (const z of [-0.8, 0, 0.8])
-        k.box(0.255, 0.4, z, 0.01, 0.7, 0.02, dark, { layer: 'decal' });
-      for (const z of [-1.15, 1.15])
-        k.box(0.205, 1.45, z, 0.01, 1.2, 0.02, dark, { layer: 'decal' });
-      for (const z of [-1.2, -0.4, 0.4, 1.2]) k.blob(0.27, 0.55, z, 0.025, 0.025, 0.025, C.chrome);
-      for (const z of [-0.8, 0.8]) k.blob(0.22, 1.45, z, 0.025, 0.025, 0.025, C.chrome);
-      // il servizio buono in mostra, mai usato
-      for (let i = 0; i < 4; i++) k.blob(0, 1.53, -0.6 + i * 0.32, 0.06, 0.04, 0.06, C.enamel);
-      k.post(-0.1, 0.84, 0.45, 0.05, 0.18, [0.75, 0.82, 0.85]);
-      // libri sopra
-      for (let i = 0; i < 6; i++)
-        k.block(
-          -0.2,
-          0.05,
-          2.1,
-          2.3 + (i % 3) * 0.03,
-          -0.6 + i * 0.07,
-          -0.54 + i * 0.07,
-          [
-            [0.5, 0.15, 0.12],
-            [0.15, 0.25, 0.4],
-            [0.6, 0.5, 0.3],
-          ][i % 3] as RGB,
-        );
+      k.model('parete-attrezzata');
+      k.collider(-0.025, 1.45, -1.15, 0.45, 1.3, 0.9);
+      k.collider(-0.025, 1.45, 1.15, 0.45, 1.3, 0.9);
+      k.collider(0, 0.4, 0, 0.5, 0.8, 3.2);
       k.anchor('ripiano', 0, 0.86, 0);
       k.anchor('vetrina', 0, 1.51, -0.3);
     },
@@ -81,16 +47,10 @@ export const CASA = defineAssets([
     name: 'Divano',
     cat: 'soggiorno',
     slots: { stoffa: FABRIC, copri: C.linen },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const s = k.c.stoffa!;
-      k.block(-0.4, 0.4, 0, 0.45, -1.2, 1.2, s, { solid: true });
-      k.block(-0.4, -0.2, 0.45, 0.95, -1.2, 1.2, s);
-      for (const z of [-1.1, 1.1]) k.block(-0.4, 0.4, 0.45, 0.65, z - 0.1, z + 0.1, s);
-      // cuscini paffuti e il copridivano all'uncinetto
-      for (const z of [-0.5, 0.5]) k.blob(0.05, 0.47, z, 0.32, 0.06, 0.45, s);
-      k.block(-0.35, 0.15, 0.5, 0.52, -0.5, 0.5, k.c.copri!, { layer: 'decal' });
-      for (const z of [-0.85, 0.85])
-        k.blob(-0.25, 0.75, z, 0.08, 0.18, 0.2, [s[0] * 1.2, s[1] * 1.2, s[2] * 1.2]);
+      k.model('divano');
+      k.collider(0, 0.225, 0, 0.8, 0.45, 2.4);
       k.anchor('seduta', 0.1, 0.47, 0.5);
     },
   },
@@ -99,13 +59,10 @@ export const CASA = defineAssets([
     name: 'Poltrona',
     cat: 'soggiorno',
     slots: { stoffa: FABRIC },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const s = k.c.stoffa!;
-      k.block(-0.4, 0.4, 0, 0.42, -0.4, 0.4, s, { solid: true });
-      k.block(-0.4, -0.2, 0.42, 1.0, -0.4, 0.4, s);
-      for (const z of [-0.36, 0.36]) k.block(-0.4, 0.35, 0.42, 0.62, z - 0.06, z + 0.06, s);
-      k.blob(0.05, 0.44, 0, 0.3, 0.05, 0.3, s);
-      k.block(-0.42, -0.4, 0.75, 0.95, -0.2, 0.2, C.linen, { layer: 'decal' });
+      k.model('poltrona');
+      k.collider(0, 0.21, 0, 0.8, 0.42, 0.8);
     },
   },
   {
@@ -113,12 +70,10 @@ export const CASA = defineAssets([
     name: 'Tavolino col centrino',
     cat: 'soggiorno',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.35, 0.35, 0.42, 0.46, -0.65, 0.65, w, { solid: true });
-      for (const x of [-0.25, 0.25])
-        for (const z of [-0.55, 0.55]) k.block(x - 0.03, x + 0.03, 0, 0.42, z - 0.03, z + 0.03, w);
-      k.block(-0.2, 0.2, 0.46, 0.47, -0.25, 0.25, C.linen, { layer: 'decal' });
+      k.model('tavolino');
+      k.collider(0, 0.44, 0, 0.7, 0.04, 1.3);
       k.anchor('piano', 0, 0.47, 0);
     },
   },
@@ -136,12 +91,9 @@ export const CASA = defineAssets([
     name: 'Tappeto',
     cat: 'soggiorno',
     slots: { a: [0.55, 0.12, 0.1], b: [0.12, 0.1, 0.25], c: [0.8, 0.65, 0.3] },
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.block(-1.3, 1.3, 0.02, 0.035, -1.5, 1.5, k.c.a!, { layer: 'decal' });
-      k.block(-1.1, 1.1, 0.035, 0.05, -1.3, 1.3, k.c.b!, { layer: 'decal' });
-      k.block(-0.3, 0.3, 0.05, 0.065, -0.3, 0.3, k.c.c!, { layer: 'decal' });
-      for (const s of [-1, 1])
-        k.block(-0.9, 0.9, 0.05, 0.06, s * 1.0 - 0.04, s * 1.0 + 0.04, k.c.c!, { layer: 'decal' });
+      k.model('tappeto');
     },
   },
   {
@@ -149,39 +101,20 @@ export const CASA = defineAssets([
     name: 'Tappeto da parete',
     cat: 'soggiorno',
     slots: { a: [0.55, 0.12, 0.1], b: [0.12, 0.1, 0.25], c: [0.8, 0.65, 0.3] },
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      // origine a terra sotto il centro, appeso a 1.6 m
-      k.box(0.01, 1.6, 0, 0.02, 1.4, 2.0, k.c.a!, { layer: 'decal' });
-      k.box(0.025, 1.6, 0, 0.01, 1.2, 1.8, k.c.b!, { layer: 'decal' });
-      k.blob(0.03, 1.6, 0, 0.01, 0.3, 0.4, k.c.c!, { layer: 'decal' });
+      k.model('tappeto-parete');
     },
   },
   {
     id: 'lampadario',
-    name: 'Lampadario a gocce',
+    name: 'Lampadario di finto ottone, senza un paralume',
     cat: 'soggiorno',
     variants: ['spento', 'acceso'],
+    // fatto in Blender (blender/casa/ingresso.py); origine al soffitto: pende verso il basso
     build(k) {
-      // origine al soffitto: pende verso il basso
-      k.post(0, -0.45, 0, CHAIN, 0.45, C.metal);
-      k.post(0, -0.5, 0, 0.18, 0.05, [0.75, 0.62, 0.3]);
-      const lit = k.variant === 'acceso';
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        k.blob(
-          Math.cos(a) * 0.2,
-          -0.62,
-          Math.sin(a) * 0.2,
-          0.04,
-          0.07,
-          0.04,
-          lit ? C.bulb : [0.8, 0.85, 0.85],
-          {
-            layer: lit ? 'glow' : 'clay',
-          },
-        );
-      }
-      if (lit) k.light(0, -0.7, 0, C.bulb, 1.0, 5);
+      k.model('lampadario');
+      if (k.variant === 'acceso') k.light(0, -0.7, 0, C.bulb, 1.0, 5);
     },
   },
   {
@@ -190,12 +123,9 @@ export const CASA = defineAssets([
     cat: 'soggiorno',
     slots: { paralume: [0.85, 0.75, 0.5] },
     variants: ['spenta', 'accesa'],
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.post(0, 0, 0, 0.16, 0.04, C.darkWood);
-      k.post(0, 0.04, 0, 0.02, 1.45, C.metal);
-      k.cone(0, 1.4, 0, 0.24, 0.3, k.c.paralume!, {
-        layer: k.variant === 'accesa' ? 'glow' : 'clay',
-      });
+      k.model('lampada-stelo');
       if (k.variant === 'accesa') k.light(0, 1.4, 0, C.bulb, 0.8, 4);
     },
   },
@@ -204,13 +134,10 @@ export const CASA = defineAssets([
     name: 'Tavolo da pranzo',
     cat: 'soggiorno',
     slots: { legno: C.wood, tovaglia: [0.9, 0.88, 0.8] },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.5, 0.5, 0.72, 0.76, -0.8, 0.8, w, { solid: true });
-      for (const x of [-0.42, 0.42])
-        for (const z of [-0.72, 0.72])
-          k.block(x - 0.035, x + 0.035, 0, 0.72, z - 0.035, z + 0.035, w);
-      k.block(-0.4, 0.4, 0.76, 0.77, -0.6, 0.6, k.c.tovaglia!, { layer: 'decal' });
+      k.model('tavolo-pranzo');
+      k.collider(0, 0.74, 0, 1, 0.04, 1.6);
       k.anchor('piano', 0, 0.77, 0);
     },
   },
@@ -219,13 +146,9 @@ export const CASA = defineAssets([
     name: 'Sedia',
     cat: 'soggiorno',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.2, 0.2, 0.43, 0.47, -0.2, 0.2, w);
-      for (const x of [-0.17, 0.17])
-        for (const z of [-0.17, 0.17]) k.block(x - 0.02, x + 0.02, 0, 0.43, z - 0.02, z + 0.02, w);
-      for (const z of [-0.17, 0.17]) k.block(-0.2, -0.16, 0.47, 0.95, z - 0.02, z + 0.02, w);
-      k.block(-0.2, -0.17, 0.75, 0.92, -0.18, 0.18, w);
+      k.model('sedia');
     },
   },
   {
@@ -233,18 +156,10 @@ export const CASA = defineAssets([
     name: 'Pianoforte verticale',
     cat: 'soggiorno',
     slots: { legno: C.darkWood },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.3, 0.05, 0, 1.25, -0.75, 0.75, w, { solid: true });
-      k.block(0.05, 0.3, 0.68, 0.75, -0.72, 0.72, w);
-      k.block(0.05, 0.28, 0.75, 0.78, -0.7, 0.7, C.white);
-      for (let i = 0; i < 18; i++)
-        k.block(0.1, 0.27, 0.78, 0.8, -0.66 + i * 0.075, -0.63 + i * 0.075, C.black, {
-          layer: 'decal',
-        });
-      for (const z of [-0.7, 0.7]) k.block(0.05, 0.3, 0, 0.68, z - 0.03, z + 0.03, w);
-      k.block(0.06, 0.08, 0.95, 1.2, -0.3, 0.3, [0.85, 0.8, 0.65]);
-      k.post(-0.12, 1.25, 0.5, 0.05, 0.2, [0.8, 0.82, 0.78]);
+      k.model('pianoforte');
+      k.collider(-0.125, 0.625, 0, 0.35, 1.25, 1.5);
       k.anchor('sopra', -0.12, 1.25, -0.2);
     },
   },
@@ -294,30 +209,18 @@ export const CASA = defineAssets([
     name: 'Libreria',
     cat: 'soggiorno',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/salotto.py): quattro modi di riempirla, a caso
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.15, 0.15, 0, 1.9, -0.45, 0.45, w, { solid: true });
-      const cols: RGB[] = [
-        [0.5, 0.15, 0.12],
-        [0.15, 0.25, 0.4],
-        [0.6, 0.5, 0.3],
-        [0.25, 0.35, 0.2],
-        [0.8, 0.75, 0.6],
-      ];
-      for (let s = 0; s < 4; s++) {
-        const y = 0.12 + s * 0.45;
-        k.block(0.15, 0.16, y, y + 0.36, -0.42, 0.42, [w[0] * 0.5, w[1] * 0.5, w[2] * 0.5], {
-          layer: 'decal',
-        });
-        let z = -0.4;
-        while (z < 0.36) {
-          const t = 0.04 + k.rnd() * 0.04;
-          k.block(0.155, 0.17, y, y + 0.26 + k.rnd() * 0.08, z, z + t - 0.005, k.pick(cols), {
-            layer: 'decal',
-          });
-          z += t;
+      // tira a caso quante volte serviva ai libri di una volta: così il resto della casa resta dov'era
+      let how = 0;
+      for (let s = 0; s < 4; s++)
+        for (let z = -0.4; z < 0.36;) {
+          z += 0.04 + k.rnd() * 0.04;
+          k.rnd();
+          how = k.rnd();
         }
-      }
+      k.model('libreria', 'abcd'[Math.floor(how * 4)]!);
+      k.collider(0, 0.95, 0, 0.3, 1.9, 0.9);
     },
   },
 
@@ -408,17 +311,13 @@ export const CASA = defineAssets([
   },
   {
     id: 'lampada-soffitto',
-    name: 'Lampada da soffitto',
+    name: 'Lampadina che pende dal soffitto',
     cat: 'cucina',
     variants: ['accesa', 'spenta'],
+    // fatto in Blender (blender/casa/ingresso.py); origine al soffitto
     build(k) {
-      // origine al soffitto
-      const lit = k.variant === 'accesa';
-      k.post(0, -0.12, 0, CHAIN, 0.12, C.metal);
-      k.box(0, -0.15, 0, 0.15, 0.12, 0.15, lit ? [1, 0.9, 0.6] : [0.8, 0.8, 0.75], {
-        layer: lit ? 'glow' : 'clay',
-      });
-      if (lit) k.light(0, -0.3, 0, C.bulb, 1.0, 5);
+      k.model('lampada-soffitto');
+      if (k.variant === 'accesa') k.light(0, -0.3, 0, C.bulb, 1.0, 5);
     },
   },
   {
@@ -440,15 +339,10 @@ export const CASA = defineAssets([
     cat: 'camera',
     // chi ci dorme è una persona vera sotto la sua coperta (npc/residents.ts, asset `coperta`)
     slots: { legno: C.wood, coperta: FABRIC },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      // la testata sta dietro (-x), i piedi davanti
-      k.block(-1, 1, 0, 0.45, -1.1, 1.1, w, { solid: true });
-      k.block(-0.95, 0.95, 0.45, 0.6, -1.05, 1.05, C.linen);
-      k.block(-0.4, 0.95, 0.6, 0.66, -1.05, 1.05, k.c.coperta!);
-      k.block(-1, -0.92, 0.45, 1.1, -1.1, 1.1, w);
-      k.block(0.94, 1, 0.45, 0.7, -1.1, 1.1, w);
-      k.blob(-0.65, 0.72, 0, 0.22, 0.12, 0.5, C.linen);
+      k.model('letto');
+      k.collider(0, 0.225, 0, 2, 0.45, 2.2);
     },
   },
   {
@@ -456,13 +350,10 @@ export const CASA = defineAssets([
     name: 'Letto singolo',
     cat: 'camera',
     slots: { legno: C.wood, coperta: [0.3, 0.32, 0.5] },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-1, 1, 0, 0.42, -0.45, 0.45, w, { solid: true });
-      k.block(-0.95, 0.95, 0.42, 0.55, -0.42, 0.42, C.linen);
-      k.block(-0.35, 0.95, 0.55, 0.6, -0.43, 0.43, k.c.coperta!);
-      k.block(-1, -0.93, 0.42, 0.95, -0.45, 0.45, w);
-      k.blob(-0.68, 0.62, 0, 0.2, 0.09, 0.3, C.linen);
+      k.model('letto-singolo');
+      k.collider(0, 0.21, 0, 2, 0.42, 0.9);
     },
   },
   {
@@ -499,20 +390,10 @@ export const CASA = defineAssets([
     name: 'Macchina da cucire a pedale',
     cat: 'camera',
     slots: { legno: C.wood },
+    // fatto in Blender (blender/casa/salotto.py)
     build(k) {
-      const w = k.c.legno!;
-      k.block(-0.275, 0.275, 0.7, 0.75, -0.5, 0.5, w, { solid: true });
-      // gambe di ghisa e il pedale
-      for (const z of [-0.42, 0.42]) {
-        k.block(-0.2, 0.2, 0, 0.7, z - 0.02, z + 0.02, C.black);
-        k.block(-0.22, 0.22, 0, 0.05, z - 0.03, z + 0.03, C.black);
-      }
-      k.block(-0.05, 0.25, 0.1, 0.13, -0.3, 0.3, C.black, { rot: [0, 0, -0.15] });
-      // la macchina, nera coi fregi d'oro, da un lato: in mezzo resta posto
-      k.block(-0.12, 0.12, 0.75, 0.83, 0.25, 0.47, C.black);
-      k.block(-0.06, 0.06, 0.83, 0.98, 0.4, 0.47, C.black);
-      k.block(-0.06, 0.06, 0.93, 0.99, 0.25, 0.47, C.black);
-      k.box(0.065, 0.95, 0.36, 0.005, 0.02, 0.1, [0.85, 0.66, 0.2], { layer: 'decal' });
+      k.model('macchina-cucire');
+      k.collider(0, 0.725, 0, 0.55, 0.05, 1);
       k.anchor('piano', 0, 0.75, -0.15);
     },
   },
@@ -547,13 +428,9 @@ export const CASA = defineAssets([
     id: 'lavandino',
     name: 'Lavandino',
     cat: 'bagno',
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.post(-0.05, 0, 0, 0.08, 0.7, C.enamel);
-      k.block(-0.25, 0.2, 0.7, 0.85, -0.28, 0.28, C.enamel);
-      k.block(-0.2, 0.15, 0.82, 0.86, -0.22, 0.22, [0.6, 0.68, 0.72], { layer: 'decal' });
-      k.post(-0.22, 0.85, 0, 0.018, 0.18, C.chrome);
-      k.box(-0.27, 1.35, 0, 0.02, 0.5, 0.4, C.mirror, { layer: 'glow' });
-      k.blob(0.05, 0.87, 0.18, 0.05, 0.025, 0.035, [0.9, 0.8, 0.55]);
+      k.model('lavandino');
     },
   },
   {
@@ -567,26 +444,18 @@ export const CASA = defineAssets([
     id: 'lavatrice',
     name: 'Lavatrice a bidone',
     cat: 'bagno',
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.post(0, 0.08, 0, 0.3, 0.7, [0.85, 0.86, 0.84]);
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * Math.PI * 2;
-        k.post(Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22, 0.03, 0.08, C.metal);
-      }
-      k.post(0, 0.78, 0, 0.27, 0.04, [0.4, 0.55, 0.7]);
-      k.blob(0.28, 0.6, 0, 0.03, 0.03, 0.03, C.black);
+      k.model('lavatrice');
     },
   },
   {
     id: 'scaldabagno',
     name: 'Scaldabagno',
     cat: 'bagno',
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      // origine a terra, appeso al muro
-      k.post(0, 1.4, 0, 0.22, 0.7, C.white);
-      k.blob(0, 2.1, 0, 0.22, 0.06, 0.22, C.white);
-      for (const z of [-0.08, 0.08]) k.post(0, 1.15, z, 0.015, 0.25, C.metal);
-      k.blob(0.21, 1.65, 0, 0.02, 0.04, 0.04, [0.8, 0.2, 0.15], { layer: 'glow' });
+      k.model('scaldabagno');
     },
   },
 
@@ -622,34 +491,18 @@ export const CASA = defineAssets([
     id: 'cassette-posta',
     name: 'Cassette della posta',
     cat: 'ingresso',
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      // origine a terra, appese al muro
-      const col: RGB = [0.3, 0.42, 0.35];
-      k.block(-0.12, 0.12, 0.9, 1.6, -0.6, 0.6, col);
-      for (let r = 0; r < 3; r++)
-        for (let c = 0; c < 4; c++) {
-          const y = 1.0 + r * 0.22,
-            z = -0.45 + c * 0.3;
-          k.block(0.12, 0.13, y, y + 0.17, z - 0.13, z + 0.13, [0.25, 0.35, 0.3], {
-            layer: 'decal',
-          });
-          k.block(0.125, 0.135, y + 0.12, y + 0.135, z - 0.08, z + 0.08, C.black, {
-            layer: 'decal',
-          });
-        }
+      k.model('cassette-posta');
     },
   },
   {
     id: 'contatori',
     name: 'Contatori della luce',
     cat: 'ingresso',
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.block(-0.08, 0.08, 1.5, 2.1, -0.4, 0.4, [0.55, 0.55, 0.5]);
-      for (const z of [-0.2, 0.2]) {
-        k.block(0.08, 0.1, 1.7, 1.9, z - 0.1, z + 0.1, C.black);
-        k.block(0.1, 0.105, 1.78, 1.82, z - 0.06, z + 0.06, C.white, { layer: 'decal' });
-      }
-      k.cyl(0, 2.3, 0.3, 0.02, 0.4, C.black);
+      k.model('contatori');
     },
   },
   {
@@ -672,14 +525,9 @@ export const CASA = defineAssets([
     id: 'porta-interna',
     name: 'Porta interna chiusa (il bagno), appoggiata al muro: origine a terra al centro, verso +x',
     cat: 'ingresso',
+    // fatto in Blender (blender/casa/ingresso.py)
     build(k) {
-      k.block(0, 0.05, 0, 2.0, -0.4, 0.4, [0.82, 0.8, 0.72]);
-      for (const z of [-0.43, 0.43])
-        k.block(0, 0.07, 0, 2.05, z - 0.04, z + 0.04, [0.7, 0.67, 0.58]);
-      k.block(0, 0.07, 2.0, 2.08, -0.47, 0.47, [0.7, 0.67, 0.58]);
-      k.block(0.05, 0.062, 1.15, 1.8, -0.25, 0.25, [0.35, 0.42, 0.42], { layer: 'decal' }); // vetro smerigliato
-      k.box(0.08, 1.0, 0.31, 0.05, 0.03, 0.12, C.chrome);
-      k.block(0.05, 0.07, 1.86, 1.95, -0.08, 0.08, [0.3, 0.4, 0.6]); // targhetta
+      k.model('porta-interna');
     },
   },
   {
