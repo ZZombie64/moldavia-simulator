@@ -489,7 +489,7 @@ export function createBank(d: BankDeps) {
       // il fumo copre giusto il cerchio che fa male (GAS.r): sbuffi larghi a girasole, dal basso fino agli occhi.
       // Smette di uscire un po' prima, così finisce quando finisce il gas
       g.next -= dt;
-      if (life > 0 && life < end - 1.5 && g.next <= 0) {
+      if (life > 0 && life < end - 1.1 && g.next <= 0) {
         g.next = 0.07;
         const i = g.n++;
         const far = Math.sqrt(((i * 7) % 24) / 24) * (GAS.r - 0.6) * Math.max(0.2, k);

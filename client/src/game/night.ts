@@ -2087,7 +2087,8 @@ export function createNight(d: NightDeps) {
   /** marmitte, polvere e sgommate di tutto quello che guida la banda */
   function updateWakes(dt: number) {
     if (car.position.y > -20)
-      wake.ride('auto', dt, {
+      // «auto» è già il nome dell'auto da rubare per il colpo (jobs.rides)
+      wake.ride('berlina', dt, {
         pos: car.position,
         turn: car.quaternion,
         on: !!car.seats[0],

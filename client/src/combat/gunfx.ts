@@ -412,6 +412,8 @@ export function createGunFx(
 
   return {
     glass,
+    /** pezzetti che saltano, per chi rompe altro: trapano, teca, urti (scintille con spark) */
+    chips,
     /** la banca dice di che cosa sono fatti i suoi mobili (null: si torna a non saperlo) */
     set surface(f: ((at: THREE.Vector3) => Surface | null) | null) {
       surface = f;

@@ -39,5 +39,10 @@ sigaretta). `fumo-rosso` non c'è più. Il materiale del fumo è quello di `clay
 `clay.ts` cambia una di quelle, il gioco si ferma all'avvio e dice quale. Restano in codice `bossolo`, `scia-colpo`,
 scintille, gocce e `fumo-abitacolo`: sono pochi pixel.
 
+**Provato** nel gioco vero, da solo, con gli strumenti di sviluppo: spari e fori in casa e in garage di notte con la torcia,
+vetro degli sportelli, lacrimogeno in banca (anche con la grafica bassa), cofano che fuma nella fuga, berlina su
+sterrato, asfalto e di traverso, motorino di giorno, passi, foglie, acquario, falene, sigaretta. **Non visto:** sidecar,
+furgone e auto da rubare, i mezzi guidati da un altro giocatore, una partita in più persone.
+
 **Toccati file di altri:** `main.ts`, `game/night.ts`, `heist/bank.ts`, `heist/escape.ts`, `npc/streetBodies.ts`,
 `assets/index.ts`; solo i pezzi che fanno fumo.
