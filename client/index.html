@@ -164,6 +164,15 @@
       <div class="buttons row"><button data-back data-en="◀ BACK" data-es="◀ VOLVER">◀ INDIETRO</button></div>
     </div>
 
+    <div class="screen hidden sheet" id="saves">
+      <h2 data-en="SAVES" data-es="PARTIDAS GUARDADAS">SALVATAGGI</h2>
+      <p id="saves-who"></p>
+      <div class="page" id="saves-page"></div>
+      <p class="help" id="saves-help"></p>
+      <p class="error" id="saves-error"></p>
+      <div class="buttons row"><button data-back data-en="◀ BACK" data-es="◀ VOLVER">◀ INDIETRO</button></div>
+    </div>
+
     <div class="screen hidden" id="pause">
       <div class="menu-col">
         <h2 id="pause-title">PAUSA</h2>
@@ -172,6 +181,7 @@
           <button id="btn-resume" data-first>▶ RIPRENDI</button>
           <button data-goto="settings" data-en="SETTINGS" data-es="AJUSTES">IMPOSTAZIONI</button>
           <button data-goto="controls" data-en="CONTROLS" data-es="CONTROLES">COMANDI</button>
+          <button id="btn-saves" data-goto="saves" data-en="SAVES" data-es="PARTIDAS GUARDADAS">SALVATAGGI</button>
           <button id="btn-quit" data-en="LEAVE THE GAME" data-es="SALIR DE LA PARTIDA">ESCI DALLA PARTITA</button>
         </nav>
       </div>

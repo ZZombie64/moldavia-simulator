@@ -45,6 +45,7 @@ export type ScreenId =
   | 'heist-screen'
   | 'settings'
   | 'controls'
+  | 'saves'
   | 'pause'
   | 'summary'
   | 'none';
@@ -69,9 +70,10 @@ document
   .querySelectorAll<HTMLElement>('[data-back]')
   .forEach((b) => b.addEventListener('click', () => goBack()));
 
-/** da impostazioni e comandi si torna dove si era: menu o pausa */
+/** da impostazioni, comandi e salvataggi si torna dove si era: menu o pausa */
+export const canGoBack = () => ['settings', 'controls', 'saves'].includes(current);
 export function goBack() {
-  if (current === 'settings' || current === 'controls') showScreen(previous);
+  if (canGoBack()) showScreen(previous);
 }
 
 export function setMenuFoot(text: string) {

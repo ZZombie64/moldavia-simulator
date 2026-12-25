@@ -469,7 +469,27 @@ export interface LobbyPlayer {
 export const AWAY_MS = 60_000;
 
 /** Ciò che la banda si porta dietro di notte in notte. */
+/** quanti salvataggi ha ognuno sul suo profilo */
+export const SAVE_SLOTS = 3;
+
+/** Un salvataggio nella lista del capo (client/src/ui/savesScreen.ts) */
+export interface SaveInfo {
+  slot: number;
+  nights: number;
+  money: number;
+  /** indice in RANKS */
+  rank: number;
+  garage: GarageLevel;
+  /** l'ultima volta che è stato aperto (ms) */
+  at: number;
+}
+export type SaveAct = 'list' | 'load' | 'delete';
+
 export interface GangState {
+  /** l'ultima volta che è stato aperto: quando, in che stanza, e come si chiama di chi è (server/src/gangs.ts) */
+  save?: { at: number; room: string; name: string };
+  /** solo nelle bande vecchie, dei server Discord: chi se n'è già portata via una copia */
+  taken?: string[];
   money: number;
   nights: number;
   upgrades: UpgradeId[];
@@ -588,6 +608,8 @@ export interface LobbyState {
   seed: number;
   players: LobbyPlayer[];
   gang: GangState;
+  /** di chi è il salvataggio su cui si gioca, e quale dei suoi */
+  save: { owner: string; slot: number };
   /** ms di notte già trascorsi (solo in fase night), per l'orologio */
   nightElapsed: number;
   /** ms passati dall'inizio del giorno (fase lobby) */
@@ -815,6 +837,8 @@ export type ClientMessage =
       resume?: string;
     }
   | { t: 'role'; role: Role | null }
+  /** i salvataggi del capo: vederli, caricarne uno (di giorno), buttarlo via */
+  | { t: 'save'; act: SaveAct; slot?: number }
   | { t: 'ready'; ready: boolean }
   | { t: 'start' }
   | { t: 'buy'; upgrade: UpgradeId }
@@ -992,6 +1016,8 @@ export type ServerMessage =
   /** key: serve a caricare le cassette via HTTP (server/src/tapes.ts) */
   | { t: 'welcome'; selfId: string; key: string; lobby: LobbyState; world: WorldState }
   | { t: 'lobby'; lobby: LobbyState }
+  /** al capo: i suoi salvataggi */
+  | { t: 'saves'; saves: SaveInfo[] }
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string; quiet?: boolean }
   | { t: 'partyCaos'; by: string; at: Vec3 }

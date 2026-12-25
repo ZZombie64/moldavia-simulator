@@ -471,6 +471,17 @@ input {
   min-height: 44px;
   padding: 2px 6px;
 }
+/* un salvataggio */
+.save p {
+  margin: 0;
+}
+.save small {
+  display: block;
+  font-size: 16px;
+}
+.save.on b {
+  color: var(--osd-giallo);
+}
 /* la riga su cui si è */
 .setting:is(:hover, :focus-within) {
   background: rgb(0 0 0 / 0.28);

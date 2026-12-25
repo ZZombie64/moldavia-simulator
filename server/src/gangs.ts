@@ -1,6 +1,8 @@
-import { NO_GEAR, type GangState } from '@game/shared';
+import { NO_GEAR, SAVE_SLOTS, garageOf, rankOf, type GangState, type SaveInfo } from '@game/shared';
 
-// Progressione della banda, una per server Discord: soldi, notti, acquisti.
+// Progressione della banda: soldi, notti, acquisti. Sta sul profilo di chi apre la partita: SAVE_SLOTS salvataggi a testa,
+// con chiave «idUtente/posto». Le chiavi senza «/» sono le bande di prima, una per server Discord: non si toccano, e
+// chi apre una partita in quel server se ne ritrova una copia (openSave).
 // Dove sta il salvataggio lo decide chi avvia il server (setGangStore): con Node un file JSON
 // (server/data/gangs.json, o DATA_DIR: vedi scripts/live.mjs), su Cloudflare lo spazio del Durable Object.
 
@@ -36,6 +38,75 @@ function all(): Record<string, GangState> {
   return gangs;
 }
 
+/** i salvataggi su cui si sta giocando, e in quante stanze */
+const live = new Map<string, number>();
+export const inUse = (key: string) => live.has(key);
+export const hold = (key: string) => void live.set(key, (live.get(key) ?? 0) + 1);
+export function release(key: string) {
+  const n = (live.get(key) ?? 0) - 1;
+  if (n > 0) live.set(key, n);
+  else live.delete(key);
+}
+
+export function ownerOf(key: string) {
+  const cut = key.lastIndexOf('/');
+  return { owner: key.slice(0, cut), slot: Number(key.slice(cut + 1)) };
+}
+
+const keysOf = (userId: string) =>
+  Array.from({ length: SAVE_SLOTS }, (_, i) => `${userId}/${i + 1}`);
+const openedAt = (key: string) => all()[key]?.save?.at ?? 0;
+const newest = (keys: string[]) =>
+  keys.reduce<string | undefined>((a, b) => (a && openedAt(a) >= openedAt(b) ? a : b), undefined);
+
+/**
+ * Su quale salvataggio parte una stanza nuova: l'ultimo usato da chi la apre.
+ * old: la banda di prima, di quel server Discord: la prima volta se ne porta via una copia, se ha un posto libero.
+ * back: è uno che rientra in una partita che il server ha perso (si è riavviato): si riprende il salvataggio di quella
+ * stanza, di chiunque sia.
+ */
+export function openSave(userId: string, room: string, old: string, back: boolean): string {
+  const gangs = all();
+  if (back) {
+    const was = newest(
+      Object.keys(gangs).filter((k) => k.includes('/') && gangs[k]!.save?.room === room),
+    );
+    if (was) return was;
+  }
+  const mine = keysOf(userId);
+  const free = mine.find((k) => !gangs[k]);
+  const before = !old.includes('/') && Object.hasOwn(gangs, old) ? gangs[old]! : undefined;
+  if (before && free && !before.taken?.includes(userId)) {
+    (before.taken ??= []).push(userId);
+    const copy = structuredClone(before);
+    delete copy.taken;
+    gangs[free] = copy;
+    return free;
+  }
+  return newest(mine.filter((k) => gangs[k])) ?? mine[0]!;
+}
+
+/** i salvataggi di uno, per la lista */
+export const savesOf = (userId: string): SaveInfo[] =>
+  keysOf(userId).flatMap((key) => {
+    const g = all()[key];
+    if (!g) return [];
+    const { nights, money } = g;
+    return {
+      slot: ownerOf(key).slot,
+      nights,
+      money,
+      rank: rankOf(g),
+      garage: garageOf(g),
+      at: openedAt(key),
+    };
+  });
+
+export function deleteSave(key: string) {
+  delete all()[key];
+  saveGangs();
+}
+
 /** quante bande ci sono nel salvataggio (per /api/health: si vede subito se i salvataggi ci sono) */
 export const gangCount = () => Object.keys(all()).length;
 
@@ -68,8 +139,16 @@ export function loadGang(key: string): GangState {
  * attrezzi, armi, borse e vestiti. Si svuota sul posto: la stanza tiene in mano lo stesso oggetto.
  */
 export function resetGang(g: GangState) {
+  const { save } = g; // resta il salvataggio di chi era
   for (const k of Object.keys(g)) delete (g as Partial<GangState>)[k as keyof GangState];
-  Object.assign(g, { money: 0, nights: 0, upgrades: [], gear: {}, garage: 1 } satisfies GangState);
+  Object.assign(g, {
+    money: 0,
+    nights: 0,
+    upgrades: [],
+    gear: {},
+    garage: 1,
+    save,
+  } satisfies GangState);
 }
 
 export function saveGangs() {

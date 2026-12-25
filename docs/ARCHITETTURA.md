@@ -222,6 +222,7 @@ un terzo.
 | `npc/residents.ts`        | ~1200 | gli abitanti: cosa fanno e come si vedono insieme                                        |
 
 - Il movimento lo decide il client: il server non controlla velocità né muri (TODO in `server/src/game.ts`).
-- I salvataggi sono un file JSON solo: va bene finché gira un solo processo del server.
+- I salvataggi sono un file JSON solo: va bene finché gira un solo processo del server. Su Cloudflare è un valore solo, al
+  massimo 2 MB: se le partite salvate diventassero centinaia va spezzato, uno per salvataggio.
 - Spezzando un file: un commit di soli spostamenti, poi le modifiche. Se è solo spostamento, il nome del bundle stampato
   da `npm run build` (`index-XXXX.js`) di solito non cambia: è una buona prova di non aver rotto niente.
