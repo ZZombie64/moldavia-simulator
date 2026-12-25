@@ -203,9 +203,6 @@ export class HeistRun {
   /** gli imprevisti che devono ancora capitare */
   private events: { what: HeistEvent; at: number }[] = [];
 
-  /** giubbotti pagati ancora da dare */
-  private vests: number;
-
   constructor(
     private readonly host: HeistHost,
     readonly prep: HeistPrep,
@@ -215,7 +212,6 @@ export class HeistRun {
   ) {
     this.plan = bankPlan(prep.seed);
     this.state = freshHeist(prep, day, Object.keys(roles).length || 1);
-    this.vests = prep.extras?.giubbotti ?? 0;
     this.escape = new Escape(host.street!, {
       state: this.state,
       crew: () => this.standing,
@@ -292,8 +288,8 @@ export class HeistRun {
   }
 
   private man(role: HeistRole): HeistMan {
-    // i giubbotti pagati, uno a testa finché ce n'è
-    const vest = this.vests-- > 0;
+    // i giubbotti si pagano una volta, per tutti
+    const vest = !!this.prep.extras?.giubbotti;
     return {
       role,
       hp: heistHp({ role, vest }),

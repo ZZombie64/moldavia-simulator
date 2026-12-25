@@ -101,13 +101,13 @@ export class Shops {
         'El golpe aún no está desbloqueado',
       );
     const { prep } = this.room.job;
-    if (id === 'mazzetta' ? gang.bribe : !extraLeft(prep.extras, id, this.room.clients.size))
+    if (id === 'mazzetta' ? gang.bribe : !extraLeft(prep.extras, id))
       return no('Già pagato', 'Already paid', 'Ya está pagado');
     if (gang.money < EXTRAS[id].price)
       return no('Non bastano i soldi', 'Not enough money', 'No llega el dinero');
     gang.money -= EXTRAS[id].price;
     if (id === 'mazzetta') gang.bribe = true;
-    else prep.extras = { ...prep.extras, [id]: (prep.extras?.[id] ?? 0) + 1 };
+    else prep.extras = { ...prep.extras, [id]: 1 };
     saveGangs();
     this.room.toast(
       T(() =>

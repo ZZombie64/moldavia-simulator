@@ -158,7 +158,7 @@ Sulla lavagna del colpo, di giorno e coi soldi della cassa. Nessuna è obbligato
 no; se in banca non ci si è mai entrati restano pagate. Niente debiti né rate.
 
 - **Basista** (600 lei): la missione segna solo le cassette di sicurezza con dentro l'oro.
-- **Giubbotti** (300 a testa): 50 di vita in più per tutti.
+- **Giubbotti** (250, una volta per tutta la banda [deciso: Phil, 25 dicembre; prima 300 a testa]): 50 di vita in più a testa.
 - **Riserva come si deve** (800): se l'auto della fuga è andata, ne aspetta una uguale e intera.
 
 ## I setup

@@ -221,17 +221,14 @@ export function renderHeistBoard(
       return b;
     }),
   );
-  const n = lobby.players.length;
   $('heist-extras').replaceChildren(
     ...HEIST_EXTRAS.map((id) => {
       const { name, desc, price } = EXTRAS[id];
-      const have = p.extras?.[id] ?? 0;
-      const left = extraLeft(p.extras, id, n);
+      const left = extraLeft(p.extras, id);
       const b = document.createElement('button');
       b.className = left ? '' : 'done';
       b.disabled = !left || g.money < price;
-      const count = id === 'giubbotti' ? ` · ${Math.min(have, n)}/${n}` : '';
-      b.innerHTML = `<span>${name.toUpperCase()}${count}</span><small>${desc}</small><small class="pay">${left ? `${price} lei` : extraPaid()}</small>`;
+      b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small class="pay">${left ? `${price} lei` : extraPaid()}</small>`;
       b.onclick = () => act.extra(id);
       return b;
     }),
