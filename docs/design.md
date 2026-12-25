@@ -1263,7 +1263,8 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
   I bambini (anche nella culla) vanno giù in ragdoll, smettono di piangere e tornano a dormire fino a domani: niente sangue, non muoiono (Davide, 16 dicembre). Così servono a far tacere chi piange.
 - **Ricariche a schermo** [deciso]: in basso a destra una barra col tempo che manca: il fiato del Forte (sempre visibile) e la ricarica
   della doppietta. Gli altri ruoli non hanno abilità a tempo.
-- **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma.
+- **Il palazzo della banda** ha la facciata dipinta come la bandiera moldava, con lo stemma. Dal 24 dicembre la bandiera è
+  vernice a rullo stinta sui pannelli di cemento, coi balconi chiusi alla buona [ordine di Phil; il come: proposta].
 - **Schermo più pulito:** in macchina solo marcia, velocità e avvisi; gli aiuti spariscono.
 
 #### Stealth in casa [deciso da Phil il 12 dicembre: cono visivo, più stealth, più pericoli; numeri: proposta]
@@ -1583,6 +1584,8 @@ fa. (Prima valeva solo per i personaggi.) Lo stile non cambia, plastilina sotto 
 
 Riferimento: `docs/stile/1-plastilina.jpg` e la pagina `client/style-test.html` (tasto 1).
 
+- **Tono crudo** [deciso: Phil, 24 dicembre]: la Moldavia degli anni '90 non è ricca. Tutto è usato, rattoppato, sporco,
+  arrangiato con quello che c'era; niente negozi eleganti, niente cose nuove e lucide se non per un motivo preciso.
 - **Modelli:** pupazzi e set di plastilina, tozzi, mai perfettamente dritti. Le forme base vengono
   deformate dallo shader (rumore) così sembrano modellate a mano.
 - **Shading:** shader nostro (`client/src/styletest/clay.ts`): luce avvolgente morbida, bordo chiaro,
@@ -1595,6 +1598,12 @@ Riferimento: `docs/stile/1-plastilina.jpg` e la pagina `client/style-test.html` 
   la luce a tempo, tappeti alle pareti, televisori a tubo. Palette arancio sodio, blu notte, verde scale,
   marrone tappeti, slavata dal VHS. Quartieri e monumenti reali di Chișinău, stilizzati; marche, auto,
   negozi e persone inventati.
+
+### Interfaccia [ordine di Phil, 24 dicembre: rifatta; il come: proposta]
+
+Due mani sole. Ciò che sta sopra alla partita, il menu e le impostazioni li scrive la **videocamera** (carattere a puntini
+nostro, riquadri neri, la scelta al negativo). Ciò che si apre o si prende in mano è **carta da garage**: lavagna, sughero,
+cartone, quaderno, nastro adesivo. I tasti nei suggerimenti sono cappucci (`ui/keys.ts`).
 
 ## Vincoli tecnici
 
