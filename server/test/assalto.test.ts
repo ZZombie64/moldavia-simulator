@@ -327,6 +327,41 @@ test('non sanno sempre dove siete: chi sparisce lo cercano', () => {
   assert.ok(Math.hypot(m.x - real.x, m.z - real.z) > 3, 'credono che sia ancora di là');
 });
 
+test('vengono a prendervi: non restano ferme dove non vi vedono', (t) => {
+  let still = 0,
+    all = 0;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const b = bank(2, seed);
+    b.run.alarm('guardia');
+    const at = new Map<string, { x: number; z: number; t: number }>();
+    let next = 0;
+    b.step(150, () => {
+      if (b.run.state.wave.phase !== 'assalto') return;
+      // un colpo al mezzo secondo su chi si vede: sono i feriti quelli che andavano a nascondersi
+      if (Date.now() >= next) {
+        next = Date.now() + 500;
+        const me = b.spots[Math.floor(Math.random() * 2)]!;
+        const hit = b.inner.guards.find((q) => bankSees(b.plan, b.run.state.open, me, q, 1.5));
+        if (hit) b.shoot(hit.k, me);
+      }
+      for (const g of b.inner.guards) {
+        if (g.enter || g.doing === 'via' || g.kind === 'vecchio') continue;
+        all++;
+        const was = at.get(g.k);
+        if (!was || Math.hypot(was.x - g.x, was.z - g.z) > 0.3)
+          at.set(g.k, { x: g.x, z: g.z, t: Date.now() });
+        else if (
+          Date.now() - was.t > 2500 &&
+          !b.spots.slice(0, 2).some((p) => bankSees(b.plan, b.run.state.open, g, p, 1.5))
+        )
+          still++;
+      }
+    });
+  }
+  t.diagnostic(`ferme fuori vista: ${((100 * still) / all).toFixed(1)}%`);
+  assert.ok(still < all * 0.015, `ferme fuori vista ${still} su ${all}`);
+});
+
 test('quanto è dura da soli, in due, in quattro, in cinque', (t) => {
   const table = [1, 2, 4, 5].map((crew) => {
     let inn = 0,

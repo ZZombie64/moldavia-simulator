@@ -35,8 +35,17 @@ interface Bit {
   clank?: (at: P3) => void;
   /** scheggia o scintilla: rimbalza senza rumore; la scintilla vola di punta e si allunga con la velocità */
   bit?: 'scheggia' | 'scintilla';
-  /** da che mucchio viene: finito, ci torna e si riusa */
-  from?: string;
+  /** di che forma è: la disegna quella, tutti i pezzi uguali insieme (le armi cadute no: stanno nella scena) */
+  from?: Shape;
+}
+/** una forma e tutti i pezzi che ce l'hanno: un disegno solo a istanze, invece di uno per scheggia e per ombra */
+interface Shape {
+  draws: THREE.InstancedMesh[];
+  /** quelli che si vedono: solo posto, verso e misura, non stanno nella scena */
+  live: THREE.Object3D[];
+  /** fori e macchie stanno fermi: si riscrivono solo quando cambiano */
+  still: boolean;
+  dirty: boolean;
 }
 /** di che cosa è fatto quello che si colpisce */
 export type Surface = 'muro' | 'legno' | 'metallo' | 'vetro';
@@ -48,6 +57,8 @@ const MAX_SHELLS = 16;
 const MAX_TOSSED = 14;
 /** pezzetti in volo tutti insieme: oltre, spariscono i più vecchi */
 const MAX_BITS = 240;
+/** quanti pezzi della stessa forma insieme: i bossoli e le scie passano un po' il limite qui sopra */
+const MAX_SAME = 320;
 /** quanti buchi nel muro perdono ancora briciole */
 const MAX_LEAKS = 7;
 /** i pezzi dello scudo */
@@ -80,9 +91,9 @@ export function createGunFx(
   soil: (at: THREE.Vector3) => boolean,
 ) {
   const bits: Bit[] = [];
-  const holes: { obj: THREE.Object3D; from: string }[] = [];
-  /** i pezzetti finiti, pronti per il prossimo sparo: a raffica non se ne costruiscono di nuovi */
-  const spare = new Map<string, THREE.Object3D[]>();
+  const holes: { obj: THREE.Object3D; from: Shape }[] = [];
+  /** le forme già costruite: a raffica non se ne costruiscono di nuove */
+  const shapes = new Map<string, Shape>();
   /** fuoco e scintille: più chiari di qualunque muro illuminato dal lampo, se no accanto sembrano spenti */
   const hot = clayMaterial({
     vertexColors: true,
@@ -93,33 +104,83 @@ export function createGunFx(
   });
   /** fori e macchie: vengono avanti di 5 cm (solo in profondità), perché fuori i muri si gonfiano fino a 4 */
   const flat = clayDecal({ vertexColors: true, pull: 0.05 });
-  const paint = (obj: THREE.Object3D, mat: THREE.Material) =>
-    obj.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.material = mat;
+  /** la forma numero n di `many`: si costruisce la prima volta che serve */
+  const shape = (
+    id: string,
+    variant: string | undefined,
+    fine: boolean,
+    n: number,
+    many: number,
+  ) => {
+    const key = `${id}|${variant}|${fine}|${n}`;
+    let s = shapes.get(key);
+    if (s) return s;
+    const { group } = assetMesh(id, {
+      variant,
+      fine,
+      rnd: many > 1 ? () => (n + 0.5) / many : undefined,
     });
-  /** many: quante forme diverse tenere prima di cominciare a riusarle */
-  const take = (id: string, variant?: string, fine = false, many = 1) => {
-    const from = `${id}|${variant}|${fine}`;
-    const pile = spare.get(from) ?? [];
-    spare.set(from, pile);
-    const old = pile.length >= many ? pile.shift() : undefined;
-    const obj =
-      old ?? assetMesh(id, { variant, fine, rnd: many > 1 ? Math.random : undefined }).group;
-    if (!old && (id === 'lampo-sparo' || id === 'scia-colpo' || variant === 'scintilla'))
-      paint(obj, hot);
-    if (!old && id === 'foro-colpo') paint(obj, flat);
-    obj.rotation.set(0, 0, 0);
-    obj.scale.setScalar(1);
-    return { obj, from };
+    const lit = id !== 'lampo-sparo' && id !== 'scia-colpo' && variant !== 'scintilla';
+    const still = id === 'foro-colpo' || variant === 'schizzo' || variant === 'pozza';
+    const draws = (group.children as THREE.Mesh[]).map((part) => {
+      const mat = still ? flat : lit ? (part.material as THREE.Material) : hot;
+      const mesh = new THREE.InstancedMesh(part.geometry, mat, MAX_SAME);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.name = id;
+      mesh.count = 0;
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      // il fuoco e quello che è appiccicato al muro non fanno ombra
+      mesh.userData.backdrop = still || !lit;
+      scene.add(mesh);
+      return mesh;
+    });
+    shapes.set(key, (s = { draws, live: [], still, dirty: false }));
+    return s;
   };
-  const give = (obj: THREE.Object3D, from?: string) => {
+  /** many: quante forme diverse ci sono */
+  const take = (id: string, variant?: string, fine = false, many = 1) => {
+    const from = shape(id, variant, fine, Math.floor(Math.random() * many), many);
+    return { obj: new THREE.Object3D(), from };
+  };
+  const show = (obj: THREE.Object3D, from?: Shape) => {
+    if (!from) return void scene.add(obj);
+    from.live.push(obj);
+    from.dirty = true;
+  };
+  const give = (obj: THREE.Object3D, from?: Shape) => {
+    if (from) {
+      from.live.splice(from.live.indexOf(obj), 1);
+      from.dirty = true;
+      return;
+    }
+    // un'arma caduta è solo sua: senza dispose la sua forma resterebbe sulla scheda video
     scene.remove(obj);
-    if (from) spare.get(from)?.push(obj);
+    obj.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+  };
+  /** i pezzi dove sono adesso, passati alla scheda video */
+  const draw = () => {
+    for (const s of shapes.values()) {
+      if (!s.dirty && (s.still || !s.live.length)) continue;
+      s.dirty = false;
+      const n = Math.min(MAX_SAME, s.live.length);
+      for (let i = 0; i < n; i++) s.live[i]!.updateMatrix();
+      for (const m of s.draws) {
+        for (let i = 0; i < n; i++) m.setMatrixAt(i, s.live[i]!.matrix);
+        m.count = n;
+        m.visible = n > 0;
+        m.instanceMatrix.clearUpdateRanges();
+        m.instanceMatrix.addUpdateRange(0, n * 16);
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
   };
   /** di che cosa è fatto un punto (la banca lo sa); null: non si sa */
   let surface: ((at: THREE.Vector3) => Surface | null) | null = null;
   /** schizzi e pozze di sangue: restano lì per la notte, i più vecchi spariscono */
-  const stains: { obj: THREE.Object3D; size: number; grow: number }[] = [];
+  const stains: { obj: THREE.Object3D; from: Shape; size: number; grow: number }[] = [];
   const stain = (
     variant: 'schizzo' | 'pozza',
     point: THREE.Vector3,
@@ -127,17 +188,19 @@ export function createGunFx(
     size: number,
     slow = 0,
   ) => {
-    const obj = assetMesh('sangue', { variant, fine: true, rnd: Math.random }).group;
-    paint(obj, flat);
+    const { obj, from } = take('sangue', variant, true, variant === 'pozza' ? 3 : 5);
     obj.position.copy(point).addScaledVector(normal, 0.004);
     obj.quaternion.setFromUnitVectors(X, normal);
     // per terra si gira a caso; sul muro no, se no le colature andrebbero in su
     if (normal.y > 0.5)
       obj.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, rand(0, 6)));
     obj.scale.setScalar(slow ? 0.05 : size);
-    scene.add(obj);
-    stains.push({ obj, size, grow: slow ? size / slow : 0 });
-    if (stains.length > MAX_STAINS) scene.remove(stains.shift()!.obj);
+    show(obj, from);
+    stains.push({ obj, from, size, grow: slow ? size / slow : 0 });
+    if (stains.length > MAX_STAINS) {
+      const old = stains.shift()!;
+      give(old.obj, old.from);
+    }
   };
   /** lampi di luce: si spengono in un soffio */
   const glows: { l: PointLight; col: THREE.Vector3; t: number; life: number }[] = [];
@@ -152,7 +215,7 @@ export function createGunFx(
     glows.push({ l: { pos, col: col.clone(), range }, col, t: 0, life });
 
   const add = (obj: THREE.Object3D, o: Partial<Bit> & { life: number }) => {
-    scene.add(obj);
+    show(obj, o.from);
     const b: Bit = {
       obj,
       vel: new THREE.Vector3(),
@@ -217,7 +280,7 @@ export function createGunFx(
     const { speed = 2.4, spread = 1.4, size = 1, spark = false } = o;
     const { life = spark ? 0.6 : 5, floor = under(at) } = o;
     for (let i = 0; i < few(n); i++) {
-      const { obj: g, from } = take(what[0], what[1], false, spark ? 1 : 6);
+      const { obj: g, from } = take(what[0], what[1], false, spark ? 1 : 3);
       g.position.copy(at);
       const vel = out
         .clone()
@@ -316,16 +379,16 @@ export function createGunFx(
     const known = fixed ? (surface?.(point) ?? null) : null;
     const made = known ?? (fixed ? 'muro' : 'metallo');
     if (fixed && !dirt && made !== 'vetro') {
-      const shape =
+      const kind =
         made === 'legno' ? 'legno' : made === 'metallo' ? 'ferro' : shotgun ? 'fucile' : 'pistola';
-      const { obj: hole, from: pile } = take('foro-colpo', shape, true, 12);
-      if (shotgun && shape !== 'fucile') hole.scale.setScalar(0.6);
+      const { obj: hole, from: pile } = take('foro-colpo', kind, true, 4);
+      if (shotgun && kind !== 'fucile') hole.scale.setScalar(0.6);
       hole.position.copy(point).addScaledVector(normal, 0.006);
       hole.quaternion.setFromUnitVectors(X, normal);
       // il legno si strappa lungo la vena, che sta in verticale; il resto si gira a caso
-      if (shape !== 'legno')
+      if (kind !== 'legno')
         hole.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, rand(0, 6)));
-      scene.add(hole);
+      show(hole, pile);
       holes.push({ obj: hole, from: pile });
       if (holes.length > MAX_HOLES) {
         const old = holes.shift()!;
@@ -586,7 +649,7 @@ export function createGunFx(
     /** un muro che salta verso out: lampo, scintille, calcinacci in volo e una nuvola che riempie la stanza */
     blast(at: THREE.Vector3, out: THREE.Vector3) {
       for (let i = 0; i < 3; i++) {
-        const { obj: g, from } = take('lampo-sparo', 'vampa', false, 6);
+        const { obj: g, from } = take('lampo-sparo', 'vampa', false, 3);
         const way = out
           .clone()
           .add(toss3(i ? 0.8 : 0.1, -0.2, 0.7))
@@ -627,7 +690,7 @@ export function createGunFx(
     boom(at: THREE.Vector3) {
       const mid = at.clone().setY(at.y + 0.35);
       for (let i = 0; i < 4; i++) {
-        const { obj: g, from } = take('lampo-sparo', 'vampa', false, 6);
+        const { obj: g, from } = take('lampo-sparo', 'vampa', false, 3);
         const way = toss3(i ? 0.9 : 0.1, 0.7, 1).normalize();
         g.position.copy(at).addScaledVector(way, 0.15);
         g.quaternion.setFromUnitVectors(Z, way);
@@ -722,7 +785,7 @@ export function createGunFx(
           'lampo-sparo',
           shotgun ? 'vampa' : 'lampo',
           false,
-          6,
+          3,
         );
         const smg = weapon === 'mitra9';
         // la mitraglietta fa vampe corte, le pistole una piena
@@ -783,7 +846,7 @@ export function createGunFx(
         trail.position.copy(at);
         trail.quaternion.setFromUnitVectors(Z, dir.clone().negate());
         trail.scale.set(1, 1, Math.max(0.5, at.distanceTo(to)));
-        scene.add(trail);
+        show(trail, pile);
         bits.push({
           from: pile,
           obj: trail,
@@ -820,6 +883,7 @@ export function createGunFx(
         if (s.grow) {
           const k = Math.min(s.size, s.obj.scale.x + s.grow * dt);
           s.obj.scale.setScalar(k);
+          s.from.dirty = true;
           if (k >= s.size) s.grow = 0;
         }
       for (const s of [...smoking]) {
@@ -932,6 +996,7 @@ export function createGunFx(
           }
         }
       }
+      draw();
     },
     /** per le prove */
     get count() {
@@ -944,10 +1009,14 @@ export function createGunFx(
       };
     },
     dispose() {
-      for (const b of bits) scene.remove(b.obj);
-      for (const h of holes) scene.remove(h.obj);
-      spare.clear();
-      for (const s of stains) scene.remove(s.obj);
+      for (const b of bits) if (!b.from) give(b.obj);
+      for (const s of shapes.values())
+        for (const m of s.draws) {
+          scene.remove(m);
+          m.geometry.dispose();
+          m.dispose();
+        }
+      shapes.clear();
       stains.length = 0;
       bits.length = holes.length = glows.length = smoking.length = leaks.length = 0;
       smoke.clear();

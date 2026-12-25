@@ -243,9 +243,10 @@ export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.rou
 /**
  * dentro la banca: sono tanti, quindi ognuno fa meno male. Tarato con le partite simulate (scripts/partite.ts) perché un
  * gruppo medio arrivi all'oro una volta su due, uguale da uno a cinque [deciso da Phil, 25 dicembre; sostituisce le tre su
- * quattro del 24]. Poi raddoppiato, insieme alla vita delle guardie [chiesto da Phil, 25 dicembre]: ora è molto più dura
+ * quattro del 24]. Poi raddoppiato, insieme alla vita delle guardie, e infine sceso di un quarto: in cambio mirano meglio,
+ * sparano più in fretta e vengono avanti (PACE, SHARP e CLOSER in assalto.ts) [chiesti da Phil, 25 dicembre]
  */
-export const BANK_DMG = [0.66, 0.96, 1.16, 1.24, 1.2];
+export const BANK_DMG = [0.5, 0.72, 0.87, 0.93, 0.9];
 export const bankDmg = (crew: number) => BANK_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
 /** quanto passa fra una spinta e l'altra: a ogni spinta entrano più squadre insieme, ognuna da un lato suo */
 export const pushMs = (crew: number) => Math.max(4500, 9000 - 900 * crew);

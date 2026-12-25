@@ -45,6 +45,8 @@ export function createWatch(d: BankDeps, stage: Stage) {
             transparent: true,
             depthWrite: false,
             side: THREE.DoubleSide,
+            // un foglio piatto: in due giri Three.js ricercherebbe lo shader due volte a ogni fotogramma
+            forceSinglePass: true,
           }),
         );
         f.frustumCulled = false;

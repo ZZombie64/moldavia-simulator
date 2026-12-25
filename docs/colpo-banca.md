@@ -72,6 +72,10 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
 - **Il doppio di vita e di danno** [deciso: Phil, 25 dicembre]: vale per tutte le guardie, in banca e in strada (`HP`,
   `BANK_DMG`, `STREET_HP`, `STREET_HURT`); all'auto fanno il danno di prima. La visiera del tank regge 24 colpi (erano 14).
   **Supera il «una volta su due» qui sotto**: nelle partite simulate il gruppo medio arriva all'oro di rado.
+- **Meno male a colpo, ma vi vengono addosso** [deciso: Phil, 25 dicembre]: dentro la banca il danno scende di un quarto
+  (`BANK_DMG`), la mira sale del 20% (`SHARP`) e la cadenza pure (`PACE`, in `assalto.ts`). A ogni cambio di posto si fanno
+  sotto, preferiscono la stanza dove siete, da feriti si nascondono solo il tempo di ricaricare. Resta indietro solo il
+  vecchio dei monitor. In strada è tutto come prima.
 - **Chi insegue regge più colpi** [deciso: Phil, 25 dicembre]: i militi delle volanti hanno la vita di quelli in piazza,
   quattro colpi di pistola da soli e di più in tanti. Prima il primo colpo li stendeva sempre.
 - **La porta del caveau aperta ripara** [deciso: Phil, 25 dicembre]: sta ad angolo retto e ferma passi, colpi e sguardi, vostri

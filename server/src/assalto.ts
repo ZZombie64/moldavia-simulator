@@ -87,6 +87,8 @@ export interface Guard extends XZ {
   squad?: string;
   lead?: boolean;
   orderAt?: number;
+  /** quante volte si è già fatto sotto (CLOSER) */
+  pushed?: number;
   /** si è già messo al riparo una volta */
   fled?: boolean;
   gone?: boolean;
@@ -137,6 +139,8 @@ const TAU = Math.PI * 2;
 export const yawTo = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 const gap = (a: XZ, b: XZ) => Math.hypot(a.x - b.x, a.z - b.z);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+/** la pausa fra una raffica e l'altra */
+const rest = (a: number, b: number) => rand(a, b) / PACE;
 
 /** quanto spazio si tiene ognuno (m) */
 export const ELBOW = 0.75;
@@ -145,6 +149,13 @@ const STAND = 1.5;
 const LOW = 0.95;
 /** a che distanza lavora chi ha quel compito */
 const IDEAL = { fuoco: 9, avanti: 4, fianco: 6 } as const;
+/**
+ * premono [Phil, 25 dicembre: stavano ferme dietro alle porte]: a ogni cambio di posto si fa sotto di tanto, fino
+ * a così vicino; e un posto fuori dalla stanza di chi cerca vale poco, anche se è riparato
+ */
+const CLOSER = 1.8;
+const CLOSEST = 2.6;
+const OUTSIDE = 4;
 interface Arm {
   run: number;
   /** colpi per raffica, ms fra un colpo e l'altro, mira, danno */
@@ -154,13 +165,21 @@ interface Arm {
   dmg: [number, number];
   mag: number;
 }
+/**
+ * quanto sparano più in fretta e mirano meglio di prima [Phil, 25 dicembre: +20% l'uno e l'altro, col danno sceso di un
+ * quarto: BANK_DMG]
+ */
+const PACE = 1.2;
+const SHARP = 1.2;
+/** un passo del server (ms): il ritardo di un colpo si recupera su quello dopo, se no la cadenza si arrotonda in su */
+const STEP_MS = 50;
 const ARMS: Record<GuardKind, Arm> = {
   vecchio: { run: 2.7, burst: [1, 2], gap: 480, aim: 0.56, dmg: [9, 13], mag: 6 },
   giovane: { run: 3.4, burst: [2, 3], gap: 400, aim: 0.58, dmg: [9, 13], mag: 8 },
-  capo: { run: 3.1, burst: [2, 3], gap: 360, aim: 0.66, dmg: [10, 14], mag: 10 },
-  milite: { run: 3.4, burst: [3, 4], gap: 130, aim: 0.6, dmg: [6, 9], mag: 20 },
-  assalto: { run: 3, burst: [4, 6], gap: 110, aim: 0.6, dmg: [7, 10], mag: 30 },
-  scudo: { run: 2.9, burst: [1, 2], gap: 380, aim: 0.55, dmg: [9, 13], mag: 10 },
+  capo: { run: 3.1, burst: [2, 3], gap: 400, aim: 0.66, dmg: [10, 14], mag: 10 },
+  milite: { run: 3.4, burst: [3, 4], gap: 150, aim: 0.6, dmg: [6, 9], mag: 20 },
+  assalto: { run: 3, burst: [4, 6], gap: 150, aim: 0.6, dmg: [7, 10], mag: 30 },
+  scudo: { run: 2.9, burst: [1, 2], gap: 400, aim: 0.55, dmg: [9, 13], mag: 10 },
   tank: { run: 1.25, burst: [18, 26], gap: 100, aim: 0.5, dmg: [4, 6], mag: 999 },
 };
 /** quanto regge ognuno [raddoppiato: Phil, 25 dicembre] */
@@ -175,6 +194,8 @@ export const HP: Record<GuardKind, number> = {
 };
 /** la milizia che arriva da fuori, non chi lavora in banca */
 export const isPolice = (k: GuardKind) => k !== 'vecchio' && k !== 'giovane' && k !== 'capo';
+/** chi viene a prendervi: tutti tranne il vecchio dei monitor */
+const presses = (k: GuardKind) => k !== 'vecchio';
 /**
  * lo scudo: regge circa 34 colpi di pistola (Phil, 25 dicembre: era 14), para chi spara da davanti (mezzo angolo), poi si
  * resta storditi un attimo
@@ -268,7 +289,10 @@ export class Assault {
   /** un posto da cui colpire il bersaglio, che nessun compagno ha già preso */
   private choose(g: Guard, t: Foe, all: Guard[]) {
     const { plan } = this.b;
-    const want = IDEAL[g.job];
+    const press = presses(g.kind);
+    const want = press ? Math.max(CLOSEST, IDEAL[g.job] - CLOSER * (g.pushed ?? 0)) : IDEAL[g.job];
+    if (press) g.pushed = (g.pushed ?? 0) + 1;
+    const den = roomAt(plan, t.x, t.z);
     const mates = all.filter((o) => o !== g);
     const taken = mates.map((o) => o.spot ?? o);
     const angles = mates
@@ -291,7 +315,8 @@ export class Assault {
           Math.abs(gap(p, t) - want) * 0.8 +
           gap(p, g) * (g.job === 'fianco' ? 0.12 : 0.3) +
           (this.sees(p, t, t.crouch ? LOW : STAND) ? 0 : 7) -
-          (cover ? 2.6 : 0) -
+          (cover ? 2.6 : 0) +
+          (press && roomAt(plan, p.x, p.z) !== den ? OUTSIDE : 0) -
           // da lati diversi: chi aggira ci tiene di più
           near * (g.job === 'fianco' ? 2.6 : 0.9) +
           Math.random() * 1.2;
@@ -337,7 +362,7 @@ export class Assault {
     // uno copre e uno va: se ne stanno già correndo abbastanza, si resta giù un altro momento
     const near = all.filter((o) => o !== g && isPolice(o.kind) && o.doing !== 'via');
     const moving = near.filter((o) => o.doing === 'va' && o.path.length).length;
-    if (g.spot?.cover && g.rounds && moving > near.length / 2 && Math.random() < 0.8) {
+    if (g.spot?.cover && g.rounds && moving > near.length * 0.7 && Math.random() < 0.6) {
       g.doing = 'giu';
       g.rounds = 1;
       g.until = now + rand(600, 1200);
@@ -355,7 +380,7 @@ export class Assault {
     g.doing = 'spara';
     g.burst = Math.round(rand(...arm.burst));
     // il tempo di alzare l'arma: si vede, e ci si può buttare giù
-    g.nextShot = Math.max(g.nextShot, now + rand(380, 700));
+    g.nextShot = Math.max(g.nextShot, now + rest(380, 700));
     g.lostAt = 0;
   }
   private reload(g: Guard, now: number) {
@@ -558,8 +583,11 @@ export class Assault {
     if (g.path.length) {
       g.mode = slow ? 'avanza' : 'corre';
       g.doing = 'va';
-      const run = g.kind === 'scudo' && slow ? SHIELD_WALK : ARMS[g.kind].run * (slow ? 1 : 0.7);
-      if (this.b.move(g, run, dt)) g.until = now + rand(900, 2600);
+      const run =
+        g.kind === 'scudo' && slow
+          ? SHIELD_WALK
+          : ARMS[g.kind].run * (slow ? 1 : presses(g.kind) ? 0.9 : 0.7);
+      if (this.b.move(g, run, dt)) g.until = now + rand(500, 1300);
       return;
     }
     g.mode = g.spot?.cover && !slow ? 'coperto' : 'fermo';
@@ -568,13 +596,13 @@ export class Assault {
     const last = [...this.memory.values()].sort((a, b) => gap(a, g) - gap(b, g))[0];
     const free = this.covers()
       .filter((p) => !all.some((o) => gap(o.spot ?? o, p) < 1.3) && gap(p, g) > 1.5)
-      .map((p) => ({ p, v: (last ? gap(p, last) : 0) + Math.random() * 9 }))
+      .map((p) => ({ p, v: (last ? gap(p, last) : 0) + Math.random() * 5 }))
       .sort((a, b) => a.v - b.v);
     const p = free[0]?.p;
     g.path = (p && this.route(g, p, false)) || [];
     // dietro una porta ancora chiusa: subito un altro posto
     g.spot = p && g.path.length ? { ...p, cover: true } : null;
-    g.until = now + (g.spot ? rand(900, 2600) : 150);
+    g.until = now + (g.spot ? rand(500, 1300) : 150);
   }
 
   private act(g: Guard, all: Guard[], people: Foe[], seen: Foe[], now: number, dt: number) {
@@ -670,8 +698,8 @@ export class Assault {
         face(4);
         if (g.mag < arm.mag * 0.35) return this.reload(g, now);
         if (now < g.until) return;
-        // due o tre raffiche da un posto, poi si cambia: più vicino, o di lato
-        if (g.rounds >= 3) return void this.go(g, t, all, now);
+        // due raffiche da un posto, poi si cambia: più vicino, o di lato. Chi non vede nessuno non aspetta: va a prenderlo
+        if (g.rounds >= 2 || (!eye && presses(g.kind))) return void this.go(g, t, all, now);
         return this.stand(g, now);
       case 'spara': {
         face(8);
@@ -679,7 +707,7 @@ export class Assault {
         if (g.mag <= 0) return this.reload(g, now);
         if (!eye) {
           g.lostAt ||= now;
-          if (now - g.lostAt > 900) this.go(g, t, all, now);
+          if (now - g.lostAt > (presses(g.kind) ? 450 : 900)) this.go(g, t, all, now);
           return;
         }
         g.lostAt = 0;
@@ -687,13 +715,13 @@ export class Assault {
         this.fire(g, t, arm, now);
         if (g.burst > 0) return;
         g.rounds++;
-        if (g.spot?.cover && g.rounds < 3) {
+        if (g.spot?.cover && g.rounds < 2) {
           g.doing = 'giu';
-          g.until = now + rand(800, 1700);
+          g.until = now + rest(700, 1400);
         } else if (g.rounds >= 2) this.go(g, t, all, now);
         else {
           g.burst = Math.round(rand(...arm.burst));
-          g.nextShot = now + rand(650, 1100);
+          g.nextShot = now + rest(650, 1100);
         }
         return;
       }
@@ -713,7 +741,7 @@ export class Assault {
           face(8);
           g.burst = 1;
           this.fire(g, t, arm, now, 0.55);
-          g.nextShot = now + rand(420, 800);
+          g.nextShot = now + rest(420, 800);
           // troppo vicino per continuare a correre
           if (gap(g, t) < 2.6) this.stand(g, now);
         }
@@ -722,14 +750,15 @@ export class Assault {
     }
   }
 
-  /** ferito: corre al riparo, ci resta un po', e torna */
+  /** ferito: corre al riparo, ci resta un po', e torna; chi preme, giusto il tempo di cambiare il caricatore */
   private recover(g: Guard, now: number, dt: number) {
     if (g.path.length) {
       g.mode = 'corre';
-      this.b.move(g, ARMS[g.kind].run * 1.1, dt);
+      if (this.b.move(g, ARMS[g.kind].run * 1.1, dt) && presses(g.kind))
+        g.until = Math.min(g.until, now + rand(...RELOAD_MS));
     } else {
       g.mode = g.mag < ARMS[g.kind].mag ? 'ricarica' : 'coperto';
-      if (g.mag < ARMS[g.kind].mag && now > g.until - 3000) g.mag = ARMS[g.kind].mag;
+      if (g.mag < ARMS[g.kind].mag && now > g.until - 300) g.mag = ARMS[g.kind].mag;
     }
     if (now < g.until) return;
     g.doing = 'va';
@@ -825,7 +854,7 @@ export class Assault {
     if (!eye || now < g.nextShot) return;
     if (g.burst <= 0) {
       g.burst = Math.round(rand(...arm.burst));
-      g.nextShot = now + rand(900, 1700);
+      g.nextShot = now + rest(900, 1700);
       return;
     }
     g.mode = 'spara';
@@ -871,14 +900,16 @@ export class Assault {
   private fire(g: Guard, t: Foe, arm: Arm, now: number, k = 1) {
     g.burst--;
     g.mag--;
-    g.nextShot = now + arm.gap;
+    // PACE vale anche per le pause fra le raffiche (rest)
+    g.nextShot = Math.max(g.nextShot, now - STEP_MS) + arm.gap / PACE;
     const mates = this.crowd.filter(
       (o) => o !== g && o.target === t.id && now - (o.aimedAt ?? -1e9) < 1100,
     ).length;
     if (mates < Math.min(AIMERS, this.b.crew())) g.aimedAt = now;
     else k *= 0.15;
     const p =
-      k && Math.max(0.02, (arm.aim - gap(g, t) * 0.027 - (t.crouch ? 0.14 : 0)) * k * CROWD_AIM);
+      k &&
+      Math.max(0.02, (arm.aim - gap(g, t) * 0.027 - (t.crouch ? 0.14 : 0)) * k * CROWD_AIM * SHARP);
     this.b.shoot(g, t.id, Math.random() < p, Math.round(rand(...arm.dmg)));
   }
 
