@@ -13,8 +13,6 @@ export const HEIST_EXTRAS: readonly HeistExtra[] = ['basista', 'giubbotti', 'ris
 export const BRIBE_DELAY = 45;
 /** quanta vita in più dà il giubbotto */
 export const VEST_HP = 50;
-/** e l'elmetto tattico (OUTFIT.hat in gear.ts) */
-export const HELMET_HP = 25;
 
 export const EXTRAS: Record<ExtraId, { name: string; desc: string; price: number }> = {
   mazzetta: tl(

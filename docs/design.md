@@ -199,8 +199,9 @@ investiti), completo bianco (10.000 lei in una notte), velluto bordeaux (una par
 bomber dorato (5.000 in una notte), bomber col drago (auto tutta potenziata), cappotto di pelle lungo (colpo senza
 allarme), pelliccia (padroni della Moldavia).
 **La tenuta tattica** [chiesta da Phil] si compra da Franciscu dopo il primo colpo in banca riuscito: corpetto 2.500, elmetto
-900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. Durante il colpo il corpetto vale come il giubbotto
-della lavagna (+50 vita, non si sommano) e l’elmetto altri 25; il resto è solo da vedere.
+900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. È tutta solo da vedere: nessun
+vestito dà vantaggi [deciso da Phil, 25 dicembre; prima corpetto ed elmetto davano vita in più nel colpo]. La vita in più la dà
+solo il giubbotto pagato sulla lavagna del colpo.
 
 **Spese facoltative** [decise da Phil, 25 dicembre; numeri: proposta]: si pagano di giorno, valgono una volta, niente
 debiti. Dallo Zio Tolea la mazzetta alla pattuglia (400: la milizia ci mette 45 secondi in più per una notte); sulla

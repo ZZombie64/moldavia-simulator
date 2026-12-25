@@ -109,8 +109,6 @@ export interface HeistHost {
     crouch: boolean;
     torch?: boolean;
     hush?: number;
-    /** giubbotto ed elmetto suoi, quelli della tenuta tattica */
-    armor?: { vest: boolean; helmet: boolean };
     out: boolean;
   }[];
   broadcast(msg: ServerMessage): void;
@@ -250,7 +248,7 @@ export class HeistRun {
       },
       move: (g, speed, dt) => this.move(g, speed, dt),
     });
-    for (const [id, role] of Object.entries(roles)) this.state.men[id] = this.man(id, role);
+    for (const [id, role] of Object.entries(roles)) this.state.men[id] = this.man(role);
     this.plan.guards.forEach((g, i) => {
       const r = roomOf(this.plan, g.loop[0]!);
       const at = g.post ?? this.clear({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
@@ -265,16 +263,13 @@ export class HeistRun {
     return !!this.prep.how?.includes('vecchio');
   }
 
-  private man(id: string, role: HeistRole): HeistMan {
-    const own = this.host.people().find((p) => p.id === id)?.armor;
-    // i giubbotti pagati, uno a testa finché ce n'è; a chi ha il suo non serve
-    const vest = own?.vest || this.vests-- > 0;
-    const helmet = !!own?.helmet;
+  private man(role: HeistRole): HeistMan {
+    // i giubbotti pagati, uno a testa finché ce n'è
+    const vest = this.vests-- > 0;
     return {
       role,
-      hp: heistHp({ role, vest, helmet }),
+      hp: heistHp({ role, vest }),
       ...(vest ? { vest } : {}),
-      ...(helmet ? { helmet } : {}),
       bag: 0,
       quiet: this.prep.done.includes('silenziatori') ? SILENT_SHOTS : 0,
       sacks: this.prep.done.includes('sacchi') ? SACKS_EACH : 0,
@@ -325,7 +320,7 @@ export class HeistRun {
   join(id: string, role: HeistRole) {
     if (this.day || this.state.men[id]) return;
     const s = this.state;
-    s.men[id] = this.man(id, role);
+    s.men[id] = this.man(role);
     // uno in più: finché il caveau è chiuso c'è più oro anche per lui
     const crew = Object.keys(s.men).length;
     if (crew > s.crew && !s.open.includes('caveau')) {
