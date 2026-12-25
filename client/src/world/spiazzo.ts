@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { RGB } from '../render/clay';
 import type { StaticBatch } from './batch';
 import {
@@ -137,6 +138,70 @@ export function lot(b: StaticBatch, [x0, x1, z0, z1]: Rect, y: number, c: RGB, k
             dark,
           );
         }
+  s.done();
+}
+
+const TILT = new THREE.Euler();
+/**
+ * Una lastra sola, posata con altre: storta, scheggiata su uno spigolo, qualcuna spaccata in due. `rot` la inclina
+ * come il prato sotto. Il caso viene dal posto: non consuma numeri a nessuno.
+ */
+export function flag(
+  b: StaticBatch,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  d: number,
+  c: RGB,
+  rot: [number, number, number] = [0, 0, 0],
+) {
+  const seed = Math.round(x * 13 + z * 57);
+  const h = (k: number) => cellHash(seed, k, 31);
+  const place = new THREE.Matrix4()
+    .makeRotationFromEuler(TILT.set(rot[0], rot[1] + (h(0) - 0.5) * 0.05, rot[2]))
+    .setPosition(x, y, z)
+    .multiply(onFloor(0, 0, 0));
+  const s = new Skin(b, place, 16);
+  const tone = (u: number, v: number) => {
+    const edge = clamp(Math.min(w / 2 - Math.abs(u), d / 2 - Math.abs(v)) / 0.3);
+    return shade(groundTone('lastre', c, x + u, z + v), (0.8 + 0.32 * h(1)) * (0.82 + 0.18 * edge));
+  };
+  // gli spigoli: uno su cinque è saltato
+  const [a, e] = [w / 2, d / 2];
+  const pts: [number, number][] = [];
+  for (const [i, [su, sv]] of (
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const
+  ).entries()) {
+    const chip = h(2 + i) < 0.2 ? Math.min(w, d) * (0.14 + 0.2 * h(6 + i)) : 0.03;
+    const [p, q]: [number, number][] = [
+      [su * (a - chip), sv * e],
+      [su * a, sv * (e - chip)],
+    ];
+    pts.push(...(su * sv > 0 ? [p!, q!] : [q!, p!]));
+  }
+  const ring = pts.map((_, i): number[] => [0, 1 + i, 1 + ((i + 1) % pts.length)]).flat();
+  const all: [number, number][] = [[(h(10) - 0.5) * w * 0.4, (h(11) - 0.5) * d * 0.4], ...pts];
+  s.add(
+    all,
+    0,
+    all.map(([u, v]) => tone(u, v)),
+    ring,
+  );
+  if (h(12) < 0.4) {
+    // la spaccatura va da un lato a quello di fronte
+    const [p, q] = [(h(13) - 0.5) * w * 0.7, (h(14) - 0.5) * w * 0.7];
+    const line = [-1, -0.4, 0.2, 1].map((k, i): [number, number] => [
+      p + ((q - p) * (k + 1)) / 2 + (h(15 + i) - 0.5) * 0.25,
+      k * (e - 0.03),
+    ]);
+    s.ribbon(line, 0.045, 0.007, (u, v) => shade(tone(u, v), 0.42));
+  }
   s.done();
 }
 

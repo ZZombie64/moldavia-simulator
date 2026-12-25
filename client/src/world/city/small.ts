@@ -3,6 +3,7 @@ import { CITY_SEED, hashSeed, mulberry32 } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { PALETTE, movedContext, solid, type BuildContext } from '../context';
+import { lot } from '../spiazzo';
 import { wearFront } from './facciata';
 import type { Building, Side } from './plan';
 
@@ -247,7 +248,13 @@ function shop(f: Frame, b: Building) {
   const light = shade(look.wall, 1.16),
     dark = shade(look.wall, 0.78);
   // marciapiede di cemento davanti alla vetrina
-  f.ctx.decal.box(front + 1.2, 0.03, 0, 2.4, 0.01, f.long, [0.5, 0.49, 0.45]);
+  lot(
+    f.ctx.decal,
+    [front, front + 2.4, -f.long / 2, f.long / 2],
+    0.035,
+    [0.5, 0.49, 0.45],
+    'lastre',
+  );
   const n = b.doors ?? 1;
   const unit = f.long / n;
   const canvas = pick(f, CANVAS);

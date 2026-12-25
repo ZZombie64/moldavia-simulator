@@ -3,6 +3,7 @@ import { buildKit, stampAsset, type AssetOpts } from '../../assets';
 import { CAR_COLORS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
+import { flag } from '../spiazzo';
 import { buildPavement, createEdges } from './pavement';
 import type { Line } from './roads';
 import { KIOSK, KVAS, MELONS, STALLS, STOPS } from './places';
@@ -163,7 +164,7 @@ export function buildDressing(
         for (let z = p.z - p.d / 2 + 7.5; z < p.z + p.d / 2 + 1; z += 3) {
           if (roadNet.fromEdge(x, z) < 1.8 || rnd() < 0.04) continue;
           const g = 0.38 + rnd() * 0.08;
-          ctx.decal.box(x, 0.02, z, 2.9, 0.01, 2.9, [g, g * 0.98, g * 0.91]);
+          flag(ctx.decal, x, 0.025, z, 2.92, 2.92, [g, g * 0.98, g * 0.91]);
         }
   for (const [x, z, yaw] of STALLS) put('banco-mercato', x, z, yaw);
   put('chiosco', ...KIOSK);

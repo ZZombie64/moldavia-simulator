@@ -1,6 +1,7 @@
 import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
+import { lot } from '../spiazzo';
 import { DRIVES, HILL_ROADS, MEZZACOSTA, PADS, SALITA, nearestOn, type HillRoad } from './collina';
 import { villaTurn } from '../apartments/villa';
 import { PLACES, villaId, villaKind } from '@game/shared';
@@ -74,7 +75,8 @@ export function buildTown(ctx: BuildContext, rnd: () => number) {
     const deep = b.id === 'milizia-navi' || b.id === 'posta-navi' ? 2.2 : 3.5;
     const cx = b.x + dx * (b.w / 2 + deep / 2),
       cz = b.z + dz * (b.d / 2 + deep / 2);
-    ctx.decal.box(cx, 0.03, cz, dx ? deep : b.w * 0.6, 0.02, dz ? deep : b.d * 0.6, PAVING);
+    const [hw, hd] = [(dx ? deep : b.w * 0.6) / 2, (dz ? deep : b.d * 0.6) / 2];
+    lot(ctx.decal, [cx - hw, cx + hw, cz - hd, cz + hd], 0.04, PAVING, 'lastre');
   }
   // la volante della stazione, e l'arredo attorno agli ingressi
   put('fuoristrada-milizia', 397, 37, E);
@@ -115,7 +117,7 @@ function buildBoatyard(ctx: BuildContext, put: Put) {
   // la stradina dalla strada del molo: ghiaia fin dentro il piazzale
   const road = NAVI_ROADS[1]!;
   const x1 = road.at - road.w / 2 - (road.walk ?? 1.8);
-  ctx.decal.box((x + x1) / 2, 0.03, z + 6, x1 - x, 0.02, 5, [0.4, 0.37, 0.32]);
+  lot(ctx.decal, [x, x1, z + 3.5, z + 8.5], 0.04, [0.4, 0.37, 0.32], 'terra');
   // il muretto verso la strada, col passo aperto
   for (let q = z - hz + 1.5; q < z + hz; q += 3)
     if (Math.abs(q - (z + 6)) > 4) put('muretto-secco', x1 - 0.6, q, 0);

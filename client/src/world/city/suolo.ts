@@ -577,6 +577,141 @@ function oldRepairs(
   });
 }
 
+// ---------------------------------------------------------------- il fosso
+const MURK: RGB = [0.155, 0.185, 0.15];
+const ALGAE: RGB = [0.27, 0.315, 0.12];
+const SILT: RGB = [0.25, 0.21, 0.145];
+/** L'acqua ferma del fosso: torbida in mezzo, fango sulle rive, tappeti d'alghe a chiazze. */
+export function ditchWater(b: StaticBatch, y: number, heightAt: (x: number, z: number) => number) {
+  const s = new Skin(b, onFloor(0, y, 0), 16);
+  const across = [-2.35, -1.7, -0.85, 0, 0.85, 1.7, 2.35];
+  const tone = (x: number, z: number, t: number): RGB => {
+    const still = noise(x / 5 + 31, z / 5) * 0.6 + noise(x / 1.6, z / 1.6 + 60) * 0.5;
+    const rim = smooth((Math.abs(t) - 1) / 1.3);
+    let c = shade(MURK, 0.72 + 0.5 * noise(x / 2.8 + 12, z / 2.8 + 5));
+    c = mix(c, ALGAE, smooth((still + rim * 0.18 - 0.6) / 0.14) * 0.85);
+    return mix(c, SILT, rim * 0.6 * (0.5 + noise(x / 1.2, z / 1.2)));
+  };
+  const step = 0.9;
+  for (let d = 0; d + step < DITCH.len; d += step) {
+    // sotto le strade passa in un tubo
+    const m = DITCH.at(d + step / 2);
+    if (heightAt(m.x, m.z) > y) continue;
+    const rows = [d - 0.02, d + step].map((u) =>
+      across.map((t) => {
+        const q = DITCH.at(Math.max(0, u), t);
+        return { at: [q.x, q.z] as P2, c: tone(q.x, q.z, t) };
+      }),
+    );
+    const pts = rows.flat();
+    const n = across.length;
+    s.add(
+      pts.map((q) => q.at),
+      0,
+      pts.map((q) => q.c),
+      across.slice(1).flatMap((_, k) => [k, k + 1, k + n + 1, k, k + n + 1, k + n]),
+    );
+  }
+  s.done();
+}
+
+// ---------------------------------------------------------------- il cantiere fermo
+/** da dove passavano i camion: dal cancello alla betoniera, sotto la gru, e il giro per uscire */
+const HAULS: P2[][] = [
+  [
+    [142.6, -79.5],
+    [142.8, -85],
+    [144.4, -90],
+    [149.5, -92.6],
+    [156, -93.2],
+    [160.6, -96],
+    [161.4, -102],
+    [159.5, -108.6],
+    [152, -110.3],
+  ],
+  [
+    [142.2, -84],
+    [141.2, -89.5],
+    [138, -94.4],
+    [136.8, -100.5],
+    [138.6, -107],
+    [144, -110],
+    [152, -110.6],
+  ],
+];
+const CEMENT: RGB = [0.5, 0.49, 0.455];
+/** la quota di mezzo degli strati, sopra la terra */
+const SITE = 0.04;
+
+/** Per terra al cantiere: i solchi dei camion, le pozze secche, il cemento versato, la ghiaia, l'erba che si riprende. */
+export function wearSite(ctx: BuildContext, wear: (x: number, z: number) => number) {
+  const rnd = mulberry32(CITY_SEED ^ 0x5a04);
+  const s = new Skin(ctx.decal, onFloor(0, 0, 0), 16);
+  const soil = (x: number, z: number) => groundColor(x, z, wear(x, z), 0);
+  const toward = (c: RGB, k: number) => (x: number, z: number) => mix(soil(x, z), c, k);
+  const spill = (x: number, z: number, r: number, y: number, c: RGB, k: number, rim = 0) =>
+    s.blob(x, z, r, r * (0.6 + rnd() * 0.4), y, toward(c, k), toward(c, rim), rnd, 13);
+  for (const way of HAULS) {
+    const line = new THREE.CatmullRomCurve3(way.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+    const n = Math.round(line.getLength() / 0.9);
+    const pts = line.getSpacedPoints(n);
+    for (const side of [-0.95, 0.95]) {
+      // di traverso: terra, l'orlo di fango alzato, il fondo del solco, l'altro orlo, terra
+      const rows = pts.map((p, i) => {
+        const t = line.getTangentAt(i / n);
+        const off = side + (noise(p.x / 1.7, p.z / 1.7 + side * 9) - 0.5) * 0.35;
+        const deep = Math.min(1, (8 * i) / n, 8 * (1 - i / n)) * (0.55 + 0.45 * hash(i, side));
+        return [-0.48, -0.24, 0, 0.24, 0.48].map((w, k) => {
+          const o = off + w * (0.85 + 0.3 * hash(i * 5 + k, side));
+          const [x, z] = [p.x - t.z * o, p.z + t.x * o];
+          const c =
+            k === 2 ? toward(MUD, 0.85 * deep) : toward(k % 2 ? DUST : MUD, k % 2 ? 0.5 * deep : 0);
+          return { at: [x, z] as P2, c: shade(c(x, z), k % 2 ? 1.06 : 1) };
+        });
+      });
+      for (let i = 1; i < rows.length; i++) {
+        const strip = [...rows[i - 1]!, ...rows[i]!];
+        const tris = [0, 1, 2, 3].flatMap((k) => [k, k + 1, k + 6, k, k + 6, k + 5]);
+        s.add(
+          strip.map((q) => q.at),
+          SITE,
+          strip.map((q) => q.c),
+          tris,
+        );
+      }
+    }
+    // dove l'acqua si fermava, nei solchi
+    for (let i = 4; i < n - 3; i += 6 + Math.floor(rnd() * 7)) {
+      const p = pts[i]!;
+      const [x, z] = [p.x + (rnd() - 0.5) * 1.6, p.z + (rnd() - 0.5) * 1.6];
+      const r = 0.8 + rnd() * 0.6;
+      spill(x, z, r, SITE + 0.014, MUD, 0.85);
+      s.blob(x, z, r * 0.7, r * 0.5, SITE + 0.021, () => MUDDY, toward(MUD, 0.8), rnd, 11);
+      for (let k = 0; k < 3; k++)
+        s.crack(x, z, rnd() * 6, r * 0.5, 0.05, SITE + 0.028, () => MUD, rnd);
+    }
+  }
+  // il cemento lavato via dalla betoniera, e le secchiate buttate dove capitava
+  for (const [x, z, r] of [
+    [145.2, -93.4, 1.4],
+    [146.6, -92.6, 0.9],
+    [144.4, -92.2, 0.6],
+    [155.4, -97, 0.8],
+    [140, -104.4, 1],
+    [157.8, -105.6, 0.7],
+  ] as const) {
+    spill(x, z, r, SITE + 0.035, CEMENT, 0.95, 0.55);
+    s.crack(x - r * 0.6, z, 0.4, r, 0.05, SITE + 0.042, () => shade(CEMENT, 0.5), rnd);
+  }
+  // ghiaia sparsa, e l'erba che in trent'anni si è ripresa gli angoli
+  for (let i = 0; i < 46; i++) {
+    const [x, z] = [130 + rnd() * 36, -115.5 + rnd() * 30];
+    if (i % 2) spill(x, z, 0.5 + rnd() * 0.9, SITE - 0.007, GRAVEL, 0.45 + rnd() * 0.3);
+    else spill(x, z, 0.7 + rnd() * 0.8, SITE - 0.014, WEEDS, 0.35 + rnd() * 0.35);
+  }
+  s.done();
+}
+
 // ---------------------------------------------------------------- il verde
 /** passa la geometria a un altro batch con le normali tutte in su: i fili d'erba prendono la luce del prato, e la
  * plastilina li alza e li abbassa interi invece di gonfiarli (sono più sottili di quanto si muove) */
