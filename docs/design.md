@@ -1590,13 +1590,17 @@ In basso a destra del menu iniziale (solo lì) c'è il tasto «dev hour»: chied
 gli aiuti per chi sviluppa fino a che non si ricarica la pagina:
 
 - **N, noclip:** si vola dove si guarda attraverso muri e pavimenti, SPAZIO sale, CTRL scende, SHIFT va più veloce;
+- **F7, il menu** [chiesto da Phil, 25 dicembre]: si apre in partita sopra al gioco e si sceglie coi numeri, senza lasciare
+  il mouse. **1** riporta davanti alla banca tutti quanti, l'auto della fuga e la moto, durante il colpo: chi è su un mezzo
+  scende, chi è dentro la banca esce. **2** comincia il colpo da zero già lì: preparazioni fatte, un ruolo libero a chi non
+  ne ha, e una notte normale a metà si lascia perdere senza conti. **3** e **4** sono F9 e F8;
 - **F8, giorno/notte** [chiesto da Phil, 25 dicembre]: da qualunque punto della mappa, per tutta la banda. Di giorno parte
   la notte senza «pronti» (chi non ha un ruolo ne prende uno libero); di notte arriva l'alba coi conti di sempre. A metà
   del colpo si torna di giorno e basta: niente premi né perdite, e le preparazioni restano;
 - **F9, colpo pronto** [chiesto da Phil, 25 dicembre]: tutte le preparazioni fatte, facoltative comprese. Se alla banda
   manca il grado per il colpo, glielo dà. Resta nel salvataggio della banda.
 
-F8 e F9 li fa il server (`server/src/room/dev.ts`), che controlla la password.
+Quello che c'è nel menu lo fa il server (`server/src/room/dev.ts`), che controlla la password.
 La password sta nel codice del client, quindi chiunque apra il gioco la può leggere: è un cancello leggero, non una
 protezione. Il movimento lo decide il client: il noclip lo usa solo chi l'ha acceso, ma gli altri lo vedono passare nei
 muri. Codice: `client/src/ui/devHour.ts` e `characters/player.ts`.

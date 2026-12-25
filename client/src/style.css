@@ -333,6 +333,56 @@ input {
 #menu #dev-hour button {
   font-size: 15px;
 }
+/* il menu della dev hour, in partita (F7) */
+#dev-menu {
+  position: fixed;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  color: var(--osd);
+  background: rgb(8 8 10 / 0.94);
+  border: 2px solid var(--osd-giallo);
+  font: 700 18px/1.25 var(--camera);
+}
+#dev-menu.hidden {
+  display: none;
+}
+#dev-menu :is(h3, p) {
+  margin: 0;
+  font: inherit;
+  color: var(--osd-giallo);
+}
+#dev-menu p {
+  font-size: 14px;
+  opacity: 0.8;
+}
+#dev-menu button {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 4px 6px;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#dev-menu button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+#dev-menu button b {
+  color: var(--osd-giallo);
+}
+#dev-menu button small {
+  margin-left: auto;
+  opacity: 0.6;
+}
 #dev-form {
   display: flex;
   flex-wrap: wrap;
