@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { RGB } from '../render/clay';
+import { packTint, type RGB } from '../render/clay';
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const m = new THREE.Matrix4();
@@ -9,6 +9,8 @@ const v = new THREE.Vector3();
 const s = new THREE.Vector3();
 
 const nm = new THREE.Matrix3();
+/** il colore di un pezzo tutto uguale, già in byte */
+const one = new Uint8Array(4);
 /** quanto cresce un pezzo quando è pieno */
 const more = (need: number, have: number) => Math.max(need, Math.ceil(have * 1.6), 256);
 
@@ -23,12 +25,11 @@ class Chunk {
   private pos = new Float32Array(0);
   /** direzioni in un byte per asse: a occhio non cambia, e pesano un terzo */
   private nor = new Int8Array(0);
-  private col = new Float32Array(0);
+  /** colori in quattro byte (packTint), anche quelli delle luci che passano 1 */
+  private col = new Uint8Array(0);
   private idx = new Uint32Array(0);
   private n = 0;
   private i = 0;
-  /** il colore più acceso: le luci passano 1, e allora i byte non bastano */
-  private top = 0;
 
   add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB | Float32Array) {
     const P = geo.attributes.position!,
@@ -40,10 +41,10 @@ class Chunk {
       const cap = more(this.n + n, this.n);
       const pos = new Float32Array(cap * 3),
         nor = new Int8Array(cap * 4),
-        col = new Float32Array(cap * 3);
+        col = new Uint8Array(cap * 4);
       pos.set(this.pos.subarray(0, this.n * 3));
       nor.set(this.nor.subarray(0, this.n * 4));
-      col.set(this.col.subarray(0, this.n * 3));
+      col.set(this.col.subarray(0, this.n * 4));
       [this.pos, this.nor, this.col] = [pos, nor, col];
     }
     if (this.i + len > this.idx.length) {
@@ -58,6 +59,7 @@ class Chunk {
     const vp = raw(P),
       vn = raw(N);
     const flat = color.length === 3 && n !== 1;
+    if (flat) packTint(one, 0, color[0]!, color[1]!, color[2]!);
     for (let k = 0, p = this.n * 3, q = this.n * 4; k < n; k++, p += 3, q += 4) {
       const f = vp.at + k * vp.step,
         h = vn.at + k * vn.step;
@@ -77,12 +79,12 @@ class Chunk {
       nor[q] = Math.round(nx * l);
       nor[q + 1] = Math.round(ny * l);
       nor[q + 2] = Math.round(nz * l);
-      const from = flat ? 0 : k * 3;
-      for (let j = 0; j < 3; j++) {
-        const v = color[from + j]!;
-        col[p + j] = v;
-        if (v > this.top) this.top = v;
-      }
+      if (flat) {
+        col[q] = one[0]!;
+        col[q + 1] = one[1]!;
+        col[q + 2] = one[2]!;
+        col[q + 3] = one[3]!;
+      } else packTint(col, q, color[k * 3]!, color[k * 3 + 1]!, color[k * 3 + 2]!);
     }
     for (let k = 0; k < len; k++) idx[this.i + k] = this.n + (I ? I.array[k]! : k);
     this.n += n;
@@ -128,16 +130,7 @@ class Chunk {
     const pos = this.pos.slice(0, n * 3);
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(this.nor.slice(0, n * 4), 4, true));
-    // sempre quattro numeri per colore (il quarto non si usa): se cambiasse da una mesh all'altra Three.js
-    // cambierebbe programma a ogni disegno
-    const bytes = this.top <= 1;
-    const c = bytes ? new Uint8Array(n * 4) : new Float32Array(n * 4);
-    for (let k = 0; k < n; k++)
-      for (let j = 0; j < 3; j++) {
-        const v = this.col[k * 3 + j]!;
-        c[k * 4 + j] = bytes ? Math.round(v * 255) : v;
-      }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 4, bytes));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col.slice(0, n * 4), 4, true));
     const Index = n > 65535 ? Uint32Array : Uint16Array;
     g.setIndex(new THREE.BufferAttribute(new Index(this.idx.subarray(0, this.i)), 1));
     g.boundingSphere = this.sphere(pos);

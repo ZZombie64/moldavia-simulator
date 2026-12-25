@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clayMaterial } from '../render/clay';
 import type { Part } from './kit';
+import { bindSkeleton } from './skeletons';
 
 // La gente (blender/gente/): un modello solo a testa, con le ossa dentro. In piedi, seduto, a letto, sul divano,
 // legato o a terra è sempre lo stesso: qui si muovono le ossa, i vertici restano quelli (e la geometria è una sola,
@@ -277,7 +278,7 @@ export function skinnedMesh(
     let geo = cache.get(k)?.deref();
     if (!geo) cache.set(k, new WeakRef((geo = skinGeometry(own, place))));
     const skin = new THREE.SkinnedMesh(geo, layer === 'glow' ? glow : clay);
-    skin.bind(skel, new THREE.Matrix4());
+    bindSkeleton(skin, skel);
     // la pelle segue le ossa ovunque siano: a terra sta col busto, così si scarta quando non si vede
     skin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, limp ? 0 : 0.9 * sc, 0), 1.9);
     (limp ? tags.busto! : body).add(skin);

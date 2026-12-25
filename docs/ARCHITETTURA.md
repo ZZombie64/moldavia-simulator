@@ -174,6 +174,9 @@ In console, nelle pagine del gioco, c'è `__game`: `__game.net.lobby`, `__game.p
   `box` serve solo a chi poi spegne, toglie o riconosce quel pezzo.
 - **Cose nella scena**: aggiunte a `scene` una per una, col loro punto in `position`. `render/quality.ts` (`lighten`) salta
   da solo le nascoste e quelle più piccole di un pixel; un gruppo fermo nell'origine invece si disegna sempre.
+- **Colori della città**: quattro byte per vertice, anche quelli che passano 1 (`packTint` in `render/clay.ts`).
+- **Pupazzi e gente**: le ossa hanno una texture sulla scheda video. Uno scheletro nuovo passa da `bindSkeleton`
+  (`assets/skeletons.ts`); chi non è più nella scena si libera da solo al cambio fra giorno e notte.
 - **Ombre** (`render/shadows.ts`): si disegnano con gli stessi materiali (`uPass`), prima della scena. Una luce ferma
   prende l'ombra da sola se è fra le più vicine; una che sta su una cosa che si muove va segnata `loose` (o col cono, `dir`).
   Un oggetto che non deve fare ombra (cielo, fondale, polvere) ha `userData.backdrop`. Le posizioni di tutta la scena si

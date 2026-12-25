@@ -1,4 +1,6 @@
 import {
+  L,
+  T,
   WEAPONS,
   SECRET_KINDS,
   type ClientMessage,
@@ -7,7 +9,7 @@ import {
   type Txt,
 } from '@game/shared';
 import { env } from './env.js';
-import { exchangeCode, fetchUser, type DiscordUser } from './discord.js';
+import { DiscordBusy, exchangeCode, fetchUser, instanceGang, type DiscordUser } from './discord.js';
 import { Room, isVec, send } from './room.js';
 import type { GameSocket } from './socket.js';
 import { gangCount } from './gangs.js';
@@ -38,6 +40,32 @@ async function authenticate(msg: Extract<ClientMessage, { t: 'join' }>): Promise
   throw new Error('not authenticated');
 }
 
+/** chi torna con la chiave del suo posto è già stato riconosciuto: a Discord non si richiede niente */
+function returning(msg: Extract<ClientMessage, { t: 'join' }>): DiscordUser | null {
+  const id = typeof msg.resume === 'string' && rooms.get(msg.room)?.userOfKey(msg.resume);
+  return id ? { id, name: '' } : null;
+}
+
+/** la banda di una stanza nuova: per chi gioca su Discord la dice Discord, non il client */
+async function gangFor(msg: Extract<ClientMessage, { t: 'join' }>): Promise<string> {
+  const said = String(msg.gang || msg.room).slice(0, 64);
+  const real = msg.accessToken ? await instanceGang(String(msg.room)) : undefined;
+  if (real === null)
+    throw Object.assign(new Error('unknown activity instance'), {
+      txt: T(() =>
+        L(
+          'Discord non riconosce questa partita: chiudi l’attività e riaprila',
+          'Discord doesn’t recognise this game: close the activity and open it again',
+          'Discord no reconoce esta partida: cierra la actividad y vuelve a abrirla',
+        ),
+      ),
+    });
+  return real ?? said;
+}
+
+/** Discord ha problemi: si può riprovare (il client lo fa da solo, se stava rientrando) */
+const TRY_LATER = 4002;
+
 /** Una connessione nuova: chi la tiene aperta (Node o Cloudflare) passa i messaggi e la chiusura. */
 export function handleConnection(ws: GameSocket) {
   let room: Room | undefined;
@@ -55,12 +83,27 @@ export function handleConnection(ws: GameSocket) {
     if (msg.t === 'join' && !joining) {
       joining = true;
       try {
-        const user = await authenticate(msg);
-        if (ws.readyState !== ws.OPEN) return; // chiuso mentre verificavamo il token
-        room =
-          rooms.get(msg.room) ?? createRoom(msg.room, String(msg.gang || msg.room).slice(0, 64));
+        const user = returning(msg) ?? (await authenticate(msg));
+        const gang = rooms.has(msg.room) ? '' : await gangFor(msg);
+        if (ws.readyState !== ws.OPEN) return; // chiuso mentre chiedevamo a Discord
+        room = rooms.get(msg.room) ?? createRoom(msg.room, gang);
         self = room.join(ws, user, typeof msg.resume === 'string' ? msg.resume : undefined);
       } catch (err) {
+        if (err instanceof DiscordBusy) {
+          console.error(err.message);
+          if (!msg.resume)
+            send(ws, {
+              t: 'error',
+              message: T(() =>
+                L(
+                  'Discord non risponde: riprova fra poco',
+                  'Discord isn’t answering: try again shortly',
+                  'Discord no responde: inténtalo en un momento',
+                ),
+              ),
+            });
+          return ws.close(TRY_LATER, 'discord busy');
+        }
         // gli errori per chi gioca hanno il testo nelle due lingue (txt); gli altri restano com'erano
         send(ws, { t: 'error', message: (err as { txt?: Txt }).txt ?? (err as Error).message });
         ws.close(4001, 'join refused');
