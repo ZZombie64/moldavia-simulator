@@ -59,6 +59,10 @@ I capi del 22 dicembre stanno in `vestiti/nuovi.py`, due per tipo: `Acc_Cusma`, 
 (senza maniche, non si tinge), `Giacca_Abito`, `Pantaloni_Righe` e `Pantaloni_Gessato` (sopra i jeans tinti),
 `Scarpe_Punta` e `Scarpe_Stivali` (al posto di quelle da ginnastica), `Acc_Garofano`, `Acc_Barba`, `Stampa_Ricamo`,
 `Stampa_Cravatta`, `Acc_Prosop`, `Acc_Covrigi`, `Acc_Bracciale`, `Acc_Manopole`.
+I capi del 25 dicembre stanno in `vestiti/grado.py`: le giacche `Giacca_Montone`, `_Chiodo` (borchie), `_Drago` (ricamo sulla
+schiena), `_Pelliccia` (con le falde del cappotto) e la tenuta tattica `Giacca_Tattica`, `Acc_Elmetto`, `Acc_Passamontagna`
+(copre la testa: i capelli si tolgono), `Pantaloni_Tattici` (sopra i jeans tinti), `Scarpe_Anfibi`, `Acc_Radio`,
+`Acc_Guanti_Tattici`. Poche tinte per pezzo: ogni cambio di colore fra due facce sono vertici in più nel file.
 I capelli (`vestiti/capelli.py`) sono due pezzi: `Acc_Capelli` a testa scoperta, `Acc_Capelli_Sotto` con un cappello.
 Gli altri cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
 

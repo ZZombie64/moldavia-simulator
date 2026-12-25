@@ -78,6 +78,8 @@ export function createWardrobe(
   let model: THREE.Object3D | null = null;
   const at = new THREE.Vector3();
   let yaw = 0;
+  /** da dove guarda la videocamera: ferma, gira solo il pupazzo, così si vede anche la schiena */
+  let view = 0;
   let spin = 0;
 
   const panel = document.createElement('div');
@@ -278,7 +280,7 @@ export function createWardrobe(
       open = true;
       outfit = { ...worn() };
       at.copy(feet);
-      yaw = facing;
+      yaw = view = facing;
       panel.classList.remove('hidden');
       document.exitPointerLock?.();
       render();
@@ -297,9 +299,9 @@ export function createWardrobe(
       model.rotation.y = yaw + Math.PI;
       // non dentro la macchina sul ponte, né nei mobili
       const eye = new THREE.Vector3(at.x, at.y + 1.25, at.z);
-      const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const out = new THREE.Vector3(Math.sin(view), 0, Math.cos(view));
       const dist = Math.max(1.2, d.room(eye, out, 2.6) - 0.3);
-      camera.position.set(at.x + Math.sin(yaw) * dist, at.y + 1.25, at.z + Math.cos(yaw) * dist);
+      camera.position.set(at.x + Math.sin(view) * dist, at.y + 1.25, at.z + Math.cos(view) * dist);
       camera.lookAt(at.x, at.y + 0.95, at.z);
       // il pupazzo un po' a sinistra: a destra c'è la lista
       camera.translateX(0.6);

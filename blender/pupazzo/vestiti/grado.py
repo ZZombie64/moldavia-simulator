@@ -30,7 +30,7 @@ def axes(n):
     return X, n.cross(X).normalized()
 
 
-def box(m, h, w, t, d, col, sink=0.004, e=0.25, nu=16, nv=8):
+def box(m, h, w, t, d, col, sink=0.004, e=0.25, nu=12, nv=6):
     """una tasca, un caricatore: blocco appoggiato in h, mezze misure w e t, spesso d"""
     X, Y = axes(h[1])
     c = h[0] + h[1] * (d / 2 - sink)
@@ -72,7 +72,7 @@ def chiodo():
         n = o.name
         env = Env([n]); m = Mesh()
         def stud(h, r=.0065):
-            if h: X, Y = axes(h[1]); blob(m, h[0] + h[1] * .003, X * r, Y * r, h[1] * .006, STEEL, e1=1, e2=1, nu=8, nv=5)
+            if h: X, Y = axes(h[1]); blob(m, h[0] + h[1] * .003, X * r, Y * r, h[1] * .006, STEEL, e1=1, e2=1, nu=6, nv=4)
         for s in (1, -1):
             for k in range(7): stud(on(env, s * (.128 + .009 * k), 1.02 + .024 * k))
             # spalle: tre file
@@ -94,7 +94,7 @@ def chiodo():
             for k in range(9):
                 t = k / 8
                 p = a[0].lerp(b[0], t) + Vector((0, -.012, -.05 * math.sin(math.pi * t)))
-                torus(m, p, (0, 1, 0) if k % 2 else (0, 1, 1), .0075, .0022, STEEL, nu=10, nv=5)
+                torus(m, p, (0, 1, 0) if k % 2 else (0, 1, 1), .0075, .0022, STEEL, nu=8, nv=4)
         return capi.lapels(o, mt, w, n, z0=0.96, wt=0.1, k=0.7) + [
             rim(o, n + '_col', capi.collar, 0.013, shade(J, 0.8), mt), rim(o, n + '_pol', capi.cuff, 0.008, STEEL, mt),
             rim(o, n + '_orlo', capi.hem, 0.014, shade(J, 1.5), mt), rim(o, n + '_zip', capi.opening(w), 0.005, STEEL, mt),
@@ -108,19 +108,19 @@ def drago():
     def d(o, mt, w, drop):
         n = o.name
         env = Env([n]); m = Mesh()
-        N = 64
+        N = 60
         def spine(t):       # sale a esse dalla vita alla spalla
-            return (.115 * math.sin(t * 7.6 + .4) * (1 - .25 * t), .85 + .27 * t)
+            return (.15 * math.sin(t * 9.4 + .4) * (1 - .3 * t), .845 + .265 * t)
         hs = [on(env, *spine(k / (N - 1)), 1) for k in range(N)]
         pts = [h[0] + h[1] * .004 for h in hs]; nr = [h[1] for h in hs]
-        thick = lambda t: .003 + .021 * math.sin(math.pi * min(1, .06 + t * .8)) ** .8
-        sweep(m, pts, thick, .0065, lambda t, a: (GOLD if int(t * 60) % 2 else GOLD_D) if math.cos(a) > -.35 else (.93, .84, .6), seg=10, normals=nr)
-        for k in range(4, N - 4, 3):    # la cresta
+        thick = lambda t: .004 + .026 * math.sin(math.pi * min(1, .06 + t * .8)) ** .8
+        sweep(m, pts, thick, .0065, lambda t, a: (GOLD if int(t * 26) % 2 else GOLD_D) if math.cos(a) > -.35 else (.93, .84, .6), seg=10, normals=nr)
+        for k in range(3, N - 4, 2):    # la cresta
             t = (pts[k + 1] - pts[k - 1]).normalized(); side = nr[k].cross(t).normalized()
             p = pts[k] - side * thick(k / (N - 1)) * .9
             blob(m, p - side * .008 + nr[k] * .003, side * .011, t * .006, nr[k] * .003, GREEN, e1=1, e2=1, nu=6, nv=4)
         # zampe con gli artigli
-        for k, s in ((14, 1), (24, -1), (38, 1), (48, -1)):
+        for k, s in ((13, 1), (23, -1), (36, 1), (45, -1)):
             t = (pts[k + 1] - pts[k - 1]).normalized(); side = nr[k].cross(t).normalized() * s
             a = pts[k] + side * thick(k / (N - 1)); b = a + side * .026 + t * .012
             sweep(m, [a, a.lerp(b, .5) + t * .008, b], .0055, .004, GOLD_D, seg=6)
@@ -130,10 +130,10 @@ def drago():
         # testa: muso, corna, occhi, baffi
         e, ne = pts[-1], nr[-1]; f = (pts[-1] - pts[-4]).normalized(); side = ne.cross(f).normalized()
         H = e + f * .014 + ne * .003
-        blob(m, H, f * .024, side * .02, ne * .011, GOLD, e1=.8, e2=.8)
-        blob(m, H + f * .025, f * .017, side * .012, ne * .009, GOLD_D, e1=.7, e2=.7)
+        blob(m, H, f * .032, side * .028, ne * .013, GOLD, e1=.8, e2=.8)
+        blob(m, H + f * .034, f * .022, side * .017, ne * .011, GOLD_D, e1=.7, e2=.7)
         for s in (1, -1):
-            blob(m, H + f * .006 + side * s * .011 + ne * .008, f * .005, side * .005, ne * .005, (.85, .1, .08), e1=1, e2=1, nu=8, nv=6)
+            blob(m, H + f * .006 + side * s * .011 + ne * .008, f * .007, side * .007, ne * .006, (.85, .1, .08), e1=1, e2=1, nu=8, nv=6)
             sweep(m, chaikin([H - f * .012 + side * s * .012, H - f * .03 + side * s * .022, H - f * .045 + side * s * .018], 1), lambda u: .005 * (1 - u) + .0008, .003, (.95, .93, .85), seg=6)
             sweep(m, chaikin([H + f * .036 + side * s * .008, H + f * .045 + side * s * .03, H + f * .03 + side * s * .05], 2), .0018, .0018, RIB, seg=5)
         # nuvolette e, davanti, due fiori
@@ -149,10 +149,8 @@ def drago():
 
 def pelliccia():
     """la pelliccia lunga: busto e falde del cappotto, gonfi e arruffati, a fasce chiare e scure"""
-    rnd = random.Random(5)
-    def fur(c, n):
-        band = .5 + .5 * math.sin(c.z * 62 + 4 * abs(c.x))
-        return shade(J, .72 + .5 * band + rnd.uniform(-.1, .1))
+    def fur(c, n):      # poche tinte a fasce: ogni cambio di colore fra due facce sono vertici in più nel file
+        return shade(J, .78 if math.sin(c.z * 62 + 4 * abs(c.x)) < 0 else 1.15)
     def d(o, mt, w, drop):
         n = o.name
         paint(o, fur); roughen(o, .012, 2)
@@ -164,7 +162,7 @@ def pelliccia():
         ap = rim(o, n + '_ap', capi.opening(w), 0.02, shade(J, 1.05), mt)
         for k, p in enumerate((col, pol, ap)): roughen(p, .009, 7 + k)
         return [f, col, pol, ap]
-    capi.jacket(mat(), 'Giacca_Pelliccia', 0.032, drop=0.09, open_w=0.085, extra=d)
+    capi.jacket(mat(), 'Giacca_Pelliccia', 0.032, drop=0.17, open_w=0.085, extra=d)
 
 
 # ------------------------------------------------------------------ la tenuta tattica
@@ -175,7 +173,7 @@ def corpetto():
         V, V2, WEB = shade(J, .62), shade(J, .5), shade(J, .4)
         k = lambda u: min(1, u * 9, (1 - u) * 9)
         plate = lambda u, v: .03 * k(u) ** .5 * k(v) ** .5
-        W = lambda v: .155 - .045 * max(0, (v - .7) / .3)       # in alto si stringe
+        W = lambda v: .185 - .06 * max(0, (v - .7) / .3)       # in alto si stringe
         parts = [rim(o, n + '_col', capi.collar, .013, shade(J, .8), mt), rim(o, n + '_pol', capi.cuff, .01, shade(J, .7), mt),
                  patch(o, n + '_pf', lambda u, v: front(W(v) * (2 * u - 1), .865 + .27 * v), plate, V, mt, nu=18, nv=18),
                  patch(o, n + '_pb', lambda u, v: back(W(v) * (2 * u - 1), .865 + .29 * v), plate, V, mt, nu=18, nv=18)]
@@ -187,13 +185,11 @@ def corpetto():
             hs = [(h[0], h[1]) for h in hs][::-1]
             sweep(m, chaikin([h[0] + h[1] * .008 for h in hs], 1), .028, .008, V, seg=10, shape=3.5,
                   normals=[h[1] for h in hs for _ in (0, 1)])
-        # la fascia sui fianchi, tutt'attorno
+        # la fascia sui fianchi, tutt'attorno: si misura sul busto, senza le braccia
+        torso = Env(['_tronco'])
         for z, r in ((.905, .024), (.96, .024)):
-            ring = [env.toward((0, .02, z), Vector((math.cos(a), math.sin(a), 0)), .6) for a in [math.tau * i / 48 for i in range(48)]]
-            # la braccia non c'entra: solo il busto
-            pts = [h[0] + h[1] * .004 if h and abs(h[0].x) < .3 else None for h in ring]
-            keep = [(p, h[1]) for p, h in zip(pts, ring) if p]
-            if len(keep) == 48: sweep(m, [p for p, _ in keep], r, .006, V2, seg=8, closed=True, normals=[q for _, q in keep], shape=3.5)
+            ring = [torso.toward((0, .02, z), Vector((math.cos(a), math.sin(a), 0)), .6) for a in [math.tau * i / 48 for i in range(48)]]
+            sweep(m, [h[0] + h[1] * .024 for h in ring], r, .006, V2, seg=8, closed=True, normals=[h[1] for h in ring], shape=3.5)
         # fettucce
         for f, zs in ((-1, (1.0, 1.03)), (1, (.89, .92, .95))):
             for z in zs:
@@ -275,7 +271,7 @@ def passamontagna():
     R = [[q[2] for q in row] for row in grid]
     for _ in range(2):      # si tende: niente pieghe attorno a naso e orecchie, ma mai sotto la pelle
         R = [[max(R[j][i], (R[j][i - 1] + R[j][(i + 1) % N] + R[max(0, j - 1)][i] + R[min(len(R) - 1, j + 1)][i]) / 4) for i in range(N)] for j in range(len(R))]
-    P = [[c + d * (R[j][i] + .007) for i, (c, d, _) in enumerate(row)] for j, row in enumerate(grid)]
+    P = [[c + d * (R[j][i] + .011) for i, (c, d, _) in enumerate(row)] for j, row in enumerate(grid)]
     slot = lambda p: p.y < cy - .05 and abs(p.x) < .15 and 1.472 < p.z < 1.553
     keep = [[m.v(p) for p in row] for row in P]
     edge = []
@@ -284,14 +280,14 @@ def passamontagna():
             k = (i + 1) % N
             q = (P[j][i] + P[j][k] + P[j + 1][k] + P[j + 1][i]) / 4
             if slot(q): edge.append(q); continue
-            m.f((keep[j][i], keep[j][k], keep[j + 1][k], keep[j + 1][i]), NERO if i % 2 else (.075, .078, .078))
+            m.f((keep[j][i], keep[j][k], keep[j + 1][k], keep[j + 1][i]), NERO)
     top = m.v(P[-1][0].lerp(P[-1][N // 2], .5) + UP * .002)
     for i in range(N): m.f((keep[-1][i], keep[-1][(i + 1) % N], top), NERO)
     # l'orlo della fessura
     x1 = max(q.x for q in edge) + .006; z0 = min(q.z for q in edge) - .007; z1 = max(q.z for q in edge) + .007
     ring = [(x1 * math.copysign(abs(math.cos(a)) ** .45, math.cos(a)), (z0 + z1) / 2 + (z1 - z0) / 2 * math.copysign(abs(math.sin(a)) ** .6, math.sin(a))) for a in [math.tau * i / 40 for i in range(40)]]
     pts = [acc.SKIN.ray((x, -.8, z), (0, 1, 0)) for x, z in ring]
-    pts = [h[0] + h[1] * .008 for h in pts if h]
+    pts = [h[0] + h[1] * .011 for h in pts if h]
     sweep(m, pts, .006, .006, (.15, .155, .15), seg=8, closed=True)
     make('Acc_Passamontagna', m, ('bone', 'head'))
 

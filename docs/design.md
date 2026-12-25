@@ -180,8 +180,23 @@ suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 
 **Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
 l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
-il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Il lusso** [chiesto da Phil; prezzi:
-proposta], solo nel capannone e solo da mostrare: biliardo 3.000, televisore gigante 2.800, insegna al neon 2.200.
+il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Gli abbellimenti**
+[chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box: quadro 150, lucine
+di Natale 200, orologio a cucù 350. Dall’officina: ventilatore 400, acquario 900. Nel capannone: pendolo 1.200, mobile bar
+1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000. **Il biliardo si gioca** [chiesto da Phil]: piramide
+russa a turni, vince chi arriva a 8 palle; si mira, si tiene premuto per la forza, e il tiro lo calcola il server
+(`shared/src/billiards.ts`).
+
+**Cosa si sblocca e come** [chiesto da Phil, 25 dicembre; cosa sta dove: proposta]: una regola sola, `lockOf` in
+`shared/src/locks.ts`, letta da server e negozi. La roba può chiedere un grado, un garage o un achievement, e il negozio
+scrive cosa manca. Il garage va a gradini: nel box i primi livelli, dall’officina i secondi, dal capannone i terzi. Le
+giacche migliori si comprano solo con l’achievement giusto: montone (Legends of Ciocana), chiodo con le borchie (10
+investiti), completo bianco (10.000 lei in una notte), velluto bordeaux (una partita a biliardo vinta contro qualcuno),
+bomber dorato (5.000 in una notte), bomber col drago (auto tutta potenziata), cappotto di pelle lungo (colpo senza
+allarme), pelliccia (padroni della Moldavia).
+**La tenuta tattica** [chiesta da Phil] si compra da Franciscu dopo il primo colpo in banca riuscito: corpetto 2.500, elmetto
+900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. Durante il colpo il corpetto vale come il giubbotto
+della lavagna (+50 vita, non si sommano) e l’elmetto altri 25; il resto è solo da vedere.
 
 **Spese facoltative** [decise da Phil, 25 dicembre; numeri: proposta]: si pagano di giorno, valgono una volta, niente
 debiti. Dallo Zio Tolea la mazzetta alla pattuglia (400: la milizia ci mette 45 secondi in più per una notte); sulla
@@ -1249,7 +1264,9 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
   sta in `shared/src/trophies.ts` e in `docs/mappa/davide.md` (lavoro 9). Nomi dati da Claude, [proposta] da far vedere a Phil:
   «Granny Airlines» (la nonna dal balcone), «One Small Step for Shopping» (Sputnik), «Dressed by Franciscu» (vestiti), «Road Hog»
   (10 investiti), «Every Man for Himself» (uno scappa), «Pocket Money», «Payday» (nome scelto da Davide) e «Moldovan Dream» (1000, 5000 e 10000 lei in una
-  notte), «Something Fishy» (acquario). Il «Termosifone in spalla» resta da prendere finché non ci sono i termosifoni. Il nome
+  notte), «Something Fishy» (acquario). **Rifatti il 25 dicembre** [chiesto da Phil; nomi, medaglie e premi: proposta]: 38, in cinque
+  capitoli (notte, banca, strada, gente, spese), medaglia di bronzo, argento o oro, quanto manca per quelli a conteggio, e
+  «Da Franciscu» quando sbloccano un vestito. I soldi di una notte valgono anche col colpo in banca. Il «Termosifone in spalla» resta da prendere finché non ci sono i termosifoni. Il nome
   dell'Homerun col bambino raro è [aperto] («Homerun raro» per ora).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.
