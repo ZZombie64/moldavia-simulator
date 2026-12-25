@@ -2832,6 +2832,35 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   color: var(--verde);
   white-space: nowrap;
 }
+/* un attrezzo che ha: portarlo, e sotto rimetterlo a nuovo */
+.foglio .acts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+}
+.foglio button.buy.small {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.foglio small.uses {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--inchiostro);
+}
+/* quanto resta di un attrezzo: verde, rosso quando sta per rompersi */
+.foglio i.wear {
+  --pieno: var(--verde);
+  flex: none;
+  width: 90px;
+  height: 7px;
+  background: linear-gradient(90deg, var(--pieno) var(--p), rgb(42 35 27 / 0.25) var(--p));
+}
+.foglio i.wear.low {
+  --pieno: var(--rosso);
+}
 .foglio i.lock {
   max-width: 130px;
   color: var(--inchiostro-2);
@@ -3252,6 +3281,13 @@ body.bags
   display: block;
   height: 7px;
   margin-top: 3px;
+  background: linear-gradient(90deg, var(--rosso) var(--p), rgb(42 35 27 / 0.25) var(--p));
+}
+/* gli attrezzi: la barra si svuota; rossa solo quando stanno per rompersi */
+.inv-label.peg i {
+  background: linear-gradient(90deg, var(--verde) var(--p), rgb(42 35 27 / 0.25) var(--p));
+}
+.inv-label.peg i.low {
   background: linear-gradient(90deg, var(--rosso) var(--p), rgb(42 35 27 / 0.25) var(--p));
 }
 .inv-tip {

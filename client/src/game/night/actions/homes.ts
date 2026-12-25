@@ -21,7 +21,7 @@ import { toast } from '../../../ui/screens';
 import type { VillaInfo } from '../../../world/apartments/villa';
 import { COMBO_TIME } from '../../annexes';
 import { ROOF_NOISE, type VillaAct, isClimb, isSneak } from '../../villas';
-import { DAY_DOORS, lockTime, pickLine, worth } from '../lines';
+import { DAY_DOORS, lockTime, pickLine, usesNote, worth } from '../lines';
 import type { NightParts } from '../parts';
 import type { Hide } from './hide';
 import type { Actions } from './types';
@@ -121,10 +121,12 @@ export function homeActions(n: NightParts, hide: Hide) {
             : lock === 2
               ? L('blindata', 'armoured', 'blindada')
               : L('chiusa', 'locked', 'cerrada');
-        return L(
-          `TIENI E · scassina (porta ${what})`,
-          `HOLD E · pick the lock (${what} door)`,
-          `MANTÉN E · fuerza la cerradura (puerta ${what})`,
+        return (
+          L(
+            `TIENI E · scassina (porta ${what})`,
+            `HOLD E · pick the lock (${what} door)`,
+            `MANTÉN E · fuerza la cerradura (puerta ${what})`,
+          ) + (lock === 2 ? usesNote(gear, 'piede') : '')
         );
       },
       press() {
@@ -172,7 +174,7 @@ export function homeActions(n: NightParts, hide: Hide) {
                 `TIENI E · stacca il termosifone (${ITEMS[f.kind].value} lei)`,
                 `HOLD E · unbolt the radiator (${ITEMS[f.kind].value} lei)`,
                 `MANTÉN E · desmonta el radiador (${ITEMS[f.kind].value} lei)`,
-              )
+              ) + usesNote(gear, RADIATOR.tool)
             : L(
                 `${ITEMS[f.kind].name}: serve ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o ${ROLE_INFO[RADIATOR.role].name})`,
                 `${ITEMS[f.kind].name}: needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
@@ -247,7 +249,8 @@ export function homeActions(n: NightParts, hide: Hide) {
             `MANTÉN E · marca ${COMBO}`,
           );
         return canOpen(role, gear, f.kind)
-          ? L(`TIENI E · ${x.verb}`, `HOLD E · ${x.verb}`, `MANTÉN E · ${x.verb}`)
+          ? L(`TIENI E · ${x.verb}`, `HOLD E · ${x.verb}`, `MANTÉN E · ${x.verb}`) +
+              usesNote(gear, x.tool)
           : L(
               `${x.name}: serve ${TOOLS[x.tool].name.toLowerCase()} (o ${ROLE_INFO[x.role].name})`,
               `${x.name}: needs ${TOOLS[x.tool].name.toLowerCase()} (or ${x.role === 'fred' ? '' : 'the '}${ROLE_INFO[x.role].name})`,
@@ -300,7 +303,8 @@ export function homeActions(n: NightParts, hide: Hide) {
         const name = TRAP_NAME[f.kind];
         if (canDisarm(role, gear, f.kind))
           return f.kind === 'cane'
-            ? L('TIENI E · fattelo amico', 'HOLD E · make friends', 'MANTÉN E · hazte su amigo')
+            ? L('TIENI E · fattelo amico', 'HOLD E · make friends', 'MANTÉN E · hazte su amigo') +
+                (role === 'fred' ? '' : usesNote(gear, 'salame'))
             : L(
                 `TIENI E · disarma: ${name}`,
                 `HOLD E · disarm: ${name}`,
@@ -350,10 +354,9 @@ export function homeActions(n: NightParts, hide: Hide) {
     },
     tie: {
       prompt() {
-        return L(
-          'TIENI E · legalo con lo scotch',
-          'HOLD E · tie them up with tape',
-          'MANTÉN E · átalo con cinta de embalar',
+        return (
+          L('TIENI E · legalo', 'HOLD E · tie them up', 'MANTÉN E · átalo') +
+          usesNote(gear, 'scotch')
         );
       },
       hold(f) {

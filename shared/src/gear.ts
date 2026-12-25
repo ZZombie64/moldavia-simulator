@@ -96,6 +96,40 @@ export const TOOLS: Record<ToolId, { name: string; desc: string; price: number; 
 };
 export const TOOL_IDS = Object.keys(TOOLS) as ToolId[];
 
+/**
+ * Quante volte si adopera un attrezzo prima che si rompa (o finisca) [deciso da Phil, 25 dicembre: tutti tranne le
+ * pinze; numeri: proposta]. Conta solo il lavoro finito, e solo se l'attrezzo è servito.
+ */
+export const TOOL_USES: Partial<Record<ToolId, number>> = {
+  piede: 12,
+  chiave: 10,
+  salame: 3,
+  scotch: 6,
+  tagliavetro: 8,
+  stetoscopio: 8,
+};
+/** quanti usi restano; null se non si consuma */
+export const usesLeft = (g: Pick<Gear, 'wear'>, t: ToolId) =>
+  TOOL_USES[t] === undefined ? null : Math.max(0, TOOL_USES[t] - (g.wear?.[t] ?? 0));
+/** rimetterlo a nuovo costa la parte consumata del prezzo (a 5 lei per volta); 0 se è già nuovo */
+export const refillPrice = (g: Pick<Gear, 'wear'>, t: ToolId) => {
+  const left = usesLeft(g, t);
+  return left === null ? 0 : Math.ceil((TOOLS[t].price * (1 - left / TOOL_USES[t]!)) / 5) * 5;
+};
+/** la roba dopo averlo adoperato una volta: all'ultimo uso l'attrezzo non c'è più */
+export function withUse(g: Gear, t: ToolId): Gear {
+  const left = usesLeft(g, t);
+  if (left === null) return g;
+  const { [t]: used = 0, ...others } = g.wear ?? {};
+  if (left > 1) return { ...g, wear: { ...others, [t]: used + 1 } };
+  return {
+    ...g,
+    wear: others,
+    tools: g.tools.filter((x) => x !== t),
+    equip: g.equip.filter((x) => x !== t),
+  };
+}
+
 // ---- roba di ognuno ----
 
 export interface Gear {
@@ -114,6 +148,8 @@ export interface Gear {
   tools: ToolId[];
   /** attrezzi portati alla cintura stanotte (pochi posti) */
   equip: ToolId[];
+  /** quante volte ha già adoperato ogni attrezzo che ha (TOOL_USES); se manca, è nuovo */
+  wear?: Partial<Record<ToolId, number>>;
   /** vestiti comprati, "pezzo:indice" */
   clothes: string[];
 }
@@ -778,6 +814,8 @@ export const ownsCloth = (g: Gear, part: keyof Outfit, i: number) =>
 
 export interface Offer extends Level {
   owned: boolean;
+  /** ce l'ha già ma è consumato: si paga per rimetterlo a nuovo */
+  refill?: boolean;
 }
 /**
  * Cosa si può comprare all'armadio, per nome: 'borse' | 'cintura' | 'suole' (il livello dopo),
@@ -806,7 +844,9 @@ export function offerOf(g: Gear, id: string): Offer | null {
   }
   if (kind === 'tool') {
     const t = TOOL_IDS.includes(a as ToolId) ? TOOLS[a as ToolId] : null;
-    return t && { ...t, owned: g.tools.includes(a as ToolId) };
+    if (!t || !g.tools.includes(a as ToolId)) return t && { ...t, owned: false };
+    const price = refillPrice(g, a as ToolId);
+    return price ? { ...t, price, owned: false, refill: true } : { ...t, owned: true };
   }
   if (kind === 'vest' && a && Object.hasOwn(OUTFIT, a)) {
     const part = a as keyof Outfit;
@@ -830,9 +870,11 @@ export function withOffer(g: Gear, id: string): Gear {
   if (kind === 'boost') return { ...g, boosts: [...(g.boosts ?? []), a as BoostId] };
   if (kind === 'tool') {
     const t = a as ToolId;
+    const { [t]: _, ...wear } = g.wear ?? {};
+    if (g.tools.includes(t)) return { ...g, wear };
     // se c'è posto va subito alla cintura
     const equip = g.equip.length < toolSlots(g) ? [...g.equip, t] : g.equip;
-    return { ...g, tools: [...g.tools, t], equip };
+    return { ...g, wear, tools: [...g.tools, t], equip };
   }
   return { ...g, clothes: [...g.clothes, `${a}:${b}`] };
 }

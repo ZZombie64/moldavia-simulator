@@ -14,6 +14,10 @@ import {
   type Role,
   type UpgradeId,
   RANKS,
+  TOOL_USES,
+  usesLeft,
+  type Gear,
+  type ToolId,
   rankOf,
   L,
 } from '@game/shared';
@@ -332,6 +336,20 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
   $('sum-total').innerHTML = total + up;
   $('btn-sum-ok').onclick = onOk;
+}
+
+/** quanto resta di un attrezzo, per l'armadio e lo Sputnik: la barra e gli usi. Senza `g` si dice quanto dura da nuovo */
+export function wearBar(t: ToolId, g?: Gear) {
+  const all = TOOL_USES[t];
+  if (all === undefined)
+    return `<small class="uses">${L('Dura per sempre', 'Lasts forever', 'Dura para siempre')}</small>`;
+  if (!g)
+    return `<small class="uses">${L(`Dura ${all} usi`, `Lasts ${all} uses`, `Dura ${all} usos`)}</small>`;
+  const left = usesLeft(g, t)!;
+  return (
+    `<small class="uses"><i class="wear ${left / all <= 0.25 ? 'low' : ''}" style="--p:${(left / all) * 100}%"></i>` +
+    `${L(`Usi: ${left} su ${all}`, `Uses: ${left} of ${all}`, `Usos: ${left} de ${all}`)}</small>`
+  );
 }
 
 export function toast(text: string) {

@@ -84,6 +84,11 @@ Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa co
 | Tagliavetro      | 225 | vetrine                                    | Fred         |
 | Stetoscopio      | 525 | casseforti                                 | Scassinatore |
 
+**Si consumano tutti tranne le pinze** [deciso da Phil, 25 dicembre; numeri: proposta]: piede di porco 12 usi, chiave a
+tubo 10, tagliavetro 8, stetoscopio 8, scotch 6, salame 3. Conta solo il lavoro finito in cui l'attrezzo è servito.
+All'ultimo uso si rompe e si ricompra; prima, all'armadio (il salame allo Sputnik) si rimette a nuovo pagando solo la
+parte consumata.
+
 **Posti chiusi** negli appartamenti: baule (25%), tubi (35%), vetrina (20%), cassaforte (12%). Senza attrezzo né
 ruolo si vedono ma non si aprono: lo dice la scritta.
 

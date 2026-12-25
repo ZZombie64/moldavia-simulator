@@ -5,6 +5,7 @@ import {
   fullOutfit,
   OUTFIT,
   RANKS,
+  refillPrice,
   TOOLS,
   TOOL_IDS,
   isMarketTool,
@@ -23,6 +24,7 @@ import {
   type Weapon,
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
+import { wearBar } from '../ui/screens';
 import { makePuppet } from '../characters/puppet';
 // chi vende i vestiti (a parte: le righe sopra cambiano spesso)
 import { CLERK_NAME, DEALER_NAME } from '@game/shared';
@@ -147,11 +149,17 @@ export function createWardrobe(
             const has = g.tools.includes(t);
             const on = g.equip.includes(t);
             const full = !on && g.equip.length >= toolSlots(g);
+            const price = has ? refillPrice(g, t) : 0;
+            // consumato: si rimette a nuovo pagando solo quello che manca (il salame, allo Sputnik)
+            const refill =
+              price && !isMarketTool(t)
+                ? `<button class="buy small" data-buy="tool:${t}" ${d.gang().money < price ? 'disabled' : ''}>${L('A NUOVO', 'RENEW', 'RENOVAR')} · ${price} lei</button>`
+                : '';
             return card(
               TOOLS[t].name,
-              TOOLS[t].desc,
+              TOOLS[t].desc + wearBar(t, has ? g : undefined),
               has
-                ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE', 'DEJAR') : L('PORTA', 'TAKE', 'LLEVAR')}</button>`
+                ? `<span class="acts"><button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE', 'DEJAR') : L('PORTA', 'TAKE', 'LLEVAR')}</button>${refill}</span>`
                 : buyBtn(`tool:${t}`),
               on ? 'on' : '',
             );

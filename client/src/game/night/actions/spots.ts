@@ -11,7 +11,7 @@ import {
 import { sfx } from '../../../audio/sfx';
 import { BARRICADE_NOISE, BARRICADE_TIME } from '../../barricades';
 import { GATE_NOISE, GATE_TIME } from '../../villaGates';
-import { lockTime } from '../lines';
+import { lockTime, usesNote } from '../lines';
 import type { NightParts } from '../parts';
 import type { Spot } from './types';
 
@@ -108,7 +108,10 @@ export function createSpots(n: NightParts) {
   const shed: Spot = {
     prompt() {
       const s = canPick() ? annexes.facing(player.feet) : null;
-      return s ? annexes.prompt(s) : '';
+      if (!s) return '';
+      return (
+        annexes.prompt(s) + (!s.away && ANNEX_LOCK[s.kind] === 2 ? usesNote(gear, 'piede') : '')
+      );
     },
     hold() {
       const shed = canPick() ? annexes.facing(player.feet) : null;
@@ -133,7 +136,9 @@ export function createSpots(n: NightParts) {
             'TIENI E · scassina ',
             'HOLD E · pick the lock on ',
             'MANTÉN E · fuerza la cerradura de ',
-          ) + places.doorName(door)
+          ) +
+          places.doorName(door) +
+          (PLACES[door].door.lock === 2 ? usesNote(gear, 'piede') : '')
         );
       const safe = st.focus?.type === 'item' ? null : places.safeFacing(player.feet);
       if (safe)
@@ -142,7 +147,7 @@ export function createSpots(n: NightParts) {
               'TIENI E · apri la cassaforte del sindaco',
               'HOLD E · crack the mayor’s safe',
               'MANTÉN E · abre la caja fuerte del alcalde',
-            )
+            ) + usesNote(gear, 'stetoscopio')
           : L(
               'La cassaforte del sindaco: serve lo stetoscopio, o lo Scassinatore',
               'The mayor’s safe: you need the stethoscope, or the Lockpicker',

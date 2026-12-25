@@ -227,6 +227,7 @@ export class Residents {
     if (!this.insider(userId, apt) || (mode !== 'a-terra' && mode !== 'mani-su')) return;
     if (!gearOf(this.room.gang, userId).equip.includes('scotch')) return;
     this.setMode(apt, { mode: 'legato' }, userId, 1e9);
+    this.room.shops.useTool(userId, 'scotch');
   }
 
   /** una botta da dietro, in silenzio, mentre un compagno gli tiene puntata l'arma */

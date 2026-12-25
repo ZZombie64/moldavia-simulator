@@ -25,6 +25,15 @@ export function createKit(d: NightDeps, st: NightState, signal: AbortSignal) {
   const gang = d.lobby.gang;
   /** borse, attrezzi e armi comprati all'armadio */
   const gear = gearOf(gang, net.selfId);
+  // gli attrezzi si consumano e si rompono di notte: chi tiene da parte `gear` li vede sempre com'è adesso
+  signal.addEventListener(
+    'abort',
+    net.on((msg) => {
+      if (msg.t !== 'lobby') return;
+      const { tools, equip, wear } = gearOf(msg.lobby.gang, net.selfId);
+      Object.assign(gear, { tools, equip, wear });
+    }),
+  );
   const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
   const isDay = d.phase === 'day';
   /** stanotte è il colpo in banca (client/src/heist/): niente vicini, case chiuse, orologio fermo */

@@ -13,6 +13,11 @@ import {
   type SecretKind,
   comboKey,
   canOpen,
+  CITY_SEED,
+  ANNEX_LOCK,
+  annexKind,
+  PLACES,
+  SECRETS,
   type PlaceAct,
   hasAnnexDoor,
   annexVilla,
@@ -47,8 +52,14 @@ export class Homes {
     // solo due villette aperte per notte: nelle altre la famiglia è via, tutto sbarrato
     if (villaAway(this.room.world.lootSeed, door)) return;
     this.room.world.openDoors.push(door);
+    if (!quiet) this.crowbar(userId, rollApartment(CITY_SEED, door).lock);
     if (quiet) shut.push(door);
     this.room.broadcast({ t: 'door', door, by: userId, ...(quiet ? { quiet } : {}) });
+  }
+
+  /** il piede di porco si consuma solo sulle porte blindate, le uniche dove fa risparmiare tempo */
+  private crowbar(userId: string, lock: number) {
+    if (lock === 2) this.room.shops.useTool(userId, 'piede');
   }
 
   /** spacca il telefono: chi stava chiamando resta con la cornetta in mano */
@@ -129,6 +140,8 @@ export class Homes {
     if (trap === 'cane' && this.room.world.bodies[bodyKey('cane', apt)]) return;
     this.room.world.disarmed.push(key);
     this.room.broadcast({ t: 'disarmed', apt, n, trap, by: userId });
+    // a Fred i cani vogliono bene anche senza salame
+    if (trap === 'cane' && c.state.role !== 'fred') this.room.shops.useTool(userId, 'salame');
   }
 
   /** un posto chiuso aperto con l'attrezzo (o l'abilità) giusto */
@@ -143,6 +156,7 @@ export class Homes {
     if (this.room.world.opened.includes(key)) return;
     this.room.world.opened.push(key);
     this.room.broadcast({ t: 'opened', apt, secret, by: userId });
+    if (!combo) this.room.shops.useTool(userId, SECRETS[secret].tool);
   }
 
   /** un mobile frugato (cassetti, ante): lo fa chiunque, a mano */
@@ -167,6 +181,7 @@ export class Homes {
       if (villaAway(seed, annexVilla(place)!) || this.room.world.openDoors.includes(place)) return;
       this.room.world.openDoors.push(place);
       this.room.broadcast({ t: 'door', door: place, by: userId });
+      this.crowbar(userId, ANNEX_LOCK[annexKind(place)!]);
       return;
     }
     if (act === 'combinazione') {
@@ -182,6 +197,7 @@ export class Homes {
       if (open) return;
       this.room.world.openDoors.push(place);
       this.room.broadcast({ t: 'door', door: place, by: userId });
+      this.crowbar(userId, PLACES[place].door.lock);
       return;
     }
     if (act !== 'cassa' || !open) return;
@@ -190,5 +206,6 @@ export class Homes {
     if (this.room.world.opened.includes(key)) return;
     this.room.world.opened.push(key);
     this.room.broadcast({ t: 'opened', apt: place, secret: 'cassaforte', by: userId });
+    this.room.shops.useTool(userId, 'stetoscopio');
   }
 }

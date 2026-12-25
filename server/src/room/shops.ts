@@ -22,6 +22,8 @@ import {
   ROLE_INFO,
   hasBoost,
   withOffer,
+  withUse,
+  usesLeft,
   type Weapon,
   WEAPONS,
   weaponsOf,
@@ -207,9 +209,9 @@ export class Shops {
     this.room.toast(
       T(() =>
         L(
-          `${c.state.name} ha comprato: ${offerOf(gear, id)!.name}`,
-          `${c.state.name} bought: ${offerOf(gear, id)!.name}`,
-          `${c.state.name} ha comprado: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ${o.refill ? 'ha rimesso a nuovo' : 'ha comprato'}: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ${o.refill ? 'renewed' : 'bought'}: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ${o.refill ? 'ha renovado' : 'ha comprado'}: ${offerOf(gear, id)!.name}`,
         ),
       ),
     );
@@ -230,6 +232,18 @@ export class Shops {
     (this.room.gang.gear ??= {})[userId] = { ...gear, arma: weapon };
     saveGangs();
     this.room.broadcastLobby();
+  }
+
+  /** un attrezzo adoperato di notte: si consuma, e all'ultimo uso sparisce (TOOL_USES) */
+  useTool(userId: string, tool: ToolId) {
+    const c = this.room.clients.get(userId);
+    const gear = gearOf(this.room.gang, userId);
+    if (!c || !gear.equip.includes(tool) || usesLeft(gear, tool) === null) return;
+    const now = withUse(gear, tool);
+    (this.room.gang.gear ??= {})[userId] = now;
+    saveGangs();
+    this.room.broadcastLobby();
+    send(c.ws, { t: 'worn', tool, left: now.tools.includes(tool) ? usesLeft(now, tool)! : 0 });
   }
 
   /** quali attrezzi si porta alla cintura stanotte */

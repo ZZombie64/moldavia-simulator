@@ -4,7 +4,11 @@ import {
   bodyOfKey,
   picker,
   tl,
+  TOOLS,
+  TOOL_USES,
+  usesLeft,
   type Gear,
+  type ToolId,
   type ItemKind,
   type Role,
   type ShotHit,
@@ -137,6 +141,12 @@ export const pickLine = (a: string[]) => a[Math.floor(Math.random() * a.length)]
 
 /** quanto vale, se vale qualcosa: il trapano del caveau non si vende */
 export const worth = (k: ItemKind) => (ITEMS[k].value ? ` (${ITEMS[k].value} lei)` : '');
+
+/** « · piede di porco 5/12»: quanti usi restano all'attrezzo che si sta per adoperare; vuoto se non serve o non si consuma */
+export function usesNote(gear: Gear, tool: ToolId) {
+  const left = gear.equip.includes(tool) ? usesLeft(gear, tool) : null;
+  return left === null ? '' : ` · ${TOOLS[tool].name.toLowerCase()} ${left}/${TOOL_USES[tool]}`;
+}
 
 /** Secondi per scassinare una serratura (livello 0, 1, 2) secondo il ruolo. */
 export function lockTime(

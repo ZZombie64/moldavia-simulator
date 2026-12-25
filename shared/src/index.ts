@@ -1036,6 +1036,8 @@ export type ServerMessage =
     }
   | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
   | { t: 'phone'; apt: string; by: string }
+  /** solo a chi l'ha adoperato: un attrezzo si è consumato di un uso (0 = si è rotto o è finito) */
+  | { t: 'worn'; tool: ToolId; left: number }
   | { t: 'opened'; apt: string; secret: SecretKind | 'combinazione'; by: string }
   | { t: 'rummaged'; apt: string; n: number; by: string }
   | { t: 'tank'; apt: string; by: string }

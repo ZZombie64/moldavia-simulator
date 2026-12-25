@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { L, pick } from '@game/shared';
+import { L, TOOLS, isMarketTool, pick } from '@game/shared';
+import { sfx } from '../../../audio/sfx';
 import { toast } from '../../../ui/screens';
 import type { Body } from '../body';
 import type { NightParts } from '../parts';
@@ -32,6 +33,36 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
     }
   };
   return {
+    worn({ tool, left }) {
+      const name = TOOLS[tool].name;
+      const food = tool === 'salame' || tool === 'scotch';
+      const where = isMarketTool(tool)
+        ? L('allo Sputnik', 'at the Sputnik', 'en el Sputnik')
+        : L('all’armadio', 'at the wardrobe', 'en el armario');
+      if (!left) {
+        if (!food) sfx.thud(player.feet.toArray(), 0.5);
+        toast(
+          food
+            ? L(
+                `${name}: finito. Si ricompra ${where}, di giorno.`,
+                `${name}: all gone. Buy more ${where}, by day.`,
+                `${name}: se acabó. Se vuelve a comprar ${where}, de día.`,
+              )
+            : L(
+                `${name}: in pezzi, si butta. Si ricompra ${where}, di giorno.`,
+                `${name}: broken, bin it. Buy another ${where}, by day.`,
+                `${name}: se ha roto, a la basura. Se vuelve a comprar ${where}, de día.`,
+              ),
+        );
+      } else if (left === 1)
+        toast(
+          L(
+            `${name}: ancora un uso e basta.`,
+            `${name}: one use left.`,
+            `${name}: queda un solo uso.`,
+          ),
+        );
+    },
     snapshot(msg) {
       st.others = msg.players;
       remotes.apply(

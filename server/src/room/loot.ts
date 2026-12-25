@@ -6,6 +6,7 @@ import {
   PLANS_ITEM,
   SAMOVAR_ITEM,
   canUnbolt,
+  RADIATOR,
   gearOf,
   rollApartment,
   type Vec3,
@@ -112,6 +113,8 @@ export class Loot {
       this.room.trophies.give('tvNonna', userId);
     if (it.kind === 'cellulare') this.room.trophies.give('phone', userId);
     if (it.kind === 'termosifone') this.room.trophies.give('termosifone', userId);
+    // staccato adesso dal muro
+    if (it.kind === 'termosifone' && !s) this.room.shops.useTool(userId, RADIATOR.tool);
   }
 
   drop(userId: string, item: string, pos: Vec3) {
