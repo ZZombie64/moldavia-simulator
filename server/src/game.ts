@@ -13,7 +13,7 @@ import { DiscordBusy, exchangeCode, fetchUser, instanceGang, type DiscordUser } 
 import { Room } from './room.js';
 import { isVec, send } from './room/kit.js';
 import type { GameSocket } from './socket.js';
-import { gangCount } from './gangs.js';
+import { gangCount, hold, openSave, release } from './gangs.js';
 import { dropTapes } from './tapes.js';
 
 // Il server senza il trasporto: stanze, ingresso, messaggi. index.ts (Node) e worker.ts (Cloudflare) ci
@@ -47,7 +47,7 @@ function returning(msg: Extract<ClientMessage, { t: 'join' }>): DiscordUser | nu
   return id ? { id, name: '' } : null;
 }
 
-/** la banda di una stanza nuova: per chi gioca su Discord la dice Discord, non il client */
+/** il server Discord di una stanza nuova (serve per le bande di prima: gangs.ts): per chi gioca su Discord la dice Discord, non il client */
 async function gangFor(msg: Extract<ClientMessage, { t: 'join' }>): Promise<string> {
   const said = String(msg.gang || msg.room).slice(0, 64);
   const real = msg.accessToken ? await instanceGang(String(msg.room)) : undefined;
@@ -87,7 +87,9 @@ export function handleConnection(ws: GameSocket) {
         const user = returning(msg) ?? (await authenticate(msg));
         const gang = rooms.has(msg.room) ? '' : await gangFor(msg);
         if (ws.readyState !== ws.OPEN) return; // chiuso mentre chiedevamo a Discord
-        room = rooms.get(msg.room) ?? createRoom(msg.room, gang);
+        room =
+          rooms.get(msg.room) ??
+          createRoom(msg.room, openSave(user.id, msg.room, gang, typeof msg.resume === 'string'));
         self = room.join(ws, user, typeof msg.resume === 'string' ? msg.resume : undefined);
       } catch (err) {
         if (err instanceof DiscordBusy) {
@@ -115,6 +117,8 @@ export function handleConnection(ws: GameSocket) {
     switch (msg.t) {
       case 'role':
         return room.setRole(self.id, msg.role);
+      case 'save':
+        return room.saves.act(self.id, msg.act, msg.slot);
       case 'ready':
         return room.setReady(self.id, msg.ready);
       case 'start':
@@ -304,9 +308,11 @@ export function handleConnection(ws: GameSocket) {
   };
 }
 
-function createRoom(id: string, gang: string) {
-  const room = new Room(id, gang, () => {
+function createRoom(id: string, saveKey: string) {
+  hold(saveKey);
+  const room = new Room(id, saveKey, () => {
     rooms.delete(id);
+    release(room.saveKey);
     dropTapes(room);
   });
   rooms.set(id, room);

@@ -48,7 +48,11 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 ## Progressione della banda [deciso: è del gruppo, non del singolo]
 
 I progressi appartengono alla **banda** e restano fra una sessione e l'altra: chiunque entri nella
-chiamata gioca con la banda e ne beneficia. Salvataggio sul server, una banda per server Discord [deciso].
+chiamata gioca con la banda e ne beneficia. Il salvataggio sta sul **profilo di chi apre la
+partita** [deciso da Phil, 25 dicembre: prima era uno per server Discord]: 3 a testa, si vedono e si cambiano di giorno dalla
+pausa (solo il capo). Se chi l'ha aperta esce, gli altri vanno avanti sul suo; quando torna, il capo è di nuovo lui.
+Borse, armi e vestiti di ognuno stanno nel salvataggio su cui li ha comprati. Le bande di prima arrivano da sole: la prima
+volta che uno apre una partita in un server Discord che ne aveva una, se la ritrova copiata in un posto libero.
 Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, più c'è da perdere.
 
 ### Gradi della banda [proposta]

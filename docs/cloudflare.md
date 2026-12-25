@@ -13,7 +13,8 @@ si costruisca.
   un anno senza richiederli. La pagina invece si chiede ogni volta, così un aggiornamento arriva subito.
 - `server/src/worker.ts`: il Worker manda `/api` a **un solo Durable Object** («main»), che fa quello che faceva il
   processo Node: tiene in memoria tutte le stanze (`game.ts`, `room.ts`) e i salvataggi delle bande nel suo spazio
-  (chiave `gangs`, lo stesso JSON di `gangs.json`).
+  (chiave `gangs`, lo stesso JSON di `gangs.json`: un salvataggio per «idUtente/posto»; le chiavi senza «/» sono le bande
+  di prima, una per server Discord, tenute come copia).
 - Lo stesso codice gira in locale con Node (`server/src/index.ts`, `npm run dev`, `npm run live`): cambia solo il
   trasporto (socket, file dei salvataggi, rotte HTTP). Chi tocca il server non deve usare `fs` o pacchetti solo-Node
   nella logica, e una rotta nuova sotto `/api` va messa sia in `index.ts` sia in `worker.ts`.

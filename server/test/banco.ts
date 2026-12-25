@@ -12,14 +12,19 @@ import {
   type WorldState,
 } from '@game/shared';
 import { setGangStore } from '../src/gangs.js';
-import { handleConnection } from '../src/game.js';
+import { handleConnection, rooms } from '../src/game.js';
 
 process.env.ALLOW_MOCK_AUTH = 'true';
 mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 1_000_000_000 });
 
 /** quello che c'è scritto su disco, com'è adesso */
 let disk = '{}';
-export const saved = (gang: string) => (JSON.parse(disk) as Record<string, GangState>)[gang]!;
+export const onDisk = () => JSON.parse(disk) as Record<string, GangState>;
+/** il salvataggio su cui gioca (o ha giocato) quella stanza */
+export const saved = (room: string) =>
+  Object.values(onDisk()).find((g) => g.save?.room === room) ?? onDisk()[room]!;
+/** la banda di una stanza aperta, da cambiare al volo */
+export const live = (room: string) => rooms.get(room)!.gang;
 
 /** fa passare il tempo, un giro del server alla volta */
 export function pass(seconds: number) {
@@ -88,7 +93,7 @@ export class Player {
   }
 }
 
-/** una stanza nuova, con la sua banda già scritta su disco */
+/** una stanza nuova, con la sua banda già scritta su disco (una di quelle vecchie: chi apre se la porta sul profilo) */
 export async function band(room: string, names: string[], gang: Partial<GangState> = {}) {
   disk = JSON.stringify({ [room]: { money: 0, nights: 0, upgrades: [], gear: {}, ...gang } });
   setGangStore({ read: () => disk, write: (json) => void (disk = json), broken() {} });

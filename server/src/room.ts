@@ -31,12 +31,14 @@ import {
   NIGHT_REAL_MS,
   type Txt,
   inBank,
+  newTable,
 } from '@game/shared';
 import { Garage } from './garage.js';
 import { Office } from './office.js';
 import { Market } from './market.js';
 import { HeistRun } from './heist.js';
-import { loadGang, saveGangs } from './gangs.js';
+import { hold, loadGang, ownerOf, release, saveGangs } from './gangs.js';
+import { Saves } from './room/saves.js';
 import { type GameSocket as WebSocket } from './socket.js';
 import { randomUUID } from 'node:crypto';
 import { mopedHome } from './room/bikes.js';
@@ -83,6 +85,7 @@ export class Room {
   readonly trophies = new Trophies(this);
   readonly dawn = new Dawn(this);
   readonly dev = new Dev(this);
+  readonly saves = new Saves(this);
   clients = new Map<string, Client>();
   private timer: NodeJS.Timeout;
   phase: Phase = 'lobby';
@@ -120,10 +123,13 @@ export class Room {
 
   constructor(
     readonly id: string,
-    gangKey: string,
+    /** il salvataggio su cui si gioca: di chi ha aperto la partita (gangs.ts) */
+    public saveKey: string,
     private onEmpty: () => void,
   ) {
-    this.gang = loadGang(gangKey);
+    this.gang = loadGang(saveKey);
+    // la banda cambia, se il capo carica un altro salvataggio: chi la usa la chiede ogni volta
+    const now = () => this.gang;
     this.office = new Office({
       isDay: () => this.phase === 'lobby',
       isNight: () => this.phase === 'night',
@@ -142,7 +148,9 @@ export class Room {
     if (this.gang.getaway?.on) this.car.pos = lower(CAR_HOME.pos, GETAWAY_CAR.sink);
     this.garage = new Garage({
       car: this.car,
-      gang: this.gang,
+      get gang() {
+        return now();
+      },
       isDay: () => this.phase === 'lobby',
       people: () => [...this.clients.values()].map((c) => c.state.pos),
       toast: (text) => this.toast(text),
@@ -151,7 +159,9 @@ export class Room {
         this.broadcastLobby();
       },
       table: {
-        gang: this.gang,
+        get gang() {
+          return now();
+        },
         who: (id) => this.clients.get(id)?.state,
         tell: (m) => this.broadcast(m),
         toast: (text) => this.toast(text),
@@ -159,7 +169,9 @@ export class Room {
       },
     });
     this.market = new Market({
-      gang: this.gang,
+      get gang() {
+        return now();
+      },
       isDay: () => this.phase === 'lobby',
       toast: (text) => this.toast(text),
       gangChanged: () => {
@@ -232,6 +244,7 @@ export class Room {
     this.clients.set(user.id, { ws, state, ready: previous?.ready ?? false, key });
     this.names.set(user.id, user.name);
     this.hostId ??= user.id;
+    this.ownerBack(user.id, user.name);
     if (this.phase === 'night' && this.heist && !this.heist.state.men[user.id]) {
       // a missione cominciata si prende il ruolo del colpo che manca
       const taken = Object.values(this.heist.state.men).map((m) => m.role);
@@ -254,6 +267,7 @@ export class Room {
     if (c.ws.readyState === c.ws.OPEN) c.ws.close(4000, 'replaced');
     c.ws = ws;
     const { id, name } = c.state;
+    this.ownerBack(id, name);
     send(ws, { t: 'welcome', selfId: id, key: c.key, lobby: this.lobby(), world: this.world });
     send(ws, { t: 'elevator', elevator: this.elevator.now() });
     send(ws, this.garage.billiards.news);
@@ -284,6 +298,35 @@ export class Room {
       ),
     );
     this.broadcastLobby();
+  }
+
+  /** è entrato quello del salvataggio: è lui il capo, anche se nel frattempo comandava un altro */
+  private ownerBack(id: string, name: string) {
+    if (id !== ownerOf(this.saveKey).owner) return;
+    this.hostId = id;
+    this.gang.save = { at: Date.now(), room: this.id, name };
+    saveGangs();
+  }
+
+  /** il capo ha caricato un altro dei suoi salvataggi: si riparte da lì, di giorno, tutti quanti */
+  load(key: string) {
+    release(this.saveKey);
+    hold(key);
+    this.saveKey = key;
+    this.gang = loadGang(key);
+    const { owner } = ownerOf(key);
+    this.ownerBack(owner, this.names.get(owner) ?? '');
+    this.lastNight = null;
+    for (const [id, c] of this.clients) {
+      c.ready = false;
+      c.state.outfit = this.gang.outfits?.[id];
+    }
+    this.garage.state.deco = {};
+    this.garage.billiards.table = newTable();
+    this.broadcast(this.garage.billiards.news);
+    this.world = this.freshWorld();
+    this.broadcast({ t: 'world', world: this.world });
+    this.backToDay();
   }
 
   /** il capo è uscito: tocca a un altro, meglio se ha la linea */
@@ -608,6 +651,7 @@ export class Room {
         ready: c.ready,
       })),
       gang: this.gang,
+      save: ownerOf(this.saveKey),
       // nel colpo il tempo è fermo, in piena notte
       nightElapsed:
         this.phase !== 'night'

@@ -14,7 +14,7 @@ import {
 } from '@game/shared';
 import { loadGang, resetGang } from '../src/gangs.js';
 import { rooms } from '../src/game.js';
-import { band, closeAll, saved } from './banco.js';
+import { band, closeAll, saved, live } from './banco.js';
 
 afterEach(closeAll);
 
@@ -38,16 +38,16 @@ test('uno alla volta, coi soldi e il grado giusti', async () => {
   a!.go(HOME);
   grow();
   assert.equal(saved('cresce').money, cash, 'senza grado niente');
-  loadGang('cresce').earned = RANKS[GARAGE_INFO[2].rank]!.at;
+  live('cresce').earned = RANKS[GARAGE_INFO[2].rank]!.at;
   grow();
   assert.deepEqual([saved('cresce').garage, saved('cresce').money], [2, GARAGE_INFO[3].price]);
   grow();
   assert.equal(saved('cresce').garage, 2, 'per il capannone il grado non basta');
-  loadGang('cresce').earned = TOP;
-  loadGang('cresce').money--;
+  live('cresce').earned = TOP;
+  live('cresce').money--;
   grow();
   assert.equal(saved('cresce').garage, 2, 'manca un leu');
-  loadGang('cresce').money++;
+  live('cresce').money++;
   a!.go([0, 0, 0]);
   grow();
   assert.equal(saved('cresce').garage, 2, 'da fuori no');

@@ -16,8 +16,7 @@ import {
   type GarageLevel,
   type Outfit,
 } from '@game/shared';
-import { loadGang } from '../src/gangs.js';
-import { band, closeAll, pass, saved } from './banco.js';
+import { band, closeAll, pass, saved, live } from './banco.js';
 
 afterEach(closeAll);
 
@@ -28,7 +27,7 @@ test('vestiti: si comprano quando si può, e quelli già comprati restano', asyn
   for (const garage of LEVELS) {
     const [a] = await band(`moda${garage}`, ['a'], { garage, money: 1e6 });
     const id = a!.lobby.players[0]!.id;
-    (loadGang(`moda${garage}`).gear ??= {})[id] = { ...gearOf({}, id), clothes: ['jacket:12'] };
+    (live(`moda${garage}`).gear ??= {})[id] = { ...gearOf({}, id), clothes: ['jacket:12'] };
     a!.go(CLOTHES_CLERK);
     for (const part of PARTS)
       OUTFIT[part].forEach((c, i) => {
@@ -92,10 +91,10 @@ test('il server non monta i pezzi del garage dopo', async () => {
     return saved('pezzi').carParts!.owned.length;
   };
   assert.equal(fit(), 1);
-  loadGang('pezzi').garage = 2;
+  live('pezzi').garage = 2;
   assert.equal(fit(), 2);
   assert.ok(!saved('pezzi').trophies?.bolide);
-  loadGang('pezzi').garage = 3;
+  live('pezzi').garage = 3;
   assert.equal(fit(), 3);
   assert.ok(saved('pezzi').trophies?.bolide);
 });

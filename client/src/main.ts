@@ -17,6 +17,7 @@ import {
 import { bindControls } from './ui/controlsScreen';
 import { bindMenuNav, inMenu, navigate, setTabs } from './ui/menuNav';
 import { settings } from './base/settings';
+import { bindSaves } from './ui/savesScreen';
 import { bindSettings } from './ui/settingsScreen';
 import './style.css';
 import { startSession } from './net/session';
@@ -479,6 +480,15 @@ async function main() {
       `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}`;
   }
 
+  const savesScreen = bindSaves({
+    lobby: () => net?.lobby,
+    selfId: () => net?.selfId ?? '',
+    send: (act, slot) => {
+      document.getElementById('saves-error')!.textContent = '';
+      net?.send({ t: 'save', act, slot });
+    },
+  });
+
   let joining = false;
   onJoinClick(async () => {
     fadeOutTitleMusic();
@@ -552,6 +562,8 @@ async function main() {
       renderTips(lobby);
     };
     seenSummary = n.lobby.lastNight?.at ?? 0;
+    const saveNow = () => `${n.lobby.save.owner}/${n.lobby.save.slot}`;
+    let onSave = saveNow();
     n.on((msg) => {
       if (msg.t === 'snapshot') {
         car.apply(msg.car, msg.players, msg.now);
@@ -570,8 +582,15 @@ async function main() {
       if (msg.t === 'trophy') trophyCards.show(msg.id, msg.by);
       if (msg.t === 'lobby') {
         setLobbyError('');
+        // il capo ha caricato un altro salvataggio: il garage e il quartiere si rifanno da capo
+        if (saveNow() !== onSave) leaveGame();
+        onSave = saveNow();
         onLobby(msg.lobby);
-      } else if (msg.t === 'error' && isPanel()) {
+        savesScreen.draw();
+      } else if (msg.t === 'saves') savesScreen.set(msg.saves);
+      else if (msg.t === 'error' && currentScreen() === 'saves')
+        document.getElementById('saves-error')!.textContent = pick(msg.message);
+      else if (msg.t === 'error' && isPanel()) {
         setLobbyError(pick(msg.message));
         document.getElementById('heist-error')!.textContent = pick(msg.message);
       }

@@ -1,10 +1,10 @@
 import type { Nav } from '../base/gamepad';
-import { currentScreen, goBack } from './screens';
+import { canGoBack, currentScreen, goBack } from './screens';
 
 // Menu, impostazioni, comandi e pausa senza mouse: frecce (o WASD) e INVIO dalla tastiera, croce e A dal controller
 // (base/gamepad.ts). Si muove il fuoco del browser: chi si accende lo decide il CSS.
 
-const SCREENS = ['menu', 'pause', 'settings', 'controls'];
+const SCREENS = ['menu', 'pause', 'settings', 'controls', 'saves'];
 export const inMenu = () => SCREENS.includes(currentScreen());
 
 /** le schede della schermata aperta, se ne ha */
@@ -77,8 +77,7 @@ export function bindMenuNav() {
     // la password della dev hour è testo vero
     const field = e.target instanceof HTMLInputElement && e.target.type !== 'range';
     if (field) return;
-    const screen = currentScreen();
-    if (e.code === 'Escape' && (screen === 'settings' || screen === 'controls')) {
+    if (e.code === 'Escape' && canGoBack()) {
       e.preventDefault();
       return navigate('back');
     }
