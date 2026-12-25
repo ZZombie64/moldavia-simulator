@@ -6,7 +6,7 @@ import builtins, importlib, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.dirname(HERE)
-for d in ('persona', 'sputnik', 'negozio-vestiti', 'casa'):
+for d in ('persona', 'sputnik', 'negozio-vestiti', 'navi', 'casa'):
     sys.path.insert(0, os.path.join(BASE, d))
 sys.dont_write_bytecode = True
 import fredkit as fk  # noqa: E402
