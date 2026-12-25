@@ -11,11 +11,9 @@ import {
 import { assetMesh } from '../assets';
 import { MOPED } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
-import { makePuppetRig } from '../characters/puppet';
-import { sitOn } from '../characters/sit';
 import { heavyMass } from '../items/grab';
 import type { Physics } from '../world/physics';
-import { pad } from '../ui/gamepad';
+import { RideKeys, SeatedRider, createProbe } from './rideKit';
 
 // Il motorino di Fred [deciso da Phil]: lo guida solo chi ha il ruolo Fred, un posto solo. La fisica la fa il
 // client di chi ci sta sopra (come la macchina), gli altri seguono gli snapshot. Niente veicolo di Rapier: un
@@ -264,19 +262,12 @@ export function createMoped(
   let selfId = '';
   let send: (m: ClientMessage) => void = () => {};
   let lastSend = 0;
-  let controls = false;
-  const keys = new Set<string>();
   let honks = 0;
-  addEventListener('keydown', (e) => {
-    if (!controls) return;
-    keys.add(e.code);
-    if (e.code === 'KeyH' && !e.repeat) {
-      sfx.honk([pos.x, pos.y + 1, pos.z]);
-      honks++;
-    }
+  const keys = new RideKeys((e) => {
+    if (e.code !== 'KeyH' || e.repeat) return;
+    sfx.honk([pos.x, pos.y + 1, pos.z]);
+    honks++;
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
-  addEventListener('blur', () => keys.clear());
 
   const engine = createEngine();
   engine.voice('motorino', '');
@@ -284,29 +275,7 @@ export function createMoped(
   let wheelSpin = 0;
   let revs = 0.1;
 
-  // il pupazzo di Fred seduto, per gli altri (io sono la videocamera)
-  let riderPuppet: THREE.Object3D | null = null;
-  let riderLook: string | undefined;
-  /** con la visuale da fuori mi vedo seduto anche io */
-  let showSelf = false;
-  let lastPlayers: PlayerState[] = [];
-  /** il pupazzo seduto di chi guida (io solo con la visuale da fuori) */
-  const dressRider = () => {
-    const p =
-      rider && (rider !== selfId || showSelf) ? lastPlayers.find((x) => x.id === rider) : undefined;
-    const look = p ? `${p.role}:${JSON.stringify(p.outfit ?? null)}` : undefined;
-    if (look === riderLook) return;
-    riderLook = look;
-    riderPuppet?.removeFromParent();
-    riderPuppet = null;
-    if (!p) return;
-    const rig = makePuppetRig(p.role ?? null, true, p.outfit);
-    const { group } = rig;
-    sitOn(rig, 'motorino');
-    group.position.x += MOPED.axle;
-    pitchG.add(group);
-    riderPuppet = group;
-  };
+  const seated = new SeatedRider(pitchG, 'motorino', MOPED.axle);
 
   /** la roba legata dietro: l'oggetto con gli elastici, e quanto pesa (kg) */
   let cargo: THREE.Group | null = null;
@@ -315,28 +284,8 @@ export function createMoped(
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const left = () => new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const tmp = new THREE.Vector3();
-  const down = new THREE.Vector3(0, -1, 0);
-
-  /** quota del terreno sotto un punto (marciapiedi e scale compresi), dall'alto di `above` */
-  const groundAt = (x: number, z: number, from: number) => {
-    tmp.set(x, from, z);
-    const max = 3;
-    const toi = phys.ray(tmp, down, max, collider);
-    return toi < max ? from - toi : heightAt(x, z);
-  };
-
-  /** true (e quanto veloce) se davanti c'è un muro lungo lo spostamento d */
-  const hitAhead = (d: THREE.Vector3) => {
-    const len = d.length();
-    if (len < 1e-4) return false;
-    const dir = d.clone().divideScalar(len);
-    const nose = 0.95;
-    for (const h of [0.45, 0.95]) {
-      tmp.set(pos.x, pos.y + h, pos.z);
-      if (phys.ray(tmp, dir, len + nose, collider) < len + nose) return true;
-    }
-    return false;
-  };
+  const { groundAt, blockedAhead, exitSpot } = createProbe(phys, collider, heightAt);
+  const hitAhead = (d: THREE.Vector3) => blockedAhead(pos, yaw, d, 0.95, [0.45, 0.95]);
 
   /** il passo di fisica di chi guida */
   const drive = (dt: number, onThrow?: (push: THREE.Vector3) => void) => {
@@ -349,17 +298,9 @@ export function createMoped(
       inertia: PHYS.inertia + load * 0.4,
       cgHeight: PHYS.cgHeight + load * 0.002,
     };
-    const padGas = pad.gas > 0.05 ? pad.gas : 0;
-    const padBrake = pad.brake > 0.05 ? pad.brake : 0;
-    const gas = controls ? Math.max(keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0, padGas) : 0;
-    const brk = controls
-      ? Math.max(keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0, padBrake)
-      : 0;
-    const lock = controls && keys.has('Space');
-    const l = controls && (keys.has('KeyA') || keys.has('ArrowLeft'));
-    const r = controls && (keys.has('KeyD') || keys.has('ArrowRight'));
-    const steerIn = l || r ? (l ? 1 : 0) - (r ? 1 : 0) : controls ? -pad.move.x : 0;
-    horn = controls && keys.has('KeyH');
+    const { gas, brk, steer: steerIn } = keys.drive(0.05);
+    const lock = keys.is('Space');
+    horn = keys.is('KeyH');
 
     // sterzo: più si va forte, meno gira; impennato il davanti non tocca e non sterza
     const max = P.steerMax / (1 + Math.abs(vx) * P.steerFade);
@@ -376,7 +317,7 @@ export function createMoped(
     const b = L / 2 - back;
     const reversing = brk > 0 && vx < 0.6 && !gas && stoppie < 0.02;
     // il tasto dei numeri (KeyX è RB sul controller): col gas impenna, col freno fa lo stoppino
-    const pull = tuned && controls && ['ShiftLeft', 'ShiftRight', 'KeyX'].some((k) => keys.has(k));
+    const pull = tuned && keys.is('ShiftLeft', 'ShiftRight', 'KeyX');
     /** quanto frena: con la coda per aria c'è solo la ruota davanti */
     const braking = P.brake * brk * (stoppie > 0.08 ? STOPPIE.grip : 1);
     let fx = 0; // forza lungo il motorino sulla ruota dietro (N)
@@ -738,13 +679,11 @@ export function createMoped(
     },
     /** visuale da fuori (V): il mio pupazzo seduto si vede */
     set showSelf(on: boolean) {
-      showSelf = on;
-      dressRider();
+      seated.showSelf = on;
     },
     /** i tasti arrivano al motorino solo quando ci sei sopra e non hai menu aperti */
     set controls(on: boolean) {
-      controls = on;
-      if (!on) keys.clear();
+      keys.on = on;
     },
     attach(id: string, s: (m: ClientMessage) => void) {
       selfId = id;
@@ -784,8 +723,7 @@ export function createMoped(
         fallen = false;
         lean = pitch = 0;
       }
-      lastPlayers = players;
-      dressRider();
+      seated.update(rider, selfId, players);
     },
     /** prima del passo di fisica: guida (se tocca a me) o segui gli snapshot */
     preStep(dt: number, onThrow?: (push: THREE.Vector3) => void) {
@@ -875,14 +813,9 @@ export function createMoped(
     },
     /** dove scendere: a sinistra, o a destra, o dietro */
     exitSpot(blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
-      const from = pos.clone().setY(pos.y + 0.9);
       const lf = left();
-      const f = fwd();
-      for (const d of [lf, lf.clone().negate(), f.clone().negate()]) {
-        const to = from.clone().addScaledVector(d, 0.9);
-        if (!blocked(from, to)) return to.setY(groundAt(to.x, to.z, pos.y + 1.2));
-      }
-      return pos.clone().setY(pos.y + 1);
+      const sides = [lf, lf.clone().negate(), fwd().negate()].map((dir) => [dir, 0.9] as const);
+      return exitSpot(pos, sides, blocked);
     },
   };
   return self;

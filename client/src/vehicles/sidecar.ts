@@ -10,10 +10,10 @@ import {
 import { assetMesh } from '../assets';
 import { AXLE, DIAL, GETAWAY_REAR, SEDAN_PARTS, STEERING } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, createTyres, sfx } from '../audio/sfx';
-import { makePuppetRig } from '../characters/puppet';
+import type { makePuppetRig } from '../characters/puppet';
 import { sitOn, type SeatKind } from '../characters/sit';
 import type { Physics } from '../world/physics';
-import { pad } from '../ui/gamepad';
+import { RideKeys, SeatedRider, createProbe } from './rideKit';
 
 // La moto col sidecar delle villette (docs/design.md, «Le villette», colpo 3): certe notti sta nel cortile di una
 // villetta (sidecarVilla in shared/items.ts), troppo grossa per il baule. La guida chiunque; la muove il client di
@@ -282,54 +282,22 @@ export function createSidecar(
   let selfId = '';
   let send: (msg: ClientMessage) => void = () => {};
   let lastSend = 0;
-  let controls = false;
   let crashes = 0;
-  const keys = new Set<string>();
-  const onKey = (e: KeyboardEvent) => {
-    if (controls) keys.add(e.code);
-  };
-  const offKey = (e: KeyboardEvent) => keys.delete(e.code);
-  const clear = () => keys.clear();
-  addEventListener('keydown', onKey);
-  addEventListener('keyup', offKey);
-  addEventListener('blur', clear);
+  const keys = new RideKeys();
 
   const engine = createEngine();
   engine.voice(kind === 'auto' ? 'serie' : 'bucata', kind === 'auto' ? 'serie' : 'grosso');
 
   const fwd = () => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const tmp = new THREE.Vector3();
-  const down = new THREE.Vector3(0, -1, 0);
-  const groundAt = (x: number, z: number, from: number) => {
-    tmp.set(x, from, z);
-    const max = 3;
-    const toi = phys.ray(tmp, down, max, collider);
-    return toi < max ? from - toi : heightAt(x, z);
-  };
+  const { groundAt, blockedAhead, exitSpot } = createProbe(phys, collider, heightAt);
   /** davanti c'è un muro lungo lo spostamento d (dal muso, e dal muso del sidecar) */
-  const hitAhead = (d: THREE.Vector3) => {
-    const len = d.length();
-    if (len < 1e-4) return false;
-    const dir = d.clone().divideScalar(len);
-    const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); // +z della moto: il sidecar
-    const reach = len + spec.reach;
-    for (const off of spec.sides)
-      for (const h of [0.35, 0.8]) {
-        tmp.set(pos.x, pos.y + h, pos.z).addScaledVector(side, off);
-        if (phys.ray(tmp, dir, reach, collider) < reach) return true;
-      }
-    return false;
-  };
+  const hitAhead = (d: THREE.Vector3) =>
+    blockedAhead(pos, yaw, d, spec.reach, [0.35, 0.8], spec.sides);
 
   const drive = (dt: number) => {
     const P = spec.phys;
-    const gas = controls ? Math.max(keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0, pad.gas) : 0;
-    const brk = controls
-      ? Math.max(keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0, pad.brake)
-      : 0;
-    const l = controls && (keys.has('KeyA') || keys.has('ArrowLeft'));
-    const r = controls && (keys.has('KeyD') || keys.has('ArrowRight'));
-    const steerIn = l || r ? (l ? 1 : 0) - (r ? 1 : 0) : controls ? -pad.move.x : 0;
+    const { gas, brk, steer: steerIn } = keys.drive();
     const max = P.steerMax / (1 + Math.abs(speed) * P.steerFade);
     steerAngle += Math.max(
       -P.steerRate * dt,
@@ -404,12 +372,8 @@ export function createSidecar(
 
   const driveMoto = (dt: number) => {
     const M = MOTO;
-    const on = (...k: string[]) => controls && k.some((x) => keys.has(x));
-    const gas = controls ? Math.max(on('KeyW', 'ArrowUp') ? 1 : 0, pad.gas) : 0;
-    const brk = controls ? Math.max(on('KeyS', 'ArrowDown') ? 1 : 0, pad.brake) : 0;
-    hand = on('Space');
-    const [l, r] = [on('KeyA', 'ArrowLeft'), on('KeyD', 'ArrowRight')];
-    const steerIn = l || r ? (l ? 1 : 0) - (r ? 1 : 0) : controls ? -pad.move.x : 0;
+    const { gas, brk, steer: steerIn } = keys.drive();
+    hand = keys.is('Space');
     const f = fwd();
     const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     let vf = vel.dot(f);
@@ -578,25 +542,7 @@ export function createSidecar(
     m.tags.sterzo?.quaternion.setFromAxisAngle(FORK, steer * MOTO.steerMax);
   };
 
-  // il pupazzo di chi guida, per gli altri (io sono la videocamera)
-  let riderPuppet: THREE.Object3D | null = null;
-  let riderLook: string | undefined;
-  let showSelf = false;
-  let lastPlayers: PlayerState[] = [];
-  const dressRider = () => {
-    const p =
-      rider && (rider !== selfId || showSelf) ? lastPlayers.find((x) => x.id === rider) : undefined;
-    const look = p ? `${p.role}:${JSON.stringify(p.outfit ?? null)}` : undefined;
-    if (look === riderLook) return;
-    riderLook = look;
-    riderPuppet?.removeFromParent();
-    riderPuppet = null;
-    if (!p) return;
-    const rig = makePuppetRig(p.role ?? null, true, p.outfit);
-    sitOn(rig, POSE[kind]);
-    pitchG.add(rig.group);
-    riderPuppet = rig.group;
-  };
+  const seated = new SeatedRider(pitchG, POSE[kind]);
 
   const place = () => {
     root.position.copy(pos);
@@ -647,12 +593,10 @@ export function createSidecar(
       return crashes;
     },
     set showSelf(on: boolean) {
-      showSelf = on;
-      dressRider();
+      seated.showSelf = on;
     },
     set controls(on: boolean) {
-      controls = on;
-      if (!on) keys.clear();
+      keys.on = on;
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
     board(rig: ReturnType<typeof makePuppetRig>) {
@@ -697,8 +641,7 @@ export function createSidecar(
         for (const p of [dry.pos, dry.next]) p.copy(pos);
         dry.yaw = dry.nextYaw = yaw;
       }
-      lastPlayers = players;
-      dressRider();
+      seated.update(rider, selfId, players);
     },
     preStep(dt: number) {
       if (rider && rider === selfId) {
@@ -810,26 +753,19 @@ export function createSidecar(
     },
     /** dove scendere: a sinistra (il sidecar è a destra), o dietro */
     exitSpot(blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
-      const from = pos.clone().setY(pos.y + 0.9);
       const left = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-      const sides: [THREE.Vector3, number][] = [
+      const sides = [
         [left, spec.out],
         [left.clone().negate(), spec.out],
         [fwd().negate(), spec.reach + 0.6],
-      ];
-      for (const [d, k] of sides) {
-        const to = from.clone().addScaledVector(d, k);
-        if (!blocked(from, to)) return to.setY(groundAt(to.x, to.z, pos.y + 1.2));
-      }
-      return pos.clone().setY(pos.y + 1);
+      ] as const;
+      return exitSpot(pos, sides, blocked);
     },
     dispose() {
-      removeEventListener('keydown', onKey);
-      removeEventListener('keyup', offKey);
-      removeEventListener('blur', clear);
+      keys.dispose();
       engine.set(false, 0, null, 0);
       tyres?.dispose();
-      riderPuppet?.removeFromParent();
+      seated.remove();
       scene.remove(root);
       world.removeRigidBody(body);
     },
