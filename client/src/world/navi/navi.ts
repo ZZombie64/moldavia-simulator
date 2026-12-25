@@ -5,7 +5,7 @@ import { QUAY_PIECE, SPAN } from '../../assets/catalog/navi/porto';
 import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
-import { mulberry32 } from '@game/shared';
+import { OFFICE, mulberry32 } from '@game/shared';
 import { cellarRect, villaLocal } from '../apartments/villa';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
@@ -15,6 +15,7 @@ import { HILL_ROADS } from './collina';
 import { PUBLIC, buildTown } from './citta';
 import { buildInteriors } from './interni';
 import { ASPHALT, DIRT, HALF } from '../city/plan';
+import { Paving } from '../city/prato';
 import { groundColor, walkColor } from '../city/suolo';
 import { Skin, blur, cuts, mix, onFloor, onWall, shade, type Hole } from '../grime';
 import { groundTone, lot, wearLane, type Ground } from '../spiazzo';
@@ -23,6 +24,7 @@ import {
   CELL,
   GROUND,
   LAKE_WATER,
+  LAND,
   LIFT_SHORE,
   LIFT_SPAN,
   bridgeHinges,
@@ -54,7 +56,10 @@ const smooth = (t: number) => {
 };
 const facing = (dx: number, dz: number) => Math.atan2(-dz, dx);
 
-export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => number) {
+/** Costruisce Navi e dice dove ci cresce l'erba (city/prato.ts). */
+export function buildNavi(city: BuildContext, ground: StaticBatch, rnd: () => number) {
+  const paving = new Paving(city.decal, city.heightAt);
+  const ctx: BuildContext = { ...city, decal: paving };
   buildGround(ctx, ground);
   buildWater(ctx);
   buildBridge(ctx);
@@ -71,7 +76,22 @@ export function buildNavi(ctx: BuildContext, ground: StaticBatch, rnd: () => num
   buildFurniture(ctx, mulberry32(0xa77e), trees);
   // i confini, col loro generatore: quello delle strade resta com'era
   buildBorders(ctx, mulberry32(0xc0f1));
+  const houses = [
+    ...[...NAVI_BUILDINGS, ...PUBLIC].map((b) => [b.x, b.z, b.w / 2, b.d / 2] as const),
+    [OFFICE.x, OFFICE.z, OFFICE.hx, OFFICE.hz] as const,
+  ];
+  return (x: number, z: number) => {
+    if (x < SHORE_E || x > LAND.x1 || z < LAND.z0 || z > LAND.z1 || paving.covers(x, z))
+      return false;
+    // la banchina è di pietra, sulla riva c'è fango
+    if (x < 320 && z >= QUAY.z0 && z <= QUAY.z1 + 4) return false;
+    if (ctx.heightAt(x, z) < LAKE_WATER + 0.7) return false;
+    return houses.every(([a, b, hx, hz]) => Math.abs(x - a) > hx || Math.abs(z - b) > hz);
+  };
 }
+
+/** quanto è in alto il prato di Navi, per il suo colore: la collina arriva a 18 metri */
+export const naviHigh = (y: number) => Math.min(0.6, Math.max(0, y / 8));
 
 /** il prato, le sponde e il fondo del lago fuori dal quartiere: quello che si vede e quello che si calpesta */
 function buildGround(ctx: BuildContext, batch: StaticBatch) {
@@ -92,7 +112,7 @@ function buildGround(ctx: BuildContext, batch: StaticBatch) {
     const e = 0.6;
     const slope = Math.hypot(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e);
     const bare = Math.max(smooth((slope - 0.12) / 0.3), smooth((LAKE_WATER + 1.2 - y) / 1.2)) * 0.8;
-    return groundColor(x, z, bare, Math.min(0.6, Math.max(0, y / 8)));
+    return groundColor(x, z, bare, naviHigh(y));
   };
   // a pezzi di 16 × 16 celle, come il prato del quartiere
   const T = 16;
@@ -539,6 +559,7 @@ function buildStreets(ctx: BuildContext, rnd: () => number) {
  */
 function buildHillRoads(ctx: BuildContext) {
   const h = ctx.heightAt;
+  const tarmac = (x: number, z: number) => shade(groundTone('asfalto', ASPHALT, x, z), 1.15);
   HILL_ROADS.forEach((r, k) => {
     // una sopra l'altra dove si incontrano, se no sfarfallano
     const lift = 0.03 + Math.min(k, 2) * 0.012;
@@ -570,13 +591,16 @@ function buildHillRoads(ctx: BuildContext) {
         across(i).forEach(([x, y, z], j) => {
           pos.push(x - o.x, y, z - o.z);
           nor.push(0, 1, 0);
-          // le due carreggiate consumate dalle ruote, più chiare
-          const rut = Math.abs(Math.abs(j / n - 0.5) * r.w - 1) < 0.6 ? 1.12 : 0.95;
-          const [tar, soil] = [
-            shade(groundTone('asfalto', ASPHALT, x, z), 1.15),
-            groundTone('terra', DIRT, x, z),
-          ];
-          for (let c = 0; c < 3; c++) col.push(tar[c]! * (1 - dirt) + soil[c]! * rut * dirt);
+          // le due carreggiate consumate dalle ruote, più chiare; in mezzo e ai lati ci ricresce l'erba
+          const t = Math.abs(j / n - 0.5) * r.w;
+          const rut = Math.abs(t - 1) < 0.6 ? 1.12 : 0.95;
+          const green = t < 0.4 ? 0.55 : smooth((t - 1.5) / (r.w / 2 - 1.4)) * 0.6;
+          const soil = mix(
+            shade(groundTone('terra', DIRT, x, z), rut),
+            groundColor(x, z, 0, naviHigh(y)),
+            green * (0.4 + 0.9 * blur(x / 3, z / 3, 64)),
+          );
+          col.push(...mix(tarmac(x, z), soil, dirt));
         });
       }
       for (let i = 0; i < to - from; i++)
@@ -596,5 +620,34 @@ function buildHillRoads(ctx: BuildContext) {
       ctx.decal.add(g, new THREE.Matrix4().setPosition(o.x, 0, o.z), new Float32Array(col));
       g.dispose();
     }
+    if (r.dirtFrom < 10) return;
+    // toppe e crepe come nelle strade in piano, fin dove c'è asfalto
+    const taken: [number, number, number][] = [];
+    const at = (s: number, t: number): [number, number] => {
+      const i = Math.max(
+        1,
+        r.pts.findIndex((p) => p.s >= s),
+      );
+      const [a, b] = [r.pts[i - 1]!, r.pts[i]!];
+      const l = b.s - a.s || 1;
+      const [ux, uz] = [(b.x - a.x) / l, (b.z - a.z) / l];
+      return [a.x + ux * (s - a.s) - uz * t, a.z + uz * (s - a.s) + ux * t];
+    };
+    wearLane(
+      ctx.decal,
+      {
+        len: r.dirtFrom - 2,
+        half: r.w / 2,
+        at,
+        clear: (s, m) => s - m > 3,
+        room: (x, z, q) =>
+          taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > q + c) && !!taken.push([x, z, q]),
+        tone: tarmac,
+        open: true,
+        ground: h,
+      },
+      { tar: lift + 0.006, patch: lift + 0.0115, stain: lift + 0.0235, crack: lift + 0.0275 },
+      mulberry32(0x5a11 + k),
+    );
   });
 }

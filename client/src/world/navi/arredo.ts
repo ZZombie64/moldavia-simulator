@@ -37,7 +37,7 @@ const BRICK: RGB = [0.5, 0.33, 0.27];
 const GRAVEL: RGB = [0.44, 0.4, 0.33];
 const RAIL: RGB = [0.3, 0.27, 0.25];
 const RUBBER: RGB = [0.5, 0.3, 0.2];
-const SAND: RGB = [0.66, 0.58, 0.4];
+const SAND: RGB = [0.5, 0.43, 0.3];
 
 /** la stele all'ingresso, sul prato fra la strada del ponte e la piazza */
 const STELE: [number, number] = [331, -46.7];

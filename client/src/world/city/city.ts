@@ -36,8 +36,8 @@ import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { createTurf } from './prato';
 import { buildTerrain, createHeight } from './terrain';
-import { buildNavi } from '../navi/navi';
-import { NAVI_VILLA_LOTS, withNavi } from '../navi/layout';
+import { buildNavi, naviHigh } from '../navi/navi';
+import { LAND, NAVI_VILLA_LOTS, withNavi } from '../navi/layout';
 
 // Un pezzo di Ciocana (380 m) a fine estate: palazzi a pannelli, torri, negozi, casette col giardino, un
 // mercato, il fosso con gli orti, strade storte e stradine fra i cortili. Quasi tutto è chiuso; sei palazzi
@@ -290,7 +290,7 @@ export function buildCity(seed: number, phys: Physics): City {
     shopDoors.push(phys.box(cx, 1.15, cz, f.nx ? 0.06 : 1.6, 1.15, f.nx ? 1.6 : 0.06));
   }
   // Navi oltre il lago, col suo generatore: il quartiere resta com'era
-  buildNavi(ctx, inner.clay, mulberry32(seed ^ 0x4a71));
+  const naviGrows = buildNavi(ctx, inner.clay, mulberry32(seed ^ 0x4a71));
   for (const b of NAVI_VILLA_LOTS) buildVilla(ctx, inner, b, apartments, villas);
   const grows = buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
     doorways.some((d) => {
@@ -420,7 +420,14 @@ export function buildCity(seed: number, phys: Physics): City {
   /** ogni riquadro con la sua sfera: quelli troppo lontani non si disegnano (see) */
   const spheres = (list: THREE.Object3D[]) =>
     (list as THREE.Mesh[]).map((mesh) => ({ mesh, s: mesh.geometry.boundingSphere! }));
-  const turf = createTurf({ phys, heightAt, grows });
+  const turf = createTurf({
+    phys,
+    heightAt,
+    grows: (x, z) => (x > HALF ? naviGrows(x, z) : grows(x, z)),
+    high: (x, y) => (x > HALF ? naviHigh(y) : Math.max(0, Math.min(1, y / 2.5))),
+    villas: [...buildings, ...NAVI_VILLA_LOTS].filter((b) => b.small === 'casetta'),
+    bounds: { x0: -HALF, x1: LAND.x1, z0: LAND.z0, z1: LAND.z1 },
+  });
   group.add(turf.mesh);
   const far = { outer: spheres(outer), details: spheres(details.children) };
 
