@@ -67,7 +67,7 @@ export const streetPost = (m: Pick<StreetMan, 'car' | 'side'>, up = false) => {
 };
 export const STREET_HP = 70;
 /** quanti sono: pochi se si è da soli */
-export const streetMen = (crew: number) => Math.min(4, crew + 1);
+export const streetMen = (crew: number) => Math.min(6, crew + 2);
 /** si alza a sparare e torna giù: uguale per tutti, dall'ora del server */
 export const streetUp = (k: string, now: number) => (now + (hashSeed(5, k) % 5000)) % 5200 < 3000;
 /** i nomi dei militi in piazza (quelli delle volanti che girano li dà la stanza: m0, m1…) */
@@ -171,6 +171,12 @@ export const SPARE_R = 2.9;
 export const BRIDGE_NEAR = 85;
 export const BRIDGE_WAIT_MS = 30000;
 /** di qua: quanto dura almeno, dopo quanto che non vi vedono siete liberi, e quanto al massimo */
-export const SHAKE = { min: 20000, lost: 7000, max: 100000 };
-/** quante volanti insieme vi stanno dietro */
-export const chaseCars = (crew: number) => (crew <= 1 ? 1 : crew <= 3 ? 2 : 3);
+export const SHAKE = { min: 30000, lost: 10000, max: 150000 };
+/** quante volanti insieme vi stanno dietro nella fuga: tante (Phil, 25 dicembre), dai compiti diversi (npc/pursuit.ts) */
+export const chaseCars = (crew: number) => Math.min(6, 2 + crew);
+/**
+ * E nelle notti normali: a inseguimento cominciato chiedono rinforzi per radio, uno ogni tanto, finché sono così tante.
+ * `most`: quanti rinforzi al massimo per ogni inseguimento; `calm`: dopo quanto che nessuno insegue si ricomincia da capo
+ */
+export const streetCars = (crew: number) => (crew <= 1 ? 2 : crew <= 3 ? 3 : 4);
+export const BACKUP = { every: 9000, most: 6, calm: 30000 };

@@ -409,7 +409,14 @@ export function createEscape(d: EscapeDeps) {
     };
     const to = chest();
     const at = isStreetMan(k) ? gun.clone().setY(gun.y + 0.1) : gun;
-    return d.phys.blocked(at, to, 0.3, body, skip);
+    if (!inCar) return d.phys.blocked(at, to, 0.3, body, skip);
+    // in macchina mirano alla macchina: su un fianco il petto sta a filo d'asfalto e parrebbe sempre al
+    // riparo, e i colleghi e le volanti che la accerchiano non le fanno da scudo
+    const { x, y, z } = d.car.position;
+    const men = (c: RAPIER.Collider) => skip(c) || d.militia.isTheirs(c);
+    return [to, new THREE.Vector3(x, y + 0.7, z)].every((p) =>
+      d.phys.blocked(at, p, 0.3, body, men),
+    );
   }
   /** «heistShot»: se è uno per strada lo disegna, risponde se tocca a me, e dice di sì */
   function shot(msg: { k: string; target: string; hit: boolean }) {

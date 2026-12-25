@@ -1431,12 +1431,17 @@ Milizia più sveglia [deciso da Phil: la polizia deve essere più sveglia e inse
 - **Arriva in macchina** [deciso da Phil; come: proposta]: il fuoristrada entra dal bordo della città, guida per
   le strade fino al punto della chiamata, e i due agenti scendono. Finito di cercare risalgono e se ne vanno
   guidando. È un corpo solido: ci si sbatte contro.
-- **Inseguimento in macchina, ma la si può seminare** [deciso da Phil; numeri: proposta]: se vedono la banda in
-  macchina risalgono e inseguono per le strade (fino a 17 m/s, 19 se vi vedono e siete oltre i 30 m; voi sui
-  rettilinei ne fate 20-25). Inseguono **l'ultimo punto in cui vi hanno visto**, non dove siete: vi vedono fino a
-  65 m e solo se niente copre la vista. In alto a destra si legge «LA MILIZIA VI INSEGUE» o «NON VI VEDONO PIÙ:
-  SPARITE!»; dopo 6 s senza vedervi siete seminati. Poi girano 28 s per gli incroci vicini e se ne vanno; se
-  vi rivedono si ricomincia.
+- **Inseguimento in macchina, ma la si può seminare** [deciso da Phil; rifatto da zero il 25 dicembre, numeri: proposta]:
+  - **Guidano davvero**: frenano prima delle curve, usano il freno a mano, fanno manovra se restano incastrati, spingono
+    piano chi blocca la strada. Fino a 22 m/s (24 nella fuga dalla banca).
+  - **Lavorano in squadra**: una resta dietro, una si affianca, una va a tagliare la strada all'incrocio dove pensa che
+    andrete, un'altra cerca. Si passano per radio quello che vedono, e sanno **solo** quello: mai dove siete se nessuno vi vede.
+  - **Rinforzi**: finché vi tengono d'occhio ne arriva un'altra ogni 9 s, fino a 6 in tutto. 30 s senza inseguimento e si
+    smette. Entrano da strade diverse, se possono.
+  - Dopo 9 s senza vedervi siete seminati; girano ancora 38 s per gli incroci vicini. In alto a destra si legge «LA MILIZIA
+    VI INSEGUE» o «NON VI VEDONO PIÙ: SPARITE!».
+  - **A piedi** corrono un po' di più (4,9 m/s), si dividono le strade e vi accerchiano.
+  - La guida sta in `client/src/npc/pursuit.ts` (senza grafica, con le sue prove), il resto in `militia.ts`.
 - **La barra dell'arresto** [deciso da Phil; numeri: proposta di Davide, 17 dicembre] (prima bastava stare fermi
   accanto a loro 2 secondi): quando una volante che vi insegue vi sta addosso (entro 7 m) e andate sotto i 4 m/s,
   a schermo sale la barra «ARRESTO … ACCELERA!». Con una volante si riempie in 3 s, ogni volante in più la fa
