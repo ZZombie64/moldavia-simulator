@@ -195,6 +195,7 @@ const PLACE = {
   alberi: '#93ad6b',
   campo: '#a5bf78',
   cantiere: '#cdb993',
+  spiaggia: '#e3d29a',
 };
 const LINE = { acqua: '#7fb0bd', tubi: '#c9b037', sentiero: '#a88d63' };
 const path = (p) => p.map((q, i) => `${i ? 'L' : 'M'}${q[0]} ${q[1]}`).join('');

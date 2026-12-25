@@ -48,7 +48,7 @@ export const PUBLIC: PublicBuilding[] = [
 ];
 
 /** i campi di vigna: rettangoli, i filari corrono lungo x (di traverso al pendio) ogni 3.2 m */
-const VINEYARDS = [
+export const VINEYARDS = [
   { x0: 338, x1: 398, z0: 122, z1: 144 },
   { x0: 418, x1: 464, z0: 122, z1: 146 },
   { x0: 376, x1: 392, z0: 150, z1: 176 },
