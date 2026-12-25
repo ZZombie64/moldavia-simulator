@@ -95,7 +95,9 @@ export function createGangVan(d: {
         'van',
       );
       ride.attach(d.selfId, d.send);
-      ride.tune = parts().includes('motore') ? { accel: 4.6, top: 23 } : { accel: 3, top: 17 };
+      ride.tune = parts().includes('motore') ? { accel: 4.6, top: 23.5 } : { accel: 3, top: 14.5 };
+      // pieno riprende peggio
+      ride.burden = Math.min(0.3, d.cargo() * 0.015);
       ride.wreck = !d.gang().van;
       setTow(!!s.tow);
       ride.apply(s, players, now);

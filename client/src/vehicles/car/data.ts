@@ -74,6 +74,10 @@ export const EFF = 0.85;
 export const torqueAt = (rpm: number) => Math.max(55, 122 * (1 - ((rpm - 3400) / 4300) ** 2));
 
 export const BRAKE = 38;
+/** quanti newton per ruota fa un punto di freno */
+export const BRAKE_FORCE = 60;
+/** quanto tengono le gomme di serie (μ): davanti, dietro, e dietro col freno a mano tirato */
+export const GRIP = { front: 1.75, rear: 1.6, hand: 0.6 };
 /**
  * L'Autista al volante: il cambio fa da solo (shiftAuto) e il motore tira di più. Giri a cui sale e
  * scende di marcia, col gas a fondo e senza.
@@ -139,8 +143,16 @@ export const LOOSE = {
   slow: 11,
   fast: 18,
   steer: 0.3,
-  slipLoss: 0.45,
+  slipLoss: 0.24,
+  /** e quanto la gomma diventa più molle di lato, prima di mollare */
+  soft: 0.5,
 };
+
+/**
+ * La sbandata si riprende: di traverso oltre `from` radianti il muso è tirato verso dove si sta andando (k, rad/s² per
+ * radiante) e il testacoda rallenta. Col freno a mano no: lì girarsi è voluto
+ */
+export const CATCH = { from: 0.3, k: 26, damp: 2.4, minSpeed: 5 };
 
 /**
  * L'auto della fuga tira davanti (Phil, 24 dicembre): col gas giù in curva è il muso che si allarga, e a mollarlo di colpo
