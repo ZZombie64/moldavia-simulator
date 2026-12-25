@@ -44,7 +44,7 @@ function car(phys: Physics) {
 }
 
 test('col motore più forte che si può la pancia non tocca e la macchina va dritta', async () => {
-  const { phys, world, RAPIER } = await ground();
+  const { phys, world } = await ground();
   const { body, wheels } = car(phys);
   for (let i = 0; i < 240; i++) {
     for (const w of wheels.list) w.drive = w.front || i < 60 ? 0 : 9000;
@@ -59,7 +59,7 @@ test('col motore più forte che si può la pancia non tocca e la macchina va dri
 });
 
 test('gas e sterzo a fondo: allarga o stringe, non gira su sé stessa', async () => {
-  const { phys, world, RAPIER } = await ground();
+  const { phys, world } = await ground();
   const { body, wheels } = car(phys);
   body.setLinvel({ x: 20, y: 0, z: 0 }, true);
   for (let i = 0; i < 240; i++) {

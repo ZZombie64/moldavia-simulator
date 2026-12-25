@@ -259,7 +259,8 @@ serve e nel colpo non c'è.
   con la moto. Chi viene steso in sella cade, la moto resta lì e la può riprendere chiunque.
 - **L'oro della moto conta solo se la moto torna.** Finché chi la guidava è in gioco gli altri lo aspettano; se è fuori, il
   colpo finisce senza quell'oro.
-- **Guida:** 0–70 km/h in circa 6 secondi, punta circa 100. Con SPAZIO scivola di dietro; contro un muro striscia.
+- **Guida:** 0–70 km/h in circa 6 secondi, punta circa 100. Con SPAZIO scivola di dietro; contro un muro striscia. Dal
+  25 dicembre moto, furgone e auto da rubare hanno la stessa base di guida: «La guida rifatta» in `docs/design.md`.
 
 ### La fuga [deciso: tutta in auto; il resto: proposta]
 
