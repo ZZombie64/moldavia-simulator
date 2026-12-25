@@ -4,6 +4,7 @@ import { stampAsset } from '../../assets';
 import { FIGURES } from '../../npc/acting';
 import type { RGB } from '../../render/clay';
 import { addLight, type BuildContext } from '../context';
+import { lot } from '../spiazzo';
 
 // Lo Sputnik, il minimarket sul viale accanto al palazzo della banda (posto in pianta.json e
 // shared/src/market.ts). Come i negozi di paese di quegli anni: un padiglione basso di lamiera grigia
@@ -107,7 +108,7 @@ export function buildMarket(
     stampAsset(inner, 'cassetta-frutta', X(x), FL, Z(2.4), 0, { variant: v, rnd });
 
   // ---- fuori: l'aiuola di sassi, le angurie, la bici di Filipp, il cassonetto sul retro ----
-  ctx.decal.box(X(0), 0.015, Z(-hd - 2), MARKET.w, 0.03, 4, CONCRETE);
+  lot(ctx.decal, [X(-hw), X(hw), Z(-hd - 4), Z(-hd)], 0.03, CONCRETE, 'lastre');
   stampAsset(ctx, 'aiuola-sassi', X(5), 0, Z(FZ - 1), -OUT, { rnd });
   stampAsset(ctx, 'gabbia-angurie', X(hw + 1.6), 0, Z(-1.2), Math.PI / 2, { rnd });
   stampAsset(ctx, 'bicicletta', X(-hw - 1), 0, Z(FZ - 0.9), OUT, {

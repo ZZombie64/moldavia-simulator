@@ -20,6 +20,8 @@ import { villaLocal } from '../apartments/villa';
 import { KEPT_EST } from './quartiere-est';
 import { KEPT_OVEST } from './quartiere-ovest';
 import { car, tree } from './streets';
+import { wearSite } from './suolo';
+import { createWear } from './terrain';
 
 /** dove hanno già messo qualcosa quartiere-ovest.ts e quartiere-est.ts */
 const KEPT = [...KEPT_OVEST, ...KEPT_EST];
@@ -155,6 +157,7 @@ export function buildYards(
 
   // --- il cantiere fermo: lo scheletro di un palazzo, il recinto mezzo caduto
   buildSkeleton(ctx, 150, -102);
+  wearSite(ctx, createWear([]));
   const broken = () => (rnd() < 0.12 ? null : pick(['intero', 'intero', 'scritto', 'rotto']));
   fence('muro-cemento', [128, -117], [168, -117], 3, broken);
   fence('muro-cemento', [128, -117], [128, -84], 3, broken);
