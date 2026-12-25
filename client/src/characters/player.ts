@@ -382,10 +382,14 @@ export function createPlayer(
         climb = Math.max(0, climb - Math.max(0, dy * k));
       }
       if (ride) {
+        const at = ride();
+        yaw += at.dYaw;
+        body.setNextKinematicTranslation({ x: at.seat.x, y: at.seat.y + foot, z: at.seat.z });
+        world.step();
+        // gli occhi vanno dove la macchina è adesso, dopo il passo: è lì che si disegna. Presi prima restavano indietro
+        // di un passo, che a 100 all'ora è mezzo metro e cambia con la durata del fotogramma: l'abitacolo tremava
         const r = ride();
         yaw += r.dYaw;
-        body.setNextKinematicTranslation({ x: r.seat.x, y: r.seat.y + foot, z: r.seat.z });
-        world.step();
         feet.copy(r.seat);
         moving = false;
         // gli occhi seguono la macchina in pianta subito, in altezza con un filo di ritardo: un sobbalzo arriva
