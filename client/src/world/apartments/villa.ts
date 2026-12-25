@@ -25,6 +25,7 @@ import type { Building, Side } from '../city/plan';
 import type { ApartmentInfo, AptPoint, LootSpot } from './apartment';
 import type { Face } from './apartmentPlans';
 import { footprint, type Taken } from './furnish';
+import { CELLAR_BULBS, wearVilla } from './usura-villa';
 
 // Le villette (docs/design.md, «Le villette»): sette tipi di casa (blender/villette/case.py, nuove.py) aperti, con dentro la
 // famiglia, fatti dentro in tre modi (villaShape),
@@ -569,10 +570,10 @@ export function buildVilla(
     ] as const)
       down(x, z);
     spot(1.9, C + 0.77, -1.3, 'surface', 'officina');
-    addLight(ctx, 2.0, -0.4, -2.7, [0.9, 0.55, 0.28], 0.6, 4.5);
   }
-  if (cellar === 'volta') addLight(ctx, -2.0, -0.5, 1.4, [0.8, 0.55, 0.32], 0.6, 5);
-  addLight(ctx, -2.0, -0.4, -3.0, [0.32, 0.36, 0.5], 0.5, 4);
+  for (const [x, y, z] of CELLAR_BULBS[cellar])
+    addLight(ctx, x, y, z, [0.95, 0.62, 0.33], 0.8, 5.5);
+  wearVilla(ctx, { id, shape, cellar, dado: colors.dentro, wealth: plan.wealth, furniture });
   // un po' di luna dalle finestre
   addLight(ctx, 2.2, F + 1.8, -2.6, [0.32, 0.38, 0.6], 0.8, 5);
   addLight(ctx, -1.8, F + 1.8, -2.6, [0.32, 0.38, 0.6], 0.7, 5);

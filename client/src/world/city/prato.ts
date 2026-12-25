@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { clayMaterial } from '../../render/clay';
+import { clayMaterial, type RGB } from '../../render/clay';
 import { villaLocal } from '../apartments/villa';
+import { StaticBatch } from '../batch';
 import type { Physics } from '../physics';
-import { BUILDINGS, HALF } from './plan';
+import type { Building } from './plan';
 import { groundColor, noise } from './suolo';
 
-// L'erba vera del quartiere (Phil, 23 dicembre: «prati verdi piatti»): ciuffi bassi fitti attorno a chi guarda, col colore
+// L'erba vera, nel quartiere e a Navi (Phil, 23 dicembre: «prati verdi piatti»): ciuffi bassi fitti attorno a chi guarda, col colore
 // del prato sotto. Dove stanno lo dice la posizione e basta (niente a caso): uguali per tutti, e tornando indietro si
 // ritrovano. Non hanno urti e non si calpestano sentieri, campi, cortili di terra, cose posate.
 
@@ -71,7 +72,7 @@ function footprints(phys: Physics, heightAt: (x: number, z: number) => number) {
     if (!h) return;
     const t = k.translation();
     // sotto terra, in aria (balconi, tettoie) e i pezzi grandi come il terreno non contano
-    if (t.x > HALF || t.y < -20 || Math.max(h.x, h.z) > 25) return;
+    if (t.y < -20 || Math.max(h.x, h.z) > 25) return;
     const y = heightAt(t.x, t.z);
     if (t.y + h.y < y + 0.08 || t.y - h.y > y + 1.6) return;
     const r = k.rotation();
@@ -90,11 +91,75 @@ function footprints(phys: Physics, heightAt: (x: number, z: number) => number) {
   return grid;
 }
 
+/** lato delle caselle di `Paving` (m) */
+const CELL = 0.4;
+/**
+ * Lo strato delle cose stese per terra (asfalto, lastre, terra battuta): le passa a `target` e intanto si segna dove
+ * stanno. A Navi l'erba non ha un elenco di posti vietati: non cresce dove è stato steso qualcosa.
+ */
+export class Paving extends StaticBatch {
+  private readonly marks = new Set<number>();
+  constructor(
+    private readonly target: StaticBatch,
+    private readonly heightAt: (x: number, z: number) => number,
+  ) {
+    super();
+  }
+  private key(i: number, j: number) {
+    return (i + 5000) * 10000 + j + 5000;
+  }
+  override add(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, color: RGB | Float32Array) {
+    this.target.add(geo, matrix, color);
+    const P = geo.attributes.position!,
+      I = geo.index;
+    const v = new THREE.Vector3();
+    const x: number[] = [],
+      y: number[] = [],
+      z: number[] = [];
+    for (let k = 0; k < P.count; k++) {
+      v.fromBufferAttribute(P, k).applyMatrix4(matrix);
+      x.push(v.x);
+      y.push(v.y);
+      z.push(v.z);
+    }
+    const len = I ? I.count : P.count;
+    for (let k = 0; k < len; k += 3) {
+      const [a, b, c] = I ? [I.getX(k), I.getX(k + 1), I.getX(k + 2)] : [k, k + 1, k + 2];
+      const area = (x[b]! - x[a]!) * (z[c]! - z[a]!) - (x[c]! - x[a]!) * (z[b]! - z[a]!);
+      // in piedi, o troppo piccolo perché conti
+      if (Math.abs(area) < 0.02) continue;
+      const mx = (x[a]! + x[b]! + x[c]!) / 3,
+        mz = (z[a]! + z[b]! + z[c]!) / 3;
+      const over = (y[a]! + y[b]! + y[c]!) / 3 - this.heightAt(mx, mz);
+      if (over < -0.3 || over > 0.4) continue;
+      const lo = (q: number[]) => Math.floor(Math.min(q[a]!, q[b]!, q[c]!) / CELL);
+      const hi = (q: number[]) => Math.floor(Math.max(q[a]!, q[b]!, q[c]!) / CELL);
+      for (let j = lo(z); j <= hi(z); j++)
+        for (let i = lo(x); i <= hi(x); i++) {
+          const [px, pz] = [(i + 0.5) * CELL, (j + 0.5) * CELL];
+          const u = ((px - x[a]!) * (z[c]! - z[a]!) - (x[c]! - x[a]!) * (pz - z[a]!)) / area,
+            w = ((x[b]! - x[a]!) * (pz - z[a]!) - (px - x[a]!) * (z[b]! - z[a]!)) / area;
+          if (u > -0.12 && w > -0.12 && u + w < 1.12) this.marks.add(this.key(i, j));
+        }
+    }
+  }
+  /** qui c'è qualcosa di steso */
+  covers(x: number, z: number) {
+    return this.marks.has(this.key(Math.floor(x / CELL), Math.floor(z / CELL)));
+  }
+}
+
 export function createTurf(d: {
   phys: Physics;
   heightAt(x: number, z: number): number;
-  /** dove il prato è prato (suolo.ts) */
+  /** dove il prato è prato (suolo.ts, navi.ts) */
   grows(x: number, z: number): boolean;
+  /** quanto è in alto quel punto, da 0 a 1: in cima l'erba è più bruciata (come nel colore del terreno) */
+  high(x: number, y: number): number;
+  /** le villette: attorno c'è terra battuta */
+  villas: Building[];
+  /** oltre questi bordi non c'è prato da guardare */
+  bounds: { x0: number; x1: number; z0: number; z1: number };
 }) {
   const material = clayMaterial({ vertexColors: true, amp: 0 });
   material.side = THREE.DoubleSide;
@@ -105,7 +170,7 @@ export function createTurf(d: {
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
   const M = mesh.instanceMatrix.array as Float32Array;
   const C = mesh.instanceColor.array as Float32Array;
-  const villas = BUILDINGS.filter((b) => b.small === 'casetta');
+  const { villas, bounds } = d;
   /** x, y, z, giro, altezza, r, g, b, quanto resiste al diradarsi: nove numeri per ciuffo */
   const tiles = new Map<string, Float32Array>();
   let boxes: ReturnType<typeof footprints> | null = null;
@@ -145,7 +210,7 @@ export function createTurf(d: {
           continue;
         const y = d.heightAt(x, z);
         const k = 0.9 + hash(ci, cj, 4) * 0.35;
-        const c = groundColor(x, z, 0, Math.max(0, Math.min(1, y / 2.5)));
+        const c = groundColor(x, z, 0, d.high(x, y));
         const size = (0.6 + lush * 0.75) * (0.75 + hash(ci, cj, 5) * 0.5);
         out.push(
           x,
@@ -166,7 +231,13 @@ export function createTurf(d: {
     mesh,
     /** a ogni fotogramma: l'erba entro `r` metri da chi guarda (0: niente) */
     see(at: THREE.Vector3, r: number) {
-      mesh.visible = r > 0 && Math.max(Math.abs(at.x), Math.abs(at.z)) < HALF + r && at.y > -20;
+      mesh.visible =
+        r > 0 &&
+        at.y > -20 &&
+        at.x > bounds.x0 - r &&
+        at.x < bounds.x1 + r &&
+        at.z > bounds.z0 - r &&
+        at.z < bounds.z1 + r;
       if (!mesh.visible) return;
       if (!missing && radius === r && Math.hypot(at.x - last.x, at.z - last.z) < MOVE) return;
       last.copy(at);

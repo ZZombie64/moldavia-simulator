@@ -73,6 +73,8 @@ export class Skin {
     private batch: StaticBatch,
     private place: THREE.Matrix4,
     private size = 8,
+    /** il fondo non è piano (una strada in salita): quanto si alza in ogni punto */
+    private lift: (u: number, v: number) => number = () => 0,
   ) {
     this.flip = place.determinant() < 0;
   }
@@ -96,7 +98,7 @@ export class Skin {
     if (!c) this.cells.set(key, (c = { u: i * size, v: j * size, pos: [], col: [], idx: [] }));
     const n = c.pos.length / 3;
     pts.forEach(([u, v], k) => {
-      c.pos.push(u - c.u, v - c.v, out);
+      c.pos.push(u - c.u, v - c.v, out + this.lift(u, v));
       c.col.push(...cols[k]!);
     });
     for (let k = 0; k < tris.length; k += 3) {

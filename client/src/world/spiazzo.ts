@@ -251,6 +251,8 @@ export interface Lane {
   tone(x: number, z: number): RGB;
   /** senza cordolo: il bordo si sbriciola nell'erba */
   open: boolean;
+  /** la quota del fondo, se la strada sale */
+  ground?(x: number, z: number): number;
 }
 /** gli strati, dal basso: catrame, toppa, macchie, crepe */
 export interface LaneLayers {
@@ -265,7 +267,7 @@ export interface LaneLayers {
  * ripassate col catrame, unto in mezzo alla corsia, bordi sbriciolati e polvere contro il cordolo.
  */
 export function wearLane(b: StaticBatch, l: Lane, y: LaneLayers, rnd: () => number) {
-  const s = new Skin(b, onFloor(0, 0, 0), 16);
+  const s = new Skin(b, onFloor(0, 0, 0), 16, l.ground);
   const { len, half } = l;
   const seedOf = () => Math.floor(rnd() * 1e9);
   // rifacimenti
