@@ -842,6 +842,19 @@ export function createNight(d: NightDeps) {
         top: 1.5,
         occupants: d.moped.rider ? [d.moped.rider] : [],
       },
+      // la moto col sidecar
+      ...(sidecar
+        ? [
+            {
+              key: 'moto' as const,
+              pos: sidecar.position,
+              speed: sidecar.speed,
+              body: sidecar.collider.parent()?.handle,
+              top: 1.5,
+              occupants: sidecar.rider ? [sidecar.rider] : [],
+            },
+          ]
+        : []),
     ],
     lifted: (id) => lift.isLifted(bodyKey('milite', id)),
     seeThrough: () => grab.colliderHandle,
@@ -1634,8 +1647,8 @@ export function createNight(d: NightDeps) {
         break;
       }
       case 'call':
-        militia.onCall(msg.id, msg.pos);
-        if (heist && bank.state?.loud) {
+        militia.onCall(msg.id, msg.pos, msg.backup);
+        if ((heist && bank.state?.loud) || msg.backup) {
           toast(
             L(
               'Arriva un’altra volante!',

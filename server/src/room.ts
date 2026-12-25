@@ -16,6 +16,8 @@ import {
   freshPrep,
   inBank,
   ALARM_CALL,
+  BACKUP,
+  streetCars,
   AWAY_MS,
   BRIDGE_PRICE,
   BRIDGE_RANK,
@@ -201,6 +203,8 @@ interface Client {
  * Fase "lobby": ruoli (unici), pronti, acquisti; l'host avvia la notte.
  * Fase "night": il server tiene porte aperte e posizione del bottino; all'alba vende e torna alla lobby.
  */
+/** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
+const NPCS_MAX = 40;
 /** chi «tiene» la roba affondata: nessun giocatore, così sparisce per tutti e all'alba è persa */
 const LAKE = 'lago';
 
@@ -294,6 +298,9 @@ export class Room {
   private lastShout = 0;
   private lastCall = 0;
   private calls = 0;
+  /** quante di quelle erano rinforzi, quante in questo inseguimento, e quando c'è stato l'ultimo e si inseguiva */
+  private backups = 0;
+  private chase = { sent: 0, at: 0, seen: 0 };
   private npcs: NpcState[] = [];
   private lastTick = Date.now();
   /** sonno perso da ogni abitante (1 = sveglio), solo per gli appartamenti disturbati */
@@ -1131,6 +1138,8 @@ export class Room {
     this.resShots.clear();
     this.shotUntil = 0;
     this.calls = 0;
+    this.backups = 0;
+    this.chase = { sent: 0, at: 0, seen: 0 };
     this.npcs = [];
     this.lastCall = this.lastShout = 0;
   }
@@ -1260,6 +1269,28 @@ export class Room {
   }
 
   /** chi ha alzato di più la barra di recente (per dire di chi è la colpa della milizia) */
+  /** una volante insegue un mezzo: per radio ne arrivano altre, una ogni tanto (nel colpo ci pensa fuga.ts) */
+  private backup(now: number) {
+    if (this.heist) return;
+    const c = this.chase;
+    const riding = (id: string) =>
+      this.car.seats.includes(id) || this.moped.rider === id || this.sidecar?.rider === id;
+    const on = this.npcs.filter((n) => n.seat === 0 && n.mode === 'chase' && !n.lost);
+    const lead = on.find((n) => n.prey && riding(n.prey));
+    if (!lead) {
+      if (now - c.seen > BACKUP.calm) c.sent = 0;
+      // il primo rinforzo non arriva insieme alla prima volante
+      c.at = Math.max(c.at, now + BACKUP.every / 2);
+      return;
+    }
+    c.seen = now;
+    if (now < c.at || c.sent >= BACKUP.most || on.length >= streetCars(this.clients.size)) return;
+    c.at = now + BACKUP.every;
+    c.sent++;
+    this.backups++;
+    const pos = this.clients.get(lead.prey!)?.state.pos ?? lead.pos;
+    this.broadcast({ t: 'call', pos, id: `m${this.calls++}`, backup: true });
+  }
   private guiltiest() {
     const now = Date.now();
     let best = '';
@@ -2340,7 +2371,7 @@ export class Room {
   setNpcs(userId: string, npcs: NpcState[]) {
     if (userId !== this.hostId || this.phase !== 'night' || !Array.isArray(npcs)) return;
     // nella fuga dalla banca le volanti sono di più, e chi è steso resta lì
-    this.npcs = npcs.slice(0, this.heist?.state.loud ? 24 : 6);
+    this.npcs = npcs.slice(0, NPCS_MAX);
   }
 
   // ---- macchina ----
@@ -3260,7 +3291,7 @@ export class Room {
     for (const p of this.porters.values()) {
       if (!p.at || now < p.at) continue;
       p.at = 0;
-      if (this.calls >= 3) continue;
+      if (this.calls - this.backups >= 3) continue;
       this.lastCall = now;
       this.broadcast({ t: 'call', pos: p.pos, id: `m${this.calls++}` });
       if (this.clients.has(p.by)) this.broadcast({ t: 'blame', by: p.by, what: 'milizia' });
@@ -3268,7 +3299,7 @@ export class Room {
     // il miliziano della festa, finalmente, chiama i colleghi
     if (this.partyCall && now >= this.partyCall) {
       this.partyCall = 0;
-      if (this.calls < 3) {
+      if (this.calls - this.backups < 3) {
         this.lastCall = now;
         this.broadcast({ t: 'call', pos: this.lastNoise, id: `m${this.calls++}` });
         const by = this.world.partyCaos;
@@ -3283,7 +3314,8 @@ export class Room {
       this.jobs.tick(now, Math.min(0.5, (now - this.jobsAt) / 1000));
       this.jobsAt = now;
     }
-    if (this.alarm >= ALARM_CALL && now - this.lastCall > 60000 && this.calls < 3) {
+    this.backup(now);
+    if (this.alarm >= ALARM_CALL && now - this.lastCall > 60000 && this.calls - this.backups < 3) {
       this.lastCall = now;
       this.alarm -= 25;
       this.broadcast({ t: 'call', pos: this.lastNoise, id: `m${this.calls++}` });
