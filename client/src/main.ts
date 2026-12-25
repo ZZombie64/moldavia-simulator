@@ -79,7 +79,7 @@ import {
   showScreen,
   toast,
 } from './ui/screens';
-import { bindDevHour } from './ui/devHour';
+import { bindDevHour, devHour } from './ui/devHour';
 
 // Stessa gestione del colore del test di stile approvato: niente conversioni automatiche.
 THREE.ColorManagement.enabled = false;
@@ -498,6 +498,7 @@ async function main() {
       joining = false;
     }
     const n = net;
+    devHour.send = n.send;
     car.attach(n.selfId, n.send);
     moped.attach(n.selfId, n.send);
     garage.attach(n.send);
@@ -591,6 +592,7 @@ async function main() {
     n.onClose(() => {
       offLine.classList.add('hidden');
       leaveGame();
+      devHour.send = undefined;
       net = undefined; // così il pulsante del menu si ricollega, senza ricaricare (in Discord è scomodo)
       setMenuError(
         L(

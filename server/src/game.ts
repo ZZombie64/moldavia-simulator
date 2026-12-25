@@ -167,6 +167,8 @@ export function handleConnection(ws: GameSocket) {
         return room.loot.stash(self.id, msg.items);
       case 'endNight':
         return room.endNight(self.id);
+      case 'dev':
+        return room.dev.act(self.id, msg.pass, msg.act);
       case 'noise':
         return room.alarm.noise(self.id, msg.pos, msg.amount, msg.why);
       case 'outfit':
