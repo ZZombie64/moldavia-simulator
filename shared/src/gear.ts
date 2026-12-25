@@ -1,4 +1,3 @@
-import { HELMET_HP, VEST_HP } from './extras';
 import { nightSeed, type SecretKind, type TrapKind } from './items';
 import type { GangState, Outfit, Role } from './index';
 import type { GarageLevel } from './garage';
@@ -592,12 +591,11 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl(
       {
         name: 'Elmetto tattico',
-        desc: `Nel colpo in banca: ${HELMET_HP} di vita in più`,
         price: 900,
         trophy: 'colpo' as TrophyId,
       },
-      { name: 'Tactical helmet', desc: `In the bank heist: ${HELMET_HP} extra health` },
-      { name: 'Casco táctico', desc: `En el golpe: ${HELMET_HP} de vida más` },
+      { name: 'Tactical helmet' },
+      { name: 'Casco táctico' },
     ),
   ],
   jacket: [
@@ -811,14 +809,13 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
     tl(
       {
         name: 'Corpetto tattico',
-        desc: `Nel colpo in banca: ${VEST_HP} di vita in più`,
         color: [0.17, 0.18, 0.15],
         price: 2500,
         trophy: 'colpo' as TrophyId,
         shape: 'tattica',
       },
-      { name: 'Tactical plate carrier', desc: `In the bank heist: ${VEST_HP} extra health` },
-      { name: 'Chaleco táctico', desc: `En el golpe: ${VEST_HP} de vida más` },
+      { name: 'Tactical plate carrier' },
+      { name: 'Chaleco táctico' },
     ),
   ],
   pants: [
@@ -1092,12 +1089,6 @@ export const isOutfit = (o: unknown): o is Outfit =>
   });
 export const ownsCloth = (g: Gear, part: keyof Outfit, i: number) =>
   OUTFIT[part][i]?.price === 0 || g.clothes.includes(`${part}:${i}`);
-
-/** cosa para nel colpo in banca quello che si ha addosso (heist.ts) */
-export const armorOf = (o?: Partial<Outfit> | null) => ({
-  vest: OUTFIT.jacket[o?.jacket ?? 0]?.shape === 'tattica',
-  helmet: o?.hat === HELMET,
-});
 
 // ---- comprare ----
 

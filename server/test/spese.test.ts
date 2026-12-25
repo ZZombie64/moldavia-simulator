@@ -6,7 +6,10 @@ import {
   HEIST_HP,
   HEIST_HP_ARMATO,
   HEIST_NEEDS,
+  HELMET,
+  OUTFIT,
   VEST_HP,
+  fullOutfit,
   bankPlan,
   boxLoads,
   freshHeist,
@@ -64,6 +67,20 @@ test('giubbotti: uno a testa, e nel colpo si vedono', async () => {
   };
   r.job.finish(false);
   assert.equal(saved('giubbotti').heist!.extras!.giubbotti, 2);
+});
+
+test('i vestiti sono solo da vedere: corpetto ed elmetto non danno vita', async () => {
+  const jacket = OUTFIT.jacket.findIndex((c) => c.shape === 'tattica');
+  assert.ok(jacket > 0);
+  const [a] = await band('vestiti', ['a'], {
+    ...rich(0),
+    outfits: { a: fullOutfit({ jacket, hat: HELMET }) },
+  });
+  assert.equal(a!.lobby.gang.outfits!.a!.jacket, jacket, 'il corpetto ce l’ha addosso');
+  a!.say({ t: 'heist', act: { a: 'role', role: 'forte' } });
+  a!.say({ t: 'heist', act: { a: 'start' } });
+  pass(0.2);
+  assert.equal(a!.last('heist')!.heist.men.a!.hp, HEIST_HP);
 });
 
 test('andata male o bene, le spese del colpo si sono usate', async () => {
