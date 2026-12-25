@@ -44,6 +44,7 @@ import {
   type Txt,
   type Vec3,
 } from '@game/shared';
+import { Billiards, type BilliardsHost } from './billiards.js';
 
 /** Quello che il garage chiede alla stanza: non la conosce, così si legge e si prova da solo. */
 export interface GarageHost {
@@ -55,13 +56,18 @@ export interface GarageHost {
   toast(text: Txt): void;
   /** salva la banda e la rimanda a tutti */
   gangChanged(): void;
+  readonly table: BilliardsHost;
 }
 
 /** Le regole del garage: ponte, vernice, saracinesca, luce e radio. */
 export class Garage {
   readonly state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
 
-  constructor(private readonly host: GarageHost) {}
+  readonly billiards: Billiards;
+
+  constructor(private readonly host: GarageHost) {
+    this.billiards = new Billiards(host.table);
+  }
 
   /** la macchina è in aria (o ci sta andando): non si sale e non si apre il baule */
   get carRaised() {
@@ -69,8 +75,12 @@ export class Garage {
   }
 
   /** Esegue un'azione di un giocatore; restituisce il motivo se non si può. */
-  act(who: { name: string; pos: Vec3 }, a: GarageAction): Txt | null {
+  act(who: { id: string; name: string; pos: Vec3 }, a: GarageAction): Txt | null {
     switch (a.do) {
+      case 'cue':
+        return this.billiards.join(who.id);
+      case 'shot':
+        return this.billiards.shoot(who.id, a.dx, a.dz, a.power);
       case 'lift':
         return this.lift(who.pos, a.up === true);
       case 'paint':

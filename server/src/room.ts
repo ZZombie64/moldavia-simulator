@@ -148,6 +148,13 @@ export class Room {
         saveGangs();
         this.broadcastLobby();
       },
+      table: {
+        gang: this.gang,
+        who: (id) => this.clients.get(id)?.state,
+        tell: (m) => this.broadcast(m),
+        toast: (text) => this.toast(text),
+        won: () => {},
+      },
     });
     this.market = new Market({
       gang: this.gang,
@@ -231,6 +238,7 @@ export class Room {
     send(ws, { t: 'welcome', selfId: user.id, key, lobby: this.lobby(), world: this.world });
     // l'ascensore del palazzo 19: dov'è adesso, per chi arriva
     send(ws, { t: 'elevator', elevator: this.elevator.now() });
+    send(ws, this.garage.billiards.news);
     this.broadcastLobby();
     return state;
   }
@@ -246,6 +254,7 @@ export class Room {
     const { id, name } = c.state;
     send(ws, { t: 'welcome', selfId: id, key: c.key, lobby: this.lobby(), world: this.world });
     send(ws, { t: 'elevator', elevator: this.elevator.now() });
+    send(ws, this.garage.billiards.news);
     if (was)
       this.toast(T(() => L(`${name} è rientrato.`, `${name} is back.`, `${name} ha vuelto.`)));
     this.broadcastLobby();

@@ -8,7 +8,7 @@ const FELT: RGB = [0.06, 0.32, 0.17];
 const DARK: RGB = [0.07, 0.07, 0.08];
 const BRASS: RGB = [0.62, 0.47, 0.18];
 
-/** il biliardo, lungo lungo z: gambe, sponde, buche, le palle a metà partita e le stecche */
+/** il biliardo, lungo lungo z: gambe, sponde e buche. Palle e stecca le muove garage/billiards.ts */
 function billiard(k: Kit) {
   const [hx, hz, top] = [0.72, 1.3, 0.84];
   for (const x of [-1, 1])
@@ -30,18 +30,6 @@ function billiard(k: Kit) {
       k.cyl(at[0], top + 0.075, at[1], 0.09, 0.03, BRASS);
     }
   }
-  const balls: [number, number, RGB][] = [
-    [-0.12, 0.62, [0.92, 0.9, 0.82]],
-    [0.1, -0.38, [0.78, 0.6, 0.08]],
-    [0.17, -0.47, [0.65, 0.08, 0.07]],
-    [0.03, -0.5, [0.08, 0.14, 0.5]],
-    [-0.3, -0.14, [0.07, 0.07, 0.08]],
-    [0.34, 0.2, [0.75, 0.32, 0.06]],
-    [-0.22, -0.8, [0.1, 0.4, 0.2]],
-  ];
-  for (const [x, z, c] of balls) k.blob(x, top + 0.034, z, 0.034, 0.034, 0.034, c);
-  // una stecca sul panno, che punta alla bianca
-  k.cyl(-0.3, top + 0.075, 1.0, 0.013, 1.3, [0.72, 0.52, 0.28], { rot: [1.5, 0, 0.24] });
   k.collider(0, 0.46, 0, hx * 2, 0.92, hz * 2);
 }
 
@@ -167,9 +155,42 @@ function fairyLights(k: Kit) {
 export const LUSSO = defineAssets([
   {
     id: 'biliardo',
-    name: 'Biliardo a metà partita, lungo 2,6 lungo z',
+    name: 'Biliardo da piramide russa, lungo 2,6 lungo z',
     cat: 'garage',
     build: billiard,
+  },
+  {
+    id: 'palla-biliardo',
+    name: 'Palla da biliardo, raggio 3,4 cm (bianca, o la battente rossa)',
+    cat: 'garage',
+    variants: ['bianca', 'battente'],
+    build(k) {
+      const c: RGB = k.variant === 'battente' ? [0.5, 0.05, 0.05] : [0.9, 0.87, 0.78];
+      k.blob(0, 0, 0, 0.034, 0.034, 0.034, c);
+      // il numero, o il puntino: si vede che rotola
+      for (const s of [-1, 1])
+        k.blob(0, s * 0.0275, 0, 0.0065, 0.0072, 0.0065, k.variant === 'battente' ? BRASS : DARK);
+    },
+  },
+  {
+    // la punta nell'origine, il manico verso +z
+    id: 'stecca',
+    name: 'Stecca da biliardo, lunga 1,45',
+    cat: 'garage',
+    build(k) {
+      const rot: [number, number, number] = [Math.PI / 2, 0, 0];
+      k.cyl(0, 0, 0.012, 0.0062, 0.024, [0.25, 0.4, 0.6], { rot });
+      k.cyl(0, 0, 0.42, 0.0075, 0.8, [0.76, 0.58, 0.34], { rot });
+      k.cyl(0, 0, 1.13, 0.0125, 0.64, WOOD, { rot });
+      k.cyl(0, 0, 0.82, 0.0132, 0.03, BRASS, { rot });
+    },
+  },
+  {
+    // si allunga con chi la usa (scala z)
+    id: 'mira-biliardo',
+    name: 'Linea di mira del biliardo, lunga 1 verso −z',
+    cat: 'garage',
+    build: (k) => k.box(0, 0, -0.5, 0.004, 0.002, 1, [0.9, 0.86, 0.6], { layer: 'glow' }),
   },
   {
     id: 'televisore-grande',

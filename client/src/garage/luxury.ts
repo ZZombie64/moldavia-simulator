@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {
+  BILLIARD,
+  GARAGE_AT,
   GARAGE_LEVELS,
   LUXURY,
   LUXURY_IDS,
@@ -91,7 +93,11 @@ const PIECES: Record<LuxuryId, Piece> = {
     half: [0.33, 0.87, 0.81],
     at: { 3: [[-10.97, 0.02, 2.6, WEST]] },
   },
-  biliardo: { asset: 'biliardo', half: [0.72, 0.46, 1.3], at: { 3: [[-12.3, 0.03, -2.9, NORTH]] } },
+  biliardo: {
+    asset: 'biliardo',
+    half: [0.72, 0.46, 1.3],
+    at: { 3: [[BILLIARD.x - GARAGE_AT.x, 0.03, BILLIARD.z - GARAGE_AT.z, NORTH]] },
+  },
 };
 for (const id of LUXURY_IDS)
   for (const level of GARAGE_LEVELS)

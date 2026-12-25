@@ -463,6 +463,21 @@ export const sfx = {
     noise(d, t, 0.06, 720, 1.6, 0.9);
     tone(d, t, 0.07, 310, 140, 0.22, 'triangle');
   },
+  /** due palle da biliardo che si toccano (k 0–1), e una che cade in buca */
+  ball(pos: P3, k: number) {
+    const d = out(pos, 14);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.018, 3400, 2, 0.5 * k);
+    tone(d, t, 0.035, 2300, 1500, 0.28 * k, 'triangle');
+  },
+  pocket(pos: P3) {
+    const d = out(pos, 14);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.12, 190, 70, 0.4, 'triangle');
+    noise(d, t + 0.07, 0.16, 420, 1.2, 0.35);
+  },
   shotgun(pos?: P3, indoor = false) {
     const b = blastBus(pos, 340, indoor, 2.2);
     if (b) play('doppietta', b.bus, { at: b.t, gain: 0.55 });

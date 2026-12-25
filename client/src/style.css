@@ -3389,3 +3389,45 @@ body.bags
     text-align: right;
   }
 }
+
+/* ---- il biliardo: punti, forza e comandi, in basso ---- */
+#billiards {
+  position: fixed;
+  left: 50%;
+  bottom: 5vh;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+#billiards.hidden {
+  display: none;
+}
+#billiards .score {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+}
+#billiards :is(.score span, small) {
+  padding: 3px 8px;
+  background: rgb(0 0 0 / 0.65);
+}
+#billiards .score .on {
+  color: #1b1410;
+  background: #f5cf4b;
+}
+#billiards .power {
+  width: 260px;
+  height: 10px;
+  border: 2px solid #f2ead8;
+  background: rgb(0 0 0 / 0.65);
+}
+#billiards .power i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #f5cf4b;
+}

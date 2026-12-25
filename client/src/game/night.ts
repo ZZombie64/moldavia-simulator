@@ -623,6 +623,7 @@ export function createNight(d: NightDeps) {
     paperMap.dispose();
     smoking.dispose();
     garage.workshop.close();
+    garage.billiards.close();
     if (!st.arrested) {
       player.dispose();
       view.dispose();

@@ -251,6 +251,9 @@ export type GarageAction =
   /** rimettere in piedi il furgone portato da Navi, e i suoi pezzi (van.ts) */
   | { do: 'van' }
   | { do: 'vanPart'; id: string }
+  /** al biliardo (billiards.ts): prendere la stecca, e tirare */
+  | { do: 'cue' }
+  | { do: 'shot'; dx: number; dz: number; power: number }
   /** roba di lusso da mettere in mostra (LUXURY) */
   | { do: 'luxury'; id: string }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */

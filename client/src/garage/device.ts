@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { GarageAction, GarageState } from '@game/shared';
 
 /** cosa deve fare il gioco dopo che si è premuto E su un comando */
-export type DeviceResult = 'workshop' | void;
+export type DeviceResult = 'workshop' | 'billiards' | void;
 
 /** Un comando del garage: si guarda da vicino, si legge cosa fa, si preme E. */
 export interface Device {

@@ -501,6 +501,7 @@ async function main() {
     car.attach(n.selfId, n.send);
     moped.attach(n.selfId, n.send);
     garage.attach(n.send);
+    garage.billiards.attach(n.selfId, () => n.lobby.players);
     const onLobby = (lobby: LobbyState) => {
       if (AUTO && lobby.phase === 'lobby') {
         const me = lobby.players.find((p) => p.id === n.selfId);
@@ -563,6 +564,7 @@ async function main() {
           new THREE.Vector3(...msg.push),
         );
       if (msg.t === 'kid') street.vanishKid(msg.i);
+      if (msg.t === 'table') garage.billiards.apply(msg);
       if (msg.t === 'trophy') trophyCards.show(msg.id, msg.by);
       if (msg.t === 'lobby') {
         setLobbyError('');

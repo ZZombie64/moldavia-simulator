@@ -1,5 +1,6 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
+import type { Ball, TableShot, TableState } from './billiards';
 import type { OfficeAction, OfficeState } from './office';
 import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
@@ -38,6 +39,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './billiards';
 export * from './van';
 export * from './office';
 export * from './places';
@@ -1071,6 +1073,8 @@ export type ServerMessage =
   | { t: 'opened'; apt: string; secret: SecretKind | 'combinazione'; by: string }
   | { t: 'rummaged'; apt: string; n: number; by: string }
   | { t: 'tank'; apt: string; by: string }
+  /** il biliardo com'è adesso; con shot, il tiro che l'ha portato lì, e da dove partivano le palle */
+  | { t: 'table'; table: TableState; shot?: TableShot; from?: Ball[] }
   /** un passante va a terra */
   | { t: 'walker'; i: number; push: Vec3; by: string; stray?: boolean }
   /** un bambino sparito nel fumo rosso (investito) */
