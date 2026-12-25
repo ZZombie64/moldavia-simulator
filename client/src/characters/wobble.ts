@@ -1,3 +1,4 @@
+import { wrapAngle } from '@game/shared';
 import * as THREE from 'three';
 import { shutEyes } from '../assets/gente';
 
@@ -95,7 +96,7 @@ export function createWobble(tags: Record<string, THREE.Group>, hunch = HUNCH, g
       const accel = (speed - prevSpeed) / dt;
       prevSpeed = speed;
       let turn = yaw - prevYaw;
-      turn = Math.atan2(Math.sin(turn), Math.cos(turn)) / dt;
+      turn = wrapAngle(turn) / dt;
       prevYaw = yaw;
 
       const walk = Math.min(1, speed / 3);

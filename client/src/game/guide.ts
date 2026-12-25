@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { L, inBase, type LobbyState, type WorldState } from '@game/shared';
-import { settings, saveSettings } from '../ui/settings';
+import { settings, saveSettings } from '../base/settings';
 import type { HintView } from '../heist/hud';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 

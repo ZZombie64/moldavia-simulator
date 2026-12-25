@@ -1,170 +1,39 @@
 import * as THREE from 'three';
-import {
-  ALARM_CALL,
-  DEALER_NAME,
-  ARMS_DEALER,
-  GROCERIES,
-  GROCERY_IDS,
-  bodyKey,
-  bodyOfKey,
-  trapKey,
-  STUN_MS,
-  liftRestMs,
-  picker,
-  gunPace,
-  soleNoise,
-  TOOL_IDS,
-  toolSlots,
-  weaponOf,
-  CITY_SEED,
-  BAIL,
-  FUNERAL,
-  ROLE_INFO,
-  SECRETS,
-  TOOLS,
-  WEAPONS,
-  canDisarm,
-  canOpen,
-  canUnbolt,
-  RADIATOR,
-  gearOf,
-  gangSeed,
-  ITEMS,
-  upgradeLevel,
-  NIGHT_HOURS,
-  NIGHT_REAL_MS,
-  NIGHT_START_HOUR,
-  sinceShift,
-  RADIO_NAMES,
-  REUSABLE_TRAPS,
-  inBase,
-  L,
-  pick,
-  tl,
-  type LobbyState,
-  type PlayerState,
-  type Role,
-  type ServerMessage,
-  type Vec3,
-  type NoiseCause,
-  aptOfKey,
-  fitsMoped,
-  fullOutfit,
-  partyVilla,
-  sidecarVilla,
-  HEIST_MOTO,
-  MOTO_HOME,
-  villaAway,
-  rollApartment,
-  OFFICE,
-  OFFICE_APT,
-  OFFICE_DOOR,
-  OFFICE_LOCK,
-  inOffice,
-  officeLoot,
-  PLACES,
-  PLACE_IDS,
-  placeAt,
-  placeLoot,
-  placeOfKeeper,
-  ANNEX_LOCK,
-  COMBO,
-  annexLoot,
-  comboKey,
-  placeWorld,
-  heistPace,
-  inBank,
-} from '@game/shared';
-import type { Net } from '../net/net';
-import { sfx, setIndoors, setListener } from '../audio/sfx';
-import { createHouseRadio } from '../audio/houseRadio';
-import { createResidents } from '../npc/residents';
-import { createTraps, TRAP_NAME } from '../items/traps';
-import { createSecrets } from '../items/secrets';
-import { type Drawers } from '../items/drawers';
+import { L, type LobbyState, bodyKey, inOffice, sinceShift } from '@game/shared';
+import { setIndoors, setListener, sfx } from '../audio/sfx';
+import type { Garage } from '../garage/garage';
 import type { Aquariums } from '../items/aquariums';
 import type { Cribs } from '../items/cribs';
-import { createPhones } from '../items/phones';
-
-import { TROPHY_POINT, createAim, type Liftable } from './night/aim';
-import { createNightClock } from './night/clock';
-import { createPaperMap } from './night/paperMap';
-import { createHeadlights } from './night/headlights';
-import { createGuns } from './night/guns';
-import { DAY_DOORS, SHOUTS, liftLine, lockTime, pickLine } from './night/lines';
-import { createPrompts, type Focus } from './night/prompts';
-import { createSmoking } from './night/smoking';
-import { createTapeAsk } from './night/tapeAsk';
-import { createHud, type Skill } from './hud';
-import { blameText, createNoiseCauses } from './blame';
-import { createLift } from '../items/lift';
-import type { StreetBodies } from '../npc/streetBodies';
-import type { Smoke } from '../render/smoke';
-import { createWake } from '../vehicles/wake';
-import type { Wreck } from '../vehicles/wreck';
-import { groundKind, waterAt } from '../world/city/ground';
-import type { ApartmentInfo } from '../world/apartments/apartment';
-import type { City } from '../world/city/city';
-import type { Physics } from '../world/physics';
-import { toast } from '../ui/screens';
-import { createInventory, containersFor } from '../items/inventory';
-import { createGrab, isHeavy } from '../items/grab';
+import type { Drawers } from '../items/drawers';
 import type { Loot } from '../items/loot';
-import { createMilitia, PATROLS } from '../npc/militia';
-import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
-import { createCarWatch, createCooldown } from '../combat/knock';
-import { puppetLook } from '../characters/puppet';
-import type { Nav } from '../world/nav';
-import { createElevator } from '../world/elevator';
-import { FLOOR_H } from '../world/context';
-import type { PointLight } from '../render/lights';
-import { clayShared } from '../render/clay';
-import { createPlayer } from '../characters/player';
-import { createRemotePlayers } from '../characters/remotePlayers';
-import { createViewmodel } from '../characters/viewmodel';
-import { createWardrobe } from '../items/wardrobe';
-import { Market } from '../market/market';
-import { ClothesShop } from '../market/clothes';
-import { ArmsShop } from '../market/arms';
 import { perks } from '../market/perks';
-import type { Garage } from '../garage/garage';
-import { ROLE_COLOR } from '../characters/puppet';
+import type { Net } from '../net/net';
+import type { StreetBodies } from '../npc/streetBodies';
+import type { PointLight } from '../render/lights';
+import type { Smoke } from '../render/smoke';
+import { $ } from '../ui/dom';
+import { toast } from '../ui/screens';
 import type { GangCar } from '../vehicles/car';
 import type { Moped } from '../vehicles/moped';
-import { fromPad } from '../ui/gamepad';
-import { createRescue } from './rescue';
-import { BARRICADE_NOISE, BARRICADE_TIME, createBarricades } from './barricades';
-import { createGalleries } from './galleries';
-import { createPorters } from './porters';
-import { COMBO_TIME, createAnnexes, vintners } from './annexes';
-import { createPlaces, keepers } from '../npc/places';
-import { secretSpot } from '../items/secrets';
-import { createOffice } from '../npc/office';
-import { createBridge } from './bridge';
-import { createBank } from '../heist/bank';
-import { createEscape } from '../heist/escape';
-import { createHeistHud, createHintHud } from '../heist/hud';
-import { createGuide } from './guide';
-import { withKeys } from '../ui/keys';
-import { GATE_NOISE, GATE_TIME, createVillaGates } from './villaGates';
-import { createShedGuards } from './shedGuards';
-import { createSidecar, type Sidecar } from '../vehicles/sidecar';
-import { createJobs } from '../heist/jobs';
-import { createHeistMusic } from '../audio/heistMusic';
-import {
-  OTHER_FLOOR,
-  ROOF_NOISE,
-  STAIR_CREAK,
-  VILLA_CELLAR_HEARING,
-  createVillas,
-  isClimb,
-  isSneak,
-  type VillaAct,
-} from './villas';
-import { createParty, dressedForWedding } from './party';
-import { type VillaInfo } from '../world/apartments/villa';
-
-const $ = (id: string) => document.getElementById(id)!;
+import type { Wreck } from '../vehicles/wreck';
+import type { City } from '../world/city/city';
+import type { Nav } from '../world/nav';
+import type { Physics } from '../world/physics';
+import { createActions } from './night/actions';
+import { createAim } from './night/aim';
+import { type Body, createBody } from './night/body';
+import { createHeistStep } from './night/heistStep';
+import { createKeys } from './night/keys';
+import { createMessages } from './night/messages';
+import { createNeighbours } from './night/neighbours';
+import { createHearing, indoorsAt } from './night/noise';
+import { createPace } from './night/pace';
+import { createParts } from './night/parts';
+import { createRides } from './night/rides';
+import { createScreen } from './night/screen';
+import { createSpectator } from './night/spectator';
+import { DOWN_TIME, NightState } from './night/state';
+import { createWakes } from './night/wakes';
 
 export interface NightDeps {
   scene: THREE.Scene;
@@ -205,3110 +74,96 @@ export interface NightDeps {
 }
 
 export function createNight(d: NightDeps) {
-  const { net, loot, city, camera } = d;
   const abort = new AbortController();
-  const opts = { signal: abort.signal };
-  const players = d.lobby.players;
-  const index = Math.max(
-    0,
-    players.findIndex((p) => p.id === net.selfId),
-  );
-  const me = players[index];
-  const role = me?.role ?? null;
-  /** il ruolo di adesso: di giorno si sceglie e si cambia dopo che la partita è partita */
-  const isStrong = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'forte';
-  const gang = d.lobby.gang;
-  /** borse, attrezzi e armi comprati all'armadio */
-  const gear = gearOf(gang, net.selfId);
-  const lv = (id: Parameters<typeof upgradeLevel>[1]) => upgradeLevel(gang, id);
-  const isDay = d.phase === 'day';
-  /** stanotte è il colpo in banca (client/src/heist/): niente vicini, case chiuse, orologio fermo */
-  const heist = !isDay && !!net.world.heist;
-  // lo Sputnik apre di giorno; di notte è chiuso a chiave, senza Filipp e con le luci spente
-  d.city.setMarketOpen(isDay);
-  const isHost = () => net.lobby.hostId === net.selfId;
-  /** chiude la notte il capo, o chiunque sia libero se il capo è in cella */
-  const canClose = () => isHost() || !!others.find((p) => p.id === net.lobby.hostId)?.arrested;
-
-  const player = createPlayer(
-    d.phys,
-    camera,
-    d.canvas,
-    city.spawns[index % city.spawns.length]!,
-    city.spawnYaw,
-    abort.signal,
-  );
-  // la spesa dello Sputnik consumata (alette, anguria, vino): vale anche fra il giorno e la notte
-  perks.attach(player.mods);
-  player.onSwallowed = () => {
-    player.onSwallowed = null; // basta dirlo una volta
-    toast(
-      L(
-        'Discord si tiene W e A finché CTRL è giù: lascia CTRL e ripremi il tasto, resti accovacciato. Un altro CTRL e ti alzi.',
-        'Discord keeps W and A while CTRL is down: let go of CTRL and press the key again, you stay crouched. Another CTRL and you stand up.',
-        'Discord se queda con W y A mientras CTRL está pulsado: suelta CTRL y vuelve a pulsar la tecla, sigues agachado. Otro CTRL y te levantas.',
-      ),
-    );
-  };
-  if (role === 'autista') player.mods.run = 1.15;
-  // pile e torce: più forte e più larga a ogni livello (quella di partenza è fiacca: corta e gialla, così
-  // comprarne una si sente); di giorno la torcia resta spenta
-  player.mods.torch = [0.55, 1.15, 1.7, 2.3][lv('pile')] ?? 0.55;
-  clayShared.uSpotRange.value = [13, 24, 31, 38][lv('pile')] ?? 13;
-  clayShared.uSpotCos.value.set(0.97, lv('pile') >= 2 ? 0.8 : 0.86);
-  if (isDay) player.torch = false;
-  /** la torcia è accesa davvero: in macchina si spegne da sola (per la milizia e per chi dorme vale questo) */
-  const torchOn = () => player.torch && !player.riding;
-  const view = createViewmodel(d.scene, camera, role, net.lobby.gang.outfits?.[net.selfId]);
-  // l'armadio del garage, solo di giorno: i vestiti cambiati vanno al server e si vedono subito in mano
-  const wardrobe = isDay
-    ? createWardrobe(
-        d.scene,
-        camera,
-        {
-          selfId: net.selfId,
-          role,
-          gang: () => net.lobby.gang,
-          wear(o) {
-            net.send({ t: 'outfit', outfit: o });
-            view.restyle(o);
-          },
-          buy: (id) => {
-            sfx.markPurchase();
-            net.send({ t: 'gear', buy: id });
-          },
-          equip: (tools) => net.send({ t: 'equip', tools }),
-          arm: (weapon) => net.send({ t: 'arm', weapon }),
-          room: (from, dir, max) => d.phys.ray(from, dir, max, player.collider),
-        },
-        abort.signal,
-      )
-    : null;
-  const setWardrobe = (on: boolean) => {
-    if (!wardrobe || on === wardrobe.isOpen) return;
-    if (on) wardrobe.open(player.feet, player.yaw);
-    else {
-      wardrobe.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  const { garage } = d;
-  const setWorkshop = (on: boolean) => {
-    if (on === garage.workshop.isOpen) return;
-    if (on) garage.workshop.open(player.feet);
-    else {
-      garage.workshop.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  // lo Sputnik, il minimarket sul viale: si compra solo di giorno, come all'armadio
-  const market = isDay
-    ? new Market(
-        {
-          selfId: net.selfId,
-          gang: () => net.lobby.gang,
-          buy(id) {
-            // prima la posizione: il server controlla che si sia al bancone
-            net.send({
-              t: 'move',
-              pos: feetPos(),
-              yaw: player.yaw,
-              carry: grab.held?.kind ?? null,
-            });
-            sfx.markPurchase();
-            net.send({ t: 'grocery', buy: id });
-          },
-        },
-        abort.signal,
-      )
-    : null;
-  const setMarket = (on: boolean) => {
-    if (!market || on === market.isOpen) return;
-    if (on) market.show();
-    else {
-      market.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  // il negozio di vestiti sul viale: Franciscu vende i vestiti, di giorno (l'armadio ha solo quelli comprati)
-  const clothes = isDay
-    ? new ClothesShop(
-        {
-          selfId: net.selfId,
-          gang: () => net.lobby.gang,
-          buy(id) {
-            // prima la posizione: il server controlla che si sia al bancone
-            net.send({
-              t: 'move',
-              pos: feetPos(),
-              yaw: player.yaw,
-              carry: grab.held?.kind ?? null,
-            });
-            sfx.markPurchase();
-            net.send({ t: 'gear', buy: id });
-          },
-        },
-        abort.signal,
-      )
-    : null;
-  const setClothes = (on: boolean) => {
-    if (!clothes || on === clothes.isOpen) return;
-    if (on) clothes.show();
-    else {
-      clothes.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  // il venditore d'armi del garage aperto nel palazzo 12: le armi si comprano solo da lui, di giorno (Davide)
-  const arms = isDay
-    ? new ArmsShop(
-        {
-          selfId: net.selfId,
-          gang: () => net.lobby.gang,
-          role: () => net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null,
-          buy(id) {
-            // prima la posizione: il server controlla che si sia vicino a lui
-            net.send({
-              t: 'move',
-              pos: feetPos(),
-              yaw: player.yaw,
-              carry: grab.held?.kind ?? null,
-            });
-            sfx.markPurchase();
-            net.send({ t: 'gear', buy: id });
-          },
-        },
-        abort.signal,
-      )
-    : null;
-  const setArms = (on: boolean) => {
-    if (!arms || on === arms.isOpen) return;
-    if (on) arms.show();
-    else {
-      arms.close();
-      d.canvas.requestPointerLock?.()?.catch?.(() => {});
-    }
-    player.setEnabled(!on);
-    view.visible = !on;
-  };
-  /** dove si guarda per parlare col venditore d'armi: la sua testa */
-  const DEALER_POINT = new THREE.Vector3(ARMS_DEALER[0], 1.5, ARMS_DEALER[2]);
-  /** un pannello (garage, armadio, Sputnik, vestiti, armi) tiene la videocamera e il mouse */
-  const atPanel = () =>
-    !!wardrobe?.isOpen ||
-    garage.workshop.isOpen ||
-    !!market?.isOpen ||
-    !!clothes?.isOpen ||
-    !!arms?.isOpen;
-  const remotes = createRemotePlayers(d.scene, net.selfId);
-  // di giorno le porte sono chiuse e la gente è in casa: si guarda e basta
-  loot.applyWorld(
-    isDay
-      ? {
-          lootSeed: net.world.lootSeed,
-          openDoors: [],
-          items: {},
-          stashValue: 0,
-          residents: {},
-          rmode: {},
-          bodies: {},
-          disarmed: [],
-          opened: [],
-          sprung: [],
-          phones: [],
-          tanks: [],
-          hot: [],
-        }
-      : net.world,
-  );
-  // dove è morto qualcuno la milizia ha messo i sigilli: non si entra, e dentro non c'è nessuno
-  const sealed = gang.sealed ?? {};
-  loot.setSealed(Object.keys(sealed));
-  // solo due villette aperte per notte (openVillas): nelle altre la famiglia è via, non si entra e non c'è nessuno
-  const away = (apt: string) => !isDay && (heist || villaAway(net.world.lootSeed, apt));
-  const homes = isDay || heist ? [] : loot.apartments().filter((a) => !sealed[a.id] && !away(a.id));
-  const houseRadio = createHouseRadio();
-  const updateLoot = (dt: number) => {
-    loot.update(dt);
-    houseRadio.update(
-      loot.radios(homes, camera.getWorldPosition(new THREE.Vector3())),
-      car.serverNow,
-    );
-  };
-  // chi abita negli appartamenti e le trappole: solo di notte (di giorno le porte sono chiuse)
-  // gli abitanti vedono attraverso le porte aperte ma non i muri (né il mio corpo)
-  const sightBlocked = (a: THREE.Vector3, b: THREE.Vector3) =>
-    d.phys.blocked(a, b, 0.3, player.collider);
-  const residents = createResidents(
-    d.scene,
-    homes,
-    net.world.lootSeed,
-    sightBlocked,
-    (a, dir, max) => d.phys.ray(a, dir, max, player.collider),
-    (feet, yaw, look, push, lie) => createRagdoll(d.phys, d.scene, feet, yaw, look, push, lie),
-  );
-  if (!isDay) residents.apply(net.world.residents, net.world.rmode ?? {});
-  const traps = createTraps(
-    d.scene,
-    homes,
-    net.world.lootSeed,
-    (apt, n) => net.send({ t: 'trap', apt, n }),
-    (feet, yaw, push) => createRagdoll(d.phys, d.scene, feet, yaw, { dog: true }, push),
-    // il cane: anche la porta che si ha addosso conta (il margine degli abitanti la lasciava passare)
-    (a, b) => d.phys.blocked(a, b, 0.02, player.collider),
-    (apt) => loot.isOpen(apt),
-  );
-  traps.apply(isDay ? [] : net.world.sprung);
-  if (!isDay) {
-    for (const k of net.world.disarmed) {
-      const cut = k.lastIndexOf(':');
-      traps.disarm(k.slice(0, cut), Number(k.slice(cut + 1)));
-    }
-  }
-  // casseforti, bauli, vetrine e tubi: serve l'attrezzo o l'abilità giusta
-  const secrets = createSecrets(d.scene, d.phys, homes, net.world.lootSeed);
-  if (!isDay) secrets.apply(net.world.opened);
-  // comodini, scrivanie, valigie…: si frugano a mano
-  const { drawers } = d;
-  drawers.reset(isDay ? [] : net.world.opened);
-  // gli acquari: si spaccano, e restano spaccati per tutta la notte
-  const { aquariums } = d;
-  aquariums.reset(isDay ? [] : (net.world.tanks ?? []));
-  // le culle: tutti dentro; chi è fuori stanotte lo dicono i corpi del server, più giù
-  d.cribs.reset(net.world.lootSeed);
-  // il telefono di chi c'è in casa: finché è intero, chi vi ha visti può chiamare la milizia
-  const phones = createPhones(
-    d.scene,
-    homes,
-    net.world.lootSeed,
-    isDay ? [] : (net.world.phones ?? []),
-  );
-  /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
-  const sniffed = new Set<string>();
-  /** le villette: finestrella, botola, televisore, cane alla catena (game/villas.ts) */
-  const villas = createVillas(city.villas);
-  /** la festa di nozze di stanotte, se c'è (game/party.ts) */
-  const partyApt = isDay || heist ? null : partyVilla(net.world.lootSeed);
-  const partyHome = city.villas.find((v) => v.apt === partyApt);
-  const party = partyHome
-    ? createParty({
-        scene: d.scene,
-        villa: partyHome,
-        seed: net.world.lootSeed,
-        heightAt: city.heightAt,
-        phys: d.phys,
-        clock: () => clock.seconds,
-        blocked: sightBlocked,
-      })
-    : null;
-  /** le portinaie delle scale che ce l'hanno (game/porters.ts) */
-  const porters =
-    isDay || heist
-      ? null
-      : createPorters({
-          scene: d.scene,
-          phys: d.phys,
-          // con le portinaie, i custodi di municipio, chiesa e mercato di Navi (npc/places.ts)
-          wells: [
-            ...city.stairwells,
-            ...keepers(city.heightAt),
-            ...vintners(city.villas, net.world.lootSeed),
-          ],
-          clock: () => clock.seconds,
-          blocked: sightBlocked,
-          isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
-          indoors: (x, z) => city.inBuilding(x, z),
-          snore: (at) => sfx.snore([at.x, at.y, at.z]),
-        });
-  /** l'ufficio NAVI (npc/office.ts): di giorno aperto, con gli impiegati e le guardie; di notte chiuso */
-  const office = createOffice({
-    scene: d.scene,
-    phys: d.phys,
-    isDay,
-    y0: city.heightAt(OFFICE.x, OFFICE.z),
-    blocked: sightBlocked,
-    send: (act) => net.send({ t: 'office', act }),
-    toast,
-    where: (id) => {
-      if (id === net.selfId) return player.feet;
-      const o = others.find((p) => p.id === id);
-      return o ? new THREE.Vector3(...o.pos) : null;
-    },
+  const st = new NightState();
+  const n = createParts(d, st, abort.signal, {
+    fall: (push, onPurpose) => body.fall(push, onPurpose),
   });
-  // la roba dell'ufficio (la RAM sulle scrivanie, i server davanti agli armadi): si vede e si prende come quella di
-  // una casa, quando la porta è scassinata
-  {
-    const y0 = city.heightAt(OFFICE.x, OFFICE.z);
-    loot.setExtra(OFFICE_APT, (seed) =>
-      officeLoot(seed).map((x) => ({
-        id: x.id,
-        kind: x.kind,
-        pos: new THREE.Vector3(OFFICE.x + x.at[0], y0 + x.at[1], OFFICE.z + x.at[2]),
-        yaw: x.yaw,
-      })),
-    );
-  }
-  /** municipio, chiesa e mercato di Navi (npc/places.ts): porte, cassaforte, banchi, la gente di giorno */
-  const places = createPlaces({ scene: d.scene, phys: d.phys, isDay, heightAt: city.heightAt });
-  for (const id of PLACE_IDS) {
-    const p = PLACES[id];
-    const y0 = city.heightAt(p.x, p.z);
-    loot.setExtra(id, (seed) =>
-      placeLoot(seed, id).map((x) => {
-        const [wx, wz] = placeWorld(id, x.at[0], x.at[2]);
-        const pos = new THREE.Vector3(wx, y0 + x.at[1], wz);
-        return {
-          id: x.id,
-          kind: x.kind,
-          pos: x.secret ? secretSpot({ pos, yaw: p.yaw + p.safe!.yaw }, x.secret, x.spot) : pos,
-          yaw: p.yaw + x.yaw,
-          yard: x.yard && !isDay,
-          secret: x.secret,
-        };
-      }),
-    );
-  }
-  if (!isDay) places.apply(net.world.openDoors, net.world.opened);
-  /** le rimesse delle villette nuove (game/annexes.ts): garage, cantina di terra, officina, e la roba del cantiere */
-  const annexes = createAnnexes({
-    scene: d.scene,
-    phys: d.phys,
-    villas: city.villas,
-    away: (apt) => isDay || heist || away(apt),
-  });
-  for (const v of city.villas) {
-    const a = v.annex;
-    if (!a) continue;
-    loot.setExtra(a.id, (seed) =>
-      annexLoot(seed, a.id).map((x) => ({
-        id: x.id,
-        kind: x.kind,
-        pos: a.at(...x.at),
-        yaw: a.turn + x.yaw,
-        yard: x.yard && !isDay && !heist,
-      })),
-    );
-  }
-  if (!isDay) annexes.apply(net.world.openDoors);
-  /** di giorno, colpito da una guardia o preso dalla milizia all'ufficio: quando si torna alla base */
-  let officeHome = 0;
-  /** la moto col sidecar nel cortile di una villetta, certe notti (vehicles/sidecar.ts) */
-  const sidecar = (() => {
-    // nel colpo in cinque: la moto rubata, fuori dal garage
-    if (heist && net.world.heist?.moto !== undefined) {
-      const sc = createSidecar(
-        d.scene,
-        d.phys,
-        city.heightAt,
-        { pos: new THREE.Vector3(...MOTO_HOME.pos), yaw: MOTO_HOME.yaw },
-        HEIST_MOTO,
-      );
-      sc.attach(net.selfId, net.send);
-      sc.rescued = () =>
-        toast(
-          L(
-            'Ripescati dal lago: la moto riparte.',
-            'Fished out of the lake: the bike starts again.',
-            'Os han sacado del lago: la moto vuelve a arrancar.',
-          ),
-        );
-      return sc;
-    }
-    const apt = isDay || heist ? null : sidecarVilla(net.world.lootSeed);
-    const v = apt ? city.villas.find((x) => x.apt === apt) : undefined;
-    if (!v) return null;
-    // parcheggiata davanti al portichetto, il muso verso la casa e la coda al cancello: col cancello aperto si esce
-    // in retromarcia (il cortile è stretto per girarla; i corridoi di lato li chiudono il pollaio e il capanno)
-    const sc = createSidecar(
-      d.scene,
-      d.phys,
-      city.heightAt,
-      { pos: v.world(6.85, 0.45), yaw: v.turn + Math.PI },
-      v.apt,
-    );
-    sc.attach(net.selfId, net.send);
-    return sc;
-  })();
-  d.car.setGetaway(heist, net.lobby.heistRoles?.[net.selfId] === 'autista');
-  /** i setup del colpo in banca: furgone, auto della fuga, trapano, tornitore (heist/jobs.ts) */
-  const jobs = createJobs({
-    scene: d.scene,
-    phys: d.phys,
+  const {
+    net,
     loot,
-    isDay,
-    heist,
-    seed: isDay ? gangSeed(CITY_SEED, net.lobby.gang) : net.world.lootSeed,
-    gang: () => net.lobby.gang,
-    crew: () => net.lobby.players.length,
-    selfId: net.selfId,
-    role,
-    heightAt: city.heightAt,
-    send: net.send,
-    ridden: () => ridden,
-    toast,
-    feet: () => player.feet,
-    item: (id) => net.world.items[id],
-    pliers: () => gear.equip.includes('pinze'),
-  });
-  /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
-  const guards =
-    isDay || heist
-      ? null
-      : createShedGuards({
-          scene: d.scene,
-          // nelle villette chiuse stanotte la famiglia è via, nonno compreso
-          villas: city.villas.filter((v) => !away(v.apt)),
-          seed: net.world.lootSeed,
-          heightAt: city.heightAt,
-          blocked: sightBlocked,
-        });
-  /** chi cade sotto la mappa torna su (game/rescue.ts) */
-  const rescue = createRescue({
-    phys: d.phys,
     city,
-    player,
-    below: (p) => inBank([p.x, p.y, p.z]) || city.villas.some((v) => v.inCellar(p)),
-  });
-  /** le barricate delle scale crollate (game/barricades.ts): sfondate o no, per tutti uguale dal server */
-  const barricades = createBarricades({ scene: d.scene, wells: city.stairwells, phys: d.phys });
-  barricades.sync(net.world.barricades);
-  for (const b of barricades.list) d.nav.setGate(b.bi, b.down);
-  /** i cancelli delle villette col lucchetto (game/villaGates.ts) */
-  const villaGates = createVillaGates({
-    scene: d.scene,
-    villas: city.villas,
-    phys: d.phys,
-    heightAt: city.heightAt,
-  });
-  villaGates.sync(net.world.gates, partyApt);
-  /** il ponte levatoio di Navi (game/bridge.ts) */
-  const bridge = createBridge({
-    scene: d.scene,
-    phys: d.phys,
-    night: !isDay,
-    paid: !!gang.bridge,
-    hour: NIGHT_START_HOUR + (d.lobby.nightElapsed / NIGHT_REAL_MS) * NIGHT_HOURS,
-  });
-  /** ogni quanto lo ripete a chi aspetta davanti al ponte alzato */
-
-  /** le ringhiere dei ballatoi (game/galleries.ts): ci si salta giù e ci si cala la roba */
-  const galleries = createGalleries(city.stairwells, city.heightAt);
-  /** da quanto cammino sulla scala che scricchiola */
-  let stairWalk = 0;
-  /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
-  let strangeT = 0;
-  /** quanto mi trovo vicino a un appartamento: 1 stessa stanza, 0.5 di là da un muro, 0.25 sul pianerottolo */
-  const hearing = (s: ReturnType<typeof residents.sleepers>[number], p: THREE.Vector3) => {
-    // le villette: dalla cantina si sente poco, e il televisore acceso copre il rumore (game/villas.ts)
-    const vil = villas.of(s.apt.id);
-    if (vil?.inCellar(p)) return VILLA_CELLAR_HEARING;
-    if (s.inside(p)) {
-      const same = s.apt.roomAt(p.x, p.z, p.y) === s.apt.roomAt(s.head.x, s.head.z, s.head.y - 0.9);
-      const level = s.apt.levels;
-      const apart =
-        level &&
-        !level.onStairs(p) &&
-        Math.abs(level.floorAt(p.x, p.z, p.y) - level.floorAt(s.head.x, s.head.z, s.head.y)) > 1;
-      return (same ? 1 : apart ? OTHER_FLOOR : 0.5) * (vil ? villas.tvMask(vil, p) : 1);
-    }
-    const b = s.apt.bounds;
-    // la scala col pozzo rimbomba: dalle scale ti sentono anche dal piano di sopra e da quello di sotto
-    const echo = city.stairwells.some(
-      (w) =>
-        w.shaft &&
-        Math.abs(p.x - w.x) < 1.4 &&
-        p.z > w.z &&
-        p.z < w.z + w.fz &&
-        Math.abs(b.min.x - w.x) < 9,
-    )
-      ? FLOOR_H
-      : 0;
-    if (p.y < b.min.y - 0.5 - echo || p.y > b.max.y + echo) return 0;
-    const dx = Math.max(b.min.x - p.x, 0, p.x - b.max.x);
-    const dz = Math.max(b.min.z - p.z, 0, p.z - b.max.z);
-    return Math.hypot(dx, dz) < 3 ? 0.25 : 0;
-  };
-  let torchGlare = new Map<string, number>();
-  const RESIDENT_LINES: Record<string, string[]> = tl(
-    {
-      nonna: ['La nonna si è svegliata: «Ladri! Chiamate la milizia!»'],
-      nonno: ['Il nonno si alza con la scopa in mano. Scappa!'],
-      ubriaco: ['L’ubriaco si sveglia: «Chi è? Ti spacco la faccia!»'],
-      padre: ['Il padre salta giù dal letto: «Chi c’è in casa?!»'],
-      madre: ['La madre si sveglia: «Ion! Ion, svegliati, ci sono i ladri!»'],
-    },
-    {
-      nonna: ['Granny woke up: “Thieves! Call the police!”'],
-      nonno: ['Grandpa gets up, broom in hand. Run!'],
-      ubriaco: ['The drunk wakes up: “Who’s that? I’ll smash your face in!”'],
-      padre: ['The father jumps out of bed: “Who’s in the house?!”'],
-      madre: ['The mother wakes up: “Ion! Ion, wake up, there are thieves!”'],
-    },
-    {
-      nonna: ['La abuela se ha despertado: «¡Ladrones! ¡Llamad a la milicia!»'],
-      nonno: ['El abuelo se levanta con la escoba en la mano. ¡Corre!'],
-      ubriaco: ['El borracho se despierta: «¿Quién es? ¡Te parto la cara!»'],
-      padre: ['El padre salta de la cama: «¡¿Quién hay en casa?!»'],
-      madre: ['La madre se despierta: «¡Ion! ¡Ion, despierta, hay ladrones!»'],
-    },
-  );
-  // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
-  const paperMap = createPaperMap({ net, city, loot, camera, isDay });
-  let mapOn = false;
-
-  // ---- rischio: rumore, allarme del vicinato, milizia, arresti ----
-  let others: PlayerState[] = [];
-  let alarm = 0;
-  /** da quanto si corre (s, cala da fermi) e fra quanto il prossimo respiro e il prossimo battito */
-  let effort = 0;
-  let breathIn = 0;
-  let heartIn = 0;
-  let noise = 0;
-  let noiseSendIn = 0.5;
-  /** rumore fatto nell'ultimo mezzo secondo (per la barra a schermo) */
-  let loud = 0;
-  let arrested = false;
-  let arrestT = 0;
-  let watching = 0;
-  const ragdolls: { r: Ragdoll; t: number; id: string; life?: number }[] = [];
-  // a terra (investito, colpito, caduto dall'alto): il mio ragdoll, poi mi rialzo lì
-  const DOWN_TIME = 3;
-  let down: { rag: Ragdoll; t: number; from: THREE.Vector3 | null } | null = null;
-  /** gamba nella tagliola finché non la si apre; poi si zoppica per un po' (s) */
-  let snared = false;
-  let limp = 0;
-  const carWatch = createCarWatch();
-  const canHit = createCooldown(1.5);
-  const downCam = new THREE.Vector3();
-  /** di cosa è fatto il rumore (per dire di chi è la colpa: game/blame.ts) */
-  const causes = createNoiseCauses();
-  const makeNoise = (amount: number, why: NoiseCause) => {
-    noise += amount;
-    causes.add(why, amount);
-  };
-  const militia = createMilitia({
-    scene: d.scene,
-    phys: d.phys,
-    nav: d.nav,
-    selfId: net.selfId,
-    isHost,
-    send: (npcs) => net.send({ t: 'npcs', npcs }),
-    arrest: (id, by) => net.send({ t: 'arrest', id, by }),
-    // chi è dentro la banca (sotto la mappa) la milizia per strada non lo vede: lì ci pensano le squadre del colpo
-    players: () => [
-      ...others.filter((p) => p.id !== net.selfId && !inBank(p.pos)),
-      {
-        id: net.selfId,
-        name: me?.name ?? '',
-        role,
-        pos: feetPos(),
-        yaw: player.yaw,
-        carry: grab.held?.kind ?? null,
-        arrested,
-        crouch: player.crouching,
-        torch: torchOn(),
-        hidden: !!hideout || inBank(feetPos()),
-        self: true,
-      },
-    ],
-    // le battute degli agenti: si sentono (e si leggono) se sei vicino
-    say: (text: string, at: THREE.Vector3) => {
-      const me = feetPos();
-      if (Math.hypot(at.x - me[0], at.z - me[2]) < 28 && Math.abs(at.y - me[1]) < 6)
-        toast(L(`Milizia: «${text}»`, `Police: “${text}”`, `Milicia: «${text}»`));
-    },
-    exclude: () => (arrested ? undefined : player.collider),
-    passable: (h) => villaGates.passable(h),
-    raid: () => heist && !!bank.state?.loud,
-    street: () => escape?.targets() ?? [],
-    extraDelay: lv('radio') * 10,
-    rides: () => [
-      {
-        key: 'auto',
-        pos: car.position,
-        speed: car.speed,
-        body: car.collider.parent()?.handle,
-        top: 2.2,
-        occupants: car.seats.filter((x): x is string => !!x),
-      },
-      // il motorino di Fred: lo inseguono come la macchina (Phil, 22 dicembre)
-      {
-        key: 'motorino',
-        pos: d.moped.position,
-        speed: d.moped.speed,
-        body: d.moped.collider.parent()?.handle,
-        top: 1.5,
-        occupants: d.moped.rider ? [d.moped.rider] : [],
-      },
-      // la moto col sidecar
-      ...(sidecar
-        ? [
-            {
-              key: 'moto' as const,
-              pos: sidecar.position,
-              speed: sidecar.speed,
-              body: sidecar.collider.parent()?.handle,
-              top: 1.5,
-              occupants: sidecar.rider ? [sidecar.rider] : [],
-            },
-          ]
-        : []),
-    ],
-    lifted: (id) => lift.isLifted(bodyKey('milite', id)),
-    seeThrough: () => grab.colliderHandle,
-  });
-  const lift = createLift({
-    selfId: net.selfId,
-    strong: role === 'forte' && !isDay,
-    thrower: isStrong,
-    // gli steroidi di Prigozhin (Phil, 16 dicembre): 30 s invece di 60
-    restMs: () => liftRestMs(gearOf(net.lobby.gang, net.selfId)),
-    send: net.send,
-    cribs: d.cribs,
-    party,
-    porters,
-    residents,
-    traps,
-    militia,
-    street: d.street,
-    mate: (id) =>
-      id === net.selfId ? (down?.rag ?? null) : (ragdolls.find((g) => g.id === id)?.r ?? null),
-    matesDown: () =>
-      ragdolls
-        .filter((g) => others.some((p) => p.id === g.id && p.down && !p.arrested))
-        .map((g) => ({ id: g.id, rag: g.r })),
-    noise: (n) => makeNoise(n, 'lancio'),
-    overBalcony: (p) =>
-      loot
-        .apartments()
-        .some(
-          ({ balcony: b }) =>
-            b &&
-            Math.abs(p.x - b.x) < 1.6 &&
-            p.z > b.z - 0.7 &&
-            p.z < b.z + 2 &&
-            p.y > b.y - 0.3 &&
-            p.y < b.y + 3.5,
-        ),
-    inBuilding: d.city.inBuilding,
-  });
-  const arrestTitle = $('arrest').querySelector('h2')!;
-  let deadMe = false;
-  /** dov'è saltata l'ultima mina: chi ci è sopra vola via da lì */
-  let lastBlast: THREE.Vector3 | null = null;
-  /** la mina: botto, fiammata, e chi è lì vicino va a gambe all'aria (chi l'ha pestata lo toglie il server) */
-  const blast = (at: THREE.Vector3 | null, by: string) => {
-    if (!at) return;
-    lastBlast = at;
-    gunfx.boom(at);
-    const dist = player.feet.distanceTo(at);
-    d.glitch(dist < 12 ? 1 : 0.3);
-    if (by === net.selfId || arrested) return;
-    toast(
-      L(
-        'BOOM. Qualcuno ha pestato una mina.',
-        'BOOM. Someone stepped on a mine.',
-        'BUM. Alguien ha pisado una mina.',
-      ),
-    );
-    if (dist > 3.8 || Math.abs(player.feet.y - at.y) > 1.5) return;
-    fallMe(
-      player.feet
-        .clone()
-        .sub(at)
-        .setY(0)
-        .normalize()
-        .multiplyScalar(9 - dist * 1.4)
-        .setY(5),
-    );
-  };
-  /** aspetto del pupazzo di un giocatore (ruolo e vestiti dall'ultimo snapshot) */
-  const lookOf = (id: string, r: Role | null) =>
-    puppetLook(r, others.find((p) => p.id === id)?.outfit ?? net.lobby.gang.outfits?.[id]);
-  const ragdollFor = (id: string, pos: Vec3, yaw: number, r: Role | null, dead = false) => {
-    const cop = dead ? lastBlast : militia.positions()[0];
-    const push = cop
-      ? new THREE.Vector3(pos[0] - cop.x, 0, pos[2] - cop.z).normalize()
-      : new THREE.Vector3(0, 0, 1);
-    push.multiplyScalar(6).setY(dead ? 9 : 3);
-    const rag = createRagdoll(d.phys, d.scene, new THREE.Vector3(...pos), yaw, lookOf(id, r), push);
-    ragdolls.push({ r: rag, t: 0, id });
-    return rag;
-  };
-
-  /**
-   * vado a terra; restituisce quanta roba mi è uscita dalle borse (più sono piene, più è facile).
-   * on purpose: mi butto io (tasto Z), e allora le borse restano chiuse
-   */
-  const fallMe = (push: THREE.Vector3, onPurpose = false): number => {
-    if (arrested || down || player.riding || car.seatOf(net.selfId) >= 0) return 0;
-    snared = false;
-    if (grab.held) grab.release(push.clone().multiplyScalar(0.3));
-    lift.hurl();
-    setInv(false);
-    player.setDown(true);
-    view.visible = false;
-    const f = player.feet.clone();
-    down = {
-      rag: createRagdoll(d.phys, d.scene, f, player.yaw, lookOf(net.selfId, role), push),
-      t: 0,
-      from: f,
-    };
-    net.send({ t: 'fall', pos: [f.x, f.y, f.z], yaw: player.yaw, push: [push.x, push.y, push.z] });
-    sfx.drop();
-    d.glitch(0.6);
-    if (!isDay) makeNoise(2, 'caduta');
-    if (onPurpose) return 0;
-    return inv.spill(Math.min(1.5, 0.7 + push.length() / 12));
-  };
-  /**
-   * Inciampi: di corsa contro un mobile, sopra la roba per terra, giù per le scale carichi.
-   * Più veloci, più carichi, più buio: più facile. Il Forte inciampa meno. Dopo, 4 s di respiro.
-   */
-  let tripCool = 0;
-  const TRIP_LINES = tl(
-    [
-      'Sei inciampato.',
-      'Lo spigolo del mobile ha vinto.',
-      'Per terra. Con stile.',
-      'Hai pestato qualcosa.',
-    ],
-    [
-      'You tripped.',
-      'The corner of the furniture won.',
-      'On the floor. With style.',
-      'You stepped on something.',
-    ],
-    [
-      'Has tropezado.',
-      'La esquina del mueble ha ganado.',
-      'Al suelo. Con estilo.',
-      'Has pisado algo.',
-    ],
-  );
-  const trip = (why: string, chance: number) => {
-    if (tripCool > 0 || down || player.riding) return;
-    const load = 1 + (grab.held ? 0.8 : 0) + Math.min(1, inv.count() / 8) * 0.5;
-    const dark = !isDay && !torchOn() ? 1.4 : 1;
-    const sturdy = role === 'forte' ? 0.55 : role === 'fred' ? 1.3 : 1;
-    if (Math.random() > Math.min(0.9, chance * load * dark * sturdy)) return;
-    tripCool = 4;
-    const fw = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-    const spilled = fallMe(fw.multiplyScalar(2 + player.speed * 0.6).setY(1.5));
-    toast(
-      spilled
-        ? L(
-            `${why} Ti è caduta della roba.`,
-            `${why} You dropped some stuff.`,
-            `${why} Se te han caído cosas.`,
-          )
-        : why,
-    );
-  };
-  const checkTrips = (dt: number) => {
-    tripCool = Math.max(0, tripCool - dt);
-    if (down || player.riding || arrested) return;
-    const b = player.takeBump();
-    if (b > 3.5) trip(pickLine(TRIP_LINES), 0.25 + (b - 3.5) * 0.12);
-    if (player.running && player.speed > 3) {
-      const under = loot.underfoot(player.feet);
-      if (under)
-        trip(
-          L(
-            'Hai pestato la roba per terra.',
-            'You stepped on the stuff on the floor.',
-            'Has pisado las cosas del suelo.',
-          ),
-          dt * 6,
-        );
-      // di corsa giù per le scale: con qualcosa in mano è facile volare
-      if (player.descending > 1.2)
-        trip(
-          L('Le scale, di corsa.', 'Running down the stairs.', 'Corriendo por las escaleras.'),
-          dt * (grab.held ? 0.9 : 0.12),
-        );
-    }
-  };
-  const getUp = () => {
-    if (!down) return;
-    let t = down.rag.torso;
-    // se il colpo l'ha spinto oltre un muro, ci si rialza dove si è caduti (se l'ha lanciato il Forte, dove capita)
-    const from = down.from?.clone().setY(down.from.y + 0.6);
-    if (from && d.phys.blocked(from, t.clone().setY(t.y + 0.3), 0.1)) t = from.setY(from.y - 0.3);
-    down.rag.dispose();
-    down = null;
-    player.setDown(false);
-    player.teleport(t.x, t.y - 0.3, t.z, player.yaw, 0);
-    view.visible = !player.riding;
-  };
-  /** chi viene investito dalla macchina o colpito dalla roba che vola */
-  const checkHits = () => {
-    const hit = carWatch.hit(player.feet);
-    if (hit) fallMe(hit);
-    const land = player.takeLanding();
-    if (land > 12) fallMe(new THREE.Vector3(-Math.sin(player.yaw), 1, -Math.cos(player.yaw)));
-    const cops = militia.targets();
-    if (isHost())
-      for (const c of cops) {
-        const p = carWatch.hit(c.pos);
-        if (p) {
-          militia.knock(c.id, p);
-          car.bump(p, 85);
-        }
-      }
-    const movers = [...grab.movers(), ...lift.movers()].filter((m) => m.vel.length() > 4.5);
-    if (!movers.length) return;
-    const people = [
-      ...cops.map((c) => ({ ...c, cop: true })),
-      ...others
-        .filter((p) => p.id !== net.selfId && !p.arrested && p.pos[1] > -50)
-        .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos), cop: false })),
-    ];
-    for (const m of movers)
-      for (const p of people) {
-        const dy = m.pos.y - p.pos.y;
-        if (dy < -0.2 || dy > 2.1 || Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) > 1.05)
-          continue;
-        if (m.id === bodyKey(p.cop ? 'milite' : 'compagno', p.id) || !canHit(p.id)) continue;
-        const push = m.vel
-          .clone()
-          .multiplyScalar(Math.min(1.2, m.mass / 10))
-          .setY(2.5);
-        if (p.cop && isHost()) militia.knock(p.id, push);
-        else net.send({ t: 'whack', target: p.id, push: [push.x, push.y, push.z] });
-      }
-  };
-
-  const feetPos = (): Vec3 => {
-    const f = player.feet;
-    return [f.x, f.y, f.z];
-  };
-  const dropPos = (): Vec3 => {
-    const f = player.feet;
-    return [f.x - Math.sin(player.yaw) * 0.7, f.y + 0.02, f.z - Math.cos(player.yaw) * 0.7];
-  };
-
-  const inv = createInventory(
-    containersFor(role, gear),
-    (id) => net.send({ t: 'drop', item: id, pos: dropPos() }),
-    // di giorno il ruolo e l'equipaggiamento cambiano: si rileggono sempre
-    () => {
-      const role = net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null;
-      const g = gearOf(net.lobby.gang, net.selfId);
-      const armed = role === 'armato' ? weaponOf(g) : null;
-      const li = (name: string, desc: string, cls = 'tool') =>
-        `<li class="${cls}">${name}<small>${desc}</small></li>`;
-      const home = TOOL_IDS.filter((t) => g.tools.includes(t) && !g.equip.includes(t));
-      return {
-        tools: g.equip,
-        slots: toolSlots(g),
-        weapon: armed,
-        heavy: grab.held?.kind ?? null,
-        notes:
-          `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name, TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
-          `${armed ? li(`${WEAPONS[armed].name} · Q`, guns.text(armed)) : ''}</ul>` +
-          (home.length
-            ? `<h3>${L('A CASA', 'AT HOME', 'EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
-            : '') +
-          pantryNotes(),
-        skill: role
-          ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>`
-          : '',
-      };
-    },
-    abort.signal,
-  );
-  /** quanto rumore fa la roba trasportata che sbatte contro muri e mobili (1 = com'era prima) */
-  const BUMP_NOISE = 0.2;
-  // la roba pesante si trascina con la fisica (items/grab.ts)
-  const grab = createGrab(d.phys, d.scene, {
-    impact(pos, speed) {
-      // sbatterla in giro fa rumore: i vicini sentono (un quinto di prima, Davide)
-      makeNoise(Math.min(8, speed * 0.9) * BUMP_NOISE, 'roba');
-      if (speed > 3.5) sfx.drop([pos.x, pos.y, pos.z]);
-    },
-    settled(id, pos, rot) {
-      // fermo dentro il baule aperto: viaggia con la macchina
-      if (car.trunkOpen && car.inTrunk(pos)) {
-        const l = car.toLocal(pos, rot);
-        net.send({
-          t: 'stow',
-          item: id,
-          pos: [l.pos.x, l.pos.y, l.pos.z],
-          rot: [l.rot!.x, l.rot!.y, l.rot!.z, l.rot!.w],
-        });
-        return;
-      }
-      net.send({ t: 'drop', item: id, pos: [pos.x, pos.y, pos.z] });
-    },
-    lost() {
-      toast(
-        L(
-          'Ti è scivolato di mano',
-          'It slipped out of your hands',
-          'Se te ha resbalado de las manos',
-        ),
-      );
-      refreshCarry();
-    },
-  });
-  /** dove si vede l'oggetto che si vuole prendere, finché il server non risponde */
-  const reaching = new Map<string, THREE.Vector3>();
-  let carryWalk = 1;
-  /** porta i pesi senza fatica: il Forte (nel colpo conta il ruolo scelto per il colpo) */
-  const sturdyHands = () => (net.world?.heist?.men[net.selfId]?.role ?? role) === 'forte';
-  const refreshCarry = () => {
-    const h = grab.held;
-    view.setCarry(null);
-    const big = !!h;
-    carryWalk = lift.held ? 0.85 : big ? (sturdyHands() ? 0.92 : 0.6) : 1;
-  };
-
-  /** l'abilità che si ricarica: il fiato del Forte, le cartucce dell'Armato */
-  const skillNow = (): Skill | null => {
-    if (role === 'forte')
-      return {
-        key: 'R',
-        name: lift.held
-          ? L('IN BRACCIO', 'HOLDING', 'EN BRAZOS')
-          : L('SOLLEVA', 'LIFT', 'LEVANTAR'),
-        left: (lift.wait * 1000) / liftRestMs(gearOf(net.lobby.gang, net.selfId)),
-        secs: lift.wait,
-      };
-    const secs = guns.reloadLeft;
-    if (view.weapon === 'fucile' && secs > 0)
-      return {
-        key: '',
-        name: L('RICARICA', 'RELOAD', 'RECARGA'),
-        left: secs / (WEAPONS.fucile.reload * gunPace(gearOf(net.lobby.gang, net.selfId))),
-        secs,
-      };
-    return null;
-  };
-
-  /** nell'inventario: la spesa dello Sputnik coi tasti per consumarla, e cosa fa effetto adesso */
-  const pantryNotes = () => {
-    const mine = net.lobby.gang.pantry?.[net.selfId] ?? {};
-    const have = GROCERY_IDS.map((id, i) =>
-      mine[id]
-        ? `<li class="tool">${i + 1} · ${GROCERIES[id].name} ×${mine[id]}<small>${GROCERIES[id].desc}</small></li>`
-        : '',
-    ).join('');
-    const on = perks.notes();
-    return (
-      (have
-        ? `<h3>${L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5', 'LA COMPRA · TECLAS 1–5')}</h3><ul>${have}</ul>`
-        : '') +
-      (on.length
-        ? `<h3>${L('FA EFFETTO', 'ACTIVE', 'HACIENDO EFECTO')}</h3><p class="home">${on.join('<br>')}</p>`
-        : '')
-    );
-  };
-
-  // ---- interfaccia: inventario ----
-  let invOpen = false;
-  const setInv = (on: boolean) => {
-    if (on !== invOpen) sfx.bag(on);
-    invOpen = on;
-    $('inv').classList.toggle('hidden', !on);
-    document.body.classList.toggle('bags', on);
-    inv.setOpen(on);
-    player.setEnabled(!on);
-    if (on) document.exitPointerLock?.();
-    else d.canvas.requestPointerLock?.()?.catch?.(() => {});
-  };
-
-  // ---- autoradio: il foglietto per la canzone (night/tapeAsk.ts) ----
-  const tapeAsk = createTapeAsk({
-    net,
-    player,
-    canvas: d.canvas,
-    signal: abort.signal,
-    play: (id) => car.playTape(id),
-  });
-
-  // ---- messaggi dal server ----
-  const off = net.on((msg: ServerMessage) => {
-    switch (msg.t) {
-      case 'resident': {
-        residents.set(msg.apt, msg.level);
-        // msg.apt è chi si è svegliato: nelle villette anche «casa~posto» (residentKey)
-        const s = loot.apartments().find((a) => a.id === aptOfKey(msg.apt));
-        const kind = residents.kindOf(msg.apt);
-        if (!s || !kind) break;
-        const p = player.feet;
-        const near =
-          s.bounds.distanceToPoint(p) < 4 &&
-          (Math.abs(p.y - s.bounds.min.y) < 2 || (!!s.levels && p.y < s.bounds.max.y));
-        // chi è in braccio, steso o morto non dice niente
-        if (!near || ['in-braccio', 'a-terra', 'morto'].includes(residents.modeOf(msg.apt) ?? ''))
-          break;
-        const awake = residents.awakeIn(msg.apt);
-        if (msg.level === 1)
-          toast(
-            awake
-              ? L(
-                  'I passi si fermano. Ha sentito qualcosa…',
-                  'The footsteps stop. They heard something…',
-                  'Los pasos se detienen. Ha oído algo…',
-                )
-              : L(
-                  'Qualcuno si gira nel letto. Si accende una luce…',
-                  'Someone turns over in bed. A light comes on…',
-                  'Alguien se da la vuelta en la cama. Se enciende una luz…',
-                ),
-          );
-        else if (msg.level === 2) toast(pickLine(RESIDENT_LINES[kind]!));
-        else
-          toast(
-            awake
-              ? L(
-                  'Ricomincia a girare per casa.',
-                  'They start wandering around the flat again.',
-                  'Vuelve a dar vueltas por la casa.',
-                )
-              : L('Si è riaddormentato.', 'They fell back asleep.', 'Se ha vuelto a dormir.'),
-          );
-        break;
-      }
-      case 'shot':
-        guns.onShot(
-          msg.weapon,
-          new THREE.Vector3(...msg.from),
-          new THREE.Vector3(...msg.to),
-          msg.hits,
-          msg.by,
-          msg.quiet,
-        );
-        break;
-      case 'disarmed':
-        traps.disarm(msg.apt, msg.n);
-        if (msg.by === net.selfId) {
-          sfx.pickup();
-          toast(
-            msg.trap === 'cane'
-              ? L(
-                  'Scodinzola. Siete amici per la vita.',
-                  'It wags its tail. Friends for life.',
-                  'Mueve la cola. Amigos para siempre.',
-                )
-              : L(
-                  `Disarmata: ${TRAP_NAME[msg.trap]}.`,
-                  `Disarmed: ${TRAP_NAME[msg.trap]}.`,
-                  `Desarmada: ${TRAP_NAME[msg.trap]}.`,
-                ),
-          );
-        }
-        break;
-      case 'phone':
-        phones.smash(msg.apt);
-        if (msg.by === net.selfId)
-          toast(
-            L(
-              'Il telefono è in mille pezzi. Da qui non chiama più nessuno.',
-              'The phone is in a thousand pieces. Nobody’s calling from here any more.',
-              'El teléfono está hecho añicos. Desde aquí ya no llama nadie.',
-            ),
-          );
-        break;
-      case 'opened': {
-        if (msg.secret === 'combinazione') {
-          sfx.secret(msg.by === net.selfId ? undefined : villas.of(msg.apt)?.calendar?.toArray());
-          toast(
-            L(
-              `Dietro il calendario c’è scritto a matita: ${COMBO}. È la combinazione della cassaforte.`,
-              `Pencilled behind the calendar: ${COMBO}. It’s the combination of the safe.`,
-              `Detrás del calendario pone a lápiz: ${COMBO}. Es la combinación de la caja fuerte.`,
-            ),
-          );
-          break;
-        }
-        const at = secrets.open(msg.apt, msg.secret) ?? places.onSafe(msg.apt);
-        loot.onOpened(msg.apt);
-        if (at) sfx.secret(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
-        break;
-      }
-      case 'tank': {
-        const tank = aquariums.smash(msg.apt);
-        if (tank) gunfx.water(tank);
-        if (msg.by === net.selfId) {
-          // vetri e acqua: più di una bottiglia, meno di uno sparo
-          makeNoise(12, 'acquario');
-          toast(
-            L(
-              'L’acquario è andato. Acqua dappertutto, e i pesci che saltano sul pavimento.',
-              'The aquarium’s gone. Water everywhere, fish flapping on the floor.',
-              'Adiós al acuario. Agua por todas partes y los peces dando saltos en el suelo.',
-            ),
-          );
-        }
-        break;
-      }
-      case 'rummaged': {
-        const at = drawers.open(msg.apt, msg.n);
-        loot.onOpened(msg.apt);
-        if (at) sfx.drawer(msg.by === net.selfId ? undefined : [at.x, at.y, at.z]);
-        break;
-      }
-      case 'lobby':
-        wardrobe?.refresh();
-        market?.refresh();
-        clothes?.refresh();
-        arms?.refresh();
-        break;
-      case 'rmode':
-        residents.setMode(msg.apt, msg.state);
-        if (msg.by === net.selfId && msg.state?.mode === 'legato')
-          toast(
-            L(
-              'Legato come un salame. Questo non chiama nessuno.',
-              'Trussed up like a salami. This one won’t call anybody.',
-              'Atado como un salchichón. Este no llama a nadie.',
-            ),
-          );
-        break;
-      case 'walker': {
-        // un passante o un randagio investito: sangue, dove è finito il suo corpo (lo mette giù main.ts, qui dopo)
-        const push = new THREE.Vector3(...msg.push);
-        const key = bodyKey(msg.stray ? 'randagio' : 'passante', msg.i);
-        queueMicrotask(() => {
-          const rag = d.street.get(key);
-          if (rag) gunfx.runOver(rag.torso.clone(), push);
-        });
-        break;
-      }
-      case 'cry': {
-        d.cribs.cry(msg.key, msg.secs);
-        const at = d.cribs.where(msg.key);
-        // secs 0: ha smesso (piombini)
-        if (msg.secs > 0 && at && at.distanceTo(player.feet) < 12)
-          toast(
-            L(
-              'Un bambino si mette a piangere. Forte.',
-              'A baby starts crying. Loudly.',
-              'Un niño se pone a llorar. Muy fuerte.',
-            ),
-          );
-        break;
-      }
-      case 'body':
-        lift.onBody(msg.body, msg.state, msg.by);
-        if (msg.state?.dead) {
-          const { kind, id } = bodyOfKey(msg.body);
-          if (kind === 'milite') militia.stun(id, 1, true);
-          guns.bleedOut(msg.body, msg.state.pos);
-        }
-        break;
-      case 'hurl':
-        lift.onHurl(msg);
-        if (msg.body === bodyKey('compagno', net.selfId) && down) {
-          down.t = 0;
-          down.from = null;
-        }
-        if (msg.body.startsWith('milite:')) militia.stun(bodyOfKey(msg.body).id, STUN_MS / 1000);
-        break;
-      case 'trap': {
-        // scattata mentre la linea era giù (net/missed.ts): è già successo, niente botto né voli
-        if (!msg.by) {
-          traps.apply([trapKey(msg.apt, msg.n)]);
-          break;
-        }
-        const who = others.find((p) => p.id === msg.by);
-        traps.spring(msg.apt, msg.n, msg.by === net.selfId ? feetPos() : who?.pos);
-        if (msg.trap === 'mina') {
-          blast(traps.posOf(msg.apt, msg.n), msg.by);
-          break;
-        }
-        if (REUSABLE_TRAPS.includes(msg.trap)) {
-          if (msg.by === net.selfId)
-            toast(
-              msg.trap === 'vetri'
-                ? L(
-                    'CRIC CROC. Vetri per terra: i vicini hanno sentito.',
-                    'CRUNCH. Glass on the floor: the neighbours heard.',
-                    'CRIC CRAC. Cristales en el suelo: los vecinos lo han oído.',
-                  )
-                : L('L’asse scricchiola.', 'The floorboard creaks.', 'La tabla cruje.'),
-            );
-          break;
-        }
-        if (msg.by === net.selfId && !['topi', 'corrente', 'tagliola'].includes(msg.trap))
-          toast(
-            L(
-              `Hai fatto scattare ${TRAP_NAME[msg.trap]}! L’ha sentito tutto il palazzo.`,
-              `You set off ${TRAP_NAME[msg.trap]}! The whole block heard it.`,
-              `¡Has hecho saltar ${TRAP_NAME[msg.trap]}! Lo ha oído todo el bloque.`,
-            ),
-          );
-        break;
-      }
-      case 'snapshot':
-        others = msg.players;
-        remotes.apply(
-          msg.players.filter(
-            (p) =>
-              !p.arrested &&
-              !p.hidden &&
-              !msg.car.seats.includes(p.id) &&
-              msg.moped.rider !== p.id &&
-              msg.sidecar?.rider !== p.id &&
-              !msg.rides?.some((r) => r.rider === p.id),
-          ),
-        );
-        if (sidecar && msg.sidecar?.apt === sidecar.apt)
-          sidecar.apply(msg.sidecar, msg.players, msg.now);
-        jobs.snapshot(msg.rides, msg.players, msg.now);
-        militia.applySnapshot(msg.npcs);
-        office.setClock(msg.now);
-        office.apply(msg.office);
-        bank.snapshot(msg.bank);
-        lift.applySnapshot(msg.players);
-        alarm = msg.alarm;
-        break;
-      case 'heistSetup':
-        toast(
-          jobs.message(
-            msg,
-            msg.by === net.selfId
-              ? L('Tu', 'You', 'Tú')
-              : (others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone', 'Alguien')),
-          ),
-        );
-        break;
-      case 'heist':
-      case 'heistDoor':
-      case 'heistShot':
-        // per strada: i militi in piazza e quelli delle volanti
-        if (msg.t === 'heistShot' && escape?.shot(msg)) break;
-      case 'heistWave':
-      case 'heistGas':
-      case 'heistPhoto':
-      case 'heistOut':
-        bank.message(msg);
-        if (heistDown() && !down) {
-          // colpito in sella: la moto resta lì
-          if (onSidecar) leaveSidecar(true);
-          player.setRide(null);
-          fallMe(new THREE.Vector3(Math.sin(player.yaw) * 2, 1.5, Math.cos(player.yaw) * 2), true);
-        }
-        break;
-      case 'partyCaos':
-        sfx.scream(msg.at);
-        if (party)
-          toast(
-            L(
-              'Rissa alla festa di nozze! La musica tace.',
-              'A brawl at the wedding! The music stops.',
-              '¡Pelea en la boda! La música se calla.',
-            ),
-          );
-        break;
-      case 'shout': {
-        sfx.shout(msg.pos);
-        const dist = Math.hypot(msg.pos[0] - player.feet.x, msg.pos[2] - player.feet.z);
-        if (dist < 45) toast(pickLine(SHOUTS));
-        break;
-      }
-      case 'gate': {
-        villaGates.sync(net.world.gates, partyApt);
-        const at = villaGates.lockOf(msg.apt);
-        if (at) sfx.chain([at.x, at.y, at.z]);
-        if (msg.by === net.selfId)
-          toast(
-            L(
-              'La catena cade. Il cancello è aperto: si entra anche in macchina.',
-              'The chain drops. The gate is open: the car can get in too.',
-              'La cadena cae. La verja está abierta: también se entra en coche.',
-            ),
-          );
-        break;
-      }
-      case 'barricade': {
-        // la barricata della scala crollata viene giù: la vedono tutti sfondata, e la milizia ora sale
-        barricades.sync(net.world.barricades);
-        d.nav.setGate(msg.bi, true);
-        const at = barricades.at(msg.bi);
-        if (at) sfx.barricade([at.x, at.y + 1, at.z]);
-        if (msg.by === net.selfId)
-          toast(
-            L(
-              'La barricata viene giù. Su per le macerie, a mani vuote.',
-              'The barricade comes down. Up the rubble, empty-handed.',
-              'La barricada se viene abajo. Escombros arriba, con las manos vacías.',
-            ),
-          );
-        else if (at && at.distanceTo(player.feet) < 30)
-          toast(
-            L(
-              'Da qualche parte sulle scale viene giù una barricata.',
-              'Somewhere up the stairs a barricade comes crashing down.',
-              'En algún punto de la escalera se viene abajo una barricada.',
-            ),
-          );
-        break;
-      }
-      case 'guard': {
-        guards?.wake(msg.apt, msg.aim);
-        if (msg.aim === net.selfId) toast(guards!.warning());
-        else if (msg.by === net.selfId)
-          toast(
-            L(
-              'Nel capanno dormiva il nonno: ora grida «Hoţii!» e la casa si sveglia.',
-              'Grandpa was sleeping in the shed: now he yells “Thieves!” and the house wakes up.',
-              'En el cobertizo dormía el abuelo: ahora grita «¡Hoţii!» y la casa se despierta.',
-            ),
-          );
-        break;
-      }
-      case 'officeShot': {
-        // una guardia dell'ufficio ha sparato: lampo e botto per tutti
-        const from = office.muzzle(msg.g);
-        const who =
-          msg.target === net.selfId ? player.feet : others.find((p) => p.id === msg.target);
-        const aim = who
-          ? new THREE.Vector3(...(who instanceof THREE.Vector3 ? who.toArray() : who.pos))
-          : null;
-        if (from && aim) {
-          aim.y += 1.1;
-          if (!msg.hit)
-            aim.add(
-              new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5),
-            );
-          const to = from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(30));
-          sfx.gunshot(from.toArray() as Vec3, true);
-          gunfx.shot('pistola', from, msg.hit ? aim : to, () => from, null);
-          if (msg.hit) gunfx.blood(aim, aim.clone().sub(from).normalize(), 1);
-          if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
-        }
-        if (msg.target === net.selfId && !msg.hit)
-          toast(
-            L(
-              'La guardia ti ha mancato! Via, via!',
-              'The guard missed you! Move, move!',
-              '¡El guardia ha fallado! ¡Corre, corre!',
-            ),
-          );
-        break;
-      }
-      case 'officeOut': {
-        // di giorno nessuno va in cella: giù, e poi ci si risveglia alla base (il server ha già detto quanto costa)
-        if (msg.id !== net.selfId) break;
-        view.weapon = null;
-        const f = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        fallMe(f.multiplyScalar(msg.why === 'sparato' ? -3 : 1).setY(1.5));
-        d.glitch(0.8);
-        officeHome = performance.now() + 4000;
-        break;
-      }
-      case 'guardShot': {
-        guards?.shot(msg.apt);
-        const from = guards?.muzzle(msg.apt);
-        const who =
-          msg.target === net.selfId ? player.feet : others.find((p) => p.id === msg.target);
-        const aim = who
-          ? new THREE.Vector3(...(who instanceof THREE.Vector3 ? who.toArray() : who.pos))
-          : null;
-        if (from && aim) {
-          aim.y += 1.1;
-          if (!msg.hit)
-            aim.add(
-              new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5),
-            );
-          const to = from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(30));
-          sfx.shotgun(from.toArray() as Vec3, true);
-          gunfx.shot('fucile', from, msg.hit ? aim : to, () => from, null);
-          if (msg.hit) gunfx.blood(aim, aim.clone().sub(from).normalize(), 1.5);
-          if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
-        }
-        if (msg.target === net.selfId && !msg.hit)
-          toast(
-            L('Ti ha mancato! Via, via!', 'Missed you! Move, move!', '¡Ha fallado! ¡Corre, corre!'),
-          );
-        break;
-      }
-      case 'porter': {
-        // la portinaia alza la cornetta: lo vedono tutti, e fra poco arriva la chiamata (room.porter)
-        if (!porters) break;
-        porters.calling(msg.bi);
-        // il prete non telefona: suona la campana, e la sente mezza Navi
-        if (placeOfKeeper(msg.bi) === 'chiesa') sfx.bell(places.bell().toArray() as Vec3);
-        if (msg.by === net.selfId) toast(porters.lines.seen(msg.bi));
-        else
-          toast(
-            porters.lines.other(
-              others.find((p) => p.id === msg.by)?.name ?? L('qualcuno', 'someone', 'alguien'),
-              msg.bi,
-            ),
-          );
-        break;
-      }
-      case 'blame': {
-        // di chi è la colpa: lo leggono tutti, col nome di chi è stato
-        const name =
-          others.find((p) => p.id === msg.by)?.name ?? L('Qualcuno', 'Someone', 'Alguien');
-        toast(blameText(name, msg.what, msg.who));
-        break;
-      }
-      case 'call':
-        militia.onCall(msg.id, msg.pos, msg.backup);
-        if ((heist && bank.state?.loud) || msg.backup) {
-          toast(
-            L(
-              'Arriva un’altra volante!',
-              'Another police car is coming!',
-              '¡Viene otro coche patrulla!',
-            ),
-          );
-          break;
-        }
-        calledUntil = performance.now() + 12000;
-        toast(
-          L(
-            'Qualcuno ha chiamato la milizia! Arriva tra poco.',
-            'Someone called the police! They’ll be here soon.',
-            '¡Alguien ha llamado a la milicia! Llegará pronto.',
-          ),
-        );
-        d.glitch(0.3);
-        break;
-      case 'fall': {
-        if (msg.id === net.selfId) break;
-        const who = others.find((p) => p.id === msg.id);
-        const rag = createRagdoll(
-          d.phys,
-          d.scene,
-          new THREE.Vector3(...msg.pos),
-          msg.yaw,
-          lookOf(msg.id, who?.role ?? null),
-          new THREE.Vector3(...msg.push),
-          undefined,
-          // nel colpo i compagni a terra non bloccano la porta
-          heist,
-        );
-        ragdolls.push({ r: rag, t: 0, id: msg.id, life: DOWN_TIME + 0.2 });
-        remotes.knockDown(msg.id, DOWN_TIME);
-        sfx.drop(msg.pos);
-        break;
-      }
-      case 'resShot': {
-        // l'abitante armato ha sparato: lampo e botto per tutti, chi è preso è morto (lo dice 'arrested')
-        const from = residents.muzzle(msg.apt);
-        const who =
-          msg.target === net.selfId ? player.feet : others.find((p) => p.id === msg.target);
-        const aim = who
-          ? new THREE.Vector3(...(who instanceof THREE.Vector3 ? who.toArray() : who.pos))
-          : null;
-        if (from && aim) {
-          aim.y += 1.1;
-          const weapon =
-            rollApartment(net.world.lootSeed, msg.apt).armed === 'fucileCaccia'
-              ? 'fucile'
-              : 'pistola';
-          if (!msg.hit)
-            aim.add(
-              new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5),
-            );
-          const to = from.clone().add(aim.clone().sub(from).normalize().multiplyScalar(30));
-          if (weapon === 'fucile') sfx.shotgun(from.toArray() as Vec3, true);
-          else sfx.gunshot(from.toArray() as Vec3, true);
-          gunfx.shot(weapon, from, msg.hit ? aim : to, () => from, null);
-          if (msg.hit)
-            gunfx.blood(aim, aim.clone().sub(from).normalize(), weapon === 'fucile' ? 1.5 : 1);
-          if (from.distanceTo(camera.position) < 12) d.glitch(0.35);
-        }
-        if (msg.target === net.selfId) {
-          if (!msg.hit)
-            toast(
-              L(
-                'Ti ha mancato! Via, via!',
-                'Missed you! Move, move!',
-                '¡Ha fallado! ¡Corre, corre!',
-              ),
-            );
-        }
-        break;
-      }
-      case 'whack': {
-        const push = new THREE.Vector3(...msg.push);
-        if (msg.target === net.selfId) fallMe(push);
-        else if (isHost()) militia.knock(msg.target, push);
-        break;
-      }
-      case 'arrested': {
-        const who = others.find((p) => p.id === msg.id);
-        if (msg.id === net.selfId) {
-          arrested = true;
-          if (down) {
-            down.rag.dispose();
-            down = null;
-          }
-          arrestT = 0;
-          holdE = false;
-          setInv(false);
-          tapeAsk.set(false);
-          document.exitPointerLock?.();
-          hideout = null;
-          $('closet').classList.remove('on');
-          stealth.classList.remove('on');
-          if (player.riding) player.setRide(null);
-          // preso in sella: qui non si scende più dopo (il corpo non c'è, e toccarlo ferma tutta la fisica)
-          onMoped = onSidecar = chase = false;
-          moped.showSelf = false;
-          if (ridden) ridden.showSelf = false;
-          moped.controls = false;
-          player.dispose();
-          inv.clear();
-          grab.clear();
-          view.dispose();
-          clayShared.uSpotCol.value.set(0, 0, 0);
-          ragdollFor(msg.id, feetPos(), player.yaw, role, msg.dead);
-          deadMe = !!msg.dead;
-          const shot = deadMe && msg.by.startsWith('abitante:');
-          // rimasto a terra durante il colpo in banca
-          const fell = deadMe && heist;
-          arrestTitle.textContent = fell
-            ? L('SEI FUORI', 'YOU’RE OUT', 'ESTÁS FUERA')
-            : shot
-              ? L('SPARATO', 'SHOT', 'TIROTEADO')
-              : deadMe
-                ? L('SALTATO IN ARIA', 'BLOWN UP', 'POR LOS AIRES')
-                : L('ARRESTATO', 'ARRESTED', 'DETENIDO');
-          $('arrest-sub').textContent = fell
-            ? L(
-                'Nessuno ti ha rialzato in tempo. Ora tocca agli altri.',
-                'Nobody got you up in time. It’s down to the others now.',
-                'Nadie te ha levantado a tiempo. Ahora les toca a los demás.',
-              )
-            : shot
-              ? L(
-                  'Chi abitava lì aveva un’arma, e la mira buona. Aspetta l’alba.',
-                  'Whoever lived there had a gun, and good aim. Wait for dawn.',
-                  'Quien vivía ahí tenía un arma, y buena puntería. Espera al amanecer.',
-                )
-              : deadMe
-                ? L(
-                    'Di te resta una scarpa. Aspetta l’alba.',
-                    'All that’s left of you is a shoe. Wait for dawn.',
-                    'De ti queda un zapato. Espera al amanecer.',
-                  )
-                : L(
-                    'La milizia ti ha preso. Aspetta l’alba.',
-                    'The police got you. Wait for dawn.',
-                    'La milicia te ha pillado. Espera al amanecer.',
-                  );
-          d.glitch(1);
-          sfx.drop();
-          if (!msg.dead) sfx.cuffs();
-          $('arrest').classList.remove('hidden');
-        } else {
-          ragdollFor(msg.id, msg.pos, who?.yaw ?? 0, who?.role ?? null, msg.dead);
-          sfx.drop(msg.pos);
-          if (!msg.dead) sfx.cuffs(msg.pos);
-        }
-        break;
-      }
-      case 'elevator':
-        elevator?.set(msg.elevator);
-        // il motore e le porte di ferro si sentono per tutte le scale: la colpa è di chi l'ha chiamato
-        if (msg.by === net.selfId && !isDay) makeNoise(6, 'ascensore');
-        break;
-      case 'door': {
-        loot.onDoor(msg.door);
-        // entrato in una villetta dalla finestrella: nessuna porta si è aperta
-        if (msg.quiet) break;
-        const apt = loot.apartments().find((a) => a.id === msg.door);
-        const place = places.onDoor(msg.door) ?? annexes.onDoor(msg.door);
-        if (place) sfx.doorOpen(msg.by === net.selfId ? undefined : (place.toArray() as Vec3));
-        if (msg.door === OFFICE_APT)
-          sfx.doorOpen(
-            msg.by === net.selfId
-              ? undefined
-              : [OFFICE_DOOR.x, city.heightAt(OFFICE_DOOR.x, OFFICE_DOOR.z) + 1, OFFICE_DOOR.z],
-          );
-        // le blindate il Forte le butta giù; tutte le altre si aprono
-        const by = msg.by === net.selfId ? role : others.find((p) => p.id === msg.by)?.role;
-        if (apt)
-          sfx[apt.lock === 2 && by === 'forte' ? 'doorKick' : 'doorOpen'](
-            msg.by === net.selfId
-              ? undefined
-              : [apt.doorCenter.x, apt.doorCenter.y, apt.doorCenter.z],
-          );
-        if (msg.by === net.selfId) {
-          d.glitch(0.35);
-          makeNoise(apt && apt.lock === 2 && role === 'forte' ? 14 : 5, 'porta');
-        }
-        break;
-      }
-      case 'item': {
-        loot.onItem(msg.item, msg.state);
-        if (msg.by !== net.selfId) break;
-        const kind = loot.kindOf(msg.item);
-        if (msg.state?.at === 'held' && kind) {
-          const at = reaching.get(msg.item) ?? player.feet.clone();
-          reaching.delete(msg.item);
-          sfx.pickup();
-          if (isHeavy(kind)) {
-            // si trascina: niente tasche
-            grab.grab(msg.item, kind, at, player.yaw);
-            toast(
-              L(
-                `${ITEMS[kind].name}: trascinalo · E molla · click lo lancia`,
-                `${ITEMS[kind].name}: drag it · E let go · click throws it`,
-                `${ITEMS[kind].name}: arrástralo · E suelta · clic lo lanza`,
-              ),
-            );
-          } else {
-            // si mette a mano in una borsa
-            inv.offer(msg.item, kind);
-            if (!invOpen) setInv(true);
-          }
-          refreshCarry();
-        } else if (msg.state?.at !== 'held') {
-          if (msg.state?.at === 'moped' && kind) {
-            sfx.heave(feetPos());
-            toast(
-              L(
-                `${ITEMS[kind].name}: legato con gli elastici. Se Fred cade, vola via.`,
-                `${ITEMS[kind].name}: strapped down. If Fred crashes, it flies off.`,
-                `${ITEMS[kind].name}: atado con pulpos. Si Fred se cae, sale volando.`,
-              ),
-            );
-          }
-          if (msg.state?.at === 'world') {
-            if (kind && !isHeavy(kind)) sfx.place(msg.state.pos);
-            else sfx.drop(msg.state.pos);
-            if (kind && !isHeavy(kind)) makeNoise(1, 'roba');
-          }
-          inv.remove(msg.item);
-          grab.forget(msg.item);
-          refreshCarry();
-        }
-        break;
-      }
-      case 'ate':
-        if (msg.id === net.selfId) perks.apply(msg.what);
-        else perks.heard(msg.what, msg.pos);
-        break;
-      case 'stashValue':
-        sfx.stash();
-        toast(
-          L(
-            `Nella base: ${msg.value} lei di roba`,
-            `At the base: ${msg.value} lei of stuff`,
-            `En la base: ${msg.value} lei de botín`,
-          ),
-        );
-        break;
-      case 'toast':
-        toast(pick(msg.text));
-        break;
-      case 'error':
-        toast(pick(msg.message));
-    }
-  });
-
-  const holdAt = new THREE.Vector3();
-  const holdDir = new THREE.Vector3();
-  // click con qualcosa di pesante in mano: lo lancia (e chi lancia un televisore si fa sentire)
-  addEventListener(
-    'mousedown',
-    (e) => {
-      if (!enabled || invOpen || arrested || e.button !== 0) return;
-      // col controller (grilletto destro) il mouse può non essere catturato
-      if (document.pointerLockElement !== d.canvas && !fromPad(e)) return;
-      if (lift.held) {
-        // lancia solo il Forte; gli altri, col bambino in braccio, il clic non fa niente
-        if (!isStrong()) return;
-        lift.hurl(camera.getWorldDirection(holdDir));
-        refreshCarry();
-        return;
-      }
-      // al volante non si spara
-      if (heist && bank.state?.loud && player.riding && !atWindow()) return;
-      if (!grab.held && view.weapon) {
-        guns.trigger = true;
-        return guns.fire();
-      }
-      if (!grab.held) return;
-      camera.getWorldDirection(holdDir);
-      const force = sturdyHands() ? 17 : 6;
-      grab.release(
-        holdDir
-          .clone()
-          .multiplyScalar(force * 15)
-          .setY(holdDir.y * force * 15 + 20),
-      );
-      refreshCarry();
-    },
-    opts,
-  );
-
-  /** chi spara dal finestrino: il suo colpo non deve fermarsi sulla portiera dell'auto in cui è seduto */
-  const gunner = Object.create(player, {
-    collider: { get: () => (atWindow() ? car.collider : player.collider) },
-  }) as typeof player;
-  // ---- armi: Q le cambia, clic spara (night/guns.ts) ----
-  const guns = createGuns({
-    d,
-    player: gunner,
-    view,
-    remotes,
-    militia,
-    residents,
-    traps,
-    party,
-    porters,
-    office,
-    aquariums,
-    lift,
-    heist,
-    busy: () =>
-      !enabled ||
-      invOpen ||
-      mapOn ||
-      arrested ||
-      !!down ||
-      !!hideout ||
-      !!picking ||
-      !!lift.held ||
-      !!grab.held ||
-      (player.riding && !atWindow()) ||
-      atPanel(),
-    signal: abort.signal,
-    bank: () => bank,
-    others: () => others,
-    isHost,
-    makeNoise,
-    fallMe,
-  });
-  const { gunfx } = guns;
-  const gunAt = new THREE.Vector3();
-  const gunSide = new THREE.Vector3();
-  const bank = createBank({
-    scene: d.scene,
-    phys: d.phys,
-    isDay,
-    state: heist ? net.world.heist : undefined,
-    prep: () => net.lobby.gang.heist,
-    now: () => d.car.serverNow(),
-    heightAt: city.heightAt,
-    others: () => others,
-    car: () => car.position,
-    moto: () =>
-      heist && sidecar && !sidecar.rider
-        ? { at: sidecar.loadPoint(), still: Math.abs(sidecar.speed) < 0.5 }
-        : null,
-    trunk: () => ({
-      at: car.trunkPoint(),
-      open: car.trunkOpen,
-      ground: car.ground,
-      turn: turnTrunk,
-    }),
-    hut: bridge.hut,
-    gunfx,
-    blocked: sightBlocked,
-    reach: (from, dir, max) => d.phys.ray(from, dir, max, player.collider),
-    send: (act) => {
-      // prima la posizione: il server controlla che si sia lì davanti
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      net.send({ t: 'heist', act });
-    },
-    toast,
-    glitch: d.glitch,
-    teleport: (x, y, z, yaw) => {
-      player.teleport(x, y, z, yaw);
-      // quello che si trascina (il samovar) passa la porta con me
-      if (!grab.held) return;
-      grab.carryTo(new THREE.Vector3(x - Math.sin(yaw) * 0.8, y + 0.9, z - Math.cos(yaw) * 0.8));
-      // la mano si misura dalla videocamera: rimasta dietro la porta, la presa si strapperebbe
-      camera.position.set(x, y + 1.6, z);
-      camera.rotation.set(0, yaw, 0);
-    },
-    refill: guns.refill,
-  });
-  /** la fuga con l'allarme, per strada (heist/escape.ts) */
-  const escape = heist
-    ? createEscape({
-        scene: d.scene,
-        phys: d.phys,
-        selfId: net.selfId,
-        car: d.car,
-        moto: () => (sidecar?.mine ? sidecar : null),
-        militia,
-        gunfx: () => gunfx,
-        heightAt: city.heightAt,
-        now: () => d.car.serverNow(),
-        state: () => bank.state ?? undefined,
-        me: () => ({
-          feet: player.feet,
-          eye: camera.getWorldPosition(new THREE.Vector3()),
-          body: player.collider,
-          out: arrested || !!down,
-        }),
-        others: () => others.filter((p) => p.id !== net.selfId && !p.arrested),
-        answer: (k, hit) => net.send({ t: 'resShot', apt: k, hit }),
-        toast,
-        glitch: d.glitch,
-      })
-    : null;
-  const heistHud = heist ? createHeistHud() : null;
-  const heistMusic = heist ? createHeistMusic() : null;
-  /** nelle notti normali e di giorno: il setup che si segue */
-  const hintHud = heist ? null : createHintHud();
-  const guide = createGuide({
-    isDay,
-    selfId: net.selfId,
-    lobby: () => net.lobby,
-    world: net.world,
-    board: city.boardPoint,
-    stash: city.stashPoint,
-    car: () => car.position,
-    homes,
-    isOpen: city.isOpen,
-    canClose,
-  });
-  /** nella fuga con l'allarme chi non guida spara dal finestrino */
-  function atWindow() {
-    return (
-      heist &&
-      !!bank.state?.loud &&
-      player.riding &&
-      !hideout &&
-      !chase &&
-      car.seatOf(net.selfId) > 0
-    );
-  }
-  /** il fuoco amico e le guardie: a terra finché un compagno non mi rialza */
-  const heistDown = () => heist && !!bank.state?.men[net.selfId]?.down;
-
-  // ---- sigarette: B ne accende una (night/smoking.ts) ----
-  const smoking = createSmoking({
-    selfId: net.selfId,
     camera,
-    player,
-    gunfx,
-    car: d.car,
-    remotes,
-    others: () => others,
-    down: () => !!down,
-    out: () => arrested || !!hideout,
-    covered: () => !!down || !!hideout || chase || atPanel() || mapOn,
-  });
-
-  const wake = createWake({
-    smoke: d.smoke,
-    wreck: d.wreck,
-    heightAt: city.heightAt,
-    ground: (x, z) => groundKind(x, z, city.inBuilding),
-    water: waterAt,
-  });
-  /** marmitte, polvere e sgommate di tutto quello che guida la banda */
-  function updateWakes(dt: number) {
-    for (const h of car.takeHits()) d.wreck.hit('berlina', h);
-    d.wreck.steam('berlina', dt, () =>
-      new THREE.Vector3(1.6, 0.35, (Math.random() - 0.5) * 0.8)
-        .applyQuaternion(car.quaternion)
-        .add(car.position),
-    );
-    if (car.smoke > 0.12 && !car.seats.includes(net.selfId) && Math.abs(car.speed) < 3)
-      wake.cabin(dt, car.smoke, car.position, car.quaternion);
-    for (const c of d.traffic(player.feet))
-      wake.ride(`traffico${c.i}`, dt, {
-        pos: c.pos,
-        turn: c.yaw,
-        on: true,
-        revs: 0.3,
-        pipe: [-2.1, 0.25, 0.45],
-        wheels: [
-          [-1.25, 0.07, -0.65],
-          [-1.25, 0.07, 0.65],
-        ],
-      });
-    let k = 0;
-    // le volanti in giro: anche loro fumano, alzano polvere e schizzano
-    for (const c of PATROLS)
-      wake.ride(`volante${k++}`, dt, {
-        pos: c.pos,
-        // le volanti hanno il muso verso -z
-        turn: c.yaw + Math.PI / 2,
-        on: Math.abs(c.speed) > 0.3,
-        revs: Math.min(1, Math.abs(c.speed) / 18),
-        pipe: [-2.2, 0.22, 0.45],
-        wheels: [
-          [-1.3, 0.07, -0.68],
-          [-1.3, 0.07, 0.68],
-        ],
-      });
-    if (car.position.y > -20)
-      // «auto» è già il nome dell'auto da rubare per il colpo (jobs.rides)
-      wake.ride('berlina', dt, {
-        pos: car.position,
-        turn: car.quaternion,
-        on: !!car.seats[0],
-        revs: car.revs,
-        slip: car.skidding,
-        flat: car.flat,
-        pipe: [-2.2, -0.34, 0.45],
-        wheels: [
-          [-1.3, -0.5, -0.68],
-          [-1.3, -0.5, 0.68],
-        ],
-      });
-    wake.ride('motorino', dt, {
-      pos: moped.position,
-      turn: moped.yaw,
-      on: !!moped.rider,
-      revs: Math.min(1, Math.abs(moped.speed) / 14),
-      pipe: [-0.75, 0.2, 0.1],
-      wheels: [[-0.6, 0.05, 0]],
-      oily: true,
-    });
-    for (const [id, r] of [['moto', sidecar] as const, ...jobs.rides])
-      if (r)
-        wake.ride(id, dt, {
-          pos: r.position,
-          turn: r.yaw,
-          on: !!r.rider,
-          revs: Math.min(1, Math.abs(r.speed) / 18),
-          pipe:
-            id === 'van'
-              ? [-2.4, 0.3, 0.5]
-              : id === 'auto'
-                ? [-2.1, 0.25, 0.45]
-                : [-1.1, 0.3, -0.25],
-          wheels:
-            id === 'van' || id === 'auto'
-              ? [-0.68, 0.68].map((z): [number, number, number] => [
-                  id === 'van' ? -1.5 : -1.2,
-                  0.1,
-                  z,
-                ])
-              : [[-0.72, 0.1, 0]],
-        });
-  }
-
-  /** ogni fotogramma, in tutti gli stati: fumo, lampi, bossoli */
-  function updateShots(dt: number) {
-    smoking.update(dt);
-    guns.update(dt);
-  }
-
-  // ---- tasti ----
-  let holdE = false;
-  /** falso mentre c'è un pannello o la pausa: i tasti non fanno niente */
-  let enabled = true;
-  addEventListener(
-    'keydown',
-    (e) => {
-      if (!enabled) return;
-      if (arrested && (e.code === 'Space' || e.code === 'KeyD')) watching++;
-      if (arrested && e.code === 'KeyA') watching--;
-      if ((e.code === 'Tab' || e.code === 'KeyI') && !arrested) {
-        e.preventDefault();
-        setInv(!invOpen);
-        return;
-      }
-      if (atPanel()) {
-        // tenendo premuto E non deve chiudersi e riaprirsi
-        if (e.code === 'KeyE' && !holdE) {
-          holdE = true;
-          setWardrobe(false);
-          setWorkshop(false);
-          setMarket(false);
-          setClothes(false);
-          setArms(false);
-        }
-        return;
-      }
-      if (invOpen || arrested || tapeAsk.open) return;
-      // 1–5: mangia o bevi la spesa dello Sputnik (l'ordine del listino); il server toglie il pezzo
-      const eat = e.code.startsWith('Digit') ? GROCERY_IDS[Number(e.code.slice(5)) - 1] : undefined;
-      if (eat && !e.repeat) {
-        if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) net.send({ t: 'eat', what: eat });
-        else
-          toast(
-            L(
-              `Non hai ${GROCERIES[eat].name}`,
-              `You have no ${GROCERIES[eat].name}`,
-              `No tienes ${GROCERIES[eat].name}`,
-            ),
-          );
-        return;
-      }
-      if (e.code === 'KeyY' && player.riding && !hideout) {
-        const seat = car.seatOf(net.selfId);
-        if (seat === 0 || seat === 1) tapeAsk.set(true);
-        return;
-      }
-      if (heist && e.code === 'KeyQ' && (!player.riding || atWindow()) && !down) {
-        // la 9mm; l'Armato poi la mitraglietta; poi mani libere
-        const gunner = bank.me?.role === 'armato';
-        const w = !view.weapon
-          ? 'pistola9'
-          : view.weapon === 'pistola9' && gunner
-            ? 'mitra9'
-            : null;
-        view.weapon = w;
-        if (player.riding) view.visible = !!w;
-        if (w) sfx.cock(false);
-        else sfx.pickup();
-        return;
-      }
-      if (heist && e.code === 'KeyC' && !e.repeat) return bank.whistle();
-      if (heist && e.code === 'KeyR') return guns.reload();
-      // di giorno l'arma si tira fuori solo dentro l'ufficio NAVI (Davide, 19 dicembre)
-      if (
-        e.code === 'KeyQ' &&
-        role === 'armato' &&
-        (!isDay || inOffice(feetPos())) &&
-        !player.riding
-      ) {
-        // l'arma di stanotte (una sola, scelta all'armadio) o mani libere
-        const w = view.weapon ? null : weaponOf(gear);
-        view.weapon = w;
-        if (w) sfx.cock(w === 'fucile');
-        else sfx.pickup();
-        toast(
-          w === 'piombini'
-            ? L(
-                `${WEAPONS[w].name}: ${guns.text(w)}. Fa solo «pof»: uccide i cani, le persone urlano.`,
-                `${WEAPONS[w].name}: ${guns.text(w)}. Just a “pop”: kills dogs, people only scream.`,
-                `${WEAPONS[w].name}: ${guns.text(w)}. Solo hace «pof»: mata perros, la gente solo grita.`,
-              )
-            : w
-              ? L(
-                  `${WEAPONS[w].name}: ${guns.text(w)}. Fa un casino tremendo.`,
-                  `${WEAPONS[w].name}: ${guns.text(w)}. It makes a terrible racket.`,
-                  `${WEAPONS[w].name}: ${guns.text(w)}. Arma un escándalo tremendo.`,
-                )
-              : L('Mani libere.', 'Hands free.', 'Manos libres.'),
-        );
-        return;
-      }
-      // Z: mi butto a terra (in macchina Z scala marcia: lì fallMe non fa niente)
-      if (e.code === 'KeyZ' && !e.repeat && !hideout) {
-        const f = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        fallMe(f.multiplyScalar(2.5).setY(1.5), true);
-        return;
-      }
-      if (e.code === 'KeyM') {
-        mapOn = !mapOn;
-        // le soffiate comprate di giorno compaiono subito
-        if (mapOn && isDay) paperMap.refresh();
-        sfx.map(mapOn);
-        return;
-      }
-      if (e.code === 'KeyE') {
-        if (!holdE) pressE();
-        holdE = true;
-      }
-      if (e.code === 'KeyB' && !e.repeat && !hideout && !down) smoking.light(!smoking.lit);
-      if (e.code === 'KeyV' && player.riding && !hideout) {
-        chase = !chase;
-        chaseCam.fresh = true;
-        // il pupazzo da vedere sta sul mezzo dove sono: motorino, moto, furgone o auto da rubare, macchina
-        if (onMoped) d.moped.showSelf = chase;
-        else if (onSidecar && ridden) ridden.showSelf = chase;
-        else car.showSelf = chase;
-      }
-      if (e.code === 'KeyG' && (grab.held || lift.held)) {
-        if (!lift.hurl()) grab.release();
-        refreshCarry();
-      }
-      if (e.code === 'KeyR' && !e.repeat && !mapOn && !player.riding && !hideout && !down) {
-        if (lift.hurl()) refreshCarry();
-        else if (liftable) {
-          if (grab.held)
-            toast(
-              L(
-                'Hai già le mani occupate',
-                'Your hands are already full',
-                'Ya tienes las manos ocupadas',
-              ),
-            );
-          else if (lift.wait > 0)
-            toast(
-              L(
-                `Hai il fiatone: ancora ${Math.ceil(lift.wait)} secondi.`,
-                `You’re out of breath: ${Math.ceil(lift.wait)} more seconds.`,
-                `Te falta el aliento: ${Math.ceil(lift.wait)} segundos más.`,
-              ),
-            );
-          else {
-            view.weapon = null;
-            lift.take(liftable.key);
-          }
-        }
-      }
-    },
-    opts,
-  );
-  addEventListener(
-    'keyup',
-    (e) => {
-      if (e.code === 'KeyE') holdE = false;
-    },
-    opts,
-  );
-
-  // ---- interazione ----
-  let focus: Focus | null = null;
-  /** le villette: si striscia dalla finestrella, si scende e si sale dalla botola, si tira il chiavistello */
-  const villaAct = (v: VillaInfo, what: VillaAct) => {
-    if (what === 'calendario') return net.send({ t: 'place', place: v.apt, act: 'combinazione' });
-    if (what === 'chiavistello') {
-      // il rumore della porta lo fa chi riceve il messaggio door (come per le altre porte)
-      net.send({ t: 'open', door: v.apt });
-      return toast(
-        L(
-          'Il chiavistello stride. La porta cigola.',
-          'The bolt screeches. The door creaks.',
-          'El cerrojo chirría. La puerta rechina.',
-        ),
-      );
-    }
-    const busy = !!grab.held || !!lift.held;
-    if (isSneak(what) && (busy || (!isClimb(what) && !player.crouching)))
-      return toast(villas.prompt(what, player.crouching, busy, v));
-    const to = villas.landing(v, what);
-    if (!to) return;
-    const yaw = Math.atan2(-(to.face.x - to.at.x), -(to.face.z - to.at.z));
-    player.teleport(to.at.x, to.at.y + 0.05, to.at.z, yaw, 0);
-    // la roba pesante in mano (la damigiana) sale e scende con me, davanti all'altezza del petto
-    if (grab.held && (what === 'su' || what === 'giu')) {
-      const ahead = to.face.clone().sub(to.at).setY(0);
-      if (ahead.lengthSq() > 1e-6) ahead.setLength(0.45);
-      grab.carryTo(
-        to.at
-          .clone()
-          .add(ahead)
-          .setY(to.at.y + 1.0),
-      );
-    }
-    d.glitch(0.25);
-    // dentro dalla finestrella o dall'abbaino: la casa è aperta per tutti, ma la porta resta chiusa
-    if ((what === 'dentro' || what === 'tetto') && !loot.isOpen(v.apt))
-      net.send({ t: 'open', door: v.apt, quiet: true });
-    // la botola cigola un po', la lamiera del tetto anche, strisciare no
-    makeNoise(
-      what === 'giu' || what === 'su' ? 2 : isClimb(what) ? ROOF_NOISE : 0.5,
-      what === 'giu' || what === 'su' ? 'porta' : 'passi',
-    );
-  };
-  /** qualcuno della banda ha già guardato dietro il calendario del funzionario */
-  const knowsCombo = (apt: string) => net.world.opened.includes(comboKey(apt));
-  /** chi potrei sollevare (Forte) */
-  let liftable: Liftable | null = null;
-  /** quello che si fa tenendo premuto E (scasso, disarmo, cassaforte…) */
-  let picking: { key: string; time: number; done: number } | null = null;
-  const v = new THREE.Vector3();
-
-  /** cone: coseno del mezzo angolo di mira (0,82 ≈ 35°; più alto, più bisogna guardarlo dritto) */
-  const lookingAt = (p: THREE.Vector3, reach: number, cone = 0.82) => {
-    const origin = camera.getWorldPosition(new THREE.Vector3());
-    v.copy(p).sub(origin);
-    const dist = v.length();
-    if (dist > reach) return false;
-    return v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > cone;
-  };
-
-  // ---- macchina ----
-  const car = d.car;
-  let chase = false;
-  // la macchina resta da una partita all'altra: si riparte con la visuale dal posto
-  car.showSelf = false;
-  /** visuale da fuori: verso in cui guarda (segue la macchina con un po' di ritardo) e distanza di adesso */
-  const chaseCam = { yaw: 0, dist: 0, fresh: true };
-  const chaseLook = new THREE.Vector3();
-  const chaseDir = new THREE.Vector3();
-  /**
-   * La videocamera da fuori: dietro la macchina e un po' sopra, gira dopo di lei (così in curva la si vede di
-   * tre quarti), si allontana un poco con la velocità e non entra mai nei muri, nei soffitti e nelle case: se
-   * dietro c'è qualcosa si avvicina fin davanti all'ostacolo.
-   */
-  function chaseCamera(dt: number) {
-    // sul motorino segue lui, più vicina e più bassa (è piccolo); la moto, il furgone e l'auto da rubare hanno la loro
-    const bike = onMoped ? d.moped : onSidecar ? ridden : null;
-    const v = onMoped
-      ? { dist: 3.2, look: 1, up: 0.9, aim: 0.75 }
-      : bike && ridden
-        ? ridden.view
-        : { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 };
-    const c = bike ? bike.position : car.position;
-    const fw = bike
-      ? new THREE.Vector3(Math.cos(bike.yaw), 0, -Math.sin(bike.yaw))
-      : new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
-    const carYaw = Math.atan2(fw.z, fw.x);
-    const speed = Math.abs(bike ? bike.speed : car.speed);
-    const base = v.dist;
-    if (chaseCam.fresh) {
-      chaseCam.fresh = false;
-      chaseCam.yaw = carYaw;
-      chaseCam.dist = base;
-    }
-    // più va forte, più la videocamera le sta dietro stretta; da ferma resta dov'è e si gira con calma
-    chaseCam.yaw += wrapAngle(carYaw - chaseCam.yaw) * Math.min(1, dt * (1.6 + speed * 0.12));
-    const want = base + Math.min(1.6, speed * 0.07);
-    chaseLook.set(c.x, c.y + v.look, c.z);
-    chaseDir.set(-Math.cos(chaseCam.yaw) * want, v.up, -Math.sin(chaseCam.yaw) * want);
-    const len = chaseDir.length();
-    chaseDir.divideScalar(len);
-    // solo le cose ferme: la macchina stessa, le persone e la roba che rotola non spingono la videocamera
-    const hit = d.phys.rayHit(
-      chaseLook,
-      chaseDir,
-      len + 0.3,
-      bike ? bike.collider : undefined,
-      true,
-    );
-    const free = hit ? Math.max(0.6, hit.point.distanceTo(chaseLook) - 0.3) : len;
-    // si allontana piano quando torna spazio
-    const goal = Math.min(free, len);
-    // davanti a un muro si avvicina subito; un palo o un albero che passa dietro la sposta più morbida
-    const close = goal < chaseCam.dist - 1.5 ? 1 : Math.min(1, dt * 12);
-    chaseCam.dist += (goal - chaseCam.dist) * (goal < chaseCam.dist ? close : Math.min(1, dt * 3));
-    camera.position.copy(chaseLook).addScaledVector(chaseDir, chaseCam.dist);
-    camera.lookAt(c.x + fw.x * 1.5, c.y + v.aim, c.z + fw.z * 1.5);
-  }
-  let lastCarYaw = 0;
-  /** appena sceso: finché il server non se ne accorge non si risale da soli */
-  let exitUntil = 0;
-  let seenHonks = car.honks;
-  let seenMopedHonks = d.moped.honks;
-  let seenCrashes = car.crashes;
-  const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-  /** l'ultimo posto dove sono stato seduto */
-  let rideSeat = 0;
-  function startRide() {
-    // si sale sempre dal posto, con gli occhi: il pupazzo proprio si vede solo con la visuale da fuori
-    chase = false;
-    car.showSelf = false;
-    lastCarYaw = car.yaw;
-    const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
-    player.setRide(() => {
-      const w = car.seatWorld(Math.max(0, car.seatOf(net.selfId)));
-      const y = car.yaw;
-      const dYaw = wrapAngle(y - lastCarYaw);
-      lastCarYaw = y;
-      return { seat: w.seat, eye: w.eye, dYaw };
-    });
-    const w = car.seatWorld(Math.max(0, car.seatOf(net.selfId)));
-    player.teleport(w.seat.x, w.seat.y, w.seat.z, Math.atan2(-fw.x, -fw.z), -0.05);
-    view.visible = false;
-    holdE = false;
-    sfx.carDoor();
-    toast(
-      car.seatOf(net.selfId) === 0
-        ? L('Al volante!', 'At the wheel!', '¡Al volante!')
-        : L('Passeggero.', 'Passenger.', 'De pasajero.'),
-    );
-  }
-  function exitCar() {
-    const seat = car.seatOf(net.selfId);
-    car.flush();
-    const spot = car.exitSpot(Math.max(0, seat), (a, b) => d.phys.blocked(a, b, 0.1, car.collider));
-    player.setRide(null);
-    player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
-    view.visible = true;
-    chase = false;
-    car.showSelf = false;
-    exitUntil = performance.now() + 1500;
-    net.send({ t: 'seat', seat: null });
-    sfx.carDoor(feetPos());
-  }
-
-  // ---- il motorino di Fred ----
-  const moped = d.moped;
-  // l'ascensore del palazzo 19 (world/elevator.ts): dove va lo decide il server
-  const elevator = createElevator(d.scene, d.phys, d.city);
-  elevator?.set(net.elevator.state, net.elevator.at);
-  /** di giorno il ruolo si sceglie alla lavagna: va letto ogni volta, non solo all'inizio */
-  const isFred = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'fred';
-  /** sono sopra al motorino (lo dice il server: moped.rider) */
-  let onMoped = false;
-  let lastMopedYaw = 0;
-  /** sul portapacchi si può legare qualcosa: libero, in piedi e senza nessuno sopra */
-  const canTie = () => !isDay && !moped.loaded && !moped.rider && !moped.fallen;
-  function startMoped() {
-    onMoped = true;
-    chase = false;
-    moped.showSelf = false;
-    lastMopedYaw = moped.yaw;
-    player.setRide(() => {
-      const w = moped.seatWorld();
-      const dYaw = wrapAngle(moped.yaw - lastMopedYaw);
-      lastMopedYaw = moped.yaw;
-      // la testa si piega meno del motorino: si guarda la strada, non il cielo
-      return { seat: w.seat, eye: w.eye, dYaw, roll: -w.lean * 0.4 };
-    });
-    const w = moped.seatWorld();
-    player.teleport(w.seat.x, w.seat.y, w.seat.z, moped.yaw - Math.PI / 2, -0.08);
-    view.visible = false;
-    holdE = false;
-    sfx.carDoor();
-    toast(L('In sella. Vai, Fred.', 'In the saddle. Go, Fred.', 'En marcha. Dale, Fred.'));
-  }
-  /** sono sulla moto col sidecar (lo dice il server: sidecar.rider) */
-  let onSidecar = false;
-  /** quale: la moto col sidecar, il furgone delle armi o l'auto della fuga */
-  let ridden: Sidecar | null = null;
-  let lastSidecarYaw = 0;
-  function startSidecar(sc: Sidecar) {
-    onSidecar = true;
-    ridden = sc;
-    chase = false;
-    sc.showSelf = false;
-    lastSidecarYaw = sc.yaw;
-    player.setRide(() => {
-      const w = sc.seatWorld();
-      const dYaw = wrapAngle(sc.yaw - lastSidecarYaw);
-      lastSidecarYaw = sc.yaw;
-      return { seat: w.seat, eye: w.eye, dYaw, roll: 0 };
-    });
-    const w = sc.seatWorld();
-    player.teleport(w.seat.x, w.seat.y, w.seat.z, sc.yaw - Math.PI / 2, -0.08);
-    view.visible = false;
-    holdE = false;
-    sfx.carDoor();
-    if (sc !== sidecar)
-      return toast(
-        L(
-          'Portalo davanti al garage e fermati lì.',
-          'Drive it to the front of the garage and stop there.',
-          'Llévalo delante del garaje y párate ahí.',
-        ),
-      );
-    if (heist)
-      return toast(
-        L(
-          'In sella. Nel sidecar ci va l’oro: caricalo tu, e si scappa insieme.',
-          'In the saddle. The gold goes in the sidecar: load it yourself, then we run together.',
-          'En marcha. En el sidecar va el oro: cárgalo tú y huimos juntos.',
-        ),
-      );
-    toast(
-      L(
-        'In sella. Il motore fa un baccano del diavolo: sveglia tutta la strada. Portala alla base.',
-        'In the saddle. The engine makes a hell of a racket: it wakes the whole street. Get it to the base.',
-        'En marcha. El motor arma un ruido de mil demonios: despierta a toda la calle. Llévala a la base.',
-      ),
-    );
-  }
-  function leaveSidecar(thrown = false) {
-    const sc = ridden;
-    if (!onSidecar || !sc) return;
-    onSidecar = false;
-    ridden = null;
-    chase = false;
-    sc.showSelf = false;
-    const spot = sc.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, sc.collider));
-    player.setRide(null);
-    if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
-    view.visible = true;
-    exitUntil = performance.now() + 1500;
-    net.send({ t: 'sidecarRide', on: false });
-  }
-  /** scendo (o sono già stato buttato giù: thrown) */
-  function leaveMoped(thrown = false) {
-    if (!onMoped) return;
-    onMoped = false;
-    chase = false;
-    moped.showSelf = false;
-    const spot = moped.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, moped.collider));
-    player.setRide(null);
-    if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
-    view.visible = true;
-    exitUntil = performance.now() + 1500;
-    net.send({ t: 'mopedRide', on: false });
-  }
-  /** contro un muro forte: Fred vola oltre il manubrio */
-  const throwOff = (push: THREE.Vector3) => {
-    const w = moped.seatWorld();
-    leaveMoped(true);
-    player.teleport(w.seat.x, w.seat.y + 0.2, w.seat.z, player.yaw, 0);
-    fallMe(push);
-    toast(
-      L(
-        'Per terra. Il motorino striscia ancora.',
-        'On the ground. The scooter is still sliding.',
-        'Al suelo. El ciclomotor sigue resbalando.',
-      ),
-    );
-  };
-
-  // ---- nascosti nell'armadio ----
-  let hideout: ApartmentInfo | null = null;
-  function enterHide(apt: ApartmentInfo) {
-    if (grab.held)
-      return toast(
-        L(
-          'Con questa roba in braccio non ci entri.',
-          'You won’t fit in there carrying that.',
-          'Con eso en brazos no cabes.',
-        ),
-      );
-    if (residents.sees(player.feet))
-      return toast(
-        L(
-          'Ti sta guardando: lì dentro ti trova subito!',
-          'They’re watching you: they’d find you in there right away!',
-          'Te está mirando: ¡ahí dentro te encuentra enseguida!',
-        ),
-      );
-    hideout = apt;
-    const { eye, yaw } = apt.hide;
-    const seat = eye.clone().setY(apt.bounds.min.y + 0.1);
-    player.teleport(seat.x, seat.y, seat.z, yaw, 0);
-    player.setRide(() => ({ seat, eye, dYaw: 0 }));
-    player.torch = false;
-    view.visible = false;
-    holdE = false;
-    $('closet').classList.add('on');
-    sfx.creak(feetPos());
-    toast(
-      L(
-        'Chiuso nell’armadio. Non respirare.',
-        'Shut in the wardrobe. Don’t breathe.',
-        'Dentro del armario. No respires.',
-      ),
-    );
-  }
-  function leaveHide() {
-    if (!hideout) return;
-    const { out, yaw } = hideout.hide;
-    hideout = null;
-    player.setRide(null);
-    player.teleport(out.x, out.y, out.z, yaw, 0);
-    view.visible = true;
-    $('closet').classList.remove('on');
-    sfx.creak([out.x, out.y, out.z]);
-  }
-
-  /** apre o chiude il baule; prima la posizione: il server controlla che si sia lì vicino */
-  function turnTrunk() {
-    net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-    net.send({ t: 'carCtl', trunk: !car.trunkOpen });
-    sfx.carDoor(feetPos());
-  }
-
-  function pressE() {
-    if (hideout) return leaveHide();
-    if (snared) return;
-    if (onMoped) return leaveMoped();
-    if (onSidecar) return leaveSidecar();
-    if (player.riding) return exitCar();
-    // la banca: porte, chiavi, oro (heist/bank.ts); quello che si tiene premuto lo fa il giro
-    if (bank.job) return bank.job.time ? undefined : bank.job.done();
-    if (lift.hurl()) return refreshCarry();
-    // il baule si apre e si chiude a mano, anche con la roba in braccio
-    if (focus?.type === 'trunk' && !(grab.held && car.trunkOpen)) {
-      return turnTrunk();
-    }
-    // con qualcosa di pesante in mano si sale e si scende dalla botola della villetta e si tira il chiavistello
-    if (grab.held && focus?.type === 'villa' && !isSneak(focus.what))
-      return villaAct(focus.villa, focus.what);
-    // alla ringhiera del ballatoio: la roba che si trascina si cala in strada, a mani vuote si scavalca e si salta
-    const rail =
-      !isDay && !lift.held && (grab.held || !focus)
-        ? galleries.over(player.feet, player.yaw)
-        : null;
-    if (rail) {
-      if (grab.held) {
-        grab.carryTo(rail.ground.clone().setY(rail.ground.y + 0.5));
-        grab.release();
-        refreshCarry();
-        sfx.heave(feetPos());
-        toast(
-          rail.shaft
-            ? L(
-                'Giù per la corda, piano piano: la roba è in fondo alla tromba delle scale.',
-                'Down on the rope, nice and slow: the loot is at the bottom of the stairwell.',
-                'Por la cuerda, despacito: el botín está al fondo del hueco de la escalera.',
-              )
-            : L(
-                'Giù per la corda, piano piano: la roba è in strada.',
-                'Down on the rope, nice and slow: the loot is in the street.',
-                'Por la cuerda, despacito: el botín está en la calle.',
-              ),
-        );
-        return;
-      }
-      player.teleport(rail.jump.x, rail.jump.y, rail.jump.z, player.yaw, player.pitch);
-      return;
-    }
-    // al motorino di Fred: si lega dietro, sul portapacchi (una cosa sola)
-    if (grab.held && focus?.type === 'moped' && fitsMoped(grab.held.kind) && canTie()) {
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held.kind });
-      return net.send({ t: 'mopedTie', item: grab.held.id });
-    }
-    // al tornitore: il termosifone glielo si dà in mano (heist/jobs.ts)
-    const give = grab.held && focus?.type === 'turner' && jobs.turnerJob(grab.held)?.act;
-    if (give) return give();
-    // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
-    // aperto ci cade dentro
-    if (grab.held && focus?.type !== 'stash') {
-      grab.release();
-      refreshCarry();
-      return;
-    }
-    if (!focus || mapOn) return;
-    if (focus.type === 'moped') {
-      if (!isFred())
-        return toast(
-          L(
-            'È il motorino di Fred. Solo lui ci sale.',
-            'It’s Fred’s scooter. Only he gets on it.',
-            'Es el ciclomotor de Fred. Solo se sube él.',
-          ),
-        );
-      if (moped.rider)
-        return toast(
-          L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
-        );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      return net.send({ t: 'mopedRide', on: true });
-    }
-    if (focus.type === 'sidecar') {
-      if (sidecar?.rider)
-        return toast(
-          L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
-        );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      return net.send({ t: 'sidecarRide', on: true });
-    }
-    if (focus.type === 'ride') {
-      // la prima volta si ruba tenendo premuto (holdJob)
-      if (jobs.theft(focus.id) || jobs.rides.get(focus.id)?.rider) return;
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      return net.send({ t: 'sidecarRide', on: true, which: focus.id });
-    }
-    if (focus.type === 'turner') return jobs.turnerJob(grab.held)?.act?.();
-    if (focus.type === 'car') {
-      const seat = car.freeSeat();
-      if (seat < 0)
-        return toast(
-          L(
-            'La macchina è piena. Il bagagliaio non si apre.',
-            'The car is full. The boot doesn’t open.',
-            'El coche está lleno. El maletero no se abre.',
-          ),
-        );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      return net.send({ t: 'seat', seat });
-    }
-    if (focus.type === 'villa') return villaAct(focus.villa, focus.what);
-    if (focus.type === 'door' && isDay) return toast(pickLine(DAY_DOORS));
-    if (focus.type === 'ko') {
-      // una botta in testa: senza rumore, perché il compagno davanti lo tiene fermo
-      net.send({ t: 'ko', apt: focus.apt });
-      view.recoil();
-      sfx.drop();
-      return toast(
-        L(
-          'Una botta in testa. Dorme.',
-          'A knock on the head. Out cold.',
-          'Un golpe en la cabeza. Duerme.',
-        ),
-      );
-    }
-    if (focus.type === 'wardrobe') return setWardrobe(true);
-    if (focus.type === 'market') {
-      if (!isDay)
-        return toast(
-          L(
-            'Lo Sputnik è chiuso. Filipp riapre di giorno.',
-            'The Sputnik is shut. Filipp opens again by day.',
-            'El Sputnik está cerrado. Filipp vuelve a abrir de día.',
-          ),
-        );
-      return setMarket(true);
-    }
-    if (focus.type === 'clothes') {
-      if (!isDay)
-        return toast(
-          L(
-            'Il negozio di vestiti è chiuso. Franciscu riapre di giorno.',
-            'The clothes shop is shut. Franciscu opens again by day.',
-            'La tienda de ropa está cerrada. Franciscu vuelve a abrir de día.',
-          ),
-        );
-      return setClothes(true);
-    }
-    if (focus.type === 'arms') {
-      if (!isDay)
-        return toast(
-          L(
-            `${DEALER_NAME} di notte non vende: torna di giorno.`,
-            `${DEALER_NAME} doesn’t sell at night: come back by day.`,
-            `${DEALER_NAME} no vende de noche: vuelve de día.`,
-          ),
-        );
-      return setArms(true);
-    }
-    if (focus.type === 'elevator') {
-      if (!elevator?.idle)
-        return toast(
-          L(
-            'L’ascensore è già in viaggio',
-            'The lift is already on its way',
-            'El ascensor ya está en marcha',
-          ),
-        );
-      net.send({ t: 'elevator', floor: focus.floor, items: elevator.cargo(loot.grounded()) });
-      return;
-    }
-    if (focus.type === 'garage') {
-      // prima la posizione: il server controlla che si sia davvero lì
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      if (garage.use(focus.device) === 'workshop') setWorkshop(true);
-      return;
-    }
-    if (focus.type === 'hide') return enterHide(focus.apt);
-    if (focus.type === 'shop') {
-      if (!isDay)
-        return toast(
-          L(
-            'Lo Zio Tolea russa. Si compra di giorno.',
-            'Uncle Tolea is snoring. You buy during the day.',
-            'El tío Tolea ronca. Se compra de día.',
-          ),
-        );
-      return d.openPanel('shop-screen');
-    }
-    if (focus.type === 'board' && isDay) return d.openPanel('lobby');
-    if (focus.type === 'trophies' && isDay) return d.openPanel('trophy-screen');
-    if (focus.type === 'heistBoard' && isDay) return d.openPanel('heist-screen');
-    if (focus.type === 'item') {
-      if (grab.held && isHeavy(focus.kind))
-        return toast(
-          L(
-            'Hai già le mani occupate',
-            'Your hands are already full',
-            'Ya tienes las manos ocupadas',
-          ),
-        );
-      // rovistando, una trappola per topi può prenderti le dita
-      const apt = focus.id.split(':')[0]!;
-      if (!net.world.items[focus.id] && !isDay && traps.snapOnPick(apt, focus.point)) {
-        toast(
-          L(
-            'Una trappola per topi! Ahia, le dita.',
-            'A mousetrap! Ouch, your fingers.',
-            '¡Una ratonera! Ay, los dedos.',
-          ),
-        );
-        d.glitch(0.4);
-        return;
-      }
-      // il termosifone attaccato al muro si stacca tenendo E (holdJob), con la chiave a tubo
-      if (bolted(focus)) {
-        if (!canUnbolt(role, gear))
-          toast(
-            L(
-              `Serve ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o ${ROLE_INFO[RADIATOR.role].name})`,
-              `Needs ${TOOLS[RADIATOR.tool].name.toLowerCase()} (or the ${ROLE_INFO[RADIATOR.role].name})`,
-              `Hace falta ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o el ${ROLE_INFO[RADIATOR.role].name})`,
-            ),
-          );
-        return;
-      }
-      reaching.set(focus.id, focus.point.clone());
-      net.send({ t: 'pick', item: focus.id });
-      strangeT = 2.5;
-    } else if (focus.type === 'stash') {
-      const ids = [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
-      if (!ids.length)
-        return toast(
-          L(
-            'Non hai niente da depositare',
-            'You have nothing to drop off',
-            'No tienes nada que dejar',
-          ),
-        );
-      // la posizione prima del deposito: il server controlla che si sia davvero alla base
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      net.send({ t: 'stash', items: ids });
-    } else if (focus.type === 'board') {
-      if (!canClose())
-        return toast(
-          L(
-            'Solo il capo può chiudere la notte',
-            'Only the boss can end the night',
-            'Solo el jefe puede cerrar la noche',
-          ),
-        );
-      net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
-      net.send({ t: 'endNight' });
-    }
-  }
-
-  const findFocus = createAim({
-    d,
-    player,
-    sidecar,
-    elevator,
-    wardrobe: !!wardrobe,
-    dealer: DEALER_POINT,
-    isDay,
-    gear,
-    grab,
+    garage,
+    makeNoise,
+    paperMap,
+    militia,
     lift,
-    party,
-    villas,
-    residents,
-    phones,
-    traps,
-    secrets,
-    jobs,
-    away,
-    knowsCombo,
-    lookingAt,
-  });
-
-  /** un termosifone ancora attaccato al suo muro (mai preso da nessuno stanotte) */
-  function bolted(f: { type: string; id?: string; kind?: string }) {
-    return f.type === 'item' && f.kind === 'termosifone' && !net.world.items[f.id!];
-  }
-
-  /** cosa si sta facendo tenendo E premuto, quanto ci vuole e quanto rumore fa */
-  function holdJob(): {
-    key: string;
-    time(): number;
-    noise: number;
-    /** di cosa è fatto il rumore, per la colpa */
-    why: NoiseCause;
-    sound?(): void;
-    done(): void;
-  } | null {
-    if (snared)
-      return {
-        key: 'tagliola',
-        time: () => (role === 'forte' || gear.equip.includes('pinze') ? 1.8 : 4.5),
-        noise: 2.5,
-        why: 'tagliola',
-        done() {
-          snared = false;
-          limp = 18;
-          sfx.snap();
-          toast(
-            L(
-              'Libero. Ma la gamba fa un male cane.',
-              'Free. But your leg hurts like hell.',
-              'Libre. Pero la pierna duele horrores.',
-            ),
-          );
-        },
-      };
-    // la barricata della scala crollata: la sfonda solo il Forte, a mani vuote
-    const bar =
-      role === 'forte' && !grab.held && !lift.held ? barricades.facing(player.feet) : null;
-    if (bar !== null)
-      return {
-        key: `barricata:${bar}`,
-        time: () => BARRICADE_TIME,
-        noise: BARRICADE_NOISE,
-        why: 'barricata',
-        sound: () => sfx.thud([player.feet.x, player.feet.y + 1, player.feet.z], 0.35),
-        done: () => net.send({ t: 'barricade', bi: bar }),
-      };
-    // il lucchetto del cancello della villetta: le pinze o lo Scassinatore
-    const pinze = gear.equip.includes('pinze');
-    const gate =
-      !isDay && (pinze || role === 'scassinatore') ? villaGates.facing(player.feet) : null;
-    if (gate !== null)
-      return {
-        key: `cancello:${gate}`,
-        time: () => (pinze ? GATE_TIME.pinze : GATE_TIME.scassinatore),
-        noise: GATE_NOISE,
-        why: 'scasso',
-        done: () => net.send({ t: 'gate', apt: gate }),
-      };
-    // la porta a vetri dell'ufficio NAVI, di notte: una serratura come le altre
-    if (!isDay && !heist && !grab.held && !lift.held && office.doorFacing(player.feet))
-      return {
-        key: OFFICE_APT,
-        time: () =>
-          lockTime(OFFICE_LOCK, role, lv('grimaldelli'), gear.equip.includes('piede'), gear),
-        noise: role === 'scassinatore' ? picker(gear).noise : 3.5,
-        why: 'porta',
-        done: () => net.send({ t: 'office', act: { a: 'unlock' } }),
-      };
-    // le rimesse delle villette: garage, cantina del vignaiolo, officina
-    const shed = !isDay && !heist && !grab.held && !lift.held ? annexes.facing(player.feet) : null;
-    if (shed && !shed.away)
-      return {
-        key: shed.id,
-        time: () =>
-          lockTime(
-            ANNEX_LOCK[shed.kind],
-            role,
-            lv('grimaldelli'),
-            gear.equip.includes('piede'),
-            gear,
-          ),
-        noise: role === 'scassinatore' ? picker(gear).noise : 3.5,
-        why: 'porta',
-        done: () => net.send({ t: 'place', place: shed.id, act: 'porta' }),
-      };
-    // municipio, chiesa e baracca del mercato: la porta, e la cassaforte del sindaco
-    if (!isDay && !heist && !grab.held && !lift.held) {
-      const door = places.doorFacing(player.feet);
-      if (door)
-        return {
-          key: door,
-          time: () =>
-            lockTime(
-              PLACES[door].door.lock,
-              role,
-              lv('grimaldelli'),
-              gear.equip.includes('piede'),
-              gear,
-            ),
-          noise: role === 'scassinatore' ? picker(gear).noise : 3.5,
-          why: 'porta',
-          done: () => net.send({ t: 'place', place: door, act: 'porta' }),
-        };
-      const safe = focus?.type === 'item' ? null : places.safeFacing(player.feet);
-      if (safe && canOpen(role, gear, 'cassaforte')) {
-        const x = SECRETS.cassaforte;
-        return {
-          key: `${safe}:cassaforte`,
-          time: () => x.time * (role === x.role && gear.equip.includes(x.tool) ? 0.6 : 1),
-          noise: x.noise,
-          why: 'scasso',
-          done: () => net.send({ t: 'place', place: safe, act: 'cassa' }),
-        };
-      }
-    }
-    const f = focus;
-    if (f?.type === 'ride') {
-      const r = jobs.rides.get(f.id);
-      const t = jobs.theft(f.id);
-      if (!t || !r || r.rider || Math.abs(r.speed) > 1.2) return null;
-      return { key: `ruba:${f.id}`, why: 'scasso', ...t };
-    }
-    if (f?.type === 'turner' && !grab.held) {
-      const t = jobs.turnerPay();
-      return t && { key: 'tornitore:paga', why: 'scasso', sound: () => {}, ...t };
-    }
-    if (f?.type === 'door' && (sealed[f.apt.id] || away(f.apt.id))) return null;
-    if (f?.type === 'door')
-      return {
-        key: f.apt.id,
-        time() {
-          if (role === 'fred' && f.apt.lock === 1 && Math.random() < 0.12) {
-            toast(
-              L(
-                'Fred spinge la porta. Era aperta.',
-                'Fred pushes the door. It was open.',
-                'Fred empuja la puerta. Estaba abierta.',
-              ),
-            );
-            return 0.3;
-          }
-          return lockTime(f.apt.lock, role, lv('grimaldelli'), gear.equip.includes('piede'), gear);
-        },
-        noise:
-          role === 'scassinatore'
-            ? picker(gear).noise
-            : role === 'forte' && f.apt.lock === 2
-              ? 9
-              : 3.5,
-        why: 'porta',
-        done: () => net.send({ t: 'open', door: f.apt.id }),
-      };
-    if (f?.type === 'secret' && f.kind === 'cassaforte' && knowsCombo(f.apt))
-      return {
-        key: `${f.apt}:${f.kind}`,
-        time: () => COMBO_TIME,
-        noise: 0.3,
-        why: 'scasso',
-        done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
-      };
-    if (f?.type === 'secret' && canOpen(role, gear, f.kind)) {
-      const x = SECRETS[f.kind];
-      // chi ha sia l'abilità sia l'attrezzo fa prima
-      const both = role === x.role && gear.equip.includes(x.tool);
-      return {
-        key: `${f.apt}:${f.kind}`,
-        time: () => x.time * (both ? 0.6 : 1),
-        noise: x.noise,
-        why: 'scasso',
-        done: () => net.send({ t: 'unlock', apt: f.apt, secret: f.kind }),
-      };
-    }
-    if (f?.type === 'item' && bolted(f) && canUnbolt(role, gear)) {
-      const both = role === RADIATOR.role && gear.equip.includes(RADIATOR.tool);
-      return {
-        key: f.id,
-        time: () => RADIATOR.time * (both ? 0.6 : 1),
-        noise: RADIATOR.noise,
-        why: 'termosifone',
-        done() {
-          reaching.set(f.id, f.point.clone());
-          net.send({ t: 'pick', item: f.id });
-        },
-      };
-    }
-    if (f?.type === 'drawer')
-      // a mano, chiunque: poco tempo e poco rumore (ma il cassetto che stride si sente)
-      return {
-        key: `${f.apt}:m${f.n}`,
-        time: () => (role === 'scassinatore' ? picker(gear).drawer : 1.4),
-        noise: 0.7,
-        why: 'cassetti',
-        done: () => net.send({ t: 'rummage', apt: f.apt, n: f.n }),
-      };
-    if (f?.type === 'disarm' && canDisarm(role, gear, f.kind)) {
-      // il cane col salame: 0,8 s (buff dello Sputnik, Phil 16 dicembre; prima 1,5)
-      const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 0.8 : 2.5;
-      return {
-        key: `${f.apt}:${f.n}`,
-        // coi biscotti dello Sputnik si fa prima
-        time: () => (slow * (role === 'scassinatore' ? picker(gear).disarm : 1)) / perks.disarm,
-        noise: 0.3,
-        why: 'disarmo',
-        done: () => net.send({ t: 'disarm', apt: f.apt, n: f.n }),
-      };
-    }
-    if (f?.type === 'tie')
-      return {
-        key: `scotch:${f.apt}`,
-        time: () => 2.6,
-        noise: 0.4,
-        why: 'scotch',
-        sound: () => sfx.tape(),
-        done: () => net.send({ t: 'tie', apt: f.apt }),
-      };
-    if (f?.type === 'phone')
-      return {
-        key: `telefono:${f.apt}`,
-        time: () => 1,
-        noise: 3,
-        why: 'telefono',
-        done: () => net.send({ t: 'smash', apt: f.apt }),
-      };
-    if (f?.type === 'tank')
-      return {
-        key: `acquario:${f.apt}`,
-        time: () => 0.6,
-        noise: 1,
-        why: 'acquario',
-        done: () => net.send({ t: 'tank', apt: f.apt }),
-      };
-    return null;
-  }
-
-  // chi è in macchina sa se li ha addosso, se li ha persi di vista, se li ha seminati
-  let chased = false;
-  let chaseOff = 0;
-  const arrestEl = document.getElementById('arrest-bar')!;
-  function arrestHud(bar: number) {
-    const on = bar > 0.01;
-    arrestEl.classList.toggle('hidden', !on);
-    document.body.classList.toggle('arresting', on);
-    if (!on) return;
-    const fill = Math.round(Math.min(1, bar) * 10);
-    arrestEl.querySelector('b')!.textContent = L('ARRESTO', 'ARREST', 'DETENCIÓN');
-    arrestEl.querySelector('span')!.textContent = '▮'.repeat(fill) + '▯'.repeat(10 - fill);
-    arrestEl.querySelector('p')!.textContent = L('ACCELERA!', 'FLOOR IT!', '¡ACELERA!');
-    arrestEl.classList.toggle('near', bar > 0.7);
-  }
-  function chaseHud() {
-    // chi è sul mio mezzo: la volante che insegue la macchina non è affare di Fred sul motorino, e viceversa
-    const aboard = onMoped ? [net.selfId] : car.seats.filter((x): x is string => !!x);
-    const p = player.riding && !arrested ? militia.pursuit(aboard) : null;
-    if (p) {
-      chased = true;
-      chaseOff = performance.now();
-      // la barra dell'arresto: vi stanno addosso e andate piano. Piena, siete tutti presi. Sta in basso al centro
-      arrestHud(militia.arrestBar(aboard));
-      return `<br><b class="hot">${p === 'chase' ? (onMoped ? L('LA MILIZIA TI INSEGUE', 'THE POLICE ARE AFTER YOU', 'LA MILICIA TE PERSIGUE') : L('LA MILIZIA VI INSEGUE', 'THE POLICE ARE AFTER YOU', 'LA MILICIA OS PERSIGUE')) : L('NON VI VEDONO PIÙ: SPARITE!', 'THEY LOST SIGHT OF YOU: VANISH!', 'YA NO OS VEN: ¡DESAPARECED!')}</b>`;
-    }
-    arrestHud(0);
-    if (chased && performance.now() - chaseOff > 600) {
-      chased = false;
-      if (player.riding && !arrested)
-        toast(
-          L(
-            'Seminati! Ma girano ancora qui intorno: occhio ai fari.',
-            'Lost them! But they’re still around: watch out for headlights.',
-            '¡Despistados! Pero siguen rondando por aquí: ojo con los faros.',
-          ),
-        );
-    }
-    return '';
-  }
-
-  const headlightsOnVillas = createHeadlights({ net, city, car, sightBlocked, partyApt });
-
-  /** la scritta sotto il mirino (night/prompts.ts) */
-  const promptText = createPrompts({
-    net,
-    role,
-    gear,
-    isDay,
-    heist,
-    player,
+    feetPos,
+    inv,
+    grab,
+    sturdyHands,
+    refreshCarry,
+    setInv,
+    atPanel,
+    closePanels,
+    tapeAsk,
+    guns,
+    gunfx,
+    bank,
+    escape,
+    heistHud,
+    heistMusic,
+    hintHud,
+    atWindow,
+    heistDown,
+    smoking,
     car,
     moped,
     elevator,
-    sidecar,
-    garage,
-    inv,
-    grab,
-    lift,
-    bank,
-    jobs,
+    clock,
+    updateLoot,
+    houseRadio,
+    sightBlocked,
+    residents,
+    traps,
+    secrets,
+    drawers,
+    phones,
+    villas,
+    party,
+    porters,
     office,
     places,
     annexes,
-    villas,
+    sidecar,
+    jobs,
+    guards,
+    rescue,
     barricades,
     villaGates,
+    bridge,
     galleries,
-    sealed,
-    away,
-    bolted,
-    knowsCombo,
-    isFred,
-    canTie,
-    canClose,
-    now: () => ({ focus, hideout, snared, onMoped, onSidecar }),
-  });
-
-  /** a terra nel colpo: da quanto si tiene premuto per rialzarsi da soli */
-  let selfHelp = 0;
-
-  // ---- orologio della notte ----
-  const clock = createNightClock({
-    net,
-    lobby: d.lobby,
+    gear,
     isDay,
     heist,
     player,
-    bridge,
-    inv,
-    grab,
-    refreshCarry,
-    /** il colpo: da quando il ponte sale (ora del server) */
-    raisedAt: () => bank.state?.bridge,
-    serverNow: () => car.serverNow(),
-    out: () => arrested,
-  });
+    torchOn,
+    view,
+    wardrobe,
+    remotes,
+  } = n;
+  const body: Body = createBody(n);
+  const rides = createRides(n, body);
+  const wakes = createWakes(n);
+  const hearing = createHearing(n, wakes.step);
+  const neighbours = createNeighbours(n, body, hearing);
+  const actions = createActions(n, rides);
+  const screen = createScreen(n, actions.prompt);
+  const spectate = createSpectator(n, screen);
+  const heistStep = createHeistStep(n, screen);
+  const updatePace = createPace(n);
+  const findFocus = createAim(n);
+  const off = createMessages(n, body, rides);
+  createKeys(n, body, rides, actions.press);
 
   let wasLifting = false;
-  let walked = 0;
   let barkIn = 8;
-  const lastFeet = new THREE.Vector3().copy(city.spawns[0]!);
+  const holdAt = new THREE.Vector3();
+  const holdDir = new THREE.Vector3();
+  const downCam = new THREE.Vector3();
+  const gunAt = new THREE.Vector3();
+  const gunSide = new THREE.Vector3();
   // chi è già a terra (per chi arriva a notte iniziata)
   if (!isDay)
     for (const [key, s] of Object.entries(net.world.bodies)) {
@@ -3334,26 +189,232 @@ export function createNight(d: NightDeps) {
       ),
     );
 
-  // ---- HUD ----
-  const prompt = $('prompt');
-  const cross = $('crosshair');
-  const bar = $('progress');
-  const barFill = bar.firstElementChild as HTMLElement;
-  const osd = $('loot-osd');
-  const hud = createHud();
-  /** fino a quando lampeggia la cornetta dopo che qualcuno ha chiamato */
-  let calledUntil = 0;
-  const stealth = $('stealth');
-  const stealthMark = stealth.querySelector('b')!;
-  const stealthFill = stealth.querySelector('i')!;
-  const stealthArrow = stealth.querySelector('span')!;
-  cross.classList.add('on');
+  // ---- i passi di un fotogramma, nell'ordine in cui li chiama update() ----
+
+  /** chi è in braccio al Forte: più in basso degli occhi, dalla parte della spalla destra */
+  function holdBody(dt: number) {
+    camera.getWorldDirection(holdDir);
+    holdAt
+      .set(Math.cos(player.yaw), 0, -Math.sin(player.yaw))
+      .multiplyScalar(0.42)
+      .add(camera.position)
+      .addScaledVector(holdDir, 1.1);
+    holdAt.y = Math.max(holdAt.y - 0.15, player.feet.y + 1.2);
+    if (lift.held) {
+      // mai oltre il muro che si ha davanti: lasciato lì in mezzo, finirebbe fuori dal palazzo
+      const reach = holdAt.clone().sub(camera.position);
+      const len = reach.length();
+      const wall = d.phys.rayHit(
+        camera.position,
+        reach.divideScalar(len),
+        len + 0.4,
+        player.collider,
+        true,
+      );
+      if (wall)
+        holdAt
+          .copy(camera.position)
+          .addScaledVector(reach, Math.max(0.15, wall.point.distanceTo(camera.position) - 0.4));
+    }
+    lift.pre(dt, holdAt);
+  }
+  /** i mezzi, la macchina e la fisica: passi da al massimo 1/60 s, anche se il gioco va lento. L'ultimo lo fa chi segue */
+  function stepVehicles(dt: number) {
+    const subs = Math.min(4, Math.max(1, Math.ceil(dt * 60 - 0.01)));
+    d.phys.world.timestep = dt / subs;
+    rides.update(dt);
+    wakes.update(dt);
+    rides.updateCar();
+    for (let i = 1; i < subs; i++) {
+      car.preStep(dt / subs);
+      d.phys.world.step();
+    }
+    car.preStep(dt / subs);
+  }
+  /** ogni fotogramma, in tutti gli stati: fumo, lampi, bossoli */
+  function updateShots(dt: number) {
+    smoking.update(dt);
+    guns.update(dt);
+  }
+  /** quello che va avanti anche quando non si gioca (preso, a terra) */
+  function idleTail(dt: number) {
+    remotes.update(dt);
+    updateLoot(dt);
+    clock.update();
+    heistStep.update(dt);
+  }
+  /** la raffica col clic tenuto giù, il silenziatore, e l'arma che di giorno in strada non si tiene in mano */
+  function updateWeapon() {
+    if (
+      guns.trigger &&
+      view.weapon === 'mitra9' &&
+      st.enabled &&
+      !st.invOpen &&
+      (!player.riding || atWindow())
+    )
+      guns.fire();
+    view.silenced = heist && guns.silent();
+  }
+  /** gli uffici e i posti di Navi: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno */
+  function updatePlaces(dt: number, t: number) {
+    places.update(dt, t, player.feet);
+    annexes.update(dt);
+    office.update(dt, {
+      id: net.selfId,
+      feet: player.feet,
+      eye: camera.getWorldPosition(new THREE.Vector3()),
+      look: camera.getWorldDirection(new THREE.Vector3()),
+      crouching: player.crouching,
+      gun: !!view.weapon,
+      out: !!st.down || !!st.hideout || player.riding,
+    });
+    // di giorno l'arma si tiene in mano solo dentro l'ufficio NAVI
+    if (isDay && view.weapon && !inOffice(feetPos())) {
+      view.weapon = null;
+      toast(
+        L(
+          'Di giorno, in strada, l’arma resta in tasca.',
+          'By day, out on the street, the gun stays in your pocket.',
+          'De día, en la calle, el arma se queda en el bolsillo.',
+        ),
+      );
+    }
+    // tornato alla base, dopo un giro all'ospedale o in caserma
+    if (st.officeHome && performance.now() > st.officeHome && !st.down) {
+      st.officeHome = 0;
+      const home = city.spawns[0]!;
+      player.teleport(home.x, home.y, home.z, city.spawnYaw);
+      d.glitch(0.6);
+    }
+  }
+  /** a terra: guardo il mio pupazzo, poi mi rialzo dove sono finito */
+  function lieDown(dt: number, t: number, down: NonNullable<NightState['down']>) {
+    d.phys.world.step();
+    grab.afterStep(dt);
+    if (!lift.isLifted(bodyKey('compagno', net.selfId))) down.t += dt;
+    down.rag.update(dt);
+    lift.post(dt);
+    neighbours.idle(dt, t);
+    const h = down.rag.head.position;
+    camera.position.lerp(downCam.set(h.x + 1.5, h.y + 1.7, h.z + 1.5), Math.min(1, dt * 6));
+    camera.lookAt(h);
+    const b = down.rag.torso;
+    net.sendMove([b.x, b.y - 0.3, b.z], player.yaw, null, undefined, { down: true });
+    setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
+    updateShots(dt);
+    if (heistDown()) heistStep.down(dt);
+    else if (down.t > (heist ? 0.5 : DOWN_TIME)) {
+      body.getUp();
+      screen.prompt('');
+      screen.progress(null);
+    }
+    idleTail(dt);
+  }
+  /** la roba trascinata: la molla tira verso un punto davanti alla videocamera */
+  function dragLoad(dt: number) {
+    player.ignore.clear();
+    if (grab.colliderHandle !== null) player.ignore.add(grab.colliderHandle);
+    camera.getWorldDirection(holdDir);
+    holdAt.copy(camera.position).addScaledVector(holdDir, 1.5);
+    holdAt.y = Math.max(holdAt.y, player.feet.y + 0.25);
+    grab.update(dt, holdAt, sturdyHands() ? 1.5 : 1, () => !sightBlocked(camera.position, holdAt));
+  }
+  /** io: ascensore, passi, mani, telecamera */
+  function movePlayer(dt: number, t: number) {
+    player.crowd.length = 0;
+    player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
+    // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
+    elevator?.update(player);
+    elevator?.carry(loot.grounded());
+    player.update(dt, t);
+    rescue.update(dt, !player.riding && !player.flying && !st.down && !st.arrested);
+    grab.afterStep(dt);
+    lift.post(dt);
+    wardrobe?.update(dt);
+    garage.updateCamera(dt);
+    updateShots(dt);
+    if (player.riding && st.ride.chase) rides.chaseCamera(dt);
+    rides.noises(dt);
+  }
+  /** ogni tanto un cane abbaia lontano */
+  function distantDog(dt: number) {
+    const f = player.feet;
+    barkIn -= dt;
+    if (barkIn < 0 && !isDay) {
+      barkIn = 15 + Math.random() * 30;
+      const a = Math.random() * Math.PI * 2;
+      sfx.bark([f.x + Math.cos(a) * 70, 0, f.z + Math.sin(a) * 70]);
+    }
+  }
+  /** le mani e l'arma in prima persona: davanti a un muro si tirano indietro */
+  function updateView(dt: number) {
+    let room = 9;
+    if (view.weapon) {
+      camera
+        .getWorldPosition(gunAt)
+        .add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
+      room = d.phys.ray(gunAt, camera.getWorldDirection(gunSide), 1.3, player.collider);
+    }
+    view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room, {
+      nine: heist,
+      aim: guns.aim,
+      run: player.running,
+      pitch: player.pitch,
+    });
+  }
+  /** la mia posizione agli altri */
+  function sendMe() {
+    net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null, grab.heldPose, {
+      crouch: player.crouching,
+      torch: torchOn(),
+      hidden: !!st.hideout,
+      weapon: view.weapon ?? undefined,
+      pitch: heist && view.weapon ? player.pitch : undefined,
+      reload: guns.changing || undefined,
+      smoke: smoking.lit,
+      lift: lift.heldPos,
+    });
+  }
+  /** cosa ho davanti, e quello che si fa tenendo E premuto: tagliola, porta, posto chiuso, trappola da disarmare */
+  function useHands(dt: number) {
+    if (!!lift.held !== wasLifting) {
+      wasLifting = !!lift.held;
+      refreshCarry();
+    }
+
+    ({ focus: st.focus, liftable: st.liftable } = findFocus());
+    const bj = bank.job;
+    if (bj) st.focus = null;
+    // si tiene premuto E: tagliola da aprire, porta, posto chiuso, trappola da disarmare
+    const job =
+      !st.holdE || st.mapOn || player.riding
+        ? null
+        : bj
+          ? bj.time
+            ? { ...bj, time: () => bj.time, noise: 0, why: 'scasso' as const }
+            : null
+          : isDay
+            ? null
+            : actions.hold();
+    if (job) {
+      if (st.picking?.key !== job.key) st.picking = { key: job.key, time: job.time(), done: 0 };
+      st.picking.done += dt * perks.pick;
+      if (Math.random() < dt * (job.sound ? 3 : 7)) (job.sound ?? sfx.pickClick)();
+      makeNoise(dt * job.noise, job.why);
+      if (st.picking.done >= st.picking.time) {
+        job.done();
+        st.picking = null;
+        st.holdE = false;
+      }
+    } else st.picking = null;
+    view.setPicking(!!st.picking, st.picking?.key.startsWith('ko:'));
+    screen.progress(st.picking && st.picking.done / st.picking.time);
+  }
 
   return {
     player,
     /** l'inventario aperto si disegna sopra il gioco, sotto il filtro VHS */
     overlay: (r: THREE.WebGLRenderer) => inv.render(r),
-    /** ora del giorno sull'orologio della videocamera (decimale) */
     /** secondi dalla sirena del cambio turno di Navi */
     get sinceShift() {
       return sinceShift(!isDay, clock.hour);
@@ -3367,33 +428,28 @@ export function createNight(d: NightDeps) {
     phase: d.phase,
     /** tutti i giocatori dall'ultimo snapshot (io compreso) */
     get players() {
-      return others;
+      return st.others;
     },
-    /** furgone e auto del colpo in giro: il traffico ci sta attento */
     /** la moto o il motorino su cui si sta */
     get ridden() {
-      return onMoped ? moped : onSidecar ? ridden : null;
+      return st.ride.moped ? moped : st.ride.sidecar ? st.ride.which : null;
     },
+    /** furgone e auto del colpo in giro: il traffico ci sta attento */
     heistRides: () => jobs.onRoad,
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
-      return invOpen || arrested || tapeAsk.open || atPanel();
+      return st.invOpen || st.arrested || tapeAsk.open || atPanel();
     },
     closeUi() {
-      if (invOpen) setInv(false);
+      if (st.invOpen) setInv(false);
       tapeAsk.set(false);
-      setWardrobe(false);
-      setWorkshop(false);
-      setMarket(false);
-      setClothes(false);
-      setArms(false);
+      closePanels();
     },
     setEnabled(on: boolean) {
-      enabled = on;
-      player.setEnabled(on && !invOpen);
-      if (!on) holdE = false;
+      st.enabled = on;
+      player.setEnabled(on && !st.invOpen);
+      if (!on) st.holdE = false;
     },
-
     get lights() {
       return [
         ...(militia.lights as PointLight[]),
@@ -3404,707 +460,61 @@ export function createNight(d: NightDeps) {
       ];
     },
     update(dt: number, t: number) {
-      for (const g of ragdolls) {
-        // finché è ancora a terra (in braccio, o lanciato) il suo ragdoll resta
-        const lying = others.some((p) => p.id === g.id && p.down && !p.arrested);
-        if (!lying || g.t < (g.life ?? 8) - 0.3) g.t += dt;
-        g.r.update(dt);
-      }
-      // chi è in braccio al Forte: più in basso degli occhi, dalla parte della spalla destra
-      camera.getWorldDirection(holdDir);
-      holdAt
-        .set(Math.cos(player.yaw), 0, -Math.sin(player.yaw))
-        .multiplyScalar(0.42)
-        .add(camera.position)
-        .addScaledVector(holdDir, 1.1);
-      holdAt.y = Math.max(holdAt.y - 0.15, player.feet.y + 1.2);
-      if (lift.held) {
-        // mai oltre il muro che si ha davanti: lasciato lì in mezzo, finirebbe fuori dal palazzo
-        const reach = holdAt.clone().sub(camera.position);
-        const len = reach.length();
-        const wall = d.phys.rayHit(
-          camera.position,
-          reach.divideScalar(len),
-          len + 0.4,
-          player.collider,
-          true,
-        );
-        if (wall)
-          holdAt
-            .copy(camera.position)
-            .addScaledVector(reach, Math.max(0.15, wall.point.distanceTo(camera.position) - 0.4));
-      }
-      lift.pre(dt, holdAt);
-      // i ragdoll degli altri restano un po' a terra, poi se li portano via
-      for (const g of [...ragdolls]) {
-        if (g.id !== net.selfId && g.t > (g.life ?? 8)) {
-          g.r.dispose();
-          ragdolls.splice(ragdolls.indexOf(g), 1);
-        }
-      }
+      body.updateRagdolls(dt);
+      holdBody(dt);
+      body.clearRagdolls();
       militia.update(dt);
-      // la macchina è un corpo dinamico: passi di fisica da al massimo 1/60 s, anche se il gioco va lento
-      const subs = Math.min(4, Math.max(1, Math.ceil(dt * 60 - 0.01)));
-      d.phys.world.timestep = dt / subs;
-      // in macchina o no: lo decide il server (i posti)
-      const mySeat = car.seatOf(net.selfId);
-      if (mySeat >= 0) rideSeat = mySeat;
-      if (mySeat >= 0 && !arrested && !player.riding && performance.now() > exitUntil) startRide();
-      // sul motorino: lo decide il server (moped.rider)
-      const mine = moped.mine;
-      if (mine && !onMoped && !arrested && !down && mySeat < 0 && performance.now() > exitUntil)
-        startMoped();
-      if (!mine && onMoped) leaveMoped(true);
-      moped.controls = enabled && !tapeAsk.open && !invOpen && !mapOn && !arrested && onMoped;
-      moped.preStep(dt, throwOff);
-      {
-        const mineS = [sidecar, ...jobs.rides.values()].find((r) => r?.mine) ?? null;
-        if (
-          mineS &&
-          !onSidecar &&
-          !arrested &&
-          !down &&
-          mySeat < 0 &&
-          !onMoped &&
-          performance.now() > exitUntil
-        )
-          startSidecar(mineS);
-        // il server l'ha preso in consegna davanti al garage, o mi ha fatto scendere
-        if (!mineS && onSidecar) leaveSidecar();
-        const ctl = enabled && !tapeAsk.open && !invOpen && !mapOn && !arrested && onSidecar;
-        for (const r of [sidecar, ...jobs.rides.values()]) if (r) r.controls = ctl && r === ridden;
-        if (heist) sidecar?.setLoad(bank.state?.moto ?? 0, !!bank.state?.motoFlat);
-        sidecar?.preStep(dt);
-        sidecar?.update();
-        jobs.preStep(dt);
-        jobs.update(dt);
-      }
-      updateWakes(dt);
-      if (mySeat < 0 && player.riding && !hideout && !onMoped && !onSidecar) {
-        player.setRide(null);
-        if (escape?.dead) {
-          // l'auto è andata: il server ha fatto scendere tutti, ognuno dalla sua parte
-          const at = car.exitSpot(rideSeat, (a, b) => d.phys.blocked(a, b, 0.1, car.collider));
-          player.teleport(at.x, at.y, at.z, player.yaw, 0);
-          exitUntil = performance.now() + 1500;
-        }
-        view.visible = true;
-      }
-      car.controls = enabled && !tapeAsk.open && !invOpen && !mapOn && !arrested && mySeat === 0;
-      car.cabin =
-        enabled && !tapeAsk.open && !invOpen && !mapOn && !arrested && mySeat >= 0 && player.riding;
-      for (let i = 1; i < subs; i++) {
-        car.preStep(dt / subs);
-        d.phys.world.step();
-      }
-      car.preStep(dt / subs);
-      if (arrested) {
+      stepVehicles(dt);
+      if (st.arrested) {
         d.phys.world.step();
         lift.post(dt);
-        idleHomes(dt, t);
-        updateSpectator(dt);
+        neighbours.idle(dt, t);
+        spectate(dt);
         updateShots(dt);
-        remotes.update(dt);
-        updateLoot(dt);
-        clock.update();
-        updateBank(dt);
-        return;
+        return idleTail(dt);
       }
-      carWatch.track(dt, car.position, car.quaternion);
-      updateBank(dt);
-      if (
-        guns.trigger &&
-        view.weapon === 'mitra9' &&
-        enabled &&
-        !invOpen &&
-        (!player.riding || atWindow())
-      )
-        guns.fire();
-      view.silenced = heist && guns.silent();
-      // l'ufficio NAVI: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno
-      places.update(dt, t, player.feet);
-      annexes.update(dt);
-      office.update(dt, {
-        id: net.selfId,
-        feet: player.feet,
-        eye: camera.getWorldPosition(new THREE.Vector3()),
-        look: camera.getWorldDirection(new THREE.Vector3()),
-        crouching: player.crouching,
-        gun: !!view.weapon,
-        out: !!down || !!hideout || player.riding,
-      });
-      // di giorno l'arma si tiene in mano solo dentro l'ufficio NAVI
-      if (isDay && view.weapon && !inOffice(feetPos())) {
-        view.weapon = null;
-        toast(
-          L(
-            'Di giorno, in strada, l’arma resta in tasca.',
-            'By day, out on the street, the gun stays in your pocket.',
-            'De día, en la calle, el arma se queda en el bolsillo.',
-          ),
-        );
+      body.trackCar(dt);
+      heistStep.update(dt);
+      updateWeapon();
+      updatePlaces(dt, t);
+      if (st.down) return lieDown(dt, t, st.down);
+      body.checkHits();
+      body.checkTrips(dt);
+      if (!isDay) {
+        if (!player.riding || st.hideout) neighbours.update(dt, t);
+        else neighbours.idle(dt, t);
       }
-      // tornato alla base, dopo un giro all'ospedale o in caserma
-      if (officeHome && performance.now() > officeHome && !down) {
-        officeHome = 0;
-        const home = city.spawns[0]!;
-        player.teleport(home.x, home.y, home.z, city.spawnYaw);
-        d.glitch(0.6);
-      }
-      if (down) {
-        // guardi il tuo pupazzo a terra, poi ti rialzi dove sei finito
-        d.phys.world.step();
-        grab.afterStep(dt);
-        if (!lift.isLifted(bodyKey('compagno', net.selfId))) down.t += dt;
-        down.rag.update(dt);
-        lift.post(dt);
-        idleHomes(dt, t);
-        const h = down.rag.head.position;
-        camera.position.lerp(downCam.set(h.x + 1.5, h.y + 1.7, h.z + 1.5), Math.min(1, dt * 6));
-        camera.lookAt(h);
-        const b = down.rag.torso;
-        net.sendMove([b.x, b.y - 0.3, b.z], player.yaw, null, undefined, { down: true });
-        setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
-        updateShots(dt);
-        if (heistDown()) downTick(dt);
-        else if (down.t > (heist ? 0.5 : DOWN_TIME)) {
-          getUp();
-          prompt.textContent = '';
-          bar.classList.remove('on');
-        }
-        remotes.update(dt);
-        updateLoot(dt);
-        clock.update();
-        updateBank(dt);
-        return;
-      }
-      checkHits();
-      checkTrips(dt);
-      const seconds = clock.seconds;
-      if (!isDay && !arrested && (!player.riding || hideout)) {
-        // abitanti in piedi: chi colpisce me
-        const people = [
-          ...others
-            .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
-            .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) })),
-          ...(down || hideout ? [] : [{ id: net.selfId, pos: player.feet.clone() }]),
-        ];
-        const eyePos = camera.getWorldPosition(new THREE.Vector3());
-        const ev = residents.update(
-          dt,
-          t,
-          seconds,
-          people,
-          down
-            ? null
-            : {
-                id: net.selfId,
-                feet: player.feet,
-                eye: eyePos,
-                look: camera.getWorldDirection(new THREE.Vector3()),
-                crouching: player.crouching,
-                torch: torchOn(),
-                moving: player.moving,
-                running: player.running,
-                hidden: !!hideout,
-                gun: !!view.weapon && !hideout,
-              },
-        );
-        for (const apt of ev.spotted) net.send({ t: 'spot', apt, at: feetPos() });
-        for (const apt of ev.suspected) net.send({ t: 'suspect', apt, at: feetPos() });
-        for (const apt of ev.aimed) net.send({ t: 'aim', apt });
-        if (ev.shot) net.send({ t: 'resShot', apt: ev.shot.apt, hit: ev.shot.hit });
-        for (const l of ev.lines) toast(l);
-        if (ev.hit) {
-          if (ev.hit.kind === 'nonno')
-            toast(
-              L(
-                'Il nonno ti ha preso a scopate!',
-                'Grandpa whacked you with his broom!',
-                '¡El abuelo te ha dado de escobazos!',
-              ),
-            );
-          else if (ev.hit.kind === 'padre')
-            toast(
-              L(
-                'Il padre ti ha steso con un pugno.',
-                'The father knocked you down.',
-                'El padre te ha tumbado de un puñetazo.',
-              ),
-            );
-          else
-            toast(
-              ev.hit.fall
-                ? L(
-                    'L’ubriaco ti ha steso.',
-                    'The drunk knocked you down.',
-                    'El borracho te ha tumbado.',
-                  )
-                : L(
-                    'L’ubriaco ti ha centrato. Barcolli.',
-                    'The drunk landed one. You stagger.',
-                    'El borracho te ha dado. Te tambaleas.',
-                  ),
-            );
-          if (ev.hit.fall) fallMe(ev.hit.push);
-          makeNoise(8, 'botte');
-        }
-        // trappole sotto i miei piedi, e i cani
-        const tr = traps.update(
-          dt,
-          down || hideout
-            ? null
-            : { pos: player.feet, crouching: player.crouching, running: player.running },
-          people.map((p) => (p.id === net.selfId ? player.feet : p.pos)),
-        );
-        if (tr.tripped) {
-          tripCool = 0;
-          fallMe(
-            new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw))
-              .multiplyScalar(4)
-              .setY(1.5),
-          );
-        }
-        if (tr.shocked) {
-          sfx.zap(feetPos());
-          d.glitch(0.9);
-          toast(
-            L(
-              'LA SCOSSA! Un filo scoperto nella pozzanghera.',
-              'ZAP! A bare wire in the puddle.',
-              '¡CALAMBRAZO! Un cable pelado en el charco.',
-            ),
-          );
-          fallMe(
-            new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw))
-              .multiplyScalar(3)
-              .setY(2),
-          );
-        }
-        if (tr.snared) {
-          snared = true;
-          d.glitch(0.9);
-          toast(
-            L(
-              'SNAP! Una tagliola per orsi. Tieni E per aprirla.',
-              'SNAP! A bear trap. Hold E to open it.',
-              '¡ZAS! Un cepo para osos. Mantén E para abrirlo.',
-            ),
-          );
-          makeNoise(7, 'tagliola');
-        }
-        if (tr.pinched) {
-          limp = Math.max(limp, 6);
-          d.glitch(0.5);
-          toast(
-            L(
-              'SNAP! Una trappola per topi. Zoppichi, e ti hanno sentito.',
-              'SNAP! A mousetrap. You’re limping, and they heard you.',
-              '¡ZAS! Una ratonera. Cojeas, y te han oído.',
-            ),
-          );
-        }
-        if (tr.growled)
-          toast(
-            L(
-              'Il cane ti ha sentito e ringhia: allontanati, o si scatena.',
-              'The dog heard you and growls: back off, or it goes wild.',
-              'El perro te ha oído y gruñe: aléjate o se lanza.',
-            ),
-          );
-        if (tr.bitten) {
-          toast(
-            L(
-              'Il cane ti azzanna i pantaloni!',
-              'The dog sinks its teeth into your trousers!',
-              '¡El perro te muerde los pantalones!',
-            ),
-          );
-          if (inv.spill(1.4))
-            toast(
-              L(
-                'E ti è caduta della roba.',
-                'And you dropped some stuff.',
-                'Y se te han caído cosas.',
-              ),
-            );
-          makeNoise(6, 'cane');
-        }
-        // le macerie della scala crollata non si scavalcano con le mani piene
-        barricades.update(!!grab.held || !!lift.held);
-        // il nonno del capanno: chi gli gira attorno lo sveglia, e col fucile mira
-        if (guards) {
-          const gv = guards.update(
-            dt,
-            {
-              id: net.selfId,
-              feet: player.feet,
-              crouching: player.crouching,
-              out: !!down || !!hideout || arrested,
-            },
-            { pos: car.position, speed: car.speed },
-            (id) =>
-              id === net.selfId
-                ? player.feet
-                : (() => {
-                    const o = others.find((p) => p.id === id);
-                    return o ? new THREE.Vector3(...o.pos) : null;
-                  })(),
-          );
-          if (gv.woke) net.send({ t: 'guard', apt: gv.woke });
-          if (gv.fire) net.send({ t: 'guardShot', apt: gv.fire.apt, hit: gv.fire.hit });
-        }
-        // la portinaia sveglia che mi vede dal vetro
-        if (porters) {
-          const bi = porters.update(player.feet, player.crouching, !!down || !!hideout || arrested);
-          if (bi !== null) net.send({ t: 'porter', bi });
-        }
-        // la festa di nozze: chi mi vede, la hora, la rissa
-        if (party) {
-          const pv = party.update(
-            dt,
-            {
-              feet: player.feet,
-              dressed: dressedForWedding(fullOutfit(net.lobby.gang.outfits?.[net.selfId])),
-              strange:
-                strangeT > 0 ||
-                !!view.weapon ||
-                !!grab.held ||
-                !!lift.held ||
-                !!partyHome?.inHouse(player.feet),
-              gone: !!down || !!hideout,
-            },
-            [player.feet, ...people.filter((p) => p.id !== net.selfId).map((p) => p.pos)],
-            !!net.world.partyCaos,
-          );
-          for (const l of pv.lines) toast(l);
-          if (pv.caught) net.send({ t: 'partyCaos', at: pv.caught.toArray() as Vec3 });
-          if (pv.hit) {
-            toast(
-              L(
-                'Gli invitati ti prendono a pugni!',
-                'The wedding guests start punching you!',
-                '¡Los invitados te están dando puñetazos!',
-              ),
-            );
-            fallMe(pv.hit);
-          }
-          if (pv.danceTo) {
-            const f = player.feet;
-            player.shift(pv.danceTo.x - f.x, 0, pv.danceTo.z - f.z);
-          }
-        }
-        strangeT = Math.max(0, strangeT - dt);
-        // la torcia puntata in faccia a chi dorme lo sveglia piano piano
-        const look = camera.getWorldDirection(new THREE.Vector3());
-        for (const s of residents.sleepers()) {
-          if (s.up || !torchOn() || !s.inside(player.feet)) continue;
-          const to = s.head.clone().sub(camera.position);
-          const dist = to.length();
-          if (dist < 6 && to.normalize().dot(look) > 0.93)
-            torchGlare.set(s.key, (torchGlare.get(s.key) ?? 0) + dt * 1.5);
-        }
-        // lo Scassinatore fiuta le trappole appena entra
-        if (role === 'scassinatore')
-          for (const a of loot.apartments()) {
-            if (
-              sniffed.has(a.id) ||
-              !a.bounds.containsPoint(player.feet.clone().setY(player.feet.y + 0.5))
-            )
-              continue;
-            sniffed.add(a.id);
-            const found = traps.inApt(a.id);
-            if (found.length)
-              toast(
-                L(
-                  `Occhio, trappole: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
-                  `Watch out, traps: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
-                  `Ojo, trampas: ${found.map((k) => TRAP_NAME[k]).join(', ')}.`,
-                ),
-              );
-          }
-      } else if (!isDay) {
-        idleHomes(dt, t);
-      }
-      // la roba trascinata: la molla tira verso un punto davanti alla videocamera
-      player.ignore.clear();
-      if (grab.colliderHandle !== null) player.ignore.add(grab.colliderHandle);
-      camera.getWorldDirection(holdDir);
-      holdAt.copy(camera.position).addScaledVector(holdDir, 1.5);
-      holdAt.y = Math.max(holdAt.y, player.feet.y + 0.25);
-      grab.update(
-        dt,
-        holdAt,
-        sturdyHands() ? 1.5 : 1,
-        () => !sightBlocked(camera.position, holdAt),
-      );
-      player.crowd.length = 0;
-      player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
-      // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
-      elevator?.update(player);
-      elevator?.carry(loot.grounded());
-      player.update(dt, t);
-      rescue.update(dt, !player.riding && !player.flying && !down && !arrested);
-      grab.afterStep(dt);
-      lift.post(dt);
-      wardrobe?.update(dt);
-      garage.updateCamera(dt);
-      updateShots(dt);
-      if (player.riding && chase) chaseCamera(dt);
-      if (player.riding && !isDay) {
-        // il motore si sente; il clacson e le botte svegliano il palazzo
-        // il motore si sente: le marmitte rifatte di più (carParts)
-        if (mySeat === 0 && car.lampsOn) headlightsOnVillas(dt);
-        if (mySeat === 0)
-          makeNoise(
-            dt * (0.15 + Math.min(1, Math.abs(car.speed) / 20) * 0.5) * car.stats.noise,
-            'macchina',
-          );
-        // il due tempi del motorino ronza forte, e il clacson sveglia come quello della macchina
-        // la moto col sidecar: un vecchio motore senza marmitta, si sente da lontano
-        if (onSidecar && ridden)
-          makeNoise(
-            dt *
-              (0.6 + Math.min(1, Math.abs(ridden.speed) / 15) * 0.9) *
-              (ridden === sidecar ? 1 : 0.4),
-            'motorino',
-          );
-        if (onMoped)
-          makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5), 'motorino');
-      }
-      if (moped.honks !== seenMopedHonks) {
-        seenMopedHonks = moped.honks;
-        if (!isDay) makeNoise(4, 'clacson');
-      }
-      if (car.honks !== seenHonks) {
-        seenHonks = car.honks;
-        if (!isDay) makeNoise(3, 'clacson');
-      }
-      if (car.crashes !== seenCrashes) {
-        seenCrashes = car.crashes;
-        d.glitch(0.25);
-        if (!isDay) makeNoise(2, 'incidente');
-      }
-      // passi: uno ogni tanto di strada percorsa, più secchi al chiuso
-      const f = player.feet;
-      walked += Math.hypot(f.x - lastFeet.x, f.z - lastFeet.z);
-      lastFeet.copy(f);
-      if (walked > (player.running ? 1.75 : 1.2)) {
-        walked = 0;
-        if (!player.riding && !player.crouching) {
-          sfx.step(indoorsAt(f), undefined, player.running);
-          if (player.running) wake.step(f);
-        }
-      }
-      updateMap(dt, t);
-      setIndoors(indoorsAt(f));
-      updateBody(dt);
-      // rumore dei passi: al chiuso si sente, correndo molto di più (le scarpe buone aiutano)
-      if (player.moving) {
-        const indoor = city.inBuilding(f.x, f.z);
-        const running = player.running;
-        const shoes = soleNoise(gear.suole);
-        const sneak = player.crouching ? 0.15 : 1;
-        makeNoise(
-          dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0),
-          'passi',
-        );
-        // la scala di legno delle villette scricchiola, piano se si sale accucciati
-        if (!isDay && city.villas.some((v) => v.onStairs(player.feet))) {
-          makeNoise(
-            dt * shoes * (player.crouching ? STAIR_CREAK.crouching : STAIR_CREAK.standing),
-            'passi',
-          );
-          stairWalk += dt;
-          if (stairWalk > (player.crouching ? 1.8 : 0.9)) {
-            stairWalk = 0;
-            sfx.creak(feetPos());
-          }
-        }
-      }
-      noiseSendIn -= dt;
-      if (noiseSendIn <= 0) {
-        noiseSendIn = 0.5;
-        const why = causes.take();
-        // alla festa la musica copre tutto, finché non scoppia la rissa
-        if (
-          noise > 0.05 &&
-          !isDay &&
-          !inBase(feetPos()) &&
-          !party?.covers(player.feet, !!net.world.partyCaos)
-        )
-          net.send({ t: 'noise', pos: feetPos(), amount: noise, why });
-        // i bambini delle culle qui vicino: col troppo rumore piangono (lo dice al server chi fa rumore)
-        if (!isDay && !arrested)
-          d.cribs.hear(player.feet, noise, (key, pos) =>
-            net.send({ t: 'cry', key, pos: pos.toArray() as Vec3 }),
-          );
-        // quanto di questo rumore (più la torcia in faccia) arriva a chi dorme qui vicino
-        if (!isDay && !arrested)
-          for (const s of residents.sleepers()) {
-            const amount = noise * hearing(s, player.feet) + (torchGlare.get(s.key) ?? 0);
-            if (amount > 0.02) net.send({ t: 'disturb', apt: s.key, amount });
-          }
-        torchGlare = new Map();
-        loud = noise;
-        noise = 0;
-      }
+      dragLoad(dt);
+      movePlayer(dt, t);
+      hearing.steps();
+      updatePace(dt, t);
+      setIndoors(indoorsAt(city, player.feet));
+      body.breathe(dt);
+      hearing.walk(dt);
+      hearing.send(dt);
       setListener(camera.position.x, camera.position.y, camera.position.z, player.yaw);
-      // ogni tanto un cane abbaia lontano
-      barkIn -= dt;
-      if (barkIn < 0 && !isDay) {
-        barkIn = 15 + Math.random() * 30;
-        const a = Math.random() * Math.PI * 2;
-        sfx.bark([f.x + Math.cos(a) * 70, 0, f.z + Math.sin(a) * 70]);
-      }
-      let room = 9;
-      if (view.weapon) {
-        camera
-          .getWorldPosition(gunAt)
-          .add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
-        room = d.phys.ray(gunAt, camera.getWorldDirection(gunSide), 1.3, player.collider);
-      }
-      view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room, {
-        nine: heist,
-        aim: guns.aim,
-        run: player.running,
-        pitch: player.pitch,
-      });
+      distantDog(dt);
+      updateView(dt);
       remotes.update(dt);
       updateLoot(dt);
-      net.sendMove(feetPos(), player.yaw, grab.held?.kind ?? null, grab.heldPose, {
-        crouch: player.crouching,
-        torch: torchOn(),
-        hidden: !!hideout,
-        weapon: view.weapon ?? undefined,
-        pitch: heist && view.weapon ? player.pitch : undefined,
-        reload: guns.changing || undefined,
-        smoke: smoking.lit,
-        lift: lift.heldPos,
-      });
-      if (!!lift.held !== wasLifting) {
-        wasLifting = !!lift.held;
-        refreshCarry();
-      }
-
-      ({ focus, liftable } = findFocus());
-      const bj = bank.job;
-      if (bj) focus = null;
-      // si tiene premuto E: tagliola da aprire, porta, posto chiuso, trappola da disarmare
-      const job =
-        !holdE || mapOn || player.riding
-          ? null
-          : bj
-            ? bj.time
-              ? { ...bj, time: () => bj.time, noise: 0, why: 'scasso' as const }
-              : null
-            : isDay
-              ? null
-              : holdJob();
-      if (job) {
-        if (picking?.key !== job.key) picking = { key: job.key, time: job.time(), done: 0 };
-        picking.done += dt * perks.pick;
-        if (Math.random() < dt * (job.sound ? 3 : 7)) (job.sound ?? sfx.pickClick)();
-        makeNoise(dt * job.noise, job.why);
-        if (picking.done >= picking.time) {
-          job.done();
-          picking = null;
-          holdE = false;
-        }
-      } else picking = null;
-      view.setPicking(!!picking, picking?.key.startsWith('ko:'));
-      bar.classList.toggle('on', !!picking);
-      if (picking) barFill.style.width = `${Math.min(100, (picking.done / picking.time) * 100)}%`;
-
-      cross.classList.toggle('hot', !!focus);
-      cross.classList.toggle('on', enabled && !mapOn && !atPanel());
-      const hint = lift.held
-        ? isStrong()
-          ? L(
-              'CLIC · lancia · R posa',
-              'CLICK · throw · R put down',
-              'CLIC · lanza · R deja en el suelo',
-            )
-          : L('R · posalo', 'R · put them down', 'R · déjalo en el suelo')
-        : liftable
-          ? lift.wait > 0
-            ? L(
-                `Fiatone: ${Math.ceil(lift.wait)} s`,
-                `Out of breath: ${Math.ceil(lift.wait)} s`,
-                `Sin aliento: ${Math.ceil(lift.wait)} s`,
-              )
-            : `R · ${liftLine(liftable.key)}`
-          : '';
-      prompt.innerHTML =
-        invOpen || mapOn || !enabled || atPanel()
-          ? ''
-          : withKeys([promptText(), hint].filter(Boolean).join('<br>'));
-
-      sfx.money(net.lobby.gang.money);
-      if (isDay) arrestHud(0);
-      osd.innerHTML = heist
-        ? `${L('IN AUTO', 'IN THE CAR', 'EN EL COCHE')} ${'■'.repeat(Math.min(15, bank.state?.car ?? 0)) || '—'}${bank.state?.samovar === 'auto' ? L(' + SAMOVAR', ' + SAMOVAR', ' + SAMOVAR') : ''}${bank.state?.moto === undefined ? '' : `<br>${L('NEL SIDECAR', 'IN THE SIDECAR', 'EN EL SIDECAR')} ${'■'.repeat(bank.state.moto) || '—'}`}`
-        : isDay
-          ? `<span>${L('CASSA', 'CASH', 'CAJA')}</span> ${net.lobby.gang.money} L`
-          : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU', 'ENCIMA')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`;
-      prompt.classList.toggle('low', player.riding && !hideout);
-      hud.car(
-        enabled && mySeat === 0 && player.riding && !mapOn
-          ? {
-              gear: car.gearName,
-              kmh: Math.abs(car.speed) * 3.6,
-              revs: car.revs,
-              auto: car.auto,
-              radio: car.radio ? RADIO_NAMES[car.radio]! : '',
-            }
-          : null,
-      );
-      hud.update(
-        isDay || !enabled
-          ? null
-          : {
-              // in banca la barra dice fin dove arrivano i passi
-              noise: bank.heard(soleNoise(gear.suole)) ?? Math.min(1, loud / 5),
-              alarm: alarm / ALARM_CALL,
-              calling: residents.calling()
-                ? 'now'
-                : performance.now() < calledUntil
-                  ? 'done'
-                  : null,
-              cops: militia.positions().length,
-              stance: player.riding || down ? null : player.crouching ? 'crouch' : 'stand',
-              torch: torchOn(),
-              limp: limp > 0 || snared,
-              gun:
-                view.weapon && (!player.riding || atWindow())
-                  ? {
-                      kind: view.weapon,
-                      loaded: guns.loaded(view.weapon),
-                      spare: guns.spare(view.weapon),
-                      clip: WEAPONS[view.weapon].clip,
-                    }
-                  : null,
-              skill: player.riding || down || arrested ? null : skillNow(),
-            },
-      );
-      updateStealth();
+      sendMe();
+      useHands(dt);
+      screen.update();
       clock.update();
       clock.updateBridge(dt);
     },
-    dispose() {
-      disposeAll();
-    },
+    dispose: disposeAll,
     isLifted: lift.isLifted,
     /** col controller: LT adesso mira (niente davanti da prendere o da usare) */
     canAim: () =>
       heist &&
       !!view.weapon &&
-      !focus &&
+      !st.focus &&
       !bank.job &&
       !player.riding &&
-      enabled &&
-      !invOpen &&
-      !mapOn,
+      st.enabled &&
+      !st.invOpen &&
+      !st.mapOn,
     /** per i test da console */
     debug: {
       villas,
@@ -4134,235 +544,32 @@ export function createNight(d: NightDeps) {
       drawers,
       phones,
       gear,
-      fallMe,
+      fallMe: body.fall,
       fire: guns.fire,
       view,
       get snared() {
-        return snared;
+        return st.snared;
       },
       hold(on: boolean) {
-        holdE = on;
+        st.holdE = on;
       },
       get focus() {
-        return focus;
+        return st.focus;
       },
-      pressE,
+      pressE: actions.press,
       grab,
       militia,
       get alarm() {
-        return alarm;
+        return st.alarm;
       },
     },
   };
 
-  /** al chiuso: nei palazzi, o nella banca sotto la mappa */
-  function indoorsAt(f: THREE.Vector3) {
-    if (f.y < -20) return inBank([f.x, f.y, f.z]);
-    const place = placeAt(f.x, f.z);
-    return (
-      place === 'municipio' ||
-      place === 'chiesa' ||
-      city.villas.some((v) => v.annex?.inside(f)) ||
-      city.inBuilding(f.x, f.z)
-    );
-  }
-  /** la banca, e quello che si legge a schermo durante il colpo */
-  function updateBank(dt: number) {
-    bank.update(dt, {
-      id: net.selfId,
-      feet: player.feet,
-      eye: camera.getWorldPosition(new THREE.Vector3()),
-      look: camera.getWorldDirection(new THREE.Vector3()),
-      crouching: player.crouching,
-      gun: !!view.weapon,
-      out: !!down || arrested,
-      riding: player.riding,
-      heavy: !!grab.held,
-      yaw: player.yaw,
-      running: player.running,
-      moving: player.moving,
-      doing: picking?.key ?? null,
-    });
-    const jolt = heist && !player.riding && !down ? bank.shake() : null;
-    if (jolt) {
-      camera.rotation.x += jolt.x;
-      camera.rotation.z += jolt.y;
-    }
-    escape?.update(dt);
-    heistMusic?.update(!!bank.state?.loud);
-    hintHud?.update(
-      mapOn || invOpen || arrested ? null : (jobs.hint(performance.now()) ?? guide()),
-      camera,
-    );
-    if (!heistHud || !bank.state) return;
-    heistHud.update({
-      h: bank.state,
-      selfId: net.selfId,
-      players: others,
-      inside: bank.inside,
-      base: [TROPHY_POINT.x, TROPHY_POINT.y, TROPHY_POINT.z],
-      feet: player.feet,
-      car: car.position,
-      moto: heist ? sidecar?.position : undefined,
-      camera,
-      heightAt: city.heightAt,
-      now: car.serverNow(),
-      quiet: mapOn || invOpen || arrested,
-      driving: car.seatOf(net.selfId) >= 0,
-      alerts: bank.alerts(),
-    });
-  }
-  /** a terra nel colpo: si aspetta un compagno; una volta sola ci si rialza da soli tenendo premuto E */
-  function downTick(dt: number) {
-    const m = bank.state!.men[net.selfId]!;
-    const left = Math.max(0, Math.ceil((m.down! - car.serverNow()) / 1000));
-    selfHelp = holdE && !m.self ? selfHelp + dt : 0;
-    bar.classList.toggle('on', selfHelp > 0);
-    barFill.style.width = `${Math.min(100, (selfHelp / 4) * 100)}%`;
-    if (selfHelp > 4) {
-      selfHelp = 0;
-      holdE = false;
-      net.send({ t: 'heist', act: { a: 'self' } });
-    }
-    prompt.innerHTML =
-      L(`A TERRA · ${left} s`, `DOWN · ${left} s`, `EN EL SUELO · ${left} s`) +
-      '<br>' +
-      withKeys(
-        m.self
-          ? L(
-              'Aspetta un compagno che ti rialzi',
-              'Wait for a friend to get you up',
-              'Espera a que te levante alguien de la banda',
-            )
-          : L(
-              'TIENI E · rialzati da solo (una volta sola)',
-              'HOLD E · get up on your own (only once)',
-              'MANTÉN E · levántate por tu cuenta (una sola vez)',
-            ),
-      );
-    cross.classList.remove('on');
-  }
-
-  /** abitanti, cani e trappole quando non mi vedono e non ne faccio scattare: a terra, preso, in macchina */
-  function idleHomes(dt: number, t: number) {
-    if (isDay) return;
-    const people = others
-      .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
-      .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
-    residents.update(dt, t, clock.seconds, people, null);
-    traps.update(
-      dt,
-      null,
-      people.map((p) => p.pos),
-    );
-  }
-
-  /** il punto di domanda che si riempie mentre qualcuno si accorge di te, con la freccia verso di lui */
-  function updateStealth() {
-    const w = bank.watcher() ?? (isDay ? null : residents.watcher());
-    stealth.classList.toggle('on', !!w);
-    if (!w) return;
-    const sure = w.aware >= 1 || w.chasing;
-    stealth.classList.toggle('sure', sure);
-    // ha un'arma in mano: lo dice anche il segnale
-    stealth.classList.toggle('armed', 'armed' in w && !!w.armed);
-    stealthMark.textContent = sure ? '!' : '?';
-    stealthFill.style.height = `${Math.round(((w as { fill?: number }).fill ?? w.aware) * 100)}%`;
-    const a = Math.atan2(w.pos.x - player.feet.x, -(w.pos.z - player.feet.z)) + player.yaw;
-    stealthArrow.style.transform = `rotate(${a}rad)`;
-  }
-
-  function updateSpectator(dt: number) {
-    arrestT += dt;
-    hud.update(null);
-    const mine = ragdolls.find((g) => g.id === net.selfId);
-    const alive = others.filter((p) => !p.arrested && p.id !== net.selfId && p.pos[1] > -50);
-    if (arrestT < 4 || !alive.length) {
-      // guardi il tuo pupazzo a terra
-      const h = mine?.r.head.position ?? player.feet;
-      camera.position.set(h.x + 1.8, h.y + 2.2, h.z + 1.8);
-      camera.lookAt(h);
-    } else {
-      const p = alive[((watching % alive.length) + alive.length) % alive.length]!;
-      // dietro le spalle, più vicino se c'è un muro
-      const head = new THREE.Vector3(p.pos[0], p.pos[1] + 1.7, p.pos[2]);
-      let want = head;
-      for (const dist of [2.6, 1.8, 1.1, 0.5]) {
-        want = head
-          .clone()
-          .add(new THREE.Vector3(Math.sin(p.yaw) * dist, 0.4, Math.cos(p.yaw) * dist));
-        if (!d.phys.blocked(head, want, 0)) break;
-      }
-      camera.position.lerp(want, Math.min(1, dt * 4));
-      camera.lookAt(p.pos[0], p.pos[1] + 1.2, p.pos[2]);
-      $('arrest-sub').textContent = L(
-        `Guardi ${p.name} · SPAZIO cambia · all'alba: ${deadMe ? `funerale, ${FUNERAL}` : `cauzione, ${BAIL}`} lei`,
-        `Watching ${p.name} · SPACE switches · at dawn: ${deadMe ? `funeral, ${FUNERAL}` : `bail, ${BAIL}`} lei`,
-        `Miras a ${p.name} · ESPACIO cambia · al amanecer: ${deadMe ? `funeral, ${FUNERAL}` : `fianza, ${BAIL}`} lei`,
-      );
-    }
-    setListener(camera.position.x, camera.position.y, camera.position.z, 0);
-    prompt.textContent = '';
-    cross.classList.remove('on');
-  }
-
-  function updateMap(dt: number, t: number) {
-    paperMap.raise(dt, mapOn, enabled, player.feet);
-    // con la mappa aperta si cammina piano
-    limp = Math.max(0, limp - dt);
-    perks.update(dt);
-    player.mods.walk = snared
-      ? 0
-      : carryWalk *
-        (mapOn ? 0.6 : 1) *
-        (limp ? 0.6 : 1) *
-        perks.walk *
-        heistPace(bank.me) *
-        (1 - 0.45 * guns.aim);
-    player.mods.canRun =
-      !guns.aiming && !limp && !snared && !lift.held && (!grab.held || sturdyHands());
-    player.mods.jump = !snared && !party?.dancing;
-    if (party?.dancing) player.mods.walk = 0;
-    if (!paperMap.visible) return;
-    const f = player.feet;
-    paperMap.draw(
-      {
-        self: { x: f.x, z: f.z, yaw: player.yaw },
-        mates: others
-          .filter((p) => p.id !== net.selfId && !p.arrested && p.pos[1] > -50)
-          .map((p) => ({
-            x: p.pos[0],
-            z: p.pos[2],
-            color: p.role ? ROLE_COLOR[p.role] : [0.5, 0.5, 0.5],
-          })),
-        cops: lv('radio') >= 2 ? militia.positions().map((p) => ({ x: p.x, z: p.z })) : [],
-        car: { x: car.position.x, z: car.position.z, yaw: car.yaw },
-      },
-      t,
-    );
-  }
-
-  /** il fiatone dopo una corsa lunga, e il cuore in gola con un agente alle calcagna: li sente solo chi gioca */
-  function updateBody(dt: number) {
-    effort = Math.max(0, Math.min(16, effort + (player.running ? dt : -dt * 1.4)));
-    breathIn -= dt;
-    if (effort > 6 && breathIn <= 0) {
-      breathIn = 2.5;
-      sfx.breath(0.5 + (effort - 6) / 10);
-    }
-    heartIn -= dt;
-    if (heartIn > 0 || arrested) return;
-    const near = militia.closest(player.feet);
-    if (near > 22) return;
-    heartIn = 0.5 + near / 40;
-    sfx.heart(1 - near / 30);
-  }
-
   function disposeAll() {
     abort.abort();
-    arrestHud(0);
+    screen.dispose();
     car.controls = false;
-    if (player.riding && !hideout) {
+    if (player.riding && !st.hideout) {
       car.flush();
       net.send({ t: 'seat', seat: null });
     }
@@ -4387,27 +594,24 @@ export function createNight(d: NightDeps) {
     heistMusic?.stop();
     villas.dispose();
     elevator?.dispose();
-    stealth.classList.remove('on');
     $('closet').classList.remove('on');
     traps.dispose();
     secrets.dispose();
     phones.dispose();
     gunfx.dispose();
-    hud.dispose();
-    for (const g of ragdolls) g.r.dispose();
-    down?.rag.dispose();
-    ragdolls.length = 0;
+    for (const g of st.ragdolls) g.r.dispose();
+    st.down?.rag.dispose();
+    st.ragdolls.length = 0;
     $('arrest').classList.add('hidden');
     off();
-    invOpen = false;
+    st.invOpen = false;
     $('inv').classList.add('hidden');
     document.body.classList.remove('bags');
     tapeAsk.dispose();
     paperMap.dispose();
     smoking.dispose();
-    prompt.classList.remove('low');
     garage.workshop.close();
-    if (!arrested) {
+    if (!st.arrested) {
       player.dispose();
       view.dispose();
     }
@@ -4415,10 +619,6 @@ export function createNight(d: NightDeps) {
     remotes.dispose();
     houseRadio.dispose();
     inv.clear();
-    cross.classList.remove('on', 'hot');
-    prompt.textContent = '';
-    bar.classList.remove('on');
-    osd.innerHTML = '';
   }
 }
 

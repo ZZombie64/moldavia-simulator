@@ -35,6 +35,6 @@ colpo in banca, la prima notte guidata, le quattro villette, prati e alberi, le 
 
 ## Lavori sul codice
 
-L'elenco e l'ordine stanno in `docs/ARCHITETTURA.md`, «Struttura e dipendenze». In breve: `night.ts` è cominciato (24 dicembre), poi `room.ts` e
-`militia.ts`, uno per volta e mai mentre qualcuno ci sta lavorando. A parte: far controllare al server velocità e muri,
+L'elenco e l'ordine stanno in `docs/ARCHITETTURA.md`, «Struttura e dipendenze». I cinque file grandi (`night.ts`,
+`militia.ts`, `car.ts`, `bank.ts`, `room.ts`) sono divisi in pezzi dal 25 dicembre. A parte: far controllare al server velocità e muri,
 perché oggi il movimento lo decide il client. Va bene fra amici, non se il gioco si apre ad altri.

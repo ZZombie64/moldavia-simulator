@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { settings } from '../ui/settings';
+import { settings } from '../base/settings';
 import { sfx } from '../audio/sfx';
 
 // Quello che si sente addosso in una sparatoria del colpo: il bordo rosso e la freccia verso chi ti ha preso, lo scossone,

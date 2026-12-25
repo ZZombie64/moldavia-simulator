@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { clayShared } from '../render/clay';
 import type { Physics } from '../world/physics';
-import { settings } from '../ui/settings';
-import { pad } from '../ui/gamepad';
+import { settings } from '../base/settings';
+import { pad } from '../base/gamepad';
 import { devHour } from '../ui/devHour';
 import { toast } from '../ui/screens';
 import { L } from '@game/shared';

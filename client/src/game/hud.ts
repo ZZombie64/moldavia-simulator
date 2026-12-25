@@ -1,3 +1,4 @@
+import { $ } from '../ui/dom';
 import { L } from '@game/shared';
 import type { Weapon } from '@game/shared';
 
@@ -38,8 +39,6 @@ export interface CarHud {
   auto: boolean;
   radio: string;
 }
-
-const $ = (id: string) => document.getElementById(id)!;
 
 export function createHud() {
   const meters = $('meters'),

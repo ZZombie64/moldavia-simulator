@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ItemKind, Outfit, Role, Weapon } from '@game/shared';
-import { ITEMS } from '@game/shared';
+import { ITEMS, wrapAngle } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { makeArm, makePuppetRig } from './puppet';
@@ -292,7 +292,7 @@ export function createViewmodel(
       if (nine) {
         // l'arma resta un po' indietro quando si gira lo sguardo
         const slow = 1 - 0.42 ** f;
-        const turn = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw));
+        const turn = wrapAngle(yaw - lastYaw);
         lag.x = lerp(lag.x, THREE.MathUtils.clamp(turn * 0.35, -0.05, 0.05), slow);
         lag.y = lerp(
           lag.y,

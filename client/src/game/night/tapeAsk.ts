@@ -1,8 +1,7 @@
+import { $ } from '../../ui/dom';
 import { L, TAPE_MAX_MB, pick, youtubeId, type Txt } from '@game/shared';
 import type { Player } from '../../characters/player';
 import type { Net } from '../../net/net';
-
-const $ = (id: string) => document.getElementById(id)!;
 
 /** L'autoradio: il foglietto per la canzone, da file o da YouTube (dai posti davanti). */
 export function createTapeAsk(n: {

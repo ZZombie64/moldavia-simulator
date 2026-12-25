@@ -1,3 +1,4 @@
+import { $, esc } from '../ui/dom';
 import * as THREE from 'three';
 import {
   HEIST_HP,
@@ -33,9 +34,6 @@ const goalOf = (id: string) => ESCAPE_ICONS[id] ?? goalIcon(id);
 // mezzo se si è ancora in silenzio (cercapersone, sospetto) o l'ondata in corso, e il trapano; in basso a sinistra come si
 // sta e cosa si ha addosso; a destra i compagni; sul posto i segnali, che fuori vista girano attorno al centro con la freccia.
 // Le notti normali usano lo stesso riquadro per il setup seguito, la guida e la lista del sopralluogo.
-
-const $ = (id: string) => document.getElementById(id)!;
-const esc = (s: string) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export interface Mark {
   pos: THREE.Vector3;

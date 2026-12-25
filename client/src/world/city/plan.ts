@@ -76,7 +76,6 @@ export const PANEL: RGB[] = [
   [0.62, 0.66, 0.7],
   [0.76, 0.7, 0.62],
 ];
-export const GRASS: RGB = [0.36, 0.42, 0.2];
 export const DIRT: RGB = [0.42, 0.34, 0.24];
 export const ASPHALT: RGB = [0.2, 0.2, 0.21];
 export const SIDEWALK: RGB = [0.48, 0.47, 0.44];

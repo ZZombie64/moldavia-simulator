@@ -1,3 +1,4 @@
+import { $, esc } from './dom';
 import {
   BAIL,
   ITEMS,
@@ -29,7 +30,6 @@ export type ScreenId =
   | 'summary'
   | 'none';
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 let current: ScreenId = 'menu';
 let previous: ScreenId = 'menu';
 
@@ -239,8 +239,6 @@ export function setupPause(text: typeof pauseText, onResume: () => void) {
   $('btn-resume').onclick = onResume;
   $('btn-quit').onclick = () => location.reload();
 }
-
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Resoconto dell'alba: cosa è arrivato alla base, cosa si è perso, quanto ha pagato il ricettatore. */
 export function renderSummary(sum: NightSummary, onOk: () => void) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mulberry32, NAVI_SHORE_X } from '@game/shared';
+import { mulberry32, NAVI_SHORE_X, wrapAngle } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
 import { assetMesh } from '../assets';
@@ -26,7 +26,7 @@ import type { Line } from '../world/city/roads';
 import type { Physics } from '../world/physics';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { SEDAN } from '../assets/catalog/veicoli/berlina';
-import { PATROLS } from './militia';
+import { PATROLS } from './militia/patrols';
 import {
   CAR_SIZE,
   createTraffic,
@@ -1131,7 +1131,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         const mate = w.talk?.members.find((m) => m !== w.o && m.visible);
         if (act && mate && left > 1.1)
           want += (headTo(w.o.position, want, mate.position) ?? 0) * 0.95 - turn;
-        const off = Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw));
+        const off = wrapAngle(want - w.yaw);
         w.yaw = w.fresh ? want : w.yaw + off * (1 - Math.exp(-dt * (act ? 3 : 6)));
         if (w.fresh) w.last.copy(w.o.position);
         w.fresh = false;

@@ -265,7 +265,7 @@ export const VEICOLI = defineAssets([
     // serie: rossa (quella di sempre); le altre sono gli assetti da comprare, stessa altezza e stessi attacchi
     variants: ['serie', 'gialle', 'bianche', 'blu'],
     build(k) {
-      // alta 1 da y 0 a 1: vehicles/car.ts la allunga fra il mozzo e la scocca
+      // alta 1 da y 0 a 1: vehicles/car/looks.ts la allunga fra il mozzo e la scocca
       const COIL: Record<string, RGB> = {
         serie: [0.55, 0.12, 0.1],
         gialle: [0.85, 0.7, 0.1],
@@ -289,7 +289,7 @@ export const VEICOLI = defineAssets([
     name: 'Braccetto della sospensione',
     cat: 'veicoli',
     build(k) {
-      // lungo 1 da z 0 (attacco alla scocca) a z 1 (mozzo): vehicles/car.ts lo gira e lo allunga
+      // lungo 1 da z 0 (attacco alla scocca) a z 1 (mozzo): vehicles/car/looks.ts lo gira e lo allunga
       k.box(0, 0, 0.5, 0.05, 0.035, 1, [0.15, 0.15, 0.14]);
       k.blob(0, 0, 0, 0.035, 0.035, 0.035, [0.1, 0.1, 0.1]);
       k.blob(0, 0, 1, 0.04, 0.04, 0.04, [0.1, 0.1, 0.1]);
@@ -300,7 +300,7 @@ export const VEICOLI = defineAssets([
     name: 'Fuoristrada della milizia',
     cat: 'veicoli',
     // in Blender (blender/citta/veicoli_citta.py): un UAZ giallo sabbia con la fascia blu, nessuna scritta.
-    // Lungo 3.9, largo 1.75, alto 2.05, ruote a x ±1.25; tag lampA e lampB: le cupole, che npc/militia.ts fa lampeggiare
+    // Lungo 3.9, largo 1.75, alto 2.05, ruote a x ±1.25; tag lampA e lampB: le cupole, che npc/militia/patrols.ts fa lampeggiare
     build: (k) => k.model('fuoristrada-milizia'),
   },
   {
@@ -361,7 +361,7 @@ export const VEICOLI = defineAssets([
  * La carrozzeria è fatta di pannelli, non di un blocco pieno: da dentro si vedono portiere, cruscotto,
  * sedili e cielo, non il marciapiede. Davanti +x, sinistra -z, origine a terra.
  *
- * Pezzi con un perno (tag), mossi da vehicles/car.ts nella macchina della banda:
+ * Pezzi con un perno (tag), mossi da vehicles/car/looks.ts nella macchina della banda:
  * vetro-0..3 (finestrini, scendono), manovella-0..3 (girano attorno a z), baule (cerniera dietro al
  * lunotto), radio-luce (la finestrella accesa), fari, stop. Punti: specchio-s, specchio-d, specchio-c
  * (dove vanno gli specchi), radio, baule-dentro (il fondo del bagagliaio).

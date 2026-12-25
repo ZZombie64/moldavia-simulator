@@ -919,7 +919,6 @@ export function canDisarm(role: Role | null, g: Gear, t: TrapKind) {
 export type Weapon = 'pistola' | 'fucile' | 'piombini' | HeistWeapon;
 /** le 9mm del colpo in banca (heist.ts): fuori dalla missione non esistono */
 export type HeistWeapon = 'pistola9' | 'mitra9';
-export const isHeistWeapon = (w: unknown): w is HeistWeapon => w === 'pistola9' || w === 'mitra9';
 /** alarm: quanto sale la barra dei vicini a ogni colpo (a ALARM_CALL, 60, chiamano) */
 export const WEAPONS: Record<
   Weapon,

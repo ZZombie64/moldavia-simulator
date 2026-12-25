@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { settings } from '../ui/settings';
+import { settings } from '../base/settings';
 
 /** Quanto si disegna, secondo la qualità scelta nelle impostazioni. */
 export interface Quality {

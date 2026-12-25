@@ -78,6 +78,7 @@ import {
   type ShotHit,
   type Vec3,
   type WavePhase,
+  wrapAngle,
 } from '@game/shared';
 import {
   Assault,
@@ -90,7 +91,6 @@ import {
   facing,
   isPolice,
   kitOf,
-  wrap,
   yawTo,
   type Foe,
   type Guard,
@@ -737,7 +737,7 @@ export class HeistRun {
     const g = this.guards.find((q) => q.k === k);
     if (!g || !this.near(pos, g, 2.2)) return null;
     const [x, , z] = bankLocal(pos);
-    const facing = Math.cos(wrap(yawTo(x - g.x, z - g.z) - g.yaw));
+    const facing = Math.cos(wrapAngle(yawTo(x - g.x, z - g.z) - g.yaw));
     return g.mode !== 'preso' && (this.state.loud || facing > 0.35) ? null : g;
   }
 
@@ -1145,7 +1145,7 @@ export class HeistRun {
         g.path.shift();
         continue;
       }
-      g.yaw += wrap(yawTo(dx, dz) - g.yaw) * Math.min(1, dt * 8);
+      g.yaw += wrapAngle(yawTo(dx, dz) - g.yaw) * Math.min(1, dt * 8);
       const k = Math.min(1, left / d);
       g.x += dx * k;
       g.z += dz * k;
@@ -1215,7 +1215,7 @@ export class HeistRun {
       );
       g.seen = { x: who.x, z: who.z };
       g.by = who.id;
-      g.yaw += wrap(yawTo(who.x - g.x, who.z - g.z) - g.yaw) * Math.min(1, dt * 5);
+      g.yaw += wrapAngle(yawTo(who.x - g.x, who.z - g.z) - g.yaw) * Math.min(1, dt * 5);
       if (g.notice >= 1) {
         if (this.day) {
           g.notice = 0;
@@ -1245,7 +1245,7 @@ export class HeistRun {
     if (g.mode === 'controlla') {
       if (now < g.pause) {
         if (g.seen)
-          g.yaw += wrap(yawTo(g.seen.x - g.x, g.seen.z - g.z) - g.yaw) * Math.min(1, dt * 5);
+          g.yaw += wrapAngle(yawTo(g.seen.x - g.x, g.seen.z - g.z) - g.yaw) * Math.min(1, dt * 5);
         return;
       }
       if (g.body) {
@@ -1265,7 +1265,7 @@ export class HeistRun {
       if (!this.move(g, HURRY, dt)) return;
       if (!g.wait) g.wait = now + LOOK_MS;
       // si guarda attorno
-      g.yaw = wrap(g.yaw + Math.sin(now / 700) * dt * 1.6);
+      g.yaw = wrapAngle(g.yaw + Math.sin(now / 700) * dt * 1.6);
       if (now < g.wait) return;
       g.wait = 0;
       g.mode = 'giro';
@@ -1276,10 +1276,10 @@ export class HeistRun {
     if (now < g.wait) {
       g.mode = 'fermo';
       if (g.turn !== undefined) {
-        g.yaw += wrap(g.turn - g.yaw) * Math.min(1, dt * 5);
+        g.yaw += wrapAngle(g.turn - g.yaw) * Math.min(1, dt * 5);
         return;
       }
-      g.yaw = wrap(g.yaw + Math.sin(now / 900 + g.x) * dt * 0.7);
+      g.yaw = wrapAngle(g.yaw + Math.sin(now / 900 + g.x) * dt * 0.7);
       return;
     }
     g.mode = 'giro';
@@ -1288,7 +1288,7 @@ export class HeistRun {
       // ogni tanto si volta a guardare dietro: seguirle non è sicuro
       if (!this.day && !g.post && Math.random() < dt * (0.07 + 0.03 * this.state.wary)) {
         g.wait = now + 1100 + Math.random() * 700;
-        g.turn = wrap(g.yaw + Math.PI + (Math.random() - 0.5));
+        g.turn = wrapAngle(g.yaw + Math.PI + (Math.random() - 0.5));
         return;
       }
       if (this.move(g, WALK, dt)) g.wait = now + 1500 + Math.random() * 2500;
@@ -1299,7 +1299,7 @@ export class HeistRun {
       if (Math.hypot(g.x - g.post.x, g.z - g.post.z) > 0.3)
         g.path = bankRoute(this.plan, this.ways(), g, g.post) ?? [];
       const to = yawTo(-Math.cos(g.post.yaw), Math.sin(g.post.yaw));
-      g.yaw += wrap(to + Math.sin(now / 1900) * 0.5 - g.yaw) * Math.min(1, dt * 4);
+      g.yaw += wrapAngle(to + Math.sin(now / 1900) * 0.5 - g.yaw) * Math.min(1, dt * 4);
       return;
     }
     if (g.leaves && now > g.leaves) {
@@ -1367,7 +1367,7 @@ export class HeistRun {
       dz = p.z - g.z;
     const d = Math.hypot(dx, dz);
     if (d > range) return 0;
-    const c = Math.cos(wrap(yawTo(dx, dz) - g.yaw));
+    const c = Math.cos(wrapAngle(yawTo(dx, dz) - g.yaw));
     // alle spalle non vede niente: i passi li sente, chi è accovacciato no
     if (c < VIEW) return 0;
     if (!bankSees(this.plan, this.seeThrough(), g, p, headY)) return 0;

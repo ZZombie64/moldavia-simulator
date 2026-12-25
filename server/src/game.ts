@@ -10,7 +10,8 @@ import {
 } from '@game/shared';
 import { env } from './env.js';
 import { DiscordBusy, exchangeCode, fetchUser, instanceGang, type DiscordUser } from './discord.js';
-import { Room, isVec, send } from './room.js';
+import { Room } from './room.js';
+import { isVec, send } from './room/kit.js';
 import type { GameSocket } from './socket.js';
 import { gangCount } from './gangs.js';
 import { dropTapes } from './tapes.js';
@@ -119,57 +120,57 @@ export function handleConnection(ws: GameSocket) {
       case 'start':
         return room.start(self.id);
       case 'buy':
-        return room.buy(self.id, msg.upgrade);
+        return room.shops.buy(self.id, msg.upgrade);
       case 'bridge':
-        return room.payBridge(self.id);
+        return room.shops.payBridge(self.id);
       case 'sink':
-        return room.sink(self.id, msg.items);
+        return room.loot.sink(self.id, msg.items);
       case 'gear':
-        return room.buyGear(self.id, msg.buy);
+        return room.shops.buyGear(self.id, msg.buy);
       case 'grocery':
-        return room.marketBuy(self.id, msg.buy);
+        return room.shops.marketBuy(self.id, msg.buy);
       case 'eat':
-        return room.marketEat(self.id, msg.what);
+        return room.shops.marketEat(self.id, msg.what);
       case 'arm':
-        return room.arm(self.id, msg.weapon);
+        return room.shops.arm(self.id, msg.weapon);
       case 'equip':
-        return room.equip(self.id, msg.tools);
+        return room.shops.equip(self.id, msg.tools);
       case 'open':
-        return room.openDoor(self.id, msg.door, msg.quiet === true);
+        return room.homes.openDoor(self.id, msg.door, msg.quiet === true);
       case 'partyCaos':
-        return room.partyCaos(self.id, msg.at);
+        return room.quarter.partyCaos(self.id, msg.at);
       case 'porter':
-        return room.porter(self.id, msg.bi);
+        return room.quarter.porter(self.id, msg.bi);
       case 'heist':
-        return room.heistAct(self.id, msg.act);
+        return room.job.act(self.id, msg.act);
       case 'office':
         return room.officeAct(self.id, msg.act);
       case 'place':
-        return room.place(self.id, msg.place, msg.act);
+        return room.homes.place(self.id, msg.place, msg.act);
       case 'barricade':
-        return room.barricade(self.id, msg.bi);
+        return room.homes.barricade(self.id, msg.bi);
       case 'gate':
-        return room.gate(self.id, msg.apt);
+        return room.homes.gate(self.id, msg.apt);
       case 'headlights':
-        return room.headlights(self.id, msg.apt);
+        return room.residents.headlights(self.id, msg.apt);
       case 'guard':
-        return room.guard(self.id, msg.apt);
+        return room.quarter.guard(self.id, msg.apt);
       case 'guardShot':
-        return room.guardShot(self.id, msg.apt, msg.hit);
+        return room.quarter.guardShot(self.id, msg.apt, msg.hit);
       case 'pick':
-        return room.pick(self.id, msg.item);
+        return room.loot.pick(self.id, msg.item);
       case 'drop':
-        return room.drop(self.id, msg.item, msg.pos);
+        return room.loot.drop(self.id, msg.item, msg.pos);
       case 'stash':
-        return room.stash(self.id, msg.items);
+        return room.loot.stash(self.id, msg.items);
       case 'endNight':
         return room.endNight(self.id);
       case 'noise':
-        return room.noise(self.id, msg.pos, msg.amount, msg.why);
+        return room.alarm.noise(self.id, msg.pos, msg.amount, msg.why);
       case 'outfit':
-        return room.outfit(self.id, msg.outfit);
+        return room.shops.outfit(self.id, msg.outfit);
       case 'shot':
-        return room.shot(
+        return room.guns.shot(
           self.id,
           msg.weapon,
           msg.from,
@@ -179,49 +180,53 @@ export function handleConnection(ws: GameSocket) {
           msg.quiet === true,
         );
       case 'spot':
-        return room.spot(self.id, msg.apt, msg.at);
+        return room.residents.spot(self.id, msg.apt, msg.at);
       case 'suspect':
-        return room.suspect(self.id, msg.apt, msg.at);
+        return room.residents.suspect(self.id, msg.apt, msg.at);
       case 'aim':
-        return room.aim(self.id, msg.apt);
+        return room.residents.aim(self.id, msg.apt);
       case 'resShot':
-        return typeof msg.apt === 'string' ? room.resShot(self.id, msg.apt, !!msg.hit) : undefined;
+        return typeof msg.apt === 'string'
+          ? room.residents.resShot(self.id, msg.apt, !!msg.hit)
+          : undefined;
       case 'disturb':
         return typeof msg.apt === 'string' && typeof msg.amount === 'number'
-          ? room.disturb(self.id, msg.apt, msg.amount)
+          ? room.residents.disturb(self.id, msg.apt, msg.amount)
           : undefined;
       case 'trap':
         return typeof msg.apt === 'string' && Number.isInteger(msg.n)
-          ? room.trap(self.id, msg.apt, msg.n)
+          ? room.homes.trap(self.id, msg.apt, msg.n)
           : undefined;
       case 'disarm':
         return typeof msg.apt === 'string' && Number.isInteger(msg.n)
-          ? room.disarm(self.id, msg.apt, msg.n)
+          ? room.homes.disarm(self.id, msg.apt, msg.n)
           : undefined;
       case 'smash':
-        return typeof msg.apt === 'string' ? room.smash(self.id, msg.apt) : undefined;
+        return typeof msg.apt === 'string' ? room.homes.smash(self.id, msg.apt) : undefined;
       case 'tank':
-        return typeof msg.apt === 'string' ? room.tank(self.id, msg.apt) : undefined;
+        return typeof msg.apt === 'string' ? room.homes.tank(self.id, msg.apt) : undefined;
       case 'tie':
-        return typeof msg.apt === 'string' ? room.tie(self.id, msg.apt) : undefined;
+        return typeof msg.apt === 'string' ? room.residents.tie(self.id, msg.apt) : undefined;
       case 'ko':
-        return typeof msg.apt === 'string' ? room.ko(self.id, msg.apt) : undefined;
+        return typeof msg.apt === 'string' ? room.residents.ko(self.id, msg.apt) : undefined;
       case 'unlock':
         return typeof msg.apt === 'string' && SECRET_KINDS.includes(msg.secret)
-          ? room.unlock(self.id, msg.apt, msg.secret)
+          ? room.homes.unlock(self.id, msg.apt, msg.secret)
           : undefined;
       case 'rummage':
         return typeof msg.apt === 'string' && Number.isInteger(msg.n)
-          ? room.rummage(self.id, msg.apt, msg.n)
+          ? room.homes.rummage(self.id, msg.apt, msg.n)
           : undefined;
       case 'walker':
-        return room.walker(self.id, msg.i, msg.push, msg.stray === true);
+        return room.driving.walker(self.id, msg.i, msg.push, msg.stray === true);
       case 'kid':
-        return room.kid(self.id, msg.i);
+        return room.driving.kid(self.id, msg.i);
       case 'kidMist':
-        return room.kidMist(self.id, msg.body, msg.pos);
+        return room.bodies.kidMist(self.id, msg.body, msg.pos);
       case 'cry':
-        return typeof msg.key === 'string' ? room.cry(self.id, msg.key, msg.pos) : undefined;
+        return typeof msg.key === 'string'
+          ? room.quarter.cry(self.id, msg.key, msg.pos)
+          : undefined;
       case 'npcs':
         return room.setNpcs(self.id, msg.npcs);
       case 'arrest':
@@ -231,33 +236,33 @@ export function handleConnection(ws: GameSocket) {
       case 'whack':
         return room.whack(self.id, msg.target, msg.push);
       case 'seat':
-        return room.seat(self.id, msg.seat);
+        return room.driving.seat(self.id, msg.seat);
       case 'car':
-        return room.driveCar(self.id, msg);
+        return room.driving.drive(self.id, msg);
       case 'mopedRide':
-        return room.rideMoped(self.id, msg.on === true);
+        return room.bikes.rideMoped(self.id, msg.on === true);
       case 'mopedTie':
-        return room.tieMoped(self.id, msg.item);
+        return room.bikes.tieMoped(self.id, msg.item);
       case 'moped':
-        return room.driveMoped(self.id, msg);
+        return room.bikes.driveMoped(self.id, msg);
       case 'sidecarRide':
-        return room.rideSidecar(self.id, msg.on === true, msg.which);
+        return room.bikes.rideSidecar(self.id, msg.on === true, msg.which);
       case 'sidecar':
-        return room.driveSidecar(self.id, msg);
+        return room.bikes.driveSidecar(self.id, msg);
       case 'carCtl':
-        return room.carCtl(self.id, msg);
+        return room.driving.controls(self.id, msg);
       case 'elevator':
-        return room.callElevator(self.id, msg.floor, msg.items);
+        return room.elevator.call(self.id, msg.floor, msg.items);
       case 'garage':
-        return room.garageDo(self.id, msg.action);
+        return room.shops.garage(self.id, msg.action);
       case 'lift':
-        return room.lift(self.id, msg.body);
+        return room.bodies.lift(self.id, msg.body);
       case 'hurl':
-        return room.hurl(self.id, msg.pos, msg.vel);
+        return room.bodies.hurl(self.id, msg.pos, msg.vel);
       case 'landed':
-        return room.landed(self.id, msg.body, msg.pos, msg.fall);
+        return room.bodies.landed(self.id, msg.body, msg.pos, msg.fall);
       case 'stow':
-        return room.stow(self.id, msg.item, msg.pos, msg.rot);
+        return room.driving.stow(self.id, msg.item, msg.pos, msg.rot);
       case 'move':
         // TODO: per ora il movimento è deciso dal client; validarlo lato server
         if (self.arrested || !isVec(msg.pos) || !Number.isFinite(msg.yaw)) return;

@@ -1488,7 +1488,7 @@ torna col mezzo (o in braccio) alla base è perso.
 
 ### Controller [deciso da Phil che si gioca anche col controller; i tasti: proposta di Davide]
 
-Gamepad API del browser, niente librerie: `client/src/ui/gamepad.ts` legge il controller e lo traduce negli stessi
+Gamepad API del browser, niente librerie: `client/src/base/gamepad.ts` legge il controller e lo traduce negli stessi
 tasti della tastiera, così il resto del gioco non cambia. Nomi dei tasti come sul controller Xbox (su quello
 PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
 

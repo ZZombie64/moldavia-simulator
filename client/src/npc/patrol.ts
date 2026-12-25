@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hashSeed, mulberry32 } from '@game/shared';
+import { hashSeed, mulberry32, wrapAngle } from '@game/shared';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 
 // Il giro per casa di chi non dorme. È una funzione del tempo della notte: ogni client calcola da sé
@@ -23,7 +23,6 @@ export interface PatrolPose {
 export type Patrol = (clock: number) => PatrolPose;
 
 const TURN = 2.0; // rad/s
-export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** yaw di chi guarda da a verso b (davanti = -z, come il giocatore) */
 export const yawTo = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 
@@ -47,7 +46,7 @@ export function createPatrol(apt: ApartmentInfo, lootSeed: number, speed: number
     const q = pts[(i + 1) % n]!;
     if (ends.includes(i) || rnd() < 0.22) add(2.6 + rnd() * 2.4, p, p, yaw, 0.9);
     const next = yawTo(p, q);
-    add(Math.max(0.12, Math.abs(wrap(next - yaw)) / TURN), p, p, next);
+    add(Math.max(0.12, Math.abs(wrapAngle(next - yaw)) / TURN), p, p, next);
     add(p.distanceTo(q) / speed, p, q, next);
   }
   const total = t;
@@ -58,7 +57,7 @@ export function createPatrol(apt: ApartmentInfo, lootSeed: number, speed: number
     const leg = legs.find((l) => now < l.t1) ?? legs[legs.length - 1]!;
     const k = (now - leg.t0) / (leg.t1 - leg.t0);
     out.pos.lerpVectors(leg.a, leg.b, k);
-    out.yaw = leg.yaw0 + wrap(leg.yaw1 - leg.yaw0) * k + Math.sin(k * Math.PI * 2) * leg.sweep;
+    out.yaw = leg.yaw0 + wrapAngle(leg.yaw1 - leg.yaw0) * k + Math.sin(k * Math.PI * 2) * leg.sweep;
     return out;
   };
 }

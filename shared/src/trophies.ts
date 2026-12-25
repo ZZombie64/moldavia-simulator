@@ -431,8 +431,6 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
 
 /** in che ordine stanno in bacheca (e quale bit sono nel modello) */
 export const TROPHY_IDS = Object.keys(ICONS) as TrophyId[];
-export const isTrophy = (id: unknown): id is TrophyId =>
-  typeof id === 'string' && Object.hasOwn(ICONS, id);
 
 /** i soldi in una notte: i tre gradini */
 export const MONEY_STEPS: [TrophyId, number][] = [

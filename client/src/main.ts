@@ -15,7 +15,7 @@ import {
 // prima di tutto: la lingua scelta deve valere già per i testi che si preparano caricando
 import { bindControls } from './ui/controlsScreen';
 import { bindMenuNav, inMenu, navigate, setTabs } from './ui/menuNav';
-import { settings } from './ui/settings';
+import { settings } from './base/settings';
 import { bindSettings } from './ui/settingsScreen';
 import './style.css';
 import { startSession } from './net/session';
@@ -59,7 +59,7 @@ import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
 import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
-import { pollPad } from './ui/gamepad';
+import { pollPad } from './base/gamepad';
 import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
 import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';

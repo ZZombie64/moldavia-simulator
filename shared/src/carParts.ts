@@ -263,7 +263,7 @@ export const CAR_PARTS: CarPart[] = [
       desc: 'Molli e stanchi: si piega tanto, si tuffa, ondeggia',
       price: 0,
       look: 'serie',
-      // più morbide delle altre: in curva si corica e dopo una buca dondola (quanto si piega: vehicles/car.ts)
+      // più morbide delle altre: in curva si corica e dopo una buca dondola (quanto si piega: vehicles/car/chassis.ts)
       effect: { stiff: 0.75, antiroll: 0.5, damp: 0.6 },
     },
     { name: 'Stock suspension', desc: 'Tired and soft: it leans a lot, dives and sways' },

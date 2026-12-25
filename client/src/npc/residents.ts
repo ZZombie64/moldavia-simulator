@@ -8,13 +8,14 @@ import {
   type ResidentKind,
   type ResidentLevel,
   type ResidentState,
+  wrapAngle,
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { inHand, lieDown, raiseArm } from '../assets/gente';
 import type { PointLight } from '../render/lights';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import { sfx } from '../audio/sfx';
-import { createPatrol, wrap, yawTo, type Patrol } from './patrol';
+import { createPatrol, yawTo, type Patrol } from './patrol';
 import { placed, SEATED, STANDING, type Capsule } from '../combat/shooting';
 import { civilGun, type CivilGun } from './civilGun';
 import { createSightCone } from './sightCone';
@@ -48,7 +49,7 @@ import { gaitOf } from './acting';
 // chiama e non insegue, ti punta e prende la mira (ARMED_AIM_S, braccia tese e una frase), poi spara. Chi è mirato
 // guarda se il colpo lo prende (muri, mobili, armadio) e lo dice al server, che lo toglie di gioco.
 
-/** quanto prende la mira prima di sparare (il server conta lo stesso: RES_AIM_MS in server/src/room.ts) */
+/** quanto prende la mira prima di sparare (il server conta lo stesso: RES_AIM_MS in server/src/room/residents.ts) */
 const ARMED_AIM_S = 1.6;
 /** oltre questa distanza non ci prende */
 const ARMED_RANGE = 14;
@@ -459,7 +460,7 @@ export function createResidents(
       dz = p.z - r.pos.z;
     const d = Math.hypot(dx, dz);
     if (d > range || Math.abs(p.y - r.pos.y) > 1) return false;
-    if (d > 0.05 && Math.abs(wrap(yawTo(r.pos, p) - r.yaw)) > HALF_FOV) return false;
+    if (d > 0.05 && Math.abs(wrapAngle(yawTo(r.pos, p) - r.yaw)) > HALF_FOV) return false;
     return !blocked(eye.copy(r.pos).setY(r.pos.y + h), dst.copy(p).setY(r.pos.y + h));
   };
 
@@ -582,7 +583,7 @@ export function createResidents(
   };
   /** si volta, non a scatto: chi gli sta alle spalle ha un attimo per spostarsi */
   const turn = (r: Resident, yaw: number, dt: number) => {
-    const k = wrap(yaw - r.yaw);
+    const k = wrapAngle(yaw - r.yaw);
     r.yaw += Math.sign(k) * Math.min(Math.abs(k), 5 * dt);
   };
   const face = (r: Resident, p: THREE.Vector3) => {

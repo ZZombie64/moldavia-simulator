@@ -1,3 +1,4 @@
+import { wrapAngle } from '@game/shared';
 import type { RoadNet } from '../world/city/roads';
 
 // Come guida chi insegue, rifatto da zero (ordine di Phil, 25 dicembre 2026). Solo numeri, niente grafica: si prova da
@@ -100,7 +101,6 @@ export const LIMITS = {
 const AHEAD = 0.75;
 /** mezza lunghezza e mezza larghezza di una volante */
 const HALF = { long: 2.2, wide: 1 };
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const dist = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -150,7 +150,7 @@ function lookAlong(d: Driver, far: number, top: number) {
       // la curva si misura su una decina di metri: un angolo secco o tanti piccoli sono la stessa cosa
       while (legs.length > 1 && run - legs[1]!.run > BEND) legs.shift();
       let bend = 0;
-      for (let k = 1; k < legs.length; k++) bend += wrap(legs[k]!.a - legs[k - 1]!.a);
+      for (let k = 1; k < legs.length; k++) bend += wrapAngle(legs[k]!.a - legs[k - 1]!.a);
       if (Math.abs(bend) > 0.15) {
         const v = Math.sqrt(LIMITS.grip * Math.max(LIMITS.radius, BEND / Math.abs(bend)));
         const room = Math.max(0, (legs[1]?.run ?? run) - 3);
@@ -230,11 +230,11 @@ export function drive(d: Driver, dt: number, g: Ground, o: Order) {
     if (!g.clear(d, tail)) {
       d.speed = 0;
       // né avanti né indietro: gira sul posto finché il muso non trova un varco
-      d.yaw = wrap(d.yaw + d.backTurn * dt * 0.9);
+      d.yaw = wrapAngle(d.yaw + d.backTurn * dt * 0.9);
       d.back = Math.min(d.back, d.tries > 1 ? 1.2 : 0.5);
       return;
     }
-    if (d.speed < 0) d.yaw = wrap(d.yaw + d.backTurn * dt * Math.min(1, v / 3));
+    if (d.speed < 0) d.yaw = wrapAngle(d.yaw + d.backTurn * dt * Math.min(1, v / 3));
     move(d, dt, g);
     return;
   }
@@ -242,7 +242,7 @@ export function drive(d: Driver, dt: number, g: Ground, o: Order) {
   let { aim, max } = lookAlong(d, 5 + v * 0.55, o.top);
   // tagliando la curva si prenderebbe lo spigolo: si punta al vertice
   if (d.path[0] && !g.clear(d, aim)) aim = d.path[0];
-  const err = wrap(Math.atan2(-(aim.x - d.x), -(aim.z - d.z)) - d.yaw);
+  const err = wrapAngle(Math.atan2(-(aim.x - d.x), -(aim.z - d.z)) - d.yaw);
   if (Math.abs(err) > 0.5) max = Math.min(max, Math.max(5, o.top * (1 - Math.abs(err) / 1.7)));
   if (o.stop) max = Math.min(max, Math.sqrt(2 * LIMITS.brake * 0.45 * Math.max(0, left - 1.5)));
 
@@ -268,7 +268,7 @@ export function drive(d: Driver, dt: number, g: Ground, o: Order) {
   if (free < len) max = Math.min(max, Math.sqrt(2 * LIMITS.brake * 0.8 * Math.max(0, free - 1.2)));
   d.turn += clamp(best - d.turn, -7 * dt, 7 * dt);
   d.speed += clamp(max - d.speed, -LIMITS.brake * dt, LIMITS.gas * dt);
-  d.yaw = wrap(d.yaw + d.turn * dt * (d.speed < 0 ? -1 : 1));
+  d.yaw = wrapAngle(d.yaw + d.turn * dt * (d.speed < 0 ? -1 : 1));
   const moved = move(d, dt, g);
 
   // fermo ma vorrebbe andare: manovra dalla parte che lo gira verso il punto
@@ -304,7 +304,7 @@ function move(d: Driver, dt: number, g: Ground) {
       d.speed = 0;
       return false;
     }
-    d.yaw = wrap(d.yaw + side * Math.min(1, dt * 9));
+    d.yaw = wrapAngle(d.yaw + side * Math.min(1, dt * 9));
     d.speed *= Math.max(0, 1 - dt * 3);
   }
   d.x -= Math.sin(d.yaw) * d.speed * dt;

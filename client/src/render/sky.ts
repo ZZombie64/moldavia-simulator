@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { settings } from '../ui/settings';
+import { settings } from '../base/settings';
 import { HAZE, clayShared } from './clay';
 import { SNOISE } from './noise';
 

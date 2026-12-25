@@ -14,68 +14,23 @@ import {
   type GangState,
   type Role,
 } from '@game/shared';
-import { sfx } from '../audio/sfx';
+import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
 
 // Il venditore d'armi del garage aperto nel palazzo 12 (Davide, 16 dicembre): di giorno vende le armi coi soldi
 // della cassa della banda; l'armadio del covo mostra solo quelle già comprate. Le regole stanno nel server
-// (`buyGear` in server/src/room.ts: di giorno, vicino a lui); qui c'è solo il listino. Come il negozio di vestiti.
+// (`buyGear` in server/src/room/shops.ts: di giorno, vicino a lui); qui c'è solo il listino. Come il negozio di vestiti.
 
-export interface ArmsDeps {
-  selfId: string;
-  gang(): GangState;
+export interface ArmsDeps extends ShopDeps {
   /** il mio ruolo: le armi le compra solo l'Armato */
   role(): Role | null;
-  /** come all'armadio: 'fucile' */
-  buy(id: string): void;
 }
 
-export class ArmsShop {
-  private readonly panel = document.createElement('div');
-  private open = false;
-
-  constructor(
-    private readonly d: ArmsDeps,
-    signal: AbortSignal,
-  ) {
-    this.panel.id = 'arms';
-    this.panel.className = 'foglio hidden';
-    document.body.appendChild(this.panel);
-    signal.addEventListener('abort', () => this.panel.remove());
-    this.panel.addEventListener(
-      'click',
-      (e) => {
-        const b = (e.target as HTMLElement).closest('button');
-        if (!b?.dataset.buy) return;
-        sfx.stash();
-        this.d.buy(b.dataset.buy);
-      },
-      { signal },
-    );
+export class ArmsShop extends Shop<ArmsDeps> {
+  constructor(d: ArmsDeps, signal: AbortSignal) {
+    super('arms', d, signal);
   }
 
-  get isOpen() {
-    return this.open;
-  }
-
-  show() {
-    this.open = true;
-    this.panel.classList.remove('hidden');
-    document.exitPointerLock?.();
-    this.render();
-  }
-
-  close() {
-    this.open = false;
-    this.panel.classList.add('hidden');
-  }
-
-  /** la banda è cambiata (ho comprato, o un altro ha speso): cassa e armi nuove */
-  refresh() {
-    if (this.open) this.render();
-  }
-
-  private render() {
-    const g = this.d.gang();
+  protected page(g: GangState): ShopPage {
     const gear = gearOf(g, this.d.selfId);
     const rank = rankOf(g);
     const role = this.d.role();
@@ -97,15 +52,20 @@ export class ArmsShop {
               ? `<i class="lock">${L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`, `ANTES: ${BOOSTS[needs].name}`)}</i>`
               : locked
                 ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
-                : `<button class="buy" data-buy="${id}" ${g.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
+                : buyButton(id, o.price, g);
         return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
       })
       .join('');
-    this.panel.innerHTML =
-      `<h2>${L('ARMI E ALTRO', 'WEAPONS AND MORE', 'ARMAS Y OTRAS COSAS')}</h2>` +
-      `<p class="sub">${L(`${DEALER_NAME}, nel garage aperto del palazzo 12 · armi per l’Armato (restano tue, all’armadio scegli quale portare) e roba per Forte, Scassinatore, Armato e Fred`, `${DEALER_NAME}, in the open garage of block 12 · weapons for the Gunman (they stay yours, pick one at the wardrobe) and gear for the Muscle, the Lockpicker, the Gunman and Fred`, `${DEALER_NAME}, en el garaje abierto del bloque 12 · armas para el Pistolero (se quedan para ti, en el armario eliges cuál llevar) y material para el Forzudo, el Cerrajero, el Pistolero y Fred`)}</p>` +
-      `<p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
-      `<div class="body">${cards}</div>` +
-      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
+    return {
+      title: L('ARMI E ALTRO', 'WEAPONS AND MORE', 'ARMAS Y OTRAS COSAS'),
+      subs: [
+        L(
+          `${DEALER_NAME}, nel garage aperto del palazzo 12 · armi per l’Armato (restano tue, all’armadio scegli quale portare) e roba per Forte, Scassinatore, Armato e Fred`,
+          `${DEALER_NAME}, in the open garage of block 12 · weapons for the Gunman (they stay yours, pick one at the wardrobe) and gear for the Muscle, the Lockpicker, the Gunman and Fred`,
+          `${DEALER_NAME}, en el garaje abierto del bloque 12 · armas para el Pistolero (se quedan para ti, en el armario eliges cuál llevar) y material para el Forzudo, el Cerrajero, el Pistolero y Fred`,
+        ),
+      ],
+      cards,
+    };
   }
 }

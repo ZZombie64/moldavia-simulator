@@ -1,3 +1,4 @@
+import { $, esc } from './dom';
 import {
   BRIDGE_RANK,
   heistNeeds,
@@ -21,9 +22,6 @@ import { tracking } from '../heist/jobs';
 
 // La lavagna del colpo in banca, aperta (docs/colpo-banca.md): per ogni setup le strade possibili e le voci di stanotte, quello
 // da tenere a mente, i ruoli e il via. Dice cosa si può fare, non dove andare passo per passo: quello si scopre in giro.
-
-const $ = (id: string) => document.getElementById(id)!;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 let shown: HeistSetup | null = null;
 

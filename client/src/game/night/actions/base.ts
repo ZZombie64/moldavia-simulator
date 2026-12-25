@@ -1,0 +1,241 @@
+import { CASHIER_NAME, CLERK_NAME, DEALER_NAME, L, MARKET_NAME } from '@game/shared';
+import { toast } from '../../../ui/screens';
+import type { NightParts } from '../parts';
+import type { Actions } from './types';
+
+/** Quello che si fa alla base e nei negozi: lavagne, banco, Zio Tolea, armadio, garage. */
+export function baseActions(n: NightParts) {
+  const {
+    d,
+    net,
+    garage,
+    inv,
+    grab,
+    sendPlace,
+    market,
+    clothes,
+    arms,
+    openPanel,
+    isDay,
+    canClose,
+    player,
+    wardrobe,
+  } = n;
+  return {
+    stash: {
+      prompt() {
+        return inv.count()
+          ? L(
+              `E · deposita tutto (${inv.value()} lei)`,
+              `E · drop off everything (${inv.value()} lei)`,
+              `E · deja todo en el depósito (${inv.value()} lei)`,
+            )
+          : L(
+              'Banco della banda: qui si deposita la roba',
+              'Gang counter: drop off the stuff here',
+              'Mostrador de la banda: aquí se deja el botín',
+            );
+      },
+      press() {
+        const ids = [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
+        if (!ids.length)
+          return toast(
+            L(
+              'Non hai niente da depositare',
+              'You have nothing to drop off',
+              'No tienes nada que dejar',
+            ),
+          );
+        // la posizione prima del deposito: il server controlla che si sia davvero alla base
+        sendPlace();
+        net.send({ t: 'stash', items: ids });
+      },
+    },
+    board: {
+      prompt() {
+        if (isDay)
+          return L(
+            'E · lavagna: chi fa cosa stanotte, mappa e soffiate',
+            'E · blackboard: who does what tonight, map and tips',
+            'E · pizarra: quién hace qué esta noche, mapa y chivatazos',
+          );
+        return canClose()
+          ? L(
+              'E · chiudi la notte (tutti alla base)',
+              'E · end the night (everyone at the base)',
+              'E · cierra la noche (todos en la base)',
+            )
+          : L(
+              'Lavagna: il capo chiude la notte da qui',
+              'Blackboard: the boss ends the night from here',
+              'Pizarra: el jefe cierra la noche desde aquí',
+            );
+      },
+      press() {
+        if (isDay) return d.openPanel('lobby');
+        if (!canClose())
+          return toast(
+            L(
+              'Solo il capo può chiudere la notte',
+              'Only the boss can end the night',
+              'Solo el jefe puede cerrar la noche',
+            ),
+          );
+        sendPlace();
+        net.send({ t: 'endNight' });
+      },
+    },
+    shop: {
+      prompt() {
+        return isDay
+          ? L(
+              'E · lo Zio Tolea, il ricettatore: compra per la banda',
+              'E · Uncle Tolea, the fence: buy for the gang',
+              'E · el tío Tolea, el perista: compra para la banda',
+            )
+          : L('Lo Zio Tolea dorme', 'Uncle Tolea is asleep', 'El tío Tolea duerme');
+      },
+      press() {
+        if (!isDay)
+          return toast(
+            L(
+              'Lo Zio Tolea russa. Si compra di giorno.',
+              'Uncle Tolea is snoring. You buy during the day.',
+              'El tío Tolea ronca. Se compra de día.',
+            ),
+          );
+        return d.openPanel('shop-screen');
+      },
+    },
+    trophies: {
+      prompt() {
+        return isDay
+          ? L(
+              'E · la bacheca dei trofei della banda',
+              'E · the gang’s trophy board',
+              'E · el tablón de trofeos de la banda',
+            )
+          : L('La bacheca dei trofei', 'The trophy board', 'El tablón de trofeos');
+      },
+      press() {
+        if (isDay) d.openPanel('trophy-screen');
+      },
+    },
+    heistBoard: {
+      prompt() {
+        return isDay
+          ? L(
+              'E · la lavagna del colpo in banca',
+              'E · the bank heist board',
+              'E · la pizarra del golpe al banco',
+            )
+          : L(
+              'La lavagna del colpo: se ne parla di giorno',
+              'The heist board: talk about it by day',
+              'La pizarra del golpe: se habla de eso de día',
+            );
+      },
+      press() {
+        if (isDay) d.openPanel('heist-screen');
+      },
+    },
+    wardrobe: {
+      prompt() {
+        return L(
+          'E · armadio: vestiti, borse, attrezzi, armi',
+          'E · wardrobe: clothes, bags, tools, weapons',
+          'E · armario: ropa, bolsas, herramientas, armas',
+        );
+      },
+      press() {
+        return openPanel(wardrobe, () => wardrobe?.open(player.feet, player.yaw));
+      },
+    },
+    market: {
+      prompt() {
+        return isDay
+          ? L(
+              `E · ${CASHIER_NAME}, il cassiere dello ${MARKET_NAME}: fai la spesa`,
+              `E · ${CASHIER_NAME}, the ${MARKET_NAME} cashier: do some shopping`,
+              `E · ${CASHIER_NAME}, el cajero del ${MARKET_NAME}: haz la compra`,
+            )
+          : L('Lo Sputnik è chiuso', 'The Sputnik is shut', 'El Sputnik está cerrado');
+      },
+      press() {
+        if (!isDay)
+          return toast(
+            L(
+              'Lo Sputnik è chiuso. Filipp riapre di giorno.',
+              'The Sputnik is shut. Filipp opens again by day.',
+              'El Sputnik está cerrado. Filipp vuelve a abrir de día.',
+            ),
+          );
+        return openPanel(market, () => market?.show());
+      },
+    },
+    clothes: {
+      prompt() {
+        return isDay
+          ? L(
+              `E · ${CLERK_NAME}, il commesso: compra i vestiti`,
+              `E · ${CLERK_NAME}, the shop assistant: buy clothes`,
+              `E · ${CLERK_NAME}, el dependiente: compra ropa`,
+            )
+          : L(
+              'Il negozio di vestiti è chiuso',
+              'The clothes shop is shut',
+              'La tienda de ropa está cerrada',
+            );
+      },
+      press() {
+        if (!isDay)
+          return toast(
+            L(
+              'Il negozio di vestiti è chiuso. Franciscu riapre di giorno.',
+              'The clothes shop is shut. Franciscu opens again by day.',
+              'La tienda de ropa está cerrada. Franciscu vuelve a abrir de día.',
+            ),
+          );
+        return openPanel(clothes, () => clothes?.show());
+      },
+    },
+    arms: {
+      prompt() {
+        return isDay
+          ? L(
+              `E · ${DEALER_NAME}: compra le armi`,
+              `E · ${DEALER_NAME}: buy weapons`,
+              `E · ${DEALER_NAME}: compra armas`,
+            )
+          : L(
+              `${DEALER_NAME} di notte non vende`,
+              `${DEALER_NAME} doesn’t sell at night`,
+              `${DEALER_NAME} no vende de noche`,
+            );
+      },
+      press() {
+        if (!isDay)
+          return toast(
+            L(
+              `${DEALER_NAME} di notte non vende: torna di giorno.`,
+              `${DEALER_NAME} doesn’t sell at night: come back by day.`,
+              `${DEALER_NAME} no vende de noche: vuelve de día.`,
+            ),
+          );
+        return openPanel(arms, () => arms?.show());
+      },
+    },
+    garage: {
+      prompt(f) {
+        return garage.prompt(f.device);
+      },
+      press(f) {
+        // prima la posizione: il server controlla che si sia davvero lì
+        sendPlace();
+        if (garage.use(f.device) === 'workshop')
+          openPanel(garage.workshop, () => garage.workshop.open(player.feet));
+        return;
+      },
+    },
+  } satisfies Partial<Actions>;
+}
