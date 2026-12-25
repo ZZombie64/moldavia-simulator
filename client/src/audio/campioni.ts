@@ -1,6 +1,7 @@
 // Il lettore degli effetti sonori: campioni registrati (suoni/effetti.mp3, tutti in fila) con più varianti per suono,
 // pescate senza ripetere l'ultima. Li genera suoni/genera.py: lì stanno la forma e il volume di ognuno.
 // Da dove arrivano (distanza, panorama, eco) lo decide sfx.ts.
+import { feed } from './catene';
 import url from './suoni/effetti.mp3?url';
 import index from './suoni/effetti.json';
 
@@ -43,7 +44,9 @@ export interface Play {
 
 /** Suona un campione in dest. Finché il file non è arrivato, silenzio. */
 export function play(name: Sound, dest: AudioNode | null, o: Play = {}) {
-  if (!ctx || !buffer || !dest) return;
+  const loud = o.gain ?? 1;
+  // un volume che non è un numero farebbe saltare chi ha chiamato
+  if (!ctx || !buffer || !dest || !Number.isFinite(loud)) return;
   const takes = INDEX[name];
   let k = Math.floor(Math.random() * takes.length);
   if (takes.length > 1 && k === last.get(name)) k = (k + 1) % takes.length;
@@ -54,8 +57,9 @@ export function play(name: Sound, dest: AudioNode | null, o: Play = {}) {
   src.buffer = buffer;
   src.playbackRate.value = (o.rate ?? 1) * (0.97 + Math.random() * 0.06);
   const g = ctx.createGain();
-  const v = level * (o.gain ?? 1);
+  const v = level * loud;
   src.connect(g).connect(dest);
+  feed(src, [g], dest);
   if (!o.loop) {
     g.gain.value = v;
     src.start(t, shift + start, dur);

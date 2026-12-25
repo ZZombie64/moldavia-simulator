@@ -10,13 +10,16 @@ import nightUrl from './suoni/letto-notte.mp3?url';
 import dayUrl from './suoni/letto-giorno.mp3?url';
 import lakeUrl from './suoni/letto-lago.mp3?url';
 import { loadSamples, play, type Play, type Sound } from './campioni';
+import { chain, cut, feed, nodesOf } from './catene';
+import { Voices } from './voci';
 import { BRIDGE, LAKE_EDGE } from '../world/navi/layout';
 
 export type P3 = [number, number, number];
 
 let ctx: AudioContext | null = null;
-let master: GainNode;
-/** i gruppi con un volume loro nelle impostazioni; tutti finiscono in master */
+/** il volume generale, uno per gli effetti e uno per tutto il resto: ognuno ha il suo compressore */
+let masters: { effects: GainNode; rest: GainNode };
+/** i gruppi con un volume loro nelle impostazioni; finiscono nei due masters */
 export interface Volumes {
   effects: number;
   ambience: number;
@@ -40,6 +43,37 @@ export function setDaylight(d: number) {
   daylight = d;
 }
 
+/**
+ * I botti superano il volume pieno: un compressore li schiaccia invece di farli gracchiare. Musica, radio e ambiente
+ * ne hanno uno loro, uguale: così quando si spara tanto non si abbassano insieme agli spari.
+ */
+function makeMasters(c: AudioContext) {
+  // le due uscite insieme possono superare 1: sotto 0,85 passa tutto com'è, sopra si arrotonda
+  const half = c.createGain();
+  half.gain.value = 0.5;
+  const soft = c.createWaveShaper();
+  const K = 0.85;
+  soft.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = i / 1024 - 2;
+    const a = Math.abs(x);
+    return a <= K ? x : Math.sign(x) * (K + (1 - K) * Math.tanh((a - K) / (1 - K)));
+  });
+  half.connect(soft).connect(c.destination);
+  const make = () => {
+    const g = c.createGain();
+    g.gain.value = MIX * volume;
+    const limit = c.createDynamicsCompressor();
+    limit.threshold.value = -10;
+    limit.knee.value = 8;
+    limit.ratio.value = 9;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.22;
+    g.connect(limit).connect(half);
+    return g;
+  };
+  return { effects: make(), rest: make() };
+}
+
 /** Va chiamato dopo un gesto dell'utente (clic): i browser non suonano prima. */
 export function initAudio() {
   if (ctx) {
@@ -47,12 +81,11 @@ export function initAudio() {
     return;
   }
   ctx = new AudioContext();
-  master = ctx.createGain();
-  master.gain.value = MIX * volume;
+  masters = makeMasters(ctx);
   const group = (id: keyof Volumes) => {
     const g = ctx!.createGain();
     g.gain.value = volumes[id];
-    g.connect(master);
+    g.connect(id === 'effects' ? masters.effects : masters.rest);
     return g;
   };
   mixer = {
@@ -61,14 +94,6 @@ export function initAudio() {
     music: group('music'),
     radio: group('radio'),
   };
-  // i botti superano il volume pieno: un compressore li schiaccia invece di farli gracchiare
-  const limit = ctx.createDynamicsCompressor();
-  limit.threshold.value = -10;
-  limit.knee.value = 8;
-  limit.ratio.value = 9;
-  limit.attack.value = 0.002;
-  limit.release.value = 0.22;
-  master.connect(limit).connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -86,7 +111,7 @@ export function setVolume(v: number, of: Volumes = volumes) {
   volume = v;
   volumes = { ...of };
   if (!ctx) return;
-  master.gain.setTargetAtTime(MIX * v, ctx.currentTime, 0.05);
+  for (const g of Object.values(masters)) g.gain.setTargetAtTime(MIX * v, ctx.currentTime, 0.05);
   for (const id of Object.keys(mixer) as (keyof Volumes)[])
     mixer[id].gain.setTargetAtTime(volumes[id], ctx.currentTime, 0.05);
 }
@@ -97,7 +122,8 @@ export const getVolume = (of: keyof Volumes) => volume * volumes[of];
 export const listenerPos = () => listener;
 
 export function setListener(x: number, y: number, z: number, yaw: number) {
-  Object.assign(listener, { x, y, z, yaw });
+  // una posizione rotta zittirebbe tutto: si resta all'ultima buona
+  if (Number.isFinite(x + y + z + yaw)) Object.assign(listener, { x, y, z, yaw });
 }
 
 /** Uscita con volume e panorama in base alla distanza da chi ascolta (null = suono "addosso"). */
@@ -108,7 +134,8 @@ function out(pos?: [number, number, number] | null, range = 25): AudioNode | nul
     dz = pos[2] - listener.z,
     dy = pos[1] - listener.y;
   const dist = Math.hypot(dx, dy, dz);
-  if (dist > range) return null;
+  // scritto così scarta anche una posizione che non è un numero
+  if (!(dist <= range)) return null;
   const g = ctx.createGain();
   g.gain.value = Math.pow(1 - dist / range, 2);
   const p = ctx.createStereoPanner();
@@ -120,7 +147,25 @@ function out(pos?: [number, number, number] | null, range = 25): AudioNode | nul
   air.type = 'lowpass';
   air.frequency.value = Math.max(900, 19000 * Math.exp(-dist / 32));
   g.connect(air).connect(p).connect(mixer.effects);
-  return g;
+  return chain(g, [g, air, p]);
+}
+
+/** quanto forte arriva un suono da lì (0–1; 0 fuori portata o se la posizione non è un numero) */
+function reach(pos: P3o, range: number) {
+  if (!pos) return 1;
+  const k = 1 - Math.hypot(pos[0] - listener.x, pos[1] - listener.y, pos[2] - listener.z) / range;
+  return k > 0 ? k * k : 0;
+}
+/** quanti spari e quanti suoni di contorno insieme; due spari a meno di 22 ms l'orecchio li sente come uno */
+const shots = new Voices(14, 0.022);
+const hits = new Voices(18);
+/** come out, per il contorno di una sparatoria: k quanto conta, secs quanto dura. null se non c'è posto */
+function crowd(pos: P3, range: number, k: number, secs: number) {
+  const now = ctx?.currentTime ?? 0;
+  const v = ctx && hits.admit(reach(pos, range) * k, now, now, secs);
+  const d = v && out(pos, range);
+  if (v && d) v.stop = () => cut(d);
+  return d;
 }
 
 function noise(
@@ -145,6 +190,7 @@ function noise(
   g.gain.linearRampToValueAtTime(gain, t0 + Math.min(0.01, dur / 4));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(f).connect(g).connect(dest);
+  feed(src, [f, g], dest);
   src.start(t0, Math.random() * 1.5, dur + 0.05);
 }
 
@@ -166,12 +212,13 @@ function tone(
   g.gain.setValueAtTime(gain, t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(dest);
+  feed(o, [g], dest);
   o.start(t0);
   o.stop(t0 + dur + 0.02);
 }
 
 /** l'eco: una stanza piccola piena di mobili, e la strada fra i palazzi che rimanda il botto */
-let rooms: { inside: ConvolverNode; outside: ConvolverNode };
+let rooms: { inside: AudioNode; outside: AudioNode };
 function makeRooms(c: AudioContext) {
   const make = (secs: number, decay: number, dull: number, slaps: [number, number][]) => {
     const n = Math.floor(c.sampleRate * secs);
@@ -198,7 +245,7 @@ function makeRooms(c: AudioContext) {
     conv.connect(mixer.effects);
     return conv;
   };
-  rooms = {
+  const room = {
     inside: make(0.7, 9, 0.35, [
       [0.012, 0.5],
       [0.021, 0.4],
@@ -211,6 +258,13 @@ function makeRooms(c: AudioContext) {
       [0.86, 0.1],
     ]),
   };
+  const inside = c.createGain();
+  inside.connect(room.inside);
+  // un po' esce dalle finestre
+  const leak = c.createGain();
+  leak.gain.value = 0.16;
+  inside.connect(leak).connect(room.outside);
+  rooms = { inside, outside: room.outside };
 }
 const curves = new Map<number, Float32Array<ArrayBuffer>>();
 /** distorsione morbida: è quello che fa sembrare forte un botto anche a volume basso */
@@ -226,18 +280,31 @@ const curve = (drive: number) => {
 
 /**
  * Uscita di uno sparo: distorsione, poi la distanza (acuti che si perdono, ritardo del suono) e l'eco
- * del posto in cui si spara. Restituisce dove collegare gli strati e quando farli partire.
+ * del posto in cui si spara. Restituisce dove collegare gli strati e quando farli partire; null se è troppo lontano o
+ * se ci sono già abbastanza spari più forti. weight: quanto conta quest'arma, secs: quanto dura il colpo.
  */
 function blastBus(
   pos: [number, number, number] | null | undefined,
   range: number,
   indoor: boolean,
   drive: number,
+  weight: number,
+  secs: number,
 ) {
-  const d = out(pos, range);
-  if (!d) return null;
-  const c = ctx!;
+  if (!ctx) return null;
+  const c = ctx;
   const dist = pos ? Math.hypot(pos[0] - listener.x, pos[1] - listener.y, pos[2] - listener.z) : 0;
+  const t = c.currentTime + Math.min(0.5, dist / 340);
+  // i propri contano il doppio e non si accorpano
+  const voice = shots.admit(
+    reach(pos, range) * weight * (pos ? 1 : 2),
+    c.currentTime,
+    t,
+    secs,
+    !pos,
+  );
+  const d = voice && out(pos, range);
+  if (!d) return null;
   const bus = c.createGain();
   const shape = c.createWaveShaper();
   shape.curve = curve(drive);
@@ -245,25 +312,16 @@ function blastBus(
   far.type = 'lowpass';
   far.frequency.value = Math.max(500, 17000 * Math.exp(-dist / 34));
   bus.connect(shape).connect(far);
-  const dry = c.createGain();
-  dry.gain.value = 1 / (1 + dist / 45);
-  far.connect(dry).connect(d);
+  if (pos) (d as GainNode).gain.value *= 1 / (1 + dist / 45);
+  far.connect(d);
   const send = c.createGain();
-  send.gain.value = indoor ? 0.75 : 0.5 + Math.min(0.5, dist / 80);
   // l'eco passa dalla stessa distanza del colpo: si spegne con lei
-  const wet = c.createGain();
-  wet.gain.value = pos ? Math.pow(1 - dist / range, 1.5) : 1;
-  far
-    .connect(send)
-    .connect(wet)
-    .connect(indoor ? rooms.inside : rooms.outside);
-  if (indoor) {
-    // un po' esce dalle finestre
-    const leak = c.createGain();
-    leak.gain.value = 0.16;
-    wet.connect(leak).connect(rooms.outside);
-  }
-  return { bus, mech: d, t: c.currentTime + Math.min(0.5, dist / 340) };
+  send.gain.value =
+    (indoor ? 0.75 : 0.5 + Math.min(0.5, dist / 80)) * (pos ? Math.pow(1 - dist / range, 1.5) : 1);
+  far.connect(send).connect(indoor ? rooms.inside : rooms.outside);
+  chain(bus, [bus, shape, far, send, ...nodesOf(d)]);
+  voice.stop = () => cut(bus);
+  return { bus, mech: d, t };
 }
 type P3o = P3 | null | undefined;
 /** le formanti delle vocali: a, e, o, u */
@@ -275,6 +333,9 @@ const VOWELS: [number, number][] = [
 ];
 /** un campione da un punto del mondo (o addosso) */
 const at = (name: Sound, pos: P3o, range: number, o?: Play) => void play(name, out(pos, range), o);
+/** lo stesso per il contorno di una sparatoria: solo se c'è posto (k: quanto conta, secs: quanto dura) */
+const mid = (name: Sound, pos: P3, range: number, k: number, secs: number, o?: Play) =>
+  void play(name, crowd(pos, range, k, secs), o);
 /** un campione fra `s` secondi */
 const later = (s: number): Play => ({ at: (ctx?.currentTime ?? 0) + s });
 
@@ -363,7 +424,7 @@ export const sfx = {
   /** lo sforzo di chi solleva o lancia */
   heave: (pos?: P3) => at('sforzo', pos, 25),
   /** carne: il colpo che entra */
-  flesh: (pos: P3) => at('carne', pos, 30, later(0.03)),
+  flesh: (pos: P3) => mid('carne', pos, 30, 1.2, 0.23, later(0.03)),
   whistle: (pos: P3) => at('fischietto', pos, 90),
   /** la sirena della fabbrica di Navi: si sente in tutto il quartiere */
   factory: () => at('fabbrica', null, 1),
@@ -391,7 +452,7 @@ export const sfx = {
   lighter: (pos?: P3) => at('accendino', pos, 9),
   carDoor: (pos?: P3) => at('portiera', pos, 25),
   gunshot(pos?: P3, indoor = false) {
-    const b = blastBus(pos, 220, indoor, 1.7);
+    const b = blastBus(pos, 220, indoor, 1.7, 1, 0.6);
     if (b) play('sparo', b.bus, { at: b.t, gain: 0.6 });
   },
   /** le armi del colpo: la 9mm è secca e piena, la mitraglietta più acuta e corta, la mitragliatrice del tank grave */
@@ -401,7 +462,8 @@ export const sfx = {
       mitra: [1.5, 1.32, 0.46],
       tank: [2.5, 0.74, 0.6],
     }[kind] as [number, number, number];
-    const b = blastBus(pos, kind === 'tank' ? 260 : 220, indoor, drive);
+    const big = kind === 'tank';
+    const b = blastBus(pos, big ? 260 : 220, indoor, drive, big ? 1.3 : 1, 0.6 / rate);
     if (!b) return;
     play('sparo', b.bus, { at: b.t, gain, rate: rate * (0.97 + Math.random() * 0.06) });
     // la botta nel petto, e il ferro che scorre
@@ -418,7 +480,7 @@ export const sfx = {
   },
   /** un colpo fermato: il policarbonato dello scudo fa «toc», la corazza canta */
   block(pos: P3, on: 'scudo' | 'corazza') {
-    const d = out(pos, 45);
+    const d = crowd(pos, 45, 1, on === 'scudo' ? 0.1 : 0.3);
     if (!d) return;
     const t = ctx!.currentTime;
     const f = 0.94 + Math.random() * 0.12;
@@ -439,7 +501,7 @@ export const sfx = {
   },
   /** il passo del tank */
   stomp(pos: P3) {
-    const d = out(pos, 32);
+    const d = crowd(pos, 32, 1.2, 0.2);
     if (!d) return;
     const t = ctx!.currentTime;
     tone(d, t, 0.2, 86, 34, 0.75);
@@ -456,7 +518,7 @@ export const sfx = {
   },
   /** l'equipaggiamento che balla addosso a chi corre: cinghie, fibbie, caricatori */
   kit(pos: P3, k = 1) {
-    const d = out(pos, 20);
+    const d = crowd(pos, 20, 0.3 * k, 0.16);
     if (!d) return;
     const t = ctx!.currentTime;
     noise(d, t, 0.07, 900 + Math.random() * 500, 1.2, 0.16 * k);
@@ -479,7 +541,7 @@ export const sfx = {
   },
   /** gli stivali che arrivano a terra tutti insieme: la suola, il peso, la roba addosso */
   boots(pos: P3, k = 1) {
-    const d = out(pos, 34);
+    const d = crowd(pos, 34, k, 0.2);
     if (!d) return;
     const t = ctx!.currentTime;
     at('atterra', pos, 34, { gain: 1.1 * k, rate: 0.9 });
@@ -500,7 +562,7 @@ export const sfx = {
   rack: (pos: P3) => at('carrello', pos, 24, { ...later(0.12), gain: 1.3 }),
   /** una voce senza parole: chi è preso (corta) o chi cade (lunga, che scende) */
   grunt(pos: P3, hz: number, dying = false) {
-    const to = out(pos, dying ? 40 : 28);
+    const to = crowd(pos, dying ? 40 : 28, 1, dying ? 0.8 : 0.25);
     if (!to) return;
     const c = ctx!;
     const t = c.currentTime + 0.02;
@@ -512,6 +574,7 @@ export const sfx = {
     o.frequency.linearRampToValueAtTime(f * 1.12, t + 0.04);
     o.frequency.exponentialRampToValueAtTime(f * (dying ? 0.5 : 0.72), t + dur);
     const g = c.createGain();
+    const own: AudioNode[] = [g];
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.75, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -527,16 +590,18 @@ export const sfx = {
       const a = c.createGain();
       a.gain.value = k;
       o.connect(bp).connect(a).connect(g);
+      own.push(bp, a);
     }
     g.connect(to);
+    feed(o, own, to);
     o.start(t);
     o.stop(t + dur + 0.02);
     noise(to, t, dur * 0.6, 1300, 0.8, 0.12);
   },
   /** legno e vetro presi da un colpo (muro e metallo: impact) */
   chip(pos: P3, on: 'legno' | 'vetro') {
-    if (on === 'vetro') return at('coccio', pos, 40, { ...later(0.02), gain: 1.3 });
-    const d = out(pos, 45);
+    if (on === 'vetro') return mid('coccio', pos, 40, 0.8, 0.5, { ...later(0.02), gain: 1.3 });
+    const d = crowd(pos, 45, 0.8, 0.1);
     if (!d) return;
     const t = ctx!.currentTime + 0.02;
     noise(d, t, 0.06, 720, 1.6, 0.9);
@@ -609,15 +674,15 @@ export const sfx = {
     noise(d, t + 0.07, 0.16, 420, 1.2, 0.35);
   },
   shotgun(pos?: P3, indoor = false) {
-    const b = blastBus(pos, 340, indoor, 2.2);
+    const b = blastBus(pos, 340, indoor, 2.2, 1.6, 1.15);
     if (b) play('doppietta', b.bus, { at: b.t, gain: 0.55 });
   },
   /** il colpo che arriva: intonaco che salta, o metallo che fischia */
   impact: (pos: P3, metal: boolean) =>
-    at(metal ? 'colpo-ferro' : 'colpo-muro', pos, 45, later(0.02)),
+    mid(metal ? 'colpo-ferro' : 'colpo-muro', pos, 45, 0.8, metal ? 0.78 : 0.47, later(0.02)),
   /** un colpo che passa vicino all'orecchio: uno schiocco e il fischio che scende */
   whizz(pos: P3) {
-    const d = out(pos, 20);
+    const d = crowd(pos, 20, 1.5, 0.23);
     if (!d) return;
     const t = ctx!.currentTime;
     noise(d, t, 0.035, 5200, 0.8, 0.9);
@@ -701,7 +766,7 @@ export const sfx = {
       noise(d, t + i, 1.3, 3400, 0.6, 0.28 * (1 - i / secs / 2), 'highpass');
   },
   /** un bossolo che tintinna per terra (quelli della doppietta sono di cartone: fanno toc) */
-  casing: (pos: P3, card: boolean) => at(card ? 'cartuccia' : 'bossolo', pos, 12),
+  casing: (pos: P3, card: boolean) => mid(card ? 'cartuccia' : 'bossolo', pos, 12, 0.25, 0.35),
   /** l'arma in pugno: il carrello tirato, o i cani armati */
   cock: (shotgun: boolean) => at(shotgun ? 'cani' : 'carrello', null, 1),
   /** scatto a vuoto */
@@ -710,7 +775,7 @@ export const sfx = {
   reload: () => at('ricarica', null, 1),
   /** la mina */
   explosion(pos?: P3) {
-    const b = blastBus(pos, 400, false, 2.4);
+    const b = blastBus(pos, 400, false, 2.4, 4, 3.2);
     if (b) play('esplosione', b.bus, { at: b.t, gain: 0.5 });
   },
   mineBeep: (pos: P3) => at('bip-mina', pos, 7, { gain: 2 }),
@@ -789,6 +854,7 @@ export const sfx = {
       o.frequency.setValueAtTime(f, t);
       o.frequency.linearRampToValueAtTime(f * 0.92, t + dur);
       const g = c.createGain();
+      const own: AudioNode[] = [g];
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.35 + heat * 0.45, t + 0.025);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -805,8 +871,10 @@ export const sfx = {
         const a = c.createGain();
         a.gain.value = k * 2;
         o.connect(bp).connect(a).connect(g);
+        own.push(bp, a);
       }
       g.connect(to);
+      feed(o, own, to);
       o.start(t);
       o.stop(t + dur + 0.02);
       t += dur * (Math.random() < 0.25 ? 1.7 : 0.95);
@@ -1396,6 +1464,7 @@ export function playClip(url: string, pos?: [number, number, number] | null, ran
     const src = c.createBufferSource();
     src.buffer = b;
     src.connect(dest);
+    feed(src, [], dest);
     src.start();
   });
 }
@@ -1662,10 +1731,12 @@ export function createRadio() {
       o2.type = type;
       o2.frequency.value = f * (1 + trem);
       o2.connect(g);
+      feed(o2, [], g);
       o2.start(t);
       o2.stop(t + dur + 0.02);
     }
     o.connect(g).connect(nodes!.bus);
+    feed(o, [g], nodes!.bus);
     o.start(t);
     o.stop(t + dur + 0.02);
   };
@@ -1683,6 +1754,7 @@ export function createRadio() {
     depth.gain.linearRampToValueAtTime(f * 0.014, t + Math.min(0.3, dur));
     vib.connect(depth).connect(o.frequency);
     const g = c.createGain();
+    const own: AudioNode[] = [g];
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(gain, t + 0.04);
     g.gain.setValueAtTime(gain, t + dur * 0.75);
@@ -1699,8 +1771,11 @@ export function createRadio() {
       const a = c.createGain();
       a.gain.value = k * 3;
       o.connect(bp).connect(a).connect(g);
+      own.push(bp, a);
     }
     g.connect(nodes!.bus);
+    feed(o, own, nodes!.bus);
+    feed(vib, [depth], g);
     for (const x of [o, vib]) {
       x.start(t);
       x.stop(t + dur + 0.02);

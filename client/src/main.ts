@@ -39,6 +39,7 @@ import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
+import { warmShaders } from './render/warm';
 import { assetMesh } from './assets';
 import { loadModels } from './assets/blender';
 import { watchModels } from './assets/modelFiles';
@@ -805,6 +806,7 @@ async function main() {
     fpsFrames = 0;
     fpsFrom = at;
   };
+  await warmShaders(renderer, scene, camera);
   renderer.setAnimationLoop(frame);
 
   // accesso per debug e test dalla console
