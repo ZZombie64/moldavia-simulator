@@ -114,6 +114,7 @@ export class Dawn {
       this.room.gang.earned = (this.room.gang.earned ?? 0) + earned;
       this.room.gang.money = total;
       delete this.room.gang.bridge;
+      delete this.room.gang.bribe;
       this.room.gang.nights = night;
       // i palazzi rapinati restano in allarme per due notti; il ricettatore dimentica a metà ogni notte
       const hot: Record<string, number> = {};

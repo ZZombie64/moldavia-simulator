@@ -22,6 +22,9 @@ import {
   ROLE_INFO,
   hasBoost,
   withOffer,
+  EXTRAS,
+  extraLeft,
+  type ExtraId,
   withUse,
   usesLeft,
   type Weapon,
@@ -77,6 +80,39 @@ export class Shops {
           `${c.state.name} ha pagato il guardiano: stanotte il ponte di Navi è giù fino alle 4:30`,
           `${c.state.name} paid the keeper: tonight the Navi bridge is down until 4:30`,
           `${c.state.name} ha pagado al guarda: esta noche el puente de Navi está bajado hasta las 4:30`,
+        ),
+      ),
+    );
+    this.room.broadcastLobby();
+  }
+
+  /** una spesa facoltativa (shared/src/extras.ts): vale una volta, per la notte o per il colpo che viene */
+  extra(userId: string, id: ExtraId) {
+    const c = this.room.clients.get(userId);
+    if (!c || this.room.phase !== 'lobby' || !Object.hasOwn(EXTRAS, id)) return;
+    const { gang } = this.room;
+    const no = (it: string, en: string, es: string) => this.room.refuse(c, () => L(it, en, es));
+    if (id !== 'mazzetta' && rankOf(gang) < BRIDGE_RANK)
+      return no(
+        'Il colpo non è ancora sbloccato',
+        'The heist isn’t unlocked yet',
+        'El golpe aún no está desbloqueado',
+      );
+    const { prep } = this.room.job;
+    if (id === 'mazzetta' ? gang.bribe : !extraLeft(prep.extras, id, this.room.clients.size))
+      return no('Già pagato', 'Already paid', 'Ya está pagado');
+    if (gang.money < EXTRAS[id].price)
+      return no('Non bastano i soldi', 'Not enough money', 'No llega el dinero');
+    gang.money -= EXTRAS[id].price;
+    if (id === 'mazzetta') gang.bribe = true;
+    else prep.extras = { ...prep.extras, [id]: (prep.extras?.[id] ?? 0) + 1 };
+    saveGangs();
+    this.room.toast(
+      T(() =>
+        L(
+          `${c.state.name} ha pagato: ${EXTRAS[id].name} (${EXTRAS[id].price} lei)`,
+          `${c.state.name} paid for: ${EXTRAS[id].name} (${EXTRAS[id].price} lei)`,
+          `${c.state.name} ha pagado: ${EXTRAS[id].name} (${EXTRAS[id].price} lei)`,
         ),
       ),
     );

@@ -153,7 +153,7 @@ test('i messaggi storti si buttano e la partita continua', async (t) => {
   const [a] = await band('storti', ['a']);
   start([a!]);
   const types =
-    'role ready buy gear arm equip open pick drop stash noise outfit shot spot suspect aim resShot disturb trap disarm smash tank tie ko unlock rummage walker kid kidMist cry npcs arrest fall whack seat car mopedRide mopedTie moped sidecarRide sidecar carCtl elevator garage lift hurl landed stow heist office place porter barricade gate headlights guard guardShot partyCaos sink eat grocery move';
+    'role ready buy gear arm equip open pick drop stash noise outfit shot spot suspect aim resShot disturb trap disarm smash tank tie ko unlock rummage walker kid kidMist cry npcs arrest fall whack seat car mopedRide mopedTie moped sidecarRide sidecar carCtl elevator garage lift hurl landed stow heist office place porter barricade gate headlights guard guardShot partyCaos sink eat grocery extra move';
   for (const kind of types.split(' '))
     for (const junk of [
       '',

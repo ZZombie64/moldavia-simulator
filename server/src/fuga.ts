@@ -393,7 +393,8 @@ export class Escape {
     this.host.swap([p.x, 0.6, p.z], [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]);
     this.vel = [0, 0, 0];
     c.old = true;
-    c.car = 0.7;
+    if (this.run.state.spare) c.fine = true;
+    c.car = c.fine ? 1 : 0.7;
     c.flat = undefined;
     c.spare = undefined;
     this.sunk = 0;

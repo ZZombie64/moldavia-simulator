@@ -14,6 +14,8 @@ import {
   type Role,
   type UpgradeId,
   RANKS,
+  EXTRAS,
+  type ExtraId,
   TOOL_USES,
   usesLeft,
   type Gear,
@@ -84,6 +86,7 @@ export interface LobbyActions {
   start(): void;
   buy(id: UpgradeId): void;
   bridge(): void;
+  extra(id: ExtraId): void;
   close(): void;
 }
 
@@ -175,6 +178,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       return b;
     }),
     bridgeButton(g, act),
+    bribeButton(g, act),
   );
   document
     .querySelectorAll<HTMLElement>('.panel-close')
@@ -221,6 +225,17 @@ function bridgeButton(g: GangState, act: LobbyActions) {
         );
   b.innerHTML = `<span>${L('IL PONTE DI NAVI', 'THE NAVI BRIDGE', 'EL PUENTE DE NAVI')}</span><small>${what}</small><small>${price}</small>`;
   b.onclick = () => act.bridge();
+  return b;
+}
+
+/** la mazzetta alla pattuglia per la notte che viene (shared/src/extras.ts) */
+function bribeButton(g: GangState, act: LobbyActions) {
+  const b = document.createElement('button');
+  const { name, desc, price } = EXTRAS.mazzetta;
+  b.className = g.bribe ? 'max' : g.money < price ? 'poor' : '';
+  b.disabled = !!g.bribe || g.money < price;
+  b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${g.bribe ? L('✔ PAGATA PER STANOTTE', '✔ PAID FOR TONIGHT', '✔ PAGADA POR ESTA NOCHE') : `${price} lei`}</small>`;
+  b.onclick = () => act.extra('mazzetta');
   return b;
 }
 

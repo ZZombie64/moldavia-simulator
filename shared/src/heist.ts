@@ -20,6 +20,7 @@ import {
   type GuardKind,
   type P3,
 } from './heistPlan';
+import { VEST_HP, type HeistExtras } from './extras';
 import { BRIDGE_HEAD, CHASE_POINTS, SPARE_SPOTS, type HeistChase } from './heistEscape';
 
 // Il colpo alla banca di Navi (docs/colpo-banca.md). Qui c'è tutto quello che server e client devono vedere uguale:
@@ -120,6 +121,8 @@ export interface HeistPrep {
   wins: number;
   /** il samovar d'oro è in garage */
   samovar?: boolean;
+  /** le spese facoltative già pagate per il prossimo colpo: si usano una volta (extras.ts) */
+  extras?: HeistExtras;
 }
 export const freshPrep = (seed: number): HeistPrep => ({ seed, done: [], photos: [], wins: 0 });
 
@@ -172,6 +175,9 @@ export const PHOTO_TIP: Record<HeistPhoto, Txt> = {
 
 export const HEIST_HP = 100;
 export const HEIST_HP_ARMATO = 150;
+/** la vita piena di uno: conta il ruolo, e il giubbotto se ce l'ha */
+export const heistHp = (m: Pick<HeistMan, 'role' | 'vest'>) =>
+  (m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP) + (m.vest ? VEST_HP : 0);
 /** al riparo la vita risale fin qui */
 export const HEIST_REGEN_TO = 50;
 /** quanto si resta a terra prima di essere fuori, e quanto ci mette un compagno a rialzarti */
@@ -254,6 +260,8 @@ export const BRIDGE_RISE_MS = 26000;
 export interface HeistMan {
   role: HeistRole;
   hp: number;
+  /** ha il giubbotto (extras.ts) */
+  vest?: boolean;
   /** a terra: fino a quando può essere rialzato (ora del server) */
   down?: number;
   /** si è già rialzato da solo una volta */
@@ -309,6 +317,10 @@ export interface HeistState {
   /** cassette di sicurezza già aperte, e i carichi trovati dentro: fuori dal borsone, pagati alla fine */
   boxes: number[];
   bonus: number;
+  /** il basista ha detto quali hanno l'oro dentro */
+  tip?: boolean;
+  /** pagata la riserva buona: se l'auto è andata ce n'è un'altra uguale */
+  spare?: boolean;
   /** porte aperte ma riaccostate: non ci si vede attraverso */
   shut: string[];
   /** l'imprevisto in corso, e fino a quando */
@@ -850,19 +862,29 @@ export function heistMission(
     return [w[0], w[1] + dy, w[2]];
   };
   const lift = (p: P3, dy: number): P3 => [p[0], p[1] + dy, p[2]];
+  // col basista contano solo quelle con l'oro
+  const gold = boxLoads(h.seed, h.crew, plan.cassette.length);
+  const boxes = plan.cassette.map((_, i) => i).filter((i) => !h.tip || gold[i]);
+  const opened = boxes.filter((i) => h.boxes.includes(i)).length;
   const boxesGoal = (): HeistGoal => ({
     id: 'cassette',
     text: T(() =>
-      L(
-        `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro in più`,
-        `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold extra gold`,
-        `Forzad las cajas de seguridad (${h.boxes.length} de ${plan.cassette.length}): en algunas hay más oro`,
-      ),
+      h.tip
+        ? L(
+            `Il basista dice che l’oro è solo in queste cassette (${opened} di ${boxes.length})`,
+            `The inside man says the gold is only in these boxes (${opened} of ${boxes.length})`,
+            `El de dentro dice que el oro está solo en estas cajas (${opened} de ${boxes.length})`,
+          )
+        : L(
+            `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro in più`,
+            `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold extra gold`,
+            `Forzad las cajas de seguridad (${h.boxes.length} de ${plan.cassette.length}): en algunas hay más oro`,
+          ),
     ),
-    done: h.boxes.length === plan.cassette.length,
+    done: opened === boxes.length,
     optional: true,
     best: 'scassinatore',
-    at: plan.cassette.flatMap((s, i) => (h.boxes.includes(i) ? [] : [up(s)])),
+    at: boxes.flatMap((i) => (h.boxes.includes(i) ? [] : [up(plan.cassette[i]!)])),
   });
   const doorAt = (id: DoorId) => up({ ...doorOf(plan, id), y: 1.3 });
   const gates = doorsOf(plan, 'cancello').map((d) => up({ ...d, y: 1.3 }));
@@ -1324,6 +1346,8 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     beamsOff: day,
     boxes: [],
     bonus: 0,
+    ...(prep.extras?.basista ? { tip: true } : {}),
+    ...(prep.extras?.riserva ? { spare: true } : {}),
     shut: [],
     code: false,
     bolts: false,

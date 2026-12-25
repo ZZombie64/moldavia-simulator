@@ -28,6 +28,7 @@ import {
   spikeV,
   streetMen,
   type ChasePhase,
+  type HeistExtras,
   type NpcState,
   type Vec3,
 } from '@game/shared';
@@ -59,10 +60,10 @@ const phase = (p: Player, want: ChasePhase, max: number) =>
   );
 
 /** la banda in banca, l'allarme suonato e l'oro già nel baule; l'auto davanti */
-async function loud(room: string, n: number, gold = 6) {
+async function loud(room: string, n: number, gold = 6, extras?: HeistExtras) {
   const all = await band(room, ['a', 'b', 'c', 'd', 'e'].slice(0, n), {
     earned: 1e6,
-    heist: { ...freshPrep(SEED), done: [...heistNeeds(n)] },
+    heist: { ...freshPrep(SEED), done: [...heistNeeds(n)], extras },
   });
   all.forEach((p, i) => p.say({ t: 'heist', act: { a: 'role', role: HEIST_ROLES[i]! } }));
   all[0]!.say({ t: 'heist', act: { a: 'start' } });
@@ -430,6 +431,22 @@ test('l’auto in fondo al lago: ce n’è una di riserva dalla parte dove siete
   pass(6);
   const { spare } = chase(a);
   assert.ok(spare !== undefined && SPARE_SPOTS[spare]!.x < NAVI_SHORE_X);
+});
+
+test('la riserva pagata prima è come nuova', async () => {
+  for (const good of [false, true]) {
+    const { a, r } = await loud(`buona-${good}`, 1, 6, good ? { riserva: 1 } : undefined);
+    a.go(OUT);
+    phase(a, 'piazza', 1);
+    r.car.pos = [240, -2.4, -58];
+    a.go(HERE);
+    pass(6);
+    const spot = SPARE_SPOTS[chase(a).spare!]!;
+    a.go([spot.x + 1, 0, spot.z]);
+    pass(0.3);
+    assert.ok(chase(a).old);
+    assert.deepEqual([!!chase(a).fine, chase(a).car], good ? [true, 1] : [false, 0.7]);
+  }
 });
 
 test('blocchi leggeri e strisce: si sfondano, si bucano, si scansano', async () => {

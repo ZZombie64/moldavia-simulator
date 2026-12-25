@@ -5,6 +5,7 @@ import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { Gear, ToolId, Weapon } from './gear';
+import type { ExtraId } from './extras';
 import type {
   GuardNet,
   HeistAct,
@@ -25,6 +26,7 @@ import type { ElevatorState } from './elevator';
 export * from './bridge';
 export * from './shifts';
 export * from './heist';
+export * from './extras';
 export * from './heistPlan';
 export * from './heistEscape';
 export * from './heistJobs';
@@ -483,6 +485,8 @@ export interface GangState {
   tally?: TrophyTally;
   /** pagato lo Zio Tolea: la prossima notte (o questa) il ponte di Navi è giù (bridge.ts) */
   bridge?: boolean;
+  /** pagata la pattuglia: la prossima notte (o questa) la milizia ci mette di più (extras.ts) */
+  bribe?: boolean;
   /** il colpo alla banca di Navi: i setup fatti (heist.ts) */
   heist?: HeistPrep;
 }
@@ -792,6 +796,8 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** dallo Zio Tolea, di giorno: il ponte di Navi giù per la notte (bridge.ts) */
   | { t: 'bridge' }
+  /** una spesa facoltativa (extras.ts) */
+  | { t: 'extra'; buy: ExtraId }
   /** a nuoto nel lago: la roba che avevo in mano e nelle borse è andata a fondo */
   | { t: 'sink'; items: string[] }
   /** all'armadio: compra per sé (vedi offerOf) */

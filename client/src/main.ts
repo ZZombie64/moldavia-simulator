@@ -298,6 +298,10 @@ async function main() {
     renderHeistBoard(lobby, net!.selfId, comingSeed(lobby), {
       role: (role) => net!.send({ t: 'heist', act: { a: 'role', role } }),
       start: () => net!.send({ t: 'heist', act: { a: 'start' } }),
+      extra: (buy) => {
+        sfx.markPurchase();
+        net!.send({ t: 'extra', buy });
+      },
     });
   function closePanel() {
     showScreen('none');
@@ -440,6 +444,10 @@ async function main() {
       bridge: () => {
         sfx.markPurchase();
         n.send({ t: 'bridge' });
+      },
+      extra: (buy) => {
+        sfx.markPurchase();
+        n.send({ t: 'extra', buy });
       },
       close: closePanel,
     };

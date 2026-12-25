@@ -319,10 +319,12 @@ export class BankJob {
       if (samovar) p.samovar = true;
       delete p.parts;
       delete p.how;
+      delete p.extras;
     } else if (h.inside) {
       // andata male: armi, auto e trapano sono rimasti là, il resto resta
       p.done = p.done.filter((s) => !heistNeeds(h.crew).includes(s));
       delete p.how;
+      delete p.extras;
     }
     saveGangs();
     this.room.lastNight = {

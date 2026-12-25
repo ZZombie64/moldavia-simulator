@@ -12,6 +12,7 @@ import {
   bodyKey,
   comboKey,
   gearOf,
+  BRIBE_DELAY,
   TOOL_USES,
   usesLeft,
   type ToolId,
@@ -130,7 +131,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     passable: (h) => villaGates.passable(h),
     raid: () => heist && !!bank.state?.loud,
     street: () => escape?.targets() ?? [],
-    extraDelay: lv('radio') * 10,
+    extraDelay: lv('radio') * 10 + (net.lobby.gang.bribe ? BRIBE_DELAY : 0),
     rides: () => [
       {
         key: 'auto',

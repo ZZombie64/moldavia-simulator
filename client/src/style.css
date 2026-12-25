@@ -2148,8 +2148,20 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
+#heist-extras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#heist-extras button:disabled:not(.done) {
+  background: var(--grana), var(--carta-scura);
+  box-shadow: none;
+}
+#heist-extras button.done .pay {
+  color: var(--verde);
+}
 /* un ruolo: un cartoncino con la puntina */
-:is(#roles, #heist-roles, #heist-setups, #shop) button {
+:is(#roles, #heist-roles, #heist-setups, #heist-extras, #shop) button {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2181,17 +2193,17 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 :is(#roles, #heist-roles, #heist-setups) button:nth-child(3n) {
   transform: rotate(0.6deg);
 }
-:is(#roles, #heist-roles, #heist-setups, #shop) button > span {
+:is(#roles, #heist-roles, #heist-setups, #heist-extras, #shop) button > span {
   font-size: 15px;
   overflow-wrap: anywhere;
 }
-:is(#roles, #heist-roles, #heist-setups, #shop) button small {
+:is(#roles, #heist-roles, #heist-setups, #heist-extras, #shop) button small {
   font-size: 13px;
   letter-spacing: -0.3px;
   line-height: 1.2;
   color: var(--inchiostro-2);
 }
-:is(#roles, #heist-roles, #heist-setups, #shop) button:hover:not(:disabled) {
+:is(#roles, #heist-roles, #heist-setups, #heist-extras, #shop) button:hover:not(:disabled) {
   background: var(--grana), #f3ead0;
   transform: translateY(-3px);
 }

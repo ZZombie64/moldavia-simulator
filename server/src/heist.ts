@@ -2,8 +2,7 @@ import {
   BANK_OUT,
   BRIDGE_RISE_MS,
   HEIST_DOWN_MS,
-  HEIST_HP,
-  HEIST_HP_ARMATO,
+  heistHp,
   HEIST_PHOTOS,
   HEIST_REGEN_TO,
   PUBLIC_ROOMS,
@@ -257,9 +256,12 @@ export class HeistRun {
   }
 
   private man(role: HeistRole): HeistMan {
+    // i giubbotti pagati, uno a testa finché ce n'è
+    const vest = Object.keys(this.state.men).length < (this.prep.extras?.giubbotti ?? 0);
     return {
       role,
-      hp: role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP,
+      hp: heistHp({ role, vest }),
+      ...(vest ? { vest } : {}),
       bag: 0,
       quiet: this.prep.done.includes('silenziatori') ? SILENT_SHOTS : 0,
       sacks: this.prep.done.includes('sacchi') ? SACKS_EACH : 0,
@@ -687,7 +689,7 @@ export class HeistRun {
   }
 
   private full(m: HeistMan) {
-    return m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+    return heistHp(m);
   }
   private rise(m: HeistMan, hp: number, self: boolean) {
     delete m.down;
