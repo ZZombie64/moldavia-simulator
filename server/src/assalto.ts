@@ -3,10 +3,12 @@ import {
   bankClear,
   bankFree,
   bankRoute,
+  breachFoot,
   bankSees,
   roomAt,
   roomOf,
   doorOf,
+  type BankBreach,
   type BankDoorway,
   type BankPlan,
   type DrillDoor,
@@ -49,7 +51,6 @@ export interface Guard extends XZ {
   notice: number;
   by: string;
   callAt: number;
-  handsUntil: number;
   /** tenuta ferma da dietro fino a; quando ha sentito l'ultima cosa, e quando si muove per andare a vedere */
   heldUntil: number;
   heardAt: number;
@@ -95,6 +96,8 @@ export interface Guard extends XZ {
   /** quanto regge ancora lo scudo (0: spaccato), e quanti colpi in testa tiene la visiera del tank */
   shield?: number;
   visor?: number;
+  /** l'ultima volta che ha sparato mirando davvero (vedi AIMERS) */
+  aimedAt?: number;
 }
 type Doing =
   | 'va'
@@ -111,6 +114,8 @@ type Doing =
 
 export interface Battle {
   plan: BankPlan;
+  /** i muri già saltati: da lì si può anche andarsene */
+  holes(): BankBreach[];
   /** porte aperte, e porte per cui passano loro (hanno le chiavi) */
   open(): string[];
   ways(): string[];
@@ -119,6 +124,8 @@ export interface Battle {
   /** il trapano che gira: su quale porta, se c'è */
   drill(): DrillDoor | null;
   jam(): void;
+  /** quanti siete */
+  crew(): number;
   move(g: Guard, speed: number, dt: number): boolean;
 }
 
@@ -161,23 +168,35 @@ export const HP: Record<GuardKind, number> = {
   capo: 80,
   milite: 80,
   assalto: 150,
-  scudo: 90,
-  tank: 340,
+  scudo: 180,
+  tank: 640,
 };
 /** la milizia che arriva da fuori, non chi lavora in banca */
 export const isPolice = (k: GuardKind) => k !== 'vecchio' && k !== 'giovane' && k !== 'capo';
-/** lo scudo: regge circa 14 colpi di pistola, para chi spara da davanti (mezzo angolo), poi si resta storditi */
-export const SHIELD_HP = 500;
+/**
+ * lo scudo: regge circa 34 colpi di pistola (Phil, 25 dicembre: era 14), para chi spara da davanti (mezzo angolo), poi si
+ * resta storditi un attimo
+ */
+export const SHIELD_HP = 1200;
 export const SHIELD_COS = Math.cos((58 * Math.PI) / 180);
-export const STUN_MS = 2500;
+export const STUN_MS = 1300;
 /** il tank: quanti colpi in testa regge la visiera, quanto del danno passa la corazza */
-export const VISOR_HITS = 6;
-export const TANK_ARMOR = 1 / 3;
+export const VISOR_HITS = 14;
+export const TANK_ARMOR = 1 / 5;
+/** e quanto passa in testa quando la visiera è saltata, rispetto a una testa qualsiasi */
+export const TANK_BARE = 0.8;
 /** lo scudo cammina piano e sta di fronte; quanto è svelto a girarsi (rad/s), lui e il tank */
 const SHIELD_WALK = 1.45;
 const TURN = { scudo: 2.4, tank: 1.7 };
 /** quanto gira le canne il tank prima di sparare: è l'avviso */
 const SPIN_MS = 1300;
+/**
+ * quanti alla volta mirano davvero alla stessa persona: gli altri sparano per tenerla giù, e di rado prendono. Così possono
+ * essere in tanti senza che ogni colpo sia una carezza. Da soli uno, che nessuno ti copre
+ */
+const AIMERS = 2;
+/** nella ressa si mira peggio */
+const CROWD_AIM = 0.6;
 const RELOAD_MS: [number, number] = [1900, 2600];
 const THROW_MS = 900;
 const ORDER_MS = 1000;
@@ -221,6 +240,7 @@ export class Assault {
   constructor(private readonly b: Battle) {}
 
   /** i posti accanto ai mobili: lì ci si abbassa e non ci si vede */
+  private crowd: Guard[] = [];
   private covers() {
     if (this.coverSpots) return this.coverSpots;
     const { plan } = this.b;
@@ -301,16 +321,14 @@ export class Assault {
         const q = d.axis === 'x' ? { x: p.x + g.lane, z: p.z } : { x: p.x, z: p.z + g.lane };
         return bankFree(plan, this.b.ways(), q) ? q : p;
       }) ?? null;
-    if (around) {
-      const room = roomAt(plan, to.x, to.z)?.id;
-      const straight = bankRoute(plan, this.b.ways(), g, to);
-      const door = plan.doors
-        .filter((d) => d.id !== 'bancone' && (d.a === room || d.b === room))
-        .find((d: BankDoorway) => straight?.some((p) => gap(p, d) < 1));
-      const other = door && bankRoute(plan, this.b.ways(), g, to, door);
-      return lanes(other || straight);
-    }
-    return lanes(bankRoute(plan, this.b.ways(), g, to));
+    // nella stanza di arrivo non tutti dalla stessa porta: quella già presa dagli altri costa metri in più
+    const room = roomAt(plan, to.x, to.z)?.id;
+    const busy = (d: BankDoorway) =>
+      d.a !== room && d.b !== room
+        ? 0
+        : this.crowd.filter((o) => o !== g && o.path.some((p) => gap(p, d) < 1)).length *
+          (around ? 9 : 2.5);
+    return lanes(bankRoute(plan, this.b.ways(), g, to, busy));
   }
 
   private go(g: Guard, t: Foe, all: Guard[], now: number) {
@@ -446,6 +464,7 @@ export class Assault {
   }
 
   tick(all: Guard[], people: Foe[], now: number, dt: number) {
+    this.crowd = all;
     const eyes = this.look(all, people, now);
     if (people.length) this.drillTeam(all, people, now);
     for (const g of all) {
@@ -475,8 +494,14 @@ export class Assault {
     g.mode = 'scappa';
     if (!g.path.length) {
       const { plan } = this.b;
-      const ways = (['strada', 'retro'] as const)
-        .map((id) => this.route(g, Assault.doorway(plan, doorOf(plan, id), 0, 1), false))
+      // dalle due porte, o dai muri che hanno fatto saltare
+      const ways = [
+        ...(['strada', 'retro'] as const).map((id) =>
+          Assault.doorway(plan, doorOf(plan, id), 0, 1),
+        ),
+        ...this.b.holes().map(breachFoot),
+      ]
+        .map((p) => this.route(g, p, false))
         .filter((w): w is XZ[] => !!w)
         .map((way) => ({ way, d: way.reduce((s, p, i) => s + gap(p, way[i - 1] ?? g), 0) }))
         .sort((a, b) => a.d - b.d);
@@ -843,7 +868,13 @@ export class Assault {
     g.burst--;
     g.mag--;
     g.nextShot = now + arm.gap;
-    const p = k && Math.max(0.08, (arm.aim - gap(g, t) * 0.027 - (t.crouch ? 0.14 : 0)) * k);
+    const mates = this.crowd.filter(
+      (o) => o !== g && o.target === t.id && now - (o.aimedAt ?? -1e9) < 1100,
+    ).length;
+    if (mates < Math.min(AIMERS, this.b.crew())) g.aimedAt = now;
+    else k *= 0.15;
+    const p =
+      k && Math.max(0.02, (arm.aim - gap(g, t) * 0.027 - (t.crouch ? 0.14 : 0)) * k * CROWD_AIM);
     this.b.shoot(g, t.id, Math.random() < p, Math.round(rand(...arm.dmg)));
   }
 
@@ -908,6 +939,13 @@ export class Assault {
     by.until = now + THROW_MS;
   }
 
+  /** dove mette i piedi il numero i di n che entra da quella grata o da quel muro */
+  static hole(plan: BankPlan, b: BankBreach, i: number): XZ {
+    const p = breachFoot(b);
+    const a = i * 2.4;
+    const q = i ? { x: p.x + Math.cos(a) * 0.5, z: p.z + Math.sin(a) * 0.5 } : p;
+    return bankFree(plan, [], q, 0.24) ? q : p;
+  }
   /** le stanze da cui si vede entrare la prossima squadra: in fila fuori dalla porta */
   static doorway(plan: BankPlan, d: BankDoorway, i: number, n: number): XZ {
     const r = roomOf(plan, d.a);

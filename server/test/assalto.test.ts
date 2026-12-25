@@ -85,7 +85,17 @@ function bank(crew: number, seed = 7, tough = true) {
     );
   return { run, plan, spots, people, msgs, inner, step, shoot, quiet, hurt: () => hurt };
 }
-const waves = (msgs: ServerMessage[]) => msgs.flatMap((m) => (m.t === 'heistWave' ? [m] : []));
+/** ogni squadra che entra: da una porta, o da una grata o un varco */
+const waves = (
+  msgs: ServerMessage[],
+): { n: number; first: boolean; kinds?: GuardKind[]; way: string }[] =>
+  msgs.flatMap((m): { n: number; first: boolean; kinds?: GuardKind[]; way: string }[] =>
+    m.t === 'heistWave'
+      ? [{ ...m, way: m.gate as string }]
+      : m.t === 'heistBreach'
+        ? [{ ...m, way: `buco ${m.i}` }]
+        : [],
+  );
 const POLICE = ['milite', 'assalto', 'scudo', 'tank'];
 
 test('il ritmo: calma, arrivo, assalto, ritirata, e poi da capo più lungo', () => {
@@ -110,7 +120,9 @@ test('il ritmo: calma, arrivo, assalto, ritirata, e poi da capo più lungo', () 
   assert.ok(hold > 85 && hold < 95, `la prima dura ${hold}`);
   assert.ok(after <= 2, 'nella calma se ne sono andati quasi tutti');
   assert.equal(waves(b.msgs).filter((m) => m.n === 1 && m.first).length, 1);
-  assert.equal(new Set(waves(b.msgs).map((m) => m.gate)).size, 2, 'da tutte e due le porte');
+  assert.ok(new Set(waves(b.msgs).map((m) => m.way)).size >= 4, 'da tante parti');
+  const pause = seen[6]!.at - seen[3]!.at;
+  assert.ok(pause < 22, `fra un assalto e l’altro ${pause} s`);
 });
 
 test('stesi tutti prima del tempo si respira subito', () => {
@@ -125,7 +137,7 @@ test('stesi tutti prima del tempo si respira subito', () => {
     }
   });
   const w = b.run.state.wave;
-  assert.ok(w.n === 1 ? w.phase === 'calma' : w.n === 2, `${w.n} ${w.phase}`);
+  assert.ok(w.n >= 3, `ne arrivano subito altre: ${w.n} ${w.phase}`);
 });
 
 test('da soli scudo e tank arrivano dalla seconda e dalla terza', () => {
@@ -168,11 +180,11 @@ test('lo scudo ferma i colpi da davanti, si spacca, e di lato passa', () => {
   // guarda verso −z: davanti è lì
   const front = { x: g.x, z: g.z - 4 };
   let n = 0;
-  while (g.shield && n < 40) {
+  while (g.shield && n < 60) {
     assert.deepEqual(b.shoot('s1', front)!.good, [], 'niente sangue');
     n++;
   }
-  assert.ok(n >= 13 && n <= 15, `si spacca dopo ${n}`);
+  assert.ok(n >= 32 && n <= 36, `si spacca dopo ${n}`);
   const last = b.msgs.flatMap((m) => (m.t === 'heistBlock' ? [m] : [])).at(-1)!;
   assert.deepEqual([last.what, last.left, last.broke], ['scudo', 0, true]);
   assert.equal(g.mode, 'stordito');
@@ -184,7 +196,7 @@ test('lo scudo ferma i colpi da davanti, si spacca, e di lato passa', () => {
   assert.equal(b.shoot('s2', { x: h.x, z: h.z - 4 })!.good.length, 1, 'mentre spara passa');
 });
 
-test('il tank: corazza, sei colpi alla visiera, poi in testa cade', () => {
+test('il tank: corazza, quattordici colpi alla visiera, poi in testa cade', () => {
   const b = bank(1);
   b.quiet();
   b.run.alarm('guardia');
@@ -193,13 +205,13 @@ test('il tank: corazza, sei colpi alla visiera, poi in testa cade', () => {
   b.inner.guards.push(g);
   const from = { x: at.x, z: at.z - 4 };
   b.shoot('t', from);
-  assert.equal(g.hp, g.full - 12, 'un terzo del danno');
-  for (let i = 0; i < 6; i++) assert.deepEqual(b.shoot('t', from, true)!.good, []);
+  assert.ok(Math.abs(g.hp - (g.full - 36 / 5)) < 0.01, 'un quinto del danno');
+  for (let i = 0; i < 14; i++) assert.deepEqual(b.shoot('t', from, true)!.good, []);
   assert.equal(b.run.net[0]!.bare, true);
   assert.equal(g.mode, 'stordito');
   let n = 0;
   while (b.inner.guards.includes(g) && n < 10) (b.shoot('t', from, true), n++);
-  assert.ok(n >= 2 && n <= 4, `${n} colpi in testa`);
+  assert.ok(n >= 5 && n <= 8, `${n} colpi in testa`);
   assert.ok(b.run.state.fallen.t);
 });
 

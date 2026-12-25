@@ -273,7 +273,7 @@ lamelle, fanali con la cornice. Le auto del quartiere restano quelle di prima. I
 sono due, davanti (rifatto: presa d'aria, fendinebbia, labbro) e **dietro** (nuovo, 350 lei, con l'estrattore)
 [deciso da Phil; prezzo ed effetto: proposta]: prendono il posto delle barre cromate.
 
-**Il colpo in silenzio, più lungo** [deciso da Phil, 24 dicembre: cercapersone 2 al massimo, sacchi e telecamere rotte
+**Il colpo in silenzio, più lungo** [deciso da Phil, 24 dicembre: cercapersone 2 al massimo (3 dal 25), sacchi e telecamere rotte
 che si vedono, banca più casuale; il resto: proposta]: regole, stanze e imprevisti in `docs/colpo-silenzioso.md`.
 
 **L'auto della fuga si compra** [deciso da Phil, 24 dicembre; numeri: proposta]: dopo il primo colpo in banca riuscito

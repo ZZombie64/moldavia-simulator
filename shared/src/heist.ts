@@ -11,6 +11,7 @@ import {
   bankPlan,
   bankWorld,
   doorOf,
+  doorsOf,
   roomAt,
   ROOM_NAME,
   type BankGate,
@@ -197,25 +198,41 @@ export const SAMOVAR_VALUE = 2000;
 /** da quando scatta l'allarme a quando arriva la prima squadra; senza la sirena, più tardi */
 export const WAVE_FIRST_MS = 25000;
 export const WAVE_FIRST_QUIET_MS = 75000;
-/** un'ondata [proposta]: l'arrivo (sirene, luci alle porte), l'assalto sempre più lungo, la ritirata, e la calma */
-export const WAVE_ARRIVE_MS = 12000;
+/**
+ * un'ondata: l'arrivo, l'assalto sempre più lungo, la ritirata, e la calma. Le pause sono giusto il fiato per ricaricare e
+ * curarsi (Phil, 25 dicembre; prima 12, 20 e 28 s): al riparo la vita comincia a risalire dopo sei secondi
+ */
+export const WAVE_ARRIVE_MS = 5000;
 export const waveHoldMs = (n: number) => Math.min(150000, 90000 + 20000 * n);
-export const WAVE_RETREAT_MS = 20000;
-export const WAVE_CALM_MS = 28000;
-/** quanti ne arrivano in tutto con l'ondata n (da 0), e quanti possono stare dentro insieme: conta quanti siete */
+export const WAVE_RETREAT_MS = 7000;
+export const WAVE_CALM_MS = 7000;
+/**
+ * quanti ne arrivano in tutto con l'ondata n (da 0), e quanti possono stare dentro insieme: conta quanti siete. Devono
+ * sommergervi (Phil, 25 dicembre; prima 2 + 3 a testa, e 3 + 2 a testa insieme)
+ */
 export const waveSize = (n: number, crew: number) =>
-  Math.min(2 + 3 * crew + Math.floor(n * (0.5 + 0.5 * crew)), 4 + 6 * crew);
-export const foesMax = (crew: number) => 3 + 2 * crew;
+  Math.min(8 + 6 * crew + n * (2 + 2 * crew), 14 + 12 * crew);
+export const foesMax = (crew: number) => 4 + 3 * crew;
 /** più si è, più reggono: ogni persona oltre la prima aggiunge tanto (chiesto da Phil il 24/12/2026) */
 export const foeHp = (crew: number) => 1 + 0.25 * (crew - 1);
 /**
- * quanto fa male ogni colpo, da uno a cinque: tarato perché un gruppo medio arrivi all'oro tre volte su quattro, qualunque
- * sia il numero (deciso da Phil il 24/12/2026: niente curva)
+ * in strada, durante la fuga: quanto fa male ogni colpo, da uno a cinque (uguale per tutti, deciso da Phil il 24/12/2026:
+ * niente curva)
  */
 const FOE_DMG = [0.8, 1.11, 1.07, 1.01, 0.95];
 export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
-/** quanto passa almeno fra un gruppo e l'altro, anche se avete già steso quello di prima */
-export const squadMs = (crew: number) => Math.max(5000, 11000 - 1500 * crew);
+/**
+ * dentro la banca: sono tanti, quindi ognuno fa meno male. Tarato con le partite simulate (scripts/partite.ts) perché un
+ * gruppo medio arrivi all'oro una volta su due, uguale da uno a cinque [deciso da Phil, 25 dicembre; sostituisce le tre su
+ * quattro del 24]
+ */
+export const BANK_DMG = [0.33, 0.48, 0.58, 0.62, 0.6];
+export const bankDmg = (crew: number) => BANK_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
+/** quanto passa fra una spinta e l'altra: a ogni spinta entrano più squadre insieme, ognuna da un lato suo */
+export const pushMs = (crew: number) => Math.max(4500, 9000 - 900 * crew);
+export const PUSH_SIDES = 3;
+/** la grata trema, il muro sputa polvere: tanto prima che entrino */
+export const BREACH_WARN_MS = 2300;
 /** il lacrimogeno: quanto è largo (m), quanto dura, quanto fa male al secondo */
 export const GAS = { r: 2.4, ms: 8000, dmg: 6 };
 /** il guardiano alza il ponte: quanto ci mette ad arrivare in cima */
@@ -287,6 +304,8 @@ export interface HeistState {
   tool: 'auto' | 'preso' | 'terra' | DrillDoor;
   /** il trapano al lavoro: su quale porta, secondi che mancano, inceppato */
   drill?: { door: DrillDoor; left: number; total: number; jam: boolean };
+  /** grate e muri da cui sono già entrati: da quando (ora del server), 0 se è ancora tutto chiuso */
+  breaches: number[];
   /** l'assalto: che ondata è, quanti ne restano da stendere, quando arriva la prossima (ora del server) */
   wave: { n: number; left: number; next: number; phase: WavePhase; until: number };
   /** la fuga con l'allarme (shared/src/heistEscape.ts): c'è da quando qualcuno è fuori */
@@ -397,8 +416,8 @@ export const STEP_RUN = 9;
 export const STEP_WALK = 2.6;
 export const WHISTLE = { reach: 11, ms: 5000 };
 
-/** il cercapersone: suona poco dopo la caduta, si ha tanto per rispondere, e la centrale ci crede due volte (Phil) */
-export const PAGER = { after: 2200, ms: 13000, max: 2 };
+/** il cercapersone: suona poco dopo la caduta, si ha tanto per rispondere, e la centrale ci crede tre volte (Phil, 25 dicembre) */
+export const PAGER = { after: 2200, ms: 13000, max: 3 };
 /** le telecamere: fin dove vedono, mezzo angolo, quanto ci mettono a riconoscere una persona e un corpo (s) */
 export const CAM = { range: 10, cos: Math.cos((30 * Math.PI) / 180), notice: 1.1, body: 1.6 };
 /** dopo quanto ripartono, se non le ha spente l'Hacker */
@@ -446,7 +465,6 @@ export type GuardMode =
   | 'controlla'
   | 'sospetta'
   | 'chiama'
-  | 'mani'
   | 'spara'
   | 'corre'
   | 'fermo'
@@ -477,6 +495,8 @@ export interface GuardNet {
   mode: GuardMode;
   /** 0–1: quanto ha capito di chi vede; se chiama, a che punto è la chiamata */
   n?: number;
+  /** la visiera del tank: quanto regge ancora (0–1) */
+  visor?: number;
   /** quanto regge ancora lo scudo (0–1); senza scudo, o spaccato, non c'è */
   shield?: number;
   /** il tank: la visiera è saltata, in testa adesso fa male */
@@ -832,6 +852,7 @@ export function heistMission(
     at: plan.cassette.flatMap((s, i) => (h.boxes.includes(i) ? [] : [up(s)])),
   });
   const doorAt = (id: DoorId) => up({ ...doorOf(plan, id), y: 1.3 });
+  const gates = doorsOf(plan, 'cancello').map((d) => up({ ...d, y: 1.3 }));
   const out = (g: BankGate): P3 => [BANK_OUT[g].x, Number.NaN, BANK_OUT[g].z];
   const men = Object.values(h.men);
   const alive = men.filter((m) => m.hp > 0 || m.down);
@@ -974,7 +995,7 @@ export function heistMission(
         ),
         done: false,
         best: h.card ? undefined : 'scassinatore',
-        at: h.card ? [doorAt('cancello')] : [doorAt('cancello'), up(plan.tessera, 0.1)],
+        at: h.card ? gates : [...gates, up(plan.tessera, 0.1)],
       });
     if (armored && !h.beamsOff && !h.loud) {
       const down = h.levers.filter((t) => t > 0).length;
@@ -1288,6 +1309,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     crew,
     tool: 'auto',
     wave: { n: 0, left: 0, next: 0, phase: 'calma', until: 0 },
+    breaches: plan.breaches.map(() => 0),
     piles: plan.piles.map(() => pileLoads(crew)),
     glass: false,
     samovar: 'teca',

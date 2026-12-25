@@ -985,6 +985,8 @@ export type ServerMessage =
     }
   /** è arrivata un'altra squadra, da quella porta */
   | { t: 'heistWave'; n: number; gate: BankGate; first: boolean; kinds?: GuardKind[] }
+  /** fra un attimo (all'ora at del server) entrano da quella grata o da quel muro (BankPlan.breaches) */
+  | { t: 'heistBreach'; n: number; i: number; at: number; first: boolean; kinds: GuardKind[] }
   /** una guardia ha tirato un lacrimogeno (coordinate della banca) */
   | { t: 'heistGas'; k: string; x: number; z: number }
   /** qualcuno ha fischiato, nella banca */

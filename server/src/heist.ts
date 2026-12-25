@@ -33,9 +33,14 @@ import {
   foesMax,
   pileLoads,
   waveSize,
-  foeDmg,
+  bankDmg,
   foeHp,
-  squadMs,
+  BREACH_WARN_MS,
+  LOUD_DOORS,
+  PUSH_SIDES,
+  pushMs,
+  breachFoot,
+  doorsOf,
   WAVE_FIRST_MS,
   WAVE_FIRST_QUIET_MS,
   bankLocal,
@@ -80,6 +85,8 @@ import {
   SHIELD_COS,
   SHIELD_HP,
   TANK_ARMOR,
+  TANK_BARE,
+  VISOR_HITS,
   facing,
   isPolice,
   kitOf,
@@ -146,6 +153,15 @@ const BLACK_MS = 9000;
 /** quanto durano il telefono, la ronda e il buio, e quanto si vede al buio */
 const EVENT_MS: Record<HeistEvent, number> = { telefono: 20000, ronda: 75000, buio: 40000 };
 const DARK = 0.5;
+/** quanto conta un colpo in testa: l'elmetto dell'assalto e la testa dura del tank parano */
+const HEAD = (k: GuardKind) => (k === 'assalto' ? 1.5 : k === 'tank' ? 2.5 * TANK_BARE : 2.5);
+/** da dove entra una squadra: una delle due porte, o una grata o un muro (indice in BankPlan.breaches) */
+type Entry = { gate: 'strada' | 'retro' } | { hole: number };
+/** ogni quanto scende il prossimo dallo stesso buco (ms) */
+const DROP_MS = 380;
+/** dei militi stesi ne restano a terra al massimo tanti, e per poco: se no il pavimento si riempie e il gioco rallenta */
+const BODIES = 12;
+const BODY_MS = 14000;
 
 export class HeistRun {
   readonly state: HeistState;
@@ -154,10 +170,14 @@ export class HeistRun {
   private last = Date.now();
   private dirty = true;
   private sentAt = 0;
-  /** i gruppi dell'ondata che devono ancora entrare, e quando tocca al prossimo */
+  /** i gruppi dell'ondata che devono ancora entrare, e quando c'è la prossima spinta */
   private queue: GuardKind[][] = [];
-  private nextSquad = 0;
+  private nextPush = 0;
   private squads = 0;
+  /** chi sta per entrare, uno alla volta: quando, da dove, con che squadra */
+  private coming: { at: number; kind: GuardKind; entry: Entry; name: string; i: number }[] = [];
+  /** quando è servito l'ultima volta ogni ingresso */
+  private usedAt = new Map<string, number>();
   private gases: { x: number; z: number; from: number; until: number }[] = [];
   private readonly assault: Assault;
   private hurtAt = new Map<string, number>();
@@ -194,9 +214,12 @@ export class HeistRun {
       plan: this.plan,
       open: () => this.state.open,
       ways: () => this.ways(),
+      crew: () => this.standing,
+      holes: () =>
+        this.plan.breaches.filter((b, i) => b.kind === 'varco' && this.state.breaches[i]),
       shoot: (g, target, hit, dmg) => {
         this.host.broadcast({ t: 'heistShot', k: g.k, target, hit });
-        if (hit) this.hurt(target, dmg * foeDmg(this.standing));
+        if (hit) this.hurt(target, dmg * bankDmg(this.standing));
         const pos = this.host.people().find((q) => q.id === target)?.pos;
         if (!pos) return;
         // chi manca il bersaglio può prendere il vetro lì dietro
@@ -259,7 +282,6 @@ export class HeistRun {
       notice: 0,
       by: '',
       callAt: 0,
-      handsUntil: 0,
       heldUntil: 0,
       heardAt: 0,
       pause: 0,
@@ -315,6 +337,7 @@ export class HeistRun {
             : undefined,
       shield: g.shield ? r(g.shield / SHIELD_HP) : undefined,
       bare: g.kind === 'tank' && !g.visor ? true : undefined,
+      visor: g.kind === 'tank' && g.visor ? r(g.visor / VISOR_HITS) : undefined,
     }));
   }
 
@@ -340,6 +363,7 @@ export class HeistRun {
     return [
       'banco',
       'cancello',
+      ...(s.loud ? ['fuoco'] : []),
       ...DRILL_DOORS.filter((d) => s.open.includes(d) && !s.shut.includes(d)),
     ];
   }
@@ -364,8 +388,8 @@ export class HeistRun {
     const now = Date.now();
     s.loud = now;
     s.why = why;
-    // la serratura elettrica del caveau si blocca; le guardie aprono le loro porte
-    for (const d of ['banco', 'cancello']) if (!s.open.includes(d)) s.open.push(d);
+    // la serratura elettrica del caveau si blocca; le guardie aprono le loro porte, le uscite di sicurezza si sbloccano
+    for (const d of LOUD_DOORS) if (!s.open.includes(d)) s.open.push(d);
     s.shut = [];
     s.pagers = {};
     s.beamsOff = true;
@@ -467,7 +491,7 @@ export class HeistRun {
         break;
       case 'pager': {
         if (!s.pagers[act.k] || !this.atBody(act.k, pos)) return;
-        // due volte ci credono, la terza no
+        // tre volte ci credono, la quarta no
         if (s.answered >= PAGER.max) return this.alarm('centrale');
         this.settle(s.fallen[act.k]!, pos, act.at);
         s.answered++;
@@ -622,11 +646,15 @@ export class HeistRun {
       }
       case 'aim': {
         const g = this.guards.find((q) => q.k === act.k);
-        if (!g || s.loud || g.kind === 'milite' || g.kind === 'assalto') return;
+        if (!g || s.loud || !inBank(pos) || g.mode === 'chiama' || now < g.heldUntil) return;
+        // non si arrendono (Phil, 25 dicembre): chi si vede puntare un'arma chiama subito. Da dietro non se ne accorge
         const [x, , z] = bankLocal(pos);
-        if (Math.hypot(x - g.x, z - g.z) > 9) return;
-        g.handsUntil = now + 900;
-        g.by = id;
+        if (this.sees(g, { x, z }, 1.5, 9) <= 0) return;
+        g.mode = 'chiama';
+        g.notice = 1;
+        g.callAt = now + CALL_MS;
+        g.path = [];
+        g.yaw = yawTo(x - g.x, z - g.z);
         return;
       }
       case 'cam':
@@ -678,7 +706,9 @@ export class HeistRun {
     const s = this.state;
     if (!['strada', 'retro', 'banco', 'cancello', 'caveau'].includes(d) || s.open.includes(d))
       return;
-    const door = doorOf(this.plan, d as 'banco');
+    // di cancelli ce ne può essere più di uno: si apre da qualunque, e si aprono tutti
+    const all = doorsOf(this.plan, d as 'banco');
+    const door = all.find((o) => this.near(pos, o, 3)) ?? all[0]!;
     const gate = d === 'strada' || d === 'retro' ? BANK_OUT[d] : null;
     const outside = gate && !inBank(pos) && Math.hypot(pos[0] - gate.x, pos[2] - gate.z) < 4;
     if (!outside && !this.near(pos, d === 'caveau' ? this.plan.tastierino : door, 3)) return;
@@ -702,14 +732,13 @@ export class HeistRun {
   }
 
   private whistled = new Map<string, number>();
-  /** la si prende da dietro, o con le mani in alto; una guardia che ti guarda no */
+  /** la si prende da dietro; una guardia che ti guarda no */
   private grabbable(k: string, pos: Vec3) {
     const g = this.guards.find((q) => q.k === k);
     if (!g || !this.near(pos, g, 2.2)) return null;
     const [x, , z] = bankLocal(pos);
     const facing = Math.cos(wrap(yawTo(x - g.x, z - g.z) - g.yaw));
-    const free = g.mode === 'mani' || g.mode === 'preso';
-    return !free && (this.state.loud || facing > 0.35) ? null : g;
+    return g.mode !== 'preso' && (this.state.loud || facing > 0.35) ? null : g;
   }
 
   /** i passi: da accovacciati non si sentono, camminando solo lì accanto, correndo in mezza banca */
@@ -766,7 +795,7 @@ export class HeistRun {
     const s = this.state;
     s.fallen[g.k] = { at: w, yaw: g.yaw };
     this.kinds.set(g.k, g.kind);
-    // la centrale chiama: due volte si può rispondere, poi non c'è più niente da fare
+    // la centrale chiama: tre volte si può rispondere, poi non c'è più niente da fare
     if (!s.loud && !this.day)
       s.pagers[g.k] = Date.now() + PAGER.after + (s.answered < PAGER.max ? PAGER.ms : 6000);
     this.dirty = true;
@@ -830,7 +859,7 @@ export class HeistRun {
       good.push(head ? { who: 'banca', k: g.k, head } : { who: 'banca', k: g.k });
       // chi non se l'aspetta va giù con un colpo solo; in testa fa molto più male, ma l'elmetto dell'assalto para
       const body = auto ? 26 : 36;
-      g.hp -= !s.loud ? 200 : head ? body * (g.kind === 'assalto' ? 1.5 : 2.5) : body;
+      g.hp -= !s.loud ? 200 : head ? body * HEAD(g.kind) : body;
       if (g.hp <= 0) this.fell(g);
       else this.assault.hurt(g, Date.now(), this.guards);
     }
@@ -859,11 +888,11 @@ export class HeistRun {
       return tell('scudo', g.shield / SHIELD_HP, !g.shield);
     }
     if (g.kind !== 'tank') return false;
-    // saltata la visiera, in testa passa intero; il resto è corazza
+    // saltata la visiera, in testa passa quasi intero; il resto è corazza
     if (head && !g.visor) return false;
     if (g.hp <= body * TANK_ARMOR) return false;
     g.hp -= body * TANK_ARMOR;
-    if (head) g.visor = (g.visor ?? 1) - 1;
+    if (head) g.visor = Math.max(0, (g.visor ?? 1) - 1);
     return tell('corazza', g.hp / g.full, head && !g.visor);
   }
   /** un colpo ha preso il vetro degli sportelli: la lastra va in pezzi, e si sente anche se la pistola è silenziata */
@@ -1039,7 +1068,7 @@ export class HeistRun {
       if (this.camAware.some((k) => k >= 1)) return this.alarm('telecamera');
     }
     const op = this.guards.find((g) => g.post);
-    if (!op || s.camsOff || op.mode === 'preso' || op.mode === 'mani') return;
+    if (!op || s.camsOff || op.mode === 'preso') return;
     for (const [i, at] of this.brokenAt) {
       if (now - at < BLACK_MS || this.knownCams.has(i)) continue;
       if (this.guards.some((g) => g.cam === i)) continue;
@@ -1136,19 +1165,6 @@ export class HeistRun {
     if (g.mode === 'preso') {
       g.mode = 'chiama';
       g.notice = 1;
-      g.callAt = now + CALL_MS;
-    }
-    // con l'arma puntata addosso: mani in alto, e non chiama
-    if (now < g.handsUntil) {
-      g.mode = 'mani';
-      g.callAt = 0;
-      const p = people.find((q) => q.id === g.by);
-      if (p) g.yaw += wrap(yawTo(p.x - g.x, p.z - g.z) - g.yaw) * Math.min(1, dt * 6);
-      return;
-    }
-    if (g.mode === 'mani') {
-      // non è più tenuto a bada: corre a chiamare
-      g.mode = 'chiama';
       g.callAt = now + CALL_MS;
     }
     if (g.mode === 'chiama') {
@@ -1318,8 +1334,7 @@ export class HeistRun {
       return true;
     };
     for (const o of this.guards)
-      if (o !== g && (o.mode === 'preso' || o.mode === 'mani') && this.sees(g, o, 1.4, range) > 0)
-        return call();
+      if (o !== g && o.mode === 'preso' && this.sees(g, o, 1.4, range) > 0) return call();
     const odd: { x: number; z: number }[] = [];
     if (s.tool === 'blindata' || s.tool === 'caveau') odd.push(this.plan.trapani[s.tool]);
     for (const d of DRILL_DOORS)
@@ -1359,7 +1374,7 @@ export class HeistRun {
     return Math.min(1.6, 0.4 + (1 - d / range) * 1.5) * (c < SHARP && d > 2 ? 0.5 : 1);
   }
 
-  /** le ondate: una squadra alla volta, a gruppetti, da tutte e due le porte; sempre più dure */
+  /** le ondate: a ogni spinta più squadre insieme, ognuna da un lato suo; sempre più dure */
   private waveTick(now: number, inside: Foe[]) {
     const s = this.state;
     if (!s.loud) return;
@@ -1367,7 +1382,7 @@ export class HeistRun {
     const w = s.wave;
     this.guards = this.guards.filter((g) => !g.gone);
     const police = this.guards.filter((g) => isPolice(g.kind));
-    const left = police.length + this.queue.reduce((n, q) => n + q.length, 0);
+    const left = police.length + this.coming.length + this.queue.reduce((n, q) => n + q.length, 0);
     if (left !== w.left) {
       w.left = left;
       this.dirty = true;
@@ -1390,16 +1405,17 @@ export class HeistRun {
       const hold = waveHoldMs(w.n - 1);
       this.queue = this.squadsOf(w.n, crew);
       this.squads = 0;
-      this.nextSquad = now;
+      this.nextPush = now;
       this.assault.gasOn = w.n >= 2;
       turn('assalto', hold);
       w.next = w.until + WAVE_RETREAT_MS + WAVE_CALM_MS + WAVE_ARRIVE_MS;
     }
     if (w.phase === 'assalto') {
       // stesi tutti prima del tempo: si respira subito
-      const won = !this.queue.length && !police.length && this.squads > 0;
+      const won = !this.queue.length && !police.length && !this.coming.length && this.squads > 0;
       if (now < w.until && !won) return this.enter(now, crew, inside);
       this.queue = [];
+      this.coming = [];
       for (const g of police) this.assault.leave(g);
       turn('ritirata', won ? 0 : WAVE_RETREAT_MS);
     }
@@ -1427,57 +1443,135 @@ export class HeistRun {
       out.push(squad);
     }
     // presto, che è lento; uno per volta
-    for (let i = 0; i < tanks; i++) out.splice((n > 2 ? 1 : 2) + i * 2, 0, ['tank']);
+    for (let i = 0; i < tanks; i++) out.splice((n > 2 ? 1 : 2) + i * 3, 0, ['tank']);
     return out;
   }
+  /**
+   * da dove possono entrare adesso, dal migliore: vicino a chi gioca ma non addosso, e ognuno da un lato diverso. Il lato è
+   * la porta da cui sbucano nella stanza di chi si difende (o il buco stesso, se è lì dentro)
+   */
+  private entries(inside: Foe[], now: number) {
+    const { plan } = this;
+    const ways = this.ways();
+    const out: { entry: Entry; key: string; side: string; v: number; wide: boolean }[] = [];
+    const rate = (entry: Entry, key: string, from: { x: number; z: number }, wide: boolean) => {
+      let best: { side: string; d: number } | null = null;
+      for (const p of inside) {
+        const near = Math.hypot(p.x - from.x, p.z - from.z);
+        // non si cala nessuno in testa a chi gioca
+        if ('hole' in entry && near < 2.2) return;
+        const way = bankRoute(plan, ways, from, this.clear(p));
+        if (!way) continue;
+        const d = way.reduce(
+          (n, q, i) => n + Math.hypot(q.x - (way[i - 1] ?? from).x, q.z - (way[i - 1] ?? from).z),
+          0,
+        );
+        if (best && best.d <= d) continue;
+        const room = roomAt(plan, p.x, p.z)?.id;
+        const door = plan.doors.find(
+          (o) =>
+            (o.a === room || o.b === room) && way.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < 1),
+        );
+        best = { d, side: door ? `${door.x},${door.z}` : key };
+      }
+      if (!best) return;
+      const rest = now - (this.usedAt.get(key) ?? -1e9);
+      out.push({
+        entry,
+        key,
+        wide,
+        side: best.side,
+        v: Math.max(0, best.d - 6) + (rest < 14000 ? 9 : 0) + Math.random() * 7,
+      });
+    };
+    for (const gate of ['strada', 'retro'] as const)
+      rate({ gate }, gate, Assault.doorway(plan, doorOf(plan, gate), 0, 1), true);
+    plan.breaches.forEach((b, i) => rate({ hole: i }, `b${i}`, breachFoot(b), b.kind === 'varco'));
+    return out.sort((a, b) => a.v - b.v);
+  }
+
   private enter(now: number, crew: number, inside: Foe[]) {
-    const squad = this.queue[0];
-    if (!squad || now < this.nextSquad || !inside.length) return;
-    const tanks = this.guards.filter((g) => g.kind === 'tank').length;
-    if (squad[0] === 'tank' && tanks >= (crew > 3 ? 2 : 1)) return;
+    for (const c of this.coming.filter((q) => now >= q.at)) this.arrive(c, now, crew);
+    this.coming = this.coming.filter((q) => now < q.at);
+    if (!this.queue.length || now < this.nextPush || !inside.length) return;
     // le guardie della banca ancora in piedi contano mezze: se no all'inizio non entrerebbe nessuno
     const own = this.guards.filter((g) => !isPolice(g.kind)).length;
-    const room = foesMax(crew) + Math.floor(own * 0.5) + (squad[0] === 'tank' ? 1 : 0);
-    if (this.guards.length + squad.length > room) return;
-    this.queue.shift();
-    const w = this.state.wave;
-    // si spalmano su tutta l'ondata; se avete già fatto piazza pulita, il prossimo arriva prima
-    this.nextSquad =
-      now + Math.max(squadMs(crew), (w.until - now - 12000) / (this.queue.length + 1));
-    // una volta sì e una no fanno irruzione da tutte e due le porte insieme; lo scudo entra coi suoi
-    const main = (this.squads + w.n) % 2 ? 'strada' : 'retro';
-    const split = this.squads % 2 === 0 && squad.length > 1 && squad[0] !== 'scudo';
-    const parts = split
-      ? [squad.filter((_, i) => i % 2 === 0), squad.filter((_, i) => i % 2 === 1)]
-      : [squad];
-    const jobs = ['avanti', 'fuoco', 'fianco'] as const;
-    const name = `m${w.n}-${this.squads}`;
-    let i = 0;
-    parts.forEach((kinds, side) => {
-      const gate = side ? (main === 'strada' ? 'retro' : 'strada') : main;
-      const d = doorOf(this.plan, gate);
-      kinds.forEach((kind, j) => {
-        const at = Assault.doorway(this.plan, d, j, kinds.length);
-        const g = this.guard(`${name}-${i}`, kind, at.x, at.z, [d.a]);
-        g.hp *= foeHp(crew);
-        g.full = g.hp;
-        g.mode = 'corre';
-        g.job = kind === 'assalto' ? 'avanti' : jobs[(i + this.squads) % 3]!;
-        g.nextShot = now + 900;
-        g.squad = name;
-        g.lead = i === (squad[0] === 'scudo' ? 1 : 0);
-        this.guards.push(g);
+    let room = foesMax(crew) + Math.floor(own * 0.5) - this.guards.length - this.coming.length;
+    // si aspetta che ci sia posto per una spinta vera, non uno alla volta appena ne cade uno
+    if (room < Math.min(4 + crew, this.queue.flat().length)) return;
+    const { wave: w } = this.state;
+    const tanks = () =>
+      this.guards.filter((g) => g.kind === 'tank').length +
+      this.coming.filter((c) => c.kind === 'tank').length;
+    const spots = this.entries(inside, now);
+    const sides = new Set<string>();
+    const used = new Set<string>();
+    let said = 0;
+    for (let i = 0; i < this.queue.length && said < PUSH_SIDES + 1;) {
+      const squad = this.queue[i]!;
+      if (squad.length > room) break;
+      if (squad[0] === 'tank' && tanks() >= (crew > 3 ? 2 : 1)) {
         i++;
-      });
-      this.host.broadcast({
-        t: 'heistWave',
-        n: w.n,
-        gate,
-        first: this.squads === 0 && side === 0,
-        kinds,
-      });
-    });
-    this.squads++;
+        continue;
+      }
+      // scudi e tank dal soffitto non scendono
+      const heavy = squad.some((k) => k === 'scudo' || k === 'tank');
+      const fit = spots.filter((e) => !used.has(e.key) && (e.wide || !heavy));
+      const e = fit.find((q) => !sides.has(q.side)) ?? fit[0];
+      if (!e) break;
+      this.queue.splice(i, 1);
+      room -= squad.length;
+      sides.add(e.side);
+      used.add(e.key);
+      this.usedAt.set(e.key, now);
+      const name = `m${w.n}-${this.squads}`;
+      const first = this.squads === 0;
+      this.squads++;
+      said++;
+      if ('hole' in e.entry) {
+        const { hole } = e.entry;
+        const at = now + BREACH_WARN_MS;
+        this.state.breaches[hole] ||= at;
+        this.dirty = true;
+        this.host.broadcast({ t: 'heistBreach', n: w.n, i: hole, at, first, kinds: squad });
+        squad.forEach((kind, j) =>
+          this.coming.push({ at: at + 150 + j * DROP_MS, kind, entry: e.entry, name, i: j }),
+        );
+      } else {
+        this.host.broadcast({
+          t: 'heistWave',
+          n: w.n,
+          gate: e.entry.gate,
+          first,
+          kinds: squad,
+        });
+        squad.forEach((kind, j) =>
+          this.coming.push({ at: now + (j >> 1) * DROP_MS, kind, entry: e.entry, name, i: j }),
+        );
+      }
+    }
+    if (said) this.nextPush = now + pushMs(crew);
+  }
+  /** uno di loro è dentro */
+  private arrive(c: (typeof this.coming)[number], now: number, crew: number) {
+    const { plan } = this;
+    const gate = 'gate' in c.entry ? doorOf(plan, c.entry.gate) : null;
+    const at = gate
+      ? Assault.doorway(plan, gate, c.i, 3)
+      : Assault.hole(plan, plan.breaches[(c.entry as { hole: number }).hole]!, c.i);
+    const room = roomAt(plan, at.x, at.z)?.id ?? 'atrio';
+    const g = this.guard(`${c.name}-${c.i}`, c.kind, at.x, at.z, [room]);
+    if ('hole' in c.entry) g.yaw = yawTo(Math.cos(plan.breaches[c.entry.hole]!.yaw), 0);
+    g.hp *= foeHp(crew);
+    g.full = g.hp;
+    g.mode = 'corre';
+    const jobs = ['avanti', 'fuoco', 'fianco'] as const;
+    g.job = c.kind === 'assalto' ? 'avanti' : jobs[(c.i + this.squads) % 3]!;
+    // il tempo di rimettersi in piedi
+    g.nextShot = now + 900;
+    g.squad = c.name;
+    g.lead = !this.guards.some((o) => o.squad === c.name && o.lead) && c.kind !== 'scudo';
+    this.guards.push(g);
   }
   private gasTick(now: number, dt: number, inside: Foe[]) {
     this.gases = this.gases.filter((g) => now < g.until);
@@ -1491,11 +1585,14 @@ export class HeistRun {
     for (const k of Object.keys(this.state.fallen)) {
       if (!k.startsWith('m')) continue;
       if (!this.felledAt.has(k)) this.felledAt.set(k, now);
-      else if (now - this.felledAt.get(k)! > 35000) {
-        delete this.state.fallen[k];
-        this.felledAt.delete(k);
-        this.dirty = true;
-      }
+    }
+    // (in ordine di caduta)
+    let extra = this.felledAt.size - BODIES;
+    for (const [k, at] of this.felledAt) {
+      if (extra-- <= 0 && now - at < BODY_MS) continue;
+      delete this.state.fallen[k];
+      this.felledAt.delete(k);
+      this.dirty = true;
     }
   }
 

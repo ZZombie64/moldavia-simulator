@@ -51,6 +51,17 @@ export const BANCA = defineAssets([
   model('porta-blindata', 'Porta di ferro con lo spioncino, l’anta gira', 'palazzo'),
   model('porta-corazzata', 'Porta corazzata del corridoio, da trapanare', 'palazzo'),
   model('lacrimogeno', 'Bomboletta di lacrimogeno', 'garage'),
+  model(
+    'grata-soffitto',
+    'Grata di ventilazione del soffitto: il telaio, e la grata che cade',
+    'palazzo',
+    ['telaio', 'grata'],
+  ),
+  model('varco-muro', 'Muro fatto saltare: le crepe, il buco, un coccio', 'palazzo', [
+    'aperto',
+    'crepe',
+    'coccio',
+  ]),
   model('cancello-sbarre', 'Cancello interno a sbarre, l’anta gira', 'palazzo'),
   model('sportello-banca', 'Sportello della banca col vetro, un modulo di 2 m', 'soggiorno'),
   model(
