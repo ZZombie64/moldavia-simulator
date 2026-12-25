@@ -2328,6 +2328,8 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #shop {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  /* alte quanto il testo: con le righe schiacciate il prezzo in fondo restava tagliato */
+  grid-auto-rows: max-content;
   gap: 14px;
 }
 /* il cartellino: l'angolo tagliato e il buco per lo spago */
@@ -2352,6 +2354,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #shop button small:last-child {
   margin-top: auto;
   align-self: flex-end;
+  text-align: right;
   font: 700 19px/1.1 var(--mano);
   letter-spacing: 0;
   color: var(--rosso);
@@ -2373,8 +2376,17 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   color: var(--verde);
   transform: rotate(-4deg);
 }
-/* i soldi non bastano: il prezzo è a matita */
-#shop button.poor small:last-child {
+/* cosa manca per comprare, sotto il prezzo (ui/price.ts) */
+.why {
+  display: block;
+  margin-top: 2px;
+  font: 400 13px/1.2 var(--macchina, monospace);
+  letter-spacing: -0.3px;
+  color: var(--inchiostro-2);
+}
+/* i soldi non bastano, o manca altro: il prezzo è a matita */
+#shop button.poor small:last-child,
+#shop button.locked small:last-child {
   color: var(--inchiostro-2);
 }
 

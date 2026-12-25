@@ -24,6 +24,7 @@ import {
   type ToolId,
   type Weapon,
 } from '@game/shared';
+import { priceAndLock } from '../ui/price';
 import { sfx } from '../audio/sfx';
 import { wearBar } from '../ui/screens';
 import { makePuppet } from '../characters/puppet';
@@ -105,7 +106,7 @@ export function createWardrobe(
     if (!o) return '';
     if (o.owned) return HAVE();
     const lock = o.refill ? null : lockOf(d.gang(), o);
-    if (lock) return `<i class="lock">${lock}</i>`;
+    if (lock) return `<i class="lock">${priceAndLock(o.price, lock)}</i>`;
     return `<button class="buy" data-buy="${id}" ${d.gang().money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
   };
   const card = (name: string, desc: string, right: string, cls = '') =>
@@ -121,7 +122,7 @@ export function createWardrobe(
             ? HAVE()
             : i === lv
               ? buyBtn(kind)
-              : `<i class="lock">${L('dopo', 'later', 'después')}</i>`,
+              : `<i class="lock">${priceAndLock(l.price, L('dopo', 'later', 'después'))}</i>`,
           i < lv ? 'on' : i > lv ? 'off' : '',
         ),
       )
@@ -185,7 +186,7 @@ export function createWardrobe(
               ? `<i class="have">${L('LA PORTI', 'CARRYING', 'LA LLEVAS')}</i>`
               : have.includes(w)
                 ? `<button class="buy" data-arm="${w}">${L('PORTA', 'CARRY', 'LLEVAR')}</button>`
-                : `<i class="lock">${L(`da ${DEALER_NAME}`, `from ${DEALER_NAME}`, `con ${DEALER_NAME}`)}</i>`;
+                : `<i class="lock">${priceAndLock(o.price, L(`da ${DEALER_NAME}`, `from ${DEALER_NAME}`, `con ${DEALER_NAME}`))}</i>`;
           return card(o.name, o.desc, right, w === now ? 'on' : have.includes(w) ? '' : 'off');
         })
         .join('');

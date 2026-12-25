@@ -1,4 +1,5 @@
 import { L, lockOf, type GangState, type Lock } from '@game/shared';
+import { priceAndLock } from '../ui/price';
 import { sfx } from '../audio/sfx';
 
 // Un bancone dove si compra coi soldi della cassa: il foglio che si apre, si chiude e si riscrive quando la banda
@@ -90,6 +91,6 @@ export abstract class Shop<D extends ShopDeps = ShopDeps> {
 export const buyButton = (id: string, o: Lock & { price: number }, gang: GangState) => {
   const lock = lockOf(gang, o);
   return lock
-    ? `<i class="lock">${lock}</i>`
+    ? `<i class="lock">${priceAndLock(o.price, lock)}</i>`
     : `<button class="buy" data-buy="${id}" ${gang.money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
 };
