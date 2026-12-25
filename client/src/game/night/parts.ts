@@ -12,10 +12,15 @@ import {
   bodyKey,
   comboKey,
   gearOf,
+  BRIBE_DELAY,
+  TOOL_USES,
+  usesLeft,
+  type ToolId,
   inBank,
   liftRestMs,
   toolSlots,
   weaponOf,
+  vanHome,
 } from '@game/shared';
 import { createHeistMusic } from '../../audio/heistMusic';
 import { sfx } from '../../audio/sfx';
@@ -79,6 +84,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     porters,
     office,
     sidecar,
+    van,
     villaGates,
     bridge,
     homes,
@@ -127,7 +133,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     passable: (h) => villaGates.passable(h),
     raid: () => heist && !!bank.state?.loud,
     street: () => escape?.targets() ?? [],
-    extraDelay: lv('radio') * 10,
+    extraDelay: lv('radio') * 10 + (net.lobby.gang.bribe ? BRIBE_DELAY : 0),
     rides: () => [
       {
         key: 'auto',
@@ -156,6 +162,18 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
               body: sidecar.collider.parent()?.handle,
               top: 1.5,
               occupants: sidecar.rider ? [sidecar.rider] : [],
+            },
+          ]
+        : []),
+      ...(van.ride
+        ? [
+            {
+              key: 'furgone' as const,
+              pos: van.ride.position,
+              speed: van.ride.speed,
+              body: van.ride.collider.parent()?.handle,
+              top: 2.1,
+              occupants: van.ride.people,
             },
           ]
         : []),
@@ -224,17 +242,25 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
       const armed = role === 'armato' ? weaponOf(g) : null;
       const li = (name: string, desc: string, cls = 'tool') =>
         `<li class="${cls}">${name}<small>${desc}</small></li>`;
+      const uses = (t: ToolId) => {
+        const left = usesLeft(g, t);
+        return left === null ? '' : ` ${left}/${TOOL_USES[t]}`;
+      };
       const home = TOOL_IDS.filter((t) => g.tools.includes(t) && !g.equip.includes(t));
       return {
         tools: g.equip,
+        wear: g.equip.map((t) => {
+          const left = usesLeft(g, t);
+          return left === null ? null : left / TOOL_USES[t]!;
+        }),
         slots: toolSlots(g),
         weapon: armed,
         heavy: grab.held?.kind ?? null,
         notes:
-          `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name, TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
+          `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name + uses(t), TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
           `${armed ? li(`${WEAPONS[armed].name} · Q`, guns.text(armed)) : ''}</ul>` +
           (home.length
-            ? `<h3>${L('A CASA', 'AT HOME', 'EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name).join(', ')}</p>`
+            ? `<h3>${L('A CASA', 'AT HOME', 'EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name + uses(t)).join(', ')}</p>`
             : '') +
           pantryNotes(),
         skill: role
@@ -451,6 +477,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     board: city.boardPoint,
     stash: city.stashPoint,
     car: () => car.position,
+    vanHome: () => !!van.ride && vanHome(van.ride.position.toArray()),
     homes,
     isOpen: city.isOpen,
     canClose,

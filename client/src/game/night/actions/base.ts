@@ -232,8 +232,10 @@ export function baseActions(n: NightParts) {
       press(f) {
         // prima la posizione: il server controlla che si sia davvero lì
         sendPlace();
-        if (garage.use(f.device) === 'workshop')
+        const panel = garage.use(f.device);
+        if (panel === 'workshop')
           openPanel(garage.workshop, () => garage.workshop.open(player.feet));
+        if (panel === 'billiards') openPanel(garage.billiards, () => garage.billiards.open());
         return;
       },
     },

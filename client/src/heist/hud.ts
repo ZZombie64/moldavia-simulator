@@ -1,8 +1,7 @@
 import { $, esc } from '../ui/dom';
 import * as THREE from 'three';
 import {
-  HEIST_HP,
-  HEIST_HP_ARMATO,
+  heistHp,
   HEIST_ROLE_INFO,
   L,
   T,
@@ -383,7 +382,7 @@ export function createHeistHud() {
       fit();
     }
     if (m) {
-      const full = m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+      const full = heistHp(m);
       const k = Math.max(0, m.hp / full);
       const chip = (cls: string, i: HeistIcon, text: string) =>
         `<span class="${cls}">${icon(i)}${text}</span>`;
@@ -412,7 +411,7 @@ export function createHeistHud() {
         .filter((q) => q.id !== o.selfId && h.men[q.id])
         .map((q) => {
           const c = h.men[q.id]!;
-          const full = c.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+          const full = heistHp(c);
           const k = Math.max(0, c.hp / full);
           const st = q.arrested
             ? L('Fuori', 'Out', 'Fuera')

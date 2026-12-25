@@ -20,6 +20,7 @@ import {
   type GuardKind,
   type P3,
 } from './heistPlan';
+import { HELMET_HP, VEST_HP, type HeistExtras } from './extras';
 import { BRIDGE_HEAD, CHASE_POINTS, SPARE_SPOTS, type HeistChase } from './heistEscape';
 
 // Il colpo alla banca di Navi (docs/colpo-banca.md). Qui c'è tutto quello che server e client devono vedere uguale:
@@ -120,6 +121,8 @@ export interface HeistPrep {
   wins: number;
   /** il samovar d'oro è in garage */
   samovar?: boolean;
+  /** le spese facoltative già pagate per il prossimo colpo: si usano una volta (extras.ts) */
+  extras?: HeistExtras;
 }
 export const freshPrep = (seed: number): HeistPrep => ({ seed, done: [], photos: [], wins: 0 });
 
@@ -172,6 +175,11 @@ export const PHOTO_TIP: Record<HeistPhoto, Txt> = {
 
 export const HEIST_HP = 100;
 export const HEIST_HP_ARMATO = 150;
+/** la vita piena di uno: conta il ruolo, il giubbotto e l'elmetto se ce li ha */
+export const heistHp = (m: Pick<HeistMan, 'role' | 'vest' | 'helmet'>) =>
+  (m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP) +
+  (m.vest ? VEST_HP : 0) +
+  (m.helmet ? HELMET_HP : 0);
 /** al riparo la vita risale fin qui */
 export const HEIST_REGEN_TO = 50;
 /** quanto si resta a terra prima di essere fuori, e quanto ci mette un compagno a rialzarti */
@@ -182,7 +190,20 @@ export const SILENT_SHOTS = 8;
 /** due carichi per pila a testa: da soli si porta via poco, in tanti c'è più oro (deciso da Phil il 24/12/2026) */
 export const pileLoads = (crew: number) => 2 * Math.max(1, crew);
 export const loadsOf = (role: HeistRole | undefined) => (role === 'forte' ? 5 : 3);
-export const LOAD_VALUE = 300;
+/** 200 lei (Phil, 25 dicembre; prima 300): un colpo in cinque paga una cosa grossa, non mezzo negozio */
+export const LOAD_VALUE = 200;
+/** i carichi del caveau che toccano a ognuno: le quattro pile divise per quanti siete */
+export const LOADS_EACH = 4 * pileLoads(1);
+/**
+ * Quanto si paga di quello che è arrivato in garage: la parte di chi è tornato, non di chi è partito. Se no in due
+ * rimasti di cinque, un viaggio dopo l'altro, si prendevano i soldi di tutti (Phil, 25 dicembre)
+ */
+export function heistPay(loads: number, bonus: number, home: number) {
+  const gold = Math.min(loads, home * LOADS_EACH);
+  // anche nelle cassette di sicurezza ce n'è uno a testa
+  const extra = Math.min(bonus, home);
+  return { loads: gold, bonus: extra, unpaid: loads - gold + (bonus - extra) };
+}
 /**
  * le cassette di sicurezza: quanti carichi ci sono in ognuna; in tutto uno a testa, alcune sono vuote. È un extra (Phil, 24
  * dicembre): non occupa il borsone e non toglie niente al caveau, si aggiunge alla paga se il colpo riesce
@@ -241,6 +262,9 @@ export const BRIDGE_RISE_MS = 26000;
 export interface HeistMan {
   role: HeistRole;
   hp: number;
+  /** ha il giubbotto (extras.ts) */
+  vest?: boolean;
+  helmet?: boolean;
   /** a terra: fino a quando può essere rialzato (ora del server) */
   down?: number;
   /** si è già rialzato da solo una volta */
@@ -296,6 +320,10 @@ export interface HeistState {
   /** cassette di sicurezza già aperte, e i carichi trovati dentro: fuori dal borsone, pagati alla fine */
   boxes: number[];
   bonus: number;
+  /** il basista ha detto quali hanno l'oro dentro */
+  tip?: boolean;
+  /** pagata la riserva buona: se l'auto è andata ce n'è un'altra uguale */
+  spare?: boolean;
   /** porte aperte ma riaccostate: non ci si vede attraverso */
   shut: string[];
   /** l'imprevisto in corso, e fino a quando */
@@ -837,19 +865,29 @@ export function heistMission(
     return [w[0], w[1] + dy, w[2]];
   };
   const lift = (p: P3, dy: number): P3 => [p[0], p[1] + dy, p[2]];
+  // col basista contano solo quelle con l'oro
+  const gold = boxLoads(h.seed, h.crew, plan.cassette.length);
+  const boxes = plan.cassette.map((_, i) => i).filter((i) => !h.tip || gold[i]);
+  const opened = boxes.filter((i) => h.boxes.includes(i)).length;
   const boxesGoal = (): HeistGoal => ({
     id: 'cassette',
     text: T(() =>
-      L(
-        `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro in più`,
-        `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold extra gold`,
-        `Forzad las cajas de seguridad (${h.boxes.length} de ${plan.cassette.length}): en algunas hay más oro`,
-      ),
+      h.tip
+        ? L(
+            `Il basista dice che l’oro è solo in queste cassette (${opened} di ${boxes.length})`,
+            `The inside man says the gold is only in these boxes (${opened} of ${boxes.length})`,
+            `El de dentro dice que el oro está solo en estas cajas (${opened} de ${boxes.length})`,
+          )
+        : L(
+            `Forzate le cassette di sicurezza (${h.boxes.length} di ${plan.cassette.length}): in alcune c’è oro in più`,
+            `Force the safe deposit boxes (${h.boxes.length} of ${plan.cassette.length}): some hold extra gold`,
+            `Forzad las cajas de seguridad (${h.boxes.length} de ${plan.cassette.length}): en algunas hay más oro`,
+          ),
     ),
-    done: h.boxes.length === plan.cassette.length,
+    done: opened === boxes.length,
     optional: true,
     best: 'scassinatore',
-    at: plan.cassette.flatMap((s, i) => (h.boxes.includes(i) ? [] : [up(s)])),
+    at: boxes.flatMap((i) => (h.boxes.includes(i) ? [] : [up(plan.cassette[i]!)])),
   });
   const doorAt = (id: DoorId) => up({ ...doorOf(plan, id), y: 1.3 });
   const gates = doorsOf(plan, 'cancello').map((d) => up({ ...d, y: 1.3 }));
@@ -860,7 +898,9 @@ export function heistMission(
   const vault = h.open.includes('caveau');
   const armored = h.open.includes('blindata');
   const taken = h.car + (h.moto ?? 0) + men.reduce((s, m) => s + m.bag, 0);
-  const left = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
+  const lying = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
+  // quello che vi pagano ancora: la parte di chi è rimasto (heistPay)
+  const left = Math.min(lying, Math.max(0, alive.length * LOADS_EACH - taken));
   if (!h.inside)
     return {
       title: T(() => L('ANDATE ALLA BANCA DI NAVI', 'GO TO THE NAVI BANK', 'ID AL BANCO DE NAVI')),
@@ -1194,11 +1234,17 @@ export function heistMission(
             `Fill your bags with gold (${taken} taken, ${left} left)`,
             `Llenad las bolsas de oro (${taken} cogidas, quedan ${left})`,
           )
-        : L('L’oro è tutto vostro', 'All the gold is yours', 'Todo el oro es vuestro'),
+        : lying
+          ? L(
+              `La vostra parte è presa: vi pagano ${LOADS_EACH} carichi a testa`,
+              `You’ve got your share: they pay for ${LOADS_EACH} loads each`,
+              `Ya tenéis vuestra parte: os pagan ${LOADS_EACH} cargas por cabeza`,
+            )
+          : L('L’oro è tutto vostro', 'All the gold is yours', 'Todo el oro es vuestro'),
     ),
     done: left === 0,
     best: 'forte',
-    at: h.piles.flatMap((n, i) => (n ? [up(plan.piles[i]!, 0.6)] : [])),
+    at: left ? h.piles.flatMap((n, i) => (n ? [up(plan.piles[i]!, 0.6)] : [])) : [],
   });
   goals.push({
     id: 'samovar',
@@ -1303,6 +1349,8 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     beamsOff: day,
     boxes: [],
     bonus: 0,
+    ...(prep.extras?.basista ? { tip: true } : {}),
+    ...(prep.extras?.riserva ? { spare: true } : {}),
     shut: [],
     code: false,
     bolts: false,
@@ -1335,6 +1383,8 @@ export interface HeistResult {
   loads: number;
   /** carichi trovati nelle cassette di sicurezza */
   bonus: number;
+  /** portati a casa ma non pagati: era la parte di chi non è tornato */
+  unpaid?: number;
   samovar: boolean;
   loud: boolean;
   /** quanti erano: da qui quanto valeva il samovar */

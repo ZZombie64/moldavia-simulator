@@ -1,9 +1,13 @@
+import { CAR_PARTS } from './carParts';
+import { LUXURY_IDS, garageOf } from './garage';
+import { rankOf } from './gear';
+import type { GangState } from './index';
+import { L, T, tl, type Txt } from './lang';
 import { hashSeed } from './rng';
-import { tl } from './lang';
 
 // Gli achievement della banda (lavoro 9 di docs/mappa/davide.md): uno sblocca, sbloccano tutti. Li conta e li decide
 // il server (server/src/room.ts), li salva nella banda (GangState.trophies) e li annuncia a tutti con { t: 'trophy' };
-// il client fa il cartellino (client/src/ui/trophies.ts) e la bacheca nel garage. I nomi scelti da Phil sono in
+// il client fa il cartellino (client/src/ui/trophies.ts) e la bacheca nel garage. Certi sbloccano roba nei negozi (locks.ts). I nomi scelti da Phil sono in
 // inglese e restano uguali nelle due lingue; quelli col nome [proposta] o [aperto] sono da far vedere a Phil.
 
 export type TrophyId =
@@ -29,7 +33,24 @@ export type TrophyId =
   | 'cookies'
   | 'phone'
   | 'homerun'
-  | 'homerunRaro';
+  | 'homerunRaro'
+  // la banca di Navi
+  | 'colpo'
+  | 'colpoMuto'
+  | 'nessunoIndietro'
+  | 'samovar'
+  | 'colpo5'
+  // la strada fatta
+  | 'officina'
+  | 'capannone'
+  | 'furgone'
+  | 'salotto'
+  | 'bolide'
+  | 'biliardo'
+  | 'leggende'
+  | 'padroni'
+  | 'notti'
+  | 'armadio';
 
 /** quando è arrivato (ms) e chi l'ha preso (nome) */
 export interface TrophyGot {
@@ -70,9 +91,84 @@ interface TrophyDef {
   /** come si prende */
   desc: string;
   icon: string[];
-  /** non si può ancora prendere (manca qualcosa nel gioco) */
-  soon?: boolean;
+  group: TrophyGroup;
+  medal: Medal;
+  /** si prende da solo quando la banda arriva a tanto; la bacheca fa vedere a che punto è */
+  goal?: Goal;
 }
+
+/** i capitoli della bacheca */
+export type TrophyGroup = 'notte' | 'banca' | 'strada' | 'gente' | 'spese';
+export const TROPHY_GROUPS: Record<TrophyGroup, Txt> = {
+  notte: T(() => L('Le notti', 'The nights', 'Las noches')),
+  banca: T(() => L('La banca di Navi', 'The bank in Navi', 'El banco de Navi')),
+  strada: T(() => L('La strada fatta', 'Coming up in the world', 'El camino recorrido')),
+  gente: T(() => L('La gente (e i cani)', 'People (and dogs)', 'La gente (y los perros)')),
+  spese: T(() => L('Le spese', 'Shopping', 'Las compras')),
+};
+/** quanto è difficile */
+export type Medal = 'bronzo' | 'argento' | 'oro';
+interface Goal {
+  now(gang: GangState): number;
+  need: number;
+}
+const goal = (need: number, now: Goal['now']): Goal => ({ need, now });
+
+/** capitolo, medaglia, e il traguardo per quelli che si contano; gli altri li dà il server quando succede la cosa */
+const HOW: Record<TrophyId, [TrophyGroup, Medal, Goal?]> = {
+  primoColpo: ['notte', 'bronzo'],
+  soldi1: ['notte', 'bronzo'],
+  soldi2: ['notte', 'argento'],
+  soldi3: ['notte', 'oro'],
+  nessunoVisto: ['notte', 'argento'],
+  unoScappa: ['notte', 'argento'],
+  tvNonna: ['notte', 'bronzo'],
+  phone: ['notte', 'bronzo'],
+  termosifone: ['notte', 'bronzo'],
+  acquario: ['notte', 'bronzo'],
+  colpo: ['banca', 'argento', goal(1, (g) => g.heist?.wins ?? 0)],
+  nessunoIndietro: ['banca', 'argento'],
+  samovar: ['banca', 'argento', goal(1, (g) => (g.heist?.samovar ? 1 : 0))],
+  colpoMuto: ['banca', 'oro'],
+  colpo5: ['banca', 'oro', goal(5, (g) => g.heist?.wins ?? 0)],
+  officina: ['strada', 'bronzo', goal(2, garageOf)],
+  capannone: ['strada', 'oro', goal(3, garageOf)],
+  furgone: ['strada', 'argento', goal(1, (g) => (g.van?.fixed ? 1 : 0))],
+  bolide: [
+    'strada',
+    'argento',
+    goal(
+      1,
+      (g) =>
+        CAR_PARTS.filter((p) => p.slot === 'motore' && p.level === 3 && ownsPart(g, p.id)).length,
+    ),
+  ],
+  biliardo: ['strada', 'bronzo'],
+  salotto: ['strada', 'oro', goal(LUXURY_IDS.length, (g) => g.luxury?.length ?? 0)],
+  notti: ['strada', 'argento', goal(25, (g) => g.nights)],
+  leggende: ['strada', 'argento', goal(4, rankOf)],
+  padroni: ['strada', 'oro', goal(6, rankOf)],
+  pieno: ['gente', 'bronzo'],
+  mixtape: ['gente', 'bronzo'],
+  nonnoFucile: ['gente', 'argento'],
+  nonnaVolo: ['gente', 'bronzo'],
+  dogMan: ['gente', 'bronzo', goal(10, (g) => g.tally?.dogs ?? 0)],
+  pirata: ['gente', 'argento', goal(10, (g) => g.tally?.runs ?? 0)],
+  homerun: ['gente', 'argento'],
+  homerunRaro: ['gente', 'oro'],
+  vestiti: ['spese', 'bronzo'],
+  shoes: ['spese', 'bronzo'],
+  sputnik: ['spese', 'bronzo'],
+  cookies: ['spese', 'bronzo'],
+  armadio: [
+    'spese',
+    'argento',
+    goal(15, (g) => Math.max(0, ...Object.values(g.gear ?? {}).map((o) => o.clothes.length))),
+  ],
+  cliente: ['spese', 'argento', goal(50, (g) => g.tally?.sold ?? 0)],
+};
+const ownsPart = (g: GangState, id: string) =>
+  !!g.carParts?.owned.includes(id) || !!g.getaway?.parts?.owned.includes(id);
 
 const ICONS: Record<TrophyId, string[]> = {
   tvNonna: [
@@ -305,6 +401,156 @@ const ICONS: Record<TrophyId, string[]> = {
     'yy...yy.',
     '........',
   ],
+  colpo: [
+    '...yy...',
+    '..yyyy..',
+    '.wwwwww.',
+    '.w.ww.w.',
+    '.w.ww.w.',
+    '.w.ww.w.',
+    'wwwwwwww',
+    'gggggggg',
+  ],
+  colpoMuto: [
+    '..kkkk..',
+    '.kssssk.',
+    '.sksks..',
+    '.ssss.s.',
+    '.ssrsss.',
+    '..sss.s.',
+    '......s.',
+    '......s.',
+  ],
+  nessunoIndietro: [
+    '.s..s..s',
+    'sssssss.',
+    '.b..v..r',
+    'bbbvvvrr',
+    '.b..v..r',
+    '.b..v..r',
+    'b.bv.vr.',
+    'b.bv.vr.',
+  ],
+  samovar: [
+    '...yy...',
+    '..yyyy..',
+    '.yyyyyy.',
+    'yyywwyyy',
+    '.yyyyyyo',
+    '.yyyyyo.',
+    '..yyyy..',
+    '.nnnnnn.',
+  ],
+  colpo5: [
+    '.wwwwww.',
+    'wwbbbbww',
+    'wbbwwbbw',
+    'wbwbbbbw',
+    'wbbwwbbw',
+    'wbbbbwbw',
+    'wwwwwwww',
+    '.r.rr.r.',
+  ],
+  officina: [
+    '...gg...',
+    '..gggg..',
+    '.gggggg.',
+    'gggggggg',
+    'gmmmmmmg',
+    'gmwwwwmg',
+    'gmmmmmmg',
+    'gmmmmmmg',
+  ],
+  capannone: [
+    'ggg.ggg.',
+    'gggggggg',
+    'gggggggg',
+    'gmmggmmg',
+    'gmmggmmg',
+    'gmmggmmg',
+    'gmmggmmg',
+    'yyyyyyyy',
+  ],
+  furgone: [
+    '........',
+    'wwwwww..',
+    'wwwwwcc.',
+    'wwwwwccw',
+    'wrrrwwww',
+    'wwwwwwww',
+    '.kk..kk.',
+    '.kk..kk.',
+  ],
+  salotto: [
+    '........',
+    '..rrrr..',
+    '.rrrrrr.',
+    '.rrrrrr.',
+    'rrrrrrrr',
+    'rorrrror',
+    'rrrrrrrr',
+    '.n....n.',
+  ],
+  bolide: [
+    '.g.g.g..',
+    'ggggggg.',
+    'gmmmmmgg',
+    'rrrrrrrg',
+    'rmrmrmrg',
+    'rrrrrrrg',
+    '.ggggg..',
+    '..g.g...',
+  ],
+  biliardo: [
+    '..kkkk..',
+    '.kkkkkk.',
+    'kkkwwkkk',
+    'kkwkkwkk',
+    'kkkwwkkk',
+    'kkwkkwkk',
+    '.kkwwkk.',
+    '..kkkk..',
+  ],
+  leggende: [
+    '...yy...',
+    '...yy...',
+    'yyyyyyyy',
+    '.yyyyyy.',
+    '..yyyy..',
+    '.yy..yy.',
+    '.y....y.',
+    '........',
+  ],
+  padroni: [
+    '........',
+    'y..yy..y',
+    'yy.yy.yy',
+    'yyyyyyyy',
+    'yryybyyr',
+    'yyyyyyyy',
+    'yyyyyyyy',
+    '........',
+  ],
+  notti: [
+    '...www..',
+    '..ww....',
+    '.ww...y.',
+    '.ww.....',
+    '.ww..y..',
+    '.www....',
+    '..wwwww.',
+    '...www..',
+  ],
+  armadio: [
+    'nnnnnnnn',
+    'nggggggn',
+    'nrnbnvnn',
+    'nrrbbvvn',
+    'nrrbbvvn',
+    'nrnbnvnn',
+    'nnnnnnnn',
+    'n......n',
+  ],
 };
 
 export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
@@ -329,7 +575,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi2: it('Payday', 'Porta a casa 5000 lei in una notte'),
     soldi3: it('Moldovan Dream', 'Porta a casa 10000 lei in una notte'),
     acquario: it('Something Fishy', 'Spacca un acquario in una casa'),
-    primoColpo: it('Primo colpo', 'La prima notte che si porta a casa qualcosa'),
+    primoColpo: it('Si comincia', 'La prima notte che si porta a casa qualcosa'),
     pieno: it('Pieno come un uovo', 'Tutti e quattro i posti della berlina pieni'),
     nessunoVisto: it(
       'Nessuno ha visto niente',
@@ -342,6 +588,24 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     phone: it('Pick up the phone baby', 'Ruba un telefonino a mattone'),
     homerun: it('Homerun', 'Lancia un bambino da un balcone e fallo atterrare ad almeno 50 m'),
     homerunRaro: it('Homerun raro', 'Lo stesso, con un bambino raro di una culla'),
+    colpo: it('Withdrawal Without a Card', 'Porta a termine il colpo alla banca di Navi'),
+    colpoMuto: it('Silent Withdrawal', 'Fai il colpo in banca senza far scattare l’allarme'),
+    nessunoIndietro: it(
+      'No Comrade Left Behind',
+      'Fai il colpo in banca almeno in tre, e tornate tutti',
+    ),
+    samovar: it('Tea Is Served', 'Porta in garage il samovar d’oro della banca'),
+    colpo5: it('Preferred Customer', 'Cinque colpi in banca riusciti'),
+    officina: it('Room to Breathe', 'Allargate il garage: l’officina'),
+    capannone: it('Moving Up in the World', 'Buttate giù il muro: il capannone'),
+    furgone: it('Dead Van Walking', 'Rimettete in strada il furgone rotto di Navi'),
+    salotto: it('Home Sweet Garage', 'Comprate tutti gli abbellimenti del garage'),
+    bolide: it('It Was Stock, Officer', 'Montate il motore più grosso che c’è'),
+    biliardo: it('Eight in the Pocket', 'Vinci una partita a biliardo contro qualcuno'),
+    leggende: it('Legends of Ciocana', 'Arrivate al grado «Leggende di Ciocana»'),
+    padroni: it('Kings of Moldova', 'Arrivate all’ultimo grado'),
+    notti: it('Night Shift', 'Venticinque notti di lavoro'),
+    armadio: it('Walk-in Wardrobe', 'Uno di voi ha comprato 15 vestiti'),
   };
   const en: Record<TrophyId, { name: string; desc: string }> = {
     tvNonna: it(
@@ -363,7 +627,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi2: it('Payday', 'Bring home 5000 lei in one night'),
     soldi3: it('Moldovan Dream', 'Bring home 10000 lei in one night'),
     acquario: it('Something Fishy', 'Smash an aquarium in a flat'),
-    primoColpo: it('First Job', 'The first night you bring something home'),
+    primoColpo: it('Off We Go', 'The first night you bring something home'),
     pieno: it('Packed Like Sardines', 'All four seats of the saloon taken'),
     nessunoVisto: it(
       'Nobody Saw a Thing',
@@ -376,6 +640,24 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     phone: it('Pick up the phone baby', 'Steal a brick phone'),
     homerun: it('Homerun', 'Throw a baby off a balcony and land it at least 50 m away'),
     homerunRaro: it('Rare Homerun', 'The same, with a rare baby from a cot'),
+    colpo: it('Withdrawal Without a Card', 'Pull off the bank heist in Navi'),
+    colpoMuto: it('Silent Withdrawal', 'Pull off the bank heist without raising the alarm'),
+    nessunoIndietro: it(
+      'No Comrade Left Behind',
+      'Pull off the heist with at least three, and all come back',
+    ),
+    samovar: it('Tea Is Served', 'Bring the bank’s golden samovar to the garage'),
+    colpo5: it('Preferred Customer', 'Five successful bank heists'),
+    officina: it('Room to Breathe', 'Make the garage bigger: the workshop'),
+    capannone: it('Moving Up in the World', 'Knock the wall down: the warehouse'),
+    furgone: it('Dead Van Walking', 'Get the broken van from Navi back on the road'),
+    salotto: it('Home Sweet Garage', 'Buy every decoration for the garage'),
+    bolide: it('It Was Stock, Officer', 'Fit the biggest engine there is'),
+    biliardo: it('Eight in the Pocket', 'Win a game of billiards against someone'),
+    leggende: it('Legends of Ciocana', 'Reach the rank “Legends of Ciocana”'),
+    padroni: it('Kings of Moldova', 'Reach the last rank'),
+    notti: it('Night Shift', 'Twenty-five nights at work'),
+    armadio: it('Walk-in Wardrobe', 'One of you has bought 15 pieces of clothing'),
   };
   const es: typeof en = {
     tvNonna: it(
@@ -400,7 +682,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi2: it('Payday', 'Lleva a casa 5000 lei en una noche'),
     soldi3: it('Moldovan Dream', 'Lleva a casa 10000 lei en una noche'),
     acquario: it('Something Fishy', 'Rompe un acuario en una casa'),
-    primoColpo: it('Primer golpe', 'La primera noche que se lleva algo a casa'),
+    primoColpo: it('Empezamos', 'La primera noche que se lleva algo a casa'),
     pieno: it('Como sardinas en lata', 'Las cuatro plazas de la berlina ocupadas'),
     nessunoVisto: it(
       'Nadie ha visto nada',
@@ -413,6 +695,24 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     phone: it('Pick up the phone baby', 'Roba un móvil ladrillo'),
     homerun: it('Homerun', 'Lanza a un bebé por un balcón y que caiga al menos a 50 m'),
     homerunRaro: it('Homerun raro', 'Lo mismo, con un bebé raro de una cuna'),
+    colpo: it('Withdrawal Without a Card', 'Lleva a cabo el golpe al banco de Navi'),
+    colpoMuto: it('Silent Withdrawal', 'Da el golpe al banco sin que salte la alarma'),
+    nessunoIndietro: it(
+      'No Comrade Left Behind',
+      'Dad el golpe al menos entre tres, y volved todos',
+    ),
+    samovar: it('Tea Is Served', 'Lleva al garaje el samovar de oro del banco'),
+    colpo5: it('Preferred Customer', 'Cinco golpes al banco conseguidos'),
+    officina: it('Room to Breathe', 'Ampliad el garaje: el taller'),
+    capannone: it('Moving Up in the World', 'Tirad el muro: la nave'),
+    furgone: it('Dead Van Walking', 'Volved a poner en marcha la furgoneta rota de Navi'),
+    salotto: it('Home Sweet Garage', 'Comprad todos los adornos del garaje'),
+    bolide: it('It Was Stock, Officer', 'Montad el motor más grande que haya'),
+    biliardo: it('Eight in the Pocket', 'Gana una partida de billar contra alguien'),
+    leggende: it('Legends of Ciocana', 'Llegad al rango «Leyendas de Ciocana»'),
+    padroni: it('Kings of Moldova', 'Llegad al último rango'),
+    notti: it('Night Shift', 'Veinticinco noches de trabajo'),
+    armadio: it('Walk-in Wardrobe', 'Uno de vosotros ha comprado 15 prendas'),
   };
   const txt = tl(it_, en, es);
   const out = {} as Record<TrophyId, TrophyDef>;
@@ -425,12 +725,15 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
         return txt[id].desc;
       },
       icon: ICONS[id],
+      group: HOW[id][0],
+      medal: HOW[id][1],
+      goal: HOW[id][2],
     };
   return out;
 })();
 
-/** in che ordine stanno in bacheca (e quale bit sono nel modello) */
-export const TROPHY_IDS = Object.keys(ICONS) as TrophyId[];
+/** in che ordine stanno in bacheca, a capitoli (e quale bit sono nel modello) */
+export const TROPHY_IDS = Object.keys(HOW) as TrophyId[];
 
 /** i soldi in una notte: i tre gradini */
 export const MONEY_STEPS: [TrophyId, number][] = [

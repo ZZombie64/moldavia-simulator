@@ -4,8 +4,7 @@ import {
   type BankGate,
   DRILL_DOORS,
   type DoorId,
-  HEIST_HP,
-  HEIST_HP_ARMATO,
+  heistHp,
   type HeistMan,
   type HeistPhoto,
   L,
@@ -384,7 +383,7 @@ export function createTasks(d: BankDeps, stage: Stage, guards: Guards) {
           d.refill();
         },
       });
-    if (open && st.h.stock.medkits && m.hp < (m.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP))
+    if (open && st.h.stock.medkits && m.hp < heistHp(m))
       add({
         key: 'baule:cura',
         at: spot(0.6),
@@ -876,7 +875,7 @@ export function createTasks(d: BankDeps, stage: Stage, guards: Guards) {
     if (!st.h || !st.inside || !st.me) return;
     const p = st.inside.plan;
     const role = m.role;
-    const full = role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
+    const full = heistHp(m);
     p.medicazioni.forEach((s, i) => {
       if (st.h!.medkits.includes(i) && m.hp < full)
         add({

@@ -5,11 +5,13 @@ import {
   fullOutfit,
   OUTFIT,
   RANKS,
+  refillPrice,
   TOOLS,
   TOOL_IDS,
   isMarketTool,
   gearOf,
   offerOf,
+  lockOf,
   ownsCloth,
   rankOf,
   toolSlots,
@@ -23,6 +25,7 @@ import {
   type Weapon,
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
+import { wearBar } from '../ui/screens';
 import { makePuppet } from '../characters/puppet';
 // chi vende i vestiti (a parte: le righe sopra cambiano spesso)
 import { CLERK_NAME, DEALER_NAME } from '@game/shared';
@@ -75,6 +78,8 @@ export function createWardrobe(
   let model: THREE.Object3D | null = null;
   const at = new THREE.Vector3();
   let yaw = 0;
+  /** da dove guarda la videocamera: ferma, gira solo il pupazzo, così si vede anche la schiena */
+  let view = 0;
   let spin = 0;
 
   const panel = document.createElement('div');
@@ -99,8 +104,8 @@ export function createWardrobe(
     const o = offerOf(gear(), id);
     if (!o) return '';
     if (o.owned) return HAVE();
-    const locked = rankOf(d.gang()) < o.rank;
-    if (locked) return `<i class="lock">${L('grado', 'rank', 'rango')}: ${RANKS[o.rank]!.name}</i>`;
+    const lock = o.refill ? null : lockOf(d.gang(), o);
+    if (lock) return `<i class="lock">${lock}</i>`;
     return `<button class="buy" data-buy="${id}" ${d.gang().money < o.price ? 'disabled' : ''}>${o.price} lei</button>`;
   };
   const card = (name: string, desc: string, right: string, cls = '') =>
@@ -147,11 +152,17 @@ export function createWardrobe(
             const has = g.tools.includes(t);
             const on = g.equip.includes(t);
             const full = !on && g.equip.length >= toolSlots(g);
+            const price = has ? refillPrice(g, t) : 0;
+            // consumato: si rimette a nuovo pagando solo quello che manca (il salame, allo Sputnik)
+            const refill =
+              price && !isMarketTool(t)
+                ? `<button class="buy small" data-buy="tool:${t}" ${d.gang().money < price ? 'disabled' : ''}>${L('A NUOVO', 'RENEW', 'RENOVAR')} · ${price} lei</button>`
+                : '';
             return card(
               TOOLS[t].name,
-              TOOLS[t].desc,
+              TOOLS[t].desc + wearBar(t, has ? g : undefined),
               has
-                ? `<button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE', 'DEJAR') : L('PORTA', 'TAKE', 'LLEVAR')}</button>`
+                ? `<span class="acts"><button class="buy" data-tool="${t}" ${full ? 'disabled' : ''}>${on ? L('POSA', 'LEAVE', 'DEJAR') : L('PORTA', 'TAKE', 'LLEVAR')}</button>${refill}</span>`
                 : buyBtn(`tool:${t}`),
               on ? 'on' : '',
             );
@@ -269,7 +280,7 @@ export function createWardrobe(
       open = true;
       outfit = { ...worn() };
       at.copy(feet);
-      yaw = facing;
+      yaw = view = facing;
       panel.classList.remove('hidden');
       document.exitPointerLock?.();
       render();
@@ -288,9 +299,9 @@ export function createWardrobe(
       model.rotation.y = yaw + Math.PI;
       // non dentro la macchina sul ponte, né nei mobili
       const eye = new THREE.Vector3(at.x, at.y + 1.25, at.z);
-      const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const out = new THREE.Vector3(Math.sin(view), 0, Math.cos(view));
       const dist = Math.max(1.2, d.room(eye, out, 2.6) - 0.3);
-      camera.position.set(at.x + Math.sin(yaw) * dist, at.y + 1.25, at.z + Math.cos(yaw) * dist);
+      camera.position.set(at.x + Math.sin(view) * dist, at.y + 1.25, at.z + Math.cos(view) * dist);
       camera.lookAt(at.x, at.y + 0.95, at.z);
       // il pupazzo un po' a sinistra: a destra c'è la lista
       camera.translateX(0.6);

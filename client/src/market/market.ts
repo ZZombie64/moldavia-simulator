@@ -7,8 +7,10 @@ import {
   MARKET_TOOLS,
   TOOLS,
   gearOf,
+  offerOf,
   type GangState,
 } from '@game/shared';
+import { wearBar } from '../ui/screens';
 import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
 
 // Il bancone dello Sputnik: di giorno Filipp Rotonov vende alette di pollo, acqua e acquamelone coi
@@ -28,7 +30,7 @@ export class Market extends Shop {
       const have = n ? ` · ${L(`ne hai ${n}`, `you have ${n}`, `tienes ${n}`)}` : '';
       return (
         `<div class="card"><div><b>${it.name}</b><small>${it.desc}${have}</small></div>` +
-        buyButton(id, it.price, g) +
+        buyButton(id, it, g) +
         '</div>'
       );
     }).join('');
@@ -37,10 +39,11 @@ export class Market extends Shop {
     const tools = MARKET_TOOLS.map((id) => {
       const it = TOOLS[id];
       const has = gear.tools.includes(id);
-      const btn = has
+      const o = offerOf(gear, `tool:${id}`)!;
+      const btn = o.owned
         ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED', 'LO TIENES')}</button>`
-        : buyButton(id, it.price, g);
-      return `<div class="card"><div><b>${it.name}</b><small>${it.desc}</small></div>${btn}</div>`;
+        : buyButton(id, o, g);
+      return `<div class="card"><div><b>${it.name}</b><small>${it.desc}${wearBar(id, has ? gear : undefined)}</small></div>${btn}</div>`;
     }).join('');
     return {
       title: MARKET_NAME,

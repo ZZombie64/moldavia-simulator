@@ -28,7 +28,7 @@ export class Driving {
       !isVec(push)
     )
       return;
-    if (!stray) this.room.trophies.tally('runs', 10, 'pirata', userId);
+    if (!stray) this.room.trophies.tally('runs', userId);
     this.room.broadcast({ t: 'walker', i, push, by: userId, ...(stray ? { stray } : {}) });
   }
 
@@ -119,6 +119,7 @@ export class Driving {
           : undefined,
       ride: m.ride === 1 || m.ride === -1 ? m.ride : undefined,
     });
+    this.room.van.follow();
   }
 
   /** finestrino del proprio posto, radio dai posti davanti, baule da fuori vicino alla macchina */

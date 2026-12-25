@@ -4,7 +4,7 @@ import type { GarageState } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
 import type { PointLight } from '../render/lights';
-import { GARAGE_LAMPS, POINTS, toWorld } from '../world/garage/layout';
+import { GARAGES, SPOT, onGarage, toWorld, type Lamp as LampSpot } from '../world/garage/layout';
 import type { Act, Device } from './device';
 
 const TINT = {
@@ -13,6 +13,7 @@ const TINT = {
 };
 
 interface Lamp {
+  group: THREE.Group;
   light: PointLight;
   /** colore da accesa */
   full: THREE.Vector3;
@@ -23,9 +24,10 @@ interface Lamp {
 
 /** Le lampade del garage e il loro interruttore. La lampada della lavagna resta sempre accesa. */
 export class CeilingLights implements Device {
-  readonly points = [toWorld(...POINTS.lightSwitch)];
-  readonly lights: PointLight[];
-  private readonly lamps: Lamp[];
+  readonly points = [SPOT.lightSwitch];
+  /** quelle del garage di adesso */
+  lights: PointLight[] = [];
+  private lamps: Lamp[] = [];
   private was: boolean | null = null;
   /** secondi da quando si è accesa: il neon ci mette un po' */
   private since = 9;
@@ -34,25 +36,31 @@ export class CeilingLights implements Device {
     scene: THREE.Scene,
     private readonly act: Act,
   ) {
-    this.lamps = GARAGE_LAMPS.map((l) => {
+    const sets = Object.values(GARAGES).map(({ lamps }) => lamps.map(hang));
+    function hang(l: LampSpot): Lamp {
       const { group, tags } = assetMesh(l.id);
       group.position.copy(toWorld(...l.at));
       scene.add(group);
       const full = TINT[l.id].clone().multiplyScalar(l.power);
       const pos = toWorld(l.at[0], l.at[1] - 0.15, l.at[2]);
       return {
+        group,
         light: { pos, col: full.clone(), range: l.range },
         full,
         on: tags['acceso']!,
         off: tags['spento']!,
         neon: l.id === 'neon',
       };
-    });
-    this.lights = this.lamps.map((l) => l.light);
+    }
     const s = assetMesh('interruttore').group;
-    s.position.copy(this.points[0]!);
     s.rotation.y = Math.PI / 2;
     scene.add(s);
+    onGarage((_, level) => {
+      s.position.copy(SPOT.lightSwitch);
+      this.lamps = sets[level - 1]!;
+      this.lights = this.lamps.map((l) => l.light);
+      for (const l of sets.flat()) l.group.visible = this.lamps.includes(l);
+    });
   }
 
   prompt(s: GarageState) {

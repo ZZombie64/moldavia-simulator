@@ -123,6 +123,8 @@ export function handleConnection(ws: GameSocket) {
         return room.shops.buy(self.id, msg.upgrade);
       case 'bridge':
         return room.shops.payBridge(self.id);
+      case 'extra':
+        return room.shops.extra(self.id, msg.buy);
       case 'sink':
         return room.loot.sink(self.id, msg.items);
       case 'gear':
@@ -247,6 +249,8 @@ export function handleConnection(ws: GameSocket) {
         return room.bikes.driveMoped(self.id, msg);
       case 'sidecarRide':
         return room.bikes.rideSidecar(self.id, msg.on === true, msg.which);
+      case 'van':
+        return room.van.message(self.id, msg);
       case 'sidecar':
         return room.bikes.driveSidecar(self.id, msg);
       case 'carCtl':

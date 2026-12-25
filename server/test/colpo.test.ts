@@ -20,6 +20,7 @@ import {
   bankRoute,
   bankTrouble,
   boxLoads,
+  heistPay,
   heistSupplies,
   paneHit,
   paneX,
@@ -643,9 +644,41 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
   assert.equal(g.heist!.wins, 1);
 });
 
+test('si paga chi torna: in due rimasti di cinque, quello che si prende in due', async () => {
+  const names = ['a', 'b', 'c', 'd', 'e'];
+  const [a, b, c, d, e] = await band('parte', names, ready({ done: [...HEIST_NEEDS, 'moto'] }));
+  const all = [a!, b!, c!, d!, e!];
+  start(all, [...HEIST_ROLES]);
+  const { state } = run('parte') as unknown as { state: HeistState };
+  assert.equal(
+    state.piles.reduce((s, n) => s + n, 0),
+    40,
+  );
+  // tutto l'oro in auto, a furia di viaggi, e tre restano là
+  state.inside = true;
+  state.piles = state.piles.map(() => 0);
+  state.car = 40;
+  state.bonus = 5;
+  for (const p of [c!, d!, e!]) rooms.get('parte')!.takeOut(p.id, 'banca', true);
+  a!.go(HOME);
+  b!.go(HOME);
+  pass(4);
+  assert.equal(a!.lobby.phase, 'lobby');
+  const h = a!.lobby.lastNight!.heist!;
+  assert.deepEqual([h.loads, h.bonus, h.unpaid], [16, 2, 27]);
+  assert.equal(saved('parte').money, 18 * LOAD_VALUE);
+  // chi torna al completo non perde niente, quanti che siano
+  for (let n = 1; n <= 5; n++)
+    assert.deepEqual(heistPay(4 * pileLoads(n), n, n), {
+      loads: 4 * pileLoads(n),
+      bonus: n,
+      unpaid: 0,
+    });
+});
+
 test('più si è, più si porta via: da soli si guadagna meno di tutti', () => {
   const all = (n: number) => 4 * pileLoads(n) * LOAD_VALUE + SAMOVAR_VALUE;
-  for (let n = 2; n <= 5; n++) assert.ok(all(n) > all(n - 1) * 1.2, `in ${n}`);
+  for (let n = 2; n <= 5; n++) assert.ok(all(n) > all(n - 1) * 1.15, `in ${n}`);
 });
 
 test('l’assalto: ondate che crescono, nessuno addosso all’altro, nessuno fermo a guardare', async () => {

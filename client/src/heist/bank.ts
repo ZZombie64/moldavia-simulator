@@ -3,8 +3,7 @@ import {
   BANK_OUT,
   type CoverKind,
   type GuardNet,
-  HEIST_HP,
-  HEIST_HP_ARMATO,
+  heistHp,
   type HeistState,
   L,
   PHOTO_NAME,
@@ -321,8 +320,7 @@ export function createBank(d: BankDeps) {
       st.me = now;
       if (feel && st.h) {
         const m = mine();
-        const full = m?.role === 'armato' ? HEIST_HP_ARMATO : HEIST_HP;
-        feel.update(dt, st.me.feet, st.me.yaw, m ? m.hp / full : 1, !st.me.out);
+        feel.update(dt, st.me.feet, st.me.yaw, m ? m.hp / heistHp(m) : 1, !st.me.out);
         syncBoot();
         drawPacks(dt);
         drawGas(dt);

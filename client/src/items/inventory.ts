@@ -35,6 +35,8 @@ export interface Container {
 /** quello che si porta, oltre alla roba: lo sa night.ts */
 export interface Kitted {
   tools: ToolId[];
+  /** quanto resta di ogni attrezzo di `tools`, da 1 (nuovo) a 0; null per quelli che non si consumano */
+  wear: (number | null)[];
   slots: number;
   weapon: Weapon | null;
   /** colonna di destra: attrezzi e arma, già in HTML */
@@ -236,7 +238,7 @@ export function createInventory(
   let beltKey = '';
   const layBelt = () => {
     const k = kitted();
-    const key = `${k.slots}|${k.tools.join()}|${k.weapon}`;
+    const key = `${k.slots}|${k.tools.join()}|${k.wear.join()}|${k.weapon}`;
     if (key === beltKey) return;
     beltKey = key;
     belt.clear();
@@ -255,6 +257,7 @@ export function createInventory(
       empty = false,
       long = 0.38,
       wide = 1,
+      left: number | null = null,
     ) => {
       const px = (i - (n - 1) / 2) * PITCH;
       if (o) {
@@ -270,6 +273,12 @@ export function createInventory(
       const label = document.createElement('div');
       label.className = `inv-label peg${empty ? ' empty' : ''}`;
       label.textContent = name;
+      if (left !== null) {
+        const bar = document.createElement('i');
+        bar.className = left <= 0.25 ? 'low' : '';
+        bar.style.setProperty('--p', `${left * 100}%`);
+        label.append(bar);
+      }
       root.appendChild(label);
       pegs.push({ x: px * big, half: (PITCH * big * wide) / 2, label });
     };
@@ -280,6 +289,9 @@ export function createInventory(
         t ? assetMesh('attrezzo', { variant: t }).group : null,
         t ? TOOLS[t].name : L('vuoto', 'empty', 'vacío'),
         !t,
+        0.38,
+        1,
+        k.wear[i],
       );
     }
     if (k.weapon) {

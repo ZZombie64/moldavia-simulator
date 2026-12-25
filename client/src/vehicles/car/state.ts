@@ -20,6 +20,8 @@ export class CarNow {
   flat = false;
   /** la fuga dalla banca: quanto tira ancora (1: sana, 0: ferma) */
   pull = 1;
+  /** tira il furgone di Navi con la corda (vehicles/gangVan.ts) */
+  towing = false;
   /** l'altezza scelta con K e J (solo l'auto della fuga): -1 bassa, 0 normale, 1 alta; e dove è arrivata, in metri */
   ride = 0;
   rideNow = 0;

@@ -43,7 +43,7 @@ export const gangCount = () => Object.keys(all()).length;
 const OLD_PRICES: Record<string, number[]> = { borsone: [300, 550, 900], scarpe: [250, 450, 800] };
 
 export function loadGang(key: string): GangState {
-  const g = (all()[key] ??= { money: 0, nights: 0, upgrades: [] });
+  const g = (all()[key] ??= { money: 0, nights: 0, upgrades: [], garage: 1 });
   for (const [id, prices] of Object.entries(OLD_PRICES)) {
     const n = g.upgrades.filter((u) => (u as string) === id).length;
     g.money += prices.slice(0, n).reduce((a, b) => a + b, 0);
@@ -69,7 +69,7 @@ export function loadGang(key: string): GangState {
  */
 export function resetGang(g: GangState) {
   for (const k of Object.keys(g)) delete (g as Partial<GangState>)[k as keyof GangState];
-  Object.assign(g, { money: 0, nights: 0, upgrades: [], gear: {} } satisfies GangState);
+  Object.assign(g, { money: 0, nights: 0, upgrades: [], gear: {}, garage: 1 } satisfies GangState);
 }
 
 export function saveGangs() {

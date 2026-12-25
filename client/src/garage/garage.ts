@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
   carPartsOf,
+  garageOf,
+  type GarageLevel,
   getawayUnlocked,
   hasMattress,
   NO_PARTS,
@@ -12,11 +14,15 @@ import {
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { GangCar } from '../vehicles/car';
+import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
 import { CarLift } from './carLift';
 import { CeilingLights } from './ceilingLights';
 import type { Act, Device } from './device';
 import { GarageRadio } from './garageRadio';
+import { Billiards } from './billiards';
+import { Luxury } from './luxury';
+import { Parked } from './parked';
 import { Persian } from './persian';
 import { Shutter } from './shutter';
 import { Workshop, type GetawayDeal } from './workshop';
@@ -36,6 +42,7 @@ export interface DeviceTarget {
  */
 export class Garage {
   readonly workshop: Workshop;
+  readonly billiards: Billiards;
   private state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
   private day = true;
   private paint: number | null = null;
@@ -43,6 +50,7 @@ export class Garage {
   private parts: CarParts = NO_PARTS;
   private partsKey = '';
   private money = 0;
+  private level: GarageLevel = 1;
   private getaway: GetawayDeal = { unlocked: false, owned: false };
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
@@ -51,6 +59,8 @@ export class Garage {
   private readonly lamps: CeilingLights;
   private readonly radio: GarageRadio;
   private readonly persian: Persian;
+  private readonly parked: Parked;
+  private readonly luxury: Luxury;
   private readonly devices: Device[];
 
   constructor(
@@ -65,7 +75,10 @@ export class Garage {
     this.lamps = new CeilingLights(scene, act);
     this.radio = new GarageRadio(act);
     this.persian = new Persian(scene);
-    this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian];
+    this.parked = new Parked(scene, phys);
+    this.luxury = new Luxury(scene, phys);
+    this.billiards = new Billiards(scene, camera, act);
+    this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian, this.billiards];
     this.workshop = new Workshop(camera, {
       act,
       state: () => this.state,
@@ -73,6 +86,7 @@ export class Garage {
       mattress: () => this.mattress,
       parts: () => this.parts,
       money: () => this.money,
+      level: () => this.level,
       getaway: () => this.getaway,
       car: this.car,
     });
@@ -83,7 +97,11 @@ export class Garage {
   }
 
   get lights() {
-    return this.lamps.lights;
+    return [...this.lamps.lights, ...this.luxury.lights];
+  }
+
+  lit(l: PointLight) {
+    return this.lamps.lights.includes(l) || this.luxury.lights.includes(l);
   }
 
   /** lo snapshot del server */
@@ -98,6 +116,13 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.money = gang.money;
+    if (this.level !== garageOf(gang)) {
+      this.level = garageOf(gang);
+      this.workshop.refresh();
+    }
+    this.parked.sync(gang, day);
+    this.luxury.sync(gang);
+    this.billiards.sync(gang);
     const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
     if (deal.unlocked !== this.getaway.unlocked || deal.owned !== this.getaway.owned) {
       this.getaway = deal;
@@ -162,10 +187,12 @@ export class Garage {
     this.lamps.update(dt, this.state);
     this.radio.update(this.state, () => Date.now() + this.clockSkew);
     this.persian.update(dt);
+    this.billiards.update(dt);
   }
 
   /** dopo il giocatore: se l'officina è aperta la videocamera è sua */
   updateCamera(dt: number) {
     this.workshop.update(dt, this.lift.height);
+    this.billiards.updateCamera(dt);
   }
 }

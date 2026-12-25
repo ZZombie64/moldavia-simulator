@@ -164,8 +164,7 @@ export class Guns {
         residentRoll(this.room.world.lootSeed, h.apt)?.kind === 'nonno'
       )
         this.room.trophies.give('nonnoFucile', userId);
-      if (h.who === 'dog' || h.who === 'stray')
-        this.room.trophies.tally('dogs', 10, 'dogMan', userId);
+      if (h.who === 'dog' || h.who === 'stray') this.room.trophies.tally('dogs', userId);
       this.room.bodies.kill(key, userId);
     }
   }
@@ -198,7 +197,7 @@ export class Guns {
       const key = h.who === 'dog' || h.who === 'stray' ? bodyOfHit(h) : null;
       if (!key) continue;
       this.room.bodies.authors.set(key, userId);
-      this.room.trophies.tally('dogs', 10, 'dogMan', userId);
+      this.room.trophies.tally('dogs', userId);
       this.room.bodies.kill(key, userId);
     }
     for (const apt of fake) {

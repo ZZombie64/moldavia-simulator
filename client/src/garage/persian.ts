@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { L } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
-import { POINTS, toWorld } from '../world/garage/layout';
+import { SPOT, onGarage } from '../world/garage/layout';
 import type { Device } from './device';
 
 /** quanto dura una carezza (s) */
@@ -14,9 +14,7 @@ const PET = 2.6;
  * ogni tanto miagola. La carezza si vede e si sente solo da chi la fa.
  */
 export class Persian implements Device {
-  readonly points = [
-    toWorld(POINTS.persian[0] - 0.12, POINTS.persian[1] + 0.18, POINTS.persian[2]),
-  ];
+  readonly points = [SPOT.persian.clone()];
   private readonly head: THREE.Object3D;
   private readonly tail: THREE.Object3D;
   /** secondi di carezza che restano */
@@ -25,8 +23,16 @@ export class Persian implements Device {
 
   constructor(scene: THREE.Scene) {
     const { group, tags } = assetMesh('gatto-persiano');
-    group.position.copy(toWorld(...POINTS.persian));
-    group.rotation.y = Math.PI; // come il bancone: il muso verso chi compra
+    onGarage(({ yaw }) => {
+      group.position.copy(SPOT.persian);
+      // come il bancone: il muso verso chi compra
+      group.rotation.y = yaw.counter;
+      this.points[0]!.copy(SPOT.persian).add({
+        x: Math.cos(yaw.counter) * 0.12,
+        y: 0.18,
+        z: -Math.sin(yaw.counter) * 0.12,
+      });
+    });
     scene.add(group);
     this.head = tags['testa']!;
     this.tail = tags['coda']!;

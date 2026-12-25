@@ -39,6 +39,8 @@ export interface HeistChase {
   spare?: number;
   /** si è già su quella di riserva */
   old?: boolean;
+  /** ed è quella buona, pagata prima (extras.ts): come la prima, in ordine */
+  fine?: boolean;
   /** la carcassa della prima auto */
   wreck?: { pos: [number, number, number]; rot: [number, number, number, number] };
 }

@@ -46,7 +46,7 @@ export class Bikes {
   /** sale solo chi ha il ruolo Fred, da vicino, se non è già in macchina o a terra */
   rideMoped(userId: string, on: boolean) {
     const c = this.room.clients.get(userId);
-    if (!c) return;
+    if (!c || this.room.van.aboard(userId)) return;
     if (!on) return this.offMoped(userId);
     if (c.state.role !== 'fred')
       return this.room.refuse(c, () =>
@@ -135,6 +135,7 @@ export class Bikes {
     const c = this.room.clients.get(userId);
     const s = this.sidecar;
     if (!on) return this.offSidecar(userId);
+    if (this.room.van.aboard(userId)) return;
     if (which) {
       if (this.room.phase !== 'night' || !c || c.state.arrested || c.state.down) return;
       if (this.room.car.seats.includes(userId) || this.moped.rider === userId) return;
@@ -158,7 +159,7 @@ export class Bikes {
     if (!isVec(m.pos)) return;
     const nums = [m.yaw, m.speed, m.throttle, m.steer];
     if (!nums.every((n) => typeof n === 'number' && Number.isFinite(n))) return;
-    if (this.room.job.setups?.drive(userId, m)) return;
+    if (this.room.job.setups?.drive(userId, m) || this.room.van.drive(userId, m)) return;
     if (!s || s.rider !== userId) return;
     Object.assign(s, {
       pos: m.pos,
@@ -171,6 +172,7 @@ export class Bikes {
 
   offSidecar(userId: string) {
     this.room.job.setups?.off(userId);
+    this.room.van.off(userId);
     if (this.sidecar?.rider !== userId) return;
     Object.assign(this.sidecar, { rider: null, speed: 0, throttle: 0, steer: 0 });
   }

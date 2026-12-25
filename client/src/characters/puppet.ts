@@ -1,4 +1,4 @@
-import { OUTFIT, fullOutfit, type Outfit, type Role } from '@game/shared';
+import { HELMET, OUTFIT, fullOutfit, type Outfit, type Role } from '@game/shared';
 import { pupazzoArm, pupazzoMesh } from '../assets/pupazzo';
 import type { RGB } from '../render/clay';
 
@@ -19,7 +19,11 @@ export function suitColor(role: Role | null, outfit?: Partial<Outfit>): RGB {
 
 /** i pezzi del pupazzo per accessorio, al viso, al collo e alle mani (stesso ordine di OUTFIT in shared) */
 /** i cappelli fatti in Blender: gli altri sono in codice (pupazzo-accessori), e lì 3 = niente */
-const ACC_HAT: Record<number, string> = { 10: 'Acc_Cusma', 11: 'Acc_Paglia' };
+const ACC_HAT: Record<number, string> = {
+  10: 'Acc_Cusma',
+  11: 'Acc_Paglia',
+  [HELMET]: 'Acc_Elmetto',
+};
 const NO_HAT = 3;
 const ACC_EXTRA: string[][] = [
   [],
@@ -31,7 +35,10 @@ const ACC_EXTRA: string[][] = [
   ['Acc_Occhiali_Goccia'],
   ['Acc_Garofano'],
   ['Acc_Barba'],
+  ['Acc_Passamontagna'],
 ];
+/** copre tutta la testa: niente capelli */
+const HOOD = 9;
 const ACC_NECK: string[][] = [
   [],
   ['Acc_Cuffie'],
@@ -39,6 +46,7 @@ const ACC_NECK: string[][] = [
   ['Acc_Borsello'],
   ['Acc_Prosop'],
   ['Acc_Covrigi'],
+  ['Acc_Radio'],
 ];
 const ACC_HANDS: string[][] = [
   [],
@@ -48,6 +56,7 @@ const ACC_HANDS: string[][] = [
   ['Acc_Orologio', 'Acc_Anelli'],
   ['Acc_Bracciale'],
   ['Acc_Manopole'],
+  ['Acc_Guanti_Tattici'],
 ];
 
 /** colori degli slot, pezzi da mostrare e n (cappello, accessorio, collo, mani) del pupazzo, per ruolo e vestiti */
@@ -66,7 +75,7 @@ export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
   if (shoes.piece) wear.push(`Scarpe_${big(shoes.piece)}`);
   if (hat) wear.push(hat);
   // sotto un cappello i capelli sono rasi in alto: non spuntano (blender/pupazzo/vestiti/capelli.py)
-  wear.push(outfit.hat === NO_HAT ? 'Acc_Capelli' : 'Acc_Capelli_Sotto');
+  if (outfit.extra !== HOOD) wear.push(outfit.hat === NO_HAT ? 'Acc_Capelli' : 'Acc_Capelli_Sotto');
   // il cappotto lungo: le falde che seguono le gambe, le tasche, i bottoni
   if (shape === 'cappotto')
     wear.push('Giacca_Cappotto_falde', 'Giacca_Cappotto_tasche', 'Giacca_Cappotto_bottoni');

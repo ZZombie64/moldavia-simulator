@@ -4,7 +4,7 @@ import { L, LIFT, type GarageState } from '@game/shared';
 import { assetMesh } from '../assets';
 import { LIFT_BAR } from '../assets/catalog/citta/garage';
 import { sfx } from '../audio/sfx';
-import { POINTS, toWorld } from '../world/garage/layout';
+import { SPOT } from '../world/garage/layout';
 import type { Physics } from '../world/physics';
 import type { Act, Device, DeviceResult } from './device';
 
@@ -13,7 +13,7 @@ const BLOCK = 0.8;
 
 /** Il ponte: pedana a forbice su cui la macchina sale, e la colonnina coi comandi. */
 export class CarLift implements Device {
-  readonly points = [toWorld(...POINTS.lift)];
+  readonly points = [SPOT.lift];
   /** di quanto è alzata la pedana adesso (m) */
   height = 0;
   private readonly deck: THREE.Group;
@@ -42,7 +42,7 @@ export class CarLift implements Device {
     this.bars = [tags['forbice-a']!, tags['forbice-b']!];
 
     const post = assetMesh('comando-ponte').group;
-    post.position.copy(toWorld(POINTS.lift[0], 0, POINTS.lift[2]));
+    post.position.set(SPOT.lift.x, 0, SPOT.lift.z);
     post.rotation.y = Math.PI; // i pulsanti verso chi sta alla lavagna
     scene.add(post);
     phys.box(post.position.x, 0.6, post.position.z, 0.1, 0.6, 0.12);

@@ -2,6 +2,7 @@ import {
   type HeistRole,
   type HeistPrep,
   freshPrep,
+  armorOf,
   soleNoise,
   gearOf,
   SAMOVAR_ITEM,
@@ -21,6 +22,7 @@ import {
   T,
   L,
   heistNeeds,
+  heistPay,
   GETAWAY_CAR,
   HEIST_MOTO,
   MOTO_HOME,
@@ -63,6 +65,7 @@ export class BankJob {
             pos: c.state.pos,
             crouch: !!c.state.crouch,
             torch: !!c.state.torch,
+            armor: armorOf(c.state.outfit),
             hush: soleNoise(gearOf(this.room.gang, c.state.id).suole),
             out: !!c.away || c.state.arrested || !!c.state.hidden,
           })),
@@ -245,6 +248,8 @@ export class BankJob {
             rider: null,
           };
     this.room.bikes.motoBy = null;
+    // il furgone resta a casa: si scappa con l'auto rubata
+    this.room.van.state = null;
     this.setups = null;
     this.room.world.openDoors = [];
     this.room.world.heist = this.room.heist.state;
@@ -291,14 +296,14 @@ export class BankJob {
     const alive = [...this.room.clients.values()].filter((c) => !c.state.arrested);
     const mine = alive.map((c) => h.men[c.state.id]).filter((m) => !!m);
     const samovar = won && (h.samovar === 'auto' || this.samovarHome());
-    const loads = won
+    const brought = won
       ? h.car +
         (this.room.bikes.motoHome() ? (h.moto ?? 0) : 0) +
         mine.reduce((s, m) => s + m.bag, 0)
       : 0;
-    const ok = won && (loads > 0 || samovar);
+    const ok = won && (brought > 0 || samovar);
     // le cassette sono un di più: senza oro del caveau né samovar il colpo non è riuscito e non si pagano
-    const bonus = ok ? h.bonus : 0;
+    const { loads, bonus, unpaid } = heistPay(brought, ok ? h.bonus : 0, alive.length);
     const earned = (loads + bonus) * LOAD_VALUE + (samovar ? SAMOVAR_VALUE : 0);
     const out = [...this.room.clients.values()].filter((c) => c.state.arrested);
     const dead = out.filter((c) => c.state.dead).map((c) => c.state.name);
@@ -318,10 +323,12 @@ export class BankJob {
       if (samovar) p.samovar = true;
       delete p.parts;
       delete p.how;
+      delete p.extras;
     } else if (h.inside) {
       // andata male: armi, auto e trapano sono rimasti là, il resto resta
       p.done = p.done.filter((s) => !heistNeeds(h.crew).includes(s));
       delete p.how;
+      delete p.extras;
     }
     saveGangs();
     this.room.lastNight = {
@@ -337,8 +344,23 @@ export class BankJob {
       bail,
       allOut: !won,
       gameOver: false,
-      heist: { won: ok, loads, bonus, samovar, loud: !!h.loud, crew: h.crew },
+      heist: {
+        won: ok,
+        loads,
+        bonus,
+        ...(unpaid ? { unpaid } : {}),
+        samovar,
+        loud: !!h.loud,
+        crew: h.crew,
+      },
     };
+    if (ok) {
+      const who = alive[0]?.state.id ?? '';
+      this.room.dawn.money(earned, who);
+      this.room.trophies.check(who);
+      if (!h.loud) this.room.trophies.give('colpoMuto', who);
+      if (h.crew >= 3 && !out.length) this.room.trophies.give('nessunoIndietro', who);
+    }
     this.room.backToDay();
   }
 

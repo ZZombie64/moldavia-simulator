@@ -2,7 +2,7 @@ import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { FLOOR_H, PALETTE, addLight, type BuildContext } from '../context';
 import { entrances, type Building } from './plan';
-import { LIFT_WELL } from '../garage/layout';
+import { HOLLOW } from '../garage/layout';
 
 // Il palazzo 11, la base della banda. Quello che si vede da fuori è in Blender (blender/palazzo-11/palazzo_11.py): muri
 // con la bandiera, stemma, tetto, balconi, portoni. Qui ci sono il garage, gli urti e dove va messo ogni pezzo.
@@ -12,7 +12,7 @@ const RECESS = 0.13;
 
 /**
  * Il palazzo del garage: pieno (niente scala né appartamenti: le case da svaligiare stanno negli
- * altri cortili), tranne il garage al piano terra fra base.x0 e base.x1 con la saracinesca alzata.
+ * altri cortili), tranne il vuoto dei garage al piano terra, da base.x0 in là (garage/layout.ts, HOLLOW).
  */
 export function buildBaseBuilding(ctx: BuildContext, b: Building) {
   const base = b.base!;
@@ -52,48 +52,20 @@ export function buildBaseBuilding(ctx: BuildContext, b: Building) {
     );
   };
   if (base.x0 > -b.w / 2) box(-b.w / 2, base.x0, 0, H, -fz, fz, b.color);
-  box(base.x1, b.w / 2, 0, H, -fz, fz, b.color);
-  const { x0, x1, door } = base;
-  const CEIL = 2.6;
+  const { x0, door } = base;
   const T = 0.3;
-  // palazzo sopra la base; sopra il ponte il solaio è sfondato, se no la macchina sollevata ci sbatte
-  const { x0: sx0, x1: sx1, z0: sz0, z1: sz1, top } = LIFT_WELL;
+  // il vuoto del garage grande, chiuso dai muri del palazzo: dentro, le pareti di ogni garage le fa garage/shell.ts
+  const x1 = HOLLOW.x1 + T;
+  const { top } = HOLLOW;
+  box(x1, b.w / 2, 0, H, -fz, fz, b.color);
   box(x0, x1, top, H, -fz, fz, b.color);
-  box(x0, sx0, CEIL, top, -fz, fz, b.color);
-  box(sx1, x1, CEIL, top, -fz, fz, b.color);
-  box(sx0, sx1, CEIL, top, -fz, sz0, b.color);
-  box(sx0, sx1, CEIL, top, sz1, fz, b.color);
-  box(x0, x0 + T, 0, CEIL, -fz, fz, b.color);
-  box(x1 - T, x1, 0, CEIL, -fz, fz, b.color);
-  box(x0, x1, 0, CEIL, -fz, -fz + T, b.color);
-  // garage: saracinesca larga, alzata
-  box(x0, door - 1.6, 0, CEIL, fz - T, fz, b.color);
-  box(door + 1.6, x1, 0, CEIL, fz - T, fz, b.color);
-  box(door - 1.6, door + 1.6, 2.3, CEIL, fz - T, fz, b.color);
-  const ix0 = x0 + T,
-    ix1 = x1 - T,
-    iz0 = -fz + T,
-    iz1 = fz - T;
-  // pavimento, pareti scrostate, tubi del riscaldamento sul soffitto
-  box(ix0, ix1, 0, 0.03, iz0, iz1, [0.36, 0.33, 0.29], false);
-  for (const [a, c] of [
-    [ix0, ix0 + 0.03],
-    [ix1 - 0.03, ix1],
-  ] as const) {
-    box(a, c, 0, 1.2, iz0, iz1, [0.3, 0.27, 0.23], false);
-    box(a, c, 1.2, CEIL, iz0, iz1, [0.54, 0.5, 0.42], false);
-  }
-  box(ix0, ix1, 0, 1.2, iz0, iz0 + 0.03, [0.3, 0.27, 0.23], false);
-  box(ix0, ix1, 1.2, CEIL, iz0, iz0 + 0.03, [0.54, 0.5, 0.42], false);
-  // la parete del portone, ai due lati dell'apertura
-  for (const [a, c] of [
-    [ix0, door - 1.6],
-    [door + 1.6, ix1],
-  ] as const) {
-    box(a, c, 0, 1.2, iz1 - 0.03, iz1, [0.3, 0.27, 0.23], false);
-    box(a, c, 1.2, CEIL, iz1 - 0.03, iz1, [0.54, 0.5, 0.42], false);
-  }
-  for (const pz of [-5.0, -4.65]) box(ix0, ix1, 2.35, 2.5, pz, pz + 0.15, [0.45, 0.3, 0.2], false);
+  box(x0, x0 + T, 0, top, -fz, fz, b.color);
+  box(x1 - T, x1, 0, top, -fz, fz, b.color);
+  box(x0, x1, 0, top, -fz, -fz + T, b.color);
+  // la facciata, col portone largo
+  box(x0, door - 1.6, 0, top, fz - T, fz, b.color);
+  box(door + 1.6, x1, 0, top, fz - T, fz, b.color);
+  box(door - 1.6, door + 1.6, 2.3, top, fz - T, fz, b.color);
   // la lampadina fuori (la cassa della saracinesca arrotolata è nel modello del palazzo)
   stampAsset(ctx, 'lampadina', X(door + 1.9), 2.3, Z(fz + 0.12), 0, { n: 0 });
   addLight(ctx, X(door + 1.9), 2.25, Z(fz + 0.4), PALETTE.bulb, 1.4, 7);

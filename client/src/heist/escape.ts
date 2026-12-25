@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stillRide } from '../vehicles/sidecar';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import {
   CHASE_PHASES,
@@ -118,8 +119,8 @@ export function createEscape(d: EscapeDeps) {
     z: number,
     yaw: number,
     o: Parameters<typeof assetMesh>[1] = {},
+    m = assetMesh(id, o),
   ) => {
-    const m = assetMesh(id, o);
     m.group.position.set(x, d.heightAt(x, z), z);
     m.group.rotation.y = yaw;
     d.scene.add(m.group);
@@ -330,7 +331,7 @@ export function createEscape(d: EscapeDeps) {
   // ---- l'auto ----
 
   function stepCar(c: HeistChase, dt: number) {
-    d.car.setDamage(carPull(c.car), !!c.flat, !!c.old);
+    d.car.setDamage(carPull(c.car), !!c.flat, !!c.old && !c.fine);
     // il fumo dal cofano: prima un filo grigio, alla fine una colonna
     if (c.car < 0.55) {
       smokeIn -= dt;
@@ -358,7 +359,7 @@ export function createEscape(d: EscapeDeps) {
       const y = d.heightAt(p.x, p.z);
       spare = {
         i: c.spare,
-        obj: put('berlina', p.x, p.z, p.yaw),
+        obj: put('berlina', p.x, p.z, p.yaw, {}, d.state()?.spare ? stillRide('auto') : undefined),
         body: solid(p.x, y + 0.7, p.z, 2.05, 0.6, 0.8, p.yaw),
       };
     } else if (c.spare === undefined && spare) {
@@ -528,11 +529,17 @@ export function createEscape(d: EscapeDeps) {
       );
     if (c.old && !seen.old)
       d.toast(
-        L(
-          'Parte! Va piano, ma va. Il bottino è rimasto alla carcassa.',
-          'It starts! It’s slow, but it goes. The loot is still by the wreck.',
-          '¡Arranca! Va lento, pero va. El botín se ha quedado junto al otro.',
-        ),
+        c.fine
+          ? L(
+              'Parte al primo colpo, come nuova. Il bottino è rimasto alla carcassa.',
+              'It starts first time, good as new. The loot is still by the wreck.',
+              'Arranca a la primera, como nuevo. El botín se ha quedado junto al otro.',
+            )
+          : L(
+              'Parte! Va piano, ma va. Il bottino è rimasto alla carcassa.',
+              'It starts! It’s slow, but it goes. The loot is still by the wreck.',
+              '¡Arranca! Va lento, pero va. El botín se ha quedado junto al otro.',
+            ),
       );
     seen = { flat: c.flat, spare: c.spare, old: c.old, points: c.points.length };
   }

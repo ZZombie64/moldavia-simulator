@@ -43,7 +43,7 @@ export function createPanels({
       )
     : null;
   /** i pannelli che tengono la videocamera e il mouse: mentre uno è aperto, chi gioca sta fermo */
-  const panels = [wardrobe, garage.workshop, market, clothes, arms];
+  const panels = [wardrobe, garage.workshop, garage.billiards, market, clothes, arms];
   const atPanel = () => panels.some((p) => p?.isOpen);
   const openPanel = (p: { isOpen: boolean } | null, show: () => void) => {
     if (!p || p.isOpen) return;
@@ -60,6 +60,14 @@ export function createPanels({
       view.visible = true;
     }
   };
+  // al biliardo il mouse resta preso: con Esc se ne va, e si posa la stecca
+  document.addEventListener(
+    'pointerlockchange',
+    () => {
+      if (!document.pointerLockElement && garage.billiards.isOpen) closePanels();
+    },
+    { signal },
+  );
 
   return { market, clothes, arms, atPanel, openPanel, closePanels };
 }

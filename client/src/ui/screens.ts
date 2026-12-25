@@ -14,6 +14,24 @@ import {
   type Role,
   type UpgradeId,
   RANKS,
+  EXTRAS,
+  GARAGE_INFO,
+  GARAGE_LEVELS,
+  garageOf,
+  lockOf,
+  upgradeGarage,
+  VAN,
+  VAN_PARTS,
+  VAN_PART_IDS,
+  type VanPart,
+  LUXURY,
+  LUXURY_IDS,
+  type LuxuryId,
+  type ExtraId,
+  TOOL_USES,
+  usesLeft,
+  type Gear,
+  type ToolId,
   rankOf,
   L,
 } from '@game/shared';
@@ -80,6 +98,12 @@ export interface LobbyActions {
   start(): void;
   buy(id: UpgradeId): void;
   bridge(): void;
+  extra(id: ExtraId): void;
+  /** il garage più grande */
+  grow(): void;
+  /** il furgone: rimetterlo in piedi, o un suo pezzo */
+  van(part?: VanPart): void;
+  luxury(id: LuxuryId): void;
   close(): void;
 }
 
@@ -162,15 +186,20 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       const lv = upgradeLevel(g, id);
       const price = u.prices[lv];
       const max = price === undefined;
+      const locked = max ? null : lockOf(g, { garage: upgradeGarage(lv) });
       const b = document.createElement('button');
-      b.className = max ? 'max' : g.money < price ? 'poor' : '';
-      b.disabled = max || g.money < price;
+      b.className = max ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
+      b.disabled = max || !!locked || g.money < price;
       const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
-      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : `${price} lei`}</small>`;
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : (locked ?? `${price} lei`)}</small>`;
       b.onclick = () => act.buy(id);
       return b;
     }),
     bridgeButton(g, act),
+    bribeButton(g, act),
+    garageButton(g, act),
+    ...vanButtons(g, act),
+    ...luxuryButtons(g, act),
   );
   document
     .querySelectorAll<HTMLElement>('.panel-close')
@@ -218,6 +247,113 @@ function bridgeButton(g: GangState, act: LobbyActions) {
   b.innerHTML = `<span>${L('IL PONTE DI NAVI', 'THE NAVI BRIDGE', 'EL PUENTE DE NAVI')}</span><small>${what}</small><small>${price}</small>`;
   b.onclick = () => act.bridge();
   return b;
+}
+
+/** la mazzetta alla pattuglia per la notte che viene (shared/src/extras.ts) */
+function bribeButton(g: GangState, act: LobbyActions) {
+  const b = document.createElement('button');
+  const { name, desc, price } = EXTRAS.mazzetta;
+  b.className = g.bribe ? 'max' : g.money < price ? 'poor' : '';
+  b.disabled = !!g.bribe || g.money < price;
+  b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${g.bribe ? L('✔ PAGATA PER STANOTTE', '✔ PAID FOR TONIGHT', '✔ PAGADA POR ESTA NOCHE') : `${price} lei`}</small>`;
+  b.onclick = () => act.extra('mazzetta');
+  return b;
+}
+
+/** il garage più grande (shared/src/garage.ts): i muratori li conosce lo Zio Tolea */
+function garageButton(g: GangState, act: LobbyActions) {
+  const b = document.createElement('button');
+  const next = GARAGE_LEVELS[garageOf(g)];
+  const { name, desc, opens, price, rank } = GARAGE_INFO[next ?? garageOf(g)];
+  const locked = next && lockOf(g, { rank });
+  b.className = !next ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
+  b.disabled = !next || !!locked || g.money < price;
+  const cost = !next
+    ? L('✔ PIÙ GRANDE DI COSÌ NON SI PUÒ', '✔ AS BIG AS IT GETS', '✔ MÁS GRANDE NO SE PUEDE')
+    : (locked ?? `${price} lei`);
+  b.innerHTML = `<span>${L('GARAGE', 'GARAGE', 'GARAJE')}: ${name.toUpperCase()}</span><small>${desc}</small>${next ? `<small>${opens}</small>` : ''}<small>${cost}</small>`;
+  b.onclick = () => act.grow();
+  return b;
+}
+
+/** un cartellino del negozio. `off`: perché non si può comprare ('locked', 'poor', 'max'), o niente */
+function card(name: string, desc: string, cost: string, off: string, buy?: () => void) {
+  const b = document.createElement('button');
+  b.className = off;
+  b.disabled = !!off;
+  b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
+  if (buy) b.onclick = buy;
+  return b;
+}
+
+/** gli abbellimenti (LUXURY): anche quelli per cui ci vuole un garage più grande, così si sa che ci sono */
+function luxuryButtons(g: GangState, act: LobbyActions) {
+  return LUXURY_IDS.map((id) => {
+    const { name, desc, price } = LUXURY[id];
+    const got = !!g.luxury?.includes(id);
+    const locked = got ? null : lockOf(g, LUXURY[id]);
+    return card(
+      name,
+      desc,
+      got ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA') : (locked ?? `${price} lei`),
+      got ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '',
+      () => act.luxury(id),
+    );
+  });
+}
+
+/** il furgone di Navi (shared/src/van.ts): prima dove trovarlo, poi quanto costa, poi i suoi pezzi */
+function vanButtons(g: GangState, act: LobbyActions) {
+  const name = L('Furgone', 'Van', 'Furgoneta');
+  if (!g.van)
+    return [
+      card(
+        name,
+        L(
+          'Ce n’è uno rotto a Navi, fra i magazzini del molo. Legatelo alla macchina e portatelo qui',
+          'There’s a broken one in Navi, between the dock warehouses. Tie it to the car and bring it here',
+          'Hay una rota en Navi, entre los almacenes del muelle. Atadla al coche y traedla aquí',
+        ),
+        garageOf(g) < 3
+          ? L('ci vuole il capannone', 'you need the warehouse', 'hace falta la nave')
+          : L('va portato qui', 'has to be brought here', 'hay que traerla aquí'),
+        'locked',
+      ),
+    ];
+  if (!g.van.fixed) {
+    const locked = rankOf(g) < VAN.rank;
+    const rank = RANKS[VAN.rank]!.name;
+    return [
+      card(
+        L('Rimettere in piedi il furgone', 'Get the van running', 'Arreglar la furgoneta'),
+        L(
+          'Cinque posti e un mare di spazio. La notte vi aspetta fuori dal garage',
+          'Five seats and loads of room. At night it waits outside the garage',
+          'Cinco plazas y muchísimo sitio. Por la noche os espera fuera del garaje',
+        ),
+        locked
+          ? L(
+              `serve il grado «${rank}»`,
+              `needs the rank “${rank}”`,
+              `hace falta el rango «${rank}»`,
+            )
+          : `${VAN.price} lei`,
+        locked ? 'locked' : g.money < VAN.price ? 'poor' : '',
+        () => act.van(),
+      ),
+    ];
+  }
+  return VAN_PART_IDS.map((id) => {
+    const p = VAN_PARTS[id];
+    const got = !!g.van!.parts?.includes(id);
+    return card(
+      p.name,
+      p.desc,
+      got ? L('✔ MONTATO', '✔ FITTED', '✔ MONTADO') : `${p.price} lei`,
+      got ? 'max' : g.money < p.price ? 'poor' : '',
+      () => act.van(id),
+    );
+  });
 }
 
 export function setLobbyError(text: string) {
@@ -323,12 +459,29 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
     ? `<p style="text-align:center">${L('Carichi d’oro', 'Loads of gold', 'Cargas de oro')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage', ' · y el samovar de oro, expuesto en el garaje') : ''}</p>` +
       (h.bonus
         ? `<p style="text-align:center">${L('Bonus dalle cassette', 'Bonus from the deposit boxes', 'Extra de las cajas de seguridad')}: ${h.bonus}</p>`
+        : '') +
+      (h.unpaid
+        ? `<p style="text-align:center">${L('Non pagati, erano la parte di chi non è tornato', 'Not paid, they were the share of those who didn’t make it back', 'Sin pagar, eran la parte de los que no han vuelto')}: ${h.unpaid}</p>`
         : '')
     : '';
   $('sum-body').innerHTML = `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}`;
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
   $('sum-total').innerHTML = total + up;
   $('btn-sum-ok').onclick = onOk;
+}
+
+/** quanto resta di un attrezzo, per l'armadio e lo Sputnik: la barra e gli usi. Senza `g` si dice quanto dura da nuovo */
+export function wearBar(t: ToolId, g?: Gear) {
+  const all = TOOL_USES[t];
+  if (all === undefined)
+    return `<small class="uses">${L('Dura per sempre', 'Lasts forever', 'Dura para siempre')}</small>`;
+  if (!g)
+    return `<small class="uses">${L(`Dura ${all} usi`, `Lasts ${all} uses`, `Dura ${all} usos`)}</small>`;
+  const left = usesLeft(g, t)!;
+  return (
+    `<small class="uses"><i class="wear ${left / all <= 0.25 ? 'low' : ''}" style="--p:${(left / all) * 100}%"></i>` +
+    `${L(`Usi: ${left} su ${all}`, `Uses: ${left} of ${all}`, `Usos: ${left} de ${all}`)}</small>`
+  );
 }
 
 export function toast(text: string) {

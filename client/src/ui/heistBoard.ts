@@ -1,6 +1,11 @@
 import { $, esc } from './dom';
 import {
   BRIDGE_RANK,
+  EXTRAS,
+  HEIST_EXTRAS,
+  extraLeft,
+  extraPaid,
+  type HeistExtra,
   heistNeeds,
   HEIST_PHOTOS,
   HEIST_ROLES,
@@ -95,6 +100,7 @@ function status(s: HeistSetup, lobby: LobbyState, seed: number): { text: string;
 export interface HeistBoardActions {
   role(r: HeistRole | null): void;
   start(): void;
+  extra(id: HeistExtra): void;
 }
 
 export function renderHeistBoard(
@@ -110,7 +116,14 @@ export function renderHeistBoard(
   const isHost = lobby.hostId === selfId;
   const roles = lobby.heistRoles ?? {};
   $('heist-error').textContent = '';
-  for (const id of ['heist-setups', 'heist-card', 'heist-roles', 'heist-roles-label'])
+  for (const id of [
+    'heist-setups',
+    'heist-card',
+    'heist-roles',
+    'heist-roles-label',
+    'heist-extras',
+    'heist-extras-label',
+  ])
     $(id).classList.toggle('hidden', !open);
   const start = $('btn-heist') as HTMLButtonElement;
   start.classList.toggle('hidden', !open || !isHost);
@@ -205,6 +218,21 @@ export function renderHeistBoard(
         `<span>${pick(HEIST_ROLE_INFO[r].name).toUpperCase()}</span><small>${esc(pick(HEIST_ROLE_INFO[r].does))}</small>` +
         (owner && !mine ? `<small class="who">${esc(owner.name)}</small>` : '');
       b.onclick = () => act.role(mine ? null : r);
+      return b;
+    }),
+  );
+  const n = lobby.players.length;
+  $('heist-extras').replaceChildren(
+    ...HEIST_EXTRAS.map((id) => {
+      const { name, desc, price } = EXTRAS[id];
+      const have = p.extras?.[id] ?? 0;
+      const left = extraLeft(p.extras, id, n);
+      const b = document.createElement('button');
+      b.className = left ? '' : 'done';
+      b.disabled = !left || g.money < price;
+      const count = id === 'giubbotti' ? ` · ${Math.min(have, n)}/${n}` : '';
+      b.innerHTML = `<span>${name.toUpperCase()}${count}</span><small>${desc}</small><small class="pay">${left ? `${price} lei` : extraPaid()}</small>`;
+      b.onclick = () => act.extra(id);
       return b;
     }),
   );

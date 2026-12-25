@@ -127,6 +127,7 @@ export function createNight(d: NightDeps) {
     places,
     annexes,
     sidecar,
+    van,
     jobs,
     guards,
     rescue,
@@ -282,10 +283,15 @@ export function createNight(d: NightDeps) {
     // tornato alla base, dopo un giro all'ospedale o in caserma
     if (st.officeHome && performance.now() > st.officeHome && !st.down) {
       st.officeHome = 0;
-      const home = city.spawns[0]!;
-      player.teleport(home.x, home.y, home.z, city.spawnYaw);
-      d.glitch(0.6);
+      moveHome();
     }
+  }
+  /** davanti al ponte, dovunque si fosse (di giorno a piedi) */
+  function moveHome() {
+    if (player.riding || st.down) return;
+    const home = city.spawns[0]!;
+    player.teleport(home.x, home.y, home.z, city.spawnYaw);
+    d.glitch(0.6);
   }
   /** a terra: guardo il mio pupazzo, poi mi rialzo dove sono finito */
   function lieDown(dt: number, t: number, down: NonNullable<NightState['down']>) {
@@ -412,6 +418,7 @@ export function createNight(d: NightDeps) {
   }
 
   return {
+    moveHome,
     player,
     /** l'inventario aperto si disegna sopra il gioco, sotto il filtro VHS */
     overlay: (r: THREE.WebGLRenderer) => inv.render(r),
@@ -435,7 +442,10 @@ export function createNight(d: NightDeps) {
       return st.ride.moped ? moped : st.ride.sidecar ? st.ride.which : null;
     },
     /** furgone e auto del colpo in giro: il traffico ci sta attento */
-    heistRides: () => jobs.onRoad,
+    heistRides: () => [
+      ...jobs.onRoad,
+      ...(van.ride ? [{ pos: van.ride.position, yaw: van.ride.yaw, speed: van.ride.speed }] : []),
+    ],
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
       return st.invOpen || st.arrested || tapeAsk.open || atPanel();
@@ -527,6 +537,7 @@ export function createNight(d: NightDeps) {
       guards,
       car,
       sidecar,
+      van,
       jobs,
       heistMusic,
       barricades,
@@ -588,6 +599,7 @@ export function createNight(d: NightDeps) {
     bridge.dispose();
     guards?.dispose();
     sidecar?.dispose();
+    van.dispose();
     jobs.dispose();
     car.setGetaway(false);
     hintHud?.dispose();
@@ -611,6 +623,7 @@ export function createNight(d: NightDeps) {
     paperMap.dispose();
     smoking.dispose();
     garage.workshop.close();
+    garage.billiards.close();
     if (!st.arrested) {
       player.dispose();
       view.dispose();

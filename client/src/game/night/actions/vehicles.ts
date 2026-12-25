@@ -18,7 +18,17 @@ export function vehicleActions(n: NightParts) {
     canTie,
     sidecar,
     jobs,
+    van,
+    inv,
   } = n;
+  const carried = () => [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
+  const useVan = (back: boolean) => {
+    const { act } = van.job(back, carried().length);
+    if (!act) return false;
+    sendPlace();
+    net.send(act === 'load' ? { t: 'van', act, items: carried() } : { t: 'van', act });
+    return true;
+  };
   return {
     trunk: {
       prompt() {
@@ -146,6 +156,11 @@ export function vehicleActions(n: NightParts) {
         if (!t || !r || r.rider || Math.abs(r.speed) > 1.2) return null;
         return { key: `ruba:${f.id}`, why: 'scasso', ...t };
       },
+    },
+    van: {
+      prompt: (f) => van.job(f.back, carried().length).text,
+      hands: (f) => f.back && useVan(true),
+      press: (f) => void useVan(f.back),
     },
     turner: {
       prompt() {

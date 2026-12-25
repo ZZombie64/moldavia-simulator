@@ -1,10 +1,14 @@
 // Contratto di rete condiviso fra client e server.
 import type { GarageAction, GarageState } from './garage';
+import type { Ball, TableShot, TableState } from './billiards';
 import type { OfficeAction, OfficeState } from './office';
 import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
+import type { OwnedVan } from './van';
 import type { Gear, ToolId, Weapon } from './gear';
+import type { GarageLevel, LuxuryId } from './garage';
+import type { ExtraId } from './extras';
 import type {
   GuardNet,
   HeistAct,
@@ -25,6 +29,7 @@ import type { ElevatorState } from './elevator';
 export * from './bridge';
 export * from './shifts';
 export * from './heist';
+export * from './extras';
 export * from './heistPlan';
 export * from './heistEscape';
 export * from './heistJobs';
@@ -34,6 +39,9 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './locks';
+export * from './billiards';
+export * from './van';
 export * from './office';
 export * from './places';
 export * from './annexes';
@@ -55,12 +63,15 @@ export const NIGHT_START_HOUR = 1;
 export const NIGHT_HOURS = 5;
 /** Il garage della banda, in coordinate del mondo (deve combaciare con client/src/world/city/city.ts). */
 export const BASE_ZONE = { x0: -100, x1: -91, z0: 18, z1: 30 };
+/** la parte in più del garage grande: solo dentro, davanti c'è il cortile di tutti */
+const BASE_EAST = BASE_ZONE.x1 + 11;
 export const inBase = (p: Vec3) =>
   p[0] > BASE_ZONE.x0 - 0.5 &&
-  p[0] < BASE_ZONE.x1 + 0.5 &&
   p[2] > BASE_ZONE.z0 - 0.5 &&
-  p[2] < BASE_ZONE.z1 + 1.5 &&
-  p[1] < 2.5;
+  p[1] < 2.5 &&
+  (p[0] < BASE_ZONE.x1 + 0.5
+    ? p[2] < BASE_ZONE.z1 + 1.5
+    : p[0] < BASE_EAST && p[2] < BASE_ZONE.z1 - 0.1);
 
 /** La macchina della banda: posti (0 = chi guida) e dove la si trova: sul ponte del garage, muso fuori. */
 export const CAR_SEATS = 4;
@@ -92,6 +103,9 @@ export interface SidecarState {
   rider: string | null;
   /** l'auto della fuga rubata coi fili tagliati: niente antifurto */
   hush?: boolean;
+  /** il furgone della banda (van.ts): attaccato alla macchina, e chi c'è sopra oltre a chi guida */
+  tow?: boolean;
+  mates?: (string | null)[];
 }
 
 /**
@@ -427,6 +441,8 @@ export const UPGRADES = {
   ),
 } as const;
 export type UpgradeId = keyof typeof UPGRADES;
+/** il primo livello di ogni potenziamento si vende nel box, il secondo dall'officina, il terzo dal capannone (locks.ts) */
+export const upgradeGarage = (level: number) => Math.min(3, level + 1) as GarageLevel;
 /** Livello comprato (0 = niente). */
 export const upgradeLevel = (gang: { upgrades: readonly string[] }, id: UpgradeId) =>
   gang.upgrades.filter((u) => u === id).length;
@@ -469,6 +485,12 @@ export interface GangState {
   gear?: Record<string, Gear>;
   /** vernice della macchina: indice in CAR_PAINTS (0 o niente: scassata) */
   carPaint?: number;
+  /** quale dei tre garage (garage.ts); niente: l'officina, per le bande di prima */
+  garage?: GarageLevel;
+  /** il lusso comprato per il capannone */
+  luxury?: LuxuryId[];
+  /** il furgone (van.ts); niente: è ancora rotto a Navi */
+  van?: OwnedVan;
   /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */
   pantry?: Record<string, Pantry>;
   /** false: il materasso è stato tolto dal tetto (niente: c'è) */
@@ -483,6 +505,8 @@ export interface GangState {
   tally?: TrophyTally;
   /** pagato lo Zio Tolea: la prossima notte (o questa) il ponte di Navi è giù (bridge.ts) */
   bridge?: boolean;
+  /** pagata la pattuglia: la prossima notte (o questa) la milizia ci mette di più (extras.ts) */
+  bribe?: boolean;
   /** il colpo alla banca di Navi: i setup fatti (heist.ts) */
   heist?: HeistPrep;
 }
@@ -579,7 +603,9 @@ export type ItemState =
   /** nel baule della macchina: posizione e rotazione rispetto alla macchina */
   | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] }
   /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
-  | { at: 'moped' };
+  | { at: 'moped' }
+  /** dietro, nel furgone della banda: chiuso, non si vede */
+  | { at: 'van' };
 
 export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
@@ -792,6 +818,8 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** dallo Zio Tolea, di giorno: il ponte di Navi giù per la notte (bridge.ts) */
   | { t: 'bridge' }
+  /** una spesa facoltativa (extras.ts) */
+  | { t: 'extra'; buy: ExtraId }
   /** a nuoto nel lago: la roba che avevo in mano e nelle borse è andata a fondo */
   | { t: 'sink'; items: string[] }
   /** all'armadio: compra per sé (vedi offerOf) */
@@ -900,6 +928,9 @@ export type ClientMessage =
   | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
   | { t: 'sidecarRide'; on: boolean; which?: JobRide }
+  /** il furgone della banda: legarlo o slegarlo, salirci, caricarlo, tirare giù l'ultima cosa */
+  | { t: 'van'; act: 'hook' | 'ride' | 'unload' }
+  | { t: 'van'; act: 'load'; items: string[] }
   /** solo da chi la guida: dove sta la moto col sidecar */
   | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
   /** solo da chi guida il motorino: dove sta e come va */
@@ -979,6 +1010,8 @@ export type ServerMessage =
       sidecar?: SidecarState | null;
       /** il furgone delle armi e l'auto della fuga da rubare (heistJobs.ts), con apt 'van' o 'auto' */
       rides?: SidecarState[];
+      /** il furgone della banda, se è in strada (van.ts) */
+      van?: SidecarState | null;
       garage: GarageState;
       /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
       office?: OfficeState;
@@ -1036,9 +1069,13 @@ export type ServerMessage =
     }
   | { t: 'disarmed'; apt: string; n: number; trap: TrapKind; by: string }
   | { t: 'phone'; apt: string; by: string }
+  /** solo a chi l'ha adoperato: un attrezzo si è consumato di un uso (0 = si è rotto o è finito) */
+  | { t: 'worn'; tool: ToolId; left: number }
   | { t: 'opened'; apt: string; secret: SecretKind | 'combinazione'; by: string }
   | { t: 'rummaged'; apt: string; n: number; by: string }
   | { t: 'tank'; apt: string; by: string }
+  /** il biliardo com'è adesso; con shot, il tiro che l'ha portato lì, e da dove partivano le palle */
+  | { t: 'table'; table: TableState; shot?: TableShot; from?: Ball[] }
   /** un passante va a terra */
   | { t: 'walker'; i: number; push: Vec3; by: string; stray?: boolean }
   /** un bambino sparito nel fumo rosso (investito) */

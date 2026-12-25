@@ -1,6 +1,16 @@
 // Il banco di prova del server: stanze vere, giocatori finti, orologio finto (una notte intera passa in un attimo).
+import assert from 'node:assert/strict';
 import { mock } from 'node:test';
-import type { ClientMessage, GangState, ServerMessage, Vec3, WorldState } from '@game/shared';
+import {
+  ITEMS,
+  ROLES,
+  rollApartment,
+  type ClientMessage,
+  type GangState,
+  type ServerMessage,
+  type Vec3,
+  type WorldState,
+} from '@game/shared';
 import { setGangStore } from '../src/gangs.js';
 import { handleConnection } from '../src/game.js';
 
@@ -86,4 +96,25 @@ export async function band(room: string, names: string[], gang: Partial<GangStat
   for (const n of names) all.push(await Player.join(n, room));
   online.push(...all);
   return all;
+}
+
+/** tutti scelgono un ruolo, sono pronti, e il primo dà il via */
+export function start(all: Player[]) {
+  all.forEach((p, i) => {
+    p.say({ t: 'role', role: ROLES[i]! });
+    p.say({ t: 'ready', ready: true });
+  });
+  all[0]!.say({ t: 'start' });
+  assert.equal(all[0]!.lobby.phase, 'night');
+}
+/** la roba che si prende senza attrezzi, casa per casa */
+export function* loot(seed: number) {
+  for (let b = 0; b < 12; b++)
+    for (let f = 1; f < 5; f++)
+      for (const side of ['L', 'R']) {
+        const apt = `a${b}-${f}-${side}`;
+        for (const it of rollApartment(seed, apt).items)
+          if (!it.secret && it.drawer === undefined && !it.carried && it.kind !== 'termosifone')
+            yield { apt, id: it.id, value: ITEMS[it.kind].value, kind: it.kind };
+      }
 }

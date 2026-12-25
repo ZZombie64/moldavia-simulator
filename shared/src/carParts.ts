@@ -1,4 +1,5 @@
 import { L, tl } from './lang';
+import type { GarageLevel } from './garage';
 
 // I pezzi della macchina della banda (docs/auto/README.md): si comprano in officina con la cassa della banda,
 // si vedono montati e cambiano come va. Descritti qui una volta sola, per client e server; carStats() dà i
@@ -69,6 +70,8 @@ export interface CarPart {
   name: string;
   desc: string;
   price: number;
+  /** da che garage in su si monta (locks.ts): i livelli 2 dall'officina, i 3 dal capannone */
+  garage?: GarageLevel;
   /** come si vede: la variante del modello (motore, marmitta, ruota, molla) */
   look: string;
   effect: PartEffect;
@@ -115,6 +118,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Motore elaborato',
       desc: 'Carburatore grosso e filtro sportivo',
       price: 700,
+      garage: 2,
       look: 'elaborato',
       effect: { torque: 1.4, revs: 300, noise: 1.1 },
     },
@@ -129,6 +133,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Motore grosso',
       desc: 'Un 1.6 lucido, due carburatori. Pesa',
       price: 1400,
+      garage: 3,
       look: 'grosso',
       effect: { torque: 1.66, revs: 500, noise: 1.2, mass: 60 },
     },
@@ -173,6 +178,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Marmitta sportiva',
       desc: 'Bassa e piena, borbotta quando molli',
       price: 700,
+      garage: 2,
       look: 'sportiva',
       effect: { torque: 1.1, revs: 150, noise: 1.3 },
     },
@@ -187,6 +193,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Doppio terminale cromato',
       desc: 'Profonda, scoppietta in rilascio. Sveglia il quartiere',
       price: 1400,
+      garage: 3,
       look: 'doppia',
       effect: { torque: 1.18, revs: 300, noise: 1.6 },
     },
@@ -233,6 +240,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Cerchi in lega',
       desc: 'A razze, gomme morbide',
       price: 700,
+      garage: 2,
       look: 'lega',
       effect: { grip: 1.3, brake: 1.3 },
     },
@@ -247,6 +255,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Ruote da corsa',
       desc: 'Cerchi dorati a canale, gomme da pista',
       price: 1400,
+      garage: 3,
       look: 'corsa',
       effect: { grip: 1.5, brake: 1.5 },
     },
@@ -294,6 +303,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Assetto sportivo',
       desc: 'Molle bianche, due centimetri più bassa',
       price: 700,
+      garage: 2,
       look: 'bianche',
       effect: { stiff: 1.2, antiroll: 1.6, lower: 0.02, damp: 2 },
     },
@@ -308,6 +318,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Assetto da corsa',
       desc: 'Molle blu, tre centimetri: quasi piatta in curva',
       price: 1400,
+      garage: 3,
       look: 'blu',
       effect: { stiff: 1.3, antiroll: 1.9, lower: 0.03, damp: 2.8 },
     },
@@ -326,6 +337,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Spoiler',
       desc: 'Sul baule: tiene giù il dietro quando si corre',
       price: 450,
+      garage: 2,
       look: 'spoiler',
       effect: { downforce: 1.6, drag: 1.01 },
     },
@@ -394,6 +406,7 @@ export const CAR_PARTS: CarPart[] = [
       name: 'Presa d’aria',
       desc: 'Sul cofano. Un filo di fiato al motore',
       price: 600,
+      garage: 2,
       look: 'presa',
       effect: { torque: 1.02 },
     },
@@ -428,7 +441,13 @@ export interface OwnedGetaway {
 type Cars = { carParts?: CarParts; getaway?: OwnedGetaway };
 /** [proposta]: prezzo; altezze da terra rispetto a quella normale (bassa, normale, alta); quanto sta più giù della berlina
  * (ruote da 60 cm invece di 66); velocità oltre cui, da alta, torna normale da sola (m/s) */
-export const GETAWAY_CAR = { price: 3500, ride: [-0.07, 0, 0.1], sink: 0.03, rideMax: 14 } as const;
+export const GETAWAY_CAR = {
+  price: 3500,
+  garage: 2 as GarageLevel,
+  ride: [-0.07, 0, 0.1],
+  sink: 0.03,
+  rideMax: 14,
+} as const;
 export const usesGetaway = (gang: Cars) => !!gang.getaway?.on;
 /** si può comprare dopo il primo colpo in banca riuscito */
 export const getawayUnlocked = (gang: { heist?: { wins: number } }) => (gang.heist?.wins ?? 0) > 0;

@@ -5,6 +5,7 @@ import {
   isGrocery,
   isMarketTool,
   withOffer,
+  offerOf,
   nearCashier,
   L,
   T,
@@ -52,9 +53,9 @@ export class Market {
     if (isMarketTool(id)) {
       // un attrezzo (il salame): va nella roba di chi lo compra, come all'armadio
       const gear = gearOf(gang, who.id);
-      if (gear.tools.includes(id))
-        return T(() => L('Ce l’hai già', 'You already have it', 'Ya lo tienes'));
-      const price = TOOLS[id].price;
+      const o = offerOf(gear, `tool:${id}`)!;
+      if (o.owned) return T(() => L('Ce l’hai già', 'You already have it', 'Ya lo tienes'));
+      const price = o.price;
       if (gang.money < price)
         return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
       gang.money -= price;

@@ -53,7 +53,8 @@ Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, 
 
 ### Gradi della banda [proposta]
 
-Contano i lei **rubati in tutto**, non quelli in cassa: 0 · 500 · 1800 · 4500 · 10000. A ogni grado le case hanno
+Contano i lei **rubati in tutto**, non quelli in cassa: 0 · 500 · 1800 · 4500 · 10000 · 25000 · 60000 (gli
+ultimi due dal 25 dicembre [deciso; nomi: proposta]). A ogni grado le case hanno
 un po' più roba, ma anche più mine, tagliole, cani e fili scoperti; dal secondo si sbloccano canne mozze e tagliavetro,
 dal terzo lo stetoscopio.
 
@@ -83,6 +84,11 @@ Attrezzi: se ne portano **2** (poi 3, 4). Chi ha il ruolo giusto fa la stessa co
 | Tagliavetro      | 225 | vetrine                                    | Fred         |
 | Stetoscopio      | 525 | casseforti                                 | Scassinatore |
 
+**Si consumano tutti tranne le pinze** [deciso da Phil, 25 dicembre; numeri: proposta]: piede di porco 12 usi, chiave a
+tubo 10, tagliavetro 8, stetoscopio 8, scotch 6, salame 3. Conta solo il lavoro finito in cui l'attrezzo è servito.
+All'ultimo uso si rompe e si ricompra; prima, all'armadio (il salame allo Sputnik) si rimette a nuovo pagando solo la
+parte consumata.
+
 **Posti chiusi** negli appartamenti: baule (25%), tubi (35%), vetrina (20%), cassaforte (12%). Senza attrezzo né
 ruolo si vedono ma non si aprono: lo dice la scritta.
 
@@ -100,6 +106,15 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 | 1       | auto scassata                             | bagagliaio piccolo, roba legata sul tetto, chi non entra va nel bagagliaio |
 | 2       | furgone                                   | molto spazio, 5 posti, si sente arrivare                                   |
 | 3       | camion                                    | traslochi interi, difficile da parcheggiare e da nascondere                |
+
+**Il furgone** [deciso da Phil, 25 dicembre; prezzi, posti e numeri: proposta]: ce n'è uno rotto a Navi, fra i magazzini
+del molo. Con E si lega alla macchina messa col baule davanti al suo muso e lo si trascina fino al garage, di giorno o di
+notte (di notte solo col ponte pagato). Col furgone attaccato la macchina va piano; se la macchina finisce troppo lontana
+la corda si spezza, e quello che non arriva al garage prima che cambi il giorno torna a Navi. Serve il capannone. Poi lo
+Zio Tolea lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia». Da lì ogni notte aspetta fuori dal garage, in
+più della macchina: cinque posti (uno accanto a chi guida, tre dietro al chiuso), dodici cose nel cassone, caricate e
+scaricate con E da dietro. È lento e si sente; quello che c'è dentro si vende se all'alba è tornato. Tre pezzi: motore
+(2.500), scaffali (1.500, venti posti), marmitta (2.000, metà rumore). Nel colpo in banca resta a casa.
 
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
 Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
@@ -163,8 +178,29 @@ d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Sul muro d
 la doppietta) di giorno, coi soldi della cassa, e solo all'Armato: all'armadio del covo non si comprano più. Di notte il
 suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 
-Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
-lavagna con più soffiate.
+**Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
+l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
+il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Gli abbellimenti**
+[chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box: quadro 150, lucine
+di Natale 200, orologio a cucù 350. Dall’officina: ventilatore 400, acquario 900. Nel capannone: pendolo 1.200, mobile bar
+1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000. **Il biliardo si gioca** [chiesto da Phil]: piramide
+russa a turni, vince chi arriva a 8 palle; si mira, si tiene premuto per la forza, e il tiro lo calcola il server
+(`shared/src/billiards.ts`).
+
+**Cosa si sblocca e come** [chiesto da Phil, 25 dicembre; cosa sta dove: proposta]: una regola sola, `lockOf` in
+`shared/src/locks.ts`, letta da server e negozi. La roba può chiedere un grado, un garage o un achievement, e il negozio
+scrive cosa manca. Il garage va a gradini: nel box i primi livelli, dall’officina i secondi, dal capannone i terzi. Le
+giacche migliori si comprano solo con l’achievement giusto: montone (Legends of Ciocana), chiodo con le borchie (10
+investiti), completo bianco (10.000 lei in una notte), velluto bordeaux (una partita a biliardo vinta contro qualcuno),
+bomber dorato (5.000 in una notte), bomber col drago (auto tutta potenziata), cappotto di pelle lungo (colpo senza
+allarme), pelliccia (padroni della Moldavia).
+**La tenuta tattica** [chiesta da Phil] si compra da Franciscu dopo il primo colpo in banca riuscito: corpetto 2.500, elmetto
+900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. Durante il colpo il corpetto vale come il giubbotto
+della lavagna (+50 vita, non si sommano) e l’elmetto altri 25; il resto è solo da vedere.
+
+**Spese facoltative** [decise da Phil, 25 dicembre; numeri: proposta]: si pagano di giorno, valgono una volta, niente
+debiti. Dallo Zio Tolea la mazzetta alla pattuglia (400: la milizia ci mette 45 secondi in più per una notte); sulla
+lavagna del colpo il basista, i giubbotti e la riserva buona (`docs/colpo-banca.md`).
 
 ### Il negozio di vestiti, «Видишь туфли — видишь деньги» [deciso da Phil il 15 dicembre]
 
@@ -1228,7 +1264,9 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
   sta in `shared/src/trophies.ts` e in `docs/mappa/davide.md` (lavoro 9). Nomi dati da Claude, [proposta] da far vedere a Phil:
   «Granny Airlines» (la nonna dal balcone), «One Small Step for Shopping» (Sputnik), «Dressed by Franciscu» (vestiti), «Road Hog»
   (10 investiti), «Every Man for Himself» (uno scappa), «Pocket Money», «Payday» (nome scelto da Davide) e «Moldovan Dream» (1000, 5000 e 10000 lei in una
-  notte), «Something Fishy» (acquario). Il «Termosifone in spalla» resta da prendere finché non ci sono i termosifoni. Il nome
+  notte), «Something Fishy» (acquario). **Rifatti il 25 dicembre** [chiesto da Phil; nomi, medaglie e premi: proposta]: 38, in cinque
+  capitoli (notte, banca, strada, gente, spese), medaglia di bronzo, argento o oro, quanto manca per quelli a conteggio, e
+  «Da Franciscu» quando sbloccano un vestito. I soldi di una notte valgono anche col colpo in banca. Il «Termosifone in spalla» resta da prendere finché non ci sono i termosifoni. Il nome
   dell'Homerun col bambino raro è [aperto] («Homerun raro» per ora).
 - **Dove finisce conta:** chi viene lanciato resta stordito **20 secondi** [deciso], contro un muro, per le scale o in cortile, e poi si
   rialza arrabbiato; vale anche per i cani. **Muore solo chi vola giù da un balcone** [deciso], da più di 3,2 m. I compagni non muoiono mai.

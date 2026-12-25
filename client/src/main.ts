@@ -11,6 +11,7 @@ import {
   type LobbyState,
   type Role,
   type UpgradeId,
+  garageOf,
 } from '@game/shared';
 // prima di tutto: la lingua scelta deve valere già per i testi che si preparano caricando
 import { bindControls } from './ui/controlsScreen';
@@ -254,6 +255,12 @@ async function main() {
     drawers.syncOpen();
     aquariums.syncOpen();
     cribs.syncOpen();
+    hangAgain(seed);
+  }
+  let mapSeed: number | undefined;
+  /** la mappa sulla lavagna: ridisegnata, o solo spostata col garage */
+  function hangAgain(seed = mapSeed) {
+    mapSeed = seed;
     scene.remove(boardMap.group);
     boardMap.dispose();
     boardMap = hangMap(seed);
@@ -298,6 +305,10 @@ async function main() {
     renderHeistBoard(lobby, net!.selfId, comingSeed(lobby), {
       role: (role) => net!.send({ t: 'heist', act: { a: 'role', role } }),
       start: () => net!.send({ t: 'heist', act: { a: 'start' } }),
+      extra: (buy) => {
+        sfx.markPurchase();
+        net!.send({ t: 'extra', buy });
+      },
     });
   function closePanel() {
     showScreen('none');
@@ -441,6 +452,22 @@ async function main() {
         sfx.markPurchase();
         n.send({ t: 'bridge' });
       },
+      extra: (buy) => {
+        sfx.markPurchase();
+        n.send({ t: 'extra', buy });
+      },
+      grow: () => {
+        sfx.markPurchase();
+        n.send({ t: 'garage', action: { do: 'grow' } });
+      },
+      van: (part) => {
+        sfx.markPurchase();
+        n.send({ t: 'garage', action: part ? { do: 'vanPart', id: part } : { do: 'van' } });
+      },
+      luxury: (id) => {
+        sfx.markPurchase();
+        n.send({ t: 'garage', action: { do: 'luxury', id } });
+      },
       close: closePanel,
     };
   };
@@ -474,6 +501,7 @@ async function main() {
     car.attach(n.selfId, n.send);
     moped.attach(n.selfId, n.send);
     garage.attach(n.send);
+    garage.billiards.attach(n.selfId, () => n.lobby.players);
     const onLobby = (lobby: LobbyState) => {
       if (AUTO && lobby.phase === 'lobby') {
         const me = lobby.players.find((p) => p.id === n.selfId);
@@ -488,6 +516,11 @@ async function main() {
           setTimeout(() => n.send({ t: 'start' }), 300);
       }
       const want = lobby.phase === 'night' ? 'night' : 'day';
+      // il garage nuovo: chi era dentro si ritrova davanti al ponte, se no resterebbe nei mobili
+      if (city.setGarage(garageOf(lobby.gang))) {
+        hangAgain();
+        if (game?.phase === want) game.moveHome();
+      }
       garage.setGang(lobby.gang, want === 'day');
       // il 70cc di Prigozhin: ce l'ha montato se chi fa Fred l'ha comprato
       const fred = lobby.players.find((p) => p.role === 'fred');
@@ -531,6 +564,7 @@ async function main() {
           new THREE.Vector3(...msg.push),
         );
       if (msg.t === 'kid') street.vanishKid(msg.i);
+      if (msg.t === 'table') garage.billiards.apply(msg);
       if (msg.t === 'trophy') trophyCards.show(msg.id, msg.by);
       if (msg.t === 'lobby') {
         setLobbyError('');
@@ -575,7 +609,7 @@ async function main() {
   // le luci dentro i palazzi restano accese anche di giorno; i lampioni no
   const indoor = new Set(city.lights.filter((l) => city.inBuilding(l.pos.x, l.pos.z)));
   const lightScale = (l: PointLight) =>
-    city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lights.includes(l) ? 1 : sky.night;
+    city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lit(l) ? 1 : sky.night;
 
   /** la plastilina del mezzo su cui si sta (o della macchina, da fuori) è attaccata a lui, e lui ha la sua chiazza a terra */
   const one = new THREE.Vector3(1, 1, 1);

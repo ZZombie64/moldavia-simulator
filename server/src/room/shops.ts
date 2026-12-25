@@ -22,6 +22,13 @@ import {
   ROLE_INFO,
   hasBoost,
   withOffer,
+  lockOf,
+  upgradeGarage,
+  EXTRAS,
+  extraLeft,
+  type ExtraId,
+  withUse,
+  usesLeft,
   type Weapon,
   WEAPONS,
   weaponsOf,
@@ -81,6 +88,39 @@ export class Shops {
     this.room.broadcastLobby();
   }
 
+  /** una spesa facoltativa (shared/src/extras.ts): vale una volta, per la notte o per il colpo che viene */
+  extra(userId: string, id: ExtraId) {
+    const c = this.room.clients.get(userId);
+    if (!c || this.room.phase !== 'lobby' || !Object.hasOwn(EXTRAS, id)) return;
+    const { gang } = this.room;
+    const no = (it: string, en: string, es: string) => this.room.refuse(c, () => L(it, en, es));
+    if (id !== 'mazzetta' && rankOf(gang) < BRIDGE_RANK)
+      return no(
+        'Il colpo non è ancora sbloccato',
+        'The heist isn’t unlocked yet',
+        'El golpe aún no está desbloqueado',
+      );
+    const { prep } = this.room.job;
+    if (id === 'mazzetta' ? gang.bribe : !extraLeft(prep.extras, id, this.room.clients.size))
+      return no('Già pagato', 'Already paid', 'Ya está pagado');
+    if (gang.money < EXTRAS[id].price)
+      return no('Non bastano i soldi', 'Not enough money', 'No llega el dinero');
+    gang.money -= EXTRAS[id].price;
+    if (id === 'mazzetta') gang.bribe = true;
+    else prep.extras = { ...prep.extras, [id]: (prep.extras?.[id] ?? 0) + 1 };
+    saveGangs();
+    this.room.toast(
+      T(() =>
+        L(
+          `${c.state.name} ha pagato: ${EXTRAS[id].name} (${EXTRAS[id].price} lei)`,
+          `${c.state.name} paid for: ${EXTRAS[id].name} (${EXTRAS[id].price} lei)`,
+          `${c.state.name} ha pagado: ${EXTRAS[id].name} (${EXTRAS[id].price} lei)`,
+        ),
+      ),
+    );
+    this.room.broadcastLobby();
+  }
+
   buy(userId: string, upgrade: UpgradeId) {
     const c = this.room.clients.get(userId);
     const def = UPGRADES[upgrade];
@@ -91,6 +131,9 @@ export class Shops {
       return this.room.refuse(c, () =>
         L('Già al massimo', 'Already maxed out', 'Ya está al máximo'),
       );
+    const need = { garage: upgradeGarage(level) };
+    if (lockOf(this.room.gang, need))
+      return this.room.refuse(c, () => lockOf(this.room.gang, need)!);
     if (this.room.gang.money < price)
       return this.room.refuse(c, () =>
         L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'),
@@ -184,21 +227,14 @@ export class Shops {
         ),
       );
     if (!o || o.owned) return no(T(() => L('Ce l’hai già', 'You already have it', 'Ya lo tienes')));
-    if (rankOf(this.room.gang) < o.rank)
-      return no(
-        T(() =>
-          L(
-            `Serve il grado «${RANKS[o.rank]!.name}»`,
-            `You need the rank “${RANKS[o.rank]!.name}”`,
-            `Hace falta el rango «${RANKS[o.rank]!.name}»`,
-          ),
-        ),
-      );
+    // rimettere a nuovo quello che si ha già si può sempre
+    if (!o.refill && lockOf(this.room.gang, o)) return no(T(() => lockOf(this.room.gang, o)!));
     if (this.room.gang.money < o.price)
       return no(T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero')));
     this.room.gang.money -= o.price;
     (this.room.gang.gear ??= {})[userId] = withOffer(gear, id);
     saveGangs();
+    this.room.trophies.check(userId);
     if (id.startsWith('vest:')) {
       this.room.trophies.give('vestiti', userId);
       if (id.startsWith('vest:shoes:')) this.room.trophies.give('shoes', userId);
@@ -207,9 +243,9 @@ export class Shops {
     this.room.toast(
       T(() =>
         L(
-          `${c.state.name} ha comprato: ${offerOf(gear, id)!.name}`,
-          `${c.state.name} bought: ${offerOf(gear, id)!.name}`,
-          `${c.state.name} ha comprado: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ${o.refill ? 'ha rimesso a nuovo' : 'ha comprato'}: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ${o.refill ? 'renewed' : 'bought'}: ${offerOf(gear, id)!.name}`,
+          `${c.state.name} ${o.refill ? 'ha renovado' : 'ha comprado'}: ${offerOf(gear, id)!.name}`,
         ),
       ),
     );
@@ -230,6 +266,18 @@ export class Shops {
     (this.room.gang.gear ??= {})[userId] = { ...gear, arma: weapon };
     saveGangs();
     this.room.broadcastLobby();
+  }
+
+  /** un attrezzo adoperato di notte: si consuma, e all'ultimo uso sparisce (TOOL_USES) */
+  useTool(userId: string, tool: ToolId) {
+    const c = this.room.clients.get(userId);
+    const gear = gearOf(this.room.gang, userId);
+    if (!c || !gear.equip.includes(tool) || usesLeft(gear, tool) === null) return;
+    const now = withUse(gear, tool);
+    (this.room.gang.gear ??= {})[userId] = now;
+    saveGangs();
+    this.room.broadcastLobby();
+    send(c.ws, { t: 'worn', tool, left: now.tools.includes(tool) ? usesLeft(now, tool)! : 0 });
   }
 
   /** quali attrezzi si porta alla cintura stanotte */

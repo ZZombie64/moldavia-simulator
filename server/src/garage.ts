@@ -4,6 +4,12 @@ import {
   PAINT_PRICE,
   paintOf,
   GARAGE_DOOR,
+  GARAGE_INFO,
+  GARAGE_LEVELS,
+  RANKS,
+  garageOf,
+  lockOf,
+  rankOf,
   LIFT,
   RADIO_STATIONS,
   carOnLift,
@@ -14,6 +20,11 @@ import {
   keepCarParts,
   partOn,
   usesGetaway,
+  VAN,
+  VAN_PARTS,
+  LUXURY,
+  type LuxuryId,
+  type VanPart,
   hasMattress,
   ownsPart,
   partById,
@@ -32,6 +43,7 @@ import {
   type Txt,
   type Vec3,
 } from '@game/shared';
+import { Billiards, type BilliardsHost } from './billiards.js';
 
 /** Quello che il garage chiede alla stanza: non la conosce, così si legge e si prova da solo. */
 export interface GarageHost {
@@ -43,13 +55,18 @@ export interface GarageHost {
   toast(text: Txt): void;
   /** salva la banda e la rimanda a tutti */
   gangChanged(): void;
+  readonly table: BilliardsHost;
 }
 
 /** Le regole del garage: ponte, vernice, saracinesca, luce e radio. */
 export class Garage {
   readonly state: GarageState = { up: false, height: 0, open: true, light: true, radio: 0 };
 
-  constructor(private readonly host: GarageHost) {}
+  readonly billiards: Billiards;
+
+  constructor(private readonly host: GarageHost) {
+    this.billiards = new Billiards(host.table);
+  }
 
   /** la macchina è in aria (o ci sta andando): non si sale e non si apre il baule */
   get carRaised() {
@@ -57,8 +74,12 @@ export class Garage {
   }
 
   /** Esegue un'azione di un giocatore; restituisce il motivo se non si può. */
-  act(who: { name: string; pos: Vec3 }, a: GarageAction): Txt | null {
+  act(who: { id: string; name: string; pos: Vec3 }, a: GarageAction): Txt | null {
     switch (a.do) {
+      case 'cue':
+        return this.billiards.join(who.id);
+      case 'shot':
+        return this.billiards.shoot(who.id, a.dx, a.dz, a.power);
       case 'lift':
         return this.lift(who.pos, a.up === true);
       case 'paint':
@@ -67,6 +88,14 @@ export class Garage {
         return this.buyGetaway(who);
       case 'car':
         return this.useCar(who, a.fuga === true);
+      case 'grow':
+        return this.grow(who);
+      case 'van':
+        return this.fixVan(who);
+      case 'luxury':
+        return this.luxury(who, a.id);
+      case 'vanPart':
+        return this.vanPart(who, a.id);
       case 'mattress':
         return this.mattress(who, a.on === true);
       case 'part':
@@ -182,6 +211,106 @@ export class Garage {
     return null;
   }
 
+  /** il garage più grande, dalla cassa: uno alla volta, di giorno */
+  private grow(who: { name: string; pos: Vec3 }) {
+    const { gang } = this.host;
+    const next = GARAGE_LEVELS[garageOf(gang)];
+    if (!next || !inBase(who.pos) || !this.host.isDay()) return null;
+    const { price, rank } = GARAGE_INFO[next];
+    if (rankOf(gang) < rank)
+      return T(() =>
+        L(
+          `Serve il grado «${RANKS[rank]!.name}»`,
+          `You need the rank “${RANKS[rank]!.name}”`,
+          `Hace falta el rango «${RANKS[rank]!.name}»`,
+        ),
+      );
+    if (gang.money < price)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+    gang.money -= price;
+    gang.garage = next;
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha pagato i muratori. Garage nuovo: ${GARAGE_INFO[next].name}`,
+          `${who.name} paid the builders. New garage: ${GARAGE_INFO[next].name}`,
+          `${who.name} ha pagado a los albañiles. Garaje nuevo: ${GARAGE_INFO[next].name}`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** il furgone trascinato fin qui da Navi: rimetterlo in piedi */
+  private fixVan(who: { name: string; pos: Vec3 }) {
+    const { gang } = this.host;
+    if (!gang.van || gang.van.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (rankOf(gang) < VAN.rank)
+      return T(() =>
+        L(
+          `Serve il grado «${RANKS[VAN.rank]!.name}»`,
+          `You need the rank “${RANKS[VAN.rank]!.name}”`,
+          `Hace falta el rango «${RANKS[VAN.rank]!.name}»`,
+        ),
+      );
+    if (gang.money < VAN.price)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+    gang.money -= VAN.price;
+    gang.van.fixed = true;
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha pagato: il furgone va in moto. La notte vi aspetta fuori, accanto al garage`,
+          `${who.name} paid up: the van runs. At night it waits outside, next to the garage`,
+          `${who.name} ha pagado: la furgoneta arranca. Por la noche os espera fuera, junto al garaje`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  private vanPart(who: { name: string; pos: Vec3 }, id: string) {
+    const { gang } = this.host;
+    if (!gang.van?.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (!Object.hasOwn(VAN_PARTS, id) || gang.van.parts?.includes(id as VanPart)) return null;
+    return this.pay(who, VAN_PARTS[id as VanPart], () => {
+      gang.van!.parts = [...(gang.van!.parts ?? []), id as VanPart];
+    });
+  }
+
+  private luxury(who: { name: string; pos: Vec3 }, id: string) {
+    const { gang } = this.host;
+    if (!inBase(who.pos) || !this.host.isDay()) return null;
+    if (!Object.hasOwn(LUXURY, id) || gang.luxury?.includes(id as LuxuryId)) return null;
+    const luxury = LUXURY[id as LuxuryId];
+    if (lockOf(gang, luxury)) return T(() => lockOf(gang, luxury)!);
+    return this.pay(who, LUXURY[id as LuxuryId], () => {
+      gang.luxury = [...(gang.luxury ?? []), id as LuxuryId];
+    });
+  }
+
+  /** paga dalla cassa, prende e lo dice a tutti; o dice che i soldi non bastano */
+  private pay(who: { name: string }, o: { name: string; price: number }, take: () => void) {
+    const { gang } = this.host;
+    if (gang.money < o.price)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+    gang.money -= o.price;
+    take();
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha comprato: ${o.name}`,
+          `${who.name} bought: ${o.name}`,
+          `${who.name} ha comprado: ${o.name}`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
   /** controlli comuni dei pezzi: di giorno, alla base, macchina sul ponte */
   private workshopNo(who: { pos: Vec3 }): Txt | null | false {
     if (!inBase(who.pos)) return null;
@@ -211,6 +340,7 @@ export class Garage {
     const p = partOn(raw, parts.car);
     if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     const buying = !ownsPart(parts, p.id);
+    if (buying && lockOf(gang, p)) return T(() => lockOf(gang, p)!);
     if (buying && gang.money < p.price)
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     if (buying) {
@@ -277,6 +407,7 @@ export class Garage {
           'Antes, dad un buen golpe al banco',
         ),
       );
+    if (lockOf(gang, GETAWAY_CAR)) return T(() => lockOf(gang, GETAWAY_CAR)!);
     const busy = this.swapNo();
     if (busy) return busy;
     if (gang.money < GETAWAY_CAR.price)
