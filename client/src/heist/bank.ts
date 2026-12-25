@@ -203,7 +203,9 @@ export function createBank(d: BankDeps) {
     from: THREE.Vector3;
     t: number;
     can: THREE.Object3D;
-    fog: THREE.Object3D[];
+    /** sbuffi già usciti, e fra quanto il prossimo */
+    n: number;
+    next: number;
   }[] = [];
 
   const mine = () => (h && me ? h.men[me.id] : undefined);
@@ -484,18 +486,35 @@ export function createBank(d: BankDeps) {
       if (life > 0 && was - 1.4 <= 0) sfx.hiss(g.at.toArray() as Vec3, GAS.ms / 1000);
       const end = GAS.ms / 1000;
       const k = Math.max(0, Math.min(1, life / 1.4, (end - life) / 1.2));
-      g.fog.forEach((f, n) => {
-        const a = (n / g.fog.length) * Math.PI * 2 + g.t * 0.25;
-        const far = n % 3 === 0 ? 0.5 : 1.45;
-        f.visible = k > 0;
-        f.position.set(
-          g.at.x + Math.cos(a) * far * k,
-          g.at.y + 0.5 + (n % 4) * 0.36,
-          g.at.z + Math.sin(a) * far * k,
+      // il fumo copre giusto il cerchio che fa male (GAS.r): sbuffi larghi a girasole, dal basso fino agli occhi.
+      // Smette di uscire un po' prima, così finisce quando finisce il gas
+      g.next -= dt;
+      if (life > 0 && life < end - 1.5 && g.next <= 0) {
+        g.next = 0.07;
+        const i = g.n++;
+        const far = Math.sqrt(((i * 7) % 24) / 24) * (GAS.r - 0.6) * Math.max(0.2, k);
+        const a = i * 2.4;
+        d.gunfx.smoke.puff(
+          new THREE.Vector3(
+            g.at.x + Math.cos(a) * far,
+            g.at.y + 0.3 + (i % 4) * 0.42,
+            g.at.z + Math.sin(a) * far,
+          ),
+          {
+            from: 0.9,
+            to: 2,
+            life: 2.4,
+            vel: new THREE.Vector3(Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15),
+            color: [0.8, 0.82, 0.72],
+            thick: 0.62,
+            whole: 0.75,
+            lift: 0,
+            floor: g.at.y,
+            flat: 0.8,
+            must: true,
+          },
         );
-        f.rotation.set(n, a, n * 2);
-        f.scale.setScalar(0.01 + k * (6 + (n % 3) * 1.8));
-      });
+      }
       if (
         k > 0.3 &&
         me &&
@@ -504,18 +523,11 @@ export function createBank(d: BankDeps) {
       )
         inIt = true;
       if (life < end) continue;
-      d.scene.remove(g.can, ...g.fog);
+      d.scene.remove(g.can);
       gases.splice(i, 1);
     }
     feel?.choke(inIt && !me?.out, dt);
   };
-  /** fumo che si attraversa con lo sguardo, più fitto dove gli sbuffi si sommano */
-  const haze = new THREE.MeshBasicMaterial({
-    color: 0xc9ceb4,
-    transparent: true,
-    opacity: 0.13,
-    depthWrite: false,
-  });
   const syncDrops = () => {
     if (!h) return;
     const seen = new Set<string>();
@@ -2084,16 +2096,8 @@ export function createBank(d: BankDeps) {
           thrower?.release();
           const from = thrower?.hand(new THREE.Vector3()) ?? at.clone().setY(at.y + 2);
           const can = assetMesh('lacrimogeno').group;
-          const fog = Array.from({ length: 14 }, () => {
-            const f = assetMesh('lampo-sparo', { variant: 'fumo' }).group;
-            f.traverse((o) => {
-              if (o instanceof THREE.Mesh) o.material = haze;
-            });
-            f.visible = false;
-            return f;
-          });
-          d.scene.add(can, ...fog);
-          gases.push({ at, from, t: 0, can, fog });
+          d.scene.add(can);
+          gases.push({ at, from, t: 0, can, n: 0, next: 0 });
           if (me && Math.hypot(me.feet.x - at.x, me.feet.z - at.z) < GAS.r + 1)
             d.toast(L('LACRIMOGENO! Spostati!', 'TEAR GAS! Move!', '¡GAS LACRIMÓGENO! ¡Muévete!'));
           return;
@@ -2241,7 +2245,7 @@ export function createBank(d: BankDeps) {
       }
       for (const p of packs.values()) d.scene.remove(p.obj);
       for (const o of pagers.values()) d.scene.remove(o);
-      for (const g of gases) d.scene.remove(g.can, ...g.fog);
+      for (const g of gases) d.scene.remove(g.can);
       drop();
     },
     /** per le prove */

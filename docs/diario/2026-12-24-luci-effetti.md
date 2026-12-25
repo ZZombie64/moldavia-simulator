@@ -13,3 +13,31 @@
 - il diaframma non insegue più i lampi degli spari; l'ombra negli angoli non sporca le cose illuminate dalla torcia.
 
 Restano le 240 righe uguali per tutti, il disturbo negli urti con la sua opzione, niente bloom.
+
+**Cosa cambia per chi gioca, gli effetti:**
+
+- tutto il fumo e la polvere passano da `client/src/render/smoke.ts`, un solo disegno a istanze: grumi di plastilina con la
+  luce vera, che si aprono, rallentano, si stendono a terra e si sfilacciano. Prima erano palle di vetro grigio;
+- spari: lampo e vampa nuovi, scintille che rimbalzano, bossoli come prima, intonaco che continua a cadere dal buco, fori
+  diversi su intonaco, legno e ferro. Con le raffiche la polvere si dirada: il bersaglio resta in vista (il poco fumo
+  delle 9 mm è una scelta di Phil);
+- sangue: schizzi, gocce e pozze nuovi. I fori e le macchie prima finivano sotto i bitorzoli del muro e non si vedevano;
+- vetro degli sportelli: ogni coccio cade fin dove deve, sul bancone o per terra (prima restavano a mezz'aria, all'altezza
+  del bancone);
+- mina: fiammata, terra che salta, fumo che resta. Nebbiolina rossa, lacrimogeno e cofano che fuma usano lo stesso fumo;
+  il lacrimogeno copre il cerchio che fa male (`GAS.r`) e si vede tutto anche con la grafica bassa;
+- acquario: spaccandolo l'acqua si rovescia;
+- mezzi: marmitta (azzurra per il motorino), polvere sullo sterrato e sul prato, gomma bruciata di traverso
+  (`client/src/vehicles/wake.ts`); chi corre sulla terra alza un filo di polvere;
+- foglie e cartacce nel vento attorno a chi guarda (`client/src/render/litter.ts`), niente con la grafica bassa;
+- falene: solo attorno ai lampioni, piccole, scure, illuminate dalla lampada; in casa al massimo una, vicino a una
+  lampadina accesa. Prima giravano a grappoli, accese da sole, anche attorno alle luci degli appartamenti;
+- sigaretta nuova: tirando, la brace si accende al suo posto (prima si staccava dalla punta).
+
+**Per chi ci lavora:** `blender/spari/spari.py` rifà tutti i modelli piccoli (lampi, fori, sangue, schegge, foglia,
+sigaretta). `fumo-rosso` non c'è più. Il materiale del fumo è quello di `clay.ts` con quattro righe cambiate: se in
+`clay.ts` cambia una di quelle, il gioco si ferma all'avvio e dice quale. Restano in codice `bossolo`, `scia-colpo`,
+scintille, gocce e `fumo-abitacolo`: sono pochi pixel.
+
+**Toccati file di altri:** `main.ts`, `game/night.ts`, `heist/bank.ts`, `heist/escape.ts`, `npc/streetBodies.ts`,
+`assets/index.ts`; solo i pezzi che fanno fumo.

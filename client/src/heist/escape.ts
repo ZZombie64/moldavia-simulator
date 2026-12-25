@@ -337,12 +337,19 @@ export function createEscape(d: EscapeDeps) {
         smokeIn = c.car <= 0 ? 0.12 : 0.12 + c.car * 0.7;
         v.set(1.75, 0.35, (Math.random() - 0.5) * 0.7).applyQuaternion(d.car.quaternion);
         v.add(d.car.position);
-        d.gunfx().puff(
-          v.clone(),
-          1.4 - c.car,
-          1.1 + Math.random(),
-          new THREE.Vector3(Math.random() - 0.5, 1.8, Math.random() - 0.5),
-        );
+        const bad = 1 - c.car;
+        const dark = 0.62 - 0.42 * bad;
+        d.gunfx().smoke.puff(v, {
+          from: 0.3,
+          to: 0.8 + 1.4 * bad,
+          life: 1.2 + 1.4 * bad * Math.random(),
+          vel: new THREE.Vector3(Math.random() - 0.5, 1.6, Math.random() - 0.5),
+          color: [dark, dark * 0.98, dark * 0.96],
+          thick: 0.45 + 0.35 * bad,
+          whole: 0.5 * bad,
+          drag: 1.2,
+          lift: 0.7,
+        });
       }
     }
     if (c.spare !== undefined && spare?.i !== c.spare) {

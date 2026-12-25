@@ -47,22 +47,26 @@ export function createSmoking(n: {
       Math.sin(pitch),
       -Math.cos(yaw) * Math.cos(pitch),
     );
-    for (let i = 0; i < 4; i++)
-      gunfx.puff(
-        at.clone().addScaledVector(dir, 0.1 + i * 0.07),
-        0.12 + i * 0.05,
-        1.6 + i * 0.35,
-        dir
+    // un soffio lungo: parte stretto, si ferma a un metro e resta lì a sfilacciarsi
+    for (let i = 0; i < 6; i++)
+      gunfx.smoke.puff(at.clone().addScaledVector(dir, 0.08 + i * 0.05), {
+        from: 0.05,
+        to: 0.32 + i * 0.06,
+        life: 1.8 + i * 0.35,
+        vel: dir
           .clone()
-          .multiplyScalar(0.75 - i * 0.1)
+          .multiplyScalar(1.7 - i * 0.2)
           .add(
             new THREE.Vector3(
-              (Math.random() - 0.5) * 0.15,
-              0.22 + i * 0.05,
-              (Math.random() - 0.5) * 0.15,
+              (Math.random() - 0.5) * 0.2,
+              (Math.random() - 0.3) * 0.15,
+              (Math.random() - 0.5) * 0.2,
             ),
           ),
-      );
+        thick: 0.34,
+        drag: 2.2,
+        lift: 0.07,
+      });
   };
   /** ogni fotogramma, in tutti gli stati: la mia si consuma, e chiunque fumi ogni tanto butta fuori il fumo */
   const updateSmokes = (dt: number) => {

@@ -31,7 +31,6 @@ import { QUARTIERE_OVEST } from './catalog/citta/quartiereOvest';
 import { SCALA_PORTINAIA } from './catalog/citta/scalaPortinaia';
 import { VERDE } from './catalog/citta/verde';
 import { VESTITI } from './catalog/negozi/vestiti';
-import { FUMO } from './catalog/oggetti/fumo-rosso';
 import { TROFEI } from './catalog/oggetti/trofei';
 import { NAVI } from './catalog/citta/navi';
 import { PORTO } from './catalog/navi/porto';
@@ -72,7 +71,6 @@ export const ASSETS: AssetDef[] = [
   ...SCALA_PORTINAIA,
   ...NEGOZI,
   ...VESTITI,
-  ...FUMO,
   ...TROFEI,
   ...VEICOLI,
   ...NAVI,
