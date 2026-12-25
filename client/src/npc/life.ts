@@ -26,7 +26,7 @@ import type { Line } from '../world/city/roads';
 import type { Physics } from '../world/physics';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { SEDAN } from '../assets/catalog/veicoli/berlina';
-import { PATROLS } from './militia';
+import { PATROLS } from './militia/patrols';
 import {
   CAR_SIZE,
   createTraffic,

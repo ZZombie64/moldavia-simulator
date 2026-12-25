@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PATROLS } from '../../npc/militia';
+import { PATROLS } from '../../npc/militia/patrols';
 import { createWake } from '../../vehicles/wake';
 import { groundKind, waterAt } from '../../world/city/ground';
 import type { NightParts } from './parts';
