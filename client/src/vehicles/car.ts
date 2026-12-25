@@ -27,7 +27,6 @@ import {
   DIAL,
   GANG_SEATS,
   GETAWAY_REAR,
-  GETAWAY_SKY,
   SEDAN,
   SEDAN_PARTS,
   STEERING,
@@ -39,7 +38,8 @@ import { createTapeFile } from '../audio/tapeFile';
 import { clayMaterial, type RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
-import { fitSeated, makeSeatedPuppet } from '../characters/puppet';
+import { makePuppetRig } from '../characters/puppet';
+import { sitOn } from '../characters/sit';
 import { fromPad, pad } from '../ui/gamepad';
 
 // La macchina della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto.
@@ -1268,10 +1268,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         seatPuppets[i] = null;
         seatRoles[i] = look;
         if (!p) continue;
-        // seduto sul cuscino, piccolo da stare sotto il cielo (quello dell'auto della fuga è più basso)
-        const { group: pup, tags, mouth } = makeSeatedPuppet(role ?? null, p.outfit);
-        const sky = shell.getaway ? GETAWAY_SKY : SEDAN.roof - 0.05;
-        fitSeated(pup, SEATS[i]!, sky - BODY_Y - SEATS[i]!.y, 0.65);
+        const rig = makePuppetRig(role ?? null, true, p.outfit);
+        const { group: pup, tags, mouth } = rig;
+        sitOn(rig, shell.getaway ? 'fuga' : 'berlina', i);
+        pup.position.y -= BODY_Y;
         if (p.smoke) {
           const cig = assetMesh('sigaretta', { fine: true }).group;
           cig.position.copy(mouth);

@@ -7,16 +7,10 @@ import {
   type SidecarState,
 } from '@game/shared';
 import { assetMesh } from '../assets';
-import {
-  AXLE,
-  DIAL,
-  GETAWAY_REAR,
-  GETAWAY_SKY,
-  SEDAN_PARTS,
-  STEERING,
-} from '../assets/catalog/veicoli/veicoli';
+import { AXLE, DIAL, GETAWAY_REAR, SEDAN_PARTS, STEERING } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, createTyres, sfx } from '../audio/sfx';
-import { fitSeated, makeSeatedPuppet } from '../characters/puppet';
+import { makePuppetRig } from '../characters/puppet';
+import { sitOn, type SeatKind } from '../characters/sit';
 import type { Physics } from '../world/physics';
 import { pad } from '../ui/gamepad';
 
@@ -85,6 +79,8 @@ const FORK = new THREE.Vector3(-0.31, 0.65, 0).normalize();
 const GEARS = [0, 7, 13, 20, 30];
 const SEND_MS = 60;
 type RideKind = 'sidecar' | 'van' | 'auto';
+/** come ci si siede (characters/sit.ts) */
+const POSE: Record<RideKind, SeatKind> = { sidecar: 'moto', van: 'van', auto: 'fuga' };
 interface Spec {
   phys: typeof PHYS;
   /** dove si siede e quanto stanno sopra gli occhi, nel sistema del mezzo (davanti +x) */
@@ -99,8 +95,6 @@ interface Spec {
   /** mezzo passo, per la pendenza; quanto di lato si scende */
   axle: number;
   out: number;
-  /** quant'è alto il cielo dentro (all'aperto non c'è) */
-  sky?: number;
   /** la guida della moto (driveMoto) invece di quella semplice dei mezzi da rubare */
   moto?: boolean;
   /** la visuale da fuori: quanto indietro, a che altezza guarda, di quanto sta più su, dove punta */
@@ -159,7 +153,6 @@ const SPEC: Record<RideKind, Spec> = {
     sides: [-0.8, 0, 0.8],
     axle: 1.45,
     out: 1.7,
-    sky: 1.92,
     view: { dist: 6.6, look: 1.9, up: 1.5, aim: 1.35 },
     model() {
       const m = assetMesh('van-armi');
@@ -192,7 +185,6 @@ const SPEC: Record<RideKind, Spec> = {
     sides: [-0.7, 0, 0.7],
     axle: 1.2,
     out: 1.5,
-    sky: GETAWAY_SKY,
     view: { dist: 5.2, look: 1.55, up: 1.35, aim: 1.25 },
     model() {
       const m = assetMesh('auto-fuga');
@@ -600,10 +592,10 @@ export function createSidecar(
     riderPuppet?.removeFromParent();
     riderPuppet = null;
     if (!p) return;
-    const { group } = makeSeatedPuppet(p.role ?? null, p.outfit);
-    fitSeated(group, seatAt, (spec.sky ?? 9) - seatAt.y, 0.9);
-    pitchG.add(group);
-    riderPuppet = group;
+    const rig = makePuppetRig(p.role ?? null, true, p.outfit);
+    sitOn(rig, POSE[kind]);
+    pitchG.add(rig.group);
+    riderPuppet = rig.group;
   };
 
   const place = () => {
@@ -663,9 +655,9 @@ export function createSidecar(
       if (!on) keys.clear();
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
-    board(o: THREE.Object3D) {
-      fitSeated(o, seatAt, (spec.sky ?? 9) - seatAt.y, 0.9);
-      pitchG.add(o);
+    board(rig: ReturnType<typeof makePuppetRig>) {
+      sitOn(rig, POSE[kind]);
+      pitchG.add(rig.group);
     },
     attach(id: string, s: (msg: ClientMessage) => void) {
       selfId = id;

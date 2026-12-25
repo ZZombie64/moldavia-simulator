@@ -10,7 +10,8 @@ import {
 import { assetMesh } from '../assets';
 import { MOPED } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
-import { makeSeatedPuppet } from '../characters/puppet';
+import { makePuppetRig } from '../characters/puppet';
+import { sitOn } from '../characters/sit';
 import { heavyMass } from '../items/grab';
 import type { Physics } from '../world/physics';
 import { pad } from '../ui/gamepad';
@@ -298,11 +299,10 @@ export function createMoped(
     riderPuppet?.removeFromParent();
     riderPuppet = null;
     if (!p) return;
-    const { group } = makeSeatedPuppet(p.role ?? null, p.outfit);
-    group.scale.setScalar(0.8);
-    // sedere del pupazzo a mezzo metro: sulla sella, le mani verso il manubrio
-    group.position.set(MOPED.seat[0] + MOPED.axle, MOPED.seat[1] - 0.5 * 0.8, 0);
-    group.rotation.y = -Math.PI / 2;
+    const rig = makePuppetRig(p.role ?? null, true, p.outfit);
+    const { group } = rig;
+    sitOn(rig, 'motorino');
+    group.position.x += MOPED.axle;
     pitchG.add(group);
     riderPuppet = group;
   };

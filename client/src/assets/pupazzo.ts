@@ -248,9 +248,8 @@ export interface PupazzoOpts {
   /**
    * - intero / senza-testa: perni alle giunture (characters/wobble.ts); senza testa è il proprio corpo
    * - svenuto: busto, testa, braccia e gambe col perno al centro del loro corpo rigido (ragdoll.ts)
-   * - seduto: in macchina, gambe piegate e mani in grembo
    */
-  variant?: 'intero' | 'senza-testa' | 'svenuto' | 'seduto';
+  variant?: 'intero' | 'senza-testa' | 'svenuto';
 }
 
 export function pupazzoMesh(o: PupazzoOpts) {
@@ -287,16 +286,6 @@ export function pupazzoMesh(o: PupazzoOpts) {
     if (name === 'testa' && variant === 'senza-testa') continue;
     g.position.sub(at[name]!);
     tags[name]!.add(g);
-  }
-  if (variant === 'seduto') {
-    for (const side of SIDES) {
-      const s = side === 's' ? -1 : 1;
-      tags[`gamba-${side}`]!.position.y = 0.62;
-      tags[`gamba-${side}`]!.rotation.x = Math.PI / 2;
-      tags[`stinco-${side}`]!.rotation.x = -Math.PI / 2;
-      tags[`braccio-${side}`]!.rotation.set(0.3, 0, s * 0.05);
-      tags[`avambraccio-${side}`]!.rotation.set(1.05, s * 0.35, 0);
-    }
   }
   group.updateMatrixWorld(true);
   return {

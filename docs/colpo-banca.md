@@ -31,7 +31,7 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
 - **Sacchi per cadaveri** [deciso: preparazione, al massimo due a testa durante il colpo]. Nel colpo si tiene E su una guardia stesa: finisce nel sacco e le altre non la notano
   più [proposta]. Facoltativi; dopo un colpo riuscito vanno ripresi.
 - **Visuale da fuori** (V) anche sui mezzi da rubare: moto, furgone e auto della fuga. Chi sta seduto viene rimpicciolito
-  quanto basta per stare sotto il tetto, cappello compreso (`fitSeated` in `characters/puppet.ts`).
+  quanto basta per stare sotto il tetto, cappello compreso (`sitOn` in `characters/sit.ts`).
 - **Furgone:** l'interno sta a parte dal guscio (`blender/van-armi/interni.py`); volante e lancetta si muovono.
 - **Arredo della banca:** i modelli in `blender/banca/arredi.py`, le posizioni in `client/src/heist/arredo.ts`. Sta tutto
   lungo le pareti e lontano dalle porte. In mezzo alle stanze ci sono solo ripari (panche, scaffali, banchi, tavoli): le

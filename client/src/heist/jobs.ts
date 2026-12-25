@@ -38,7 +38,7 @@ import {
 } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sfx } from '../audio/sfx';
-import { makeSeatedPuppet, puppetLook } from '../characters/puppet';
+import { makePuppetRig, puppetLook } from '../characters/puppet';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import type { Loot } from '../items/loot';
 import { createSidecar, type Sidecar } from '../vehicles/sidecar';
@@ -142,8 +142,9 @@ export function createJobs(d: JobsDeps) {
     r.attach(d.selfId, (m) => d.send(m));
     rides.set(id, r);
     if (id === 'van' && !s.rider && !taken.has('van')) {
-      driver = makeSeatedPuppet(null).group;
-      r.board(driver);
+      const rig = makePuppetRig(null);
+      driver = rig.group;
+      r.board(rig);
     }
     return r;
   };
