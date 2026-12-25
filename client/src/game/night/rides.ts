@@ -26,6 +26,7 @@ export function createRides(n: NightParts, body: Body) {
     moped,
     sidecar,
     jobs,
+    van,
     isDay,
     heist,
     player,
@@ -47,7 +48,10 @@ export function createRides(n: NightParts, body: Body) {
       ? { dist: 3.2, look: 1, up: 0.9, aim: 0.75 }
       : bike && st.ride.which
         ? st.ride.which.view
-        : { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 };
+        : car.towing
+          ? // più indietro e più alta: si vede anche il furgone attaccato
+            { dist: 11, look: 1.6, up: 4.2, aim: 0.6 }
+          : { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 };
     const c = bike ? bike.position : car.position;
     const fw = bike
       ? new THREE.Vector3(Math.cos(bike.yaw), 0, -Math.sin(bike.yaw))
@@ -163,6 +167,19 @@ export function createRides(n: NightParts, body: Body) {
     view.visible = false;
     st.holdE = false;
     sfx.carDoor();
+    if (sc === van.ride) {
+      // nel cassone non ci sono finestre: si guarda da fuori
+      st.ride.chase = chaseCam.fresh = sc.inBack;
+      return toast(
+        sc.mine
+          ? L(
+              'Al volante. Dietro ci sta di tutto, ma si sente arrivare da lontano.',
+              'At the wheel. Anything fits in the back, but they hear it coming.',
+              'Al volante. Detrás cabe de todo, pero se oye de lejos.',
+            )
+          : L('Passeggero.', 'Passenger.', 'De pasajero.'),
+      );
+    }
     if (sc !== sidecar)
       return toast(
         L(
@@ -260,7 +277,8 @@ export function createRides(n: NightParts, body: Body) {
       if (!mine && st.ride.moped) leaveMoped(true);
       moped.controls = free() && st.ride.moped;
       moped.preStep(dt, throwOff);
-      const mineS = [sidecar, ...jobs.rides.values()].find((r) => r?.mine) ?? null;
+      const all = [sidecar, ...jobs.rides.values(), van.ride];
+      const mineS = all.find((r) => r?.aboard) ?? null;
       if (
         mineS &&
         !st.ride.sidecar &&
@@ -274,13 +292,14 @@ export function createRides(n: NightParts, body: Body) {
       // il server l'ha preso in consegna davanti al garage, o mi ha fatto scendere
       if (!mineS && st.ride.sidecar) leaveSidecar();
       const ctl = free() && st.ride.sidecar;
-      for (const r of [sidecar, ...jobs.rides.values()])
-        if (r) r.controls = ctl && r === st.ride.which;
+      for (const r of all) if (r) r.controls = ctl && r === st.ride.which && r.mine;
       if (heist) sidecar?.setLoad(bank.state?.moto ?? 0, !!bank.state?.motoFlat);
       sidecar?.preStep(dt);
       sidecar?.update();
       jobs.preStep(dt);
       jobs.update(dt);
+      van.preStep(dt);
+      van.update();
     },
     /** la macchina: scendere quando non c'è più posto, e i comandi */
     updateCar() {
@@ -311,11 +330,11 @@ export function createRides(n: NightParts, body: Body) {
           );
         // il due tempi del motorino ronza forte, e il clacson sveglia come quello della macchina
         // la moto col sidecar: un vecchio motore senza marmitta, si sente da lontano
-        if (st.ride.sidecar && st.ride.which)
+        if (st.ride.sidecar && st.ride.which?.mine)
           makeNoise(
             dt *
               (0.6 + Math.min(1, Math.abs(st.ride.which.speed) / 15) * 0.9) *
-              (st.ride.which === sidecar ? 1 : 0.4),
+              (st.ride.which === sidecar ? 1 : st.ride.which === van.ride ? van.noise : 0.4),
             'motorino',
           );
         if (st.ride.moped)

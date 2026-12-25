@@ -107,6 +107,15 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 | 2       | furgone                                   | molto spazio, 5 posti, si sente arrivare                                   |
 | 3       | camion                                    | traslochi interi, difficile da parcheggiare e da nascondere                |
 
+**Il furgone** [deciso da Phil, 25 dicembre; prezzi, posti e numeri: proposta]: ce n'è uno rotto a Navi, fra i magazzini
+del molo. Con E si lega alla macchina messa col baule davanti al suo muso e lo si trascina fino al garage, di giorno o di
+notte (di notte solo col ponte pagato). Col furgone attaccato la macchina va piano; se la macchina finisce troppo lontana
+la corda si spezza, e quello che non arriva al garage prima che cambi il giorno torna a Navi. Serve il capannone. Poi lo
+Zio Tolea lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia». Da lì ogni notte aspetta fuori dal garage, in
+più della macchina: cinque posti (uno accanto a chi guida, tre dietro al chiuso), dodici cose nel cassone, caricate e
+scaricate con E da dietro. È lento e si sente; quello che c'è dentro si vende se all'alba è tornato. Tre pezzi: motore
+(2.500), scaffali (1.500, venti posti), marmitta (2.000, metà rumore). Nel colpo in banca resta a casa.
+
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
 Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
 dalla saracinesca del garage, un posto solo. È **veloce** (0–50 km/h in ~3,3 s, la berlina ci mette 6,5;
@@ -169,8 +178,9 @@ d'armi: anziano, pelato, robusto, con la felpa col cappuccio marrone. Sul muro d
 la doppietta) di giorno, coi soldi della cassa, e solo all'Armato: all'armadio del covo non si comprano più. Di notte il
 suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 
-Crescita futura: garage → deposito. Più spazio per tenere il bottino, officina per migliorare i mezzi,
-lavagna con più soffiate.
+**Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
+l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
+il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta.
 
 ### Il negozio di vestiti, «Видишь туфли — видишь деньги» [deciso da Phil il 15 dicembre]
 

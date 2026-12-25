@@ -41,6 +41,7 @@ import { type GameSocket as WebSocket } from './socket.js';
 import { randomUUID } from 'node:crypto';
 import { mopedHome } from './room/bikes.js';
 import { Driving } from './room/driving.js';
+import { Van } from './room/van.js';
 import { Bikes } from './room/bikes.js';
 import { Elevator } from './room/elevator.js';
 import { Loot } from './room/loot.js';
@@ -67,6 +68,7 @@ const NPCS_MAX = 40;
 export class Room {
   readonly driving = new Driving(this);
   readonly bikes = new Bikes(this);
+  readonly van = new Van(this);
   readonly elevator = new Elevator(this);
   readonly loot = new Loot(this);
   readonly homes = new Homes(this);
@@ -159,6 +161,7 @@ export class Room {
         this.broadcast({ t: 'ate', id, what, pos: this.clients.get(id)?.state.pos ?? [0, 0, 0] }),
     });
     this.world = this.freshWorld();
+    this.van.reset();
     this.job.openBank();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);
   }
@@ -369,6 +372,7 @@ export class Room {
     this.world = this.freshWorld();
     const sc = sidecarVilla(this.world.lootSeed);
     this.bikes.sidecar = sc ? { apt: sc, speed: 0, throttle: 0, steer: 0, rider: null } : null;
+    this.van.reset();
     this.job.setups = this.job.newSetups();
     this.job.setupsAt = this.nightStart;
     for (const c of this.clients.values()) c.ready = false;
@@ -554,6 +558,7 @@ export class Room {
     this.car.pos = lower(CAR_HOME.pos, this.gang.getaway?.on ? GETAWAY_CAR.sink : 0);
     this.car.rot = [...CAR_HOME.rot];
     this.bikes.moped = mopedHome();
+    this.van.reset();
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
     this.freshPlayers();
     this.broadcastLobby();
@@ -630,6 +635,7 @@ export class Room {
     this.lastTick = now;
     if (this.car.tape) this.car.tape.t = (now - this.driving.tapeAt) / 1000;
     this.garage.tick(dt);
+    this.van.tick();
     this.office.tick(now);
     if (this.phase !== 'night') {
       // di giorno si gira insieme: servono solo le posizioni. La banca si muove solo se c'è qualcuno dentro
@@ -670,6 +676,7 @@ export class Room {
       alarm: 0,
       car: this.car,
       moped: this.bikes.moped,
+      van: this.van.state,
       garage: this.garage.state,
       office: this.office.state,
       now,

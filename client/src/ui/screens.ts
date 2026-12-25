@@ -18,6 +18,10 @@ import {
   GARAGE_INFO,
   GARAGE_LEVELS,
   garageOf,
+  VAN,
+  VAN_PARTS,
+  VAN_PART_IDS,
+  type VanPart,
   type ExtraId,
   TOOL_USES,
   usesLeft,
@@ -92,6 +96,8 @@ export interface LobbyActions {
   extra(id: ExtraId): void;
   /** il garage più grande */
   grow(): void;
+  /** il furgone: rimetterlo in piedi, o un suo pezzo */
+  van(part?: VanPart): void;
   close(): void;
 }
 
@@ -185,6 +191,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
     bridgeButton(g, act),
     bribeButton(g, act),
     garageButton(g, act),
+    ...vanButtons(g, act),
   );
   document
     .querySelectorAll<HTMLElement>('.panel-close')
@@ -265,6 +272,68 @@ function garageButton(g: GangState, act: LobbyActions) {
   b.innerHTML = `<span>${L('GARAGE', 'GARAGE', 'GARAJE')}: ${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
   b.onclick = () => act.grow();
   return b;
+}
+
+/** il furgone di Navi (shared/src/van.ts): prima dove trovarlo, poi quanto costa, poi i suoi pezzi */
+function vanButtons(g: GangState, act: LobbyActions) {
+  const card = (name: string, desc: string, cost: string, off: string, buy?: () => void) => {
+    const b = document.createElement('button');
+    b.className = off;
+    b.disabled = !!off;
+    b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
+    if (buy) b.onclick = buy;
+    return b;
+  };
+  const name = L('Furgone', 'Van', 'Furgoneta');
+  if (!g.van)
+    return [
+      card(
+        name,
+        L(
+          'Ce n’è uno rotto a Navi, fra i magazzini del molo. Legatelo alla macchina e portatelo qui',
+          'There’s a broken one in Navi, between the dock warehouses. Tie it to the car and bring it here',
+          'Hay una rota en Navi, entre los almacenes del muelle. Atadla al coche y traedla aquí',
+        ),
+        garageOf(g) < 3
+          ? L('ci vuole il capannone', 'you need the warehouse', 'hace falta la nave')
+          : L('va portato qui', 'has to be brought here', 'hay que traerla aquí'),
+        'locked',
+      ),
+    ];
+  if (!g.van.fixed) {
+    const locked = rankOf(g) < VAN.rank;
+    const rank = RANKS[VAN.rank]!.name;
+    return [
+      card(
+        L('Rimettere in piedi il furgone', 'Get the van running', 'Arreglar la furgoneta'),
+        L(
+          'Cinque posti e un mare di spazio. La notte vi aspetta fuori dal garage',
+          'Five seats and loads of room. At night it waits outside the garage',
+          'Cinco plazas y muchísimo sitio. Por la noche os espera fuera del garaje',
+        ),
+        locked
+          ? L(
+              `serve il grado «${rank}»`,
+              `needs the rank “${rank}”`,
+              `hace falta el rango «${rank}»`,
+            )
+          : `${VAN.price} lei`,
+        locked ? 'locked' : g.money < VAN.price ? 'poor' : '',
+        () => act.van(),
+      ),
+    ];
+  }
+  return VAN_PART_IDS.map((id) => {
+    const p = VAN_PARTS[id];
+    const got = !!g.van!.parts?.includes(id);
+    return card(
+      p.name,
+      p.desc,
+      got ? L('✔ MONTATO', '✔ FITTED', '✔ MONTADO') : `${p.price} lei`,
+      got ? 'max' : g.money < p.price ? 'poor' : '',
+      () => act.van(id),
+    );
+  });
 }
 
 export function setLobbyError(text: string) {

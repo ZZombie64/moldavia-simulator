@@ -35,6 +35,9 @@ export const WHEEL_Y = -BODY_Y + HUB + REST - SAG;
 
 /** mozzo a riposo, nel sistema della macchina */
 export const HUB_Y = -BODY_Y + HUB;
+/** col furgone attaccato [proposta]: quanto motore resta, e quanto trattiene (N) */
+export const TOW = { torque: 0.62, drag: 420 };
+
 /** l'auto della fuga (blender/auto-fuga/): ruote più piccole, più larga; il resto lo prende dalla berlina */
 export const FUGA = { radius: 0.3, track: 0.715, wide: 0.036, roof: 0.695 };
 

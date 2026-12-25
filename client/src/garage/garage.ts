@@ -101,7 +101,7 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.money = gang.money;
-    this.parked.sync(gang);
+    this.parked.sync(gang, day);
     const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
     if (deal.unlocked !== this.getaway.unlocked || deal.owned !== this.getaway.owned) {
       this.getaway = deal;

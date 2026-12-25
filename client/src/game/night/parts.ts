@@ -20,6 +20,7 @@ import {
   liftRestMs,
   toolSlots,
   weaponOf,
+  vanHome,
 } from '@game/shared';
 import { createHeistMusic } from '../../audio/heistMusic';
 import { sfx } from '../../audio/sfx';
@@ -83,6 +84,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     porters,
     office,
     sidecar,
+    van,
     villaGates,
     bridge,
     homes,
@@ -160,6 +162,18 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
               body: sidecar.collider.parent()?.handle,
               top: 1.5,
               occupants: sidecar.rider ? [sidecar.rider] : [],
+            },
+          ]
+        : []),
+      ...(van.ride
+        ? [
+            {
+              key: 'furgone' as const,
+              pos: van.ride.position,
+              speed: van.ride.speed,
+              body: van.ride.collider.parent()?.handle,
+              top: 2.1,
+              occupants: van.ride.people,
             },
           ]
         : []),
@@ -463,6 +477,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     board: city.boardPoint,
     stash: city.stashPoint,
     car: () => car.position,
+    vanHome: () => !!van.ride && vanHome(van.ride.position.toArray()),
     homes,
     isOpen: city.isOpen,
     canClose,

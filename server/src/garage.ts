@@ -19,6 +19,9 @@ import {
   keepCarParts,
   partOn,
   usesGetaway,
+  VAN,
+  VAN_PARTS,
+  type VanPart,
   hasMattress,
   ownsPart,
   partById,
@@ -74,6 +77,10 @@ export class Garage {
         return this.useCar(who, a.fuga === true);
       case 'grow':
         return this.grow(who);
+      case 'van':
+        return this.fixVan(who);
+      case 'vanPart':
+        return this.vanPart(who, a.id);
       case 'mattress':
         return this.mattress(who, a.on === true);
       case 'part':
@@ -213,6 +220,57 @@ export class Garage {
           `${who.name} ha pagato i muratori. Garage nuovo: ${GARAGE_INFO[next].name}`,
           `${who.name} paid the builders. New garage: ${GARAGE_INFO[next].name}`,
           `${who.name} ha pagado a los albañiles. Garaje nuevo: ${GARAGE_INFO[next].name}`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** il furgone trascinato fin qui da Navi: rimetterlo in piedi */
+  private fixVan(who: { name: string; pos: Vec3 }) {
+    const { gang } = this.host;
+    if (!gang.van || gang.van.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (rankOf(gang) < VAN.rank)
+      return T(() =>
+        L(
+          `Serve il grado «${RANKS[VAN.rank]!.name}»`,
+          `You need the rank “${RANKS[VAN.rank]!.name}”`,
+          `Hace falta el rango «${RANKS[VAN.rank]!.name}»`,
+        ),
+      );
+    if (gang.money < VAN.price)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+    gang.money -= VAN.price;
+    gang.van.fixed = true;
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha pagato: il furgone va in moto. La notte vi aspetta fuori, accanto al garage`,
+          `${who.name} paid up: the van runs. At night it waits outside, next to the garage`,
+          `${who.name} ha pagado: la furgoneta arranca. Por la noche os espera fuera, junto al garaje`,
+        ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  private vanPart(who: { name: string; pos: Vec3 }, id: string) {
+    const { gang } = this.host;
+    if (!gang.van?.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (!Object.hasOwn(VAN_PARTS, id) || gang.van.parts?.includes(id as VanPart)) return null;
+    const part = VAN_PARTS[id as VanPart];
+    if (gang.money < part.price)
+      return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+    gang.money -= part.price;
+    gang.van.parts = [...(gang.van.parts ?? []), id as VanPart];
+    this.host.toast(
+      T(() =>
+        L(
+          `${who.name} ha comprato: ${part.name}`,
+          `${who.name} bought: ${part.name}`,
+          `${who.name} ha comprado: ${part.name}`,
         ),
       ),
     );

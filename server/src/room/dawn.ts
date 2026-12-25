@@ -54,6 +54,11 @@ export class Dawn {
         this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
         continue;
       }
+      if (s.at === 'van') {
+        if (!allOut && this.room.van.home())
+          this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
+        continue;
+      }
       // legato sul motorino riportato al garage (dentro, o al suo posto lì davanti)
       if (s.at === 'moped') {
         const [x, , z] = this.room.bikes.moped.pos;

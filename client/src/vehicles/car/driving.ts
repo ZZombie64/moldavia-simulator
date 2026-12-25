@@ -21,6 +21,7 @@ import {
   ROLL,
   ROLL_STOP,
   SEND_MS,
+  TOW,
   WHEELS,
   gearRatio,
   torqueAt,
@@ -276,6 +277,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
           (st.ace ? ACE.torque : 1) *
           st.stats.torque *
           st.pull *
+          (st.towing ? TOW.torque : 1) *
           (st.flat ? 0.75 : 1)
         : 0;
     // S frena e basta (la retro è una marcia); senza gas, in marcia, il motore trattiene
@@ -406,7 +408,8 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       // il materasso sul tetto prende aria: un filo più lenta
       const res =
         (DRAG * st.stats.drag * (st.mattress && !shell.getaway ? MATTRESS_DRAG : 1) * v * v +
-          ROLL) *
+          ROLL +
+          (st.towing ? TOW.drag * Math.min(1, v / 2) : 0)) *
         dt;
       st.body.applyImpulse({ x: (-lv.x / v) * res, y: 0, z: (-lv.z / v) * res }, true);
     }

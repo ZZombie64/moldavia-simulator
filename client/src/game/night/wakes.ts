@@ -6,7 +6,7 @@ import type { NightParts } from './parts';
 
 /** Marmitte, polvere e sgommate di tutto quello che guida la banda, delle volanti e del traffico. */
 export function createWakes(n: NightParts) {
-  const { d, net, city, car, moped, sidecar, jobs, player } = n;
+  const { d, net, city, car, moped, sidecar, jobs, van, player } = n;
   const wake = createWake({
     smoke: d.smoke,
     wreck: d.wreck,
@@ -76,28 +76,25 @@ export function createWakes(n: NightParts) {
       wheels: [[-0.6, 0.05, 0]],
       oily: true,
     });
-    for (const [id, r] of [['moto', sidecar] as const, ...jobs.rides])
+    for (const [id, r] of [
+      ['moto', sidecar] as const,
+      ['furgone', van.ride] as const,
+      ...jobs.rides,
+    ]) {
+      const isVan = id === 'van' || id === 'furgone';
       if (r)
         wake.ride(id, dt, {
           pos: r.position,
           turn: r.yaw,
           on: !!r.rider,
           revs: Math.min(1, Math.abs(r.speed) / 18),
-          pipe:
-            id === 'van'
-              ? [-2.4, 0.3, 0.5]
-              : id === 'auto'
-                ? [-2.1, 0.25, 0.45]
-                : [-1.1, 0.3, -0.25],
+          pipe: isVan ? [-2.4, 0.3, 0.5] : id === 'auto' ? [-2.1, 0.25, 0.45] : [-1.1, 0.3, -0.25],
           wheels:
-            id === 'van' || id === 'auto'
-              ? [-0.68, 0.68].map((z): [number, number, number] => [
-                  id === 'van' ? -1.5 : -1.2,
-                  0.1,
-                  z,
-                ])
+            isVan || id === 'auto'
+              ? [-0.68, 0.68].map((z): [number, number, number] => [isVan ? -1.5 : -1.2, 0.1, z])
               : [[-0.72, 0.1, 0]],
         });
+    }
   }
 
   return { update: updateWakes, step: wake.step };

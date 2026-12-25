@@ -4,6 +4,7 @@ import type { OfficeAction, OfficeState } from './office';
 import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
+import type { OwnedVan } from './van';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { GarageLevel } from './garage';
 import type { ExtraId } from './extras';
@@ -37,6 +38,7 @@ export * from './rng';
 export * from './items';
 export * from './gear';
 export * from './garage';
+export * from './van';
 export * from './office';
 export * from './places';
 export * from './annexes';
@@ -98,6 +100,9 @@ export interface SidecarState {
   rider: string | null;
   /** l'auto della fuga rubata coi fili tagliati: niente antifurto */
   hush?: boolean;
+  /** il furgone della banda (van.ts): attaccato alla macchina, e chi c'è sopra oltre a chi guida */
+  tow?: boolean;
+  mates?: (string | null)[];
 }
 
 /**
@@ -477,6 +482,8 @@ export interface GangState {
   carPaint?: number;
   /** quale dei tre garage (garage.ts); niente: l'officina, per le bande di prima */
   garage?: GarageLevel;
+  /** il furgone (van.ts); niente: è ancora rotto a Navi */
+  van?: OwnedVan;
   /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */
   pantry?: Record<string, Pantry>;
   /** false: il materasso è stato tolto dal tetto (niente: c'è) */
@@ -589,7 +596,9 @@ export type ItemState =
   /** nel baule della macchina: posizione e rotazione rispetto alla macchina */
   | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] }
   /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
-  | { at: 'moped' };
+  | { at: 'moped' }
+  /** dietro, nel furgone della banda: chiuso, non si vede */
+  | { at: 'van' };
 
 export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
@@ -912,6 +921,9 @@ export type ClientMessage =
   | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
   | { t: 'sidecarRide'; on: boolean; which?: JobRide }
+  /** il furgone della banda: legarlo o slegarlo, salirci, caricarlo, tirare giù l'ultima cosa */
+  | { t: 'van'; act: 'hook' | 'ride' | 'unload' }
+  | { t: 'van'; act: 'load'; items: string[] }
   /** solo da chi la guida: dove sta la moto col sidecar */
   | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
   /** solo da chi guida il motorino: dove sta e come va */
@@ -991,6 +1003,8 @@ export type ServerMessage =
       sidecar?: SidecarState | null;
       /** il furgone delle armi e l'auto della fuga da rubare (heistJobs.ts), con apt 'van' o 'auto' */
       rides?: SidecarState[];
+      /** il furgone della banda, se è in strada (van.ts) */
+      van?: SidecarState | null;
       garage: GarageState;
       /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
       office?: OfficeState;

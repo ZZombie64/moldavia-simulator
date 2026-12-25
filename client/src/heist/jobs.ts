@@ -437,7 +437,7 @@ export function createJobs(d: JobsDeps) {
     if (d.isDay) return card(what, L('Si fa di notte', 'Do it at night', 'Se hace de noche'));
     // qualcuno l'ha già preso stanotte: resta da portarlo a casa
     const mine = tonight.filter((x) => x.what === what);
-    if (mine.some((x) => ['held', 'trunk', 'moped'].includes(d.item(x.id)?.at ?? '')))
+    if (mine.some((x) => ['held', 'trunk', 'moped', 'van'].includes(d.item(x.id)?.at ?? '')))
       return card(
         what,
         L(

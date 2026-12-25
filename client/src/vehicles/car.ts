@@ -239,6 +239,13 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     get stats() {
       return st.stats;
     },
+    /** tira il furgone: va più piano */
+    get towing() {
+      return st.towing;
+    },
+    set towing(on: boolean) {
+      st.towing = on;
+    },
     /** il cofano aperto (in officina) */
     set hoodOpen(on: boolean) {
       st.hoodOpen = on;

@@ -19,6 +19,7 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
     heistDown,
     office,
     sidecar,
+    van,
     jobs,
     player,
     remotes,
@@ -73,12 +74,15 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
             !msg.car.seats.includes(p.id) &&
             msg.moped.rider !== p.id &&
             msg.sidecar?.rider !== p.id &&
-            !msg.rides?.some((r) => r.rider === p.id),
+            !msg.rides?.some((r) => r.rider === p.id) &&
+            msg.van?.rider !== p.id &&
+            !msg.van?.mates?.includes(p.id),
         ),
       );
       if (sidecar && msg.sidecar?.apt === sidecar.apt)
         sidecar.apply(msg.sidecar, msg.players, msg.now);
       jobs.snapshot(msg.rides, msg.players, msg.now);
+      van.snapshot(msg.van, msg.players, msg.now);
       militia.applySnapshot(msg.npcs);
       office.setClock(msg.now);
       office.apply(msg.office);

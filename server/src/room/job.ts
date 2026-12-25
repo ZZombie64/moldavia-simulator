@@ -246,6 +246,8 @@ export class BankJob {
             rider: null,
           };
     this.room.bikes.motoBy = null;
+    // il furgone resta a casa: si scappa con l'auto rubata
+    this.room.van.state = null;
     this.setups = null;
     this.room.world.openDoors = [];
     this.room.world.heist = this.room.heist.state;

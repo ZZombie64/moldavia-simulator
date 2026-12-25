@@ -119,6 +119,7 @@ export class Driving {
           : undefined,
       ride: m.ride === 1 || m.ride === -1 ? m.ride : undefined,
     });
+    this.room.van.follow();
   }
 
   /** finestrino del proprio posto, radio dai posti davanti, baule da fuori vicino alla macchina */

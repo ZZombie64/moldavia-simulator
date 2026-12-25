@@ -188,7 +188,7 @@ export const wayOut = (p: THREE.Vector3) =>
 
 /** un mezzo della banda con qualcuno sopra: la macchina, o il motorino di Fred */
 export interface Ride {
-  key: 'auto' | 'motorino' | 'moto';
+  key: 'auto' | 'motorino' | 'moto' | 'furgone';
   pos: THREE.Vector3;
   speed: number;
   body?: number;

@@ -107,6 +107,9 @@ export type GarageAction =
   | { do: 'car'; fuga: boolean }
   /** il garage più grande, uno alla volta */
   | { do: 'grow' }
+  /** rimettere in piedi il furgone portato da Navi, e i suoi pezzi (van.ts) */
+  | { do: 'van' }
+  | { do: 'vanPart'; id: string }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */

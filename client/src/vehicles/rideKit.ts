@@ -71,11 +71,12 @@ export class SeatedRider {
   private rider: string | null = null;
   private selfId = '';
 
-  /** `seat`: dove si attacca · `dx`: quanto più avanti del suo zero */
+  /** `seat`: dove si attacca · `dx`: quanto più avanti del suo zero · `dz`: quanto più a destra */
   constructor(
     private readonly seat: THREE.Object3D,
     private readonly pose: SeatKind,
     private readonly dx = 0,
+    private readonly dz = 0,
   ) {}
 
   /** visuale da fuori (V): mi vedo seduto anche io */
@@ -105,6 +106,7 @@ export class SeatedRider {
     const rig = makePuppetRig(p.role ?? null, true, p.outfit);
     sitOn(rig, this.pose);
     rig.group.position.x += this.dx;
+    rig.group.position.z += this.dz;
     this.seat.add(rig.group);
     this.puppet = rig.group;
   }

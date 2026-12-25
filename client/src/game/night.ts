@@ -127,6 +127,7 @@ export function createNight(d: NightDeps) {
     places,
     annexes,
     sidecar,
+    van,
     jobs,
     guards,
     rescue,
@@ -441,7 +442,10 @@ export function createNight(d: NightDeps) {
       return st.ride.moped ? moped : st.ride.sidecar ? st.ride.which : null;
     },
     /** furgone e auto del colpo in giro: il traffico ci sta attento */
-    heistRides: () => jobs.onRoad,
+    heistRides: () => [
+      ...jobs.onRoad,
+      ...(van.ride ? [{ pos: van.ride.position, yaw: van.ride.yaw, speed: van.ride.speed }] : []),
+    ],
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
       return st.invOpen || st.arrested || tapeAsk.open || atPanel();
@@ -533,6 +537,7 @@ export function createNight(d: NightDeps) {
       guards,
       car,
       sidecar,
+      van,
       jobs,
       heistMusic,
       barricades,
@@ -594,6 +599,7 @@ export function createNight(d: NightDeps) {
     bridge.dispose();
     guards?.dispose();
     sidecar?.dispose();
+    van.dispose();
     jobs.dispose();
     car.setGetaway(false);
     hintHud?.dispose();

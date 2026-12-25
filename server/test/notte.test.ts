@@ -1,42 +1,12 @@
 // La notte dall'inizio alla fine: si parte, si ruba, si vende, si finisce dentro.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  AWAY_MS,
-  BAIL,
-  BASE_ZONE,
-  FENCE_CUT,
-  ITEMS,
-  NIGHT_REAL_MS,
-  ROLES,
-  rollApartment,
-} from '@game/shared';
-import { Player, band, pass, saved, until } from './banco.js';
+import { AWAY_MS, BAIL, BASE_ZONE, FENCE_CUT, NIGHT_REAL_MS, ROLES } from '@game/shared';
+import { Player, band, loot, pass, saved, start, until } from './banco.js';
 
 const HOME = [(BASE_ZONE.x0 + BASE_ZONE.x1) / 2, 0, (BASE_ZONE.z0 + BASE_ZONE.z1) / 2];
 const AWAY = [0, 0, 0];
 const NIGHT_S = NIGHT_REAL_MS / 1000;
-
-/** tutti scelgono un ruolo, sono pronti, e il primo dà il via */
-function start(all: Player[]) {
-  all.forEach((p, i) => {
-    p.say({ t: 'role', role: ROLES[i]! });
-    p.say({ t: 'ready', ready: true });
-  });
-  all[0]!.say({ t: 'start' });
-  assert.equal(all[0]!.lobby.phase, 'night');
-}
-/** la roba che si prende senza attrezzi, casa per casa */
-function* loot(seed: number) {
-  for (let b = 0; b < 12; b++)
-    for (let f = 1; f < 5; f++)
-      for (const side of ['L', 'R']) {
-        const apt = `a${b}-${f}-${side}`;
-        for (const it of rollApartment(seed, apt).items)
-          if (!it.secret && it.drawer === undefined && !it.carried && it.kind !== 'termosifone')
-            yield { apt, id: it.id, value: ITEMS[it.kind].value, kind: it.kind };
-      }
-}
 
 test('si parte solo tutti insieme, e il via lo dà il capo', async () => {
   const [a, b] = await band('via', ['a', 'b']);
@@ -153,7 +123,7 @@ test('i messaggi storti si buttano e la partita continua', async (t) => {
   const [a] = await band('storti', ['a']);
   start([a!]);
   const types =
-    'role ready buy gear arm equip open pick drop stash noise outfit shot spot suspect aim resShot disturb trap disarm smash tank tie ko unlock rummage walker kid kidMist cry npcs arrest fall whack seat car mopedRide mopedTie moped sidecarRide sidecar carCtl elevator garage lift hurl landed stow heist office place porter barricade gate headlights guard guardShot partyCaos sink eat grocery extra move';
+    'role ready buy gear arm equip open pick drop stash noise outfit shot spot suspect aim resShot disturb trap disarm smash tank tie ko unlock rummage walker kid kidMist cry npcs arrest fall whack seat car mopedRide mopedTie moped sidecarRide sidecar carCtl elevator garage lift hurl landed stow heist office place porter barricade gate headlights guard guardShot partyCaos sink eat grocery extra van move';
   for (const kind of types.split(' '))
     for (const junk of [
       '',

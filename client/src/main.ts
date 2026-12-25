@@ -460,6 +460,10 @@ async function main() {
         sfx.markPurchase();
         n.send({ t: 'garage', action: { do: 'grow' } });
       },
+      van: (part) => {
+        sfx.markPurchase();
+        n.send({ t: 'garage', action: part ? { do: 'vanPart', id: part } : { do: 'van' } });
+      },
       close: closePanel,
     };
   };
