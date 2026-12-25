@@ -73,12 +73,14 @@ export function createPaperMap({
           : L('SOFFIATE', 'TIPS', 'CHIVATAZOS');
         mapNotes.classList.toggle('hidden', !notes);
         // con tante soffiate il foglietto si stringe, per stare tutto nello schermo
-        mapNotes.classList.remove('many');
-        if (notes && mapNotes.scrollHeight > mapNotes.clientHeight) mapNotes.classList.add('many');
+        // e se la finestra è bassa se ne va la legenda: le soffiate contano di più
+        mapNotes.classList.remove('many', 'low');
+        for (const c of ['many', 'low'])
+          if (notes && mapNotes.scrollHeight > mapNotes.clientHeight) mapNotes.classList.add(c);
       }
     },
     draw(now: Omit<Drawn, 'tips'>, t: number) {
-      handMap.update({ ...now, tips: tips.map((x) => x.apt.doorCenter) }, t);
+      handMap.update({ ...now, tips }, t);
     },
     dispose() {
       mapNotes.classList.add('hidden');

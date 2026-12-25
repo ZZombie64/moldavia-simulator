@@ -76,8 +76,8 @@ export interface MapMarks {
   cops: { x: number; z: number }[];
   /** la macchina della banda */
   car?: { x: number; z: number; yaw: number };
-  /** porte degli appartamenti delle soffiate, nell'ordine delle lettere */
-  tips: THREE.Vector3[];
+  /** le soffiate, nell'ordine delle lettere */
+  tips: readonly { apt: { id: string } }[];
 }
 
 /**
@@ -88,43 +88,50 @@ export interface MapMarks {
 export function tipsFor(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
   const n = [1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1;
   let villas = n > 1 ? 1 : 0;
-  return (
-    apartments
-      .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
-      // di Navi il portinaio parla solo se stanotte il ponte è pagato: se no non ci si arriva
-      .filter((a) => gang.bridge || !inNavi(a.id))
-      .map((a) => {
-        const roll = rollApartment(lootSeed, a.id);
-        const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
-        return {
-          apt: a,
-          value,
-          kinds: roll.items.map((i) => i.kind),
-          resident: roll.resident,
-          awake: roll.awake,
-          // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
-          armed: roll.armed,
-          dog: roll.traps.includes('cane'),
-        };
-      })
-      .sort((a, b) => b.value - a.value)
-      .filter((t) => !isVilla(t.apt.id) || villas-- > 0)
-      .slice(0, n)
-  );
+  const best = apartments
+    .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
+    // di Navi il portinaio parla solo se stanotte il ponte è pagato: se no non ci si arriva
+    .filter((a) => gang.bridge || !inNavi(a.id))
+    .map((a) => {
+      const roll = rollApartment(lootSeed, a.id);
+      const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
+      return {
+        apt: a,
+        value,
+        kinds: roll.items.map((i) => i.kind),
+        resident: roll.resident,
+        awake: roll.awake,
+        // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
+        armed: roll.armed,
+        dog: roll.traps.includes('cane'),
+      };
+    })
+    .sort((a, b) => b.value - a.value)
+    .filter((t) => !isVilla(t.apt.id) || villas-- > 0)
+    .slice(0, n);
+  // quelle dello stesso palazzo in fila: sulla carta fanno un cartellino solo (A B C) e nell'elenco un gruppo
+  const first = (t: (typeof best)[number]) =>
+    best.findIndex((o) => houseOf(o.apt.id) === houseOf(t.apt.id));
+  return [...best].sort((a, b) => first(a) - first(b) || b.value - a.value);
 }
+
+/** il palazzo (o la villetta) di un appartamento, dal suo id */
+const houseOf = (id: string) => Number(/^a(\d+)/.exec(id)?.[1] ?? -1);
 
 export type Tip = ReturnType<typeof tipsFor>[number];
 
 /** la lettera della soffiata, uguale sulla mappa e nell'elenco */
 export const tipLetter = (i: number) => 'ABCDEFGH'[i] ?? '';
 
-/** «a4-2-L» → «palazzo 7, int. 5 (3° piano, a sinistra)»: i numeri sono quelli scritti su muri e porte */
-export function aptName(id: string) {
-  const [, b, f, s] = /^a(\d+)-(\d+)-([LRV])$/.exec(id) ?? [];
-  const floor = Number(f);
-  const bn = buildingNumber(Number(b));
-  if (s === 'V') {
-    const navi = NAVI_VILLAS.findIndex((n) => n === Number(b)) + 1;
+const flatOf = (id: string) => {
+  const [, f, s] = /^a\d+-(\d+)-([LRV])$/.exec(id) ?? [];
+  return { floor: Number(f), side: s };
+};
+/** «palazzo 7»: il numero scritto sul muro */
+function aptHouse(id: string) {
+  const b = houseOf(id);
+  if (flatOf(id).side === 'V') {
+    const navi = NAVI_VILLAS.findIndex((n) => n === b) + 1;
     if (navi)
       return L(
         `la villetta V${navi} di Navi`,
@@ -132,16 +139,25 @@ export function aptName(id: string) {
         `el chalé V${navi} de Navi`,
       );
     // le villette non hanno un numero sul muro: si chiamano col loro numero nella pianta (k1…k6)
-    const k = BUILDINGS.find((x) => x.bi === Number(b))?.id.slice(1) ?? '';
+    const k = BUILDINGS.find((x) => x.bi === b)?.id.slice(1) ?? '';
     return L(`la villetta ${k}`, `cottage ${k}`, `el chalé ${k}`);
   }
-  const dn = doorNumber(floor, s === 'L' ? -1 : 1);
+  const bn = buildingNumber(b);
+  return L(`palazzo ${bn}`, `building ${bn}`, `bloque ${bn}`);
+}
+/** «int. 5 (3° piano, sinistra)»: il numero scritto sulla porta. Una villetta non ne ha */
+function aptFlat(id: string) {
+  const { floor, side } = flatOf(id);
+  if (side === 'V') return '';
+  const dn = doorNumber(floor, side === 'L' ? -1 : 1);
   return L(
-    `palazzo ${bn}, int. ${dn} (${floor ? `${floor}° piano` : 'piano terra'}, a ${s === 'L' ? 'sinistra' : 'destra'})`,
-    `building ${bn}, flat ${dn} (${floor ? `floor ${floor}` : 'ground floor'}, on the ${s === 'L' ? 'left' : 'right'})`,
-    `bloque ${bn}, piso ${dn} (${floor ? `planta ${floor}` : 'planta baja'}, a la ${s === 'L' ? 'izquierda' : 'derecha'})`,
+    `int. ${dn} (${floor ? `${floor}° piano` : 'piano terra'}, ${side === 'L' ? 'sinistra' : 'destra'})`,
+    `flat ${dn} (${floor ? `floor ${floor}` : 'ground floor'}, ${side === 'L' ? 'left' : 'right'})`,
+    `piso ${dn} (${floor ? `planta ${floor}` : 'planta baja'}, ${side === 'L' ? 'izquierda' : 'derecha'})`,
   );
 }
+/** «a4-2-L» → «palazzo 7, int. 5 (3° piano, sinistra)» */
+export const aptName = (id: string) => [aptHouse(id), aptFlat(id)].filter(Boolean).join(', ');
 
 const RESIDENT_NAME = tl(
   {
@@ -166,29 +182,39 @@ const RESIDENT_NAME = tl(
     madre: 'la madre',
   },
 );
-/** L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla mappa di carta. */
+/**
+ * L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla mappa di carta. Quelle dello stesso palazzo
+ * stanno insieme sotto il suo numero; in ogni riga prima i pericoli, poi chi c'è, poi la roba
+ */
 export function tipsHtml(tips: Tip[], gang: GangState) {
   const full = upgradeLevel(gang, 'soffiate') >= 2;
   const li = tips.map((t, i) => {
+    const bits: string[] = [];
+    if (t.armed) bits.push(L('<em>ARMATO</em>', '<em>ARMED</em>', '<em>ARMADO</em>'));
+    if (t.dog) bits.push(L('<em>c’è il cane</em>', '<em>there’s a dog</em>', '<em>hay perro</em>'));
+    bits.push(
+      t.resident
+        ? L(
+            `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`,
+            `${RESIDENT_NAME[t.resident]} at home${full ? (t.awake ? ', awake' : ', asleep') : ''}`,
+            `en casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', sin dormir' : ', durmiendo') : ''}`,
+          )
+        : L('vuoto, sono in dacia', 'empty, they’re at the dacha', 'vacío, están en la dacha'),
+    );
+    if (t.resident && !t.armed) bits.push(L('disarmato', 'unarmed', 'sin armas'));
+    if (t.apt.balcony) bits.push(L('col balcone', 'with a balcony', 'con balcón'));
     const stuff = full
-      ? `${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')} · `
+      ? `<small class="stuff">${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')}</small>`
       : '';
-    const who = t.resident
-      ? L(
-          `in casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', che non dorme' : ', che dorme') : ''}`,
-          `${RESIDENT_NAME[t.resident]} at home${full ? (t.awake ? ', awake' : ', asleep') : ''}`,
-          `en casa ${RESIDENT_NAME[t.resident]}${full ? (t.awake ? ', sin dormir' : ', durmiendo') : ''}`,
-        )
-      : L('vuoto, sono in dacia', 'empty, they’re at the dacha', 'vacío, están en la dacha');
-    const gun = t.armed
-      ? L(' · <em>ARMATO</em>', ' · <em>ARMED</em>', ' · <em>ARMADO</em>')
-      : t.resident
-        ? L(' · disarmato', ' · unarmed', ' · sin armas')
+    const house = houseOf(t.apt.id);
+    const mates = tips.filter((o) => houseOf(o.apt.id) === house).length;
+    const [head, flat] = [aptHouse(t.apt.id), aptFlat(t.apt.id)];
+    const group =
+      mates > 1 && houseOf(tips[i - 1]?.apt.id ?? '') !== house
+        ? `<li class="house">${head}</li>`
         : '';
-    const dog = t.dog
-      ? L(' · <em>c’è il cane</em>', ' · <em>there’s a dog</em>', ' · <em>hay perro</em>')
-      : '';
-    return `<li><b>${tipLetter(i)}</b><span>${aptName(t.apt.id)}<small>${stuff}≈ ${t.value} lei · ${who}${gun}${dog}${t.apt.balcony ? L(' · col balcone', ' · with a balcony', ' · con balcón') : ''}</small></span></li>`;
+    const name = mates > 1 ? flat : aptName(t.apt.id);
+    return `${group}<li${mates > 1 ? '' : ' class="solo"'}><b>${tipLetter(i)}</b><span><span class="flat">${name}<u>${t.value} lei</u></span><small>${bits.join(' · ')}</small>${stuff}</span></li>`;
   });
   const hot = Object.entries(gang.hot ?? {})
     .filter(([, n]) => n > 0)
@@ -262,7 +288,8 @@ export function createMapModel(
   batch.box(0, 0, 0, pw + 0.02 * size, pw + 0.02 * size, depth || 0.001, [0.45, 0.38, 0.26]);
   batch.box(0, 0, depth, pw, pw, depth || 0.001, PAPER);
   const wells = city.stairwells.filter((s) => city.isOpen(s.bi));
-  const cottages = city.villas.map((v) => v.world(0, 0));
+  /** i cartellini coi numeri dei palazzi: le lettere delle soffiate non li coprono */
+  const numbers: { x: number; z: number; w: number; h: number; cost: number }[] = [];
   const drawQuarter = () => {
     const full = plan.half * 2;
     rect(0, 0, full, full, YARD, 2);
@@ -350,6 +377,7 @@ export function createMapModel(
       const h = opts.overlay ? 15 : 20;
       const w = digitsWidth(b.num) * h + 7;
       rect(b.x, b.z, w + 2.5, h + 8.5, INK, 8);
+      numbers.push({ x: b.x, z: b.z, w: w + 2.5, h: h + 8.5, cost: 10 });
       // il cartellino ha il colore di chi si apre: il numero copre quasi tutto il palazzo
       rect(b.x, b.z, w, h + 6, isOpen(b) ? OPEN : PAPER, 9);
       text(b.x, b.z, b.num, h, INK, 10);
@@ -360,6 +388,10 @@ export function createMapModel(
     rect(hx, hz - 4, 12.5, 12.5, RED, 8, Math.PI / 4);
     rect(hx, hz + 2, 13, 11, RED, 8);
     rect(hx, hz + 4, 4.5, 7, PAPER, 9);
+    // di là dal ponte c'è Navi, che ha un foglio suo
+    rect(plan.half - 26, BRIDGE.z, 48, 17, INK, 8);
+    rect(plan.half - 26, BRIDGE.z, 45.5, 14.5, SHOP, 9);
+    text(plan.half - 26, BRIDGE.z, 'NAVI', 11, INK, 10);
     // il chiosco
     rect(plan.kiosk.x, plan.kiosk.z, 7, 7, [0.12, 0.5, 0.28], 8);
     // il negozio di vestiti: un cartellino rosa col bordo, sopra il negozio
@@ -425,6 +457,93 @@ export function createMapModel(
     tags.renderOrder = 1098;
   }
 
+  // ---- le soffiate: un cartellino rosso per palazzo con le sue lettere, dove non copre numeri e altri segni
+  const TAG_H = opts.overlay ? 16 : 18;
+  interface Box {
+    x: number;
+    z: number;
+    w: number;
+    h: number;
+  }
+  const over = (a: Box, b: Box) =>
+    Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) *
+    Math.max(0, (a.h + b.h) / 2 - Math.abs(a.z - b.z));
+  /** cosa non si deve coprire: i cartellini dei numeri, la base e il negozio (peso 10), i palazzi (poco) */
+  const busy: (Box & { cost: number })[] = opts.navi
+    ? [
+        ...PUBLIC.map((b) => ({ x: b.x, z: b.z, w: b.w + 4, h: b.d + 4, cost: 10 })),
+        { x: OFFICE.x, z: OFFICE.z, w: OFFICE.hx * 2 + 4, h: OFFICE.hz * 2 + 4, cost: 10 },
+        ...NAVI_VILLA_LOTS.map((b) => ({ x: b.x, z: b.z, w: 18, h: 18, cost: 6 })),
+      ]
+    : [
+        ...numbers,
+        { x: city.baseDoor.out.x, z: city.baseDoor.out.z, w: 18, h: 32, cost: 10 },
+        { x: CLOTHES_SHOP.x, z: CLOTHES_SHOP.z, w: 13, h: 13, cost: 6 },
+        ...plan.buildings.map((b) => {
+          const flat = Math.abs(Math.round(b.yaw / 90)) % 2 === 1;
+          return { x: b.x, z: b.z, w: flat ? b.d : b.w, h: flat ? b.w : b.d, cost: 0.8 };
+        }),
+      ];
+  const homes = opts.navi ? NAVI_VILLA_LOTS : plan.buildings;
+  let laidFor: MapMarks['tips'] | null = null;
+  let laid: (Box & { lines: string[] })[] = [];
+  const layTips = (tips: MapMarks['tips']) => {
+    if (
+      laidFor &&
+      laidFor.length === tips.length &&
+      laidFor.every((t, i) => t.apt.id === tips[i]!.apt.id)
+    )
+      return laid;
+    laidFor = [...tips];
+    laid = [];
+    const rows = new Map<number, string>();
+    tips.forEach((t, i) => {
+      const bi = houseOf(t.apt.id);
+      // quelle di Navi, sul foglio del quartiere, stanno in fondo al ponte; a Navi quelle del quartiere non servono, e
+      // le lettere lì sono già degli edifici
+      const key = homes.some((b) => b.bi === bi) ? bi : -1;
+      if (key < 0 && opts.navi) return;
+      rows.set(key, (rows.get(key) ?? '') + tipLetter(i));
+    });
+    for (const [bi, letters] of rows) {
+      const lines = letters.length > 5 ? [letters.slice(0, 4), letters.slice(4)] : [letters];
+      const w = digitsWidth(lines[0]!) * TAG_H + 7;
+      const h = lines.length * (TAG_H + 4) + 3;
+      const edge = page.half - w / 2 - 3;
+      const home = homes.find((b) => b.bi === bi);
+      if (!home) {
+        laid.push({ x: page.x + edge, z: BRIDGE.z + h / 2 + 15, w, h, lines });
+        continue;
+      }
+      const own = numbers.find((n) => n.x === home.x && n.z === home.z) ?? { w: 18, h: 18 };
+      const [dx, dz] = [(own.w + w) / 2 + 1.5, (own.h + h) / 2 + 1.5];
+      let best = { x: home.x, z: home.z + dz, w, h },
+        least = Infinity;
+      for (const far of [1, 1.35, 1.8])
+        for (const [sx, sz] of [
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+          [0.7, 1],
+          [-0.7, 1],
+          [0.7, -1],
+          [-0.7, -1],
+        ] as const) {
+          const at = { x: home.x + sx * dx * far, z: home.z + sz * dz * far, w, h };
+          if (Math.abs(at.x - page.x) > edge || Math.abs(at.z - page.z) > page.half - h / 2 - 3)
+            continue;
+          const cost =
+            busy.reduce((a, b) => a + over(at, b) * b.cost, 0) +
+            laid.reduce((a, b) => a + over(at, b) * 20, 0) +
+            (far - 1) * 700;
+          if (cost < least) ((least = cost), (best = at));
+        }
+      laid.push({ ...best, lines });
+    }
+    return laid;
+  };
+
   return {
     group,
     update(m: MapMarks, t: number) {
@@ -452,29 +571,13 @@ export function createMapModel(
         tags.setColorAt(q, col.setRGB(...c));
         q++;
       };
-      // le soffiate: cartellini rossi con la lettera, in fila davanti al portone giusto
-      const rows = new Map<number, number[]>();
-      const letter = (x: number, z: number, i: number) => {
-        tag(x, z, 19.5, 23.5, INK, 0);
-        tag(x, z, 17, 21, RED, 1);
-        for (const r of digitRects(tipLetter(i)))
-          tag(x + r.u * 15, z - r.v * 15, r.w * 15, r.h * 15, PAPER, 2);
-      };
-      m.tips.forEach((p, i) => {
-        // le villette non hanno scala: la lettera sta sopra il loro giardino (prima finiva sul palazzo più vicino)
-        const home = cottages.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < 9);
-        if (home) return letter(home.x, home.z - 22, i);
-        const near = wells.map((s) => Math.hypot(s.x - p.x, s.z - p.z));
-        const s = near.indexOf(Math.min(...near));
-        rows.set(s, [...(rows.get(s) ?? []), i]);
-      });
-      for (const [si, list] of rows) {
-        const s = wells[si]!;
-        list.forEach((i, j) => {
-          const inRow = Math.min(4, list.length - Math.floor(j / 4) * 4);
-          const x = s.x + ((j % 4) - (inRow - 1) / 2) * 21;
-          const z = s.z + s.fz + 19 + Math.floor(j / 4) * 25;
-          letter(x, z, i);
+      for (const { x, z, w, h, lines } of layTips(m.tips)) {
+        tag(x, z, w + 2.5, h + 2.5, INK, 0);
+        tag(x, z, w, h, RED, 1);
+        lines.forEach((text, i) => {
+          const at = z + (i - (lines.length - 1) / 2) * (TAG_H + 4);
+          for (const r of digitRects(text))
+            tag(x + r.u * TAG_H, at - r.v * TAG_H, r.w * TAG_H, r.h * TAG_H, PAPER, 2);
         });
       }
       if (m.car) {
