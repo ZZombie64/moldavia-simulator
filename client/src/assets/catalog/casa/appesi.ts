@@ -117,27 +117,9 @@ export const APPESI = defineAssets([
     name: 'Bicicletta appesa al muro',
     cat: 'ingresso',
     slots: { telaio: [0.2, 0.42, 0.5] },
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      const f = k.c.telaio!;
-      const y = 1.5;
-      const bar = (y0: number, z0: number, y1: number, z1: number, r = 0.016) =>
-        k.cyl(0.12, (y0 + y1) / 2, (z0 + z1) / 2, r, Math.hypot(y1 - y0, z1 - z0), f, {
-          rot: [Math.atan2(z1 - z0, y1 - y0), 0, 0],
-        });
-      for (const z of [-0.5, 0.5]) {
-        k.torus(0.12, y, z, 0.29, C.black, { rot: [0, Math.PI / 2, 0] });
-        for (const a of [0, 0.8, 1.6, 2.4])
-          k.cyl(0.12, y, z, 0.004, 0.56, C.chrome, { rot: [a, 0, 0] });
-        k.block(0, 0.12, y + 0.26, y + 0.29, z - 0.015, z + 0.015, C.metal);
-      }
-      bar(y, -0.5, y + 0.42, -0.36);
-      bar(y + 0.36, -0.37, y - 0.03, 0.02);
-      bar(y + 0.38, -0.36, y + 0.36, 0.14);
-      bar(y - 0.03, 0.02, y + 0.46, 0.18);
-      bar(y, 0.5, y + 0.36, 0.14, 0.012);
-      bar(y, 0.5, y - 0.03, 0.02, 0.012);
-      k.box(0.12, y + 0.48, 0.19, 0.11, 0.05, 0.24, C.black);
-      k.cyl(0.12, y + 0.46, -0.35, 0.014, 0.4, C.chrome, { rot: FLAT });
+      k.model('bici-appesa');
     },
   },
 

@@ -264,6 +264,21 @@ class Pezzo:
             f += [tuple(reversed(range(seg))), tuple((n - 1) * seg + j for j in range(seg))]
         self.facce(vs, f, c, at, **kw)
 
+    def cerchio(self, centro, raggio, r, c, asse='x', seg=4, n=12, da=0.0, a=None, schiaccia=1.0, at=None, **kw):
+        """cerchione, manico, gabbia: un tubo che gira attorno a un asse (tutto il giro, o da un angolo a un altro)"""
+        o = Vector(centro)
+        u, v = {'x': ((0, 1, 0), (0, 0, 1)), 'y': ((0, 0, 1), (1, 0, 0)), 'z': ((1, 0, 0), (0, 1, 0))}[asse]
+        u, v, w = Vector(u), Vector(v), Vector(u).cross(Vector(v))
+        tutto = a is None
+        m = n if tutto else n + 1
+        vs = []
+        for i in range(m):
+            t = da + ((2 * math.pi) if tutto else (a - da)) * i / n
+            d = u * math.cos(t) + v * math.sin(t) * schiaccia
+            vs += [o + d * raggio + (d * math.cos(q) + w * math.sin(q)) * r for q in (2 * math.pi * j / seg for j in range(seg))]
+        f = [(i * seg + j, ((i + 1) % m) * seg + j, ((i + 1) % m) * seg + (j + 1) % seg, i * seg + (j + 1) % seg) for i in range(n) for j in range(seg)]
+        self.facce(vs, f, c, at, **kw)
+
     def filo(self, a, b, r=0.006, c=FERRO_S, cala=0.06, n=5, seg=3, **kw):
         """filo teso male fra due punti: pende di `cala`"""
         a, b = Vector(a), Vector(b)

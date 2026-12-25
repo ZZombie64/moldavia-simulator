@@ -168,26 +168,11 @@ export const CASA = defineAssets([
     id: 'pianta',
     name: 'Pianta in vaso',
     cat: 'soggiorno',
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      k.post(0, 0, 0, 0.15, 0.32, [0.6, 0.3, 0.2]);
-      k.post(0, 0.28, 0, 0.18, 0.06, [0.6, 0.3, 0.2]);
-      k.post(0, 0.3, 0, 0.16, 0.05, [0.3, 0.2, 0.12]);
-      k.post(0, 0.3, 0, 0.02, 0.6, [0.35, 0.25, 0.15]);
-      for (let i = 0; i < 7; i++) {
-        const a = k.rnd() * Math.PI * 2;
-        k.blob(
-          Math.cos(a) * 0.18,
-          0.7 + k.rnd() * 0.45,
-          Math.sin(a) * 0.18,
-          0.16,
-          0.08,
-          0.1,
-          [0.18, 0.38, 0.18],
-          {
-            rot: [0, a, 0.4],
-          },
-        );
-      }
+      // quattordici numeri a caso, come quando le foglie si facevano qui: la casa intorno non cambia
+      const r = Array.from({ length: 14 }, () => k.rnd());
+      k.model('pianta', r[0]! < 0.6 ? 'a' : 'b');
     },
   },
   {
@@ -239,16 +224,10 @@ export const CASA = defineAssets([
     name: 'Tavolo di cucina',
     cat: 'cucina',
     slots: { piano: [0.75, 0.72, 0.6] },
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      k.block(-0.5, 0.5, 0.73, 0.77, -0.45, 0.45, k.c.piano!, { solid: true });
-      for (const x of [-0.45, 0.45])
-        for (const z of [-0.4, 0.4])
-          k.block(x - 0.03, x + 0.03, 0, 0.73, z - 0.03, z + 0.03, C.metal);
-      // tovaglia cerata a quadretti
-      for (let i = 0; i < 4; i++)
-        k.block(-0.4 + i * 0.2, -0.32 + i * 0.2, 0.77, 0.775, -0.4, 0.4, [0.7, 0.25, 0.2], {
-          layer: 'decal',
-        });
+      k.model('tavolo-cucina');
+      k.collider(0, 0.75, 0, 1, 0.04, 0.9);
       k.anchor('piano', 0, 0.77, 0);
     },
   },
@@ -257,14 +236,9 @@ export const CASA = defineAssets([
     name: 'Sgabello',
     cat: 'cucina',
     slots: { seduta: [0.6, 0.2, 0.15] },
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      k.post(0, 0.4, 0, 0.17, 0.05, k.c.seduta!);
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * Math.PI * 2;
-        k.cyl(Math.cos(a) * 0.1, 0.2, Math.sin(a) * 0.1, 0.015, 0.42, C.metal, {
-          rot: [Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25],
-        });
-      }
+      k.model('sgabello');
     },
   },
   {
@@ -487,15 +461,9 @@ export const CASA = defineAssets([
     name: 'Passeggino',
     cat: 'ingresso',
     slots: { stoffa: [0.3, 0.4, 0.6] },
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      k.block(-0.4, 0.3, 0.35, 0.65, -0.25, 0.25, k.c.stoffa!);
-      k.blob(-0.35, 0.7, 0, 0.18, 0.2, 0.26, k.c.stoffa!);
-      for (const x of [-0.3, 0.25])
-        for (const z of [-0.25, 0.25])
-          k.cyl(x, 0.12, z, 0.12, 0.03, C.black, { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0.45, 0.8, 0, 0.015, 0.5, C.chrome, { rot: [Math.PI / 2, 0, 0] });
-      for (const z of [-0.24, 0.24])
-        k.cyl(0.38, 0.6, z, 0.015, 0.45, C.chrome, { rot: [0, 0, -0.5] });
+      k.model('passeggino');
     },
   },
   {
@@ -512,28 +480,18 @@ export const CASA = defineAssets([
     name: 'Pila di roba dell’accumulatore: giornali, scatole, valigie (alta copre in piedi, bassa accucciati)',
     cat: 'soggiorno',
     variants: ['alta', 'bassa'],
+    // fatto in Blender (blender/casa/casa3.py); due pile per altezza
     build(k) {
+      // gli stessi numeri a caso di quando i pezzi si facevano qui: la casa intorno non cambia
       const H = k.variant === 'alta' ? 1.95 : 1.05;
-      const cols: RGB[] = [
-        [0.62, 0.48, 0.3],
-        [0.78, 0.74, 0.64],
-        [0.42, 0.28, 0.2],
-        [0.5, 0.55, 0.5],
-        [0.66, 0.3, 0.22],
-      ];
-      // il collisore è un blocco solo: si vede e si passa come se fosse un muretto
-      k.block(-0.24, 0.24, 0, H, -0.54, 0.54, [0.4, 0.32, 0.24], { solid: true });
-      for (const z of [-0.27, 0.27]) {
-        let y = 0;
-        while (y < H) {
-          const h = Math.min(H - y, 0.16 + k.rnd() * 0.24);
-          const c = cols[Math.floor(k.rnd() * cols.length)]!;
-          const j = (k.rnd() - 0.5) * 0.06;
-          k.box(j, y + h / 2, z, 0.52, h - 0.02, 0.53, c);
-          if (h > 0.25) k.box(j, y + h / 2, z, 0.54, 0.05, 0.1, [0.85, 0.78, 0.6]); // nastro
-          y += h;
+      let v = 0;
+      for (let i = 0; i < 2; i++)
+        for (let y = 0; y < H;) {
+          y += Math.min(H - y, 0.16 + k.rnd() * 0.24);
+          v += k.rnd() + k.rnd();
         }
-      }
+      k.model('pila-roba', `${k.variant}-${Math.floor(v * 100) % 2 ? 'a' : 'b'}`);
+      k.collider(0, H / 2, 0, 0.48, H, 1.08);
     },
   },
 ]);

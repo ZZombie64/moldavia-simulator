@@ -64,14 +64,9 @@ export const ESTERNI = defineAssets([
     id: 'materasso',
     name: 'Materasso con coperta militare',
     cat: 'garage',
+    // fatto in Blender (blender/casa/casa3.py)
     build(k) {
-      k.block(-0.95, 0.95, 0, 0.16, -0.42, 0.42, [0.85, 0.82, 0.72]);
-      for (let i = 0; i < 6; i++)
-        k.block(-0.8 + i * 0.32, -0.72 + i * 0.32, 0.16, 0.165, -0.42, 0.42, [0.45, 0.55, 0.75], {
-          layer: 'decal',
-        });
-      k.blob(0.2, 0.2, 0.05, 0.6, 0.07, 0.4, [0.3, 0.32, 0.22]);
-      k.blob(-0.7, 0.21, 0, 0.18, 0.07, 0.28, C.linen);
+      k.model('materasso');
     },
   },
   {
