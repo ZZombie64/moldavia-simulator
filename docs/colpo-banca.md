@@ -98,6 +98,8 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   quali foto ci sono, quali mancano e dove cercarle. L'uscita sul retro si fotografa anche da fuori, da dietro la banca.
 - **Medicazioni e munizioni segnate** [deciso: Phil, 24 dicembre]: a sopralluogo finito, foto o piante, nel colpo si vede dove sono
   quelle rimaste in banca.
+- **Ogni medicazione in banca vale due usi** [deciso: Phil, 25 dicembre]: resta al suo posto finché non sono finiti, e la scritta
+  dice quanti ne restano. Quelle nel baule dell'auto restano da un uso l'una.
 - **Telecamere segnate** [deciso: Phil, 25 dicembre]: fotografata una telecamera, o prese le piante, nel colpo si vede sempre
   dove sono quelle accese, anche attraverso i muri. Spariscono se si rompono, se si spengono o quando scatta l'allarme.
 - **La grafica del colpo** [ordine di Phil, 24 dicembre: fatta apposta; com'è: proposta] (`client/src/heist/hud.ts`): a sinistra
