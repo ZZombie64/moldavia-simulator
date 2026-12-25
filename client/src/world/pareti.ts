@@ -62,10 +62,42 @@ export interface WornWall {
   leak?: number;
   /** un tratto dove non si scrive: centro e mezza larghezza */
   keep?: readonly [number, number];
+  /** da che altezza comincia (se no da terra): per fare la calce e la vernice in due fogli, a distanze diverse */
+  from?: number;
+  /** roba appoggiata o appesa: le macchie ci girano attorno, il foglio passa dietro */
+  avoid?: Hole[];
+  /** il disegno passato a rullo sulla calce, come nelle case di paese: colore, quale, ogni quanto si ripete */
+  roller?: { color: RGB; kind: number; step: number };
 }
+
+/** i disegni dei rulli: rombi (centro x, y, mezza larghezza, mezza altezza, giro), in frazioni del passo */
+const ROLLERS: readonly (readonly [number, number, number, number, number])[][] = [
+  // il fiore a quattro petali
+  [
+    [0, 0.2, 0.07, 0.17, 0],
+    [0, -0.2, 0.07, 0.17, 0],
+    [0.2, 0, 0.17, 0.07, 0],
+    [-0.2, 0, 0.17, 0.07, 0],
+  ],
+  // la spiga
+  [
+    [0, 0.02, 0.025, 0.36, 0],
+    [0.12, 0.12, 0.045, 0.15, -0.7],
+    [-0.12, 0.12, 0.045, 0.15, 0.7],
+    [0.12, -0.14, 0.045, 0.15, -0.7],
+    [-0.12, -0.14, 0.045, 0.15, 0.7],
+  ],
+  // rombi e puntini
+  [
+    [0, 0, 0.13, 0.2, 0],
+    [0.3, 0, 0.045, 0.05, 0],
+    [-0.3, 0, 0.045, 0.05, 0],
+  ],
+];
 
 export function wornWall(o: WornWall) {
   const { oil, old, lime = LIME, line, top, seed: s, holes = [], out = 0, rise = 0, fall = 0 } = o;
+  const { from = 0, avoid = [] } = o;
   const rnd = mulberry32(s ^ 0x2c1f);
   rnd();
   const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)]!;
@@ -90,7 +122,7 @@ export function wornWall(o: WornWall) {
       0.75,
       holes.flatMap((h) => [h[0], h[1]]),
     ),
-    cuts(0, top, 9, [0.1, 0.7, line, line + 0.05, 2.15, ...holes.flatMap((h) => [h[2], h[3]])]),
+    cuts(from, top, 9, [0.1, 0.7, line, line + 0.05, 2.15, ...holes.flatMap((h) => [h[2], h[3]])]),
     out,
     tone,
     holes,
@@ -99,13 +131,15 @@ export function wornWall(o: WornWall) {
 
   const skin = new Skin(o.marks, o.place);
   const wallAt = (t: number, h: number) => tone(t, h, t, h);
+  const busy = [...holes, ...avoid];
   /** un posto largo `half` per parte, lontano dai buchi che toccano le quote da h0 a h1 */
   const spot = (half: number, h0: number, h1: number) => {
+    if (h0 < from || h1 > top + 0.01 || o.b - o.a < 2 * half + 0.2) return null;
     for (let i = 0; i < 8; i++) {
       const t = o.a + half + 0.05 + rnd() * (o.b - o.a - 2 * half - 0.1);
       if (t - half < o.a || t + half > o.b) continue;
       if (
-        holes.every(
+        busy.every(
           (h) => t + half < h[0] - 0.12 || t - half > h[1] + 0.12 || h1 < h[2] || h0 > h[3],
         )
       )
@@ -115,6 +149,41 @@ export function wornWall(o: WornWall) {
   };
   const len = o.b - o.a;
   const at = (k: number) => out + LAYER * k;
+  if (o.roller) {
+    const { color, step } = o.roller;
+    const marks = ROLLERS[o.roller.kind % ROLLERS.length]!;
+    const low = Math.max(from, line + 0.05) + step * 0.5;
+    const cols = Math.floor(len / step);
+    for (let j = 0; low + j * step * 0.5 < top - step * 0.45; j++)
+      for (let i = 0; i < cols; i++) {
+        // a file sfalsate; ogni tanto il rullo era asciutto, o la calce è venuta via
+        const t = o.a + (len - cols * step) / 2 + (i + (j % 2 ? 0.98 : 0.5)) * step;
+        const h = low + j * step * 0.5;
+        const wet = cellHash(i, j, s + 7);
+        if (wet < 0.1 || t + step * 0.4 > o.b || t - step * 0.4 < o.a) continue;
+        if (holes.some((q) => t > q[0] - 0.2 && t < q[1] + 0.2 && h > q[2] - 0.2 && h < q[3] + 0.2))
+          continue;
+        const ink = 0.3 + 0.4 * wet * (0.4 + 0.9 * blur(t / 1.1, h / 1.1, s + 8));
+        for (const [x, y, w, k, turn] of marks) {
+          const [co, si] = [Math.cos(turn), Math.sin(turn)];
+          const pts = [
+            [0, -k],
+            [w, 0],
+            [0, k],
+            [-w, 0],
+          ].map(([p, q]): [number, number] => [
+            t + (x + p! * co - q! * si) * step,
+            h + (y + p! * si + q! * co) * step,
+          ]);
+          skin.add(
+            pts,
+            at(0.75),
+            pts.map(([p, q]) => mix(wallAt(p, q), color, ink)),
+            [0, 1, 2, 0, 2, 3],
+          );
+        }
+      }
+  }
   // la vernice a scaglie: attorno il bordo chiaro dell'intonaco, dentro la mano di prima
   const n = Math.round(len * (o.peel ?? 0.8) + rnd() * 0.6);
   for (let i = 0; i < n; i++) {
@@ -144,29 +213,23 @@ export function wornWall(o: WornWall) {
     if (rnd() < 0.5) {
       const h = line + 0.35 + rnd() * Math.max(0.1, top - line - 0.8);
       const t = spot(0.3, h - 0.3, h + 0.3);
-      if (t !== null)
-        skin.blob(
-          t,
-          h,
-          0.2 + rnd() * 0.22,
-          0.14 + rnd() * 0.16,
-          at(1),
-          PLASTER,
-          shade(PLASTER, 0.8),
-          rnd,
-          12,
-          0.55,
-        );
+      if (t === null) continue;
+      // il bordo della calce che resta fa un'ombra; dentro, l'intonaco grezzo
+      const [ru, rv, shape] = [0.16 + rnd() * 0.24, 0.1 + rnd() * 0.16, Math.floor(rnd() * 1e6)];
+      const raw = mix(PLASTER, wallAt(t, h), 0.25);
+      const round = mulberry32(shape);
+      skin.blob(t, h, ru + 0.05, rv + 0.05, at(1), wallAt, wallAt, mulberry32(shape), 17, 0.4);
+      skin.blob(t, h, ru, rv, at(2), shade(raw, 1.04), shade(raw, 0.8), round, 17, 0.4);
     }
   for (let i = 0; i < Math.max(1, len / 6); i++)
     if (rnd() < (o.leak ?? 0.35)) {
-      const t = spot(0.5, 1.2, top);
+      const t = spot(0.5, Math.max(from, 1.2), top);
       for (let j = 0; t !== null && j < 4; j++)
         skin.drip(
           t + (rnd() - 0.5) * 0.8,
           top - 0.03,
           0.22 + rnd() * 0.3,
-          0.6 + rnd() * 1.5,
+          Math.min(0.6 + rnd() * 1.5, top - from - 0.06),
           at(2 + j * 0.5),
           (u, v) => mix(wallAt(u, v), LEAK, 0.7),
           wallAt,
