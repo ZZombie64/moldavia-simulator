@@ -54,7 +54,7 @@ export const TOO_BIG = T(() =>
 export function tapeSender(rooms: Map<string, Room>, key: string) {
   const room = [...rooms.values()].find((r) => r.userOfKey(key));
   const user = room?.userOfKey(key);
-  return room && user && room.canPlayTape(user) ? { room, user } : null;
+  return room && user && room.driving.canPlayTape(user) ? { room, user } : null;
 }
 
 /** la canzone arrivata intera: si controlla che sia audio, si dà il nome e si mette nell'autoradio */
@@ -90,7 +90,7 @@ export function addTape(
   }
   const id = randomBytes(16).toString('hex');
   // sceso, arrestato o uscito mentre caricava
-  if (!room.playFile(user, id, name)) return { status: 403, json: { error: FRONT_ONLY } };
+  if (!room.driving.playFile(user, id, name)) return { status: 403, json: { error: FRONT_ONLY } };
   tapes.set(id, { room, type, body });
   dropTapes(room, 2);
   return { status: 200, json: { ok: true } };
