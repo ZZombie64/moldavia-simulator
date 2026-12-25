@@ -17,6 +17,8 @@ import {
   bankWorld,
   inBank,
   pick,
+  doorOf,
+  vaultLeaf,
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { Surface } from '../combat/gunfx';
@@ -121,6 +123,16 @@ export function createBank(d: BankDeps) {
     for (const c of p.covers)
       if (Math.abs(x - c.x) < c.hx + 0.08 && Math.abs(z - c.z) < c.hz + 0.08 && y < c.h + 0.1)
         return MADE[c.kind];
+    const leaf = vaultLeaf(doorOf(p, 'caveau'));
+    if (
+      st.h?.open.includes('caveau') &&
+      y < 2.3 &&
+      x > leaf.x0 - 0.05 &&
+      x < leaf.x1 + 0.05 &&
+      z > leaf.z0 - 0.05 &&
+      z < leaf.z1 + 0.05
+    )
+      return 'metallo';
     for (const o of p.doors) {
       const [along, off] = o.axis === 'x' ? [x - o.x, z - o.z] : [z - o.z, x - o.x];
       if (Math.abs(along) > o.w / 2 + 0.05 || Math.abs(off) > 0.3 || y > o.h) continue;
@@ -273,7 +285,12 @@ export function createBank(d: BankDeps) {
     targets(): ShotTarget[] {
       return [...men.values()].map((m) => ({
         hit: { who: 'banca' as const, k: m.net.k },
-        parts: placed(m.anim.low ? CROUCHED : STANDING, m.pos, m.yaw).map((c) =>
+        // chi scende dalla corda si prende dov'è davvero
+        parts: placed(
+          m.anim.low && m.rope <= 0 ? CROUCHED : STANDING,
+          m.high ? m.pos.clone().setY(m.pos.y + m.high) : m.pos,
+          m.yaw,
+        ).map((c) =>
           m.net.kind !== 'tank'
             ? c
             : {
@@ -336,7 +353,15 @@ export function createBank(d: BankDeps) {
         choose();
         return;
       }
-      st.inside.update(dt, d.now());
+      st.inside.update(dt, d.now(), st.me.feet);
+      guards.ropes.update(dt);
+      // chi entra o se ne va tiene aperta la porta
+      for (const m of men.values())
+        if (m.net.mode === 'entra' || m.net.mode === 'scappa')
+          for (const id of ['strada', 'retro'] as const) {
+            const o = bankWorld(doorOf(st.inside.plan, id));
+            if (Math.hypot(m.to.x - o[0], m.to.z - o[2]) < 2.6) st.inside.openGate(id, 0.6);
+          }
       drawBreaches(dt);
       noises(dt);
       for (const [k, m] of men) {
@@ -368,6 +393,7 @@ export function createBank(d: BankDeps) {
     },
     dispose() {
       talk.dispose();
+      guards.ropes.dispose();
       feel?.dispose();
       d.gunfx.surface = null;
       boot.removeFromParent();

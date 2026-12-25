@@ -5,7 +5,7 @@ import { createRagdoll } from '../../characters/ragdoll';
 import { createWobble } from '../../characters/wobble';
 import { STANDING, type ShotTarget, placed } from '../../combat/shooting';
 import type { PointLight } from '../../render/lights';
-import { type MilitiaDeps, PARTNER, type Visual, crewOf } from './kit';
+import { type MilitiaDeps, PARTNER, UP, type Visual, crewOf } from './kit';
 import { LINES, pickLine } from './lines';
 import type { Patrols } from './patrols';
 import type { Squad } from './squad';
@@ -43,6 +43,7 @@ export function createPuppets(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
       v = {
         obj,
         body,
+        jolt: new THREE.Vector3(),
         light,
         target: new THREE.Vector3(),
         yaw: 0,
@@ -142,6 +143,9 @@ export function createPuppets(d: MilitiaDeps, squad: Squad, patrols: Patrols) {
         v.light.range = 9;
         continue;
       }
+      v.jolt.multiplyScalar(Math.exp(-7 * dt));
+      v.body.position.copy(v.jolt).applyAxisAngle(UP, -v.obj.rotation.y);
+      v.body.rotation.x = -v.jolt.length() * 1.6;
       if (stepNow) {
         v.obj.position.lerp(v.target, d.isHost() ? 1 : 0.6);
         v.obj.rotation.y = v.yaw;

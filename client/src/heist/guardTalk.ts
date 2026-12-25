@@ -130,6 +130,17 @@ const SAY: Record<string, Line[]> = {
       L('Non mi pagano abbastanza!', 'They don’t pay me enough!', '¡No me pagan lo suficiente!'),
     () => L('Torniamo con gli altri!', 'We’ll be back with more!', '¡Volveremos con más gente!'),
   ],
+  irrompe: [
+    () => L('MILIZIA! TUTTI A TERRA!', 'POLICE! EVERYBODY DOWN!', '¡MILICIA! ¡TODOS AL SUELO!'),
+    () => L('Dentro! Dentro! Dentro!', 'Go! Go! Go!', '¡Adentro! ¡Adentro! ¡Adentro!'),
+    () => L('Via libera, entrate!', 'Clear, move in!', '¡Despejado, entrad!'),
+    () => L('Coprite gli angoli!', 'Check your corners!', '¡Cubrid las esquinas!'),
+  ],
+  corda: [
+    () => L('Giù dalle corde!', 'Down the ropes!', '¡Abajo por las cuerdas!'),
+    () => L('Sorpresa dal soffitto!', 'Surprise from above!', '¡Sorpresa desde el techo!'),
+    () => L('Scendo! Copritemi!', 'Coming down! Cover me!', '¡Bajo! ¡Cubridme!'),
+  ],
   noia: [
     () =>
       L('Che freddo, ’sta banca.', 'It’s freezing in this bank.', 'Qué frío hace en este banco.'),
@@ -159,6 +170,8 @@ const HEAT: Record<string, number> = {
   controlla: 0.4,
   chiama: 1,
   corre: 0.9,
+  irrompe: 1,
+  corda: 0.9,
   assalto: 0.9,
   coperto: 0.8,
   sabota: 1,
@@ -180,7 +193,7 @@ const NAME: Record<GuardKind, Line> = {
   scudo: () => L('SCUDO', 'SHIELD', 'ESCUDO'),
   tank: () => L('IL TANK', 'THE TANK', 'EL TANQUE'),
 };
-const TONE: Record<GuardKind, number> = {
+export const TONE: Record<GuardKind, number> = {
   vecchio: 92,
   giovane: 128,
   capo: 104,
@@ -233,7 +246,19 @@ export function createGuardTalk(d: {
       const old = was.get(k);
       was.set(k, mode);
       const now = performance.now();
-      if (old === undefined) return void next.set(k, now + 15000 + Math.random() * 30000);
+      if (old === undefined) {
+        next.set(k, now + 15000 + Math.random() * 30000);
+        // chi irrompe lo grida: uno per squadra, non tutti insieme
+        if ((mode !== 'entra' && mode !== 'cala') || now < shout) return;
+        shout = now + 1800;
+        return say(
+          mode === 'cala' ? 'corda' : kind === 'tank' ? 'pesante' : 'irrompe',
+          k,
+          kind,
+          at,
+          ear,
+        );
+      }
       const quiet = mode === 'giro' || mode === 'fermo';
       if (old !== mode) {
         if (d.isDay) {

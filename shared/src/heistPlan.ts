@@ -979,6 +979,8 @@ function compose(rnd: Rnd): BankPlan | null {
     });
     const blindata = door('blindata'),
       caveau = door('caveau');
+    // dove gira l'anta tonda quando si apre: niente mobili
+    f.taken.push(vaultLeaf(caveau));
     const post = front({ ...monitor }, 1.35);
     // davanti ai monitor ci si siede: niente mobili
     f.taken.push(inflate({ x0: post.x, x1: post.x, z0: post.z, z1: post.z }, 0.7));
@@ -1234,6 +1236,7 @@ function breaches(plan: BankPlan, f: ReturnType<typeof furnisher>, rnd: Rnd): Ba
     return true;
   };
   // ---- le grate: dal soffitto, dove sotto c'è posto e sopra non ci sono lampade né tubi
+  const leaf = vaultLeaf(plan.doors.find((d) => d.id === 'caveau')!);
   const vent = (id: RoomId, near = 2.6) => {
     const r = f.roomOf(id);
     if (!r) return false;
@@ -1245,6 +1248,8 @@ function breaches(plan: BankPlan, f: ReturnType<typeof furnisher>, rnd: Rnd): Ba
         if (out.some((o) => far(o, p) < 3.4) || lampsOf(r).some((l) => far(l, p) < 1.5)) continue;
         if (plan.telecamere.some((c) => far(c, p) < 1.2)) continue;
         if (plan.doors.some((d) => far(d, p) < 1.5)) continue;
+        // non sopra l'anta del caveau spalancata
+        if (within(p, inflate(leaf, 0.7))) continue;
         list.push(p);
       }
     if (!list.length) return false;
@@ -1430,6 +1435,17 @@ export const doorsOf = (plan: BankPlan, id: DoorId) => plan.doors.filter((d) => 
 /** le stanze dove i clienti possono stare, di giorno */
 export const PUBLIC_ROOMS: RoomId[] = ['atrio'];
 
+/**
+ * l'anta del caveau spalancata, in pianta: sta ad angolo retto col muro, dentro l'anticamera. Ferma passi, colpi e sguardi
+ * [chiesto da Phil, 25 dicembre]. Le misure sono quelle del modello (blender/porta-caveau): cardine a 1,3 m dal mezzo
+ */
+export function vaultLeaf(d: Pick<BankDoorway, 'x' | 'z' | 'yaw'>): Rect {
+  const c = Math.round(Math.cos(d.yaw));
+  const [x0, x1] = [d.x + c * 0.4, d.x + c * 2.7];
+  const [z0, z1] = [d.z - c * 1.34, d.z - c * 0.74];
+  return { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) };
+}
+
 /** il segmento (in pianta) tocca il rettangolo */
 function crosses(
   ax: number,
@@ -1478,6 +1494,8 @@ export function bankSees(
         : { x0: d.x - 0.1, x1: d.x + 0.1, z0: d.z - half, z1: d.z + half };
     if (crosses(a.x, a.z, b.x, b.z, r)) return false;
   }
+  if (open.includes('caveau') && crosses(a.x, a.z, b.x, b.z, vaultLeaf(doorOf(plan, 'caveau'))))
+    return false;
   for (const c of plan.covers) {
     if (c.h < headY) continue;
     if (Math.abs(a.x - c.x) < c.hx + 0.1 && Math.abs(a.z - c.z) < c.hz + 0.1) continue;
@@ -1519,12 +1537,16 @@ const solids = (plan: BankPlan) =>
       hx: (b.x1 - b.x0) / 2 - 0.1,
       hz: (b.z1 - b.z0) / 2 - 0.1,
     })),
-  ].map((c) => ({
-    x0: c.x - c.hx - BERTH,
-    x1: c.x + c.hx + BERTH,
-    z0: c.z - c.hz - BERTH,
-    z1: c.z + c.hz + BERTH,
-  }));
+  ]
+    .map((c) => ({ x0: c.x - c.hx, x1: c.x + c.hx, z0: c.z - c.hz, z1: c.z + c.hz }))
+    // l'anta del caveau: il posto le resta libero anche da chiusa
+    .concat(vaultLeaf(doorOf(plan, 'caveau')))
+    .map((r) => ({
+      x0: r.x0 - BERTH,
+      x1: r.x1 + BERTH,
+      z0: r.z0 - BERTH,
+      z1: r.z1 + BERTH,
+    }));
 const within = (p: XZ, r: { x0: number; x1: number; z0: number; z1: number }) =>
   p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1;
 

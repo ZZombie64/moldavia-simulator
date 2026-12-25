@@ -140,7 +140,7 @@ for (const n of [1, 4])
     assert.ok(until(hit, 30), 'colpiti e niente');
     // e si possono stendere
     for (const k of Object.keys(c.men))
-      for (let i = 0; i < 6; i++)
+      for (let i = 0; i < 8; i++)
         a.say({
           t: 'shot',
           weapon: 'pistola9',

@@ -17,6 +17,7 @@ import {
   SPARE_SPOTS,
   STREET_CARS,
   STREET_HP,
+  STREET_HURT,
   chaseCars,
   escapePlan,
   foeDmg,
@@ -452,9 +453,9 @@ export class Escape {
     this.pending.delete(k);
     if (!hit || Date.now() > p.until) return;
     const dmg = foeDmg(this.run.crew());
-    if (!p.car) return this.run.hurt(id, (isStreetMan(k) ? 11 : 9) * dmg);
+    if (!p.car) return this.run.hurt(id, (isStreetMan(k) ? 11 : 9) * dmg * STREET_HURT);
     this.hurtCar(CAR_HURT.shot * dmg);
-    if (Math.random() < 0.25) this.run.hurt(id, 7 * dmg);
+    if (Math.random() < 0.25) this.run.hurt(id, 7 * dmg * STREET_HURT);
   }
   /** un colpo di chi gioca a un milite in piazza */
   shot(k: string, dmg: number) {

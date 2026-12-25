@@ -35,6 +35,8 @@ import {
   bankDmg,
   foeHp,
   BREACH_WARN_MS,
+  KICK_MS,
+  ROPE_MS,
   LOUD_DOORS,
   PUSH_SIDES,
   pushMs,
@@ -159,7 +161,9 @@ const HEAD = (k: GuardKind) => (k === 'assalto' ? 1.5 : k === 'tank' ? 2.5 * TAN
 /** da dove entra una squadra: una delle due porte, o una grata o un muro (indice in BankPlan.breaches) */
 type Entry = { gate: 'strada' | 'retro' } | { hole: number };
 /** ogni quanto scende il prossimo dallo stesso buco (ms) */
-const DROP_MS = 380;
+const DROP_MS = 450;
+/** sulla stessa corda uno alla volta */
+const ROPE_GAP_MS = 850;
 /** dei militi stesi ne restano a terra al massimo tanti, e per poco: se no il pavimento si riempie e il gioco rallenta */
 const BODIES = 12;
 const BODY_MS = 14000;
@@ -1012,8 +1016,15 @@ export class HeistRun {
       this.dirty = true;
     }
     // la banca vuota non si muove (di giorno quasi sempre)
-    if (s.loud) this.assault.tick(this.guards, inside, now, dt);
-    else if (inside.length) {
+    if (s.loud) {
+      this.enterTick(now, dt);
+      this.assault.tick(
+        this.guards.filter((g) => !g.enter),
+        inside,
+        now,
+        dt,
+      );
+    } else if (inside.length) {
       if (!this.day) this.footsteps(inside, now);
       for (const g of [...this.guards]) this.think(g, inside, now, dt);
       if (!this.day) this.quietTick(now, dt);
@@ -1545,8 +1556,9 @@ export class HeistRun {
         this.state.breaches[hole] ||= at;
         this.dirty = true;
         this.host.broadcast({ t: 'heistBreach', n: w.n, i: hole, at, first, kinds: squad });
+        const gap = this.plan.breaches[hole]!.kind === 'grata' ? ROPE_GAP_MS : DROP_MS;
         squad.forEach((kind, j) =>
-          this.coming.push({ at: at + 150 + j * DROP_MS, kind, entry: e.entry, name, i: j }),
+          this.coming.push({ at: at + 150 + j * gap, kind, entry: e.entry, name, i: j }),
         );
       } else {
         this.host.broadcast({
@@ -1557,13 +1569,26 @@ export class HeistRun {
           kinds: squad,
         });
         squad.forEach((kind, j) =>
-          this.coming.push({ at: now + (j >> 1) * DROP_MS, kind, entry: e.entry, name, i: j }),
+          this.coming.push({ at: now + KICK_MS + j * DROP_MS, kind, entry: e.entry, name, i: j }),
         );
       }
     }
     if (said) this.nextPush = now + pushMs(crew);
   }
-  /** uno di loro è dentro */
+  /** chi sta entrando segue la sua strada: finché non è dentro non spara e non pensa */
+  private enterTick(now: number, dt: number) {
+    for (const g of this.guards) {
+      if (!g.enter) continue;
+      if (now < g.enter.rope) {
+        g.mode = 'cala';
+        continue;
+      }
+      g.mode = 'entra';
+      if (g.path.length) this.move(g, g.enter.run, dt);
+      if (!g.path.length) g.enter = undefined;
+    }
+  }
+  /** uno di loro si affaccia: da fuori della porta, da dietro il muro saltato, o in cima alla corda */
   private arrive(c: (typeof this.coming)[number], now: number, crew: number) {
     const { plan } = this;
     const gate = 'gate' in c.entry ? doorOf(plan, c.entry.gate) : null;
@@ -1571,15 +1596,31 @@ export class HeistRun {
       ? Assault.doorway(plan, gate, c.i, 3)
       : Assault.hole(plan, plan.breaches[(c.entry as { hole: number }).hole]!, c.i);
     const room = roomAt(plan, at.x, at.z)?.id ?? 'atrio';
-    const g = this.guard(`${c.name}-${c.i}`, c.kind, at.x, at.z, [room]);
-    if ('hole' in c.entry) g.yaw = yawTo(Math.cos(plan.breaches[c.entry.hole]!.yaw), 0);
+    const breach = 'hole' in c.entry ? plan.breaches[c.entry.hole]! : null;
+    const rope = breach?.kind === 'grata';
+    // la soglia, e da che parte è dentro: si passa in mezzo, uno dietro l'altro, poi ognuno al suo posto
+    const sill = gate ?? breach!;
+    const r = roomOf(plan, gate ? gate.a : breach!.room);
+    const [dx, dz] =
+      gate?.axis === 'x'
+        ? [0, Math.sign((r.z0 + r.z1) / 2 - gate.z)]
+        : gate
+          ? [Math.sign((r.x0 + r.x1) / 2 - gate.x), 0]
+          : [Math.cos(breach!.yaw), -Math.sin(breach!.yaw)];
+    const step = (n: number) => ({ x: sill.x + dx * n, z: sill.z + dz * n });
+    const from = rope ? step(0) : step(-1.5);
+    const g = this.guard(`${c.name}-${c.i}`, c.kind, from.x, from.z, [room]);
+    g.yaw = rope ? c.i * 2.4 : yawTo(dx, dz);
+    // oltre l'anta spalancata, prima di allargarsi
+    g.path = rope ? [at] : [step(gate ? 1.2 : 0.7), at];
+    g.enter = { rope: rope ? now + ROPE_MS : 0, run: Assault.runOf(c.kind) * 1.1 };
     g.hp *= foeHp(crew);
     g.full = g.hp;
-    g.mode = 'corre';
+    g.mode = rope ? 'cala' : 'entra';
     const jobs = ['avanti', 'fuoco', 'fianco'] as const;
     g.job = c.kind === 'assalto' ? 'avanti' : jobs[(c.i + this.squads) % 3]!;
     // il tempo di rimettersi in piedi
-    g.nextShot = now + 900;
+    g.nextShot = now + 900 + (rope ? ROPE_MS : 0);
     g.squad = c.name;
     g.lead = !this.guards.some((o) => o.squad === c.name && o.lead) && c.kind !== 'scudo';
     this.guards.push(g);

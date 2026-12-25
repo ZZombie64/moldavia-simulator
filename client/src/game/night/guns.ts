@@ -505,6 +505,7 @@ export function createGuns(n: {
         );
         fallMe(push(player.feet));
       } else if (h.who === 'cop') {
+        militia.flinch(h.id, dir);
         if (isHost()) militia.shoot(h.id, weapon, push);
       } else if (h.who === 'kid') {
         // i bambini non si fanno male: spariscono nel fumo rosso

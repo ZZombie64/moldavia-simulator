@@ -97,6 +97,8 @@ export interface Guard extends XZ {
   /** quanto regge ancora lo scudo (0: spaccato), e quanti colpi in testa tiene la visiera del tank */
   shield?: number;
   visor?: number;
+  /** sta ancora entrando: fino a quando scende dalla corda (0: è a terra), poi segue la sua strada (path) */
+  enter?: { rope: number; run: number };
   /** l'ultima volta che ha sparato mirando davvero (vedi AIMERS) */
   aimedAt?: number;
 }
@@ -161,15 +163,15 @@ const ARMS: Record<GuardKind, Arm> = {
   scudo: { run: 2.9, burst: [1, 2], gap: 380, aim: 0.55, dmg: [9, 13], mag: 10 },
   tank: { run: 1.25, burst: [18, 26], gap: 100, aim: 0.5, dmg: [4, 6], mag: 999 },
 };
-/** quanto regge ognuno */
+/** quanto regge ognuno [raddoppiato: Phil, 25 dicembre] */
 export const HP: Record<GuardKind, number> = {
-  vecchio: 60,
-  giovane: 60,
-  capo: 80,
-  milite: 80,
-  assalto: 150,
-  scudo: 180,
-  tank: 640,
+  vecchio: 120,
+  giovane: 120,
+  capo: 160,
+  milite: 160,
+  assalto: 300,
+  scudo: 360,
+  tank: 1280,
 };
 /** la milizia che arriva da fuori, non chi lavora in banca */
 export const isPolice = (k: GuardKind) => k !== 'vecchio' && k !== 'giovane' && k !== 'capo';
@@ -181,7 +183,7 @@ export const SHIELD_HP = 1200;
 export const SHIELD_COS = Math.cos((58 * Math.PI) / 180);
 export const STUN_MS = 1300;
 /** il tank: quanti colpi in testa regge la visiera, quanto del danno passa la corazza */
-export const VISOR_HITS = 14;
+export const VISOR_HITS = 24;
 export const TANK_ARMOR = 1 / 5;
 /** e quanto passa in testa quando la visiera è saltata, rispetto a una testa qualsiasi */
 export const TANK_BARE = 0.8;
@@ -369,6 +371,8 @@ export class Assault {
     g.burst = 0;
     g.until = now + STUN_MS;
   }
+  /** quanto corre ognuno */
+  static runOf = (k: GuardKind) => ARMS[k].run;
   /** è finita l'ondata: si torna alla porta */
   leave(g: Guard) {
     g.doing = 'via';

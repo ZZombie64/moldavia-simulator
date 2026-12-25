@@ -76,6 +76,9 @@ const REST: Pose = {
 };
 const KEYS = Object.keys(REST) as (keyof Pose)[];
 
+/** quanto è più grande del modello lo scudo in braccio [chiesto da Phil, 25 dicembre] */
+export const SHIELD_BIG = 1.18;
+
 const ease = THREE.MathUtils.smoothstep;
 /** una gobba da 0 a 1 e ritorno, fra a e b */
 const bump = (p: number, a: number, b: number) =>
@@ -84,6 +87,8 @@ const bump = (p: number, a: number, b: number) =>
 export interface GuardAnimOpts {
   tags: Tags;
   kind: GuardKind;
+  /** il primo della squadra: entra di spalla */
+  first?: boolean;
   /** quello che si tiene nella destra: origine sull'impugnatura, canna −z */
   gun: { group: THREE.Object3D; tags: Tags; anchors: Record<string, THREE.Vector3> };
   /** lo scudo si è spaccato: dov'era */
@@ -125,6 +130,8 @@ export function createGuardAnim(o: GuardAnimOpts) {
   const headX: Spring = { x: 0, v: 0 };
   const block: Spring = { x: 0, v: 0 };
   let threw = 9;
+  /** da quanto è atterrato dalla corda (s) */
+  let landed = 9;
   let turning = 0;
   /** dove sta la seconda mano sull'arma */
   const second: V3 = tank
@@ -153,6 +160,7 @@ export function createGuardAnim(o: GuardAnimOpts) {
     hadShield = true;
     shield = assetMesh('scudo-antisommossa', { variant: look }).group;
     shield.position.set(-HAND[0], HAND[1], HAND[2]);
+    shield.scale.setScalar(SHIELD_BIG);
     tags['avambraccio-s']?.add(shield);
   };
   let bare = false;
@@ -278,6 +286,32 @@ export function createGuardAnim(o: GuardAnimOpts) {
         );
         if (long) both();
         return set({ bx: -0.2, by: -0.12 + step * 0.08, tx: 0.16 });
+      case 'entra': {
+        choose('corre', pitch, loud, speed);
+        const k = o.first && !tank ? 1 - ease(t, 0.3, 0.6) : 0;
+        if (shield) want.bx -= 0.1;
+        else if (k > 0) {
+          // la spalla destra avanti, la testa girata via, l'arma stretta al petto
+          want.bx -= 0.2 * k;
+          want.by += 0.85 * k;
+          want.ty -= 0.6 * k;
+          want.tx += 0.15 * k;
+          want.bz -= 0.12 * k;
+        }
+        // appena atterrato: una mano a terra davanti a sé
+        if (landed < 0.4) {
+          leftHand([-0.22, -0.5, -0.34]);
+          want.bx -= 0.25;
+        }
+        return;
+      }
+      case 'cala': {
+        // le mani una sopra l'altra sulla corda, che le scorrono dentro; il corpo dondola appena
+        const s = Math.sin(clock * 6);
+        right([0.03, 0.36 + s * 0.03, -0.2], 0);
+        leftHand([-0.03, 0.47 - s * 0.03, -0.2]);
+        return set({ bx: -0.06, bz: s * 0.05, tx: -0.25, ty: lean * 0.25 });
+      }
       case 'scappa': {
         // si gira a guardare indietro, l'arma stretta, e riprende
         const back = Math.max(0, Math.sin(clock * 1.9)) ** 2 * lean;
@@ -482,6 +516,10 @@ export function createGuardAnim(o: GuardAnimOpts) {
     fire() {
       kick.v += tank ? 5 : long ? 7 : 13;
     },
+    /** è arrivato in fondo alla corda */
+    land() {
+      landed = 0;
+    },
     /** ha lasciato andare il lacrimogeno */
     release() {
       threw = 0;
@@ -531,7 +569,7 @@ export function createGuardAnim(o: GuardAnimOpts) {
       const m = net.mode;
       if (m !== mode) {
         // chi ricarica dietro un riparo resta giù
-        if (m !== 'ricarica') low = m === 'coperto' || m === 'sabota';
+        if (m !== 'ricarica') low = m === 'coperto' || m === 'sabota' || m === 'cala';
         else low = mode === 'coperto';
         before = mode;
         mode = m;
@@ -541,10 +579,11 @@ export function createGuardAnim(o: GuardAnimOpts) {
       t += dt;
       clock += dt;
       threw += dt;
+      landed += dt;
       const was = D.copy(pos).sub(lastPos).setY(0).length() / dt;
       lastPos.copy(pos);
       speed += (Math.min(8, first ? 0 : was) - speed) * Math.min(1, dt * 8);
-      wobble.update(dt, pos, yaw, undefined, low);
+      wobble.update(dt, pos, yaw, undefined, low || landed < 0.35);
       // dopo un po' che spara non si sporge più: è uscito
       if (m === 'spara' && t > 4) before = null;
       choose(m, pitch, loud, speed);
