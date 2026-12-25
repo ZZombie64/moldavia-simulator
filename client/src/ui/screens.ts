@@ -35,6 +35,7 @@ import {
   rankOf,
   L,
 } from '@game/shared';
+import { priceAndLock } from './price';
 
 export type ScreenId =
   | 'menu'
@@ -191,7 +192,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       b.className = max ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '';
       b.disabled = max || !!locked || g.money < price;
       const stars = '★'.repeat(lv) + '☆'.repeat(u.prices.length - lv);
-      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : (locked ?? `${price} lei`)}</small>`;
+      b.innerHTML = `<span>${u.name.toUpperCase()}</span><small class="lv">${stars}</small><small>${max ? u.levels[lv - 1] : u.levels[lv]}</small><small>${max ? L('✔ AL MASSIMO', '✔ MAXED OUT', '✔ AL MÁXIMO') : locked ? priceAndLock(price, locked) : `${price} lei`}</small>`;
       b.onclick = () => act.buy(id);
       return b;
     }),
@@ -239,11 +240,7 @@ function bridgeButton(g: GangState, act: LobbyActions) {
     ? L('✔ PAGATO PER STANOTTE', '✔ PAID FOR TONIGHT', '✔ PAGADO POR ESTA NOCHE')
     : known
       ? `${BRIDGE_PRICE} lei`
-      : L(
-          `Solo per «${RANKS[BRIDGE_RANK].name}»`,
-          `Only for “${RANKS[BRIDGE_RANK].name}”`,
-          `Solo para «${RANKS[BRIDGE_RANK].name}»`,
-        );
+      : priceAndLock(BRIDGE_PRICE, lockOf(g, { rank: BRIDGE_RANK })!);
   b.innerHTML = `<span>${L('IL PONTE DI NAVI', 'THE NAVI BRIDGE', 'EL PUENTE DE NAVI')}</span><small>${what}</small><small>${price}</small>`;
   b.onclick = () => act.bridge();
   return b;
@@ -270,7 +267,9 @@ function garageButton(g: GangState, act: LobbyActions) {
   b.disabled = !next || !!locked || g.money < price;
   const cost = !next
     ? L('✔ PIÙ GRANDE DI COSÌ NON SI PUÒ', '✔ AS BIG AS IT GETS', '✔ MÁS GRANDE NO SE PUEDE')
-    : (locked ?? `${price} lei`);
+    : locked
+      ? priceAndLock(price, locked)
+      : `${price} lei`;
   b.innerHTML = `<span>${L('GARAGE', 'GARAGE', 'GARAJE')}: ${name.toUpperCase()}</span><small>${desc}</small>${next ? `<small>${opens}</small>` : ''}<small>${cost}</small>`;
   b.onclick = () => act.grow();
   return b;
@@ -295,7 +294,11 @@ function luxuryButtons(g: GangState, act: LobbyActions) {
     return card(
       name,
       desc,
-      got ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA') : (locked ?? `${price} lei`),
+      got
+        ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA')
+        : locked
+          ? priceAndLock(price, locked)
+          : `${price} lei`,
       got ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '',
       () => act.luxury(id),
     );
@@ -321,8 +324,7 @@ function vanButtons(g: GangState, act: LobbyActions) {
       ),
     ];
   if (!g.van.fixed) {
-    const locked = rankOf(g) < VAN.rank;
-    const rank = RANKS[VAN.rank]!.name;
+    const locked = lockOf(g, { rank: VAN.rank });
     return [
       card(
         L('Rimettere in piedi il furgone', 'Get the van running', 'Arreglar la furgoneta'),
@@ -331,13 +333,7 @@ function vanButtons(g: GangState, act: LobbyActions) {
           'Five seats and loads of room. At night it waits outside the garage',
           'Cinco plazas y muchísimo sitio. Por la noche os espera fuera del garaje',
         ),
-        locked
-          ? L(
-              `serve il grado «${rank}»`,
-              `needs the rank “${rank}”`,
-              `hace falta el rango «${rank}»`,
-            )
-          : `${VAN.price} lei`,
+        locked ? priceAndLock(VAN.price, locked) : `${VAN.price} lei`,
         locked ? 'locked' : g.money < VAN.price ? 'poor' : '',
         () => act.van(),
       ),

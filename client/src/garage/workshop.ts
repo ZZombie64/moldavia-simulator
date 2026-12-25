@@ -21,6 +21,7 @@ import {
   type GarageState,
   type PartSlot,
 } from '@game/shared';
+import { priceAndLock } from '../ui/price';
 import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
 
@@ -291,13 +292,9 @@ export class Workshop {
       `<small>${desc}</small></span>${right}</div>`;
     let right = fuga ? inUse : use('fuga');
     if (!unlocked && !owned)
-      right = L(
-        '<i class="have">DOPO IL COLPO</i>',
-        '<i class="have">AFTER THE HEIST</i>',
-        '<i class="have">TRAS EL GOLPE</i>',
-      );
+      right = `<i class="lock">${priceAndLock(GETAWAY_CAR.price, L('dopo il colpo', 'after the heist', 'tras el golpe'))}</i>`;
     else if (!owned && lockOf({ garage: this.d.level() }, GETAWAY_CAR))
-      right = `<i class="lock">${lockOf({ garage: this.d.level() }, GETAWAY_CAR)}</i>`;
+      right = `<i class="lock">${priceAndLock(GETAWAY_CAR.price, lockOf({ garage: this.d.level() }, GETAWAY_CAR)!)}</i>`;
     else if (!owned)
       right =
         `<button class="buy" data-buycar="1" ${GETAWAY_CAR.price > this.d.money() ? 'disabled' : ''}>` +
@@ -406,7 +403,7 @@ export class Workshop {
         else if (owned)
           right = `<button class="buy" data-part="${p.id}">${L('MONTA', 'FIT', 'MONTAR')}</button>`;
         else if (lockOf({ garage: this.d.level() }, p))
-          right = `<i class="lock">${lockOf({ garage: this.d.level() }, p)}</i>`;
+          right = `<i class="lock">${priceAndLock(p.price, lockOf({ garage: this.d.level() }, p)!)}</i>`;
         else
           right =
             `<button class="buy" data-part="${p.id}" ${p.price > this.d.money() ? 'disabled' : ''}>` +

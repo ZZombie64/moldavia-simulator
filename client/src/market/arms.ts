@@ -7,13 +7,12 @@ import {
   type BoostId,
   ROLE_INFO,
   L,
-  RANKS,
   offerOf,
   gearOf,
-  rankOf,
   type GangState,
   type Role,
 } from '@game/shared';
+import { priceAndLock } from '../ui/price';
 import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
 
 // Il venditore d'armi del garage aperto nel palazzo 12 (Davide, 16 dicembre): di giorno vende le armi coi soldi
@@ -32,7 +31,6 @@ export class ArmsShop extends Shop<ArmsDeps> {
 
   protected page(g: GangState): ShopPage {
     const gear = gearOf(g, this.d.selfId);
-    const rank = rankOf(g);
     const role = this.d.role();
     // le armi (dell'Armato) e i potenziamenti dei ruoli (Phil, 16 dicembre): ognuno li compra solo il suo ruolo
     const stock = [
@@ -42,17 +40,14 @@ export class ArmsShop extends Shop<ArmsDeps> {
     const cards = stock
       .map(({ id, role: who, needs }: { id: string; role: Role; needs?: BoostId }) => {
         const o = offerOf(gear, id)!;
-        const locked = rank < o.rank;
         // le armi comprate restano tue: quale portare si sceglie all'armadio (Phil, 16 dicembre)
         const btn = o.owned
           ? `<button class="buy" disabled>${L('CE L’HAI', 'YOURS', 'LO TIENES')}</button>`
           : role !== who
-            ? `<i class="lock">${L(`SOLO ${ROLE_INFO[who].name.toUpperCase()}`, `${ROLE_INFO[who].name.toUpperCase()} ONLY`, `SOLO ${ROLE_INFO[who].name.toUpperCase()}`)}</i>`
+            ? `<i class="lock">${priceAndLock(o.price, L(`SOLO ${ROLE_INFO[who].name.toUpperCase()}`, `${ROLE_INFO[who].name.toUpperCase()} ONLY`, `SOLO ${ROLE_INFO[who].name.toUpperCase()}`))}</i>`
             : needs && !hasBoost(gear, needs)
-              ? `<i class="lock">${L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`, `ANTES: ${BOOSTS[needs].name}`)}</i>`
-              : locked
-                ? `<i class="lock">${RANKS[o.rank]!.name}</i>`
-                : buyButton(id, o, g);
+              ? `<i class="lock">${priceAndLock(o.price, L(`PRIMA: ${BOOSTS[needs].name}`, `FIRST: ${BOOSTS[needs].name}`, `ANTES: ${BOOSTS[needs].name}`))}</i>`
+              : buyButton(id, o, g);
         return `<div class="card${o.owned ? ' off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${btn}</div>`;
       })
       .join('');
