@@ -18,8 +18,19 @@ import {
 import { HeistRun } from '../src/heist.js';
 import { yawTo, type Guard } from '../src/assalto.js';
 
-beforeEach(() => mock.timers.enable({ apis: ['Date'], now: 1e9 }));
-afterEach(() => mock.timers.reset());
+// il caso è sempre lo stesso a ogni giro: se no ogni tanto una prova cade per sfortuna (le squadre scelgono tirando a sorte)
+beforeEach(() => {
+  mock.timers.enable({ apis: ['Date'], now: 1e9 });
+  let s = 12345;
+  mock.method(Math, 'random', () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  });
+});
+afterEach(() => {
+  mock.timers.reset();
+  mock.restoreAll();
+});
 
 interface Inner {
   guards: Guard[];
