@@ -27,6 +27,14 @@ da spostare · 🆕 nuovo
 Ogni modello si può fare in Blender o in codice [deciso da Phil]. Quelli di Blender entrano nella libreria come gli altri:
 `stampAsset`, `assetMesh` e la galleria non vedono la differenza.
 
+**Roba di casa rifatta in Blender, povera e rattoppata** (ordine di Phil, 24 dicembre; stesse misure, colori e posti di
+prima). `blender/casa/salotto.py`: `divano`, `poltrona`, `letto`, `letto-singolo`, `sedia`, `tavolo-pranzo`, `tavolino`,
+`libreria` (quattro disposizioni, a caso), `parete-attrezzata`, `pianoforte`, `macchina-cucire`, `radiogrammofono`.
+`blender/casa/ingresso.py`: `porta-appartamento`, `porta-interna`, `cassette-posta`, `contatori`, `lampadario`,
+`lampada-soffitto`, `lampada-stelo`, `lampadina`, `lavandino`, `lavatrice`, `scaldabagno`, `stufa-ceramica`, `acquario`,
+`tappeto`, `tappeto-parete`. Gli attrezzi comuni stanno in `blender/casa/povero.py`; si rifanno con
+`blender -b --factory-startup --python blender/casa/rifai.py -- <salotto|ingresso> [id ...]`.
+
 **Dal file al gioco, in tre passi:**
 
 1. In Blender: File → Export → glTF 2.0, formato **glTF Binary (.glb)**, impostazioni normali. Il file va in
@@ -90,7 +98,7 @@ cambia uno, la pagina si ricarica da sola. Non c'è niente da fare a mano: basta
 | Mobiletto della TV                                | `mobile-tv`         | 🔁                               |
 | Tappeto a terra (3 colori)                        | `tappeto`           | 🔁                               |
 | Tappeto da parete                                 | `tappeto-parete`    | 🆕 (oggi è un posto del bottino) |
-| Lampadario a gocce                                | `lampadario`        | 🆕 (già negli appartamenti)      |
+| Lampadario di finto ottone, senza un paralume     | `lampadario`        | 🆕 (già negli appartamenti)      |
 | Lampada a stelo                                   | `lampada-stelo`     | 🆕                               |
 | Tavolo da pranzo                                  | `tavolo-pranzo`     | 🆕                               |
 | Sedia di legno                                    | `sedia`             | 🆕                               |
