@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
   GARAGE_INFO,
+  GARAGE_LEVELS,
   LUXURY,
   LUXURY_IDS,
   RANKS,
@@ -69,18 +70,17 @@ test('il salotto del capannone è base, il cortile lì davanti no', () => {
   assert.ok(inBase([-95.5, 0, 31]));
 });
 
-test('il lusso: solo nel capannone, una volta sola, coi soldi', async () => {
-  const all = LUXURY_IDS.reduce((n, id) => n + LUXURY[id].price, 0);
-  for (const garage of [2, 3] as const) {
+test('gli abbellimenti: ognuno dal suo garage in su, una volta sola, coi soldi', async () => {
+  for (const garage of GARAGE_LEVELS) {
+    const open = LUXURY_IDS.filter((id) => LUXURY[id].garage <= garage);
+    assert.ok(open.length);
+    const all = open.reduce((n, id) => n + LUXURY[id].price, 0);
     const [a] = await band(`lusso${garage}`, ['a'], { garage, money: all - 1 });
     a!.go(HOME);
     for (const id of [...LUXURY_IDS, LUXURY_IDS[0]!, 'toString'])
       a!.say({ t: 'garage', action: { do: 'luxury', id } });
     // manca un leu per l'ultimo
-    assert.deepEqual(a!.lobby.gang.luxury, garage === 3 ? LUXURY_IDS.slice(0, -1) : undefined);
-    assert.equal(
-      a!.lobby.gang.money,
-      garage === 3 ? LUXURY[LUXURY_IDS.at(-1)!].price - 1 : all - 1,
-    );
+    assert.deepEqual(a!.lobby.gang.luxury, open.slice(0, -1));
+    assert.equal(a!.lobby.gang.money, LUXURY[open.at(-1)!].price - 1);
   }
 });

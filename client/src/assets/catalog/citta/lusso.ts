@@ -1,7 +1,7 @@
 import type { RGB } from '../../../render/clay';
 import { defineAssets, type Kit } from '../../kit';
 
-// Il lusso del capannone (LUXURY in shared/src/garage.ts): si compra e si guarda, non serve a niente.
+// Gli abbellimenti del garage fatti apposta (LUXURY in shared/src/garage.ts); gli altri sono mobili di casa.
 
 const WOOD: RGB = [0.3, 0.14, 0.07];
 const FELT: RGB = [0.06, 0.32, 0.17];
@@ -131,6 +131,37 @@ function neonSign(k: Kit) {
   // i sostegni e il cavo fino al trasformatore
   for (const z of [-1.05, 1.05]) k.box(0.07, -0.28, z, 0.08, 0.05, 0.03, DARK);
   k.box(0.05, 0.4, 1.12, 0.09, 0.1, 0.18, [0.3, 0.3, 0.28]);
+  k.light(0.6, 0, 0, [1, 0.28, 0.5], 1, 6);
+}
+
+/** un filo di lucine lungo 3,2 lungo z, appeso al muro a festoni; qualcuna è bruciata. Davanti +x */
+function fairyLights(k: Kit) {
+  const colors: RGB[] = [
+    [1.7, 0.25, 0.15],
+    [0.25, 1.3, 0.35],
+    [1.6, 1.1, 0.25],
+    [0.3, 0.5, 1.8],
+  ];
+  const drop = (z: number) => -0.16 * Math.abs(Math.sin((z / 3.2) * Math.PI * 3 + Math.PI / 2));
+  const n = 24;
+  for (let i = 0; i < n; i++) {
+    const [z0, z1] = [(i / n - 0.5) * 3.2, ((i + 1) / n - 0.5) * 3.2];
+    const [y0, y1] = [drop(z0), drop(z1)];
+    const rot: [number, number, number] = [-Math.atan2(y1 - y0, z1 - z0), 0, 0];
+    k.box(
+      0.02,
+      (y0 + y1) / 2,
+      (z0 + z1) / 2,
+      0.012,
+      0.012,
+      Math.hypot(y1 - y0, z1 - z0) + 0.01,
+      [0.06, 0.12, 0.07],
+      { rot },
+    );
+    if (i % 7 === 5) k.blob(0.03, y0 - 0.035, z0, 0.018, 0.026, 0.018, [0.2, 0.18, 0.17]);
+    else k.blob(0.03, y0 - 0.035, z0, 0.02, 0.028, 0.02, colors[i % 4]!, { layer: 'glow' });
+  }
+  k.light(0.4, -0.1, 0, [1, 0.62, 0.42], 0.4, 3.2);
 }
 
 export const LUSSO = defineAssets([
@@ -151,5 +182,11 @@ export const LUSSO = defineAssets([
     name: 'Insegna al neon «ГАРАЖ», larga 2,5, a muro',
     cat: 'garage',
     build: neonSign,
+  },
+  {
+    id: 'lucine-natale',
+    name: 'Filo di lucine colorate a festoni, lungo 3,2 lungo z',
+    cat: 'garage',
+    build: fairyLights,
   },
 ]);

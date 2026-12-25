@@ -273,8 +273,10 @@ export class Garage {
 
   private luxury(who: { name: string; pos: Vec3 }, id: string) {
     const { gang } = this.host;
-    if (garageOf(gang) < 3 || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (!inBase(who.pos) || !this.host.isDay()) return null;
     if (!Object.hasOwn(LUXURY, id) || gang.luxury?.includes(id as LuxuryId)) return null;
+    if (garageLocked(gang, LUXURY[id as LuxuryId]))
+      return T(() => garageNeeded(LUXURY[id as LuxuryId]));
     return this.pay(who, LUXURY[id as LuxuryId], () => {
       gang.luxury = [...(gang.luxury ?? []), id as LuxuryId];
     });

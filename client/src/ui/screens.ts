@@ -294,17 +294,21 @@ function card(name: string, desc: string, cost: string, off: string, buy?: () =>
   return b;
 }
 
-/** il lusso (LUXURY): solo col capannone, che è dove si mette */
+/** gli abbellimenti (LUXURY): anche quelli per cui ci vuole un garage più grande, così si sa che ci sono */
 function luxuryButtons(g: GangState, act: LobbyActions) {
-  if (garageOf(g) < 3) return [];
   return LUXURY_IDS.map((id) => {
     const { name, desc, price } = LUXURY[id];
     const got = !!g.luxury?.includes(id);
+    const locked = !got && garageLocked(g, LUXURY[id]);
     return card(
       name,
       desc,
-      got ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA') : `${price} lei`,
-      got ? 'max' : g.money < price ? 'poor' : '',
+      got
+        ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA')
+        : locked
+          ? garageNeeded(LUXURY[id])
+          : `${price} lei`,
+      got ? 'max' : locked ? 'locked' : g.money < price ? 'poor' : '',
       () => act.luxury(id),
     );
   });

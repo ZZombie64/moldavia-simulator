@@ -78,29 +78,127 @@ export const garageNeeded = (o: { garage?: GarageLevel }) => {
 };
 
 /**
- * Il lusso [chiesto da Phil, 25 dicembre; prezzi: proposta]: si compra solo col capannone, si vede lì dentro e non serve
- * a niente. Dove sta: client/src/garage/luxury.ts
+ * Gli abbellimenti [chiesti da Phil, 25 dicembre; cosa e prezzi: proposta]: facoltativi, si vedono e basta (al biliardo si
+ * gioca: billiards.ts). `garage` è da quale in su si comprano; quando il garage cresce vengono dietro. Dove stanno:
+ * client/src/garage/luxury.ts
  */
-export type LuxuryId = 'biliardo' | 'tv' | 'neon';
-export const LUXURY: Record<LuxuryId, { name: string; desc: string; price: number }> = {
-  biliardo: tl(
-    { name: 'Biliardo', desc: 'Panno verde, sponde buone. Nessuno sa le regole', price: 3000 },
-    { name: 'Pool table', desc: 'Green felt, decent cushions. Nobody knows the rules' },
-    { name: 'Billar', desc: 'Paño verde, buenas bandas. Nadie se sabe las reglas' },
+export type LuxuryId =
+  | 'quadro'
+  | 'lucine'
+  | 'cucu'
+  | 'ventilatore'
+  | 'acquario'
+  | 'pendolo'
+  | 'bar'
+  | 'neon'
+  | 'tv'
+  | 'biliardo';
+export const LUXURY: Record<
+  LuxuryId,
+  { name: string; desc: string; price: number; garage: GarageLevel }
+> = {
+  quadro: tl(
+    {
+      name: 'Quadro',
+      desc: 'Dal mercatino, un po’ storto. Copre la muffa',
+      price: 150,
+      garage: 1 as GarageLevel,
+    },
+    { name: 'Painting', desc: 'From the flea market, slightly crooked. Hides the mould' },
+    { name: 'Cuadro', desc: 'Del mercadillo, algo torcido. Tapa el moho' },
+  ),
+  lucine: tl(
+    {
+      name: 'Lucine di Natale',
+      desc: 'Colorate, tutto l’anno. Metà ha già ceduto',
+      price: 200,
+      garage: 1 as GarageLevel,
+    },
+    { name: 'Christmas lights', desc: 'Coloured, all year round. Half of them have given up' },
+    { name: 'Luces de Navidad', desc: 'De colores, todo el año. La mitad ya no va' },
+  ),
+  cucu: tl(
+    {
+      name: 'Orologio a cucù',
+      desc: 'Va avanti di venti minuti, e nessuno lo tocca',
+      price: 350,
+      garage: 1 as GarageLevel,
+    },
+    { name: 'Cuckoo clock', desc: 'Twenty minutes fast, and nobody touches it' },
+    { name: 'Reloj de cuco', desc: 'Va veinte minutos adelantado y nadie lo toca' },
+  ),
+  ventilatore: tl(
+    {
+      name: 'Ventilatore',
+      desc: 'Per lo Zio Tolea, che d’estate suda sulle ricevute',
+      price: 400,
+      garage: 2 as GarageLevel,
+    },
+    { name: 'Fan', desc: 'For Uncle Tolea, who sweats on the receipts in summer' },
+    { name: 'Ventilador', desc: 'Para el tío Tolea, que en verano suda sobre los recibos' },
+  ),
+  acquario: tl(
+    {
+      name: 'Acquario',
+      desc: 'Acceso giorno e notte. I pesci non parlano',
+      price: 900,
+      garage: 2 as GarageLevel,
+    },
+    { name: 'Aquarium', desc: 'Lit day and night. Fish don’t talk' },
+    { name: 'Acuario', desc: 'Encendido día y noche. Los peces no hablan' },
+  ),
+  pendolo: tl(
+    {
+      name: 'Orologio a pendolo',
+      desc: 'Di noce, alto come una persona. Non chiedete di chi era',
+      price: 1200,
+      garage: 3 as GarageLevel,
+    },
+    { name: 'Grandfather clock', desc: 'Walnut, as tall as a person. Don’t ask whose it was' },
+    {
+      name: 'Reloj de péndulo',
+      desc: 'De nogal, alto como una persona. No preguntéis de quién era',
+    },
+  ),
+  bar: tl(
+    {
+      name: 'Mobile bar',
+      desc: 'Con lo specchio dentro. Le bottiglie sono comprese',
+      price: 1800,
+      garage: 3 as GarageLevel,
+    },
+    { name: 'Drinks cabinet', desc: 'With a mirror inside. Bottles included' },
+    { name: 'Mueble bar', desc: 'Con espejo por dentro. Botellas incluidas' },
+  ),
+  neon: tl(
+    {
+      name: 'Insegna al neon',
+      desc: '«ГАРАЖ», rosa. Così non vi sbagliate',
+      price: 2200,
+      garage: 3 as GarageLevel,
+    },
+    { name: 'Neon sign', desc: '“ГАРАЖ”, in pink. In case you forget where you are' },
+    { name: 'Letrero de neón', desc: '«ГАРАЖ», en rosa. Para no perderse' },
   ),
   tv: tl(
     {
       name: 'Televisore gigante',
       desc: 'Grande come un armadio. Prende un canale solo',
       price: 2800,
+      garage: 3 as GarageLevel,
     },
     { name: 'Giant TV', desc: 'As big as a wardrobe. It gets one channel' },
     { name: 'Tele gigante', desc: 'Grande como un armario. Pilla un solo canal' },
   ),
-  neon: tl(
-    { name: 'Insegna al neon', desc: '«ГАРАЖ», rosa. Così non vi sbagliate', price: 2200 },
-    { name: 'Neon sign', desc: '“ГАРАЖ”, in pink. In case you forget where you are' },
-    { name: 'Letrero de neón', desc: '«ГАРАЖ», en rosa. Para no perderse' },
+  biliardo: tl(
+    {
+      name: 'Biliardo',
+      desc: 'Piramide russa: chi ne imbuca otto ha vinto. Si gioca, con E',
+      price: 3000,
+      garage: 3 as GarageLevel,
+    },
+    { name: 'Billiard table', desc: 'Russian pyramid: first to pot eight wins. Press E to play' },
+    { name: 'Billar', desc: 'Pirámide rusa: gana quien mete ocho. Se juega, con E' },
   ),
 };
 export const LUXURY_IDS = Object.keys(LUXURY) as LuxuryId[];
