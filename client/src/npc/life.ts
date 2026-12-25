@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SPOT, onGarage } from '../world/garage/layout';
-import { mulberry32, NAVI_SHORE_X, wrapAngle } from '@game/shared';
+import { mulberry32, wrapAngle } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { RGB } from '../render/clay';
 import { assetMesh } from '../assets';
@@ -28,17 +28,7 @@ import type { Physics } from '../world/physics';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { SEDAN } from '../assets/catalog/veicoli/berlina';
 import { PATROLS } from './militia/patrols';
-import {
-  CAR_SIZE,
-  createTraffic,
-  LANE,
-  overlap,
-  RIDES,
-  runTrips,
-  Trip,
-  type Obstacle,
-  type Vehicle,
-} from './traffic';
+import { createTraffic, LANE, overlap, RIDES, type Obstacle, type Vehicle } from './traffic';
 import {
   atTime,
   createIdler,
@@ -70,6 +60,7 @@ import {
   NAVI_STRAY,
   NAVI_STROLLS,
   NAVI_SWEEP,
+  rideHeight,
   SHIFT_BUSY,
   SHIFT_CREW,
   SHIFT_WAYS,
@@ -685,34 +676,13 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
   // ---- macchine e filobus
   // dove stanno e chi frena davanti a chi lo decide npc/traffic.ts; qui i modelli e i corpi solidi
   RIDES.length = 0;
-  const traffic = createTraffic(roads, TRAFFIC);
-  // a Navi si entra e si esce dal ponte, solo di giorno: chi lascia il quartiere sul ponte ricompare lì, uguale
-  const leaving = traffic.vehicles.filter((v) => !v.bus && v.trip.at(v.trip.len).x > NAVI_SHORE_X);
-  const naviTraffic = runTrips(
-    [new Trip(NAVI_LAPS.shuttle, SHUTTLE_SIZE), new Trip(NAVI_LAPS.cars, CAR_SIZE)],
-    { seed: 0x7a71c, buses: 0, cars: 5, night: 0, meet: leaving.map((v) => v.phase - v.trip.out) },
-  );
-  const paint = new Map<Vehicle, RGB>();
-  for (const v of naviTraffic.vehicles) {
-    const { period } = naviTraffic;
-    const same = leaving.find((o) => {
-      const gap = (((o.phase - o.trip.out - v.phase) % period) + period) % period;
-      return Math.min(gap, period - gap) < 1;
-    });
-    v.minDay = same ? Math.max(0.1, same.minDay) : 0.2 + naviRnd() * 0.5;
-    if (same && v.trip.size === CAR_SIZE) paint.set(v, paintOf(same));
-  }
-  function paintOf(v: Vehicle) {
-    let c = paint.get(v);
-    if (!c) paint.set(v, (c = CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)]!));
-    return c;
-  }
-  const cars = [...traffic.vehicles, ...naviTraffic.vehicles].map((v) => {
+  const traffic = createTraffic(roads, TRAFFIC, { ...NAVI_LAPS, shuttleSize: SHUTTLE_SIZE });
+  const cars = traffic.vehicles.map((v) => {
     const { g, lamps } = v.bus
       ? { g: trolleybus(LANE), lamps: null }
       : v.trip.size === SHUTTLE_SIZE
         ? { g: assetMesh('pullmino-fabbrica').group, lamps: null }
-        : movingCar(paintOf(v));
+        : movingCar(CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)]!);
     const { RAPIER, world } = phys;
     const tall = v.bus ? 1.35 : v.trip.size === SHUTTLE_SIZE ? 0.9 : 0.62;
     const body = world.createRigidBody(
@@ -728,6 +698,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     g.userData.vehicle = !v.bus;
     return { v, o: add(g), lamps, body, collider, y: tall + (v.bus ? 0.4 : 0.2), solid: false };
   });
+  const rideRot = new THREE.Euler();
+  const rideQuat = new THREE.Quaternion();
   const carOf = new Map<Vehicle, (typeof cars)[number]>(cars.map((c) => [c.v, c]));
 
   // ---- animali
@@ -1266,20 +1238,24 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
         addCar(r.pos, dx, dz, 1.6, dx * r.speed, dz * r.speed);
       }
       const now = (Date.now() + (clockOff ?? 0)) / 1000;
-      for (const v of [
-        ...traffic.update(now, daylight, inTheWay),
-        ...naviTraffic.update(now, daylight, inTheWay),
-      ]) {
+      for (const v of traffic.update(now, daylight, inTheWay, navi.bridgeUp)) {
         const { x, z } = carOf.get(v)!.v.pose;
         sfx.honk([x, 1, z]);
       }
       for (const c of cars) {
         const { pose, trip } = c.v;
-        const seen = c.v.shown && !(navi.bridgeUp && pose.x > NAVI_SHORE_X - 6);
-        const yaw = Math.atan2(-pose.dz, pose.dx);
+        const seen = c.v.shown;
         if (seen) {
-          const at = { x: pose.x, y: c.y, z: pose.z };
-          const rot = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
+          // poggia sui due assi: la quota è quella in mezzo, e pende da uno all'altro
+          const axle = trip.size.hl * 0.62;
+          const [rear, front] = [
+            rideHeight(pose.x - pose.dx * axle),
+            rideHeight(pose.x + pose.dx * axle),
+          ];
+          const y = (rear + front) / 2;
+          const at = { x: pose.x, y: y + c.y, z: pose.z };
+          rideRot.set(0, Math.atan2(-pose.dz, pose.dx), Math.atan2(front - rear, 2 * axle), 'YZX');
+          const rot = rideQuat.setFromEuler(rideRot);
           // se qualcuno ci è già dentro (è comparsa lì, o le si è buttato sotto) non lo spinge via
           const inside =
             people.some(
@@ -1295,8 +1271,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             c.body.setRotation(rot, true);
           }
           if (c.solid === inside) c.collider.setEnabled((c.solid = !inside));
-          c.o.position.set(pose.x, 0.02, pose.z);
-          c.o.rotation.y = yaw;
+          c.o.position.set(pose.x, y, pose.z);
+          c.o.rotation.copy(rideRot);
           if (c.lamps) c.lamps.visible = daylight < 0.55;
         } else if (c.solid) c.collider.setEnabled((c.solid = false));
         c.o.visible = seen;
@@ -1409,7 +1385,6 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     },
     /** per i test: il traffico */
     traffic,
-    naviTraffic,
     dispose() {
       for (const c of cars) phys.world.removeRigidBody(c.body);
       scene.remove(root);
