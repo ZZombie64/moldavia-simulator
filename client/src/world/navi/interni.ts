@@ -2,6 +2,8 @@ import { PLACES, mulberry32, type PlaceId } from '@game/shared';
 import { stampAsset, type AssetOpts } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { addLight, movedContext, solid, type BuildContext } from '../context';
+import { onWall, type Hole } from '../grime';
+import { wornCeiling, wornFloor, wornWall } from '../pareti';
 
 // Dentro il municipio (il piano terra), la chiesa e la baracca del mercato (Phil, 23 dicembre). Muri di fuori e
 // pavimenti sono nei modelli (assets/catalog/navi/citta.ts), i mobili nuovi in blender/navi/interni.py; porte, custodi,
@@ -13,11 +15,17 @@ const E = 0,
   /** verso +z e verso −z, nel modello */
   S = -Math.PI / 2,
   N = Math.PI / 2;
-const WALL: RGB = [0.78, 0.76, 0.66];
-const DADO: RGB = [0.36, 0.48, 0.42];
+const WALL: RGB = [0.7, 0.67, 0.56];
+const DADO: RGB = [0.33, 0.43, 0.37];
 const WOOD: RGB = [0.44, 0.29, 0.17];
 const WOOD_L: RGB = [0.58, 0.42, 0.26];
-const LINO: RGB = [0.5, 0.42, 0.32];
+/** com'era dipinto prima, dove il verde si scrosta */
+const BEFORE: RGB = [0.5, 0.44, 0.34];
+const LINO = [
+  [0.47, 0.38, 0.28],
+  [0.37, 0.28, 0.21],
+] as const satisfies readonly [RGB, RGB];
+const CEMENT: RGB = [0.44, 0.42, 0.38];
 const NIGHT: RGB = [0.16, 0.2, 0.28];
 const GOLD: RGB = [0.8, 0.62, 0.22];
 const NEON: RGB = [0.95, 0.95, 0.85];
@@ -71,21 +79,60 @@ function municipio(ctx: BuildContext) {
   const H = 3.6;
   const [X, Z] = [6.7, 17.7];
   // i pavimenti, l'intonaco verde a mezza altezza, i muri di mezzo con i vani delle porte
-  m.ctx.decal.box(0, 0.006, 0, X * 2, 0.01, Z * 2, LINO);
-  for (const s of [-1, 1]) {
-    m.look(s > 0 ? X - 0.02 : -X, s > 0 ? X : -X + 0.02, 0, 1.2, s > 0 ? 1.3 : -Z, Z, DADO);
-    if (s > 0) m.look(X - 0.02, X, 0, 1.2, -Z, -1.3, DADO);
-    m.look(-X, X, 0, 1.2, s > 0 ? Z - 0.02 : -Z, s > 0 ? Z : -Z + 0.02, DADO);
+  const whole = { batch: m.ctx.decal, x: 0, z: 0, x0: -X, x1: X, z0: -Z, z1: Z };
+  // nello strato fermo: i tappeti (plastilina) ci devono stare sopra
+  wornFloor(
+    { ...whole, batch: m.ctx.skin ?? m.ctx.decal, y: 0.003, seed: 7190 },
+    LINO,
+    CEMENT,
+    0.5,
+  );
+  wornCeiling({ ...whole, y: H - 0.02, seed: 7191 }, WALL);
+  let seed = 7192;
+  /** la faccia di un muro: lungo x (o z) alla coordinata `at`, guarda verso `n` */
+  const paint = (
+    axis: 'x' | 'z',
+    at: number,
+    n: number,
+    a: number,
+    b: number,
+    holes: Hole[] = [],
+  ) =>
+    wornWall({
+      sheet: m.ctx.decal,
+      marks: m.ctx.decal,
+      place: axis === 'x' ? onWall([0, 0, at], [1, 0], [0, n]) : onWall([at, 0, 0], [0, 1], [n, 0]),
+      a,
+      b,
+      top: H,
+      holes,
+      out: 0.02,
+      oil: DADO,
+      old: BEFORE,
+      lime: WALL,
+      line: 1.2,
+      seed: seed++,
+      fall: 0.6,
+      peel: 0.3,
+      leak: 0.25,
+    });
+  for (const [a, b] of [
+    [-Z, -5.2],
+    [-5, 5],
+    [5.2, 11],
+    [11.2, Z],
+  ] as const) {
+    paint('z', -X, 1, a, b);
+    // il portone sta nell'atrio
+    paint('z', X, -1, a, b, a === -5 ? [[-1.3, 1.3, -1, H]] : []);
   }
+  paint('x', -Z, 1, -X, X);
+  paint('x', Z, -1, -X, X);
   const wall = (z: number, a: number, b: number) => {
     m.box(-X, a, 0, H, z - 0.1, z + 0.1, WALL);
     m.box(b, X, 0, H, z - 0.1, z + 0.1, WALL);
     m.box(a, b, 2.3, H, z - 0.1, z + 0.1, WALL);
-    for (const [x0, x1] of [
-      [-X, a],
-      [b, X],
-    ] as const)
-      m.look(x0, x1, 0, 1.2, z - 0.115, z + 0.115, DADO);
+    for (const n of [-1, 1]) paint('x', z + n * 0.1, n, -X, X, [[a, b, -1, 2.3]]);
     for (const x of [a, b]) m.look(x - 0.05, x + 0.05, 0, 2.35, z - 0.14, z + 0.14, WOOD);
     m.look(a - 0.05, b + 0.05, 2.28, 2.38, z - 0.14, z + 0.14, WOOD);
   };
@@ -98,7 +145,7 @@ function municipio(ctx: BuildContext) {
   m.put([
     ['sedia', -4.7, 0, 0, E],
     ['ritratto-sindaco', -X, 2.3, 0, E],
-    ['tappeto-corsia', 1.5, 0.01, 0, E],
+    ['tappeto-corsia', 1.5, 0.045, 0, E],
     ['panca-banca', 1.2, 0, -4.6, S],
     ['panca-banca', 1.2, 0, 4.6, N],
     ['manifesti-banca', -2.2, 1.35, 4.98, N],
@@ -130,7 +177,7 @@ function municipio(ctx: BuildContext) {
   ]);
   // il sindaco
   m.put([
-    ['tappeto', -1.2, 0.01, 14.3, E],
+    ['tappeto', -1.2, 0.03, 14.3, E],
     ['scrivania-sindaco', -3.9, 0, 14.3, E],
     ['poltrona', -5.3, 0, 14.3, E],
     ['ritratto-sindaco', -X, 2.35, 14.3, E],
@@ -154,8 +201,8 @@ function municipio(ctx: BuildContext) {
     ['poltrona', -0.1, 0, -15.6, S],
     // le panche del pubblico, il tappeto
     ...[-7.2, -9.6, -12, -14.4].map((z): Piece => ['panca-banca', 4.6, 0, z, W]),
-    ['tappeto-corsia', 2.6, 0.01, -8, S],
-    ['tappeto-corsia', 2.6, 0.01, -12, S],
+    ['tappeto-corsia', 2.6, 0.045, -8, S],
+    ['tappeto-corsia', 2.6, 0.045, -12, S],
     ['manifesti-banca', -3.6, 1.35, -5.22, N],
     ['scaffale-archivio', -X, 0, -11.2, E],
     ['ritratto-sindaco', -0.1, 2.35, -Z, S],
@@ -187,13 +234,14 @@ function municipio(ctx: BuildContext) {
       m.look(x + 0.02 + i * 0.1, x + 0.12 + i * 0.1, 1.2, 2.4, z - 0.02, z + 0.03, c),
     );
   }
-  for (const [x, z, i] of [
-    [1.4, 0, 3],
-    [0, 8, 3],
-    [-1.2, 14.3, 2.8],
-    [-0.1, -11.5, 3.4],
+  // sotto i lampadari, non dentro: se no i bracci facevano un ragno d'ombra su tutto il soffitto
+  for (const [x, z, i, low] of [
+    [1.4, 0, 3, 1.25],
+    [0, 8, 3, 0.6],
+    [-1.2, 14.3, 2.8, 1.25],
+    [-0.1, -11.5, 3.4, 1.25],
   ] as const)
-    addLight(m.ctx, x, H - 0.9, z, [1, 0.86, 0.62], i, 10);
+    addLight(m.ctx, x, H - low, z, [1, 0.86, 0.62], i, 10);
   m.done();
 }
 
@@ -230,7 +278,7 @@ function chiesa(ctx: BuildContext) {
     m.ctx.clay.box(x, 4.57, z, d, 0.02, d, GOLD, [0, Math.PI / 4, 0]);
   }
   addLight(m.ctx, -2.2, 1.9, 0.3, [1, 0.68, 0.34], 3, 7);
-  addLight(m.ctx, 0.6, 3.2, 0, [1, 0.78, 0.5], 3, 9);
+  addLight(m.ctx, 0.6, 2.95, 0, [1, 0.78, 0.5], 3, 9);
   addLight(m.ctx, -5.6, 2.6, 0, [1, 0.62, 0.32], 1.8, 5);
   m.done();
 }
