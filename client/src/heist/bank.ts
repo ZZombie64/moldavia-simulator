@@ -567,6 +567,25 @@ export function createBank(d: BankDeps) {
         dropped.delete(k);
       }
   };
+  let lastTip: ReturnType<BankInterior['drillTip']> = null;
+  /** quello che si rompe o cede, da vedere: telecamere, porta forata dal trapano, trapano che si inceppa */
+  const sparksOf = (was: HeistState, next: HeistState) => {
+    if (!inside) return;
+    for (const i of next.camsBroken) {
+      const s = inside.cams[i]?.s;
+      if (!s || was.camsBroken.includes(i)) continue;
+      const out = new THREE.Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw));
+      d.gunfx.sparks(V(bankWorld(s)).addScaledVector(out, 0.25), out, 14, { smoke: 4, dark: true });
+    }
+    // la porta che cede si porta via anche il trapano: vale l'ultimo posto dove stava
+    const tip = (lastTip = inside.drillTip() ?? lastTip);
+    if (!tip) return;
+    if (next.drill?.jam && !was.drill?.jam)
+      d.gunfx.sparks(tip.at, tip.out, 18, { smoke: 7, dark: true });
+    // la porta cede: la serratura sputa scintille e fumo
+    if (was.drill && !next.drill && next.open.includes(was.drill.door))
+      d.gunfx.sparks(tip.at, tip.out, 26, { smoke: 9 });
+  };
   /** quello che è cambiato, detto in una riga */
   const news = (was: HeistState, next: HeistState) => {
     if (next.loud) return;
@@ -717,6 +736,7 @@ export function createBank(d: BankDeps) {
     syncDrops();
     placeSacks(was);
     if (d.isDay || !was) return;
+    sparksOf(was, next);
     news(was, next);
     for (const [k, t] of struck)
       if (next.fallen[k] && !was.fallen[k] && performance.now() - t < 700)
@@ -1636,6 +1656,7 @@ export function createBank(d: BankDeps) {
   let rung = 0;
   let nextBell = 0;
   let nextDrill = 0;
+  let nextSpark = 0;
   let nextRing = 0;
   let nextPhone = 0;
   const noises = (dt: number) => {
@@ -1654,6 +1675,14 @@ export function createBank(d: BankDeps) {
     if (h.event?.what === 'telefono' && (nextPhone -= dt) <= 0) {
       nextPhone = 3;
       sfx.phone(bankWorld(inside.plan.telefono));
+    }
+    // la punta che morde: scintille a sprazzi e un filo di fumo; inceppato, solo il motore che frigge
+    if (h.drill && (nextSpark -= dt) <= 0) {
+      const tip = (lastTip = inside.drillTip());
+      const { jam } = h.drill;
+      nextSpark = jam ? 0.5 : 0.09 + Math.random() * 0.16;
+      if (tip && jam) d.gunfx.sparks(tip.at, tip.out, 0, { smoke: 1, dark: true });
+      else if (tip) d.gunfx.sparks(tip.at, tip.out, 3, { smoke: Math.random() < 0.35 ? 1 : 0 });
     }
     if (h.drill && !h.drill.jam && (nextDrill -= dt) <= 0) {
       nextDrill = 1.1;
@@ -1899,6 +1928,7 @@ export function createBank(d: BankDeps) {
         d.gunfx.toss(g, new THREE.Vector3(Math.random() - 0.5, -1, Math.random() - 0.5), clang);
       } else {
         sfx.explosion(mid.toArray() as Vec3);
+        d.gunfx.blast(mid.clone().addScaledVector(out, 0.2), out);
         if (near > 0) feel?.quake(near);
         for (let k = 0; k < 6; k++) {
           const g = assetMesh('varco-muro', { variant: 'coccio' }).group;

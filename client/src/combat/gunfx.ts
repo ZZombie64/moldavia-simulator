@@ -555,6 +555,74 @@ export function createGunFx(
           flat: 0.4,
         });
     },
+    /** ferro che morde ferro (trapano, telecamera spaccata): scintille verso out, e qualche sbuffo di fumo */
+    sparks(
+      at: THREE.Vector3,
+      out: THREE.Vector3,
+      n: number,
+      o: { smoke?: number; dark?: boolean } = {},
+    ) {
+      chips(at, out, n, ['scheggia', 'scintilla'], {
+        speed: 2.6,
+        spread: 1.1,
+        life: 0.55,
+        spark: true,
+      });
+      if (n) glow(at.clone().addScaledVector(out, 0.12), SPARK.clone(), 2.4, 0.14);
+      for (let i = 0; i < (o.smoke ?? 0); i++)
+        smoke.puff(at, {
+          from: 0.12,
+          to: rand(0.5, 0.95),
+          life: rand(1.2, 2.4),
+          vel: out
+            .clone()
+            .multiplyScalar(0.3)
+            .add(toss3(0.12, 0.2, 0.6)),
+          color: o.dark ? [0.3, 0.29, 0.28] : [0.7, 0.7, 0.7],
+          thick: o.dark ? 0.8 : 0.55,
+          lift: 0.3,
+        });
+    },
+    /** un muro che salta verso out: lampo, scintille, calcinacci in volo e una nuvola che riempie la stanza */
+    blast(at: THREE.Vector3, out: THREE.Vector3) {
+      for (let i = 0; i < 3; i++) {
+        const { obj: g, from } = take('lampo-sparo', 'vampa', false, 6);
+        const way = out
+          .clone()
+          .add(toss3(i ? 0.8 : 0.1, -0.2, 0.7))
+          .normalize();
+        g.position.copy(at).addScaledVector(out, 0.1);
+        g.quaternion.setFromUnitVectors(Z, way);
+        g.scale.setScalar(i ? 1.6 : 2.6);
+        add(g, { from, life: rand(0.12, 0.2), grow: 5 });
+      }
+      glow(at.clone().addScaledVector(out, 0.6), new THREE.Vector3(5, 3.1, 1.4), 14, 0.4);
+      chips(at, out, 16, ['scheggia', 'scintilla'], {
+        speed: 5,
+        spread: 3,
+        life: 0.9,
+        spark: true,
+      });
+      chips(at, out, 40, ['scheggia', 'intonaco'], { speed: 5, spread: 2.6, size: 1.7, life: 12 });
+      const floor = under(at);
+      for (let i = 0; i < 16; i++) {
+        const dark = i % 4 === 0;
+        smoke.puff(at.clone().add(toss3(0.5, -0.9, 0.9)), {
+          from: 0.45,
+          to: rand(1.5, 2.5),
+          life: rand(2.2, 4.6),
+          vel: out
+            .clone()
+            .multiplyScalar(rand(1.5, 6))
+            .add(toss3(1.4, -0.3, 1.2)),
+          color: dark ? [0.26, 0.24, 0.23] : PLASTER,
+          thick: dark ? 0.7 : 0.62,
+          drag: 2.8,
+          lift: -0.05,
+          floor,
+        });
+      }
+    },
     /** la mina: fiammata, terra e intonaco per aria, e una nuvola che ci mette a posarsi */
     boom(at: THREE.Vector3) {
       const mid = at.clone().setY(at.y + 0.35);

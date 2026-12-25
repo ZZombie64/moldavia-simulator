@@ -574,6 +574,16 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     },
     plan,
     seed,
+    /** la punta del trapano montato, e da che parte sputa i trucioli (via dalla porta); null: non c'è */
+    drillTip(): { at: THREE.Vector3; out: THREE.Vector3 } | null {
+      const bit = drill.tags.punta;
+      if (!bit || !drill.group.visible) return null;
+      // la punta è lunga 40 cm verso -x; il perno sta alla base
+      drill.group.updateWorldMatrix(true, true);
+      const at = bit.localToWorld(new THREE.Vector3(-0.4, 0, 0));
+      const out = new THREE.Vector3(1, 0, 0).transformDirection(drill.group.matrixWorld);
+      return { at, out: out.setY(0.35) };
+    },
     root,
     get lights() {
       return shown?.loud ? [...lights, ...alarmLights] : lights;
