@@ -23,6 +23,8 @@ import {
   type HeistState,
   type RoomId,
   type Spot,
+  roomOf,
+  vaultLeaf,
 } from '@game/shared';
 import { assetMesh, stampAsset, type AssetOpts } from '../assets';
 import { clayDecal, clayMaterial, type RGB } from '../render/clay';
@@ -441,7 +443,27 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     mesh: ReturnType<typeof assetMesh>;
     block: RAPIER.Collider;
     t: number;
+    /** le porte di strada, spalancate dall'ondata: fermano chi cammina ma non i colpi */
+    pane?: RAPIER.Collider;
+    /** da che parte gira l'anta per aprirsi verso l'interno; per quanto resta aperta (s); a calci */
+    swing: number;
+    held: number;
+    kicked: boolean;
   }[] = [];
+  /** l'anta tonda del caveau, spalancata: ferma passi e colpi (il server ferma gli sguardi con lo stesso rettangolo) */
+  const leafAt = vaultLeaf(plan.doors.find((d) => d.id === 'caveau')!);
+  const vaultBox = track.box(
+    X((leafAt.x0 + leafAt.x1) / 2),
+    Y(1.12),
+    Z((leafAt.z0 + leafAt.z1) / 2),
+    (leafAt.x1 - leafAt.x0) / 2,
+    1.12,
+    (leafAt.z1 - leafAt.z0) / 2,
+  );
+  vaultBox.setEnabled(false);
+  /** fuori dalle due porte è notte: una scatola buia, che si vede solo da dentro */
+  const night = new THREE.MeshBasicMaterial({ color: 0x04060a, side: THREE.BackSide });
+  const NIGHT_DEEP = 3;
   for (const d of plan.doors) {
     if (d.id === 'passaggio' || d.id === 'bancone') continue;
     const mesh = thing(
@@ -470,7 +492,34 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       d.h / 2,
       d.axis === 'x' ? deep : half,
     );
-    doors.push({ id: d.id, d, mesh, block, t: 0 });
+    const gate = d.id === 'strada' || d.id === 'retro';
+    const r = roomOf(plan, d.a);
+    // verso l'interno, lungo l'asse che attraversa la porta
+    const [ix, iz] =
+      d.axis === 'x'
+        ? [0, Math.sign((r.z0 + r.z1) / 2 - d.z)]
+        : [Math.sign((r.x0 + r.x1) / 2 - d.x), 0];
+    const swing = gate && ix * Math.cos(d.yaw) - iz * Math.sin(d.yaw) < 0 ? -1 : 1;
+    let pane: RAPIER.Collider | undefined;
+    if (gate) {
+      pane = track.pane(
+        X(d.x),
+        Y(d.h / 2),
+        Z(d.z),
+        d.axis === 'x' ? half : deep,
+        d.h / 2,
+        d.axis === 'x' ? deep : half,
+      );
+      pane.setEnabled(false);
+      const out = new THREE.Mesh(
+        new THREE.BoxGeometry(d.axis === 'x' ? 3 : NIGHT_DEEP, 3, d.axis === 'x' ? NIGHT_DEEP : 3),
+        night,
+      );
+      const far = 0.12 + NIGHT_DEEP / 2;
+      out.position.set(X(d.x - ix * far), Y(1.49), Z(d.z - iz * far));
+      root.add(out);
+    }
+    doors.push({ id: d.id, d, mesh, block, t: 0, pane, swing, held: 0, kicked: false });
     // la cornice tonda del caveau: si passa solo in mezzo
     if (d.id === 'caveau')
       for (const s of [-1, 1])
@@ -569,6 +618,13 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
   /** il cassone col coperchio alzato */
   let chest = -1;
   return {
+    /** la porta di strada o del retro si spalanca e resta aperta per tanto (s); kick: di colpo */
+    openGate(id: DoorId, secs: number, kick = false) {
+      const g = doors.find((q) => q.id === id);
+      if (!g) return;
+      g.held = Math.max(g.held, secs);
+      if (kick) g.kicked = true;
+    },
     lift(i: number) {
       chest = i;
     },
@@ -597,8 +653,8 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       for (const d of doors) {
         const { id } = d;
         const open = (h.open.includes(id) || (id === 'fuoco' && !!h.loud)) && !h.shut.includes(id);
-        // le porte di strada non si attraversano: si preme E e si esce (lo stacco)
-        d.block.setEnabled(!open || id === 'strada' || id === 'retro');
+        // le porte di strada non si attraversano: si preme E e si esce (lo stacco); le regola update
+        if (!d.pane) d.block.setEnabled(!open);
         if (first && open && id !== 'strada' && id !== 'retro') d.t = 1;
       }
       cams.forEach((c, i) => {
@@ -635,24 +691,37 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
         if (w) w.scale.y = h.alarmOff && i % 2 ? 0.35 : 1;
       }
     },
-    /** porte che si aprono, telecamere che girano, sirene, trapano; ms: l'ora del server */
-    update(dt: number, ms: number) {
+    /** porte che si aprono, telecamere che girano, sirene, trapano; ms: l'ora del server, feet: dove sta chi gioca qui */
+    update(dt: number, ms: number, feet?: THREE.Vector3) {
       const h = shown;
       if (!h) return;
       for (const d of doors) {
         const { id } = d;
-        const open =
-          (h.open.includes(id) || (id === 'fuoco' && !!h.loud)) &&
-          !h.shut.includes(id) &&
-          id !== 'strada' &&
-          id !== 'retro';
-        d.t = Math.max(
-          0,
-          Math.min(
-            1,
-            d.t + (open ? dt : -dt) / (id === 'caveau' ? 4.5 : id === 'blindata' ? 2.2 : 0.7),
-          ),
-        );
+        const gate = id === 'strada' || id === 'retro';
+        d.held = Math.max(0, d.held - dt);
+        const open = gate
+          ? d.held > 0
+          : (h.open.includes(id) || (id === 'fuoco' && !!h.loud)) && !h.shut.includes(id);
+        const secs =
+          id === 'caveau'
+            ? 4.5
+            : id === 'blindata'
+              ? 2.2
+              : gate && open
+                ? d.kicked
+                  ? 0.16
+                  : 0.4
+                : 0.7;
+        d.t = Math.max(0, Math.min(1, d.t + (open ? dt : -dt) / secs));
+        if (!open) d.kicked = false;
+        if (d.pane) {
+          // aperta: i colpi passano, chi gioca no
+          const wide = d.t > 0.5;
+          if (d.pane.isEnabled() !== wide) {
+            d.pane.setEnabled(wide);
+            d.block.setEnabled(!wide);
+          }
+        }
         const leaf = d.mesh.tags.anta;
         if (!leaf) continue;
         const ease = (a: number, b: number) => {
@@ -665,8 +734,18 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
             bolts = d.mesh.tags.perni;
           if (wheel) wheel.rotation.x = ease(0, 0.35) * Math.PI * 3;
           if (bolts) bolts.scale.set(1, 1 - ease(0.2, 0.45) * 0.14, 1 - ease(0.2, 0.45) * 0.14);
-          leaf.rotation.y = ease(0.42, 1) * 1.75;
-        } else leaf.rotation.y = ease(0, 1) * 1.7;
+          // ad angolo retto col muro: è lì che la vedono anche il server e gli spari (vaultLeaf)
+          leaf.rotation.y = (ease(0.42, 1) * Math.PI) / 2;
+          // non si accende addosso a chi ci sta in mezzo: resterebbe incastrato
+          const wide = d.t > 0.9;
+          const clear =
+            !feet ||
+            feet.x < X(leafAt.x0) - 0.4 ||
+            feet.x > X(leafAt.x1) + 0.4 ||
+            feet.z < Z(leafAt.z0) - 0.4 ||
+            feet.z > Z(leafAt.z1) + 0.4;
+          if (vaultBox.isEnabled() !== wide && (!wide || clear)) vaultBox.setEnabled(wide);
+        } else leaf.rotation.y = ease(0, 1) * 1.7 * d.swing;
       }
       holes.forEach((o, i) => {
         const at = h.breaches[i] ?? 0;

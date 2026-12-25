@@ -245,15 +245,18 @@ export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.rou
 /**
  * dentro la banca: sono tanti, quindi ognuno fa meno male. Tarato con le partite simulate (scripts/partite.ts) perché un
  * gruppo medio arrivi all'oro una volta su due, uguale da uno a cinque [deciso da Phil, 25 dicembre; sostituisce le tre su
- * quattro del 24]
+ * quattro del 24]. Poi raddoppiato, insieme alla vita delle guardie [chiesto da Phil, 25 dicembre]: ora è molto più dura
  */
-export const BANK_DMG = [0.33, 0.48, 0.58, 0.62, 0.6];
+export const BANK_DMG = [0.66, 0.96, 1.16, 1.24, 1.2];
 export const bankDmg = (crew: number) => BANK_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
 /** quanto passa fra una spinta e l'altra: a ogni spinta entrano più squadre insieme, ognuna da un lato suo */
 export const pushMs = (crew: number) => Math.max(4500, 9000 - 900 * crew);
 export const PUSH_SIDES = 3;
 /** la grata trema, il muro sputa polvere: tanto prima che entrino */
 export const BREACH_WARN_MS = 2300;
+/** giù per la corda, dalla grata al pavimento; e quanto passa fra il calcio alla porta e il primo che entra */
+export const ROPE_MS = 1150;
+export const KICK_MS = 350;
 /** il lacrimogeno: quanto è largo (m), quanto dura, quanto fa male al secondo */
 export const GAS = { r: 2.4, ms: 8000, dmg: 6 };
 /** il guardiano alza il ponte: quanto ci mette ad arrivare in cima */
@@ -513,7 +516,10 @@ export type GuardMode =
   /** il tank fa girare le canne prima di sparare: è l'avviso */
   | 'scalda'
   /** se ne va: la ritirata */
-  | 'scappa';
+  | 'scappa'
+  /** sta entrando: di corsa da una porta o da un muro saltato, o giù per la corda da una grata */
+  | 'entra'
+  | 'cala';
 export interface GuardNet {
   k: string;
   kind: GuardKind;

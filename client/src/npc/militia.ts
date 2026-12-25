@@ -39,6 +39,8 @@ const SHOT_HURT: Record<Weapon, number> = {
   pistola9: 1,
   mitra9: 1,
 };
+/** nella fuga dalla banca reggono come i militi in piazza: contano i danni veri, come sul server (heist.ts) */
+const RAID_HURT = { auto: 26, single: 36 };
 /** quanto prima della scadenza spunta al bordo del quartiere: dipende dalla strada che deve fare */
 const DRIVE_IN = { min: 9, max: 16 };
 
@@ -335,7 +337,8 @@ export function createMilitia(d: MilitiaDeps) {
     },
     /**
      * Solo il capo: un colpo d'arma. Vale anche per chi è al volante (cade fuori dalla macchina) e per
-     * chi è già a terra. Due di pistola o uno di doppietta e per stanotte è fuori.
+     * chi è già a terra. Due di pistola o uno di doppietta e per stanotte è fuori. Nella fuga dalla banca invece resta in
+     * piedi, e al volante, finché ha vita: prima il primo colpo stendeva chiunque [Phil, 25 dicembre]
      */
     shoot(id: string, weapon: Weapon, push: (at: THREE.Vector3) => THREE.Vector3) {
       if (id.includes(TYRE)) {
@@ -345,8 +348,13 @@ export function createMilitia(d: MilitiaDeps) {
       }
       const s = sims.get(id);
       if (!d.isHost() || !s || s.out) return;
-      s.hp -= SHOT_HURT[weapon];
+      s.hp -= raid()
+        ? weapon === 'mitra9'
+          ? RAID_HURT.auto
+          : RAID_HURT.single
+        : SHOT_HURT[weapon];
       s.out = s.hp <= 0;
+      if (raid() && !s.out && s.mode !== 'down') return;
       if (s.seat !== null) {
         alight(s);
         const v = visual(id);
@@ -355,6 +363,10 @@ export function createMilitia(d: MilitiaDeps) {
       }
       this.knock(id, push(s.pos));
       s.downT = SHOT_TIME;
+    },
+    /** preso ma ancora in piedi: la botta si vede, su ogni schermo */
+    flinch(id: string, dir: THREE.Vector3) {
+      visuals.get(id)?.jolt.addScaledVector(dir, 0.16).setY(0).clampLength(0, 0.25);
     },
     /** chi è a terra: il suo ragdoll (il Forte può tirarlo su) */
     rag: (id: string) => visuals.get(id)?.rag ?? null,

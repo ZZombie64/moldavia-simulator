@@ -128,6 +128,8 @@ export interface Sim {
 export interface Visual {
   obj: THREE.Group;
   body: THREE.Group;
+  /** la botta dell'ultimo colpo preso: lo sposta un attimo (m) */
+  jolt: THREE.Vector3;
   light: PointLight;
   target: THREE.Vector3;
   yaw: number;

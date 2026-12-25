@@ -67,7 +67,10 @@ export const streetPost = (m: Pick<StreetMan, 'car' | 'side'>, up = false) => {
   const c = STREET_CARS[m.car]!;
   return { x: c.x + m.side * (up ? 2.9 : 1.4), z: c.z + (up ? 0.9 : 1.6) };
 };
-export const STREET_HP = 70;
+/** quanto regge un milite in strada, in piazza o sceso da una volante: quattro colpi di pistola da soli */
+export const STREET_HP = 140;
+/** e quanto fanno male i suoi colpi alle persone, rispetto a prima [raddoppiati: Phil, 25 dicembre]; all'auto come prima */
+export const STREET_HURT = 2;
 /** quanti sono: pochi se si è da soli */
 export const streetMen = (crew: number) => Math.min(6, crew + 2);
 /** si alza a sparare e torna giù: uguale per tutti, dall'ora del server */

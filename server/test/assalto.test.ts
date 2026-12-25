@@ -9,7 +9,9 @@ import {
   bankPlan,
   bankSees,
   bankWorld,
+  doorOf,
   freshPrep,
+  vaultLeaf,
   type GuardKind,
   type ServerMessage,
   type Vec3,
@@ -207,7 +209,7 @@ test('lo scudo ferma i colpi da davanti, si spacca, e di lato passa', () => {
   assert.equal(b.shoot('s2', { x: h.x, z: h.z - 4 })!.good.length, 1, 'mentre spara passa');
 });
 
-test('il tank: corazza, quattordici colpi alla visiera, poi in testa cade', () => {
+test('il tank: corazza, ventiquattro colpi alla visiera, poi in testa cade', () => {
   const b = bank(1);
   b.quiet();
   b.run.alarm('guardia');
@@ -217,12 +219,12 @@ test('il tank: corazza, quattordici colpi alla visiera, poi in testa cade', () =
   const from = { x: at.x, z: at.z - 4 };
   b.shoot('t', from);
   assert.ok(Math.abs(g.hp - (g.full - 36 / 5)) < 0.01, 'un quinto del danno');
-  for (let i = 0; i < 14; i++) assert.deepEqual(b.shoot('t', from, true)!.good, []);
+  for (let i = 0; i < 24; i++) assert.deepEqual(b.shoot('t', from, true)!.good, []);
   assert.equal(b.run.net[0]!.bare, true);
   assert.equal(g.mode, 'stordito');
   let n = 0;
-  while (b.inner.guards.includes(g) && n < 10) (b.shoot('t', from, true), n++);
-  assert.ok(n >= 5 && n <= 8, `${n} colpi in testa`);
+  while (b.inner.guards.includes(g) && n < 30) (b.shoot('t', from, true), n++);
+  assert.ok(n >= 13 && n <= 17, `${n} colpi in testa`);
   assert.ok(b.run.state.fallen.t);
 });
 
@@ -257,6 +259,57 @@ test('il tank avvisa prima di sparare, e lo scudo sta sempre di fronte', () => {
     else assert.equal(modes[i - 1], 'avanza');
     const off = yawTo(me.x - g.x, me.z - g.z) - g.yaw;
     assert.ok(Math.cos(off) > 0.8, 'lo ha di fronte');
+  }
+});
+
+test('entrano davvero: da fuori della porta o giù per la corda, e finché non sono dentro non sparano', () => {
+  const b = bank(3);
+  b.quiet();
+  b.run.alarm('guardia');
+  const ways = new Map<string, Set<string>>();
+  const start = new Map<string, { x: number; z: number }>();
+  let early = 0;
+  b.step(110, () => {
+    for (const g of b.inner.guards) {
+      if (!POLICE.includes(g.kind)) continue;
+      if (!start.has(g.k)) start.set(g.k, { x: g.x, z: g.z });
+      (ways.get(g.k) ?? ways.set(g.k, new Set()).get(g.k)!).add(g.mode);
+      if (g.enter && ['spara', 'scalda'].includes(g.mode)) early++;
+    }
+  });
+  assert.ok(start.size > 10);
+  assert.equal(early, 0);
+  const vents = b.plan.breaches.filter((h) => h.kind === 'grata');
+  let ropes = 0;
+  for (const [k, p] of start) {
+    const seen = ways.get(k)!;
+    const vent = vents.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.1);
+    if (vent) ropes++;
+    assert.ok(seen.has(vent ? 'cala' : 'entra'), `${k}: ${[...seen]}`);
+    // chi non scende dal soffitto parte da fuori: nessuno compare in mezzo alla stanza
+    if (!vent) assert.ok(!bankFree(b.plan, [], p) || Math.abs(p.x) > 1, k);
+  }
+  assert.ok(ropes > 0, 'qualcuno scende');
+  assert.ok(b.inner.guards.filter((g) => g.enter).length < 6, 'nessuno resta sulla soglia');
+});
+
+test('l’anta del caveau aperta ripara: di là non si vede, dal varco sì', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const plan = bankPlan(seed);
+    const d = doorOf(plan, 'caveau');
+    const r = vaultLeaf(d);
+    const x = (r.x0 + r.x1) / 2;
+    const a = { x, z: r.z0 - 0.3 },
+      c = { x, z: r.z1 + 0.3 };
+    assert.ok(bankSees(plan, [], a, c, 1.5), 'da chiusa non c’è');
+    assert.ok(!bankSees(plan, ['caveau'], a, c, 1.5), 'da aperta ferma lo sguardo');
+    assert.ok(!bankFree(plan, ['caveau'], { x, z: (r.z0 + r.z1) / 2 }), 'non ci si passa');
+    const thru = [-0.8, 0.8].map((k) => ({ x: d.x + k, z: d.z }));
+    assert.ok(bankSees(plan, ['caveau'], thru[0]!, thru[1]!, 1.5), 'dal varco si vede');
+    assert.ok(
+      thru.every((p) => bankFree(plan, ['caveau'], p)),
+      'dal varco si passa',
+    );
   }
 });
 

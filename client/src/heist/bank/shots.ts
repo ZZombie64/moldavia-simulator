@@ -1,5 +1,13 @@
 import * as THREE from 'three';
-import { type DoorId, L, type ServerMessage, type Vec3, bankWorld, doorOf } from '@game/shared';
+import {
+  type DoorId,
+  L,
+  type ServerMessage,
+  type Vec3,
+  bankWorld,
+  doorOf,
+  roomOf,
+} from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { longGun } from '../guardAnim';
 import type { Guards } from './guards';
@@ -125,7 +133,33 @@ export function createShots(d: BankDeps, stage: Stage, guards: Guards) {
 
   /** un’ondata che entra da una porta */
   function wave(msg: Extract<ServerMessage, { t: 'heistWave' }>) {
-    sfx.doorKick(bankWorld({ ...doorOf(st.inside!.plan, msg.gate), y: 1 }));
+    if (!st.inside) return;
+    const o = doorOf(st.inside.plan, msg.gate);
+    sfx.doorKick(bankWorld({ ...o, y: 1 }));
+    st.inside.openGate(msg.gate, 1.4, true);
+    // l'urto: polvere che si stacca dallo stipite, e la botta sotto i piedi a chi è vicino
+    const r = roomOf(st.inside.plan, o.a);
+    const [ix, iz] =
+      o.axis === 'x'
+        ? [0, Math.sign((r.z0 + r.z1) / 2 - o.z)]
+        : [Math.sign((r.x0 + r.x1) / 2 - o.x), 0];
+    for (let k = 0; k < 10; k++) {
+      const u = (k % 2 ? 1 : -1) * (o.w / 2 + 0.05 + Math.random() * 0.2);
+      const y = k < 8 ? 0.15 + (k / 8) * 2 : 2.2;
+      const at = { x: o.x + ix * 0.25 + (ix ? 0 : u), y, z: o.z + iz * 0.25 + (iz ? 0 : u) };
+      d.gunfx.smoke.puff(V(bankWorld(at)), {
+        from: 0.2,
+        to: 1.1,
+        life: 1,
+        vel: new THREE.Vector3(ix * 0.7, -0.15, iz * 0.7),
+        color: [0.7, 0.67, 0.6],
+        thick: 0.2,
+      });
+    }
+    if (st.me) feel?.quake(0.6 * (1 - V(bankWorld(o)).distanceTo(st.me.feet) / 10));
+    // la radio di chi sta entrando, e il primo che carica l'arma
+    sfx.chatter(bankWorld({ ...o, y: 1.4 }));
+    sfx.rack(bankWorld({ ...o, y: 1.2 }));
     if (!msg.first) return;
     sfx.whistle(bankWorld({ ...doorOf(st.inside!.plan, msg.gate), y: 1.5 }));
     return d.toast(

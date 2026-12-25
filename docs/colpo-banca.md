@@ -65,10 +65,21 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
 - **Entrano da più parti** [deciso: Phil, 25 dicembre; il disegno: proposta]: le due porte, le **grate del soffitto** (ci si
   calano) e i **muri che fanno saltare**. Due secondi prima la grata trema o il muro sputa polvere. Scudi e tank dal soffitto
   non scendono. Con l'allarme si sbloccano le uscite di sicurezza: caveau e porta corazzata si raggiungono da più lati.
+- **Si vedono entrare** [deciso: Phil, 25 dicembre]: dalle porte e dai muri saltati arrivano di corsa da fuori, uno dietro
+  l'altro; dalle grate scendono con la corda (`ROPE_MS`). Mentre entrano non sparano, ma si possono colpire.
+- **Si sentono entrare** [deciso: Phil, 25 dicembre]: grida, radio, colpo in canna, guanti sulla corda, stivali, macerie, la roba
+  addosso a chi corre; un verso di chi è preso e di chi cade (`sfx.rope`, `boots`, `rubble`, `kit`, `grunt`).
+- **Il doppio di vita e di danno** [deciso: Phil, 25 dicembre]: vale per tutte le guardie, in banca e in strada (`HP`,
+  `BANK_DMG`, `STREET_HP`, `STREET_HURT`); all'auto fanno il danno di prima. La visiera del tank regge 24 colpi (erano 14).
+  **Supera il «una volta su due» qui sotto**: nelle partite simulate il gruppo medio arriva all'oro di rado.
+- **Chi insegue regge più colpi** [deciso: Phil, 25 dicembre]: i militi delle volanti hanno la vita di quelli in piazza,
+  quattro colpi di pistola da soli e di più in tanti. Prima il primo colpo li stendeva sempre.
+- **La porta del caveau aperta ripara** [deciso: Phil, 25 dicembre]: sta ad angolo retto e ferma passi, colpi e sguardi, vostri
+  e loro (`vaultLeaf` in `shared/src/heistPlan.ts`).
 - **Quattro piante nuove** (navata, anello, elle, fascia), fatte per difendersi da più lati, con una sala larga e i ripari.
 - **Uguale per tutti, da uno a cinque** [deciso: Phil, 25 dicembre; prima era il 75%]: un gruppo medio arriva all'oro **una
   volta su due**, in quanti si è. I militi hanno più vita per ogni persona oltre la prima; il danno dei loro colpi in banca
-  (`BANK_DMG`: 0,33 · 0,48 · 0,58 · 0,62 · 0,60) è tarato con partite simulate (`npx tsx scripts/partite.ts`). Conta chi è
+  (`BANK_DMG`, allora 0,33 · 0,48 · 0,58 · 0,62 · 0,60) era tarato con partite simulate (`npx tsx scripts/partite.ts`). Conta chi è
   ancora in gioco. Le munizioni di scorta in auto crescono con voi (2 più 2 a testa).
 - **Chi cade non blocca il passaggio** [deciso]; i militi stesi spariscono dopo 14 s, e ne restano al massimo 12 [proposta].
 - **L'auto della fuga** ha il portellone che si apre: trapano, munizioni e medicazioni si prendono da lì, l'oro si carica lì.
@@ -279,10 +290,10 @@ serve e nel colpo non c'è.
 **Come combattono:** si coprono a vicenda (uno spara, uno avanza), ricaricano, chiamano, si ritirano se feriti, fanno
 irruzione da più lati insieme. Ognuno si riconosce da come si muove.
 
-| Chi   | Da quando                   | Come si affronta                                                                                                                                                                                                     |
-| ----- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scudo | 2ª ondata                   | davanti i colpi si fermano sullo scudo, che si crepa e dopo circa 34 colpi di pistola si spacca: resta stordito 1,3 s. Di lato, da dietro o mentre spara è scoperto. I compagni gli stanno in coda                   |
-| Tank  | 3ª ondata (2ª in due o più) | uno per volta (due in quattro o più, dalla terza). Lento, non si ripara mai, fa girare le canne prima di sparare. Sul corpo un quinto del danno; quattordici colpi in testa e salta la visiera, poi in testa fa male |
+| Chi   | Da quando                   | Come si affronta                                                                                                                                                                                                      |
+| ----- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scudo | 2ª ondata                   | davanti i colpi si fermano sullo scudo, che si crepa e dopo circa 34 colpi di pistola si spacca: resta stordito 1,3 s. Di lato, da dietro o mentre spara è scoperto. I compagni gli stanno in coda                    |
+| Tank  | 3ª ondata (2ª in due o più) | uno per volta (due in quattro o più, dalla terza). Lento, non si ripara mai, fa girare le canne prima di sparare. Sul corpo un quinto del danno; ventiquattro colpi in testa e salta la visiera, poi in testa fa male |
 
 **La fuga in loud** (prima: 60 metri di strada e tre volanti che non sparano). Fasi in `shared/src/heistEscape.ts`:
 

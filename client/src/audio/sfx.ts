@@ -454,6 +454,85 @@ export const sfx = {
     tone(d, t, secs, 70, 420, 0.16, 'sawtooth');
     tone(d, t, secs, 140, 1250, 0.05, 'square');
   },
+  /** l'equipaggiamento che balla addosso a chi corre: cinghie, fibbie, caricatori */
+  kit(pos: P3, k = 1) {
+    const d = out(pos, 20);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.07, 900 + Math.random() * 500, 1.2, 0.16 * k);
+    for (let i = 0; i < 2; i++) {
+      const s = t + 0.02 + Math.random() * 0.09;
+      noise(d, s, 0.025, 3800 + Math.random() * 1800, 6, 0.3 * k);
+      tone(d, s, 0.05, 2300 + Math.random() * 900, 1900, 0.018 * k, 'triangle');
+    }
+  },
+  /** giù per la corda: i guanti che scivolano, e il cigolio di chi ci sta appeso */
+  rope(pos: P3, secs: number) {
+    const d = out(pos, 30);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.05, 1800, 2, 0.5);
+    noise(d, t + 0.05, secs, 2100, 1.4, 0.75);
+    noise(d, t + 0.05, secs * 0.9, 620, 3, 0.4);
+    for (let i = 0; i < 3; i++)
+      tone(d, t + 0.1 + (i * secs) / 3.2, 0.13, 330 + i * 45, 250, 0.045, 'sawtooth');
+  },
+  /** gli stivali che arrivano a terra tutti insieme: la suola, il peso, la roba addosso */
+  boots(pos: P3, k = 1) {
+    const d = out(pos, 34);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    at('atterra', pos, 34, { gain: 1.1 * k, rate: 0.9 });
+    tone(d, t, 0.16, 105, 42, 0.6 * k);
+    noise(d, t, 0.05, 420, 1, 0.5 * k);
+    sfx.kit(pos, 1.3 * k);
+  },
+  /** le macerie sotto i piedi di chi scavalca il muro saltato */
+  rubble(pos: P3) {
+    const d = out(pos, 28);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    for (let i = 0; i < 6; i++)
+      noise(d, t + i * 0.05 + Math.random() * 0.04, 0.06, 500 + Math.random() * 1700, 2, 0.35);
+    at('caduta', pos, 28, { gain: 0.5, rate: 1.25 });
+  },
+  /** il carrello tirato da un altro: chi entra mette il colpo in canna */
+  rack: (pos: P3) => at('carrello', pos, 24, { ...later(0.12), gain: 1.3 }),
+  /** una voce senza parole: chi è preso (corta) o chi cade (lunga, che scende) */
+  grunt(pos: P3, hz: number, dying = false) {
+    const to = out(pos, dying ? 40 : 28);
+    if (!to) return;
+    const c = ctx!;
+    const t = c.currentTime + 0.02;
+    const dur = dying ? 0.55 + Math.random() * 0.25 : 0.16 + Math.random() * 0.08;
+    const f = hz * (1.5 + Math.random() * 0.35);
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.12, t + 0.04);
+    o.frequency.exponentialRampToValueAtTime(f * (dying ? 0.5 : 0.72), t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.75, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const [f1, f2] = VOWELS[Math.random() < 0.6 ? 0 : 2]!;
+    for (const [ff, k] of [
+      [f1, 2],
+      [f2, 1],
+    ] as const) {
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = ff;
+      bp.Q.value = 5;
+      const a = c.createGain();
+      a.gain.value = k;
+      o.connect(bp).connect(a).connect(g);
+    }
+    g.connect(to);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+    noise(to, t, dur * 0.6, 1300, 0.8, 0.12);
+  },
   /** legno e vetro presi da un colpo (muro e metallo: impact) */
   chip(pos: P3, on: 'legno' | 'vetro') {
     if (on === 'vetro') return at('coccio', pos, 40, { ...later(0.02), gain: 1.3 });

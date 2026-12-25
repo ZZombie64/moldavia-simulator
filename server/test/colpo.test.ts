@@ -762,7 +762,9 @@ test('in testa fa più male, e l’arma dei compagni si vede', async () => {
   shoot(one!.k);
   assert.ok(!heist(a!).fallen[one!.k], 'un colpo al busto non basta');
   shoot(two!.k, true);
-  assert.ok(heist(a!).fallen[two!.k], 'uno in testa sì');
+  assert.ok(!heist(a!).fallen[two!.k], 'uno in testa nemmeno, da quando reggono il doppio');
+  shoot(two!.k, true);
+  assert.ok(heist(a!).fallen[two!.k], 'due in testa sì');
   assert.deepEqual(a!.last('shot')!.hits, [{ who: 'banca', k: two!.k, head: true }]);
   a!.say({ t: 'move', pos: from, yaw: 0, carry: null, weapon: 'mitra9', pitch: 9, reload: true });
   pass(0.2);
@@ -773,7 +775,7 @@ test('in testa fa più male, e l’arma dei compagni si vede', async () => {
 });
 
 test('più si è, più è dura: le guardie reggono di più', async () => {
-  // quanti colpi al busto per stendere una guardia che da sola ne regge due
+  // quanti colpi al busto per stendere una guardia che da sola ne regge quattro
   const shots = async (names: string[]) => {
     const all = await band(`dura${names.length}`, names, ready());
     start(all);
@@ -792,8 +794,8 @@ test('più si è, più è dura: le guardie reggono di più', async () => {
     }
     return n;
   };
-  assert.equal(await shots(['a']), 2);
-  assert.equal(await shots(['a', 'b', 'c', 'd']), 3);
+  assert.equal(await shots(['a']), 4);
+  assert.equal(await shots(['a', 'b', 'c', 'd']), 6);
 });
 
 test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdono furgone e auto', async () => {

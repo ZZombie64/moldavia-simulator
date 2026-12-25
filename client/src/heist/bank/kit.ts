@@ -28,9 +28,12 @@ export interface Man {
   shove: THREE.Vector3;
   /** strada fatta dall'ultimo passo che si è sentito */
   walked: number;
-  /** si sta calando dal soffitto: a che altezza è, e quanto va veloce */
-  drop: number;
-  fallV: number;
+  /** sta entrando: da quanto (s) è sulla corda (−1: è già sceso) e quanto è alto da terra */
+  rope: number;
+  high: number;
+  /** ha già smosso le macerie; e quando può gridare di nuovo per un colpo preso */
+  climbed: boolean;
+  cry: number;
 }
 
 /** una cosa che si può fare qui: si guarda, si preme o si tiene premuto E */
