@@ -223,7 +223,8 @@ const FOE_DMG = [0.8, 1.11, 1.07, 1.01, 0.95];
 export const foeDmg = (crew: number) => FOE_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;
 /**
  * dentro la banca: sono tanti, quindi ognuno fa meno male. Tarato con le partite simulate (scripts/partite.ts) perché un
- * gruppo medio arrivi all'oro circa una volta su due, qualunque sia il numero
+ * gruppo medio arrivi all'oro una volta su due, uguale da uno a cinque [deciso da Phil, 25 dicembre; sostituisce le tre su
+ * quattro del 24]
  */
 export const BANK_DMG = [0.35, 0.4, 0.4, 0.4, 0.4];
 export const bankDmg = (crew: number) => BANK_DMG[Math.min(5, Math.max(1, Math.round(crew))) - 1]!;

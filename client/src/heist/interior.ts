@@ -13,6 +13,7 @@ import {
   paneX,
   beamOn,
   camSwing,
+  lampsOf,
   mulberry32,
   type BankDoorway,
   type CoverKind,
@@ -46,6 +47,7 @@ const FLOOR: Record<RoomId, RGB> = {
   guardie: [0.42, 0.43, 0.42],
   archivio: [0.46, 0.42, 0.36],
   corridoio: [0.5, 0.5, 0.48],
+  galleria: [0.47, 0.48, 0.46],
   cassette: [0.7, 0.66, 0.56],
   sicurezza: [0.36, 0.38, 0.42],
   tecnico: [0.4, 0.4, 0.38],
@@ -63,6 +65,7 @@ const DADO: Partial<Record<RoomId, RGB>> = {
   direzione: [0.36, 0.2, 0.12],
   uffici: [0.3, 0.42, 0.36],
   corridoio: [0.3, 0.42, 0.36],
+  galleria: [0.36, 0.4, 0.3],
   guardie: [0.3, 0.38, 0.46],
   archivio: [0.42, 0.38, 0.3],
   retro: [0.36, 0.4, 0.36],
@@ -207,18 +210,12 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       addLight(ctx, X(cx), Y(BANK_H - 0.6), Z(lz), WARM, 0.9, 7);
       continue;
     }
-    // le luci: una ogni cinque metri circa
+    // le luci: una ogni sei metri circa
     const cold = !['atrio', 'direzione', 'sportelli'].includes(r.id);
-    const nx = Math.max(1, Math.round(w / 6.5)),
-      nz = Math.max(1, Math.round(d / 6.5));
-    for (let i = 0; i < nx; i++)
-      for (let j = 0; j < nz; j++) {
-        const lx = r.x0 + ((i + 0.5) * w) / nx,
-          // nell'atrio i capitelli sono a metà: le lampade stanno più verso la porta
-          lz = r.z0 + ((j + 0.5) * d) / nz + (r.id === 'atrio' ? 1.6 : 0);
-        put(cold ? 'neon' : 'plafoniera', lx, BANK_H - 0.02, lz, w > d ? N : E);
-        addLight(ctx, X(lx), Y(BANK_H - 0.6), Z(lz), cold ? COLD : WARM, cold ? 0.85 : 1.15, 8.5);
-      }
+    for (const l of lampsOf(r)) {
+      put(cold ? 'neon' : 'plafoniera', l.x, BANK_H - 0.02, l.z, w > d ? N : E);
+      addLight(ctx, X(l.x), Y(BANK_H - 0.6), Z(l.z), cold ? COLD : WARM, cold ? 0.85 : 1.15, 8.5);
+    }
   }
   // la passatoia rossa dalla porta agli sportelli, e le strisce davanti al caveau
   ctx.decal.box(X(0), Y(0.034), Z(16.2), 2.1, 0.008, 7, [0.72, 0.52, 0.2]);
@@ -437,10 +434,14 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     root.add(m.group);
     return m;
   };
-  const doors = new Map<
-    DoorId,
-    { d: BankDoorway; mesh: ReturnType<typeof assetMesh>; block: RAPIER.Collider; t: number }
-  >();
+  // (cancelli e uscite di sicurezza possono essere più di uno)
+  const doors: {
+    id: DoorId;
+    d: BankDoorway;
+    mesh: ReturnType<typeof assetMesh>;
+    block: RAPIER.Collider;
+    t: number;
+  }[] = [];
   for (const d of plan.doors) {
     if (d.id === 'passaggio' || d.id === 'bancone') continue;
     const mesh = thing(
@@ -469,7 +470,7 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
       d.h / 2,
       d.axis === 'x' ? deep : half,
     );
-    doors.set(d.id, { d, mesh, block, t: 0 });
+    doors.push({ id: d.id, d, mesh, block, t: 0 });
     // la cornice tonda del caveau: si passa solo in mezzo
     if (d.id === 'caveau')
       for (const s of [-1, 1])
@@ -482,6 +483,21 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
           d.axis === 'x' ? 0.25 : 0.38,
         );
   }
+  // da dove entra la milizia: la grata si vede da subito, del muro prima solo le crepe
+  const holes = plan.breaches.map((b, i) => {
+    const vent = b.kind === 'grata';
+    const [dx, dz] = vent ? [0, 0] : [Math.cos(b.yaw) * 0.15, -Math.sin(b.yaw) * 0.15];
+    const s = { x: b.x + dx, y: vent ? BANK_H : 0, z: b.z + dz, yaw: b.yaw };
+    const id = vent ? 'grata-soffitto' : 'varco-muro';
+    const shut = thing(id, s, { variant: vent ? 'grata' : 'crepe' }).group;
+    const open = thing(id, s, {
+      variant: vent ? 'telaio' : 'aperto',
+      rnd: mulberry32(i + 1),
+    }).group;
+    shut.visible = vent;
+    open.visible = vent;
+    return { b, vent, shut, open, home: shut.position.clone(), warn: 0, gone: false };
+  });
   const cams = plan.telecamere.map((s) => {
     const whole = thing('telecamera-banca', s);
     const broken = thing('telecamera-banca', s, { variant: 'rotta' });
@@ -564,11 +580,13 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     },
     doors,
     cams,
+    holes,
     apply(h: HeistState) {
       const first = !shown;
       shown = h;
-      for (const [id, d] of doors) {
-        const open = h.open.includes(id) && !h.shut.includes(id);
+      for (const d of doors) {
+        const { id } = d;
+        const open = (h.open.includes(id) || (id === 'fuoco' && !!h.loud)) && !h.shut.includes(id);
         // le porte di strada non si attraversano: si preme E e si esce (lo stacco)
         d.block.setEnabled(!open || id === 'strada' || id === 'retro');
         if (first && open && id !== 'strada' && id !== 'retro') d.t = 1;
@@ -611,9 +629,13 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
     update(dt: number, ms: number) {
       const h = shown;
       if (!h) return;
-      for (const [id, d] of doors) {
+      for (const d of doors) {
+        const { id } = d;
         const open =
-          h.open.includes(id) && !h.shut.includes(id) && id !== 'strada' && id !== 'retro';
+          (h.open.includes(id) || (id === 'fuoco' && !!h.loud)) &&
+          !h.shut.includes(id) &&
+          id !== 'strada' &&
+          id !== 'retro';
         d.t = Math.max(
           0,
           Math.min(
@@ -636,6 +658,22 @@ export function buildInterior(scene: THREE.Scene, phys: Physics, seed: number) {
           leaf.rotation.y = ease(0.42, 1) * 1.75;
         } else leaf.rotation.y = ease(0, 1) * 1.7;
       }
+      holes.forEach((o, i) => {
+        const at = h.breaches[i] ?? 0;
+        o.gone = !!at && ms >= at;
+        const shake = !o.gone && Math.max(at, o.warn) > ms;
+        o.shut.visible = !o.gone && (o.vent || shake);
+        if (!o.vent) o.open.visible = o.gone;
+        // sempre più forte, fino a che cede
+        const k = shake ? 1.4 - Math.min(1, (Math.max(at, o.warn) - ms) / 2300) : 0;
+        o.shut.position.copy(o.home);
+        o.shut.rotation.z = 0;
+        if (o.vent && k) {
+          o.shut.position.y += Math.sin(ms / 17) * 0.012 * k - 0.02 * k;
+          o.shut.position.x += Math.sin(ms / 23) * 0.012 * k;
+          o.shut.rotation.z = Math.sin(ms / 31) * 0.05 * k;
+        } else if (k) o.shut.scale.setScalar(0.55 + 0.45 * Math.min(1, k));
+      });
       const dark = h.event?.what === 'buio';
       // al ritorno i neon sfarfallano
       dim += ((dark ? 0.07 : 1) - dim) * Math.min(1, dt * (dark ? 20 : 5));

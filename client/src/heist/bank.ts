@@ -16,6 +16,7 @@ import {
   L,
   PHOTO_NAME,
   WHY_LINE,
+  BANK_H,
   bankLocal,
   STEP_RUN,
   STEP_WALK,
@@ -24,6 +25,7 @@ import {
   bankWorld,
   paneX,
   doorOf,
+  doorsOf,
   freshHeist,
   heistTime,
   inBank,
@@ -103,6 +105,9 @@ interface Man {
   shove: THREE.Vector3;
   /** strada fatta dall'ultimo passo che si è sentito */
   walked: number;
+  /** si sta calando dal soffitto: a che altezza è, e quanto va veloce */
+  drop: number;
+  fallV: number;
 }
 /** una cosa che si può fare qui: si guarda, si preme o si tiene premuto E */
 export interface BankJob {
@@ -306,9 +311,19 @@ export function createBank(d: BankDeps) {
       pitch: 0,
       shove: new THREE.Vector3(),
       walked: 0,
+      drop: fromAbove(net) ? BANK_H - 1.6 : 0,
+      fallV: 0,
     };
     return man;
   };
+  /** è appena comparso sotto una grata aperta da poco: si è calato da lì */
+  const fromAbove = (n: GuardNet) =>
+    !!inside?.holes.some(
+      (o) =>
+        o.vent &&
+        d.now() - Math.max(o.warn, h?.breaches[inside!.holes.indexOf(o)] ?? 0) < 5000 &&
+        Math.hypot(o.b.x - n.x, o.b.z - n.z) < 1.3,
+    );
   const kinds = new Map<string, GuardNet['kind']>();
   /** a terra: dal modello al ragdoll, con la spinta del colpo */
   const fall = (k: string, f: { at: Vec3; yaw: number }) => {
@@ -1063,7 +1078,7 @@ export function createBank(d: BankDeps) {
     if (!m) return out;
     const role = m.role;
     for (const id of ['banco', 'cancello'] as const)
-      if (!h.open.includes(id)) lock(add, id, at(doorOf(p, id), 1.2), 2.2);
+      if (!h.open.includes(id)) doorsOf(p, id).forEach((o, i) => lock(add, id, at(o, 1.2), 2.2, i));
     if (!h.loud)
       for (const id of SHUT_DOORS) {
         if (!h.open.includes(id)) continue;
@@ -1438,7 +1453,7 @@ export function createBank(d: BankDeps) {
     return m && m.role === role ? ' ★' : '';
   };
   /** una porta chiusa: con le chiavi, scassinata, o a spallate (il Forte, o tutti quando non c'è più da stare zitti) */
-  function lock(add: Add, id: DoorId, at: THREE.Vector3, reach: number) {
+  function lock(add: Add, id: DoorId, at: THREE.Vector3, reach: number, n = 0) {
     const role = mine()?.role;
     const card = id === 'cancello';
     const how = (card ? h!.card : h!.keys)
@@ -1455,7 +1470,7 @@ export function createBank(d: BankDeps) {
           ? L('il cancello', 'the gate', 'la reja')
           : L('la porta', 'the door', 'la puerta');
     add({
-      key: `porta:${id}:${how}`,
+      key: `porta:${id}:${n}:${how}`,
       at,
       reach,
       time: heistTime(how, role),
@@ -1704,7 +1719,13 @@ export function createBank(d: BankDeps) {
     m.yaw += wrap(m.net.yaw - m.yaw) * Math.min(1, dt * 11);
     // chi è preso fa mezzo passo indietro e torna al suo posto
     m.shove.multiplyScalar(Math.exp(-7 * dt));
+    if (m.drop > 0) {
+      m.fallV += 14 * dt;
+      m.drop = Math.max(0, m.drop - m.fallV * dt);
+      if (!m.drop) sfx.thud(m.pos.toArray() as Vec3, 0.7);
+    }
     m.mesh.group.position.copy(m.pos).add(m.shove);
+    m.mesh.group.position.y += m.drop;
     m.mesh.group.rotation.y = m.yaw;
     const { mode, kind } = m.net;
     const loud = !!h?.loud;
@@ -1822,6 +1843,80 @@ export function createBank(d: BankDeps) {
       beamIn = 1;
       d.send({ a: 'beam' });
     });
+  }
+  /** grate che tremano e muri che stanno per saltare: rumore e polvere prima, poi i pezzi */
+  const breaking: { o: BankInterior['holes'][number]; at: number; next: number; fresh: boolean }[] =
+    [];
+  function drawBreaches(dt: number) {
+    for (let i = breaking.length - 1; i >= 0; i--) {
+      const q = breaking[i]!;
+      const { o } = q;
+      const out = new THREE.Vector3(Math.cos(o.b.yaw), 0, -Math.sin(o.b.yaw));
+      const mid = o.home.clone();
+      if (!o.vent) mid.y += 1.2;
+      const dust = (n: number, wide: number, to: number, speed: number) => {
+        for (let k = 0; k < n; k++)
+          d.gunfx.smoke.puff(
+            mid
+              .clone()
+              .add(
+                new THREE.Vector3(
+                  (Math.random() - 0.5) * wide * (o.vent ? 1 : Math.abs(out.z) + 0.1),
+                  o.vent ? -0.1 : (Math.random() - 0.5) * wide,
+                  (Math.random() - 0.5) * wide * (o.vent ? 1 : Math.abs(out.x) + 0.1),
+                ),
+              )
+              .addScaledVector(out, o.vent ? 0 : 0.15),
+            {
+              from: 0.15,
+              to,
+              life: 1.4,
+              vel: o.vent
+                ? new THREE.Vector3(0, -speed, 0)
+                : out.clone().multiplyScalar(speed * (0.5 + Math.random())),
+              color: [0.7, 0.67, 0.6],
+              thick: 0.45,
+            },
+          );
+      };
+      if (d.now() < q.at) {
+        if ((q.next -= dt) > 0) continue;
+        q.next = 0.28;
+        dust(2, o.vent ? 0.8 : 1.6, 0.6, 0.7);
+        const p = mid.toArray() as Vec3;
+        if (o.vent) sfx.crash(p, 0.12);
+        else sfx.thud(p, 0.8);
+        continue;
+      }
+      breaking.splice(i, 1);
+      dust(o.vent ? 6 : 14, o.vent ? 0.9 : 1.9, o.vent ? 1 : 1.9, o.vent ? 1.6 : 2.6);
+      if (!q.fresh) continue;
+      const near = me ? 1 - mid.distanceTo(me.feet) / 16 : 0;
+      if (o.vent) {
+        sfx.crash(mid.toArray() as Vec3, 0.5);
+        const g = assetMesh('grata-soffitto', { variant: 'grata' }).group;
+        g.position.copy(mid).setY(mid.y - 0.1);
+        d.gunfx.toss(g, new THREE.Vector3(Math.random() - 0.5, -1, Math.random() - 0.5), clang);
+      } else {
+        sfx.explosion(mid.toArray() as Vec3);
+        if (near > 0) feel?.quake(near);
+        for (let k = 0; k < 6; k++) {
+          const g = assetMesh('varco-muro', { variant: 'coccio' }).group;
+          g.position
+            .copy(mid)
+            .addScaledVector(out, 0.4)
+            .add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5));
+          d.gunfx.toss(
+            g,
+            out
+              .clone()
+              .multiplyScalar(2 + Math.random() * 3)
+              .add(new THREE.Vector3(Math.random() - 0.5, 1 + Math.random() * 2, 0)),
+            (at) => sfx.thud(at, 0.3),
+          );
+        }
+      }
+    }
   }
   /** il cercapersone per terra accanto al corpo, finché suona */
   function drawPagers() {
@@ -2059,6 +2154,30 @@ export function createBank(d: BankDeps) {
           if (msg.broke && me && m.pos.distanceTo(me.feet) < 9) feel?.quake(0.45);
           return;
         }
+        case 'heistBreach': {
+          if (!inside) return;
+          const o = inside.holes[msg.i];
+          if (!o) return;
+          o.warn = msg.at;
+          breaking.push({ o, at: msg.at, next: 0, fresh: !o.gone });
+          if (msg.first) sfx.whistle(o.shut.position.toArray() as Vec3);
+          const close = !!me && o.home.distanceTo(me.feet) < 14;
+          if (!msg.first && !close) return;
+          return d.toast(
+            (msg.first ? L(`Ondata ${msg.n}: `, `Wave ${msg.n}: `, `Oleada ${msg.n}: `) : '') +
+              (o.vent
+                ? L(
+                    'si calano dalle grate del soffitto!',
+                    'they’re dropping from the ceiling vents!',
+                    '¡bajan por las rejillas del techo!',
+                  )
+                : L(
+                    'stanno facendo saltare il muro!',
+                    'they’re blowing the wall!',
+                    '¡están volando la pared!',
+                  )),
+          );
+        }
         case 'heistWave':
           sfx.doorKick(bankWorld({ ...doorOf(inside!.plan, msg.gate), y: 1 }));
           if (!msg.first) return;
@@ -2194,6 +2313,7 @@ export function createBank(d: BankDeps) {
         return;
       }
       inside.update(dt, d.now());
+      drawBreaches(dt);
       noises(dt);
       for (const [k, m] of men) {
         drawMan(m, dt);

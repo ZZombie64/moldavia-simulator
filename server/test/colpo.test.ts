@@ -15,6 +15,7 @@ import {
   bankLocal,
   foesMax,
   bankClear,
+  bankSees,
   bankPlan,
   bankRoute,
   bankTrouble,
@@ -232,7 +233,15 @@ test('i sacchi si vedono, da guardie e telecamere; nel cassone no', async () => 
     } else {
       const cam = plan.telecamere[0]!;
       // in mezzo al corridoio, tre metri davanti alla telecamera
-      const spot = { x: cam.x + Math.cos(cam.yaw) * 3.5, z: cam.z - Math.sin(cam.yaw) * 3.5 };
+      // (o un po' più in là, se in mezzo c'è un mobile)
+      const ahead = (k: number) => ({
+        x: cam.x + Math.cos(cam.yaw) * k,
+        z: cam.z - Math.sin(cam.yaw) * k,
+      });
+      const far = [3.5, 3, 2.5, 4, 4.5, 5].find(
+        (k) => bankFree(plan, [], ahead(k)) && bankSees(plan, [], ahead(0.45), ahead(k), 0.35),
+      )!;
+      const spot = ahead(far);
       const wall = how === 'guardia' ? { x: cam.x - Math.cos(cam.yaw) * -14, z: cam.z } : spot;
       at(a!, wall, { a: 'lay' });
     }
@@ -775,10 +784,11 @@ test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdo
   assert.equal(a!.all('heistWave').length, 0);
   a!.go(bankWorld(spot));
   pass(1);
-  // la prima squadra fa irruzione da tutte e due le porte: un avviso per porta, ma una squadra sola
-  const came = a!.all('heistWave');
+  // la prima spinta arriva da più lati insieme: un avviso per lato, e uno solo è il primo
+  const came = [...a!.all('heistWave'), ...a!.all('heistBreach')];
   assert.equal(came.filter((m) => m.first).length, 1, 'la squadra arriva');
-  assert.deepEqual(came.map((m) => m.gate).sort(), ['retro', 'strada']);
+  const ways = came.map((m) => (m.t === 'heistWave' ? m.gate : `buco ${m.i}`));
+  assert.ok(new Set(ways).size >= 2, `da più lati: ${ways.join()}`);
   assert.ok(
     until(() => !!a!.last('heist')!.heist.men.a!.down, 120),
     'chi resta lì cade',
@@ -859,7 +869,10 @@ test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async ()
   });
   assert.ok(heist(a!).fallen[k]);
   // qualcuno ha già risposto al suo cercapersone: qui conta solo chi trova il corpo
-  (run('corpo') as unknown as { state: HeistState }).state.pagers = {};
+  const st = (run('corpo') as unknown as { state: HeistState }).state;
+  st.pagers = {};
+  // (e non una telecamera)
+  st.camsOff = true;
   let looked = false;
   assert.ok(
     until(() => {
@@ -867,7 +880,7 @@ test('un corpo lasciato in giro: chi lo trova va a vedere, poi chiama', async ()
       return !!a!.last('heist')!.heist.loud;
     }, 600),
   );
-  assert.ok(looked, 'prima va a vedere');
+  assert.ok(looked, "prima va a vedere");
   assert.notEqual(heist(a!).why, 'centrale');
 });
 

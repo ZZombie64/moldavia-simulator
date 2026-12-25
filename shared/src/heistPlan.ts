@@ -1087,13 +1087,13 @@ function compose(rnd: Rnd): BankPlan | null {
     // telecamere negli angoli: i due corridoi sempre, poi quattro o cinque altre
     const corner = (id: RoomId): Spot => {
       const r = f.roomOf(id);
+      const long = r.x1 - r.x0 > 2.5 * (r.z1 - r.z0);
       let [e, s] = [rnd() < 0.5, rnd() < 0.5];
       // non addosso a una sirena: si va nell'angolo opposto
-      const [cx, cz] = [e ? r.x1 : r.x0, r.x1 - r.x0 > 20 ? (r.z0 + r.z1) / 2 : s ? r.z1 : r.z0];
+      const [cx, cz] = [e ? r.x1 : r.x0, long ? (r.z0 + r.z1) / 2 : s ? r.z1 : r.z0];
       if (sirene.some((q) => Math.hypot(q.x - cx, q.z - cz) < 1.1)) [e, s] = [!e, !s];
       const dx = e ? -1 : 1,
         dz = s ? -1 : 1;
-      const long = r.x1 - r.x0 > 20;
       // i corridoi stretti e lunghi verso il fondo: da un capo, guardando l'altro
       if (r.x1 - r.x0 < 4)
         return {
