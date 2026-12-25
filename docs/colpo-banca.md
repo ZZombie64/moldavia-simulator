@@ -130,6 +130,15 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 - Dalla scheda si **segue** un setup: durante la notte il segnale appare sulla mappa e il passo da fare in un angolo dello
   schermo. Si può smettere di seguirlo quando si vuole.
 
+### Le spese facoltative [decise da Phil, 25 dicembre; numeri: proposta]
+
+Sulla lavagna del colpo, di giorno e coi soldi della cassa. Nessuna è obbligatoria e valgono per un colpo solo, riuscito o
+no; se in banca non ci si è mai entrati restano pagate. Niente debiti né rate.
+
+- **Basista** (600 lei): la missione segna solo le cassette di sicurezza con dentro l'oro.
+- **Giubbotti** (300 a testa): 50 di vita in più per tutti.
+- **Riserva come si deve** (800): se l'auto della fuga è andata, ne aspetta una uguale e intera.
+
 ## I setup
 
 | Setup            | Serve per forza?         | Come si fa                                                                                                |

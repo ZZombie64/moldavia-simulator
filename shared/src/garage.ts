@@ -62,6 +62,34 @@ export const GARAGE_INFO: Record<
   ),
 };
 
+/**
+ * Il lusso [chiesto da Phil, 25 dicembre; prezzi: proposta]: si compra solo col capannone, si vede lì dentro e non serve
+ * a niente. Dove sta: client/src/garage/luxury.ts
+ */
+export type LuxuryId = 'biliardo' | 'tv' | 'neon';
+export const LUXURY: Record<LuxuryId, { name: string; desc: string; price: number }> = {
+  biliardo: tl(
+    { name: 'Biliardo', desc: 'Panno verde, sponde buone. Nessuno sa le regole', price: 3000 },
+    { name: 'Pool table', desc: 'Green felt, decent cushions. Nobody knows the rules' },
+    { name: 'Billar', desc: 'Paño verde, buenas bandas. Nadie se sabe las reglas' },
+  ),
+  tv: tl(
+    {
+      name: 'Televisore gigante',
+      desc: 'Grande come un armadio. Prende un canale solo',
+      price: 2800,
+    },
+    { name: 'Giant TV', desc: 'As big as a wardrobe. It gets one channel' },
+    { name: 'Tele gigante', desc: 'Grande como un armario. Pilla un solo canal' },
+  ),
+  neon: tl(
+    { name: 'Insegna al neon', desc: '«ГАРАЖ», rosa. Così non vi sbagliate', price: 2200 },
+    { name: 'Neon sign', desc: '“ГАРАЖ”, in pink. In case you forget where you are' },
+    { name: 'Letrero de neón', desc: '«ГАРАЖ», en rosa. Para no perderse' },
+  ),
+};
+export const LUXURY_IDS = Object.keys(LUXURY) as LuxuryId[];
+
 /** Il ponte: una pedana in fila col portone. Misure: mezza larghezza (x) e mezza lunghezza (z). */
 export const LIFT = {
   x: GARAGE_AT.x - 25.5,
@@ -110,6 +138,8 @@ export type GarageAction =
   /** rimettere in piedi il furgone portato da Navi, e i suoi pezzi (van.ts) */
   | { do: 'van' }
   | { do: 'vanPart'; id: string }
+  /** roba di lusso da mettere in mostra (LUXURY) */
+  | { do: 'luxury'; id: string }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */

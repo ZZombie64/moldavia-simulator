@@ -22,6 +22,9 @@ import {
   VAN_PARTS,
   VAN_PART_IDS,
   type VanPart,
+  LUXURY,
+  LUXURY_IDS,
+  type LuxuryId,
   type ExtraId,
   TOOL_USES,
   usesLeft,
@@ -98,6 +101,7 @@ export interface LobbyActions {
   grow(): void;
   /** il furgone: rimetterlo in piedi, o un suo pezzo */
   van(part?: VanPart): void;
+  luxury(id: LuxuryId): void;
   close(): void;
 }
 
@@ -192,6 +196,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
     bribeButton(g, act),
     garageButton(g, act),
     ...vanButtons(g, act),
+    ...luxuryButtons(g, act),
   );
   document
     .querySelectorAll<HTMLElement>('.panel-close')
@@ -274,16 +279,34 @@ function garageButton(g: GangState, act: LobbyActions) {
   return b;
 }
 
+/** un cartellino del negozio. `off`: perché non si può comprare ('locked', 'poor', 'max'), o niente */
+function card(name: string, desc: string, cost: string, off: string, buy?: () => void) {
+  const b = document.createElement('button');
+  b.className = off;
+  b.disabled = !!off;
+  b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
+  if (buy) b.onclick = buy;
+  return b;
+}
+
+/** il lusso (LUXURY): solo col capannone, che è dove si mette */
+function luxuryButtons(g: GangState, act: LobbyActions) {
+  if (garageOf(g) < 3) return [];
+  return LUXURY_IDS.map((id) => {
+    const { name, desc, price } = LUXURY[id];
+    const got = !!g.luxury?.includes(id);
+    return card(
+      name,
+      desc,
+      got ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA') : `${price} lei`,
+      got ? 'max' : g.money < price ? 'poor' : '',
+      () => act.luxury(id),
+    );
+  });
+}
+
 /** il furgone di Navi (shared/src/van.ts): prima dove trovarlo, poi quanto costa, poi i suoi pezzi */
 function vanButtons(g: GangState, act: LobbyActions) {
-  const card = (name: string, desc: string, cost: string, off: string, buy?: () => void) => {
-    const b = document.createElement('button');
-    b.className = off;
-    b.disabled = !!off;
-    b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small>${cost}</small>`;
-    if (buy) b.onclick = buy;
-    return b;
-  };
   const name = L('Furgone', 'Van', 'Furgoneta');
   if (!g.van)
     return [

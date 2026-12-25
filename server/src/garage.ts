@@ -21,6 +21,8 @@ import {
   usesGetaway,
   VAN,
   VAN_PARTS,
+  LUXURY,
+  type LuxuryId,
   type VanPart,
   hasMattress,
   ownsPart,
@@ -79,6 +81,8 @@ export class Garage {
         return this.grow(who);
       case 'van':
         return this.fixVan(who);
+      case 'luxury':
+        return this.luxury(who, a.id);
       case 'vanPart':
         return this.vanPart(who, a.id);
       case 'mattress':
@@ -260,17 +264,33 @@ export class Garage {
     const { gang } = this.host;
     if (!gang.van?.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
     if (!Object.hasOwn(VAN_PARTS, id) || gang.van.parts?.includes(id as VanPart)) return null;
-    const part = VAN_PARTS[id as VanPart];
-    if (gang.money < part.price)
+    return this.pay(who, VAN_PARTS[id as VanPart], () => {
+      gang.van!.parts = [...(gang.van!.parts ?? []), id as VanPart];
+    });
+  }
+
+  private luxury(who: { name: string; pos: Vec3 }, id: string) {
+    const { gang } = this.host;
+    if (garageOf(gang) < 3 || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (!Object.hasOwn(LUXURY, id) || gang.luxury?.includes(id as LuxuryId)) return null;
+    return this.pay(who, LUXURY[id as LuxuryId], () => {
+      gang.luxury = [...(gang.luxury ?? []), id as LuxuryId];
+    });
+  }
+
+  /** paga dalla cassa, prende e lo dice a tutti; o dice che i soldi non bastano */
+  private pay(who: { name: string }, o: { name: string; price: number }, take: () => void) {
+    const { gang } = this.host;
+    if (gang.money < o.price)
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
-    gang.money -= part.price;
-    gang.van.parts = [...(gang.van.parts ?? []), id as VanPart];
+    gang.money -= o.price;
+    take();
     this.host.toast(
       T(() =>
         L(
-          `${who.name} ha comprato: ${part.name}`,
-          `${who.name} bought: ${part.name}`,
-          `${who.name} ha comprado: ${part.name}`,
+          `${who.name} ha comprato: ${o.name}`,
+          `${who.name} bought: ${o.name}`,
+          `${who.name} ha comprado: ${o.name}`,
         ),
       ),
     );

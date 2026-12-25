@@ -12,11 +12,13 @@ import {
 } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import type { GangCar } from '../vehicles/car';
+import type { PointLight } from '../render/lights';
 import type { Physics } from '../world/physics';
 import { CarLift } from './carLift';
 import { CeilingLights } from './ceilingLights';
 import type { Act, Device } from './device';
 import { GarageRadio } from './garageRadio';
+import { Luxury } from './luxury';
 import { Parked } from './parked';
 import { Persian } from './persian';
 import { Shutter } from './shutter';
@@ -53,6 +55,7 @@ export class Garage {
   private readonly radio: GarageRadio;
   private readonly persian: Persian;
   private readonly parked: Parked;
+  private readonly luxury: Luxury;
   private readonly devices: Device[];
 
   constructor(
@@ -68,6 +71,7 @@ export class Garage {
     this.radio = new GarageRadio(act);
     this.persian = new Persian(scene);
     this.parked = new Parked(scene, phys);
+    this.luxury = new Luxury(scene, phys);
     this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian];
     this.workshop = new Workshop(camera, {
       act,
@@ -86,7 +90,11 @@ export class Garage {
   }
 
   get lights() {
-    return this.lamps.lights;
+    return [...this.lamps.lights, ...this.luxury.lights];
+  }
+
+  lit(l: PointLight) {
+    return this.lamps.lights.includes(l) || this.luxury.lights.includes(l);
   }
 
   /** lo snapshot del server */
@@ -102,6 +110,7 @@ export class Garage {
     this.day = day;
     this.money = gang.money;
     this.parked.sync(gang, day);
+    this.luxury.sync(gang);
     const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
     if (deal.unlocked !== this.getaway.unlocked || deal.owned !== this.getaway.owned) {
       this.getaway = deal;

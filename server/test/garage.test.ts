@@ -1,7 +1,15 @@
 // I tre garage (shared/src/garage.ts): si parte dal box, si cresce uno alla volta, e le bande di prima non perdono niente.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { GARAGE_INFO, RANKS, garageOf, inBase, type GangState } from '@game/shared';
+import {
+  GARAGE_INFO,
+  LUXURY,
+  LUXURY_IDS,
+  RANKS,
+  garageOf,
+  inBase,
+  type GangState,
+} from '@game/shared';
 import { loadGang, resetGang } from '../src/gangs.js';
 import { band, closeAll, saved } from './banco.js';
 
@@ -59,4 +67,20 @@ test('il salotto del capannone è base, il cortile lì davanti no', () => {
   assert.ok(inBase([-82, 0, 24]));
   assert.ok(!inBase([-82, 0, 31]));
   assert.ok(inBase([-95.5, 0, 31]));
+});
+
+test('il lusso: solo nel capannone, una volta sola, coi soldi', async () => {
+  const all = LUXURY_IDS.reduce((n, id) => n + LUXURY[id].price, 0);
+  for (const garage of [2, 3] as const) {
+    const [a] = await band(`lusso${garage}`, ['a'], { garage, money: all - 1 });
+    a!.go(HOME);
+    for (const id of [...LUXURY_IDS, LUXURY_IDS[0]!, 'toString'])
+      a!.say({ t: 'garage', action: { do: 'luxury', id } });
+    // manca un leu per l'ultimo
+    assert.deepEqual(a!.lobby.gang.luxury, garage === 3 ? LUXURY_IDS.slice(0, -1) : undefined);
+    assert.equal(
+      a!.lobby.gang.money,
+      garage === 3 ? LUXURY[LUXURY_IDS.at(-1)!].price - 1 : all - 1,
+    );
+  }
 });

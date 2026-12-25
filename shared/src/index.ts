@@ -6,7 +6,7 @@ import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { OwnedVan } from './van';
 import type { Gear, ToolId, Weapon } from './gear';
-import type { GarageLevel } from './garage';
+import type { GarageLevel, LuxuryId } from './garage';
 import type { ExtraId } from './extras';
 import type {
   GuardNet,
@@ -482,6 +482,8 @@ export interface GangState {
   carPaint?: number;
   /** quale dei tre garage (garage.ts); niente: l'officina, per le bande di prima */
   garage?: GarageLevel;
+  /** il lusso comprato per il capannone */
+  luxury?: LuxuryId[];
   /** il furgone (van.ts); niente: è ancora rotto a Navi */
   van?: OwnedVan;
   /** la spesa fatta allo Sputnik da ognuno (id del giocatore) */

@@ -180,7 +180,12 @@ suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 
 **Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
 l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
-il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta.
+il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Il lusso** [chiesto da Phil; prezzi:
+proposta], solo nel capannone e solo da mostrare: biliardo 3.000, televisore gigante 2.800, insegna al neon 2.200.
+
+**Spese facoltative** [decise da Phil, 25 dicembre; numeri: proposta]: si pagano di giorno, valgono una volta, niente
+debiti. Dallo Zio Tolea la mazzetta alla pattuglia (400: la milizia ci mette 45 secondi in più per una notte); sulla
+lavagna del colpo il basista, i giubbotti e la riserva buona (`docs/colpo-banca.md`).
 
 ### Il negozio di vestiti, «Видишь туфли — видишь деньги» [deciso da Phil il 15 dicembre]
 

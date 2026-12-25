@@ -464,6 +464,10 @@ async function main() {
         sfx.markPurchase();
         n.send({ t: 'garage', action: part ? { do: 'vanPart', id: part } : { do: 'van' } });
       },
+      luxury: (id) => {
+        sfx.markPurchase();
+        n.send({ t: 'garage', action: { do: 'luxury', id } });
+      },
       close: closePanel,
     };
   };
@@ -603,7 +607,7 @@ async function main() {
   // le luci dentro i palazzi restano accese anche di giorno; i lampioni no
   const indoor = new Set(city.lights.filter((l) => city.inBuilding(l.pos.x, l.pos.z)));
   const lightScale = (l: PointLight) =>
-    city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lights.includes(l) ? 1 : sky.night;
+    city.darkLights.has(l) ? 0 : indoor.has(l) || garage.lit(l) ? 1 : sky.night;
 
   /** la plastilina del mezzo su cui si sta (o della macchina, da fuori) è attaccata a lui, e lui ha la sua chiazza a terra */
   const one = new THREE.Vector3(1, 1, 1);

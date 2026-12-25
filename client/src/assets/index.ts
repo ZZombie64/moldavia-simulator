@@ -24,6 +24,7 @@ import { ARREDO_MERCATO } from './catalog/citta/mercato';
 import { SCALA_BALLATOIO } from './catalog/citta/scalaBallatoio';
 import { SCALE_INTERNE } from './catalog/citta/scaleInterne';
 import { GARAGE } from './catalog/citta/garage';
+import { LUSSO } from './catalog/citta/lusso';
 import { NEGOZI } from './catalog/negozi/negozi';
 import { PALAZZO19 } from './catalog/citta/palazzo19';
 import { QUARTIERE_EST } from './catalog/citta/quartiereEst';
@@ -53,6 +54,7 @@ export const ASSETS: AssetDef[] = [
   ...ARREDI,
   ...APPESI,
   ...GARAGE,
+  ...LUSSO,
   ...ARMI,
   ...ARSENALE,
   ...ATTREZZI,
