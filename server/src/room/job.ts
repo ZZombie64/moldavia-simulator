@@ -21,6 +21,7 @@ import {
   T,
   L,
   heistNeeds,
+  heistPay,
   GETAWAY_CAR,
   HEIST_MOTO,
   MOTO_HOME,
@@ -291,14 +292,14 @@ export class BankJob {
     const alive = [...this.room.clients.values()].filter((c) => !c.state.arrested);
     const mine = alive.map((c) => h.men[c.state.id]).filter((m) => !!m);
     const samovar = won && (h.samovar === 'auto' || this.samovarHome());
-    const loads = won
+    const brought = won
       ? h.car +
         (this.room.bikes.motoHome() ? (h.moto ?? 0) : 0) +
         mine.reduce((s, m) => s + m.bag, 0)
       : 0;
-    const ok = won && (loads > 0 || samovar);
+    const ok = won && (brought > 0 || samovar);
     // le cassette sono un di più: senza oro del caveau né samovar il colpo non è riuscito e non si pagano
-    const bonus = ok ? h.bonus : 0;
+    const { loads, bonus, unpaid } = heistPay(brought, ok ? h.bonus : 0, alive.length);
     const earned = (loads + bonus) * LOAD_VALUE + (samovar ? SAMOVAR_VALUE : 0);
     const out = [...this.room.clients.values()].filter((c) => c.state.arrested);
     const dead = out.filter((c) => c.state.dead).map((c) => c.state.name);
@@ -337,7 +338,15 @@ export class BankJob {
       bail,
       allOut: !won,
       gameOver: false,
-      heist: { won: ok, loads, bonus, samovar, loud: !!h.loud, crew: h.crew },
+      heist: {
+        won: ok,
+        loads,
+        bonus,
+        ...(unpaid ? { unpaid } : {}),
+        samovar,
+        loud: !!h.loud,
+        crew: h.crew,
+      },
     };
     this.room.backToDay();
   }

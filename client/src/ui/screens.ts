@@ -323,6 +323,9 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
     ? `<p style="text-align:center">${L('Carichi d’oro', 'Loads of gold', 'Cargas de oro')}: ${h.loads}${h.samovar ? L(' · e il samovar d’oro, in mostra nel garage', ' · and the golden samovar, on show in the garage', ' · y el samovar de oro, expuesto en el garaje') : ''}</p>` +
       (h.bonus
         ? `<p style="text-align:center">${L('Bonus dalle cassette', 'Bonus from the deposit boxes', 'Extra de las cajas de seguridad')}: ${h.bonus}</p>`
+        : '') +
+      (h.unpaid
+        ? `<p style="text-align:center">${L('Non pagati, erano la parte di chi non è tornato', 'Not paid, they were the share of those who didn’t make it back', 'Sin pagar, eran la parte de los que no han vuelto')}: ${h.unpaid}</p>`
         : '')
     : '';
   $('sum-body').innerHTML = `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}`;

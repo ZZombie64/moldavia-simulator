@@ -183,6 +183,18 @@ export const SILENT_SHOTS = 8;
 export const pileLoads = (crew: number) => 2 * Math.max(1, crew);
 export const loadsOf = (role: HeistRole | undefined) => (role === 'forte' ? 5 : 3);
 export const LOAD_VALUE = 300;
+/** i carichi del caveau che toccano a ognuno: le quattro pile divise per quanti siete */
+export const LOADS_EACH = 4 * pileLoads(1);
+/**
+ * Quanto si paga di quello che è arrivato in garage: la parte di chi è tornato, non di chi è partito. Se no in due
+ * rimasti di cinque, un viaggio dopo l'altro, si prendevano i soldi di tutti (Phil, 25 dicembre)
+ */
+export function heistPay(loads: number, bonus: number, home: number) {
+  const gold = Math.min(loads, home * LOADS_EACH);
+  // anche nelle cassette di sicurezza ce n'è uno a testa
+  const extra = Math.min(bonus, home);
+  return { loads: gold, bonus: extra, unpaid: loads - gold + (bonus - extra) };
+}
 /**
  * le cassette di sicurezza: quanti carichi ci sono in ognuna; in tutto uno a testa, alcune sono vuote. È un extra (Phil, 24
  * dicembre): non occupa il borsone e non toglie niente al caveau, si aggiunge alla paga se il colpo riesce
@@ -860,7 +872,9 @@ export function heistMission(
   const vault = h.open.includes('caveau');
   const armored = h.open.includes('blindata');
   const taken = h.car + (h.moto ?? 0) + men.reduce((s, m) => s + m.bag, 0);
-  const left = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
+  const lying = h.piles.reduce((s, n) => s + n, 0) + h.drops.reduce((s, d) => s + d.n, 0);
+  // quello che vi pagano ancora: la parte di chi è rimasto (heistPay)
+  const left = Math.min(lying, Math.max(0, alive.length * LOADS_EACH - taken));
   if (!h.inside)
     return {
       title: T(() => L('ANDATE ALLA BANCA DI NAVI', 'GO TO THE NAVI BANK', 'ID AL BANCO DE NAVI')),
@@ -1194,11 +1208,17 @@ export function heistMission(
             `Fill your bags with gold (${taken} taken, ${left} left)`,
             `Llenad las bolsas de oro (${taken} cogidas, quedan ${left})`,
           )
-        : L('L’oro è tutto vostro', 'All the gold is yours', 'Todo el oro es vuestro'),
+        : lying
+          ? L(
+              `Avete la vostra parte d’oro: ${LOADS_EACH} carichi a testa, di più non ve ne pagano`,
+              `You’ve got your share of the gold: ${LOADS_EACH} loads each, nobody pays for more`,
+              `Ya tenéis vuestra parte del oro: ${LOADS_EACH} cargas por cabeza, más no os pagan`,
+            )
+          : L('L’oro è tutto vostro', 'All the gold is yours', 'Todo el oro es vuestro'),
     ),
     done: left === 0,
     best: 'forte',
-    at: h.piles.flatMap((n, i) => (n ? [up(plan.piles[i]!, 0.6)] : [])),
+    at: left ? h.piles.flatMap((n, i) => (n ? [up(plan.piles[i]!, 0.6)] : [])) : [],
   });
   goals.push({
     id: 'samovar',
@@ -1335,6 +1355,8 @@ export interface HeistResult {
   loads: number;
   /** carichi trovati nelle cassette di sicurezza */
   bonus: number;
+  /** portati a casa ma non pagati: era la parte di chi non è tornato */
+  unpaid?: number;
   samovar: boolean;
   loud: boolean;
   /** quanti erano: da qui quanto valeva il samovar */
