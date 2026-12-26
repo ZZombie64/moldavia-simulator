@@ -1,8 +1,11 @@
 import {
   BRIDGE_RANK,
   DEV_BANK,
+  DEV_MONEY,
   DEV_PASSWORD,
   type DevAct,
+  GARAGE_INFO,
+  GARAGE_LEVELS,
   HEIST_PHOTOS,
   HEIST_ROLES,
   GUN_WORK,
@@ -11,6 +14,8 @@ import {
   L,
   RANKS,
   T,
+  type Txt,
+  garageOf,
   rankOf,
 } from '@game/shared';
 import { saveGangs } from '../gangs.js';
@@ -27,6 +32,109 @@ export class Dev {
     else if (act === 'colpo') this.prepare(userId);
     else if (act === 'banca') this.toBank(userId);
     else if (act === 'via') this.begin(userId);
+    else if (act === 'soldi') this.money();
+    else if (act === 'trofei') this.trophies(userId);
+    else if (act === 'grado' || act === 'garage' || act === 'tutto') {
+      // cambiano le case, il garage e i mezzi: a metà notte no
+      if (this.room.phase === 'night')
+        return this.room.refuse(this.room.clients.get(userId)!, () =>
+          L('Dev: questo solo di giorno', 'Dev: daytime only', 'Dev: esto solo de día'),
+        );
+      if (act === 'grado') this.rank(userId);
+      else if (act === 'garage') this.garage(userId);
+      else this.everything(userId);
+    }
+  }
+
+  /** salvato, rimandato a tutti e detto a tutti */
+  private done(text: Txt) {
+    saveGangs();
+    this.room.broadcastLobby();
+    this.room.toast(text);
+  }
+
+  private money() {
+    const { gang } = this.room;
+    gang.money += DEV_MONEY.add;
+    const { money } = gang;
+    this.done(
+      T(() =>
+        L(
+          `Dev: +${DEV_MONEY.add} lei, in cassa ${money}.`,
+          `Dev: +${DEV_MONEY.add} lei, ${money} in the kitty.`,
+          `Dev: +${DEV_MONEY.add} lei, ${money} en la caja.`,
+        ),
+      ),
+    );
+  }
+
+  private rank(userId: string) {
+    const { gang, trophies } = this.room;
+    const to = Math.min(rankOf(gang) + 1, RANKS.length - 1);
+    gang.earned = Math.max(gang.earned ?? 0, RANKS[to]!.at);
+    this.done(
+      T(() =>
+        L(
+          `Dev: grado «${RANKS[to]!.name}».`,
+          `Dev: rank “${RANKS[to]!.name}”.`,
+          `Dev: rango «${RANKS[to]!.name}».`,
+        ),
+      ),
+    );
+    trophies.check(userId);
+  }
+
+  private garage(userId: string) {
+    const { gang, trophies } = this.room;
+    const to = GARAGE_LEVELS[garageOf(gang)] ?? 3;
+    gang.garage = to;
+    this.done(
+      T(() =>
+        L(
+          `Dev: garage «${GARAGE_INFO[to].name}».`,
+          `Dev: garage “${GARAGE_INFO[to].name}”.`,
+          `Dev: garaje «${GARAGE_INFO[to].name}».`,
+        ),
+      ),
+    );
+    trophies.check(userId);
+  }
+
+  private trophies(userId: string) {
+    this.room.trophies.giveAll(this.room.clients.get(userId)!.state.name);
+    this.done(
+      T(() =>
+        L(
+          'Dev: tutti gli achievement presi.',
+          'Dev: all achievements unlocked.',
+          'Dev: todos los logros conseguidos.',
+        ),
+      ),
+    );
+  }
+
+  /** niente resta chiuso: i soldi per comprare, e in vendita anche quello che si sblocca coi colpi */
+  private everything(userId: string) {
+    const { room } = this;
+    const { gang } = room;
+    const { prep } = room.job;
+    gang.money = Math.max(gang.money, DEV_MONEY.all);
+    gang.earned = Math.max(gang.earned ?? 0, RANKS.at(-1)!.at);
+    gang.garage = 3;
+    prep.wins = Math.max(prep.wins, 1);
+    prep.moto = true;
+    gang.van = { ...gang.van, fixed: true };
+    room.van.reset();
+    room.trophies.giveAll(room.clients.get(userId)!.state.name);
+    this.done(
+      T(() =>
+        L(
+          'Dev: tutto sbloccato. Il resto si compra.',
+          'Dev: everything unlocked. The rest is for sale.',
+          'Dev: todo desbloqueado. Lo demás se compra.',
+        ),
+      ),
+    );
   }
 
   private skip() {

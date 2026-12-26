@@ -1663,7 +1663,11 @@ gli aiuti per chi sviluppa fino a che non si ricarica la pagina:
 - **F7, il menu** [chiesto da Phil, 25 dicembre]: si apre in partita sopra al gioco e si sceglie coi numeri, senza lasciare
   il mouse. **1** riporta davanti alla banca tutti quanti, l'auto della fuga e la moto, durante il colpo: chi è su un mezzo
   scende, chi è dentro la banca esce. **2** comincia il colpo da zero già lì: preparazioni fatte, un ruolo libero a chi non
-  ne ha, e una notte normale a metà si lascia perdere senza conti. **3** e **4** sono F9 e F8;
+  ne ha, e una notte normale a metà si lascia perdere senza conti. **3** e **4** sono F9 e F8. Per provare
+  gli acquisti [chiesto da Phil, 26 dicembre; quali voci: proposta], e il menu resta aperto: **5** mette 10.000 lei in cassa,
+  **6** alza di un grado, **7** dà il garage dopo, **8** dà tutti gli achievement, **9** sblocca tutto (almeno 200.000 lei, ultimo
+  grado, capannone, achievement, furgone aggiustato, auto della fuga e moto in vendita). 6, 7 e 9 solo di giorno. Restano nel
+  salvataggio: per provare conviene usarne uno a parte;
 - **F8, giorno/notte** [chiesto da Phil, 25 dicembre]: da qualunque punto della mappa, per tutta la banda. Di giorno parte
   la notte senza «pronti» (chi non ha un ruolo ne prende uno libero); di notte arriva l'alba coi conti di sempre. A metà
   del colpo si torna di giorno e basta: niente premi né perdite, e le preparazioni restano;

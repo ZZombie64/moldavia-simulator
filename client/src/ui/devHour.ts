@@ -14,8 +14,8 @@ export const devHour = {
   /** la partita in corso: c'è solo quando si è collegati (main.ts) */
   send: undefined as ((msg: ClientMessage) => void) | undefined,
 };
-/** le voci del menu, nell'ordine dei numeri; key: il tasto che la fa anche a menu chiuso */
-const ITEMS: { act: DevAct; name: Txt; key?: string }[] = [
+/** le voci del menu, nell'ordine dei numeri; key: il tasto che la fa anche a menu chiuso; more: il menu resta aperto */
+const ITEMS: { act: DevAct; name: Txt; key?: string; more?: boolean }[] = [
   {
     act: 'banca',
     name: T(() =>
@@ -46,6 +46,37 @@ const ITEMS: { act: DevAct; name: Txt; key?: string }[] = [
     name: T(() => L('Giorno / notte', 'Day / night', 'Día / noche')),
     key: 'F8',
   },
+  {
+    act: 'soldi',
+    more: true,
+    name: T(() => L('+10.000 lei', '+10,000 lei', '+10.000 lei')),
+  },
+  {
+    act: 'grado',
+    more: true,
+    name: T(() => L('Un grado in più', 'One rank up', 'Un rango más')),
+  },
+  {
+    act: 'garage',
+    more: true,
+    name: T(() => L('Garage più grande', 'Bigger garage', 'Garaje más grande')),
+  },
+  {
+    act: 'trofei',
+    more: true,
+    name: T(() => L('Tutti gli achievement', 'All achievements', 'Todos los logros')),
+  },
+  {
+    act: 'tutto',
+    more: true,
+    name: T(() =>
+      L(
+        'Tutto sbloccato, 200.000 lei',
+        'Everything unlocked, 200,000 lei',
+        'Todo desbloqueado, 200.000 lei',
+      ),
+    ),
+  },
 ];
 
 /** il menu in partita: un elenco numerato sopra al gioco, che continua */
@@ -65,7 +96,7 @@ function createMenu(run: (act: DevAct) => void) {
   const choose = (i: number) => {
     const q = ITEMS[i];
     if (!q) return;
-    show(false);
+    if (!q.more) show(false);
     run(q.act);
   };
   el.addEventListener('click', (e) => {

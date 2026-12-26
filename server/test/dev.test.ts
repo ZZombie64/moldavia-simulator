@@ -4,10 +4,16 @@ import { afterEach, test } from 'node:test';
 import {
   BRIDGE_RANK,
   DEV_BANK,
+  DEV_MONEY,
   DEV_PASSWORD,
   type DevAct,
   HEIST_ROLES,
   HEIST_SETUPS as ALL_SETUPS,
+  OUTFIT,
+  TROPHY_IDS,
+  getawayUnlocked,
+  lockOf,
+  motoUnlocked,
   rankOf,
 } from '@game/shared';
 import { Player, band, closeAll, pass, saved } from './banco.js';
@@ -76,4 +82,35 @@ test('il colpo comincia già davanti alla banca, e ci si torna tutti con l’aut
   pass(0.1);
   assert.equal(a!.last('snapshot')!.car.seats[0], null, 'giù dall’auto');
   assert.equal(b!.all('devTp').length, 2);
+});
+
+test('soldi e sblocchi: uno alla volta o tutto insieme, e solo con la password', async () => {
+  const [a, b] = await band('dev-soldi', ['a', 'b'], { garage: 1, money: 5 });
+  dev(a!, 'soldi', 'sbagliata');
+  assert.equal(saved('dev-soldi').money, 5);
+  dev(b!, 'soldi');
+  dev(b!, 'soldi');
+  assert.equal(a!.lobby.gang.money, 5 + 2 * DEV_MONEY.add);
+  dev(a!, 'grado');
+  assert.equal(rankOf(saved('dev-soldi')), 1);
+  dev(a!, 'garage');
+  assert.equal(saved('dev-soldi').garage, 2);
+  assert.ok(saved('dev-soldi').trophies?.officina, 'l’achievement del garage arriva da solo');
+  dev(a!, 'trofei');
+  assert.deepEqual(Object.keys(saved('dev-soldi').trophies!).sort(), [...TROPHY_IDS].sort());
+  // di notte i soldi sì, il garage no
+  dev(a!, 'tempo');
+  dev(a!, 'garage');
+  dev(a!, 'tutto');
+  assert.equal(a!.lobby.gang.garage, 2);
+  dev(a!, 'tempo');
+  dev(a!, 'tutto');
+  const g = saved('dev-soldi');
+  assert.ok(g.money >= DEV_MONEY.all && g.garage === 3 && g.van?.fixed);
+  assert.ok(getawayUnlocked(g) && motoUnlocked(g));
+  for (const list of Object.values(OUTFIT)) for (const c of list) assert.equal(lockOf(g, c), null);
+  // al massimo non si va oltre
+  dev(a!, 'garage');
+  dev(a!, 'grado');
+  assert.equal(saved('dev-soldi').garage, 3);
 });

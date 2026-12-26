@@ -7,9 +7,13 @@ import { BANK_OUT } from './heistPlan';
 export const DEV_PASSWORD = '1996_dev';
 /**
  * tempo: dalla notte al giorno e viceversa; colpo: tutte le preparazioni fatte; banca: durante il colpo, tutti e l'auto
- * davanti alla banca; via: il colpo pronto, cominciato e già davanti alla banca
+ * davanti alla banca; via: il colpo pronto, cominciato e già davanti alla banca. Per provare gli acquisti: soldi in cassa,
+ * il grado dopo, il garage dopo, tutti gli achievement; tutto: queste quattro al massimo, e i mezzi che si vincono
  */
-export type DevAct = 'tempo' | 'colpo' | 'banca' | 'via';
+export type DevAct =
+  'tempo' | 'colpo' | 'banca' | 'via' | 'soldi' | 'grado' | 'garage' | 'trofei' | 'tutto';
+/** quanti lei a ogni pressione, e quanti almeno con «tutto» */
+export const DEV_MONEY = { add: 10_000, all: 200_000 };
 
 /** davanti alla porta di strada: chi gioca in fila, dietro l'auto (e la moto) col muso verso il ponte */
 export const DEV_BANK = {
