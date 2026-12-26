@@ -16,6 +16,8 @@
   non cambia niente), `catalog/citta/scalaPortinaia.ts`, `world/city/building.ts` (solo le righe della guardiola)
 - **Lavoro di altri:** la guardiola di fred e i turni di Davide: ingombro, urti, porta, punti `sedia` e `telefono`, da dove
   guarda, quanto vede e per quanto sono quelli di prima. Il vetro resta un muro per i colpi
+- **Provato nel gioco:** al palazzo 10, di notte: dal portone si vede attraverso i vetri, il sonno, il risveglio e la
+  stiracchiata; da sveglia vede chi entra e chiama la milizia
 - **Provato:** foto in Blender del palazzo 10 e dei tre custodi di Navi, con le pose e la geometria vere del gioco, in vari
   momenti del giro, dal portone e da davanti. Un giro intero senza schermo a 60 fotogrammi al secondo: ogni verso parte una
   volta al suo secondo, e chi sta nell'androne è visto solo nei 25 secondi da sveglia. Gli urti e i percorsi della città
