@@ -70,7 +70,9 @@ export function buildNavi(city: BuildContext, ground: StaticBatch, rnd: () => nu
   buildBridge(ctx);
   buildPort(ctx, rnd);
   const trees = buildStreets(ctx, rnd);
-  for (const b of NAVI_BUILDINGS) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
+  // le case dei portuali, che hanno la scala vera, le monta city.ts con gli altri palazzi che si aprono
+  for (const b of NAVI_BUILDINGS)
+    if (b.open === undefined) buildBuilding(ctx, b, b.bi, rnd, [], [], ctx);
   buildOffice(ctx);
   buildHillRoads(ctx);
   // gli edifici della cartina, le vigne e l'arredo della collina, col loro generatore

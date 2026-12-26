@@ -189,8 +189,22 @@ export function drawNavi(pen: Pen, o: { seed?: number; heist?: boolean }): Drawi
   // ---- gli edifici
   for (const z of WAREHOUSES) pen.box(WAREHOUSE_X, z, 9, 15, MAP.shut, MAP.shutEdge);
   for (const b of NAVI_BUILDINGS) {
-    pen.box(b.x, b.z, b.w, b.d, MAP.shut, MAP.shutEdge);
-    busy.push({ x: b.x, z: b.z, w: b.w, h: b.d, cost: 0.6 });
+    // le case dei portuali: arancioni e col numero, come i palazzi aperti del quartiere
+    const robbed = b.open !== undefined;
+    pen.box(
+      b.x,
+      b.z,
+      b.w,
+      b.d,
+      robbed ? MAP.open : MAP.shut,
+      robbed ? INK : MAP.shutEdge,
+      robbed ? 1.8 : 1,
+    );
+    if (robbed) {
+      pen.text(String(b.num), b.x, b.z, H, INK);
+      homes.set(b.bi, { x: b.x, z: b.z, w: b.w, h: b.d });
+    }
+    busy.push({ x: b.x, z: b.z, w: b.w, h: b.d, cost: robbed ? 6 : 0.6 });
   }
   const enter = new Set(['municipio-navi', 'mercato-navi', 'chiesa-navi']);
   for (const b of PUBLIC) {

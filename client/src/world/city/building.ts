@@ -16,7 +16,7 @@ import { Skin, blur, cuts, onWall, shade as darker, type Hole } from '../grime';
 import { HALF, buildingNumber, entrances, faces, type Building } from './plan';
 import { wearFront, wearRoof, type FrontWear } from './facciata';
 import { EMBLEM_HALF, baseBalcony, baseTv, baseWindow, buildBaseBuilding, dressBase } from './base';
-import { SHAFT, THROUGH, buildStairwellBuilding, stairHalfW } from './stairwell';
+import { HATCH, SHAFT, THROUGH, buildStairwellBuilding, stairHalfW } from './stairwell';
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
 
 /** il centro della barricata della scala crollata, dal centro del vano (verso −x): in mezzo alla rampa crollata */
@@ -55,6 +55,8 @@ export interface Stairwell {
   };
   /** la scala col pozzo: le ringhiere dei pianerottoli sul vuoto, da cui si cala la roba in fondo */
   shaft?: { rails: { floor: number; a: THREE.Vector3; b: THREE.Vector3; out: THREE.Vector3 }[] };
+  /** la casa dei portuali: i portelloni da cui si cala la roba in strada; la scala è di legno e scricchiola */
+  hoist?: { rails: { floor: number; a: THREE.Vector3; b: THREE.Vector3; out: THREE.Vector3 }[] };
   /** la scala passante: la porta sul retro (sul filo del muro; fuori è −z) */
   back?: { x: number; z: number };
 }
@@ -266,6 +268,15 @@ function trim(
   paint.done();
 }
 
+/** sulle rampe di legno della casa dei portuali (non sui pianerottoli dei piani) */
+export const onWoodStairs = (w: Stairwell, p: THREE.Vector3) =>
+  !!w.hoist &&
+  Math.abs(p.x - w.x) < 1.4 &&
+  p.z > w.z &&
+  p.z < w.z + 4.2 &&
+  p.y > 0.1 &&
+  p.y < w.floors * FLOOR_H;
+
 export function buildBuilding(
   ctx: BuildContext,
   b: Building,
@@ -322,7 +333,8 @@ export function buildBuilding(
     const spiral = b.id === ELEVATOR_BUILDING;
     const collapse = b.stair === 'crollata' ? COLLAPSED_STAIRS[bi] : undefined;
     const gallery = b.stair === 'ballatoio';
-    const kind = b.stair === 'pozzo' || b.stair === 'passante' ? b.stair : undefined;
+    const kind =
+      b.stair === 'pozzo' || b.stair === 'passante' || b.stair === 'portuali' ? b.stair : undefined;
     apts.push(
       ...buildStairwellBuilding(inner, b, bi, doors[b.open]!, spiral, collapse, gallery, kind),
     );
@@ -376,6 +388,25 @@ export function buildBuilding(
         })),
       };
     }
+    if (kind === 'portuali') {
+      const at = (dx: number, k: number) =>
+        new THREE.Vector3(well.x + dx, k * FLOOR_H, b.z + b.d / 2);
+      well.hoist = {
+        rails: Array.from({ length: b.floors - 1 }, (_, i) => ({
+          floor: i + 1,
+          a: at(-0.4, i + 1),
+          b: at(0.4, i + 1),
+          out: new THREE.Vector3(0, 0, 1),
+        })),
+      };
+      // fuori, e si vedono anche da lontano: il portale con le ancore, la corda e il paranco sotto il tetto
+      const hang = (id: string, k: number, variant?: string) =>
+        stampAsset(ctx, id, well.x, k * FLOOR_H, b.z + b.d / 2, -Math.PI / 2, { variant });
+      hang('portale-portuali', 0);
+      hang('paranco', 1, 'gancio');
+      for (let k = 2; k < b.floors - 1; k++) hang('paranco', k, 'fune');
+      hang('paranco', b.floors - 1, 'testa');
+    }
     well.back = backDoor(b) ?? undefined;
     wells.push(well);
   } else if (b.base) buildBaseBuilding(inner, b);
@@ -387,6 +418,8 @@ export function buildBuilding(
   }
 
   const rear = backDoor(b);
+  /** la casa dei portuali: dove sta la colonna dei portelloni, sulla facciata del portone */
+  const hatch = b.stair === 'portuali' ? doors[b.open!]! : null;
   const real = openBalconies(b, bi);
   // tetto: bordo, casotti degli ascensori, antenne
   // (il palazzo della banda ha muri e tetto suoi, in Blender)
@@ -433,6 +466,14 @@ export function buildBuilding(
           if (i === b.open && b.stair === 'ballatoio') holes.push([t - 1.42, t + 1.42, 0, H]);
           else if (!inOpenGarage(b, t, 2)) holes.push([t - 0.74, t + 0.74, 0, 2.4]);
         });
+        if (hatch !== null)
+          for (let k = 1; k < b.floors; k++)
+            holes.push([
+              hatch - HATCH.half - 0.06,
+              hatch + HATCH.half + 0.06,
+              k * FLOOR_H - 0.06,
+              k * FLOOR_H + HATCH.h + 0.06,
+            ]);
         for (const r of real)
           holes.push([r.t - 0.62, r.t + 0.62, r.fl * FLOOR_H, r.fl * FLOOR_H + 2.14]);
         if (b.id === OPEN_GARAGE.building)
@@ -473,7 +514,9 @@ export function buildBuilding(
     const signs = isEntrance
       ? b.stair === 'ballatoio'
         ? []
-        : [...doors, ...ends.filter((t) => doors.every((q) => Math.abs(q - t) > 4))]
+        : hatch !== null
+          ? ends
+          : [...doors, ...ends.filter((t) => doors.every((q) => Math.abs(q - t) > 4))]
       : ends;
     const low = b.style === 'mosaico' && !longSide && b.floors < 9;
     if (!b.base) for (const t of signs) plate(t, low ? 1.7 : 3.9, low ? 1.5 : longSide ? 1.9 : 2.4);
@@ -517,6 +560,7 @@ export function buildBuilding(
       for (let c = 0; c < cols; c++) {
         const t = -f.len / 2 + (c + 0.5) * (f.len / cols);
         if (isEntrance && fl === 0 && doors.some((d) => Math.abs(d - t) < 2)) continue;
+        if (isEntrance && hatch !== null && Math.abs(hatch - t) < 2) continue;
         if (isEntrance && fl === 0 && b.base && t > b.base.x0 && t < b.base.x1) continue;
         if (isEntrance && fl === 0 && inOpenGarage(b, t, 0.7)) continue;
         // la porta sul retro della scala passante, coi bidoni accanto

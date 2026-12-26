@@ -74,6 +74,13 @@ export function spiralRise(th: number) {
   return (FLOOR_H * (a - SPIRAL_PHI)) / (2 * Math.PI - 2 * SPIRAL_PHI);
 }
 
+/**
+ * La casa dei portuali (blender/scale/portuali.py): la scala a due rampe, di legno, e sul muro davanti di ogni
+ * pianerottolo dal primo piano in su il portellone di carico: mezza larghezza e altezza
+ */
+export const HATCH = { half: 0.7, h: 2.1 };
+const PLANK: RGB = [0.3, 0.2, 0.13];
+
 export interface Bldg {
   x: number;
   z: number;
@@ -102,8 +109,8 @@ export function buildStairwellBuilding(
    * la scala esterna li mette building.ts
    */
   gallery = false,
-  /** la scala col pozzo o quella passante (SHAFT, THROUGH) */
-  kind?: 'pozzo' | 'passante',
+  /** la scala col pozzo o quella passante (SHAFT, THROUGH), o quella di legno dei portuali di Navi (HATCH) */
+  kind?: 'pozzo' | 'passante' | 'portuali',
 ): ApartmentInfo[] {
   const apartments: ApartmentInfo[] = [];
   const H = b.floors * FLOOR_H + 0.4;
@@ -134,6 +141,7 @@ export function buildStairwellBuilding(
   };
   const shaft = kind === 'pozzo';
   const through = kind === 'passante';
+  const docks = kind === 'portuali';
   const L = ex - stairHalfW(spiral);
   const R = ex + stairHalfW(spiral);
 
@@ -156,11 +164,23 @@ export function buildStairwellBuilding(
   const front = gallery ? fz : fz - WALL;
   if (!gallery) {
     // facciata del vano con il portone aperto
-    box(L, R, 2.3, H, fz - WALL, fz, b.color);
+    if (docks) {
+      // un buco per piano: il portellone di carico
+      const [h0, h1] = [ex - HATCH.half, ex + HATCH.half];
+      for (let k = 0; k < b.floors; k++) {
+        const y = k * FLOOR_H;
+        const top = k === b.floors - 1 ? H : y + FLOOR_H;
+        box(L, R, y + (k ? HATCH.h : 2.3), top, fz - WALL, fz, b.color);
+        if (!k) continue;
+        box(L, h0, y, y + HATCH.h, fz - WALL, fz, b.color);
+        box(h1, R, y, y + HATCH.h, fz - WALL, fz, b.color);
+        stampAsset(ctx, 'portellone-carico', X(ex), y, Z(fz), -Math.PI / 2, { variant: 'aperto' });
+      }
+    } else box(L, R, 2.3, H, fz - WALL, fz, b.color);
     box(L, ex - 0.6, 0, 2.3, fz - WALL, fz, b.color);
     box(ex + 0.6, R, 0, 2.3, fz - WALL, fz, b.color);
-    // pensilina sopra il portone
-    box(ex - 1.2, ex + 1.2, 2.45, 2.6, fz, fz + 1.3, PALETTE.concrete);
+    // pensilina sopra il portone (dai portuali no: ci si cala la roba davanti)
+    if (!docks) box(ex - 1.2, ex + 1.2, 2.45, 2.6, fz, fz + 1.3, PALETTE.concrete);
   } else {
     // dietro le nicchie il vano è pieno, per tutta l'altezza
     box(L, R, 0, H, 0, LANDING_Z, b.color);
@@ -223,7 +243,11 @@ export function buildStairwellBuilding(
               n: -1,
               a: L,
               b: R,
-              holes: k ? [] : [[ex - 0.6, ex + 0.6, -1, 2.3]],
+              holes: !k
+                ? [[ex - 0.6, ex + 0.6, -1, 2.3]]
+                : docks
+                  ? [[ex - HATCH.half, ex + HATCH.half, -1, HATCH.h]]
+                  : [],
             } as Run,
           ]),
     ]);
@@ -261,8 +285,8 @@ export function buildStairwellBuilding(
       addLight(ctx, X(ex + THROUGH.exit), y + 2.5, Z(-3.6), PALETTE.bulb, 1.3, 6);
     } else if (k > 0) {
       // pianerottolo del piano (il piano terra è il pavimento)
-      box(L, R, y - 0.2, y, LANDING_Z, front, PALETTE.concrete);
-      paint.slab(L, R, LANDING_Z, front, y, 0.2);
+      box(L, R, y - 0.2, y, LANDING_Z, front, docks ? PLANK : PALETTE.concrete);
+      if (!docks) paint.slab(L, R, LANDING_Z, front, y, 0.2);
     }
 
     // due appartamenti per pianerottolo
@@ -310,11 +334,16 @@ export function buildStairwellBuilding(
       if (!last) piece('scala-passante', k === 0 ? 'terra' : 'rampa');
       continue;
     }
+    if (docks) {
+      if (k > 0) piece('scala-portuali', last ? 'cima' : 'piano');
+      else piece('scala-portuali', 'terra');
+      if (!last) piece('scala-portuali', 'rampe');
+    }
     if (last || spiral || gallery) continue;
 
     // pianerottolo intermedio verso il fondo
-    box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, PALETTE.concrete);
-    paint.slab(L, R, 0, 1.2, y + FLOOR_H / 2, 0.2);
+    box(L, R, y + FLOOR_H / 2 - 0.2, y + FLOOR_H / 2, 0, 1.2, docks ? PLANK : PALETTE.concrete);
+    if (!docks) paint.slab(L, R, 0, 1.2, y + FLOOR_H / 2, 0.2);
 
     const broken = k === collapse;
     if (broken) {
@@ -331,7 +360,8 @@ export function buildStairwellBuilding(
         );
     }
     // rampa A: sale verso il fondo (lato sinistro); rampa B: torna verso il fronte (lato destro)
-    for (let j = 0; j < STEPS; j++) {
+    // (quelle dei portuali sono nel modello, di legno)
+    for (let j = 0; j < STEPS && !docks; j++) {
       const top = y + RISE * (j + 1);
       const zA = LANDING_Z - RUN * (j + 0.5);
       const worn = (n: number) => shade(PALETTE.concrete, 0.74 + 0.24 * cellHash(k, n, seed));
@@ -362,6 +392,9 @@ export function buildStairwellBuilding(
       RAMP_LEN / 2,
       [-RAMP_ANGLE, 0, 0],
     );
+    // il muretto fra le rampe: anche accanto alla crollata, sennò la barricata si aggirava dall'altra rampa
+    ctx.phys.still(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
+    if (docks) continue;
     // corrimano fra le due rampe (quello della rampa crollata sta nel modello, spezzato)
     if (!broken)
       ctx.clay.box(
@@ -384,8 +417,6 @@ export function buildStairwellBuilding(
       [0.42, 0.13, 0.1],
       [-RAMP_ANGLE, 0, 0],
     );
-    // il muretto fra le rampe: anche accanto alla crollata, sennò la barricata si aggirava dall'altra rampa
-    ctx.phys.still(X(ex), y + FLOOR_H / 2, Z(2.7), 0.03, FLOOR_H / 2, 1.5);
   }
   return apartments;
 

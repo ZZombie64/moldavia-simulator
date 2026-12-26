@@ -67,7 +67,7 @@ export interface Building extends Bldg {
   stair?: StairKind;
 }
 /** i tipi di scala [decisi da Phil]: uno per palazzo, fisso nella pianta */
-export type StairKind = 'portinaia' | 'crollata' | 'ballatoio' | 'pozzo' | 'passante';
+export type StairKind = 'portinaia' | 'crollata' | 'ballatoio' | 'pozzo' | 'passante' | 'portuali';
 
 export const PANEL: RGB[] = [
   [0.74, 0.72, 0.66],

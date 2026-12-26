@@ -40,7 +40,7 @@ import { buildDressing, buildStreets } from './streets';
 import { createTurf } from './prato';
 import { buildTerrain, createHeight } from './terrain';
 import { buildNavi, naviHigh } from '../navi/navi';
-import { LAND, NAVI_VILLA_LOTS, withNavi } from '../navi/layout';
+import { LAND, NAVI_OPEN, NAVI_VILLA_LOTS, withNavi } from '../navi/layout';
 
 // Un pezzo di Ciocana (380 m) a fine estate: palazzi a pannelli, torri, negozi, casette col giardino, un
 // mercato, il fosso con gli orti, strade storte e stradine fra i cortili. Quasi tutto è chiuso; sei palazzi
@@ -214,13 +214,17 @@ export function buildCity(seed: number, phys: Physics): City {
     }
     if (b.open === undefined)
       return buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inner);
+    buildOpen(b, b.open, rnd);
+  });
+  /** un palazzo dove si entra: la versione aperta, con scala e case, e quella chiusa, che è anche quella da lontano */
+  function buildOpen(b: Building, door: number, rnd: () => number) {
     // dentro si taglia per piano e per casa: tutti i piani insieme erano 390.000 triangoli in una mesh sola, ridisegnata
     // per ogni faccia d'ombra di ogni lampadina
     const inside: BuildContext = { ...batches(12, FLOOR_H), phys, lights: [], heightAt };
     const shut: BuildContext = { ...batches(), phys, lights: [], heightAt };
     buildBuilding(ctx, b, b.bi, rnd, apartments, stairwells, inside);
     const H = b.floors * FLOOR_H + 0.4;
-    const ex = b.x + entrances(b.w)[b.open]!;
+    const ex = b.x + entrances(b.w)[door]!;
     const front = b.z + b.d / 2;
     shut.clay.box(b.x, H / 2, b.z, b.w, H, b.d, b.color);
     stampAsset(shut, 'portone', ex, 0, front, -Math.PI / 2, { variant: 'luce-spenta' });
@@ -237,8 +241,13 @@ export function buildCity(seed: number, phys: Physics): City {
       shutDoors.push(phys.box(back.x, 1.1, back.z + 0.12, 0.6, 1.1, 0.12));
     }
     wings.set(b.bi, { inside, shut, doors: shutDoors });
+    if (b.stair === 'portuali')
+      for (let k = 1; k < b.floors; k++)
+        stampAsset(shut, 'portellone-carico', ex, k * FLOOR_H, front, -Math.PI / 2, {
+          variant: 'chiuso',
+        });
     ctx.lights.push(...inside.lights);
-  });
+  }
   // i tre garage della banda, uno acceso per volta (setGarage): urti e luci loro
   const garages = GARAGE_LEVELS.map((level) => {
     const solids: ReturnType<Physics['box']>[] = [];
@@ -257,7 +266,7 @@ export function buildCity(seed: number, phys: Physics): City {
   });
   buildGarages((level) => garages[level - 1]!.own);
   /** le villette sulla collina di Navi (world/navi/layout.ts): fuori dalla pianta del quartiere */
-  const solid = [...buildings, ...NAVI_VILLA_LOTS];
+  const solid = [...buildings, ...NAVI_VILLA_LOTS, ...NAVI_OPEN];
   const inBuilding = (x: number, z: number) =>
     solid.some((b) => {
       const [lx, lz] = buildingLocal(b, x, z);
@@ -317,6 +326,8 @@ export function buildCity(seed: number, phys: Physics): City {
   // Navi oltre il lago, col suo generatore: il quartiere resta com'era
   const naviGrows = buildNavi(ctx, inner.clay, mulberry32(seed ^ 0x4a71));
   for (const b of NAVI_VILLA_LOTS) buildVilla(ctx, inner, b, apartments, villas);
+  // le case dei portuali, sempre aperte, col generatore loro
+  for (const b of NAVI_OPEN) buildOpen(b, b.open!, mulberry32(0xd0c5 + b.bi));
   const grows = buildDressing(
     ctx,
     mulberry32(seed ^ 0x5eed),
@@ -418,6 +429,7 @@ export function buildCity(seed: number, phys: Physics): City {
     open: false,
     base: !!b.base,
   }));
+  const naviOpen = NAVI_OPEN.map((b) => ({ ...b, open: true }));
   const darkLights = new Set<PointLight>();
   let tonight = '';
   const setNight = (s: number) => {
@@ -427,8 +439,9 @@ export function buildCity(seed: number, phys: Physics): City {
     darkLights.clear();
     (marketOpen ? shopNight : shopDay).lights.forEach((l) => darkLights.add(l));
     for (const [bi, w] of built) {
-      const on = open.includes(bi);
-      planBuildings.find((p) => p.bi === bi)!.open = on;
+      const plan = planBuildings.find((p) => p.bi === bi);
+      const on = !plan || open.includes(bi); // chi non è nella pianta è a Navi: sempre aperto
+      if (plan) plan.open = on;
       for (const d of w.doors) d.setEnabled(!on);
       if (!on) w.inside.lights.forEach((l) => darkLights.add(l));
     }
@@ -512,7 +525,7 @@ export function buildCity(seed: number, phys: Physics): City {
       turf.see(at, q.grass);
       for (const { mesh, s } of far.outer) mesh.visible = at.distanceTo(s.center) - s.radius < view;
       // scale e appartamenti solo da vicino: da lontano basta la versione chiusa, un blocco pieno col portone
-      for (const b of planBuildings) {
+      for (const b of [...planBuildings, ...naviOpen]) {
         const w = built.get(b.bi);
         if (!w) continue;
         const near = Math.hypot(at.x - b.x, at.z - b.z) - Math.max(b.w, b.d) / 2 < q.inside;
@@ -525,10 +538,14 @@ export function buildCity(seed: number, phys: Physics): City {
     setClock: (now) => {
       clock = now;
     },
-    // le villette sono sempre aperte
+    // le villette sono sempre aperte, e le case dei portuali di Navi
     isOpen: (bi) => {
       const p = planBuildings.find((q) => q.bi === bi);
-      return !!p?.open || p?.small === 'casetta' || NAVI_VILLA_LOTS.some((b) => b.bi === bi);
+      return (
+        !!p?.open ||
+        p?.small === 'casetta' ||
+        [...NAVI_VILLA_LOTS, ...NAVI_OPEN].some((b) => b.bi === bi)
+      );
     },
     darkLights,
     baseDoor: {

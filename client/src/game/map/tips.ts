@@ -77,6 +77,8 @@ function aptHouse(id: string) {
     return L(`villetta ${k}`, `cottage ${k}`, `chalé ${k}`);
   }
   const bn = buildingNumber(b);
+  if (inNavi(id))
+    return L(`palazzo ${bn} di Navi`, `building ${bn} in Navi`, `bloque ${bn} de Navi`);
   return L(`palazzo ${bn}`, `building ${bn}`, `bloque ${bn}`);
 }
 /** «int. 5 · 3° piano sin.»: il numero scritto sulla porta. Una villetta non ne ha */

@@ -557,6 +557,7 @@ si giocano i due nuovi e i numeri: proposta]. Nessuno ha più la scala semplice 
 | Col pozzo (nuova)        | 9, 1, 5    |
 | Passante (nuova)         | 4, 3, 6    |
 | Chiocciola con ascensore | 19         |
+| Portuali (nuova)         | Navi 2, 4  |
 
 Il ballatoio sta sui palazzi bassi con la testata di destra libera. Nel 15, che ha cinque piani, è crollata la rampa
 fra il terzo e il quarto; nell'8 e nel 18 quella fra il quinto e il sesto.
@@ -567,6 +568,14 @@ fra il terzo e il quarto; nell'8 e nel 18 quella fra il quinto e il sesto.
 - **La scala passante:** il vano attraversa tutto il palazzo. Una rampa sola per piano, lunga e dritta, e accanto il
   corridoio per tornare al pianerottolo. Al piano terra il corridoio finisce in una porta di ferro sul retro: due uscite
   per scappare, ma anche due entrate per la milizia. Le notti che il palazzo è chiuso è chiusa anche lei.
+
+- **La casa dei portuali** [chiesto da Phil, 26 dicembre: un tipo nuovo di palazzina a Navi e due palazzine da derubare là;
+  com'è fatta e come si gioca: proposta]: un vecchio deposito di mattoni diventato case, coi numeri 2 (quattro piani) e 4
+  (tre) di Navi, 14 case in tutto. La scala è di legno e scricchiola come quella delle villette, piano se si sale
+  accucciati. In cambio a ogni piano, sul muro davanti del pianerottolo, c'è il portellone di carico: E cala la roba
+  trascinata in strada col paranco, o si scavalca e si salta (dal secondo piano in su ti stende). Tutt'e due sono aperte
+  ogni notte: tanto ci si arriva solo pagando il ponte. Le soffiate ne parlano solo se il ponte è pagato, e sulla cartina di
+  Navi sono arancioni col loro numero. Modelli: `blender/scale/portuali.py`.
 
 I tre tipi di partenza (fissi, dalla pianta) cambiano come si fa il palazzo:
 

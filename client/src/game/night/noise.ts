@@ -5,6 +5,7 @@ import type { City } from '../../world/city/city';
 import { FLOOR_H } from '../../world/context';
 import { createNoiseCauses } from '../blame';
 import { OTHER_FLOOR, STAIR_CREAK, VILLA_CELLAR_HEARING } from '../villas';
+import { onWoodStairs } from '../../world/city/building';
 import type { NightParts } from './parts';
 
 /** Quanto rumore ho fatto nell'ultimo mezzo secondo, e di cosa è fatto (per dire di chi è la colpa: game/blame.ts). */
@@ -136,8 +137,12 @@ export function createHearing(n: NightParts, wakeStep: (feet: THREE.Vector3) => 
           dt * shoes * sneak * (indoor ? (running ? 4.5 : 0.5) : running ? 0.4 : 0),
           'passi',
         );
-        // la scala di legno delle villette scricchiola, piano se si sale accucciati
-        if (!isDay && city.villas.some((v) => v.onStairs(player.feet))) {
+        // la scala di legno delle villette e quella dei portuali scricchiolano, piano se si sale accucciati
+        if (
+          !isDay &&
+          (city.villas.some((v) => v.onStairs(player.feet)) ||
+            city.stairwells.some((w) => onWoodStairs(w, player.feet)))
+        ) {
           makeNoise(
             dt * shoes * (player.crouching ? STAIR_CREAK.crouching : STAIR_CREAK.standing),
             'passi',

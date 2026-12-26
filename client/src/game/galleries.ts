@@ -6,6 +6,7 @@ import type { Stairwell } from '../world/city/building';
 // giù in strada (dal primo piano niente di male, più su l'atterraggio ti stende: player.takeLanding), e la roba che si
 // trascina si cala direttamente in strada invece di portarla giù per la scala. Le porte nella nicchia si vedono dalla
 // strada da sole: chi guarda (milizia, passanti) ha la sua vista contro i muri.
+// Dai portelloni della casa dei portuali di Navi, col paranco, uguale: in strada davanti al portone.
 // Lo stesso alla ringhiera della scala col pozzo: si salta nella tromba o ci si cala la roba, che arriva in fondo.
 
 /** quanto vicino alla ringhiera, e quanto si deve guardare fuori (coseno) */
@@ -22,11 +23,14 @@ export interface GalleryRail {
   out: THREE.Vector3;
   /** la tromba della scala col pozzo: in fondo c'è il pavimento del palazzo, non la strada */
   shaft?: boolean;
+  /** il portellone dei portuali: la roba va giù col paranco */
+  hoist?: boolean;
 }
 
 export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: number) => number) {
   const rails: GalleryRail[] = wells.flatMap((w) => [
     ...(w.gallery?.rails ?? []).map((r) => ({ bi: w.bi, ...r })),
+    ...(w.hoist?.rails ?? []).map((r) => ({ bi: w.bi, hoist: true, ...r })),
     ...(w.shaft?.rails ?? []).map((r) => ({ bi: w.bi, shaft: true, ...r })),
   ]);
   const seg = new THREE.Line3();
@@ -57,6 +61,12 @@ export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: num
           'E · cala la roba nella tromba',
           'E · lower the loot down the stairwell',
           'E · baja el botín por el hueco de la escalera',
+        );
+      if (dragging && r.rail.hoist)
+        return L(
+          'E · cala la roba in strada col paranco',
+          'E · lower the loot to the street with the hoist',
+          'E · baja el botín a la calle con la polea',
         );
       return dragging
         ? L(
