@@ -33,7 +33,7 @@ import { createLife } from './npc/life';
 import { createCarWatch } from './combat/knock';
 import { createStreetBodies } from './npc/streetBodies';
 import { createGangCar } from './vehicles/car';
-import { BIKE_ROOM, CAR_ROOM } from './vehicles/room';
+import { BIKE_ROOM } from './vehicles/room';
 import { createMoped } from './vehicles/moped';
 import { Garage } from './garage/garage';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
@@ -543,6 +543,7 @@ async function main() {
         if (game?.phase === want) game.moveHome();
       }
       garage.setGang(lobby.gang, want === 'day');
+      loot.setShelves(!!lobby.gang.van?.parts?.includes('scaffali'));
       // il 70cc di Prigozhin: ce l'ha montato se chi fa Fred l'ha comprato
       const fred = lobby.players.find((p) => p.role === 'fred');
       moped.tuned = !!fred && hasBoost(gearOf(lobby.gang, fred.id), 'motore70');
@@ -650,7 +651,7 @@ async function main() {
   const rideGrain = (bike: { position: THREE.Vector3; yaw: number } | null) => {
     const turn = bike ? heading.setFromAxisAngle(camera.up, bike.yaw) : car.quaternion;
     clayShared.uRide.value.compose((bike ?? car).position, turn, one).invert();
-    const { box, foot } = bike ? BIKE_ROOM : CAR_ROOM;
+    const { box, foot } = bike ? BIKE_ROOM : car.spec.room;
     clayShared.uRideMid.value.copy(box.mid);
     clayShared.uRideHalf.value.copy(box.half);
     clayShared.uRideFoot.value.copy(foot);
@@ -736,12 +737,18 @@ async function main() {
     const daylight = 1 - sky.night;
     setDaylight(daylight);
     // i passanti sotto la macchina: a terra come sacchi, poi via (prima, chi può, si butta di lato)
-    lifeCar.track(dt, car.position, car.quaternion);
+    lifeCar.track(dt, car.position, car.quaternion, car.spec.half);
     life.update(
       dt,
       daylight,
       game ? game.player.feet : camera.position,
-      { pos: car.position, vel: lifeCar.vel, honk: car.honking, quat: car.quaternion },
+      {
+        pos: car.position,
+        vel: lifeCar.vel,
+        honk: car.honking,
+        quat: car.quaternion,
+        half: car.spec.half,
+      },
       (game?.players ?? [])
         .filter((p) => p.id !== net?.selfId && p.pos[1] > -50)
         .map((p) => new THREE.Vector3(...p.pos)),

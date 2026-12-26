@@ -1,24 +1,9 @@
 import * as THREE from 'three';
 import { CAR_HOME, type Vec3 } from '@game/shared';
-import { AXLE, GETAWAY_REAR } from '../../assets/catalog/veicoli/veicoli';
 import type { Physics } from '../../world/physics';
-import {
-  BELLY,
-  BODY_Y,
-  DAMPER,
-  DECK,
-  FUGA,
-  HALF,
-  MASS,
-  RADIUS,
-  REDLINE,
-  REST,
-  ROLL_STOP,
-  SAG,
-  STIFF,
-  WHEELS,
-  WHEEL_Y,
-} from './data';
+import { BELLY, BODY_Y, DAMPER, REST, SAG, STIFF, WHEELS } from './data';
+import { CARS } from './kinds';
+import { buildPanels } from './panels';
 import { buildBody } from './shell';
 import { CarNow, FarDriver } from './state';
 import { Wheels } from './wheels';
@@ -30,45 +15,63 @@ export function createChassis(phys: Physics) {
   const st = new CarNow();
   const far = new FarDriver();
   const shell = buildBody();
-  const redline = () => REDLINE + st.stats.revs;
-  /** dove sta l'asse dietro: l'auto della fuga ha il passo più lungo */
-  const rearX = () => (shell.getaway ? GETAWAY_REAR : AXLE.rear);
-  /** ruote: raggio, e quanto stanno in fuori */
-  const radius = () => (shell.getaway ? FUGA.radius : RADIUS);
+  /** i numeri del mezzo che è adesso (car/kinds.ts) */
+  const spec = () => CARS[shell.kind];
+  const redline = () => spec().redline + st.stats.revs;
+  const rearX = () => spec().axle.rear;
+  const radius = () => spec().radius;
   /** la ruota com'è adesso: a terra si schiaccia, e la macchina si abbassa di quel tanto */
   const FLAT = 0.86;
   const tyre = () => radius() * (st.flat ? FLAT : 1);
-  const wheelZ = (w: { z: number }) => (shell.getaway ? Math.sign(w.z) * FUGA.track : w.z);
-  const wheelX = (w: { x: number; front: boolean }) => (w.front ? w.x : rearX());
+  const wheelZ = (w: { side: number }) => w.side * spec().axle.track;
+  const wheelX = (w: { front: boolean }) => (w.front ? spec().axle.front : rearX());
+  /** il mozzo a riposo */
+  const hubY = () => -BODY_Y + spec().hub;
   /** attacco delle ruote: più su, la macchina si abbassa (pezzi dell'assetto, sospensioni idrauliche) */
-  const wheelY = () => WHEEL_Y + st.stats.lower - st.rideNow;
+  const wheelY = () => hubY() + REST - SAG + st.stats.lower - st.rideNow;
 
   /**
    * molle più morbide di quelle di riferimento (STIFF): il peso le schiaccia di più, e senza altro andrebbero a
    * fine corsa e la scocca scenderebbe piano fino a terra. Così hanno più corsa e una lunghezza a riposo più lunga
    * di tanto quanto si schiacciano in più: da ferma la macchina sta alla stessa altezza.
-   * Le più dure alzano un filo la berlina; l'auto della fuga no: l'altezza la tengono le sospensioni idrauliche
+   * Le più dure alzano un filo la berlina; gli altri due no (`level`). `k`: quanto è dura la molla di quell'asse,
+   * `share`: quanto peso porta da vuoto (1 = metà)
    */
-  const extraSag = () => {
-    const extra = 9.81 / (4 * STIFF * st.stats.stiff) - SAG;
-    return shell.getaway ? extra : Math.max(0, extra);
+  const extraSag = (k: number, share: number) => {
+    const extra = (9.81 / (4 * STIFF * st.stats.stiff * k)) * share - SAG;
+    return spec().spring.level ? extra : Math.max(0, extra);
   };
 
   /** fino a dove si corica in curva prima del fine corsa: le molle di serie la lasciano piegare di più */
-  const rollSoft = () => (st.stats.antiroll < 1 ? 0.16 : ROLL_STOP.soft);
+  const rollSoft = () => spec().rollStop.soft[st.stats.antiroll < 1 ? 0 : 1];
 
   /** baricentro, nel sistema del collider (spostato avanti rispetto al corpo) */
   const com = () => {
-    const fx = (HALF.x + DECK) / 2;
+    const { hull, axle, com: at, cargo } = spec();
+    const fx = (hull.x1 + hull.x0) / 2;
     // relativo al collisore della scocca, che sta BELLY.lift / 2 più su
-    return { x: -fx + (AXLE.front + rearX()) / 2, y: -0.07 - BELLY.lift / 2, z: 0 };
+    const own = {
+      x: -fx + (axle.front + axle.rear) / 2 + at.x,
+      y: at.y - BELLY.lift / 2,
+      z: 0,
+    };
+    if (!cargo || !st.load) return own;
+    // la roba dietro lo tira indietro e in su
+    const k = st.load / mass();
+    const lifted = hull.y + BELLY.lift / 2;
+    own.x += (cargo.x - fx - own.x) * k;
+    own.y += (cargo.y - lifted - own.y) * k;
+    return own;
   };
 
-  const mass = () => MASS + st.stats.mass;
+  /** quanto pesa: vuota coi suoi pezzi, e con la roba dietro */
+  const empty = () => spec().mass + st.stats.mass;
+  const mass = () => empty() + st.load;
 
   const inertia = () => {
-    const k = mass() / 1350;
-    return { x: 420 * k, y: 2600 * k, z: 2100 * k };
+    const { x, y, z, at } = spec().inertia;
+    const k = mass() / at;
+    return { x: x * k, y: y * k, z: z * k };
   };
 
   /**
@@ -79,11 +82,16 @@ export function createChassis(phys: Physics) {
   const springs = () => {
     // in compressione cambiano poco (se no quelli stanchi andrebbero a pacco a ogni buca e la scocca toccherebbe
     // terra), in rilascio tanto: è il rilascio che la fa dondolare o fermare
-    const root = Math.sqrt(st.stats.stiff);
+    const { spring, axle, com: at } = spec();
+    // il baricentro più avanti della metà del passo carica le molle davanti
+    const lean = (2 * at.x) / (axle.front - axle.rear);
     for (const w of st.wheels.list) {
+      const k = w.front ? spring.front : spring.rear;
+      const root = Math.sqrt(st.stats.stiff * k);
       w.radius = tyre();
-      w.rest = REST + extraSag();
-      w.stiff = STIFF * st.stats.stiff;
+      w.rest = REST + extraSag(k, w.front ? 1 + lean : 1 - lean);
+      // la molla è quella anche con la roba dietro: a peso pieno, per ogni kg, regge meno
+      w.stiff = STIFF * st.stats.stiff * k * (empty() / mass());
       w.bump = DAMPER.compression * root * Math.max(1, st.stats.damp * 0.6);
       w.rebound = DAMPER.relaxation * root * st.stats.damp;
     }
@@ -93,7 +101,10 @@ export function createChassis(phys: Physics) {
   const hangWheels = () =>
     WHEELS.forEach((w, i) => st.wheels.list[i]!.at.set(wheelX(w), wheelY(), wheelZ(w)));
 
-  const roofY = () => (shell.getaway ? FUGA.roof : st.mattress ? 0.92 : 0.76);
+  const roofY = () => {
+    const { padded, y } = spec().roof;
+    return st.mattress && padded ? padded : y;
+  };
 
   function makeBody(
     dynamic: boolean,
@@ -114,66 +125,15 @@ export function createChassis(phys: Physics) {
       .setAngularDamping(0.35);
     if (vel) desc.setLinvel(vel[0], vel[1], vel[2]);
     st.body = world.createRigidBody(desc);
-    // scocca piena dal muso al lunotto; dietro il baule è un vano vero (fondo, pareti, coperchio)
-    const fx = (HALF.x + DECK) / 2,
-      fh = (HALF.x - DECK) / 2;
-    // il fondo alzato di BELLY.lift, il tetto dov'era
-    const bh = HALF.y - BELLY.lift / 2,
-      br = BELLY.round;
-    st.collider = world.createCollider(
-      RAPIER.ColliderDesc.roundCuboid(fh - br, bh - br, HALF.z - br, br)
-        .setTranslation(fx, -0.01 + BELLY.lift / 2, 0)
-        // baricentro basso e al centro della macchina, inerzia di una scatola lunga 4 m e larga 1.6
-        .setMassProperties(
-          mass(),
-          com(), // a metà fra gli assi, alto
-          // inerzia della scatola di prima (1350 kg) scalata sulla massa, un po' di più attorno a y:
-          // entra in curva pigra
-          inertia(),
-          { x: 0, y: 0, z: 0, w: 1 },
-        )
-        .setFriction(BELLY.friction)
-        .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min),
-      st.body,
+    const panels = buildPanels(phys, st.body, spec(), roofY(), (d) =>
+      // baricentro basso e a metà fra gli assi; inerzia di una scatola lunga come il mezzo, un po' di più attorno a y:
+      // entra in curva pigra
+      d.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 }),
     );
-    const part = (hx: number, hy: number, hz: number, x: number, y: number, z: number) =>
-      world.createCollider(
-        RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setMass(0).setFriction(0.8),
-        st.body,
-      );
-    // il tetto (col materasso, se c'è): ci si può salire sopra
-    st.roofCollider = part(0.6, 0.09, 0.66, -0.38, roofY(), 0);
-    const tx = (DECK - HALF.x) / 2,
-      th = (DECK + HALF.x) / 2;
-    // il fondo del baule: la faccia di sopra dov'era (ci si posa la roba), sotto alto e tondo dietro: era lui
-    // che strisciava in salita, con un metro di sbalzo dietro le ruote
-    world.createCollider(
-      RAPIER.ColliderDesc.roundCuboid(th - 0.03, 0.005, HALF.z - 0.05, 0.03)
-        .setTranslation(tx, 0.33 - BODY_Y, 0)
-        .setMass(0)
-        .setFriction(0.8),
-      st.body,
-    );
-    part(0.02, 0.28, HALF.z, -HALF.x + 0.02, 0.62 - BODY_Y, 0);
-    for (const sz of [-1, 1]) part(th, 0.28, 0.02, tx, 0.62 - BODY_Y, sz * (HALF.z - 0.02));
-    // i vani delle ruote dietro occupano un angolo del baule
-    for (const sz of [-1, 1]) part(0.08, 0.2, 0.11, DECK - 0.08, 0.55 - BODY_Y, sz * 0.67);
-    st.lidCollider = part(th, 0.03, HALF.z - 0.02, tx, 0.9 - BODY_Y, 0);
+    st.collider = panels.hull;
+    st.roofCollider = panels.roof;
+    st.lidCollider = panels.lid;
     st.lidCollider.setEnabled(st.lidAngle < 0.3);
-    // la pelle di fuori del baule, un dito più in là delle sue pareti: tonda e liscia, contro muri e cordoli scivola. Dentro
-    // la roba deve restare ferma, e lì le pareti fanno attrito
-    const skin = (hx: number, hy: number, hz: number, x: number, y: number, z: number) =>
-      world.createCollider(
-        RAPIER.ColliderDesc.roundCuboid(hx, hy, hz, 0.02)
-          .setTranslation(x, y, z)
-          .setMass(0)
-          .setFriction(BELLY.friction)
-          .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min),
-        st.body,
-      );
-    skin(th - 0.04, 0.001, HALF.z - 0.06, tx, 0.28 - BODY_Y, 0);
-    skin(0.001, 0.24, HALF.z - 0.03, -HALF.x - 0.01, 0.64 - BODY_Y, 0);
-    for (const sz of [-1, 1]) skin(th - 0.02, 0.24, 0.001, tx, 0.64 - BODY_Y, sz * (HALF.z - 0.01));
     st.wheels = new Wheels(phys, st.body);
     for (const w of WHEELS)
       st.wheels.add({
@@ -183,6 +143,18 @@ export function createChassis(phys: Physics) {
         rest: REST,
       });
     springs();
+  }
+
+  /** il corpo per un altro mezzo, dov'era quello di prima e con la stessa spinta */
+  function reshape() {
+    const v = st.body.linvel();
+    makeBody(st.driving, st.body.translation(), st.body.rotation(), [v.x, v.y, v.z]);
+  }
+  /** il peso è cambiato (pezzi, roba caricata): si sente subito */
+  function reweigh() {
+    springs();
+    if (st.driving)
+      st.collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
   }
 
   const [hx, hy, hz] = CAR_HOME.pos;
@@ -223,6 +195,10 @@ export function createChassis(phys: Physics) {
 
   return {
     makeBody,
+    reshape,
+    reweigh,
+    spec,
+    hubY,
     hx,
     hy,
     hz,
@@ -240,9 +216,7 @@ export function createChassis(phys: Physics) {
     shell,
     roofY,
     tyre,
-    springs,
     hangWheels,
-    com,
     inertia,
     mySeat,
     target,

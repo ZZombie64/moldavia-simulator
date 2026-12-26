@@ -8,7 +8,7 @@ const e = new THREE.Euler();
 /** lato dei riquadri in cui si raccolgono le scatole ferme (m) */
 const CELL = 16;
 /** i vetri: chi cammina ci sbatte, sguardi e colpi passano (il gruppo 0x10 non è fra quelli che i raggi vedono) */
-const PANE = 0x0010_ffff;
+export const PANE = 0x0010_ffff;
 const THROUGH = 0xffff_ffef;
 
 type BoxArgs = [

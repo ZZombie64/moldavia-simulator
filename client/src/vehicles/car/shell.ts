@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { CAR_PAINTS, GETAWAY_PAINT, type PartSlot } from '@game/shared';
+import { type CarKind, type PartSlot, paintOn } from '@game/shared';
 import { assetMesh } from '../../assets';
 import { SEDAN_PARTS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
 import { BODY_Y } from './data';
+import { CARS } from './kinds';
 
 /** un pezzo della libreria (berlina, motore, ruota…), con le parti in tinta del colore della vernice */
 export const piece = (id: string, variant?: string, paint?: RGB) => ({
@@ -14,6 +15,13 @@ export const piece = (id: string, variant?: string, paint?: RGB) => ({
 
 export type Piece = ReturnType<typeof piece>;
 
+/** la ruota di un mezzo: quella di serie della berlina è una variante, le altre no */
+export const rimOf = (kind: CarKind, look: string) => {
+  const { bare, model } = CARS[kind];
+  const rim = look || 'serie';
+  return piece(model.wheel, bare && rim === 'serie' ? undefined : rim);
+};
+
 /** stesso pezzo, altra vernice: si copiano solo i colori, le mesh sono uguali e restano dove sono */
 export function repaint(p: Piece, meshes: THREE.Mesh[], paint: RGB) {
   const fresh = meshesOf(piece(p.id, p.variant, paint).group);
@@ -22,16 +30,15 @@ export function repaint(p: Piece, meshes: THREE.Mesh[], paint: RGB) {
   );
 }
 
-/** il colore della carrozzeria per una vernice (la 0: la berlina scassata, opaca, o il rosso dell'auto della fuga) */
-export const paintColor = (paint: number, fuga = false) =>
-  fuga && paint === 0 ? GETAWAY_PAINT.color : (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!).color;
+/** il colore della carrozzeria per una vernice (la 0 è quella con cui il mezzo è nato) */
+export const paintColor = (paint: number, kind: CarKind = 'berlina') => paintOn(paint, kind).color;
 
-/** una scocca coi pezzi montati sopra: la berlina o l'auto della fuga */
+/** un mezzo coi pezzi montati sopra */
 export interface Shell {
+  kind: CarKind;
   m: Piece;
   /** le mesh da riverniciare, prese prima che ci si attacchino gli altri pezzi */
   meshes: THREE.Mesh[];
-  fuga: boolean;
   paint: number;
   /** i pezzi montati adesso, per posto: il modello e il nome di com'è */
   fitted: Map<string, { look: string; piece: Piece; meshes: THREE.Mesh[] }>;
@@ -43,7 +50,7 @@ export interface Shell {
  * della scocca comprati. Le parti in tinta (anche quelle dei pezzi) prendono la vernice.
  */
 export function buildBody() {
-  const m = piece('berlina', 'banda', paintColor(0));
+  const m = piece(CARS.berlina.model.body, CARS.berlina.model.variant, paintColor(0));
   m.group.position.y = -BODY_Y;
   // le mesh da riverniciare: prese adesso, prima che ci si attacchino gli altri pezzi e la roba del baule
   const bodyMeshes = meshesOf(m.group);
@@ -56,19 +63,21 @@ export function buildBody() {
   /** cofano e coperchio del baule: girano insieme alle parti degli altri pezzi che ci stanno sopra */
   const hood = [t.cofano!, rust.tags.cofano!];
   const lids = [t.baule!, rust.tags.baule!];
-  /** qui si attacca la roba nel baule: si vede con tutte e due le scocche */
+  /** i portelloni del furgone: due ante coi cardini di lato, l'anta sinistra per prima */
+  const doors: THREE.Object3D[] = [];
+  /** qui si attacca la roba nel baule: si vede con tutte le scocche */
   const ground = new THREE.Group();
   ground.position.y = -BODY_Y;
   g.add(ground);
   const sedanShell: Shell = {
+    kind: 'berlina',
     m,
     meshes: bodyMeshes,
-    fuga: false,
     paint: 0,
     fitted: new Map(),
   };
-  /** l'auto della fuga (blender/auto-fuga/): stessi assi davanti, posti e strumenti; si carica quando serve */
-  let getaway: Shell | null = null;
+  /** le scocche già fatte: l'auto della fuga e il furgone si caricano quando servono */
+  const shells: Partial<Record<CarKind, Shell>> = { berlina: sedanShell };
   let plates: THREE.Object3D | null = null;
   let now = sedanShell;
   /** monta (o toglie, con look '') un pezzo del file su un punto della scocca */
@@ -86,9 +95,9 @@ export function buildBody() {
       fitted.delete(slot);
     }
     if (!look) return;
-    const p = piece(id, look, paintColor(sh.paint, sh.fuga));
+    const p = piece(id, look, paintColor(sh.paint, sh.kind));
     if (at) p.group.position.copy(sh.m.anchors[at]!);
-    if (sh.fuga && slot === 'motore') {
+    if (sh.kind === 'fuga' && slot === 'motore') {
       // il suo vano è più basso, e il motore ci sta di traverso
       p.group.rotation.y = Math.PI / 2;
       p.group.scale.setScalar(0.86);
@@ -110,7 +119,7 @@ export function buildBody() {
     setPaint(next: number) {
       if (now.paint === next) return;
       now.paint = next;
-      const color = paintColor(next, now.fuga);
+      const color = paintColor(next, now.kind);
       repaint(now.m, now.meshes, color);
       for (const f of now.fitted.values()) repaint(f.piece, f.meshes, color);
       rust.group.visible = sedanShell.paint === 0;
@@ -118,27 +127,42 @@ export function buildBody() {
     setMattress(on: boolean) {
       bed.group.visible = on;
     },
-    setGetaway(on: boolean) {
-      if (on && !getaway) {
-        const f = piece('auto-fuga', undefined, paintColor(0, true));
+    setCar(kind: CarKind) {
+      if (!shells[kind]) {
+        const f = piece(CARS[kind].model.body, CARS[kind].model.variant, paintColor(0, kind));
         f.group.position.y = -BODY_Y;
-        getaway = { m: f, meshes: meshesOf(f.group), fuga: true, paint: 0, fitted: new Map() };
+        shells[kind] = { kind, m: f, meshes: meshesOf(f.group), paint: 0, fitted: new Map() };
         g.add(f.group);
-        // il portellone (lunotto compreso) e il cofano si alzano come quelli della berlina
-        lids.push(f.tags.baule!);
+        // il portellone (lunotto compreso) e il cofano si alzano come quelli della berlina; il furgone ha due ante
+        const second = f.tags['baule-2'];
+        if (second) doors.push(f.tags.baule!, second);
+        else lids.push(f.tags.baule!);
         hood.push(f.tags.cofano!);
       }
-      now = on ? getaway! : sedanShell;
-      if (getaway) getaway.m.group.visible = on;
-      m.group.visible = !on;
+      now = shells[kind]!;
+      for (const s of Object.values(shells)) s.m.group.visible = s === now;
+    },
+    get kind() {
+      return now.kind;
+    },
+    /** gli scaffali di Ponchutov nel vano del furgone (shared/src/van.ts) */
+    setShelves(on: boolean) {
+      if (shells.furgone)
+        fit(shells.furgone, 'scaffali', on ? 'scaffali' : '', CARS.furgone.model.kit);
     },
     /** le lamiere di Ponchutov, saldate sull'auto della fuga (shared/src/extras.ts) */
     setPlates(on: boolean) {
-      if (on && !plates && getaway) getaway.m.group.add((plates = piece('lamiere-fuga').group));
+      if (on && !plates && shells.fuga)
+        shells.fuga.m.group.add((plates = piece('lamiere-fuga').group));
       if (plates) plates.visible = on;
     },
-    get getaway() {
-      return now.fuga ? now.m.tags : null;
+    /** i pezzi del mezzo di adesso, se non è la berlina: leva, pedali, vetri… coi suoi stessi nomi */
+    get own() {
+      return now === sedanShell ? null : now.m.tags;
+    },
+    /** i punti del modello che si vede adesso (scarico, specchietti…) */
+    get spots() {
+      return now.m.anchors;
     },
     /** il modello che si vede adesso, con l'origine a terra */
     get shown() {
@@ -146,21 +170,22 @@ export function buildBody() {
     },
     /** come si vedono i pezzi nella carrozzeria: motore, marmitta, scocca (ruote e molle stanno fuori) */
     setLooks(looks: Record<PartSlot, string>) {
-      const { fuga } = now;
+      const { bare, model } = CARS[now.kind];
       fit(now, 'motore', looks.motore || 'serie', 'motore', 'motore');
-      fit(now, 'marmitta', looks.marmitta || (fuga ? '' : 'bucata'), 'marmitta', 'scarico');
+      fit(now, 'marmitta', looks.marmitta || (bare ? '' : 'bucata'), 'marmitta', 'scarico');
       for (const slot of ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'] as const)
-        fit(now, slot, looks[slot], fuga ? 'auto-fuga-kit' : 'pezzo-scocca');
+        fit(now, slot, looks[slot], model.kit);
       // i paraurti sportivi prendono il posto di quelli di serie, le altre marmitte quello del tubo di fabbrica
       const { tags } = now.m;
       tags['paraurti-davanti']!.visible = !looks.paraurti;
       tags['paraurti-dietro']!.visible = !looks['paraurti-dietro'];
-      if (fuga) tags['scarico-serie']!.visible = !looks.marmitta;
+      if (bare) tags['scarico-serie']!.visible = !looks.marmitta;
     },
     /** i pezzi della berlina, anche quando si usa l'altra */
     sedan: t,
     hood,
     lids,
+    doors,
     /** il modello, con l'origine a terra: ci si attacca la roba nel baule */
     ground,
     anchors: m.anchors,

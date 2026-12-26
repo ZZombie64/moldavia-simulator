@@ -3,6 +3,7 @@ import {
   MATTRESS_OFF_PRICE,
   PAINT_PRICE,
   paintOf,
+  paintOn,
   GARAGE_DOOR,
   GARAGE_INFO,
   GARAGE_LEVELS,
@@ -15,22 +16,24 @@ import {
   carOnLift,
   carAtMechanic,
   nearMechanic,
+  carKind,
+  CAR_KINDS,
+  CAR_SINK,
   carPartsOf,
   getawayUnlocked,
   GETAWAY_CAR,
-  GETAWAY_PAINT,
   keepCarParts,
   partOn,
   tvTime,
-  usesGetaway,
+  ownsCar,
+  seatsIn,
   VAN,
-  VAN_PARTS,
+  VAN_SHELVES,
   GANG_MOTO,
   motoUnlocked,
   LUXURY,
   LUXURY_MODES,
   type LuxuryId,
-  type VanPart,
   hasMattress,
   ownsPart,
   partById,
@@ -42,6 +45,7 @@ import {
   nearLift,
   L,
   T,
+  type CarKind,
   type CarState,
   type GangState,
   type GarageAction,
@@ -58,10 +62,26 @@ export interface GarageHost {
   isDay(): boolean;
   /** dove sono i giocatori */
   people(): Vec3[];
+  /** c'è ancora roba nel baule o nel vano */
+  loaded(): boolean;
   toast(text: Txt): void;
   /** salva la banda e la rimanda a tutti */
   gangChanged(): void;
   readonly table: BilliardsHost;
+}
+
+/** coll'articolo, per le scritte */
+const CAR_NAME: Record<CarKind, () => string> = {
+  berlina: () => L('la berlina', 'the saloon', 'la berlina'),
+  fuga: () => L('l’auto della fuga', 'the getaway car', 'el coche de la fuga'),
+  furgone: () => L('il furgone', 'the van', 'la furgoneta'),
+};
+
+/** vuota, coi posti e i finestrini del mezzo che è adesso */
+export function fitSeats(car: CarState, kind: CarKind) {
+  const n = seatsIn(kind);
+  car.seats = Array<string | null>(n).fill(null);
+  car.windows = Array<number>(n).fill(0);
 }
 
 /** Le regole del garage: ponte, vernice, saracinesca, luce e radio. */
@@ -106,7 +126,7 @@ export class Garage {
       case 'getaway':
         return this.buyGetaway(who);
       case 'car':
-        return this.useCar(who, a.fuga === true);
+        return CAR_KINDS.includes(a.kind) ? this.useCar(who, a.kind) : null;
       case 'grow':
         return this.grow(who);
       case 'van':
@@ -117,8 +137,8 @@ export class Garage {
         return this.deco(who.pos, a.id);
       case 'tv':
         return this.tv(who, a);
-      case 'vanPart':
-        return this.vanPart(who, a.id);
+      case 'shelves':
+        return this.shelves(who);
       case 'mattress':
         return this.mattress(who, a.on === true);
       case 'part':
@@ -197,10 +217,10 @@ export class Garage {
 
   private paint(who: { name: string; pos: Vec3 }, paint: number) {
     const { car, gang } = this.host;
-    const fuga = usesGetaway(gang);
-    // la 0 è la berlina scassata: non si torna indietro; per l'auto della fuga è il suo rosso, e si può
-    if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length) || (paint === 0 && !fuga))
-      return null;
+    const kind = carKind(gang);
+    // la 0 è la berlina scassata: non si torna indietro; per gli altri è il colore con cui sono nati, e si può
+    if (!inBase(who.pos) || !isIndex(paint, CAR_PAINTS.length)) return null;
+    if (paint === 0 && kind === 'berlina') return null;
     if (!this.host.isDay())
       return T(() =>
         L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),
@@ -217,16 +237,16 @@ export class Garage {
     if (gang.money < PAINT_PRICE)
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     gang.money -= PAINT_PRICE;
-    if (fuga) gang.getaway!.paint = paint;
+    if (kind === 'fuga') gang.getaway!.paint = paint;
+    else if (kind === 'furgone') gang.van!.paint = paint;
     else gang.carPaint = paint;
-    const color = () =>
-      (fuga && paint === 0 ? GETAWAY_PAINT : CAR_PAINTS[paint]!).name.toLowerCase();
+    const color = () => paintOn(paint, kind).name.toLowerCase();
     this.host.toast(
       T(() =>
         L(
-          `${who.name} ha ridipinto la macchina: ${color()}`,
-          `${who.name} repainted the car: ${color()}`,
-          `${who.name} ha repintado el coche: ${color()}`,
+          `${who.name} ha ridipinto ${CAR_NAME[kind]()}: ${color()}`,
+          `${who.name} repainted ${CAR_NAME[kind]()}: ${color()}`,
+          `${who.name} ha repintado ${CAR_NAME[kind]()}: ${color()}`,
         ),
       ),
     );
@@ -284,9 +304,9 @@ export class Garage {
     this.host.toast(
       T(() =>
         L(
-          `${who.name} ha pagato: il furgone va in moto. La notte vi aspetta fuori, accanto al garage`,
-          `${who.name} paid up: the van runs. At night it waits outside, next to the garage`,
-          `${who.name} ha pagado: la furgoneta arranca. Por la noche os espera fuera, junto al garaje`,
+          `${who.name} ha pagato: il furgone va in moto. È in garage: per usarlo si sceglie in officina, alla voce MEZZI`,
+          `${who.name} paid up: the van runs. It’s in the garage: pick it at the workshop, under RIDES`,
+          `${who.name} ha pagado: la furgoneta arranca. Está en el garaje: se elige en el taller, en VEHÍCULOS`,
         ),
       ),
     );
@@ -294,12 +314,13 @@ export class Garage {
     return null;
   }
 
-  private vanPart(who: { name: string; pos: Vec3 }, id: string) {
+  /** gli scaffali del furgone: li monta lui, anche se in quel momento si usa un altro mezzo */
+  private shelves(who: { name: string; pos: Vec3 }) {
     const { gang } = this.host;
     if (!gang.van?.fixed || !nearMechanic(who.pos) || !this.host.isDay()) return null;
-    if (!Object.hasOwn(VAN_PARTS, id) || gang.van.parts?.includes(id as VanPart)) return null;
-    return this.pay(who, VAN_PARTS[id as VanPart], () => {
-      gang.van!.parts = [...(gang.van!.parts ?? []), id as VanPart];
+    if (gang.van.parts?.includes('scaffali')) return null;
+    return this.pay(who, VAN_SHELVES, () => {
+      gang.van!.parts = [...(gang.van!.parts ?? []), 'scaffali'];
     });
   }
 
@@ -414,7 +435,7 @@ export class Garage {
       );
     if (his)
       return carAtMechanic(this.host.car)
-        ? (this.swapNo() ?? false)
+        ? (this.aboardNo() ?? false)
         : T(() =>
             L(
               'Porta la macchina qui davanti all’officina',
@@ -526,7 +547,7 @@ export class Garage {
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
     gang.money -= GETAWAY_CAR.price;
     gang.getaway = { on: false };
-    this.swap(true);
+    this.swap('fuga');
     this.host.toast(
       T(() =>
         L(
@@ -540,35 +561,41 @@ export class Garage {
     return null;
   }
 
-  /** quale delle due auto usa la banda: si scambiano sul ponte, l'altra resta in rimessa */
-  private useCar(who: { name: string; pos: Vec3 }, fuga: boolean): Txt | null {
+  /** quale mezzo usa la banda, uno solo: si scambiano sul ponte o da Ponchutov, gli altri restano in rimessa */
+  private useCar(who: { name: string; pos: Vec3 }, kind: CarKind): Txt | null {
     const no = this.workshopNo(who);
     if (no !== false) return no;
     const { gang } = this.host;
-    if (!gang.getaway || gang.getaway.on === fuga) return null;
+    if (!ownsCar(gang, kind) || carKind(gang) === kind) return null;
     const busy = this.swapNo();
     if (busy) return busy;
-    this.swap(fuga);
+    this.swap(kind);
     this.host.toast(
       T(() =>
-        fuga
-          ? L(
-              `${who.name} ha tirato fuori l’auto della fuga`,
-              `${who.name} brought out the getaway car`,
-              `${who.name} ha sacado el coche de la fuga`,
-            )
-          : L(
-              `${who.name} ha tirato fuori la berlina`,
-              `${who.name} brought out the saloon`,
-              `${who.name} ha sacado la berlina`,
-            ),
+        L(
+          `${who.name} ha tirato fuori ${CAR_NAME[kind]()}`,
+          `${who.name} brought out ${CAR_NAME[kind]()}`,
+          `${who.name} ha sacado ${CAR_NAME[kind]()}`,
+        ),
       ),
     );
     this.host.gangChanged();
     return null;
   }
 
+  /** per cambiare mezzo non ci dev'essere nessuno a bordo, né roba dentro: resterebbe su quello messo via */
   private swapNo() {
+    if (!this.host.loaded()) return this.aboardNo();
+    return T(() =>
+      L(
+        'C’è ancora roba dentro: prima va scaricata',
+        'There’s still stuff inside: unload it first',
+        'Aún hay cosas dentro: antes hay que descargarlas',
+      ),
+    );
+  }
+
+  private aboardNo() {
     return this.host.car.seats.some(Boolean)
       ? T(() =>
           L(
@@ -580,23 +607,25 @@ export class Garage {
       : null;
   }
 
-  /** l'altra auto al posto di questa, alla sua altezza da terra */
-  private swap(fuga: boolean) {
+  /** un altro mezzo al posto di questo, alla sua altezza da terra e coi suoi posti */
+  private swap(kind: CarKind) {
     const { car, gang } = this.host;
-    const level = (own: boolean) =>
-      own ? GETAWAY_CAR.ride[(car.ride ?? 0) + 1]! - GETAWAY_CAR.sink : 0;
-    const was = level(gang.getaway!.on);
-    gang.getaway!.on = fuga;
+    const level = (k: CarKind) =>
+      (k === 'fuga' ? GETAWAY_CAR.ride[(car.ride ?? 0) + 1]! : 0) - CAR_SINK[k];
+    const was = level(carKind(gang));
+    if (gang.getaway) gang.getaway.on = kind === 'fuga';
+    if (gang.van) gang.van.on = kind === 'furgone';
     car.ride = undefined;
     car.gear = undefined;
     car.trunk = false;
-    car.pos = [car.pos[0], car.pos[1] + level(fuga) - was, car.pos[2]];
+    car.pos = [car.pos[0], car.pos[1] + level(kind) - was, car.pos[2]];
+    fitSeats(car, kind);
   }
 
   /** il materasso: si toglie o si rimette, di giorno, con la macchina nel garage */
   private mattress(who: { name: string; pos: Vec3 }, on: boolean) {
     const { car, gang } = this.host;
-    if (!inBase(who.pos) || usesGetaway(gang) || hasMattress(gang) === on) return null;
+    if (!inBase(who.pos) || carKind(gang) !== 'berlina' || hasMattress(gang) === on) return null;
     if (!this.host.isDay())
       return T(() =>
         L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),

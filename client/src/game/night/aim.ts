@@ -51,8 +51,8 @@ export type Focus =
   /** la moto della banda */
   | { type: 'moto'; point: THREE.Vector3 }
   | { type: 'ride'; point: THREE.Vector3; id: JobRide }
-  /** il furgone della banda: di fianco, o dietro dove si carica */
-  | { type: 'van'; point: THREE.Vector3; back: boolean }
+  /** il furgone rotto di Navi */
+  | { type: 'van'; point: THREE.Vector3 }
   | { type: 'turner'; point: THREE.Vector3 }
   | { type: 'trunk'; point: THREE.Vector3 }
   /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
@@ -231,7 +231,8 @@ export function createAim(n: NightParts) {
     // sul ponte non si sale in macchina e non si apre il baule
     if (car.raised > 0.02) return { focus, liftable };
     // il baule si apre solo guardandolo bene e da vicino (prima bastava passarci accanto)
-    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2, 0.94))
+    // i portelloni del furgone sono alti come una porta: basta averli davanti
+    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2, car.spec.cargo ? 0.8 : 0.94))
       focus = { type: 'trunk', point: car.trunkPoint() };
     if (!focus && !player.riding && lookingAt(moped.point(), 2.4, 0.7))
       focus = { type: 'moped', point: moped.point() };
@@ -244,15 +245,9 @@ export function createAim(n: NightParts) {
         if (r.position.distanceTo(player.feet) < 4.2 && lookingAt(r.point(), 5, 0.6))
           focus = { type: 'ride', id, point: r.point() };
     if (!focus && !player.riding && van.ride) {
-      const tail = van.tail(van.ride);
       const point = van.ride.position.clone().setY(van.ride.position.y + 1.1);
-      if (
-        Math.hypot(tail.x - player.feet.x, tail.z - player.feet.z) < 2.3 &&
-        lookingAt(tail, 3, 0.6)
-      )
-        focus = { type: 'van', point: tail, back: true };
-      else if (point.distanceTo(player.feet) < 5.2 && lookingAt(point, 6, 0.6))
-        focus = { type: 'van', point, back: false };
+      if (point.distanceTo(player.feet) < 5.2 && lookingAt(point, 6, 0.6))
+        focus = { type: 'van', point };
     }
     if (!focus && !player.riding && jobs.turnerPoint && lookingAt(jobs.turnerPoint, 2.8, 0.7))
       focus = { type: 'turner', point: jobs.turnerPoint };
@@ -260,9 +255,10 @@ export function createAim(n: NightParts) {
       // la macchina è grossa: basta guardarla da vicino
       const c = car.position;
       const origin = camera.getWorldPosition(new THREE.Vector3());
-      v.set(c.x, c.y + 0.3, c.z).sub(origin);
+      const { dist: near, y } = car.spec.reach;
+      v.set(c.x, c.y + y, c.z).sub(origin);
       const dist = Math.hypot(v.x, v.z);
-      if (dist < 3.6 && v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.45)
+      if (dist < near && v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.45)
         focus = { type: 'car', point: c.clone() };
     }
     return { focus, liftable };

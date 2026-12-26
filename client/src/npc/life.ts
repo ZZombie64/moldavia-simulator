@@ -26,7 +26,6 @@ import { SHELTERS } from '../world/city/quartiere-ovest';
 import type { Line } from '../world/city/roads';
 import type { Physics } from '../world/physics';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { SEDAN } from '../assets/catalog/veicoli/berlina';
 import { PATROLS } from './militia/patrols';
 import { createTraffic, LANE, overlap, RIDES, type Obstacle, type Vehicle } from './traffic';
 import {
@@ -116,7 +115,6 @@ function trolleybus(laneZ: number) {
   return assetMesh('filobus', { n: laneZ }).group;
 }
 
-/** mezza macchina della banda, per sapere se una del traffico ci è finita dentro */
 /** chi ha un lavoro suo, e non sta solo fermo a guardarsi attorno */
 const WORKERS: Record<string, typeof createPonchutov> = {
   ponchutov: createPonchutov,
@@ -124,7 +122,6 @@ const WORKERS: Record<string, typeof createPonchutov> = {
   'franciscu-conturv': createFranciscu,
 };
 const POINT = { hl: 0.01, hw: 0.01 };
-const GANG_SIZE = { hl: SEDAN.L / 2, hw: SEDAN.W / 2 };
 
 /** più lontano di così un passante non si muove nemmeno (m) */
 const FAR = 230;
@@ -994,7 +991,14 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       dt: number,
       daylight: number,
       me: THREE.Vector3,
-      car?: { pos: THREE.Vector3; vel: THREE.Vector3; honk: boolean; quat: THREE.Quaternion },
+      car?: {
+        pos: THREE.Vector3;
+        vel: THREE.Vector3;
+        honk: boolean;
+        quat: THREE.Quaternion;
+        /** mezza lunghezza e larghezza */
+        half: { x: number; z: number };
+      },
       /** dove sono gli altri giocatori: passanti e macchine badano anche a loro */
       others: THREE.Vector3[] = [],
       /** i mezzi del colpo in banca in giro (heist/jobs.ts) */
@@ -1233,6 +1237,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             patrol,
           });
       };
+      /** mezza macchina della banda, per sapere se una del traffico ci è finita dentro */
+      const gangSize = { hl: car?.half.x ?? 0, hw: car?.half.z ?? 0 };
       let gang: { x: number; z: number; dx: number; dz: number } | null = null;
       if (car && car.pos.y < 3) {
         front.set(1, 0, 0).applyQuaternion(car.quat).setY(0).normalize();
@@ -1271,7 +1277,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             people.some(
               (p) => p.y < 1.2 && overlap(pose, trip.size, { ...pose, x: p.x, z: p.z }, POINT, 0.1),
             ) ||
-            (!!gang && overlap(pose, trip.size, gang, GANG_SIZE, c.solid ? -0.4 : 0.1));
+            (!!gang && overlap(pose, trip.size, gang, gangSize, c.solid ? -0.4 : 0.1));
           const jump = Math.hypot(pose.x - c.o.position.x, pose.z - c.o.position.z) > 2;
           if (c.solid && !jump) {
             c.body.setNextKinematicTranslation(at);

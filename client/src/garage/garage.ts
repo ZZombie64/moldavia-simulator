@@ -125,7 +125,7 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.gang = gang;
-    this.parked.sync(gang, day);
+    this.parked.sync(gang);
     this.luxury.sync(gang);
     this.billiards.sync(gang);
     this.getaway = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
@@ -143,6 +143,7 @@ export class Garage {
       this.parts = parts;
       this.car.setParts(parts);
     }
+    this.car.setShelves(!!gang.van?.parts?.includes('scaffali'));
     const paint = paintOf(gang);
     if (paint !== this.paint) {
       // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo

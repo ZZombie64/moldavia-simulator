@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, wrapAngle } from '@game/shared';
+import { L, VAN, wrapAngle } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { toast } from '../../ui/screens';
 import type { Sidecar } from '../../vehicles/sidecar';
@@ -52,7 +52,7 @@ export function createRides(n: NightParts, body: Body) {
         : car.towing
           ? // più indietro e più alta: si vede anche il furgone attaccato
             { dist: 11, look: 1.6, up: 4.2, aim: 0.6 }
-          : { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 };
+          : car.spec.view;
     const c = bike ? bike.position : car.position;
     const fw = bike
       ? new THREE.Vector3(Math.cos(bike.yaw), 0, -Math.sin(bike.yaw))
@@ -168,19 +168,6 @@ export function createRides(n: NightParts, body: Body) {
     view.visible = false;
     st.holdE = false;
     sfx.carDoor();
-    if (sc === van.ride) {
-      // nel cassone non ci sono finestre: si guarda da fuori
-      st.ride.chase = chaseCam.fresh = sc.inBack;
-      return toast(
-        sc.mine
-          ? L(
-              'Al volante. Dietro ci sta di tutto, ma si sente arrivare da lontano.',
-              'At the wheel. Anything fits in the back, but they hear it coming.',
-              'Al volante. Detrás cabe de todo, pero se oye de lejos.',
-            )
-          : L('Passeggero.', 'Passenger.', 'De pasajero.'),
-      );
-    }
     if (sc === moto.ride)
       return toast(
         L(
@@ -292,8 +279,8 @@ export function createRides(n: NightParts, body: Body) {
       if (!mine && st.ride.moped) leaveMoped(true);
       moped.controls = free() && st.ride.moped;
       moped.preStep(dt, throwOff);
-      const all = [sidecar, moto.ride, ...jobs.rides.values(), van.ride];
-      const mineS = all.find((r) => r?.aboard) ?? null;
+      const all = [sidecar, moto.ride, ...jobs.rides.values()];
+      const mineS = all.find((r) => r?.mine) ?? null;
       if (
         mineS &&
         !st.ride.sidecar &&
@@ -331,6 +318,11 @@ export function createRides(n: NightParts, body: Body) {
         }
         view.visible = true;
       }
+      // la roba nel vano del furgone pesa: chi guida la sente (vehicles/car/kinds.ts)
+      if (mySeat === 0 && car.spec.cargo)
+        car.cargo =
+          Object.values(net.world.items).filter((s) => s.at === 'van').length /
+          (VAN.space + VAN.shelves);
       car.controls = free() && mySeat === 0;
       view.seated = player.riding;
       car.armed = view.visible;
@@ -353,11 +345,7 @@ export function createRides(n: NightParts, body: Body) {
           makeNoise(
             dt *
               (0.6 + Math.min(1, Math.abs(st.ride.which.speed) / 15) * 0.9) *
-              (st.ride.which === sidecar || st.ride.which === moto.ride
-                ? 1
-                : st.ride.which === van.ride
-                  ? van.noise
-                  : 0.4),
+              (st.ride.which === sidecar || st.ride.which === moto.ride ? 1 : 0.4),
             'motorino',
           );
         if (st.ride.moped)

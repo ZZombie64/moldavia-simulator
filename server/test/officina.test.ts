@@ -40,7 +40,7 @@ async function lifted(name: string, wins: number) {
 test('l’auto della fuga si compra solo dopo un colpo riuscito', async () => {
   const a = await workshop('officina0', 0);
   a.say({ t: 'garage', action: { do: 'getaway' } });
-  a.say({ t: 'garage', action: { do: 'car', fuga: true } });
+  a.say({ t: 'garage', action: { do: 'car', kind: 'fuga' } });
   assert.equal(saved('officina0').getaway, undefined);
   assert.equal(saved('officina0').money, MONEY);
 });
@@ -58,7 +58,7 @@ test('comprata, prende il posto della berlina: pezzi e vernice restano di ognuna
   assert.equal(live('officina1').getaway?.paint, 2);
   assert.deepEqual(gang().carParts?.owned, ['motore-1'], 'quelli della berlina non si toccano');
   assert.notEqual(gang().carPaint, 2);
-  a.say({ t: 'garage', action: { do: 'car', fuga: false } });
+  a.say({ t: 'garage', action: { do: 'car', kind: 'berlina' } });
   assert.equal(gang().getaway?.on, false);
   assert.equal(gang().getaway?.paint, 2, 'resta sua anche da ferma');
   const spent = GETAWAY_CAR.price + partById('motore-1')!.price + partById('spoiler')!.price;

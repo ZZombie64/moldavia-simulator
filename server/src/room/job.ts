@@ -25,7 +25,8 @@ import {
   L,
   heistNeeds,
   heistPay,
-  GETAWAY_CAR,
+  CAR_SINK,
+  carKind,
   HEIST_MOTO,
   MOTO_HOME,
   heistCarHome,
@@ -36,6 +37,7 @@ import {
   type ChasePhase,
   type Vec3,
 } from '@game/shared';
+import { fitSeats } from '../garage.js';
 import { HeistJobs } from '../jobs.js';
 import { HeistRun } from '../heist.js';
 import { saveGangs } from '../gangs.js';
@@ -245,9 +247,10 @@ export class BankJob {
     // nel resto del gioco ognuno ha il suo ruolo di sempre: chi non l'ha scelto ne prende uno libero
     for (const o of all) o.state.role ??= this.room.freeRole();
     this.room.startNight();
-    // al posto della berlina c'è l'auto rubata, che sta un filo più bassa
-    if (!this.room.gang.getaway?.on) this.room.car.pos = lower(this.room.car.pos, GETAWAY_CAR.sink);
+    // al posto del mezzo della banda c'è l'auto rubata, con la sua altezza e i suoi quattro posti
+    this.room.car.pos = lower(this.room.car.pos, CAR_SINK.fuga - CAR_SINK[carKind(this.room.gang)]);
     this.room.heist = this.newRun(false);
+    fitSeats(this.room.car, 'fuga');
     this.homeSince = 0;
     // in cinque: la moto aspetta fuori dal garage
     this.room.bikes.sidecar =
@@ -263,7 +266,7 @@ export class BankJob {
             rider: null,
           };
     this.room.bikes.motoBy = null;
-    // il furgone resta a casa: si scappa con l'auto rubata
+    // stanotte niente relitto da trainare
     this.room.van.state = null;
     this.room.bikes.own = null;
     this.setups = null;

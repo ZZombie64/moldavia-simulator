@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  type CarKind,
   type CarParts,
   type CarState,
   type ClientMessage,
@@ -11,12 +12,13 @@ import { sfx } from '../audio/sfx';
 import type { Physics } from '../world/physics';
 import { createCabin } from './car/cabin';
 import { createChassis } from './car/chassis';
-import { DECK, EYE, GEAR_NAMES, HALF, IDLE, SEATS } from './car/data';
+import { EYE, GEAR_NAMES, IDLE } from './car/data';
 import { createDriving } from './car/driving';
 import { createLooks } from './car/looks';
 import { createCarSound } from './car/sound';
 
-// La macchina della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto.
+// Il mezzo della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto; o l'auto della fuga, o il
+// furgone aggiustato (GangState: carKind). Cosa li distingue sta tutto in una tabella, car/kinds.ts.
 // Fisica: un corpo di Rapier su quattro ruote nostre (car/wheels.ts: molle, tamponi, gomme), trazione dietro, davanti
 // sull'auto della fuga; motore con la sua curva di coppia, cambio manuale a 4 marce con la frizione che fa da sola, barre
 // antirollio, aria e rotolamento (car/driving.ts).
@@ -49,13 +51,11 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     keys,
     far,
     shell,
+    spec,
     roofY,
     tyre,
-    springs,
+    reweigh,
     hangWheels,
-    com,
-    mass,
-    inertia,
     mySeat,
     target,
     redline,
@@ -81,7 +81,6 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     moveLids,
     shine,
     ground,
-    anchors,
     renderMirrors,
   } = looks;
   const wheel = createDriving(phys, chassis);
@@ -89,11 +88,14 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const cabin = createCabin(chassis, looks);
   const { serverNow, windows, moveWindows, fillSmoke, playMusic, tape, tapeFile } = cabin;
   const noise = createCarSound(chassis);
-  const { engine, struck, sound, feelCrash } = noise;
+  const { voice, struck, sound, feelCrash } = noise;
 
   // ---- pezzi montati: numeri per la fisica e come si vedono (ruote e molle stanno fuori dalla carrozzeria)
   let ownParts: CarParts = NO_PARTS;
   let ownPaint = 0;
+  let shelves = false;
+  /** i kg di roba caricata; li sente solo chi ha un vano da carico (il furgone) */
+  let load = 0;
   /** si gioca il colpo in banca: c'è l'auto rubata */
   let heistOn = false;
   /** con le lamiere di Ponchutov */
@@ -178,7 +180,14 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     },
     /** adesso è l'auto della fuga (rubata per il colpo, o comprata): si alza e si abbassa */
     get fuga() {
-      return !!shell.getaway;
+      return shell.kind === 'fuga';
+    },
+    /** che mezzo è adesso, e le sue misure */
+    get kind(): CarKind {
+      return shell.kind;
+    },
+    get spec() {
+      return spec();
     },
     /** l'altezza scelta: -1 bassa, 0 normale, 1 alta */
     get ride() {
@@ -189,7 +198,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       if (on === st.mattress) return;
       st.mattress = on;
       showMattress(on);
-      st.roofCollider.setTranslationWrtParent({ x: -0.38, y: roofY(), z: 0 });
+      st.roofCollider.setTranslationWrtParent({ x: spec().roof.x, y: roofY(), z: 0 });
     },
     /** nel colpo in banca si guida l'auto della fuga rubata, anche se la banda usa la berlina */
     setGetaway(on: boolean, driver = false, plates = false) {
@@ -218,24 +227,39 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** i pezzi della banda: si vedono (se non c'è un'anteprima), si sentono, e cambiano come va */
     setParts(parts: CarParts) {
       ownParts = parts;
-      changeCar(heistOn ? !spareOn : parts.car === 'fuga');
+      changeCar(heistOn ? (spareOn ? 'berlina' : 'fuga') : (parts.car ?? 'berlina'));
       paintBody(heistOn ? 0 : ownPaint);
       shell.setPlates(platesOn && !spareOn);
+      shell.setShelves(shelves);
       st.stats = carStats(heistOn ? (spareOn ? NO_PARTS : HEIST_CAR) : parts);
       if (!previewing) showLooks(st.stats.looks);
-      engine.voice(st.stats.looks.marmitta, st.stats.looks.motore);
-      springs();
+      voice(st.stats.looks);
+      st.load = spec().cargo ? load : 0;
       hangWheels();
-      if (st.driving) {
-        st.collider.setMassProperties(mass(), com(), inertia(), { x: 0, y: 0, z: 0, w: 1 });
-      }
+      reweigh();
+    },
+    /** gli scaffali nel vano del furgone */
+    setShelves(on: boolean) {
+      shelves = on;
+      shell.setShelves(on);
+    },
+    /** quanto è carico dietro (0–1): il furgone pieno pesa di più, si siede, riprende e frena peggio */
+    set cargo(k: number) {
+      const { cargo } = spec();
+      load = Math.max(0, Math.min(1, k)) * (cargo?.max ?? 0);
+      if (load === st.load) return;
+      st.load = load;
+      reweigh();
+    },
+    get cargo() {
+      return st.load / (spec().cargo?.max ?? 1);
     },
     /** anteprima in officina, solo per chi guarda: questi pezzi montati (null: torna com'è) */
     preview(parts: CarParts | null) {
       previewing = !!parts;
       const looks = parts ? carStats(parts).looks : st.stats.looks;
       showLooks(looks);
-      engine.voice(looks.marmitta, looks.motore);
+      voice(looks);
     },
     /** una sgasata da fermi (in officina, per sentire la marmitta) */
     rev() {
@@ -285,16 +309,17 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     },
     /** primo posto libero (prima la guida) */
     freeSeat() {
-      return st.seats.findIndex((s) => !s);
+      return spec().seats.findIndex((_, i) => !st.seats[i]);
     },
     /** dove sta il cuscino del posto i e dove gli occhi, nel mondo */
     seatWorld(i: number) {
       const rot = quat();
       const p = pos();
-      seatPos.copy(SEATS[i]!).applyQuaternion(rot).add(p);
+      const s = spec().seats[i] ?? spec().seats[0]!;
+      seatPos.copy(s).applyQuaternion(rot).add(p);
       eyePos
-        .copy(SEATS[i]!)
-        .setY(SEATS[i]!.y + EYE)
+        .copy(s)
+        .setY(s.y + EYE)
         .applyQuaternion(rot)
         .add(p);
       return { seat: seatPos, eye: eyePos };
@@ -303,20 +328,23 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     exitSpot(i: number, blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
       const rot = quat();
       const p = pos();
-      const s = SEATS[i]!;
-      const side = Math.sign(s.z) || -1;
+      const { seats, exit } = spec();
+      const s = seats[i] ?? seats[0]!;
+      const side = Math.sign(s.z) || exit.middle;
       const tries = [
-        new THREE.Vector3(s.x, 0, side * 1.7),
-        new THREE.Vector3(s.x, 0, -side * 1.7),
-        new THREE.Vector3(-3.0, 0, 0),
-        new THREE.Vector3(3.0, 0, 0),
+        new THREE.Vector3(s.x, 0, side * exit.side),
+        new THREE.Vector3(s.x, 0, -side * exit.side),
+        new THREE.Vector3(-exit.end, 0, 0),
+        new THREE.Vector3(exit.end, 0, 0),
       ];
       const from = new THREE.Vector3(s.x, 0.4, s.z).applyQuaternion(rot).add(p);
       for (const t of tries) {
         const to = t.clone().setY(0.4).applyQuaternion(rot).add(p);
         if (!blocked(from, to)) return to.setY(Math.max(0, to.y - 0.9));
       }
-      return new THREE.Vector3(0, 1.4, 0).applyQuaternion(rot).add(p);
+      return new THREE.Vector3(0, Math.max(1.4, spec().roof.y + 0.6), 0)
+        .applyQuaternion(rot)
+        .add(p);
     },
     /** l'orologio del server (ms), quello su cui stanno a tempo le canzoni */
     serverNow,
@@ -337,7 +365,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       st.trunkOpen = !!state.trunk;
       if (state.susp) state.susp.forEach((l, i) => (far.susp[i] = l));
       // l'altezza: la dice il server finché non guido io (chi si siede la trova com'era)
-      if (!st.driving) st.ride = shell.getaway ? (state.ride ?? 0) : 0;
+      if (!st.driving) st.ride = spec().hydraulic ? (state.ride ?? 0) : 0;
       st.ace =
         st.seats[0] === st.selfId &&
         (heistAce ?? players.find((x) => x.id === st.selfId)?.role === 'autista');
@@ -467,7 +495,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** dove si guarda per aprire o chiudere il baule (nel mondo) */
     trunkPoint() {
       root.updateMatrixWorld();
-      return anchors['baule']!.clone().setX(-1.75).setY(0.92).applyMatrix4(ground.matrixWorld);
+      return new THREE.Vector3(...spec().hatch.at).applyMatrix4(ground.matrixWorld);
     },
     /** un punto del mondo nel sistema del modello (origine a terra, x avanti) */
     toLocal(p: THREE.Vector3, q?: THREE.Quaternion) {
@@ -482,9 +510,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** dentro il vano del baule? (punto del mondo) */
     inTrunk(p: THREE.Vector3) {
       const l = this.toLocal(p).pos;
-      return (
-        l.x > -HALF.x - 0.1 && l.x < DECK + 0.1 && l.y > 0.2 && l.y < 1.3 && Math.abs(l.z) < HALF.z
-      );
+      const { x0, x1, y0, y1, z } = spec().hold;
+      return l.x > x0 && l.x < x1 && l.y > y0 && l.y < y1 && Math.abs(l.z) < z;
     },
     /** gli specchietti: uno per fotogramma, solo se ci sei dentro */
     renderMirrors,

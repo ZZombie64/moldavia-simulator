@@ -1,5 +1,6 @@
 import { L, tl } from './lang';
 import type { GarageLevel } from './garage';
+import type { OwnedVan } from './van';
 
 // I pezzi della macchina della banda (docs/auto/README.md): si comprano da Ponchutov con la cassa della banda,
 // si vedono montati e cambiano come va. Descritti qui una volta sola, per client e server; carStats() dà i
@@ -421,7 +422,7 @@ export const partsOf = (slot: PartSlot) => CAR_PARTS.filter((p) => p.slot === sl
 /** i pezzi della banda: comprati, e montato per posto (niente = di serie, o niente scocca) */
 export interface CarParts {
   /** l'auto su cui stanno: niente = la berlina di sempre */
-  car?: 'fuga';
+  car?: 'fuga' | 'furgone';
   owned: string[];
   on: Partial<Record<PartSlot, string>>;
 }
@@ -438,7 +439,17 @@ export interface OwnedGetaway {
   paint?: number;
   parts?: CarParts;
 }
-type Cars = { carParts?: CarParts; getaway?: OwnedGetaway };
+type Cars = { carParts?: CarParts; getaway?: OwnedGetaway; van?: OwnedVan };
+/** il mezzo che la banda usa adesso: la berlina, l'auto della fuga o il furgone aggiustato */
+export type CarKind = 'berlina' | 'fuga' | 'furgone';
+export const carKind = (gang: Cars): CarKind =>
+  gang.van?.on ? 'furgone' : gang.getaway?.on ? 'fuga' : 'berlina';
+export const CAR_KINDS: readonly CarKind[] = ['berlina', 'fuga', 'furgone'];
+/** quelli che la banda ha: il furgone solo quando è aggiustato */
+export const ownsCar = (gang: Cars, kind: CarKind) =>
+  kind === 'berlina' || (kind === 'fuga' ? !!gang.getaway : !!gang.van?.fixed);
+/** quante persone ci stanno: guida, accanto, e dietro due (tre nel furgone) */
+export const seatsIn = (kind: CarKind) => (kind === 'furgone' ? 5 : 4);
 /** [proposta]: prezzo; altezze da terra rispetto a quella normale (bassa, normale, alta); quanto sta più giù della berlina
  * (ruote da 60 cm invece di 66); velocità oltre cui, da alta, torna normale da sola (m/s) */
 export const GETAWAY_CAR = {
@@ -448,24 +459,49 @@ export const GETAWAY_CAR = {
   sink: 0.03,
   rideMax: 14,
 } as const;
-export const usesGetaway = (gang: Cars) => !!gang.getaway?.on;
+/**
+ * Quanto ogni mezzo, fermo sulle ruote, sta più giù della berlina (m): la scocca del furgone sta appesa più giù
+ * (misurato in server/test/auto.test.ts)
+ */
+export const CAR_SINK: Record<CarKind, number> = {
+  berlina: 0,
+  fuga: GETAWAY_CAR.sink,
+  furgone: 0.03,
+};
 /** si può comprare dopo il primo colpo in banca riuscito */
 export const getawayUnlocked = (gang: { heist?: { wins: number } }) => (gang.heist?.wins ?? 0) > 0;
 
-/** i pezzi di un'auto della banda: quella che sta usando, o quella che dico io */
-export const carPartsOf = (gang: Cars, fuga = usesGetaway(gang)): CarParts => {
-  const own = fuga ? gang.getaway?.parts : gang.carParts;
+/**
+ * I pezzi comprati quando il furgone aveva i suoi tre (26 dicembre) valgono ancora: costavano quanto tutti e tre i
+ * livelli di adesso, e quelli sono della banda. Montato: il motore migliore, e la marmitta che non si sente
+ */
+const VAN_OLD = { motore: 'motore-3', marmitta: 'marmitta-1' } as const;
+function vanParts(van?: OwnedVan): CarParts {
+  const old = (['motore', 'marmitta'] as const).filter((s) => van?.parts?.includes(s));
+  const before = old.flatMap((s) => [`${s}-1`, `${s}-2`, `${s}-3`]);
+  return {
+    car: 'furgone',
+    owned: [...new Set([...before, ...(van?.mods?.owned ?? [])])],
+    on: van?.mods?.on ?? Object.fromEntries(old.map((s) => [s, VAN_OLD[s]])),
+  };
+}
+
+/** i pezzi di un mezzo della banda: quello che sta usando, o quello che dico io */
+export const carPartsOf = (gang: Cars, kind = carKind(gang)): CarParts => {
+  if (kind === 'furgone') return vanParts(gang.van);
+  const own = kind === 'fuga' ? gang.getaway?.parts : gang.carParts;
   const parts: CarParts = { owned: own?.owned ?? [], on: own?.on ?? {} };
-  if (fuga) parts.car = 'fuga';
+  if (kind === 'fuga') parts.car = 'fuga';
   return parts;
 };
-/** li rimette nella banda, sull'auto a cui appartengono */
+/** li rimette nella banda, sul mezzo a cui appartengono */
 export function keepCarParts(gang: Cars, parts: CarParts) {
   if (parts.car === 'fuga') gang.getaway!.parts = parts;
+  else if (parts.car === 'furgone') gang.van!.mods = { owned: parts.owned, on: parts.on };
   else gang.carParts = parts;
 }
 
-/** gli stessi posti, livelli e prezzi montati sull'auto della fuga: cambiano nome, aspetto o effetto dove è scritto */
+/** gli stessi posti e livelli montati sull'auto della fuga: cambiano nome, aspetto o effetto dove è scritto */
 const ON_GETAWAY: Record<string, () => Partial<CarPart>> = {
   'motore-0': () => ({
     desc: L('Un 1.9 in piena forma', 'A 1.9 in fine shape', 'Un 1.9 en plena forma'),
@@ -561,9 +597,87 @@ const ON_GETAWAY: Record<string, () => Partial<CarPart>> = {
     ),
   }),
 };
-/** un pezzo com'è sull'auto a cui lo si monta */
+/** e sul furgone. Le varianti da vedere (`look`) sono le stesse: il modello ha le sue */
+const ON_VAN: Record<string, () => Partial<CarPart>> = {
+  'motore-0': () => ({
+    desc: L(
+      'Un diesel stanco: tira in basso e in alto non va',
+      'A tired diesel: pulls from low down, nothing up top',
+      'Un diésel cansado: tira abajo y arriba no da más',
+    ),
+  }),
+  'motore-1': () => ({
+    desc: L(
+      'Iniettori e guarnizioni nuovi: tira di nuovo',
+      'New injectors and gaskets: it pulls again',
+      'Inyectores y juntas nuevos: vuelve a tirar',
+    ),
+  }),
+  'motore-2': () => ({
+    desc: L(
+      'Pompa più grossa e filtro da camion',
+      'A bigger pump and a truck filter',
+      'Bomba más grande y filtro de camión',
+    ),
+  }),
+  'motore-3': () => ({
+    name: L('Motore turbo', 'Turbo engine', 'Motor turbo'),
+    desc: L(
+      'Il turbo di un camion militare: fischia e spinge. Pesa',
+      'The turbo off an army truck: it whistles and shoves. It’s heavy',
+      'El turbo de un camión militar: silba y empuja. Pesa',
+    ),
+  }),
+  'marmitta-1': () => ({
+    name: L('Marmitta del furgone', 'Van exhaust', 'Escape de la furgoneta'),
+    desc: L(
+      'Nuova, con due silenziatori: si sente arrivare la metà',
+      'New, with two silencers: half as loud',
+      'Nuevo, con dos silenciadores: se oye la mitad',
+    ),
+    effect: { noise: 0.75 },
+  }),
+  'ruote-0': () => ({
+    desc: L(
+      'Cerchi di lamiera e gomme da carico, lisce',
+      'Steel rims and bald load tyres',
+      'Llantas de chapa y neumáticos de carga, lisos',
+    ),
+  }),
+  'ammortizzatori-0': () => ({
+    name: L('Balestre di serie', 'Stock leaf springs', 'Ballestas de serie'),
+    desc: L(
+      'Fatte per i carichi: rimbalza da vuoto e si corica in curva',
+      'Made for loads: it bounces when empty and leans in corners',
+      'Hechas para cargar: rebota en vacío y se tumba en las curvas',
+    ),
+    effect: { stiff: 0.85, antiroll: 0.65, damp: 0.7 },
+  }),
+  spoiler: () => ({
+    desc: L(
+      'In cima al tetto, dietro: tiene giù la coda quando si corre',
+      'Up on the roof, at the back: keeps the tail down at speed',
+      'En lo alto del techo, detrás: sujeta la cola cuando corres',
+    ),
+  }),
+  presa: () => ({
+    desc: L(
+      'Sul muso. Un filo di fiato al motore',
+      'On the nose. A breath of air for the engine',
+      'En el morro. Un poco de aliento para el motor',
+    ),
+  }),
+};
+/** i ricambi del furgone sono più grossi: costano metà di più, arrotondati a 50 [proposta] */
+const vanPrice = (price: number) => Math.round((price * 1.5) / 50) * 50;
+
+/** un pezzo com'è sul mezzo a cui lo si monta */
 export const partOn = (p: CarPart, car: CarParts['car']): CarPart =>
-  car === 'fuga' && ON_GETAWAY[p.id] ? { ...p, ...ON_GETAWAY[p.id]!() } : p;
+  car === 'furgone'
+    ? { ...p, price: vanPrice(p.price), ...ON_VAN[p.id]?.() }
+    : car === 'fuga' && ON_GETAWAY[p.id]
+      ? { ...p, ...ON_GETAWAY[p.id]!() }
+      : p;
 /** suo: comprato, o di serie */
 export const ownsPart = (parts: CarParts, id: string) =>
   partById(id)?.level === 0 || parts.owned.includes(id);
@@ -576,6 +690,7 @@ export function mountedPart(parts: CarParts, slot: PartSlot): CarPart | null {
 
 /** I numeri finali della macchina coi pezzi montati (1 = di serie). */
 export interface CarStats {
+  kind: CarKind;
   torque: number;
   revs: number;
   grip: number;
@@ -602,13 +717,35 @@ const GETAWAY_BASE = {
   damp: 1.5,
   drag: 0.8,
 };
-/** parte già più avanti: gli stessi pezzi su di lei contano meno (esponente), così al massimo resta appena davanti */
-const GETAWAY_GAIN = 0.6;
+/**
+ * Il furgone rispetto alla berlina di serie [proposta]: un diesel che spinge da sotto e finisce presto i giri, cinque
+ * quintali in più, un muro contro l'aria
+ */
+const VAN_BASE = {
+  torque: 1.35,
+  revs: -900,
+  grip: 0.9,
+  brake: 1.05,
+  drag: 1.7,
+  noise: 1.3,
+  mass: 500,
+};
+const BASE: Record<CarKind, Partial<CarStats>> = {
+  berlina: {},
+  fuga: GETAWAY_BASE,
+  furgone: VAN_BASE,
+};
+/**
+ * Quanto contano gli stessi pezzi (esponente). L'auto della fuga parte già più avanti, e al massimo resta appena davanti;
+ * il furgone, coi pezzi migliori, resta un furgone
+ */
+const GAIN: Record<CarKind, number> = { berlina: 1, fuga: 0.6, furgone: 0.8 };
 
 export function carStats(parts: CarParts): CarStats {
-  const fuga = parts.car === 'fuga';
-  const k = (v = 1) => (fuga ? v ** GETAWAY_GAIN : v);
+  const kind = parts.car ?? 'berlina';
+  const k = (v = 1) => v ** GAIN[kind];
   const s: CarStats = {
+    kind,
     torque: 1,
     revs: 0,
     grip: 1,
@@ -621,7 +758,7 @@ export function carStats(parts: CarParts): CarStats {
     noise: 1,
     mass: 0,
     damp: 1,
-    ...(fuga ? GETAWAY_BASE : {}),
+    ...BASE[kind],
     looks: {} as Record<PartSlot, string>,
   };
   for (const slot of PART_SLOTS) {
@@ -659,11 +796,17 @@ export function carStats(parts: CarParts): CarStats {
  */
 export function carBars(s: CarStats) {
   const c = (v: number) => Math.max(0.04, Math.min(1, v));
-  // l'auto della fuga taglia l'aria di suo: conta poco nella barra, se no sarebbe sempre piena
-  const air = s.drag < 0.9 ? (s.drag / GETAWAY_BASE.drag - 1) * 2 - 0.06 : (s.drag - 1) * 2;
+  // aria e peso si contano da quelli del mezzo: l'auto della fuga la taglia di suo (se no sarebbe sempre piena), il
+  // furgone è un muro e pesa (se no sarebbe sempre vuota)
+  const { drag = 1, mass = 0 } = BASE[s.kind];
+  const [wind, slow] = { berlina: [0, 0], fuga: [-0.06, 0], furgone: [0.12, 0.35] }[s.kind] as [
+    number,
+    number,
+  ];
+  const air = (s.drag / drag - 1) * 2 + wind;
   return {
     speed: c(0.39 + (s.torque - 1) * 0.38 + s.revs / 6000 - air),
-    accel: c(0.37 + (s.torque - 1) * 0.7 - s.mass / 600),
+    accel: c(0.37 + (s.torque - 1) * 0.7 - (s.mass - mass) / 600 - slow),
     grip: c(0.38 + (s.grip - 1) * 0.92 + (s.antiroll - 1) * 0.1 + s.downforce * 0.025),
     brakes: c(0.33 + (s.brake - 1) * 1.1 + (s.grip - 1) * 0.2),
     noise: c(0.25 + (s.noise - 1) * 0.8),
