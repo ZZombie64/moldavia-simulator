@@ -80,6 +80,11 @@ interface Model {
   geo: THREE.BufferGeometry;
   /** vertici senza la testa, raccolta in un tappo alla base del collo: il proprio corpo in prima persona */
   headless: THREE.BufferAttribute;
+  /** le normali e i vertici di quel tappo: liscio e tutto color pelle, se no guardando giù si vedono spicchi */
+  neckNormal: THREE.BufferAttribute;
+  neck: number[];
+  /** il colore della pelle, preso da una mano */
+  skin: THREE.Color;
   /** per ogni vertice: quale colore segue e quanto è più chiaro o più scuro */
   slots: (string | undefined)[];
   shades: Float32Array;
@@ -158,13 +163,22 @@ export async function loadPupazzo() {
   const geo = mergeGeometries(parts);
   const head = INDEX.get('testa')!;
   const headless = (geo.attributes.position as THREE.BufferAttribute).clone();
+  const neckNormal = (geo.attributes.normal as THREE.BufferAttribute).clone();
+  const neck: number[] = [];
   for (let i = 0; i < headless.count; i++)
     if (
       face[i] ||
       (naked[i] && (headless.getY(i) > 1.19 || weightOn(geo, i, (j) => j === head) > 0.2)) ||
       (worn[i] && weightOn(geo, i, (j) => j === head) > 0.2)
-    )
+    ) {
       headless.setXYZ(i, 0, 1.17, 0.02);
+      neckNormal.setXYZ(i, 0, 1, 0);
+      neck.push(i);
+    }
+  const wrist = INDEX.get('avambraccio-d')!;
+  const hand = naked.findIndex(
+    (on, i) => on && !slots[i] && weightOn(geo, i, (j) => j === wrist) > 0.9,
+  );
   const socket = (name: string, tag: string) =>
     scene
       .getObjectByName(name)!
@@ -173,6 +187,12 @@ export async function loadPupazzo() {
   model = {
     geo,
     headless,
+    neckNormal,
+    neck,
+    skin: new THREE.Color().fromBufferAttribute(
+      geo.attributes.color as THREE.BufferAttribute,
+      hand,
+    ),
     slots,
     shades: new Float32Array(shades),
     piece,
@@ -273,6 +293,10 @@ function dye(colors: Colors, headless = false, wear = DEFAULT_WEAR) {
     const f = m.shades[i]!;
     if (c) color.setXYZ(i, c[0] * f, c[1] * f, c[2] * f);
   });
+  if (headless) {
+    g.setAttribute('normal', m.neckNormal);
+    for (const i of m.neck) color.setXYZ(i, m.skin.r, m.skin.g, m.skin.b);
+  }
   g.setAttribute('color', color);
   dyed.set(key, g);
   return g;

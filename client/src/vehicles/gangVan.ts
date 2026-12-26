@@ -110,9 +110,9 @@ export function createGangVan(d: {
       }
       ride.preStep(dt);
     },
-    update() {
+    update(dt: number) {
       if (!ride) return;
-      ride.update();
+      ride.update(dt);
       if (!tow) return;
       const a = new THREE.Vector3(...hitchOf(carPose())).setY(d.car.position.y - 0.12);
       const b = new THREE.Vector3(...ahead(vanPose(ride), VAN_NOSE - 0.05)).setY(

@@ -48,6 +48,10 @@ export class CarNow {
   seated = false;
   /** visuale da fuori: anche il mio pupazzo sta seduto al suo posto */
   showSelf = false;
+  /** le mani tengono un'arma fuori dal finestrino (le disegna characters/viewmodel.ts): il mio corpo seduto non si vede */
+  hideSelf = false;
+  /** chi ha appena girato la radio (il posto), per la sua mano; -1 non si sa */
+  tuner = -1;
   /** al volante ci sono io e sono l'Autista */
   ace = false;
 

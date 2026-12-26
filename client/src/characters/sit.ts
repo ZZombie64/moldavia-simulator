@@ -8,6 +8,8 @@ import { HAND } from '../assets/gente';
 
 type P3 = [number, number, number];
 interface Pose {
+  /** fin dove si sporge col busto per arrivare con le mani (rad) */
+  bow?: number;
   /** grandezza: 1 = come quando cammina */
   size: number;
   /** quant'è alto il cielo: chi non ci sta, cappello compreso, si rimpicciolisce */
@@ -51,6 +53,17 @@ const car = (sky: number, skyBack: number): Pose[] => {
   });
   return [front(-0.37, true), front(0.37, false), back(-0.31), back(0.31)];
 };
+/** nel furgone, al volante o accanto (chi sta accanto lo si sposta dall'altra parte: vehicles/sidecar.ts) */
+const van = (wheel: boolean): Pose => ({
+  size: 1,
+  sky: 1.92,
+  hip: [0.76, 1.07, -0.47],
+  lean: 0.15,
+  // il volante è quasi piatto: alle dieci e dieci, se no da dentro le mani non si vedono
+  hands: wheel ? pair(1.18, 1.3, -0.47, 0.16) : undefined,
+  feet: pair(1.22, 0.7, -0.47, 0.1),
+  toe: 0.3,
+});
 const POSES: Record<SeatKind, Pose[]> = {
   berlina: car(SEDAN.roof - 0.05, SEDAN.roof - 0.05),
   fuga: car(GETAWAY_SKY + 0.02, GETAWAY_SKY),
@@ -58,6 +71,15 @@ const POSES: Record<SeatKind, Pose[]> = {
     {
       size: 1,
       hip: [-0.24, 0.88, 0],
+      lean: -0.1,
+      hands: pair(0.36, 1.05, 0, 0.29),
+      feet: pair(0.12, 0.42, 0, 0.1),
+    },
+    // visto da chi guida: più indietro, se no la giacca copre manubrio e mani
+    {
+      size: 1,
+      hip: [-0.36, 0.82, 0],
+      bow: 0.08,
       lean: -0.1,
       hands: pair(0.36, 1.05, 0, 0.29),
       feet: pair(0.12, 0.42, 0, 0.1),
@@ -71,28 +93,31 @@ const POSES: Record<SeatKind, Pose[]> = {
       hands: pair(0.26, 1.1, 0, 0.42),
       feet: pair(0.02, 0.5, 0, 0.2),
     },
-  ],
-  van: [
     {
       size: 1,
-      sky: 1.92,
-      hip: [0.76, 1.07, -0.47],
-      lean: 0.15,
-      hands: pair(1.09, 1.22, -0.47, 0.2),
-      feet: pair(1.22, 0.7, -0.47, 0.1),
-      toe: 0.3,
+      hip: [-0.34, 0.94, 0],
+      bow: 0.08,
+      lean: -0.05,
+      hands: pair(0.26, 1.1, 0, 0.42),
+      feet: pair(0.02, 0.5, 0, 0.2),
     },
   ],
+  van: [van(true), van(false)],
 };
 
 interface Rig {
   group: THREE.Group;
   tags: Record<string, THREE.Object3D>;
+  /** la bocca, nel sistema della testa */
+  mouth?: THREE.Vector3;
 }
 /** le anche e il collo del pupazzo in piedi */
 const HIP = 0.68;
 const NECK = 1.24;
 const X = new THREE.Vector3(1, 0, 0);
+const NO_MOUTH = new THREE.Vector3(0, 0.1, -0.2);
+/** di quanto si china (rad) per ogni metro che manca alla mano */
+const BOW = 2.6;
 const v3 = (p: P3) => new THREE.Vector3(...p);
 
 /** la rotazione che porta l'asse `from` di un arto lungo `to`, col ginocchio (o il gomito) che gira attorno a `hinge` */
@@ -155,8 +180,20 @@ function tall(group: THREE.Object3D) {
   return top;
 }
 
+/** chi è seduto, per muovergli mani e piedi (characters/driverHands.ts). Punti nel sistema del mezzo */
+export interface Seated {
+  /** dove stanno le mani a riposo, sinistra e destra */
+  rest: [THREE.Vector3, THREE.Vector3];
+  /** porta le mani lì: i gomiti si piegano da soli, e se una non ci arriva si sporge in avanti col busto */
+  hands(left: THREE.Vector3, right: THREE.Vector3): void;
+  /** appena davanti alla bocca, nel mondo; `own`: vista da sé, più giù, se no la mano copre gli occhi */
+  mouth(own?: boolean): THREE.Vector3;
+  /** la punta del piede in su o in giù (rad) */
+  foot(side: 0 | 1, up: number): void;
+}
+
 /** Mette seduto un pupazzo (makePuppetRig) al posto `i` di un mezzo: poi lo si attacca al mezzo e basta. */
-export function sitOn({ group, tags }: Rig, kind: SeatKind, i = 0) {
+export function sitOn({ group, tags, mouth }: Rig, kind: SeatKind, i = 0): Seated {
   const pose = POSES[kind][i]!;
   const { lean, hip, sky } = pose;
   const room = sky ? (sky - hip[1]) / ((NECK - HIP) * Math.cos(lean) + tall(group) - NECK) : 9;
@@ -176,6 +213,43 @@ export function sitOn({ group, tags }: Rig, kind: SeatKind, i = 0) {
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(upright);
   // la testa resta dritta: si guarda la strada
   tags.testa!.quaternion.copy(upright);
+  const goal = new THREE.Vector3();
+  // il busto si sporge attorno alla vita, e si porta dietro spalle e testa
+  const trunk = ['testa', 'braccio-s', 'braccio-d'].map((name) => {
+    const o = tags[name]!;
+    return { o, at: o.position.clone().sub(tags.busto!.position) };
+  });
+  const bent = new THREE.Quaternion();
+  const arm = tags['avambraccio-d']!.position.length() + v3(HAND).length();
+  const bow = (left: THREE.Vector3, right: THREE.Vector3) => {
+    const { position } = tags.busto!;
+    const lack = [left, right].map(
+      (p, n) =>
+        goal
+          .copy(p)
+          .applyMatrix4(inside)
+          .sub(position)
+          .distanceTo(trunk[n + 1]!.at) -
+        arm * 0.97,
+    );
+    const by = THREE.MathUtils.clamp(Math.max(...lack) * BOW, 0, pose.bow ?? 0.5);
+    tags.busto!.quaternion.copy(bent.setFromAxisAngle(X, -by));
+    for (const { o, at } of trunk) o.position.copy(at).applyQuaternion(bent).add(position);
+  };
+  const tip = v3(HAND);
+  const rest: THREE.Vector3[] = [];
+  const shoes: { shoe: THREE.Object3D; flat: THREE.Quaternion }[] = [];
+  const hand = (side: 0 | 1, at: THREE.Vector3) => {
+    const name = side ? 'd' : 's';
+    reach(
+      tags[`braccio-${name}`]!,
+      tags[`avambraccio-${name}`]!,
+      tip,
+      goal.copy(at).applyMatrix4(inside),
+      new THREE.Vector3(side ? 0.7 : -0.7, -1, 0.2),
+      false,
+    );
+  };
   (['s', 'd'] as const).forEach((side, n) => {
     const s = n ? 1 : -1;
     const shoe = tags[`scarpa-${side}`]!;
@@ -194,18 +268,31 @@ export function sitOn({ group, tags }: Rig, kind: SeatKind, i = 0) {
       .invert()
       .multiply(upright)
       .multiply(new THREE.Quaternion().setFromAxisAngle(X, pose.toe ?? 0));
+    shoes.push({ shoe, flat: shoe.quaternion.clone() });
     const knee = shin.position.clone().applyQuaternion(thigh.quaternion).add(thigh.position);
-    const hand = pose.hands
-      ? v3(pose.hands[n]!).applyMatrix4(inside)
-      : knee.lerp(thigh.position, 0.25).addScaledVector(up, 0.12);
-    reach(
-      tags[`braccio-${side}`]!,
-      tags[`avambraccio-${side}`]!,
-      v3(HAND),
-      hand,
-      new THREE.Vector3(s * 0.7, -1, 0.2),
-      false,
-    );
+    rest[n] = pose.hands
+      ? v3(pose.hands[n]!)
+      : knee.lerp(thigh.position, 0.25).addScaledVector(up, 0.12).applyMatrix4(group.matrix);
+    hand(n as 0 | 1, rest[n]);
   });
   group.updateMatrixWorld(true);
+  const tilt = new THREE.Quaternion();
+  return {
+    rest: [rest[0]!, rest[1]!],
+    hands(left, right) {
+      bow(left, right);
+      hand(0, left);
+      hand(1, right);
+    },
+    mouth: (own = false) =>
+      tags.testa!.localToWorld(
+        goal
+          .copy(mouth ?? NO_MOUTH)
+          .add(new THREE.Vector3(0, own ? -0.3 : -0.03, own ? -0.02 : -0.08)),
+      ),
+    foot(side, up) {
+      const { shoe, flat } = shoes[side]!;
+      shoe.quaternion.copy(flat).multiply(tilt.setFromAxisAngle(X, up));
+    },
+  };
 }

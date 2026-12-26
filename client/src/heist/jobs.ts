@@ -534,7 +534,7 @@ export function createJobs(d: JobsDeps) {
       for (const r of rides.values()) r.preStep(dt);
     },
     update(dt: number) {
-      for (const r of rides.values()) r.update();
+      for (const r of rides.values()) r.update(dt);
       if (thrown) {
         thrown.rag.update(dt);
         thrown.t += dt;

@@ -355,7 +355,7 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   sottile, mezzo cerchio del clacson e un segno rosso in alto che fa vedere quanto si è sterzato. Plancia di
   finto legno, bocchette, orologio, cassetto, levette, chiavi. Sedili, divano e portiere come prima.
   L'aiuto coi tasti sparisce dopo 12 s dalla salita, perché copriva il quadro (i tasti restano in COMANDI).
-  I compagni seduti hanno il pupazzo seduto (gambe piegate, mani in grembo).
+  I compagni seduti hanno il pupazzo seduto (gambe piegate, mani in grembo; chi gira la radio o il finestrino ci va con la mano).
 - **Niente pezzi che si attraversano** [deciso da Phil, 12 dicembre]: ogni ruota sta in un vano chiuso e il
   pianale, il divano e il baule si fermano lì; il vetro abbassato sparisce nella portiera; quadro, schienali e
   teste dei compagni stanno dentro i vetri e sotto il cielo. I veicoli usano una plastilina più calma
@@ -1220,6 +1220,10 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
    **In prima persona** [deciso da Phil, 26 dicembre]: un paio di mani solo. A riposo stanno giù col corpo; salgono
    quando servono (arma, roba pesante, E tenuto premuto) o per un gesto breve: prendere, spingere, premere, mangiare,
    lanciare, posare (`characters/gestures.ts`).
+   **Alla guida** [deciso da Phil, 26 dicembre]: le mani girano col volante e lo lasciano per cambio, freno a mano, radio,
+   manovella, fari, clacson, assetto e sigaretta; su scooter e moto stanno sul manubrio con gas, freno e, sulla moto,
+   frizione. Lo vedono anche gli altri (`characters/driverHands.ts`). Su due ruote e nel furgone, salendo, si guarda un po'
+   in giù: in fondo allo schermo restano le mani [proposta].
 6. **Pistola per l'Armato** [deciso da Phil]: vedi Armato.
 
 #### Come è venuto (12 dicembre) [proposta: numeri da tarare]

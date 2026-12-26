@@ -113,7 +113,7 @@ const STOPPIE = {
   grip: 0.55,
 };
 const SEND_MS = 50;
-const EYE = 0.78;
+const EYE = 0.75;
 
 export type Moped = ReturnType<typeof createMoped>;
 
@@ -281,7 +281,7 @@ export function createMoped(
   let wheelSpin = 0;
   let revs = 0.1;
 
-  const seated = new SeatedRider(pitchG, 'motorino', MOPED.axle);
+  const seated = new SeatedRider(pitchG, 'motorino', MOPED.axle, 0, steerG);
 
   /** la roba legata dietro: l'oggetto con gli elastici, e quanto pesa (kg) */
   let cargo: THREE.Group | null = null;
@@ -688,6 +688,10 @@ export function createMoped(
     set showSelf(on: boolean) {
       seated.showSelf = on;
     },
+    /** la mano alla bocca: la sigaretta, o un boccone */
+    toMouth() {
+      seated.toMouth();
+    },
     /** i tasti arrivano al motorino solo quando ci sei sopra e non hai menu aperti */
     set controls(on: boolean) {
       keys.on = on;
@@ -787,6 +791,7 @@ export function createMoped(
           Math.max(0, pitch) * 0.12,
       );
       revs += (want - revs) * Math.min(1, dt * (want > revs ? 6.5 : 3));
+      seated.animate(dt, { gas: Math.max(0, throttle), brake: Math.max(0, -throttle), gear: 0 });
       engine.set(
         on,
         revs,
@@ -797,14 +802,9 @@ export function createMoped(
     /** dove mettere gli occhi e il corpo di chi guida (per player.setRide) */
     seatWorld() {
       root.updateMatrixWorld();
-      const seat = new THREE.Vector3(MOPED.seat[0] + MOPED.axle, MOPED.seat[1], 0).applyMatrix4(
-        model.matrixWorld,
-      );
-      const eye = new THREE.Vector3(
-        MOPED.seat[0] + MOPED.axle + 0.08,
-        MOPED.seat[1] + EYE,
-        0,
-      ).applyMatrix4(model.matrixWorld);
+      const [x, y, z] = MOPED.seat;
+      const seat = new THREE.Vector3(x, y, z).applyMatrix4(model.matrixWorld);
+      const eye = new THREE.Vector3(x + 0.06, y + EYE, z).applyMatrix4(model.matrixWorld);
       return { seat, eye, lean };
     },
     /** per le prove dalla console: fermo in un punto, col muso verso yaw (vale per chi lo guida) */

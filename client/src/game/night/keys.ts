@@ -40,6 +40,8 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
   } = n;
   const opts = { signal };
   const holdDir = new THREE.Vector3();
+  /** la mano alla bocca: a piedi quella in prima persona, su un mezzo quella di chi è seduto */
+  const toMouth = () => (player.riding ? rides.toMouth() : view.act('eat'));
   // click con qualcosa di pesante in mano: lo lancia (e chi lancia un televisore si fa sentire)
   addEventListener(
     'mousedown',
@@ -100,7 +102,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
       if (eat && !e.repeat) {
         if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) {
           net.send({ t: 'eat', what: eat });
-          view.act('eat');
+          toMouth();
         } else
           toast(
             L(
@@ -180,7 +182,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
       }
       if (e.code === 'KeyB' && !e.repeat && !st.hideout && !st.down) {
         smoking.light(!smoking.lit);
-        view.act('eat'); // la mano alla bocca
+        toMouth();
       }
       if (e.code === 'KeyV' && player.riding && !st.hideout) {
         st.ride.chase = !st.ride.chase;

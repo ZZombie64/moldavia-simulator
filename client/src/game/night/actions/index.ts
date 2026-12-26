@@ -17,7 +17,7 @@ import { vehicleActions } from './vehicles';
 /** il gesto della mano per quello che si usa con E (gli altri aprono un pannello, o ti nascondono, o ti fanno salire) */
 const GESTURE: Partial<Record<Focus['type'], Act>> = {
   item: 'take',
-  elevator: 'push',
+  elevator: 'press',
   villa: 'push',
   trunk: 'push',
   ko: 'push',
@@ -122,7 +122,11 @@ export function createActions(n: NightParts, rides: Rides) {
       }
       const f = st.focus;
       const act = f && actionOf(f);
-      if (f && act?.early?.(f)) return;
+      const gesture = f && GESTURE[f.type];
+      if (f && act?.early?.(f)) {
+        if (gesture && !grab.held) view.act(gesture);
+        return;
+      }
       if (useRail()) return;
       if (f && act?.hands?.(f)) return;
       // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
@@ -133,7 +137,6 @@ export function createActions(n: NightParts, rides: Rides) {
         return refreshCarry();
       }
       if (!f || st.mapOn || !act?.press) return;
-      const gesture = GESTURE[f.type];
       // quello che non si può prendere (avvitato al muro, mani già piene) non muove la mano
       const cant = f.type === 'item' && (bolted(f) || (!!grab.held && isHeavy(f.kind)));
       if (gesture && !cant) view.act(gesture);

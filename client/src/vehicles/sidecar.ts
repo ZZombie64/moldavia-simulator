@@ -11,6 +11,7 @@ import { assetMesh } from '../assets';
 import { AXLE, DIAL, GETAWAY_REAR, SEDAN_PARTS, STEERING } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, createTyres, sfx } from '../audio/sfx';
 import type { makePuppetRig } from '../characters/puppet';
+import { type Spot, spotOn } from '../characters/driverHands';
 import { sitOn, type SeatKind } from '../characters/sit';
 import type { Physics } from '../world/physics';
 import { AUTO_TUNE, Glide, MOTO, VAN_TUNE, type GlideTune } from './glide';
@@ -30,6 +31,8 @@ import { RideKeys, SeatedRider } from './rideKit';
 const FORK = new THREE.Vector3(-0.31, 0.65, 0).normalize();
 /** a che velocità si cambia (m/s): il motore sale e ricade a ogni marcia */
 const GEARS = [0, 7, 13, 20, 30];
+/** il pomello del cambio del furgone (blender/van-armi/interni.py) */
+const VAN_LEVER = new THREE.Vector3(0.965, 1.09, -0.12);
 const SEND_MS = 60;
 type RideKind = 'sidecar' | 'van' | 'auto';
 /** come ci si siede (characters/sit.ts) */
@@ -39,6 +42,10 @@ interface Spec {
   /** dove si siede e quanto stanno sopra gli occhi, nel sistema del mezzo (davanti +x) */
   seat: THREE.Vector3;
   eye: number;
+  /** gli occhi, quanto più avanti del sedere */
+  ahead: number;
+  /** salendo si guarda un po' in giù (rad): la strada, e in fondo le mani */
+  gaze: number;
   /** la scatola solida: mezze misure e centro */
   half: [number, number, number];
   at: [number, number, number];
@@ -79,7 +86,9 @@ const SPEC: Record<RideKind, Spec> = {
     tune: MOTO,
     moto: true,
     seat: new THREE.Vector3(-0.15, 0.78, 0),
-    eye: 0.75,
+    eye: 0.74,
+    ahead: 0.03,
+    gaze: -0.25,
     half: [1.05, 0.45, 0.8],
     at: [0, 0.5, 0.45],
     // girando a sinistra la spinta va a destra, sul sidecar: poco; a destra la sua ruota si alza
@@ -99,6 +108,8 @@ const SPEC: Record<RideKind, Spec> = {
     tune: VAN_TUNE,
     seat: new THREE.Vector3(0.72, 0.95, -0.47),
     eye: 0.78,
+    ahead: 0.1,
+    gaze: -0.25,
     half: [2.45, 0.8, 0.95],
     at: [0, 1.25, 0],
     roll: { left: 0.011, right: 0.011, max: [-0.075, 0.075] },
@@ -121,6 +132,8 @@ const SPEC: Record<RideKind, Spec> = {
     tune: AUTO_TUNE,
     seat: new THREE.Vector3(-0.15, 0.47, -0.37),
     eye: 0.72,
+    ahead: 0.1,
+    gaze: -0.08,
     half: [2.03, 0.45, 0.8],
     at: [0, 0.75, 0],
     roll: { left: 0.007, right: 0.007, max: [-0.06, 0.06] },
@@ -195,6 +208,9 @@ export function createSidecar(
   let onRescue: (() => void) | null = null;
 
   let throttle = 0;
+  let braking = 0;
+  /** la marcia che si sente e si vede cambiare: 0 fermo; si scala un po' sotto dove si sale, se no rimbalza */
+  let gear = 0;
   let rider: string | null = null;
   /** gli altri a bordo: il primo accanto a chi guida, gli altri dietro, al chiuso */
   let mates: (string | null)[] = [];
@@ -234,6 +250,7 @@ export function createSidecar(
   const drive = (dt: number) => {
     const pedals = keys.drive();
     throttle = pedals.gas;
+    braking = pedals.brk;
     go.step(dt, { ...pedals, hand: keys.is('Space') });
   };
 
@@ -268,7 +285,12 @@ export function createSidecar(
     m.tags.sterzo?.quaternion.setFromAxisAngle(FORK, go.steer * MOTO.steerMax);
   };
 
-  const seated = new SeatedRider(pitchG, POSE[kind]);
+  const lever: Spot | null = m.tags.leva
+    ? spotOn(m.tags.leva, (b, c) => c.setY(b.max.y + 0.012))
+    : kind === 'van'
+      ? () => VAN_LEVER.clone().applyMatrix4(m.group.matrixWorld)
+      : null;
+  const seated = new SeatedRider(pitchG, POSE[kind], 0, 0, m.tags.sterzo, lever);
   const beside = kind === 'van' ? new SeatedRider(pitchG, POSE[kind], 0, -2 * spec.seat.z) : null;
   /** 0 chi guida, 1 accanto, da 2 dietro, -1 non c'è */
   const seatOf = (id: string) => (!id ? -1 : id === rider ? 0 : mates.indexOf(id) + 1 || -1);
@@ -343,6 +365,7 @@ export function createSidecar(
     },
     /** com'è la visuale da fuori di questo mezzo */
     view: spec.view,
+    gaze: spec.gaze,
     get speed() {
       return go.speed;
     },
@@ -355,6 +378,10 @@ export function createSidecar(
     },
     set controls(on: boolean) {
       keys.on = on;
+    },
+    /** la mia mano alla bocca: la sigaretta, o un boccone */
+    toMouth() {
+      (seatOf(selfId) ? beside : seated)?.toMouth();
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
     board(rig: ReturnType<typeof makePuppetRig>) {
@@ -456,9 +483,13 @@ export function createSidecar(
       settle(Math.min(dt, 1 / 20));
       place();
     },
-    update() {
+    update(dt: number) {
       const on = !!rider || (kind === 'van' && !pulled && !wreck && Math.abs(go.speed) > 0.2);
       const v = Math.abs(go.speed);
+      if (v > (GEARS[gear] ?? Infinity) + 0.5) gear++;
+      else if (gear && v < GEARS[gear - 1]! - 0.5 + (gear === 1 ? 0.8 : 0)) gear--;
+      seated.animate(dt, { gas: throttle, brake: rider === selfId ? braking : 0, gear });
+      beside?.animate(dt, { gas: 0, brake: 0, gear: 0 });
       let rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, v / go.tune.top) * 0.45);
       if (spec.moto) {
         const i = Math.max(
@@ -484,7 +515,7 @@ export function createSidecar(
       const seat = at.clone().applyMatrix4(m.group.matrixWorld);
       const eye = at
         .clone()
-        .add(new THREE.Vector3(0.1, spec.eye, 0))
+        .add(new THREE.Vector3(spec.ahead, spec.eye, 0))
         .applyMatrix4(m.group.matrixWorld);
       return { seat, eye };
     },

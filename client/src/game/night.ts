@@ -362,7 +362,7 @@ export function createNight(d: NightDeps) {
   /** le mani e l'arma in prima persona: davanti a un muro si tirano indietro */
   function updateView(dt: number) {
     let room = 9;
-    if (view.weapon) {
+    if (view.weapon || view.busy) {
       camera
         .getWorldPosition(gunAt)
         .add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));

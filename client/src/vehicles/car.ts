@@ -74,6 +74,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     root,
     moveWheels,
     moveControls,
+    moveHands,
+    toMouth,
     moveLids,
     shine,
     ground,
@@ -382,6 +384,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       moveWheels(dt);
       moveControls(dt);
       moveWindows(dt);
+      moveHands(dt);
       moveLids(dt);
       fillSmoke(dt);
       playMusic();
@@ -394,6 +397,14 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** la videocamera è fuori (visuale V): il mio pupazzo si vede al suo posto (dal prossimo snapshot) */
     set showSelf(on: boolean) {
       st.showSelf = on;
+    },
+    /** le mani tengono un'arma fuori dal finestrino: il mio corpo seduto lascia il posto a quelle */
+    set armed(on: boolean) {
+      st.hideSelf = on;
+    },
+    /** la mia mano alla bocca: la sigaretta, o un boccone */
+    toMouth() {
+      toMouth(mySeat());
     },
     /** sono seduto e il gioco è attivo: manovella e radio rispondono */
     set cabin(on: boolean) {

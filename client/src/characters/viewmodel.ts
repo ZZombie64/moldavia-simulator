@@ -297,7 +297,13 @@ export function createViewmodel(
     g.rotation.z,
   ];
   /** una mano dal suo posto giù a quello che sta facendo, col gesto sopra; e il braccio del corpo che le lascia il posto */
-  const raise = (hand: 'right' | 'left', on: boolean, f: number, gesture: boolean) => {
+  const raise = (
+    hand: 'right' | 'left',
+    on: boolean,
+    f: number,
+    gesture: boolean,
+    reachable: number,
+  ) => {
     const g = hand === 'right' ? right : left;
     up[hand] = lerp(up[hand], on ? 1 : 0, 1 - 0.42 ** f);
     if (up[hand] > 0.985) up[hand] = 1;
@@ -313,6 +319,8 @@ export function createViewmodel(
       }
       setPose(g, p);
     }
+    // davanti a una porta o a un muro la mano ci si ferma contro, non ci entra
+    g.position.z = Math.max(g.position.z, -reachable);
     const shown = up[hand] > 0 || weight > 0;
     g.visible = shown;
     rig.tags[hand === 'right' ? 'braccio-d' : 'braccio-s']?.scale.setScalar(shown ? 0.001 : 1);
@@ -325,7 +333,7 @@ export function createViewmodel(
   let worked = 0;
 
   return {
-    /** room: quanto spazio c'è davanti (m); con un'arma in mano vicino a un muro la si ritrae e si alza */
+    /** room: quanto spazio c'è davanti (m); vicino a un muro l'arma si ritrae e si alza, e le mani si fermano prima */
     update(
       dt: number,
       feet: THREE.Vector3,
@@ -454,14 +462,20 @@ export function createViewmodel(
         weapon === 'fucile' ||
         (weapon === 'pistola9' && (aim > 0.02 || reload > 0));
       if (nine) up.right = 1; // la 9mm sale già da sé (drawn)
-      raise('right', !!(picking || weapon || loaded), f, !!act && !weapon);
+      const reachable = weapon && !picking ? 9 : Math.max(0.36, room - 0.14);
+      raise('right', !!(picking || weapon || loaded), f, !!act && !weapon, reachable);
       raise(
         'left',
         !!(picking || (weapon ? helps : loaded)),
         f,
         !!act && (!!weapon || !!ACTS[act].both),
+        reachable,
       );
       if (nine && optic) aimReticle(nine, optics[nine], camera);
+    },
+    /** le mani stanno facendo qualcosa davanti a sé */
+    get busy() {
+      return !!(act || picking);
     },
     /** in macchina non si vedono né le mani né il proprio corpo */
     set visible(on: boolean) {
