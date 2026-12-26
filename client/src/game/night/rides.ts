@@ -251,9 +251,16 @@ export function createRides(n: NightParts, body: Body) {
     leaveSidecar,
     /** mangiando o accendendo una sigaretta alla guida: la mano va alla bocca */
     toMouth() {
-      if (st.ride.moped) moped.toMouth();
-      else if (st.ride.sidecar) st.ride.which?.toMouth();
-      else car.toMouth();
+      this.mouthOf(net.selfId);
+      net.send({ t: 'gesture', act: 'eat' });
+    },
+    /** lo stesso, chiunque sia seduto su un mezzo; falso se è a piedi */
+    mouthOf(id: string) {
+      const on = [moped, sidecar, moto.ride, ...jobs.rides.values()].find((r) => r?.rider === id);
+      if (on) on.toMouth();
+      else if (car.seatOf(id) >= 0) car.toMouth(id);
+      else return false;
+      return true;
     },
     freshView() {
       chaseCam.fresh = true;

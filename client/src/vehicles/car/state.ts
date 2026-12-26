@@ -55,7 +55,7 @@ export class CarNow {
   armed = false;
   /** la banda ha i mirini montati sulle 9mm */
   optics = false;
-  /** chi ha appena girato la radio (il posto), per la sua mano; -1 non si sa */
+  /** chi ha appena toccato la radio (il posto), per la sua mano; -1 nessuno */
   tuner = -1;
   /** al volante ci sono io e sono l'Autista */
   ace = false;

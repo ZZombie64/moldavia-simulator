@@ -14,7 +14,7 @@ export function createMessages(n: NightParts, body: Body, rides: Rides) {
     ...sessionMessages(n, body, rides),
     ...homeMessages(n, body),
     ...thingMessages(n),
-    ...peopleMessages(n, body),
+    ...peopleMessages(n, body, rides),
   };
   return n.net.on((msg: ServerMessage) => {
     (handlers[msg.t] as ((msg: ServerMessage) => void) | undefined)?.(msg);

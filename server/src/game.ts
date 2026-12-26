@@ -1,7 +1,9 @@
 import {
+  ACT_KINDS,
   L,
   T,
   WEAPONS,
+  WORK_KINDS,
   SECRET_KINDS,
   type ClientMessage,
   type Held,
@@ -265,6 +267,10 @@ export function handleConnection(ws: GameSocket) {
         return room.elevator.call(self.id, msg.floor, msg.items);
       case 'garage':
         return room.shops.garage(self.id, msg.action);
+      case 'gesture':
+        if (!self.arrested && ACT_KINDS.includes(msg.act))
+          room.broadcast({ t: 'gesture', act: msg.act, by: self.id });
+        return;
       case 'lift':
         return room.bodies.lift(self.id, msg.body);
       case 'hurl':
@@ -285,6 +291,7 @@ export function handleConnection(ws: GameSocket) {
         self.hidden = msg.hidden === true;
         self.down = msg.down === true;
         self.smoke = msg.smoke === true;
+        self.work = WORK_KINDS.find((w) => w === msg.work);
         if (self.lift && isVec(msg.lift)) self.lift.pos = msg.lift;
         self.weapon =
           typeof msg.weapon === 'string' && Object.hasOwn(WEAPONS, msg.weapon)

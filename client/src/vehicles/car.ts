@@ -86,7 +86,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   const wheel = createDriving(phys, chassis);
   const { setDriving, moveRide, drive, followSnapshot, sendState } = wheel;
   const cabin = createCabin(chassis, looks);
-  const { serverNow, windows, moveWindows, fillSmoke, playMusic, tape, tapeFile } = cabin;
+  const { serverNow, windows, moveWindows, fillSmoke, playMusic, tape, tapeFile, justTuned } =
+    cabin;
   const noise = createCarSound(chassis);
   const { voice, struck, sound, feelCrash } = noise;
 
@@ -360,7 +361,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       state.windows?.forEach((w, i) => {
         if (i !== me || performance.now() - st.myWindowAt > 1500) windows[i] = w;
       });
-      st.station = state.radio ?? 0;
+      // quella che ho appena messo io vale finché il server non l'ha saputa, se no torna indietro per un attimo
+      if (!justTuned()) st.station = state.radio ?? 0;
       st.song = state.tape ? { ...state.tape, at: performance.now() } : null;
       st.trunkOpen = !!state.trunk;
       if (state.susp) state.susp.forEach((l, i) => (far.susp[i] = l));
@@ -439,9 +441,13 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     },
     /** la bocca dell'arma di chi spara dal suo posto (null se non ce l'ha in mano) */
     muzzle: muzzleOf,
-    /** la mia mano alla bocca: la sigaretta, o un boccone */
-    toMouth() {
-      toMouth(mySeat());
+    /** la mano di chi è seduto alla bocca: la sigaretta, o un boccone */
+    toMouth(id: string) {
+      toMouth(st.seats.indexOf(id));
+    },
+    /** qualcuno ha toccato la radio: la mano è la sua. La mia si è già mossa premendo il tasto */
+    touchRadio(id: string) {
+      if (id !== st.selfId || !justTuned()) st.tuner = st.seats.indexOf(id);
     },
     /** sono seduto e il gioco è attivo: manovella e radio rispondono */
     set cabin(on: boolean) {

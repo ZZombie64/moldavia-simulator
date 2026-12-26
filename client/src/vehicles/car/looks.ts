@@ -345,7 +345,7 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
   /** la leva dietro al volante (i fari) e il tampone del clacson */
   const stalk = byWheel(0.03, -0.02, -0.18);
   const pad = byWheel(-0.04, 0, 0);
-  const was = { gear: 0, station: 0, dark: false, ride: 0, windows: [0, 0, 0, 0] };
+  const was = { gear: 0, dark: false, ride: 0, windows: [0, 0, 0, 0] };
 
   /** le mani di chi è seduto: seguono il volante, e vanno da sole su quello che si muove */
   /** la mano destra tesa verso dove guarda, dalla spalla; di lato passa sopra il filo del finestrino */
@@ -358,7 +358,7 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
   };
   function moveHands(dt: number) {
     const to = (reachable[shell.kind] ??= spots(shell.own ?? shell.sedan));
-    const [driver, mate] = seatHands;
+    const [driver] = seatHands;
     const gear = gearNow();
     const dark = st.driving ? st.dark : far.dark;
     if (gear !== was.gear) driver?.touch(1, 'cambio', to.lever, 0.28);
@@ -366,13 +366,10 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     if (dark !== was.dark) driver?.touch(0, 'fari', stalk, 0.15);
     if (st.ride !== was.ride && to.ride) driver?.touch(1, 'assetto', to.ride, 0.3);
     if (st.driving ? chassis.keys.has('KeyH') : far.horn) driver?.touch(1, 'clacson', pad, 0.12);
-    if (st.station !== was.station) {
-      // chi è stato: io lo so, se no si dà per buono chi sta accanto a chi guida (se sono io, chi guida)
-      const by = st.tuner >= 0 ? st.tuner : mate && chassis.mySeat() !== 1 ? 1 : 0;
-      seatHands[by]?.touch(by ? 0 : 1, 'radio', to.radio, 0.35);
-      st.tuner = -1;
-    }
-    Object.assign(was, { gear, dark, ride: st.ride, station: st.station });
+    // solo chi l'ha toccata: di sé si sa, degli altri lo dice il server
+    if (st.tuner >= 0) seatHands[st.tuner]?.touch(st.tuner ? 0 : 1, 'radio', to.radio, 0.35);
+    st.tuner = -1;
+    Object.assign(was, { gear, dark, ride: st.ride });
     seatHands.forEach((h, i) => {
       // chi sta in mezzo alla panca del furgone non ha il finestrino
       const turn = cranks[i]?.rotation.z;

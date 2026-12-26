@@ -386,6 +386,7 @@ export function createNight(d: NightDeps) {
       pitch: heist && view.weapon ? player.pitch : undefined,
       reload: guns.changing || undefined,
       smoke: smoking.lit,
+      work: st.picking ? workOf(st.picking.key) : undefined,
       lift: lift.heldPos,
     });
   }

@@ -141,12 +141,14 @@ export class Driving {
       m.radio! <= (this.room.car.tape ? RADIO_TAPE : RADIO_STATIONS)
     ) {
       this.room.car.radio = m.radio!;
+      this.touchedRadio(userId);
     }
     // una canzone da YouTube: qui passa solo l'id del video, mai il link
     if ((seat === 0 || seat === 1) && typeof m.tape === 'string' && /^[\w-]{11}$/.test(m.tape)) {
       this.room.car.tape = { id: m.tape, t: 0 };
       this.tapeAt = Date.now();
       this.room.car.radio = RADIO_TAPE;
+      this.touchedRadio(userId);
       this.room.toast(
         T(() =>
           L(
@@ -167,6 +169,11 @@ export class Driving {
       this.room.car.trunk = m.trunk;
   }
 
+  /** la mano sull'autoradio la muove chi l'ha toccata, e la vedono tutti */
+  private touchedRadio(by: string) {
+    this.room.broadcast({ t: 'gesture', act: 'radio', by });
+  }
+
   canPlayTape(userId: string) {
     const c = this.room.clients.get(userId);
     const seat = this.room.car.seats.indexOf(userId);
@@ -179,6 +186,7 @@ export class Driving {
     this.room.car.tape = { id, t: -2.5, file: name };
     this.tapeAt = Date.now() + 2500;
     this.room.car.radio = RADIO_TAPE;
+    this.touchedRadio(userId);
     const who = this.room.clients.get(userId)!.state.name;
     this.room.trophies.give('mixtape', userId);
     const title = () =>
