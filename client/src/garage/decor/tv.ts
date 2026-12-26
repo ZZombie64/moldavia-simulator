@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { L, LUXURY_MODES } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { dimmer, type Animate } from './live';
+import { tvVideo } from './tvVideo';
 
 // Il televisore: un quadretto disegnato a mano e ingrandito, a sbalzi come i cartoni di una volta. I programmi vanno
-// a orologio, così tutta la banda vede la stessa cosa.
+// a orologio, così tutta la banda vede la stessa cosa. Col telecomando (garage/tvRemote.ts) si mette un video di YouTube:
+// lo stende tvVideo.ts, e qui sotto resta il nero.
 
 const [W, H] = [144, 96];
 const OFF = LUXURY_MODES.tv! - 1;
@@ -159,6 +161,13 @@ const snow: Show = (g, t) => {
   }
   g.putImageData(img, 0, 0);
 };
+/** il video c'è, ma qui YouTube non può arrivare (dentro Discord) */
+const browserOnly: Show = (g, t) => {
+  box(g, '#18226f', 0, 0, W, H);
+  text(g, '#ece8da', 'YOUTUBE', 48, 40, 12);
+  if (t % 2 < 1.4)
+    text(g, '#f7d64e', L('E · NEL BROWSER', 'E · IN BROWSER', 'E · NAVEGADOR'), 27, 60, 10);
+};
 const SHOWS: [Show, brightness: number][] = [
   [testCard, 0.8],
   [football, 0.9],
@@ -187,20 +196,26 @@ export const tv: Animate = (b) => {
   let zap = 0;
   return {
     look: [0.21, 1.2, 0],
-    prompt: (n) =>
-      n === OFF
-        ? L('E · accendi il televisore', 'E · turn on the TV', 'E · enciende el televisor')
-        : n === OFF - 1
-          ? L('E · spegni il televisore', 'E · turn off the TV', 'E · apaga el televisor')
-          : L('E · cambia canale', 'E · change channel', 'E · cambia de canal'),
-    update(t, dt, n) {
+    prompt: () =>
+      L(
+        'E · telecomando (anche YouTube)',
+        'E · remote (YouTube too)',
+        'E · mando (también YouTube)',
+      ),
+    panel: 'tv',
+    off: () => tvVideo().off(),
+    update(t, dt, n, { state, now }) {
+      const video = tvVideo();
+      const playing = video.update(state.tv, screen, now);
       zap = Math.max(0, zap - dt);
       const f = Math.floor(t * 12);
       if (f === frame) return;
       frame = f;
-      if (n === OFF) box(g, '#0a0b0e', 0, 0, W, H);
+      if (playing || (n === OFF && !state.tv)) box(g, playing ? '#000' : '#0a0b0e', 0, 0, W, H);
+      else if (state.tv) (video.broken ? browserOnly : snow)(g, f / 12);
       else (zap > 0 ? snow : SHOWS[n]![0])(g, f / 12);
-      dim(n === OFF ? 0 : SHOWS[n]![1] * (0.88 + 0.12 * chance(f % 97)));
+      const bright = state.tv ? 0.85 : n === OFF ? 0 : SHOWS[n]![1];
+      dim(bright * (0.88 + 0.12 * chance(f % 97)));
       map.needsUpdate = true;
     },
     used(p, n) {

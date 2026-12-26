@@ -148,7 +148,7 @@ async function main() {
     loadModels(),
   ]);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(1);
   const scene = new THREE.Scene();

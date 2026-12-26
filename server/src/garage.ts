@@ -21,6 +21,7 @@ import {
   GETAWAY_PAINT,
   keepCarParts,
   partOn,
+  tvTime,
   usesGetaway,
   VAN,
   VAN_PARTS,
@@ -114,6 +115,8 @@ export class Garage {
         return this.luxury(who, a.id);
       case 'deco':
         return this.deco(who.pos, a.id);
+      case 'tv':
+        return this.tv(who, a);
       case 'vanPart':
         return this.vanPart(who, a.id);
       case 'mattress':
@@ -334,7 +337,47 @@ export class Garage {
     const what = id as LuxuryId;
     if (!this.host.gang.luxury?.includes(what)) return null;
     const { deco } = this.state;
+    // dal video si torna ai canali, da quello che c'era
+    if (what === 'tv' && this.state.tv) {
+      this.state.tv = undefined;
+      deco.tv = (deco.tv ?? 0) % (LUXURY_MODES.tv! - 1);
+      return null;
+    }
     deco[what] = ((deco[what] ?? 0) + 1) % (LUXURY_MODES[what] || 1000);
+    return null;
+  }
+
+  /** il telecomando del televisore: vale per tutti, anche di notte */
+  private tv(who: { name: string; pos: Vec3 }, a: Extract<GarageAction, { do: 'tv' }>): Txt | null {
+    const { state } = this;
+    if (!inBase(who.pos) || !this.host.gang.luxury?.includes('tv')) return null;
+    const now = Date.now();
+    if (typeof a.id === 'string') {
+      if (!/^[\w-]{11}$/.test(a.id)) return null;
+      // un attimo per caricarlo, così nessuno perde l'inizio
+      state.tv = { id: a.id, from: now + 1500 };
+      this.host.toast(
+        T(() =>
+          L(
+            `${who.name} ha messo un video sul televisore`,
+            `${who.name} put a video on the TV`,
+            `${who.name} ha puesto un vídeo en la tele`,
+          ),
+        ),
+      );
+      return null;
+    }
+    if (a.off === true) {
+      state.tv = undefined;
+      state.deco.tv = LUXURY_MODES.tv! - 1;
+      return null;
+    }
+    if (!state.tv) return null;
+    const { id } = state.tv;
+    let at = tvTime(state.tv, now);
+    if (typeof a.skip === 'number' && Number.isFinite(a.skip)) at = Math.max(0, at + a.skip);
+    const stopped = typeof a.play === 'boolean' ? !a.play : state.tv.stop !== undefined;
+    state.tv = stopped ? { id, from: 0, stop: at } : { id, from: now - at * 1000 };
     return null;
   }
 

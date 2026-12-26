@@ -275,6 +275,17 @@
       <div><button type="submit" data-en="▶ PLAY THE LINK" data-es="▶ PON EL ENLACE">▶ SUONA IL LINK</button><button type="button" id="tape-no" data-en="NEVER MIND" data-es="DÉJALO">LASCIA STARE</button></div>
     </form>
 
+    <!-- il telecomando del televisore del garage (garage/tvRemote.ts) -->
+    <form id="tv-ask" class="hidden">
+      <h2 data-en="THE REMOTE" data-es="EL MANDO">IL TELECOMANDO</h2>
+      <p id="tv-now"></p>
+      <p data-en="Paste a YouTube link: everyone in the garage sees it, at the same moment." data-es="Pega un enlace de YouTube: lo veis todos en el garaje, a la vez.">Incolla un link di YouTube: lo vedete tutti nel garage, allo stesso momento.</p>
+      <input id="tv-link" type="text" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…" />
+      <p class="error" id="tv-error"></p>
+      <div><button type="submit" data-en="▶ PUT IT ON" data-es="▶ PONLO">▶ METTILO SU</button><button type="button" data-tv="pausa"></button><button type="button" data-tv="prima">◀◀ 15 s</button><button type="button" data-tv="dopo">15 s ▶▶</button><button type="button" data-tv="browser" data-en="OPEN IN THE BROWSER" data-es="ABRIR EN EL NAVEGADOR">APRI NEL BROWSER</button></div>
+      <div><button type="button" data-tv="canale" data-en="CHANNEL +" data-es="CANAL +">CANALE +</button><button type="button" data-tv="spegni" data-en="TURN IT OFF" data-es="APAGAR">SPEGNI</button><button type="button" data-tv="via" data-en="NEVER MIND" data-es="DÉJALO">LASCIA STARE</button></div>
+    </form>
+
     <div id="inv" class="hidden">
       <div id="inv-panel">
         <h2 data-en="ON YOU" data-es="ENCIMA">ADDOSSO</h2>

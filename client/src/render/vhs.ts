@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { settings } from '../base/settings';
 import { clayShared } from './clay';
+import { pane } from './pane';
 
 // La scena viene resa a 240 righe, uguali per tutti [deciso: Phil], in tre tempi:
 // 1. la luce: l'ombra negli angoli e sotto le cose (dalla profondità), e le parti troppo chiare che si piegano invece
@@ -9,6 +10,7 @@ import { clayShared } from './clay';
 // 2. il nastro, riga per riga: colore largo e in ritardo, contorni ripassati, righe che ondeggiano, grana, granelli
 //    persi, disturbo del cambio testina in basso e ogni tanto una banda di tracking che passa;
 // 3. il televisore: le 240 righe portate alla misura dello schermo, con l'aria fra una e l'altra, e gli angoli più scuri.
+// L'opacità dice dove c'è l'immagine: è bucata solo sullo schermo del televisore del garage, quando ha un video (pane.ts).
 // Il caso è fatto a numeri interi (HASH): con fract(sin(…)) dopo qualche minuto la grana diventava strisce diagonali.
 
 /** righe della videocamera */
@@ -69,6 +71,7 @@ void main(){
 const light = /* glsl */ `
 ${DEPTH}
 uniform sampler2D tDiffuse, tOpen, tIris; uniform vec2 uRes;
+uniform bool uPane; uniform mat4 uGlass; uniform vec2 uHalf;
 void main(){
   vec3 col = texture2D(tDiffuse, vUv).rgb;
   float z = away(vUv), sum = 0.0, w = 0.0;
@@ -90,7 +93,12 @@ void main(){
     vec3 each = mix(col, 0.7 + 0.3*(1.0 - exp((0.7 - col)/0.3)), step(0.7, col));
     col = mix(each, col*to/top, 0.65);
   }
-  gl_FragColor = vec4(col, 1.0);
+  float there = 1.0;
+  if (uPane) {
+    vec3 p = (uGlass*vec4(vec3((vUv*2.0 - 1.0)*uView.zw, -1.0)*z, 1.0)).xyz;
+    if (abs(p.z) < 0.03 && all(lessThan(abs(p.xy), uHalf))) there = 0.0;
+  }
+  gl_FragColor = vec4(col, there);
 }`;
 
 /**
@@ -183,7 +191,7 @@ void main(){
   col += band*0.1*dice(int(x*0.7), line, frame).x;
   col += uGlitch*0.25*(row.z - 0.4);
   col = mix(col, col.brg, uGlitch*0.25*step(0.7, row.y));
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), texture2D(tDiffuse, uv).a);
 }`;
 
 /** il televisore: dalle righe del nastro ai punti dello schermo di chi gioca */
@@ -194,12 +202,16 @@ void main(){
   // lo schermo ha meno di tre punti per riga, dove farebbe solo un disegno storto
   float v = vUv.y*uRes.y - 0.5, f = fract(v);
   vec2 uv = vec2(vUv.x, (floor(v) + 0.5 + mix(f, f*f*(3.0 - 2.0*f), 0.6))/uRes.y);
-  vec3 col = texture2D(tDiffuse, uv).rgb;
+  vec4 got = texture2D(tDiffuse, uv);
+  vec3 col = got.rgb;
   float gap = 1.0 - abs(2.0*f - 1.0);
-  col *= 1.0 - 0.1*(gap - 0.5)*smoothstep(2.2, 3.0, uTall/uRes.y);
-  col *= 1.0 - 0.3*smoothstep(0.42, 0.95, length((vUv - 0.5)*vec2(1.25, 1.0)));
+  float lines = 0.1*(gap - 0.5)*smoothstep(2.2, 3.0, uTall/uRes.y);
+  float edge = 0.3*smoothstep(0.42, 0.95, length((vUv - 0.5)*vec2(1.25, 1.0)));
+  col *= (1.0 - lines)*(1.0 - edge);
+  // dove si vede il video, sotto: anche a lui le righe e gli angoli più scuri
+  float there = max(got.a, max(0.0, lines)*2.0 + edge);
   // il nero di una cassetta non è mai nero del tutto, ma quasi
-  gl_FragColor = vec4(col*0.975 + vec3(0.014, 0.012, 0.018), 1.0);
+  gl_FragColor = vec4(col*0.975 + vec3(0.014, 0.012, 0.018), min(there, 1.0));
 }`;
 
 export function createVhs(renderer: THREE.WebGLRenderer) {
@@ -254,6 +266,9 @@ export function createVhs(renderer: THREE.WebGLRenderer) {
       tIris: { value: now.texture },
       uView: view,
       uRes: res,
+      uPane: { value: false },
+      uGlass: { value: new THREE.Matrix4() },
+      uHalf: { value: pane.half },
     },
     depthTest: false,
     depthWrite: false,
@@ -332,6 +347,14 @@ export function createVhs(renderer: THREE.WebGLRenderer) {
       irisMat.uniforms.uWide!.value = THREE.MathUtils.lerp(1.4, 1.12, clayShared.uNight.value);
       pass(now, irisMat);
       lightMat.uniforms.tIris!.value = now.texture;
+      lightMat.uniforms.uPane!.value = pane.on;
+      if (pane.on) {
+        pane.lay(eye);
+        (lightMat.uniforms.uGlass!.value as THREE.Matrix4).multiplyMatrices(
+          pane.toGlass,
+          eye.matrixWorld,
+        );
+      }
       pass(target, lightMat);
       overlay?.(renderer);
       pass(recorded, mat);

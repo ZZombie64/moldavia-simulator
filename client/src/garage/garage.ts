@@ -23,6 +23,7 @@ import { Luxury } from './luxury';
 import { Parked } from './parked';
 import { Persian } from './persian';
 import { Shutter } from './shutter';
+import { TvRemote } from './tvRemote';
 import { Workshop, type GetawayDeal } from './workshop';
 
 /** da quanto lontano si arriva ai comandi (m) */
@@ -41,6 +42,7 @@ export interface DeviceTarget {
 export class Garage {
   readonly workshop: Workshop;
   readonly billiards: Billiards;
+  readonly remote: TvRemote;
   private state: GarageState = {
     up: false,
     height: 0,
@@ -82,6 +84,7 @@ export class Garage {
     this.parked = new Parked(scene, phys);
     this.luxury = new Luxury(scene, phys, act);
     this.billiards = new Billiards(scene, camera, act);
+    this.remote = new TvRemote(act, () => this.state);
     this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian, this.billiards];
     this.workshop = new Workshop(camera, {
       act,
@@ -111,7 +114,9 @@ export class Garage {
   /** lo snapshot del server */
   apply(state: GarageState, now: number) {
     const liftChanged = state.up !== this.state.up;
+    const video = state.tv?.id !== this.state.tv?.id || state.tv?.stop !== this.state.tv?.stop;
     this.state = state;
+    if (video) this.remote.refresh();
     this.clockSkew = now - Date.now();
     if (liftChanged) this.workshop.refresh();
   }
@@ -183,7 +188,7 @@ export class Garage {
     this.radio.update(this.state, () => Date.now() + this.clockSkew);
     this.persian.update(dt);
     this.billiards.update(dt, this.state.light);
-    this.luxury.update(dt, this.state, this.camera);
+    this.luxury.update(dt, this.state, this.camera, Date.now() + this.clockSkew);
   }
 
   /** dopo il giocatore: se l'officina è aperta la videocamera è sua */

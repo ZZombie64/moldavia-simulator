@@ -67,7 +67,9 @@ export class Luxury {
     for (const id of own) for (const spot of PIECES[id].at[level] ?? []) this.put(id, spot);
   }
 
-  update(dt: number, { deco }: GarageState, camera: THREE.Camera) {
+  /** now: l'ora del server (ms) */
+  update(dt: number, state: GarageState, camera: THREE.Camera, now: number) {
+    const { deco } = state;
     const near = Math.hypot(camera.position.x - GARAGE_AT.x, camera.position.z - GARAGE_AT.z);
     const t = Date.now() / 1000;
     const heard = new Set<LuxuryId>();
@@ -78,7 +80,8 @@ export class Luxury {
         heard.add(id);
         life.used?.([at.x, at.y, at.z], n);
       }
-      if (near < NEAR) life.update?.(t, dt, n);
+      if (near < NEAR) life.update?.(t, dt, n, { state, now });
+      else life.off?.();
     }
     this.seen = { ...deco };
   }
@@ -106,6 +109,7 @@ export class Luxury {
         points: [at],
         prompt: (s) => life.prompt(s.deco[id] ?? 0),
         use: () => {
+          if (life.panel) return life.panel;
           life.mine?.();
           this.act({ do: 'deco', id });
         },
@@ -124,6 +128,7 @@ export class Luxury {
         side ? half[0] : half[2],
       );
     this.take.push(() => {
+      this.live.find((l) => l.id === id)?.life.off?.();
       o.removeFromParent();
       if (c) this.phys.world.removeCollider(c, false);
     });
