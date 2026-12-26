@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { createIdler } from '../npc/acting';
 import { L, mulberry32, placeAt, placeOfKeeper, vintnerAt, type PlaceId } from '@game/shared';
 import { assetMesh } from '../assets';
-import { raiseArm, shutEyes } from '../assets/gente';
+import { raiseArm } from '../assets/gente';
 import type { Stairwell } from '../world/city/building';
 import type { Physics } from '../world/physics';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
 import { SEATED, placed, type ShotTarget } from '../combat/shooting';
+import { AWAKE, CYCLE, alertness, createDozer, dozeAt, dozeSounds, type DozeSound } from './doze';
 
 // La scala con la portinaia (docs/design.md, «Tipi di scala»): nella guardiola a vetri ai piedi della scala, sveglia
 // tutta la notte a turni. Sonnecchia (la testa giù), si sveglia e guarda le scale; se quando è sveglia vede qualcuno
@@ -15,15 +16,13 @@ import { SEATED, placed, type ShotTarget } from '../combat/shooting';
 // come per gli abitanti. Il palazzo con la portinaia è fisso nella pianta (pianta.json, "scala").
 // Da sveglia vede solo dentro l'androne (non la strada oltre il portone); quando sonnecchia russa piano, e dal portone
 // si sente: è il momento di entrare (Davide, 18 dicembre: prima ti vedeva già dal marciapiede, e non si capiva quando).
+// Com'è messa mentre dorme, il preavviso prima che si svegli e i versi che fa: doze.ts.
 // Si può colpire (ShotHit «porter», corpo «portinaia:<bi>»): giù dalla sedia, ragdoll come gli altri; a terra non vede
 // e non chiama più, e se stava facendo il numero la milizia non arriva (server/room.ts).
 
 // Lo stesso fanno i custodi di municipio, chiesa e mercato di Navi (npc/places.ts, keepers) e il vignaiolo che dorme nella
 // sua cantina (game/annexes.ts): cambia chi è e come chiama.
 
-/** un giro: sveglia per AWAKE secondi, poi sonnecchia fino a CYCLE [proposta] */
-const CYCLE = 75;
-const AWAKE = 25;
 /** fin dove vede, e chinati (piano) fin dove ti nota */
 const SIGHT = 9;
 const SIGHT_CROUCH = 3;
@@ -31,8 +30,6 @@ const SIGHT_CROUCH = 3;
 const VIEW_COS = Math.cos((80 * Math.PI) / 180);
 /** quanto in alto guarda: l'ingresso e la prima rampa */
 const SIGHT_UP = 3.2;
-/** ogni quanto russa quando sonnecchia (secondi): da fuori si sente quando è il momento di entrare */
-const SNORE_EVERY = 3.2;
 
 interface Porter {
   bi: number;
@@ -48,10 +45,14 @@ interface Porter {
   obj: THREE.Object3D;
   tags: Record<string, THREE.Object3D>;
   idle: ReturnType<typeof createIdler>;
+  /** la posa di chi dorme, si sveglia o si addormenta, sopra quella di idle */
+  doze: ReturnType<typeof createDozer>;
+  /** voce da uomo (i custodi, il vignaiolo) */
+  man: boolean;
   /** ha alzato la cornetta (per tutti, dal messaggio del server) */
   calling: boolean;
-  /** l'ultima volta che ha russato (secondi della notte) */
-  snored: number;
+  /** fin dove del giro sono già partiti i versi (secondi) */
+  heard: number;
   /** colpita: il ragdoll al posto del modello seduto */
   down: Ragdoll | null;
 }
@@ -72,8 +73,8 @@ export interface PorterDeps {
   isOpen(bi: number): boolean;
   /** dentro un palazzo: dal vetro vede l'androne, non la strada oltre il portone aperto */
   indoors(x: number, z: number): boolean;
-  /** russa piano, lì dov'è (solo il suono) */
-  snore(at: THREE.Vector3): void;
+  /** il verso di chi dorme o si sta svegliando, lì dov'è (solo il suono) */
+  sound(kind: DozeSound, at: THREE.Vector3, man: boolean): void;
 }
 
 export function createPorters(d: PorterDeps) {
@@ -90,6 +91,8 @@ export function createPorters(d: PorterDeps) {
     d.scene.add(m.group);
     // guarda dalla sedia verso l'angolo del vetro: la scala da una parte, il portone dall'altra
     const look = w.porter.eye.clone().sub(w.porter.seat).setY(0).normalize();
+    // prima di createIdler, che si segna la posa di partenza
+    const doze = createDozer(m.tags, !w.kind);
     list.push({
       bi: w.bi,
       seat: w.porter.seat.clone(),
@@ -104,14 +107,24 @@ export function createPorters(d: PorterDeps) {
       obj: m.group,
       tags: m.tags,
       idle: createIdler(m.tags),
+      doze,
+      man: !!w.kind,
       calling: false,
-      snored: 0,
+      heard: Infinity,
       down: null,
     });
   }
   /** verso dove guarda, come yaw (il davanti delle persone è −z) */
   const yawOf = (p: Porter) => Math.atan2(-p.look.x, -p.look.z);
   const awake = (p: Porter, t: number) => p.calling || (t + p.phase) % CYCLE < AWAKE;
+  /** i versi da quelli già partiti fino al secondo u del suo giro */
+  const speak = (p: Porter, u: number) => {
+    // al telefono, a giro nuovo o dopo un buco (chi era in macchina) si riparte da qui
+    if (!p.calling && u > p.heard && u - p.heard < 0.5)
+      for (const kind of dozeSounds(p.heard, u))
+        d.sound(kind, p.seat.clone().setY(p.seat.y + 1.2), p.man);
+    p.heard = u;
+  };
   const tmp = new THREE.Vector3();
 
   return {
@@ -122,8 +135,8 @@ export function createPorters(d: PorterDeps) {
       return !!p && awake(p, d.clock());
     },
     /**
-     * Ogni fotogramma: la testa che ciondola o si alza, e se sono visto. Restituisce il palazzo della portinaia che mi
-     * ha appena visto (una volta), o null
+     * Ogni fotogramma: come dorme o si sveglia (doze.ts), e se sono visto. Restituisce il palazzo della portinaia che
+     * mi ha appena visto (una volta), o null
      */
     update(me: THREE.Vector3, crouching: boolean, gone: boolean): number | null {
       const t = d.clock();
@@ -134,20 +147,17 @@ export function createPorters(d: PorterDeps) {
         if (!p.obj.visible) continue;
         const up = awake(p, t);
         p.idle(1 / 60, t, p.bi, { x: p.seat.x, z: p.seat.z, yaw: p.obj.rotation.y, asleep: !up });
-        // sveglia: dritta, gira un po' la testa verso le scale; sonnecchia: giù, a occhi chiusi, col respiro
+        const u = (t + p.phase) % CYCLE;
+        // sveglia: dritta, gira un po' la testa verso le scale; se no la posa del sonno
         p.tags.testa?.rotation.set(
-          up ? 0 : -0.5 - Math.sin(t * 0.8 + p.bi) * 0.06,
-          up ? Math.sin(t * 0.4 + p.bi) * 0.5 : 0,
+          0,
+          Math.sin(t * 0.4 + p.bi) * 0.5 * (p.calling ? 1 : alertness(u)),
           0,
         );
-        shutEyes(p.tags, !up);
+        p.doze(p.calling ? null : dozeAt(u, Math.floor((t + p.phase) / CYCLE)));
         // la cornetta all'orecchio
         if (p.calling) raiseArm(p.tags, 'd', 2.2);
-        // sonnecchia: russa, e chi è al portone lo sente
-        if (!up && !p.down && t - p.snored > SNORE_EVERY) {
-          p.snored = t;
-          d.snore(p.seat.clone().setY(p.seat.y + 1.2));
-        }
+        speak(p, u);
         if (!up || p.calling || p.down || gone || seen !== null) continue;
         // il portone aperto non è una finestra sulla strada: vede solo chi è già dentro
         if (!(p.within ?? d.indoors)(me.x, me.z)) continue;

@@ -35,7 +35,14 @@ export interface Stairwell {
   /** il palazzo 19: chiocciola attorno all'ascensore; il centro del vano è a (x, z + SPIRAL_Z) */
   spiral?: boolean;
   /** la scala con la portinaia: dove siede nella guardiola (guarda verso la scala) e dove sta il telefono */
-  porter?: { seat: THREE.Vector3; yaw: number; phone: THREE.Vector3; eye: THREE.Vector3 };
+  porter?: {
+    seat: THREE.Vector3;
+    yaw: number;
+    phone: THREE.Vector3;
+    eye: THREE.Vector3;
+    /** dov'è la guardiola, girata come lei: i suoi vetri li mette game/booths.ts */
+    booth?: THREE.Vector3;
+  };
   /**
    * la scala crollata: il piano da cui parte la rampa crollata (COLLAPSED_STAIRS), dove sta la barricata (al piede
    * del mucchio, larga quanto la rampa, al centro della base; guarda il pianerottolo)
@@ -346,13 +353,21 @@ export function buildBuilding(
         Math.PI,
         {
           variant: 'luce-accesa',
+          // cotti qui i vetri sarebbero scuri: li mette game/booths.ts
+          skip: ['vetri'],
         },
       );
       // da dove guarda: l'angolo del vetro verso il portone, oltre la fine del muretto fra le rampe (da lì vede
       // l'ingresso, il portone e il piede della prima rampa)
       const eye = new THREE.Vector3(well.x + 0.29, 1.15, b.z + 4.5);
       if (a.sedia && a.telefono)
-        well.porter = { seat: a.sedia, yaw: Math.PI, phone: a.telefono, eye };
+        well.porter = {
+          seat: a.sedia,
+          yaw: Math.PI,
+          phone: a.telefono,
+          eye,
+          booth: new THREE.Vector3(well.x + 1.4 - 0.5, 0, b.z + 3.93),
+        };
     }
     if (collapse !== undefined) {
       const y = collapse * FLOOR_H;

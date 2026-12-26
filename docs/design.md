@@ -598,6 +598,21 @@ scoprire era quasi impossibile. Ora vede solo chi è già dentro il palazzo; qua
 secondi (si sente fino a 12 m, quindi dal portone): è il momento di entrare. Da sveglia la soglia del portone le sta a
 un metro e mezzo, e ti vede anche accucciato: si aspetta che russi.
 
+**La portinaia si vede dormire (26 dicembre)** [chiesto da Phil: vetri trasparenti, vederla dormire, capire quando sta per
+svegliarsi; i tempi del preavviso: proposta]: la guardiola è rifatta coi vetri grandi e trasparenti, il banco basso e una
+lampada accesa sopra di lei; si vede dal portone e dall'androne. Il giro resta di 75 secondi, 25 sveglia e 50 che dorme
+(`client/src/game/doze.ts`), e si legge dalla posa e dai versi:
+
+| Secondo del giro | Cosa fa                                                                                                                                                                                                                   | Ci vede |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 0–20             | Sveglia, dritta, si guarda attorno (nel primo secondo finisce di stiracchiarsi)                                                                                                                                           | sì      |
+| 20–25            | Le viene sonno: sbadiglia con la mano davanti, la testa cala a colpi, gli occhi a mezz'asta                                                                                                                               | sì      |
+| 25–69            | Dorme: russa ogni 3,2 secondi e petto, spalle e testa salgono con la russata; un braccio penzola. Due sobbalzi, muti                                                                                                      | no      |
+| 69–75            | Il preavviso: il russare si strozza (69), si agita, un grugnito e la testa che risale a scatti (70,6), due colpi di tosse (72,2), apre l'occhio dalla parte del portone (73), si stiracchia con le braccia in alto (73,7) | no      |
+
+Il preavviso sta dentro i 50 secondi di sonno: finché non è finito si passa. Lo stesso fanno i custodi di municipio,
+chiesa e mercato di Navi e il vignaiolo in cantina, con la voce da uomo.
+
 **La portinaia si colpisce dal 18 dicembre** (ramo `portinaia-colpita`, Davide) [proposta]: un colpo d'arma (non i
 piombini) la butta giù dalla sedia, morta, ragdoll come gli invitati e gli abitanti (il corpo `portinaia:<palazzo>`,
 deciso dal server, uguale anche per chi arriva dopo; il Forte la può sollevare). A terra non vede e non chiama più; se

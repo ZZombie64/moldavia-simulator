@@ -12,6 +12,7 @@ import lakeUrl from './suoni/letto-lago.mp3?url';
 import { loadSamples, play, type Play, type Sound } from './campioni';
 import { chain, cut, feed, nodesOf } from './catene';
 import { Voices } from './voci';
+import type { DozeSound } from '../game/doze';
 import { BRIDGE, LAKE_EDGE } from '../world/navi/layout';
 
 export type P3 = [number, number, number];
@@ -331,6 +332,64 @@ const VOWELS: [number, number][] = [
   [470, 880],
   [330, 780],
 ];
+/**
+ * Un verso di gola: la voce che passa per le altezze `f`, dentro una vocale. `rough` (0–1): quanto gratta, dal mugugno
+ * pulito al russare
+ */
+function throat(
+  dest: AudioNode,
+  t0: number,
+  dur: number,
+  f: number[],
+  [f1, f2]: [number, number],
+  gain: number,
+  rough: number,
+) {
+  const c = ctx!;
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  const wob = 0.97 + Math.random() * 0.06;
+  f.forEach((hz, i) => {
+    const at0 = t0 + (dur * i) / (f.length - 1);
+    if (i) o.frequency.linearRampToValueAtTime(hz * wob, at0);
+    else o.frequency.setValueAtTime(hz * wob, at0);
+  });
+  // il palato che batte: il volume trema
+  const flap = c.createOscillator();
+  flap.type = 'square';
+  flap.frequency.value = 24 + Math.random() * 8;
+  const depth = c.createGain();
+  depth.gain.value = rough * 0.45;
+  const flapped = c.createGain();
+  flapped.gain.value = 1 - rough * 0.45;
+  flap.connect(depth).connect(flapped.gain);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + Math.min(0.12, dur * 0.25));
+  g.gain.setValueAtTime(gain, t0 + dur * 0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  const own: AudioNode[] = [depth, flapped, g];
+  for (const [hz, k] of [
+    [f1, 1.6],
+    [f2, 0.7],
+  ] as const) {
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = hz;
+    bp.Q.value = 4;
+    const a = c.createGain();
+    a.gain.value = k;
+    o.connect(bp).connect(a).connect(flapped);
+    own.push(bp, a);
+  }
+  flapped.connect(g).connect(dest);
+  feed(o, own, dest);
+  feed(flap, [], dest);
+  for (const s of [o, flap]) {
+    s.start(t0);
+    s.stop(t0 + dur + 0.02);
+  }
+}
 /** un campione da un punto del mondo (o addosso) */
 const at = (name: Sound, pos: P3o, range: number, o?: Play) => void play(name, out(pos, range), o);
 /** lo stesso per il contorno di una sparatoria: solo se c'è posto (k: quanto conta, secs: quanto dura) */
@@ -351,8 +410,56 @@ export const sfx = {
       rate: (run ? 1.08 : 1) * (0.95 + Math.random() * 0.1),
     });
   },
-  /** chi sonnecchia russa: il palato che raschia e lo sbuffo (la portinaia nella guardiola) */
-  snore: (pos: P3) => at('russa', pos, 12),
+  /**
+   * Chi dorme al suo posto di guardia (game/doze.ts), da sentire dal portone: `snore` russa, il palato che raschia e lo
+   * sbuffo. Quando sta per svegliarsi `snort`, il russare che si strozza, `grunt`, il grugnito, `cough`, due colpi di
+   * tosse, `stretch`, si stiracchia. `yawn`: le sta venendo sonno
+   */
+  doze(kind: DozeSound, pos: P3, man = false) {
+    if (kind === 'snore') return at('russa', pos, 12, { rate: man ? 0.88 : 1 });
+    const d = out(pos, 14);
+    if (!d) return;
+    const t = ctx!.currentTime + 0.02;
+    const f = man ? 98 : 172;
+    switch (kind) {
+      case 'snort':
+        // tre raschi sempre più corti, e il fiato che si ferma
+        for (const [at0, dur, g] of [
+          [0, 0.3, 0.5],
+          [0.36, 0.17, 0.62],
+          [0.58, 0.1, 0.7],
+        ] as const) {
+          throat(d, t + at0, dur, [f * 0.42, f * 0.36], VOWELS[3]!, g, 0.9);
+          noise(d, t + at0, dur, 620, 1.2, g * 0.9);
+        }
+        noise(d, t + 0.78, 0.35, 1900, 0.7, 0.2);
+        break;
+      case 'grunt':
+        throat(d, t, 0.34, [f * 0.95, f * 0.7], VOWELS[3]!, 0.45, 0.35);
+        throat(d, t + 0.42, 0.55, [f * 1.1, f * 0.66], VOWELS[2]!, 0.58, 0.35);
+        noise(d, t + 0.4, 0.3, 480, 1, 0.3);
+        break;
+      case 'cough':
+        // il colpo d'aria, poi la voce che ci va dietro
+        for (const [at0, g] of [
+          [0, 1],
+          [0.37, 1.2],
+        ] as const) {
+          noise(d, t + at0, 0.13, man ? 900 : 1300, 0.7, g);
+          noise(d, t + at0 + 0.02, 0.24, 2600, 0.8, 0.3 * g);
+          throat(d, t + at0 + 0.02, 0.2, [f * 1.5, f * 0.9], VOWELS[0]!, 0.8 * g, 0.3);
+        }
+        break;
+      case 'stretch':
+        throat(d, t, 1.25, [f * 1.05, f * 1.45, f * 0.85], VOWELS[1]!, 0.36, 0.12);
+        noise(d, t + 1.15, 0.45, 1500, 0.7, 0.16);
+        break;
+      case 'yawn':
+        noise(d, t, 0.7, 1700, 0.8, 0.12);
+        throat(d, t + 0.55, 1.15, [f * 1.5, f * 1.3, f * 0.75], VOWELS[0]!, 0.38, 0.1);
+        noise(d, t + 0.7, 1.1, 1100, 0.7, 0.13);
+    }
+  },
   /** l'asse del parquet sotto il piede: un gemito di legno */
   creak: (pos?: P3) => at('scricchiolio', pos, 14),
   /** cocci di vetro che scricchiolano */
