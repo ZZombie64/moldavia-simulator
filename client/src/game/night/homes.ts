@@ -40,6 +40,7 @@ import { createBridge } from '../bridge';
 import { createGalleries } from '../galleries';
 import type { NightDeps } from '../night';
 import { createParty } from '../party';
+import { createBooths } from '../booths';
 import { createPorters } from '../porters';
 import { createRescue } from '../rescue';
 import { createShedGuards } from '../shedGuards';
@@ -169,8 +170,10 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
           blocked: sightBlocked,
           isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
           indoors: (x, z) => city.inBuilding(x, z),
-          snore: (at) => sfx.snore([at.x, at.y, at.z]),
+          sound: (kind, at, man) => sfx.doze(kind, [at.x, at.y, at.z], man),
         });
+  /** i vetri delle guardiole: ci sono anche di giorno e nelle notti del colpo, quando lei non c'è */
+  const booths = createBooths(d.scene, city.stairwells, city.isOpen);
   /** l'ufficio NAVI (npc/office.ts): di giorno aperto, con gli impiegati e le guardie; di notte chiuso */
   const office = createOffice({
     scene: d.scene,
@@ -374,6 +377,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     partyHome,
     party,
     porters,
+    booths,
     office,
     places,
     annexes,

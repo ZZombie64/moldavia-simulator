@@ -1,4 +1,4 @@
-import { defineAssets } from '../../kit';
+import { C, defineAssets } from '../../kit';
 import type { RGB } from '../../../render/clay';
 
 // La scala con la portinaia (docs/design.md, «Tipi di scala»; docs/persone-nuove.md punto 7), in Blender:
@@ -16,14 +16,31 @@ const PORTINAIA: Record<string, RGB> = {
 
 export const SCALA_PORTINAIA = defineAssets([
   {
-    // larga 1,2 (z), profonda 1 (x), alta 2,2; davanti (+x) il vetro con lo sportello, porta sul fianco -z (pezzo
-    // porta, perno sul cardine). Punti: sedia (a terra sotto il sedile: l'origine della portinaia seduta, che
-    // guarda +x) e telefono (sulla cornetta). Gli urti chiudono tutto tranne la porta.
+    // larga 1,2 (z), profonda 1 (x), alta 2,2; davanti (+x) il vetro con lo sportello, porta a vetri sul fianco -z
+    // (pezzo porta, perno sul cardine). Punti: sedia (a terra sotto il sedile: l'origine della portinaia seduta, che
+    // guarda +x) e telefono (sulla cornetta). Gli urti chiudono tutto tranne la porta. I vetri sono il pezzo `vetri`:
+    // in città si lascia fuori (skip) e si mette guardiola-vetri, se no diventano scuri
     id: 'guardiola-portinaia',
     name: 'Guardiola a vetri della portinaia, col banco, il telefono e la lampada',
     cat: 'palazzo',
     variants: ['luce-accesa', 'luce-spenta'],
-    build: (k) => k.model('guardiola-portinaia'),
+    build(k) {
+      k.model('guardiola-portinaia');
+      // il piatto di smalto sopra il banco: la luce le cade davanti, sulla faccia e sulle mani
+      if (k.variant !== 'luce-spenta') k.light(0.4, 1.7, -0.27, C.bulb, 1.9, 2.6);
+    },
+  },
+  {
+    // solo le lastre della guardiola, trasparenti: un oggetto a parte, messo da game/booths.ts
+    id: 'guardiola-vetri',
+    name: 'I vetri della guardiola, da soli',
+    cat: 'palazzo',
+    build(k) {
+      k.model('guardiola-portinaia', 'luce-accesa');
+      const panes = k.parts.filter((p) => p.tag === 'vetri');
+      k.parts.splice(0, k.parts.length, ...panes);
+      k.anchors.length = 0;
+    },
   },
   {
     // una persona come le altre (assets/gente.ts): n = altezza del sedile, o −1 in piedi. La testa sta dritta da

@@ -368,6 +368,7 @@ materasso, cassetta, tappeti).
 | Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                   | 🆕 non usata (vedi design.md)    |
 | Palazzo 19: cabina sovietica col soffietto e la pulsantiera, Blender                 | `ascensore-cabina`                                     | 🆕 Blender, nel palazzo 19       |
 | Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                  | ✅ palazzi 10, 7, 2              |
+| I vetri trasparenti della guardiola, da soli (`game/booths.ts`)                      | `guardiola-vetri`                                      | ✅ come sopra                    |
 | Scala col pozzo: rampe, affaccio, cima, fondo, Blender                               | `scala-pozzo`                                          | ✅ palazzi 9, 1, 5               |
 | Scala passante: rampa, terra, ringhiera, cima, Blender                               | `scala-passante`                                       | ✅ palazzi 4, 3, 6               |
 | Uscita sul retro della passante (aperta, chiusa), Blender                            | `uscita-retro`                                         | ✅ palazzi 4, 3, 6               |

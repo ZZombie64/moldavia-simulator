@@ -123,6 +123,7 @@ export function createNight(d: NightDeps) {
     villas,
     party,
     porters,
+    booths,
     office,
     places,
     annexes,
@@ -261,6 +262,7 @@ export function createNight(d: NightDeps) {
   /** gli uffici e i posti di Navi: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno */
   function updatePlaces(dt: number, t: number) {
     places.update(dt, t, player.feet);
+    booths.update();
     annexes.update(dt);
     office.update(dt, {
       id: net.selfId,
@@ -591,6 +593,7 @@ export function createNight(d: NightDeps) {
     residents.dispose();
     party?.dispose();
     porters?.dispose();
+    booths.dispose();
     office.dispose();
     places.dispose();
     annexes.dispose();
