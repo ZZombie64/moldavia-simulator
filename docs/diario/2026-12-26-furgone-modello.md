@@ -10,5 +10,7 @@
   `'furgone'`), `docs/assets.md`
 - **Lavoro di altri:** `sit.ts` e `veicoli.ts`: solo aggiunte. Lo script riusa gli attrezzi della berlina e i cerchi
   dell'auto della fuga senza cambiarli. Il furgone vecchio (`van-armi`) resta per i colpi e il relitto
-- **Provato:** il modello coi materiali del gioco, da fuori e da dentro, coi pupazzi seduti; typecheck
-- **Non provato:** guidarlo (dipende dagli altri rami)
+- **Provato:** il modello coi materiali del gioco (galleria e una pagina di prova): da fuori, da dentro, portelloni e cofano
+  aperti, tutti i pezzi, i cinque pupazzi seduti, ruote sterzate e a fine corsa; facce rovesciate cercate con uno script;
+  typecheck, piante, build
+- **Non provato:** guidarlo, e le mani su leva, radio e manovelle: dipendono dagli altri rami
