@@ -13,7 +13,7 @@ import {
   type ElevatorState,
   type WorldState,
 } from '@game/shared';
-import type { Weapon } from '@game/shared';
+import type { Weapon, Work } from '@game/shared';
 import { missed } from './missed';
 import type { Session } from './session';
 
@@ -53,6 +53,7 @@ export interface MoveLook {
   pitch?: number;
   reload?: boolean;
   smoke?: boolean;
+  work?: Work;
   lift?: Vec3;
 }
 

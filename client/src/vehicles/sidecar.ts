@@ -384,7 +384,9 @@ export function createSidecar(
         targetAt = now;
         if (wasMine) go.stop();
         go.speed = s.speed;
-        throttle = s.throttle;
+        // sotto zero è il freno: la mano che tira la leva la vedono anche gli altri
+        throttle = Math.max(0, s.throttle);
+        braking = Math.max(0, -s.throttle);
         go.steer = s.steer;
       } else if (!wasMine) {
         // appena salito: parte da fermo da dove l'ha lasciata il server
@@ -406,7 +408,14 @@ export function createSidecar(
         if (t - lastSend > SEND_MS) {
           lastSend = t;
           const { yaw, speed, steer } = go;
-          send({ t: 'sidecar', pos: [pos.x, pos.y, pos.z], yaw, speed, throttle, steer });
+          send({
+            t: 'sidecar',
+            pos: [pos.x, pos.y, pos.z],
+            yaw,
+            speed,
+            throttle: braking ? -braking : throttle,
+            steer,
+          });
         }
       } else if (pulled) {
         go.yaw = pulled.yaw;
@@ -462,7 +471,7 @@ export function createSidecar(
       const v = Math.abs(go.speed);
       if (v > (GEARS[gear] ?? Infinity) + 0.5) gear++;
       else if (gear && v < GEARS[gear - 1]! - 0.5 + (gear === 1 ? 0.8 : 0)) gear--;
-      seated.animate(dt, { gas: throttle, brake: rider === selfId ? braking : 0, gear });
+      seated.animate(dt, { gas: throttle, brake: rider ? braking : 0, gear });
       let rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, v / go.tune.top) * 0.45);
       if (spec.moto) {
         const i = Math.max(

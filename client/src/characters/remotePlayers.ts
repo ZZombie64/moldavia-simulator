@@ -3,6 +3,7 @@ import { WEAPONS, type Held, type ItemKind, type PlayerState, type Weapon } from
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { RELOAD9, othersReload } from './reload9';
+import { ACTS, CARRYING, bodyAct, bodyWork, type Act, type Arm, type Work } from './gestures';
 import { handGun } from './handGun';
 import { makePuppetRig } from './puppet';
 import { createWobble, type Wobble } from './wobble';
@@ -45,6 +46,9 @@ interface Puppet {
   reloadAt: number;
   parts: Record<string, THREE.Object3D> | null;
   crouch: boolean;
+  /** il gesto che sta facendo e da quando (ms); il lavoro tenendo E */
+  act: { kind: Act; at: number } | null;
+  work: Work | null;
   /** il Forte che tiene qualcuno: braccia in avanti */
   lifting: boolean;
   /** finché è a terra (caduta) il pupazzo non si vede: c'è il suo ragdoll */
@@ -147,6 +151,33 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     }
   };
 
+  /** un braccio verso una posa: 0 sinistro, 1 destro */
+  const bend = (e: Puppet, side: 0 | 1, [x, y, elbow]: Arm, k: number) => {
+    const arm = side ? e.arms.d : e.arms.s;
+    const fore = e.elbows[side];
+    const to = (from: number, v: number) => from + (v - from) * k;
+    if (arm)
+      arm.rotation.set(
+        to(arm.rotation.x, x),
+        to(arm.rotation.y, side ? y : -y),
+        to(arm.rotation.z, 0),
+        'YXZ',
+      );
+    if (fore) fore.rotation.set(to(fore.rotation.x, elbow), 0, 0);
+  };
+  /** quello che fa con le mani: la roba portata, il lavoro tenendo E, un gesto. Con un'arma la destra resta lì */
+  const useHands = (e: Puppet, now: number) => {
+    const sides = e.weapon ? ([0] as const) : ([0, 1] as const);
+    if (e.carry && !e.weapon) for (const s of sides) bend(e, s, CARRYING, 1);
+    if (e.work) for (const s of sides) bend(e, s, bodyWork(e.work, now / 1000, s ? 1 : -1), 1);
+    if (!e.act) return;
+    const { time, both } = ACTS[e.act.kind];
+    const t = (now - e.act.at) / 1000 / time;
+    if (t >= 1) return void (e.act = null);
+    const { arm, weight } = bodyAct(e.act.kind, t);
+    for (const s of both ? sides : [sides.at(-1)!]) bend(e, s, arm, weight);
+  };
+
   return {
     /** da qui in poi le 9mm in mano agli altri hanno il mirino */
     set optics(on: boolean) {
@@ -204,6 +235,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             parts: null,
             crouch: false,
             lifting: false,
+            act: null,
+            work: null,
             downUntil: 0,
           };
           puppets.set(p.id, e);
@@ -216,6 +249,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         e.reload = !!p.reload;
         if (e.lifting && !p.lift) for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
         e.lifting = !!p.lift;
+        e.work = p.work ?? null;
         setCarry(e, p.carry);
         setHeld(e, p.held);
         setWeapon(e, p.weapon ?? null);
@@ -262,6 +296,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         aim(e);
         if (e.weapon && e.head) e.head.rotation.x += e.pitch * 0.5;
         e.kick *= 0.45;
+        useHands(e, now);
         if (e.lifting) {
           for (const b of e.elbows) b?.rotation.set(0, 0, 0);
           e.arms.s?.rotation.set(1.7, -0.3, 0, 'YXZ');
@@ -271,6 +306,11 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     },
     /** i compagni in piedi (piedi) */
     standing: () => [...puppets.values()].filter((e) => e.obj.visible).map((e) => e.obj.position),
+    /** ha fatto un gesto con le mani */
+    act(id: string, kind: Act) {
+      const e = puppets.get(id);
+      if (e) e.act = { kind, at: performance.now() };
+    },
     /** ha sparato: l'arma gli scatta in su */
     shot(id: string) {
       const e = puppets.get(id);

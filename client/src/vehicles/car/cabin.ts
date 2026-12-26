@@ -15,6 +15,9 @@ export function createCabin(chassis: Chassis, looks: Looks) {
   /** fra quanto il prossimo pezzo di giro si sente (s) */
   let crankIn = 0;
   let windowSendAt = 0;
+  /** quando ho girato la radio io (ms) */
+  let tunedAt = -Infinity;
+  const justTuned = () => performance.now() - tunedAt < 800;
   const radio = createRadio();
   const serverNow = () => Date.now() + st.clockSkew;
   // la cassetta: una canzone da file o da YouTube; quanto è avanti lo dice il server, qui si conta da allora
@@ -43,6 +46,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
     if (e.code === 'KeyU' && !e.repeat) tape.openOutside();
     if (e.code === 'KeyT' && !e.repeat && (i === 0 || i === 1)) {
       st.tuner = i;
+      tunedAt = performance.now();
       st.station = (st.station + 1) % ((st.song ? RADIO_TAPE : RADIO_STATIONS) + 1);
       st.send({ t: 'carCtl', radio: st.station });
       sfx.pickClick();
@@ -131,7 +135,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
     );
   }
 
-  return { serverNow, windows, moveWindows, fillSmoke, playMusic, tape, tapeFile };
+  return { serverNow, windows, moveWindows, fillSmoke, playMusic, tape, tapeFile, justTuned };
 }
 
 export type Cabin = ReturnType<typeof createCabin>;

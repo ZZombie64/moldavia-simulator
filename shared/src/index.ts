@@ -772,6 +772,12 @@ export const WAKE_RATE = 0.08;
 export const WAKE_DECAY = 0.02;
 export const WAKE_STIR = 0.35;
 
+/** i gesti brevi delle mani, e quello che si fa tenendo E (client/src/characters/gestures.ts) */
+export const ACT_KINDS = ['take', 'push', 'press', 'hit', 'eat', 'throw', 'drop'] as const;
+export type Act = (typeof ACT_KINDS)[number];
+export const WORK_KINDS = ['grab', 'heave', 'pick'] as const;
+export type Work = (typeof WORK_KINDS)[number];
+
 export interface PlayerState {
   id: string;
   name: string;
@@ -800,6 +806,8 @@ export interface PlayerState {
   hidden?: boolean;
   /** ha una sigaretta accesa in bocca */
   smoke?: boolean;
+  /** sta tenendo premuto E: che lavoro fanno le mani */
+  work?: Work;
   /** il Forte: chi tiene sollevato, e dov'è il suo busto */
   lift?: { body: string; pos: Vec3 };
 }
@@ -880,9 +888,12 @@ export type ClientMessage =
       pitch?: number;
       reload?: boolean;
       smoke?: boolean;
+      work?: Work;
       /** dov'è il busto di chi tengo sollevato */
       lift?: Vec3;
     }
+  /** ho fatto un gesto con le mani: lo devono vedere anche gli altri */
+  | { t: 'gesture'; act: Act }
   /** il Forte solleva qualcuno, e poi lo lancia (vel piccola: lo posa) */
   | { t: 'lift'; body: string }
   | { t: 'hurl'; pos: Vec3; vel: Vec3 }
@@ -1098,6 +1109,8 @@ export type ServerMessage =
   /** l'abitante di un appartamento cambia stato (si gira, si sveglia, si riaddormenta) */
   | { t: 'resident'; apt: string; level: ResidentLevel; by: string }
   | { t: 'trap'; apt: string; n: number; trap: TrapKind; by: string }
+  /** `by` ha fatto un gesto; radio: ha toccato l'autoradio, dal suo posto */
+  | { t: 'gesture'; act: Act | 'radio'; by: string }
   | {
       t: 'shot';
       weapon: Weapon;

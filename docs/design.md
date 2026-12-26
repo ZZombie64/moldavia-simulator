@@ -1242,7 +1242,8 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
    lanciare, posare (`characters/gestures.ts`).
    **Alla guida** [deciso da Phil, 26 dicembre]: le mani girano col volante e lo lasciano per cambio, freno a mano, radio,
    manovella, fari, clacson, assetto e sigaretta; su scooter e moto stanno sul manubrio con gas, freno e, sulla moto,
-   frizione. Lo vedono anche gli altri (`characters/driverHands.ts`). Su due ruote e nel furgone, salendo, si guarda un po'
+   frizione. Lo vedono anche gli altri (`characters/driverHands.ts`):
+   la mano la muove solo chi ha premuto il tasto [deciso da Phil, 26 dicembre], in macchina e a piedi (messaggio `gesture`). Su due ruote e nel furgone, salendo, si guarda un po'
    in giù: in fondo allo schermo restano le mani [proposta].
 6. **Pistola per l'Armato** [deciso da Phil]: vedi Armato.
 

@@ -331,6 +331,7 @@ export function createViewmodel(
   let phase = 0;
   let carried: THREE.Object3D | null = null;
   let picking: Work | null = null;
+  let told: ((kind: Act) => void) | null = null;
   let worked = 0;
 
   return {
@@ -585,6 +586,11 @@ export function createViewmodel(
     act(kind: Act) {
       act = kind;
       actT = 0;
+      told?.(kind);
+    },
+    /** a chi dire ogni gesto: lo vedono anche gli altri */
+    set onAct(cb: (kind: Act) => void) {
+      told = cb;
     },
     /** oggetto grosso tenuto davanti, fra le mani */
     setCarry(kind: ItemKind | null) {

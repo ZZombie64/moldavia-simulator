@@ -73,6 +73,7 @@ export function createKit(d: NightDeps, st: NightState, signal: AbortSignal) {
   /** la torcia è accesa davvero: in macchina si spegne da sola (per la milizia e per chi dorme vale questo) */
   const torchOn = () => player.torch && !player.riding;
   const view = createViewmodel(d.scene, camera, role, net.lobby.gang.outfits?.[net.selfId]);
+  view.onAct = (act) => net.send({ t: 'gesture', act });
   // l'armadio del garage, solo di giorno: i vestiti cambiati vanno al server e si vedono subito in mano
   const wardrobe = isDay
     ? createWardrobe(

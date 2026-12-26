@@ -9,12 +9,13 @@ import { blameText } from '../../blame';
 import type { Body } from '../body';
 import { SHOUTS, pickLine } from '../lines';
 import type { NightParts } from '../parts';
+import type { Rides } from '../rides';
 import { DOWN_TIME } from '../state';
 import { createEnemyShot } from './shots';
 import type { Handlers } from './types';
 
 /** Le persone: chi spara, chi cade, chi viene preso, corpi, passanti, la milizia che arriva. */
-export function peopleMessages(n: NightParts, body: Body) {
+export function peopleMessages(n: NightParts, body: Body, rides: Rides) {
   const {
     d,
     st,
@@ -43,6 +44,12 @@ export function peopleMessages(n: NightParts, body: Body) {
   } = n;
   const enemyShot = createEnemyShot(n);
   return {
+    /** un gesto lo fa solo chi l'ha fatto davvero: il mio l'ho già visto */
+    gesture({ act, by }) {
+      if (act === 'radio') return n.d.car.touchRadio(by);
+      if (by === net.selfId) return;
+      if (act !== 'eat' || !rides.mouthOf(by)) remotes.act(by, act);
+    },
     shot(msg) {
       guns.onShot(
         msg.weapon,
