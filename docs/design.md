@@ -200,6 +200,14 @@ cucù e la pendola segnano l’ora vera (il cucù venti minuti avanti) e suonano
 giochi di luce, l’insegna tre modi, il ventilatore due velocità, il quadro tre stampe; al mobile bar ci si versa un cognac,
 e al terzo di fila gira la testa per 25 secondi. I modi stanno in `LUXURY_MODES` (`shared/src/garage.ts`).
 
+**Il televisore prende i link di YouTube** [chiesto da Phil, 26 dicembre; tasti e portata: proposta]: E apre il telecomando, si
+incolla il link e il video va sullo schermo per tutta la banda allo stesso punto; pausa, 15 secondi avanti e indietro, spegni. Il
+tempo lo tiene il server (`TvVideo` in `shared/src/garage.ts`). Il video sta sotto al quadro del gioco, che lì è bucato solo
+dove davanti non c’è niente (`render/pane.ts`, `render/vhs.ts`). Dentro Discord non parte: si apre nel browser.
+
+**Pronti con P** [chiesto da Phil, 26 dicembre; tasto e tempo: proposta]: di giorno, in alto a destra, c’è chi è pronto e chi
+no. P segna pronti da dove si è (senza ruolo apre la lavagna); quando lo sono tutti il capo tiene P per 0,9 secondi e si esce.
+
 **Ponchutov, il meccanico** [deciso da Phil, 26 dicembre; prezzi e giro del meccanico: proposta]: ha l'officina davanti alla
 villetta 136 (la «P» sulla mappa) e vende lui, di giorno, i pezzi dell'auto, l'auto della fuga, la riparazione del furgone e i
 suoi pezzi: prezzi e sblocchi di prima (`shared/src/mechanic.ts`). La macchina si porta sul piazzale; il furgone si trascina da
