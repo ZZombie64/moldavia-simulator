@@ -929,6 +929,80 @@ body:has(#arrest:not(.hidden)) :is(#heist-goals, #heist-marks) {
 #loot-osd .hot {
   color: var(--osd-rosso);
 }
+/* di giorno: chi è pronto a uscire */
+#ready-osd {
+  position: relative;
+  box-sizing: border-box;
+  width: 236px;
+  margin: 12px 0 0 auto;
+  padding: 8px 12px 10px;
+  text-align: left;
+  font: 700 15px/1.25 var(--camera);
+  background: var(--osd-fondo);
+}
+#ready-osd h4 {
+  margin: 0 0 5px;
+  font: 400 14px/1.2 var(--camera);
+  color: var(--osd-giallo);
+}
+#ready-osd p {
+  display: grid;
+  grid-template-columns: 1fr auto 14px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+  opacity: 0.75;
+}
+#ready-osd p.yes {
+  opacity: 1;
+}
+#ready-osd p span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#ready-osd p small {
+  font-size: 11px;
+  font-weight: 400;
+}
+/* la spia: vuota finché non è pronto, poi accesa */
+#ready-osd p b {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--osd);
+}
+#ready-osd p.yes b {
+  border-color: #7ddf64;
+  background: #7ddf64;
+}
+#ready-osd.all h4 {
+  color: #7ddf64;
+}
+#ready-osd p.key {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 1;
+}
+#ready-osd kbd {
+  margin-right: 7px;
+  padding: 0 6px;
+  color: #14161c;
+  font: inherit;
+  font-weight: 700;
+  background: var(--osd);
+}
+#ready-osd > i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 5px;
+  background: #7ddf64;
+}
 #corner svg,
 #body-osd svg,
 #gun-osd svg {

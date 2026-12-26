@@ -58,15 +58,11 @@ export function createGuide(d: {
       {
         text: boss
           ? L(
-              'Quando siete pronti: lavagna, USCIAMO STANOTTE',
-              'When you’re all ready: blackboard, WE GO OUT TONIGHT',
-              'Cuando estéis listos: pizarra, SALIMOS ESTA NOCHE',
+              'Quando siete tutti pronti tieni premuto P, o lavagna: USCIAMO STANOTTE',
+              'When you’re all ready hold P, or blackboard: WE GO OUT TONIGHT',
+              'Cuando estéis todos listos mantén P, o pizarra: SALIMOS ESTA NOCHE',
             )
-          : L(
-              'Alla lavagna segna che sei PRONTO',
-              'At the blackboard, mark yourself READY',
-              'En la pizarra, marca que estás LISTO',
-            ),
+          : L('Premi P: sei PRONTO', 'Press P: you’re READY', 'Pulsa P: estás LISTO'),
         at: d.board,
         done: !boss && !!me?.ready,
       },

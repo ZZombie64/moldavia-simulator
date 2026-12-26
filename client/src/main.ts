@@ -65,6 +65,7 @@ import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
 import { pollPad } from './base/gamepad';
 import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
+import { createCrewReady } from './ui/crewReady';
 import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
@@ -397,6 +398,7 @@ async function main() {
     if (!game) return;
     game.dispose();
     game = undefined;
+    crewReady.draw();
     freeSkeletons(scene);
     document.exitPointerLock?.();
   }
@@ -471,6 +473,15 @@ async function main() {
       close: closePanel,
     };
   };
+
+  const crewReady = createCrewReady({
+    selfId: () => net?.selfId ?? '',
+    lobby: () => (net && game?.phase === 'day' ? net.lobby : null),
+    listening: () => ['none', 'lobby'].includes(currentScreen()) && !game?.uiOpen,
+    ready: (ready) => actions().ready(ready),
+    start: () => actions().start(),
+    board: () => openPanel('lobby'),
+  });
 
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
@@ -553,6 +564,7 @@ async function main() {
       if (want === 'night' && currentScreen() === 'summary') showScreen('none');
       if (currentScreen() === 'summary') game?.setEnabled(false);
       renderLobby(lobby, n.selfId, session.room, actions());
+      crewReady.draw();
       trophyBoard.sync(lobby.gang);
       renderTrophyBoard(lobby.gang);
       heistBoard.sync(lobby.gang);
