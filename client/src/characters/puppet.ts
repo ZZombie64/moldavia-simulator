@@ -23,6 +23,9 @@ const ACC_HAT: Record<number, string> = {
   10: 'Acc_Cusma',
   11: 'Acc_Paglia',
   [HELMET]: 'Acc_Elmetto',
+  13: 'Acc_Aviatore',
+  14: 'Acc_Notte',
+  15: 'Acc_Samovar',
 };
 const NO_HAT = 3;
 const ACC_EXTRA: string[][] = [
