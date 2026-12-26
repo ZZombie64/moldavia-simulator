@@ -266,9 +266,11 @@ export type GarageAction =
   /** rimettere in piedi il furgone portato da Navi, e i suoi pezzi (van.ts) */
   | { do: 'van' }
   | { do: 'vanPart'; id: string }
-  /** al biliardo (billiards.ts): prendere la stecca, e tirare */
+  /** al biliardo (billiards.ts): prendere la stecca, far vedere dove si mira, tirare, rifare la piramide */
   | { do: 'cue' }
-  | { do: 'shot'; dx: number; dz: number; power: number }
+  | { do: 'aim'; dx: number; dz: number; pull: number }
+  | { do: 'shot'; dx: number; dz: number; power: number; side: number; top: number }
+  | { do: 'rack' }
   /** roba di lusso da mettere in mostra (LUXURY) */
   | { do: 'luxury'; id: string }
   /** usare un abbellimento già comprato */

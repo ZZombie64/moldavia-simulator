@@ -164,7 +164,6 @@ export class Room {
         },
         who: (id) => this.clients.get(id)?.state,
         tell: (m) => this.broadcast(m),
-        toast: (text) => this.toast(text),
         won: (id) => this.trophies.give('biliardo', id),
       },
     });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { VAN_WAITS, garageOf, type GangState } from '@game/shared';
-import { assetMesh } from '../assets';
-import { paintColor } from '../vehicles/car/shell';
+import { CAR_PAINTS, VAN_WAITS, carPartsOf, garageOf, type GangState } from '@game/shared';
+import { meshesOf } from '../vehicles/car/shell';
+import { stillCar } from '../vehicles/car/still';
 import { stillRide } from '../vehicles/sidecar';
 import { GARAGES, SOUTH, toWorld } from '../world/garage/layout';
 import type { Physics } from '../world/physics';
@@ -28,16 +28,16 @@ export class Parked {
   sync(gang: GangState, day: boolean) {
     const { getaway, van } = gang;
     const fuga = !!getaway && !getaway.on;
-    const paint = (fuga ? getaway.paint : gang.carPaint) ?? 0;
+    const own = (fuga ? getaway.paint : gang.carPaint) ?? 0;
+    const paint = CAR_PAINTS[own] ? own : 0;
+    // messa da parte resta com'era: vernice, pezzi montati e, sulla berlina, il materasso
+    const parts = carPartsOf(gang, fuga);
+    const bed = !fuga && gang.carMattress !== false;
+    const look = JSON.stringify([fuga, paint, parts.on, bed]);
     const spots = GARAGES[garageOf(gang)].bays;
     const bay = (i: number): Place | undefined =>
       spots[i] && { p: toWorld(spots[i][0], 0.03, spots[i][1]), yaw: SOUTH };
-    this.park(0, getaway && bay(0), `${fuga}:${paint}`, [2.05, 0.68, 0.82], () => {
-      const color = paintColor(paint, fuga);
-      return fuga
-        ? stillRide('auto', color).group
-        : assetMesh('berlina', { variant: 'in-strada', colors: { carrozzeria: color } }).group;
-    });
+    this.park(0, getaway && bay(0), look, [2.05, 0.68, 0.82], () => stillCar(parts, paint, bed));
     // aggiustato, la notte sta fuori (server/src/room/van.ts); rotto è da Ponchutov, con una gomma a terra
     const waits = { p: new THREE.Vector3(...VAN_WAITS.pos).setY(0.03), yaw: VAN_WAITS.yaw };
     const at = van?.fixed ? (day ? bay(1) : undefined) : van && waits;
@@ -71,6 +71,7 @@ export class Parked {
     const c = this.phys.box(p.x, half[1], p.z, ...half, [0, yaw, 0]);
     bay.take = () => {
       o.removeFromParent();
+      for (const m of meshesOf(o)) m.geometry.dispose();
       this.phys.world.removeCollider(c, false);
     };
   }

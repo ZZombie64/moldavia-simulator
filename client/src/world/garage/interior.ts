@@ -18,6 +18,9 @@ export interface Placed {
   o: AssetOpts;
 }
 
+/** il pavimento del garage è alto così (shell.ts): i tappeti ci stanno sopra, o il cemento li buca */
+const FLOOR = 0.03;
+
 export function buildGarages(
   ctxOf: (level: GarageLevel) => BuildContext,
   seen?: (level: GarageLevel, p: Placed) => void,
@@ -92,7 +95,7 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('cavi-parete', -21.32, -4.1, WEST, {}, -0.1);
     put('bombola', -21.55, -3.6);
     // aspettando la notte: divano, tappeti, frigo con la radio, la lampada a stelo
-    put('tappeto', -28.45, 3.4, EAST, { scale: 0.72 });
+    put('tappeto', -28.45, 3.4, EAST, { scale: 0.72 }, FLOOR);
     put('divano-sfondato', -29.2, 3.4, EAST, { colors: { stoffa: [0.45, 0.28, 0.22] } });
     put('tavolo-carte', -28.1, 3.4, NORTH);
     put('tappeto-parete', -29.66, 3.4, EAST);
@@ -139,8 +142,8 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('calendario', -15.75, 5.67, NORTH);
     put('schedario', -20.05, 5.06, NORTH);
     // il salotto: divano e poltrona, tappeto, frigo con la radio
-    put('tappeto', -12.6, 2.6, EAST);
-    put('tappeto', -12.3, -2.9, NORTH, { scale: 1.1 });
+    put('tappeto', -12.6, 2.6, EAST, {}, FLOOR);
+    put('tappeto', -12.3, -2.9, NORTH, { scale: 1.1 }, FLOOR);
     put('divano-sfondato', -14.0, 2.6, EAST, { colors: { stoffa: [0.4, 0.14, 0.13] } });
     put('poltrona', -12.7, 4.5, NORTH);
     put('tavolo-carte', -12.85, 2.6, NORTH);

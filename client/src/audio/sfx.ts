@@ -722,6 +722,22 @@ export const sfx = {
     noise(d, t, 0.018, 3400, 2, 0.5 * k);
     tone(d, t, 0.035, 2300, 1500, 0.28 * k, 'triangle');
   },
+  /** la stecca che prende la battente, e una palla contro la sponda (k 0–1) */
+  cueHit(pos: P3, k: number) {
+    const d = out(pos, 14);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    noise(d, t, 0.012, 2100, 1.5, 0.35 + 0.4 * k);
+    tone(d, t, 0.05, 880, 520, 0.2 + 0.25 * k, 'triangle');
+    tone(d, t, 0.09, 210, 130, 0.12 + 0.2 * k, 'triangle');
+  },
+  cushion(pos: P3, k: number) {
+    const d = out(pos, 12);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    tone(d, t, 0.09, 150, 85, 0.4 * k, 'triangle');
+    noise(d, t, 0.05, 340, 1, 0.3 * k);
+  },
   /** il cucù: due note, tante volte quante ne deve cantare */
   cuckoo(pos: P3, times: number) {
     const d = out(pos, 16);

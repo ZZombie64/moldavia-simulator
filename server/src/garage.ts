@@ -89,7 +89,11 @@ export class Garage {
       case 'cue':
         return this.billiards.join(who.id);
       case 'shot':
-        return this.billiards.shoot(who.id, a.dx, a.dz, a.power);
+        return this.billiards.shoot(who.id, a);
+      case 'aim':
+        return this.billiards.aim(who.id, a);
+      case 'rack':
+        return this.billiards.rerack(who.id);
       case 'lift':
         return this.lift(who.pos, a.up === true);
       case 'paint':

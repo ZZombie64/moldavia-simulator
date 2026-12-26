@@ -452,11 +452,11 @@ export const usesGetaway = (gang: Cars) => !!gang.getaway?.on;
 /** si può comprare dopo il primo colpo in banca riuscito */
 export const getawayUnlocked = (gang: { heist?: { wins: number } }) => (gang.heist?.wins ?? 0) > 0;
 
-/** i pezzi dell'auto che la banda sta usando */
-export const carPartsOf = (gang: Cars): CarParts => {
-  const own = usesGetaway(gang) ? gang.getaway!.parts : gang.carParts;
+/** i pezzi di un'auto della banda: quella che sta usando, o quella che dico io */
+export const carPartsOf = (gang: Cars, fuga = usesGetaway(gang)): CarParts => {
+  const own = fuga ? gang.getaway?.parts : gang.carParts;
   const parts: CarParts = { owned: own?.owned ?? [], on: own?.on ?? {} };
-  if (usesGetaway(gang)) parts.car = 'fuga';
+  if (fuga) parts.car = 'fuga';
   return parts;
 };
 /** li rimette nella banda, sull'auto a cui appartengono */

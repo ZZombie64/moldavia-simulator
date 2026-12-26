@@ -577,6 +577,7 @@ async function main() {
         );
       if (msg.t === 'kid') street.vanishKid(msg.i);
       if (msg.t === 'table') garage.billiards.apply(msg);
+      if (msg.t === 'cue') garage.billiards.watch(msg);
       if (msg.t === 'trophy') trophyCards.show(msg.id, msg.by);
       if (msg.t === 'lobby') {
         setLobbyError('');
