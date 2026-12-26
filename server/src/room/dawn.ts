@@ -152,6 +152,7 @@ export class Dawn {
       night,
       stashed: this.room.loot.stashedBy,
       lost,
+      worth: allOut ? undefined : this.room.world.stashValue,
       earned,
       arrested,
       dead,

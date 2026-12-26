@@ -2731,6 +2731,23 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #sum-total p {
   margin: 6px 0;
 }
+/* il conto con lo Zio Tolea: valore, meno la sua quota */
+#sum-total .share {
+  list-style: none;
+  margin: 8px 6px 0;
+  padding: 6px 0 0;
+  border-top: 2px solid var(--inchiostro);
+}
+#sum-total .share li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+#sum-total .share li:not(:first-child) b {
+  color: var(--rosso);
+}
 #sum-total .total {
   width: fit-content;
   max-width: 100%;

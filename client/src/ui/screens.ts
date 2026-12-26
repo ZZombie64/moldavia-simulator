@@ -1,6 +1,7 @@
 import { $, esc } from './dom';
 import {
   BAIL,
+  FENCE_CUT,
   ITEMS,
   upgradeLevel,
   ROLES,
@@ -322,6 +323,34 @@ export function setupPause(text: typeof pauseText, onResume: () => void) {
 }
 
 /** Resoconto dell'alba: cosa è arrivato alla base, cosa si è perso, quanto ha pagato il ricettatore. */
+/** il conto col ricettatore: quanto valeva la roba, quanto toglie per quella già vista e quanto si tiene lui */
+function shareHtml(sum: NightSummary) {
+  if (!sum.worth || sum.gameOver) return '';
+  const full = sum.stashed.reduce((n, s) => n + ITEMS[s.kind].value, 0);
+  const cut = Math.round((1 - FENCE_CUT) * 100);
+  const rows: [string, string][] = [
+    [L('Valore della roba', 'What the stuff is worth', 'Valor del botín'), `${full} lei`],
+  ];
+  if (full > sum.worth)
+    rows.push([
+      L(
+        'Roba che Tolea ha già visto, vale meno',
+        'Stuff Tolea has seen before, worth less',
+        'Cosas que Tolea ya ha visto, valen menos',
+      ),
+      `−${full - sum.worth} lei`,
+    ]);
+  rows.push([
+    L(
+      `Quota dello Zio Tolea (${cut}%)`,
+      `Uncle Tolea’s share (${cut}%)`,
+      `La parte del tío Tolea (${cut}%)`,
+    ),
+    `−${sum.worth - sum.earned} lei`,
+  ]);
+  return `<ul class="share">${rows.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>`;
+}
+
 export function renderSummary(sum: NightSummary, onOk: () => void) {
   $('sum-title').textContent = sum.gameOver
     ? 'GAME OVER'
@@ -411,7 +440,7 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
     : '';
   $('sum-body').innerHTML = `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}`;
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
-  $('sum-total').innerHTML = total + up;
+  $('sum-total').innerHTML = shareHtml(sum) + total + up;
   $('btn-sum-ok').onclick = onOk;
 }
 

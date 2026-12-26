@@ -50,6 +50,11 @@ test('quello che è in garage si vende, quello che è fuori si perde', async () 
   pass(NIGHT_S + 1);
   const night = a!.lobby.lastNight!;
   assert.equal(a!.lobby.phase, 'lobby', 'all’alba si torna di giorno');
+  assert.equal(
+    night.worth,
+    x!.value,
+    'il riepilogo dice quanto valeva, prima della quota di Tolea',
+  );
   assert.equal(night.earned, Math.round(x!.value * FENCE_CUT));
   assert.deepEqual(night.lost, [{ kind: y!.kind, by: 'b' }]);
   assert.equal(saved('bottino').money, night.earned);

@@ -584,6 +584,8 @@ export interface NightSummary {
   night: number;
   stashed: { kind: ItemKind; by: string }[];
   lost: { kind: ItemKind; by: string }[];
+  /** quanto valeva la roba per lo Zio Tolea, prima che si tenesse la sua parte (FENCE_CUT); nel colpo non c'è */
+  worth?: number;
   earned: number;
   arrested: string[];
   /** saltati su una mina, e quanto sono costati i funerali */

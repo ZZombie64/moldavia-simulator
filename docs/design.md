@@ -1752,7 +1752,8 @@ garage con lavagna e ricettatore, mappa di carta, upgrade a livelli, quartiere v
 - **Stagione:** fine estate, 14 settembre 1996 (Phil: «non settare il gioco d'inverno»). [deciso]
 - **Notte:** 8 minuti e 45 reali, dalle 01:00 alle 06:00 [deciso da Phil] sull'orologio della videocamera; avvisi al 75% e al 92%.
   Il capo chiude la notte dalla lavagna quando tutti i liberi sono alla base; chi resta fuori perde ciò che porta.
-- **Vendita:** il ricettatore paga il 60% del valore della roba depositata.
+- **Vendita:** il ricettatore paga il 60% del valore della roba depositata. Il riepilogo dell'alba lo dice: valore, sconto
+  per la roba già vista, quota dello Zio Tolea [chiesto da Phil, 26 dicembre].
 - **Serrature:** socchiusa 0,5 s, chiusa 4 s, blindata 9 s. Scassinatore ×0,45; Forte ×0,55 sulle blindate
   (×0,85 sulle altre); Fred ×1,4 ma il 12% delle porte chiuse «era aperta»; grimaldelli a livelli (vedi «Upgrade a livelli»).
 - **Ingombri:** la roba «in braccio» (TV, tappeto, ecc.) rallenta a ×0,65 e non si corre; il Forte va a ×0,95
