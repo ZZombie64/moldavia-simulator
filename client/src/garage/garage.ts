@@ -143,6 +143,7 @@ export class Garage {
       this.parts = parts;
       this.car.setParts(parts);
     }
+    this.car.setShelves(!!gang.van?.parts?.includes('scaffali'));
     const paint = paintOf(gang);
     if (paint !== this.paint) {
       // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo

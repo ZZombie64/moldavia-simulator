@@ -1,7 +1,8 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CAR_SEATS, type CarStats, type ClientMessage, NO_PARTS, carStats } from '@game/shared';
+import { type CarStats, type ClientMessage, NO_PARTS, carStats } from '@game/shared';
 import type { Hit } from '../wreck';
 import { IDLE, REST } from './data';
+import { MOST_SEATS } from './kinds';
 import type { Wheels } from './wheels';
 
 /** La macchina com'è adesso: quello che i suoi pezzi (corpo, guida, aspetto, abitacolo, suoni) leggono e cambiano. */
@@ -23,6 +24,8 @@ export class CarNow {
   pull = 1;
   /** tira il furgone di Navi con la corda (vehicles/gangVan.ts) */
   towing = false;
+  /** i kg di roba nel vano (solo il furgone li sente) */
+  load = 0;
   /** l'altezza scelta con K e J (solo l'auto della fuga): -1 bassa, 0 normale, 1 alta; e dove è arrivata, in metri */
   ride = 0;
   rideNow = 0;
@@ -39,7 +42,7 @@ export class CarNow {
   // ---- chi c'è
   selfId = '';
   send: (m: ClientMessage) => void = () => {};
-  seats: (string | null)[] = Array<string | null>(CAR_SEATS).fill(null);
+  seats: (string | null)[] = Array<string | null>(MOST_SEATS).fill(null);
   /** guido io: la simula questo client */
   driving = false;
   /** guido io e il gioco è attivo: i tasti arrivano alla macchina */

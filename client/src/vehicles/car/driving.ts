@@ -6,28 +6,22 @@ import type { Physics } from '../../world/physics';
 import type { Chassis } from './chassis';
 import {
   ACE,
-  ANTIROLL,
   BODY_Y,
   BRAKE,
   BRAKE_FORCE,
   CATCH,
-  DRAG,
   EFF,
   FRONT,
-  GRIP,
-  HUB,
   IDLE,
   LOOSE,
   MATTRESS_DRAG,
   RIDE,
-  ROLL,
   ROLL_STOP,
   SEND_MS,
   TOW,
   WHEELS,
-  gearRatio,
-  torqueAt,
 } from './data';
+import { gearRatio } from './kinds';
 
 /** Al volante: cambio, pedali, sterzo, gomme, e le forze che Rapier non mette. Chi non guida segue gli snapshot. */
 export function createDriving(phys: Physics, chassis: Chassis) {
@@ -42,7 +36,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     redline,
     yawOf,
     q,
-    shell,
+    spec,
     hangWheels,
     mass,
     wheelX,
@@ -117,7 +111,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       return;
     }
     if (next > 0) {
-      const r = (Math.abs(speed) / HUB) * (60 / (2 * Math.PI)) * gearRatio(next);
+      const r = (Math.abs(speed) / spec().hub) * (60 / (2 * Math.PI)) * gearRatio(spec(), next);
       if (r > redline() + 500) {
         sfx.gearGrind(p);
         return;
@@ -138,10 +132,11 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     if (up && st.gear <= 0) next = speed > -1 ? 1 : st.gear;
     else if (down && !up && st.gear >= 0) next = speed < 1 ? -1 : st.gear;
     if (next === st.gear && st.gear > 0) {
-      const r = (Math.abs(speed) / HUB) * (60 / (2 * Math.PI)) * gearRatio(st.gear);
+      const { hub, ace } = spec();
+      const r = (Math.abs(speed) / hub) * (60 / (2 * Math.PI)) * gearRatio(spec(), st.gear);
       const hard = st.gas > 0.6 ? 1 : 0;
-      if (st.gear < CAR_GEARS && r > ACE.up[hard]!) next = st.gear + 1;
-      else if (st.gear > 1 && r < ACE.down[hard]!) next = st.gear - 1;
+      if (st.gear < CAR_GEARS && r > ace.up[hard]) next = st.gear + 1;
+      else if (st.gear > 1 && r < ace.down[hard]) next = st.gear - 1;
     }
     if (next === st.gear) return;
     st.gear = next;
@@ -180,10 +175,10 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     st.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
-  /** sospensioni idrauliche dell'auto della fuga: un gradino più su o più giù */
+  /** sospensioni idrauliche (l'auto della fuga): un gradino più su o più giù */
   function setRide(next: number) {
     next = Math.max(-1, Math.min(1, next));
-    if (!shell.getaway || !st.driving || next === st.ride) return;
+    if (!spec().hydraulic || !st.driving || next === st.ride) return;
     // in corsa non si alza: andrebbe in giro sui trampoli
     if (next > 0 && Math.abs(st.wheels.speed) > GETAWAY_CAR.rideMax) return;
     st.ride = next;
@@ -235,6 +230,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
   /** un passo di guida: pedali, motore e cambio, sterzo, gomme; poi quello che Rapier non fa */
   function drive(dt: number) {
     const speed = st.wheels.speed;
+    const { hub, slack, grip, steer } = spec();
     if (st.ride > 0 && Math.abs(speed) > GETAWAY_CAR.rideMax) setRide(0);
     // col controller: grilletto destro gas, sinistro freno, levetta sinistra sterzo (tutti a metà se piegati a metà)
     const padUp = pad.gas > 0.05 ? pad.gas : 0;
@@ -257,8 +253,8 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     // pedale del gas: scende e sale in un attimo, non a scatti
     st.gas += ((keyUp ? 1 : up ? padPedal : 0) - st.gas) * Math.min(1, dt * 7);
     shiftT = Math.max(0, shiftT - dt);
-    const ratio = gearRatio(st.gear);
-    const wheelRpm = (Math.abs(speed) / HUB) * (60 / (2 * Math.PI));
+    const ratio = gearRatio(spec(), st.gear);
+    const wheelRpm = (Math.abs(speed) / hub) * (60 / (2 * Math.PI));
     // frizione: giù in folle e durante la cambiata (il motore gira a vuoto); sotto il minimo
     // slitta da sola, così si parte anche senza saperla usare (in terza si parte, ma piano)
     const clutchIn = st.gear === 0 || shiftT > 0;
@@ -275,7 +271,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     // limitatore: sopra la zona rossa il motore taglia
     let torque =
       !clutchIn && st.rpm < redline()
-        ? torqueAt(st.rpm) *
+        ? spec().torque(st.rpm) *
           st.gas *
           (st.ace ? ACE.torque : 1) *
           st.stats.torque *
@@ -284,7 +280,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
           (st.flat ? 0.75 : 1)
         : 0;
     // S frena e basta (la retro è una marcia); senza gas, in marcia, il motore trattiene
-    const BRAKES = BRAKE * st.stats.brake;
+    const BRAKES = BRAKE * st.stats.brake * spec().brake;
     const keyDown = swap
       ? keys.has('KeyW') || keys.has('ArrowUp')
       : keys.has('KeyS') || keys.has('ArrowDown');
@@ -302,24 +298,26 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     // un filo di spinta basta perché Rapier ignori i freni: a pedale lasciato dev'essere zero, se no a marcia
     // inserita non tengono né il freno a mano né il motore
     if (brake >= BRAKES || st.gas < 0.05) torque = 0;
-    const force = ((torque * ratio * EFF) / HUB / 2) * (st.gear < 0 ? -1 : 1);
+    const force = ((torque * ratio * EFF) / hub / 2) * (st.gear < 0 ? -1 : 1);
     st.braking = down || hand;
     st.throttle = down ? -1 : st.gas;
     st.clutch += ((clutchIn || slipping ? 1 : 0) - st.clutch) * Math.min(1, dt * 12);
     // sterzo lento e pesante, che si stringe con la velocità e torna dritto da solo
-    const maxSteer = 0.6 / (1 + Math.abs(speed) * 0.06);
+    const maxSteer = steer.max / (1 + Math.abs(speed) * 0.06);
     const want2 = (left || right ? (left ? 1 : 0) - (right ? 1 : 0) : -pad.move.x) * maxSteer;
-    st.steer += (want2 - st.steer) * Math.min(1, dt * (want2 ? 2.8 : 3.6));
+    st.steer += (want2 - st.steer) * Math.min(1, dt * (want2 ? steer.turn : steer.back));
     // sovrasterzo di potenza (LOOSE): il dietro si allarga col gas giù in curva, piano; torna su in fretta
     // quando si molla
     // tenuta di una ruota dietro a riposo (force è per ruota)
-    const rearGrip = ((mass() * 9.81) / 4) * 1.6 * st.stats.grip;
+    const rearGrip = ((mass() * 9.81) / 4) * grip.rear * st.stats.grip;
     const use = st.gear > 0 && !hand ? Math.abs(force) / rearGrip : 0;
-    const front = shell.getaway;
-    const LS = front ? FRONT : LOOSE;
-    const fade = Math.min(1, Math.max(0, (LS.fast - Math.abs(speed)) / (LS.fast - LS.slow)));
+    const front = spec().pulls === 'davanti';
+    const fade = Math.min(
+      1,
+      Math.max(0, (slack.fast - Math.abs(speed)) / (slack.fast - slack.slow)),
+    );
     const wantLoose =
-      Math.min(LS.max, Math.max(0, (use - LS.from) * LS.gain)) *
+      Math.min(slack.max, Math.max(0, (use - slack.from) * slack.gain)) *
       Math.min(1, Math.abs(st.steer) / LOOSE.steer) *
       fade;
     loose += (wantLoose - loose) * Math.min(1, dt * (wantLoose > loose ? 4 : 2.5));
@@ -333,16 +331,16 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     const looseR = front ? lift : loose;
     for (const w of st.wheels.list) {
       w.steer = w.front ? st.steer : 0;
-      w.drive = w.front === !!front ? force : 0;
+      w.drive = w.front === front ? force : 0;
       w.locked = hand && !w.front;
       w.brake = (w.locked ? BRAKES * 1.5 : brake * (w.front ? 1.15 : 0.85)) * BRAKE_FORCE;
       // freno a mano: il dietro scivola, si fa la derapata
       w.grip =
         (w.front
-          ? GRIP.front * (1 - FRONT.slipLoss * looseF)
+          ? grip.front * (1 - FRONT.slipLoss * looseF)
           : hand
-            ? GRIP.hand
-            : GRIP.rear * (1 - LOOSE.slipLoss * looseR)) *
+            ? grip.hand
+            : grip.rear * (1 - LOOSE.slipLoss * looseR)) *
         (st.ace && !hand ? ACE.grip : 1) *
         (st.flat ? 0.72 : 1) *
         st.stats.grip;
@@ -359,9 +357,10 @@ export function createDriving(phys: Physics, chassis: Chassis) {
   function antiroll(dt: number) {
     const up3 = new THREE.Vector3(0, 1, 0).applyQuaternion(quat());
     const bp = st.body.translation();
+    const bars = spec().antiroll;
     for (const [a, b, k] of [
-      [0, 1, ANTIROLL[0]! * st.stats.antiroll],
-      [2, 3, ANTIROLL[1]! * st.stats.antiroll],
+      [0, 1, bars[0] * st.stats.antiroll],
+      [2, 3, bars[1] * st.stats.antiroll],
     ] as const) {
       const [wa, wb] = [st.wheels.list[a]!, st.wheels.list[b]!];
       if (!wa.touching || !wb.touching) continue;
@@ -395,7 +394,8 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       const rate = av.x * ax.x + av.y * ax.y + av.z * ax.z;
       // side3.y > 0: il fianco destro (+z) è salito, cioè la macchina ha girato attorno a +x: si
       // spinge indietro, e si frena la velocità con cui ci va
-      const tq = (Math.sign(rollAng) * ROLL_STOP.k * over - ROLL_STOP.damp * rate) * dt;
+      const hard = spec().rollStop.k;
+      const tq = (Math.sign(rollAng) * ROLL_STOP.k * over - ROLL_STOP.damp * rate) * hard * dt;
       st.body.applyTorqueImpulse({ x: ax.x * tq, y: ax.y * tq, z: ax.z * tq }, true);
     }
   }
@@ -424,8 +424,12 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     if (v > 0.3) {
       // il materasso sul tetto prende aria: un filo più lenta
       const res =
-        (DRAG * st.stats.drag * (st.mattress && !shell.getaway ? MATTRESS_DRAG : 1) * v * v +
-          ROLL +
+        (spec().drag *
+          st.stats.drag *
+          (st.mattress && spec().mattress ? MATTRESS_DRAG : 1) *
+          v *
+          v +
+          spec().rolling +
           (st.towing ? TOW.drag * Math.min(1, v / 2) : 0)) *
         dt;
       st.body.applyImpulse({ x: (-lv.x / v) * res, y: 0, z: (-lv.z / v) * res }, true);

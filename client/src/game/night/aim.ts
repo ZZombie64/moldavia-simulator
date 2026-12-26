@@ -254,9 +254,10 @@ export function createAim(n: NightParts) {
       // la macchina è grossa: basta guardarla da vicino
       const c = car.position;
       const origin = camera.getWorldPosition(new THREE.Vector3());
-      v.set(c.x, c.y + 0.3, c.z).sub(origin);
+      const { dist: near, y } = car.spec.reach;
+      v.set(c.x, c.y + y, c.z).sub(origin);
       const dist = Math.hypot(v.x, v.z);
-      if (dist < 3.6 && v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.45)
+      if (dist < near && v.normalize().dot(camera.getWorldDirection(new THREE.Vector3())) > 0.45)
         focus = { type: 'car', point: c.clone() };
     }
     return { focus, liftable };

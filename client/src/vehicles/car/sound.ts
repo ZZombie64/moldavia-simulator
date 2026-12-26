@@ -5,7 +5,7 @@ import { IDLE, REST, WHEELS } from './data';
 
 /** Quello che si sente: motore, gomme, molle, botte. */
 export function createCarSound(chassis: Chassis) {
-  const { st, pos, aboard, redline, rpmShown, quat, far, lastVel } = chassis;
+  const { spec, st, pos, aboard, redline, rpmShown, quat, far, lastVel } = chassis;
 
   /** la velocità cambia di colpo da `was` a `is`: dove ha preso, e quanto forte. I tonfi in verticale non contano */
   const struck = (
@@ -20,9 +20,10 @@ export function createCarSound(chassis: Chassis) {
     out.normalize();
     const l = out.clone().applyQuaternion(rot.clone().invert());
     const long = Math.abs(l.x) * 0.8 > Math.abs(l.z) * 2;
+    const side = spec().edge;
     const edge = long
-      ? new THREE.Vector3(Math.sign(l.x) * 2.05, 0, THREE.MathUtils.clamp(l.z * 2, -0.6, 0.6))
-      : new THREE.Vector3(THREE.MathUtils.clamp(l.x * 2, -1.4, 1.4), 0, Math.sign(l.z) * 0.85);
+      ? new THREE.Vector3(Math.sign(l.x) * side.x, 0, THREE.MathUtils.clamp(l.z * 2, -0.6, 0.6))
+      : new THREE.Vector3(THREE.MathUtils.clamp(l.x * 2, -1.4, 1.4), 0, Math.sign(l.z) * side.z);
     st.hits.push({
       at: edge.applyQuaternion(rot).add(at),
       out,
@@ -114,7 +115,11 @@ export function createCarSound(chassis: Chassis) {
     lastVel.set(v.x, v.y, v.z);
   }
 
-  return { engine, struck, sound, feelCrash };
+  /** la voce del motore e della marmitta montati */
+  const voice = (looks: { marmitta: string; motore: string }) =>
+    engine.voice(looks.marmitta, looks.motore === 'serie' ? spec().voice : looks.motore);
+
+  return { engine, voice, struck, sound, feelCrash };
 }
 
 export type CarSound = ReturnType<typeof createCarSound>;
