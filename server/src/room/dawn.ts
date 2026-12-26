@@ -48,6 +48,11 @@ export class Dawn {
   finish(allOut = false) {
     if (this.room.heist && this.room.phase === 'night') return this.room.job.finish(false);
     const lost: NightSummary['lost'] = [];
+    const gone = (item: string, by: string) =>
+      lost.push({
+        kind: itemKindOf(this.room.world.lootSeed, item)!,
+        by: this.room.names.get(by) ?? by,
+      });
     for (const [item, s] of Object.entries(this.room.world.items)) {
       // la roba trascinata dentro la base e lasciata a terra conta come depositata
       if (s.at === 'world' && !allOut && inBase(s.pos)) {
@@ -55,14 +60,17 @@ export class Dawn {
         continue;
       }
       // nel baule della macchina parcheggiata alla base: si vende anche quello
-      if (s.at === 'trunk' && !allOut && inBase(this.room.car.pos)) {
-        this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
+      if (s.at === 'trunk') {
+        const by = this.room.loot.lastHolder.get(item) ?? '';
+        if (!allOut && inBase(this.room.car.pos)) this.room.loot.stashItem(item, by);
+        else gone(item, by);
         continue;
       }
       // nel vano del furgone: vale anche parcheggiato lì davanti
       if (s.at === 'van') {
-        if (!allOut && this.room.van.home())
-          this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
+        const by = this.room.loot.lastHolder.get(item) ?? '';
+        if (!allOut && this.room.van.home()) this.room.loot.stashItem(item, by);
+        else gone(item, by);
         continue;
       }
       // legato sul motorino riportato al garage (dentro, o al suo posto lì davanti)
@@ -76,11 +84,7 @@ export class Dawn {
       if (s.at !== 'held') continue;
       const c = this.room.clients.get(s.by);
       if (c && inBase(c.state.pos)) this.room.loot.stashItem(item, s.by);
-      else
-        lost.push({
-          kind: itemKindOf(this.room.world.lootSeed, item)!,
-          by: this.room.names.get(this.room.loot.sunk.get(item) ?? s.by) ?? s.by,
-        });
+      else gone(item, this.room.loot.sunk.get(item) ?? s.by);
     }
     // la moto col sidecar guidata fino alla base: si vende come la roba grossa
     const sc = this.room.bikes.sidecar;

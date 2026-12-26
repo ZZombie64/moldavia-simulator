@@ -202,11 +202,12 @@ const ON: Partial<GangState> = { ...RICH, van: { fixed: true, on: true } };
 const TAIL = [CAR_HOME.pos[0], 0, CAR_HOME.pos[2] + VAN_TAIL - 0.5];
 /** di notte, un po' di roba in mano a chi parla, senza andarla a prendere */
 function give(p: Player, room: string, n: number) {
-  const { world } = rooms.get(room)!;
+  const { world, loot: state } = rooms.get(room)!;
   const ids: string[] = [];
   for (const l of loot(world.lootSeed)) {
     if (ids.length === n) break;
     world.items[l.id] = { at: 'held', by: p.id };
+    state.lastHolder.set(l.id, p.id);
     ids.push(l.id);
   }
   return ids;
@@ -405,6 +406,10 @@ test('il carico: da dietro, finché ci sta, e all’alba si vende se il furgone 
     // quello tirato giù è rimasto sul pavimento del garage, e vale lo stesso
     assert.equal(a!.lobby.lastNight!.stashed.length, back ? VAN.space + 1 : 1);
     assert.ok(a!.lobby.gang.money > money);
+    // quella rimasta a bordo lontano da casa è persa, e il riepilogo lo dice
+    const { lost } = a!.lobby.lastNight!;
+    assert.equal(lost.length, back ? 0 : VAN.space);
+    assert.ok(lost.every((l) => l.by === a!.lobby.players[0]!.name));
     // al mattino è sul ponte, vuoto, e si può scambiare
     assert.deepEqual(car(a!).pos, [
       CAR_HOME.pos[0],

@@ -122,8 +122,8 @@ Ponchutov, alla voce MEZZI si sceglie fra berlina, auto della fuga e furgone. Se
 nessuno a bordo e niente dentro; gli altri due stanno nei posti del capannone coi loro pezzi e la loro vernice. Il furgone ha
 cinque posti (guida, accanto, tre dietro) e, al posto del baule, il vano: dodici cose, venti con gli scaffali (1.500). Dietro,
 con E, si carica tutto quello che si ha addosso o, a mani vuote, si tira giù l'ultima cosa; i portelloni si aprono da soli e
-si chiudono partendo. All'alba si vende se il furgone è nel garage, lì davanti o accanto. Quello rimasto a bordo di un mezzo
-lontano da casa è perso.
+si chiudono partendo; la roba si vede impilata nel vano. All'alba si vende se il furgone è nel garage, lì davanti o accanto. Quello rimasto a bordo di un mezzo
+lontano da casa è perso, e il riepilogo lo dice. Si guida come la macchina: cambio a mano, quattro marce.
 I pezzi sono quelli della macchina, stessi posti e livelli, a una volta e mezza il prezzo (450, 1.050, 2.100); di serie pesa
 cinque quintali in più, spinge da sotto, finisce presto i giri e fa rumore (la marmitta di livello 1 lo dimezza). Chi aveva
 comprato i vecchi pezzi del furgone tiene tutti e tre i livelli di motore o marmitta: costavano quanto quelli. Nel colpo in

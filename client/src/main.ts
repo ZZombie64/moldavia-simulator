@@ -543,6 +543,7 @@ async function main() {
         if (game?.phase === want) game.moveHome();
       }
       garage.setGang(lobby.gang, want === 'day');
+      loot.setShelves(!!lobby.gang.van?.parts?.includes('scaffali'));
       // il 70cc di Prigozhin: ce l'ha montato se chi fa Fred l'ha comprato
       const fred = lobby.players.find((p) => p.role === 'fred');
       moped.tuned = !!fred && hasBoost(gearOf(lobby.gang, fred.id), 'motore70');

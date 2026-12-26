@@ -15,6 +15,7 @@ import { DOOR_H, DOOR_V0, DOOR_V1 } from '../world/apartments/apartment';
 import type { Physics } from '../world/physics';
 import { makeItemModel, itemCenterY } from './itemModels';
 import { assetMesh } from '../assets';
+import { createHold } from './hold';
 import { secretSpot } from './secrets';
 import { drawerFor, drawerSpot } from './drawers';
 import { pickSpot } from './lootSpots';
@@ -176,6 +177,17 @@ export function createLoot(
   let world: WorldState | null = null;
   /** il modello della macchina della banda (origine a terra): la roba nel baule ci sta attaccata */
   let trunk: THREE.Object3D | null = null;
+  /** la roba nel vano del furgone, e se ci sono gli scaffali */
+  let hold: ReturnType<typeof createHold> | null = null;
+  let shelves = false;
+  const stack = () =>
+    hold?.sync(
+      Object.entries(world?.items ?? {}).flatMap(([id, s]) => {
+        const kind = s.at === 'van' && items.get(id)?.kind;
+        return kind ? [{ id, kind }] : [];
+      }),
+      shelves,
+    );
   /** lega l'oggetto sul portapacchi del motorino (vehicles/moped.ts); null: non c'è più niente legato */
   let rack: ((o: { kind: ItemKind; obj: THREE.Object3D } | null) => void) | null = null;
   let racked: string | null = null;
@@ -306,6 +318,12 @@ export function createLoot(
     /** la roba nel baule va attaccata a questo (il modello della macchina, origine a terra) */
     setTrunk(obj: THREE.Object3D) {
       trunk = obj;
+      hold = createHold(obj);
+    },
+    /** gli scaffali nel furgone: la roba piccola ci va sopra */
+    setShelves(on: boolean) {
+      shelves = on;
+      stack();
     },
     /** la roba legata sul motorino la mette al suo posto lui */
     setRack(fn: NonNullable<typeof rack>) {
@@ -361,6 +379,7 @@ export function createLoot(
         const it = items.get(id);
         if (it) show(it, s);
       }
+      stack();
     },
     onDoor(id: string) {
       openDoor(id, false);
@@ -373,6 +392,7 @@ export function createLoot(
     onItem(id: string, state: ItemState | null) {
       const it = items.get(id);
       if (it) show(it, state ?? undefined);
+      stack();
     },
     isOpen: (id: string) => !!world?.openDoors.includes(id),
     kindOf: (id: string) => items.get(id)?.kind ?? null,
