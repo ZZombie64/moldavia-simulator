@@ -111,7 +111,11 @@ def fin(o, *a, **k):
             v.co.x, v.co.y = x, -z
     bm.to_mesh(o.data)
     bm.free()
-    return K.finish(o, *a, **k)
+    out = K.finish(o, *a, **k)
+    for n in out:  # i tagli lasciano qualche faccia doppia: via, se no l'esportatore si lamenta
+        if n.data.validate():
+            print('RIPULITA', n.parent.name, n.name)
+    return out
 
 
 def copia(o):
@@ -624,14 +628,12 @@ def porta(m, s):
 def interni(root):
     m = M()
     # tappeto di gomma e il tunnel basso in mezzo
-    m.box(BACK + 0.01, 1.37, FLOOR - 0.004, FLOOR + 0.012, -0.44, 0.44, 'gomma2')
-    m.box(-0.88, 1.14, FLOOR - 0.004, FLOOR + 0.012, -0.885, 0.885, 'gomma2')
+    m.box(BACK + 0.01, 1.378, FLOOR - 0.004, FLOOR + 0.012, -0.452, 0.452, 'gomma2')
+    m.box(-0.88, 1.158, FLOOR - 0.004, FLOOR + 0.012, -0.885, 0.885, 'gomma2')
     for s in (-1, 1):
         for i in range(8):
             z = s * 0.47 - 0.17 + i * 0.048
             m.box(0.68, 1.08, FLOOR + 0.01, FLOOR + 0.018, z - 0.007, z + 0.007, 'nero')
-        # la fodera sopra la scatola della ruota davanti
-        m.box(1.13, 1.375, 0.49, 0.85, s * 0.44, s * 0.885, 'moquette', 0.02)
     m.hull([(x, y, z) for x in (0.0, 1.36) for y, z in ((FLOOR, -0.17), (FLOOR, 0.17), (0.58, -0.13), (0.58, 0.13))], 'moquette')
     plancia(m)
     for p in SEATS[:2]:

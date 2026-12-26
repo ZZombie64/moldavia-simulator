@@ -70,12 +70,13 @@ const gangVan = (): Pose[] =>
   VAN_BODY.seats.map(([x, y, z], i) => {
     const front = i < 2;
     return {
-      size: front ? 0.95 : 0.9,
+      size: front ? 0.95 : 0.84,
       sky: VAN_BODY.skyY - 0.01,
-      hip: [x + (front ? 0.08 : 0.06), y + 0.06, z],
+      hip: [x + (front ? 0.02 : -0.03), y + 0.06, z * (front ? 1 : 0.96)],
       lean: i ? 0.16 : 0.12,
       hands: i ? undefined : pair(VAN_BODY.steering.x - 0.03, VAN_BODY.steering.y - 0.01, z, 0.2),
-      feet: pair(x + (i ? 0.52 : 0.6), VAN_BODY.floor + 0.12, z, 0.1),
+      // quello in mezzo tiene i piedi indietro: davanti ha il freno a mano
+      feet: pair(x + [0.6, 0.5, 0.42, 0.42, 0.34][i]!, VAN_BODY.floor + 0.12, z, 0.1),
       toe: i ? 0 : 0.3,
     };
   });
