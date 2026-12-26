@@ -278,7 +278,11 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     sc.attach(net.selfId, net.send);
     return sc;
   })();
-  d.car.setGetaway(heist, net.lobby.heistRoles?.[net.selfId] === 'autista');
+  d.car.setGetaway(
+    heist,
+    net.lobby.heistRoles?.[net.selfId] === 'autista',
+    !!net.world.heist?.plates,
+  );
   /** i setup del colpo in banca: furgone, auto della fuga, trapano, tornitore (heist/jobs.ts) */
   const jobs = createJobs({
     scene: d.scene,

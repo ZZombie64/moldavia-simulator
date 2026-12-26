@@ -92,6 +92,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let ownPaint = 0;
   /** si gioca il colpo in banca: c'è l'auto rubata */
   let heistOn = false;
+  /** con le lamiere di Ponchutov */
+  let platesOn = false;
   let previewing = false;
 
   makeBody(false, { x: hx, y: hy, z: hz }, { x: rx, y: ry, z: rz, w: rw });
@@ -186,8 +188,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       st.roofCollider.setTranslationWrtParent({ x: -0.38, y: roofY(), z: 0 });
     },
     /** nel colpo in banca si guida l'auto della fuga rubata, anche se la banda usa la berlina */
-    setGetaway(on: boolean, driver = false) {
+    setGetaway(on: boolean, driver = false, plates = false) {
       heistAce = on ? driver : null;
+      platesOn = on && plates;
       if (!on) {
         st.pull = 1;
         st.flat = spareOn = false;
@@ -213,6 +216,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       ownParts = parts;
       changeCar(heistOn ? !spareOn : parts.car === 'fuga');
       paintBody(heistOn ? 0 : ownPaint);
+      shell.setPlates(platesOn && !spareOn);
       st.stats = carStats(heistOn ? (spareOn ? NO_PARTS : HEIST_CAR) : parts);
       if (!previewing) showLooks(st.stats.looks);
       engine.voice(st.stats.looks.marmitta, st.stats.looks.motore);

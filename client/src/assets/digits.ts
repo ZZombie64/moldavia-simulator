@@ -24,6 +24,8 @@ const FONT: Record<string, string[]> = {
   // «NAVI» sulla carta del quartiere, in fondo al ponte
   V: ['#.#', '#.#', '#.#', '#.#', '.#.'],
   I: ['###', '.#.', '.#.', '.#.', '###'],
+  // l'officina di Ponchutov sulla mappa
+  P: ['###', '#.#', '###', '#..', '#..'],
   // la marcia sul quadro della macchina
   N: ['#.#', '###', '###', '###', '#.#'],
   R: ['##.', '#.#', '##.', '#.#', '#.#'],

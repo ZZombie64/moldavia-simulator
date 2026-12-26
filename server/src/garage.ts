@@ -13,6 +13,8 @@ import {
   LIFT,
   RADIO_STATIONS,
   carOnLift,
+  carAtMechanic,
+  nearMechanic,
   carPartsOf,
   getawayUnlocked,
   GETAWAY_CAR,
@@ -252,10 +254,10 @@ export class Garage {
     return null;
   }
 
-  /** il furgone trascinato fin qui da Navi: rimetterlo in piedi */
+  /** il furgone trascinato da Ponchutov: rimetterlo in piedi */
   private fixVan(who: { name: string; pos: Vec3 }) {
     const { gang } = this.host;
-    if (!gang.van || gang.van.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (!gang.van || gang.van.fixed || !nearMechanic(who.pos) || !this.host.isDay()) return null;
     if (rankOf(gang) < VAN.rank)
       return T(() =>
         L(
@@ -283,7 +285,7 @@ export class Garage {
 
   private vanPart(who: { name: string; pos: Vec3 }, id: string) {
     const { gang } = this.host;
-    if (!gang.van?.fixed || !inBase(who.pos) || !this.host.isDay()) return null;
+    if (!gang.van?.fixed || !nearMechanic(who.pos) || !this.host.isDay()) return null;
     if (!Object.hasOwn(VAN_PARTS, id) || gang.van.parts?.includes(id as VanPart)) return null;
     return this.pay(who, VAN_PARTS[id as VanPart], () => {
       gang.van!.parts = [...(gang.van!.parts ?? []), id as VanPart];
@@ -331,12 +333,34 @@ export class Garage {
     return null;
   }
 
-  /** controlli comuni dei pezzi: di giorno, alla base, macchina sul ponte */
-  private workshopNo(who: { pos: Vec3 }): Txt | null | false {
-    if (!inBase(who.pos)) return null;
+  /**
+   * controlli comuni dei pezzi: di giorno, con la macchina sul ponte del garage o davanti all'officina di Ponchutov.
+   * Quello che si compra (`buy`) lo vende solo lui
+   */
+  private workshopNo(who: { pos: Vec3 }, buy = false): Txt | null | false {
+    const his = nearMechanic(who.pos);
+    if (!his && !inBase(who.pos)) return null;
     if (!this.host.isDay())
       return T(() =>
         L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),
+      );
+    if (his)
+      return carAtMechanic(this.host.car)
+        ? (this.swapNo() ?? false)
+        : T(() =>
+            L(
+              'Porta la macchina qui davanti all’officina',
+              'Bring the car here, in front of the workshop',
+              'Trae el coche aquí, delante del taller',
+            ),
+          );
+    if (buy)
+      return T(() =>
+        L(
+          'Queste cose le vende Ponchutov: portagli la macchina',
+          'Ponchutov sells these: take the car to him',
+          'Esto lo vende Ponchutov: llévale el coche',
+        ),
       );
     if (!carOnLift(this.host.car))
       return T(() =>
@@ -349,17 +373,17 @@ export class Garage {
     return false;
   }
 
-  /** un pezzo: se non è della banda si paga dalla cassa, poi si monta (rimontare quelli già comprati è gratis) */
+  /** un pezzo: se non è della banda si paga a Ponchutov, poi si monta (rimontare quelli già comprati è gratis) */
   private part(who: { name: string; pos: Vec3 }, id: string) {
     const raw = typeof id === 'string' ? partById(id) : undefined;
     if (!raw) return null;
-    const no = this.workshopNo(who);
-    if (no !== false) return no;
     const { gang } = this.host;
     const parts = carPartsOf(gang);
     const p = partOn(raw, parts.car);
-    if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     const buying = !ownsPart(parts, p.id);
+    const no = this.workshopNo(who, buying);
+    if (no !== false) return no;
+    if (parts.on[p.slot] === p.id || (p.level === 0 && !parts.on[p.slot])) return null;
     if (buying && lockOf(gang, p)) return T(() => lockOf(gang, p)!);
     if (buying && gang.money < p.price)
       return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
@@ -413,9 +437,9 @@ export class Garage {
     return null;
   }
 
-  /** l'auto della fuga: si compra dopo un colpo in banca riuscito, e la si trova subito sul ponte */
+  /** l'auto della fuga: si compra dopo un colpo in banca riuscito, da Ponchutov, e la si trova subito lì davanti */
   private buyGetaway(who: { name: string; pos: Vec3 }): Txt | null {
-    const no = this.workshopNo(who);
+    const no = this.workshopNo(who, true);
     if (no !== false) return no;
     const { gang } = this.host;
     if (gang.getaway) return null;

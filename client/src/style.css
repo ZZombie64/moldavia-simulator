@@ -2995,11 +2995,14 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .foglio .swatch.none {
   background: repeating-linear-gradient(45deg, var(--carta) 0 4px, var(--carta-scura) 4px 8px);
 }
-/* officina: tre schede, le categorie, le barre adesso → dopo, i pezzi da provare, il bottone del ponte */
+/* officina: tre schede (quattro da Ponchutov), le categorie, le barre adesso → dopo, i pezzi da provare, il bottone del ponte */
 #workshop .tabs {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
 #workshop .tabs.cats {
+  grid-auto-flow: row;
   grid-template-columns: repeat(5, auto);
 }
 #workshop .tabs.cats button {
@@ -3036,18 +3039,24 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #workshop .card > b {
   flex: 1;
 }
-#workshop .card.part .look {
+#clothes .card .look {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 400;
+}
+:is(#workshop .card.part, #clothes .card) .look {
   flex: 1;
   background: none;
   color: inherit;
   text-align: left;
   padding: 0;
 }
-#workshop .card.part button.look:hover {
+:is(#workshop .card.part, #clothes .card) button.look:hover {
   background: none;
   color: var(--rosso);
 }
-#workshop .card.try {
+:is(#workshop, #clothes) .card.try {
   outline: 3px solid var(--rosso);
   outline-offset: -3px;
 }

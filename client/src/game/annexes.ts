@@ -5,14 +5,13 @@ import { assetMesh } from '../assets';
 import type { VillaInfo } from '../world/apartments/villa';
 import type { Physics } from '../world/physics';
 
-// Le rimesse delle villette nuove (shared/src/annexes.ts): il garage del funzionario, la cantina di terra del vignaiolo,
-// l'officina del meccanico. I muri e l'arredo li fa world/apartments/villa.ts; qui c'è la porta, che si scassina e si apre
+// Le rimesse delle villette nuove (shared/src/annexes.ts): il garage del funzionario, la cantina di terra del vignaiolo.
+// I muri e l'arredo li fa world/apartments/villa.ts; qui c'è la porta, che si scassina e si apre
 // per tutti, e il vignaiolo che dorme in cantina (una portinaia come le altre, game/porters.ts).
 
 /** mezza larghezza e altezza della porta, da quale altezza pende (0: gira sui cardini) */
 const DOOR: Record<Exclude<AnnexKind, 'cantiere'>, { w: number; h: number; top: number }> = {
   garage: { w: 1.25, h: 2.15, top: 2.15 },
-  officina: { w: 1.25, h: 2.2, top: 2.2 },
   beci: { w: 0.62, h: 2.05, top: 0 },
 };
 const REACH = 1.8;
@@ -68,15 +67,12 @@ export function createAnnexes(d: {
   });
   const pose = (s: Shed) => {
     if (s.kind === 'garage') s.leaf.rotation.z = -1.5 * s.k;
-    else if (s.kind === 'officina') s.leaf.scale.y = 1 - 0.88 * s.k;
     else s.leaf.rotation.y = 1.5 * s.k;
   };
   const name = (k: AnnexKind) =>
     k === 'garage'
       ? L('il garage', 'the garage', 'el garaje')
-      : k === 'beci'
-        ? L('la porta della cantina', 'the cellar door', 'la puerta del sótano')
-        : L('la saracinesca dell’officina', 'the workshop shutter', 'la persiana del taller');
+      : L('la porta della cantina', 'the cellar door', 'la puerta del sótano');
 
   return {
     list,

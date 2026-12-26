@@ -810,7 +810,7 @@ def tornitore(B):
 
 
 # ================================================================ quelli col nome
-@chi('filipp-rotonov', largo=0.97, capelli='lunghi', lunghezza=0.94, orecchie_coperte=True, baffi=((0.3, 0.2, 0.12), 'spioventi'), sopracciglia=(0.3, 0.2, 0.12), naso=1.15, palpebre=28, sorriso=-0.004, occhi=(0.35, 0.3, 0.2))
+@chi('filipp-rotonov', largo=0.97, capelli='lunghi', lunghezza=0.94, orecchie_coperte=True, sopracciglia=(0.3, 0.2, 0.12), naso=1.15, palpebre=28, sorriso=-0.004, occhi=(0.35, 0.3, 0.2))
 def filipp(B):
     """Filipp Rotonov, il cassiere dello Sputnik: cappotto nero, grembiule unto, scarpe blu"""
     pantaloni(B, None, largo=0.012, fondo=0.065)
@@ -838,6 +838,39 @@ def venditore(B):
     B.tube([B.S(a, 1.24 - 0.085 * max(0, math.cos(a)) ** 2, 0.036) for a in [TAU * i / 24 for i in range(25)]], 0.006, GOLD, 'busto', seg=6, cap=(False, False))
     B.tube([(WRX + 0.05 * math.cos(TAU * j / 12), 0.018 + 0.05 * math.sin(TAU * j / 12), WR - 0.02) for j in range(13)], 0.009, GOLD, 'avambraccio', seg=6, cap=(False, False))
     B.ell((WRX + 0.055, 0.018, WR - 0.02), (0.009, 0.022, 0.022), WHITE, 'avambraccio', seg=12, n=5)
+
+
+@chi('ponchutov', pancia=0.9, largo=1.08, cappello='coppola', capelli='corti', baffi=((0.2, 0.15, 0.11), 'folti'), sopracciglia=(0.2, 0.15, 0.11), sopr=0.008, guance=True, naso=1.35, mascella=1.35, palpebre=18, sorriso=0.012, occhi=(0.32, 0.4, 0.3))
+def ponchutov(B):
+    """Ponchutov, il meccanico: maglia a righe da marinaio, salopette unta, chiave inglese in mano e straccio in tasca"""
+    OLIO = (0.09, 0.08, 0.075)
+    pantaloni(B, None, slot='maglia', off=0.01, largo=0.018)
+    scarpe(B, 'scarpe', (0.17, 0.13, 0.1), (0.1, 0.09, 0.08))
+    B.shell(0.72, 1.25, lambda a, z: (0.2, 0.28, 0.46) if int(z * 22) % 2 else (0.88, 0.87, 0.82), None, 0.006, step=0.012)
+    braccia(B, None, (0.8, 0.8, 0.76), corte=True)
+    ring = lambda z, o: [B.S(TAU * j / 26, z, o) for j in range(26)]
+    B.rings([ring(1.235, 0.005), ring(1.245, 0.014), ring(1.262, 0.008), ring(1.262, 0.0)], (0.2, 0.28, 0.46), 'busto')
+    B.shell(0.68, 0.86, N, 'maglia', 0.017)      # la salopette: vita, pettorina, bretelle
+    B.plate(B.S, (-0.62, 0.62), (0.84, 1.1), N, 'busto', 'maglia', 10, 8, 0.02)
+    B.sew(-0.3, 0.3, 0.95, 1.06, mul(N, 0.82), 'maglia', 0.027, 6, 4)
+    for sx in (-1, 1):
+        B.plate(B.S, tuple(sorted((sx * 0.4, sx * 0.62))), (1.08, 1.235), N, 'busto', 'maglia', 2, 7, 0.024)
+        a = math.pi - sx * 0.46
+        B.plate(B.S, (a - 0.12, a + 0.12), (0.84, 1.235), N, 'busto', 'maglia', 2, 12, 0.02)
+        B.button(sx * 0.5, 1.075, STEEL, 0.032, 0.017)
+        B.ell((sx * 0.108, 0.088, KNEE), (0.046, 0.02, 0.055), (0.2, 0.2, 0.22), 'gamba', seg=10, n=6, p=3)
+    for a, z, r in ((0.35, 0.8, 0.04), (-0.45, 0.89, 0.03), (-0.12, 0.76, 0.05), (0.2, 0.92, 0.022)):      # l'unto
+        x, y, q = B.S(a, z, 0.022)
+        B.ell((x, y, q), (r, 0.006, r * 0.75), OLIO, 'busto', seg=9, n=5)
+    x, y, z = B.S(-2.35, 0.74, 0.035)      # lo straccio che esce dalla tasca
+    B.box((x, y, z - 0.05), (0.045, 0.012, 0.085), (0.68, 0.24, 0.2), 'busto')
+    B.box((x + 0.02, y - 0.012, z - 0.12), (0.022, 0.01, 0.05), (0.55, 0.19, 0.16), 'busto')
+
+    def chiave(x, y, z):
+        B.tube([(x, y - 0.05, z), (x, y + 0.24, z)], [0.013, 0.016], STEEL, 'avambraccio', seg=8, flat=0.6)
+        for d in (-0.024, 0.024):
+            B.tube([(x, y + 0.23, z + d * 0.4), (x, y + 0.265, z + d * 1.3), (x, y + 0.3, z + d)], [0.017, 0.016, 0.009], STEEL, 'avambraccio', seg=7)
+    presa(B, chiave)
 
 
 @chi('portinaia', pancia=0.95, seno=0.9, largo=1.1, cappello='fazzoletto', capelli='corti', orecchie_coperte=True, occhiali='oro', rughe=True, guance=True, naso=1.15, sopracciglia=(0.68, 0.67, 0.64), palpebre=24, sorriso=-0.002, calzini=(0.6, 0.45, 0.35))

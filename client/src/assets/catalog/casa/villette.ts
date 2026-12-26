@@ -152,11 +152,24 @@ export const VILLETTE = defineAssets([
   // attorno alle case nuove (blender/villette/annessi.py). Le rimesse: origine in mezzo alla porta, il dentro verso −x
   thing('garage-villa', 'Garage del funzionario', 'cortile'),
   thing('beci', 'Cantina del vignaiolo sotto il dosso di terra (beci)', 'cortile'),
-  thing('officina-villa', 'Officina del meccanico con la fossa', 'cortile'),
-  thing('anta-annesso', 'Porte delle rimesse (garage e officina: origine in alto)', 'cortile', [
+  // l'officina di Ponchutov (blender/ponchutov/): la monta world/city/ponchutov.ts
+  thing(
+    'officina-ponchutov',
+    'Officina di Ponchutov: ponte, fossa, banco, insegna a mano',
+    'cortile',
+  ),
+  {
+    ...thing(
+      'auto-schiantata',
+      'Berlina finita nel muro dell’officina, col tè sul cofano',
+      'cortile',
+    ),
+    slots: { carrozzeria: [0.62, 0.66, 0.6] },
+  },
+  thing('lamiere-fuga', 'Lamiere saldate sui fianchi dell’auto della fuga', 'garage'),
+  thing('anta-annesso', 'Porte delle rimesse (garage: origine in alto)', 'cortile', [
     'garage',
     'beci',
-    'officina',
   ]),
   thing('muro-cinta', 'Muro di cinta coi cocci di vetro, 2 m', 'cortile'),
   thing('cancello-ferro', 'Cancello di ferro del funzionario', 'cortile', ['chiuso', 'aperto']),

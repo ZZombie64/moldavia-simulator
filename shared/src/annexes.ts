@@ -2,16 +2,14 @@ import { hashSeed, mulberry32 } from './rng';
 import { villaAway, villaId, villaKind, type ItemKind, type VillaType } from './items';
 
 // Quello che si ruba attorno alle villette nuove senza entrare in casa (Phil, 23 dicembre; docs/mappa/villette/README.md):
-// il garage del funzionario, la cantina di terra del vignaiolo (beci), l'officina del meccanico, il cantiere della casa da
-// finire. Le prime tre hanno una porta loro da scassinare: aperta, il server la mette in `openDoors` con l'id
+// il garage del funzionario, la cantina di terra del vignaiolo (beci), il cantiere della casa da finire. Le prime due hanno una porta loro da scassinare: aperta, il server la mette in `openDoors` con l'id
 // «annesso<palazzo>», e la roba si prende come in un appartamento aperto. Il cantiere è all'aperto: nessuna porta.
 // Valgono solo le notti in cui la villetta è aperta (openVillas).
 
-export type AnnexKind = 'garage' | 'beci' | 'officina' | 'cantiere';
+export type AnnexKind = 'garage' | 'beci' | 'cantiere';
 const KIND_OF: Partial<Record<VillaType, AnnexKind>> = {
   funzionario: 'garage',
   vignaiolo: 'beci',
-  meccanico: 'officina',
   cantiere: 'cantiere',
 };
 const ID = /^annesso(\d{1,4})$/;
@@ -35,7 +33,6 @@ export const hasAnnexDoor = (id: string) => {
 export const ANNEX_LOCK: Record<AnnexKind, 0 | 1 | 2> = {
   garage: 2,
   beci: 1,
-  officina: 1,
   cantiere: 0,
 };
 
@@ -74,6 +71,7 @@ const LOOT: Record<AnnexKind, { always: Row[]; n: number; some: Row[] }> = {
       ['binocolo', [-5.13, 0.985, -0.45], E],
       ['macchinaFoto', [-5.13, 1.535, -0.75], E],
       ['medaglie', [-5.13, 1.535, -0.35], E],
+      ['motoreAuto', [-4.7, 0.05, -0.65], 0],
     ],
   },
   beci: {
@@ -89,20 +87,6 @@ const LOOT: Record<AnnexKind, { always: Row[]; n: number; some: Row[] }> = {
       ['cetriolini', [-6.27, 1.47, -0.5], E],
       ['cognac', [-6.27, 1.47, 0.4], E],
       ['salameCasa', [-6.27, 1.47, 0], 0],
-    ],
-  },
-  officina: {
-    always: [
-      ['motoreAuto', [-3.2, 0.05, 1.05], 0],
-      ['batteria', [-2.0, 0.03, -1.35], 0],
-      ['batteria', [-2.45, 0.03, -1.35], 0],
-      ['trapano', [-4.35, 0.97, -0.6], E],
-    ],
-    n: 1,
-    some: [
-      ['cassettaSoldi', [-4.35, 0.97, 0.5], E],
-      ['radio', [-4.35, 0.97, 0.5], E],
-      ['banconote', [-4.35, 0.97, 0.3], E],
     ],
   },
   cantiere: {

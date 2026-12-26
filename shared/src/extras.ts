@@ -4,15 +4,17 @@ import { L, tl } from './lang';
 // valgono una volta sola e nessuno è obbligato (niente debiti né rate). La mazzetta serve per la notte normale che viene,
 // le altre per il prossimo colpo in banca.
 
-export type ExtraId = 'mazzetta' | 'riserva' | 'giubbotti' | 'basista';
-/** quelle del colpo: sulla lavagna del colpo; la mazzetta la porta lo Zio Tolea */
+export type ExtraId = 'mazzetta' | 'riserva' | 'giubbotti' | 'basista' | 'lamiere';
+/** quelle del colpo: sulla lavagna del colpo; la mazzetta la porta lo Zio Tolea, le lamiere le salda Ponchutov (mechanic.ts) */
 export type HeistExtra = Exclude<ExtraId, 'mazzetta'>;
-export const HEIST_EXTRAS: readonly HeistExtra[] = ['basista', 'giubbotti', 'riserva'];
+export const HEIST_EXTRAS: readonly HeistExtra[] = ['basista', 'giubbotti', 'riserva', 'lamiere'];
 
 /** quanto ci mette in più la milizia ad arrivare, tutta la notte (s) */
 export const BRIBE_DELAY = 45;
 /** quanta vita in più dà il giubbotto */
 export const VEST_HP = 50;
+/** con le lamiere l'auto della fuga prende solo questa parte dei danni */
+export const PLATES_HURT = 0.75;
 
 export const EXTRAS: Record<ExtraId, { name: string; desc: string; price: number }> = {
   mazzetta: tl(
@@ -70,6 +72,21 @@ export const EXTRAS: Record<ExtraId, { name: string; desc: string; price: number
     {
       name: 'Un repuesto decente',
       desc: 'Si el coche de la fuga queda destrozado, espera otro igual, no la berlina vieja',
+    },
+  ),
+  lamiere: tl(
+    {
+      name: 'Lamiere sull’auto',
+      desc: 'Ponchutov salda due lamiere: l’auto della fuga prende il 25% di danni in meno',
+      price: 600,
+    },
+    {
+      name: 'Steel plates on the car',
+      desc: 'Ponchutov welds on some plates: the getaway car takes 25% less damage',
+    },
+    {
+      name: 'Chapas en el coche',
+      desc: 'Ponchutov suelda unas chapas: el coche de la fuga recibe un 25% menos de daño',
     },
   ),
 };

@@ -3,6 +3,7 @@ import { OFFICE_APT, officeLoot } from './office';
 import { isPlace, placeLoot } from './places';
 import { annexLoot, annexVilla } from './annexes';
 import { JOB_ITEMS, SAMOVAR_ITEM } from './heistJobs';
+import { MECHANIC_VILLA } from './mechanic';
 import { hashSeed, mulberry32 } from './rng';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
@@ -1285,7 +1286,7 @@ export function sidecarVilla(citySeed: number): string | null {
   const r = mulberry32(hashSeed(citySeed, 'sidecar'));
   if (r() >= SIDECAR_ODDS) return null;
   const party = partyVilla(citySeed);
-  const free = VILLA_BUILDINGS.map(villaId).filter((a) => a !== party);
+  const free = ROB_VILLAS.map(villaId).filter((a) => a !== party);
   return free[Math.floor(r() * free.length)] ?? null;
 }
 /** quanto prende la mira il nonno del capanno col fucile (ms) [proposta] */
@@ -1325,6 +1326,9 @@ function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
  * non legge la pianta, plan.ts controlla all'avvio che siano ancora queste.
  */
 export const VILLA_BUILDINGS = [136, 137, 138, 139, 140, 141] as const;
+/** quelle dove si ruba: casa di Ponchutov no [deciso da Phil, 26 dicembre] */
+const ROB_VILLAS = VILLA_BUILDINGS.filter((b) => b !== MECHANIC_VILLA);
+export const mechanicHome = (apt: string) => apt === villaId(MECHANIC_VILLA);
 /**
  * Le cinque villette sulla collina di Navi, V1–V5 (dove stanno: client/src/world/navi/layout.ts, che controlla
  * all'avvio che siano queste). Fuori dall'elenco qui sopra: la festa e la moto col sidecar restano nel quartiere
@@ -1332,8 +1336,8 @@ export const VILLA_BUILDINGS = [136, 137, 138, 139, 140, 141] as const;
 export const NAVI_VILLAS = [950, 951, 952, 953, 954] as const;
 /** la villetta sta di là dal lago: ci si arriva solo col ponte abbassato */
 export const inNavi = (apt: string) => NAVI_VILLAS.some((b) => villaId(b) === apt);
-/** dove si può fare la festa: le quattro sulla strada sterrata, col prato davanti al cancello per il tendone */
-const PARTY_VILLAS = [136, 137, 138, 139] as const;
+/** dove si può fare la festa: le tre (non quella di Ponchutov) sulla strada sterrata, col prato davanti al cancello per il tendone */
+const PARTY_VILLAS = [137, 138, 139] as const;
 /** una notte su quattro c'è una festa di nozze in una villetta (docs/design.md, «Le villette», colpo 2) [proposta] */
 export const PARTY_ODDS = 0.25;
 /** La villetta con la festa di nozze stanotte, o null se stanotte non c'è festa. */
@@ -1349,11 +1353,11 @@ export const OPEN_VILLAS = 2;
 const OPEN_NAVI = 2;
 /**
  * Le villette aperte stanotte: quella della festa, se c'è, e le altre a sorte con la notte. Nelle altre la famiglia
- * è via: porta e finestrella sbarrate, dentro non c'è nessuno, e non escono nelle soffiate
+ * è via: porta e finestrella sbarrate, dentro non c'è nessuno, e non escono nelle soffiate. Da Ponchutov non si ruba mai
  */
 export function openVillas(lootSeed: number): string[] {
   const party = partyVilla(lootSeed);
-  const rest: string[] = VILLA_BUILDINGS.map(villaId).filter((a) => a !== party);
+  const rest: string[] = ROB_VILLAS.map(villaId).filter((a) => a !== party);
   const navi: string[] = NAVI_VILLAS.map(villaId);
   // ognuna col suo seme: aggiungere Navi non ha cambiato quali si aprono nel quartiere
   for (const [list, salt] of [

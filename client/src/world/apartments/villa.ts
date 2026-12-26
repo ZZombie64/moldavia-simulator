@@ -622,7 +622,7 @@ export function buildVilla(
   }
   // la serra coi pomodori, di fianco alla casa con la soffitta
   if (type === 'soffitta') yard('serra', 1.2, 6.7, N);
-  // la rimessa in fondo al passaggio: il garage con la berlina nera, la cantina con le botti, l'officina
+  // la rimessa in fondo al passaggio: il garage con la berlina nera, la cantina con le botti
   const ay = Math.max(g(ANNEX.x, ANNEX.z), g(ANNEX.x - 5, ANNEX.z), 0);
   const inAnnex = (id: string, x: number, z: number, yaw = 0, o: AssetOpts = {}, y = 0.03) =>
     stampAsset(ctx, id, ANNEX.x + x, ay + y, ANNEX.z + z, yaw, { rnd, ...o });
@@ -642,14 +642,6 @@ export function buildVilla(
     inAnnex('letto-singolo', -5.05, 1.0, WW);
     inAnnex('sgabello', -3.3, 1.05);
     annexLight(-3.2, [1.0, 0.62, 0.3], 0.9, 6.5);
-  } else if (annex === 'officina') {
-    inAnnex('officina-villa', 0, 0, 0, {}, 0);
-    inAnnex('banco-garage', -4.52, 0, E);
-    inAnnex('carrello-attrezzi', -1.0, -1.28, S);
-    inAnnex('compressore', -0.95, 1.3, N);
-    inAnnex('gomme', -1.75, 1.25);
-    inAnnex('gomme', -2.45, 1.25, 0.9);
-    annexLight(-2.4, [0.95, 0.9, 0.75], 0.8, 6);
   }
   // il muro di cinta del funzionario, al posto dello steccato: tutto intorno, col buco del cancello davanti
   if (type === 'funzionario') {

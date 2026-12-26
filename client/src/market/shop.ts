@@ -20,6 +20,8 @@ export interface ShopPage {
   /** le schede in cima, se ci sono */
   tabs?: string;
   cards: string;
+  /** la riga in fondo, se non basta dire come si chiude */
+  foot?: string;
 }
 
 export abstract class Shop<D extends ShopDeps = ShopDeps> {
@@ -53,7 +55,7 @@ export abstract class Shop<D extends ShopDeps = ShopDeps> {
     this.open = true;
     this.panel.classList.remove('hidden');
     document.exitPointerLock?.();
-    this.render();
+    this.render(true);
   }
 
   close() {
@@ -74,7 +76,9 @@ export abstract class Shop<D extends ShopDeps = ShopDeps> {
     this.d.buy(b.dataset.buy);
   }
 
-  protected render() {
+  /** `top`: riparte dall'inizio della lista (una scheda nuova); se no resta dov'era */
+  protected render(top = false) {
+    const y = top ? 0 : (this.panel.querySelector('.body')?.scrollTop ?? 0);
     const g = this.d.gang();
     const p = this.page(g);
     this.panel.innerHTML =
@@ -83,7 +87,8 @@ export abstract class Shop<D extends ShopDeps = ShopDeps> {
       `<p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       (p.tabs ? `<div class="tabs">${p.tabs}</div>` : '') +
       `<div class="body">${p.cards}</div>` +
-      `<p class="foot">${L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
+      `<p class="foot">${p.foot ?? L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
+    this.panel.querySelector('.body')!.scrollTop = y;
   }
 }
 

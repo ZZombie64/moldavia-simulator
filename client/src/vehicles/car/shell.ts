@@ -69,6 +69,7 @@ export function buildBody() {
   };
   /** l'auto della fuga (blender/auto-fuga/): stessi assi davanti, posti e strumenti; si carica quando serve */
   let getaway: Shell | null = null;
+  let plates: THREE.Object3D | null = null;
   let now = sedanShell;
   /** monta (o toglie, con look '') un pezzo del file su un punto della scocca */
   const fit = (sh: Shell, slot: string, look: string, id: string, at?: string) => {
@@ -130,6 +131,11 @@ export function buildBody() {
       now = on ? getaway! : sedanShell;
       if (getaway) getaway.m.group.visible = on;
       m.group.visible = !on;
+    },
+    /** le lamiere di Ponchutov, saldate sull'auto della fuga (shared/src/extras.ts) */
+    setPlates(on: boolean) {
+      if (on && !plates && getaway) getaway.m.group.add((plates = piece('lamiere-fuga').group));
+      if (plates) plates.visible = on;
     },
     get getaway() {
       return now.fuga ? now.m.tags : null;

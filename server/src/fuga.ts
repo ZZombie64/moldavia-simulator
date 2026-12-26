@@ -4,6 +4,7 @@ import {
   BRIDGE_NEAR,
   BRIDGE_WAIT_MS,
   CAR_HURT,
+  PLATES_HURT,
   CHASE_POINTS,
   NAVI_SHORE_X,
   OLD_CAR_MIN,
@@ -294,7 +295,8 @@ export class Escape {
   private hurtCar(by: number) {
     const c = this.run.state.chase!;
     if (c.phase === 'seminati' || c.car <= 0) return;
-    c.car = Math.max(c.old ? OLD_CAR_MIN : 0, c.car - by);
+    const k = this.run.state.plates && (!c.old || c.fine) ? PLATES_HURT : 1;
+    c.car = Math.max(c.old ? OLD_CAR_MIN : 0, c.car - by * k);
     this.run.changed();
   }
 

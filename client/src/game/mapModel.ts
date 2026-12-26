@@ -7,6 +7,7 @@ import {
   type GangState,
   upgradeLevel,
   CLOTHES_SHOP,
+  WORKSHOP,
   OFFICE,
   NAVI_VILLAS,
   inNavi,
@@ -65,6 +66,8 @@ const BLUE: RGB = [0.1, 0.25, 0.85];
 const CAR: RGB = [0.55, 0.2, 0.65];
 /** il negozio di vestiti */
 const CLOTHES: RGB = [0.92, 0.35, 0.62];
+const MECHANIC: RGB = [0.16, 0.33, 0.58];
+const MECHANIC_P: RGB = [0.95, 0.76, 0.2];
 /** i posti (PLACES in plan.ts), ognuno col suo colore */
 const PLACE: Record<string, RGB> = {
   piazza: [0.88, 0.84, 0.72],
@@ -395,6 +398,10 @@ export function createMapModel(
     // il negozio di vestiti: un cartellino rosa col bordo, sopra il negozio
     rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 13, 13, INK, 8);
     rect(CLOTHES_SHOP.x, CLOTHES_SHOP.z, 10.5, 10.5, CLOTHES, 9);
+    // l'officina di Ponchutov: un cartellino blu con la P gialla, come la sua insegna
+    rect(WORKSHOP.x, WORKSHOP.z, 17, 20, INK, 8);
+    rect(WORKSHOP.x, WORKSHOP.z, 14.5, 17.5, MECHANIC, 9);
+    text(WORKSHOP.x, WORKSHOP.z, 'P', 13, MECHANIC_P, 10);
   };
   if (opts.navi)
     drawNavi(rect, text, (b) => opts.seed !== undefined && !villaAway(opts.seed, villaId(b)));
@@ -477,6 +484,7 @@ export function createMapModel(
         ...numbers,
         { x: city.baseDoor.out.x, z: city.baseDoor.out.z, w: 18, h: 32, cost: 10 },
         { x: CLOTHES_SHOP.x, z: CLOTHES_SHOP.z, w: 13, h: 13, cost: 6 },
+        { x: WORKSHOP.x, z: WORKSHOP.z, w: 17, h: 20, cost: 6 },
         ...plan.buildings.map((b) => {
           const flat = Math.abs(Math.round(b.yaw / 90)) % 2 === 1;
           return { x: b.x, z: b.z, w: flat ? b.d : b.w, h: flat ? b.w : b.d, cost: 0.8 };

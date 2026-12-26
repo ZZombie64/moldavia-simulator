@@ -20,6 +20,7 @@ import { CLOTHES_ID, MARKET_ID } from '@game/shared';
 import { backDoor, buildBuilding, openBalconies, type Stairwell } from './building';
 import { FLOOR_H, movedContext, type BuildContext } from '../context';
 import { buildYards } from './courtyards';
+import { atWorkshop, buildWorkshop, onConcrete } from './ponchutov';
 import { buildEst } from './quartiere-est';
 import { buildOvest } from './quartiere-ovest';
 import type { Physics } from '../physics';
@@ -263,6 +264,7 @@ export function buildCity(seed: number, phys: Physics): City {
       return Math.abs(lx) < b.w / 2 + 0.3 && Math.abs(lz) < b.d / 2 + 0.3;
     });
   buildYards(ctx, buildings, inBuilding, rnd);
+  buildWorkshop(inner);
   // semi loro: il resto della città non si sposta
   buildOvest(ctx, mulberry32(seed ^ 0x0e57));
   buildEst(ctx, mulberry32(seed ^ 0xe57));
@@ -315,12 +317,17 @@ export function buildCity(seed: number, phys: Physics): City {
   // Navi oltre il lago, col suo generatore: il quartiere resta com'era
   const naviGrows = buildNavi(ctx, inner.clay, mulberry32(seed ^ 0x4a71));
   for (const b of NAVI_VILLA_LOTS) buildVilla(ctx, inner, b, apartments, villas);
-  const grows = buildDressing(ctx, mulberry32(seed ^ 0x5eed), inBuilding, (x, z) =>
-    doorways.some((d) => {
-      const out = (x - d.x) * d.nx + (z - d.z) * d.nz;
-      const side = Math.abs((z - d.z) * d.nx - (x - d.x) * d.nz);
-      return out > -1 && out < 14 && side < d.half;
-    }),
+  const grows = buildDressing(
+    ctx,
+    mulberry32(seed ^ 0x5eed),
+    inBuilding,
+    (x, z) =>
+      atWorkshop(x, z, 1) ||
+      doorways.some((d) => {
+        const out = (x - d.x) * d.nx + (z - d.z) * d.nz;
+        const side = Math.abs((z - d.z) * d.nx - (x - d.x) * d.nz);
+        return out > -1 && out < 14 && side < d.half;
+      }),
   );
 
   const group = new THREE.Group();
@@ -465,7 +472,7 @@ export function buildCity(seed: number, phys: Physics): City {
   const turf = createTurf({
     phys,
     heightAt,
-    grows: (x, z) => (x > HALF ? naviGrows(x, z) : grows(x, z)),
+    grows: (x, z) => (x > HALF ? naviGrows(x, z) : grows(x, z) && !onConcrete(x, z)),
     high: (x, y) => (x > HALF ? naviHigh(y) : Math.max(0, Math.min(1, y / 2.5))),
     villas: [...buildings, ...NAVI_VILLA_LOTS].filter((b) => b.small === 'casetta'),
     bounds: { x0: -HALF, x1: LAND.x1, z0: LAND.z0, z1: LAND.z1 },

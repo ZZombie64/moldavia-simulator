@@ -142,6 +142,7 @@ export function createNight(d: NightDeps) {
     torchOn,
     view,
     wardrobe,
+    clothes,
     remotes,
   } = n;
   const body: Body = createBody(n);
@@ -338,6 +339,7 @@ export function createNight(d: NightDeps) {
     grab.afterStep(dt);
     lift.post(dt);
     wardrobe?.update(dt);
+    clothes?.update(dt);
     garage.updateCamera(dt);
     updateShots(dt);
     if (player.riding && st.ride.chase) rides.chaseCamera(dt);

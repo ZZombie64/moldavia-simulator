@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import {
   carPartsOf,
-  garageOf,
-  type GarageLevel,
   getawayUnlocked,
   hasMattress,
   NO_PARTS,
@@ -56,8 +54,7 @@ export class Garage {
   private mattress = true;
   private parts: CarParts = NO_PARTS;
   private partsKey = '';
-  private money = 0;
-  private level: GarageLevel = 1;
+  private gang: GangState = { money: 0, nights: 0, upgrades: [] };
   private getaway: GetawayDeal = { unlocked: false, owned: false };
   private clockSkew = 0;
   private send: (m: ClientMessage) => void = () => {};
@@ -92,8 +89,8 @@ export class Garage {
       paint: () => this.paint ?? 0,
       mattress: () => this.mattress,
       parts: () => this.parts,
-      money: () => this.money,
-      level: () => this.level,
+      gang: () => this.gang,
+      plates: () => this.send({ t: 'extra', buy: 'lamiere' }),
       getaway: () => this.getaway,
       car: this.car,
     });
@@ -122,24 +119,15 @@ export class Garage {
   /** la banda o la fase sono cambiate */
   setGang(gang: GangState, day: boolean) {
     this.day = day;
-    this.money = gang.money;
-    if (this.level !== garageOf(gang)) {
-      this.level = garageOf(gang);
-      this.workshop.refresh();
-    }
+    this.gang = gang;
     this.parked.sync(gang, day);
     this.luxury.sync(gang);
     this.billiards.sync(gang);
-    const deal = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
-    if (deal.unlocked !== this.getaway.unlocked || deal.owned !== this.getaway.owned) {
-      this.getaway = deal;
-      this.workshop.refresh();
-    }
+    this.getaway = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
     const bed = hasMattress(gang);
     if (bed !== this.mattress) {
       this.mattress = bed;
       this.car.setMattress(bed);
-      this.workshop.refresh();
     }
     // i pezzi: si confrontano per contenuto, lo stato arriva nuovo a ogni cambio
     const parts = carPartsOf(gang);
@@ -149,14 +137,14 @@ export class Garage {
       this.partsKey = key;
       this.parts = parts;
       this.car.setParts(parts);
-      this.workshop.refresh();
     }
     const paint = paintOf(gang);
-    if (paint === this.paint) return;
-    // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo
-    if (this.paint !== null && !swapped) sfx.spray(this.car.position.toArray());
-    this.paint = paint;
-    this.car.setPaint(paint);
+    if (paint !== this.paint) {
+      // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo
+      if (this.paint !== null && !swapped) sfx.spray(this.car.position.toArray());
+      this.paint = paint;
+      this.car.setPaint(paint);
+    }
     this.workshop.refresh();
   }
 

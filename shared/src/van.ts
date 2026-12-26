@@ -3,11 +3,11 @@ import { inBase, type Vec3 } from './index';
 import { heistCarHome } from './heistJobs';
 
 // Il furgone della banda [deciso da Phil, 25 dicembre]: ce n'è uno rotto a Navi, fra i magazzini del molo. Si aggancia alla
-// macchina, si trascina fino al garage e lì lo Zio Tolea lo rimette in piedi, a pagamento. Poi, di notte, aspetta fuori:
+// macchina, si trascina da Ponchutov (mechanic.ts) e lui lo rimette in piedi, a pagamento. Poi, di notte, aspetta fuori dal garage:
 // cinque posti e tanto spazio, ma è lento e si sente arrivare. Prezzi, posti e misure: proposta. Le regole stanno in
 // server/src/room/van.ts, quello che si vede in client/src/vehicles/gangVan.ts.
 
-/** il furgone della banda (GangState.van): c'è da quando è arrivato al garage */
+/** il furgone della banda (GangState.van): c'è da quando è arrivato da Ponchutov */
 export interface OwnedVan {
   /** rimesso in piedi */
   fixed?: boolean;

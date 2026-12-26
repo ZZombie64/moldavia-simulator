@@ -159,6 +159,7 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 Sulla lavagna del colpo, di giorno e coi soldi della cassa. Nessuna è obbligatoria e valgono per un colpo solo, riuscito o
 no; se in banca non ci si è mai entrati restano pagate. Niente debiti né rate.
 
+- **Lamiere** (600 lei, o un samovar di notte; si prendono da Ponchutov): l'auto della fuga prende il 25% di danni in meno.
 - **Basista** (600 lei): la missione segna solo le cassette di sicurezza con dentro l'oro.
 - **Giubbotti** (250, una volta per tutta la banda [deciso: Phil, 25 dicembre; prima 300 a testa]): 50 di vita in più a testa.
 - **Riserva come si deve** (800): se l'auto della fuga è andata, ne aspetta una uguale e intera.
@@ -184,7 +185,7 @@ no; se in banca non ci si è mai entrati restano pagate. Niente debiti né rate.
 - **Simile a una Citroën BX** [deciso]: berlina a due volumi degli anni 80, tutta spigoli, muso basso e a cuneo, fari
   rettangolari, vetri grandi, montante dietro largo, ruote dietro mezze coperte, fascioni di plastica scura.
 - **Niente marchio né nome vero** [proposta]: il gioco è pubblico, come per la berlina della banda.
-- **Dopo il colpo** [deciso, 24 dicembre]: riuscito il primo, si compra in officina e si usa al posto della berlina
+- **Dopo il colpo** [deciso, 24 dicembre]: riuscito il primo, si compra da Ponchutov e si usa al posto della berlina
   (`docs/auto/README.md`, sezione 8).
 - **Le sospensioni ad aria** [proposta]: chi guida la alza (K) e la abbassa (J). L'idea di partenza: da ferma sta bassa, all'accensione si alza piano. In strada è morbidissima, tiene
   bene a forte velocità e assorbe il salto del ponte.

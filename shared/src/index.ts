@@ -49,6 +49,7 @@ export * from './annexes';
 export * from './market';
 export * from './clothesShop';
 export * from './armsDealer';
+export * from './mechanic';
 export * from './carParts';
 export * from './trophies';
 export * from './elevator';
@@ -844,7 +845,7 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** dallo Zio Tolea, di giorno: il ponte di Navi giù per la notte (bridge.ts) */
   | { t: 'bridge' }
-  /** una spesa facoltativa (extras.ts) */
+  /** una spesa facoltativa (extras.ts); di notte, «lamiere» da Ponchutov: il samovar che ho in mano, e le salda gratis */
   | { t: 'extra'; buy: ExtraId }
   /** a nuoto nel lago: la roba che avevo in mano e nelle borse è andata a fondo */
   | { t: 'sink'; items: string[] }

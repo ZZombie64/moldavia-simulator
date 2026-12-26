@@ -1,4 +1,12 @@
-import { CASHIER_NAME, CLERK_NAME, DEALER_NAME, L, MARKET_NAME } from '@game/shared';
+import {
+  CASHIER_NAME,
+  CLERK_NAME,
+  DEALER_NAME,
+  L,
+  MARKET_NAME,
+  MECHANIC_NAME,
+  extraLeft,
+} from '@game/shared';
 import { toast } from '../../../ui/screens';
 import type { NightParts } from '../parts';
 import type { Actions } from './types';
@@ -20,7 +28,14 @@ export function baseActions(n: NightParts) {
     canClose,
     player,
     wardrobe,
+    loot,
+    heist,
   } = n;
+  /** ho in mano o in una borsa un samovar da dare a Ponchutov */
+  const samovar = () =>
+    [...inv.all(), ...(grab.held ? [grab.held.id] : [])].some(
+      (id) => loot.kindOf(id) === 'samovar',
+    );
   return {
     stash: {
       prompt() {
@@ -223,6 +238,40 @@ export function baseActions(n: NightParts) {
             ),
           );
         return openPanel(arms, () => arms?.show());
+      },
+    },
+    mechanic: {
+      prompt() {
+        if (isDay)
+          return L(
+            `E · ${MECHANIC_NAME}, il meccanico: pezzi, auto e furgone`,
+            `E · ${MECHANIC_NAME}, the mechanic: parts, cars and the van`,
+            `E · ${MECHANIC_NAME}, el mecánico: piezas, coches y furgoneta`,
+          );
+        if (heist) return MECHANIC_NAME;
+        if (!extraLeft(net.lobby.gang.heist?.extras, 'lamiere'))
+          return L(
+            `${MECHANIC_NAME}: «Le lamiere sono pronte. Non fatevi sparare»`,
+            `${MECHANIC_NAME}: “The plates are ready. Try not to get shot”`,
+            `${MECHANIC_NAME}: «Las chapas están listas. Que no os disparen»`,
+          );
+        return samovar()
+          ? L(
+              `E · dai il samovar a ${MECHANIC_NAME}: lamiere gratis per il colpo`,
+              `E · give ${MECHANIC_NAME} the samovar: free plates for the heist`,
+              `E · dale el samovar a ${MECHANIC_NAME}: chapas gratis para el golpe`,
+            )
+          : L(
+              `${MECHANIC_NAME}: «Di notte non vendo. Ma per un samovar ti saldo le lamiere gratis»`,
+              `${MECHANIC_NAME}: “I don’t sell at night. But for a samovar I’ll weld you plates for free”`,
+              `${MECHANIC_NAME}: «De noche no vendo. Pero por un samovar te sueldo las chapas gratis»`,
+            );
+      },
+      press() {
+        sendPlace();
+        if (isDay)
+          return openPanel(garage.workshop, () => garage.workshop.open(player.feet, 'ponchutov'));
+        if (samovar()) net.send({ t: 'extra', buy: 'lamiere' });
       },
     },
     garage: {

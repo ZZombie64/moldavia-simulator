@@ -73,7 +73,7 @@ e dove sta.
       **baracca degli attrezzi**;
     - di sopra il **materasso** fra i sacchi.
   - **6. La casa del meccanico: fatta** il 23 dicembre da Phil (ramo `villette-quattro`), modelli e gioco:
-    - l'**officina** con la **saracinesca**, la **fossa**, il **ponte sollevatore** e il **banco degli attrezzi**;
+    - l'**officina** (rifatta il 26 dicembre per **Ponchutov**, ramo `ponchutov`, con l'**auto piantata nel muro**);
     - in cortile i **rottami**, le **gomme**, una **macchina sui mattoni** e il **motore sul cavalletto**;
     - le **batterie**;
     - in cucina la **cassa** dei clienti.

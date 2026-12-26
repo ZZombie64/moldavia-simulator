@@ -184,7 +184,7 @@ export function inTalk(talk: Talk, me: THREE.Object3D, t: number) {
 }
 
 // ---------------------------------------------------------------- i gesti
-const mix = (o: THREE.Object3D | undefined, k: number, x: number, y = 0, z = 0) => {
+export const mix = (o: THREE.Object3D | undefined, k: number, x: number, y = 0, z = 0) => {
   if (!o) return;
   o.rotation.x += (x - o.rotation.x) * k;
   o.rotation.y += (y - o.rotation.y) * k;
@@ -195,7 +195,7 @@ const smooth = (x: number) => {
   return k * k * (3 - 2 * k);
 };
 /** su, resta, giù: dentro un giro di `every` secondi, per `hold` secondi */
-const pulse = (t: number, every: number, hold: number) => {
+export const pulse = (t: number, every: number, hold: number) => {
   const u = ((t % every) + every) % every;
   return smooth(u / 0.5) * smooth((hold - u) / 0.5);
 };
