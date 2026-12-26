@@ -125,7 +125,7 @@ export class Garage {
   setGang(gang: GangState, day: boolean) {
     this.day = day;
     this.gang = gang;
-    this.parked.sync(gang, day);
+    this.parked.sync(gang);
     this.luxury.sync(gang);
     this.billiards.sync(gang);
     this.getaway = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };

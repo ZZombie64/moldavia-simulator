@@ -52,6 +52,7 @@ export function createWakes(n: NightParts) {
           [-1.3, 0.07, 0.68],
         ],
       });
+    const big = n.onVan();
     if (car.position.y > -20)
       // «auto» è già il nome dell'auto da rubare per il colpo (jobs.rides)
       wake.ride('berlina', dt, {
@@ -61,11 +62,9 @@ export function createWakes(n: NightParts) {
         revs: car.revs,
         slip: car.skidding,
         flat: car.flat,
-        pipe: [-2.2, -0.34, 0.45],
-        wheels: [
-          [-1.3, -0.5, -0.68],
-          [-1.3, -0.5, 0.68],
-        ],
+        // il furgone è più lungo, e i portelloni arrivano in fondo
+        pipe: big ? [-2.4, -0.3, 0.5] : [-2.2, -0.34, 0.45],
+        wheels: [-0.68, 0.68].map((z): [number, number, number] => [big ? -1.5 : -1.3, -0.5, z]),
       });
     wake.ride('motorino', dt, {
       pos: moped.position,

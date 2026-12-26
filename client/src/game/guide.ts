@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, inBase, type LobbyState, type WorldState } from '@game/shared';
+import { L, inBase, vanHome, type LobbyState, type WorldState } from '@game/shared';
 import { settings, saveSettings } from '../base/settings';
 import type { HintView } from '../heist/hud';
 import type { ApartmentInfo } from '../world/apartments/apartment';
@@ -23,8 +23,6 @@ export function createGuide(d: {
   stash: THREE.Vector3;
   /** dov'è la macchina: la roba nel baule è a casa quando lo è lei */
   car(): THREE.Vector3;
-  /** il furgone della banda è al garage */
-  vanHome(): boolean;
   /** le case in cui stanotte si può entrare */
   homes: ApartmentInfo[];
   isOpen(building: number): boolean;
@@ -78,7 +76,7 @@ export function createGuide(d: {
         s.at === 'stash' ||
         (s.at === 'world' && inBase(s.pos)) ||
         (s.at === 'trunk' && inBase(d.car().toArray())) ||
-        (s.at === 'van' && d.vanHome()),
+        (s.at === 'van' && vanHome(d.car().toArray())),
     );
     const taken = items.length > 0;
     return [

@@ -2,11 +2,9 @@ import {
   L,
   ROPE,
   T,
-  VAN,
-  VAN_HOME,
   VAN_TAIL,
   VAN_WRECK,
-  ahead,
+  alongCar,
   garageOf,
   ropeGap,
   towStep,
@@ -18,32 +16,35 @@ import {
   type Vec3,
 } from '@game/shared';
 import { saveGangs } from '../gangs.js';
-import { within } from './kit.js';
+import type { Client } from './kit.js';
 import type { Room } from '../room.js';
 
-type Drive = { pos: Vec3; yaw: number; speed: number; throttle: number; steer: number };
+/** quanto il centro della macchina sta sopra terra (client/src/vehicles/car/data.ts) */
+const CENTRE = 0.6;
 
-/** Il furgone della banda (shared/src/van.ts): rotto a Navi, al traino, o in giro di notte. */
+/**
+ * Il furgone della banda (shared/src/van.ts): il relitto a Navi, al traino, e il vano di carico. Aggiustato si guida come la
+ * macchina (driving.ts), se è lui il mezzo scelto in officina (garage.ts).
+ */
 export class Van {
-  /** in strada; null: è nel garage, o stanotte non serve */
+  /** quello rotto, in strada; null: l'ha già preso Ponchutov, o stanotte non serve */
   state: SidecarState | null = null;
 
   constructor(private readonly room: Room) {}
 
   /** a ogni cambio di fase torna al suo posto: chi l'ha lasciato a metà strada lo ritrova a Navi */
   reset() {
-    const { van } = this.room.gang;
-    const at = !van ? VAN_WRECK : van.fixed && this.room.phase === 'night' ? VAN_HOME : null;
-    this.state = at && {
-      apt: 'furgone',
-      pos: [...at.pos],
-      yaw: at.yaw,
-      speed: 0,
-      throttle: 0,
-      steer: 0,
-      rider: null,
-      mates: Array<string | null>(VAN.mates).fill(null),
-    };
+    this.state = this.room.gang.van
+      ? null
+      : {
+          apt: 'furgone',
+          pos: [...VAN_WRECK.pos],
+          yaw: VAN_WRECK.yaw,
+          speed: 0,
+          throttle: 0,
+          steer: 0,
+          rider: null,
+        };
   }
 
   private get pose() {
@@ -126,87 +127,70 @@ export class Van {
     this.room.broadcastLobby();
   }
 
-  // ---- aggiustato: si guida di notte
+  // ---- il vano di carico, quando il mezzo in uso è il furgone
 
-  ride(userId: string) {
-    const s = this.state;
-    if (!s || !this.room.gang.van?.fixed || !this.near(userId, 5) || this.aboard(userId)) return;
-    const { bikes, car, job } = this.room;
-    if (car.seats.includes(userId) || job.setups?.riders.includes(userId)) return;
-    if ([bikes.moped.rider, bikes.sidecar?.rider, bikes.own?.rider].includes(userId)) return;
-    if (!s.rider) s.rider = userId;
-    else {
-      const free = s.mates!.indexOf(null);
-      if (free >= 0) s.mates![free] = userId;
-    }
-  }
-
-  aboard(userId: string) {
-    const s = this.state;
-    return !!s && (s.rider === userId || !!s.mates?.includes(userId));
-  }
-
-  /** true: lo guidava lui */
-  drive(userId: string, m: Drive) {
-    const s = this.state;
-    if (s?.rider !== userId) return false;
-    Object.assign(s, {
-      pos: m.pos,
-      yaw: m.yaw,
-      speed: within(m.speed, 40),
-      throttle: within(m.throttle, 1),
-      steer: within(m.steer, 1),
-    });
-    return true;
-  }
-
-  off(userId: string) {
-    const s = this.state;
-    if (!s) return;
-    s.mates = s.mates?.map((id) => (id === userId ? null : id));
-    if (s.rider === userId) Object.assign(s, { rider: null, speed: 0, throttle: 0, steer: 0 });
-  }
-
+  /** dietro ai portelloni, a piedi, di notte e da fermo */
   private behind(userId: string) {
-    const s = this.state;
-    if (this.room.phase !== 'night' || !s || !this.room.gang.van?.fixed) return undefined;
-    if (Math.abs(s.speed) > 1 || this.aboard(userId)) return undefined;
-    return this.near(userId, 3.5, ahead(this.pose, VAN_TAIL));
+    const { car, phase, vehicle } = this.room;
+    if (phase !== 'night' || vehicle !== 'furgone' || car.seats.includes(userId)) return undefined;
+    if (Math.hypot(...car.vel) > 1) return undefined;
+    return this.near(userId, 3.5, alongCar(car.pos, car.rot, VAN_TAIL));
+  }
+  private get full() {
+    return this.cargo().length >= vanSpace(this.room.gang.van);
+  }
+  private sayFull(c: Client) {
+    this.room.refuse(c, () =>
+      L('Il furgone è pieno', 'The van is full', 'La furgoneta está llena'),
+    );
+  }
+  /** per terra, dietro ai portelloni */
+  private out(userId: string, item: string) {
+    const { pos, rot } = this.room.car;
+    const [x, y, z] = alongCar(pos, rot, VAN_TAIL - 0.9);
+    this.room.loot.set(item, { at: 'world', pos: [x, y - CENTRE + 0.05, z] }, userId);
   }
 
-  /** la roba che ha in mano e nelle borse, finché ci sta */
+  /** la roba che ha in mano e nelle borse, finché ci sta; i portelloni si aprono da soli */
   load(userId: string, items: unknown) {
     const c = this.behind(userId);
     if (!c || !Array.isArray(items)) return;
-    let room = vanSpace(this.room.gang.van) - this.cargo().length;
     for (const item of items) {
       const s = typeof item === 'string' ? this.room.world.items[item] : undefined;
       if (s?.at !== 'held' || s.by !== userId) continue;
-      if (room-- <= 0)
-        return this.room.refuse(c, () =>
-          L('Il furgone è pieno', 'The van is full', 'La furgoneta está llena'),
-        );
+      if (this.full) return this.sayFull(c);
       this.room.loot.set(item as string, { at: 'van' }, userId);
+      this.room.car.trunk = true;
     }
+  }
+
+  /** buttata dentro dai portelloni aperti (driving.ts, stow): se non ci sta rotola fuori */
+  put(userId: string, item: string) {
+    if (!this.full) return this.room.loot.set(item, { at: 'van' }, userId);
+    this.out(userId, item);
+    this.sayFull(this.room.clients.get(userId)!);
   }
 
   /** l'ultima cosa caricata, giù per terra dietro */
   unload(userId: string) {
     const last = this.behind(userId) && this.cargo().at(-1);
     if (!last) return;
-    const [x, y, z] = ahead(this.pose, VAN_TAIL - 0.9);
-    this.room.loot.set(last, { at: 'world', pos: [x, y + 0.05, z] }, userId);
+    this.room.car.trunk = true;
+    this.out(userId, last);
+  }
+
+  /** partendo i portelloni si chiudono: nessuno deve scendere apposta */
+  shutOnTheMove() {
+    if (Math.hypot(...this.room.car.vel) > 1.5) this.room.car.trunk = false;
   }
 
   /** all'alba quello che c'è dentro si vende solo se è tornato */
   home() {
-    const at = this.state?.pos;
-    return !!at && vanHome(at);
+    return vanHome(this.room.car.pos);
   }
 
   message(userId: string, m: { act: string; items?: unknown }) {
     if (m.act === 'hook') this.hook(userId);
-    else if (m.act === 'ride') this.ride(userId);
     else if (m.act === 'load') this.load(userId, m.items);
     else if (m.act === 'unload') this.unload(userId);
   }

@@ -14,6 +14,7 @@ import {
   getawayUnlocked,
   lockOf,
   motoUnlocked,
+  ownsCar,
   rankOf,
 } from '@game/shared';
 import { Player, band, closeAll, pass, saved } from './banco.js';
@@ -108,6 +109,7 @@ test('soldi e sblocchi: uno alla volta o tutto insieme, e solo con la password',
   const g = saved('dev-soldi');
   assert.ok(g.money >= DEV_MONEY.all && g.garage === 3 && g.van?.fixed);
   assert.ok(getawayUnlocked(g) && motoUnlocked(g));
+  assert.ok(ownsCar(g, 'furgone'), 'si sceglie in officina');
   for (const list of Object.values(OUTFIT)) for (const c of list) assert.equal(lockOf(g, c), null);
   // al massimo non si va oltre
   dev(a!, 'garage');

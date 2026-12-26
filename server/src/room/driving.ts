@@ -1,6 +1,5 @@
 import {
   type Vec3,
-  CAR_SEATS,
   T,
   L,
   type CarState,
@@ -43,7 +42,13 @@ export class Driving {
     const c = this.room.clients.get(userId);
     if (!c) return;
     if (seat === null) return this.unseat(userId);
-    if (!Number.isInteger(seat) || seat < 0 || seat >= CAR_SEATS || c.state.arrested) return;
+    if (
+      !Number.isInteger(seat) ||
+      seat < 0 ||
+      seat >= this.room.car.seats.length ||
+      c.state.arrested
+    )
+      return;
     if (this.room.phase === 'night' && this.room.heist?.state.chase?.car === 0)
       return this.room.refuse(c, () =>
         L(
@@ -70,8 +75,7 @@ export class Driving {
     this.room.bikes.offMoped(userId);
     this.room.bikes.offSidecar(userId);
     this.room.car.seats[seat] = userId;
-    if (this.room.car.seats.filter(Boolean).length >= CAR_SEATS)
-      this.room.trophies.give('pieno', userId);
+    if (this.room.car.seats.every(Boolean)) this.room.trophies.give('pieno', userId);
   }
 
   /** chi guida manda dove sta la macchina */
@@ -119,6 +123,7 @@ export class Driving {
           : undefined,
       ride: m.ride === 1 || m.ride === -1 ? m.ride : undefined,
     });
+    if (this.room.vehicle === 'furgone') this.room.van.shutOnTheMove();
     this.room.van.follow();
   }
 
@@ -199,6 +204,8 @@ export class Driving {
     const nums = [...pos, ...rot];
     if (nums.length !== 7 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
       return;
+    // nel furgone non conta dove: si impila tutto dietro
+    if (this.room.vehicle === 'furgone') return this.room.van.put(userId, item);
     // dentro il vano del baule (sistema della macchina: x avanti, origine a terra)
     const [x, y, z] = pos;
     if (x < -2.4 || x > -1.0 || y < 0 || y > 1.4 || Math.abs(z) > 1) return;
