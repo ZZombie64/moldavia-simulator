@@ -332,6 +332,7 @@ export function createRides(n: NightParts, body: Body) {
         view.visible = true;
       }
       car.controls = free() && mySeat === 0;
+      view.seated = player.riding;
       car.armed = view.visible;
       car.cabin = free() && mySeat >= 0 && player.riding;
     },

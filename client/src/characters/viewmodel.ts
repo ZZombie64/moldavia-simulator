@@ -59,6 +59,7 @@ export function createViewmodel(
 
   let rig = makePuppetRig(role, false, outfit);
   let body = rig.group;
+  let seated = false;
   let steps = createWobble(rig.tags, 0);
   scene.add(body);
   /** le armi dell'Armato, nella destra; kick = rinculo che si smorza */
@@ -480,8 +481,13 @@ export function createViewmodel(
     /** in macchina non si vedono né le mani né il proprio corpo */
     set visible(on: boolean) {
       hands.visible = on;
-      body.visible = on;
+      body.visible = on && !seated;
       if (carried) carried.visible = on;
+    },
+    /** su un mezzo il corpo è quello seduto (vehicles/): quello in piedi starebbe davanti agli occhi */
+    set seated(on: boolean) {
+      seated = on;
+      body.visible = hands.visible && !on;
     },
     /** vestiti nuovi dall'armadio: maniche e corpo rifatti */
     restyle(o: Outfit) {
@@ -496,7 +502,7 @@ export function createViewmodel(
       rig = makePuppetRig(role, false, o);
       body = rig.group;
       steps = createWobble(rig.tags, 0);
-      body.visible = hands.visible; // nell'armadio mani e corpo restano nascosti
+      body.visible = hands.visible && !seated; // nell'armadio mani e corpo restano nascosti
       scene.add(body);
     },
     /** arma in mano (Armato), o null */

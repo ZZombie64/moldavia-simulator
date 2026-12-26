@@ -71,6 +71,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     showLooks,
     smoking,
     seatPeople,
+    armPeople,
+    muzzleOf,
     root,
     moveWheels,
     moveControls,
@@ -370,6 +372,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
         far.horn = state.horn;
       }
       seatPeople(players);
+      armPeople(players);
     },
     /** prima del passo di fisica: guida (se tocca a me) o segui gli snapshot */
     preStep(dt: number) {
@@ -398,10 +401,16 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     set showSelf(on: boolean) {
       st.showSelf = on;
     },
-    /** le mani tengono un'arma fuori dal finestrino: il mio corpo seduto lascia il posto a quelle */
+    /** le mani tengono un'arma fuori dal finestrino: le braccia del mio corpo seduto lasciano il posto a quelle */
     set armed(on: boolean) {
-      st.hideSelf = on;
+      st.armed = on;
     },
+    /** la banda ha i mirini montati: si vedono anche in mano a chi è seduto */
+    set optics(on: boolean) {
+      st.optics = on;
+    },
+    /** la bocca dell'arma di chi spara dal suo posto (null se non ce l'ha in mano) */
+    muzzle: muzzleOf,
     /** la mia mano alla bocca: la sigaretta, o un boccone */
     toMouth() {
       toMouth(mySeat());

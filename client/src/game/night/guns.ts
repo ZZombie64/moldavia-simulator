@@ -458,7 +458,7 @@ export function createGuns(n: {
       d.glitch(shotgun ? 0.4 : 0.2);
       player.recoil(0, (shotgun ? 0.03 : 0.012) * (1 - near / 16));
     }
-    const muzzle = () => (mine ? view.muzzle() : remotes.muzzle(by));
+    const muzzle = () => (mine ? view.muzzle() : (remotes.muzzle(by) ?? d.car.muzzle(by)));
     gunfx.shot(
       weapon,
       from,

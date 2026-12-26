@@ -20,11 +20,16 @@ const GESTURE: Partial<Record<Focus['type'], Act>> = {
   elevator: 'press',
   villa: 'push',
   trunk: 'push',
-  ko: 'push',
+  ko: 'hit',
   garage: 'press',
   mechanic: 'press',
   turner: 'press',
 };
+/** chi striscia o si arrampica è già dall'altra parte: la mano spingerebbe a vuoto */
+const gestureOf = (f: Focus): Act | undefined =>
+  f.type === 'villa' && f.what !== 'chiavistello' && f.what !== 'calendario'
+    ? undefined
+    : GESTURE[f.type];
 
 /** Il tasto E: cosa si legge, cosa succede premendolo e cosa tenendolo premuto. L'ordine dei controlli è la precedenza. */
 export function createActions(n: NightParts, rides: Rides) {
@@ -122,7 +127,7 @@ export function createActions(n: NightParts, rides: Rides) {
       }
       const f = st.focus;
       const act = f && actionOf(f);
-      const gesture = f && GESTURE[f.type];
+      const gesture = f && gestureOf(f);
       if (f && act?.early?.(f)) {
         if (gesture && !grab.held) view.act(gesture);
         return;

@@ -5,7 +5,7 @@ export type Pose = readonly [number, number, number, number, number, number];
 /** quello che si fa tenendo E: una presa da dietro, uno sforzo a due mani, un lavoretto di dita */
 export type Work = 'grab' | 'heave' | 'pick';
 /** i gesti brevi */
-export type Act = 'take' | 'push' | 'press' | 'eat' | 'throw' | 'drop';
+export type Act = 'take' | 'push' | 'press' | 'hit' | 'eat' | 'throw' | 'drop';
 
 /** mani giù, fuori dall'inquadratura */
 export const LOW: Pose = [0.27, -0.8, -0.36, -0.7, 0.1, 0];
@@ -77,6 +77,16 @@ export const ACTS: Record<Act, Move> = {
       [0.3, [0.11, -0.18, -0.52, 0.2, 0.15, 0]],
       [0.5, [0.08, -0.14, -0.66, 0.2, 0.15, 0]],
       [1, [0.13, -0.24, -0.5, 0.2, 0.15, 0]],
+    ],
+  },
+  // la botta in testa: su, e giù di colpo
+  hit: {
+    time: 0.5,
+    keys: [
+      [0.3, [0.2, 0.06, -0.42, 1.35, 0.1, 0.1]],
+      [0.42, [0.19, 0.07, -0.42, 1.4, 0.1, 0.1]],
+      [0.58, [0.07, -0.12, -0.72, 0.6, 0.1, 0]],
+      [1, [0.12, -0.3, -0.6, 0.55, 0.15, 0]],
     ],
   },
   eat: {

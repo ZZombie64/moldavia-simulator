@@ -3,7 +3,7 @@ import { WEAPONS, type Held, type ItemKind, type PlayerState, type Weapon } from
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { RELOAD9, othersReload } from './reload9';
-import { BRAKE, foldSights, mountMuzzle, mountOptic } from './optics';
+import { handGun } from './handGun';
 import { makePuppetRig } from './puppet';
 import { createWobble, type Wobble } from './wobble';
 
@@ -75,27 +75,10 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     if (e.weapon === w) return;
     e.weaponObj?.removeFromParent();
     e.weapon = w;
-    const gun = w
-      ? assetMesh(
-          {
-            fucile: 'doppietta',
-            piombini: 'pistola-piombini',
-            pistola: 'pistola',
-            pistola9: 'pistola9',
-            mitra9: 'mitraglietta9',
-          }[w],
-          { fine: true },
-        )
-      : null;
+    const gun = w ? handGun(w, optics) : null;
     e.weaponObj = gun?.group ?? null;
-    e.parts = gun && (w === 'pistola9' || w === 'mitra9') ? gun.tags : null;
-    if (gun) e.muzzle.copy(gun.anchors['bocca']!);
-    // il segno nella lente lo vede solo chi mira
-    if (gun && optics && (w === 'pistola9' || w === 'mitra9')) {
-      mountOptic(gun, w).tags['reticolo']!.visible = false;
-      e.muzzle.copy(mountMuzzle(gun, BRAKE[w]).tip);
-      foldSights(gun, true);
-    }
+    e.parts = gun?.parts ?? null;
+    if (gun) e.muzzle.copy(gun.muzzle);
     if (!e.weaponObj) {
       // le braccia tornano a dondolare (il fianco lo rimette characters/wobble.ts)
       for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
@@ -103,7 +86,6 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     }
     // l'impugnatura nel palmo della destra
     e.weaponObj.position.copy(e.palm);
-    e.weaponObj.scale.setScalar(1.5);
     e.arms.d?.add(e.weaponObj);
     aim(e);
   };
