@@ -93,6 +93,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   // ---- pezzi montati: numeri per la fisica e come si vedono (ruote e molle stanno fuori dalla carrozzeria)
   let ownParts: CarParts = NO_PARTS;
   let ownPaint = 0;
+  let shelves = false;
   /** i kg di roba caricata; li sente solo chi ha un vano da carico (il furgone) */
   let load = 0;
   /** si gioca il colpo in banca: c'è l'auto rubata */
@@ -229,12 +230,18 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       changeCar(heistOn ? (spareOn ? 'berlina' : 'fuga') : (parts.car ?? 'berlina'));
       paintBody(heistOn ? 0 : ownPaint);
       shell.setPlates(platesOn && !spareOn);
+      shell.setShelves(shelves);
       st.stats = carStats(heistOn ? (spareOn ? NO_PARTS : HEIST_CAR) : parts);
       if (!previewing) showLooks(st.stats.looks);
       voice(st.stats.looks);
       st.load = spec().cargo ? load : 0;
       hangWheels();
       reweigh();
+    },
+    /** gli scaffali nel vano del furgone */
+    setShelves(on: boolean) {
+      shelves = on;
+      shell.setShelves(on);
     },
     /** quanto è carico dietro (0–1): il furgone pieno pesa di più, si siede, riprende e frena peggio */
     set cargo(k: number) {

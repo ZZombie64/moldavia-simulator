@@ -145,6 +145,11 @@ export function buildBody() {
     get kind() {
       return now.kind;
     },
+    /** gli scaffali di Ponchutov nel vano del furgone (shared/src/van.ts) */
+    setShelves(on: boolean) {
+      if (shells.furgone)
+        fit(shells.furgone, 'scaffali', on ? 'scaffali' : '', CARS.furgone.model.kit);
+    },
     /** le lamiere di Ponchutov, saldate sull'auto della fuga (shared/src/extras.ts) */
     setPlates(on: boolean) {
       if (on && !plates && shells.fuga)

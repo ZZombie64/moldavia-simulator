@@ -8,7 +8,7 @@ import { buildBody, piece, rimOf } from './shell';
  * L'auto della banda ferma, solo da vedere (quella che non si usa, nel garage): la stessa scocca di quella che si guida
  * (shell.ts), con la sua vernice e i pezzi che ha montati. Origine a terra.
  */
-export function stillCar(parts: CarParts, paint: number, mattress: boolean) {
+export function stillCar(parts: CarParts, paint: number, mattress: boolean, shelves = false) {
   const kind = parts.car ?? 'berlina';
   const { axle, radius, hub, steering, seats, coilZ, model } = CARS[kind];
   const { looks, lower } = carStats(parts);
@@ -17,6 +17,7 @@ export function stillCar(parts: CarParts, paint: number, mattress: boolean) {
   shell.setPaint(paint);
   shell.setMattress(mattress);
   shell.setLooks(looks);
+  shell.setShelves(shelves);
   // tutto spento: fari, stop, quadro e radio (gli altri mezzi hanno i loro, con gli stessi nomi)
   shell.lamps.visible = shell.stops.visible = shell.radioLight.visible = false;
   for (const s of shell.gearSigns) s.obj.visible = false;
