@@ -1,4 +1,4 @@
-import { CAR_PARTS } from './carParts';
+import { CAR_KINDS, CAR_PARTS, carPartsOf } from './carParts';
 import { LUXURY_IDS, garageOf } from './garage';
 import { rankOf } from './gear';
 import type { GangState } from './index';
@@ -168,7 +168,7 @@ const HOW: Record<TrophyId, [TrophyGroup, Medal, Goal?]> = {
   cliente: ['spese', 'argento', goal(50, (g) => g.tally?.sold ?? 0)],
 };
 const ownsPart = (g: GangState, id: string) =>
-  !!g.carParts?.owned.includes(id) || !!g.getaway?.parts?.owned.includes(id);
+  CAR_KINDS.some((kind) => carPartsOf(g, kind).owned.includes(id));
 
 const ICONS: Record<TrophyId, string[]> = {
   tvNonna: [
@@ -576,7 +576,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi3: it('Moldovan Dream', 'Porta a casa 10000 lei in una notte'),
     acquario: it('Something Fishy', 'Spacca un acquario in una casa'),
     primoColpo: it('Si comincia', 'La prima notte che si porta a casa qualcosa'),
-    pieno: it('Pieno come un uovo', 'Tutti e quattro i posti della berlina pieni'),
+    pieno: it('Pieno come un uovo', 'Neanche un posto libero sul mezzo della banda'),
     nessunoVisto: it(
       'Nessuno ha visto niente',
       'Chiudi una notte con almeno 500 lei senza che l’allarme arrivi a metà',
@@ -628,7 +628,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi3: it('Moldovan Dream', 'Bring home 10000 lei in one night'),
     acquario: it('Something Fishy', 'Smash an aquarium in a flat'),
     primoColpo: it('Off We Go', 'The first night you bring something home'),
-    pieno: it('Packed Like Sardines', 'All four seats of the saloon taken'),
+    pieno: it('Packed Like Sardines', 'Not a single free seat in the gang’s ride'),
     nessunoVisto: it(
       'Nobody Saw a Thing',
       'End a night with at least 500 lei and the alarm never past half',
@@ -683,7 +683,7 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     soldi3: it('Moldovan Dream', 'Lleva a casa 10000 lei en una noche'),
     acquario: it('Something Fishy', 'Rompe un acuario en una casa'),
     primoColpo: it('Empezamos', 'La primera noche que se lleva algo a casa'),
-    pieno: it('Como sardinas en lata', 'Las cuatro plazas de la berlina ocupadas'),
+    pieno: it('Como sardinas en lata', 'Ni una plaza libre en el vehículo de la banda'),
     nessunoVisto: it(
       'Nadie ha visto nada',
       'Acaba una noche con al menos 500 lei y la alarma siempre por debajo de la mitad',

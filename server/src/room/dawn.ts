@@ -59,6 +59,7 @@ export class Dawn {
         this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
         continue;
       }
+      // nel vano del furgone: vale anche parcheggiato lì davanti
       if (s.at === 'van') {
         if (!allOut && this.room.van.home())
           this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');

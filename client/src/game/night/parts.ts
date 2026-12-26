@@ -10,17 +10,18 @@ import {
   type Vec3,
   WEAPONS,
   bodyKey,
+  carKind,
   comboKey,
   gearOf,
   BRIBE_DELAY,
   TOOL_USES,
   usesLeft,
+  vanSpace,
   type ToolId,
   inBank,
   liftRestMs,
   toolSlots,
   weaponOf,
-  vanHome,
 } from '@game/shared';
 import { createHeistMusic } from '../../audio/heistMusic';
 import { sfx } from '../../audio/sfx';
@@ -490,7 +491,6 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     board: city.boardPoint,
     stash: city.stashPoint,
     car: () => car.position,
-    vanHome: () => !!van.ride && vanHome(van.ride.position.toArray()),
     homes,
     isOpen: city.isOpen,
     canClose,
@@ -520,6 +520,16 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     out: () => st.arrested || !!st.hideout,
     covered: () => !!st.down || !!st.hideout || st.ride.chase || atPanel() || st.mapOn,
   });
+  /** la banda gira col furgone (nel colpo no: lì c'è sempre l'auto rubata) */
+  const onVan = () => !heist && carKind(net.lobby.gang) === 'furgone';
+  /** il suo vano, al posto del baule: quante cose ci sono e quante ce ne stanno. null: c'è il baule */
+  const hold = () =>
+    onVan()
+      ? {
+          n: Object.values(net.world.items).filter((s) => s.at === 'van').length,
+          max: vanSpace(net.lobby.gang.van),
+        }
+      : null;
   /** apre o chiude il baule; prima la posizione: il server controlla che si sia lì vicino */
   function turnTrunk() {
     sendPlace();
@@ -602,6 +612,8 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     guns,
     gunfx,
     turnTrunk,
+    onVan,
+    hold,
     bank,
     escape,
     heistHud,

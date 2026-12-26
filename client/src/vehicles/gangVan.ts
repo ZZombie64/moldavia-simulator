@@ -2,15 +2,12 @@ import * as THREE from 'three';
 import {
   L,
   ROPE,
-  VAN,
   VAN_NOSE,
-  VAN_TAIL,
   ahead,
   garageOf,
   hitchOf,
   ropeGap,
   towStep,
-  vanSpace,
   type ClientMessage,
   type GangState,
   type PlayerState,
@@ -24,8 +21,8 @@ import { createSidecar, type Sidecar } from './sidecar';
 export type GangVan = ReturnType<typeof createGangVan>;
 
 /**
- * Il furgone della banda (shared/src/van.ts), quando è in strada: rotto a Navi, legato alla macchina, o in moto di notte.
- * Lo guida lo stesso codice dei mezzi da rubare (sidecar.ts); qui ci sono il traino, il carico e le scritte.
+ * Il furgone rotto di Navi (shared/src/van.ts), finché non arriva da Ponchutov: fermo fra i magazzini, o legato alla
+ * macchina. Qui ci sono il traino e le sue scritte; aggiustato è un mezzo della banda come gli altri (vehicles/car.ts).
  */
 export function createGangVan(d: {
   scene: THREE.Scene;
@@ -35,8 +32,6 @@ export function createGangVan(d: {
   send: (m: ClientMessage) => void;
   car: GangCar;
   gang: () => GangState;
-  /** quante cose ci sono dentro */
-  cargo: () => number;
 }) {
   let ride: Sidecar | null = null;
   let tow = false;
@@ -66,18 +61,9 @@ export function createGangVan(d: {
     if (!on) ride?.pull(null);
   };
 
-  const parts = () => d.gang().van?.parts ?? [];
-  const full = () => d.cargo() >= vanSpace(d.gang().van);
-  const tail = (r: Sidecar) =>
-    new THREE.Vector3(...ahead(vanPose(r), VAN_TAIL)).setY(r.position.y + 1);
-
   return {
     get ride() {
       return ride;
-    },
-    /** quanto si sente: è un diesel vecchio */
-    get noise() {
-      return parts().includes('marmitta') ? 0.55 : 1.1;
     },
     snapshot(s: SidecarState | null | undefined, players: PlayerState[], now: number) {
       if (!s?.pos) {
@@ -95,10 +81,7 @@ export function createGangVan(d: {
         'van',
       );
       ride.attach(d.selfId, d.send);
-      ride.tune = parts().includes('motore') ? { accel: 4.6, top: 23.5 } : { accel: 3, top: 14.5 };
-      // pieno riprende peggio
-      ride.burden = Math.min(0.3, d.cargo() * 0.015);
-      ride.wreck = !d.gang().van;
+      ride.wreck = true;
       setTow(!!s.tow);
       ride.apply(s, players, now);
     },
@@ -122,79 +105,37 @@ export function createGangVan(d: {
       rope.scale.set(1, 1, a.distanceTo(b));
       rope.lookAt(b);
     },
-    /** la coda, dove si carica */
-    tail,
-    /** cosa si può fare da qui, e la scritta sotto il mirino. `back`: si è dietro · `loads`: quante cose si hanno addosso */
-    job(back: boolean, loads: number): { text: string; act?: 'hook' | 'ride' | 'load' | 'unload' } {
+    /** cosa si può fare da qui, e la scritta sotto il mirino */
+    job(): { text: string; act?: true } {
       if (!ride) return { text: '' };
-      const g = d.gang();
-      if (!g.van) {
-        if (tow)
-          return {
-            act: 'hook',
-            text: L('E · slega il furgone', 'E · untie the van', 'E · desata la furgoneta'),
-          };
-        if (garageOf(g) < 3)
-          return {
-            text: L(
-              'Un furgone rotto. Aggiustato servirebbe, ma nel garage non ci sta: ci vuole il capannone',
-              'A broken van. Worth fixing, but it won’t fit in the garage: you need the warehouse',
-              'Una furgoneta rota. Arreglada serviría, pero en el garaje no cabe: hace falta la nave',
-            ),
-          };
-        if (ropeGap(vanPose(ride), carPose()) > ROPE.reach)
-          return {
-            text: L(
-              'Rotto. Trainalo da Ponchutov: metti la macchina col baule davanti al suo muso',
-              'Broken. Tow it to Ponchutov: back the car up to its nose',
-              'Rota. Remólcala hasta Ponchutov: pon el maletero del coche delante de su morro',
-            ),
-          };
+      if (tow)
         return {
-          act: 'hook',
+          act: true,
+          text: L('E · slega il furgone', 'E · untie the van', 'E · desata la furgoneta'),
+        };
+      if (garageOf(d.gang()) < 3)
+        return {
           text: L(
-            'E · lega il furgone alla macchina',
-            'E · tie the van to the car',
-            'E · ata la furgoneta al coche',
+            'Un furgone rotto. Aggiustato servirebbe, ma nel garage non ci sta: ci vuole il capannone',
+            'A broken van. Worth fixing, but it won’t fit in the garage: you need the warehouse',
+            'Una furgoneta rota. Arreglada serviría, pero en el garaje no cabe: hace falta la nave',
           ),
         };
-      }
-      if (back) {
-        const n = `${d.cargo()}/${vanSpace(g.van)}`;
-        if (loads)
-          return full()
-            ? {
-                text: L(
-                  `Il furgone è pieno (${n})`,
-                  `The van is full (${n})`,
-                  `La furgoneta está llena (${n})`,
-                ),
-              }
-            : {
-                act: 'load',
-                text: L(
-                  `E · carica nel furgone (${n})`,
-                  `E · load it into the van (${n})`,
-                  `E · carga en la furgoneta (${n})`,
-                ),
-              };
-        if (d.cargo())
-          return {
-            act: 'unload',
-            text: L(
-              `E · tira giù l’ultima cosa (${n})`,
-              `E · take the last thing out (${n})`,
-              `E · baja lo último (${n})`,
-            ),
-          };
-      }
-      if (ride.seats === VAN.mates + 1)
-        return { text: L('Il furgone è pieno', 'The van is full', 'La furgoneta está llena') };
+      if (ropeGap(vanPose(ride), carPose()) > ROPE.reach)
+        return {
+          text: L(
+            'Rotto. Trainalo da Ponchutov: metti la macchina col baule davanti al suo muso',
+            'Broken. Tow it to Ponchutov: back the car up to its nose',
+            'Rota. Remólcala hasta Ponchutov: pon el maletero del coche delante de su morro',
+          ),
+        };
       return {
-        act: 'ride',
-        text: ride.rider
-          ? L('E · sali sul furgone', 'E · get in the van', 'E · sube a la furgoneta')
-          : L('E · guida il furgone', 'E · drive the van', 'E · conduce la furgoneta'),
+        act: true,
+        text: L(
+          'E · lega il furgone alla macchina',
+          'E · tie the van to the car',
+          'E · ata la furgoneta al coche',
+        ),
       };
     },
     dispose() {

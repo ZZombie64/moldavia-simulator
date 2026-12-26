@@ -115,10 +115,19 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 del molo. Con E si lega alla macchina messa col baule davanti al suo muso e lo si trascina fino all'officina di Ponchutov, di giorno o di
 notte (di notte solo col ponte pagato). Col furgone attaccato la macchina va piano; se la macchina finisce troppo lontana
 la corda si spezza, e quello che non arriva da lui prima che cambi il giorno torna a Navi. Serve il capannone. Poi
-Ponchutov lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia». Da lì ogni notte aspetta fuori dal garage, in
-più della macchina: cinque posti (uno accanto a chi guida, tre dietro al chiuso), dodici cose nel cassone, caricate e
-scaricate con E da dietro. È lento e si sente; quello che c'è dentro si vende se all'alba è tornato. Tre pezzi: motore
-(2.500), scaffali (1.500, venti posti), marmitta (2.000, metà rumore). Nel colpo in banca resta a casa.
+Ponchutov lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia».
+
+Aggiustato, **si scambia con la macchina** [deciso da Phil, 26 dicembre; numeri: proposta]: in officina, sul ponte o da
+Ponchutov, alla voce MEZZI si sceglie fra berlina, auto della fuga e furgone. Se ne usa uno solo, si cambia di giorno, con
+nessuno a bordo e niente dentro; gli altri due stanno nei posti del capannone coi loro pezzi e la loro vernice. Il furgone ha
+cinque posti (guida, accanto, tre dietro) e, al posto del baule, il vano: dodici cose, venti con gli scaffali (1.500). Dietro,
+con E, si carica tutto quello che si ha addosso o, a mani vuote, si tira giù l'ultima cosa; i portelloni si aprono da soli e
+si chiudono partendo. All'alba si vende se il furgone è nel garage, lì davanti o accanto. Quello rimasto a bordo di un mezzo
+lontano da casa è perso.
+I pezzi sono quelli della macchina, stessi posti e livelli, a una volta e mezza il prezzo (450, 1.050, 2.100); di serie pesa
+cinque quintali in più, spinge da sotto, finisce presto i giri e fa rumore (la marmitta di livello 1 lo dimezza). Chi aveva
+comprato i vecchi pezzi del furgone tiene tutti e tre i livelli di motore o marmitta: costavano quanto quelli. Nel colpo in
+banca resta a casa: si usa sempre l'auto rubata, in quattro.
 
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
 Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
@@ -1604,7 +1613,7 @@ attuale»; numeri: proposta]. Lo stile e i pezzi contano come prima; cambia quel
   pancia toccava e l'auto si piantava o girava da sola. Adesso il gas non si mangia mai tutta la tenuta di lato, e una
   sbandata non voluta si riprende; col freno a mano ci si gira come prima. La berlina tira dietro, l'auto di fuga davanti.
 - **Moto col sidecar, furgone, auto da rubare** (`vehicles/glide.ts`): una guida sola, numeri diversi. Moto e furgone tirano
-  dietro, l'auto davanti. Il furgone si corica, e carico riprende peggio. Punta: 46 km/h di serie, 78 col motore rifatto.
+  dietro, l'auto davanti. Il furgone (quello delle armi: quello della banda si guida come la macchina) si corica.
 - **Lo scooter** tiene la guida sua (impennate, cadute).
 - **Contro i muri** (`vehicles/probe.ts`) scooter, moto, furgone e auto da rubare strisciano: si prova la scatola intera, e
   una posa dentro a un muro non si accetta mai. Da dove si è entrati si può sempre uscire.

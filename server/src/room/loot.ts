@@ -117,6 +117,20 @@ export class Loot {
     if (it.kind === 'termosifone' && !s) this.room.shops.useTool(userId, RADIATOR.tool);
   }
 
+  /** quello che viaggia sulla macchina: nel baule, o nel vano del furgone */
+  aboard() {
+    const { items } = this.room.world;
+    return Object.keys(items).filter((id) => ['trunk', 'van'].includes(items[id]!.at));
+  }
+
+  /** è giorno: quello rimasto a bordo lontano da casa è perso, e non torna fuori dal mezzo riportato indietro */
+  clearRides() {
+    for (const item of this.aboard()) {
+      this.room.world.items[item] = { at: 'held', by: LAKE };
+      this.room.broadcast({ t: 'item', item, state: { at: 'held', by: LAKE }, by: LAKE });
+    }
+  }
+
   drop(userId: string, item: string, pos: Vec3) {
     const s = this.room.world.items[item];
     if (this.room.phase !== 'night' || s?.at !== 'held' || s.by !== userId || !isVec(pos)) return;

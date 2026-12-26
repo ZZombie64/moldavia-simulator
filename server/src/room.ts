@@ -7,6 +7,9 @@ import {
   type CarState,
   CAR_HOME,
   CAR_SEATS,
+  CAR_SINK,
+  carKind,
+  type CarKind,
   type NpcState,
   OFFICE_APT,
   GETAWAY_CAR,
@@ -33,7 +36,7 @@ import {
   inBank,
   newTable,
 } from '@game/shared';
-import { Garage } from './garage.js';
+import { Garage, fitSeats } from './garage.js';
 import { Office } from './office.js';
 import { Market } from './market.js';
 import { HeistRun } from './heist.js';
@@ -145,7 +148,8 @@ export class Room {
       broadcast: (msg) => this.broadcast(msg),
       out: (id, why, fine) => this.officeOut(id, why, fine),
     });
-    if (this.gang.getaway?.on) this.car.pos = lower(CAR_HOME.pos, GETAWAY_CAR.sink);
+    this.car.pos = lower(CAR_HOME.pos, CAR_SINK[this.vehicle]);
+    fitSeats(this.car, this.vehicle);
     this.garage = new Garage({
       car: this.car,
       get gang() {
@@ -153,6 +157,7 @@ export class Room {
       },
       isDay: () => this.phase === 'lobby',
       people: () => [...this.clients.values()].map((c) => c.state.pos),
+      loaded: () => this.loot.aboard().length > 0,
       toast: (text) => this.toast(text),
       gangChanged: () => {
         saveGangs();
@@ -186,6 +191,11 @@ export class Room {
     this.bikes.resetOwn();
     this.job.openBank();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);
+  }
+
+  /** il mezzo su cui si sale adesso: quello scelto in officina, o nel colpo l'auto rubata */
+  get vehicle(): CarKind {
+    return this.phase === 'night' && this.heist ? 'fuga' : carKind(this.gang);
   }
 
   private freshWorld(): WorldState {
@@ -456,10 +466,9 @@ export class Room {
   /** a ogni cambio di fase si riparte tutti dal garage: la macchina si svuota (all'alba torna anche a casa) */
   private emptyCar() {
     this.garage.reset();
-    this.car.seats.fill(null);
+    fitSeats(this.car, this.vehicle);
     this.bikes.moped.rider = null;
     Object.assign(this.bikes.moped, { speed: 0, throttle: 0, steer: 0, horn: false });
-    this.car.windows = [0, 0, 0, 0];
     this.car.radio = 0;
     this.car.trunk = false;
     // le sospensioni idrauliche tornano ad altezza normale
@@ -617,7 +626,8 @@ export class Room {
     this.office.reset();
     this.dayStart = Date.now();
     this.emptyCar();
-    this.car.pos = lower(CAR_HOME.pos, this.gang.getaway?.on ? GETAWAY_CAR.sink : 0);
+    this.car.pos = lower(CAR_HOME.pos, CAR_SINK[this.vehicle]);
+    this.loot.clearRides();
     this.car.rot = [...CAR_HOME.rot];
     this.bikes.moped = mopedHome();
     this.van.reset();

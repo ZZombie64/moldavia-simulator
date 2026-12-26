@@ -1,11 +1,13 @@
 import { tl } from './lang';
 import { inBase, type Vec3 } from './index';
 import { heistCarHome } from './heistJobs';
+import type { CarParts } from './carParts';
 
 // Il furgone della banda [deciso da Phil, 25 dicembre]: ce n'è uno rotto a Navi, fra i magazzini del molo. Si aggancia alla
-// macchina, si trascina da Ponchutov (mechanic.ts) e lui lo rimette in piedi, a pagamento. Poi, di notte, aspetta fuori dal garage:
-// cinque posti e tanto spazio, ma è lento e si sente arrivare. Prezzi, posti e misure: proposta. Le regole stanno in
-// server/src/room/van.ts, quello che si vede in client/src/vehicles/gangVan.ts.
+// macchina, si trascina da Ponchutov (mechanic.ts) e lui lo rimette in piedi, a pagamento. Da lì è un mezzo della banda come
+// la berlina e l'auto della fuga [deciso da Phil, 26 dicembre]: si sceglie in officina, ha i suoi pezzi e la sua vernice
+// (carParts.ts), cinque posti e il vano di carico. Prezzi, posti e misure: proposta. Il relitto, il traino e il carico
+// stanno in server/src/room/van.ts, quello che si vede del traino in client/src/vehicles/gangVan.ts.
 
 /** il furgone della banda (GangState.van): c'è da quando è arrivato da Ponchutov */
 export interface OwnedVan {
@@ -13,7 +15,11 @@ export interface OwnedVan {
   on?: boolean;
   /** rimesso in piedi */
   fixed?: boolean;
+  /** gli scaffali; motore e marmitta solo nelle bande che li hanno comprati prima (carParts.ts, vanParts) */
   parts?: VanPart[];
+  /** vernice (0 o niente: il bianco di fabbrica), e i pezzi montati nei posti della macchina */
+  paint?: number;
+  mods?: Omit<CarParts, 'car'>;
 }
 export type VanPart = 'motore' | 'scaffali' | 'marmitta';
 
@@ -24,27 +30,13 @@ export const VAN = {
   /** quante cose ci stanno dietro, e quante in più con gli scaffali */
   space: 12,
   shelves: 8,
-  /** oltre a chi guida */
-  mates: 4,
 };
-export const VAN_PARTS: Record<VanPart, { name: string; desc: string; price: number }> = {
-  motore: tl(
-    { name: 'Motore del furgone', desc: 'Rifatto: riprende meglio e tocca gli 80', price: 2500 },
-    { name: 'Van engine', desc: 'Rebuilt: pulls harder and reaches 80 km/h' },
-    { name: 'Motor de la furgoneta', desc: 'Rehecho: tira más y llega a 80' },
-  ),
-  scaffali: tl(
-    { name: 'Scaffali nel furgone', desc: 'Ci stanno otto cose in più', price: 1500 },
-    { name: 'Van shelves', desc: 'Room for eight more things' },
-    { name: 'Estantes en la furgoneta', desc: 'Caben ocho cosas más' },
-  ),
-  marmitta: tl(
-    { name: 'Marmitta del furgone', desc: 'Si sente arrivare la metà', price: 2000 },
-    { name: 'Van exhaust', desc: 'Half as loud' },
-    { name: 'Escape de la furgoneta', desc: 'Se oye la mitad' },
-  ),
-};
-export const VAN_PART_IDS = Object.keys(VAN_PARTS) as VanPart[];
+/** quello che ha solo lui */
+export const VAN_SHELVES = tl(
+  { name: 'Scaffali nel furgone', desc: 'Ci stanno otto cose in più', price: 1500 },
+  { name: 'Van shelves', desc: 'Room for eight more things' },
+  { name: 'Estantes en la furgoneta', desc: 'Caben ocho cosas más' },
+);
 export const vanSpace = (van?: OwnedVan) =>
   VAN.space + (van?.parts?.includes('scaffali') ? VAN.shelves : 0);
 
@@ -55,10 +47,10 @@ export interface TowPose {
 }
 /** rotto, fra i magazzini del molo di Navi, il muso verso la strada */
 export const VAN_WRECK: TowPose = { pos: [330, 0, -90], yaw: Math.PI };
-/** aggiustato: la notte aspetta qui, accanto al garage e col muso libero (più a nord ci sono i gradini del portone) */
+/** il posto comodo per lasciarlo fuori, accanto al garage (più a nord ci sono i gradini del portone) */
 export const VAN_HOME: TowPose = { pos: [-85.5, 0, 35.6], yaw: 0 };
 
-/** all'alba quello che c'è dentro si vende solo se è qui: davanti al garage o al suo posto */
+/** all'alba quello che c'è dentro si vende solo se è qui: nel garage, lì davanti o accanto */
 export const vanHome = (p: Vec3) =>
   inBase(p) || heistCarHome(p) || Math.hypot(p[0]! - VAN_HOME.pos[0], p[2]! - VAN_HOME.pos[2]) < 8;
 
@@ -103,6 +95,12 @@ export function towStep(van: TowPose, car: TowPose) {
   ];
   return true;
 }
+/** un punto lungo l'asse della macchina, `by` metri avanti dal centro: in salita sale anche lui */
+export const alongCar = (pos: Vec3, [x, y, z, w]: readonly number[], by: number): Vec3 => [
+  pos[0] + (1 - 2 * (y! * y! + z! * z!)) * by,
+  pos[1] + 2 * (x! * y! + w! * z!) * by,
+  pos[2] + 2 * (x! * z! - w! * y!) * by,
+];
 /** da che parte guarda la macchina, dal suo quaternione */
 export const yawOfRot = ([x, y, z, w]: readonly number[]) =>
   Math.atan2(-(2 * (x! * z! - w! * y!)), 1 - 2 * (y! * y! + z! * z!));
