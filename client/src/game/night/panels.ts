@@ -32,7 +32,9 @@ export function createPanels({
   });
   // lo Sputnik (il minimarket sul viale), i vestiti di Franciscu, le armi del garage aperto nel palazzo 12 (Davide)
   const market = isDay ? new Market(till('grocery'), signal) : null;
-  const clothes = isDay ? new ClothesShop(till('gear'), signal) : null;
+  const clothes = isDay
+    ? new ClothesShop({ ...till('gear'), scene: d.scene, camera: d.camera, role: kit.role }, signal)
+    : null;
   const arms = isDay
     ? new ArmsShop(
         {

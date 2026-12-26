@@ -233,7 +233,9 @@ riaperto nel 1996 con quattro soldi. Fuori intonaco scrostato con sotto il vecch
 ПРОДУКТЫ sopra la vetrina, l'insegna di lamiera dipinta a mano su un telaio di ferro, una vetrina crepata col nastro e una
 col compensato. Dentro linoleum consumato, tubi dell'acqua al posto degli stender, scarpe su assi e mattoni, borsoni a quadri
 della merce turca, un camerino con la tenda su un filo, la stufetta, un neon che sfarfalla, il banco fatto con due banchi
-di scuola. Niente ottone, velluto o cornici. Nome, logo, posto di Franciscu e orari sono quelli di prima. L'arredo è una
+di scuola. Niente ottone, velluto o cornici. Nome, logo, posto di Franciscu e orari sono quelli di prima.
+I vestiti si provano addosso prima di comprarli [chiesto da Phil, 26 dicembre]. I due commessi, qui e allo Sputnik, hanno
+da fare dietro al bancone (`client/src/npc/clerks.ts`). L'arredo è una
 [proposta]; codice in `world/city/clothesShop.ts`.
 
 ### Lo Sputnik, il minimarket [deciso da Phil il 14 dicembre: il negozio, la merce e i prezzi]
@@ -251,7 +253,7 @@ con l'insegna rossa «СПУТНИК»; pavimento rialzato di 30 cm, gradino lun
 scalini davanti alla porta; un'aiuola di sassi imbiancati. Dentro: muri bianchi, piastrelle color cotto, plafoniere,
 banchi frigo col vetro e lo zoccolo rosso, scaffali rossi pieni lungo i muri, la cassa bianca con la bilancia a destra
 di chi entra. Filipp è sporco: grembiule unto, macchie sulle maniche, mani nere, barba sfatta [richiesta di
-Davide]. **Di notte** [richiesta di Davide, 15 dicembre] la porta è chiusa a chiave (non si entra), Filipp non c'è e
+Davide], senza baffi [chiesto da Phil, 26 dicembre]. **Di notte** [richiesta di Davide, 15 dicembre] la porta è chiusa a chiave (non si entra), Filipp non c'è e
 le luci sono spente.
 
 **A cosa serve la spesa** [richiesta di Davide, 15 dicembre]: si consuma coi tasti **1–5** (l'ordine del listino),

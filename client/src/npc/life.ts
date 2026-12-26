@@ -44,6 +44,7 @@ import {
   type Plan,
   type Talk,
 } from './acting';
+import { createFilipp, createFranciscu } from './clerks';
 import { createPonchutov } from './ponchutov';
 import {
   NAVI_BENCHES,
@@ -116,6 +117,12 @@ function trolleybus(laneZ: number) {
 }
 
 /** mezza macchina della banda, per sapere se una del traffico ci è finita dentro */
+/** chi ha un lavoro suo, e non sta solo fermo a guardarsi attorno */
+const WORKERS: Record<string, typeof createPonchutov> = {
+  ponchutov: createPonchutov,
+  'filipp-rotonov': createFilipp,
+  'franciscu-conturv': createFranciscu,
+};
 const POINT = { hl: 0.01, hw: 0.01 };
 const GANG_SIZE = { hl: SEDAN.L / 2, hw: SEDAN.W / 2 };
 
@@ -665,7 +672,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       shop: f.shop,
     });
     const s = sitters[sitters.length - 1]!;
-    if (f.id === 'ponchutov') s.idler = createPonchutov(m.tags);
+    const worker = WORKERS[f.id];
+    if (worker) s.idler = worker(m.tags);
     if (f.id !== 'zio-tolea') continue;
     s.idler = createTolea(m.tags);
     // sta dietro al suo bancone anche quando il garage cambia; il modello guarda verso -z, il bancone verso +x

@@ -810,7 +810,7 @@ def tornitore(B):
 
 
 # ================================================================ quelli col nome
-@chi('filipp-rotonov', largo=0.97, capelli='lunghi', lunghezza=0.94, orecchie_coperte=True, baffi=((0.3, 0.2, 0.12), 'spioventi'), sopracciglia=(0.3, 0.2, 0.12), naso=1.15, palpebre=28, sorriso=-0.004, occhi=(0.35, 0.3, 0.2))
+@chi('filipp-rotonov', largo=0.97, capelli='lunghi', lunghezza=0.94, orecchie_coperte=True, sopracciglia=(0.3, 0.2, 0.12), naso=1.15, palpebre=28, sorriso=-0.004, occhi=(0.35, 0.3, 0.2))
 def filipp(B):
     """Filipp Rotonov, il cassiere dello Sputnik: cappotto nero, grembiule unto, scarpe blu"""
     pantaloni(B, None, largo=0.012, fondo=0.065)

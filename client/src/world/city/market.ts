@@ -1,7 +1,7 @@
-import * as THREE from 'three';
 import { MARKET, MARKET_CASHIER, mulberry32, hashSeed, CITY_SEED } from '@game/shared';
 import { stampAsset } from '../../assets';
 import { FIGURES } from '../../npc/acting';
+import { FILIPP_HEAD } from '../../npc/clerks';
 import type { RGB } from '../../render/clay';
 import { addLight, type BuildContext } from '../context';
 import { lot } from '../spiazzo';
@@ -118,7 +118,7 @@ export function buildMarket(
 
   return {
     /** la testa del cassiere: lì si guarda per comprare */
-    cashier: new THREE.Vector3(cashX, FL + 1.5, cashZ),
+    cashier: FILIPP_HEAD,
     /** il collisore della porta chiusa: acceso solo di notte */
     door: ctx.phys.box(X(DOOR_X), FL + DOOR_H / 2, Z(FZ), DOOR_W / 2, DOOR_H / 2, 0.12),
   };

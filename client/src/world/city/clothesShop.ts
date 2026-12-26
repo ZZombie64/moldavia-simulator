@@ -1,7 +1,7 @@
-import * as THREE from 'three';
 import { CLOTHES_CLERK, CLOTHES_SHOP, CITY_SEED, hashSeed, mulberry32 } from '@game/shared';
 import { stampAsset } from '../../assets';
 import { FIGURES } from '../../npc/acting';
+import { FRANCISCU_HEAD } from '../../npc/clerks';
 import type { RGB } from '../../render/clay';
 import { addLight, type BuildContext } from '../context';
 
@@ -121,7 +121,7 @@ export function buildClothesShop(
 
   return {
     /** la testa del commesso: lì si guarda per comprare */
-    clerk: new THREE.Vector3(clerkX, FL + 1.5, clerkZ),
+    clerk: FRANCISCU_HEAD,
     /** la luce del tubo che sfarfalla */
     faulty: faulty.lights.at(-1)!,
     /** il collisore della porta chiusa: acceso solo di notte */

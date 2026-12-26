@@ -679,6 +679,13 @@ export const sfx = {
   },
   /** la chiave di Ponchutov sul motore */
   wrench: (pos: P3) => mid('colpo-ferro', pos, 22, 0.22, 0.5, later(0)),
+  /** Filipp dà una manata sul bancone (la mosca) */
+  slap: (pos: P3) => mid('colpo-muro', pos, 14, 0.2, 1.5, later(0)),
+  /** una pallina del pallottoliere di Franciscu */
+  bead(pos: P3) {
+    const d = crowd(pos, 10, 0.5, 0.05);
+    if (d) tone(d, ctx!.currentTime, 0.03, 1500 + Math.random() * 500, 1100, 0.05, 'triangle');
+  },
   /** il colpo che arriva: intonaco che salta, o metallo che fischia */
   impact: (pos: P3, metal: boolean) =>
     mid(metal ? 'colpo-ferro' : 'colpo-muro', pos, 45, 0.8, metal ? 0.78 : 0.47, later(0.02)),
