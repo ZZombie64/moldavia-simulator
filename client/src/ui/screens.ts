@@ -216,9 +216,9 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
           'Llevas la banda: elige un papel y espera a que todos estén listos.',
         )
     : L(
-        'Scegli un ruolo libero e premi PRONTO. Il capo (★) decide quando si esce.',
-        'Pick a free role and press READY. The boss (★) decides when you head out.',
-        'Elige un papel libre y pulsa LISTO. El jefe (★) decide cuándo se sale.',
+        'Scegli un ruolo libero e premi PRONTO (o P, da dove sei). Il capo (★) decide quando si esce.',
+        'Pick a free role and press READY (or P, wherever you are). The boss (★) decides when you head out.',
+        'Elige un papel libre y pulsa LISTO (o P, donde estés). El jefe (★) decide cuándo se sale.',
       );
 }
 

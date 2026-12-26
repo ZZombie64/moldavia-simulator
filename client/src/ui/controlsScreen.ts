@@ -84,6 +84,14 @@ const FOOT = (): Line[] => [
   ],
   ['M', L('mappa di carta', 'paper map', 'mapa de papel'), '▲'],
   [
+    'P',
+    L(
+      'di giorno: sei pronto a uscire, o ci ripensi; il capo lo tiene premuto e si esce',
+      'by day: you’re ready to go out, or not any more; the boss holds it and you all leave',
+      'de día: estás listo para salir, o ya no; el jefe lo mantiene y salís',
+    ),
+  ],
+  [
     '1–5',
     L(
       'mangiare o bere la spesa dello Sputnik',
