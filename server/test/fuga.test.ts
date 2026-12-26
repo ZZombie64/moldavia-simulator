@@ -15,6 +15,7 @@ import {
   HEIST_ROLES,
   JOB_DROP,
   NAVI_SHORE_X,
+  PLATES_HURT,
   SHAKE,
   SPARE_SPOTS,
   STREET_CARS,
@@ -419,6 +420,29 @@ test('l’auto distrutta: il bottino a terra, quella di riserva, e non si resta 
   board(all, r);
   for (let i = 0; i < 40; i++) drive(all, { x: 410, z: 20 }, i % 2 ? [0, 0] : [15, 0]);
   assert.ok(chase(a).car > 0);
+});
+
+test('le lamiere di Ponchutov: la stessa botta fa un quarto di danni in meno', async () => {
+  const hit: number[] = [];
+  for (const lamiere of [false, true]) {
+    const { all, a, r } = await loud(
+      `lamiere-${lamiere}`,
+      1,
+      6,
+      lamiere ? { lamiere: 1 } : undefined,
+    );
+    a.go(OUT);
+    phase(a, 'piazza', 1);
+    board(all, r);
+    drive(all, { x: 360, z: -58 }, [-12, 0]);
+    phase(a, 'caccia', 1);
+    pass(1.3);
+    const before = chase(a).car;
+    drive(all, { x: 410, z: 20 }, [0, 0]);
+    hit.push(before - chase(a).car);
+  }
+  assert.ok(hit[0]! > 0);
+  assert.ok(Math.abs(hit[1]! / hit[0]! - PLATES_HURT) < 0.02, `danni: ${hit}`);
 });
 
 test('l’auto in fondo al lago: ce n’è una di riserva dalla parte dove siete', async () => {

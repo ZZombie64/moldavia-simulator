@@ -7,11 +7,10 @@ import {
   VAN_TAIL,
   VAN_WRECK,
   ahead,
-  atDrop,
   garageOf,
-  inBase,
   ropeGap,
   towStep,
+  vanDelivered,
   vanHome,
   vanSpace,
   yawOfRot,
@@ -108,20 +107,19 @@ export class Van {
     Object.assign(s, at, { speed: Math.hypot(x, z) });
   }
 
-  /** arrivati davanti al garage, e fermi: lo spingono dentro */
+  /** arrivati da Ponchutov, e fermi: ci pensa lui */
   tick() {
     const s = this.state;
-    if (!s?.tow || !(atDrop(s.pos!) || inBase(s.pos!)) || Math.hypot(...this.room.car.vel) > 0.6)
-      return;
+    if (!s?.tow || !vanDelivered(s.pos!) || Math.hypot(...this.room.car.vel) > 0.6) return;
     this.state = null;
     this.room.gang.van = {};
     saveGangs();
     this.room.toast(
       T(() =>
         L(
-          'Il furgone è nel capannone. Adesso ci vogliono i soldi per rimetterlo in piedi: chiedete allo Zio Tolea',
-          'The van is in the warehouse. Now it takes money to get it running: ask Uncle Tolea',
-          'La furgoneta está en la nave. Ahora hace falta dinero para arreglarla: hablad con el tío Tolea',
+          'Il furgone è da Ponchutov. Adesso ci vogliono i soldi per rimetterlo in piedi: parlate con lui',
+          'The van is at Ponchutov’s. Now it takes money to get it running: talk to him',
+          'La furgoneta está donde Ponchutov. Ahora hace falta dinero para arreglarla: hablad con él',
         ),
       ),
     );

@@ -13,6 +13,7 @@ import type { Target } from '../../items/loot';
 import type { ApartmentInfo } from '../../world/apartments/apartment';
 import type { VillaInfo } from '../../world/apartments/villa';
 import { SPOT } from '../../world/garage/layout';
+import { PONCHUTOV_HEAD } from '../../npc/ponchutov';
 import type { VillaAct } from '../villas';
 import type { NightParts } from './parts';
 
@@ -34,6 +35,7 @@ export type Focus =
   | { type: 'market'; point: THREE.Vector3 }
   | { type: 'clothes'; point: THREE.Vector3 }
   | { type: 'arms'; point: THREE.Vector3 }
+  | { type: 'mechanic'; point: THREE.Vector3 }
   | ({ type: 'garage' } & DeviceTarget)
   | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
   | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
@@ -215,6 +217,8 @@ export function createAim(n: NightParts) {
       focus = { type: 'clothes', point: city.clothesPoint };
     if (!focus && !player.riding && lookingAt(DEALER_POINT, 3))
       focus = { type: 'arms', point: DEALER_POINT };
+    if (!focus && !player.riding && lookingAt(PONCHUTOV_HEAD, 3.2))
+      focus = { type: 'mechanic', point: PONCHUTOV_HEAD };
     if (!focus && !isDay && !player.riding)
       for (const apt of loot.apartments()) {
         if (!apt.bounds.containsPoint(v.copy(player.feet).setY(player.feet.y + 0.5))) continue;

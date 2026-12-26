@@ -15,6 +15,14 @@ const DEALER: Record<string, RGB> = {
   capelli: [0.62, 0.6, 0.57],
 };
 
+/** il meccanico: salopette blu, coppola e baffi grigi (blender/gente/gente.py) */
+const PONCHUTOV: Record<string, RGB> = {
+  pelle: [0.84, 0.6, 0.49],
+  maglia: [0.24, 0.33, 0.5],
+  sotto: [0.24, 0.33, 0.5],
+  capelli: [0.36, 0.34, 0.32],
+};
+
 export const ARSENALE = defineAssets([
   {
     id: 'bandiera-russa',
@@ -33,6 +41,18 @@ export const ARSENALE = defineAssets([
       Object.assign(k.c, DEALER);
       k.model('venditore-armi');
       k.collider(0, 0.9, 0, 0.5, 1.8, 0.4);
+    },
+  },
+  {
+    // le ossa sono quelle della gente (assets/gente.ts): lo muove npc/ponchutov.ts
+    id: 'ponchutov',
+    name: 'Ponchutov, il meccanico, con la chiave in mano',
+    cat: 'persone',
+    front: '-z',
+    n: -1,
+    build(k) {
+      Object.assign(k.c, PONCHUTOV);
+      k.model('ponchutov');
     },
   },
   {

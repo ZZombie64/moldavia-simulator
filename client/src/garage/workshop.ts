@@ -7,6 +7,17 @@ import {
   MATTRESS_OFF_PRICE,
   PAINT_PRICE,
   LIFT,
+  EXTRAS,
+  MECHANIC_NAME,
+  VAN,
+  VAN_PARTS,
+  VAN_PART_IDS,
+  VAN_WAITS,
+  BRIDGE_RANK,
+  carAtMechanic,
+  extraLeft,
+  extraPaid,
+  garageOf,
   LEVEL_SLOTS,
   carBars,
   carStats,
@@ -16,8 +27,9 @@ import {
   partOn,
   partsOf,
   type CarParts,
+  type GangState,
+  type VanPart,
   lockOf,
-  type GarageLevel,
   type GarageState,
   type PartSlot,
 } from '@game/shared';
@@ -25,12 +37,20 @@ import { priceAndLock } from '../ui/price';
 import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
 
-type Tab = 'colore' | 'upgrade' | 'auto';
+type Tab = 'colore' | 'upgrade' | 'auto' | 'furgone' | 'colpo';
 const TABS: [Tab, () => string][] = [
   ['colore', () => L('COLORE', 'PAINT', 'COLOR')],
   ['upgrade', () => 'UPGRADE'],
   ['auto', () => L('AUTO', 'CARS', 'COCHES')],
+  ['furgone', () => L('FURGONE', 'VAN', 'FURGONETA')],
+  ['colpo', () => L('COLPO', 'HEIST', 'GOLPE')],
 ];
+/** dove si è: al ponte del garage si vernicia e si rimonta, da Ponchutov (shared/src/mechanic.ts) si compra */
+type Where = 'garage' | 'ponchutov';
+const TABS_AT: Record<Where, Tab[]> = {
+  garage: ['colore', 'upgrade', 'auto'],
+  ponchutov: ['upgrade', 'auto', 'furgone', 'colpo'],
+};
 /** distanza della videocamera dalla macchina mentre il pannello è aperto */
 const ORBIT = 3.7;
 /** ogni quanto al massimo si chiede qualcosa al server (ms) */
@@ -47,7 +67,7 @@ const CATS: [Cat, () => string][] = [
 ];
 const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'paraurti-dietro', 'presa'];
 /**
- * dove guarda la videocamera per ogni categoria: da che parte (0 = davanti, la macchina sul ponte guarda verso +z),
+ * dove guarda la videocamera per ogni categoria: da che parte (0 = davanti),
  * quanto lontano, quanto in alto e a che altezza punta. A e D continuano a girare attorno.
  */
 const VIEWS: Record<Cat | 'colore', { yaw: number; dist: number; up: number; look: number }> = {
@@ -83,18 +103,18 @@ interface WorkshopDeps {
   mattress(): boolean;
   /** i pezzi della banda */
   parts(): CarParts;
-  /** la cassa della banda */
-  money(): number;
-  /** che garage ha la banda: certa roba si monta solo in quello più grande */
-  level(): GarageLevel;
+  gang(): GangState;
+  /** una spesa per il colpo (extras.ts) */
+  plates(): void;
   getaway(): GetawayDeal;
   /** la macchina: anteprima dei pezzi, cofano, sgasata */
   car: GangCar;
 }
 
-/** Il pannello dell'officina: la videocamera gira attorno alla macchina sul ponte, a destra il foglio. */
+/** Il pannello dell'officina: la videocamera gira attorno alla macchina (sul ponte, o da Ponchutov), a destra il foglio. */
 export class Workshop {
   private opened = false;
+  private where: Where = 'garage';
   private tab: Tab = 'colore';
   private cat: Cat = 'motore';
   /** il pezzo che si sta provando (solo qui, gli altri non lo vedono) */
@@ -132,10 +152,13 @@ export class Workshop {
   }
 
   /** from: dove sta chi lo apre, la videocamera parte dalla sua parte */
-  open(from: THREE.Vector3) {
+  open(from: THREE.Vector3, where: Where = 'garage') {
     this.opened = true;
+    this.where = where;
+    if (!TABS_AT[where].includes(this.tab)) this.tab = TABS_AT[where][0]!;
     this.spin = 0;
-    this.yaw = Math.atan2(from.x - LIFT.x, from.z - LIFT.z);
+    const { x, z, turn } = this.subject() ?? { x: from.x, z: from.z, turn: 0 };
+    this.yaw = Math.atan2(from.x - x, from.z - z) - turn;
     this.panel.classList.remove('hidden');
     document.exitPointerLock?.();
     this.aim();
@@ -146,6 +169,24 @@ export class Workshop {
     this.opened = false;
     this.panel.classList.add('hidden');
     this.untry();
+  }
+
+  /** la macchina è qui: sul ponte ci pensa il server a dirlo, da Ponchutov va lasciata davanti alla porta */
+  private get here() {
+    return this.where === 'garage' || carAtMechanic({ pos: this.d.car.position.toArray() });
+  }
+
+  /** quello che si guarda: dov'è a terra e da che parte è girato; null: resta la vista di chi gioca */
+  private subject(): { x: number; y: number; z: number; turn: number } | null {
+    if (this.where === 'garage') return { x: LIFT.x, y: 0, z: LIFT.z, turn: 0 };
+    const { van } = this.d.gang();
+    if (this.tab === 'furgone' && van && !van.fixed) {
+      const [x, y, z] = VAN_WAITS.pos;
+      return { x, y, z, turn: VAN_WAITS.yaw + Math.PI / 2 };
+    }
+    if (!this.here || this.tab === 'furgone' || this.tab === 'colpo') return null;
+    const { x, z } = this.d.car.position;
+    return { x, y: 0, z, turn: this.d.car.yaw + Math.PI / 2 };
   }
 
   /** via l'anteprima e cofano chiuso: torna com'è per tutti */
@@ -160,7 +201,7 @@ export class Workshop {
     const v = VIEWS[this.tab === 'upgrade' ? this.cat : 'colore'];
     this.tail = false;
     if (!Number.isNaN(v.yaw)) this.yaw = v.yaw;
-    this.d.car.hoodOpen = this.tab === 'upgrade' && this.cat === 'motore';
+    this.d.car.hoodOpen = this.here && this.tab === 'upgrade' && this.cat === 'motore';
   }
 
   /** qualcosa è cambiato (ponte, vernice): il foglio si riscrive */
@@ -181,13 +222,15 @@ export class Workshop {
     this.dist += ((this.tail ? TAIL_DIST : v.dist) - this.dist) * k;
     this.up += (v.up - this.up) * k;
     this.look += (v.look - this.look) * k;
-    const { x, z } = LIFT;
-    this.camera.position.set(
-      x + Math.sin(this.yaw) * this.dist,
-      this.up + lift,
-      z + Math.cos(this.yaw) * this.dist,
-    );
-    this.camera.lookAt(x, this.look + lift, z);
+    const s = this.subject();
+    // da Ponchutov si vede lui, a sinistra del foglio
+    if (!s) return void this.camera.rotateY(-0.38);
+    const { x, z } = s;
+    const y = s.y + (this.where === 'garage' ? lift : 0);
+    const dist = this.dist + (this.tab === 'furgone' ? 2 : 0);
+    const yaw = this.yaw + s.turn;
+    this.camera.position.set(x + Math.sin(yaw) * dist, this.up + y, z + Math.cos(yaw) * dist);
+    this.camera.lookAt(x, this.look + y, z);
     // la macchina un po' a sinistra: a destra c'è il foglio
     this.camera.translateX(1.2);
   }
@@ -195,7 +238,8 @@ export class Workshop {
   private onClick(e: MouseEvent) {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { tab, paint, lift, bed, cat, test, part, unpart, buycar, usecar } = b.dataset;
+    const { tab, paint, lift, bed, cat, test, part, unpart, buycar, usecar, van, plates } =
+      b.dataset;
     if (tab) {
       this.tab = tab as Tab;
       this.untry();
@@ -215,6 +259,8 @@ export class Workshop {
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
     if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
     if (buycar) this.d.act({ do: 'getaway' });
+    if (van) this.d.act(van === 'fix' ? { do: 'van' } : { do: 'vanPart', id: van as VanPart });
+    if (plates) this.d.plates();
     if (usecar) this.d.act({ do: 'car', fuga: usecar === 'fuga' });
     if (part) {
       this.d.act({ do: 'part', id: part });
@@ -227,7 +273,7 @@ export class Workshop {
   /** prova un pezzo: si vede montato (solo qui), la marmitta dà una sgasata */
   private tryPart(id: string) {
     const p = partById(id);
-    if (!p) return;
+    if (!p || !this.here) return;
     this.trying = id;
     this.d.car.preview(this.withPart(id));
     if (p.slot === 'marmitta' || p.slot === 'motore') this.d.car.rev();
@@ -248,32 +294,155 @@ export class Workshop {
   }
 
   private render() {
-    const tabs = TABS.map(
-      ([id, name]) =>
-        `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${name()}</button>`,
-    ).join('');
+    const his = this.where === 'ponchutov';
+    const tabs = TABS.filter(([id]) => TABS_AT[this.where].includes(id))
+      .map(
+        ([id, name]) =>
+          `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${name()}</button>`,
+      )
+      .join('');
     const body =
       this.tab === 'colore'
         ? this.colors()
         : this.tab === 'upgrade'
           ? this.upgrades()
-          : this.cars();
+          : this.tab === 'auto'
+            ? this.cars()
+            : this.tab === 'furgone'
+              ? this.van()
+              : this.heist();
     const lift = this.d.state().up
       ? L('ABBASSA IL PONTE', 'LOWER THE LIFT', 'BAJA EL ELEVADOR')
       : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR', 'SUBE EL COCHE');
     this.panel.innerHTML =
-      L(
-        '<h2>OFFICINA</h2><p class="sub">La macchina è di tutta la banda.</p>',
-        '<h2>WORKSHOP</h2><p class="sub">The car belongs to the whole gang.</p>',
-        '<h2>TALLER</h2><p class="sub">El coche es de toda la banda.</p>',
-      ) +
+      (his
+        ? `<h2>${MECHANIC_NAME.toUpperCase()}</h2><p class="sub">${L(
+            '«Se fa rumore la aggiusto. Se non fa rumore, la faccio parlare».',
+            '“If it makes a noise, I fix it. If it doesn’t, I make it talk.”',
+            '«Si hace ruido, lo arreglo. Si no hace ruido, lo hago hablar».',
+          )}</p>`
+        : L(
+            '<h2>OFFICINA</h2><p class="sub">La macchina è di tutta la banda.</p>',
+            '<h2>WORKSHOP</h2><p class="sub">The car belongs to the whole gang.</p>',
+            '<h2>TALLER</h2><p class="sub">El coche es de toda la banda.</p>',
+          )) +
       `<div class="tabs">${tabs}</div><div class="body">${body}</div>` +
-      `<button class="buy wide" data-lift="1">${lift}</button>` +
+      (his ? '' : `<button class="buy wide" data-lift="1">${lift}</button>`) +
       L(
         '<p class="foot">A/D gira · E o ESC chiude</p>',
         '<p class="foot">A/D rotates · E or ESC closes</p>',
         '<p class="foot">A/D gira · E o ESC cierra</p>',
       );
+  }
+
+  private get money() {
+    return this.d.gang().money;
+  }
+
+  /** quello che non è ancora della banda: qui il bottone per comprarlo, al garage solo dove si compra */
+  private price(data: string, price: number) {
+    if (this.where === 'garage')
+      return `<i class="lock">${priceAndLock(price, L(`da ${MECHANIC_NAME}`, `from ${MECHANIC_NAME}`, `con ${MECHANIC_NAME}`))}</i>`;
+    return (
+      `<button class="buy" ${data} ${price > this.money || !this.here ? 'disabled' : ''}>` +
+      `${L('COMPRA', 'BUY', 'COMPRAR')} ${price} LEI</button>`
+    );
+  }
+
+  /** da Ponchutov senza la macchina: prima va portata */
+  private bring() {
+    return this.here
+      ? ''
+      : `<p class="sub"><b>${L(
+          'Portagli la macchina: lasciala qui, davanti alla porta dell’officina.',
+          'Bring him the car: leave it here, in front of the workshop door.',
+          'Tráele el coche: déjalo aquí, delante de la puerta del taller.',
+        )}</b></p>`;
+  }
+
+  /** il furgone di Navi (shared/src/van.ts): dove trovarlo, quanto costa rimetterlo in piedi, poi i suoi pezzi */
+  private van() {
+    const gang = this.d.gang();
+    const cash = `<p class="sub">${L(
+      `Cassa della banda: ${gang.money} lei.`,
+      `Gang cash: ${gang.money} lei.`,
+      `Caja de la banda: ${gang.money} lei.`,
+    )}</p>`;
+    const card = (name: string, desc: string, right: string) =>
+      `<div class="card part"><span class="look"><b>${name}</b><small>${desc}</small></span>${right}</div>`;
+    const buy = (id: string, price: number) =>
+      `<button class="buy" data-van="${id}" ${price > gang.money ? 'disabled' : ''}>` +
+      `${L('PAGA', 'PAY', 'PAGAR')} ${price} LEI</button>`;
+    if (!gang.van)
+      return (
+        cash +
+        card(
+          L('Furgone', 'Van', 'Furgoneta'),
+          L(
+            'Ce n’è uno rotto a Navi, fra i magazzini del molo. Legatelo alla macchina e portatemelo qui',
+            'There’s a broken one in Navi, between the dock warehouses. Tie it to the car and bring it to me',
+            'Hay una rota en Navi, entre los almacenes del muelle. Atadla al coche y traédmela',
+          ),
+          `<i class="lock">${
+            garageOf(gang) < 3
+              ? L('ci vuole il capannone', 'you need the warehouse', 'hace falta la nave')
+              : L('va portato qui', 'has to be brought here', 'hay que traerla aquí')
+          }</i>`,
+        )
+      );
+    if (!gang.van.fixed) {
+      const locked = lockOf(gang, { rank: VAN.rank });
+      return (
+        cash +
+        card(
+          L('Rimettere in piedi il furgone', 'Get the van running', 'Arreglar la furgoneta'),
+          L(
+            'Cinque posti e un mare di spazio. La notte vi aspetta fuori dal garage',
+            'Five seats and loads of room. At night it waits outside the garage',
+            'Cinco plazas y muchísimo sitio. Por la noche os espera fuera del garaje',
+          ),
+          locked ? `<i class="lock">${priceAndLock(VAN.price, locked)}</i>` : buy('fix', VAN.price),
+        )
+      );
+    }
+    return (
+      cash +
+      VAN_PART_IDS.map((id) => {
+        const { name, desc, price } = VAN_PARTS[id];
+        const got = gang.van!.parts?.includes(id);
+        return card(
+          name,
+          desc,
+          got ? `<i class="have">${L('MONTATO', 'FITTED', 'MONTADO')}</i>` : buy(id, price),
+        );
+      }).join('')
+    );
+  }
+
+  /** le lamiere per l'auto della fuga: facoltative, per un colpo solo (shared/src/extras.ts) */
+  private heist() {
+    const gang = this.d.gang();
+    const { name, desc, price } = EXTRAS.lamiere;
+    const locked = lockOf(gang, { rank: BRIDGE_RANK });
+    const right = !extraLeft(gang.heist?.extras, 'lamiere')
+      ? `<i class="have">${extraPaid()}</i>`
+      : locked
+        ? `<i class="lock">${priceAndLock(price, locked)}</i>`
+        : `<button class="buy" data-plates="1" ${price > gang.money ? 'disabled' : ''}>` +
+          `${L('PAGA', 'PAY', 'PAGAR')} ${price} LEI</button>`;
+    return (
+      `<p class="sub">${L(
+        `Cassa della banda: ${gang.money} lei. Facoltative, valgono per un colpo solo.`,
+        `Gang cash: ${gang.money} lei. Optional, good for one heist only.`,
+        `Caja de la banda: ${gang.money} lei. Opcionales, valen para un solo golpe.`,
+      )}</p>` +
+      `<div class="card part"><span class="look"><b>${name}</b><small>${desc}</small></span>${right}</div>` +
+      `<p class="sub">${L(
+        '«Oppure portami un samovar, di notte. Quello di mia suocera perde. Te le saldo gratis».',
+        '“Or bring me a samovar, at night. My mother-in-law’s one leaks. I’ll weld them for free.”',
+        '«O tráeme un samovar, de noche. El de mi suegra pierde. Te las sueldo gratis».',
+      )}</p>`
+    );
   }
 
   /** le auto della banda: la berlina e, dopo un colpo in banca, quella della fuga */
@@ -293,17 +462,15 @@ export class Workshop {
     let right = fuga ? inUse : use('fuga');
     if (!unlocked && !owned)
       right = `<i class="lock">${priceAndLock(GETAWAY_CAR.price, L('dopo il colpo', 'after the heist', 'tras el golpe'))}</i>`;
-    else if (!owned && lockOf({ garage: this.d.level() }, GETAWAY_CAR))
-      right = `<i class="lock">${priceAndLock(GETAWAY_CAR.price, lockOf({ garage: this.d.level() }, GETAWAY_CAR)!)}</i>`;
-    else if (!owned)
-      right =
-        `<button class="buy" data-buycar="1" ${GETAWAY_CAR.price > this.d.money() ? 'disabled' : ''}>` +
-        `${L('COMPRA', 'BUY', 'COMPRAR')} ${GETAWAY_CAR.price} LEI</button>`;
+    else if (!owned && lockOf(this.d.gang(), GETAWAY_CAR))
+      right = `<i class="lock">${priceAndLock(GETAWAY_CAR.price, lockOf(this.d.gang(), GETAWAY_CAR)!)}</i>`;
+    else if (!owned) right = this.price('data-buycar="1"', GETAWAY_CAR.price);
     return (
+      this.bring() +
       `<p class="sub">${L(
-        `Cassa della banda: ${this.d.money()} lei. L’auto che non usate resta in rimessa coi suoi pezzi e la sua vernice.`,
-        `Gang cash: ${this.d.money()} lei. The car you don’t use stays in storage with its own parts and paint.`,
-        `Caja de la banda: ${this.d.money()} lei. El coche que no usáis se queda guardado con sus piezas y su pintura.`,
+        `Cassa della banda: ${this.money} lei. L’auto che non usate resta in rimessa coi suoi pezzi e la sua vernice.`,
+        `Gang cash: ${this.money} lei. The car you don’t use stays in storage with its own parts and paint.`,
+        `Caja de la banda: ${this.money} lei. El coche que no usáis se queda guardado con sus piezas y su pintura.`,
       )}</p>` +
       card(
         !fuga,
@@ -357,7 +524,7 @@ export class Workshop {
               '<i class="have">THIS ONE</i>',
               '<i class="have">ES ESTE</i>',
             )
-          : `<button class="buy" data-paint="${i}" ${PAINT_PRICE > this.d.money() ? 'disabled' : ''}>` +
+          : `<button class="buy" data-paint="${i}" ${PAINT_PRICE > this.money ? 'disabled' : ''}>` +
             `${L('VERNICIA', 'PAINT IT', 'PINTAR')} ${PAINT_PRICE} LEI</button>`;
       return (
         `<div class="card ${i === now ? 'on' : ''}">` +
@@ -370,7 +537,7 @@ export class Workshop {
       ? ''
       : `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof', 'Colchón en el techo')}</b>` +
         (on
-          ? `<button class="buy" data-bed="1" ${MATTRESS_OFF_PRICE > this.d.money() ? 'disabled' : ''}>` +
+          ? `<button class="buy" data-bed="1" ${MATTRESS_OFF_PRICE > this.money ? 'disabled' : ''}>` +
             `${L('TOGLI', 'TAKE OFF', 'QUITAR')} ${MATTRESS_OFF_PRICE} LEI</button>`
           : `<button class="buy" data-bed="1">${L('RIMETTI', 'PUT BACK', 'PONER')}</button>`) +
         `</div>`;
@@ -402,12 +569,9 @@ export class Workshop {
           );
         else if (owned)
           right = `<button class="buy" data-part="${p.id}">${L('MONTA', 'FIT', 'MONTAR')}</button>`;
-        else if (lockOf({ garage: this.d.level() }, p))
-          right = `<i class="lock">${priceAndLock(p.price, lockOf({ garage: this.d.level() }, p)!)}</i>`;
-        else
-          right =
-            `<button class="buy" data-part="${p.id}" ${p.price > this.d.money() ? 'disabled' : ''}>` +
-            `${L('COMPRA', 'BUY', 'COMPRAR')} ${p.price} LEI</button>`;
+        else if (lockOf(this.d.gang(), p))
+          right = `<i class="lock">${priceAndLock(p.price, lockOf(this.d.gang(), p)!)}</i>`;
+        else right = this.price(`data-part="${p.id}"`, p.price);
         const tried = this.trying === p.id ? 'try' : '';
         return (
           `<div class="card part ${on ? 'on' : ''} ${tried}">` +
@@ -431,11 +595,20 @@ export class Workshop {
     }).join('');
     return (
       `<div class="tabs cats">${cats}</div>` +
+      this.bring() +
       `<p class="sub">${L(
-        `Cassa della banda: ${this.d.money()} lei. Clicca un pezzo per provarlo; si monta di giorno, con la macchina sul ponte.`,
-        `Gang cash: ${this.d.money()} lei. Click a part to try it on; fitting is by day, with the car on the lift.`,
-        `Caja de la banda: ${this.d.money()} lei. Haz clic en una pieza para probarla; se monta de día, con el coche en el elevador.`,
-      )}</p>` +
+        `Cassa della banda: ${this.money} lei. Clicca un pezzo per provarlo.`,
+        `Gang cash: ${this.money} lei. Click a part to try it on.`,
+        `Caja de la banda: ${this.money} lei. Haz clic en una pieza para probarla.`,
+      )} ${
+        this.where === 'garage'
+          ? L(
+              `Quelli nuovi li vende ${MECHANIC_NAME}, nella sua officina sul viale: qui si montano e si smontano quelli che avete.`,
+              `New ones are sold by ${MECHANIC_NAME}, at his workshop on the avenue: here you fit and remove the ones you own.`,
+              `Los nuevos los vende ${MECHANIC_NAME}, en su taller de la avenida: aquí se montan y desmontan los que tenéis.`,
+            )
+          : ''
+      }</p>` +
       `<div class="bars">${bars}</div>` +
       cards
     );

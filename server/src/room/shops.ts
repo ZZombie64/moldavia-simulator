@@ -25,6 +25,8 @@ import {
   lockOf,
   upgradeGarage,
   EXTRAS,
+  itemKindOf,
+  nearMechanic,
   extraLeft,
   type ExtraId,
   withUse,
@@ -91,7 +93,9 @@ export class Shops {
   /** una spesa facoltativa (shared/src/extras.ts): vale una volta, per la notte o per il colpo che viene */
   extra(userId: string, id: ExtraId) {
     const c = this.room.clients.get(userId);
-    if (!c || this.room.phase !== 'lobby' || !Object.hasOwn(EXTRAS, id)) return;
+    if (!c || !Object.hasOwn(EXTRAS, id)) return;
+    if (this.room.phase === 'night' && id === 'lamiere') return this.samovar(userId);
+    if (this.room.phase !== 'lobby') return;
     const { gang } = this.room;
     const no = (it: string, en: string, es: string) => this.room.refuse(c, () => L(it, en, es));
     if (id !== 'mazzetta' && rankOf(gang) < BRIDGE_RANK)
@@ -99,6 +103,13 @@ export class Shops {
         'Il colpo non è ancora sbloccato',
         'The heist isn’t unlocked yet',
         'El golpe aún no está desbloqueado',
+      );
+    // le lamiere le salda Ponchutov: si va da lui
+    if (id === 'lamiere' && !nearMechanic(c.state.pos))
+      return no(
+        'Le lamiere le salda Ponchutov: andate da lui',
+        'Ponchutov welds the plates: go and see him',
+        'Las chapas las suelda Ponchutov: id a verle',
       );
     const { prep } = this.room.job;
     if (id === 'mazzetta' ? gang.bribe : !extraLeft(prep.extras, id))
@@ -119,6 +130,49 @@ export class Shops {
       ),
     );
     this.room.broadcastLobby();
+  }
+
+  /** di notte, da Ponchutov con un samovar rubato in mano: se lo tiene, e per il prossimo colpo le lamiere sono gratis */
+  private samovar(userId: string) {
+    const { room } = this;
+    const c = room.clients.get(userId);
+    if (!c || room.heist || c.state.arrested || c.state.down || !nearMechanic(c.state.pos)) return;
+    const { items, lootSeed } = room.world;
+    const item = Object.keys(items).find((id) => {
+      const s = items[id]!;
+      return s.at === 'held' && s.by === userId && itemKindOf(lootSeed, id) === 'samovar';
+    });
+    if (!item) return;
+    if (rankOf(room.gang) < BRIDGE_RANK)
+      return room.refuse(c, () =>
+        L(
+          'Le lamiere servono per il colpo in banca, e non è ancora sbloccato',
+          'The plates are for the bank heist, and it isn’t unlocked yet',
+          'Las chapas son para el golpe al banco, y aún no está desbloqueado',
+        ),
+      );
+    const { prep } = room.job;
+    if (!extraLeft(prep.extras, 'lamiere'))
+      return room.refuse(c, () =>
+        L(
+          'Le lamiere sono già pronte per il prossimo colpo',
+          'The plates are already done for the next heist',
+          'Las chapas ya están listas para el próximo golpe',
+        ),
+      );
+    room.loot.set(item, { at: 'stash' }, userId);
+    prep.extras = { ...prep.extras, lamiere: 1 };
+    saveGangs();
+    room.toast(
+      T(() =>
+        L(
+          `${c.state.name} ha portato un samovar a Ponchutov: le lamiere per il colpo le salda gratis`,
+          `${c.state.name} brought Ponchutov a samovar: he’ll weld the heist plates for free`,
+          `${c.state.name} le ha llevado un samovar a Ponchutov: suelda gratis las chapas del golpe`,
+        ),
+      ),
+    );
+    room.broadcastLobby();
   }
 
   buy(userId: string, upgrade: UpgradeId) {

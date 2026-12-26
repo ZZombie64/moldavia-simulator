@@ -14,6 +14,7 @@ import {
   L,
   PHOTO_NAME,
   RANKS,
+  MECHANIC_NAME,
   SETUP_CARD,
   pick,
   rankOf,
@@ -126,6 +127,13 @@ export interface HeistBoardActions {
   /** quale lavoro sulle armi si chiede al tornitore */
   order(what: GunWork): void;
 }
+
+const platesFrom = (price: number) =>
+  L(
+    `da ${MECHANIC_NAME}: ${price} lei, o un samovar di notte`,
+    `from ${MECHANIC_NAME}: ${price} lei, or a samovar at night`,
+    `con ${MECHANIC_NAME}: ${price} lei, o un samovar de noche`,
+  );
 
 export function renderHeistBoard(
   lobby: LobbyState,
@@ -262,8 +270,10 @@ export function renderHeistBoard(
       const left = extraLeft(p.extras, id);
       const b = document.createElement('button');
       b.className = left ? '' : 'done';
-      b.disabled = !left || g.money < price;
-      b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small class="pay">${left ? `${price} lei` : extraPaid()}</small>`;
+      // le lamiere le salda Ponchutov, nella sua officina (shared/src/mechanic.ts)
+      const his = id === 'lamiere';
+      b.disabled = !left || his || g.money < price;
+      b.innerHTML = `<span>${name.toUpperCase()}</span><small>${desc}</small><small class="pay">${!left ? extraPaid() : his ? platesFrom(price) : `${price} lei`}</small>`;
       b.onclick = () => act.extra(id);
       return b;
     }),

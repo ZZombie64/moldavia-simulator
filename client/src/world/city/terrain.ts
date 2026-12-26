@@ -5,6 +5,7 @@ import type { StaticBatch } from '../batch';
 import { VILLA, cellarRect, villaLocal } from '../apartments/villa';
 import { BRIDGES } from './places';
 import { DITCH, HALF, PIPES, PLACES, buildingLocal, roadNet, type Building } from './plan';
+import { WORKSHOP_FLAT, workshopLocal } from './ponchutov';
 import { ditchWater, footwear, groundColor } from './suolo';
 
 // Il terreno: piatto dove serve (strade, marciapiedi, palazzi, piazze e cortili), mosso dappertutto
@@ -38,8 +39,9 @@ export type HeightAt = (x: number, z: number) => number;
 export function createHeight(buildings: Building[]): HeightAt {
   // attorno ai palazzi: oltre questo raggio dal centro non contano
   const around = buildings.map((b) => ({ b, r: Math.hypot(b.w, b.d) / 2 + 9 }));
-  // le rimesse delle villette (garage, cantina, officina) stanno in piano col cortile, se no la porta resta su un gradino
+  // le rimesse delle villette (garage, cantina) stanno in piano col cortile, se no la porta resta su un gradino
   const sheds = buildings.filter((b) => b.small === 'casetta' && hasAnnexDoor(annexId(b.bi)));
+  const [wx0, wx1, wz0, wz1] = WORKSHOP_FLAT;
   return (x, z) => {
     let flat = smooth((roadNet.fromEdge(x, z, LANESIDE + BLEND, VERGE) - LANESIDE) / BLEND);
     if (flat === 0) return 0;
@@ -56,6 +58,12 @@ export function createHeight(buildings: Building[]): HeightAt {
       flat *= smooth((away(lx, lz, -7.7, 6.9, 4.9, 2.2) - 0.3) / 5);
       if (flat === 0) return 0;
     }
+    // l'officina di Ponchutov col suo piazzale
+    const [wx, wz] = workshopLocal(x, z);
+    flat *= smooth(
+      away(wx, wz, (wx0 + wx1) / 2, (wz0 + wz1) / 2, (wx1 - wx0) / 2, (wz1 - wz0) / 2) / 4,
+    );
+    if (flat === 0) return 0;
     flat *= smooth(away(x, z, YARD.x, YARD.z, YARD.hx, YARD.hz) / BLEND);
     for (const p of PLACES)
       if (p.kind !== 'alberi') flat *= smooth(away(x, z, p.x, p.z, p.w / 2, p.d / 2) / BLEND);

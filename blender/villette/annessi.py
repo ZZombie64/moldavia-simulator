@@ -3,8 +3,7 @@
 # il dentro va verso -x; la porta è un modello a parte (anta-annesso) perché si muove.
 #   garage-villa     del funzionario: mattoni, tetto piano, 3,5 × 5,5
 #   beci             la cantina del vignaiolo: volta di pietra sotto un dosso di terra ed erba, 3,9 × 6,6
-#   officina-villa   del meccanico: blocchi di cemento, tetto di lamiera, la fossa, 3,6 × 5,2
-#   anta-annesso     garage (basculante, perno in alto), officina (saracinesca, origine in alto), beci (perno a z 0,55)
+#   anta-annesso     garage (basculante, perno in alto), beci (perno a z 0,55)
 #   muro-cinta       un pezzo di 2 m lungo z, alto 2,4, coi cocci di vetro in cima
 #   cancello-ferro   come cancello-villetta (stesse misure e punti), di lamiera nera coi pilastri del muro
 #   ponteggio        5 × 1,2 lungo x, un piano a 3,3 e uno a 1,7, la scala a +x
@@ -153,43 +152,6 @@ def beci():
     return [r]
 
 
-def officina():
-    r, col, P, g = nuovo('officina-villa', 3)
-    D, W, H = 5.2, 1.8, 2.6
-    scatola(g, r, col, D, W, H, 2.5, 2.2, (0.56, 0.56, 0.53), (0.66, 0.66, 0.62), (0.24, (0.44, 0.44, 0.42)))
-    slab(P, [(0.35, H + 0.28, -W - 0.2), (0.35, H + 0.28, W + 0.2), (-D - 0.2, H + 0.02, W + 0.2), (-D - 0.2, H + 0.02, -W - 0.2)], 0.04, (0.5, 0.36, 0.28))
-    for k in range(17):
-        z = -W - 0.15 + k * (2 * W + 0.3) / 16
-        g.tube((0.35, H + 0.29, z), (-D - 0.2, H + 0.03, z), 0.03, (0.46, 0.32, 0.25) if k % 2 else (0.55, 0.4, 0.31), seg=5)
-    gcol('col_tetto', -D, 0.2, H, H + 0.2, -W, W, r, col)
-    # la fossa: il telaio di ferro, il buio, le assi sopra (ci si cammina)
-    g.box(-3.7, -0.9, 0.028, 0.034, -0.4, 0.4, (0.06, 0.06, 0.06))
-    for a, b, c, d in ((-3.76, -0.84, -0.46, -0.4), (-3.76, -0.84, 0.4, 0.46), (-3.76, -3.7, -0.4, 0.4), (-0.9, -0.84, -0.4, 0.4)):
-        g.box(a, b, 0.03, 0.045, c, d, RUST)
-    for k in range(9):
-        if k not in (3, 4):
-            g.box(-3.66 + k * 0.31, -3.4 + k * 0.31, 0.034, 0.05, -0.43, 0.43, WOOD_L if k % 2 else WOOD)
-    rnd = random.Random(4)
-    for k in range(7):  # le macchie d'olio
-        x, z = rnd.uniform(-4.6, -0.5), rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.3)
-        g.tube((x, 0.03, z), (x, 0.032, z), rnd.uniform(0.08, 0.2), (0.12, 0.11, 0.1), seg=9)
-    # la pannellata degli attrezzi sul muro -z
-    g.box(-3.6, -1.6, 1.15, 1.95, -W + 0.19, -W + 0.21, (0.3, 0.42, 0.36))
-    for k in range(9):
-        x = -3.45 + k * 0.21
-        L = 0.16 + 0.05 * (k % 4)
-        g.box(x - 0.012, x + 0.012, 1.85 - L, 1.85, -W + 0.21, -W + 0.225, METAL)
-        vk.ring(g, (x, 1.85 - L, -W + 0.218), 0.026, 0.008, METAL, 'z', 8, 4)
-    g.tube((-2.4, H - 0.05, -0.25), (-2.4, H - 0.05, 0.25), 0.025, WHITE, seg=6)
-    # l'insegna fatta a mano: una chiave e una ruota
-    g.box(0.0, 0.04, 2.24, 2.56, -0.9, 0.9, (0.82, 0.74, 0.42))
-    vk.ring(g, (0.06, 2.4, -0.6), 0.1, 0.03, BLACK, 'x', 12, 5)
-    g.box(0.04, 0.06, 2.37, 2.43, -0.3, 0.45, BLACK)
-    vk.ring(g, (0.055, 2.4, 0.53), 0.075, 0.025, BLACK, 'x', 8, 4)
-    P.make('officina', r, col)
-    return [r]
-
-
 def anta():
     out = []
     # la basculante: perno in alto, pende
@@ -206,12 +168,6 @@ def anta():
     for y in (0.4, 1.6):
         g.box(0.0, 0.015, y, y + 0.07, -1.02, 0.0, IRON)
     K.padlock(g, (0.04, 1.02, -0.98))
-    P.make('anta', r, col)
-    out.append(r)
-    r, col, P, g = nuovo('anta-annesso-officina', 6, 6.0)
-    for k in range(18):
-        g.box(-0.04, 0.0 if k % 2 else -0.012, -2.18 + k * 0.121, -2.18 + (k + 1) * 0.121 - 0.006, -1.24, 1.24, (0.42, 0.46, 0.5) if k % 2 else (0.36, 0.4, 0.44))
-    g.box(-0.05, 0.02, -2.2, -2.12, -1.24, 1.24, IRON)
     P.make('anta', r, col)
     out.append(r)
     return out
@@ -466,6 +422,6 @@ def vino():
     return [r]
 
 
-ASSETS = {'garage-villa': garage, 'beci': beci, 'officina-villa': officina, 'anta-annesso': anta, 'muro-cinta': muro,
+ASSETS = {'garage-villa': garage, 'beci': beci, 'anta-annesso': anta, 'muro-cinta': muro,
           'cancello-ferro': cancello, 'ponteggio': ponteggio, 'gazebo': gazebo, 'scala-appoggiata': scala, 'bottino-generatore': generatore,
           'bottino-motoreAuto': motore_auto, 'bottino-batteria': batteria, 'bottino-vinoBuono': vino}

@@ -93,6 +93,9 @@ Il lotto è sempre 30 × 24 m, con il cancello sulla strada.
 
 > **Fatta il 23 dicembre** (ramo `villette-quattro`): il palazzo 136. È 10 × 8 come le altre e dentro ha le stanze di
 > una delle prime tre. Com'è venuta, e cosa manca: `docs/design.md`, «Sei villette diverse».
+>
+> **Cambiata il 26 dicembre** [deciso da Phil]: ci abita **Ponchutov**, l'officina è rifatta da capo
+> (`world/city/ponchutov.ts`) e lì non si ruba più niente. Quello che segue è l'idea di partenza.
 
 - **Fuori:** sulla strada l'**officina** con la saracinesca, la **fossa** e il ponte sollevatore; la casa dietro,
   nel cortile pieno di **rottami e ricambi**, una macchina da sistemare sui mattoni.

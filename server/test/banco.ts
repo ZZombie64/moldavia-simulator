@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import {
+  APRON,
   ITEMS,
   ROLES,
   rollApartment,
@@ -122,4 +123,23 @@ export function* loot(seed: number) {
           if (!it.secret && it.drawer === undefined && !it.carried && it.kind !== 'termosifone')
             yield { apt, id: it.id, value: ITEMS[it.kind].value, kind: it.kind };
       }
+}
+
+/** porta la macchina davanti all'officina di Ponchutov e scende; resta lì accanto */
+export function toMechanic(p: Player) {
+  const [x, , z] = p.last('snapshot')!.car.pos;
+  p.go([x + 1.5, 0, z]);
+  p.say({ t: 'seat', seat: 0 });
+  p.go(APRON);
+  p.say({
+    t: 'car',
+    pos: [APRON[0], 0.6, APRON[2]],
+    rot: [0, 1, 0, 0],
+    vel: [0, 0, 0],
+    throttle: 0,
+    steer: 0,
+    horn: false,
+    hand: false,
+  });
+  p.say({ t: 'seat', seat: null });
 }

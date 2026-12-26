@@ -1,7 +1,7 @@
 import { L, tl } from './lang';
 import type { GarageLevel } from './garage';
 
-// I pezzi della macchina della banda (docs/auto/README.md): si comprano in officina con la cassa della banda,
+// I pezzi della macchina della banda (docs/auto/README.md): si comprano da Ponchutov con la cassa della banda,
 // si vedono montati e cambiano come va. Descritti qui una volta sola, per client e server; carStats() dà i
 // numeri finali. Si salvano per nome (GangState.carParts), mai per posizione. Nomi, effetti e prezzi: [proposta].
 // [deciso da Phil, 15 dicembre] I pezzi si devono sentire tanto: fra di serie e livello 3 c'è un'altra macchina
@@ -428,7 +428,7 @@ export interface CarParts {
 export const NO_PARTS: CarParts = { owned: [], on: {} };
 
 /**
- * L'auto della fuga della banda (docs/auto/README.md, sezione 8): dopo un colpo in banca riuscito si compra in officina
+ * L'auto della fuga della banda (docs/auto/README.md, sezione 8): dopo un colpo in banca riuscito si compra da Ponchutov
  * e prende il posto della berlina, che resta sua: si cambia quando si vuole. Vernice e pezzi sono a parte, per ognuna.
  */
 export interface OwnedGetaway {

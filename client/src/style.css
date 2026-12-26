@@ -2995,11 +2995,14 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .foglio .swatch.none {
   background: repeating-linear-gradient(45deg, var(--carta) 0 4px, var(--carta-scura) 4px 8px);
 }
-/* officina: tre schede, le categorie, le barre adesso → dopo, i pezzi da provare, il bottone del ponte */
+/* officina: tre schede (quattro da Ponchutov), le categorie, le barre adesso → dopo, i pezzi da provare, il bottone del ponte */
 #workshop .tabs {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
 #workshop .tabs.cats {
+  grid-auto-flow: row;
   grid-template-columns: repeat(5, auto);
 }
 #workshop .tabs.cats button {

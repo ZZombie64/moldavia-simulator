@@ -677,6 +677,8 @@ export const sfx = {
     const b = blastBus(pos, 340, indoor, 2.2, 1.6, 1.15);
     if (b) play('doppietta', b.bus, { at: b.t, gain: 0.55 });
   },
+  /** la chiave di Ponchutov sul motore */
+  wrench: (pos: P3) => mid('colpo-ferro', pos, 22, 0.22, 0.5, later(0)),
   /** il colpo che arriva: intonaco che salta, o metallo che fischia */
   impact: (pos: P3, metal: boolean) =>
     mid(metal ? 'colpo-ferro' : 'colpo-muro', pos, 45, 0.8, metal ? 0.78 : 0.47, later(0.02)),

@@ -145,9 +145,9 @@ export function createGangVan(d: {
         if (ropeGap(vanPose(ride), carPose()) > ROPE.reach)
           return {
             text: L(
-              'Rotto, ma si traina: metti la macchina col baule davanti al suo muso',
-              'Broken, but it can be towed: back the car up to its nose',
-              'Rota, pero se puede remolcar: pon el maletero del coche delante de su morro',
+              'Rotto. Trainalo da Ponchutov: metti la macchina col baule davanti al suo muso',
+              'Broken. Tow it to Ponchutov: back the car up to its nose',
+              'Rota. Remólcala hasta Ponchutov: pon el maletero del coche delante de su morro',
             ),
           };
         return {

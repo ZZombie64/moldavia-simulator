@@ -10,6 +10,7 @@ import {
   canDisarm,
   canOpen,
   canUnbolt,
+  mechanicHome,
   picker,
 } from '@game/shared';
 import { sfx } from '../../../audio/sfx';
@@ -107,6 +108,12 @@ export function homeActions(n: NightParts, hide: Hide) {
             `Sigilli della milizia: qui è morto qualcuno. ${left === 1 ? 'Ancora stanotte' : `Ancora ${left} notti`}`,
             `Police seals: someone died here. ${left === 1 ? 'Tonight too' : `${left} more nights`}`,
             `Precintos de la milicia: aquí ha muerto alguien. ${left === 1 ? 'Esta noche aún' : `Quedan ${left} noches`}`,
+          );
+        if (mechanicHome(f.apt.id))
+          return L(
+            'Qui abita Ponchutov: da lui non si ruba',
+            'Ponchutov lives here: nobody steals from him',
+            'Aquí vive Ponchutov: a él no se le roba',
           );
         if (away(f.apt.id))
           return L(

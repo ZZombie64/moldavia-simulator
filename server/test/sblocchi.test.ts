@@ -5,7 +5,6 @@ import {
   CAR_PARTS,
   CLOTHES_CLERK,
   GEAR_LEVELS,
-  LIFT,
   OUTFIT,
   TROPHIES,
   TROPHY_IDS,
@@ -16,7 +15,7 @@ import {
   type GarageLevel,
   type Outfit,
 } from '@game/shared';
-import { band, closeAll, pass, saved, live } from './banco.js';
+import { band, closeAll, pass, saved, live, toMechanic } from './banco.js';
 
 afterEach(closeAll);
 
@@ -82,9 +81,8 @@ test('a gradini: potenziamenti, borse, suole e pezzi della macchina', async () =
 
 test('il server non monta i pezzi del garage dopo', async () => {
   const [a] = await band('pezzi', ['a'], { garage: 1, money: 1e6 });
-  a!.go([LIFT.x - 2, 0, LIFT.z]);
-  a!.say({ t: 'garage', action: { do: 'lift', up: true } });
-  pass(LIFT.seconds + 1);
+  pass(0.2);
+  toMechanic(a!);
   const fit = () => {
     for (const id of ['motore-1', 'motore-2', 'motore-3'])
       a!.say({ t: 'garage', action: { do: 'part', id } });

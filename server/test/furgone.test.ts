@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
-  JOB_DROP,
+  APRON,
   NIGHT_REAL_MS,
   RANKS,
   ROPE,
@@ -15,6 +15,7 @@ import {
   hitchOf,
   ropeGap,
   towStep,
+  vanDelivered,
   vanSpace,
   type GangState,
   type SidecarState,
@@ -80,7 +81,7 @@ test('senza capannone non si aggancia', async () => {
   assert.ok(!van(a!)!.tow);
 });
 
-test('si aggancia a Navi, si trascina fino al garage e resta lì', async () => {
+test('si aggancia a Navi, si trascina fino da Ponchutov e resta lì', async () => {
   const [a, b] = await band('traino', ['a', 'b'], RICH);
   assert.deepEqual(van(a!)!.pos, VAN_WRECK.pos);
   b!.go(VAN_WRECK.pos);
@@ -92,14 +93,14 @@ test('si aggancia a Navi, si trascina fino al garage e resta lì', async () => {
   carAt(a!, HOOKED, VAN_WRECK.pos[2]);
   b!.say({ t: 'van', act: 'hook' });
   assert.ok(van(a!)!.tow);
-  // di traverso fino all'altezza del garage, poi dritti
+  // di traverso fino all'altezza dell'officina, poi dritti
   for (let i = 0; i < 80; i++)
-    carAt(a!, HOOKED - i * 2, VAN_WRECK.pos[2] + ((JOB_DROP.z - VAN_WRECK.pos[2]) * i) / 80, 10);
-  for (let x = HOOKED - 160; x > JOB_DROP.x - 5; x -= 2) carAt(a!, x, JOB_DROP.z, 10);
+    carAt(a!, HOOKED - i * 2, VAN_WRECK.pos[2] + ((APRON[2] - VAN_WRECK.pos[2]) * i) / 80, 10);
+  for (let x = HOOKED - 160; x > APRON[0] - 5; x -= 2) carAt(a!, x, APRON[2], 10);
   const v = van(a!)!;
-  assert.ok(v.tow && Math.hypot(v.pos![0] - JOB_DROP.x, v.pos![2] - JOB_DROP.z) < JOB_DROP.r);
+  assert.ok(v.tow && vanDelivered(v.pos!));
   assert.equal(saved('traino').van, undefined, 'in corsa non conta');
-  carAt(a!, JOB_DROP.x - 5, JOB_DROP.z);
+  carAt(a!, APRON[0] - 5, APRON[2]);
   assert.equal(van(a!), null);
   assert.deepEqual(saved('traino').van, {});
 });
@@ -127,7 +128,7 @@ test('la corda si spezza, si slega, e a metà strada torna a Navi', async () => 
   assert.deepEqual(van(a!)!.pos, VAN_WRECK.pos);
 });
 
-test('aggiustarlo: coi soldi, il grado, di giorno e in garage; poi i pezzi', async () => {
+test('aggiustarlo: coi soldi, il grado, di giorno e da Ponchutov; poi i pezzi', async () => {
   const [a] = await band('officina-v', ['a'], {
     ...RICH,
     money: VAN.price - 1,
@@ -136,16 +137,16 @@ test('aggiustarlo: coi soldi, il grado, di giorno e in garage; poi i pezzi', asy
   });
   const gang = () => saved('officina-v');
   const fix = () => a!.say({ t: 'garage', action: { do: 'van' } });
-  a!.go(HOME);
+  a!.go(APRON);
   fix();
   assert.match(JSON.stringify(a!.last('error')), new RegExp(RANKS[VAN.rank]!.name));
   assert.ok(!a!.lobby.gang.van!.fixed);
   closeAll();
 
   const [b] = await band('officina-v', ['b'], { ...RICH, van: {} });
-  b!.go([0, 0, 0]);
-  b!.say({ t: 'garage', action: { do: 'van' } });
   b!.go(HOME);
+  b!.say({ t: 'garage', action: { do: 'van' } });
+  b!.go(APRON);
   b!.say({ t: 'garage', action: { do: 'vanPart', id: 'motore' } });
   assert.equal(gang().money, RICH.money, 'da fuori no, e i pezzi solo dopo');
   b!.say({ t: 'garage', action: { do: 'van' } });

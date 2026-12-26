@@ -18,6 +18,7 @@ import { ASPHALT, DIRT, DITCH, HALF, PATHS, PIPES, PLACES, roadNet, type Buildin
 import { SIDE_YAW, buildSkeleton } from './small';
 import { villaLocal } from '../apartments/villa';
 import { KEPT_EST } from './quartiere-est';
+import { atWorkshop } from './ponchutov';
 import { KEPT_OVEST } from './quartiere-ovest';
 import { car, tree } from './streets';
 import { wearSite } from './suolo';
@@ -261,6 +262,7 @@ export function buildYards(
     PATHS.some((p) => p.nearest(x, z).d < r) ||
     PIPES.nearest(x, z).d < r + 0.5 ||
     DITCH.nearest(x, z).d < 6 + r ||
+    atWorkshop(x, z, r) ||
     KEPT.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) ||
     [...PARKED, ...DUMPSTERS].some(([px, pz]) => Math.hypot(x - px!, z - pz!) < 3 + r);
   const orchard = PLACES.find((p) => p.name === 'Frutteto')!;

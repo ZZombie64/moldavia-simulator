@@ -325,6 +325,8 @@ export interface HeistState {
   tip?: boolean;
   /** pagata la riserva buona: se l'auto è andata ce n'è un'altra uguale */
   spare?: boolean;
+  /** Ponchutov ha saldato le lamiere: l'auto prende meno danni (non la berlina di riserva) */
+  plates?: boolean;
   /** porte aperte ma riaccostate: non ci si vede attraverso */
   shut: string[];
   /** l'imprevisto in corso, e fino a quando */
@@ -1375,6 +1377,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     bonus: 0,
     ...(prep.extras?.basista ? { tip: true } : {}),
     ...(prep.extras?.riserva ? { spare: true } : {}),
+    ...(prep.extras?.lamiere ? { plates: true } : {}),
     shut: [],
     code: false,
     bolts: false,

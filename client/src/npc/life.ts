@@ -44,6 +44,7 @@ import {
   type Plan,
   type Talk,
 } from './acting';
+import { createPonchutov } from './ponchutov';
 import {
   NAVI_BENCHES,
   NAVI_CASTLE,
@@ -663,8 +664,9 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
       phase: (f.x * 0.37 + f.z * 0.11) % 1,
       shop: f.shop,
     });
-    if (f.id !== 'zio-tolea') continue;
     const s = sitters[sitters.length - 1]!;
+    if (f.id === 'ponchutov') s.idler = createPonchutov(m.tags);
+    if (f.id !== 'zio-tolea') continue;
     s.idler = createTolea(m.tags);
     // sta dietro al suo bancone anche quando il garage cambia; il modello guarda verso -z, il bancone verso +x
     onGarage(({ yaw }) => {

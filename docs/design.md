@@ -112,10 +112,10 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 | 3       | camion                                    | traslochi interi, difficile da parcheggiare e da nascondere                |
 
 **Il furgone** [deciso da Phil, 25 dicembre; prezzi, posti e numeri: proposta]: ce n'è uno rotto a Navi, fra i magazzini
-del molo. Con E si lega alla macchina messa col baule davanti al suo muso e lo si trascina fino al garage, di giorno o di
+del molo. Con E si lega alla macchina messa col baule davanti al suo muso e lo si trascina fino all'officina di Ponchutov, di giorno o di
 notte (di notte solo col ponte pagato). Col furgone attaccato la macchina va piano; se la macchina finisce troppo lontana
-la corda si spezza, e quello che non arriva al garage prima che cambi il giorno torna a Navi. Serve il capannone. Poi lo
-Zio Tolea lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia». Da lì ogni notte aspetta fuori dal garage, in
+la corda si spezza, e quello che non arriva da lui prima che cambi il giorno torna a Navi. Serve il capannone. Poi
+Ponchutov lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia». Da lì ogni notte aspetta fuori dal garage, in
 più della macchina: cinque posti (uno accanto a chi guida, tre dietro al chiuso), dodici cose nel cassone, caricate e
 scaricate con E da dietro. È lento e si sente; quello che c'è dentro si vende se all'alba è tornato. Tre pezzi: motore
 (2.500), scaffali (1.500, venti posti), marmitta (2.000, metà rumore). Nel colpo in banca resta a casa.
@@ -166,7 +166,7 @@ Deciso da Phil il 14 dicembre:
 - **Aspetto:** garage sporco, ponte povero e arrugginito. Il bancone è rifatto: una vecchia porta su assi inchiodate, con
   la roba in vista sui ripiani [forma: proposta]. Lo Zio Tolea resta quello di prima.
 - **Ponte dell'officina:** la macchina sta sul ponte; usandolo si solleva e si apre l'officina, dove si cambia
-  **colore**. La scheda **upgrade** vende i pezzi della macchina (`shared/src/carParts.ts`).
+  **colore** e si rimontano i pezzi già comprati (`shared/src/carParts.ts`). Quelli nuovi si comprano da Ponchutov.
 - **Cose da usare**, uguali per tutti: saracinesca, interruttore della luce, radio.
 - **Più avanti:** non si compra tutto alla base; di giorno ci sono posti e negozi in città dove prendere le cose.
 
@@ -195,6 +195,13 @@ cucù e la pendola segnano l’ora vera (il cucù venti minuti avanti) e suonano
 giochi di luce, l’insegna tre modi, il ventilatore due velocità, il quadro tre stampe; al mobile bar ci si versa un cognac,
 e al terzo di fila gira la testa per 25 secondi. I modi stanno in `LUXURY_MODES` (`shared/src/garage.ts`).
 
+**Ponchutov, il meccanico** [deciso da Phil, 26 dicembre; prezzi e giro del meccanico: proposta]: ha l'officina davanti alla
+villetta 136 (la «P» sulla mappa) e vende lui, di giorno, i pezzi dell'auto, l'auto della fuga, la riparazione del furgone e i
+suoi pezzi: prezzi e sblocchi di prima (`shared/src/mechanic.ts`). La macchina si porta sul piazzale; il furgone si trascina da
+Navi fino a lui, non più al garage. **Le lamiere** sono facoltative e valgono per un colpo: 600 lei, oppure gratis portandogli di
+notte un samovar rubato; l'auto della fuga prende il 25% di danni in meno. Da lui non si ruba, né in officina né in casa. Sul
+retro c'è un'auto piantata nel muro, solo da guardare. Scartati da Phil: ricomprare roba d'auto e le targhe false.
+
 **Cosa si sblocca e come** [chiesto da Phil, 25 dicembre; cosa sta dove: proposta]: una regola sola, `lockOf` in
 `shared/src/locks.ts`, letta da server e negozi. La roba può chiedere un grado, un garage o un achievement, e il negozio
 scrive cosa manca. Il garage va a gradini: nel box i primi livelli, dall’officina i secondi, dal capannone i terzi. Le
@@ -209,7 +216,7 @@ solo il giubbotto pagato sulla lavagna del colpo.
 
 **Spese facoltative** [decise da Phil, 25 dicembre; numeri: proposta]: si pagano di giorno, valgono una volta, niente
 debiti. Dallo Zio Tolea la mazzetta alla pattuglia (400: la milizia ci mette 45 secondi in più per una notte); sulla
-lavagna del colpo il basista, i giubbotti e la riserva buona (`docs/colpo-banca.md`).
+lavagna del colpo il basista, i giubbotti e la riserva buona; da Ponchutov le lamiere (`docs/colpo-banca.md`).
 
 ### Il negozio di vestiti, «Видишь туфли — видишь деньги» [deciso da Phil il 15 dicembre]
 
@@ -322,7 +329,7 @@ sono due, davanti (rifatto: presa d'aria, fendinebbia, labbro) e **dietro** (nuo
 che si vedono, banca più casuale; il resto: proposta]: regole, stanze e imprevisti in `docs/colpo-silenzioso.md`.
 
 **L'auto della fuga si compra** [deciso da Phil, 24 dicembre; numeri: proposta]: dopo il primo colpo in banca riuscito
-è in vendita in officina (scheda **auto**, 3500 lei) e si usa al posto della berlina, che resta della banda: si
+è in vendita da Ponchutov (scheda **auto**, 3500 lei) e si usa al posto della berlina, che resta della banda: si
 scambiano quando si vuole, di giorno, con l'auto sul ponte. Ha cambio manuale, vernice, pezzi e kit sportivo suoi, e
 dal posto di guida si alza e si abbassa: **K** e **J** (-7 / 0 / +10 cm). I dettagli in `docs/auto/README.md`, sezione 8.
 
@@ -672,14 +679,14 @@ i modelli nella todo di Filippo, `docs/filippo.md`.
 proposta): ogni villetta ha un tipo di casa e un tipo di cantina (`villaKind` in `shared/src/items.ts`), e tutti i tipi
 ci sono sia nel quartiere sia a Navi. La cantina è un modello a parte, da mettere sotto qualunque casa.
 
-| Villetta       | Casa        | Cantina     | Villetta | Casa        | Cantina     |
-| -------------- | ----------- | ----------- | -------- | ----------- | ----------- |
-| 136            | meccanico   | distilleria | Navi V1  | portico     | terra       |
-| 137 (la festa) | portico     | volta       | Navi V2  | vignaiolo   | volta       |
-| 138            | cantiere    | terra       | Navi V3  | casetta     | distilleria |
-| 139            | vignaiolo   | distilleria | Navi V4  | funzionario | distilleria |
-| 140            | soffitta    | volta       | Navi V5  | soffitta    | volta       |
-| 141            | funzionario | volta       |          |             |             |
+| Villetta        | Casa        | Cantina     | Villetta | Casa        | Cantina     |
+| --------------- | ----------- | ----------- | -------- | ----------- | ----------- |
+| 136 (Ponchutov) | meccanico   | distilleria | Navi V1  | portico     | terra       |
+| 137 (la festa)  | portico     | volta       | Navi V2  | vignaiolo   | volta       |
+| 138             | cantiere    | terra       | Navi V3  | casetta     | distilleria |
+| 139             | vignaiolo   | distilleria | Navi V4  | funzionario | distilleria |
+| 140             | soffitta    | volta       | Navi V5  | soffitta    | volta       |
+| 141             | funzionario | volta       |          |             |             |
 
 - **La casetta** ha la veranda a vetri e, in fondo al corridoio, una **scala a due rampe**: quella vecchia era a 51
   gradi e non la saliva nessuno (il giocatore si ferma a 50). Adesso si va in **soffitta**, fra il telaio, gli scatoloni
@@ -706,8 +713,8 @@ ci sono sia nel quartiere sia a Navi. La cantina è un modello a parte, da mette
 - **La casa da finire** (sotto come la casetta): il primo piano è grezzo, all'aperto. Ci si sale dal **ponteggio** a mani
   libere, e dalla scala si scende in casa senza toccare la porta. In cortile il **generatore** (280, a due mani), di sopra
   rame e trapano.
-- **Il meccanico** (dentro come la casetta): mattoni silicati e l'**officina** con la fossa: **motore di macchina** (340, a
-  due mani), batterie (60), trapano, qualche volta l'incasso.
+- **Il meccanico**: mattoni silicati. Dal 26 dicembre è la casa di Ponchutov e non si svaligia più; il **motore di macchina**
+  (340, a due mani) adesso può stare nel garage del funzionario.
 - **Non fatto:** il cane sciolto, la luce che si accende alle 5 dal meccanico, l'asse che cede, la berlina da guidare.
 
 - `npm run piante` controlla anche le villette: mobili uno dentro l'altro o nei muri, porte, giri della famiglia,
