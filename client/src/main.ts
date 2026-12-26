@@ -37,7 +37,8 @@ import { BIKE_ROOM, CAR_ROOM } from './vehicles/room';
 import { createMoped } from './vehicles/moped';
 import { Garage } from './garage/garage';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
-import { createMapModel, tipsFor, tipsHtml } from './game/mapModel';
+import { createBoardMap } from './game/map/board';
+import { tipsFor, tipsHtml } from './game/map/tips';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { warmShaders } from './render/warm';
@@ -243,7 +244,7 @@ async function main() {
   // la lavagna del garage con la mappa del quartiere
   const hangMap = (seed?: number) => {
     // col seme le villette aperte quella notte sono arancioni
-    const m = createMapModel(city, 1.36, { overlay: false, seed });
+    const m = createBoardMap(city, 1.36, seed);
     m.group.position.copy(city.boardCenter);
     m.group.rotation.y = Math.PI / 2;
     scene.add(m.group);

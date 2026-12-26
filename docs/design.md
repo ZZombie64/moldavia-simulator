@@ -152,7 +152,8 @@ mappa del quartiere** e i punti d'interesse (garage, portoni aperti, chiosco, so
 compagni) [deciso], dove si scelgono i ruoli e si esce; il **bancone dello Zio Tolea, il ricettatore**, dove si
 compra per la banda [deciso]; banco da lavoro, divano, frigo [proposta].
 
-**La cartina** (lavagna e mappa in mano, 18 dicembre, chiesto da Davide): oltre a strade e palazzi ci sono le villette
+**La cartina** (18 dicembre, chiesto da Davide; ridisegnata da zero il 26 dicembre, chiesto da Phil: sotto, «Mappa di
+carta»): oltre a strade e palazzi ci sono le villette
 col giardino e lo steccato (arancioni le due aperte stanotte), i posti (piazza, cortili, frutteto e orti con gli
 alberi, campo della scuola, cantiere), il fosso e le scorciatoie. Il cartellino col numero ha il colore del palazzo:
 arancione se stanotte si entra.
@@ -394,6 +395,17 @@ macchina, il chiosco, i compagni col colore del ruolo, le soffiate e, con la rad
 - Ogni soffiata ha una lettera: l'etichetta sta davanti al portone giusto, e di fianco alla mappa (o alla
   lavagna) c'è scritto dove andare: «A · palazzo 7, int. 5 (3° piano, a sinistra)». I piani si contano
   all'italiana (terra, 1°, 2°…).
+
+**Ridisegnata da zero** [chiesto da Phil, 26 dicembre; come: proposta], codice in `client/src/game/map/`:
+
+- Il foglio in mano sta sullo schermo come l'inventario, fuori dalla ripresa a 240 righe, così i testi si leggono. Sulla
+  lavagna c'è lo stesso disegno coi numeri grandi e senza i nomi piccoli.
+- Il fondo è spento. Arancione pieno solo dove si entra stanotte, giallo la base, verde petrolio i posti che servono, col
+  nome scritto accanto. Rosso vuol dire soffiata (e la banca, la notte del colpo).
+- La legenda è una riga e dice solo quello che c'è in quel momento. I compagni hanno il nome, la milizia una stella.
+- Navi ha un foglio alto e stretto coi nomi ai margini e una riga fino all'edificio: niente più lettere, che si
+  confondevano con quelle delle soffiate.
+- Le soffiate: due righe l'una, pericoli in rosso; se lo schermo è basso sparisce l'elenco della roba, mai una soffiata.
 
 ### Upgrade a livelli [deciso: negozio nella base; livelli e prezzi: proposta]
 

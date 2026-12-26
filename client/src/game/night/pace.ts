@@ -21,7 +21,7 @@ export function createPace(n: NightParts) {
     player,
   } = n;
   return function updatePace(dt: number, t: number) {
-    paperMap.raise(dt, st.mapOn, st.enabled, player.feet);
+    paperMap.raise(st.mapOn, st.enabled, player.feet);
     // con la mappa aperta si cammina piano
     st.limp = Math.max(0, st.limp - dt);
     perks.update(dt);
@@ -39,6 +39,7 @@ export function createPace(n: NightParts) {
     if (party?.dancing) player.mods.walk = 0;
     if (!paperMap.visible) return;
     const f = player.feet;
+    const hears = lv('radio') >= 2;
     paperMap.draw(
       {
         self: { x: f.x, z: f.z, yaw: player.yaw },
@@ -47,9 +48,11 @@ export function createPace(n: NightParts) {
           .map((p) => ({
             x: p.pos[0],
             z: p.pos[2],
+            name: p.name,
             color: p.role ? ROLE_COLOR[p.role] : [0.5, 0.5, 0.5],
           })),
-        cops: lv('radio') >= 2 ? militia.positions().map((p) => ({ x: p.x, z: p.z })) : [],
+        cops: hears ? militia.positions().map((p) => ({ x: p.x, z: p.z })) : [],
+        radio: hears,
         car: { x: car.position.x, z: car.position.z, yaw: car.yaw },
       },
       t,

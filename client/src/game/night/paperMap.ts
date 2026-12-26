@@ -1,92 +1,118 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { CITY_SEED, L, NAVI_SHORE_X, gangSeed, type GangState } from '@game/shared';
 import type { Loot } from '../../items/loot';
 import type { Net } from '../../net/net';
 import type { City } from '../../world/city/city';
-import { createMapModel, naviHtml, tipsFor, tipsHtml } from '../mapModel';
+import { NAVI_PAGE, drawNavi } from '../map/navi';
+import { createPen, type Pen } from '../map/pen';
+import { QUARTER_PAGE, drawQuarter } from '../map/quarter';
+import { drawMarks, drawTips, type MapMarks } from '../map/sheet';
+import { tipsFor, tipsHtml } from '../map/tips';
 
 /** il seme del bottino della notte che viene (come lo calcola il server) */
 const lootSeedFor = (gang: GangState) => gangSeed(CITY_SEED, gang);
-type Drawn = Parameters<ReturnType<typeof createMapModel>['update']>[0];
 
-/** La mappa di carta in mano: due fogli (quartiere e Navi) e, accanto, il foglietto delle soffiate. */
+/** la legenda: solo quello che adesso c'è sulla carta; il resto ha il nome scritto accanto */
+const keyHtml = (has: { mates: boolean; radio: boolean; tips: boolean }) =>
+  [
+    ['you', L('tu', 'you', 'tú'), true],
+    ['mate', L('compagni', 'mates', 'tu banda'), has.mates],
+    ['car', L('macchina', 'car', 'coche'), true],
+    ['cop', L('milizia', 'police', 'milicia'), has.radio],
+    ['open', L('stanotte si entra', 'open tonight', 'abierto esta noche'), true],
+    ['tip', L('soffiata', 'tip', 'chivatazo'), has.tips],
+  ]
+    .filter(([, , on]) => on)
+    .map(
+      ([c, s]) => `<li><i class="${c}">${{ tip: 'A', cop: '★' }[c as string] ?? ''}</i>${s}</li>`,
+    )
+    .join('');
+
+/**
+ * La cartina in mano: un foglio di carta sullo schermo, nitido come l'inventario (nella ripresa a 240 righe numeri e
+ * nomi non si leggevano), e accanto l'elenco delle soffiate. Due fogli: il quartiere e, passata la riva del lago, Navi.
+ */
 export function createPaperMap({
   net,
   city,
   loot,
-  camera,
   isDay,
+  heist,
 }: {
   net: Net;
   city: City;
   loot: Loot;
-  camera: THREE.Camera;
   isDay: boolean;
+  heist: boolean;
 }) {
   const gang = net.lobby.gang;
-  let tips = tipsFor(gang, isDay ? lootSeedFor(gang) : net.world.lootSeed, loot.apartments());
-  const mapOpts = { overlay: true, seed: isDay ? lootSeedFor(gang) : net.world.lootSeed };
-  // due fogli: il quartiere e, passata la riva del lago, Navi
-  const quarterMap = createMapModel(city, 0.53, mapOpts);
-  const naviMap = createMapModel(city, 0.53, { ...mapOpts, navi: true });
-  let handMap = quarterMap;
-  // grande quasi quanto lo schermo e dritta, un po' a destra: a sinistra sta l'elenco delle soffiate
-  for (const m of [quarterMap, naviMap]) {
-    m.group.position.set(0.15, -0.7, -0.4);
-    m.group.visible = false;
-    camera.add(m.group);
+  let seed = isDay ? lootSeedFor(gang) : net.world.lootSeed;
+  let tips = tipsFor(gang, seed, loot.apartments());
+  const notes = document.getElementById('map-notes')!;
+  const sheet = document.getElementById('paper-map')!;
+  const [still, live] = sheet.querySelectorAll('canvas') as unknown as [
+    HTMLCanvasElement,
+    HTMLCanvasElement,
+  ];
+  const key = sheet.querySelector('ul')!;
+  let shown = false;
+  let navi = false;
+  let pen: Pen | undefined;
+  let width = 0;
+  let keyed = '';
+
+  /** il disegno fermo: quando la si apre, si cambia foglio o cambia la finestra */
+  function drawStill() {
+    width = still.clientWidth;
+    const points = width * Math.min(2, Math.max(1, devicePixelRatio));
+    const page = navi ? NAVI_PAGE : QUARTER_PAGE;
+    const base = createPen(still, page, points);
+    const now = isDay ? net.lobby.gang : gang;
+    const drawing = navi
+      ? drawNavi(base, { seed, heist })
+      : drawQuarter(base, city, { seed, bridge: !!now.bridge || heist });
+    drawTips(base, drawing, tips, navi ? 11 : 10.5);
+    pen = createPen(live, page, points);
   }
-  const mapNotes = document.getElementById('map-notes')!;
-  let notesOn = false;
-  let notesNavi = false;
-  let mapUp = 0;
+
+  function show(on: boolean, inNavi: boolean) {
+    if (on === shown && inNavi === navi) return;
+    [shown, navi] = [on, inNavi];
+    sheet.classList.toggle('hidden', !on);
+    notes.classList.toggle('hidden', !on || !tips.length);
+    sheet.classList.toggle('navi', inNavi);
+    if (!on) return;
+    drawStill();
+    notes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
+    // con tante soffiate, o con la finestra bassa, il foglietto si stringe; poi se ne va l'elenco della roba
+    notes.classList.remove('many', 'low');
+    for (const c of ['many', 'low'])
+      if (notes.scrollHeight > notes.clientHeight) notes.classList.add(c);
+  }
 
   return {
     get visible() {
-      return handMap.group.visible;
+      return shown;
     },
     /** di giorno le soffiate cambiano con gli acquisti: si rileggono quando la si apre */
     refresh() {
-      tips = tipsFor(net.lobby.gang, lootSeedFor(net.lobby.gang), loot.apartments());
+      seed = lootSeedFor(net.lobby.gang);
+      tips = tipsFor(net.lobby.gang, seed, loot.apartments());
     },
     /** la tira su e giù, e scambia il foglio passata la riva del lago */
-    raise(dt: number, open: boolean, awake: boolean, feet: THREE.Vector3) {
-      mapUp += ((open ? 1 : 0) - mapUp) * Math.min(1, dt * 10);
-      const inNavi = feet.x > NAVI_SHORE_X;
-      const sheet = inNavi ? naviMap : quarterMap;
-      if (sheet !== handMap) {
-        handMap.group.visible = false;
-        handMap = sheet;
-      }
-      handMap.group.visible = mapUp > 0.02;
-      handMap.group.position.y = -0.7 + mapUp * 0.69;
-      const notes = open && awake;
-      if (notes !== notesOn || (notes && inNavi !== notesNavi)) {
-        notesOn = notes;
-        notesNavi = inNavi;
-        if (notes)
-          mapNotes.querySelector('div')!.innerHTML = inNavi
-            ? naviHtml(tips)
-            : tipsHtml(tips, isDay ? net.lobby.gang : gang);
-        mapNotes.querySelector('h3')!.textContent = inNavi
-          ? 'NAVI'
-          : L('SOFFIATE', 'TIPS', 'CHIVATAZOS');
-        mapNotes.classList.toggle('hidden', !notes);
-        // con tante soffiate il foglietto si stringe, per stare tutto nello schermo
-        // e se la finestra è bassa se ne va la legenda: le soffiate contano di più
-        mapNotes.classList.remove('many', 'low');
-        for (const c of ['many', 'low'])
-          if (notes && mapNotes.scrollHeight > mapNotes.clientHeight) mapNotes.classList.add(c);
-      }
+    raise(open: boolean, awake: boolean, feet: THREE.Vector3) {
+      show(open && awake, feet.x > NAVI_SHORE_X);
     },
-    draw(now: Omit<Drawn, 'tips'>, t: number) {
-      handMap.update({ ...now, tips }, t);
+    draw(m: MapMarks & { radio: boolean }, t: number) {
+      if (still.clientWidth !== width) drawStill();
+      pen!.clear();
+      drawMarks(pen!, m, t, navi ? 6.4 : 5);
+      const html = keyHtml({ mates: !!m.mates.length, radio: m.radio, tips: !!tips.length });
+      if (html !== keyed) key.innerHTML = keyed = html;
     },
     dispose() {
-      mapNotes.classList.add('hidden');
-      camera.remove(quarterMap.group, naviMap.group);
-      quarterMap.dispose();
-      naviMap.dispose();
+      notes.classList.add('hidden');
+      sheet.classList.add('hidden');
     },
   };
 }

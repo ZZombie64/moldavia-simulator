@@ -96,7 +96,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   /** qualcuno della banda ha già guardato dietro il calendario del funzionario */
   const knowsCombo = (apt: string) => net.world.opened.includes(comboKey(apt));
   // soffiate: le case più ricche della notte (quella in arrivo, di giorno)
-  const paperMap = createPaperMap({ net, city, loot, camera, isDay });
+  const paperMap = createPaperMap({ net, city, loot, isDay, heist });
 
   const militia = createMilitia({
     scene: d.scene,
