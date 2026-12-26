@@ -353,6 +353,12 @@ agli estremi. Quando l'auto è di qua con chi la guida si passa al quartiere: ch
   mirando. Le quattro tacche del mirino mostrano quanto. Il rinculo rientra da solo quando si smette.
 - **In testa** [proposta]: due volte e mezzo il danno (una volta e mezzo all'assalto, che ha l'elmetto), con segno e suono
   diversi. Lo decide il server.
+- **Le armi rifatte per gli accessori** [chiesto da Phil, 26 dicembre]: canna filettata su tutt'e due, carrello della pistola
+  fresato dove va il punto rosso, slitta sulla mitraglietta, con le mire di ferro che si coricano sotto la lente. Chi ha i
+  mirini ha anche un **freno di bocca, solo estetico**; coi silenziatori c'è il silenziatore. Modelli: `blender/banca/armi.py`.
+- **La ricarica si vede a tappe** [chiesto da Phil, 26 dicembre; com'è: proposta] (`client/src/characters/reload9.ts`): alla
+  pistola il caricatore scivola fuori e la mano batte dentro quello pieno; alla mitraglietta lo si sgancia ruotandolo, lo si
+  butta e si aggancia l'altro; se era vuota si tira il carrello o la leva. I tempi non cambiano. Si vede anche sui compagni.
 - **Ricarica** [proposta]: i colpi contano quando il caricatore è entrato, e se si mette via l'arma a metà va rifatta. Con
   colpi ancora dentro è più corta; l'Armato è il più svelto.
 - **Chi muore** guarda dai compagni [proposta].
@@ -446,6 +452,7 @@ stile plastilina di `docs/assets.md`. Priorità: **1** serve per giocare, **2** 
 | Mitraglietta 9mm, in mano e a terra                  | Nuovo                                                  | 1   |
 | Silenziatore per la pistola                          | Nuovo                                                  | 1   |
 | Mirino a punto rosso e mirino olografico             | Fatti (`blender/banca/mirini.py`)                      | 2   |
+| Freni di bocca, pistola e mitraglietta               | Fatti (`blender/banca/armi.py`)                        | 2   |
 | Caricatori delle due armi e scatola di munizioni 9mm | Nuovo                                                  | 1   |
 | Trapano da caveau col treppiede e la punta che gira  | Nuovo                                                  | 1   |
 | Tronchesi e tester dell'Hacker                       | Nuovo                                                  | 2   |

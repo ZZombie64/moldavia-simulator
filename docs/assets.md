@@ -706,7 +706,7 @@ Le borse dell'inventario, aperte e viste dall'alto: `borsa-aperta` (catalogo `ca
 
 La stanza delle cassette di sicurezza (`blender/banca/cassette.py`): `cassette-sicurezza` (varianti `a`, `b`, `c`, `forzare`), `cassetta-banca`, `cancellata-cassette`, `tavolo-consulta`, `lampada-consulta`, `banco-registro`. 🆕
 
-Il colpo in banca (`blender/banca/banca.py`, catalogo `catalog/navi/banca.ts`): caveau, sportelli, allarme, oro, armi
+Il colpo in banca (`blender/banca/banca.py`, le armi in `blender/banca/armi.py`, catalogo `catalog/navi/banca.ts`): caveau, sportelli, allarme, oro, armi
 9mm, trapano, lavagna del colpo, `sacco-cadavere`, `scatola-sacchi`, `cassone-banca`, `leva-raggi`, `emettitore-raggi`, `tessera-banca`, `cercapersone`, `armadio-elettrico`, `banco-conta`, `cassetta-banca` (chiusa e `aperta`), `trapano-vecchio` e `bottino-pianteBanca`. Van e auto della fuga in `blender/banca/mezzi.py`;
 guardie della banca e tornitore in `blender/gente/gente.py`. 🆕
 

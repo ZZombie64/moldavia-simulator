@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import type { Held, ItemKind, PlayerState, Weapon } from '@game/shared';
+import { WEAPONS, type Held, type ItemKind, type PlayerState, type Weapon } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
-import { mountOptic } from './optics';
+import { RELOAD9, othersReload } from './reload9';
+import { BRAKE, foldSights, mountMuzzle, mountOptic } from './optics';
 import { makePuppetRig } from './puppet';
 import { createWobble, type Wobble } from './wobble';
 
 const X = new THREE.Vector3(1, 0, 0);
+const Z = new THREE.Vector3(0, 0, 1);
 const tilt = new THREE.Quaternion();
 const STEP = 1 / 12; // i pupazzi si muovono a passo uno, come lo stop-motion
 
@@ -39,6 +41,9 @@ interface Puppet {
   pitch: number;
   kick: number;
   reload: boolean;
+  /** quando ha cominciato a ricaricare (ms), e i pezzi della 9mm che si muovono */
+  reloadAt: number;
+  parts: Record<string, THREE.Object3D> | null;
   crouch: boolean;
   /** il Forte che tiene qualcuno: braccia in avanti */
   lifting: boolean;
@@ -83,10 +88,14 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         )
       : null;
     e.weaponObj = gun?.group ?? null;
+    e.parts = gun && (w === 'pistola9' || w === 'mitra9') ? gun.tags : null;
     if (gun) e.muzzle.copy(gun.anchors['bocca']!);
     // il segno nella lente lo vede solo chi mira
-    if (gun && optics && (w === 'pistola9' || w === 'mitra9'))
+    if (gun && optics && (w === 'pistola9' || w === 'mitra9')) {
       mountOptic(gun, w).tags['reticolo']!.visible = false;
+      e.muzzle.copy(mountMuzzle(gun, BRAKE[w]).tip);
+      foldSights(gun, true);
+    }
     if (!e.weaponObj) {
       // le braccia tornano a dondolare (il fianco lo rimette characters/wobble.ts)
       for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
@@ -103,20 +112,33 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     if (!e.weapon || !e.weaponObj) return;
     const both = e.weapon === 'fucile' || e.weapon === 'mitra9';
     // l'arma segue lo sguardo e scatta in su a ogni colpo; ricaricando si abbassa e la sinistra lavora sotto
-    const up = e.reload
-      ? -0.35
-      : THREE.MathUtils.clamp(e.pitch, -1.1, 1.1) +
-        e.kick * (e.weapon === 'fucile' ? 0.6 : e.weapon === 'mitra9' ? 0.12 : 0.35);
+    const nine = e.weapon === 'pistola9' || e.weapon === 'mitra9' ? e.weapon : null;
+    // non si sa se era vuoto: la durata è una via di mezzo
+    const p =
+      e.reload && nine
+        ? Math.min(1, (performance.now() - e.reloadAt) / (WEAPONS[nine].reload * 900))
+        : 1;
+    const at = p < 1 ? othersReload(p) : null;
+    const clip = e.parts?.['caricatore'];
+    if (clip && nine) clip.visible = p >= 1 || p < RELOAD9[nine].out || p > 0.56;
+    const up = at
+      ? THREE.MathUtils.clamp(e.pitch, -0.5, 0.5) + at[2]!
+      : e.reload && !nine
+        ? -0.35
+        : THREE.MathUtils.clamp(e.pitch, -1.1, 1.1) +
+          e.kick * (e.weapon === 'fucile' ? 0.6 : e.weapon === 'mitra9' ? 0.12 : 0.35);
     for (const b of e.elbows) b?.rotation.set(0, 0, 0);
     e.arms.d?.rotation.set(1.42 + up, both ? 0.45 : 0.05, 0, 'YXZ');
-    if (e.reload)
+    if (at) e.arms.s?.rotation.set(at[0]! + e.pitch * 0.5, at[1]!, 0, 'YXZ');
+    else if (e.reload && !nine)
       e.arms.s?.rotation.set(0.85 + Math.sin(performance.now() / 130) * 0.3, -0.6, 0, 'YXZ');
     else if (both) e.arms.s?.rotation.set(1.36 + up, -0.6, 0, 'YXZ');
     if (e.arms.d)
       e.weaponObj.quaternion
         .copy(e.arms.d.quaternion)
         .invert()
-        .multiply(tilt.setFromAxisAngle(X, up));
+        .multiply(tilt.setFromAxisAngle(X, up))
+        .multiply(tilt.setFromAxisAngle(Z, -(at?.[3] ?? 0)));
   };
 
   /** con la posa la roba va nel mondo e la si insegue piano; senza, torna in mano al pupazzo */
@@ -196,6 +218,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             pitch: 0,
             kick: 0,
             reload: false,
+            reloadAt: 0,
+            parts: null,
             crouch: false,
             lifting: false,
             downUntil: 0,
@@ -206,6 +230,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         e.yaw = p.yaw;
         e.crouch = !!p.crouch;
         e.pitch = p.pitch ?? 0;
+        if (p.reload && !e.reload) e.reloadAt = performance.now();
         e.reload = !!p.reload;
         if (e.lifting && !p.lift) for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
         e.lifting = !!p.lift;
