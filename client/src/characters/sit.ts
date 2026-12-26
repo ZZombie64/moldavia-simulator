@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GETAWAY_SKY, SEDAN } from '../assets/catalog/veicoli/berlina';
+import { VAN_BODY } from '../assets/catalog/veicoli/furgone';
 import { HAND } from '../assets/gente';
 
 // Come si siede chi sta su un mezzo: ogni posto ha la sua posa (POSES), con la grandezza, la schiena, dove tengono le
@@ -25,7 +26,7 @@ interface Pose {
   /** punte dei piedi in su (rad) */
   toe?: number;
 }
-export type SeatKind = 'berlina' | 'fuga' | 'motorino' | 'moto' | 'van';
+export type SeatKind = 'berlina' | 'fuga' | 'motorino' | 'moto' | 'van' | 'furgone';
 
 /** la stessa cosa a sinistra e a destra di z */
 const pair = (x: number, y: number, z: number, half: number): [P3, P3] => [
@@ -64,6 +65,20 @@ const van = (wheel: boolean): Pose => ({
   feet: pair(1.22, 0.7, -0.47, 0.1),
   toe: 0.3,
 });
+/** nel furgone aggiustato della banda si sta dritti: due davanti e tre sulla panca, coi posti di VAN_BODY.seats */
+const gangVan = (): Pose[] =>
+  VAN_BODY.seats.map(([x, y, z], i) => {
+    const front = i < 2;
+    return {
+      size: front ? 0.95 : 0.9,
+      sky: VAN_BODY.skyY - 0.01,
+      hip: [x + (front ? 0.08 : 0.06), y + 0.06, z],
+      lean: i ? 0.16 : 0.12,
+      hands: i ? undefined : pair(VAN_BODY.steering.x - 0.03, VAN_BODY.steering.y - 0.01, z, 0.2),
+      feet: pair(x + (i ? 0.52 : 0.6), VAN_BODY.floor + 0.12, z, 0.1),
+      toe: i ? 0 : 0.3,
+    };
+  });
 const POSES: Record<SeatKind, Pose[]> = {
   berlina: car(SEDAN.roof - 0.05, SEDAN.roof - 0.05),
   fuga: car(GETAWAY_SKY + 0.02, GETAWAY_SKY),
@@ -103,6 +118,7 @@ const POSES: Record<SeatKind, Pose[]> = {
     },
   ],
   van: [van(true), van(false)],
+  furgone: gangVan(),
 };
 
 interface Rig {
