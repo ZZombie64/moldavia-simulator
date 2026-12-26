@@ -1,37 +1,12 @@
 import type { RGB } from '../../../render/clay';
+import { digitRects } from '../../digits';
 import { defineAssets, type Kit } from '../../kit';
 
 // Gli abbellimenti del garage fatti apposta (LUXURY in shared/src/garage.ts); gli altri sono mobili di casa.
 
 const WOOD: RGB = [0.3, 0.14, 0.07];
-const FELT: RGB = [0.06, 0.32, 0.17];
 const DARK: RGB = [0.07, 0.07, 0.08];
 const BRASS: RGB = [0.62, 0.47, 0.18];
-
-/** il biliardo, lungo lungo z: gambe, sponde e buche. Palle e stecca le muove garage/billiards.ts */
-function billiard(k: Kit) {
-  const [hx, hz, top] = [0.72, 1.3, 0.84];
-  for (const x of [-1, 1])
-    for (const z of [-1, 0, 1]) {
-      k.box(x * (hx - 0.14), 0.32, z * (hz - 0.16), 0.17, 0.64, 0.17, WOOD);
-      k.box(x * (hx - 0.14), 0.05, z * (hz - 0.16), 0.23, 0.1, 0.23, WOOD);
-    }
-  k.box(0, 0.7, 0, hx * 2 - 0.12, 0.2, hz * 2 - 0.12, WOOD);
-  k.box(0, top - 0.025, 0, hx * 2 - 0.16, 0.05, hz * 2 - 0.16, FELT);
-  for (const s of [-1, 1]) {
-    k.box(s * (hx - 0.05), top + 0.03, 0, 0.13, 0.11, hz * 2, WOOD);
-    k.box(0, top + 0.03, s * (hz - 0.05), hx * 2, 0.11, 0.13, WOOD);
-    // il gommino delle sponde
-    k.box(s * (hx - 0.135), top + 0.02, 0, 0.05, 0.05, hz * 2 - 0.34, [0.05, 0.26, 0.14]);
-    k.box(0, top + 0.02, s * (hz - 0.135), hx * 2 - 0.34, 0.05, 0.05, [0.05, 0.26, 0.14]);
-    for (const z of [-1, 0, 1]) {
-      const at = [s * (hx - (z ? 0.13 : 0.08)), z * (hz - 0.13)] as const;
-      k.cyl(at[0], top + 0.05, at[1], 0.075, 0.08, DARK);
-      k.cyl(at[0], top + 0.075, at[1], 0.09, 0.03, BRASS);
-    }
-  }
-  k.collider(0, 0.46, 0, hx * 2, 0.92, hz * 2);
-}
 
 /** il televisore a retroproiezione: grande come un armadio, col monoscopio acceso. Davanti +x */
 function bigTv(k: Kit) {
@@ -352,43 +327,65 @@ export const LUSSO = defineAssets([
     },
   },
   {
+    // in Blender (blender/biliardo/biliardo.py), come palle, stecca e lampada: le muove garage/billiards.ts
     id: 'biliardo',
-    name: 'Biliardo da piramide russa, lungo 2,6 lungo z',
+    name: 'Biliardo da piramide russa, vecchio e rattoppato, lungo 2,6 lungo z',
     cat: 'garage',
-    build: billiard,
+    build: (k) => k.model('biliardo'),
   },
   {
+    // n: il numero dipinto sulle bianche
     id: 'palla-biliardo',
-    name: 'Palla da biliardo, raggio 3,4 cm (bianca, o la battente rossa)',
+    name: 'Palla da biliardo, raggio 3,4 cm (bianca col numero n, o la battente rossa)',
     cat: 'garage',
     variants: ['bianca', 'battente'],
+    n: 8,
     build(k) {
-      const c: RGB = k.variant === 'battente' ? [0.5, 0.05, 0.05] : [0.9, 0.87, 0.78];
-      k.blob(0, 0, 0, 0.034, 0.034, 0.034, c);
-      // il numero, o il puntino: si vede che rotola
+      k.model('palla-biliardo');
+      if (k.variant === 'battente') return;
+      const size = 0.021;
       for (const s of [-1, 1])
-        k.blob(0, s * 0.0275, 0, 0.0065, 0.0072, 0.0065, k.variant === 'battente' ? BRASS : DARK);
+        for (const r of digitRects(k.n)) {
+          const [u, v] = [r.u * size, r.v * size];
+          const y = Math.sqrt(0.034 ** 2 - u * u - v * v);
+          k.box(u, s * y, -s * v, r.w * size, 0.0014, r.h * size, [0.13, 0.05, 0.05]);
+        }
     },
   },
   {
     // la punta nell'origine, il manico verso +z
     id: 'stecca',
-    name: 'Stecca da biliardo, lunga 1,45',
+    name: 'Stecca da biliardo col manico nastrato, lunga 1,45',
+    cat: 'garage',
+    build: (k) => k.model('stecca'),
+  },
+  {
+    // origine al centro del tubo, a 97 cm dal soffitto
+    id: 'lampada-biliardo',
+    name: 'Lampada a tre campane per il biliardo, lunga 1,9 lungo z (una lampadina è fulminata)',
     cat: 'garage',
     build(k) {
-      const rot: [number, number, number] = [Math.PI / 2, 0, 0];
-      k.cyl(0, 0, 0.012, 0.0062, 0.024, [0.25, 0.4, 0.6], { rot });
-      k.cyl(0, 0, 0.42, 0.0075, 0.8, [0.76, 0.58, 0.34], { rot });
-      k.cyl(0, 0, 1.13, 0.0125, 0.64, WOOD, { rot });
-      k.cyl(0, 0, 0.82, 0.0132, 0.03, BRASS, { rot });
+      k.model('lampada-biliardo');
+      for (const z of [-0.68, 0]) k.light(0, -0.25, z, [1, 0.8, 0.5], 0.85, 3.6);
     },
   },
   {
     // si allunga con chi la usa (scala z)
     id: 'mira-biliardo',
-    name: 'Linea di mira del biliardo, lunga 1 verso −z',
+    name: 'Mira del biliardo: riga lunga 1 verso −z, o il cerchio dove arriva la battente',
     cat: 'garage',
-    build: (k) => k.box(0, 0, -0.5, 0.004, 0.002, 1, [0.9, 0.86, 0.6], { layer: 'glow' }),
+    variants: ['riga', 'cerchio'],
+    build(k) {
+      // niente glow: di giorno si spegnerebbe
+      const c: RGB = [1, 0.97, 0.78];
+      if (k.variant === 'riga') return k.box(0, 0, -0.5, 0.007, 0.002, 1, c);
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        k.box(Math.sin(a) * 0.032, 0, Math.cos(a) * 0.032, 0.0104, 0.002, 0.006, c, {
+          rot: [0, a, 0],
+        });
+      }
+    },
   },
   {
     id: 'televisore-grande',

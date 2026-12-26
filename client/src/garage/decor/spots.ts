@@ -89,6 +89,7 @@ export const PIECES: Record<LuxuryId, Piece> = {
   },
   biliardo: {
     asset: 'biliardo',
+    opts: { fine: true },
     half: [0.72, 0.46, 1.3],
     at: { 3: [[BILLIARD.x - GARAGE_AT.x, 0.03, BILLIARD.z - GARAGE_AT.z, NORTH]] },
   },

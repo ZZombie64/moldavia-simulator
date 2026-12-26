@@ -101,11 +101,11 @@ export class Garage {
   }
 
   get lights() {
-    return [...this.lamps.lights, ...this.luxury.lights];
+    return [...this.lamps.lights, ...this.luxury.lights, ...this.billiards.lights];
   }
 
   lit(l: PointLight) {
-    return this.lamps.lights.includes(l) || this.luxury.lights.includes(l);
+    return [this.lamps, this.luxury, this.billiards].some((o) => o.lights.includes(l));
   }
 
   /** lo snapshot del server */
@@ -182,7 +182,7 @@ export class Garage {
     this.lamps.update(dt, this.state);
     this.radio.update(this.state, () => Date.now() + this.clockSkew);
     this.persian.update(dt);
-    this.billiards.update(dt);
+    this.billiards.update(dt, this.state.light);
     this.luxury.update(dt, this.state, this.camera);
   }
 

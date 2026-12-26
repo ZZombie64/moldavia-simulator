@@ -3585,44 +3585,215 @@ body.bags
   }
 }
 
-/* ---- il biliardo: punti, forza e comandi, in basso ---- */
+/* ---- il biliardo (garage/billiardsHud.ts): la lavagnetta è gesso su ardesia, il resto è della videocamera ---- */
 #billiards {
   position: fixed;
-  left: 50%;
-  bottom: 5vh;
-  transform: translateX(-50%);
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-  text-align: center;
+  inset: 0;
   pointer-events: none;
 }
-#billiards.hidden {
-  display: none;
+#billiards > * {
+  position: absolute;
+  zoom: calc(var(--h) * var(--z));
 }
-#billiards .score {
+/* con la stecca in mano si guarda solo il tavolo */
+body.billiards
+  :is(#heist-goals, #heist-marks, #corner, #crosshair, #prompt, #body-osd, #gun-osd, #skill-osd) {
+  visibility: hidden;
+}
+#billiards .slate {
+  top: 62px;
+  left: 34px;
+  box-sizing: border-box;
+  width: 268px;
+  padding: 9px 14px 10px;
+  border: 7px solid #6b4526;
+  border-color: #7d5330 #5b391f #4e301a #6f4727;
+  background: var(--cancellato), var(--ardesia);
+  box-shadow: 4px 5px 0 rgb(0 0 0 / 0.5);
+  color: var(--gesso);
+  font: 700 17px/1.25 var(--mano);
+  transform: rotate(-0.8deg);
+}
+#billiards .slate h3 {
+  margin: 0 0 6px;
+  border-bottom: 2px solid rgb(233 230 214 / 0.55);
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+}
+#billiards .slate ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#billiards .slate li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  margin-bottom: 5px;
+  padding-left: 18px;
+  position: relative;
+  opacity: 0.72;
+}
+#billiards .slate li.on {
+  color: var(--gesso-giallo);
+  opacity: 1;
+}
+#billiards .slate li.on::before {
+  content: '›';
+  position: absolute;
+  left: 2px;
+  top: -4px;
+  font-size: 24px;
+}
+#billiards .slate span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#billiards .slate li > b {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  font-size: 30px;
+  line-height: 1;
+}
+#billiards .slate li div {
+  display: flex;
+  gap: 5px;
+  margin-top: 3px;
+}
+/* le palle: i cerchi da riempire col gesso */
+#billiards .slate li i {
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid rgb(233 230 214 / 0.45);
+  border-radius: 50%;
+}
+#billiards .slate li i.in {
+  border-color: var(--gesso);
+  background: var(--gesso);
+}
+#billiards .slate p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+#billiards .say {
+  left: 0;
+  right: 0;
+  top: 21%;
+  display: none;
+  text-align: center;
+  color: var(--osd);
+  text-shadow: var(--bordo);
+}
+#billiards .say.on {
+  display: block;
+}
+#billiards .say b {
+  display: block;
+  font-size: 34px;
+}
+#billiards .say small {
+  font-size: 18px;
+}
+#billiards .say.good b {
+  color: var(--osd-giallo);
+}
+#billiards .say.bad b {
+  color: var(--osd-rosso);
+}
+#billiards .shot {
+  left: 50%;
+  bottom: 76px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transform: translateX(-50%);
+}
+#billiards .shot.off {
+  visibility: hidden;
+}
+/* la battente vista da dietro: il punto è dove la si prende */
+#billiards .spin {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 50% / 1px 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 50% / 100% 1px no-repeat,
+    #92241b;
+  box-shadow:
+    0 0 0 2px var(--osd),
+    0 0 0 4px #000;
+}
+#billiards .spin i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--osd-azzurro);
+  box-shadow: 0 0 0 2px #000;
+}
+#billiards .force span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  text-shadow: var(--bordo);
+}
+#billiards .force b {
+  visibility: hidden;
+}
+#billiards .force.on b {
+  visibility: visible;
+}
+#billiards .bar {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border: 2px solid var(--osd);
+  background: var(--osd-fondo);
+  box-shadow: 0 0 0 2px #000;
+}
+#billiards .bar i {
+  width: 11px;
+  height: 16px;
+  background: rgb(236 232 218 / 0.16);
+}
+#billiards .bar i.in {
+  background: var(--osd-verde);
+}
+#billiards .bar i.in:nth-child(n + 9) {
+  background: var(--osd-giallo);
+}
+#billiards .bar i.in:nth-child(n + 16) {
+  background: var(--osd-rosso);
+}
+#billiards .keys {
+  left: 0;
+  right: 0;
+  bottom: 14px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 14px;
+  gap: 5px 14px;
+  margin: 0;
+  padding: 0 190px;
+  list-style: none;
+  font-size: 14px;
+  text-shadow: var(--bordo);
 }
-#billiards :is(.score span, small) {
-  padding: 3px 8px;
-  background: rgb(0 0 0 / 0.65);
-}
-#billiards .score .on {
-  color: #1b1410;
-  background: #f5cf4b;
-}
-#billiards .power {
-  width: 260px;
-  height: 10px;
-  border: 2px solid #f2ead8;
-  background: rgb(0 0 0 / 0.65);
-}
-#billiards .power i {
-  display: block;
-  width: 0;
-  height: 100%;
-  background: #f5cf4b;
+#billiards .keys kbd {
+  margin-right: 6px;
+  padding: 0 5px;
+  background: var(--osd);
+  color: var(--osd-nero);
+  font: 700 13px/1.4 var(--camera);
+  text-shadow: none;
 }

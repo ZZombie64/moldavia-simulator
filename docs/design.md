@@ -189,8 +189,12 @@ il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. 
 [chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box: quadro 150, lucine
 di Natale 200, orologio a cucù 350. Dall’officina: ventilatore 400, acquario 900. Nel capannone: pendolo 1.200, mobile bar
 1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000. **Il biliardo si gioca** [chiesto da Phil]: piramide
-russa a turni, vince chi arriva a 8 palle; si mira, si tiene premuto per la forza, e il tiro lo calcola il server
-(`shared/src/billiards.ts`). **Gli altri abbellimenti si muovono e si usano con E** [chiesto da Phil, 25 dicembre; cosa fa ognuno:
+russa a turni, vince chi arriva a 8 palle; chi ne imbuca una tira ancora, la battente in buca passa il turno. Rifatto il 26
+dicembre [chiesto da Phil; numeri e tasti: proposta]: si mira col mouse (SHIFT: piano), si tiene premuto e si tira indietro la
+stecca per la forza, col destro si sceglie dove colpire la palla (effetto, seguito, ritorno), SPAZIO guarda dall’alto, R due
+volte rifà la piramide. La stecca di chi tira la vedono tutti; il tiro lo calcola il server, e ogni client rifà la stessa
+simulazione (`shared/src/billiards.ts`). **L’auto messa da parte** nel capannone si vede con la sua vernice e i pezzi che ha
+montati (`vehicles/car/still.ts`). **Gli altri abbellimenti si muovono e si usano con E** [chiesto da Phil, 25 dicembre; cosa fa ognuno:
 proposta], anche di notte, e quello che si vede è uguale per tutta la banda: ai pesci si dà da mangiare e salgono tutti, il
 cucù e la pendola segnano l’ora vera (il cucù venti minuti avanti) e suonano, il televisore ha cinque canali, le lucine tre
 giochi di luce, l’insegna tre modi, il ventilatore due velocità, il quadro tre stampe; al mobile bar ci si versa un cognac,
