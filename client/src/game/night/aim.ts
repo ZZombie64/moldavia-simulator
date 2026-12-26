@@ -48,6 +48,8 @@ export type Focus =
   | { type: 'car'; point: THREE.Vector3 }
   | { type: 'moped'; point: THREE.Vector3 }
   | { type: 'sidecar'; point: THREE.Vector3 }
+  /** la moto della banda */
+  | { type: 'moto'; point: THREE.Vector3 }
   | { type: 'ride'; point: THREE.Vector3; id: JobRide }
   /** il furgone della banda: di fianco, o dietro dove si carica */
   | { type: 'van'; point: THREE.Vector3; back: boolean }
@@ -81,6 +83,7 @@ export function createAim(n: NightParts) {
     secrets,
     jobs,
     van,
+    moto,
     away,
     knowsCombo,
     lookingAt,
@@ -234,6 +237,8 @@ export function createAim(n: NightParts) {
       focus = { type: 'moped', point: moped.point() };
     if (!focus && !player.riding && sidecar && lookingAt(sidecar.point(), 2.6, 0.7))
       focus = { type: 'sidecar', point: sidecar.point() };
+    if (!focus && !player.riding && moto.ride && lookingAt(moto.ride.point(), 2.6, 0.7))
+      focus = { type: 'moto', point: moto.ride.point() };
     if (!focus && !player.riding)
       for (const [id, r] of jobs.rides)
         if (r.position.distanceTo(player.feet) < 4.2 && lookingAt(r.point(), 5, 0.6))

@@ -1,4 +1,5 @@
-import type { CarState, Vec3 } from './index';
+import type { CarState, GangState, Vec3 } from './index';
+import { tl } from './lang';
 
 // Ponchutov, il meccanico [deciso da Phil, 26 dicembre]: l'officina sul viale, dietro la villetta 136. Di giorno da lui si
 // comprano i pezzi dell'auto, l'auto della fuga e il furgone (portando la macchina davanti alla porta); quello che la banda ha già
@@ -27,6 +28,18 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const nearMechanic = (p: Vec3) => flat(p, inWorkshop(0, 0)) < 10.5 && p[1] < 3;
 /** l'auto è sul piazzale, davanti alla porta */
 export const carAtMechanic = (car: Pick<CarState, 'pos'>) => flat(car.pos, APRON) < 4.5;
+/**
+ * La moto col sidecar [deciso da Phil, 26 dicembre]: la vende se un colpo in banca è riuscito con quella preparazione già
+ * fatta. Poi sta fuori dal garage, di giorno e di notte; nel colpo resta a casa (lì serve sempre quella rubata)
+ */
+export const GANG_MOTO = tl(
+  { name: 'Moto col sidecar', price: 5000 },
+  { name: 'Sidecar motorbike' },
+  { name: 'Moto con sidecar' },
+);
+/** come si chiama nei messaggi (SidecarState.apt, sidecarRide.which) */
+export const GANG_MOTO_ID = 'banda';
+export const motoUnlocked = (gang: Pick<GangState, 'heist'>) => !!gang.heist?.moto;
 /** fin qui si trascina il furgone (con la macchina ci si ferma anche sul viale) */
 export const VAN_DROP_R = 9;
 export const vanDelivered = (p: Vec3) => flat(p, APRON) < VAN_DROP_R;

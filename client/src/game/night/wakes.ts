@@ -6,7 +6,7 @@ import type { NightParts } from './parts';
 
 /** Marmitte, polvere e sgommate di tutto quello che guida la banda, delle volanti e del traffico. */
 export function createWakes(n: NightParts) {
-  const { d, net, city, car, moped, sidecar, jobs, van, player } = n;
+  const { d, net, city, car, moped, sidecar, jobs, van, moto, player } = n;
   const wake = createWake({
     smoke: d.smoke,
     wreck: d.wreck,
@@ -78,6 +78,7 @@ export function createWakes(n: NightParts) {
     });
     for (const [id, r] of [
       ['moto', sidecar] as const,
+      ['motobanda', moto.ride] as const,
       ['furgone', van.ride] as const,
       ...jobs.rides,
     ]) {

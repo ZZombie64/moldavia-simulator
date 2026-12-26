@@ -265,6 +265,7 @@ export class BankJob {
     this.room.bikes.motoBy = null;
     // il furgone resta a casa: si scappa con l'auto rubata
     this.room.van.state = null;
+    this.room.bikes.own = null;
     this.setups = null;
     this.room.world.openDoors = [];
     this.room.world.heist = this.room.heist.state;
@@ -331,6 +332,7 @@ export class BankJob {
     const p = this.prep;
     if (ok) {
       // la roba usata non c'è più, trapano compreso: per il prossimo si ricomincia, e la banca riapre cambiata
+      if (p.done.includes('moto')) p.moto = true;
       p.done = [];
       p.photos = [];
       p.seed = 1 + Math.floor(Math.random() * 1e6);

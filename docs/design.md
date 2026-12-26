@@ -205,7 +205,10 @@ villetta 136 (la «P» sulla mappa) e vende lui, di giorno, i pezzi dell'auto, l
 suoi pezzi: prezzi e sblocchi di prima (`shared/src/mechanic.ts`). La macchina si porta sul piazzale; il furgone si trascina da
 Navi fino a lui, non più al garage. **Le lamiere** sono facoltative e valgono per un colpo: 600 lei, oppure gratis portandogli di
 notte un samovar rubato; l'auto della fuga prende il 25% di danni in meno. Da lui non si ruba, né in officina né in casa. Sul
-retro c'è un'auto piantata nel muro, solo da guardare. Scartati da Phil: ricomprare roba d'auto e le targhe false.
+retro c'è un'auto piantata nel muro, solo da guardare. **La moto col sidecar** [deciso da Phil, 26 dicembre: sblocco e prezzo; il
+resto: proposta]: se un colpo riesce con la preparazione della moto già fatta (anche in meno di cinque), lui ne vende una alla
+banda per 5.000 lei. Sta fuori dal garage, la guida chiunque, di giorno e di notte, e si sente come l'altra; ci si sta in uno. Nel
+colpo resta a casa: in cinque serve sempre quella rubata, come per l'auto della fuga. Scartati da Phil: ricomprare roba d'auto e le targhe false.
 
 **Cosa si sblocca e come** [chiesto da Phil, 25 dicembre; cosa sta dove: proposta]: una regola sola, `lockOf` in
 `shared/src/locks.ts`, letta da server e negozi. La roba può chiedere un grado, un garage o un achievement, e il negozio

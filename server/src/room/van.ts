@@ -133,7 +133,7 @@ export class Van {
     if (!s || !this.room.gang.van?.fixed || !this.near(userId, 5) || this.aboard(userId)) return;
     const { bikes, car, job } = this.room;
     if (car.seats.includes(userId) || job.setups?.riders.includes(userId)) return;
-    if ([bikes.moped.rider, bikes.sidecar?.rider].includes(userId)) return;
+    if ([bikes.moped.rider, bikes.sidecar?.rider, bikes.own?.rider].includes(userId)) return;
     if (!s.rider) s.rider = userId;
     else {
       const free = s.mates!.indexOf(null);

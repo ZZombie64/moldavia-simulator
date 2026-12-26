@@ -32,6 +32,7 @@ import { createOffice } from '../../npc/office';
 import { createPlaces, keepers } from '../../npc/places';
 import { createResidents } from '../../npc/residents';
 import { toast } from '../../ui/screens';
+import { createGangMoto } from '../../vehicles/gangMoto';
 import { createGangVan } from '../../vehicles/gangVan';
 import { createSidecar } from '../../vehicles/sidecar';
 import { createAnnexes, vintners } from '../annexes';
@@ -317,6 +318,14 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     gang: () => net.lobby.gang,
     cargo: () => Object.values(net.world.items).filter((s) => s.at === 'van').length,
   });
+  /** la moto della banda, comprata da Ponchutov (vehicles/gangMoto.ts) */
+  const moto = createGangMoto({
+    scene: d.scene,
+    phys: d.phys,
+    heightAt: city.heightAt,
+    selfId: net.selfId,
+    send: net.send,
+  });
   /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
   const guards =
     isDay || heist
@@ -384,6 +393,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     sidecar,
     jobs,
     van,
+    moto,
     guards,
     rescue,
     barricades,

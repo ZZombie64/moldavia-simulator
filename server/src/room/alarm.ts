@@ -142,7 +142,8 @@ export class Alarm {
     const riding = (id: string) =>
       this.room.car.seats.includes(id) ||
       this.room.bikes.moped.rider === id ||
-      this.room.bikes.sidecar?.rider === id;
+      this.room.bikes.sidecar?.rider === id ||
+      this.room.bikes.own?.rider === id;
     const on = this.room.npcs.filter((n) => n.seat === 0 && n.mode === 'chase' && !n.lost);
     const lead = on.find((n) => n.prey && riding(n.prey));
     if (!lead) {

@@ -129,6 +129,7 @@ export function createNight(d: NightDeps) {
     annexes,
     sidecar,
     van,
+    moto,
     jobs,
     guards,
     rescue,
@@ -449,7 +450,9 @@ export function createNight(d: NightDeps) {
     /** furgone e auto del colpo in giro: il traffico ci sta attento */
     heistRides: () => [
       ...jobs.onRoad,
-      ...(van.ride ? [{ pos: van.ride.position, yaw: van.ride.yaw, speed: van.ride.speed }] : []),
+      ...[van.ride, moto.ride].flatMap((r) =>
+        r ? [{ pos: r.position, yaw: r.yaw, speed: r.speed }] : [],
+      ),
     ],
     /** inventario aperto o arrestato: niente pausa se si perde il puntatore */
     get uiOpen() {
@@ -543,6 +546,7 @@ export function createNight(d: NightDeps) {
       car,
       sidecar,
       van,
+      moto,
       jobs,
       heistMusic,
       barricades,
@@ -606,6 +610,7 @@ export function createNight(d: NightDeps) {
     guards?.dispose();
     sidecar?.dispose();
     van.dispose();
+    moto.dispose();
     jobs.dispose();
     car.setGetaway(false);
     hintHud?.dispose();

@@ -85,6 +85,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     office,
     sidecar,
     van,
+    moto,
     villaGates,
     bridge,
     homes,
@@ -162,6 +163,18 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
               body: sidecar.collider.parent()?.handle,
               top: 1.5,
               occupants: sidecar.rider ? [sidecar.rider] : [],
+            },
+          ]
+        : []),
+      ...(moto.ride
+        ? [
+            {
+              key: 'motobanda' as const,
+              pos: moto.ride.position,
+              speed: moto.ride.speed,
+              body: moto.ride.collider.parent()?.handle,
+              top: 1.5,
+              occupants: moto.ride.people,
             },
           ]
         : []),

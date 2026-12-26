@@ -266,6 +266,8 @@ export type GarageAction =
   /** rimettere in piedi il furgone portato da Navi, e i suoi pezzi (van.ts) */
   | { do: 'van' }
   | { do: 'vanPart'; id: string }
+  /** la moto col sidecar da Ponchutov (mechanic.ts) */
+  | { do: 'moto' }
   /** al biliardo (billiards.ts): prendere la stecca, far vedere dove si mira, tirare, rifare la piramide */
   | { do: 'cue' }
   | { do: 'aim'; dx: number; dz: number; pull: number }
