@@ -16,7 +16,7 @@ import {
   PHOTO_NAME,
   PHOTO_TIP,
   PLANS_ITEM,
-  SILENCERS_PRICE,
+  TURNER_PRICE,
   jobItemsTonight,
   setupRumor,
   L,
@@ -24,7 +24,9 @@ import {
   TURNER,
   pick,
   rankOf,
-  silencersReady,
+  gunWork,
+  turnerBusy,
+  workReady,
   vanZone,
   type ClientMessage,
   type GangState,
@@ -202,7 +204,10 @@ export function createJobs(d: JobsDeps) {
   }
 
   // ---- il tornitore
-  const turner = open() && !done('silenziatori') ? assetMesh('tornitore').group : null;
+  /** cosa gli si è chiesto sulla lavagna: silenziatori o mirini */
+  const work = () => gunWork(d.gang().heist!);
+  const workName = () => pick(SETUP_CARD[work()].name).toLowerCase();
+  const turner = open() && !done(work()) ? assetMesh('tornitore').group : null;
   const turnerAt = new THREE.Vector3(TURNER.pos[0], d.heightAt(...TURNER.pos), TURNER.pos[1]);
   if (turner) {
     turner.position.copy(turnerAt);
@@ -266,16 +271,16 @@ export function createJobs(d: JobsDeps) {
   function turnerJob(held: { id: string; kind: string } | null) {
     const p = d.gang().heist;
     if (!turner || !p) return null;
-    if (silencersReady(p, d.gang().nights))
+    if (workReady(p, d.gang().nights))
       return {
         text: L(
-          'E · ritira i silenziatori',
-          'E · pick up the silencers',
-          'E · recoge los silenciadores',
+          `E · ritira ${workName()}`,
+          `E · pick up ${workName()}`,
+          `E · recoge ${workName()}`,
         ),
         act: () => d.send({ t: 'heist', act: { a: 'pickup' } }),
       };
-    if (p.done.includes('silenziatori') || p.parts !== undefined)
+    if (done(work()) || turnerBusy(p))
       return {
         text: L(
           'Il tornitore: «Torna un’altra notte»',
@@ -290,9 +295,9 @@ export function createJobs(d: JobsDeps) {
       };
     return {
       text: L(
-        `Il tornitore: «Un termosifone di ghisa, e torni un’altra notte. O ${SILENCERS_PRICE} lei e te li do adesso» · TIENI E, paga`,
-        `The turner: “A cast-iron radiator, and come back another night. Or ${SILENCERS_PRICE} lei and they’re yours now” · HOLD E, pay`,
-        `El tornero: «Un radiador de hierro fundido y vuelve otra noche. O ${SILENCERS_PRICE} lei y te los doy ya» · MANTÉN E, paga`,
+        `Il tornitore: «Per ${workName()} un termosifone di ghisa, e torni un’altra notte. O ${TURNER_PRICE} lei, adesso» · TIENI E, paga`,
+        `The turner: “For ${workName()}, a cast-iron radiator, and come back another night. Or ${TURNER_PRICE} lei, right now” · HOLD E, pay`,
+        `El tornero: «Para ${workName()}, un radiador de hierro fundido y vuelve otra noche. O ${TURNER_PRICE} lei, ahora mismo» · MANTÉN E, paga`,
       ),
     };
   }
@@ -300,8 +305,8 @@ export function createJobs(d: JobsDeps) {
   function turnerPay() {
     const g = d.gang();
     const p = g.heist;
-    if (!turner || !p || p.parts !== undefined || done('silenziatori')) return null;
-    if (g.money < SILENCERS_PRICE) return null;
+    if (!turner || !p || turnerBusy(p) || done(work())) return null;
+    if (g.money < TURNER_PRICE) return null;
     return {
       time: () => 1.5,
       noise: 0,
@@ -314,9 +319,9 @@ export function createJobs(d: JobsDeps) {
     sfx.markPurchase();
     if (m.what === 'pezzi')
       return L(
-        `${who} ha dato il termosifone al tornitore: i silenziatori sono pronti un’altra notte.`,
-        `${who} gave the radiator to the turner: the silencers will be ready another night.`,
-        `${who} le ha dado el radiador al tornero: los silenciadores estarán listos otra noche.`,
+        `${who} ha dato il termosifone al tornitore: per ${workName()} si torna un’altra notte.`,
+        `${who} gave the radiator to the turner: come back another night for ${workName()}.`,
+        `${who} le ha dado el radiador al tornero: hay que volver otra noche a por ${workName()}.`,
       );
     if (tracking.what === m.what) tracking.what = null;
     const left = heistNeeds(d.crew()).filter((s) => !done(s) && s !== m.what).length;
@@ -484,22 +489,21 @@ export function createJobs(d: JobsDeps) {
         ),
         marks,
       );
-    if (what === 'silenziatori') {
-      const parts = g.heist.parts;
+    if (what === 'silenziatori' || what === 'mirini') {
       return card(
         what,
-        silencersReady(g.heist, g.nights)
+        workReady(g.heist, g.nights)
           ? L('Il tornitore ha finito', 'The turner is done', 'El tornero ha terminado')
-          : parts !== undefined
+          : turnerBusy(g.heist)
             ? L(
                 'Il tornitore ci lavora: un’altra notte',
                 'The turner is on it: another night',
                 'El tornero está en ello: otra noche',
               )
             : L(
-                `Il tornitore, a Navi: ghisa, oppure ${SILENCERS_PRICE} lei`,
-                `The turner, in Navi: cast iron, or ${SILENCERS_PRICE} lei`,
-                `El tornero, en Navi: hierro fundido, o ${SILENCERS_PRICE} lei`,
+                `Il tornitore, a Navi: ghisa, oppure ${TURNER_PRICE} lei`,
+                `The turner, in Navi: cast iron, or ${TURNER_PRICE} lei`,
+                `El tornero, en Navi: hierro fundido, o ${TURNER_PRICE} lei`,
               ),
         found.has('tornitore') ? [mark(turnerAt, 2.2)] : [],
       );

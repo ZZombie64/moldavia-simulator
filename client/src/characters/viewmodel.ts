@@ -4,6 +4,7 @@ import { ITEMS, wrapAngle } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { makeArm, makePuppetRig } from './puppet';
+import { aimReticle, lensHeight, mountOptic } from './optics';
 import { createWobble, spring, type Spring } from './wobble';
 
 const STEP = 1 / 12;
@@ -59,6 +60,17 @@ export function createViewmodel(
   can.group.position.copy(guns.pistola9.anchors['bocca']!);
   can.group.visible = false;
   guns.pistola9.group.add(can.group);
+  // i mirini del tornitore: si accendono se la banda li ha montati
+  const optics = {
+    pistola9: mountOptic(guns.pistola9, 'pistola9'),
+    mitra9: mountOptic(guns.mitra9, 'mitra9'),
+  };
+  for (const o of Object.values(optics)) o.group.visible = false;
+  let optic = false;
+  const LENS = {
+    pistola9: lensHeight('pistola9', optics.pistola9),
+    mitra9: lensHeight('mitra9', optics.mitra9),
+  };
   const slides = [guns.pistola9.tags['carrello'], guns.mitra9.tags['otturatore']];
   const clips = [guns.pistola9.tags['caricatore'], guns.mitra9.tags['caricatore']];
   /** dove stanno da fermi: ogni pezzo ha il suo perno */
@@ -160,7 +172,10 @@ export function createViewmodel(
     const wx = Math.sin(stride) * 0.014 * roam;
     const wy = -Math.abs(Math.cos(stride)) * 0.016 * roam;
     hip.set(0.16, -0.22 + swing * 0.7, -0.48);
-    sight.set(0, -(0.01 + 1.6 * SIGHT[w]) + swing * 0.06, smg ? -0.5 : -0.46);
+    // con la lente l'occhio sta più in alto, e l'arma più vicina
+    const height = optic ? LENS[w] : SIGHT[w];
+    const far = smg ? (optic ? -0.34 : -0.5) : optic ? -0.36 : -0.46;
+    sight.set(0, -(0.01 + 1.6 * height) + swing * (optic ? 0.02 : 0.06), far);
     right.position.lerpVectors(hip, sight, aim);
     right.position.x += lag.x * (1 - aim * 0.8);
     right.position.x += wx;
@@ -365,6 +380,7 @@ export function createViewmodel(
         right.rotation.x += tuck * 1.05;
         if (weapon === 'fucile') left.position.add(retreat.set(0, tuck * 0.12, tuck * 0.36));
       }
+      if (nine && optic) aimReticle(nine, optics[nine], camera);
     },
     /** in macchina non si vedono né le mani né il proprio corpo */
     set visible(on: boolean) {
@@ -440,6 +456,11 @@ export function createViewmodel(
     /** il silenziatore sulla 9mm */
     set silenced(on: boolean) {
       can.group.visible = on;
+    },
+    /** i mirini montati sulle 9mm */
+    set optics(on: boolean) {
+      optic = on;
+      for (const o of Object.values(optics)) o.group.visible = on;
     },
     /** la doppietta si apre (alle 9mm si cambia caricatore) e si ricarica in tot secondi */
     reload(seconds: number, dry = false) {

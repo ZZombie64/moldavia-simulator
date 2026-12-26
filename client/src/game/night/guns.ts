@@ -203,18 +203,22 @@ export function createGuns(n: {
     if (aimK < 0.002) aimK = 0;
     else if (aimK > 0.998) aimK = 1;
     player.mods.look = 1 + (0.6 * settings.aimSensitivity - 1) * aimK;
-    const fov = settings.fov * (1 - 0.24 * aimK);
+    const fov = settings.fov * (1 - (optics() ? 0.32 : 0.24) * aimK);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     const show = nine() && !n.busy();
     cross.classList.toggle('gun', show);
+    cross.classList.toggle('lens', show && optics() && aimK > 0.7);
     if (!show) return;
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const gap = (Math.tan(spread()) / half) * (innerHeight / 2);
     cross.style.setProperty('--gap', `${(4 + gap).toFixed(1)}px`);
-    cross.style.setProperty('--see', changing ? '0.25' : (1 - aimK * 0.85).toFixed(2));
+    cross.style.setProperty(
+      '--see',
+      changing ? '0.25' : (1 - aimK * (optics() ? 1 : 0.85)).toFixed(2),
+    );
   };
   /** cartucce in canna alla doppietta, e quando l'arma è di nuovo pronta */
   let barrels = WEAPONS.fucile.clip;
@@ -312,6 +316,8 @@ export function createGuns(n: {
   };
   /** ho ancora colpi silenziati, e serve ancora stare zitti */
   const silent = () => !!n.bank().me?.quiet && !n.bank().state?.loud;
+  /** la banda ha montato i mirini */
+  const optics = () => heist && !!n.bank().state?.optics;
   function fire() {
     const w = view.weapon;
     const now = performance.now();
@@ -580,6 +586,7 @@ export function createGuns(n: {
     get aim() {
       return aimK;
     },
+    optics,
     get aiming() {
       return aiming();
     },
@@ -588,7 +595,7 @@ export function createGuns(n: {
     },
     /** la notte finisce: la visuale torna com'era */
     dispose() {
-      cross.classList.remove('gun');
+      cross.classList.remove('gun', 'lens');
       camera.fov = settings.fov;
       camera.updateProjectionMatrix();
     },

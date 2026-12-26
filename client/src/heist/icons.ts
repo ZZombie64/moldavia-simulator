@@ -26,6 +26,8 @@ const ICONS = {
   // addosso
   silencer:
     '<path d="M1 8h15v8H1zM16 10h7v4h-7z"/><path class="cut" d="M4 9.500h1.500v5H4zM8 9.500h1.500v5H8zM12 9.500h1.500v5H12z"/>',
+  sight:
+    '<path fill-rule="evenodd" d="M3 3h18v18H3zM6 6v12h12V6z"/><circle cx="12" cy="12" r="2.500"/>',
   sack: '<path d="M6 2h12l-2 4q5 5 5 11 0 5-5 5H8q-5 0-5-5Q3 11 8 6z"/>',
   pager:
     '<path d="M3 6h18v13H3z"/><path class="cut" d="M5.500 8.500h13v5h-13z"/><path d="M7 10h7v2H7z"/>',

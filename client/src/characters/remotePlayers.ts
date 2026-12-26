@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Held, ItemKind, PlayerState, Weapon } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
+import { mountOptic } from './optics';
 import { makePuppetRig } from './puppet';
 import { createWobble, type Wobble } from './wobble';
 
@@ -49,6 +50,8 @@ interface Puppet {
 export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
   const puppets = new Map<string, Puppet>();
   let acc = 0;
+  /** la banda ha i mirini montati sulle 9mm */
+  let optics = false;
 
   const setCarry = (e: Puppet, kind: ItemKind | null) => {
     if (e.carry === kind) return;
@@ -81,6 +84,9 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
       : null;
     e.weaponObj = gun?.group ?? null;
     if (gun) e.muzzle.copy(gun.anchors['bocca']!);
+    // il segno nella lente lo vede solo chi mira
+    if (gun && optics && (w === 'pistola9' || w === 'mitra9'))
+      mountOptic(gun, w).tags['reticolo']!.visible = false;
     if (!e.weaponObj) {
       // le braccia tornano a dondolare (il fianco lo rimette characters/wobble.ts)
       for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
@@ -138,6 +144,16 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
   };
 
   return {
+    /** da qui in poi le 9mm in mano agli altri hanno il mirino */
+    set optics(on: boolean) {
+      if (on === optics) return;
+      optics = on;
+      for (const e of puppets.values()) {
+        const w = e.weapon;
+        setWeapon(e, null);
+        setWeapon(e, w);
+      }
+    },
     apply(players: PlayerState[]) {
       const seen = new Set<string>();
       for (const p of players) {

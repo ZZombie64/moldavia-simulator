@@ -718,6 +718,10 @@ body:has(#arrest:not(.hidden)) :is(#heist-goals, #heist-marks) {
   height: 4px;
   margin: -2px 0 0 -2px;
 }
+/* si guarda nella lente: il segno è quello del mirino montato sull'arma */
+#crosshair.lens {
+  visibility: hidden;
+}
 .cross-big #crosshair:not(.gun) {
   width: 12px;
   height: 12px;
@@ -2596,7 +2600,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 #heist-setups {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 #heist-setups::before {

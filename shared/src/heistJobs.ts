@@ -1,6 +1,6 @@
 import { hashSeed, mulberry32 } from './rng';
 import type { Vec3 } from './index';
-import type { HeistPrep, HeistSetup } from './heist';
+import type { GunWork, HeistPrep, HeistSetup } from './heist';
 import { L, T, pick, type Txt } from './lang';
 import { PLACES } from './places';
 import type { ItemKind } from './items';
@@ -397,10 +397,14 @@ export function jobItemsTonight(seed: number) {
 /** fuori dal cancello della fabbrica di Navi */
 export const TURNER: { pos: P2; yaw: number } = { pos: [465.8, -52.6], yaw: Math.PI };
 /** senza aspettare: li ha già fatti per un altro, e si fa pagare [valore proposto] */
-export const SILENCERS_PRICE = 800;
-/** i silenziatori sono pronti? (la notte dopo che ha avuto il termosifone) */
-export const silencersReady = (p: HeistPrep, nights: number) =>
-  p.parts !== undefined && nights > p.parts && !p.done.includes('silenziatori');
+export const TURNER_PRICE = 800;
+/** cosa gli si chiede: silenziatori o mirini. Chi non ha scelto tiene quello che ha, o i silenziatori */
+export const gunWork = (p: HeistPrep): GunWork =>
+  p.order ?? (p.done.includes('mirini') ? 'mirini' : 'silenziatori');
+/** ha avuto il termosifone, e il lavoro non è ancora stato ritirato: non si cambia più idea */
+export const turnerBusy = (p: HeistPrep) => p.parts !== undefined && !p.done.includes(gunWork(p));
+/** il lavoro è pronto? (la notte dopo che ha avuto il termosifone) */
+export const workReady = (p: HeistPrep, nights: number) => turnerBusy(p) && nights > p.parts!;
 
 // ------------------------------------------------------------ le schede della lavagna
 
@@ -538,9 +542,9 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
     name: T(() => L('I silenziatori', 'The silencers', 'Los silenciadores')),
     what: T(() =>
       L(
-        'Facoltativi. Otto colpi a testa che non fanno scattare l’allarme.',
-        'Optional. Eight shots each that don’t set off the alarm.',
-        'Opcionales. Ocho disparos por cabeza que no hacen saltar la alarma.',
+        'Facoltativi, per fare piano. Otto colpi a testa che non fanno scattare l’allarme. O questi o i mirini.',
+        'Optional, for going in quiet. Eight shots each that don’t set off the alarm. Either these or the sights.',
+        'Opcionales, para ir en silencio. Ocho disparos por cabeza que no hacen saltar la alarma. O estos o las miras.',
       ),
     ),
     ways: [
@@ -556,6 +560,32 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
           'Ne ha già un paio pronti per un altro cliente: con 800 lei ha cambiato cliente.',
           'He already has a few ready for another client: for 800 lei, he has a new client.',
           'Ya tiene un par listos para otro cliente: por 800 lei, cambia de cliente.',
+        ),
+      ),
+    ],
+  },
+  mirini: {
+    name: T(() => L('I mirini', 'The sights', 'Las miras')),
+    what: T(() =>
+      L(
+        'Facoltativi, per fare rumore. Punto rosso sulla pistola, olografico sulla mitraglietta, e le canne ripassate al tornio: le armi di tutti fanno il 20% di danno in più. O questi o i silenziatori.',
+        'Optional, for going in loud. A red dot on the pistol, a holo sight on the SMG, and the barrels trued up on the lathe: everyone’s guns do 20% more damage. Either these or the silencers.',
+        'Opcionales, para ir a tiros. Punto rojo en la pistola, holográfica en el subfusil, y los cañones repasados al torno: las armas de todos hacen un 20% más de daño. O estas o los silenciadores.',
+      ),
+    ),
+    ways: [
+      T(() =>
+        L(
+          'Il tornitore, fuori dalla fabbrica di Navi: gli serve un termosifone di ghisa per gli attacchi. Gratis, ma ci lavora fino a un’altra notte.',
+          'The turner, outside the Navi factory: he needs a cast-iron radiator for the mounts. Free, but it takes him until another night.',
+          'El tornero, fuera de la fábrica de Navi: necesita un radiador de hierro fundido para las monturas. Gratis, pero tarda hasta otra noche.',
+        ),
+      ),
+      T(() =>
+        L(
+          'Un paio li ha nel cassetto, «venuti via da un tribunale». Con 800 lei sono vostri subito.',
+          'He keeps a pair in the drawer, “fell off a courthouse”. For 800 lei they’re yours right away.',
+          'Tiene un par en el cajón, «se cayeron de un juzgado». Por 800 lei son vuestras al momento.',
         ),
       ),
     ],

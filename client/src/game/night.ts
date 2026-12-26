@@ -255,6 +255,7 @@ export function createNight(d: NightDeps) {
     )
       guns.fire();
     view.silenced = heist && guns.silent();
+    view.optics = remotes.optics = guns.optics();
   }
   /** gli uffici e i posti di Navi: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno */
   function updatePlaces(dt: number, t: number) {

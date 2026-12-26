@@ -448,9 +448,9 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
             'Entrar y salir, y nadie se ha despertado.',
           )
       : L(
-          'Armi, auto della fuga e trapano sono persi: per riprovarci bisogna procurarseli di nuovo. Le foto, i silenziatori e i sacchi restano.',
-          'The weapons, the getaway car and the drill are gone: get them again to have another go. The photos, the silencers and the body bags stay.',
-          'Armas, coche de la fuga y taladro se han perdido: para volver a intentarlo hay que conseguirlos otra vez. Las fotos, los silenciadores y las bolsas se quedan.',
+          'Armi, auto della fuga e trapano sono persi: per riprovarci bisogna procurarseli di nuovo. Le foto, silenziatori o mirini e i sacchi restano.',
+          'The weapons, the getaway car and the drill are gone: get them again to have another go. The photos, the silencers or sights and the body bags stay.',
+          'Armas, coche de la fuga y taladro se han perdido: para volver a intentarlo hay que conseguirlos otra vez. Las fotos, silenciadores o miras y las bolsas se quedan.',
         );
   }
   const heist = h?.won

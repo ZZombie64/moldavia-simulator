@@ -395,6 +395,7 @@ export function createHeistHud() {
         `<div class="who">${icon(m.role)}<b>${pick(HEIST_ROLE_INFO[m.role].name)}</b><em>${floor ? L('A TERRA', 'DOWN', 'EN EL SUELO') : Math.ceil(m.hp)}</em></div>` +
         `<div class="hp${k < 0.35 ? ' low' : ''}" style="--n:${full / 25}"><i style="width:${Math.round(k * 100)}%"></i></div>` +
         `<div class="kit"><span class="bag">${pips(m.bag, Math.max(m.bag, loadsOf(m.role)), icon('gold'))}</span>` +
+        (h.optics ? chip('', 'sight', '+20%') : '') +
         (m.quiet > 0 ? chip('', 'silencer', `${m.quiet}`) : '') +
         (m.sacks > 0 ? chip('', 'sack', `${m.sacks}`) : '') +
         '</div>' +
