@@ -2,7 +2,7 @@
 #   blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
 import bpy, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import braccia, capi, scarpe, pantaloni, accessori, nuovi, capelli, grado, testa
+import braccia, capi, scarpe, pantaloni, accessori, nuovi, capelli, grado, premi, testa
 from attrezzi import win
 
 def rebuild_all():
@@ -17,6 +17,7 @@ def rebuild_all():
     nuovi.build()               # i capi del 22 dicembre
     capelli.build()
     grado.build()               # giacche di alto grado e tenuta tattica (25 dicembre)
+    premi.build()               # la palla 8 e i cappelli degli achievement (26 dicembre)
     testa.finish()
     bpy.context.view_layer.update()
 

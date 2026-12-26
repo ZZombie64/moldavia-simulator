@@ -217,6 +217,9 @@ giacche migliori si comprano solo con l’achievement giusto: montone (Legends o
 investiti), completo bianco (10.000 lei in una notte), velluto bordeaux (una partita a biliardo vinta contro qualcuno),
 bomber dorato (5.000 in una notte), bomber col drago (auto tutta potenziata), cappotto di pelle lungo (colpo senza
 allarme), pelliccia (padroni della Moldavia).
+Altri premi da comprare [chiesti da Phil, 26 dicembre; quali cappelli, a cosa sono legati e i prezzi: proposta]: maglietta
+della palla 8 (biliardo, 150), cuffia da aviatore (Granny Airlines, 250), berretto da notte (25 notti, 200), samovar d’oro in
+testa (samovar della banca portato in garage, 1.000).
 **La tenuta tattica** [chiesta da Phil] si compra da Franciscu dopo il primo colpo in banca riuscito: corpetto 2.500, elmetto
 900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. È tutta solo da vedere: nessun
 vestito dà vantaggi [deciso da Phil, 25 dicembre; prima corpetto ed elmetto davano vita in più nel colpo]. La vita in più la dà

@@ -532,7 +532,7 @@ type Choice = Lock & {
     | 'drago'
     | 'pelliccia'
     | 'tattica';
-  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta';
+  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8';
   /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
   piece?: 'righe' | 'gessato' | 'tattici' | 'punta' | 'stivali' | 'anfibi';
 };
@@ -596,6 +596,34 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       },
       { name: 'Tactical helmet' },
       { name: 'Casco táctico' },
+    ),
+    // i cappelli degli achievement che non sbloccavano niente (Phil, 26 dicembre); quali e i prezzi: [proposta]
+    tl(
+      {
+        name: 'Cuffia da aviatore',
+        price: 250,
+        trophy: 'nonnaVolo' as TrophyId,
+      },
+      { name: 'Aviator cap' },
+      { name: 'Gorro de aviador' },
+    ),
+    tl(
+      {
+        name: 'Berretto da notte',
+        price: 200,
+        trophy: 'notti' as TrophyId,
+      },
+      { name: 'Nightcap' },
+      { name: 'Gorro de dormir' },
+    ),
+    tl(
+      {
+        name: 'Samovar d’oro in testa',
+        price: 1000,
+        trophy: 'samovar' as TrophyId,
+      },
+      { name: 'Golden samovar hat' },
+      { name: 'Samovar de oro en la cabeza' },
     ),
   ],
   jacket: [
@@ -994,6 +1022,18 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Camicia con la cravatta', color: [0.9, 0.9, 0.88], price: 90, print: 'cravatta' },
       { name: 'Shirt and tie' },
       { name: 'Camisa con corbata' },
+    ),
+    // la palla 8 di chi ha vinto a biliardo (Phil, 26 dicembre); prezzo [proposta]
+    tl(
+      {
+        name: 'Maglietta della palla 8',
+        color: [0.9, 0.9, 0.88],
+        print: 'palla8',
+        price: 150,
+        trophy: 'biliardo' as TrophyId,
+      },
+      { name: '8-ball T-shirt' },
+      { name: 'Camiseta de la bola 8' },
     ),
   ],
   neck: [

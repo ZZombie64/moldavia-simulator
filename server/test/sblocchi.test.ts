@@ -107,3 +107,24 @@ test('achievement: icone intere, e ogni traguardo parte da sotto in una banda nu
   // un bit per ognuno nel modello della bacheca (trofei.ts)
   assert.ok(TROPHY_IDS.length <= 53);
 });
+
+test('i premi degli achievement: chiusi prima, in vendita dopo', async () => {
+  const prizes = [
+    ['biliardo', 'shirt'],
+    ['nonnaVolo', 'hat'],
+    ['notti', 'hat'],
+    ['samovar', 'hat'],
+  ] as const;
+  const [a] = await band('premi', ['a'], { garage: 1, money: 1e6 });
+  const id = a!.lobby.players[0]!.id;
+  a!.go(CLOTHES_CLERK);
+  for (const [trophy, part] of prizes) {
+    const i = OUTFIT[part].findIndex((c) => c.trophy === trophy);
+    assert.ok(i > 0, trophy);
+    a!.say({ t: 'gear', buy: `vest:${part}:${i}` });
+    assert.ok(!ownsCloth(gearOf(a!.lobby.gang, id), part, i), `${trophy}: ancora chiuso`);
+    (live('premi').trophies ??= {})[trophy] = { at: 1, by: 'a' };
+    a!.say({ t: 'gear', buy: `vest:${part}:${i}` });
+    assert.ok(ownsCloth(gearOf(a!.lobby.gang, id), part, i), trophy);
+  }
+});
