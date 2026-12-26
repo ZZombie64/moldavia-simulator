@@ -1,0 +1,151 @@
+import {
+  GARAGE_INFO,
+  ITEMS,
+  L,
+  NAVI_VILLAS,
+  garageOf,
+  inNavi,
+  isVilla,
+  rollApartment,
+  tl,
+  upgradeLevel,
+  villaAway,
+  type GangState,
+} from '@game/shared';
+import type { ApartmentInfo } from '../../world/apartments/apartment';
+import { BUILDINGS, buildingNumber, doorNumber } from '../../world/city/plan';
+
+// Le soffiate del portinaio: quali case, che lettera hanno sulla carta e come si scrivono nell'elenco.
+
+/**
+ * Le case più ricche della prossima notte (o di quella in corso): quante ne dice il portinaio. Le villette sono più
+ * ricche di tutto, ma il portinaio sta nelle palazzine [deciso da Davide, 18 dicembre]: al più una villetta (aperta)
+ * fra le soffiate, e nessuna se la soffiata è una sola
+ */
+export function tipsFor(gang: GangState, lootSeed: number, apartments: ApartmentInfo[]) {
+  const n = ([1, 3, 5, 8][upgradeLevel(gang, 'soffiate')] ?? 1) + GARAGE_INFO[garageOf(gang)].tips;
+  let villas = n > 1 ? 1 : 0;
+  const best = apartments
+    .filter((a) => !gang.sealed?.[a.id] && !villaAway(lootSeed, a.id))
+    // di Navi il portinaio parla solo se stanotte il ponte è pagato: se no non ci si arriva
+    .filter((a) => gang.bridge || !inNavi(a.id))
+    .map((a) => {
+      const roll = rollApartment(lootSeed, a.id);
+      const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
+      return {
+        apt: a,
+        value,
+        kinds: roll.items.map((i) => i.kind),
+        resident: roll.resident,
+        awake: roll.awake,
+        // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
+        armed: roll.armed,
+        dog: roll.traps.includes('cane'),
+      };
+    })
+    .sort((a, b) => b.value - a.value)
+    .filter((t) => !isVilla(t.apt.id) || villas-- > 0)
+    .slice(0, n);
+  // quelle dello stesso palazzo in fila: sulla carta fanno un cartellino solo (A B C) e nell'elenco un gruppo
+  const first = (t: (typeof best)[number]) =>
+    best.findIndex((o) => houseOf(o.apt.id) === houseOf(t.apt.id));
+  return [...best].sort((a, b) => first(a) - first(b) || b.value - a.value);
+}
+
+/** il palazzo (o la villetta) di un appartamento, dal suo id */
+export const houseOf = (id: string) => Number(/^a(\d+)/.exec(id)?.[1] ?? -1);
+
+export type Tip = ReturnType<typeof tipsFor>[number];
+
+/** la lettera della soffiata, uguale sulla mappa e nell'elenco */
+export const tipLetter = (i: number) => 'ABCDEFGHIJKL'[i] ?? '';
+
+const flatOf = (id: string) => {
+  const [, f, s] = /^a\d+-(\d+)-([LRV])$/.exec(id) ?? [];
+  return { floor: Number(f), side: s };
+};
+
+/** «palazzo 7»: il numero scritto sul muro */
+function aptHouse(id: string) {
+  const b = houseOf(id);
+  if (flatOf(id).side === 'V') {
+    const navi = NAVI_VILLAS.findIndex((n) => n === b) + 1;
+    if (navi)
+      return L(`villetta V${navi} di Navi`, `cottage V${navi} in Navi`, `chalé V${navi} de Navi`);
+    // le villette non hanno un numero sul muro: si chiamano col loro numero nella pianta (k1…k6)
+    const k = BUILDINGS.find((x) => x.bi === b)?.id.slice(1) ?? '';
+    return L(`villetta ${k}`, `cottage ${k}`, `chalé ${k}`);
+  }
+  const bn = buildingNumber(b);
+  return L(`palazzo ${bn}`, `building ${bn}`, `bloque ${bn}`);
+}
+/** «int. 5 · 3° piano sin.»: il numero scritto sulla porta. Una villetta non ne ha */
+function aptFlat(id: string) {
+  const { floor, side } = flatOf(id);
+  if (side === 'V') return '';
+  const dn = doorNumber(floor, side === 'L' ? -1 : 1);
+  return L(
+    `int. ${dn} · ${floor ? `${floor}° piano` : 'piano terra'} ${side === 'L' ? 'sin.' : 'des.'}`,
+    `flat ${dn} · ${floor ? `floor ${floor}` : 'ground'} ${side === 'L' ? 'left' : 'right'}`,
+    `piso ${dn} · ${floor ? `planta ${floor}` : 'baja'} ${side === 'L' ? 'izq.' : 'der.'}`,
+  );
+}
+/** «a4-2-L» → «palazzo 7, int. 5» */
+const aptName = (id: string) =>
+  [aptHouse(id), aptFlat(id).split(' · ')[0]].filter(Boolean).join(', ');
+
+const RESIDENT_NAME = tl(
+  { nonna: 'nonna', nonno: 'nonno', ubriaco: 'ubriaco', padre: 'famiglia', madre: 'madre' },
+  { nonna: 'granny', nonno: 'grandpa', ubriaco: 'drunk', padre: 'family', madre: 'mother' },
+  { nonna: 'abuela', nonno: 'abuelo', ubriaco: 'borracho', padre: 'familia', madre: 'madre' },
+);
+/**
+ * L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla cartina. Quelle dello stesso palazzo stanno
+ * insieme sotto il suo numero. Due righe l'una: dove e quanto vale, poi chi c'è, coi pericoli in rosso per primi; la roba
+ * sta in una riga sola, tagliata se è lunga
+ */
+export function tipsHtml(tips: Tip[], gang: GangState) {
+  const full = upgradeLevel(gang, 'soffiate') >= 2;
+  const li = tips.map((t, i) => {
+    const bits: string[] = [];
+    if (t.armed) bits.push(L('<em>ARMATO</em>', '<em>ARMED</em>', '<em>ARMADO</em>'));
+    if (t.dog) bits.push(L('<em>CANE</em>', '<em>DOG</em>', '<em>PERRO</em>'));
+    if (!t.resident) bits.push(L('vuoto', 'empty', 'vacío'));
+    else {
+      const who = RESIDENT_NAME[t.resident];
+      if (!full) bits.push(who);
+      else if (t.awake) bits.push(`${who} <em>${L('non dorme', 'awake', 'sin dormir')}</em>`);
+      else bits.push(`${who} ${L('dorme', 'asleep', 'duerme')}`);
+    }
+    if (t.apt.balcony) bits.push(L('balcone', 'balcony', 'balcón'));
+    const stuff = full
+      ? `<small class="stuff">${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')}</small>`
+      : '';
+    const house = houseOf(t.apt.id);
+    const mates = tips.filter((o) => houseOf(o.apt.id) === house).length;
+    const [head, flat] = [aptHouse(t.apt.id), aptFlat(t.apt.id)];
+    const group =
+      mates > 1 && houseOf(tips[i - 1]?.apt.id ?? '') !== house
+        ? `<li class="house">${head}</li>`
+        : '';
+    const name = mates > 1 ? flat : `<strong>${head}</strong>${flat ? `, ${flat}` : ''}`;
+    return `${group}<li${mates > 1 ? '' : ' class="solo"'}><b>${tipLetter(i)}</b><span><span class="flat"><span>${name}</span><u>${t.value} lei</u></span><small>${bits.join(' · ')}</small>${stuff}</span></li>`;
+  });
+  const hot = Object.entries(gang.hot ?? {})
+    .filter(([, n]) => n > 0)
+    .map(([b]) => buildingNumber(Number(b)))
+    .sort((a, b) => a - b);
+  const sealed = Object.entries(gang.sealed ?? {}).map(
+    ([a, n]) =>
+      `${aptName(a)} (${n === 1 ? L('ancora 1 notte', '1 more night', 'queda 1 noche') : L(`ancora ${n} notti`, `${n} more nights`, `quedan ${n} noches`)})`,
+  );
+  return (
+    `<ul class="tips">${li.join('')}</ul>` +
+    (hot.length
+      ? `<p class="hot">${L('Vicini ancora svegli: palazzo', 'Neighbours still awake: building', 'Vecinos aún despiertos: bloque')} ${hot.join(', ')}</p>`
+      : '') +
+    (sealed.length
+      ? `<p class="hot">${L('Sigilli della milizia', 'Police seals', 'Precintos de la milicia')}: ${sealed.join('; ')}</p>`
+      : '')
+  );
+}

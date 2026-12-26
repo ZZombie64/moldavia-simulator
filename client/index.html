@@ -194,28 +194,14 @@
     <div class="osd hidden" id="arrest-bar"><b></b><span></span><p></p></div>
     <div id="progress"><div></div></div>
     <div id="stealth"><span>▲</span><div><i></i><b>?</b></div><em data-en="ARMED" data-es="ARMADO">ARMATO</em></div>
+    <!-- la cartina in mano (game/night/paperMap.ts): il foglio col disegno e la legenda, e accanto le soffiate -->
     <div id="map-notes" class="hidden">
-      <h3 data-en="TIPS" data-es="CHIVATAZOS">SOFFIATE</h3>
+      <h3 data-en="TONIGHT’S TIPS" data-es="CHIVATAZOS">SOFFIATE</h3>
       <div></div>
-      <h3 data-en="KEY" data-es="LEYENDA">LEGENDA</h3>
-      <ul class="key">
-        <li><i class="arrow"></i><span data-en="you" data-es="tú">tu</span></li>
-        <li><i class="dot" style="background: #8a7a5c"></i><span data-en="mates" data-es="tu banda">compagni</span></li>
-        <li><i style="background: #eb7a14"></i><span data-en="open" data-es="se entra">si entra</span></li>
-        <li class="extra"><i style="background: #66615c"></i><span data-en="closed" data-es="cerrados">chiusi</span></li>
-        <li class="extra"><i class="tip">A</i><span data-en="tip" data-es="chivatazo">soffiata</span></li>
-        <li><i style="background: #c71f1a"></i><span data-en="base" data-es="base">base</span></li>
-        <li><i style="background: #8c33a6"></i><span data-en="car" data-es="coche">macchina</span></li>
-        <li><i style="background: #1f8047"></i><span data-en="kiosk" data-es="quiosco">chiosco</span></li>
-        <li class="extra"><i style="background: #5c999e"></i><span data-en="shops (the Sputnik too)" data-es="tiendas (también el Sputnik)">negozi (anche lo Sputnik)</span></li>
-        <li><i style="background: #eb599e"></i><span data-en="clothes shop" data-es="tienda de ropa">negozio di vestiti</span></li>
-        <li><i class="tip" style="background: #295494; color: #f2c233">P</i><span data-en="Ponchutov, mechanic" data-es="Ponchutov, mecánico">Ponchutov, meccanico</span></li>
-        <li class="wide"><i style="background: #eb7a14; outline: 3px solid #80592f"></i><span data-en="cottages with their garden: orange, open tonight" data-es="chalés con jardín: naranja, abiertos esta noche">villette col giardino: arancioni, aperte stanotte</span></li>
-        <li class="extra"><i style="background: #6b9edb"></i><span data-en="ditch" data-es="zanja">fosso</span></li>
-        <li class="extra"><i style="background: #529e47"></i><span data-en="orchard, vegetable plots" data-es="frutales, huertos">frutteto, orti</span></li>
-        <li class="wide"><i class="dot" style="background: #1a40d9"></i><span data-en="police (with the radio)" data-es="milicia (con la radio)">milizia (con la radio)</span></li>
-      </ul>
-      <p data-en="The tip of the arrow is where you look. Mates have their role’s colour; the numbers are the ones painted on the buildings." data-es="La punta de la flecha es hacia donde miras. Tu banda lleva el color de su papel; los números son los pintados en los bloques.">La punta della freccia è dove guardi. I compagni hanno il colore del ruolo; i numeri sono quelli scritti sui palazzi.</p>
+    </div>
+    <div id="paper-map" class="hidden">
+      <div class="draw"><canvas></canvas><canvas></canvas></div>
+      <ul class="key"></ul>
     </div>
     <div id="closet"></div>
     <div id="toasts"></div>

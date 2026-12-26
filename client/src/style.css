@@ -2347,6 +2347,19 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 }
 .tips li > span {
   flex: 1;
+  min-width: 0;
+}
+/* la roba: una riga sola */
+.tips .stuff {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tips strong {
+  display: inline-block;
+}
+.tips strong::first-letter {
+  text-transform: uppercase;
 }
 /* quanto vale sta a destra, in colonna */
 .tips .flat {
@@ -3130,17 +3143,137 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   margin-right: 10px;
 }
 
-/* ---- il foglietto accanto alla mappa di carta: soffiate e legenda ---- */
+/* ---- la cartina in mano: il foglio col disegno a destra, le soffiate a sinistra ---- */
+#paper-map {
+  /* sotto la cassa, che resta in vista */
+  --alto: min(81vh, 60vw);
+  position: fixed;
+  right: 2.5vw;
+  top: 52.5%;
+  box-sizing: border-box;
+  padding: 12px 12px 8px;
+  color: var(--inchiostro);
+  background: var(--grana), var(--macchie), var(--carta);
+  box-shadow: 4px 5px 0 rgb(0 0 0 / 0.42);
+  transform: translateY(-50%) rotate(0.4deg);
+  pointer-events: none;
+  animation: cartina-su 0.22s ease-out;
+}
+@keyframes cartina-su {
+  from {
+    transform: translateY(60vh) rotate(3deg);
+  }
+}
+#paper-map .draw {
+  position: relative;
+  width: var(--alto);
+  height: var(--alto);
+  outline: 2px solid var(--inchiostro);
+}
+/* il foglio di Navi è alto e stretto (NAVI_PAGE: 384 × 574 m) */
+#paper-map.navi .draw {
+  height: 81vh;
+  width: calc(81vh * 384 / 574);
+}
+#paper-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* la grana della carta anche sopra al disegno */
+#paper-map .draw::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--grana);
+  opacity: 0.35;
+}
+/* le pieghe del foglio */
+#paper-map .draw::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 49.8%, rgb(60 45 20 / 0.16) 50%, transparent 50.6%),
+    linear-gradient(transparent 49.8%, rgb(60 45 20 / 0.16) 50%, transparent 50.6%);
+}
+#paper-map .key {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px calc(14px * var(--z));
+  /* la riga va a capo, non allarga il foglio */
+  width: 0;
+  min-width: 100%;
+  margin: 7px 0 0;
+  padding: 0;
+  font: 700 calc(14px * var(--z)) / 1.25 var(--macchina);
+  letter-spacing: -0.3px;
+}
+#paper-map .key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#paper-map .key i {
+  box-sizing: border-box;
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid var(--inchiostro);
+  font-style: normal;
+  line-height: 1;
+}
+#paper-map .key .you {
+  border: 0;
+  background: #d3211b;
+  clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
+}
+#paper-map .key .mate {
+  border-radius: 50%;
+  background: #8a7a5c;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+#paper-map .key .cop {
+  width: 1.25em;
+  height: 1.25em;
+  border: 0;
+  border-radius: 50%;
+  background: #1f45d0;
+  color: #fff;
+  line-height: 1.25;
+  text-align: center;
+}
+#paper-map .key .car {
+  width: 0.8em;
+  border-radius: 4px;
+  background: #7a2f98;
+}
+#paper-map .key .open {
+  background: #ee8420;
+}
+#paper-map .key .tip {
+  border-radius: 3px;
+  background: #b3261a;
+  color: #fff;
+  font-size: 0.95em;
+  text-align: center;
+}
+
 #map-notes {
   position: fixed;
-  left: calc(3vw / var(--z));
-  top: 50%;
+  left: calc(2vw / var(--z));
+  top: calc(3vh / var(--z));
   box-sizing: border-box;
-  width: min(460px, 33vw);
-  max-height: calc(96vh / var(--z));
-  padding: 20px 18px 14px;
-  font: 700 16px/1.25 var(--macchina);
-  transform: translateY(-50%) rotate(-0.6deg);
+  width: min(430px, 32vw / var(--z));
+  /* fino all'ora in basso, che resta in vista */
+  max-height: calc(85vh / var(--z));
+  padding: 20px 16px 10px;
+  font: 700 15px/1.2 var(--macchina);
+  letter-spacing: -0.4px;
+  transform: rotate(-0.6deg);
   pointer-events: none;
 }
 #map-notes h3 {
@@ -3150,106 +3283,45 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   border-bottom: 2px solid var(--inchiostro);
 }
 #map-notes p {
-  margin: 8px 0 0;
-  font-size: 14px;
-  letter-spacing: -0.3px;
-}
-/* legenda: una voce per riga, su due colonne */
-#map-notes .key {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px 10px;
-  font-size: 14px;
-  letter-spacing: -0.3px;
-  line-height: 1.1;
-}
-#map-notes .key .wide {
-  grid-column: 1 / -1;
-}
-#map-notes .key li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-#map-notes i {
-  flex: none;
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--inchiostro);
-  font-style: normal;
-}
-#map-notes i.dot {
-  border-radius: 50%;
-}
-#map-notes i.tip {
-  background: var(--rosso);
-  color: #fff;
+  margin: 6px 0 0;
   font-size: 13px;
-  line-height: 14px;
-  text-align: center;
-}
-#map-notes i.arrow {
-  border: 0;
-  width: 18px;
-  height: 18px;
-  background: #c71f1a;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-/* gli edifici di Navi: chiari come sulla carta, il rosso resta alle soffiate */
-#map-notes .tips b.place {
-  background: #f6f0dc;
-  color: var(--inchiostro);
-  box-shadow: inset 0 0 0 2px var(--inchiostro);
 }
 #map-notes .tips {
-  margin: 0 0 10px;
+  margin: 0;
 }
-/* tante soffiate: scritte più piccole, che stanno nello schermo; la spiegazione sotto la legenda si toglie */
+#map-notes .tips li {
+  gap: 8px;
+  margin-bottom: 7px;
+}
+#map-notes .tips .house {
+  margin-bottom: 4px;
+}
+/* tante soffiate: più strette; se ancora non ci stanno, senza l'elenco della roba */
 #map-notes.many {
-  padding: 16px 14px 10px;
-  font-size: 14px;
-  letter-spacing: -0.3px;
+  padding: 14px 14px 6px;
+  font-size: 13.5px;
 }
 #map-notes.many h3 {
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   font-size: 16px;
 }
-#map-notes.many > p:last-child {
-  display: none;
-}
-#map-notes.many .key {
-  gap: 2px 8px;
-}
-#map-notes.low :is(.key, h3:not(:first-child)) {
-  display: none;
-}
-/* quello che si capisce da solo guardando la carta */
-#map-notes.many .extra {
-  display: none;
+#map-notes.many .tips li {
+  margin-bottom: 4px;
 }
 #map-notes.many .tips .house {
   margin-bottom: 2px;
-}
-#map-notes.many .tips small {
-  line-height: 1.12;
-}
-#map-notes.many .tips {
-  margin-bottom: 6px;
-}
-#map-notes.many .tips li {
-  margin-bottom: 3px;
 }
 #map-notes.many .tips b {
   width: 22px;
   height: 22px;
   line-height: 22px;
 }
-#map-notes.many :is(.tips small, .key, p) {
+#map-notes.many :is(.tips small, p) {
   font-size: 12px;
+  line-height: 1.12;
+}
+#map-notes.low .stuff {
+  display: none;
 }
 
 /* ---- le borse (items/inventory.ts) ---- */
@@ -3490,18 +3562,9 @@ body.bags
     max-height: calc(100vh - 24px);
     padding: 16px 18px 10px;
   }
-  #map-notes {
-    font-size: 14px;
-  }
   #inv .foot {
     bottom: 8px;
     font-size: 14px;
-  }
-  /* con la mappa aperta il foglietto arriva fino in fondo: l'ora passa a destra */
-  body:has(#map-notes:not(.hidden)) #clock {
-    left: auto;
-    right: 34px;
-    text-align: right;
   }
 }
 

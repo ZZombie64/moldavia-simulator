@@ -726,4 +726,4 @@ cocci, tre rotture diverse), `scheggia` (il coccio che vola), `oblo` (l'anello d
 
 I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.
 
-Resta fuori dalla libreria solo la mappa sulla lavagna (`game/mapModel.ts`): è un disegno dei dati, non un modello.
+Resta fuori dalla libreria solo la mappa sulla lavagna (`game/map/board.ts`): è un disegno dei dati, non un modello.
