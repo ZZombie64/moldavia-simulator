@@ -157,6 +157,8 @@ export function buildBody() {
       tags['paraurti-dietro']!.visible = !looks['paraurti-dietro'];
       if (fuga) tags['scarico-serie']!.visible = !looks.marmitta;
     },
+    /** i pezzi della berlina, anche quando si usa l'altra */
+    sedan: t,
     hood,
     lids,
     /** il modello, con l'origine a terra: ci si attacca la roba nel baule */

@@ -11,16 +11,28 @@ se restano uguali i nomi delle ossa, i nomi delle mesh e i colori di base di gia
 
 ## Com'è fatto
 
-- **Stile PSX:** circa 2750 triangoli in tutto, niente texture: i colori stanno sui vertici (righe della canottiera,
-  barba, sopracciglio unico, naso rosso, dente d'oro). Colori presi dal pupazzo del gioco.
+- **Stile:** plastilina, come i vicini: pezzi grossi e tondi, un colore per pezzo, niente texture e niente dettagli fini.
+  I colori stanno sui vertici.
 - **Misure:** metri, alto 1,75 m, origine a terra fra i piedi. In Blender guarda verso −Y; nel `.glb` verso +Z (il
   pupazzo del codice guarda verso −Z: va girato di 180°).
 - **Senza accessori**, a pezzi da cambiare:
-  - `Corpo`: testa, collo, busto con la canottiera, braccia e mani a quattro dita. I capelli sono pezzi a parte
-    (`capelli.py`), rasi sotto i cappelli.
+  - `Corpo`: collo, busto, braccia e mani a quattro dita. La testa del `.blend` serve solo da calco: nel `.glb` non c'è.
+  - `Faccia_<Ruolo>`: la testa intera, una per ruolo (`testa.py`). I capelli sono pezzi a parte (`capelli.py`), rasi
+    sotto i cappelli.
   - `Pantaloni_Jeans`, `Scarpe_Ginnastica`.
   - `Giacca_Tuta` (collezione «Vestiti»): la giacca aperta, colore dell'autista; i colori dei ruoli sono nelle sue
     proprietà.
+
+## Le facce (`vestiti/testa.py`)
+
+Ogni ruolo è una riga di `FACCE`: naso, mandibola (larga, avanti, giù), palpebre, sopracciglia, bocca, denti, orecchie.
+Dalla stessa testa escono `Faccia_Autista`, `_Scassinatore`, `_Armato`, `_Forte`, `_Fred`, più `Pelo_Scassinatore` (i
+baffetti, che spariscono con baffi, barba e passamontagna). Le palpebre stanno sull'osso `palpebre`: il gioco lo gira per
+chiudere gli occhi.
+
+Quello che si mette in faccia si appoggia a una testa neutra: mandibola di mezzo e i nasi di tutti insieme. Il gioco poi
+allarga o stringe barba, passamontagna e cinturini con la mandibola di chi li porta (`JAWS` in `assets/pupazzo.ts`): se si
+cambia `jaw` in `FACCE` vanno cambiati anche lì.
 
 ## Vestiti dell'armadio (collezione «Vestiti»)
 
@@ -32,8 +44,8 @@ Li fa `vestiti/rifai.py`, che prima rifà anche le braccia del `Corpo` e i panta
 Come sono fatti, semplici e senza stoffa che si muove: il busto è un guscio liscio ad anelli, appena fuori dal punto più
 esterno di busto e cintura (`capi.py`, `ring_torso`); le maniche sono copie delle braccia allargate di poco. Prendono i
 pesi della pelle che hanno sotto, quindi in ogni posa del gioco (in piedi, camminando, accucciati) si muovono come lei.
-Le braccia (`braccia.py`) sono tubi lisci: spalla a palla sul perno del braccio, gomito sul perno dell'avambraccio,
-polso dentro la mano. Il gioco mostra solo i pezzi che si
+Le braccia (`braccia.py`) sono tubi lisci: la spalla scende dal collo, gomito sul perno dell'avambraccio, polso dentro la
+mano; le mani sono arrotondate lì. Le falde del cappotto sono una campana sola attorno alle gambe. Il gioco mostra solo i pezzi che si
 hanno addosso (`wear` in `assets/pupazzo.ts`, scelti da `characters/puppet.ts` secondo `OUTFIT` in `shared/gear.ts`):
 
 | Pezzo                                                          | Cosa                                                         |

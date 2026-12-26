@@ -19,6 +19,7 @@ type Pivot = [number, number, number];
 const JOINTS: { tag: string; at: Pivot; parent?: string }[] = [
   { tag: 'busto', at: [0, 0.68, 0] },
   { tag: 'testa', at: [0, 1.24, 0] },
+  { tag: 'palpebre', at: [0, 1.524, -0.2], parent: 'testa' },
   ...SIDES.flatMap((side) => {
     const s = side === 's' ? -1 : 1;
     return [
@@ -39,6 +40,7 @@ const INDEX = new Map(JOINTS.map((j, i) => [j.tag, i]));
 /** da osso di Blender a pezzo del gioco; il file guarda dall'altra parte, ma .L resta la sinistra */
 const BONES: [RegExp, string][] = [
   [/^(head|socket_(hat|face|mouth))/, 'testa'],
+  [/^palpebre/, 'palpebre'],
   [/^upper_arm/, 'braccio'],
   [/^(forearm|hand|fingers|thumb|socket_hand)/, 'avambraccio'],
   [/^thigh/, 'gamba'],
@@ -48,7 +50,9 @@ const BONES: [RegExp, string][] = [
 function tagOf(bone: string) {
   const part = BONES.find(([re]) => re.test(bone))?.[1];
   if (!part) return 'busto';
-  return part === 'testa' ? part : `${part}-${bone.endsWith('L') ? 's' : 'd'}`;
+  return part === 'testa' || part === 'palpebre'
+    ? part
+    : `${part}-${bone.endsWith('L') ? 's' : 'd'}`;
 }
 
 /** il colore che l'armadio cambia, per mesh del file: cambiano solo i vertici che ne sono una sfumatura */
@@ -76,11 +80,18 @@ interface Model {
   geo: THREE.BufferGeometry;
   /** vertici senza la testa, raccolta in un tappo alla base del collo: il proprio corpo in prima persona */
   headless: THREE.BufferAttribute;
+  /** le normali e i vertici di quel tappo: liscio e tutto color pelle, se no guardando giù si vedono spicchi */
+  neckNormal: THREE.BufferAttribute;
+  neck: number[];
+  /** il colore della pelle, preso da una mano */
+  skin: THREE.Color;
   /** per ogni vertice: quale colore segue e quanto è più chiaro o più scuro */
   slots: (string | undefined)[];
   shades: Float32Array;
   /** per ogni vertice: di quale pezzo del file è (Corpo, Giacca_Pelle, Stampa_Stella…) */
   piece: string[];
+  /** i vertici degli accessori che stanno sulla testa */
+  onHead: number[];
   /** braccia nude del corpo, colorate come la giacca: senza giacca restano pelle */
   under: boolean[];
   mouth: THREE.Vector3;
@@ -108,6 +119,8 @@ export async function loadPupazzo() {
   const naked: boolean[] = [];
   /** vertici degli accessori (occhiali, baffi…): quelli sulla testa spariscono con lei */
   const worn: boolean[] = [];
+  /** vertici delle facce e dei loro baffetti */
+  const face: boolean[] = [];
   const c = new THREE.Color();
   const parts = skins.map((skin) => {
     const src = skin.geometry;
@@ -136,6 +149,7 @@ export async function loadPupazzo() {
       underArm.push(under);
       naked.push(skin.name === 'Corpo');
       worn.push(skin.name.startsWith('Acc_'));
+      face.push(/^(Faccia|Pelo)_/.test(skin.name));
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', src.attributes.position!);
@@ -149,12 +163,22 @@ export async function loadPupazzo() {
   const geo = mergeGeometries(parts);
   const head = INDEX.get('testa')!;
   const headless = (geo.attributes.position as THREE.BufferAttribute).clone();
+  const neckNormal = (geo.attributes.normal as THREE.BufferAttribute).clone();
+  const neck: number[] = [];
   for (let i = 0; i < headless.count; i++)
     if (
+      face[i] ||
       (naked[i] && (headless.getY(i) > 1.19 || weightOn(geo, i, (j) => j === head) > 0.2)) ||
       (worn[i] && weightOn(geo, i, (j) => j === head) > 0.2)
-    )
+    ) {
       headless.setXYZ(i, 0, 1.17, 0.02);
+      neckNormal.setXYZ(i, 0, 1, 0);
+      neck.push(i);
+    }
+  const wrist = INDEX.get('avambraccio-d')!;
+  const hand = naked.findIndex(
+    (on, i) => on && !slots[i] && weightOn(geo, i, (j) => j === wrist) > 0.9,
+  );
   const socket = (name: string, tag: string) =>
     scene
       .getObjectByName(name)!
@@ -163,9 +187,16 @@ export async function loadPupazzo() {
   model = {
     geo,
     headless,
+    neckNormal,
+    neck,
+    skin: new THREE.Color().fromBufferAttribute(
+      geo.attributes.color as THREE.BufferAttribute,
+      hand,
+    ),
     slots,
     shades: new Float32Array(shades),
     piece,
+    onHead: worn.flatMap((w, i) => (w && weightOn(geo, i, (j) => j === head) > 0.2 ? [i] : [])),
     under: underArm,
     mouth: socket('socket_mouth', 'testa'),
     palm: socket('socket_handR', 'braccio-d'),
@@ -201,13 +232,45 @@ const ALWAYS = new Set(['Corpo', 'Pantaloni_Jeans']);
 /** senza maniche: le braccia restano pelle, come senza giacca */
 const SLEEVELESS = 'Giacca_Bundita';
 /** cosa ha addosso chi non dice niente: la giacca della tuta, e il berretto (n = 0) coi capelli sotto */
-const DEFAULT_WEAR = ['Giacca_Tuta', 'Acc_Capelli_Sotto'];
+const DEFAULT_WEAR = ['Giacca_Tuta', 'Acc_Capelli_Sotto', 'Faccia_Autista'];
 const visible = (wear: string[]) => {
   const on = new Set(wear);
   // un paio di scarpe solo: quelle da ginnastica se non ce ne sono altre
   if (!wear.some((w) => w.startsWith('Scarpe_'))) on.add('Scarpe_Ginnastica');
   return (piece: string) => ALWAYS.has(piece) || on.has(piece);
 };
+/**
+ * La mandibola di ogni faccia: quanto è più larga, più avanti (m) e più giù (m) di quella di mezzo. Barba, passamontagna
+ * e cinturini sono fatti su quella di mezzo e si allargano con la faccia (stessi numeri in blender/pupazzo/vestiti/testa.py)
+ */
+const JAWS: Record<string, [number, number, number]> = {
+  Faccia_Scassinatore: [-0.2, 0.012, 0.008],
+  Faccia_Armato: [0.13, 0.018, 0.01],
+  Faccia_Forte: [0.2, 0.03, 0.02],
+  Faccia_Fred: [-0.13, 0, -0.012],
+};
+const soft = THREE.MathUtils.smoothstep;
+function fitJaw(m: Model, from: THREE.BufferAttribute, wear: string[]) {
+  const jaw = JAWS[wear.find((w) => w.startsWith('Faccia_')) ?? ''];
+  const on = new Set(wear.filter((w) => w.startsWith('Acc_') && !w.startsWith('Acc_Capelli')));
+  if (!jaw || !on.size) return from;
+  const p = from.clone();
+  const [wide, fwd, down] = jaw;
+  for (const i of m.onHead) {
+    if (!on.has(m.piece[i]!)) continue;
+    const y = p.getY(i),
+      z = p.getZ(i);
+    const k = (1 - soft(y, 1.29, 1.46)) * (0.35 + 0.65 * soft(y, 1.2, 1.29));
+    if (k <= 0) continue;
+    p.setXYZ(
+      i,
+      p.getX(i) * (1 + wide * k * (1 - soft(z, 0, 0.13))),
+      y - down * k * (1 - soft(z, -0.1, 0.1)),
+      z - fwd * k * (1 - soft(z, -0.2, 0.05)),
+    );
+  }
+  return p;
+}
 /** la stessa pelle con altri colori: si tiene da parte, gli aspetti possibili sono pochi */
 const dyed = new Map<string, THREE.BufferGeometry>();
 function dye(colors: Colors, headless = false, wear = DEFAULT_WEAR) {
@@ -219,7 +282,8 @@ function dye(colors: Colors, headless = false, wear = DEFAULT_WEAR) {
   for (const [name, a] of Object.entries(m.geo.attributes)) g.setAttribute(name, a);
   const shown = visible(wear);
   g.setIndex(triangles(m.geo, (i) => shown(m.piece[i]!)));
-  if (headless) g.setAttribute('position', m.headless);
+  const at = headless ? m.headless : (m.geo.attributes.position as THREE.BufferAttribute);
+  g.setAttribute('position', headless ? at : fitJaw(m, at, wear));
   const color = (m.geo.attributes.color as THREE.BufferAttribute).clone();
   // senza giacca le braccia restano pelle
   const jacket = wear.some((w) => w.startsWith('Giacca_') && w !== SLEEVELESS);
@@ -229,6 +293,10 @@ function dye(colors: Colors, headless = false, wear = DEFAULT_WEAR) {
     const f = m.shades[i]!;
     if (c) color.setXYZ(i, c[0] * f, c[1] * f, c[2] * f);
   });
+  if (headless) {
+    g.setAttribute('normal', m.neckNormal);
+    for (const i of m.neck) color.setXYZ(i, m.skin.r, m.skin.g, m.skin.b);
+  }
   g.setAttribute('color', color);
   dyed.set(key, g);
   return g;
@@ -334,7 +402,15 @@ export function pupazzoArm(side: 1 | -1, colors: Colors, wear = DEFAULT_WEAR) {
         dz = z + 0.045;
       p.setY(i, y * Math.cos(a) - dz * Math.sin(a));
       p.setZ(i, -0.045 + y * Math.sin(a) + dz * Math.cos(a));
-    } else if (z > 0.12) p.setZ(i, 0.12 + (z - 0.12) * 2.4); // la manica arriva fin sotto l'inquadratura
+    } else if (z > 0.06) {
+      // la manica arriva fin sotto l'inquadratura, e verso il gomito si stringe: da vicino copriva mezzo schermo
+      const thin = 1 - 0.42 * THREE.MathUtils.smoothstep(z, 0.06, 0.2);
+      const ax = -0.08 * side * z,
+        ay = -0.1 * z;
+      p.setX(i, ax + (p.getX(i) - ax) * thin);
+      p.setY(i, ay + (y - ay) * thin);
+      if (z > 0.12) p.setZ(i, 0.12 + (z - 0.12) * 2.4);
+    }
   }
   g.computeBoundingSphere();
   armMat ??= clay(0.004, 14);

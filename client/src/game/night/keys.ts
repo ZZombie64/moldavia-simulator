@@ -40,6 +40,8 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
   } = n;
   const opts = { signal };
   const holdDir = new THREE.Vector3();
+  /** la mano alla bocca: a piedi quella in prima persona, su un mezzo quella di chi è seduto */
+  const toMouth = () => (player.riding ? rides.toMouth() : view.act('eat'));
   // click con qualcosa di pesante in mano: lo lancia (e chi lancia un televisore si fa sentire)
   addEventListener(
     'mousedown',
@@ -51,6 +53,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
         // lancia solo il Forte; gli altri, col bambino in braccio, il clic non fa niente
         if (!isStrong()) return;
         lift.hurl(camera.getWorldDirection(holdDir));
+        view.act('throw');
         refreshCarry();
         return;
       }
@@ -69,6 +72,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
           .multiplyScalar(force * 15)
           .setY(holdDir.y * force * 15 + 20),
       );
+      view.act('throw');
       refreshCarry();
     },
     opts,
@@ -96,8 +100,10 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
       // 1–5: mangia o bevi la spesa dello Sputnik (l'ordine del listino); il server toglie il pezzo
       const eat = e.code.startsWith('Digit') ? GROCERY_IDS[Number(e.code.slice(5)) - 1] : undefined;
       if (eat && !e.repeat) {
-        if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) net.send({ t: 'eat', what: eat });
-        else
+        if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) {
+          net.send({ t: 'eat', what: eat });
+          toMouth();
+        } else
           toast(
             L(
               `Non hai ${GROCERIES[eat].name}`,
@@ -174,7 +180,10 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
         if (!st.holdE) pressE();
         st.holdE = true;
       }
-      if (e.code === 'KeyB' && !e.repeat && !st.hideout && !st.down) smoking.light(!smoking.lit);
+      if (e.code === 'KeyB' && !e.repeat && !st.hideout && !st.down) {
+        smoking.light(!smoking.lit);
+        toMouth();
+      }
       if (e.code === 'KeyV' && player.riding && !st.hideout) {
         st.ride.chase = !st.ride.chase;
         rides.freshView();
@@ -185,6 +194,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
       }
       if (e.code === 'KeyG' && (grab.held || lift.held)) {
         if (!lift.hurl()) grab.release();
+        view.act('drop');
         refreshCarry();
       }
       if (
@@ -195,8 +205,10 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
         !st.hideout &&
         !st.down
       ) {
-        if (lift.hurl()) refreshCarry();
-        else if (st.liftable) {
+        if (lift.hurl()) {
+          view.act('drop');
+          refreshCarry();
+        } else if (st.liftable) {
           if (grab.held)
             toast(
               L(

@@ -40,6 +40,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
     if (e.code === 'KeyF' && !e.repeat && i >= 0) st.cranking = windows[i]! > 0.5 ? -1 : 1;
     if (e.code === 'KeyU' && !e.repeat) tape.openOutside();
     if (e.code === 'KeyT' && !e.repeat && (i === 0 || i === 1)) {
+      st.tuner = i;
       st.station = (st.station + 1) % ((st.song ? RADIO_TAPE : RADIO_STATIONS) + 1);
       st.send({ t: 'carCtl', radio: st.station });
       sfx.pickClick();

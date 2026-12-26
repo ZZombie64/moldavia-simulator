@@ -48,7 +48,9 @@ def make(name, m, weights, smooth=True):
 
 # ------------------------------------------------------------------ la testa
 SKIN = None
-def skin(): return Env(['Corpo'])
+def skin():
+    """dove si appoggia quello che si mette in testa: la testa neutra (testa.py), e il collo"""
+    return Env(['_testa_neutra', 'Corpo'])
 
 def depth(x, z):
     """quanto sporge la faccia (y, davanti = -y) in (x, z)"""
@@ -413,7 +415,7 @@ def finger_comps(s):
     out = []
     for comp in components(o):
         vs = [o.matrix_world @ o.data.vertices[i].co for i in comp]
-        if len(comp) == 18 and all(p.x * s > 0.3 for p in vs) and max(p.z for p in vs) < 0.6:
+        if len(comp) > 8 and all(p.x * s > 0.3 for p in vs) and max(p.z for p in vs) < 0.6:
             out.append(vs)
     return sorted(out, key=lambda vs: sum(p.y for p in vs) / len(vs))
 

@@ -2,7 +2,7 @@
 #   blender -b blender/pupazzo/pupazzo-base.blend --python blender/pupazzo/vestiti/rifai.py -- blender/pupazzo/pupazzo-base.glb
 import bpy, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import braccia, capi, scarpe, pantaloni, accessori, nuovi, capelli, grado
+import braccia, capi, scarpe, pantaloni, accessori, nuovi, capelli, grado, testa
 from attrezzi import win
 
 def rebuild_all():
@@ -11,10 +11,13 @@ def rebuild_all():
     pantaloni.build()           # prima dei vestiti: l'orlo di maglietta e giacche segue la loro vita
     capi.build()
     scarpe.build()
+    testa.build()               # le cinque facce: gli accessori si appoggiano a una neutra
+    capi.TORSO, capi.ARMS = capi.body_sets()    # tolta la faccia vecchia, i vertici del Corpo hanno altri numeri
     accessori.build()           # dopo i vestiti: si appoggiano sopra
     nuovi.build()               # i capi del 22 dicembre
     capelli.build()
     grado.build()               # giacche di alto grado e tenuta tattica (25 dicembre)
+    testa.finish()
     bpy.context.view_layer.update()
 
 def run(out_glb):

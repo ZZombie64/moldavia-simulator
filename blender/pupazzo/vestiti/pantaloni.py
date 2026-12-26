@@ -12,6 +12,7 @@ import accessori
 
 BASE = (0.22, 0.3, 0.48)              # colore base dei pantaloni nel gioco (pupazzo.ts, SLOTS)
 def shade(k): return tuple(x * k for x in BASE)
+SLIM = [(0.14, 1.02), (0.22, 0.93), (0.4, 0.92), (0.55, 1.0), (0.66, 1.0)]
 BELT = (0.27, 0.16, 0.08)
 METAL = (0.76, 0.75, 0.72)
 
@@ -41,6 +42,15 @@ def build():
     bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[bm.verts[i] for i in small], context='VERTS')
     bm.to_mesh(j.data); bm.free()
+    # gambe meno a tubo: piene alla coscia, strette al ginocchio e allo stinco, larghe in fondo
+    def slim(z):
+        for (a, p), (b, q) in zip(SLIM, SLIM[1:]):
+            if z <= b: return p + (q - p) * max(0, z - a) / (b - a)
+        return 1
+    for v in j.data.vertices:
+        if v.co.z < 0.66:
+            k = slim(v.co.z); cx = 0.14 if v.co.x > 0 else -0.14
+            v.co.x = cx + (v.co.x - cx) * k; v.co.y *= k
     subdivide(j, 2)
     paint(j, color)
     mat = bpy.data.objects['Giacca_Tuta'].data.materials[0]

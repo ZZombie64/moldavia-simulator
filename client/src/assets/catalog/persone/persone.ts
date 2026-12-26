@@ -498,11 +498,13 @@ function hats(k: Kit, hat: number, t: PartOpts, shade: (c: RGB, f: number) => RG
     // basco: un disco morbido inclinato da un lato, il codino in cima, l'orlo di cuoio
     const wool: RGB = [0.12, 0.13, 0.2];
     const c = crown(1.62, 0.02);
+    // la calotta calzata sotto: dal lato alto del disco se no si vedevano i capelli
+    k.blob(0, c.y, HEAD.z, c.rx, c.ry * 0.9, c.rz, wool, t);
     k.blob(0.03, c.y + 0.02, HEAD.z - 0.01, c.rx + 0.05, c.ry * 0.75, c.rz + 0.05, wool, {
       ...t,
-      rot: [0.05, 0, -0.2],
+      rot: [0.05, 0, -0.14],
     });
-    band(k, 1.625, 0.025, 0.014, [0.2, 0.14, 0.1], t);
+    band(k, 1.625, 0.03, 0.03, shade(wool, 0.75), t);
     k.cyl(0.07, c.y + c.ry * 0.75 + 0.02, HEAD.z, 0.008, 0.035, wool, t);
   } else if (hat === 8) {
     // cappello da pescatore: calotta morbida con le cuciture, tesa che scende tutt'attorno

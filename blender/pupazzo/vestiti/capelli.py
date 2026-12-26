@@ -7,13 +7,11 @@ import bpy, math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from guscio import components, lin
 from forme import Mesh
 from accessori import make
 
 C = Vector((0, -0.004, 1.477))
 HAIR = [(0.23, 0.155, 0.1), (0.19, 0.125, 0.08), (0.275, 0.19, 0.125)]
-SKIN = (0.88, 0.66, 0.52)
 #: l'attaccatura tutt'attorno: (gradi da davanti, altezza)
 LINE = [(0, 1.668), (14, 1.678), (30, 1.7), (42, 1.69), (54, 1.635), (63, 1.585), (67, 1.495), (77, 1.485), (81, 1.55), (104, 1.55),
         (110, 1.43), (128, 1.355), (180, 1.345)]
@@ -30,25 +28,6 @@ def lerp(tab, x):
 def step(a, b, x):
     k = min(1.0, max(0.0, (x - a) / (b - a)))
     return k * k * (3 - 2 * k)
-
-
-def head():
-    """la testa sola (senza orecchie, naso, occhi), e i capelli dipinti di prima tornano pelle"""
-    o = bpy.data.objects['Corpo']
-    comp = next(c for c in components(o) if len(c) == 132 and max(o.data.vertices[i].co.z for i in c) > 1.7)
-    att = o.data.color_attributes.get('Col') or o.data.color_attributes[0]
-    polys = [p for p in o.data.polygons if p.vertices[0] in comp]
-    for p in polys:
-        if p.center.z > 1.34 and max(att.data[p.loop_indices[0]].color[:3]) < 0.08:
-            for li in p.loop_indices: att.data[li].color = lin(SKIN)
-    # sotto i capelli la pelle è scura: dove una faccia grossa affiora non si vede
-    def under(i):
-        v = o.matrix_world @ o.data.vertices[i].co
-        return v.z > lerp(LINE, abs(math.degrees(math.atan2(v.x, -(v.y - C.y))))) + 0.004
-    for p in polys:
-        if p.center.z > 1.72 or all(under(i) for i in p.vertices):
-            for li in p.loop_indices: att.data[li].color = lin(HAIR[1])
-    return BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [tuple(p.vertices) for p in polys])
 
 
 def hair(tree, name, under):
@@ -99,7 +78,8 @@ def hair(tree, name, under):
 
 
 def build():
-    tree = head()
+    import testa
+    tree = testa.TREE
     hair(tree, 'Acc_Capelli', False)
     hair(tree, 'Acc_Capelli_Sotto', True)
     for n in ('Acc_Capelli', 'Acc_Capelli_Sotto'): bpy.data.objects[n].data.name = n

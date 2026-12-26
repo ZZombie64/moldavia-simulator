@@ -75,14 +75,29 @@ def ring_torso(name, gap, drop, top=1.21, n_ang=48, rows=36, unders_extra=(), op
     # il guscio ad anelli sta già fuori da solo: nessuna spinta in più (sugli scalini sottili accartoccia)
     return o
 
-def garment(name, torso_rule, sleeve_rule, gap, levels=1, drop=0.035, unders_extra=(), open_w=0.0):
+def upper(c): return ((abs(c.x) - 0.3) * 0.06 + c.y * 0.03 - (c.z - 1.12) * 0.24) / 0.249
+def fore(c):  return ((abs(c.x) - 0.36) * 0.025 - (c.y - 0.03) * 0.035 - (c.z - 0.88) * 0.22) / 0.224
+#: fin dove arriva la manica, misurato lungo il braccio: il bordo segue un anello del tubo e viene pari
+SHORT = lambda c: upper(c) < 0.158
+LONG = lambda c: fore(c) < 0.182
+
+def garment(name, torso_rule, sleeve_rule, gap, levels=1, belly=None, drop=0.035, unders_extra=(), open_w=0.0):
     """busto ad anelli e maniche copiate dalle braccia, ognuna appoggiata solo sul suo braccio"""
-    t = ring_torso(name + '_b', gap, drop, unders_extra=unders_extra, open_w=open_w)
+    t = ring_torso(name + '_b', belly or gap, drop, unders_extra=unders_extra, open_w=open_w)
     parts = [t]
     for s in (1, -1):
         side = {i for i in ARMS if s * bpy.data.objects['Corpo'].data.vertices[i].co.x > 0}
         a = copy_part('Corpo', f'{name}_m{s}', on_body(side, lambda c, arm: sleeve_rule(c)))
         inflate(a, gap, [('Corpo', side)], gap=gap)
+        # il bordo della manica finisce dritto: spingere in fuori la stoffa lo svasava attorno al polso (o al braccio)
+        S_, A, B = Vector((s * 0.3, 0, 1.12)), Vector((s * 0.36, 0.03, 0.88)), Vector((s * 0.385, -0.005, 0.66))
+        for v in a.data.vertices:
+            t, k = fore(v.co) / 0.224, upper(v.co) / 0.249
+            if t > 0.3: c, r = A.lerp(B, t), 0.058 - 0.012 * t
+            elif sleeve_rule is SHORT and k > 0.25: c, r = S_.lerp(A, k), 0.066
+            else: continue
+            d = v.co - c; r += gap + 0.002
+            if d.length > r: v.co = c + d * (r / d.length)
         parts.append(a)
     return join(parts, name)
 
@@ -91,11 +106,14 @@ YELLOW = (0.98, 0.82, 0.12)
 
 def side_of(n, c):
     """faccia di una manica sul lato di fuori (lontano dal busto)"""
-    return abs(c.x) > 0.37 and c.z < 1.12 and n.x * (1 if c.x > 0 else -1) > 0.93     # il busto non arriva a 0.37
+    # la riga segue il braccio anche dopo il gomito
+    axis = 0.03 * min(1, max(0, (1.12 - c.z) / 0.24)) if c.z > 0.88 else 0.03 - 0.16 * (0.88 - c.z)
+    if abs(c.y - axis) > 0.024: return False
+    return abs(c.x) > 0.35 and c.z < 1.14 and n.x * (1 if c.x > 0 else -1) > 0.7     # il busto non arriva a 0.37
 
 def maglietta(mat):
-    o = garment('Maglietta', None, lambda c: c.z > 0.96, 0.006)
-    paint(o, lambda c, n: shade(SHIRT, 0.86) if c.z > 1.195 or (abs(c.x) > 0.3 and c.z < 0.985) else SHIRT)
+    o = garment('Maglietta', None, SHORT, 0.006, belly=0.011, drop=0.06)
+    paint(o, lambda c, n: shade(SHIRT, 0.86) if c.z > 1.195 else SHIRT)
     set_material(o, mat)
     return o
 
@@ -112,7 +130,7 @@ def _scollo(c):
 def canottiera(mat):
     """la canottiera a righe (quando non c'è la maglietta): un guscio sottile senza maniche, a righe orizzontali.
     Dove la canottiera è scollata il corpo sotto torna pelle"""
-    o = ring_torso('Canottiera', 0.005, 0.03)
+    o = ring_torso('Canottiera', 0.008, 0.06, n_ang=72, rows=48)
     bm = bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if _scollo(f.calc_center_median())], context='FACES')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
@@ -172,14 +190,11 @@ def stampe(mat):
     for n in ('Stampa_Stella', 'Stampa_Scritta'):
         attrezzi.bake_colors(bpy.data.objects[n]); set_material(bpy.data.objects[n], mat)
 
-def jacket(mat, name, gap, drop=0.06, stripes=None, rib=False, open_w=0.075, extra=None):
-    o = garment(name, None, lambda c: c.z > 0.70, gap, drop=drop, open_w=open_w)
+def jacket(mat, name, gap, drop=0.1, stripes=None, rib=False, open_w=0.075, extra=None):
+    # sulla pancia sta più larga: sotto ci passa la maglietta
+    o = garment(name, None, LONG, gap, belly=max(gap, 0.023), drop=drop, open_w=open_w)
     def col(c, n):
-        if c.z > 1.2: return shade(JACKET, 0.75)                       # colletto
-        if abs(c.x) > 0.2 and c.z < 0.745: return shade(JACKET, 0.75)   # polsini
-        if rib and abs(c.x) < 0.22 and c.z < WAIST(c) - drop + 0.035: return shade(JACKET, 0.75)  # fascia in fondo
         if stripes and side_of(n, c): return stripes
-        if c.y < 0 and abs(c.x) < open_w + 0.025: return shade(JACKET, 0.7)   # bordo dell'apertura
         return JACKET
     paint(o, col); set_material(o, mat)
     if extra:
@@ -268,20 +283,28 @@ def d_navi(o, mat, w, drop):
             flap(o, mat, n + '_t2', -0.23, -0.12, 1.0, 1.04, shade(JACKET, 0.78))]
 
 def falde(mat):
-    """le falde del cappotto: le cosce dei jeans, fianchi e dietro, un po' più larghe; seguono le gambe"""
+    """le falde del cappotto: una campana sola attorno alle gambe, aperta davanti; dalla vita in giù segue le cosce, e
+    dietro fra le due gambe la stoffa si divide il movimento"""
     j = bpy.data.objects['Pantaloni_Jeans']
-    legs = set()
-    for comp in components(j):
-        zs = [j.data.vertices[i].co.z for i in comp]
-        if min(zs) < 0.3: legs.update(comp)
-    def keep(c, n, vs):
-        if not all(i in legs for i in vs) or c.z < 0.42: return False
-        cx = 0.14 if c.x > 0 else -0.14
-        return (c.y - 0.0) > -0.02 or abs(c.x) > abs(cx) + 0.04      # niente davanti: il cappotto è aperto
-    o = copy_part('Pantaloni_Jeans', 'Giacca_Cappotto_falde', keep)
-    subdivide(o, 1)
-    inflate(o, 0.03, ['Pantaloni_Jeans'], gap=0.028, smooth_iters=4, presmooth=4, do_cover=False)
-    paint(o, lambda c, n: shade(JACKET, 0.75) if c.z < 0.47 else JACKET); set_material(o, mat)
+    tree = forma.BVHTree.FromPolygons([j.matrix_world @ v.co for v in j.data.vertices], [tuple(p.vertices) for p in j.data.polygons])
+    rows, n_ang, z0, z1 = 16, 56, 0.4, 0.8
+    up = Vector((0, 0, 1))
+    centers = [Vector((0, 0.02, z0 + (z1 - z0) * i / (rows - 1))) for i in range(rows)]
+    pts, _ = forma.shell(centers, [up] * rows, n_ang, tree, 0.022, extra=lambda i, k: 0.022 * (1 - i / (rows - 1)), iters=160)
+    bm, F, V = forma.grid_bm(pts)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < 0 and abs(f.calc_center_median().x) < 0.095], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    o = copy_part('Corpo', 'Giacca_Cappotto_falde', lambda c, n, vs: False)
+    bm.to_mesh(o.data); bm.free()
+    soft = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
+    G = {n: o.vertex_groups.get(n) or o.vertex_groups.new(name=n) for n in ('hips', 'thigh.L', 'thigh.R')}
+    left = 1 if bpy.data.objects['Rig_Pupazzo'].data.bones['thigh.L'].head_local.x > 0 else -1
+    for v in o.data.vertices:
+        leg = soft(0.75, 0.58, v.co.z) if v.co.z > 0.58 else 1.0
+        L = soft(-0.09, 0.09, v.co.x * left)
+        for n, w in (('hips', 1 - leg), ('thigh.L', leg * L), ('thigh.R', leg * (1 - L))):
+            if w > 0.001: G[n].add([v.index], w, 'REPLACE')
+    paint(o, lambda c, n: JACKET); set_material(o, mat)
     t = o.copy(); t.data = o.data.copy(); t.name = t.data.name = 'Giacca_Cappotto_tasche'
     bpy.data.collections['Vestiti'].objects.link(t)
     bm = bmesh.new(); bm.from_mesh(t.data); bm.normal_update()
@@ -344,7 +367,7 @@ def build(only=None):
     stampe(mat)
     jacket(mat, 'Giacca_Pelle', 0.02, open_w=0.1, extra=d_pelle)
     jacket(mat, 'Giacca_Bomber', 0.036, rib=True, open_w=0.06, extra=d_bomber)
-    coat = jacket(mat, 'Giacca_Cappotto', 0.025, drop=0.09, open_w=0.085, extra=d_cappotto)
+    coat = jacket(mat, 'Giacca_Cappotto', 0.025, drop=0.12, open_w=0.085, extra=d_cappotto)
     falde(mat); bottoni(mat, coat)
     nv = jacket(mat, 'Giacca_Navi', 0.018, stripes=YELLOW, extra=d_navi)
     navi(mat, nv)

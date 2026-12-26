@@ -144,7 +144,7 @@ export function createRides(n: NightParts, body: Body) {
       return { seat: w.seat, eye: w.eye, dYaw, roll: -w.lean * 0.4 };
     });
     const w = moped.seatWorld();
-    player.teleport(w.seat.x, w.seat.y, w.seat.z, moped.yaw - Math.PI / 2, -0.08);
+    player.teleport(w.seat.x, w.seat.y, w.seat.z, moped.yaw - Math.PI / 2, -0.25);
     view.visible = false;
     st.holdE = false;
     sfx.carDoor();
@@ -164,7 +164,7 @@ export function createRides(n: NightParts, body: Body) {
       return { seat: w.seat, eye: w.eye, dYaw, roll: 0 };
     });
     const w = sc.seatWorld();
-    player.teleport(w.seat.x, w.seat.y, w.seat.z, sc.yaw - Math.PI / 2, -0.08);
+    player.teleport(w.seat.x, w.seat.y, w.seat.z, sc.yaw - Math.PI / 2, sc.gaze);
     view.visible = false;
     st.holdE = false;
     sfx.carDoor();
@@ -262,6 +262,12 @@ export function createRides(n: NightParts, body: Body) {
     exitCar,
     leaveMoped,
     leaveSidecar,
+    /** mangiando o accendendo una sigaretta alla guida: la mano va alla bocca */
+    toMouth() {
+      if (st.ride.moped) moped.toMouth();
+      else if (st.ride.sidecar) st.ride.which?.toMouth();
+      else car.toMouth();
+    },
     freshView() {
       chaseCam.fresh = true;
     },
@@ -304,13 +310,13 @@ export function createRides(n: NightParts, body: Body) {
       for (const r of all) if (r) r.controls = ctl && r === st.ride.which && r.mine;
       if (heist) sidecar?.setLoad(bank.state?.moto ?? 0, !!bank.state?.motoFlat);
       sidecar?.preStep(dt);
-      sidecar?.update();
+      sidecar?.update(dt);
       jobs.preStep(dt);
       jobs.update(dt);
       van.preStep(dt);
-      van.update();
+      van.update(dt);
       moto.ride?.preStep(dt);
-      moto.ride?.update();
+      moto.ride?.update(dt);
     },
     /** la macchina: scendere quando non c'è più posto, e i comandi */
     updateCar() {
@@ -326,6 +332,8 @@ export function createRides(n: NightParts, body: Body) {
         view.visible = true;
       }
       car.controls = free() && mySeat === 0;
+      view.seated = player.riding;
+      car.armed = view.visible;
       car.cabin = free() && mySeat >= 0 && player.riding;
     },
     /** il motore si sente; il clacson e le botte svegliano il palazzo */

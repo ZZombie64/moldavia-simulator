@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { CAR_SEATS, type PartSlot, type PlayerState } from '@game/shared';
 import { assetMesh } from '../../assets';
 import { DIAL, SEDAN_PARTS, STEERING } from '../../assets/catalog/veicoli/veicoli';
+import { DriverHands, spotOn } from '../../characters/driverHands';
+import { handGun } from '../../characters/handGun';
 import { makePuppetRig } from '../../characters/puppet';
 import { sitOn } from '../../characters/sit';
 import { clayMaterial } from '../../render/clay';
@@ -20,6 +22,9 @@ import {
   WHEELS,
 } from './data';
 import { piece } from './shell';
+
+/** poco sopra il filo dei finestrini, da terra (m): di qui passa la mano con l'arma */
+const SILL = 1.1;
 
 /** Come si vede: scocca, ruote e bracci, volante, leve, lancette, baule e cofano, fari, specchietti, chi è seduto. */
 export function createLooks(scene: THREE.Scene, chassis: Chassis) {
@@ -174,6 +179,20 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
   };
 
   const seatPuppets: (THREE.Object3D | null)[] = Array(CAR_SEATS).fill(null);
+  const seatHands: (DriverHands | null)[] = Array(CAR_SEATS).fill(null);
+  type Rig = ReturnType<typeof makePuppetRig>;
+  const seatRigs: (Rig | null)[] = Array(CAR_SEATS).fill(null);
+  /** i compagni che sparano dal finestrino: l'arma sta nella destra e punta dove guardano */
+  interface SeatGun {
+    look: string;
+    rig: Rig;
+    group: THREE.Object3D;
+    muzzle: THREE.Vector3;
+    aim: THREE.Quaternion;
+  }
+  const seatGuns: (SeatGun | null)[] = Array(CAR_SEATS).fill(null);
+  const gunTurn = new THREE.Quaternion();
+  const gunLook = new THREE.Euler(0, 0, 0, 'YXZ');
   /** ruolo e vestiti di chi è seduto, per rifare il pupazzo solo quando cambia */
   const seatRoles: (string | undefined)[] = Array(CAR_SEATS).fill(undefined);
 
@@ -298,6 +317,82 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     }
   }
 
+  // ---- dove vanno le mani quando lasciano il volante: gli stessi punti sulle due auto
+  const spots = (tags: Record<string, THREE.Object3D>) => ({
+    lever: spotOn(tags[SEDAN_PARTS.lever]!, (b, c) => c.setY(b.max.y + 0.012)),
+    handbrake: spotOn(
+      tags[SEDAN_PARTS.handbrake]!,
+      (b) => new THREE.Vector3(b.max.x - 0.05, b.max.y + 0.01, 0),
+    ),
+    radio: spotOn(tags['radio-luce']!, (_, c) => c.setX(c.x - 0.04)),
+    cranks: [0, 1, 2, 3].map((i) =>
+      // il pomello sta in cima al braccio, verso chi siede
+      spotOn(
+        tags[`manovella-${i}`]!,
+        (b, c) => new THREE.Vector3(c.x, b.max.y - 0.013, i % 2 ? b.min.z - 0.01 : b.max.z + 0.01),
+      ),
+    ),
+    ride: tags['leva-assetto'] && spotOn(tags['leva-assetto'], (b, c) => c.setY(b.max.y + 0.01)),
+  });
+  const own = spots(shell.sedan);
+  let fuga: ReturnType<typeof spots> | null = null;
+  const fixed = (x: number, y: number, z: number) => {
+    const p = new THREE.Vector3();
+    return () => p.set(x, y, z).applyMatrix4(ground.matrixWorld);
+  };
+  /** la leva dietro al volante (i fari) e il tampone del clacson */
+  const stalk = fixed(STEERING.x + 0.03, STEERING.y - 0.02, -0.55);
+  const pad = fixed(STEERING.x - 0.04, STEERING.y, -0.37);
+  const was = { gear: 0, station: 0, dark: false, ride: 0, windows: [0, 0, 0, 0] };
+
+  /** le mani di chi è seduto: seguono il volante, e vanno da sole su quello che si muove */
+  /** la mano destra tesa verso dove guarda, dalla spalla; di lato passa sopra il filo del finestrino */
+  const reachOut = (g: SeatGun) => () => {
+    const at = g.rig.tags['braccio-d']!.getWorldPosition(new THREE.Vector3());
+    at.add(new THREE.Vector3(0, -0.06, -0.44).applyQuaternion(g.aim));
+    ground.worldToLocal(at);
+    at.y = Math.max(at.y, SILL);
+    return ground.localToWorld(at);
+  };
+  function moveHands(dt: number) {
+    if (shell.getaway && !fuga) fuga = spots(shell.getaway);
+    const to = (shell.getaway && fuga) || own;
+    const [driver, mate] = seatHands;
+    const gear = gearNow();
+    const dark = st.driving ? st.dark : far.dark;
+    if (gear !== was.gear) driver?.touch(1, 'cambio', to.lever, 0.28);
+    if (st.driving ? st.handPulled : far.hand) driver?.touch(1, 'freno', to.handbrake, 0.12);
+    if (dark !== was.dark) driver?.touch(0, 'fari', stalk, 0.15);
+    if (st.ride !== was.ride && to.ride) driver?.touch(1, 'assetto', to.ride, 0.3);
+    if (st.driving ? chassis.keys.has('KeyH') : far.horn) driver?.touch(1, 'clacson', pad, 0.12);
+    if (st.station !== was.station) {
+      // chi è stato: io lo so, se no si dà per buono chi sta accanto a chi guida (se sono io, chi guida)
+      const by = st.tuner >= 0 ? st.tuner : mate && chassis.mySeat() !== 1 ? 1 : 0;
+      seatHands[by]?.touch(by ? 0 : 1, 'radio', to.radio, 0.35);
+      st.tuner = -1;
+    }
+    Object.assign(was, { gear, dark, ride: st.ride, station: st.station });
+    seatHands.forEach((h, i) => {
+      const turn = cranks[i]!.rotation.z;
+      if (Math.abs(turn - was.windows[i]!) > 1e-3)
+        h?.touch(i % 2 ? 1 : 0, 'manovella', to.cranks[i]!, 0.25);
+      was.windows[i] = turn;
+      const gun = seatGuns[i];
+      if (gun) h?.touch(1, 'arma', reachOut(gun), 0.1);
+      h?.update(dt);
+      if (!gun) return;
+      const forearm = gun.group.parent!;
+      forearm.updateWorldMatrix(true, false);
+      gun.group.quaternion.copy(forearm.getWorldQuaternion(gunTurn).invert()).multiply(gun.aim);
+    });
+    const me = chassis.mySeat();
+    // con l'arma le braccia sono quelle che la tengono (viewmodel): del corpo seduto restano busto e gambe
+    for (const side of ['s', 'd'])
+      seatRigs[me]?.tags[`braccio-${side}`]!.scale.setScalar(st.armed && !st.showSelf ? 0.001 : 1);
+  }
+  /** la mano alla bocca: la sigaretta, o un boccone */
+  const toMouth = (i: number) => seatHands[i]?.toMouth(1, i === chassis.mySeat() && !st.showSelf);
+
   /** baule e cofano sulle loro cerniere */
   function moveLids(dt: number) {
     // baule: il coperchio si alza sulla cerniera; aperto, il vano non ha più il tetto
@@ -337,26 +432,30 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     }
   }
 
-  /** i pupazzi dei compagni seduti (io no: sono la videocamera; con la visuale da fuori sì) */
+  /** chi è seduto. Io mi vedo senza testa (è la videocamera); con la visuale da fuori intero */
   function seatPeople(players: PlayerState[]) {
     for (let i = 0; i < CAR_SEATS; i++) {
       const id = st.seats[i];
-      const p =
-        id && (id !== st.selfId || st.showSelf) ? players.find((x) => x.id === id) : undefined;
+      const p = id ? players.find((x) => x.id === id) : undefined;
+      const whole = id !== st.selfId || st.showSelf;
       const role = p ? p.role : undefined;
       const look = p
-        ? `${p.role}:${JSON.stringify(p.outfit ?? null)}:${!!p.smoke}:${shell.getaway}`
+        ? `${p.role}:${JSON.stringify(p.outfit ?? null)}:${whole && !!p.smoke}:${!!shell.getaway}:${whole}`
         : undefined;
       if (seatRoles[i] === look) continue;
       if (seatPuppets[i]) root.remove(seatPuppets[i]!);
-      seatPuppets[i] = null;
+      seatPuppets[i] = seatHands[i] = null;
+      seatRigs[i] = null;
       seatRoles[i] = look;
       if (!p) continue;
-      const rig = makePuppetRig(role ?? null, true, p.outfit);
+      const rig = makePuppetRig(role ?? null, whole, p.outfit);
       const { group: pup, tags, mouth } = rig;
-      sitOn(rig, shell.getaway ? 'fuga' : 'berlina', i);
+      const seated = sitOn(rig, shell.getaway ? 'fuga' : 'berlina', i);
+      seatHands[i] = new DriverHands(seated, ground, i ? null : wheelRing);
+      seatRigs[i] = rig;
       pup.position.y -= BODY_Y;
-      if (p.smoke) {
+      if (whole && p.smoke) {
+        toMouth(i);
         const cig = assetMesh('sigaretta', { fine: true }).group;
         cig.position.copy(mouth);
         cig.rotation.set(0.1, -0.5, 0);
@@ -366,6 +465,37 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
       root.add(pup);
       seatPuppets[i] = pup;
     }
+  }
+
+  /** l'arma in mano a chi è seduto, e dove la punta (la mia la disegna characters/viewmodel.ts) */
+  function armPeople(players: PlayerState[]) {
+    for (let i = 1; i < CAR_SEATS; i++) {
+      const id = st.seats[i];
+      const p = id && id !== st.selfId ? players.find((x) => x.id === id) : undefined;
+      const rig = seatRigs[i];
+      const want = p?.weapon && rig ? `${p.weapon}:${st.optics}` : null;
+      const now = seatGuns[i];
+      if (now && (now.look !== want || now.rig !== rig)) {
+        now.group.removeFromParent();
+        seatGuns[i] = null;
+      }
+      if (!want || !p?.weapon || !rig) continue;
+      if (!seatGuns[i]) {
+        const { group, muzzle } = handGun(p.weapon, st.optics);
+        const forearm = rig.tags['avambraccio-d']!;
+        group.position.copy(rig.palm).sub(forearm.position);
+        forearm.add(group);
+        seatGuns[i] = { look: want, rig, group, muzzle, aim: new THREE.Quaternion() };
+      }
+      seatGuns[i]!.aim.setFromEuler(gunLook.set(p.pitch ?? 0, p.yaw, 0));
+    }
+  }
+  /** la bocca dell'arma di chi spara dal suo posto, nel mondo */
+  function muzzleOf(id: string) {
+    const g = seatGuns[st.seats.indexOf(id)];
+    if (!g) return null;
+    g.group.updateWorldMatrix(true, false);
+    return g.group.localToWorld(g.muzzle.clone());
   }
 
   /** gli specchietti: uno per fotogramma, solo se ci sei dentro */
@@ -378,10 +508,15 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     m.cam.position.copy(at);
     m.cam.lookAt(at.clone().add(back));
     for (const x of MIRRORS) x.mesh.visible = false;
+    // nello specchio non ci si vede senza testa
+    const self = st.showSelf ? null : seatPuppets[st.seats.indexOf(st.selfId)];
+    const seen = self?.visible;
+    if (self) self.visible = false;
     const prev = renderer.getRenderTarget();
     renderer.setRenderTarget(m.rt);
     renderer.render(scene, m.cam);
     renderer.setRenderTarget(prev);
+    if (self) self.visible = !!seen;
     for (const x of MIRRORS) x.mesh.visible = true;
   }
 
@@ -403,9 +538,13 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     showLooks,
     smoking,
     seatPeople,
+    armPeople,
+    muzzleOf,
     root,
     moveWheels,
     moveControls,
+    moveHands,
+    toMouth,
     moveLids,
     shine,
     ground,

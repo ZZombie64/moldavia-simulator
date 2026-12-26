@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { L, type LobbyState, bodyKey, inOffice, sinceShift } from '@game/shared';
 import { setIndoors, setListener, sfx } from '../audio/sfx';
+import { endOf, workOf } from '../characters/gestures';
 import type { Garage } from '../garage/garage';
 import type { Aquariums } from '../items/aquariums';
 import type { Cribs } from '../items/cribs';
@@ -258,7 +259,7 @@ export function createNight(d: NightDeps) {
     )
       guns.fire();
     view.silenced = heist && guns.silent();
-    view.optics = remotes.optics = guns.optics();
+    view.optics = remotes.optics = car.optics = guns.optics();
   }
   /** gli uffici e i posti di Navi: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno */
   function updatePlaces(dt: number, t: number) {
@@ -361,12 +362,13 @@ export function createNight(d: NightDeps) {
   /** le mani e l'arma in prima persona: davanti a un muro si tirano indietro */
   function updateView(dt: number) {
     let room = 9;
-    if (view.weapon) {
+    if (view.weapon || view.busy) {
       camera
         .getWorldPosition(gunAt)
         .add(gunSide.set(0.16, -0.1, 0).applyQuaternion(camera.quaternion));
       room = d.phys.ray(gunAt, camera.getWorldDirection(gunSide), 1.3, player.collider);
     }
+    view.holding = !!(grab.held || lift.held);
     view.update(dt, player.feet, player.yaw, player.moving, player.crouching, room, {
       nine: heist,
       aim: guns.aim,
@@ -415,11 +417,12 @@ export function createNight(d: NightDeps) {
       makeNoise(dt * job.noise, job.why);
       if (st.picking.done >= st.picking.time) {
         job.done();
+        view.act(endOf(job.key, job.why));
         st.picking = null;
         st.holdE = false;
       }
     } else st.picking = null;
-    view.setPicking(!!st.picking, st.picking?.key.startsWith('ko:'));
+    view.setPicking(st.picking && workOf(st.picking.key));
     screen.progress(st.picking && st.picking.done / st.picking.time);
   }
 
