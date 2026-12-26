@@ -39,6 +39,8 @@ const ACC_EXTRA: string[][] = [
 ];
 /** copre tutta la testa: niente capelli */
 const HOOD = 9;
+/** baffi, barba, passamontagna */
+const HIDES_HAIR = [1, 8, HOOD];
 const ACC_NECK: string[][] = [
   [],
   ['Acc_Cuffie'],
@@ -70,6 +72,10 @@ export function puppetLook(role: Role | null, worn?: Partial<Outfit> | null) {
   const hat = ACC_HAT[outfit.hat];
   const big = (s: string) => s[0]!.toUpperCase() + s.slice(1);
   const wear: string[] = [];
+  // una faccia per ruolo (blender/pupazzo/vestiti/testa.py); chi non ha ancora scelto ha quella dell'autista
+  wear.push(`Faccia_${big(role ?? 'autista')}`);
+  // i baffetti dello scassinatore lasciano il posto a baffi e barba dell'armadio e al passamontagna
+  if (role === 'scassinatore' && !HIDES_HAIR.includes(outfit.extra)) wear.push('Pelo_Scassinatore');
   if (shape !== 'nessuna') wear.push(`Giacca_${big(shape)}`);
   if (pants.piece) wear.push(`Pantaloni_${big(pants.piece)}`);
   if (shoes.piece) wear.push(`Scarpe_${big(shoes.piece)}`);

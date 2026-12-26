@@ -22,6 +22,36 @@ def frame(d):
     u = (ref - d * ref.dot(d)).normalized()
     return u, d.cross(u).normalized()
 
+def hands_round(o):
+    """le mani di prima erano a scatolette: palmo, dita e pollice arrotondati, ognuno col suo spicchio d'aria"""
+    from guscio import copy_part, subdivide, paint, join
+    hand = set()
+    for c in components(o):
+        zs = [o.data.vertices[i].co.z for i in c]
+        if min(zs) > 0.45 and max(zs) < 0.72 and abs(o.data.vertices[next(iter(c))].co.x) > 0.3: hand |= c
+    t = copy_part('Corpo', '_mani', lambda c, n, vs: vs[0] in hand)
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in hand], context='VERTS')
+    bm.to_mesh(o.data); bm.free()
+    # arrotondare restringe: ogni pezzo torna grosso come prima, e le dita entrano un po' di più nel palmo
+    W = lambda c: [t.data.vertices[i].co.copy() for i in c]
+    box = lambda P: [(min(p[k] for p in P), max(p[k] for p in P)) for k in range(3)]
+    key = lambda b: tuple(round((a + z) / 2, 2) for a, z in b)
+    old = [box(W(c)) for c in components(t)]
+    subdivide(t, 1)
+    for c in components(t):
+        b = box(W(c)); m = [(a + z) / 2 for a, z in b]
+        q = min(old, key=lambda o: sum(((a + z) / 2 - m[k]) ** 2 for k, (a, z) in enumerate(o)))
+        palm = q[2][1] - q[2][0] > 0.1
+        for i in c:
+            v = t.data.vertices[i].co
+            for k in range(3):
+                g = 1.06 if palm or k < 2 else 1.22
+                v[k] = m[k] + (v[k] - m[k]) * (q[k][1] - q[k][0]) / (b[k][1] - b[k][0]) * g
+            if not palm: v.z += 0.008
+    paint(t, lambda c, n: (0.88, 0.66, 0.52))
+    join([o, t], 'Corpo')
+
 def rebuild(report=print):
     o = bpy.data.objects['Corpo']; me = o.data
     arms, hands = old_parts(o)
@@ -69,15 +99,21 @@ def rebuild(report=print):
         wr_end = Vector((wc.x, wc.y, top - 0.035))   # il tubo entra un po' nella mano
         R_sh, R_up, R_el, R_wr = 0.074, 0.066, 0.058, max(0.04, wr * 1.05)
         rings = []   # (centro, direzione, raggio, peso sul braccio)
-        # cupola della spalla: mezza palla attorno al perno
         d0 = (el - sh).normalized()
-        for k in range(6, 0, -1):
-            a = (math.pi / 2) * k / 6
-            rings.append((sh - d0 * R_sh * math.sin(a), d0, R_sh * math.cos(a), 1.0))
+        # la spalla: niente palla, il tubo esce dal busto vicino al collo e gira in giù. Il perno gira attorno a x, e
+        # questo pezzo sta lungo x: anche a braccio alzato resta al suo posto
+        neck, bend = sh + Vector((-s * 0.13, 0, 0.022)), sh + Vector((-s * 0.012, 0, 0.026))
+        end = sh + d0 * 0.05
+        for k in range(11):
+            t = k / 11
+            c = neck.lerp(bend, t).lerp(bend.lerp(end, t), t)
+            d = (bend - neck).lerp(end - bend, t).normalized()
+            rings.append((c, d, 0.05 + (R_sh - 0.05) * min(1, t * 1.5), 1.0))
         L1 = (el - sh).length; L2 = (wr_end - el).length
         n1, n2 = 12, 12
         for k in range(n1 + 1):
             t = k / n1
+            if t * L1 < 0.05: continue           # fin qui è la curva della spalla
             r = R_sh + (R_up - R_sh) * min(1, t * 3) + (R_el - R_up) * max(0, (t - 0.5) * 2)
             rings.append((sh.lerp(el, t), d0, r, 1.0))
         d1 = (wr_end - el).normalized()
@@ -90,13 +126,13 @@ def rebuild(report=print):
         u0, v0 = frame(Vector((0, 0, -1)))
         for c, d, r, _ in rings:
             # direzione morbida vicino al gomito
-            dist = (c - el).dot(d0) if d is d0 else (c - el).dot(d1)
+            dist = (c - el).dot(d1) if d is d1 else (c - el).dot(d0)
             dd = d
             if abs(dist) < 0.05:
                 t = (dist + 0.05) / 0.1
                 dd = d0.lerp(d1, t).normalized()
-            u, v = frame(dd)
-            # stessa fase attorno all'asse: si allinea u alla x del lato
+            # stessa fase attorno all'asse, anche dove il tubo gira: v resta la direzione avanti-dietro
+            v = Vector((0, 1, 0)); v = (v - dd * v.dot(dd)).normalized(); u = v.cross(dd).normalized()
             ring = []
             for j in range(N):
                 a = 2 * math.pi * j / N
@@ -116,7 +152,7 @@ def rebuild(report=print):
                 row.append(bv)
             V.append(row)
         # punta della cupola
-        tip = bm.verts.new(sh - d0 * R_sh); tip[dl][up] = 1.0; tip[mark] = 1
+        tip = bm.verts.new(neck - Vector((s * 0.02, 0, 0))); tip[dl][up] = 1.0; tip[mark] = 1
         faces = []
         for j in range(N):
             faces.append(bm.faces.new((tip, V[0][(j + 1) % N], V[0][j])))
@@ -132,5 +168,6 @@ def rebuild(report=print):
     for l in me.loops:
         if new[l.vertex_index]: col.data[l.index].color = skin
     me.attributes.remove(me.attributes['_nuovo'])
-    report('BRACCIA NUOVE', len(me.vertices))
+    hands_round(o)
+    report('BRACCIA NUOVE', len(o.data.vertices))
 

@@ -1,5 +1,7 @@
 import { L } from '@game/shared';
 import { sfx } from '../../../audio/sfx';
+import type { Act } from '../../../characters/gestures';
+import { isHeavy } from '../../../items/grab';
 import { toast } from '../../../ui/screens';
 import type { Focus } from '../aim';
 import type { NightParts } from '../parts';
@@ -12,9 +14,35 @@ import { createSpots } from './spots';
 import type { Action, Actions, Hold } from './types';
 import { vehicleActions } from './vehicles';
 
+/** il gesto della mano per quello che si usa con E (gli altri aprono un pannello, o ti nascondono, o ti fanno salire) */
+const GESTURE: Partial<Record<Focus['type'], Act>> = {
+  item: 'take',
+  elevator: 'push',
+  villa: 'push',
+  trunk: 'push',
+  ko: 'push',
+  garage: 'press',
+  mechanic: 'press',
+  turner: 'press',
+};
+
 /** Il tasto E: cosa si legge, cosa succede premendolo e cosa tenendolo premuto. L'ordine dei controlli è la precedenza. */
 export function createActions(n: NightParts, rides: Rides) {
-  const { st, lift, feetPos, grab, refreshCarry, bank, galleries, role, gear, isDay, player } = n;
+  const {
+    st,
+    lift,
+    feetPos,
+    grab,
+    refreshCarry,
+    bank,
+    galleries,
+    role,
+    gear,
+    isDay,
+    player,
+    view,
+    bolted,
+  } = n;
   const hide = createHide(n);
   const actions: Actions = { ...baseActions(n), ...vehicleActions(n), ...homeActions(n, hide) };
   const actionOf = (f: Focus) => actions[f.type] as Action<Focus>;
@@ -32,6 +60,7 @@ export function createActions(n: NightParts, rides: Rides) {
     }
     grab.carryTo(rail.ground.clone().setY(rail.ground.y + 0.5));
     grab.release();
+    view.act('drop');
     refreshCarry();
     sfx.heave(feetPos());
     toast(
@@ -82,8 +111,15 @@ export function createActions(n: NightParts, rides: Rides) {
       if (st.ride.sidecar) return rides.leaveSidecar();
       if (player.riding) return rides.exitCar();
       // la banca: porte, chiavi, oro (heist/bank.ts); quello che si tiene premuto lo fa il giro
-      if (bank.job) return bank.job.time ? undefined : bank.job.done();
-      if (lift.hurl()) return refreshCarry();
+      if (bank.job) {
+        if (bank.job.time) return;
+        view.act('press');
+        return bank.job.done();
+      }
+      if (lift.hurl()) {
+        view.act('drop');
+        return refreshCarry();
+      }
       const f = st.focus;
       const act = f && actionOf(f);
       if (f && act?.early?.(f)) return;
@@ -93,9 +129,15 @@ export function createActions(n: NightParts, rides: Rides) {
       // aperto ci cade dentro
       if (grab.held && f?.type !== 'stash') {
         grab.release();
+        view.act('drop');
         return refreshCarry();
       }
-      if (f && !st.mapOn) act?.press?.(f);
+      if (!f || st.mapOn || !act?.press) return;
+      const gesture = GESTURE[f.type];
+      // quello che non si può prendere (avvitato al muro, mani già piene) non muove la mano
+      const cant = f.type === 'item' && (bolted(f) || (!!grab.held && isHeavy(f.kind)));
+      if (gesture && !cant) view.act(gesture);
+      act.press(f);
     },
     /** cosa si sta facendo tenendo E premuto */
     hold(): Hold | null {

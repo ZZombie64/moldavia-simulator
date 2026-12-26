@@ -4,6 +4,18 @@ import { ITEMS, wrapAngle } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { makeArm, makePuppetRig } from './puppet';
+import {
+  ACTS,
+  HOLD,
+  LOW,
+  actPose,
+  mirror,
+  mix,
+  workPose,
+  type Act,
+  type Pose,
+  type Work,
+} from './gestures';
 import { BRAKE, aimReticle, foldSights, lensHeight, mountMuzzle, mountOptic } from './optics';
 import { RELOAD9, reloadPose } from './reload9';
 import { createWobble, spring, type Spring } from './wobble';
@@ -11,6 +23,8 @@ import { createWobble, spring, type Spring } from './wobble';
 const STEP = 1 / 12;
 /** le 9mm del colpo in banca vanno più svelte: le molle del rinculo e la mira si leggono meglio */
 const QUICK = 1 / 48;
+/** le mani che si alzano e fanno un gesto */
+const BRISK = 1 / 24;
 /** quanto ci mette l'arma a salire quando la si tira fuori (s) */
 const DRAW = 0.32;
 /** l'altezza delle tacche di mira nei modelli (blender/banca/armi.py) */
@@ -20,8 +34,9 @@ const lerp = THREE.MathUtils.lerp;
 const ease = THREE.MathUtils.smoothstep;
 
 /**
- * Ciò che vedi di te in prima persona: le mani (davanti alla videocamera, come chi filma)
- * e il corpo quando guardi in basso. Anche loro si muovono a passo uno.
+ * Ciò che vedi di te in prima persona: il corpo quando guardi in basso, e le mani davanti alla videocamera solo quando
+ * fanno qualcosa (arma, roba pesante, E tenuto premuto, un gesto). Un paio solo: la mano che si alza toglie dal corpo il
+ * braccio di quel lato. Anche loro si muovono a passo uno.
  */
 export function createViewmodel(
   scene: THREE.Scene,
@@ -38,7 +53,6 @@ export function createViewmodel(
   };
   let right = arm(1);
   let left = arm(-1);
-  left.position.y = -0.3; // la sinistra regge la videocamera, un po' più in basso
   hands.add(right, left);
   camera.add(hands);
   scene.add(camera);
@@ -266,13 +280,49 @@ export function createViewmodel(
   const pull = guns.pistola9.tags['grilletto'];
   let clicked = 0;
   let shotFor = 0;
+  /** quanto è su ogni mano (0 = giù, non si vede) e l'ultima posa che aveva */
+  const up = { right: 0, left: 0 };
+  const free: { right: Pose; left: Pose } = { right: HOLD, left: HOLD };
+  let act: Act | null = null;
+  let actT = 0;
+  let holding = false;
+  const setPose = (g: THREE.Object3D, p: Pose) => {
+    g.position.set(p[0], p[1], p[2]);
+    g.rotation.set(p[3], p[4], p[5]);
+  };
+  const poseOf = (g: THREE.Object3D): Pose => [
+    ...g.position.toArray(),
+    g.rotation.x,
+    g.rotation.y,
+    g.rotation.z,
+  ];
+  /** una mano dal suo posto giù a quello che sta facendo, col gesto sopra; e il braccio del corpo che le lascia il posto */
+  const raise = (hand: 'right' | 'left', on: boolean, f: number, gesture: boolean) => {
+    const g = hand === 'right' ? right : left;
+    up[hand] = lerp(up[hand], on ? 1 : 0, 1 - 0.42 ** f);
+    if (up[hand] > 0.985) up[hand] = 1;
+    if (up[hand] < 0.015) up[hand] = 0;
+    const flipped = (p: Pose) => (hand === 'right' ? p : mirror(p));
+    let weight = 0;
+    if (up[hand] < 1 || gesture) {
+      let p = mix(flipped(LOW), poseOf(g), up[hand]);
+      if (gesture && act) {
+        const a = actPose(act, actT / ACTS[act].time);
+        weight = a.weight;
+        p = mix(p, flipped(a.pose), weight);
+      }
+      setPose(g, p);
+    }
+    const shown = up[hand] > 0 || weight > 0;
+    g.visible = shown;
+    rig.tags[hand === 'right' ? 'braccio-d' : 'braccio-s']?.scale.setScalar(shown ? 0.001 : 1);
+  };
   let accBody = 0;
   let acc = 0;
   let phase = 0;
   let carried: THREE.Object3D | null = null;
-  let picking = false;
-  let grabbing = false;
-  let grabbed = false;
+  let picking: Work | null = null;
+  let worked = 0;
 
   return {
     /** room: quanto spazio c'è davanti (m); con un'arma in mano vicino a un muro la si ritrae e si alza */
@@ -286,7 +336,9 @@ export function createViewmodel(
       gunplay: { nine: boolean; aim: number; run: boolean; pitch: number } | null = null,
     ) {
       // accovacciati gli occhi scendono più del bacino: il busto va più giù e più indietro, se no ci si guarda da dentro
-      const back = 0.18 + low * 0.2;
+      // e guardando dritto in giù ci si sporge: sotto si vede la pancia, non il proprio collo
+      const lean = ease(-(gunplay?.pitch ?? 0), 0.6, 1.4);
+      const back = 0.18 + low * 0.2 + lean * 0.19;
       body.position.set(
         feet.x + Math.sin(yaw) * back,
         feet.y - low * 0.26,
@@ -297,7 +349,9 @@ export function createViewmodel(
       reload = Math.max(0, reload - dt);
       accBody += dt;
       const nine = gunplay?.nine && (weapon === 'pistola9' || weapon === 'mitra9') ? weapon : null;
-      const every = nine ? QUICK : STEP;
+      const lively =
+        act || picking || (up.right > 0 && up.right < 1) || (up.left > 0 && up.left < 1);
+      const every = nine ? QUICK : lively ? BRISK : STEP;
       if (accBody >= STEP) {
         accBody %= STEP;
         steps.update(STEP, feet, yaw, undefined, crouching);
@@ -339,20 +393,22 @@ export function createViewmodel(
       trigger.rotation.x = fresh ? -0.35 : 0;
       fresh = false;
       const swing = Math.sin(phase * 0.9) * (moving ? 0.03 : 0.006);
-      right.position.y = -0.26 + swing;
-      left.position.y = -0.3 - swing;
-      right.position.z = -0.5 + Math.abs(swing) * 0.5;
-      if (picking && grabbing) {
-        // la guardia presa da dietro: le due mani strette davanti, che tremano dallo sforzo
-        const s = Math.sin(phase * 40) * 0.008;
-        right.position.set(0.13 + s, -0.17, -0.52);
-        left.position.set(-0.13 + s, -0.19, -0.5);
-        right.rotation.set(0.35, 0.55, 0);
-        left.rotation.set(0.35, -0.55, 0);
-        grabbed = true;
-      } else if (picking) {
-        // grimaldello: la destra avanti, piccoli scatti
-        right.position.set(0.12 + Math.sin(phase * 3) * 0.015, -0.2, -0.42);
+      if (act && (actT += every) >= ACTS[act].time) act = null;
+      worked = picking ? worked + every : 0;
+      const loaded = holding || !!carried;
+      if (picking) {
+        free.right = workPose(picking, worked, 1);
+        free.left = workPose(picking, worked, -1);
+      } else if (!weapon && loaded) {
+        // la roba pesante: una mano per parte, che ballano col passo
+        const [x, y, z, ...turn] = HOLD;
+        free.right = [x, y + swing, z, ...turn];
+        free.left = [x, y - swing, z, ...turn];
+      }
+      setPose(right, free.right);
+      setPose(left, mirror(free.left));
+      if (picking) {
+        // l'arma aspetta: le mani servono al lavoro
       } else if (nine) poseNine(nine, aim, swing, every, shot);
       else if (weapon === 'fucile') {
         // doppietta: due mani, la sinistra sotto le canne; il rinculo la fa impennare
@@ -362,6 +418,7 @@ export function createViewmodel(
         const pocket = p > 0.2 && p < 0.48 ? 1 : 0;
         const feed = p >= 0.48 && p < 0.86 ? 1 : 0;
         tubes.rotation.x = -0.62 * open;
+        left.rotation.set(0.15, -0.12, 0);
         right.position.set(0.15, -0.25 + kick * 0.13 + open * 0.02, -0.4 + kick * 0.2);
         right.rotation.set(
           0.1 + kick * 1.05 + open * 0.28,
@@ -378,14 +435,7 @@ export function createViewmodel(
         right.position.set(0.16, -0.22 + kick * 0.08, -0.48 + kick * 0.11);
         const soft = weapon === 'mitra9' ? 0.35 : 1;
         right.rotation.set(0.15 + kick * 0.72 * soft, 0.12 - kick * 0.1, kick * 0.1);
-      } else if (carried) {
-        right.position.set(0.3, -0.33, -0.52);
-        left.position.set(-0.3, -0.33, -0.52);
-      } else {
-        right.position.x = 0.27;
-        left.position.x = -0.27;
       }
-      if (!weapon) left.position.z = -0.5;
       tuck = THREE.MathUtils.lerp(
         tuck,
         weapon && !picking ? THREE.MathUtils.clamp((1.2 - room) / 0.6, 0, 1) : 0,
@@ -397,6 +447,20 @@ export function createViewmodel(
         right.rotation.x += tuck * 1.05;
         if (weapon === 'fucile') left.position.add(retreat.set(0, tuck * 0.12, tuck * 0.36));
       }
+      gun.visible = !picking;
+      // la sinistra sta su solo se regge qualcosa: il mitra, la doppietta, la 9mm quando si mira o si ricarica
+      const helps =
+        weapon === 'mitra9' ||
+        weapon === 'fucile' ||
+        (weapon === 'pistola9' && (aim > 0.02 || reload > 0));
+      if (nine) up.right = 1; // la 9mm sale già da sé (drawn)
+      raise('right', !!(picking || weapon || loaded), f, !!act && !weapon);
+      raise(
+        'left',
+        !!(picking || (weapon ? helps : loaded)),
+        f,
+        !!act && (!!weapon || !!ACTS[act].both),
+      );
       if (nine && optic) aimReticle(nine, optics[nine], camera);
     },
     /** in macchina non si vedono né le mani né il proprio corpo */
@@ -412,7 +476,6 @@ export function createViewmodel(
       right.remove(gun);
       right = arm(1);
       left = arm(-1);
-      left.position.y = -0.3;
       right.add(gun);
       hands.add(right, left);
       scene.remove(body);
@@ -490,14 +553,18 @@ export function createViewmodel(
     /** la bocca dell'arma e la finestra dei bossoli, nel mondo (null se non si vedono) */
     muzzle: () => point('bocca'),
     window: () => point('finestra'),
-    setPicking(on: boolean, grab = false) {
-      picking = on;
-      grabbing = on && grab;
-      if (grabbed && !grabbing) {
-        grabbed = false;
-        right.rotation.set(0.15, 0.12, 0);
-        left.rotation.set(0.15, -0.12, 0);
-      }
+    /** cosa si sta facendo tenendo E premuto */
+    setPicking(work: Work | null) {
+      picking = work;
+    },
+    /** roba pesante trascinata o sollevata: le mani ai lati */
+    set holding(on: boolean) {
+      holding = on;
+    },
+    /** un gesto breve; con un'arma in mano lo fa la sinistra */
+    act(kind: Act) {
+      act = kind;
+      actT = 0;
     },
     /** oggetto grosso tenuto davanti, fra le mani */
     setCarry(kind: ItemKind | null) {

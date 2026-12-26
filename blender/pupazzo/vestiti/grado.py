@@ -3,6 +3,7 @@
 import bpy, bmesh, math, random, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from guscio import join, paint, set_material
 from forme import Mesh, Env, sweep, torus, blob, chaikin
 import accessori as acc
@@ -242,10 +243,10 @@ def elmetto():
         blob(m, (x + s * .038, cy + .01, z), (.006, 0, 0), (0, .02, 0), (0, 0, .028), NERO, e1=.5, e2=.6)
         sweep(m, [Vector((x + s * .026, cy + .01, z + .03)), Vector((s * (rs + .044), cy + .01, 1.615))], .004, .004, NERO, seg=6)
     # il sottogola
-    strap = []
+    strap = []; skin = Env(['_testa_neutra'])        # solo la testa: col busto il giro passava sul petto
     for k in range(21):
         a = math.pi * k / 20; d = Vector((math.cos(a), 0, -math.sin(a)))
-        h = acc.SKIN.toward((0, cy - .06, 1.5), d, .5)
+        h = skin.toward((0, cy - .06, 1.5), d, .5)
         if h: strap.append((h[0] + h[1] * .004, h[1]))
     sweep(m, [p for p, _ in strap], .008, .003, NERO, seg=6, normals=[q for _, q in strap], shape=3)
     make('Acc_Elmetto', m, ('bone', 'head'))
@@ -271,7 +272,8 @@ def passamontagna():
     R = [[q[2] for q in row] for row in grid]
     for _ in range(2):      # si tende: niente pieghe attorno a naso e orecchie, ma mai sotto la pelle
         R = [[max(R[j][i], (R[j][i - 1] + R[j][(i + 1) % N] + R[max(0, j - 1)][i] + R[min(len(R) - 1, j + 1)][i]) / 4) for i in range(N)] for j in range(len(R))]
-    P = [[c + d * (R[j][i] + .011) for i, (c, d, _) in enumerate(row)] for j, row in enumerate(grid)]
+    # davanti più grossa: sotto ci sono sopracciglia, labbra e denti
+    P = [[c + d * (R[j][i] + .011 + .011 * max(0, -d.y) + .016 * max(0, -d.y) * math.exp(-(((c.z + d.z * R[j][i]) - 1.605) / .035) ** 2)) for i, (c, d, _) in enumerate(row)] for j, row in enumerate(grid)]
     slot = lambda p: p.y < cy - .05 and abs(p.x) < .15 and 1.472 < p.z < 1.553
     keep = [[m.v(p) for p in row] for row in P]
     edge = []
@@ -284,10 +286,13 @@ def passamontagna():
     top = m.v(P[-1][0].lerp(P[-1][N // 2], .5) + UP * .002)
     for i in range(N): m.f((keep[-1][i], keep[-1][(i + 1) % N], top), NERO)
     # l'orlo della fessura
-    x1 = max(q.x for q in edge) + .006; z0 = min(q.z for q in edge) - .007; z1 = max(q.z for q in edge) + .007
-    ring = [(x1 * math.copysign(abs(math.cos(a)) ** .45, math.cos(a)), (z0 + z1) / 2 + (z1 - z0) / 2 * math.copysign(abs(math.sin(a)) ** .6, math.sin(a))) for a in [math.tau * i / 40 for i in range(40)]]
-    pts = [acc.SKIN.ray((x, -.8, z), (0, 1, 0)) for x, z in ring]
-    pts = [h[0] + h[1] * .011 for h in pts if h]
+    x1 = max(q.x for q in edge) + .013; z0 = min(q.z for q in edge) - .007; z1 = max(q.z for q in edge) + .007
+    ring = [(x1 * math.copysign(abs(math.cos(a)) ** .3, math.cos(a)), (z0 + z1) / 2 + (z1 - z0) / 2 * math.copysign(abs(math.sin(a)) ** .45, math.sin(a))) for a in [math.tau * i / 40 for i in range(40)]]
+    # sulla maglia intera, non sulla faccia: così resta attaccato al bordo anche sul naso
+    flat = [p for row in P for p in row]
+    whole = BVHTree.FromPolygons(flat, [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(P) - 1) for i in range(N)])
+    pts = [whole.ray_cast(Vector((x, -.8, z)), Vector((0, 1, 0)))[0] for x, z in ring]
+    pts = [p for p in pts if p]
     sweep(m, pts, .006, .006, (.15, .155, .15), seg=8, closed=True)
     make('Acc_Passamontagna', m, ('bone', 'head'))
 

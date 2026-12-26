@@ -1213,6 +1213,13 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
    allarme; il ricettatore si stufa della stessa roba.
 5. **Personaggio e armadio:** pupazzo rifatto (testa a uovo con mascella larga, barba e dente d'oro, corpo a pera con la canottiera a righe sotto la giacca aperta, scarpe enormi, mani a quattro dita) [proposta: da approvare da Phil]; nel garage un armadio (modello nuovo) per vestirsi: berretto,
    giacca, pantaloni, scarpe, un accessorio. Lo vedono tutti, resta fra le notti.
+   **Una faccia per ruolo** [deciso da Phil, 26 dicembre: «una per ruolo», nello stile del gioco, senza dettagli fini]:
+   Autista naso rosso, sopracciglio unico e dente d'oro; Scassinatore viso stretto, naso lungo e baffetti; Armato mascella
+   quadra e cicatrice; Forte faccione con la mascella larga e due denti radi; Fred giovane, orecchie a sventola e incisivi.
+   Sbattono le palpebre. Spalle, mani e vestiti rifatti per calzare a tutti e cinque.
+   **In prima persona** [deciso da Phil, 26 dicembre]: un paio di mani solo. A riposo stanno giù col corpo; salgono
+   quando servono (arma, roba pesante, E tenuto premuto) o per un gesto breve: prendere, spingere, premere, mangiare,
+   lanciare, posare (`characters/gestures.ts`).
 6. **Pistola per l'Armato** [deciso da Phil]: vedi Armato.
 
 #### Come è venuto (12 dicembre) [proposta: numeri da tarare]
