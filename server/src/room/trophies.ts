@@ -16,6 +16,12 @@ export class Trophies {
     this.room.broadcastLobby();
   }
 
+  /** tutti in un colpo e senza cartellini, per provare (dev.ts) */
+  giveAll(by: string) {
+    const got = (this.room.gang.trophies ??= {});
+    for (const id of TROPHY_IDS) got[id] ??= { at: Date.now(), by };
+  }
+
   /** quelli col traguardo: si danno da soli appena la banda ci arriva */
   check(userId = '') {
     const { gang } = this.room;
