@@ -1334,8 +1334,15 @@ export const mechanicHome = (apt: string) => apt === villaId(MECHANIC_VILLA);
  * all'avvio che siano queste). Fuori dall'elenco qui sopra: la festa e la moto col sidecar restano nel quartiere
  */
 export const NAVI_VILLAS = [950, 951, 952, 953, 954] as const;
-/** la villetta sta di là dal lago: ci si arriva solo col ponte abbassato */
-export const inNavi = (apt: string) => NAVI_VILLAS.some((b) => villaId(b) === apt);
+/**
+ * Le due case dei portuali di Navi (numeri interni; dove stanno: client/src/world/navi/layout.ts, che controlla all'avvio
+ * che siano queste): aperte tutte le notti, tanto ci si arriva solo pagando il ponte [chiesto da Phil, 26 dicembre: due
+ * palazzine da derubare a Navi; sempre aperte: proposta]
+ */
+export const NAVI_FLATS = [901, 903] as const;
+/** la casa sta di là dal lago: ci si arriva solo col ponte abbassato */
+export const inNavi = (apt: string) =>
+  [...NAVI_VILLAS, ...NAVI_FLATS].some((b) => b === buildingOf(apt));
 /** dove si può fare la festa: le tre (non quella di Ponchutov) sulla strada sterrata, col prato davanti al cancello per il tendone */
 const PARTY_VILLAS = [137, 138, 139] as const;
 /** una notte su quattro c'è una festa di nozze in una villetta (docs/design.md, «Le villette», colpo 2) [proposta] */

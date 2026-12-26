@@ -557,6 +557,7 @@ si giocano i due nuovi e i numeri: proposta]. Nessuno ha più la scala semplice 
 | Col pozzo (nuova)        | 9, 1, 5    |
 | Passante (nuova)         | 4, 3, 6    |
 | Chiocciola con ascensore | 19         |
+| Portuali (nuova)         | Navi 2, 4  |
 
 Il ballatoio sta sui palazzi bassi con la testata di destra libera. Nel 15, che ha cinque piani, è crollata la rampa
 fra il terzo e il quarto; nell'8 e nel 18 quella fra il quinto e il sesto.
@@ -567,6 +568,14 @@ fra il terzo e il quarto; nell'8 e nel 18 quella fra il quinto e il sesto.
 - **La scala passante:** il vano attraversa tutto il palazzo. Una rampa sola per piano, lunga e dritta, e accanto il
   corridoio per tornare al pianerottolo. Al piano terra il corridoio finisce in una porta di ferro sul retro: due uscite
   per scappare, ma anche due entrate per la milizia. Le notti che il palazzo è chiuso è chiusa anche lei.
+
+- **La casa dei portuali** [chiesto da Phil, 26 dicembre: un tipo nuovo di palazzina a Navi e due palazzine da derubare là;
+  com'è fatta e come si gioca: proposta]: un vecchio deposito di mattoni diventato case, coi numeri 2 (quattro piani) e 4
+  (tre) di Navi, 14 case in tutto. La scala è di legno e scricchiola come quella delle villette, piano se si sale
+  accucciati. In cambio a ogni piano, sul muro davanti del pianerottolo, c'è il portellone di carico: E cala la roba
+  trascinata in strada col paranco, o si scavalca e si salta (dal secondo piano in su ti stende). Tutt'e due sono aperte
+  ogni notte: tanto ci si arriva solo pagando il ponte. Le soffiate ne parlano solo se il ponte è pagato, e sulla cartina di
+  Navi sono arancioni col loro numero. Modelli: `blender/scale/portuali.py`.
 
 I tre tipi di partenza (fissi, dalla pianta) cambiano come si fa il palazzo:
 
@@ -597,6 +606,21 @@ marciapiede attraverso il portone aperto (fino a 9 m) e da fuori non si capiva s
 scoprire era quasi impossibile. Ora vede solo chi è già dentro il palazzo; quando sonnecchia russa piano ogni 3
 secondi (si sente fino a 12 m, quindi dal portone): è il momento di entrare. Da sveglia la soglia del portone le sta a
 un metro e mezzo, e ti vede anche accucciato: si aspetta che russi.
+
+**La portinaia si vede dormire (26 dicembre)** [chiesto da Phil: vetri trasparenti, vederla dormire, capire quando sta per
+svegliarsi; i tempi del preavviso: proposta]: la guardiola è rifatta coi vetri grandi e trasparenti, il banco basso e una
+lampada accesa sopra di lei; si vede dal portone e dall'androne. Il giro resta di 75 secondi, 25 sveglia e 50 che dorme
+(`client/src/game/doze.ts`), e si legge dalla posa e dai versi:
+
+| Secondo del giro | Cosa fa                                                                                                                                                                                                                   | Ci vede |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 0–20             | Sveglia, dritta, si guarda attorno (nel primo secondo finisce di stiracchiarsi)                                                                                                                                           | sì      |
+| 20–25            | Le viene sonno: sbadiglia con la mano davanti, la testa cala a colpi, gli occhi a mezz'asta                                                                                                                               | sì      |
+| 25–69            | Dorme: russa ogni 3,2 secondi e petto, spalle e testa salgono con la russata; un braccio penzola. Due sobbalzi, muti                                                                                                      | no      |
+| 69–75            | Il preavviso: il russare si strozza (69), si agita, un grugnito e la testa che risale a scatti (70,6), due colpi di tosse (72,2), apre l'occhio dalla parte del portone (73), si stiracchia con le braccia in alto (73,7) | no      |
+
+Il preavviso sta dentro i 50 secondi di sonno: finché non è finito si passa. Lo stesso fanno i custodi di municipio,
+chiesa e mercato di Navi e il vignaiolo in cantina, con la voce da uomo.
 
 **La portinaia si colpisce dal 18 dicembre** (ramo `portinaia-colpita`, Davide) [proposta]: un colpo d'arma (non i
 piombini) la butta giù dalla sedia, morta, ragdoll come gli invitati e gli abitanti (il corpo `portinaia:<palazzo>`,
@@ -1743,7 +1767,8 @@ garage con lavagna e ricettatore, mappa di carta, upgrade a livelli, quartiere v
 - **Stagione:** fine estate, 14 settembre 1996 (Phil: «non settare il gioco d'inverno»). [deciso]
 - **Notte:** 8 minuti e 45 reali, dalle 01:00 alle 06:00 [deciso da Phil] sull'orologio della videocamera; avvisi al 75% e al 92%.
   Il capo chiude la notte dalla lavagna quando tutti i liberi sono alla base; chi resta fuori perde ciò che porta.
-- **Vendita:** il ricettatore paga il 60% del valore della roba depositata.
+- **Vendita:** il ricettatore paga il 60% del valore della roba depositata. Il riepilogo dell'alba lo dice: valore, sconto
+  per la roba già vista, quota dello Zio Tolea [chiesto da Phil, 26 dicembre].
 - **Serrature:** socchiusa 0,5 s, chiusa 4 s, blindata 9 s. Scassinatore ×0,45; Forte ×0,55 sulle blindate
   (×0,85 sulle altre); Fred ×1,4 ma il 12% delle porte chiuse «era aperta»; grimaldelli a livelli (vedi «Upgrade a livelli»).
 - **Ingombri:** la roba «in braccio» (TV, tappeto, ecc.) rallenta a ×0,65 e non si corre; il Forte va a ×0,95

@@ -1,7 +1,7 @@
 import type { RGB } from '../../render/clay';
 import { EXTRA_NUMBERS, HALF, PANEL, type Building } from '../city/plan';
 import type { HeightAt } from '../city/terrain';
-import { NAVI_VILLAS } from '@game/shared';
+import { NAVI_FLATS, NAVI_VILLAS } from '@game/shared';
 import { RoadNet, type P2, type Road } from '../city/roads';
 import { DRIVES, MEZZACOSTA, SALITA, hillAt } from './collina';
 
@@ -107,9 +107,14 @@ const YELLOW: RGB = [0.82, 0.72, 0.44],
   GREEN: RGB = [0.42, 0.54, 0.4],
   RUST: RGB = [0.66, 0.42, 0.28],
   BLUE: RGB = [0.34, 0.5, 0.6],
-  OCHRE: RGB = [0.72, 0.58, 0.3];
+  OCHRE: RGB = [0.72, 0.58, 0.3],
+  DOCK_RED: RGB = [0.52, 0.27, 0.21],
+  DOCK_BROWN: RGB = [0.47, 0.33, 0.26];
 
-/** i palazzi di Navi: chiusi (non ci si entra ancora), come quelli del quartiere */
+/**
+ * i palazzi di Navi: chiusi, tranne le due case dei portuali (NAVI_FLATS), dove si ruba. Quelle hanno le misure dei
+ * palazzi che si aprono nel quartiere: profonde 12, il portone a sud, mai girate
+ */
 export const NAVI_BUILDINGS: Building[] = (() => {
   const list: Omit<Building, 'bi' | 'num' | 'id'>[] = [
     // i blocchi degli operai, quattro piani, verso la fabbrica
@@ -127,13 +132,15 @@ export const NAVI_BUILDINGS: Building[] = (() => {
     {
       x: 372,
       z: -140,
-      w: 36,
+      w: 28,
       d: 12,
       floors: 4,
       side: 's',
-      color: PANEL[3]!,
+      color: DOCK_RED,
       accent: BLUE,
-      style: 'pannelli',
+      style: 'mattoni',
+      stair: 'portuali',
+      open: 0,
     },
     {
       x: 440,
@@ -149,13 +156,15 @@ export const NAVI_BUILDINGS: Building[] = (() => {
     {
       x: 440,
       z: -140,
-      w: 36,
+      w: 28,
       d: 12,
-      floors: 4,
+      floors: 3,
       side: 's',
-      color: PANEL[0]!,
+      color: DOCK_BROWN,
       accent: OCHRE,
-      style: 'fasce',
+      style: 'mattoni',
+      stair: 'portuali',
+      open: 0,
     },
     {
       x: 444,
@@ -263,6 +272,11 @@ export const NAVI_BUILDINGS: Building[] = (() => {
   ];
   return list.map((b, i) => ({ ...b, id: `navi${i}`, bi: NAVI_BI + i, num: i + 1 }));
 })();
+
+/** le case dei portuali, dove si entra */
+export const NAVI_OPEN = NAVI_BUILDINGS.filter((b) => b.open !== undefined);
+if (NAVI_OPEN.map((b) => b.bi).join() !== NAVI_FLATS.join())
+  throw new Error('le case dei portuali non sono quelle di NAVI_FLATS (shared/src/items.ts)');
 
 // i numeri scritti sui palazzi di Navi: da 1, come in un'altra città
 for (const b of NAVI_BUILDINGS) EXTRA_NUMBERS.set(b.bi, b.num);

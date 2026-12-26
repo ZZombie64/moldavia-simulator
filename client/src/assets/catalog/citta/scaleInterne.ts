@@ -31,4 +31,34 @@ export const SCALE_INTERNE = defineAssets([
     variants: ['aperta', 'chiusa'],
     build: (k) => k.model('uscita-retro'),
   },
+  // la casa dei portuali di Navi (blender/scale/portuali.py): la scala di legno, un pezzo per piano come le altre
+  {
+    id: 'scala-portuali',
+    name: 'Scala di legno dei portuali, con le corde da barca per corrimano',
+    cat: 'palazzo',
+    variants: ['rampe', 'piano', 'cima', 'terra'],
+    build: (k) => k.model('scala-portuali'),
+  },
+  {
+    // origine sul filo del muro, al pavimento del piano, fuori è +x; largo 1,4, alto 2,1. chiuso: da lontano
+    id: 'portellone-carico',
+    name: 'Portellone di carico, con la sbarra',
+    cat: 'palazzo',
+    variants: ['aperto', 'chiuso'],
+    build: (k) => k.model('portellone-carico'),
+  },
+  {
+    // testa all'ultimo piano, fune a quelli in mezzo, gancio al primo
+    id: 'paranco',
+    name: 'Paranco dei portuali: trave, carrucola e corda',
+    cat: 'palazzo',
+    variants: ['testa', 'fune', 'gancio'],
+    build: (k) => k.model('paranco'),
+  },
+  {
+    id: 'portale-portuali',
+    name: 'Portale di pietra dei portuali, con le ancore e la lampada da barca',
+    cat: 'palazzo',
+    build: (k) => k.model('portale-portuali'),
+  },
 ]);

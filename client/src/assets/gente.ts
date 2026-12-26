@@ -31,9 +31,14 @@ const BONES: { tag: string; at: P3; parent?: string }[] = [
       { tag: `scarpa-${side}`, at: [s * 0.112, 0.085, 0], parent: `stinco-${side}` },
     ];
   }),
+  // la palpebra sinistra da sola, per chi apre un occhio per volta: nei file di Blender non c'è, i suoi punti li
+  // prende skinGeometry da «palpebre»
+  { tag: 'palpebra-s', at: [0, 1.545, -0.142], parent: 'palpebre' },
 ];
 const INDEX = new Map(BONES.map((b, i) => [b.tag, i]));
 export const boneIndex = (name: string) => INDEX.get(name) ?? 0;
+const LIDS = boneIndex('palpebre');
+const LEFT_LID = boneIndex('palpebra-s');
 
 /** k.n della persona svenuta, e dove stanno i corpi rigidi del ragdoll (characters/ragdoll.ts) */
 export const PERSON_LIMP = -2;
@@ -61,6 +66,11 @@ const SIDES = [
 
 export const shutEyes = (tags: Tags, on = true) => {
   if (tags.palpebre) tags.palpebre.rotation.x = on ? SHUT : 0;
+};
+/** quanto è chiuso ogni occhio, da 0 (aperto) a 1 */
+export const lids = (tags: Tags, right: number, left = right) => {
+  if (tags.palpebre) tags.palpebre.rotation.x = SHUT * right;
+  if (tags['palpebra-s']) tags['palpebra-s'].rotation.x = SHUT * (left - right);
 };
 
 /**
@@ -215,6 +225,9 @@ function skinGeometry(parts: Part[], place: (p: Part) => THREE.Matrix4) {
     color.set(p.colors!, at * 3);
     joints.set(p.skin!.joints, at * 4);
     weights.set(p.skin!.weights, at * 4);
+    // le palpebre di sinistra (x < 0) vanno sul loro osso
+    for (let i = at * 4; i < (at + pos!.count) * 4; i++)
+      if (joints[i] === LIDS && position[(i >> 2) * 3]! < 0) joints[i] = LEFT_LID;
     for (const i of p.geo!.index!.array) index[tri++] = i + at;
     at += pos!.count;
   }
@@ -239,7 +252,7 @@ function skeleton(kid: boolean, limp: boolean) {
   const inverses: THREE.Matrix4[] = [];
   for (const b of BONES) {
     const p = new THREE.Vector3(...((limp && LIMP_PIVOTS[b.tag]) || b.at));
-    if (kid && b.tag === 'palpebre') p.z -= KID_EYES;
+    if (kid && b.tag.startsWith('palpebr')) p.z -= KID_EYES;
     p.multiplyScalar(sc);
     at[b.tag] = p;
     const tag = (tags[b.tag] = new THREE.Group());

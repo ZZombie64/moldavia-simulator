@@ -29,6 +29,7 @@ import type { Physics } from '../client/src/world/physics';
 import { StaticBatch } from '../client/src/world/batch';
 import { footprint, type Taken } from '../client/src/world/apartments/furnish';
 import { entrances, layout, type Building } from '../client/src/world/city/plan';
+import { NAVI_OPEN } from '../client/src/world/navi/layout';
 import { NAVI_VILLA_LOTS } from '../client/src/world/navi/layout';
 
 // i modelli di Blender, letti dal disco (nel gioco lo fa assets/blender.ts)
@@ -431,7 +432,7 @@ function rooms(apt: ApartmentInfo) {
 
 const drawn = new Set<string>();
 let count = 0;
-layout().forEach((b) => {
+[...layout(), ...NAVI_OPEN].forEach((b) => {
   const bi = b.bi;
   if (b.open === undefined) return;
   const door = entrances(b.w)[b.open]!;
