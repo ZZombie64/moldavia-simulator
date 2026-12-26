@@ -9,6 +9,8 @@ import { heistCarHome } from './heistJobs';
 
 /** il furgone della banda (GangState.van): c'è da quando è arrivato da Ponchutov */
 export interface OwnedVan {
+  /** è il mezzo che la banda usa adesso, al posto della macchina */
+  on?: boolean;
   /** rimesso in piedi */
   fixed?: boolean;
   parts?: VanPart[];

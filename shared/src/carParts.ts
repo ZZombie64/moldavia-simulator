@@ -421,7 +421,7 @@ export const partsOf = (slot: PartSlot) => CAR_PARTS.filter((p) => p.slot === sl
 /** i pezzi della banda: comprati, e montato per posto (niente = di serie, o niente scocca) */
 export interface CarParts {
   /** l'auto su cui stanno: niente = la berlina di sempre */
-  car?: 'fuga';
+  car?: 'fuga' | 'furgone';
   owned: string[];
   on: Partial<Record<PartSlot, string>>;
 }
@@ -438,7 +438,11 @@ export interface OwnedGetaway {
   paint?: number;
   parts?: CarParts;
 }
-type Cars = { carParts?: CarParts; getaway?: OwnedGetaway };
+type Cars = { carParts?: CarParts; getaway?: OwnedGetaway; van?: { on?: boolean } };
+/** il mezzo che la banda usa adesso: la berlina, l'auto della fuga o il furgone aggiustato */
+export type CarKind = 'berlina' | 'fuga' | 'furgone';
+export const carKind = (gang: Cars): CarKind =>
+  gang.van?.on ? 'furgone' : gang.getaway?.on ? 'fuga' : 'berlina';
 /** [proposta]: prezzo; altezze da terra rispetto a quella normale (bassa, normale, alta); quanto sta più giù della berlina
  * (ruote da 60 cm invece di 66); velocità oltre cui, da alta, torna normale da sola (m/s) */
 export const GETAWAY_CAR = {
