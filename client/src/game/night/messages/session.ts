@@ -79,9 +79,7 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
             msg.moped.rider !== p.id &&
             msg.sidecar?.rider !== p.id &&
             !msg.rides?.some((r) => r.rider === p.id) &&
-            msg.moto?.rider !== p.id &&
-            msg.van?.rider !== p.id &&
-            !msg.van?.mates?.includes(p.id),
+            msg.moto?.rider !== p.id,
         ),
       );
       if (sidecar && msg.sidecar?.apt === sidecar.apt)

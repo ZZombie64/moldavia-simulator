@@ -1,6 +1,7 @@
 import { tl } from './lang';
-import { usesGetaway, type OwnedGetaway } from './carParts';
+import { carKind, type CarKind, type OwnedGetaway } from './carParts';
 import type { CarState, Vec3 } from './index';
+import type { OwnedVan } from './van';
 
 // Il garage della banda: dove sta, il ponte che solleva la macchina, la saracinesca, la luce, la radio e le
 // vernici. Qui ci sono misure, stato e controlli uguali per client e server; le regole le applica
@@ -274,14 +275,14 @@ export type GarageAction =
   | { do: 'shutter'; open: boolean }
   | { do: 'light'; on: boolean }
   | { do: 'radio'; station: number }
-  /** compra l'auto della fuga (dopo un colpo in banca riuscito), e poi quale delle due usare */
+  /** compra l'auto della fuga (dopo un colpo in banca riuscito), e poi quale mezzo usare: uno solo alla volta */
   | { do: 'getaway' }
-  | { do: 'car'; fuga: boolean }
+  | { do: 'car'; kind: CarKind }
   /** il garage più grande, uno alla volta */
   | { do: 'grow' }
-  /** rimettere in piedi il furgone portato da Navi, e i suoi pezzi (van.ts) */
+  /** rimettere in piedi il furgone portato da Navi, e i suoi scaffali (van.ts) */
   | { do: 'van' }
-  | { do: 'vanPart'; id: string }
+  | { do: 'shelves' }
   /** la moto col sidecar da Ponchutov (mechanic.ts) */
   | { do: 'moto' }
   /** al biliardo (billiards.ts): prendere la stecca, far vedere dove si mira, tirare, rifare la piramide */
@@ -362,23 +363,42 @@ export const CAR_PAINTS: { name: string; color: [number, number, number] }[] = [
     { name: 'Beige de fábrica' },
   ),
 ];
-type Painted = { carPaint?: number; carMattress?: boolean; getaway?: OwnedGetaway };
+type Painted = {
+  carPaint?: number;
+  carMattress?: boolean;
+  getaway?: OwnedGetaway;
+  van?: OwnedVan;
+};
+type Paint = { name: string; color: [number, number, number] };
 /** il colore di fabbrica dell'auto della fuga: per lei la vernice 0 è questa */
-export const GETAWAY_PAINT: { name: string; color: [number, number, number] } = tl(
+export const GETAWAY_PAINT: Paint = tl(
   { name: 'Rosso di fabbrica', color: [0.5, 0.1, 0.11] },
   { name: 'Factory red' },
   { name: 'Rojo de fábrica' },
 );
-/** la vernice dell'auto che la banda sta usando */
-export const paintOf = (gang: Painted) => {
-  const paint = (usesGetaway(gang) ? gang.getaway?.paint : gang.carPaint) ?? 0;
-  return CAR_PAINTS[paint] ? paint : 0;
+/** e quello del furgone [proposta] */
+export const VAN_PAINT: Paint = tl(
+  { name: 'Bianco di fabbrica', color: [0.8, 0.79, 0.73] },
+  { name: 'Factory white' },
+  { name: 'Blanco de fábrica' },
+);
+/** una vernice com'è su quel mezzo: la 0 è quella con cui è nato */
+export const paintOn = (paint: number, kind: CarKind): Paint =>
+  (paint === 0 && { berlina: undefined, fuga: GETAWAY_PAINT, furgone: VAN_PAINT }[kind]) ||
+  (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!);
+/** la vernice del mezzo che la banda sta usando, o di quello che dico io */
+export const paintOf = (gang: Painted, kind = carKind(gang)) => {
+  const paint = { berlina: gang.carPaint, fuga: gang.getaway?.paint, furgone: gang.van?.paint }[
+    kind
+  ];
+  return paint && CAR_PAINTS[paint] ? paint : 0;
 };
 /** prezzi dell'officina, dalla cassa della banda: una vernice nuova, e togliere il materasso (rimetterlo è gratis) */
 export const PAINT_PRICE = 100;
 export const MATTRESS_OFF_PRICE = 50;
 /** il materasso è sul tetto della berlina (le bande salvate prima non hanno il campo: ce l'hanno) */
-export const hasMattress = (gang: Painted) => !usesGetaway(gang) && gang.carMattress !== false;
+export const hasMattress = (gang: Painted, kind = carKind(gang)) =>
+  kind === 'berlina' && gang.carMattress !== false;
 
 /** quaternione della macchina sul ponte: muso verso il portone (sud) o verso il fondo (nord) */
 export function liftRotation(rot: CarState['rot']): CarState['rot'] {

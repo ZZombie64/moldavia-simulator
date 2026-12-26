@@ -213,7 +213,6 @@ export function createSidecar(
   let gear = 0;
   let rider: string | null = null;
   /** gli altri a bordo: il primo accanto a chi guida, gli altri dietro, al chiuso */
-  let mates: (string | null)[] = [];
   /** al traino: dove lo porta la corda */
   let pulled: { pos: Vec3; yaw: number } | null = null;
   /** rotto: una gomma a terra */
@@ -291,9 +290,6 @@ export function createSidecar(
       ? () => VAN_LEVER.clone().applyMatrix4(m.group.matrixWorld)
       : null;
   const seated = new SeatedRider(pitchG, POSE[kind], 0, 0, m.tags.sterzo, lever);
-  const beside = kind === 'van' ? new SeatedRider(pitchG, POSE[kind], 0, -2 * spec.seat.z) : null;
-  /** 0 chi guida, 1 accanto, da 2 dietro, -1 non c'è */
-  const seatOf = (id: string) => (!id ? -1 : id === rider ? 0 : mates.indexOf(id) + 1 || -1);
 
   const place = () => {
     root.position.copy(pos);
@@ -327,28 +323,9 @@ export function createSidecar(
     get mine() {
       return !!selfId && rider === selfId;
     },
-    /** ci sono sopra io, al volante o no */
-    get aboard() {
-      return seatOf(selfId) >= 0;
-    },
-    /** viaggio dietro, nel cassone chiuso: da lì non si vede niente */
-    get inBack() {
-      return seatOf(selfId) > 1;
-    },
     /** chi c'è sopra */
     get people() {
-      return [rider, ...mates].filter((id): id is string => !!id);
-    },
-    get seats() {
-      return this.people.length;
-    },
-    /** quanto tira e quanto corre, coi pezzi comprati */
-    set tune(t: { accel: number; top: number }) {
-      Object.assign(go.tune, t);
-    },
-    /** quanto toglie il carico alla ripresa (0–1) */
-    set burden(k: number) {
-      go.burden = k;
+      return rider ? [rider] : [];
     },
     set wreck(on: boolean) {
       wreck = on;
@@ -374,14 +351,13 @@ export function createSidecar(
     },
     set showSelf(on: boolean) {
       seated.showSelf = on;
-      if (beside) beside.showSelf = on;
     },
     set controls(on: boolean) {
       keys.on = on;
     },
     /** la mia mano alla bocca: la sigaretta, o un boccone */
     toMouth() {
-      (seatOf(selfId) ? beside : seated)?.toMouth();
+      seated.toMouth();
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
     board(rig: ReturnType<typeof makePuppetRig>) {
@@ -396,7 +372,6 @@ export function createSidecar(
     apply(s: SidecarState, players: PlayerState[], now: number) {
       const wasMine = rider === selfId && !!selfId;
       rider = s.rider;
-      mates = s.mates ?? [];
       if (rider !== selfId || !selfId) {
         // il server non sa quanto è alto il terreno: il furgone che gira da solo ha y = 0
         if (s.pos)
@@ -423,7 +398,6 @@ export function createSidecar(
         go.stop();
       }
       seated.update(rider, selfId, players);
-      beside?.update(mates[0] ?? null, selfId, players);
     },
     preStep(dt: number) {
       if (rider && rider === selfId) {
@@ -489,7 +463,6 @@ export function createSidecar(
       if (v > (GEARS[gear] ?? Infinity) + 0.5) gear++;
       else if (gear && v < GEARS[gear - 1]! - 0.5 + (gear === 1 ? 0.8 : 0)) gear--;
       seated.animate(dt, { gas: throttle, brake: rider === selfId ? braking : 0, gear });
-      beside?.animate(dt, { gas: 0, brake: 0, gear: 0 });
       let rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, v / go.tune.top) * 0.45);
       if (spec.moto) {
         const i = Math.max(
@@ -502,16 +475,13 @@ export function createSidecar(
         rpm = Math.min(1, (i === 1 ? 0.15 + part * 0.7 : 0.45 + part * 0.45) + throttle * 0.12);
       }
       const from: [number, number, number] | null =
-        seatOf(selfId) >= 0 ? null : [pos.x, pos.y + 0.4, pos.z];
+        rider && rider === selfId ? null : [pos.x, pos.y + 0.4, pos.z];
       tyres?.set(on ? go.slip : 0, on ? go.speed : 0, from);
       engine.set(on, rpm, from, throttle);
     },
     seatWorld() {
       root.updateMatrixWorld();
-      const i = seatOf(selfId);
       const at = seatAt.clone();
-      if (i === 1) at.z = -at.z;
-      else if (i > 1) at.set(-0.6, at.y, 0);
       const seat = at.clone().applyMatrix4(m.group.matrixWorld);
       const eye = at
         .clone()
@@ -586,7 +556,6 @@ export function createSidecar(
       engine.set(false, 0, null, 0);
       tyres?.dispose();
       seated.remove();
-      beside?.remove();
       scene.remove(root);
       world.removeRigidBody(body);
     },

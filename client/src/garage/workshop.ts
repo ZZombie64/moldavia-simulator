@@ -3,7 +3,6 @@ import {
   L,
   CAR_PAINTS,
   GETAWAY_CAR,
-  GETAWAY_PAINT,
   MATTRESS_OFF_PRICE,
   PAINT_PRICE,
   LIFT,
@@ -12,14 +11,16 @@ import {
   motoUnlocked,
   MECHANIC_NAME,
   VAN,
-  VAN_PARTS,
-  VAN_PART_IDS,
+  VAN_SHELVES,
   VAN_WAITS,
   BRIDGE_RANK,
   carAtMechanic,
   extraLeft,
   extraPaid,
   garageOf,
+  carKind,
+  ownsCar,
+  paintOn,
   LEVEL_SLOTS,
   carBars,
   carStats,
@@ -28,9 +29,9 @@ import {
   partById,
   partOn,
   partsOf,
+  type CarKind,
   type CarParts,
   type GangState,
-  type VanPart,
   lockOf,
   type GarageState,
   type PartSlot,
@@ -43,7 +44,7 @@ type Tab = 'colore' | 'upgrade' | 'auto' | 'furgone' | 'colpo';
 const TABS: [Tab, () => string][] = [
   ['colore', () => L('COLORE', 'PAINT', 'COLOR')],
   ['upgrade', () => 'UPGRADE'],
-  ['auto', () => L('AUTO', 'CARS', 'COCHES')],
+  ['auto', () => L('MEZZI', 'RIDES', 'VEHÍCULOS')],
   ['furgone', () => L('FURGONE', 'VAN', 'FURGONETA')],
   ['colpo', () => L('COLPO', 'HEIST', 'GOLPE')],
 ];
@@ -80,6 +81,8 @@ const VIEWS: Record<Cat | 'colore', { yaw: number; dist: number; up: number; loo
   ammortizzatori: { yaw: Math.PI / 2 + 0.25, dist: 2.7, up: 0.5, look: 0.4 },
   scocca: { yaw: 0.55, dist: 5, up: 2, look: 0.6 },
 };
+/** il furgone è lungo e alto: ci si gira attorno da più lontano */
+const VAN_BACK = 1.6;
 /** la coda si guarda da più vicino: dietro c'è lo scaffale */
 const TAIL_DIST = 3.9;
 const BARS: [keyof ReturnType<typeof carBars>, () => string][] = [
@@ -229,7 +232,8 @@ export class Workshop {
     if (!s) return void this.camera.rotateY(-0.38);
     const { x, z } = s;
     const y = s.y + (this.where === 'garage' ? lift : 0);
-    const dist = this.dist + (this.tab === 'furgone' ? 2 : 0);
+    const big = this.tab !== 'furgone' && this.d.parts().car === 'furgone';
+    const dist = this.dist + (this.tab === 'furgone' ? 2 : big ? VAN_BACK : 0);
     const yaw = this.yaw + s.turn;
     this.camera.position.set(x + Math.sin(yaw) * dist, this.up + y, z + Math.cos(yaw) * dist);
     this.camera.lookAt(x, this.look + y, z);
@@ -262,9 +266,9 @@ export class Workshop {
     if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
     if (buycar) this.d.act({ do: 'getaway' });
     if (moto) this.d.act({ do: 'moto' });
-    if (van) this.d.act(van === 'fix' ? { do: 'van' } : { do: 'vanPart', id: van as VanPart });
+    if (van) this.d.act({ do: van === 'fix' ? 'van' : 'shelves' });
     if (plates) this.d.plates();
-    if (usecar) this.d.act({ do: 'car', fuga: usecar === 'fuga' });
+    if (usecar) this.d.act({ do: 'car', kind: usecar as CarKind });
     if (part) {
       this.d.act({ do: 'part', id: part });
       this.trying = null;
@@ -363,7 +367,7 @@ export class Workshop {
         )}</b></p>`;
   }
 
-  /** il furgone di Navi (shared/src/van.ts): dove trovarlo, quanto costa rimetterlo in piedi, poi i suoi pezzi */
+  /** il furgone di Navi (shared/src/van.ts): dove trovarlo, quanto costa rimetterlo in piedi, poi gli scaffali */
   private van() {
     const gang = this.d.gang();
     const cash = `<p class="sub">${L(
@@ -400,9 +404,9 @@ export class Workshop {
         card(
           L('Rimettere in piedi il furgone', 'Get the van running', 'Arreglar la furgoneta'),
           L(
-            'Cinque posti e un mare di spazio. La notte vi aspetta fuori dal garage',
-            'Five seats and loads of room. At night it waits outside the garage',
-            'Cinco plazas y muchísimo sitio. Por la noche os espera fuera del garaje',
+            'Cinque posti e un mare di spazio. Poi si sceglie al posto della macchina, alla voce MEZZI',
+            'Five seats and loads of room. Then you can pick it instead of the car, under RIDES',
+            'Cinco plazas y muchísimo sitio. Luego se elige en lugar del coche, en VEHÍCULOS',
           ),
           locked ? `<i class="lock">${priceAndLock(VAN.price, locked)}</i>` : buy('fix', VAN.price),
         )
@@ -410,15 +414,26 @@ export class Workshop {
     }
     return (
       cash +
-      VAN_PART_IDS.map((id) => {
-        const { name, desc, price } = VAN_PARTS[id];
-        const got = gang.van!.parts?.includes(id);
-        return card(
-          name,
-          desc,
-          got ? `<i class="have">${L('MONTATO', 'FITTED', 'MONTADO')}</i>` : buy(id, price),
-        );
-      }).join('')
+      card(
+        VAN_SHELVES.name,
+        VAN_SHELVES.desc,
+        gang.van.parts?.includes('scaffali')
+          ? `<i class="have">${L('MONTATI', 'FITTED', 'MONTADOS')}</i>`
+          : buy('shelves', VAN_SHELVES.price),
+      ) +
+      `<p class="sub">${
+        carKind(gang) === 'furgone'
+          ? L(
+              'Motore, marmitta, ruote e il resto: alla voce UPGRADE.',
+              'Engine, exhaust, wheels and the rest: under UPGRADE.',
+              'Motor, escape, ruedas y lo demás: en UPGRADE.',
+            )
+          : L(
+              'Per i suoi pezzi bisogna usarlo: sceglietelo alla voce MEZZI, poi UPGRADE.',
+              'To fit parts to it you have to use it: pick it under RIDES, then UPGRADE.',
+              'Para montarle piezas hay que usarla: elegidla en VEHÍCULOS y luego UPGRADE.',
+            )
+      }</p>`
     );
   }
 
@@ -448,21 +463,23 @@ export class Workshop {
     );
   }
 
-  /** le auto della banda: la berlina e, dopo un colpo in banca, quella della fuga */
+  /** i mezzi della banda, uno solo in uso: la berlina, dopo un colpo in banca l'auto della fuga, e il furgone aggiustato */
   private cars() {
     const { unlocked, owned } = this.d.getaway();
-    const fuga = this.d.parts().car === 'fuga';
+    const now = carKind(this.d.gang());
     const inUse = L(
       '<i class="have">IN USO</i>',
       '<i class="have">IN USE</i>',
       '<i class="have">EN USO</i>',
     );
-    const use = (car: string) =>
-      `<button class="buy" data-usecar="${car}">${L('USA', 'USE', 'USAR')}</button>`;
+    const use = (car: CarKind) =>
+      car === now
+        ? inUse
+        : `<button class="buy" data-usecar="${car}">${L('USA', 'USE', 'USAR')}</button>`;
     const card = (on: boolean, name: string, desc: string, right: string) =>
       `<div class="card part ${on ? 'on' : ''}"><span class="look"><b>${name}</b>` +
       `<small>${desc}</small></span>${right}</div>`;
-    let right = fuga ? inUse : use('fuga');
+    let right = use('fuga');
     if (!unlocked && !owned)
       right = `<i class="lock">${priceAndLock(GETAWAY_CAR.price, L('dopo il colpo', 'after the heist', 'tras el golpe'))}</i>`;
     else if (!owned && lockOf(this.d.gang(), GETAWAY_CAR))
@@ -471,22 +488,22 @@ export class Workshop {
     return (
       this.bring() +
       `<p class="sub">${L(
-        `Cassa della banda: ${this.money} lei. L’auto che non usate resta in rimessa coi suoi pezzi e la sua vernice.`,
-        `Gang cash: ${this.money} lei. The car you don’t use stays in storage with its own parts and paint.`,
-        `Caja de la banda: ${this.money} lei. El coche que no usáis se queda guardado con sus piezas y su pintura.`,
+        `Cassa della banda: ${this.money} lei. Se ne usa uno solo: gli altri restano in rimessa coi loro pezzi e la loro vernice.`,
+        `Gang cash: ${this.money} lei. You use one at a time: the others stay in storage with their own parts and paint.`,
+        `Caja de la banda: ${this.money} lei. Se usa uno solo: los demás se quedan guardados con sus piezas y su pintura.`,
       )}</p>` +
       card(
-        !fuga,
+        now === 'berlina',
         L('Berlina', 'Saloon', 'Berlina'),
         L(
           'Quella di sempre, baule grande e testa dura',
           'The usual one, big boot and stubborn',
           'La de siempre: maletero grande y muy terca',
         ),
-        fuga ? use('berlina') : inUse,
+        use('berlina'),
       ) +
       card(
-        fuga,
+        now === 'fuga',
         L('Auto della fuga', 'Getaway car', 'Coche de la fuga'),
         unlocked || owned
           ? L(
@@ -500,6 +517,22 @@ export class Workshop {
               'El del golpe al banco: a la venta tras el primero que salga bien',
             ),
         right,
+      ) +
+      card(
+        now === 'furgone',
+        L('Furgone', 'Van', 'Furgoneta'),
+        L(
+          'Cinque posti e un vano che non finisce più. Pesa, corre poco e si sente arrivare',
+          'Five seats and a hold that goes on forever. Heavy, slow, and they hear it coming',
+          'Cinco plazas y una caja que no se acaba. Pesa, corre poco y se oye de lejos',
+        ),
+        ownsCar(this.d.gang(), 'furgone')
+          ? use('furgone')
+          : `<i class="lock">${
+              this.d.gang().van
+                ? L('da aggiustare', 'needs fixing', 'hay que arreglarla')
+                : L('rotto, a Navi', 'broken, in Navi', 'rota, en Navi')
+            }</i>`,
       ) +
       this.moto(card)
     );
@@ -537,19 +570,20 @@ export class Workshop {
 
   private colors() {
     const now = this.d.paint();
-    const fuga = this.d.parts().car === 'fuga';
+    const kind = carKind(this.d.gang());
+    const own = kind !== 'berlina';
     // la 0 è la macchina scassata: non si sceglie, si vede solo finché è così
     const wreck =
-      now === 0 && !fuga
+      now === 0 && !own
         ? `<p class="sub">${L(
             'Adesso è scassata: ruggine, botte e una portiera rossa. Verniciandola torna bella, tutta di un colore.',
             'Right now it’s a wreck: rust, dents and a red door. Paint it and it comes out nice, all one colour.',
             'Ahora está hecho polvo: óxido, golpes y una puerta roja. Si lo pintáis queda bonito, todo de un color.',
           )}</p>`
         : '';
-    const paints = CAR_PAINTS.map((p, i) => {
-      if (i === 0 && !fuga) return '';
-      const { name, color } = i === 0 ? GETAWAY_PAINT : p;
+    const paints = CAR_PAINTS.map((_, i) => {
+      if (i === 0 && !own) return '';
+      const { name, color } = paintOn(i, kind);
       const css = `rgb(${color.map((c) => Math.round(c * 255)).join(',')})`;
       const right =
         i === now
@@ -567,7 +601,7 @@ export class Workshop {
     }).join('');
     const on = this.d.mattress();
     // il materasso prende aria e la rallenta un filo: toglierlo costa, rimetterlo no
-    const bed = fuga
+    const bed = own
       ? ''
       : `<div class="card"><b>${L('Materasso sul tetto', 'Mattress on the roof', 'Colchón en el techo')}</b>` +
         (on

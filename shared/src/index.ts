@@ -77,7 +77,10 @@ export const inBase = (p: Vec3) =>
     ? p[2] < BASE_ZONE.z1 + 1.5
     : p[0] < BASE_EAST && p[2] < BASE_ZONE.z1 - 0.1);
 
-/** La macchina della banda: posti (0 = chi guida) e dove la si trova: sul ponte del garage, muso fuori. */
+/**
+ * La macchina della banda: posti (0 = chi guida; nel furgone sono cinque, seatsIn in carParts.ts) e dove la si trova: sul
+ * ponte del garage, muso fuori.
+ */
 export const CAR_SEATS = 4;
 export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
   // LIFT.x, LIFT.z in garage.ts; l'altezza è quella della macchina ferma sulla pedana
@@ -107,9 +110,8 @@ export interface SidecarState {
   rider: string | null;
   /** l'auto della fuga rubata coi fili tagliati: niente antifurto */
   hush?: boolean;
-  /** il furgone della banda (van.ts): attaccato alla macchina, e chi c'è sopra oltre a chi guida */
+  /** il furgone rotto di Navi (van.ts): attaccato alla macchina */
   tow?: boolean;
-  mates?: (string | null)[];
 }
 
 /**
@@ -149,7 +151,7 @@ export interface CarState {
   hand?: boolean;
   /** fari spenti da chi guida (L): di notte si va al buio */
   dark?: boolean;
-  /** finestrini dei 4 posti: 0 chiuso, 1 tutto giù (si abbassano con la manovella) */
+  /** finestrini, uno per posto: 0 chiuso, 1 tutto giù (si abbassano con la manovella) */
   windows: number[];
   /** radio: 0 spenta, 1..RADIO_STATIONS la stazione, RADIO_TAPE la cassetta */
   radio: number;
@@ -634,7 +636,7 @@ export type ItemState =
   | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] }
   /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
   | { at: 'moped' }
-  /** dietro, nel furgone della banda: chiuso, non si vede */
+  /** nel vano del furgone, quando è il mezzo in uso (al posto del baule): chiuso, non si vede */
   | { at: 'van' };
 
 export interface WorldState {
@@ -962,8 +964,8 @@ export type ClientMessage =
   | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
   | { t: 'sidecarRide'; on: boolean; which?: JobRide | typeof GANG_MOTO_ID }
-  /** il furgone della banda: legarlo o slegarlo, salirci, caricarlo, tirare giù l'ultima cosa */
-  | { t: 'van'; act: 'hook' | 'ride' | 'unload' }
+  /** il furgone: legare o slegare quello rotto; in quello della banda, caricare o tirare giù l'ultima cosa */
+  | { t: 'van'; act: 'hook' | 'unload' }
   | { t: 'van'; act: 'load'; items: string[] }
   /** solo da chi la guida: dove sta la moto col sidecar */
   | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
@@ -1046,7 +1048,7 @@ export type ServerMessage =
       sidecar?: SidecarState | null;
       /** il furgone delle armi e l'auto della fuga da rubare (heistJobs.ts), con apt 'van' o 'auto' */
       rides?: SidecarState[];
-      /** il furgone della banda, se è in strada (van.ts) */
+      /** il furgone rotto, finché non è da Ponchutov (van.ts) */
       van?: SidecarState | null;
       /** la moto della banda, se l'ha comprata (mechanic.ts) */
       moto?: SidecarState | null;

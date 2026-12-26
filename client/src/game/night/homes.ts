@@ -307,7 +307,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     item: (id) => net.world.items[id],
     pliers: () => gear.equip.includes('pinze'),
   });
-  /** il furgone rotto di Navi, e poi quello della banda (vehicles/gangVan.ts) */
+  /** il furgone rotto di Navi (vehicles/gangVan.ts) */
   const van = createGangVan({
     scene: d.scene,
     phys: d.phys,
@@ -316,7 +316,6 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     send: net.send,
     car: d.car,
     gang: () => net.lobby.gang,
-    cargo: () => Object.values(net.world.items).filter((s) => s.at === 'van').length,
   });
   /** la moto della banda, comprata da Ponchutov (vehicles/gangMoto.ts) */
   const moto = createGangMoto({

@@ -1,5 +1,16 @@
 import * as THREE from 'three';
-import { CAR_PAINTS, VAN_WAITS, carPartsOf, garageOf, type GangState } from '@game/shared';
+import {
+  CAR_KINDS,
+  VAN_WAITS,
+  carKind,
+  carPartsOf,
+  garageOf,
+  hasMattress,
+  ownsCar,
+  paintOf,
+  type CarKind,
+  type GangState,
+} from '@game/shared';
 import { meshesOf } from '../vehicles/car/shell';
 import { stillCar } from '../vehicles/car/still';
 import { stillRide } from '../vehicles/sidecar';
@@ -13,48 +24,65 @@ interface Place {
   yaw: number;
 }
 
+/** mezzo ingombro da fermo */
+const HALF: Record<CarKind, Half> = {
+  berlina: [2.05, 0.68, 0.82],
+  fuga: [2.05, 0.68, 0.82],
+  furgone: [2.5, 1.05, 1.1],
+};
+
 /**
- * I mezzi che adesso non si usano, fermi, solo da vedere: nel capannone l'auto messa da parte e il furgone; finché è
- * rotto, il furgone sta da Ponchutov
+ * I mezzi che adesso non si usano, fermi, solo da vedere, nei due posti del capannone. Finché è rotto, il furgone sta da
+ * Ponchutov
  */
 export class Parked {
-  private readonly bays: { key: string; take?: () => void }[] = [{ key: '' }, { key: '' }];
+  private readonly bays: { key: string; take?: () => void }[] = [
+    { key: '' },
+    { key: '' },
+    { key: '' },
+  ];
 
   constructor(
     private readonly scene: THREE.Scene,
     private readonly phys: Physics,
   ) {}
 
-  sync(gang: GangState, day: boolean) {
-    const { getaway, van } = gang;
-    const fuga = !!getaway && !getaway.on;
-    const own = (fuga ? getaway.paint : gang.carPaint) ?? 0;
-    const paint = CAR_PAINTS[own] ? own : 0;
-    // messa da parte resta com'era: vernice, pezzi montati e, sulla berlina, il materasso
-    const parts = carPartsOf(gang, fuga);
-    const bed = !fuga && gang.carMattress !== false;
-    const look = JSON.stringify([fuga, paint, parts.on, bed]);
+  sync(gang: GangState) {
     const spots = GARAGES[garageOf(gang)].bays;
-    const bay = (i: number): Place | undefined =>
-      spots[i] && { p: toWorld(spots[i][0], 0.03, spots[i][1]), yaw: SOUTH };
-    this.park(0, getaway && bay(0), look, [2.05, 0.68, 0.82], () => stillCar(parts, paint, bed));
-    // aggiustato, la notte sta fuori (server/src/room/van.ts); rotto è da Ponchutov, con una gomma a terra
+    // i mezzi sono tre e uno si usa: gli altri due stanno in fila, sempre nello stesso ordine
+    const idle = CAR_KINDS.filter((k) => ownsCar(gang, k) && k !== carKind(gang));
+    for (const i of [0, 1]) {
+      const kind = idle[i];
+      const spot = spots[i];
+      if (!kind || !spot) {
+        this.park(i);
+        continue;
+      }
+      // messo da parte resta com'era: vernice, pezzi montati e, sulla berlina, il materasso
+      const paint = paintOf(gang, kind);
+      const parts = carPartsOf(gang, kind);
+      const bed = hasMattress(gang, kind);
+      const at = { p: toWorld(spot[0], 0.03, spot[1]), yaw: SOUTH };
+      const look = JSON.stringify([kind, paint, parts.on, bed]);
+      this.park(i, at, look, HALF[kind], () => stillCar(parts, paint, bed));
+    }
+    // rotto, con una gomma a terra
+    if (!gang.van || gang.van.fixed) return this.park(2);
     const waits = { p: new THREE.Vector3(...VAN_WAITS.pos).setY(0.03), yaw: VAN_WAITS.yaw };
-    const at = van?.fixed ? (day ? bay(1) : undefined) : van && waits;
-    this.park(1, at, `${!!van?.fixed}`, [2.5, 1.05, 1.1], () => {
-      const o = new THREE.Group();
+    this.park(2, waits, 'rotto', HALF.furgone, () => {
       const m = stillRide('van').group;
-      if (!van?.fixed) m.rotation.set(0.035, 0, -0.02);
-      return o.add(m);
+      m.rotation.set(0.035, 0, -0.02);
+      return new THREE.Group().add(m);
     });
   }
 
+  /** al posto `i` quel mezzo, o niente */
   private park(
     i: number,
-    at: Place | undefined,
-    look: string,
-    half: Half,
-    make: () => THREE.Object3D,
+    at?: Place,
+    look = '',
+    half: Half = HALF.berlina,
+    make: () => THREE.Object3D = () => new THREE.Group(),
   ) {
     const bay = this.bays[i]!;
     const key = at ? look : '';
