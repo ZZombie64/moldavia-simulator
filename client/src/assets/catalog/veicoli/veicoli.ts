@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RGB } from '../../../render/clay';
 import { C, defineAssets } from '../../kit';
 import { sedan, WHEEL_R } from './berlina';
+import { FURGONE } from './furgone';
 
 // Veicoli. Davanti = +x, origine a terra (tranne ruota e volante: origine al mozzo).
 
@@ -26,6 +27,7 @@ export {
   STEERING,
   WHEEL_R,
 } from './berlina';
+export { VAN_BODY } from './furgone';
 
 const TYRE: RGB = [0.08, 0.08, 0.08];
 
@@ -295,6 +297,7 @@ export const VEICOLI = defineAssets([
       k.blob(0, 0, 1, 0.04, 0.04, 0.04, [0.1, 0.1, 0.1]);
     },
   },
+  ...FURGONE,
   {
     id: 'fuoristrada-milizia',
     name: 'Fuoristrada della milizia',

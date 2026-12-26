@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { AXLE, GANG_SEATS, SEDAN, WHEEL_R } from '../../assets/catalog/veicoli/veicoli';
+import { GANG_SEATS, SEDAN } from '../../assets/catalog/veicoli/veicoli';
 
-// I numeri della macchina: misure, motore, molle, gomme. Sistema della macchina: x avanti, y su, z a destra.
+// I numeri che valgono per tutti i mezzi della banda, e quelli della berlina da cui partono gli altri (kinds.ts): misure,
+// motore, molle, gomme. Sistema della macchina: x avanti, y su, z a destra.
 
 /** centro del corpo fisico sopra terra: metà della fiancata della berlina */
 export const BODY_Y = 0.57;
@@ -10,10 +11,9 @@ export const HALF = { x: SEDAN.L / 2, y: 0.32, z: SEDAN.W / 2 };
 /** dove comincia il baule (x della base del lunotto) */
 export const DECK = -1.3;
 export const REST = 0.42;
-export const RADIUS = WHEEL_R;
 /**
  * Il mozzo sta dov'era con le ruote da 0,3 (i passaruota di Blender sono fatti lì): la gomma più grande cresce verso
- * terra e la macchina viaggia più alta di RADIUS - HUB. Il cambio fa i conti con le gomme di prima: stessa spinta,
+ * terra e la macchina viaggia più alta di WHEEL_R - HUB. Il cambio fa i conti con le gomme di prima: stessa spinta,
  * stesse marce.
  */
 export const HUB = 0.3;
@@ -30,22 +30,15 @@ export const STIFF = 9;
 
 /** quanto il peso schiaccia le molle a riposo */
 export const SAG = 9.81 / (4 * STIFF);
-/** attacco delle sospensioni: a riposo, un po' carica, la ruota tocca terra */
-export const WHEEL_Y = -BODY_Y + HUB + REST - SAG;
-
-/** mozzo a riposo, nel sistema della macchina */
-export const HUB_Y = -BODY_Y + HUB;
 /** col furgone attaccato [proposta]: quanto motore resta, e quanto trattiene (N) */
 export const TOW = { torque: 0.62, drag: 420 };
 
-/** l'auto della fuga (blender/auto-fuga/): ruote più piccole, più larga; il resto lo prende dalla berlina */
-export const FUGA = { radius: 0.3, track: 0.715, wide: 0.036, roof: 0.695 };
-
+/** le quattro ruote: da che parte e su che asse (dove, lo dice il mezzo: kinds.ts) */
 export const WHEELS = [
-  { x: AXLE.front, z: -AXLE.track, front: true },
-  { x: AXLE.front, z: AXLE.track, front: true },
-  { x: AXLE.rear, z: -AXLE.track, front: false },
-  { x: AXLE.rear, z: AXLE.track, front: false },
+  { side: -1, front: true },
+  { side: 1, front: true },
+  { side: -1, front: false },
+  { side: 1, front: false },
 ];
 
 /** giri di manovella da tutto chiuso a tutto aperto */
@@ -67,8 +60,6 @@ export const MASS = 1600;
 export const IDLE = 850;
 export const REDLINE = 5800;
 export const GEARS = [3.67, 2.1, 1.36, 1.0];
-export const REVERSE = 3.5;
-export const FINAL = 4.1;
 export const EFF = 0.85;
 /** coppia (Nm) ai giri: il massimo a metà, poco sotto e in alto (più alta col peso nuovo) */
 export const torqueAt = (rpm: number) => Math.max(55, 122 * (1 - ((rpm - 3400) / 4300) ** 2));
@@ -78,11 +69,8 @@ export const BRAKE = 38;
 export const BRAKE_FORCE = 60;
 /** quanto tengono le gomme di serie (μ): davanti, dietro, e dietro col freno a mano tirato */
 export const GRIP = { front: 1.75, rear: 1.6, hand: 0.6 };
-/**
- * L'Autista al volante: il cambio fa da solo (shiftAuto) e il motore tira di più. Giri a cui sale e
- * scende di marcia, col gas a fondo e senza.
- */
-export const ACE = { torque: 1.55, grip: 1.12, up: [3400, 5100], down: [1450, 2500] } as const;
+/** L'Autista al volante: il cambio fa da solo (shiftAuto) e il motore tira di più */
+export const ACE = { torque: 1.55, grip: 1.12 } as const;
 
 /** di quanto al secondo si alza o si abbassa (m), e quanto si inclina la sua leva */
 export const RIDE = { speed: 0.055, lever: 0.45 };
@@ -90,7 +78,6 @@ export const RIDE = { speed: 0.055, lever: 0.45 };
 /** fumo nell'abitacolo: secondi per riempirlo con una sigaretta, e per svuotarlo coi finestrini giù o su */
 export const SMOKE = { fill: 13, clearOpen: 3, clearShut: 70 };
 
-export const gearRatio = (g: number) => (g > 0 ? GEARS[g - 1]! : g < 0 ? REVERSE : 0) * FINAL;
 /** posizione della leva per marcia: [destra, avanti] nello schema ad H (R in fondo a destra) */
 export const LEVER: Record<number, [number, number]> = {
   [-1]: [1, -1],

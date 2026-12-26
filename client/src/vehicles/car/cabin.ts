@@ -23,7 +23,8 @@ export function createCabin(chassis: Chassis, looks: Looks) {
 
   const setMyWindow = (v: number) => {
     const i = mySeat();
-    if (i < 0) return;
+    // in mezzo alla panca del furgone il finestrino non c'è
+    if (i < 0 || i >= windows.length) return;
     windows[i] = Math.max(0, Math.min(1, v));
     st.myWindowAt = performance.now();
     if (st.myWindowAt - windowSendAt > 120) {
@@ -37,7 +38,8 @@ export function createCabin(chassis: Chassis, looks: Looks) {
   addEventListener('keydown', (e) => {
     if (!st.seated) return;
     const i = mySeat();
-    if (e.code === 'KeyF' && !e.repeat && i >= 0) st.cranking = windows[i]! > 0.5 ? -1 : 1;
+    if (e.code === 'KeyF' && !e.repeat && i >= 0 && i < windows.length)
+      st.cranking = windows[i]! > 0.5 ? -1 : 1;
     if (e.code === 'KeyU' && !e.repeat) tape.openOutside();
     if (e.code === 'KeyT' && !e.repeat && (i === 0 || i === 1)) {
       st.tuner = i;
@@ -67,7 +69,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
   function moveWindows(dt: number) {
     // finestrini: la manovella del proprio va finché si tiene F
     const me = mySeat();
-    if (st.seated && st.cranking && me >= 0) {
+    if (st.seated && st.cranking && me >= 0 && me < windows.length) {
       setMyWindow(windows[me]! + st.cranking * dt * 0.45);
       crankIn -= dt;
       if (crankIn <= 0) {
@@ -81,7 +83,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
       glass[i]!.visible = windows[i]! < 0.97;
       glass[i]!.scale.y = Math.max(0.03, 1 - windows[i]!);
       cranks[i]!.rotation.z = (i % 2 ? 1 : -1) * windows[i]! * CRANK_TURNS * Math.PI * 2;
-      const own = shell.getaway;
+      const { own } = shell;
       if (!own) continue;
       // qui i vetri sono inclinati: accorciandosi rientrano anche di lato
       const pane = own[`vetro-${i}`]!;
@@ -112,7 +114,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
     const p = pos();
     const insideMe = aboard();
     radioLight.visible = st.station > 0;
-    const display = shell.getaway?.['radio-luce'];
+    const display = shell.own?.['radio-luce'];
     if (display) display.visible = radioLight.visible;
     const tapeOn = st.station === RADIO_TAPE && !!st.song;
     const playing = tapeOn
