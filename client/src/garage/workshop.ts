@@ -8,6 +8,8 @@ import {
   PAINT_PRICE,
   LIFT,
   EXTRAS,
+  GANG_MOTO,
+  motoUnlocked,
   MECHANIC_NAME,
   VAN,
   VAN_PARTS,
@@ -238,7 +240,7 @@ export class Workshop {
   private onClick(e: MouseEvent) {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { tab, paint, lift, bed, cat, test, part, unpart, buycar, usecar, van, plates } =
+    const { tab, paint, lift, bed, cat, test, part, unpart, buycar, usecar, van, moto, plates } =
       b.dataset;
     if (tab) {
       this.tab = tab as Tab;
@@ -259,6 +261,7 @@ export class Workshop {
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
     if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
     if (buycar) this.d.act({ do: 'getaway' });
+    if (moto) this.d.act({ do: 'moto' });
     if (van) this.d.act(van === 'fix' ? { do: 'van' } : { do: 'vanPart', id: van as VanPart });
     if (plates) this.d.plates();
     if (usecar) this.d.act({ do: 'car', fuga: usecar === 'fuga' });
@@ -497,8 +500,39 @@ export class Workshop {
               'El del golpe al banco: a la venta tras el primero que salga bien',
             ),
         right,
-      )
+      ) +
+      this.moto(card)
     );
+  }
+
+  /** la moto col sidecar (shared/src/mechanic.ts): per comprarla la macchina non serve */
+  private moto(card: (on: boolean, name: string, desc: string, right: string) => string) {
+    const gang = this.d.gang();
+    const { name, price } = GANG_MOTO;
+    const locked = !motoUnlocked(gang)
+      ? L('dopo il colpo', 'after the heist', 'tras el golpe')
+      : this.where === 'garage'
+        ? L(`da ${MECHANIC_NAME}`, `from ${MECHANIC_NAME}`, `con ${MECHANIC_NAME}`)
+        : '';
+    const right = gang.moto
+      ? `<i class="have">${L('VOSTRA', 'YOURS', 'VUESTRA')}</i>`
+      : locked
+        ? `<i class="lock">${priceAndLock(price, locked)}</i>`
+        : `<button class="buy" data-moto="1" ${price > gang.money ? 'disabled' : ''}>` +
+          `${L('COMPRA', 'BUY', 'COMPRAR')} ${price} LEI</button>`;
+    const desc =
+      gang.moto || motoUnlocked(gang)
+        ? L(
+            'Come quella del colpo, coi documenti. Vi aspetta fuori dal garage, di giorno e di notte',
+            'Like the one from the heist, with papers. It waits outside the garage, day and night',
+            'Como la del golpe, con papeles. Os espera fuera del garaje, de día y de noche',
+          )
+        : L(
+            'Fate la preparazione della moto e portate a casa il colpo in banca: poi ve ne trova una',
+            'Do the motorbike setup and pull off the bank heist: then he’ll find you one',
+            'Haced el preparativo de la moto y sacad adelante el golpe al banco: luego os busca una',
+          );
+    return card(false, name, desc, right);
   }
 
   private colors() {

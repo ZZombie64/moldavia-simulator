@@ -156,6 +156,7 @@ export class Room {
       toast: (text) => this.toast(text),
       gangChanged: () => {
         saveGangs();
+        if (this.phase === 'lobby') this.bikes.checkOwn();
         this.broadcastLobby();
       },
       table: {
@@ -182,6 +183,7 @@ export class Room {
     });
     this.world = this.freshWorld();
     this.van.reset();
+    this.bikes.resetOwn();
     this.job.openBank();
     this.timer = setInterval(() => this.tick(), 1000 / TICK_RATE);
   }
@@ -431,6 +433,7 @@ export class Room {
     const sc = sidecarVilla(this.world.lootSeed);
     this.bikes.sidecar = sc ? { apt: sc, speed: 0, throttle: 0, steer: 0, rider: null } : null;
     this.van.reset();
+    this.bikes.resetOwn();
     this.job.setups = this.job.newSetups();
     this.job.setupsAt = this.nightStart;
     for (const c of this.clients.values()) c.ready = false;
@@ -617,6 +620,7 @@ export class Room {
     this.car.rot = [...CAR_HOME.rot];
     this.bikes.moped = mopedHome();
     this.van.reset();
+    this.bikes.resetOwn();
     // all'alba si esce tutti (cauzione pagata) e si ricomincia dal garage
     this.freshPlayers();
     this.broadcastLobby();
@@ -737,6 +741,7 @@ export class Room {
       car: this.car,
       moped: this.bikes.moped,
       van: this.van.state,
+      moto: this.bikes.own,
       garage: this.garage.state,
       office: this.office.state,
       now,

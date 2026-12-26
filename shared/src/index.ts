@@ -20,6 +20,7 @@ import type {
   HeistState,
 } from './heist';
 import type { BankGate, GuardKind } from './heistPlan';
+import type { GANG_MOTO_ID } from './mechanic';
 import type { JobRide } from './heistJobs';
 import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
@@ -522,6 +523,8 @@ export interface GangState {
   carParts?: CarParts;
   /** l'auto della fuga comprata dopo un colpo in banca (niente: non ce l'ha) */
   getaway?: OwnedGetaway;
+  /** la moto col sidecar comprata da Ponchutov (mechanic.ts) */
+  moto?: boolean;
   /** gli achievement presi dalla banda (shared/src/trophies.ts): quando e chi */
   trophies?: Partial<Record<TrophyId, TrophyGot>>;
   /** quello che conta per gli achievement «in tutto» */
@@ -958,7 +961,7 @@ export type ClientMessage =
   /** lega sul portapacchi del motorino la roba pesante che si ha in mano */
   | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
-  | { t: 'sidecarRide'; on: boolean; which?: JobRide }
+  | { t: 'sidecarRide'; on: boolean; which?: JobRide | typeof GANG_MOTO_ID }
   /** il furgone della banda: legarlo o slegarlo, salirci, caricarlo, tirare giù l'ultima cosa */
   | { t: 'van'; act: 'hook' | 'ride' | 'unload' }
   | { t: 'van'; act: 'load'; items: string[] }
@@ -1045,6 +1048,8 @@ export type ServerMessage =
       rides?: SidecarState[];
       /** il furgone della banda, se è in strada (van.ts) */
       van?: SidecarState | null;
+      /** la moto della banda, se l'ha comprata (mechanic.ts) */
+      moto?: SidecarState | null;
       garage: GarageState;
       /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
       office?: OfficeState;

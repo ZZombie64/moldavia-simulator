@@ -276,6 +276,9 @@ serve e nel colpo non c'è.
 - **Guida:** 0–70 km/h in circa 6 secondi, punta circa 100. Con SPAZIO scivola di dietro; contro un muro striscia. Dal
   25 dicembre moto, furgone e auto da rubare hanno la stessa base di guida: «La guida rifatta» in `docs/design.md`.
 
+- **Dopo** [deciso da Phil, 26 dicembre]: se il colpo riesce con la moto preparata, Ponchutov ne vende una alla banda per 5.000
+  lei (`HeistPrep.moto`, `GANG_MOTO`).
+
 ### La fuga [deciso: tutta in auto; il resto: proposta]
 
 - **Lo stealth** [da migliorare: Phil, 24 dicembre; come: proposta]:

@@ -1,4 +1,4 @@
-import { L, fitsMoped } from '@game/shared';
+import { GANG_MOTO_ID, L, fitsMoped } from '@game/shared';
 import { toast } from '../../../ui/screens';
 import type { NightParts } from '../parts';
 import type { Actions } from './types';
@@ -19,6 +19,7 @@ export function vehicleActions(n: NightParts) {
     sidecar,
     jobs,
     van,
+    moto,
     inv,
   } = n;
   const carried = () => [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
@@ -137,6 +138,25 @@ export function vehicleActions(n: NightParts) {
           );
         sendPlace();
         return net.send({ t: 'sidecarRide', on: true });
+      },
+    },
+    moto: {
+      prompt() {
+        return moto.ride?.rider
+          ? ''
+          : L(
+              'E · sali sulla moto della banda',
+              'E · get on the gang’s motorbike',
+              'E · súbete a la moto de la banda',
+            );
+      },
+      press() {
+        if (moto.ride?.rider)
+          return toast(
+            L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
+          );
+        sendPlace();
+        return net.send({ t: 'sidecarRide', on: true, which: GANG_MOTO_ID });
       },
     },
     ride: {

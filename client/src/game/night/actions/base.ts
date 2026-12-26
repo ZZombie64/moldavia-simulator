@@ -244,9 +244,9 @@ export function baseActions(n: NightParts) {
       prompt() {
         if (isDay)
           return L(
-            `E · ${MECHANIC_NAME}, il meccanico: pezzi, auto e furgone`,
-            `E · ${MECHANIC_NAME}, the mechanic: parts, cars and the van`,
-            `E · ${MECHANIC_NAME}, el mecánico: piezas, coches y furgoneta`,
+            `E · ${MECHANIC_NAME}, il meccanico: pezzi, auto, moto e furgone`,
+            `E · ${MECHANIC_NAME}, the mechanic: parts, cars, bike and van`,
+            `E · ${MECHANIC_NAME}, el mecánico: piezas, coches, moto y furgoneta`,
           );
         if (heist) return MECHANIC_NAME;
         if (!extraLeft(net.lobby.gang.heist?.extras, 'lamiere'))

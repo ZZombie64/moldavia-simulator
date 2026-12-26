@@ -471,9 +471,9 @@ export const SETUP_CARD: Record<HeistSetup, SetupCard> = {
     name: T(() => L('La moto del quinto', 'The fifth one’s bike', 'La moto del quinto')),
     what: T(() =>
       L(
-        'Serve solo se siete in cinque: in auto ci si sta in quattro. Il quinto carica l’oro nel sidecar e scappa con quella.',
-        'Only needed if there are five of you: the car seats four. The fifth loads gold into the sidecar and escapes on it.',
-        'Solo hace falta si sois cinco: en el coche caben cuatro. El quinto carga el oro en el sidecar y huye con ella.',
+        'Serve solo se siete in cinque: in auto ci si sta in quattro. Il quinto carica l’oro nel sidecar e scappa con quella. Se poi il colpo riesce, Ponchutov ne vende una anche a voi.',
+        'Only needed if there are five of you: the car seats four. The fifth loads gold into the sidecar and escapes on it. Pull the heist off and Ponchutov will sell you one of your own.',
+        'Solo hace falta si sois cinco: en el coche caben cuatro. El quinto carga el oro en el sidecar y huye con ella. Si el golpe sale bien, Ponchutov os vende una.',
       ),
     ),
     ways: [

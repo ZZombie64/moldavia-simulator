@@ -27,6 +27,7 @@ export function createRides(n: NightParts, body: Body) {
     sidecar,
     jobs,
     van,
+    moto,
     isDay,
     heist,
     player,
@@ -180,6 +181,14 @@ export function createRides(n: NightParts, body: Body) {
           : L('Passeggero.', 'Passenger.', 'De pasajero.'),
       );
     }
+    if (sc === moto.ride)
+      return toast(
+        L(
+          'In sella alla vostra moto. Passa dappertutto, ma di notte la sentono tutti.',
+          'In the saddle of your own bike. It gets through anywhere, but at night everyone hears it.',
+          'En marcha en vuestra moto. Pasa por todas partes, pero de noche la oye todo el mundo.',
+        ),
+      );
     if (sc !== sidecar)
       return toast(
         L(
@@ -277,7 +286,7 @@ export function createRides(n: NightParts, body: Body) {
       if (!mine && st.ride.moped) leaveMoped(true);
       moped.controls = free() && st.ride.moped;
       moped.preStep(dt, throwOff);
-      const all = [sidecar, ...jobs.rides.values(), van.ride];
+      const all = [sidecar, moto.ride, ...jobs.rides.values(), van.ride];
       const mineS = all.find((r) => r?.aboard) ?? null;
       if (
         mineS &&
@@ -300,6 +309,8 @@ export function createRides(n: NightParts, body: Body) {
       jobs.update(dt);
       van.preStep(dt);
       van.update();
+      moto.ride?.preStep(dt);
+      moto.ride?.update();
     },
     /** la macchina: scendere quando non c'è più posto, e i comandi */
     updateCar() {
@@ -334,7 +345,11 @@ export function createRides(n: NightParts, body: Body) {
           makeNoise(
             dt *
               (0.6 + Math.min(1, Math.abs(st.ride.which.speed) / 15) * 0.9) *
-              (st.ride.which === sidecar ? 1 : st.ride.which === van.ride ? van.noise : 0.4),
+              (st.ride.which === sidecar || st.ride.which === moto.ride
+                ? 1
+                : st.ride.which === van.ride
+                  ? van.noise
+                  : 0.4),
             'motorino',
           );
         if (st.ride.moped)

@@ -24,6 +24,8 @@ import {
   usesGetaway,
   VAN,
   VAN_PARTS,
+  GANG_MOTO,
+  motoUnlocked,
   LUXURY,
   LUXURY_MODES,
   type LuxuryId,
@@ -98,6 +100,8 @@ export class Garage {
         return this.lift(who.pos, a.up === true);
       case 'paint':
         return this.paint(who, a.paint);
+      case 'moto':
+        return this.buyMoto(who);
       case 'getaway':
         return this.buyGetaway(who);
       case 'car':
@@ -293,6 +297,23 @@ export class Garage {
     if (!Object.hasOwn(VAN_PARTS, id) || gang.van.parts?.includes(id as VanPart)) return null;
     return this.pay(who, VAN_PARTS[id as VanPart], () => {
       gang.van!.parts = [...(gang.van!.parts ?? []), id as VanPart];
+    });
+  }
+
+  /** la moto col sidecar: dopo un colpo riuscito con la moto già preparata */
+  private buyMoto(who: { name: string; pos: Vec3 }) {
+    const { gang } = this.host;
+    if (gang.moto || !nearMechanic(who.pos) || !this.host.isDay()) return null;
+    if (!motoUnlocked(gang))
+      return T(() =>
+        L(
+          'Prima preparate la moto per il colpo in banca, e portatelo a casa',
+          'First set up the bike for the bank heist, and pull it off',
+          'Antes preparad la moto para el golpe al banco, y que salga bien',
+        ),
+      );
+    return this.pay(who, GANG_MOTO, () => {
+      gang.moto = true;
     });
   }
 

@@ -64,7 +64,7 @@ import {
 } from '@game/shared';
 import { rooms } from '../src/game.js';
 import { HeistRun } from '../src/heist.js';
-import { Player, band, closeAll, pass, saved, until } from './banco.js';
+import { Player, band, closeAll, live, pass, saved, until } from './banco.js';
 
 afterEach(closeAll);
 
@@ -733,13 +733,22 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
   assert.equal(g.money, loads * LOAD_VALUE + SAMOVAR_VALUE);
   assert.deepEqual(g.heist!.done, [], 'i setup vanno rifatti tutti, trapano compreso');
   assert.equal(g.heist!.wins, 1);
+  assert.ok(!g.heist!.moto, 'senza la preparazione della moto, Ponchutov non la vende');
 });
 
 test('si paga chi torna: in due rimasti di cinque, quello che si prende in due', async () => {
   const names = ['a', 'b', 'c', 'd', 'e'];
   const [a, b, c, d, e] = await band('parte', names, ready({ done: [...HEIST_NEEDS, 'moto'] }));
   const all = [a!, b!, c!, d!, e!];
+  live('parte').moto = true;
   start(all, [...HEIST_ROLES]);
+  a!.say({ t: 'garage', action: { do: 'light', on: false } });
+  pass(0.2);
+  assert.equal(
+    a!.last('snapshot')!.moto ?? null,
+    null,
+    'nel colpo la moto della banda resta a casa',
+  );
   const { state } = run('parte') as unknown as { state: HeistState };
   assert.equal(
     state.piles.reduce((s, n) => s + n, 0),
@@ -758,6 +767,11 @@ test('si paga chi torna: in due rimasti di cinque, quello che si prende in due',
   const h = a!.lobby.lastNight!.heist!;
   assert.deepEqual([h.loads, h.bonus, h.unpaid], [16, 2, 27]);
   assert.equal(saved('parte').money, 18 * LOAD_VALUE);
+  assert.equal(
+    saved('parte').heist!.moto,
+    true,
+    'fatta la moto e riuscito il colpo: adesso si compra',
+  );
   // chi torna al completo non perde niente, quanti che siano
   for (let n = 1; n <= 5; n++)
     assert.deepEqual(heistPay(4 * pileLoads(n), n, n), {

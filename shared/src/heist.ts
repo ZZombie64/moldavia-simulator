@@ -129,6 +129,8 @@ export interface HeistPrep {
   wins: number;
   /** il samovar d'oro è in garage */
   samovar?: boolean;
+  /** un colpo è riuscito con la moto già preparata: Ponchutov ne vende una (mechanic.ts) */
+  moto?: boolean;
   /** le spese facoltative già pagate per il prossimo colpo: si usano una volta (extras.ts) */
   extras?: HeistExtras;
 }
