@@ -57,7 +57,7 @@ export class Guns {
       .filter(
         (h) =>
           h.who === 'cop' &&
-          (!isStreetMan(h.id) || this.room.heist!.escape.shot(h.id, auto ? 26 : 36)),
+          (!isStreetMan(h.id) || this.room.heist!.escape.shot(h.id, this.room.heist!.bullet(auto))),
       )
       // una gomma non sanguina: con l'id cambiato i client non la cercano fra i corpi
       .map((h) => (h.who === 'cop' && h.id.includes('#') ? { ...h, id: `${h.id}!` } : h));

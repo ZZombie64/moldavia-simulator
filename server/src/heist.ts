@@ -10,6 +10,7 @@ import {
   MOTO_LOADS,
   SUNK_LOOT,
   SILENT_SHOTS,
+  OPTICS_DMG,
   WAVE_ARRIVE_MS,
   WAVE_CALM_MS,
   WAVE_RETREAT_MS,
@@ -864,6 +865,9 @@ export class HeistRun {
     this.dirty = true;
   }
 
+  /** quanto fa male un colpo della banda: mitraglietta o pistola, di più coi mirini */
+  bullet = (auto: boolean) => (auto ? 26 : 36) * (this.state.optics ? OPTICS_DMG : 1);
+
   /** uno sparo di chi gioca. Restituisce chi è stato preso davvero */
   shot(id: string, from: Vec3, to: Vec3, hits: ShotHit[], auto: boolean, wantQuiet: boolean) {
     const s = this.state;
@@ -888,10 +892,10 @@ export class HeistRun {
       const g = this.guards.find((q) => q.k === h.k);
       if (!g) continue;
       const head = h.head === true;
-      if (s.loud && this.stopped(g, bankLocal(from), auto ? 26 : 36, head, id)) continue;
+      const body = this.bullet(auto);
+      if (s.loud && this.stopped(g, bankLocal(from), body, head, id)) continue;
       good.push(head ? { who: 'banca', k: g.k, head } : { who: 'banca', k: g.k });
       // chi non se l'aspetta va giù con un colpo solo; in testa fa molto più male, ma l'elmetto dell'assalto para
-      const body = auto ? 26 : 36;
       g.hp -= !s.loud ? 200 : head ? body * HEAD(g.kind) : body;
       if (g.hp <= 0) this.fell(g);
       else this.assault.hurt(g, Date.now(), this.guards);

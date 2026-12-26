@@ -10,6 +10,14 @@ import { SPOT, onGarage } from '../world/garage/layout';
 export function createHeistBoard(scene: THREE.Scene) {
   const m = assetMesh('lavagna-colpo');
   scene.add(m.group);
+  // i mirini del tornitore: appuntati veri sul cartoncino dei silenziatori (se ne ha uno solo dei due)
+  const sight = assetMesh('mirino9', { fine: true, scale: 4 }).group;
+  const card = m.tags['foto-silenziatori'];
+  if (card) sight.position.copy(card.position);
+  sight.position.x += 0.04;
+  sight.position.y -= 0.05;
+  sight.rotation.y = -Math.PI / 2;
+  m.group.add(sight);
   let samovar: THREE.Group | null = null;
   const place = () => samovar?.position.copy(SPOT.samovar);
   onGarage(({ yaw }) => {
@@ -25,6 +33,7 @@ export function createHeistBoard(scene: THREE.Scene) {
         const o = m.tags[`foto-${s}`];
         if (o) o.visible = on && !!p?.done.includes(s);
       }
+      sight.visible = on && !!p?.done.includes('mirini');
       if (p?.samovar && !samovar) {
         samovar = assetMesh('samovar-oro').group;
         place();

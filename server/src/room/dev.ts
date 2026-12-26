@@ -5,6 +5,8 @@ import {
   type DevAct,
   HEIST_PHOTOS,
   HEIST_ROLES,
+  GUN_WORK,
+  gunWork,
   HEIST_SETUPS,
   L,
   RANKS,
@@ -102,7 +104,9 @@ export class Dev {
       );
     const { gang } = room;
     const { prep } = room.job;
-    prep.done = [...HEIST_SETUPS];
+    // dei due lavori sulle armi resta quello scelto sulla lavagna
+    const other = GUN_WORK.filter((w) => w !== gunWork(prep));
+    prep.done = HEIST_SETUPS.filter((s) => !other.some((w) => w === s));
     prep.photos = [...HEIST_PHOTOS];
     delete prep.parts;
     // nessuna scorciatoia da pagare durante il colpo

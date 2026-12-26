@@ -18,7 +18,11 @@ import {
   pick,
   rankOf,
   setupRumor,
-  silencersReady,
+  GUN_WORK,
+  gunWork,
+  turnerBusy,
+  workReady,
+  type GunWork,
   type HeistRole,
   type HeistSetup,
   type LobbyState,
@@ -29,6 +33,7 @@ import { tracking } from '../heist/jobs';
 // da tenere a mente, i ruoli e il via. Dice cosa si può fare, non dove andare passo per passo: quello si scopre in giro.
 
 let shown: HeistSetup | null = null;
+const isWork = (s: HeistSetup): s is GunWork => GUN_WORK.some((w) => w === s);
 
 /** a che punto siamo, cosa si dice in giro, e se la prossima notte (o adesso) si può fare qualcosa */
 function status(s: HeistSetup, lobby: LobbyState, seed: number): { text: string; hot: boolean } {
@@ -61,13 +66,30 @@ function status(s: HeistSetup, lobby: LobbyState, seed: number): { text: string;
       hot: true,
     };
   }
-  if (s === 'silenziatori') {
-    if (silencersReady(p, g.nights))
+  if (isWork(s)) {
+    if (gunWork(p) !== s) {
+      const other = pick(SETUP_CARD[gunWork(p)].name).toLowerCase();
+      return {
+        text: turnerBusy(p)
+          ? L(
+              `Il tornitore sta già facendo ${other}: per cambiare idea si aspetta il ritiro.`,
+              `The turner is already making ${other}: collect those before changing your mind.`,
+              `El tornero ya está haciendo ${other}: para cambiar de idea, primero hay que recogerlo.`,
+            )
+          : L(
+              `Sulle armi ci sta un lavoro solo, e per ora sono ${other}.`,
+              `The guns only take one job, and for now it’s ${other}.`,
+              `En las armas solo cabe un trabajo, y por ahora son ${other}.`,
+            ),
+        hot: false,
+      };
+    }
+    if (workReady(p, g.nights))
       return {
         text: L('Il tornitore ha finito.', 'The turner is done.', 'El tornero ha terminado.'),
         hot: true,
       };
-    if (p.parts !== undefined)
+    if (turnerBusy(p))
       return {
         text: L(
           'Il tornitore ci sta lavorando.',
@@ -101,6 +123,8 @@ export interface HeistBoardActions {
   role(r: HeistRole | null): void;
   start(): void;
   extra(id: HeistExtra): void;
+  /** quale lavoro sulle armi si chiede al tornitore */
+  order(what: GunWork): void;
 }
 
 export function renderHeistBoard(
@@ -161,10 +185,12 @@ export function renderHeistBoard(
       b.className = `${shown === s ? 'mine' : ''} ${done ? 'done' : ''}`;
       const kind = needs.includes(s)
         ? L('serve', 'needed', 'necesario')
-        : s === 'moto'
-          ? L('solo in cinque', 'only for five', 'solo si sois cinco')
-          : L('facoltativo', 'optional', 'opcional');
-      b.innerHTML = `<span>${pick(SETUP_CARD[s].name).toUpperCase()}</span><small class="${st.hot && !done ? 'can' : ''}">${done ? L('✔ FATTO', '✔ DONE', '✔ HECHO') : st.hot ? L('● SI PUÒ FARE', '● AVAILABLE', '● SE PUEDE HACER') : L('○ NON STANOTTE', '○ NOT TONIGHT', '○ ESTA NOCHE NO')}</small><small>${kind}</small>`;
+        : isWork(s)
+          ? L('uno dei due', 'one of the two', 'uno de los dos')
+          : s === 'moto'
+            ? L('solo in cinque', 'only for five', 'solo si sois cinco')
+            : L('facoltativo', 'optional', 'opcional');
+      b.innerHTML = `<span>${pick(SETUP_CARD[s].name).toUpperCase()}</span><small class="${st.hot && !done ? 'can' : ''}">${done ? L('✔ FATTO', '✔ DONE', '✔ HECHO') : st.hot ? L('● SI PUÒ FARE', '● AVAILABLE', '● SE PUEDE HACER') : isWork(s) && gunWork(p) !== s ? L('○ NON SCELTI', '○ NOT CHOSEN', '○ SIN ELEGIR') : L('○ NON STANOTTE', '○ NOT TONIGHT', '○ ESTA NOCHE NO')}</small><small>${kind}</small>`;
       b.onclick = () => {
         shown = s;
         again();
@@ -185,11 +211,20 @@ export function renderHeistBoard(
       )
       .join('') +
     `<p class="now"><b>${
-      done || shown === 'recon' || shown === 'silenziatori'
+      done || shown === 'recon' || isWork(shown)
         ? L('A CHE PUNTO', 'STATUS', 'CÓMO VA')
         : L('SI DICE', 'WORD IS', 'SE DICE')
     }</b> ${esc(st.text)}</p>`;
-  if (!done) {
+  const work = shown;
+  if (isWork(work) && gunWork(p) !== work) {
+    // l'altro lavoro sulle armi: si cambia da qui, finché il tornitore non ha cominciato
+    if (!turnerBusy(p)) {
+      const swap = document.createElement('button');
+      swap.textContent = L('CHIEDI QUESTO LAVORO', 'ASK FOR THIS JOB', 'PIDE ESTE TRABAJO');
+      swap.onclick = () => act.order(work);
+      card.append(swap);
+    }
+  } else if (!done) {
     const follow = document.createElement('button');
     const on = tracking.what === shown;
     follow.className = on ? 'on' : '';

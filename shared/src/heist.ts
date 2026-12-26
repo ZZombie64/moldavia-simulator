@@ -93,10 +93,16 @@ export const HEIST_SETUPS = [
   'trapano',
   'recon',
   'silenziatori',
+  'mirini',
   'sacchi',
   'moto',
 ] as const;
 export type HeistSetup = (typeof HEIST_SETUPS)[number];
+/** i lavori sulle armi: li fa il tornitore, e se ne porta uno solo alla volta (Phil, 26 dicembre) */
+export const GUN_WORK = ['silenziatori', 'mirini'] as const;
+export type GunWork = (typeof GUN_WORK)[number];
+/** coi mirini le armi della banda fanno il 20% di danno in più (Phil, 26 dicembre) */
+export const OPTICS_DMG = 1.2;
 /** senza questi il colpo non parte */
 export const HEIST_NEEDS: HeistSetup[] = ['van', 'auto', 'trapano'];
 /** i posti dell'auto (CAR_SEATS sta in index.ts, che importa questo file) */
@@ -116,6 +122,8 @@ export interface HeistPrep {
   photos: HeistPhoto[];
   /** i pezzi dati al tornitore: la notte (GangState.nights) in cui li ha avuti */
   parts?: number;
+  /** quale dei due lavori si chiede al tornitore: si sceglie sulla lavagna (gunWork in heistJobs.ts) */
+  order?: GunWork;
   /** i setup presi per la strada comoda, che nel colpo si paga (heistJobs.ts) */
   how?: SetupWay[];
   wins: number;
@@ -353,6 +361,8 @@ export interface HeistState {
   /** il ponte: da quando sale (0 = giù) */
   bridge: number;
   silencers: boolean;
+  /** i mirini sulle armi della banda */
+  optics: boolean;
   photos: HeistPhoto[];
 }
 export interface Fallen {
@@ -573,11 +583,13 @@ export type HeistAct =
   | { a: 'break'; i: number }
   | { a: 'bridge' }
   | { a: 'photo'; what: HeistPhoto }
-  /** nelle notti normali, al tornitore: gli do il termosifone, ritiro i silenziatori */
+  /** nelle notti normali, al tornitore: gli do il termosifone, ritiro il lavoro */
   | { a: 'parts'; item: string }
   | { a: 'pickup' }
-  /** o i silenziatori già pronti, pagandoli */
-  | { a: 'pay' };
+  /** o il lavoro fatto subito, pagandolo */
+  | { a: 'pay' }
+  /** di giorno, sulla lavagna: quale lavoro sulle armi si chiede al tornitore */
+  | { a: 'order'; what: GunWork };
 
 /** quanto ci vuole (s) a fare una cosa tenendo premuto, col ruolo o senza */
 export function heistTime(
@@ -1385,6 +1397,7 @@ export function freshHeist(prep: HeistPrep, day: boolean, crew = 1): HeistState 
     fallen: {},
     bridge: 0,
     silencers: prep.done.includes('silenziatori'),
+    optics: prep.done.includes('mirini'),
     photos: [...prep.photos],
   };
 }

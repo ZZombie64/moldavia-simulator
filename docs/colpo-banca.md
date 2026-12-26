@@ -18,6 +18,7 @@ che vince su quanto scritto qui (niente più tre piante fisse, i sacchi non nasc
   | Trapano      | quello nuovo, in un cantiere                                 | quello vecchio, in un altro: 35% più lento, s'inceppa prima      |
   | Sopralluogo  | cinque foto di giorno                                        | di notte, le piante sul tavolo del consiglio in municipio        |
   | Silenziatori | un termosifone al tornitore, pronti un'altra notte           | 800 lei, subito                                                  |
+  | Mirini       | come i silenziatori, al posto loro                           | 800 lei, subito                                                  |
   | Sacchi       | uno scatolone, dietro la farmacia o dietro la chiesa di Navi | —                                                                |
   | Moto         | solo in cinque: parcheggiata in città, si accende coi fili   | —                                                                |
 
@@ -148,6 +149,7 @@ per passo, **un consiglio** e **a che punto siete**. Quello che si può fare sta
 | **Trapano**      | Il cantiere giusto, segnato sulla mappa                        | Entrare, trovarlo, caricarlo in macchina                   | Pesa: portate l'auto vicino                                    |
 | **Sopralluogo**  | La banca di Navi, di giorno                                    | Entrare da clienti e fotografare le cose della lista       | Non state fermi davanti alle guardie                           |
 | **Silenziatori** | Il tornitore, fuori dalla fabbrica di Navi                     | Portargli i pezzi, tornare la notte dopo                   | Facoltativi, ma senza ogni sparo fa scattare l'allarme         |
+| **Mirini**       | Lo stesso tornitore                                            | Si scelgono sulla lavagna al posto dei silenziatori        | Facoltativi: armi al 20% in più, ma ogni sparo si sente        |
 
 - Dalla scheda si **segue** un setup: durante la notte il segnale appare sulla mappa e il passo da fare in un angolo dello
   schermo. Si può smettere di seguirlo quando si vuole.
@@ -338,6 +340,10 @@ agli estremi. Quando l'auto è di qua con chi la guida si passa al quartiere: ch
   raccoglie anche dalle guardie [proposta]. I nomi sono inventati.
 - **Silenziatore** [proposta]: solo sulle pistole, si sente lo sparo solo nella stessa stanza, dura circa 8 colpi.
   Quello «fatto in casa» di Prigozhin è un'altra cosa e cambia nome.
+- **Mirini** [deciso: Phil, 26 dicembre]: o quelli o i silenziatori. Punto rosso sulla pistola di tutti, olografico sulla
+  mitraglietta, e 20% di danno in più con tutte e due, anche su scudo, corazza e per strada. Quale dei due lavori chiedere al
+  tornitore si sceglie di giorno sulla lavagna; finché ci lavora non si cambia. Chi ha già l'uno può farsi fare l'altro:
+  quello vecchio resta sulle armi fino al ritiro [come si sceglie e prezzo: proposta].
 - **Vita** [deciso: Phil, 25 dicembre]: 120, l'armato 150. Al riparo risale fino a 50; una medicazione la riempie. A zero si va a terra, e un compagno
   ha 30 secondi per rialzarti. Da soli ci si rialza una volta.
 - **Mirare** [da migliorare: Phil, 24 dicembre; come: proposta]: clic destro tenuto (LT col controller, se davanti non c'è
@@ -381,8 +387,8 @@ Si scelgono prima di partire [deciso], uno per persona, solo per questa missione
 
 ## Se va male, e dopo
 
-- **Fallito** [proposta]: si perdono armi e auto. Trapano, silenziatori e sopralluogo restano, e la banca è la stessa.
-- **Riuscito** [proposta]: armi, auto e silenziatori spariscono. La banca chiude per qualche giorno e riapre cambiata.
+- **Fallito** [proposta]: si perdono armi e auto. Trapano, silenziatori o mirini e sopralluogo restano, e la banca è la stessa.
+- **Riuscito** [proposta]: armi, auto e silenziatori o mirini spariscono. La banca chiude per qualche giorno e riapre cambiata.
 
 ## Lista degli asset
 
@@ -438,6 +444,7 @@ stile plastilina di `docs/assets.md`. Priorità: **1** serve per giocare, **2** 
 | Pistola 9mm, in mano e a terra                       | Nuovo                                                  | 1   |
 | Mitraglietta 9mm, in mano e a terra                  | Nuovo                                                  | 1   |
 | Silenziatore per la pistola                          | Nuovo                                                  | 1   |
+| Mirino a punto rosso e mirino olografico             | Fatti (`blender/banca/mirini.py`)                      | 2   |
 | Caricatori delle due armi e scatola di munizioni 9mm | Nuovo                                                  | 1   |
 | Trapano da caveau col treppiede e la punta che gira  | Nuovo                                                  | 1   |
 | Tronchesi e tester dell'Hacker                       | Nuovo                                                  | 2   |

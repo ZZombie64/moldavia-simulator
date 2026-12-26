@@ -7,12 +7,15 @@ import {
   DEV_PASSWORD,
   type DevAct,
   HEIST_ROLES,
-  HEIST_SETUPS,
+  HEIST_SETUPS as ALL_SETUPS,
   rankOf,
 } from '@game/shared';
 import { Player, band, closeAll, pass, saved } from './banco.js';
 
 afterEach(closeAll);
+/** tutto pronto: dei due lavori sulle armi, i silenziatori */
+const HEIST_SETUPS = ALL_SETUPS.filter((s) => s !== 'mirini');
+
 const dev = (p: Player, act: DevAct, pass = DEV_PASSWORD) => p.say({ t: 'dev', pass, act });
 
 test('giorno e notte si scambiano anche lontano dalla base, e senza password no', async () => {

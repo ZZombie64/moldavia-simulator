@@ -13,8 +13,11 @@ import {
   type SetupWay,
   HEIST_PHOTOS,
   TURNER,
-  silencersReady,
-  SILENCERS_PRICE,
+  GUN_WORK,
+  gunWork,
+  turnerBusy,
+  workReady,
+  TURNER_PRICE,
   itemKindOf,
   rankOf,
   BRIDGE_RANK,
@@ -123,6 +126,16 @@ export class BankJob {
       return this.room.broadcastLobby();
     }
     if (act.a === 'start') return this.start(userId);
+    if (act.a === 'order') {
+      // finché il tornitore ci lavora non si cambia idea; quello che si ha già resta sulle armi fino al ritiro dell'altro
+      const p = this.prep;
+      if (this.room.phase !== 'lobby' || !GUN_WORK.includes(act.what)) return;
+      if (rankOf(this.room.gang) < BRIDGE_RANK || turnerBusy(p) || gunWork(p) === act.what) return;
+      p.order = act.what;
+      delete p.parts;
+      saveGangs();
+      return this.room.broadcastLobby();
+    }
     if (act.a === 'parts' || act.a === 'pickup' || act.a === 'pay') return this.turner(userId, act);
     this.room.heist?.act(userId, c.state.pos, act);
   }
@@ -133,6 +146,9 @@ export class BankJob {
     if (way) (this.prep.how ??= []).push(way);
     // le piante del municipio dicono tutto quello che si poteva fotografare
     if (what === 'recon') this.prep.photos = [...HEIST_PHOTOS];
+    // silenziatori o mirini: sulle armi ci sta un lavoro solo
+    if (GUN_WORK.some((w) => w === what))
+      this.prep.done = this.prep.done.filter((s) => !GUN_WORK.some((w) => w === s));
     this.prep.done.push(what);
     saveGangs();
     this.room.broadcast({ t: 'heistSetup', what, by });
@@ -150,15 +166,16 @@ export class BankJob {
     const [x, z] = TURNER.pos;
     if (Math.hypot(c.state.pos[0] - x, c.state.pos[2] - z) > 5) return;
     const p = this.prep;
+    const work = gunWork(p);
     if (act.a === 'pickup') {
-      if (silencersReady(p, this.room.gang.nights)) this.setupDone('silenziatori', userId);
+      if (workReady(p, this.room.gang.nights)) this.setupDone(work, userId);
       return;
     }
-    if (p.done.includes('silenziatori') || p.parts !== undefined) return;
+    if (p.done.includes(work) || turnerBusy(p)) return;
     if (act.a === 'pay') {
-      if (this.room.gang.money < SILENCERS_PRICE) return;
-      this.room.gang.money -= SILENCERS_PRICE;
-      return this.setupDone('silenziatori', userId);
+      if (this.room.gang.money < TURNER_PRICE) return;
+      this.room.gang.money -= TURNER_PRICE;
+      return this.setupDone(work, userId);
     }
     const s = this.room.world.items[act.item];
     if (s?.at !== 'held' || s.by !== userId) return;

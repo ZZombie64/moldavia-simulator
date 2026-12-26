@@ -307,6 +307,7 @@ async function main() {
     renderHeistBoard(lobby, net!.selfId, comingSeed(lobby), {
       role: (role) => net!.send({ t: 'heist', act: { a: 'role', role } }),
       start: () => net!.send({ t: 'heist', act: { a: 'start' } }),
+      order: (what) => net!.send({ t: 'heist', act: { a: 'order', what } }),
       extra: (buy) => {
         sfx.markPurchase();
         net!.send({ t: 'extra', buy });

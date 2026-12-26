@@ -49,7 +49,7 @@ import {
   JOB_DROP,
   OLD_DRILL_ITEM,
   PLANS_ITEM,
-  SILENCERS_PRICE,
+  TURNER_PRICE,
   TURNER,
   autoSpot,
   crateTonight,
@@ -399,8 +399,8 @@ test('le piante del municipio valgono il sopralluogo, ma prima si apre la porta'
 
 test('i silenziatori: pagati si hanno subito, senza soldi no', async () => {
   for (const [room, money] of [
-    ['paga', SILENCERS_PRICE + 10],
-    ['povero', SILENCERS_PRICE - 1],
+    ['paga', TURNER_PRICE + 10],
+    ['povero', TURNER_PRICE - 1],
   ] as const) {
     const a = await setupNight(room, {}, { money });
     a.go([TURNER.pos[0], 0, TURNER.pos[1]]);
@@ -408,6 +408,69 @@ test('i silenziatori: pagati si hanno subito, senza soldi no', async () => {
     const rich = room === 'paga';
     assert.deepEqual(a.lobby.gang.heist!.done, rich ? ['silenziatori'] : []);
     assert.equal(a.lobby.gang.money, rich ? 10 : money);
+  }
+});
+
+test('mirini o silenziatori: si sceglie sulla lavagna, e sulle armi ci sta un lavoro solo', async () => {
+  const money = TURNER_PRICE * 2;
+  const [a] = await band('scelta', ['a'], {
+    ...ready({ done: ['silenziatori'], parts: 0 }),
+    money,
+  });
+  a!.say({ t: 'heist', act: { a: 'order', what: 'mirini' } });
+  let p = saved('scelta').heist!;
+  assert.equal(p.order, 'mirini');
+  assert.equal(p.parts, undefined, 'il termosifone dei silenziatori non vale anche per i mirini');
+  assert.deepEqual(p.done, ['silenziatori'], 'finché non si ritirano i mirini restano quelli');
+  a!.say({ t: 'role', role: ROLES[0]! });
+  a!.say({ t: 'ready', ready: true });
+  a!.say({ t: 'start' });
+  // di notte non si cambia, e niente di pronto da ritirare
+  a!.say({ t: 'heist', act: { a: 'order', what: 'silenziatori' } });
+  a!.go([TURNER.pos[0], 0, TURNER.pos[1]]);
+  a!.say({ t: 'heist', act: { a: 'pickup' } });
+  assert.deepEqual(saved('scelta').heist!.done, ['silenziatori']);
+  a!.say({ t: 'heist', act: { a: 'pay' } });
+  p = saved('scelta').heist!;
+  assert.deepEqual(p.done, ['mirini']);
+  assert.equal(a!.lobby.gang.money, money - TURNER_PRICE);
+  // già fatti: non si pagano due volte
+  a!.say({ t: 'heist', act: { a: 'pay' } });
+  assert.equal(a!.lobby.gang.money, money - TURNER_PRICE);
+});
+
+test('mentre il tornitore lavora non si cambia idea', async () => {
+  const [a] = await band('lavora', ['a'], ready({ order: 'mirini', parts: 0 }));
+  a!.say({ t: 'heist', act: { a: 'order', what: 'silenziatori' } });
+  assert.equal(saved('lavora').heist!.order, 'mirini');
+});
+
+test('coi mirini ogni colpo fa il 20% di danno in più, e nessuno è silenziato', async () => {
+  for (const [room, extra, k] of [
+    ['liscia', [], 1],
+    ['mirata', ['mirini'], 1.2],
+  ] as const) {
+    const [a] = await band(room, ['a'], ready({ done: [...HEIST_NEEDS, ...extra] }));
+    start([a!]);
+    at(a!, plan.teca);
+    pass(0.2);
+    const run = rooms.get(room)!.heist!;
+    assert.equal(run.state.optics, k > 1);
+    assert.equal(run.state.men['a']!.quiet, 0);
+    const from = bankWorld(plan.teca);
+    const shoot = (g: string) =>
+      a!.say({
+        t: 'shot',
+        weapon: 'pistola9',
+        from,
+        to: from,
+        hits: [{ who: 'banca', k: g }],
+      } as never);
+    const g = (run as unknown as { guards: { k: string; hp: number }[] }).guards[0]!;
+    run.alarm('sparo');
+    const was = g.hp;
+    shoot(g.k);
+    assert.ok(Math.abs(was - g.hp - 36 * k) < 1e-6, `${room}: ${was - g.hp}`);
   }
 });
 
