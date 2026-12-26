@@ -460,13 +460,13 @@ export const GETAWAY_CAR = {
   rideMax: 14,
 } as const;
 /**
- * Quanto ogni mezzo, fermo sulle ruote, sta più giù della berlina (m). Il furgone ha le ruote grandi come le sue
- * [proposta]: se il modello ne avrà di più piccole si cambia solo qui
+ * Quanto ogni mezzo, fermo sulle ruote, sta più giù della berlina (m): la scocca del furgone sta appesa più giù
+ * (misurato in server/test/auto.test.ts)
  */
 export const CAR_SINK: Record<CarKind, number> = {
   berlina: 0,
   fuga: GETAWAY_CAR.sink,
-  furgone: 0,
+  furgone: 0.03,
 };
 /** si può comprare dopo il primo colpo in banca riuscito */
 export const getawayUnlocked = (gang: { heist?: { wins: number } }) => (gang.heist?.wins ?? 0) > 0;

@@ -253,7 +253,7 @@ export function createBody(n: NightParts) {
   return {
     blast,
     /** la macchina, per sapere se mi investe */
-    trackCar: (dt: number) => carWatch.track(dt, car.position, car.quaternion),
+    trackCar: (dt: number) => carWatch.track(dt, car.position, car.quaternion, car.spec.half),
     ragdollFor,
     fall: fallMe,
     /** una trappola: si cade anche appena rialzati */

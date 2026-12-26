@@ -4,8 +4,9 @@ import * as THREE from 'three';
 // Ogni client lo calcola per quello che simula lui (sé stesso, i passanti; il capo gli agenti),
 // dalla posizione della macchina che vedono tutti: la velocità la ricava dagli spostamenti.
 
-/** metà della macchina (davanti = +x), con un po' di margine per chi sta accanto */
+/** metà della macchina (davanti = +x), con un po' di margine per chi sta accanto; il furgone è più grosso */
 const HALF = new THREE.Vector3(2.4, 1.1, 1.1);
+const MARGIN = 0.25;
 const MIN_SPEED = 2.8;
 
 export function createCarWatch() {
@@ -14,10 +15,13 @@ export function createCarWatch() {
   const inv = new THREE.Quaternion();
   const rel = new THREE.Vector3();
   let has = false;
+  let [long, wide] = [HALF.x, HALF.z];
   return {
     vel,
     /** da chiamare ogni fotogramma con la posizione della macchina */
-    track(dt: number, pos: THREE.Vector3, quat: THREE.Quaternion) {
+    track(dt: number, pos: THREE.Vector3, quat: THREE.Quaternion, half: { x: number; z: number }) {
+      long = Math.max(HALF.x, half.x + MARGIN);
+      wide = Math.max(HALF.z, half.z + MARGIN);
       if (has && dt > 0) {
         // la posizione arriva a scatti dalla rete: la velocità si ammorbidisce
         rel.subVectors(pos, last).divideScalar(dt);
@@ -35,7 +39,7 @@ export function createCarWatch() {
       // ci viene incontro?
       if (rel.dot(vel) <= 0) return null;
       rel.applyQuaternion(inv);
-      if (Math.abs(rel.x) > HALF.x || Math.abs(rel.y) > HALF.y + 0.6 || Math.abs(rel.z) > HALF.z)
+      if (Math.abs(rel.x) > long || Math.abs(rel.y) > HALF.y + 0.6 || Math.abs(rel.z) > wide)
         return null;
       return vel
         .clone()

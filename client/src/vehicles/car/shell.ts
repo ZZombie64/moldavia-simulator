@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CAR_PAINTS, type CarKind, GETAWAY_PAINT, type PartSlot } from '@game/shared';
+import { type CarKind, type PartSlot, paintOn } from '@game/shared';
 import { assetMesh } from '../../assets';
 import { SEDAN_PARTS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
@@ -30,11 +30,8 @@ export function repaint(p: Piece, meshes: THREE.Mesh[], paint: RGB) {
   );
 }
 
-/** il colore della carrozzeria per una vernice (la 0: scassata, opaca, o il rosso dell'auto della fuga) */
-export const paintColor = (paint: number, kind: CarKind = 'berlina') =>
-  kind === 'fuga' && paint === 0
-    ? GETAWAY_PAINT.color
-    : (CAR_PAINTS[paint] ?? CAR_PAINTS[0]!).color;
+/** il colore della carrozzeria per una vernice (la 0 è quella con cui il mezzo è nato) */
+export const paintColor = (paint: number, kind: CarKind = 'berlina') => paintOn(paint, kind).color;
 
 /** un mezzo coi pezzi montati sopra */
 export interface Shell {

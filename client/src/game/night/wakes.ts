@@ -17,9 +17,10 @@ export function createWakes(n: NightParts) {
 
   /** marmitte, polvere e sgommate di tutto quello che guida la banda */
   function updateWakes(dt: number) {
+    const { pipe, skid, steam } = car.spec;
     for (const h of car.takeHits()) d.wreck.hit('berlina', h);
     d.wreck.steam('berlina', dt, () =>
-      new THREE.Vector3(1.6, 0.35, (Math.random() - 0.5) * 0.8)
+      new THREE.Vector3(steam[0], steam[1], (Math.random() - 0.5) * 0.8)
         .applyQuaternion(car.quaternion)
         .add(car.position),
     );
@@ -52,7 +53,6 @@ export function createWakes(n: NightParts) {
           [-1.3, 0.07, 0.68],
         ],
       });
-    const big = n.onVan();
     if (car.position.y > -20)
       // «auto» è già il nome dell'auto da rubare per il colpo (jobs.rides)
       wake.ride('berlina', dt, {
@@ -62,9 +62,8 @@ export function createWakes(n: NightParts) {
         revs: car.revs,
         slip: car.skidding,
         flat: car.flat,
-        // il furgone è più lungo, e i portelloni arrivano in fondo
-        pipe: big ? [-2.4, -0.3, 0.5] : [-2.2, -0.34, 0.45],
-        wheels: [-0.68, 0.68].map((z): [number, number, number] => [big ? -1.5 : -1.3, -0.5, z]),
+        pipe,
+        wheels: [-skid.z, skid.z].map((z): [number, number, number] => [skid.x, skid.y, z]),
       });
     wake.ride('motorino', dt, {
       pos: moped.position,

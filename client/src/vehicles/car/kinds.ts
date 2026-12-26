@@ -26,12 +26,13 @@ import {
   SEATS,
   torqueAt,
 } from './data';
+import { CAR_ROOM, type Room, VAN_ROOM } from '../room';
 
 // I mezzi della banda, uno per riga: tutto quello che li distingue sta qui, e chi li muove (chassis, driving) o li disegna
 // (shell, looks) legge questa tabella. La berlina fa da riferimento, l'auto della fuga cambia poche cose, il furgone tante.
 // Sistema del mezzo: x avanti, z a destra, y dal centro del corpo fisico (BODY_Y da terra) dove non è detto altro.
 
-type V3 = readonly [number, number, number];
+type V3 = [number, number, number];
 
 /** con quanta tenuta in meno si paga il gas in curva (data.ts, LOOSE e FRONT) */
 export interface Slack {
@@ -135,6 +136,8 @@ export interface CarSpec {
   view: { dist: number; look: number; up: number; aim: number };
   /** da quanto lontano si può salire (m dal centro), e a che altezza si guarda */
   reach: { dist: number; y: number };
+  /** l'ingombro della plastilina (render/clay.ts, uRide) */
+  room: Room;
 }
 
 const berlina: CarSpec = {
@@ -190,6 +193,7 @@ const berlina: CarSpec = {
   steam: [1.6, 0.35, 0],
   view: { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 },
   reach: { dist: 3.6, y: 0.3 },
+  room: CAR_ROOM,
 };
 
 /**
@@ -277,6 +281,7 @@ const furgone: CarSpec = {
   steam: [2, up(1.05), 0],
   view: { dist: 6.8, look: 1.5, up: 1.7, aim: 0.95 },
   reach: { dist: 4.1, y: 0.6 },
+  room: VAN_ROOM,
 };
 
 export const CARS: Record<CarKind, CarSpec> = { berlina, fuga, furgone };

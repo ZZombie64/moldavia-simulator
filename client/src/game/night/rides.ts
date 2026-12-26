@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, wrapAngle } from '@game/shared';
+import { L, VAN, wrapAngle } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { toast } from '../../ui/screens';
 import type { Sidecar } from '../../vehicles/sidecar';
@@ -52,9 +52,7 @@ export function createRides(n: NightParts, body: Body) {
         : car.towing
           ? // più indietro e più alta: si vede anche il furgone attaccato
             { dist: 11, look: 1.6, up: 4.2, aim: 0.6 }
-          : n.onVan()
-            ? { dist: 6.6, look: 1.35, up: 1.5, aim: 0.8 }
-            : { dist: 5.2, look: 1.05, up: 1.35, aim: 0.75 };
+          : car.spec.view;
     const c = bike ? bike.position : car.position;
     const fw = bike
       ? new THREE.Vector3(Math.cos(bike.yaw), 0, -Math.sin(bike.yaw))
@@ -320,6 +318,11 @@ export function createRides(n: NightParts, body: Body) {
         }
         view.visible = true;
       }
+      // la roba nel vano del furgone pesa: chi guida la sente (vehicles/car/kinds.ts)
+      if (mySeat === 0 && car.spec.cargo)
+        car.cargo =
+          Object.values(net.world.items).filter((s) => s.at === 'van').length /
+          (VAN.space + VAN.shelves);
       car.controls = free() && mySeat === 0;
       view.seated = player.riding;
       car.armed = view.visible;

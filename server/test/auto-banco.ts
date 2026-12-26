@@ -78,7 +78,7 @@ export async function bench(parts: CarParts = NO_PARTS, role = 'scassinatore') {
   car.attach('io', () => {});
   const me = { id: 'io', name: 'Io', role, pos: [0, 0, 0], yaw: 0 } as unknown as PlayerState;
   const state = {
-    seats: ['io', null, null, null],
+    seats: ['io', ...Array<null>(car.spec.seats.length - 1).fill(null)],
     pos: [0, 0.62, 0],
     rot: [0, 0, 0, 1],
     vel: [0, 0, 0],
@@ -98,7 +98,11 @@ export async function bench(parts: CarParts = NO_PARTS, role = 'scassinatore') {
     for (const c of [...down]) if (!codes.includes(c)) (down.delete(c), key('keyup', c));
     for (const c of codes) if (!down.has(c)) (down.add(c), key('keydown', c));
   };
+  /** passi fatti, e quando si è cambiato marcia l'ultima volta (s) */
+  let steps = 0;
+  let shifted = -9;
   const step = () => {
+    steps++;
     car.preStep(DT);
     world.step();
   };
@@ -123,10 +127,12 @@ export async function bench(parts: CarParts = NO_PARTS, role = 'scassinatore') {
       }
     },
     /** cambia marcia quando il motore è alto di giri, come farebbe uno bravo */
-    shiftUp(at: number) {
+    shiftUp(at: number, wait = 0) {
+      if (steps * DT < shifted + wait) return;
       if (car.gear < 1 || (car.gear < 4 && car.rpm > at)) {
         key('keydown', 'KeyX');
         key('keyup', 'KeyX');
+        shifted = steps * DT;
       }
     },
     tap(code: string) {
