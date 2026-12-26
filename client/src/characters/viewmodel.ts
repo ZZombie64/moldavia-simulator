@@ -4,7 +4,8 @@ import { ITEMS, wrapAngle } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { makeArm, makePuppetRig } from './puppet';
-import { aimReticle, lensHeight, mountOptic } from './optics';
+import { BRAKE, aimReticle, foldSights, lensHeight, mountMuzzle, mountOptic } from './optics';
+import { RELOAD9, reloadPose } from './reload9';
 import { createWobble, spring, type Spring } from './wobble';
 
 const STEP = 1 / 12;
@@ -12,8 +13,8 @@ const STEP = 1 / 12;
 const QUICK = 1 / 48;
 /** quanto ci mette l'arma a salire quando la si tira fuori (s) */
 const DRAW = 0.32;
-/** l'altezza delle tacche di mira nei modelli (blender/banca/banca.py) */
-const SIGHT = { pistola9: 0.0895, mitra9: 0.121 };
+/** l'altezza delle tacche di mira nei modelli (blender/banca/armi.py) */
+const SIGHT = { pistola9: 0.0912, mitra9: 0.121 };
 const lerp = THREE.MathUtils.lerp;
 /** 0 prima di a, 1 dopo b, dolce in mezzo */
 const ease = THREE.MathUtils.smoothstep;
@@ -56,16 +57,18 @@ export function createViewmodel(
     mitra9: assetMesh('mitraglietta9', { fine: true }),
   };
   // il silenziatore del tornitore: avvitato alla bocca della 9mm
-  const can = assetMesh('silenziatore9', { fine: true });
-  can.group.position.copy(guns.pistola9.anchors['bocca']!);
+  const can = mountMuzzle(guns.pistola9, 'silenziatore9');
   can.group.visible = false;
-  guns.pistola9.group.add(can.group);
-  // i mirini del tornitore: si accendono se la banda li ha montati
+  // i mirini del tornitore, e il freno di bocca che ci sta insieme: si accendono se la banda li ha montati
   const optics = {
     pistola9: mountOptic(guns.pistola9, 'pistola9'),
     mitra9: mountOptic(guns.mitra9, 'mitra9'),
   };
-  for (const o of Object.values(optics)) o.group.visible = false;
+  const brakes = {
+    pistola9: mountMuzzle(guns.pistola9, BRAKE.pistola9),
+    mitra9: mountMuzzle(guns.mitra9, BRAKE.mitra9),
+  };
+  for (const o of [...Object.values(optics), ...Object.values(brakes)]) o.group.visible = false;
   let optic = false;
   const LENS = {
     pistola9: lensHeight('pistola9', optics.pistola9),
@@ -75,7 +78,7 @@ export function createViewmodel(
   const clips = [guns.pistola9.tags['caricatore'], guns.mitra9.tags['caricatore']];
   /** dove stanno da fermi: ogni pezzo ha il suo perno */
   const slideZ = slides.map((s) => s?.position.z ?? 0);
-  const clipY = clips.map((c) => c?.position.y ?? 0);
+  const clipAt = clips.map((c) => c?.position.clone() ?? new THREE.Vector3());
   for (const g of Object.values(guns)) {
     g.group.visible = false;
     gun.add(g.group);
@@ -104,7 +107,12 @@ export function createViewmodel(
     if (!weapon || !hands.visible) return null;
     const g = guns[weapon];
     g.group.updateWorldMatrix(true, false);
-    return g.group.localToWorld(g.anchors[name]!.clone());
+    let at = g.anchors[name]!;
+    // la fiammata esce da quello che c'è avvitato in bocca
+    if (name === 'bocca' && weapon === 'pistola9' && can.group.visible) at = can.tip;
+    else if (name === 'bocca' && optic && (weapon === 'pistola9' || weapon === 'mitra9'))
+      at = brakes[weapon].tip;
+    return g.group.localToWorld(at.clone());
   };
 
   /** le 9mm: carrello indietro a caricatore vuoto, ricarica da vuoto, uscita dal fianco, corsa, giro della visuale */
@@ -118,8 +126,9 @@ export function createViewmodel(
   const hip = new THREE.Vector3();
   const sight = new THREE.Vector3();
   const spot = new THREE.Vector3();
-  /** la mano sinistra mentre si ricarica: in tasca, sotto l'impugnatura, sul carrello */
-  const POCKET = new THREE.Vector3(-0.16, -0.66, -0.4);
+  /** la mano sinistra mentre si ricarica, attaccata all'arma */
+  const grip = new THREE.Quaternion();
+  const bent = new THREE.Euler();
   /** molle del rinculo: indietro, in su, di lato, coricata; e la botta delle mani sull'arma (caricatore, carrello) */
   const back: Spring = { x: 0, v: 0 };
   const flip: Spring = { x: 0, v: 0 };
@@ -157,14 +166,14 @@ export function createViewmodel(
     const tap = spring(tapped, 0, dt, 380, 20);
     const smg = w === 'mitra9';
     const p = reload > 0 ? 1 - reload / reloadFor : 1;
-    // l'arma si piega di lato finché il caricatore non è dentro
-    const tilt = p >= 1 ? 0 : ease(p, 0, 0.1) * (1 - ease(p, 0.72, 0.95));
+    const at = RELOAD9[w];
+    const move = p < 1 ? reloadPose(w, p, dryLoad) : null;
+    const busy = p < 1 ? ease(p, 0, 0.1) * (1 - ease(p, 0.9, 1)) : 0;
     // le mani si sentono: il caricatore che batte in fondo, il carrello tirato e lasciato
     if (p < 1) {
-      if (felt < 0.1 && p >= 0.1) tapped.v -= 0.7;
-      if (felt < 0.67 && p >= 0.67) tapped.v += 1.7;
-      if (dryLoad && felt < 0.8 && p >= 0.8) back.v += 0.9;
-      if (dryLoad && felt < 0.87 && p >= 0.87) back.v -= 1.3;
+      if (felt < at.free && p >= at.free) tapped.v -= 0.6;
+      if (felt < at.in && p >= at.in) tapped.v += 1.5;
+      if (dryLoad && felt < at.drop && p >= at.drop) back.v -= 1.1;
     }
     felt = p;
     // camminando l'arma fa un otto, correndo di più; mirando quasi niente
@@ -179,16 +188,25 @@ export function createViewmodel(
     right.position.lerpVectors(hip, sight, aim);
     right.position.x += lag.x * (1 - aim * 0.8);
     right.position.x += wx;
-    right.position.y += up * 0.09 + lag.y * (1 - aim * 0.8) + tilt * 0.05 + wy + tap * 0.35;
+    right.position.y += up * 0.09 + lag.y * (1 - aim * 0.8) + wy + tap * 0.35;
     right.position.z += bz;
     const flat = 1 - aim;
     right.rotation.set(
-      0.15 * flat + up + tilt * 0.38 + tap * 0.9,
+      0.15 * flat + up + tap * 0.9,
       0.12 * flat + yw + lag.x * 1.6 * flat,
-      rl + tilt * 0.45 - lag.x * 1.2 - wx * 1.5,
+      rl - lag.x * 1.2 - wx * 1.5,
     );
+    if (move) {
+      const [x, y, z, rx, ry, rz] = move.gun as number[];
+      right.position.x += x!;
+      right.position.y += y!;
+      right.position.z += z!;
+      right.rotation.x += rx!;
+      right.rotation.y += ry!;
+      right.rotation.z += rz!;
+    }
     // di corsa l'arma si abbassa di traverso; appena tirata fuori sale dal fianco
-    const low = Math.max(ran * (1 - aim) * (1 - tilt), 0);
+    const low = Math.max(ran * (1 - aim) * (1 - busy), 0);
     right.position.x -= low * 0.04;
     right.position.y -= low * 0.07;
     right.rotation.x -= low * 0.35;
@@ -199,52 +217,51 @@ export function createViewmodel(
     right.rotation.z += rise * 0.5;
     // appena tirata fuori la mitraglietta si arma
     const rack = smg ? Math.sin(ease(drawn, 0.55, 1) * Math.PI) : 0;
-    // caricatore: cade, poi quello pieno sale con la mano
     const clip = clips[smg ? 1 : 0];
-    const fall = ease(p, 0.08, 0.2);
-    const feed = ease(p, 0.46, 0.68);
     if (clip) {
-      clip.visible = p >= 1 || p < 0.2 || p > 0.44;
-      clip.position.y =
-        clipY[smg ? 1 : 0]! + (p >= 1 ? 0 : p < 0.2 ? -fall * 0.3 : -(1 - feed) * 0.16);
-      // quello vecchio cade storto, quello nuovo entra inclinato e si raddrizza
-      clip.rotation.x = p >= 1 ? 0 : p < 0.2 ? fall * 0.7 : -(1 - ease(p, 0.46, 0.6)) * 0.4;
+      clip.visible = !move || move.shown;
+      clip.position.copy(clipAt[smg ? 1 : 0]!);
+      clip.rotation.set(move?.mag[3] ?? 0, 0, move?.mag[4] ?? 0);
+      if (move) clip.position.add(hip.fromArray(move.mag));
     }
     // la sinistra: sotto l'impugnatura mirando (il mitra sempre con due mani), la videocamera altrimenti
-    if (smg) spot.set(-0.03, -0.075, -0.2).add(right.position);
+    if (smg) spot.set(-0.035, -0.07, -0.25).add(right.position);
     else {
       spot.set(-0.045, -0.06, 0.015).add(right.position);
       spot.lerp(hip.set(-0.1, -0.44, -0.5), 1 - aim);
     }
     left.position.copy(spot);
     left.rotation.set(0.15, smg ? -0.05 : -0.12 - aim * 0.35, 0);
-    if (p < 1) {
-      const under = sight.copy(right.position).add(hip.set(-0.05, -0.27 + feed * 0.13, 0.02));
-      if (p < 0.4) left.position.lerp(POCKET, ease(p, 0.05, 0.28));
-      else {
-        left.position.lerpVectors(POCKET, under, ease(p, 0.4, 0.5));
-        const slide = dryLoad ? ease(p, 0.72, 0.8) : 0;
-        if (slide)
-          left.position.lerp(
-            hip.set(smg ? 0.05 : -0.02, 0.1, 0.06 + ease(p, 0.8, 0.86) * 0.06).add(right.position),
-            slide,
-          );
-        left.position.lerp(spot, ease(p, 0.88, 1));
-      }
+    if (move) {
+      // la mano sta sull'arma (o sul caricatore che porta), qualunque cosa faccia la destra
+      const [x, y, z, rx, ry, rz, k] = move.hand as number[];
+      right.updateMatrix();
+      gun.updateMatrix();
+      hip.set(x!, y!, z!).applyMatrix4(gun.matrix).applyMatrix4(right.matrix);
+      left.position.lerp(hip, k!);
+      grip.setFromEuler(bent.set(rx!, ry!, rz!, 'YXZ')).premultiply(right.quaternion);
+      left.quaternion.slerp(grip, k!);
     }
     // il carrello: indietro a ogni colpo, e fermo indietro a vuoto finché non lo si lascia andare
     const slide = slides[smg ? 1 : 0];
+    // mirando il calcio è contro la spalla, dietro la videocamera
+    if (stock) stock.visible = aim < 0.6;
     if (slide)
       slide.position.z =
         slideZ[smg ? 1 : 0]! +
-        (shotFor > 0 || (p < 1 ? dryLoad && p < 0.87 : empty)
+        (shotFor > 0
           ? smg
-            ? 0.05
+            ? 0.045
             : 0.028
-          : rack * 0.045);
+          : move
+            ? move.bolt * (smg ? 0.045 : 0.028)
+            : empty && !smg
+              ? 0.028
+              : rack * 0.045);
     if (pull && !smg) pull.rotation.x = shotFor > 0 || clicked > 0 ? -0.35 : 0;
     clicked = Math.max(0, clicked - dt);
   };
+  const stock = guns.mitra9.tags['calcio'];
   /** il grilletto della 9mm, e il clic a vuoto */
   const pull = guns.pistola9.tags['grilletto'];
   let clicked = 0;
@@ -415,8 +432,8 @@ export function createViewmodel(
       clips.forEach((c, i) => {
         if (!c) return;
         c.visible = true;
-        c.position.y = clipY[i]!;
-        c.rotation.x = 0;
+        c.position.copy(clipAt[i]!);
+        c.rotation.set(0, 0, 0);
       });
       weapon = w;
       for (const k of Object.keys(guns) as Weapon[]) guns[k].group.visible = k === w;
@@ -457,10 +474,12 @@ export function createViewmodel(
     set silenced(on: boolean) {
       can.group.visible = on;
     },
-    /** i mirini montati sulle 9mm */
+    /** i mirini montati sulle 9mm, col freno di bocca */
     set optics(on: boolean) {
+      if (on === optic) return;
       optic = on;
-      for (const o of Object.values(optics)) o.group.visible = on;
+      for (const o of [...Object.values(optics), ...Object.values(brakes)]) o.group.visible = on;
+      foldSights(guns.mitra9, on);
     },
     /** la doppietta si apre (alle 9mm si cambia caricatore) e si ricarica in tot secondi */
     reload(seconds: number, dry = false) {

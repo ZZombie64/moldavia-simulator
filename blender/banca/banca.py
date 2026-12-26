@@ -1,5 +1,5 @@
-# Il colpo alla banca di Navi (docs/colpo-banca.md): porte, sportelli, allarme, oro, armi 9mm, trapano, lavagna.
-# Coordinate del gioco (x avanti, y su, z), davanti +x, origine a terra; le armi guardano −z come la rivoltella.
+# Il colpo alla banca di Navi (docs/colpo-banca.md): porte, sportelli, allarme, oro, trapano, lavagna (le armi: armi.py).
+# Coordinate del gioco (x avanti, y su, z), davanti +x, origine a terra.
 # Pezzi che si muovono: `pezzo_<nome>` col perno nell'origine. Marchi e nomi sono inventati.
 # Si lancia senza finestra: banca.run(cartella blender/, [id...]).
 import math, random, builtins
@@ -34,7 +34,6 @@ BLUE = (0.16, 0.27, 0.45)
 WHITE = (0.93, 0.92, 0.88)
 CORK = (0.66, 0.46, 0.28)
 OLIVE = (0.33, 0.35, 0.22)
-BAKELITE = (0.32, 0.13, 0.08)
 
 
 # ============================================================ porte
@@ -662,118 +661,7 @@ def borsone():
         P.make('borsone', r, col)
 
 
-# ============================================================ le armi 9mm (davanti −z, come la rivoltella)
-def pistola9():
-    """pistola d'ordinanza 9mm: pezzo_carrello, pezzo_caricatore, pezzo_grilletto; punti bocca e finestra"""
-    r, col = fk.root('pistola9')
-    P = fk.Part(200)
-    g = G(P, small=True)
-    D, L = (0.15, 0.16, 0.18), (0.25, 0.26, 0.29)
-    g.box(-0.0115, 0.0115, 0.036, 0.055, -0.145, 0.012, D)
-    g.box(-0.01, 0.01, 0.03, 0.037, -0.075, 0.0, D)
-    for i in range(9):
-        a0, a1 = math.pi * i / 9, math.pi * (i + 1) / 9
-        f = lambda a: (0, 0.034 - 0.028 * math.sin(a), -0.045 - 0.026 * math.cos(a))
-        g.tube(f(a0), f(a1), 0.0028, D, seg=6)
-    gr = (-0.24, 0, 0)
-    g.cbox(0, -0.012, 0.012, 0.021, 0.098, 0.036, D, rot=gr)
-    for x in (-1, 1):
-        g.cbox(x * 0.0125, -0.012, 0.013, 0.007, 0.088, 0.035, BAKELITE, rot=gr)
-        for i in range(8):
-            g.cbox(x * 0.0163, 0.022 - i * 0.0098, 0.005 + i * 0.0024, 0.0012, 0.003, 0.029, (0.22, 0.09, 0.05), rot=gr)
-        disc_c = (x * 0.0165, -0.01, 0.0125)
-        g.tube(disc_c, (x * 0.0178, -0.01, 0.0125), 0.0075, BAKELITE, seg=10)
-    g.cbox(0.0125, 0.05, 0.0, 0.003, 0.006, 0.022, L)
-    g.cbox(0, 0.057, 0.017, 0.006, 0.016, 0.007, L, rot=(-0.5, 0, 0))  # il cane
-    P.make('telaio', r, col)
-    C = fk.Part(201)
-    c = G(C, small=True)
-    c.box(-0.0125, 0.0125, 0.055, 0.079, -0.155, 0.014, L)
-    c.box(-0.0095, 0.0095, 0.079, 0.0835, -0.152, 0.012, L)
-    for x in (-1, 1):
-        for i in range(8):
-            c.cbox(x * 0.0128, 0.067, -0.012 + i * 0.003, 0.0012, 0.019, 0.0013, D)
-    c.box(0.0085, 0.0132, 0.066, 0.0795, -0.085, -0.055, (0.55, 0.45, 0.2))
-    c.cbox(0, 0.086, -0.145, 0.003, 0.006, 0.008, D)
-    c.cbox(-0.005, 0.086, 0.006, 0.004, 0.006, 0.006, D)
-    c.cbox(0.005, 0.086, 0.006, 0.004, 0.006, 0.006, D)
-    c.tube((0, 0.067, -0.155), (0, 0.067, -0.161), 0.0075, STEEL_L, seg=12)
-    c.tube((0, 0.067, -0.161), (0, 0.067, -0.1614), 0.0047, BLACK, seg=10)
-    tagged(C, 'carrello', (0, 0.067, 0), r, col)
-    M = fk.Part(202)
-    m = G(M, small=True)
-    m.cbox(0, -0.022, 0.0145, 0.016, 0.092, 0.026, L, rot=gr)
-    m.cbox(0, -0.067, 0.0255, 0.026, 0.008, 0.042, D, rot=gr)
-    m.tube((0, 0.028, -0.006), (0, 0.03, 0.012), 0.0045, BRASS, seg=8)
-    tagged(M, 'caricatore', (0, 0, 0.01), r, col)
-    T = fk.Part(203)
-    t = G(T, small=True)
-    t.cbox(0, 0.022, -0.036, 0.006, 0.024, 0.005, L, rot=(0.3, 0, 0))
-    tagged(T, 'grilletto', (0, 0.034, -0.036), r, col)
-    gempty('punto_bocca', (0, 0.067, -0.162), r, col)
-    gempty('punto_finestra', (0.014, 0.073, -0.07), r, col)
-
-
-def silenziatore():
-    """il silenziatore del tornitore: si avvita sulla bocca (origine), va verso −z"""
-    r, col = fk.root('silenziatore9')
-    P = fk.Part(210)
-    g = G(P, small=True)
-    g.tube((0, 0, 0.004), (0, 0, -0.018), 0.0125, STEEL_L, seg=14)
-    g.tube((0, 0, -0.018), (0, 0, -0.165), 0.0185, (0.13, 0.13, 0.15), seg=18)
-    for z in (-0.022, -0.09, -0.158):
-        g.tube((0, 0, z), (0, 0, z - 0.005), 0.0192, STEEL_D, seg=18)
-    g.tube((0, 0, -0.165), (0, 0, -0.1655), 0.006, BLACK, seg=10)
-    P.make('silenziatore', r, col)
-    gempty('punto_bocca', (0, 0, -0.166), r, col)
-
-
-def mitraglietta9():
-    """la mitraglietta 9mm dell'Armato, compatta col calcio pieghevole; pezzo_otturatore, pezzo_caricatore"""
-    r, col = fk.root('mitraglietta9')
-    P = fk.Part(220)
-    g = G(P, small=True)
-    D, L = (0.13, 0.14, 0.15), (0.24, 0.25, 0.27)
-    g.box(-0.019, 0.019, 0.05, 0.092, -0.21, 0.085, D)
-    g.box(-0.016, 0.016, 0.092, 0.1, -0.2, 0.08, L)
-    for i in range(6):
-        g.box(-0.0195, 0.0195, 0.093, 0.097, -0.185 + i * 0.045, -0.175 + i * 0.045, D)
-    g.tube((0, 0.074, -0.21), (0, 0.074, -0.285), 0.011, L, seg=12)
-    g.tube((0, 0.074, -0.285), (0, 0.074, -0.3), 0.0145, D, seg=12)
-    g.tube((0, 0.074, -0.3), (0, 0.074, -0.3005), 0.006, BLACK, seg=10)
-    g.box(-0.021, 0.021, 0.028, 0.05, -0.2, -0.085, BAKELITE)
-    for i in range(5):
-        g.box(-0.0222, 0.0222, 0.032, 0.046, -0.19 + i * 0.022, -0.183 + i * 0.022, (0.2, 0.08, 0.05))
-    g.box(-0.0155, 0.0155, 0.012, 0.052, -0.078, -0.03, D)
-    for i in range(9):
-        a0, a1 = math.pi * i / 9, math.pi * (i + 1) / 9
-        f = lambda a: (0, 0.045 - 0.032 * math.sin(a), 0.0 - 0.027 * math.cos(a))
-        g.tube(f(a0), f(a1), 0.003, D, seg=6)
-    g.cbox(0, 0.0, 0.043, 0.027, 0.098, 0.036, BAKELITE, rot=(-0.28, 0, 0))
-    g.cbox(0, 0.021, 0.0, 0.006, 0.026, 0.006, L, rot=(0.3, 0, 0))
-    for x in (-1, 1):  # il calcio di ferro aperto
-        g.tube((x * 0.017, 0.082, 0.08), (x * 0.017, 0.07, 0.27), 0.0045, L, seg=7)
-    g.tube((-0.017, 0.07, 0.27), (0.017, 0.07, 0.27), 0.0045, L, seg=7)
-    g.box(-0.017, 0.017, 0.0, 0.075, 0.265, 0.275, D)
-    g.cbox(0, 0.108, -0.19, 0.004, 0.018, 0.008, D)
-    g.cbox(0, 0.107, 0.06, 0.018, 0.014, 0.006, D)
-    P.make('corpo', r, col)
-    O = fk.Part(221)
-    o = G(O, small=True)
-    o.box(0.0185, 0.0205, 0.066, 0.084, -0.12, -0.06, STEEL_L)
-    o.tube((0.02, 0.078, -0.1), (0.042, 0.082, -0.1), 0.005, L, seg=8)
-    tagged(O, 'otturatore', (0, 0.075, -0.09), r, col)
-    M = fk.Part(222)
-    m = G(M, small=True)
-    for i in range(5):
-        a = -0.02 - 0.05 * i
-        m.cbox(0, 0.01 - 0.034 * i, -0.055 - 0.0035 * i * i, 0.021, 0.037, 0.034, L if i % 2 else D, rot=(0.05 * i, 0, 0))
-    m.cbox(0, -0.146, -0.113, 0.026, 0.008, 0.04, BLACK, rot=(0.22, 0, 0))
-    tagged(M, 'caricatore', (0, 0.02, -0.055), r, col)
-    gempty('punto_bocca', (0, 0.074, -0.302), r, col)
-    gempty('punto_finestra', (0.022, 0.075, -0.09), r, col)
-
-
+# ============================================================ le armi 9mm sono in armi.py
 def munizioni():
     """la scatola di cartone delle 9mm, aperta, coi caricatori accanto"""
     r, col, P, _ = start('munizioni9', 230)
@@ -1240,7 +1128,7 @@ ASSETS = {
     'quadro-allarme': quadro_allarme, 'sirena-allarme': sirena_allarme, 'tastierino': tastierino,
     'monitor-guardie': monitor_guardie, 'lingotto-oro': lingotto,
     'pila-lingotti': pila, 'samovar-oro': samovar_oro, 'teca-samovar': teca, 'borsone': borsone,
-    'pistola9': pistola9, 'silenziatore9': silenziatore, 'mitraglietta9': mitraglietta9, 'munizioni9': munizioni,
+    'munizioni9': munizioni,
     'trapano-caveau': trapano_caveau, 'mazzo-chiavi': chiavi, 'biglietto-codice': biglietto,
     'medicazione': medicazione, 'lavagna-colpo': lavagna_colpo, 'sacco-cadavere': sacco_cadavere,
     'scatola-sacchi': scatola_sacchi, 'trapano-vecchio': trapano_vecchio, 'bottino-pianteBanca': piante_banca,

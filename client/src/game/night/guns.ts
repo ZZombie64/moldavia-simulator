@@ -43,12 +43,10 @@ import type { NightDeps } from '../night';
 import type { createParty } from '../party';
 import type { createPorters } from '../porters';
 import { SHOT_LINES } from './lines';
+import { RELOAD9, type Nine } from '../../characters/reload9';
 
-/** le armi del colpo in banca */
-type Nine = 'pistola9' | 'mitra9';
-/** quanto ci vuole a tirarle fuori (ms), e a che punto della ricarica il caricatore pieno è dentro (viewmodel.ts) */
+/** quanto ci vuole a tirare fuori le armi del colpo (ms) */
 const DRAW_MS = 320;
-const MAG_IN = 0.68;
 
 /** Le armi: munizioni, ricarica, chi si può prendere, lo sparo mio e quello degli altri. I colpi li conta anche il server. */
 export function createGuns(n: {
@@ -124,20 +122,28 @@ export function createGuns(n: {
     if (!changing) return;
     const p = (now - changing.from) / changing.ms;
     const { w, empty } = changing;
-    if (changing.step === 0 && p > 0.1) {
+    const at = RELOAD9[w];
+    if (changing.step === 0 && p > at.free) {
       changing.step = 1;
       sfx.mag(false);
-      // quello vecchio cade per terra e ci resta
-      const old = view.dropClip();
-      if (old) gunfx.toss(old, new THREE.Vector3(0, -0.6, 0), (p) => sfx.casing(p, false));
     }
-    if (changing.step === 1 && p > MAG_IN) {
+    if (changing.step === 1 && p > at.out) {
       changing.step = 2;
+      // quello vecchio cade per terra e ci resta; quello della mitraglietta lo butta via la mano
+      const old = view.dropClip();
+      const away = new THREE.Vector3(w === 'mitra9' ? -1.6 : 0, w === 'mitra9' ? -0.8 : -1.8, 0);
+      if (old)
+        gunfx.toss(old, away.applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw), (p) =>
+          sfx.casing(p, false),
+        );
+    }
+    if (changing.step === 2 && p > at.in) {
+      changing.step = 3;
       sfx.mag(true);
       magazine[w] = Math.min(WEAPONS[w].clip, ammo[w]);
     }
-    if (changing.step === 2 && p > 0.86) {
-      changing.step = 3;
+    if (changing.step === 3 && p > at.grab) {
+      changing.step = 4;
       if (empty) sfx.cock(false);
     }
     if (p >= 1) changing = null;

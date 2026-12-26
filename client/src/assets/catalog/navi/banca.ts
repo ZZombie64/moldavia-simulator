@@ -127,6 +127,8 @@ export const BANCA = defineAssets([
   model('borsone', 'Borsone per i lingotti, vuoto o pieno', 'garage', ['vuoto', 'pieno']),
   gun('pistola9', 'Pistola 9mm: carrello, caricatore e grilletto si muovono'),
   gun('silenziatore9', 'Silenziatore del tornitore'),
+  gun('freno9', 'Freno di bocca della pistola'),
+  gun('frenomitra9', 'Freno di bocca della mitraglietta'),
   // i mirini del tornitore (blender/banca/mirini.py)
   gun('mirino9', 'Mirino a punto rosso della pistola'),
   gun('olografico9', 'Mirino olografico della mitraglietta'),

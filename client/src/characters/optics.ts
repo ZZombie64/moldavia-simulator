@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { assetMesh } from '../assets';
 
 // I mirini del tornitore (docs/colpo-banca.md, blender/banca/mirini.py): il punto rosso sul carrello della pistola e
-// l'olografico sulla slitta della mitraglietta. Li montano le mani (viewmodel.ts) e i compagni (remotePlayers.ts).
+// l'olografico sulla slitta della mitraglietta. Chi ha i mirini ha anche il freno di bocca, che è solo da vedere
+// (blender/banca/armi.py). Li montano le mani (viewmodel.ts) e i compagni (remotePlayers.ts).
 
 type Nine = 'pistola9' | 'mitra9';
 type Gun = ReturnType<typeof assetMesh>;
 
 /** id del modello, dove si appoggia sull'arma, e mezza lente (larga, alta) */
 export const OPTIC = {
-  pistola9: { id: 'mirino9', at: [0, 0.0835, -0.022], half: [0.019, 0.015] },
-  mitra9: { id: 'olografico9', at: [0, 0.1, -0.05], half: [0.022, 0.0165] },
+  pistola9: { id: 'mirino9', at: [0, 0.082, -0.022], half: [0.019, 0.015] },
+  mitra9: { id: 'olografico9', at: [0, 0.1033, -0.05], half: [0.022, 0.0165] },
 } as const satisfies Record<Nine, { id: string; at: readonly number[]; half: readonly number[] }>;
 
 /** monta il mirino: quello della pistola sta sul carrello e si muove con lui */
@@ -22,6 +23,21 @@ export function mountOptic(gun: Gun, w: Nine) {
   if (slide) m.group.position.sub(slide.position);
   (slide ?? gun.group).add(m.group);
   return m;
+}
+
+/** avvita qualcosa sul filetto della canna; torna anche da dove esce la fiammata, nelle misure dell'arma */
+export function mountMuzzle(gun: Gun, id: 'silenziatore9' | 'freno9' | 'frenomitra9') {
+  const m = assetMesh(id, { fine: true });
+  m.group.position.copy(gun.anchors['filetto']!);
+  gun.group.add(m.group);
+  return { group: m.group, tip: m.anchors['bocca']!.clone().add(m.group.position) };
+}
+export const BRAKE = { pistola9: 'freno9', mitra9: 'frenomitra9' } as const;
+
+/** le mire di ferro della mitraglietta si coricano sulla slitta quando c'è la lente */
+export function foldSights(gun: Gun, on: boolean) {
+  gun.tags['mirino']?.rotation.set(on ? 1.5 : 0, 0, 0);
+  gun.tags['tacca']?.rotation.set(on ? -1.5 : 0, 0, 0);
 }
 
 /** l'altezza della lente sull'arma: è lì che va l'occhio mirando */
