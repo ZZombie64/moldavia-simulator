@@ -323,6 +323,7 @@ export class Room {
       c.state.outfit = this.gang.outfits?.[id];
     }
     this.garage.state.deco = {};
+    this.garage.state.tv = undefined;
     this.garage.billiards.table = newTable();
     this.broadcast(this.garage.billiards.news);
     this.world = this.freshWorld();

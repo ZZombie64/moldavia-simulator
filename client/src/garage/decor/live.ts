@@ -1,4 +1,6 @@
 import type * as THREE from 'three';
+import type { GarageState } from '@game/shared';
+import type { DeviceResult } from '../device';
 import type { PointLight } from '../../render/lights';
 
 /** un abbellimento posato: il gruppo del modello, i suoi pezzi staccati, le sue luci */
@@ -15,7 +17,11 @@ export interface Live {
   look: [number, number, number];
   prompt(n: number): string;
   /** a ogni fotogramma, da vicino. t: secondi d'orologio, uguali per tutti */
-  update?(t: number, dt: number, n: number): void;
+  update?(t: number, dt: number, n: number, garage: { state: GarageState; now: number }): void;
+  /** con E apre un pannello, invece di cambiare modo da sé */
+  panel?: DeviceResult;
+  /** lo si porta via, o si è lontani: quello che va da solo si ferma */
+  off?(): void;
   /** qualcuno lo ha appena usato (p: dove sta, per i suoni) */
   used?(p: [number, number, number], n: number): void;
   /** l'ho usato io */

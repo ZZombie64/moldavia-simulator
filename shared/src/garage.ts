@@ -180,12 +180,15 @@ export const LUXURY: Record<
   tv: tl(
     {
       name: 'Televisore gigante',
-      desc: 'Grande come un armadio. Prende un canale solo',
+      desc: 'Grande come un armadio. Prende quattro canali, e i video di YouTube',
       price: 2800,
       garage: 3 as GarageLevel,
     },
-    { name: 'Giant TV', desc: 'As big as a wardrobe. It gets one channel' },
-    { name: 'Tele gigante', desc: 'Grande como un armario. Pilla un solo canal' },
+    { name: 'Giant TV', desc: 'As big as a wardrobe. It gets four channels, and YouTube videos' },
+    {
+      name: 'Tele gigante',
+      desc: 'Grande como un armario. Pilla cuatro canales, y los vídeos de YouTube',
+    },
   ),
   biliardo: tl(
     {
@@ -250,7 +253,20 @@ export interface GarageState {
   radio: number;
   /** gli abbellimenti: in che modo sono, o quante volte li si è usati (LUXURY_MODES) */
   deco: Partial<Record<LuxuryId, number>>;
+  /** il video di YouTube sul televisore; niente = i canali di sempre */
+  tv?: TvVideo;
 }
+
+/** Un video sul televisore: lo stesso momento per tutti. */
+export interface TvVideo {
+  id: string;
+  /** l'ora del server (ms) in cui era al secondo zero */
+  from: number;
+  /** in pausa: fermo a questo secondo */
+  stop?: number;
+}
+/** a che secondo è il video. now: l'ora del server (ms) */
+export const tvTime = (v: TvVideo, now: number) => v.stop ?? Math.max(0, (now - v.from) / 1000);
 
 /** Quello che si può fare nel garage. */
 export type GarageAction =
@@ -277,6 +293,8 @@ export type GarageAction =
   | { do: 'luxury'; id: string }
   /** usare un abbellimento già comprato */
   | { do: 'deco'; id: string }
+  /** il telecomando: un video di YouTube, pausa o riprendi, avanti o indietro di tot secondi, spegni */
+  | { do: 'tv'; id?: string; play?: boolean; skip?: number; off?: true }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
   /** il materasso sul tetto: c'è o no */

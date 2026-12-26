@@ -5,7 +5,7 @@ import { sfx } from '../audio/sfx';
 // Di giorno, in alto a destra: chi della banda è pronto a uscire e chi no. Con P ci si segna pronti da dove si è, senza
 // tornare alla lavagna; chi comanda, quando lo sono tutti, tiene premuto P e si esce.
 
-/** quanto il capo tiene premuto P per uscire (ms) */
+/** quanto il capo tiene premuto P per uscire (ms; la stessa misura sta in style.css, #ready-osd.hold) */
 const HOLD = 900;
 
 export function createCrewReady(d: {
@@ -20,8 +20,7 @@ export function createCrewReady(d: {
   board(): void;
 }) {
   const box = $('ready-osd');
-  /** da quando il capo tiene premuto */
-  let since = 0;
+  /** il capo tiene premuto: allo scadere si esce */
   let timer = 0;
   /** chi era pronto l'ultima volta: quando si aggiunge uno si sente */
   let was = new Set<string>();
@@ -71,20 +70,9 @@ export function createCrewReady(d: {
   };
 
   function release() {
-    since = 0;
-    cancelAnimationFrame(timer);
-    const bar = box.querySelector<HTMLElement>(':scope > i');
-    if (bar) bar.style.width = '0';
+    clearTimeout(timer);
+    box.classList.remove('hold');
   }
-  const hold = () => {
-    if (!since) return;
-    const k = Math.min(1, (performance.now() - since) / HOLD);
-    const bar = box.querySelector<HTMLElement>(':scope > i');
-    if (bar) bar.style.width = `${k * 100}%`;
-    if (k < 1) return void (timer = requestAnimationFrame(hold));
-    release();
-    d.start();
-  };
 
   addEventListener('keydown', (e) => {
     if (e.code !== 'KeyP' || e.repeat || e.ctrlKey || e.target instanceof HTMLInputElement) return;
@@ -94,8 +82,13 @@ export function createCrewReady(d: {
     if (!me?.role) return d.board();
     if (!boss) return d.ready(!me.ready);
     if (!all) return sfx.gearGrind();
-    since = performance.now();
-    hold();
+    // la barra la riempie il CSS, nello stesso tempo
+    box.classList.add('hold');
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      release();
+      d.start();
+    }, HOLD);
   });
   addEventListener('keyup', (e) => {
     if (e.code === 'KeyP') release();

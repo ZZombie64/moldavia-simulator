@@ -99,7 +99,22 @@ body {
   color: var(--osd);
   font-family: var(--camera);
 }
+/* il video sul televisore del garage sta sotto al gioco, che lì è bucato (render/pane.ts) */
+#tv-video {
+  position: fixed;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: #000;
+}
+#tv-video iframe {
+  display: block;
+  border: 0;
+  /* un tubo vecchio: meno acceso di uno schermo di oggi, e non proprio nitido */
+  filter: brightness(0.86) contrast(0.92) saturate(0.82) blur(0.8px);
+}
 #game {
+  position: relative;
   display: block;
   width: 100vw;
   height: 100vh;
@@ -664,7 +679,7 @@ body:has(#arrest:not(.hidden)) :is(#heist-goals, #heist-marks) {
   #dev-hour,
   #menu-load,
   #map-notes,
-  #tape-ask,
+  :is(#tape-ask, #tv-ask),
   #arrest,
   #line-off,
   #toasts,
@@ -974,11 +989,11 @@ body:has(#arrest:not(.hidden)) :is(#heist-goals, #heist-marks) {
   border: 2px solid var(--osd);
 }
 #ready-osd p.yes b {
-  border-color: #7ddf64;
-  background: #7ddf64;
+  border-color: var(--osd-verde);
+  background: var(--osd-verde);
 }
 #ready-osd.all h4 {
-  color: #7ddf64;
+  color: var(--osd-verde);
 }
 #ready-osd p.key {
   display: block;
@@ -1001,7 +1016,11 @@ body:has(#arrest:not(.hidden)) :is(#heist-goals, #heist-marks) {
   bottom: 0;
   width: 0;
   height: 5px;
-  background: #7ddf64;
+  background: var(--osd-verde);
+}
+#ready-osd.hold > i {
+  width: 100%;
+  transition: width 0.9s linear;
 }
 #corner svg,
 #body-osd svg,
@@ -2156,7 +2175,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .foglio,
 #map-notes,
 .inv-col,
-#tape-ask,
+:is(#tape-ask, #tv-ask),
 .trophy-card {
   position: relative;
   color: var(--inchiostro);
@@ -2168,7 +2187,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 .foglio::before,
 #map-notes::before,
 .inv-col::before,
-#tape-ask::before {
+:is(#tape-ask, #tv-ask)::before {
   content: '';
   position: absolute;
   z-index: 1;
@@ -2200,7 +2219,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
 /* ---- bottoni: un'etichetta di cartone; quello che conta è dipinto di rosso ---- */
 .board .buttons button,
 #heist-card button,
-#tape-ask button {
+:is(#tape-ask, #tv-ask) button {
   min-height: 42px;
   padding: 4px 18px 5px;
   border: 2px solid var(--inchiostro);
@@ -2213,7 +2232,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   cursor: pointer;
 }
 .board .buttons button.main,
-#tape-ask button[type='submit'] {
+:is(#tape-ask, #tv-ask) button[type='submit'] {
   background: var(--grana), var(--rosso);
   color: #f6ecd2;
 }
@@ -2221,17 +2240,17 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   background: var(--grana), var(--verde);
   color: #f6ecd2;
 }
-:is(.board .buttons, #heist-card, #tape-ask) button:hover:not(:disabled) {
+:is(.board .buttons, #heist-card, :is(#tape-ask, #tv-ask)) button:hover:not(:disabled) {
   background: var(--inchiostro);
   color: var(--evidenziatore);
 }
-:is(.board .buttons, #heist-card, #tape-ask) button:active:not(:disabled),
+:is(.board .buttons, #heist-card, :is(#tape-ask, #tv-ask)) button:active:not(:disabled),
 .foglio button.buy:active:not(:disabled) {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 rgb(0 0 0 / 0.6);
 }
 /* spento: solo il contorno, ma si legge */
-:is(.board .buttons, #heist-card, #tape-ask) button:disabled {
+:is(.board .buttons, #heist-card, :is(#tape-ask, #tv-ask)) button:disabled {
   background: #a89a7c;
   color: #4d4335;
   border-style: dashed;
@@ -2239,7 +2258,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   cursor: default;
 }
 /* chi va coi tasti vede dov'è: il giro di evidenziatore */
-:is(.board, .foglio, #tape-ask) :is(button, input):focus-visible {
+:is(.board, .foglio, :is(#tape-ask, #tv-ask)) :is(button, input):focus-visible {
   outline: 3px solid var(--evidenziatore);
   outline-offset: 2px;
 }
@@ -3193,7 +3212,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   display: block;
   border: 0;
 }
-#tape-ask {
+:is(#tape-ask, #tv-ask) {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -3204,22 +3223,22 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   font: 700 14px/1.35 var(--macchina);
   transform: translate(-50%, -50%) rotate(-1deg);
 }
-#tape-ask h2 {
+:is(#tape-ask, #tv-ask) h2 {
   margin: 0 0 8px;
   font: 700 25px/1.15 var(--mano);
   color: var(--rosso);
 }
-#tape-ask p {
+:is(#tape-ask, #tv-ask) p {
   margin: 0 0 10px;
 }
-#tape-ask .or {
+:is(#tape-ask, #tv-ask) .or {
   margin-top: 16px;
 }
-#tape-ask .error {
+:is(#tape-ask, #tv-ask) .error {
   color: var(--rosso);
   min-height: 1.3em;
 }
-#tape-ask input[type='text'] {
+:is(#tape-ask, #tv-ask) input[type='text'] {
   width: 100%;
   box-sizing: border-box;
   margin-bottom: 8px;
@@ -3230,8 +3249,15 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   background: rgb(255 250 230 / 0.6);
   color: var(--inchiostro);
 }
-#tape-ask button {
+:is(#tape-ask, #tv-ask) button {
   margin-right: 10px;
+}
+
+#tv-ask div {
+  margin-top: 10px;
+}
+#tv-ask button {
+  margin-bottom: 6px;
 }
 
 /* ---- la cartina in mano: il foglio col disegno a destra, le soffiate a sinistra ---- */

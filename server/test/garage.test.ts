@@ -10,6 +10,7 @@ import {
   RANKS,
   garageOf,
   inBase,
+  tvTime,
   type GangState,
 } from '@game/shared';
 import { loadGang, resetGang } from '../src/gangs.js';
@@ -102,4 +103,32 @@ test('gli abbellimenti si usano solo se comprati e da dentro; i modi girano, le 
   for (let i = 0; i < LUXURY_MODES.tv! + 1; i++) use('tv');
   for (let i = 0; i < 7; i++) use('acquario');
   assert.deepEqual(deco(), { tv: 1, acquario: 7 });
+});
+
+test('il televisore: un video per tutti, in pausa e avanti; coi canali se ne va', async () => {
+  const [a, b] = await band('tele', ['a', 'b'], { garage: 3, luxury: ['tv'] });
+  const state = () => rooms.get('tele')!.garage.state;
+  const tv = (act: object) => a!.say({ t: 'garage', action: { do: 'tv', ...act } } as never);
+  a!.go([0, 0, 0]);
+  tv({ id: 'jNQXAC9IVRw' });
+  assert.equal(state().tv, undefined, 'da fuori no');
+  a!.go(HOME);
+  b!.go(HOME);
+  tv({ id: 'non un video' });
+  assert.equal(state().tv, undefined);
+  tv({ id: 'jNQXAC9IVRw' });
+  assert.equal(state().tv!.id, 'jNQXAC9IVRw');
+  tv({ skip: 40 });
+  tv({ play: false });
+  assert.ok(Math.abs(state().tv!.stop! - 40) < 1);
+  tv({ skip: -15 });
+  assert.ok(Math.abs(state().tv!.stop! - 25) < 1, 'in pausa si sposta e resta fermo');
+  b!.say({ t: 'garage', action: { do: 'tv', play: true } });
+  assert.ok(Math.abs(tvTime(state().tv!, Date.now()) - 25) < 1);
+  a!.say({ t: 'garage', action: { do: 'deco', id: 'tv' } });
+  assert.equal(state().tv, undefined);
+  assert.equal(state().deco.tv ?? 0, 0);
+  tv({ id: 'jNQXAC9IVRw' });
+  tv({ off: true });
+  assert.deepEqual([state().tv, state().deco.tv], [undefined, LUXURY_MODES.tv! - 1]);
 });

@@ -285,6 +285,7 @@ export function baseActions(n: NightParts) {
         if (panel === 'workshop')
           openPanel(garage.workshop, () => garage.workshop.open(player.feet));
         if (panel === 'billiards') openPanel(garage.billiards, () => garage.billiards.open());
+        if (panel === 'tv') openPanel(garage.remote, () => garage.remote.open());
         return;
       },
     },
