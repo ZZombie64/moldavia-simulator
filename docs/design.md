@@ -205,9 +205,15 @@ volte rifà la piramide. La stecca di chi tira la vedono tutti; il tiro lo calco
 simulazione (`shared/src/billiards.ts`). **L’auto messa da parte** nel capannone si vede con la sua vernice e i pezzi che ha
 montati (`vehicles/car/still.ts`). **Gli altri abbellimenti si muovono e si usano con E** [chiesto da Phil, 25 dicembre; cosa fa ognuno:
 proposta], anche di notte, e quello che si vede è uguale per tutta la banda: ai pesci si dà da mangiare e salgono tutti, il
-cucù e la pendola segnano l’ora vera (il cucù venti minuti avanti) e suonano, il televisore ha cinque canali, le lucine tre
+cucù e la pendola segnano l’ora vera (il cucù venti minuti avanti) e suonano, il televisore ha cinque canali (sotto), le lucine tre
 giochi di luce, l’insegna tre modi, il ventilatore due velocità, il quadro tre stampe; al mobile bar ci si versa un cognac,
 e al terzo di fila gira la testa per 25 secondi. I modi stanno in `LUXURY_MODES` (`shared/src/garage.ts`).
+
+**I programmi del televisore** [scelti da Phil, 27 dicembre: calcio, F1, un anime di ragazze coi carri armati, notizie; il resto:
+proposta]: trasmissioni da 70–80 secondi in tondo, con più inquadrature, uguali per tutti (`client/src/garage/decor/tvShows/`).
+«Sâmbăta Fotbalistică» (Zimbru–Conserva Orhei, col cane in campo), «Marele Premiu al Codrului ’96», «Șenile și Fundițe» (il
+liceo nr. 34 di Chișinău va a scuola in carro armato: genere noto, personaggi e storia nostri), «Actualități» di TeleCodru. Il
+quinto canale è la neve.
 
 **Il televisore prende i link di YouTube** [chiesto da Phil, 26 dicembre; tasti e portata: proposta]: E apre il telecomando, si
 incolla il link e il video va sullo schermo per tutta la banda allo stesso punto; pausa, 15 secondi avanti e indietro, spegni. Il
@@ -369,6 +375,9 @@ che si vedono, banca più casuale; il resto: proposta]: regole, stanze e imprevi
 è in vendita da Ponchutov (scheda **auto**, 3500 lei) e si usa al posto della berlina, che resta della banda: si
 scambiano quando si vuole, di giorno, con l'auto sul ponte. Ha cambio manuale, vernice, pezzi e kit sportivo suoi, e
 dal posto di guida si alza e si abbassa: **K** e **J** (-7 / 0 / +10 cm). I dettagli in `docs/auto/README.md`, sezione 8.
+Dal 27 dicembre ha **cinque marce** [deciso da Phil: rapporti più corti, più scatto e più punta; numeri: proposta]: le prime
+quattro vicine e una quinta lunga, col motore che spinge anche in alto. Di serie 0–100 in 10,1 s e 166 km/h (prima 13,6 e
+148); coi pezzi migliori e l'Autista 4,6 s e 222 km/h (prima 5,6 e 181). Berlina e furgone restano a quattro.
 
 Rifatta una seconda volta su un'immagine di riferimento generata apposta (dicembre 2026), con quello che Phil ha
 chiesto [deciso: sospensioni indipendenti, posti dentro, interni decenti, radio, specchietti, finestrini a
@@ -1614,7 +1623,7 @@ Milizia, seconda passata (12 dicembre) [proposta]:
 
 La berlina della banda si guida come una macchina vera e pesante [proposta, 12 dicembre]:
 
-- **Cambio manuale a 4 marce più retro** (automatico per l'Autista [deciso]): SHIFT o X sale, Z scende. La leva si muove davvero nello schema
+- **Cambio manuale a 4 marce più retro**, 5 sull'auto della fuga (automatico per l'Autista [deciso]): SHIFT o X sale, Z scende. La leva si muove davvero nello schema
   a H (passa dal folle quando cambia piano), i pedali si abbassano, contagiri e tachimetro hanno l'ago.
   La retro entra solo sotto 1.2 m/s; scalare troppo fa grattare (niente marcia). La marcia e i giri arrivano
   anche ai passeggeri (`gear`, `rpm` nello stato della macchina).

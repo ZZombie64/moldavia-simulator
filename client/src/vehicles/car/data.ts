@@ -78,7 +78,7 @@ export const RIDE = { speed: 0.055, lever: 0.45 };
 /** fumo nell'abitacolo: secondi per riempirlo con una sigaretta, e per svuotarlo coi finestrini giù o su */
 export const SMOKE = { fill: 13, clearOpen: 3, clearShut: 70 };
 
-/** posizione della leva per marcia: [destra, avanti] nello schema ad H (R in fondo a destra) */
+/** posizione della leva per marcia: [destra, avanti] nello schema ad H (R in fondo a destra, la quinta davanti a lei) */
 export const LEVER: Record<number, [number, number]> = {
   [-1]: [1, -1],
   0: [0, 0],
@@ -86,6 +86,7 @@ export const LEVER: Record<number, [number, number]> = {
   2: [-1, -1],
   3: [0, 1],
   4: [0, -1],
+  5: [1, 1],
 };
 
 export const GEAR_NAMES: Record<number, string> = {
@@ -95,6 +96,7 @@ export const GEAR_NAMES: Record<number, string> = {
   2: '2',
   3: '3',
   4: '4',
+  5: '5',
 };
 
 /** resistenza dell'aria (N per (m/s)²) e delle gomme (N) */

@@ -170,8 +170,8 @@ export interface CarState {
   ride?: number;
 }
 
-/** marce avanti del cambio della macchina della banda */
-export const CAR_GEARS = 4;
+/** marce avanti: quante ne ha il cambio più lungo (l'auto della fuga; berlina e furgone quattro, kinds.ts) */
+export const CAR_GEARS = 5;
 
 export const RADIO_STATIONS = 9;
 /** la musica dell'assalto in banca: la prende solo chi ha già portato a casa un colpo (Phil, 27 dicembre) */

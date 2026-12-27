@@ -129,7 +129,7 @@ export async function bench(parts: CarParts = NO_PARTS, role = 'scassinatore') {
     /** cambia marcia quando il motore è alto di giri, come farebbe uno bravo */
     shiftUp(at: number, wait = 0) {
       if (steps * DT < shifted + wait) return;
-      if (car.gear < 1 || (car.gear < 4 && car.rpm > at)) {
+      if (car.gear < 1 || (car.gear < car.spec.gears.length && car.rpm > at)) {
         key('keydown', 'KeyX');
         key('keyup', 'KeyX');
         shifted = steps * DT;

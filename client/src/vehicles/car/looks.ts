@@ -287,11 +287,11 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
       pedalPos[i]! += (pedalWant[i]! - pedalPos[i]!) * Math.min(1, dt * 14);
       p.rotation.z = pedalPos[i]! * 0.38;
     });
-    // lancette: contagiri fino a 7000, tachimetro fino a 160 km/h (e tremano un po')
+    // lancette: contagiri fino a 7000, tachimetro fino al fondo scala del mezzo (e tremano un po')
     const wob = Math.sin(performance.now() / 23) * 0.012 * Math.min(1, Math.abs(speed) / 10);
     tach.rotation.x = DIAL.from + Math.min(1, rpmShown() / DIAL.rpm) * DIAL.span + wob;
     speedo.rotation.x =
-      DIAL.from + Math.min(1, (Math.abs(speed) * 3.6) / DIAL.kmh) * DIAL.span + wob;
+      DIAL.from + Math.min(1, (Math.abs(speed) * 3.6) / spec().kmh) * DIAL.span + wob;
     for (const s of gearSigns) s.obj.visible = !!st.seats[0] && s.name === (GEAR_NAMES[g] ?? 'N');
     const { own } = shell;
     if (own) {
@@ -304,7 +304,11 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
         ...SEDAN_PARTS.pedals.map((p, i) => [p, pedals[i]!] as const),
       ] as const)
         own[name]!.rotation.copy(o.rotation);
-      for (const s of gearSigns) own[`marcia-${s.name}`]!.visible = s.obj.visible;
+      // la quinta c'è solo sull'auto della fuga
+      for (const name of Object.values(GEAR_NAMES)) {
+        const sign = own[`marcia-${name}`];
+        if (sign) sign.visible = !!st.seats[0] && name === (GEAR_NAMES[g] ?? 'N');
+      }
       // la leva dell'assetto e la freccia accesa nel quadro quando non è ad altezza normale
       const lift = own['leva-assetto']?.rotation;
       if (!lift) return;
