@@ -793,7 +793,7 @@ def plancia(m):
     m.box(QX, QX + 0.016, 0.885, 1.058, QZ - 0.208, QZ + 0.208, 'quadro')
     at = lambda v, mx: -2.36 + v / mx * 4.72
     P = lambda z, a, r, x: (x, QY - 0.012 + math.cos(a) * r, z + math.sin(a) * r)
-    for z, mx, big, lab, red in ((QZ - 0.105, 7000, 1000, lambda v: str(v // 1000), 5800), (QZ + 0.105, 160, 20, lambda v: '' if v % 40 else str(v), None)):
+    for z, mx, big, lab, red in ((QZ - 0.105, 7000, 1000, lambda v: str(v // 1000), 5800), (QZ + 0.105, 240, 20, lambda v: '' if v % 40 else str(v), None)):
         m.lathe((QX - 0.004, QY - 0.012, z), [(0.004, GR + 0.004), (0.001, GR + 0.004), (0, GR)], 'argento', 'x', 28)
         m.lathe((QX - 0.0075, QY - 0.012, z), [(0.006, GR), (0, GR)], 'quadro', 'x', 28)
         k = 0
@@ -885,6 +885,10 @@ def mossi(root):
         m.tube([(0.25, 0.47, 0), (0.243, 0.6, 0)], 0.0065, 'argento', 8)
         m.lathe((0.243, 0.595, 0), [(0, 0.012), (0.012, 0.018), (0.04, 0.025), (0.058, 0.024), (0.07, 0.012)], 'plastica', 'y', 12)
         m.lathe((0.243, 0.6655, 0), [(0, 0.014), (0.001, 0.013)], 'bianco', 'y', 10)
+        # lo schema: 1-2, 3-4, 5-R
+        for z in (-0.007, 0, 0.007):
+            m.box(0.235, 0.251, 0.6664, 0.6669, z - 0.0008, z + 0.0008, 'nero')
+        m.box(0.2422, 0.2438, 0.6664, 0.6669, -0.007, 0.007, 'nero')
     tag('leva', (0.25, 0.415, 0), leva)
     def mano(m):
         m.tube([(-0.36, 0.41, 0), (-0.25, 0.432, 0), (-0.13, 0.452, 0)], [0.012, 0.012, 0.011], 'plastica', 8)
@@ -918,7 +922,7 @@ def mossi(root):
                 m.box(-1.625 + i * 0.025 - 0.004, -1.625 + i * 0.025 + 0.004, 0.917, 0.922, s * 0.42 - 0.12, s * 0.42 + 0.12, 'plastica2')
     tag('ripiano', (-1.3, 0.881, 0), ripiano)
     tag('radio-luce', (0.555, 0.744, 0.02), lambda m: cifre(m, '98 4', 0.5495, 0.744, 0.03, 0.021, 'ambra', 0.001))
-    for g in 'RN1234':
+    for g in 'RN12345':
         tag('marcia-' + g, (QX, 0.99, QZ), lambda m: cifre(m, g, QX - 0.002, 0.992, QZ, 0.038, 'ambra', 0.001))
     # i vetri che scendono: il perno sta sulla cintura, sul piano del vetro, così car.ts li accorcia lungo l'inclinazione
     for i in range(4):

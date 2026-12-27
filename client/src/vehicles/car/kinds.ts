@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CarKind } from '@game/shared';
 import {
   AXLE,
+  DIAL,
   GETAWAY_REAR,
   STEERING,
   VAN_BODY,
@@ -109,6 +110,8 @@ export interface CarSpec {
   ace: { up: readonly [number, number]; down: readonly [number, number] };
   /** il motore di serie com'è alle orecchie (audio/sfx.ts) */
   voice: string;
+  /** fondo scala del tachimetro */
+  kmh: number;
 
   // ---- sterzo e aria
   steer: { max: number; turn: number; back: number };
@@ -180,6 +183,7 @@ const berlina: CarSpec = {
   torque: torqueAt,
   ace: { up: [3400, 5100], down: [1450, 2500] },
   voice: 'serie',
+  kmh: DIAL.kmh,
   steer: { max: 0.6, turn: 2.8, back: 3.6 },
   drag: DRAG,
   rolling: ROLL,
@@ -198,7 +202,9 @@ const berlina: CarSpec = {
 
 /**
  * L'auto della fuga (blender/auto-fuga/): passo più lungo, ruote più piccole, più larga; tira davanti e ha le sospensioni
- * idrauliche. I suoi numeri di motore, molle e gomme stanno in carStats (shared/src/carParts.ts)
+ * idrauliche. Cinque marce vicine e una quinta lunga (Phil, 27 dicembre), col motore che spinge anche in alto: 0–100 in 10 s,
+ * 166 all'ora; coi pezzi migliori e l'Autista 4,6 s e 222. Quanto spinge, tiene e molleggia sta in carStats
+ * (shared/src/carParts.ts)
  */
 const fuga: CarSpec = {
   ...berlina,
@@ -216,6 +222,10 @@ const fuga: CarSpec = {
   hydraulic: true,
   pulls: 'davanti',
   slack: FRONT,
+  gears: [3.9, 2.55, 1.8, 1.32, 0.88],
+  torque: (rpm) => Math.max(55, 142 * (1 - ((rpm - 4600) / 5000) ** 2)),
+  ace: { up: [3400, 5800], down: [1450, 3000] },
+  kmh: 240,
   mattress: false,
   mirrors: { drop: 0.03, out: 0.036 },
 };

@@ -227,6 +227,8 @@ pezzi, kit sportivo, alzabile e abbassabile. Numeri, tasti e prezzi: proposta]
   quadro la seguono. Resta com'è quando si scende, a notte nuova torna normale.
 - **Trazione anteriore** [deciso da Phil, 24 dicembre], nel colpo e in quella che si sblocca: a gas pieno in curva allarga il
   muso, a gas chiuso il dietro si alleggerisce e aiuta a girare (`FRONT` in `car.ts`; i numeri: proposta).
+- **Cinque marce** [deciso da Phil, 27 dicembre; numeri: proposta]: 3,9 · 2,55 · 1,8 · 1,32 · 0,88, coppia più in alto
+  (`fuga` in `client/src/vehicles/car/kinds.ts`). La quinta sta a destra in avanti, sopra la retro; il tachimetro arriva a 240. Vale anche per quella rubata del colpo: di serie 166 km/h a mano, 197 con l'Autista.
 - **Nel colpo in banca** si usa sempre quella rubata: di serie e del suo rosso, anche se la banda ne ha una sua.
 - **Misure:** ruote raggio 0,30 (la berlina 0,33), carreggiata ±0,715; stessi posti, volante e assale davanti.
 

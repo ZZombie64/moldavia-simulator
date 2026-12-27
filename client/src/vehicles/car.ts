@@ -21,7 +21,7 @@ import { createCarSound } from './car/sound';
 // Il mezzo della banda: una berlina squadrata di fine anni 70, scassata, col materasso sul tetto; o l'auto della fuga, o il
 // furgone aggiustato (GangState: carKind). Cosa li distingue sta tutto in una tabella, car/kinds.ts.
 // Fisica: un corpo di Rapier su quattro ruote nostre (car/wheels.ts: molle, tamponi, gomme), trazione dietro, davanti
-// sull'auto della fuga; motore con la sua curva di coppia, cambio manuale a 4 marce con la frizione che fa da sola, barre
+// sull'auto della fuga; motore con la sua curva di coppia, cambio manuale (4 marce, 5 l'auto della fuga) con la frizione che fa da sola, barre
 // antirollio, aria e rotolamento (car/driving.ts).
 // Guida pesante, da berlinone: molle morbide e lunghe, baricentro alto (si piega in curva e si siede
 // in frenata), sterzo lento, gomme che mollano piano invece di attaccarsi.

@@ -1,6 +1,6 @@
 // I tre mezzi della banda al banco (auto-banco.ts): la macchina vera, coi suoi modelli e i suoi tasti, su una spianata.
-// Berlina e auto della fuga devono andare come prima che diventassero righe di una tabella (client/src/vehicles/car/kinds.ts):
-// i numeri qui sotto sono di allora.
+// La berlina deve andare come prima che diventasse una riga di una tabella (client/src/vehicles/car/kinds.ts): i numeri qui
+// sotto sono di allora. Quelli dell'auto della fuga sono di quando ha preso la quinta (27 dicembre).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -12,7 +12,7 @@ import {
   NO_PARTS,
   seatsIn,
 } from '@game/shared';
-import { DT, bench } from './auto-banco.js';
+import { DT, bench, kmh } from './auto-banco.js';
 
 // dopo il banco: vogliono i suoi file finti
 const { CARS } = await import('../../client/src/vehicles/car/kinds.js');
@@ -29,7 +29,7 @@ const FULL: CarParts['on'] = {
   paraurti: 'paraurti',
 };
 type Row = [x: number, y: number, z: number, speed: number, tilt: number];
-/** com'erano (26 dicembre): posizione, velocità e inclinazione alla fine di ogni pezzo del giro */
+/** com'erano (26 dicembre; l'auto della fuga dal 27, con cinque marce): posizione, velocità e inclinazione alla fine di ogni pezzo del giro */
 const BEFORE: [string, CarParts, string, Row[]][] = [
   [
     'berlina di serie',
@@ -63,11 +63,11 @@ const BEFORE: [string, CarParts, string, Row[]][] = [
     'scassinatore',
     [
       [0, 0.58, 0, 0, 0],
-      [149.159, 0.578, 0, 19.14, 0],
-      [161.318, 0.597, -32.129, 14.517, -0.1132],
-      [145.09, 0.597, -40.789, 11.278, 0.1135],
-      [145.935, 0.572, -48.27, -4.359, -0.0401],
-      [146.524, 0.508, -49.692, 0, 0],
+      [223.052, 0.577, 0, 30.598, 0],
+      [275.378, 0.598, -51.281, 25.543, -0.1143],
+      [269.956, 0.595, -85.518, 18.222, 0.108],
+      [275.48, 0.571, -99.102, -10.892, -0.0348],
+      [279.579, 0.508, -104.186, 0, 0],
     ],
   ],
   [
@@ -76,11 +76,11 @@ const BEFORE: [string, CarParts, string, Row[]][] = [
     'autista',
     [
       [0, 0.58, 0, 0, 0],
-      [255.743, 0.577, 0, 33.153, 0],
-      [308.986, 0.604, -54.93, 26.577, -0.129],
-      [300.166, 0.602, -89.546, 18.622, 0.1224],
-      [305.117, 0.572, -103.689, -11.152, -0.0326],
-      [326.634, 0.508, -153.22, -13.843, 0],
+      [293.639, 0.577, 0, 37.718, 0],
+      [363.019, 0.605, -58.682, 30.479, -0.1299],
+      [361.438, 0.602, -100.178, 22.076, 0.1236],
+      [369.671, 0.573, -116.818, -14.534, -0.0174],
+      [421.783, 0.508, -121.979, -13.834, 0],
     ],
   ],
   [
@@ -115,11 +115,11 @@ const BEFORE: [string, CarParts, string, Row[]][] = [
     'scassinatore',
     [
       [0, 0.572, 0, 0, 0],
-      [186.901, 0.558, 0, 25.382, 0],
-      [204.459, 0.583, -45.52, 20.819, -0.1079],
-      [182.088, 0.583, -59.857, 15.45, 0.1067],
-      [182.827, 0.564, -70.264, -6.943, -0.0383],
-      [183.798, 0.502, -72.427, 0, 0],
+      [276.603, 0.545, 0, 36.323, 0],
+      [332.047, 0.578, -64.982, 30.718, -0.1034],
+      [320.893, 0.582, -104.705, 23.95, 0.108],
+      [328.401, 0.558, -121.725, -13.238, -0.0354],
+      [331.771, 0.502, -125.37, 0, 0],
     ],
   ],
   [
@@ -128,11 +128,11 @@ const BEFORE: [string, CarParts, string, Row[]][] = [
     'autista',
     [
       [0, 0.572, 0, 0, 0],
-      [313.224, 0.545, 0, 40.525, 0],
-      [376.628, 0.58, -73.514, 35.518, -0.1122],
-      [364.95, 0.586, -119.809, 26.467, 0.1197],
-      [372.972, 0.558, -139.75, -14.833, -0.035],
-      [404.726, 0.497, -104.758, -15.562, 0],
+      [354.852, 0.545, 0, 45.928, 0],
+      [440.956, 0.574, -80.263, 42.092, -0.1049],
+      [440.999, 0.582, -137.797, 32.115, 0.1154],
+      [454.53, 0.555, -161.521, -18.776, -0.0319],
+      [458.658, 0.497, -137.727, -15.873, 0],
     ],
   ],
 ];
@@ -141,9 +141,11 @@ for (const [name, parts, role, rows] of BEFORE)
     const b = await bench(parts, role);
     b.phys.box(120, 0.07, 0, 3, 0.07, 60);
     const at: Row[] = [];
+    // a mano: la berlina subito in quarta, com'era misurata; l'auto della fuga una marcia alla volta
+    const hand: [number, number] = parts.car === 'fuga' ? [5900, 0.4] : [5000, 0];
     const lap = (secs: number, ...keys: string[]) => {
       b.hold(...keys);
-      b.run(secs, () => role !== 'autista' && at.length === 1 && b.shiftUp(5000));
+      b.run(secs, () => role !== 'autista' && at.length === 1 && b.shiftUp(...hand));
       const { x, y, z } = b.car.position;
       at.push([x, y, z, b.car.speed, b.tilt()]);
     };
@@ -163,6 +165,39 @@ for (const [name, parts, role, rows] of BEFORE)
       ),
     );
   });
+
+/** a tavoletta sul dritto per `secs`: la punta (km/h), i secondi per arrivare a 100, la marcia più alta */
+async function flatOut(parts: CarParts, role: string, secs: number) {
+  const b = await bench(parts, role);
+  b.run(1);
+  b.hold('KeyW');
+  let [top, to100, gear, side] = [0, Infinity, 0, 0];
+  b.run(secs, (t) => {
+    if (role !== 'autista') b.shiftUp(5900, 0.4);
+    const v = kmh(b.car.speed);
+    if (v >= 100) to100 = Math.min(to100, t);
+    top = Math.max(top, v);
+    gear = Math.max(gear, b.car.gear);
+    side = Math.max(side, Math.abs(b.car.position.z));
+  });
+  b.hold();
+  return { top, to100, gear, side };
+}
+
+// prima (quattro marce) erano 148 e 181 di punta, 13,6 e 5,6 secondi
+test('auto della fuga: cinque marce, più scatto e più punta; gli altri si fermano alla quarta', async () => {
+  const fuga: CarParts = { ...NO_PARTS, car: 'fuga' };
+  const base = await flatOut(fuga, 'scassinatore', 40);
+  assert.equal(base.gear, 5);
+  assert.ok(base.top > 155 && base.to100 < 11, JSON.stringify(base));
+  const best = await flatOut({ ...fuga, on: FULL }, 'autista', 28);
+  assert.equal(best.gear, 5);
+  assert.ok(best.top > 210 && best.to100 < 5, JSON.stringify(best));
+  // alla massima il fondo scala basta, e va dritta
+  assert.ok(best.top < CARS.fuga.kmh && best.side < 0.5, JSON.stringify(best));
+  for (const car of [undefined, 'furgone'] as const)
+    assert.equal((await flatOut({ ...NO_PARTS, car, on: FULL }, 'autista', 25)).gear, 4);
+});
 
 const VAN: CarParts = { ...NO_PARTS, car: 'furgone' };
 /**

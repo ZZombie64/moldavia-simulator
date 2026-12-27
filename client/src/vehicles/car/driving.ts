@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CAR_GEARS, type CarState, GETAWAY_CAR, NAVI_SHORE_X } from '@game/shared';
+import { type CarState, GETAWAY_CAR, NAVI_SHORE_X } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { fromPad, pad } from '../../base/gamepad';
 import type { Physics } from '../../world/physics';
@@ -97,14 +97,14 @@ export function createDriving(phys: Physics, chassis: Chassis) {
   }
 
   /**
-   * Una marcia su o giù (R ← N ← 1 … 4). La retro entra solo da fermi; una scalata che manderebbe
+   * Una marcia su o giù (R ← N ← 1 … l'ultima). La retro entra solo da fermi; una scalata che manderebbe
    * il motore fuori giri gratta e non entra.
    */
   function shift(dir: 1 | -1) {
     if (!st.driving || st.ace) return;
     const speed = st.wheels.speed;
     const next = st.gear + dir;
-    if (next > CAR_GEARS || next < -1) return;
+    if (next > spec().gears.length || next < -1) return;
     const p: [number, number, number] = [pos().x, pos().y, pos().z];
     if ((next === -1 && speed > 1.2) || (st.gear === -1 && next === 0 && speed < -3)) {
       sfx.gearGrind(p);
@@ -135,7 +135,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
       const { hub, ace } = spec();
       const r = (Math.abs(speed) / hub) * (60 / (2 * Math.PI)) * gearRatio(spec(), st.gear);
       const hard = st.gas > 0.6 ? 1 : 0;
-      if (st.gear < CAR_GEARS && r > ace.up[hard]) next = st.gear + 1;
+      if (st.gear < spec().gears.length && r > ace.up[hard]) next = st.gear + 1;
       else if (st.gear > 1 && r < ace.down[hard]) next = st.gear - 1;
     }
     if (next === st.gear) return;
