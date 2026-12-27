@@ -643,13 +643,11 @@ def interni(root):
     for s in (-1, 1):
         porta(m, s)
         m.obox((0.8, 2.0, s * 0.42), (0.085, 0.009, 0.24), 'fodera', q=0.007, rz=-0.12)  # aletta
-    # specchietto di dentro, plafoniera, un albero profumato
+    # specchietto di dentro, plafoniera (il profumino lo appende il gioco)
     m.obox((0.992, 1.92, 0), (0.011, 0.04, 0.11), 'plastica', q=0.006)
     m.tube([(0.995, 1.93, 0), (0.975, 1.99, 0)], 0.008, 'plastica', 6)
     m.box(0.05, 0.2, 2.03, 2.052, -0.06, 0.06, 'plastica2', 0.006)
     m.box(0.062, 0.188, 2.024, 2.032, -0.045, 0.045, 'faro', 0.004)
-    m.tube([(0.998, 1.88, 0.03), (1.0, 1.82, 0.03)], 0.0015, 'nero', 4)
-    m.hull([(1.0 + e, y, 0.03 + z) for e in (-0.002, 0.002) for y, z in ((1.82, 0), (1.75, -0.03), (1.75, 0.03))], 'sfera')
     fin(m.obj(), root)
 
 

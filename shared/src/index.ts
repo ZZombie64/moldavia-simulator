@@ -8,6 +8,7 @@ import type { CarParts, OwnedGetaway } from './carParts';
 import type { OwnedVan } from './van';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { GarageLevel, LuxuryId } from './garage';
+import type { FreshenerId } from './fresheners';
 import type { ExtraId } from './extras';
 import type {
   GuardNet,
@@ -53,6 +54,7 @@ export * from './armsDealer';
 export * from './mechanic';
 export * from './carParts';
 export * from './trophies';
+export * from './fresheners';
 export * from './elevator';
 export * from './dev';
 export * from './antenna';
@@ -545,6 +547,8 @@ export interface GangState {
   pantry?: Record<string, Pantry>;
   /** false: il materasso è stato tolto dal tetto (niente: c'è) */
   carMattress?: boolean;
+  /** il profumino appeso allo specchietto, su tutti i mezzi (niente: l'alberello) */
+  freshener?: FreshenerId;
   /** pezzi della macchina comprati e montati (niente: tutto di serie) */
   carParts?: CarParts;
   /** l'auto della fuga comprata dopo un colpo in banca (niente: non ce l'ha) */
@@ -832,6 +836,8 @@ export interface PlayerState {
   smoke?: boolean;
   /** sta tenendo premuto E: che lavoro fanno le mani */
   work?: Work;
+  /** seduto sul divano o in poltrona nel garage: che posto (world/garage/layout.ts, couchSeats) */
+  sit?: number;
   /** il Forte: chi tiene sollevato, e dov'è il suo busto */
   lift?: { body: string; pos: Vec3 };
 }
@@ -913,6 +919,7 @@ export type ClientMessage =
       reload?: boolean;
       smoke?: boolean;
       work?: Work;
+      sit?: number;
       /** dov'è il busto di chi tengo sollevato */
       lift?: Vec3;
     }

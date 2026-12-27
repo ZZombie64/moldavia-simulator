@@ -3,12 +3,13 @@ import { GROCERIES, GROCERY_IDS, L, WEAPONS, inOffice, weaponOf } from '@game/sh
 import { sfx } from '../../audio/sfx';
 import { fromPad } from '../../base/gamepad';
 import { toast } from '../../ui/screens';
+import type { ActionKeys } from './actions';
 import type { Body } from './body';
 import type { NightParts } from './parts';
 import type { Rides } from './rides';
 
 /** I tasti e il mouse a piedi e sui mezzi (quelli dei singoli mezzi stanno in vehicles/). */
-export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () => void) {
+export function createKeys(n: NightParts, body: Body, rides: Rides, actions: ActionKeys) {
   const {
     d,
     st,
@@ -97,6 +98,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
         return;
       }
       if (st.invOpen || st.arrested || tapeAsk.open) return;
+      if (e.code === 'Space' && !e.repeat && st.couch !== null) return actions.couch.leave();
       // 1–5: mangia o bevi la spesa dello Sputnik (l'ordine del listino); il server toglie il pezzo
       const eat = e.code.startsWith('Digit') ? GROCERY_IDS[Number(e.code.slice(5)) - 1] : undefined;
       if (eat && !e.repeat) {
@@ -113,7 +115,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
           );
         return;
       }
-      if (e.code === 'KeyY' && player.riding && !st.hideout) {
+      if (e.code === 'KeyY' && player.riding && !st.tucked) {
         const seat = car.seatOf(net.selfId);
         if (seat === 0 || seat === 1) tapeAsk.set(true);
         return;
@@ -164,7 +166,7 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
         return;
       }
       // Z: mi butto a terra (in macchina Z scala marcia: lì body.fall non fa niente)
-      if (e.code === 'KeyZ' && !e.repeat && !st.hideout) {
+      if (e.code === 'KeyZ' && !e.repeat && !st.tucked) {
         const f = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
         body.fall(f.multiplyScalar(2.5).setY(1.5), true);
         return;
@@ -177,14 +179,14 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, pressE: () =
         return;
       }
       if (e.code === 'KeyE') {
-        if (!st.holdE) pressE();
+        if (!st.holdE) actions.press();
         st.holdE = true;
       }
       if (e.code === 'KeyB' && !e.repeat && !st.hideout && !st.down) {
         smoking.light(!smoking.lit);
         toMouth();
       }
-      if (e.code === 'KeyV' && player.riding && !st.hideout) {
+      if (e.code === 'KeyV' && player.riding && !st.tucked) {
         st.ride.chase = !st.ride.chase;
         rides.freshView();
         // il pupazzo da vedere sta sul mezzo dove sono: motorino, moto, furgone o auto da rubare, macchina

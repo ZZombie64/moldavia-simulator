@@ -160,7 +160,7 @@ export function createNight(d: NightDeps) {
   const updatePace = createPace(n);
   const findFocus = createAim(n);
   const off = createMessages(n, body, rides);
-  createKeys(n, body, rides, actions.press);
+  createKeys(n, body, rides, actions);
 
   let wasLifting = false;
   let barkIn = 8;
@@ -230,6 +230,7 @@ export function createNight(d: NightDeps) {
     rides.update(dt);
     wakes.update(dt);
     rides.updateCar();
+    actions.couch.update();
     for (let i = 1; i < subs; i++) {
       car.preStep(dt / subs);
       d.phys.world.step();
@@ -387,6 +388,7 @@ export function createNight(d: NightDeps) {
       reload: guns.changing || undefined,
       smoke: smoking.lit,
       work: st.picking ? workOf(st.picking.key) : undefined,
+      sit: st.couch ?? undefined,
       lift: lift.heldPos,
     });
   }
@@ -503,7 +505,7 @@ export function createNight(d: NightDeps) {
       body.checkHits();
       body.checkTrips(dt);
       if (!isDay) {
-        if (!player.riding || st.hideout) neighbours.update(dt, t);
+        if (!player.riding || st.tucked) neighbours.update(dt, t);
         else neighbours.idle(dt, t);
       }
       dragLoad(dt);
@@ -593,7 +595,7 @@ export function createNight(d: NightDeps) {
     abort.abort();
     screen.dispose();
     car.controls = false;
-    if (player.riding && !st.hideout) {
+    if (player.riding && !st.tucked) {
       car.flush();
       net.send({ t: 'seat', seat: null });
     }
@@ -639,6 +641,7 @@ export function createNight(d: NightDeps) {
     smoking.dispose();
     garage.workshop.close();
     garage.billiards.close();
+    garage.couch.hide();
     if (!st.arrested) {
       player.dispose();
       view.dispose();

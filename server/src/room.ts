@@ -30,6 +30,8 @@ import {
   type ServerMessage,
   type OfficeAction,
   inBase,
+  CARTOON,
+  garageOf,
   type LobbyState,
   NIGHT_REAL_MS,
   type Txt,
@@ -704,12 +706,27 @@ export class Room {
     this.broadcast({ t: 'lobby', lobby: this.lobby() });
   }
 
+  /** seduti davanti al televisore col cartone acceso: dopo un po' è un achievement */
+  private watchCartoon(dt: number) {
+    if (this.gang.trophies?.cartone) return;
+    const { tv, deco } = this.garage.state;
+    const on = garageOf(this.gang) === 3 && this.gang.luxury?.includes('tv') && !tv;
+    const who =
+      on && (deco.tv ?? 0) === CARTOON.channel
+        ? [...this.clients].find(([, c]) => c.state.sit !== undefined && inBase(c.state.pos))
+        : undefined;
+    this.watched = who ? this.watched + dt : 0;
+    if (who && this.watched >= CARTOON.seconds) this.trophies.give('cartone', who[0]);
+  }
+  private watched = 0;
+
   private tick() {
     const now = Date.now();
     const dt = (now - this.lastTick) / 1000;
     this.lastTick = now;
     if (this.car.tape) this.car.tape.t = (now - this.driving.tapeAt) / 1000;
     this.garage.tick(dt);
+    this.watchCartoon(dt);
     this.van.tick();
     this.office.tick(now);
     if (this.phase !== 'night') {

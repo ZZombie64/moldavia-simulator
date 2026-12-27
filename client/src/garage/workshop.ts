@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import {
   L,
+  FRESHENERS,
+  FRESHENER_IDS,
+  TROPHIES,
+  freshenerOf,
+  hasFreshener,
   CAR_PAINTS,
   GETAWAY_CAR,
   MATTRESS_OFF_PRICE,
@@ -40,10 +45,11 @@ import { priceAndLock } from '../ui/price';
 import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
 
-type Tab = 'colore' | 'upgrade' | 'auto' | 'furgone' | 'colpo';
+type Tab = 'colore' | 'upgrade' | 'profumi' | 'auto' | 'furgone' | 'colpo';
 const TABS: [Tab, () => string][] = [
   ['colore', () => L('COLORE', 'PAINT', 'COLOR')],
   ['upgrade', () => 'UPGRADE'],
+  ['profumi', () => L('PROFUMI', 'SCENTS', 'AROMAS')],
   ['auto', () => L('MEZZI', 'RIDES', 'VEHÍCULOS')],
   ['furgone', () => L('FURGONE', 'VAN', 'FURGONETA')],
   ['colpo', () => L('COLPO', 'HEIST', 'GOLPE')],
@@ -51,7 +57,7 @@ const TABS: [Tab, () => string][] = [
 /** dove si è: al ponte del garage si vernicia e si rimonta, da Ponchutov (shared/src/mechanic.ts) si compra */
 type Where = 'garage' | 'ponchutov';
 const TABS_AT: Record<Where, Tab[]> = {
-  garage: ['colore', 'upgrade', 'auto'],
+  garage: ['colore', 'upgrade', 'profumi', 'auto'],
   ponchutov: ['upgrade', 'auto', 'furgone', 'colpo'],
 };
 /** distanza della videocamera dalla macchina mentre il pannello è aperto */
@@ -73,8 +79,13 @@ const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'paraurti-di
  * dove guarda la videocamera per ogni categoria: da che parte (0 = davanti),
  * quanto lontano, quanto in alto e a che altezza punta. A e D continuano a girare attorno.
  */
-const VIEWS: Record<Cat | 'colore', { yaw: number; dist: number; up: number; look: number }> = {
+const VIEWS: Record<
+  Cat | 'colore' | 'profumi',
+  { yaw: number; dist: number; up: number; look: number }
+> = {
   colore: { yaw: NaN, dist: ORBIT, up: 1.55, look: 0.75 },
+  // qui la videocamera entra in macchina: vedi `update`
+  profumi: { yaw: NaN, dist: ORBIT, up: 1.55, look: 0.75 },
   motore: { yaw: 0.35, dist: 3.1, up: 2.3, look: 0.7 },
   marmitta: { yaw: Math.PI / 2 + 0.75, dist: 3.8, up: 0.75, look: 0.3 },
   ruote: { yaw: Math.PI / 2 + 0.25, dist: 2.9, up: 0.75, look: 0.45 },
@@ -130,6 +141,7 @@ export class Workshop {
   private yaw = 0;
   private spin = 0;
   private askedAt = -Infinity;
+  private readonly target = new THREE.Vector3();
   private readonly panel = document.createElement('div');
 
   constructor(
@@ -201,9 +213,13 @@ export class Workshop {
     this.d.car.hoodOpen = false;
   }
 
+  private get view() {
+    return this.tab === 'upgrade' ? this.cat : this.tab === 'profumi' ? 'profumi' : 'colore';
+  }
+
   /** la videocamera va sulla categoria (o torna attorno a tutta la macchina) */
   private aim() {
-    const v = VIEWS[this.tab === 'upgrade' ? this.cat : 'colore'];
+    const v = VIEWS[this.view];
     this.tail = false;
     if (!Number.isNaN(v.yaw)) this.yaw = v.yaw;
     this.d.car.hoodOpen = this.here && this.tab === 'upgrade' && this.cat === 'motore';
@@ -222,7 +238,7 @@ export class Workshop {
     if (!this.opened) return;
     this.yaw += this.spin * dt * 1.6;
     // si avvicina piano alla vista della categoria
-    const v = VIEWS[this.tab === 'upgrade' ? this.cat : 'colore'];
+    const v = VIEWS[this.view];
     const k = 1 - Math.exp(-dt * 4);
     this.dist += ((this.tail ? TAIL_DIST : v.dist) - this.dist) * k;
     this.up += (v.up - this.up) * k;
@@ -230,6 +246,13 @@ export class Workshop {
     const s = this.subject();
     // da Ponchutov si vede lui, a sinistra del foglio
     if (!s) return void this.camera.rotateY(-0.38);
+    if (this.tab === 'profumi') {
+      // seduti davanti allo specchietto, col profumino a sinistra del foglio
+      const { camera, d } = this;
+      d.car.byMirror(-0.32, -0.07, 0.09, camera.position);
+      camera.lookAt(d.car.byMirror(0, -0.08, 0.09, this.target));
+      return;
+    }
     const { x, z } = s;
     const y = s.y + (this.where === 'garage' ? lift : 0);
     const big = this.tab !== 'furgone' && this.d.parts().car === 'furgone';
@@ -244,8 +267,22 @@ export class Workshop {
   private onClick(e: MouseEvent) {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { tab, paint, lift, bed, cat, test, part, unpart, buycar, usecar, van, moto, plates } =
-      b.dataset;
+    const {
+      tab,
+      paint,
+      lift,
+      bed,
+      cat,
+      test,
+      part,
+      unpart,
+      hang,
+      buycar,
+      usecar,
+      van,
+      moto,
+      plates,
+    } = b.dataset;
     if (tab) {
       this.tab = tab as Tab;
       this.untry();
@@ -263,6 +300,7 @@ export class Workshop {
     this.askedAt = performance.now();
     if (paint !== undefined) this.d.act({ do: 'paint', paint: Number(paint) });
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
+    if (hang) this.d.act({ do: 'freshener', id: hang });
     if (bed) this.d.act({ do: 'mattress', on: !this.d.mattress() });
     if (buycar) this.d.act({ do: 'getaway' });
     if (moto) this.d.act({ do: 'moto' });
@@ -313,11 +351,13 @@ export class Workshop {
         ? this.colors()
         : this.tab === 'upgrade'
           ? this.upgrades()
-          : this.tab === 'auto'
-            ? this.cars()
-            : this.tab === 'furgone'
-              ? this.van()
-              : this.heist();
+          : this.tab === 'profumi'
+            ? this.scents()
+            : this.tab === 'auto'
+              ? this.cars()
+              : this.tab === 'furgone'
+                ? this.van()
+                : this.heist();
     const lift = this.d.state().up
       ? L('ABBASSA IL PONTE', 'LOWER THE LIFT', 'BAJA EL ELEVADOR')
       : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR', 'SUBE EL COCHE');
@@ -460,6 +500,34 @@ export class Workshop {
         '“Or bring me a samovar, at night. My mother-in-law’s one leaks. I’ll weld them for free.”',
         '«O tráeme un samovar, de noche. El de mi suegra pierde. Te las sueldo gratis».',
       )}</p>`
+    );
+  }
+
+  /** i profumini dello specchietto (shared/src/fresheners.ts): non si comprano, li danno gli achievement */
+  private scents() {
+    const gang = this.d.gang();
+    const now = freshenerOf(gang);
+    const cards = FRESHENER_IDS.map((id) => {
+      const { name, desc, trophy } = FRESHENERS[id];
+      const have = hasFreshener(gang, id);
+      const right =
+        id === now
+          ? `<i class="have">${L('APPESO', 'HANGING', 'COLGADO')}</i>`
+          : have
+            ? `<button class="buy" data-hang="${id}">${L('APPENDI', 'HANG IT', 'COLGAR')}</button>`
+            : `<i class="lock">${lockOf(gang, { trophy })}</i>`;
+      const how = have || !trophy ? desc : TROPHIES[trophy].desc;
+      return (
+        `<div class="card part ${id === now ? 'on' : ''}"><span class="look"><b>${name}</b>` +
+        `<small>${how}</small></span>${right}</div>`
+      );
+    }).join('');
+    return (
+      `<p class="sub">${L(
+        'Si appende allo specchietto, su tutti i vostri mezzi. Non si comprano: li danno gli achievement.',
+        'It hangs from the mirror, in all your rides. You can’t buy them: achievements unlock them.',
+        'Se cuelga del retrovisor, en todos vuestros vehículos. No se compran: se desbloquean con logros.',
+      )}</p>` + cards
     );
   }
 

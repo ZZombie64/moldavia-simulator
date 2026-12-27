@@ -12,7 +12,7 @@ import type { NightParts } from '../parts';
 import type { Actions } from './types';
 
 /** Quello che si fa alla base e nei negozi: lavagne, banco, Zio Tolea, armadio, garage. */
-export function baseActions(n: NightParts) {
+export function baseActions(n: NightParts, sit: (i: number) => void) {
   const {
     d,
     net,
@@ -286,6 +286,7 @@ export function baseActions(n: NightParts) {
           openPanel(garage.workshop, () => garage.workshop.open(player.feet));
         if (panel === 'billiards') openPanel(garage.billiards, () => garage.billiards.open());
         if (panel === 'tv') openPanel(garage.remote, () => garage.remote.open());
+        if (typeof panel === 'object') sit(panel.sit);
         return;
       },
     },

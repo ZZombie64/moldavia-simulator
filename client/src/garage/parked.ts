@@ -4,6 +4,7 @@ import {
   VAN_WAITS,
   carKind,
   carPartsOf,
+  freshenerOf,
   garageOf,
   hasMattress,
   ownsCar,
@@ -64,8 +65,9 @@ export class Parked {
       const bed = hasMattress(gang, kind);
       const at = { p: toWorld(spot[0], 0.03, spot[1]), yaw: SOUTH };
       const shelves = !!gang.van?.parts?.includes('scaffali');
-      const look = JSON.stringify([kind, paint, parts.on, bed, shelves]);
-      this.park(i, at, look, HALF[kind], () => stillCar(parts, paint, bed, shelves));
+      const scent = freshenerOf(gang);
+      const look = JSON.stringify([kind, paint, parts.on, bed, shelves, scent]);
+      this.park(i, at, look, HALF[kind], () => stillCar(parts, paint, bed, shelves, scent));
     }
     // rotto, con una gomma a terra
     if (!gang.van || gang.van.fixed) return this.park(2);

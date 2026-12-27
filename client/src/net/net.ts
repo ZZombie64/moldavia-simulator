@@ -54,6 +54,7 @@ export interface MoveLook {
   reload?: boolean;
   smoke?: boolean;
   work?: Work;
+  sit?: number;
   lift?: Vec3;
 }
 

@@ -151,7 +151,7 @@ Restano quelli delle foto, o migliori. Devono continuare a funzionare, con gli s
 - contagiri e tachimetro leggibili **dentro** il volante, anche di notte; la marcia accesa in mezzo;
 - leva del cambio e tre pedali che si muovono; volante che gira;
 - radio con la lucina, specchietti che riflettono davvero, finestrini a manovella;
-- plancia di finto legno, bocchette, cassetto, sedili con le cuciture, santino e deodorante;
+- plancia di finto legno, bocchette, cassetto, sedili con le cuciture, santino (il profumino allo specchietto si sceglie: `vehicles/car/freshener.ts`);
 - quattro posti (`GANG_SEATS`): i compagni seduti non devono bucare tetto né vetri.
 
 Se un motore arriva a più giri o velocità, anche il fondo scala (`DIAL`) deve bastare.

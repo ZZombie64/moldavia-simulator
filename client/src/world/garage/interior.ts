@@ -3,7 +3,7 @@ import { stampAsset, type AssetOpts } from '../../assets';
 import { FIGURES } from '../../npc/acting';
 import type { RGB } from '../../render/clay';
 import type { BuildContext } from '../context';
-import { EAST, GARAGES, NORTH, SOUTH, WEST, toWorld, type GaragePlan } from './layout';
+import { COUCHES, EAST, GARAGES, NORTH, SOUTH, WEST, toWorld, type GaragePlan } from './layout';
 import { buildShell } from './shell';
 
 // L'arredo fermo dei tre garage: ognuno sta nel suo contesto, e la città ne mostra uno per volta (city.setGarage). Le cose
@@ -54,6 +54,13 @@ function counter(ctx: BuildContext, put: Put, plan: GaragePlan, level: GarageLev
   ctx.phys.still(t.x, 0.25, t.z, 0.3, 0.25, 0.3);
 }
 
+/** dove ci si siede: i posti stanno in layout.ts */
+function couches(put: Put, level: GarageLevel, stoffa: RGB) {
+  for (const [kind, x, z, yaw] of COUCHES[level])
+    if (kind === 'divano') put('divano-sfondato', x, z, yaw, { colors: { stoffa } });
+    else put('poltrona', x, z, yaw);
+}
+
 const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
   /** il box: quello che si è trovato per strada, e si dorme per terra */
   1(put) {
@@ -96,7 +103,7 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('bombola', -21.55, -3.6);
     // aspettando la notte: divano, tappeti, frigo con la radio, la lampada a stelo
     put('tappeto', -28.45, 3.4, EAST, { scale: 0.72 }, FLOOR);
-    put('divano-sfondato', -29.2, 3.4, EAST, { colors: { stoffa: [0.45, 0.28, 0.22] } });
+    couches(put, 2, [0.45, 0.28, 0.22]);
     put('tavolo-carte', -28.1, 3.4, NORTH);
     put('tappeto-parete', -29.66, 3.4, EAST);
     put('frigo', -29.3, 5.2);
@@ -144,8 +151,7 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     // il salotto: divano e poltrona, tappeto, frigo con la radio
     put('tappeto', -12.6, 2.6, EAST, {}, FLOOR);
     put('tappeto', -12.3, -2.9, NORTH, { scale: 1.1 }, FLOOR);
-    put('divano-sfondato', -14.0, 2.6, EAST, { colors: { stoffa: [0.4, 0.14, 0.13] } });
-    put('poltrona', -12.7, 4.5, NORTH);
+    couches(put, 3, [0.4, 0.14, 0.13]);
     put('tavolo-carte', -12.85, 2.6, NORTH);
     put('tappeto-parete', -10.63, 0.1, WEST);
     put('frigo', -11.0, 5.2, WEST);

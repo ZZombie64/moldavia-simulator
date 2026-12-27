@@ -107,6 +107,7 @@ export class Luxury {
       this.live.push({ id, life, at });
       this.devices.push({
         points: [at],
+        panel: life.panel,
         prompt: (s) => life.prompt(s.deco[id] ?? 0),
         use: () => {
           if (life.panel) return life.panel;
