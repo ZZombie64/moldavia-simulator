@@ -17,6 +17,7 @@ const HEAVE =
 /** che lavoro è, dalla chiave di quello che si sta facendo */
 export function workOf(key: string): Work {
   if (/^(ko|scotch):/.test(key)) return 'grab';
+  if (key.startsWith('cane:')) return 'feed';
   return HEAVE.test(key) ? 'heave' : 'pick';
 }
 /** il gesto con cui finisce un lavoro */
@@ -30,6 +31,11 @@ export function endOf(key: string, why: string): Act {
 export function workPose(work: Work, t: number, side: 1 | -1): Pose {
   // a scatti, come il resto: la mano salta da una posizione all'altra
   const shake = Math.sin(t * 34) * 0.007;
+  // il salame davanti al cane: una mano sola, bassa, che lo fa annusare
+  if (work === 'feed')
+    return side < 0
+      ? LOW
+      : [0.09 + Math.sin(t * 5) * 0.012, -0.27, -0.6, -0.15 + Math.sin(t * 9) * 0.05, 0.15, 0.1];
   if (work === 'grab') return [0.13 + shake * side, -0.18, -0.51, 0.35, 0.55, 0];
   if (work === 'heave') {
     const pull = 0.5 + 0.5 * Math.sin(t * 4.2);
@@ -191,6 +197,7 @@ export const bodyAct = (act: Act, t: number) => ({
 });
 /** il lavoro tenendo E, a due mani; `t` sono secondi */
 export function bodyWork(work: Work, t: number, side: 1 | -1): Arm {
+  if (work === 'feed') return side < 0 ? [0.15, 0, 0.3] : [1 + Math.sin(t * 5) * 0.05, 0.1, 0.25];
   if (work === 'grab') return [1.45, 0.4, 0.45];
   if (work === 'heave') {
     const pull = 0.5 + 0.5 * Math.sin(t * 4.2);

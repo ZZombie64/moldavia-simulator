@@ -387,21 +387,23 @@ materasso, cassetta, tappeti).
 ## Negozi (`catalog/negozi/negozi.ts`)
 
 Lo Sputnik, il minimarket sul viale (`world/city/market.ts`): guscio e pezzi sono fatti in Blender (`blender/<id>/`,
-script in `blender/sputnik/sputnik.py`); la merce di scaffali e banchi la mette il codice. In più `frigo`,
+script in `blender/sputnik/sputnik.py`); la merce di scaffali e banchi (`scorta`) la dispone il codice. In più `frigo`,
 `cassetta-frutta`, `gabbia-angurie`, `bicicletta`, `cassonetto` e `filipp-rotonov` (il cassiere). Scritte in cirillico.
 
-| Asset                                                                    | id                    | Stato |
-| ------------------------------------------------------------------------ | --------------------- | ----- |
-| Lo Sputnik: guscio di lamiera (fuori), dentro, chiuso di notte           | `sputnik`             | 🆕    |
-| Insegna dello Sputnik: tabella rossa sopra la porta, «СПУТНИК» in bianco | `insegna-sputnik`     | 🆕    |
-| Vetrina col cartellone dipinto (carne, prodotti, gelati)                 | `vetrina-sputnik`     | 🆕    |
-| Porta del negozio: anta azzurra spalancata, pannelli bianchi, sopraluce  | `porta-sputnik`       | 🆕    |
-| Ringhiera di tubo rosso a zig-zag (variante: lunghezza in metri)         | `ringhiera-rossa`     | 🆕    |
-| Banco frigo col vetro curvo e lo zoccolo rosso                           | `banco-frigo`         | 🆕    |
-| Scaffale a muro rosso pieno di merce (alto, basso)                       | `scaffale-alimentari` | 🆕    |
-| Bancone bianco della cassa, con bilancia e registratore                  | `cassa-bilancia`      | 🆕    |
-| Plafoniera quadrata accesa                                               | `plafoniera`          | 🆕    |
-| Aiuola bordata di sassi imbiancati, con due vasi                         | `aiuola-sassi`        | 🆕    |
+| Asset                                                                                                                                                                                                                              | id                    | Stato |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ----- |
+| Lo Sputnik: guscio di lamiera (fuori), dentro, chiuso di notte                                                                                                                                                                     | `sputnik`             | 🆕    |
+| Insegna dello Sputnik: tabella rossa sopra la porta, «СПУТНИК» in bianco                                                                                                                                                           | `insegna-sputnik`     | 🆕    |
+| Quello che si compra, sul bancone e in mano: alette, ala, acqua, acquamelone, fetta, vino, biscotti, biscotto, salame (Blender, `blender/spesa/spesa.py`; come si mangia: `characters/snack.ts`; sul bancone: `market/counter.ts`) | `spesa`               | 🆕    |
+| Merce di scaffali e banchi frigo, 12 varianti (stesso script; il colore è lo slot `tinta`)                                                                                                                                         | `scorta`              | 🆕    |
+| Vetrina col cartellone dipinto (carne, prodotti, gelati)                                                                                                                                                                           | `vetrina-sputnik`     | 🆕    |
+| Porta del negozio: anta azzurra spalancata, pannelli bianchi, sopraluce                                                                                                                                                            | `porta-sputnik`       | 🆕    |
+| Ringhiera di tubo rosso a zig-zag (variante: lunghezza in metri)                                                                                                                                                                   | `ringhiera-rossa`     | 🆕    |
+| Banco frigo col vetro curvo e lo zoccolo rosso                                                                                                                                                                                     | `banco-frigo`         | 🆕    |
+| Scaffale a muro rosso pieno di merce (alto, basso)                                                                                                                                                                                 | `scaffale-alimentari` | 🆕    |
+| Bancone bianco della cassa, con bilancia e registratore                                                                                                                                                                            | `cassa-bilancia`      | 🆕    |
+| Plafoniera quadrata accesa                                                                                                                                                                                                         | `plafoniera`          | 🆕    |
+| Aiuola bordata di sassi imbiancati, con due vasi                                                                                                                                                                                   | `aiuola-sassi`        | 🆕    |
 
 ### Il negozio di vestiti (`catalog/negozi/vestiti.ts`)
 

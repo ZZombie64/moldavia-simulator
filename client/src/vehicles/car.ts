@@ -3,6 +3,7 @@ import {
   type CarKind,
   type CarParts,
   type FreshenerId,
+  type GroceryId,
   type CarState,
   type ClientMessage,
   NO_PARTS,
@@ -457,8 +458,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** la bocca dell'arma di chi spara dal suo posto (null se non ce l'ha in mano) */
     muzzle: muzzleOf,
     /** la mano di chi è seduto alla bocca: la sigaretta, o un boccone */
-    toMouth(id: string) {
-      toMouth(st.seats.indexOf(id));
+    toMouth(id: string, what?: GroceryId) {
+      toMouth(st.seats.indexOf(id), what);
     },
     /** qualcuno ha toccato la radio: la mano è la sua. La mia si è già mossa premendo il tasto */
     touchRadio(id: string) {

@@ -3179,7 +3179,7 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   background: none;
   color: var(--rosso);
 }
-:is(#workshop, #clothes) .card.try {
+:is(#workshop, #clothes, #market) .card.try {
   outline: 3px solid var(--rosso);
   outline-offset: -3px;
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import {
   type ClientMessage,
+  type GroceryId,
   type PlayerState,
   type SidecarState,
   type Vec3,
@@ -356,8 +357,8 @@ export function createSidecar(
       keys.on = on;
     },
     /** la mia mano alla bocca: la sigaretta, o un boccone */
-    toMouth() {
-      seated.toMouth();
+    toMouth(what?: GroceryId) {
+      seated.toMouth(what);
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
     board(rig: ReturnType<typeof makePuppetRig>) {

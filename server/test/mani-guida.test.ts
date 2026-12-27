@@ -19,6 +19,7 @@ function drive() {
       },
       mouth: () => new THREE.Vector3(0.2, 1.4, 0),
       foot: () => {},
+      give: () => {},
     },
     frame,
     wheel,

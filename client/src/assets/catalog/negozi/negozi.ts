@@ -11,20 +11,28 @@ import type { RGB } from '../../../render/clay';
 
 const RED: RGB = [0.7, 0.12, 0.1];
 
-/** merce sugli scaffali e nei banchi: scatole, barattoli, bottiglie, sacchetti di tanti colori */
+/** i colori di scatole, barattoli, bottiglie e sacchetti: stinti */
 const GOODS: RGB[] = [
-  [0.85, 0.2, 0.12],
-  [0.92, 0.75, 0.2],
-  [0.95, 0.55, 0.15],
-  [0.2, 0.45, 0.8],
-  [0.25, 0.6, 0.3],
-  [0.9, 0.88, 0.8],
-  [0.55, 0.22, 0.15],
-  [0.75, 0.35, 0.55],
+  [0.68, 0.2, 0.14],
+  [0.78, 0.62, 0.22],
+  [0.76, 0.44, 0.16],
+  [0.2, 0.37, 0.6],
+  [0.24, 0.46, 0.27],
+  [0.78, 0.74, 0.64],
+  [0.45, 0.22, 0.15],
+  [0.58, 0.32, 0.42],
 ];
-/** etichette e tappi: carta chiara, o scura sulla merce già chiara */
-const labelOn = (c: RGB): RGB =>
-  c[0] + c[1] + c[2] > 2.2 ? [0.25, 0.4, 0.65] : [0.95, 0.93, 0.84];
+/** cosa sta sugli scaffali e quanto posto prende (m), e cosa sta al freddo (assets `scorta`) */
+const DRY = [
+  ['barattolo', 0.1],
+  ['conserva', 0.13],
+  ['vasetto', 0.09],
+  ['pacco', 0.14],
+  ['scatola', 0.11],
+  ['bottiglia', 0.085],
+  ['sacchetto', 0.17],
+] as const;
+const COLD = ['mortadella', 'formaggio', 'salsicce', 'pollo', 'pesci'] as const;
 const pickGood = (k: Kit) => GOODS[Math.floor(k.rnd() * GOODS.length)]!;
 
 export const NEGOZI = defineAssets([
@@ -89,20 +97,16 @@ export const NEGOZI = defineAssets([
     cat: 'mercato',
     build(k) {
       // in Blender (blender/banco-frigo/): davanti (+x) i clienti, lungo z 2 m, profondo 0,9. La merce
-      // sul piano cambia da banco a banco: la mette il codice, in due file
+      // (blender/spesa/, `scorta`) sul piano cambia da banco a banco: la mette il codice, in due file
       k.model('banco-frigo');
-      for (let i = 0; i < 18; i++) {
-        const z = -0.88 + (i % 9) * 0.22;
-        const x = i < 9 ? 0.18 : -0.05;
-        const c = pickGood(k);
-        if (k.rnd() < 0.5) {
-          // un pezzo intero sulla vaschetta, con la fetta tagliata davanti
-          k.block(x - 0.085, x + 0.085, 0.845, 0.855, z - 0.085, z + 0.085, [0.9, 0.9, 0.88]);
-          k.block(x - 0.07, x + 0.05, 0.855, 0.92, z - 0.07, z + 0.07, c);
-          k.block(x + 0.055, x + 0.07, 0.855, 0.905, z - 0.065, z + 0.065, labelOn(c));
-        } else
-          for (let j = 0; j < 3; j++) k.blob(x, 0.88, z - 0.06 + j * 0.06, 0.04, 0.04, 0.035, c);
-      }
+      for (const x of [0.17, -0.06])
+        for (let i = 0; i < 8; i++) {
+          const z = -0.84 + i * 0.24;
+          // la vaschetta smaltata sotto, un po' storta
+          const yaw = (k.rnd() - 0.5) * 0.5;
+          k.box(x, 0.85, z, 0.19, 0.01, 0.2, [0.86, 0.86, 0.82], { rot: [0, yaw * 0.3, 0] });
+          k.include('scorta', x, 0.856, z, yaw, { variant: k.pick(COLD), scale: 0.92 });
+        }
     },
   },
   {
@@ -118,40 +122,15 @@ export const NEGOZI = defineAssets([
       k.model('scaffale-alimentari');
       for (let s = 0; s < (low ? 2 : 5); s++) {
         const y = low ? 0.06 + s * 0.42 : 0.45 + s * 0.42;
-        // una fila di roba diversa per ripiano, scelta col seme del mobile
-        const kind = Math.floor(k.rnd() * 4);
-        let z = -1.12;
-        while (z < 1.05) {
-          const c = pickGood(k);
-          if (kind === 0) {
-            // barattoli
-            k.post(0.02, y + 0.03, z + 0.05, 0.045, 0.13, c);
-            k.post(0.02, y + 0.16, z + 0.05, 0.047, 0.02, [0.75, 0.6, 0.25]);
-            k.post(0.02, y + 0.06, z + 0.05, 0.053, 0.065, labelOn(c));
-            z += 0.11;
-          } else if (kind === 1) {
-            // pacchi di pasta e biscotti
-            const w = 0.12 + k.rnd() * 0.08;
-            k.block(-0.08, 0.1, y + 0.03, y + 0.27, z, z + w, c);
-            // sul davanti l'etichetta e una riga col nome
-            k.block(0.1, 0.114, y + 0.09, y + 0.2, z + 0.02, z + w - 0.02, labelOn(c));
-            k.block(0.112, 0.126, y + 0.15, y + 0.175, z + 0.035, z + w - 0.035, c);
-            z += w + 0.02;
-          } else if (kind === 2) {
-            // bottiglie
-            k.post(0.02, y + 0.03, z + 0.04, 0.035, 0.24, c);
-            k.post(0.02, y + 0.27, z + 0.04, 0.014, 0.06, c);
-            k.post(0.02, y + 0.33, z + 0.04, 0.017, 0.015, [0.8, 0.7, 0.35]);
-            k.post(0.02, y + 0.09, z + 0.04, 0.043, 0.09, labelOn(c));
-            z += 0.09;
-          } else {
-            // sacchetti
-            k.blob(0.02, y + 0.12, z + 0.08, 0.08, 0.1, 0.08, c);
-            // il collo legato e il cartellino
-            k.blob(0.02, y + 0.225, z + 0.08, 0.035, 0.025, 0.045, c);
-            k.block(0.096, 0.114, y + 0.09, y + 0.14, z + 0.05, z + 0.11, labelOn(c));
-            z += 0.17;
-          }
+        // una fila di roba diversa per ripiano, scelta col seme del mobile; ogni tanto un pezzo è già stato venduto
+        const [variant, step] = k.pick(DRY);
+        let c = pickGood(k);
+        for (let z = -1.1 + step / 2; z < 1.12 - step / 2; z += step) {
+          if (k.rnd() < 0.3) c = pickGood(k);
+          if (k.rnd() < 0.08) continue;
+          const yaw = (k.rnd() - 0.5) * 0.35;
+          const x = 0.02 + (k.rnd() - 0.5) * 0.03;
+          k.include('scorta', x, y + 0.03, z, yaw, { variant, colors: { tinta: c } });
         }
       }
     },

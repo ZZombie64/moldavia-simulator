@@ -38,6 +38,7 @@ test('mani: il lavoro si capisce dalla chiave', () => {
   assert.equal(workOf('ko:apt3'), 'grab');
   assert.equal(workOf('barricata:2'), 'heave');
   assert.equal(workOf('motorino'), 'pick');
+  assert.equal(workOf('cane:apt3:2'), 'feed');
   assert.equal(workOf('apt3:cassaforte'), 'pick');
   assert.equal(endOf('apt3', 'porta'), 'push');
   assert.equal(endOf('apt3:m2', 'cassetti'), 'take');

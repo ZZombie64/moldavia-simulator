@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import type { GroceryId } from '@game/shared';
 import type { Seated } from './sit';
+import { startSnack, type Munch, type Snacking } from './snack';
 
 // Le mani di chi sta seduto su un mezzo: girano col volante (o col manubrio) e ogni tanto lo lasciano per toccare
 // qualcosa: cambio, radio, manovella, freno a mano, clacson, la bocca. Vale per tutti: per sé in prima persona e per
@@ -30,6 +32,9 @@ export class DriverHands {
   private readonly hands: [Hand, Hand];
   private readonly inv = new THREE.Matrix4();
   private readonly at = new THREE.Vector3();
+  /** quello che sta mangiando o bevendo, con una mano sola */
+  private snack: Snacking | null = null;
+  private own = false;
 
   /**
    * `frame`: il mezzo, nel sistema di sit.ts · `wheel`: volante o manubrio (a riposo non è girato), null per i passeggeri
@@ -64,8 +69,28 @@ export class DriverHands {
   }
 
   /** la mano alla bocca: la sigaretta, o un boccone */
-  toMouth(side: Side, own: boolean) {
-    this.touch(side, 'bocca', () => this.seat.mouth(own), 0.45);
+  toMouth(side: Side, own: boolean, what?: GroceryId, munch: Munch = () => {}) {
+    if (!what) return this.touch(side, 'bocca', () => this.seat.mouth(own), 0.45);
+    this.snack?.drop();
+    const snack = (this.snack = startSnack(what, munch));
+    this.own = own;
+    this.seat.give(side, snack.main);
+    this.hands[side].touch = null;
+    // fra un morso e l'altro la mano scende un po'; vista da sé sta più avanti, se no resta sotto agli occhi
+    const ahead = new THREE.Vector3();
+    this.touch(
+      side,
+      'spesa',
+      () => {
+        const p = this.seat.mouth();
+        const k = 1 - snack.near();
+        if (!own) return p.setY(p.y - k * 0.12);
+        ahead.set(0.09 + k * 0.16, -0.13 - k * 0.04, side ? 0.07 : -0.07);
+        const far = ahead.length();
+        return p.addScaledVector(ahead.transformDirection(this.frame.matrixWorld), far);
+      },
+      snack.secs - 0.3,
+    );
   }
 
   /** la mano parte da dov'è verso un posto nuovo */
@@ -100,6 +125,10 @@ export class DriverHands {
     this.frame.updateWorldMatrix(true, false);
     this.wheel?.updateWorldMatrix(true, false);
     this.inv.copy(this.frame.matrixWorld).invert();
+    if (this.snack?.tick(dt, this.own ? undefined : this.seat.mouth().toArray())) {
+      this.snack.drop();
+      this.snack = null;
+    }
     for (const side of [0, 1] as const) {
       const h = this.hands[side];
       if (h.touch && (h.touch.left -= dt) <= 0) {

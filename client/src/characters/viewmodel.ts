@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import type { ItemKind, Outfit, Role, Weapon } from '@game/shared';
+import type { GroceryId, ItemKind, Outfit, Role, Weapon } from '@game/shared';
 import { ITEMS, wrapAngle } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
+import { sfx } from '../audio/sfx';
 import { makeArm, makePuppetRig } from './puppet';
 import {
   ACTS,
@@ -18,6 +19,7 @@ import {
 } from './gestures';
 import { BRAKE, aimReticle, foldSights, lensHeight, mountMuzzle, mountOptic } from './optics';
 import { RELOAD9, reloadPose } from './reload9';
+import { salameInFist, startSnack, type Snacking } from './snack';
 import { createWobble, spring, type Spring } from './wobble';
 
 const STEP = 1 / 12;
@@ -302,7 +304,7 @@ export function createViewmodel(
     hand: 'right' | 'left',
     on: boolean,
     f: number,
-    gesture: boolean,
+    gesture: { pose: Pose; weight: number } | null,
     reachable: number,
   ) => {
     const g = hand === 'right' ? right : left;
@@ -313,10 +315,9 @@ export function createViewmodel(
     let weight = 0;
     if (up[hand] < 1 || gesture) {
       let p = mix(flipped(LOW), poseOf(g), up[hand]);
-      if (gesture && act) {
-        const a = actPose(act, actT / ACTS[act].time);
-        weight = a.weight;
-        p = mix(p, flipped(a.pose), weight);
+      if (gesture) {
+        weight = gesture.weight;
+        p = mix(p, flipped(gesture.pose), weight);
       }
       setPose(g, p);
     }
@@ -332,6 +333,33 @@ export function createViewmodel(
   let carried: THREE.Object3D | null = null;
   let picking: Work | null = null;
   let told: ((kind: Act) => void) | null = null;
+  /** quello che si sta mangiando o bevendo; con un'arma in mano ci pensa la sinistra, da sola */
+  let snack: Snacking | null = null;
+  const endSnack = () => {
+    snack?.drop();
+    snack = null;
+  };
+  /** il pugno, nel sistema della mano */
+  const inHand = (hand: THREE.Object3D, o: THREE.Object3D) => {
+    o.position.set(0, 0.005, -0.045);
+    hand.add(o);
+  };
+  /** il salame offerto al cane */
+  const lure = role === 'fred' ? null : salameInFist();
+  if (lure) lure.visible = false;
+  const holdLure = () => lure && inHand(right, lure);
+  holdLure();
+  /** il gesto di una mano: il boccone, o uno di quelli brevi */
+  const doing = (hand: 'right' | 'left') => {
+    if (snack) {
+      const weight = snack.weight();
+      if ((hand === 'left') === !!weapon) return { pose: snack.hand(), weight };
+      return !weapon && snack.side ? { pose: snack.other(), weight } : null;
+    }
+    if (!act) return null;
+    if (hand === 'right' ? weapon : !weapon && !ACTS[act].both) return null;
+    return actPose(act, actT / ACTS[act].time);
+  };
   let worked = 0;
 
   return {
@@ -360,7 +388,7 @@ export function createViewmodel(
       accBody += dt;
       const nine = gunplay?.nine && (weapon === 'pistola9' || weapon === 'mitra9') ? weapon : null;
       const lively =
-        act || picking || (up.right > 0 && up.right < 1) || (up.left > 0 && up.left < 1);
+        act || snack || picking || (up.right > 0 && up.right < 1) || (up.left > 0 && up.left < 1);
       const every = nine ? QUICK : lively ? BRISK : STEP;
       if (accBody >= STEP) {
         accBody %= STEP;
@@ -404,6 +432,8 @@ export function createViewmodel(
       fresh = false;
       const swing = Math.sin(phase * 0.9) * (moving ? 0.03 : 0.006);
       if (act && (actT += every) >= ACTS[act].time) act = null;
+      if (snack && (snack.tick(every) || picking)) endSnack();
+      if (lure) lure.visible = picking === 'feed';
       worked = picking ? worked + every : 0;
       const loaded = holding || !!carried;
       if (picking) {
@@ -465,19 +495,13 @@ export function createViewmodel(
         (weapon === 'pistola9' && (aim > 0.02 || reload > 0));
       if (nine) up.right = 1; // la 9mm sale già da sé (drawn)
       const reachable = weapon && !picking ? 9 : Math.max(0.36, room - 0.14);
-      raise('right', !!(picking || weapon || loaded), f, !!act && !weapon, reachable);
-      raise(
-        'left',
-        !!(picking || (weapon ? helps : loaded)),
-        f,
-        !!act && (!!weapon || !!ACTS[act].both),
-        reachable,
-      );
+      raise('right', !!(picking || weapon || loaded), f, doing('right'), reachable);
+      raise('left', !!(picking || (weapon ? helps : loaded)), f, doing('left'), reachable);
       if (nine && optic) aimReticle(nine, optics[nine], camera);
     },
     /** le mani stanno facendo qualcosa davanti a sé */
     get busy() {
-      return !!(act || picking);
+      return !!(act || snack || picking);
     },
     /** in macchina non si vedono né le mani né il proprio corpo */
     set visible(on: boolean) {
@@ -493,11 +517,13 @@ export function createViewmodel(
     /** vestiti nuovi dall'armadio: maniche e corpo rifatti */
     restyle(o: Outfit) {
       outfit = o;
+      endSnack();
       hands.remove(right, left);
       right.remove(gun);
       right = arm(1);
       left = arm(-1);
       right.add(gun);
+      holdLure();
       hands.add(right, left);
       scene.remove(body);
       rig = makePuppetRig(role, false, o);
@@ -508,6 +534,7 @@ export function createViewmodel(
     },
     /** arma in mano (Armato), o null */
     set weapon(w: Weapon | null) {
+      if (w !== weapon) endSnack();
       if (w !== weapon) drawn = 0;
       empty = false;
       shotFor = ran = clicked = 0;
@@ -587,6 +614,14 @@ export function createViewmodel(
       act = kind;
       actT = 0;
       told?.(kind);
+    },
+    /** mangia o beve qualcosa dello Sputnik; agli altri lo dice il server */
+    snack(what: GroceryId) {
+      endSnack();
+      act = null;
+      snack = startSnack(what, (k) => sfx.munch(k));
+      inHand(weapon ? left : right, snack.main);
+      if (snack.side && !weapon) inHand(left, snack.side);
     },
     /** a chi dire ogni gesto: lo vedono anche gli altri */
     set onAct(cb: (kind: Act) => void) {

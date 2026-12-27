@@ -15,6 +15,10 @@ const from =
 export const FILIPP_HEAD = new THREE.Vector3(MARKET_CASHIER[0], 0.3 + TALL, MARKET_CASHIER[2]);
 export const FRANCISCU_HEAD = new THREE.Vector3(CLOTHES_CLERK[0], 0.25 + TALL, CLOTHES_CLERK[2]);
 
+/** quanto manca a Filipp per finire di porgere quello che ha venduto (s) */
+let serving = 0;
+export const filippServes = () => (serving = 1.1);
+
 /** Filipp Rotonov, allo Sputnik: batte i conti, pesa, sistema lo scaffale, dà la caccia a una mosca e si addormenta in piedi */
 export function createFilipp(tags: Tags) {
   let slapped = -1;
@@ -34,6 +38,21 @@ export function createFilipp(tags: Tags) {
     notice: 3.6,
     leave: 4.6,
     desk: [0.1, 0],
+    near({ k, dt }) {
+      // prende da sotto il banco, appoggia davanti al cliente, e una mano sulla cassa
+      if (serving <= 0) return;
+      serving = Math.max(0, serving - dt);
+      const u = 1 - serving / 1.1;
+      const w = k * Math.min(1, u / 0.12, (1 - u) / 0.2);
+      const low = Math.max(0, 1 - u / 0.3);
+      arms(
+        tags,
+        w,
+        [0.75 + (1 - low) * 0.6, -0.05, 0.7 - (1 - low) * 0.4, 0],
+        [0.6, 0.1, 0.9 + Math.max(0, Math.sin(u * 26)) * 0.12, 0.3],
+      );
+      bow(tags, (0.1 + low * 0.3) * w, 0.1 * w);
+    },
     act: {
       cassa({ k, t }) {
         // batte sui tasti con un dito solo, poi guarda il totale e ci pensa

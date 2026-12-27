@@ -104,7 +104,8 @@ export function createKeys(n: NightParts, body: Body, rides: Rides, actions: Act
       if (eat && !e.repeat) {
         if (net.lobby.gang.pantry?.[net.selfId]?.[eat]) {
           net.send({ t: 'eat', what: eat });
-          toMouth();
+          if (player.riding) rides.mouthOf(net.selfId, eat);
+          else view.snack(eat);
         } else
           toast(
             L(

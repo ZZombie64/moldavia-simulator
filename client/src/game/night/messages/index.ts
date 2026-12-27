@@ -13,7 +13,7 @@ export function createMessages(n: NightParts, body: Body, rides: Rides) {
   const handlers: Handlers = {
     ...sessionMessages(n, body, rides),
     ...homeMessages(n, body),
-    ...thingMessages(n),
+    ...thingMessages(n, rides),
     ...peopleMessages(n, body, rides),
   };
   return n.net.on((msg: ServerMessage) => {

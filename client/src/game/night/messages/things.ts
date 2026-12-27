@@ -4,10 +4,11 @@ import { isHeavy } from '../../../items/grab';
 import { perks } from '../../../market/perks';
 import { toast } from '../../../ui/screens';
 import type { NightParts } from '../parts';
+import type { Rides } from '../rides';
 import type { Handlers } from './types';
 
 /** La roba: chi la prende, chi la posa, chi la mangia; armadio e negozi quando la banda cambia; l’ascensore. */
-export function thingMessages(n: NightParts) {
+export function thingMessages(n: NightParts, rides: Rides) {
   const {
     st,
     net,
@@ -26,6 +27,7 @@ export function thingMessages(n: NightParts) {
     isDay,
     player,
     wardrobe,
+    remotes,
   } = n;
   return {
     item(msg) {
@@ -76,7 +78,10 @@ export function thingMessages(n: NightParts) {
     },
     ate(msg) {
       if (msg.id === net.selfId) perks.apply(msg.what);
-      else perks.heard(msg.what, msg.pos);
+      else {
+        perks.heard(msg.what, msg.pos);
+        if (!rides.mouthOf(msg.id, msg.what)) remotes.snack(msg.id, msg.what);
+      }
     },
     stashValue(msg) {
       sfx.stash();

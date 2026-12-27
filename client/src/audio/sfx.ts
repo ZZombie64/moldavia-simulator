@@ -784,6 +784,35 @@ export const sfx = {
       noise(d, t, 0.1, 1500 + i * 120, 2, 0.05);
     }
   },
+  /** un morso (croccante o pieno d'acqua), un sorso, il tappo di plastica, il sughero */
+  munch(what: 'crunch' | 'juicy' | 'gulp' | 'cap' | 'cork', pos?: P3) {
+    const d = out(pos, 9);
+    if (!d) return;
+    const t = ctx!.currentTime;
+    if (what === 'crunch')
+      for (let i = 0; i < 9; i++) {
+        // il primo colpo secco, poi si mastica
+        const s = i < 4 ? t + i * 0.022 : t + 0.28 + (i - 4) * 0.13;
+        noise(d, s, 0.05, 1500 + Math.random() * 1700, 1.4, i < 4 ? 0.34 : 0.12);
+      }
+    else if (what === 'juicy')
+      for (let i = 0; i < 6; i++) {
+        const s = i < 2 ? t + i * 0.05 : t + 0.3 + (i - 2) * 0.15;
+        noise(d, s, 0.09, 700 + Math.random() * 500, 1.1, i < 2 ? 0.32 : 0.12);
+        tone(d, s + 0.03, 0.06, 300 + Math.random() * 160, 520, 0.04);
+      }
+    else if (what === 'gulp') {
+      tone(d, t, 0.1, 170, 330, 0.2);
+      tone(d, t + 0.1, 0.09, 290, 130, 0.16);
+      noise(d, t + 0.02, 0.12, 520, 2, 0.08);
+    } else if (what === 'cap')
+      for (let i = 0; i < 6; i++) noise(d, t + i * 0.024, 0.018, 3400 + i * 160, 5, 0.3);
+    else {
+      noise(d, t, 0.16, 1500, 3, 0.08);
+      tone(d, t + 0.16, 0.07, 240, 620, 0.4);
+      noise(d, t + 0.16, 0.05, 900, 1, 0.35);
+    }
+  },
   /** bollicine */
   blub(pos: P3) {
     const d = out(pos, 8);
@@ -960,7 +989,7 @@ export const sfx = {
   /** il campanello dell'ascensore all'arrivo */
   ding: (pos: P3) => at('campanello', pos, 20),
   /** il cassetto della cassa e le monete: chi ha appena comprato */
-  till: () => at('cassa', null, 1),
+  till: (pos: P3 | null = null) => at('cassa', pos, 14),
   /** chi gioca ha mandato un acquisto: se la cassa scende fra poco, suona la cassa (solo per lui) */
   markPurchase() {
     purchaseAt = performance.now();

@@ -46,20 +46,7 @@ export const ATTREZZI = defineAssets([
           k.cyl(-0.02, y, -0.055, 0.02, 0.022, DARK, { rot: [HALF, 0, 0] });
           break;
         case 'salame':
-          k.capsule(0, 0.042, 0, 0.042, 0.16, [0.5, 0.12, 0.1], { rot: [HALF, 0, 0] });
-          for (let i = -2; i <= 2; i++) k.torus(0, 0.042, i * 0.04, 0.043, [0.88, 0.82, 0.68]); // lo spago
-          for (const s of [-1, 1])
-            k.blob(0, 0.042, s * 0.128, 0.016, 0.016, 0.014, [0.88, 0.82, 0.68]);
-          for (let i = 0; i < 7; i++)
-            k.blob(
-              (k.rnd() - 0.5) * 0.05,
-              0.08,
-              (k.rnd() - 0.5) * 0.17,
-              0.007,
-              0.004,
-              0.009,
-              [0.82, 0.6, 0.52],
-            );
+          k.model('spesa', 'salame');
           break;
         case 'scotch':
           for (const [r, c] of [

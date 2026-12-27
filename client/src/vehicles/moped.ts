@@ -3,6 +3,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import {
   MOPED_HOME,
   type ClientMessage,
+  type GroceryId,
   type ItemKind,
   type MopedState,
   type PlayerState,
@@ -689,8 +690,8 @@ export function createMoped(
       seated.showSelf = on;
     },
     /** la mano alla bocca: la sigaretta, o un boccone */
-    toMouth() {
-      seated.toMouth();
+    toMouth(what?: GroceryId) {
+      seated.toMouth(what);
     },
     /** i tasti arrivano al motorino solo quando ci sei sopra e non hai menu aperti */
     set controls(on: boolean) {

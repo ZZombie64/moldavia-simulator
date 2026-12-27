@@ -803,7 +803,7 @@ export const WAKE_STIR = 0.35;
 /** i gesti brevi delle mani, e quello che si fa tenendo E (client/src/characters/gestures.ts) */
 export const ACT_KINDS = ['take', 'push', 'press', 'hit', 'eat', 'throw', 'drop'] as const;
 export type Act = (typeof ACT_KINDS)[number];
-export const WORK_KINDS = ['grab', 'heave', 'pick'] as const;
+export const WORK_KINDS = ['grab', 'heave', 'pick', 'feed'] as const;
 export type Work = (typeof WORK_KINDS)[number];
 
 export interface PlayerState {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, VAN, wrapAngle } from '@game/shared';
+import { L, VAN, wrapAngle, type GroceryId } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { toast } from '../../ui/screens';
 import type { Sidecar } from '../../vehicles/sidecar';
@@ -255,10 +255,10 @@ export function createRides(n: NightParts, body: Body) {
       net.send({ t: 'gesture', act: 'eat' });
     },
     /** lo stesso, chiunque sia seduto su un mezzo; falso se è a piedi */
-    mouthOf(id: string) {
+    mouthOf(id: string, what?: GroceryId) {
       const on = [moped, sidecar, moto.ride, ...jobs.rides.values()].find((r) => r?.rider === id);
-      if (on) on.toMouth();
-      else if (car.seatOf(id) >= 0) car.toMouth(id);
+      if (on) on.toMouth(what);
+      else if (car.seatOf(id) >= 0) car.toMouth(id, what);
       else return false;
       return true;
     },

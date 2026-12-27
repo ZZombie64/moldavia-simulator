@@ -335,6 +335,14 @@ di giorno o di notte; l'elenco e gli effetti in corso stanno nell'inventario. L'
 tutto per 5 minuti, vino 1 minuto, l'acqua solo contro la sbronza. Il salame calma il cane in 0,8 s (prima 1,5);
 prezzi uguali.
 
+**Gli oggetti** [chiesto da Phil, 27 dicembre: «rifai gli oggetti nello sputnik con animazione e modelli 3D»]: col foglio
+aperto la videocamera guarda il bancone e la cosa indicata sta lì davanti a Filipp e gira; comprandola lui la porge, e lo
+vedono anche i compagni nel negozio. Consumandola si vede in mano, propria e degli altri: l'aletta col cartoccio, la fetta
+d'anguria e il biscotto col pacco perdono un pezzo a ogni morso, acqua e vino si stappano e si bevono (3–4 secondi). Con
+un'arma in mano, o su un mezzo, si usa una mano sola. L'effetto parte subito, come prima, e intanto si cammina; se si comincia
+un lavoro tenendo E il boccone si interrompe ma l'effetto resta. Il salame si tiene in mano mentre ci si fa amico il cane.
+Prezzi ed effetti non sono cambiati.
+
 I prezzi di vino e biscotti sono una scelta di Claude: [aperto] per Davide e Phil. Il suono dei biscotti l'ha dato
 Davide (un file della sua Soundpad, `client/src/audio/suoni/biscotti.mp3`): da dove viene non è segnato.
 
