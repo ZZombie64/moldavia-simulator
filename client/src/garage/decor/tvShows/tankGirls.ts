@@ -26,31 +26,33 @@ import {
 } from './pen';
 import type { Pen, Shot, Show } from './pen';
 
-// «Zamă și Șenile» (brodo e cingoli) [chiesto da Phil, 27 dicembre: la capitana chiassosa di una squadra senza un soldo]: la
-// Căpitana Zamă, Frosina e Catinca girano la Moldavia su un carro che è anche una pentola, e i duelli finiscono in mensa.
-// Il genere si riconosce, ma ragazze, carro, scuola e storia sono nostri.
+// «Zamă și Șenile» (brodo e cingoli) [chiesto da Phil, 27 dicembre]: la Căpitana Zamă, Catinca e Frosina girano Navi su un
+// carro che è anche una pentola, e i duelli finiscono in mensa. Il disegno della capitana (due code a boccolo) e di Catinca
+// (nera, corta, una treccina) ricorda apposta le due ragazze di un anime coi carri armati; nomi, scuola e storia sono nostri. La
+// capitana porta una divisa italiana degli anni '40 da operetta: per stemma una pentola, per medaglie tappi di bottiglia.
 
 interface Girl {
   hair: string;
   shine: string;
   iris: string;
   glow: string;
-  style: 'wind' | 'bob' | 'curls' | 'tuft';
+  style: 'wind' | 'bob' | 'drills' | 'messy';
   /** giacca e fazzoletto della scuola */
   coat: string;
   bow: string;
-  extra?: 'flower' | 'glasses' | 'goggles' | 'spoon';
+  extra?: 'flower' | 'glasses' | 'officer';
 }
-const CREW = { coat: '#2f7f86', bow: '#ee8e34' };
-/** la capitana: prugna, lentiggini, il ciuffo legato alto col cucchiaio di legno */
+const CREW = { coat: '#6d7760', bow: '#ee8e34' };
+/** la capitana: due code a boccolo, berretto, cinturone e mantella */
 const ZAMA: Girl = {
-  hair: '#5c2c4c',
-  shine: '#a05c86',
-  iris: '#a8641c',
-  glow: '#f0b84c',
-  style: 'tuft',
-  extra: 'spoon',
-  ...CREW,
+  hair: '#a9bfae',
+  shine: '#dfeadb',
+  iris: '#8e3a26',
+  glow: '#e08a4c',
+  style: 'drills',
+  extra: 'officer',
+  coat: '#737a62',
+  bow: '#25211f',
 };
 /** tiene la cassa */
 const FROSINA: Girl = {
@@ -62,14 +64,13 @@ const FROSINA: Girl = {
   extra: 'glasses',
   ...CREW,
 };
-/** guida */
+/** guida, cucina e prende tutto alla lettera */
 const CATINCA: Girl = {
-  hair: '#6a4230',
-  shine: '#a07050',
-  iris: '#7a4a1c',
-  glow: '#e0a850',
-  style: 'curls',
-  extra: 'goggles',
+  hair: '#2f3436',
+  shine: '#69787a',
+  iris: '#4c5a44',
+  glow: '#a8b880',
+  style: 'messy',
   ...CREW,
 };
 /** la rivale di un'altra scuola */
@@ -158,6 +159,181 @@ const fringe = (g: Pen, c: string, tips: [number, number][], wind: number, t: nu
   g.fill();
 };
 
+/** una ciocca a mandorla: dalla radice (larga w) piega sul gomito e finisce a punta */
+const lock = (
+  g: Pen,
+  c: string,
+  w: number,
+  x: number,
+  y: number,
+  bx: number,
+  by: number,
+  ex: number,
+  ey: number,
+) => {
+  // larga di traverso a dove va, così resta piena anche quando esce di lato
+  const d = Math.hypot(ex - x, ey - y);
+  const [px, py] = [((ey - y) / d) * w, (-(ex - x) / d) * w];
+  g.fillStyle = c;
+  g.beginPath();
+  g.moveTo(x - px / 2, y - py / 2);
+  g.quadraticCurveTo(bx - px * 0.55, by - py * 0.55, ex, ey);
+  g.quadraticCurveTo(bx + px * 0.55, by + py * 0.55, x + px / 2, y + py / 2);
+  g.fill();
+};
+/** i capelli corti di Catinca, dietro: la massa e le punte sulla nuca che girano in fuori */
+const shag = (g: Pen) => {
+  dot(g, '#1f2528', 0, -7, 25.5, 24);
+  for (const e of [-1, 1])
+    for (const [w, x, bx, by, ex, ey] of [
+      [13, 17, 25, 12, 28, 15],
+      [13, 14, 22, 19, 25, 24],
+      [13, 8, 14, 22, 15, 29],
+    ] as const)
+      lock(g, '#1f2528', w, e * x, -2, e * bx, by, e * ex, ey);
+};
+/** e davanti: calotta gonfia, qualche ciocca ribelle, il ciuffo pettinato di lato e la treccina dalla tempia */
+const mop = (g: Pen, c: Girl, wind: number, t: number) => {
+  const sway = (i: number) => sin(t * 5 + i) * (0.3 + wind * 1.6) + wind * 2;
+  const deep = '#22292c';
+  // ciocche che scappano dalla calotta, corte e curve
+  for (const [w, x, y, bx, by, ex, ey] of [
+    [13, -17, -10, -26, -5, -29, 3],
+    [13, -15, -19, -26, -17, -31, -9],
+    [13, 15, -19, 26, -17, 31, -10],
+    [13, 17, -10, 26, -5, 29, 2],
+    [9, 1, -29, 5, -37, 12, -36],
+  ] as const)
+    lock(g, c.hair, w, x, y, bx + sway(x) * 0.4, by, ex + sway(x), ey);
+  g.fillStyle = c.hair;
+  g.beginPath();
+  g.moveTo(-23, 0);
+  g.bezierCurveTo(-29, -21, -17, -33, 1, -33);
+  g.bezierCurveTo(19, -33, 29, -21, 23, 0);
+  g.quadraticCurveTo(20, -9, 13, -13);
+  g.quadraticCurveTo(0, -17, -13, -12);
+  g.quadraticCurveTo(-20, -9, -23, 0);
+  g.fill();
+  // il ciuffo: la riga sta a destra, le ciocche si sovrappongono verso sinistra
+  for (const [col, w, x, y, bx, by, ex, ey] of [
+    [deep, 14, -12, -16, -20, -5, -20, 7],
+    [c.hair, 14, -8, -18, -17, -6, -15, 3],
+    [deep, 13, -2, -19, -8, -8, -10, 1],
+    [c.hair, 14, 2, -20, -2, -8, -5.5, 2.5],
+    [deep, 11, 7, -19, 5, -9, 0, -2],
+    [c.hair, 12, 9, -20, 9, -9, 5, -0.5],
+    [deep, 12, 14, -17, 19, -6, 17, 5],
+    [c.hair, 13, 14, -19, 21, -8, 21.5, 9],
+  ] as const)
+    lock(g, col, w, x, y, bx + sway(x) * 0.3, by, ex + sway(x) * 0.6, ey);
+  // la riga e i fili più chiari
+  bow(g, deep, 1, 8, -31, 7, -25, 10, -20);
+  for (const [x, y, bx, by, ex, ey] of [
+    [3, -28, -9, -25, -15, -14],
+    [-2, -30, -15, -28, -20, -17],
+    [13, -28, 20, -23, 21, -13],
+  ] as const)
+    bow(g, '#4a5659', 0.9, x, y, bx, by, ex, ey);
+  // la treccina: nasce sotto il ciuffo, maglie a spiga, elastico e punta
+  const n = 7;
+  const link = (i: number): [number, number] => {
+    const k = i / n;
+    const swing = sin(t * 4 - k * 2) * (0.4 + wind * 2) * k - wind * k * 9;
+    return [-21 - sin(k * 2) * 3.4 + swing, 3 + i * 4.8];
+  };
+  for (let i = 0; i < n; i++) {
+    const [x, y] = link(i);
+    const r = 4.1 - i * 0.22;
+    for (const e of [-1, 1]) {
+      dot(g, deep, x + e * r * 0.48, y + 0.7, r * 0.78, 3.6, e * 0.65);
+      dot(g, c.hair, x + e * r * 0.48, y, r * 0.66, 3, e * 0.65);
+      line(g, c.shine, 0.7, x + e * r * 0.75, y - 1.6, x + e * r * 0.25, y + 0.8);
+    }
+  }
+  const [x, y] = link(n);
+  lock(g, c.hair, 5, x, y, x - 1.4, y + 5, x + 0.6, y + 10);
+  bar(g, c.bow, x - 3, y - 2.2, 6, 3.2);
+};
+
+/** una coda a boccolo: giri uno sotto l'altro, sempre più stretti, e il nastro nero in cima */
+const drill = (g: Pen, c: Girl, e: number, wind: number, t: number) => {
+  const N = 9;
+  for (let i = N; i >= 0; i--) {
+    const k = i / N;
+    const x =
+      e * (25 + sin(k * PI) * 7) - wind * k * 22 + sin(t * 5 - k * 2.4) * (0.6 + wind * 3) * k;
+    const y = -3 + k * 62 - wind * k * k * 12;
+    const r = 10 * (1 - k ** 1.6 * 0.82);
+    dot(g, '#7f9686', x, y + 2.2, r, 5.6, e * -0.32);
+    dot(g, c.hair, x, y, r, 5, e * -0.32);
+    dot(g, c.shine, x - r * 0.3, y - 1.4, r * 0.38, 1.2, e * -0.32);
+  }
+  poly(g, '#25211f', e * 22, -8, e * 33, -16, e * 32, -4);
+  poly(g, '#25211f', e * 22, -8, e * 13, -14, e * 15, -2);
+  dot(g, '#4a4440', e * 22, -8, 2.8);
+};
+
+/** la divisa della capitana: camicia nera, bavero, bandoliera e cinturone di cuoio, tappi per medaglie, mantella */
+const uniform = (g: Pen) => {
+  const cloth = '#737a62';
+  poly(g, '#25211f', -9, 34, 9, 34, 15, 47, 0, 74, -15, 47);
+  poly(g, '#3d3733', -8, 35, -13, 42, -3, 48, 0, 41, 3, 48, 13, 42, 8, 35, 0, 40);
+  poly(g, '#11100f', -2.4, 43, 2.4, 43, 3.6, 66, 0, 71, -3.6, 66);
+  for (const e of [-1, 1]) {
+    poly(g, '#8a9176', e * 9, 36, e * 19, 42, e * 22, 53, e * 16, 55, e * 1, 78, e * 9, 52);
+    poly(g, '#25211f', e * 14, 41, e * 20, 44, e * 21, 50, e * 15, 48);
+    // spalline
+    poly(g, '#5a6049', e * 21, 41, e * 35, 49, e * 33, 53, e * 19, 45);
+    dot(g, '#c8a848', e * 23, 45, 1.3);
+  }
+  line(g, '#00000030', 1, 0, 78, 0, 150);
+  for (const y of [86, 98, 122]) dot(g, '#c8a848', 3.6, y, 1.7);
+  poly(g, '#6a4426', 28, 45, 33, 48, -22, 108, -27, 106);
+  poly(g, '#6a4426', -40, 105, 40, 105, 40, 114, -40, 114);
+  line(g, '#8f6238', 0.9, 30, 46, -24, 106);
+  line(g, '#8f6238', 0.9, -40, 106.6, 40, 106.6);
+  bar(g, '#c8a848', -6, 104, 12, 11);
+  bar(g, '#6a4426', -3.4, 106.6, 6.8, 5.8);
+  // taschino, nastrini e tre tappi
+  bar(g, '#626953', 14, 72, 15, 15);
+  poly(g, cloth, 13, 71, 30, 71, 30, 75, 21.5, 78.5, 13, 75);
+  ['#b8434a', '#e0a83c', '#4d86a0'].forEach((c, i) => {
+    bar(g, c, 13 + i * 5.8, 60, 5, 3);
+    dot(g, '#d8d2c0', 15.5 + i * 5.8, 66, 2.7);
+    dot(g, c, 15.5 + i * 5.8, 66, 1.8);
+  });
+  // la mantella, nera fuori e foderata d'arancio
+  for (const e of [-1, 1]) {
+    poly(g, '#c96f2c', e * 27, 42, e * 33, 60, e * 34, 150, e * 40, 150, e * 38, 56);
+    poly(g, '#2b2a2c', e * 24, 41, e * 38, 47, e * 47, 82, e * 50, 150, e * 37, 150, e * 35, 62);
+  }
+};
+
+/** il berretto con la visiera, e la pentola al posto dello stemma */
+const cap = (g: Pen) => {
+  g.fillStyle = '#737a62';
+  g.beginPath();
+  g.moveTo(-22, -21);
+  g.bezierCurveTo(-34, -31, -27, -38, -12, -41);
+  g.quadraticCurveTo(0, -45, 12, -41);
+  g.bezierCurveTo(27, -38, 34, -31, 22, -21);
+  g.fill();
+  bow(g, '#8f967a', 1.4, -25, -33, 0, -42, 25, -33);
+  poly(g, '#25211f', -22, -25, 0, -28.5, 22, -25, 22, -17, 0, -20, -22, -17);
+  g.fillStyle = '#1a1817';
+  g.beginPath();
+  g.moveTo(-21, -17.5);
+  g.quadraticCurveTo(0, -23, 21, -17.5);
+  g.quadraticCurveTo(0, -4.5, -21, -17.5);
+  g.fill();
+  bow(g, '#5a5450', 1, -14, -15.6, 0, -11.6, 14, -15.6);
+  bow(g, '#c8a848', 1.4, -20, -19, 0, -23.4, 20, -19);
+  dot(g, '#c8a848', 0, -31.4, 5.2, 4.8);
+  poly(g, '#25211f', -3, -32.4, 3, -32.4, 2.3, -28.6, -2.3, -28.6);
+  bar(g, '#25211f', -3.8, -34, 7.6, 1);
+  dot(g, '#25211f', 0, -35, 0.9);
+};
+
 /** Mezzo busto: l'origine è fra gli occhi, dal mento alla cima dei capelli ci sono circa 55. */
 const girl = (g: Pen, x: number, y: number, s: number, c: Girl, f: Face, t: number, turn = 0) =>
   at(g, x, y, s, s, turn, () => {
@@ -189,29 +365,9 @@ const girl = (g: Pen, x: number, y: number, s: number, c: Girl, f: Face, t: numb
         g.fill();
       }
     if (c.style === 'bob') poly(g, '#968e7e', -23, -8, 23, -8, 25, 22, 17, 27, -17, 27, -25, 22);
-    if (c.style === 'curls')
-      for (let i = 0; i < 12; i++)
-        dot(g, i % 2 ? c.hair : '#55321f', (i % 2 ? 1 : -1) * (21 + (i % 3) * 3), -8 + i * 4.2, 8);
-    if (c.style === 'tuft') {
-      const sway = sin(t * 5) * (1 + wind * 4) + wind * 7;
-      poly(g, '#472038', -22, -8, 22, -8, 25, 9, 20, 17, 12, 12, -12, 12, -20, 17, -25, 9);
-      for (let i = 0; i < 6; i++)
-        dot(
-          g,
-          i % 2 ? c.hair : '#76405f',
-          (i - 2.5) * 4.4 + sway,
-          -29 - sin((i / 5) * PI) * 6,
-          5,
-          12,
-          (i - 2.5) * 0.3,
-        );
-      // il cucchiaio di legno, infilato di traverso
-      line(g, '#b8854c', 2.8, -21, -13, 21, -25);
-      dot(g, '#b8854c', -24, -12, 6, 4.4, -0.28);
-      dot(g, '#94653a', -24, -12, 3.8, 2.4, -0.28);
-      bar(g, c.bow, -8, -24, 16, 7);
-      for (let i = 0; i < 4; i++) bar(g, '#fbe6c0', -7 + i * 4, i % 2 ? -20.5 : -24, 2, 3.5);
-    }
+    if (c.style === 'messy') shag(g);
+    if (c.style === 'drills')
+      poly(g, '#82988a', -21, -10, 21, -10, 20, 14, 10, 20, -10, 20, -20, 14);
     // busto: giacca, camicia, colletto alla marinara e fazzoletto
     g.fillStyle = c.coat;
     g.beginPath();
@@ -229,6 +385,7 @@ const girl = (g: Pen, x: number, y: number, s: number, c: Girl, f: Face, t: numb
     poly(g, c.bow, 0, 47, -11, 43, -10, 56, 0, 50, 10, 56, 11, 43);
     poly(g, c.bow, -2, 50, 2, 50, 6, 66, 0, 62, -6, 66);
     dot(g, '#00000030', 0, 49, 2.6);
+    if (c.extra === 'officer') uniform(g);
     // viso
     for (const e of [-1, 1]) dot(g, SHADE, e * 20, 6, 3, 4.6);
     g.fillStyle = SKIN;
@@ -289,40 +446,31 @@ const girl = (g: Pen, x: number, y: number, s: number, c: Girl, f: Face, t: numb
         t,
       );
     }
-    if (c.style === 'curls')
+    if (c.style === 'messy') {
+      mop(g, c, wind, t);
+      // il canino
+      if (f.mouth === 'smile') poly(g, '#fbf6ee', 2, 19.4, 4.6, 18.2, 4, 21.6);
+    }
+    if (c.style === 'drills') {
       fringe(
         g,
         c.hair,
         [
-          [19, 6],
-          [12, -6],
-          [1, -9],
-          [-10, -5],
-          [-19, 6],
+          [21, 12],
+          [15, -4],
+          [8, 2],
+          [1, -5],
+          [-7, 2],
+          [-14, -4],
+          [-21, 12],
         ],
         wind * 0.4,
         t,
       );
-    if (c.style === 'tuft') {
-      fringe(
-        g,
-        c.hair,
-        [
-          [20, 5],
-          [14, -5],
-          [5, 0],
-          [-3, -8],
-          [-12, -1],
-          [-20, 7],
-        ],
-        wind * 0.5,
-        t,
-      );
-      for (const e of [-1, 1])
-        for (const d of [0, 3.4, 6.8])
-          dot(g, '#b87450', e * (10.6 + d), 14.6 - (d === 3.4 ? 1.6 : 0), 0.8);
+      for (const e of [-1, 1]) drill(g, c, e, wind, t);
     }
-    P.line(g, c.shine, 2.2, -14, -14.5, -9, -17.5, -5, -16, 0, -19, 5, -16.5, 9, -18, 14, -14.5);
+    if (c.style === 'wind' || c.style === 'bob')
+      P.line(g, c.shine, 2.2, -14, -14.5, -9, -17.5, -5, -16, 0, -19, 5, -16.5, 9, -18, 14, -14.5);
     if (c.extra === 'flower') {
       for (let i = 0; i < 9; i++)
         dot(
@@ -342,13 +490,7 @@ const girl = (g: Pen, x: number, y: number, s: number, c: Girl, f: Face, t: numb
       for (const e of [-1, 1]) g.strokeRect(e * 9.6 - 7.4, -3.4, 14.8, 14.6);
       line(g, '#a8323c', 1.4, -2, 2, 2, 2);
     }
-    if (c.extra === 'goggles') {
-      line(g, '#5a4030', 4, -21, -13, 0, -18, 21, -13);
-      for (const e of [-1, 1])
-        (dot(g, '#4a3a30', e * 8, -18, 7.6, 6),
-          dot(g, '#90b8b8', e * 8, -18, 5.4, 4),
-          dot(g, '#e8f4ec', e * 8 - 1.8, -19.4, 1.8, 1.1));
-    }
+    if (c.extra === 'officer') cap(g);
     if (f.sweat)
       (dot(g, '#a8d8e8', 21, -8, 2.6, 3.6), poly(g, '#a8d8e8', 18.6, -9.4, 21, -16, 23.4, -9.4));
     if (f.ladle) {
@@ -568,6 +710,123 @@ const aboard = (
   girl(g, x, y, size, c, f, t);
   g.restore();
 };
+/** Navi vista dal lago, sopra la riva `y`: ponte levatoio, combinat del vino, torre del porto col faro, case basse, battello */
+const navi = (g: Pen, y: number, t: number, night = false, shift = 0) => {
+  const c = night
+    ? {
+        hill: '#443f5a',
+        row: '#554d66',
+        wall: ['#6a5a6c', '#54607a', '#74646a'],
+        roof: '#393447',
+        brick: '#5a4354',
+        tank: '#6d6880',
+        iron: '#2f2c3c',
+        pane: '#f4cc74',
+        lake: '#4c4c70',
+        wave: '#8a7490',
+      }
+    : {
+        hill: '#8ea266',
+        row: '#6f8850',
+        wall: ['#dcc078', '#94b4bc', '#d8cba8'],
+        roof: '#8a6a58',
+        brick: '#a86a50',
+        tank: '#c4c4b8',
+        iron: '#56605e',
+        pane: '#5c7078',
+        lake: '#6f9cae',
+        wave: '#a8c8cc',
+      };
+  // la collina delle vigne
+  g.fillStyle = c.hill;
+  g.beginPath();
+  g.moveTo(0, y);
+  for (let x = 0; x <= W; x += 8) g.lineTo(x, y - 34 - sin((x + shift * 0.4) * 0.018 + 0.6) * 12);
+  g.lineTo(W, y);
+  g.fill();
+  for (let i = 0; i < 26; i++) {
+    const x = wrap(i * 13 - shift * 0.4, 338) - 25;
+    line(g, c.row, 1.2, x, y - 30 - sin((x + shift * 0.4) * 0.018 + 0.6) * 12, x - 9, y - 14);
+  }
+  at(g, -shift, y, 1, 1, 0, () => {
+    // il combinat: capannone di mattoni, ciminiera che fuma, cisterne
+    for (let i = 0; i < 5; i++) {
+      const up = wrap(t * 0.3 + i / 5, 1);
+      g.globalAlpha = (1 - up) * 0.4;
+      dot(g, night ? '#a49ab0' : '#eeeadc', 213 + up * 26, -66 - up * 22, 3 + up * 8);
+    }
+    g.globalAlpha = 1;
+    poly(g, c.brick, 209, 0, 210.5, -64, 215.5, -64, 217, 0);
+    bar(g, '#e8dcc4', 210.4, -58, 5.4, 4);
+    bar(g, c.brick, 176, -30, 46, 30);
+    for (let i = 0; i < 4; i++)
+      poly(g, c.roof, 176 + i * 11.5, -30, 176 + i * 11.5, -38, 187.5 + i * 11.5, -30);
+    for (let i = 0; i < 6; i++) bar(g, c.pane, 179 + i * 7, -23, 4, 9);
+    for (let i = 0; i < 3; i++) {
+      bar(g, c.tank, 226 + i * 17, -32, 15, 32);
+      dot(g, c.tank, 233.5 + i * 17, -32, 7.5, 3);
+      bar(g, '#ffffff30', 228 + i * 17, -31, 2.4, 31);
+      bar(g, c.brick, 226 + i * 17, -20, 15, 2.4);
+    }
+    // le case basse, col tetto di lamiera
+    for (let i = 0; i < 5; i++) {
+      const x = 74 + i * 20;
+      const h = 17 + chance(i + 4) * 7;
+      bar(g, c.wall[i % 3]!, x, -h, 18, h);
+      poly(g, c.roof, x - 1.5, -h, x + 3, -h - 7, x + 15, -h - 7, x + 19.5, -h);
+      for (let w = 0; w < 4; w++)
+        bar(g, c.pane, x + 3 + (w % 2) * 8, -h + 3 + floor(w / 2) * 7.4, 4, 4.6);
+    }
+    // la torre del porto
+    poly(g, '#e4dcc8', 55, 0, 57, -50, 65, -50, 67, 0);
+    for (const h of [-14, -34]) poly(g, '#b8434a', 56, h, 56.4, h - 9, 65.6, h - 9, 66, h);
+    bar(g, c.iron, 54, -53, 14, 3);
+    bar(g, night ? '#fff0b0' : '#f0e2a8', 57, -61, 8, 8);
+    poly(g, '#b8434a', 55, -61, 61, -68, 67, -61);
+    if (night) {
+      const a = sin(t * 0.7);
+      poly(g, '#fff0b01e', 61, -57, 61 + a * 220, -84, 61 + a * 220, -34);
+    }
+    // il ponte levatoio, con un'ala alzata
+    for (const x of [-4, 40]) {
+      bar(g, c.iron, x, -40, 5, 40);
+      bar(g, c.iron, x + 9, -40, 3, 40);
+      bar(g, c.iron, x - 2, -43, 16, 4);
+      for (let i = 0; i < 3; i++) line(g, c.iron, 1, x + 4, -4 - i * 12, x + 10, -15 - i * 12);
+    }
+    poly(g, c.iron, 5, -8, 8, -5, 31, -26, 29, -29);
+    line(g, c.iron, 1, 8, -40, 30, -28);
+    bar(g, c.iron, -40, -9, 38, 4);
+  });
+  // il lago, e il battello che passa
+  box(g, c.lake, 0, y, W, 16);
+  for (let i = 0; i < 16; i++)
+    box(
+      g,
+      c.wave,
+      wrap(chance(i) * 330 - t * 5 - shift, 330) - 20,
+      y + 2 + chance(i + 8) * 12,
+      12 + chance(i + 2) * 12,
+      1,
+    );
+  const x = wrap(110 + t * 5 - shift, 380) - 50;
+  at(g, x, y + 8 + sin(t * 2) * 0.6, 1, 1, 0, () => {
+    poly(g, '#3f4c58', -21, -4, 22, -4, 17, 3, -18, 3);
+    bar(g, '#e8e0cc', -14, -10, 26, 6);
+    bar(g, '#e8e0cc', -6, -14, 11, 4);
+    for (let i = 0; i < 5; i++) bar(g, c.pane, -12 + i * 5, -8.4, 3, 2.6);
+    bar(g, '#b8434a', -1, -19, 3.4, 5);
+  });
+};
+/** il cartello all'ingresso della città */
+const sign = (g: Pen, x: number, y: number, s: number) =>
+  at(g, x, y, s, s, 0, () => {
+    for (const e of [-15, 15]) bar(g, '#6a6c68', e - 1, -26, 2, 26);
+    bar(g, '#f2ecdc', -23, -41, 46, 18);
+    bar(g, '#2f6a9a', -21.6, -39.6, 43.2, 15.2);
+    P.text(g, '#ffffff', 'NAVI', 0, -27.4, 12.5, 'center', 40);
+  });
+
 const opening: Shot = (g, s, _k, t) => {
   rays(g, '#3f9a98', '#58b0a6', 144, 128, t * 0.12);
   if (s < 4.4) {
@@ -578,6 +837,7 @@ const opening: Shot = (g, s, _k, t) => {
     steam(g, x - 4, y - 88, 1.2, t, 0.7);
     aboard(g, y - 36, x - 47, y - 79, 0.62, ZAMA, { wind: 0.7, mouth: 'smile', ladle: true }, t);
     tank(g, x, y, 1.35, POT, s * 5);
+    sign(g, 246, 152, 1);
     box(g, '#5a4a34', 0, 150, W, 42);
     flowers(g, 146, 1.1, 24, s * 60, t);
     P.outlined(
@@ -615,7 +875,7 @@ const opening: Shot = (g, s, _k, t) => {
       g,
       x + 48,
       q > 2.4 ? mix(88, 50, smooth(q, 2.4, 2.9)) : 88,
-      q > 2.4 ? 1.05 : boss ? 1.4 : 1.2,
+      q > 2.4 ? 1.05 : boss ? 1.25 : 1.2,
       c,
       { wind: 0.25, eyes: boss && t % 3 < 1 ? 'happy' : 'open', mouth: i > 1 ? 'line' : 'smile' },
       t,
@@ -642,7 +902,11 @@ const opening: Shot = (g, s, _k, t) => {
       P.text(
         g,
         '#f0dca8',
-        L('Mensa mobile di Orhei', 'Mobile canteen of Orhei', 'Comedor móvil de Orhei'),
+        L(
+          'Mensa mobile di Navi, Moldavia',
+          'Mobile canteen of Navi, Moldova',
+          'Comedor móvil de Navi, Moldavia',
+        ),
         W / 2,
         182,
         11,
@@ -674,8 +938,14 @@ const counting: Shot = (g, s, _k, t) => {
   box(g, '#54605c', 0, 0, W, H);
   for (let i = 0; i < 9; i++) box(g, '#4a5552', i * 34, 0, 2, 130);
   box(g, '#e8c890', 200, 24, 62, 48);
-  box(g, '#f4dca8', 204, 28, 25, 40);
-  box(g, '#f4dca8', 233, 28, 25, 40);
+  box(g, '#f4dca8', 204, 28, 54, 40);
+  g.save();
+  g.beginPath();
+  g.rect(204, 28, 54, 40);
+  g.clip();
+  at(g, 196, 62, 0.62, 0.62, 0, () => navi(g, 0, t));
+  g.restore();
+  box(g, '#e8c890', 229, 28, 4, 40);
   poly(g, '#f4dca82e', 200, 72, 262, 72, 180, H, 60, H);
   tank(g, 226, 152, 0.82, POT, 0);
   box(g, '#6a5844', 0, 150, W, 42);
@@ -731,19 +1001,7 @@ const counting: Shot = (g, s, _k, t) => {
 /** in corsa fra i girasoli, col vapore dietro */
 const ride: Shot = (g, s, _k, t) => {
   blue(g, 92, s * 14);
-  g.fillStyle = '#94a868';
-  g.beginPath();
-  g.moveTo(0, 110);
-  for (let x = 0; x <= W; x += 12) g.lineTo(x, 80 - sin((x + s * 26) * 0.02) * 8);
-  g.lineTo(W, 110);
-  g.fill();
-  // in fondo, i palazzi di Chișinău
-  for (let i = 0; i < 9; i++) {
-    const x = wrap(i * 41 - s * 20, 370) - 40;
-    box(g, i % 2 ? '#c8c0aa' : '#b4b0a0', x, 60 - chance(i) * 16, 16, 30);
-    for (let w = 0; w < 6; w++)
-      box(g, '#8090948c', x + 3 + (w % 2) * 6, 64 - chance(i) * 16 + floor(w / 2) * 6, 3, 3);
-  }
+  navi(g, 78, t, false, s * 9);
   box(g, '#b89a3c', 0, 88, W, 20);
   for (let i = 0; i < 90; i++)
     dot(
@@ -759,6 +1017,7 @@ const ride: Shot = (g, s, _k, t) => {
     box(g, '#94764a', wrap(chance(i) * 360 - s * 210, 360) - 40, 112 + chance(i + 3) * 50, 34, 2);
   const x = 150 + sin(s * 1.1) * 20;
   const hop = sin(t * 11) * 1.2;
+  sign(g, 330 - s * 92, 112, 1.1);
   puff(g, '#d8c090', x - 72, 152, s * 1.4, 14, 2, 100, 34);
   steam(g, x - 5, 70 + hop, 1.3, t, 1.2);
   aboard(
@@ -796,7 +1055,8 @@ const inside: Shot = (g, s, _k, t) => {
   // feritoia, il fondo della pentola sopra le teste, le trecce d'aglio
   box(g, '#22221e', 60, 54, 50, 18);
   box(g, '#a2c4c6', 63, 57, 44, 12);
-  box(g, '#94a868', 63, 64 + sin(t * 11), 44, 5);
+  box(g, '#6f9cae', 63, 61, 44, 6);
+  box(g, '#94a868', 63, 65 + sin(t * 11), 44, 5);
   dot(g, '#2c2c30', 170, 26, 58, 30);
   dot(g, '#44444c', 170, 22, 54, 28);
   for (let i = 0; i < 7; i++)
@@ -880,25 +1140,15 @@ const inside: Shot = (g, s, _k, t) => {
 
 /** nel vapore non si vede niente; poi si apre, e c'è mezza città in fila con la scodella */
 const queue: Shot = (g, s, _k, t) => {
-  P.bands(g, 0, 118, '#8ab4bc', '#a2c4c6', '#c4d4c0');
-  // la fermata del filobus
-  for (let i = 0; i < 5; i++) {
-    box(g, i % 2 ? '#c8c0aa' : '#b8ae9c', i * 64 - 10, 24 + chance(i) * 16, 58, 100);
-    for (let w = 0; w < 12; w++)
-      box(
-        g,
-        (w + i) % 5 ? '#7c8c94' : '#f0d088',
-        i * 64 - 2 + (w % 4) * 13,
-        42 + floor(w / 4) * 18,
-        8,
-        10,
-      );
-  }
-  box(g, '#8c8478', 0, 118, W, 74);
-  box(g, '#a89f90', 0, 118, W, 8);
-  line(g, '#4a5058', 3, 262, 126, 262, 48);
-  box(g, '#2f6a9a', 246, 40, 32, 22);
-  P.text(g, '#ffffff', 'T 22', 262, 55, 11, 'center', 28);
+  // il molo di Navi
+  P.bands(g, 0, 104, '#8ab4bc', '#a2c4c6', '#c4d4c0');
+  navi(g, 100, t);
+  box(g, '#a89f90', 0, 116, W, 8);
+  box(g, '#8c8478', 0, 122, W, 70);
+  for (let i = 0; i < 8; i++) box(g, '#7c7468', i * 40 - 6, 116, 1.4, 8);
+  for (const x of [112, 216])
+    (bar(g, '#3c3e40', x - 3, 108, 6, 10), dot(g, '#3c3e40', x, 108, 5, 2.4));
+  sign(g, 256, 126, 1);
   steam(g, 60, 74, 1.1, t);
   aboard(
     g,
@@ -911,7 +1161,7 @@ const queue: Shot = (g, s, _k, t) => {
     t,
   );
   tank(g, 64, 146, 1.05, POT, 0);
-  // nonne, operai, uno in canottiera: ognuno con la sua scodella
+  // nonne, portuali, chi stacca dal turno di notte al combinat: ognuno con la sua scodella
   for (let i = 0; i < 7; i++) {
     const x = 132 + i * 23;
     const y = 160 - (i % 2) * 7 + (s > 4 ? abs(sin(t * 4 + i)) * -2 : 0);
@@ -968,9 +1218,9 @@ const queue: Shot = (g, s, _k, t) => {
       : s < 4
         ? ''
         : L(
-            'Buongiorno. È qui, la zeamă?',
-            'Morning. Is this where the zeamă is?',
-            'Buenos días. ¿Aquí dan zeamă?',
+            'Finito il turno. È qui, la zeamă?',
+            'Shift’s over. Is this the zeamă?',
+            'Fin del turno. ¿Aquí dan zeamă?',
           ),
   );
 };
@@ -1069,7 +1319,8 @@ const duel: Shot = (g, s, _k, t) => {
     );
   }
   const q = s - 3.4;
-  blue(g, 130, s * 6);
+  blue(g, 112, s * 6);
+  navi(g, 112, t);
   box(g, '#8c8478', 0, 128, W, 64);
   girl(
     g,
@@ -1154,13 +1405,7 @@ const joy: Shot = (g, s, _k, t) => {
 const evening: Shot = (g, s, _k, t) => {
   P.bands(g, 0, 134, '#3c4468', '#6a5a80', '#b07c84', '#e0a078');
   for (let i = 0; i < 14; i++) dot(g, '#f6ecd4', chance(i) * W, chance(i + 3) * 50, 0.9);
-  for (let i = 0; i < 6; i++) {
-    const [x, y] = [i * 52 - 12, 44 + chance(i + 2) * 26];
-    box(g, i % 2 ? '#4a4660' : '#54506c', x, y, 48, 100);
-    for (let w = 0; w < 12; w++)
-      if (chance(w + i * 7) > 0.45)
-        box(g, '#f0cc78', x + 6 + (w % 3) * 14, y + 8 + floor(w / 3) * 16, 7, 9);
-  }
+  navi(g, 118, t, true);
   box(g, '#5c5666', 0, 134, W, 60);
   bow(g, '#2c2838', 1, 0, 40, 144, 86, W, 34);
   for (let i = 1; i < 14; i++) {
@@ -1208,6 +1453,27 @@ const evening: Shot = (g, s, _k, t) => {
   box(g, '#1c161c', 0, 0, W, (H / 2) * shut - 22);
   box(g, '#1c161c', 0, H - (H / 2) * shut + 22, W, H);
   if (s > 5.4) P.outlined(g, '#f6e6b0', 'POFTĂ BUNĂ!', W / 2, 106, 28, 'center', '#1f5a5e');
+};
+
+export const POSTER = { w: 208, h: 296 };
+/** la locandina della capitana, nuova di stampa: chi la appende la rovina (garage/decor/poster.ts) */
+export const poster = (g: Pen) => {
+  const { w, h } = POSTER;
+  rays(g, '#d8963e', '#e8b45a', w / 2, 120, 0.1);
+  box(g, '#d8963e', 0, H, w, h - H);
+  dot(g, '#f6e2b0', w / 2, 112, 84);
+  girl(
+    g,
+    w / 2,
+    92,
+    1.6,
+    ZAMA,
+    { mouth: 'smile', eyes: 'open', look: 0.3, wind: 0.2, ladle: true },
+    1.4,
+  );
+  box(g, '#1f5a5e', 0, 226, w, h - 226);
+  at(g, 8, 190, 0.7, 0.7, 0, () => title(g, 9));
+  P.text(g, '#f0dca8', 'NAVI · 1996', w / 2, 290, 9, 'center');
 };
 
 export const tankGirls: Show = reel(

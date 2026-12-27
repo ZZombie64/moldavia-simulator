@@ -3,6 +3,7 @@ import {
   GARAGE_AT,
   LUXURY_IDS,
   garageOf,
+  hasLuxury,
   mulberry32,
   type GangState,
   type GarageState,
@@ -18,11 +19,13 @@ import { fairy, neon } from './decor/lamps';
 import type { Animate, Live } from './decor/live';
 import { PIECES, type Spot } from './decor/spots';
 import { bar, fan, picture } from './decor/things';
+import { poster } from './decor/poster';
 import { tv } from './decor/tv';
 import type { Act, Device } from './device';
 
 /** come si muovono e cosa fanno con E; il biliardo fa da sé (billiards.ts) */
 const LIFE: Partial<Record<LuxuryId, Animate>> = {
+  poster,
   quadro: picture,
   lucine: fairy,
   cucu: cuckoo,
@@ -37,7 +40,7 @@ const LIFE: Partial<Record<LuxuryId, Animate>> = {
 /** da più lontano di così nessuno vede muoversi niente (m) */
 const NEAR = 30;
 
-/** Gli abbellimenti comprati dalla banda, nel garage che ha adesso: vivono e si usano con E (decor/) */
+/** Gli abbellimenti della banda, nel garage che ha adesso: vivono e si usano con E (decor/) */
 export class Luxury {
   private key = '';
   private take: (() => void)[] = [];
@@ -55,7 +58,7 @@ export class Luxury {
 
   sync(gang: GangState) {
     const level = garageOf(gang);
-    const own = LUXURY_IDS.filter((id) => gang.luxury?.includes(id));
+    const own = LUXURY_IDS.filter((id) => hasLuxury(gang, id));
     const key = [level, ...own].join();
     if (key === this.key) return;
     this.key = key;

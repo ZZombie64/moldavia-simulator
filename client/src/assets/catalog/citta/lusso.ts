@@ -295,6 +295,17 @@ export const LUSSO = defineAssets([
     build: (k) => k.model('pendolo-garage'),
   },
   {
+    id: 'poster-capitana',
+    name: 'Puntina e nastro del poster rovinato (il foglio: garage/decor/poster.ts; origine a terra)',
+    cat: 'garage',
+    build(k) {
+      // da davanti: la puntina in alto a destra, e un pezzo di nastro rimasto sul muro dove l'altro angolo ha ceduto
+      k.blob(0.038, 1.845, -0.235, 0.007, 0.009, 0.009, [0.62, 0.14, 0.12]);
+      k.box(0.02, 1.88, 0.235, 0.003, 0.03, 0.075, [0.62, 0.54, 0.34], { rot: [0.5, 0, 0] });
+      k.anchor('puntina', 0.034, 1.845, -0.235);
+    },
+  },
+  {
     id: 'luce-quadro',
     name: 'Applique d’ottone sopra un quadro (origine a terra, come lui)',
     cat: 'garage',

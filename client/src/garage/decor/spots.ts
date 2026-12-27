@@ -24,6 +24,14 @@ interface Piece {
 }
 
 export const PIECES: Record<LuxuryId, Piece> = {
+  poster: {
+    asset: 'poster-capitana',
+    at: {
+      1: [[-28.87, 0, 3.6, EAST]],
+      2: [[-21.33, 0.6, 0.55, WEST]],
+      3: [[-15.3, 0.15, -5.67, SOUTH]],
+    },
+  },
   quadro: {
     asset: 'luce-quadro',
     at: {
@@ -73,7 +81,7 @@ export const PIECES: Record<LuxuryId, Piece> = {
   pendolo: {
     asset: 'pendolo-garage',
     half: [0.15, 0.95, 0.25],
-    at: { 3: [[-10.8, 0, -4.4, WEST]] },
+    at: { 3: [[-10.8, 0, -5.25, WEST]] },
   },
   bar: {
     asset: 'mobile-bar',

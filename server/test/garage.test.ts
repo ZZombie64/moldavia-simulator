@@ -7,6 +7,7 @@ import {
   LUXURY,
   LUXURY_IDS,
   LUXURY_MODES,
+  LUXURY_SOLD,
   RANKS,
   garageOf,
   inBase,
@@ -73,9 +74,19 @@ test('il salotto del capannone è base, il cortile lì davanti no', () => {
   assert.ok(inBase([-95.5, 0, 31]));
 });
 
+test('il poster della capitana c’è già nel box, senza comprarlo', async () => {
+  const [a] = await band('poster', ['a'], { garage: 1, money: 0 });
+  a!.go(HOME);
+  a!.say({ t: 'garage', action: { do: 'luxury', id: 'poster' } });
+  assert.equal(a!.lobby.gang.luxury, undefined);
+  a!.say({ t: 'garage', action: { do: 'deco', id: 'poster' } });
+  a!.say({ t: 'garage', action: { do: 'deco', id: 'quadro' } });
+  assert.deepEqual(rooms.get('poster')!.garage.state.deco, { poster: 1 });
+});
+
 test('gli abbellimenti: ognuno dal suo garage in su, una volta sola, coi soldi', async () => {
   for (const garage of GARAGE_LEVELS) {
-    const open = LUXURY_IDS.filter((id) => LUXURY[id].garage <= garage);
+    const open = LUXURY_SOLD.filter((id) => LUXURY[id].garage <= garage);
     assert.ok(open.length);
     const all = open.reduce((n, id) => n + LUXURY[id].price, 0);
     const [a] = await band(`lusso${garage}`, ['a'], { garage, money: all - 1 });

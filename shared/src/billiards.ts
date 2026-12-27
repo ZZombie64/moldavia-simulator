@@ -6,8 +6,11 @@ import type { Vec3 } from './index';
 // Il tiro lo decide il server; il rotolare si calcola qui a passi fissi, solo con somme, prodotti e radici, così viene
 // uguale per tutti.
 
-/** centro del tavolo nel mondo; è girato di un quarto: il lungo (z del tavolo) va da est a ovest */
-export const BILLIARD = { x: GARAGE_AT.x - 12.3, z: GARAGE_AT.z - 2.9 };
+/**
+ * centro del tavolo nel mondo; è girato di un quarto: il lungo (z del tavolo) va da est a ovest. Attorno resta quasi un
+ * metro da ogni lato, per girarci [chiesto da Phil, 27 dicembre]
+ */
+export const BILLIARD = { x: GARAGE_AT.x - 12.85, z: GARAGE_AT.z - 3.05 };
 /** da quanto lontano si gioca (m dal centro) */
 export const BILLIARD_REACH = 3.2;
 export const nearBilliard = (p: Vec3) =>

@@ -37,6 +37,7 @@ import {
   freshenerOf,
   hasFreshener,
   LUXURY_MODES,
+  hasLuxury,
   type LuxuryId,
   hasMattress,
   ownsPart,
@@ -351,7 +352,7 @@ export class Garage {
   private luxury(who: { name: string; pos: Vec3 }, id: string) {
     const { gang } = this.host;
     if (!inBase(who.pos) || !this.host.isDay()) return null;
-    if (!Object.hasOwn(LUXURY, id) || gang.luxury?.includes(id as LuxuryId)) return null;
+    if (!Object.hasOwn(LUXURY, id) || hasLuxury(gang, id as LuxuryId)) return null;
     const luxury = LUXURY[id as LuxuryId];
     if (lockOf(gang, luxury)) return T(() => lockOf(gang, luxury)!);
     return this.pay(who, LUXURY[id as LuxuryId], () => {
@@ -374,7 +375,7 @@ export class Garage {
   private deco(from: Vec3, id: string) {
     if (!inBase(from) || !Object.hasOwn(LUXURY_MODES, id)) return null;
     const what = id as LuxuryId;
-    if (!this.host.gang.luxury?.includes(what)) return null;
+    if (!hasLuxury(this.host.gang, what)) return null;
     const { deco } = this.state;
     // dal video si torna ai canali, da quello che c'era
     if (what === 'tv' && this.state.tv) {
