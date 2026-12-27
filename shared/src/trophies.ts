@@ -1,5 +1,5 @@
 import { CAR_KINDS, CAR_PARTS, carPartsOf } from './carParts';
-import { LUXURY_SOLD, garageOf } from './garage';
+import { LUXURY_IDS, garageOf } from './garage';
 import { rankOf } from './gear';
 import type { GangState } from './index';
 import { L, T, tl, type Txt } from './lang';
@@ -146,7 +146,7 @@ const HOW: Record<TrophyId, [TrophyGroup, Medal, Goal?]> = {
   ],
   biliardo: ['strada', 'bronzo'],
   cartone: ['strada', 'bronzo'],
-  salotto: ['strada', 'oro', goal(LUXURY_SOLD.length, (g) => g.luxury?.length ?? 0)],
+  salotto: ['strada', 'oro', goal(LUXURY_IDS.length, (g) => g.luxury?.length ?? 0)],
   notti: ['strada', 'argento', goal(25, (g) => g.nights)],
   leggende: ['strada', 'argento', goal(4, rankOf)],
   padroni: ['strada', 'oro', goal(6, rankOf)],
