@@ -129,6 +129,7 @@ export class Garage {
     this.luxury.sync(gang);
     this.billiards.sync(gang);
     this.getaway = { unlocked: getawayUnlocked(gang), owned: !!gang.getaway };
+    this.radio.won = this.car.won = this.getaway.unlocked;
     const bed = hasMattress(gang);
     if (bed !== this.mattress) {
       this.mattress = bed;

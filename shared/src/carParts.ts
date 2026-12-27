@@ -468,7 +468,7 @@ export const CAR_SINK: Record<CarKind, number> = {
   fuga: GETAWAY_CAR.sink,
   furgone: 0.03,
 };
-/** si può comprare dopo il primo colpo in banca riuscito */
+/** si può comprare dopo il primo colpo in banca riuscito (e da lì si prende anche RADIO_LOUD) */
 export const getawayUnlocked = (gang: { heist?: { wins: number } }) => (gang.heist?.wins ?? 0) > 0;
 
 /**

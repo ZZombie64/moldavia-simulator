@@ -461,6 +461,9 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       if (tape.blocked) void antenna.open();
     },
     tapeDebug: () => (st.song?.file ? tapeFile.debug() : tape.debug()),
+    set won(on: boolean) {
+      st.won = on;
+    },
     get radio() {
       return st.station;
     },

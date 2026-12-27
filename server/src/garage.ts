@@ -12,7 +12,7 @@ import {
   lockOf,
   rankOf,
   LIFT,
-  RADIO_STATIONS,
+  radioHas,
   carOnLift,
   carAtMechanic,
   nearMechanic,
@@ -151,7 +151,8 @@ export class Garage {
         if (inBase(who.pos)) this.state.light = a.on === true;
         return null;
       case 'radio':
-        if (inBase(who.pos) && isIndex(a.station, RADIO_STATIONS + 1)) this.state.radio = a.station;
+        if (inBase(who.pos) && radioHas(a.station, { won: getawayUnlocked(this.host.gang) }))
+          this.state.radio = a.station;
         return null;
       default:
         return null;
