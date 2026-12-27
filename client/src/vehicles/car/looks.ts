@@ -9,6 +9,7 @@ import { sitOn } from '../../characters/sit';
 import { clayMaterial } from '../../render/clay';
 import type { PointLight } from '../../render/lights';
 import type { Chassis } from './chassis';
+import { Freshener, UNDER_MIRROR } from './freshener';
 import { BODY_Y, GEAR_NAMES, HOOD_OPEN, LEVER, RIDE, WHEELS } from './data';
 import { MOST_SEATS } from './kinds';
 import { piece, rimOf } from './shell';
@@ -133,6 +134,23 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     }
   }
 
+  /** il profumino, sotto lo specchietto in mezzo */
+  const freshener = new Freshener();
+  const hang = () => {
+    const { mesh } = MIRRORS[0]!;
+    freshener.root.position.copy(mesh.position).add(UNDER_MIRROR);
+    mesh.parent!.add(freshener.root);
+  };
+  /** open: quanto sono giù i finestrini, 0–1 */
+  const swing = (dt: number, open: number) =>
+    freshener.update(dt, {
+      speed: speedNow(),
+      quat: quat(),
+      running: !!st.seats[0],
+      open,
+      van: shell.kind === 'furgone',
+    });
+
   /** un altro mezzo: scocca, volante, specchietti, corpo */
   function changeCar(kind: CarKind) {
     if (kind === shell.kind) return;
@@ -151,6 +169,7 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
       );
       shell.shown.add(x.mesh);
     }
+    hang();
     reshape();
   }
 
@@ -209,6 +228,8 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     const cam = new THREE.PerspectiveCamera(m.fov, m.w / m.h, 0.05, 120);
     return { ...m, rt, mesh, cam };
   });
+
+  hang();
 
   let mirrorTurn = 0;
 
@@ -562,6 +583,8 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
     root,
     moveWheels,
     moveControls,
+    freshener,
+    swing,
     moveHands,
     toMouth,
     moveLids,

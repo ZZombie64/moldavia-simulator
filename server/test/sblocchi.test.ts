@@ -3,11 +3,15 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
   CAR_PARTS,
+  CARTOON,
   CLOTHES_CLERK,
+  FRESHENERS,
+  FRESHENER_IDS,
   GEAR_LEVELS,
   OUTFIT,
   TROPHIES,
   TROPHY_IDS,
+  freshenerOf,
   UPGRADES,
   gearOf,
   lockOf,
@@ -127,4 +131,47 @@ test('i premi degli achievement: chiusi prima, in vendita dopo', async () => {
     a!.say({ t: 'gear', buy: `vest:${part}:${i}` });
     assert.ok(ownsCloth(gearOf(a!.lobby.gang, id), part, i), trophy);
   }
+});
+
+test('i profumini: niente soldi, solo il loro achievement', async () => {
+  const [a] = await band('profumi', ['a'], { garage: 1, money: 0 });
+  a!.go([-90, 0, 24]);
+  const hang = (id: string) => {
+    a!.say({ t: 'garage', action: { do: 'freshener', id } });
+    return freshenerOf(live('profumi'));
+  };
+  assert.equal(freshenerOf(a!.lobby.gang), 'alberello');
+  assert.equal(hang('toString'), 'alberello');
+  for (const id of FRESHENER_IDS) {
+    const { trophy } = FRESHENERS[id];
+    if (!trophy) continue;
+    const before = freshenerOf(live('profumi'));
+    assert.equal(hang(id), before, `${id}: ancora chiuso`);
+    (live('profumi').trophies ??= {})[trophy] = { at: 1, by: 'a' };
+    assert.equal(hang(id), id);
+  }
+  assert.equal(hang('alberello'), 'alberello');
+});
+
+test('il cartone: un minuto di fila, seduti e sul canale giusto', async () => {
+  const [a] = await band('cartone', ['a'], { garage: 3, luxury: ['tv'], money: 0 });
+  const got = () => !!live('cartone').trophies?.cartone;
+  const watch = (sit: number | undefined, s: number) => {
+    for (let i = 0; i < s; i++) {
+      a!.say({ t: 'move', pos: [-83, 0, 27], yaw: 0, carry: null, sit });
+      pass(1);
+    }
+  };
+  watch(0, CARTOON.seconds + 5);
+  assert.ok(!got(), 'canale sbagliato');
+  for (let i = 0; i < CARTOON.channel; i++)
+    a!.say({ t: 'garage', action: { do: 'deco', id: 'tv' } });
+  watch(undefined, CARTOON.seconds + 5);
+  assert.ok(!got(), 'in piedi');
+  watch(0, CARTOON.seconds - 10);
+  watch(undefined, 2);
+  watch(0, CARTOON.seconds - 10);
+  assert.ok(!got(), 'si è alzato a metà');
+  watch(0, 15);
+  assert.ok(got());
 });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   type CarKind,
   type CarParts,
+  type FreshenerId,
   type CarState,
   type ClientMessage,
   NO_PARTS,
@@ -77,6 +78,8 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     root,
     moveWheels,
     moveControls,
+    freshener,
+    swing,
     moveHands,
     toMouth,
     moveLids,
@@ -225,6 +228,16 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       if (spare === spareOn) return;
       spareOn = spare;
       this.setParts(ownParts);
+    },
+    /** un punto della macchina vicino al nodo del profumino (metri, davanti +x), nel mondo */
+    byMirror(x: number, y: number, z: number, out: THREE.Vector3) {
+      return freshener.root.parent!.localToWorld(
+        out.copy(freshener.root.position).add({ x, y, z }),
+      );
+    },
+    /** il profumino appeso allo specchietto */
+    set freshener(id: FreshenerId) {
+      freshener.look = id;
     },
     /** i pezzi della banda: si vedono (se non c'è un'anteprima), si sentono, e cambiano come va */
     setParts(parts: CarParts) {
@@ -417,6 +430,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       root.quaternion.copy(quat());
       moveWheels(dt);
       moveControls(dt);
+      swing(dt, windows.reduce((s, w) => s + w, 0) / windows.length);
       moveWindows(dt);
       moveHands(dt);
       moveLids(dt);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   carPartsOf,
+  freshenerOf,
   getawayUnlocked,
   hasMattress,
   NO_PARTS,
@@ -149,6 +150,7 @@ export class Garage {
       this.parts = parts;
       this.car.setParts(parts);
     }
+    this.car.freshener = freshenerOf(gang);
     this.car.setShelves(!!gang.van?.parts?.includes('scaffali'));
     const paint = paintOf(gang);
     if (paint !== this.paint) {

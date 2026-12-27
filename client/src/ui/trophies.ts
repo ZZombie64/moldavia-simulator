@@ -1,4 +1,5 @@
 import {
+  FRESHENERS,
   ICON_COLORS,
   L,
   OUTFIT,
@@ -33,15 +34,24 @@ export function trophyIcon(id: TrophyId, px = 5, grey = false) {
   return c;
 }
 
-/** i vestiti che si cominciano a vendere (locks.ts); se sono tanti, i primi e quanti altri */
+/** i vestiti che si cominciano a vendere (locks.ts; se sono tanti, i primi e quanti altri) e il profumino per la macchina */
 function unlocks(id: TrophyId) {
   const all = Object.values(OUTFIT)
     .flat()
     .filter((c) => c.trophy === id)
     .map((c) => c.name);
-  if (!all.length) return '';
+  const smell = Object.values(FRESHENERS).find((f) => f.trophy === id);
+  const hang = smell
+    ? L(
+        `Per lo specchietto: ${smell.name}`,
+        `For the mirror: ${smell.name}`,
+        `Para el retrovisor: ${smell.name}`,
+      )
+    : '';
+  if (!all.length) return hang;
   const list = all.slice(0, 2).join(', ') + (all.length > 2 ? ` +${all.length - 2}` : '');
-  return L(`Da Franciscu: ${list}`, `At Franciscu’s: ${list}`, `Con Franciscu: ${list}`);
+  const sold = L(`Da Franciscu: ${list}`, `At Franciscu’s: ${list}`, `Con Franciscu: ${list}`);
+  return hang ? `${sold} · ${hang}` : sold;
 }
 const small = (text: string, cls = '') => {
   const el = document.createElement('small');

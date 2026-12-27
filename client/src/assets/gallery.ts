@@ -120,7 +120,7 @@ for (const cat of ORDER) {
     const w = it.face ? it.max.x - it.min.x : it.max.z - it.min.z;
     const px = it.face ? x + it.max.x : x - it.min.z;
     const mid = it.face ? -(it.min.x + it.max.x) / 2 : (it.min.z + it.max.z) / 2;
-    const lift = it.min.y < -0.25 ? -it.min.y : 0; // le lampade da soffitto partono dal soffitto
+    const lift = it.min.y < -0.1 ? -it.min.y : 0; // quello che pende parte da più in alto
     stampAsset(ctx, it.id, px, lift, z, it.face ? Math.PI : -Math.PI / 2, {
       variant: it.variant || undefined,
     });

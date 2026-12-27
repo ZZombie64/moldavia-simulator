@@ -32,6 +32,7 @@ import { QUARTIERE_OVEST } from './catalog/citta/quartiereOvest';
 import { SCALA_PORTINAIA } from './catalog/citta/scalaPortinaia';
 import { VERDE } from './catalog/citta/verde';
 import { VESTITI } from './catalog/negozi/vestiti';
+import { PROFUMINI } from './catalog/oggetti/profumini';
 import { TROFEI } from './catalog/oggetti/trofei';
 import { NAVI } from './catalog/citta/navi';
 import { PORTO } from './catalog/navi/porto';
@@ -74,6 +75,7 @@ export const ASSETS: AssetDef[] = [
   ...NEGOZI,
   ...VESTITI,
   ...TROFEI,
+  ...PROFUMINI,
   ...VEICOLI,
   ...NAVI,
   ...PORTO,
@@ -104,6 +106,8 @@ export interface AssetOpts {
   stretch?: [number, number, number];
   /** materiale con meno rumore, per cose piccole viste da vicino (mani, bottino) */
   fine?: boolean;
+  /** quasi senza rumore: strati spessi un millimetro (profumini), che gonfiandosi si mescolerebbero */
+  tiny?: boolean;
   /** il numero libero dell'asset (k.n): altezza del sedile, lato della porta… */
   n?: number;
   /** solo stampAsset: pezzi da lasciar fuori, per tag (la porta della casetta, che si apre a parte) */
@@ -301,6 +305,7 @@ type Mats = Record<'clay' | 'glow' | 'decal' | 'glass', THREE.Material>;
 const GRAIN = {
   normale: [0.01, 4, undefined],
   fine: [0.004, 14, undefined],
+  minuta: [0.0004, 60, undefined],
   // lamiera: pannelli sottili che si toccano. Gonfiandosi di un centimetro aprivano le giunture e si
   // attraversavano (e, dato che il rumore sta nel mondo, cambiavano mentre la macchina andava)
   lamiera: [0.0015, 5, 0.006],
@@ -355,7 +360,9 @@ export function assetMesh(id: string, o: AssetOpts = {}) {
     b.add(geoOf(p), mat, p.colors ?? p.color);
   }
   const tags: Record<string, THREE.Group> = {};
-  const m = meshMats(o.fine ? 'fine' : getAsset(id).cat === 'veicoli' ? 'lamiera' : 'normale');
+  const m = meshMats(
+    o.tiny ? 'minuta' : o.fine ? 'fine' : getAsset(id).cat === 'veicoli' ? 'lamiera' : 'normale',
+  );
   for (const [key, b] of batches) {
     const [tag, layer] = key.split('|') as [string, Exclude<Layer, 'hidden'>];
     const g = b.build(m[layer]);

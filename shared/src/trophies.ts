@@ -50,7 +50,8 @@ export type TrophyId =
   | 'leggende'
   | 'padroni'
   | 'notti'
-  | 'armadio';
+  | 'armadio'
+  | 'cartone';
 
 /** quando è arrivato (ms) e chi l'ha preso (nome) */
 export interface TrophyGot {
@@ -144,6 +145,7 @@ const HOW: Record<TrophyId, [TrophyGroup, Medal, Goal?]> = {
     ),
   ],
   biliardo: ['strada', 'bronzo'],
+  cartone: ['strada', 'bronzo'],
   salotto: ['strada', 'oro', goal(LUXURY_IDS.length, (g) => g.luxury?.length ?? 0)],
   notti: ['strada', 'argento', goal(25, (g) => g.nights)],
   leggende: ['strada', 'argento', goal(4, rankOf)],
@@ -551,6 +553,16 @@ const ICONS: Record<TrophyId, string[]> = {
     'nnnnnnnn',
     'n......n',
   ],
+  cartone: [
+    '..g..g..',
+    '...gg...',
+    'nnnnnnnn',
+    'nccoocnn',
+    'ncooocny',
+    'nvvvvvnn',
+    'nnnnnnnn',
+    '.n....n.',
+  ],
 };
 
 export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
@@ -606,6 +618,10 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     padroni: it('Kings of Moldova', 'Arrivate all’ultimo grado'),
     notti: it('Night Shift', 'Venticinque notti di lavoro'),
     armadio: it('Walk-in Wardrobe', 'Uno di voi ha comprato 15 vestiti'),
+    cartone: it(
+      'Saturday Morning',
+      'Guarda un minuto del cartone, seduto davanti al televisore del garage',
+    ),
   };
   const en: Record<TrophyId, { name: string; desc: string }> = {
     tvNonna: it(
@@ -658,6 +674,10 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     padroni: it('Kings of Moldova', 'Reach the last rank'),
     notti: it('Night Shift', 'Twenty-five nights at work'),
     armadio: it('Walk-in Wardrobe', 'One of you has bought 15 pieces of clothing'),
+    cartone: it(
+      'Saturday Morning',
+      'Watch a minute of the cartoon, sitting in front of the garage TV',
+    ),
   };
   const es: typeof en = {
     tvNonna: it(
@@ -713,6 +733,10 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     padroni: it('Kings of Moldova', 'Llegad al último rango'),
     notti: it('Night Shift', 'Veinticinco noches de trabajo'),
     armadio: it('Walk-in Wardrobe', 'Uno de vosotros ha comprado 15 prendas'),
+    cartone: it(
+      'Saturday Morning',
+      'Mira un minuto de los dibujos, en el sofá o el sillón frente a la tele del garaje',
+    ),
   };
   const txt = tl(it_, en, es);
   const out = {} as Record<TrophyId, TrophyDef>;

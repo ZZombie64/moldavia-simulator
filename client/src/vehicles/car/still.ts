@@ -1,14 +1,23 @@
 import * as THREE from 'three';
-import { carStats, type CarParts } from '@game/shared';
+import { carStats, type CarParts, type FreshenerId } from '@game/shared';
 import { BODY_Y, WHEELS } from './data';
+import { Freshener, UNDER_MIRROR } from './freshener';
 import { CARS } from './kinds';
 import { buildBody, piece, rimOf } from './shell';
+
+const STILL = { speed: 0, quat: new THREE.Quaternion(), running: false, open: 0, van: false };
 
 /**
  * L'auto della banda ferma, solo da vedere (quella che non si usa, nel garage): la stessa scocca di quella che si guida
  * (shell.ts), con la sua vernice e i pezzi che ha montati. Origine a terra.
  */
-export function stillCar(parts: CarParts, paint: number, mattress: boolean, shelves = false) {
+export function stillCar(
+  parts: CarParts,
+  paint: number,
+  mattress: boolean,
+  shelves = false,
+  scent?: FreshenerId,
+) {
   const kind = parts.car ?? 'berlina';
   const { axle, radius, hub, steering, seats, coilZ, model } = CARS[kind];
   const { looks, lower } = carStats(parts);
@@ -41,6 +50,15 @@ export function stillCar(parts: CarParts, paint: number, mattress: boolean, shel
     spring.scale.set(wide, 0.43 - lower, wide);
     o.add(wheel, spring);
   }
+  // il profumino sotto lo specchietto, fermo
+  const { mirrors } = CARS[kind];
+  const mirror = (mirrors ? shell.anchors : shell.spots)['specchio-c']!;
+  const smell = new Freshener();
+  smell.look = scent ?? 'alberello';
+  smell.update(0, STILL);
+  smell.root.position.copy(mirror).add(UNDER_MIRROR);
+  smell.root.position.y -= mirrors?.drop ?? 0;
+  shell.shown.add(smell.root);
   const ring = piece(model.ring).group;
   const column = new THREE.Group();
   column.position.set(steering.x, steering.y + up, seats[0]!.z);

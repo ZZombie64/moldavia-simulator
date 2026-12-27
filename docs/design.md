@@ -211,9 +211,23 @@ e al terzo di fila gira la testa per 25 secondi. I modi stanno in `LUXURY_MODES`
 
 **I programmi del televisore** [scelti da Phil, 27 dicembre: calcio, F1, un anime di ragazze coi carri armati, notizie; il resto:
 proposta]: trasmissioni da 70–80 secondi in tondo, con più inquadrature, uguali per tutti (`client/src/garage/decor/tvShows/`).
-«Sâmbăta Fotbalistică» (Zimbru–Conserva Orhei, col cane in campo), «Marele Premiu al Codrului ’96», «Șenile și Fundițe» (il
-liceo nr. 34 di Chișinău va a scuola in carro armato: genere noto, personaggi e storia nostri), «Actualități» di TeleCodru. Il
+«Sâmbăta Fotbalistică» (Zimbru–Conserva Orhei, col cane in campo), «Marele Premiu al Codrului ’96», «Zamă și Șenile»
+(sotto), «Actualități» di TeleCodru. Il
 quinto canale è la neve.
+
+**Il cartone, «Zamă și Șenile»** [chiesto da Phil, 27 dicembre: una capitana chiassosa con una squadra senza un soldo; personaggi
+e storia: proposta]: la Căpitana Zamă (ciuffo prugna fermato da un cucchiaio di legno, lentiggini, mestolo), Frosina che tiene la
+cassa e Catinca che guida, su un carro col pentolone al posto della torretta. In cassa hanno 14 lei e un bottone, il cannone
+versa zeamă e chi le sfida prende il numero e si mette in fila. Phil aveva chiesto due nomi di un anime esistente: il gioco è
+originale, quindi il genere si riconosce ma ragazze, carro e battute sono nostri. Guardarne un minuto di fila da seduti è un
+achievement.
+
+**I profumini dello specchietto** [chiesti da Phil, 27 dicembre: un alberello con la fisica in tutte le macchine, altri carini
+dagli achievement, scelti in garage e mai comprati; quali e dietro a cosa: proposta]: `shared/src/fresheners.ts`. Dondolano per
+davvero: indietro col gas, avanti in frenata, in fuori nelle curve, coi finestrini giù li muove l’aria. Se ne sceglie uno per
+tutta la banda (officina del garage, scheda PROFUMI), uguale su berlina, auto della fuga e furgone, anche da parcheggiati. Solo da
+vedere. L’alberello c’è da subito; gli altri: gatto (nessuno vi ha visti), biscotto (Cookies), pesce (acquario), cassetta
+(mixtape), sardine (macchina piena), papera (uno scappa), luna (le notti), samovar, e la mini Căpitana Zamă (il cartone).
 
 **Sul divano e in poltrona ci si siede** [chiesto da Phil, 27 dicembre; posti e tasti: proposta]: E guardando il cuscino, due
 posti sul divano (in mezzo mancano le molle) e uno in poltrona, uno a testa. Da seduti E sul televisore apre il telecomando,

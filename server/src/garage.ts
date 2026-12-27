@@ -32,6 +32,10 @@ import {
   GANG_MOTO,
   motoUnlocked,
   LUXURY,
+  FRESHENERS,
+  type FreshenerId,
+  freshenerOf,
+  hasFreshener,
   LUXURY_MODES,
   type LuxuryId,
   hasMattress,
@@ -139,6 +143,8 @@ export class Garage {
         return this.tv(who, a);
       case 'shelves':
         return this.shelves(who);
+      case 'freshener':
+        return this.freshener(who.pos, a.id);
       case 'mattress':
         return this.mattress(who, a.on === true);
       case 'part':
@@ -351,6 +357,17 @@ export class Garage {
     return this.pay(who, LUXURY[id as LuxuryId], () => {
       gang.luxury = [...(gang.luxury ?? []), id as LuxuryId];
     });
+  }
+
+  /** il profumino allo specchietto: gratis, se l'achievement c'è */
+  private freshener(from: Vec3, id: string) {
+    const { gang } = this.host;
+    if (!inBase(from) || !Object.hasOwn(FRESHENERS, id)) return null;
+    const what = id as FreshenerId;
+    if (!hasFreshener(gang, what) || freshenerOf(gang) === what) return null;
+    gang.freshener = what;
+    this.host.gangChanged();
+    return null;
   }
 
   /** un abbellimento usato: il modo dopo, o una volta in più. Anche di notte */
