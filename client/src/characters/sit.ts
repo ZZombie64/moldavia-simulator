@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GETAWAY_SKY, SEDAN } from '../assets/catalog/veicoli/berlina';
 import { VAN_BODY } from '../assets/catalog/veicoli/furgone';
 import { HAND } from '../assets/gente';
+import { toForearm } from './snack';
 
 // Come si siede chi sta su un mezzo: ogni posto ha la sua posa (POSES), con la grandezza, la schiena, dove tengono le
 // mani (volante, manubrio) e dove poggiano i piedi. Gomiti e ginocchia si piegano da soli per arrivarci. Tutto nel
@@ -214,6 +215,8 @@ export interface Seated {
   hands(left: THREE.Vector3, right: THREE.Vector3): void;
   /** appena davanti alla bocca, nel mondo; `own`: vista da sé, più giù, se no la mano copre gli occhi */
   mouth(own?: boolean): THREE.Vector3;
+  /** mette qualcosa in mano */
+  give(side: 0 | 1, fist: THREE.Object3D): void;
   /** la punta del piede in su o in giù (rad) */
   foot(side: 0 | 1, up: number): void;
 }
@@ -316,6 +319,9 @@ export function sitOn({ group, tags, mouth }: Rig, kind: SeatKind, i = 0): Seate
           .copy(mouth ?? NO_MOUTH)
           .add(new THREE.Vector3(0, own ? -0.3 : -0.03, own ? -0.02 : -0.08)),
       ),
+    give(side, fist) {
+      tags[`avambraccio-${side ? 'd' : 's'}`]!.add(toForearm(fist, HAND));
+    },
     foot(side, up) {
       const { shoe, flat } = shoes[side]!;
       shoe.quaternion.copy(flat).multiply(tilt.setFromAxisAngle(X, up));

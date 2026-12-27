@@ -363,6 +363,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     d,
     kit,
     sendPlace,
+    others: () => st.others,
     signal,
   });
 

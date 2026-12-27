@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { PlayerState } from '@game/shared';
+import type { GroceryId, PlayerState } from '@game/shared';
+import { sfx } from '../audio/sfx';
 import { makePuppetRig } from '../characters/puppet';
 import { DriverHands, type Spot } from '../characters/driverHands';
 import { sitOn, type Seated, type SeatKind } from '../characters/sit';
@@ -140,8 +141,10 @@ export class SeatedRider {
   }
 
   /** la mano sinistra alla bocca (la destra dà gas): la sigaretta, o un boccone */
-  toMouth() {
-    this.hands?.toMouth(0, this.rider === this.selfId && !this.self);
+  toMouth(what?: GroceryId) {
+    this.hands?.toMouth(0, this.rider === this.selfId && !this.self, what, (k, pos) =>
+      sfx.munch(k, pos),
+    );
   }
 
   /** le mani a ogni fotogramma: seguono il manubrio, danno gas, tirano freno e frizione, cambiano marcia */

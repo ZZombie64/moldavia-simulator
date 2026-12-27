@@ -328,7 +328,8 @@ export function homeActions(n: NightParts, hide: Hide) {
         // il cane col salame: 0,8 s (buff dello Sputnik, Phil 16 dicembre; prima 1,5)
         const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 0.8 : 2.5;
         return {
-          key: `${f.apt}:${f.n}`,
+          // col cane la mano tiene il salame (characters/gestures.ts)
+          key: `${f.kind === 'cane' ? 'cane:' : ''}${f.apt}:${f.n}`,
           // coi biscotti dello Sputnik si fa prima
           time: () => (slow * (role === 'scassinatore' ? picker(gear).disarm : 1)) / perks.disarm,
           noise: 0.3,

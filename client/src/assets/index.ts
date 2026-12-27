@@ -26,6 +26,7 @@ import { SCALE_INTERNE } from './catalog/citta/scaleInterne';
 import { GARAGE } from './catalog/citta/garage';
 import { LUSSO } from './catalog/citta/lusso';
 import { NEGOZI } from './catalog/negozi/negozi';
+import { SPESA } from './catalog/negozi/spesa';
 import { PALAZZO19 } from './catalog/citta/palazzo19';
 import { QUARTIERE_EST } from './catalog/citta/quartiereEst';
 import { QUARTIERE_OVEST } from './catalog/citta/quartiereOvest';
@@ -73,6 +74,7 @@ export const ASSETS: AssetDef[] = [
   ...VERDE,
   ...SCALA_PORTINAIA,
   ...NEGOZI,
+  ...SPESA,
   ...VESTITI,
   ...TROFEI,
   ...PROFUMINI,

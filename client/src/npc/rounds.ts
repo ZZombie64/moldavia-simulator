@@ -39,6 +39,8 @@ export interface Rounds<J extends string> {
   /** dove si mette quando arriva qualcuno; senza, resta dov'è */
   desk?: readonly [number, number];
   act: Record<J, (m: Moves) => void>;
+  /** cosa fa con le mani mentre dà retta a qualcuno, sopra alle chiacchiere */
+  near?(m: Moves & { dt: number }): void;
 }
 
 export function createRounds<J extends string>(
@@ -102,6 +104,7 @@ export function createRounds<J extends string>(
     const w = t + own;
     if (k > 0.01) d.act[stop.job]({ tags, at: o.position, k, t: w });
     if (talking > 0.01) speak(tags, talking * (0.35 + 0.65 * pulse(w, 6, 3.6)), w);
+    if (talking > 0.01) d.near?.({ tags, at: o.position, k: talking, t: w, dt });
     const see = near ? (headTo(o.position, yaw, near) ?? 0) : 0;
     look += (see - look) * Math.min(1, dt * 5);
     if (tags.testa) tags.testa.rotation.y += look;

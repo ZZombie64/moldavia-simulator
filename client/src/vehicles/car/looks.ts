@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { type CarKind, type PartSlot, type PlayerState } from '@game/shared';
+import { type CarKind, type GroceryId, type PartSlot, type PlayerState } from '@game/shared';
 import { assetMesh } from '../../assets';
 import { DIAL, SEDAN_PARTS } from '../../assets/catalog/veicoli/veicoli';
+import { sfx } from '../../audio/sfx';
 import { DriverHands, spotOn } from '../../characters/driverHands';
 import { handGun } from '../../characters/handGun';
 import { makePuppetRig } from '../../characters/puppet';
@@ -417,7 +418,10 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
       seatRigs[me]?.tags[`braccio-${side}`]!.scale.setScalar(st.armed && !st.showSelf ? 0.001 : 1);
   }
   /** la mano alla bocca: la sigaretta, o un boccone */
-  const toMouth = (i: number) => seatHands[i]?.toMouth(1, i === chassis.mySeat() && !st.showSelf);
+  const toMouth = (i: number, what?: GroceryId) =>
+    seatHands[i]?.toMouth(1, i === chassis.mySeat() && !st.showSelf, what, (k, pos) =>
+      sfx.munch(k, pos),
+    );
 
   /** baule e cofano sulle loro cerniere */
   function moveLids(dt: number) {

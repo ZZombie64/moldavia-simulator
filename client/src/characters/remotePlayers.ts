@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   WEAPONS,
   wrapAngle,
+  type GroceryId,
   type Held,
   type ItemKind,
   type PlayerState,
@@ -9,11 +10,14 @@ import {
 } from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
+import { sfx } from '../audio/sfx';
+import { HAND } from '../assets/gente';
 import { RELOAD9, othersReload } from './reload9';
 import { ACTS, CARRYING, bodyAct, bodyWork, type Act, type Arm, type Work } from './gestures';
 import { handGun } from './handGun';
 import { makePuppetRig } from './puppet';
 import { sitOn, type Seated } from './sit';
+import { salameInFist, startSnack, toForearm, type Snacking } from './snack';
 import { createWobble, type Wobble } from './wobble';
 import { couchSeats, type CouchSeat } from '../world/garage/layout';
 
@@ -59,6 +63,9 @@ interface Puppet {
   /** il gesto che sta facendo e da quando (ms); il lavoro tenendo E */
   act: { kind: Act; at: number } | null;
   work: Work | null;
+  /** quello che sta mangiando o bevendo, e il salame che offre al cane */
+  snack: Snacking | null;
+  lure: THREE.Object3D | null;
   /** il Forte che tiene qualcuno: braccia in avanti */
   lifting: boolean;
   /** seduto nel garage: dove, e la testa com'è da dritta */
@@ -182,6 +189,21 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     const sides = e.weapon ? ([0] as const) : ([0, 1] as const);
     if (e.carry && !e.weapon) for (const s of sides) bend(e, s, CARRYING, 1);
     if (e.work) for (const s of sides) bend(e, s, bodyWork(e.work, now / 1000, s ? 1 : -1), 1);
+    if (e.snack) {
+      const { snack } = e;
+      const pos = e.obj.position;
+      if (snack.tick(STEP, [pos.x, pos.y + 1.4, pos.z]) || e.work) {
+        snack.drop();
+        e.snack = null;
+        // chi cammina rimette giù le braccia da sé, ma non i gomiti
+        for (const b of e.elbows) b?.rotation.set(0, 0, 0);
+        return;
+      }
+      const main = e.weapon ? 0 : 1;
+      bend(e, main, snack.arm(), snack.weight());
+      if (!e.weapon && snack.side) bend(e, 0, snack.otherArm(), snack.weight());
+      return;
+    }
     if (!e.act) return;
     const { time, both } = ACTS[e.act.kind];
     const t = (now - e.act.at) / 1000 / time;
@@ -266,6 +288,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
               : null,
             act: null,
             work: null,
+            snack: null,
+            lure: null,
             downUntil: 0,
           };
           puppets.set(p.id, e);
@@ -279,6 +303,11 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         if (e.lifting && !p.lift) for (const a of [e.arms.s, e.arms.d]) a?.rotation.set(0, 0, 0);
         e.lifting = !!p.lift;
         e.work = p.work ?? null;
+        if ((e.work === 'feed' && p.role !== 'fred') !== !!e.lure) {
+          e.lure?.removeFromParent();
+          e.lure = e.lure ? null : toForearm(salameInFist(), HAND);
+          if (e.lure) e.elbows[1]?.add(e.lure);
+        }
         setCarry(e, p.carry);
         setHeld(e, p.held);
         setWeapon(e, p.weapon ?? null);
@@ -344,6 +373,16 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     act(id: string, kind: Act) {
       const e = puppets.get(id);
       if (e) e.act = { kind, at: performance.now() };
+    },
+    /** mangia o beve qualcosa dello Sputnik */
+    snack(id: string, what: GroceryId) {
+      const e = puppets.get(id);
+      if (!e) return;
+      e.snack?.drop();
+      e.act = null;
+      e.snack = startSnack(what, (k, pos) => sfx.munch(k, pos));
+      e.elbows[e.weapon ? 0 : 1]?.add(toForearm(e.snack.main, HAND));
+      if (e.snack.side && !e.weapon) e.elbows[0]?.add(toForearm(e.snack.side, HAND));
     },
     /** ha sparato: l'arma gli scatta in su */
     shot(id: string) {

@@ -25,7 +25,7 @@ export interface ShopPage {
 }
 
 export abstract class Shop<D extends ShopDeps = ShopDeps> {
-  private readonly panel = document.createElement('div');
+  protected readonly panel = document.createElement('div');
   private open = false;
 
   constructor(

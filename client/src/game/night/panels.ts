@@ -1,4 +1,4 @@
-import type { ClientMessage } from '@game/shared';
+import type { ClientMessage, PlayerState } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { ArmsShop } from '../../market/arms';
 import { ClothesShop } from '../../market/clothes';
@@ -11,11 +11,13 @@ export function createPanels({
   d,
   kit,
   sendPlace,
+  others,
   signal,
 }: {
   d: NightDeps;
   kit: Kit;
   sendPlace(): void;
+  others(): readonly PlayerState[];
   signal: AbortSignal;
 }) {
   const { net, garage } = d;
@@ -31,7 +33,17 @@ export function createPanels({
     },
   });
   // lo Sputnik (il minimarket sul viale), i vestiti di Franciscu, le armi del garage aperto nel palazzo 12 (Davide)
-  const market = isDay ? new Market(till('grocery'), signal) : null;
+  const market = isDay
+    ? new Market(
+        {
+          ...till('grocery'),
+          scene: d.scene,
+          camera: d.camera,
+          players: others,
+        },
+        signal,
+      )
+    : null;
   const clothes = isDay
     ? new ClothesShop({ ...till('gear'), scene: d.scene, camera: d.camera, role: kit.role }, signal)
     : null;
