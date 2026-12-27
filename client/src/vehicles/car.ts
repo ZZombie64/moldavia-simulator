@@ -8,6 +8,7 @@ import {
   type PlayerState,
   carStats,
 } from '@game/shared';
+import { antenna } from '../audio/antenna';
 import { sfx } from '../audio/sfx';
 import type { Physics } from '../world/physics';
 import { createCabin } from './car/cabin';
@@ -457,7 +458,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     /** mette una canzone da YouTube (dai posti davanti) */
     playTape(id: string) {
       st.send({ t: 'carCtl', tape: id });
-      if (tape.blocked) tape.openOutside(id, 0);
+      if (tape.blocked) void antenna.open();
     },
     tapeDebug: () => (st.song?.file ? tapeFile.debug() : tape.debug()),
     get radio() {

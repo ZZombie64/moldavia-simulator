@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => {
     plugins: [modelli()],
     envDir: '..', // .env nella root del monorepo
     build: {
+      // il gioco, e la pagina dell'antenna che si apre nel browser
+      rollupOptions: { input: ['index.html', 'antenna.html'] },
       chunkSizeWarningLimit: 1000, // three.js da solo pesa ~600 kB
     },
     server: {

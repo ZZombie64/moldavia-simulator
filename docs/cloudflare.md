@@ -21,6 +21,9 @@ si costruisca.
 - Il Client Secret di Discord è un secret del Worker (`wrangler secret put`), mai nel repo; l'ID dell'app è pubblico ed
   è in `wrangler.toml`.
 
+- L'antenna (`server/src/antenna.ts`, `/api/antenna`) ha WebSocket suoi: chi trasmette manda circa 10 messaggi al secondo
+  (1 Mbit/s), e solo se qualcuno guarda. A chi ha la linea lenta si salta avanti, così niente si accumula in memoria.
+
 ## Limiti del piano gratuito
 
 - 100.000 richieste al giorno per i Durable Objects. Secondo Cloudflare i messaggi in arrivo dai giocatori contano 20 a

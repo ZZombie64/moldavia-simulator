@@ -1656,7 +1656,7 @@ export function loopTrack(url: string, from: number, len: number) {
 }
 
 /** un file audio che esce dall'altoparlante della macchina; null finché l'audio non è partito (primo clic) */
-export function speaker(el: HTMLAudioElement, group: 'radio' | 'music' = 'radio') {
+export function speaker(el: HTMLAudioElement | null, group: 'radio' | 'music' = 'radio') {
   if (!ctx) return null;
   const c = ctx;
   const lp = c.createBiquadFilter();
@@ -1664,8 +1664,13 @@ export function speaker(el: HTMLAudioElement, group: 'radio' | 'music' = 'radio'
   const g = c.createGain();
   g.gain.value = 0;
   const pan = c.createStereoPanner();
-  c.createMediaElementSource(el).connect(lp).connect(g).connect(pan).connect(mixer[group]);
+  if (el) c.createMediaElementSource(el).connect(lp);
+  lp.connect(g).connect(pan).connect(mixer[group]);
   return {
+    ctx: c,
+    /** senza file: qui si attacca il suono */
+    input: lp as AudioNode,
+    mute: () => void g.gain.setTargetAtTime(0, c.currentTime, 0.1),
     /** pos null = seduti dentro; open = finestrini giù (0..1): chiusi, da fuori arrivano solo i bassi */
     set(pos: [number, number, number] | null, range: number, open: number) {
       const t = c.currentTime;

@@ -4,7 +4,8 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
-import { WS_PATH } from '@game/shared';
+import { ANTENNA_MAX, ANTENNA_PATH, WS_PATH } from '@game/shared';
+import { antennaLink, handleAntenna } from './antenna.js';
 import { env } from './env.js';
 import { handleConnection, health, rooms, token } from './game.js';
 import { setGangStore } from './gangs.js';
@@ -35,6 +36,14 @@ app.post('/api/token', async (req, res) => {
 
 mountTapes(app, rooms);
 
+app.get(ANTENNA_PATH, (req, res) => {
+  const proto = req.get('x-forwarded-proto')?.split(',')[0] ?? req.protocol;
+  const origin = `${proto}://${req.get('host')}`;
+  const link = antennaLink(rooms, req.get('x-key') ?? '', origin, req.get('x-lang') ?? '');
+  if (!link) return void res.status(403).end();
+  res.set('Cache-Control', 'no-store').json(link);
+});
+
 // In produzione il server serve anche il client buildato: un solo URL da mappare.
 const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 // Il gioco pesa 3 MB: compresso una volta sola e tenuto in memoria, dal tunnel arriva in un terzo del tempo.
@@ -56,9 +65,20 @@ if (existsSync(clientDist)) app.use(express.static(clientDist));
 
 const server = createServer(app);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+const antennaWss = new WebSocketServer({ noServer: true, maxPayload: ANTENNA_MAX });
 
 server.on('upgrade', (req, socket, head) => {
-  if (new URL(req.url ?? '', 'http://x').pathname !== WS_PATH) return void socket.destroy();
+  const path = new URL(req.url ?? '', 'http://x').pathname;
+  if (path === ANTENNA_PATH)
+    return antennaWss.handleUpgrade(req, socket, head, (ws) => {
+      const c = handleAntenna(ws, rooms);
+      ws.on('message', (raw, binary) =>
+        binary ? c.binary(raw as Buffer) : c.text(raw.toString()),
+      );
+      ws.on('close', () => c.close());
+      ws.on('error', () => ws.close());
+    });
+  if (path !== WS_PATH) return void socket.destroy();
   wss.handleUpgrade(req, socket, head, (ws) => {
     const c = handleConnection(ws);
     ws.on('message', (raw) => c.message(raw.toString()));

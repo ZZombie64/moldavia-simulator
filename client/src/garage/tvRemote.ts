@@ -1,5 +1,6 @@
 import { L, youtubeId, type GarageState } from '@game/shared';
 import { $ } from '../ui/dom';
+import { antenna } from '../audio/antenna';
 import { sfx } from '../audio/sfx';
 import type { Act } from './device';
 import { tvVideo } from './decor/tvVideo';
@@ -29,6 +30,7 @@ export class TvRemote {
           'No parece un enlace de YouTube.',
         ));
       this.act({ do: 'tv', id });
+      if (tvVideo().broken) void antenna.open();
       this.leave();
     });
     this.form.addEventListener('click', (e) => {
@@ -41,7 +43,7 @@ export class TvRemote {
       if (what === 'dopo') this.act({ do: 'tv', skip: 15 });
       if (what === 'canale') this.act({ do: 'deco', id: 'tv' });
       if (what === 'spegni') this.act({ do: 'tv', off: true });
-      if (what === 'browser') tvVideo().openOutside();
+      if (what === 'antenna') void antenna.open(true);
       if (what === 'via' || what === 'spegni') this.leave();
     });
     // mentre si scrive i tasti restano qui; ESC chiude
@@ -79,8 +81,8 @@ export class TvRemote {
     const { tv } = this.state();
     const show = (what: string, on: boolean) =>
       this.form.querySelector(`[data-tv="${what}"]`)!.classList.toggle('hidden', !on);
-    for (const b of ['pausa', 'prima', 'dopo']) show(b, !!tv && !tvVideo().broken);
-    show('browser', !!tv && tvVideo().broken);
+    for (const b of ['pausa', 'prima', 'dopo']) show(b, !!tv);
+    show('antenna', !!tv && tvVideo().broken && !antenna.up);
     this.form.querySelector('[data-tv="pausa"]')!.textContent =
       tv?.stop !== undefined
         ? L('▶ RIPRENDI', '▶ RESUME', '▶ SEGUIR')

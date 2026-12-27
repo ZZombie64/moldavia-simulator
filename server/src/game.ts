@@ -16,6 +16,7 @@ import { Room } from './room.js';
 import { isVec, send } from './room/kit.js';
 import type { GameSocket } from './socket.js';
 import { gangCount, hold, openSave, release } from './gangs.js';
+import { dropAntenna } from './antenna.js';
 import { dropTapes } from './tapes.js';
 
 // Il server senza il trasporto: stanze, ingresso, messaggi. index.ts (Node) e worker.ts (Cloudflare) ci
@@ -321,6 +322,7 @@ function createRoom(id: string, saveKey: string) {
     rooms.delete(id);
     release(room.saveKey);
     dropTapes(room);
+    dropAntenna(room);
   });
   rooms.set(id, room);
   return room;

@@ -65,8 +65,8 @@ qui sotto servono per provarlo su Discord dal proprio PC.
 7. In Discord entra in un canale vocale → Activities → Moldavia Simulator.
 
 Il tunnel di prova cambia indirizzo a ogni avvio: va riaggiornato negli URL Mappings. Si gioca finché PC, server e
-tunnel restano accesi. YouTube dentro Discord è bloccato: U apre la canzone nel browser; nel gioco suonano le stazioni e
-i file audio caricati con Y.
+tunnel restano accesi. YouTube dentro Discord è bloccato: lo porta l'antenna, una pagina che uno della banda apre nel
+browser (`client/antenna.html`).
 
 ## Comandi
 

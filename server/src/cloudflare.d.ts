@@ -27,7 +27,9 @@ interface CfFetcher {
 interface CfWebSocket {
   readonly readyState: number;
   accept(): void;
-  send(data: string): void;
+  /** come arrivano i messaggi non di testo */
+  binaryType: 'blob' | 'arraybuffer';
+  send(data: string | Uint8Array): void;
   close(code?: number, reason?: string): void;
   addEventListener(type: 'message', cb: (e: { data: string | ArrayBuffer }) => void): void;
   addEventListener(type: 'close' | 'error', cb: () => void): void;

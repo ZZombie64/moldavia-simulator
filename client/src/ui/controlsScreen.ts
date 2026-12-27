@@ -241,9 +241,9 @@ const CAR = (): Line[] => [
   [
     'U',
     L(
-      'aprire nel browser la canzone di YouTube',
-      'open the YouTube song in your browser',
-      'abrir en el navegador la canción de YouTube',
+      'canzone di YouTube nel browser; in Discord, accende l’antenna',
+      'YouTube song in the browser; in Discord, turns the aerial on',
+      'canción de YouTube en el navegador; en Discord, enciende la antena',
     ),
   ],
   ['F', L('finestrino', 'window', 'ventanilla'), L('premi ◐ R', 'press ◐ R', 'pulsa ◐ R')],
