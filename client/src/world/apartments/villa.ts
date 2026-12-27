@@ -902,6 +902,18 @@ export function buildVilla(
           flight: (p) => (attic || villaLocal(b, p.x, p.z)[1] < TURN.zm ? 0 : 1),
         }
       : undefined,
+    onRug(x, z) {
+      const [lx, lz] = villaLocal(b, x, z);
+      const m = 0.3;
+      return furniture.some(
+        (t) =>
+          /^tappeto(-corsia)?$/.test(t.id ?? '') &&
+          lx > t.u0 - m &&
+          lx < t.u1 + m &&
+          lz > t.v0 - m &&
+          lz < t.v1 + m,
+      );
+    },
     /**
      * 0 soggiorno, 1 cucina, 2 stanza della stufa, 3 camera (o la stanza della scala), 4 corridoio; di sopra 5 camera
      * dei genitori, 6 camera dei figli, 7 pianerottolo; 8 la soffitta della casetta

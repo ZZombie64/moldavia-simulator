@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { L, type Vec3, fullOutfit } from '@game/shared';
 import { sfx } from '../../audio/sfx';
-import { TRAP_NAME } from '../../items/traps';
+import { BUCKET_SECS, TRAP_NAME } from '../../items/traps';
 import { toast } from '../../ui/screens';
 import { dressedForWedding } from '../party';
 import type { Body } from './body';
@@ -112,7 +112,14 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
       dt,
       st.down || st.hideout
         ? null
-        : { pos: player.feet, crouching: player.crouching, running: player.running },
+        : {
+            pos: player.feet,
+            crouching: player.crouching,
+            running: player.running,
+            moving: player.moving,
+            torch: torchOn(),
+            look: camera.getWorldDirection(new THREE.Vector3()),
+          },
       people.map((p) => (p.id === net.selfId ? player.feet : p.pos)),
     );
     if (tr.tripped) {
@@ -160,6 +167,50 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
         ),
       );
     }
+    if (tr.doused) {
+      st.bucket = BUCKET_SECS;
+      d.glitch(0.8);
+      toast(
+        L(
+          'SBLAM! Un secchio d’acqua in testa. Non vedi niente: E per levartelo.',
+          'CLANG! A bucket of water on your head. You can’t see a thing: E to take it off.',
+          '¡CLONC! Un cubo de agua en la cabeza. No ves nada: E para quitártelo.',
+        ),
+      );
+    }
+    if (tr.stuck) {
+      st.glued = 6;
+      toast(
+        L(
+          'CIAC. Colla da topi: le scarpe non vengono via.',
+          'SQUELCH. Rat glue: your shoes won’t come off the floor.',
+          'CHOF. Cola para ratas: los zapatos no se despegan.',
+        ),
+      );
+    }
+    if (tr.slipped) {
+      toast(
+        L(
+          'Biglie! Le gambe vanno per conto loro.',
+          'Marbles! Your legs go their own way.',
+          '¡Canicas! Las piernas van por su cuenta.',
+        ),
+      );
+      body.trap();
+      body.fall(
+        new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw))
+          .multiplyScalar(2.5)
+          .setY(2.2),
+      );
+    }
+    if (tr.peeked)
+      toast(
+        L(
+          'Il pappagallo ha aperto un occhio: torcia giù e chinati, o copri la gabbia.',
+          'The parrot opened one eye: torch down and crouch, or cover the cage.',
+          'El loro ha abierto un ojo: baja la linterna y agáchate, o tapa la jaula.',
+        ),
+      );
     if (tr.growled)
       toast(
         L(

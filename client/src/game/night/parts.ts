@@ -39,6 +39,7 @@ import { toast } from '../../ui/screens';
 import { createElevator } from '../../world/elevator';
 import { createGuide } from '../guide';
 import type { NightDeps } from '../night';
+import { createBuckets } from './bucket';
 import { createNightClock } from './clock';
 import { createGuns } from './guns';
 import { type Homes, createHomes } from './homes';
@@ -75,6 +76,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     view,
     remotes,
   } = kit;
+  const buckets = createBuckets(d, st, kit);
   const houses: Homes = createHomes(d, st, kit, () => clock.seconds);
   const {
     sightBlocked,
@@ -624,6 +626,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     atWindow,
     heistDown,
     smoking,
+    buckets,
     car,
     moped,
     elevator,

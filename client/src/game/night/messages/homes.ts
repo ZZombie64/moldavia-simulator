@@ -60,6 +60,7 @@ export function homeMessages(n: NightParts, body: Body) {
     aquariums,
     phones,
     villas,
+    buckets,
     partyApt,
     party,
     porters,
@@ -134,11 +135,17 @@ export function homeMessages(n: NightParts, body: Body) {
                 'It wags its tail. Friends for life.',
                 'Mueve la cola. Amigos para siempre.',
               )
-            : L(
-                `Disarmata: ${TRAP_NAME[msg.trap]}.`,
-                `Disarmed: ${TRAP_NAME[msg.trap]}.`,
-                `Desarmada: ${TRAP_NAME[msg.trap]}.`,
-              ),
+            : msg.trap === 'pappagallo'
+              ? L(
+                  'Per lui è notte. Buona notte.',
+                  'It’s night-time for him now. Sweet dreams.',
+                  'Para él ya es de noche. Buenas noches.',
+                )
+              : L(
+                  `Disarmata: ${TRAP_NAME[msg.trap]}.`,
+                  `Disarmed: ${TRAP_NAME[msg.trap]}.`,
+                  `Desarmada: ${TRAP_NAME[msg.trap]}.`,
+                ),
         );
       }
     },
@@ -167,7 +174,26 @@ export function homeMessages(n: NightParts, body: Body) {
           );
         return;
       }
-      if (msg.by === net.selfId && !['topi', 'corrente', 'tagliola'].includes(msg.trap))
+      if (msg.trap === 'secchio') buckets.on(msg.by);
+      // queste lo dicono già da sole quando ci si mette il piede (game/night/neighbours.ts)
+      const said = ['topi', 'corrente', 'tagliola', 'secchio', 'colla', 'biglie'];
+      if (msg.by === net.selfId && msg.trap === 'pappagallo')
+        toast(
+          L(
+            '«AL LADRO! AL LADRO!» Il pappagallo ti ha visto.',
+            '“THIEF! THIEF!” The parrot saw you.',
+            '«¡AL LADRÓN! ¡AL LADRÓN!» El loro te ha visto.',
+          ),
+        );
+      else if (msg.by === net.selfId && msg.trap === 'campanello')
+        toast(
+          L(
+            'DRIIIN! C’era un campanello sotto lo zerbino. Staccagli il filo!',
+            'RIIING! There was a bell under the doormat. Pull its wire!',
+            '¡RIIING! Había un timbre bajo el felpudo. ¡Arráncale el cable!',
+          ),
+        );
+      else if (msg.by === net.selfId && !said.includes(msg.trap))
         toast(
           L(
             `Hai fatto scattare ${TRAP_NAME[msg.trap]}! L’ha sentito tutto il palazzo.`,

@@ -747,6 +747,7 @@ export class Room {
     this.quarter.tickCries(now, dt);
     this.bodies.tick(now);
     this.residents.tickSleep(now, dt);
+    this.homes.tick(now);
     this.quarter.tickCalls(now);
     this.alarm.shout(now);
     this.job.tickSetups(now);

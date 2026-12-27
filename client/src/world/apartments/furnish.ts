@@ -2,6 +2,7 @@ import { DRAWER_FURNITURE } from '@game/shared';
 import type { RGB } from '../../render/clay';
 import { assetBounds, type AssetOpts } from '../../assets';
 import type { Face, P2, Plan, Room } from './apartmentPlans';
+import { THEMES, type themesOf } from './temi';
 
 // L'arredo che cambia da casa a casa: dopo i mobili della pianta (apartmentPlans.ts), qui si prova a
 // mettere lungo i muri qualche mobile in più, e cose appese dove il muro è libero. Niente finisce sul
@@ -213,6 +214,8 @@ export interface FurnishDeps {
   fabric(): RGB;
   front: number;
   back: number;
+  /** le stanze a tema da provare, nelle piante che non ne hanno una fatta apposta (temi.ts) */
+  themes: ReturnType<typeof themesOf>;
 }
 
 export function furnishMore(d: FurnishDeps) {
@@ -320,6 +323,26 @@ export function furnishMore(d: FurnishDeps) {
       ),
     );
   };
+  /** un posto libero contro un muro della stanza per un ingombro qualsiasi */
+  const corner = (r: Room, b: Taken, tries: number): { at: P2; face: Face } | null => {
+    for (let i = 0; i < tries; i++) {
+      const face = (['u+', 'u-', 'v+', 'v-'] as const)[Math.floor(rnd() * 4)]!;
+      const s = face === 'u+' || face === 'v+' ? 1 : -1;
+      const alongV = face === 'u+' || face === 'u-';
+      const [lo, hi] = alongV ? [r.v0 + b.v1, r.v1 - b.v1] : [r.u0 + b.v1, r.u1 - b.v1];
+      if (hi < lo) continue;
+      const along = lo + rnd() * (hi - lo);
+      const gap = 0.03 - b.u0;
+      const wall = alongV ? (s > 0 ? r.u0 : r.u1) : s > 0 ? r.v0 : r.v1;
+      const at: P2 = alongV ? [wall + s * gap, along] : [along, wall + s * gap];
+      const [a, c] = [Math.min(s * b.u0, s * b.u1), Math.max(s * b.u0, s * b.u1)];
+      const t: Taken = alongV
+        ? { u0: at[0] + a, u1: at[0] + c, v0: at[1] - b.v1, v1: at[1] + b.v1, y0: 0, y1: b.y1 }
+        : { u0: at[0] - b.v1, u1: at[0] + b.v1, v0: at[1] + a, v1: at[1] + c, y0: 0, y1: b.y1 };
+      if (free(t, r) && backed(t, face)) return { at, face };
+    }
+    return null;
+  };
   const used = new Set<string>();
   const place = (id: string, r: Room, tries: number) => {
     const o: AssetOpts = {
@@ -368,9 +391,27 @@ export function furnishMore(d: FurnishDeps) {
     while (n > 0 && bag.length)
       if (place(bag.splice(Math.floor(rnd() * bag.length), 1)[0]!, r, tries)) n--;
   };
+  // la mania di chi ci abita prende i muri migliori: se il mobile principale non ci sta, si prova la prossima
+  for (const { room, theme } of d.themes) {
+    const { floor, wall } = THEMES[theme];
+    if (!place(floor[0]!, room, 120)) continue;
+    for (const id of [...floor.slice(1), ...wall]) place(id, room, 60);
+    break;
+  }
   for (const r of plan.rooms) {
     const area = (r.u1 - r.u0) * (r.v1 - r.v0);
     some(FLOOR[r.kind], r, Math.max(1, Math.round(area / 7)) + (rnd() < 0.5 ? 1 : 0), 26);
     some(WALL[r.kind], r, Math.max(1, Math.round(area / 9)) + (rnd() < 0.5 ? 1 : 0), 18);
   }
+  // l'ultimo angolo rimasto, meglio in soggiorno: lì una notte può stare il pappagallo (items/traps.ts)
+  const cage = footprint('trappola-pappagallo', 0, 0, 'u+', { variant: 'gabbia' });
+  const rooms = [...plan.rooms].sort(
+    (a, b) => +(b.kind === 'soggiorno') - +(a.kind === 'soggiorno'),
+  );
+  for (const r of rooms) {
+    if (r.kind === 'bagno') continue;
+    const at = corner(r, cage, 60);
+    if (at) return at;
+  }
+  return null;
 }

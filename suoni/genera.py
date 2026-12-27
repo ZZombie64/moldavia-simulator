@@ -16,7 +16,7 @@ import kit
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'src', 'audio', 'suoni')
 GAP = 0.05
 #: gli anelli: si scrivono con un pezzo in più prima e dopo, così il giro non sente la compressione del file
-LOOPS = {'argano', 'fusa'}
+LOOPS = {'argano', 'fusa', 'campanello'}
 #: questi restano cupi: niente presenza aggiunta
 DARK = {'passo-dentro', 'passo-fuori'}
 #: la stanza in cui è registrato: durata, coda, quanto è buia

@@ -8,6 +8,7 @@ import { APPESI } from './catalog/casa/appesi';
 import { ARMI } from './catalog/oggetti/armi';
 import { ARSENALE } from './catalog/oggetti/arsenale';
 import { ARREDI } from './catalog/casa/arredi';
+import { TEMA } from './catalog/casa/tema';
 import { ATTREZZI } from './catalog/oggetti/attrezzi';
 import { BORSE } from './catalog/oggetti/borse';
 import { BOTTINO } from './catalog/oggetti/bottino';
@@ -54,6 +55,7 @@ export type { AssetDef, Category } from './kit';
 export const ASSETS: AssetDef[] = [
   ...CASA,
   ...ARREDI,
+  ...TEMA,
   ...APPESI,
   ...GARAGE,
   ...LUSSO,

@@ -692,6 +692,55 @@ def _():
     return mix(.5, (0, click(.003, 1800), 1.6), (0, knock(640, .12, 1), 1.1), (.004, modal(.35, [(1240, .06, .5), (2530, .04, .35), (3870, .03, .25)]), .35), (.055, knock(570, .1), .4))
 
 
+@suono('campanello', 1, .17)
+def _():
+    """il campanello a pila dello zerbino: il martelletto batte in tondo su una campana ammaccata"""
+    s, k = 1.2, 21
+    hit = [(1870, .11, 1), (1893, .1, .8), (4130, .05, .5), (6680, .03, .25)]
+    y = np.zeros(n_(s) * 2)
+    for i in range(k * 2):
+        x = modal(.4, hit, spread=.002) * u(.75, 1) + np.pad(click(.002, 2500), (0, n_(.4)))[:n_(.4)] * .5
+        j = n_(i * s / k)
+        m = min(len(x), len(y) - j)
+        y[j:j + m] += x[:m]
+    return bp(y[n_(s):], 900, 8000, 1)
+
+
+@suono('pappagallo', 3, .2, ('stanza', .2))
+def _():
+    """uno che ha imparato a gridare «al ladro» da un ubriaco"""
+    f = u(620, 720)
+    def w(sec, a, b, v):
+        return voice(sec, [(0, a), (sec * .35, b), (sec, a * .8)], v, .3, .9, 1.55, 1)
+    return mix(1.3, (0, w(.2, f, f * 1.25, [(0, 'a'), (.2, 'E')]), .8), (.24, w(.3, f * 1.2, f * 1.7, [(0, 'a'), (.3, 'a')]), 1), (.56, w(.5, f * 1.5, f * 1.1, [(0, 'o'), (.5, 'u')]), 1),
+               (.24, bp(white(.3), 2600, 6500) * dec(.3, .1), .25))
+
+
+@suono('secchio', 2, .3, ('stanza', .3))
+def _():
+    return mix(1.5, (0, metal(310, .22, 14, 1.2, .4), 1), (0, click(.004, 1500), 1.8), (0, thump(120, .2, .04), .8), (.31, metal(360, .12, 11, .8, .5), .4), (.52, metal(340, .1, 11, .7, .5), .25),
+               (.04, sweep_lp(pink(1.1), 5000, 600, .8) * pts(1.1, (0, 0), (.03, 1), (.4, .35), (1.1, 0)), .9))
+
+
+@suono('colla', 3, .13, ('stanza', .12))
+def _():
+    s = .55
+    b = [(u(.02, .4), np.sin(TAU * (f0 * T(.05) + f0 * 3 * T(.05) ** 2)) * dec(.05, .014), u(.2, .6)) for f0 in R.uniform(180, 620, 14)]
+    return mix(s, (0, thump(85, .15, .03), .8), (.03, bp(pink(.4), 250, 1700) * pts(.4, (0, 0), (.05, 1), (.2, .3), (.3, .8), (.4, 0)), 1), *b)
+
+
+@suono('biglie', 2, .19, ('stanza', .25))
+def _():
+    k = []
+    for _ in range(16):
+        t0, g, f = u(0, .35), u(.4, 1), u(2300, 4600)
+        d = u(.09, .2)
+        while d > .012 and t0 < 1.5:
+            k.append((t0, modal(.09, [(f, .012, 1), (f * 1.9, .007, .5), (u(240, 420), .016, .8)]), g))
+            t0, g, d = t0 + d, g * .68, d * .72
+    return mix(1.9, (0, thump(75, .3, .07), .7), *k, (.3, rub(1.5, 300, 2600, (0, 0), (.2, 1), (1.5, 0)), .16))
+
+
 @suono('scossa', 3, .2)
 def _():
     s = .6

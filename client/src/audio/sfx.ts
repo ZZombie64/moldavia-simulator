@@ -948,6 +948,14 @@ export const sfx = {
   snap: (pos?: P3) => at('tagliola', pos, 60),
   /** trappola per topi: la molla e il legno */
   mouseTrap: (pos?: P3) => at('topi', pos, 25),
+  /** il campanello a pila dello zerbino, per tanti secondi */
+  trapBell: (pos: P3, seconds: number) => at('campanello', pos, 45, { loop: seconds, rate: 1 }),
+  /** il pappagallo che grida «al ladro»; piano quando ha solo aperto un occhio */
+  parrot: (pos: P3, k = 1) => at('pappagallo', pos, 45 * k, { gain: k }),
+  /** il secchio che piomba in testa, con l'acqua */
+  bucket: (pos?: P3) => at('secchio', pos, 45),
+  glue: (pos?: P3) => at('colla', pos, 14),
+  marbles: (pos?: P3) => at('biglie', pos, 35),
   /** motore elettrico che sforza per tanti secondi, poi il tonfo del fine corsa (ponte del garage, ascensore) */
   winch(pos: P3, seconds: number) {
     at('argano', pos, 22, { loop: seconds });

@@ -979,9 +979,14 @@ export type TrapKind =
   | 'vetri'
   | 'corrente'
   | 'tagliola'
-  | 'mina';
+  | 'mina'
+  | 'secchio'
+  | 'colla'
+  | 'biglie'
+  | 'campanello'
+  | 'pappagallo';
 /** quanto spesso si trovano: [casa povera, casa ricca], e quanto salgono per ogni grado della banda [proposta] */
-const TRAP_CHANCE: Record<TrapKind, readonly [number, number, number]> = {
+const TRAP_CHANCE = {
   bottiglie: [0.42, 0.55, 0.01],
   barattoli: [0.42, 0.55, 0.02],
   parquet: [0.5, 0.6, 0],
@@ -991,17 +996,42 @@ const TRAP_CHANCE: Record<TrapKind, readonly [number, number, number]> = {
   corrente: [0.3, 0.45, 0.02],
   tagliola: [0.14, 0.3, 0.03],
   mina: [0.05, 0.13, 0.02],
-};
+} satisfies Partial<Record<TrapKind, readonly [number, number, number]>>;
+/**
+ * Quelle del 27 dicembre (Phil: «aggiungi più trappole»), stessi numeri [proposta]. Si tirano a parte, in fondo
+ * (moreTraps): il resto della casa resta quello che era
+ */
+const NEW_TRAPS = {
+  secchio: [0.26, 0.34, 0.01],
+  colla: [0.24, 0.3, 0.02],
+  biglie: [0.24, 0.3, 0.01],
+  campanello: [0.2, 0.34, 0.02],
+  pappagallo: [0.14, 0.24, 0.01],
+} satisfies Partial<Record<TrapKind, readonly [number, number, number]>>;
+/** quante ne può avere una casa al massimo: oltre, nelle case piccole non si passa più [proposta] */
+export const TRAP_MAX = 8;
 /** di queste ce ne può essere più d'una: probabilità della seconda (e della terza) [casa povera, casa ricca] */
 const TRAP_MORE: Partial<Record<TrapKind, readonly [number, number]>> = {
   topi: [0.4, 0.65],
   vetri: [0.15, 0.4],
 };
-export const TRAP_KINDS = Object.keys(TRAP_CHANCE) as TrapKind[];
+const TRAP_KINDS = Object.keys(TRAP_CHANCE) as (keyof typeof TRAP_CHANCE)[];
 /** quanta roba c'è come minimo: [casa povera, casa ricca] */
 const TRAP_MIN = [3, 5] as const;
 /** la trappola garantita in ogni casa non è mai una di quelle che ammazzano o bloccano */
 const MILD_TRAPS: TrapKind[] = TRAP_KINDS.filter((k) => k !== 'mina' && k !== 'tagliola');
+/** aggiunge quelle nuove, e se la casa ne ha troppe toglie prima i doppioni e poi le ultime tirate */
+function moreTraps(traps: TrapKind[], citySeed: number, aptId: string, rich: boolean) {
+  const rnd = mulberry32(hashSeed(citySeed, `${aptId}/altre-trappole`));
+  rnd();
+  const tier = tierOf(citySeed);
+  for (const [k, [poor, good, more]] of Object.entries(NEW_TRAPS))
+    if (rnd() < (rich ? good : poor) + more * tier) traps.push(k as TrapKind);
+  while (traps.length > TRAP_MAX) {
+    const twin = traps.reduce((at, k, i) => (traps.indexOf(k) < i ? i : at), -1);
+    traps.splice(twin < 0 ? traps.length - 1 : twin, 1);
+  }
+}
 /** queste non si consumano: fanno rumore ogni volta che ci si mette il piede */
 export const REUSABLE_TRAPS: readonly TrapKind[] = ['parquet', 'vetri'];
 
@@ -1480,7 +1510,7 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
         ? 'nonno'
         : 'ubriaco'
     : null;
-  const traps = TRAP_KINDS.flatMap((k) => {
+  const traps: TrapKind[] = TRAP_KINDS.flatMap((k) => {
     const [poor, good, more] = TRAP_CHANCE[k];
     if (rnd() >= (rich ? good : poor) + more * tier) return [];
     const again = TRAP_MORE[k]?.[rich ? 1 : 0] ?? 0;
@@ -1492,6 +1522,7 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
     const t = MILD_TRAPS[Math.floor(rnd() * MILD_TRAPS.length)]!;
     if (!traps.includes(t) || t === 'topi') traps.push(t);
   }
+  moreTraps(traps, citySeed, aptId, rich);
   // i posti chiusi, e cosa c'è dentro
   const secrets = SECRET_KINDS.filter((k) => rnd() < SECRET_CHANCE[k][rich ? 1 : 0]);
   // il funzionario la cassaforte ce l'ha sempre (la combinazione è dietro il calendario, annexes.ts)

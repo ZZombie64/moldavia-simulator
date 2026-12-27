@@ -3,6 +3,8 @@ import { CITY_SEED, hashSeed, type RoomKind, type SecretKind } from '@game/share
 import type { AssetOpts } from '../../assets';
 import { famiglia, kommunalka, officina, trenino, trilocale } from './apartmentPlans2';
 import { PLANS3 } from './apartmentPlans3';
+import { PLANS4 } from './apartmentPlans4';
+import type { Theme } from './temi';
 
 // Le piante degli appartamenti. Coordinate locali: u = distanza dal muro della scala (0.25..6.75),
 // v verso il cortile (-5.75..5.75). La porta d'ingresso è sempre a u=0, v 4.55..5.45.
@@ -26,6 +28,8 @@ export interface Wall {
 }
 export interface Room {
   kind: RoomKind;
+  /** fatta apposta per la mania di chi ci abita: muri, pavimento e mobili suoi (temi.ts) */
+  theme?: Theme;
   u0: number;
   u1: number;
   v0: number;
@@ -117,6 +121,7 @@ const classica: Plan = {
   },
   hide: { at: [6.45, -1.0], face: 'u-' },
   phone: { at: [2.6, 0.665], face: 'v+' },
+  keep: [[6.0, 4.35]],
   furnish(d) {
     const living = d.pick(['parete', 'libri', 'piano'] as const);
     if (living === 'parete') {
@@ -501,6 +506,8 @@ export const PLANS: Plan[] = [
   trenino,
   // le dieci nuove della lista di fred
   ...PLANS3,
+  // le sei con la stanza a tema
+  ...PLANS4,
 ];
 
 /**
@@ -519,6 +526,6 @@ export const BALCONY = { door: 0.48, half: 1.3, depth: 1.4, rail: 1.0 };
 /** La pianta di una casa: sul pianerottolo e fra un piano e l'altro sono sempre diverse. */
 export function planOf(aptId: string): Plan {
   const [, b, f, s] = /^a(\d+)-(\d+)-([LR])$/.exec(aptId)!;
-  // dieci piante e dieci case in un palazzo di cinque piani: non se ne ripete nessuna
+  // più piante che case in un palazzo di cinque piani: non se ne ripete nessuna
   return PLANS[(Number(f) * 2 + (s === 'R' ? 1 : 0) + Number(b) * 3) % PLANS.length]!;
 }

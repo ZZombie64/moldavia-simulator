@@ -6,6 +6,7 @@ import {
   mulberry32,
   rollApartment,
   trapKey,
+  TRAP_RING,
   type TrapKind,
 } from '@game/shared';
 import { assetMesh } from '../assets';
@@ -29,10 +30,21 @@ import type { ApartmentInfo, AptPoint } from '../world/apartments/apartment';
 //   lo stesso cane, ma corre e morde solo dentro il cerchio della catena.
 // - tagliola per orsi: ti tiene per la gamba finché non la apri, poi zoppichi;
 // - mina: lampeggia e fa bip sempre più in fretta se ti avvicini; chi la pesta non torna a casa.
+// - secchio d'acqua in bilico sotto l'architrave di una porta: chi passa dritto se lo prende in testa e per un po' non
+//   vede niente (game/night/bucket.ts); chi si china ci passa sotto;
+// - colla per terra: zitta, ma per qualche secondo si va a passo di lumaca;
+// - biglie: in piedi si scivola e si cade, accovacciati si passa in mezzo piano piano;
+// - zerbino coi contatti: il campanello suona per TRAP_RING secondi, o finché qualcuno non gli stacca il filo;
+// - pappagallo in gabbia: se vede la torcia addosso, chi corre o chi gli passa vicino in piedi prima apre un occhio
+//   (PARROT_WARN), poi grida «al ladro». Si copre la gabbia, o si passa chinati e al buio.
 // Fili, cocci, assi, pozzanghere, tagliole e mine si possono anche saltare. Con l'attrezzo giusto (o se
 // sei lo Scassinatore) si disarmano: chi può lo dice canDisarm in shared/src/gear.ts.
 
 const flatDist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** quanto è lontana la porta interna più vicina */
+const nearestDoor = (apt: ApartmentInfo, p: THREE.Vector3) =>
+  Math.min(9, ...apt.doors.map((d) => flatDist(d.pos, p)));
 
 /** dove stanno stanotte le trappole di una casa: per ogni numero della lista, uno o più posti */
 export function placeTraps(
@@ -51,12 +63,15 @@ export function placeTraps(
     out[n]!.push(at);
     if (!at.top) used.push(at.pos);
   };
+  // sui tappeti no: finirebbero sotto, e non si vedrebbero (basta una casa fatta tutta di tappeti per lasciarcele)
+  const bare = apt.path.filter((p) => !apt.onRug(p.x, p.z));
+  const path = bare.length > 8 ? bare : apt.path;
   /** un punto a caso del giro, lontano dalle altre trappole e dall'ingresso */
   const onPath = (gap: number, wish?: THREE.Vector3) => {
-    const ok = apt.path.filter(
+    const ok = path.filter(
       (p) => flatDist(p, entry) > 1.1 && used.every((q) => flatDist(p, q) > gap),
     );
-    const from = ok.length ? ok : [...apt.path];
+    const from = ok.length ? ok : [...path];
     const p = wish
       ? from.reduce((a, b) => (flatDist(b, wish) < flatDist(a, wish) ? b : a))
       : pick([...from]);
@@ -65,7 +80,12 @@ export function placeTraps(
     else pos.add(new THREE.Vector3((rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 0.3));
     return { pos, yaw: rnd() * Math.PI * 2 };
   };
-  const each = (kind: TrapKind, f: (n: number) => void) =>
+  /** fra qualche punto a caso, quello con più spazio attorno (lo zerbino è largo) */
+  const roomy = (at: (gap: number) => AptPoint, gap: number) =>
+    [at(gap), at(gap), at(gap), at(gap)].reduce((a, b) =>
+      nearestDoor(apt, b.pos) > nearestDoor(apt, a.pos) ? b : a,
+    );
+  const each = (kind: TrapKind, f: (n: number) => unknown) =>
     kinds.forEach((k, n) => k === kind && f(n));
   // prima quelle che hanno bisogno di un posto preciso
   each('barattoli', (n) => take(n, pick(doors)));
@@ -94,6 +114,15 @@ export function placeTraps(
   each('parquet', (n) => {
     for (let i = 0; i < 4; i++) take(n, onPath(0.75));
   });
+  // quelle nuove per ultime: le altre restano dov'erano. Il secchio vuole una porta sua, il pappagallo il suo angolo
+  each('secchio', (n) => doors.length && take(n, pick(doors)));
+  each('campanello', (n) => {
+    const busy = used.some((q) => flatDist(q, entry) < 0.5);
+    take(n, !busy && rnd() < 0.6 ? apt.marks.entry : roomy(onPath, 0.8));
+  });
+  each('colla', (n) => take(n, onPath(1)));
+  each('biglie', (n) => take(n, onPath(1.1)));
+  each('pappagallo', (n) => apt.perch && take(n, apt.perch));
   return out;
 }
 const MODEL: Record<TrapKind, [string, string | undefined, string | undefined]> = {
@@ -106,6 +135,21 @@ const MODEL: Record<TrapKind, [string, string | undefined, string | undefined]> 
   corrente: ['trappola-corrente', 'attivo', 'bruciato'],
   tagliola: ['tagliola', 'aperta', 'scattata'],
   mina: ['mina', 'armata', 'esplosa'],
+  secchio: ['trappola-secchio', 'teso', 'caduto'],
+  colla: ['trappola-colla', 'fresca', 'pestata'],
+  biglie: ['trappola-biglie', 'sparse', 'rotolate'],
+  campanello: ['trappola-campanello', 'attaccato', 'staccato'],
+  pappagallo: ['trappola-pappagallo', 'gabbia', 'coperta'],
+};
+/** queste quando scattano restano come sono (il cane si mette a correre, il campanello a suonare, il pappagallo a gridare) */
+const ALIVE: readonly TrapKind[] = ['cane', 'campanello', 'pappagallo'];
+/** queste, disarmate, spariscono: le si toglie di mezzo */
+const CLEARED: readonly TrapKind[] = ['bottiglie', 'barattoli', 'secchio', 'biglie'];
+/** dove si mettono le mani per disarmarle, dal loro posto: [davanti, altezza] */
+const HANDS: Partial<Record<TrapKind, readonly [number, number]>> = {
+  cane: [0, 0.35],
+  secchio: [0, 1.8],
+  pappagallo: [0.196, 1.5],
 };
 export const TRAP_NAME: Record<TrapKind, string> = tl(
   {
@@ -118,6 +162,11 @@ export const TRAP_NAME: Record<TrapKind, string> = tl(
     corrente: 'un filo della luce scoperto',
     tagliola: 'una tagliola per orsi',
     mina: 'UNA MINA',
+    secchio: 'un secchio sopra la porta',
+    colla: 'colla per terra',
+    biglie: 'biglie per terra',
+    campanello: 'uno zerbino col campanello',
+    pappagallo: 'un pappagallo di guardia',
   },
   {
     bottiglie: 'bottles behind the door',
@@ -129,6 +178,11 @@ export const TRAP_NAME: Record<TrapKind, string> = tl(
     corrente: 'a bare live wire',
     tagliola: 'a bear trap',
     mina: 'A MINE',
+    secchio: 'a bucket over the door',
+    colla: 'glue on the floor',
+    biglie: 'marbles on the floor',
+    campanello: 'a doormat with a bell',
+    pappagallo: 'a guard parrot',
   },
   {
     bottiglie: 'botellas detrás de la puerta',
@@ -140,6 +194,11 @@ export const TRAP_NAME: Record<TrapKind, string> = tl(
     corrente: 'un cable pelado',
     tagliola: 'un cepo para osos',
     mina: 'UNA MINA',
+    secchio: 'un cubo encima de la puerta',
+    colla: 'cola en el suelo',
+    biglie: 'canicas en el suelo',
+    campanello: 'un felpudo con timbre',
+    pappagallo: 'un loro de guardia',
   },
 );
 
@@ -172,6 +231,11 @@ interface Trap {
   off: boolean;
   led: THREE.Object3D | undefined;
   beepIn: number;
+  /** il pappagallo sul suo posatoio */
+  bird: THREE.Object3D | undefined;
+  /** il campanello e il pappagallo: per quanto fanno ancora baccano, e quando tocca al prossimo suono (s) */
+  loudFor: number;
+  loudIn: number;
 }
 
 export interface TrapEvents {
@@ -187,8 +251,42 @@ export interface TrapEvents {
   snared: boolean;
   /** la trappola per topi mi ha preso il piede */
   pinched: boolean;
+  /** il secchio in testa */
+  doused: boolean;
+  /** le scarpe nella colla */
+  stuck: boolean;
+  /** scivolato sulle biglie */
+  slipped: boolean;
+  /** il pappagallo ha aperto un occhio: c'è ancora tempo per spegnere la torcia e chinarsi */
+  peeked: boolean;
 }
 
+/** il mio giocatore, per quello che serve alle trappole */
+export interface TrapMe {
+  pos: THREE.Vector3;
+  crouching: boolean;
+  running: boolean;
+  moving: boolean;
+  /** la torcia accesa, e dove guardo */
+  torch: boolean;
+  look: THREE.Vector3;
+}
+
+/** quanto tiene l'occhio aperto il pappagallo prima di gridare, e per quanto grida (s) [proposta] */
+const PARROT_WARN = 1.6,
+  PARROT_YELL = 9;
+/** da quanto ti nota: chinato, in piedi, di corsa, con la torcia puntata addosso (m) [proposta] */
+const PARROT_NEAR = 0.8,
+  PARROT_UP = 2,
+  PARROT_RUN = 4.5,
+  PARROT_LIT = 6;
+/** la torcia gli finisce negli occhi: coseno di mezzo cono */
+const PARROT_BEAM = Math.cos(0.38);
+/** le trappole si disegnano solo da qui in giù (m): prima si disegnavano quelle di tutta la città */
+const SHOW = 26;
+
+/** per quanti secondi il secchio resta in testa, se non ce lo si leva prima */
+export const BUCKET_SECS = 5;
 /** secondi di ringhio prima che il cane abbai e corra addosso: chi si allontana lo calma (Phil, 22 dicembre) */
 const DOG_WARN = 3;
 /** secondi che bisogna stare addosso al cane perché morda */
@@ -367,6 +465,9 @@ export function createTraps(
         obj: m.group,
         led: m.tags['led'],
         beepIn: 0,
+        bird: m.tags['pappagallo'],
+        loudFor: 0,
+        loudIn: 0,
         off: false,
         sprung: false,
         sent: false,
@@ -388,6 +489,31 @@ export function createTraps(
     if (t.sprung || t.sent) return;
     t.sent = true;
     trigger(t.apt.id, t.n);
+  };
+  /** dove si mettono le mani */
+  const handOf = (t: Trap) => {
+    const [out, up] = HANDS[t.kind] ?? [0, 0.1];
+    const o = t.obj.position;
+    const yaw = t.at.yaw;
+    return new THREE.Vector3(o.x + Math.cos(yaw) * out, o.y + up, o.z - Math.sin(yaw) * out);
+  };
+  /** ogni quanto si guarda quali trappole sono abbastanza vicine da disegnarle */
+  let showIn = 0;
+  const cage = new THREE.Vector3();
+  /** il pappagallo mi nota */
+  const noticed = (t: Trap, me: TrapMe) => {
+    if (!inApt(t, me.pos)) return false;
+    cage.copy(handOf(t));
+    const d = flatDist(cage, me.pos);
+    if (d > PARROT_LIT) return false;
+    seen.copy(cage).sub(me.pos);
+    seen.y -= 1.4;
+    const lit = me.torch && seen.normalize().dot(me.look) > PARROT_BEAM;
+    const near = !me.moving || me.crouching ? PARROT_NEAR : me.running ? PARROT_RUN : PARROT_UP;
+    if (!lit && d > near) return false;
+    seen.copy(me.pos).setY(me.pos.y + (me.crouching ? 0.8 : 1.4));
+    // il punto fuori dalle sbarre: la gabbia non deve coprirsi da sola
+    return !blocked(cage, seen);
   };
   const flat = new THREE.Vector3();
   const prevDog = new THREE.Vector3();
@@ -449,7 +575,42 @@ export function createTraps(
     } else t.obj.rotation.y += Math.sin(s * 0.9) * 0.004; // fermo: annusa in giro
   };
 
+  /** il campanello che suona, il pappagallo che si agita, il secchio che torna per terra */
+  const loudStep = (t: Trap, dt: number) => {
+    t.loudFor -= dt;
+    t.loudIn -= dt;
+    const o = t.obj.position;
+    if (t.kind === 'secchio') {
+      if (t.loudFor > 0) return;
+      scene.remove(t.obj);
+      t.obj = make('secchio', true).group;
+      put(t);
+      sfx.drop([o.x, o.y, o.z]);
+    } else if (t.kind === 'campanello') {
+      // a pezzi di un secondo: se gli staccano il filo smette subito
+      if (t.loudIn > 0) return;
+      t.loudIn = 1;
+      sfx.trapBell([o.x, o.y + 0.1, o.z], Math.min(1.25, t.loudFor + 0.3));
+    } else if (t.kind === 'pappagallo') {
+      if (t.bird) {
+        // sbatte in gabbia; quando smette torna dritto
+        const k = Math.min(1, Math.max(0, t.loudFor));
+        const s = t.loudFor * 19;
+        t.bird.rotation.set(
+          Math.sin(s) * 0.22 * k,
+          Math.sin(s * 0.37) * 0.9 * k,
+          Math.cos(s) * 0.3 * k,
+        );
+      }
+      if (t.loudIn > 0 || t.loudFor < 1) return;
+      t.loudIn = 1.5 + Math.random() * 0.5;
+      sfx.parrot([o.x, o.y + 1.5, o.z]);
+    }
+  };
+
   return {
+    /** per le prove: tutte, con la casa, il tipo e il posto */
+    all: () => list.map((t) => ({ apt: t.apt, n: t.n, kind: t.kind, at: t.at, sprung: t.sprung })),
     /** trappole in un appartamento (per lo Scassinatore che se ne accorge) */
     inApt: (apt: string) => [
       ...new Set(list.filter((t) => t.apt.id === apt && !t.sprung && !t.off).map((t) => t.kind)),
@@ -470,22 +631,32 @@ export function createTraps(
         t.obj.position.y + 0.3,
         t.obj.position.z,
       ];
+      const swap = (o: THREE.Object3D) => {
+        scene.remove(t.obj);
+        t.obj = o;
+        put(t);
+      };
       if (kind === 'cane') {
         if (t.down) return;
         t.barkFor = 40;
         t.barkIn = 0;
-      } else {
-        scene.remove(t.obj);
-        t.obj = make(kind, true).group;
+      } else if (!ALIVE.includes(kind)) {
         t.led = undefined;
-        put(t);
-      }
+        if (kind === 'secchio' && !quiet) {
+          // l'acqua è già per terra; il secchio ci arriva quando chi ce l'ha in testa se lo leva
+          swap(assetMesh('trappola-secchio', { variant: 'pozza' }).group);
+          t.loudFor = BUCKET_SECS;
+        } else swap(make(kind, true).group);
+      } else if (!quiet) t.loudFor = kind === 'campanello' ? TRAP_RING : PARROT_YELL;
       if (kind === 'bottiglie' || kind === 'barattoli')
         sfx.shatter(p, kind === 'bottiglie' ? 0.8 : 0.5);
       else if (kind === 'corrente') sfx.zap(p);
       else if (kind === 'topi') sfx.mouseTrap(p);
       else if (kind === 'tagliola') sfx.snap(p);
       else if (kind === 'mina' && !quiet) sfx.explosion(p);
+      else if (kind === 'secchio' && !quiet) sfx.bucket(p);
+      else if (kind === 'colla' && !quiet) sfx.glue(p);
+      else if (kind === 'biglie' && !quiet) sfx.marbles(p);
     },
     apply(sprung: string[]) {
       for (const s of sprung) {
@@ -499,11 +670,11 @@ export function createTraps(
         if (t.apt.id !== apt || t.n !== n || t.off) continue;
         const kind = t.kind;
         t.off = t.sprung = true;
-        t.barkFor = 0;
+        t.barkFor = t.loudFor = 0;
         if (kind === 'cane') continue;
         scene.remove(t.obj);
-        t.led = undefined;
-        if (kind === 'bottiglie' || kind === 'barattoli') continue; // tolte di mezzo
+        t.led = t.bird = undefined;
+        if (CLEARED.includes(kind)) continue;
         t.obj =
           kind === 'mina'
             ? assetMesh('mina', { variant: 'disarmata' }).group
@@ -520,14 +691,14 @@ export function createTraps(
           (t) =>
             !t.off &&
             !t.down &&
-            (!t.sprung || t.kind === 'cane') &&
+            (!t.sprung || t.kind === 'cane' || (t.kind === 'campanello' && t.loudFor > 0)) &&
             Math.abs(t.obj.position.y - p.y) < (t.top ? 2.2 : 1.2),
         )
         .map((t) => ({
           apt: t.apt.id,
           n: t.n,
           kind: t.kind,
-          pos: t.obj.position,
+          point: handOf(t),
           d: Math.hypot(t.obj.position.x - p.x, t.obj.position.z - p.z),
         }))
         .filter((t) => t.d < r)
@@ -611,11 +782,7 @@ export function createTraps(
      * Controlla se il mio giocatore ne fa scattare una e muove i cani svegli (corrono dal più
      * vicino in casa, abbaiano, addentano).
      */
-    update(
-      dt: number,
-      me: { pos: THREE.Vector3; crouching: boolean; running: boolean } | null,
-      people: THREE.Vector3[],
-    ): TrapEvents {
+    update(dt: number, me: TrapMe | null, people: THREE.Vector3[]): TrapEvents {
       const ev: TrapEvents = {
         tripped: false,
         growled: false,
@@ -623,8 +790,20 @@ export function createTraps(
         shocked: false,
         snared: false,
         pinched: false,
+        doused: false,
+        stuck: false,
+        slipped: false,
+        peeked: false,
       };
+      showIn -= dt;
+      const show = showIn <= 0;
+      if (show) showIn = 0.4;
       for (const t of list) {
+        if (show && !t.down) {
+          const o = t.obj.position;
+          t.obj.visible = people.some((q) => q.distanceToSquared(o) < SHOW * SHOW);
+        }
+        if (t.loudFor > 0) loudStep(t, dt);
         if (t.down) {
           t.down.update(dt);
           continue;
@@ -744,6 +923,45 @@ export function createTraps(
               ev.snared = true;
             }
             break;
+          case 'secchio':
+            // sotto il secchio dritti; chinati ci si passa
+            if (d < 0.36 && !me.crouching && me.pos.y - m.y < 0.4) {
+              fire(t);
+              ev.doused = true;
+            }
+            break;
+          case 'colla':
+            if (d < 0.36 && Math.abs(me.pos.y - m.y) < 0.2) {
+              fire(t);
+              ev.stuck = true;
+            }
+            break;
+          case 'biglie':
+            if (d < 0.42 && me.moving && !me.crouching && Math.abs(me.pos.y - m.y) < 0.2) {
+              fire(t);
+              ev.slipped = true;
+            }
+            break;
+          case 'campanello':
+            if (d < 0.36 && Math.abs(me.pos.y - m.y) < 0.2) fire(t);
+            break;
+          case 'pappagallo': {
+            const was = t.warn;
+            t.warn = noticed(t, me) ? was + dt : Math.max(0, was - dt * 0.7);
+            // si drizza e si gira verso chi ha sentito
+            if (t.bird) {
+              const k = Math.min(1, t.warn / 0.4);
+              const to = Math.atan2(-(me.pos.z - m.z), me.pos.x - m.x) - t.at.yaw;
+              t.bird.rotation.y = Math.atan2(Math.sin(to), Math.cos(to)) * k;
+              t.bird.rotation.z = 0.16 * k;
+            }
+            if (was < 0.25 && t.warn >= 0.25) {
+              ev.peeked = true;
+              sfx.parrot([m.x, m.y + 1.5, m.z], 0.25);
+            }
+            if (t.warn >= PARROT_WARN) fire(t);
+            break;
+          }
           case 'mina':
             if (d < 0.34 && Math.abs(me.pos.y - m.y) < 0.2) fire(t);
             break;

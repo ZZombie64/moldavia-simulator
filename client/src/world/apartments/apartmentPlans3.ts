@@ -563,6 +563,7 @@ export const lungo: Plan = {
   dog: [2.2, 4.2],
   // la corsia fra il tavolino e il muro della cucina
   keep: [
+    [0.95, -5.05],
     [2.8, 3.7],
     [3.6, 3.7],
     [4.4, 3.7],
@@ -667,6 +668,7 @@ export const sartoria: Plan = {
   dog: [3.6, 4.2],
   // il passaggio fra il divano e la cucina, verso il laboratorio, e quello lungo la camera
   keep: [
+    [6.0, -2.95],
     [1.4, 1.0],
     [1.4, 1.8],
     [5.6, 2.4],
@@ -766,6 +768,10 @@ export const studenti: Plan = {
   },
   hide: { at: [5.4, 0.79], face: 'v+' },
   phone: { at: [3.135, -0.4], face: 'u-' },
+  keep: [
+    [4.7, 5.3],
+    [5.4, 5.35],
+  ],
   furnish(d) {
     // soggiorno
     d.put('divano', 0.65, 2.3, 'u+', d.stoffa());

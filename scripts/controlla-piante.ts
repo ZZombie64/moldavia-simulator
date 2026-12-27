@@ -2,6 +2,7 @@
 // segnala mobili staccati dal muro, sovrapposti o davanti alle finestre, roba sospesa e passaggi chiusi.
 //   npm run piante            solo i problemi
 //   npm run piante -- -v      anche le mappe in testo
+import { THEMES } from '../client/src/world/apartments/temi';
 import { apartmentId, rollApartment, villaId, villaKind, type ItemKind } from '../shared/src';
 import { pickSpot } from '../client/src/items/lootSpots';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -43,6 +44,8 @@ for (const f of readdirSync(BLENDER, { recursive: true }).map(String)) {
 
 const verbose = process.argv.includes('-v');
 const only = process.argv.find((a) => a.startsWith('--solo='))?.slice(7);
+/** la mappa di una casa precisa: --casa=a24-1-R */
+const house = process.argv.find((a) => a.startsWith('--casa='))?.slice(7);
 const ctx = {
   clay: new StaticBatch(),
   glow: new StaticBatch(),
@@ -55,6 +58,7 @@ const ctx = {
 /** mobili che stanno in mezzo alla stanza: non devono avere il muro dietro */
 const LOOSE =
   /^(tappeto$|tavolino|tavolo|sedia$|sgabello|lampada|lampadario|pila-roba|bombola|valigia|materasso|poltrona|paravento)/;
+const themed = new Map<string, number>();
 const problems = new Map<string, Set<string>>();
 let current = '';
 const bad = (what: string, apt: string) => {
@@ -455,7 +459,11 @@ let count = 0;
       const c = check(apt, plan);
       rooms(apt);
       count++;
-      if (verbose && !drawn.has(plan.name)) {
+      // il mobile principale di una stanza a tema: quante case ne hanno una
+      for (const [name, t] of Object.entries(THEMES))
+        if (apt.furniture.some((x) => x.id === t.floor[0]))
+          themed.set(name, (themed.get(name) ?? 0) + 1);
+      if (id === house || (verbose && !drawn.has(plan.name))) {
         drawn.add(plan.name);
         draw(apt, plan, c);
       }
@@ -648,6 +656,7 @@ function checkVilla(lot: Building) {
 const lots = [...layout().filter((b) => b.small === 'casetta'), ...NAVI_VILLA_LOTS];
 if (!only || only === 'villetta') lots.forEach(checkVilla);
 console.log(`\n${count} case, ${PLANS.length} piante, ${lots.length} villette`);
+console.log('stanze a tema: ' + [...themed].map(([name, n]) => `${name} ${n}`).join(', '));
 console.log(
   `roba nella stanza giusta: ${placed.ok}, in una vicina: ${placed.near} (` +
     [...nearBy]

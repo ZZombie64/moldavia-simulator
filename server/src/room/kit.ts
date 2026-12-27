@@ -25,7 +25,16 @@ export const TRAP_LOUD: Record<TrapKind, number> = {
   corrente: 14,
   tagliola: 20,
   mina: 60,
+  secchio: 24,
+  colla: 5,
+  biglie: 18,
+  // poi continua a suonare: Homes.tick
+  campanello: 12,
+  pappagallo: 26,
 };
+/** quanto alza la barra il campanello a ogni giro di RING_EVERY ms, finché suona [proposta] */
+export const RING_LOUD = 3;
+export const RING_EVERY = 2000;
 export const isVec = (v: unknown): v is Vec3 =>
   Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 export function send(ws: WebSocket, msg: ServerMessage) {
