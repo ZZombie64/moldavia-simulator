@@ -169,7 +169,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       { id: 'neon', at: [-19.4, 3.38, -2.2], power: 1.1, range: 9 },
       { id: 'neon', at: [-16.2, 3.38, -2.2], power: 1.1, range: 9 },
       { id: 'lampadina-filo', at: [-19.2, 3.2, 2.5], power: 1.3, range: 8 },
-      { id: 'lampadina-filo', at: [-12.3, 3.2, -2.9], power: 1.3, range: 7 },
+      { id: 'lampadina-filo', at: [-12.85, 3.2, -3.05], power: 1.3, range: 7 },
       { id: 'lampadina-filo', at: [-12.6, 3.2, 2.7], power: 1.2, range: 8 },
     ],
     bays: [

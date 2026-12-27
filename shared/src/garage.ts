@@ -81,6 +81,7 @@ export const GARAGE_INFO: Record<
  * client/src/garage/luxury.ts
  */
 export type LuxuryId =
+  | 'poster'
   | 'quadro'
   | 'lucine'
   | 'cucu'
@@ -95,6 +96,20 @@ export const LUXURY: Record<
   LuxuryId,
   { name: string; desc: string; price: number; garage: GarageLevel }
 > = {
+  // a zero lei: c'è già quando si comincia
+  poster: tl(
+    {
+      name: 'Poster della capitana',
+      desc: 'Era già qui: strappato, scolorito, e comanda ancora lei',
+      price: 0,
+      garage: 1 as GarageLevel,
+    },
+    { name: 'The captain’s poster', desc: 'It was already here: torn, faded, still in charge' },
+    {
+      name: 'Póster de la capitana',
+      desc: 'Ya estaba aquí: roto, descolorido, y sigue mandando ella',
+    },
+  ),
   quadro: tl(
     {
       name: 'Quadro',
@@ -203,12 +218,18 @@ export const LUXURY: Record<
   ),
 };
 export const LUXURY_IDS = Object.keys(LUXURY) as LuxuryId[];
+/** quelli che si comprano */
+export const LUXURY_SOLD = LUXURY_IDS.filter((id) => LUXURY[id].price > 0);
+/** ce l'hanno: comprato, o di quelli che c'erano già */
+export const hasLuxury = (gang: { luxury?: LuxuryId[] }, id: LuxuryId) =>
+  !LUXURY[id].price || !!gang.luxury?.includes(id);
 
 /**
  * Cosa fa E su un abbellimento: gira fra tanti modi (stampe, giochi di luce, canali: l'ultimo di quelli elettrici è
  * spento), oppure conta e basta le volte (0: una manciata ai pesci, un canto del cucù). Il biliardo fa da sé.
  */
 export const LUXURY_MODES: Partial<Record<LuxuryId, number>> = {
+  poster: 0,
   quadro: 3,
   lucine: 4,
   cucu: 0,

@@ -150,14 +150,14 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('schedario', -20.05, 5.06, NORTH);
     // il salotto: divano e poltrona, tappeto, frigo con la radio
     put('tappeto', -12.6, 2.6, EAST, {}, FLOOR);
-    put('tappeto', -12.3, -2.9, NORTH, { scale: 1.1 }, FLOOR);
+    put('tappeto', -12.85, -3.05, NORTH, { scale: 1.1 }, FLOOR);
     couches(put, 3, [0.4, 0.14, 0.13]);
     put('tavolo-carte', -12.85, 2.6, NORTH);
     put('tappeto-parete', -10.63, 0.1, WEST);
     put('frigo', -11.0, 5.2, WEST);
     put('radio', -11.0, 5.2, WEST, {}, 1.7);
     put('lampada-stelo', -13.95, 4.1, 0, { variant: 'spenta' });
-    put('pianta', -11.05, -5.2);
+    put('pianta', -12.95, -5.25);
     put('manifesto-garage', -13.7, -5.67, SOUTH, { variant: 'sole' });
     put('manifesto-garage', -12.6, -5.67, SOUTH, { variant: 'mare' });
   },

@@ -195,9 +195,11 @@ suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 **Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
 l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
 il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Gli abbellimenti**
-[chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box: quadro 150, lucine
+[chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box c'è già, gratis, **il poster
+rovinato della Căpitana Zamă** [chiesto da Phil, 27 dicembre]: E lo raddrizza, poi scivola di nuovo. Si comprano: quadro 150, lucine
 di Natale 200, orologio a cucù 350. Dall’officina: ventilatore 400, acquario 900. Nel capannone: pendolo 1.200, mobile bar
-1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000. **Il biliardo si gioca** [chiesto da Phil]: piramide
+1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000 (staccato
+dai muri: ci si gira tutto intorno [chiesto da Phil, 27 dicembre]). **Il biliardo si gioca** [chiesto da Phil]: piramide
 russa a turni, vince chi arriva a 8 palle; chi ne imbuca una tira ancora, la battente in buca passa il turno. Rifatto il 26
 dicembre [chiesto da Phil; numeri e tasti: proposta]: si mira col mouse (SHIFT: piano), si tiene premuto e si tira indietro la
 stecca per la forza, col destro si sceglie dove colpire la palla (effetto, seguito, ritorno), SPAZIO guarda dall’alto, R due
@@ -215,12 +217,14 @@ proposta]: trasmissioni da 70–80 secondi in tondo, con più inquadrature, ugua
 (sotto), «Actualități» di TeleCodru. Il
 quinto canale è la neve.
 
-**Il cartone, «Zamă și Șenile»** [chiesto da Phil, 27 dicembre: una capitana chiassosa con una squadra senza un soldo; personaggi
-e storia: proposta]: la Căpitana Zamă (ciuffo prugna fermato da un cucchiaio di legno, lentiggini, mestolo), Frosina che tiene la
-cassa e Catinca che guida, su un carro col pentolone al posto della torretta. In cassa hanno 14 lei e un bottone, il cannone
-versa zeamă e chi le sfida prende il numero e si mette in fila. Phil aveva chiesto due nomi di un anime esistente: il gioco è
-originale, quindi il genere si riconosce ma ragazze, carro e battute sono nostri. Guardarne un minuto di fila da seduti è un
-achievement.
+**Il cartone, «Zamă și Șenile»** [chiesto da Phil, 27 dicembre: una capitana chiassosa con una squadra senza un soldo, ambientato a
+Navi; storia: proposta]: la Căpitana Zamă, Frosina che tiene la cassa e Catinca che guida, su un carro col pentolone al posto
+della torretta, fra il porto, il ponte levatoio e il combinat del vino. In cassa hanno 14 lei e un bottone, il cannone versa zeamă a
+chi stacca dal turno, e chi le sfida prende il numero e si mette in fila. **Il disegno** [deciso da Phil, 27 dicembre]: la capitana
+ricorda Anchovy di Girls und Panzer (code a boccolo) e Catinca ricorda Pepperoni (nera, corta, una treccina); nomi, squadra, carro
+e battute sono nostri. La divisa è italiana da seconda guerra mondiale, grigioverde con camicia nera, cinturone e berretto, ma da
+parodia: niente fasci né simboli veri, sul berretto c'è una pentola e le medaglie sono tappi. Guardarne un minuto di fila da
+seduti è un achievement.
 
 **I profumini dello specchietto** [chiesti da Phil, 27 dicembre: un alberello con la fisica in tutte le macchine, altri carini
 dagli achievement, scelti in garage e mai comprati; quali e dietro a cosa: proposta]: `shared/src/fresheners.ts`. Dondolano per
@@ -228,6 +232,7 @@ davvero: indietro col gas, avanti in frenata, in fuori nelle curve, coi finestri
 tutta la banda (officina del garage, scheda PROFUMI), uguale su berlina, auto della fuga e furgone, anche da parcheggiati. Solo da
 vedere. L’alberello c’è da subito; gli altri: gatto (nessuno vi ha visti), biscotto (Cookies), pesce (acquario), cassetta
 (mixtape), sardine (macchina piena), papera (uno scappa), luna (le notti), samovar, e la mini Căpitana Zamă (il cartone).
+Sono oggetti veri da bancarella, scoloriti e senza faccine [deciso da Phil, 27 dicembre: quelli di prima erano troppo da cartone].
 
 **Sul divano e in poltrona ci si siede** [chiesto da Phil, 27 dicembre; posti e tasti: proposta]: E guardando il cuscino, due
 posti sul divano (in mezzo mancano le molle) e uno in poltrona, uno a testa. Da seduti E sul televisore apre il telecomando,

@@ -4,7 +4,7 @@ import type { TrophyId } from './trophies';
 /**
  * I profumini appesi allo specchietto [chiesti da Phil, 27 dicembre; quali e dietro a cosa: proposta]: solo da vedere, uguali su
  * tutti i mezzi della banda. L'alberello c'è da subito; gli altri non si comprano, si sbloccano con un achievement e si scelgono
- * in officina. Come sono fatti: client/src/assets/catalog/oggetti/profumini.ts
+ * in officina. Come sono fatti: blender/profumini/profumini.py
  */
 export type FreshenerId =
   | 'alberello'
@@ -40,9 +40,9 @@ export const FRESHENERS: Record<FreshenerId, Freshener> = {
   ),
   gatto: f(
     'nessunoVisto',
-    ['Gatto che dorme', 'Neanche lui ha visto niente. Lavanda'],
-    ['Sleeping cat', 'He didn’t see a thing either. Lavender'],
-    ['Gato dormido', 'Él tampoco ha visto nada. Lavanda'],
+    ['Gatto di legno', 'Intagliato a mano. Neanche lui ha visto niente. Lavanda'],
+    ['Wooden cat', 'Carved by hand. He didn’t see a thing either. Lavender'],
+    ['Gato de madera', 'Tallado a mano. Él tampoco ha visto nada. Lavanda'],
   ),
   biscotto: f(
     'cookies',
@@ -52,21 +52,21 @@ export const FRESHENERS: Record<FreshenerId, Freshener> = {
   ),
   pesce: f(
     'acquario',
-    ['Pesce nel sacchetto', 'L’unico salvato. Brezza marina, più o meno'],
-    ['Fish in a bag', 'The only one you saved. Sea breeze, roughly'],
-    ['Pez en su bolsa', 'El único que se salvó. Brisa marina, más o menos'],
+    ['Pesce secco', 'L’unico rimasto dell’acquario. Brezza marina, più o meno'],
+    ['Dried fish', 'The last one from the tank. Sea breeze, roughly'],
+    ['Pescado seco', 'El último del acuario. Brisa marina, más o menos'],
   ),
   cassetta: f(
     'mixtape',
-    ['Cassetta felice', 'Lato A: agrumi. Lato B: agrumi'],
-    ['Happy cassette', 'Side A: citrus. Side B: citrus'],
-    ['Casete feliz', 'Cara A: cítricos. Cara B: cítricos'],
+    ['Cassetta', 'Lato A: agrumi. Lato B: agrumi'],
+    ['Cassette', 'Side A: citrus. Side B: citrus'],
+    ['Casete', 'Cara A: cítricos. Cara B: cítricos'],
   ),
   sardine: f(
     'pieno',
-    ['Scatola di sardine', 'Tre amiche, stanno strette ma stanno bene. Per fortuna sa di limone'],
-    ['Tin of sardines', 'Three friends, squeezed but happy. Luckily it smells of lemon'],
-    ['Lata de sardinas', 'Tres amigas, apretadas pero contentas. Por suerte huele a limón'],
+    ['Scatola di sardine', 'Cinque, strette, e nessuna si lamenta. Per fortuna sa di limone'],
+    ['Tin of sardines', 'Five of them, packed tight, no complaints. Luckily it smells of lemon'],
+    ['Lata de sardinas', 'Cinco, apretadas, y ninguna se queja. Por suerte huele a limón'],
   ),
   papera: f(
     'unoScappa',
@@ -76,21 +76,24 @@ export const FRESHENERS: Record<FreshenerId, Freshener> = {
   ),
   luna: f(
     'notti',
-    ['Luna col berretto', 'Fa i vostri stessi orari. Camomilla'],
-    ['Moon in a nightcap', 'Works the same hours as you. Camomile'],
-    ['Luna con gorro', 'Tiene vuestro mismo horario. Manzanilla'],
+    ['Mezzaluna d’ottone', 'Fa i vostri stessi orari. Camomilla'],
+    ['Brass crescent', 'Works the same hours as you. Camomile'],
+    ['Media luna de latón', 'Tiene vuestro mismo horario. Manzanilla'],
   ),
   samovar: f(
     'samovar',
-    ['Samovar', 'Piccolo, d’oro e contento. Tè nero'],
-    ['Samovar', 'Small, golden and happy. Black tea'],
-    ['Samovar', 'Pequeño, dorado y contento. Té negro'],
+    ['Samovar', 'D’ottone, con la teiera sopra. Tè nero'],
+    ['Samovar', 'Brass, teapot and all. Black tea'],
+    ['Samovar', 'De latón, con su tetera. Té negro'],
   ),
   capitana: f(
     'cartone',
-    ['Mini Căpitana Zamă', 'Dal cartone in tv, col mestolo. Brodo di pollo'],
-    ['Mini Căpitana Zamă', 'From the TV cartoon, ladle and all. Chicken broth'],
-    ['Mini Căpitana Zamă', 'De los dibujos de la tele, con su cucharón. Caldo de pollo'],
+    ['Mini Căpitana Zamă', 'Dal cartone in tv, in divisa e col mestolo. Brodo di pollo'],
+    ['Mini Căpitana Zamă', 'From the TV cartoon, in uniform, with her ladle. Chicken broth'],
+    [
+      'Mini Căpitana Zamă',
+      'De los dibujos de la tele, de uniforme y con su cucharón. Caldo de pollo',
+    ],
   ),
 };
 export const FRESHENER_IDS = Object.keys(FRESHENERS) as FreshenerId[];

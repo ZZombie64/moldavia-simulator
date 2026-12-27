@@ -42,7 +42,7 @@ const TRAY = { x: -0.511, y: 0.03 + 0.884 - FELT - BALL_R, z: -1.348, step: 0.07
 const TELL = 0.15;
 const STALE = 4;
 /** fin dove può andare la videocamera (dal centro del tavolo): oltre ci sono i muri e i mobili */
-const ROOM = { x: [-2.6, 1.2], z: [-2.35, 2.4] } as const;
+const ROOM = { x: [-2.05, 1.75], z: [-2.2, 2.55] } as const;
 
 type Told = Extract<ServerMessage, { t: 'table' }>;
 type Cue = Extract<ServerMessage, { t: 'cue' }>;
