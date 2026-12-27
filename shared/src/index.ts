@@ -173,7 +173,9 @@ export interface CarState {
 /** marce avanti del cambio della macchina della banda */
 export const CAR_GEARS = 4;
 
-export const RADIO_STATIONS = 7;
+export const RADIO_STATIONS = 9;
+/** la musica dell'assalto in banca: la prende solo chi ha già portato a casa un colpo (Phil, 27 dicembre) */
+export const RADIO_LOUD = RADIO_STATIONS;
 /** la «cassetta»: un file audio o un video di YouTube scelto da chi sta davanti */
 export const RADIO_TAPE = RADIO_STATIONS + 1;
 /** i nomi sul quadro: 0 spenta, poi le stazioni, poi la cassetta */
@@ -182,7 +184,8 @@ export const RADIO_NAMES = tl(
     'spenta',
     'Estrada',
     'Folclor',
-    // hardbass moldavo, composto per il gioco (fino al 15 dicembre era «Vorbe», uno che parlava)
+    // hardbass moldavo, composto per il gioco (fino al 15 dicembre era «Vorbe», uno che parlava).
+    // Dalla 2 alla 5 sono file nuovi, rifatti il 27 dicembre (suoni/radio)
     '«Semințe pe asfalt»',
     '«Hora de la Botanica»',
     // il titolo è in inglese anche in italiano (deciso da Phil, 15 dicembre)
@@ -191,11 +194,31 @@ export const RADIO_NAMES = tl(
     '«Gruppa Krovi» 8-bit',
     // un file vero (client/src/audio/musica/chisinau-96.mp3), messo da XVII il 16 dicembre
     "«Chișinău 96'»",
+    '«Sârba de la gară»',
+    '«Toți la podea»',
     'cassetta',
   ],
   { 0: 'off', [RADIO_TAPE]: 'tape' },
   { 0: 'apagada', [RADIO_TAPE]: 'cinta' },
 );
+/** cosa si può ascoltare: won = un colpo in banca riuscito, tape = c'è una cassetta */
+export interface RadioHas {
+  won: boolean;
+  tape?: boolean;
+}
+export const radioHas = (station: unknown, has: RadioHas): station is number =>
+  Number.isInteger(station) &&
+  (station as number) >= 0 &&
+  (station === RADIO_TAPE
+    ? !!has.tape
+    : (station as number) <= RADIO_STATIONS && (station !== RADIO_LOUD || has.won));
+/** la stazione dopo, saltando quelle che non si hanno; dopo l'ultima si spegne */
+export function nextStation(now: number, has: RadioHas) {
+  let next = now;
+  do next = (next + 1) % (RADIO_TAPE + 1);
+  while (!radioHas(next, has));
+  return next;
+}
 /** quanto può pesare un file audio */
 export const TAPE_MAX_MB = 20;
 /** id del video da un link di YouTube (watch, youtu.be, shorts, embed) o dall'id nudo; null se non è valido */

@@ -1,9 +1,12 @@
-// L'audio del gioco: gli effetti sono campioni (campioni.ts, generati da suoni/genera.py); motori, gomme e
-// radio si sintetizzano qui con WebAudio.
+// L'audio del gioco: gli effetti sono campioni (campioni.ts, generati da suoni/genera.py); motori e gomme
+// si sintetizzano qui con WebAudio.
 
-import { BALLAD_BEAT, BALLAD_STEPS, createBallad } from './ballad';
-import { HARDBASS_BEAT, HARDBASS_STEPS, createHardbass } from './hardbass';
 import estrada from './musica/estrada.mp3?url';
+import folclor from './musica/folclor.mp3?url';
+import seminte from './musica/seminte-pe-asfalt.mp3?url';
+import hora from './musica/hora-de-la-botanica.mp3?url';
+import gramma from './musica/gramma.mp3?url';
+import sarba from './musica/sarba-de-la-gara.mp3?url';
 import krovi from './musica/gruppa-krovi-8bit.mp3?url';
 import chisinau96 from './musica/chisinau-96.mp3?url';
 import nightUrl from './suoni/letto-notte.mp3?url';
@@ -12,6 +15,7 @@ import lakeUrl from './suoni/letto-lago.mp3?url';
 import { loadSamples, play, type Play, type Sound } from './campioni';
 import { chain, cut, feed, nodesOf } from './catene';
 import { Voices } from './voci';
+import { RAVE_LEN, RAVE_PAD, raveUrl } from './rave';
 import type { DozeSound } from '../game/doze';
 import { BRIDGE, LAKE_EDGE } from '../world/navi/layout';
 
@@ -1570,15 +1574,17 @@ function startAmbience() {
   setTimeout(far, 25000 + Math.random() * 30000);
 }
 
+const decode = (c: AudioContext, url: string): Promise<AudioBuffer | null> =>
+  fetch(url)
+    .then((r) => r.arrayBuffer())
+    .then((a) => c.decodeAudioData(a))
+    .catch(() => null);
 const clips = new Map<string, Promise<AudioBuffer | null>>();
 /** un file del gioco decodificato: si scarica la prima volta, poi resta pronto */
 function loadClip(c: AudioContext, url: string) {
   let buf = clips.get(url);
   if (!buf) {
-    buf = fetch(url)
-      .then((r) => r.arrayBuffer())
-      .then((a) => c.decodeAudioData(a))
-      .catch(() => null);
+    buf = decode(c, url);
     clips.set(url, buf);
   }
   return buf;
@@ -1695,119 +1701,77 @@ export function speaker(el: HTMLAudioElement | null, group: 'radio' | 'music' = 
   };
 }
 
+interface Song {
+  url: string;
+  /** quanto è forte: misurate col filtro dell'altoparlante, escono tutte come l'Estrada */
+  gain: number;
+  /** il giro, se non è il file intero: dove comincia e quanto dura (s) */
+  loop?: [number, number];
+}
 /**
- * Autoradio della macchina: sette stazioni, col fruscio fra l'una e l'altra; dalla 2 alla 5 suonate al volo.
- * 1 estrada: una canzone intera composta per il gioco, da file (la genera musica/estrada.py), 2 musica popolare (fisarmonica
- * veloce col tremolo), 3 una canzone hardbass, «Semințe pe asfalt»: sta in hardbass.ts, a tempo per tutti
- * (fino al 15 dicembre era uno che parlava).
- * 4 una canzone intera, la «Hora de la Botanica»: composta per il gioco, uguale e a tempo per tutti.
- * 5 un'altra canzone intera, «They Killed Gramma Over Her Television»: sta in ballad.ts, a tempo per tutti anche lei.
- * 6 «Gruppa Krovi» 8-bit: un file vero (musica/gruppa-krovi-8bit.mp3), in tondo sull'orologio di tutti.
- * 7 «Chișinău 96'»: un altro file vero (musica/chisinau-96.mp3, messo da XVII), come la 6.
- * Esce da un altoparlante piccolo: banda stretta, un po' distorto.
+ * Le stazioni dell'autoradio: tutte file, in tondo sull'orologio di tutti, così ognuno è allo stesso punto.
+ * 1 estrada (musica/estrada.py); 2, 3, 4, 5 e 8 composte per il gioco (suoni/radio, 27 dicembre 2026); 6 «Gruppa Krovi»
+ * 8-bit; 7 «Chișinău 96'», messo da XVII; 9 il rave dell'assalto in banca (heistMusic.ts), solo dopo un colpo riuscito.
  */
+const SONGS: Record<number, Song> = {
+  1: { url: estrada, gain: 0.3 },
+  2: { url: folclor, gain: 0.16 },
+  3: { url: seminte, gain: 0.176 },
+  4: { url: hora, gain: 0.181 },
+  5: { url: gramma, gain: 0.199 },
+  6: { url: krovi, gain: 0.3 },
+  7: { url: chisinau96, gain: 0.3 },
+  8: { url: sarba, gain: 0.199 },
+  9: { url: raveUrl, gain: 0.199, loop: [RAVE_PAD, RAVE_LEN] },
+};
+/** le ultime due sentite, aperte: una canzone in memoria pesa 60 MB, le altre si riaprono quando servono */
+const songs = new Map<string, Promise<AudioBuffer | null>>();
+function openSong(c: AudioContext, url: string) {
+  const buf = songs.get(url) ?? decode(c, url);
+  songs.delete(url);
+  songs.set(url, buf);
+  if (songs.size > 2) songs.delete(songs.keys().next().value!);
+  // non è arrivata: la prossima volta si riprova
+  void buf.then((b) => b || songs.delete(url));
+  return buf;
+}
+/** fermandosi su una stazione meno di così (ms) non la si scarica: si sta solo girando la manopola */
+const TUNE_MS = 350;
+
+/** La radio, della macchina o del garage. Esce da un altoparlante piccolo: banda stretta, un po' distorto. */
 export function createRadio() {
   let station = 0;
   let nodes: { bus: GainNode; out: GainNode; pan: StereoPannerNode; hiss: GainNode } | null = null;
   let timer = 0;
-  let nextT = 0;
-  let step = 0;
   let switchedAt = 0;
-  /** la canzone della stazione 5, viva solo mentre è accesa */
-  let ballad: ReturnType<typeof createBallad> | null = null;
-  /** la canzone della stazione 3, viva solo mentre è accesa */
-  let hardbass: ReturnType<typeof createHardbass> | null = null;
-  /** le stazioni che suonano un file: gira in tondo sull'orologio di tutti, così ognuno è allo stesso punto */
-  const RECORDS: Record<number, string> = { 1: estrada, 6: krovi, 7: chisinau96 };
-  let record: AudioBufferSourceNode | null = null;
-  const stopRecord = () => {
-    record?.stop();
-    record?.disconnect();
-    record = null;
+  let clock: () => number = Date.now;
+  let playing: { src: AudioBufferSourceNode; g: GainNode } | null = null;
+  const stopSong = () => {
+    clearTimeout(timer);
+    playing?.src.stop();
+    playing?.src.disconnect();
+    playing?.g.disconnect();
+    playing = null;
   };
-  const startRecord = (st: number) => {
-    const url = RECORDS[st];
+  const startSong = (st: number) => {
     const c = ctx;
-    if (!url || !c) return;
-    void loadClip(c, url).then((b) => {
-      if (!b || station !== st || !nodes || record) return;
+    const song = SONGS[st];
+    if (!song || !c) return;
+    void openSong(c, song.url).then((b) => {
+      if (!b || station !== st || !nodes || playing) return;
+      const [from, len] = song.loop ?? [0, b.duration];
       const src = c.createBufferSource();
       src.buffer = b;
       src.loop = true;
-      // un file è forte quanto può: più piano, se no l'altoparlante (saturato) gracchia
+      src.loopStart = from;
+      src.loopEnd = from + len;
       const g = c.createGain();
-      g.gain.value = 0.3;
+      g.gain.value = song.gain;
       src.connect(g).connect(nodes.bus);
-      const at = c.currentTime + 0.05;
-      src.start(at, (clock() / 1000 + 0.05) % b.duration);
-      record = src;
+      src.start(c.currentTime + 0.05, from + ((clock() / 1000 + 0.05) % len));
+      playing = { src, g };
     });
   };
-  // scale e frasi: la melodia cambia un po' a ogni giro
-  const HARM = [0, 1, 4, 5, 7, 8, 10, 12]; // modo "orientale" della musica popolare
-  const hz = (root: number, semi: number) => root * Math.pow(2, semi / 12);
-  // ---- la «Hora de la Botanica»: semitoni sopra il re, un valore per sedicesimo (- tiene, . tace), quattro
-  // battute di 2/4 per frase. Modo minore con la quarta alta, come si suona qui alle nozze.
-  const HORA: Record<string, { mel: string; chords: number[]; minor: boolean[] }> = {
-    intro: {
-      mel: '0 . 7 . 12 . 7 . 0 . 7 . 12 . 7 . 0 . 7 . 12 . 14 15 14 12 10 9 7 - . .',
-      chords: [0, 0, 0, -5],
-      minor: [true, true, true, false],
-    },
-    a: {
-      mel: '7 - 12 - 10 9 7 6 7 - 9 7 6 3 2 0 2 - 3 6 7 9 10 9 7 - - 6 7 - . .',
-      chords: [0, 0, 2, 0],
-      minor: [true, true, false, true],
-    },
-    a2: {
-      mel: '7 - 12 - 10 9 7 6 7 - 9 7 6 3 2 0 2 3 6 7 6 3 2 -1 0 - - - 0 - . .',
-      chords: [0, 0, 2, 0],
-      minor: [true, true, false, true],
-    },
-    b: {
-      mel: '15 - - 14 12 - 10 12 14 - 12 10 7 - - - 10 - - 9 7 - 6 7 9 - 7 6 2 - - -',
-      chords: [3, -2, 3, 2],
-      minor: [false, false, false, false],
-    },
-    b2: {
-      mel: '15 - - 14 12 - 10 12 14 - 12 10 7 - - - 9 - 7 6 3 - 2 -1 0 - - - - - . .',
-      chords: [3, -2, -5, 0],
-      minor: [false, false, false, true],
-    },
-    c: {
-      mel: '0 3 7 12 7 3 0 3 2 6 9 14 9 6 2 6 3 7 10 15 14 12 10 9 7 9 6 7 3 6 2 3',
-      chords: [0, 2, 3, -5],
-      minor: [true, false, false, false],
-    },
-    c2: {
-      mel: '0 3 7 12 7 3 0 3 2 6 9 14 9 6 2 6 12 10 9 7 6 3 2 -1 0 . 12 . 0 . . .',
-      chords: [0, 2, -5, 0],
-      minor: [true, false, false, true],
-    },
-  };
-  const HORA_FORM = 'intro a a2 a a2 b b2 b b2 c c2 c c2 a a2'.split(' ');
-  const HORA_BEAT = 0.104;
-  const HORA_STEPS = HORA_FORM.length * 32;
-  /** per passo: nota che parte (o null) e quanti passi dura */
-  const horaNotes = new Map(
-    Object.entries(HORA).map(([name, p]) => {
-      const t = p.mel.split(' ');
-      return [
-        name,
-        t.map((v, i) => {
-          if (v === '-' || v === '.') return null;
-          let n = 1;
-          while (t[i + n] === '-') n++;
-          return { semi: Number(v), len: n };
-        }),
-      ];
-    }),
-  );
-  let phrase: number[] = [];
-  const newPhrase = (scale: number[], n: number) =>
-    (phrase = Array.from({ length: n }, (_, i) =>
-      i % 4 === 3 && Math.random() < 0.4 ? -1 : scale[Math.floor(Math.random() * scale.length)]!,
-    ));
 
   const build = () => {
     const c = ctx!;
@@ -1845,169 +1809,6 @@ export function createRadio() {
     nodes = { bus, out, pan, hiss };
   };
 
-  const note = (
-    t: number,
-    f: number,
-    dur: number,
-    gain: number,
-    type: OscillatorType,
-    trem = 0,
-  ) => {
-    const c = ctx!;
-    const o = c.createOscillator();
-    o.type = type;
-    o.frequency.value = f;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.01);
-    g.gain.setValueAtTime(gain * 0.8, t + dur * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    if (trem) {
-      // tremolo della fisarmonica: un secondo oscillatore appena stonato
-      const o2 = c.createOscillator();
-      o2.type = type;
-      o2.frequency.value = f * (1 + trem);
-      o2.connect(g);
-      feed(o2, [], g);
-      o2.start(t);
-      o2.stop(t + dur + 0.02);
-    }
-    o.connect(g).connect(nodes!.bus);
-    feed(o, [g], nodes!.bus);
-    o.start(t);
-    o.stop(t + dur + 0.02);
-  };
-  /** voce che canta «la la»: un'onda ricca passata per le formanti della a, col vibrato */
-  const sing = (t: number, f: number, dur: number, gain: number) => {
-    const c = ctx!;
-    const o = c.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(f * 0.96, t);
-    o.frequency.linearRampToValueAtTime(f, t + 0.05);
-    const vib = c.createOscillator();
-    vib.frequency.value = 5.6;
-    const depth = c.createGain();
-    depth.gain.setValueAtTime(0, t);
-    depth.gain.linearRampToValueAtTime(f * 0.014, t + Math.min(0.3, dur));
-    vib.connect(depth).connect(o.frequency);
-    const g = c.createGain();
-    const own: AudioNode[] = [g];
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.04);
-    g.gain.setValueAtTime(gain, t + dur * 0.75);
-    g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    for (const [ff, q, k] of [
-      [780, 7, 1],
-      [1250, 9, 0.6],
-      [2700, 10, 0.25],
-    ] as const) {
-      const bp = c.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = ff;
-      bp.Q.value = q;
-      const a = c.createGain();
-      a.gain.value = k * 3;
-      o.connect(bp).connect(a).connect(g);
-      own.push(bp, a);
-    }
-    g.connect(nodes!.bus);
-    feed(o, own, nodes!.bus);
-    feed(vib, [depth], g);
-    for (const x of [o, vib]) {
-      x.start(t);
-      x.stop(t + dur + 0.02);
-    }
-  };
-  const kick = (t: number) => tone(nodes!.bus, t, 0.18, 120, 45, 0.5, 'sine');
-  const snare = (t: number) => noise(nodes!.bus, t, 0.12, 1800, 0.8, 0.25);
-
-  /** un passo del sequencer (sedicesimi) della stazione accesa */
-  const play = (t: number) => {
-    const s = step++;
-    if (station === 2) {
-      // musica popolare: veloce, basso e accordo alternati, fisarmonica che corre
-      const beat = 0.09;
-      if (s % 4 === 0) note(t, hz(98, s % 8 === 0 ? 0 : 7), beat * 2, 0.22, 'triangle');
-      if (s % 4 === 2) {
-        note(t, hz(196, 4), beat * 1.5, 0.06, 'sawtooth', 0.006);
-        note(t, hz(196, 7), beat * 1.5, 0.05, 'sawtooth', 0.006);
-      }
-      if (s % 32 === 0) newPhrase(HARM, 32);
-      const m = phrase[s % 32]!;
-      if (m >= 0) note(t, hz(392, m), beat * 1.1, 0.075, 'sawtooth', 0.008);
-      return beat;
-    }
-    if (station === 3) {
-      hardbass!.play(s % HARDBASS_STEPS, t);
-      return HARDBASS_BEAT;
-    }
-    if (station === 4) {
-      const at = s % HORA_STEPS;
-      const name = HORA_FORM[Math.floor(at / 32)]!;
-      const p = HORA[name]!;
-      const i = at % 32;
-      const bar = i >> 3;
-      const root = p.chords[bar]!;
-      const beat = HORA_BEAT;
-      const n = horaNotes.get(name)![i];
-      if (n) {
-        const f = hz(293.66, n.semi);
-        const d = n.len * beat * 0.95;
-        // fisarmonica sempre; nella seconda parte canta la voce e il violino le va sopra
-        note(t, f * (name[0] === 'c' ? 2 : 1), d, 0.075, 'sawtooth', 0.007);
-        if (name[0] === 'b') {
-          sing(t, f, d, 0.11);
-          note(t, f * 2, d, 0.022, 'sawtooth', 0.003);
-        }
-        if (name[0] === 'a') note(t, f * 2, d, 0.02, 'square');
-      }
-      // contrabbasso in battere, țambal e accordo in levare, un colpo di cassa piccolo
-      if (i % 4 === 0) {
-        note(t, hz(73.42, root + (i % 8 === 4 ? 7 : 0)), beat * 2.4, 0.28, 'triangle');
-        kick(t);
-      }
-      if (i % 4 === 2) {
-        for (const semi of [0, p.minor[bar] ? 3 : 4, 7])
-          note(t, hz(293.66, root + semi), beat * 0.9, 0.035, 'sawtooth', 0.006);
-        snare(t);
-      }
-      if (name !== 'intro')
-        note(t, hz(587.3, root + [0, 7, 12, 7][i % 4]!), beat * 0.6, 0.022, 'triangle');
-      return beat;
-    }
-    if (station === 5) {
-      ballad!.play(s % BALLAD_STEPS, t);
-      return BALLAD_BEAT;
-    }
-    return 0.1;
-  };
-  /** le stazioni con una canzone vera: quanto dura un passo e quanti ne ha un giro */
-  const SONGS: Record<number, { beat: number; steps: number }> = {
-    3: { beat: HARDBASS_BEAT, steps: HARDBASS_STEPS },
-    4: { beat: HORA_BEAT, steps: HORA_STEPS },
-    5: { beat: BALLAD_BEAT, steps: BALLAD_STEPS },
-  };
-  /** orologio comune (ms) e, per le canzoni, il passo giusto a cui entrare */
-  let clock: () => number = Date.now;
-  const align = (from: number) => {
-    nextT = from;
-    const song = SONGS[station];
-    if (!song) return;
-    // quando suonerà il prossimo passo, sull'orologio di tutti
-    const pos = (clock() / 1000 + (from - ctx!.currentTime)) / song.beat;
-    const first = Math.ceil(pos);
-    step = first % song.steps;
-    nextT = from + (first - pos) * song.beat;
-  };
-
-  const tick = () => {
-    if (!ctx || !nodes || !station) return;
-    // programma un po' avanti nel tempo dell'audio, così non si inceppa se il gioco rallenta
-    if (nextT < ctx.currentTime - 0.1) align(ctx.currentTime); // la scheda era ferma: si riparte da ora
-    while (nextT < ctx.currentTime + 0.25) nextT += play(nextT);
-    timer = window.setTimeout(tick, 60);
-  };
-
   return {
     get station() {
       return station;
@@ -2030,16 +1831,8 @@ export function createRadio() {
       if (st !== station) {
         station = st;
         switchedAt = t;
-        ballad?.stop();
-        ballad = st === 5 ? createBallad(ctx, n.bus) : null;
-        hardbass?.stop();
-        hardbass = st === 3 ? createHardbass(ctx, n.bus) : null;
-        stopRecord();
-        startRecord(st);
-        step = 0;
-        align(t + 0.35);
-        clearTimeout(timer);
-        if (st) tick();
+        stopSong();
+        if (st) timer = window.setTimeout(startSong, TUNE_MS, st);
       }
       let vol = station ? 0.55 : 0;
       if (pos) {
@@ -2057,13 +1850,8 @@ export function createRadio() {
       n.hiss.gain.setTargetAtTime(station ? 0.04 + fresh * 0.5 : 0, t, 0.03);
     },
     dispose() {
-      clearTimeout(timer);
       station = 0;
-      stopRecord();
-      ballad?.stop();
-      ballad = null;
-      hardbass?.stop();
-      hardbass = null;
+      stopSong();
       nodes?.out.disconnect();
       nodes = null;
     },

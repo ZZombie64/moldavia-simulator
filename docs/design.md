@@ -391,18 +391,25 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   di ogni ruota che lavorano, e gli altri giocatori le vedono muoversi (viaggiano con la posizione).
 - **Finestrini a manovella:** ognuno abbassa il suo tenendo F (si gira la manovella, piano) o con la rotella.
   Gli altri vedono il vetro scendere. Con i finestrini aperti la radio si sente di più da fuori.
-- **Radio:** T dai due posti davanti cambia stazione (spenta, musica leggera, fisarmonica,
-  «Semințe pe asfalt» («semi sull'asfalto»): un hardbass moldavo originale a 150 battute, cassa dritta, basso in
-  levare, synth stridulo e la banda che grida senza parole, strumentale, 1 minuto e 42; al posto delle chiacchiere
-  di «Vorbe» [proposta, lista di Phil del 15 dicembre];
-  «Hora de la Botanica»: una hora moldava originale, aggiunta il 13 dicembre [deciso]; e
-  «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano; si chiamava «Nessuno al terzo piano»): un rock malinconico originale col sapore di fine
-  anni Ottanta, strumentale, 2 minuti e 40 [proposta]; e «Gruppa Krovi» 8-bit, una cover chiptune della canzone dei
-  Kino, un file vero senza i primi 8 secondi, che gira in tondo sull'orologio di tutti [richiesta di Davide, 16
-  dicembre; la canzone è protetta da diritto d'autore: da decidere con Phil prima del merge]; e «Chișinău 96'», la
-  stazione 7: un altro file vero, la canzone «Chișinău, 1996», nella versione nuova, che gira in tondo come la 6
-  [proposta, chiesta da XVII il 16 dicembre]),
-  suoni sintetizzati e gracchianti, la lucina sul cruscotto; si sente anche da fuori, nello spazio.
+- **Radio:** T dai due posti davanti cambia stazione; quella del garage fa sentire le stesse. Le canzoni sono file che
+  girano in tondo sull'orologio di tutti, strumentali o a «la la», e le nostre sono composte per il gioco
+  (`suoni/radio`; la 2, 3, 4, 5 e 8 nuove o rifatte, chieste da Phil il 27 dicembre):
+  1. Estrada, musica leggera da ristorante;
+  2. Folclor: fisarmonica che corre senza respirare a 167 battute, cassa dritta, salite che caricano;
+  3. «Semințe pe asfalt» («semi sull'asfalto»): hardbass moldavo a 150, basso che fa «donk», fisarmonica e la banda che grida;
+  4. «Hora de la Botanica»: una hora suonata da una banda da matrimonio, col coro;
+  5. «They Killed Gramma Over Her Television» (titolo in inglese anche in italiano): rock malinconico fine anni Ottanta, si
+     apre con un televisore che si accende e si chiude spegnendolo;
+  6. «Gruppa Krovi» 8-bit, cover chiptune della canzone dei Kino, un file vero [richiesta di Davide, 16 dicembre; la
+     canzone è protetta da diritto d'autore];
+  7. «Chișinău 96'», un file vero messo da XVII il 16 dicembre;
+  8. «Sârba de la gară»: taraf da matrimonio in terzine, con una doina lenta in mezzo e la ripresa che accelera;
+  9. «Toți la podea» («tutti a terra»): il rave dell'assalto in banca. C'è solo dopo il primo colpo riuscito [Phil, 27
+     dicembre; il titolo è una proposta]. Finché manca, T la salta.
+
+  Poi la cassetta, se c'è. Escono da un altoparlante piccolo, tutte forti uguali; la lucina sul cruscotto; si sentono anche da
+  fuori, nello spazio.
+
 - **Effetti sonori:** campioni calcolati da noi (`suoni/`), da una a sette varianti l'uno, niente presi da fuori
   [deciso, Phil, 22 dicembre: quelli di prima erano generici]. Cassetto, nascondiglio, catena, barricata, telefono,
   manette, torcia, borsa, cartina, manovella e ponte di Navi hanno ognuno il suo. In più: il fiatone dopo una corsa

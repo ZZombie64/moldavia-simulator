@@ -34,6 +34,8 @@ import {
   LOAD_VALUE,
   SAMOVAR_VALUE,
   BAIL,
+  RADIO_LOUD,
+  RADIO_NAMES,
   type ChasePhase,
   type Vec3,
 } from '@game/shared';
@@ -382,6 +384,16 @@ export class BankJob {
       if (h.crew >= 3 && !out.length) this.room.trophies.give('nessunoIndietro', who);
     }
     this.room.backToDay();
+    if (ok && p.wins === 1)
+      this.room.toast(
+        T(() =>
+          L(
+            `Alla radio c'è una stazione nuova: ${RADIO_NAMES[RADIO_LOUD]}, la musica dell'assalto`,
+            `There's a new radio station: ${RADIO_NAMES[RADIO_LOUD]}, the music from the assault`,
+            `Hay una emisora nueva en la radio: ${RADIO_NAMES[RADIO_LOUD]}, la música del asalto`,
+          ),
+        ),
+      );
   }
 
   /** solo in sviluppo (night.debug.escape.jump): la fuga da una fase qualsiasi, con un po' d'oro già in auto */

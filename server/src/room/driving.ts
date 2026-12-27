@@ -5,7 +5,8 @@ import {
   type CarState,
   CAR_GEARS,
   RADIO_TAPE,
-  RADIO_STATIONS,
+  getawayUnlocked,
+  radioHas,
 } from '@game/shared';
 import { isVec } from './kit.js';
 import type { Room } from '../room.js';
@@ -136,11 +137,9 @@ export class Driving {
       this.room.car.windows[seat] = Math.max(0, Math.min(1, m.window));
     if (
       (seat === 0 || seat === 1) &&
-      Number.isInteger(m.radio) &&
-      m.radio! >= 0 &&
-      m.radio! <= (this.room.car.tape ? RADIO_TAPE : RADIO_STATIONS)
+      radioHas(m.radio, { won: getawayUnlocked(this.room.gang), tape: !!this.room.car.tape })
     ) {
-      this.room.car.radio = m.radio!;
+      this.room.car.radio = m.radio;
       this.touchedRadio(userId);
     }
     // una canzone da YouTube: qui passa solo l'id del video, mai il link

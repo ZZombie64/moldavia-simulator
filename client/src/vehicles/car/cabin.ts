@@ -1,4 +1,4 @@
-import { RADIO_STATIONS, RADIO_TAPE } from '@game/shared';
+import { RADIO_STATIONS, RADIO_TAPE, nextStation } from '@game/shared';
 import { createRadio, sfx } from '../../audio/sfx';
 import { createTape } from '../../audio/tape';
 import { createTapeFile } from '../../audio/tapeFile';
@@ -47,7 +47,7 @@ export function createCabin(chassis: Chassis, looks: Looks) {
     if (e.code === 'KeyT' && !e.repeat && (i === 0 || i === 1)) {
       st.tuner = i;
       tunedAt = performance.now();
-      st.station = (st.station + 1) % ((st.song ? RADIO_TAPE : RADIO_STATIONS) + 1);
+      st.station = nextStation(st.station, { won: st.won, tape: !!st.song });
       st.send({ t: 'carCtl', radio: st.station });
       sfx.pickClick();
     }

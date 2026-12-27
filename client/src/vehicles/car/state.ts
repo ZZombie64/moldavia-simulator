@@ -91,6 +91,8 @@ export class CarNow {
   myWindowAt = 0;
   /** la stazione alla radio */
   station = 0;
+  /** la banda ha già portato a casa un colpo: c'è una stazione in più */
+  won = false;
   song: { id: string; t: number; file?: string; at: number } | null = null;
   /** orologio del server: le stazioni con una canzone vera vanno a tempo per tutti */
   clockSkew = 0;
