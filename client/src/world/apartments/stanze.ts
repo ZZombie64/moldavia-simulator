@@ -14,6 +14,7 @@ import {
   smooth,
   type Hole,
 } from '../grime';
+import { THEMES } from './temi';
 import type { Plan, Room } from './apartmentPlans';
 import type { Taken } from './furnish';
 
@@ -199,8 +200,9 @@ export function finishRooms(ctx: BuildContext, f: RoomsFrame): Rooms {
       bagno: ['piastrelle', 'piastrelle'],
       officina: [q < 0.5 ? 'vernice' : 'grezzo', 'cemento'],
     };
-    const [finish, floor] = by[r.kind];
-    const oil = pick(OIL);
+    const own = r.theme && THEMES[r.theme].look;
+    const [finish, floor] = own ? [own.finish, own.floor] : by[r.kind];
+    const oil = own?.oil ?? pick(OIL);
     const tiles = pick(TILES);
     const board = pick(BOARDS);
     looks.set(r, {
@@ -208,7 +210,7 @@ export function finishRooms(ctx: BuildContext, f: RoomsFrame): Rooms {
       paper,
       oil,
       tiles,
-      line: finish === 'piastrelle' ? 1.62 : 1.3 + Math.round(q * 3) * 0.08,
+      line: own?.line ?? (finish === 'piastrelle' ? 1.62 : 1.3 + Math.round(q * 3) * 0.08),
       floor,
       under: floor === 'assi' ? [board, board] : floor === 'linoleum' ? pick(LINO) : tiles,
       seed,

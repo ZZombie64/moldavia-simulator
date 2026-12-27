@@ -447,6 +447,8 @@ export function createNight(d: NightDeps) {
       return clock.hour;
     },
     phase: d.phase,
+    /** per le prove: dove stanno stanotte */
+    traps,
     /** tutti i giocatori dall'ultimo snapshot (io compreso) */
     get players() {
       return st.others;
@@ -641,6 +643,7 @@ export function createNight(d: NightDeps) {
     tapeAsk.dispose();
     paperMap.dispose();
     smoking.dispose();
+    n.buckets.dispose();
     garage.workshop.close();
     garage.billiards.close();
     garage.couch.hide();

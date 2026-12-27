@@ -169,113 +169,39 @@ export const ABITANTI = defineAssets([
     },
   },
   // ---------------- trappole contro i ladri ----------------
+  // Le trappole: in Blender (blender/trappole/trappole.py); come scattano è in items/traps.ts
   {
     id: 'trappola-bottiglie',
     name: 'Bottiglie vuote dietro la porta (variante: cadute)',
     cat: 'ingresso',
     variants: ['in-piedi', 'cadute'],
-    build(k) {
-      const glass: RGB[] = [
-        [0.25, 0.45, 0.3],
-        [0.5, 0.35, 0.15],
-        [0.7, 0.75, 0.72],
-      ];
-      for (let i = 0; i < 5; i++) {
-        const a = i * 1.3,
-          r = 0.06 + (i % 2) * 0.07;
-        const c = glass[i % 3]!;
-        if (k.variant === 'cadute') {
-          const x = Math.cos(a) * r * 3,
-            z = Math.sin(a) * r * 3;
-          k.cyl(x, 0.04, z, 0.04, 0.28, c, { rot: [Math.PI / 2, a, 0] });
-        } else {
-          const x = Math.cos(a) * r,
-            z = Math.sin(a) * r;
-          k.cyl(x, 0.12, z, 0.04, 0.24, c);
-          k.cyl(x, 0.28, z, 0.015, 0.08, c);
-        }
-      }
-    },
+    build: (k) => k.model('trappola-bottiglie'),
   },
   {
     id: 'trappola-barattoli',
     name: 'Filo con i barattoli, da un lato all’altro della porta (lungo z, 1 m)',
     cat: 'ingresso',
     variants: ['teso', 'scattato'],
-    build(k) {
-      const tin: RGB = [0.7, 0.7, 0.72];
-      if (k.variant === 'teso') {
-        k.box(0, 0.14, 0, 0.018, 0.018, 1.0, [0.95, 0.92, 0.8]);
-        k.box(0, 0.1, 0.12, 0.02, 0.09, 0.07, [0.75, 0.15, 0.12]); // uno straccetto rosso: chi guarda lo vede
-      }
-      for (let i = 0; i < 4; i++) {
-        const z = k.variant === 'teso' ? 0.5 + (i % 2) * 0.06 : 0.3 + i * 0.25;
-        const x = k.variant === 'teso' ? (i - 1.5) * 0.07 : (i - 1.5) * 0.3;
-        k.cyl(
-          x,
-          0.07,
-          z,
-          0.045,
-          0.12,
-          tin,
-          k.variant === 'teso' ? {} : { rot: [Math.PI / 2, i, 0] },
-        );
-      }
-      for (const z of [-0.5, 0.5]) k.box(0, 0.08, z, 0.03, 0.16, 0.03, C.wood); // chiodi nei listelli
-    },
+    build: (k) => k.model('trappola-barattoli'),
   },
   {
     id: 'asse-che-scricchiola',
-    name: 'Asse del parquet che scricchiola (un po’ più chiara: chi guarda bene la vede)',
+    name: 'Asse del parquet che scricchiola (imbarcata e schiodata: chi guarda bene la vede)',
     cat: 'ingresso',
-    build(k) {
-      k.box(0, 0.026, 0, 0.95, 0.014, 0.2, [0.78, 0.6, 0.36], { layer: 'decal' });
-      for (const x of [-0.44, 0.44])
-        k.box(x, 0.034, 0, 0.02, 0.012, 0.2, [0.16, 0.1, 0.07], { layer: 'decal' });
-      for (const x of [-0.36, 0.36]) k.blob(x, 0.05, 0.04, 0.018, 0.03, 0.018, C.metal); // chiodi alzati
-    },
+    build: (k) => k.model('asse-che-scricchiola'),
   },
   {
     id: 'trappola-topi',
     name: 'Trappola per topi (variante: scattata)',
     cat: 'cucina',
     variants: ['armata', 'scattata'],
-    build(k) {
-      k.box(0, 0.01, 0, 0.18, 0.02, 0.08, [0.75, 0.6, 0.38]);
-      k.box(0.03, 0.022, 0, 0.04, 0.006, 0.03, [0.9, 0.82, 0.3]); // formaggio
-      if (k.variant === 'armata')
-        k.box(-0.06, 0.06, 0, 0.012, 0.09, 0.07, C.chrome, { rot: [0, 0, 0.3] });
-      else k.box(0.0, 0.025, 0, 0.12, 0.01, 0.07, C.chrome);
-    },
+    build: (k) => k.model('trappola-topi'),
   },
   {
     id: 'trappola-vetri',
     name: 'Cocci di bottiglia sparsi per terra (scricchiolano sotto le scarpe)',
     cat: 'ingresso',
-    build(k) {
-      const glass: RGB[] = [
-        [0.4, 0.72, 0.5],
-        [0.72, 0.5, 0.22],
-        [0.8, 0.88, 0.86],
-      ];
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.4,
-          r = 0.1 + (i / 16) * 0.42;
-        k.box(
-          Math.cos(a) * r,
-          0.035,
-          Math.sin(a) * r,
-          0.07 + (i % 3) * 0.03,
-          0.02,
-          0.05,
-          glass[i % 3]!,
-          {
-            rot: [0.25 * ((i % 3) - 1), a * 1.7, 0.3 * ((i % 2) - 0.5)],
-          },
-        );
-      }
-      k.cyl(0.05, 0.05, 0.05, 0.04, 0.12, glass[0]!, { rot: [Math.PI / 2, 0.6, 0] }); // il collo
-    },
+    build: (k) => k.model('trappola-vetri'),
   },
   {
     id: 'trappola-corrente',
@@ -283,17 +209,45 @@ export const ABITANTI = defineAssets([
     cat: 'cucina',
     variants: ['attivo', 'bruciato'],
     build(k) {
-      k.part('cyl', 0, 0.026, 0, 0.5, 0.008, 0.42, [0.3, 0.42, 0.5]); // acqua
-      k.part('cyl', 0.3, 0.027, 0.28, 0.2, 0.008, 0.16, [0.3, 0.42, 0.5]);
-      const wire: RGB = k.variant === 'attivo' ? [0.75, 0.16, 0.12] : [0.12, 0.1, 0.1];
-      for (let i = 0; i < 6; i++)
-        k.box(-0.75 + i * 0.13, 0.045, Math.sin(i * 1.3) * 0.09, 0.15, 0.025, 0.025, wire, {
-          rot: [0, Math.cos(i * 1.3) * 0.7, 0],
-        });
-      k.box(0.06, 0.05, 0.02, 0.09, 0.02, 0.02, C.chrome);
+      k.model('trappola-corrente');
       if (k.variant === 'attivo')
-        k.blob(0.12, 0.07, 0.02, 0.035, 0.035, 0.035, [0.7, 0.9, 1], { layer: 'glow' });
-      k.box(-0.82, 0.06, 0, 0.1, 0.07, 0.14, [0.85, 0.83, 0.75]); // ciabatta
+        k.blob(0.055, 0.045, 0.02, 0.022, 0.022, 0.022, [0.7, 0.9, 1], { layer: 'glow' });
     },
+  },
+  {
+    id: 'trappola-secchio',
+    name: 'Secchio d’acqua in bilico sotto l’architrave (varianti: la pozza, caduto, rovesciato in testa)',
+    cat: 'ingresso',
+    variants: ['teso', 'pozza', 'caduto', 'testa'],
+    build: (k) => k.model('trappola-secchio'),
+  },
+  {
+    id: 'trappola-colla',
+    name: 'Colla da topi per terra, con una ciabatta rimasta lì (variante: pestata)',
+    cat: 'ingresso',
+    variants: ['fresca', 'pestata'],
+    build: (k) => k.model('trappola-colla'),
+  },
+  {
+    id: 'trappola-biglie',
+    name: 'Biglie di vetro sul pavimento (variante: rotolate)',
+    cat: 'camera',
+    variants: ['sparse', 'rotolate'],
+    build: (k) => k.model('trappola-biglie'),
+  },
+  {
+    id: 'trappola-campanello',
+    name: 'Zerbino coi contatti e il campanello a pila (variante: staccato)',
+    cat: 'ingresso',
+    variants: ['attaccato', 'staccato'],
+    build: (k) => k.model('trappola-campanello'),
+  },
+  {
+    id: 'trappola-pappagallo',
+    name: 'Pappagallo di guardia nella gabbia sul trespolo (variante: coperta con uno straccio)',
+    cat: 'soggiorno',
+    variants: ['gabbia', 'coperta'],
+    // il pezzo `pappagallo` si muove (items/traps.ts)
+    build: (k) => k.model('trappola-pappagallo'),
   },
 ]);

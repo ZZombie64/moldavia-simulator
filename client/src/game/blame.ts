@@ -83,6 +83,22 @@ const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia' | 'festa'>, () => str
   corrente: () => L('ha preso la scossa', 'got an electric shock', 'se ha llevado un calambrazo'),
   tagliola: () =>
     L('ha messo il piede in una tagliola', 'stepped in a bear trap', 'ha metido el pie en un cepo'),
+  secchio: () =>
+    L(
+      'si è preso un secchio in testa',
+      'took a bucket on the head',
+      'se ha llevado un cubo en la cabeza',
+    ),
+  colla: () => L('ha pestato la colla', 'stepped in glue', 'ha pisado la cola'),
+  biglie: () => L('è scivolato sulle biglie', 'slipped on marbles', 'ha resbalado con las canicas'),
+  campanello: () =>
+    L(
+      'ha fatto suonare il campanello dello zerbino',
+      'set off the doormat bell',
+      'ha hecho sonar el timbre del felpudo',
+    ),
+  pappagallo: () =>
+    L('ha fatto gridare il pappagallo', 'made the parrot scream', 'ha hecho gritar al loro'),
   mina: () => L('è saltato su una mina', 'stepped on a mine', 'ha pisado una mina'),
 };
 

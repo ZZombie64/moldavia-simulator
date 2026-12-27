@@ -169,9 +169,8 @@ export function createAim(n: NightParts) {
     if (!focus && !isDay && !player.riding) {
       for (const t of traps.near(player.feet, 1.9)) {
         if (!DISARM[t.kind]) continue;
-        const point = t.pos.clone().setY(t.pos.y + (t.kind === 'cane' ? 0.35 : 0.1));
-        if (!lookingAt(point, 2.5)) continue;
-        focus = { type: 'disarm', apt: t.apt, n: t.n, kind: t.kind, point };
+        if (!lookingAt(t.point, 2.5)) continue;
+        focus = { type: 'disarm', apt: t.apt, n: t.n, kind: t.kind, point: t.point };
         break;
       }
       if (!focus)

@@ -24,18 +24,28 @@ export function createPace(n: NightParts) {
     paperMap.raise(st.mapOn, st.enabled, player.feet);
     // con la mappa aperta si cammina piano
     st.limp = Math.max(0, st.limp - dt);
+    st.glued = Math.max(0, st.glued - dt);
+    n.buckets.update(dt);
     perks.update(dt);
     player.mods.walk = st.snared
       ? 0
       : st.carryWalk *
         (st.mapOn ? 0.6 : 1) *
         (st.limp ? 0.6 : 1) *
+        (st.glued ? 0.2 : 1) *
+        (st.bucket ? 0.6 : 1) *
         perks.walk *
         heistPace(bank.me) *
         (1 - 0.45 * guns.aim);
     player.mods.canRun =
-      !guns.aiming && !st.limp && !st.snared && !lift.held && (!grab.held || sturdyHands());
-    player.mods.jump = !st.snared && !party?.dancing;
+      !guns.aiming &&
+      !st.limp &&
+      !st.snared &&
+      !st.glued &&
+      !st.bucket &&
+      !lift.held &&
+      (!grab.held || sturdyHands());
+    player.mods.jump = !st.snared && !st.glued && !party?.dancing;
     if (party?.dancing) player.mods.walk = 0;
     if (!paperMap.visible) return;
     const f = player.feet;

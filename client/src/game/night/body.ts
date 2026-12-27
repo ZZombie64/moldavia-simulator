@@ -77,6 +77,7 @@ export function createBody(n: NightParts) {
   const fallMe = (push: THREE.Vector3, onPurpose = false): number => {
     if (st.arrested || st.down || player.riding || car.seatOf(net.selfId) >= 0) return 0;
     st.snared = false;
+    st.glued = st.bucket = 0;
     if (grab.held) grab.release(push.clone().multiplyScalar(0.3));
     lift.hurl();
     setInv(false);

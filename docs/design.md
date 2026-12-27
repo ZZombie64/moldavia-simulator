@@ -1271,17 +1271,31 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
    scopa ti butta giù). Lo svegliano passi di corsa, botte, cadute, la torcia in faccia.
 3. **Trappole:** bottiglie dietro la porta, barattoli sul filo, parquet che scricchiola, trappola per topi nel
    cassetto, cane. Lo Scassinatore le vede meglio.
-   **Il cane di casa** [deciso da Davide, 19 dicembre] ti scopre solo se sei nel suo appartamento (entro 3 m, 1,5
-   accucciato, 4,5 di corsa) o se ti vede: entro 7 m, davanti al muso (63° per parte), senza muri in mezzo. Prima ti
-   sentiva a quelle distanze anche dal pianerottolo, attraverso il muro. Il cane alla catena delle villette è come
-   prima.
-   **Prima ringhia** [deciso da Phil, 22 dicembre; i 3 secondi: proposta]: quando ti scopre, di casa o alla catena,
-   sta fermo e ringhia per 3 secondi. Chi si allontana in tempo lo calma e non sveglia nessuno; se no abbaia, corre
-   e, dopo 2,5 secondi addosso, morde.
-   Da fuori casa (scale, pianerottolo, balcone) ti vede solo con la porta di casa aperta (19 dicembre, ramo
-   `cani-porta`): prima ti vedeva attraverso la porta chiusa quando ci stavi addosso, e dal balcone attraverso i vetri.
-   **Sotto la mappa** [deciso da Phil, 22 dicembre]: chi finisce sotto il terreno viene rimesso nel primo posto libero
-   in verticale sopra di lui; se non c'è, dov'era l'ultima volta che stava in piedi (`game/rescue.ts`).
+   **Cinque trappole nuove** [decise da Phil, 27 dicembre: «aggiungi più trappole»; quali e i numeri: proposta]:
+   - **secchio d'acqua** in bilico sopra una porta interna: chi passa dritto se lo prende in testa, per 5 secondi non vede
+     quasi niente e va piano (E per toglierselo); chi si china ci passa sotto. +24 di rumore;
+   - **colla per topi**: zitta (+5), ma per qualche secondo si va a passo di lumaca. Non si disarma, si salta;
+   - **biglie**: in piedi si scivola e si cade (+18), accovacciati si passa in mezzo;
+   - **zerbino col campanello**: suona per 24 secondi, un po' di rumore alla volta, finché qualcuno non gli stacca il filo;
+   - **pappagallo di guardia**: apre un occhio se gli si punta la torcia, si corre o si passa vicino in piedi; dopo 1,6
+     secondi grida «al ladro» (+26). Si passa chinati e al buio, o si copre la gabbia.
+     In una casa non ce ne sono più di 8 (prima si arrivava a 12); in media all'inizio 5,6 invece di 4,6. Le trappole per
+     terra non finiscono più sotto i tappeti, dove non si vedevano.
+     **Il cane di casa** [deciso da Davide, 19 dicembre] ti scopre solo se sei nel suo appartamento (entro 3 m, 1,5
+     accucciato, 4,5 di corsa) o se ti vede: entro 7 m, davanti al muso (63° per parte), senza muri in mezzo. Prima ti
+     sentiva a quelle distanze anche dal pianerottolo, attraverso il muro. Il cane alla catena delle villette è come
+     prima.
+     **Prima ringhia** [deciso da Phil, 22 dicembre; i 3 secondi: proposta]: quando ti scopre, di casa o alla catena,
+     sta fermo e ringhia per 3 secondi. Chi si allontana in tempo lo calma e non sveglia nessuno; se no abbaia, corre
+     e, dopo 2,5 secondi addosso, morde.
+     Da fuori casa (scale, pianerottolo, balcone) ti vede solo con la porta di casa aperta (19 dicembre, ramo
+     `cani-porta`): prima ti vedeva attraverso la porta chiusa quando ci stavi addosso, e dal balcone attraverso i vetri.
+     **Sotto la mappa** [deciso da Phil, 22 dicembre]: chi finisce sotto il terreno viene rimesso nel primo posto libero
+     in verticale sopra di lui; se non c'è, dov'era l'ultima volta che stava in piedi (`game/rescue.ts`).
+     **Stanze a tema** [deciso da Phil, 27 dicembre: «stanze per gli edifici più variate»; quali: proposta]: sei piante nuove
+     (26 in tutto), ognuna con una stanza fatta per la mania di chi ci abita: distilleria, orto in cucina, camera oscura con
+     la lampadina rossa, palestra, radioamatore coi piccioni, sala prove. Metà delle altre case può averne un angolo, se il
+     mobile ci sta. La roba da rubare segue il tipo di stanza, come prima.
 4. **Palazzine ed economia:** troppi appartamenti ricchi tutti attaccati, si svuota un palazzo e si fanno troppi
    soldi. Pochi bersagli buoni per palazzina, il resto abitato o povero; un palazzo rapinato resta in
    allarme; il ricettatore si stufa della stessa roba.

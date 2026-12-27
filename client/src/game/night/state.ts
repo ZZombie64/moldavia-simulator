@@ -30,6 +30,9 @@ export class NightState {
   /** gamba nella tagliola finché non la si apre; poi si zoppica per un po' (s) */
   snared = false;
   limp = 0;
+  /** le scarpe nella colla, e il secchio in testa: secondi che restano */
+  glued = 0;
+  bucket = 0;
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
   strangeT = 0;
   carryWalk = 1;

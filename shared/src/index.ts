@@ -758,6 +758,8 @@ export interface BodyState {
   pos?: Vec3;
 }
 
+/** per quanti secondi suona il campanello dello zerbino, se nessuno gli stacca il filo [proposta] */
+export const TRAP_RING = 24;
 /** la trappola numero n dell'appartamento (l'ordine è quello di rollApartment().traps) */
 export const trapKey = (apt: string, n: number) => `${apt}:${n}`;
 

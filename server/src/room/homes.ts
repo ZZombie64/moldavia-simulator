@@ -5,6 +5,7 @@ import {
   COLLAPSED_STAIRS,
   rollApartment,
   trapKey,
+  TRAP_RING,
   REUSABLE_TRAPS,
   BLAME_MIN,
   canDisarm,
@@ -25,7 +26,7 @@ import {
   isPlace,
   canPlace,
 } from '@game/shared';
-import { TRAP_LOUD } from './kit.js';
+import { RING_EVERY, RING_LOUD, TRAP_LOUD } from './kit.js';
 import type { Room } from '../room.js';
 
 /** Le case: porte, trappole, cassetti, casseforti, telefoni, cancelli, barricate, e i posti di Navi. */
@@ -34,6 +35,20 @@ export class Homes {
 
   /** ultima asse o coccio calpestato da ognuno (ms) */
   private stepped = new Map<string, number>();
+  /** i campanelli degli zerbini che stanno suonando: di chi è la colpa, fino a quando, e il prossimo giro (ms) */
+  private ringing = new Map<string, { apt: string; by: string; until: number; next: number }>();
+
+  /** finché nessuno stacca il filo, il campanello sveglia il palazzo un po' alla volta */
+  tick(now: number) {
+    for (const [key, r] of this.ringing) {
+      if (now > r.until || this.room.phase !== 'night') this.ringing.delete(key);
+      else if (now >= r.next) {
+        r.next += RING_EVERY;
+        this.room.alarm.blame(r.by, 'campanello', this.room.alarm.raise(RING_LOUD));
+        this.room.residents.disturb(r.by, r.apt, RING_LOUD);
+      }
+    }
+  }
 
   openDoor(userId: string, door: string, quiet = false) {
     if (this.room.heist) return;
@@ -120,6 +135,15 @@ export class Homes {
     this.room.alarm.blame(userId, trap, Math.max(BLAME_MIN, loud));
     // chi dorme lì sente tutto
     this.room.residents.disturb(userId, apt, loud);
+    if (trap === 'campanello') {
+      const now = Date.now();
+      this.ringing.set(key, {
+        apt,
+        by: userId,
+        until: now + TRAP_RING * 1000,
+        next: now + RING_EVERY,
+      });
+    }
     // la mina: chi ci ha messo il piede non torna a casa
     if (trap === 'mina') this.room.takeOut(userId, '', true);
   }
@@ -131,13 +155,14 @@ export class Homes {
     const trap = rollApartment(this.room.world.lootSeed, apt).traps[n];
     if (!trap || !canDisarm(c.state.role, gearOf(this.room.gang, userId), trap)) return;
     const key = trapKey(apt, n);
-    // una già scattata non si disarma, tranne il cane che abbaia: col salame smette
+    // una già scattata non si disarma, tranne il cane che abbaia (col salame smette) e il campanello che suona
     if (
       this.room.world.disarmed.includes(key) ||
-      (trap !== 'cane' && this.room.world.sprung.includes(key))
+      (trap !== 'cane' && this.room.world.sprung.includes(key) && !this.ringing.has(key))
     )
       return;
     if (trap === 'cane' && this.room.world.bodies[bodyKey('cane', apt)]) return;
+    this.ringing.delete(key);
     this.room.world.disarmed.push(key);
     this.room.broadcast({ t: 'disarmed', apt, n, trap, by: userId });
     // a Fred i cani vogliono bene anche senza salame

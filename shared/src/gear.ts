@@ -1277,6 +1277,11 @@ export const DISARM: Partial<Record<TrapKind, ToolId | 'mani'>> = {
   tagliola: 'pinze',
   mina: 'pinze',
   cane: 'salame',
+  // il secchio si tira giù, le biglie si raccolgono, al campanello si stacca il filo, la gabbia si copre
+  secchio: 'mani',
+  biglie: 'mani',
+  campanello: 'mani',
+  pappagallo: 'mani',
 };
 export function canDisarm(role: Role | null, g: Gear, t: TrapKind) {
   const need = DISARM[t];

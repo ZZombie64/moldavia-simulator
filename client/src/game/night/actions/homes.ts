@@ -1,4 +1,5 @@
 import {
+  type TrapKind,
   COMBO,
   DISARM,
   ITEMS,
@@ -26,6 +27,22 @@ import { DAY_DOORS, lockTime, pickLine, usesNote, worth } from '../lines';
 import type { NightParts } from '../parts';
 import type { Hide } from './hide';
 import type { Actions } from './types';
+
+/** quelle che si tolgono di mezzo con le mani: cosa si fa */
+const BY_HAND: Partial<Record<TrapKind, () => string>> = {
+  secchio: () => L('tira giù il secchio', 'take the bucket down', 'baja el cubo'),
+  biglie: () => L('raccogli le biglie', 'pick up the marbles', 'recoge las canicas'),
+  campanello: () =>
+    L('stacca il filo del campanello', 'pull the bell wire', 'arranca el cable del timbre'),
+  pappagallo: () => L('copri la gabbia', 'cover the cage', 'tapa la jaula'),
+};
+/** quanto ci vuole, se non 2,5 secondi (il cane col salame: buff dello Sputnik, Phil 16 dicembre; prima 1,5) */
+const DISARM_TIME: Partial<Record<TrapKind, number>> = {
+  mina: 5,
+  cane: 0.8,
+  pappagallo: 1.2,
+  campanello: 1.6,
+};
 
 /** Nelle case: porte, roba, casseforti, cassetti, trappole, chi ci abita, armadi, villette. */
 export function homeActions(n: NightParts, hide: Hide) {
@@ -308,6 +325,8 @@ export function homeActions(n: NightParts, hide: Hide) {
       prompt(f) {
         const need = DISARM[f.kind]!;
         const name = TRAP_NAME[f.kind];
+        const how = BY_HAND[f.kind];
+        if (how) return `${L('TIENI E', 'HOLD E', 'MANTÉN E')} · ${how()}`;
         if (canDisarm(role, gear, f.kind))
           return f.kind === 'cane'
             ? L('TIENI E · fattelo amico', 'HOLD E · make friends', 'MANTÉN E · hazte su amigo') +
@@ -325,8 +344,7 @@ export function homeActions(n: NightParts, hide: Hide) {
       },
       hold(f) {
         if (!canDisarm(role, gear, f.kind)) return null;
-        // il cane col salame: 0,8 s (buff dello Sputnik, Phil 16 dicembre; prima 1,5)
-        const slow = f.kind === 'mina' ? 5 : f.kind === 'cane' ? 0.8 : 2.5;
+        const slow = DISARM_TIME[f.kind] ?? 2.5;
         return {
           // col cane la mano tiene il salame (characters/gestures.ts)
           key: `${f.kind === 'cane' ? 'cane:' : ''}${f.apt}:${f.n}`,

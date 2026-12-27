@@ -26,6 +26,7 @@ import { FLOOR_H, PALETTE, addLight, type BuildContext } from '../context';
 import type { StaticBatch } from '../batch';
 import { shade } from '../grime';
 import { finishRooms } from './stanze';
+import { themesOf } from './temi';
 
 export type { SpotKind } from './apartmentPlans';
 
@@ -88,6 +89,8 @@ export interface ApartmentInfo {
   aquarium: { pos: THREE.Vector3; yaw: number; opts: AssetOpts } | null;
   /** le culle: anche loro disegnate a parte (items/cribs.ts), perché i bambini dentro si prendono */
   cribs: { pos: THREE.Vector3; yaw: number; opts: AssetOpts }[];
+  /** un angolo libero contro un muro, per il trespolo del pappagallo (se c'è): il davanti è +x */
+  perch?: AptPoint | null;
   /** aperture delle porte interne (barattoli e bottiglie stanno lì): yaw è il verso in cui si passa */
   doors: AptPoint[];
   /** le villette: dove sta la roba del cortile (yard in shared/items.ts), davanti al capanno */
@@ -111,6 +114,8 @@ export interface ApartmentInfo {
   balcony: THREE.Vector3 | null;
   /** muri e mobili in coordinate della casa (per il controllo delle piante) */
   furniture: Taken[];
+  /** lì per terra c'è un tappeto (col bordo): le trappole ci finirebbero sotto */
+  onRug(x: number, z: number): boolean;
   /** stanze, per sapere se fra due punti c'è di mezzo un muro */
   roomAt(x: number, z: number, y?: number): number;
   /** le case su due piani (la villetta con la soffitta): dove si poggiano i piedi, e la scala */
@@ -192,6 +197,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)]!;
   const { side, y, fz } = f;
   const taken: Taken[] = [];
+  const rugs: Taken[] = [];
   const X = (u: number) => f.wallX + side * u;
   const Z = (v: number) => f.bz + v;
   const box = (
@@ -365,8 +371,13 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
   const yawOf = (face: Face = 'v+') => Math.atan2(-FACE[face][1], FACE[face][0]);
   // ---- mobili: tutti dalla libreria (assets/), qui solo dove vanno ----
   const put = (id: string, u: number, v: number, face: Face, o?: AssetOpts, yy = 0) => {
-    if (id !== 'tappeto')
-      taken.push({ ...footprint(id, u, v, face, o, yy), id, face, opts: o, at: [u, yy, v] });
+    (id === 'tappeto' ? rugs : taken).push({
+      ...footprint(id, u, v, face, o, yy),
+      id,
+      face,
+      opts: o,
+      at: [u, yy, v],
+    });
     if (DRAWERS.has(id) || id === 'acquario' || id === 'culla') {
       // si disegna a parte (si apre, si spacca): qui solo il collisore, le luci e i punti
       const at = { pos: new THREE.Vector3(X(u), y + yy, Z(v)), yaw: yawOf(face), opts: o ?? {} };
@@ -498,7 +509,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     y: s.pos.y - y,
     v: s.pos.z - f.bz,
   }));
-  furnishMore({
+  const perch = furnishMore({
     plan,
     taken,
     spots: loc,
@@ -515,7 +526,16 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     fabric: () => pickC(FABRIC),
     front: V1,
     back: V0,
+    themes: themesOf(f.id, plan),
   });
+  // la lampadina rossa della camera oscura, sempre accesa: di lì in avanti è l'unica luce
+  for (const r of plan.rooms)
+    if (r.theme === 'oscura') {
+      const [u, v] = [(r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2];
+      box(u - 0.01, u + 0.01, CEIL - 0.45, CEIL, v - 0.01, v + 0.01, GAP_DARK);
+      ctx.glow.box(X(u), y + CEIL - 0.5, Z(v), 0.08, 0.11, 0.08, [0.95, 0.13, 0.08]);
+      addLight(ctx, X(u), y + CEIL - 0.7, Z(v), [0.9, 0.1, 0.06], 1.1, 5);
+    }
 
   rooms.stains(taken);
 
@@ -568,6 +588,7 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
       SecretKind,
       AptPoint
     >,
+    perch: perch && mark(perch),
     doors: doorsOf(plan).map((d) => mark(d)),
     path: routeSamples(plan).map((p) => at(p)),
     route: plan.route.map((p) => at(p)),
@@ -576,6 +597,12 @@ export function buildApartment(ctx: BuildContext, f: AptFrame): ApartmentInfo {
     balcony: bu === null ? null : at([bu, fz + BALCONY.depth / 2]),
     lamps,
     hide: { eye: ahead(0.36, 1.45), out: ahead(0.75, 0), yaw: Math.atan2(-hx, -hz) },
+    onRug: (x, z) => {
+      const u = (x - f.wallX) * side,
+        v = z - f.bz;
+      const m = 0.3;
+      return rugs.some((t) => u > t.u0 - m && u < t.u1 + m && v > t.v0 - m && v < t.v1 + m);
+    },
     roomAt: (x, z) => {
       const u = (x - f.wallX) * side,
         v = z - f.bz;

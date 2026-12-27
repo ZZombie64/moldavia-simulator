@@ -47,6 +47,8 @@ interface Puppet {
   palm: THREE.Vector3;
   /** sigaretta in bocca */
   cig: THREE.Object3D | null;
+  /** il secchio preso in testa (game/night/bucket.ts), e quando se lo leva */
+  bucket: { obj: THREE.Object3D; until: number } | null;
   head?: THREE.Object3D;
   weapon: Weapon | null;
   weaponObj: THREE.Object3D | null;
@@ -268,6 +270,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             mouth: rig.mouth,
             palm: rig.palm,
             cig: null,
+            bucket: null,
             head: rig.tags['testa'],
             weapon: null,
             weaponObj: null,
@@ -343,6 +346,10 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
       const now = performance.now();
       for (const e of puppets.values()) {
         const up = now > e.downUntil;
+        if (e.bucket && now > e.bucket.until) {
+          e.bucket.obj.removeFromParent();
+          e.bucket = null;
+        }
         // si rialza dove è finito, non dove era caduto
         if (up && !e.obj.visible) e.obj.position.copy(e.target);
         e.obj.visible = up;
@@ -403,6 +410,18 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
       const e = puppets.get(id);
       if (!e?.cig || !e.obj.visible) return null;
       return e.cig.getWorldPosition(new THREE.Vector3());
+    },
+    /** un secchio in testa per qualche secondo */
+    bucket(id: string, seconds: number) {
+      const e = puppets.get(id);
+      if (!e?.head) return;
+      e.bucket?.obj.removeFromParent();
+      const obj = assetMesh('trappola-secchio', { variant: 'testa', fine: true }).group;
+      obj.scale.set(1.9, 1.5, 1.9); // le teste sono grosse, col cappello di più
+      obj.position.set(0, e.mouth.y + 0.43, 0);
+      obj.rotation.set(0.05, Math.PI / 2, -0.07);
+      e.head.add(obj);
+      e.bucket = { obj, until: performance.now() + seconds * 1000 };
     },
     /** è caduto: per un po' al suo posto c'è il ragdoll */
     knockDown(id: string, seconds: number) {

@@ -48,6 +48,7 @@ export function createActions(n: NightParts, rides: Rides) {
     player,
     view,
     bolted,
+    buckets,
   } = n;
   const hide = createHide(n);
   const couch = createCouch(n);
@@ -104,6 +105,8 @@ export function createActions(n: NightParts, rides: Rides) {
           'HOLD E · open the bear trap',
           'MANTÉN E · abre el cepo',
         );
+      if (st.bucket)
+        return L('E · togliti il secchio', 'E · take the bucket off', 'E · quítate el cubo');
       if (player.riding) return riding.text();
       riding.off();
       if (bank.job) return bank.job.text;
@@ -121,6 +124,7 @@ export function createActions(n: NightParts, rides: Rides) {
       if (st.hideout) return hide.leave();
       if (st.couch !== null && st.focus?.type !== 'garage') return couch.leave();
       if (st.snared) return;
+      if (st.bucket) return buckets.off();
       if (st.ride.moped) return rides.leaveMoped();
       if (st.ride.sidecar) return rides.leaveSidecar();
       if (player.riding && st.couch === null) return rides.exitCar();
