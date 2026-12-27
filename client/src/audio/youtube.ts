@@ -1,11 +1,10 @@
 import { L } from '@game/shared';
 import { inDiscord, openLink } from '../net/session';
-import { toast } from '../ui/screens';
 
 // Il riproduttore ufficiale di YouTube (IFrame API), tenuto a tempo con gli altri giocatori: quale video e da quanto va
 // lo dice il server, qui ci si riallinea se si va fuori. Lo usano l'autoradio (tape.ts) e il televisore del garage
-// (garage/decor/tvVideo.ts). Dentro Discord le pagine esterne sono bloccate (lo dice la sua Content-Security-Policy): lì il
-// video non può andare nel gioco, e lo si apre nel browser, già al punto dove sono gli altri.
+// (garage/decor/tvVideo.ts). Dentro Discord le pagine esterne sono bloccate (lo dice la sua Content-Security-Policy): lì
+// questo riproduttore gira nella pagina dell'antenna (antennaPage.ts), nel browser di uno della banda.
 
 interface YtPlayer {
   loadVideoById(o: { videoId: string; startSeconds: number }): void;
@@ -58,8 +57,13 @@ export interface Playing {
   stop?: boolean;
 }
 
-/** `spot`: l'elemento che YouTube sostituisce col suo riquadro */
-export function createYouTube(spot: HTMLElement, width: number, height: number) {
+/** `spot`: l'elemento che YouTube sostituisce col suo riquadro; `toast`: dove si dicono i guai */
+export function createYouTube(
+  spot: HTMLElement,
+  width: number,
+  height: number,
+  toast: (text: string) => void,
+) {
   let player: YtPlayer | null = null;
   let ready = false;
   let broken = inDiscord;
@@ -114,7 +118,7 @@ export function createYouTube(spot: HTMLElement, width: number, height: number) 
   };
 
   return {
-    /** qui YouTube non può andare: si apre nel browser */
+    /** qui YouTube non può andare: serve l'antenna (antenna.ts) */
     get broken() {
       return broken;
     },
@@ -182,7 +186,9 @@ export function createYouTube(spot: HTMLElement, width: number, height: number) 
       // una diretta è già a tempo da sé
       if (live) return;
       const off = Math.abs(player.getCurrentTime() - want);
-      if (off > 2.5 && len - off > 2.5) player.seekTo(want, true);
+      // mentre carica si ha più pazienza: a ogni salto ricomincerebbe da zero, e con la linea lenta non partirebbe mai
+      const most = state === 3 ? 12 : 2.5;
+      if (off > most && len - off > most) player.seekTo(want, true);
     },
     /** per le prove */
     debug: () => ({

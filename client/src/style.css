@@ -3208,6 +3208,12 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   text-overflow: ellipsis;
   font: 700 15px/1.2 var(--camera);
 }
+#tape .air {
+  display: block;
+  width: 256px;
+  height: 144px;
+  object-fit: cover;
+}
 #tape iframe {
   display: block;
   border: 0;

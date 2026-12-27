@@ -36,6 +36,7 @@ import { createGangCar } from './vehicles/car';
 import { BIKE_ROOM } from './vehicles/room';
 import { createMoped } from './vehicles/moped';
 import { Garage } from './garage/garage';
+import { antenna } from './audio/antenna';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createBoardMap } from './game/map/board';
 import { tipsFor, tipsHtml } from './game/map/tips';
@@ -518,6 +519,7 @@ async function main() {
       joining = false;
     }
     const n = net;
+    antenna.use(() => n.key);
     devHour.send = n.send;
     car.attach(n.selfId, n.send);
     moped.attach(n.selfId, n.send);

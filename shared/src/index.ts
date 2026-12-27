@@ -55,6 +55,7 @@ export * from './carParts';
 export * from './trophies';
 export * from './elevator';
 export * from './dev';
+export * from './antenna';
 
 export const TICK_RATE = 20; // snapshot al secondo inviati dal server
 export const WS_PATH = '/api/ws';

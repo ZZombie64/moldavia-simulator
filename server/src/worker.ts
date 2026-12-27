@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Buffer } from 'node:buffer';
-import { TAPE_MAX_MB, WS_PATH } from '@game/shared';
+import { ANTENNA_PATH, TAPE_MAX_MB, WS_PATH } from '@game/shared';
+import { antennaLink, handleAntenna, type AntennaSocket } from './antenna.js';
 import { handleConnection, health, rooms, token } from './game.js';
 import { setGangStore } from './gangs.js';
 import type { GameSocket } from './socket.js';
@@ -38,6 +39,7 @@ export class GameServer extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname;
     if (path === WS_PATH) return this.connect(req);
+    if (path === ANTENNA_PATH) return this.antenna(req);
     if (path === '/api/health') return Response.json(health());
     if (path === '/api/token' && req.method === 'POST') {
       const r = await token(await req.json().catch(() => null));
@@ -78,6 +80,35 @@ export class GameServer extends DurableObject<Env> {
     const c = handleConnection(sock);
     server.addEventListener('message', (e) => {
       if (typeof e.data === 'string' && e.data.length <= MAX_MESSAGE) c.message(e.data);
+    });
+    server.addEventListener('close', () => c.close());
+    server.addEventListener('error', () => c.close());
+    return new Response(null, { status: 101, webSocket: client } as ResponseInit);
+  }
+
+  /** l'antenna (antenna.ts): con un WebSocket le immagini, se no l'indirizzo della sua pagina */
+  private antenna(req: Request) {
+    if (req.headers.get('Upgrade') !== 'websocket') {
+      const { origin } = new URL(req.url);
+      const key = req.headers.get('x-key') ?? '';
+      const link = antennaLink(rooms, key, origin, req.headers.get('x-lang') ?? '');
+      if (!link) return new Response(null, { status: 403 });
+      return Response.json(link, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    const pair = new WebSocketPair();
+    const [client, server] = [pair[0], pair[1]];
+    server.binaryType = 'arraybuffer';
+    server.accept();
+    const ws: AntennaSocket = {
+      send(data) {
+        if (server.readyState === 1) server.send(data);
+      },
+      close: (code, reason) => server.close(code, reason),
+    };
+    const c = handleAntenna(ws, rooms);
+    server.addEventListener('message', ({ data }) => {
+      if (typeof data === 'string') c.text(data);
+      else c.binary(new Uint8Array(data));
     });
     server.addEventListener('close', () => c.close());
     server.addEventListener('error', () => c.close());

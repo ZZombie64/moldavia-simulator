@@ -212,7 +212,14 @@ e al terzo di fila gira la testa per 25 secondi. I modi stanno in `LUXURY_MODES`
 **Il televisore prende i link di YouTube** [chiesto da Phil, 26 dicembre; tasti e portata: proposta]: E apre il telecomando, si
 incolla il link e il video va sullo schermo per tutta la banda allo stesso punto; pausa, 15 secondi avanti e indietro, spegni. Il
 tempo lo tiene il server (`TvVideo` in `shared/src/garage.ts`). Il video sta sotto al quadro del gioco, che lì è bucato solo
-dove davanti non c’è niente (`render/pane.ts`, `render/vhs.ts`). Dentro Discord non parte: si apre nel browser.
+dove davanti non c’è niente (`render/pane.ts`, `render/vhs.ts`). Dentro Discord arriva con l'antenna.
+
+**L'antenna** [chiesto da Phil, 27 dicembre; il modo: proposta]: dentro Discord YouTube è bloccato, quindi uno della banda apre
+nel browser la pagina dell'antenna (si apre da sola quando mette un link, o dal telecomando, o con U in macchina), preme «Accendi»
+e condivide quella scheda con l'audio. Lì gira il riproduttore ufficiale di YouTube, a tempo col server; il server passa
+immagini e suono al televisore e all'autoradio di tutti, senza tenerli. Ne basta una per tutta la serata: i link dopo cambiano da
+soli. Serve Chrome o Edge su un computer. Se c'è una canzone e qualcuno è in macchina va quella, se no il televisore
+(`shared/src/antenna.ts`).
 
 **Pronti con P** [chiesto da Phil, 26 dicembre; tasto e tempo: proposta]: di giorno, in alto a destra, c’è chi è pronto e chi
 no. P segna pronti da dove si è (senza ruolo apre la lavagna); quando lo sono tutti il capo tiene P per 0,9 secondi e si esce.
@@ -1307,7 +1314,7 @@ tempo fermo, con ruoli suoi, armi 9mm e vita. Regole e numeri in `docs/colpo-ban
 - **Cassetta:** in macchina, dai posti davanti, Y apre un foglietto: un file audio dal computer (fino a 20 MB, [deciso];
   suona anche dentro Discord, esce dalla macchina e si sente ovattato coi finestrini chiusi) o un link di YouTube. La sentono tutti dallo stesso
   punto, anche chi arriva dopo; T passa alle stazioni. Il video resta visibile in un angolo (lo chiede YouTube). Dentro Discord
-  YouTube è bloccato (verificato): U apre la canzone nel browser, allo stesso punto degli altri; nel gioco restano le stazioni.
+  YouTube è bloccato (verificato) e la canzone arriva con l'antenna, che si accende con U.
 - **La macchina** torna nel garage alla fine di ogni notte [deciso]. R la raddrizza solo se è ribaltata o ferma, ogni 2,5 s.
 - **Dislivelli:** nei cortili gobbe e conche (da −1,3 a +2,4 m), scarpata ai bordi della mappa, più alta da
   una parte e più bassa dall'altra, e a sud il fosso con due passerelle. Piatti strade, marciapiedi, stradine, cortili, facciate

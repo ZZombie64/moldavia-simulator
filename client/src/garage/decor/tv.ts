@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { L, LUXURY_MODES } from '@game/shared';
+import { antenna } from '../../audio/antenna';
 import { sfx } from '../../audio/sfx';
 import { dimmer, type Animate } from './live';
 import { tvVideo } from './tvVideo';
@@ -161,12 +162,12 @@ const snow: Show = (g, t) => {
   }
   g.putImageData(img, 0, 0);
 };
-/** il video c'è, ma qui YouTube non può arrivare (dentro Discord) */
-const browserOnly: Show = (g, t) => {
+/** il video c'è, ma qui YouTube arriva solo con l'antenna (dentro Discord), ed è spenta */
+const noAerial: Show = (g, t) => {
   box(g, '#18226f', 0, 0, W, H);
-  text(g, '#ece8da', 'YOUTUBE', 48, 40, 12);
+  text(g, '#ece8da', L('MANCA L’ANTENNA', 'NO AERIAL', 'FALTA LA ANTENA'), 20, 40, 11);
   if (t % 2 < 1.4)
-    text(g, '#f7d64e', L('E · NEL BROWSER', 'E · IN BROWSER', 'E · NAVEGADOR'), 27, 60, 10);
+    text(g, '#f7d64e', L('E · ACCENDILA', 'E · TURN IT ON', 'E · ENCIÉNDELA'), 30, 60, 10);
 };
 const SHOWS: [Show, brightness: number][] = [
   [testCard, 0.8],
@@ -183,10 +184,11 @@ export const tv: Animate = (b) => {
   const map = new THREE.CanvasTexture(canvas);
   map.magFilter = map.minFilter = THREE.NearestFilter;
   map.generateMipmaps = false;
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.4, 0.92),
-    new THREE.MeshBasicMaterial({ map, fog: false, toneMapped: false }),
-  );
+  const glass = new THREE.MeshBasicMaterial({ map, fog: false, toneMapped: false });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.92), glass);
+  /** le immagini dell'antenna: un tubo vecchio, meno acceso di uno schermo di oggi */
+  let air: THREE.CanvasTexture | null = null;
+  let drawn = 0;
   screen.position.copy(b.anchors['schermo']!);
   screen.rotation.y = Math.PI / 2;
   b.group.add(screen);
@@ -207,12 +209,25 @@ export const tv: Animate = (b) => {
     update(t, dt, n, { state, now }) {
       const video = tvVideo();
       const playing = video.update(state.tv, screen, now);
+      const fromAir = playing === 'air';
+      if (fromAir && !air) {
+        air = new THREE.CanvasTexture(antenna.canvas);
+        air.colorSpace = THREE.SRGBColorSpace;
+        air.minFilter = THREE.LinearFilter;
+        air.generateMipmaps = false;
+      }
+      glass.map = fromAir ? air : map;
+      glass.color.setScalar(fromAir ? 0.8 : 1);
+      if (fromAir && drawn !== antenna.drawn) {
+        drawn = antenna.drawn;
+        air!.needsUpdate = true;
+      }
       zap = Math.max(0, zap - dt);
       const f = Math.floor(t * 12);
       if (f === frame) return;
       frame = f;
       if (playing || (n === OFF && !state.tv)) box(g, playing ? '#000' : '#0a0b0e', 0, 0, W, H);
-      else if (state.tv) (video.broken ? browserOnly : snow)(g, f / 12);
+      else if (state.tv) (video.broken && antenna.up === false ? noAerial : snow)(g, f / 12);
       else (zap > 0 ? snow : SHOWS[n]![0])(g, f / 12);
       const bright = state.tv ? 0.85 : n === OFF ? 0 : SHOWS[n]![1];
       dim(bright * (0.88 + 0.12 * chance(f % 97)));
