@@ -785,10 +785,11 @@ def plancia(m):
     m.box(0.8, 0.945, 0.832, 0.876, -0.668, 0.668, 'plastica', 0.004)
     m.prism(lo, lambda x, y: (x, y, -0.72), lambda x, y: (x, y, 0.72), 'plastica2')
     # il quadro: palpebra squadrata, fondo nero acceso
-    hood = [(0.84, 0.87), (0.80, 1.0), (0.72, 1.066), (0.54, 1.082), (0.532, 1.076), (0.532, 1.066), (0.61, 1.058), (0.615, 0.87)]
+    # davanti segue il parabrezza, che lì è inclinato e bombato: più in fuori lo bucherebbe
+    hood = [(0.80, 0.87), (0.755, 0.985), (0.675, 1.054), (0.54, 1.082), (0.532, 1.076), (0.532, 1.066), (0.61, 1.058), (0.615, 0.87)]
     m.prism(hood, lambda x, y: (x, y, QZ - 0.222), lambda x, y: (x, y, QZ + 0.222), 'plastica')
     for s in (-1, 1):
-        m.prism([(0.63, 0.872), (0.575, 0.872), (0.535, 1.07), (0.63, 1.07)], lambda x, y: (x, y, QZ + s * 0.208), lambda x, y: (x, y, QZ + s * 0.222), 'plastica')
+        m.prism([(0.63, 0.872), (0.575, 0.872), (0.535, 1.07), (0.63, 1.06)], lambda x, y: (x, y, QZ + s * 0.208), lambda x, y: (x, y, QZ + s * 0.222), 'plastica')
     m.box(QX, QX + 0.016, 0.885, 1.058, QZ - 0.208, QZ + 0.208, 'quadro')
     at = lambda v, mx: -2.36 + v / mx * 4.72
     P = lambda z, a, r, x: (x, QY - 0.012 + math.cos(a) * r, z + math.sin(a) * r)
