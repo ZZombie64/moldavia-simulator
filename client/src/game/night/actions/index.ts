@@ -7,6 +7,7 @@ import type { Focus } from '../aim';
 import type { NightParts } from '../parts';
 import type { Rides } from '../rides';
 import { baseActions } from './base';
+import { createCouch } from './couch';
 import { createHide } from './hide';
 import { homeActions } from './homes';
 import { createRidingPrompt } from './riding';
@@ -49,7 +50,12 @@ export function createActions(n: NightParts, rides: Rides) {
     bolted,
   } = n;
   const hide = createHide(n);
-  const actions: Actions = { ...baseActions(n), ...vehicleActions(n), ...homeActions(n, hide) };
+  const couch = createCouch(n);
+  const actions: Actions = {
+    ...baseActions(n, couch.sit),
+    ...vehicleActions(n),
+    ...homeActions(n, hide),
+  };
   const actionOf = (f: Focus) => actions[f.type] as Action<Focus>;
   const spots = createSpots(n);
   const riding = createRidingPrompt(n);
@@ -86,10 +92,12 @@ export function createActions(n: NightParts, rides: Rides) {
 
   return {
     hide,
+    couch,
     /** la scritta sotto il mirino: che tasto premere, su che cosa, e perché magari non si può */
     prompt(): string {
       if (st.hideout)
         return L('E · esci dall’armadio', 'E · get out of the wardrobe', 'E · sal del armario');
+      if (st.couch !== null) return couch.prompt();
       if (st.snared)
         return L(
           'TIENI E · apri la tagliola',
@@ -111,10 +119,11 @@ export function createActions(n: NightParts, rides: Rides) {
     },
     press() {
       if (st.hideout) return hide.leave();
+      if (st.couch !== null && st.focus?.type !== 'garage') return couch.leave();
       if (st.snared) return;
       if (st.ride.moped) return rides.leaveMoped();
       if (st.ride.sidecar) return rides.leaveSidecar();
-      if (player.riding) return rides.exitCar();
+      if (player.riding && st.couch === null) return rides.exitCar();
       // la banca: porte, chiavi, oro (heist/bank.ts); quello che si tiene premuto lo fa il giro
       if (bank.job) {
         if (bank.job.time) return;
@@ -180,3 +189,4 @@ export function createActions(n: NightParts, rides: Rides) {
     },
   };
 }
+export type ActionKeys = ReturnType<typeof createActions>;

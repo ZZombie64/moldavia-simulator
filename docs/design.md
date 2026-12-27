@@ -215,6 +215,10 @@ proposta]: trasmissioni da 70–80 secondi in tondo, con più inquadrature, ugua
 liceo nr. 34 di Chișinău va a scuola in carro armato: genere noto, personaggi e storia nostri), «Actualități» di TeleCodru. Il
 quinto canale è la neve.
 
+**Sul divano e in poltrona ci si siede** [chiesto da Phil, 27 dicembre; posti e tasti: proposta]: E guardando il cuscino, due
+posti sul divano (in mezzo mancano le molle) e uno in poltrona, uno a testa. Da seduti E sul televisore apre il telecomando,
+SPAZIO alza. Gli altri lo vedono seduto, con la testa che gira dove guarda. Vale anche per il divano dell’officina, senza tv.
+
 **Il televisore prende i link di YouTube** [chiesto da Phil, 26 dicembre; tasti e portata: proposta]: E apre il telecomando, si
 incolla il link e il video va sullo schermo per tutta la banda allo stesso punto; pausa, 15 secondi avanti e indietro, spegni. Il
 tempo lo tiene il server (`TvVideo` in `shared/src/garage.ts`). Il video sta sotto al quadro del gioco, che lì è bucato solo

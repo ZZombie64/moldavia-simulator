@@ -22,12 +22,15 @@ import { Billiards } from './billiards';
 import { Luxury } from './luxury';
 import { Parked } from './parked';
 import { Persian } from './persian';
+import { Couch } from './couch';
 import { Shutter } from './shutter';
 import { TvRemote } from './tvRemote';
 import { Workshop, type GetawayDeal } from './workshop';
 
 /** da quanto lontano si arriva ai comandi (m) */
 const REACH = 1.9;
+/** seduti si arriva solo al televisore, col telecomando */
+const FROM_COUCH = 4.5;
 
 /** un comando e il punto che si sta guardando */
 export interface DeviceTarget {
@@ -43,6 +46,7 @@ export class Garage {
   readonly workshop: Workshop;
   readonly billiards: Billiards;
   readonly remote: TvRemote;
+  readonly couch: Couch;
   private state: GarageState = {
     up: false,
     height: 0,
@@ -84,6 +88,7 @@ export class Garage {
     this.parked = new Parked(scene, phys);
     this.luxury = new Luxury(scene, phys, act);
     this.billiards = new Billiards(scene, camera, act);
+    this.couch = new Couch(scene);
     this.remote = new TvRemote(act, () => this.state);
     this.devices = [this.lift, this.shutter, this.lamps, this.radio, this.persian, this.billiards];
     this.workshop = new Workshop(camera, {
@@ -156,17 +161,20 @@ export class Garage {
   }
 
   /** il comando che si sta guardando da vicino, quello più al centro */
-  target(camera: THREE.Camera): DeviceTarget | null {
+  target(camera: THREE.Camera, seated = false): DeviceTarget | null {
     const eye = camera.getWorldPosition(new THREE.Vector3());
     const dir = camera.getWorldDirection(new THREE.Vector3());
     const to = new THREE.Vector3();
     let best = 0.9;
     let found: DeviceTarget | null = null;
-    for (const device of [...this.devices, ...this.luxury.devices])
+    const devices = seated
+      ? this.luxury.devices.filter((x) => x.panel === 'tv')
+      : [...this.devices, ...this.luxury.devices, ...this.couch.all];
+    for (const device of devices)
       for (const point of device.points) {
         const dist = to.copy(point).sub(eye).length();
         const dot = to.divideScalar(dist).dot(dir);
-        if (dist > REACH || dot < best) continue;
+        if (dist > (seated ? FROM_COUCH : REACH) || dot < best) continue;
         best = dot;
         found = { device, point };
       }

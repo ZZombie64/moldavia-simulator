@@ -293,6 +293,7 @@ export function handleConnection(ws: GameSocket) {
         self.down = msg.down === true;
         self.smoke = msg.smoke === true;
         self.work = WORK_KINDS.find((w) => w === msg.work);
+        self.sit = [0, 1, 2].find((i) => i === msg.sit);
         if (self.lift && isVec(msg.lift)) self.lift.pos = msg.lift;
         self.weapon =
           typeof msg.weapon === 'string' && Object.hasOwn(WEAPONS, msg.weapon)

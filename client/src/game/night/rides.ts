@@ -315,7 +315,7 @@ export function createRides(n: NightParts, body: Body) {
     /** la macchina: scendere quando non c'è più posto, e i comandi */
     updateCar() {
       const mySeat = car.seatOf(net.selfId);
-      if (mySeat < 0 && player.riding && !st.hideout && !st.ride.moped && !st.ride.sidecar) {
+      if (mySeat < 0 && player.riding && !st.tucked && !st.ride.moped && !st.ride.sidecar) {
         player.setRide(null);
         if (escape?.dead) {
           // l'auto è andata: il server ha fatto scendere tutti, ognuno dalla sua parte

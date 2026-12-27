@@ -47,6 +47,15 @@ const FOOT = (): Line[] => [
     '◀',
   ],
   [
+    `E ${SPACE()}`,
+    L(
+      'sul divano o in poltrona, nel garage: E siediti, SPAZIO alzati',
+      'on the garage sofa or armchair: E sit down, SPACE stand up',
+      'en el sofá o el sillón del garaje: E siéntate, ESPACIO levántate',
+    ),
+    'X A',
+  ],
+  [
     'E',
     L(
       'prendere, aprire, usare; tieni premuto per scassinare, frugare, disarmare, legare',

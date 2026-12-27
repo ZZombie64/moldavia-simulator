@@ -1,14 +1,24 @@
 import * as THREE from 'three';
-import { WEAPONS, type Held, type ItemKind, type PlayerState, type Weapon } from '@game/shared';
+import {
+  WEAPONS,
+  wrapAngle,
+  type Held,
+  type ItemKind,
+  type PlayerState,
+  type Weapon,
+} from '@game/shared';
 import { makeItemModel } from '../items/itemModels';
 import { assetMesh } from '../assets';
 import { RELOAD9, othersReload } from './reload9';
 import { ACTS, CARRYING, bodyAct, bodyWork, type Act, type Arm, type Work } from './gestures';
 import { handGun } from './handGun';
 import { makePuppetRig } from './puppet';
+import { sitOn, type Seated } from './sit';
 import { createWobble, type Wobble } from './wobble';
+import { couchSeats, type CouchSeat } from '../world/garage/layout';
 
 const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const tilt = new THREE.Quaternion();
 const STEP = 1 / 12; // i pupazzi si muovono a passo uno, come lo stop-motion
@@ -51,6 +61,8 @@ interface Puppet {
   work: Work | null;
   /** il Forte che tiene qualcuno: braccia in avanti */
   lifting: boolean;
+  /** seduto nel garage: dove, e la testa com'è da dritta */
+  couch: { seat: CouchSeat; pose: Seated; head: THREE.Quaternion } | null;
   /** finché è a terra (caduta) il pupazzo non si vede: c'è il suo ragdoll */
   downUntil: number;
 }
@@ -178,6 +190,15 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     for (const s of both ? sides : [sides.at(-1)!]) bend(e, s, arm, weight);
   };
 
+  /** seduto: il corpo sta sul cuscino, e la testa va dove guarda lui */
+  const sitStill = (e: Puppet, { seat, pose, head }: NonNullable<Puppet['couch']>) => {
+    e.obj.position.copy(seat.at);
+    e.obj.rotation.y = seat.yaw;
+    pose.hands(...pose.rest);
+    const turn = THREE.MathUtils.clamp(wrapAngle(e.yaw - seat.yaw + Math.PI / 2), -1.2, 1.2);
+    e.head?.quaternion.copy(head).multiply(tilt.setFromAxisAngle(Y, turn));
+  };
+
   return {
     /** da qui in poi le 9mm in mano agli altri hanno il mirino */
     set optics(on: boolean) {
@@ -195,7 +216,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         if (p.id === selfId || p.pos[1] < -50) continue;
         seen.add(p.id);
         let e = puppets.get(p.id);
-        const look = `${p.role}:${JSON.stringify(p.outfit ?? null)}`;
+        const look = `${p.role}:${JSON.stringify(p.outfit ?? null)}:${p.sit ?? ''}`;
         if (e && e.look !== look) {
           scene.remove(e.obj);
           e.carryObj?.removeFromParent();
@@ -206,6 +227,7 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
           const rig = makePuppetRig(p.role, true, p.outfit);
           const body = rig.group;
           obj.add(body);
+          const seat = p.sit === undefined ? undefined : couchSeats()[p.sit];
           obj.position.set(...p.pos);
           scene.add(obj);
           e = {
@@ -235,6 +257,13 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
             parts: null,
             crouch: false,
             lifting: false,
+            couch: seat
+              ? {
+                  seat,
+                  pose: sitOn(rig, seat.kind, seat.n),
+                  head: rig.tags['testa']!.quaternion.clone(),
+                }
+              : null,
             act: null,
             work: null,
             downUntil: 0,
@@ -288,6 +317,11 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
         // si rialza dove è finito, non dove era caduto
         if (up && !e.obj.visible) e.obj.position.copy(e.target);
         e.obj.visible = up;
+        if (e.couch) {
+          sitStill(e, e.couch);
+          useHands(e, now);
+          continue;
+        }
         e.obj.position.lerp(e.target, 0.6);
         e.obj.rotation.y = e.yaw;
         // camminata a scatti (passo uno), ma con i pezzi che dondolano sulle molle

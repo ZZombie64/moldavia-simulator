@@ -35,6 +35,12 @@ export class NightState {
   carryWalk = 1;
   /** l'armadio dove sono nascosto */
   hideout: ApartmentInfo | null = null;
+  /** il posto sul divano o in poltrona, nel garage */
+  couch: number | null = null;
+  /** `player.riding`, ma non su un mezzo: nell'armadio o sul divano */
+  get tucked() {
+    return !!this.hideout || this.couch !== null;
+  }
 
   /** falso mentre c'è un pannello o la pausa: i tasti non fanno niente */
   enabled = true;

@@ -501,7 +501,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
       heist &&
       !!bank.state?.loud &&
       player.riding &&
-      !st.hideout &&
+      !st.tucked &&
       !st.ride.chase &&
       car.seatOf(net.selfId) > 0
     );

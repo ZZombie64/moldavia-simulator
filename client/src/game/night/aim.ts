@@ -67,6 +67,7 @@ export type Liftable = { key: string; pos: THREE.Vector3 };
 export function createAim(n: NightParts) {
   const {
     d,
+    st,
     player,
     sidecar,
     elevator,
@@ -104,6 +105,11 @@ export function createAim(n: NightParts) {
     // alla hora ti tengono per mano: non si fa altro
     if (party?.dancing) {
       return { focus: null, liftable };
+    }
+    // seduti davanti alla tv: si arriva solo al telecomando
+    if (st.couch !== null) {
+      const tv = garage.target(camera, true);
+      return { focus: tv && { type: 'garage', ...tv }, liftable };
     }
     // il Forte di notte solleva tutti; i bambini li prende in braccio chiunque (lift.targets)
     if (!player.riding && !grab.held) {

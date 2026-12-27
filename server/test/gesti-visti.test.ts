@@ -40,3 +40,16 @@ test('i gesti a piedi e il lavoro con E arrivano agli altri, quelli inventati no
   assert.equal(work('balla'), undefined);
   assert.equal(work(), undefined);
 });
+
+test('chi si siede sul divano del garage lo vedono tutti, un posto inventato no', async () => {
+  const [a, b] = await band('divano', ['a', 'b'], {});
+  const sit = (n?: number) => {
+    a!.say({ t: 'move', pos: [0, 0, 0], yaw: 0, carry: null, sit: n });
+    pass(0.2);
+    return b!.last('snapshot')!.players.find((p) => p.id === 'a')!.sit;
+  };
+  assert.equal(sit(2), 2);
+  assert.equal(sit(7), undefined);
+  assert.equal(sit(0), 0);
+  assert.equal(sit(), undefined);
+});

@@ -31,6 +31,7 @@ export function peopleMessages(n: NightParts, body: Body, rides: Rides) {
     guns,
     gunfx,
     bank,
+    garage,
     moped,
     residents,
     office,
@@ -126,7 +127,8 @@ export function peopleMessages(n: NightParts, body: Body, rides: Rides) {
         setInv(false);
         tapeAsk.set(false);
         document.exitPointerLock?.();
-        st.hideout = null;
+        st.hideout = st.couch = null;
+        garage.couch.hide();
         $('closet').classList.remove('on');
         $('stealth').classList.remove('on');
         if (player.riding) player.setRide(null);

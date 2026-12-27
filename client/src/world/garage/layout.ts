@@ -187,6 +187,48 @@ export const SPOT = Object.fromEntries(
   Object.entries(GARAGES[1].at).map(([k, p]) => [k, toWorld(...(p as P3))]),
 ) as Record<keyof Spots, THREE.Vector3>;
 
+/**
+ * Dove ci si siede: il divano (due posti: in mezzo manca il cuscino) e la poltrona, girata verso il televisore. Il loro
+ * davanti è +x, girato di `yaw`
+ */
+export const COUCHES: Record<
+  GarageLevel,
+  [kind: 'divano' | 'poltrona', x: number, z: number, yaw: number][]
+> = {
+  1: [],
+  2: [['divano', -29.2, 3.4, EAST]],
+  3: [
+    ['divano', -14.0, 2.6, EAST],
+    ['poltrona', -12.7, 4.4, 0.85],
+  ],
+};
+export interface CouchSeat {
+  /** la posa (characters/sit.ts) e il numero del posto */
+  kind: 'divano' | 'poltrona';
+  n: number;
+  /** il mobile, nel mondo */
+  at: THREE.Vector3;
+  yaw: number;
+  cushion: THREE.Vector3;
+  feet: THREE.Vector3;
+  eye: THREE.Vector3;
+}
+const SEATS = Object.fromEntries(
+  Object.entries(COUCHES).map(([k, list]) => [
+    k,
+    list.flatMap(([kind, x, z, yaw]) =>
+      (kind === 'divano' ? [-0.5, 0.5] : [0]).map((side, n): CouchSeat => {
+        const at = toWorld(x, 0, z);
+        const p = (px: number, y: number) =>
+          new THREE.Vector3(px, y, side).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at);
+        return { kind, n, at, yaw, cushion: p(0, 0.5), feet: p(0.05, 0.05), eye: p(0.02, 1.36) };
+      }),
+    ),
+  ]),
+) as unknown as Record<GarageLevel, CouchSeat[]>;
+/** i posti del garage di adesso: la stessa lista finché non cambia garage */
+export const couchSeats = () => SEATS[level];
+
 let level: GarageLevel = 1;
 const followers: ((plan: GaragePlan, level: GarageLevel) => void)[] = [];
 

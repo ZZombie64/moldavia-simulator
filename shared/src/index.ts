@@ -832,6 +832,8 @@ export interface PlayerState {
   smoke?: boolean;
   /** sta tenendo premuto E: che lavoro fanno le mani */
   work?: Work;
+  /** seduto sul divano o in poltrona nel garage: che posto (world/garage/layout.ts, couchSeats) */
+  sit?: number;
   /** il Forte: chi tiene sollevato, e dov'è il suo busto */
   lift?: { body: string; pos: Vec3 };
 }
@@ -913,6 +915,7 @@ export type ClientMessage =
       reload?: boolean;
       smoke?: boolean;
       work?: Work;
+      sit?: number;
       /** dov'è il busto di chi tengo sollevato */
       lift?: Vec3;
     }

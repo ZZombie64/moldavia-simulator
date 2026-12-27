@@ -190,7 +190,7 @@ export function createScreen(n: NightParts, promptText: () => string) {
             ? `<span>${L('CASSA', 'CASH', 'CAJA')}</span> ${net.lobby.gang.money} L`
             : `${inv.count() ? `<span>${L('ADDOSSO', 'ON YOU', 'ENCIMA')}</span> ${inv.value()} L<br>` : ''}<span>BASE</span> ${net.world.stashValue} L${chaseHud()}`,
       );
-      prompt.classList.toggle('low', player.riding && !st.hideout);
+      prompt.classList.toggle('low', player.riding && !st.tucked);
       hud.car(
         st.enabled && mySeat === 0 && player.riding && !st.mapOn
           ? {
