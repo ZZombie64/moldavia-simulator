@@ -23,7 +23,6 @@ import {
   upgradeGarage,
   LUXURY,
   LUXURY_IDS,
-  hasLuxury,
   type LuxuryId,
   type ExtraId,
   TOOL_USES,
@@ -287,7 +286,7 @@ function card(name: string, desc: string, cost: string, off: string, buy?: () =>
 function luxuryButtons(g: GangState, act: LobbyActions) {
   return LUXURY_IDS.map((id) => {
     const { name, desc, price } = LUXURY[id];
-    const got = hasLuxury(g, id);
+    const got = !!g.luxury?.includes(id);
     const locked = got ? null : lockOf(g, LUXURY[id]);
     return card(
       name,

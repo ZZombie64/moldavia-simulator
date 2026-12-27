@@ -5,7 +5,7 @@ import type { Animate } from './live';
 import { bar, chance, dot, line, mix, poly, type Pen } from './tvShows/pen';
 import { POSTER, poster as print } from './tvShows/tankGirls';
 
-// Il poster della Căpitana Zamă [chiesto da Phil, 27 dicembre]: c'è già nel box da cui si parte, e ha visto giorni migliori.
+// Il poster della Căpitana Zamă [chiesto da Phil, 27 dicembre]: si compra già nel box, e ha visto giorni migliori.
 // La stampa la disegna il cartone; qui la si rovina e la si appende storta.
 
 const { w, h } = POSTER;

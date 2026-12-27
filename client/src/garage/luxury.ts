@@ -3,7 +3,6 @@ import {
   GARAGE_AT,
   LUXURY_IDS,
   garageOf,
-  hasLuxury,
   mulberry32,
   type GangState,
   type GarageState,
@@ -40,7 +39,7 @@ const LIFE: Partial<Record<LuxuryId, Animate>> = {
 /** da più lontano di così nessuno vede muoversi niente (m) */
 const NEAR = 30;
 
-/** Gli abbellimenti della banda, nel garage che ha adesso: vivono e si usano con E (decor/) */
+/** Gli abbellimenti comprati dalla banda, nel garage che ha adesso: vivono e si usano con E (decor/) */
 export class Luxury {
   private key = '';
   private take: (() => void)[] = [];
@@ -58,7 +57,7 @@ export class Luxury {
 
   sync(gang: GangState) {
     const level = garageOf(gang);
-    const own = LUXURY_IDS.filter((id) => hasLuxury(gang, id));
+    const own = LUXURY_IDS.filter((id) => gang.luxury?.includes(id));
     const key = [level, ...own].join();
     if (key === this.key) return;
     this.key = key;

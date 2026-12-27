@@ -195,8 +195,8 @@ suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 **Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
 l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
 il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Gli abbellimenti**
-[chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box c'è già, gratis, **il poster
-rovinato della Căpitana Zamă** [chiesto da Phil, 27 dicembre]: E lo raddrizza, poi scivola di nuovo. Si comprano: quadro 150, lucine
+[chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box: **poster
+rovinato della Căpitana Zamă** 100 [deciso da Phil, 27 dicembre] (E lo raddrizza, poi scivola di nuovo), quadro 150, lucine
 di Natale 200, orologio a cucù 350. Dall’officina: ventilatore 400, acquario 900. Nel capannone: pendolo 1.200, mobile bar
 1.800, insegna al neon 2.200, televisore gigante 2.800, biliardo 3.000 (staccato
 dai muri: ci si gira tutto intorno [chiesto da Phil, 27 dicembre]). **Il biliardo si gioca** [chiesto da Phil]: piramide
