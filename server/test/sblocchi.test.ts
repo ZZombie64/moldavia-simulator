@@ -118,6 +118,8 @@ test('i premi degli achievement: chiusi prima, in vendita dopo', async () => {
     ['nonnaVolo', 'hat'],
     ['notti', 'hat'],
     ['samovar', 'hat'],
+    ['tvNonna', 'hat'],
+    ['homerun', 'shirt'],
   ] as const;
   const [a] = await band('premi', ['a'], { garage: 1, money: 1e6 });
   const id = a!.lobby.players[0]!.id;

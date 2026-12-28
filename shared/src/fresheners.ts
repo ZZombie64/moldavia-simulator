@@ -16,7 +16,8 @@ export type FreshenerId =
   | 'papera'
   | 'luna'
   | 'samovar'
-  | 'capitana';
+  | 'capitana'
+  | 'calorifero';
 export interface Freshener {
   name: string;
   desc: string;
@@ -93,6 +94,22 @@ export const FRESHENERS: Record<FreshenerId, Freshener> = {
     [
       'Mini Căpitana Zamă',
       'De los dibujos de la tele, de uniforme y con su cucharón. Caldo de pollo',
+    ],
+  ),
+  // (Phil, 28 dicembre)
+  calorifero: f(
+    'termosifone',
+    [
+      'Calorifero',
+      'Ghisa vera, ma questo sta in tasca. Polvere calda, come il primo giorno d’inverno',
+    ],
+    [
+      'Radiator',
+      'Real cast iron, but this one fits in a pocket. Warm dust, like the first day of winter',
+    ],
+    [
+      'Radiador',
+      'Hierro fundido de verdad, pero este cabe en el bolsillo. Polvo caliente, como el primer día de invierno',
     ],
   ),
 };

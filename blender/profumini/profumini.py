@@ -28,6 +28,7 @@ COL = {
     'latta': (0.55, 0.55, 0.52), 'latta2': (0.42, 0.42, 0.4), 'oro': (0.55, 0.43, 0.2), 'sarda': (0.5, 0.53, 0.54), 'sarda2': (0.27, 0.32, 0.36), 'olio': (0.42, 0.33, 0.12),
     'gomma': (0.75, 0.59, 0.17), 'gomma2': (0.66, 0.5, 0.13), 'becco': (0.66, 0.3, 0.12),
     'ottone': (0.58, 0.43, 0.17), 'ottone2': (0.4, 0.28, 0.1), 'ottone3': (0.68, 0.54, 0.27), 'nero': (0.07, 0.065, 0.06), 'ceramica': (0.74, 0.7, 0.62), 'fiore': (0.55, 0.18, 0.15),
+    'smalto': (0.7, 0.66, 0.55), 'smalto2': (0.58, 0.53, 0.42), 'ghisa': (0.17, 0.16, 0.155), 'ruggine': (0.37, 0.19, 0.1),
     'panno': (0.37, 0.4, 0.31), 'panno2': (0.3, 0.33, 0.25), 'cuoio': (0.31, 0.18, 0.1), 'pelle': (0.74, 0.55, 0.43), 'capelli': (0.56, 0.64, 0.56), 'capelli2': (0.45, 0.53, 0.46), 'fodera': (0.6, 0.32, 0.14),
 }
 K.PAL.clear()
@@ -333,9 +334,42 @@ def capitana(m):
     m.tube([(1, -77, 0), (1, -75, 0)], 0.9, 'latta', 6)
 
 
+def calorifero(m):
+    """il termosifone di ghisa sotto la finestra, in piccolo: cinque elementi, lo smalto scrostato e la valvola"""
+    n, step, y0, y1 = 5, 14.4, -158, -88
+    for i in range(n):
+        z = (i - (n - 1) / 2) * step
+        # ogni elemento è un anello: due colonne, una davanti e una dietro, che si chiudono tonde in alto e in basso
+        giro = [(5.6 * math.cos(a), y1 - 7 + 6 * math.sin(a), z) for a in [math.pi * k / 6 for k in range(7)]]
+        giro += [(-5.6, (y0 + y1) / 2, z)] + [(-5.6 * math.cos(a), y0 + 7 - 6 * math.sin(a), z) for a in [math.pi * k / 6 for k in range(7)]] + [(5.6, (y0 + y1) / 2, z)]
+        m.tube(giro, [5.2] * 7 + [4.7] + [5.2] * 7 + [4.7], 'smalto', 12, closed=True)
+        m.tube([(0, y1 - 14, z), (0, y0 + 14, z)], 2.2, 'smalto2', 6)
+        if i % (n - 1) == 0:  # i piedini sotto il primo e l'ultimo
+            for x in (-6, 6):
+                m.hull([(x + a, y0 + 1, z + b) for a in (-2.4, 2.4) for b in (-2.6, 2.6)] + [(x * 1.2 + a, -165, z + b) for a in (-2.8, 2.8) for b in (-3, 3)], 'smalto2')
+    end = (n - 1) / 2 * step
+    for y in (y1 - 6, y0 + 6):  # i raccordi che li tengono insieme
+        m.tube([(0, y, -end - 7), (0, y, end + 7)], 4.6, 'smalto2', 10)
+        m.lathe((0, y, -end - 7), [(-1.6, 3.6), (-1.2, 5), (0.6, 5.2)], 'ghisa', 'z', 6)
+    m.lathe((0, y0 + 6, end + 7), [(-0.6, 5.2), (1.2, 5), (1.6, 3.6)], 'ghisa', 'z', 6)
+    # la valvola, col volantino rosso
+    v = y1 - 6
+    m.tube([(0, v, end + 6), (0, v, end + 13)], 2.8, 'ottone', 8)
+    m.tube([(0, v - 7, end + 13), (0, v + 5, end + 13)], [3, 3.6], 'ottone', 8)
+    m.tube([(0, v + 5, end + 13), (0, v + 9, end + 13)], 1.2, 'ottone2', 6)
+    m.lathe((0, v + 8, end + 13), [(0, 4.6), (0.4, 5.6), (2.2, 5.6), (2.8, 4.4), (2.9, 0)], 'fiore', 'y', 10)
+    # dove lo smalto è saltato: ghisa col bordo di ruggine
+    for z, y, h, w in ((-28.8, -103, 7, 3.6), (-14.4, -144, 9, 4.1), (0, -117, 5, 3), (14.4, -98, 4.6, 3.2), (28.8, -128, 10, 4), (14.4, -149, 4, 2.8)):
+        for s in (-1, 1):  # a filo della colonna: spunta solo una macchia, senza rilievo
+            m.egg((s * 5.6, y, z), (5.15, h, w), 'ruggine', 5, 10)
+            m.egg((s * 5.6, y + h * 0.12, z), (5.3, h * 0.68, w * 0.72), 'ghisa', 5, 10)
+    # il fil di ferro che lo tiene, girato attorno al raccordo di mezzo
+    m.tube([(0, -76, 0), (7, -82, 4.5), (11, -92, 7.2), (6, -101, 7.2), (-6, -101, 7.2), (-11, -92, 7.2), (-7, -82, 4.5)], 0.8, 'latta2', 5, closed=True)
+
+
 def run(base):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for i, (f, top) in enumerate(((alberello, 68), (gatto, 80), (biscotto, 84), (pesce, 70), (cassetta, 96), (sardine, 90), (papera, 121), (luna, 81), (samovar, 76), (capitana, 73))):
+    for i, (f, top) in enumerate(((alberello, 68), (gatto, 80), (biscotto, 84), (pesce, 70), (cassetta, 96), (sardine, 90), (papera, 121), (luna, 81), (samovar, 76), (capitana, 73), (calorifero, 77))):
         name = f.__name__
         r = bpy.data.objects.new(f'profumino-{name}-radice', None)
         bpy.context.scene.collection.objects.link(r)

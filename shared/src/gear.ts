@@ -532,7 +532,7 @@ type Choice = Lock & {
     | 'drago'
     | 'pelliccia'
     | 'tattica';
-  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8';
+  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8' | 'baseball';
   /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
   piece?: 'righe' | 'gessato' | 'tattici' | 'punta' | 'stivali' | 'anfibi';
 };
@@ -624,6 +624,16 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       },
       { name: 'Golden samovar hat' },
       { name: 'Samovar de oro en la cabeza' },
+    ),
+    // l'antenna del televisore della nonna (Phil, 28 dicembre: «un paio di vestiti basati su achievement»); quale e il prezzo: [proposta]
+    tl(
+      {
+        name: 'Antenna della tv in testa',
+        price: 180,
+        trophy: 'tvNonna' as TrophyId,
+      },
+      { name: 'TV antenna hat' },
+      { name: 'Antena de la tele en la cabeza' },
     ),
   ],
   jacket: [
@@ -1035,6 +1045,18 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: '8-ball T-shirt' },
       { name: 'Camiseta de la bola 8' },
     ),
+    // la casacca di chi ha fatto homerun: 50 come i metri (Phil, 28 dicembre); quale e il prezzo: [proposta]
+    tl(
+      {
+        name: 'Casacca da baseball n. 50',
+        color: [0.86, 0.84, 0.76],
+        print: 'baseball',
+        price: 220,
+        trophy: 'homerun' as TrophyId,
+      },
+      { name: 'No. 50 baseball jersey' },
+      { name: 'Camiseta de béisbol n.º 50' },
+    ),
   ],
   neck: [
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),
@@ -1118,6 +1140,10 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
 };
 /** l'elmetto fra i cappelli */
 export const HELMET = 12;
+/** l'antenna della tv: in macchina uscirebbe dal tetto, da seduti si toglie */
+export const ANTENNA = 16;
+/** a testa scoperta */
+export const NO_HAT = 3;
 /** i pezzi aggiunti dopo: nei dati vecchi mancano, e valgono 0 */
 const OPTIONAL = { shirt: 1, neck: 1, hands: 1 };
 export const isOutfit = (o: unknown): o is Outfit =>

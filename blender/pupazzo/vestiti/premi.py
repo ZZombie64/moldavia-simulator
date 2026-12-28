@@ -1,6 +1,6 @@
 # I capi che si comprano dopo un achievement (Phil, 26 dicembre): la stampa della palla 8 per la maglietta e tre cappelli,
-# la cuffia da aviatore, il berretto da notte e il samovar d'oro. Colori fissi.
-import bpy, math, sys, os
+# la cuffia da aviatore, il berretto da notte e il samovar d'oro. Il 28 dicembre: la casacca da baseball e l'antenna della tv. Colori fissi.
+import bpy, bmesh, math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from mathutils import Vector
 from forme import Mesh, Env, sweep, torus, blob, chaikin
@@ -154,7 +154,135 @@ def samovar():
     make('Acc_Samovar', m, ('bone', 'head'))
 
 
+def baseball():
+    """la casacca da baseball: righine blu, l'abbottonatura rossa e il 50 bordato, davanti e più grande sulla schiena"""
+    BLU, ROSSO, BOTTONE = (.12, .16, .34), (.68, .1, .11), (.93, .92, .88)
+    env = Env(['Maglietta']); m = Mesh()
+    def at(x, z, f, up):
+        h = env.ray((x, f * .8, z), (0, -f, 0))
+        return (h[0] + h[1] * up, h[1]) if h else None
+    def nastro(pts, f, w, up, col, closed=False):
+        P = [q for q in (at(x, z, f, up) for x, z in pts) if q]
+        if len(P) > 2: sweep(m, [p for p, _ in P], w, .0012, col, seg=6, closed=closed, normals=[n for _, n in P], shape=3)
+    # righine, abbottonatura, collo e polsini: la maglietta stessa, tagliata dritta e un filo più in fuori
+    src = bpy.data.objects['Maglietta']; bm = bmesh.new(); bm.from_mesh(src.data)
+    asse, N = Vector((0, .02, 0)), 18
+    isole, visti = [], set()
+    for v0 in bm.verts:
+        if v0 in visti: continue
+        pila, isola = [v0], set()
+        while pila:
+            v = pila.pop()
+            if v in isola: continue
+            isola.add(v); pila += [e.other_vert(v) for e in v.link_edges]
+        visti |= isola; isole.append(isola)
+    def pezzo(isola, tagli, colore, lungo=Vector()):     # lungo: da che parte la stoffa non si allarga
+        b = bmesh.new(); k = {v: b.verts.new(v.co) for v in isola}
+        for f in {f for v in isola for f in v.link_faces}: b.faces.new([k[v] for v in f.verts])
+        for co, no in tagli: bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=co, plane_no=no)
+        b.normal_update(); nuovi_v = {}
+        for f in b.faces:
+            col = colore(f.calc_center_median())
+            if not col: continue
+            for v in f.verts:
+                if v not in nuovi_v: nuovi_v[v] = m.v(v.co + (v.normal - lungo * v.normal.dot(lungo)) * .0016)
+            m.f([nuovi_v[v] for v in f.verts], col)
+        b.free()
+    dirs = [Vector((math.cos(math.pi * i / N), math.sin(math.pi * i / N), 0)) for i in range(N)]
+    lato = [Vector((-d.y, d.x, 0)) for d in dirs]
+    def busto(c):
+        if c.z > 1.195: return BLU
+        if c.y < 0 and abs(c.x) < .016: return ROSSO if abs(c.x) > .0125 else BOTTONE
+        q = c - asse; q.z = 0
+        for i, n in enumerate(lato):
+            if abs(q.dot(n)) < .003 and not (i == N // 2 and c.y < 0): return BLU
+    for isola in isole:
+        xs = [v.co.x for v in isola]
+        if min(xs) < 0 < max(xs):
+            tagli = [(asse + n * s * .003, n) for n in lato for s in (1, -1)] + [((s * x, 0, 0), (1, 0, 0)) for s in (1, -1) for x in (.016, .0125)]
+            pezzo(isola, tagli + [((0, 0, 1.195), (0, 0, 1))], busto)
+        else:       # la manica: una fascia in fondo (capi.upper, che è un piano di traverso al braccio)
+            s = 1 if max(xs) > 0 else -1
+            up = lambda c: (abs(c.x) - .3) * .06 + c.y * .03 - (c.z - 1.12) * .24
+            fondo = max(up(v.co) for v in isola) - .0085
+            n = Vector((s * .06, .03, -.24)); o = Vector((s * .3, 0, 1.12))
+            pezzo(isola, [(o + n * (fondo / n.length_squared), n)], lambda c: BLU if up(c) > fondo else None, n.normalized())
+    bm.free()
+    for z in (.84, .9, 1.09, 1.14, 1.18):
+        q = at(0, z, -1, .003)
+        if q: blob(m, q[0], (.0085, 0, 0), (0, .0035, 0), (0, 0, .0085), BLU, e1=.6, e2=1, nu=10, nv=5)
+    cinque = [(1, 1.4), (-.9, 1.4), (-.9, .25), (.5, .25), (1, -.2), (1, -.95), (.5, -1.4), (-.5, -1.4), (-1, -.95), (-1, -.7)]
+    zero = [(.5, 1.4), (-.5, 1.4), (-1, .9), (-1, -.9), (-.5, -1.4), (.5, -1.4), (1, -.9), (1, .9)]
+    def fitto(pts, closed):     # gli angoli restano angoli, i lati seguono la pancia
+        pts = pts + pts[:1] if closed else pts
+        out = []
+        for (a, b), (c, d) in zip(pts, pts[1:]):
+            n = max(2, round(math.hypot(c - a, d - b) / .3))
+            out += [(a + (c - a) * k / n, b + (d - b) * k / n) for k in range(n)]
+        return out if closed else out + [pts[-1]]
+    for f, cz, k in ((-1, .995, .036), (1, 1.045, .056)):
+        for cifra, dx, chiusa in ((cinque, -1.5, False), (zero, 1.5, True)):
+            pts = [((x + dx) * k * -f, cz + z * k) for x, z in fitto(cifra, chiusa)]
+            nastro(pts, f, .43 * k, .003, BLU, chiusa)
+            nastro(pts, f, .3 * k, .0046, ROSSO, chiusa)
+    make('Stampa_Baseball', m, ('surface', ['Maglietta']))
+
+
+def antenna():
+    """l'antenna a baffo del televisore, legata in testa con la sua fascia: la base di bachelite, i due baffi a cannocchiale, l'anello, la stagnola e il filo"""
+    m = Mesh()
+    PLAST, PLAST_L, FASCIA, ACCIAIO, STAGNOLA = (.17, .1, .065), (.08, .075, .075), (.33, .3, .26), (.66, .67, .68), (.6, .61, .63)
+    OSSO = (.86, .82, .7)
+    C = Vector((0, 0, 1.56))
+    testa = Env(['_testa_neutra', 'Corpo', 'Acc_Capelli_Sotto'])
+    def su(d, up):
+        h = testa.toward(C, Vector(d).normalized(), .6)
+        return h[0] + h[1] * up, h[1]
+    # la fascia, da un orecchio all'altro
+    P = [su((math.sin(a), 0, math.cos(a)), .004) for a in [math.radians(-88 + 176 * i / 28) for i in range(29)]]
+    sweep(m, [p for p, _ in P], .019, .005, FASCIA, seg=8, normals=[n for _, n in P], shape=3)
+    top = su((0, 0, 1), .002)[0]
+    # lo zoccolo, con la manopola
+    # di bachelite marrone, bombato, con la mascherina d'ottone e la manopola graduata
+    blob(m, top + UP * .008, (.094, 0, 0), (0, .066, 0), (0, 0, .014), PLAST_L, e1=.4, e2=.75, nu=24, nv=6)
+    blob(m, top + UP * .026, (.086, 0, 0), (0, .058, 0), (0, 0, .03), PLAST, e1=.7, e2=.75, nu=24, nv=10)
+    F = Vector((0, -.052, .026))
+    blob(m, top + F, (.05, 0, 0), (0, .007, 0), (0, 0, .017), GOLD_D, e1=.35, e2=1, nu=18, nv=6)
+    blob(m, top + F + Vector((0, -.009, 0)), (.0145, 0, 0), (0, .009, 0), (0, 0, .0145), PLAST_L, e1=.6, e2=1, nu=14, nv=7)
+    sweep(m, [top + F + Vector((0, -.018, .001)), top + F + Vector((0, -.018, .012))], .0016, .0016, OSSO, seg=5)
+    for s in (-1, 1):
+        for k in range(3): blob(m, top + F + Vector((s * (.022 + k * .009), -.006, 0)), (.0014, 0, 0), (0, .002, 0), (0, 0, .004 + k * .002), OSSO, nu=6, nv=4)
+    # l'anello per il secondo canale, su due piedini
+    torus(m, top + Vector((0, .012, .128)), (0, 1, .12), .062, .0042, ACCIAIO, nu=32, nv=7)
+    for s in (1, -1): sweep(m, [top + Vector((s * .014, .012, .048)), top + Vector((s * .017, .013, .07))], .0042, .0042, ACCIAIO, seg=7)
+    for s, ang, L in ((1, 47, .4), (-1, 56, .35)):     # storti, come li lasciava la nonna
+        a = math.radians(ang)
+        d = Vector((s * math.sin(a), .1 * s, math.cos(a))).normalized()
+        o = top + Vector((s * .052, 0, .046))
+        blob(m, o, (.016, 0, 0), (0, .016, 0), (0, 0, .015), PLAST_L, e1=.8, e2=1, nu=12, nv=6)
+        t0 = 0
+        for t1, r in ((.4, .0078), (.72, .0058), (1, .0038)):
+            sweep(m, [o + d * L * t0, o + d * L * t1], r, r, ACCIAIO, seg=8)
+            t0 = t1 - .01
+        e = o + d * L
+        blob(m, e, (.0095, 0, 0), (0, .0095, 0), (0, 0, .0095), ACCIAIO, e1=1, e2=1, nu=10, nv=6)
+        if s > 0:       # la palla di stagnola in cima, per prendere il primo canale
+            import random
+            R = random.Random(8)
+            for k in range(7):
+                q = Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-1, 1))) * .014
+                X = Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-1, 1))).normalized(); Y = X.orthogonal().normalized(); Z = X.cross(Y)
+                blob(m, e + q - d * .012, X * .022, Y * .014, Z * .018, STAGNOLA if k % 3 else (.42, .43, .46), e1=.35, e2=.35, nu=7, nv=5)
+    # la piattina che scende dietro la nuca
+    pts = [top + Vector((0, .05, .02))] + [su((0, math.sin(a), math.cos(a)), .006)[0] for a in [math.radians(g) for g in (30, 45, 60, 75, 90, 104)]]
+    e = pts[-1]
+    pts = chaikin(pts + [e + Vector((.012, .014, -.05)), e + Vector((.03, .02, -.085))])
+    sweep(m, pts, .007, .0025, (.34, .2, .11), seg=6, normals=[(0, 1, .2)] * len(pts), shape=3)
+    blob(m, pts[-1], (.012, 0, 0), (0, .007, 0), (0, 0, .013), PLAST, nu=10, nv=6)
+    make('Acc_Antenna', m, ('bone', 'head'))
+
+
 def build():
     acc.SKIN = acc.skin()
-    palla8(); aviatore(); notte(); samovar()
+    palla8(); aviatore(); notte(); samovar(); baseball(); antenna()
     for o in bpy.data.collections['Vestiti'].objects: o.data.name = o.name
