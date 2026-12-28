@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { type CarKind, type GroceryId, type PartSlot, type PlayerState } from '@game/shared';
+import {
+  ANTENNA,
+  NO_HAT,
+  type CarKind,
+  type GroceryId,
+  type PartSlot,
+  type PlayerState,
+} from '@game/shared';
 import { assetMesh } from '../../assets';
 import { DIAL, SEDAN_PARTS } from '../../assets/catalog/veicoli/veicoli';
 import { sfx } from '../../audio/sfx';
@@ -492,7 +499,8 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
       seatRigs[i] = null;
       seatRoles[i] = look;
       if (!p) continue;
-      const rig = makePuppetRig(role ?? null, whole, p.outfit);
+      const outfit = p.outfit?.hat === ANTENNA ? { ...p.outfit, hat: NO_HAT } : p.outfit;
+      const rig = makePuppetRig(role ?? null, whole, outfit);
       const { group: pup, tags, mouth } = rig;
       const seated = sitOn(rig, shell.kind, i);
       seatHands[i] = new DriverHands(seated, ground, i ? null : wheelRing);

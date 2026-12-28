@@ -1,4 +1,4 @@
-import { HELMET, OUTFIT, fullOutfit, type Outfit, type Role } from '@game/shared';
+import { ANTENNA, HELMET, NO_HAT, OUTFIT, fullOutfit, type Outfit, type Role } from '@game/shared';
 import { pupazzoArm, pupazzoMesh } from '../assets/pupazzo';
 import type { RGB } from '../render/clay';
 
@@ -26,8 +26,8 @@ const ACC_HAT: Record<number, string> = {
   13: 'Acc_Aviatore',
   14: 'Acc_Notte',
   15: 'Acc_Samovar',
+  [ANTENNA]: 'Acc_Antenna',
 };
-const NO_HAT = 3;
 const ACC_EXTRA: string[][] = [
   [],
   ['Acc_Baffi'],

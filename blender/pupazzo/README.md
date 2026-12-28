@@ -75,7 +75,8 @@ I capi del 25 dicembre stanno in `vestiti/grado.py`: le giacche `Giacca_Montone`
 schiena), `_Pelliccia` (con le falde del cappotto) e la tenuta tattica `Giacca_Tattica`, `Acc_Elmetto`, `Acc_Passamontagna`
 (copre la testa: i capelli si tolgono), `Pantaloni_Tattici` (sopra i jeans tinti), `Scarpe_Anfibi`, `Acc_Radio`,
 `Acc_Guanti_Tattici`. Poche tinte per pezzo: ogni cambio di colore fra due facce sono vertici in più nel file.
-I capi del 26 dicembre, per gli achievement, stanno in `vestiti/premi.py`: `Stampa_Palla8`, `Acc_Aviatore`, `Acc_Notte`, `Acc_Samovar`.
+I capi del 26 dicembre, per gli achievement, stanno in `vestiti/premi.py`: `Stampa_Palla8`, `Acc_Aviatore`, `Acc_Notte`, `Acc_Samovar`, e dal 28
+`Stampa_Baseball` e `Acc_Antenna`.
 I capelli (`vestiti/capelli.py`) sono due pezzi: `Acc_Capelli` a testa scoperta, `Acc_Capelli_Sotto` con un cappello.
 Gli altri cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
 
