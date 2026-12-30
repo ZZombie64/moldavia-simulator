@@ -28,7 +28,7 @@ interface Pose {
   toe?: number;
 }
 export type SeatKind =
-  'berlina' | 'fuga' | 'motorino' | 'moto' | 'van' | 'furgone' | 'divano' | 'poltrona';
+  'berlina' | 'fuga' | 'motorino' | 'moto' | 'van' | 'furgone' | 'barca' | 'divano' | 'poltrona';
 
 /** la stessa cosa a sinistra e a destra di z */
 const pair = (x: number, y: number, z: number, half: number): [P3, P3] => [
@@ -122,6 +122,31 @@ const POSES: Record<SeatKind, Pose[]> = {
   ],
   van: [van(true), van(false)],
   furgone: gangVan(),
+  // la barca di lamiera del porto: chi guida a poppa, la mano sinistra sulla barra del fuoribordo; gli altri sulle panche
+  barca: [
+    {
+      size: 0.95,
+      hip: [-1.9, 0.52, 0.4],
+      lean: 0.05,
+      hands: [
+        [-2.2, 0.72, 0.08],
+        [-1.55, 0.66, 0.52],
+      ],
+      feet: pair(-1.35, 0.02, 0.4, 0.12),
+    },
+    ...(
+      [
+        [0.4, 0.42],
+        [0.4, -0.42],
+        [-1.9, -0.42],
+      ] as const
+    ).map(([x, z]) => ({
+      size: 0.95,
+      hip: [x, 0.52, z] as P3,
+      lean: 0.02,
+      feet: pair(x + 0.5, 0.02, z, 0.11),
+    })),
+  ],
   // sul divano sfondato e in poltrona, nel garage: stravaccati davanti alla tv
   divano: [-0.5, 0.5].map((z) => ({
     size: 1,

@@ -42,6 +42,7 @@ export function createActions(n: NightParts, rides: Rides) {
     refreshCarry,
     bank,
     galleries,
+    harbour,
     role,
     gear,
     isDay,
@@ -63,6 +64,12 @@ export function createActions(n: NightParts, rides: Rides) {
 
   /** alla ringhiera del ballatoio: la roba che si trascina si cala in strada, a mani vuote si scavalca e si salta */
   const atRail = () => !isDay && !lift.held && (!!grab.held || !st.focus);
+  /** le scalette e le reti del porto: si sale e si scende, e la roba che si trascina viene dietro */
+  function useLadder() {
+    if (!atRail() || !harbour.use(player.feet)) return false;
+    sfx.heave(feetPos());
+    return true;
+  }
   function useRail() {
     const rail = atRail() ? galleries.over(player.feet, player.yaw) : null;
     if (!rail) return false;
@@ -113,6 +120,7 @@ export function createActions(n: NightParts, rides: Rides) {
       return (
         spots.barricade.prompt() ||
         (atRail() ? galleries.prompt(player.feet, player.yaw, !!grab.held) : '') ||
+        (atRail() && st.focus?.type !== 'barca' ? harbour.prompt(player.feet) : '') ||
         spots.officeDoor.prompt() ||
         spots.shed.prompt() ||
         spots.place.prompt() ||
@@ -146,6 +154,7 @@ export function createActions(n: NightParts, rides: Rides) {
         return;
       }
       if (useRail()) return;
+      if (f?.type !== 'barca' && useLadder()) return;
       if (f && act?.hands?.(f)) return;
       // con qualcosa di pesante in mano, E lo molla (tranne al banco, dove si deposita): sopra il baule
       // aperto ci cade dentro

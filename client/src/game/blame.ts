@@ -41,6 +41,7 @@ const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia' | 'festa'>, () => str
       'buzzed around on the scooter',
       'ha hecho zumbar el ciclomotor',
     ),
+  barca: () => L('ha acceso il fuoribordo', 'started the outboard', 'ha arrancado el fueraborda'),
   antifurto: () =>
     L(
       'ha fatto partire un antifurto',

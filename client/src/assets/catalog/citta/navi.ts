@@ -128,6 +128,14 @@ export const NAVI = defineAssets([
     build: (k) => k.model('passerella'),
   },
   {
+    // dal bordo della coperta (origine) scende sul molo verso +x: lunga quanto serve a ogni nave
+    id: 'passerella-molo',
+    name: 'Passerella dalla nave al molo (varianti: nave, rimorchiatore, chiatta)',
+    cat: 'strada',
+    variants: ['nave', 'rimorchiatore', 'chiatta'],
+    build: (k) => k.model('passerella-molo'),
+  },
+  {
     // pezzo manovella, gira attorno a z; il cavo esce verso +x. Punto manovella
     id: 'argano',
     name: 'Argano a mano della passerella',

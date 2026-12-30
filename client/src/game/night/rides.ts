@@ -25,6 +25,7 @@ export function createRides(n: NightParts, body: Body) {
     car,
     moped,
     sidecar,
+    barca,
     jobs,
     van,
     moto,
@@ -158,16 +159,26 @@ export function createRides(n: NightParts, body: Body) {
     sc.showSelf = false;
     lastSidecarYaw = sc.yaw;
     player.setRide(() => {
-      const w = sc.seatWorld();
+      const w = sc.seatWorld(Math.max(0, sc.seatOf(net.selfId)));
       const dYaw = wrapAngle(sc.yaw - lastSidecarYaw);
       lastSidecarYaw = sc.yaw;
       return { seat: w.seat, eye: w.eye, dYaw, roll: 0 };
     });
-    const w = sc.seatWorld();
+    const w = sc.seatWorld(Math.max(0, sc.seatOf(net.selfId)));
     player.teleport(w.seat.x, w.seat.y, w.seat.z, sc.yaw - Math.PI / 2, sc.gaze);
     view.visible = false;
     st.holdE = false;
     sfx.carDoor();
+    if (sc === barca)
+      return toast(
+        sc.mine
+          ? L(
+              'Il fuoribordo parte. Al pontile della spiaggetta, sull’altra riva, si scarica.',
+              'The outboard starts. Unload at the little beach jetty, on the other shore.',
+              'El fueraborda arranca. Se descarga en el embarcadero de la playita, en la otra orilla.',
+            )
+          : L('A bordo.', 'On board.', 'A bordo.'),
+      );
     if (sc === moto.ride)
       return toast(
         L(
@@ -256,7 +267,9 @@ export function createRides(n: NightParts, body: Body) {
     },
     /** lo stesso, chiunque sia seduto su un mezzo; falso se è a piedi */
     mouthOf(id: string, what?: GroceryId) {
-      const on = [moped, sidecar, moto.ride, ...jobs.rides.values()].find((r) => r?.rider === id);
+      const on = [moped, sidecar, barca, moto.ride, ...jobs.rides.values()].find(
+        (r) => r?.rider === id,
+      );
       if (on) on.toMouth(what);
       else if (car.seatOf(id) >= 0) car.toMouth(id, what);
       else return false;
@@ -286,8 +299,9 @@ export function createRides(n: NightParts, body: Body) {
       if (!mine && st.ride.moped) leaveMoped(true);
       moped.controls = free() && st.ride.moped;
       moped.preStep(dt, throwOff);
-      const all = [sidecar, moto.ride, ...jobs.rides.values()];
-      const mineS = all.find((r) => r?.mine) ?? null;
+      const all = [sidecar, barca, moto.ride, ...jobs.rides.values()];
+      // sulla barca si può essere anche passeggeri
+      const mineS = all.find((r) => r && r.seatOf(net.selfId) >= 0) ?? null;
       if (
         mineS &&
         !st.ride.sidecar &&
@@ -305,6 +319,8 @@ export function createRides(n: NightParts, body: Body) {
       if (heist) sidecar?.setLoad(bank.state?.moto ?? 0, !!bank.state?.motoFlat);
       sidecar?.preStep(dt);
       sidecar?.update(dt);
+      barca.preStep(dt);
+      barca.update(dt);
       jobs.preStep(dt);
       jobs.update(dt);
       van.preStep(dt);
@@ -353,7 +369,7 @@ export function createRides(n: NightParts, body: Body) {
             dt *
               (0.6 + Math.min(1, Math.abs(st.ride.which.speed) / 15) * 0.9) *
               (st.ride.which === sidecar || st.ride.which === moto.ride ? 1 : 0.4),
-            'motorino',
+            st.ride.which === barca ? 'barca' : 'motorino',
           );
         if (st.ride.moped)
           makeNoise(dt * (0.25 + Math.min(1, Math.abs(moped.speed) / 20) * 0.5), 'motorino');

@@ -4,6 +4,7 @@ import {
   PLACES,
   PLACE_IDS,
   atPlaceDoor,
+  placeDoors,
   atPlaceSafe,
   mulberry32,
   placeLocal,
@@ -21,7 +22,7 @@ import type { Physics } from '../world/physics';
 // gente che c'è di giorno. I custodi di notte li fa game/porters.ts, come la portinaia.
 
 /** chi c'è di giorno: chi è, dove (coordinate del modello), verso dove guarda, il sedile se è seduto */
-const DAY: Record<PlaceId, [Kind, number, number, [number, number], number?][]> = {
+const DAY: Partial<Record<PlaceId, [Kind, number, number, [number, number], number?][]>> = {
   municipio: [
     ['nonno', -4.7, 0, [1, 0], 0.45],
     ['donna', -2.75, 7.1, [1, 0], 0.45],
@@ -63,7 +64,13 @@ const LEAF: Record<PlaceId, string> = {
   municipio: 'municipio',
   chiesa: 'chiesa',
   mercato: 'baracca',
+  rimorchiatore: 'bordo',
+  chiatta: 'bordo',
+  crociera: 'corridoio',
+  torre: 'torre',
 };
+/** porte a un'anta sola */
+const SINGLE: PlaceId[] = ['mercato', 'chiatta', 'torre'];
 
 export interface PlacesDeps {
   scene: THREE.Scene;
@@ -75,7 +82,10 @@ export interface PlacesDeps {
 export function createPlaces(d: PlacesDeps) {
   const list = PLACE_IDS.map((id) => {
     const p = PLACES[id];
-    const y0 = d.heightAt(p.x, p.z);
+    const y0 = p.y ?? d.heightAt(p.x, p.z);
+    /** il numero da cui vengono le facce e le chiacchiere */
+    const own = p.keeper?.bi ?? 0;
+    const free = d.isDay && !p.door?.shut;
     const root = new THREE.Group();
     root.position.set(p.x, y0, p.z);
     root.rotation.y = p.yaw;
@@ -84,30 +94,36 @@ export function createPlaces(d: PlacesDeps) {
     const crowd = new THREE.Group();
     root.add(crowd);
     // le ante: dal cardine in là, si aprono verso dentro
-    const { at, w, out } = p.door;
-    const face = Math.atan2(-out[1], out[0]);
-    const leaves = (id === 'mercato' ? [1] : [1, -1]).map((s) => {
-      const hinge = new THREE.Group();
-      const side = new THREE.Vector3(0, 0, (-s * w) / 2).applyAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        face,
-      );
-      hinge.position.set(at[0] + side.x, p.floor, at[1] + side.z);
-      const leaf = new THREE.Group();
-      const mesh = assetMesh('anta-navi', { variant: LEAF[id] }).group;
-      // l'altra anta è lo specchio della prima
-      mesh.scale.z = s;
-      leaf.add(mesh);
-      hinge.rotation.y = face;
-      hinge.add(leaf);
-      root.add(hinge);
-      leaf.rotation.y = d.isDay ? -s * 1.5 : 0;
-      return { leaf, s };
+    const leaves = placeDoors(id).flatMap(({ at, w, out }) => {
+      const face = Math.atan2(-out[1], out[0]);
+      return (SINGLE.includes(id) ? [1] : [1, -1]).map((s) => {
+        const hinge = new THREE.Group();
+        const side = new THREE.Vector3(0, 0, (-s * w) / 2).applyAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          face,
+        );
+        hinge.position.set(at[0] + side.x, p.floor, at[1] + side.z);
+        const leaf = new THREE.Group();
+        const mesh = assetMesh('anta-navi', { variant: LEAF[id] }).group;
+        // l'altra anta è lo specchio della prima
+        mesh.scale.z = s;
+        leaf.add(mesh);
+        hinge.rotation.y = face;
+        hinge.add(leaf);
+        root.add(hinge);
+        leaf.rotation.y = free ? -s * 1.5 : 0;
+        return { leaf, s };
+      });
     });
-    const [wx, wz] = placeWorld(id, at[0] - out[0] * 0.05, at[1] - out[1] * 0.05);
-    const collider = d.isDay
-      ? null
-      : d.phys.box(wx, y0 + p.floor + 1.3, wz, 0.06, 1.3, w / 2, [0, p.yaw + face, 0]);
+    const solid = free
+      ? []
+      : placeDoors(id).map(({ at, w, out }) => {
+          const [wx, wz] = placeWorld(id, at[0] - out[0] * 0.05, at[1] - out[1] * 0.05);
+          const face = Math.atan2(-out[1], out[0]);
+          // a bordo e nella torre i soffitti sono bassi
+          const h = p.door!.shut ? 1 : 1.3;
+          return d.phys.box(wx, y0 + p.floor + h, wz, 0.06, h, w / 2, [0, p.yaw + face, 0]);
+        });
     // la cassaforte
     let safe: { obj: THREE.Object3D; open: boolean } | null = null;
     if (p.safe) {
@@ -120,8 +136,8 @@ export function createPlaces(d: PlacesDeps) {
     const talks: Talk[] = [];
     const people: { m: THREE.Group; talk: Talk; idle: ReturnType<typeof createIdler> }[] = [];
     if (d.isDay)
-      DAY[id].forEach(([kind, x, z, [dx, dz], seat], i) => {
-        const rnd = mulberry32(0x51a + i * 77 + p.keeper.bi);
+      DAY[id]?.forEach(([kind, x, z, [dx, dz], seat], i) => {
+        const rnd = mulberry32(0x51a + i * 77 + own);
         const rig = assetMesh('persona', { variant: kind, rnd, n: seat ?? -1 });
         const m = rig.group;
         m.position.set(x, p.floor, z);
@@ -132,7 +148,7 @@ export function createPlaces(d: PlacesDeps) {
         let talk = talks.find((k) =>
           k.members.some((o) => o.position.distanceTo(m.position) < 2.7),
         );
-        if (!talk) talks.push((talk = { members: [], seed: p.keeper.bi * 3.7 + i }));
+        if (!talk) talks.push((talk = { members: [], seed: own * 3.7 + i }));
         talk.members.push(m);
         people.push({ m, talk, idle: createIdler(rig.tags) });
       });
@@ -143,10 +159,9 @@ export function createPlaces(d: PlacesDeps) {
         m.position.set(x, p.floor, z);
         crowd.add(m);
       });
-    return { id, p, y0, root, crowd, people, leaves, collider, safe, open: d.isDay };
+    return { id, p, y0, root, crowd, people, leaves, solid, safe, open: free || !p.door };
   });
   type Item = (typeof list)[number];
-  const colliders = new Map(list.map((x) => [x.id, x.collider]));
   const get = (id: string): Item | undefined => list.find((x) => x.id === id);
   const point = (x: Item, lx: number, y: number, lz: number) => {
     const [wx, wz] = placeWorld(x.id, lx, lz);
@@ -167,10 +182,9 @@ export function createPlaces(d: PlacesDeps) {
       const x = get(id);
       if (!x) return null;
       x.open = true;
-      const c = colliders.get(x.id);
-      if (c) d.phys.world.removeCollider(c, false);
-      colliders.set(x.id, null);
-      return point(x, x.p.door.at[0], x.p.floor + 1, x.p.door.at[1]);
+      for (const c of x.solid.splice(0)) d.phys.world.removeCollider(c, false);
+      const [ax, az] = x.p.door?.at ?? [0, 0];
+      return point(x, ax, x.p.floor + 1, az);
     },
     onSafe(id: string) {
       const x = get(id);
@@ -200,7 +214,20 @@ export function createPlaces(d: PlacesDeps) {
         municipio: L('la porta del municipio', 'the town hall door', 'la puerta del ayuntamiento'),
         chiesa: L('la porta della chiesa', 'the church door', 'la puerta de la iglesia'),
         mercato: L('la baracca della cassa', 'the cash shack', 'la caseta de la caja'),
+        rimorchiatore: '',
+        chiatta: L('la casetta del marinaio', 'the sailor’s cabin', 'la caseta del marinero'),
+        crociera: L(
+          'il corridoio delle cabine',
+          'the cabin corridor',
+          'el pasillo de los camarotes',
+        ),
+        torre: L('l’ufficio del capitano', 'the harbour master’s office', 'la oficina del capitán'),
       })[id],
+    /** la cassaforte, detta a parole */
+    safeName: (id: PlaceId) =>
+      id === 'torre'
+        ? L('la cassaforte del capitano', 'the harbour master’s safe', 'la caja fuerte del capitán')
+        : L('la cassaforte del sindaco', 'the mayor’s safe', 'la caja fuerte del alcalde'),
     /** la campana del campanile */
     bell: () => point(get('chiesa')!, 6.7, 9.8, 0),
     update(dt: number, t: number, eye: THREE.Vector3) {
@@ -224,16 +251,18 @@ export function createPlaces(d: PlacesDeps) {
     },
     dispose() {
       for (const x of list) x.root.removeFromParent();
-      for (const c of colliders.values()) if (c) d.phys.world.removeCollider(c, false);
+      for (const x of list)
+        for (const c of x.solid.splice(0)) d.phys.world.removeCollider(c, false);
     },
   };
 }
 
 /** il custode di un posto, come lo vuole game/porters.ts */
 export function keepers(heightAt: (x: number, z: number) => number) {
-  return PLACE_IDS.map((id) => {
+  return PLACE_IDS.flatMap((id) => {
     const p = PLACES[id];
-    const y = heightAt(p.x, p.z) + p.floor;
+    if (!p.keeper) return [];
+    const y = (p.y ?? heightAt(p.x, p.z)) + p.floor;
     const [sx, sz] = p.keeper.seat;
     const [lx, lz] = p.keeper.look;
     const l = Math.hypot(lx, lz);
@@ -245,7 +274,7 @@ export function keepers(heightAt: (x: number, z: number) => number) {
     const eye = at(0.3, 1.2);
     // +x del modello della sedia verso chi guarda
     const yaw = Math.atan2(-(eye.z - seat.z), eye.x - seat.x);
-    const kind: Kind = id === 'chiesa' ? 'prete' : id === 'municipio' ? 'nonno' : 'operaio';
-    return { bi: p.keeper.bi, place: id, kind, porter: { seat, yaw, eye, phone: at(0.8, 0.9) } };
+    const kind: Kind = id === 'chiesa' ? 'prete' : id === 'mercato' ? 'operaio' : 'nonno';
+    return [{ bi: p.keeper.bi, place: id, kind, porter: { seat, yaw, eye, phone: at(0.8, 0.9) } }];
   });
 }

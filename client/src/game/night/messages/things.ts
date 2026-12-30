@@ -56,6 +56,7 @@ export function thingMessages(n: NightParts, rides: Rides) {
         refreshCarry();
       } else if (msg.state?.at !== 'held') {
         if (msg.state?.at === 'van') sfx.heave(feetPos());
+        if (msg.state?.at === 'barca') sfx.heave(feetPos());
         if (msg.state?.at === 'moped' && kind) {
           sfx.heave(feetPos());
           toast(

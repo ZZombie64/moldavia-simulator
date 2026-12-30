@@ -1,5 +1,13 @@
 import * as THREE from 'three';
-import { type NoiseCause, type Vec3, inBank, inBase, placeAt, soleNoise } from '@game/shared';
+import {
+  type NoiseCause,
+  type Vec3,
+  inBank,
+  PLACES,
+  inBase,
+  placeAt,
+  soleNoise,
+} from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import type { City } from '../../world/city/city';
 import { FLOOR_H } from '../../world/context';
@@ -40,6 +48,7 @@ export function indoorsAt(city: City, f: THREE.Vector3) {
   return (
     place === 'municipio' ||
     place === 'chiesa' ||
+    place === 'torre' ||
     city.villas.some((v) => v.annex?.inside(f)) ||
     city.inBuilding(f.x, f.z)
   );
@@ -59,6 +68,7 @@ export function createHearing(n: NightParts, wakeStep: (feet: THREE.Vector3) => 
     residents,
     villas,
     party,
+    porters,
     gear,
     isDay,
     player,
@@ -129,7 +139,9 @@ export function createHearing(n: NightParts, wakeStep: (feet: THREE.Vector3) => 
     walk(dt: number) {
       const f = player.feet;
       if (player.moving) {
-        const indoor = city.inBuilding(f.x, f.z);
+        // la lamiera delle navi rimbomba come il pavimento di una casa
+        const ship = PLACES[placeAt(f.x, f.z) ?? 'mercato'].y !== undefined;
+        const indoor = ship || city.inBuilding(f.x, f.z);
         const running = player.running;
         const shoes = soleNoise(gear.suole);
         const sneak = player.crouching ? 0.15 : 1;
@@ -168,6 +180,11 @@ export function createHearing(n: NightParts, wakeStep: (feet: THREE.Vector3) => 
         !party?.covers(player.feet, !!net.world.partyCaos)
       )
         net.send({ t: 'noise', pos: feetPos(), amount: loud, why });
+      // chi fa il giro sulle navi del porto si ferma e guarda da questa parte (shared/src/harbour.ts)
+      if (!isDay && !st.arrested) {
+        const bi = porters?.hear(player.feet, loud) ?? null;
+        if (bi !== null) net.send({ t: 'heard', bi });
+      }
       // i bambini delle culle qui vicino: col troppo rumore piangono (lo dice al server chi fa rumore)
       if (!isDay && !st.arrested)
         d.cribs.hear(player.feet, loud, (key, pos) =>

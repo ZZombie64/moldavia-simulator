@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import {
+  BOAT_LOAD,
+  BOAT_SEATS,
   type ClientMessage,
   type GroceryId,
   type PlayerState,
@@ -15,7 +17,7 @@ import type { makePuppetRig } from '../characters/puppet';
 import { type Spot, spotOn } from '../characters/driverHands';
 import { sitOn, type SeatKind } from '../characters/sit';
 import type { Physics } from '../world/physics';
-import { AUTO_TUNE, Glide, MOTO, VAN_TUNE, type GlideTune } from './glide';
+import { AUTO_TUNE, BOAT_TUNE, Glide, MOTO, VAN_TUNE, type GlideTune } from './glide';
 import { createProbe } from './probe';
 import { RideKeys, SeatedRider } from './rideKit';
 
@@ -35,9 +37,21 @@ const GEARS = [0, 7, 13, 20, 30];
 /** il pomello del cambio del furgone (blender/van-armi/interni.py) */
 const VAN_LEVER = new THREE.Vector3(0.965, 1.09, -0.12);
 const SEND_MS = 60;
-type RideKind = 'sidecar' | 'van' | 'auto';
+type RideKind = 'sidecar' | 'van' | 'auto' | 'barca';
 /** come ci si siede (characters/sit.ts) */
-const POSE: Record<RideKind, SeatKind> = { sidecar: 'moto', van: 'van', auto: 'fuga' };
+const POSE: Record<RideKind, SeatKind> = {
+  sidecar: 'moto',
+  van: 'van',
+  auto: 'fuga',
+  barca: 'barca',
+};
+/** la barca: dove stanno le cose pesanti caricate sul fondo */
+const DECK_SLOTS: [number, number, number][] = [
+  [1.35, 0.02, 0.38],
+  [1.35, 0.02, -0.38],
+  [-0.75, 0.02, 0.4],
+  [-0.75, 0.02, -0.4],
+];
 interface Spec {
   tune: GlideTune;
   /** dove si siede e quanto stanno sopra gli occhi, nel sistema del mezzo (davanti +x) */
@@ -59,6 +73,8 @@ interface Spec {
   roll: { left: number; right: number; max: [number, number] };
   /** la visuale da fuori: quanto indietro, a che altezza guarda, di quanto sta più su, dove punta */
   view: { dist: number; look: number; up: number; aim: number };
+  /** gli altri posti, dove si siedono i passeggeri */
+  more?: THREE.Vector3[];
   model(): ReturnType<typeof assetMesh>;
 }
 /** i raggi delle ruote della moto */
@@ -164,6 +180,26 @@ const SPEC: Record<RideKind, Spec> = {
       return m;
     },
   },
+  // la barca col fuoribordo del porto (docs/porto.md)
+  barca: {
+    tune: BOAT_TUNE,
+    seat: new THREE.Vector3(-1.9, 0.45, 0.4),
+    more: [
+      new THREE.Vector3(0.4, 0.45, 0.42),
+      new THREE.Vector3(0.4, 0.45, -0.42),
+      new THREE.Vector3(-1.9, 0.45, -0.42),
+    ],
+    eye: 0.8,
+    ahead: 0.05,
+    gaze: -0.12,
+    half: [2.6, 0.4, 0.9],
+    at: [-0.2, 0.3, 0],
+    roll: { left: 0.03, right: 0.03, max: [-0.12, 0.12] },
+    axle: 2,
+    out: 1.6,
+    view: { dist: 6, look: 1.3, up: 1.6, aim: 0.8 },
+    model: () => assetMesh('barca-motore'),
+  },
 };
 
 /** il mezzo intero ma fermo, con ruote e volante: per chi lo vuole solo vedere (la riserva del colpo, il garage) */
@@ -213,6 +249,8 @@ export function createSidecar(
   /** la marcia che si sente e si vede cambiare: 0 fermo; si scala un po' sotto dove si sale, se no rimbalza */
   let gear = 0;
   let rider: string | null = null;
+  let crew: string[] = [];
+  const afloat = spec.tune.floats;
   /** gli altri a bordo: il primo accanto a chi guida, gli altri dietro, al chiuso */
   /** al traino: dove lo porta la corda */
   let pulled: { pos: Vec3; yaw: number } | null = null;
@@ -292,6 +330,17 @@ export function createSidecar(
       : null;
   const seated = new SeatedRider(pitchG, POSE[kind], 0, 0, m.tags.sterzo, lever);
 
+  /** chi sta seduto dietro o accanto (la barca) */
+  const others = (spec.more ?? []).map(
+    (_, i) => new SeatedRider(pitchG, POSE[kind], 0, 0, null, null, i + 1),
+  );
+  const slots = DECK_SLOTS.map((p) => {
+    const g = new THREE.Group();
+    g.position.set(...p);
+    pitchG.add(g);
+    return g;
+  });
+
   const place = () => {
     root.position.copy(pos);
     // le lancette dell'auto della fuga (gli altri mezzi non ne hanno)
@@ -305,12 +354,19 @@ export function createSidecar(
     // la moto ci si corica attorno alla linea fra le sue ruote: è quella del sidecar che sale
     pitchG.rotation.x = sway.roll + (kind === 'van' && wreck ? 0.035 : 0);
     pitchG.position.y = Math.max(0, sway.bump * 0.6) + Math.min(0, sway.bump) * 0.3;
+    if (afloat !== undefined) {
+      // dondola sull'acqua, e andando alza la prua
+      const t = Date.now() / 1000;
+      pitchG.position.y += Math.sin(t * 1.4) * 0.03;
+      pitchG.rotation.x += Math.sin(t * 1.1) * 0.02;
+      pitchG.rotation.z += Math.sin(t * 0.9) * 0.012 + Math.max(0, go.speed) * 0.008;
+    }
     body.setNextKinematicTranslation({ x: pos.x, y: pos.y, z: pos.z });
     body.setNextKinematicRotation(
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), go.yaw),
     );
   };
-  pos.y = groundAt(pos.x, pos.z, heightAt(pos.x, pos.z) + 1.5);
+  pos.y = afloat ?? groundAt(pos.x, pos.z, heightAt(pos.x, pos.z) + 1.5);
   target.copy(pos);
   body.setTranslation({ x: pos.x, y: pos.y, z: pos.z }, true);
   place();
@@ -326,8 +382,17 @@ export function createSidecar(
     },
     /** chi c'è sopra */
     get people() {
-      return rider ? [rider] : [];
+      return rider ? [rider, ...crew] : [];
     },
+    /** a che posto sta: 0 chi guida, -1 non è a bordo */
+    seatOf(id: string) {
+      return id ? (rider ? [rider, ...crew] : []).indexOf(id) : -1;
+    },
+    get full() {
+      return !!rider && crew.length >= BOAT_SEATS - 1;
+    },
+    /** dove si appoggia la roba caricata (BOAT_LOAD posti) */
+    slot: (n: number): THREE.Object3D => slots[n % BOAT_LOAD]!,
     set wreck(on: boolean) {
       wreck = on;
     },
@@ -352,6 +417,7 @@ export function createSidecar(
     },
     set showSelf(on: boolean) {
       seated.showSelf = on;
+      for (const o of others) o.showSelf = on;
     },
     set controls(on: boolean) {
       keys.on = on;
@@ -373,6 +439,7 @@ export function createSidecar(
     apply(s: SidecarState, players: PlayerState[], now: number) {
       const wasMine = rider === selfId && !!selfId;
       rider = s.rider;
+      crew = s.crew ?? [];
       if (rider !== selfId || !selfId) {
         // il server non sa quanto è alto il terreno: il furgone che gira da solo ha y = 0
         if (s.pos)
@@ -394,13 +461,16 @@ export function createSidecar(
         if (s.pos)
           pos.set(
             s.pos[0],
-            kind === 'sidecar' && s.pos[1] ? s.pos[1] : groundAt(s.pos[0], s.pos[2], pos.y + 1),
+            (kind === 'sidecar' || kind === 'barca') && s.pos[1]
+              ? s.pos[1]
+              : groundAt(s.pos[0], s.pos[2], pos.y + 1),
             s.pos[2],
           );
         if (s.yaw !== undefined) go.yaw = s.yaw;
         go.stop();
       }
       seated.update(rider, selfId, players);
+      others.forEach((o, i) => o.update(crew[i] ?? null, selfId, players));
     },
     preStep(dt: number) {
       if (rider && rider === selfId) {
@@ -436,15 +506,9 @@ export function createSidecar(
         const turned = wrapAngle(targetYaw - go.yaw) * Math.min(1, dt * 12);
         go.yaw = wrapAngle(go.yaw + turned);
         // in salita pende come per chi la guida
-        const at = probe.footing(
-          { ...pos, yaw: go.yaw },
-          pos.x,
-          pos.z,
-          go.yaw,
-          spec.axle,
-          pos.y,
-          0.5,
-        );
+        const at =
+          afloat === undefined &&
+          probe.footing({ ...pos, yaw: go.yaw }, pos.x, pos.z, go.yaw, spec.axle, pos.y, 0.5);
         if (at && Math.max(at.front, at.rear) > pos.y - 0.4)
           go.pitch +=
             (Math.atan2(at.front - at.rear, spec.axle * 2) - go.pitch) * Math.min(1, dt * 8);
@@ -473,6 +537,7 @@ export function createSidecar(
       if (v > (GEARS[gear] ?? Infinity) + 0.5) gear++;
       else if (gear && v < GEARS[gear - 1]! - 0.5 + (gear === 1 ? 0.8 : 0)) gear--;
       seated.animate(dt, { gas: throttle, brake: rider ? braking : 0, gear });
+      for (const o of others) o.animate(dt, { gas: 0, brake: 0, gear: 0 });
       let rpm = Math.min(1, 0.15 + throttle * 0.4 + Math.min(1, v / go.tune.top) * 0.45);
       if (spec.moto) {
         const i = Math.max(
@@ -489,9 +554,9 @@ export function createSidecar(
       tyres?.set(on ? go.slip : 0, on ? go.speed : 0, from);
       engine.set(on, rpm, from, throttle);
     },
-    seatWorld() {
+    seatWorld(i = 0) {
       root.updateMatrixWorld();
-      const at = seatAt.clone();
+      const at = (spec.more?.[i - 1] ?? seatAt).clone();
       const seat = at.clone().applyMatrix4(m.group.matrixWorld);
       const eye = at
         .clone()
@@ -501,7 +566,7 @@ export function createSidecar(
     },
     /** per le prove: ferma in un punto, col muso verso y (vale per chi la guida) */
     teleport(x: number, z: number, y: number) {
-      pos.set(x, groundAt(x, z, heightAt(x, z) + 2), z);
+      pos.set(x, afloat ?? groundAt(x, z, heightAt(x, z) + 2), z);
       go.yaw = y;
       go.stop();
       place();
@@ -559,13 +624,22 @@ export function createSidecar(
         [left.clone().negate(), spec.out],
         [go.forward.negate(), spec.half[0] + 0.7],
       ] as const;
-      return exitSpot(pos, sides, blocked);
+      if (afloat === undefined) return exitSpot(pos, sides, blocked);
+      // dalla barca si scende dove c'è il pontile, se c'è: se no in acqua
+      const high = ([dir, far]: (typeof sides)[number]) =>
+        groundAt(pos.x + dir.x * far, pos.z + dir.z * far, pos.y + 1.2);
+      return exitSpot(
+        pos,
+        [...sides].sort((a, b) => high(b) - high(a)),
+        blocked,
+      );
     },
     dispose() {
       keys.dispose();
       engine.set(false, 0, null, 0);
       tyres?.dispose();
       seated.remove();
+      for (const o of others) o.remove();
       scene.remove(root);
       world.removeRigidBody(body);
     },

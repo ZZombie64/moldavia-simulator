@@ -55,6 +55,7 @@ import { Loot } from './room/loot.js';
 import { Homes } from './room/homes.js';
 import { Alarm } from './room/alarm.js';
 import { Residents } from './room/residents.js';
+import { Harbour } from './room/harbour.js';
 import { Quarter } from './room/quarter.js';
 import { Bodies } from './room/bodies.js';
 import { Guns } from './room/guns.js';
@@ -83,6 +84,7 @@ export class Room {
   readonly alarm = new Alarm(this);
   readonly residents = new Residents(this);
   readonly quarter = new Quarter(this);
+  readonly harbour = new Harbour(this);
   readonly bodies = new Bodies(this);
   readonly guns = new Guns(this);
   readonly job = new BankJob(this);
@@ -96,7 +98,7 @@ export class Room {
   phase: Phase = 'lobby';
   hostId: string | null = null;
   gang: GangState;
-  private nightStart = 0;
+  nightStart = 0;
   private dayStart = Date.now();
   lastNight: NightSummary | null = null;
   world: WorldState;
@@ -436,6 +438,7 @@ export class Room {
     for (const part of [
       this.residents,
       this.quarter,
+      this.harbour,
       this.bodies,
       this.loot,
       this.guns,
@@ -756,6 +759,7 @@ export class Room {
     this.snapshot(now, {
       alarm: Math.round(this.alarm.level),
       sidecar: this.bikes.sidecar,
+      boat: this.harbour.boat,
       ...(this.job.setups?.rides.length ? { rides: this.job.setups.rides } : {}),
     });
   }

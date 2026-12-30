@@ -87,6 +87,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     porters,
     office,
     sidecar,
+    barca,
     van,
     moto,
     villaGates,
@@ -578,6 +579,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     raisedAt: () => bank.state?.bridge,
     serverNow: () => car.serverNow(),
     out: () => st.arrested,
+    afloat: () => st.ride.which === barca,
   });
 
   return {

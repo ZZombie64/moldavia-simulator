@@ -8,21 +8,39 @@ import type { Vec3 } from './index';
 // campana, il guardiano del mercato fischia, e dopo qualche secondo parte la chiamata alla milizia (room.porter).
 // Le coordinate sono quelle del modello: davanti +x, y sopra il terreno; placeWorld le porta nel mondo.
 
-export type PlaceId = 'municipio' | 'chiesa' | 'mercato';
+// Le navi e la torre del porto (docs/porto.md) sono posti come gli altri: la quota è quella dell'acqua, e su chiatta e
+// crociera al posto del custode seduto c'è chi fa il giro (harbour.ts).
+
+export type PlaceId =
+  'municipio' | 'chiesa' | 'mercato' | 'rimorchiatore' | 'chiatta' | 'crociera' | 'torre';
 type P3 = [number, number, number];
+
+interface PlaceDoor {
+  at: [number, number];
+  w: number;
+  out: [number, number];
+}
 
 export interface Place {
   x: number;
   z: number;
   yaw: number;
+  /** la quota dell'origine, se non è quella del terreno (le navi stanno sull'acqua) */
+  y?: number;
   /** mezze misure di dentro */
   hx: number;
   hz: number;
   floor: number;
   /** la porta che di notte è chiusa: centro, quanto è larga, da che parte sta chi la scassina */
-  door: { at: [number, number]; w: number; out: [number, number]; lock: 1 | 2 };
+  door?: PlaceDoor & {
+    lock: 1 | 2;
+    /** l'altra porta dello stesso corridoio: si scassina da una parte o dall'altra, e si aprono insieme */
+    also?: PlaceDoor;
+    /** chiusa anche di giorno */
+    shut?: boolean;
+  };
   /** il custode: numero da portinaia, dove siede e verso dove guarda (coordinate del modello) */
-  keeper: { bi: number; seat: [number, number]; look: [number, number] };
+  keeper?: { bi: number; seat: [number, number]; look: [number, number] };
   /** la cassaforte, se c'è */
   safe?: { at: P3; yaw: number };
 }
@@ -60,11 +78,54 @@ export const PLACES: Record<PlaceId, Place> = {
     door: { at: [-5.6, 7.2], w: 0.95, out: [0, -1], lock: 1 },
     keeper: { bi: 192, seat: [-2.4, 6], look: [-1, 0] },
   },
+  // le navi: la prua a nord, il lato +z al molo (client/src/world/navi/layout.ts, SHIPS)
+  rimorchiatore: { x: 296.9, z: -117, yaw: Math.PI / 2, y: -1.2, hx: 7, hz: 2.5, floor: 1.6 },
+  chiatta: {
+    x: 295.9,
+    z: -92,
+    yaw: Math.PI / 2,
+    y: -1.2,
+    hx: 13,
+    hz: 3.5,
+    floor: 1.4,
+    // la casetta di poppa
+    door: { at: [-8.4, 0], w: 0.8, out: [1, 0], lock: 1, shut: true },
+  },
+  crociera: {
+    x: 294.4,
+    z: -187,
+    yaw: Math.PI / 2,
+    y: -1.2,
+    hx: 25,
+    hz: 5,
+    floor: 2,
+    // il corridoio delle cabine: da poppa o da prua
+    door: {
+      at: [-18, 0],
+      w: 1.2,
+      out: [-1, 0],
+      lock: 1,
+      also: { at: [16, 0], w: 1.2, out: [1, 0] },
+      shut: true,
+    },
+  },
+  // l'ufficio del capitano, ai piedi della torre
+  torre: {
+    x: 309,
+    z: -229,
+    yaw: 0,
+    hx: 2.5,
+    hz: 2.5,
+    floor: 0,
+    door: { at: [2.5, 0], w: 1, out: [1, 0], lock: 2, shut: true },
+    keeper: { bi: 198, seat: [0.5, -0.45], look: [1, 0.25] },
+    safe: { at: [-1.95, 0, -1.6], yaw: 0 },
+  },
 };
 export const PLACE_IDS = Object.keys(PLACES) as PlaceId[];
 export const isPlace = (id: string): id is PlaceId => Object.hasOwn(PLACES, id);
 export const placeOfKeeper = (bi: number) =>
-  PLACE_IDS.find((id) => PLACES[id].keeper.bi === bi) ?? null;
+  PLACE_IDS.find((id) => PLACES[id].keeper?.bi === bi) ?? null;
 /** da quanto vicino alla porta o alla cassaforte (m) */
 export const PLACE_REACH = 2.4;
 
@@ -92,12 +153,18 @@ export function placeAt(x: number, z: number): PlaceId | null {
     }) ?? null
   );
 }
+/** le porte di un posto: nessuna, una, o le due dello stesso corridoio */
+export function placeDoors(id: PlaceId): PlaceDoor[] {
+  const { door } = PLACES[id];
+  return door ? [door, ...(door.also ? [door.also] : [])] : [];
+}
 /** chi sta qui può scassinare la porta: vicino, e dalla parte di fuori */
 export function atPlaceDoor(id: PlaceId, x: number, z: number, reach = PLACE_REACH) {
-  const { at, out } = PLACES[id].door;
   const [lx, lz] = placeLocal(id, x, z);
-  const [dx, dz] = [lx - at[0], lz - at[1]];
-  return Math.hypot(dx, dz) < reach && dx * out[0] + dz * out[1] > 0;
+  return placeDoors(id).some(({ at, out }) => {
+    const [dx, dz] = [lx - at[0], lz - at[1]];
+    return Math.hypot(dx, dz) < reach && dx * out[0] + dz * out[1] > 0;
+  });
 }
 export function atPlaceSafe(id: PlaceId, x: number, z: number, reach = PLACE_REACH) {
   const safe = PLACES[id].safe;
@@ -118,11 +185,12 @@ export interface PlaceLoot {
   /** chiusa in cassaforte: 0 o 1 il ripiano */
   secret?: SecretKind;
   spot: number;
-  /** si prende anche con la porta chiusa (sotto i teloni del mercato) */
+  /** si prende anche con la porta chiusa (sotto i teloni del mercato, in stiva, in plancia) */
   yard?: boolean;
 }
 
-type Row = [ItemKind, P3, number];
+/** l'ultimo: all'aperto, si prende senza aprire niente */
+type Row = [ItemKind, P3, number, 'fuori'?];
 /** la roba che c'è sempre, e quella che cambia di notte in notte [proposta] */
 const ALWAYS: Record<PlaceId, Row[]> = {
   municipio: [
@@ -137,6 +205,27 @@ const ALWAYS: Record<PlaceId, Row[]> = {
     ['icona', [-1.95, 1.06, -3.55], 0],
   ],
   mercato: [['cassettaSoldi', [-6.95, 0.91, 9.75], Math.PI]],
+  // nella timoneria
+  rimorchiatore: [
+    ['timone', [1.18, 4.25, 0], 0, 'fuori'],
+    ['bussola', [0.1, 3.7, 1.05], 0, 'fuori'],
+  ],
+  // il contrabbando sotto il telone, a prua della stiva
+  chiatta: [
+    ['cassaSigarette', [6.9, 0.06, -1.5], 0.1, 'fuori'],
+    ['cassaSigarette', [5.8, 0.06, 1.6], -0.2, 'fuori'],
+    ['cassaVodka', [6.9, 0.06, 0.4], 0, 'fuori'],
+    ['caviale', [-11.05, 2.14, 1.85], 0],
+  ],
+  // in plancia
+  crociera: [
+    ['timone', [10.28, 7.37, 0], 0, 'fuori'],
+    ['bussola', [9, 6.82, -1.6], 0, 'fuori'],
+  ],
+  torre: [
+    ['binocolo', [0.9, 0.76, -1.2], 0.4],
+    ['cognac', [0.85, 0.76, -1.75], 0],
+  ],
 };
 const SOMETIMES: Record<PlaceId, { n: number; from: Row[]; yard?: boolean }> = {
   municipio: {
@@ -171,16 +260,66 @@ const SOMETIMES: Record<PlaceId, { n: number; from: Row[]; yard?: boolean }> = {
       ['matrioska', [0, 1.01, 3.3], 0],
     ],
   },
+  rimorchiatore: {
+    n: 1,
+    yard: true,
+    from: [
+      ['vodka', [-1.15, 2.34, 0.95], 0],
+      ['radio', [-1.1, 2.34, 0.95], Math.PI],
+    ],
+  },
+  chiatta: {
+    n: 3,
+    yard: true,
+    from: [
+      ['cassaVodka', [4.4, 0.06, -1.6], 0.2],
+      ['cassaSigarette', [4.6, 0.06, 0.2], 0],
+      ['cassaVodka', [3.2, 0.06, 1.7], -0.1],
+      ['cassaSigarette', [2.6, 0.06, -0.6], 0.3],
+      ['cassaVodka', [5.6, 0.06, -0.4], 0],
+    ],
+  },
+  // sulle cuccette, una cabina per una
+  crociera: {
+    n: 9,
+    from: [
+      ['walkman', [-15.4, 2.64, -3.55], 0.3],
+      ['orologio', [-15.4, 2.64, 3.55], 0],
+      ['macchinaFoto', [-11.4, 2.64, -3.55], 0],
+      ['pelliccia', [-11.4, 2.64, 3.55], 0],
+      ['banconote', [-7.4, 2.64, -3.55], 0.5],
+      ['fisarmonica', [-7.4, 2.64, 3.55], 0],
+      ['collana', [-3.4, 2.64, -3.55], 0],
+      ['cognac', [-3.4, 2.64, 3.55], 0],
+      ['binocolo', [0.6, 2.64, -3.55], 0],
+      ['radio', [0.6, 2.64, 3.55], Math.PI],
+      ['medaglie', [4.6, 2.64, -3.55], 0],
+      ['mangianastri', [4.6, 2.64, 3.55], Math.PI],
+      ['violino', [8.6, 2.64, -3.55], 0],
+      ['cristalli', [8.6, 2.64, 3.55], 0],
+      ['anello', [12.6, 2.64, -3.55], 0],
+      ['matrioska', [12.6, 2.64, 3.55], 0],
+    ],
+  },
+  torre: { n: 0, from: [] },
 };
-/** in cassaforte, dal municipio */
+/** in cassaforte: in municipio, e dal capitano le mance dei contrabbandieri */
 const SAFE: ItemKind[] = ['cassettaSoldi', 'banconote'];
 
 /** la roba di un posto stanotte, uguale per tutti dal seed */
 export function placeLoot(seed: number, place: PlaceId): PlaceLoot[] {
   const r = mulberry32(hashSeed(seed, `navi/${place}`));
   const out: PlaceLoot[] = [];
-  const add = ([kind, at, yaw]: Row, more: Partial<PlaceLoot> = {}) =>
-    out.push({ id: `${place}:${out.length}`, kind, at, yaw, spot: 0, ...more });
+  const add = ([kind, at, yaw, open]: Row, more: Partial<PlaceLoot> = {}) =>
+    out.push({
+      id: `${place}:${out.length}`,
+      kind,
+      at,
+      yaw,
+      spot: 0,
+      ...(open ? { yard: true } : {}),
+      ...more,
+    });
   for (const row of ALWAYS[place]) add(row);
   const some = SOMETIMES[place];
   const from = [...some.from];

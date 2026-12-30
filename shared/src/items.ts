@@ -71,6 +71,11 @@ export type ItemKind =
   // l'ufficio NAVI di notte (shared/src/office.ts): i banchi di memoria dei computer e i server della sala macchine
   | 'ram'
   | 'server'
+  // il porto di Navi (docs/porto.md)
+  | 'cassaSigarette'
+  | 'cassaVodka'
+  | 'bussola'
+  | 'timone'
   // municipio, chiesa e mercato di Navi (shared/src/places.ts) [valori proposti]
   | 'candeliere'
   | 'calice'
@@ -685,6 +690,55 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     { name: 'Server' },
     { name: 'Servidor' },
   ),
+  // il porto di Navi (docs/porto.md) [valori proposti]
+  cassaSigarette: tl(
+    {
+      name: 'Cassa di sigarette',
+      shape: ['X'],
+      value: 260,
+      hands: true,
+      color: [0.62, 0.48, 0.3],
+      weight: 0,
+    },
+    { name: 'Crate of cigarettes' },
+    { name: 'Caja de cigarrillos' },
+  ),
+  cassaVodka: tl(
+    {
+      name: 'Cassa di vodka',
+      shape: ['X'],
+      value: 180,
+      hands: true,
+      color: [0.55, 0.42, 0.28],
+      weight: 0,
+    },
+    { name: 'Crate of vodka' },
+    { name: 'Caja de vodka' },
+  ),
+  bussola: tl(
+    {
+      name: 'Bussola di bordo',
+      shape: ['X'],
+      value: 230,
+      hands: true,
+      color: [0.7, 0.52, 0.2],
+      weight: 0,
+    },
+    { name: 'Ship’s compass' },
+    { name: 'Brújula de barco' },
+  ),
+  timone: tl(
+    {
+      name: 'Timone di legno',
+      shape: ['X'],
+      value: 190,
+      hands: true,
+      color: [0.45, 0.28, 0.15],
+      weight: 0,
+    },
+    { name: 'Wooden ship’s wheel' },
+    { name: 'Timón de madera' },
+  ),
   batteria: tl(
     {
       name: 'Batteria di macchina',
@@ -941,6 +995,10 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   ram: ['studio'],
   radioSovietica: ['cucina', 'soggiorno', 'camera'],
   server: ['studio'],
+  cassaSigarette: ['officina'],
+  cassaVodka: ['officina'],
+  bussola: ['studio'],
+  timone: ['studio'],
   candeliere: ['studio'],
   calice: ['studio'],
   timbri: ['studio'],

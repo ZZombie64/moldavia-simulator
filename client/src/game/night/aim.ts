@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   ARMS_DEALER,
+  BOAT_REACH,
   DISARM,
   type DrawerFurniture,
   type JobRide,
@@ -48,6 +49,8 @@ export type Focus =
   | { type: 'car'; point: THREE.Vector3 }
   | { type: 'moped'; point: THREE.Vector3 }
   | { type: 'sidecar'; point: THREE.Vector3 }
+  /** la barca a motore del porto */
+  | { type: 'barca'; point: THREE.Vector3 }
   /** la moto della banda */
   | { type: 'moto'; point: THREE.Vector3 }
   | { type: 'ride'; point: THREE.Vector3; id: JobRide }
@@ -70,9 +73,11 @@ export function createAim(n: NightParts) {
     st,
     player,
     sidecar,
+    barca,
     elevator,
     wardrobe,
     isDay,
+    heist,
     gear,
     grab,
     lift,
@@ -233,6 +238,16 @@ export function createAim(n: NightParts) {
         const point = apt.hide.eye.clone().setY(apt.hide.eye.y - 0.25);
         if (lookingAt(point, 2)) focus = { type: 'hide', apt, point };
       }
+    // la barca del porto: con le mani piene si carica, anche se si guarda quello che c'è già dentro
+    if (
+      (!focus || grab.held) &&
+      !player.riding &&
+      !isDay &&
+      !heist &&
+      barca.position.distanceTo(player.feet) < BOAT_REACH - 0.3 &&
+      lookingAt(barca.point(), 5, 0.6)
+    )
+      focus = { type: 'barca', point: barca.point() };
     // sul ponte non si sale in macchina e non si apre il baule
     if (car.raised > 0.02) return { focus, liftable };
     // il baule si apre solo guardandolo bene e da vicino (prima bastava passarci accanto)

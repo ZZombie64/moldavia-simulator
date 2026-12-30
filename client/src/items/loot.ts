@@ -26,6 +26,8 @@ import type { HouseRadioAt } from '../audio/houseRadio';
 
 const DOOR_W = DOOR_V1 - DOOR_V0;
 const OPEN_ANGLE = (100 * Math.PI) / 180;
+/** quanto ci si sporge per la roba sul fondo della barca del porto */
+const BOAT_ARM = 3.8;
 const REACH = 2.3;
 
 interface Door {
@@ -210,10 +212,14 @@ export function createLoot(
     doors.set(apt.id, { apt, pivot, leaf, collider, angle: closed, target: closed });
   }
 
+  /** la barca del porto (vehicles/sidecar.ts): il posto numero n del carico */
+  let boat: ((n: number) => THREE.Object3D) | null = null;
+
   const show = (it: LootItem, state: ItemState | undefined) => {
     const visible = state
       ? state.at === 'world' ||
         (state.at === 'trunk' && !!trunk) ||
+        (state.at === 'barca' && !!boat) ||
         (state.at === 'moped' && !!rack)
       : !it.carried &&
         !!world &&
@@ -237,7 +243,7 @@ export function createLoot(
     } else if (state?.at === 'trunk') {
       obj.position.set(...state.pos);
       obj.quaternion.set(...state.rot);
-    } else if (state?.at !== 'moped') {
+    } else if (state?.at !== 'moped' && state?.at !== 'barca') {
       obj.position.copy(it.home.pos);
       obj.rotation.y = it.home.yaw;
     }
@@ -252,6 +258,7 @@ export function createLoot(
     glint.visible = false;
     obj.add(glint);
     if (state?.at === 'trunk') trunk!.add(obj);
+    else if (state?.at === 'barca') boat!(state.n).add(obj);
     else if (state?.at !== 'moped') scene.add(obj);
     it.obj = obj;
   };
@@ -319,6 +326,10 @@ export function createLoot(
     setTrunk(obj: THREE.Object3D) {
       trunk = obj;
       hold = createHold(obj);
+    },
+    /** la barca del porto: dove sta ogni posto del carico; null quando non c'è */
+    setBoat(fn: typeof boat) {
+      boat = fn;
     },
     /** gli scaffali nel furgone: la roba piccola ci va sopra */
     setShelves(on: boolean) {
@@ -446,10 +457,16 @@ export function createLoot(
       const dir = camera.getWorldDirection(new THREE.Vector3());
       let best: Target | null = null;
       let bestScore = Infinity;
-      const consider = (p: THREE.Vector3, radius: number, make: () => Target, margin: number) => {
+      const consider = (
+        p: THREE.Vector3,
+        radius: number,
+        make: () => Target,
+        margin: number,
+        reach = REACH,
+      ) => {
         tmp.copy(p).sub(origin);
         const along = tmp.dot(dir);
-        if (along < 0.2 || along > REACH) return;
+        if (along < 0.2 || along > reach) return;
         const off = tmp.addScaledVector(dir, -along).length();
         if (off > radius) return;
         const score = off + along * 0.15;
@@ -466,7 +483,9 @@ export function createLoot(
       for (const it of items.values()) {
         if (!it.obj) continue;
         const p = it.obj.getWorldPosition(new THREE.Vector3());
-        if (origin.distanceToSquared(p) > 9) continue;
+        // sul fondo della barca: dal pontile ci si sporge
+        const deep = world?.items[it.id]?.at === 'barca';
+        if (origin.distanceToSquared(p) > (deep ? 16 : 9)) continue;
         p.y += it.home.inPlace && it.kind === 'tappeto' ? 0 : itemCenterY(it.kind);
         consider(
           p,
@@ -474,7 +493,8 @@ export function createLoot(
           () => ({ type: 'item', id: it.id, kind: it.kind, point: p }),
           // dentro un mobile aperto (il congelatore a pozzo, il cassetto) la scatola per gli urti del mobile copre
           // l'oggetto: si guarda un po' più da lontano
-          it.lock ? 0.6 : 0.3,
+          deep ? 1 : it.lock ? 0.6 : 0.3,
+          deep ? BOAT_ARM : REACH,
         );
       }
       return best;

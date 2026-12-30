@@ -100,12 +100,12 @@ def chiatta():
     rust_streaks(g, secs, -1, rnd)
     rust_streaks(g, secs, 1, rnd)
     # la stiva: fondo, pareti e il bordo alto (mastra)
-    HB = -0.6
+    HB = 0.06  # sopra il pelo dell'acqua, se no il lago si vede dentro la stiva
     g.box(HOLD[0], HOLD[1], HB - 0.1, HB, HOLD[2], HOLD[3], RUST_D)
     for zz, s in ((HOLD[2], -1), (HOLD[3], 1)):
-        g.box(HOLD[0], HOLD[1], HB, D + 0.5, zz - (0.06 if s > 0 else 0.0), zz + (0.06 if s < 0 else 0.0), RUST)
+        g.box(HOLD[0], HOLD[1], HB, D + 0.6, zz - (0.06 if s > 0 else 0.0), zz + (0.06 if s < 0 else 0.0), RUST)
     for xx, s in ((HOLD[0], -1), (HOLD[1], 1)):
-        g.box(xx - (0.06 if s > 0 else 0.0), xx + (0.06 if s < 0 else 0.0), HB, D + 0.5, HOLD[2], HOLD[3], RUST)
+        g.box(xx - (0.06 if s > 0 else 0.0), xx + (0.06 if s < 0 else 0.0), HB, D + 0.6, HOLD[2], HOLD[3], RUST)
     for k in range(7):
         x = rnd.uniform(HOLD[0] + 0.5, HOLD[1] - 0.5)
         z = rnd.uniform(-2.2, 2.2)
@@ -113,9 +113,9 @@ def chiatta():
     # la scaletta per scendere nella stiva, sul lato a poppa
     sx = HOLD[0] + 0.1
     for zz in (-0.25, 0.25):
-        g.tube((sx + 0.05, HB, zz), (sx + 0.05, D + 0.5, zz), 0.025, STEEL, seg=5)
+        g.tube((sx + 0.05, HB, zz), (sx + 0.05, D + 0.6, zz), 0.025, STEEL, seg=5)
     y = HB + 0.25
-    while y < D + 0.45:
+    while y < D + 0.55:
         g.tube((sx + 0.05, y, -0.25), (sx + 0.05, y, 0.25), 0.018, STEEL, seg=4)
         y += 0.3
     gempty('punto_scaletta', (sx + 0.4, HB, 0.0), r, col)
@@ -125,11 +125,11 @@ def chiatta():
         x = 1.0 + k * 1.7
         if x > HOLD[1]:
             break
-        pts = [(x, D + 0.5, -2.7), (x, D + 1.3, -1.5), (x, D + 1.6, 0.0), (x, D + 1.3, 1.5), (x, D + 0.5, 2.7)]
+        pts = [(x, D + 0.6, -2.7), (x, D + 1.4, -1.5), (x, D + 1.7, 0.0), (x, D + 1.4, 1.5), (x, D + 0.6, 2.7)]
         for p, q in zip(pts, pts[1:]):
             g.tube(p, q, 0.025, STEEL, seg=4)
     T = fk.Part(4002)
-    pts = [(-2.75, 0.5), (-1.5, 1.32), (0.0, 1.62), (1.5, 1.32), (2.75, 0.5)]
+    pts = [(-2.75, 0.6), (-1.5, 1.42), (0.0, 1.72), (1.5, 1.42), (2.75, 0.6)]
     for (z0, y0), (z1, y1) in zip(pts, pts[1:]):
         slab(T, ((1.0, D + y0, z0), (HOLD[1] + 0.1, D + y0, z0), (HOLD[1] + 0.1, D + y1, z1), (1.0, D + y1, z1)), 0.02,
              (0.3, 0.36, 0.25))
@@ -182,21 +182,25 @@ def chiatta():
     V.make('vetro_oblo', r, col)
     deck_cols(secs, r, col, 'coperta', skip=(HOLD[0] - 0.01, HOLD[1] + 0.01, HOLD[2], HOLD[3]))
     gcol('col_stiva_fondo', HOLD[0], HOLD[1], HB - 0.2, HB, HOLD[2], HOLD[3], r, col)
-    gcol('col_stiva_s', HOLD[0], HOLD[1], HB, D + 0.5, HOLD[2] - 0.06, HOLD[2], r, col)
-    gcol('col_stiva_d', HOLD[0], HOLD[1], HB, D + 0.5, HOLD[3], HOLD[3] + 0.06, r, col)
-    gcol('col_stiva_dietro', HOLD[0] - 0.06, HOLD[0], HB, D + 0.5, HOLD[2], HOLD[3], r, col)
-    gcol('col_stiva_davanti', HOLD[1], HOLD[1] + 0.06, HB, D + 0.5, HOLD[2], HOLD[3], r, col)
-    gcol('col_telone', 1.0, HOLD[1], D + 0.5, D + 1.6, HOLD[2], HOLD[3], r, col)
+    gcol('col_stiva_s', HOLD[0], HOLD[1], HB, D + 0.6, HOLD[2] - 0.06, HOLD[2], r, col)
+    gcol('col_stiva_d', HOLD[0], HOLD[1], HB, D + 0.6, HOLD[3], HOLD[3] + 0.06, r, col)
+    gcol('col_stiva_dietro', HOLD[0] - 0.06, HOLD[0], HB, D + 0.6, HOLD[2], HOLD[3], r, col)
+    gcol('col_stiva_davanti', HOLD[1], HOLD[1] + 0.06, HB, D + 0.6, HOLD[2], HOLD[3], r, col)
+    gcol('col_telone', 1.0, HOLD[1], D + 0.6, D + 1.7, HOLD[2], HOLD[3], r, col)
     gcol('col_specchio', -L / 2, -L / 2 + 0.1, D, D + 0.5, -W / 2, W / 2, r, col)
     ship_points(r, col, secs, 0.0)
     return [r]
 
 
-def rect_rail(g, x0, x1, z0, z1, y, h=1.0, color=STEEL, skip=(), r=None, col=None, name='ringhiera'):
-    """la ringhiera attorno a un rettangolo (il ponte di sopra); skip: lati senza ('davanti', 'dietro', 's', 'd')"""
+def rect_rail(g, x0, x1, z0, z1, y, h=1.0, color=STEEL, skip=(), r=None, col=None, name='ringhiera', gap=None):
+    """la ringhiera attorno a un rettangolo (il ponte di sopra); skip: lati senza ('davanti', 'dietro', 's', 'd');
+    gap = (z0, z1): il varco nel lato dietro, dove arriva la scala"""
     sides = {'davanti': ((x1, z0), (x1, z1)), 'dietro': ((x0, z0), (x0, z1)), 's': ((x0, z0), (x1, z0)), 'd': ((x0, z1), (x1, z1))}
-    for k, (a, b) in sides.items():
-        if k in skip:
+    runs = [(k, a, b) for k, (a, b) in sides.items() if k not in skip]
+    if gap:
+        runs = [x for x in runs if x[0] != 'dietro'] + [('dietro', (x0, z0), (x0, gap[0])), ('dietro2', (x0, gap[1]), (x0, z1))]
+    for k, a, b in runs:
+        if math.dist(a, b) < 0.15:
             continue
         g.tube((a[0], y + h, a[1]), (b[0], y + h, b[1]), 0.035, color, seg=5)
         g.tube((a[0], y + h / 2, a[1]), (b[0], y + h / 2, b[1]), 0.012, color, seg=4)
@@ -225,9 +229,9 @@ def stairs(g, x0, y0, x1, y1, z0, z1, color=STEEL, r=None, col=None, name='scala
 
 
 def glazed(g, gv, x0, x1, z0, z1, y0, h, color, door=None, sill=0.9, top=None, r=None, col=None, name='timoneria',
-           frame=0.08, roof_color=None):
+           frame=0.08, roof_color=None, hole=None):
     """una cabina a finestroni tutto attorno (timoneria, salone): i vetri da sill a top, montanti ogni ~1,2 m.
-    door: (lato, a0, a1)"""
+    door: (lato, a0, a1); hole = (x0, x1, z0, z1): il buco nel tetto per la scala"""
     top = top if top is not None else h - 0.25
     doors = [door] if door else []
     holes = {'davanti': [], 'dietro': [], 's': [], 'd': []}
@@ -269,13 +273,21 @@ def glazed(g, gv, x0, x1, z0, z1, y0, h, color, door=None, sill=0.9, top=None, r
                 else:
                     zz = z0 if side == 's' else z1 - t
                     gcol(f'col_{name}_vetro_{side}_{b0:.1f}'.replace('.', '_').replace('-', 'm'), b0, b1, y0 + sill, y0 + top, zz, zz + t, r, col)
+    if hole:
+        vk.floor_with_holes(g, x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, y0 + h, y0 + h + 0.1, [hole], roof_color or color,
+                            r=r, col=col, name=f'{name}_tetto')
+        return
     g.box(x0 - 0.1, x1 + 0.1, y0 + h, y0 + h + 0.1, z0 - 0.1, z1 + 0.1, roof_color or color)
     if r is not None:
         gcol(f'col_{name}_tetto', x0, x1, y0 + h, y0 + h + 0.1, z0, z1, r, col)
 
 
-def wheel(g, x, y, z, rad=0.4):
-    """il timone a raggi, girato verso poppa (asse lungo x)"""
+def wheel(g, x, y, z, rad=0.4, ring=True):
+    """il timone a raggi, girato verso poppa (asse lungo x); ring=False: solo la colonnina (la ruota si ruba)"""
+    if not ring:
+        g.tube((x - 0.02, y, z), (x + 0.12, y, z), 0.05, BRASS, seg=8)
+        g.box(x + 0.1, x + 0.5, y - 1.0, y - 0.1, z - 0.25, z + 0.25, (0.3, 0.32, 0.3))
+        return
     vk.ring(g, (x, y, z), rad, 0.025, WOOD, axis='x', n=14, seg=5)
     for k in range(8):
         a = k * math.pi / 4
@@ -320,6 +332,8 @@ def rimorchiatore():
     rust_streaks(g, secs, 1, rnd, 8)
     # il bordo alto (murata) tutto attorno, con gli ombrinali
     for (x0, w0, b0, d0), (x1, w1, b1, d1) in zip(secs, secs[1:]):
+        if -4.7 < (x0 + x1) / 2 < -3.1:  # dove si sale a bordo
+            continue
         for s in (-1, 1):
             cols_box(f'col_murata{"s" if s < 0 else "d"}{x0:.0f}'.replace('-', 'm'), ((x0 + x1) / 2, (d0 + d1) / 2 + 0.4, s * ((w0 + w1) / 2 - 0.04)),
                      (math.hypot(x1 - x0, w1 - w0) + 0.02, 0.8, 0.08), r, col, ry=-math.atan2(s * (w1 - w0), x1 - x0))
@@ -356,13 +370,13 @@ def rimorchiatore():
     # la timoneria a vetri, sopra la parte davanti; la scaletta da poppa
     Y2 = D + H + 0.1
     glazed(g, gv, -0.6, 2.0, -1.4, 1.4, Y2, 2.0, WHITE, door=('dietro', -0.4, 0.4), r=r, col=col, roof_color=RED)
-    wheel(g, 1.2, Y2 + 1.1, 0.0)
+    wheel(g, 1.2, Y2 + 1.1, 0.0, ring=False)
     gempty('punto_timone', (0.8, Y2, 0.0), r, col)
     g.box(1.6, 1.9, Y2, Y2 + 1.0, -1.2, -0.5, (0.3, 0.32, 0.3))  # il quadro coi manometri
     for k in range(3):
         g.tube((1.5, Y2 + 0.8, -1.1 + k * 0.2), (1.59, Y2 + 0.8, -1.1 + k * 0.2), 0.06, (0.85, 0.85, 0.8), seg=8)
-    stairs(g, -3.0 - 1.4, D, -3.0, Y2, 1.0, 1.5, r=r, col=col, name='scala')
-    rect_rail(g, X0, -0.6, Z0, Z1, Y2, 0.9, skip=('davanti',), r=r, col=col, name='ringhiera_tetto')
+    stairs(g, -5.5, D, -3.0, Y2, 0.85, 1.55, r=r, col=col, name='scala')
+    rect_rail(g, X0, -0.6, Z0, Z1, Y2, 0.9, skip=('davanti',), r=r, col=col, name='ringhiera_tetto', gap=(0.8, 1.6))
     # il fumaiolo, l'albero coi fanali, la sirena
     funnel(g, -1.8, Y2, 0.0, 2.0, 0.4)
     g.tube((1.0, Y2 + 2.1, 0.0), (1.0, Y2 + 4.5, 0.0), 0.05, STEEL, seg=6)
@@ -371,8 +385,8 @@ def rimorchiatore():
         g.box(0.9, 1.1, Y2 + 3.62, Y2 + 3.8, zz - 0.08, zz + 0.08, c)
     g.tube((0.2, Y2 + 2.1, 0.8), (0.6, Y2 + 2.3, 0.8), 0.08, BRASS, r1=0.15, seg=8)  # la tromba della sirena
     # a poppa: il gancio di traino, la bitta, la fune
-    g.box(-4.6, -4.4, D, D + 0.7, -1.2, 1.2, IRON)
-    g.tube((-4.5, D + 0.7, -1.2), (-4.5, D + 0.7, 1.2), 0.05, IRON, seg=6)
+    g.box(-4.6, -4.4, D, D + 0.7, -1.2, 0.6, IRON)
+    g.tube((-4.5, D + 0.7, -1.2), (-4.5, D + 0.7, 0.6), 0.05, IRON, seg=6)
     g.box(-5.2, -4.9, D + 0.3, D + 0.5, -0.1, 0.1, IRON)
     coil(g, -5.6, D, 0.0, rad=0.45)
     bollard(g, 5.0, D + 0.1, 0.0)
@@ -432,7 +446,7 @@ def battello():
     gempty('punto_porta', (X0 - 0.7, D, 0.0), r, col)
     # il ponte di sopra: ringhiera, panche, la timoneria davanti, il fumaiolo, i salvagenti
     Y2 = D + H + 0.1
-    rect_rail(g, X0, X1, Z0, Z1, Y2, 1.0, r=r, col=col, name='ringhiera_sopra', skip=())
+    rect_rail(g, X0, X1, Z0, Z1, Y2, 1.0, r=r, col=col, name='ringhiera_sopra', gap=(1.55, 2.4))
     stairs(g, X0 - 2.2, D, X0, Y2, 1.6, 2.3, r=r, col=col, name='scala')
     gempty('punto_scala', (X0 - 2.4, D, 1.95), r, col)
     glazed(g, gv, 4.5, 8.5, -1.6, 1.6, Y2, 2.0, CREAM, door=('dietro', -0.4, 0.4), r=r, col=col, roof_color=HULL_BLUE)
@@ -468,15 +482,15 @@ def crociera():
     V = fk.Part(4301)
     gv = G(V)
     L, W, D, DR = 50.0, 10.0, 2.0, 1.6
-    secs = sections(L, W, D, DR, bow=0.22, stern=0.1, bow_w=0.12, stern_w=0.7, sheer=0.6, n=30)
+    secs = sections(L, W, D, DR, bow=0.16, stern=0.1, bow_w=0.12, stern_w=0.7, sheer=0.6, n=30)
     hull(P, secs, WHITE, band=(0.0, 0.35, HULL_BLUE))
     deck_plate(P, secs, (0.45, 0.32, 0.2))
     rust_streaks(g, secs, -1, rnd, 30)
     rust_streaks(g, secs, 1, rnd, 30)
     rail(g, secs, 1.0, skip_x=((-4.0, -2.0),))
     rail_cols(secs, 1.0, r, col, 'ringhiera', skip_x=((-4.0, -2.0),))
-    # il ponte di sotto: x -18..16, z ±4,3, il corridoio in mezzo, le cabine ai lati
-    X0, X1, Z0, Z1, H = -18.0, 16.0, -4.3, 4.3, 2.3
+    # il ponte di sotto: x -18..16, z ±4,1 (fuori ci si passa), il corridoio in mezzo, le cabine ai lati
+    X0, X1, Z0, Z1, H = -18.0, 16.0, -4.1, 4.1, 2.3
     CW = 0.6  # mezza larghezza del corridoio
     edges = [X0 + 1.0 + k * 4.0 for k in range(9)]  # i muri fra le cabine: 8 cabine per lato, larghe 4
     ports = []
@@ -511,21 +525,19 @@ def crociera():
             if rnd.random() < 0.5:  # roba di chi ci abita: una valigia, i vestiti appesi
                 g.box(a + 0.3, a + 1.0, D, D + 0.25, zi - s * 0.2 - 0.25, zi - s * 0.2 + 0.25, (0.35, 0.25, 0.18))
             gempty(f'punto_cabina{k}', ((a + b) / 2 - 0.3, D, s * (CW + 1.2)), r, col)
-            Dd = fk.Part(4310 + k)
-            gd = G(Dd)
-            zd = s * CW
-            gd.box((a + b) / 2 - 0.4, (a + b) / 2 + 0.4, D + 0.02, D + 1.84, zd - 0.025, zd + 0.025, (0.62, 0.45, 0.3))
-            gd.box((a + b) / 2 + 0.2, (a + b) / 2 + 0.32, D + 0.95, D + 0.98, zd - s * 0.05, zd - s * 0.025, BRASS)
-            gd.box((a + b) / 2 - 0.08, (a + b) / 2 + 0.08, D + 1.5, D + 1.6, zd - s * 0.03, zd - s * 0.025, BRASS)  # il numero
-            tagged(Dd, f'porta{k}', ((a + b) / 2 - 0.4, D, zd), r, col)
+            # la porta della cabina, spalancata verso dentro contro il tramezzo
+            zd = s * (CW + 0.06)
+            xd = (a + b) / 2 - 0.4
+            g.box(xd - 0.05, xd, D + 0.02, D + 1.84, min(zd, zd + s * 0.78), max(zd, zd + s * 0.78), (0.62, 0.45, 0.3))
+            g.box(xd, xd + 0.03, D + 0.95, D + 0.98, min(zd + s * 0.6, zd + s * 0.72), max(zd + s * 0.6, zd + s * 0.72), BRASS)
     gempty('punto_corridoio', (0.0, D, 0.0), r, col)
     g.box(X0 - 0.1, X1 + 0.1, D + H, D + H + 0.12, Z0 - 0.1, Z1 + 0.1, WHITE)
     gcol('col_ponte1_tetto', X0, X1, D + H, D + H + 0.12, Z0, Z1, r, col)
     # il secondo ponte: il salone a finestroni (vuoto, i vetri rotti qua e là), la passeggiata attorno
     Y2 = D + H + 0.12
     glazed(g, gv, -16.0, 12.0, -3.6, 3.6, Y2, 2.3, WHITE, door=('dietro', -0.5, 0.5), sill=0.8, top=2.0, r=r, col=col,
-           name='ponte2', roof_color=WHITE)
-    rect_rail(g, X0, X1, Z0, Z1, Y2, 1.0, r=r, col=col, name='ringhiera2')
+           name='ponte2', roof_color=WHITE, hole=(-12.7, -9.3, -3.5, -2.5))
+    rect_rail(g, X0, X1, Z0, Z1, Y2, 1.0, r=r, col=col, name='ringhiera2', gap=(2.5, 3.5))
     stairs(g, X0 - 2.4, D, X0, Y2, 2.6, 3.4, r=r, col=col, name='scala1')
     for x in (-12.0, -4.0, 4.0, 10.0):
         for s in (-1, 1):
@@ -534,19 +546,20 @@ def crociera():
     Y3 = Y2 + 2.3 + 0.1
     glazed(g, gv, 6.0, 11.5, -3.0, 3.0, Y3, 2.1, WHITE, door=('dietro', -0.4, 0.4), r=r, col=col, name='plancia',
            roof_color=WHITE)
-    wheel(g, 10.3, Y3 + 1.1, 0.0)
+    wheel(g, 10.3, Y3 + 1.1, 0.0, ring=False)
     gempty('punto_plancia', (9.5, Y3, 0.0), r, col)
     rect_rail(g, -16.0, 12.0, -3.6, 3.6, Y3, 1.0, r=r, col=col, name='ringhiera3')
-    stairs(g, -13.4, Y2, -16.0 + 0.1, Y3, -3.3, -2.6, r=r, col=col, name='scala2')
+    # la scala per la plancia sta dentro al salone e sbuca dal tetto
+    stairs(g, -9.2, Y2, -12.7, Y3, -3.4, -2.6, r=r, col=col, name='scala2')
     funnel(g, -4.0, Y3, 0.0, 3.0, 0.9, band=HULL_BLUE)
     gcol('col_fumaiolo', -5.0, -3.0, Y3, Y3 + 3.0, -0.9, 0.9, r, col)
     for s in (-1, 1):  # le scialuppe sulle gru
         zc = s * 2.6
-        g.blob(-9.0, Y3 + 1.0, zc, 2.0, 0.35, 0.6, (0.85, 0.5, 0.15), seg=12, rings=5)
-        g.box(-10.6, -7.4, Y3 + 1.15, Y3 + 1.2, zc - 0.45, zc + 0.45, (0.3, 0.32, 0.3))
-        for x in (-10.5, -7.5):
+        g.blob(1.0, Y3 + 1.0, zc, 2.0, 0.35, 0.6, (0.85, 0.5, 0.15), seg=12, rings=5)
+        g.box(-0.6, 2.6, Y3 + 1.15, Y3 + 1.2, zc - 0.45, zc + 0.45, (0.3, 0.32, 0.3))
+        for x in (-0.5, 2.5):
             g.tube((x, Y3, zc - s * 0.3), (x, Y3 + 1.6, zc), 0.05, STEEL, seg=5)
-        gcol(f'col_scialuppa_{"s" if s < 0 else "d"}', -11.0, -7.0, Y3, Y3 + 1.4, zc - 0.65, zc + 0.65, r, col)
+        gcol(f'col_scialuppa_{"s" if s < 0 else "d"}', -1.0, 3.0, Y3, Y3 + 1.4, zc - 0.65, zc + 0.65, r, col)
     # a prua l'argano dell'ancora, le bitte; il pennone con la bandiera sbiadita a poppa
     for s in (-1, 1):
         bollard(g, 20.0, D + 0.3, s * 3.0)
@@ -666,8 +679,44 @@ def rete():
     return [r]
 
 
-SHIPS = {'chiatta': chiatta, 'rimorchiatore': rimorchiatore, 'battello': battello, 'nave-crociera': crociera,
+# ============================================================ passerella-molo
+def passerella_molo():
+    """la passerella dalla coperta al molo, in discesa: origine sul bordo della coperta, scende verso +x"""
+    for i, (v, (L, H)) in enumerate({'nave': (4.4, 0.8), 'rimorchiatore': (2.6, 0.4), 'chiatta': (2.4, 0.2)}.items()):
+        r, col = fk.root('passerella-molo-' + v, i * 6.0)
+        rnd = random.Random(4600 + i)
+        P = fk.Part(4600 + i)
+        g = G(P)
+        W = 0.6
+        at = lambda x, y=0.0: y - H * x / L
+        ang = math.atan2(-H, L)
+        for s in (-1, 1):
+            g.tube((0.0, at(0, -0.06), s * W), (L, at(L, -0.02), s * W), 0.05, RUST, seg=5)
+        n = int(L / 0.24)
+        for k in range(n):  # le assi in traverso, una ogni tanto manca o è di un altro legno
+            x = (k + 0.5) * L / n
+            c = rnd.choice([WOOD, WOOD_L, WOOD_G])
+            j = rnd.uniform(-0.04, 0.04)
+            g.box(x - 0.105, x + 0.105, at(x, -0.045), at(x, -0.005), -W + j, W + j, c, rot=(0.0, 0.0, ang))
+        for s in (-1, 1):  # i paletti e il corrimano di corda
+            m = 4 if L > 3 else 3
+            pts = []
+            for k in range(m):
+                x = 0.15 + k * (L - 0.4) / (m - 1)
+                g.tube((x, at(x), s * W), (x + rnd.uniform(-0.03, 0.03), at(x, 0.95), s * W), 0.02, STEEL, seg=4)
+                pts.append((x, at(x, 0.93), s * W))
+            for p, q in zip(pts, pts[1:]):
+                mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.1, p[2])
+                g.tube(p, mid, 0.016, ROPE, seg=4)
+                g.tube(mid, q, 0.016, ROPE, seg=4)
+        P.make('passerella', r, col)
+        cols_box('col_passerella', (L / 2, -H / 2 - 0.05, 0.0), (math.hypot(L, H), 0.1, 2 * W), r, col, rz=ang)
+
+
+SHIPS = {'passerella-molo': passerella_molo, 'chiatta': chiatta, 'rimorchiatore': rimorchiatore, 'battello': battello, 'nave-crociera': crociera,
          'pontone': pontone, 'scaletta-bordo': scaletta, 'rete-bordo': rete}
+
+ASSETS = SHIPS  # per blender/casa/rifai.py
 
 
 def run(base, only=None):
