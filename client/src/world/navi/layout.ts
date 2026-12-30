@@ -89,7 +89,7 @@ export const SHIPS: readonly [id: string, beam: number, len: number, z: number][
   ['lancia-guardia', 3, 7, -76],
   ['chiatta', 7, 26, -92],
   ['rimorchiatore', 5, 14, -117],
-  ['battello', 6, 28, -142],
+  ['battello', 6.5, 28, -143],
   ['nave-crociera', 10, 50, -187],
   ['pontone', 8, 12, -224],
 ];

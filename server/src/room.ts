@@ -63,6 +63,7 @@ import { BankJob } from './room/job.js';
 import { Shops } from './room/shops.js';
 import { Trophies } from './room/trophies.js';
 import { Dawn } from './room/dawn.js';
+import { Trunk } from './room/trunk.js';
 import { Dev } from './room/dev.js';
 
 /** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
@@ -91,6 +92,7 @@ export class Room {
   readonly shops = new Shops(this);
   readonly trophies = new Trophies(this);
   readonly dawn = new Dawn(this);
+  readonly trunk = new Trunk(this);
   readonly dev = new Dev(this);
   readonly saves = new Saves(this);
   clients = new Map<string, Client>();
@@ -161,7 +163,7 @@ export class Room {
       },
       isDay: () => this.phase === 'lobby',
       people: () => [...this.clients.values()].map((c) => c.state.pos),
-      loaded: () => this.loot.aboard().length > 0,
+      loaded: () => this.trunk.items().length > 0,
       toast: (text) => this.toast(text),
       gangChanged: () => {
         saveGangs();

@@ -6,7 +6,7 @@ import type { CarParts } from './carParts';
 // Il furgone della banda [deciso da Phil, 25 dicembre]: ce n'è uno rotto a Navi, fra i magazzini del molo. Si aggancia alla
 // macchina, si trascina da Ponchutov (mechanic.ts) e lui lo rimette in piedi, a pagamento. Da lì è un mezzo della banda come
 // la berlina e l'auto della fuga [deciso da Phil, 26 dicembre]: si sceglie in officina, ha i suoi pezzi e la sua vernice
-// (carParts.ts), cinque posti e il vano di carico. Prezzi, posti e misure: proposta. Il relitto, il traino e il carico
+// (carParts.ts), cinque posti e il vano di carico (trunk.ts). Prezzi, posti e misure: proposta. Il relitto, il traino e il carico
 // stanno in server/src/room/van.ts, quello che si vede del traino in client/src/vehicles/gangVan.ts.
 
 /** il furgone della banda (GangState.van): c'è da quando è arrivato da Ponchutov */
@@ -29,18 +29,13 @@ export const VAN = {
   /** quanto costa rimetterlo in piedi, e da che grado (RANKS: «Padroni della Moldavia») */
   price: 12000,
   rank: 6,
-  /** quante cose ci stanno dietro, e quante in più con gli scaffali */
-  space: 12,
-  shelves: 8,
 };
-/** quello che ha solo lui */
+/** quello che ha solo lui: quanto posto in più danno sta in trunk.ts */
 export const VAN_SHELVES = tl(
-  { name: 'Scaffali nel furgone', desc: 'Ci stanno otto cose in più', price: 1500 },
-  { name: 'Van shelves', desc: 'Room for eight more things' },
-  { name: 'Estantes en la furgoneta', desc: 'Caben ocho cosas más' },
+  { name: 'Scaffali nel furgone', desc: 'Ci stanno quattro cose pesanti in più', price: 1500 },
+  { name: 'Van shelves', desc: 'Room for four more heavy things' },
+  { name: 'Estantes en la furgoneta', desc: 'Caben cuatro cosas pesadas más' },
 );
-export const vanSpace = (van?: OwnedVan) =>
-  VAN.space + (van?.parts?.includes('scaffali') ? VAN.shelves : 0);
 
 export interface TowPose {
   pos: Vec3;
@@ -52,7 +47,7 @@ export const VAN_WRECK: TowPose = { pos: [330, 0, -90], yaw: Math.PI };
 /** il posto comodo per lasciarlo fuori, accanto al garage (più a nord ci sono i gradini del portone) */
 export const VAN_HOME: TowPose = { pos: [-85.5, 0, 35.6], yaw: 0 };
 
-/** all'alba quello che c'è dentro si vende solo se è qui: nel garage, lì davanti o accanto */
+/** all'alba quello che c'è dentro un mezzo si vende solo se è qui: nel garage, lì davanti o accanto */
 export const vanHome = (p: Vec3) =>
   inBase(p) || heistCarHome(p) || Math.hypot(p[0]! - VAN_HOME.pos[0], p[2]! - VAN_HOME.pos[2]) < 8;
 

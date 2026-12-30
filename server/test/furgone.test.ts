@@ -33,7 +33,13 @@ import {
   ropeGap,
   towStep,
   vanDelivered,
-  vanSpace,
+  trunkSpace,
+  TRUNK,
+  TRUNK_SHELVES,
+  ITEMS,
+  itemKindOf,
+  itemValue,
+  fitsTrunk,
   type GangState,
   type SidecarState,
   type Vec3,
@@ -183,7 +189,7 @@ test('aggiustarlo: coi soldi, il grado, di giorno e da Ponchutov; poi gli scaffa
   b!.say({ t: 'garage', action: { do: 'shelves' } });
   assert.deepEqual(gang().van!.parts, ['scaffali']);
   assert.equal(gang().money, RICH.money! - VAN.price - VAN_SHELVES.price);
-  assert.equal(vanSpace(gang().van), VAN.space + VAN.shelves);
+  assert.equal(trunkSpace(gang(), 'furgone'), TRUNK.furgone + TRUNK_SHELVES);
   assert.equal(van(b!), null, 'il relitto non c’è più');
   assert.equal(carKind(gang()), 'berlina', 'finché non lo si sceglie si usa la macchina');
 });
@@ -204,12 +210,13 @@ const FIVE = ['a', 'b', 'c', 'd', 'e'];
 const ON: Partial<GangState> = { ...RICH, van: { fixed: true, on: true } };
 /** dove si carica, col furgone sul ponte: il muso guarda fuori (sud) */
 const TAIL = [CAR_HOME.pos[0], 0, CAR_HOME.pos[2] + VAN_TAIL - 0.5];
-/** di notte, un po' di roba in mano a chi parla, senza andarla a prendere */
-function give(p: Player, room: string, n: number) {
+/** di notte, un po' di roba (pesante, o da borsa) in mano a chi parla, senza andarla a prendere */
+function give(p: Player, room: string, n: number, heavy = true) {
   const { world, loot: state } = rooms.get(room)!;
   const ids: string[] = [];
   for (const l of loot(world.lootSeed)) {
     if (ids.length === n) break;
+    if (fitsTrunk(itemKindOf(world.lootSeed, l.id)!) !== heavy) continue;
     world.items[l.id] = { at: 'held', by: p.id };
     state.lastHolder.set(l.id, p.id);
     ids.push(l.id);
@@ -267,15 +274,10 @@ test('niente scambio col furgone ancora rotto, né con roba dentro', async () =>
   assert.equal(carKind(live('scambio-no')), 'berlina');
   live('scambio-no').van!.fixed = true;
   const { items } = rooms.get('scambio-no')!.world;
-  for (const s of [
-    { at: 'van' },
-    { at: 'trunk', pos: [-1.7, 0.5, 0], rot: [0, 0, 0, 1] },
-  ] as const) {
-    items.prova = s as never;
-    use(a!, 'furgone');
-    assert.equal(carKind(live('scambio-no')), 'berlina');
-    assert.match(JSON.stringify(a!.last('error')), /scaricata/);
-  }
+  items.prova = { at: 'trunk' };
+  use(a!, 'furgone');
+  assert.equal(carKind(live('scambio-no')), 'berlina');
+  assert.match(JSON.stringify(a!.last('error')), /scaricata/);
   delete items.prova;
   use(a!, 'furgone');
   assert.equal(carKind(live('scambio-no')), 'furgone');
@@ -305,7 +307,7 @@ test('chi aveva già motore e marmitta del furgone li ritrova montati, e tutti i
   const parts = () => carPartsOf(saved('vecchi'));
   assert.equal(parts().owned.length, 6);
   assert.deepEqual(parts().on, { motore: 'motore-3', marmitta: 'marmitta-1' });
-  assert.equal(vanSpace(saved('vecchi').van), VAN.space + VAN.shelves);
+  assert.equal(trunkSpace(saved('vecchi'), 'furgone'), TRUNK.furgone + TRUNK_SHELVES);
   // rimontarli è gratis, e smontati restano smontati
   a!.say({ t: 'garage', action: { do: 'part', id: 'motore-2' } });
   a!.say({ t: 'garage', action: { do: 'part', id: 'marmitta-0' } });
@@ -368,76 +370,87 @@ test('in cinque sul furgone, in quattro sulla macchina', async () => {
   assert.ok(!car(q!).seats.includes('a'));
 });
 
-test('il carico: da dietro, finché ci sta, e all’alba si vende se il furgone è tornato', async () => {
-  for (const back of [true, false]) {
-    const room = `carico-${back}`;
-    const [a] = await band(room, ['a'], ON);
-    start([a!]);
-    assert.equal(van(a!), null, 'di mezzi ce n’è uno solo');
-    const ids = give(a!, room, VAN.space + 1);
-    a!.go([0, 0, 0]);
-    a!.say({ t: 'van', act: 'load', items: ids });
-    assert.equal(itemAt(a!, ids[0]!), undefined, 'da lontano no');
-    a!.go(TAIL);
-    a!.say({ t: 'van', act: 'load', items: ids });
-    assert.equal(itemAt(a!, ids[VAN.space - 1]!), 'van');
-    assert.equal(itemAt(a!, ids[VAN.space]!), undefined, 'il tredicesimo resta in mano');
-    assert.match(JSON.stringify(a!.last('error')), /pieno/);
-    assert.ok(car(a!).trunk, 'i portelloni si sono aperti');
-    // lanciato dentro quando è pieno: rotola fuori
-    const extra = ids[VAN.space]!;
-    a!.say({ t: 'stow', item: extra, pos: [-2.5, 0.8, 0], rot: [0, 0, 0, 1] });
-    assert.equal(itemAt(a!, extra), 'world');
-    a!.say({ t: 'van', act: 'unload' });
-    assert.equal(itemAt(a!, ids[VAN.space - 1]!), 'world');
-    a!.say({ t: 'pick', item: extra });
-    a!.say({ t: 'stow', item: extra, pos: [-2.5, 0.8, 0], rot: [0, 0, 0, 1] });
-    assert.equal(itemAt(a!, extra), 'van');
-    a!.say({ t: 'pick', item: extra });
-    assert.equal(itemAt(a!, extra), 'van', 'dal vano si tira giù, non si pesca');
-    // si parte: si chiude da solo
-    drive(a!);
-    const [x, z] = back ? [VAN_HOME.pos[0], VAN_HOME.pos[2]] : [60, 0];
-    carAt(a!, x, z, 10);
-    assert.ok(!car(a!).trunk);
-    a!.say({ t: 'van', act: 'unload' });
-    assert.equal(itemAt(a!, extra), 'van', 'dal volante no');
-    a!.say({ t: 'seat', seat: null });
-    a!.go([0, 0, 200]);
-    const { money } = a!.lobby.gang;
-    pass(NIGHT_REAL_MS / 1000 + 1);
-    assert.equal(a!.lobby.phase, 'lobby');
-    // quello tirato giù è rimasto sul pavimento del garage, e vale lo stesso
-    assert.equal(a!.lobby.lastNight!.stashed.length, back ? VAN.space + 1 : 1);
-    assert.ok(a!.lobby.gang.money > money);
-    // quella rimasta a bordo lontano da casa è persa, e il riepilogo lo dice
-    const { lost } = a!.lobby.lastNight!;
-    assert.equal(lost.length, back ? 0 : VAN.space);
-    assert.ok(lost.every((l) => l.by === a!.lobby.players[0]!.name));
-    // al mattino è sul ponte, vuoto, e si può scambiare
-    assert.deepEqual(car(a!).pos, [
-      CAR_HOME.pos[0],
-      CAR_HOME.pos[1] - CAR_SINK.furgone,
-      CAR_HOME.pos[2],
-    ]);
-    assert.equal(car(a!).seats.length, 5);
-    a!.go([CAR_HOME.pos[0] - 2, 0, CAR_HOME.pos[2]]);
-    use(a!, 'berlina');
-    assert.equal(carKind(live(room)), 'berlina');
-    closeAll();
-  }
+test('il carico: solo roba pesante, finché ci sta, e all’alba si vende se il mezzo è tornato', async () => {
+  for (const kind of ['berlina', 'fuga', 'furgone'] as const)
+    for (const back of [true, false]) {
+      const room = `carico-${kind}-${back}`;
+      const gang: Partial<GangState> = {
+        ...RICH,
+        van: { fixed: true, on: kind === 'furgone' },
+        getaway: { on: kind === 'fuga' },
+      };
+      const [a] = await band(room, ['a'], gang);
+      start([a!]);
+      assert.equal(van(a!), null, 'di mezzi ce n’è uno solo');
+      const space = TRUNK[kind];
+      const ids = give(a!, room, space + 1);
+      const load = (item: string) => a!.say({ t: 'trunk', act: 'load', item });
+      a!.go([0, 0, 0]);
+      load(ids[0]!);
+      assert.equal(itemAt(a!, ids[0]!), undefined, 'da lontano no');
+      a!.go(TAIL);
+      const [small] = give(a!, room, 1, false);
+      load(small!);
+      a!.say({ t: 'carCtl', trunk: true });
+      a!.say({ t: 'stow', item: small! });
+      assert.equal(itemAt(a!, small!), undefined, 'la roba da borsa non ci va');
+      a!.say({ t: 'carCtl', trunk: false });
+      for (const id of ids) load(id);
+      assert.equal(itemAt(a!, ids[space - 1]!), 'trunk');
+      assert.equal(itemAt(a!, ids[space]!), undefined, 'una in più resta in mano');
+      assert.match(JSON.stringify(a!.last('error')), /pieno/);
+      assert.ok(car(a!).trunk, 'si è aperto da solo');
+      // lanciata dentro quando è pieno: rotola fuori
+      const extra = ids[space]!;
+      a!.say({ t: 'stow', item: extra });
+      assert.equal(itemAt(a!, extra), 'world');
+      a!.say({ t: 'trunk', act: 'unload' });
+      assert.equal(itemAt(a!, ids[space - 1]!), 'world', 'giù viene l’ultima');
+      a!.say({ t: 'pick', item: extra });
+      a!.say({ t: 'stow', item: extra });
+      assert.equal(itemAt(a!, extra), 'trunk');
+      a!.say({ t: 'pick', item: extra });
+      assert.equal(itemAt(a!, extra), 'trunk', 'da dentro si tira giù, non si pesca');
+      // si parte: si chiude da solo
+      drive(a!);
+      const [x, z] = back ? [VAN_HOME.pos[0], VAN_HOME.pos[2]] : [60, 0];
+      carAt(a!, x, z, 10);
+      assert.ok(!car(a!).trunk);
+      a!.say({ t: 'trunk', act: 'unload' });
+      assert.equal(itemAt(a!, extra), 'trunk', 'dal volante no');
+      a!.say({ t: 'drop', item: small!, pos: [0, 0, 200] });
+      a!.say({ t: 'seat', seat: null });
+      a!.go([0, 0, 200]);
+      const { money } = a!.lobby.gang;
+      pass(NIGHT_REAL_MS / 1000 + 1);
+      assert.equal(a!.lobby.phase, 'lobby');
+      // quello tirato giù è rimasto sul pavimento del garage, e vale lo stesso
+      assert.equal(a!.lobby.lastNight!.stashed.length, back ? space + 1 : 1);
+      assert.ok(a!.lobby.gang.money > money);
+      // quella rimasta a bordo lontano da casa è persa, e il riepilogo lo dice
+      const { lost } = a!.lobby.lastNight!;
+      assert.equal(lost.length, back ? 0 : space);
+      assert.ok(lost.every((l) => l.by === a!.lobby.players[0]!.name));
+      // al mattino è sul ponte, vuoto, e si può scambiare
+      assert.deepEqual(car(a!).pos, [
+        CAR_HOME.pos[0],
+        CAR_HOME.pos[1] - CAR_SINK[kind],
+        CAR_HOME.pos[2],
+      ]);
+      a!.go([CAR_HOME.pos[0] - 2, 0, CAR_HOME.pos[2]]);
+      const other = kind === 'berlina' ? 'fuga' : 'berlina';
+      use(a!, other);
+      assert.equal(carKind(live(room)), other);
+      closeAll();
+    }
 });
 
-test('con la macchina il vano non c’è: la roba va nel baule come sempre', async () => {
-  const [a] = await band('baule', ['a'], { ...RICH, van: { fixed: true } });
-  start([a!]);
-  const [id] = give(a!, 'baule', 1);
-  a!.go(TAIL);
-  a!.say({ t: 'van', act: 'load', items: [id!] });
-  assert.equal(itemAt(a!, id!), undefined);
-  a!.say({ t: 'carCtl', trunk: true });
-  a!.say({ t: 'stow', item: id!, pos: [-1.7, 0.5, 0], rot: [0, 0, 0, 1] });
-  assert.equal(itemAt(a!, id!), 'trunk');
+test('la roba delle case di Navi vale un quinto in più, quella del quartiere e delle navi no', () => {
+  const v = ITEMS.televisore.value;
+  assert.equal(itemValue('a901-0-L:0', 'televisore'), Math.round(v * 1.2));
+  assert.equal(itemValue('a950-0-V:3', 'televisore'), Math.round(v * 1.2));
+  for (const id of ['a16-0-L:0', 'a138-0-V:1', 'chiatta:0', 'municipio:1', 'annesso138:0'])
+    assert.equal(itemValue(id, 'televisore'), v, id);
 });
 
 test('il colpo in banca si fa sempre con l’auto rubata: quattro posti, e dopo torna il furgone', async () => {

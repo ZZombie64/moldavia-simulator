@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import {
   L,
   ITEMS,
+  itemValue,
   TOOLS,
   WEAPONS,
   type Gear,
@@ -44,7 +45,7 @@ export interface Kitted {
   /** sotto la roba: cosa sa fare il ruolo */
   skill: string;
   /** roba pesante in braccio */
-  heavy: ItemKind | null;
+  heavy: { id: string; kind: ItemKind } | null;
 }
 
 /**
@@ -632,26 +633,27 @@ export function createInventory(
     }
     // a sinistra la roba, il pezzo più caro in cima; a destra gli attrezzi e cosa fanno
     const k = kitted();
-    const count = new Map<ItemKind, number>();
-    for (const it of inside()) count.set(it.kind, (count.get(it.kind) ?? 0) + 1);
+    const count = new Map<ItemKind, { n: number; lei: number }>();
+    for (const it of inside()) {
+      const c = count.get(it.kind) ?? { n: 0, lei: 0 };
+      count.set(it.kind, { n: c.n + 1, lei: c.lei + itemValue(it.id, it.kind) });
+    }
     const list = [...count]
-      .sort((a, b) => ITEMS[b[0]].value * b[1] - ITEMS[a[0]].value * a[1])
+      .sort((a, b) => b[1].lei - a[1].lei)
       .map(
-        ([kind, n]) =>
-          `<li><span>${ITEMS[kind].name}${n > 1 ? ` ×${n}` : ''}</span><b>${ITEMS[kind].value * n}</b></li>`,
+        ([kind, { n, lei }]) =>
+          `<li><span>${ITEMS[kind].name}${n > 1 ? ` ×${n}` : ''}</span><b>${lei}</b></li>`,
       );
     if (k.heavy)
       list.unshift(
-        `<li class="heavy"><span>${L('In braccio', 'Carrying', 'En brazos')}: ${ITEMS[k.heavy].name}</span><b>${ITEMS[k.heavy].value}</b></li>`,
+        `<li class="heavy"><span>${L('In braccio', 'Carrying', 'En brazos')}: ${ITEMS[k.heavy.kind].name}</span><b>${itemValue(k.heavy.id, k.heavy.kind)}</b></li>`,
       );
     // i pezzi migliori, gli altri in una riga: con le borse piene l'elenco copriva le tasche
     if (list.length > LIST_MAX) {
       const top = list.splice(LIST_MAX - 1);
-      const kinds = [...count]
-        .sort((a, b) => ITEMS[b[0]].value * b[1] - ITEMS[a[0]].value * a[1])
-        .slice(-top.length);
-      const n = kinds.reduce((a, [, m]) => a + m, 0);
-      const lei = kinds.reduce((a, [kind, m]) => a + ITEMS[kind].value * m, 0);
+      const kinds = [...count].sort((a, b) => b[1].lei - a[1].lei).slice(-top.length);
+      const n = kinds.reduce((a, [, m]) => a + m.n, 0);
+      const lei = kinds.reduce((a, [, m]) => a + m.lei, 0);
       list.push(
         `<li class="none"><span>${L(`e altre ${n} cose`, `and ${n} more things`, `y ${n} cosas más`)}</span><b>${lei}</b></li>`,
       );
@@ -680,7 +682,7 @@ export function createInventory(
       tip.style.display = 'block';
       tip.classList.toggle('out', outside);
       tip.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -170%)`;
-      tip.textContent = `${ITEMS[hover.kind].name} · ${ITEMS[hover.kind].value} lei${outside ? L(' · CADE!', ' · FALLS!', ' · ¡SE CAE!') : ''}`;
+      tip.textContent = `${ITEMS[hover.kind].name} · ${itemValue(hover.id, hover.kind)} lei${outside ? L(' · CADE!', ' · FALLS!', ' · ¡SE CAE!') : ''}`;
     } else tip.style.display = 'none';
     valueEl.textContent = L(
       `${inv.value()} lei addosso`,
@@ -748,7 +750,7 @@ export function createInventory(
     },
     /** quanto è piena ogni borsa (0..1) */
     fills: () => slots.map((s) => ({ id: s.c.id, fill: fillOf(s) })),
-    value: () => inside().reduce((s, it) => s + ITEMS[it.kind].value, 0),
+    value: () => inside().reduce((s, it) => s + itemValue(it.id, it.kind), 0),
     get isOpen() {
       return open;
     },

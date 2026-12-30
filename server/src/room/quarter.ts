@@ -151,7 +151,8 @@ export class Quarter {
     for (const [bi, p] of this.porters) {
       if (!p.at || now < p.at) continue;
       p.at = 0;
-      if (roundOf(bi) || placeOfKeeper(bi) === 'torre') this.room.harbour.siren();
+      const at = placeOfKeeper(bi);
+      if (roundOf(bi) || at === 'torre' || at === 'battello') this.room.harbour.siren();
       this.room.alarm.report(now, p.pos, p.by);
     }
     if (this.partyCall && now >= this.partyCall) {

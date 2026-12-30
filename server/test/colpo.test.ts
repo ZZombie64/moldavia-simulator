@@ -707,7 +707,7 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
   b!.say({ t: 'pick', item: SAMOVAR_ITEM });
   assert.equal(heist(b!).samovar, 'preso');
   trunk(b!, { a: 'load' });
-  b!.say({ t: 'stow', item: SAMOVAR_ITEM, pos: [-1.6, 0.4, 0], rot: [0, 0, 0, 1] });
+  b!.say({ t: 'stow', item: SAMOVAR_ITEM });
   a!.go(STREET);
   b!.go(HOME);
   h = heist(a!);

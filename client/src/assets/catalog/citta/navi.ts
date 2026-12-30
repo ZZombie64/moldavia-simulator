@@ -63,17 +63,18 @@ const person = (id: string, name: string): AssetDef => ({
 });
 
 export const NAVI = defineAssets([
-  // ------------------------------------------------------------ le navi dove abita la gente (navi.py)
+  // ------------------------------------------------------------ le navi del porto, dove si ruba (flotta.py)
   {
-    // 26 × 7, coperta a 1,4: la stiva aperta (fondo a -0,6) mezza sotto il telone, la casetta di lamiera a poppa
-    // (pezzo porta). Punti: stiva, porta, cuccetta, sirena, passerella_s, passerella_d, scaletta
+    // 26 × 7, coperta a 1,4: la stiva (fondo a 0,06) divisa da una paratia, mezza sotto il telone, la scala a poppa e la
+    // scaletta a prua; la casetta del marinaio (pezzo porta). Pezzo roba: quello che c'è dentro. Punti: stiva, porta,
+    // cuccetta, sirena, passerella_s, passerella_d, scaletta
     id: 'chiatta',
     name: 'Chiatta arrugginita con la stiva e la casetta a poppa',
     cat: 'veicoli',
     build: (k) => k.model('chiatta'),
   },
   {
-    // 14 × 5: cabina con due cuccette, timoneria a vetri, fumaiolo, copertoni. Punti: porta, timone, cuccetta,
+    // 14 × 5: cabina con due porte, timoneria a vetri di sopra, fumaiolo, copertoni. Punti: porta, timone, cuccetta,
     // passerella_s, passerella_d
     id: 'rimorchiatore',
     name: 'Rimorchiatore con la timoneria e la cabina',
@@ -81,7 +82,8 @@ export const NAVI = defineAssets([
     build: (k) => k.model('rimorchiatore'),
   },
   {
-    // 28 × 6: il salone a finestroni con le panche, il ponte di sopra all'aperto. Punti: porta, salone, timone,
+    // 28 × 6,5: il salone a finestroni con la biglietteria, le panche e il bar, porta a poppa e a prua; il ponte di sopra
+    // con la timoneria. Punti: porta, salone, timone,
     // scala, passerella_s, passerella_d
     id: 'battello',
     name: 'Battello dei passeggeri col salone e il ponte di sopra',
@@ -89,8 +91,9 @@ export const NAVI = defineAssets([
     build: (k) => k.model('battello'),
   },
   {
-    // 50 × 10, coperta a 2: il corridoio con 16 cabine (pezzi porta1…porta16, punti cabina1…cabina16), il salone
-    // a vetri, la plancia. Punti: corridoio, plancia, passerella_s, passerella_d
+    // 50 × 10, coperta a 2: il corridoio con 14 cabine, l'ufficio del commissario e la cambusa con la porta sul lago; sopra
+    // il salone, a cui si sale da poppa e da prua, e la plancia. Punti: corridoio, commissario, cambusa, cabina…, plancia,
+    // passerella_s, passerella_d
     id: 'nave-crociera',
     name: 'Nave da crociera del fiume, le cabine abitate',
     cat: 'veicoli',
@@ -130,9 +133,9 @@ export const NAVI = defineAssets([
   {
     // dal bordo della coperta (origine) scende sul molo verso +x: lunga quanto serve a ogni nave
     id: 'passerella-molo',
-    name: 'Passerella dalla nave al molo (varianti: nave, rimorchiatore, chiatta)',
+    name: 'Passerella dalla nave al molo (varianti: nave, rimorchiatore, chiatta, battello, pontone)',
     cat: 'strada',
-    variants: ['nave', 'rimorchiatore', 'chiatta'],
+    variants: ['nave', 'rimorchiatore', 'chiatta', 'battello', 'pontone'],
     build: (k) => k.model('passerella-molo'),
   },
   {

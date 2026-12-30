@@ -23,26 +23,47 @@ export function vehicleActions(n: NightParts) {
     jobs,
     van,
     moto,
-    inv,
   } = n;
   const onBoat = () => Object.values(net.world.items).filter((s) => s.at === 'barca').length;
-  const carried = () => [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
-  /** dietro al furgone, con un tasto solo: si carica tutto quello che si ha, a mani vuote si tira giù l'ultima cosa */
+  /**
+   * dietro a un mezzo, con un tasto solo: si carica la cosa pesante che si ha in mano, a mani vuote si tira giù l'ultima. La
+   * roba piccola resta nelle borse
+   */
   const cargo = () => {
     const at = hold();
     if (!at) return null;
     const n = `${at.n}/${at.max}`;
-    if (carried().length)
-      return at.n >= at.max
-        ? { text: L(`Il furgone è pieno (${n})`, `The van is full (${n})`, `Va llena (${n})`) }
-        : {
-            act: 'load' as const,
-            text: L(
+    const big = onVan();
+    if (grab.held) {
+      if (at.n >= at.max)
+        return {
+          text: big
+            ? L(
+                `Il furgone è pieno (${n})`,
+                `The van is full (${n})`,
+                `La furgoneta va llena (${n})`,
+              )
+            : L(
+                `Il baule è pieno (${n})`,
+                `The boot is full (${n})`,
+                `El maletero va lleno (${n})`,
+              ),
+        };
+      return {
+        act: 'load' as const,
+        text: big
+          ? L(
               `E · carica nel furgone (${n})`,
               `E · load it into the van (${n})`,
               `E · carga en la furgoneta (${n})`,
+            )
+          : L(
+              `E · carica nel baule (${n})`,
+              `E · load it into the boot (${n})`,
+              `E · carga en el maletero (${n})`,
             ),
-          };
+      };
+    }
     if (at.n)
       return {
         act: 'unload' as const,
@@ -52,6 +73,7 @@ export function vehicleActions(n: NightParts) {
           `E · baja lo último (${n})`,
         ),
       };
+    if (!big) return { act: 'doors' as const, text: lid() };
     return {
       act: 'doors' as const,
       text: car.trunkOpen
@@ -59,31 +81,33 @@ export function vehicleActions(n: NightParts) {
         : L('E · apri i portelloni', 'E · open the back doors', 'E · abre las puertas'),
     };
   };
+  const lid = () =>
+    car.trunkOpen
+      ? L('E · chiudi il baule', 'E · close the boot', 'E · cierra el maletero')
+      : L('E · apri il baule', 'E · open the boot', 'E · abre el maletero');
   return {
     trunk: {
       prompt() {
-        const van = cargo();
-        if (van) return van.text;
-        if (!car.trunkOpen)
-          return L('E · apri il baule', 'E · open the boot', 'E · abre el maletero');
-        return grab.held
+        const load = cargo();
+        if (load) return load.text;
+        return grab.held && car.trunkOpen
           ? L(
               'CLIC · butta nel baule · E molla',
               'CLICK · throw in the boot · E let go',
               'CLIC · tira al maletero · E suelta',
             )
-          : L('E · chiudi il baule', 'E · close the boot', 'E · cierra el maletero');
+          : lid();
       },
       early() {
-        const van = cargo();
-        if (van && van.act !== 'doors') {
+        const load = cargo();
+        if (load && load.act !== 'doors') {
           // pieno: quello che si ha in mano si posa come sempre
-          if (!van.act) return false;
+          if (!load.act) return false;
           sendPlace();
           net.send(
-            van.act === 'load'
-              ? { t: 'van', act: 'load', items: carried() }
-              : { t: 'van', act: 'unload' },
+            load.act === 'load'
+              ? { t: 'trunk', act: 'load', item: grab.held!.id }
+              : { t: 'trunk', act: 'unload' },
           );
           return true;
         }

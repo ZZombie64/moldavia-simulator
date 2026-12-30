@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, VAN, wrapAngle, type GroceryId } from '@game/shared';
+import { L, TRUNK, TRUNK_SHELVES, wrapAngle, carKind, type GroceryId } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { toast } from '../../ui/screens';
 import type { Sidecar } from '../../vehicles/sidecar';
@@ -341,11 +341,14 @@ export function createRides(n: NightParts, body: Body) {
         }
         view.visible = true;
       }
-      // la roba nel vano del furgone pesa: chi guida la sente (vehicles/car/kinds.ts)
-      if (mySeat === 0 && car.spec.cargo)
-        car.cargo =
-          Object.values(net.world.items).filter((s) => s.at === 'van').length /
-          (VAN.space + VAN.shelves);
+      // la roba dietro pesa: chi guida la sente (vehicles/car/kinds.ts). Nel colpo no: l'auto rubata è quella di sempre
+      if (mySeat === 0) {
+        const kind = carKind(net.lobby.gang);
+        car.cargo = net.world.heist
+          ? 0
+          : Object.values(net.world.items).filter((s) => s.at === 'trunk').length /
+            (TRUNK[kind] + (kind === 'furgone' ? TRUNK_SHELVES : 0));
+      }
       car.controls = free() && mySeat === 0;
       view.seated = player.riding;
       car.armed = view.visible;

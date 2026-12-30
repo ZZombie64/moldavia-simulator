@@ -1531,6 +1531,17 @@ export const NAVI_FLATS = [901, 903] as const;
 /** la casa sta di là dal lago: ci si arriva solo col ponte abbassato */
 export const inNavi = (apt: string) =>
   [...NAVI_VILLAS, ...NAVI_FLATS].some((b) => b === buildingOf(apt));
+/**
+ * La roba delle case di Navi vale un quinto in più [deciso da Phil, 30 dicembre: per ripagare i 500 lei del ponte]: case dei
+ * portuali, villette sulla collina e quello che hanno attorno (annexes.ts). Le navi e i posti pubblici no
+ */
+export const NAVI_WORTH = 1.2;
+/** quanto vale quella cosa per lo Zio Tolea, prima che si stufi e si tenga la sua parte */
+export const itemValue = (id: string, kind: ItemKind) => {
+  const from = id.split(':')[0]!;
+  const home = annexVilla(from) ?? from;
+  return Math.round(ITEMS[kind].value * (APT_ID.test(home) && inNavi(home) ? NAVI_WORTH : 1));
+};
 /** dove si può fare la festa: le tre (non quella di Ponchutov) sulla strada sterrata, col prato davanti al cancello per il tendone */
 const PARTY_VILLAS = [137, 138, 139] as const;
 /** una notte su quattro c'è una festa di nozze in una villetta (docs/design.md, «Le villette», colpo 2) [proposta] */

@@ -10,7 +10,7 @@ sta per riempirsi, e lo si capisce guardandola da fuori.
 
 ## 2. Il tempo che si ha
 
-Un'ora di gioco sono 105 secondi veri. Il ponte è giù fino alle 4:30.
+Un'ora di gioco sono 105 secondi veri. Il ponte è giù fino alle 5:15.
 
 | Ora         | Secondi   | Cosa succede                                                                        |
 | ----------- | --------- | ----------------------------------------------------------------------------------- |
@@ -20,7 +20,7 @@ Un'ora di gioco sono 105 secondi veri. Il ponte è giù fino alle 4:30.
 | 2:00        | 105       | **Sirena**: cambio turno                                                            |
 | 2:25–2:50   | 149–192   | Chi ha fatto la **sera** rientra                                                    |
 | 3:05–3:35   | 219–271   | Rientra chi ha fatto la sera, se è la **notte della paga** (prima passa al circolo) |
-| 4:10 / 4:30 | 332 / 367 | Sirena del ponte, ponte su                                                          |
+| 4:55 / 5:15 | 411 / 446 | Sirena del ponte, ponte su                                                          |
 
 Quindi due tipi di colpo: quello **lungo** (casa di chi fa la notte: vuota fino alla fine) e quello **corto** (casa di chi
 fa la sera: vuota subito, ma con la scadenza).

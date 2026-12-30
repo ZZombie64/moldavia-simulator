@@ -102,7 +102,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
   let shelves = false;
   let art = '';
   /** i kg di roba caricata; li sente solo chi ha un vano da carico (il furgone) */
-  let load = 0;
+  let full = 0;
   /** si gioca il colpo in banca: c'è l'auto rubata */
   let heistOn = false;
   /** con le lamiere di Ponchutov */
@@ -252,7 +252,7 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       st.stats = carStats(heistOn ? (spareOn ? NO_PARTS : HEIST_CAR) : parts);
       if (!previewing) showLooks(st.stats.looks);
       voice(st.stats.looks);
-      st.load = spec().cargo ? load : 0;
+      st.load = full * spec().cargo.max;
       hangWheels();
       reweigh();
     },
@@ -266,16 +266,16 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
       art = drawing;
       shell.setArt(drawing);
     },
-    /** quanto è carico dietro (0–1): il furgone pieno pesa di più, si siede, riprende e frena peggio */
+    /** quanto è carico dietro (0–1): pieno pesa di più, si siede, riprende e frena peggio */
     set cargo(k: number) {
-      const { cargo } = spec();
-      load = Math.max(0, Math.min(1, k)) * (cargo?.max ?? 0);
+      full = Math.max(0, Math.min(1, k));
+      const load = full * spec().cargo.max;
       if (load === st.load) return;
       st.load = load;
       reweigh();
     },
     get cargo() {
-      return st.load / (spec().cargo?.max ?? 1);
+      return full;
     },
     /** anteprima in officina, solo per chi guarda: questi pezzi montati (null: torna com'è) */
     preview(parts: CarParts | null) {
@@ -516,6 +516,10 @@ export function createGangCar(scene: THREE.Scene, phys: Physics) {
     // ---- baule
     get trunkOpen() {
       return st.trunkOpen;
+    },
+    /** troppa roba: anche chiuso il coperchio resta alzato di tanto (rad) */
+    leaveAjar(rad: number) {
+      st.ajar = rad;
     },
     get lidAngle() {
       return st.lidAngle;

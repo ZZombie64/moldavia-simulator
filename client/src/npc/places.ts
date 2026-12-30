@@ -66,11 +66,13 @@ const LEAF: Record<PlaceId, string> = {
   mercato: 'baracca',
   rimorchiatore: 'bordo',
   chiatta: 'bordo',
+  battello: 'corridoio',
+  pontone: 'bordo',
   crociera: 'corridoio',
   torre: 'torre',
 };
 /** porte a un'anta sola */
-const SINGLE: PlaceId[] = ['mercato', 'chiatta', 'torre'];
+const SINGLE: PlaceId[] = ['mercato', 'chiatta', 'pontone', 'torre'];
 
 export interface PlacesDeps {
   scene: THREE.Scene;
@@ -216,6 +218,12 @@ export function createPlaces(d: PlacesDeps) {
         mercato: L('la baracca della cassa', 'the cash shack', 'la caseta de la caja'),
         rimorchiatore: '',
         chiatta: L('la casetta del marinaio', 'the sailor’s cabin', 'la caseta del marinero'),
+        battello: L('il salone del battello', 'the ferry saloon', 'el salón del barco'),
+        pontone: L(
+          'la baracca dei pescatori',
+          'the fishermen’s shack',
+          'la caseta de los pescadores',
+        ),
         crociera: L(
           'il corridoio delle cabine',
           'the cabin corridor',
@@ -227,7 +235,9 @@ export function createPlaces(d: PlacesDeps) {
     safeName: (id: PlaceId) =>
       id === 'torre'
         ? L('la cassaforte del capitano', 'the harbour master’s safe', 'la caja fuerte del capitán')
-        : L('la cassaforte del sindaco', 'the mayor’s safe', 'la caja fuerte del alcalde'),
+        : id === 'crociera'
+          ? L('la cassaforte di bordo', 'the ship’s safe', 'la caja fuerte de a bordo')
+          : L('la cassaforte del sindaco', 'the mayor’s safe', 'la caja fuerte del alcalde'),
     /** la campana del campanile */
     bell: () => point(get('chiesa')!, 6.7, 9.8, 0),
     update(dt: number, t: number, eye: THREE.Vector3) {

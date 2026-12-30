@@ -69,8 +69,8 @@ export function buildPanels(
       body,
     );
   const tools: Tools = { part, floor, skin };
-  const lid = car.cargo ? vanHold(tools) : boot(tools);
-  if (car.cargo) lid.setFriction(BELLY.friction);
+  const lid = car.bay === 'vano' ? vanHold(tools) : boot(tools);
+  if (car.bay === 'vano') lid.setFriction(BELLY.friction);
   return { hull, lid, roof };
 }
 

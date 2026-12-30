@@ -166,7 +166,10 @@ export function buildBorders(ctx: BuildContext, rnd: () => number) {
   // ---------------- il lago: le chiatte di traverso a nord e a sud, il canneto sulla riva del quartiere ----------------
   for (const z of [LAKE_EDGE.north - 3, LAKE_EDGE.south + 3]) {
     for (let x = SHORE_W + 13; x < SHORE_E; x += 27)
-      stampAsset(ctx, x > SHORE_E - 30 ? 'pontone' : 'chiatta', x, LAKE_WATER, z, 0, { rnd });
+      stampAsset(ctx, x > SHORE_E - 30 ? 'pontone' : 'chiatta', x, LAKE_WATER, z, 0, {
+        rnd,
+        skip: ['roba'],
+      });
     wall(
       SHORE_W - 2,
       z < 0 ? LAKE_EDGE.north - 0.6 : LAKE_EDGE.south + 0.6,

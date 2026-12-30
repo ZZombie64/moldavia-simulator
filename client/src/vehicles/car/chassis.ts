@@ -55,7 +55,7 @@ export function createChassis(phys: Physics) {
       y: at.y - BELLY.lift / 2,
       z: 0,
     };
-    if (!cargo || !st.load) return own;
+    if (!st.load) return own;
     // la roba dietro lo tira indietro e in su
     const k = st.load / mass();
     const lifted = hull.y + BELLY.lift / 2;

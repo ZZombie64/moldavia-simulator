@@ -218,7 +218,7 @@ con facciata, pilastri, portale e tettoia nuovi. `ballatoio.py` resta per `facci
     motorino, i guardiani della fabbrica col cane.
 
 - [x] **Navi, la città sull'acqua: modelli [chiesto da Davide, 17 dicembre]** (fatto, ramo `navi-modelli`: le navi
-      in `blender/navi/navi.py`, il molo e le barche in `molo.py`, la roba in `roba.py`, le persone in
+      in `blender/navi/navi.py` (dal 30 dicembre in `flotta.py`), il molo e le barche in `molo.py`, la roba in `roba.py`, le persone in
       `blender/persona/gente_navi.py`; nel catalogo `client/src/assets/catalog/citta/navi.ts`, ids e varianti in
       `docs/assets.md`, «Navi». In più un pezzo d'acqua del fiume. Solo i modelli) (il design è in `docs/design.md`,
       «Navi, la città sull'acqua»). In Blender come gli altri, tutto arrugginito e rattoppato, roba della flotta del

@@ -75,8 +75,7 @@ export function createGuide(d: {
       (s) =>
         s.at === 'stash' ||
         (s.at === 'world' && inBase(s.pos)) ||
-        (s.at === 'trunk' && inBase(d.car().toArray())) ||
-        (s.at === 'van' && vanHome(d.car().toArray())),
+        (s.at === 'trunk' && vanHome(d.car().toArray())),
     );
     const taken = items.length > 0;
     return [

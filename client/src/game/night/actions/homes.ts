@@ -3,6 +3,7 @@ import {
   COMBO,
   DISARM,
   ITEMS,
+  itemValue,
   L,
   RADIATOR,
   ROLE_INFO,
@@ -220,9 +221,9 @@ export function homeActions(n: NightParts, hide: Hide) {
         if (bolted(f))
           return canUnbolt(role, gear)
             ? L(
-                `TIENI E · stacca il termosifone (${ITEMS[f.kind].value} lei)`,
-                `HOLD E · unbolt the radiator (${ITEMS[f.kind].value} lei)`,
-                `MANTÉN E · desmonta el radiador (${ITEMS[f.kind].value} lei)`,
+                `TIENI E · stacca il termosifone (${itemValue(f.id, f.kind)} lei)`,
+                `HOLD E · unbolt the radiator (${itemValue(f.id, f.kind)} lei)`,
+                `MANTÉN E · desmonta el radiador (${itemValue(f.id, f.kind)} lei)`,
               ) + usesNote(gear, RADIATOR.tool)
             : L(
                 `${ITEMS[f.kind].name}: serve ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o ${ROLE_INFO[RADIATOR.role].name})`,
@@ -230,9 +231,9 @@ export function homeActions(n: NightParts, hide: Hide) {
                 `${ITEMS[f.kind].name}: hace falta ${TOOLS[RADIATOR.tool].name.toLowerCase()} (o el ${ROLE_INFO[RADIATOR.role].name})`,
               );
         return L(
-          `E · prendi ${ITEMS[f.kind].name}${worth(f.kind)}`,
-          `E · take ${ITEMS[f.kind].name}${worth(f.kind)}`,
-          `E · coge ${ITEMS[f.kind].name}${worth(f.kind)}`,
+          `E · prendi ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
+          `E · take ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
+          `E · coge ${ITEMS[f.kind].name}${worth(f.id, f.kind)}`,
         );
       },
       press(f) {

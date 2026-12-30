@@ -1,5 +1,6 @@
 import {
   type ItemKind,
+  itemValue,
   itemOf,
   JOB_ITEMS,
   jobItemsTonight,
@@ -12,7 +13,6 @@ import {
   type Vec3,
   inBase,
   itemKindOf,
-  ITEMS,
   type ItemState,
 } from '@game/shared';
 import { isVec } from './kit.js';
@@ -25,7 +25,7 @@ const LAKE = 'lago';
 export class Loot {
   constructor(private readonly room: Room) {}
 
-  stashedBy: { kind: ItemKind; by: string }[] = [];
+  stashedBy: { kind: ItemKind; by: string; value: number }[] = [];
   /** la roba finita in fondo al lago, e chi la portava (per il resoconto dell'alba) */
   sunk = new Map<string, string>();
   /** chi ha toccato per ultimo ogni oggetto (per il resoconto dell'alba) */
@@ -87,11 +87,8 @@ export class Loot {
       (!who || !canUnbolt(who.state.role ?? null, gearOf(this.room.gang, userId)))
     )
       return;
-    // si prende solo ciò che è a terra, nel baule aperto (da vicino), o ancora al suo posto in un
-    // appartamento aperto
+    // si prende solo ciò che è a terra, o ancora al suo posto in un appartamento aperto (dal baule si tira giù: trunk.ts)
     const c = this.room.clients.get(userId);
-    const fromTrunk =
-      s?.at === 'trunk' && this.room.car.trunk && !!c && this.room.driving.near(c.state.pos);
     // la roba del cortile delle villette (yard) si prende anche con la casa chiusa
     // slegato dal motorino: da vicino, e solo da fermo
     const fromMoped =
@@ -102,7 +99,7 @@ export class Loot {
     const fromBoat = s?.at === 'barca' && !!c && this.room.harbour.near(c.state.pos);
     if (
       s
-        ? s.at !== 'world' && !fromTrunk && !fromMoped && !fromBoat
+        ? s.at !== 'world' && !fromMoped && !fromBoat
         : !this.room.world.openDoors.includes(apt) && !it.yard
     )
       return;
@@ -118,15 +115,9 @@ export class Loot {
     if (it.kind === 'termosifone' && !s) this.room.shops.useTool(userId, RADIATOR.tool);
   }
 
-  /** quello che viaggia sulla macchina: nel baule, o nel vano del furgone */
-  aboard() {
-    const { items } = this.room.world;
-    return Object.keys(items).filter((id) => ['trunk', 'van'].includes(items[id]!.at));
-  }
-
   /** è giorno: quello rimasto a bordo lontano da casa è perso, e non torna fuori dal mezzo riportato indietro */
   clearRides() {
-    for (const item of this.aboard()) {
+    for (const item of this.room.trunk.items()) {
       this.room.world.items[item] = { at: 'held', by: LAKE };
       this.room.broadcast({ t: 'item', item, state: { at: 'held', by: LAKE }, by: LAKE });
     }
@@ -168,9 +159,10 @@ export class Loot {
     }
     // il ricettatore si stufa: ogni pezzo dello stesso tipo (stanotte e nelle notti appena passate) vale meno
     const seen = (this.room.gang.market?.[kind] ?? 0) + (this.soldTonight[kind] ?? 0);
-    this.room.world.stashValue += Math.round(ITEMS[kind].value / (1 + 0.2 * seen));
+    const value = itemValue(item, kind);
+    this.room.world.stashValue += Math.round(value / (1 + 0.2 * seen));
     this.soldTonight[kind] = (this.soldTonight[kind] ?? 0) + 1;
-    this.stashedBy.push({ kind, by: this.room.names.get(by) ?? by });
+    this.stashedBy.push({ kind, by: this.room.names.get(by) ?? by, value });
     this.set(item, { at: 'stash' }, by);
   }
 

@@ -1,5 +1,6 @@
 import {
   ITEMS,
+  itemValue,
   L,
   bodyOfKey,
   picker,
@@ -140,7 +141,8 @@ export const DAY_DOORS = tl(
 export const pickLine = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;
 
 /** quanto vale, se vale qualcosa: il trapano del caveau non si vende */
-export const worth = (k: ItemKind) => (ITEMS[k].value ? ` (${ITEMS[k].value} lei)` : '');
+export const worth = (id: string, k: ItemKind) =>
+  ITEMS[k].value ? ` (${itemValue(id, k)} lei)` : '';
 
 /** « · piede di porco 5/12»: quanti usi restano all'attrezzo che si sta per adoperare; vuoto se non serve o non si consuma */
 export function usesNote(gear: Gear, tool: ToolId) {

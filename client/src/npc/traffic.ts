@@ -45,7 +45,7 @@ const CROSSING = 0.9;
 const FOLLOWING = 0.7;
 /** una corsa si incrocia da sola se ci ripassa dopo almeno tanti metri (meno: è una svolta) */
 const LOOP = 40;
-/** sul ponte si va da questa luce in su: di notte è alzato, e quando si rialza (4:30) non ci deve essere nessuno */
+/** sul ponte si va da questa luce in su: di notte è alzato, e quando si rialza (5:15) non ci deve essere nessuno */
 const BRIDGE_LIGHT = 0.15;
 
 const mod = (v: number, m: number) => ((v % m) + m) % m;
