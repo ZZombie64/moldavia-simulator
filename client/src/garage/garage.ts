@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  carKind,
   carPartsOf,
   freshenerOf,
   getawayUnlocked,
@@ -58,6 +59,7 @@ export class Garage {
   };
   private day = true;
   private paint: number | null = null;
+  private art: string | null = null;
   private mattress = true;
   private parts: CarParts = NO_PARTS;
   private partsKey = '';
@@ -152,6 +154,12 @@ export class Garage {
     }
     this.car.freshener = freshenerOf(gang);
     this.car.setShelves(!!gang.van?.parts?.includes('scaffali'));
+    const art = gang.van?.art ?? '';
+    if (art !== this.art) {
+      if (this.art !== null && carKind(gang) === 'furgone') sfx.spray(this.car.position.toArray());
+      this.art = art;
+      this.car.setArt(art);
+    }
     const paint = paintOf(gang);
     if (paint !== this.paint) {
       // la prima volta la si trova già di quel colore, senza il rumore della pistola a spruzzo

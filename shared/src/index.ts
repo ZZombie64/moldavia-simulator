@@ -46,6 +46,7 @@ export * from './garage';
 export * from './locks';
 export * from './billiards';
 export * from './van';
+export * from './vanArt';
 export * from './office';
 export * from './places';
 export * from './harbour';

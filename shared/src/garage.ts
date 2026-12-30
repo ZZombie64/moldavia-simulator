@@ -313,6 +313,8 @@ export type GarageAction =
   | { do: 'tv'; id?: string; play?: boolean; skip?: number; off?: true }
   /** vernice nuova: indice in CAR_PAINTS (mai la 0 per la berlina: è scassata, non si sceglie) */
   | { do: 'paint'; paint: number }
+  /** il disegno sui fianchi del furgone (vanArt.ts) */
+  | { do: 'art'; art: string }
   /** quale profumino appendere allo specchietto (fresheners.ts) */
   | { do: 'freshener'; id: string }
   /** il materasso sul tetto: c'è o no */

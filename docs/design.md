@@ -129,6 +129,10 @@ cinque quintali in più, spinge da sotto, finisce presto i giri e fa rumore (la 
 comprato i vecchi pezzi del furgone tiene tutti e tre i livelli di motore o marmitta: costavano quanto quelli. Nel colpo in
 banca resta a casa: si usa sempre l'auto rubata, in quattro.
 
+**Il disegno sui fianchi** (30 dicembre, ordine di Phil): in officina, col furgone sul ponte, la scheda DISEGNO. Si disegna o
+si scrive su un foglio a quadretti e lo vedono tutti, uguale sui due fianchi. I colori costano 200 lei una volta sola, poi si
+ridisegna gratis [proposta].
+
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
 Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
 dalla saracinesca del garage, un posto solo. È **veloce** (0–50 km/h in ~3,3 s, la berlina ci mette 6,5;
