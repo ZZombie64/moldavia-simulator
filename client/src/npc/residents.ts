@@ -178,7 +178,15 @@ export interface ResidentEvents {
   lines: string[];
   /** chi è rientrato adesso; dove si sente chi arriva, quando io sono in casa sua */
   back: { key: string; at: THREE.Vector3 }[];
-  coming: { apt: ApartmentInfo; what: 'bici' | 'portone' | 'chiave' }[];
+  coming: {
+    apt: ApartmentInfo;
+    what: 'canto' | 'bici' | 'portone' | 'chiave';
+    at: THREE.Vector3;
+  }[];
+  /** villette col cancello da tenere aperto: ci sta passando chi rientra */
+  gates: string[];
+  /** chi canta, e dov'è */
+  singing: THREE.Vector3[];
   /** porte di casa che si aprono e si richiudono al passaggio di chi ci abita */
   doors: ApartmentInfo[];
 }
@@ -191,6 +199,7 @@ const SPEED: Record<ResidentKind, number> = {
   madre: 0.95,
   operaio: 1.9,
   moglie: 0.95,
+  figlio: 1.2,
 };
 /** andatura di chi gira per casa di notte (m/s) */
 const PATROL_SPEED: Record<ResidentKind, number> = {
@@ -201,6 +210,7 @@ const PATROL_SPEED: Record<ResidentKind, number> = {
   madre: 0.7,
   operaio: 0.9,
   moglie: 0.7,
+  figlio: 0.7,
 };
 /** com'è fatto: un modello solo, a letto, in piedi, legato e a terra (assets/gente.ts) */
 const LOOK: Record<ResidentKind, PersonLook & { id: string }> = {
@@ -211,9 +221,14 @@ const LOOK: Record<ResidentKind, PersonLook & { id: string }> = {
   madre: { id: 'madre-villetta', person: '' },
   operaio: { id: 'persona', person: 'operaio' },
   moglie: { id: 'madre-villetta', person: '' },
+  figlio: { id: 'figlio-grande', person: '' },
 };
 /** chi ti viene addosso a mani (o a scopa) */
 const BRAWLERS: readonly ResidentKind[] = ['nonno', 'padre', 'operaio'];
+/** il piano del letto, dal pavimento */
+const BED_TOP = 0.66;
+/** da quanto lontano si sente cantare il figlio che torna (metri di strada prima del cancello) */
+const SING_FROM = 30;
 /** di corsa su per le scale, a telefonare (m/s) */
 const RUN_HOME = 2.6;
 /** quanto prima di uscire va verso la porta (s) */
@@ -231,6 +246,8 @@ const SIGHT: Record<ResidentKind, number> = {
   madre: 6.5,
   operaio: 7,
   moglie: 6.5,
+  // vede doppio
+  figlio: 3.8,
 };
 /** metà apertura del cono */
 const HALF_FOV = THREE.MathUtils.degToRad(42);
@@ -274,6 +291,7 @@ const LINES = tl(
     padre: ['«Fuori da casa mia!»', '«Ti rompo le ossa, ladro!»', '«Mariana, chiama la milizia!»'],
     operaio: ['«Dodici ore di turno e trovo te!»', '«Fuori! Fuori di qui!»'],
     saluto: ['«Buonasera.»', '«Buonasera. Fa caldo, eh?»', '«’Sera. Che turno, stanotte…»'],
+    sbronzo: ['«Ehi, amico… ce l’hai una sigaretta?»', '«Zitti tutti… che mamma dorme.»'],
     scale: ['«E voi chi siete? Ladri! LADRI!»', '«Quella roba è mia! Milizia!»'],
     ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
     maniSu: ['«Non sparare! Prendi tutto!»', '«Va bene, va bene…»'],
@@ -306,6 +324,7 @@ const LINES = tl(
     ],
     operaio: ['“Twelve hours on shift and I find you!”', '“Out! Get out of here!”'],
     saluto: ['“Evening.”', '“Evening. Hot, isn’t it?”', '“Evening. What a shift tonight…”'],
+    sbronzo: ['“Hey, mate… got a smoke?”', '“Shhh, everybody… mum’s asleep.”'],
     scale: ['“Who are you lot? Thieves! THIEVES!”', '“That’s my stuff! Police!”'],
     ubriaco: [
       '“Come here, let me buy you a drink… then I’ll beat you up!”',
@@ -345,6 +364,7 @@ const LINES = tl(
     ],
     operaio: ['«¡Doce horas de turno y te encuentro a ti!»', '«¡Fuera! ¡Fuera de aquí!»'],
     saluto: ['«Buenas noches.»', '«Buenas. Qué calor, ¿eh?»', '«Buenas. Vaya turno, esta noche…»'],
+    sbronzo: ['«Oye, amigo… ¿tienes un cigarro?»', '«Callad todos… que mamá duerme.»'],
     scale: ['«¿Y vosotros quiénes sois? ¡Ladrones! ¡LADRONES!»', '«¡Eso es mío! ¡Milicia!»'],
     ubriaco: [
       '«Ven aquí, que te invito a un trago… ¡y luego te zurro!»',
@@ -422,12 +442,17 @@ export function createResidents(
     const coperta = assetMesh('coperta', { variant: cover, colors: bed?.opts?.colors }).group;
     s.group.add(coperta);
     s.group.position.copy(mark.pos);
+    // il figlio grande dorme per terra, dove è caduto: il piano del letto non c'è, e la coperta nemmeno
+    if (kind === 'figlio') {
+      s.group.position.y -= BED_TOP - 0.1;
+      coperta.visible = false;
+    }
     s.group.rotation.y = mark.yaw;
     scene.add(s.group);
     const st = bodyMesh(kind);
     // in mano: la scopa al nonno, la bottiglia all'ubriaco; l'arma a chi è armato (chiunque sia)
     const gunObj = armed && civilGun(st.tags, armed);
-    if (!gunObj && (kind === 'nonno' || kind === 'ubriaco')) {
+    if (!gunObj && (kind === 'nonno' || kind === 'ubriaco' || kind === 'figlio')) {
       const prop = assetMesh(kind === 'nonno' ? 'scopa' : 'bottiglia-vuota').group;
       prop.rotation.x = kind === 'nonno' ? -0.5 : 0;
       inHand(st.tags, prop);
@@ -445,7 +470,7 @@ export function createResidents(
     const commute = outing && commuteOf(apt);
     // chi rientra dal turno prima di andare a letto gira per casa anche lui
     const patrol =
-      m.awake || outing
+      m.awake || (outing && kind !== 'figlio')
         ? createPatrol(
             apt,
             lootSeed,
@@ -728,9 +753,16 @@ export function createResidents(
     const past = (m: number) => was !== null && (was - m) * (on.s - m) <= 0 && was !== on.s;
     if (past(c.door)) ev.doors.push(r.apt);
     if (o.returns !== undefined) {
-      if (past(c.foot + 10)) ev.coming.push({ apt: r.apt, what: 'bici' });
-      if (past(c.gate)) ev.coming.push({ apt: r.apt, what: 'portone' });
-      if (past(c.door + 1.6)) ev.coming.push({ apt: r.apt, what: 'chiave' });
+      const come = (what: ResidentEvents['coming'][number]['what']) =>
+        ev.coming.push({ apt: r.apt, what, at: r.pos.clone() });
+      if (past(c.foot + 10)) come('bici');
+      if (past(c.gate)) come('portone');
+      if (past(c.door + 1.6)) come('chiave');
+      if (r.kind === 'figlio') {
+        if (past(c.gate + SING_FROM)) come('canto');
+        if (on.s > c.door && on.s < c.gate + SING_FROM * 1.5) ev.singing.push(r.pos);
+        if (Math.abs(on.s - c.gate) < 1.8) ev.gates.push(r.apt.id);
+      }
     }
     if (on.riding) {
       r.rider?.show(r.pos, r.yaw, on.s);
@@ -846,6 +878,7 @@ export function createResidents(
         s: r.s === null ? null : +r.s.toFixed(1),
         gone: r.gone,
         outing: r.outing,
+        way: r.commute?.way.p.map((p) => p.toArray()),
         aware: +r.aware.toFixed(2),
         range: +r.range.toFixed(2),
         yaw: +r.yaw.toFixed(2),
@@ -1065,6 +1098,8 @@ export function createResidents(
         back: [],
         coming: [],
         doors: [],
+        gates: [],
+        singing: [],
       };
       now = clock;
       for (const r of list) {
@@ -1137,7 +1172,11 @@ export function createResidents(
             const where = due(r);
             if (where === 'via') {
               // va e viene dal lavoro; a chi incrocia per le scale dà la buonasera
-              if (tipsy && r.outing?.returns !== undefined) lean = Math.sin(t * 1.9) * 0.14;
+              if (r.kind === 'figlio') {
+                // a zig zag, e canta
+                lean = Math.sin(t * 1.7) * 0.16;
+                r.yaw += Math.sin(clock * 1.1) * 0.35;
+              } else if (tipsy && r.outing?.returns !== undefined) lean = Math.sin(t * 1.9) * 0.14;
               if (
                 near &&
                 !r.greeted &&
@@ -1151,7 +1190,7 @@ export function createResidents(
                 )
               ) {
                 r.greeted = true;
-                say(LINES.saluto);
+                say(r.kind === 'figlio' ? LINES.sbronzo : LINES.saluto);
               }
               break;
             }
@@ -1242,7 +1281,7 @@ export function createResidents(
             } else {
               // ubriaco: barcolla verso di te e da lontano ti tira la bottiglia
               const sway = 0.7 + 0.5 * Math.sin(t * 2.3);
-              walk(r, target.pos, SPEED.ubriaco * sway, dt, 0.7);
+              walk(r, target.pos, SPEED[r.kind] * sway, dt, 0.7);
               r.pos.x += Math.sin(t * 3.1) * dt * 0.4;
               face(r, target.pos);
               lean = Math.sin(t * 1.7) * 0.15;
@@ -1268,7 +1307,7 @@ export function createResidents(
                   .normalize()
                   .multiplyScalar(3)
                   .setY(1.5);
-                ev.hit = { push, kind: 'ubriaco', fall: Math.random() < 0.4 };
+                ev.hit = { push, kind: r.kind, fall: Math.random() < 0.4 };
               }
               say(LINES.ubriaco);
             }
@@ -1364,7 +1403,9 @@ export function createResidents(
 
         // mi vede? Il sospetto sale finché sto nel cono (e non dietro un muro o un mobile)
         // per le scale non fa caso a chi sembra un vicino
-        const calm = r.s !== null && !r.off && !me?.shady;
+        // il figlio in strada non fa caso a nessuno; nel cortile di casa sua sì
+        const outside = r.kind !== 'figlio' || (r.s ?? 0) > r.commute!.gate + 1;
+        const calm = r.s !== null && !r.off && !me?.shady && outside;
         const looking =
           !lying &&
           !street &&

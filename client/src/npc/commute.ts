@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import type { Outing } from '@game/shared';
+import { NAVI_SHORE_X, type Outing } from '@game/shared';
 import { assetMesh } from '../assets';
 import { sitOn } from '../characters/sit';
 import type { ApartmentInfo } from '../world/apartments/apartment';
 import type { Stairwell } from '../world/city/building';
 import { FLOOR_H } from '../world/context';
+import { roadNet } from '../world/city/plan';
+import { naviRoads } from '../world/navi/layout';
 import { toWork } from './navi';
 
 // La strada fra casa e fabbrica di chi ha un turno (docs/turni-navi.md): una linea sola, dall'ingresso di casa al
@@ -142,6 +144,42 @@ export function flatCommute(
     gate: way.mark(foot - 1) - 1.5,
     bike: { at: slot.setY(heightAt(slot.x, slot.z)), yaw: Math.PI / 2 },
   };
+}
+
+/** il figlio grande delle villette: a piedi, ubriaco (m/s), e da quanto lontano lo si vede arrivare (m) */
+const DRUNK = 0.95;
+const FROM_BAR = 50;
+
+/** dal bar a casa: lungo il bordo della strada, il cancello, il cortile, la porta */
+export function villaCommute(
+  walkIn: readonly THREE.Vector3[],
+  heightAt: (x: number, z: number) => number,
+): Commute {
+  const p = walkIn.map((q) => q.clone());
+  const out = p.at(-1)!;
+  const net = out.x > NAVI_SHORE_X ? naviRoads : roadNet;
+  // dalla parte dove la strada è più lunga, sul bordo dalla parte di casa; se finisce, su quella dove sbocca
+  let left = FROM_BAR;
+  let road = net.nearest(out.x, out.z).road;
+  let from: { x: number; z: number } = out;
+  for (let hop = 0; hop < 3 && left > 3; hop++) {
+    const line = net.lines[road]!;
+    const near = line.nearest(from.x, from.z);
+    const way = near.s > line.len / 2 ? -1 : 1;
+    const edge = (hop ? way : near.side) * Math.max(0, net.roads[road]!.w / 2 - 0.7);
+    const room = Math.min(left, way > 0 ? line.len - near.s : near.s);
+    for (let s = hop ? 3 : 0; s <= room; s += 3) {
+      const q = line.at(near.s + way * s, edge);
+      p.push(new THREE.Vector3(q.x, heightAt(q.x, q.z), q.z));
+    }
+    left -= room;
+    from = line.at(way > 0 ? line.len : 0);
+    const next = net.lines.findIndex((l, i) => i !== road && l.nearest(from.x, from.z).d < 2);
+    if (next < 0) break;
+    road = next;
+  }
+  const w = new Way(p);
+  return { way: w, foot: w.len, walk: DRUNK, door: w.mark(1) - 0.7, gate: w.mark(3) };
 }
 
 /** Lui in sella: un pupazzo a parte, che si vede solo mentre pedala. Davanti +x, origine a terra */

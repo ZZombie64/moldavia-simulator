@@ -68,7 +68,8 @@ export class Homes {
     // solo due villette aperte per notte: nelle altre la famiglia è via, tutto sbarrato
     if (villaAway(this.room.world.lootSeed, door)) return;
     this.room.world.openDoors.push(door);
-    if (!quiet) this.crowbar(userId, rollApartment(CITY_SEED, door).lock);
+    if (!quiet && !this.room.world.unlocked?.includes(door))
+      this.crowbar(userId, rollApartment(CITY_SEED, door).lock);
     if (quiet) shut.push(door);
     this.room.broadcast({ t: 'door', door, by: userId, ...(quiet ? { quiet } : {}) });
   }

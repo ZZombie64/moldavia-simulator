@@ -212,6 +212,9 @@ export function connect(session: Session): Promise<Net> {
           (net.world.shut ??= []).push(msg.door);
           (net.world.unlocked ??= []).push(msg.door);
           break;
+        case 'unlocked':
+          (net.world.unlocked ??= []).push(msg.door);
+          break;
         case 'heist':
           if (net.world.heist) net.world.heist = msg.heist;
           break;

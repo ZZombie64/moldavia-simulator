@@ -256,6 +256,8 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'samovarOro':
     case 'cassaSigarette':
     case 'cassaVodka':
+    case 'cassaVino':
+    case 'maialeArrosto':
     case 'cognacNudo':
     case 'tanicaAlcol':
     case 'bustaPaga':
@@ -393,6 +395,8 @@ const MODEL: Partial<Record<ItemKind, [string, string]>> = {
   bussola: ['bussola', ''],
   timone: ['timone', ''],
   tanicaAlcol: ['tanica', ''],
+  cassaVino: ['cassa-vino', ''],
+  maialeArrosto: ['maiale-arrosto', ''],
 };
 
 export const BOTTINO = defineAssets(

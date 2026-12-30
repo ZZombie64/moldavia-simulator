@@ -111,7 +111,14 @@ export class Residents {
     if (this.secs < back - 2 || this.secs > back + 20) return;
     this.home.add(key);
     const apt = aptOfKey(key);
-    if (world.openDoors.includes(apt) && !world.shut?.includes(apt)) this.setLevel(key, 2, '', at);
+    const open = world.openDoors.includes(apt) && !world.shut?.includes(apt);
+    // il figlio delle villette saluta sempre il cane: se il cane non c'è più, capisce
+    const dogGone = isVilla(apt) && !!world.bodies[bodyKey('cane', apt)];
+    if (open || dogGone) return this.setLevel(key, 2, '', at);
+    if (!isVilla(apt) || world.unlocked?.includes(apt)) return;
+    // ubriaco com'è, la mandata non la dà
+    (world.unlocked ??= []).push(apt);
+    this.room.broadcast({ t: 'unlocked', door: apt });
   }
 
   /** un abitante in piedi ha intravisto qualcosa: lascia quel che fa e va a guardare lì */

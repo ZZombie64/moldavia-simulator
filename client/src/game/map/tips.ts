@@ -43,6 +43,8 @@ export function tipsFor(gang: GangState, lootSeed: number, apartments: Apartment
         // le soffiate dicono sempre se hanno un'arma e se c'è il cane (deciso da Phil, 16 dicembre)
         armed: roll.armed,
         dog: roll.traps.includes('cane'),
+        /** il figlio grande è al bar, e torna */
+        son: !!roll.family?.some((f) => f.kind === 'figlio'),
       };
     })
     .sort((a, b) => b.value - a.value)
@@ -120,6 +122,7 @@ const RESIDENT_NAME = tl(
     madre: 'madre',
     operaio: 'operaio',
     moglie: 'moglie',
+    figlio: 'figlio',
   },
   {
     nonna: 'granny',
@@ -129,6 +132,7 @@ const RESIDENT_NAME = tl(
     madre: 'mother',
     operaio: 'worker',
     moglie: 'wife',
+    figlio: 'son',
   },
   {
     nonna: 'abuela',
@@ -138,6 +142,7 @@ const RESIDENT_NAME = tl(
     madre: 'madre',
     operaio: 'obrero',
     moglie: 'mujer',
+    figlio: 'hijo',
   },
 );
 /**
@@ -159,6 +164,10 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
       else if (t.awake) bits.push(`${who} <em>${L('non dorme', 'awake', 'sin dormir')}</em>`);
       else bits.push(`${who} ${L('dorme', 'asleep', 'duerme')}`);
     }
+    if (t.son)
+      bits.push(
+        L('<em>il figlio è fuori</em>', '<em>the son is out</em>', '<em>el hijo está fuera</em>'),
+      );
     if (t.apt.balcony) bits.push(L('balcone', 'balcony', 'balcón'));
     const stuff = full
       ? `<small class="stuff">${[...new Set(t.kinds.map((k) => ITEMS[k].name))].slice(0, 3).join(', ')}</small>`

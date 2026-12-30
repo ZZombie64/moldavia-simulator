@@ -98,6 +98,10 @@ fa scoppiare la rissa, come adesso.
 **Il televisore.** Alle **2:30** le trasmissioni finiscono e resta il fruscio: copre meno rumore di prima (un quarto invece
 di metà). La prima parte della notte è la migliore per passare dal salotto.
 
+**Fatto** il 30 dicembre. La strada del figlio la calcola `villaCommute` (`npc/commute.ts`) dal cancello lungo la strada
+vicina; se rientra senza accorgersi di niente il server mette la porta in `world.unlocked` e lo dice a tutti
+(`unlocked`). Chi è lì vicino lo sente cantare, chi è in casa sente il cancello e la chiave.
+
 ## 10. Quello che resta fuori
 
 La fabbrica come colpo; il capo turno in motorino; il circolo aperto; i turni nelle altre case di Navi, che restano chiuse;

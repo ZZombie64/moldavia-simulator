@@ -25,6 +25,8 @@ const MASS: Partial<Record<ItemKind, number>> = {
   cassaArmi: 24,
   cassaSigarette: 14,
   cassaVodka: 20,
+  cassaVino: 18,
+  maialeArrosto: 26,
   bussola: 18,
   timone: 12,
 };

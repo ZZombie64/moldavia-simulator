@@ -30,6 +30,8 @@ export interface Outing {
   returns?: number;
   /** la moglie resta in casa, sveglia */
   wife?: boolean;
+  /** quanto sta su prima di mettersi giù (s); senza, WIND_DOWN */
+  wind?: number;
 }
 export interface HomeShift extends Outing {
   shift: Shift;
@@ -67,6 +69,18 @@ export function rollShift(seed: number, apt: string): HomeShift | null {
   return null;
 }
 
+// ---- il figlio grande delle villette
+
+/** in quante villette aperte c'è un figlio che stasera è al bar, e fra che ore torna [proposta] */
+const SON_ODDS = 0.5;
+const SON_BACK = [1.75, 3] as const;
+/** Il figlio grande di una villetta: quando torna dal bar, o null se lì non c'è. Crolla subito a dormire */
+export function rollSon(seed: number, villa: string): Outing | null {
+  const r = mulberry32(hashSeed(seed, `${villa}/figlio`));
+  if (r() >= SON_ODDS) return null;
+  return { returns: nightSecs(SON_BACK[0] + r() * (SON_BACK[1] - SON_BACK[0])), wind: 8 };
+}
+
 /** dov'è: `via` al lavoro o per strada, `sveglio` in piedi per casa, `dorme` a letto */
 export type Whereabouts = 'via' | 'sveglio' | 'dorme';
 /** Dov'è chi ha un orario, a quel secondo della notte. `off`: l'orario è saltato (lo si è disturbato), resta in casa sveglio */
@@ -74,7 +88,7 @@ export function outingAt(o: Outing, secs: number, off = false): Whereabouts {
   if (off) return 'sveglio';
   if (o.leaves !== undefined) return secs < o.leaves ? 'sveglio' : 'via';
   const home = o.returns ?? 0;
-  return secs < home ? 'via' : secs < home + WIND_DOWN ? 'sveglio' : 'dorme';
+  return secs < home ? 'via' : secs < home + (o.wind ?? WIND_DOWN) ? 'sveglio' : 'dorme';
 }
 
 // ---- la soffiata dello Zio Tolea

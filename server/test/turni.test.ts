@@ -4,6 +4,10 @@ import { test } from 'node:test';
 import {
   CITY_SEED,
   NAVI_FLATS,
+  bodyKey,
+  itemOf,
+  openVillas,
+  partyVilla,
   SHIFT_TIPS,
   SHIFT_TIP_PRICE,
   WIND_DOWN,
@@ -18,6 +22,7 @@ import {
   shiftTips,
   whereIs,
 } from '@game/shared';
+import { rooms } from '../src/game.js';
 import { band, live, pass, start } from './banco.js';
 
 const FLATS = NAVI_FLATS.flatMap((b) =>
@@ -138,4 +143,72 @@ test('visto per le scale mentre torna: corre a telefonare, e resta in casa svegl
   const w = live('turni-scale') && a!;
   pass(14);
   assert.equal(w.last('rmode')?.state?.mode, 'telefona', 'per le scale ci mette di più');
+});
+
+/** la villetta aperta col figlio al bar */
+const son = (seed: number) =>
+  openVillas(seed).find((a) => rollApartment(seed, a).family?.some((f) => f.kind === 'figlio'));
+
+test('il figlio grande delle villette: in una aperta su due, torna fra l’1:45 e le 3, mai dove c’è la festa', () => {
+  let open = 0;
+  let sons = 0;
+  for (let seed = 1; seed < 400; seed++) {
+    const party = partyVilla(seed);
+    for (const apt of openVillas(seed)) {
+      const f = rollApartment(seed, apt).family!.find((m) => m.kind === 'figlio');
+      if (apt === party) {
+        assert.ok(!f);
+        continue;
+      }
+      open++;
+      if (!f) continue;
+      sons++;
+      const key = residentKey(apt, f.slot);
+      const back = outingOf(seed, key)!.returns!;
+      assert.ok(back >= nightSecs(1.75) && back <= nightSecs(3));
+      assert.deepEqual(
+        [back - 1, back + 1, back + 30].map((s) => whereIs(seed, key, s)),
+        ['via', 'sveglio', 'dorme'],
+      );
+    }
+  }
+  assert.ok(sons / open > 0.42 && sons / open < 0.58, `figli: ${sons / open}`);
+});
+
+for (const how of ['tranquillo', 'porta aperta', 'senza cane'] as const)
+  test(`il figlio torna dal bar: ${how}`, async () => {
+    const { nights: n, apt } = nights(son);
+    const room = `figlio-${how}`;
+    const [a, b] = await band(room, ['a', 'b'], { nights: n });
+    start([a!, b!]);
+    const seed = a!.world.lootSeed;
+    assert.equal(son(seed), apt);
+    const key = residentKey(apt, 4);
+    if (how === 'porta aperta') a!.say({ t: 'open', door: apt });
+    pass(outingOf(seed, key)!.returns! + 1);
+    if (how === 'senza cane')
+      rooms.get(room)!.world.bodies[bodyKey('cane', apt)] = { pos: [0, 0, 0] } as never;
+    a!.say({ t: 'rientro', apt: key, at: [0, 0, 0] });
+    b!.say({ t: 'rientro', apt: key, at: [0, 0, 0] });
+    if (how === 'tranquillo') {
+      assert.equal(b!.all('unlocked').length, 1);
+      assert.equal(b!.last('unlocked')?.door, apt);
+      assert.ok(!b!.last('resident'));
+    } else {
+      assert.ok(!b!.last('unlocked'));
+      assert.equal(b!.last('resident')?.level, 2);
+      pass(12);
+      assert.ok(b!.all('resident').length > 1, 'gli altri li chiama lui');
+    }
+  });
+
+test('la festa: due casse di vino e il maiale, oltre alle buste', () => {
+  const seed = Array.from({ length: 200 }, (_, i) => i + 1).find((s) => partyVilla(s))!;
+  const apt = partyVilla(seed)!;
+  const out = rollApartment(seed, apt).items.filter((i) => i.party);
+  assert.deepEqual(
+    out.map((i) => i.kind),
+    ['regalo', 'cassaVino', 'cassaVino', 'maialeArrosto'],
+  );
+  for (const i of out) assert.equal(itemOf(seed, i.id)?.kind, i.kind);
 });

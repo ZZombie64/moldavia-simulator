@@ -89,9 +89,10 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
       const home = { pos: apt.marks.bed.pos.clone(), yaw: 0, inPlace: false };
       return { id: it.id, kind: it.kind, apt: apt.id, carried: true, home, obj: null };
     }
-    // le buste del regalo: fuori, sul tavolo dei padrini (game/party.ts)
-    if (it.party && apt.partySpot) {
-      const home = { pos: apt.partySpot.pos.clone(), yaw: apt.partySpot.yaw, inPlace: false };
+    // la roba della festa: fuori, sotto il tendone (game/party.ts)
+    const under = it.party && apt.partySpots?.[it.spot];
+    if (under) {
+      const home = { pos: under.pos.clone(), yaw: under.yaw, inPlace: false };
       return { id: it.id, kind: it.kind, apt: apt.id, home, obj: null };
     }
     if (it.drawer !== undefined && apt.drawers.length) {

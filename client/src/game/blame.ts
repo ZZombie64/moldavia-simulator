@@ -10,6 +10,7 @@ const WHO: Record<ResidentKind, () => string> = {
   padre: () => L('il padre', 'the father', 'el padre'),
   madre: () => L('la madre', 'the mother', 'la madre'),
   operaio: () => L('l’operaio', 'the worker', 'el obrero'),
+  figlio: () => L('il figlio', 'the son', 'el hijo'),
   moglie: () => L('la moglie', 'the wife', 'la mujer'),
 };
 

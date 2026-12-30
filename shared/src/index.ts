@@ -1100,6 +1100,8 @@ export type ServerMessage =
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string; quiet?: boolean }
   | { t: 'shut'; door: string; by: string }
+  /** chi è rientrato non ha dato la mandata: quella porta si apre senza scasso */
+  | { t: 'unlocked'; door: string }
   | { t: 'partyCaos'; by: string; at: Vec3 }
   /** l'ascensore del palazzo 19 parte (o riapre le porte): lift.t sono i secondi già passati; by chi l'ha chiamato */
   | { t: 'elevator'; elevator: ElevatorState; by?: string }

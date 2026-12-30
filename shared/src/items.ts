@@ -10,6 +10,7 @@ import {
   outingAt,
   payNight,
   rollShift,
+  rollSon,
   type HomeShift,
   type Outing,
   type Whereabouts,
@@ -97,6 +98,8 @@ export type ItemKind =
   | 'generatore'
   // le case degli operai di Navi (shared/src/shifts.ts) [valori proposti]
   | 'cognacNudo'
+  | 'cassaVino'
+  | 'maialeArrosto'
   | 'tanicaAlcol'
   | 'bustaPaga'
   // suona in casa finché non la si prende (Phil, 22 dicembre; client/src/audio/houseRadio.ts)
@@ -825,6 +828,31 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     { name: 'Canister of alcohol' },
     { name: 'Bidón de alcohol' },
   ),
+  // la festa di nozze: si porta via a due mani, sotto gli occhi di tutti (docs/turni-navi.md)
+  cassaVino: tl(
+    {
+      name: 'Cassa di vino della festa',
+      shape: ['X'],
+      value: 160,
+      hands: true,
+      color: [0.5, 0.3, 0.2],
+      weight: 0,
+    },
+    { name: 'Crate of wedding wine' },
+    { name: 'Caja de vino de la boda' },
+  ),
+  maialeArrosto: tl(
+    {
+      name: 'Maiale arrosto',
+      shape: ['X'],
+      value: 210,
+      hands: true,
+      color: [0.6, 0.32, 0.14],
+      weight: 0,
+    },
+    { name: 'Roast pig' },
+    { name: 'Cerdo asado' },
+  ),
   bustaPaga: tl(
     {
       name: 'Busta paga',
@@ -1058,6 +1086,8 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   motoreAuto: ['officina'],
   generatore: ['officina'],
   cognacNudo: ['cucina', 'soggiorno'],
+  cassaVino: ['soggiorno'],
+  maialeArrosto: ['soggiorno'],
   tanicaAlcol: ['cucina', 'corridoio', 'camera'],
   bustaPaga: ['camera'],
 };
@@ -1079,8 +1109,10 @@ export type LockLevel = 0 | 1 | 2;
 /** chi abita l'appartamento: la nonna urla e fa chiamare la milizia, il nonno ti viene addosso con la
  * scopa, l'ubriaco dorme pesante sul divano. Padre e madre stanno solo nelle villette (la famiglia): il padre
  * ti viene addosso come il nonno, la madre corre al telefono come la nonna. Operaio e moglie stanno nelle case dei
- * portuali di Navi, coi turni (shifts.ts): lui come il padre, lei come la madre */
-export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco' | 'padre' | 'madre' | 'operaio' | 'moglie';
+ * portuali di Navi, coi turni (shifts.ts): lui come il padre, lei come la madre. Il figlio è quello grande delle villette,
+ * che torna ubriaco dal bar (rollSon) */
+export type ResidentKind =
+  'nonna' | 'nonno' | 'ubriaco' | 'padre' | 'madre' | 'operaio' | 'moglie' | 'figlio';
 /** chi non insegue: se ti vede va al telefono */
 export const PHONES_FIRST: readonly ResidentKind[] = ['nonna', 'madre', 'moglie'];
 /** trappole fatte in casa contro i ladri */
@@ -1159,6 +1191,8 @@ export const RESIDENT_SENSE: Record<ResidentKind, number> = {
   madre: 1.1,
   operaio: 0.6,
   moglie: 1,
+  // dorme la sbornia, e più ancora dopo il rientro (DEEP_SLEEP)
+  figlio: 0.4,
 };
 
 /**
@@ -1305,7 +1339,7 @@ export interface ApartmentRoll {
   traps: TrapKind[];
   /**
    * le villette: la famiglia, persona per persona (la prima è anche `resident`). `slot` è il posto fisso in casa
-   * (0 padre, 1 madre, 2 nonno, 3 nonna) e dà la chiave della persona (residentKey). Negli appartamenti non c'è, tranne
+   * (0 padre, 1 madre, 2 nonno, 3 nonna, 4 figlio) e dà la chiave della persona (residentKey). Negli appartamenti non c'è, tranne
    * a Navi quando in casa resta la moglie (0 operaio, 1 moglie)
    */
   family?: FamilyMember[];
@@ -1398,7 +1432,7 @@ export const APT_ID = /^a\d+-\d+-[LRV]$/;
  * Chi abita una casa si chiama con la chiave della casa; nelle villette la famiglia è di più persone: la prima
  * (il padre, slot 0) ha la chiave della casa, le altre «a57-0-V~2» (lo slot dopo la tilde)
  */
-export const RESIDENT_KEY = /^a\d+-\d+-[LRV](?:~[1-3])?$/;
+export const RESIDENT_KEY = /^a\d+-\d+-[LRV](?:~[1-4])?$/;
 export const residentKey = (apt: string, slot: number) => (slot ? `${apt}~${slot}` : apt);
 /** la casa di una chiave di abitante */
 export const aptOfKey = (key: string) => key.split('~')[0]!;
@@ -1454,6 +1488,10 @@ export function shedGuard(citySeed: number, aptId: string): { armed: boolean } |
   return guardRoll(citySeed, aptId);
 }
 
+/** il figlio grande è fuori, al bar (shifts.ts): solo nelle villette aperte, e non in quella della festa */
+const sonOf = (citySeed: number, aptId: string) =>
+  partyVilla(citySeed) === aptId || villaAway(citySeed, aptId) ? null : rollSon(citySeed, aptId);
+
 /** la famiglia di una villetta: padre e madre sempre, i nonni quasi sempre [proposta] */
 function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
   const rf = mulberry32(hashSeed(citySeed, `${aptId}/famiglia`));
@@ -1467,6 +1505,7 @@ function rollFamily(citySeed: number, aptId: string): FamilyMember[] {
   if (rf() < 0.8 && !guardRoll(citySeed, aptId))
     out.push({ kind: 'nonno', slot: 2, bed: 'divano', awake: false });
   if (rf() < 0.8) out.push({ kind: 'nonna', slot: 3, bed: 'letto', awake: false });
+  if (sonOf(citySeed, aptId)) out.push({ kind: 'figlio', slot: 4, bed: 'letto', awake: false });
   return out;
 }
 
@@ -1704,7 +1743,10 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
     // la notte della festa: tutti svegli e fuori, e sul tavolo dei padrini le buste del regalo
     if (partyVilla(citySeed) === aptId) {
       for (const m of family) m.awake = true;
-      items.push({ id: `${aptId}:${items.length}`, kind: 'regalo', spot: 0, party: true });
+      // le buste, le due casse di vino e il maiale: `spot` è il posto (partySpots in villa.ts)
+      (['regalo', 'cassaVino', 'cassaVino', 'maialeArrosto'] as const).forEach((kind, spot) =>
+        items.push({ id: `${aptId}:${items.length}`, kind, spot, party: true }),
+      );
     }
     villaLoot(citySeed, aptId, items);
     // il cane alla catena in cortile: c'è sempre, ed è la trappola «cane» degli appartamenti (uno solo per casa)
@@ -1764,9 +1806,10 @@ function factoryLoot(citySeed: number, aptId: string, items: ApartmentRoll['item
   if (rf() < 0.4) add('bustaPaga', { drawer: Math.floor(rf() * 1000) });
 }
 
-/** L'orario di una persona (chiave di abitante), se stanotte ne ha uno: chi lavora a Navi. */
+/** L'orario di una persona (chiave di abitante), se stanotte ne ha uno: chi lavora a Navi, il figlio grande delle villette. */
 export function outingOf(citySeed: number, key: string): Outing | null {
   const apt = aptOfKey(key);
+  if (isVilla(apt)) return slotOfKey(key) === 4 ? sonOf(citySeed, apt) : null;
   return isShiftHome(apt) && !slotOfKey(key) ? rollShift(citySeed, apt) : null;
 }
 /** Dov'è una persona a quel secondo della notte (null: in quella casa non c'è). `off`: il suo orario è saltato */

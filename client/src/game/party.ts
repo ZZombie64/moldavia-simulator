@@ -184,7 +184,7 @@ export function createParty(o: {
     return m;
   };
 
-  // ---- il tendone, le tavolate, il maiale
+  // ---- il tendone, le tavolate (il maiale, il vino e le buste si rubano: items/loot.ts)
   add('tendone', at(PARTY.tent.x, PARTY.tent.z), v.turn + Math.PI / 2, {
     variant: 'accese',
     stretch: [1, 1, PARTY.tent.depth],
@@ -194,7 +194,6 @@ export function createParty(o: {
     const c = at(t.x, t.z, 0.4);
     return o.phys.box(c.x, c.y, c.z, 0.85, 0.4, 2.0, [0, v.turn, 0]);
   });
-  add('maiale-arrosto', at(PARTY.pig.x, PARTY.pig.z, PARTY.top), v.turn);
   const lights: PointLight[] = [-2.6, 2.6].map((z) => ({
     pos: at(PARTY.tent.x, z, 2.7),
     col: new THREE.Vector3(1.0, 0.75, 0.42).multiplyScalar(1.6),
@@ -808,7 +807,7 @@ export function createParty(o: {
           ev.caught = me.feet.clone();
           ev.lines.push(
             seen.some((g) => g.role === onDuty)
-              ? L('«Al ladro! Le buste!»', '“Thief! The envelopes!”', '«¡Al ladrón! ¡Los sobres!»')
+              ? L('«Al ladro! Fermatelo!»', '“Thief! Stop him!”', '«¡Al ladrón! ¡Paradlo!»')
               : seen.some((g) => g.role === 'nonna')
                 ? L(
                     'La nonna lascia cadere i piatti: «Ladri!»',

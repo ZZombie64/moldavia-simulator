@@ -861,8 +861,11 @@ sta nel corridoio: è il primo posto da tenere d'occhio.
 
 **Nel gioco dal 17 dicembre** (ramo `villette-cantina`): le sei casette sono aperte, con la famiglia (padre e madre
 sempre, nonno e nonna quasi sempre), il risveglio a catena, la finestrella, la botola, la stufa coi soldi, il
-televisore che copre il rumore e il cane alla catena. Mancano ancora il figlio grande che torna tardi, il fruscio dopo
-l'una, il salame per il cane e i figli piccoli nel lettino (per ora la culla).
+televisore che copre il rumore e il cane alla catena.
+
+**Il figlio grande, la roba della festa e il fruscio** (30 dicembre, ramo `navi-turni`; regole e numeri in
+`docs/turni-navi.md`, §9) [proposta]: in una villetta aperta su due il figlio torna dal bar fra l'1:45 e le 3; se trova
+la porta aperta o il cane sparito sveglia tutti, se no va a dormire sul tappeto e **lascia la porta non chiusa a chiave**.
 
 **Sistemate il 17 dicembre** (ramo `villette-sistemate`, dopo la prova di Phil) [proposta, i numeri]:
 
@@ -898,7 +901,7 @@ accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta
 - **Cosa c'è:** in cantina damigiane di vino, barattoli di conserve, il salame appeso, la bicicletta; in casa i soldi
   **nascosti**: nel materasso della nonna, nel cassetto della stufa sotto la cenere, nella scatola dei bottoni,
   dietro l'icona. Uno o due nascondigli per casa, mai gli stessi.
-- **Il televisore del nonno:** finché è acceso copre il rumore nella stanza (barra RUMORE ridotta). Verso l'una le
+- **Il televisore del nonno:** finché è acceso copre il rumore nella stanza (barra RUMORE ridotta). Alle 2:30 le
   trasmissioni finiscono e resta il fruscio: copre meno. Se lo si spegne, il nonno si sveglia per il silenzio.
 - **La stufa:** per prendere i soldi sotto la cenere si tiene E qualche secondo, e la cenere fa tossire (rumore).
 - **Il cane alla catena** in cortile: abbaia a chi entra nel cerchio della catena. Fred lo calma come gli altri; col

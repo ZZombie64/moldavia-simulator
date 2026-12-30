@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import {
   COMBO,
   L,
@@ -24,6 +25,7 @@ const RESIDENT_LINES: Record<string, string[]> = tl(
     nonno: ['Il nonno si alza con la scopa in mano. Scappa!'],
     ubriaco: ['L’ubriaco si sveglia: «Chi è? Ti spacco la faccia!»'],
     operaio: ['L’operaio è in piedi: «Chi c’è? Fuori da casa mia!»'],
+    figlio: ['Il figlio grida: «Mamma! Papà! C’è gente in casa!»'],
     moglie: ['La moglie ha sentito: «C’è qualcuno in casa! Aiuto!»'],
     padre: ['Il padre salta giù dal letto: «Chi c’è in casa?!»'],
     madre: ['La madre si sveglia: «Ion! Ion, svegliati, ci sono i ladri!»'],
@@ -33,6 +35,7 @@ const RESIDENT_LINES: Record<string, string[]> = tl(
     nonno: ['Grandpa gets up, broom in hand. Run!'],
     ubriaco: ['The drunk wakes up: “Who’s that? I’ll smash your face in!”'],
     operaio: ['The worker is on his feet: “Who’s there? Out of my house!”'],
+    figlio: ['The son shouts: “Mum! Dad! There’s someone in the house!”'],
     moglie: ['The wife heard you: “There’s someone in the house! Help!”'],
     padre: ['The father jumps out of bed: “Who’s in the house?!”'],
     madre: ['The mother wakes up: “Ion! Ion, wake up, there are thieves!”'],
@@ -42,6 +45,7 @@ const RESIDENT_LINES: Record<string, string[]> = tl(
     nonno: ['El abuelo se levanta con la escoba en la mano. ¡Corre!'],
     ubriaco: ['El borracho se despierta: «¿Quién es? ¡Te parto la cara!»'],
     operaio: ['El obrero está en pie: «¿Quién va? ¡Fuera de mi casa!»'],
+    figlio: ['El hijo grita: «¡Mamá! ¡Papá! ¡Hay gente en casa!»'],
     moglie: ['La mujer os ha oído: «¡Hay alguien en casa! ¡Socorro!»'],
     padre: ['El padre salta de la cama: «¡¿Quién hay en casa?!»'],
     madre: ['La madre se despierta: «¡Ion! ¡Ion, despierta, hay ladrones!»'],
@@ -301,6 +305,19 @@ export function homeMessages(n: NightParts, body: Body) {
       const c = apt?.doorCenter;
       if (c) sfx.place([c.x, c.y, c.z]);
       if (msg.by === net.selfId) makeNoise(0.5, 'porta');
+    },
+    unlocked(msg) {
+      const c = loot.apartments().find((a) => a.id === msg.door)?.doorCenter;
+      if (!c) return;
+      sfx.place([c.x, c.y, c.z]);
+      if (d.camera.getWorldPosition(new THREE.Vector3()).distanceTo(c) < 25)
+        toast(
+          L(
+            'La porta sbatte, ma la chiave non gira: non ha chiuso.',
+            'The door slams, but no key turns: he didn’t lock it.',
+            'La puerta se cierra de golpe, pero la llave no gira: no ha cerrado.',
+          ),
+        );
     },
     gate(msg) {
       villaGates.sync(net.world.gates, partyApt);

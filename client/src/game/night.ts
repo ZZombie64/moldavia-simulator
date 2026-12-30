@@ -118,6 +118,7 @@ export function createNight(d: NightDeps) {
     sightBlocked,
     residents,
     signs,
+    villaTvs,
     traps,
     secrets,
     drawers,
@@ -617,6 +618,7 @@ export function createNight(d: NightDeps) {
     militia.dispose();
     residents.dispose();
     signs.dispose();
+    villaTvs.dispose();
     party?.dispose();
     porters?.dispose();
     booths.dispose();
