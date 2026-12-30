@@ -124,7 +124,7 @@ export class Driving {
           : undefined,
       ride: m.ride === 1 || m.ride === -1 ? m.ride : undefined,
     });
-    if (this.room.vehicle === 'furgone') this.room.van.shutOnTheMove();
+    this.room.trunk.shutOnTheMove();
     this.room.van.follow();
   }
 
@@ -200,23 +200,6 @@ export class Driving {
       ),
     );
     return true;
-  }
-
-  /** roba mollata dentro il baule aperto: viaggia con la macchina */
-  stow(userId: string, item: string, pos: Vec3, rot: [number, number, number, number]) {
-    const s = this.room.world.items[item];
-    const c = this.room.clients.get(userId);
-    if (this.room.phase !== 'night' || !c || s?.at !== 'held' || s.by !== userId) return;
-    if (!this.room.car.trunk || !this.near(c.state.pos)) return;
-    const nums = [...pos, ...rot];
-    if (nums.length !== 7 || !nums.every((n) => typeof n === 'number' && Number.isFinite(n)))
-      return;
-    // nel furgone non conta dove: si impila tutto dietro
-    if (this.room.vehicle === 'furgone') return this.room.van.put(userId, item);
-    // dentro il vano del baule (sistema della macchina: x avanti, origine a terra)
-    const [x, y, z] = pos;
-    if (x < -2.4 || x > -1.0 || y < 0 || y > 1.4 || Math.abs(z) > 1) return;
-    this.room.loot.set(item, { at: 'trunk', pos, rot }, userId);
   }
 
   near(p: Vec3) {

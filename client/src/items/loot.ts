@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import {
   ITEMS,
+  itemKindOf,
+  type CarKind,
   buildingOf,
   rollApartment,
   type ItemKind,
@@ -178,17 +180,17 @@ export function createLoot(
     for (const it of list) show(it, w.items[it.id]);
   };
   let world: WorldState | null = null;
-  /** il modello della macchina della banda (origine a terra): la roba nel baule ci sta attaccata */
-  let trunk: THREE.Object3D | null = null;
-  /** la roba nel vano del furgone, e se ci sono gli scaffali */
+  /** la roba nel baule o nel vano del furgone, che mezzo è, e se ci sono gli scaffali */
   let hold: ReturnType<typeof createHold> | null = null;
+  let bay: CarKind = 'berlina';
   let shelves = false;
   const stack = () =>
     hold?.sync(
       Object.entries(world?.items ?? {}).flatMap(([id, s]) => {
-        const kind = s.at === 'van' && items.get(id)?.kind;
+        const kind = s.at === 'trunk' && itemKindOf(world!.lootSeed, id);
         return kind ? [{ id, kind }] : [];
       }),
+      bay,
       shelves,
     );
   /** lega l'oggetto sul portapacchi del motorino (vehicles/moped.ts); null: non c'è più niente legato */
@@ -218,10 +220,7 @@ export function createLoot(
 
   const show = (it: LootItem, state: ItemState | undefined) => {
     const visible = state
-      ? state.at === 'world' ||
-        (state.at === 'trunk' && !!trunk) ||
-        (state.at === 'barca' && !!boat) ||
-        (state.at === 'moped' && !!rack)
+      ? state.at === 'world' || (state.at === 'barca' && !!boat) || (state.at === 'moped' && !!rack)
       : !it.carried &&
         !!world &&
         (it.yard || world.openDoors.includes(it.apt)) &&
@@ -241,9 +240,6 @@ export function createLoot(
     if (state?.at === 'world') {
       obj.position.set(...state.pos);
       obj.rotation.y = (it.id.length * 1.7) % 6.28;
-    } else if (state?.at === 'trunk') {
-      obj.position.set(...state.pos);
-      obj.quaternion.set(...state.rot);
     } else if (state?.at !== 'moped' && state?.at !== 'barca') {
       obj.position.copy(it.home.pos);
       obj.rotation.y = it.home.yaw;
@@ -258,8 +254,7 @@ export function createLoot(
     glint.position.y = ITEMS[it.kind].hands ? 0.7 : 0.25;
     glint.visible = false;
     obj.add(glint);
-    if (state?.at === 'trunk') trunk!.add(obj);
-    else if (state?.at === 'barca') boat!(state.n).add(obj);
+    if (state?.at === 'barca') boat!(state.n).add(obj);
     else if (state?.at !== 'moped') scene.add(obj);
     it.obj = obj;
   };
@@ -333,17 +328,20 @@ export function createLoot(
         seals.set(id, o);
       }
     },
-    /** la roba nel baule va attaccata a questo (il modello della macchina, origine a terra) */
-    setTrunk(obj: THREE.Object3D) {
-      trunk = obj;
-      hold = createHold(obj);
+    /**
+     * la roba nel baule va attaccata a questo (il modello della macchina, origine a terra); `ajar`: se è tanta il
+     * coperchio non chiude
+     */
+    setTrunk(obj: THREE.Object3D, ajar: (rad: number) => void) {
+      hold = createHold(obj, ajar);
     },
     /** la barca del porto: dove sta ogni posto del carico; null quando non c'è */
     setBoat(fn: typeof boat) {
       boat = fn;
     },
-    /** gli scaffali nel furgone: la roba piccola ci va sopra */
-    setShelves(on: boolean) {
+    /** che mezzo usa la banda: il baule è il suo; e se nel furgone ci sono gli scaffali */
+    setBay(kind: CarKind, on: boolean) {
+      bay = kind;
       shelves = on;
       stack();
     },

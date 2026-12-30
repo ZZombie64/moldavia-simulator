@@ -11,6 +11,7 @@ import {
   type LobbyState,
   type Role,
   type UpgradeId,
+  carKind,
   garageOf,
 } from '@game/shared';
 // prima di tutto: la lingua scelta deve valere già per i testi che si preparano caricando
@@ -216,7 +217,7 @@ async function main() {
   // il motorino di Fred: come la macchina, vive fuori dalla sessione
   const moped = createMoped(scene, phys, (x, z) => city.heightAt(x, z));
   loot.setRack((o) => moped.setLoad(o));
-  loot.setTrunk(car.ground);
+  loot.setTrunk(car.ground, (rad) => car.leaveAjar(rad));
   const garage = new Garage(scene, phys, camera, car);
   phys.settle();
   // gli achievement della banda: la bacheca nel garage e il cartellino quando ne arriva uno
@@ -549,7 +550,11 @@ async function main() {
         if (game?.phase === want) game.moveHome();
       }
       garage.setGang(lobby.gang, want === 'day');
-      loot.setShelves(!!lobby.gang.van?.parts?.includes('scaffali'));
+      // nel colpo il mezzo è sempre l'auto rubata, che ha il baule dell'auto della fuga
+      loot.setBay(
+        lobby.phase === 'night' && n.world?.heist ? 'fuga' : carKind(lobby.gang),
+        !!lobby.gang.van?.parts?.includes('scaffali'),
+      );
       // il 70cc di Prigozhin: ce l'ha montato se chi fa Fred l'ha comprato
       const fred = lobby.players.find((p) => p.role === 'fred');
       moped.tuned = !!fred && hasBoost(gearOf(lobby.gang, fred.id), 'motore70');

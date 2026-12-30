@@ -120,14 +120,18 @@ Ponchutov lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia».
 Aggiustato, **si scambia con la macchina** [deciso da Phil, 26 dicembre; numeri: proposta]: in officina, sul ponte o da
 Ponchutov, alla voce MEZZI si sceglie fra berlina, auto della fuga e furgone. Se ne usa uno solo, si cambia di giorno, con
 nessuno a bordo e niente dentro; gli altri due stanno nei posti del capannone coi loro pezzi e la loro vernice. Il furgone ha
-cinque posti (guida, accanto, tre dietro) e, al posto del baule, il vano: dodici cose, venti con gli scaffali (1.500). Dietro,
-con E, si carica tutto quello che si ha addosso o, a mani vuote, si tira giù l'ultima cosa; i portelloni si aprono da soli e
-si chiudono partendo; la roba si vede impilata nel vano. All'alba si vende se il furgone è nel garage, lì davanti o accanto. Quello rimasto a bordo di un mezzo
-lontano da casa è perso, e il riepilogo lo dice. Si guida come la macchina: cambio a mano, quattro marce.
+cinque posti (guida, accanto, tre dietro) e, al posto del baule, il vano: ci si carica come nel baule delle altre (sotto). Si guida come la macchina: cambio a mano, quattro marce.
 I pezzi sono quelli della macchina, stessi posti e livelli, a una volta e mezza il prezzo (450, 1.050, 2.100); di serie pesa
 cinque quintali in più, spinge da sotto, finisce presto i giri e fa rumore (la marmitta di livello 1 lo dimezza). Chi aveva
 comprato i vecchi pezzi del furgone tiene tutti e tre i livelli di motore o marmitta: costavano quanto quelli. Nel colpo in
 banca resta a casa: si usa sempre l'auto rubata, in quattro.
+
+**Baule e vano: solo la roba pesante** [deciso da Phil, 30 dicembre; quante cose: proposta] (`shared/src/trunk.ts`). Vale per
+tutti e tre i mezzi: quattro cose nella berlina, tre nell'auto della fuga, dieci nel furgone, quattordici con gli scaffali
+(1.500). Ci va solo quello che si porta a due mani; il resto sta addosso. Dietro, con E, si carica quello che si ha in mano o,
+a mani vuote, si tira giù l'ultima cosa. Il baule si apre da solo e si chiude partendo, la roba si vede impilata e il
+coperchio resta socchiuso se non ci sta sotto. All'alba si vende se il mezzo è nel garage, lì davanti o accanto; lontano da
+casa è persa, e il riepilogo lo dice.
 
 **Il disegno sui fianchi** (30 dicembre, ordine di Phil): in officina, col furgone sul ponte, la scheda DISEGNO. Si disegna o
 si scrive su un foglio a quadretti e lo vedono tutti, uguale sui due fianchi. I colori costano 200 lei una volta sola, poi si
@@ -464,10 +468,9 @@ manovella, baule che si apre a mano; come sono fatti: proposta]:
   sono fino a 26 m), l'acqua del lago, e di notte ogni tanto un treno o una civetta [proposta].
 - **Specchietti veri:** retrovisore interno e i due laterali mostrano davvero cosa c'è dietro
   (uno aggiornato per fotogramma, solo per chi è seduto).
-- **Baule a mano:** da dietro la macchina E apre e chiude il coperchio. Con il baule aperto la roba pesante che
-  si trascina si **butta dentro** (clic o la si molla lì): resta nel baule e viaggia con la macchina, la vede
-  tutti, si riprende con E. Il server controlla che il baule sia aperto e che tu sia vicino.
-  Se all'alba la macchina è parcheggiata nella base, la roba nel baule si vende [proposta].
+- **Baule a mano:** da dietro la macchina, con niente in mano e niente dentro, E apre e chiude il coperchio. Con il baule
+  aperto la roba pesante si può anche **buttare dentro** (clic o la si molla lì). Quanta ce ne sta e come si carica: «Baule e
+  vano», più su. Il server controlla posto, distanza e che sia roba pesante.
 
 ### Mappa di carta (M) [deciso]
 
@@ -1101,7 +1104,7 @@ le ciminiere, il binario e il porto dove si caricavano le botti. Dopo il '91 la 
 Navi si raggiunge solo da **un ponte levatoio**, sempre alzato. Lo abbassa il guardiano del ponte, che è un amico dello
 **Zio Tolea**.
 
-- **Si paga di giorno, per la notte:** al bancone dello Zio Tolea, **500 lei** dalla cassa della banda (dal grado «Pezzi da novanta»). Quella notte il ponte è giù dalle 22 alle 4:30.
+- **Si paga di giorno, per la notte:** al bancone dello Zio Tolea, **500 lei** dalla cassa della banda (dal grado «Pezzi da novanta»). Quella notte il ponte è giù dalle 22 alle 5:15 [deciso da Phil, 30 dicembre; prima 4:30].
 - **All'alba il ponte si rialza** (con la sirena, dieci minuti prima). Chi è ancora di là ha tre modi per tornare:
   - **a nuoto**: si perde quello che si ha in mano e nelle borse; le tasche restano;
   - **con una barca rubata** al molo di Navi: rumorosa, va piano, si arriva al pontile degli orti, a sud del
@@ -1114,7 +1117,11 @@ Navi si raggiunge solo da **un ponte levatoio**, sempre alzato. Lo abbassa il gu
 - **Di giorno il ponte è giù** [proposta]: «sempre alzato» era stato deciso prima dell'ufficio NAVI, dove si va di giorno;
   alzato anche di giorno, l'ufficio non si raggiungerebbe più. Di notte è alzato, tranne quando si è pagato.
 - **Si paga al bancone**, 500 lei dal grado «Pezzi da novanta», ogni volta. La notte del gioco comincia all'una: il ponte
-  è giù da subito alle 4:30, e la sirena suona alle 4:10 (35 secondi veri, il tempo di attraversare).
+  è giù da subito alle 5:15, e la sirena suona alle 4:55 (35 secondi veri, il tempo di attraversare).
+- **Si alza solo la campata di Navi** [deciso da Phil, 30 dicembre]: quella del quartiere resta giù e sul ponte si cammina
+  fino al varco, dove di notte ci sono le transenne della milizia.
+- **Le case di Navi valgono il 20% in più** [deciso da Phil, 30 dicembre], per ripagare i 500 lei del ponte: vale per la
+  roba, per i nascondigli e per quello che si vede sull'etichetta (`NAVI_WORTH`, `shared/src/items.ts`). Le navi no.
 - **Col ponte su** dal quartiere non si passa neanche in acqua: la corrente ributta indietro. Da Navi si torna a nuoto, e
   quello che si ha in mano e nelle borse va a fondo; le tasche restano. La macchina nel lago si spegne.
 - **La macchina rimasta di là** costa 200 lei (o quello che c'è in cassa) e il giorno dopo è già in garage: a piedi non si
@@ -1171,7 +1178,7 @@ telefono diretto con loro: dentro il recinto rispondono in un minuto.
 ### Il porto e le navi [deciso da Phil, 17 dicembre; come si giocano: proposta]
 
 **Nel gioco dal 30 dicembre** [ordine di Phil; regole e numeri: proposta], per intero in `docs/porto.md`. Di notte si
-derubano rimorchiatore, chiatta, nave da crociera e ufficio del capitano. Sulle navi le guardie sono sveglie e fanno un giro
+derubano le cinque navi (rifatte da zero lo stesso giorno: ora anche battello e pontone) e l'ufficio del capitano. Sulle navi le guardie sono sveglie e fanno un giro
 fisso, uguale per tutti: vedono davanti a sé, sentono i passi sulla lamiera, e se ti vedono suona la sirena del porto. Si sale
 dalla passerella o dall'acqua, per le scalette e le reti (E). Al pontile a sud del ponte c'è una barca a motore da rubare:
 quattro posti, quattro cose pesanti, e si torna di là anche col ponte alzato. Quello che segue è l'idea di partenza.

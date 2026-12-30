@@ -34,6 +34,8 @@ export class CarNow {
   /** di quanto la alza il ponte del garage (solo da ferma e vuota) */
   raised = 0;
   trunkOpen = false;
+  /** quanto resta alzato il coperchio chiuso, se la roba sporge (rad) */
+  ajar = 0;
   lidAngle = 0;
   /** il cofano: aperto in officina, per guardare il motore */
   hoodOpen = false;

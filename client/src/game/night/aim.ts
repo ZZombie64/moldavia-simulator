@@ -262,7 +262,11 @@ export function createAim(n: NightParts) {
     if (car.raised > 0.02) return { focus, liftable };
     // il baule si apre solo guardandolo bene e da vicino (prima bastava passarci accanto)
     // i portelloni del furgone sono alti come una porta: basta averli davanti
-    if (!focus && !player.riding && lookingAt(car.trunkPoint(), 2, car.spec.cargo ? 0.8 : 0.94))
+    if (
+      !focus &&
+      !player.riding &&
+      lookingAt(car.trunkPoint(), 2, car.spec.bay === 'vano' ? 0.8 : 0.94)
+    )
       focus = { type: 'trunk', point: car.trunkPoint() };
     if (!focus && !player.riding && lookingAt(moped.point(), 2.4, 0.7))
       focus = { type: 'moped', point: moped.point() };

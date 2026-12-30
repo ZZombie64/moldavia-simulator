@@ -1,6 +1,7 @@
 import {
   GARAGE_INFO,
   ITEMS,
+  itemValue,
   L,
   NAVI_VILLAS,
   garageOf,
@@ -33,7 +34,7 @@ export function tipsFor(gang: GangState, lootSeed: number, apartments: Apartment
     .filter((a) => gang.bridge || !inNavi(a.id))
     .map((a) => {
       const roll = rollApartment(lootSeed, a.id);
-      const value = roll.items.reduce((s, i) => s + ITEMS[i.kind].value, 0);
+      const value = roll.items.reduce((s, i) => s + itemValue(i.id, i.kind), 0);
       return {
         apt: a,
         value,

@@ -236,9 +236,9 @@ function bridgeButton(g: GangState, act: LobbyActions) {
   b.className = g.bridge ? 'max' : !known || g.money < BRIDGE_PRICE ? 'poor' : '';
   b.disabled = !!g.bridge || !known || g.money < BRIDGE_PRICE;
   const what = L(
-    'Stanotte il ponte resta giù fino alle 4:30. Dopo si torna solo a nuoto, senza la roba',
-    'Tonight the bridge stays down until 4:30. After that you can only swim back, without the loot',
-    'Esta noche el puente se queda bajado hasta las 4:30. Después solo se vuelve a nado, sin el botín',
+    'Stanotte il ponte resta giù fino alle 5:15. Dopo si torna solo a nuoto, senza la roba',
+    'Tonight the bridge stays down until 5:15. After that you can only swim back, without the loot',
+    'Esta noche el puente se queda bajado hasta las 5:15. Después solo se vuelve a nado, sin el botín',
   );
   // la notte della paga lo sanno tutti, a Navi: lo Zio Tolea lo dice gratis
   const pay = payNight(gangSeed(CITY_SEED, g))
@@ -358,7 +358,7 @@ export function setupPause(text: typeof pauseText, onResume: () => void) {
 /** il conto col ricettatore: quanto valeva la roba, quanto toglie per quella già vista e quanto si tiene lui */
 function shareHtml(sum: NightSummary) {
   if (!sum.worth || sum.gameOver) return '';
-  const full = sum.stashed.reduce((n, s) => n + ITEMS[s.kind].value, 0);
+  const full = sum.stashed.reduce((n, s) => n + s.value, 0);
   const cut = Math.round((1 - FENCE_CUT) * 100);
   const rows: [string, string][] = [
     [L('Valore della roba', 'What the stuff is worth', 'Valor del botín'), `${full} lei`],
@@ -405,10 +405,10 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
           'Ni un calcetín. El perista se ríe de vosotros.',
         );
   const rows = sum.stashed
-    .filter((s) => ITEMS[s.kind].value)
+    .filter((s) => s.value)
     .map(
       (s) =>
-        `<tr><td>${esc(ITEMS[s.kind].name)}</td><td>${esc(s.by)}</td><td>${ITEMS[s.kind].value} lei</td></tr>`,
+        `<tr><td>${esc(ITEMS[s.kind].name)}</td><td>${esc(s.by)}</td><td>${s.value} lei</td></tr>`,
     )
     .join('');
   const lost = sum.lost

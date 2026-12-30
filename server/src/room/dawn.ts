@@ -59,17 +59,10 @@ export class Dawn {
         this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
         continue;
       }
-      // nel baule della macchina parcheggiata alla base: si vende anche quello
+      // nel baule, o nel vano del furgone: vale anche parcheggiato lì davanti
       if (s.at === 'trunk') {
         const by = this.room.loot.lastHolder.get(item) ?? '';
-        if (!allOut && inBase(this.room.car.pos)) this.room.loot.stashItem(item, by);
-        else gone(item, by);
-        continue;
-      }
-      // nel vano del furgone: vale anche parcheggiato lì davanti
-      if (s.at === 'van') {
-        const by = this.room.loot.lastHolder.get(item) ?? '';
-        if (!allOut && this.room.van.home()) this.room.loot.stashItem(item, by);
+        if (!allOut && this.room.trunk.home()) this.room.loot.stashItem(item, by);
         else gone(item, by);
         continue;
       }
@@ -101,6 +94,7 @@ export class Dawn {
       this.room.loot.stashedBy.push({
         kind: 'motoSidecar',
         by: this.room.names.get(sc.rider ?? '') ?? '',
+        value: ITEMS.motoSidecar.value,
       });
     }
     this.room.bikes.sidecar = null;

@@ -107,6 +107,30 @@ test('visti sulla nave: prima si può fermare, poi suona la sirena e arriva la m
   assert.equal(b!.all('siren').length, 1);
 });
 
+test('anche il custode del battello suona la sirena', async () => {
+  const [a, b] = await band('porto-battello', ['a', 'b']);
+  start([a!, b!]);
+  a!.go([PLACES.battello.x, 0, PLACES.battello.z]);
+  a!.say({ t: 'porter', bi: PLACES.battello.keeper!.bi });
+  assert.ok(until(() => !!b!.last('siren'), 15));
+});
+
+test('nel battello e nella baracca del pontone si entra scassinando', async () => {
+  const [a] = await band('porto-nuove', ['a']);
+  start([a!]);
+  for (const id of ['battello', 'pontone'] as const) {
+    const thing = placeLoot(a!.world.lootSeed, id).find((l) => !l.yard)!;
+    a!.go(atDoor(id));
+    a!.say({ t: 'pick', item: thing.id });
+    assert.notEqual(a!.last('item')?.item, thing.id, `${id}: a porta chiusa`);
+    a!.say({ t: 'place', place: id, act: 'porta' });
+    assert.equal(a!.last('door')!.door, id);
+    a!.say({ t: 'pick', item: thing.id });
+    assert.equal(a!.last('item')!.item, thing.id);
+    a!.say({ t: 'drop', item: thing.id, pos: atDoor(id) });
+  }
+});
+
 test('la porta delle cabine si scassina da poppa o da prua, le casse in stiva no', async () => {
   const [a] = await band('porto-porte', ['a']);
   start([a!]);

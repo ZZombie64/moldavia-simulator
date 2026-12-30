@@ -60,6 +60,8 @@ export interface CarSpec {
   hull: { x0: number; x1: number; y: number; hy: number };
   /** il tetto a cui ci si appoggia: metà lunghezza e larghezza, dove sta; col materasso più su */
   roof: { hx: number; hz: number; x: number; y: number; padded?: number };
+  /** dietro: un baule col coperchio, o il vano coi portelloni */
+  bay: 'baule' | 'vano';
   /** il vano dietro, da terra: dentro ci sta la roba */
   hold: { x0: number; x1: number; y0: number; y1: number; z: number };
   /** dove si guarda per aprirlo (da terra), e di quanto si apre (rad) */
@@ -80,8 +82,8 @@ export interface CarSpec {
   inertia: { x: number; y: number; z: number; at: number };
   /** baricentro: quanto più avanti della metà del passo, e quanto sopra il centro della scocca */
   com: { x: number; y: number };
-  /** dove sta il baricentro della roba che porta, e quanti kg al massimo; niente: la roba non si sente */
-  cargo?: { x: number; y: number; max: number };
+  /** dove sta il baricentro della roba che porta, e quanti kg quando è pieno */
+  cargo: { x: number; y: number; max: number };
 
   // ---- molle e gomme
   /** quanto più dure delle molle della berlina, davanti e dietro; `level`: sta sempre alla stessa altezza */
@@ -158,6 +160,7 @@ const berlina: CarSpec = {
   hub: HUB,
   hull: { x0: DECK, x1: HALF.x, y: -0.01, hy: HALF.y },
   roof: { hx: 0.6, hz: 0.66, x: -0.38, y: 0.76, padded: 0.92 },
+  bay: 'baule',
   hold: { x0: -HALF.x - 0.1, x1: DECK + 0.1, y0: 0.2, y1: 1.3, z: HALF.z },
   hatch: { at: [-1.75, 0.92, 0], open: LID_OPEN },
   seats: SEATS,
@@ -167,6 +170,8 @@ const berlina: CarSpec = {
   mass: MASS,
   inertia: { x: 420, y: 2600, z: 2100, at: 1350 },
   com: { x: 0, y: -0.07 },
+  // pieno sono un paio di termosifoni e il televisore: si sente, ma poco
+  cargo: { x: -1.65, y: 0.05, max: 150 },
   spring: { front: 1, rear: 1, level: false },
   antiroll: [ANTIROLL[0]!, ANTIROLL[1]!],
   rollStop: { soft: [0.16, ROLL_STOP.soft], k: 1 },
@@ -252,6 +257,7 @@ const furgone: CarSpec = {
   hub: B.wheelR,
   hull: { x0: B.cargo.x1, x1: B.nose, y: up(0.725), hy: 0.425 },
   roof: { hx: 1.68, hz: 0.84, x: -0.62, y: up(B.roofY - 0.09) },
+  bay: 'vano',
   hold: {
     x0: B.cargo.x0 - 0.1,
     x1: B.cargo.x1 + 0.05,

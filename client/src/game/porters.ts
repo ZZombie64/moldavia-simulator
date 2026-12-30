@@ -348,6 +348,12 @@ export function createPorters(d: PorterDeps) {
             'The harbour master saw you: he reaches for the siren!',
             'El capitán te ha visto: ¡alarga la mano hacia la sirena!',
           );
+        if (place === 'battello')
+          return L(
+            'Il custode del battello ti ha visto: cerca il pulsante della sirena!',
+            'The ferry caretaker saw you: he fumbles for the siren button!',
+            'El guarda del barco te ha visto: ¡busca el botón de la sirena!',
+          );
         if (place === 'municipio' || place === 'chiesa' || place === 'mercato')
           return {
             municipio: L(

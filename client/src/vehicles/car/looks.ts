@@ -433,7 +433,7 @@ export function createLooks(scene: THREE.Scene, chassis: Chassis) {
   /** baule e cofano sulle loro cerniere */
   function moveLids(dt: number) {
     // baule: il coperchio si alza sulla cerniera; aperto, il vano non ha più il tetto
-    const lt = st.trunkOpen ? spec().hatch.open : 0;
+    const lt = st.trunkOpen ? spec().hatch.open : st.ajar;
     st.lidAngle += Math.sign(lt - st.lidAngle) * Math.min(Math.abs(lt - st.lidAngle), dt * 2.5);
     for (const l of lids) l.rotation.z = -st.lidAngle;
     // le due ante del furgone girano sui cardini di lato, ognuna in fuori; la destra parte per prima (copre l'altra)

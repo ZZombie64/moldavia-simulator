@@ -55,6 +55,7 @@ export * from './market';
 export * from './clothesShop';
 export * from './armsDealer';
 export * from './mechanic';
+export * from './trunk';
 export * from './carParts';
 export * from './trophies';
 export * from './fresheners';
@@ -623,7 +624,7 @@ export interface NightSummary {
   /** quando è finita (ms): la distingue dalle altre anche se la banda riparte dalla notte 1 */
   at: number;
   night: number;
-  stashed: { kind: ItemKind; by: string }[];
+  stashed: { kind: ItemKind; by: string; value: number }[];
   lost: { kind: ItemKind; by: string }[];
   /** quanto valeva la roba per lo Zio Tolea, prima che si tenesse la sua parte (FENCE_CUT); nel colpo non c'è */
   worth?: number;
@@ -668,14 +669,12 @@ export type ItemState =
   | { at: 'world'; pos: Vec3 }
   | { at: 'held'; by: string }
   | { at: 'stash' }
-  /** nel baule della macchina: posizione e rotazione rispetto alla macchina */
-  | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] }
+  /** nel baule della macchina, o nel vano del furgone (trunk.ts): dove sta di preciso lo decide chi lo disegna */
+  | { at: 'trunk' }
   /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
   | { at: 'moped' }
   /** sulla barca a motore rubata al porto (harbour.ts), nell'ordine in cui è stato caricato */
-  | { at: 'barca'; n: number }
-  /** nel vano del furgone, quando è il mezzo in uso (al posto del baule): chiuso, non si vede */
-  | { at: 'van' };
+  | { at: 'barca'; n: number };
 
 export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
@@ -1037,8 +1036,9 @@ export type ClientMessage =
   /** salgo sulla (o scendo dalla) moto col sidecar */
   | { t: 'sidecarRide'; on: boolean; which?: JobRide | typeof GANG_MOTO_ID | typeof BOAT_ID }
   /** il furgone: legare o slegare quello rotto; in quello della banda, caricare o tirare giù l'ultima cosa */
-  | { t: 'van'; act: 'hook' | 'unload' }
-  | { t: 'van'; act: 'load'; items: string[] }
+  | { t: 'van'; act: 'hook' }
+  | { t: 'trunk'; act: 'unload' }
+  | { t: 'trunk'; act: 'load'; item: string }
   /** solo da chi la guida: dove sta la moto col sidecar */
   | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
   /** solo da chi guida il motorino: dove sta e come va */
@@ -1090,7 +1090,7 @@ export type ClientMessage =
   /** l'abitante armato che mi mirava ha sparato: mi ha preso? (lo dice chi era mirato) */
   | { t: 'resShot'; apt: string; hit: boolean }
   /** roba mollata nel baule aperto: dove si è fermata, rispetto alla macchina */
-  | { t: 'stow'; item: string; pos: Vec3; rot: [number, number, number, number] };
+  | { t: 'stow'; item: string };
 
 export type ServerMessage =
   /** key: serve a caricare le cassette via HTTP (server/src/tapes.ts) */

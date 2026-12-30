@@ -328,7 +328,7 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
     if (id !== 'lancia-guardia')
       stampAsset(ctx, id, SHORE_E - 0.6 - beam / 2, LAKE_WATER, z, Math.PI / 2, {
         rnd,
-        skip: ['chiatta', 'rimorchiatore'].includes(id) ? ['porta'] : undefined,
+        skip: ['porta'],
       });
   // le passerelle in discesa sul molo, e la rete che pende dalla crociera verso il lago (docs/porto.md)
   for (const g of GANGWAYS) {

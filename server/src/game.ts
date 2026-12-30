@@ -269,7 +269,9 @@ export function handleConnection(ws: GameSocket) {
       case 'sidecarRide':
         return room.bikes.rideSidecar(self.id, msg.on === true, msg.which);
       case 'van':
-        return room.van.message(self.id, msg);
+        return msg.act === 'hook' ? room.van.hook(self.id) : undefined;
+      case 'trunk':
+        return msg.act === 'load' ? room.trunk.load(self.id, msg.item) : room.trunk.unload(self.id);
       case 'sidecar':
         return room.bikes.driveSidecar(self.id, msg);
       case 'carCtl':
@@ -289,7 +291,7 @@ export function handleConnection(ws: GameSocket) {
       case 'landed':
         return room.bodies.landed(self.id, msg.body, msg.pos, msg.fall);
       case 'stow':
-        return room.driving.stow(self.id, msg.item, msg.pos, msg.rot);
+        return room.trunk.stow(self.id, msg.item);
       case 'move':
         // TODO: per ora il movimento è deciso dal client; validarlo lato server
         if (self.arrested || !isVec(msg.pos) || !Number.isFinite(msg.yaw)) return;

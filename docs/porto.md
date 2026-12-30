@@ -6,18 +6,23 @@ dicembre]**; dove non è scritto altro, regole, numeri e percorsi sono **[propos
 
 ## In breve
 
-Si paga il ponte (500 lei), si arriva al molo di Navi e si sceglie quanto osare. Quattro colpi, dal più facile al più
-difficile, tutti nella stessa notte se si fa in tempo prima delle 4:30:
+Si paga il ponte (500 lei), si arriva al molo di Navi e si sceglie quanto osare. Sei colpi, dal più facile al più
+difficile; il ponte resta giù fino alle 5:15. A destra quanto vale in media quello che c'è, senza le casseforti:
 
-| Posto                | Chi guarda                             | Come si entra                        | Cosa c'è                                                  |
-| -------------------- | -------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
-| **Rimorchiatore**    | nessuno, ma si vede dalla chiatta      | passerella, o si salta a bordo       | bussola, timone, vodka o radio in timoneria               |
-| **Chiatta**          | il vecchio marinaio, sveglio, che gira | a bordo libera; casetta: lucchetto 1 | in stiva casse di sigarette e vodka; caviale in casetta   |
-| **Nave da crociera** | un guardiano in coperta, uno di sotto  | passerella o rete; corridoio: 1      | sedici cabine (roba in nove), bussola e timone in plancia |
-| **Torre**            | il capitano, che sonnecchia in ufficio | porta blindata: 2                    | la cassaforte del porto                                   |
+| Posto                | Chi guarda                                    | Come si entra                                                      | Cosa c'è                                                                                                                 | Lei   |
+| -------------------- | --------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----- |
+| **Pontone**          | nessuno                                       | passerella; baracca: lucchetto 1                                   | roba da pescatori: alcol, damigiana, batteria, un motore                                                                 | 510   |
+| **Rimorchiatore**    | nessuno, ma si vede dalla chiatta             | passerella, o si salta a bordo                                     | bussola e timone in timoneria; in cabina e in coperta altre due cose                                                     | 640   |
+| **Battello**         | il custode, seduto al bar, guarda verso poppa | salone: 1, da poppa davanti a lui o da prua alle sue spalle        | la cassa del bar, altre quattro cose nel salone; sopra, il timone                                                        | 1.000 |
+| **Chiatta**          | il vecchio marinaio, sveglio, che gira        | a bordo libera; casetta: lucchetto 1                               | in stiva casse di sigarette e vodka; in casetta caviale e busta paga                                                     | 1.560 |
+| **Nave da crociera** | un guardiano in coperta, uno di sotto         | passerella o rete; corridoio: 1, da poppa, da prua o dalla cambusa | quattordici cabine, ufficio, cambusa, salone (undici cose in tutto), bussola e timone in plancia; la cassaforte di bordo | 2.270 |
+| **Torre**            | il capitano, che sonnecchia in ufficio        | porta blindata: 2                                                  | la cassaforte del porto                                                                                                  | 640   |
 
 La differenza dalle case: qui **chi fa la guardia è sveglio e cammina**. Non si aspetta che si addormenti: si impara il suo
-giro. Il battello e il pontone per ora restano chiusi.
+giro.
+
+Le cinque navi sono rifatte da zero il 30 dicembre [deciso da Phil: più belle, e pensate per essere derubate]: ognuna ha
+almeno due strade per entrare, posti dove nascondersi e la roba in vista sui mobili.
 
 ## La regola delle guardie
 
@@ -41,20 +46,20 @@ Le navi hanno la prua a nord e il fianco destro al molo. Coordinate del mondo; i
 ```
  NORD  z −235 ┌──────────────┐
               │ torre        │  capitano, cassaforte
-       −224   │ [pontone]    │  chiuso
+       −224   │ PONTONE      │═ passerella (z −223)
        −214   │ scaletta     │◄─ si risale dall'acqua
               │ ┌──────────┐ │
        −212   │ │ NAVE DA  │ │
          …    │ │ CROCIERA │═╪═ passerella (z −184)
        −162   │ └──────────┘ │
        −159   │ rete         │◄─ si risale
-       −142   │ [battello]   │  chiuso
+       −143   │ BATTELLO     │═ passerella (z −132)
        −126   │ scaletta     │◄─ si risale
        −117   │ rimorchiatore│
        −107   │ scaletta/rete│◄─ si risale
         −92   │ CHIATTA      │═ passerella, o dal bordo
         −76   │ lancia       │  ferma; con l'allarme gira
-        −58   ╞══ PONTE ═════╡  giù fino alle 4:30
+        −58   ╞══ PONTE ═════╡  giù fino alle 5:15
         −28   │ pontile      │  la barca col motore (z −30)
  SUD          └──────────────┘
       lago ◄── x 300 ──► molo, strada (x 322), magazzini
@@ -64,14 +69,15 @@ Le navi hanno la prua a nord e il fianco destro al molo. Coordinate del mondo; i
 
 ### Dei ladri
 
-| Da      | A                | Strada A (veloce)                      | Strada B (di nascosto)                                |
-| ------- | ---------------- | -------------------------------------- | ----------------------------------------------------- |
-| molo    | chiatta          | passerella a metà nave                 | da prua, dietro il telone, mentre lui è a poppa       |
-| coperta | stiva            | scaletta di poppa (E), davanti al giro | si cala dal bordo della mastra, a prua, senza scala   |
-| molo    | nave da crociera | passerella, la vede chi è in coperta   | rete sul fianco del lago: a nuoto dalla scaletta      |
-| coperta | cabine           | porta di poppa, serratura 1            | porta di prua, serratura 1, più lontana dalla scala   |
-| coperta | salone e plancia | scala di poppa, poi dentro al salone   | nessuna: chi sale in plancia ha una sola via d'uscita |
-| Navi    | quartiere        | ponte, fino alle 4:30                  | barca rubata dal pontile (z −28), a qualunque ora     |
+| Da      | A                | Strada A (veloce)                     | Strada B (di nascosto)                               |
+| ------- | ---------------- | ------------------------------------- | ---------------------------------------------------- |
+| molo    | chiatta          | passerella a metà nave                | da prua, dietro il telone, mentre lui è a poppa      |
+| coperta | stiva            | scala di poppa, a piedi               | scaletta di prua (E), sotto il telone                |
+| molo    | nave da crociera | passerella, la vede chi è in coperta  | rete sul fianco del lago: a nuoto dalla scaletta     |
+| coperta | cabine           | porta di poppa o di prua, serratura 1 | porta della cambusa, sul lago, accanto alla rete     |
+| coperta | salone e plancia | scala di poppa, poi quella del salone | scala di prua; dalla plancia giù per la scaletta (E) |
+| molo    | salone battello  | porta di poppa, davanti al custode    | porta di prua: il custode volta le spalle            |
+| Navi    | quartiere        | ponte, fino alle 5:15                 | barca rubata dal pontile (z −28), a qualunque ora    |
 
 Ogni nave ha **due vie d'uscita**: la passerella e l'acqua. Buttarsi salva la pelle ma fa perdere quello che si ha in mano.
 
@@ -81,7 +87,7 @@ Punti nel sistema della nave (x verso prua, z verso il molo); fra parentesi i se
 
 - **Marinaio della chiatta**, 1 m/s, un giro di poco più di un minuto: poppa, a fumare (14) → fianco del molo → prua
   (8) → fianco del lago → poppa. Passa sul bordo largo 80 cm attorno alla stiva e guarda dentro solo dalle soste.
-  Finestra per la stiva: da quando lascia la scaletta a quando arriva a prua e si gira.
+  Finestra per la stiva: da quando lascia la poppa a quando arriva a prua e si gira.
 - **Guardiano di coperta della crociera**, 1,1 m/s: passerella (12) → fianco del molo → prua (6) → fianco del lago →
   poppa (8) → passerella. Il fianco del lago è scoperto per mezzo giro: è il momento della rete.
 - **Guardiano di sotto della crociera**, 0,9 m/s: corridoio avanti e indietro, soste ai due capi (10 e 10). Le cabine sono
@@ -91,7 +97,7 @@ Punti nel sistema della nave (x verso prua, z verso il molo); fra parentesi i se
 ### Della milizia
 
 La milizia di Navi arriva sulla strada del molo e **sale a bordo dalla passerella**, mai dall'acqua. I punti sono nel
-grafo di `world/nav.ts`: molo → passerella → coperta → porte → corridoio. In stiva scende dalla scaletta. Chi scappa in
+grafo di `world/nav.ts`: molo → passerella → coperta → porte → corridoio. In stiva scende dalla scala, e arriva in timoneria, in plancia e nella baracca. Chi scappa in
 acqua o in barca le scappa facilmente: un inseguimento sull'acqua non c'è.
 
 ## La barca rubata
@@ -104,10 +110,13 @@ La barca di lamiera col fuoribordo, al pontile a sud del ponte.
 - Si accosta al **pontile della spiaggetta**, sulla riva del quartiere (z 100): una quarantina di secondi di traversata.
   Quello che resta sulla barca all'alba è perso; la barca torna al suo posto.
 - La corrente che di notte ferma chi parte dal quartiere non ferma la barca.
+- Col ponte alzato si cammina sul ponte fino alle transenne, davanti al varco di Navi: chi si butta di sotto trova la
+  corrente e non tocca l'altra riva.
 
 ## Il bottino
 
-Le casse pesano e si portano a mano: o si fa la catena fino alla macchina sul molo, o si riempie la barca. Quello che c'è lo
+Le casse pesano e si portano a mano: o si fa la catena fino alla macchina sul molo (nel baule ne entrano quattro, tre in
+quella della fuga, dieci nel furgone), o si riempie la barca. Quello che c'è lo
 decide il seme della notte, uguale per tutti; i valori stanno in `shared/src/items.ts`.
 
 ## Dove sta il codice
@@ -123,7 +132,7 @@ decide il seme della notte, uguale per tutti; i valori stanno in `shared/src/ite
 | la barca (mezzo «barca»)                     | `client/src/vehicles/sidecar.ts`, `glide.ts` |
 | prove                                        | `server/test/porto.test.ts`                  |
 | la milizia a bordo                           | `client/src/world/nav.ts`                    |
-| i modelli                                    | `blender/navi/navi.py`                       |
+| i modelli                                    | `blender/navi/flotta.py`, `cantiere.py`      |
 
 ## L'ordine dei lavori (fatti tutti il 30 dicembre)
 
@@ -136,4 +145,4 @@ decide il seme della notte, uguale per tutti; i valori stanno in `shared/src/ite
 
 ## Restano fuori per ora
 
-Battello e pontone da derubare; campana di bordo, oblò e storione da prendere; il cambio della guardia delle due; il motore fuoribordo da rubare; la fabbrica.
+Campana di bordo, oblò e storione da prendere; il cambio della guardia delle due; il motore fuoribordo da rubare; la fabbrica.

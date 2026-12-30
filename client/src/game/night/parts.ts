@@ -17,7 +17,7 @@ import {
   BRIBE_DELAY,
   TOOL_USES,
   usesLeft,
-  vanSpace,
+  trunkSpace,
   type ToolId,
   inBank,
   liftRestMs,
@@ -280,7 +280,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
         }),
         slots: toolSlots(g),
         weapon: armed,
-        heavy: grab.held?.kind ?? null,
+        heavy: grab.held ?? null,
         notes:
           `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name + uses(t), TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
           `${armed ? li(`${WEAPONS[armed].name} · Q`, guns.text(armed)) : ''}</ul>` +
@@ -304,18 +304,9 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
       makeNoise(Math.min(8, speed * 0.9) * BUMP_NOISE, 'roba');
       if (speed > 3.5) sfx.drop([pos.x, pos.y, pos.z]);
     },
-    settled(id, pos, rot) {
+    settled(id, pos) {
       // fermo dentro il baule aperto: viaggia con la macchina
-      if (car.trunkOpen && car.inTrunk(pos)) {
-        const l = car.toLocal(pos, rot);
-        net.send({
-          t: 'stow',
-          item: id,
-          pos: [l.pos.x, l.pos.y, l.pos.z],
-          rot: [l.rot!.x, l.rot!.y, l.rot!.z, l.rot!.w],
-        });
-        return;
-      }
+      if (car.trunkOpen && car.inTrunk(pos)) return net.send({ t: 'stow', item: id });
       const at: Vec3 = [pos.x, pos.y, pos.z];
       net.send({ t: 'drop', item: id, pos: elevator?.place(at) ?? at });
     },
@@ -535,14 +526,17 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   });
   /** la banda gira col furgone (nel colpo no: lì c'è sempre l'auto rubata) */
   const onVan = () => !heist && carKind(net.lobby.gang) === 'furgone';
-  /** il suo vano, al posto del baule: quante cose ci sono e quante ce ne stanno. null: c'è il baule */
+  /**
+   * il baule, o il vano del furgone (shared/src/trunk.ts): quante cose ci sono e quante ce ne stanno. null: nel colpo dal
+   * baule passano i sacchi, e di giorno non si carica
+   */
   const hold = () =>
-    onVan()
-      ? {
-          n: Object.values(net.world.items).filter((s) => s.at === 'van').length,
-          max: vanSpace(net.lobby.gang.van),
-        }
-      : null;
+    heist || isDay
+      ? null
+      : {
+          n: Object.values(net.world.items).filter((s) => s.at === 'trunk').length,
+          max: trunkSpace(net.lobby.gang),
+        };
   /** apre o chiude il baule; prima la posizione: il server controlla che si sia lì vicino */
   function turnTrunk() {
     sendPlace();

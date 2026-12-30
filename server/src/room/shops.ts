@@ -82,9 +82,9 @@ export class Shops {
     this.room.toast(
       T(() =>
         L(
-          `${c.state.name} ha pagato il guardiano: stanotte il ponte di Navi è giù fino alle 4:30`,
-          `${c.state.name} paid the keeper: tonight the Navi bridge is down until 4:30`,
-          `${c.state.name} ha pagado al guarda: esta noche el puente de Navi está bajado hasta las 4:30`,
+          `${c.state.name} ha pagato il guardiano: stanotte il ponte di Navi è giù fino alle 5:15`,
+          `${c.state.name} paid the keeper: tonight the Navi bridge is down until 5:15`,
+          `${c.state.name} ha pagado al guarda: esta noche el puente de Navi está bajado hasta las 5:15`,
         ),
       ),
     );
