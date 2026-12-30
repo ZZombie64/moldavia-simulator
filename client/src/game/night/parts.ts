@@ -1,3 +1,4 @@
+import { insideRails } from '../galleries';
 import * as THREE from 'three';
 import {
   GROCERIES,
@@ -252,7 +253,8 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
       f.z - Math.cos(player.yaw) * 0.7,
     ];
     // in ascensore un passo avanti è già oltre la parete: resta sul pavimento della cabina
-    return elevator?.place(pos) ?? pos;
+    // sul ballatoio, un passo avanti è già oltre la ringhiera
+    return insideRails(d.city.stairwells, f, elevator?.place(pos) ?? pos);
   };
 
   const inv = createInventory(

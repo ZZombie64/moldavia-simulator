@@ -6,6 +6,7 @@ import { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
 import { Skin, onFloor } from '../grime';
 import { wearLane } from '../spiazzo';
+import { underGallery } from './ballatoio';
 import type { Edges } from './pavement';
 import {
   BENCHES,
@@ -862,6 +863,7 @@ export function buildGreen(
     Math.max(Math.abs(x), Math.abs(z)) < HALF - 2 &&
     roadNet.fromEdge(x, z) > 0.3 &&
     !inBuilding(x, z) &&
+    !underGallery(x, z) &&
     footwear(x, z) < 0.3 &&
     DITCH.nearest(x, z).d > 3 &&
     // sui campetti e sulla piastra del basket (courtyards.ts) non cresce niente
@@ -901,7 +903,7 @@ export function buildGreen(
           ? [along * b.w, (rnd() < 0.5 ? -1 : 1) * (b.d / 2 + 0.22)]
           : [(rnd() < 0.5 ? -1 : 1) * (b.w / 2 + 0.22), along * b.d];
       const [x, z] = buildingWorld(b, lx, lz);
-      if (roadNet.fromEdge(x, z) < 0.2 || keepClear(x, z)) continue;
+      if (roadNet.fromEdge(x, z) < 0.2 || keepClear(x, z) || underGallery(x, z)) continue;
       weed('ciuffo-erba', x, ctx.heightAt(x, z), z, pick(['verde', 'secca', 'bassa']));
     }
   }

@@ -1,3 +1,4 @@
+import { TOWER } from './city/ballatoio';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { FLOOR_H } from './context';
@@ -144,34 +145,38 @@ export function createNav(city: City, phys: Physics) {
       prevTop = b;
     }
   }
-  // il palazzo col ballatoio: dalla nicchia al ballatoio, lungo il ballatoio fino alla scala esterna, su per una
-  // rampa, indietro per la passerella e su per quella dopo (world/city/building.ts, buildGallery)
+  // il palazzo col ballatoio: dalla nicchia al ballatoio, lungo il ballatoio fino alla torre della scala; a ogni piano
+  // su per la rampa di fuori, il pianerottolo di mezzo, e su per quella di dentro (world/city/ballatoio.ts)
   for (const s of city.stairwells) {
     const g = s.gallery;
     if (!g) continue;
     const zg = g.zFront + 0.7;
-    const zb = g.zBack - 0.6;
-    /** l'attacco della rampa di ogni piano, dietro; a terra si arriva da fuori */
-    let back = add(g.ax, 0, zb);
-    // al piede ci sono i parapetti dai due lati: si esce solo dritti, e solo da lì si gira
-    link(back, add(g.ax, 0, g.zBack - 1.8, true));
-    for (let k = 1; k < s.floors; k++) {
+    const [out, inn] = [g.east + TOWER.outer, g.east + TOWER.inner];
+    const zm = g.zFront - TOWER.run;
+    /** davanti alla rampa di fuori, a ogni piano; a terra ci si arriva dalla strada, dritti */
+    let foot = add(out, 0, zg);
+    link(foot, add(out, 0, g.zFront + 2.4, true));
+    for (let k = 0; k < s.floors - 1; k++) {
       const y = k * FLOOR_H;
-      const land = nodes.findIndex(
-        (n) => n.p.y === y && n.p.x === s.x && Math.abs(n.p.z - (s.z + 5.0)) < 1e-6,
+      const [mid, top] = [y + FLOOR_H / 2, y + FLOOR_H];
+      const a = add(out, y, g.zFront);
+      const b = add(out, mid, zm - 0.65);
+      const c = add(inn, mid, zm - 0.65);
+      const d = add(inn, top, g.zFront + 0.05);
+      const land = add(inn, top, zg);
+      link(foot, a);
+      link(a, b);
+      link(b, c);
+      link(c, d);
+      link(d, land);
+      foot = add(out, top, zg);
+      link(land, foot);
+      const niche = add(s.x, top, zg);
+      link(land, niche);
+      const door = nodes.findIndex(
+        (n) => n.p.y === top && n.p.x === s.x && Math.abs(n.p.z - (s.z + 5.0)) < 1e-6,
       );
-      const niche = add(s.x, y, zg);
-      if (land >= 0) link(land, niche);
-      const top = add(g.ax, y, zg);
-      link(niche, top);
-      link(back, top);
-      if (k === s.floors - 1) break;
-      const bf = add(g.bx, y, zg);
-      const bb = add(g.bx, y, zb);
-      back = add(g.ax, y, zb);
-      link(top, bf);
-      link(bf, bb);
-      link(bb, back);
+      if (door >= 0) link(door, niche);
     }
   }
   const bo = add(city.baseDoor.out.x, 0, city.baseDoor.out.z, true);

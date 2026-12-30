@@ -201,6 +201,9 @@ lisci; arriva in `punto_arrivo`. La facciata ha quattro varianti: `piano` (una c
 mattoni dove è caduto), `testata`, `tetto` (lamiera, sporge 1,6 m sopra il ballatoio dell'ultimo piano) e
 `tetto-testata` (la falda di testa, sugli ultimi 4 m). Provato montando un palazzetto di prova in Blender.
 
+**Rifatti il 30 dicembre** (chiesto da Phil): `ballatoio` e `scala-esterna` ora sono in `blender/scale/casa_ballatoio.py`,
+con facciata, pilastri, portale e tettoia nuovi. `ballatoio.py` resta per `facciata-ballatoio`.
+
 ## Da fare
 
 - [ ] **Navi, la città dei turni: modelli [chiesto da Davide, 17 dicembre]** (il design è in `docs/design.md`,

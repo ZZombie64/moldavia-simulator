@@ -38,6 +38,7 @@ import {
 import type { RoadNet } from './roads';
 import { buildDressing, buildStreets } from './streets';
 import { createTurf } from './prato';
+import { underGallery } from './ballatoio';
 import { buildTerrain, createHeight } from './terrain';
 import { buildNavi, naviHigh } from '../navi/navi';
 import { LAND, NAVI_OPEN, NAVI_VILLA_LOTS, withNavi } from '../navi/layout';
@@ -485,7 +486,8 @@ export function buildCity(seed: number, phys: Physics): City {
   const turf = createTurf({
     phys,
     heightAt,
-    grows: (x, z) => (x > HALF ? naviGrows(x, z) : grows(x, z) && !onConcrete(x, z)),
+    grows: (x, z) =>
+      x > HALF ? naviGrows(x, z) : grows(x, z) && !onConcrete(x, z) && !underGallery(x, z),
     high: (x, y) => (x > HALF ? naviHigh(y) : Math.max(0, Math.min(1, y / 2.5))),
     villas: [...buildings, ...NAVI_VILLA_LOTS].filter((b) => b.small === 'casetta'),
     bounds: { x0: -HALF, x1: LAND.x1, z0: LAND.z0, z1: LAND.z1 },

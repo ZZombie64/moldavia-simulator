@@ -335,62 +335,64 @@ materasso, cassetta, tappeti).
 
 ## Strada e cortile
 
-| Asset                                                                                | id                                                     | Stato                            |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------- |
-| Albero (tondo, pioppo, tiglio, betulla, salice, spoglio; a caso), Blender            | `albero`                                               | ✅ rifatti il 23/12 (`verde.py`) |
-| Cespuglio (tondo, spelacchiato, lillà, rosa canina; a caso), Blender                 | `cespuglio`                                            | 🔁 Blender                       |
-| Erba alta (tre ciuffi), canne del fosso (due ciuffi), Blender                        | `erba-alta`, `canne`                                   | 🆕 Blender                       |
-| Steccato da 2 m (intero, storto, assi mancanti), Blender                             | `steccato`                                             | 🆕 Blender                       |
-| Cancello (pedonale, carraio, scardinato; tag `anta`), Blender                        | `cancello`                                             | 🆕 Blender                       |
-| Muro di cemento a pannelli (intero, scritto, rotto), Blender                         | `muro-cemento`                                         | 🆕 Blender                       |
-| Ponticello sul fosso (strada, passerella), Blender                                   | `ponticello`                                           | 🆕 Blender                       |
-| Tubi del riscaldamento (dritto, angolo, arco, rotto), Blender                        | `tubi-calore`                                          | 🆕 Blender                       |
-| Cordolo da 2 m (sano, rotto, interrato), Blender                                     | `cordolo`                                              | ✅ Blender, in gioco             |
-| Insegna del negozio col disegno (nove), Blender                                      | `insegna-negozio`                                      | 🆕 Blender                       |
-| Serranda giù (sana, ammaccata, scritta), Blender                                     | `serranda-negozio`                                     | 🆕 Blender                       |
-| Vetrina del negozio (piena, vuota, rotta), Blender                                   | `vetrina-negozio`                                      | 🆕 Blender                       |
-| Panchina (sana, asse mancante, cemento, ribaltata), Blender                          | `panchina`                                             | 🔁 Blender                       |
-| Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                           | 🔁 Blender                       |
-| Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                              | 🆕 Blender                       |
-| Lampione                                                                             | `lampione`                                             | 🆕                               |
-| Cabina del telefono (sana, senza cornetta, vetri rotti), Blender                     | `cabina-telefono`                                      | 🆕 Blender                       |
-| Copertone dipinto con fiori                                                          | `copertone-fiori`                                      | 🆕                               |
-| Cassetta di frutta (angurie, pomodori…)                                              | `cassetta-frutta`                                      | 🆕                               |
-| Banco del mercato con tendone                                                        | `banco-mercato`                                        | 🆕                               |
-| Siepe (potata, coi buchi; a caso, foglie col colore `foglie`), Blender               | `siepe`                                                | 🔁 Blender                       |
-| Lampione del viale (acceso, rotto, storto), Blender                                  | `lampione`                                             | 🔁 Blender                       |
-| Lampione da cortile (palla, cappello, spento, senza testa), Blender                  | `lampione-cortile`                                     | 🆕 Blender                       |
-| Pali dei fili del filobus, Blender                                                   | `portale-filobus`                                      | 🔁 Blender                       |
-| Chiosco (aperto, chiuso con le ante), Blender                                        | `chiosco`                                              | 🔁 Blender                       |
-| Fermata del filobus (mosaico, vetri rotti), Blender                                  | `fermata-filobus`                                      | 🔁 Blender                       |
-| Piazzola dei cassonetti (muretto, rete), Blender                                     | `piazzola-rifiuti`                                     | 🆕 Blender, in città             |
-| Mucchio di immondizia (sacchi, cartoni, misto), Blender                              | `mucchio-rifiuti`                                      | 🆕 Blender, in città             |
-| Edicola (aperta, chiusa), Blender                                                    | `edicola`                                              | 🆕 Blender, in città             |
-| Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                    | 🆕 Blender, in città             |
-| Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                             | 🆕 Blender, in città             |
-| Scala crollata: rampa spaccata coi ferri e le macerie, Blender                       | `rampa-crollata`                                       | ✅ palazzi 18, 8, 15             |
-| Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                    | ✅ palazzi 18, 8, 15             |
-| Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                    | ✅ palazzi 18, 8, 15             |
-| Palazzo 19: scala a chiocciola (un piano), Blender                                   | `scala-chiocciola`                                     | 🆕 Blender, nel palazzo 19       |
-| Palazzo 19: gabbia dell’ascensore, portale, soglia e guide (un piano), Blender       | `ascensore-vano`                                       | ✅ rifatto il 30 dicembre        |
-| Palazzo 19: porta del piano a libro, vetro retinato, tasto e spie, Blender           | `ascensore-porta`                                      | ✅ rifatta il 30 dicembre        |
-| Palazzo col ballatoio: ballatoio (vuoto, panni, piante), scala esterna, Blender      | `ballatoio`, `scala-esterna`                           | ✅ palazzi 16, 14, 17            |
-| Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                   | 🆕 non usata (vedi design.md)    |
-| Palazzo 19: cabina con specchio, corrimano, pulsantiera, soffietto, Blender          | `ascensore-cabina`                                     | ✅ rifatta il 30 dicembre        |
-| Palazzo 19: contrappeso dell’ascensore coi suoi cavi, Blender                        | `ascensore-contrappeso`                                | ✅ nel palazzo 19                |
-| Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                  | ✅ palazzi 10, 7, 2              |
-| I vetri trasparenti della guardiola, da soli (`game/booths.ts`)                      | `guardiola-vetri`                                      | ✅ come sopra                    |
-| Scala col pozzo: rampe, affaccio, cima, fondo, Blender                               | `scala-pozzo`                                          | ✅ palazzi 9, 1, 5               |
-| Scala passante: rampa, terra, ringhiera, cima, Blender                               | `scala-passante`                                       | ✅ palazzi 4, 3, 6               |
-| Uscita sul retro della passante (aperta, chiusa), Blender                            | `uscita-retro`                                         | ✅ palazzi 4, 3, 6               |
-| Gabbia delle angurie, cisterna del kvas                                              | `gabbia-angurie`, `cisterna-kvas`                      | 🔁 (la cisterna ora è sdraiata)  |
-| Altalena, castello con scivolo, sabbiera                                             | `altalena`, `castello-scivolo`, `sabbiera`             | 🔁                               |
-| Tavolo del domino, battitappeti, fili dei panni                                      | `tavolo-domino`, `battitappeti`, `stendipanni`         | 🔁                               |
-| Orto (girasoli, pomodori, steccato)                                                  | `orto`, `girasole`, `pianta-pomodori`                  | 🔁                               |
-| Ringhiera, campana col gesso, sacco, tv rotta                                        | `ringhiera`, `campana`, `sacco-spazzatura`, `tv-rotta` | 🔁                               |
-| Piccionaia sui pali, pozzo col tetto, pergola con l'uva (`catalog/citta/cortili.ts`) | `piccionaia`, `pozzo`, `pergola`                       | 🆕                               |
-| Cabina elettrica, box auto di lamiera (slot `lamiera`)                               | `cabina-elettrica`, `box-lamiera`                      | 🆕                               |
-| Porta da calcio, canestro                                                            | `porta-calcio`, `canestro`                             | 🆕                               |
+| Asset                                                                                | id                                                             | Stato                            |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------- |
+| Albero (tondo, pioppo, tiglio, betulla, salice, spoglio; a caso), Blender            | `albero`                                                       | ✅ rifatti il 23/12 (`verde.py`) |
+| Cespuglio (tondo, spelacchiato, lillà, rosa canina; a caso), Blender                 | `cespuglio`                                                    | 🔁 Blender                       |
+| Erba alta (tre ciuffi), canne del fosso (due ciuffi), Blender                        | `erba-alta`, `canne`                                           | 🆕 Blender                       |
+| Steccato da 2 m (intero, storto, assi mancanti), Blender                             | `steccato`                                                     | 🆕 Blender                       |
+| Cancello (pedonale, carraio, scardinato; tag `anta`), Blender                        | `cancello`                                                     | 🆕 Blender                       |
+| Muro di cemento a pannelli (intero, scritto, rotto), Blender                         | `muro-cemento`                                                 | 🆕 Blender                       |
+| Ponticello sul fosso (strada, passerella), Blender                                   | `ponticello`                                                   | 🆕 Blender                       |
+| Tubi del riscaldamento (dritto, angolo, arco, rotto), Blender                        | `tubi-calore`                                                  | 🆕 Blender                       |
+| Cordolo da 2 m (sano, rotto, interrato), Blender                                     | `cordolo`                                                      | ✅ Blender, in gioco             |
+| Insegna del negozio col disegno (nove), Blender                                      | `insegna-negozio`                                              | 🆕 Blender                       |
+| Serranda giù (sana, ammaccata, scritta), Blender                                     | `serranda-negozio`                                             | 🆕 Blender                       |
+| Vetrina del negozio (piena, vuota, rotta), Blender                                   | `vetrina-negozio`                                              | 🆕 Blender                       |
+| Panchina (sana, asse mancante, cemento, ribaltata), Blender                          | `panchina`                                                     | 🔁 Blender                       |
+| Cassonetto (chiuso, aperto, bruciato, senza ruota; tag `coperchio`), Blender         | `cassonetto`                                                   | 🔁 Blender                       |
+| Cestino (cemento, ferro col `secchio`, bruciato, traboccante), Blender               | `cestino`                                                      | 🆕 Blender                       |
+| Lampione                                                                             | `lampione`                                                     | 🆕                               |
+| Cabina del telefono (sana, senza cornetta, vetri rotti), Blender                     | `cabina-telefono`                                              | 🆕 Blender                       |
+| Copertone dipinto con fiori                                                          | `copertone-fiori`                                              | 🆕                               |
+| Cassetta di frutta (angurie, pomodori…)                                              | `cassetta-frutta`                                              | 🆕                               |
+| Banco del mercato con tendone                                                        | `banco-mercato`                                                | 🆕                               |
+| Siepe (potata, coi buchi; a caso, foglie col colore `foglie`), Blender               | `siepe`                                                        | 🔁 Blender                       |
+| Lampione del viale (acceso, rotto, storto), Blender                                  | `lampione`                                                     | 🔁 Blender                       |
+| Lampione da cortile (palla, cappello, spento, senza testa), Blender                  | `lampione-cortile`                                             | 🆕 Blender                       |
+| Pali dei fili del filobus, Blender                                                   | `portale-filobus`                                              | 🔁 Blender                       |
+| Chiosco (aperto, chiuso con le ante), Blender                                        | `chiosco`                                                      | 🔁 Blender                       |
+| Fermata del filobus (mosaico, vetri rotti), Blender                                  | `fermata-filobus`                                              | 🔁 Blender                       |
+| Piazzola dei cassonetti (muretto, rete), Blender                                     | `piazzola-rifiuti`                                             | 🆕 Blender, in città             |
+| Mucchio di immondizia (sacchi, cartoni, misto), Blender                              | `mucchio-rifiuti`                                              | 🆕 Blender, in città             |
+| Edicola (aperta, chiusa), Blender                                                    | `edicola`                                                      | 🆕 Blender, in città             |
+| Colonna dei manifesti, Blender                                                       | `colonna-manifesti`                                            | 🆕 Blender, in città             |
+| Semaforo (giallo acceso, spento e girato), Blender                                   | `semaforo`                                                     | 🆕 Blender, in città             |
+| Scala crollata: rampa spaccata coi ferri e le macerie, Blender                       | `rampa-crollata`                                               | ✅ palazzi 18, 8, 15             |
+| Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                            | ✅ palazzi 18, 8, 15             |
+| Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                            | ✅ palazzi 18, 8, 15             |
+| Palazzo 19: scala a chiocciola (un piano), Blender                                   | `scala-chiocciola`                                             | 🆕 Blender, nel palazzo 19       |
+| Palazzo 19: gabbia dell’ascensore, portale, soglia e guide (un piano), Blender       | `ascensore-vano`                                               | ✅ rifatto il 30 dicembre        |
+| Palazzo 19: porta del piano a libro, vetro retinato, tasto e spie, Blender           | `ascensore-porta`                                              | ✅ rifatta il 30 dicembre        |
+| Palazzo col ballatoio: una campata, la chiusura in fondo, il pilastro, Blender       | `ballatoio`, `ballatoio-testa`, `ballatoio-pilastro`           | ✅ rifatto il 30 dicembre        |
+| Palazzo col ballatoio: muro di una campata, portale, tettoia, Blender                | `ballatoio-facciata`, `ballatoio-portale`, `ballatoio-tettoia` | ✅ palazzi 16, 14, 17            |
+| Palazzo col ballatoio: torre della scala (terra, piano, cima), Blender               | `scala-esterna`                                                | ✅ rifatta il 30 dicembre        |
+| Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                           | 🆕 non usata (vedi design.md)    |
+| Palazzo 19: cabina con specchio, corrimano, pulsantiera, soffietto, Blender          | `ascensore-cabina`                                             | ✅ rifatta il 30 dicembre        |
+| Palazzo 19: contrappeso dell’ascensore coi suoi cavi, Blender                        | `ascensore-contrappeso`                                        | ✅ nel palazzo 19                |
+| Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                          | ✅ palazzi 10, 7, 2              |
+| I vetri trasparenti della guardiola, da soli (`game/booths.ts`)                      | `guardiola-vetri`                                              | ✅ come sopra                    |
+| Scala col pozzo: rampe, affaccio, cima, fondo, Blender                               | `scala-pozzo`                                                  | ✅ palazzi 9, 1, 5               |
+| Scala passante: rampa, terra, ringhiera, cima, Blender                               | `scala-passante`                                               | ✅ palazzi 4, 3, 6               |
+| Uscita sul retro della passante (aperta, chiusa), Blender                            | `uscita-retro`                                                 | ✅ palazzi 4, 3, 6               |
+| Gabbia delle angurie, cisterna del kvas                                              | `gabbia-angurie`, `cisterna-kvas`                              | 🔁 (la cisterna ora è sdraiata)  |
+| Altalena, castello con scivolo, sabbiera                                             | `altalena`, `castello-scivolo`, `sabbiera`                     | 🔁                               |
+| Tavolo del domino, battitappeti, fili dei panni                                      | `tavolo-domino`, `battitappeti`, `stendipanni`                 | 🔁                               |
+| Orto (girasoli, pomodori, steccato)                                                  | `orto`, `girasole`, `pianta-pomodori`                          | 🔁                               |
+| Ringhiera, campana col gesso, sacco, tv rotta                                        | `ringhiera`, `campana`, `sacco-spazzatura`, `tv-rotta`         | 🔁                               |
+| Piccionaia sui pali, pozzo col tetto, pergola con l'uva (`catalog/citta/cortili.ts`) | `piccionaia`, `pozzo`, `pergola`                               | 🆕                               |
+| Cabina elettrica, box auto di lamiera (slot `lamiera`)                               | `cabina-elettrica`, `box-lamiera`                              | 🆕                               |
+| Porta da calcio, canestro                                                            | `porta-calcio`, `canestro`                                     | 🆕                               |
 
 ## Negozi (`catalog/negozi/negozi.ts`)
 
