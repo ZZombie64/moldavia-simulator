@@ -459,6 +459,10 @@ async function main() {
         sfx.markPurchase();
         n.send({ t: 'bridge' });
       },
+      shiftTip: () => {
+        sfx.markPurchase();
+        n.send({ t: 'shiftTip' });
+      },
       extra: (buy) => {
         sfx.markPurchase();
         n.send({ t: 'extra', buy });

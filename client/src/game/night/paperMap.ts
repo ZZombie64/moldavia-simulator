@@ -7,7 +7,7 @@ import { NAVI_PAGE, drawNavi } from '../map/navi';
 import { createPen, type Pen } from '../map/pen';
 import { QUARTER_PAGE, drawQuarter } from '../map/quarter';
 import { drawMarks, drawTips, type MapMarks } from '../map/sheet';
-import { tipsFor, tipsHtml } from '../map/tips';
+import { shiftMarks, shiftTipsHtml, tipsFor, tipsHtml } from '../map/tips';
 
 /** il seme del bottino della notte che viene (come lo calcola il server) */
 const lootSeedFor = (gang: GangState) => gangSeed(CITY_SEED, gang);
@@ -48,6 +48,8 @@ export function createPaperMap({
   const gang = net.lobby.gang;
   let seed = isDay ? lootSeedFor(gang) : net.world.lootSeed;
   let tips = tipsFor(gang, seed, loot.apartments());
+  /** chi fa la notte a Navi, se lo Zio Tolea l'ha detto */
+  let shifts = shiftMarks(gang, seed);
   const notes = document.getElementById('map-notes')!;
   const sheet = document.getElementById('paper-map')!;
   const [still, live] = sheet.querySelectorAll('canvas') as unknown as [
@@ -71,7 +73,15 @@ export function createPaperMap({
     const drawing = navi
       ? drawNavi(base, { seed, heist })
       : drawQuarter(base, city, { seed, bridge: !!now.bridge || heist });
-    drawTips(base, drawing, tips, navi ? 11 : 10.5);
+    const after = drawTips(base, drawing, tips, navi ? 11 : 10.5);
+    if (navi)
+      drawTips(
+        base,
+        after,
+        shifts.map((s) => ({ apt: { id: s.apt } })),
+        11,
+        (i) => String(i + 1),
+      );
     pen = createPen(live, page, points);
   }
 
@@ -79,11 +89,12 @@ export function createPaperMap({
     if (on === shown && inNavi === navi) return;
     [shown, navi] = [on, inNavi];
     sheet.classList.toggle('hidden', !on);
-    notes.classList.toggle('hidden', !on || !tips.length);
+    notes.classList.toggle('hidden', !on || !(tips.length || shifts.length));
     sheet.classList.toggle('navi', inNavi);
     if (!on) return;
     drawStill();
-    notes.querySelector('div')!.innerHTML = tipsHtml(tips, isDay ? net.lobby.gang : gang);
+    notes.querySelector('div')!.innerHTML =
+      tipsHtml(tips, isDay ? net.lobby.gang : gang) + shiftTipsHtml(shifts);
     // con tante soffiate, o con la finestra bassa, il foglietto si stringe; poi se ne va l'elenco della roba
     notes.classList.remove('many', 'low');
     for (const c of ['many', 'low'])
@@ -98,6 +109,7 @@ export function createPaperMap({
     refresh() {
       seed = lootSeedFor(net.lobby.gang);
       tips = tipsFor(net.lobby.gang, seed, loot.apartments());
+      shifts = shiftMarks(net.lobby.gang, seed);
     },
     /** la tira su e giù, e scambia il foglio passata la riva del lago */
     raise(open: boolean, awake: boolean, feet: THREE.Vector3) {
@@ -107,7 +119,11 @@ export function createPaperMap({
       if (still.clientWidth !== width) drawStill();
       pen!.clear();
       drawMarks(pen!, m, t, navi ? 6.4 : 5);
-      const html = keyHtml({ mates: !!m.mates.length, radio: m.radio, tips: !!tips.length });
+      const html = keyHtml({
+        mates: !!m.mates.length,
+        radio: m.radio,
+        tips: !!(tips.length || shifts.length),
+      });
       if (html !== keyed) key.innerHTML = keyed = html;
     },
     dispose() {

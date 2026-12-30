@@ -1,10 +1,16 @@
 import * as THREE from 'three';
 import {
+  PHONES_FIRST,
+  isShiftHome,
+  outingAt,
+  outingOf,
+  payNight,
   tl,
   partyVilla,
   residentKey,
   rollApartment,
   type FamilyMember,
+  type Outing,
   type ResidentKind,
   type ResidentLevel,
   type ResidentState,
@@ -19,6 +25,7 @@ import { createPatrol, yawTo, type Patrol } from './patrol';
 import { placed, SEATED, STANDING, type Capsule } from '../combat/shooting';
 import { civilGun, type CivilGun } from './civilGun';
 import { createSightCone } from './sightCone';
+import { commuteAt, createRider, type Commute } from './commute';
 import type { PersonLook, Ragdoll } from '../characters/ragdoll';
 import { createWobble } from '../characters/wobble';
 import { gaitOf } from './acting';
@@ -38,6 +45,9 @@ import { gaitOf } from './acting';
 // Chi è stato steso si rialza e va al telefono dell'ingresso (items/phones.ts): lo si ferma puntandogli
 // l'arma, spaccando il telefono, legandolo con lo scotch, o prendendolo alle spalle mentre un compagno
 // gli tiene l'arma puntata (captives).
+//
+// Chi ha un turno (shared/src/shifts.ts) esce e rientra con l'orologio: fuori casa sta sulla sua strada
+// (npc/commute.ts), a `s` metri dall'ingresso, e se lì vede dei ladri corre su a telefonare.
 //
 // Ognuno a modo suo:
 // - nonna: sente tutto, non insegue: se ti vede va al telefono e chiama la milizia
@@ -114,6 +124,17 @@ interface Resident {
   aimT: number;
   /** ho già detto al server com'è andato questo colpo */
   fired: boolean;
+  /** l'orario di stanotte e la sua strada, se ne ha uno; `off`: è saltato, resta in casa */
+  outing: Outing | null;
+  commute: Commute | null;
+  off: boolean;
+  /** fuori casa: a quanti metri dall'ingresso (null: è dentro) */
+  s: number | null;
+  /** al lavoro (o in sella): in giro non c'è */
+  gone: boolean;
+  rider: ReturnType<typeof createRider> | null;
+  /** ha già salutato */
+  greeted: boolean;
 }
 
 interface Bottle {
@@ -142,6 +163,8 @@ export interface Me {
   /** chiuso in un armadio */
   hidden: boolean;
   gun: boolean;
+  /** per le scale si capisce che non sono un vicino: roba in mano, arma, accucciato, di corsa, sto scassinando */
+  shady: boolean;
 }
 
 export interface ResidentEvents {
@@ -153,6 +176,11 @@ export interface ResidentEvents {
   aimed: string[];
   /** frasi da far vedere (solo se sono lì vicino) */
   lines: string[];
+  /** chi è rientrato adesso; dove si sente chi arriva, quando io sono in casa sua */
+  back: { key: string; at: THREE.Vector3 }[];
+  coming: { apt: ApartmentInfo; what: 'bici' | 'portone' | 'chiave' }[];
+  /** porte di casa che si aprono e si richiudono al passaggio di chi ci abita */
+  doors: ApartmentInfo[];
 }
 
 const SPEED: Record<ResidentKind, number> = {
@@ -161,6 +189,8 @@ const SPEED: Record<ResidentKind, number> = {
   ubriaco: 1.1,
   padre: 2,
   madre: 0.95,
+  operaio: 1.9,
+  moglie: 0.95,
 };
 /** andatura di chi gira per casa di notte (m/s) */
 const PATROL_SPEED: Record<ResidentKind, number> = {
@@ -169,6 +199,8 @@ const PATROL_SPEED: Record<ResidentKind, number> = {
   ubriaco: 0.65,
   padre: 0.9,
   madre: 0.7,
+  operaio: 0.9,
+  moglie: 0.7,
 };
 /** com'è fatto: un modello solo, a letto, in piedi, legato e a terra (assets/gente.ts) */
 const LOOK: Record<ResidentKind, PersonLook & { id: string }> = {
@@ -177,7 +209,15 @@ const LOOK: Record<ResidentKind, PersonLook & { id: string }> = {
   ubriaco: { id: 'abitante', person: 'ubriaco' },
   padre: { id: 'padre-villetta', person: '' },
   madre: { id: 'madre-villetta', person: '' },
+  operaio: { id: 'persona', person: 'operaio' },
+  moglie: { id: 'madre-villetta', person: '' },
 };
+/** chi ti viene addosso a mani (o a scopa) */
+const BRAWLERS: readonly ResidentKind[] = ['nonno', 'padre', 'operaio'];
+/** di corsa su per le scale, a telefonare (m/s) */
+const RUN_HOME = 2.6;
+/** quanto prima di uscire va verso la porta (s) */
+const TO_THE_DOOR = 6;
 /** legato: seduto per terra con lo scotch addosso */
 const tieUp = (m: ReturnType<typeof assetMesh>) => m.group.add(assetMesh('legatura').group);
 const bodyMesh = (kind: ResidentKind, n = -1) =>
@@ -189,6 +229,8 @@ const SIGHT: Record<ResidentKind, number> = {
   ubriaco: 4.5,
   padre: 7,
   madre: 6.5,
+  operaio: 7,
+  moglie: 6.5,
 };
 /** metà apertura del cono */
 const HALF_FOV = THREE.MathUtils.degToRad(42);
@@ -230,6 +272,9 @@ const LINES = tl(
     legato: ['«Mmmh! MMMH!»', '«Mmmf… mmh.»'],
     nonno: ['«Ti spacco la scopa in testa!»', '«Fermo lì, delinquente!»'],
     padre: ['«Fuori da casa mia!»', '«Ti rompo le ossa, ladro!»', '«Mariana, chiama la milizia!»'],
+    operaio: ['«Dodici ore di turno e trovo te!»', '«Fuori! Fuori di qui!»'],
+    saluto: ['«Buonasera.»', '«Buonasera. Fa caldo, eh?»', '«’Sera. Che turno, stanotte…»'],
+    scale: ['«E voi chi siete? Ladri! LADRI!»', '«Quella roba è mia! Milizia!»'],
     ubriaco: ['«Vieni qua che ti offro da bere… e poi ti meno!»', '«Questa era piena, sai?»'],
     maniSu: ['«Non sparare! Prendi tutto!»', '«Va bene, va bene…»'],
     scappa: ['«Prendete quello che volete, ma andate via!»'],
@@ -259,6 +304,9 @@ const LINES = tl(
       '“I’ll break your bones, thief!”',
       '“Mariana, call the police!”',
     ],
+    operaio: ['“Twelve hours on shift and I find you!”', '“Out! Get out of here!”'],
+    saluto: ['“Evening.”', '“Evening. Hot, isn’t it?”', '“Evening. What a shift tonight…”'],
+    scale: ['“Who are you lot? Thieves! THIEVES!”', '“That’s my stuff! Police!”'],
     ubriaco: [
       '“Come here, let me buy you a drink… then I’ll beat you up!”',
       '“This one was full, you know?”',
@@ -295,6 +343,9 @@ const LINES = tl(
       '«¡Te rompo los huesos, ladrón!»',
       '«¡Mariana, llama a la milicia!»',
     ],
+    operaio: ['«¡Doce horas de turno y te encuentro a ti!»', '«¡Fuera! ¡Fuera de aquí!»'],
+    saluto: ['«Buenas noches.»', '«Buenas. Qué calor, ¿eh?»', '«Buenas. Vaya turno, esta noche…»'],
+    scale: ['«¿Y vosotros quiénes sois? ¡Ladrones! ¡LADRONES!»', '«¡Eso es mío! ¡Milicia!»'],
     ubriaco: [
       '«Ven aquí, que te invito a un trago… ¡y luego te zurro!»',
       '«Esta estaba llena, ¿sabes?»',
@@ -329,9 +380,17 @@ export function createResidents(
     /** com'era girato, se era a letto o sul divano */
     lie?: THREE.Quaternion,
   ) => Ragdoll,
+  /** la strada di chi ha un turno, da casa al lavoro */
+  commuteOf: (apt: ApartmentInfo) => Commute | null,
+  /** il suo orario è saltato (world.offShift) */
+  isOff: (key: string) => boolean,
 ) {
   const list: Resident[] = [];
   const byApt = new Map<string, Resident>();
+  /** i secondi della notte, all'ultimo giro */
+  let now = 0;
+  /** la notte della paga chi rientra è passato dal circolo */
+  const tipsy = payNight(lootSeed);
   let myId = '';
   const bottles: Bottle[] = [];
   // la notte della festa la famiglia è fuori, fra gli invitati (game/party.ts): in casa non c'è nessuno
@@ -382,7 +441,18 @@ export function createResidents(
     const out = side.clone().sub(mark.pos).setY(0);
     const home = mark.pos.clone().addScaledVector(out.normalize(), onSofa ? 0.8 : 1.4);
     // chi non dorme è già in piedi e gira: il letto resta disfatto
-    const patrol = m.awake ? createPatrol(apt, lootSeed, PATROL_SPEED[kind]) : null;
+    const outing = outingOf(lootSeed, key);
+    const commute = outing && commuteOf(apt);
+    // chi rientra dal turno prima di andare a letto gira per casa anche lui
+    const patrol =
+      m.awake || outing
+        ? createPatrol(
+            apt,
+            lootSeed,
+            PATROL_SPEED[kind],
+            isShiftHome(apt.id) && m.slot ? `/${m.slot}` : '',
+          )
+        : null;
     const r: Resident = {
       key,
       apt,
@@ -432,6 +502,13 @@ export function createResidents(
       gunObj,
       aimT: 0,
       fired: false,
+      outing: commute && outing,
+      commute,
+      off: false,
+      s: null,
+      gone: false,
+      rider: commute?.bike ? createRider(scene, LOOK[kind]) : null,
+      greeted: false,
     };
     list.push(r);
     if (patrol) getUp(r);
@@ -459,10 +536,18 @@ export function createResidents(
     const dx = p.x - r.pos.x,
       dz = p.z - r.pos.z;
     const d = Math.hypot(dx, dz);
-    if (d > range || Math.abs(p.y - r.pos.y) > 1) return false;
+    // per le scale uno sta sempre più su dell'altro
+    const stairs = r.s !== null;
+    if (d > range || Math.abs(p.y - r.pos.y) > (stairs ? 2.4 : 1)) return false;
     if (d > 0.05 && Math.abs(wrapAngle(yawTo(r.pos, p) - r.yaw)) > HALF_FOV) return false;
-    return !blocked(eye.copy(r.pos).setY(r.pos.y + h), dst.copy(p).setY(r.pos.y + h));
+    return !blocked(
+      eye.copy(r.pos).setY(r.pos.y + h),
+      dst.copy(p).setY((stairs ? p.y : r.pos.y) + h),
+    );
   };
+  /** sono dove mi può vedere: in casa sua, o vicino a lui se è per le scale */
+  const around = (r: Resident, p: THREE.Vector3, margin: number) =>
+    r.s !== null ? p.distanceTo(r.pos) < 9 : inside(r, p, margin);
 
   function getUp(r: Resident) {
     if (r.up) return;
@@ -590,6 +675,70 @@ export function createResidents(
     r.yaw = yawTo(r.pos, p);
   };
 
+  /** ha un orario che vale ancora: dov'è, secondo l'orologio */
+  const due = (r: Resident) =>
+    r.outing && !r.off && !r.state ? outingAt(r.outing, now, false) : null;
+  const enter = (r: Resident) => {
+    r.s = null;
+    r.pos.copy(r.apt.marks.entry.pos).setY(r.home.y);
+    r.onPatrol = false;
+    r.path = [];
+  };
+  /** torna a casa per la sua strada; quando ci arriva è dentro (r.s null) */
+  const goHome = (r: Resident, speed: number, dt: number, ev: ResidentEvents) => {
+    const { way, door } = r.commute!;
+    const was = r.s!;
+    r.s = was - speed * dt;
+    if (was > door && r.s <= door) ev.doors.push(r.apt);
+    if (r.s <= 0) return enter(r);
+    way.at(r.s, r.pos);
+    turn(r, way.yaw(r.s) + Math.PI, dt * 2);
+  };
+  /** chi esce per il turno, chi rientra: sulla strada lo mette l'orologio. true se in giro non c'è */
+  const onSchedule = (r: Resident, ev: ResidentEvents) => {
+    const { outing: o, commute: c } = r;
+    if (o) r.off ||= isOff(r.key);
+    const where = due(r);
+    r.rider?.hide();
+    if (!o || !c || where !== 'via') {
+      // è rientrato adesso
+      if (where && o?.returns !== undefined && r.up && (r.gone || r.s !== null)) {
+        enter(r);
+        ev.back.push({ key: r.key, at: r.pos.clone() });
+      }
+      if (where === 'sveglio' && !r.up) getUp(r);
+      if (r.gone) {
+        r.gone = false;
+        if (r.up && !r.rag && !r.tied) r.standing.visible = true;
+      }
+      return false;
+    }
+    getUp(r);
+    const on = commuteAt(c, o, now);
+    r.gone = !on || on.riding;
+    r.standing.visible = !r.gone;
+    if (!on) {
+      r.s = null;
+      return true;
+    }
+    const was = r.s;
+    r.s = on.s;
+    c.way.at(on.s, r.pos);
+    r.yaw = on.yaw;
+    const past = (m: number) => was !== null && (was - m) * (on.s - m) <= 0 && was !== on.s;
+    if (past(c.door)) ev.doors.push(r.apt);
+    if (o.returns !== undefined) {
+      if (past(c.foot + 10)) ev.coming.push({ apt: r.apt, what: 'bici' });
+      if (past(c.gate)) ev.coming.push({ apt: r.apt, what: 'portone' });
+      if (past(c.door + 1.6)) ev.coming.push({ apt: r.apt, what: 'chiave' });
+    }
+    if (on.riding) {
+      r.rider?.show(r.pos, r.yaw, on.s);
+      return true;
+    }
+    return false;
+  };
+
   /** il bacino di chi è a letto, nel mondo */
   const hipOf = (r: Resident) => r.su.getWorldPosition(new THREE.Vector3());
   /** chi dorme: gambe sotto la coperta, busto e testa seguono il pezzo che si tira su */
@@ -626,11 +775,23 @@ export function createResidents(
     get lights() {
       return list
         .filter((r) => !LYING.includes(r.state?.mode ?? ''))
-        .filter((r) => r.level > 0 || r.state || r.up)
+        .filter((r) => !r.gone && r.s === null && (r.level > 0 || r.state || r.up))
         .map((r) => r.light);
     },
     /** non dorme: gira per casa */
-    awakeIn: (apt: string) => !!byApt.get(apt)?.patrol,
+    awakeIn(apt: string) {
+      const r = byApt.get(apt);
+      if (!r?.patrol) return false;
+      return !r.outing || r.off || outingAt(r.outing, now) === 'sveglio';
+    },
+    /** in casa c'è qualcuno in piedi con la luce accesa (le finestre dei portuali: npc/shiftSigns.ts) */
+    litIn: (apt: string) =>
+      list.some((r) => r.apt.id === apt && r.up && !r.gone && r.s === null && !r.rag && !r.tied),
+    /** chi ci lavora è in casa (la bicicletta, le scarpe) */
+    homeIn(apt: string) {
+      const r = byApt.get(apt);
+      return !!r?.outing && (r.off || outingAt(r.outing, now) !== 'via');
+    },
     /** chi si è accorto di più di me, e da che parte sta (per il segnale a schermo) */
     watcher() {
       // chi mi sta mirando viene prima di tutto: il segnale si riempie fino allo sparo
@@ -663,9 +824,10 @@ export function createResidents(
       list.some(
         (r) =>
           r.up &&
+          !r.gone &&
           !LYING.includes(r.state?.mode ?? '') &&
           r.state?.mode !== 'legato' &&
-          inside(r, p) &&
+          around(r, p, 0.3) &&
           inCone(r, p, r.range, EYE_UP),
       ),
     kindOf: (apt: string) => byApt.get(apt)?.kind ?? null,
@@ -680,6 +842,10 @@ export function createResidents(
         mode: r.state?.mode ?? null,
         up: r.up,
         awake: !!r.patrol,
+        off: r.off,
+        s: r.s === null ? null : +r.s.toFixed(1),
+        gone: r.gone,
+        outing: r.outing,
         aware: +r.aware.toFixed(2),
         range: +r.range.toFixed(2),
         yaw: +r.yaw.toFixed(2),
@@ -725,6 +891,12 @@ export function createResidents(
         r.aimT = 0;
         r.fired = false;
       }
+      // disturbato prima di uscire o di andare a letto: stanotte l'orario salta (lo stesso conto del server)
+      if (state && r.outing && !r.off) {
+        r.off = outingAt(r.outing, now) !== 'dorme';
+        r.gone = false;
+        r.rider?.hide();
+      }
       r.state = state;
       const lying = LYING.includes(state?.mode ?? '');
       // steso: l'arma gli cade (il server la mette a terra, fra il bottino)
@@ -733,11 +905,18 @@ export function createResidents(
         // si rialza dove è finito
         const t = r.rag.torso;
         const b = r.apt.bounds;
-        r.pos.set(
-          THREE.MathUtils.clamp(t.x, b.min.x + 0.3, b.max.x - 0.3),
-          r.apt.levels?.floorAt(t.x, t.z, t.y) ?? r.home.y,
-          THREE.MathUtils.clamp(t.z, b.min.z + 0.3, b.max.z - 0.3),
-        );
+        // fuori casa (per le scale, in strada): si rialza sulla sua strada
+        if (r.commute && !inside(r, t, 0)) {
+          r.s = r.commute.way.near(t);
+          r.commute.way.at(r.s, r.pos);
+        } else {
+          r.s = null;
+          r.pos.set(
+            THREE.MathUtils.clamp(t.x, b.min.x + 0.3, b.max.x - 0.3),
+            r.apt.levels?.floorAt(t.x, t.z, t.y) ?? r.home.y,
+            THREE.MathUtils.clamp(t.z, b.min.z + 0.3, b.max.z - 0.3),
+          );
+        }
         r.rag.dispose();
         r.rag = null;
         r.standing.visible = true;
@@ -784,13 +963,13 @@ export function createResidents(
     /** chi il Forte può tirare su: in piedi, a letto o già a terra (non chi è legato) */
     liftable: () =>
       list
-        .filter((r) => r.state?.mode !== 'legato' && r.state?.mode !== 'in-braccio')
+        .filter((r) => !r.gone && r.state?.mode !== 'legato' && r.state?.mode !== 'in-braccio')
         .map((r) => ({
           apt: r.key,
           pos: r.rag ? r.rag.torso : r.up ? r.pos.clone().setY(r.pos.y + 1.1) : hipOf(r),
         })),
     /** chi si sta in piedi in mezzo: non ci si passa attraverso */
-    standing: () => list.filter((r) => r.up && !r.rag).map((r) => r.pos),
+    standing: () => list.filter((r) => r.up && !r.gone && !r.rag).map((r) => r.pos),
     /** chi può ancora essere svegliato dal rumore (a letto, o in giro a controllare) */
     /**
      * Chi mi vede in questo momento (per la pistola a piombini: chi ti vede sparare capisce che è finta).
@@ -801,7 +980,14 @@ export function createResidents(
       return list
         .filter((r) => {
           const mode = r.state?.mode ?? null;
-          if (!r.up || r.rag || r.tied || LYING.includes(mode ?? '') || !inside(r, feet, 2))
+          if (
+            !r.up ||
+            r.rag ||
+            r.tied ||
+            r.gone ||
+            LYING.includes(mode ?? '') ||
+            !around(r, feet, 2)
+          )
             return false;
           if (mode === 'mani-su' || mode === 'mira')
             return !blocked(eye.copy(r.pos).setY(r.pos.y + h), dst.copy(feet).setY(r.pos.y + h));
@@ -810,22 +996,26 @@ export function createResidents(
         .map((r) => r.key);
     },
     sleepers() {
-      return list
-        .filter((r) => r.level < 2 && (!r.state || r.state.mode === 'controlla'))
-        .map((r) => ({
-          key: r.key,
-          apt: r.apt,
-          up: r.up,
-          head: r.up
-            ? r.pos.clone().setY(r.pos.y + 1.5)
-            : r.sleeper.getWorldPosition(new THREE.Vector3()).setY(r.sleeper.position.y + 0.9),
-          inside: (p: THREE.Vector3) => inside(r, p, 0.05),
-        }));
+      return (
+        list
+          // chi è al lavoro o per strada non sente
+          .filter((r) => !r.gone && r.s === null)
+          .filter((r) => r.level < 2 && (!r.state || r.state.mode === 'controlla'))
+          .map((r) => ({
+            key: r.key,
+            apt: r.apt,
+            up: r.up,
+            head: r.up
+              ? r.pos.clone().setY(r.pos.y + 1.5)
+              : r.sleeper.getWorldPosition(new THREE.Vector3()).setY(r.sleeper.position.y + 0.9),
+            inside: (p: THREE.Vector3) => inside(r, p, 0.05),
+          }))
+      );
     },
     /** chi si può colpire, e dove: le capsule seguono la posa (in piedi, a letto, legato, a terra) */
     shotTargets: () =>
       list
-        .filter((r) => r.state?.mode !== 'morto')
+        .filter((r) => !r.gone && r.state?.mode !== 'morto')
         .map((r) => ({
           apt: r.key,
           parts: r.rag
@@ -872,8 +1062,17 @@ export function createResidents(
         suspected: [],
         aimed: [],
         lines: [],
+        back: [],
+        coming: [],
+        doors: [],
       };
+      now = clock;
       for (const r of list) {
+        if (onSchedule(r, ev)) {
+          r.cone?.hide();
+          r.aware = 0;
+          continue;
+        }
         // a letto: respira; se si è girato si tira su a guardare
         if (!r.up) {
           r.cone?.hide();
@@ -902,7 +1101,7 @@ export function createResidents(
           continue;
         }
         const mode = r.state?.mode ?? null;
-        const near = !!me && inside(r, me.feet, 1.5) && me.feet.distanceTo(r.pos) < 7;
+        const near = !!me && around(r, me.feet, 1.5) && me.feet.distanceTo(r.pos) < 7;
         r.cool -= dt;
         r.lineIn -= dt;
         r.spotIn -= dt;
@@ -925,8 +1124,48 @@ export function createResidents(
         let lying = false;
         r.standing.scale.setScalar(1);
 
-        switch (mode) {
-          case null:
+        // fuori casa col turno saltato: torna su per la sua strada, a telefonare se ha visto i ladri
+        const street = r.s !== null && (mode ? !['mani-su', 'mira'].includes(mode) : r.off);
+        if (street) {
+          goHome(r, mode ? RUN_HOME : SPEED[r.kind] * 0.7, dt, ev);
+          if (mode) say(LINES.scale);
+        }
+        switch (street ? 'strada' : mode) {
+          case 'strada':
+            break;
+          case null: {
+            const where = due(r);
+            if (where === 'via') {
+              // va e viene dal lavoro; a chi incrocia per le scale dà la buonasera
+              if (tipsy && r.outing?.returns !== undefined) lean = Math.sin(t * 1.9) * 0.14;
+              if (
+                near &&
+                !r.greeted &&
+                me &&
+                !me.shady &&
+                me.feet.distanceTo(r.pos) < 3.2 &&
+                !inside(r, me.feet) &&
+                !blocked(
+                  eye.copy(r.pos).setY(r.pos.y + 1.4),
+                  dst.copy(me.feet).setY(me.feet.y + 1.4),
+                )
+              ) {
+                r.greeted = true;
+                say(LINES.saluto);
+              }
+              break;
+            }
+            // fra poco esce: va verso la porta
+            if (where && r.outing?.leaves !== undefined && r.outing.leaves - clock < TO_THE_DOOR) {
+              r.onPatrol = false;
+              walk(r, r.apt.marks.entry.pos, 1.4, dt, 0.15);
+              break;
+            }
+            if (where === 'dorme') {
+              r.onPatrol = false;
+              if (walk(r, r.home, SPEED[r.kind] * 0.6, dt, 0.25)) backToBed(r);
+              break;
+            }
             if (r.patrol) {
               // non dorme: fa il suo giro (se ne era uscito, ci torna camminando)
               const g = r.patrol(clock);
@@ -940,6 +1179,7 @@ export function createResidents(
             // ha finito: torna a letto e si ricorica
             if (walk(r, r.home, SPEED[r.kind] * 0.8, dt, 0.25)) backToBed(r);
             break;
+          }
           case 'controlla': {
             // va dove ha sentito il rumore e si guarda attorno
             const at = r.state!.at ? new THREE.Vector3(...r.state!.at) : r.apt.marks.entry.pos;
@@ -961,7 +1201,7 @@ export function createResidents(
           case 'insegue': {
             if (!target) break;
             const d = target.pos.distanceTo(r.pos);
-            if (r.kind === 'nonno' || r.kind === 'padre') {
+            if (BRAWLERS.includes(r.kind)) {
               // il nonno ha il fiato corto: ogni tanto si ferma ansimando, piegato in avanti (il padre no)
               if (r.rest > 0) {
                 r.rest -= dt;
@@ -998,7 +1238,7 @@ export function createResidents(
               if (d < 1.15 && r.cool <= 0) r.windup = 0.6;
               walk(r, target.pos, SPEED[r.kind], dt, 0.8);
               face(r, target.pos);
-              say(r.kind === 'padre' ? LINES.padre : LINES.nonno);
+              say(LINES[r.kind as 'nonno' | 'padre' | 'operaio']);
             } else {
               // ubriaco: barcolla verso di te e da lontano ti tira la bottiglia
               const sway = 0.7 + 0.5 * Math.sin(t * 2.3);
@@ -1107,7 +1347,7 @@ export function createResidents(
             if (phone)
               raiseArm(r.tags, 's', 2.2); // con la sinistra: nella destra ha la scopa o la bottiglia
             else raiseArm(r.tags, 'd', armsUp * 1.8, aiming ? -0.2 : 0, aiming);
-            if (!phone && (armsUp > 1.2 || (r.kind !== 'nonna' && r.kind !== 'madre')))
+            if (!phone && (armsUp > 1.2 || !PHONES_FIRST.includes(r.kind)))
               raiseArm(r.tags, 's', armsUp * 1.8, aiming ? -0.35 : 0, aiming);
           }
           if (swing) raiseArm(r.tags, 'd', 0.6, 0, true);
@@ -1123,7 +1363,13 @@ export function createResidents(
         }
 
         // mi vede? Il sospetto sale finché sto nel cono (e non dietro un muro o un mobile)
-        const looking = !lying && (mode === null || mode === 'controlla' || mode === 'insegue');
+        // per le scale non fa caso a chi sembra un vicino
+        const calm = r.s !== null && !r.off && !me?.shady;
+        const looking =
+          !lying &&
+          !street &&
+          !calm &&
+          (mode === null || mode === 'controlla' || mode === 'insegue');
         r.suspectIn -= dt;
         if (!me || !looking) {
           r.aware = Math.max(0, r.aware - FORGET * dt);
@@ -1141,7 +1387,7 @@ export function createResidents(
           r.range = THREE.MathUtils.lerp(r.range, want, Math.min(1, dt * 6));
           const h = me.crouching ? EYE_DOWN : EYE_UP;
           const d = Math.hypot(me.feet.x - r.pos.x, me.feet.z - r.pos.z);
-          const here = !me.hidden && inside(r, me.feet, 2);
+          const here = !me.hidden && around(r, me.feet, 2);
           // a un passo, in piedi, ti sente anche di spalle
           const touch = d < 0.8 && !me.crouching && Math.abs(me.feet.y - r.pos.y) < 1;
           const seen = here && (touch || inCone(r, me.feet, r.range, h));
@@ -1155,11 +1401,17 @@ export function createResidents(
           if (seen && r.aware >= 1 && r.spotIn <= 0) {
             r.spotIn = 1.5;
             ev.spotted.push(r.key);
-          } else if (seen && r.aware >= 0.5 && r.suspectIn <= 0 && mode !== 'insegue') {
+          } else if (
+            seen &&
+            r.aware >= 0.5 &&
+            r.suspectIn <= 0 &&
+            mode !== 'insegue' &&
+            r.s === null
+          ) {
             r.suspectIn = 1.2;
             ev.suspected.push(r.key);
           }
-          if (inside(r, me.feet, 3)) {
+          if (around(r, me.feet, 3)) {
             r.cone ??= createSightCone(scene);
             r.cone.show(r.pos, r.yaw, HALF_FOV, r.range, h, r.aware, ray);
           } else r.cone?.hide();
@@ -1199,6 +1451,7 @@ export function createResidents(
       for (const r of list) {
         scene.remove(r.sleeper);
         scene.remove(r.standing);
+        r.rider?.dispose();
         r.cone?.dispose();
         r.rag?.dispose();
         if (r.tied) scene.remove(r.tied);

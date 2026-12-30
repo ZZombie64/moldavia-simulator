@@ -1239,7 +1239,10 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **La gente più viva** [24 dicembre, ordine di Phil, ramo `navi-naturale`]: coppie che chiacchierano, il chiosco coi bicchieri,
   tre pescatori sulla banchina, una donna che spazza la piazza, commissioni dai portoni [proposta]. Le corsie sono in
   `client/src/npc/navi.ts`.
-- **Da fare:** entrare nelle case, negli edifici e nelle navi, le case che si svuotano col turno, gli altri tipi di villetta.
+- **Le case che si svuotano col turno** [30 dicembre, ordine di Phil, ramo `navi-turni`; regole [proposta] in
+  `docs/turni-navi.md`]: nelle quattordici case dei portuali chi fa la notte esce fra l'1:20 e l'1:35, chi fa la sera rientra
+  fra le 2:25 e le 2:50, in bicicletta e poi su per le scale. Si capisce da finestra, bicicletta, tuta stesa e scarpe; lo Zio
+  Tolea per 100 lei segna tre case sulla carta. Una notte su quattro è quella della paga.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

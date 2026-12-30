@@ -1,5 +1,6 @@
 import {
   APT_ID,
+  isShiftHome,
   isVilla,
   villaAway,
   COLLAPSED_STAIRS,
@@ -70,6 +71,18 @@ export class Homes {
     if (!quiet) this.crowbar(userId, rollApartment(CITY_SEED, door).lock);
     if (quiet) shut.push(door);
     this.room.broadcast({ t: 'door', door, by: userId, ...(quiet ? { quiet } : {}) });
+  }
+
+  /** accosta la porta di una casa già aperta: chi torna dal turno non si accorge di niente */
+  closeDoor(userId: string, door: string) {
+    if (!this.room.free(userId) || typeof door !== 'string') return;
+    if (!isShiftHome(door) && !isVilla(door)) return;
+    const shut = (this.room.world.shut ??= []);
+    if (!this.room.world.openDoors.includes(door) || shut.includes(door)) return;
+    shut.push(door);
+    const un = (this.room.world.unlocked ??= []);
+    if (!un.includes(door)) un.push(door);
+    this.room.broadcast({ t: 'shut', door, by: userId });
   }
 
   /** il piede di porco si consuma solo sulle porte blindate, le uniche dove fa risparmiare tempo */

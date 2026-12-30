@@ -130,6 +130,8 @@ export function handleConnection(ws: GameSocket) {
         return room.shops.buy(self.id, msg.upgrade);
       case 'bridge':
         return room.shops.payBridge(self.id);
+      case 'shiftTip':
+        return room.shops.shiftTip(self.id);
       case 'extra':
         return room.shops.extra(self.id, msg.buy);
       case 'sink':
@@ -146,6 +148,10 @@ export function handleConnection(ws: GameSocket) {
         return room.shops.equip(self.id, msg.tools);
       case 'open':
         return room.homes.openDoor(self.id, msg.door, msg.quiet === true);
+      case 'close':
+        return room.homes.closeDoor(self.id, msg.door);
+      case 'rientro':
+        return room.residents.comesHome(self.id, msg.apt, msg.at);
       case 'partyCaos':
         return room.quarter.partyCaos(self.id, msg.at);
       case 'porter':

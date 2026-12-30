@@ -742,3 +742,7 @@ cocci, tre rotture diverse), `scheggia` (il coccio che vola), `oblo` (l'anello d
 I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.
 
 Resta fuori dalla libreria solo la mappa sulla lavagna (`game/map/board.ts`): è un disegno dei dati, non un modello.
+
+I turni di Navi (`blender/turni/turni.py`, catalogo `catalog/casa/villette.ts` e `catalog/oggetti/bottino.ts`): `tuta-stesa` (la tuta
+sul filo accanto alla finestra), `scarpe-porta` (varianti `scarponi`, `ciabatte`), `bottino-cognacNudo` (senza etichetta),
+`bottino-bustaPaga`, `cassa-vino`. La bicicletta davanti al portone è `bicicletta`, col telaio di colori diversi. 🆕

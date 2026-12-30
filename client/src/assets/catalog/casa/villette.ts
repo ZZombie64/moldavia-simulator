@@ -380,6 +380,28 @@ export const VILLETTE = defineAssets([
     cat: 'cucina',
     build: (k) => k.model('maiale-arrosto'),
   },
+  // ------------------------------------------------------------ le case dei portuali di Navi (blender/turni/turni.py)
+  {
+    // origine sul muro, all'altezza del filo; davanti +x
+    id: 'tuta-stesa',
+    name: 'Tuta della fabbrica stesa ad asciugare',
+    cat: 'palazzo',
+    build: (k) => k.model('tuta-stesa'),
+  },
+  {
+    // accanto alla porta: gli scarponi se chi ci abita è in casa, le ciabatte se è al lavoro
+    id: 'scarpe-porta',
+    name: 'Scarpe sullo zerbino (varianti: scarponi, ciabatte)',
+    cat: 'palazzo',
+    variants: ['scarponi', 'ciabatte'],
+    build: (k) => k.model('scarpe-porta'),
+  },
+  {
+    id: 'cassa-vino',
+    name: 'Cassa di vino della festa, col nastro',
+    cat: 'bottino',
+    build: (k) => k.model('cassa-vino'),
+  },
   // ------------------------------------------------------------ le persone (gente_villette.py)
   // persone come le altre: gamba-s/d, braccio-s/d, davanti -z
   person('padre-villetta', 'Padre della villetta, in canottiera'),

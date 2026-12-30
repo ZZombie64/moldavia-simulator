@@ -5,6 +5,15 @@ import { annexLoot, annexVilla } from './annexes';
 import { JOB_ITEMS, SAMOVAR_ITEM } from './heistJobs';
 import { MECHANIC_VILLA } from './mechanic';
 import { hashSeed, mulberry32 } from './rng';
+import {
+  SHIFT_TIPS,
+  outingAt,
+  payNight,
+  rollShift,
+  type HomeShift,
+  type Outing,
+  type Whereabouts,
+} from './shifts';
 
 // Catalogo del bottino. Ogni oggetto ha una forma (righe di celle: X piena, . vuota)
 // che deve entrare nelle tasche/borse; quelli "in mano" si portano solo a braccia.
@@ -86,6 +95,10 @@ export type ItemKind =
   | 'vinoBuono'
   | 'motoreAuto'
   | 'generatore'
+  // le case degli operai di Navi (shared/src/shifts.ts) [valori proposti]
+  | 'cognacNudo'
+  | 'tanicaAlcol'
+  | 'bustaPaga'
   // suona in casa finché non la si prende (Phil, 22 dicembre; client/src/audio/houseRadio.ts)
   | 'radioSovietica';
 
@@ -787,6 +800,43 @@ export const ITEMS: Record<ItemKind, ItemDef> = {
     { name: 'Generator' },
     { name: 'Generador' },
   ),
+  // la roba portata via dalla fabbrica, nelle case degli operai di Navi (docs/turni-navi.md)
+  cognacNudo: tl(
+    {
+      name: 'Cognac senza etichetta',
+      shape: ['X', 'X', 'X'],
+      value: 60,
+      size: 0.29,
+      color: [0.5, 0.26, 0.08],
+      weight: 0,
+    },
+    { name: 'Unlabelled cognac' },
+    { name: 'Coñac sin etiqueta' },
+  ),
+  tanicaAlcol: tl(
+    {
+      name: 'Tanica di alcol',
+      shape: ['XX', 'XX'],
+      value: 90,
+      size: 0.36,
+      color: [0.75, 0.75, 0.7],
+      weight: 0,
+    },
+    { name: 'Canister of alcohol' },
+    { name: 'Bidón de alcohol' },
+  ),
+  bustaPaga: tl(
+    {
+      name: 'Busta paga',
+      shape: ['X'],
+      value: 140,
+      size: 0.18,
+      color: [0.72, 0.6, 0.42],
+      weight: 0,
+    },
+    { name: 'Pay packet' },
+    { name: 'Sobre de la paga' },
+  ),
   candeliere: tl(
     {
       name: "Candeliere d'argento",
@@ -1007,6 +1057,9 @@ export const ITEM_ROOMS: Record<ItemKind, readonly RoomKind[]> = {
   vinoBuono: ['officina'],
   motoreAuto: ['officina'],
   generatore: ['officina'],
+  cognacNudo: ['cucina', 'soggiorno'],
+  tanicaAlcol: ['cucina', 'corridoio', 'camera'],
+  bustaPaga: ['camera'],
 };
 /** se nella stanza giusta non c'è posto: quelle che le somigliano di più, in ordine (mai il bagno per ripiego) */
 export const ROOM_NEAR: Record<RoomKind, readonly RoomKind[]> = {
@@ -1025,8 +1078,11 @@ export type LockLevel = 0 | 1 | 2;
 
 /** chi abita l'appartamento: la nonna urla e fa chiamare la milizia, il nonno ti viene addosso con la
  * scopa, l'ubriaco dorme pesante sul divano. Padre e madre stanno solo nelle villette (la famiglia): il padre
- * ti viene addosso come il nonno, la madre corre al telefono come la nonna */
-export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco' | 'padre' | 'madre';
+ * ti viene addosso come il nonno, la madre corre al telefono come la nonna. Operaio e moglie stanno nelle case dei
+ * portuali di Navi, coi turni (shifts.ts): lui come il padre, lei come la madre */
+export type ResidentKind = 'nonna' | 'nonno' | 'ubriaco' | 'padre' | 'madre' | 'operaio' | 'moglie';
+/** chi non insegue: se ti vede va al telefono */
+export const PHONES_FIRST: readonly ResidentKind[] = ['nonna', 'madre', 'moglie'];
 /** trappole fatte in casa contro i ladri */
 export type TrapKind =
   | 'bottiglie'
@@ -1101,6 +1157,8 @@ export const RESIDENT_SENSE: Record<ResidentKind, number> = {
   // il padre lavora in fabbrica e dorme sodo; la madre ha il sonno leggero dei bambini piccoli [proposta]
   padre: 0.6,
   madre: 1.1,
+  operaio: 0.6,
+  moglie: 1,
 };
 
 /**
@@ -1247,9 +1305,12 @@ export interface ApartmentRoll {
   traps: TrapKind[];
   /**
    * le villette: la famiglia, persona per persona (la prima è anche `resident`). `slot` è il posto fisso in casa
-   * (0 padre, 1 madre, 2 nonno, 3 nonna) e dà la chiave della persona (residentKey). Negli appartamenti non c'è
+   * (0 padre, 1 madre, 2 nonno, 3 nonna) e dà la chiave della persona (residentKey). Negli appartamenti non c'è, tranne
+   * a Navi quando in casa resta la moglie (0 operaio, 1 moglie)
    */
   family?: FamilyMember[];
+  /** le case dei portuali di Navi: il turno di chi ci abita (shifts.ts); senza, riposa */
+  shift?: HomeShift;
 }
 
 export interface FamilyMember {
@@ -1561,7 +1622,7 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
   // Chi è in casa: nei ricchi un po' più spesso nessuno (dacia), ma più trappole. [proposta]
   const home = rnd() < (rich ? 0.6 : 0.7);
   const k = rnd();
-  const resident: ResidentKind | null = home
+  let resident: ResidentKind | null = home
     ? k < 0.45
       ? 'nonna'
       : k < 0.75
@@ -1574,7 +1635,7 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
     const again = TRAP_MORE[k]?.[rich ? 1 : 0] ?? 0;
     return rnd() < again ? (rnd() < again ? [k, k, k] : [k, k]) : [k];
   });
-  const awake = !!resident && rnd() < (resident === 'ubriaco' ? 0.3 : 0.55);
+  let awake = !!resident && rnd() < (resident === 'ubriaco' ? 0.3 : 0.55);
   // nessuna casa è mai tranquilla
   while (traps.filter((k) => MILD_TRAPS.includes(k)).length < TRAP_MIN[rich ? 1 : 0]) {
     const t = MILD_TRAPS[Math.floor(rnd() * MILD_TRAPS.length)]!;
@@ -1613,6 +1674,16 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
   const radiators = RADIATORS[rt() < 0.5 ? 0 : 1];
   for (let i = 0; i < radiators; i++)
     items.push({ id: `${aptId}:${items.length}`, kind: 'termosifone', spot: i });
+  // le case dei portuali: chi lavora stanotte e quello che si è portato a casa. Tutto in fondo, e con generatori suoi
+  const shift = isShiftHome(aptId) ? rollShift(citySeed, aptId) : null;
+  if (shift) {
+    resident = 'operaio';
+    awake = shift.shift === 'notte';
+    factoryLoot(citySeed, aptId, items);
+  } else if (isShiftHome(aptId) && resident && payNight(citySeed)) {
+    // la notte della paga dorme meno gente
+    awake ||= mulberry32(hashSeed(citySeed, `${aptId}/paga sveglio`))() < 0.4;
+  }
   // l'abitante armato: un generatore suo, così il resto della casa resta com'era
   const ra = mulberry32(hashSeed(citySeed, `${aptId}/arma`));
   const odds =
@@ -1620,7 +1691,8 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
     (rich ? ARMED_RICH : 1) *
     (1 + tier * ARMED_PER_RANK) *
     (1 + fearOf(citySeed) * ARMED_PER_FEAR);
-  const armed = resident && ra() < odds ? (ra() < 0.6 ? 'pistolaVecchia' : 'fucileCaccia') : null;
+  const armed =
+    resident && !shift && ra() < odds ? (ra() < 0.6 ? 'pistolaVecchia' : 'fucileCaccia') : null;
   if (armed) items.push({ id: `${aptId}:${items.length}`, kind: armed, spot: 0, carried: true });
   if (isVilla(aptId)) {
     // la villetta: c'è sempre la famiglia (deciso da Phil); l'arma, se c'è, ce l'ha il padre
@@ -1660,7 +1732,69 @@ function rollHome(citySeed: number, aptId: string): ApartmentRoll {
     awake,
     armed,
     traps,
+    ...(shift ? { shift } : {}),
+    ...(shift?.wife
+      ? {
+          family: [
+            { kind: 'operaio' as const, slot: 0, bed: 'letto' as const, awake },
+            { kind: 'moglie' as const, slot: 1, bed: 'divano' as const, awake: true },
+          ],
+        }
+      : {}),
   };
+}
+
+/** la casa di un portuale di Navi, dove contano i turni */
+export const isShiftHome = (apt: string) => NAVI_FLATS.some((b) => b === buildingOf(apt));
+
+/** la roba della fabbrica in casa di un operaio, e la notte della paga le buste nei cassetti [proposta] */
+function factoryLoot(citySeed: number, aptId: string, items: ApartmentRoll['items']) {
+  const rf = mulberry32(hashSeed(citySeed, `${aptId}/fabbrica`));
+  const add = (kind: ItemKind, more: Partial<ApartmentRoll['items'][number]> = {}) =>
+    items.push({ id: `${aptId}:${items.length}`, kind, spot: Math.floor(rf() * 1000), ...more });
+  if (rf() < 0.85) add('cognacNudo');
+  if (rf() < 0.5) add('tanicaAlcol');
+  // in una casa già piena di roba non ci sta
+  const loose = items.filter(
+    (i) => !i.secret && i.drawer === undefined && i.kind !== 'termosifone',
+  );
+  if (rf() < 0.25 && loose.length < 7) add('damigiana');
+  if (!payNight(citySeed)) return;
+  add('bustaPaga', { drawer: Math.floor(rf() * 1000) });
+  if (rf() < 0.4) add('bustaPaga', { drawer: Math.floor(rf() * 1000) });
+}
+
+/** L'orario di una persona (chiave di abitante), se stanotte ne ha uno: chi lavora a Navi. */
+export function outingOf(citySeed: number, key: string): Outing | null {
+  const apt = aptOfKey(key);
+  return isShiftHome(apt) && !slotOfKey(key) ? rollShift(citySeed, apt) : null;
+}
+/** Dov'è una persona a quel secondo della notte (null: in quella casa non c'è). `off`: il suo orario è saltato */
+export function whereIs(
+  citySeed: number,
+  key: string,
+  secs: number,
+  off = false,
+): Whereabouts | null {
+  const who = residentRoll(citySeed, key);
+  if (!who) return null;
+  const o = outingOf(citySeed, key);
+  return o ? outingAt(o, secs, off) : who.awake ? 'sveglio' : 'dorme';
+}
+/** Le case che segna la soffiata sui turni: le più a lungo vuote per prime, e fra quelle uguali prima chi è solo. */
+export function shiftTips(citySeed: number): { apt: string; outing: HomeShift }[] {
+  const all = NAVI_FLATS.flatMap((b) =>
+    [0, 1, 2, 3].flatMap((f) => (['L', 'R'] as const).map((s) => `a${b}-${f}-${s}`)),
+  ).filter((a) => !(buildingOf(a) === NAVI_FLATS[1] && a.includes('-3-')));
+  const rank = (o: HomeShift) =>
+    o.leaves !== undefined ? (o.wife ? 1000 : 2000) : (o.returns ?? 0);
+  return all
+    .flatMap((apt) => {
+      const outing = rollShift(citySeed, apt);
+      return outing ? [{ apt, outing }] : [];
+    })
+    .sort((a, b) => rank(b.outing) - rank(a.outing) || a.apt.localeCompare(b.apt))
+    .slice(0, SHIFT_TIPS);
 }
 
 /**

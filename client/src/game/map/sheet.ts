@@ -28,13 +28,15 @@ export function drawTips(
   { homes, busy, elsewhere }: Drawing,
   tips: readonly { apt: { id: string } }[],
   h: number,
-) {
+  /** come si chiama ognuna sul cartellino: una lettera, o un numero per i turni di Navi */
+  mark: (i: number) => string = tipLetter,
+): Drawing {
   const rows = new Map<number, string>();
   tips.forEach((t, i) => {
     const bi = houseOf(t.apt.id);
     const key = homes.has(bi) ? bi : -1;
     if (key < 0 && !elsewhere) return;
-    rows.set(key, (rows.get(key) ?? '') + tipLetter(i));
+    rows.set(key, (rows.get(key) ?? '') + mark(i));
   });
   const taken = [...busy];
   for (const [bi, letters] of rows) {
@@ -63,6 +65,7 @@ export function drawTips(
     pen.tag(at, lines, h, MAP.tip, '#fff');
     taken.push({ ...at, cost: 30 });
   }
+  return { homes, busy: taken, elsewhere };
 }
 const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 

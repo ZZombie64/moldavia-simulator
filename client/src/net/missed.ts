@@ -22,6 +22,8 @@ export function* missed(now: WorldState, was: WorldState, me: string): Generator
     yield { t: 'door', door, by, quiet: now.shut?.includes(door) };
   // la villetta in cui si era entrati dalla finestrella: intanto qualcuno ha aperto la porta da dentro
   for (const door of without(was.shut, now.shut)) yield { t: 'door', door, by };
+  for (const door of without(now.shut, was.shut))
+    if (was.openDoors.includes(door)) yield { t: 'shut', door, by };
   for (const apt of without(now.gates, was.gates)) yield { t: 'gate', apt, by };
   for (const bi of without(now.barricades, was.barricades)) yield { t: 'barricade', bi, by };
   for (const item of changed(now.items, was.items)) {

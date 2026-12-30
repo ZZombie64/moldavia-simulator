@@ -11,6 +11,8 @@ import {
   upgradeLevel,
   villaAway,
   type GangState,
+  outingText,
+  shiftTips,
 } from '@game/shared';
 import type { ApartmentInfo } from '../../world/apartments/apartment';
 import { BUILDINGS, buildingNumber, doorNumber } from '../../world/city/plan';
@@ -96,10 +98,47 @@ function aptFlat(id: string) {
 const aptName = (id: string) =>
   [aptHouse(id), aptFlat(id).split(' · ')[0]].filter(Boolean).join(', ');
 
+/** Le case segnate dalla soffiata dello Zio Tolea sui turni di Navi (shared/src/shifts.ts), se è pagata */
+export const shiftMarks = (gang: GangState, lootSeed: number) =>
+  gang.shiftTip && gang.bridge ? shiftTips(lootSeed).filter((t) => !gang.sealed?.[t.apt]) : [];
+/** l'elenco: dove, da che ora a che ora è vuota, e se resta la moglie */
+export function shiftTipsHtml(marks: ReturnType<typeof shiftMarks>) {
+  if (!marks.length) return '';
+  const rows = marks.map(
+    ({ apt, outing }, i) =>
+      `<li class="solo"><b>${i + 1}</b><span><span class="flat"><span><strong>${aptHouse(apt)}</strong>, ${aptFlat(apt)}</span></span><small>${outingText(outing)}${outing.wife ? ` · <em>${L('resta la moglie, sveglia', 'the wife stays, awake', 'se queda la mujer, despierta')}</em>` : ''}</small></span></li>`,
+  );
+  return `<h3>${L('CHI FA LA NOTTE', 'WHO WORKS NIGHTS', 'QUIÉN TRABAJA DE NOCHE')}</h3><ul class="tips">${rows.join('')}</ul>`;
+}
+
 const RESIDENT_NAME = tl(
-  { nonna: 'nonna', nonno: 'nonno', ubriaco: 'ubriaco', padre: 'famiglia', madre: 'madre' },
-  { nonna: 'granny', nonno: 'grandpa', ubriaco: 'drunk', padre: 'family', madre: 'mother' },
-  { nonna: 'abuela', nonno: 'abuelo', ubriaco: 'borracho', padre: 'familia', madre: 'madre' },
+  {
+    nonna: 'nonna',
+    nonno: 'nonno',
+    ubriaco: 'ubriaco',
+    padre: 'famiglia',
+    madre: 'madre',
+    operaio: 'operaio',
+    moglie: 'moglie',
+  },
+  {
+    nonna: 'granny',
+    nonno: 'grandpa',
+    ubriaco: 'drunk',
+    padre: 'family',
+    madre: 'mother',
+    operaio: 'worker',
+    moglie: 'wife',
+  },
+  {
+    nonna: 'abuela',
+    nonno: 'abuelo',
+    ubriaco: 'borracho',
+    padre: 'familia',
+    madre: 'madre',
+    operaio: 'obrero',
+    moglie: 'mujer',
+  },
 );
 /**
  * L'elenco delle soffiate in HTML: lo stesso sulla lavagna e accanto alla cartina. Quelle dello stesso palazzo stanno
@@ -112,6 +151,7 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
     const bits: string[] = [];
     if (t.armed) bits.push(L('<em>ARMATO</em>', '<em>ARMED</em>', '<em>ARMADO</em>'));
     if (t.dog) bits.push(L('<em>CANE</em>', '<em>DOG</em>', '<em>PERRO</em>'));
+    // chi lavora a Navi: chi abita lì, senza dire quando c'è (quello lo vende lo Zio Tolea)
     if (!t.resident) bits.push(L('vuoto', 'empty', 'vacío'));
     else {
       const who = RESIDENT_NAME[t.resident];

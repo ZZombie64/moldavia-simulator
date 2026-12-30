@@ -23,6 +23,7 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
     car,
     clock,
     residents,
+    signs,
     traps,
     partyHome,
     party,
@@ -44,14 +45,14 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
       .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
 
   /** gli abitanti in piedi: chi mi vede, chi mi colpisce, chi spara */
-  function residentsStep(dt: number, t: number, people: People) {
+  function residentsStep(dt: number, t: number, people: People, away = false) {
     const eyePos = camera.getWorldPosition(new THREE.Vector3());
     const ev = residents.update(
       dt,
       t,
       clock.seconds,
       people,
-      st.down
+      st.down || away
         ? null
         : {
             id: net.selfId,
@@ -64,6 +65,13 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
             running: player.running,
             hidden: !!st.hideout,
             gun: !!view.weapon && !st.hideout,
+            shady:
+              !!view.weapon ||
+              !!grab.held ||
+              !!lift.held ||
+              player.crouching ||
+              player.running ||
+              (st.holdE && st.focus?.type === 'door'),
           },
     );
     for (const apt of ev.spotted) net.send({ t: 'spot', apt, at: feetPos() });
@@ -71,6 +79,46 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
     for (const apt of ev.aimed) net.send({ t: 'aim', apt });
     if (ev.shot) net.send({ t: 'resShot', apt: ev.shot.apt, hit: ev.shot.hit });
     for (const l of ev.lines) toast(l);
+    // chi ci abita passa dalla porta; se torna a casa lo dico al server, che guarda se l'avete lasciata aperta
+    for (const a of ev.doors) {
+      loot.swing(a.id);
+      sfx.doorOpen(a.doorCenter.toArray() as Vec3);
+    }
+    for (const b of ev.back) net.send({ t: 'rientro', apt: b.key, at: b.at.toArray() as Vec3 });
+    for (const c of ev.coming) {
+      if (st.down || !c.apt.bounds.containsPoint(eyePos)) continue;
+      const shut = net.world.shut?.includes(c.apt.id) || !loot.isOpen(c.apt.id);
+      if (c.what === 'bici') {
+        toast(
+          L(
+            'Una bicicletta frena, giù in strada.',
+            'A bicycle brakes, down in the street.',
+            'Una bicicleta frena, abajo en la calle.',
+          ),
+        );
+        continue;
+      }
+      toast(
+        c.what === 'portone'
+          ? shut
+            ? L(
+                'Il portone, giù. Passi per le scale: qualcuno torna a casa.',
+                'The front door, downstairs. Footsteps on the stairs: someone’s coming home.',
+                'El portal, abajo. Pasos en la escalera: alguien vuelve a casa.',
+              )
+            : L(
+                'Il portone, giù. Qualcuno torna a casa, e la porta è aperta!',
+                'The front door, downstairs. Someone’s coming home, and the door is open!',
+                'El portal, abajo. Alguien vuelve a casa, ¡y la puerta está abierta!',
+              )
+          : L(
+              'La chiave nella toppa. È qui.',
+              'A key in the lock. He’s here.',
+              'La llave en la cerradura. Ya está aquí.',
+            ),
+      );
+    }
+    signs.update();
     if (ev.hit) {
       if (ev.hit.kind === 'nonno')
         toast(
@@ -78,6 +126,14 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
             'Il nonno ti ha preso a scopate!',
             'Grandpa whacked you with his broom!',
             '¡El abuelo te ha dado de escobazos!',
+          ),
+        );
+      else if (ev.hit.kind === 'operaio')
+        toast(
+          L(
+            'L’operaio ti ha steso con un pugno.',
+            'The worker knocked you down.',
+            'El obrero te ha tumbado de un puñetazo.',
           ),
         );
       else if (ev.hit.kind === 'padre')
@@ -350,7 +406,7 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
       const people = st.others
         .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
         .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
-      residents.update(dt, t, clock.seconds, people, null);
+      residentsStep(dt, t, people, true);
       traps.update(
         dt,
         null,

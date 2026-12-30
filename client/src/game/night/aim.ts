@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {
+  isShiftHome,
+  isVilla,
   ARMS_DEALER,
   BOAT_REACH,
   DISARM,
@@ -38,6 +40,8 @@ export type Focus =
   | { type: 'arms'; point: THREE.Vector3 }
   | { type: 'mechanic'; point: THREE.Vector3 }
   | ({ type: 'garage' } & DeviceTarget)
+  /** l'anta aperta di una casa: la si accosta */
+  | { type: 'shut'; apt: ApartmentInfo; point: THREE.Vector3 }
   | { type: 'hide'; apt: ApartmentInfo; point: THREE.Vector3 }
   | { type: 'secret'; apt: string; kind: SecretKind; point: THREE.Vector3 }
   | { type: 'drawer'; apt: string; n: number; kind: DrawerFurniture; point: THREE.Vector3 }
@@ -238,6 +242,10 @@ export function createAim(n: NightParts) {
         const point = apt.hide.eye.clone().setY(apt.hide.eye.y - 0.25);
         if (lookingAt(point, 2)) focus = { type: 'hide', apt, point };
       }
+    if (!focus && !isDay && !player.riding) {
+      const leaf = loot.leaf(camera, (apt) => isShiftHome(apt) || isVilla(apt));
+      if (leaf) focus = { type: 'shut', ...leaf };
+    }
     // la barca del porto: con le mani piene si carica, anche se si guarda quello che c'è già dentro
     if (
       (!focus || grab.held) &&

@@ -26,8 +26,14 @@ const TURN = 2.0; // rad/s
 /** yaw di chi guarda da a verso b (davanti = -z, come il giocatore) */
 export const yawTo = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 
-export function createPatrol(apt: ApartmentInfo, lootSeed: number, speed: number): Patrol {
-  const rnd = mulberry32(hashSeed(lootSeed, apt.id + '/giro'));
+/** `who`: chi è, se in quella casa girano in due (se no farebbero lo stesso giro, uno dentro l'altro) */
+export function createPatrol(
+  apt: ApartmentInfo,
+  lootSeed: number,
+  speed: number,
+  who = '',
+): Patrol {
+  const rnd = mulberry32(hashSeed(lootSeed, `${apt.id}/giro${who}`));
   rnd();
   const pts = apt.loop ? apt.route : [...apt.route, ...apt.route.slice(1, -1).reverse()];
   const n = pts.length;
