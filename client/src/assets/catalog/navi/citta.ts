@@ -102,13 +102,17 @@ export const CITTA_NAVI = defineAssets([
     id: 'anta-navi',
     name: 'Anta delle porte di Navi: municipio, chiesa, baracca del mercato',
     cat: 'palazzo',
-    variants: ['municipio', 'chiesa', 'baracca'],
+    variants: ['municipio', 'chiesa', 'baracca', 'bordo', 'corridoio', 'torre'],
     build(k) {
       const [w, h, c] = (
         {
           municipio: [1.1, 2.7, DOOR],
           chiesa: [0.7, 2.3, WOOD],
           baracca: [0.95, 2, RUST],
+          // sulle navi del porto e nella torre del capitano (docs/porto.md)
+          bordo: [0.8, 1.84, [0.5, 0.46, 0.38]],
+          corridoio: [0.6, 1.84, WOOD],
+          torre: [1, 1.84, [0.33, 0.28, 0.23]],
         } as Record<string, [number, number, RGB]>
       )[k.variant]!;
       k.block(-0.06, 0, 0, h, 0.01, w - 0.01, c);

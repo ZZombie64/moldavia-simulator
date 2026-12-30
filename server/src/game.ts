@@ -150,6 +150,10 @@ export function handleConnection(ws: GameSocket) {
         return room.quarter.partyCaos(self.id, msg.at);
       case 'porter':
         return room.quarter.porter(self.id, msg.bi);
+      case 'heard':
+        return room.harbour.heard(self.id, msg.bi);
+      case 'boatLoad':
+        return room.harbour.load(self.id, msg.item);
       case 'heist':
         return room.job.act(self.id, msg.act);
       case 'office':

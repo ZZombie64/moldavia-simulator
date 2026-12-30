@@ -214,6 +214,12 @@ export function connect(session: Session): Promise<Net> {
         case 'partyCaos':
           net.world.partyCaos = msg.by;
           break;
+        case 'heard':
+          ((net.world.heard ??= {})[msg.bi] ??= []).push(msg.noise);
+          break;
+        case 'siren':
+          net.world.siren = msg.at;
+          break;
         case 'gate':
           if (!net.world.gates?.includes(msg.apt)) (net.world.gates ??= []).push(msg.apt);
           break;

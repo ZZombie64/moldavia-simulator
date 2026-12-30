@@ -1146,6 +1146,12 @@ telefono diretto con loro: dentro il recinto rispondono in un minuto.
 
 ### Il porto e le navi [deciso da Phil, 17 dicembre; come si giocano: proposta]
 
+**Nel gioco dal 30 dicembre** [ordine di Phil; regole e numeri: proposta], per intero in `docs/porto.md`. Di notte si
+derubano rimorchiatore, chiatta, nave da crociera e ufficio del capitano. Sulle navi le guardie sono sveglie e fanno un giro
+fisso, uguale per tutti: vedono davanti a sé, sentono i passi sulla lamiera, e se ti vedono suona la sirena del porto. Si sale
+dalla passerella o dall'acqua, per le scalette e le reti (E). Al pontile a sud del ponte c'è una barca a motore da rubare:
+quattro posti, quattro cose pesanti, e si torna di là anche col ponte alzato. Quello che segue è l'idea di partenza.
+
 Al molo della fabbrica sono ormeggiate due o tre navi (dai modelli di fred, `catalog/citta/navi.ts`: `chiatta`,
 `rimorchiatore`, `battello`, `nave-crociera`, `pontone`), un colpo a parte della città.
 

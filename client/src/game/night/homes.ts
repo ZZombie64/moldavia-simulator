@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {
+  BOAT_HOME,
+  BOAT_ID,
   CITY_SEED,
   HEIST_MOTO,
   L,
@@ -35,6 +37,7 @@ import { toast } from '../../ui/screens';
 import { createGangMoto } from '../../vehicles/gangMoto';
 import { createGangVan } from '../../vehicles/gangVan';
 import { createSidecar } from '../../vehicles/sidecar';
+import { createHarbour } from '../harbour';
 import { createAnnexes, vintners } from '../annexes';
 import { createBarricades } from '../barricades';
 import { createBridge } from '../bridge';
@@ -172,6 +175,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
           isOpen: (bi) => !!city.plan.buildings.find((b) => b.bi === bi)?.open,
           indoors: (x, z) => city.inBuilding(x, z),
           sound: (kind, at, man) => sfx.doze(kind, [at.x, at.y, at.z], man),
+          heard: (bi) => net.world.heard?.[bi] ?? [],
         });
   /** i vetri delle guardiole: ci sono anche di giorno e nelle notti del colpo, quando lei non c'è */
   const booths = createBooths(d.scene, city.stairwells, city.isOpen);
@@ -207,7 +211,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
   const places = createPlaces({ scene: d.scene, phys: d.phys, isDay, heightAt: city.heightAt });
   for (const id of PLACE_IDS) {
     const p = PLACES[id];
-    const y0 = city.heightAt(p.x, p.z);
+    const y0 = p.y ?? city.heightAt(p.x, p.z);
     loot.setExtra(id, (seed) =>
       placeLoot(seed, id).map((x) => {
         const [wx, wz] = placeWorld(id, x.at[0], x.at[2]);
@@ -282,6 +286,24 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     sc.attach(net.selfId, net.send);
     return sc;
   })();
+  /** la barca a motore del porto (docs/porto.md): di notte si ruba, se no sta al pontile */
+  const barca = createSidecar(
+    d.scene,
+    d.phys,
+    city.heightAt,
+    { pos: new THREE.Vector3(...BOAT_HOME.pos), yaw: BOAT_HOME.yaw },
+    BOAT_ID,
+    'barca',
+  );
+  barca.attach(net.selfId, net.send);
+  loot.setBoat(barca.slot);
+  /** il porto: scalette, sirena, la lancia della guardia (game/harbour.ts) */
+  const harbour = createHarbour({
+    scene: d.scene,
+    clock: () => seconds(),
+    siren: () => net.world.siren,
+    wail: (at) => sfx.siren(at),
+  });
   d.car.setGetaway(
     heist,
     net.lobby.heistRoles?.[net.selfId] === 'autista',
@@ -390,6 +412,8 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     places,
     annexes,
     sidecar,
+    barca,
+    harbour,
     jobs,
     van,
     moto,

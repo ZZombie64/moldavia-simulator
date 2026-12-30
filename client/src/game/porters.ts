@@ -1,12 +1,29 @@
 import * as THREE from 'three';
-import { createIdler } from '../npc/acting';
-import { L, mulberry32, placeAt, placeOfKeeper, vintnerAt, type PlaceId } from '@game/shared';
+import { createIdler, gaitOf } from '../npc/acting';
+import {
+  HEARD_LOUD,
+  HEARD_REACH,
+  L,
+  ROUNDS,
+  deckY,
+  mulberry32,
+  placeAt,
+  placeOfKeeper,
+  roundOf,
+  vintnerAt,
+  watchAt,
+  wrapAngle,
+  type Heard,
+  type PlaceId,
+  type Round,
+} from '@game/shared';
+import { createWobble, type Wobble } from '../characters/wobble';
 import { assetMesh } from '../assets';
 import { raiseArm } from '../assets/gente';
 import type { Stairwell } from '../world/city/building';
 import type { Physics } from '../world/physics';
 import { createRagdoll, type Ragdoll } from '../characters/ragdoll';
-import { SEATED, placed, type ShotTarget } from '../combat/shooting';
+import { SEATED, STANDING, placed, type ShotTarget } from '../combat/shooting';
 import { AWAKE, CYCLE, alertness, createDozer, dozeAt, dozeSounds, type DozeSound } from './doze';
 
 // La scala con la portinaia (docs/design.md, «Tipi di scala»): nella guardiola a vetri ai piedi della scala, sveglia
@@ -22,6 +39,8 @@ import { AWAKE, CYCLE, alertness, createDozer, dozeAt, dozeSounds, type DozeSoun
 
 // Lo stesso fanno i custodi di municipio, chiesa e mercato di Navi (npc/places.ts, keepers) e il vignaiolo che dorme nella
 // sua cantina (game/annexes.ts): cambia chi è e come chiama.
+// Sulle navi del porto invece chi fa la guardia è sveglio e cammina (shared/src/harbour.ts, docs/porto.md): dove sta lo
+// dicono l'orologio e i rumori che ha sentito, uguale per tutti.
 
 /** fin dove vede, e chinati (piano) fin dove ti nota */
 const SIGHT = 9;
@@ -30,6 +49,9 @@ const SIGHT_CROUCH = 3;
 const VIEW_COS = Math.cos((80 * Math.PI) / 180);
 /** quanto in alto guarda: l'ingresso e la prima rampa */
 const SIGHT_UP = 3.2;
+/** chi fa il giro: mezzo angolo della vista (cos 55°), e di quanto vede anche giù nella stiva */
+const ROUND_COS = Math.cos((55 * Math.PI) / 180);
+const HOLD_DOWN = 1.9;
 
 interface Porter {
   bi: number;
@@ -53,6 +75,14 @@ interface Porter {
   calling: boolean;
   /** fin dove del giro sono già partiti i versi (secondi) */
   heard: number;
+  /** fa il giro di una nave: dov'è adesso lo dice watchAt */
+  round?: Round;
+  wobble?: Wobble;
+  walking: boolean;
+  /** guarda anche giù, nella stiva */
+  peers: boolean;
+  /** a che secondo della notte ha dato l'allarme: da lì non si muove più */
+  stopped?: number;
   /** colpita: il ragdoll al posto del modello seduto */
   down: Ragdoll | null;
 }
@@ -75,6 +105,8 @@ export interface PorterDeps {
   indoors(x: number, z: number): boolean;
   /** il verso di chi dorme o si sta svegliando, lì dov'è (solo il suono) */
   sound(kind: DozeSound, at: THREE.Vector3, man: boolean): void;
+  /** i rumori sentiti stanotte da chi fa il giro (WorldState.heard) */
+  heard(bi: number): readonly Heard[];
 }
 
 export function createPorters(d: PorterDeps) {
@@ -111,12 +143,56 @@ export function createPorters(d: PorterDeps) {
       man: !!w.kind,
       calling: false,
       heard: Infinity,
+      walking: false,
+      peers: false,
       down: null,
     });
   }
+  for (const r of ROUNDS) {
+    const m = assetMesh(r.who);
+    d.scene.add(m.group);
+    list.push({
+      bi: r.bi,
+      seat: new THREE.Vector3(),
+      phone: new THREE.Vector3(),
+      look: new THREE.Vector3(1, 0, 0),
+      eye: new THREE.Vector3(),
+      phase: 0,
+      within: (x, z) => placeAt(x, z) === r.place,
+      person: { id: r.who, person: '' },
+      obj: m.group,
+      tags: m.tags,
+      idle: createIdler(m.tags),
+      doze: () => {},
+      man: true,
+      calling: false,
+      heard: Infinity,
+      round: r,
+      wobble: createWobble(m.tags, undefined, gaitOf(r.who === 'vecchio-marinaio' ? 'nonno' : '')),
+      walking: false,
+      peers: false,
+      down: null,
+    });
+  }
+  // l'orologio nasce dopo: qui non lo si può ancora leggere
+  let last = 0;
+  /** mette al suo posto chi fa il giro; si volta piano, non di scatto */
+  const patrol = (p: Porter, t: number, dt: number) => {
+    const w = watchAt(p.round!, p.stopped ?? t, d.heard(p.bi));
+    p.seat.set(w.x, deckY(p.round!.place), w.z);
+    const want = Math.atan2(-w.look[0], -w.look[1]);
+    const yaw = p.obj.rotation.y + wrapAngle(want - p.obj.rotation.y) * Math.min(1, dt * 4);
+    p.obj.position.copy(p.seat);
+    p.obj.rotation.y = yaw;
+    p.look.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    p.eye.copy(p.seat).setY(p.seat.y + 1.55);
+    p.phone.copy(p.eye);
+    p.walking = w.walking && p.stopped === undefined;
+    p.peers = w.down;
+  };
   /** verso dove guarda, come yaw (il davanti delle persone è −z) */
   const yawOf = (p: Porter) => Math.atan2(-p.look.x, -p.look.z);
-  const awake = (p: Porter, t: number) => p.calling || (t + p.phase) % CYCLE < AWAKE;
+  const awake = (p: Porter, t: number) => !!p.round || p.calling || (t + p.phase) % CYCLE < AWAKE;
   /** i versi da quelli già partiti fino al secondo u del suo giro */
   const speak = (p: Porter, u: number) => {
     // al telefono, a giro nuovo o dopo un buco (chi era in macchina) si riparte da qui
@@ -126,8 +202,29 @@ export function createPorters(d: PorterDeps) {
     p.heard = u;
   };
   const tmp = new THREE.Vector3();
+  /** chi fa il giro mi vede: davanti a sé, sulla sua nave, senza muri in mezzo */
+  const spots = (p: Porter, me: THREE.Vector3, crouching: boolean) => {
+    if (!p.within!(me.x, me.z)) return false;
+    const dy = me.y - p.seat.y;
+    if (dy < (p.peers ? -HOLD_DOWN : -0.5) || dy > 1.5) return false;
+    tmp.copy(me).sub(p.eye);
+    const flat = Math.hypot(tmp.x, tmp.z);
+    if (flat > (crouching ? SIGHT_CROUCH : SIGHT)) return false;
+    // addosso si sente anche il fiato
+    if (flat > 0.8 && (tmp.x * p.look.x + tmp.z * p.look.z) / flat < ROUND_COS) return false;
+    return !d.blocked(p.eye, me.clone().setY(me.y + (crouching ? 1.0 : 1.5)));
+  };
 
   return {
+    /** quanto rumore ho fatto nell'ultimo mezzo secondo: chi fa il giro qui vicino e l'ha sentito, o null */
+    hear(me: THREE.Vector3, loud: number): number | null {
+      for (const p of list) {
+        if (!p.round || p.calling || p.down || Math.abs(me.y - p.seat.y) > 3) continue;
+        const far = p.seat.distanceTo(me);
+        if (far < HEARD_REACH && loud * (1 - far / HEARD_REACH) > HEARD_LOUD) return p.bi;
+      }
+      return null;
+    },
     list,
     /** sveglia adesso? (per le prove e per la scritta) */
     awake: (bi: number) => {
@@ -140,11 +237,28 @@ export function createPorters(d: PorterDeps) {
      */
     update(me: THREE.Vector3, crouching: boolean, gone: boolean): number | null {
       const t = d.clock();
+      const dt = Math.max(0, Math.min(0.1, t - last));
+      last = t;
       let seen: number | null = null;
       for (const p of list) {
         p.down?.update(1 / 60);
         p.obj.visible = (!!p.within || d.isOpen(p.bi)) && !p.down;
         if (!p.obj.visible) continue;
+        if (p.round) {
+          patrol(p, t, dt);
+          // camminando comanda il passo, da fermo si guarda attorno
+          if (!p.walking)
+            p.idle(dt, t, p.bi, {
+              x: p.seat.x,
+              z: p.seat.z,
+              yaw: p.obj.rotation.y,
+              act: p.round.place === 'chiatta' && !p.calling ? 'fuma' : undefined,
+            });
+          p.wobble!.update(dt, p.obj.position, p.obj.rotation.y);
+          if (p.calling) raiseArm(p.tags, 'd', 2.6);
+          if (!p.calling && !gone && seen === null && spots(p, me, crouching)) seen = p.bi;
+          continue;
+        }
         const up = awake(p, t);
         p.idle(1 / 60, t, p.bi, { x: p.seat.x, z: p.seat.z, yaw: p.obj.rotation.y, asleep: !up });
         const u = (t + p.phase) % CYCLE;
@@ -184,7 +298,9 @@ export function createPorters(d: PorterDeps) {
         return [
           {
             hit: { who: 'porter', bi: p.bi },
-            parts: placed(SEATED, p.seat.clone().setY(p.seat.y + 0.42), yawOf(p)),
+            parts: p.round
+              ? placed(STANDING, p.seat, yawOf(p))
+              : placed(SEATED, p.seat.clone().setY(p.seat.y + 0.42), yawOf(p)),
           },
         ];
       });
@@ -196,6 +312,7 @@ export function createPorters(d: PorterDeps) {
       const p = list.find((x) => x.bi === bi);
       if (!p) return null;
       if (p.down) return p.down;
+      if (p.round) patrol(p, d.clock(), 1);
       const feet = p.seat.clone();
       p.down = createRagdoll(d.phys, d.scene, feet, yawOf(p), p.person, push(feet.clone()));
       p.obj.visible = false;
@@ -206,6 +323,7 @@ export function createPorters(d: PorterDeps) {
     calling(bi: number) {
       const p = list.find((x) => x.bi === bi);
       if (p) p.calling = true;
+      if (p?.round) p.stopped = d.clock();
       return p?.phone ?? null;
     },
     /** le scritte */
@@ -217,8 +335,20 @@ export function createPorters(d: PorterDeps) {
             'The winemaker saw you: he yells “Thief!”, and half the street runs for the phone!',
             'El viticultor te ha visto: grita «¡Al ladrón!», ¡y media calle corre al teléfono!',
           );
+        if (roundOf(bi))
+          return L(
+            'La guardia ti ha visto: corre alla sirena del porto!',
+            'The guard saw you: he runs for the harbour siren!',
+            'El guardia te ha visto: ¡corre a la sirena del puerto!',
+          );
         const place = placeOfKeeper(bi);
-        if (place)
+        if (place === 'torre')
+          return L(
+            'Il capitano ti ha visto: allunga la mano verso la sirena!',
+            'The harbour master saw you: he reaches for the siren!',
+            'El capitán te ha visto: ¡alarga la mano hacia la sirena!',
+          );
+        if (place === 'municipio' || place === 'chiesa' || place === 'mercato')
           return {
             municipio: L(
               'Il custode ti ha visto: alza la cornetta e fa il numero della milizia!',
@@ -249,7 +379,7 @@ export function createPorters(d: PorterDeps) {
             `The winemaker spotted ${name}: he is calling the police.`,
             `El viticultor ha visto a ${name}: está llamando a la milicia.`,
           );
-        if (placeOfKeeper(bi))
+        if (placeOfKeeper(bi) || roundOf(bi))
           return L(
             `Hanno visto ${name} a Navi: la milizia è avvertita.`,
             `They spotted ${name} in Navi: the police have been warned.`,

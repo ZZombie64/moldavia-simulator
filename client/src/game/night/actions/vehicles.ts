@@ -1,4 +1,4 @@
-import { GANG_MOTO_ID, L, fitsMoped } from '@game/shared';
+import { BOAT_ID, BOAT_LOAD, GANG_MOTO_ID, L, fitsMoped } from '@game/shared';
 import { toast } from '../../../ui/screens';
 import type { NightParts } from '../parts';
 import type { Actions } from './types';
@@ -19,11 +19,13 @@ export function vehicleActions(n: NightParts) {
     isFred,
     canTie,
     sidecar,
+    barca,
     jobs,
     van,
     moto,
     inv,
   } = n;
+  const onBoat = () => Object.values(net.world.items).filter((s) => s.at === 'barca').length;
   const carried = () => [...inv.all(), ...(grab.held ? [grab.held.id] : [])];
   /** dietro al furgone, con un tasto solo: si carica tutto quello che si ha, a mani vuote si tira giù l'ultima cosa */
   const cargo = () => {
@@ -188,6 +190,40 @@ export function vehicleActions(n: NightParts) {
           );
         sendPlace();
         return net.send({ t: 'sidecarRide', on: true });
+      },
+    },
+    barca: {
+      prompt() {
+        const n = `${onBoat()}/${BOAT_LOAD}`;
+        if (grab.held)
+          return onBoat() < BOAT_LOAD
+            ? L(
+                `E · carica sulla barca (${n})`,
+                `E · load the boat (${n})`,
+                `E · carga la barca (${n})`,
+              )
+            : L('La barca è carica', 'The boat is full', 'La barca va llena');
+        if (barca.full) return L('Non ci si sta più', 'No more room', 'Ya no cabe nadie');
+        return barca.rider
+          ? L('E · sali a bordo', 'E · get on board', 'E · sube a bordo')
+          : L(
+              'E · sali sulla barca e guida',
+              'E · get in the boat and drive',
+              'E · súbete a la barca y conduce',
+            );
+      },
+      hands() {
+        if (!grab.held) return false;
+        if (onBoat() < BOAT_LOAD) {
+          sendPlace();
+          net.send({ t: 'boatLoad', item: grab.held.id });
+        }
+        return true;
+      },
+      press() {
+        if (barca.full) return;
+        sendPlace();
+        return net.send({ t: 'sidecarRide', on: true, which: BOAT_ID });
       },
     },
     moto: {

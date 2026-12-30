@@ -185,8 +185,9 @@ function quay(ctx: BuildContext, put: Put) {
   for (const z of LAMPS) stampAsset(ctx, 'salvagente', SHORE_E + 12.28, h0(ctx, z) + 1.75, z, W);
   // le figure le fa vivere npc/life.ts; guardano -z
   FIGURES.push(
-    { id: 'capitano-porto', x: tx + 4.4, y: 0, z: tz, yaw: S },
-    { id: 'vecchio-marinaio', x: SHORE_E + 3.4, y: 0, z: -127.6, yaw: N },
+    // solo di giorno: di notte il capitano è nell'ufficio e il marinaio sulla chiatta (docs/porto.md)
+    { id: 'capitano-porto', x: tx + 4.4, y: 0, z: tz, yaw: S, shop: true },
+    { id: 'vecchio-marinaio', x: SHORE_E + 3.4, y: 0, z: -127.6, yaw: N, shop: true },
   );
   // un barile e due lenze sul pontile di mezzo: chi pesca torna sempre
   stampAsset(ctx, 'botte', SHORE_E - 4.6, LAKE_WATER + 0.6, 1.4, 0, { variant: 'piccola' });

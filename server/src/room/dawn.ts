@@ -81,6 +81,11 @@ export class Dawn {
           this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
         continue;
       }
+      // rimasto sulla barca: è perso
+      if (s.at === 'barca') {
+        gone(item, this.room.loot.lastHolder.get(item) ?? '');
+        continue;
+      }
       if (s.at !== 'held') continue;
       const c = this.room.clients.get(s.by);
       if (c && inBase(c.state.pos)) this.room.loot.stashItem(item, s.by);
@@ -99,6 +104,7 @@ export class Dawn {
       });
     }
     this.room.bikes.sidecar = null;
+    this.room.harbour.boat = null;
     this.room.job.setups = null;
     // banda arrestata al completo: la milizia sequestra anche la base
     const earned = allOut ? 0 : Math.round(this.room.world.stashValue * FENCE_CUT);

@@ -99,11 +99,12 @@ export function createBridge(d: BridgeDeps) {
       return lift;
     },
     /** forced: nel colpo in banca comanda la missione, non l'orologio */
-    update(paid: boolean, hour: number, feet: THREE.Vector3, forced?: number) {
+    update(paid: boolean, hour: number, feet: THREE.Vector3, forced?: number, afloat = false) {
       pose(forced ?? bridgeLift(d.night, paid, hour), forced !== undefined);
       // la corrente ferma solo chi parte dal quartiere: chi torna da Navi passa
+      // in barca nemmeno (docs/porto.md)
       // nel colpo niente corrente: si torna saltando, e non deve chiudersi addosso all'auto
-      current.setEnabled(forced === undefined && lift > 0.5 && feet.x < CURRENT_X - 0.5);
+      current.setEnabled(forced === undefined && !afloat && lift > 0.5 && feet.x < CURRENT_X - 0.5);
     },
     /** nell'acqua alta, col ponte su: si nuota, e la roba va a fondo */
     swimming: (feet: THREE.Vector3) =>

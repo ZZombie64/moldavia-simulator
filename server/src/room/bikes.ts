@@ -1,4 +1,5 @@
 import {
+  BOAT_ID,
   GANG_MOTO_ID,
   MOTO_HOME,
   type MopedState,
@@ -168,7 +169,13 @@ export class Bikes {
     const c = this.room.clients.get(userId);
     const s = this.sidecar;
     if (!on) return this.offSidecar(userId);
-    if (this.own?.rider === userId) return;
+    if (this.own?.rider === userId || this.room.harbour.aboard(userId)) return;
+    if (which === BOAT_ID) {
+      if (this.room.car.seats.includes(userId) || this.moped.rider === userId) return;
+      if (this.sidecar?.rider === userId) return;
+      if (this.room.job.setups?.riders.includes(userId)) return;
+      return this.room.harbour.ride(userId);
+    }
     if (which === GANG_MOTO_ID) return this.rideOwn(userId);
     if (which) {
       if (this.room.phase !== 'night' || !c || c.state.arrested || c.state.down) return;
@@ -193,6 +200,7 @@ export class Bikes {
     if (!isVec(m.pos)) return;
     const nums = [m.yaw, m.speed, m.throttle, m.steer];
     if (!nums.every((n) => typeof n === 'number' && Number.isFinite(n))) return;
+    if (this.room.harbour.drive(userId, m)) return;
     if (this.room.job.setups?.drive(userId, m)) return;
     if (!s || s.rider !== userId) return;
     Object.assign(s, {
@@ -206,6 +214,7 @@ export class Bikes {
 
   offSidecar(userId: string) {
     this.room.job.setups?.off(userId);
+    this.room.harbour.off(userId);
     for (const s of [this.sidecar, this.own])
       if (s?.rider === userId) Object.assign(s, { rider: null, speed: 0, throttle: 0, steer: 0 });
   }

@@ -8,6 +8,7 @@ import type { RoadNet } from './city/roads';
 import { GROUND, LAND, naviRoads } from './navi/layout';
 import { SHAFT, SPIRAL_HALF_W, SPIRAL_IN, SPIRAL_Z, THROUGH, spiralRise } from './city/stairwell';
 import type { Physics } from './physics';
+import { DECKS } from '@game/shared';
 
 // Grafo di navigazione per gli agenti della milizia: fuori si va dritti, dentro i palazzi
 // si seguono i punti del vano scala (rampe, pianerottoli) e degli appartamenti.
@@ -222,6 +223,16 @@ export function createNav(city: City, phys: Physics) {
       prev = q;
     }
   }
+  // le navi del porto: le passerelle, i ponti, i corridoi (shared/src/harbour.ts)
+  for (const way of DECKS) {
+    let last: number | null = null;
+    way.forEach(([x, y, z], i) => {
+      const q = add(x, y, z, y === 0 && i === 0);
+      if (last !== null) link(last, q);
+      last = q;
+    });
+  }
+
   // il giro di una casa va in fondo a una stanza e torna indietro per gli stessi punti: sono lo stesso posto. Senza
   // unirli, chi era a metà doveva ripassare dal fondo della stanza, e a ogni ricalcolo cambiava idea
   const spots = new Map<string, number>();

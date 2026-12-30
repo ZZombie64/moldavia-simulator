@@ -8,6 +8,8 @@ import {
   GUARD_AIM_MS,
   partyVilla,
   ALARM_DEAF,
+  placeOfKeeper,
+  roundOf,
 } from '@game/shared';
 import { isVec, RES_SHOT_ALARM } from './kit.js';
 import type { Room } from '../room.js';
@@ -146,9 +148,10 @@ export class Quarter {
 
   /** la portinaia ha finito di comporre il numero; il miliziano della festa, finalmente, chiama i colleghi */
   tickCalls(now: number) {
-    for (const p of this.porters.values()) {
+    for (const [bi, p] of this.porters) {
       if (!p.at || now < p.at) continue;
       p.at = 0;
+      if (roundOf(bi) || placeOfKeeper(bi) === 'torre') this.room.harbour.siren();
       this.room.alarm.report(now, p.pos, p.by);
     }
     if (this.partyCall && now >= this.partyCall) {

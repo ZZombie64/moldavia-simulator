@@ -5,7 +5,7 @@ import { QUAY_PIECE, SPAN } from '../../assets/catalog/navi/porto';
 import type { RGB } from '../../render/clay';
 import type { StaticBatch } from '../batch';
 import type { BuildContext } from '../context';
-import { OFFICE, mulberry32 } from '@game/shared';
+import { GANGWAYS, OFFICE, PLACES, SHIP_NET, mulberry32, placeWorld } from '@game/shared';
 import { cellarRect, villaLocal } from '../apartments/villa';
 import { buildBuilding } from '../city/building';
 import { buildBorders } from './confini';
@@ -323,29 +323,47 @@ function buildPort(ctx: BuildContext, rnd: () => number) {
   }
   flat(ctx, SHORE_E, SHORE_E + 18.5, QUAY.z0, QUAY.z1, STONE);
   // le navi, col fianco a mezzo metro dal muro
+  // la lancia della guardia si muove (game/harbour.ts); le porte delle navi pure (npc/places.ts)
   for (const [id, beam, , z] of SHIPS)
-    stampAsset(ctx, id, SHORE_E - 0.6 - beam / 2, LAKE_WATER, z, Math.PI / 2, {
-      variant: id === 'lancia-guardia' ? 'faro-spento' : undefined,
-      rnd,
-    });
+    if (id !== 'lancia-guardia')
+      stampAsset(ctx, id, SHORE_E - 0.6 - beam / 2, LAKE_WATER, z, Math.PI / 2, {
+        rnd,
+        skip: ['chiatta', 'rimorchiatore'].includes(id) ? ['porta'] : undefined,
+      });
+  // le passerelle in discesa sul molo, e la rete che pende dalla crociera verso il lago (docs/porto.md)
+  for (const g of GANGWAYS) {
+    const p = PLACES[g.place];
+    const [x, z] = placeWorld(g.place, g.x, g.edge);
+    stampAsset(ctx, 'passerella-molo', x, p.y! + p.floor, z, 0, { variant: g.variant });
+  }
+  {
+    const p = PLACES[SHIP_NET.place];
+    const [x, z] = placeWorld(SHIP_NET.place, SHIP_NET.x, SHIP_NET.z);
+    stampAsset(ctx, 'rete-bordo', x, p.y! + SHIP_NET.y, z, Math.PI);
+  }
   // i magazzini di mattoni dietro la strada del molo, la serranda verso l'acqua (alla testa del ponte c'è la benzina)
   WAREHOUSES.forEach((z, i) =>
     stampAsset(ctx, 'magazzino-molo', WAREHOUSE_X, 0, z, Math.PI, {
       variant: i === 2 ? 'aperto' : 'chiuso',
     }),
   );
-  stampAsset(ctx, 'torre-capitano', SHORE_E + 9, 0, QUAY.z0 + 6, 0, { variant: 'acceso' });
+  stampAsset(ctx, 'torre-capitano', SHORE_E + 9, 0, QUAY.z0 + 6, 0, {
+    variant: 'acceso',
+    skip: ['porta'],
+  });
+  stampAsset(ctx, 'sgabello', SHORE_E + 9.5, 0, QUAY.z0 + 5.55);
   // la gente del porto: il pescatore sulla banchina, la guardia sotto la torre
   FIGURES.push({ id: 'pescatore', x: SHORE_E + 1.5, y: 0, z: -150, yaw: Math.PI / 2 });
-  FIGURES.push({ id: 'guardia-porto', x: SHORE_E + 13, y: 0, z: QUAY.z0 + 10, yaw: 0 });
-  stampAsset(ctx, 'argano', SHORE_E + 3, 0, -92);
+  FIGURES.push({ id: 'guardia-porto', x: SHORE_E + 13, y: 0, z: QUAY.z0 + 10, yaw: 0, shop: true });
+  stampAsset(ctx, 'argano', SHORE_E + 3, 0, -97.5);
   stampAsset(ctx, 'sirena', SHORE_E + 2, 0, -140);
   // a sud del ponte la riva coi pontili e le barche
   for (const z of PIERS) {
     const p = stampAsset(ctx, 'pontile', SHORE_E + 4, LAKE_WATER, z, Math.PI);
     const boats = ['barca-remi', 'barca-motore'];
     [p.barca_s, p.barca_d].forEach((q, i) => {
-      if (q)
+      // quella a motore del primo pontile si ruba di notte: la mette game/night/homes.ts
+      if (q && !(z === PIERS[0] && i === 1))
         stampAsset(ctx, boats[(i + Math.round(z)) % 2 ? 1 : 0]!, q.x, LAKE_WATER, q.z, Math.PI, {
           rnd,
         });

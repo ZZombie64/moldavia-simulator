@@ -35,6 +35,8 @@ export interface GlideTune {
   /** gradino che sale da sola (m) */
   step: number;
   gravity: number;
+  /** galleggia: il pelo dell'acqua. Niente terreno sotto, e dove l'acqua è bassa non passa */
+  floats?: number;
 }
 
 const BASE = { step: 0.3, gravity: 13, roll: 0.7, pull: 0 };
@@ -96,6 +98,28 @@ export const AUTO_TUNE: GlideTune = {
   powerLoss: 0.28,
   turn: 7.5,
 };
+/** La barca di lamiera del porto [proposta]: lenta, gira larga e scivola di lato */
+export const BOAT_TUNE: GlideTune = {
+  ...BASE,
+  accel: 2.6,
+  top: 7,
+  reverse: 2,
+  brake: 2.4,
+  engine: 0.9,
+  steerMax: 0.6,
+  steerFade: 0.03,
+  steerRate: 1.8,
+  wheelbase: 3.2,
+  corner: 5,
+  grip: 3,
+  handGrip: 3,
+  pulls: 'dietro',
+  powerLoss: 0,
+  turn: 2.6,
+  floats: -1.2,
+};
+/** quanta acqua ci vuole sotto la chiglia (m) */
+const DRAUGHT = 0.35;
 /** una gomma a terra: quanta tenuta e quanta punta restano */
 const FLAT = { grip: 0.72, top: 0.8 };
 
@@ -191,7 +215,7 @@ export class Glide {
     const was = vf;
     if (!this.air) {
       const heavy = 1 - this.burden;
-      const drowned = pos.x > NAVI_SHORE_X && pos.y < -1;
+      const drowned = M.floats === undefined && pos.x > NAVI_SHORE_X && pos.y < -1;
       if (gas > 0 && !hand && !drowned)
         vf += M.accel * heavy * gas * (vf < 0 ? 1.6 : 1 - Math.pow(Math.max(0, vf) / top, 2)) * dt;
       if (brk > 0) {
@@ -247,7 +271,10 @@ export class Glide {
     }
     this.speed = vel.dot(this.forward);
 
-    const at = this.probe.footing(before, pos.x, pos.z, this.yaw, box.axle, pos.y, M.step);
+    const at =
+      M.floats === undefined
+        ? this.probe.footing(before, pos.x, pos.z, this.yaw, box.axle, pos.y, M.step)
+        : this.probe.depth(before, pos.x, pos.z, this.yaw, box.axle, M.floats, DRAUGHT);
     if (!at) {
       // un gradino troppo alto è un muro
       pos.x = before.x;
@@ -280,7 +307,7 @@ export class Glide {
     this.pitch += (slope - this.pitch) * Math.min(1, dt * 9);
     this.side = this.air ? 0 : lat;
     this.push = this.air ? 0 : (vf - was) / Math.max(dt, 1e-3);
-    this.shore(dt);
+    if (M.floats === undefined) this.shore(dt);
   }
 
   /** nel lago il motore si spegne: dopo un attimo ci si ritrova dove si era ancora all'asciutto */

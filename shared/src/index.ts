@@ -23,6 +23,7 @@ import type {
 import type { BankGate, GuardKind } from './heistPlan';
 import type { GANG_MOTO_ID } from './mechanic';
 import type { JobRide } from './heistJobs';
+import type { BOAT_ID, Heard } from './harbour';
 import { ITEMS, type ItemKind, type ResidentKind, type SecretKind, type TrapKind } from './items';
 import { tl, type Txt } from './lang';
 
@@ -47,6 +48,7 @@ export * from './billiards';
 export * from './van';
 export * from './office';
 export * from './places';
+export * from './harbour';
 export * from './annexes';
 export * from './market';
 export * from './clothesShop';
@@ -115,6 +117,8 @@ export interface SidecarState {
   hush?: boolean;
   /** il furgone rotto di Navi (van.ts): attaccato alla macchina */
   tow?: boolean;
+  /** la barca del porto: chi c'è a bordo oltre a chi guida */
+  crew?: string[];
 }
 
 /**
@@ -264,6 +268,7 @@ export const NOISE_CAUSES = [
   'lancio',
   'macchina',
   'motorino',
+  'barca',
   'antifurto',
   'clacson',
   'incidente',
@@ -664,6 +669,8 @@ export type ItemState =
   | { at: 'trunk'; pos: Vec3; rot: [number, number, number, number] }
   /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
   | { at: 'moped' }
+  /** sulla barca a motore rubata al porto (harbour.ts), nell'ordine in cui è stato caricato */
+  | { at: 'barca'; n: number }
   /** nel vano del furgone, quando è il mezzo in uso (al posto del baule): chiuso, non si vede */
   | { at: 'van' };
 
@@ -705,6 +712,10 @@ export interface WorldState {
   phones: string[];
   /** appartamenti con l'acquario spaccato (uno per casa al massimo) */
   tanks: string[];
+  /** i rumori sentiti da chi fa il giro sulle navi del porto (harbour.ts), per numero */
+  heard?: Record<number, Heard[]>;
+  /** al porto suona la sirena: da che secondo della notte */
+  siren?: number;
   /** stanotte non è una notte normale: è il colpo in banca (heist.ts) */
   heist?: HeistState;
 }
@@ -938,6 +949,10 @@ export type ClientMessage =
   | { t: 'partyCaos'; at: Vec3 }
   /** la portinaia sveglia del palazzo bi mi ha visto (game/porters.ts) */
   | { t: 'porter'; bi: number }
+  /** chi fa il giro della nave ha sentito il mio rumore (harbour.ts) */
+  | { t: 'heard'; bi: number }
+  /** la roba pesante che ho in mano, sulla barca rubata */
+  | { t: 'boatLoad'; item: string }
   /** nell'ufficio NAVI, di giorno: una guardia mi vede, punto l'arma a un impiegato, una guardia mi ha sparato */
   | { t: 'office'; act: OfficeAction }
   /** municipio, chiesa e mercato di Navi, di notte: la porta o la cassaforte scassinata (places.ts) */
@@ -1007,7 +1022,7 @@ export type ClientMessage =
   /** lega sul portapacchi del motorino la roba pesante che si ha in mano */
   | { t: 'mopedTie'; item: string }
   /** salgo sulla (o scendo dalla) moto col sidecar */
-  | { t: 'sidecarRide'; on: boolean; which?: JobRide | typeof GANG_MOTO_ID }
+  | { t: 'sidecarRide'; on: boolean; which?: JobRide | typeof GANG_MOTO_ID | typeof BOAT_ID }
   /** il furgone: legare o slegare quello rotto; in quello della banda, caricare o tirare giù l'ultima cosa */
   | { t: 'van'; act: 'hook' | 'unload' }
   | { t: 'van'; act: 'load'; items: string[] }
@@ -1096,6 +1111,8 @@ export type ServerMessage =
       van?: SidecarState | null;
       /** la moto della banda, se l'ha comprata (mechanic.ts) */
       moto?: SidecarState | null;
+      /** la barca a motore del porto, di notte (harbour.ts) */
+      boat?: SidecarState | null;
       garage: GarageState;
       /** l'ufficio NAVI, di giorno (shared/src/office.ts) */
       office?: OfficeState;
@@ -1183,6 +1200,9 @@ export type ServerMessage =
   | { t: 'call'; pos: Vec3; id: string; backup?: true }
   /** la portinaia del palazzo bi ha visto by: alza la cornetta (la milizia arriva dopo PORTER_PHONE_MS) */
   | { t: 'porter'; bi: number; by: string }
+  | { t: 'heard'; bi: number; noise: Heard }
+  /** la sirena del porto: a che secondo della notte */
+  | { t: 'siren'; at: number }
   /** la barricata della scala crollata del palazzo bi è sfondata, da `by` */
   | { t: 'barricade'; bi: number; by: string }
   /** il cancello della villetta apt è aperto, da `by` */

@@ -219,10 +219,11 @@ export class Homes {
     if (!isPlace(place) || !canPlace(place, act, c.state.pos)) return;
     const open = this.room.world.openDoors.includes(place);
     if (act === 'porta') {
-      if (open) return;
+      const { door } = PLACES[place];
+      if (open || !door) return;
       this.room.world.openDoors.push(place);
       this.room.broadcast({ t: 'door', door: place, by: userId });
-      this.crowbar(userId, PLACES[place].door.lock);
+      this.crowbar(userId, door.lock);
       return;
     }
     if (act !== 'cassa' || !open) return;

@@ -35,6 +35,8 @@ export function createNightClock(n: {
   /** nel colpo: da quando il ponte sale (ora del server), se sale */
   raisedAt(): number | undefined;
   serverNow(): number;
+  /** sulla barca del porto: la corrente non la ferma */
+  afloat(): boolean;
   /** preso: a nuoto non perde più niente */
   out(): boolean;
 }) {
@@ -61,7 +63,7 @@ export function createNightClock(n: {
       const want = up ? Math.max(0, Math.min(1, (n.serverNow() - up) / BRIDGE_RISE_MS)) : 0;
       heistLift += Math.max(-dt / 8, Math.min(dt, want - heistLift));
     }
-    bridge.update(paid, hour, player.feet, heist ? heistLift : undefined);
+    bridge.update(paid, hour, player.feet, heist ? heistLift : undefined, n.afloat());
     if (heist && was === 0 && bridge.lift > 0) {
       const at = bridge.noiseAt;
       sfx.bridge([at.x, at.y, at.z]);

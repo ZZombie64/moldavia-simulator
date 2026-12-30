@@ -99,9 +99,10 @@ export class Loot {
       !this.room.bikes.moped.rider &&
       !!c &&
       this.room.bikes.nearMoped(c.state.pos);
+    const fromBoat = s?.at === 'barca' && !!c && this.room.harbour.near(c.state.pos);
     if (
       s
-        ? s.at !== 'world' && !fromTrunk && !fromMoped
+        ? s.at !== 'world' && !fromTrunk && !fromMoped && !fromBoat
         : !this.room.world.openDoors.includes(apt) && !it.yard
     )
       return;

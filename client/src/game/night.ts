@@ -124,6 +124,8 @@ export function createNight(d: NightDeps) {
     villas,
     party,
     porters,
+    barca,
+    harbour,
     booths,
     office,
     places,
@@ -266,6 +268,7 @@ export function createNight(d: NightDeps) {
   /** gli uffici e i posti di Navi: chi c'è, cosa fa, se le guardie mi vedono, se punto l'arma a qualcuno */
   function updatePlaces(dt: number, t: number) {
     places.update(dt, t, player.feet);
+    harbour.update();
     booths.update();
     annexes.update(dt);
     office.update(dt, {
@@ -340,7 +343,12 @@ export function createNight(d: NightDeps) {
     // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
     elevator?.update(player);
     elevator?.carry(loot.grounded());
-    player.update(dt, t);
+    // sulle scalette del porto; la roba che si trascina arriva insieme
+    const rung = harbour.step(dt);
+    if (rung) {
+      player.teleport(rung.x, rung.y, rung.z, player.yaw, player.pitch);
+      if (!harbour.climbing) grab.carryTo(rung.setY(rung.y + 0.7));
+    } else player.update(dt, t);
     rescue.update(dt, !player.riding && !player.flying && !st.down && !st.arrested);
     grab.afterStep(dt);
     lift.post(dt);
@@ -555,6 +563,8 @@ export function createNight(d: NightDeps) {
       guards,
       car,
       sidecar,
+      barca,
+      harbour,
       van,
       moto,
       jobs,
@@ -619,6 +629,9 @@ export function createNight(d: NightDeps) {
     bridge.dispose();
     guards?.dispose();
     sidecar?.dispose();
+    loot.setBoat(null);
+    barca.dispose();
+    harbour.dispose();
     van.dispose();
     moto.dispose();
     jobs.dispose();

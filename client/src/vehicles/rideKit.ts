@@ -96,6 +96,8 @@ export class SeatedRider {
     private readonly dz = 0,
     private readonly wheel: THREE.Object3D | null = null,
     private readonly lever: Spot | null = null,
+    /** il posto, su un mezzo che ne ha più d'uno (la barca) */
+    private readonly at = 0,
   ) {}
 
   /** visuale da fuori (V): mi vedo seduto anche io */
@@ -123,7 +125,7 @@ export class SeatedRider {
     const rig = makePuppetRig(p.role ?? null, whole, p.outfit);
     // le seconde pose: accanto a chi guida il furgone, e sé stessi sulle due ruote
     const second = this.bar ? !whole : this.pose === 'van' && !this.wheel;
-    this.seated = sitOn(rig, this.pose, second ? 1 : 0);
+    this.seated = sitOn(rig, this.pose, second ? 1 : this.at);
     rig.group.position.x += this.dx;
     rig.group.position.z += this.dz;
     this.seat.add(rig.group);

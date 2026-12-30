@@ -3,7 +3,7 @@ import type { NightParts } from '../parts';
 
 /** I comandi del mezzo su cui si sta: si leggono appena saliti, poi spariscono (restano in COMANDI). */
 export function createRidingPrompt(n: NightParts) {
-  const { st, net, bank, car, moped, sidecar, moto, heist } = n;
+  const { st, net, bank, car, moped, sidecar, barca, moto, heist } = n;
   let ridingSince = 0;
   return {
     /** a piedi: la prossima volta che si sale si rileggono */
@@ -27,6 +27,12 @@ export function createRidingPrompt(n: NightParts) {
           'W gas · S freno (fermo: indietro) · A/D sterzo · SPAZIO freno a mano, si va di traverso · V visuale · E scendi',
           'W throttle · S brake (stopped: back up) · A/D steer · SPACE handbrake, slide · V view · E get off',
           'W gas · S freno (parado: marcha atrás) · A/D dirección · ESPACIO freno de mano, derrapas · V vista · E bajar',
+        );
+      if (st.ride.sidecar && st.ride.which === barca)
+        return L(
+          'W gas · S indietro · A/D timone · V visuale · E scendi',
+          'W throttle · S reverse · A/D rudder · V view · E get off',
+          'W gas · S atrás · A/D timón · V vista · E bajar',
         );
       if (st.ride.sidecar)
         return L(

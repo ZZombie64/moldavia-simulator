@@ -138,21 +138,21 @@ export function createSpots(n: NightParts) {
             'MANTÉN E · fuerza la cerradura de ',
           ) +
           places.doorName(door) +
-          (PLACES[door].door.lock === 2 ? usesNote(gear, 'piede') : '')
+          (PLACES[door].door?.lock === 2 ? usesNote(gear, 'piede') : '')
         );
       const safe = st.focus?.type === 'item' ? null : places.safeFacing(player.feet);
       if (safe)
         return canOpen(role, gear, 'cassaforte')
-          ? L(
-              'TIENI E · apri la cassaforte del sindaco',
-              'HOLD E · crack the mayor’s safe',
-              'MANTÉN E · abre la caja fuerte del alcalde',
-            ) + usesNote(gear, 'stetoscopio')
-          : L(
-              'La cassaforte del sindaco: serve lo stetoscopio, o lo Scassinatore',
-              'The mayor’s safe: you need the stethoscope, or the Lockpicker',
-              'La caja fuerte del alcalde: hace falta el estetoscopio, o el Cerrajero',
-            );
+          ? L('TIENI E · apri ', 'HOLD E · crack ', 'MANTÉN E · abre ') +
+              places.safeName(safe) +
+              usesNote(gear, 'stetoscopio')
+          : L('Per ', 'For ', 'Para ') +
+              places.safeName(safe) +
+              L(
+                ' serve lo stetoscopio, o lo Scassinatore',
+                ' you need the stethoscope, or the Lockpicker',
+                ' hace falta el estetoscopio, o el Cerrajero',
+              );
       return '';
     },
     hold() {
@@ -161,7 +161,7 @@ export function createSpots(n: NightParts) {
       if (door)
         return {
           key: door,
-          time: timeFor(PLACES[door].door.lock),
+          time: timeFor(PLACES[door].door?.lock ?? 1),
           noise: lockNoise(),
           why: 'porta',
           done: () => net.send({ t: 'place', place: door, act: 'porta' }),

@@ -153,6 +153,27 @@ export function createProbe(
       rear: over(now.rear) ? (over(now.front) ? y : now.front) : now.rear,
     };
   };
+  /**
+   * Una barca che va in (x, z): sta sul pelo dell'acqua (`water`), e null dove il fondo è troppo vicino. Chi è già in
+   * secca si può muovere verso il largo
+   */
+  const depth = (
+    was: { x: number; z: number; yaw: number },
+    x: number,
+    z: number,
+    yaw: number,
+    axle: number,
+    water: number,
+    need: number,
+  ) => {
+    const bed = (cx: number, cz: number, a: number) => {
+      const [fx, fz] = [Math.cos(a) * axle, -Math.sin(a) * axle];
+      return Math.max(heightAt(cx + fx, cz + fz), heightAt(cx - fx, cz - fz));
+    };
+    const now = bed(x, z, yaw);
+    if (now > water - need && now > bed(was.x, was.z, was.yaw) + 1e-4) return null;
+    return { front: water, rear: water };
+  };
   /** dove scendere: il primo lato libero (verso, e quanto lontano), se no in piedi sul mezzo */
   const exitSpot = (
     pos: THREE.Vector3,
@@ -166,6 +187,6 @@ export function createProbe(
     }
     return pos.clone().setY(pos.y + 1);
   };
-  return { groundAt, sweep, footing, exitSpot };
+  return { groundAt, sweep, footing, depth, exitSpot };
 }
 export type Probe = ReturnType<typeof createProbe>;
