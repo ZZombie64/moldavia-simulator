@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { digitRects } from '../../assets/digits';
 import { stampAsset } from '../../assets';
 import type { RGB } from '../../render/clay';
 import { CITY_SEED, apartmentId, hashSeed } from '@game/shared';
@@ -52,15 +53,17 @@ export const THROUGH = { front: 3.9, back: -1.5, exit: 0.7, exitHalf: 0.55, exit
 // scala va da lì fino ai muri (SPIRAL_OUT = HALF_W). Davanti, verso il pianerottolo, un pezzo piano largo 2·SPIRAL_PHI
 // alla quota del piano (la porta dell'ascensore); il resto del giro sale di un piano. Modelli in
 // catalog/citta/palazzo19.ts, ascensore che si muove in world/elevator.ts.
-// Più grande delle scale normali (Phil, 16 dicembre: era troppo stretta): il vano è largo 2·SPIRAL_HALF_W e i
-// modelli di Blender, fatti per un vano di raggio 0,6 e una scala fino a 1,4, sono stirati di SPIRAL_STRETCH in
-// pianta (l'altezza resta quella del piano). Scala larga 1,3 m, cabina di 1,25 m per lato.
+// Più grande delle scale normali (Phil, 16 dicembre: era troppo stretta): il vano è largo 2·SPIRAL_HALF_W e il
+// modello della scala, fatto per un vano di raggio 0,6 e una scala fino a 1,4, è stirato di SPIRAL_STRETCH in
+// pianta (l'altezza resta quella del piano). Scala larga 1,3 m. L'ascensore invece è già in misura vera.
 export const SPIRAL_STRETCH = 1.6;
 export const SPIRAL_IN = 0.6 * SPIRAL_STRETCH;
 const SPIRAL_OUT = 1.4 * SPIRAL_STRETCH;
 export const SPIRAL_HALF_W = SPIRAL_OUT + 0.01;
 export const SPIRAL_Z = SPIRAL_OUT + 0.02;
 const SPIRAL_PHI = 0.45;
+/** la porta dell'ascensore: quanto sta davanti al centro del vano, mezza luce, altezza (blender/ascensore/ascensore.py) */
+export const LIFT_DOOR = { z: 0.92, half: 0.54, h: 2.05 };
 /** all'ultimo piano il pavimento copre il giro fino a qui (sotto, la scala è abbastanza bassa da passarci) */
 const SPIRAL_TOP_TH = 1.5;
 /** mezzo vano della scala, da dove comincia l'appartamento: più largo nel palazzo con la chiocciola */
@@ -457,12 +460,24 @@ export function buildStairwellBuilding(
       }
     }
     // i modelli: un giro di scala (non all'ultimo piano) e la rete del vano; il loro davanti (+x) guarda il
-    // pianerottolo (+z). Stirati in pianta: vedi SPIRAL_STRETCH
+    // pianerottolo (+z). La scala è stirata in pianta: vedi SPIRAL_STRETCH
     const yaw = -Math.PI / 2;
     if (k < b.floors - 1)
       stampAsset(ctx, 'scala-chiocciola', X(ex), y, Z(SPIRAL_Z), yaw, { stretch: STRETCH });
     else closeTop(y);
-    stampAsset(ctx, 'ascensore-vano', X(ex), y, Z(SPIRAL_Z), yaw, { stretch: STRETCH });
+    stampAsset(ctx, 'ascensore-vano', X(ex), y, Z(SPIRAL_Z), yaw);
+    // il numero del piano, a vernice sulla lamiera sopra la porta
+    const tall = 0.3;
+    for (const d of digitRects(k + 1))
+      ctx.clay.box(
+        X(ex + d.u * tall),
+        y + 2.46 + d.v * tall,
+        Z(SPIRAL_Z + LIFT_DOOR.z + 0.013),
+        d.w * tall,
+        d.h * tall,
+        0.006,
+        [0.72, 0.68, 0.55],
+      );
     // la chiocciola per la fisica: un anello di lastre lisce inclinate (i gradini farebbero inciampare)
     const n = k < b.floors - 1 ? 28 : 0;
     const segs: [number, number][] = [];
@@ -518,15 +533,14 @@ export function buildStairwellBuilding(
         [0, th, 0],
       );
     }
-    // sopra la porta del piano la rete chiude
-    ctx.phys.still(
-      X(ex),
-      y + 2.0 + (FLOOR_H - 2.0) / 2,
-      Z(SPIRAL_Z + SPIRAL_IN * 0.83),
-      0.38 * SPIRAL_STRETCH,
-      (FLOOR_H - 2.0) / 2,
-      0.03,
-    );
+    // sopra la porta del piano la lamiera chiude; ai lati le ante ripiegate, dalla cabina al portale; sotto la soglia
+    const lift = Z(SPIRAL_Z);
+    const over = (FLOOR_H - LIFT_DOOR.h) / 2;
+    const { z: dz, half: dh } = LIFT_DOOR;
+    ctx.phys.still(X(ex), y + LIFT_DOOR.h + over, lift + dz, dh + 0.1, over, 0.04);
+    for (const s of [-1, 1])
+      ctx.phys.still(X(ex + s * (dh + 0.03)), y + FLOOR_H / 2, lift + 0.8, 0.09, FLOOR_H / 2, 0.16);
+    ctx.phys.still(X(ex), y - 0.03, lift + 0.85, dh, 0.03, 0.2);
   }
 
   /**

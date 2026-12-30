@@ -237,7 +237,7 @@ Per i tre colpi delle villette (`docs/design.md`, «Le villette»). In Blender: 
 | Maiale arrosto sul vassoio, Blender                                            | `maiale-arrosto`                                                                    | ✅ nel gioco                                                                                   |
 | Padre in canottiera, Blender                                                   | `padre-villetta`                                                                    | ✅ nel gioco                                                                                   |
 | Madre col fazzoletto e il grembiule, Blender                                   | `madre-villetta`                                                                    | ✅ nel gioco                                                                                   |
-| Il figlio grande, Blender                                                      | `figlio-grande`                                                                     | 🆕 Blender, da montare                                                                         |
+| Il figlio grande, Blender                                                      | `figlio-grande`                                                                     | ✅ nel gioco                                                                                   |
 | Sposa e sposo, Blender                                                         | `sposa`, `sposo`                                                                    | ✅ nel gioco                                                                                   |
 | Padrino e madrina col prosop, Blender                                          | `padrino`, `madrina`                                                                | ✅ nel gioco                                                                                   |
 | Invitati (uomo, donna, vecchio), Blender                                       | `invitato`                                                                          | ✅ nel gioco                                                                                   |
@@ -372,11 +372,12 @@ materasso, cassetta, tappeti).
 | Scala crollata: barricata di rottami (intera, sfondata), Blender                     | `barricata-rottami`                                    | ✅ palazzi 18, 8, 15             |
 | Scala crollata: cartello «ПРОХОДА НЕТ / Nu este trecere», Blender                    | `cartello-pericolo`                                    | ✅ palazzi 18, 8, 15             |
 | Palazzo 19: scala a chiocciola (un piano), Blender                                   | `scala-chiocciola`                                     | 🆕 Blender, nel palazzo 19       |
-| Palazzo 19: vano dell’ascensore con la rete, Blender                                 | `ascensore-vano`                                       | 🆕 Blender, nel palazzo 19       |
-| Palazzo 19: porte del piano a battente, tasto di chiamata, Blender                   | `ascensore-porta`                                      | 🆕 Blender, nel palazzo 19       |
+| Palazzo 19: gabbia dell’ascensore, portale, soglia e guide (un piano), Blender       | `ascensore-vano`                                       | ✅ rifatto il 30 dicembre        |
+| Palazzo 19: porta del piano a libro, vetro retinato, tasto e spie, Blender           | `ascensore-porta`                                      | ✅ rifatta il 30 dicembre        |
 | Palazzo col ballatoio: ballatoio (vuoto, panni, piante), scala esterna, Blender      | `ballatoio`, `scala-esterna`                           | ✅ palazzi 16, 14, 17            |
 | Palazzo col ballatoio: facciata (piano, testata, tetto, tetto-testata), Blender      | `facciata-ballatoio`                                   | 🆕 non usata (vedi design.md)    |
-| Palazzo 19: cabina sovietica col soffietto e la pulsantiera, Blender                 | `ascensore-cabina`                                     | 🆕 Blender, nel palazzo 19       |
+| Palazzo 19: cabina con specchio, corrimano, pulsantiera, soffietto, Blender          | `ascensore-cabina`                                     | ✅ rifatta il 30 dicembre        |
+| Palazzo 19: contrappeso dell’ascensore coi suoi cavi, Blender                        | `ascensore-contrappeso`                                | ✅ nel palazzo 19                |
 | Scala con la portinaia: guardiola a vetri (luce accesa, spenta), Blender             | `guardiola-portinaia`                                  | ✅ palazzi 10, 7, 2              |
 | I vetri trasparenti della guardiola, da soli (`game/booths.ts`)                      | `guardiola-vetri`                                      | ✅ come sopra                    |
 | Scala col pozzo: rampe, affaccio, cima, fondo, Blender                               | `scala-pozzo`                                          | ✅ palazzi 9, 1, 5               |
@@ -742,3 +743,7 @@ cocci, tre rotture diverse), `scheggia` (il coccio che vola), `oblo` (l'anello d
 I vetri usano lo strato `glass`: trasparenti con `assetMesh`, scuri quando si stampano statici con `stampAsset`.
 
 Resta fuori dalla libreria solo la mappa sulla lavagna (`game/map/board.ts`): è un disegno dei dati, non un modello.
+
+I turni di Navi (`blender/turni/turni.py`, catalogo `catalog/casa/villette.ts` e `catalog/oggetti/bottino.ts`): `tuta-stesa` (la tuta
+sul filo accanto alla finestra), `scarpe-porta` (varianti `scarponi`, `ciabatte`), `bottino-cognacNudo` (senza etichetta),
+`bottino-bustaPaga`, `cassa-vino`. La bicicletta davanti al portone è `bicicletta`, col telaio di colori diversi. 🆕

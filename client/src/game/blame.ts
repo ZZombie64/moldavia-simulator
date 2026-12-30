@@ -9,6 +9,9 @@ const WHO: Record<ResidentKind, () => string> = {
   ubriaco: () => L('l’ubriaco', 'the drunk', 'el borracho'),
   padre: () => L('il padre', 'the father', 'el padre'),
   madre: () => L('la madre', 'the mother', 'la madre'),
+  operaio: () => L('l’operaio', 'the worker', 'el obrero'),
+  figlio: () => L('il figlio', 'the son', 'el hijo'),
+  moglie: () => L('la moglie', 'the wife', 'la mujer'),
 };
 
 const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia' | 'festa'>, () => string> = {
@@ -54,11 +57,7 @@ const DID: Record<Exclude<BlameWhat, 'sveglia' | 'milizia' | 'festa'>, () => str
   clacson: () => L('ha suonato il clacson', 'honked the horn', 'ha tocado el claxon'),
   incidente: () => L('si è schiantato', 'crashed', 'se ha estrellado'),
   botte: () =>
-    L(
-      'si è preso le botte dell’ubriaco',
-      'got beaten up by the drunk',
-      'se ha llevado una paliza del borracho',
-    ),
+    L('le ha prese di santa ragione', 'took a proper beating', 'se ha llevado una buena paliza'),
   disarmo: () =>
     L('ha armeggiato con una trappola', 'fiddled with a trap', 'ha toqueteado una trampa'),
   scotch: () =>

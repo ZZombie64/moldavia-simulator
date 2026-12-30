@@ -268,7 +268,7 @@ const GATE: P2[] = [
   [EDGE.east + 4.7, BRIDGE.z + 6.5],
 ];
 /** da casa alla fabbrica: portone, vialetto, la strada di mezzo, la strada del ponte */
-const toWork = (x: number, door: number, path: number): Line => {
+export const toWork = (x: number, door: number, path: number): Line => {
   const walk = MID + (x < MID ? -1 : 1) * 4.15;
   const south = path > BRIDGE.z;
   return new Line(

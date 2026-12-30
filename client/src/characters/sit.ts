@@ -28,7 +28,16 @@ interface Pose {
   toe?: number;
 }
 export type SeatKind =
-  'berlina' | 'fuga' | 'motorino' | 'moto' | 'van' | 'furgone' | 'barca' | 'divano' | 'poltrona';
+  | 'berlina'
+  | 'fuga'
+  | 'motorino'
+  | 'moto'
+  | 'van'
+  | 'furgone'
+  | 'barca'
+  | 'bici'
+  | 'divano'
+  | 'poltrona';
 
 /** la stessa cosa a sinistra e a destra di z */
 const pair = (x: number, y: number, z: number, half: number): [P3, P3] => [
@@ -146,6 +155,16 @@ const POSES: Record<SeatKind, Pose[]> = {
       lean: 0.02,
       feet: pair(x + 0.5, 0.02, z, 0.11),
     })),
+  ],
+  // sulla bicicletta, chi va e viene dalla fabbrica di Navi (npc/commute.ts)
+  bici: [
+    {
+      size: 1,
+      hip: [-0.22, 0.98, 0],
+      lean: -0.18,
+      hands: pair(0.4, 1.02, 0, 0.24),
+      feet: pair(0.02, 0.3, 0, 0.11),
+    },
   ],
   // sul divano sfondato e in poltrona, nel garage: stravaccati davanti alla tv
   divano: [-0.5, 0.5].map((z) => ({

@@ -256,6 +256,11 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'samovarOro':
     case 'cassaSigarette':
     case 'cassaVodka':
+    case 'cassaVino':
+    case 'maialeArrosto':
+    case 'cognacNudo':
+    case 'tanicaAlcol':
+    case 'bustaPaga':
     case 'bussola':
     case 'timone':
       return [];
@@ -307,6 +312,9 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
 
 /** gli oggetti rifatti in Blender: il loro caso in `parts` resta, ma non si usa più */
 const BLENDER = new Set<ItemKind>([
+  // le case degli operai di Navi (blender/turni/turni.py)
+  'cognacNudo',
+  'bustaPaga',
   'pelliccia',
   'samovar',
   'walkman',
@@ -386,6 +394,9 @@ const MODEL: Partial<Record<ItemKind, [string, string]>> = {
   cassaVodka: ['cassa-vodka', 'chiusa'],
   bussola: ['bussola', ''],
   timone: ['timone', ''],
+  tanicaAlcol: ['tanica', ''],
+  cassaVino: ['cassa-vino', ''],
+  maialeArrosto: ['maiale-arrosto', ''],
 };
 
 export const BOTTINO = defineAssets(

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  ART_PRICE,
   L,
   FRESHENERS,
   FRESHENER_IDS,
@@ -44,10 +45,12 @@ import {
 import { priceAndLock } from '../ui/price';
 import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
+import { VanArtSheet } from './vanArt';
 
-type Tab = 'colore' | 'upgrade' | 'profumi' | 'auto' | 'furgone' | 'colpo';
+type Tab = 'colore' | 'disegno' | 'upgrade' | 'profumi' | 'auto' | 'furgone' | 'colpo';
 const TABS: [Tab, () => string][] = [
   ['colore', () => L('COLORE', 'PAINT', 'COLOR')],
+  ['disegno', () => L('DISEGNO', 'ARTWORK', 'DIBUJO')],
   ['upgrade', () => 'UPGRADE'],
   ['profumi', () => L('PROFUMI', 'SCENTS', 'AROMAS')],
   ['auto', () => L('MEZZI', 'RIDES', 'VEHÍCULOS')],
@@ -57,7 +60,7 @@ const TABS: [Tab, () => string][] = [
 /** dove si è: al ponte del garage si vernicia e si rimonta, da Ponchutov (shared/src/mechanic.ts) si compra */
 type Where = 'garage' | 'ponchutov';
 const TABS_AT: Record<Where, Tab[]> = {
-  garage: ['colore', 'upgrade', 'profumi', 'auto'],
+  garage: ['colore', 'disegno', 'upgrade', 'profumi', 'auto'],
   ponchutov: ['upgrade', 'auto', 'furgone', 'colpo'],
 };
 /** distanza della videocamera dalla macchina mentre il pannello è aperto */
@@ -80,10 +83,12 @@ const BODY_SLOTS: PartSlot[] = ['spoiler', 'minigonne', 'paraurti', 'paraurti-di
  * quanto lontano, quanto in alto e a che altezza punta. A e D continuano a girare attorno.
  */
 const VIEWS: Record<
-  Cat | 'colore' | 'profumi',
+  Cat | 'colore' | 'disegno' | 'profumi',
   { yaw: number; dist: number; up: number; look: number }
 > = {
   colore: { yaw: NaN, dist: ORBIT, up: 1.55, look: 0.75 },
+  // di fianco, dalla parte della coda: è lì che si dipinge il furgone
+  disegno: { yaw: Math.PI / 2 + 0.15, dist: 1.7, up: 1.5, look: 1.25 },
   // qui la videocamera entra in macchina: vedi `update`
   profumi: { yaw: NaN, dist: ORBIT, up: 1.55, look: 0.75 },
   motore: { yaw: 0.35, dist: 3.1, up: 2.3, look: 0.7 },
@@ -94,6 +99,8 @@ const VIEWS: Record<
 };
 /** il furgone è lungo e alto: ci si gira attorno da più lontano */
 const VAN_BACK = 1.6;
+/** quanto sta dietro il centro del furgone il pannello dove si disegna (vehicles/car/vanArt.ts) */
+const PANEL_BACK = 1.6;
 /** la coda si guarda da più vicino: dietro c'è lo scaffale */
 const TAIL_DIST = 3.9;
 const BARS: [keyof ReturnType<typeof carBars>, () => string][] = [
@@ -143,6 +150,9 @@ export class Workshop {
   private askedAt = -Infinity;
   private readonly target = new THREE.Vector3();
   private readonly panel = document.createElement('div');
+  private readonly sheet = new VanArtSheet((art) => {
+    if (this.opened && this.drawing) this.d.car.setArt(art);
+  });
 
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
@@ -211,10 +221,17 @@ export class Workshop {
     this.trying = null;
     this.d.car.preview(null);
     this.d.car.hoodOpen = false;
+    this.d.car.setArt(this.d.gang().van?.art ?? '');
+  }
+
+  /** si sta disegnando: il furgone c'è, ed è lui sul ponte */
+  private get drawing() {
+    return this.tab === 'disegno' && carKind(this.d.gang()) === 'furgone';
   }
 
   private get view() {
-    return this.tab === 'upgrade' ? this.cat : this.tab === 'profumi' ? 'profumi' : 'colore';
+    if (this.tab === 'upgrade') return this.cat;
+    return this.tab === 'profumi' || this.drawing ? (this.tab as 'profumi' | 'disegno') : 'colore';
   }
 
   /** la videocamera va sulla categoria (o torna attorno a tutta la macchina) */
@@ -253,7 +270,12 @@ export class Workshop {
       camera.lookAt(d.car.byMirror(0, -0.08, 0.09, this.target));
       return;
     }
-    const { x, z } = s;
+    let { x, z } = s;
+    if (this.drawing) {
+      // il pannello da dipingere sta in coda
+      x -= Math.cos(this.d.car.yaw) * PANEL_BACK;
+      z += Math.sin(this.d.car.yaw) * PANEL_BACK;
+    }
     const y = s.y + (this.where === 'garage' ? lift : 0);
     const big = this.tab !== 'furgone' && this.d.parts().car === 'furgone';
     const dist = this.dist + (this.tab === 'furgone' ? 2 : big ? VAN_BACK : 0);
@@ -282,6 +304,7 @@ export class Workshop {
       van,
       moto,
       plates,
+      art,
     } = b.dataset;
     if (tab) {
       this.tab = tab as Tab;
@@ -298,6 +321,7 @@ export class Workshop {
     if (test) return this.tryPart(test);
     if (performance.now() - this.askedAt < RETRY_MS) return;
     this.askedAt = performance.now();
+    if (art) this.d.act({ do: 'art', art: this.sheet.art });
     if (paint !== undefined) this.d.act({ do: 'paint', paint: Number(paint) });
     if (lift) this.d.act({ do: 'lift', up: !this.d.state().up });
     if (hang) this.d.act({ do: 'freshener', id: hang });
@@ -341,6 +365,7 @@ export class Workshop {
   private render() {
     const his = this.where === 'ponchutov';
     const tabs = TABS.filter(([id]) => TABS_AT[this.where].includes(id))
+      .filter(([id]) => id !== 'disegno' || this.d.gang().van?.fixed)
       .map(
         ([id, name]) =>
           `<button data-tab="${id}" class="${id === this.tab ? 'on' : ''}">${name()}</button>`,
@@ -349,15 +374,17 @@ export class Workshop {
     const body =
       this.tab === 'colore'
         ? this.colors()
-        : this.tab === 'upgrade'
-          ? this.upgrades()
-          : this.tab === 'profumi'
-            ? this.scents()
-            : this.tab === 'auto'
-              ? this.cars()
-              : this.tab === 'furgone'
-                ? this.van()
-                : this.heist();
+        : this.tab === 'disegno'
+          ? this.artwork()
+          : this.tab === 'upgrade'
+            ? this.upgrades()
+            : this.tab === 'profumi'
+              ? this.scents()
+              : this.tab === 'auto'
+                ? this.cars()
+                : this.tab === 'furgone'
+                  ? this.van()
+                  : this.heist();
     const lift = this.d.state().up
       ? L('ABBASSA IL PONTE', 'LOWER THE LIFT', 'BAJA EL ELEVADOR')
       : L('SOLLEVA LA MACCHINA', 'RAISE THE CAR', 'SUBE EL COCHE');
@@ -374,12 +401,54 @@ export class Workshop {
             '<h2>TALLER</h2><p class="sub">El coche es de toda la banda.</p>',
           )) +
       `<div class="tabs">${tabs}</div><div class="body">${body}</div>` +
-      (his ? '' : `<button class="buy wide" data-lift="1">${lift}</button>`) +
+      (his
+        ? ''
+        : this.drawing
+          ? this.paintIt()
+          : `<button class="buy wide" data-lift="1">${lift}</button>`) +
       L(
         '<p class="foot">A/D gira · E o ESC chiude</p>',
         '<p class="foot">A/D rotates · E or ESC closes</p>',
         '<p class="foot">A/D gira · E o ESC cierra</p>',
       );
+    if (this.drawing) {
+      const { van } = this.d.gang();
+      const [r, g, b] = paintOn(this.d.paint(), 'furgone').color.map((c) => Math.round(c * 255));
+      this.sheet.load(van?.art ?? '', `rgb(${r} ${g} ${b})`);
+      this.panel.querySelector('.qui')!.replaceWith(this.sheet.el);
+    }
+  }
+
+  /** il disegno sui fianchi del furgone (vanArt.ts): i colori si pagano la prima volta */
+  private artwork() {
+    if (!this.drawing)
+      return `<p class="sub">${L(
+        'Si dipinge sul furgone: sceglietelo alla voce MEZZI, e poi tornate qui.',
+        'You paint on the van: pick it under RIDES, then come back here.',
+        'Se pinta en la furgoneta: elegidla en VEHÍCULOS y luego volved aquí.',
+      )}</p>`;
+    const paid = this.d.gang().van?.art !== undefined;
+    return `<p class="sub">${
+      paid
+        ? L(
+            'I colori sono vostri: si ridisegna quando si vuole. Viene uguale sui due fianchi.',
+            'The paints are yours: redraw it whenever you like. Same on both sides.',
+            'Las pinturas son vuestras: se redibuja cuando queráis. Sale igual en los dos lados.',
+          )
+        : L(
+            `Una scritta, un logo, quello che vi pare. I colori costano ${ART_PRICE} lei, una volta sola.`,
+            `A slogan, a logo, whatever you like. The paints cost ${ART_PRICE} lei, just once.`,
+            `Un lema, un logo, lo que queráis. Las pinturas cuestan ${ART_PRICE} lei, una sola vez.`,
+          )
+    }</p><div class="qui"></div>`;
+  }
+
+  private paintIt() {
+    const paid = this.d.gang().van?.art !== undefined;
+    return (
+      `<button class="buy wide" data-art="1" ${!paid && ART_PRICE > this.money ? 'disabled' : ''}>` +
+      `${L('DIPINGI IL FURGONE', 'PAINT THE VAN', 'PINTAR LA FURGONETA')}${paid ? '' : ` · ${ART_PRICE} LEI`}</button>`
+    );
   }
 
   private get money() {

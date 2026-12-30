@@ -110,7 +110,25 @@ export function homeActions(n: NightParts, hide: Hide) {
       what === 'giu' || what === 'su' ? 'porta' : 'passi',
     );
   };
+  /** la porta è solo accostata: si apre con la mano */
+  const pushed = (apt: string) => !!net.world.unlocked?.includes(apt);
   return {
+    shut: {
+      prompt: () => L('E · accosta la porta', 'E · pull the door to', 'E · entorna la puerta'),
+      press(f) {
+        // se sono sulla soglia mi resterebbe addosso
+        const { x, z } = f.apt.doorCenter;
+        if (Math.hypot(player.feet.x - x, player.feet.z - z) < 0.6)
+          return toast(
+            L(
+              'Sei sulla soglia: fai un passo.',
+              'You’re in the doorway: take a step.',
+              'Estás en el umbral: da un paso.',
+            ),
+          );
+        net.send({ t: 'close', door: f.apt.id });
+      },
+    },
     door: {
       prompt(f) {
         if (isDay)
@@ -138,6 +156,12 @@ export function homeActions(n: NightParts, hide: Hide) {
             'The family is away tonight: everything is boarded up',
             'Esta noche la familia está fuera: todo está atrancado',
           );
+        if (pushed(f.apt.id))
+          return L(
+            'E · apri (non è a chiave)',
+            'E · open (it isn’t locked)',
+            'E · abre (no está con llave)',
+          );
         const lock = f.apt.lock;
         const what =
           lock === 0
@@ -153,11 +177,12 @@ export function homeActions(n: NightParts, hide: Hide) {
           ) + (lock === 2 ? usesNote(gear, 'piede') : '')
         );
       },
-      press() {
+      press(f) {
         if (isDay) toast(pickLine(DAY_DOORS));
+        else if (pushed(f.apt.id)) net.send({ t: 'open', door: f.apt.id });
       },
       hold(f) {
-        if (sealed[f.apt.id] || away(f.apt.id)) return null;
+        if (sealed[f.apt.id] || away(f.apt.id) || pushed(f.apt.id)) return null;
         return {
           key: f.apt.id,
           time() {

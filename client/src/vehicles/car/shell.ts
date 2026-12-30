@@ -5,6 +5,7 @@ import { SEDAN_PARTS } from '../../assets/catalog/veicoli/veicoli';
 import type { RGB } from '../../render/clay';
 import { BODY_Y } from './data';
 import { CARS } from './kinds';
+import { createVanArt } from './vanArt';
 
 /** un pezzo della libreria (berlina, motore, ruota…), con le parti in tinta del colore della vernice */
 export const piece = (id: string, variant?: string, paint?: RGB) => ({
@@ -80,6 +81,7 @@ export function buildBody() {
   const shells: Partial<Record<CarKind, Shell>> = { berlina: sedanShell };
   let plates: THREE.Object3D | null = null;
   let now = sedanShell;
+  let art: ReturnType<typeof createVanArt> | null = null;
   /** monta (o toglie, con look '') un pezzo del file su un punto della scocca */
   const fit = (sh: Shell, slot: string, look: string, id: string, at?: string) => {
     const { fitted } = sh;
@@ -149,6 +151,12 @@ export function buildBody() {
     setShelves(on: boolean) {
       if (shells.furgone)
         fit(shells.furgone, 'scaffali', on ? 'scaffali' : '', CARS.furgone.model.kit);
+    },
+    /** il disegno sui fianchi del furgone (shared/src/vanArt.ts) */
+    setArt(drawing: string) {
+      if (!shells.furgone || (!art && !drawing)) return;
+      if (!art) shells.furgone.m.group.add((art = createVanArt()).group);
+      art.set(drawing);
     },
     /** le lamiere di Ponchutov, saldate sull'auto della fuga (shared/src/extras.ts) */
     setPlates(on: boolean) {

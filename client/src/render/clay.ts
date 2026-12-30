@@ -103,7 +103,7 @@ ${SNOISE}
 uniform float uSeed, uAmp, uFreq, uPull, uRough, uPass;
 uniform mat4 uRide; uniform vec3 uRideMid, uRideHalf;
 varying vec3 vN; varying vec3 vW; varying vec3 vQ; varying vec3 vTint;
-#ifdef USE_MIRROR
+#if defined(USE_MIRROR) || defined(USE_DRAWN)
 varying vec2 vUv;
 #endif
 float disp(vec3 p, float amp){ return snoise(p*uFreq + uSeed*7.13)*amp + snoise(p*uFreq*3.1 - uSeed*3.7)*amp*0.35; }
@@ -152,7 +152,7 @@ void main(){
   // restano identici ma vincono sempre sulla superficie sotto, anche dove la plastilina la gonfia
   if (uPass < 0.5) p0 += normalize(cameraPosition - p0) * uPull;
   vTint = vec3(1.0);
-  #ifdef USE_MIRROR
+  #if defined(USE_MIRROR) || defined(USE_DRAWN)
     vUv = uv;
   #endif
   #ifdef USE_COLOR_ALPHA
@@ -182,7 +182,7 @@ uniform mat4 uSunMatrix, uTorchMatrix; uniform float uSunShade, uTorchShade, uPa
 uniform vec3 uAmbient, uMoonCol; uniform float uFogNear, uFogFar, uNight;
 uniform float uAlpha, uGrain;
 varying vec3 vN; varying vec3 vW; varying vec3 vQ; varying vec3 vTint;
-#ifdef USE_MIRROR
+#if defined(USE_MIRROR) || defined(USE_DRAWN)
 uniform sampler2D uMap;
 varying vec2 vUv;
 #endif
@@ -261,6 +261,12 @@ void main(){
     return;
   }
   vec3 col;
+  vec3 ink = uColor*vTint;
+  #ifdef USE_DRAWN
+    vec4 drawn = texture2D(uMap, vUv);
+    if (drawn.a < 0.5) discard;
+    ink *= drawn.rgb;
+  #endif
   #ifdef USE_MIRROR
     // specchietto: l'immagine ripresa da dietro, capovolta, un po' opaca e bitorzoluta
     vec2 wob = vec2(snoise(vQ*12.0), snoise(vQ*12.0 + 5.0))*0.006;
@@ -313,7 +319,7 @@ void main(){
     diffuse += uSpotCol*0.13*room*room*(0.7 + 0.3*dot(n, Ls));
     spec += uSpotCol*pow(max(dot(reflect(-Ls, n), V), 0.0), 14.0)*atts*0.06;
     diffuse *= belly(vW, g.y);
-    vec3 base = uColor*vTint*(1.0 + 0.08*snoise(vQ*5.0));
+    vec3 base = ink*(1.0 + 0.08*snoise(vQ*5.0));
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
     col = base*diffuse + spec + base*rim*0.25*min(length(diffuse), 1.0);
   }
@@ -336,6 +342,8 @@ export interface ClayOptions {
   opacity?: number;
   /** specchietto: mostra questa immagine (capovolta) invece della plastilina */
   mirror?: THREE.Texture;
+  /** un disegno sopra la superficie, illuminato come il resto; dove è trasparente non c'è niente */
+  drawn?: THREE.Texture;
   /**
    * metri di cui il pezzo si avvicina alla camera (solo in profondità): per gli strati appoggiati
    * su altro, vedi clayDecal
@@ -351,10 +359,10 @@ export function clayMaterial(o: ClayOptions = {}) {
     vertexColors: o.vertexColors ?? false,
     transparent: alpha < 1,
     depthWrite: alpha >= 1,
-    defines: o.mirror ? { USE_MIRROR: 1 } : {},
+    defines: o.mirror ? { USE_MIRROR: 1 } : o.drawn ? { USE_DRAWN: 1 } : {},
     uniforms: {
       uAlpha: { value: alpha },
-      uMap: { value: o.mirror ?? null },
+      uMap: { value: o.mirror ?? o.drawn ?? null },
       ...clayShared,
       uAmp: { value: o.amp ?? 0.008 },
       uFreq: { value: o.freq ?? 5 },

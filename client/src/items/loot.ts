@@ -89,9 +89,10 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
       const home = { pos: apt.marks.bed.pos.clone(), yaw: 0, inPlace: false };
       return { id: it.id, kind: it.kind, apt: apt.id, carried: true, home, obj: null };
     }
-    // le buste del regalo: fuori, sul tavolo dei padrini (game/party.ts)
-    if (it.party && apt.partySpot) {
-      const home = { pos: apt.partySpot.pos.clone(), yaw: apt.partySpot.yaw, inPlace: false };
+    // la roba della festa: fuori, sotto il tendone (game/party.ts)
+    const under = it.party && apt.partySpots?.[it.spot];
+    if (under) {
+      const home = { pos: under.pos.clone(), yaw: under.yaw, inPlace: false };
       return { id: it.id, kind: it.kind, apt: apt.id, home, obj: null };
     }
     if (it.drawer !== undefined && apt.drawers.length) {
@@ -285,6 +286,16 @@ export function createLoot(
     for (const it of byApt.get(id) ?? []) show(it, world?.items[it.id]);
   };
 
+  /** l'anta torna al suo posto, e con lei l'urto */
+  const shutDoor = (id: string) => {
+    const d = doors.get(id);
+    if (!d) return;
+    d.target = 0;
+    d.collider ??= doorCollider(d.apt);
+  };
+  /** porte che si richiudono da sole, e fra quanto (s) */
+  const swinging = new Map<string, number>();
+
   const tmp = new THREE.Vector3();
   let clock = 0;
 
@@ -395,6 +406,28 @@ export function createLoot(
     onDoor(id: string) {
       openDoor(id, false);
     },
+    /** qualcuno ha accostato la porta: la roba dentro resta dov'è */
+    onShut: shutDoor,
+    /** chi ci abita entra o esce: la porta chiusa si apre un momento, e si richiude */
+    swing(id: string) {
+      const d = doors.get(id);
+      if (!d?.collider) return;
+      d.target = d.apt.side < 0 ? -OPEN_ANGLE : OPEN_ANGLE;
+      swinging.set(id, 1.6);
+    },
+    /** l'anta aperta di una casa, se la si guarda da vicino: la si può accostare */
+    leaf(camera: THREE.Camera, can: (apt: string) => boolean) {
+      const origin = camera.getWorldPosition(new THREE.Vector3());
+      const dir = camera.getWorldDirection(new THREE.Vector3());
+      for (const d of doors.values()) {
+        if (d.collider || origin.distanceToSquared(d.apt.doorCenter) > 6 || !can(d.apt.id))
+          continue;
+        const p = d.leaf.localToWorld(d.pivot.worldToLocal(d.apt.doorCenter.clone()));
+        const to = p.clone().sub(origin);
+        if (to.length() < REACH && to.normalize().dot(dir) > 0.8) return { apt: d.apt, point: p };
+      }
+      return null;
+    },
     /** un posto chiuso appena aperto: compare quello che c'è dentro */
     onOpened(apt: string) {
       for (const it of byApt.get(apt) ?? [])
@@ -435,6 +468,16 @@ export function createLoot(
         gl.visible = ph < 0.16;
         gl.rotation.y = clock * 6;
         gl.scale.setScalar(1 + ph * 6);
+      }
+      for (const [id, left] of swinging) {
+        if (left > dt) {
+          swinging.set(id, left - dt);
+          continue;
+        }
+        swinging.delete(id);
+        const d = doors.get(id)!;
+        // intanto qualcuno può averla aperta davvero
+        if (d.collider) d.target = 0;
       }
       for (const d of doors.values()) {
         if (d.angle === d.target) continue;

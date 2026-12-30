@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, type Vec3, fullOutfit } from '@game/shared';
+import { L, isVilla, type Vec3, fullOutfit } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { BUCKET_SECS, TRAP_NAME } from '../../items/traps';
 import { toast } from '../../ui/screens';
@@ -23,6 +23,9 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
     car,
     clock,
     residents,
+    signs,
+    villaTvs,
+    villaGates,
     traps,
     partyHome,
     party,
@@ -43,15 +46,17 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
       .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
       .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
 
+  /** fra quanto ricomincia a cantare chi torna dal bar (s) */
+  let singIn = 0;
   /** gli abitanti in piedi: chi mi vede, chi mi colpisce, chi spara */
-  function residentsStep(dt: number, t: number, people: People) {
+  function residentsStep(dt: number, t: number, people: People, away = false) {
     const eyePos = camera.getWorldPosition(new THREE.Vector3());
     const ev = residents.update(
       dt,
       t,
       clock.seconds,
       people,
-      st.down
+      st.down || away
         ? null
         : {
             id: net.selfId,
@@ -64,6 +69,13 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
             running: player.running,
             hidden: !!st.hideout,
             gun: !!view.weapon && !st.hideout,
+            shady:
+              !!view.weapon ||
+              !!grab.held ||
+              !!lift.held ||
+              player.crouching ||
+              player.running ||
+              (st.holdE && st.focus?.type === 'door'),
           },
     );
     for (const apt of ev.spotted) net.send({ t: 'spot', apt, at: feetPos() });
@@ -71,6 +83,83 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
     for (const apt of ev.aimed) net.send({ t: 'aim', apt });
     if (ev.shot) net.send({ t: 'resShot', apt: ev.shot.apt, hit: ev.shot.hit });
     for (const l of ev.lines) toast(l);
+    // chi ci abita passa dalla porta; se torna a casa lo dico al server, che guarda se l'avete lasciata aperta
+    for (const a of ev.doors) {
+      loot.swing(a.id);
+      sfx.doorOpen(a.doorCenter.toArray() as Vec3);
+    }
+    for (const b of ev.back) net.send({ t: 'rientro', apt: b.key, at: b.at.toArray() as Vec3 });
+    villaGates.ajar(ev.gates);
+    // canta a strofe: una ogni tanto, da dov'è
+    singIn -= dt;
+    if (ev.singing.length && singIn <= 0) {
+      singIn = 7;
+      sfx.sing(ev.singing[0]!.toArray() as Vec3);
+    }
+    for (const c of ev.coming) {
+      // il figlio che torna dal bar: lo sente anche chi è fuori, lì attorno
+      if (c.what === 'canto') {
+        if (!st.down && (c.at.distanceTo(eyePos) < 45 || c.apt.bounds.containsPoint(eyePos)))
+          toast(
+            L(
+              'Una voce stonata per strada: il figlio torna dal bar.',
+              'Someone singing off key in the road: the son is coming back from the bar.',
+              'Una voz desafinada en la calle: el hijo vuelve del bar.',
+            ),
+          );
+        continue;
+      }
+      if (st.down || !c.apt.bounds.containsPoint(eyePos)) continue;
+      const shut = net.world.shut?.includes(c.apt.id) || !loot.isOpen(c.apt.id);
+      if (c.what === 'bici') {
+        toast(
+          L(
+            'Una bicicletta frena, giù in strada.',
+            'A bicycle brakes, down in the street.',
+            'Una bicicleta frena, abajo en la calle.',
+          ),
+        );
+        continue;
+      }
+      if (c.what === 'portone' && isVilla(c.apt.id)) {
+        toast(
+          L(
+            'Il cancello cigola. È in cortile.',
+            'The gate creaks. He’s in the yard.',
+            'La verja chirría. Está en el patio.',
+          ),
+        );
+        continue;
+      }
+      toast(
+        c.what === 'portone'
+          ? shut
+            ? L(
+                'Il portone, giù. Passi per le scale: qualcuno torna a casa.',
+                'The front door, downstairs. Footsteps on the stairs: someone’s coming home.',
+                'El portal, abajo. Pasos en la escalera: alguien vuelve a casa.',
+              )
+            : L(
+                'Il portone, giù. Qualcuno torna a casa, e la porta è aperta!',
+                'The front door, downstairs. Someone’s coming home, and the door is open!',
+                'El portal, abajo. Alguien vuelve a casa, ¡y la puerta está abierta!',
+              )
+          : L(
+              'La chiave nella toppa. È qui.',
+              'A key in the lock. He’s here.',
+              'La llave en la cerradura. Ya está aquí.',
+            ),
+      );
+    }
+    signs.update();
+    if (villaTvs.update(eyePos))
+      toast(
+        L(
+          'Le trasmissioni sono finite: resta il fruscio, e copre meno i passi.',
+          'Broadcasting is over: only static now, and it hides your steps less.',
+          'Se acabó la emisión: solo queda la nieve, y tapa menos los pasos.',
+        ),
+      );
     if (ev.hit) {
       if (ev.hit.kind === 'nonno')
         toast(
@@ -78,6 +167,22 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
             'Il nonno ti ha preso a scopate!',
             'Grandpa whacked you with his broom!',
             '¡El abuelo te ha dado de escobazos!',
+          ),
+        );
+      else if (ev.hit.kind === 'operaio')
+        toast(
+          L(
+            'L’operaio ti ha steso con un pugno.',
+            'The worker knocked you down.',
+            'El obrero te ha tumbado de un puñetazo.',
+          ),
+        );
+      else if (ev.hit.kind === 'figlio')
+        toast(
+          L(
+            'Il figlio ti ha preso a sberle.',
+            'The son slapped you silly.',
+            'El hijo te ha dado de bofetadas.',
           ),
         );
       else if (ev.hit.kind === 'padre')
@@ -350,7 +455,7 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
       const people = st.others
         .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
         .map((p) => ({ id: p.id, pos: new THREE.Vector3(...p.pos) }));
-      residents.update(dt, t, clock.seconds, people, null);
+      residentsStep(dt, t, people, true);
       traps.update(
         dt,
         null,

@@ -20,6 +20,8 @@ export interface OwnedVan {
   /** vernice (0 o niente: il bianco di fabbrica), e i pezzi montati nei posti della macchina */
   paint?: number;
   mods?: Omit<CarParts, 'car'>;
+  /** il disegno sui fianchi (vanArt.ts); c'è, anche vuoto, da quando si sono pagati i colori */
+  art?: string;
 }
 export type VanPart = 'motore' | 'scaffali' | 'marmitta';
 

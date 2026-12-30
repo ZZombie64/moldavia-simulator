@@ -17,6 +17,7 @@ export function stillCar(
   mattress: boolean,
   shelves = false,
   scent?: FreshenerId,
+  art = '',
 ) {
   const kind = parts.car ?? 'berlina';
   const { axle, radius, hub, steering, seats, coilZ, model } = CARS[kind];
@@ -27,6 +28,7 @@ export function stillCar(
   shell.setMattress(mattress);
   shell.setLooks(looks);
   shell.setShelves(shelves);
+  shell.setArt(art);
   // tutto spento: fari, stop, quadro e radio (gli altri mezzi hanno i loro, con gli stessi nomi)
   shell.lamps.visible = shell.stops.visible = shell.radioLight.visible = false;
   for (const s of shell.gearSigns) s.obj.visible = false;

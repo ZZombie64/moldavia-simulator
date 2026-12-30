@@ -208,6 +208,13 @@ export function connect(session: Session): Promise<Net> {
           } else if (shut.includes(msg.door)) shut.splice(shut.indexOf(msg.door), 1);
           break;
         }
+        case 'shut':
+          (net.world.shut ??= []).push(msg.door);
+          (net.world.unlocked ??= []).push(msg.door);
+          break;
+        case 'unlocked':
+          (net.world.unlocked ??= []).push(msg.door);
+          break;
         case 'heist':
           if (net.world.heist) net.world.heist = msg.heist;
           break;

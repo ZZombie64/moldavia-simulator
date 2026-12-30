@@ -52,7 +52,11 @@ Dopo «la città». Un ramo e una pull request per punto, in quest'ordine. Prima
 
 **Fatto** (ramo `palazzo-19`, diario `2026-12-16-palazzo-19`): modelli in `blender/ascensore/ascensore.py`, il viaggio
 in `shared/src/elevator.ts`, la cabina nel gioco in `client/src/world/elevator.ts`. Resta da provare con un corpo
-trascinato; gli oggetti appoggiati in cabina non viaggiano (vedi il diario).
+trascinato.
+
+**Ascensore rifatto** (Phil, 30 dicembre; diario `2026-12-30-navi-turni-ascensore`): cabina di 1,2 m per lato in misura
+vera, porta del piano a libro (non più a battente), tasti e piani che si accendono, contrappeso. La cabina ha pareti e
+soffitto anche per la fisica; la roba posata e quella pesante viaggiano con lei, e niente resta nel vano.
 
 Il 19 è `a13` in `world/city/plan.ts` (mosaico, 9 piani, uno dei sei che si aprono). Oggi ha la stessa tromba delle
 scale degli altri (`world/city/stairwell.ts`).

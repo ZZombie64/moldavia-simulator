@@ -3,6 +3,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
+  ART_PRICE,
+  ART_SIZE,
+  packArt,
+  unpackArt,
   APRON,
   CAR_HOME,
   CAR_SINK,
@@ -449,4 +453,50 @@ test('il colpo in banca si fa sempre con l’auto rubata: quattro posti, e dopo 
   assert.equal(a!.lobby.phase, 'lobby');
   assert.equal(car(a!).seats.length, 5);
   assert.equal(carKind(live('banca-v')), 'furgone');
+});
+
+test('il disegno sui fianchi: 200 lei la prima volta, poi si cambia gratis; lo vedono tutti', async () => {
+  const cells = new Uint8Array(ART_SIZE * ART_SIZE);
+  cells.fill(4, 100, 900);
+  cells[4095] = 15;
+  const art = packArt(cells);
+  assert.deepEqual(unpackArt(art), cells);
+  assert.equal(packArt(new Uint8Array(ART_SIZE * ART_SIZE)), '');
+
+  const [a, b] = await band('disegno', ['a', 'b'], { ...ON, money: ART_PRICE + 50 });
+  const gang = () => saved('disegno');
+  const draw = (p: Player, v: unknown) =>
+    p.say({ t: 'garage', action: { do: 'art', art: v as string } });
+  a!.go(HOME);
+  for (const bad of ['<b>ciao</b>', `${art}A`, art.slice(4), 7, null, undefined, { length: 2732 }])
+    draw(a!, bad);
+  assert.equal(gang().van!.art, undefined);
+  draw(a!, art);
+  assert.deepEqual([gang().van!.art, gang().money], [art, 50]);
+  assert.equal(b!.lobby.gang.van!.art, art);
+  // da lontano no, e la seconda volta non si paga
+  b!.go(APRON);
+  draw(b!, '');
+  assert.equal(gang().van!.art, art);
+  b!.go(HOME);
+  draw(b!, '');
+  assert.deepEqual([gang().van!.art, gang().money], ['', 50]);
+  draw(b!, art);
+  assert.deepEqual([gang().van!.art, gang().money], [art, 50]);
+  // chi entra dopo lo trova già lì
+  closeAll();
+  const [c] = await band('disegno', ['c'], gang());
+  assert.equal(c!.lobby.gang.van!.art, art);
+  closeAll();
+
+  // senza soldi, o con la berlina sul ponte: niente
+  const [d] = await band('disegno-no', ['d'], { ...ON, money: ART_PRICE - 1 });
+  d!.go(HOME);
+  draw(d!, art);
+  assert.equal(saved('disegno-no').van!.art, undefined);
+  closeAll();
+  const [e] = await band('disegno-no', ['e'], { ...RICH, van: { fixed: true } });
+  e!.go(HOME);
+  draw(e!, art);
+  assert.equal(saved('disegno-no').van!.art, undefined);
 });

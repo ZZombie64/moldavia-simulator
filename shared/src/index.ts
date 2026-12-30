@@ -46,6 +46,7 @@ export * from './garage';
 export * from './locks';
 export * from './billiards';
 export * from './van';
+export * from './vanArt';
 export * from './office';
 export * from './places';
 export * from './harbour';
@@ -566,6 +567,8 @@ export interface GangState {
   tally?: TrophyTally;
   /** pagato lo Zio Tolea: la prossima notte (o questa) il ponte di Navi è giù (bridge.ts) */
   bridge?: boolean;
+  /** pagata la soffiata sui turni di Navi, per la stessa notte del ponte (shifts.ts) */
+  shiftTip?: boolean;
   /** pagata la pattuglia: la prossima notte (o questa) la milizia ci mette di più (extras.ts) */
   bribe?: boolean;
   /** il colpo alla banca di Navi: i setup fatti (heist.ts) */
@@ -679,10 +682,14 @@ export interface WorldState {
   lootSeed: number;
   openDoors: string[];
   /**
-   * villette in cui si è entrati dalla finestrella della cantina: sono «aperte» (la roba si prende) ma la porta di
-   * casa resta chiusa finché qualcuno non la apre da dentro
+   * case «aperte» (la roba si prende) con la porta chiusa: villette in cui si è entrati dalla finestrella della cantina,
+   * o porte accostate dopo averle aperte
    */
   shut?: string[];
+  /** porte chiuse ma non a chiave: accostate da voi, o da chi è rientrato senza dare la mandata. Si aprono senza scasso */
+  unlocked?: string[];
+  /** chi stanotte ha saltato l'orario perché disturbato (chiavi di abitante, shifts.ts): resta in casa, sveglio */
+  offShift?: string[];
   /**
    * la festa di nozze di stanotte (partyVilla in items.ts) è finita in rissa: chi l'ha fatta scoppiare. Da lì la
    * musica tace, gli uomini inseguono e il rumore torna a contare
@@ -903,6 +910,8 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** dallo Zio Tolea, di giorno: il ponte di Navi giù per la notte (bridge.ts) */
   | { t: 'bridge' }
+  /** la soffiata sui turni di Navi, dallo Zio Tolea (shifts.ts) */
+  | { t: 'shiftTip' }
   /** una spesa facoltativa (extras.ts); di notte, «lamiere» da Ponchutov: il samovar che ho in mano, e le salda gratis */
   | { t: 'extra'; buy: ExtraId }
   /** a nuoto nel lago: la roba che avevo in mano e nelle borse è andata a fondo */
@@ -945,6 +954,10 @@ export type ClientMessage =
   | { t: 'landed'; body: string; pos: Vec3; fall: number }
   /** quiet: entrato in una villetta dalla finestrella, la porta di casa resta chiusa */
   | { t: 'open'; door: string; quiet?: boolean }
+  /** accosta la porta di una casa già aperta (Navi e villette) */
+  | { t: 'close'; door: string }
+  /** chi abita lì è appena rientrato (shifts.ts): lo dice chi lo vede arrivare, il server decide una volta sola */
+  | { t: 'rientro'; apt: string; at: Vec3 }
   /** alla festa di nozze mi hanno visto fare qualcosa di strano (o vestito male due volte): rissa */
   | { t: 'partyCaos'; at: Vec3 }
   /** la portinaia sveglia del palazzo bi mi ha visto (game/porters.ts) */
@@ -1087,6 +1100,9 @@ export type ServerMessage =
   | { t: 'saves'; saves: SaveInfo[] }
   | { t: 'world'; world: WorldState }
   | { t: 'door'; door: string; by: string; quiet?: boolean }
+  | { t: 'shut'; door: string; by: string }
+  /** chi è rientrato non ha dato la mandata: quella porta si apre senza scasso */
+  | { t: 'unlocked'; door: string }
   | { t: 'partyCaos'; by: string; at: Vec3 }
   /** l'ascensore del palazzo 19 parte (o riapre le porte): lift.t sono i secondi già passati; by chi l'ha chiamato */
   | { t: 'elevator'; elevator: ElevatorState; by?: string }

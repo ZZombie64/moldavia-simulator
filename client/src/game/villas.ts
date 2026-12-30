@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L } from '@game/shared';
+import { L, nightSecs } from '@game/shared';
 import type { VillaInfo } from '../world/apartments/villa';
 
 // Le villette nel gioco (docs/design.md, «Le villette», colpo 1: dalla cantina). La casa è un appartamento come gli
@@ -20,6 +20,9 @@ import type { VillaInfo } from '../world/apartments/villa';
 export const VILLA_CELLAR_HEARING = 0.15;
 /** quanto del rumore passa sopra il televisore acceso, vicino al televisore [proposta] */
 const TV_MASK = 0.5;
+/** finite le trasmissioni resta il fruscio, che copre meno; e a che secondo della notte finiscono [proposta] */
+const TV_HISS_MASK = 0.75;
+export const TV_OFF_AIR = nightSecs(2.5);
 const TV_REACH = 4.5;
 /**
  * `tetto`: su per la grondaia (o il ponteggio) e dentro da sopra; `gronda`: fuori da lì e giù; `muro` e `muroFuori`: di là
@@ -46,7 +49,7 @@ export const STAIR_CREAK = { standing: 1.6, crouching: 0.25 };
 /** quanto si sente da un piano all'altro (stare nella stanza accanto vale 0,5) [proposta] */
 export const OTHER_FLOOR = 0.35;
 
-export function createVillas(list: VillaInfo[]) {
+export function createVillas(list: VillaInfo[], seconds: () => number) {
   const byApt = new Map(list.map((v) => [v.apt, v]));
   /** dove si guarda per strisciare e per la botola */
   const winPoint = (v: VillaInfo) =>
@@ -60,7 +63,9 @@ export function createVillas(list: VillaInfo[]) {
     /** il televisore acceso copre il rumore vicino (1 = niente, meno = copre) */
     tvMask(v: VillaInfo, p: THREE.Vector3) {
       return Math.abs(p.y - v.tv.y) < 1.5 && Math.hypot(p.x - v.tv.x, p.z - v.tv.z) < TV_REACH
-        ? TV_MASK
+        ? seconds() < TV_OFF_AIR
+          ? TV_MASK
+          : TV_HISS_MASK
         : 1;
     },
     /**

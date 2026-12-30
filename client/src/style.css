@@ -3183,6 +3183,57 @@ body:has(#heist-bar:not(.hidden) .calm + .drill) #toasts {
   outline: 3px solid var(--rosso);
   outline-offset: -3px;
 }
+/* il disegno sul fianco del furgone (garage/vanArt.ts): il foglio, i colori, le misure */
+#workshop .body:has(.fianco) {
+  height: auto;
+}
+.fianco canvas {
+  display: block;
+  width: min(100%, 39vh / var(--z));
+  margin: 0 auto 6px;
+  cursor: crosshair;
+  touch-action: none;
+  image-rendering: pixelated;
+  outline: 2px solid var(--inchiostro);
+}
+.fianco .attrezzi > div {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.fianco .attrezzi button {
+  flex: 1;
+}
+.fianco .attrezzi button.on {
+  background: var(--evidenziatore);
+  color: var(--inchiostro);
+}
+.fianco .colori button {
+  min-height: 24px;
+  padding: 0;
+}
+.fianco .colori button:is(.on, :hover) {
+  outline: 3px solid var(--rosso);
+  z-index: 1;
+}
+.fianco .misure button:has(i) {
+  flex: 0 0 34px;
+}
+.fianco .misure i {
+  display: inline-block;
+  background: currentcolor;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.fianco input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  border: 2px solid var(--inchiostro);
+  background: rgb(255 255 255 / 0.45);
+  color: var(--inchiostro);
+  font: 700 16px/1.2 var(--macchina);
+}
 #workshop .wide {
   min-height: 40px;
   margin-top: 10px;

@@ -28,6 +28,8 @@ interface Gate {
   wall: RAPIER.Collider;
   lock: THREE.Vector3;
   isOpen: boolean;
+  /** ci sta passando chi abita lì: aperto un momento */
+  ajar: boolean;
 }
 
 export interface GateDeps {
@@ -64,12 +66,14 @@ export function createVillaGates(d: GateDeps) {
       wall: d.phys.box(at.x, at.y + HALF_H, at.z, 0.08, HALF_H, HALF_W, [0, v.turn, 0]),
       lock,
       isOpen: false,
+      ajar: false,
     });
   }
   const show = (g: Gate) => {
-    g.closed.visible = !g.isOpen;
-    g.open.visible = g.isOpen;
-    g.wall.setEnabled(!g.isOpen);
+    const open = g.isOpen || g.ajar;
+    g.closed.visible = !open;
+    g.open.visible = open;
+    g.wall.setEnabled(!open);
   };
   for (const g of list) show(g);
   const handles = new Set(list.map((g) => g.wall.handle));
@@ -90,6 +94,15 @@ export function createVillaGates(d: GateDeps) {
         const now = g.apt === party || !!opened?.includes(g.apt);
         if (now === g.isOpen) continue;
         g.isOpen = now;
+        show(g);
+      }
+    },
+    /** chi rientra ha la chiave: finché passa è aperto, poi lo richiude */
+    ajar(apts: readonly string[]) {
+      for (const g of list) {
+        const now = apts.includes(g.apt);
+        if (now === g.ajar) continue;
+        g.ajar = now;
         show(g);
       }
     },

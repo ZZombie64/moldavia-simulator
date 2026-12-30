@@ -1,4 +1,5 @@
 import {
+  SHIFT_TIP_PRICE,
   T,
   L,
   rankOf,
@@ -84,6 +85,34 @@ export class Shops {
           `${c.state.name} ha pagato il guardiano: stanotte il ponte di Navi è giù fino alle 4:30`,
           `${c.state.name} paid the keeper: tonight the Navi bridge is down until 4:30`,
           `${c.state.name} ha pagado al guarda: esta noche el puente de Navi está bajado hasta las 4:30`,
+        ),
+      ),
+    );
+    this.room.broadcastLobby();
+  }
+
+  /** la soffiata dello Zio Tolea: chi fa la notte a Navi (shared/src/shifts.ts). Solo col ponte già pagato */
+  shiftTip(userId: string) {
+    const c = this.room.clients.get(userId);
+    const { gang } = this.room;
+    if (!c || this.room.phase !== 'lobby' || gang.shiftTip) return;
+    if (!gang.bridge)
+      return this.room.refuse(c, () =>
+        L('Prima si paga il ponte', 'Pay for the bridge first', 'Primero se paga el puente'),
+      );
+    if (gang.money < SHIFT_TIP_PRICE)
+      return this.room.refuse(c, () =>
+        L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'),
+      );
+    gang.money -= SHIFT_TIP_PRICE;
+    gang.shiftTip = true;
+    saveGangs();
+    this.room.toast(
+      T(() =>
+        L(
+          `${c.state.name} sa chi fa la notte a Navi: tre case vuote segnate sulla carta (M)`,
+          `${c.state.name} knows who works nights in Navi: three empty homes marked on the map (M)`,
+          `${c.state.name} sabe quién trabaja de noche en Navi: tres casas vacías marcadas en el mapa (M)`,
         ),
       ),
     );

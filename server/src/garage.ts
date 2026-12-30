@@ -1,4 +1,6 @@
 import {
+  ART_PRICE,
+  isArt,
   CAR_PAINTS,
   MATTRESS_OFF_PRICE,
   PAINT_PRICE,
@@ -125,6 +127,8 @@ export class Garage {
         return this.lift(who.pos, a.up === true);
       case 'paint':
         return this.paint(who, a.paint);
+      case 'art':
+        return this.drawVan(who, a.art);
       case 'moto':
         return this.buyMoto(who);
       case 'getaway':
@@ -255,6 +259,50 @@ export class Garage {
           `${who.name} repainted ${CAR_NAME[kind]()}: ${color()}`,
           `${who.name} ha repintado ${CAR_NAME[kind]()}: ${color()}`,
         ),
+      ),
+    );
+    this.host.gangChanged();
+    return null;
+  }
+
+  /** il disegno sui fianchi del furgone: i colori si pagano la prima volta, poi si ridisegna gratis */
+  private drawVan(who: { name: string; pos: Vec3 }, art: unknown) {
+    const { gang, car } = this.host;
+    if (!isArt(art) || !inBase(who.pos) || !gang.van?.fixed || carKind(gang) !== 'furgone')
+      return null;
+    if (!this.host.isDay())
+      return T(() =>
+        L('Di notte niente officina', 'No workshop at night', 'De noche no hay taller'),
+      );
+    if (!carOnLift(car))
+      return T(() =>
+        L(
+          'Prima porta il furgone sul ponte',
+          'First park the van on the lift',
+          'Primero pon la furgoneta en el elevador',
+        ),
+      );
+    const { van } = gang;
+    if ((van.art ?? '') === art) return null;
+    if (van.art === undefined) {
+      if (gang.money < ART_PRICE)
+        return T(() => L('Non bastano i soldi', 'Not enough money', 'No llega el dinero'));
+      gang.money -= ART_PRICE;
+    }
+    van.art = art;
+    this.host.toast(
+      T(() =>
+        art
+          ? L(
+              `${who.name} ha dipinto le fiancate del furgone`,
+              `${who.name} painted the sides of the van`,
+              `${who.name} ha pintado los costados de la furgoneta`,
+            )
+          : L(
+              `${who.name} ha ripulito le fiancate del furgone`,
+              `${who.name} wiped the sides of the van clean`,
+              `${who.name} ha limpiado los costados de la furgoneta`,
+            ),
       ),
     );
     this.host.gangChanged();

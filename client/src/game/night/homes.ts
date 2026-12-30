@@ -14,6 +14,7 @@ import {
   PLACES,
   PLACE_IDS,
   annexLoot,
+  buildingOf,
   gangSeed,
   inBank,
   officeLoot,
@@ -32,7 +33,9 @@ import { createSecrets, secretSpot } from '../../items/secrets';
 import { createTraps } from '../../items/traps';
 import { createOffice } from '../../npc/office';
 import { createPlaces, keepers } from '../../npc/places';
+import { flatCommute, villaCommute } from '../../npc/commute';
 import { createResidents } from '../../npc/residents';
+import { createShiftSigns } from '../../npc/shiftSigns';
 import { toast } from '../../ui/screens';
 import { createGangMoto } from '../../vehicles/gangMoto';
 import { createGangVan } from '../../vehicles/gangVan';
@@ -49,6 +52,7 @@ import { createPorters } from '../porters';
 import { createRescue } from '../rescue';
 import { createShedGuards } from '../shedGuards';
 import { createVillaGates } from '../villaGates';
+import { createVillaTvs } from '../villaTv';
 import { createVillas } from '../villas';
 import type { Kit } from './kit';
 import type { NightState } from './state';
@@ -104,6 +108,22 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     sightBlocked,
     (a, dir, max) => d.phys.ray(a, dir, max, player.collider),
     (feet, yaw, look, push, lie) => createRagdoll(d.phys, d.scene, feet, yaw, look, push, lie),
+    (apt) => {
+      const villa = city.villas.find((v) => v.apt === apt.id);
+      if (villa) return villaCommute(villa.walkIn, city.heightAt);
+      const well = city.stairwells.find((w) => w.bi === buildingOf(apt.id));
+      return well ? flatCommute(apt, well, city.heightAt) : null;
+    },
+    (key) => !!net.world.offShift?.includes(key),
+  );
+  /** da fuori si capisce chi è in casa a Navi: finestre, biciclette, tute, scarpe (npc/shiftSigns.ts) */
+  const signs = createShiftSigns(
+    d.scene,
+    homes,
+    city.stairwells,
+    net.world.lootSeed,
+    residents,
+    city.heightAt,
   );
   if (!isDay) residents.apply(net.world.residents, net.world.rmode ?? {});
   const traps = createTraps(
@@ -142,7 +162,8 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     isDay ? [] : (net.world.phones ?? []),
   );
   /** le villette: finestrella, botola, televisore, cane alla catena (game/villas.ts) */
-  const villas = createVillas(city.villas);
+  const villas = createVillas(city.villas, seconds);
+  const villaTvs = createVillaTvs(d.scene, city.villas, seconds);
   /** la festa di nozze di stanotte, se c'è (game/party.ts) */
   const partyApt = isDay || heist ? null : partyVilla(net.world.lootSeed);
   const partyHome = city.villas.find((v) => v.apt === partyApt);
@@ -397,12 +418,14 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     houseRadio,
     sightBlocked,
     residents,
+    signs,
     traps,
     secrets,
     drawers,
     aquariums,
     phones,
     villas,
+    villaTvs,
     partyApt,
     partyHome,
     party,

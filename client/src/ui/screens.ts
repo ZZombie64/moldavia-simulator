@@ -9,6 +9,10 @@ import {
   UPGRADES,
   BRIDGE_PRICE,
   BRIDGE_RANK,
+  CITY_SEED,
+  SHIFT_TIP_PRICE,
+  gangSeed,
+  payNight,
   type GangState,
   type LobbyState,
   type NightSummary,
@@ -98,6 +102,8 @@ export interface LobbyActions {
   start(): void;
   buy(id: UpgradeId): void;
   bridge(): void;
+  /** la soffiata sui turni di Navi */
+  shiftTip(): void;
   extra(id: ExtraId): void;
   /** il garage più grande */
   grow(): void;
@@ -195,6 +201,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
       return b;
     }),
     bridgeButton(g, act),
+    shiftTipButton(g, act),
     bribeButton(g, act),
     garageButton(g, act),
     ...luxuryButtons(g, act),
@@ -233,13 +240,38 @@ function bridgeButton(g: GangState, act: LobbyActions) {
     'Tonight the bridge stays down until 4:30. After that you can only swim back, without the loot',
     'Esta noche el puente se queda bajado hasta las 4:30. Después solo se vuelve a nado, sin el botín',
   );
+  // la notte della paga lo sanno tutti, a Navi: lo Zio Tolea lo dice gratis
+  const pay = payNight(gangSeed(CITY_SEED, g))
+    ? `<small>${L('«Stanotte in fabbrica si paga: buste nei cassetti, ma va a letto tardi mezza Navi»', '“It’s payday at the factory tonight: pay packets in the drawers, but half of Navi will be up late”', '«Esta noche la fábrica paga: sobres en los cajones, pero media Navi se acuesta tarde»')}</small>`
+    : '';
   const price = g.bridge
     ? L('✔ PAGATO PER STANOTTE', '✔ PAID FOR TONIGHT', '✔ PAGADO POR ESTA NOCHE')
     : known
       ? `${BRIDGE_PRICE} lei`
       : priceAndLock(BRIDGE_PRICE, lockOf(g, { rank: BRIDGE_RANK })!);
-  b.innerHTML = `<span>${L('IL PONTE DI NAVI', 'THE NAVI BRIDGE', 'EL PUENTE DE NAVI')}</span><small>${what}</small><small>${price}</small>`;
+  b.innerHTML = `<span>${L('IL PONTE DI NAVI', 'THE NAVI BRIDGE', 'EL PUENTE DE NAVI')}</span><small>${what}</small>${pay}<small>${price}</small>`;
   b.onclick = () => act.bridge();
+  return b;
+}
+
+/** chi fa la notte a Navi (shared/src/shifts.ts): lo Zio Tolea lo dice a chi ha già pagato il ponte, per stanotte */
+function shiftTipButton(g: GangState, act: LobbyActions) {
+  const b = document.createElement('button');
+  const off = !g.bridge || g.money < SHIFT_TIP_PRICE;
+  b.className = g.shiftTip ? 'max' : off ? 'poor' : '';
+  b.disabled = !!g.shiftTip || off;
+  const what = L(
+    'Tre case di operai segnate sulla carta di Navi, con l’ora in cui sono vuote',
+    'Three workers’ homes marked on the Navi map, with the hours they’re empty',
+    'Tres casas de obreros marcadas en el mapa de Navi, con la hora en que están vacías',
+  );
+  const price = g.shiftTip
+    ? L('✔ PAGATO PER STANOTTE', '✔ PAID FOR TONIGHT', '✔ PAGADO POR ESTA NOCHE')
+    : g.bridge
+      ? `${SHIFT_TIP_PRICE} lei`
+      : L('SOLO COL PONTE PAGATO', 'ONLY ONCE THE BRIDGE IS PAID', 'SOLO CON EL PUENTE PAGADO');
+  b.innerHTML = `<span>${L('CHI FA LA NOTTE', 'WHO WORKS NIGHTS', 'QUIÉN TRABAJA DE NOCHE')}</span><small>${what}</small><small>${price}</small>`;
+  b.onclick = () => act.shiftTip();
   return b;
 }
 

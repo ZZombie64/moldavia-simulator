@@ -113,6 +113,11 @@ export const PARTY = {
   /** le buste, sulla tavola degli sposi in fondo, e il maiale arrosto sull'altra */
   gift: { x: 9.35, z: 4.55 },
   pig: { x: 9.35, z: -3.0 },
+  /** le casse di vino, in fondo al tendone dietro la banda */
+  wine: [
+    { x: 11.0, z: 4.75 },
+    { x: 11.75, z: 4.75 },
+  ],
   /** il cerchio del ballo e la banda */
   dance: { x: 12.0, z: -2.0, r: 1.5 },
   band: { x: 12.9, z: 2.2, step: 0.9 },
@@ -148,6 +153,9 @@ export interface VillaInfo {
   cellarLane: THREE.Vector3;
   /** il televisore del nonno, e il cane alla catena con la sua cuccia */
   tv: THREE.Vector3;
+  tvSet: AptPoint;
+  /** dall'ingresso alla strada: dentro, sul portichetto, in cortile, nel cancello, fuori */
+  walkIn: THREE.Vector3[];
   dog: THREE.Vector3;
   dogYaw: number;
   /** la cantina, nel mondo: per sapere se uno è sotto */
@@ -403,7 +411,11 @@ export function buildVilla(
   rooms = true;
   // ---- il soggiorno (x 0,56…3,7, z −4,7…−0,76): il divano sotto la finestra davanti, di fronte il televisore del nonno,
   // la vetrina (secretsAt) e la credenza contro il muro di mezzo, il radiogrammofono sotto la finestra di lato
-  put('televisore-villetta', 0.95, F, -3.0, E, { variant: 'programma' });
+  // il televisore lo disegna game/villaTv.ts (a una cert'ora le trasmissioni finiscono): qui solo il collisore
+  take('televisore-villetta', 0.95, F, rz(0.95, -3.0), ryaw(0.95, E), { variant: 'programma' });
+  stampAsset(solidOnly, 'televisore-villetta', 0.95, F, rz(0.95, -3.0), ryaw(0.95, E), {
+    variant: 'programma',
+  });
   put('divano', 3.29, F, -3.0, WW);
   drawer('credenza', 0.83, -1.85, E, wood);
   put('radiogrammofono', 1.98, F, -4.47, S, wood);
@@ -838,7 +850,11 @@ export function buildVilla(
         ? [at(-2.6, yardY(-2.6, 5.6), 5.6, 0), at(-0.6, yardY(-0.6, 5.6), 5.6, 0)]
         : [at(-4.45, yardY(-4.45, 6.5), 6.5, Math.PI / 2), at(-4.6, yardY(-4.6, 5.45), 5.45, 0)]),
     ],
-    partySpot: at(PARTY.gift.x, g(PARTY.gift.x, PARTY.gift.z) + PARTY.top, PARTY.gift.z, 0),
+    partySpots: [
+      at(PARTY.gift.x, g(PARTY.gift.x, PARTY.gift.z) + PARTY.top, PARTY.gift.z, 0),
+      ...PARTY.wine.map((w) => at(w.x, g(w.x, w.z), w.z, 0)),
+      at(PARTY.pig.x, g(PARTY.pig.x, PARTY.pig.z) + PARTY.top, PARTY.pig.z, 0),
+    ],
     beds: [
       // padre e madre, uno per parte del letto grande; il nonno sul divano; la nonna nel suo letto
       ...(attic
@@ -846,6 +862,8 @@ export function buildVilla(
         : [at(-2.55, F, 3.68, Math.PI / 2), at(-1.55, F, 3.68, Math.PI / 2)]),
       at(3.29, F, -3.0, Math.PI),
       at(2.69, F, 4.22, Math.PI),
+      // il figlio grande crolla per terra, davanti al televisore
+      at(1.95, F, -2.9, Math.PI / 2),
     ],
     secrets: Object.fromEntries(SECRET_KINDS.map((k) => [k, secretsAt[k]])) as Record<
       SecretKind,
@@ -960,6 +978,15 @@ export function buildVilla(
         : []
     ).map(([x, z]) => W(x!, VILLA.cellar, z!)),
     tv: W(0.95, F + 0.8, rz(0.95, -3.0)),
+    tvSet: at(0.95, F, -3.0, E),
+    // da dentro casa fin fuori dal cancello, dritto: la strada di chi rientra (npc/commute.ts)
+    walkIn: [
+      W(3.3, F, 0),
+      W(4.7, F, 0),
+      W(6.6, g(6.6, 0), 0),
+      W(8, g(8, 0), 0),
+      W(9.2, g(9.2, 0), 0),
+    ],
     dog: W(-4.6, g(-4.6, 3.6), 3.6),
     dogYaw: turn + Math.PI / 2,
     inCellar: (p) => p.y - Y < 0.2 && p.y - Y > VILLA.cellar - 0.5 && inRect(p, c0x, c1x, c0z, c1z),

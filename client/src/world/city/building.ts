@@ -66,6 +66,8 @@ export interface Stairwell {
   hoist?: { rails: { floor: number; a: THREE.Vector3; b: THREE.Vector3; out: THREE.Vector3 }[] };
   /** la scala passante: la porta sul retro (sul filo del muro; fuori è −z) */
   back?: { x: number; z: number };
+  /** la casa dei portuali: le finestre di ogni casa, che si accendono con chi c'è dentro (npc/shiftSigns.ts) */
+  windows?: { floor: number; side: number; at: THREE.Vector3; size: THREE.Vector3; out: number }[];
 }
 
 /** il ballatoio (catalog/citta/scalaBallatoio.ts): profondo, lungo un pezzo; la scala esterna: larga, lunga un piano */
@@ -336,6 +338,7 @@ export function buildBuilding(
   const entranceFace = faces(b).find((f) => f.side === b.side)!;
   const doors = entrances(entranceFace.len);
 
+  const windows: NonNullable<Stairwell['windows']> = [];
   if (b.open !== undefined) {
     const spiral = b.id === ELEVATOR_BUILDING;
     const collapse = b.stair === 'crollata' ? COLLAPSED_STAIRS[bi] : undefined;
@@ -422,6 +425,7 @@ export function buildBuilding(
       for (let k = 2; k < b.floors - 1; k++) hang('paranco', k, 'fune');
       hang('paranco', b.floors - 1, 'testa');
     }
+    if (kind === 'portuali') well.windows = windows;
     well.back = backDoor(b) ?? undefined;
     wells.push(well);
   } else if (b.base) buildBaseBuilding(inner, b);
@@ -589,7 +593,8 @@ export function buildBuilding(
           ? Math.min(...real.filter((r) => r.fl === fl).map((r) => Math.abs(r.t - t)), 99)
           : 99;
         const emblem = near < 2 || (flag && fl > 0 && Math.abs(t) < EMBLEM_HALF);
-        const winColor = lit ? PALETTE.litWindow : PALETTE.darkWindow;
+        // quelle dei portuali le accende chi c'è in casa
+        const winColor = lit && hatch === null ? PALETTE.litWindow : PALETTE.darkWindow;
         const sx = f.nx === 0 ? 1.3 : 0.1,
           sz = f.nx === 0 ? 0.1 : 1.3;
         const spot = { x: px, z: pz, nx: f.nx, nz: f.nz, yaw: Math.atan2(-f.nz, f.nx) };
@@ -599,6 +604,14 @@ export function buildBuilding(
           if (flag) baseBalcony(inner, spot, fl, c, h, lit);
         } else if (!emblem) {
           ctx.glow.box(px + ox, fl * FLOOR_H + 1.5, pz + oz, sx, 1.4, sz, winColor);
+          if (hatch !== null && longSide)
+            windows.push({
+              floor: fl,
+              side: t < hatch ? -1 : 1,
+              at: new THREE.Vector3(px + ox, fl * FLOOR_H + 1.5, pz + oz),
+              size: new THREE.Vector3(sx, 1.4, sz),
+              out: f.nz,
+            });
           sills.push({ t, y: fl * FLOOR_H + 0.78, half: 0.62 });
           const h = spotHash(px, pz, fl);
           // da lontano la cornice non si vede: va fra i dettagli, che si spengono oltre i 60 metri
@@ -616,7 +629,7 @@ export function buildBuilding(
           );
         }
         // d'estate le finestre accese hanno la luce blu del televisore, a volte
-        if (lit && rnd() < 0.3 && !emblem) {
+        if (lit && rnd() < 0.3 && !emblem && hatch === null) {
           if (b.base) baseTv(inner, spot, fl);
           else
             ctx.glow.box(

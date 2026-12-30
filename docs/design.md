@@ -129,6 +129,10 @@ cinque quintali in più, spinge da sotto, finisce presto i giri e fa rumore (la 
 comprato i vecchi pezzi del furgone tiene tutti e tre i livelli di motore o marmitta: costavano quanto quelli. Nel colpo in
 banca resta a casa: si usa sempre l'auto rubata, in quattro.
 
+**Il disegno sui fianchi** (30 dicembre, ordine di Phil): in officina, col furgone sul ponte, la scheda DISEGNO. Si disegna o
+si scrive su un foglio a quadretti e lo vedono tutti, uguale sui due fianchi. I colori costano 200 lei una volta sola, poi si
+ridisegna gratis [proposta].
+
 **Il motorino di Fred** [deciso da Phil il 14 dicembre]: oltre al mezzo della banda, Fred ha un motorino che può usare **solo lui**.
 Nel gioco dal 15 dicembre [deciso da Phil: «un motorino veloce», con la sua fisica di guida]: sta parcheggiato fuori
 dalla saracinesca del garage, un posto solo. È **veloce** (0–50 km/h in ~3,3 s, la berlina ci mette 6,5;
@@ -580,6 +584,12 @@ _famiglia_.
 server. Anche: dieci mobili e dieci piante nuove, cinque oggetti nuovi da rubare, un po' meno termosifoni, il bottino
 solo nelle stanze dove ha senso. Il lavoro: `docs/persone-nuove.md`, «Poi: palazzo 19…».
 
+**L'ascensore rifatto** [deciso da Phil, 30 dicembre: modello, interni e collisioni migliori]: cabina di finto legno
+sporco, specchio crepato, corrimano, pulsantiera coi tasti bruciati, scritte e annunci; sopra la porta si accende il
+piano dove si è, sulla pulsantiera quello dove si va, sui pianerottoli la spia rossa quando viaggia e quella verde dove
+sta arrivando [proposta]. Chi è sulla soglia mentre si chiude viene accompagnato dentro o fuori, dalla parte più vicina
+[proposta]: nessuno resta incastrato. Tempi, rumore e vicini che sentono non cambiano.
+
 **Il bottino nelle stanze giuste** [proposta di XVII, 16 dicembre; ramo `bottino-stanze`]: ogni oggetto ha le sue
 stanze (`ITEM_ROOMS` in `shared/src/items.ts`: cetriolini e vodka in cucina, televisore in soggiorno o in camera,
 trapano in officina, nel corridoio o nello studio…). Se lì non c'è posto va nella stanza più simile (`ROOM_NEAR`),
@@ -861,8 +871,11 @@ sta nel corridoio: è il primo posto da tenere d'occhio.
 
 **Nel gioco dal 17 dicembre** (ramo `villette-cantina`): le sei casette sono aperte, con la famiglia (padre e madre
 sempre, nonno e nonna quasi sempre), il risveglio a catena, la finestrella, la botola, la stufa coi soldi, il
-televisore che copre il rumore e il cane alla catena. Mancano ancora il figlio grande che torna tardi, il fruscio dopo
-l'una, il salame per il cane e i figli piccoli nel lettino (per ora la culla).
+televisore che copre il rumore e il cane alla catena.
+
+**Il figlio grande, la roba della festa e il fruscio** (30 dicembre, ramo `navi-turni`; regole e numeri in
+`docs/turni-navi.md`, §9) [proposta]: in una villetta aperta su due il figlio torna dal bar fra l'1:45 e le 3; se trova
+la porta aperta o il cane sparito sveglia tutti, se no va a dormire sul tappeto e **lascia la porta non chiusa a chiave**.
 
 **Sistemate il 17 dicembre** (ramo `villette-sistemate`, dopo la prova di Phil) [proposta, i numeri]:
 
@@ -898,7 +911,7 @@ accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta
 - **Cosa c'è:** in cantina damigiane di vino, barattoli di conserve, il salame appeso, la bicicletta; in casa i soldi
   **nascosti**: nel materasso della nonna, nel cassetto della stufa sotto la cenere, nella scatola dei bottoni,
   dietro l'icona. Uno o due nascondigli per casa, mai gli stessi.
-- **Il televisore del nonno:** finché è acceso copre il rumore nella stanza (barra RUMORE ridotta). Verso l'una le
+- **Il televisore del nonno:** finché è acceso copre il rumore nella stanza (barra RUMORE ridotta). Alle 2:30 le
   trasmissioni finiscono e resta il fruscio: copre meno. Se lo si spegne, il nonno si sveglia per il silenzio.
 - **La stufa:** per prendere i soldi sotto la cenere si tiene E qualche secondo, e la cenere fa tossire (rumore).
 - **Il cane alla catena** in cortile: abbaia a chi entra nel cerchio della catena. Fred lo calma come gli altri; col
@@ -1239,7 +1252,10 @@ la fabbrica a est (un terzo della pianta), il molo lungo il fiume a nord, il pon
 - **La gente più viva** [24 dicembre, ordine di Phil, ramo `navi-naturale`]: coppie che chiacchierano, il chiosco coi bicchieri,
   tre pescatori sulla banchina, una donna che spazza la piazza, commissioni dai portoni [proposta]. Le corsie sono in
   `client/src/npc/navi.ts`.
-- **Da fare:** entrare nelle case, negli edifici e nelle navi, le case che si svuotano col turno, gli altri tipi di villetta.
+- **Le case che si svuotano col turno** [30 dicembre, ordine di Phil, ramo `navi-turni`; regole [proposta] in
+  `docs/turni-navi.md`]: nelle quattordici case dei portuali chi fa la notte esce fra l'1:20 e l'1:35, chi fa la sera rientra
+  fra le 2:25 e le 2:50, in bicicletta e poi su per le scale. Si capisce da finestra, bicicletta, tuta stesa e scarpe; lo Zio
+  Tolea per 100 lei segna tre case sulla carta. Una notte su quattro è quella della paga.
 
 ### Cosa serve (modelli per fred: «Da fare» in `docs/persone-nuove.md`)
 

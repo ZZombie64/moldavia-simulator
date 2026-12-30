@@ -117,6 +117,8 @@ export function createNight(d: NightDeps) {
     houseRadio,
     sightBlocked,
     residents,
+    signs,
+    villaTvs,
     traps,
     secrets,
     drawers,
@@ -341,7 +343,7 @@ export function createNight(d: NightDeps) {
     player.crowd.length = 0;
     player.crowd.push(...residents.standing(), ...remotes.standing(), ...d.street.standing());
     // l'ascensore prima di chi gioca: se ci sta dentro, sale e scende con lui
-    elevator?.update(player);
+    elevator?.update(player, grab);
     elevator?.carry(loot.grounded());
     // sulle scalette del porto; la roba che si trascina arriva insieme
     const rung = harbour.step(dt);
@@ -493,6 +495,7 @@ export function createNight(d: NightDeps) {
         ...gunfx.lights,
         ...(party?.lights ?? []),
         ...bank.lights,
+        ...(elevator?.lights ?? []),
       ];
     },
     update(dt: number, t: number) {
@@ -553,6 +556,7 @@ export function createNight(d: NightDeps) {
       !st.mapOn,
     /** per i test da console */
     debug: {
+      elevator,
       villas,
       party,
       porters,
@@ -615,6 +619,8 @@ export function createNight(d: NightDeps) {
     }
     militia.dispose();
     residents.dispose();
+    signs.dispose();
+    villaTvs.dispose();
     party?.dispose();
     porters?.dispose();
     booths.dispose();
