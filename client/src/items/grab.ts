@@ -198,6 +198,19 @@ export function createGrab(phys: Physics, scene: THREE.Scene, ev: GrabEvents) {
       held.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       sync(held);
     },
+    /**
+     * L'ascensore si è mosso di `dy`: la roba che sta in cabina (tenuta o appena mollata) sale e scende con lei, e non
+     * si considera ferma a terra finché non è arrivata
+     */
+    ride(aboard: (p: THREE.Vector3) => boolean, dy: number) {
+      for (const b of held ? [held, ...loose] : loose) {
+        if (!aboard(b.mesh.position)) continue;
+        const t = b.body.translation();
+        b.body.setTranslation({ x: t.x, y: t.y + dy, z: t.z }, true);
+        b.loose = 0;
+        sync(b);
+      }
+    },
     /** molla la presa: l\'oggetto cade dove si trova; con una spinta lo si lancia */
     release(push?: THREE.Vector3) {
       if (!held) return;

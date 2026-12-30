@@ -584,6 +584,12 @@ _famiglia_.
 server. Anche: dieci mobili e dieci piante nuove, cinque oggetti nuovi da rubare, un po' meno termosifoni, il bottino
 solo nelle stanze dove ha senso. Il lavoro: `docs/persone-nuove.md`, «Poi: palazzo 19…».
 
+**L'ascensore rifatto** [deciso da Phil, 30 dicembre: modello, interni e collisioni migliori]: cabina di finto legno
+sporco, specchio crepato, corrimano, pulsantiera coi tasti bruciati, scritte e annunci; sopra la porta si accende il
+piano dove si è, sulla pulsantiera quello dove si va, sui pianerottoli la spia rossa quando viaggia e quella verde dove
+sta arrivando [proposta]. Chi è sulla soglia mentre si chiude viene accompagnato dentro o fuori, dalla parte più vicina
+[proposta]: nessuno resta incastrato. Tempi, rumore e vicini che sentono non cambiano.
+
 **Il bottino nelle stanze giuste** [proposta di XVII, 16 dicembre; ramo `bottino-stanze`]: ogni oggetto ha le sue
 stanze (`ITEM_ROOMS` in `shared/src/items.ts`: cetriolini e vodka in cucina, televisore in soggiorno o in camera,
 trapano in officina, nel corridoio o nello studio…). Se lì non c'è posto va nella stanza più simile (`ROOM_NEAR`),

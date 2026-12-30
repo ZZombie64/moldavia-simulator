@@ -14,22 +14,31 @@ export const PALAZZO19 = defineAssets([
   },
   {
     id: 'ascensore-vano',
-    name: 'La rete attorno al vano dell’ascensore, un piano',
+    name: 'La gabbia di ferro e rete dell’ascensore, un piano, col portale e la soglia',
     cat: 'palazzo',
     build: (k) => k.model('ascensore-vano'),
   },
   {
-    // pezzi anta-s e anta-d (perno sul cardine), punto tasto: il tasto di chiamata
+    // pezzi anta-s1, anta-s2, anta-d1, anta-d2 (perno sul loro cardine: a libro), spia e arrivo (le due luci), punto
+    // tasto: il tasto di chiamata
     id: 'ascensore-porta',
-    name: 'Le porte a battente dell’ascensore, con il tasto di chiamata',
+    name: 'La porta a libro dell’ascensore, col vetro retinato e il tasto di chiamata',
     cat: 'palazzo',
     build: (k) => k.model('ascensore-porta'),
   },
   {
-    // pezzo soffietto (la porta a pieghe: si chiude e si apre scalandola in z), punti tasto0…tasto8
+    // pezzo soffietto (la porta a pieghe: si chiude e si apre scalandola in z), acceso0…8 (il tasto premuto), piano0…8
+    // (il numero sopra la porta), cavi (lunghi un metro: si allungano in y), punti tasto0…tasto8
     id: 'ascensore-cabina',
-    name: 'La cabina dell’ascensore, stretta, con la porta a soffietto e la pulsantiera',
+    name: 'La cabina dell’ascensore: finto legno, specchio crepato, corrimano e pulsantiera',
     cat: 'palazzo',
     build: (k) => k.model('ascensore-cabina'),
+  },
+  {
+    // pezzo cavi, come quello della cabina
+    id: 'ascensore-contrappeso',
+    name: 'Il contrappeso dell’ascensore: pani di ghisa nel telaio',
+    cat: 'palazzo',
+    build: (k) => k.model('ascensore-contrappeso'),
   },
 ]);

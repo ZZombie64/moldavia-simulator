@@ -204,7 +204,9 @@ export function createAim(n: NightParts) {
       let best = 0.93;
       const origin = camera.getWorldPosition(new THREE.Vector3());
       const look = camera.getWorldDirection(new THREE.Vector3());
+      const aboard = elevator.inside(player.feet);
       for (const b of elevator.buttons()) {
+        if (b.inCab !== aboard) continue; // la chiamata non si preme da dentro, attraverso la parete
         const to = b.point.clone().sub(origin);
         const dist = to.length();
         if (dist > (b.inCab ? 1.3 : 1.9)) continue;

@@ -246,7 +246,13 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   };
   const dropPos = (): Vec3 => {
     const f = player.feet;
-    return [f.x - Math.sin(player.yaw) * 0.7, f.y + 0.02, f.z - Math.cos(player.yaw) * 0.7];
+    const pos: Vec3 = [
+      f.x - Math.sin(player.yaw) * 0.7,
+      f.y + 0.02,
+      f.z - Math.cos(player.yaw) * 0.7,
+    ];
+    // in ascensore un passo avanti è già oltre la parete: resta sul pavimento della cabina
+    return elevator?.place(pos) ?? pos;
   };
 
   const inv = createInventory(
@@ -308,7 +314,8 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
         });
         return;
       }
-      net.send({ t: 'drop', item: id, pos: [pos.x, pos.y, pos.z] });
+      const at: Vec3 = [pos.x, pos.y, pos.z];
+      net.send({ t: 'drop', item: id, pos: elevator?.place(at) ?? at });
     },
     lost() {
       toast(
