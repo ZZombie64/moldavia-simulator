@@ -17,6 +17,8 @@
 - **Provato:** nel gioco in due, nello stesso computer: passerelle a piedi, scalette e reti, cassa portata su dalla stiva,
   carico e ripresa dalla barca, traversata in due fino all'altra riva, guardie nello stesso punto per tutti e due, guardia che
   sente chi corre, porta delle cabine scassinata, cassaforte del capitano aperta, sirena, lancia, arresto a bordo; `npm run prove`, `piante`, `garage`
-- **Non provato:** partite su computer diversi; in cinque; la barca
-  in quattro; se giri, valori e distanze sono giusti da giocare
+- **Provato anche:** in cinque (due finestre vere e tre giocatori finti collegati al server): barca piena, il quinto resta a
+  terra, quattro cose a bordo, il timone che passa; fuga in barca con la milizia a pochi metri: resta a riva; il porto di
+  giorno; il colpo in banca (la barca non si prende, le scalette vanno) e la notte dopo
+- **Non provato:** partite su computer diversi; cinque persone vere; se giri, valori e distanze sono giusti da giocare
 - **Da sapere:** se resta sulla barca all'alba la roba è persa. Quanto valgono le cose e quanto vedono le guardie sono una proposta
