@@ -1,27 +1,60 @@
 import { defineAssets } from '../../kit';
 
-// Il palazzo col ballatoio (docs/design.md, «Tipi di scala»; docs/persone-nuove.md punto 9), in Blender:
-// blender/scale/ballatoio.py. Pezzi da ripetere per piano (2,8 m) e per casa (7 m di facciata). Solo i modelli: nel
-// gioco il palazzo lo monta Phil.
+// Il palazzo col ballatoio (docs/design.md, «Tipi di scala»), rifatto il 30 dicembre, in Blender:
+// blender/scale/casa_ballatoio.py. Pezzi da ripetere per piano (2,8 m) e per campata (3,6 m, stirata di poco). Li monta
+// world/city/ballatoio.ts. Origine sul filo della facciata, al calpestio; davanti è +x.
 
 export const SCALA_BALLATOIO = defineAssets([
   {
-    // lungo 7 (z da -3,5 a 3,5), profondo 1,4 (x da 0 a 1,4): origine sul filo della facciata, al piano di
-    // calpestio; ringhiera verso +x. Punto porta: sulla facciata, a z -1,8 (dove facciata-ballatoio ha la porta).
-    // Urti: soletta e ringhiera
+    // urti: soletta e ringhiera
     id: 'ballatoio',
-    name: 'Ballatoio di una casa: soletta, ringhiera verde scrostata, mensole',
+    name: 'Ballatoio, una campata: soletta, trave e ringhiera verde con quello che ci tiene la gente',
     cat: 'palazzo',
-    variants: ['vuoto', 'panni', 'piante'],
+    variants: ['vuoto', 'panni', 'piante', 'roba', 'toppa'],
     build: (k) => k.model('ballatoio'),
   },
   {
-    // un piano di scala, due rampe dritte col pianerottolo: muro dietro (x < 0), larga 1,2, sale verso +z
-    // dall'origine (a terra, all'attacco) fino a z 7,2 e 2,8 m (punto arrivo). Urti: rampe lisce, pianerottolo,
-    // ringhiera
-    id: 'scala-esterna',
-    name: 'Scala esterna di cemento, un piano, con la ringhiera del ballatoio',
+    id: 'ballatoio-testa',
+    name: 'Ballatoio: la ringhiera che lo chiude in fondo',
     cat: 'palazzo',
+    build: (k) => k.model('ballatoio-testa'),
+  },
+  {
+    id: 'ballatoio-pilastro',
+    name: 'Ballatoio: un piano di pilastro, calce sopra e smalto verde sotto',
+    cat: 'palazzo',
+    variants: ['terra', 'piano'],
+    build: (k) => k.model('ballatoio-pilastro'),
+  },
+  {
+    // colori muro e fascia; il vetro (z ±0,6, y 0,85–2,15) lo mette il gioco
+    id: 'ballatoio-facciata',
+    name: 'Ballatoio: il muro di una campata, con la finestra e la grata',
+    cat: 'palazzo',
+    variants: ['terra', 'raggi', 'cucina', 'tenda', 'cartone'],
+    slots: { muro: [0.72, 0.58, 0.34], fascia: [0.36, 0.25, 0.18] },
+    build: (k) => k.model('ballatoio-facciata'),
+  },
+  {
+    id: 'ballatoio-portale',
+    name: 'Ballatoio: le spalle della nicchia con le porte di casa, e la lampada',
+    cat: 'palazzo',
+    build: (k) => k.model('ballatoio-portale'),
+  },
+  {
+    id: 'ballatoio-tettoia',
+    name: 'Ballatoio: una campata di tettoia di lamiera rattoppata',
+    cat: 'palazzo',
+    build: (k) => k.model('ballatoio-tettoia'),
+  },
+  {
+    // un piano della torre sulla testata: origine nell'angolo fra testata e facciata, x 0–2,7 verso fuori, due rampe verso
+    // −z col pianerottolo di mezzo, davanti (z 0–1,4) il pianerottolo del piano. Urti: rampe lisce, pianerottoli,
+    // ringhiere
+    id: 'scala-esterna',
+    name: 'Torre della scala esterna, un piano: due rampe, traforo di cemento, lampada',
+    cat: 'palazzo',
+    variants: ['terra', 'piano', 'cima'],
     build: (k) => k.model('scala-esterna'),
   },
   {

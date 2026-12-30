@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L } from '@game/shared';
+import { L, type Vec3 } from '@game/shared';
 import type { Stairwell } from '../world/city/building';
 
 // Il palazzo col ballatoio (docs/design.md, «Tipi di scala»): dalla ringhiera del ballatoio si scavalca e si salta
@@ -25,6 +25,23 @@ export interface GalleryRail {
   shaft?: boolean;
   /** il portellone dei portuali: la roba va giù col paranco */
   hoist?: boolean;
+}
+
+/** la roba lasciata un passo avanti (`pos`) da chi sta sul ballatoio in `from`: resta di qua dalla ringhiera */
+export function insideRails(wells: Stairwell[], from: THREE.Vector3, pos: Vec3): Vec3 {
+  const p: Vec3 = [...pos];
+  for (const w of wells)
+    for (const { a, b, out } of w.gallery?.rails ?? []) {
+      const near = (v: number, m: number, n: number) =>
+        v > Math.min(m, n) - 0.8 && v < Math.max(m, n) + 0.8;
+      if (Math.abs(from.y - a.y) > 0.5 || !near(p[0], a.x, b.x) || !near(p[2], a.z, b.z)) continue;
+      const past = (x: number, z: number) => (x - a.x) * out.x + (z - a.z) * out.z;
+      const over = past(p[0], p[2]) + 0.25;
+      if (past(from.x, from.z) >= 0 || over <= 0) continue;
+      p[0] -= out.x * over;
+      p[2] -= out.z * over;
+    }
+  return p;
 }
 
 export function createGalleries(wells: Stairwell[], heightAt: (x: number, z: number) => number) {

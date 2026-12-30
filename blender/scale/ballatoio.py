@@ -600,7 +600,8 @@ def facciata():
     tetto_testata()
 
 
-ASSETS = {'ballatoio': ballatoio, 'scala-esterna': scala, 'facciata-ballatoio': facciata}
+# ballatoio e scala-esterna sono rifatti in casa_ballatoio.py (30 dicembre): qui non si esportano più
+ASSETS = {'facciata-ballatoio': facciata}
 
 
 def run(base, only=None):

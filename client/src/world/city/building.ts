@@ -7,14 +7,14 @@ import {
   ELEVATOR_BUILDING,
   apartmentId,
   hashSeed,
-  mulberry32,
 } from '@game/shared';
 import type { ApartmentInfo } from '../apartments/apartment';
 import { balconyOf } from '../apartments/apartmentPlans';
-import { FLOOR_H, PALETTE, solid, type BuildContext } from '../context';
+import { FLOOR_H, PALETTE, type BuildContext } from '../context';
 import { Skin, blur, cuts, onWall, shade as darker, type Hole } from '../grime';
 import { HALF, buildingNumber, entrances, faces, type Building } from './plan';
 import { wearFront, wearRoof, type FrontWear } from './facciata';
+import { buildGallery } from './ballatoio';
 import { EMBLEM_HALF, baseBalcony, baseTv, baseWindow, buildBaseBuilding, dressBase } from './base';
 import { HATCH, SHAFT, THROUGH, buildStairwellBuilding, stairHalfW } from './stairwell';
 import { OPEN_GARAGE, buildOpenGarage, inOpenGarage } from '../garage/open';
@@ -50,14 +50,12 @@ export interface Stairwell {
   collapse?: { floor: number; barricade: THREE.Vector3 };
   /**
    * il palazzo col ballatoio: le ringhiere da cui si salta giù o si cala la roba (per piano, dal primo in su: da
-   * a a b, `out` verso il vuoto) e la scala esterna sulla testata di destra: rampe nella striscia `ax` (salgono da
-   * `zBack` a `zFront`, il filo della facciata), passerelle per tornare indietro nella striscia `bx`
+   * a a b, `out` verso il vuoto) e la torre della scala sulla testata di destra (world/city/ballatoio.ts, TOWER): la x
+   * della testata e il filo della facciata
    */
   gallery?: {
     rails: { floor: number; a: THREE.Vector3; b: THREE.Vector3; out: THREE.Vector3 }[];
-    ax: number;
-    bx: number;
-    zBack: number;
+    east: number;
     zFront: number;
   };
   /** la scala col pozzo: le ringhiere dei pianerottoli sul vuoto, da cui si cala la roba in fondo */
@@ -68,78 +66,6 @@ export interface Stairwell {
   back?: { x: number; z: number };
   /** la casa dei portuali: le finestre di ogni casa, che si accendono con chi c'è dentro (npc/shiftSigns.ts) */
   windows?: { floor: number; side: number; at: THREE.Vector3; size: THREE.Vector3; out: number }[];
-}
-
-/** il ballatoio (catalog/citta/scalaBallatoio.ts): profondo, lungo un pezzo; la scala esterna: larga, lunga un piano */
-const GALLERY_DEPTH = 1.4;
-const GALLERY_PIECE = 7;
-const OUT_STAIR_W = 1.2;
-const OUT_STAIR_LEN = 7.2;
-/** le varianti del ballatoio, a caso ma uguali per tutti */
-const GALLERY_LOOKS = ['vuoto', 'panni', 'piante', 'panni', 'vuoto'];
-
-/**
- * Il fuori del palazzo col ballatoio (docs/design.md, «Tipi di scala»): dal primo piano in su il ballatoio lungo tutta
- * la facciata, e sulla testata di destra la scala esterna. Ogni piano di scala sale dritto da dietro fino al
- * ballatoio di sopra; per prendere quella dopo si torna indietro sulla passerella accanto (striscia b) e da lì, con
- * un pianerottolo, si passa all'attacco della rampa. Nel contesto di fuori: c'è anche le notti che è chiuso.
- */
-function buildGallery(ctx: BuildContext, b: Building): NonNullable<Stairwell['gallery']> {
-  const rnd = mulberry32(hashSeed(CITY_SEED, `ballatoio:${b.id}`));
-  const front = b.z + b.d / 2;
-  const x0 = b.x - b.w / 2;
-  const east = b.x + b.w / 2;
-  const ax = east + OUT_STAIR_W / 2;
-  const bx = east + OUT_STAIR_W + GALLERY_DEPTH / 2;
-  const zBack = front - OUT_STAIR_LEN;
-  const rails: NonNullable<Stairwell['gallery']>['rails'] = [];
-  // il ballatoio arriva fin sopra la striscia della scala
-  const len = b.w + OUT_STAIR_W;
-  const n = Math.ceil(len / GALLERY_PIECE);
-  const piece = len / n;
-  for (let k = 1; k < b.floors; k++) {
-    const y = k * FLOOR_H;
-    for (let i = 0; i < n; i++)
-      stampAsset(ctx, 'ballatoio', x0 + (i + 0.5) * piece, y, front, -Math.PI / 2, {
-        variant: GALLERY_LOOKS[Math.floor(rnd() * GALLERY_LOOKS.length)],
-        stretch: [1, 1, piece / GALLERY_PIECE],
-      });
-    rails.push({
-      floor: k,
-      a: new THREE.Vector3(x0, y, front + GALLERY_DEPTH),
-      b: new THREE.Vector3(east + OUT_STAIR_W, y, front + GALLERY_DEPTH),
-      out: new THREE.Vector3(0, 0, 1),
-    });
-  }
-  for (let k = 0; k < b.floors - 1; k++) {
-    const y = k * FLOOR_H;
-    stampAsset(ctx, 'scala-esterna', east, y, zBack);
-    if (k === 0) continue;
-    // la passerella per tornare indietro (un ballatoio girato lungo la testata) e il pianerottolo all'attacco
-    const z0 = zBack - OUT_STAIR_W;
-    const z1 = front + GALLERY_DEPTH;
-    stampAsset(ctx, 'ballatoio', east + OUT_STAIR_W, y, (z0 + z1) / 2, 0, {
-      variant: 'vuoto',
-      stretch: [1, 1, (z1 - z0) / GALLERY_PIECE],
-    });
-    solid(
-      ctx,
-      ax,
-      y - 0.1,
-      zBack - OUT_STAIR_W / 2,
-      OUT_STAIR_W,
-      0.2,
-      OUT_STAIR_W,
-      PALETTE.concrete,
-    );
-    rails.push({
-      floor: k,
-      a: new THREE.Vector3(east + OUT_STAIR_W + GALLERY_DEPTH, y, z0),
-      b: new THREE.Vector3(east + OUT_STAIR_W + GALLERY_DEPTH, y, z1),
-      out: new THREE.Vector3(1, 0, 0),
-    });
-  }
-  return { rails, ax, bx, zBack, zFront: front };
 }
 
 /** padiglione: piramide tronca a quattro falde, lato di base 2, alta 1 */
@@ -519,6 +445,8 @@ export function buildBuilding(
       );
     };
     const isEntrance = f.side === b.side;
+    /** la facciata sul ballatoio è fatta a parte (ballatoio.ts): qui non si disegna niente */
+    const own = isEntrance && b.stair === 'ballatoio';
     const longSide = f.len > 20;
     // il numero del palazzo: sopra ogni portone, ai due capi dei lati lunghi, in mezzo ai fianchi
     const plate = (t: number, y: number, scale = 1) => {
@@ -565,7 +493,7 @@ export function buildBuilding(
     }
     // la facciata del palazzo della banda: dipinta, senza balconi
     const flag = !!b.base && isEntrance;
-    if (!b.base)
+    if (!b.base && !own)
       trim(
         ctx,
         b,
@@ -592,7 +520,12 @@ export function buildBuilding(
         const near = isEntrance
           ? Math.min(...real.filter((r) => r.fl === fl).map((r) => Math.abs(r.t - t)), 99)
           : 99;
-        const emblem = near < 2 || (flag && fl > 0 && Math.abs(t) < EMBLEM_HALF);
+        const emblem =
+          near < 2 ||
+          (flag && fl > 0 && Math.abs(t) < EMBLEM_HALF) ||
+          own ||
+          // sulla testata, dove passa la torre della scala
+          (b.stair === 'ballatoio' && f.nx > 0 && t > 1.4);
         // quelle dei portuali le accende chi c'è in casa
         const winColor = lit && hatch === null ? PALETTE.litWindow : PALETTE.darkWindow;
         const sx = f.nx === 0 ? 1.3 : 0.1,
@@ -651,7 +584,7 @@ export function buildBuilding(
           !(fl === 1 && signs.some((q) => Math.abs(q - t) < 2.6))
         )
           // col ballatoio i balconi finti ci starebbero in mezzo
-          if (b.base || near < 2.8 || (isEntrance && b.stair === 'ballatoio')) {
+          if (b.base || near < 2.8 || own) {
             buildKit('balcone', { rnd }); // niente balcone, ma il resto della città resta com'era
             // sul viale il palazzo della banda ha i suoi, chiusi ognuno a modo suo
             if (b.base && f.side === 'n')
@@ -661,11 +594,11 @@ export function buildBuilding(
             sills.push({ t, y: fl * FLOOR_H - 0.12, half: 1.35, rust: true });
           }
       }
-    wear();
+    if (!own) wear();
 
     const yaw = Math.atan2(-f.nz, f.nx);
     // le grondaie ai due capi dei lati lunghi, un pezzo per piano
-    if (longSide && !b.base)
+    if (longSide && !b.base && !own)
       for (const t of [-f.len / 2 + 0.22, f.len / 2 - 0.22]) {
         const [px, pz] = along(t);
         for (let fl = 0; fl < b.floors; fl++)
@@ -676,7 +609,7 @@ export function buildBuilding(
 
     if (!isEntrance) continue;
     // il tubo giallo del gas sopra le finestre del pianterreno, che a un capo scende al contatore
-    if (!b.base) {
+    if (!b.base && !own) {
       // la salita va al capo da cui nel modello arriva il tubo (il suo -z), fra la grondaia e la prima finestra
       const low = (f.nx === 0 ? Math.sin(yaw) : Math.cos(yaw)) < 0;
       const end = low ? -f.len / 2 + 0.6 : f.len / 2 - 0.6;
@@ -698,7 +631,8 @@ export function buildBuilding(
         variant: lit ? 'luce-accesa' : 'luce-spenta',
       });
       // panchina accanto al portone
-      if (rnd() < 0.6)
+      // (sotto il ballatoio no: ci passano i pilastri)
+      if (rnd() < 0.6 && !own)
         stampAsset(
           ctx,
           'panchina',

@@ -158,6 +158,7 @@ const BLUE: RGB = [0.34, 0.5, 0.6],
   OCHRE: RGB = [0.72, 0.58, 0.3];
 const BRICK: RGB = [0.6, 0.38, 0.29],
   CLAY: RGB = [0.66, 0.5, 0.38];
+// a12, c8 e c11 sono quelli col ballatoio: intonaco ocra, rosa vecchio e verdino [proposta]
 const LOOKS: Record<string, Look> = {
   base: { bi: 4, color: PANEL[0]!, accent: RUST, style: 'fasce' },
   // tutti si aprono certe notti, tranne la base, il 12 (c7, col garage del vicino) e il 13 (c9, la torre): `bi`
@@ -166,7 +167,7 @@ const LOOKS: Record<string, Look> = {
   a1: { bi: 1, color: PANEL[1]!, accent: RUST, style: 'fasce' },
   a8: { bi: 8, color: PANEL[4]!, accent: GREEN, style: 'pannelli' },
   a9: { bi: 9, color: BRICK, accent: OCHRE, style: 'mattoni' },
-  a12: { bi: 12, color: CLAY, accent: OCHRE, style: 'mattoni' },
+  a12: { bi: 12, color: [0.72, 0.58, 0.34], accent: OCHRE, style: 'mattoni' },
   a13: { bi: 13, color: PANEL[3]!, accent: BLUE, style: 'mosaico' },
   c1: { bi: 20, color: CLAY, accent: OCHRE, style: 'mattoni' },
   c2: { bi: 21, color: PANEL[2]!, accent: GREEN, style: 'fasce' },
@@ -175,10 +176,10 @@ const LOOKS: Record<string, Look> = {
   c5: { bi: 24, color: PANEL[1]!, accent: OCHRE, style: 'pannelli' },
   c6: { bi: 25, color: PANEL[2]!, accent: RUST, style: 'mosaico' },
   c7: { bi: 26, color: PANEL[4]!, accent: GREEN, style: 'pannelli' },
-  c8: { bi: 27, color: BRICK, accent: OCHRE, style: 'mattoni' },
+  c8: { bi: 27, color: [0.63, 0.5, 0.43], accent: OCHRE, style: 'mattoni' },
   c9: { bi: 28, color: PANEL[1]!, accent: BLUE, style: 'mosaico' },
   c10: { bi: 29, color: PANEL[2]!, accent: GREEN, style: 'pannelli' },
-  c11: { bi: 30, color: CLAY, accent: OCHRE, style: 'mattoni' },
+  c11: { bi: 30, color: [0.5, 0.6, 0.52], accent: OCHRE, style: 'mattoni' },
   c12: { bi: 31, color: PANEL[3]!, accent: RUST, style: 'fasce' },
 };
 /** da qui in su i numeri interni di chi non ha appartamenti: box, negozi, casette */

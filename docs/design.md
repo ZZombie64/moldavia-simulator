@@ -748,6 +748,17 @@ stessa regola di sempre: più di 12 m/s), o con la roba trascinata E la cala in 
 esterna. La `facciata-ballatoio` di fred (facciata gialla con le porte ogni 7 m) non è usata: va con case che hanno la
 porta sulla facciata, che ancora non ci sono.
 
+**Il ballatoio rifatto, 30 dicembre** (ramo `palazzo-ballatoio`) [chiesto da Phil: «rifallo meglio tutto, sia scale che
+edificio»; come: proposta]: il fuori dei palazzi 16, 14 e 17 è nuovo (`world/city/ballatoio.ts`), il gioco è quello di
+prima. La facciata è a campate da 3,6 m circa: intonaco caduto con la fascia a smalto, finestre con le grate, zoccolo di
+pietra e marciapiede sotto, pilastri fino a terra, tettoia di lamiera in cima; le porte stanno in un portale con la sua
+lampada. Ogni palazzo ha la sua tinta (ocra, rosa vecchio, verdino). Sulla testata di destra c'è una **torre della
+scala** larga 2,7 m: due rampe per piano col pianerottolo a metà, si parte da davanti e a ogni giro si torna sul
+ballatoio, quindi la passerella di ritorno non c'è più. Una lampada per piano la fa vedere da lontano. In cima la
+chiude la tettoia. La targa col numero resta sulla testata, dietro la torre, e non attraversa più le rampe. Dalla
+ringhiera si salta o si cala la roba anche dai due capi e dalla torre; la roba lasciata per terra contro la ringhiera
+resta sul ballatoio.
+
 ## Mappa: Chișinău a tier [deciso: capitale reale con tier; dettagli: proposta]
 
 La città vera, compressa: i settori sono zone collegate da viali, sbloccate con la progressione. La
