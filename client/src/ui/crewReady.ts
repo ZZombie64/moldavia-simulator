@@ -30,7 +30,7 @@ export function createCrewReady(d: {
     const boss = lobby.hostId === d.selfId();
     const isReady = (p: LobbyState['players'][number]) =>
       !!p.role && (p.ready || p.id === lobby.hostId);
-    return { me, boss, isReady, all: lobby.players.every(isReady) };
+    return { me, boss, isReady, all: lobby.players.every(isReady) && lobby.waiting === undefined };
   };
 
   const draw = () => {
@@ -65,7 +65,17 @@ export function createCrewReady(d: {
         .join('') +
       (hint
         ? `<p class="key"><kbd>P</kbd>${hint}</p>`
-        : `<p class="key">${L('si aspettano gli altri', 'waiting for the others', 'faltan los demás')}</p>`) +
+        : `<p class="key">${
+            lobby.waiting === undefined
+              ? L('si aspettano gli altri', 'waiting for the others', 'faltan los demás')
+              : esc(
+                  L(
+                    `si aspetta ${lobby.waiting}`,
+                    `waiting for ${lobby.waiting}`,
+                    `falta ${lobby.waiting}`,
+                  ),
+                )
+          }</p>`) +
       '<i></i>';
   };
 

@@ -99,6 +99,12 @@ I progressi appartengono alla **banda** e restano fra una sessione e l'altra: ch
 chiamata gioca con la banda e ne beneficia. Il salvataggio sta sul **profilo di chi apre la
 partita** [deciso da Phil, 25 dicembre: prima era uno per server Discord]: 3 a testa, si vedono e si cambiano di giorno dalla
 pausa (solo il capo). Se chi l'ha aperta esce, gli altri vanno avanti sul suo; quando torna, il capo è di nuovo lui.
+**La porta** (31 dicembre) [deciso da Phil]: dal menu, GIOCA apre una schermata con le partite aperte nella stessa chiamata e i
+propri salvataggi. Si entra in una, oppure se ne ospita una scegliendo prima il salvataggio. In una chiamata possono essercene più
+d'una [proposta]. Se chi ospita esce, la partita non si chiude: comanda un altro, la notte si finisce, si salva sul profilo di chi
+ospitava, e per la notte dopo si aspetta lui; chi non vuole aspettare esce. Lui può rientrare anche a notte in corso [proposta]. Se
+di notte se ne vanno tutti e lui non c'è, la notte si chiude lì: quello che era in base è venduto e salvato [proposta]; durante il
+colpo in banca no.
 Borse, armi e vestiti di ognuno stanno nel salvataggio su cui li ha comprati. Le bande di prima arrivano da sole: la prima
 volta che uno apre una partita in un server Discord che ne aveva una, se la ritrova copiata in un posto libero.
 Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, più c'è da perdere.

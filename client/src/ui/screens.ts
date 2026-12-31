@@ -40,6 +40,7 @@ import {
 import { priceAndLock } from './price';
 
 export type ScreenId =
+  | 'door'
   | 'menu'
   | 'lobby'
   | 'shop-screen'
@@ -73,7 +74,7 @@ document
   .forEach((b) => b.addEventListener('click', () => goBack()));
 
 /** da impostazioni, comandi e salvataggi si torna dove si era: menu o pausa */
-export const canGoBack = () => ['settings', 'controls', 'saves'].includes(current);
+export const canGoBack = () => ['settings', 'controls', 'saves', 'door'].includes(current);
 export function goBack() {
   if (canGoBack()) showScreen(previous);
 }
@@ -116,14 +117,24 @@ export interface LobbyActions {
 }
 
 /** Disegna la lobby: chi c'è, chi ha preso quale ruolo, chi è pronto. */
-export function renderLobby(lobby: LobbyState, selfId: string, room: string, act: LobbyActions) {
+export function renderLobby(lobby: LobbyState, selfId: string, act: LobbyActions) {
   const me = lobby.players.find((p) => p.id === selfId);
   const isHost = lobby.hostId === selfId;
-  $('lobby-sub').textContent = L(
-    `stanza ${room} · ${lobby.players.length}/5 in banda`,
-    `room ${room} · ${lobby.players.length}/5 in the gang`,
-    `sala ${room} · ${lobby.players.length}/5 en la banda`,
-  );
+  const owner = lobby.gang.save?.name ?? '';
+  const n = `${lobby.players.length}/5`;
+  $('lobby-sub').textContent =
+    L(
+      `partita di ${owner} · ${n} in banda`,
+      `${owner}’s game · ${n} in the gang`,
+      `partida de ${owner} · ${n} en la banda`,
+    ) +
+    (lobby.waiting === undefined
+      ? ''
+      : L(
+          ' · per la prossima notte si aspetta che rientri',
+          ' · the next night waits until they’re back',
+          ' · para la próxima noche hay que esperar a que vuelva',
+        ));
 
   const list = $('lobby-players');
   list.replaceChildren(
@@ -178,7 +189,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
   const canStart = !!me?.role && others.every((p) => p.role && p.ready);
   const startBtn = $<HTMLButtonElement>('btn-start');
   startBtn.style.display = isHost ? '' : 'none';
-  startBtn.disabled = !canStart;
+  startBtn.disabled = !canStart || lobby.waiting !== undefined;
   startBtn.onclick = () => act.start();
 
   // il negozio sta al bancone del ricettatore

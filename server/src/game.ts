@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import {
   ACT_KINDS,
   L,
   T,
   WEAPONS,
   WORK_KINDS,
+  SAVE_SLOTS,
   SECRET_KINDS,
   type ClientMessage,
   type Held,
@@ -15,7 +17,7 @@ import { DiscordBusy, exchangeCode, fetchUser, instanceGang, type DiscordUser } 
 import { Room } from './room.js';
 import { isVec, send } from './room/kit.js';
 import type { GameSocket } from './socket.js';
-import { gangCount, hold, openSave, release } from './gangs.js';
+import { adopt, deleteSave, gangCount, hold, inUse, openSave, release, savesOf } from './gangs.js';
 import { dropAntenna } from './antenna.js';
 import { dropTapes } from './tapes.js';
 
@@ -38,7 +40,9 @@ export async function token(body: unknown): Promise<{ status: number; json: unkn
   }
 }
 
-async function authenticate(msg: Extract<ClientMessage, { t: 'join' }>): Promise<DiscordUser> {
+async function authenticate(
+  msg: Extract<ClientMessage, { t: 'join' | 'games' }>,
+): Promise<DiscordUser> {
   if (msg.accessToken) return fetchUser(msg.accessToken);
   if (env.allowMockAuth && msg.mockUser) return msg.mockUser;
   throw new Error('not authenticated');
@@ -51,9 +55,9 @@ function returning(msg: Extract<ClientMessage, { t: 'join' }>): DiscordUser | nu
 }
 
 /** il server Discord di una stanza nuova (serve per le bande di prima: gangs.ts): per chi gioca su Discord la dice Discord, non il client */
-async function gangFor(msg: Extract<ClientMessage, { t: 'join' }>): Promise<string> {
+async function gangFor(msg: Extract<ClientMessage, { t: 'join' | 'games' }>): Promise<string> {
   const said = String(msg.gang || msg.room).slice(0, 64);
-  const real = msg.accessToken ? await instanceGang(String(msg.room)) : undefined;
+  const real = msg.accessToken ? await instanceGang(callOf(String(msg.room))) : undefined;
   if (real === null)
     throw Object.assign(new Error('unknown activity instance'), {
       txt: T(() =>
@@ -67,6 +71,41 @@ async function gangFor(msg: Extract<ClientMessage, { t: 'join' }>): Promise<stri
   return real ?? said;
 }
 
+/** In una chiamata ci possono essere più partite: quelle ospitate dalla porta si chiamano «chiamata~numero» */
+const callOf = (room: string) => room.split('~')[0]!;
+const gamesOf = (call: string) => [...rooms.values()].filter((r) => callOf(r.id) === call);
+
+const no = (it: string, en: string, es: string) =>
+  Object.assign(new Error(en), { txt: T(() => L(it, en, es)) });
+
+/** La partita chiesta: quella di prima se si rientra, quella scelta alla porta, o una nuova sul proprio salvataggio. */
+async function findRoom(msg: Extract<ClientMessage, { t: 'join' }>, userId: string): Promise<Room> {
+  const call = callOf(String(msg.room));
+  if (msg.game !== undefined) {
+    const room = rooms.get(msg.game);
+    if (room && callOf(room.id) === call) return room;
+    throw no('Quella partita è finita', 'That game is over', 'Esa partida ha terminado');
+  }
+  if (msg.host !== undefined) {
+    const { host } = msg;
+    if (!Number.isInteger(host) || host < 1 || host > SAVE_SLOTS) throw new Error('no such save');
+    await gangFor(msg);
+    const key = `${userId}/${host}`;
+    if (inUse(key))
+      throw no(
+        'Quel salvataggio è aperto in un’altra partita.',
+        'That save is open in another game.',
+        'Esa partida guardada está abierta en otra partida.',
+      );
+    return createRoom(`${call}~${randomUUID().slice(0, 8)}`, key);
+  }
+  const gang = rooms.has(msg.room) ? '' : await gangFor(msg);
+  return (
+    rooms.get(msg.room) ??
+    createRoom(msg.room, openSave(userId, msg.room, gang, typeof msg.resume === 'string'))
+  );
+}
+
 /** Discord ha problemi: si può riprovare (il client lo fa da solo, se stava rientrando) */
 const TRY_LATER = 4002;
 
@@ -75,6 +114,31 @@ export function handleConnection(ws: GameSocket) {
   let room: Room | undefined;
   let self: PlayerState | undefined;
   let joining = false;
+  /** chi guarda dalla porta, e in che chiamata */
+  let door: { userId: string; call: string } | undefined;
+
+  /** alla porta: le partite aperte e i propri salvataggi; non si è ancora in nessuna */
+  const atDoor = async (msg: Extract<ClientMessage, { t: 'games' }>) => {
+    if (!door) {
+      if (joining) return;
+      joining = true;
+      const { id } = await authenticate(msg);
+      adopt(id, await gangFor(msg));
+      door = { userId: id, call: callOf(String(msg.room)) };
+      joining = false;
+    }
+    const { userId, call } = door;
+    const { drop } = msg;
+    if (Number.isInteger(drop) && drop! >= 1 && drop! <= SAVE_SLOTS && !inUse(`${userId}/${drop}`))
+      deleteSave(`${userId}/${drop}`);
+    const slots = Array.from({ length: SAVE_SLOTS }, (_, i) => i + 1);
+    send(ws, {
+      t: 'games',
+      games: gamesOf(call).map((r) => r.info()),
+      saves: savesOf(userId),
+      busy: slots.filter((n) => inUse(`${userId}/${n}`)),
+    });
+  };
 
   const onMessage = async (raw: string) => {
     let msg: ClientMessage;
@@ -84,20 +148,19 @@ export function handleConnection(ws: GameSocket) {
       return;
     }
 
-    if (msg.t === 'join' && !joining) {
-      joining = true;
+    if ((msg.t === 'join' && !joining) || msg.t === 'games') {
       try {
+        if (msg.t === 'games') return void (await atDoor(msg));
+        joining = true;
         const user = returning(msg) ?? (await authenticate(msg));
-        const gang = rooms.has(msg.room) ? '' : await gangFor(msg);
-        if (ws.readyState !== ws.OPEN) return; // chiuso mentre chiedevamo a Discord
-        room =
-          rooms.get(msg.room) ??
-          createRoom(msg.room, openSave(user.id, msg.room, gang, typeof msg.resume === 'string'));
+        const found = await findRoom(msg, user.id);
+        if (ws.readyState !== ws.OPEN) return found.closeIfEmpty(); // chiuso mentre chiedevamo a Discord
+        room = found;
         self = room.join(ws, user, typeof msg.resume === 'string' ? msg.resume : undefined);
       } catch (err) {
         if (err instanceof DiscordBusy) {
           console.error(err.message);
-          if (!msg.resume)
+          if (msg.t === 'games' || !msg.resume)
             send(ws, {
               t: 'error',
               message: T(() =>

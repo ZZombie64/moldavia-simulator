@@ -457,6 +457,14 @@ input {
   padding-right: 10px;
   scrollbar-color: var(--osd) transparent;
 }
+#door-page h3 {
+  margin: 18px 0 6px;
+  color: var(--osd-giallo);
+  font-size: 20px;
+}
+#door-page h3:first-child {
+  margin-top: 0;
+}
 .sheet .help {
   min-height: 2.5em;
   font-size: 16px;
@@ -659,7 +667,7 @@ body:has(#map-notes:not(.hidden))
   visibility: hidden;
 }
 /* presi: conta solo la scritta */
-body:has(#arrest:not(.hidden)) :is(#heist-goals, #heist-marks) {
+body:has(#arrest:not(.hidden, .small)) :is(#heist-goals, #heist-marks) {
   visibility: hidden;
 }
 /* scelte delle impostazioni (main.ts, applyPage) */

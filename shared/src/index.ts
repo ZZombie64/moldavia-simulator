@@ -526,6 +526,16 @@ export interface SaveInfo {
 }
 export type SaveAct = 'list' | 'load' | 'delete';
 
+/** Una partita aperta, vista dalla porta (client/src/ui/doorScreen.ts) */
+export interface GameInfo {
+  id: string;
+  /** di chi è il salvataggio */
+  owner: { id: string; name: string };
+  players: { id: string; name: string }[];
+  phase: Phase;
+  nights: number;
+}
+
 export interface GangState {
   /** l'ultima volta che è stato aperto: quando, in che stanza, e come si chiama di chi è (server/src/gangs.ts) */
   save?: { at: number; room: string; name: string };
@@ -663,6 +673,8 @@ export interface LobbyState {
   gang: GangState;
   /** di chi è il salvataggio su cui si gioca, e quale dei suoi */
   save: { owner: string; slot: number };
+  /** è giorno e quello del salvataggio non c'è: il suo nome. Senza di lui non si esce */
+  waiting?: string;
   /** ms di notte già trascorsi (solo in fase night), per l'orologio */
   nightElapsed: number;
   /** ms passati dall'inizio del giorno (fase lobby) */
@@ -908,6 +920,20 @@ export type ClientMessage =
       mockUser?: { id: string; name: string };
       /** la chiave di prima (welcome), se era caduta la linea: il posto è ancora suo */
       resume?: string;
+      /** scelto alla porta: la partita in cui entrare (GameInfo.id) */
+      game?: string;
+      /** scelto alla porta: si ospita, su questo dei propri salvataggi */
+      host?: number;
+    }
+  /** alla porta, prima di entrare: che partite ci sono e che salvataggi ho. Dopo la prima volta si richiede senza dati */
+  | {
+      t: 'games';
+      room?: string;
+      gang?: string;
+      accessToken?: string;
+      mockUser?: { id: string; name: string };
+      /** butta via uno dei propri salvataggi */
+      drop?: number;
     }
   | { t: 'role'; role: Role | null }
   /** i salvataggi del capo: vederli, caricarne uno (di giorno), buttarlo via */
@@ -1112,7 +1138,17 @@ export type ClientMessage =
 
 export type ServerMessage =
   /** key: serve a caricare le cassette via HTTP (server/src/tapes.ts) */
-  | { t: 'welcome'; selfId: string; key: string; lobby: LobbyState; world: WorldState }
+  /** alla porta: le partite aperte in questa chiamata, i salvataggi di chi guarda e quali sono già aperti */
+  | { t: 'games'; games: GameInfo[]; saves: SaveInfo[]; busy: number[] }
+  /** room: la partita in cui si è entrati, da ridire se cade la linea */
+  | {
+      t: 'welcome';
+      selfId: string;
+      key: string;
+      room: string;
+      lobby: LobbyState;
+      world: WorldState;
+    }
   | { t: 'lobby'; lobby: LobbyState }
   /** al capo: i suoi salvataggi */
   | { t: 'saves'; saves: SaveInfo[] }

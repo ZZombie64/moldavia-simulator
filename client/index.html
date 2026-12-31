@@ -24,7 +24,7 @@
         <h1>MOLDAVIA<br />SIMULATOR</h1>
         <p class="sub" data-en="Chișinău · late summer 1996" data-es="Chișinău · finales del verano de 1996">Chișinău · fine estate 1996</p>
         <nav class="list">
-          <button id="btn-join" data-first disabled data-en="JOIN THE GANG" data-es="ENTRA EN LA BANDA">ENTRA NELLA BANDA</button>
+          <button id="btn-join" data-first disabled data-en="PLAY" data-es="JUGAR">GIOCA</button>
           <button data-goto="settings" data-en="SETTINGS" data-es="AJUSTES">IMPOSTAZIONI</button>
           <button data-goto="controls" data-en="CONTROLS" data-es="CONTROLES">COMANDI</button>
         </nav>
@@ -162,6 +162,15 @@
       <h2 data-en="CONTROLS" data-es="CONTROLES">COMANDI</h2>
       <div class="tabs" id="ctl-tabs"></div>
       <div class="page" id="ctl-page"></div>
+      <div class="buttons row"><button data-back data-en="◀ BACK" data-es="◀ VOLVER">◀ INDIETRO</button></div>
+    </div>
+
+    <!-- fra il menu e il garage: le partite aperte e i propri salvataggi (ui/doorScreen.ts) -->
+    <div class="screen hidden sheet" id="door">
+      <h2 data-en="THE GANG" data-es="LA BANDA">LA BANDA</h2>
+      <div class="page" id="door-page"></div>
+      <p class="help" data-en="The game stays on the host’s profile. If they leave, someone else takes over, and they can come back whenever they like." data-es="La partida se queda en el perfil de quien aloja. Si sale, manda otro, y puede volver cuando quiera.">La partita resta sul profilo di chi ospita. Se esce comanda un altro, e lui può rientrare quando vuole.</p>
+      <p class="error" id="door-error" role="alert"></p>
       <div class="buttons row"><button data-back data-en="◀ BACK" data-es="◀ VOLVER">◀ INDIETRO</button></div>
     </div>
 

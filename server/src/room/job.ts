@@ -218,6 +218,7 @@ export class BankJob {
 
   start(userId: string) {
     if (userId !== this.room.hostId || this.room.phase !== 'lobby') return;
+    if (this.room.waitsForOwner(userId)) return;
     const c = this.room.clients.get(userId)!;
     const no = (it: string, en: string, es: string) =>
       send(c.ws, { t: 'error', message: T(() => L(it, en, es)) });
