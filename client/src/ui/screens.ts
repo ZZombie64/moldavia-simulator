@@ -1,3 +1,4 @@
+import { quotaLine, renderQuota } from './quota';
 import { $, esc } from './dom';
 import {
   BAIL,
@@ -102,6 +103,8 @@ export interface LobbyActions {
   start(): void;
   buy(id: UpgradeId): void;
   bridge(): void;
+  /** si versa una parte della quota */
+  quota(amount: number): void;
   /** la soffiata sui turni di Navi */
   shiftTip(): void;
   extra(id: ExtraId): void;
@@ -185,6 +188,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, room: string, act
     `GANG CASH: ${g.money} LEI · NIGHTS: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`,
     `CAJA DE LA BANDA: ${g.money} LEI · NOCHES: ${g.nights} · ${RANKS[rankOf(g)]!.name.toUpperCase()}`,
   );
+  renderQuota($('quota'), lobby, act.quota);
   $('shop').replaceChildren(
     ...(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
       const u = UPGRADES[id];
@@ -374,7 +378,7 @@ function shareHtml(sum: NightSummary) {
     ]);
   rows.push([
     L(
-      `Quota dello Zio Tolea (${cut}%)`,
+      `La parte dello Zio Tolea (${cut}%)`,
       `Uncle Tolea’s share (${cut}%)`,
       `La parte del tío Tolea (${cut}%)`,
     ),
@@ -393,17 +397,23 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         `${sum.dead.length ? 'Nobody in the gang is left standing' : 'The police caught the whole gang'}. The stuff at the base is seized${sum.gameOver || !sum.arrested.length ? '' : ', but the savings cover the bail'}.`,
         `${sum.dead.length ? 'De la banda no queda nadie en pie' : 'La milicia ha pillado a toda la banda'}. El botín de la base queda incautado${sum.gameOver || !sum.arrested.length ? '' : ', pero los ahorros llegan para la fianza'}.`,
       )
-    : sum.stashed.length
+    : sum.quota?.end === 'fine'
       ? L(
-          'Il ricettatore è passato a ritirare la roba.',
-          'The fence came by to pick up the stuff.',
-          'El perista ha pasado a recoger el botín.',
+          '«Vi avevo avvisati.» Lo Zio Tolea cambia la serratura.',
+          '“I warned you.” Uncle Tolea changes the lock.',
+          '«Os avisé.» El tío Tolea cambia la cerradura.',
         )
-      : L(
-          'Nemmeno un calzino. Il ricettatore ride di voi.',
-          'Not even a sock. The fence laughs at you.',
-          'Ni un calcetín. El perista se ríe de vosotros.',
-        );
+      : sum.stashed.length
+        ? L(
+            'Il ricettatore è passato a ritirare la roba.',
+            'The fence came by to pick up the stuff.',
+            'El perista ha pasado a recoger el botín.',
+          )
+        : L(
+            'Nemmeno un calzino. Il ricettatore ride di voi.',
+            'Not even a sock. The fence laughs at you.',
+            'Ni un calcetín. El perista se ríe de vosotros.',
+          );
   const rows = sum.stashed
     .filter((s) => s.value)
     .map(
@@ -431,15 +441,19 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
       ? ''
       : `<p class="lost">${L('La macchina era rimasta a Navi: lo Zio Tolea l’ha riportata', 'The car was left in Navi: Uncle Tolea brought it back', 'El coche se había quedado en Navi: el tío Tolea lo ha traído')} · ${sum.tow} lei</p>`;
   const net = sum.earned - sum.bail - sum.funerals - (sum.tow ?? 0);
+  const why =
+    sum.quota?.end === 'fine'
+      ? L('DUE QUOTE MANCATE.', 'TWO QUOTAS MISSED.', 'DOS CUOTAS FALLIDAS.')
+      : L('NESSUNO PAGA LA CAUZIONE.', 'NOBODY PAYS THE BAIL.', 'NADIE PAGA LA FIANZA.');
   const total = sum.gameOver
     ? L(
-        '<p class="total lost">NESSUNO PAGA LA CAUZIONE.<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>',
-        '<p class="total lost">NOBODY PAYS THE BAIL.<br>THE GANG BREAKS UP: BACK TO SQUARE ONE.</p><p class="lost">Everyone loses everything: money, rank, gang upgrades, tools, weapons, bags and clothes.</p>',
-        '<p class="total lost">NADIE PAGA LA FIANZA.<br>LA BANDA SE DISUELVE: SE EMPIEZA DE CERO.</p><p class="lost">Todos lo pierden todo: dinero, rango, compras de la banda, herramientas, armas, bolsas y ropa.</p>',
+        `<p class="total lost">${why}<br>LA BANDA SI SCIOGLIE: SI RICOMINCIA DA ZERO.</p><p class="lost">Tutti perdono tutto: soldi, grado, acquisti della banda, attrezzi, armi, borse e vestiti.</p>`,
+        `<p class="total lost">${why}<br>THE GANG BREAKS UP: BACK TO SQUARE ONE.</p><p class="lost">Everyone loses everything: money, rank, gang upgrades, tools, weapons, bags and clothes.</p>`,
+        `<p class="total lost">${why}<br>LA BANDA SE DISUELVE: SE EMPIEZA DE CERO.</p><p class="lost">Todos lo pierden todo: dinero, rango, compras de la banda, herramientas, armas, bolsas y ropa.</p>`,
       )
     : `<p class="total${net < 0 ? ' minus' : ''}">${net >= 0 ? '+' : ''}${net} ${L('LEI ALLA BANDA', 'LEI FOR THE GANG', 'LEI PARA LA BANDA')}</p>`;
   const h = sum.heist;
-  if (h) {
+  if (h && !sum.gameOver) {
     $('sum-title').textContent = h.won
       ? L('COLPO RIUSCITO', 'HEIST PULLED OFF', 'GOLPE CONSEGUIDO')
       : L('COLPO FALLITO', 'HEIST FAILED', 'GOLPE FALLIDO');
@@ -470,7 +484,8 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         ? `<p style="text-align:center">${L('Non pagati, erano la parte di chi non è tornato', 'Not paid, they were the share of those who didn’t make it back', 'Sin pagar, eran la parte de los que no han vuelto')}: ${h.unpaid}</p>`
         : '')
     : '';
-  $('sum-body').innerHTML = `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}`;
+  $('sum-body').innerHTML =
+    `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}${quotaLine(sum)}`;
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
   $('sum-total').innerHTML = shareHtml(sum) + total + up;
   $('btn-sum-ok').onclick = onOk;

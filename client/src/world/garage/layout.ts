@@ -58,6 +58,8 @@ interface Spots {
   persian: P3;
   /** lo Zio Tolea, dietro al bancone */
   tolea: P3;
+  /** il foglio della quota, al muro (garage/quotaSheet.ts) */
+  quota: P3;
 }
 export interface Lamp {
   id: 'neon' | 'lampadina-filo';
@@ -69,8 +71,8 @@ export interface GaragePlan {
   /** i muri dentro: il lato del portone è a z 5.7 per tutti */
   room: { x0: number; x1: number; z0: number; ceil: number };
   at: Spots;
-  /** da che parte guardano il bancone (col gatto e il samovar), i trofei e la lavagna del colpo */
-  yaw: { counter: number; trophies: number; heist: number };
+  /** da che parte guardano il bancone (col gatto e il samovar), i trofei, la lavagna del colpo e il foglio della quota */
+  yaw: { counter: number; trophies: number; heist: number; quota: number };
   /** lampade comandate dall'interruttore */
   lamps: Lamp[];
   /** i posti dei mezzi che non si stanno usando: centro e lunghezza lungo z, muso verso il portone */
@@ -97,6 +99,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       radio: [-28.55, 0.75, 4.85],
       shop: [-23.3, 1.05, 3.95],
       tolea: [-23.3, 0, 4.75],
+      quota: [-22.72, 1.72, 5.65],
       persian: [-22.72, 1.045, 3.95],
       samovar: [-23.6, 1.045, 3.95],
       trophyWall: [-22.32, 0, -0.25],
@@ -104,7 +107,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       heistWall: [-22.33, 0.55, 1.75],
       heist: [-22.45, 1.3, 1.75],
     },
-    yaw: { counter: NORTH, trophies: WEST, heist: WEST },
+    yaw: { counter: NORTH, trophies: WEST, heist: WEST, quota: NORTH },
     lamps: [
       { id: 'lampadina-filo', at: [-25.5, 3.23, -1.6], power: 1.5, range: 8 },
       { id: 'lampadina-filo', at: [-24.9, 2.23, 2.7], power: 1.1, range: 7 },
@@ -125,6 +128,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       radio: [-29.3, 1.85, 5.2],
       shop: [-22.6, 1.05, 0],
       tolea: [-21.8, 0, 0],
+      quota: [-21.37, 1.72, 1.35],
       persian: [-22.6, 1.045, -1.0],
       samovar: [-22.6, 1.045, 0.95],
       trophyWall: [-21.32, 0, -2.6],
@@ -132,7 +136,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       heistWall: [-21.33, 1.0, 4.2],
       heist: [-21.45, 1.75, 4.2],
     },
-    yaw: { counter: WEST, trophies: WEST, heist: WEST },
+    yaw: { counter: WEST, trophies: WEST, heist: WEST, quota: WEST },
     lamps: [
       { id: 'neon', at: [-26.5, 3.36, -1.6], power: 1.2, range: 9 },
       { id: 'neon', at: [-24.5, 3.36, -1.6], power: 1.2, range: 9 },
@@ -155,6 +159,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       radio: [-11.0, 1.85, 5.2],
       shop: [-17.9, 1.05, 3.3],
       tolea: [-17.9, 0, 4.1],
+      quota: [-20.05, 1.95, 5.62],
       persian: [-16.9, 1.045, 3.3],
       samovar: [-18.85, 1.045, 3.3],
       trophyWall: [-14.7, 0, 5.68],
@@ -162,7 +167,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       heistWall: [-21.65, 1.0, 5.67],
       heist: [-21.65, 1.75, 5.55],
     },
-    yaw: { counter: NORTH, trophies: NORTH, heist: NORTH },
+    yaw: { counter: NORTH, trophies: NORTH, heist: NORTH, quota: NORTH },
     lamps: [
       { id: 'neon', at: [-26.5, 3.38, -1.6], power: 1.2, range: 10 },
       { id: 'neon', at: [-24.5, 3.38, 2.6], power: 1.1, range: 10 },

@@ -29,12 +29,13 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
   prima dell'alba o della milizia.
 - **Base / garage** [deciso: cashout e acquisti]: ricettatore (prezzi variabili) [proposta],
   attrezzi, vestiti, veicoli, cauzioni.
-- **Niente debito col boss** [deciso da Phil, 15 dicembre]: niente settimana di 5 notti né rata da pagare. Si gioca
-  una notte dopo l'altra; il game over arriva solo dagli arresti (qui sotto).
+- **La quota della settimana** [deciso da Phil, 31 dicembre; cifre: proposta]: ogni sette notti si versa una cifra allo Zio
+  Tolea, e chi salta due settimane perde la banda. Per intero più sotto, «La quota». Sostituisce il «niente debito col boss»
+  del 15 dicembre.
 - **Arresto** [proposta]: chi viene preso esce dalla notte e si paga la cauzione alla base (120 lei).
 - **Morte sulla mina** [deciso da Phil]: chi pesta una mina salta in aria ed è fuori fino all'alba; la banda paga
   il funerale, 100 lei, e il giorno dopo si ricomincia tutti [proposta].
-- **Game over e reset** [deciso]: il game over scatta solo se **tutta la banda viene presa E i soldi da parte non bastano**
+- **Game over e reset** [deciso]: oltre che per la quota (sopra), il game over scatta se **tutta la banda viene presa E i soldi da parte non bastano**
   per la **cauzione di gruppo** [deciso da Phil, 14 dicembre]. Se bastano si paga e si va avanti: si perde solo la roba
   di quella notte, sequestrata [proposta]. Al game over, **reset automatico** di tutta la
   progressione, **per tutti i giocatori** (anche chi quella notte non c'era) [deciso da Phil, 13 dicembre]: soldi,
@@ -44,6 +45,38 @@ dalle scale, ragdoll, fughe disastrose. Niente crime cupo.
 - **Giorno e notte** [deciso]: il giorno si vive nel mondo 3D (dalle 09:00, 8 minuti reali per 12 ore
   [proposta]); la notte comincia quando il capo fa uscire la banda dalla lavagna; all'alba si torna al
   garage, col resoconto, e riparte il giorno. Il cielo, la nebbia e le luci seguono l'ora.
+
+### La quota [deciso da Phil, 31 dicembre; dove non è scritto altro: proposta]
+
+Serviva uno scopo: prima si potevano saltare le notti senza conseguenze. Regole e cifre in `shared/src/quota.ts`, conti e soldi
+in `server/src/room/quota.ts`, prove in `server/test/quota.test.ts`.
+
+- **La settimana dura sette notti** [deciso], anche quelle saltate e quella del colpo in banca.
+- **Si versa di giorno al bancone dello Zio Tolea**, quando e quanto si vuole [deciso]. Non torna indietro, e non si paga in
+  anticipo la settimana dopo.
+- **La cifra sale di settimana in settimana fino a un tetto** [deciso]. In quattro o cinque:
+
+  | Settimana | 1   | 2     | 3     | 4     | 5     | 6     | 7     | 8 in poi |
+  | --------- | --- | ----- | ----- | ----- | ----- | ----- | ----- | -------- |
+  | Lei       | 600 | 1.000 | 1.500 | 2.100 | 2.800 | 3.600 | 4.500 | 5.000    |
+
+  Una casa normale rende in media 260 lei, una ricca 700, una villetta 1.160.
+
+- **In meno si paga meno:** da soli il 50%, in due il 70%, in tre l'85%. Conta chi c'è la prima notte: se poi si esce in meno
+  la quota scende, se arriva qualcuno non sale.
+- **Quando si chiude:** dopo la settima notte. Se è già pagata, o se in cassa non c'è abbastanza (di giorno non si guadagna),
+  si chiude all'alba, nel resoconto. Se no resta un giorno per versare: a chi esce senza averlo fatto lo Zio Tolea prende
+  dalla cassa quello che manca.
+- **La prima mancata è un avviso, la seconda con l'avviso addosso è game over. Tre pagate di fila tolgono l'avviso** [deciso].
+  Quello che manca non si somma, e la cifra resta la stessa finché non se ne paga una.
+- **Le bande che c'erano già** partono dalla prima settimana, senza avviso.
+- **Dove si vede:** in cima al bancone, su un foglio al muro vicino allo Zio Tolea (`client/src/garage/quotaSheet.ts`: versati,
+  mancanti, notti passate; accanto l'avviso rosso) e nel resoconto dell'alba.
+
+**La scena d'inizio** [chiesta da Phil, 31 dicembre; testi e inquadrature: proposta] (`client/src/game/intro.ts`): mezzo minuto
+in cui lo Zio Tolea spiega la quota, dal cortile al garage alla lavagna. La vede chi entra in una banda che non ha ancora
+cominciato la prima settimana, ognuno per conto suo; SPAZIO, E o INVIO la saltano. Le bande che c'erano già vedono solo la parte
+sulla quota.
 
 ## Progressione della banda [deciso: è del gruppo, non del singolo]
 
@@ -1126,7 +1159,6 @@ Navi si raggiunge solo da **un ponte levatoio**, sempre alzato. Lo abbassa il gu
   quello che si ha in mano e nelle borse va a fondo; le tasche restano. La macchina nel lago si spegne.
 - **La macchina rimasta di là** costa 200 lei (o quello che c'è in cassa) e il giorno dopo è già in garage: a piedi non si
   resta mai [proposta].
-- **Da fare:** la barca rubata; la soffiata sui turni venduta insieme al ponte.
 
 ### L'idea forte: i turni
 

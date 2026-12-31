@@ -42,7 +42,7 @@ import { Garage, fitSeats } from './garage.js';
 import { Office } from './office.js';
 import { Market } from './market.js';
 import { HeistRun } from './heist.js';
-import { hold, loadGang, ownerOf, release, saveGangs } from './gangs.js';
+import { hold, loadGang, ownerOf, release, resetGang, saveGangs } from './gangs.js';
 import { Saves } from './room/saves.js';
 import { type GameSocket as WebSocket } from './socket.js';
 import { randomUUID } from 'node:crypto';
@@ -64,6 +64,7 @@ import { Shops } from './room/shops.js';
 import { Trophies } from './room/trophies.js';
 import { Dawn } from './room/dawn.js';
 import { Trunk } from './room/trunk.js';
+import { Quota } from './room/quota.js';
 import { Dev } from './room/dev.js';
 
 /** quanti agenti in giro al massimo, coi rinforzi e quelli stesi */
@@ -93,6 +94,7 @@ export class Room {
   readonly trophies = new Trophies(this);
   readonly dawn = new Dawn(this);
   readonly trunk = new Trunk(this);
+  readonly quota = new Quota(this);
   readonly dev = new Dev(this);
   readonly saves = new Saves(this);
   clients = new Map<string, Client>();
@@ -420,7 +422,7 @@ export class Room {
           'Todos tienen que elegir un papel y estar listos',
         ),
       );
-    this.beginNight();
+    if (this.quota.leave()) this.beginNight();
   }
 
   /** comincia una notte normale, e lo sanno tutti */
@@ -457,6 +459,12 @@ export class Room {
     for (const c of this.clients.values()) c.ready = false;
     this.freshPlayers();
     this.npcs = [];
+  }
+
+  /** la banda si scioglie: si perde tutto, anche i vestiti addosso (gangs.ts) */
+  disband() {
+    resetGang(this.gang);
+    for (const c of this.clients.values()) c.state.outfit = undefined;
   }
 
   setNpcs(userId: string, npcs: NpcState[]) {
