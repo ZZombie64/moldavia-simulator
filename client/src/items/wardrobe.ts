@@ -34,7 +34,8 @@ import { CLERK_NAME, DEALER_NAME } from '@game/shared';
 // L'armadio del garage: il negozio di ognuno, solo di giorno. Coi soldi della cassa si comprano
 // borse e attrezzi; gli attrezzi comprati si scelgono uno a uno quelli da portare alla cintura. La doppietta
 // la vende il venditore d'armi, nel garage aperto del palazzo 12 (Davide, 16 dicembre): qui si vede solo che arma porti. I vestiti si comprano da Franciscu, al negozio di vestiti sul viale (deciso da
-// Phil, 15 dicembre): qui si scelgono solo fra quelli già propri. Mentre è aperto la videocamera gira
+// Phil, 15 dicembre): qui si scelgono solo fra quelli già propri. Lo stesso foglio, solo coi vestiti, si apre nel
+// camerino del negozio (market/booth.ts). Mentre è aperto la videocamera gira
 // attorno al proprio pupazzo.
 
 const PARTS: [keyof Outfit, () => string][] = [
@@ -60,7 +61,7 @@ export function createWardrobe(
   camera: THREE.PerspectiveCamera,
   d: {
     selfId: string;
-    role: Role | null;
+    role(): Role | null;
     gang(): GangState;
     wear(o: Outfit): void;
     buy(id: string): void;
@@ -76,6 +77,8 @@ export function createWardrobe(
   let outfit: Outfit = { ...worn() };
   let open = false;
   let tab: Tab = 'vestiti';
+  /** nel camerino del negozio: solo i vestiti */
+  let booth = false;
   let model: THREE.Object3D | null = null;
   const at = new THREE.Vector3();
   let yaw = 0;
@@ -94,7 +97,7 @@ export function createWardrobe(
 
   const rebuild = () => {
     if (model) scene.remove(model);
-    model = makePuppet(d.role, true, outfit);
+    model = makePuppet(d.role(), true, outfit);
     model.position.copy(at);
     scene.add(model);
   };
@@ -140,7 +143,19 @@ export function createWardrobe(
           `<span class="pay"><i class="have">${have}/${OUTFIT[k].length}</i></span></div>`
         );
       }).join('') +
-      `<p class="lbl">${L(`Altri vestiti: da ${CLERK_NAME}, al negozio di vestiti sul viale (di giorno)`, `More clothes: from ${CLERK_NAME}, at the clothes shop on the avenue (by day)`, `Más ropa: con ${CLERK_NAME}, en la tienda de ropa de la avenida (de día)`)}</p>`,
+      `<p class="lbl">${
+        booth
+          ? L(
+              `Altri vestiti: da ${CLERK_NAME}, al bancone`,
+              `More clothes: from ${CLERK_NAME}, at the counter`,
+              `Más ropa: con ${CLERK_NAME}, en el mostrador`,
+            )
+          : L(
+              `Altri vestiti: da ${CLERK_NAME}, al negozio di vestiti sul viale (di giorno)`,
+              `More clothes: from ${CLERK_NAME}, at the clothes shop on the avenue (by day)`,
+              `Más ropa: con ${CLERK_NAME}, en la tienda de ropa de la avenida (de día)`,
+            )
+      }</p>`,
     borse: () =>
       `<p class="lbl">${L('Borse', 'Bags', 'Bolsas')}</p>${line('borse')}<p class="lbl">${L('Scarpe', 'Shoes', 'Zapatos')}</p>${line('suole')}`,
     attrezzi: () => {
@@ -203,9 +218,11 @@ export function createWardrobe(
     const r = rankOf(g);
     const next = RANKS[r + 1];
     panel.innerHTML =
-      `<h2>${L('ARMADIO', 'WARDROBE', 'ARMARIO')}</h2><p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p><p class="sub">${RANKS[r]!.name}` +
+      `<h2>${booth ? L('CAMERINO', 'FITTING ROOM', 'PROBADOR') : L('ARMADIO', 'WARDROBE', 'ARMARIO')}</h2><p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p><p class="sub">${RANKS[r]!.name}` +
       `${next ? L(` (altri ${next.at - (g.earned ?? 0)} lei rubati e siete «${next.name}»)`, ` (steal ${next.at - (g.earned ?? 0)} more lei and you’re “${next.name}”)`, ` (robad otros ${next.at - (g.earned ?? 0)} lei y seréis «${next.name}»)`) : ''}</p>` +
-      `<div class="tabs">${TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${name()}</button>`).join('')}</div>` +
+      (booth
+        ? ''
+        : `<div class="tabs">${TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${name()}</button>`).join('')}</div>`) +
       `<div class="body">${body[tab]()}</div><p class="foot">${L('A/D gira · E o ESC chiude', 'A/D rotates · E or ESC closes', 'A/D gira · E o ESC cierra')}</p>`;
   };
   /** si manda solo un vestito tutto proprio */
@@ -276,9 +293,11 @@ export function createWardrobe(
       render();
       panel.querySelector('.body')!.scrollTop = y;
     },
-    /** si apre col pupazzo dove sta il giocatore, girato verso l'armadio */
-    open(feet: THREE.Vector3, facing: number) {
+    /** si apre col pupazzo dove sta il giocatore, girato verso l'armadio; `inBooth`: nel camerino, coi soli vestiti */
+    open(feet: THREE.Vector3, facing: number, inBooth = false) {
       open = true;
+      booth = inBooth;
+      if (booth) tab = 'vestiti';
       outfit = { ...worn() };
       at.copy(feet);
       yaw = view = facing;

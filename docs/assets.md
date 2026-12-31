@@ -423,18 +423,18 @@ elegante, rifatto povero). Lo monta `world/city/clothesShop.ts`; gli script sono
 stoffe (`colore_v0`…, con `rnd`) e fa sfarfallare il tubo `guasto` (`clothesFlicker`, dall'orologio del server).
 Il vetro delle vetrine non si disegna: cotto nella città diventa nero e coprirebbe i manichini; lo chiude il collisore.
 
-| Asset                                                                                                     | id                  | Stato |
-| --------------------------------------------------------------------------------------------------------- | ------------------- | ----- |
-| Il negozio intero: guscio, interno, porta e neon (fuori, dentro, aperto, chiuso, guasto)                  | `negozio-vestiti`   | 🔁    |
-| Insegna di tre lamiere dipinte a mano, le due righe in cirillico e il logo                                | `insegna-vestiti`   | 🔁    |
-| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro, dipinto sul fondo di una botte         | `logo-vestiti`      | 🔁    |
-| Vetrata di ferro con la grata: vetro crepato col nastro o sostituito dal compensato (crepa, toppa)        | `vetrata-vestiti`   | 🔁    |
-| Stender di tubi dell'acqua con nove capi al fil di ferro (lunghe, corte)                                  | `stender-vestiti`   | 🔁    |
-| Manichini spaiati: senza testa e senza un braccio, busto da sarta, faccia a pennarello, testa di un altro | `manichino`         | 🔁    |
-| Scaffale di assi e mattoni con le scarpe, qualcuna spaiata (uomo, donna)                                  | `scaffale-scarpe`   | 🔁    |
-| Specchio di un armadio sfasciato, macchiato e crepato                                                     | `specchio-negozio`  | 🔁    |
-| Banco: due banchi di scuola sui mattoni, tela cerata, pallottoliere                                       | `banco-vestiti`     | 🔁    |
-| Franciscu Conturv, il commesso (Blender, `blender/persona/persone.py`)                                    | `franciscu-conturv` | ✅    |
+| Asset                                                                                                                   | id                  | Stato |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------- | ----- |
+| Il negozio intero: guscio, interno, porta e neon (fuori, dentro, aperto, chiuso, guasto), la tenda del camerino (tenda) | `negozio-vestiti`   | 🔁    |
+| Insegna di tre lamiere dipinte a mano, le due righe in cirillico e il logo                                              | `insegna-vestiti`   | 🔁    |
+| Logo: scarpa a punta su una moneta d'oro, con la banconota dietro, dipinto sul fondo di una botte                       | `logo-vestiti`      | 🔁    |
+| Vetrata di ferro con la grata: vetro crepato col nastro o sostituito dal compensato (crepa, toppa)                      | `vetrata-vestiti`   | 🔁    |
+| Stender di tubi dell'acqua con nove capi al fil di ferro (lunghe, corte)                                                | `stender-vestiti`   | 🔁    |
+| Manichini spaiati: senza testa e senza un braccio, busto da sarta, faccia a pennarello, testa di un altro               | `manichino`         | 🔁    |
+| Scaffale di assi e mattoni con le scarpe, qualcuna spaiata (uomo, donna)                                                | `scaffale-scarpe`   | 🔁    |
+| Specchio di un armadio sfasciato, macchiato e crepato                                                                   | `specchio-negozio`  | 🔁    |
+| Banco: due banchi di scuola sui mattoni, tela cerata, pallottoliere                                                     | `banco-vestiti`     | 🔁    |
+| Franciscu Conturv, il commesso (Blender, `blender/persona/persone.py`)                                                  | `franciscu-conturv` | ✅    |
 
 ## Palazzo
 

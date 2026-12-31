@@ -366,6 +366,9 @@ riaperto nel 1996 con quattro soldi. Fuori intonaco scrostato con sotto il vecch
 col compensato. Dentro linoleum consumato, tubi dell'acqua al posto degli stender, scarpe su assi e mattoni, borsoni a quadri
 della merce turca, un camerino con la tenda su un filo, la stufetta, un neon che sfarfalla, il banco fatto con due banchi
 di scuola. Niente ottone, velluto o cornici. Nome, logo, posto di Franciscu e orari sono quelli di prima.
+**Il camerino si usa** [chiesto da Phil, 31 dicembre; il modo: proposta]: di giorno, guardando quello con la tenda azzurra, E fa
+entrare e apre lo stesso foglio dell'armadio, solo coi vestiti che si hanno già. Ci sta uno alla volta: gli altri vedono la
+tenda tirata finché c'è dentro qualcuno, e chi esce ha addosso i vestiti nuovi (`market/booth.ts`). L'altra tenda resta chiusa.
 I vestiti si provano addosso prima di comprarli [chiesto da Phil, 26 dicembre]. I due commessi, qui e allo Sputnik, hanno
 da fare dietro al bancone (`client/src/npc/clerks.ts`). L'arredo è una
 [proposta]; codice in `world/city/clothesShop.ts`.

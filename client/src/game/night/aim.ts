@@ -37,6 +37,8 @@ export type Focus =
   | { type: 'heistBoard'; point: THREE.Vector3 }
   | { type: 'market'; point: THREE.Vector3 }
   | { type: 'clothes'; point: THREE.Vector3 }
+  /** il camerino del negozio di vestiti */
+  | { type: 'booth'; point: THREE.Vector3 }
   | { type: 'arms'; point: THREE.Vector3 }
   | { type: 'mechanic'; point: THREE.Vector3 }
   | ({ type: 'garage' } & DeviceTarget)
@@ -80,6 +82,7 @@ export function createAim(n: NightParts) {
     barca,
     elevator,
     wardrobe,
+    booth,
     isDay,
     heist,
     gear,
@@ -234,6 +237,8 @@ export function createAim(n: NightParts) {
       focus = { type: 'market', point: city.marketPoint };
     if (!focus && !player.riding && lookingAt(city.clothesPoint, 3))
       focus = { type: 'clothes', point: city.clothesPoint };
+    if (!focus && booth && !player.riding && lookingAt(booth.point, 2.6))
+      focus = { type: 'booth', point: booth.point };
     if (!focus && !player.riding && lookingAt(DEALER_POINT, 3))
       focus = { type: 'arms', point: DEALER_POINT };
     if (!focus && !player.riding && lookingAt(PONCHUTOV_HEAD, 3.2))

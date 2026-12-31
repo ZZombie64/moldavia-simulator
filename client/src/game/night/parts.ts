@@ -362,7 +362,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   const sendPlace = () =>
     net.send({ t: 'move', pos: feetPos(), yaw: player.yaw, carry: grab.held?.kind ?? null });
 
-  const { market, clothes, arms, atPanel, openPanel, closePanels } = createPanels({
+  const { market, clothes, booth, arms, atPanel, openPanel, closePanels } = createPanels({
     d,
     kit,
     sendPlace,
@@ -612,6 +612,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     sendPlace,
     market,
     clothes,
+    booth,
     arms,
     atPanel,
     openPanel,

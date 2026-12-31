@@ -150,6 +150,7 @@ export function createNight(d: NightDeps) {
     view,
     wardrobe,
     clothes,
+    booth,
     market,
     remotes,
   } = n;
@@ -356,6 +357,7 @@ export function createNight(d: NightDeps) {
     lift.post(dt);
     wardrobe?.update(dt);
     clothes?.update(dt);
+    booth?.update(dt);
     market?.update(dt);
     garage.updateCamera(dt);
     updateShots(dt);
