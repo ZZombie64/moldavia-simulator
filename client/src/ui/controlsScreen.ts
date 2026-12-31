@@ -1,6 +1,7 @@
 import { $ } from './dom';
 import { L } from '@game/shared';
 import { createTabs } from './tabs';
+import { padSeen } from '../base/gamepad';
 
 // La schermata dei comandi: una scheda per situazione, una riga per tasto. Un tasto nuovo nel gioco va aggiunto qui
 // (e, se c'è, il suo pulsante del controller: base/gamepad.ts).
@@ -17,7 +18,7 @@ const FOOT = (): Line[] => [
   [
     'SHIFT',
     L('correre: si va forte e si fa rumore', 'run: fast, and noisy', 'correr: rápido, y con ruido'),
-    L('premi ◐ L', 'press ◐ L', 'pulsa ◐ L'),
+    'L3',
   ],
   [
     SPACE(),
@@ -53,7 +54,7 @@ const FOOT = (): Line[] => [
       'on the garage sofa or armchair: E sit down, SPACE stand up',
       'en el sofá o el sillón del garaje: E siéntate, ESPACIO levántate',
     ),
-    'X A',
+    'LT A',
   ],
   [
     'E',
@@ -89,7 +90,7 @@ const FOOT = (): Line[] => [
       'torch: when it’s on you can be seen from further away',
       'linterna: encendida, te ven desde más lejos',
     ),
-    L('premi ◐ R', 'press ◐ R', 'pulsa ◐ R'),
+    'R3',
   ],
   ['M', L('mappa di carta', 'paper map', 'mapa de papel'), '▲'],
   [
@@ -99,6 +100,7 @@ const FOOT = (): Line[] => [
       'by day: you’re ready to go out, or not any more; the boss holds it and you all leave',
       'de día: estás listo para salir, o ya no; el jefe lo mantiene y salís',
     ),
+    '▶',
   ],
   [
     '1–5',
@@ -255,11 +257,11 @@ const CAR = (): Line[] => [
       'canción de YouTube en el navegador; en Discord, enciende la antena',
     ),
   ],
-  ['F', L('finestrino', 'window', 'ventanilla'), L('premi ◐ R', 'press ◐ R', 'pulsa ◐ R')],
+  ['F', L('finestrino', 'window', 'ventanilla'), 'R3'],
   [
     'R',
     L('raddrizzare la macchina ribaltata', 'flip the car back over', 'enderezar el coche volcado'),
-    L('premi ◐ L', 'press ◐ L', 'pulsa ◐ L'),
+    'L3',
   ],
   [
     'K J',
@@ -277,8 +279,62 @@ const CAR = (): Line[] => [
       'scooter with the 70cc: wheelie; SHIFT and S, stoppie',
       'ciclomotor con el 70cc: caballito; SHIFT y S, invertido',
     ),
+    'RB RT',
   ],
 ];
+
+/** armadio, negozi, officina, lavagna e borse: dal controller si usano con un puntatore (ui/padCursor.ts) */
+const PANELS = (): Line[] => [
+  ['MOUSE', L('muovere il puntatore', 'move the pointer', 'mover el puntero'), '◐ L'],
+  [
+    CLICK(),
+    L(
+      'scegliere, comprare; tenuto, trascinare la roba',
+      'pick, buy; hold it to drag stuff',
+      'elegir, comprar; mantenlo para arrastrar cosas',
+    ),
+    'A',
+  ],
+  ['E ESC', L('chiudere', 'close', 'cerrar'), 'B'],
+  [
+    'R',
+    L('nelle borse: girare la roba', 'in the bags: rotate stuff', 'en las bolsas: girar las cosas'),
+    'X',
+  ],
+  [
+    'A D',
+    L(
+      'girare il manichino e i mezzi in mostra',
+      'rotate the dummy and the vehicles on show',
+      'girar el maniquí y los vehículos expuestos',
+    ),
+    'LB RB',
+  ],
+  [L('ROTELLA', 'WHEEL', 'RUEDA'), L('scorrere', 'scroll', 'desplazarse'), '◐ R'],
+];
+
+/** cosa vede il browser: su Steam Deck, se il layout è quello da tastiera e mouse, il controller non c'è proprio */
+function padState() {
+  const g = padSeen();
+  if (g?.ok) return L(`Controller: ${g.name}`, `Controller: ${g.name}`, `Mando: ${g.name}`);
+  if (g)
+    return L(
+      `Controller non riconosciuto: ${g.name}. Prova a collegarlo passando da Steam.`,
+      `Controller not recognised: ${g.name}. Try connecting it through Steam.`,
+      `Mando no reconocido: ${g.name}. Prueba a conectarlo a través de Steam.`,
+    );
+  return L(
+    'Nessun controller: se c’è, premi un pulsante. Su Steam Deck avvia il browser o Discord da Steam e, nelle impostazioni del controller di Steam, scegli il layout «Gamepad»: quello da tastiera e mouse manda al gioco tasti veri.',
+    'No controller: if you have one, press a button. On Steam Deck start the browser or Discord from Steam and, in Steam’s controller settings, pick the “Gamepad” layout: the keyboard and mouse one sends the game real keys.',
+    'Ningún mando: si lo tienes, pulsa un botón. En Steam Deck abre el navegador o Discord desde Steam y, en los ajustes del mando de Steam, elige la disposición «Gamepad»: la de teclado y ratón le manda al juego teclas de verdad.',
+  );
+}
+const note = (text: string) => {
+  const p = document.createElement('p');
+  p.className = 'pad-note';
+  p.textContent = text; // il nome del controller lo scrive chi l'ha fatto: mai innerHTML
+  return p;
+};
 
 const fill = (lines: () => Line[]) => (page: HTMLElement) => {
   const table = document.createElement('table');
@@ -310,7 +366,19 @@ const fill = (lines: () => Line[]) => (page: HTMLElement) => {
     p.textContent = pad ?? '–';
     p.className = 'pad';
   }
-  page.append(table);
+  const state = note(padState());
+  state.id = 'pad-state';
+  page.append(
+    state,
+    table,
+    note(
+      L(
+        'L3 e R3: premi la levetta ◐ L o ◐ R. Su Steam Deck e PlayStation LB RB LT RT sono L1 R1 L2 R2.',
+        'L3 and R3: press the ◐ L or ◐ R stick. On Steam Deck and PlayStation LB RB LT RT are L1 R1 L2 R2.',
+        'L3 y R3: pulsa la palanca ◐ L o ◐ R. En Steam Deck y PlayStation LB RB LT RT son L1 R1 L2 R2.',
+      ),
+    ),
+  );
 };
 
 export function bindControls() {
@@ -319,8 +387,14 @@ export function bindControls() {
     { id: 'ruoli', name: () => L('RUOLI', 'ROLES', 'PAPELES'), fill: fill(ROLES) },
     { id: 'colpo', name: () => L('IL COLPO', 'THE HEIST', 'EL GOLPE'), fill: fill(HEIST) },
     { id: 'guida', name: () => L('AL VOLANTE', 'DRIVING', 'AL VOLANTE'), fill: fill(CAR) },
+    { id: 'pannelli', name: () => L('PANNELLI', 'PANELS', 'PANELES'), fill: fill(PANELS) },
   ]);
   addEventListener('langchange', tabs.draw);
+  // solo la riga: rifare la scheda toglierebbe il fuoco a chi ci si muove col controller
+  addEventListener('padchange', () => {
+    const p = document.getElementById('pad-state');
+    if (p) p.textContent = padState();
+  });
   tabs.draw();
   return tabs;
 }

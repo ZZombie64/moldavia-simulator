@@ -30,6 +30,7 @@ import {
   type Weapon,
 } from '@game/shared';
 import { priceAndLock } from '../ui/price';
+import { keysText, panelFoot } from '../ui/keys';
 import { sfx } from '../audio/sfx';
 import { wearBar } from '../ui/screens';
 import { makePuppet } from '../characters/puppet';
@@ -234,7 +235,7 @@ export function createWardrobe(
         `<p class="sub">${L('Se ne porta una sola a notte: scegli quale.', 'You carry only one a night: pick which.', 'Solo se lleva una por noche: elige cuál.')}</p>` +
         cards +
         `<p class="sub">${L(`Le altre si comprano da ${DEALER_NAME}, nel garage aperto del palazzo 12 (di giorno), e restano tue.`, `The others are sold by ${DEALER_NAME}, in the open garage of block 12 (by day), and stay yours.`, `Las demás las vende ${DEALER_NAME}, en el garaje abierto del bloque 12 (de día), y se quedan para ti.`)}</p>` +
-        `<p class="sub">${L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.', 'De noche, con las manos libres: Q la saca, clic dispara.')}</p>`
+        `<p class="sub">${keysText(L('Di notte, con le mani libere: Q la tira fuori, clic spara.', 'At night, with your hands free: Q draws it, click shoots.', 'De noche, con las manos libres: Q la saca, clic dispara.'))}</p>`
       );
     },
   };
@@ -248,7 +249,7 @@ export function createWardrobe(
       (booth
         ? ''
         : `<div class="tabs">${TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === tab ? 'on' : ''}">${name()}</button>`).join('')}</div>`) +
-      `<div class="body">${body[tab]()}</div><p class="foot">${L('A/D gira · E o ESC chiude', 'A/D rotates · E or ESC closes', 'A/D gira · E o ESC cierra')}</p>`;
+      `<div class="body">${body[tab]()}</div><p class="foot">${panelFoot(L('A/D gira · E o ESC chiude', 'A/D rotates · E or ESC closes', 'A/D gira · E o ESC cierra'))}</p>`;
   };
   /** si manda solo un vestito tutto proprio */
   const send = () => {

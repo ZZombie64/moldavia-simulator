@@ -10,7 +10,7 @@ import {
 } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { $ } from '../../ui/dom';
-import { withKeys } from '../../ui/keys';
+import { keyLabel, withKeys } from '../../ui/keys';
 import { toast } from '../../ui/screens';
 import { type Skill, createHud } from '../hud';
 import { liftLine } from './lines';
@@ -61,13 +61,15 @@ export function createScreen(n: NightParts, promptText: () => string) {
   const stealthFill = stealth.querySelector('i')!;
   const stealthArrow = stealth.querySelector('span')!;
 
+  /** il tasto scritto accanto all'abilità: cambia col controller, e il riquadro va rifatto */
+  let skillKey: string | null = 'R';
   const writePrompt = writer(prompt);
   const writeOsd = writer(osd);
   /** l'abilità che si ricarica: il fiato del Forte, le cartucce dell'Armato */
   const skillNow = (): Skill | null => {
     if (role === 'forte')
       return {
-        key: 'R',
+        key: skillKey ?? '',
         name: lift.held
           ? L('IN BRACCIO', 'HOLDING', 'EN BRAZOS')
           : L('SOLLEVA', 'LIFT', 'LEVANTAR'),
@@ -203,6 +205,9 @@ export function createScreen(n: NightParts, promptText: () => string) {
             }
           : null,
       );
+      const key = keyLabel('R');
+      if (key !== skillKey) hud.update(null);
+      skillKey = key;
       hud.update(
         isDay || !st.enabled
           ? null

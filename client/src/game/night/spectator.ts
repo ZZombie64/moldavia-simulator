@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keyLabel } from '../../ui/keys';
 import { BAIL, FUNERAL, L } from '@game/shared';
 import { setListener } from '../../audio/sfx';
 import { $ } from '../../ui/dom';
@@ -48,9 +49,9 @@ export function createSpectator(n: NightParts, screen: Screen) {
       camera.position.lerp(want, Math.min(1, dt * 4));
       camera.lookAt(p.pos[0], p.pos[1] + 1.2, p.pos[2]);
       $('arrest-sub').textContent = L(
-        `Guardi ${p.name} · SPAZIO cambia · all'alba: ${st.deadMe ? `funerale, ${FUNERAL}` : `cauzione, ${BAIL}`} lei`,
-        `Watching ${p.name} · SPACE switches · at dawn: ${st.deadMe ? `funeral, ${FUNERAL}` : `bail, ${BAIL}`} lei`,
-        `Miras a ${p.name} · ESPACIO cambia · al amanecer: ${st.deadMe ? `funeral, ${FUNERAL}` : `fianza, ${BAIL}`} lei`,
+        `Guardi ${p.name} · ${keyLabel('SPAZIO')} cambia · all'alba: ${st.deadMe ? `funerale, ${FUNERAL}` : `cauzione, ${BAIL}`} lei`,
+        `Watching ${p.name} · ${keyLabel('SPACE')} switches · at dawn: ${st.deadMe ? `funeral, ${FUNERAL}` : `bail, ${BAIL}`} lei`,
+        `Miras a ${p.name} · ${keyLabel('ESPACIO')} cambia · al amanecer: ${st.deadMe ? `funeral, ${FUNERAL}` : `fianza, ${BAIL}`} lei`,
       );
     }
     setListener(camera.position.x, camera.position.y, camera.position.z, 0);

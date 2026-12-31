@@ -15,6 +15,7 @@ import {
 } from '@game/shared';
 import { makePuppet } from '../characters/puppet';
 import { sfx } from '../audio/sfx';
+import { panelFoot } from '../ui/keys';
 import { Shop, buyButton, type ShopDeps, type ShopPage } from './shop';
 
 // Il bancone del negozio di vestiti: di giorno Franciscu Conturv vende i vestiti coi soldi della cassa della
@@ -173,10 +174,12 @@ export class ClothesShop extends Shop<ClothesDeps> {
         (Object.keys(this.trying).length
           ? `<button data-undo>${L('TOGLI LE PROVE', 'TAKE IT ALL OFF', 'QUITAR LO PROBADO')}</button> `
           : '') +
-        L(
-          'Clicca un vestito per provarlo · A/D gira · E o ESC chiude',
-          'Click a garment to try it on · A/D rotates · E or ESC closes',
-          'Haz clic en una prenda para probártela · A/D gira · E o ESC cierra',
+        panelFoot(
+          L(
+            'Clicca un vestito per provarlo · A/D gira · E o ESC chiude',
+            'Click a garment to try it on · A/D rotates · E or ESC closes',
+            'Haz clic en una prenda para probártela · A/D gira · E o ESC cierra',
+          ),
         ),
     };
   }
