@@ -2,23 +2,11 @@ import * as THREE from 'three';
 import { GARAGE_DOOR, L, quotaDue, quotaOf, type LobbyState } from '@game/shared';
 import { sfx } from '../audio/sfx';
 import { GARAGES, SPOT } from '../world/garage/layout';
+import { createCutscene, type Shot } from './cutscene';
 
 // La mini scena d'inizio [chiesta da Phil, 31 dicembre; testi e inquadrature: proposta]: lo Zio Tolea spiega la quota
 // (shared/src/quota.ts). La vede chi entra in una banda che non ha ancora cominciato la prima settimana; ognuno per conto suo,
 // e si salta con un tasto. La telecamera si muove e basta: il mondo intanto va avanti.
-
-interface Shot {
-  secs: number;
-  from: THREE.Vector3;
-  to: THREE.Vector3;
-  look: THREE.Vector3;
-  /** dove guarda alla fine, se si gira */
-  then?: THREE.Vector3;
-  text: string;
-  /** chi parla; niente: la voce fuori campo */
-  who?: boolean;
-  sound?(): void;
-}
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -151,66 +139,6 @@ function shots(lobby: LobbyState): Shot[] {
 
 /** done: si torna a giocare */
 export function createIntro(camera: THREE.PerspectiveCamera, done: () => void) {
-  const box = document.getElementById('intro')!;
-  const line = box.querySelector('p')!;
-  let list: Shot[] = [];
-  let i = 0;
-  let t = 0;
-  const at = new THREE.Vector3();
-  const show = () => {
-    const s = list[i]!;
-    line.textContent = s.text;
-    line.classList.toggle('voice', !s.who);
-    s.sound?.();
-  };
-  const stop = () => {
-    if (!list.length) return false;
-    list = [];
-    box.classList.add('hidden');
-    document.body.classList.remove('intro');
-    return true;
-  };
-  const skip = (e: Event) => {
-    if (!list.length) return;
-    // Esc libera il mouse: ci pensa la pausa (main.ts)
-    if (e instanceof KeyboardEvent && !['Space', 'Enter', 'KeyE'].includes(e.code)) return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    stop();
-    done();
-  };
-  addEventListener('keydown', skip, true);
-  return {
-    get on() {
-      return list.length > 0;
-    },
-    start(lobby: LobbyState) {
-      list = shots(lobby);
-      i = t = 0;
-      box.classList.remove('hidden');
-      document.body.classList.add('intro');
-      show();
-    },
-    /** interrotta: si è aperta una schermata, o è cominciata la notte */
-    stop,
-    /** dopo il gioco, che ha già messo la telecamera negli occhi del giocatore */
-    update(dt: number) {
-      if (!list.length) return;
-      t += dt;
-      if (t >= list[i]!.secs) {
-        t = 0;
-        if (++i >= list.length) {
-          stop();
-          done();
-          return;
-        }
-        show();
-      }
-      const s = list[i]!;
-      const k = t / s.secs;
-      const soft = k * k * (3 - 2 * k);
-      camera.position.lerpVectors(s.from, s.to, soft);
-      camera.lookAt(s.then ? at.lerpVectors(s.look, s.then, soft) : s.look);
-    },
-  };
+  const scene = createCutscene(camera, done);
+  return Object.assign(scene, { play: (lobby: LobbyState) => scene.start(shots(lobby)) });
 }

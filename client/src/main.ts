@@ -72,6 +72,7 @@ import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
 import { createQuotaSheet } from './garage/quotaSheet';
+import { createFinale } from './game/finale';
 import { createIntro } from './game/intro';
 import {
   currentScreen,
@@ -328,6 +329,14 @@ async function main() {
 
   let introSeen = false;
   const intro = createIntro(camera, () => game?.setEnabled(true));
+  // la fine del colpo, prima del foglio dei conti: quello è già aperto sotto, e intanto non si vede
+  const finale = createFinale({
+    scene,
+    camera,
+    smoke,
+    heightAt: city.heightAt,
+    street: life.root,
+  });
 
   /** Si passa dal giorno alla notte (o viceversa): nuova sessione, si riparte dal garage. */
   function enterPhase(phase: 'day' | 'night', lobby: LobbyState) {
@@ -401,7 +410,7 @@ async function main() {
       if (phase === 'day' && net && !net.lobby.gang.quota && !introSeen && !AUTO) {
         introSeen = true;
         game?.setEnabled(false);
-        intro.start(net.lobby);
+        intro.play(net.lobby);
       }
     });
     if (currentScreen() !== 'summary') pause(true);
@@ -585,6 +594,7 @@ async function main() {
         });
         showScreen('summary');
         document.exitPointerLock?.();
+        if (lobby.lastNight.heist && !AUTO) finale.start(lobby.lastNight.heist, () => {});
       }
       if (want === 'day') openBuildings(comingSeed(lobby));
       else if (game?.phase !== want) openBuildings(n.world.lootSeed);
@@ -717,6 +727,8 @@ async function main() {
       game.update(dt, t);
       if (intro.on && (currentScreen() !== 'none' || game.phase !== 'day')) intro.stop();
       intro.update(dt);
+      if (finale.on && (currentScreen() !== 'summary' || game.phase !== 'day')) finale.stop();
+      finale.update(dt);
       // esposizione: dentro i palazzi di giorno la luce è più bassa; con le ombre il sole si ferma già ai muri
       const c = camera.getWorldPosition(camPos);
       const place = placeAt(c.x, c.z);
@@ -728,7 +740,7 @@ async function main() {
       const want =
         inside && !buried ? THREE.MathUtils.lerp(quality().sunMap ? 0.75 : 0.55, 1, sky.night) : 1;
       exposure += (want - exposure) * Math.min(1, dt * 3);
-      sky.set(buried ? 1.5 : game.hour, settings.brightness * exposure);
+      sky.set(finale.hour ?? (buried ? 1.5 : game.hour), settings.brightness * exposure);
     } else {
       // menu: la camera gira lenta sopra il cortile di partenza, al tramonto
       const a = t * 0.05;
@@ -846,7 +858,7 @@ async function main() {
     )
       sky.smoke(car.smoke);
     const fixed = [...city.lights, ...garage.lights.filter((l) => l.col.x > 0)];
-    const lights = game ? [...fixed, ...game.lights, car.light, car.dash] : fixed;
+    const lights = game ? [...fixed, ...game.lights, ...finale.lights, car.light, car.dash] : fixed;
     const near = updateLights(
       lights.filter((l) => lightScale(l) > 0.02),
       camera,
@@ -858,7 +870,7 @@ async function main() {
     scene.matrixWorldAutoUpdate = false;
     shadows.update(near, camera, dt, roots);
     car.renderMirrors(renderer, scene);
-    vhs.render(scene, camera, t, intro.on ? undefined : game?.overlay);
+    vhs.render(scene, camera, t, intro.on || finale.on ? undefined : game?.overlay);
     scene.matrixWorldAutoUpdate = true;
     whole();
     countFrame(now);
@@ -892,6 +904,7 @@ async function main() {
     nav,
     life,
     street,
+    finale,
     sky,
     car,
     moped,
