@@ -22,6 +22,7 @@ export function baseActions(n: NightParts, sit: (i: number) => void) {
     sendPlace,
     market,
     clothes,
+    booth,
     arms,
     openPanel,
     isDay,
@@ -212,6 +213,35 @@ export function baseActions(n: NightParts, sit: (i: number) => void) {
             ),
           );
         return openPanel(clothes, () => clothes?.show());
+      },
+    },
+    booth: {
+      prompt() {
+        return booth?.busy()
+          ? L('Camerino occupato', 'The fitting room is taken', 'El probador está ocupado')
+          : L(
+              'E · camerino: cambiati i vestiti',
+              'E · fitting room: change your clothes',
+              'E · probador: cámbiate de ropa',
+            );
+      },
+      press() {
+        if (!booth) return;
+        if (booth.busy())
+          return toast(
+            L(
+              'C’è già qualcuno che si cambia. Aspetta che esca.',
+              'Someone is already changing in there. Wait till they come out.',
+              'Ya hay alguien cambiándose. Espera a que salga.',
+            ),
+          );
+        // si entra: gli altri vedono tirarsi la tenda. Chiudendo ci si ritrova faccia al negozio
+        const { x, y, z } = booth.spot;
+        return openPanel(wardrobe, () => {
+          player.teleport(x, y, z, 0, 0);
+          sendPlace();
+          wardrobe?.open(booth.spot, Math.PI, true);
+        });
       },
     },
     arms: {

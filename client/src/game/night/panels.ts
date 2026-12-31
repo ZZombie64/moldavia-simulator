@@ -1,6 +1,7 @@
 import type { ClientMessage, PlayerState } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { ArmsShop } from '../../market/arms';
+import { createBooth } from '../../market/booth';
 import { ClothesShop } from '../../market/clothes';
 import { Market } from '../../market/market';
 import type { NightDeps } from '../night';
@@ -45,13 +46,19 @@ export function createPanels({
       )
     : null;
   const clothes = isDay
-    ? new ClothesShop({ ...till('gear'), scene: d.scene, camera: d.camera, role: kit.role }, signal)
+    ? new ClothesShop(
+        { ...till('gear'), scene: d.scene, camera: d.camera, role: kit.roleNow },
+        signal,
+      )
+    : null;
+  const booth = isDay
+    ? createBooth(d.scene, () => others().filter((p) => p.id !== net.selfId), signal)
     : null;
   const arms = isDay
     ? new ArmsShop(
         {
           ...till('gear'),
-          role: () => net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null,
+          role: kit.roleNow,
         },
         signal,
       )
@@ -92,5 +99,5 @@ export function createPanels({
     { signal },
   );
 
-  return { market, clothes, arms, atPanel, openPanel, closePanels };
+  return { market, clothes, booth, arms, atPanel, openPanel, closePanels };
 }

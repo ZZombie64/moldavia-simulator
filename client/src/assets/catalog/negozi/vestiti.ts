@@ -30,9 +30,9 @@ const dye = (k: Kit, slot: string, n: number) => {
 export const VESTITI = defineAssets([
   {
     id: 'negozio-vestiti',
-    name: 'Il negozio di vestiti, ex alimentari: guscio (fuori), dentro, porta e neon di giorno (aperto) e di notte (chiuso), il tubo che sfarfalla (guasto)',
+    name: 'Il negozio di vestiti, ex alimentari: guscio (fuori), dentro, porta e neon di giorno (aperto) e di notte (chiuso), il tubo che sfarfalla (guasto), la tenda del camerino (tenda)',
     cat: 'mercato',
-    variants: ['fuori', 'dentro', 'aperto', 'chiuso', 'guasto'],
+    variants: ['fuori', 'dentro', 'aperto', 'chiuso', 'guasto', 'tenda'],
     // origine al centro della pianta (CLOTHES_SHOP in shared), facciata verso −z; lo monta world/city/clothesShop.ts
     build: (k) => k.model('negozio-vestiti'),
   },

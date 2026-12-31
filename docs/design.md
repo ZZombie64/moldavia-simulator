@@ -338,6 +338,9 @@ della palla 8 (biliardo, 150), cuffia da aviatore (Granny Airlines, 250), berret
 testa (samovar della banca portato in garage, 1.000).
 Il 28 dicembre altri due [chiesti da Phil; quali, a cosa sono legati e i prezzi: proposta]: casacca da baseball n. 50 (Homerun,
 220), antenna della tv in testa («Grandma I need to sell your television», 180; in macchina si toglie, se no buca il tetto).
+**Un cappello e una maglietta in più per tutti** (31 dicembre) [chiesti da Phil, nuovi e gratis da subito; quali: proposta]: il
+cappello di carta di giornale dei muratori e la maglietta da lavoro, verde stinta, con due toppe cucite a mano e gli schizzi di
+vernice. Costano 0, quindi ce li ha già anche chi gioca da prima. Non danno vantaggi.
 **«The shoes»** (31 dicembre) [deciso]: le stringate lunghe verde oliva coi calzini lilla, chieste da Phil con una foto. Si sbloccano
 con «See the shoes, now see the money» (il primo paio di scarpe comprato) e il nome è uguale in tutte le lingue. Costano 200 lei, e il
 calzino sta sopra ai pantaloni perché si veda [proposta].
@@ -366,6 +369,9 @@ riaperto nel 1996 con quattro soldi. Fuori intonaco scrostato con sotto il vecch
 col compensato. Dentro linoleum consumato, tubi dell'acqua al posto degli stender, scarpe su assi e mattoni, borsoni a quadri
 della merce turca, un camerino con la tenda su un filo, la stufetta, un neon che sfarfalla, il banco fatto con due banchi
 di scuola. Niente ottone, velluto o cornici. Nome, logo, posto di Franciscu e orari sono quelli di prima.
+**Il camerino si usa** [chiesto da Phil, 31 dicembre; il modo: proposta]: di giorno, guardando quello con la tenda azzurra, E fa
+entrare e apre lo stesso foglio dell'armadio, solo coi vestiti che si hanno già. Ci sta uno alla volta: gli altri vedono la
+tenda tirata finché c'è dentro qualcuno, e chi esce ha addosso i vestiti nuovi (`market/booth.ts`). L'altra tenda resta chiusa.
 I vestiti si provano addosso prima di comprarli [chiesto da Phil, 26 dicembre]. I due commessi, qui e allo Sputnik, hanno
 da fare dietro al bancone (`client/src/npc/clerks.ts`). L'arredo è una
 [proposta]; codice in `world/city/clothesShop.ts`.

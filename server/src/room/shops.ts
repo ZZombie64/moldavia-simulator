@@ -376,7 +376,7 @@ export class Shops {
     this.room.broadcastLobby();
   }
 
-  /** vestiti nuovi: si cambiano nel garage, di giorno; restano nei dati della banda */
+  /** vestiti nuovi: si cambiano nel garage o nel camerino del negozio, di giorno; restano nei dati della banda */
   outfit(userId: string, o: Outfit) {
     const c = this.room.clients.get(userId);
     if (!c || this.room.phase !== 'lobby' || !isOutfit(o)) return;

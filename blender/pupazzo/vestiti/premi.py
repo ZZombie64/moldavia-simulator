@@ -1,5 +1,6 @@
 # I capi che si comprano dopo un achievement (Phil, 26 dicembre): la stampa della palla 8 per la maglietta e tre cappelli,
-# la cuffia da aviatore, il berretto da notte e il samovar d'oro. Il 28 dicembre: la casacca da baseball e l'antenna della tv. Il 31: «The shoes». Colori fissi.
+# la cuffia da aviatore, il berretto da notte e il samovar d'oro. Il 28 dicembre: la casacca da baseball e l'antenna della tv. Il 31: «The shoes», e i due
+# da muratore gratis per tutti: il cappello di giornale e la maglietta con la toppa. Colori fissi.
 import bpy, bmesh, math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from mathutils import Vector
@@ -331,7 +332,97 @@ def the_shoes():
     join(parts, 'Scarpe_Theshoes')
 
 
+def giornale():
+    """il cappello di carta di giornale dei muratori: una barchetta piegata, col risvolto a punta e la stampa sbiadita"""
+    CARTA, OMBRA, GRIGIO, NERO_G = (.69, .65, .53), (.55, .51, .41), (.46, .43, .37), (.15, .14, .13)
+    m = Mesh(); N, NR = 72, 16
+    ys = [acc.SKIN.toward((0, 0, 1.6), Vector((0, s, 0)), .6)[0].y for s in (-1, 1)]
+    cy = sum(ys) / 2; C = Vector((0, cy, 1.6))
+    D = [Vector((math.sin(math.tau * i / N), -math.cos(math.tau * i / N), 0)) for i in range(N)]
+    R = [(acc.SKIN.toward(C, d, .6)[0] - C).length for d in D]
+    Y = max(R) + .08
+    def fuori(p, gap):      # la carta non entra mai nella testa
+        q = Vector(p) - C; h = acc.SKIN.toward(C, q, .6)
+        return Vector(p) if not h or q.length > (h[0] - C).length + gap else C + q.normalized() * ((h[0] - C).length + gap)
+    def telo(z0, alto, gap, stringe, col, rows):
+        V = []
+        for j in range(rows + 1):
+            t = j / rows; V.append([])
+            for i, d in enumerate(D):
+                x, y = d.x * (R[i] + gap), d.y * (R[i] + gap + .075 * abs(d.y) ** 7)     # le due punte, davanti e dietro
+                top = alto(abs(y) / Y)
+                V[-1].append(m.v(fuori((x * (1 - stringe * t ** 1.6), cy + y, z0 + (top - z0) * t), gap * .7)))
+        for j in range(rows):
+            for i in range(N):
+                k = (i + 1) % N
+                m.f((V[j][i], V[j][k], V[j + 1][k], V[j + 1][i]), col(i, j))
+        return V
+    rnd = __import__('random').Random(5)
+    def pagina(i, j):       # le colonne di piombo, una fotografia nera e i titoletti
+        c, r = divmod(i, 9)
+        if r in (0, 8): return CARTA
+        if c in (1, 6) and 6 <= j <= 9 and r < 6: return NERO_G if (i * 7 + j * 5) % 11 else GRIGIO
+        if j % 7 == 5: return NERO_G if r < 6 else CARTA
+        return GRIGIO if j % 2 and (r < 7 or c % 2) else CARTA
+    # la cupola: due falde che si chiudono in una piega da davanti a dietro
+    V = telo(1.612, lambda q: 1.925 - .2 * min(1, q) ** 1.05, .016, .97, pagina, NR)
+    for i in range(N // 2): m.f(list(dict.fromkeys((V[-1][i], V[-1][i + 1], V[-1][N - i - 1], V[-1][-i]))), CARTA)
+    # il risvolto: più alto sui fianchi, a punta; colonne di righe grigie e, sui fianchi, un titolone nero
+    def stampa(i, j):
+        fianco = min(abs(i - N // 4), abs(i - 3 * N // 4))
+        if j in (0, 9): return CARTA
+        if fianco < 9 and j in (5, 6): return NERO_G if fianco % 3 and rnd.random() < .9 else CARTA
+        return GRIGIO if j % 2 and i % 8 not in (0, 7) and rnd.random() < .85 else CARTA
+    W = telo(1.596, lambda q: 1.735 - .1 * min(1, q) ** 1.1, .03, .02, stampa, 10)
+    for i in range(N):      # lo spessore del risvolto, sotto e sopra
+        k = (i + 1) % N
+        m.f((W[0][i], V[0][i], V[0][k], W[0][k]), OMBRA)
+        m.f((W[-1][i], W[-1][k], V[5][k], V[5][i]), OMBRA)
+    make('Acc_Giornale', m, ('bone', 'head'), smooth=False)
+
+
+def toppa():
+    """la maglietta da lavoro: due toppe cucite a mano, davanti e sulla schiena, e gli schizzi di vernice"""
+    env = Env(['Maglietta']); m = Mesh(); rnd = __import__('random').Random(9)
+    CALCE, VERDE, FILO = (.86, .85, .8), (.16, .36, .3), (.88, .84, .7)
+    def at(x, z, f, up=.0025):
+        h = env.ray((x, f * .8, z), (0, -f, 0))
+        return h[0] + h[1] * up if h else None
+    def pezza(cx, cz, w, h, giro, f, c1, c2):
+        n = 10; ca, sa = math.cos(giro), math.sin(giro)
+        q = lambda u, v, up=.003: at(cx + u * w * ca - v * h * sa, cz + u * w * sa + v * h * ca, f, up)
+        G = [[q(-1 + 2 * i / n, -1 + 2 * j / n) for i in range(n + 1)] for j in range(n + 1)]
+        if any(p is None for r in G for p in r): raise RuntimeError('toppa fuori dalla maglietta')
+        V = [[m.v(p) for p in r] for r in G]
+        for j in range(n):
+            for i in range(n): m.f((V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i]), c1 if i % 5 < 3 and j % 5 < 3 else c2)
+        # i punti: storti, a cavallo del bordo
+        for lato in range(4):
+            for k in range(5):
+                t = -.85 + 1.7 * k / 4 + rnd.uniform(-.06, .06)
+                a, b = ((t, .86), (t + .08, 1.16)) if lato < 2 else ((.86, t), (1.16, t + .08))
+                s = -1 if lato % 2 else 1
+                A, B = (((a[0], a[1] * s), (b[0], b[1] * s)) if lato < 2 else ((a[0] * s, a[1]), (b[0] * s, b[1])))
+                P = [q(*A, .005), q(*B, .004)]
+                if all(P): sweep(m, P, .0028, .0016, FILO, seg=5)
+    def schizzo(x, z, r, f, c, cola=0):
+        n = 14; raggi = [r * rnd.uniform(.72, 1.15) for _ in range(n)]
+        o = at(x, z, f)
+        ring = [at(x + raggi[i] * math.cos(math.tau * i / n), z + raggi[i] * math.sin(math.tau * i / n) * (1 + cola * (math.sin(math.tau * i / n) < -.9)), f) for i in range(n)]
+        if o is None or None in ring: return
+        cv = m.v(o); rv = [m.v(p) for p in ring]
+        for i in range(n): m.f((cv, rv[i], rv[(i + 1) % n]), c)
+    pezza(.062, .97, .045, .05, .12, -1, (.5, .27, .2), (.38, .2, .16))
+    pezza(-.07, .93, .075, .07, -.15, 1, (.27, .33, .45), (.36, .42, .52))
+    for x, z, r, c, k in ((-.05, 1.07, .02, CALCE, 1.6), (-.022, 1.035, .009, CALCE, 0), (-.085, 1.02, .011, CALCE, 0), (.02, 1.1, .008, VERDE, 0),
+                          (-.035, .93, .016, VERDE, 1.2), (-.06, .9, .007, VERDE, 0), (.012, .885, .012, CALCE, .8), (.105, 1.08, .012, CALCE, 1.4)):
+        schizzo(x, z, r, -1, c, k)
+    for x, z, r, c, k in ((.08, 1.1, .022, CALCE, 1.5), (.045, 1.06, .009, CALCE, 0), (.1, .95, .013, VERDE, 1), (-.03, 1.09, .01, VERDE, 0)):
+        schizzo(x, z, r, 1, c, k)
+    make('Stampa_Toppa', m, ('surface', ['Maglietta']))
+
+
 def build():
     acc.SKIN = acc.skin()
-    palla8(); aviatore(); notte(); samovar(); baseball(); antenna(); the_shoes()
+    palla8(); aviatore(); notte(); samovar(); baseball(); antenna(); the_shoes(); giornale(); toppa()
     for o in bpy.data.collections['Vestiti'].objects: o.data.name = o.name

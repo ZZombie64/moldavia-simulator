@@ -46,7 +46,7 @@ const hex = (c: [number, number, number]) =>
 interface ClothesDeps extends ShopDeps {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  role: Role | null;
+  role(): Role | null;
 }
 /** dove sta il pupazzo che prova, e da dove lo si guarda: nel corridoio, col bancone dietro */
 const STAND = new THREE.Vector3(CLOTHES_SHOP.x + 3, 0.25, CLOTHES_SHOP.z + 1.15);
@@ -82,7 +82,7 @@ export class ClothesShop extends Shop<ClothesDeps> {
 
   private dress() {
     this.undress();
-    this.model = makePuppet(this.d.role, true, { ...this.worn(), ...this.trying });
+    this.model = makePuppet(this.d.role(), true, { ...this.worn(), ...this.trying });
     this.model.position.copy(STAND);
     this.d.scene.add(this.model);
   }

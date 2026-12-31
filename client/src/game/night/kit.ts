@@ -21,7 +21,8 @@ export function createKit(d: NightDeps, st: NightState, signal: AbortSignal) {
   const me = players[index];
   const role = me?.role ?? null;
   /** il ruolo di adesso: di giorno si sceglie e si cambia dopo che la partita è partita */
-  const isStrong = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'forte';
+  const roleNow = () => net.lobby.players.find((p) => p.id === net.selfId)?.role ?? null;
+  const isStrong = () => roleNow() === 'forte';
   const gang = d.lobby.gang;
   /** borse, attrezzi e armi comprati all'armadio */
   const gear = gearOf(gang, net.selfId);
@@ -81,7 +82,7 @@ export function createKit(d: NightDeps, st: NightState, signal: AbortSignal) {
         camera,
         {
           selfId: net.selfId,
-          role,
+          role: roleNow,
           gang: () => net.lobby.gang,
           wear(o) {
             net.send({ t: 'outfit', outfit: o });
@@ -103,6 +104,7 @@ export function createKit(d: NightDeps, st: NightState, signal: AbortSignal) {
   return {
     me,
     role,
+    roleNow,
     isStrong,
     gang,
     gear,

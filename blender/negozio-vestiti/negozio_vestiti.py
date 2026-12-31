@@ -265,6 +265,25 @@ def pareti(P, F):
         pezzo('z+', a, b, y0, 3.54, FRONT + f - 0.02)
 
 
+def tenda(P, x0, x1, z0, pieghe, c0, c1, fondo=0.12, filo=6.1):
+    """una tenda a quadri appesa al filo; filo: dove comincia, a sinistra (serve per quanto si imbarca)"""
+    def fn(u, v):
+        x = x0 + (x1 - x0) * u
+        return Vector((x, FL + 2.06 - 0.05 * math.sin(math.pi * (x + filo) / 2.4) - v * (1.9 - fondo + 0.05 * math.sin(u * 5)), z0 + (0.02 + 0.03 * v) * math.sin(u * pieghe * math.pi)))
+    P.telo(fn, pieghe * 2, 4, lambda u, v: c0 if (int(u * pieghe * 2) // 2 + int(v * 4)) % 2 else c1, doppio=True, quadri=True)
+    for i in range(4):
+        q = fn(i / 3, 0)
+        P.asse(q.x - 0.01, q.x + 0.01, q.y - 0.05, q.y + 0.03, q.z - 0.015, q.z + 0.015, LEGNO_C)
+
+
+def tenda_camerino():
+    """la tenda del camerino che si usa, tirata tutta: l'origine è al palo dove si raccoglie, verso −x. Il gioco la stringe (market/booth.ts)"""
+    r, col = fk.root('negozio-vestiti-tenda', x=95)
+    P = Pezzo(12, 0.8, terra=False)
+    tenda(P, -1.14, 0, 0, 9, (0.36, 0.42, 0.44), (0.52, 0.5, 0.42), filo=2.38)
+    P.fai('tenda', r, col)
+
+
 def dentro():
     r, col = fk.root('negozio-vestiti-dentro', x=19)
     P, F = Pezzo(5, 0.75, terra=False), Pezzo(6, 0.35, terra=False)
@@ -393,16 +412,8 @@ def dentro():
     F.macchia('x+', (-3.65, FL + 1.05, z0 + 0.14), 0.035, 0.035, NERO, 7, 0.1)
     P.filo((-6.14, FL + 2.08, z0), (-3.66, FL + 2.1, z0), 0.008, FERRO_S, 0.05, 6)
 
-    def tenda(x0, x1, y0, pieghe, c0, c1, fondo=0.12):
-        def fn(u, v):
-            x = x0 + (x1 - x0) * u
-            return Vector((x, FL + 2.06 - 0.05 * math.sin(math.pi * (x + 6.1) / 2.4) - v * (1.9 - fondo + 0.05 * math.sin(u * 5)), z0 + (0.02 + 0.03 * v) * math.sin(u * pieghe * math.pi)))
-        P.telo(fn, pieghe * 2, 4, lambda u, v: c0 if (int(u * pieghe * 2) // 2 + int(v * 4)) % 2 else c1, doppio=True, quadri=True)
-        for i in range(4):
-            q = fn(i / 3, 0)
-            P.asse(q.x - 0.01, q.x + 0.01, q.y - 0.05, q.y + 0.03, q.z - 0.015, q.z + 0.015, LEGNO_C)
-    tenda(-6.04, -4.94, 0, 7, (0.5, 0.33, 0.3), (0.6, 0.52, 0.4))
-    tenda(-4.02, -3.72, 0, 4, (0.36, 0.42, 0.44), (0.52, 0.5, 0.42))
+    tenda(P, -6.04, -4.94, z0, 7, (0.5, 0.33, 0.3), (0.6, 0.52, 0.4))
+    # l'altra tenda è un pezzo a parte, che si tira (tenda_camerino)
     urto('tenda', -6.1, -4.9, FL, FL + 2.1, z0, z0 + 0.12, r, col)
     P.asse(-4.5, -4.2, FL, FL + 0.42, BACK - 0.45, BACK - 0.12, (0.5, 0.33, 0.2), storta=0.01)  # la cassetta dove ci si siede
     P.asse(-4.7, -4.35, FL + 1.0, FL + 1.5, BACK - LISCIO - 0.02, BACK - LISCIO - 0.008, (0.5, 0.56, 0.55), gira=(0, 0, 0.05))
@@ -624,6 +635,7 @@ def negozio():
     aperto()
     chiuso()
     guasto()
+    tenda_camerino()
 
 
 ASSETS = {'negozio-vestiti': negozio}
