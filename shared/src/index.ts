@@ -97,7 +97,7 @@ export const CAR_HOME: { pos: Vec3; rot: [number, number, number, number] } = {
   rot: [0, -Math.SQRT1_2, 0, Math.SQRT1_2],
 };
 
-/** la roba pesante che sul portapacchi ci sta: tutta, tranne il motocoltivatore, più grosso dello scooter */
+/** la roba pesante che sul portapacchi del motorino, o nel sidecar, ci sta: tutta, tranne il motocoltivatore */
 export const fitsMoped = (kind: ItemKind) => !!ITEMS[kind].hands && kind !== 'motocoltivatore';
 
 /** Il motorino di Fred: parcheggiato fuori dalla saracinesca del garage, muso verso est. */
@@ -123,7 +123,7 @@ export interface SidecarState {
   hush?: boolean;
   /** il furgone rotto di Navi (van.ts): attaccato alla macchina */
   tow?: boolean;
-  /** la barca del porto: chi c'è a bordo oltre a chi guida */
+  /** chi c'è a bordo oltre a chi guida: sulla barca del porto, o nel sidecar della moto (uno solo) */
   crew?: string[];
 }
 
@@ -694,7 +694,9 @@ export type ItemState =
   /** legato sul portapacchi del motorino di Fred: un oggetto pesante alla volta */
   | { at: 'moped' }
   /** sulla barca a motore rubata al porto (harbour.ts), nell'ordine in cui è stato caricato */
-  | { at: 'barca'; n: number };
+  | { at: 'barca'; n: number }
+  /** legato nel sidecar di una moto, quella con questo `apt` (SidecarState): uno alla volta, e nessuno seduto */
+  | { at: 'sidecar'; apt: string };
 
 export interface WorldState {
   /** seed del bottino di questa notte (cambia ogni notte) */
@@ -1001,6 +1003,8 @@ export type ClientMessage =
   | { t: 'heard'; bi: number }
   /** la roba pesante che ho in mano, sulla barca rubata */
   | { t: 'boatLoad'; item: string }
+  /** la roba pesante che ho in mano, nel sidecar di quella moto (il suo `apt`) */
+  | { t: 'sidecarLoad'; item: string; apt: string }
   /** nell'ufficio NAVI, di giorno: una guardia mi vede, punto l'arma a un impiegato, una guardia mi ha sparato */
   | { t: 'office'; act: OfficeAction }
   /** municipio, chiesa e mercato di Navi, di notte: la porta o la cassaforte scassinata (places.ts) */

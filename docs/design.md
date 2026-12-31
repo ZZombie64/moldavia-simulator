@@ -323,8 +323,8 @@ Navi fino a lui, non più al garage. **Le lamiere** sono facoltative e valgono p
 notte un samovar rubato; l'auto della fuga prende il 25% di danni in meno. Da lui non si ruba, né in officina né in casa. Sul
 retro c'è un'auto piantata nel muro, solo da guardare. **La moto col sidecar** [deciso da Phil, 26 dicembre: sblocco e prezzo; il
 resto: proposta]: se un colpo riesce con la preparazione della moto già fatta (anche in meno di cinque), lui ne vende una alla
-banda per 5.000 lei. Sta fuori dal garage, la guida chiunque, di giorno e di notte, e si sente come l'altra; ci si sta in uno. Nel
-colpo resta a casa: in cinque serve sempre quella rubata, come per l'auto della fuga. Scartati da Phil: ricomprare roba d'auto e le targhe false.
+banda per 5.000 lei. Sta fuori dal garage, la guida chiunque, di giorno e di notte, e si sente come l'altra; nel sidecar ci va
+un altro, o una cosa pesante. Nel colpo resta a casa: in cinque serve sempre quella rubata, come per l'auto della fuga. Scartati da Phil: ricomprare roba d'auto e le targhe false.
 
 **Cosa si sblocca e come** [chiesto da Phil, 25 dicembre; cosa sta dove: proposta]: una regola sola, `lockOf` in
 `shared/src/locks.ts`, letta da server e negozi. La roba può chiedere un grado, un garage o un achievement, e il negozio
@@ -1086,8 +1086,8 @@ delle villette (`sidecarVilla` in `shared/src/items.ts`, mai quella della festa)
 portichetto col muso verso la casa e la coda al cancello. La guida chiunque (E): col cancello chiuso non si va da
 nessuna parte, aperto si esce in retromarcia. Tre ruote: non si piega, sterza stretta da piano, fa al massimo 60 km/h
 e accelerando tira un poco verso la moto. Il motore senza marmitta fa più rumore del motorino. Se all'alba è dentro la
-base si vende: 900 lei (il ricettatore se ne stufa come per il resto). Un posto solo (il sidecar per ora è vuoto), e
-la milizia non la insegue come la macchina.
+base si vende: 900 lei (il ricettatore se ne stufa come per il resto). Nel sidecar ci va
+uno o una cosa pesante (sotto, «Il sidecar si usa»).
 
 ### La cartina di progetto [proposta di Davide, 19 dicembre]
 
@@ -1799,6 +1799,16 @@ attuale»; numeri: proposta]. Lo stile e i pezzi contano come prima; cambia quel
   - **il gas** tira un po' verso il sidecar, **il freno** dall'altra parte;
   - la sua ruota sente il terreno da sola: su un cordolo si alza solo lei. L'oro nella barchetta la tiene giù;
   - quattro marce, con la spinta che manca mentre si cambia. Chi guida si sporge dalla parte che si alza, e lo vedono tutti.
+- **Il sidecar si usa** [chiesto da Phil, 31 dicembre; i dettagli: proposta], su tutte le moto (della banda, delle villette, da
+  rubare, del colpo): **un posto solo, o una persona o una cosa pesante**.
+  - Il primo che sale guida, il secondo si siede nel sidecar (E, a moto ferma, anche di giorno). Se chi guida scende, lui resta
+    seduto; per guidare scende e risale.
+  - Con la roba pesante in mano, E la lega con due cinghie: tutto tranne il motocoltivatore. Si riprende con E a moto ferma, e la
+    vedono tutti. Non cade nelle botte.
+  - All'alba vale se la moto è al garage, dentro o davanti; se no è persa. La moto rubata per il colpo, consegnata, lascia in
+    magazzino quello che portava.
+  - Il peso tiene giù la ruota del sidecar e toglie un po' di spinta.
+  - Nel colpo in banca il sidecar è per l'oro o per uno: con l'oro dentro non ci si siede, con uno seduto non si carica.
 - **Lo scooter** tiene la guida sua (impennate, cadute).
 - **Contro i muri** (`vehicles/probe.ts`) scooter, moto, furgone e auto da rubare strisciano: si prova la scatola intera, e
   una posa dentro a un muro non si accetta mai. Da dove si è entrati si può sempre uscire.

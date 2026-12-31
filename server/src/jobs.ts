@@ -77,11 +77,12 @@ export class HeistJobs {
     }
   }
 
-  private find(id: string) {
+  find(id: string) {
     return this.rides.find((r) => r.apt === id);
   }
+  /** chi è sopra, nel sidecar compreso */
   get riders() {
-    return this.rides.map((r) => r.rider);
+    return this.rides.flatMap((r) => [r.rider, ...(r.crew ?? [])]);
   }
 
   ride(userId: string, pos: Vec3, which: string) {

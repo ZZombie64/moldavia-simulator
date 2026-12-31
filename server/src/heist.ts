@@ -605,7 +605,7 @@ export class HeistRun {
         if (act.on === 'moto') {
           // nella barchetta, da vicino e a moto ferma: quello che non ci sta resta addosso
           const b = this.host.moto?.();
-          if (s.moto === undefined || !b?.pos || Math.abs(b.speed) > 1) return;
+          if (s.moto === undefined || !b?.pos || b.crew?.length || Math.abs(b.speed) > 1) return;
           if (Math.hypot(pos[0] - b.pos[0], pos[2] - b.pos[2]) > 3.5) return;
           const n = Math.min(m.bag, MOTO_LOADS - s.moto);
           if (n <= 0) return;

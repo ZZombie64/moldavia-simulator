@@ -13,6 +13,7 @@ import { assetMesh } from '../assets';
 import { MOPED } from '../assets/catalog/veicoli/veicoli';
 import { createEngine, sfx } from '../audio/sfx';
 import { heavyMass } from '../items/grab';
+import { strap } from './strap';
 import type { Physics } from '../world/physics';
 import { createProbe } from './probe';
 import { RideKeys, SeatedRider } from './rideKit';
@@ -117,78 +118,6 @@ const SEND_MS = 50;
 const EYE = 0.75;
 
 export type Moped = ReturnType<typeof createMoped>;
-
-/**
- * Un giro di elastico attorno alla roba e sotto l'asse, dal lato s: il contorno teso (l'involucro convesso) della fetta
- * dell'oggetto a quella distanza dal mezzo. Fra qualche fetta si prende la più bassa: così scansa le antenne.
- */
-function strap(space: THREE.Object3D, item: THREE.Object3D, s: number, wide: number) {
-  space.updateMatrixWorld(true);
-  const slice = (z: number) => {
-    // l'asse c'è sempre
-    const pts: [number, number][] = [
-      [0.01, -0.03],
-      [-MOPED.rackDeep - 0.01, -0.03],
-      [0.01, 0],
-      [-MOPED.rackDeep - 0.01, 0],
-    ];
-    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-    item.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      const g = o.geometry as THREE.BufferGeometry;
-      const p = g.attributes.position!;
-      const n = g.index?.count ?? p.count;
-      for (let i = 0; i + 2 < n; i += 3) {
-        v.forEach((q, k) =>
-          q
-            .fromBufferAttribute(p, g.index ? g.index.getX(i + k) : i + k)
-            .applyMatrix4(o.matrixWorld),
-        );
-        for (let k = 0; k < 3; k++) {
-          const [a, b] = [v[k]!, v[(k + 1) % 3]!];
-          if (a.z < z === b.z < z) continue;
-          const t = (z - a.z) / (b.z - a.z);
-          pts.push([a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]);
-        }
-      }
-    });
-    return { z, pts, top: Math.max(...pts.map((q) => q[1])) };
-  };
-  const reach = Math.min(0.2, wide * 0.36);
-  const best = [1, 0.8, 0.6, 0.4]
-    .map((k) => slice(s * reach * k))
-    .reduce((a, b) => (b.top < a.top - 0.02 ? b : a));
-  // l'involucro convesso (catena monotona)
-  const pts = best.pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const half = (list: [number, number][]) => {
-    const h: [number, number][] = [];
-    for (const q of list) {
-      while (h.length > 1) {
-        const [a, b] = [h[h.length - 2]!, h[h.length - 1]!];
-        if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) break;
-        h.pop();
-      }
-      h.push(q);
-    }
-    return h.slice(0, -1);
-  };
-  const ring = [...half(pts), ...half([...pts].reverse())];
-  // i tratti cortissimi si saltano
-  const knots = ring.filter((q, i) => {
-    const p = ring[(i || ring.length) - 1]!;
-    return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.015;
-  });
-  const out = new THREE.Group();
-  knots.forEach((a, i) => {
-    const b = knots[(i + 1) % knots.length]!;
-    const o = assetMesh('cinghia-motorino').group;
-    o.position.set(a[0], a[1], best.z);
-    o.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    o.scale.x = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    out.add(o);
-  });
-  return out;
-}
 
 export function createMoped(
   scene: THREE.Scene,
@@ -681,7 +610,8 @@ export function createMoped(
       // lo zero è il bordo davanti dell'asse: la roba più stretta dell'asse ci sta in mezzo, l'altra sporge dietro
       const deep = Math.max(size.x, MOPED.rackDeep);
       turn.position.set(-deep / 2 - mid.x, -box.min.y, -mid.z);
-      for (const s of [-1, 1]) cargo.add(strap(cargo, turn, s, size.z));
+      const board = { from: -MOPED.rackDeep, to: 0, y: 0 };
+      for (const s of [-1, 1]) cargo.add(strap(cargo, turn, s, size.z, board));
       cargo.position.set(MOPED.rack[0] + MOPED.axle, MOPED.rack[1], 0);
       pitchG.add(cargo);
     },

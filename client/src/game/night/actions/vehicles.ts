@@ -1,5 +1,6 @@
 import { BOAT_ID, BOAT_LOAD, GANG_MOTO_ID, L, fitsMoped } from '@game/shared';
 import { toast } from '../../../ui/screens';
+import type { Sidecar } from '../../../vehicles/sidecar';
 import type { NightParts } from '../parts';
 import type { Actions } from './types';
 
@@ -23,8 +24,52 @@ export function vehicleActions(n: NightParts) {
     jobs,
     van,
     moto,
+    heist,
   } = n;
   const onBoat = () => Object.values(net.world.items).filter((s) => s.at === 'barca').length;
+  /**
+   * le moto col sidecar, tutte uguali: il primo guida, poi nella barchetta ci sta uno, o una cosa pesante. `first`: cosa si
+   * legge quando la sella è libera
+   */
+  const bike = {
+    prompt(r: Sidecar | null | undefined, first: () => string) {
+      if (!r) return '';
+      if (grab.held && !heist) {
+        if (!fitsMoped(grab.held.kind))
+          return L(
+            'Questo nel sidecar non ci sta',
+            'This won’t fit in the sidecar',
+            'Esto no cabe en el sidecar',
+          );
+        if (r.tub === 'libera')
+          return L(
+            'E · carica nel sidecar',
+            'E · load it into the sidecar',
+            'E · carga en el sidecar',
+          );
+      } else {
+        if (!r.rider) return first();
+        if (r.tub === 'libera')
+          return L('E · sali nel sidecar', 'E · get in the sidecar', 'E · súbete al sidecar');
+      }
+      return L('Il sidecar è occupato', 'The sidecar is taken', 'El sidecar está ocupado');
+    },
+    hands(r: Sidecar | null | undefined) {
+      if (!r || !grab.held || heist || r.tub !== 'libera' || !fitsMoped(grab.held.kind))
+        return false;
+      sendPlace();
+      net.send({ t: 'sidecarLoad', item: grab.held.id, apt: r.apt });
+      return true;
+    },
+    press(r: Sidecar | null | undefined, which?: 'moto' | typeof GANG_MOTO_ID) {
+      if (r?.rider && r.tub !== 'libera')
+        return toast(
+          L('Il sidecar è occupato.', 'The sidecar is taken.', 'El sidecar está ocupado.'),
+        );
+      sendPlace();
+      return net.send({ t: 'sidecarRide', on: true, which });
+    },
+  };
   /**
    * dietro a un mezzo, con un tasto solo: si carica la cosa pesante che si ha in mano, a mani vuote si tira giù l'ultima. La
    * roba piccola resta nelle borse
@@ -199,22 +244,16 @@ export function vehicleActions(n: NightParts) {
     },
     sidecar: {
       prompt() {
-        return sidecar?.rider
-          ? ''
-          : L(
-              'E · sali sulla moto col sidecar',
-              'E · get on the sidecar motorbike',
-              'E · súbete a la moto con sidecar',
-            );
+        return bike.prompt(sidecar, () =>
+          L(
+            'E · sali sulla moto col sidecar',
+            'E · get on the sidecar motorbike',
+            'E · súbete a la moto con sidecar',
+          ),
+        );
       },
-      press() {
-        if (sidecar?.rider)
-          return toast(
-            L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
-          );
-        sendPlace();
-        return net.send({ t: 'sidecarRide', on: true });
-      },
+      hands: () => bike.hands(sidecar),
+      press: () => bike.press(sidecar),
     },
     barca: {
       prompt() {
@@ -252,31 +291,30 @@ export function vehicleActions(n: NightParts) {
     },
     moto: {
       prompt() {
-        return moto.ride?.rider
-          ? ''
-          : L(
-              'E · sali sulla moto della banda',
-              'E · get on the gang’s motorbike',
-              'E · súbete a la moto de la banda',
-            );
+        return bike.prompt(moto.ride, () =>
+          L(
+            'E · sali sulla moto della banda',
+            'E · get on the gang’s motorbike',
+            'E · súbete a la moto de la banda',
+          ),
+        );
       },
-      press() {
-        if (moto.ride?.rider)
-          return toast(
-            L('C’è già qualcuno sopra.', 'Someone is already on it.', 'Ya hay alguien encima.'),
-          );
-        sendPlace();
-        return net.send({ t: 'sidecarRide', on: true, which: GANG_MOTO_ID });
-      },
+      hands: () => bike.hands(moto.ride),
+      press: () => bike.press(moto.ride, GANG_MOTO_ID),
     },
     ride: {
       prompt(f) {
         const r = jobs.rides.get(f.id);
-        return r ? jobs.ridePrompt(f.id, r) : '';
+        if (!r) return '';
+        const own = () => jobs.ridePrompt(f.id, r);
+        return f.id === 'moto' && !jobs.theft(f.id) ? bike.prompt(r, own) : own();
       },
+      hands: (f) => f.id === 'moto' && !jobs.theft(f.id) && bike.hands(jobs.rides.get(f.id)),
       press(f) {
         // la prima volta si ruba tenendo premuto (hold)
-        if (jobs.theft(f.id) || jobs.rides.get(f.id)?.rider) return;
+        if (jobs.theft(f.id)) return;
+        if (f.id === 'moto') return bike.press(jobs.rides.get(f.id), f.id);
+        if (jobs.rides.get(f.id)?.rider) return;
         sendPlace();
         return net.send({ t: 'sidecarRide', on: true, which: f.id });
       },

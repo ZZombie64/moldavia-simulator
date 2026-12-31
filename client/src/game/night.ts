@@ -636,6 +636,7 @@ export function createNight(d: NightDeps) {
     guards?.dispose();
     sidecar?.dispose();
     loot.setBoat(null);
+    loot.setMotos(null);
     barca.dispose();
     harbour.dispose();
     van.dispose();

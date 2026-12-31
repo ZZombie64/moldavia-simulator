@@ -5,6 +5,7 @@ import {
   type MopedState,
   type SidecarState,
   heistCarHome,
+  inBase,
   L,
   type Vec3,
   itemKindOf,
@@ -67,9 +68,73 @@ export class Bikes {
     const s = this.own;
     if (!c || !s?.pos || s.rider || c.state.arrested || c.state.down) return;
     if (this.room.car.seats.includes(userId) || this.moped.rider === userId) return;
-    if (this.sidecar?.rider === userId || this.room.job.setups?.riders.includes(userId)) return;
     if (Math.hypot(c.state.pos[0] - s.pos[0], c.state.pos[2] - s.pos[2]) > 3.5) return;
     s.rider = userId;
+  }
+
+  /** le moto col sidecar in giro: quella di stanotte (o del colpo), quella della banda, quella da rubare */
+  private get motos() {
+    return [this.sidecar, this.own, this.room.job.setups?.find('moto')].filter((s) => !!s);
+  }
+  /** su una moto, in sella o nel sidecar */
+  aboard(userId: string) {
+    return this.motos.some((s) => s.rider === userId || s.crew?.includes(userId));
+  }
+  /** quello che è legato nel sidecar di quella moto */
+  private inTub(apt: string) {
+    const { items } = this.room.world;
+    return Object.keys(items).find((id) => {
+      const s = items[id]!;
+      return s.at === 'sidecar' && s.apt === apt;
+    });
+  }
+  /** nel sidecar c'è un posto solo: per uno, per una cosa pesante, o per l'oro del colpo */
+  private tubFree(s: SidecarState) {
+    const gold = s === this.sidecar && this.room.heist?.state.moto;
+    return !s.crew?.length && !gold && !this.inTub(s.apt);
+  }
+  /** a piedi accanto alla moto ferma (senza `pos` è ancora nel cortile, e dove lo sa solo il client) */
+  private beside(p: Vec3, s: SidecarState) {
+    if (Math.abs(s.speed) > 1.5) return false;
+    return !s.pos || Math.hypot(p[0] - s.pos[0], p[2] - s.pos[2]) < 3.5;
+  }
+  /** la guida già un altro: ci si siede nel sidecar */
+  private sit(userId: string, s: SidecarState) {
+    const c = this.room.clients.get(userId);
+    if (!c || c.state.arrested || c.state.down) return;
+    if (this.beside(c.state.pos, s) && this.tubFree(s)) s.crew = [userId];
+  }
+
+  /** la roba pesante che uno ha in mano, legata nel sidecar */
+  loadSidecar(userId: string, item: unknown, apt: unknown) {
+    const c = this.room.free(userId);
+    const s = this.motos.find((x) => x.apt === apt);
+    if (!c || !s || typeof item !== 'string' || this.room.phase !== 'night' || this.room.heist)
+      return;
+    const { items, lootSeed } = this.room.world;
+    const it = Object.hasOwn(items, item) ? items[item] : undefined;
+    const kind = itemKindOf(lootSeed, item);
+    if (it?.at !== 'held' || it.by !== userId || !kind || !fitsMoped(kind)) return;
+    if (!this.beside(c.state.pos, s) || !this.tubFree(s)) return;
+    this.room.loot.set(item, { at: 'sidecar', apt: s.apt }, userId);
+  }
+  /** si tira giù solo da vicino e a moto ferma */
+  nearTub(p: Vec3, apt: string) {
+    const s = this.motos.find((x) => x.apt === apt);
+    return !!s && this.beside(p, s);
+  }
+  /** all'alba la moto è al garage: dentro, o parcheggiata lì davanti */
+  tubHome(apt: string) {
+    const p = this.motos.find((x) => x.apt === apt)?.pos;
+    const [x, , z] = MOTO_HOME.pos;
+    return !!p && (inBase(p) || Math.hypot(p[0] - x, p[2] - z) < 8);
+  }
+  /** la moto consegnata sparisce sotto un telo: quello che aveva nel sidecar va in magazzino */
+  emptyTub(apt: string) {
+    const item = this.inTub(apt);
+    if (!item) return;
+    this.room.loot.stashItem(item, this.room.loot.lastHolder.get(item) ?? '');
+    this.room.broadcast({ t: 'stashValue', value: this.room.world.stashValue });
   }
 
   /** la moto del quinto è tornata davanti al garage, o dentro */
@@ -80,8 +145,9 @@ export class Bikes {
   /** sale solo chi ha il ruolo Fred, da vicino, se non è già in macchina o a terra */
   rideMoped(userId: string, on: boolean) {
     const c = this.room.clients.get(userId);
-    if (!c || this.own?.rider === userId) return;
+    if (!c) return;
     if (!on) return this.offMoped(userId);
+    if (this.aboard(userId)) return;
     if (c.state.role !== 'fred')
       return this.room.refuse(c, () =>
         L(
@@ -169,10 +235,15 @@ export class Bikes {
     const c = this.room.clients.get(userId);
     const s = this.sidecar;
     if (!on) return this.offSidecar(userId);
-    if (this.own?.rider === userId || this.room.harbour.aboard(userId)) return;
+    if (this.aboard(userId) || this.room.harbour.aboard(userId)) return;
+    const taken = this.motos.find((x) => (which ? x.apt === which : x === s) && x.rider);
+    if (taken) {
+      if (this.room.car.seats.includes(userId) || this.moped.rider === userId) return;
+      if (this.room.job.setups?.riders.includes(userId)) return;
+      return this.sit(userId, taken);
+    }
     if (which === BOAT_ID) {
       if (this.room.car.seats.includes(userId) || this.moped.rider === userId) return;
-      if (this.sidecar?.rider === userId) return;
       if (this.room.job.setups?.riders.includes(userId)) return;
       return this.room.harbour.ride(userId);
     }
@@ -180,7 +251,6 @@ export class Bikes {
     if (which) {
       if (this.room.phase !== 'night' || !c || c.state.arrested || c.state.down) return;
       if (this.room.car.seats.includes(userId) || this.moped.rider === userId) return;
-      if (this.sidecar?.rider === userId) return;
       return this.room.job.setups?.ride(userId, c.state.pos, which);
     }
     if (!c || !s || this.room.job.setups?.riders.includes(userId)) return;
@@ -223,8 +293,11 @@ export class Bikes {
   offSidecar(userId: string) {
     this.room.job.setups?.off(userId);
     this.room.harbour.off(userId);
-    for (const s of [this.sidecar, this.own])
-      if (s?.rider === userId) Object.assign(s, { rider: null, speed: 0, throttle: 0, steer: 0 });
+    // chi sta nel sidecar ci resta anche se chi guida scende
+    for (const s of this.motos) {
+      if (s.crew?.includes(userId)) s.crew = s.crew.filter((id) => id !== userId);
+      if (s.rider === userId) Object.assign(s, { rider: null, speed: 0, throttle: 0, steer: 0 });
+    }
   }
 
   offMoped(userId: string) {

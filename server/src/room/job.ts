@@ -203,7 +203,10 @@ export class BankJob {
             out: !!c.away || c.state.arrested,
           })),
         blocks: () => [this.room.car.pos, this.room.bikes.moped.pos],
-        done: (what, by) => this.setupDone(what, by),
+        done: (what, by) => {
+          if (what === 'moto') this.room.bikes.emptyTub(what);
+          this.setupDone(what, by);
+        },
         police: (pos) => this.room.alarm.police(pos),
         cutter: (id) => gearOf(this.room.gang, id).equip.includes('pinze'),
         wail: (by) => {

@@ -167,7 +167,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
               speed: sidecar.speed,
               body: sidecar.collider.parent()?.handle,
               top: 1.5,
-              occupants: sidecar.rider ? [sidecar.rider] : [],
+              occupants: sidecar.people,
             },
           ]
         : []),
@@ -427,7 +427,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     others: () => st.others,
     car: () => car.position,
     moto: () =>
-      heist && sidecar && !sidecar.rider
+      heist && sidecar && !sidecar.people.length
         ? { at: sidecar.loadPoint(), still: Math.abs(sidecar.speed) < 0.5 }
         : null,
     trunk: () => ({
