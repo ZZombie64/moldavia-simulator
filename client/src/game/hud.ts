@@ -12,6 +12,8 @@ export interface HudState {
   noise: number;
   /** 0..1: a 1 i vicini chiamano la milizia */
   alarm: number;
+  /** alla festa di nozze, 0..1: quanto sospettano di me; null = non c'entra */
+  eyes: number | null;
   /** now: un abitante è al telefono, lo si può ancora fermare · done: la milizia sta arrivando */
   calling: 'now' | 'done' | null;
   cops: number;
@@ -57,7 +59,8 @@ export function createHud() {
   };
   const update = (s: HudState | null) => {
     const now = performance.now();
-    if (s && (s.noise > 0.08 || s.alarm > 0.04 || s.calling || s.cops)) awakeUntil = now + 2500;
+    if (s && (s.noise > 0.08 || s.alarm > 0.04 || s.calling || s.cops || s.eyes !== null))
+      awakeUntil = now + 2500;
     const calm = now > awakeUntil;
     const key = JSON.stringify(
       s && {
@@ -66,6 +69,7 @@ export function createHud() {
         calm,
         noise: Math.round(s.noise * 25),
         alarm: Math.round(s.alarm * 60),
+        eyes: s.eyes === null ? null : Math.round(s.eyes * 40),
       },
     );
     if (key === last) return;
@@ -88,6 +92,8 @@ export function createHud() {
     if (!s) return;
     bar('m-noise', s.noise, 0.4, 0.95);
     bar('m-alarm', s.alarm, 0.5, 0.8);
+    $('m-eyes').classList.toggle('hidden', s.eyes === null);
+    bar('m-eyes', s.eyes ?? 0, 0.35, 0.7);
     $('m-call').classList.toggle('on', !!s.calling);
     $('m-call').querySelector('span')!.textContent =
       s.calling === 'now'

@@ -9,11 +9,13 @@ import {
   ROLE_INFO,
   SECRETS,
   TOOLS,
+  borrowed,
   canDisarm,
   canOpen,
   canUnbolt,
   mechanicHome,
   picker,
+  weddingLack,
 } from '@game/shared';
 import { sfx } from '../../../audio/sfx';
 import { DRAWER_NAME } from '../../../items/drawers';
@@ -69,6 +71,9 @@ export function homeActions(n: NightParts, hide: Hide) {
     player,
     view,
   } = n;
+  /** quello che ho addosso, coi vestiti già presi in prestito */
+  const mine = () =>
+    st.others.find((p) => p.id === net.selfId)?.outfit ?? net.lobby.gang.outfits?.[net.selfId];
   /** le villette: si striscia dalla finestrella, si scende e si sale dalla botola, si tira il chiavistello */
   const villaAct = (v: VillaInfo, what: VillaAct) => {
     if (what === 'calendario') return net.send({ t: 'place', place: v.apt, act: 'combinazione' });
@@ -273,6 +278,7 @@ export function homeActions(n: NightParts, hide: Hide) {
         reaching.set(f.id, f.point.clone());
         net.send({ t: 'pick', item: f.id });
         st.strangeT = 2.5;
+        st.strangeId = f.id;
       },
       hold(f) {
         if (!bolted(f) || !canUnbolt(role, gear)) return null;
@@ -437,6 +443,42 @@ export function homeActions(n: NightParts, hide: Hide) {
           noise: 3,
           why: 'telefono',
           done: () => net.send({ t: 'smash', apt: f.apt }),
+        };
+      },
+    },
+    rack: {
+      prompt() {
+        return weddingLack(mine()).length
+          ? L(
+              'TIENI E · prendi in prestito giacca e scarpe da festa (fino all’alba)',
+              'HOLD E · borrow a party jacket and shoes (until dawn)',
+              'MANTÉN E · coge prestados chaqueta y zapatos de fiesta (hasta el alba)',
+            )
+          : L(
+              'Sei già vestito da festa',
+              'You’re already dressed for the party',
+              'Ya vas vestido de fiesta',
+            );
+      },
+      hold() {
+        if (!weddingLack(mine()).length) return null;
+        return {
+          key: 'stender',
+          time: () => 1.6,
+          noise: 0,
+          why: 'roba',
+          done() {
+            net.send({ t: 'partyDress' });
+            view.restyle(borrowed(mine()));
+            sfx.pickup();
+            toast(
+              L(
+                'Adesso sembri un cugino di secondo grado. A mani vuote puoi girare fra i tavoli.',
+                'Now you look like a second cousin. Empty-handed, you can wander among the tables.',
+                'Ahora pareces un primo segundo. Con las manos vacías puedes pasear entre las mesas.',
+              ),
+            );
+          },
         };
       },
     },

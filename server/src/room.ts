@@ -732,7 +732,9 @@ export class Room {
 
   /** tutti in piedi, a mani vuote e fuori di cella */
   private freshPlayers() {
-    for (const c of this.clients.values()) {
+    for (const [id, c] of this.clients) {
+      // quello preso in prestito alla festa di nozze torna indietro
+      c.state.outfit = this.gang.outfits?.[id];
       c.state.carry = null;
       c.state.lift = undefined;
       c.state.held = undefined;

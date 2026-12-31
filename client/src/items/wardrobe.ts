@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import {
+  CITY_SEED,
   L,
   GEAR_LEVELS,
+  gangSeed,
+  lackText,
+  partyVilla,
+  weddingLack,
   fullOutfit,
   OUTFIT,
   RANKS,
@@ -102,6 +107,25 @@ export function createWardrobe(
     scene.add(model);
   };
 
+  /** stanotte c'è un matrimonio: con quello che hai addosso adesso ci passi o no, e cosa manca */
+  const wedding = () => {
+    const apt = partyVilla(gangSeed(CITY_SEED, d.gang()));
+    if (!apt) return '';
+    const lack = weddingLack(outfit);
+    return `<p class="nozze${lack.length ? '' : ' ok'}">${
+      lack.length
+        ? L(
+            `Stanotte c’è un matrimonio. ✗ Così non passi da invitato: ti serve ${lackText(lack)}.`,
+            `There’s a wedding tonight. ✗ You won’t pass for a guest: you need ${lackText(lack)}.`,
+            `Esta noche hay una boda. ✗ Así no pasas por invitado: te hace falta ${lackText(lack)}.`,
+          )
+        : L(
+            'Stanotte c’è un matrimonio. ✓ Vestito così passi da invitato.',
+            'There’s a wedding tonight. ✓ Dressed like this you pass for a guest.',
+            'Esta noche hay una boda. ✓ Vestido así pasas por invitado.',
+          )
+    }</p>`;
+  };
   const HAVE = () => `<i class="have">${L('CE L’HAI', 'OWNED', 'LO TIENES')}</i>`;
   /** bottone per comprare: prezzo, o perché non si può ancora */
   const buyBtn = (id: string) => {
@@ -134,6 +158,7 @@ export function createWardrobe(
 
   const body: Record<Tab, () => string> = {
     vestiti: () =>
+      wedding() +
       PARTS.map(([k, label]) => {
         // solo i vestiti già propri: quanti ce ne sono per questo pezzo
         const have = OUTFIT[k].filter((_, i) => ownsCloth(gear(), k, i)).length;

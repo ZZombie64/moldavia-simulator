@@ -1000,6 +1000,27 @@ accucciati e senza niente in mano (le borse sì). Dalla cantina una botola porta
 
 ### Colpo 2: la festa in cortile
 
+**Le regole rifatte da capo il 31 dicembre** (ramo `matrimonio`) [chiesto da Phil: non si capiva cosa mettersi, rubare era
+quasi impossibile, gli invitati passavano dai muri e gli spari non li fermavano]. Dove quello che è scritto più sotto dice
+altro, vale questo. Numeri e modi: [proposta].
+
+- **Vestiti.** Vanno bene ogni giacca e ogni paio di scarpe **comprati** (non quelli gratis, non il corpetto tattico), a
+  volto scoperto (`shared/src/wedding.ts`). Lo dicono la lavagna e la cartina (cartellino «NOZZE» sulla villetta), l'armadio
+  la notte della festa (✓ o ✗, e cosa manca), il negozio su ogni capo, e la festa quando ci si avvicina. Chi non ha niente
+  prende giacca e scarpe **in prestito dallo stender accanto al tendone**: fino all'alba, e le vedono tutti.
+- **Il sospetto**, una barra con l'occhio: sale finché qualcuno ti vede fare qualcosa di strano (più in fretta da vicino e
+  per le cose gravi), scende se non ti guarda nessuno. Piena: chi rubava, o ha un'arma in mano, scatena la rissa; chi era
+  solo vestito male, o girava per casa, viene **accompagnato fuori** da uno solo, con una spinta. Vino e maiale, vestiti
+  bene, si portano via quasi senza dare nell'occhio.
+- **In casa.** Esserci non è più un reato: vestito bene cercavi il bagno. La musica copre i rumori piccoli; col baccano
+  grosso viene a vedere **uno solo**, guarda cinque secondi e se ne va. La nonna rientra in cucina ogni minuto e mezzo (prima
+  ogni trenta secondi), e lo si legge.
+- **La rissa.** Inseguono in **tre**, solo chi hanno visto rubare, passando dal cancello e dalla porta: un muro non si
+  attraversa mai. Oltre la strada non vanno, e chi corre li semina. Se per 15 secondi non lo vedono, tornano a tavola, la
+  musica riprende e nessuno chiama la milizia; però lo riconoscono. Un'arma puntata li ferma con le mani in alto.
+- **Gli spari.** Uno sparo vicino, o un invitato colpito: **scappano tutti**, nessuno insegue più, e la festa è finita per
+  quella notte. La milizia arriva prima (chiamata dopo 20 secondi invece di 45).
+
 **Nel gioco dal 17 dicembre** (ramo `villette-festa`). Il cortile davanti è stretto, quindi il tendone sta sul prato
 davanti al cancello, e la festa si fa solo nelle quattro villette sulla strada sterrata. Ci sono: i vestiti buoni
 (giacca di pelle, cappotto, quella della NAVI, bundiță, abito, nera o bianca, e scarpe non da ginnastica); le due occhiate prima

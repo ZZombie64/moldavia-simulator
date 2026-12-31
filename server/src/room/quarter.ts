@@ -6,6 +6,9 @@ import {
   residentRoll,
   BLAME_MIN,
   GUARD_AIM_MS,
+  PARTY_CALM_MS,
+  PARTY_CHECK_MS,
+  borrowed,
   partyVilla,
   ALARM_DEAF,
   placeOfKeeper,
@@ -23,6 +26,8 @@ const PARTY_RAISE = 20;
 /** quanto ci mette la portinaia a fare il numero della milizia [proposta] */
 const PORTER_PHONE_MS = 9000;
 const PARTY_CALL_MS = 45000;
+/** con gli spari ci pensa molto prima [proposta] */
+const PARTY_PANIC_CALL_MS = 20000;
 /** il nonno del capanno: quanti colpi ha la doppietta [proposta] */
 const GUARD_SHOTS = 2;
 
@@ -32,6 +37,9 @@ export class Quarter {
 
   /** la festa finita in rissa: quando il miliziano invitato si decide a chiamare i colleghi (ms, 0 = no) */
   private partyCall = 0;
+  /** l'ultima volta che hanno visto chi inseguono, e da quando può andare a vedere un altro invitato (ms) */
+  private partySeenAt = 0;
+  private partyCheckAt = 0;
   /** le portinaie che hanno alzato la cornetta stanotte (palazzo → quando arriva la chiamata, 0 = già fatta) */
   porters = new Map<number, { at: number; pos: Vec3; by: string }>();
   /** i nonni dei capanni svegli stanotte: a chi mirano, da quando, quanti colpi */
@@ -43,7 +51,7 @@ export class Quarter {
 
   /** la notte ricomincia da zero */
   reset() {
-    this.partyCall = 0;
+    this.partyCall = this.partySeenAt = this.partyCheckAt = 0;
     this.porters.clear();
     this.guards.clear();
     this.naps.clear();
@@ -116,18 +124,51 @@ export class Quarter {
   }
 
   /**
-   * Alla festa di nozze qualcuno ha visto un ladro (o uno vestito male per la seconda volta): rissa. L'allarme sale
-   * un po' subito (le grida); la milizia la chiama dopo PARTY_CALL_MS il miliziano invitato, che ha bevuto
+   * Alla festa di nozze qualcuno ha visto un ladro: rissa. L'allarme sale un po' subito (le grida); la milizia la chiama
+   * dopo PARTY_CALL_MS il miliziano invitato, che ha bevuto. Chi arriva a rissa già cominciata si aggiunge a chi
+   * inseguono. Con uno sparo (`panic`) non insegue più nessuno: scappano tutti, e la chiamata parte prima
    */
-  partyCaos(userId: string, at: Vec3) {
+  partyCaos(userId: string, at: Vec3, panic = false) {
     const c = this.room.free(userId);
-    if (!c || !isVec(at)) return;
-    if (!partyVilla(this.room.world.lootSeed) || this.room.world.partyCaos) return;
-    this.room.world.partyCaos = userId;
-    this.room.broadcast({ t: 'partyCaos', by: userId, at });
-    this.room.alarm.lastNoise = at;
-    this.room.alarm.blame(userId, 'festa', Math.max(BLAME_MIN, this.room.alarm.raise(PARTY_RAISE)));
-    this.partyCall = Date.now() + PARTY_CALL_MS;
+    const { world, alarm } = this.room;
+    if (!c || !isVec(at) || !partyVilla(world.lootSeed) || world.partyPanic) return;
+    const now = Date.now();
+    const known = !!world.partyWanted?.includes(userId);
+    if (world.partyCaos && known && !panic) return;
+    if (!known) (world.partyWanted ??= []).push(userId);
+    const first = !world.partyCaos;
+    world.partyCaos ??= userId;
+    if (panic) world.partyPanic = true;
+    this.partySeenAt = now;
+    this.room.broadcast({ t: 'partyCaos', by: userId, at, ...(panic ? { panic } : {}) });
+    alarm.lastNoise = at;
+    if (first) alarm.blame(userId, 'festa', Math.max(BLAME_MIN, alarm.raise(PARTY_RAISE)));
+    const call = now + (panic ? PARTY_PANIC_CALL_MS : PARTY_CALL_MS);
+    this.partyCall = this.partyCall ? Math.min(this.partyCall, call) : call;
+  }
+
+  /** nella rissa: uno di quelli che inseguono lo vedono ancora */
+  partySeen(userId: string) {
+    const { world } = this.room;
+    if (world.partyCaos && world.partyWanted?.includes(userId)) this.partySeenAt = Date.now();
+  }
+
+  /** un rumore forte in casa, o uno vestito male che non se ne va: un invitato (uno solo) va a vedere */
+  partyCheck(userId: string, at: Vec3, me: boolean) {
+    const { world } = this.room;
+    if (!this.room.free(userId) || !isVec(at) || !partyVilla(world.lootSeed)) return;
+    const now = Date.now();
+    // chi va accompagnato fuori non aspetta il prossimo rumore
+    if (world.partyCaos || now < this.partyCheckAt - (me ? PARTY_CHECK_MS - 6000 : 0)) return;
+    this.partyCheckAt = now + PARTY_CHECK_MS;
+    this.room.broadcast({ t: 'partyCheck', at, ...(me ? { by: userId } : {}) });
+  }
+
+  /** giacca e scarpe in prestito dallo stender: addosso fino all'alba (room.freshPlayers), e le vedono tutti */
+  partyDress(userId: string) {
+    const c = this.room.free(userId);
+    if (!c || !partyVilla(this.room.world.lootSeed)) return;
+    c.state.outfit = borrowed(c.state.outfit);
   }
 
   /** i bambini che piangono fanno rumore, ogni mezzo secondo come i giocatori */
@@ -154,6 +195,13 @@ export class Quarter {
       const at = placeOfKeeper(bi);
       if (roundOf(bi) || at === 'torre' || at === 'battello') this.room.harbour.siren();
       this.room.alarm.report(now, p.pos, p.by);
+    }
+    // il ladro è sparito: si calmano, la musica riprende e nessuno telefona
+    const { world } = this.room;
+    if (world.partyCaos && !world.partyPanic && now - this.partySeenAt > PARTY_CALM_MS) {
+      world.partyCaos = undefined;
+      this.partyCall = 0;
+      this.room.broadcast({ t: 'partyCalm' });
     }
     if (this.partyCall && now >= this.partyCall) {
       this.partyCall = 0;

@@ -1122,6 +1122,21 @@ svg .cut {
     transform: rotate(14deg);
   }
 }
+/* le soffiate: il matrimonio di stanotte */
+.boda {
+  margin: 4px 0 8px;
+}
+/* l'armadio, la notte del matrimonio: passi da invitato o no */
+.nozze {
+  margin: 10px 0;
+  padding: 6px 8px;
+  border: 2px solid #a8261c;
+  color: #a8261c;
+}
+.nozze.ok {
+  border-color: #2f6b2a;
+  color: #2f6b2a;
+}
 /* in basso a sinistra: come stai, sopra alla data */
 #body-osd {
   left: 34px;

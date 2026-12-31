@@ -43,6 +43,7 @@ export * from './angles';
 export * from './rng';
 export * from './items';
 export * from './gear';
+export * from './wedding';
 export * from './garage';
 export * from './locks';
 export * from './billiards';
@@ -712,10 +713,14 @@ export interface WorldState {
   /** chi stanotte ha saltato l'orario perché disturbato (chiavi di abitante, shifts.ts): resta in casa, sveglio */
   offShift?: string[];
   /**
-   * la festa di nozze di stanotte (partyVilla in items.ts) è finita in rissa: chi l'ha fatta scoppiare. Da lì la
-   * musica tace, gli uomini inseguono e il rumore torna a contare
+   * alla festa di nozze di stanotte (partyVilla in items.ts) adesso c'è la rissa: chi l'ha fatta scoppiare. Finché dura
+   * la musica tace e il rumore conta; se il ladro sparisce si calmano (partyCalm)
    */
   partyCaos?: string;
+  /** chi gli invitati hanno visto rubare: inseguono solo loro, e anche dopo li riconoscono */
+  partyWanted?: string[];
+  /** qualcuno ha sparato: scappano tutti, nessuno insegue più, e la festa è finita fino a domani */
+  partyPanic?: boolean;
   /** barricate delle scale crollate già sfondate dal Forte (numero interno del palazzo, COLLAPSED_STAIRS) */
   barricades?: number[];
   /** villette col lucchetto del cancello tagliato (id dell'appartamento, villaId) */
@@ -996,7 +1001,14 @@ export type ClientMessage =
   /** chi abita lì è appena rientrato (shifts.ts): lo dice chi lo vede arrivare, il server decide una volta sola */
   | { t: 'rientro'; apt: string; at: Vec3 }
   /** alla festa di nozze mi hanno visto fare qualcosa di strano (o vestito male due volte): rissa */
-  | { t: 'partyCaos'; at: Vec3 }
+  /** alla festa: mi hanno visto rubare (o ho sparato, `panic`) */
+  | { t: 'partyCaos'; at: Vec3; panic?: boolean }
+  /** nella rissa: mi stanno ancora vedendo (una volta al secondo) */
+  | { t: 'partySeen' }
+  /** qualcuno deve venire a vedere: un rumore forte in casa, o me vestito male (`me`) */
+  | { t: 'partyCheck'; at: Vec3; me?: boolean }
+  /** giacca e scarpe in prestito dallo stender della festa */
+  | { t: 'partyDress' }
   /** la portinaia sveglia del palazzo bi mi ha visto (game/porters.ts) */
   | { t: 'porter'; bi: number }
   /** chi fa il giro della nave ha sentito il mio rumore (harbour.ts) */
@@ -1161,7 +1173,11 @@ export type ServerMessage =
   | { t: 'shut'; door: string; by: string }
   /** chi è rientrato non ha dato la mandata: quella porta si apre senza scasso */
   | { t: 'unlocked'; door: string }
-  | { t: 'partyCaos'; by: string; at: Vec3 }
+  | { t: 'partyCaos'; by: string; at: Vec3; panic?: boolean }
+  /** la rissa è finita: tornano a tavola */
+  | { t: 'partyCalm' }
+  /** un invitato va a vedere lì; `by`: segue questo giocatore, per accompagnarlo fuori */
+  | { t: 'partyCheck'; at: Vec3; by?: string }
   /** l'ascensore del palazzo 19 parte (o riapre le porte): lift.t sono i secondi già passati; by chi l'ha chiamato */
   | { t: 'elevator'; elevator: ElevatorState; by?: string }
   | { t: 'item'; item: string; state: ItemState | null; by: string }

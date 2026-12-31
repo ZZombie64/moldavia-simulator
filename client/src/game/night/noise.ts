@@ -172,13 +172,10 @@ export function createHearing(n: NightParts, wakeStep: (feet: THREE.Vector3) => 
       const heard = noise.take(dt);
       if (!heard) return;
       const { amount: loud, why } = heard;
-      // alla festa la musica copre tutto, finché non scoppia la rissa
-      if (
-        loud > 0.05 &&
-        !isDay &&
-        !inBase(feetPos()) &&
-        !party?.covers(player.feet, !!net.world.partyCaos)
-      )
+      // alla festa la musica copre tutto, finché non scoppia la rissa; in casa, se il baccano è grosso, viene uno a vedere
+      const masked = !isDay && !!party?.covers(player.feet);
+      if (masked && party!.racket(player.feet, loud)) net.send({ t: 'partyCheck', at: feetPos() });
+      if (loud > 0.05 && !isDay && !inBase(feetPos()) && !masked)
         net.send({ t: 'noise', pos: feetPos(), amount: loud, why });
       // chi fa il giro sulle navi del porto si ferma e guarda da questa parte (shared/src/harbour.ts)
       if (!isDay && !st.arrested) {

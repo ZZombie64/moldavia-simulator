@@ -156,8 +156,8 @@ export class Guns {
       // richiama più (porter guarda il suo corpo)
       const dialing = h.who === 'porter' ? this.room.quarter.porters.get(h.bi) : undefined;
       if (dialing) dialing.at = 0;
-      // un invitato colpito: alla festa scoppia il finimondo
-      if (h.who === 'guest') this.room.quarter.partyCaos(userId, to);
+      // un invitato colpito: alla festa scappano tutti
+      if (h.who === 'guest') this.room.quarter.partyCaos(userId, to, true);
       if (
         h.who === 'resident' &&
         weapon === 'fucile' &&
@@ -192,8 +192,8 @@ export class Guns {
         if (!this.room.world.bodies[h.key]) this.room.bodies.set(h.key, {}, userId);
         continue;
       }
-      // un invitato impallinato urla: alla festa scoppia il finimondo lo stesso
-      if (h.who === 'guest') this.room.quarter.partyCaos(userId, c.state.pos);
+      // un invitato impallinato urla: alla festa scappano tutti lo stesso
+      if (h.who === 'guest') this.room.quarter.partyCaos(userId, c.state.pos, true);
       const key = h.who === 'dog' || h.who === 'stray' ? bodyOfHit(h) : null;
       if (!key) continue;
       this.room.bodies.authors.set(key, userId);

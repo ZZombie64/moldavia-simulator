@@ -62,6 +62,8 @@ export type Focus =
   | { type: 'ride'; point: THREE.Vector3; id: JobRide }
   /** il furgone rotto di Navi */
   | { type: 'van'; point: THREE.Vector3 }
+  /** lo stender coi vestiti in prestito, alla festa di nozze */
+  | { type: 'rack'; point: THREE.Vector3 }
   | { type: 'turner'; point: THREE.Vector3 }
   | { type: 'trunk'; point: THREE.Vector3 }
   /** un tasto dell'ascensore: in cabina (il piano dove andare) o sul pianerottolo (chiamarlo lì) */
@@ -253,6 +255,8 @@ export function createAim(n: NightParts) {
       const leaf = loot.leaf(camera, (apt) => isShiftHome(apt) || isVilla(apt));
       if (leaf) focus = { type: 'shut', ...leaf };
     }
+    if (!focus && !player.riding && party && lookingAt(party.rack, 2.8, 0.7))
+      focus = { type: 'rack', point: party.rack };
     // la barca del porto: con le mani piene si carica, anche se si guarda quello che c'è già dentro
     if (
       (!focus || grab.held) &&

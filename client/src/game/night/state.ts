@@ -35,6 +35,8 @@ export class NightState {
   bucket = 0;
   /** ho appena fatto qualcosa che alla festa si nota (preso della roba): secondi che restano */
   strangeT = 0;
+  /** e che roba era (id) */
+  strangeId = '';
   carryWalk = 1;
   /** l'armadio dove sono nascosto */
   hideout: ApartmentInfo | null = null;

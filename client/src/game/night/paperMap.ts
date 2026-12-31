@@ -7,7 +7,15 @@ import { NAVI_PAGE, drawNavi } from '../map/navi';
 import { createPen, type Pen } from '../map/pen';
 import { QUARTER_PAGE, drawQuarter } from '../map/quarter';
 import { drawMarks, drawTips, type MapMarks } from '../map/sheet';
-import { shiftMarks, shiftTipsHtml, tipsFor, tipsHtml } from '../map/tips';
+import {
+  shiftMarks,
+  shiftTipsHtml,
+  tipsFor,
+  tipsHtml,
+  weddingHtml,
+  weddingMark,
+  weddingTag,
+} from '../map/tips';
 
 /** il seme del bottino della notte che viene (come lo calcola il server) */
 const lootSeedFor = (gang: GangState) => gangSeed(CITY_SEED, gang);
@@ -73,7 +81,8 @@ export function createPaperMap({
     const drawing = navi
       ? drawNavi(base, { seed, heist })
       : drawQuarter(base, city, { seed, bridge: !!now.bridge || heist });
-    const after = drawTips(base, drawing, tips, navi ? 11 : 10.5);
+    let after = drawTips(base, drawing, tips, navi ? 11 : 10.5);
+    if (!navi && !heist) after = drawTips(base, after, weddingMark(seed), 10.5, weddingTag);
     if (navi)
       drawTips(
         base,
@@ -89,12 +98,15 @@ export function createPaperMap({
     if (on === shown && inNavi === navi) return;
     [shown, navi] = [on, inNavi];
     sheet.classList.toggle('hidden', !on);
-    notes.classList.toggle('hidden', !on || !(tips.length || shifts.length));
+    notes.classList.toggle(
+      'hidden',
+      !on || !(tips.length || shifts.length || weddingMark(seed).length),
+    );
     sheet.classList.toggle('navi', inNavi);
     if (!on) return;
     drawStill();
     notes.querySelector('div')!.innerHTML =
-      tipsHtml(tips, isDay ? net.lobby.gang : gang) + shiftTipsHtml(shifts);
+      tipsHtml(tips, isDay ? net.lobby.gang : gang) + weddingHtml(seed) + shiftTipsHtml(shifts);
     // con tante soffiate, o con la finestra bassa, il foglietto si stringe; poi se ne va l'elenco della roba
     notes.classList.remove('many', 'low');
     for (const c of ['many', 'low'])

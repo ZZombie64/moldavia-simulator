@@ -177,6 +177,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
         phys: d.phys,
         clock: () => seconds(),
         blocked: sightBlocked,
+        nav: d.nav,
       })
     : null;
   /** le portinaie delle scale che ce l'hanno (game/porters.ts) */

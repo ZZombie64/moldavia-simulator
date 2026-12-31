@@ -13,6 +13,8 @@ import {
   villaAway,
   type GangState,
   outingText,
+  partyVilla,
+  weddingRule,
   shiftTips,
 } from '@game/shared';
 import type { ApartmentInfo } from '../../world/apartments/apartment';
@@ -97,6 +99,23 @@ function aptFlat(id: string) {
     `piso ${dn} · ${floor ? `planta ${floor}` : 'baja'} ${side === 'L' ? 'izq.' : 'der.'}`,
   );
 }
+/** Stanotte c'è un matrimonio: lo sa tutto il quartiere, non è una soffiata. Dove, come ci si veste, cosa c'è */
+export const weddingMark = (lootSeed: number) => {
+  const apt = partyVilla(lootSeed);
+  return apt ? [{ apt: { id: apt } }] : [];
+};
+/** com'è scritto sulla carta (al più cinque lettere: una riga sola) */
+export const weddingTag = () => L('NOZZE', 'PARTY', 'BODA');
+export function weddingHtml(lootSeed: number) {
+  const apt = partyVilla(lootSeed);
+  if (!apt) return '';
+  return `<h3>${L('STANOTTE C’È UN MATRIMONIO', 'THERE’S A WEDDING TONIGHT', 'ESTA NOCHE HAY UNA BODA')}</h3><p class="boda"><strong>${aptHouse(apt)}</strong>. ${L(
+    `Per passare da invitato: ${weddingRule()}. Se non ce l’hai, c’è uno stender accanto al tendone.`,
+    `To pass for a guest: ${weddingRule()}. If you have none, there’s a rack beside the tent.`,
+    `Para pasar por invitado: ${weddingRule()}. Si no tienes, hay un perchero junto a la carpa.`,
+  )}</p>`;
+}
+
 /** «a4-2-L» → «palazzo 7, int. 5» */
 const aptName = (id: string) =>
   [aptHouse(id), aptFlat(id).split(' · ')[0]].filter(Boolean).join(', ');

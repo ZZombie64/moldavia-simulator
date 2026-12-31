@@ -8,6 +8,7 @@ import {
   fullOutfit,
   gearOf,
   ownsCloth,
+  weddingCloth,
   type GangState,
   type Outfit,
   type Role,
@@ -153,7 +154,7 @@ export class ClothesShop extends Shop<ClothesDeps> {
           ? `<button class="buy" disabled>${L('CE L’HAI', 'OWNED', 'LO TIENES')}</button>`
           : buyButton(`vest:${this.part}:${i}`, o, g);
         const cls = this.trying[this.part] === i ? ' try' : worn[this.part] === i ? ' on' : '';
-        return `<div class="card${cls}${mine ? ' off' : ''}"><button class="look" data-look="${i}">${swatch}<span><b>${o.name}</b>${o.desc ? `<small>${o.desc}</small>` : ''}</span></button>${btn}</div>`;
+        return `<div class="card${cls}${mine ? ' off' : ''}"><button class="look" data-look="${i}">${swatch}<span><b>${o.name}</b>${o.desc ? `<small>${o.desc}</small>` : ''}${weddingCloth(this.part, i) ? `<small>${L('✓ va bene per i matrimoni', '✓ fine for weddings', '✓ vale para las bodas')}</small>` : ''}</span></button>${btn}</div>`;
       })
       .join('');
     return {
