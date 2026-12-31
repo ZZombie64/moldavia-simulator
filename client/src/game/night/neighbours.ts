@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { L, isVilla, type Vec3, fullOutfit } from '@game/shared';
+import { L, isVilla, itemOf, type Vec3, weddingLack } from '@game/shared';
 import { sfx } from '../../audio/sfx';
 import { BUCKET_SECS, TRAP_NAME } from '../../items/traps';
 import { toast } from '../../ui/screens';
-import { dressedForWedding } from '../party';
 import type { Body } from './body';
 import type { NightParts } from './parts';
 
@@ -27,7 +26,6 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
     villaTvs,
     villaGates,
     traps,
-    partyHome,
     party,
     porters,
     guards,
@@ -41,6 +39,9 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
   /** appartamenti in cui lo Scassinatore ha già fiutato le trappole */
   const sniffed = new Set<string>();
   type People = { id: string; pos: THREE.Vector3 }[];
+  /** quello che ho addosso adesso, coi vestiti presi in prestito alla festa */
+  const myOutfit = () =>
+    st.others.find((p) => p.id === net.selfId)?.outfit ?? net.lobby.gang.outfits?.[net.selfId];
   const mates = (): People =>
     st.others
       .filter((p) => p.id !== net.selfId && !p.arrested && !p.hidden)
@@ -377,33 +378,70 @@ export function createNeighbours(n: NightParts, body: Body, hearing: { glare(dt:
   /** la festa di nozze: chi mi vede, la hora, la rissa */
   function partyStep(dt: number, people: People) {
     if (party) {
+      const { world } = net;
+      const mood = world.partyPanic ? 'panico' : world.partyCaos ? 'rissa' : 'festa';
+      const held = grab.held && itemOf(world.lootSeed, grab.held.id);
+      const taken = st.strangeT > 0 ? itemOf(world.lootSeed, st.strangeId) : null;
       const pv = party.update(
         dt,
         {
           feet: player.feet,
-          dressed: dressedForWedding(fullOutfit(net.lobby.gang.outfits?.[net.selfId])),
-          strange:
-            st.strangeT > 0 ||
-            !!view.weapon ||
-            !!grab.held ||
-            !!lift.held ||
-            !!partyHome?.inHouse(player.feet),
-          gone: !!st.down || !!st.hideout,
+          lack: weddingLack(myOutfit()),
+          armed: !!view.weapon,
+          taking: !taken
+            ? null
+            : !taken.party
+              ? 'roba'
+              : taken.kind === 'regalo'
+                ? 'buste'
+                : 'festa',
+          carry: lift.held ? 'corpo' : !grab.held ? null : held?.party ? 'festa' : 'roba',
+          gone: !!st.down || !!st.hideout || st.arrested,
         },
-        [player.feet, ...people.filter((p) => p.id !== net.selfId).map((p) => p.pos)],
-        !!net.world.partyCaos,
+        [
+          {
+            id: net.selfId,
+            pos: player.feet,
+            armed: !!view.weapon,
+            down: !!st.down,
+            hidden: !!st.hideout || st.arrested,
+          },
+          ...st.others
+            .filter((p) => p.id !== net.selfId)
+            .map((p) => ({
+              id: p.id,
+              pos: people.find((q) => q.id === p.id)?.pos ?? new THREE.Vector3(...p.pos),
+              armed: !!p.weapon,
+              down: !!p.down,
+              hidden: !!p.hidden || p.arrested,
+            })),
+        ],
+        mood,
+        world.partyWanted ?? [],
       );
       for (const l of pv.lines) toast(l);
       if (pv.caught) net.send({ t: 'partyCaos', at: pv.caught.toArray() as Vec3 });
+      if (pv.seen) net.send({ t: 'partySeen' });
+      if (pv.escort) net.send({ t: 'partyCheck', at: player.feet.toArray() as Vec3, me: true });
       if (pv.hit) {
         toast(
           L(
-            'Gli invitati ti prendono a pugni!',
-            'The wedding guests start punching you!',
-            '¡Los invitados te están dando puñetazos!',
+            'Un pugno! Scappa: se non ti vedono più si calmano.',
+            'A punch! Run: once they lose sight of you they calm down.',
+            '¡Un puñetazo! Huye: si te pierden de vista se calman.',
           ),
         );
         body.fall(pv.hit);
+      }
+      if (pv.out) {
+        toast(
+          L(
+            '«Fuori! Questa è una festa di famiglia.» Ti spinge via.',
+            '“Out! This is a family party.” He shoves you away.',
+            '«¡Fuera! Esto es una fiesta familiar.» Te empuja.',
+          ),
+        );
+        body.fall(pv.out);
       }
       if (pv.danceTo) {
         const f = player.feet;

@@ -534,9 +534,9 @@ export function createGuns(n: {
         if (key) lift.shot(key, push, mine);
       }
     }
-    // alla festa uno sparo vicino (vero, non a piombini) fa scoppiare la rissa: lo dice chi ha sparato
-    if (mine && party && !bb && !net.world.partyCaos && party.near(from))
-      net.send({ t: 'partyCaos', at: from.toArray() as Vec3 });
+    // alla festa uno sparo vicino (vero, non a piombini né col silenziatore) fa scappare tutti: lo dice chi ha sparato
+    if (mine && party && !bb && !quiet && !net.world.partyPanic && party.near(from))
+      net.send({ t: 'partyCaos', at: from.toArray() as Vec3, panic: true });
     if (mine && hits.length && bb) {
       const dog = hits.some((h) => h.who === 'dog' || h.who === 'stray');
       const person = hits.some((h) =>

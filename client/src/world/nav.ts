@@ -670,6 +670,7 @@ export function createNav(city: City, phys: Physics) {
       else openGates.delete(bi);
     },
     outdoor,
+    walled,
     /** quota del terreno all'aperto */
     heightAt: city.heightAt,
     /** Punti da seguire per andare da `from` a `to` (l'ultimo è `to`). */

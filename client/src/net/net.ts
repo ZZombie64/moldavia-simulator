@@ -239,7 +239,12 @@ export function connect(session: Session, how?: Choice): Promise<Net> {
           if (net.world.heist) net.world.heist = msg.heist;
           break;
         case 'partyCaos':
-          net.world.partyCaos = msg.by;
+          net.world.partyCaos ??= msg.by;
+          if (!net.world.partyWanted?.includes(msg.by)) (net.world.partyWanted ??= []).push(msg.by);
+          if (msg.panic) net.world.partyPanic = true;
+          break;
+        case 'partyCalm':
+          net.world.partyCaos = undefined;
           break;
         case 'heard':
           ((net.world.heard ??= {})[msg.bi] ??= []).push(msg.noise);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, OUTFIT, hashSeed, mulberry32, type Outfit } from '@game/shared';
+import { L, hashSeed, lackText, mulberry32, type WeddingPiece } from '@game/shared';
 import { assetMesh, type AssetOpts } from '../assets';
 import { raiseArm, sitDrop, sitLegs } from '../assets/gente';
 import { sfx } from '../audio/sfx';
@@ -8,6 +8,7 @@ import { createWobble } from '../characters/wobble';
 import { gaitOf } from '../npc/acting';
 import type { RGB } from '../render/clay';
 import type { PointLight } from '../render/lights';
+import type { Nav } from '../world/nav';
 import type { Physics } from '../world/physics';
 import { createRagdoll, type PersonLook, type Ragdoll } from '../characters/ragdoll';
 import { SEATED, STANDING, placed, type ShotTarget } from '../combat/shooting';
@@ -16,10 +17,17 @@ import { PARTY, VILLA, type VillaInfo } from '../world/apartments/villa';
 // La festa di nozze in una villetta (docs/design.md, «Le villette», colpo 2). Una notte su quattro, in una delle
 // villette sulla strada sterrata (partyVilla in shared/items.ts): il tendone davanti al cancello, due tavolate, la
 // banda, la famiglia e gli invitati tutti fuori e svegli (in casa non dorme nessuno: npc/residents.ts li salta).
-// - Si entra vestiti bene (dressedForWedding): vestiti male, chi ti vede ti squadra; la seconda volta chiama il
-//   padre della sposa, ed è rissa.
-// - Chi ti vede fare qualcosa di strano (roba in mano, l'arma fuori, in casa, prendere qualcosa) grida: rissa.
-// - Finché suona la musica il rumore non conta (covers).
+// Rifatta da capo il 31 dicembre (Phil: «rubare è praticamente impossibile… un minimo di rumore… passano attraverso i
+// muri… anche se gli sparo gli altri continuano»):
+// - Vestiti (weddingLack in shared/wedding.ts): una giacca e un paio di scarpe comprate. Chi non ce l'ha le prende in
+//   prestito dallo stender accanto al tendone, fino all'alba.
+// - Il sospetto, una barra: sale finché qualcuno ti vede fare qualcosa di strano, tanto più in fretta quanto è vicino e
+//   quanto è grave; scende quando non ti guarda nessuno. Piena: se stavi rubando è rissa; se eri solo vestito male, o
+//   in casa dove non dovevi, uno solo viene ad accompagnarti fuori.
+// - In casa la musica copre i rumori piccoli. Se il baccano è grosso viene a vedere uno solo (check), e poi se ne va.
+// - La rissa: inseguono in tre, solo chi hanno visto rubare, e passano dalla porta (nav.path, e mai oltre un muro).
+//   Se non lo vedono più si calmano (lo decide il server). Un'arma puntata li tiene a distanza.
+// - Uno sparo: scappano tutti, nessuno insegue più, e la festa è finita (partyPanic).
 // - Ogni due minuti la hora: chi è vicino al cerchio viene preso per mano e balla mezzo minuto; chi balla non guarda
 //   niente, e le buste le tiene d'occhio solo il padrino (o la madrina, a turno). Una hora sì e una no ci vanno anche
 //   i padrini: le buste restano sole (Phil, 17 dicembre: ci vuole una vera occasione).
@@ -27,10 +35,7 @@ import { PARTY, VILLA, type VillaInfo } from '../world/apartments/villa';
 //   in piedi a guardare lui; chi brinda non guarda altro.
 // - Ognuno fa la sua: chi mangia, chi chiacchiera col vicino, chi beve, chi esce a fumare oltre lo steccato, l'ubriaco
 //   che barcolla, due che chiacchierano in piedi; la banda suona davvero (soffietto, tromba alla bocca, bacchette).
-// - Si possono colpire come gli altri (ShotHit «guest», corpo «invitato»): stesi, morti, ragdoll; un colpo e scoppia la
-//   rissa (il server, o chi spara vicino).
-// - La rissa la decide il server (partyCaos): la musica tace, gli uomini inseguono e menano, le donne strillano; il
-//   miliziano invitato chiama i colleghi dopo un po' (server/room.ts).
+// - Si possono colpire come gli altri (ShotHit «guest», corpo «invitato»): stesi, morti, ragdoll.
 // Chi sta dove dipende solo dall'ora della notte e dal seme: tutti vedono la stessa festa.
 
 /** la hora: ogni quanto parte, quanto dura, e quando parte la prima (s dall'inizio della notte) [proposta] */
@@ -54,19 +59,55 @@ const SMOKE_FOR = 25;
 const WALK = 1.6;
 /** chi ti sta così vicino ti vede comunque, da qualunque parte guardi */
 const CLOSE = 1.0;
+/** la nonna: ogni quanto fa un giro, e quanto resta in cucina (s) */
+const NONNA_EVERY = 90;
+const NONNA_IN = 10;
 /** quanto lontano e quanto largo guardano gli invitati [proposta] */
 const SIGHT = 8;
 const HALF_FOV = THREE.MathUtils.degToRad(55);
-/** vestito male: dopo quanto ti notano (s di sguardi), e quanto prima di rinotarti */
-const STARE = 1.4;
-const STARE_GAP = 8;
-/** la rissa: quanto corrono, quanto vicino menano, ogni quanto, e per quanto ti inseguono (s) [proposta] */
+/** il sospetto (0–1): quanto sale al secondo se chi guarda è vicino, e quanto scende quando non guarda nessuno [proposta] */
+const RATE = {
+  /** l'arma in mano, o qualcuno in braccio */
+  arma: 1.2,
+  /** la mano nella roba degli altri */
+  prende: 0.7,
+  /** le buste, sotto il naso del padrino o della madrina di guardia */
+  buste: 1.8,
+  /** roba grossa in braccio */
+  porta: 0.4,
+  /** vino o maiale, vestito bene: pare uno che dà una mano in cucina */
+  aiuta: 0.1,
+  /** in casa: vestito bene cercavi il bagno */
+  casa: 0.45,
+  bagno: 0.12,
+  vestito: 0.3,
+  /** uno che hanno già visto rubare */
+  noto: 0.35,
+};
+type Reason = keyof typeof RATE;
+/** per questi, a barra piena, è rissa; per gli altri ti accompagnano fuori */
+const CRIME: Reason[] = ['arma', 'prende', 'buste', 'porta', 'aiuta', 'noto'];
+const COOL = 0.12;
+/** chi viene ad accompagnarti fuori arriva fin qui, e resta a guardare per tanto (s) */
+const LOOK_FOR = 5;
+const CHECK_FOR = 24;
+/** il baccano in casa oltre la musica: quanto ne copre ogni mezzo secondo, e quanto ne serve perché uno venga */
+const MASKED = 2.5;
+const RACKET = 4;
+/** la rissa: in quanti inseguono, quanto corrono (chi corre scappa), quanto vicino menano e ogni quanto [proposta] */
+const CHASERS = 3;
 const CHASE_SPEED = 3.7;
 const HIT_RANGE = 0.9;
-/** fra un pugno e l'altro a me, chiunque lo dia: il tempo di rialzarsi e scappare */
-const HIT_GAP = 6;
-const CHASE_FOR = 60;
-const CHASE_REACH = 30;
+const HIT_GAP = 7;
+/** dopo un pugno si fermano un attimo: il tempo di rialzarsi e scappare */
+const HIT_REST = 4;
+/** oltre la strada non vanno: chi è fin là l'ha scampata (m dal cerchio del ballo) */
+const CHASE_REACH = 18;
+/** da quanto lontano vedono chi inseguono, e per quanto vanno dove l'hanno visto l'ultima volta (s) */
+const CHASE_SIGHT = 14;
+const LOST = 6;
+/** un'arma puntata: si fermano a tanto */
+const HANDS_UP = 7;
 /** fin dove la musica copre il rumore (m dal tendone) */
 const COVER = 30;
 /** il padrino e la madrina fanno la guardia alle buste a turno (s), e guardano le buste o il ballo */
@@ -82,13 +123,6 @@ const PALETTE: RGB[] = [
   [0.4, 0.42, 0.46],
   [0.62, 0.5, 0.2],
 ];
-
-/** Giacca buona (pelle, cappotto, quella della NAVI, la bundiță, l'abito, o nera o bianca) e scarpe che non siano da ginnastica. */
-export function dressedForWedding(o: Outfit) {
-  const j = OUTFIT.jacket[o.jacket];
-  const jacket = !!j && ['pelle', 'cappotto', 'navi', 'bundita', 'abito'].includes(j.shape ?? '');
-  return (jacket || o.jacket === 1 || o.jacket === 2) && o.shoes !== 0;
-}
 
 /** l'anca di chi siede sulla panca della tavolata (m da terra) */
 const BENCH_HIP = 0.46;
@@ -124,6 +158,11 @@ interface Guest {
   /** chi chiacchiera in piedi: dove sta e verso chi guarda */
   spot: THREE.Vector3 | null;
   face: THREE.Vector3 | null;
+  /** fuori dal suo posto (insegue, va a vedere, scappa): dove va e per dove passa; poi ci torna a piedi */
+  stray: boolean;
+  goal: THREE.Vector3 | null;
+  way: THREE.Vector3[];
+  replan: number;
 }
 /** un numero da 0 a 1 da due interi: chi fa cosa adesso, uguale su ogni schermo */
 const hash01 = (a: number, b: number) => {
@@ -132,22 +171,43 @@ const hash01 = (a: number, b: number) => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 
+/** uno della banda: il primo sono io */
+export interface PartyThief {
+  id: string;
+  pos: THREE.Vector3;
+  /** arma in mano */
+  armed: boolean;
+  /** a terra */
+  down: boolean;
+  /** nascosto: non lo vede nessuno */
+  hidden: boolean;
+}
 export interface PartyMe {
   feet: THREE.Vector3;
-  /** vestito per un matrimonio */
-  dressed: boolean;
-  /** sta facendo qualcosa di strano (roba in mano, arma fuori, appena preso qualcosa, in casa) */
-  strange: boolean;
+  /** cosa manca per passare da invitato (weddingLack) */
+  lack: WeddingPiece[];
+  armed: boolean;
+  /** appena preso: le buste, il vino o il maiale della festa, altra roba */
+  taking: 'buste' | 'festa' | 'roba' | null;
+  /** in braccio: roba della festa, altra roba, una persona */
+  carry: 'festa' | 'roba' | 'corpo' | null;
   /** a terra, arrestato, nascosto: non lo vede nessuno */
   gone: boolean;
 }
+/** com'è la festa adesso: tranquilla, rissa, o tutti in fuga */
+export type PartyMood = 'festa' | 'rissa' | 'panico';
 
 export interface PartyEvents {
   lines: string[];
-  /** mi hanno visto: rissa (da mandare al server), e dove */
+  /** mi hanno visto rubare: rissa (da mandare al server), e dove */
   caught: THREE.Vector3 | null;
-  /** un invitato mi ha menato: la spinta */
+  /** nella rissa: mi vedono ancora (da mandare al server) */
+  seen: boolean;
+  /** qualcuno mi venga ad accompagnare fuori (da mandare al server) */
+  escort: boolean;
+  /** un invitato mi ha menato, o mi ha spinto fuori: la spinta */
   hit: THREE.Vector3 | null;
+  out: THREE.Vector3 | null;
   /** sto ballando la hora: dove devo essere adesso */
   danceTo: THREE.Vector3 | null;
 }
@@ -161,6 +221,7 @@ export function createParty(o: {
   /** secondi dall'inizio della notte (uguale per tutti) */
   clock: () => number;
   blocked: (a: THREE.Vector3, b: THREE.Vector3) => boolean;
+  nav: Pick<Nav, 'path' | 'walled'>;
 }) {
   const { scene, villa: v } = o;
   const rnd = mulberry32(hashSeed(o.seed, `${v.apt}/festa`));
@@ -194,6 +255,17 @@ export function createParty(o: {
     const c = at(t.x, t.z, 0.4);
     return o.phys.box(c.x, c.y, c.z, 0.85, 0.4, 2.0, [0, v.turn, 0]);
   });
+  // lo stender coi vestiti buoni in prestito, e le scarpe: fuori dal tendone, verso la strada
+  const RACK = { x: 12.4, z: -7.2 };
+  const rack = at(RACK.x, RACK.z);
+  add('stender-vestiti', rack, v.turn + Math.PI / 2, { variant: 'lunghe', rnd });
+  add('scaffale-scarpe', at(RACK.x - 1.9, RACK.z), v.turn - Math.PI / 2, { variant: 'uomo', rnd });
+  colliders.push(
+    o.phys.box(rack.x, rack.y + 0.8, rack.z, 0.85, 0.8, 0.25, [0, v.turn, 0]),
+    ((c) => o.phys.box(c.x, c.y, c.z, 0.9, 0.95, 0.2, [0, v.turn, 0]))(
+      at(RACK.x - 1.9, RACK.z, 0.95),
+    ),
+  );
   const lights: PointLight[] = [-2.6, 2.6].map((z) => ({
     pos: at(PARTY.tent.x, z, 2.7),
     col: new THREE.Vector3(1.0, 0.75, 0.42).multiplyScalar(1.6),
@@ -230,6 +302,10 @@ export function createParty(o: {
       extra: null,
       spot: null,
       face: null,
+      stray: false,
+      goal: null,
+      way: [],
+      replan: 0,
     };
     guests.push(g);
     return g;
@@ -243,7 +319,7 @@ export function createParty(o: {
     const pos = at(tb.x + mz, tb.z - mx);
     const yaw = yawTo(pos, at(tb.x, tb.z - mx));
     g.seat = { pos, yaw };
-    g.stand = at(tb.x + mz * 1.6, tb.z - mx);
+    g.stand = at(tb.x + mz * 1.2, tb.z - mx);
     g.pos.copy(pos);
     g.yaw = yaw;
     g.seated = true;
@@ -271,6 +347,7 @@ export function createParty(o: {
     drunk.seat = null;
     // sta già in piedi nel passaggio fra le tavolate (drunkAt, più sotto)
     drunk.pos.copy(at(11.2, 0.9));
+    drunk.stand.copy(drunk.pos);
   }
   // due che chiacchierano in piedi in fondo al tendone, lontano dalle buste
   (
@@ -332,6 +409,8 @@ export function createParty(o: {
   );
   /** dove si fuma: oltre lo steccato, in fondo, fuori dal tendone */
   const smokeSpot = at(8.9, -6.4);
+  /** il passaggio in mezzo al tendone, davanti al cancello */
+  const middle = at(10.6, 0);
   /** l'ubriaco barcolla qui, nel passaggio fra le tavolate */
   const drunkAt = at(11.2, 0.9);
   /** chi parla al brindisi: il padre della sposa, in mezzo al tendone */
@@ -339,18 +418,36 @@ export function createParty(o: {
   const toastSpot = at(12.4, 0.6);
   dancers.forEach((g, i) => (g.slot = i));
 
+  // il primo percorso costa un quarto di secondo (la griglia della strada si prepara lì): si paga mentre carica la notte
+  o.nav.path(middle, at(20, 0));
+
   // ---- stato
-  let caosAt = -1;
+  let mood: PartyMood = 'festa';
   let hitAt = -HIT_GAP;
   const music = createWeddingBand();
-  let stare = 0;
-  let stared = -STARE_GAP;
-  let warned = false;
+  /** il sospetto su di me (0–1) */
+  let suspicion = 0;
+  /** fino a quando un guaio appena visto conta come furto */
+  let crimeUntil = 0;
+  const said = new Map<string, number>();
+  let greeted = false;
+  let racket = 0;
+  let racketAt = 0;
+  let seenAt = -9;
+  /** dove hanno visto l'ultima volta quelli che inseguono, e quando */
+  const known = new Map<string, { pos: THREE.Vector3; t: number; now: boolean }>();
+  /** chi è andato a vedere: dove, o dietro a chi */
+  let check: { g: Guest; at: THREE.Vector3; by?: string; t0: number; there: number } | null = null;
+  /** quanti percorsi si possono ancora calcolare in questo giro */
+  let plans = 0;
   let lookIn = 0;
   let wasDance = false;
   let wasToast = false;
   /** per le prove: chi mi ha visto l'ultima volta */
   let caughtBy: number[] = [];
+  let nearMe = false;
+  let nonnaBack = false;
+  let lookAt = 0;
   /** io nel cerchio: da che angolo sono partito e quando */
   let mine: { a: number; t0: number } | null = null;
   const tmp = new THREE.Vector3();
@@ -387,16 +484,121 @@ export function createParty(o: {
   const inDance = (g: Guest, t: number) =>
     g.slot >= 0 &&
     (padrini(t) || (g.role !== 'padrino' && g.role !== 'madrina') || g.role !== guard(t));
-  /** cammina verso to; true quando ci è arrivato */
-  const walkTo = (g: Guest, to: THREE.Vector3, speed: number, dt: number) => {
-    tmp.copy(to).sub(g.pos).setY(0);
-    const d = tmp.length();
-    if (d < 0.05) return true;
-    g.pos.addScaledVector(tmp.normalize(), Math.min(d, speed * dt));
-    g.pos.y = to.y;
-    g.yaw = Math.atan2(-tmp.x, -tmp.z);
-    return d < 0.1;
+  // le tavolate, da girarci attorno: la griglia della milizia non le conosce (ci sono solo stanotte)
+  const TABLES = PARTY.tables.map(
+    (tb) => [tb.x - 0.45, tb.x + 0.45, tb.z - 2.1, tb.z + 2.1] as const,
+  );
+  const crosses = (
+    [ax, az]: [number, number],
+    [bx, bz]: [number, number],
+    [x0, x1, z0, z1]: (typeof TABLES)[number],
+  ) => {
+    let [t0, t1] = [0, 1];
+    for (const [a, d, lo, hi] of [
+      [ax, bx - ax, x0, x1],
+      [az, bz - az, z0, z1],
+    ] as const) {
+      if (Math.abs(d) < 1e-6) {
+        if (a <= lo || a >= hi) return false;
+        continue;
+      }
+      const [u, w] = [(lo - a) / d, (hi - a) / d];
+      t0 = Math.max(t0, Math.min(u, w));
+      t1 = Math.min(t1, Math.max(u, w));
+    }
+    return t0 < t1;
   };
+  /** il prossimo passo per andare da a a b senza camminare sulle tavolate */
+  const around = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const [la, lb] = [local(a), local(b)];
+    for (const tb of TABLES) {
+      if (!crosses(la, lb, tb)) continue;
+      const corners = [tb[0] - 0.25, tb[1] + 0.25].flatMap((x) =>
+        [tb[2] - 0.25, tb[3] + 0.25].map((z) => [x, z] as [number, number]),
+      );
+      const len = (p: [number, number], q: [number, number]) =>
+        Math.hypot(p[0] - q[0], p[1] - q[1]);
+      let best: [number, number] | null = null;
+      let short = Infinity;
+      for (const c of corners) {
+        if (crosses(la, c, tb) || len(la, c) < 0.08) continue;
+        const rest = crosses(c, lb, tb)
+          ? Math.min(
+              ...corners
+                .filter((k) => !crosses(c, k, tb) && !crosses(k, lb, tb))
+                .map((k) => len(c, k) + len(k, lb)),
+            )
+          : len(c, lb);
+        if (len(la, c) + rest < short) [short, best] = [len(la, c) + rest, c];
+      }
+      if (best) return at(best[0], best[1]);
+    }
+    return b;
+  };
+  /** cammina verso to, sotto il tendone e lì attorno; true quando ci è arrivato */
+  const walkTo = (g: Guest, to: THREE.Vector3, speed: number, dt: number) => {
+    const next = around(g.pos, to);
+    tmp.copy(next).sub(g.pos).setY(0);
+    const d = tmp.length();
+    if (d < 0.05) return next === to;
+    g.pos.addScaledVector(tmp.normalize(), Math.min(d, speed * dt));
+    g.pos.y = next.y;
+    g.yaw = Math.atan2(-tmp.x, -tmp.z);
+    return next === to && d < 0.1;
+  };
+  /**
+   * Va fin lì passando per dove si passa: la strada, il cancello, la porta, le stanze (gli stessi punti della milizia).
+   * Un muro davanti non si attraversa mai: ci si ferma e si cerca un'altra strada. True quando è arrivato
+   */
+  const go = (g: Guest, to: THREE.Vector3, speed: number, dt: number) => {
+    g.stray = true;
+    g.replan -= dt;
+    if (g.replan <= 0 && plans > 0 && (!g.goal || !g.way.length || g.goal.distanceTo(to) > 0.6)) {
+      if (g.goal && !g.way.length && g.pos.distanceTo(to) < 0.4) return true;
+      plans--;
+      g.goal = to.clone();
+      g.way = o.nav.path(g.pos, to);
+      g.replan = 0.6;
+    }
+    const goal = g.way[0];
+    if (!goal) return false;
+    const next = around(g.pos, goal);
+    tmp.copy(next).sub(g.pos).setY(0);
+    const d = tmp.length();
+    if (d < 0.15) {
+      if (next === goal) g.way.shift();
+      return !g.way.length;
+    }
+    tmp.normalize();
+    const s = Math.min(d, speed * dt);
+    eye.copy(g.pos).addScaledVector(tmp, s + 0.25);
+    if (o.nav.walled(g.pos, eye)) {
+      g.way = [];
+      return false;
+    }
+    g.yaw = Math.atan2(-tmp.x, -tmp.z);
+    g.pos.addScaledVector(tmp, s);
+    // fuori si segue la terra; sui gradini e in casa la quota dei punti
+    const ground = o.heightAt(g.pos.x, g.pos.z);
+    g.pos.y =
+      goal.y > ground + 0.2 || g.pos.y > ground + 0.25
+        ? g.pos.y + ((goal.y - g.pos.y) * s) / d
+        : ground;
+    return false;
+  };
+  /** chi può inseguire o andare a vedere: sempre gli stessi, in fila, su ogni schermo */
+  const tough = guests
+    .filter((g) => g.man && !g.old && g.role !== 'banda' && g.extra !== 'ubriaco')
+    .sort((a, b) => Number(b.role === 'famiglia') - Number(a.role === 'famiglia') || a.i - b.i);
+  /** dove si scappa dagli spari: per la strada e nei prati, lontano dal tendone */
+  const REFUGE = [
+    [27, 9],
+    [27, -10],
+    [21, 20],
+    [21, -21],
+    [30, 1],
+    [13, 25],
+  ].map(([x, z]) => at(x!, z!));
   const pose = (g: Guest, seated: boolean) => {
     // seduti sulla panca: le gambe in avanti, il corpo giù fino al sedile
     if (seated || g.seated) sitLegs(g.tags, BENCH_HIP, seated);
@@ -429,17 +631,222 @@ export function createParty(o: {
     return !o.blocked(eye, chest);
   };
 
+  const say = (ev: PartyEvents, key: string, t: number, line: string, every = 12) => {
+    if (t - (said.get(key) ?? -99) < every) return;
+    said.set(key, t);
+    ev.lines.push(line);
+  };
+  /** cosa si nota di me adesso: la più grave */
+  const oddness = (me: PartyMe, noto: boolean, onDuty: boolean): Reason | null => {
+    if (me.armed || me.carry === 'corpo') return 'arma';
+    // il vino e il maiale li può prendere chiunque sia vestito bene: li sta portando a tavola
+    if ((me.taking ?? me.carry) === 'festa' && !me.lack.length) return 'aiuta';
+    if (me.taking) return onDuty && me.taking === 'buste' ? 'buste' : 'prende';
+    if (me.carry) return 'porta';
+    if (noto) return 'noto';
+    if (v.inHouse(me.feet)) return me.lack.length ? 'casa' : 'bagno';
+    // allo stender ci si può stare vestiti come si vuole
+    if (me.lack.length && inArea(me.feet, 0.5) && me.feet.distanceTo(rack) > 2.6) return 'vestito';
+    return null;
+  };
+  /** il sospetto: sale con chi mi guarda, scende se non mi guarda nessuno */
+  function suspect(
+    dt: number,
+    t: number,
+    me: PartyMe,
+    noto: boolean,
+    dance: boolean,
+    toasting: boolean,
+    onDuty: Role,
+    ev: PartyEvents,
+  ) {
+    if (!greeted && !me.gone && inArea(me.feet, 14)) {
+      greeted = true;
+      ev.lines.push(
+        me.lack.length
+          ? L(
+              `Un matrimonio! Vestito così non passi da invitato: ti serve ${lackText(me.lack)}. Prendi in prestito dallo stender accanto al tendone.`,
+              `A wedding! Dressed like that you won’t pass for a guest: you need ${lackText(me.lack)}. Borrow from the rack beside the tent.`,
+              `¡Una boda! Vestido así no pasas por invitado: te hace falta ${lackText(me.lack)}. Coge algo prestado del perchero junto a la carpa.`,
+            )
+          : L(
+              'Un matrimonio! Sei vestito bene: a mani vuote ti prendono per un parente.',
+              'A wedding! You’re well dressed: empty-handed, they take you for a relative.',
+              '¡Una boda! Vas bien vestido: con las manos vacías te toman por un pariente.',
+            ),
+      );
+    }
+    const watchers = me.gone
+      ? []
+      : guests.filter(
+          (g) =>
+            !g.down &&
+            g.extra !== 'ubriaco' &&
+            !(dance && inDance(g, t) && !g.stray) &&
+            !(toasting && g.role !== 'banda' && g.role !== 'nonna' && !g.stray) &&
+            sees(g, me.feet),
+        );
+    const why = watchers.length
+      ? oddness(
+          me,
+          noto,
+          watchers.some((g) => g.role === onDuty),
+        )
+      : null;
+    if (!why) {
+      suspicion = Math.max(0, suspicion - COOL * dt);
+      return;
+    }
+    const near = Math.min(...watchers.map((g) => g.pos.distanceTo(me.feet)));
+    const eyes = Math.min(1.5, 1 + (watchers.length - 1) * 0.25);
+    suspicion += RATE[why] * dt * eyes * (near < 3 ? 1 : near < 6 ? 0.6 : 0.35);
+    if (CRIME.includes(why)) crimeUntil = t + 3;
+    if (suspicion < 1) {
+      if (suspicion > 0.35) say(ev, why, t, warning(why, me));
+      return;
+    }
+    caughtBy = watchers.map((g) => g.i);
+    if (t < crimeUntil) {
+      suspicion = 0;
+      ev.caught = me.feet.clone();
+      ev.lines.push(
+        watchers.some((g) => g.role === 'nonna')
+          ? L(
+              'La nonna lascia cadere i piatti: «Ladri!»',
+              'Granny drops the plates: “Thieves!”',
+              'A la abuela se le caen los platos: «¡Ladrones!»',
+            )
+          : L('«Al ladro! Fermatelo!»', '“Thief! Stop him!”', '«¡Al ladrón! ¡Paradlo!»'),
+      );
+    } else {
+      suspicion = 0.6;
+      ev.escort = true;
+      say(
+        ev,
+        'fuori',
+        t,
+        L(
+          '«Questo qui chi lo conosce?» Uno viene ad accompagnarti fuori: allontanati.',
+          '“Does anyone know this one?” Someone is coming to see you out: walk away.',
+          '«¿Y este de quién es?» Uno viene a echarte: aléjate.',
+        ),
+      );
+    }
+  }
+  /** a un terzo di barra: cosa stanno notando, e cosa fare */
+  const warning = (why: Reason, me: PartyMe) =>
+    ({
+      arma: () =>
+        L('Ti vedono: mettila via!', 'They can see you: put that away!', '¡Te ven: guarda eso!'),
+      prende: () =>
+        L(
+          'Ti stanno guardando le mani…',
+          'They’re watching your hands…',
+          'Te están mirando las manos…',
+        ),
+      buste: () =>
+        L(
+          'Chi fa la guardia alle buste ti guarda!',
+          'Whoever guards the envelopes is watching you!',
+          '¡Quien vigila los sobres te está mirando!',
+        ),
+      porta: () =>
+        L(
+          'Notano quello che ti porti via: gira alla larga.',
+          'They notice what you’re carrying off: stay clear of them.',
+          'Se fijan en lo que te llevas: pasa de lejos.',
+        ),
+      aiuta: () =>
+        L(
+          '«Dove lo porti?» Per ora ti credono uno della cucina.',
+          '“Where are you taking that?” For now they think you’re kitchen help.',
+          '«¿Adónde lo llevas?» De momento te toman por uno de la cocina.',
+        ),
+      casa: () =>
+        L(
+          '«E tu cosa ci fai in casa?»',
+          '“And what are you doing in the house?”',
+          '«¿Y tú qué haces en la casa?»',
+        ),
+      bagno: () =>
+        L(
+          '«Il bagno è fuori, in fondo al cortile, figliolo.»',
+          '“The toilet’s outside, back of the yard, dear.”',
+          '«El baño está fuera, al fondo del patio, hijo.»',
+        ),
+      vestito: () =>
+        L(
+          `Ti guardano storto: ti serve ${lackText(me.lack)}.`,
+          `They’re giving you looks: you need ${lackText(me.lack)}.`,
+          `Te miran mal: te hace falta ${lackText(me.lack)}.`,
+        ),
+      noto: () =>
+        L(
+          'Ti riconoscono: sei quello di prima!',
+          'They recognise you: you’re the one from before!',
+          'Te reconocen: ¡eres el de antes!',
+        ),
+    })[why]();
+  /** nella rissa: chi vedono ancora di quelli che inseguono (4 volte al secondo) */
+  function watchThieves(t: number, crew: PartyThief[], wanted: readonly string[], ev: PartyEvents) {
+    if (t < lookAt && lookAt - t < 1) return;
+    lookAt = t + 0.25;
+    for (const [n, c] of crew.entries()) {
+      if (!wanted.includes(c.id)) continue;
+      chest.copy(c.pos).setY(c.pos.y + 0.9);
+      const now =
+        !c.hidden &&
+        c.pos.distanceTo(center) < CHASE_REACH &&
+        guests.some((g) => {
+          if (g.down || g.pos.distanceTo(c.pos) > (tough.includes(g) ? CHASE_SIGHT : SIGHT))
+            return false;
+          return !o.blocked(eye.copy(g.pos).setY(g.pos.y + 1.5), chest);
+        });
+      const last = known.get(c.id);
+      if (now) known.set(c.id, { pos: c.pos.clone(), t, now });
+      else if (last) last.now = false;
+      if (now && n === 0 && t - seenAt > 1) {
+        seenAt = t;
+        ev.seen = true;
+      }
+    }
+  }
+
   return {
     apt: v.apt,
     get lights() {
       return lights;
     },
     /** la musica copre il rumore: vicino al tendone, in casa e in cantina, finché non scoppia la rissa */
-    covers(p: THREE.Vector3, caos: boolean) {
-      if (caos) return false;
+    covers(p: THREE.Vector3) {
+      if (mood !== 'festa') return false;
       return p.distanceTo(at(PARTY.tent.x, PARTY.tent.z)) < COVER || v.inHouse(p) || v.inCellar(p);
     },
-    /** sto ballando la hora (niente E, niente clic) */
+    /**
+     * Il rumore che faccio in casa mentre c'è la festa (ogni mezzo secondo): la musica ne copre una parte, il doppio
+     * durante la hora. True quando è troppo e qualcuno deve venire a vedere
+     */
+    racket(p: THREE.Vector3, loud: number) {
+      const t = clock();
+      racket = Math.max(0, racket - (t - racketAt) * 0.3);
+      racketAt = t;
+      if (!v.inHouse(p) || mood !== 'festa') return false;
+      racket += Math.max(0, loud - MASKED * (danceOn(t, false) ? 2 : 1));
+      if (racket < RACKET) return false;
+      racket = 0;
+      return true;
+    },
+    /** uno va a vedere (dal server): lì, o dietro a `by` per accompagnarlo fuori */
+    check(to: THREE.Vector3, by?: string) {
+      const g = tough.find((x) => !x.down);
+      if (g && mood === 'festa') check = { g, at: to, by, t0: clock(), there: 0 };
+    },
+    /** lo stender dei vestiti in prestito */
+    rack: at(RACK.x, RACK.z, 1.1),
+    /** il sospetto da mostrare (null: lontano dalla festa, o festa finita) */
+    get suspicion() {
+      return mood === 'festa' && (suspicion > 0.02 || nearMe) ? suspicion : null;
+    },
     /** uno sparo da lì si sente alla festa: rissa */
     near: (p: THREE.Vector3) => p.distanceTo(center) < COVER + 10,
     /** chi si può colpire: in piedi (o seduto), o a terra ma ancora vivo */
@@ -463,6 +870,8 @@ export function createParty(o: {
         extra: g.extra,
         seated: g.seated,
         down: !!g.down,
+        stray: g.stray,
+        checks: check?.g === g,
         at: v.local(g.pos).map((n) => +n.toFixed(2)),
         arms: [g.tags['braccio-s']?.rotation.x ?? 0, g.tags['braccio-d']?.rotation.x ?? 0].map(
           (n) => +n.toFixed(2),
@@ -491,16 +900,45 @@ export function createParty(o: {
       if (mine && !guests.some((x) => !x.down && x.slot >= 0)) mine = null;
       return g.down;
     },
+    /** sto ballando la hora (niente E, niente clic) */
     get dancing() {
       return !!mine;
     },
-    update(dt: number, me: PartyMe, thieves: THREE.Vector3[], caos: boolean): PartyEvents {
-      const ev: PartyEvents = { lines: [], caught: null, hit: null, danceTo: null };
+    update(
+      dt: number,
+      me: PartyMe,
+      crew: PartyThief[],
+      now: PartyMood,
+      wanted: readonly string[],
+    ): PartyEvents {
+      const ev: PartyEvents = {
+        lines: [],
+        caught: null,
+        seen: false,
+        escort: false,
+        hit: null,
+        out: null,
+        danceTo: null,
+      };
       const t = clock();
-      if (caos && caosAt < 0) {
-        caosAt = t;
-        mine = null;
+      plans = 1;
+      if (now !== mood) {
+        mood = now;
+        check = null;
+        suspicion = 0;
+        if (now === 'rissa') {
+          // il primo posto dove cercare: dov'è adesso chi hanno visto
+          for (const c of crew)
+            if (wanted.includes(c.id)) known.set(c.id, { pos: c.pos.clone(), t, now: true });
+        } else known.clear();
+        if (now !== 'festa') mine = null;
+        for (const g of guests) {
+          g.goal = null;
+          g.way = [];
+          g.replan = 0;
+        }
       }
+      const caos = mood !== 'festa';
       const dance = danceOn(t, caos);
       const onDuty = guard(t);
       // la banda: la hora lenta riparte da capo dopo ogni ballo; se scoppia la rissa si ferma di colpo
@@ -526,6 +964,7 @@ export function createParty(o: {
         );
       }
       const near = !me.gone && inArea(me.feet, 8);
+      nearMe = near;
       if (dance && !wasDance && near && padrini(t))
         ev.lines.push(
           L(
@@ -565,7 +1004,9 @@ export function createParty(o: {
       }
 
       // ---- la gente si muove
-      const runFor = caosAt >= 0 ? t - caosAt : 0;
+      const me0 = crew[0];
+      if (mood === 'rissa') watchThieves(t, crew, wanted, ev);
+      const team = mood === 'rissa' ? tough.filter((g) => !g.down).slice(0, CHASERS) : [];
       const step = (g: Guest, to: THREE.Vector3, speed: number) => {
         const prev = g.pos.clone();
         const there = walkTo(g, to, speed, dt);
@@ -579,10 +1020,27 @@ export function createParty(o: {
         }
         g.g.rotation.z = 0;
         if (g.role === 'nonna') {
-          // avanti e indietro, sempre alla stessa ora per tutti; nella rissa si ferma e strilla
-          if (!caos) {
-            const s = (t * 0.9) % (tripLen * 2);
-            let d = s < tripLen ? s : tripLen * 2 - s;
+          // un giro ogni NONNA_EVERY, sempre alla stessa ora per tutti: porta fuori i piatti, serve ai tavoli, e
+          // rientra in cucina. Solo gli spari la fermano
+          if (mood !== 'panico') {
+            const out = tripLen / 0.9;
+            const s = t % NONNA_EVERY;
+            const back = s >= NONNA_EVERY - out;
+            let d =
+              s < NONNA_IN
+                ? 0
+                : back
+                  ? tripLen - (s - NONNA_EVERY + out) * 0.9
+                  : Math.min(tripLen, (s - NONNA_IN) * 0.9);
+            if (back && !nonnaBack && !me.gone && v.inHouse(me.feet))
+              ev.lines.push(
+                L(
+                  'La nonna sta rientrando in cucina: spostati, o fatti trovare a mani vuote.',
+                  'Granny is coming back to the kitchen: move, or let her find you empty-handed.',
+                  'La abuela vuelve a la cocina: apártate, o que te encuentre con las manos vacías.',
+                ),
+              );
+            nonnaBack = back;
             let i = 1;
             for (; i < trip.length - 1; i++) {
               const l = trip[i]!.distanceTo(trip[i - 1]!);
@@ -594,7 +1052,6 @@ export function createParty(o: {
             const k = Math.min(1, d / Math.max(0.01, a.distanceTo(c)));
             const prev = g.pos.clone();
             g.pos.lerpVectors(a, c, k);
-            const back = s >= tripLen;
             g.yaw = yawTo(back ? c : a, back ? a : c);
             g.wobble.update(dt, g.pos, g.yaw, prev.distanceTo(g.pos) / Math.max(dt, 1e-3));
             arms(g, 1.1, 1.1);
@@ -602,51 +1059,123 @@ export function createParty(o: {
           pose(g, false);
           continue;
         }
-        if (caos) {
-          // la rissa: gli uomini corrono dietro al ladro più vicino, gli altri in piedi a strillare
-          const target = thieves.reduce<THREE.Vector3 | null>(
-            (a, p) => (!a || p.distanceTo(g.pos) < a.distanceTo(g.pos) ? p : a),
-            null,
-          );
-          const chase =
-            g.man &&
-            g.role !== 'banda' &&
-            target &&
-            runFor < CHASE_FOR &&
-            target.distanceTo(center) < CHASE_REACH;
-          if (chase && target) {
-            const prev = g.pos.clone();
-            walkTo(g, target, CHASE_SPEED, dt);
-            g.pos.y = o.heightAt(g.pos.x, g.pos.z);
-            g.wobble.update(dt, g.pos, g.yaw, prev.distanceTo(g.pos) / Math.max(dt, 1e-3));
-            arms(g, 1.4 + Math.sin(t * 9 + g.phase) * 0.6, 1.4 - Math.sin(t * 9 + g.phase) * 0.6);
-            if (
-              !me.gone &&
-              g.pos.distanceTo(me.feet) < HIT_RANGE &&
-              t - hitAt > HIT_GAP &&
-              target === thieves[0]
-            ) {
-              hitAt = t;
-              const push = me.feet.clone().sub(g.pos).setY(0).normalize().multiplyScalar(5);
-              ev.hit = push.setY(1.5);
+        const prev = g.pos.clone();
+        /** le gambe vanno con la strada fatta davvero */
+        const legs = () =>
+          g.wobble.update(dt, g.pos, g.yaw, prev.distanceTo(g.pos) / Math.max(dt, 1e-3));
+        if (mood === 'panico') {
+          // gli spari: via tutti, ognuno verso un angolo diverso; arrivati lì restano con le mani in testa
+          const to = REFUGE[g.i % REFUGE.length]!;
+          tmp.set((g.i % 3) - 1, 0, (g.i % 4) - 1.5);
+          go(g, to.clone().add(tmp), g.old ? 1.8 : g.man ? 3.7 : 3.1, dt);
+          legs();
+          arms(g, 2.6, 2.6 - Math.sin(t * 7 + g.phase) * 0.3, 0.4);
+          pose(g, false);
+          continue;
+        }
+        const k = team.indexOf(g);
+        if (k >= 0) {
+          const prey = wanted
+            .flatMap((id) => {
+              const last = known.get(id);
+              const c = crew.find((x) => x.id === id);
+              return c && last && t - last.t < LOST && last.pos.distanceTo(center) < CHASE_REACH
+                ? [{ ...c, last }]
+                : [];
+            })
+            .sort((a, b) => (a.id < b.id ? -1 : 1));
+          const p = prey[k % Math.max(1, prey.length)];
+          if (p) {
+            const d = g.pos.distanceTo(p.last.pos);
+            const mineNow = p.id === me0?.id;
+            if (p.armed && p.last.now && d < HANDS_UP) {
+              // un'arma in faccia: mani in alto, e indietro piano
+              tmp.copy(g.pos).sub(p.last.pos).setY(0).normalize();
+              const back = g.pos.clone().addScaledVector(tmp, 1);
+              if (d < HANDS_UP - 1.5 && !o.nav.walled(g.pos, back)) walkTo(g, back, 1.3, dt);
+              g.stray = true;
+              g.way = [];
+              g.yaw = yawTo(g.pos, p.last.pos);
+              arms(g, 2.7, 2.7, 0.3);
+            } else if (p.down || (mineNow && t - hitAt < HIT_REST)) {
+              // è a terra: gli stanno attorno a gridare
+              g.yaw = yawTo(g.pos, p.last.pos);
+              arms(g, 1.9 + Math.sin(t * 8 + g.phase) * 0.5, 0.6, 0.2);
+            } else {
+              // non tutti nello stesso punto: chi è dietro aspetta
+              const crowded = team.some((x, j) => j < k && x.pos.distanceTo(g.pos) < 0.65);
+              if (d > 0.7 && !crowded) go(g, p.last.pos, CHASE_SPEED, dt);
+              else if (!p.last.now) g.yaw += dt * 2;
+              arms(g, 1.4 + Math.sin(t * 9 + g.phase) * 0.6, 1.4 - Math.sin(t * 9 + g.phase) * 0.6);
+              if (
+                mineNow &&
+                !me.gone &&
+                t - hitAt > HIT_GAP &&
+                g.pos.distanceTo(me.feet) < HIT_RANGE &&
+                !o.nav.walled(g.pos, me.feet)
+              ) {
+                hitAt = t;
+                ev.hit = me.feet.clone().sub(g.pos).setY(0).normalize().multiplyScalar(5).setY(1.5);
+              }
             }
-          } else if (target && (!g.man || g.old) && runFor < CHASE_FOR) {
-            // il fuggi fuggi: donne e vecchi scappano lontano dal ladro (e dagli spari), le mani nei capelli
-            tmp.copy(g.pos).sub(target).setY(0);
-            if (tmp.lengthSq() < 1e-4) tmp.set(1, 0, 0);
-            const away = g.pos.clone().addScaledVector(tmp.normalize(), 3);
-            const far = g.pos.distanceTo(target) < 14;
-            if (far) {
-              step(g, away, g.old ? 1.4 : 2.8);
-              g.pos.y = o.heightAt(g.pos.x, g.pos.z);
-            } else g.yaw = yawTo(g.pos, target);
-            arms(g, 2.6, 2.6 - Math.sin(t * 7 + g.phase) * 0.3, 0.4);
-          } else {
-            if (g.seated || step(g, g.stand, WALK)) {
-              if (target) g.yaw = yawTo(g.pos, target);
-            }
-            arms(g, 2.4, 2.4 - Math.sin(t * 6 + g.phase) * 0.3, 0.2);
+            legs();
+            pose(g, false);
+            continue;
           }
+        }
+        if (check?.g === g) {
+          const c = check;
+          const who = c.by ? crew.find((x) => x.id === c.by) : undefined;
+          const to = who ? who.pos : c.at;
+          const gone = !!c.by && (!who || (!v.inHouse(who.pos) && !inArea(who.pos, 4)));
+          const there =
+            g.pos.distanceTo(to) < (who ? 1.2 : 0.6) &&
+            Math.abs(g.pos.y - to.y) < 1 &&
+            !o.nav.walled(g.pos, to);
+          if (there && !c.there) c.there = t;
+          if (!c.there) go(g, to, WALK * 1.5, dt);
+          else if (who) {
+            g.yaw = yawTo(g.pos, who.pos);
+            if (who.id === me0?.id && !me.gone && (me.lack.length || v.inHouse(me.feet))) {
+              // fuori: verso la strada
+              ev.out = at(20, 0).sub(at(8, 0)).setY(0).normalize().multiplyScalar(6).setY(1.2);
+              suspicion = 0;
+            }
+          } else g.yaw += Math.sin(t * 1.7) * dt * 2.4;
+          arms(g, there && who ? 1.6 : 0.2, there && who ? 1.6 : 0.9);
+          legs();
+          pose(g, false);
+          if (gone || t - c.t0 > CHECK_FOR || (c.there && (who || t - c.there > LOOK_FOR)))
+            check = null;
+          continue;
+        }
+        if (g.stray) {
+          // finito: torna al suo posto, a piedi, per la strada giusta
+          // (sotto il tendone girando attorno alle tavolate; da fuori prima fino al passaggio in mezzo, se no chi siede
+          // contro lo steccato ci arriverebbe dalla parte del cortile)
+          const [x] = local(g.pos);
+          const tent = inArea(g.pos, 0.6) && x > 8.15;
+          if (
+            tent
+              ? walkTo(g, g.stand, WALK * 1.3, dt)
+              : g.role === 'banda' && go(g, g.stand, WALK * 1.3, dt)
+          ) {
+            g.stray = false;
+            g.goal = null;
+            g.way = [];
+            if (g.role === 'banda') g.yaw = yawTo(g.pos, center);
+          } else if (!tent && g.role !== 'banda') go(g, middle, WALK * 1.3, dt);
+          legs();
+          arms(g, 0, 0);
+          pose(g, false);
+          continue;
+        }
+        if (caos) {
+          // gli altri si alzano a guardare e a gridare, ma non si muovono
+          const last = [...known.values()][0];
+          if (g.role === 'banda' || g.extra || step(g, g.stand, WALK))
+            g.yaw = yawTo(g.pos, last?.pos ?? center);
+          arms(g, 2.4, 2.4 - Math.sin(t * 6 + g.phase) * 0.3, 0.2);
           pose(g, false);
           continue;
         }
@@ -792,60 +1321,9 @@ export function createParty(o: {
 
       // ---- chi mi vede (5 volte al secondo)
       lookIn -= dt;
-      if (!caos && !me.gone && lookIn <= 0) {
+      if (!caos && lookIn <= 0) {
         lookIn = 0.2;
-        const watchers = guests.filter(
-          (g) =>
-            !g.down &&
-            g.extra !== 'ubriaco' &&
-            !(dance && inDance(g, t)) &&
-            !(toasting && g.role !== 'banda' && g.role !== 'nonna'),
-        );
-        const seen = watchers.filter((g) => sees(g, me.feet));
-        if (me.strange && seen.length) {
-          caughtBy = seen.map((g) => g.i);
-          ev.caught = me.feet.clone();
-          ev.lines.push(
-            seen.some((g) => g.role === onDuty)
-              ? L('«Al ladro! Fermatelo!»', '“Thief! Stop him!”', '«¡Al ladrón! ¡Paradlo!»')
-              : seen.some((g) => g.role === 'nonna')
-                ? L(
-                    'La nonna lascia cadere i piatti: «Ladri!»',
-                    'Granny drops the plates: “Thieves!”',
-                    'A la abuela se le caen los platos: «¡Ladrones!»',
-                  )
-                : L(
-                    '«Ehi! Al ladro! Fermatelo!»',
-                    '“Hey! Thief! Stop him!”',
-                    '«¡Eh! ¡Al ladrón! ¡Que no se escape!»',
-                  ),
-          );
-        } else if (!me.dressed && inArea(me.feet, 3) && seen.length && t - stared > STARE_GAP) {
-          stare += 0.2;
-          if (stare >= STARE) {
-            stare = 0;
-            stared = t;
-            if (!warned) {
-              warned = true;
-              ev.lines.push(
-                L(
-                  'Un invitato ti squadra dalla testa ai piedi: «E tu, di chi sei parente?»',
-                  'A guest looks you up and down: “And whose relative are you?”',
-                  'Un invitado te mira de arriba abajo: «¿Y tú de quién eres pariente?»',
-                ),
-              );
-            } else {
-              ev.caught = me.feet.clone();
-              ev.lines.push(
-                L(
-                  '«Questo qui non lo conosce nessuno! Chiamate il padre della sposa!»',
-                  '“Nobody knows this one! Call the bride’s father!”',
-                  '«¡A este no lo conoce nadie! ¡Llamad al padre de la novia!»',
-                ),
-              );
-            }
-          }
-        } else stare = Math.max(0, stare - 0.1);
+        suspect(0.2, t, me, wanted.includes(me0?.id ?? ''), dance, toasting, onDuty, ev);
       }
       return ev;
     },

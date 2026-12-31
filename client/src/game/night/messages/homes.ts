@@ -384,12 +384,47 @@ export function homeMessages(n: NightParts, body: Body) {
     },
     partyCaos(msg) {
       sfx.scream(msg.at);
+      if (!party) return;
+      toast(
+        msg.panic
+          ? L(
+              'Spari alla festa! Scappano tutti: il miliziano invitato corre a un telefono.',
+              'Shots at the wedding! Everyone runs: the off-duty militiaman heads for a phone.',
+              '¡Tiros en la boda! Huyen todos: el miliciano invitado corre a un teléfono.',
+            )
+          : msg.by === net.selfId
+            ? L(
+                'Ti hanno visto! In tre ti inseguono: corri, o nasconditi finché non si calmano.',
+                'They saw you! Three of them are after you: run, or hide until they calm down.',
+                '¡Te han visto! Te persiguen tres: corre, o escóndete hasta que se calmen.',
+              )
+            : L(
+                'Rissa alla festa di nozze! La musica tace.',
+                'A brawl at the wedding! The music stops.',
+                '¡Pelea en la boda! La música se calla.',
+              ),
+      );
+    },
+    partyCalm() {
       if (party)
         toast(
           L(
-            'Rissa alla festa di nozze! La musica tace.',
-            'A brawl at the wedding! The music stops.',
-            '¡Pelea en la boda! La música se calla.',
+            'Gli invitati si calmano e la musica riprende. Chi hanno visto, però, lo riconoscono.',
+            'The guests calm down and the music starts again. But they’ll recognise whoever they saw.',
+            'Los invitados se calman y vuelve la música. Pero a quien vieron lo reconocen.',
+          ),
+        );
+    },
+    partyCheck(msg) {
+      if (!party) return;
+      const at = new THREE.Vector3(...msg.at);
+      party.check(at, msg.by);
+      if (!msg.by && at.distanceTo(player.feet) < 12)
+        toast(
+          L(
+            'Troppo baccano: uno degli invitati viene a vedere in casa. Nasconditi, o fatti trovare a mani vuote.',
+            'Too much racket: one of the guests is coming to look in the house. Hide, or be empty-handed.',
+            'Demasiado jaleo: un invitado viene a mirar en la casa. Escóndete, o que te pille con las manos vacías.',
           ),
         );
     },

@@ -38,6 +38,7 @@ export function createScreen(n: NightParts, promptText: () => string) {
     heist,
     player,
     torchOn,
+    party,
     view,
   } = n;
   /** scrive solo quando cambia: rifare lo stesso HTML a ogni fotogramma costa, e perde il cursore di chi legge */
@@ -209,6 +210,7 @@ export function createScreen(n: NightParts, promptText: () => string) {
               // in banca la barra dice fin dove arrivano i passi
               noise: bank.heard(soleNoise(gear.suole)) ?? Math.min(1, noise.loud / 5),
               alarm: st.alarm / ALARM_CALL,
+              eyes: party?.suspicion ?? null,
               calling: residents.calling()
                 ? 'now'
                 : performance.now() < st.calledUntil

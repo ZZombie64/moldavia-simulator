@@ -218,7 +218,13 @@ export function handleConnection(ws: GameSocket) {
       case 'rientro':
         return room.residents.comesHome(self.id, msg.apt, msg.at);
       case 'partyCaos':
-        return room.quarter.partyCaos(self.id, msg.at);
+        return room.quarter.partyCaos(self.id, msg.at, msg.panic === true);
+      case 'partySeen':
+        return room.quarter.partySeen(self.id);
+      case 'partyCheck':
+        return room.quarter.partyCheck(self.id, msg.at, msg.me === true);
+      case 'partyDress':
+        return room.quarter.partyDress(self.id);
       case 'porter':
         return room.quarter.porter(self.id, msg.bi);
       case 'heard':

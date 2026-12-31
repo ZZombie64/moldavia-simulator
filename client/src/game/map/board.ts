@@ -3,6 +3,7 @@ import type { City } from '../../world/city/city';
 import { PAPER, createPen } from './pen';
 import { QUARTER_PAGE, drawQuarter } from './quarter';
 import { drawMarks, drawTips, type MapMarks } from './sheet';
+import { weddingMark, weddingTag } from './tips';
 
 // La cartina sulla lavagna del garage: lo stesso disegno del foglio in mano, coi numeri grandi e senza i nomi piccoli,
 // perché la ripresa ha poche righe e la si guarda da qualche metro.
@@ -41,7 +42,8 @@ export function createBoardMap(city: City, size: number, seed?: number) {
       const tips = m.tips.map((a) => a.apt.id).join();
       if (!drawn || tips !== laid) {
         const base = createPen(still, QUARTER_PAGE, SIZE);
-        drawTips(base, drawQuarter(base, city, { seed, big: true }), m.tips, 17);
+        const after = drawTips(base, drawQuarter(base, city, { seed, big: true }), m.tips, 17);
+        if (seed !== undefined) drawTips(base, after, weddingMark(seed), 17, weddingTag);
         laid = tips;
         drawn = '';
       }

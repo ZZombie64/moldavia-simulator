@@ -41,7 +41,7 @@ import { Garage } from './garage/garage';
 import { antenna } from './audio/antenna';
 import { setDaylight, setVolume, sfx } from './audio/sfx';
 import { createBoardMap } from './game/map/board';
-import { tipsFor, tipsHtml } from './game/map/tips';
+import { tipsFor, tipsHtml, weddingHtml } from './game/map/tips';
 import { ROLE_COLOR } from './characters/puppet';
 import { createVhs } from './render/vhs';
 import { warmShaders } from './render/warm';
@@ -519,7 +519,7 @@ async function main() {
   function renderTips(lobby: LobbyState) {
     boardTips = tipsFor(lobby.gang, comingSeed(lobby), loot.apartments());
     document.getElementById('tips-line')!.innerHTML =
-      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}`;
+      `${L('SOFFIATE PER STANOTTE (le lettere sulla mappa)', 'TIPS FOR TONIGHT (the letters on the map)', 'CHIVATAZOS PARA ESTA NOCHE (las letras del mapa)')}${tipsHtml(boardTips, lobby.gang)}${weddingHtml(comingSeed(lobby))}`;
   }
 
   const savesScreen = bindSaves({
