@@ -721,7 +721,8 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
   pass(4);
   assert.equal(a!.lobby.phase, 'lobby');
   const loads = loadsOf('hacker') + loadsOf('forte');
-  assert.deepEqual(a!.lobby.lastNight!.heist, {
+  const { team, ...result } = a!.lobby.lastNight!.heist!;
+  assert.deepEqual(result, {
     won: true,
     loads,
     bonus: 0,
@@ -729,6 +730,14 @@ test('in silenzio: due porte trapanate, oro nel baule, samovar trascinato, e tut
     loud: false,
     crew: 2,
   });
+  // la scena finale: chi c'era, col ruolo che aveva (il giorno dopo non ce l'ha più)
+  assert.deepEqual(
+    team!.map((m) => [m.id, m.job, m.out]),
+    [
+      ['a', 'hacker', undefined],
+      ['b', 'forte', undefined],
+    ],
+  );
   const g = saved('liscio');
   assert.equal(g.money, loads * LOAD_VALUE + SAMOVAR_VALUE);
   assert.deepEqual(g.heist!.done, [], 'i setup vanno rifatti tutti, trapano compreso');
@@ -942,6 +951,10 @@ test('uno sparo e arrivano: chi cade si rialza, chi resta giù muore, e si perdo
   const night = a!.lobby.lastNight!;
   assert.equal(night.heist!.won, false);
   assert.equal(night.dead.length, 2);
+  assert.deepEqual(
+    night.heist!.team!.map((m) => m.out),
+    ['morto', 'morto'],
+  );
   assert.deepEqual(saved('rumore').heist!.done, []);
 });
 

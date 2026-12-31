@@ -1,6 +1,6 @@
 import type { Txt } from './lang';
 import { L, T } from './lang';
-import type { Vec3 } from './index';
+import type { Outfit, Role, Vec3 } from './index';
 import type { SetupWay } from './heistJobs';
 import { hashSeed, mulberry32 } from './rng';
 import {
@@ -1419,4 +1419,15 @@ export interface HeistResult {
   loud: boolean;
   /** quanti erano: da qui quanto valeva il samovar */
   crew: number;
+  /** chi c'era e com'era vestito, per la scena finale (client/src/game/finale.ts): il giorno dopo ruoli e vestiti cambiano */
+  team?: HeistMate[];
+}
+export interface HeistMate {
+  id: string;
+  name: string;
+  role: Role | null;
+  job?: HeistRole;
+  outfit?: Outfit;
+  /** non è tornato con gli altri */
+  out?: 'preso' | 'morto';
 }

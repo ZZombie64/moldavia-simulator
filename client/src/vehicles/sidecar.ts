@@ -98,6 +98,29 @@ function mountWheel(
   m.group.add(holder);
   m.tags.sterzo = ring;
 }
+/** l'auto rubata per il colpo: scocca, ruote e volante, a luci spente */
+export function stolenCar() {
+  const m = assetMesh('auto-fuga');
+  if (m.tags.fari) m.tags.fari.visible = false;
+  if (m.tags.stop) m.tags.stop.visible = false;
+  // quadro e radio spenti: sul cruscotto resta solo la N
+  for (const [name, o] of Object.entries(m.tags))
+    if (
+      name === 'radio-luce' ||
+      (name.startsWith('marcia-') && name !== 'marcia-N') ||
+      name.startsWith('assetto-')
+    )
+      o.visible = false;
+  for (const x of [AXLE.front, GETAWAY_REAR])
+    for (const z of [-0.715, 0.715]) {
+      const w = assetMesh('auto-fuga-ruota').group;
+      w.position.set(x, 0.3, z);
+      if (z < 0) w.rotation.y = Math.PI;
+      m.group.add(w);
+    }
+  mountWheel(m, 'auto-fuga-volante', [STEERING.x, STEERING.y, -0.37], STEERING.tilt);
+  return m;
+}
 const SPEC: Record<RideKind, Spec> = {
   sidecar: {
     tune: MOTO,
@@ -157,28 +180,7 @@ const SPEC: Record<RideKind, Spec> = {
     axle: 1.2,
     out: 1.5,
     view: { dist: 5.2, look: 1.55, up: 1.35, aim: 1.25 },
-    model() {
-      const m = assetMesh('auto-fuga');
-      if (m.tags.fari) m.tags.fari.visible = false;
-      if (m.tags.stop) m.tags.stop.visible = false;
-      // quadro e radio spenti: sul cruscotto resta solo la N
-      for (const [name, o] of Object.entries(m.tags))
-        if (
-          name === 'radio-luce' ||
-          (name.startsWith('marcia-') && name !== 'marcia-N') ||
-          name.startsWith('assetto-')
-        )
-          o.visible = false;
-      for (const x of [AXLE.front, GETAWAY_REAR])
-        for (const z of [-0.715, 0.715]) {
-          const w = assetMesh('auto-fuga-ruota').group;
-          w.position.set(x, 0.3, z);
-          if (z < 0) w.rotation.y = Math.PI;
-          m.group.add(w);
-        }
-      mountWheel(m, 'auto-fuga-volante', [STEERING.x, STEERING.y, -0.37], STEERING.tilt);
-      return m;
-    },
+    model: stolenCar,
   },
   // la barca col fuoribordo del porto (docs/porto.md)
   barca: {

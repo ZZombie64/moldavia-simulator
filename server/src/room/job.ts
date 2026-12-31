@@ -1,4 +1,5 @@
 import {
+  type HeistMate,
   type HeistRole,
   type HeistPrep,
   freshPrep,
@@ -317,6 +318,15 @@ export class BankJob {
     const h = this.room.heist!.state;
     const alive = [...this.room.clients.values()].filter((c) => !c.state.arrested);
     const mine = alive.map((c) => h.men[c.state.id]).filter((m) => !!m);
+    // prima di tornare al giorno, che toglie i ruoli (e i vestiti, se la banda si scioglie)
+    const team = [...this.room.clients.values()].map(({ state: s }): HeistMate => ({
+      id: s.id,
+      name: s.name,
+      role: s.role,
+      job: h.men[s.id]?.role,
+      outfit: s.outfit,
+      out: s.arrested ? (s.dead ? 'morto' : 'preso') : undefined,
+    }));
     const samovar = won && (h.samovar === 'auto' || this.samovarHome());
     const brought = won
       ? h.car +
@@ -382,6 +392,7 @@ export class BankJob {
         samovar,
         loud: !!h.loud,
         crew: h.crew,
+        team,
       },
     };
     if (ok && !over) {

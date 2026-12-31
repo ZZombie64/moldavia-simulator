@@ -78,6 +78,21 @@ in cui lo Zio Tolea spiega la quota, dal cortile al garage alla lavagna. La vede
 cominciato la prima settimana, ognuno per conto suo; SPAZIO, E o INVIO la saltano. Le bande che c'erano già vedono solo la parte
 sulla quota.
 
+**La fine del colpo** [chiesta da Phil, 31 dicembre; testi, posti e inquadrature: proposta] (`client/src/game/finale.ts`): quando il
+colpo in banca riesce, prima del foglio dei conti c'è una scena, diversa se nessuno si è accorto di niente o se è scattato
+l'allarme. Dura da 24 a 31 secondi, più tre e mezzo per ognuno che manca.
+
+- **Silenzioso:** la banca intatta con la guardia che sbadiglia, l'auto pulita che torna piano sulla diga, la banda in riva al lago
+  che brinda. **Rumoroso:** la stessa piazza col fumo e i lampeggianti, l'auto bucata inseguita, la banda che esulta o tira il fiato.
+- **In tutte e due** un ritratto per ognuno col nome, il ruolo del colpo, una battuta sua e **i vestiti che aveva quella notte**; poi
+  la foto di gruppo col timbro. Il samovar, se c'è, è in posa con loro; i borsoni sono tanti quanto l'oro.
+- **Da uno a cinque** cambiano posti, pose, quello che si dice sulla diga e l'inquadratura; in cinque c'è la moto col sidecar.
+- **Chi non è tornato** si vede a parte: l'arrestato con la guardia davanti alla banca, il morto steso fra i fiori.
+- **La prima volta non si salta, dopo sì** [deciso da Phil] (SPAZIO, E o INVIO). Le due scene contano ognuna per sé [proposta]; il
+  gioco se lo ricorda sul computer di ognuno.
+- Chi c'era e com'era vestito lo dice il server (`HeistResult.team`), preso prima che il giorno tolga i ruoli. Se il colpo fallisce
+  non c'è scena.
+
 ## Progressione della banda [deciso: è del gruppo, non del singolo]
 
 I progressi appartengono alla **banda** e restano fra una sessione e l'altra: chiunque entri nella
