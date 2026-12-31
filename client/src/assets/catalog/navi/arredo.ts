@@ -66,5 +66,11 @@ export const ARREDO_NAVI = defineAssets([
     ]),
     slots: { vernice: [0.85, 0.84, 0.78] },
   },
-  model('pullmino-fabbrica', 'Pullmino del combinat', 'veicoli'),
+  {
+    ...model('pullmino-fabbrica', 'Pullmino del combinat', 'veicoli'),
+    build(k) {
+      k.model('pullmino-fabbrica');
+      k.model('sotto-mezzi', 'pullmino');
+    },
+  },
 ]);

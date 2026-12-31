@@ -61,7 +61,10 @@ export const FURGONE: AssetDef[] = [
     // gli stessi tag dell'auto della fuga, più "baule-2"; punti: motore, scarico, specchio-s/d/c, radio, baule-dentro,
     // scaffali, volante, tetto, posto-0..4
     slots: { carrozzeria: GREEN },
-    build: (k) => k.model('furgone-banda'),
+    build(k) {
+      k.model('furgone-banda');
+      k.model('sotto-mezzi', 'furgone');
+    },
   },
   {
     // sopra il furgone, stesso sistema: "presa" sta sul cofano (tag "cofano"); gli altri sono fermi sulla scocca

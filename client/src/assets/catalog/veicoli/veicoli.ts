@@ -85,6 +85,7 @@ export const VEICOLI = defineAssets([
     build(k) {
       if (k.variant === 'banda') k.model('berlina');
       else sedan(k, k.c.carrozzeria!, k.variant);
+      k.model('sotto-mezzi', k.variant === 'banda' ? 'berlina' : 'strada');
     },
   },
   {
@@ -299,12 +300,32 @@ export const VEICOLI = defineAssets([
   },
   ...FURGONE,
   {
+    id: 'sotto-mezzi',
+    name: 'Il sotto dei mezzi: pianale, cambio, ponte, serbatoio, scarico',
+    cat: 'veicoli',
+    // blender/sotto-mezzi/sotto.py. Ogni mezzo lo mette da sé, insieme alla sua scocca: qui è solo da guardare
+    variants: [
+      'berlina',
+      'fuga',
+      'furgone',
+      'van-armi',
+      'pullmino',
+      'fuoristrada',
+      'filobus',
+      'strada',
+    ],
+    build: (k) => k.model('sotto-mezzi'),
+  },
+  {
     id: 'fuoristrada-milizia',
     name: 'Fuoristrada della milizia',
     cat: 'veicoli',
     // in Blender (blender/citta/veicoli_citta.py): un UAZ giallo sabbia con la fascia blu, nessuna scritta.
     // Lungo 3.9, largo 1.75, alto 2.05, ruote a x ±1.25; tag lampA e lampB: le cupole, che npc/militia/patrols.ts fa lampeggiare
-    build: (k) => k.model('fuoristrada-milizia'),
+    build: (k) => {
+      k.model('fuoristrada-milizia');
+      k.model('sotto-mezzi', 'fuoristrada');
+    },
   },
   {
     id: 'filobus',
@@ -316,6 +337,7 @@ export const VEICOLI = defineAssets([
       // in Blender (blender/citta/filobus.py): carrozzeria crema e blu, tre porte a destra, dentro coi sedili.
       // Lungo 11, largo 2.5, davanti +x: lo stesso ingombro di prima
       k.model('filobus');
+      k.model('sotto-mezzi', 'filobus');
       // aste: dalle basi sul tetto (x 1, y 3.25, z ±0.3), inclinate all'indietro fino ai fili a 6.6 m.
       // Le fa il codice perché dipendono dalla corsia
       for (const [base, wz] of [

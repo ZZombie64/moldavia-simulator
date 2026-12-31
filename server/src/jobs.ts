@@ -100,7 +100,14 @@ export class HeistJobs {
 
   drive(
     userId: string,
-    m: { pos: Vec3; yaw: number; speed: number; throttle: number; steer: number },
+    m: {
+      pos: Vec3;
+      yaw: number;
+      speed: number;
+      throttle: number;
+      steer: number;
+      tilt?: number;
+    },
   ) {
     const r = this.rides.find((x) => x.rider === userId);
     if (!r) return false;
@@ -110,6 +117,7 @@ export class HeistJobs {
       speed: within(m.speed, 40),
       throttle: within(m.throttle, 1),
       steer: within(m.steer, 1),
+      tilt: Number.isFinite(m.tilt) ? within(m.tilt!, 0.6) : undefined,
     });
     return true;
   }

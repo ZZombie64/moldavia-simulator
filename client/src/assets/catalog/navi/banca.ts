@@ -162,7 +162,10 @@ export const BANCA = defineAssets([
     name: 'Auto della fuga: due volumi squadrata degli anni 80 (senza ruote né volante)',
     cat: 'veicoli',
     slots: { carrozzeria: [0.5, 0.1, 0.11] },
-    build: (k) => k.model('auto-fuga'),
+    build(k) {
+      k.model('auto-fuga');
+      k.model('sotto-mezzi', 'fuga');
+    },
   },
   {
     // sopra l'auto della fuga, stesso sistema: "presa" sta sul cofano (tag "cofano"), "spoiler" sul portellone ("baule")
@@ -180,7 +183,13 @@ export const BANCA = defineAssets([
     ['', 'sportive', 'lega', 'corsa'],
   ),
   model('auto-fuga-volante', "Volante a una razza dell'auto della fuga", 'veicoli'),
-  model('van-armi', 'Furgone delle armi: FRIGO-SERVIS, con le casse dietro', 'veicoli'),
+  {
+    ...model('van-armi', 'Furgone delle armi: FRIGO-SERVIS, con le casse dietro', 'veicoli'),
+    build(k) {
+      k.model('van-armi');
+      k.model('sotto-mezzi', 'van-armi');
+    },
+  },
   model('van-armi-interni', 'Interni del furgone: cabina, paratia e casse', 'veicoli'),
   model('van-armi-quadro', 'Quadro del furgone, la lancetta gira', 'veicoli'),
   model('van-armi-volante', 'Volante del furgone', 'veicoli'),

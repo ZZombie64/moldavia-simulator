@@ -206,3 +206,82 @@ test('in curva a tavoletta non si passa la punta', async () => {
     assert.ok(go.speed <= MOTO.top);
   }
 });
+
+/** la moto su un piano, coi muri che si vogliono */
+async function bike(build?: (w: Awaited<ReturnType<typeof ground>>) => void) {
+  const all = await ground();
+  const { phys, world, RAPIER } = all;
+  build?.(all);
+  const collider = world.createCollider(
+    RAPIER.ColliderDesc.ball(0.1),
+    world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0)),
+  );
+  world.step();
+  const none = () => {};
+  const drops: number[] = [];
+  const go = new Glide(
+    new THREE.Vector3(),
+    0,
+    { ...MOTO },
+    { half: [1.05, 0.45, 0.8], at: [0, 0.5, 0.45], axle: 0.75 },
+    createProbe(phys, collider, () => 0),
+    { hit: none, land: none, rescued: none, dropped: (v) => drops.push(v) },
+  );
+  const run = (s: number, gas: number, brk: number, steer: number, each?: () => void) => {
+    for (let i = 0; i < s / DT; i++) {
+      go.step(DT, { gas, brk, steer, hand: false });
+      each?.();
+    }
+  };
+  return { go, run, drops, third: go.third! };
+}
+
+test('la moto: il gas tira verso il sidecar, il freno dall’altra parte', async () => {
+  const { go, run } = await bike();
+  run(1.2, 1, 0, 0);
+  // yaw cresce a sinistra, e il sidecar è a destra
+  assert.ok(go.yaw < -0.02 && go.yaw > -0.15, `gas ${go.yaw.toFixed(3)}`);
+  run(3, 1, 0, 0);
+  const { yaw } = go;
+  run(1, 0, 1, 0);
+  assert.ok(go.yaw - yaw > 0.02 && go.yaw - yaw < 0.15, `freno ${(go.yaw - yaw).toFixed(3)}`);
+});
+
+test('la moto: a destra il sidecar si alza e non si ribalta, mollando ricade; a sinistra resta giù', async () => {
+  const { run, third, drops, go } = await bike();
+  run(3, 1, 0, 0);
+  let top = 0;
+  run(5, 0.6, 0, -1, () => (top = Math.max(top, third.tilt)));
+  assert.ok(top > 0.12 && top < 0.45, `alzato di ${top.toFixed(2)}`);
+  assert.ok(go.speed > 5);
+  run(1.2, 0, 0, 0);
+  assert.ok(third.lift < 0.01 && drops.length > 0, `ancora su ${third.lift.toFixed(2)}`);
+  run(2, 1, 0, 0);
+  run(4, 1, 0, 1, () => assert.ok(third.lift < 0.02, `su a sinistra ${third.lift}`));
+});
+
+test('la moto: piano non si alza, e coi carichi si alza meno', async () => {
+  const slow = await bike();
+  slow.run(1, 0.5, 0, 0);
+  slow.run(4, 0.1, 0, -1, () => assert.ok(slow.go.speed > 6 || slow.third.lift < 0.05));
+  const top = async (loads: number) => {
+    const b = await bike();
+    b.third.loads = loads;
+    let t = 0;
+    b.run(2.5, 1, 0, 0);
+    b.run(4, 0.6, 0, -1, () => (t = Math.max(t, b.third.tilt)));
+    return t;
+  };
+  const [none, gold] = [await top(0), await top(8)];
+  assert.ok(gold < none, `${gold} ${none}`);
+});
+
+test('la moto: un cordolo sotto la sola ruota del sidecar alza solo quella', async () => {
+  const { go, run, third } = await bike(({ world, RAPIER }) => {
+    world.createCollider(RAPIER.ColliderDesc.cuboid(40, 0.075, 0.6).setTranslation(50, 0.075, 1.4));
+  });
+  run(4.2, 0.5, 0, 0, () => (go.yaw = 0));
+  assert.ok(go.pos.x > 12);
+  assert.ok(go.pos.y < 0.02, `la moto è salita di ${go.pos.y}`);
+  assert.ok(Math.abs(third.tilt - Math.atan2(0.15, 1.15)) < 0.05, `inclinata ${third.tilt}`);
+});
