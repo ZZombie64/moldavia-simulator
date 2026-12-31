@@ -59,7 +59,8 @@ export class VanArtSheet {
     const { canvas } = this;
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerdown', (e) => {
-      canvas.setPointerCapture(e.pointerId);
+      // il puntatore del controller non è un mouse vero: non si può catturare, e tiene lui il punto
+      if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
       this.press(this.at(e), e.button === 2);
     });
     canvas.addEventListener('pointermove', (e) => {

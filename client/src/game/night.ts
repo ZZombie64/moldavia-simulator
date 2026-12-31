@@ -480,6 +480,11 @@ export function createNight(d: NightDeps) {
     get uiOpen() {
       return st.invOpen || st.arrested || tapeAsk.open || atPanel();
     },
+    /** aperto qualcosa che si usa col mouse libero (il biliardo no: lì mira la levetta) */
+    get needsMouse() {
+      return st.invOpen || tapeAsk.open || (atPanel() && !garage.billiards.isOpen);
+    },
+    atWindow,
     closeUi() {
       if (st.invOpen) setInv(false);
       tapeAsk.set(false);

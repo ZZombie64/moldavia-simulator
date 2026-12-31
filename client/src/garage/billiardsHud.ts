@@ -1,4 +1,6 @@
 import { BILLIARD_WIN, L } from '@game/shared';
+import { pad } from '../base/gamepad';
+import { keyLabel, padWords } from '../ui/keys';
 
 /** chi gioca, sulla lavagnetta */
 interface Row {
@@ -22,13 +24,30 @@ export class BilliardsHud {
     this.root.id = 'billiards';
     this.root.className = 'hidden';
     document.body.appendChild(this.root);
+    addEventListener('padchange', () => {
+      const ul = this.root.querySelector('.keys');
+      if (ul) ul.innerHTML = this.keys();
+    });
+  }
+
+  private keys() {
+    const key = (k: string | null, what: string) => (k ? `<li><kbd>${k}</kbd>${what}</li>` : '');
+    // col controller: l'effetto è sulla levetta sinistra, e la mira fine non serve
+    const pick = (keys: string, button: string | null) => (pad.active ? button : keys);
+    return `
+        ${key(keyLabel('MOUSE'), L('mira', 'aim', 'apunta'))}
+        ${key(keyLabel(L('CLIC', 'CLICK', 'CLIC')), L('tieni e tira indietro, poi lascia', 'hold and pull back, then let go', 'mantén y tira atrás, luego suelta'))}
+        ${key(pick(L('DESTRO', 'RIGHT', 'DERECHO'), '◐ L'), L('effetto', 'spin', 'efecto'))}
+        ${key(pick('SHIFT', null), L('mira fine', 'fine aim', 'puntería fina'))}
+        ${key(keyLabel(L('SPAZIO', 'SPACE', 'ESPACIO')), L('dall’alto', 'from above', 'desde arriba'))}
+        ${key(keyLabel('R'), L('rifai la piramide', 'rack again', 'rehaz el triángulo'))}
+        ${key(keyLabel('E'), L('posa la stecca', 'put the cue down', 'deja el taco'))}`;
   }
 
   show(on: boolean) {
     this.root.classList.toggle('hidden', !on);
     if (!on) return;
     this.left = 0;
-    const key = (k: string, what: string) => `<li><kbd>${k}</kbd>${what}</li>`;
     const ticks = '<i></i>'.repeat(20);
     this.root.innerHTML = `
       <div class="slate">
@@ -44,15 +63,7 @@ export class BilliardsHud {
           <div class="bar">${ticks}</div>
         </div>
       </div>
-      <ul class="keys">
-        ${key('MOUSE', L('mira', 'aim', 'apunta'))}
-        ${key(L('CLIC', 'CLICK', 'CLIC'), L('tieni e tira indietro, poi lascia', 'hold and pull back, then let go', 'mantén y tira atrás, luego suelta'))}
-        ${key(L('DESTRO', 'RIGHT', 'DERECHO'), L('effetto', 'spin', 'efecto'))}
-        ${key('SHIFT', L('mira fine', 'fine aim', 'puntería fina'))}
-        ${key(L('SPAZIO', 'SPACE', 'ESPACIO'), L('dall’alto', 'from above', 'desde arriba'))}
-        ${key('R', L('rifai la piramide', 'rack again', 'rehaz el triángulo'))}
-        ${key('E', L('posa la stecca', 'put the cue down', 'deja el taco'))}
-      </ul>`;
+      <ul class="keys">${this.keys()}</ul>`;
   }
 
   score(rows: Row[], shots: number) {
@@ -86,7 +97,7 @@ export class BilliardsHud {
     const box = this.$('.say');
     box.className = `say on ${kind ?? ''}`;
     this.$('.say b').textContent = text;
-    this.$('.say small').textContent = small;
+    this.$('.say small').textContent = padWords(small);
     this.left = secs;
   }
 

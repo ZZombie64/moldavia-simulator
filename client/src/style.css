@@ -605,6 +605,17 @@ kbd {
   color: var(--osd-nero);
   text-shadow: none;
 }
+/* le scritte che hanno due versioni, per la tastiera e per il controller (body.pad: base/gamepad.ts) */
+body:not(.pad) .for-pad,
+body.pad .for-keys {
+  display: none;
+}
+/* nei comandi: il controller che vede il browser, e i nomi degli altri controller */
+.sheet .pad-note {
+  margin: 8px 6px;
+  font-size: 15px;
+  line-height: 1.3;
+}
 .sheet kbd {
   margin-right: 5px;
   color: var(--osd-blu);
@@ -4156,4 +4167,28 @@ body.intro
     #heist-goals
   ) {
   visibility: hidden;
+}
+
+/* il puntatore del controller, sopra a tutto (ui/padCursor.ts): la punta è nell'angolo in alto a sinistra */
+#pad-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  width: 22px;
+  height: 30px;
+  pointer-events: none;
+  background: var(--osd);
+  clip-path: polygon(0 0, 100% 62%, 58% 66%, 80% 96%, 60% 100%, 38% 72%, 0 94%);
+}
+#pad-cursor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--osd-nero);
+  clip-path: polygon(12% 18%, 78% 58%, 44% 61%, 66% 92%, 62% 93%, 38% 63%, 12% 78%);
+}
+.pad-hot {
+  outline: 3px solid var(--osd-giallo);
+  outline-offset: 1px;
 }

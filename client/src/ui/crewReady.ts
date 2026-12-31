@@ -1,6 +1,7 @@
 import { $, esc } from './dom';
 import { L, ROLE_INFO, type LobbyState } from '@game/shared';
 import { sfx } from '../audio/sfx';
+import { keyLabel } from './keys';
 
 // Di giorno, in alto a destra: chi della banda è pronto a uscire e chi no. Con P ci si segna pronti da dove si è, senza
 // tornare alla lavagna; chi comanda, quando lo sono tutti, tiene premuto P e si esce.
@@ -64,7 +65,7 @@ export function createCrewReady(d: {
         )
         .join('') +
       (hint
-        ? `<p class="key"><kbd>P</kbd>${hint}</p>`
+        ? `<p class="key"><kbd>${keyLabel('P')}</kbd>${hint}</p>`
         : `<p class="key">${
             lobby.waiting === undefined
               ? L('si aspettano gli altri', 'waiting for the others', 'faltan los demás')
@@ -105,5 +106,6 @@ export function createCrewReady(d: {
   });
   addEventListener('blur', release);
   addEventListener('langchange', draw);
+  addEventListener('padchange', draw);
   return { draw };
 }

@@ -81,7 +81,7 @@
           <div class="buttons row">
             <button id="btn-ready" class="main">PRONTO</button>
             <button id="btn-start" class="main" data-en="WE GO OUT TONIGHT" data-es="SALIMOS ESTA NOCHE">USCIAMO STANOTTE</button>
-            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+            <button class="panel-close"><span class="for-keys" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</span><span class="for-pad" data-en="CLOSE (B)" data-es="CERRAR (B)">CHIUDI (B)</span></button>
           </div>
         </footer>
       </div>
@@ -99,7 +99,7 @@
         <footer>
           <p class="error" id="shop-error"></p>
           <div class="buttons row">
-            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+            <button class="panel-close"><span class="for-keys" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</span><span class="for-pad" data-en="CLOSE (B)" data-es="CERRAR (B)">CHIUDI (B)</span></button>
           </div>
         </footer>
       </div>
@@ -115,7 +115,7 @@
         <div class="mid" id="trophy-list"></div>
         <footer>
           <div class="buttons row">
-            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+            <button class="panel-close"><span class="for-keys" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</span><span class="for-pad" data-en="CLOSE (B)" data-es="CERRAR (B)">CHIUDI (B)</span></button>
           </div>
         </footer>
       </div>
@@ -140,7 +140,7 @@
           <p class="error" id="heist-error"></p>
           <div class="buttons row">
             <button id="btn-heist" class="main" data-en="START THE HEIST" data-es="A POR EL GOLPE">SI FA IL COLPO</button>
-            <button class="panel-close" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</button>
+            <button class="panel-close"><span class="for-keys" data-en="CLOSE (E)" data-es="CERRAR (E)">CHIUDI (E)</span><span class="for-pad" data-en="CLOSE (B)" data-es="CERRAR (B)">CHIUDI (B)</span></button>
           </div>
         </footer>
       </div>
@@ -215,7 +215,7 @@
     </div>
     <div id="closet"></div>
     <!-- le scene: quella d'inizio (game/intro.ts) e la fine del colpo (game/finale.ts) -->
-    <div id="intro" class="hidden"><h2></h2><b></b><p></p><small data-en="SPACE · skip" data-es="ESPACIO · saltar">SPAZIO · salta</small></div>
+    <div id="intro" class="hidden"><h2></h2><b></b><p></p><small><span class="for-keys" data-en="SPACE · skip" data-es="ESPACIO · saltar">SPAZIO · salta</span><span class="for-pad" data-en="A · skip" data-es="A · saltar">A · salta</span></small></div>
     <div id="toasts"></div>
     <div id="trophy-cards"></div>
     <div id="arrest" class="hidden">
@@ -307,13 +307,15 @@
       <div id="inv-panel">
         <h2 data-en="ON YOU" data-es="ENCIMA">ADDOSSO</h2>
         <p class="sub" id="inv-value"></p>
-        <p
-          class="foot"
+        <p class="foot"><span
+          class="for-keys"
           data-en="Drag the stuff into a bag and let go · R or right click rotates it · whatever stays outside falls on the floor · I or TAB closes" data-es="Arrastra las cosas a una bolsa y suéltalas · R o clic derecho las gira · lo que quede fuera cae al suelo · I o TAB cierra"
         >
           Trascina la roba dentro una borsa e mollala · R o tasto destro la gira · quello che resta
-          fuori cade a terra · I o TAB chiude
-        </p>
+          fuori cade a terra · I o TAB chiude</span><span
+          class="for-pad"
+          data-en="Hold A and drag the stuff into a bag, then let go · X rotates it · whatever stays outside falls on the floor · B closes" data-es="Mantén A y arrastra las cosas a una bolsa, luego suelta · X las gira · lo que quede fuera cae al suelo · B cierra"
+        >Tieni A e trascina la roba dentro una borsa, poi molla · X la gira · quello che resta fuori cade a terra · B chiude</span></p>
       </div>
       <div class="inv-col left"><h3 data-en="STUFF" data-es="BOTÍN">ROBA</h3><ul id="inv-loot"></ul><div id="inv-skill"></div></div>
       <div class="inv-col right" id="inv-notes"></div>

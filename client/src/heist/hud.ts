@@ -1,4 +1,5 @@
 import { $, esc } from '../ui/dom';
+import { padWords } from '../ui/keys';
 import * as THREE from 'three';
 import {
   heistHp,
@@ -148,7 +149,7 @@ export function createHintHud() {
       show(!!v);
       if (!v) return;
       const li = (cls: string, i: string, text: string, tip = '') =>
-        `<li class="${cls}"><i>${i}</i><span>${esc(text)}${tip ? `<small>${esc(tip)}</small>` : ''}</span></li>`;
+        `<li class="${cls}"><i>${i}</i><span>${esc(padWords(text))}${tip ? `<small>${esc(padWords(tip))}</small>` : ''}</span></li>`;
       const list = v.list;
       const html =
         `<h3>${esc(v.title)}${list ? `<em>${list.filter((x) => x.done).length}/${list.length}</em>` : ''}</h3><ul>` +
@@ -165,7 +166,7 @@ export function createHintHud() {
               )
               .join('')
           : li('', icon('goal'), v.text)) +
-        `</ul>${list ? `<p class="note">${esc(v.text)}</p>` : ''}`;
+        `</ul>${list ? `<p class="note">${esc(padWords(v.text))}</p>` : ''}`;
       if (html !== last) goals.innerHTML = last = html;
       marks.draw(v.marks, camera);
     },
@@ -361,7 +362,7 @@ export function createHeistHud() {
         g.best && !g.done
           ? `<small class="${mine ? 'me' : ''}">${icon(g.best)}${mine ? L('Tocca a te', 'Your job', 'Te toca a ti') : pick(HEIST_ROLE_INFO[g.best].name)}</small>`
           : '';
-      return `<li class="${g.done ? 'done' : ''}${g.id === 'cercapersone' ? ' now' : ''}"><i>${g.done ? '✓' : icon(goalOf(g.id))}</i><span>${esc(pick(g.text))}${who}</span></li>`;
+      return `<li class="${g.done ? 'done' : ''}${g.id === 'cercapersone' ? ' now' : ''}"><i>${g.done ? '✓' : icon(goalOf(g.id))}</i><span>${esc(padWords(pick(g.text)))}${who}</span></li>`;
     };
     const must = ms.goals.filter((g) => !g.optional),
       extra = ms.goals.filter((g) => g.optional);

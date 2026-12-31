@@ -66,7 +66,8 @@ import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
 import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
-import { pollPad } from './base/gamepad';
+import { pad, pollPad } from './base/gamepad';
+import { createPadCursor } from './ui/padCursor';
 import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
 import { createCrewReady } from './ui/crewReady';
 import { renderHeistBoard } from './ui/heistBoard';
@@ -449,7 +450,8 @@ async function main() {
       closePanel();
       // Esc non conta come gesto: il browser non riprende il mouse da solo
       setTimeout(() => {
-        if (!document.pointerLockElement && currentScreen() === 'none')
+        // col controller il mouse non serve
+        if (!pad.active && !document.pointerLockElement && currentScreen() === 'none')
           toast(
             L(
               'Clic per riprendere il mouse',
@@ -507,6 +509,7 @@ async function main() {
     };
   };
 
+  const padCursor = createPadCursor();
   const crewReady = createCrewReady({
     selfId: () => net?.selfId ?? '',
     lobby: () => (net && game?.phase === 'day' ? net.lobby : null),
@@ -721,6 +724,19 @@ async function main() {
     quotaSheet.update();
     // il controller prima del gioco: i suoi tasti arrivano come quelli della tastiera
     pollPad({
+      day: game?.phase === 'day',
+      window: () => !!game?.atWindow(),
+      pointing: () =>
+        !intro.on &&
+        !finale.on &&
+        (isPanel() ||
+          currentScreen() === 'summary' ||
+          (currentScreen() === 'none' && !!game?.needsMouse)),
+      point: padCursor,
+      close: () => {
+        if (isPanel()) closePanel();
+        else if (currentScreen() === 'none') game?.closeUi();
+      },
       inCar: !!game?.player.riding,
       canAim: () => !!game?.canAim(),
       inMenu,

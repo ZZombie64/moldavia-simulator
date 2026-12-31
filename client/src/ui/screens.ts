@@ -38,6 +38,7 @@ import {
   L,
 } from '@game/shared';
 import { priceAndLock } from './price';
+import { keysText, padWords } from './keys';
 
 export type ScreenId =
   | 'door'
@@ -164,7 +165,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, act: LobbyActions
       const mine = owner?.id === selfId;
       b.className = mine ? 'mine' : '';
       b.disabled = !!owner && !mine;
-      b.innerHTML = `<span>${ROLE_INFO[r].name.toUpperCase()}</span><small>${ROLE_INFO[r].bonus}</small>`;
+      b.innerHTML = `<span>${ROLE_INFO[r].name.toUpperCase()}</span><small>${keysText(ROLE_INFO[r].bonus)}</small>`;
       if (owner && !mine) {
         const who = document.createElement('small');
         who.className = 'who';
@@ -225,7 +226,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, act: LobbyActions
     .querySelectorAll<HTMLElement>('.panel-close')
     .forEach((b) => (b.onclick = () => act.close()));
 
-  $('lobby-hint').textContent = isHost
+  const hint = isHost
     ? canStart
       ? L(
           'Tutti pronti: quando volete, si esce. Si parte tutti dal garage.',
@@ -242,6 +243,7 @@ export function renderLobby(lobby: LobbyState, selfId: string, act: LobbyActions
         'Pick a free role and press READY (or P, wherever you are). The boss (★) decides when you head out.',
         'Elige un papel libre y pulsa LISTO (o P, donde estés). El jefe (★) decide cuándo se sale.',
       );
+  $('lobby-hint').innerHTML = keysText(hint);
 }
 
 /** il ponte di Navi per stanotte (shared/src/bridge.ts): si paga ogni volta, non è un livello */
@@ -337,7 +339,7 @@ function luxuryButtons(g: GangState, act: LobbyActions) {
     const locked = got ? null : lockOf(g, LUXURY[id]);
     return card(
       name,
-      desc,
+      keysText(desc),
       got
         ? L('✔ IN MOSTRA', '✔ ON SHOW', '✔ A LA VISTA')
         : locked
@@ -519,7 +521,7 @@ export function wearBar(t: ToolId, g?: Gear) {
 
 export function toast(text: string) {
   const p = document.createElement('p');
-  p.textContent = text;
+  p.textContent = padWords(text);
   $('toasts').append(p);
   setTimeout(() => p.remove(), 4000);
 }

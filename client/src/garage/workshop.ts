@@ -43,6 +43,7 @@ import {
   type PartSlot,
 } from '@game/shared';
 import { priceAndLock } from '../ui/price';
+import { panelFoot } from '../ui/keys';
 import type { GangCar } from '../vehicles/car';
 import type { Act } from './device';
 import { VanArtSheet } from './vanArt';
@@ -406,11 +407,7 @@ export class Workshop {
         : this.drawing
           ? this.paintIt()
           : `<button class="buy wide" data-lift="1">${lift}</button>`) +
-      L(
-        '<p class="foot">A/D gira · E o ESC chiude</p>',
-        '<p class="foot">A/D rotates · E or ESC closes</p>',
-        '<p class="foot">A/D gira · E o ESC cierra</p>',
-      );
+      `<p class="foot">${panelFoot(L('A/D gira · E o ESC chiude', 'A/D rotates · E or ESC closes', 'A/D gira · E o ESC cierra'))}</p>`;
     if (this.drawing) {
       const { van } = this.d.gang();
       const [r, g, b] = paintOn(this.d.paint(), 'furgone').color.map((c) => Math.round(c * 255));

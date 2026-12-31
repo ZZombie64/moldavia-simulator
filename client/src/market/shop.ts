@@ -1,5 +1,6 @@
 import { L, lockOf, type GangState, type Lock } from '@game/shared';
 import { priceAndLock } from '../ui/price';
+import { panelFoot } from '../ui/keys';
 import { sfx } from '../audio/sfx';
 
 // Un bancone dove si compra coi soldi della cassa: il foglio che si apre, si chiude e si riscrive quando la banda
@@ -87,7 +88,7 @@ export abstract class Shop<D extends ShopDeps = ShopDeps> {
       `<p class="cassa">${L('CASSA DELLA BANDA', 'GANG CASH', 'CAJA DE LA BANDA')} ${g.money} LEI</p>` +
       (p.tabs ? `<div class="tabs">${p.tabs}</div>` : '') +
       `<div class="body">${p.cards}</div>` +
-      `<p class="foot">${p.foot ?? L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra')}</p>`;
+      `<p class="foot">${p.foot ?? panelFoot(L('E o ESC chiude', 'E or ESC closes', 'E o ESC cierra'))}</p>`;
     this.panel.querySelector('.body')!.scrollTop = y;
   }
 }

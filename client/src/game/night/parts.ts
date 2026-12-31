@@ -1,5 +1,6 @@
 import { insideRails } from '../galleries';
 import * as THREE from 'three';
+import { keyLabel, keysText } from '../../ui/keys';
 import {
   GROCERIES,
   GROCERY_IDS,
@@ -283,13 +284,13 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
         heavy: grab.held ?? null,
         notes:
           `<h3>${L('ALLA CINTURA', 'ON YOUR BELT', 'EN EL CINTURÓN')}</h3><ul>${g.equip.map((t) => li(TOOLS[t].name + uses(t), TOOLS[t].desc)).join('') || `<li class="none">${L('Nessun attrezzo: si comprano all’armadio', 'No tools: you buy them at the wardrobe', 'Sin herramientas: se compran en el armario')}</li>`}` +
-          `${armed ? li(`${WEAPONS[armed].name} · Q`, guns.text(armed)) : ''}</ul>` +
+          `${armed ? li(`${WEAPONS[armed].name} · ${keyLabel('Q') ?? 'Q'}`, guns.text(armed)) : ''}</ul>` +
           (home.length
             ? `<h3>${L('A CASA', 'AT HOME', 'EN CASA')}</h3><p class="home">${home.map((t) => TOOLS[t].name + uses(t)).join(', ')}</p>`
             : '') +
           pantryNotes(),
         skill: role
-          ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${ROLE_INFO[role].bonus}</p>`
+          ? `<h3>${ROLE_INFO[role].name.toUpperCase()}</h3><p>${keysText(ROLE_INFO[role].bonus)}</p>`
           : '',
       };
     },
