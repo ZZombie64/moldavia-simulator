@@ -108,8 +108,8 @@ const SPEC: Record<RideKind, Spec> = {
     gaze: -0.25,
     half: [1.05, 0.45, 0.8],
     at: [0, 0.5, 0.45],
-    // girando a sinistra la spinta va a destra, sul sidecar: poco; a destra la sua ruota si alza
-    roll: { left: 0.0045, right: 0.0125, max: [-0.16, 0.06] },
+    // girando a sinistra affonda appena la molla del sidecar; quando si alza lo dice threeWheels.ts
+    roll: { left: 0.0022, right: 0, max: [0, 0.025] },
     axle: 0.75,
     out: 1,
     view: { dist: 4.4, look: 1.15, up: 1.1, aim: 0.8 },
@@ -259,6 +259,8 @@ export function createSidecar(
   const target = home.pos.clone();
   let targetYaw = home.yaw;
   let targetAt = 0;
+  /** quanto è alzato il sidecar, detto da chi la guida */
+  let targetTilt = 0;
   let selfId = '';
   let send: (msg: ClientMessage) => void = () => {};
   let lastSend = 0;
@@ -279,6 +281,11 @@ export function createSidecar(
     land(v) {
       sfx.carCrash([pos.x, pos.y, pos.z], Math.min(1, v / 14) * 0.5);
       sway.bumpV -= Math.min(3, v * 0.35);
+    },
+    // la ruota del sidecar torna giù: un colpo secco di lamiera
+    dropped(v) {
+      sfx.carCrash([pos.x, pos.y, pos.z], Math.min(0.3, v * 0.12));
+      sway.bumpV -= Math.min(1.2, v * 0.4);
     },
     rescued: () => onRescue?.(),
   });
@@ -328,7 +335,14 @@ export function createSidecar(
     : kind === 'van'
       ? () => VAN_LEVER.clone().applyMatrix4(m.group.matrixWorld)
       : null;
-  const seated = new SeatedRider(pitchG, POSE[kind], 0, 0, m.tags.sterzo, lever);
+  /** chi guida la moto si sporge col busto dalla parte del sidecar quando si alza: gira attorno alla sella */
+  const saddle = new THREE.Group();
+  saddle.position.copy(seatAt);
+  const rides = new THREE.Group();
+  rides.position.copy(seatAt).negate();
+  saddle.add(rides);
+  pitchG.add(saddle);
+  const seated = new SeatedRider(rides, POSE[kind], 0, 0, m.tags.sterzo, lever);
 
   /** chi sta seduto dietro o accanto (la barca) */
   const others = (spec.more ?? []).map(
@@ -352,7 +366,11 @@ export function createSidecar(
     root.rotation.y = go.yaw;
     pitchG.rotation.z = go.pitch + sway.dive + (wreck ? -0.02 : 0);
     // la moto ci si corica attorno alla linea fra le sue ruote: è quella del sidecar che sale
-    pitchG.rotation.x = sway.roll + (kind === 'van' && wreck ? 0.035 : 0);
+    pitchG.rotation.x = sway.roll + (kind === 'van' && wreck ? 0.035 : 0) - (go.third?.tilt ?? 0);
+    if (go.third) {
+      const hang = Math.min(0.2, Math.max(0, go.third.tilt) * 0.55 + Math.max(0, -go.side) * 0.008);
+      saddle.rotation.x += (hang - saddle.rotation.x) * 0.15;
+    }
     pitchG.position.y = Math.max(0, sway.bump * 0.6) + Math.min(0, sway.bump) * 0.3;
     if (afloat !== undefined) {
       // dondola sull'acqua, e andando alza la prua
@@ -456,6 +474,7 @@ export function createSidecar(
         throttle = Math.max(0, s.throttle);
         braking = Math.max(0, -s.throttle);
         go.steer = s.steer;
+        targetTilt = s.tilt ?? 0;
       } else if (!wasMine) {
         // appena salito: parte da fermo da dove l'ha lasciata il server
         if (s.pos)
@@ -486,6 +505,7 @@ export function createSidecar(
             speed,
             throttle: braking ? -braking : throttle,
             steer,
+            tilt: go.third ? Math.round(go.third.tilt * 1000) / 1000 : undefined,
           });
         }
       } else if (pulled) {
@@ -515,6 +535,7 @@ export function createSidecar(
         // a guardarla da fuori si corica come per chi la guida
         go.side += ((turned / Math.max(dt, 1e-3)) * go.speed - go.side) * Math.min(1, dt * 6);
         go.push = 0;
+        if (go.third) go.third.tilt += (targetTilt - go.third.tilt) * Math.min(1, dt * 12);
       } else {
         // spostata di colpo (dev): ci compare
         if (pos.distanceTo(target) > 10) {
@@ -576,6 +597,8 @@ export function createSidecar(
       go.flat = tyre;
       // ogni carico d'oro toglie un po' di spinta
       go.burden = n * 0.025;
+      // e tiene giù la sua ruota
+      if (go.third) go.third.loads = n;
       if (n === loads) return;
       loads = n;
       const base = m.anchors.carico ?? new THREE.Vector3(-0.12, 0.36, 0.75);
@@ -609,6 +632,10 @@ export function createSidecar(
     },
     get slip() {
       return go.slip;
+    },
+    /** quanto è alzato il sidecar (rad) */
+    get tilt() {
+      return go.third?.tilt ?? 0;
     },
     get flying() {
       return go.air;

@@ -1766,6 +1766,14 @@ attuale»; numeri: proposta]. Lo stile e i pezzi contano come prima; cambia quel
   sbandata non voluta si riprende; col freno a mano ci si gira come prima. La berlina tira dietro, l'auto di fuga davanti.
 - **Moto col sidecar, furgone, auto da rubare** (`vehicles/glide.ts`): una guida sola, numeri diversi. Moto e furgone tirano
   dietro, l'auto davanti. Il furgone (quello delle armi: quello della banda si guida come la macchina) si corica.
+- **La moto col sidecar ha una guida sua** [chiesta da Phil, 31 dicembre; numeri: proposta] (`vehicles/threeWheels.ts`, sopra
+  `glide.ts`; prove in `server/test/guida.test.ts`). Il sidecar è a destra:
+  - **girando a destra** il peso va in fuori e la sua ruota si stacca: si può tenere su e guidare su due ruote, mollando ricade
+    con un colpo. Più è alta meno curva regge, quindi a destra si gira più largo, e non si ribalta mai;
+  - **girando a sinistra** il sidecar fa da puntello: tiene di più e col gas scoda;
+  - **il gas** tira un po' verso il sidecar, **il freno** dall'altra parte;
+  - la sua ruota sente il terreno da sola: su un cordolo si alza solo lei. L'oro nella barchetta la tiene giù;
+  - quattro marce, con la spinta che manca mentre si cambia. Chi guida si sporge dalla parte che si alza, e lo vedono tutti.
 - **Lo scooter** tiene la guida sua (impennate, cadute).
 - **Contro i muri** (`vehicles/probe.ts`) scooter, moto, furgone e auto da rubare strisciano: si prova la scatola intera, e
   una posa dentro a un muro non si accetta mai. Da dove si è entrati si può sempre uscire.

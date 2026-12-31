@@ -194,7 +194,14 @@ export class Bikes {
   /** chi la guida manda dove sta la moto col sidecar */
   driveSidecar(
     userId: string,
-    m: { pos: Vec3; yaw: number; speed: number; throttle: number; steer: number },
+    m: {
+      pos: Vec3;
+      yaw: number;
+      speed: number;
+      throttle: number;
+      steer: number;
+      tilt?: number;
+    },
   ) {
     const s = this.own?.rider === userId ? this.own : this.sidecar;
     if (!isVec(m.pos)) return;
@@ -209,6 +216,7 @@ export class Bikes {
       speed: within(m.speed, 40),
       throttle: within(m.throttle, 1),
       steer: within(m.steer, 1),
+      tilt: Number.isFinite(m.tilt) ? within(m.tilt!, 0.6) : undefined,
     });
   }
 

@@ -116,6 +116,8 @@ export interface SidecarState {
   speed: number;
   throttle: number;
   steer: number;
+  /** la moto: quanto è alzata la ruota del sidecar (rad) */
+  tilt?: number;
   rider: string | null;
   /** l'auto della fuga rubata coi fili tagliati: niente antifurto */
   hush?: boolean;
@@ -1048,7 +1050,15 @@ export type ClientMessage =
   | { t: 'trunk'; act: 'unload' }
   | { t: 'trunk'; act: 'load'; item: string }
   /** solo da chi la guida: dove sta la moto col sidecar */
-  | { t: 'sidecar'; pos: Vec3; yaw: number; speed: number; throttle: number; steer: number }
+  | {
+      t: 'sidecar';
+      pos: Vec3;
+      yaw: number;
+      speed: number;
+      throttle: number;
+      steer: number;
+      tilt?: number;
+    }
   /** solo da chi guida il motorino: dove sta e come va */
   | ({ t: 'moped' } & Omit<MopedState, 'rider'>)
   /** solo da chi guida: dove sta la macchina */

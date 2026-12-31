@@ -1,6 +1,7 @@
 import { NAVI_SHORE_X, wrapAngle } from '@game/shared';
 import * as THREE from 'three';
 import type { Probe } from './probe';
+import { SIDECAR, ThreeWheels, type SideTune } from './threeWheels';
 
 // La guida di moto col sidecar, furgone e auto da rubare (Phil, 25 dicembre: prima il furgone aveva una guida sua, che
 // contro un muro rimbalzava e basta). La velocità è un vettore: il muso gira con lo sterzo e le gomme lo inseguono finché
@@ -30,8 +31,10 @@ export interface GlideTune {
   powerLoss: number;
   /** quanto è pronta a girare (1/s) */
   turn: number;
-  /** quanto tira verso la moto partendo a gas aperto (rad/s): in velocità va dritta */
-  pull: number;
+  /** la carrozzetta a destra (threeWheels.ts) */
+  side?: SideTune;
+  /** il cambio: fino a che velocità arriva ogni marcia (m/s), quanto spinge rispetto ad `accel`, quanto dura la cambiata */
+  box?: { to: readonly number[]; push: readonly number[]; shift: number };
   /** gradino che sale da sola (m) */
   step: number;
   gravity: number;
@@ -39,26 +42,30 @@ export interface GlideTune {
   floats?: number;
 }
 
-const BASE = { step: 0.3, gravity: 13, roll: 0.7, pull: 0 };
-/** La moto col sidecar [proposta]: tre ruote, non si piega, si corica in fuori. */
+const BASE = { step: 0.3, gravity: 13, roll: 0.7 };
+/**
+ * La moto col sidecar [proposta]: un motore vecchio con tanta coppia sotto, quattro marce, lo sterzo pesante. Quello che fa la
+ * carrozzetta sta in threeWheels.ts
+ */
 export const MOTO: GlideTune = {
   ...BASE,
   accel: 7.2,
   top: 28,
-  reverse: 4.5,
-  brake: 11,
-  engine: 1.6,
+  reverse: 3.5,
+  brake: 10,
+  engine: 2.2,
   steerMax: 0.62,
   steerFade: 0.055,
-  steerRate: 3.2,
+  steerRate: 2.7,
   wheelbase: 1.5,
   corner: 11,
-  grip: 15,
+  grip: 14,
   handGrip: 3.4,
   pulls: 'dietro',
   powerLoss: 0.4,
-  turn: 9,
-  pull: 0.03,
+  turn: 8,
+  side: SIDECAR,
+  box: { to: [7, 13, 20, 30], push: [1.3, 1.12, 0.98, 0.9], shift: 0.2 },
 };
 /** Il furgone [proposta]: pesante, lento a girare, tira dietro; punta e ripresa le cambia il motore rifatto (gangVan.ts) */
 export const VAN_TUNE: GlideTune = {
@@ -131,6 +138,8 @@ export interface GlideEvents {
   land(speed: number): void;
   /** nel lago: riportato dove era all'asciutto */
   rescued(): void;
+  /** la ruota del sidecar è ricaduta (m/s) */
+  dropped?(speed: number): void;
 }
 
 export class Glide {
@@ -148,11 +157,18 @@ export class Glide {
   /** gomma a terra, e quanto toglie il carico alla ripresa (0–1) */
   flat = false;
   burden = 0;
+  /** la carrozzetta, se ce l'ha */
+  readonly third: ThreeWheels | null;
+  /** la marcia (0 = la prima), e quanto manca alla fine della cambiata (s) */
+  gear = 0;
+  private shift = 0;
   private steerAngle = 0;
   private spin = 0;
   private vy = 0;
   private readonly vel = new THREE.Vector3();
   private wet = 0;
+  /** il terreno sotto la moto: quanto il mezzo sta più giù di `pos.y`, e metà della differenza fra davanti e dietro */
+  private readonly at = { low: 0, tilt: 0 };
   /** l'ultimo punto all'asciutto: chi finisce nel lago si ritrova lì, dalla parte da cui veniva */
   private readonly dry = {
     pos: new THREE.Vector3(),
@@ -176,13 +192,15 @@ export class Glide {
     private readonly on: GlideEvents,
   ) {
     this.yaw = yaw;
+    this.third = tune.side ? new ThreeWheels(tune.side, (v) => on.dropped?.(v)) : null;
     this.stop();
   }
 
   /** fermo, qui: chi sale parte così */
   stop() {
     this.speed = this.steerAngle = this.steer = this.spin = this.vy = this.wet = this.slip = 0;
-    this.side = this.push = 0;
+    this.side = this.push = this.gear = this.shift = 0;
+    this.third?.reset();
     this.vel.set(0, 0, 0);
     this.air = false;
     const { dry } = this;
@@ -192,6 +210,18 @@ export class Glide {
 
   get forward() {
     return new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+  }
+
+  /** quanto spinge adesso rispetto ad `accel`: ogni marcia la sua, e niente mentre si cambia */
+  private thrust(dt: number, v: number) {
+    const { box } = this.tune;
+    if (!box) return 1;
+    this.shift = Math.max(0, this.shift - dt);
+    if (this.gear < box.to.length - 1 && v > box.to[this.gear]!) {
+      this.gear++;
+      this.shift = box.shift;
+    } else if (this.gear && v < box.to[this.gear - 1]! * 0.82) this.gear--;
+    return this.shift ? 0 : box.push[this.gear]!;
   }
 
   step(
@@ -213,11 +243,19 @@ export class Glide {
     this.steerAngle += Math.max(-rate, Math.min(rate, steer * max - this.steerAngle));
     this.steer = this.steerAngle / M.steerMax;
     const was = vf;
+    const { third } = this;
+    const force = this.thrust(dt, v);
     if (!this.air) {
       const heavy = 1 - this.burden;
       const drowned = M.floats === undefined && pos.x > NAVI_SHORE_X && pos.y < -1;
       if (gas > 0 && !hand && !drowned)
-        vf += M.accel * heavy * gas * (vf < 0 ? 1.6 : 1 - Math.pow(Math.max(0, vf) / top, 2)) * dt;
+        vf +=
+          M.accel *
+          force *
+          heavy *
+          gas *
+          (vf < 0 ? 1.6 : 1 - Math.pow(Math.max(0, vf) / top, 2)) *
+          dt;
       if (brk > 0) {
         if (vf > 0.4) vf = Math.max(0, vf - M.brake * hold * brk * dt);
         else if (!drowned) vf = Math.max(-M.reverse, vf - M.accel * 0.6 * brk * dt);
@@ -233,10 +271,18 @@ export class Glide {
         1 - M.powerLoss * gas * Math.min(1, Math.abs(this.steer) * 1.6) * (v < 16 ? 1 : 0.4);
       const [nose, tail] = M.pulls === 'davanti' ? [power, 1] : [1, power];
       // il muso gira come vuole lo sterzo, finché le gomme tengono; di traverso col freno a mano gira di più
-      const most = (M.corner * hold * nose * (hand ? 1.7 : 1)) / Math.max(3, v);
-      const want =
-        Math.max(-most, Math.min(most, (vf * Math.tan(this.steerAngle)) / M.wheelbase)) +
-        (gas - brk) * M.pull * Math.min(1, v / 3) * Math.max(0, 1 - v / 9);
+      const turn = (vf * Math.tan(this.steerAngle)) / M.wheelbase;
+      const most =
+        ((third ? third.corner(turn < 0, M.corner) : M.corner) * hold * nose * (hand ? 1.7 : 1)) /
+        Math.max(3, v);
+      let want = Math.max(-most, Math.min(most, turn));
+      if (third) {
+        // a sinistra col gas la coda parte; e gas e freno tirano da parti opposte
+        if (turn > 0) want *= 1 + third.tune.tail * gas * Math.min(1, v / 8);
+        vf -=
+          Math.sign(vf) * Math.min(Math.abs(vf), Math.abs(this.spin * vf) * third.tune.scrub * dt);
+        want -= ((vf - was) / Math.max(dt, 1e-3)) * third.tune.drag * Math.min(1, v / 3);
+      }
       this.spin += (want - this.spin) * Math.min(1, dt * M.turn);
       // le gomme fermano lo scivolare di lato, fino a quanto tengono
       const drift = vs;
@@ -244,7 +290,8 @@ export class Glide {
       vs -= Math.sign(vs) * bite;
       // uscendo dalla scivolata col gas, un po' di quella velocità torna in avanti: mai più di quanta ce n'era, se no in
       // curva si passa la punta
-      if (!hand && gas > 0 && vf > 1) vf = Math.min(vf + bite * 0.45 * gas, Math.hypot(vf, drift));
+      if (!hand && gas > 0 && vf > 1)
+        vf = Math.min(vf + bite * 0.45 * gas, Math.hypot(vf, drift), Math.max(vf, top * 0.93));
       this.slip = Math.min(1, Math.max(0, (Math.abs(vs) - 0.7) / 4) + (hand && v > 3 ? 0.35 : 0));
     } else {
       this.slip = 0;
@@ -253,6 +300,7 @@ export class Glide {
     const lat = this.spin * vf;
     vel.copy(f).multiplyScalar(vf).addScaledVector(right, vs);
     // i muri: ci si striscia lungo, e si perde solo quello che ci andava contro
+    if (third) this.lean(dt, lat);
     const flatten = this.air ? 1 : Math.cos(this.pitch);
     const before = { x: pos.x, z: pos.z, yaw: this.yaw };
     const want = wrapAngle(this.yaw + this.spin * dt);
@@ -286,6 +334,8 @@ export class Glide {
       return;
     }
     const g = Math.max(at.front, at.rear);
+    this.at.low = (at.front + at.rear) / 2 - g;
+    this.at.tilt = (at.front - at.rear) / 2;
     const fall = this.vy - M.gravity * dt;
     if (pos.y + fall * dt > g + 0.03) {
       // il terreno se ne va da sotto: si vola
@@ -308,6 +358,22 @@ export class Glide {
     this.side = this.air ? 0 : lat;
     this.push = this.air ? 0 : (vf - was) / Math.max(dt, 1e-3);
     if (M.floats === undefined) this.shore(dt);
+  }
+
+  /** la carrozzetta: il terreno sotto la sua ruota rispetto alla linea fra le due della moto */
+  private lean(dt: number, side: number) {
+    const { pos, third, box, tune } = this;
+    const { x, z } = third!.tune.wheel;
+    const [c, s] = [Math.cos(this.yaw), Math.sin(this.yaw)];
+    const line = pos.y + this.at.low + (x / box.axle) * this.at.tilt;
+    const under = this.probe.groundAt(
+      pos.x + c * x + s * z,
+      pos.z - s * x + c * z,
+      pos.y + tune.step + 0.15,
+    );
+    // più alto di un cordolo è un muro, e ci pensa la scatola; un vuoto non la tira giù più di tanto
+    const up = under - line;
+    third!.step(dt, side, this.air || up > tune.step ? 0 : up, this.air);
   }
 
   /** nel lago il motore si spegne: dopo un attimo ci si ritrova dove si era ancora all'asciutto */
