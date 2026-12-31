@@ -27,6 +27,7 @@ const ACC_HAT: Record<number, string> = {
   14: 'Acc_Notte',
   15: 'Acc_Samovar',
   [ANTENNA]: 'Acc_Antenna',
+  17: 'Acc_Giornale',
 };
 const ACC_EXTRA: string[][] = [
   [],

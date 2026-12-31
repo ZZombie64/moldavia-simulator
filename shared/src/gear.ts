@@ -532,7 +532,7 @@ type Choice = Lock & {
     | 'drago'
     | 'pelliccia'
     | 'tattica';
-  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8' | 'baseball';
+  print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8' | 'baseball' | 'toppa';
   /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
   piece?: 'righe' | 'gessato' | 'tattici' | 'punta' | 'stivali' | 'anfibi' | 'theshoes';
 };
@@ -634,6 +634,12 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       },
       { name: 'TV antenna hat' },
       { name: 'Antena de la tele en la cabeza' },
+    ),
+    // il cappello dei muratori, di tutti da subito con la maglietta con la toppa (Phil, 31 dicembre); quali: [proposta]
+    tl(
+      { name: 'Cappello di giornale', price: 0 },
+      { name: 'Newspaper hat' },
+      { name: 'Gorro de periódico' },
     ),
   ],
   jacket: [
@@ -1064,6 +1070,12 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       },
       { name: 'No. 50 baseball jersey' },
       { name: 'Camiseta de béisbol n.º 50' },
+    ),
+    // di tutti da subito, col cappello di giornale (Phil, 31 dicembre); quale: [proposta]
+    tl(
+      { name: 'Da lavoro, con la toppa', color: [0.45, 0.47, 0.4], price: 0, print: 'toppa' },
+      { name: 'Work T-shirt with a patch' },
+      { name: 'De trabajo, con parche' },
     ),
   ],
   neck: [

@@ -338,6 +338,9 @@ della palla 8 (biliardo, 150), cuffia da aviatore (Granny Airlines, 250), berret
 testa (samovar della banca portato in garage, 1.000).
 Il 28 dicembre altri due [chiesti da Phil; quali, a cosa sono legati e i prezzi: proposta]: casacca da baseball n. 50 (Homerun,
 220), antenna della tv in testa («Grandma I need to sell your television», 180; in macchina si toglie, se no buca il tetto).
+**Un cappello e una maglietta in più per tutti** (31 dicembre) [chiesti da Phil, nuovi e gratis da subito; quali: proposta]: il
+cappello di carta di giornale dei muratori e la maglietta da lavoro, verde stinta, con due toppe cucite a mano e gli schizzi di
+vernice. Costano 0, quindi ce li ha già anche chi gioca da prima. Non danno vantaggi.
 **«The shoes»** (31 dicembre) [deciso]: le stringate lunghe verde oliva coi calzini lilla, chieste da Phil con una foto. Si sbloccano
 con «See the shoes, now see the money» (il primo paio di scarpe comprato) e il nome è uguale in tutte le lingue. Costano 200 lei, e il
 calzino sta sopra ai pantaloni perché si veda [proposta].
