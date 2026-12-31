@@ -66,7 +66,7 @@ import { buildCity } from './world/city/city';
 import { createLoot } from './items/loot';
 import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
-import { pad, pollPad } from './base/gamepad';
+import { pad, padSeen, pollPad } from './base/gamepad';
 import { createPadCursor } from './ui/padCursor';
 import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
 import { createCrewReady } from './ui/crewReady';
@@ -430,8 +430,33 @@ async function main() {
   }
 
   document.addEventListener('pointerlockchange', () => {
+    // col controller il mouse non serve: se il browser lo lascia andare (sullo Steam Deck capita) si continua a giocare
+    if (pad.active) return;
     if (game && !game.uiOpen && !document.pointerLockElement && currentScreen() === 'none')
       pause(true);
+  });
+  // frecce a piedi su Linux, senza controller: quasi di sicuro è uno Steam Deck col layout da tastiera. Si dice tre volte
+  let deckTold = 0;
+  let deckAt = -Infinity;
+  addEventListener('keydown', (e) => {
+    if (
+      deckTold >= 3 ||
+      performance.now() - deckAt < 20000 ||
+      !e.isTrusted ||
+      !e.code.startsWith('Arrow') ||
+      !/Linux/.test(navigator.platform)
+    )
+      return;
+    if (!game || currentScreen() !== 'none' || game.player.riding || padSeen()) return;
+    deckTold++;
+    deckAt = performance.now();
+    toast(
+      L(
+        'Steam sta mandando i tasti di una tastiera. Nelle impostazioni del controller di Steam scegli il layout «Gamepad».',
+        'Steam is sending keyboard keys. In Steam’s controller settings pick the “Gamepad” layout.',
+        'Steam está mandando teclas de teclado. En los ajustes del mando de Steam elige la disposición «Gamepad».',
+      ),
+    );
   });
   // nel browser Ctrl+W chiude la scheda e non si può impedire: se capita mentre si gioca accovacciati, almeno
   // chiede conferma (dentro Discord non serve)
