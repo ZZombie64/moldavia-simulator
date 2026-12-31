@@ -119,6 +119,11 @@ export class Garage {
     return [this.lamps, this.luxury, this.billiards].some((o) => o.lights.includes(l));
   }
 
+  /** le lampade del soffitto sono accese */
+  get bright() {
+    return this.state.light;
+  }
+
   /** lo snapshot del server */
   apply(state: GarageState, now: number) {
     const liftChanged = state.up !== this.state.up;

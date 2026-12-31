@@ -71,6 +71,8 @@ import { createCrewReady } from './ui/crewReady';
 import { renderHeistBoard } from './ui/heistBoard';
 import { createHeistBoard } from './garage/heistBoard';
 import { TrophyBoard } from './garage/trophyBoard';
+import { createQuotaSheet } from './garage/quotaSheet';
+import { createIntro } from './game/intro';
 import {
   currentScreen,
   onJoinClick,
@@ -225,6 +227,7 @@ async function main() {
   const trophyCards = createTrophyCards();
   // la lavagna del colpo in banca: una foto per ogni setup fatto
   const heistBoard = createHeistBoard(scene);
+  const quotaSheet = createQuotaSheet(scene, () => garage.bright);
   // l'audio parte al primo clic (regola dei browser)
   addEventListener('pointerdown', initAudio);
   addEventListener('keydown', initAudio);
@@ -323,6 +326,9 @@ async function main() {
     lock();
   }
 
+  let introSeen = false;
+  const intro = createIntro(camera, () => game?.setEnabled(true));
+
   /** Si passa dal giorno alla notte (o viceversa): nuova sessione, si riparte dal garage. */
   function enterPhase(phase: 'day' | 'night', lobby: LobbyState) {
     if (!net) return;
@@ -391,6 +397,12 @@ async function main() {
         () => pause(false),
       );
       pause(false);
+      // la banda non ha ancora cominciato la prima settimana: lo Zio Tolea spiega la quota, una volta per chi entra
+      if (phase === 'day' && net && !net.lobby.gang.quota && !introSeen && !AUTO) {
+        introSeen = true;
+        game?.setEnabled(false);
+        intro.start(net.lobby);
+      }
     });
     if (currentScreen() !== 'summary') pause(true);
     if (AUTO && currentScreen() !== 'summary') pause(false);
@@ -459,6 +471,10 @@ async function main() {
       bridge: () => {
         sfx.markPurchase();
         n.send({ t: 'bridge' });
+      },
+      quota: (amount) => {
+        sfx.markPurchase();
+        n.send({ t: 'quota', amount });
       },
       shiftTip: () => {
         sfx.markPurchase();
@@ -580,6 +596,7 @@ async function main() {
       trophyBoard.sync(lobby.gang);
       renderTrophyBoard(lobby.gang);
       heistBoard.sync(lobby.gang);
+      quotaSheet.sync(lobby);
       showHeistBoard(lobby);
       renderTips(lobby);
     };
@@ -684,6 +701,7 @@ async function main() {
     const t = now / 1000;
     tickClay(t);
     garage.update(dt);
+    quotaSheet.update();
     // il controller prima del gioco: i suoi tasti arrivano come quelli della tastiera
     pollPad({
       inCar: !!game?.player.riding,
@@ -697,6 +715,8 @@ async function main() {
     let indoors = false;
     if (game) {
       game.update(dt, t);
+      if (intro.on && (currentScreen() !== 'none' || game.phase !== 'day')) intro.stop();
+      intro.update(dt);
       // esposizione: dentro i palazzi di giorno la luce è più bassa; con le ombre il sole si ferma già ai muri
       const c = camera.getWorldPosition(camPos);
       const place = placeAt(c.x, c.z);
@@ -838,7 +858,7 @@ async function main() {
     scene.matrixWorldAutoUpdate = false;
     shadows.update(near, camera, dt, roots);
     car.renderMirrors(renderer, scene);
-    vhs.render(scene, camera, t, game?.overlay);
+    vhs.render(scene, camera, t, intro.on ? undefined : game?.overlay);
     scene.matrixWorldAutoUpdate = true;
     whole();
     countFrame(now);

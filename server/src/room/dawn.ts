@@ -17,7 +17,7 @@ import {
   SEAL_NIGHTS,
   type ItemKind,
 } from '@game/shared';
-import { resetGang, saveGangs } from '../gangs.js';
+import { saveGangs } from '../gangs.js';
 import type { Room } from '../room.js';
 
 /** L’alba: si vende, si paga, si fa il resoconto. */
@@ -108,23 +108,22 @@ export class Dawn {
     // game over (si perde tutto) solo se sono stati presi TUTTI e la cassa non copre la cauzione; se no si paga
     // quello che c'è e si va avanti
     const purse = this.room.gang.money + earned;
-    const gameOver = allOut && arrested.length * BAIL > purse;
+    const caught = allOut && arrested.length * BAIL > purse;
     const bail = Math.min(purse, arrested.length * BAIL);
     const night = this.room.gang.nights + 1;
     // i funerali li paga la cassa finché ce n'è: non sciolgono la banda
     const funerals = Math.min(purse - bail, dead.length * FUNERAL);
     // la macchina rimasta di là dal lago: lo Zio Tolea la riporta, per quello che c'è in cassa
     const tow =
-      !gameOver && this.room.car.pos[0] > NAVI_SHORE_X
+      !caught && this.room.car.pos[0] > NAVI_SHORE_X
         ? Math.min(purse - bail - funerals, TOW_PRICE)
         : undefined;
     const total = purse - bail - funerals - (tow ?? 0);
     const rankWas = rankOf(this.room.gang);
-    if (gameOver) {
+    if (caught) {
       // nessuno paga la cauzione: la banda si scioglie e si ricomincia da zero
       // con la banda se ne vanno anche gli achievement e i conti per prenderli (deciso da Phil, 15 dicembre)
-      resetGang(this.room.gang);
-      for (const c of this.room.clients.values()) c.state.outfit = undefined;
+      this.room.disband();
     } else {
       this.room.gang.earned = (this.room.gang.earned ?? 0) + earned;
       this.room.gang.money = total;
@@ -151,6 +150,10 @@ export class Dawn {
         market[k] = (market[k] ?? 0) + n;
       this.room.gang.market = market;
     }
+    // coi soldi della notte in cassa: alla settima si chiude la settimana (quota.ts)
+    const quota = caught ? undefined : this.room.quota.dawn();
+    const gameOver = caught || quota?.end === 'fine';
+    if (gameOver && !caught) this.room.disband();
     if (!gameOver) this.award(earned, arrested.length);
     saveGangs();
     this.room.lastNight = {
@@ -162,9 +165,10 @@ export class Dawn {
       earned,
       arrested,
       dead,
-      funerals: gameOver ? 0 : funerals,
+      quota,
+      funerals: caught ? 0 : funerals,
       promoted: !gameOver && rankOf(this.room.gang) > rankWas ? rankOf(this.room.gang) : undefined,
-      bail: gameOver ? 0 : bail,
+      bail: caught ? 0 : bail,
       tow,
       allOut,
       gameOver,

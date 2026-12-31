@@ -6,6 +6,7 @@ import type { PlaceAct } from './places';
 import type { GroceryId, MarketToolId, Pantry } from './market';
 import type { CarParts, OwnedGetaway } from './carParts';
 import type { OwnedVan } from './van';
+import type { Quota, QuotaNews } from './quota';
 import type { Gear, ToolId, Weapon } from './gear';
 import type { GarageLevel, LuxuryId } from './garage';
 import type { FreshenerId } from './fresheners';
@@ -56,6 +57,7 @@ export * from './clothesShop';
 export * from './armsDealer';
 export * from './mechanic';
 export * from './trunk';
+export * from './quota';
 export * from './carParts';
 export * from './trophies';
 export * from './fresheners';
@@ -574,6 +576,8 @@ export interface GangState {
   bribe?: boolean;
   /** il colpo alla banca di Navi: i setup fatti (heist.ts) */
   heist?: HeistPrep;
+  /** la quota della settimana (quota.ts); niente: la prima settimana non è ancora cominciata */
+  quota?: Quota;
 }
 
 /** chi ha preso un colpo (lo decide chi spara, da quello che vede) */
@@ -641,8 +645,10 @@ export interface NightSummary {
   tow?: number;
   /** nessuno è rimasto in piedi: tutti arrestati o saltati in aria */
   allOut: boolean;
-  /** presi tutti e cauzione non pagabile: progressione azzerata */
+  /** presi tutti e cauzione non pagabile, o la seconda quota mancata: progressione azzerata */
   gameOver: boolean;
+  /** a che punto è la quota della settimana */
+  quota?: QuotaNews;
   /** era il colpo in banca: com'è andata */
   heist?: HeistResult;
 }
@@ -909,6 +915,8 @@ export type ClientMessage =
   | { t: 'buy'; upgrade: UpgradeId }
   /** dallo Zio Tolea, di giorno: il ponte di Navi giù per la notte (bridge.ts) */
   | { t: 'bridge' }
+  /** si versa una parte della quota della settimana, allo Zio Tolea (quota.ts) */
+  | { t: 'quota'; amount: number }
   /** la soffiata sui turni di Navi, dallo Zio Tolea (shifts.ts) */
   | { t: 'shiftTip' }
   /** una spesa facoltativa (extras.ts); di notte, «lamiere» da Ponchutov: il samovar che ho in mano, e le salda gratis */

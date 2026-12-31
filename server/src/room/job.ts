@@ -248,6 +248,7 @@ export class BankJob {
       );
     // nel resto del gioco ognuno ha il suo ruolo di sempre: chi non l'ha scelto ne prende uno libero
     for (const o of all) o.state.role ??= this.room.freeRole();
+    if (!this.room.quota.leave()) return;
     this.room.startNight();
     // al posto del mezzo della banda c'è l'auto rubata, con la sua altezza e i suoi quattro posti
     this.room.car.pos = lower(this.room.car.pos, CAR_SINK.fuga - CAR_SINK[carKind(this.room.gang)]);
@@ -352,20 +353,27 @@ export class BankJob {
       delete p.how;
       delete p.extras;
     }
+    // anche questa è una notte della settimana (quota.ts)
+    const quota = this.room.quota.dawn();
+    const over = quota.end === 'fine';
+    const promoted = !over && rankOf(this.room.gang) > rankWas ? rankOf(this.room.gang) : undefined;
+    const night = this.room.gang.nights;
+    if (over) this.room.disband();
     saveGangs();
     this.room.lastNight = {
       at: Date.now(),
-      night: this.room.gang.nights,
+      night,
+      quota,
       stashed: [],
       lost: [],
       earned,
       arrested,
       dead,
       funerals: 0,
-      promoted: rankOf(this.room.gang) > rankWas ? rankOf(this.room.gang) : undefined,
+      promoted,
       bail,
       allOut: !won,
-      gameOver: false,
+      gameOver: over,
       heist: {
         won: ok,
         loads,
@@ -376,7 +384,7 @@ export class BankJob {
         crew: h.crew,
       },
     };
-    if (ok) {
+    if (ok && !over) {
       const who = alive[0]?.state.id ?? '';
       this.room.dawn.money(earned, who);
       this.room.trophies.check(who);
