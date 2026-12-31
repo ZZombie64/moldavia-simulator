@@ -432,10 +432,11 @@ export function createPlayer(
         hspeed = dt > 0 ? Math.hypot(dir.x, dir.z) / dt : 0;
         descend = 0;
       } else {
-        if (on('KeyW')) dir.add(fwd);
-        if (on('KeyS')) dir.sub(fwd);
-        if (on('KeyD')) dir.add(right);
-        if (on('KeyA')) dir.sub(right);
+        // anche con le frecce: è quello che manda Steam quando fa finta che il controller sia una tastiera
+        if (on('KeyW') || on('ArrowUp')) dir.add(fwd);
+        if (on('KeyS') || on('ArrowDown')) dir.sub(fwd);
+        if (on('KeyD') || on('ArrowRight')) dir.add(right);
+        if (on('KeyA') || on('ArrowLeft')) dir.sub(right);
         // la levetta sinistra: piegata poco si va piano
         let tilt = 1;
         if (enabled && !dir.lengthSq() && (pad.move.x || pad.move.y)) {

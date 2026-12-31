@@ -1879,7 +1879,8 @@ PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
 - **Quale controller:** l'ultimo toccato, se il browser ne vede più d'uno; anche uno che il browser non riconosce, se è
   disposto come fa Linux. In Comandi la prima riga dice cosa vede il browser.
 - **Steam Deck:** il browser (o Discord) va avviato da Steam con il layout «Gamepad». Con quello da tastiera e mouse Steam
-  manda tasti veri: il gioco non può sapere che dietro c'è un controller.
+  manda tasti veri: si cammina con le frecce, e il gioco dice di cambiare layout. Col controller, se il browser lascia andare
+  il mouse il gioco non va più in pausa.
 
 Restano solo da tastiera: la spesa dello Sputnik (1–5), i fari (L), J per abbassare l'auto della fuga, le canzoni da
 scrivere. Dentro Discord il controller funziona solo se la finestra di Discord lo lascia leggere: se non lo vede, il gioco
