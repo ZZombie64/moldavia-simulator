@@ -1,3 +1,4 @@
+import { L } from '@game/shared';
 import { settings } from './settings';
 
 // Il controller (Gamepad API del browser, niente librerie). Ogni fotogramma main.ts chiama `poll`:
@@ -38,17 +39,16 @@ const AIM = 'aim';
 const ON_FOOT: Record<number, string> = {
   [A]: 'Space', // salta
   [B]: 'ControlLeft', // accucciati: un colpetto e ci resti, oppure tienilo, come CTRL
-  [X]: 'KeyG', // posa ciò che hai in mano
+  [X]: 'KeyE', // prendi, usa (tenuto: scassina, apre, disarma); con la 9mm e niente davanti ricarica
   [Y]: 'Tab', // inventario
-  [LB]: 'KeyR', // il Forte solleva, lancia, posa
-  [RB]: 'KeyQ', // l'Armato tira fuori l'arma
-  [LT]: 'KeyE', // prendi, usa (tenuto: scassina, apre, disarma)
+  [LB]: 'KeyR', // il Forte solleva, posa; nel colpo ricarica
+  [RB]: 'KeyQ', // tira fuori l'arma
+  [LT]: 'KeyG', // posa ciò che hai in mano; con la 9mm mira
   [RT]: CLICK, // spara, lancia
   [BACK]: 'KeyM', // mappa
   [START]: 'Escape', // pausa
-  [R3]: 'KeyF', // torcia
-  [UP]: 'KeyM',
-  [DOWN]: 'KeyB', // sigaretta
+  [R3]: 'KeyF',
+  [UP]: 'KeyF', // torcia
   [LEFT]: 'KeyZ', // buttati a terra
   [RIGHT]: 'KeyC', // nel colpo: un fischio alle guardie
 };
@@ -56,19 +56,22 @@ const ON_FOOT: Record<number, string> = {
 const IN_CAR: Record<number, string> = {
   [A]: 'Space', // freno a mano
   [B]: 'KeyH', // clacson
-  [X]: 'KeyE', // scendi
-  [Y]: 'KeyY', // una canzone (posti davanti)
+  [X]: 'KeyE', // scendi: lo stesso con cui si sale
+  [Y]: 'KeyV', // visuale
   [LB]: 'KeyZ', // marcia giù
   [RB]: 'KeyX', // marcia su
   [BACK]: 'KeyM',
   [START]: 'Escape',
   [L3]: 'KeyR', // raddrizza
-  [R3]: 'KeyF', // finestrino
-  [UP]: 'KeyK', // sospensioni dell'auto della fuga: più alta, e da tutta alta torna bassa
-  [DOWN]: 'KeyB',
-  [LEFT]: 'KeyV', // visuale
+  [UP]: 'KeyL', // fari: a piedi lì c'è la torcia
+  [LEFT]: 'KeyF', // finestrino, tenuto
   [RIGHT]: 'KeyT', // radio
 };
+/** quello che si fa dalla ruota (croce giù, in tutti e due i modi) */
+const ON_WHEEL = new Set([
+  ...['KeyB', 'KeyY', 'KeyK', 'KeyJ'],
+  ...['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'],
+]);
 
 /** nei menu */
 const IN_MENU: [number, Nav][] = [
@@ -106,20 +109,26 @@ const NAMES: Record<number, string> = {
 const fake = new WeakSet<Event>();
 export const fromPad = (e: Event) => fake.has(e);
 
-const stick = (x: number, y: number) => {
+/** curve: sopra 1 la levetta è dolce vicino al centro (si mira) e svelta in fondo */
+const stick = (x: number, y: number, curve = 1) => {
   const m = Math.hypot(x, y);
   const dead = settings.deadzone;
   if (m < dead) return { x: 0, y: 0 };
   // fuori dalla zona morta si riparte da zero, fino a 1
-  const k = Math.min(1, (m - dead) / (1 - dead)) / m;
+  const k = Math.min(1, (m - dead) / (1 - dead)) ** curve / m;
   return { x: x * k, y: y * k };
 };
+
+/** un grilletto appena sfiorato non conta; da lì in poi sale da zero, senza scatti */
+const pull = (v: number) => Math.max(0, (v - 0.06) / 0.94);
 
 export interface PadView {
   /** levetta sinistra: x a destra, y in giù (avanti è y < 0) */
   move: { x: number; y: number };
   /** levetta destra */
   look: { x: number; y: number };
+  /** la levetta sinistra come volante: solo da lato, dolce vicino al centro; a destra è > 0 */
+  steer: number;
   /** grilletti, da 0 a 1: in macchina gas (RT) e freno (LT) */
   gas: number;
   brake: number;
@@ -131,6 +140,7 @@ export interface PadView {
 export const pad: PadView = {
   move: { x: 0, y: 0 },
   look: { x: 0, y: 0 },
+  steer: 0,
   gas: 0,
   brake: 0,
   active: false,
@@ -146,10 +156,29 @@ let layout: Record<number, string> = ON_FOOT;
 let place: 'play' | 'menu' | 'point' = 'play';
 /** premuti prima di cambiare posto e non ancora lasciati: chiudere un menu con B non deve far accucciare */
 let stale: boolean[] = [];
-/** di corsa finché la levetta non torna in mezzo (levetta sinistra premuta, come SHIFT tenuto) */
+/** di corsa finché la levetta non torna in mezzo o non la si preme ancora (come SHIFT tenuto) */
 let sprint = false;
-/** il grilletto sinistro premuto adesso serve a mirare, non a prendere: si decide quando lo si preme */
+/** il grilletto sinistro premuto adesso serve a mirare, non a posare: si decide quando lo si preme */
 let aimPull = false;
+/** e X a ricaricare, non a prendere */
+let reloadPull = false;
+
+export interface WheelItem {
+  name: string;
+  /** il tasto della tastiera che fa la stessa cosa */
+  key: string;
+}
+export interface WheelView {
+  items: WheelItem[];
+  /** quella scelta, -1 = nessuna */
+  at: number;
+  /** aperta con un colpetto: resta lì, si sceglie con A */
+  stay: boolean;
+  hint: string;
+}
+let wheel: (WheelView & { since: number }) | null = null;
+/** croce giù lasciata prima di così (ms) è un colpetto */
+const TAP = 300;
 
 function send(code: string, on: boolean) {
   if (on === down.has(code)) return;
@@ -169,12 +198,57 @@ function send(code: string, on: boolean) {
 /** aperto un menu, sotto non si guida e non si cammina */
 function idle() {
   pad.move = pad.look = { x: 0, y: 0 };
-  pad.gas = pad.brake = 0;
+  pad.steer = pad.gas = pad.brake = 0;
 }
 
 function releaseAll() {
   for (const code of [...down]) send(code, false);
   sprint = false;
+  wheel = null;
+}
+
+/** La ruota per un fotogramma; dà il tasto scelto, quando si sceglie. La gira la levetta destra: la sinistra cammina. */
+function turnWheel(pressed: (i: number) => boolean, now: boolean[], items?: () => WheelItem[]) {
+  const t = performance.now();
+  if (!wheel) {
+    const list = pressed(DOWN) && !stale[DOWN] ? (items?.() ?? []) : [];
+    if (list.length)
+      wheel = {
+        items: list,
+        at: -1,
+        stay: false,
+        since: t,
+        hint: L(
+          '◐ R sceglie, poi lascia ▼',
+          '◐ R picks, then let go of ▼',
+          '◐ R elige, y suelta ▼',
+        ),
+      };
+    return null;
+  }
+  const { x, y } = pad.look;
+  const n = wheel.items.length;
+  if (Math.hypot(x, y) > 0.3)
+    wheel.at = (Math.round((Math.atan2(x, -y) / (Math.PI * 2)) * n) + n) % n;
+  // la testa intanto sta ferma, e i pulsanti che servono qui non saltano e non accucciano
+  pad.look = { x: 0, y: 0 };
+  for (const i of wheel.stay ? [A, B, START] : [B, START]) if (now[i]) stale[i] = true;
+  if (pressed(B) || pressed(START)) wheel = null;
+  else if (wheel.stay ? pressed(A) || pressed(DOWN) : !now[DOWN]) {
+    if (!wheel.stay && wheel.at < 0 && t - wheel.since < TAP) {
+      wheel.stay = true;
+      wheel.hint = L(
+        '◐ R sceglie · A fa · B chiude',
+        '◐ R picks · A does it · B closes',
+        '◐ R elige · A hace · B cierra',
+      );
+      return null;
+    }
+    const key = wheel.items[wheel.at]?.key ?? null;
+    wheel = null;
+    return key;
+  }
+  return null;
 }
 
 /**
@@ -188,7 +262,8 @@ export function padButton(code: string, on = mode): string | null {
   if (on === 'car' && code === 'KeyW') return 'RT';
   if (on === 'car' && code === 'KeyS') return 'LT';
   if (['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(code)) return '◐ L';
-  // dal fondo: per la mappa la croce si capisce meglio di Back
+  if (ON_WHEEL.has(code)) return NAMES[DOWN]!;
+  // dal fondo: per la torcia la croce si capisce meglio di R3
   const i = Object.keys(map)
     .reverse()
     .find((k) => map[+k] === code);
@@ -229,13 +304,13 @@ export function readPad(g: Pick<Gamepad, 'mapping' | 'buttons' | 'axes'>): RawPa
     return { b: g.buttons.map((_, i) => v(i)), axes: [a(0), a(1), a(2), a(3)] };
   if (g.axes.length !== 8 || g.buttons.length < 11) return null;
   // A B X Y LB RB Back Start (Xbox) L3 R3; assi: levetta, LT, levetta, RT, croce. Un grilletto mai toccato dice 0
-  const pull = (i: number) => (a(i) === 0 ? 0 : (a(i) + 1) / 2);
+  const trigger = (i: number) => (a(i) === 0 ? 0 : (a(i) + 1) / 2);
   const on = (yes: boolean) => (yes ? 1 : 0);
   return {
     b: [
       ...[0, 1, 2, 3, 4, 5].map(v),
-      pull(2),
-      pull(5),
+      trigger(2),
+      trigger(5),
       ...[6, 7, 9, 10].map(v),
       on(a(7) < -0.5),
       on(a(7) > 0.5),
@@ -316,8 +391,14 @@ export interface CursorPad {
  */
 export function pollPad(opts: {
   inCar: boolean;
-  /** con la 9mm in mano e niente da prendere davanti, LT mira */
+  /** con la 9mm in mano, LT mira */
   canAim?: () => boolean;
+  /** e X ricarica: davanti non c'è niente da prendere o da usare */
+  canReload?: () => boolean;
+  /** cosa c'è nella ruota adesso */
+  wheel?: () => WheelItem[];
+  /** a ogni fotogramma; null = chiusa */
+  drawWheel?: (w: WheelView | null) => void;
   inMenu: () => boolean;
   /** è giorno: ▶ fa «sono pronto» (P) al posto del fischio del colpo */
   day?: boolean;
@@ -336,6 +417,7 @@ export function pollPad(opts: {
   if (!g) {
     releaseAll();
     opts.point?.(null);
+    opts.drawWheel?.(null);
     use(false);
     current = -1;
     idle();
@@ -345,9 +427,10 @@ export function pollPad(opts: {
   const now = g.b.map((v) => v > TRIGGER);
   const pressed = (i: number) => !!now[i] && !was[i];
   pad.move = stick(g.axes[0] ?? 0, g.axes[1] ?? 0);
-  pad.look = stick(g.axes[2] ?? 0, g.axes[3] ?? 0);
-  pad.gas = g.b[RT] ?? 0;
-  pad.brake = g.b[LT] ?? 0;
+  pad.look = stick(g.axes[2] ?? 0, g.axes[3] ?? 0, 1.7);
+  pad.steer = stick(g.axes[0] ?? 0, 0, 1.5).x;
+  pad.gas = pull(g.b[RT] ?? 0);
+  pad.brake = pull(g.b[LT] ?? 0);
   if (now.some(Boolean) || pad.move.x || pad.move.y || pad.look.x || pad.look.y) use(true);
 
   const to = opts.inMenu() ? 'menu' : opts.pointing?.() ? 'point' : 'play';
@@ -359,6 +442,7 @@ export function pollPad(opts: {
   stale = stale.map((s, i) => s && !!now[i]);
   const held = (i: number) => !!now[i] && !stale[i];
   if (to !== 'point') opts.point?.(null);
+  if (to !== 'play') opts.drawWheel?.(null);
 
   if (to === 'menu') {
     // qui niente tasti al gioco
@@ -392,11 +476,15 @@ export function pollPad(opts: {
   if (want !== mode) {
     releaseAll();
     mode = want;
+    // X sale e scende: tenuto, non deve fare tutte e due le cose
+    stale = [...now];
   }
   const before = layout;
   if (mode === 'car') layout = opts.window?.() ? { ...IN_CAR, [RB]: 'KeyQ', [RT]: CLICK } : IN_CAR;
   else layout = opts.day ? { ...ON_FOOT, [RIGHT]: 'KeyP' } : ON_FOOT;
-  // un pulsante tenuto giù mentre cambia significato (si scende con X, che a piedi posa) vale dalla prossima volta
+  const chosen = turnWheel(pressed, now, opts.wheel);
+  opts.drawWheel?.(wheel);
+  // un pulsante tenuto giù mentre cambia significato vale dalla prossima volta
   now.forEach((on, k) => on && was[k] && before[k] !== layout[k] && (stale[k] = true));
   // più tasti possono fare la stessa cosa (Back e croce su: mappa): giù se ce n'è almeno uno
   const codes = new Map<string, boolean>();
@@ -406,11 +494,18 @@ export function pollPad(opts: {
   if (mode === 'foot') {
     if (pressed(LT)) aimPull = !!opts.canAim?.();
     codes.set(AIM, aimPull && held(LT));
-    if (aimPull) codes.set('KeyE', false);
+    if (aimPull) codes.set('KeyG', false);
+    if (pressed(X)) reloadPull = !!opts.canReload?.();
+    if (reloadPull && held(X)) {
+      codes.set('KeyE', false);
+      codes.set('KeyR', true);
+    }
   }
   for (const [code, on] of codes) send(code, on);
+  // al fotogramma dopo si lascia da solo: non è nella disposizione
+  if (chosen) send(chosen, true);
   if (mode === 'foot') {
-    if (pressed(L3)) sprint = true;
+    if (pressed(L3)) sprint = !sprint;
     if (!pad.move.x && !pad.move.y) sprint = false;
     send('ShiftLeft', sprint);
   }

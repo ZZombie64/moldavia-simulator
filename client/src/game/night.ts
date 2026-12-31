@@ -1,5 +1,14 @@
 import * as THREE from 'three';
-import { L, type LobbyState, bodyKey, inOffice, sinceShift } from '@game/shared';
+import {
+  GROCERIES,
+  GROCERY_IDS,
+  L,
+  type LobbyState,
+  bodyKey,
+  inOffice,
+  sinceShift,
+} from '@game/shared';
+import type { WheelItem } from '../base/gamepad';
 import { setIndoors, setListener, sfx } from '../audio/sfx';
 import { endOf, workOf } from '../characters/gestures';
 import type { Garage } from '../garage/garage';
@@ -551,16 +560,52 @@ export function createNight(d: NightDeps) {
     },
     dispose: disposeAll,
     isLifted: lift.isLifted,
-    /** col controller: LT adesso mira (niente davanti da prendere o da usare) */
+    /** col controller: LT adesso mira, se in mano non c'è altro da posare */
     canAim: () =>
       heist &&
       !!view.weapon &&
-      !st.focus &&
-      !bank.job &&
+      !grab.held &&
+      !lift.held &&
       !player.riding &&
       st.enabled &&
       !st.invOpen &&
       !st.mapOn,
+    /** e X ricarica, se davanti non c'è niente da prendere o da usare */
+    canReload: () => heist && !!view.weapon && !st.focus && !bank.job && !player.riding,
+    /** la ruota del controller: solo quello che si può fare adesso, sempre nello stesso ordine */
+    wheel(): WheelItem[] {
+      const mine = net.lobby.gang.pantry?.[net.selfId] ?? {};
+      const seat = car.seatOf(net.selfId);
+      const driving = car.driving;
+      const list: (WheelItem | false)[] = [
+        { name: L('Sigaretta', 'Cigarette', 'Cigarrillo'), key: 'KeyB' },
+        ...GROCERY_IDS.map(
+          (id, i) =>
+            !!mine[id] && { name: `${GROCERIES[id].name} ×${mine[id]}`, key: `Digit${i + 1}` },
+        ),
+        { name: L('Mappa', 'Map', 'Mapa'), key: 'KeyM' },
+        !player.riding && { name: L('Buttati a terra', 'Hit the ground', 'Al suelo'), key: 'KeyZ' },
+        (seat === 0 || seat === 1) && {
+          name: L('Metti una canzone', 'Put on a song', 'Pon una canción'),
+          key: 'KeyY',
+        },
+        driving &&
+          car.spec.hydraulic && {
+            name: L('Alza l’auto', 'Raise the car', 'Sube el coche'),
+            key: 'KeyK',
+          },
+        driving &&
+          car.spec.hydraulic && {
+            name: L('Abbassa l’auto', 'Lower the car', 'Baja el coche'),
+            key: 'KeyJ',
+          },
+        driving && {
+          name: L('Raddrizza l’auto', 'Flip the car back', 'Endereza el coche'),
+          key: 'KeyR',
+        },
+      ];
+      return list.filter((x) => x !== false);
+    },
     /** per i test da console */
     debug: {
       elevator,

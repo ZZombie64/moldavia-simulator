@@ -54,7 +54,7 @@ const FOOT = (): Line[] => [
       'on the garage sofa or armchair: E sit down, SPACE stand up',
       'en el sofá o el sillón del garaje: E siéntate, ESPACIO levántate',
     ),
-    'LT A',
+    'X A',
   ],
   [
     'E',
@@ -63,7 +63,7 @@ const FOOT = (): Line[] => [
       'take, open, use; hold it to pick locks, search, disarm, tie people up',
       'coger, abrir, usar; mantenlo para forzar cerraduras, registrar, desarmar, atar',
     ),
-    'LT',
+    'X',
   ],
   [
     'G',
@@ -72,7 +72,7 @@ const FOOT = (): Line[] => [
       'put down what you’re holding',
       'dejar lo que llevas en las manos',
     ),
-    'X',
+    'LT',
   ],
   [
     'I TAB',
@@ -90,9 +90,9 @@ const FOOT = (): Line[] => [
       'torch: when it’s on you can be seen from further away',
       'linterna: encendida, te ven desde más lejos',
     ),
-    'R3',
+    '▲',
   ],
-  ['M', L('mappa di carta', 'paper map', 'mapa de papel'), '▲'],
+  ['M', L('mappa di carta', 'paper map', 'mapa de papel'), 'BACK'],
   [
     'P',
     L(
@@ -109,6 +109,7 @@ const FOOT = (): Line[] => [
       'eat or drink your Sputnik groceries',
       'comer o beber la compra del Sputnik',
     ),
+    '▼',
   ],
   [
     'B',
@@ -170,7 +171,7 @@ const ROLES = (): Line[] => [
       'behind someone with their hands up: knocks them out',
       'por la espalda, a quien tenga las manos en alto: lo tumba',
     ),
-    'LT',
+    'X',
   ],
 ];
 
@@ -202,7 +203,7 @@ const HEIST = (): Line[] => [
     ),
     'LT',
   ],
-  ['R', L('ricaricare', 'reload', 'recargar'), 'LB'],
+  ['R', L('ricaricare', 'reload', 'recargar'), 'X LB'],
   [
     'C',
     L(
@@ -224,7 +225,15 @@ const HEIST = (): Line[] => [
 ];
 
 const CAR = (): Line[] => [
-  ['W S', L('gas, freno', 'throttle, brake', 'gas, freno'), 'RT LT'],
+  [
+    'W S',
+    L(
+      'gas, freno; col controller LT da fermi è la retro, per tutti',
+      'throttle, brake; on a controller LT when stopped is reverse, for everyone',
+      'gas, freno; con el mando LT en parado es la marcha atrás, para todos',
+    ),
+    'RT LT',
+  ],
   ['A D', L('sterzo', 'steer', 'dirección'), '◐ L'],
   [SPACE(), L('freno a mano', 'handbrake', 'freno de mano'), 'A'],
   [
@@ -237,8 +246,8 @@ const CAR = (): Line[] => [
     'RB LB',
   ],
   ['E', L('salire, scendere', 'get in, get out', 'subir, bajar'), 'X'],
-  ['V', L('visuale', 'view', 'vista'), '◀'],
-  ['H L', L('clacson, fari', 'horn, headlights', 'claxon, luces'), 'B'],
+  ['V', L('visuale', 'view', 'vista'), 'Y'],
+  ['H L', L('clacson, fari', 'horn, headlights', 'claxon, luces'), 'B ▲'],
   ['T', L('radio', 'radio', 'radio'), '▶'],
   [
     'Y',
@@ -247,7 +256,7 @@ const CAR = (): Line[] => [
       'front seats: put on a song, from a file or YouTube',
       'delante: poner una canción, de un archivo o de YouTube',
     ),
-    'Y',
+    '▼',
   ],
   [
     'U',
@@ -257,7 +266,7 @@ const CAR = (): Line[] => [
       'canción de YouTube en el navegador; en Discord, enciende la antena',
     ),
   ],
-  ['F', L('finestrino', 'window', 'ventanilla'), 'R3'],
+  ['F', L('finestrino', 'window', 'ventanilla'), '◀'],
   [
     'R',
     L('raddrizzare la macchina ribaltata', 'flip the car back over', 'enderezar el coche volcado'),
@@ -270,7 +279,7 @@ const CAR = (): Line[] => [
       'getaway car: raise, lower',
       'coche de la fuga: subir, bajar',
     ),
-    '▲',
+    '▼',
   ],
   [
     'SHIFT W',
@@ -373,9 +382,9 @@ const fill = (lines: () => Line[]) => (page: HTMLElement) => {
     table,
     note(
       L(
-        'L3 e R3: premi la levetta ◐ L o ◐ R. Su Steam Deck e PlayStation LB RB LT RT sono L1 R1 L2 R2.',
-        'L3 and R3: press the ◐ L or ◐ R stick. On Steam Deck and PlayStation LB RB LT RT are L1 R1 L2 R2.',
-        'L3 y R3: pulsa la palanca ◐ L o ◐ R. En Steam Deck y PlayStation LB RB LT RT son L1 R1 L2 R2.',
+        'Tieni ▼ e si apre la ruota: scegli con ◐ R e lascia. L3 e R3: premi la levetta ◐ L o ◐ R. Su Steam Deck e PlayStation LB RB LT RT sono L1 R1 L2 R2.',
+        'Hold ▼ to open the wheel: pick with ◐ R and let go. L3 and R3: press the ◐ L or ◐ R stick. On Steam Deck and PlayStation LB RB LT RT are L1 R1 L2 R2.',
+        'Mantén ▼ y se abre la rueda: elige con ◐ R y suelta. L3 y R3: pulsa la palanca ◐ L o ◐ R. En Steam Deck y PlayStation LB RB LT RT son L1 R1 L2 R2.',
       ),
     ),
   );

@@ -68,6 +68,7 @@ import { createNight, type Night } from './game/night';
 import { createNav } from './world/nav';
 import { pad, padSeen, pollPad } from './base/gamepad';
 import { createPadCursor } from './ui/padCursor';
+import { createPadWheel } from './ui/padWheel';
 import { createTrophyCards, renderTrophyBoard } from './ui/trophies';
 import { createCrewReady } from './ui/crewReady';
 import { renderHeistBoard } from './ui/heistBoard';
@@ -535,6 +536,20 @@ async function main() {
   };
 
   const padCursor = createPadCursor();
+  const padWheel = createPadWheel();
+  /** i pulsanti che servono subito: una volta, la prima volta che si gioca col controller */
+  let padTold = false;
+  const tellPad = () => {
+    if (padTold || !pad.active || !game || currentScreen() !== 'none' || intro.on) return;
+    padTold = true;
+    toast(
+      L(
+        'X prende e usa · Y borse · LT posa · RT lancia · tieni ▼ per tutto il resto',
+        'X takes and uses · Y bags · LT puts down · RT throws · hold ▼ for everything else',
+        'X coge y usa · Y bolsas · LT deja · RT lanza · mantén ▼ para todo lo demás',
+      ),
+    );
+  };
   const crewReady = createCrewReady({
     selfId: () => net?.selfId ?? '',
     lobby: () => (net && game?.phase === 'day' ? net.lobby : null),
@@ -764,12 +779,16 @@ async function main() {
       },
       inCar: !!game?.player.riding,
       canAim: () => !!game?.canAim(),
+      canReload: () => !!game?.canReload(),
+      wheel: () => game?.wheel() ?? [],
+      drawWheel: padWheel,
       inMenu,
       navigate,
       resume: () => {
         if (currentScreen() === 'pause') document.getElementById('btn-resume')?.click();
       },
     });
+    tellPad();
     let indoors = false;
     if (game) {
       game.update(dt, t);

@@ -55,6 +55,7 @@ const A = 0,
   START = 9,
   L3 = 10,
   UP = 12,
+  DOWN = 13,
   RIGHT = 15;
 
 type Held = Record<number, number>;
@@ -179,23 +180,23 @@ test('due controller: vale quello toccato, anche se il primo è muto', () => {
   pads = [fakePad(0), fakePad(1)];
   assert.deepEqual(frame(), []);
   pads = [fakePad(0), fakePad(1, { [X]: 1 })];
-  assert.deepEqual(frame(), ['+KeyG']);
+  assert.deepEqual(frame(), ['+KeyE']);
   pads = [fakePad(0), fakePad(1)];
-  assert.deepEqual(frame(), ['-KeyG']);
+  assert.deepEqual(frame(), ['-KeyE']);
   // resta il suo: una spinta piccola, che da sola non lo farebbe scegliere, si sente
   pads = [fakePad(0), fakePad(1, {}, [0.4, 0, 0, 0])];
   frame();
   assert.ok(pad.move.x > 0.2);
   // e si torna al primo quando si tocca quello
   pads = [fakePad(0, { [X]: 1 }), fakePad(1)];
-  assert.deepEqual(frame(), ['+KeyG']);
+  assert.deepEqual(frame(), ['+KeyE']);
 });
 
 test('un dispositivo che non è un controller, o staccato, non copre quello vero', () => {
   const mouse = { ...fakePad(0), mapping: '', buttons: buttons(3), axes: [0, 0] } as Gamepad;
   const gone = { ...fakePad(1, { [B]: 1 }), connected: false } as Gamepad;
   pads = [mouse, gone, null, fakePad(3, { [X]: 1 })];
-  assert.deepEqual(frame(), ['+KeyG']);
+  assert.deepEqual(frame(), ['+KeyE']);
 });
 
 test('pad.active: acceso col controller, spento con la tastiera vera o staccandolo', () => {
@@ -221,9 +222,9 @@ test('pad.active: acceso col controller, spento con la tastiera vera o staccando
 });
 
 test('staccandolo si lasciano i tasti e si fermano le levette', () => {
-  assert.deepEqual(hold([X, RT], {}, [1, 0, 0, 0]).sort(), ['+KeyG', '+click']);
+  assert.deepEqual(hold([X, RT], {}, [1, 0, 0, 0]).sort(), ['+KeyE', '+click']);
   pads = [];
-  assert.deepEqual(frame().sort(), ['-KeyG', '-click']);
+  assert.deepEqual(frame().sort(), ['-KeyE', '-click']);
   assert.deepEqual([pad.move.x, pad.gas], [0, 0]);
 });
 
@@ -248,14 +249,14 @@ for (const [name, place] of [
     assert.deepEqual(hold([B]), []);
     assert.deepEqual(hold([B]), []);
     // un altro, premuto intanto, sì
-    assert.deepEqual(hold([B, X]), ['+KeyG']);
-    assert.deepEqual(hold([]), ['-KeyG']);
+    assert.deepEqual(hold([B, X]), ['+KeyE']);
+    assert.deepEqual(hold([]), ['-KeyE']);
     assert.deepEqual(hold([B]), ['+ControlLeft']);
   });
 
 test('aprendo un pannello si lascia quello che si teneva', () => {
-  hold([LT]);
-  assert.deepEqual(hold([LT], pointing), ['-KeyE']);
+  hold([X]);
+  assert.deepEqual(hold([X], pointing), ['-KeyE']);
 });
 
 test('col puntatore: solo R, A e D al gioco, e B chiude', () => {
@@ -291,17 +292,74 @@ test('▶: di giorno «sono pronto», di notte il fischio', () => {
   assert.deepEqual(hold([RIGHT], { day: false }), ['+KeyC']);
 });
 
-test('LT prende, ma con la 9mm in mano mira', () => {
-  assert.deepEqual(hold([LT]), ['+KeyE']);
+test('LT posa, ma con la 9mm in mano mira', () => {
+  assert.deepEqual(hold([LT]), ['+KeyG']);
   hold([]);
   const canAim = () => true;
   assert.deepEqual(hold([LT], { canAim }), ['+aim']);
   assert.deepEqual(hold([], { canAim }), ['-aim']);
 });
 
+test('X prende, ma con la 9mm e niente davanti ricarica', () => {
+  const canReload = () => true;
+  assert.deepEqual(hold([X], { canReload }), ['+KeyR']);
+  // se intanto davanti arriva qualcosa resta quello che si era deciso
+  assert.deepEqual(hold([X]), []);
+  assert.deepEqual(hold([]), ['-KeyR']);
+  assert.deepEqual(hold([X]), ['+KeyE']);
+});
+
+const wheel = () => [
+  { name: 'su', key: 'KeyB' },
+  { name: 'destra', key: 'Digit1' },
+  { name: 'giù', key: 'KeyM' },
+  { name: 'sinistra', key: 'KeyZ' },
+];
+test('ruota: ▼ tenuto, si sceglie con la levetta destra e si lascia', () => {
+  let shown: Parameters<NonNullable<Opts['drawWheel']>>[0] = null;
+  const o = { wheel, drawWheel: (w: typeof shown) => (shown = w) };
+  assert.deepEqual(hold([DOWN], o), []);
+  assert.equal(shown!.at, -1);
+  assert.deepEqual(hold([DOWN], o, [0, 0, 1, 0]), []);
+  assert.equal(shown!.at, 1);
+  assert.equal(pad.look.x, 0, 'la testa sta ferma');
+  assert.deepEqual(hold([DOWN], o), [], 'la levetta torna in mezzo e la scelta resta');
+  assert.deepEqual(hold([], o), ['+Digit1']);
+  assert.equal(shown, null);
+  assert.deepEqual(hold([], o), ['-Digit1']);
+});
+
+test('ruota: con un colpetto resta aperta, A fa e B chiude senza saltare né accucciarsi', () => {
+  const open = () => {
+    hold([DOWN], { wheel });
+    assert.deepEqual(hold([], { wheel }), []);
+  };
+  open();
+  hold([], { wheel }, [0, 0, 0, 1]);
+  assert.deepEqual(hold([A], { wheel }), ['+KeyM']);
+  assert.deepEqual(hold([A], { wheel }), ['-KeyM']);
+  hold([], { wheel });
+  open();
+  assert.deepEqual(hold([B], { wheel }), []);
+  assert.deepEqual(hold([B], { wheel }), []);
+  hold([], { wheel });
+  assert.deepEqual(hold([B], { wheel }), ['+ControlLeft']);
+});
+
+test('ruota: aprendo un menu si chiude', () => {
+  hold([DOWN], { wheel });
+  hold([DOWN], { wheel }, [0, 0, 1, 0]);
+  hold([], inMenu);
+  assert.deepEqual([...hold([], { wheel }), ...hold([], { wheel })], []);
+});
+
 test('levetta sinistra premuta: di corsa finché non ci si ferma', () => {
   assert.deepEqual(hold([L3], {}, [0, -1, 0, 0]), ['+ShiftLeft']);
   assert.deepEqual(hold([], {}, [0, -1, 0, 0]), []);
+  // ripremendola si torna al passo
+  assert.deepEqual(hold([L3], {}, [0, -1, 0, 0]), ['-ShiftLeft']);
+  hold([], {}, [0, -1, 0, 0]);
+  assert.deepEqual(hold([L3], {}, [0, -1, 0, 0]), ['+ShiftLeft']);
   assert.deepEqual(hold([]), ['-ShiftLeft']);
 });
 
@@ -312,24 +370,32 @@ test('padButton: a piedi e in macchina', () => {
   assert.equal(padButton('KeyC'), null);
   hold([]);
   assert.deepEqual(
-    names(['Space', 'KeyE', 'KeyG', 'KeyM', 'click', 'ShiftLeft', 'KeyW', 'KeyC', 'KeyP', 'KeyH']),
-    ['A', 'LT', 'X', '▲', 'RT', 'L3', '◐ L', '▶', null, null],
+    names(['Space', 'KeyE', 'KeyG', 'KeyM', 'KeyF', 'click', 'ShiftLeft', 'KeyW', 'KeyC']),
+    ['A', 'X', 'LT', 'BACK', '▲', 'RT', 'L3', '◐ L', '▶'],
   );
+  assert.deepEqual(names(['KeyB', 'Digit3', 'KeyP', 'KeyH']), ['▼', '▼', null, null]);
   hold([], { inCar: true });
   assert.deepEqual(
-    names(['KeyW', 'KeyS', 'KeyA', 'KeyE', 'KeyH', 'KeyX', 'KeyM', 'MouseMove', 'click', 'KeyG']),
-    ['RT', 'LT', '◐ L', 'X', 'B', 'RB', 'BACK', '◐ R', null, null],
+    names(['KeyW', 'KeyS', 'KeyA', 'KeyE', 'KeyH', 'KeyX', 'KeyL', 'KeyV', 'KeyF', 'KeyJ']),
+    ['RT', 'LT', '◐ L', 'X', 'B', 'RB', '▲', 'Y', '◀', '▼'],
   );
+  assert.deepEqual(names(['click', 'KeyG']), [null, null]);
   hold([], { inCar: true, window: () => true });
   assert.deepEqual(names(['KeyQ', 'click', 'KeyX']), ['RB', 'RT', null]);
 });
 
 // ---- pulsanti tenuti giù mentre cambia il posto o il modo
 
-test('scendendo con X ancora giù non si posa quello che si ha in mano', () => {
-  hold([], { inCar: true });
-  assert.deepEqual(hold([X], { inCar: true }), ['+KeyE']);
-  assert.deepEqual(hold([X]), ['-KeyE']);
+test('salendo e scendendo con X ancora giù non si fa due volte', () => {
+  for (const inCar of [true, false]) {
+    hold([], { inCar });
+    assert.deepEqual(hold([X], { inCar }), ['+KeyE']);
+    assert.deepEqual(hold([X], { inCar: !inCar }), ['-KeyE']);
+    assert.deepEqual(hold([X], { inCar: !inCar }), []);
+    hold([], { inCar: !inCar });
+    assert.deepEqual(hold([X], { inCar: !inCar }), ['+KeyE']);
+    hold([], { inCar: !inCar });
+  }
 });
 
 test('il passeggero che non può più sparare lascia il grilletto', () => {
@@ -350,4 +416,19 @@ test('in un menu o su un pannello i grilletti non danno gas', () => {
     hold([RT], { inCar: true, ...place });
     assert.equal(pad.gas, 0);
   }
+});
+
+test('guida: i grilletti salgono senza scatti, e il volante è dolce al centro', () => {
+  const drive = (rt: number, x: number, y = 0) => {
+    pads = [fakePad(0, { [RT]: rt }, [x, y, 0, 0])];
+    frame({ inCar: true });
+    return [pad.gas, pad.steer] as const;
+  };
+  assert.equal(drive(0.04, 0)[0], 0, 'sfiorato');
+  const light = drive(0.15, 0)[0];
+  assert.ok(light > 0.05 && light < 0.15, 'poco premuto dà poco gas');
+  assert.deepEqual(drive(1, 1), [1, 1]);
+  assert.ok(drive(0, 0.5)[1] < 0.35, 'a metà sterza meno di metà');
+  assert.ok(drive(0, -0.5)[1] < 0);
+  assert.equal(drive(0, 0.5)[1], drive(0, 0.5, -0.8)[1], 'su e giù non contano');
 });

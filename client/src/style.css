@@ -4170,6 +4170,43 @@ body.intro
 }
 
 /* il puntatore del controller, sopra a tutto (ui/padCursor.ts): la punta è nell'angolo in alto a sinistra */
+#pad-wheel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 60;
+  width: min(74vh, 92vw);
+  height: min(62vh, 80vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(8 8 10 / 0.6) 70%, transparent);
+}
+/* i messaggi le finirebbero sopra */
+body:has(#pad-wheel:not(.hidden)) #toasts {
+  visibility: hidden;
+}
+#pad-wheel span,
+#pad-wheel p {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 6px 12px;
+  background: var(--osd-fondo);
+  color: var(--osd);
+  font-family: var(--camera);
+  font-size: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+#pad-wheel p {
+  left: 50%;
+  top: 50%;
+  font-size: 16px;
+}
+#pad-wheel span.on {
+  background: var(--osd-giallo);
+  color: var(--osd-nero);
+}
 #pad-cursor {
   position: fixed;
   left: 0;
