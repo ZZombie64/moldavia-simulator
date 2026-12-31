@@ -88,6 +88,8 @@ export function createRemotePlayers(scene: THREE.Scene, selfId: string) {
     e.carryObj?.removeFromParent();
     e.carry = kind;
     e.carryObj = null;
+    // la posa era di quello di prima: se resta, setHeld crede il nuovo già nel mondo e lo lascia attaccato al pupazzo
+    e.held = null;
     if (!kind) return;
     const m = makeItemModel(kind);
     m.position.set(0, 0.75, -0.45);
