@@ -27,7 +27,7 @@ export type VanPart = 'motore' | 'scaffali' | 'marmitta';
 
 export const VAN = {
   /** quanto costa rimetterlo in piedi, e da che grado (RANKS: «Padroni della Moldavia») */
-  price: 12000,
+  price: 10000,
   rank: 6,
 };
 /** quello che ha solo lui: quanto posto in più danno sta in trunk.ts */

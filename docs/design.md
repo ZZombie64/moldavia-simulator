@@ -148,7 +148,7 @@ calzini, videocassette, walkman, collane, icone, cognac, vodka). Armadio, letto,
 del molo. Con E si lega alla macchina messa col baule davanti al suo muso e lo si trascina fino all'officina di Ponchutov, di giorno o di
 notte (di notte solo col ponte pagato). Col furgone attaccato la macchina va piano; se la macchina finisce troppo lontana
 la corda si spezza, e quello che non arriva da lui prima che cambi il giorno torna a Navi. Serve il capannone. Poi
-Ponchutov lo rimette in piedi: 12.000 lei, grado «Padroni della Moldavia».
+Ponchutov lo rimette in piedi: 10.000 lei [2.000 in meno: Phil, 31 dicembre], grado «Padroni della Moldavia».
 
 Aggiustato, **si scambia con la macchina** [deciso da Phil, 26 dicembre; numeri: proposta]: in officina, sul ponte o da
 Ponchutov, alla voce MEZZI si sceglie fra berlina, auto della fuga e furgone. Se ne usa uno solo, si cambia di giorno, con
@@ -234,7 +234,7 @@ la doppietta) di giorno, coi soldi della cassa, e solo all'Armato: all'armadio d
 suo garage è chiuso, con la saracinesca giù (Davide, 16 dicembre).
 
 **Il garage cresce** [deciso da Phil, 25 dicembre; prezzi e gradi: proposta]: si parte da un box basso e stretto, poi
-l'officina (4.000 lei, una soffiata in più), poi il capannone (18.000 lei, tre soffiate, i posti per l'altra auto e per
+l'officina (4.000 lei, una soffiata in più), poi il capannone (16.000 lei [2.000 in meno: Phil, 31 dicembre], tre soffiate, i posti per l'altra auto e per
 il furgone, un salotto). Si comprano di giorno dallo Zio Tolea, uno alla volta. **Gli abbellimenti**
 [chiesti da Phil; prezzi: proposta] sono facoltativi e restano passando a un garage più grande. Nel box: **poster
 rovinato della Căpitana Zamă** 100 [deciso da Phil, 27 dicembre] (E lo raddrizza, poi scivola di nuovo), quadro 150, lucine

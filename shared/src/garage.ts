@@ -56,7 +56,7 @@ export const GARAGE_INFO: Record<
       desc: 'Si butta giù il muro: posto per tre mezzi e un salotto. Tre soffiate in più ogni notte',
       opens:
         'Apre: i terzi livelli di tutto, pezzi da corsa, cappotti e oro, il furgone, il biliardo',
-      price: 18000,
+      price: 16000,
       rank: 5,
       tips: 3,
     },
