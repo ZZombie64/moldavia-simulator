@@ -1853,21 +1853,32 @@ Gamepad API del browser, niente librerie: `client/src/base/gamepad.ts` legge il 
 tasti della tastiera, così il resto del gioco non cambia. Nomi dei tasti come sul controller Xbox (su quello
 PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
 
-| Controller               | A piedi                                                         | In macchina                                                                               |
-| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| levetta sinistra         | camminare (piegata poco si va piano)                            | sterzo                                                                                    |
-| levetta sinistra premuta | correre, finché non la lasci tornare in mezzo                   | raddrizza la macchina (R)                                                                 |
-| levetta destra           | guardarsi intorno (sensibilità sua)                             | guardarsi intorno                                                                         |
-| levetta destra premuta   | torcia (F)                                                      | finestrino (F)                                                                            |
-| grilletto destro (RT)    | sparare, lanciare (il clic)                                     | gas, quanto lo premi                                                                      |
-| grilletto sinistro (LT)  | prendere e usare (E; tenuto: scassinare, aprire, disarmare)     | freno, quanto lo premi                                                                    |
-| A                        | saltare                                                         | freno a mano                                                                              |
-| B                        | accucciarsi (un colpo e ci resti, oppure tienilo)               | clacson                                                                                   |
-| X                        | posare ciò che hai in mano (G)                                  | scendere (E)                                                                              |
-| Y                        | inventario                                                      | una canzone (Y, posti davanti)                                                            |
-| LB / RB                  | il Forte solleva (R) / l'Armato tira fuori l'arma (Q)           | marcia giù / marcia su                                                                    |
-| croce                    | su: mappa · giù: sigaretta · sinistra: a terra · destra: pronto | su: sospensioni dell'auto della fuga · giù: sigaretta · sinistra: visuale · destra: radio |
-| Back / Start             | mappa / pausa (in pausa Start rientra)                          | uguale                                                                                    |
+Disposizione rifatta il 31 dicembre [chiesto da Phil: «più intuitivi», e tutto mappato; quali pulsanti: proposta]:
+
+| Controller               | A piedi                                                       | In macchina                             |
+| ------------------------ | ------------------------------------------------------------- | --------------------------------------- |
+| levetta sinistra         | camminare (piegata poco si va piano)                          | sterzo, dolce vicino al centro          |
+| levetta sinistra premuta | correre, finché non ti fermi o la ripremi                     | raddrizza la macchina (R)               |
+| levetta destra           | guardarsi intorno: piano vicino al centro, svelta in fondo    | guardarsi intorno                       |
+| levetta destra premuta   | torcia (F)                                                    | –                                       |
+| RT                       | sparare, lanciare (il clic)                                   | gas, quanto lo premi                    |
+| LT                       | posare (G); con la 9mm in mano, mirare                        | freno, quanto lo premi; da fermi, retro |
+| A                        | saltare                                                       | freno a mano                            |
+| B                        | accucciarsi (un colpo e ci resti, oppure tienilo)             | clacson                                 |
+| X                        | prendere e usare (E); con la 9mm e niente davanti, ricaricare | scendere (E)                            |
+| Y                        | borse                                                         | visuale (V)                             |
+| LB / RB                  | il Forte solleva, nel colpo si ricarica (R) / l'arma (Q)      | marcia giù / marcia su                  |
+| croce su                 | torcia (F)                                                    | fari (L)                                |
+| croce giù                | la ruota                                                      | la ruota                                |
+| croce a sinistra         | a terra (Z)                                                   | finestrino, tenuta (F)                  |
+| croce a destra           | di giorno pronto (P), nel colpo fischio (C)                   | radio (T)                               |
+| Back / Start             | mappa / pausa (in pausa Start rientra)                        | uguale                                  |
+
+- **La ruota:** croce giù tenuta, si sceglie con la levetta destra e si lascia; con un colpetto resta aperta (A fa, B chiude).
+  Ci sono solo le cose che si possono fare adesso: sigaretta, la spesa dello Sputnik, mappa, a terra; in macchina la canzone,
+  alzare e abbassare l'auto della fuga, raddrizzare.
+- **Marce col controller:** RT va sempre avanti e LT frena, e da fermi va indietro; fermandosi si torna in prima. Vale per tutti,
+  ma salire e scalare resta a mano (RB, LB): il cambio automatico è solo dell'Autista.
 
 **Dal 31 dicembre si gioca tutto senza mouse** [chiesto da Phil, che gioca su Steam Deck; come: proposta]:
 
@@ -1882,8 +1893,7 @@ PlayStation: A = croce, B = cerchio, X = quadrato, Y = triangolo).
   manda tasti veri: si cammina con le frecce, e il gioco dice di cambiare layout. Col controller, se il browser lascia andare
   il mouse il gioco non va più in pausa.
 
-Restano solo da tastiera: la spesa dello Sputnik (1–5), i fari (L), J per abbassare l'auto della fuga, le canzoni da
-scrivere. Dentro Discord il controller funziona solo se la finestra di Discord lo lascia leggere: se non lo vede, il gioco
+Restano solo da tastiera: il link delle canzoni da scrivere e U (YouTube nel browser). Dentro Discord il controller funziona solo se la finestra di Discord lo lascia leggere: se non lo vede, il gioco
 va avanti con tastiera e mouse.
 
 ### Menu, impostazioni e lingue [voluti da Phil, 24 dicembre; come: proposta]

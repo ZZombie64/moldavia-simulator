@@ -1,5 +1,6 @@
 import { insideRails } from '../galleries';
 import * as THREE from 'three';
+import { pad } from '../../base/gamepad';
 import { keyLabel, keysText } from '../../ui/keys';
 import {
   GROCERIES,
@@ -335,13 +336,13 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
     const mine = net.lobby.gang.pantry?.[net.selfId] ?? {};
     const have = GROCERY_IDS.map((id, i) =>
       mine[id]
-        ? `<li class="tool">${i + 1} · ${GROCERIES[id].name} ×${mine[id]}<small>${GROCERIES[id].desc}</small></li>`
+        ? `<li class="tool">${pad.active ? '' : `${i + 1} · `}${GROCERIES[id].name} ×${mine[id]}<small>${GROCERIES[id].desc}</small></li>`
         : '',
     ).join('');
     const on = perks.notes();
     return (
       (have
-        ? `<h3>${L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5', 'LA COMPRA · TECLAS 1–5')}</h3><ul>${have}</ul>`
+        ? `<h3>${pad.active ? L('LA SPESA · TIENI ▼', 'GROCERIES · HOLD ▼', 'LA COMPRA · MANTÉN ▼') : L('LA SPESA · TASTI 1–5', 'GROCERIES · KEYS 1–5', 'LA COMPRA · TECLAS 1–5')}</h3><ul>${have}</ul>`
         : '') +
       (on.length
         ? `<h3>${L('FA EFFETTO', 'ACTIVE', 'HACIENDO EFECTO')}</h3><p class="home">${on.join('<br>')}</p>`

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type CarState, GETAWAY_CAR, NAVI_SHORE_X } from '@game/shared';
 import { sfx } from '../../audio/sfx';
-import { fromPad, pad } from '../../base/gamepad';
+import { pad } from '../../base/gamepad';
 import type { Physics } from '../../world/physics';
 import type { Chassis } from './chassis';
 import {
@@ -65,7 +65,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     }
     if (e.code === 'KeyR' && !e.repeat) unflip();
     if (e.code === 'KeyL' && !e.repeat) st.dark = !st.dark;
-    if (e.code === 'KeyK' && !e.repeat) setRide(fromPad(e) && st.ride === 1 ? -1 : st.ride + 1);
+    if (e.code === 'KeyK' && !e.repeat) setRide(st.ride + 1);
     if (e.code === 'KeyJ' && !e.repeat) setRide(st.ride - 1);
     // cambio: Shift o X su, Z giù (Ctrl no: Ctrl+W chiude la scheda)
     if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX'))
@@ -124,14 +124,16 @@ export function createDriving(phys: Physics, chassis: Chassis) {
 
   /**
    * Il cambio dell'Autista: sale e scende di marcia da solo, e coi pedali si decide anche il verso (S da
-   * fermi mette la retro, W rimette la prima).
+   * fermi mette la retro, W rimette la prima). Col controller i pedali decidono il verso per tutti (`full` falso): le
+   * altre marce restano da cambiare a mano, e da fermi si torna in prima.
    */
-  function shiftAuto(up: boolean, down: boolean, speed: number) {
+  function shiftAuto(up: boolean, down: boolean, speed: number, full: boolean) {
     if (shiftT > 0) return;
     let next = st.gear;
     if (up && st.gear <= 0) next = speed > -1 ? 1 : st.gear;
     else if (down && !up && st.gear >= 0) next = speed < 1 ? -1 : st.gear;
-    if (next === st.gear && st.gear > 0) {
+    if (!full && st.gear > 1 && Math.abs(speed) < 1.5) next = 1;
+    if (full && next === st.gear && st.gear > 0) {
       const { hub, ace } = spec();
       const r = (Math.abs(speed) / hub) * (60 / (2 * Math.PI)) * gearRatio(spec(), st.gear);
       const hard = st.gas > 0.6 ? 1 : 0;
@@ -233,13 +235,17 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     const { hub, slack, grip, steer } = spec();
     if (st.ride > 0 && Math.abs(speed) > GETAWAY_CAR.rideMax) setRide(0);
     // col controller: grilletto destro gas, sinistro freno, levetta sinistra sterzo (tutti a metà se piegati a metà)
-    const padUp = pad.gas > 0.05 ? pad.gas : 0;
-    const padDown = pad.brake > 0.05 ? pad.brake : 0;
-    const fwdKey = keys.has('KeyW') || keys.has('ArrowUp') || padUp > 0.3;
-    const backKey = keys.has('KeyS') || keys.has('ArrowDown') || padDown > 0.3;
-    if (st.ace) shiftAuto(fwdKey, backKey, speed);
-    // con l'automatico, in retromarcia i due pedali si scambiano
-    const swap = st.ace && st.gear < 0;
+    const padUp = pad.gas;
+    const padDown = pad.brake;
+    const fwdKey = keys.has('KeyW') || keys.has('ArrowUp') || padUp > 0;
+    const backKey = keys.has('KeyS') || keys.has('ArrowDown') || padDown > 0;
+    // col controller RT va sempre avanti e LT frena, e da fermi va indietro: anche per chi cambia a mano
+    const easy = st.ace || pad.active;
+    // un filo di freno da fermi non basta a mettere la retro
+    const back = backKey && (padDown === 0 || padDown > 0.25);
+    if (easy) shiftAuto(fwdKey, back, speed, st.ace);
+    // così, in retromarcia i due pedali si scambiano
+    const swap = easy && st.gear < 0;
     const up = swap ? backKey : fwdKey;
     const down = swap ? fwdKey : backKey;
     const left = keys.has('KeyA') || keys.has('ArrowLeft');
@@ -304,7 +310,7 @@ export function createDriving(phys: Physics, chassis: Chassis) {
     st.clutch += ((clutchIn || slipping ? 1 : 0) - st.clutch) * Math.min(1, dt * 12);
     // sterzo lento e pesante, che si stringe con la velocità e torna dritto da solo
     const maxSteer = steer.max / (1 + Math.abs(speed) * 0.06);
-    const want2 = (left || right ? (left ? 1 : 0) - (right ? 1 : 0) : -pad.move.x) * maxSteer;
+    const want2 = (left || right ? (left ? 1 : 0) - (right ? 1 : 0) : -pad.steer) * maxSteer;
     st.steer += (want2 - st.steer) * Math.min(1, dt * (want2 ? steer.turn : steer.back));
     // sovrasterzo di potenza (LOOSE): il dietro si allarga col gas giù in curva, piano; torna su in fretta
     // quando si molla

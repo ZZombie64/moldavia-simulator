@@ -53,7 +53,7 @@ export class RideKeys {
     return {
       gas: pedal(pad.gas, 'KeyW', 'ArrowUp'),
       brk: pedal(pad.brake, 'KeyS', 'ArrowDown'),
-      steer: l || r ? (l ? 1 : 0) - (r ? 1 : 0) : -pad.move.x,
+      steer: l || r ? (l ? 1 : 0) - (r ? 1 : 0) : -pad.steer,
     };
   }
 

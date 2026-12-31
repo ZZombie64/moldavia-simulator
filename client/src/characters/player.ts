@@ -21,7 +21,7 @@ const CROUCH_EYE = 1.05;
 const CROUCH = 0.45;
 const LOOK = 0.0025;
 /** la levetta destra tutta piegata: radianti al secondo (per la sensibilità, come il mouse) */
-const PAD_LOOK = 2.6;
+const PAD_LOOK = 3.4;
 /** CTRL premuto per meno di così (ms) è un colpetto: si resta accovacciati senza tenerlo */
 const TAP = 250;
 /** noclip della dev hour (ui/devHour.ts): m/s in volo, e quante volte tanto con SHIFT */
@@ -376,7 +376,8 @@ export function createPlayer(
       // la levetta destra del controller gira la testa come il mouse
       if (enabled && (pad.look.x || pad.look.y)) {
         const k = PAD_LOOK * dt * settings.padSensitivity * mods.look;
-        const dy = settings.padInvertY ? -pad.look.y : pad.look.y;
+        // in su e in giù più piano: di lì si sbaglia mira
+        const dy = (settings.padInvertY ? -pad.look.y : pad.look.y) * 0.7;
         yaw -= pad.look.x * k;
         pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * k));
         climb = Math.max(0, climb - Math.max(0, dy * k));
