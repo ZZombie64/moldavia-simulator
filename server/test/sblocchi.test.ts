@@ -38,7 +38,8 @@ test('vestiti: si comprano quando si può, e quelli già comprati restano', asyn
         a!.say({ t: 'gear', buy: `vest:${part}:${i}` });
         const mine = ownsCloth(gearOf(a!.lobby.gang, id), part, i);
         assert.equal(mine, c.price === 0 || open || `${part}:${i}` === 'jacket:12', c.name);
-        if (c.trophy) assert.equal(open, false, c.name);
+        // «The shoes» no: il primo paio l'ha appena comprato qui sopra
+        if (c.trophy) assert.equal(open, c.trophy === 'shoes', c.name);
       });
   }
   const all = Object.values(OUTFIT).flat();
@@ -63,6 +64,22 @@ test('la tenuta tattica si vende dopo il primo colpo in banca', async () => {
       n++;
     });
   assert.equal(n, 8, 'sette pezzi e la giacca di Navi');
+});
+
+test('«The shoes» si comprano dopo aver preso il primo paio di scarpe', async () => {
+  const [a] = await band('shoes', ['a'], { garage: 1, money: 1000 });
+  const id = a!.lobby.players[0]!.id;
+  const i = OUTFIT.shoes.findIndex((c) => c.name === 'The shoes');
+  const mine = () => ownsCloth(gearOf(a!.lobby.gang, id), 'shoes', i);
+  a!.go(CLOTHES_CLERK);
+  a!.say({ t: 'gear', buy: `vest:shoes:${i}` });
+  assert.ok(!mine(), 'prima serve l’achievement');
+  a!.say({ t: 'gear', buy: 'vest:shoes:1' });
+  assert.ok(a!.lobby.gang.trophies?.shoes);
+  const { money } = a!.lobby.gang;
+  a!.say({ t: 'gear', buy: `vest:shoes:${i}` });
+  assert.ok(mine());
+  assert.equal(a!.lobby.gang.money, money - OUTFIT.shoes[i]!.price, 'non sono un regalo');
 });
 
 test('a gradini: potenziamenti, borse, suole e pezzi della macchina', async () => {

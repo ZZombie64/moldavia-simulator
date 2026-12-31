@@ -5,6 +5,18 @@ import type { SaveInfo } from '@game/shared';
 // I salvataggi (dalla pausa): ognuno ha i suoi, e la partita sta su uno di quelli di chi l'ha aperta. Il capo li
 // cambia di giorno; gli altri leggono solo di chi è la partita.
 
+/** la riga di un salvataggio, uguale qui e alla porta */
+export const saveLine = (s: SaveInfo | undefined) =>
+  s
+    ? [
+        `${L('notte', 'night', 'noche')} ${s.nights}`,
+        `${s.money} L`,
+        RANKS[s.rank]?.name,
+        GARAGE_INFO[s.garage].name,
+        new Date(s.at).toLocaleDateString(),
+      ].join(' · ')
+    : L('vuoto', 'empty', 'vacía');
+
 export interface SavesDeps {
   lobby(): LobbyState | undefined;
   selfId(): string;
@@ -34,15 +46,7 @@ export function bindSaves(d: SavesDeps) {
     const title = document.createElement('b');
     title.textContent = `${L('SALVATAGGIO', 'SAVE', 'PARTIDA')} ${slot}${on ? L(' · in uso', ' · in use', ' · en uso') : ''}`;
     const info = document.createElement('small');
-    info.textContent = s
-      ? [
-          `${L('notte', 'night', 'noche')} ${s.nights}`,
-          `${s.money} L`,
-          RANKS[s.rank]?.name,
-          GARAGE_INFO[s.garage].name,
-          new Date(s.at).toLocaleDateString(),
-        ].join(' · ')
-      : L('vuoto', 'empty', 'vacía');
+    info.textContent = saveLine(s);
     what.append(title, info);
     const acts = document.createElement('div');
     acts.className = 'choice';

@@ -61,7 +61,7 @@ const newest = (keys: string[]) =>
 
 /**
  * Su quale salvataggio parte una stanza nuova: l'ultimo usato da chi la apre.
- * old: la banda di prima, di quel server Discord: la prima volta se ne porta via una copia, se ha un posto libero.
+ * old: la banda di prima, di quel server Discord (adopt).
  * back: è uno che rientra in una partita che il server ha perso (si è riavviato): si riprende il salvataggio di quella
  * stanza, di chiunque sia.
  */
@@ -73,17 +73,23 @@ export function openSave(userId: string, room: string, old: string, back: boolea
     );
     if (was) return was;
   }
+  adopt(userId, old);
   const mine = keysOf(userId);
-  const free = mine.find((k) => !gangs[k]);
+  return newest(mine.filter((k) => gangs[k])) ?? mine[0]!;
+}
+
+/** la banda di prima, di quel server Discord: la prima volta se ne porta via una copia, se ha un posto libero */
+export function adopt(userId: string, old: string) {
+  const gangs = all();
+  const free = keysOf(userId).find((k) => !gangs[k]);
   const before = !old.includes('/') && Object.hasOwn(gangs, old) ? gangs[old]! : undefined;
   if (before && free && !before.taken?.includes(userId)) {
     (before.taken ??= []).push(userId);
     const copy = structuredClone(before);
     delete copy.taken;
+    copy.save = { at: Date.now(), room: '', name: '' };
     gangs[free] = copy;
-    return free;
   }
-  return newest(mine.filter((k) => gangs[k])) ?? mine[0]!;
 }
 
 /** i salvataggi di uno, per la lista */

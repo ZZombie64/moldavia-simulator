@@ -14,6 +14,7 @@ import {
 } from '@game/shared';
 import { setGangStore } from '../src/gangs.js';
 import { handleConnection, rooms } from '../src/game.js';
+import type { Choice } from '../../client/src/net/net.js';
 
 process.env.ALLOW_MOCK_AUTH = 'true';
 mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 1_000_000_000 });
@@ -48,7 +49,21 @@ export class Player {
   private link!: ReturnType<typeof handleConnection>;
   private constructor(readonly id: string) {}
 
-  static async join(id: string, room: string, resume?: string) {
+  static async join(id: string, room: string, resume?: string, how?: Choice) {
+    const p = Player.link(id);
+    p.say({ t: 'join', room, gang: room, mockUser: { id, name: id }, resume, ...how });
+    // l'ingresso aspetta l'autenticazione
+    for (let i = 0; i < 9; i++) await Promise.resolve();
+    return p;
+  }
+  /** alla porta: guarda le partite, senza entrare */
+  static async look(id: string, room: string) {
+    const p = Player.link(id);
+    p.say({ t: 'games', room, gang: room, mockUser: { id, name: id } });
+    for (let i = 0; i < 9; i++) await Promise.resolve();
+    return p;
+  }
+  private static link(id: string) {
     const p = new Player(id);
     const ws = {
       readyState: 1,
@@ -59,9 +74,6 @@ export class Player {
       },
     };
     p.link = handleConnection(ws);
-    p.say({ t: 'join', room, gang: room, mockUser: { id, name: id }, resume });
-    // l'ingresso aspetta l'autenticazione
-    for (let i = 0; i < 5; i++) await Promise.resolve();
     return p;
   }
 

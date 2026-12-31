@@ -30,6 +30,8 @@ export interface Net {
   selfId: string;
   /** per le richieste HTTP (caricare una cassetta) */
   key: string;
+  /** la partita in cui si è */
+  room: string;
   lobby: LobbyState;
   world: WorldState;
   /** l'ascensore del palazzo 19: l'ultimo viaggio e quando è arrivato il messaggio (secondi, performance.now) */
@@ -39,6 +41,8 @@ export interface Net {
   /** riceve ogni messaggio del server (dopo il benvenuto) */
   on(handler: Handler): () => void;
   onClose(cb: () => void): void;
+  /** si esce apposta: si chiude e non si riprova; poi arriva onClose */
+  leave(): void;
   /** la linea va e viene: 'off' mentre si riprova, 'back' rientrati nella stessa partita, 'new' in un'altra fase */
   onLine(cb: (how: 'off' | 'back' | 'new') => void): void;
 }
@@ -58,8 +62,11 @@ export interface MoveLook {
   lift?: Vec3;
 }
 
+/** scelto alla porta (ui/doorScreen.ts): in che partita si entra, o quale dei propri salvataggi si ospita */
+export type Choice = { game: string } | { host: number };
+
 /** Si collega alla stanza e risolve al benvenuto del server (o fallisce con il suo messaggio). */
-export function connect(session: Session): Promise<Net> {
+export function connect(session: Session, how?: Choice): Promise<Net> {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   let ws: WebSocket;
   const send = (m: ClientMessage) => {
@@ -76,6 +83,8 @@ export function connect(session: Session): Promise<Net> {
   let quiet = 0;
   let lastMove = 0;
   let net: Net | undefined;
+  /** uscito apposta: non si riprova più */
+  let left = false;
 
   return new Promise((resolve, reject) => {
     const end = () => {
@@ -98,6 +107,7 @@ export function connect(session: Session): Promise<Net> {
       setTimeout(open, 1000);
     };
     const open = () => {
+      if (left) return;
       const sock = (ws = new WebSocket(`${proto}://${location.host}${WS_PATH}`));
       heard = Date.now();
       sock.onopen = hello;
@@ -126,7 +136,9 @@ export function connect(session: Session): Promise<Net> {
     const hello = () =>
       send({
         t: 'join',
-        room: session.room,
+        // caduta la linea si torna proprio in quella partita
+        room: net?.room ?? session.room,
+        ...(net ? {} : how),
         gang: session.gang,
         accessToken: session.accessToken,
         mockUser: session.mode === 'mock' ? session.user : undefined,
@@ -138,6 +150,7 @@ export function connect(session: Session): Promise<Net> {
       const same = msg.lobby.phase === n.lobby.phase && msg.world.lootSeed === n.world.lootSeed;
       const was = { ...n.world };
       n.key = msg.key;
+      n.room = msg.room;
       if (same) {
         // lo stesso oggetto: chi lo tiene da parte (items/loot.ts) vede subito quello nuovo
         for (const k of Object.keys(was))
@@ -165,6 +178,7 @@ export function connect(session: Session): Promise<Net> {
         net = {
           selfId: msg.selfId,
           key: msg.key,
+          room: msg.room,
           lobby: msg.lobby,
           world: msg.world,
           elevator: { state: { from: 0, to: 0, t: 999 }, at: performance.now() / 1000 },
@@ -178,6 +192,12 @@ export function connect(session: Session): Promise<Net> {
           on(h) {
             handlers.add(h);
             return () => handlers.delete(h);
+          },
+          leave() {
+            ws.onclose = ws.onmessage = ws.onopen = null;
+            ws.close();
+            left = true;
+            end();
           },
           onClose: (cb) => (closeCb = cb),
           onLine: (cb) => (lineCb = cb),

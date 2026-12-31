@@ -4,7 +4,7 @@ import { canGoBack, currentScreen, goBack } from './screens';
 // Menu, impostazioni, comandi e pausa senza mouse: frecce (o WASD) e INVIO dalla tastiera, croce e A dal controller
 // (base/gamepad.ts). Si muove il fuoco del browser: chi si accende lo decide il CSS.
 
-const SCREENS = ['menu', 'pause', 'settings', 'controls', 'saves'];
+const SCREENS = ['menu', 'door', 'pause', 'settings', 'controls', 'saves'];
 export const inMenu = () => SCREENS.includes(currentScreen());
 
 /** le schede della schermata aperta, se ne ha */

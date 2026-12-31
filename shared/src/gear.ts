@@ -534,7 +534,7 @@ type Choice = Lock & {
     | 'tattica';
   print?: 'stella' | 'scritta' | 'righe' | 'ricamo' | 'cravatta' | 'palla8' | 'baseball';
   /** pantaloni: cosa c'è sopra (Pantaloni_<sopra>); scarpe: il pezzo al posto di quelle da ginnastica (Scarpe_<sopra>) */
-  piece?: 'righe' | 'gessato' | 'tattici' | 'punta' | 'stivali' | 'anfibi';
+  piece?: 'righe' | 'gessato' | 'tattici' | 'punta' | 'stivali' | 'anfibi' | 'theshoes';
 };
 /**
  * cosa c'è nell'armadio; prezzo 0 = ce l'hai già. La giacca 0 è del colore del ruolo. Gli indici non si
@@ -940,6 +940,14 @@ export const OUTFIT: Record<keyof Outfit, Choice[]> = {
       { name: 'Combat boots' },
       { name: 'Botas militares' },
     ),
+    // il nome è lo stesso in tutte le lingue (Phil, 31 dicembre)
+    {
+      name: 'The shoes',
+      color: [0.17, 0.175, 0.115],
+      price: 200,
+      piece: 'theshoes',
+      trophy: 'shoes' as TrophyId,
+    },
   ],
   extra: [
     tl({ name: 'Niente', price: 0 }, { name: 'Nothing' }, { name: 'Nada' }),

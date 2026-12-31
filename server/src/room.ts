@@ -1,6 +1,7 @@
 import { type Client, lower, send, isVec, RES_SHOT_ALARM } from './room/kit.js';
 import {
   type Phase,
+  type GameInfo,
   type GangState,
   type NightSummary,
   type WorldState,
@@ -269,7 +270,14 @@ export class Room {
       const taken = Object.values(this.heist.state.men).map((m) => m.role);
       this.heist.join(user.id, HEIST_ROLES.find((r) => !taken.includes(r)) ?? 'armato');
     }
-    send(ws, { t: 'welcome', selfId: user.id, key, lobby: this.lobby(), world: this.world });
+    send(ws, {
+      t: 'welcome',
+      selfId: user.id,
+      key,
+      room: this.id,
+      lobby: this.lobby(),
+      world: this.world,
+    });
     // l'ascensore del palazzo 19: dov'è adesso, per chi arriva
     send(ws, { t: 'elevator', elevator: this.elevator.now() });
     send(ws, this.garage.billiards.news);
@@ -287,7 +295,14 @@ export class Room {
     c.ws = ws;
     const { id, name } = c.state;
     this.ownerBack(id, name);
-    send(ws, { t: 'welcome', selfId: id, key: c.key, lobby: this.lobby(), world: this.world });
+    send(ws, {
+      t: 'welcome',
+      selfId: id,
+      key: c.key,
+      room: this.id,
+      lobby: this.lobby(),
+      world: this.world,
+    });
     send(ws, { t: 'elevator', elevator: this.elevator.now() });
     send(ws, this.garage.billiards.news);
     if (was)
@@ -325,6 +340,46 @@ export class Room {
     this.hostId = id;
     this.gang.save = { at: Date.now(), room: this.id, name };
     saveGangs();
+  }
+
+  /** nessuno è riuscito a entrare: la stanza appena aperta si chiude */
+  closeIfEmpty() {
+    if (this.clients.size) return;
+    clearInterval(this.timer);
+    this.onEmpty();
+  }
+
+  /** quello del salvataggio non c'è (o gli è caduta la linea): il suo nome */
+  private get missingOwner() {
+    const { owner } = ownerOf(this.saveKey);
+    const c = this.clients.get(owner);
+    return c && !c.away ? undefined : (this.gang.save?.name ?? '?');
+  }
+
+  /** la prossima notte si fa con lui (Phil, 31 dicembre): intanto si aspetta in garage, o si esce */
+  waitsForOwner(userId: string) {
+    const name = this.missingOwner;
+    if (name === undefined) return false;
+    this.refuse(this.clients.get(userId)!, () =>
+      L(
+        `La partita è di ${name}: per la prossima notte si aspetta che rientri.`,
+        `This is ${name}’s game: the next night waits until they’re back.`,
+        `La partida es de ${name}: para la próxima noche hay que esperar a que vuelva.`,
+      ),
+    );
+    return true;
+  }
+
+  /** come si vede dalla porta (game.ts) */
+  info(): GameInfo {
+    const { owner } = ownerOf(this.saveKey);
+    return {
+      id: this.id,
+      owner: { id: owner, name: this.gang.save?.name ?? this.names.get(owner) ?? '?' },
+      players: [...this.clients.values()].map(({ state: { id, name } }) => ({ id, name })),
+      phase: this.phase,
+      nights: this.gang.nights,
+    };
   }
 
   /** il capo ha caricato un altro dei suoi salvataggi: si riparte da lì, di giorno, tutti quanti */
@@ -375,6 +430,17 @@ export class Room {
   private depart(userId: string) {
     if (!this.clients.has(userId)) return;
     this.letGo(userId);
+    const { state } = this.clients.get(userId)!;
+    const mine = ownerOf(this.saveKey).owner === userId;
+    // l'ultimo se ne va di notte e il padrone non c'è: la notte finisce qui, e quello che è in base è suo
+    if (
+      this.clients.size === 1 &&
+      !mine &&
+      !state.arrested &&
+      this.phase === 'night' &&
+      !this.heist
+    )
+      this.dawn.finish();
     this.clients.delete(userId);
     delete this.job.roles[userId];
     if (this.clients.size === 0) {
@@ -383,6 +449,18 @@ export class Room {
       return;
     }
     if (this.hostId === userId) this.newHost();
+    if (mine) {
+      const boss = this.names.get(this.hostId ?? '') ?? '';
+      this.toast(
+        T(() =>
+          L(
+            `${state.name} è uscito: comanda ${boss}. Finita la notte si salva tutto da lui, e per la prossima lo si aspetta.`,
+            `${state.name} has left: ${boss} is in charge. When the night ends it’s all saved for them, and the next one waits for them.`,
+            `${state.name} ha salido: manda ${boss}. Al acabar la noche todo se guarda en su partida, y para la próxima se le espera.`,
+          ),
+        ),
+      );
+    }
     this.endIfAllOut();
     this.broadcastLobby();
   }
@@ -411,7 +489,7 @@ export class Room {
   }
 
   start(userId: string) {
-    if (userId !== this.hostId || this.phase !== 'lobby') return;
+    if (userId !== this.hostId || this.phase !== 'lobby' || this.waitsForOwner(userId)) return;
     const all = [...this.clients.values()];
     const ok = all.every((c) => c.state.role && (c.ready || c.state.id === userId));
     if (!ok)
@@ -681,6 +759,7 @@ export class Room {
       })),
       gang: this.gang,
       save: ownerOf(this.saveKey),
+      waiting: this.phase === 'lobby' ? this.missingOwner : undefined,
       // nel colpo il tempo è fermo, in piena notte
       nightElapsed:
         this.phase !== 'night'

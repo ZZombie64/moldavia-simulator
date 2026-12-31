@@ -24,9 +24,10 @@ const unhook = () => {
 
 const target = () => Math.min(1, LEVEL * getVolume('music'));
 
-/** Fa partire la musica del titolo (una volta sola). */
+/** Fa partire la musica del titolo, se non suona già. */
 export function startTitleMusic() {
   if (el) return;
+  fading = false;
   el = new Audio(url);
   el.loop = true;
   el.volume = target();

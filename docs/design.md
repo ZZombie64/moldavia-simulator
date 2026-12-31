@@ -99,6 +99,12 @@ I progressi appartengono alla **banda** e restano fra una sessione e l'altra: ch
 chiamata gioca con la banda e ne beneficia. Il salvataggio sta sul **profilo di chi apre la
 partita** [deciso da Phil, 25 dicembre: prima era uno per server Discord]: 3 a testa, si vedono e si cambiano di giorno dalla
 pausa (solo il capo). Se chi l'ha aperta esce, gli altri vanno avanti sul suo; quando torna, il capo è di nuovo lui.
+**La porta** (31 dicembre) [deciso da Phil]: dal menu, GIOCA apre una schermata con le partite aperte nella stessa chiamata e i
+propri salvataggi. Si entra in una, oppure se ne ospita una scegliendo prima il salvataggio. In una chiamata possono essercene più
+d'una [proposta]. Se chi ospita esce, la partita non si chiude: comanda un altro, la notte si finisce, si salva sul profilo di chi
+ospitava, e per la notte dopo si aspetta lui; chi non vuole aspettare esce. Lui può rientrare anche a notte in corso [proposta]. Se
+di notte se ne vanno tutti e lui non c'è, la notte si chiude lì: quello che era in base è venduto e salvato [proposta]; durante il
+colpo in banca no.
 Borse, armi e vestiti di ognuno stanno nel salvataggio su cui li ha comprati. Le bande di prima arrivano da sole: la prima
 volta che uno apre una partita in un server Discord che ne aveva una, se la ritrova copiata in un posto libero.
 Il rischio di reset (vedi sopra) è il contrappeso: più la banda è cresciuta, più c'è da perdere.
@@ -332,6 +338,9 @@ della palla 8 (biliardo, 150), cuffia da aviatore (Granny Airlines, 250), berret
 testa (samovar della banca portato in garage, 1.000).
 Il 28 dicembre altri due [chiesti da Phil; quali, a cosa sono legati e i prezzi: proposta]: casacca da baseball n. 50 (Homerun,
 220), antenna della tv in testa («Grandma I need to sell your television», 180; in macchina si toglie, se no buca il tetto).
+**«The shoes»** (31 dicembre) [deciso]: le stringate lunghe verde oliva coi calzini lilla, chieste da Phil con una foto. Si sbloccano
+con «See the shoes, now see the money» (il primo paio di scarpe comprato) e il nome è uguale in tutte le lingue. Costano 200 lei, e il
+calzino sta sopra ai pantaloni perché si veda [proposta].
 **La tenuta tattica** [chiesta da Phil] si compra da Franciscu dopo il primo colpo in banca riuscito: corpetto 2.500, elmetto
 900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. È tutta solo da vedere: nessun
 vestito dà vantaggi [deciso da Phil, 25 dicembre; prima corpetto ed elmetto davano vita in più nel colpo]. La vita in più la dà
@@ -1686,7 +1695,8 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
   insegue chi vede (14 m, 65° di cono, linea di vista vera; da vicino sente anche alle spalle), poi torna
   alla macchina. Fred passa per un passante finché non porta roba ingombrante.
 - Preso = arrestato: la roba cade a terra, il pupazzo diventa un ragdoll con gli occhi a X, e si guarda
-  la notte da spettatore dietro ai compagni (SPAZIO cambia compagno).
+  la notte da spettatore dietro ai compagni (SPAZIO cambia compagno). La scritta grande dura quattro secondi, mentre si guarda il
+  proprio pupazzo; poi si rimpicciolisce e va in basso al centro (31 dicembre) [deciso].
 - All'alba la banda paga 120 lei di cauzione per ogni arrestato. Se sono presi tutti, la roba della base
   è sequestrata e, se i soldi non bastano per le cauzioni, la banda si scioglie e si riparte da zero.
 - La milizia la simula il client del capo (fisica e linea di vista vere, percorsi lungo strade, scale e

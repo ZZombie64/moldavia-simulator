@@ -22,7 +22,8 @@ import { bindSaves } from './ui/savesScreen';
 import { bindSettings } from './ui/settingsScreen';
 import './style.css';
 import { startSession } from './net/session';
-import { connect, type Net } from './net/net';
+import { connect, type Choice, type Net } from './net/net';
+import { bindDoor } from './ui/doorScreen';
 import { clayShared, tickClay } from './render/clay';
 import { updateLights, type PointLight } from './render/lights';
 import { lighten, quality } from './render/quality';
@@ -77,6 +78,7 @@ import { createIntro } from './game/intro';
 import {
   currentScreen,
   onJoinClick,
+  onQuitClick,
   renderLobby,
   type LobbyActions,
   renderSummary,
@@ -304,7 +306,7 @@ async function main() {
     currentScreen() === 'trophy-screen' ||
     currentScreen() === 'heist-screen';
   function openPanel(id: 'lobby' | 'shop-screen' | 'trophy-screen' | 'heist-screen') {
-    if (net) renderLobby(net.lobby, net.selfId, session.room, actions());
+    if (net) renderLobby(net.lobby, net.selfId, actions());
     if (net) renderTrophyBoard(net.lobby.gang);
     if (net) showHeistBoard(net.lobby);
     showScreen(id);
@@ -529,25 +531,14 @@ async function main() {
     },
   });
 
-  let joining = false;
-  onJoinClick(async () => {
-    fadeOutTitleMusic();
-    if (joining) return; // due clic di fila: una connessione sola
-    if (net) return showScreen(game ? 'pause' : 'menu');
-    setMenuError('');
-    setMenuFoot(
-      L('Connessione alla banda…', 'Connecting to the gang…', 'Conectando con la banda…'),
-    );
-    joining = true;
+  /** si entra nella partita scelta alla porta (senza scelta: in quella della stanza); null, o perché non si può */
+  async function enter(how?: Choice): Promise<string | null> {
     try {
-      net = await connect(session);
+      net = await connect(session, how);
     } catch (err) {
-      setMenuError((err as Error).message);
-      menuFoot();
-      return;
-    } finally {
-      joining = false;
+      return (err as Error).message;
     }
+    fadeOutTitleMusic();
     const n = net;
     antenna.use(() => n.key);
     devHour.send = n.send;
@@ -601,7 +592,7 @@ async function main() {
       if (!game || game.phase !== want) enterPhase(want, lobby);
       if (want === 'night' && currentScreen() === 'summary') showScreen('none');
       if (currentScreen() === 'summary') game?.setEnabled(false);
-      renderLobby(lobby, n.selfId, session.room, actions());
+      renderLobby(lobby, n.selfId, actions());
       crewReady.draw();
       trophyBoard.sync(lobby.gang);
       renderTrophyBoard(lobby.gang);
@@ -659,24 +650,40 @@ async function main() {
         ),
       );
     });
+    let quit = false;
+    onQuitClick(() => {
+      quit = true;
+      introSeen = false;
+      n.leave();
+    });
     n.onClose(() => {
       offLine.classList.add('hidden');
       leaveGame();
       devHour.send = undefined;
       net = undefined; // così il pulsante del menu si ricollega, senza ricaricare (in Discord è scomodo)
       setMenuError(
-        L(
-          'Connessione persa. Premi il pulsante per rientrare.',
-          'Connection lost. Press the button to get back in.',
-          'Conexión perdida. Pulsa el botón para volver a entrar.',
-        ),
+        quit
+          ? ''
+          : L(
+              'Connessione persa. Premi il pulsante per rientrare.',
+              'Connection lost. Press the button to get back in.',
+              'Conexión perdida. Pulsa el botón para volver a entrar.',
+            ),
       );
+      startTitleMusic();
       menuFoot();
       showScreen('menu');
     });
     onLobby(n.lobby);
+    return null;
+  }
+  const door = bindDoor({ session, enter });
+  onJoinClick(() => {
+    setMenuError('');
+    if (net) showScreen(game ? 'pause' : 'menu');
+    else door.open();
   });
-  if (AUTO) document.getElementById('btn-join')!.click();
+  if (AUTO) void enter().then((why) => setMenuError(why ?? ''));
 
   // le luci dentro i palazzi restano accese anche di giorno; i lampioni no
   const indoor = new Set(city.lights.filter((l) => city.inBuilding(l.pos.x, l.pos.z)));

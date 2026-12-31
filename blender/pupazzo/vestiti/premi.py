@@ -1,11 +1,12 @@
 # I capi che si comprano dopo un achievement (Phil, 26 dicembre): la stampa della palla 8 per la maglietta e tre cappelli,
-# la cuffia da aviatore, il berretto da notte e il samovar d'oro. Il 28 dicembre: la casacca da baseball e l'antenna della tv. Colori fissi.
+# la cuffia da aviatore, il berretto da notte e il samovar d'oro. Il 28 dicembre: la casacca da baseball e l'antenna della tv. Il 31: «The shoes». Colori fissi.
 import bpy, bmesh, math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from mathutils import Vector
 from forme import Mesh, Env, sweep, torus, blob, chaikin
 import accessori as acc
 import nuovi
+from guscio import join
 from accessori import make, UP, GOLD, GOLD_D, STEEL
 
 NERO, NERO_L = (.06, .06, .07), (.3, .31, .35)
@@ -282,7 +283,55 @@ def antenna():
     make('Acc_Antenna', m, ('bone', 'head'))
 
 
+def the_shoes():
+    """«The shoes»: le stringate lunghe di pelle verde oliva consumata, coi calzini lilla tirati sopra ai pantaloni"""
+    PELLE, CHIARA, SCURA = (.17, .175, .115), (.215, .22, .148), (.105, .105, .075)
+    SUOLA, STRINGA = (.07, .055, .045), (.05, .05, .045)
+    LILLA, LILLA_S = (.56, .37, .55), (.47, .29, .46)
+    HEEL, TOE = .108, -.325
+    env = Env(['Pantaloni_Jeans']); parts = []
+    for s, sd in ((1, 'L'), (-1, 'R')):
+        m = Mesh()
+        # lunghe e dritte, con la punta larga e squadrata
+        half = lambda t: .062 + .031 * math.sin(math.pi * min(1, t * 1.15)) ** .8 if t < .6 else .0885 - .024 * ((t - .6) / .4) ** 1.6
+        def top(t):
+            k = min(1.0, max(0.0, (t - .18) / .52)); k = k * k * (3 - 2 * k)
+            return .132 - .06 * k - .012 * max(0, t - .7) / .3
+        def pelle(t, a):
+            if t < .13: return SCURA                                    # il rinforzo del tallone
+            if .84 < t < .87: return SCURA                              # la cucitura della mascherina
+            if .62 < t < .82 and .95 < a < 1.5: return CHIARA           # il lucido, consumato
+            return PELLE
+        nuovi.shoe(m, s, HEEL, TOE, half, top, pelle, SUOLA, .02)
+        up = lambda t, x: Vector((s * .13 + x, HEEL + (TOE - HEEL) * t, top(t) - 7 * x * x + .002))
+        # la linguetta e le due falde degli occhielli, che si aprono verso la caviglia
+        blob(m, up(.53, 0), (.017, 0, 0), (0, .05, -.013), (0, .001, .004), SCURA, e1=.4, e2=.5, nu=12, nv=5)
+        for q in (1, -1):
+            sweep(m, [up(.42 + .28 * k / 6, q * (.027 - .009 * k / 6)) for k in range(7)], .011, .0035, PELLE, seg=6, normals=[(0, -.2, 1)] * 7, shape=3)
+        for k in range(5):
+            t = .45 + .05 * k; w = .024 - .0018 * k
+            sweep(m, [up(t, -w), up(t + .006, 0) + Vector((0, 0, .006)), up(t, w)], .0032, .003, STRINGA, seg=5)
+        for q in (1, -1):                                               # il fiocco, basso
+            p = up(.45, 0) + Vector((0, 0, .008))
+            sweep(m, chaikin([p, p + Vector((q * .02, .006, .005)), p + Vector((q * .034, -.004, -.004)), p + Vector((q * .02, -.012, 0)), p]), .0024, .0024, STRINGA, seg=5)
+        parts.append(make('_t' + sd, m, ('bone', 'foot.' + sd)))
+        # il calzino: dalla scarpa a mezzo polpaccio, con le grinze e il bordo a coste
+        g = Mesh()
+        zs = [.1, .13, .155, .172, .19, .208, .226, .245, .262, .285]
+        rings = [nuovi.leg_ring(env, s, max(z, .16), .006 + (.004 if k in (3, 5) else 0)) for k, z in enumerate(zs)]
+        for k, (r, z) in enumerate(zip(rings, zs)):
+            c = sum(r, Vector()) / len(r)
+            for i, p in enumerate(r):
+                p.z = z + (.004 * math.sin(i * 1.1 + k) if 1 < k < 7 else 0)
+                if k < 2: p.x, p.y = c.x + (p.x - c.x) * (.8 + .12 * k), c.y + (p.y - c.y) * (.8 + .12 * k)
+        nuovi.tube(g, rings, lambda k, i: LILLA_S if k in (3, 5) or k == 8 and i % 2 else LILLA)
+        cen = sum(rings[-1], Vector()) / len(rings[-1])
+        sweep(g, rings[-1], .005, .004, LILLA_S, seg=6, closed=True, normals=[(p - cen).normalized() for p in rings[-1]])
+        parts.append(make('_c' + sd, g, ('surface', ['Pantaloni_Jeans'])))
+    join(parts, 'Scarpe_Theshoes')
+
+
 def build():
     acc.SKIN = acc.skin()
-    palla8(); aviatore(); notte(); samovar(); baseball(); antenna()
+    palla8(); aviatore(); notte(); samovar(); baseball(); antenna(); the_shoes()
     for o in bpy.data.collections['Vestiti'].objects: o.data.name = o.name
