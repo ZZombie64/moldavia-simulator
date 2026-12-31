@@ -3,6 +3,7 @@ import {
   BOAT_HOME,
   BOAT_ID,
   CITY_SEED,
+  GANG_MOTO_ID,
   HEIST_MOTO,
   L,
   MOTO_HOME,
@@ -367,6 +368,10 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     heightAt: city.heightAt,
     selfId: net.selfId,
     send: net.send,
+  });
+  loot.setMotos((apt) => {
+    if (apt === GANG_MOTO_ID) return moto.ride;
+    return sidecar?.apt === apt ? sidecar : (jobs.rides.get('moto') ?? null);
   });
   /** il nonno che dorme nel capanno delle villette (game/shedGuards.ts) */
   const guards =

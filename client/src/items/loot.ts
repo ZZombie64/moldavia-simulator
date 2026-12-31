@@ -30,6 +30,10 @@ const DOOR_W = DOOR_V1 - DOOR_V0;
 const OPEN_ANGLE = (100 * Math.PI) / 180;
 /** quanto ci si sporge per la roba sul fondo della barca del porto */
 const BOAT_ARM = 3.8;
+/** la moto a cui si lega la roba (vehicles/sidecar.ts) */
+interface Strapper {
+  strap(o: { kind: ItemKind; obj: THREE.Object3D } | null): void;
+}
 const REACH = 2.3;
 
 interface Door {
@@ -218,9 +222,17 @@ export function createLoot(
   /** la barca del porto (vehicles/sidecar.ts): il posto numero n del carico */
   let boat: ((n: number) => THREE.Object3D) | null = null;
 
+  /** le moto col sidecar (vehicles/sidecar.ts), per nome; e quello che adesso è legato in una */
+  let motos: ((apt: string) => Strapper | null) | null = null;
+  const strapped = new Map<string, Strapper>();
+
   const show = (it: LootItem, state: ItemState | undefined) => {
+    const tub = state?.at === 'sidecar' ? (motos?.(state.apt) ?? null) : null;
     const visible = state
-      ? state.at === 'world' || (state.at === 'barca' && !!boat) || (state.at === 'moped' && !!rack)
+      ? state.at === 'world' ||
+        (state.at === 'barca' && !!boat) ||
+        (state.at === 'moped' && !!rack) ||
+        !!tub
       : !it.carried &&
         !!world &&
         (it.yard || world.openDoors.includes(it.apt)) &&
@@ -234,13 +246,15 @@ export function createLoot(
       racked = null;
       rack!(null);
     }
+    strapped.get(it.id)?.strap(null);
+    strapped.delete(it.id);
     if (!visible) return;
     const inPlace = !state && it.home.inPlace;
     const obj = makeItemModel(it.kind, inPlace);
     if (state?.at === 'world') {
       obj.position.set(...state.pos);
       obj.rotation.y = (it.id.length * 1.7) % 6.28;
-    } else if (state?.at !== 'moped' && state?.at !== 'barca') {
+    } else if (state?.at !== 'moped' && state?.at !== 'barca' && !tub) {
       obj.position.copy(it.home.pos);
       obj.rotation.y = it.home.yaw;
     }
@@ -249,13 +263,17 @@ export function createLoot(
       racked = it.id;
       rack!({ kind: it.kind, obj });
     }
+    if (tub) {
+      strapped.set(it.id, tub);
+      tub.strap({ kind: it.kind, obj });
+    }
     const glint = new THREE.Mesh(glintGeo, glintMat);
     glint.name = 'glint';
     glint.position.y = ITEMS[it.kind].hands ? 0.7 : 0.25;
     glint.visible = false;
     obj.add(glint);
     if (state?.at === 'barca') boat!(state.n).add(obj);
-    else if (state?.at !== 'moped') scene.add(obj);
+    else if (state?.at !== 'moped' && !tub) scene.add(obj);
     it.obj = obj;
   };
 
@@ -338,6 +356,11 @@ export function createLoot(
     /** la barca del porto: dove sta ogni posto del carico; null quando non c'è */
     setBoat(fn: typeof boat) {
       boat = fn;
+    },
+    /** le moto col sidecar: ognuna mette al suo posto la roba che ci si lega; null quando non ci sono */
+    setMotos(fn: typeof motos) {
+      motos = fn;
+      if (!fn) strapped.clear();
     },
     /** che mezzo usa la banda: il baule è il suo; e se nel furgone ci sono gli scaffali */
     setBay(kind: CarKind, on: boolean) {
@@ -460,6 +483,10 @@ export function createLoot(
     update(dt: number) {
       clock += dt;
       for (const it of items.values()) {
+        // la moto è comparsa dopo la roba che porta (chi entra a notte iniziata)
+        const s = world?.items[it.id];
+        if (s?.at === 'sidecar' && strapped.get(it.id) !== (motos?.(s.apt) ?? undefined))
+          show(it, s);
         const gl = it.obj?.getObjectByName('glint');
         if (!gl) continue;
         const ph = (clock + (it.id.charCodeAt(it.id.length - 1) % 7) * 0.37) % 2.2;
@@ -525,7 +552,8 @@ export function createLoot(
         if (!it.obj) continue;
         const p = it.obj.getWorldPosition(new THREE.Vector3());
         // sul fondo della barca: dal pontile ci si sporge
-        const deep = world?.items[it.id]?.at === 'barca';
+        const at = world?.items[it.id]?.at;
+        const deep = at === 'barca';
         if (origin.distanceToSquared(p) > (deep ? 16 : 9)) continue;
         p.y += it.home.inPlace && it.kind === 'tappeto' ? 0 : itemCenterY(it.kind);
         consider(
@@ -534,7 +562,8 @@ export function createLoot(
           () => ({ type: 'item', id: it.id, kind: it.kind, point: p }),
           // dentro un mobile aperto (il congelatore a pozzo, il cassetto) la scatola per gli urti del mobile copre
           // l'oggetto: si guarda un po' più da lontano
-          deep ? 1 : it.lock ? 0.6 : 0.3,
+          // nel sidecar la copre la scatola della moto
+          deep || at === 'sidecar' ? 1 : it.lock ? 0.6 : 0.3,
           deep ? BOAT_ARM : REACH,
         );
       }

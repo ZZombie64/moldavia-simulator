@@ -339,6 +339,8 @@ export function handleConnection(ws: GameSocket) {
         return msg.act === 'load' ? room.trunk.load(self.id, msg.item) : room.trunk.unload(self.id);
       case 'sidecar':
         return room.bikes.driveSidecar(self.id, msg);
+      case 'sidecarLoad':
+        return room.bikes.loadSidecar(self.id, msg.item, msg.apt);
       case 'carCtl':
         return room.driving.controls(self.id, msg);
       case 'elevator':

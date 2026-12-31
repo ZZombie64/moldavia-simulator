@@ -32,6 +32,7 @@ export type SeatKind =
   | 'fuga'
   | 'motorino'
   | 'moto'
+  | 'carrozzino'
   | 'van'
   | 'furgone'
   | 'barca'
@@ -127,6 +128,16 @@ const POSES: Record<SeatKind, Pose[]> = {
       lean: -0.05,
       hands: pair(0.26, 1.1, 0, 0.42),
       feet: pair(0.02, 0.5, 0, 0.2),
+    },
+  ],
+  // nel sidecar: basso, le gambe distese nel muso, le mani sul bordo davanti
+  carrozzino: [
+    {
+      size: 0.92,
+      hip: [-0.33, 0.56, 0.75],
+      lean: 0.1,
+      hands: pair(0.16, 0.86, 0.75, 0.17),
+      feet: pair(0.42, 0.44, 0.75, 0.09),
     },
   ],
   van: [van(true), van(false)],

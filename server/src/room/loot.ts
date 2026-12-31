@@ -97,9 +97,10 @@ export class Loot {
       !!c &&
       this.room.bikes.nearMoped(c.state.pos);
     const fromBoat = s?.at === 'barca' && !!c && this.room.harbour.near(c.state.pos);
+    const fromTub = s?.at === 'sidecar' && !!c && this.room.bikes.nearTub(c.state.pos, s.apt);
     if (
       s
-        ? s.at !== 'world' && !fromMoped && !fromBoat
+        ? s.at !== 'world' && !fromMoped && !fromBoat && !fromTub
         : !this.room.world.openDoors.includes(apt) && !it.yard
     )
       return;
@@ -117,7 +118,9 @@ export class Loot {
 
   /** è giorno: quello rimasto a bordo lontano da casa è perso, e non torna fuori dal mezzo riportato indietro */
   clearRides() {
-    for (const item of this.room.trunk.items()) {
+    const { items } = this.room.world;
+    const tubs = Object.keys(items).filter((id) => items[id]!.at === 'sidecar');
+    for (const item of [...this.room.trunk.items(), ...tubs]) {
       this.room.world.items[item] = { at: 'held', by: LAKE };
       this.room.broadcast({ t: 'item', item, state: { at: 'held', by: LAKE }, by: LAKE });
     }

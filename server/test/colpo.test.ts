@@ -40,7 +40,9 @@ import {
   pick,
   placeWorld,
   AUTO_SPOTS,
+  fitsMoped,
   heistNeeds,
+  itemKindOf,
   motoSpot,
   BAGS_SPOTS,
   CRATE_ITEM,
@@ -64,7 +66,7 @@ import {
 } from '@game/shared';
 import { rooms } from '../src/game.js';
 import { HeistRun } from '../src/heist.js';
-import { Player, band, closeAll, live, pass, saved, until } from './banco.js';
+import { Player, band, closeAll, live, loot, pass, saved, until } from './banco.js';
 
 afterEach(closeAll);
 
@@ -516,6 +518,9 @@ test('in cinque serve anche la moto: si ruba di notte e si porta al garage', asy
   const { at } = motoSpot(a.world.lootSeed);
   a.go([at[0], 0, at[1]]);
   a.say({ t: 'sidecarRide', on: true, which: 'moto' });
+  const { world } = rooms.get('moto-furto')!;
+  const big = [...loot(world.lootSeed)].find((l) => fitsMoped(itemKindOf(world.lootSeed, l.id)!))!;
+  world.items[big.id] = { at: 'sidecar', apt: 'moto' };
   a.say({
     t: 'sidecar',
     pos: [JOB_DROP.x, 0, JOB_DROP.z],
@@ -526,6 +531,8 @@ test('in cinque serve anche la moto: si ruba di notte e si porta al garage', asy
   });
   pass(0.2);
   assert.ok(a.lobby.gang.heist!.done.includes('moto'), 'consegnata');
+  assert.equal(world.items[big.id]!.at, 'stash', 'e quello che aveva nel sidecar è in magazzino');
+  assert.ok(world.stashValue > 0);
 });
 
 test('di giorno: cinque foto e il sopralluogo è fatto', async () => {

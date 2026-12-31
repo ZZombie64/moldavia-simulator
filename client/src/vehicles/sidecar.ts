@@ -5,6 +5,7 @@ import {
   BOAT_SEATS,
   type ClientMessage,
   type GroceryId,
+  type ItemKind,
   type PlayerState,
   type SidecarState,
   type Vec3,
@@ -16,10 +17,12 @@ import { createEngine, createTyres, sfx } from '../audio/sfx';
 import type { makePuppetRig } from '../characters/puppet';
 import { type Spot, spotOn } from '../characters/driverHands';
 import { sitOn, type SeatKind } from '../characters/sit';
+import { heavyMass } from '../items/grab';
 import type { Physics } from '../world/physics';
 import { AUTO_TUNE, BOAT_TUNE, Glide, MOTO, VAN_TUNE, type GlideTune } from './glide';
 import { createProbe } from './probe';
 import { RideKeys, SeatedRider } from './rideKit';
+import { strap } from './strap';
 
 // La moto col sidecar delle villette (docs/design.md, «Le villette», colpo 3): certe notti sta nel cortile di una
 // villetta (sidecarVilla in shared/items.ts), troppo grossa per il baule. La guida chiunque; la muove il client di
@@ -52,6 +55,14 @@ const DECK_SLOTS: [number, number, number][] = [
   [-0.75, 0.02, 0.4],
   [-0.75, 0.02, -0.4],
 ];
+/**
+ * La barchetta della moto (blender/moto-sidecar/moto.py): il centro in z, l'abitacolo aperto (da dietro al parabrezza),
+ * il bordo e quanto è largo, e la coda con la ruota di scorta coricata sopra
+ */
+const TUB = { z: 0.75, back: -0.52, front: 0.14, rim: 0.75, half: 0.28, tail: 0.87 };
+/** quanto pesa chi si siede nel sidecar, coi numeri di heavyMass (items/grab.ts), e quanti carichi d'oro fa un chilo */
+const SITTER = 40;
+const LOADS_PER_MASS = 0.15;
 interface Spec {
   tune: GlideTune;
   /** dove si siede e quanto stanno sopra gli occhi, nel sistema del mezzo (davanti +x) */
@@ -73,8 +84,9 @@ interface Spec {
   roll: { left: number; right: number; max: [number, number] };
   /** la visuale da fuori: quanto indietro, a che altezza guarda, di quanto sta più su, dove punta */
   view: { dist: number; look: number; up: number; aim: number };
-  /** gli altri posti, dove si siedono i passeggeri */
+  /** gli altri posti, dove si siedono i passeggeri; `pose`: come, se non come chi guida */
   more?: THREE.Vector3[];
+  pose?: SeatKind;
   model(): ReturnType<typeof assetMesh>;
 }
 /** i raggi delle ruote della moto */
@@ -126,6 +138,8 @@ const SPEC: Record<RideKind, Spec> = {
     tune: MOTO,
     moto: true,
     seat: new THREE.Vector3(-0.15, 0.78, 0),
+    more: [new THREE.Vector3(-0.3, 0.42, TUB.z)],
+    pose: 'carrozzino',
     eye: 0.74,
     ahead: 0.03,
     gaze: -0.25,
@@ -243,6 +257,9 @@ export function createSidecar(
   let rolled = 0;
   /** i borsoni nella barchetta, e la gomma a terra */
   let loads = 0;
+  /** la roba pesante legata nella barchetta, e quanto pesa */
+  let parcel: THREE.Object3D | null = null;
+  let parcelMass = 0;
   const bags: THREE.Object3D[] = [];
   let onRescue: (() => void) | null = null;
 
@@ -294,6 +311,13 @@ export function createSidecar(
   const { pos } = go;
   const tmp = new THREE.Vector3();
 
+  /** il peso nella barchetta: tiene giù la sua ruota e toglie un po' di spinta */
+  const weigh = () => {
+    const extra = parcelMass || (crew.length ? SITTER : 0);
+    const n = loads + (spec.moto ? extra * LOADS_PER_MASS : 0);
+    go.burden = n * 0.025;
+    if (go.third) go.third.loads = n;
+  };
   const drive = (dt: number) => {
     const pedals = keys.drive();
     throttle = pedals.gas;
@@ -348,7 +372,8 @@ export function createSidecar(
 
   /** chi sta seduto dietro o accanto (la barca) */
   const others = (spec.more ?? []).map(
-    (_, i) => new SeatedRider(pitchG, POSE[kind], 0, 0, null, null, i + 1),
+    (_, i) =>
+      new SeatedRider(pitchG, spec.pose ?? POSE[kind], 0, 0, null, null, spec.pose ? i : i + 1),
   );
   const slots = DECK_SLOTS.map((p) => {
     const g = new THREE.Group();
@@ -402,11 +427,15 @@ export function createSidecar(
     },
     /** chi c'è sopra */
     get people() {
-      return rider ? [rider, ...crew] : [];
+      return rider ? [rider, ...crew] : crew;
+    },
+    /** la barchetta della moto: libera, con uno seduto, o con della roba dentro */
+    get tub(): 'libera' | 'uno' | 'roba' {
+      return crew.length ? 'uno' : parcel || loads ? 'roba' : 'libera';
     },
     /** a che posto sta: 0 chi guida, -1 non è a bordo */
     seatOf(id: string) {
-      return id ? (rider ? [rider, ...crew] : []).indexOf(id) : -1;
+      return !id ? -1 : rider === id ? 0 : crew.indexOf(id) + 1 || -1;
     },
     get full() {
       return !!rider && crew.length >= BOAT_SEATS - 1;
@@ -443,8 +472,8 @@ export function createSidecar(
       keys.on = on;
     },
     /** la mia mano alla bocca: la sigaretta, o un boccone */
-    toMouth(what?: GroceryId) {
-      seated.toMouth(what);
+    toMouth(what?: GroceryId, seat = 0) {
+      (others[seat - 1] ?? seated).toMouth(what);
     },
     /** qualcuno seduto al posto di guida che non è un giocatore: l'autista del furgone */
     board(rig: ReturnType<typeof makePuppetRig>) {
@@ -492,6 +521,7 @@ export function createSidecar(
       }
       seated.update(rider, selfId, players);
       others.forEach((o, i) => o.update(crew[i] ?? null, selfId, players));
+      weigh();
     },
     preStep(dt: number) {
       if (rider && rider === selfId) {
@@ -597,12 +627,9 @@ export function createSidecar(
     /** l'oro nella barchetta (borsoni che si vedono) e la gomma bucata */
     setLoad(n: number, tyre: boolean) {
       go.flat = tyre;
-      // ogni carico d'oro toglie un po' di spinta
-      go.burden = n * 0.025;
-      // e tiene giù la sua ruota
-      if (go.third) go.third.loads = n;
       if (n === loads) return;
       loads = n;
+      weigh();
       const base = m.anchors.carico ?? new THREE.Vector3(-0.12, 0.36, 0.75);
       while (bags.length < n) {
         const i = bags.length;
@@ -616,6 +643,35 @@ export function createSidecar(
         bags.push(b);
       }
       while (bags.length > n) bags.pop()!.removeFromParent();
+    },
+    /** la roba pesante legata sulla barchetta con due cinghie (null: niente), col lato lungo nel verso della moto */
+    strap(o: { kind: ItemKind; obj: THREE.Object3D } | null) {
+      parcel?.removeFromParent();
+      parcel = null;
+      parcelMass = o ? heavyMass(o.kind) : 0;
+      weigh();
+      if (!o) return;
+      // qui dentro z va verso il muso: poi si gira tutto
+      parcel = new THREE.Group();
+      const turn = new THREE.Group();
+      turn.add(o.obj);
+      parcel.add(turn);
+      const box = new THREE.Box3().setFromObject(turn);
+      const size = box.getSize(new THREE.Vector3());
+      // le cose alte si coricano, la cima verso la coda
+      if (size.y > 1.05 && size.y >= Math.max(size.x, size.z)) turn.rotation.x = -Math.PI / 2;
+      else if (size.x > size.z) turn.rotation.y = -Math.PI / 2;
+      box.setFromObject(turn).getSize(size);
+      const mid = box.getCenter(new THREE.Vector3());
+      const open = TUB.front - TUB.back;
+      // più lunga dell'abitacolo: si appoggia sulla ruota di scorta, e avanza dietro
+      const y = size.z > open ? TUB.tail : TUB.rim;
+      turn.position.set(-mid.x, -box.min.y, Math.min(0, (open - size.z) / 2) - mid.z);
+      const board = { from: -TUB.half, to: TUB.half, y: TUB.rim - y };
+      for (const s of [-1, 1]) parcel.add(strap(parcel, turn, s, Math.min(size.z, open), board));
+      parcel.rotation.y = Math.PI / 2;
+      parcel.position.set((TUB.front + TUB.back) / 2, y, TUB.z);
+      pitchG.add(parcel);
     },
     get loads() {
       return loads;
@@ -646,14 +702,16 @@ export function createSidecar(
       return pos.clone().setY(pos.y + 0.6);
     },
     /** dove scendere: a sinistra (il sidecar è a destra), o dietro */
-    exitSpot(blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
+    exitSpot(blocked: (from: THREE.Vector3, to: THREE.Vector3) => boolean, seat = 0) {
       const left = new THREE.Vector3(-Math.sin(go.yaw), 0, -Math.cos(go.yaw));
       const sides = [
         [left, spec.out],
         [left.clone().negate(), spec.out],
         [go.forward.negate(), spec.half[0] + 0.7],
       ] as const;
-      if (afloat === undefined) return exitSpot(pos, sides, blocked);
+      // chi è nel sidecar scende dalla sua parte
+      const own = [[left.clone().negate(), 1.9], ...sides] as const;
+      if (afloat === undefined) return exitSpot(pos, seat ? own : sides, blocked);
       // dalla barca si scende dove c'è il pontile, se c'è: se no in acqua
       const high = ([dir, far]: (typeof sides)[number]) =>
         groundAt(pos.x + dir.x * far, pos.z + dir.z * far, pos.y + 1.2);

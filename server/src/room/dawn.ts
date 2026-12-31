@@ -79,6 +79,13 @@ export class Dawn {
         gone(item, this.room.loot.lastHolder.get(item) ?? '');
         continue;
       }
+      // nel sidecar: vale se la moto è tornata al garage
+      if (s.at === 'sidecar') {
+        const by = this.room.loot.lastHolder.get(item) ?? '';
+        if (!allOut && this.room.bikes.tubHome(s.apt)) this.room.loot.stashItem(item, by);
+        else gone(item, by);
+        continue;
+      }
       if (s.at !== 'held') continue;
       const c = this.room.clients.get(s.by);
       if (c && inBase(c.state.pos)) this.room.loot.stashItem(item, s.by);

@@ -155,6 +155,7 @@ export function createRides(n: NightParts, body: Body) {
   function startSidecar(sc: Sidecar) {
     st.ride.sidecar = true;
     st.ride.which = sc;
+    st.ride.seat = Math.max(0, sc.seatOf(net.selfId));
     st.ride.chase = false;
     sc.showSelf = false;
     lastSidecarYaw = sc.yaw;
@@ -178,6 +179,14 @@ export function createRides(n: NightParts, body: Body) {
               'El fueraborda arranca. Se descarga en el embarcadero de la playita, en la otra orilla.',
             )
           : L('A bordo.', 'On board.', 'A bordo.'),
+      );
+    if (!sc.mine)
+      return toast(
+        L(
+          'Nel sidecar. Tieniti forte.',
+          'In the sidecar. Hold on tight.',
+          'En el sidecar. Agárrate fuerte.',
+        ),
       );
     if (sc === moto.ride)
       return toast(
@@ -218,7 +227,7 @@ export function createRides(n: NightParts, body: Body) {
     st.ride.which = null;
     st.ride.chase = false;
     sc.showSelf = false;
-    const spot = sc.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, sc.collider));
+    const spot = sc.exitSpot((a, b) => d.phys.blocked(a, b, 0.1, sc.collider), st.ride.seat);
     player.setRide(null);
     if (!thrown) player.teleport(spot.x, spot.y, spot.z, player.yaw, 0);
     view.visible = true;
@@ -268,9 +277,9 @@ export function createRides(n: NightParts, body: Body) {
     /** lo stesso, chiunque sia seduto su un mezzo; falso se è a piedi */
     mouthOf(id: string, what?: GroceryId) {
       const on = [moped, sidecar, barca, moto.ride, ...jobs.rides.values()].find(
-        (r) => r?.rider === id,
+        (r) => r && ('seatOf' in r ? r.seatOf(id) >= 0 : r.rider === id),
       );
-      if (on) on.toMouth(what);
+      if (on) on.toMouth(what, 'seatOf' in on ? on.seatOf(id) : 0);
       else if (car.seatOf(id) >= 0) car.toMouth(id, what);
       else return false;
       return true;
@@ -300,7 +309,7 @@ export function createRides(n: NightParts, body: Body) {
       moped.controls = free() && st.ride.moped;
       moped.preStep(dt, throwOff);
       const all = [sidecar, barca, moto.ride, ...jobs.rides.values()];
-      // sulla barca si può essere anche passeggeri
+      // sulla barca e nel sidecar si può essere anche passeggeri
       const mineS = all.find((r) => r && r.seatOf(net.selfId) >= 0) ?? null;
       if (
         mineS &&
