@@ -76,7 +76,7 @@ schiena), `_Pelliccia` (con le falde del cappotto) e la tenuta tattica `Giacca_T
 (copre la testa: i capelli si tolgono), `Pantaloni_Tattici` (sopra i jeans tinti), `Scarpe_Anfibi`, `Acc_Radio`,
 `Acc_Guanti_Tattici`. Poche tinte per pezzo: ogni cambio di colore fra due facce sono vertici in più nel file.
 I capi del 26 dicembre, per gli achievement, stanno in `vestiti/premi.py`: `Stampa_Palla8`, `Acc_Aviatore`, `Acc_Notte`, `Acc_Samovar`, e dal 28
-`Stampa_Baseball` e `Acc_Antenna`.
+`Stampa_Baseball` e `Acc_Antenna`, dal 31 `Scarpe_Theshoes` (le stringate, col calzino lilla sopra i pantaloni).
 I capelli (`vestiti/capelli.py`) sono due pezzi: `Acc_Capelli` a testa scoperta, `Acc_Capelli_Sotto` con un cappello.
 Gli altri cappelli invece sono ancora in codice (`pupazzo-accessori` in `assets/catalog/persone/persone.ts`).
 

@@ -77,6 +77,7 @@ import { createIntro } from './game/intro';
 import {
   currentScreen,
   onJoinClick,
+  onQuitClick,
   renderLobby,
   type LobbyActions,
   renderSummary,
@@ -659,18 +660,26 @@ async function main() {
         ),
       );
     });
+    let quit = false;
+    onQuitClick(() => {
+      quit = true;
+      n.leave();
+    });
     n.onClose(() => {
       offLine.classList.add('hidden');
       leaveGame();
       devHour.send = undefined;
       net = undefined; // così il pulsante del menu si ricollega, senza ricaricare (in Discord è scomodo)
       setMenuError(
-        L(
-          'Connessione persa. Premi il pulsante per rientrare.',
-          'Connection lost. Press the button to get back in.',
-          'Conexión perdida. Pulsa el botón para volver a entrar.',
-        ),
+        quit
+          ? ''
+          : L(
+              'Connessione persa. Premi il pulsante per rientrare.',
+              'Connection lost. Press the button to get back in.',
+              'Conexión perdida. Pulsa el botón para volver a entrar.',
+            ),
       );
+      startTitleMusic();
       menuFoot();
       showScreen('menu');
     });

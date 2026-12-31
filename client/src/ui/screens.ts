@@ -351,11 +351,12 @@ const writePause = () => {
 };
 // la lingua si cambia proprio da qui dentro
 addEventListener('langchange', writePause);
+/** «esci dalla partita»: si torna al menu senza ricaricare la pagina (dentro Discord, ricaricata, non finisce più) */
+export const onQuitClick = (cb: () => void) => ($('btn-quit').onclick = cb);
 export function setupPause(text: typeof pauseText, onResume: () => void) {
   pauseText = text;
   writePause();
   $('btn-resume').onclick = onResume;
-  $('btn-quit').onclick = () => location.reload();
 }
 
 /** Resoconto dell'alba: cosa è arrivato alla base, cosa si è perso, quanto ha pagato il ricettatore. */

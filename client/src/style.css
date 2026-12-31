@@ -1358,6 +1358,20 @@ svg .cut {
   background: var(--osd-fondo);
   text-shadow: 0.1em 0.1em 0 #000;
 }
+/* dopo qualche secondo si guardano i compagni: piccola in basso al centro, fra la data e il bordo (night/spectator.ts) */
+#arrest.small {
+  top: auto;
+  bottom: 30px;
+  font-size: 15px;
+}
+#arrest.small h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+#arrest.small p {
+  max-width: min(50vw, 560px);
+  padding: 3px 10px 4px;
+}
 /* la linea è caduta: resta scritto finché non si rientra (net/net.ts) */
 #line-off {
   position: fixed;

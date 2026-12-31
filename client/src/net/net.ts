@@ -39,6 +39,8 @@ export interface Net {
   /** riceve ogni messaggio del server (dopo il benvenuto) */
   on(handler: Handler): () => void;
   onClose(cb: () => void): void;
+  /** si esce apposta: si chiude e non si riprova; poi arriva onClose */
+  leave(): void;
   /** la linea va e viene: 'off' mentre si riprova, 'back' rientrati nella stessa partita, 'new' in un'altra fase */
   onLine(cb: (how: 'off' | 'back' | 'new') => void): void;
 }
@@ -76,6 +78,8 @@ export function connect(session: Session): Promise<Net> {
   let quiet = 0;
   let lastMove = 0;
   let net: Net | undefined;
+  /** uscito apposta: non si riprova più */
+  let left = false;
 
   return new Promise((resolve, reject) => {
     const end = () => {
@@ -98,6 +102,7 @@ export function connect(session: Session): Promise<Net> {
       setTimeout(open, 1000);
     };
     const open = () => {
+      if (left) return;
       const sock = (ws = new WebSocket(`${proto}://${location.host}${WS_PATH}`));
       heard = Date.now();
       sock.onopen = hello;
@@ -178,6 +183,12 @@ export function connect(session: Session): Promise<Net> {
           on(h) {
             handlers.add(h);
             return () => handlers.delete(h);
+          },
+          leave() {
+            ws.onclose = ws.onmessage = ws.onopen = null;
+            ws.close();
+            left = true;
+            end();
           },
           onClose: (cb) => (closeCb = cb),
           onLine: (cb) => (lineCb = cb),

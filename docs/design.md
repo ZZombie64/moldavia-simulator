@@ -332,6 +332,9 @@ della palla 8 (biliardo, 150), cuffia da aviatore (Granny Airlines, 250), berret
 testa (samovar della banca portato in garage, 1.000).
 Il 28 dicembre altri due [chiesti da Phil; quali, a cosa sono legati e i prezzi: proposta]: casacca da baseball n. 50 (Homerun,
 220), antenna della tv in testa («Grandma I need to sell your television», 180; in macchina si toglie, se no buca il tetto).
+**«The shoes»** (31 dicembre) [deciso]: le stringate lunghe verde oliva coi calzini lilla, chieste da Phil con una foto. Si sbloccano
+con «See the shoes, now see the money» (il primo paio di scarpe comprato) e il nome è uguale in tutte le lingue. Costano 200 lei, e il
+calzino sta sopra ai pantaloni perché si veda [proposta].
 **La tenuta tattica** [chiesta da Phil] si compra da Franciscu dopo il primo colpo in banca riuscito: corpetto 2.500, elmetto
 900, pantaloni 500, anfibi 400, radio 350, passamontagna 300, guanti 250. È tutta solo da vedere: nessun
 vestito dà vantaggi [deciso da Phil, 25 dicembre; prima corpetto ed elmetto davano vita in più nel colpo]. La vita in più la dà
@@ -1686,7 +1689,8 @@ Com'è nel prototipo [proposta, decisa mentre Phil era via]:
   insegue chi vede (14 m, 65° di cono, linea di vista vera; da vicino sente anche alle spalle), poi torna
   alla macchina. Fred passa per un passante finché non porta roba ingombrante.
 - Preso = arrestato: la roba cade a terra, il pupazzo diventa un ragdoll con gli occhi a X, e si guarda
-  la notte da spettatore dietro ai compagni (SPAZIO cambia compagno).
+  la notte da spettatore dietro ai compagni (SPAZIO cambia compagno). La scritta grande dura quattro secondi, mentre si guarda il
+  proprio pupazzo; poi si rimpicciolisce e va in basso al centro (31 dicembre) [deciso].
 - All'alba la banda paga 120 lei di cauzione per ogni arrestato. Se sono presi tutti, la roba della base
   è sequestrata e, se i soldi non bastano per le cauzioni, la banda si scioglie e si riparte da zero.
 - La milizia la simula il client del capo (fisica e linea di vista vere, percorsi lungo strade, scale e

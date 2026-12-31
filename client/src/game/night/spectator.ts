@@ -5,18 +5,34 @@ import { $ } from '../../ui/dom';
 import type { NightParts } from './parts';
 import type { Screen } from './screen';
 
+/** quanto si guarda il proprio pupazzo, con la scritta grande (s) */
+const MINE = 4;
+/** da dove lo si guarda, dal primo che va bene */
+const SIDES = [
+  [1.8, 1.8],
+  [-1.8, 1.8],
+  [1.8, -1.8],
+  [-1.8, -1.8],
+  [0.3, 0.3],
+] as const;
+
 /** Preso: si guarda il proprio pupazzo, poi gli altri che continuano. */
 export function createSpectator(n: NightParts, screen: Screen) {
   const { d, st, net, camera, player } = n;
   return function updateSpectator(dt: number) {
     st.arrestT += dt;
+    // poi la scritta si fa piccola e va in basso: davanti restano i compagni
+    $('arrest').classList.toggle('small', st.arrestT >= MINE);
     screen.hud.update(null);
     const mine = st.ragdolls.find((g) => g.id === net.selfId);
     const alive = st.others.filter((p) => !p.arrested && p.id !== net.selfId && p.pos[1] > -50);
-    if (st.arrestT < 4 || !alive.length) {
+    if (st.arrestT < MINE || !alive.length) {
       // guardi il tuo pupazzo a terra
       const h = mine?.r.head.position ?? player.feet;
-      camera.position.set(h.x + 1.8, h.y + 2.2, h.z + 1.8);
+      const from = new THREE.Vector3(h.x, h.y + 0.3, h.z);
+      // da un lato senza un muro in mezzo
+      const spot = SIDES.map(([x, z]) => new THREE.Vector3(h.x + x, h.y + 2.2, h.z + z));
+      camera.position.copy(spot.find((at) => !d.phys.blocked(from, at, 0)) ?? spot[0]!);
       camera.lookAt(h);
     } else {
       const p = alive[((st.watching % alive.length) + alive.length) % alive.length]!;
