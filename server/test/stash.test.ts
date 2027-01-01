@@ -114,6 +114,17 @@ test('di giorno: dallo scaffale allo Sputnik, che paga più di Tolea; uno alla v
   assert.equal(saved('vendi').money, 180, 'la roba inventata non si vende');
 });
 
+test('il termosifone nella stash è già staccato: lo prende chiunque, senza chiave a tubo', async () => {
+  const IRON = depotId('termosifone', 150, 1);
+  const [a] = await band('ghisa', ['a'], { garage: 1, depot: [IRON] });
+  a!.go(HOME);
+  a!.say({ t: 'pick', item: IRON });
+  assert.deepEqual(at('ghisa', IRON), { at: 'held', by: 'a' });
+  a!.go(MARKET_CASHIER);
+  a!.say({ t: 'depotSell', item: IRON });
+  assert.equal(saved('ghisa').money, 135);
+});
+
 test('di giorno si carica nel baule, si posa e si rimette a posto; la sera torna tutta sullo scaffale', async () => {
   const [a] = await band('giro', ['a'], { garage: 1, depot: [TV, RUG] });
   a!.go(HOME);

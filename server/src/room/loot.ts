@@ -89,10 +89,12 @@ export class Loot {
       !this.room.world.opened.some((k) => k.startsWith(`${apt}:m`))
     )
       return;
-    // il termosifone ancora attaccato al muro: si stacca solo con la chiave a tubo (o da autista)
+    // il termosifone ancora attaccato al muro: si stacca solo con la chiave a tubo (o da autista). Quello nella stash
+    // è già staccato
     const who = this.room.clients.get(userId);
     if (
       !s &&
+      !day &&
       it.kind === 'termosifone' &&
       (!who || !canUnbolt(who.state.role ?? null, gearOf(this.room.gang, userId)))
     )
@@ -120,6 +122,8 @@ export class Loot {
       return;
     }
     this.set(item, { at: 'held', by: userId }, userId);
+    // dalla stash: non è stata rubata adesso, niente achievement e niente attrezzi consumati
+    if (day) return;
     if (
       it.kind === 'televisore' &&
       rollApartment(this.room.world.lootSeed, apt).resident === 'nonna'
