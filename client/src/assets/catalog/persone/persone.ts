@@ -398,14 +398,6 @@ function hats(k: Kit, hat: number, t: PartOpts, shade: (c: RGB, f: number) => RG
       k.box(x, 1.605, z, 0.008, 0.078, 0.006, shade(wool, 1.05), { ...t, rot: [0, a, 0] });
     }
     k.blob(0, c.y + c.ry - 0.012, HEAD.z + 0.02, 0.1, 0.03, 0.07, shade(wool, 1.1), t);
-  } else if (hat === 1) {
-    // coppola di tweed: piatta, tirata in avanti sulla visiera, bottone in cima
-    const tw: RGB = [0.42, 0.36, 0.28];
-    const c = crown(1.63, 0.025);
-    k.blob(0, c.y + 0.01, HEAD.z - 0.03, c.rx + 0.015, c.ry * 0.85, c.rz + 0.04, tw, t);
-    band(k, 1.64, 0.03, 0.012, shade(tw, 0.85), t);
-    k.blob(0, 1.635, HEAD.z - 0.255, 0.2, 0.022, 0.1, shade(tw, 0.9), { ...t, rot: [-0.12, 0, 0] });
-    k.blob(0, c.y + c.ry * 0.85 + 0.005, HEAD.z - 0.04, 0.022, 0.012, 0.022, shade(tw, 0.7), t);
   } else if (hat === 2) {
     // colbacco di pelo: cilindro morbido, cima di stoffa, orecchie rialzate, ciuffi
     const fur: RGB = [0.35, 0.25, 0.17];

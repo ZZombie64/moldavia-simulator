@@ -39,6 +39,23 @@ export function sessionMessages(n: NightParts, body: Body, rides: Rides) {
     }
   };
   return {
+    foundTool({ tool, belt }) {
+      const { name } = TOOLS[tool];
+      sfx.pickup();
+      toast(
+        belt
+          ? L(
+              `${name}: trovato! È tuo, l’hai alla cintura.`,
+              `${name}: lucky find! It’s yours, on your belt.`,
+              `${name}: ¡vaya hallazgo! Es para ti, en el cinturón.`,
+            )
+          : L(
+              `${name}: trovato! Cintura piena: lo ritrovi all’armadio.`,
+              `${name}: lucky find! Your belt is full: it’ll be at the wardrobe.`,
+              `${name}: ¡vaya hallazgo! Cinturón lleno: lo tendrás en el armario.`,
+            ),
+      );
+    },
     worn({ tool, left }) {
       const name = TOOLS[tool].name;
       const food = tool === 'salame' || tool === 'scotch';

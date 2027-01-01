@@ -1271,6 +1271,8 @@ export type ServerMessage =
   | { t: 'phone'; apt: string; by: string }
   /** solo a chi l'ha adoperato: un attrezzo si è consumato di un uso (0 = si è rotto o è finito) */
   | { t: 'worn'; tool: ToolId; left: number }
+  /** solo a chi l'ha preso: un attrezzo trovato in una casa è suo; `belt`: c'era posto alla cintura */
+  | { t: 'foundTool'; tool: ToolId; belt: boolean }
   | { t: 'opened'; apt: string; secret: SecretKind | 'combinazione'; by: string }
   | { t: 'rummaged'; apt: string; n: number; by: string }
   | { t: 'tank'; apt: string; by: string }

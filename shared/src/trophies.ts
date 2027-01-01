@@ -29,6 +29,7 @@ export type TrophyId =
   | 'nessunoVisto'
   | 'mixtape'
   | 'termosifone'
+  | 'pelliccia'
   | 'cliente'
   | 'cookies'
   | 'phone'
@@ -126,6 +127,7 @@ const HOW: Record<TrophyId, [TrophyGroup, Medal, Goal?]> = {
   tvNonna: ['notte', 'bronzo'],
   phone: ['notte', 'bronzo'],
   termosifone: ['notte', 'bronzo'],
+  pelliccia: ['notte', 'bronzo'],
   acquario: ['notte', 'bronzo'],
   colpo: ['banca', 'argento', goal(1, (g) => g.heist?.wins ?? 0)],
   nessunoIndietro: ['banca', 'argento'],
@@ -352,6 +354,16 @@ const ICONS: Record<TrophyId, string[]> = {
     'wwwwwww.',
     'w.w.w.w.',
     '........',
+  ],
+  pelliccia: [
+    '..oooo..',
+    '.noyyon.',
+    'nnnoonnn',
+    'nnnnknnn',
+    'nnnnnnnn',
+    'oonnknoo',
+    '..nnnn..',
+    '..nnnn..',
   ],
   cliente: [
     '..kkkk..',
@@ -595,6 +607,11 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     ),
     mixtape: it('Mixtape di quartiere', 'Metti una cassetta vostra nell’autoradio'),
     termosifone: it('Termosifone in spalla', 'Stacca un termosifone dal muro e portalo via'),
+    // [nome: proposta]
+    pelliccia: it(
+      'Grandma, It’s Cold Outside',
+      'Porta in garage la pelliccia della nonna e vendila allo Zio Tolea',
+    ),
     cliente: it('Cliente affezionato', 'Vendi 50 oggetti allo Zio Tolea (in tutto)'),
     cookies: it('Gimme some damn cookies', 'Compra i biscotti allo Sputnik'),
     phone: it('Pick up the phone baby', 'Ruba un telefonino a mattone'),
@@ -651,6 +668,10 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     ),
     mixtape: it('Neighbourhood Mixtape', 'Put one of your own tapes in the car radio'),
     termosifone: it('Radiator on the Shoulder', 'Unbolt a radiator from the wall and take it'),
+    pelliccia: it(
+      'Grandma, It’s Cold Outside',
+      'Bring granny’s fur coat to the garage and sell it to Uncle Tolea',
+    ),
     cliente: it('Loyal Customer', 'Sell 50 items to Uncle Tolea (in total)'),
     cookies: it('Gimme some damn cookies', 'Buy the biscuits at the Sputnik'),
     phone: it('Pick up the phone baby', 'Steal a brick phone'),
@@ -710,6 +731,10 @@ export const TROPHIES: Record<TrophyId, TrophyDef> = (() => {
     ),
     mixtape: it('Mixtape de barrio', 'Pon una cinta vuestra en la radio del coche'),
     termosifone: it('Radiador al hombro', 'Arranca un radiador de la pared y llévatelo'),
+    pelliccia: it(
+      'Grandma, It’s Cold Outside',
+      'Lleva al garaje el abrigo de piel de la abuela y véndeselo al tío Tolea',
+    ),
     cliente: it('Cliente fiel', 'Vende 50 objetos al tío Tolea (en total)'),
     cookies: it('Gimme some damn cookies', 'Compra las galletas en el Sputnik'),
     phone: it('Pick up the phone baby', 'Roba un móvil ladrillo'),

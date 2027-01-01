@@ -70,6 +70,7 @@ const SLOTS: Record<string, { slot: string; base: RGB }> = {
   Giacca_Chiodo: { slot: 'tuta', base: JACKET },
   Giacca_Drago: { slot: 'tuta', base: JACKET },
   Giacca_Pelliccia: { slot: 'tuta', base: JACKET },
+  Giacca_Nonna: { slot: 'tuta', base: JACKET },
   Giacca_Tattica: { slot: 'tuta', base: JACKET },
   Maglietta: { slot: 'maglietta', base: [0.9, 0.9, 0.88] },
   Pantaloni_Jeans: { slot: 'pantaloni', base: [0.22, 0.3, 0.48] },

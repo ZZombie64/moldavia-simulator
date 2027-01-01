@@ -11,6 +11,7 @@ import {
   ROLE_INFO,
   SECRETS,
   TOOLS,
+  wantsTool,
   borrowed,
   canDisarm,
   canOpen,
@@ -239,6 +240,16 @@ export function homeActions(n: NightParts, hide: Hide) {
             `E · take ${ITEMS[f.kind].name} (${sputnikPays(f.id)} lei at the Sputnik)`,
             `E · coge ${ITEMS[f.kind].name} (${sputnikPays(f.id)} lei en el Sputnik)`,
           );
+        if (f.tool) {
+          const { name } = TOOLS[f.tool];
+          return wantsTool(gear, f.tool)
+            ? L(
+                `E · prendi ${name}: è tuo`,
+                `E · take ${name}: yours to keep`,
+                `E · coge ${name}: es para ti`,
+              )
+            : L(`${name}: ce l’hai già`, `${name}: you already have one`, `${name}: ya lo tienes`);
+        }
         if (bolted(f))
           return canUnbolt(role, gear)
             ? L(
@@ -259,6 +270,7 @@ export function homeActions(n: NightParts, hide: Hide) {
       },
       press(f) {
         if (depotItem(f.id) && !isDay) return;
+        if (f.tool && !wantsTool(gear, f.tool)) return;
         if (grab.held && isHeavy(f.kind))
           return toast(
             L(

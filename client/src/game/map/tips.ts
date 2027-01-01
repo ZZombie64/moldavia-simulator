@@ -11,6 +11,7 @@ import {
   tl,
   upgradeLevel,
   villaAway,
+  villaId,
   type GangState,
   outingText,
   partyVilla,
@@ -116,6 +117,29 @@ export function weddingHtml(lootSeed: number) {
   )}</p>`;
 }
 
+/**
+ * Dove i vicini sono ancora svegli: i palazzi del quartiere in fila coi loro numeri («palazzo 3, 7»), poi le villette e
+ * Navi col loro nome. Una villetta non ha un numero sul muro: prima veniva fuori «palazzo 0» (Phil, 1 gennaio)
+ */
+export function hotHouses(hot: Record<string, number>) {
+  const numbers: number[] = [];
+  const names: string[] = [];
+  for (const [key, n] of Object.entries(hot)) {
+    const b = Number(key);
+    if (!(n > 0)) continue;
+    const villa = villaId(b);
+    if (isNaviVilla(b) || BUILDINGS.some((x) => x.bi === b && x.id.startsWith('k')))
+      names.push(aptHouse(villa));
+    else if (!buildingNumber(b)) continue;
+    else if (inNavi(`a${b}-0-L`)) names.push(aptHouse(`a${b}-0-L`));
+    else numbers.push(buildingNumber(b));
+  }
+  const list = numbers.sort((a, b) => a - b).join(', ');
+  const flats = L(`palazzo ${list}`, `building ${list}`, `bloque ${list}`);
+  return [...(list ? [flats] : []), ...names.sort()];
+}
+const isNaviVilla = (b: number) => NAVI_VILLAS.some((n) => n === b);
+
 /** «a4-2-L» → «palazzo 7, int. 5» */
 const aptName = (id: string) =>
   [aptHouse(id), aptFlat(id).split(' · ')[0]].filter(Boolean).join(', ');
@@ -202,10 +226,7 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
     const name = mates > 1 ? flat : `<strong>${head}</strong>${flat ? `, ${flat}` : ''}`;
     return `${group}<li${mates > 1 ? '' : ' class="solo"'}><b>${tipLetter(i)}</b><span><span class="flat"><span>${name}</span><u>${t.value} lei</u></span><small>${bits.join(' · ')}</small>${stuff}</span></li>`;
   });
-  const hot = Object.entries(gang.hot ?? {})
-    .filter(([, n]) => n > 0)
-    .map(([b]) => buildingNumber(Number(b)))
-    .sort((a, b) => a - b);
+  const hot = hotHouses(gang.hot ?? {});
   const sealed = Object.entries(gang.sealed ?? {}).map(
     ([a, n]) =>
       `${aptName(a)} (${n === 1 ? L('ancora 1 notte', '1 more night', 'queda 1 noche') : L(`ancora ${n} notti`, `${n} more nights`, `quedan ${n} noches`)})`,
@@ -213,7 +234,7 @@ export function tipsHtml(tips: Tip[], gang: GangState) {
   return (
     `<ul class="tips">${li.join('')}</ul>` +
     (hot.length
-      ? `<p class="hot">${L('Vicini ancora svegli: palazzo', 'Neighbours still awake: building', 'Vecinos aún despiertos: bloque')} ${hot.join(', ')}</p>`
+      ? `<p class="hot">${L('Vicini ancora svegli', 'Neighbours still awake', 'Vecinos aún despiertos')}: ${hot.join('; ')}</p>`
       : '') +
     (sealed.length
       ? `<p class="hot">${L('Sigilli della milizia', 'Police seals', 'Precintos de la milicia')}: ${sealed.join('; ')}</p>`

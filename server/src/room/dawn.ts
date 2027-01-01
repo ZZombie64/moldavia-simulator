@@ -34,6 +34,13 @@ export class Dawn {
     if (earned >= 500 && this.room.alarm.peak < 50) this.room.trophies.give('nessunoVisto', who);
     const free = [...this.room.clients].filter(([, c]) => !c.state.arrested);
     if (free.length === 1 && arrested >= 1) this.room.trophies.give('unoScappa', free[0]![0]);
+    // la pelliccia della nonna venduta: il merito è di chi l'ha portata
+    const fur = this.room.loot.stashedBy.find((s) => s.kind === 'pelliccia');
+    if (fur && earned > 0)
+      this.room.trophies.give(
+        'pelliccia',
+        [...this.room.clients].find(([, c]) => c.state.name === fur.by)?.[0] ?? who,
+      );
     if (this.room.loot.stashedBy.length)
       this.room.trophies.tally('sold', who, this.room.loot.stashedBy.length);
   }

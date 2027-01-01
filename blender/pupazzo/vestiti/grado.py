@@ -166,6 +166,46 @@ def pelliccia():
     capi.jacket(mat(), 'Giacca_Pelliccia', 0.032, drop=0.17, open_w=0.085, extra=d)
 
 
+def nonna():
+    """la pelliccia della nonna (Phil, 1 gennaio): quella che si ruba nelle case (blender/bottino/bottino5.py), addosso. Le
+    pelli a strisce in verticale, il collo e i polsi di volpe, i bottoni spaiati, la spilla, una toppa e uno spelacchio"""
+    VOLPE, VOLPE_D, VOLPE_L = (.64, .42, .22), (.47, .28, .14), (.78, .6, .38)
+    def fur(c, n):
+        a = math.atan2(c.x, -c.y) if abs(c.x) < .25 else c.y * 9
+        return shade(J, (.7, 1, 1.28, 1)[int((a + 4) * 5.5) % 4])
+    def d(o, mt, w, drop):
+        n = o.name; rnd = random.Random(5)
+        paint(o, fur); roughen(o, .013, 4)
+        f = bpy.data.objects['Giacca_Cappotto_falde'].copy(); f.data = f.data.copy(); f.name = '_falde_non'
+        bpy.data.collections['Vestiti'].objects.link(f)
+        roughen(f, .022, 5); paint(f, fur)
+        col = rim(o, n + '_col', capi.collar, .052, VOLPE, mt, out=.35)
+        pol = rim(o, n + '_pol', capi.cuff, .034, VOLPE, mt)
+        ap = rim(o, n + '_ap', capi.opening(w), .018, VOLPE_D, mt)
+        for k, p in enumerate((col, pol, ap)):
+            roughen(p, .012, 17 + k); tinte = (VOLPE, VOLPE, VOLPE_D, VOLPE_L); paint(p, lambda c, n: rnd.choice(tinte))
+        env = Env([n]); m = Mesh()
+        # le ciocche della volpe sul collo e giù sul petto: uno scialle
+        for s in (1, -1):
+            for i in range(15):
+                t = i / 14; h = on(env, s * (.085 + .075 * math.sin(math.pi * (.25 + .6 * t))), .93 + .24 * t)
+                if not h: continue
+                X, Y = axes(h[1]); r = .03 + .008 * rnd.random()
+                blob(m, h[0] + h[1] * .012, (X + Y * .3 * s) * r, (Y - X * .3 * s) * r * 1.25, h[1] * .02, tinte[i % 4], e1=1, e2=1, nu=8, nv=5)
+        for z, c in ((.9, NERO), (.82, (.55, .5, .42))):    # due bottoni grossi, uno non è il suo
+            h = on(env, w + .035, z)
+            if h: X, Y = axes(h[1]); blob(m, h[0] + h[1] * .008, X * .02, Y * .02, h[1] * .007, c, e1=.5, e2=1, nu=12, nv=5)
+        h = on(env, -.19, 1.06)                               # la spilla
+        if h: nuovi.flower(m, h, .03, (.66, .14, .17), (.78, .6, .2))
+        h = on(env, .05, .93, 1)                              # dietro: la toppa coi punti
+        if h:
+            c, X, Y = box(m, h, .05, .045, .016, (.3, .32, .36), sink=0)
+            for i in range(5):
+                for s in (1, -1): blob(m, c + X * (-.036 + .018 * i) + Y * s * .045, X * .0022, Y * .009, h[1] * .003, (.84, .79, .67), e1=1, e2=1, nu=6, nv=4)
+        return [f, col, pol, ap, make('_non', m, (SURF, [n]))]
+    capi.jacket(mat(), 'Giacca_Nonna', .032, drop=.17, open_w=.085, extra=d)
+
+
 # ------------------------------------------------------------------ la tenuta tattica
 def corpetto():
     """la maglia da combattimento e sopra il giubbotto con le piastre: caricatori, tasche, fettucce, scritta dietro"""
@@ -377,7 +417,7 @@ def radio():
 def build():
     acc.SKIN = acc.skin()
     acc.torso_parts()
-    montone(); chiodo(); drago(); pelliccia()
+    montone(); chiodo(); drago(); pelliccia(); nonna()
     radio()
     corpetto()
     elmetto(); passamontagna(); pantaloni_tattici(); anfibi()

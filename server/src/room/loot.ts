@@ -114,6 +114,11 @@ export class Loot {
         : !this.room.world.openDoors.includes(apt) && !it.yard
     )
       return;
+    // un attrezzo dimenticato: non è bottino, va a chi lo prende
+    if (it.tool) {
+      if (!s && this.room.shops.foundTool(userId, it.tool)) this.set(item, { at: 'stash' }, userId);
+      return;
+    }
     this.set(item, { at: 'held', by: userId }, userId);
     if (
       it.kind === 'televisore' &&

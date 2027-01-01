@@ -9,6 +9,7 @@ import {
   type ItemKind,
   type ItemState,
   type SecretKind,
+  type ToolId,
   type WorldState,
 } from '@game/shared';
 import { clayMaterial } from '../render/clay';
@@ -58,13 +59,15 @@ interface LootItem {
   carried?: boolean;
   /** le villette: in cortile davanti al capanno, si vede anche con la casa chiusa */
   yard?: boolean;
+  /** un attrezzo dimenticato: quale */
+  tool?: ToolId;
   home: { pos: THREE.Vector3; yaw: number; inPlace: boolean; room?: THREE.Vector3 };
   obj: THREE.Object3D | null;
 }
 
 export type Target =
   | { type: 'door'; apt: ApartmentInfo; point: THREE.Vector3 }
-  | { type: 'item'; id: string; kind: ItemKind; point: THREE.Vector3 };
+  | { type: 'item'; id: string; kind: ItemKind; tool?: ToolId; point: THREE.Vector3 };
 
 // luccichio: ogni tanto gli oggetti di valore mandano un lampo, per farsi notare sotto il VHS
 const glintMat = clayMaterial({ color: [1, 0.97, 0.85], unlit: true, amp: 0.01, freq: 6 });
@@ -130,6 +133,7 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
       id: it.id,
       kind: it.kind,
       apt: apt.id,
+      tool: it.tool,
       home: { pos, yaw: spot?.yaw ?? 0, inPlace },
       obj: null,
     };
@@ -274,7 +278,7 @@ export function createLoot(
     strapped.delete(it.id);
     if (!visible) return;
     const inPlace = !state && it.home.inPlace;
-    const obj = makeItemModel(it.kind, inPlace);
+    const obj = makeItemModel(it.kind, inPlace, it.tool);
     if (state?.at === 'world') {
       obj.position.set(...state.pos);
       obj.rotation.y = (it.id.length * 1.7) % 6.28;
@@ -587,7 +591,7 @@ export function createLoot(
         consider(
           p,
           ITEMS[it.kind].hands ? 0.45 : 0.25,
-          () => ({ type: 'item', id: it.id, kind: it.kind, point: p }),
+          () => ({ type: 'item', id: it.id, kind: it.kind, tool: it.tool, point: p }),
           // dentro un mobile aperto (il congelatore a pozzo, il cassetto) la scatola per gli urti del mobile copre
           // l'oggetto: si guarda un po' più da lontano
           // nel sidecar la copre la scatola della moto

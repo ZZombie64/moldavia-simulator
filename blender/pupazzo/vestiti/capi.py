@@ -171,7 +171,7 @@ def canottiera(mat):
 def stampe(mat):
     import v_maglia
     from v_maglia import STRIPES
-    # righe: la maglietta tagliata alle altezze delle righe, tenute solo le fasce blu, un filo più in fuori
+    # righe: la maglietta tagliata alle altezze delle righe, tenute solo le fasce rosse (la canottiera di tutti le ha blu), un filo più in fuori
     src = bpy.data.objects['Maglietta']
     o = src.copy(); o.data = src.data.copy(); o.name = o.data.name = 'Stampa_Righe'
     bpy.data.collections['Vestiti'].objects.link(o)
@@ -185,7 +185,7 @@ def stampe(mat):
     bm.normal_update()
     for v in bm.verts: v.co += v.normal * 0.0015
     bm.to_mesh(o.data); bm.free()
-    paint(o, lambda c, n: (0.12, 0.18, 0.45)); set_material(o, mat)
+    paint(o, lambda c, n: (0.6, 0.1, 0.1)); set_material(o, mat)
     v_maglia.stampe()
     for n in ('Stampa_Stella', 'Stampa_Scritta'):
         attrezzi.bake_colors(bpy.data.objects[n]); set_material(bpy.data.objects[n], mat)

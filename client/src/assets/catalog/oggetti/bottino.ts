@@ -232,6 +232,12 @@ function parts(kind: ItemKind, inPlace: boolean): Part[] {
     case 'matrioska':
     // e blender/bottino/bottino4.py
     case 'radioSovietica':
+    // e blender/bottino/bottino5.py
+    case 'nai':
+    case 'camiciaRicamata':
+    case 'brocca':
+    // gli attrezzi hanno i loro (attrezzi.ts)
+    case 'attrezzo':
     case 'candeliere':
     case 'calice':
     case 'timbri':
@@ -358,6 +364,10 @@ const BLENDER = new Set<ItemKind>([
   'fucileCaccia',
   // la radio che suona nelle case, da blender/bottino/bottino4.py
   'radioSovietica',
+  // la roba moldava, da blender/bottino/bottino5.py (anche la pelliccia, rifatta: Phil, 1 gennaio)
+  'nai',
+  'camiciaRicamata',
+  'brocca',
   // la cucina, da blender/cucina/cucina.py (Phil, 17 dicembre)
   'caviale',
   'tritacarne',
@@ -400,23 +410,25 @@ const MODEL: Partial<Record<ItemKind, [string, string]>> = {
 };
 
 export const BOTTINO = defineAssets(
-  (Object.keys(ITEMS) as ItemKind[]).map((kind) => ({
-    id: `bottino-${kind}`,
-    name: ITEMS[kind].name,
-    cat: 'bottino' as const,
-    variants:
-      kind === 'tappeto' || kind === 'pelliccia'
-        ? ['in-mano', 'in-posto']
-        : MODEL[kind]
-          ? [MODEL[kind][1]]
-          : undefined,
-    build(k) {
-      // questi sono fatti in Blender (blender/bottino-<oggetto>/), con le stesse misure di prima
-      const other = MODEL[kind];
-      if (other) return k.model(other[0]);
-      if (BLENDER.has(kind)) return k.model(`bottino-${kind}`);
-      for (const [shape, color, p, s, r, lit] of parts(kind, k.variant === 'in-posto'))
-        k.part(shape, ...p, ...s, color, { rot: r, layer: lit ? 'glow' : 'clay' });
-    },
-  })),
+  (Object.keys(ITEMS) as ItemKind[])
+    .filter((kind) => kind !== 'attrezzo')
+    .map((kind) => ({
+      id: `bottino-${kind}`,
+      name: ITEMS[kind].name,
+      cat: 'bottino' as const,
+      variants:
+        kind === 'tappeto' || kind === 'pelliccia'
+          ? ['in-mano', 'in-posto']
+          : MODEL[kind]
+            ? [MODEL[kind][1]]
+            : undefined,
+      build(k) {
+        // questi sono fatti in Blender (blender/bottino-<oggetto>/), con le stesse misure di prima
+        const other = MODEL[kind];
+        if (other) return k.model(other[0]);
+        if (BLENDER.has(kind)) return k.model(`bottino-${kind}`);
+        for (const [shape, color, p, s, r, lit] of parts(kind, k.variant === 'in-posto'))
+          k.part(shape, ...p, ...s, color, { rot: r, layer: lit ? 'glow' : 'clay' });
+      },
+    })),
 );

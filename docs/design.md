@@ -351,6 +351,12 @@ Il 28 dicembre altri due [chiesti da Phil; quali, a cosa sono legati e i prezzi:
 **Un cappello e una maglietta in più per tutti** (31 dicembre) [chiesti da Phil, nuovi e gratis da subito; quali: proposta]: il
 cappello di carta di giornale dei muratori e la maglietta da lavoro, verde stinta, con due toppe cucite a mano e gli schizzi di
 vernice. Costano 0, quindi ce li ha già anche chi gioca da prima. Non danno vantaggi.
+**Roba moldava** (1 gennaio) [chiesta da Phil; quali cappelli e i prezzi: proposta]: cappello della festa (feltro nero col nastro
+tricolore, 90) e fazzoletto della nonna (rosso a fiori, annodato sotto il mento, 50). La coppola è rifatta: chi l'aveva comprata
+la tiene. La maglietta a righe da comprare ora ha le strisce rosse, perché con quelle blu era uguale a quella di partenza.
+**Pelliccia della nonna** [deciso da Phil, 1 gennaio]: chi ruba quella nelle case, la porta in base e la vende prende
+l'achievement «Grandma, It’s Cold Outside» [nome: proposta], e la pelliccia si sblocca nell'armadio (600 lei [proposta]). È un
+capo diverso dalla «pelliccia lunga», che resta il premio dei padroni della Moldavia.
 **«The shoes»** (31 dicembre) [deciso]: le stringate lunghe verde oliva coi calzini lilla, chieste da Phil con una foto. Si sbloccano
 con «See the shoes, now see the money» (il primo paio di scarpe comprato) e il nome è uguale in tutte le lingue. Costano 200 lei, e il
 calzino sta sopra ai pantaloni perché si veda [proposta].
@@ -681,6 +687,14 @@ uno nelle altre (uno e mezzo in media), tirati col seme della casa.
 **Altri cinque oggetti** [chiesti da Phil, 22 dicembre; quali, prezzi e posti: proposta]: binocolo militare (95 lei, anche
 nel baule), violino (230, raro), videogioco tascabile (65, anche nei cassetti e nelle case povere), proiettore di filmini
 (140), matrioske (45, anche nella vetrina e nelle case povere). Quanta roba c'è in una casa non cambia.
+
+**Tre oggetti moldavi** (1 gennaio) [chiesti da Phil; quali e i valori: proposta]: nai, cioè il flauto di Pan (150), camicia ricamata
+(95), brocca di terracotta (50, anche nella vetrina e nelle case povere).
+
+**Attrezzi dimenticati** [chiesti da Phil, 1 gennaio: «molto molto raramente»]: in una casa su 80 circa [proposta] c'è un attrezzo
+della cintura (pinze, piede di porco, scotch, stetoscopio…). Chi lo prende lo tiene, nuovo: va alla cintura se c'è
+posto, se no nell'armadio. Se ne aveva uno consumato torna nuovo; se ce l'ha già nuovo resta lì per un compagno. Non si vende e
+non conta come bottino. Sta in fondo alla lista della casa (`rollApartment`), così il resto della casa non cambia.
 
 **La radio sovietica** [chiesta da Phil, 22 dicembre]: in casa ce n'è una accesa che suona sempre la stessa canzone finché
 qualcuno non la prende; poi tace, anche se la si posa. Al massimo una per palazzo o villetta [deciso da Phil]; è rara
