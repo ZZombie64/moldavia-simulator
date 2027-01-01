@@ -111,6 +111,7 @@ export function createPaperMap({
     notes.classList.remove('many', 'low');
     const text = notes.querySelector('div')!;
     text.style.zoom = '';
+    // 6 px cadono nel bordo vuoto in fondo al foglio, non sul testo
     const over = () => notes.scrollHeight > notes.clientHeight + 6;
     for (const c of ['many', 'low']) if (over()) notes.classList.add(c);
     // tutto insieme (undici soffiate, sigilli, vicini svegli, turni, matrimonio): un filo più piccolo, mai fuori dal foglio

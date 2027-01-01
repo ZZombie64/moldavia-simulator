@@ -225,7 +225,7 @@ export function createInventory(
   let beltKey = '';
   const layBelt = () => {
     const k = kitted();
-    const key = `${k.slots}|${k.tools.join()}|${k.wear.join()}|${k.weapon}`;
+    const key = `${k.slots}|${k.tools.join()}|${k.wear.join()}|${k.weapon}|${k.ammo}`;
     if (key === beltKey) return;
     beltKey = key;
     belt.clear();
