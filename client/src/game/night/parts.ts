@@ -9,6 +9,7 @@ import {
   ROLE_INFO,
   type Role,
   TOOLS,
+  depotItem,
   TOOL_IDS,
   type Vec3,
   WEAPONS,
@@ -566,9 +567,11 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   const isFred = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'fred';
   /** sul portapacchi si può legare qualcosa: libero, in piedi e senza nessuno sopra */
   const canTie = () => !moped.loaded && !moped.rider && !moped.fallen;
-  /** un termosifone ancora attaccato al suo muro (mai preso da nessuno stanotte) */
+  /** un termosifone ancora attaccato al suo muro (mai preso da nessuno stanotte; quello nella stash è già staccato) */
   function bolted(f: { type: string; id?: string; kind?: string }) {
-    return f.type === 'item' && f.kind === 'termosifone' && !net.world.items[f.id!];
+    return (
+      f.type === 'item' && f.kind === 'termosifone' && !net.world.items[f.id!] && !depotItem(f.id!)
+    );
   }
   const clock = createNightClock({
     net,
