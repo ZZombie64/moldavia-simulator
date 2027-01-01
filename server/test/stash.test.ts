@@ -174,6 +174,21 @@ test('cauzione e quota: se la cassa non basta lo Zio Tolea si prende la stash, e
   assert.ok(live('quota').money >= 0);
 });
 
+test('due quote mancate: la roba di stanotte è persa, non «nella stash»', async () => {
+  const quota = { week: 9, night: 6, paid: 0, streak: 0, crew: 4, warned: true as const };
+  const [a] = await band('fine', ['a'], { garage: 1, money: 0, quota });
+  start([a!]);
+  const [x] = bring('fine', 1, 'trunk');
+  dawn('fine');
+  const night = a!.lobby.lastNight!;
+  assert.equal(night.gameOver, true);
+  assert.equal(night.kept, undefined);
+  assert.deepEqual(
+    night.lost.map((l) => l.kind),
+    [itemKindOf(rooms.get('fine')!.world.lootSeed, x!.id)],
+  );
+});
+
 test('i valori delle cose nella stash tornano interi', () => {
   for (const kind of Object.keys(ITEMS) as ItemKind[])
     assert.equal(depotItem(depotId(kind, 123, 4))!.value, 123);
