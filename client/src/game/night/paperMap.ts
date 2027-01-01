@@ -109,8 +109,12 @@ export function createPaperMap({
       tipsHtml(tips, isDay ? net.lobby.gang : gang) + weddingHtml(seed) + shiftTipsHtml(shifts);
     // con tante soffiate, o con la finestra bassa, il foglietto si stringe; poi se ne va l'elenco della roba
     notes.classList.remove('many', 'low');
-    for (const c of ['many', 'low'])
-      if (notes.scrollHeight > notes.clientHeight) notes.classList.add(c);
+    const text = notes.querySelector('div')!;
+    text.style.zoom = '';
+    const over = () => notes.scrollHeight > notes.clientHeight + 6;
+    for (const c of ['many', 'low']) if (over()) notes.classList.add(c);
+    // tutto insieme (undici soffiate, sigilli, vicini svegli, turni, matrimonio): un filo più piccolo, mai fuori dal foglio
+    for (let z = 0.97; over() && z > 0.7; z -= 0.03) text.style.zoom = String(z);
   }
 
   return {
