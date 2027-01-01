@@ -187,6 +187,16 @@ a mani vuote, si tira giù l'ultima cosa. Il baule si apre da solo e si chiude p
 coperchio resta socchiuso se non ci sta sotto. All'alba si vende se il mezzo è nel garage, lì davanti o accanto; lontano da
 casa è persa, e il riepilogo lo dice.
 
+**La stash** [chiesta da Phil, 1 gennaio; `shared/src/depot.ts`, `server/src/room/depot.ts`]: in tutti i garage c'è uno scaffale
+per la roba pesante. All'alba quella che si sarebbe venduta (in garage, nel baule, sul motorino, nel sidecar) ci va da sola;
+quando è pieno il resto lo compra lo Zio Tolea come sempre. **Tre posti nel box** [deciso], sei nell'officina, nove nel capannone;
+entra prima quella che vale di più [proposta]. Di giorno si prende dallo scaffale, si porta a mano o su un mezzo fino allo
+Sputnik e si vende a Filipp: paga il **90%** del valore, lo Zio Tolea il 60%, e Filipp non si stufa dei doppioni [proposta]. Di notte
+è ferma sullo scaffale; quella rimasta in giro la sera ci torna da sola. Per il grado conta appena rubata, i soldi arrivano quando si vende.
+Se sono presi tutti e la cassa non copre la cauzione, o manca qualcosa alla quota l'ultimo giorno, lo Zio Tolea si prende la
+roba al suo prezzo finché basta: la stash non deve far finire la partita [proposta]. Chi la perde tutta è solo la banda che si
+scioglie. La moto col sidecar riportata di notte si vende e basta.
+
 **Il disegno sui fianchi** (30 dicembre, ordine di Phil): in officina, col furgone sul ponte, la scheda DISEGNO. Si disegna o
 si scrive su un foglio a quadretti e lo vedono tutti, uguale sui due fianchi. I colori costano 200 lei una volta sola, poi si
 ridisegna gratis [proposta].
@@ -419,6 +429,8 @@ Prezzi ed effetti non sono cambiati.
 
 I prezzi di vino e biscotti sono una scelta di Claude: [aperto] per Davide e Phil. Il suono dei biscotti l'ha dato
 Davide (un file della sua Soundpad, `client/src/audio/suoni/biscotti.mp3`): da dove viene non è segnato.
+
+**Compra la roba pesante della stash** [chiesto da Phil, 1 gennaio]: vedi «La stash». Si vende guardando Filipp con la cosa in mano.
 
 Alternativa più semplice, se a Phil piace di più: lo Sputnik **compra** la roba rubata più piccola (sigarette,
 orologi, cassette) al 60% di quanto paga lo Zio Tolea, ma si vende di giorno e senza fare domande.

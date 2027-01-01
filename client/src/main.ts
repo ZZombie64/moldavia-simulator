@@ -620,7 +620,7 @@ async function main() {
       // appena finita una notte: il resoconto sopra al garage
       if (lobby.lastNight && lobby.lastNight.at > seenSummary) {
         seenSummary = lobby.lastNight.at;
-        if (lobby.lastNight.stashed.length) endGuide();
+        if (lobby.lastNight.stashed.length || lobby.lastNight.kept) endGuide();
         renderSummary(lobby.lastNight, () => {
           showScreen('none');
           game?.setEnabled(true);

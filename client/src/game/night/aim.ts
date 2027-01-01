@@ -30,6 +30,8 @@ const DEALER_POINT = new THREE.Vector3(ARMS_DEALER[0], 1.5, ARMS_DEALER[2]);
 export type Focus =
   | Target
   | { type: 'stash'; point: THREE.Vector3 }
+  /** lo scaffale della stash, dove non c'è una cosa da prendere */
+  | { type: 'depot'; point: THREE.Vector3 }
   | { type: 'board'; point: THREE.Vector3 }
   | { type: 'shop'; point: THREE.Vector3 }
   | { type: 'wardrobe'; point: THREE.Vector3 }
@@ -231,6 +233,8 @@ export function createAim(n: NightParts) {
     if (!focus && lookingAt(city.boardCenter, 3))
       focus = { type: 'board', point: city.boardCenter };
     if (!focus && lookingAt(city.shopPoint, 2.6)) focus = { type: 'shop', point: city.shopPoint };
+    if (!focus && !player.riding && lookingAt(SPOT.depot, 2.4, 0.75))
+      focus = { type: 'depot', point: SPOT.depot };
     if (!focus && wardrobe && lookingAt(city.wardrobePoint, 2.4))
       focus = { type: 'wardrobe', point: city.wardrobePoint };
     if (!focus && lookingAt(TROPHY_POINT, 2.4)) focus = { type: 'trophies', point: TROPHY_POINT };

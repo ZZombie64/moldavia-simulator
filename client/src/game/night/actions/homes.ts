@@ -3,7 +3,9 @@ import {
   COMBO,
   DISARM,
   ITEMS,
+  depotItem,
   itemValue,
+  sputnikPays,
   L,
   RADIATOR,
   ROLE_INFO,
@@ -70,6 +72,7 @@ export function homeActions(n: NightParts, hide: Hide) {
     isDay,
     player,
     view,
+    sendPlace,
   } = n;
   /** quello che ho addosso, coi vestiti già presi in prestito */
   const mine = () =>
@@ -223,6 +226,19 @@ export function homeActions(n: NightParts, hide: Hide) {
     },
     item: {
       prompt(f) {
+        // sullo scaffale della stash: la notte ci resta
+        if (depotItem(f.id) && !isDay)
+          return L(
+            `${ITEMS[f.kind].name}: è nella stash, si porta allo Sputnik di giorno`,
+            `${ITEMS[f.kind].name}: it’s in the stash, take it to the Sputnik by day`,
+            `${ITEMS[f.kind].name}: está en el alijo, se lleva al Sputnik de día`,
+          );
+        if (depotItem(f.id))
+          return L(
+            `E · prendi ${ITEMS[f.kind].name} (allo Sputnik ${sputnikPays(f.id)} lei)`,
+            `E · take ${ITEMS[f.kind].name} (${sputnikPays(f.id)} lei at the Sputnik)`,
+            `E · coge ${ITEMS[f.kind].name} (${sputnikPays(f.id)} lei en el Sputnik)`,
+          );
         if (bolted(f))
           return canUnbolt(role, gear)
             ? L(
@@ -242,6 +258,7 @@ export function homeActions(n: NightParts, hide: Hide) {
         );
       },
       press(f) {
+        if (depotItem(f.id) && !isDay) return;
         if (grab.held && isHeavy(f.kind))
           return toast(
             L(
@@ -275,6 +292,8 @@ export function homeActions(n: NightParts, hide: Hide) {
             );
           return;
         }
+        // dalla stash si prende solo stando in garage: il server guarda dove sono
+        if (isDay) sendPlace();
         reaching.set(f.id, f.point.clone());
         net.send({ t: 'pick', item: f.id });
         st.strangeT = 2.5;

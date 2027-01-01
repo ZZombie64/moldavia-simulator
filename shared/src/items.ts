@@ -1,3 +1,4 @@
+import { depotItem } from './depot';
 import { tl } from './lang';
 import { OFFICE_APT, officeLoot } from './office';
 import { isPlace, placeLoot } from './places';
@@ -1538,6 +1539,8 @@ export const inNavi = (apt: string) =>
 export const NAVI_WORTH = 1.2;
 /** quanto vale quella cosa per lo Zio Tolea, prima che si stufi e si tenga la sua parte */
 export const itemValue = (id: string, kind: ItemKind) => {
+  const kept = depotItem(id);
+  if (kept) return kept.value;
   const from = id.split(':')[0]!;
   const home = annexVilla(from) ?? from;
   return Math.round(ITEMS[kind].value * (APT_ID.test(home) && inNavi(home) ? NAVI_WORTH : 1));
@@ -1908,6 +1911,11 @@ function villaLoot(citySeed: number, aptId: string, items: ApartmentRoll['items'
 
 /** Ritrova un oggetto dal suo id ("aptId:n", o "navi:n" la roba dell'ufficio NAVI, "chiesa:n" quella dei posti di places.ts), o null se l'id non esiste. */
 export function itemOf(citySeed: number, itemId: string) {
+  const kept = depotItem(itemId);
+  if (kept)
+    return Object.hasOwn(ITEMS, kept.kind)
+      ? { id: itemId, kind: kept.kind, spot: 0, yard: true }
+      : null;
   const [apt, n] = itemId.split(':');
   if (apt === OFFICE_APT && n !== undefined && /^\d{1,3}$/.test(n)) {
     const it = officeLoot(citySeed)[Number(n)];

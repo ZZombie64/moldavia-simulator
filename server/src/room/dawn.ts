@@ -25,10 +25,10 @@ export class Dawn {
   constructor(private readonly room: Room) {}
 
   /** gli achievement che si decidono all'alba: soldi, chi scappa, l'allarme, quanto si è venduto */
-  private award(earned: number, arrested: number) {
+  private award(earned: number, arrested: number, kept: readonly { by: string }[]) {
     const by = [...this.room.clients.keys()][0] ?? '';
     // chi ha portato a casa (il primo che ha depositato), se no chiunque
-    const first = this.room.loot.stashedBy[0]?.by;
+    const first = (this.room.loot.stashedBy[0] ?? kept[0])?.by;
     const who = [...this.room.clients].find(([, c]) => c.state.name === first)?.[0] ?? by;
     this.money(earned, who);
     if (earned >= 500 && this.room.alarm.peak < 50) this.room.trophies.give('nessunoVisto', who);
@@ -106,12 +106,19 @@ export class Dawn {
     }
     this.room.bikes.sidecar = null;
     this.room.harbour.boat = null;
+    // quello che è stato rubato conta tutto per il grado, anche se va nella stash e diventa soldi dopo
+    const stolen = allOut ? 0 : Math.round(this.room.world.stashValue * FENCE_CUT);
+    const { kept, sold } = this.room.depot.keep(allOut ? [] : this.room.loot.stashedBy);
+    if (kept.length) this.room.loot.settle(sold);
     this.room.job.setups = null;
-    // banda arrestata al completo: la milizia sequestra anche la base
+    // banda arrestata al completo: la milizia sequestra anche la base (non la stash: quella è nascosta bene)
     const earned = allOut ? 0 : Math.round(this.room.world.stashValue * FENCE_CUT);
     const out = [...this.room.clients.values()].filter((c) => c.state.arrested);
     const dead = out.filter((c) => c.state.dead).map((c) => c.state.name);
     const arrested = out.filter((c) => !c.state.dead).map((c) => c.state.name);
+    // in cella tutti e la cassa non basta: prima ci si gioca la stash
+    const short = arrested.length * BAIL - this.room.gang.money - earned;
+    if (allOut && short > 0) this.room.depot.cover(short);
     // game over (si perde tutto) solo se sono stati presi TUTTI e la cassa non copre la cauzione; se no si paga
     // quello che c'è e si va avanti
     const purse = this.room.gang.money + earned;
@@ -132,7 +139,8 @@ export class Dawn {
       // con la banda se ne vanno anche gli achievement e i conti per prenderli (deciso da Phil, 15 dicembre)
       this.room.disband();
     } else {
-      this.room.gang.earned = (this.room.gang.earned ?? 0) + earned;
+      this.room.gang.earned = (this.room.gang.earned ?? 0) + stolen;
+      this.room.depot.store(kept);
       this.room.gang.money = total;
       delete this.room.gang.bridge;
       delete this.room.gang.shiftTip;
@@ -161,12 +169,13 @@ export class Dawn {
     const quota = caught ? undefined : this.room.quota.dawn();
     const gameOver = caught || quota?.end === 'fine';
     if (gameOver && !caught) this.room.disband();
-    if (!gameOver) this.award(earned, arrested.length);
+    if (!gameOver) this.award(stolen, arrested.length, kept);
     saveGangs();
     this.room.lastNight = {
       at: Date.now(),
       night,
       stashed: this.room.loot.stashedBy,
+      kept: kept.length ? kept : undefined,
       lost,
       worth: allOut ? undefined : this.room.world.stashValue,
       earned,

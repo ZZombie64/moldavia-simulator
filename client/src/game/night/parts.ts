@@ -530,10 +530,10 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   const onVan = () => !heist && carKind(net.lobby.gang) === 'furgone';
   /**
    * il baule, o il vano del furgone (shared/src/trunk.ts): quante cose ci sono e quante ce ne stanno. null: nel colpo dal
-   * baule passano i sacchi, e di giorno non si carica
+   * baule passano i sacchi. Di giorno ci va la roba della stash
    */
   const hold = () =>
-    heist || isDay
+    heist
       ? null
       : {
           n: Object.values(net.world.items).filter((s) => s.at === 'trunk').length,
@@ -565,7 +565,7 @@ export function createParts(d: NightDeps, st: NightState, signal: AbortSignal, {
   /** di giorno il ruolo si sceglie alla lavagna: va letto ogni volta, non solo all'inizio */
   const isFred = () => net.lobby.players.find((p) => p.id === net.selfId)?.role === 'fred';
   /** sul portapacchi si può legare qualcosa: libero, in piedi e senza nessuno sopra */
-  const canTie = () => !isDay && !moped.loaded && !moped.rider && !moped.fallen;
+  const canTie = () => !moped.loaded && !moped.rider && !moped.fallen;
   /** un termosifone ancora attaccato al suo muro (mai preso da nessuno stanotte) */
   function bolted(f: { type: string; id?: string; kind?: string }) {
     return f.type === 'item' && f.kind === 'termosifone' && !net.world.items[f.id!];

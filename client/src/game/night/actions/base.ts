@@ -1,11 +1,15 @@
 import {
   CASHIER_NAME,
   CLERK_NAME,
+  DEPOT_SIZE,
   DEALER_NAME,
   L,
   MARKET_NAME,
   MECHANIC_NAME,
   extraLeft,
+  garageOf,
+  ITEMS,
+  sputnikPays,
 } from '@game/shared';
 import { toast } from '../../../ui/screens';
 import type { NightParts } from '../parts';
@@ -65,6 +69,35 @@ export function baseActions(n: NightParts, sit: (i: number) => void) {
         // la posizione prima del deposito: il server controlla che si sia davvero alla base
         sendPlace();
         net.send({ t: 'stash', items: ids });
+      },
+    },
+    depot: {
+      prompt() {
+        const { gang } = net.lobby;
+        const n = `${gang.depot?.length ?? 0}/${DEPOT_SIZE[garageOf(gang)]}`;
+        if (isDay && grab.held)
+          return L(
+            'E · rimetti nella stash',
+            'E · put it back in the stash',
+            'E · devuélvelo al alijo',
+          );
+        return isDay
+          ? L(
+              `Stash (${n}): la roba pesante si porta allo Sputnik, che paga di più`,
+              `Stash (${n}): take the heavy stuff to the Sputnik, they pay more`,
+              `Alijo (${n}): lo pesado se lleva al Sputnik, que paga más`,
+            )
+          : L(
+              `Stash (${n}): all’alba la roba pesante finisce qui`,
+              `Stash (${n}): at dawn the heavy stuff ends up here`,
+              `Alijo (${n}): al amanecer lo pesado acaba aquí`,
+            );
+      },
+      hands() {
+        if (!isDay || !grab.held) return false;
+        sendPlace();
+        net.send({ t: 'stash', items: [grab.held.id] });
+        return true;
       },
     },
     board: {
@@ -168,7 +201,22 @@ export function baseActions(n: NightParts, sit: (i: number) => void) {
       },
     },
     market: {
+      // la roba della stash: si vende tenendola in mano
+      early() {
+        if (!isDay || !grab.held) return false;
+        sendPlace();
+        net.send({ t: 'depotSell', item: grab.held.id });
+        return true;
+      },
       prompt() {
+        if (isDay && grab.held) {
+          const { id, kind } = grab.held;
+          return L(
+            `E · vendi a ${CASHIER_NAME}: ${ITEMS[kind].name} (${sputnikPays(id)} lei)`,
+            `E · sell to ${CASHIER_NAME}: ${ITEMS[kind].name} (${sputnikPays(id)} lei)`,
+            `E · vende a ${CASHIER_NAME}: ${ITEMS[kind].name} (${sputnikPays(id)} lei)`,
+          );
+        }
         return isDay
           ? L(
               `E · ${CASHIER_NAME}, il cassiere dello ${MARKET_NAME}: fai la spesa`,

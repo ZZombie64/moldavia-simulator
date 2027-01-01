@@ -423,16 +423,28 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
             'The fence came by to pick up the stuff.',
             'El perista ha pasado a recoger el botín.',
           )
-        : L(
-            'Nemmeno un calzino. Il ricettatore ride di voi.',
-            'Not even a sock. The fence laughs at you.',
-            'Ni un calcetín. El perista se ríe de vosotros.',
-          );
+        : sum.kept
+          ? L(
+              'La roba pesante è nella stash: di giorno portatela allo Sputnik.',
+              'The heavy stuff is in the stash: take it to the Sputnik by day.',
+              'Lo pesado está en el alijo: llevadlo de día al Sputnik.',
+            )
+          : L(
+              'Nemmeno un calzino. Il ricettatore ride di voi.',
+              'Not even a sock. The fence laughs at you.',
+              'Ni un calcetín. El perista se ríe de vosotros.',
+            );
   const rows = sum.stashed
     .filter((s) => s.value)
     .map(
       (s) =>
         `<tr><td>${esc(ITEMS[s.kind].name)}</td><td>${esc(s.by)}</td><td>${s.value} lei</td></tr>`,
+    )
+    .join('');
+  const kept = (sum.kept ?? [])
+    .map(
+      (s) =>
+        `<tr><td>${esc(ITEMS[s.kind].name)}</td><td>${esc(s.by)}</td><td>${L('NELLA STASH', 'IN THE STASH', 'EN EL ALIJO')}</td></tr>`,
     )
     .join('');
   const lost = sum.lost
@@ -499,7 +511,7 @@ export function renderSummary(sum: NightSummary, onOk: () => void) {
         : '')
     : '';
   $('sum-body').innerHTML =
-    `<table>${rows}${lost}</table>${heist}${jail}${dead}${tow}${quotaLine(sum)}`;
+    `<table>${rows}${kept}${lost}</table>${heist}${jail}${dead}${tow}${quotaLine(sum)}`;
   // il totale sta fuori dalla lista: si vede anche quando il bottino è lungo e scorre
   $('sum-total').innerHTML = shareHtml(sum) + total + up;
   $('btn-sum-ok').onclick = onOk;

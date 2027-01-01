@@ -82,8 +82,8 @@ export class Quota {
   }
 
   /**
-   * È passata una notte, coi soldi della notte già in cassa. Alla settima si chiude subito se è già pagata, o se in cassa non
-   * c'è abbastanza (di giorno non si guadagna); se no resta un giorno per versare.
+   * È passata una notte, coi soldi della notte già in cassa. Alla settima si chiude subito se è già pagata, o se la cassa non
+   * basta nemmeno vendendo la stash allo Sputnik; se no resta un giorno per versare.
    */
   dawn(): QuotaNews {
     const { gang } = this.room;
@@ -96,7 +96,8 @@ export class Quota {
     if (night < WEEK_NIGHTS) return news;
     const left = due - now.paid;
     if (left <= 0) return { ...news, end: this.close(now, true) };
-    if (gang.money < left) return { ...news, end: this.close(now, false) };
+    if (gang.money + this.room.depot.worth() < left)
+      return { ...news, end: this.close(now, false) };
     return news;
   }
 
@@ -109,6 +110,7 @@ export class Quota {
     const q = quotaOf(gang);
     if (q.night >= WEEK_NIGHTS) {
       const left = quotaLeft(q, this.people);
+      if (gang.money < left) this.room.depot.cover(left - gang.money);
       const ok = gang.money >= left;
       if (ok) gang.money -= left;
       const end = this.close(q, ok);

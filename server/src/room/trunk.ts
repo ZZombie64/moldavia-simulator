@@ -15,10 +15,10 @@ export class Trunk {
     return Object.keys(items).filter((id) => items[id]!.at === 'trunk');
   }
 
-  /** dietro al mezzo, a piedi, di notte e da fermo. Nel colpo dal baule passano i sacchi, non la roba delle case */
+  /** dietro al mezzo, a piedi e da fermo; di giorno ci va la roba della stash. Nel colpo passano i sacchi, non questa */
   private behind(userId: string) {
     const { car, phase, heist, garage } = this.room;
-    if (phase !== 'night' || heist || garage.carRaised || car.seats.includes(userId)) return null;
+    if ((phase === 'night' && heist) || garage.carRaised || car.seats.includes(userId)) return null;
     if (Math.hypot(...car.vel) > 1) return null;
     const c = this.room.clients.get(userId);
     if (!c || c.state.arrested || c.state.down) return null;
@@ -40,7 +40,9 @@ export class Trunk {
     if (typeof item !== 'string' || !Object.hasOwn(this.room.world.items, item)) return false;
     const s = this.room.world.items[item]!;
     const kind = itemKindOf(this.room.world.lootSeed, item);
-    return s.at === 'held' && s.by === userId && !!kind && fitsTrunk(kind);
+    return (
+      this.room.loot.live(item) && s.at === 'held' && s.by === userId && !!kind && fitsTrunk(kind)
+    );
   }
   private add(userId: string, item: string) {
     // in fondo alla fila anche se dentro c'era già stata
@@ -66,7 +68,7 @@ export class Trunk {
   /** buttata dentro dal baule aperto: se non ci sta rotola fuori */
   stow(userId: string, item: unknown) {
     const c = this.room.clients.get(userId);
-    if (this.room.phase !== 'night' || !c || !this.carries(userId, item)) return;
+    if (!c || !this.carries(userId, item)) return;
     if (!this.room.car.trunk || !this.room.driving.near(c.state.pos)) return;
     if (!this.full) return this.add(userId, item);
     this.out(userId, item);

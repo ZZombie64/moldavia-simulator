@@ -90,6 +90,16 @@ export const GARAGE = defineAssets([
     },
   },
   {
+    id: 'scaffale-stash',
+    name: 'La stash: bancali nel box, poi uno scaffale a due e a tre piani',
+    cat: 'garage',
+    variants: ['1', '2', '3'],
+    // fatto in Blender (blender/garage/garage.py)
+    build(k) {
+      k.model('scaffale-stash');
+    },
+  },
+  {
     id: 'tavolo-carte',
     name: 'Tavolino con le carte',
     cat: 'garage',

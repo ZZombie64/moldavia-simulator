@@ -28,6 +28,7 @@ export function thingMessages(n: NightParts, rides: Rides) {
     player,
     wardrobe,
     remotes,
+    syncDepot,
   } = n;
   return {
     item(msg) {
@@ -55,6 +56,8 @@ export function thingMessages(n: NightParts, rides: Rides) {
         }
         refreshCarry();
       } else if (msg.state?.at !== 'held') {
+        // di giorno: venduta allo Sputnik
+        if (isDay && msg.state?.at === 'stash') sfx.stash();
         if (msg.state?.at === 'trunk') sfx.heave(feetPos());
         if (msg.state?.at === 'barca' || msg.state?.at === 'sidecar') sfx.heave(feetPos());
         if (msg.state?.at === 'moped' && kind) {
@@ -95,6 +98,7 @@ export function thingMessages(n: NightParts, rides: Rides) {
       );
     },
     lobby() {
+      syncDepot();
       wardrobe?.refresh();
       market?.refresh();
       clothes?.refresh();

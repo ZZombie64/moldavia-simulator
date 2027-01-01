@@ -58,6 +58,7 @@ export * from './clothesShop';
 export * from './armsDealer';
 export * from './mechanic';
 export * from './trunk';
+export * from './depot';
 export * from './quota';
 export * from './carParts';
 export * from './trophies';
@@ -561,6 +562,8 @@ export interface GangState {
   carPaint?: number;
   /** quale dei tre garage (garage.ts); niente: l'officina, per le bande di prima */
   garage?: GarageLevel;
+  /** la roba pesante nella stash del garage (depot.ts), per nome */
+  depot?: string[];
   /** il lusso comprato per il capannone */
   luxury?: LuxuryId[];
   /** il furgone (van.ts); niente: è ancora rotto a Navi */
@@ -643,6 +646,8 @@ export interface NightSummary {
   night: number;
   stashed: { kind: ItemKind; by: string; value: number }[];
   lost: { kind: ItemKind; by: string }[];
+  /** la roba pesante finita nella stash invece che dallo Zio Tolea (depot.ts) */
+  kept?: { kind: ItemKind; by: string; value: number }[];
   /** quanto valeva la roba per lo Zio Tolea, prima che si tenesse la sua parte (FENCE_CUT); nel colpo non c'è */
   worth?: number;
   earned: number;
@@ -962,6 +967,8 @@ export type ClientMessage =
   | { t: 'gear'; buy: string }
   /** allo Sputnik, di giorno: compra per sé, coi soldi della banda */
   | { t: 'grocery'; buy: GroceryId | MarketToolId }
+  /** allo Sputnik, di giorno: vende la roba della stash che ha in mano (depot.ts) */
+  | { t: 'depotSell'; item: string }
   /** mangia o beve un pezzo della propria spesa (tasti 1–5) */
   | { t: 'eat'; what: GroceryId }
   /** attrezzi da portare alla cintura */
