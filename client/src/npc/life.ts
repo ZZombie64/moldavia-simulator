@@ -456,6 +456,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     /** un bambino sparito nel fumo rosso: fino al giorno o alla notte nuova */
     gone?: boolean;
     kid?: boolean;
+    /** di notte dorme al suo posto (lo Zio Tolea; la notte va dall'1 alle 6) */
+    sleeps?: boolean;
   }
   const sitters: Sitter[] = [];
   const sit = (
@@ -672,7 +674,8 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
     const worker = WORKERS[f.id];
     if (worker) s.idler = worker(m.tags);
     if (f.id !== 'zio-tolea') continue;
-    s.idler = createTolea(m.tags);
+    s.idler = createTolea(m.tags, (x, z) => sfx.doze('snore', [x, 1.5, z], true));
+    s.sleeps = true;
     // sta dietro al suo bancone anche quando il garage cambia; il modello guarda verso -z, il bancone verso +x
     onGarage(({ yaw }) => {
       s.o.position.set(SPOT.tolea.x, 0, SPOT.tolea.z);
@@ -1207,6 +1210,7 @@ export function createLife(scene: THREE.Scene, city: City, phys: Physics) {
             me: s.o,
             busy: !!s.prop,
             near: people,
+            asleep: s.sleeps && hour < 7,
           });
           if (s.prop)
             s.prop.rotation.x =

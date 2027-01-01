@@ -8,7 +8,7 @@ import type { ItemKind } from './items';
 
 /** quante cose ci stanno [deciso: 3 nel box; le altre: proposta] */
 export const DEPOT_SIZE: Record<GarageLevel, number> = { 1: 3, 2: 6, 3: 9 };
-/** quanto paga lo Sputnik del valore: lo Zio Tolea ne dà 0,6 (FENCE_CUT), e si stufa [proposta] */
+/** quanto paga lo Sputnik del valore: lo Zio Tolea ne dà 0,7 (FENCE_CUT), e si stufa [proposta] */
 export const SPUTNIK_CUT = 0.9;
 
 export const DEPOT = 'deposito';
