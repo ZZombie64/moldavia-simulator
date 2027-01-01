@@ -425,8 +425,10 @@ test('il carico: solo roba pesante, finché ci sta, e all’alba si vende se il 
       pass(NIGHT_REAL_MS / 1000 + 1);
       assert.equal(a!.lobby.phase, 'lobby');
       // quello tirato giù è rimasto sul pavimento del garage, e vale lo stesso
-      assert.equal(a!.lobby.lastNight!.stashed.length, back ? space + 1 : 1);
-      assert.ok(a!.lobby.gang.money > money);
+      // (la pesante finché ci sta va nella stash: stash.test.ts)
+      const { stashed, kept = [] } = a!.lobby.lastNight!;
+      assert.equal(stashed.length + kept.length, back ? space + 1 : 1);
+      assert.ok(a!.lobby.gang.money + kept.length > money);
       // quella rimasta a bordo lontano da casa è persa, e il riepilogo lo dice
       const { lost } = a!.lobby.lastNight!;
       assert.equal(lost.length, back ? 0 : space);

@@ -40,6 +40,9 @@ export function buildGarages(
     buildShell(ctx, level);
     put('strisce-officina', -25.5, -1.6, SOUTH);
     counter(ctx, put, plan, level);
+    // la stash (depot.ts): un piano in più a ogni garage
+    const [sx, , sz] = plan.at.depot;
+    put('scaffale-stash', sx, sz, plan.yaw.depot, { variant: `${level}` });
     dirt(put, plan, level);
     FURNISH[level](put, ctx);
   }
@@ -71,10 +74,6 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('carrello-attrezzi', -25.6, -4.95, SOUTH);
     put('gomme', -24.3, -4.9, 0, { rnd: mulberry32(4) });
     put('gomme', -22.75, -4.85, 0.6, { rnd: mulberry32(9), scale: 0.9 });
-    put('mucchio-rottami', -22.76, -3.75, WEST);
-    put('scatoloni', -22.6, -2.65, WEST);
-    put('tanica', -22.55, -1.75, WEST, { colors: { colore: [0.25, 0.4, 0.2] } });
-    put('tanica', -22.6, -1.35, WEST, { colors: { colore: [0.4, 0.2, 0.15] } });
     // il letto, e la radio sulle cassette della frutta
     put('materasso', -28.42, 2.95, NORTH);
     put('cassetta-frutta', -28.55, 4.85, 0, { variant: 'uva' });
@@ -95,7 +94,6 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('carrello-attrezzi', -26.45, -5.3, SOUTH);
     put('compressore', -25.45, -5.25, SOUTH);
     put('gomme', -24.65, -5.3, 0, { rnd: mulberry32(4) });
-    put('scaffalatura', -22.8, -5.4, SOUTH);
     // lo Zio Tolea, con la sua roba alle spalle
     put('merce', -21.55, 0, WEST);
     put('calendario', -21.31, 2.2, WEST);
@@ -128,7 +126,6 @@ const FURNISH: Record<GarageLevel, (put: Put, ctx: BuildContext) => void> = {
     put('carrello-attrezzi', -26.45, -5.3, SOUTH);
     put('compressore', -25.45, -5.25, SOUTH);
     put('gomme', -24.65, -5.3, 0, { rnd: mulberry32(4) });
-    put('scaffalatura', -22.8, -5.4, SOUTH);
     // al posto del divano, il reparto gomme e carrozzeria
     put('banco-lavoro', -29.3, 3.0, EAST);
     put('scaffale', -29.45, 4.75, EAST);

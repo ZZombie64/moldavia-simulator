@@ -160,8 +160,8 @@ test('una cosa pesante nel sidecar: si riprende da fermi, e all’alba vale se l
     b!.say({ t: 'sidecarLoad', item: big, apt: GANG_MOTO_ID });
     if (!back) a!.say({ ...still, pos: [40, 0, 40] });
     pass(NIGHT_REAL_MS / 1000 + 1);
-    const { worth, lost } = a!.lobby.lastNight!;
-    assert.equal(worth! > 0, back);
+    const { kept, lost } = a!.lobby.lastNight!;
+    assert.equal(kept?.length, back ? 1 : undefined, 'va nella stash');
     assert.equal(lost.length, back ? 0 : 1);
     assert.equal(at(room, big).at, back ? 'stash' : 'held', 'di giorno non è più sulla moto');
   }
@@ -183,5 +183,5 @@ test('la moto di una villetta, ancora nel cortile: si carica e poi si guida via 
   a!.say({ ...still, pos: MOTO_HOME.pos });
   pass(NIGHT_REAL_MS / 1000 + 1);
   assert.equal(a!.lobby.lastNight!.lost.length, 0);
-  assert.ok(a!.lobby.lastNight!.worth! > 0, 'riportata a casa vale');
+  assert.equal(a!.lobby.lastNight!.kept?.length, 1, 'riportata a casa va nella stash');
 });

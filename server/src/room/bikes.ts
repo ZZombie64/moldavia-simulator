@@ -107,10 +107,11 @@ export class Bikes {
 
   /** la roba pesante che uno ha in mano, legata nel sidecar */
   loadSidecar(userId: string, item: unknown, apt: unknown) {
-    const c = this.room.free(userId);
+    const c = this.room.clients.get(userId);
     const s = this.motos.find((x) => x.apt === apt);
-    if (!c || !s || typeof item !== 'string' || this.room.phase !== 'night' || this.room.heist)
+    if (!c || c.state.arrested || !s || typeof item !== 'string' || !this.room.loot.live(item))
       return;
+    if (this.room.phase === 'night' && this.room.heist) return;
     const { items, lootSeed } = this.room.world;
     const it = Object.hasOwn(items, item) ? items[item] : undefined;
     const kind = itemKindOf(lootSeed, item);
@@ -186,7 +187,7 @@ export class Bikes {
   tieMoped(userId: string, item: string) {
     const c = this.room.clients.get(userId);
     const s = this.room.world.items[item];
-    if (this.room.phase !== 'night' || !c || s?.at !== 'held' || s.by !== userId) return;
+    if (!this.room.loot.live(item) || !c || s?.at !== 'held' || s.by !== userId) return;
     const kind = itemKindOf(this.room.world.lootSeed, item);
     if (!kind || !fitsMoped(kind) || this.tied()) return;
     if (this.moped.rider || this.moped.fallen || !this.nearMoped(c.state.pos)) return;

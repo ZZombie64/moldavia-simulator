@@ -1331,7 +1331,53 @@ ASSETS.update({
     'sporco-macchia': None, 'ragnatela': ragnatela, 'intonaco-scrostato': intonaco_scrostato,
     'manifesto-garage': None, 'gatto-persiano': gatto_persiano,
 })
+def scaffale_stash(variant):
+    """la stash: uno, due o tre piani (il garage piccolo, medio, grande), tre posti per piano. Davanti +x, lungo z. Le
+    misure dei piani sono anche in client/src/world/garage/depot.ts"""
+    r, col = root('scaffale-stash-' + variant)
+    n = int(variant)
+    p = G(seed=640 + n)
+    HX, HZ, TOP, STEP = 0.34, 1.4, 0.16, 0.9
+    iron = (0.3, 0.27, 0.23)
+    plank = [(0.5, 0.36, 0.22), (0.43, 0.31, 0.2), (0.55, 0.41, 0.26), (0.38, 0.28, 0.19)]
+    if n == 1:
+        # nel box: due bancali accostati sui mattoni, e un telone sporco piegato in un angolo
+        for z in (-1.25, -0.42, 0.42, 1.25):
+            for x in (-0.22, 0.22):
+                p.gbox(x, 0.05, z, 0.13, 0.1, 0.24, (0.5, 0.25, 0.18), jitter=0.006)
+            p.gbox(0, 0.115, z, HX * 2 - 0.02, 0.03, 0.1, plank[3], jitter=0.004)
+    else:
+        # ferri ad angolo saldati a mano, con le croci dietro
+        H = TOP + STEP * (n - 1) + 0.5
+        for z in (-HZ + 0.03, HZ - 0.03):
+            for x in (-HX + 0.03, HX - 0.03):
+                p.gbox(x, H / 2, z, 0.045, H, 0.045, iron, jitter=0.003)
+                p.gbox(x, 0.008, z, 0.11, 0.016, 0.11, RUST_D)
+        p.pipe((-HX + 0.01, 0.2, -HZ + 0.05), (-HX + 0.01, H - 0.1, HZ - 0.05), 0.011, RUST_D, seg=5)
+        p.pipe((-HX + 0.01, H - 0.1, -HZ + 0.05), (-HX + 0.01, 0.2, HZ - 0.05), 0.011, RUST_D, seg=5)
+    for s in range(n):
+        y = TOP + STEP * s
+        if n > 1:
+            for x in (-HX + 0.03, HX - 0.03):
+                p.gbox(x, y - 0.05, 0, 0.04, 0.05, HZ * 2 - 0.08, iron)
+        # tre assi lunghe, di legno diverso, storte
+        for k in range(3):
+            w = HX * 2 / 3
+            x = -HX + w * (k + 0.5)
+            off = ((k * 7 + s * 3) % 5 - 2) * 0.008
+            p.gbox(x, y - 0.0125, off, w - 0.012, 0.025, HZ * 2 - 0.05, plank[(k + s) % 4], jitter=0.004)
+            for z in (-1.25, 1.25):
+                nails(p, x, y + 0.002, z)
+        # i posti, segnati col gesso
+        for z in (-0.47, 0.47):
+            p.gbox(0, y + 0.002, z, HX * 1.7, 0.003, 0.02, (0.78, 0.77, 0.7))
+        collider('col_piano%d' % s, 0, y - 0.03, 0, HX * 2, 0.06, HZ * 2, r, col)
+    part('scaffale', p, r, col)
+    return r
+
+
 VARIANTS = {
+    'scaffale-stash': (scaffale_stash, ['1', '2', '3']),
     'sporco-chiazza': (sporco_chiazza, ['terra', 'olio']),
     'cartaccia': (cartaccia, ['mozzicone', 'giornale', 'palla', 'bottiglia']),
     'sporco-macchia': (sporco_macchia, ['muffa', 'umido']),

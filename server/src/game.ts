@@ -253,6 +253,8 @@ export function handleConnection(ws: GameSocket) {
         return room.loot.drop(self.id, msg.item, msg.pos);
       case 'stash':
         return room.loot.stash(self.id, msg.items);
+      case 'depotSell':
+        return room.depot.sell(self.id, msg.item);
       case 'endNight':
         return room.endNight(self.id);
       case 'dev':

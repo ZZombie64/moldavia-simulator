@@ -65,6 +65,7 @@ import { Shops } from './room/shops.js';
 import { Trophies } from './room/trophies.js';
 import { Dawn } from './room/dawn.js';
 import { Trunk } from './room/trunk.js';
+import { Depot } from './room/depot.js';
 import { Quota } from './room/quota.js';
 import { Dev } from './room/dev.js';
 
@@ -95,6 +96,7 @@ export class Room {
   readonly trophies = new Trophies(this);
   readonly dawn = new Dawn(this);
   readonly trunk = new Trunk(this);
+  readonly depot = new Depot(this);
   readonly quota = new Quota(this);
   readonly dev = new Dev(this);
   readonly saves = new Saves(this);

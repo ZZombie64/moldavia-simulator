@@ -1,5 +1,6 @@
 import {
   type ItemKind,
+  depotItem,
   itemValue,
   itemOf,
   JOB_ITEMS,
@@ -20,6 +21,8 @@ import type { Room } from '../room.js';
 
 /** chi «tiene» la roba affondata: nessun giocatore, così sparisce per tutti e all'alba è persa */
 const LAKE = 'lago';
+/** quanto si stufa il ricettatore a ogni pezzo uguale */
+const BORED = 0.2;
 
 /** La roba: chi la prende, dove la lascia, quanto vale alla base. */
 export class Loot {
@@ -43,11 +46,14 @@ export class Loot {
 
   /** a nuoto nel lago: quello che aveva in mano e nelle borse va a fondo, non lo ripesca nessuno */
   sink(userId: string, items: unknown) {
-    if (this.room.phase !== 'night' || !Array.isArray(items)) return;
+    if (!Array.isArray(items)) return;
     for (const item of items) {
       if (typeof item !== 'string') continue;
       const s = this.room.world.items[item];
       if (s?.at !== 'held' || s.by !== userId) continue;
+      // quella della stash non si perde: di giorno la ripescano
+      if (this.room.depot.out(item)) this.room.depot.back(item, userId);
+      if (this.room.phase !== 'night') continue;
       this.sunk.set(item, userId);
       this.room.world.items[item] = { at: 'held', by: LAKE };
       this.room.broadcast({ t: 'item', item, state: { at: 'held', by: LAKE }, by: LAKE });
@@ -56,8 +62,12 @@ export class Loot {
 
   pick(userId: string, item: string) {
     const it = itemOf(this.room.world.lootSeed, item);
-    if (this.room.phase !== 'night' || !it) return;
+    // di giorno si prende solo la roba della stash, e di notte quella sta ferma (depot.ts)
+    const day = this.room.depot.out(item);
+    if (!it || (depotItem(item) ? !day : this.room.phase !== 'night')) return;
     const s = this.room.world.items[item];
+    const at = this.room.clients.get(userId)?.state.pos;
+    if (day && !s && !(at && inBase(at))) return;
     const apt = item.split(':')[0]!;
     // l'arma dell'abitante: finché ce l'ha in mano, no
     if (!s && it.carried) return;
@@ -126,9 +136,14 @@ export class Loot {
     }
   }
 
+  /** si può muovere: tutto di notte, di giorno la roba della stash */
+  live(item: unknown) {
+    return this.room.phase === 'night' || this.room.depot.out(item);
+  }
+
   drop(userId: string, item: string, pos: Vec3) {
     const s = this.room.world.items[item];
-    if (this.room.phase !== 'night' || s?.at !== 'held' || s.by !== userId || !isVec(pos)) return;
+    if (!this.live(item) || s?.at !== 'held' || s.by !== userId || !isVec(pos)) return;
     this.set(item, { at: 'world', pos }, userId);
   }
 
@@ -140,11 +155,14 @@ export class Loot {
 
   stash(userId: string, items: string[]) {
     const c = this.room.clients.get(userId);
-    if (!c || this.room.phase !== 'night' || !inBase(c.state.pos)) return;
+    if (!c || !inBase(c.state.pos)) return;
     let n = 0;
     for (const item of items) {
       const s = this.room.world.items[item];
       if (s?.at !== 'held' || s.by !== userId) continue;
+      // di giorno: rimessa nella stash
+      if (this.room.depot.out(item)) this.room.depot.back(item, userId);
+      if (this.room.phase !== 'night') continue;
       this.stashItem(item, userId);
       n++;
     }
@@ -163,10 +181,23 @@ export class Loot {
     // il ricettatore si stufa: ogni pezzo dello stesso tipo (stanotte e nelle notti appena passate) vale meno
     const seen = (this.room.gang.market?.[kind] ?? 0) + (this.soldTonight[kind] ?? 0);
     const value = itemValue(item, kind);
-    this.room.world.stashValue += Math.round(value / (1 + 0.2 * seen));
+    this.room.world.stashValue += Math.round(value / (1 + BORED * seen));
     this.soldTonight[kind] = (this.soldTonight[kind] ?? 0) + 1;
     this.stashedBy.push({ kind, by: this.room.names.get(by) ?? by, value });
     this.set(item, { at: 'stash' }, by);
+  }
+
+  /** all'alba una parte è andata nella stash: i conti del ricettatore si rifanno su quello che resta */
+  settle(sold: Loot['stashedBy']) {
+    this.stashedBy = sold;
+    this.soldTonight = {};
+    this.room.world.stashValue = 0;
+    for (const { kind, value } of sold) {
+      const n = this.soldTonight[kind] ?? 0;
+      const seen = (this.room.gang.market?.[kind] ?? 0) + n;
+      this.room.world.stashValue += Math.round(value / (1 + BORED * seen));
+      this.soldTonight[kind] = n + 1;
+    }
   }
 
   set(item: string, state: ItemState, by: string) {

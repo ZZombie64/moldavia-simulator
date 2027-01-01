@@ -125,6 +125,11 @@ export class Market extends Shop<MarketDeps> {
           `Minimarket · ${CASHIER_NAME} at the till`,
           `Minimercado · en la caja, ${CASHIER_NAME}`,
         ),
+        L(
+          'Compra anche la roba pesante della vostra stash: portategliela in mano',
+          'Also buys the heavy stuff from your stash: bring it over by hand',
+          'También compra lo pesado de vuestro alijo: llevádselo en mano',
+        ),
       ],
       cards: `${cards}${tools}`,
     };

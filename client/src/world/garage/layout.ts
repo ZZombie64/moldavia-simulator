@@ -36,6 +36,8 @@ export const LIFT_WELL = { x0: -27.5, x1: -23.5, z0: -4.3, z1: 1.1 };
 /** quello che si guarda per usarlo, e i mobili che ci stanno sotto */
 interface Spots {
   stash: P3;
+  /** lo scaffale della roba pesante (depot.ts) */
+  depot: P3;
   board: P3;
   boardCenter: P3;
   shop: P3;
@@ -71,8 +73,8 @@ export interface GaragePlan {
   /** i muri dentro: il lato del portone è a z 5.7 per tutti */
   room: { x0: number; x1: number; z0: number; ceil: number };
   at: Spots;
-  /** da che parte guardano il bancone (col gatto e il samovar), i trofei, la lavagna del colpo e il foglio della quota */
-  yaw: { counter: number; trophies: number; heist: number; quota: number };
+  /** da che parte guardano il bancone (col gatto e il samovar), i trofei, la lavagna del colpo, il foglio della quota e la stash */
+  yaw: { counter: number; trophies: number; heist: number; quota: number; depot: number };
   /** lampade comandate dall'interruttore */
   lamps: Lamp[];
   /** i posti dei mezzi che non si stanno usando: centro e lunghezza lungo z, muso verso il portone */
@@ -91,6 +93,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
     at: {
       ...DOOR_SIDE,
       stash: [-27.55, 1.0, -4.8],
+      depot: [-22.7, 0.5, -2.85],
       board: [-28.8, 1.3, 0],
       boardCenter: [-28.77, 1.4, 0],
       wardrobe: [-28.0, 1.2, -2.75],
@@ -107,7 +110,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       heistWall: [-22.33, 0.55, 1.75],
       heist: [-22.45, 1.3, 1.75],
     },
-    yaw: { counter: NORTH, trophies: WEST, heist: WEST, quota: NORTH },
+    yaw: { counter: NORTH, trophies: WEST, heist: WEST, quota: NORTH, depot: WEST },
     lamps: [
       { id: 'lampadina-filo', at: [-25.5, 3.23, -1.6], power: 1.5, range: 8 },
       { id: 'lampadina-filo', at: [-24.9, 2.23, 2.7], power: 1.1, range: 7 },
@@ -120,6 +123,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
     at: {
       ...DOOR_SIDE,
       stash: [-28.3, 1.0, -5.2],
+      depot: [-22.8, 1.0, -5.32],
       board: [-29.6, 1.5, 0],
       boardCenter: [-29.57, 1.6, 0],
       wardrobe: [-28.8, 1.2, -3.3],
@@ -136,7 +140,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       heistWall: [-21.33, 1.0, 4.2],
       heist: [-21.45, 1.75, 4.2],
     },
-    yaw: { counter: WEST, trophies: WEST, heist: WEST, quota: WEST },
+    yaw: { counter: WEST, trophies: WEST, heist: WEST, quota: WEST, depot: SOUTH },
     lamps: [
       { id: 'neon', at: [-26.5, 3.36, -1.6], power: 1.2, range: 9 },
       { id: 'neon', at: [-24.5, 3.36, -1.6], power: 1.2, range: 9 },
@@ -151,6 +155,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
     at: {
       ...DOOR_SIDE,
       stash: [-28.3, 1.0, -5.2],
+      depot: [-22.8, 1.0, -5.32],
       board: [-29.6, 1.5, 0],
       boardCenter: [-29.57, 1.6, 0],
       wardrobe: [-28.8, 1.2, -3.3],
@@ -167,7 +172,7 @@ export const GARAGES: Record<GarageLevel, GaragePlan> = {
       heistWall: [-21.65, 1.0, 5.67],
       heist: [-21.65, 1.75, 5.55],
     },
-    yaw: { counter: NORTH, trophies: NORTH, heist: NORTH, quota: NORTH },
+    yaw: { counter: NORTH, trophies: NORTH, heist: NORTH, quota: NORTH, depot: SOUTH },
     lamps: [
       { id: 'neon', at: [-26.5, 3.38, -1.6], power: 1.2, range: 10 },
       { id: 'neon', at: [-24.5, 3.38, 2.6], power: 1.1, range: 10 },

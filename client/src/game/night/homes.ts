@@ -3,6 +3,7 @@ import {
   BOAT_HOME,
   BOAT_ID,
   CITY_SEED,
+  DEPOT,
   GANG_MOTO_ID,
   HEIST_MOTO,
   L,
@@ -16,7 +17,9 @@ import {
   PLACE_IDS,
   annexLoot,
   buildingOf,
+  depotItem,
   gangSeed,
+  garageOf,
   inBank,
   officeLoot,
   partyVilla,
@@ -36,6 +39,7 @@ import { createOffice } from '../../npc/office';
 import { createPlaces, keepers } from '../../npc/places';
 import { flatCommute, villaCommute } from '../../npc/commute';
 import { createResidents } from '../../npc/residents';
+import { depotItems } from '../../world/garage/depot';
 import { createShiftSigns } from '../../npc/shiftSigns';
 import { toast } from '../../ui/screens';
 import { createGangMoto } from '../../vehicles/gangMoto';
@@ -70,7 +74,10 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
       ? {
           lootSeed: net.world.lootSeed,
           openDoors: [],
-          items: {},
+          // solo la roba della stash, per chi arriva mentre uno la sta portando
+          items: Object.fromEntries(
+            Object.entries(net.world.items).filter(([id]) => depotItem(id)),
+          ),
           stashValue: 0,
           residents: {},
           rmode: {},
@@ -230,6 +237,16 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
       })),
     );
   }
+  /** la stash nel garage: cambia quando si vende, e cresce col garage */
+  let shelf = '';
+  const syncDepot = () => {
+    const { gang } = net.lobby;
+    const now = `${garageOf(gang)} ${gang.depot?.join() ?? ''}`;
+    if (now === shelf) return;
+    shelf = now;
+    loot.setExtra(DEPOT, () => depotItems(gang.depot ?? [], garageOf(gang)));
+  };
+  syncDepot();
   /** municipio, chiesa e mercato di Navi (npc/places.ts): porte, cassaforte, banchi, la gente di giorno */
   const places = createPlaces({ scene: d.scene, phys: d.phys, isDay, heightAt: city.heightAt });
   for (const id of PLACE_IDS) {
@@ -453,6 +470,7 @@ export function createHomes(d: NightDeps, st: NightState, kit: Kit, seconds: () 
     bridge,
     galleries,
     homes,
+    syncDepot,
   };
 }
 export type Homes = ReturnType<typeof createHomes>;

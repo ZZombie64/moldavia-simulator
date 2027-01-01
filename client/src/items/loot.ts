@@ -58,7 +58,7 @@ interface LootItem {
   carried?: boolean;
   /** le villette: in cortile davanti al capanno, si vede anche con la casa chiusa */
   yard?: boolean;
-  home: { pos: THREE.Vector3; yaw: number; inPlace: boolean };
+  home: { pos: THREE.Vector3; yaw: number; inPlace: boolean; room?: THREE.Vector3 };
   obj: THREE.Object3D | null;
 }
 
@@ -137,13 +137,37 @@ function placeItems(apt: ApartmentInfo, lootSeed: number): LootItem[] {
 }
 
 /** la roba di un posto senza appartamento (l'ufficio NAVI, municipio, chiesa, mercato) */
-interface ExtraItem {
+export interface ExtraItem {
   id: string;
   kind: ItemKind;
   pos: THREE.Vector3;
   yaw: number;
   yard?: boolean;
   secret?: SecretKind;
+  /** il posto è stretto: fondo, alto, lungo (la stash, world/garage/depot.ts) */
+  room?: THREE.Vector3;
+}
+
+/** la posa in un posto stretto, col lato lungo lungo lo scaffale; se non ci sta la stringe */
+function shelve(obj: THREE.Object3D, pos: THREE.Vector3, yaw: number, room: THREE.Vector3) {
+  const box = new THREE.Box3();
+  const size = new THREE.Vector3();
+  const measure = () => {
+    obj.updateMatrixWorld(true);
+    return box.setFromObject(obj).getSize(size);
+  };
+  obj.position.set(0, 0, 0);
+  obj.rotation.y = 0;
+  measure();
+  const turn = size.x > size.z ? Math.PI / 2 : 0;
+  obj.rotation.y = turn;
+  measure();
+  obj.scale.multiplyScalar(Math.min(1, room.x / size.x, room.y / size.y, room.z / size.z));
+  measure();
+  // il centro della base va nel mezzo del posto, girato come lo scaffale
+  const c = box.getCenter(new THREE.Vector3()).setY(box.min.y);
+  obj.rotation.y = turn + yaw;
+  obj.position.copy(pos).sub(c.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
 }
 
 export function createLoot(
@@ -174,7 +198,7 @@ export function createLoot(
       id: x.id,
       kind: x.kind,
       apt,
-      home: { pos: x.pos, yaw: x.yaw, inPlace: false },
+      home: { pos: x.pos, yaw: x.yaw, inPlace: false, room: x.room },
       yard: x.yard,
       secret: x.secret,
       obj: null,
@@ -257,6 +281,7 @@ export function createLoot(
     } else if (state?.at !== 'moped' && state?.at !== 'barca' && !tub) {
       obj.position.copy(it.home.pos);
       obj.rotation.y = it.home.yaw;
+      if (it.home.room) shelve(obj, it.home.pos, it.home.yaw, it.home.room);
     }
     // prima del luccichio: il portapacchi misura l'oggetto
     if (state?.at === 'moped') {
@@ -455,6 +480,9 @@ export function createLoot(
         if ((it.secret || it.lock) && !it.obj) show(it, world?.items[it.id]);
     },
     onItem(id: string, state: ItemState | null) {
+      // di giorno il mondo qui è una copia: la roba della stash si muove lo stesso
+      if (world && state) world.items[id] = state;
+      else if (world) delete world.items[id];
       const it = items.get(id);
       if (it) show(it, state ?? undefined);
       stack();
