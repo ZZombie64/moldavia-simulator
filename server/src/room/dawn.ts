@@ -169,6 +169,8 @@ export class Dawn {
     const quota = caught ? undefined : this.room.quota.dawn();
     const gameOver = caught || quota?.end === 'fine';
     if (gameOver && !caught) this.room.disband();
+    // la banda si è sciolta: la roba appena messa nella stash è persa col resto
+    if (gameOver) lost.push(...kept.splice(0).map(({ kind, by }) => ({ kind, by })));
     if (!gameOver) this.award(stolen, arrested.length, kept);
     saveGangs();
     this.room.lastNight = {
